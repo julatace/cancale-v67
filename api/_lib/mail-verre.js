@@ -37,7 +37,12 @@ export const VERRE = Object.freeze({
   plein: '#5BD68F', pleinMot: '#13241A', hauteurBouton: 50, rayonBouton: 12,
   images: IMAGES,
   logo: `${IMAGES}vrm-mot-blanc.png`, logoL: 72, logoH: 18,
-  nuit: { fond: '#22262B', carte: '#22262B', encre: '#F1F4F2', gris: '#A8B1AC', filet: '#3B4148', puits: '#2E3339', lien: '#F1F4F2' },
+  nuit: { fond: '#22262B', carte: '#22262B', encre: '#F1F4F2', gris: '#A8B1AC', filet: '#3B4148', puits: '#2E3339', lien: '#F1F4F2', toile: '#141719', piedGris: '#98A19C' },
+  // (3 déc., lot emails-premium — Julien : « ça peut être 10 fois mieux ») L'e-mail devient un OBJET posé sur une toile :
+  // une carte de 600 px aux coins de 24 (le haut graphite et le bas blanc DEDANS), sur une toile gris pierre ; le pied
+  // vit SOUS la carte, sur la toile (comme un reçu). Au téléphone (≤ 520 px) : bord à bord, sans coins ni marge.
+  // Contrastes : gris #555 / toile #ECEEEB 6,4:1 ; la nuit : #98A19C / #141719 7,0:1.
+  toile: '#ECEEEB', rayonCarte: 24,
 });
 
 // Les visuels : des écrans de l'app, rendus par scripts/mails-neuf/rendre.cjs (aucun chiffre réel), 2x, < 150 Ko.
@@ -60,7 +65,8 @@ export function styleVerre() {
   const N = VERRE.nuit;
   const regles = (pre) => {
     const s = (sel) => sel.split(',').map((x) => `${pre}${x.trim()}`).join(',');
-    return `${s('.vv-fond,.vv-carte')}{background-color:${N.fond}!important}`
+    return `${s('.vv-fond,.vv-carte')}{background-color:${N.fond}!important}${s('.vv-toile')}{background-color:${N.toile}!important}${s('.vv-puce')}{background-color:${N.encre}!important}`
+      + `${s('.vv-pied-toile,.vv-pied-toile a')}{color:${N.piedGris}!important}`
       + `${s('.vv-encre')}{color:${N.encre}!important}${s('.vv-gris,.vv-pied,.vv-pied a')}{color:${N.gris}!important}`
       + `${s('.vv-lien')}{color:${N.lien}!important}${s('.vv-filet')}{border-color:${N.filet}!important}`
       + `${s('.vv-puits')}{background-color:${N.puits}!important;color:${N.encre}!important}`;
@@ -70,7 +76,7 @@ export function styleVerre() {
     + `body{margin:0;padding:0;-webkit-text-size-adjust:100%}`
     + `@media (prefers-color-scheme:dark){${regles('')} }`
     + regles('[data-ogsc] ') + regles('[data-ogsb] ')
-    + `@media (max-width:520px){.vv-px{padding-left:24px!important;padding-right:24px!important}.vv-titre{font-size:32px!important;line-height:36px!important}.vv-img{width:100%!important;height:auto!important}.vv-code{font-size:34px!important;letter-spacing:6px!important} }`
+    + `@media (max-width:520px){.vv-px{padding-left:24px!important;padding-right:24px!important}.vv-titre{font-size:32px!important;line-height:36px!important}.vv-img{width:100%!important;height:auto!important}.vv-code{font-size:34px!important;letter-spacing:6px!important}.vv-cadre{padding:0!important}.vv-rond{border-radius:0!important}.vv-heros{font-size:40px!important;line-height:44px!important} }`
     + `</style>`;
 }
 
@@ -111,10 +117,18 @@ export function codeVerre({ codeHtml, legendeHtml = '' }) {
 
 // L'écran en HTML : de VRAIS chiffres (« Ta semaine », bilan, essai), en rangées comme dans l'app, sur une carte
 // graphite. lignes = [[libelléHtml, valeurHtml, noteHtml?]] (déjà échappés).
-export function ecranVerre(lignes) {
+// (3 déc., lot emails-premium) `heros` = [libelléHtml, valeurHtml, noteHtml?] : LE chiffre de l'e-mail, en affiche (52 px),
+// en tête de la carte — retiré des rangées (le même nombre ne s'écrit jamais deux fois). Rien n'est calculé ici.
+export function ecranVerre(lignes, heros = null) {
   const P = VERRE.police;
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" data-vv="ecran" bgcolor="${VERRE.hautCarte}" style="background-color:${VERRE.hautCarte};border-radius:16px">`
-    + lignes.map(([l, v, n], i) => `<tr><td style="padding:${i ? '0' : '6px'} 22px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:${i ? `1px solid ${VERRE.hautFilet}` : '0'}"><tr>`
+  const tete = heros ? `<tr><td data-vv="heros" style="padding:24px 22px ${lignes.length ? '20px' : '22px'}">`
+    + `<div style="font-family:${P};font-size:14px;line-height:20px;font-weight:600;color:${VERRE.phrase}">${heros[0]}</div>`
+    + `<div class="vv-heros" style="font-family:${VERRE.policeAffiche};font-size:52px;line-height:56px;font-weight:700;letter-spacing:-2px;color:${VERRE.titre};font-variant-numeric:tabular-nums;font-feature-settings:'tnum';padding:6px 0 0;white-space:nowrap">${heros[1]}</div>`
+    + (heros[2] ? `<div style="font-family:${P};font-size:13px;line-height:18px;color:${VERRE.phrase};padding:6px 0 0">${heros[2]}</div>` : '')
+    + `</td></tr>` + (lignes.length ? `<tr><td style="padding:0 22px;font-size:0;line-height:0"><div style="border-top:1px solid ${VERRE.hautFilet};font-size:0;line-height:0">&nbsp;</div></td></tr>` : '') : '';
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" data-vv="ecran" bgcolor="${VERRE.hautCarte}" style="background-color:${VERRE.hautCarte};border-radius:20px">`
+    + tete
+    + lignes.map(([l, v, n], i) => `<tr><td style="padding:${i || heros ? '0' : '6px'} 22px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:${i ? `1px solid ${VERRE.hautFilet}` : '0'}"><tr>`
       + `<td valign="top" style="padding:14px 0 ${n ? '2px' : '14px'};font-family:${P};font-size:15px;line-height:20px;color:${VERRE.phrase}">${l}</td>`
       + `<td valign="top" align="right" style="padding:14px 0 ${n ? '2px' : '14px'};text-align:right;white-space:nowrap;font-family:${P};font-size:17px;line-height:20px;font-weight:700;color:${VERRE.titre};font-variant-numeric:tabular-nums;font-feature-settings:'tnum'">${v}</td></tr>`
       + (n ? `<tr><td colspan="2" style="padding:0 0 14px;font-family:${P};font-size:12px;line-height:16px;color:${VERRE.phrase}">${n}</td></tr>` : '')
@@ -142,19 +156,25 @@ export const chapitreVerre = (cle, { titreHtml, texteHtml, altHtml }) => {
 //   hautHtml : les rangées du haut (teteVerre, phraseVerre, code/écran/bouton, visuelVerre) ;
 //   corpsHtml : les rangées du bas (texte, chapitres) ; piedHtml : les paragraphes du pied.
 export function enveloppeVerre({ lang = 'fr', titreDoc = 'VRM', apercuHtml = '', hautHtml, corpsHtml = '', piedHtml = '', avant = '', langAttr = '' }) {
-  const P = VERRE.police, L = VERRE.largeur;
+  const P = VERRE.police, L = VERRE.largeur, R = VERRE.rayonCarte;
   const colonne = (rangees) => `<!--[if mso]><table role="presentation" width="${L}" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td><![endif]-->`
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:${L}px">${rangees}</table>`
     + `<!--[if mso]></td></tr></table><![endif]-->`;
-  const bas = corpsHtml + (piedHtml ? `<tr><td class="vv-px" data-vv="pied" style="padding:8px 40px 44px;font-family:${P}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="vv-filet" style="border-top:1px solid ${VERRE.filet};padding:24px 0 0">${piedHtml}</td></tr></table></td></tr>` : '');
+  // (3 déc., lot emails-premium) La CARTE : le haut graphite (coins du haut) et le bas blanc (coins du bas), sur la toile ;
+  // le pied SOUS la carte, sur la toile, petit et gris (comme un reçu).
+  const carte = `<tr><td style="padding:0"><table role="presentation" class="vv-fond vv-rond" data-vv="fond" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${VERRE.fond}" style="width:100%;background-color:${VERRE.fond};border-radius:${R}px">`
+    + `<tr><td class="vv-rond" data-vv="haut" bgcolor="${VERRE.haut}" style="border-radius:${R}px ${R}px 0 0;background-color:${VERRE.haut};padding:0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${hautHtml}</table></td></tr>`
+    // Sans corps (un e-mail de code) : la carte reste graphite jusqu'en bas (aucune bande blanche vide).
+    + (corpsHtml ? `<tr><td class="vv-carte vv-rond" data-vv="carte" bgcolor="${VERRE.carte}" style="background-color:${VERRE.carte};padding:44px 0 16px;text-align:left;font-family:${P};border-radius:0 0 ${R}px ${R}px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${corpsHtml}</table></td></tr>` : `<tr><td class="vv-rond" data-vv="carte" bgcolor="${VERRE.haut}" style="background-color:${VERRE.haut};padding:0;height:4px;font-size:0;line-height:0;border-radius:0 0 ${R}px ${R}px">&nbsp;</td></tr>`)
+    + `</table></td></tr>`;
+  const pied = piedHtml ? `<tr><td class="vv-px vv-pied-toile" data-vv="pied" style="padding:28px 40px 8px;font-family:${P};color:${VERRE.gris}">${piedHtml}</td></tr>` : '';
   return `${avant}<!doctype html><html lang="${langAttr || lang}" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
     + `<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">`
     + `<meta name="format-detection" content="telephone=no,date=no,address=no,email=no">`
     + `<title>${titreDoc}</title>${styleVerre()}</head>`
-    + `<body class="vv-fond" style="margin:0;padding:0;background-color:${VERRE.fond};font-family:${P}">`
-    + `<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:${VERRE.haut}">${apercuHtml}${'&#8199;&#65279;&#847; '.repeat(16)}</div>`
-    + `<table role="presentation" class="vv-fond" data-vv="fond" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${VERRE.fond}" style="width:100%;background-color:${VERRE.fond}">`
-    + `<tr><td data-vv="haut" align="center" bgcolor="${VERRE.haut}" style="background-color:${VERRE.haut};padding:0">${colonne(hautHtml)}</td></tr>`
-    + `<tr><td class="vv-carte" data-vv="carte" align="center" bgcolor="${VERRE.carte}" style="background-color:${VERRE.carte};padding:${corpsHtml ? '44px' : '28px'} 0 0;text-align:left;font-family:${P}">${colonne(bas)}</td></tr>`
+    + `<body class="vv-toile" style="margin:0;padding:0;background-color:${VERRE.toile};font-family:${P}">`
+    + `<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:${VERRE.toile}">${apercuHtml}${'&#8199;&#65279;&#847; '.repeat(16)}</div>`
+    + `<table role="presentation" class="vv-toile" data-vv="toile" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${VERRE.toile}" style="width:100%;background-color:${VERRE.toile}">`
+    + `<tr><td class="vv-cadre" align="center" style="padding:40px 16px 48px">${colonne(carte + pied)}</td></tr>`
     + `</table></body></html>`;
 }
