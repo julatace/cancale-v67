@@ -363,3 +363,10 @@
   .n-rp-pas-lu-pourquoi .n-pourquoi { padding: 0; }
 }
 .n-rp[data-rp-variante="c"] .n-rp-frise { padding-left: 64px; }
+
+/* (3 déc., variante F « pilules compactes ») « À retirer » : UNE île par point (surface et filet des jetons --n-ile-*, rayon 28),
+   la photo de chaque colis RONDE, les coupures en filet de 0,5 px. Les boutons (Itinéraire, Montrer le code) ne changent pas. */
+@layer vrm-natif {
+  .n-rp-billet .n-rp-vignette, .n-rp-contenu .n-rp-vignette { width: 42px; height: 42px; border-radius: 50%; }
+  @media (min-width: 1024px) { .n-rp-contenu .n-rp-vignette { width: 42px; height: 42px; } }
+}

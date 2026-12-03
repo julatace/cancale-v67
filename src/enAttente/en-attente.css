@@ -193,12 +193,12 @@
   .nv-feuille .n-feuille-poignee { display: none; }
 }
 .nv-grille { display: flex; flex-direction: column; gap: 2px; padding: 0 10px 6px; }
-.nv-place { min-width: 0; display: flex; }
+.nv-place { min-width: 0; display: flex; flex: none; }   /* jamais tassée par la colonne (une rangée de 42 au lieu de 62) */
 .nv-tuile { position: relative; display: flex; flex-direction: row; align-items: center; gap: 14px; width: 100%; min-height: 62px; margin: 0; padding: 0 14px; border: 0; border-radius: 26px;
   background: transparent; color: var(--n-encre); text-align: left; cursor: pointer;
   -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-user-select: none; user-select: none;
-  transition: transform .45s var(--n-ressort, var(--ea-ease)), background-color .2s; animation: nv-entree 420ms var(--n-doux, var(--ea-ease)) both; animation-delay: calc(80ms + min(var(--i, 0) * 15ms, 120ms)); }
-@keyframes nv-entree { from { opacity: 0; transform: translateY(8px) scale(.97); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+  transition: transform .45s var(--n-ressort, var(--ea-ease)), background-color .2s; animation: nv-entree 420ms var(--n-doux, var(--ea-ease)) both; animation-delay: min(calc(var(--i, 0) * 15ms), 105ms); }
+@keyframes nv-entree { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
 .nv-tuile:active { transform: scale(.97); background: var(--n-appui); transition: transform .12s var(--n-doux, ease); }
 .nv-tuile:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -2px; }
 @media (hover: hover) and (pointer: fine) { .nv-tuile:hover { background: var(--n-appui); } }

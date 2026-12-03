@@ -173,3 +173,16 @@
 /* (2 déc.) Au téléphone : la marge de 16 px des cartes, des notes et du début des onglets (le cadre du tableau n'en a pas). */
 .n-tt-tel[data-achats-tableau] .ak-onglets { padding-inline: 16px; scroll-padding-inline: 16px; }
 .n-tt-tel[data-achats-tableau] .n-tt-cartes-tel, .n-tt-tel[data-achats-tableau] .n-tt-notes { margin-inline: 16px; }
+
+/* (3 déc., variante F « pilules compactes ») La carte d'un achat au téléphone : la surface de l'île, rayon 28, 6 px entre deux,
+   la photo RONDE de 34, plus de cadre ; le bas (code, gestes) sous un filet de 0,5 px. Les boutons ne changent pas. */
+@layer vrm-natif {
+  .n-tt-cartes-tel { gap: var(--n-ile-ecart, 6px); }
+  .ak-carte-tel { gap: 6px; padding: 10px 14px 10px 11px; border: 0; border-radius: var(--n-r-ile, 28px); background: var(--n-ile-fond, var(--n-carte)); box-shadow: var(--n-ile-filet), var(--n-ile-ombre); }
+  .ak-carte-tel .ak-ct-haut { gap: 11px; }
+  .ak-carte-tel .ak-ct-photo, .ak-carte-tel .ak-ct-photo :is(img, span, .n-vignette) { width: var(--n-vg, 34px); height: var(--n-vg, 34px); border-radius: 50%; overflow: hidden; }
+  .ak-carte-tel .ak-ct-titre { font: 600 15px/19px var(--n-police); letter-spacing: -.01em; }
+  .ak-carte-tel .ak-ct-sous { font-size: 11.5px; line-height: 14px; }
+  .ak-carte-tel .ak-ct-puces { padding-left: calc(var(--n-vg, 34px) + 11px); }
+  .ak-carte-tel .ak-ct-bas { padding: 6px 0 0 calc(var(--n-vg, 34px) + 11px); border-top: .5px solid var(--n-trait); }
+}

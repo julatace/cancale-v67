@@ -388,7 +388,7 @@
    Dans la couche vrm-vintex avec !important : c'est celle d'echelle-dense.css, qui pose la taille de ce chiffre (la première
    couche gagne pour une déclaration !important). Au téléphone le chiffre passe à 48 (la maquette : un chiffre d'île). ══ */
 @layer vrm-vintex {
-  html body .vrm-main .sj-journee .sj-affiche { background: var(--n-heros) !important; border-radius: var(--n-r-ile) !important; padding: 18px 18px 14px !important;
+  html body .vrm-main .sj-journee .sj-affiche { background: var(--n-heros) !important; border-radius: var(--n-r-heros, 44px) !important; padding: 20px 22px 16px !important;
     box-shadow: var(--n-ile-filet), var(--n-ile-ombre) !important; -webkit-backdrop-filter: var(--n-ile-flou) !important; backdrop-filter: var(--n-ile-flou) !important; }
   html body .vrm-main .sj-journee :is(.vrm-jv2-grand, .vrm-jv2-grand.vrm-fu-grand):not(.is-zero):not(.is-vide) { color: var(--n-argent) !important; }
   html body .vrm-main .sj-journee :is(.vrm-jv2-grand, .vrm-jv2-grand.vrm-fu-grand):not(.is-zero):not(.is-vide) .sb-eur { color: inherit !important; }
@@ -397,4 +397,21 @@
   @layer vrm-vintex {
     html body .vrm-main .sj-journee :is(.vrm-jv2-grand, .vrm-jv2-grand.vrm-fu-grand):not(.is-zero):not(.is-vide) { font: 700 48px/52px var(--n-police) !important; letter-spacing: -.04em !important; }
   }
+}
+
+/* (3 déc., variante F « pilules compactes ») L'île de l'argent du jour RESPIRE : 5,5 s, échelle 1,014, une lueur verte à peine
+   (l'argent gagné) — seulement quand il y a de l'argent à dire, jamais sous « mouvement réduit ». Un point vert qui bat précède
+   « vendu … ». Les autres héros (Argent, une vente) ont la même île, sans respiration. */
+@keyframes sj-respire {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 .5px rgb(255 255 255 / .08), 0 24px 50px -18px rgb(0 0 0 / .95), 0 0 0 0 rgb(91 214 143 / 0); }
+  50% { transform: scale(1.014); box-shadow: 0 0 0 .5px rgb(255 255 255 / .12), 0 24px 50px -18px rgb(0 0 0 / .95), 0 0 40px -4px rgb(91 214 143 / .2); }
+}
+@keyframes sj-pouls { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme="dark"] body .vrm-main .sj-journee .sj-affiche[data-sj-respire] { animation: sj-respire 5.5s ease-in-out infinite; transform-origin: 50% 0; }
+}
+html body .vrm-main .sj-journee .vrm-jv2-grand:not(.is-zero):not(.is-vide) + .vrm-jv2-faits .vrm-jv2-quoi::before {
+  content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; vertical-align: 1px; border-radius: 50%; background: var(--n-argent); }
+@media (prefers-reduced-motion: no-preference) {
+  html body .vrm-main .sj-journee .vrm-jv2-grand:not(.is-zero):not(.is-vide) + .vrm-jv2-faits .vrm-jv2-quoi::before { animation: sj-pouls 2.2s ease-in-out infinite; }
 }

@@ -43,77 +43,111 @@
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-   LE STYLE « ÎLE » (3 déc. 2026, décision de Julien : « Vas-y, tu dois être parfait, fais-le dans le style du pop-up que
-   j'ai aimé ») — les FORMES de la maquette, posées sur les composants partagés pour que chaque écran en hérite. Les couleurs
-   sont les jetons (jetons.css, en tête). Hors couche (les anciennes feuilles des écrans partagent ces classes) : les
-   sélecteurs passent par `html` pour l'emporter sans `!important`. Aucun `:has()` sur la racine ; aucun flou sur une liste.
-   • îles : surfaces pleines (noir la nuit, blanc le jour), filet de 0,5 px, rayon 30 (groupe) / 34 (rangée seule, héros) ;
-   • rangées ≥ 66 px, vignette RONDE 42, titre 15/600, ligne grise 13, valeur 15/600 ; filet en retrait après la vignette ;
-   • plaque gravée ; segmenté léger à curseur à ressort ; ronds de 44 ; barre d'onglets en pilule flottante, curseur qui
-     glisse, « + » perle de 50 DANS la pilule (sa croix tourne de 135° quand la feuille est ouverte) ;
-   • feuilles rayon 36 ; la feuille du « + » pousse de lui comme l'île ;
-   • appui : scale(.97) ; ressort `--n-ressort` ; mouvement réduit respecté (jetons.css met --n-rd à 1 ms).
+   LE STYLE « PILULES COMPACTES » (3 déc. 2026, variante F choisie par Julien : « le F est vraiment bien, prends ce style, ne
+   change pas les boutons et applique-le à tout le site ») — maquette `journee-styles` (.v-F), passation 2026-12-03-style-ile.md.
+   • page presque noire en dégradé (#181A1E → #141619) ; clair : gris, pilules blanches ;
+   • CHAQUE rangée est sa propre pilule : surface de l'île (noir / blanc), rayon 28, ≥ 56 px, 6 px entre deux, filet de 0,5 px,
+     vignette RONDE de 34 ; ligne grise 11,5 au-dessus d'une ligne 15/600 ; plus aucun trait de séparation ;
+   • titre de section 14 gras à l'encre, le compte en gris, une note grise à droite ;
+   • une carte qui n'est pas une liste (bloc de chiffres, formulaire) : la même surface, rayon 28 ;
+   • le héros : l'île ouverte, rayon 44 (Aujourd'hui : elle « respire », studio-journee.css) ;
+   • les BOUTONS ne changent pas (« ne change pas les boutons ») : aucune règle ici sur .n-bouton, .sb-*, les segmentés.
+   Hors couche, préfixe `html` (les anciennes feuilles partagent ces classes). Aucun `:has()` sur la racine ; aucun flou.
+   La surface tient en jetons (--n-ile-fond, --n-ile-filet, --n-ile-ombre, --n-ile-flou, --n-r-ile, --n-ile-ecart).
    ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 
 /* ── la page ── */
-html:not([data-theme="dark"]) body, html:not([data-theme="dark"]) .n-coque { background-color: var(--n-fond); background-image: radial-gradient(120% 80% at 50% 0%, #F6F7F9 0%, var(--n-fond) 60%); background-attachment: fixed; }
+html:not([data-theme="dark"]) body, html:not([data-theme="dark"]) .n-coque { background-color: var(--n-fond); background-image: linear-gradient(180deg, #EEEFF1 0%, var(--n-fond) 100%); background-attachment: fixed; }
 html .n-grand-titre { font: var(--n-t-grand); letter-spacing: var(--n-ap-grand); }
 
-/* ── groupes et cartes : des îles ── */
-html .n-groupe-carte { --n-surface: var(--n-ile-fond); border: 0; border-radius: var(--n-r-groupe); background-color: var(--n-ile-fond); box-shadow: var(--n-ile-filet), var(--n-ile-ombre);
-  -webkit-backdrop-filter: var(--n-ile-flou); backdrop-filter: var(--n-ile-flou); }
-html .n-groupe-tete { padding: 0 6px 9px; }
-html :is(.n-carte-corps, .n-tuiles-pied, .n-heros, .sb-tuile, .vrm-day-task-list, .vrm-set-liste, .vrm-msg-list, .vrm-surface, .vrm-a-venir,
-  .vrm-compta-replis, .vrm-fu-carte, .vrm-achats-serie, .vrm-recus-email, .vrm-etat-lecture, .vrm-achats-retirer-ligne, .ak-carte-tel, .ac-g) {
+/* ── titre de section : 14 gras à l'encre, le compte en gris ── */
+html .n-groupe-tete { padding: 0 10px 7px; margin-top: 18px; align-items: baseline; }
+html .n-groupe:first-child > .n-groupe-tete, html .n-groupe-tete[data-n-grand] { margin-top: 0; }
+html .n-groupe-tete:not([data-n-grand]) .n-groupe-titre { font: 700 14px/18px var(--n-police); text-transform: none; letter-spacing: -.01em; color: var(--n-encre); }
+html .n-groupe-n { font: 600 14px/18px var(--n-police); color: var(--n-encre-3); margin-left: 6px; }
+html .n-groupe-action { font-size: 12.5px; color: var(--n-encre-2); }
+html .n-groupe-pied { margin: 7px 10px 0; }
+
+/* ── le groupe n'est plus une carte : une pile de pilules ── */
+html .n-groupe-carte { --n-surface: var(--n-ile-fond); display: flex; flex-direction: column; gap: var(--n-ile-ecart); border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible;
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
+html .n-groupe-carte > * { border-radius: var(--n-r-ile); background-color: var(--n-ile-fond); box-shadow: var(--n-ile-filet), var(--n-ile-ombre); }
+html .n-groupe-carte > .n-rangee { overflow: hidden; }
+html .n-groupe-carte > .n-rangee::before, html .n-rangee + .n-rangee::before { display: none; }
+html .n-groupe-carte > :is(.n-rangee, *) > .n-rangee-corps { border-radius: inherit; }
+/* les gestes d'un article (une grille de cases) restent UNE carte : ce sont des boutons, ils ne changent pas */
+html .n-gestes > .n-groupe-carte { display: grid; gap: 0; border-radius: var(--n-r-groupe); background: var(--n-ile-fond); box-shadow: var(--n-ile-filet), var(--n-ile-ombre); overflow: hidden; }
+html .n-gestes > .n-groupe-carte > * { border-radius: 0; box-shadow: none; }
+
+/* ── les cartes (ce qui n'est pas une liste) : la surface de l'île, rayon 28 ── */
+html :is(.n-carte-corps, .n-tuiles-pied, .sb-tuile, .vrm-surface, .vrm-a-venir, .vrm-compta-replis, .vrm-fu-carte, .vrm-achats-serie, .vrm-recus-email,
+  .vrm-etat-lecture, .vrm-achats-retirer-ligne, .ak-carte-tel, .ac-g) {
   border-color: transparent; border-radius: var(--n-r-groupe); background-color: var(--n-ile-fond); box-shadow: var(--n-ile-filet), var(--n-ile-ombre);
   -webkit-backdrop-filter: var(--n-ile-flou); backdrop-filter: var(--n-ile-flou); }
-html .vrm-ui-ligne:first-child { border-radius: var(--n-r-groupe) var(--n-r-groupe) 0 0; }
-html .vrm-ui-ligne:last-child { border-radius: 0 0 var(--n-r-groupe) var(--n-r-groupe); }
+html .vrm-ui-ligne { border-radius: var(--n-r-ile); }
+/* le héros : l'île ouverte */
+html .n-heros { border-radius: var(--n-r-heros); background-color: var(--n-heros); box-shadow: var(--n-ile-filet), var(--n-ile-ombre); }
 
-/* ── rangées ── */
-html .n-rangee-corps { min-height: var(--n-h-ile); padding: 10px 16px 10px 14px; transition: transform .45s var(--n-ressort), background-color .2s; }
-html .n-rangee[data-n-touche] .n-rangee-corps:active { transform: scale(.97); transition: transform .12s var(--n-doux); }
-html .n-rangee-titre { font: var(--n-t-corps-fort); letter-spacing: -.01em; }
-html .n-rangee-valeur[data-n-forte] { letter-spacing: -.02em; }
-html .n-rangee .n-vignette:not([data-n-taille="64"]) { width: 42px; height: 42px; border-radius: 50%; }
+/* ── les anciennes cartes des écrans : leurs feuilles posent fond et rayon en `!important` dans des couches ; la PREMIÈRE
+   couche (vrm-vintex) gagne pour une déclaration `!important` : la surface de l'île y est donc reposée, une fois, ici. ── */
+@layer vrm-vintex {
+  html:root:root:root:root:root:root:root body :is(.vrm-main, .n-feuille) :is(.vrm-achats-serie, .vrm-fu-carte, .vrm-surface, .vrm-recus-email, .vrm-etat-lecture, .vrm-a-venir, .vg-carte) {
+    background: var(--n-ile-fond) !important; border-color: transparent !important; border-radius: var(--n-r-groupe) !important; box-shadow: var(--n-ile-filet), var(--n-ile-ombre) !important;
+    -webkit-backdrop-filter: var(--n-ile-flou) !important; backdrop-filter: var(--n-ile-flou) !important; }
+  /* le héros d'un écran (Argent : le mois vendu) : l'île ouverte, rayon 44 ; l'argent gagné en vert ; il ne respire pas */
+  html:root:root:root:root:root:root:root body .vrm-main .vg-a-vendu { background: var(--n-heros) !important; border-radius: var(--n-r-heros) !important; padding: 20px 22px 18px !important;
+    box-shadow: var(--n-ile-filet), var(--n-ile-ombre) !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vg-a-vendu .vrm-argent-w-n:not([data-argent-pas-su]) { color: var(--n-argent) !important; font-size: 48px !important; }
+  /* les replis d'Argent (« Gains et versements »…) : la boîte s'efface, chaque repli est une pilule */
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-compta-replis { display: flex !important; flex-direction: column !important; gap: var(--n-ile-ecart) !important;
+    background: transparent !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-compta-replis > .vrm-compta-repli { background: var(--n-ile-fond) !important; border: 0 !important; border-radius: var(--n-r-ile) !important;
+    box-shadow: var(--n-ile-filet), var(--n-ile-ombre) !important; margin: 0 !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-compta-replis > .vrm-compta-repli + .vrm-compta-repli::before { display: none !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-compta-replis > .vrm-compta-repli > summary { min-height: var(--n-h-ile) !important; padding-inline: 18px 16px !important; }
+  /* les anciennes listes (Messages, Aujourd'hui, Paramètres) : la boîte s'efface, chaque ligne est une pilule */
+  html:root:root:root:root:root:root:root body :is(.vrm-main, .n-feuille) :is(.vrm-msg-list, .vg-ms-liste, .vrm-day-task-list, .vrm-set-liste) {
+    display: flex !important; flex-direction: column !important; gap: var(--n-ile-ecart) !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; overflow: visible !important; }
+  html:root:root:root:root:root:root:root body :is(.vrm-main, .n-feuille) :is(.vrm-msg-list, .vg-ms-liste, .vrm-day-task-list, .vrm-set-liste) > :not([hidden]) {
+    background-color: var(--n-ile-fond) !important; border: 0 !important; border-radius: var(--n-r-ile) !important; box-shadow: var(--n-ile-filet), var(--n-ile-ombre) !important; overflow: hidden; }
+  html:root:root:root:root:root:root:root body .vrm-main :is(.vrm-msg-list, .vg-ms-liste) > .vg-fil { min-height: var(--n-h-ile) !important; padding: 8px 16px 8px 11px !important; gap: 11px !important; }
+  html:root:root:root:root:root:root:root body .vrm-main :is(.vrm-msg-list, .vg-ms-liste) > .vg-fil:is(:active, .is-current) { background-color: var(--n-appui) !important; }
+  html:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-main :is(.vrm-msg-list, .vg-ms-liste) > .vg-fil:is(:active, .is-current) { background-color: #141619 !important; box-shadow: 0 0 0 .5px rgb(255 255 255 / .16) !important; }
+  /* « Ajouter un QR Mondial Relay · N sans QR » : une pilule fine, plus un bandeau gris */
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-mr-bloc > details.vrm-repli { background: var(--n-ile-fond) !important; border: 0 !important; border-radius: var(--n-r-ile) !important;
+    box-shadow: var(--n-ile-filet), var(--n-ile-ombre) !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-mr-bloc > details.vrm-repli > summary { min-height: var(--n-h-ile) !important; padding-inline: 18px 16px !important; background: transparent !important; border-radius: inherit !important; }
+  /* les chiffres posés côte à côte dans une carte (« duo », « trio ») : plus de cases, un filet vertical de 0,5 px entre eux */
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-fu-carte .vrm-fu-cases > .vrm-fu-case { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-fu-carte .vrm-fu-cases > .vrm-fu-case + .vrm-fu-case { box-shadow: inset .5px 0 0 var(--n-trait) !important; }
+}
+
+/* ── la pilule (rangée) ── */
+html .n-rangee-corps { min-height: var(--n-h-ile); gap: 11px; padding: 8px 16px 8px 11px; transition: transform .45s var(--n-ressort), background-color .2s; }
+html .n-rangee[data-n-touche] .n-rangee-corps:active { transform: scale(.975); transition: transform .12s var(--n-doux); }
+html .n-rangee-titre { font: 600 15px/19px var(--n-police); letter-spacing: -.01em; }
+html .n-rangee-sur, html .n-rangee-sous { font-size: 11.5px; line-height: 14px; }
+html .n-rangee-valeur[data-n-forte] { font-size: 15px; letter-spacing: -.02em; }
+html .n-rangee .n-vignette:not([data-n-taille="64"]) { width: var(--n-vg); height: var(--n-vg); border-radius: 50%; }
 html .n-rangee .n-vignette-image > img { border-radius: 50%; }
-html .n-rangee:is([data-n-tete="vignette-44"], [data-n-tete="vignette-56"]) { --n-retrait: 68px; }
-html .n-rangee[data-n-tete="icone"] { --n-retrait: 52px; }
-html .n-rangee + .n-rangee::before { border-top-width: .5px; }
 
 /* ── la plaque du N°, gravée ── */
-html .n-plaque:not([data-n-doublon]) { height: 20px; padding: 0 7px; border-radius: 6px; font: 700 12px/20px var(--n-police); font-variant-numeric: tabular-nums;
+html .n-plaque:not([data-n-doublon]) { height: 20px; padding: 0 7px; border-radius: 6px; font: 700 11.5px/20px var(--n-police); font-variant-numeric: tabular-nums;
   color: #2A2D31; background: linear-gradient(180deg, #FFFFFF, #ECEDEF);
   box-shadow: inset 0 1px 0 #FFFFFF, inset 0 -1px 0 rgb(16 18 22 / .10), 0 0 0 .5px rgb(16 18 22 / .16); }
 html[data-theme="dark"] .n-plaque:not([data-n-doublon]) { color: #D3D5D8; background: linear-gradient(180deg, #26292E, #191B1F);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .07), inset 0 -1px 0 rgb(0 0 0 / .6), 0 0 0 .5px rgb(255 255 255 / .09); text-shadow: 0 -1px 0 rgb(0 0 0 / .7); }
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .07), inset 0 -1px 0 rgb(0 0 0 / .6), 0 0 0 .5px rgb(255 255 255 / .1); text-shadow: 0 -1px 0 rgb(0 0 0 / .7); }
 html .n-plaque[data-n-doublon] { border-radius: 6px; }
 html[data-theme="dark"] .n-plaque[data-n-doublon] { color: #FFFFFF; background: linear-gradient(180deg, #5A2321, #3D1716); box-shadow: inset 0 1px 0 rgb(255 255 255 / .1), 0 0 0 .5px var(--n-doublon); }
 
-/* Boutons et segmentés : DANS la couche (src/coque-native.css les rend à « ce que disent les couches » par revert-layer,
-   avec un identifiant : une règle hors couche serait effacée). */
-@layer vrm-natif {
-  /* ── le segmenté léger, curseur à ressort ── */
-  html .n-segmente { height: 44px; padding: 4px; border-radius: 22px; background: rgb(11 12 14 / .06); box-shadow: none; }
-  html[data-theme="dark"] .n-segmente { background: rgb(255 255 255 / .055); }
-  html .n-segmente-curseur { top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--n-seg-n, 2)); border-radius: 18px; background: var(--n-curseur);
-    box-shadow: 0 1px 3px rgb(0 0 0 / .14); transition: transform var(--n-rd) var(--n-ressort); }
-  html[data-theme="dark"] .n-segmente-curseur { box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
-  html .n-segmente-choix { height: 44px; margin: -4px 0; border-radius: 18px; color: var(--n-encre-2); font: var(--n-t-second-fort); transition: color .25s; }
-  html .n-segmente-choix[aria-checked="true"] { color: var(--n-encre); }
-
-  /* ── boutons ronds de 44 (la barre du haut) ── */
-  html :is(.n-barre-titre, .vrm-barre-haut-ronds) .n-bouton-icone-seule,
-  html .n-tb-rond.n-bouton-icone-seule { width: 44px; height: 44px; min-width: 44px; border-radius: 50%; background: var(--n-carte); color: var(--n-encre);
-    box-shadow: var(--n-ile-filet), var(--n-ile-ombre); transition: transform .45s var(--n-ressort); }
-  html :is(.n-barre-titre, .vrm-barre-haut-ronds) .n-bouton-icone-seule:active, html .n-tb-rond.n-bouton-icone-seule:active { transform: scale(.94); transition: transform .12s var(--n-doux); background: var(--n-carte); }
-  html .n-coin-point { top: 9px; right: 9px; width: 9px; height: 9px; background: var(--n-accent); box-shadow: 0 0 0 2.5px var(--n-carte); }
-
-  /* ── boutons : en pilule ; appui .97 ── */
-  html .n-bouton { border-radius: 22px; transition: transform .45s var(--n-ressort), background-color .2s, filter .2s; }
-  html .n-bouton:active { transform: scale(.97); transition: transform .12s var(--n-doux); }
-  html[data-theme="dark"] .n-bouton[data-n-variante="teinte"] { background: var(--n-carte); box-shadow: var(--n-ile-filet); color: var(--n-encre); }
-}
+/* ── entrée : les pilules montent en ressort (≤ 15 ms par élément, ≤ 120 ms en tout ; rien d'invisible au départ) ── */
+@keyframes n-pilule-monte { from { transform: translateY(10px) scale(.98); } to { transform: none; } }
+html .n-groupe-carte > .n-rangee { animation: n-pilule-monte var(--n-rd) var(--n-ressort) backwards; }
+html .n-groupe-carte > .n-rangee:nth-child(2) { animation-delay: 15ms; }
+html .n-groupe-carte > .n-rangee:nth-child(3) { animation-delay: 30ms; }
+html .n-groupe-carte > .n-rangee:nth-child(4) { animation-delay: 45ms; }
+html .n-groupe-carte > .n-rangee:nth-child(5) { animation-delay: 60ms; }
+html .n-groupe-carte > .n-rangee:nth-child(n+6) { animation: none; }
 
 /* ── la barre d'onglets : une pilule flottante, un curseur qui glisse, le « + » perle dedans ── */
 html { --n-pilule: 70px; }
@@ -170,5 +204,6 @@ html .n-feuille-couche[data-n-etat="sortie"] .n-feuille { transition: transform 
 html .vrm-main .vrm-vide-coche { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: var(--n-carte-2); color: var(--n-encre-2); margin: 0 auto 4px; }
 
 @media (prefers-reduced-motion: reduce) {
-  html .n-rangee-corps, html .n-onglet, html .n-onglets-marque, html .n-segmente-curseur, html .n-onglet-plus-disque, html .n-onglet-plus-disque > *, html .n-feuille { transition-duration: 1ms; }
+  html .n-rangee-corps, html .n-onglet, html .n-onglets-marque, html .n-onglet-plus-disque, html .n-onglet-plus-disque > *, html .n-feuille { transition-duration: 1ms; }
+  html .n-groupe-carte > .n-rangee { animation: none; }
 }

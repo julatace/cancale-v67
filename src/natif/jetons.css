@@ -33,10 +33,12 @@
   :root {
     /* ── style île (3 déc.) ── */
     --n-argent: #157A4B;              /* l'argent GAGNÉ, et rien d'autre (5,2:1 sur le blanc) */
-    --n-r-ile: 34px;                  /* une rangée-île, le héros */
-    --n-r-groupe: 30px;               /* une liste dans une île */
+    --n-r-ile: 28px;                  /* (3 déc., variante F « pilules compactes ») une pilule : une rangée, un bloc de chiffres */
+    --n-r-groupe: 28px;               /* une carte (bloc de chiffres, formulaire) : le même rayon que la pilule */
+    --n-r-heros: 44px;                /* l'île ouverte du haut (le héros) */
+    --n-vg: 34px;                     /* la vignette ronde d'une pilule (la vraie photo) */
     --n-r-feuille: 36px;
-    --n-h-ile: 66px;                  /* la hauteur d'une rangée (68 pour une île seule) */
+    --n-h-ile: 56px;                  /* la hauteur d'une pilule */
     --n-ressort: cubic-bezier(.2, 1.3, .35, 1);   /* repli ; ressort.js pose le vrai ressort (linear()) */
     --n-doux: cubic-bezier(.22, 1, .36, 1);
     --n-rd: .62s;
@@ -46,7 +48,7 @@
     --n-ile-filet: 0 0 0 .5px rgb(16 18 22 / .06);
     --n-ile-ombre: 0 1px 2px rgb(16 18 22 / .04), 0 10px 24px -16px rgb(16 18 22 / .18);
     --n-ile-flou: none;
-    --n-ile-ecart: 8px;               /* entre deux îles posées l'une sous l'autre */
+    --n-ile-ecart: 6px;               /* entre deux pilules d'un même groupe */
     /* ⚠️⚠️ (26 nov., décision de Julien : « j'aime bien le 14 et 15 » → « 14 en sombre, 15 en clair ») CLAIR = MONOCHROME : blanc pur,
        cartes #F3F3F3, encre noire, accent noir. SOMBRE = GRAPHITE ET VERT : #22262B, cartes #2E3339, accent vert #5BD68F. */
     /* ── couleurs du contrat ── */
@@ -168,9 +170,9 @@
   :root[data-theme="dark"] {
     --n-argent: #5BD68F;              /* (3 déc., style île) l'argent gagné : 11,7:1 sur le noir */
     --n-ile-filet: 0 0 0 .5px rgb(255 255 255 / .08);
-    --n-ile-ombre: 0 24px 50px -30px rgb(0 0 0 / .9);
-    --n-fond: #16181B;   /* (23 nov., Julien : « le gris de l'écran d'accueil ») l'aplat gris-ardoise de vrm.center (src/accueil/accueil.css, nuit) */
-    --n-fond-degrade: radial-gradient(120% 80% at 50% 0%, #22262B 0%, #16181B 60%);   /* (29 nov., finitions-29) l'aplat seul : le « dégradé » d'avant allait de #22262B à #22262B (même rendu) */
+    --n-ile-ombre: 0 0 0 0 transparent;   /* (variante F) la pilule noire n'a que son filet */
+    --n-fond: #141619;   /* (3 déc., variante F : #181A1E → #141619) (23 nov., Julien : « le gris de l'écran d'accueil ») l'aplat gris-ardoise de vrm.center (src/accueil/accueil.css, nuit) */
+    --n-fond-degrade: linear-gradient(180deg, #181A1E 0%, #141619 100%);   /* (3 déc., variante F) presque noir, du haut vers le bas */   /* (29 nov., finitions-29) l'aplat seul : le « dégradé » d'avant allait de #22262B à #22262B (même rendu) */
     --n-laterale: #000000;   /* (24 nov., #1320) la latérale la nuit : la carte, comme avant le gris clair (sinon elle héritait du gris clair, texte blanc illisible) */
     --n-carte: #000000;   /* un cran plus clair que le fond */
     --n-carte-2: #16181B;
