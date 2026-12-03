@@ -160,7 +160,7 @@
      filtres, elle reste telle quelle. Posée sous le grand titre d'un écran natif, ses ronds montent sur la ligne du titre. */
   @media (min-width: 1024px) {
     html body .vrm-app-shell .vrm-main > .vrm-barre-haut:has(> .vrm-barre-haut-droite:empty):not(:has(> :not(.vrm-barre-haut-droite, .vrm-barre-haut-ronds))) {
-      position: sticky !important; top: 12px !important; z-index: 31; display: flex !important; align-items: flex-start !important; justify-content: flex-end !important;
+      position: sticky !important; top: 12px !important; z-index: 31 !important; display: flex !important; align-items: flex-start !important; justify-content: flex-end !important;
       height: 0 !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; overflow: visible !important;
       background: transparent !important; box-shadow: none !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
     }
@@ -168,7 +168,7 @@
       position: relative !important; top: 0 !important; align-items: flex-end !important; margin-top: -4px !important;
     }
     /* La place des ronds flottants : les actions d'une tête d'écran et le bandeau de lecture s'arrêtent avant eux. */
-    html body .vrm-app-shell .vrm-main .vrm-screen-head .vrm-screen-actions { margin-inline-end: 104px; }
-    html body .vrm-app-shell .vrm-main .vrm-etat-lecture { margin-inline-end: 56px; }
+    html body .vrm-app-shell .vrm-main .vrm-screen-head .vrm-screen-actions { margin-inline-end: 104px !important; }
+    html body .vrm-app-shell .vrm-main .vrm-etat-lecture { margin-inline-end: 56px !important; }
   }
 }
