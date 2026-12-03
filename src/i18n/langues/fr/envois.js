@@ -39,6 +39,6 @@ export default {
   "envois.dejaParti.ok": "Imprimer quand même",
   "envois.aConfirmer": "À confirmer · Vinted pas relu sur {compte} depuis {depuis}",
   "envois.transpAVerifier": "À vérifier · {nom} dit « {texte} »",
-  "envois.aConfirmerCourt": "À confirmer : Vinted pas relu",
+  "envois.aConfirmerCourt": "À vérifier sur Vinted",
   "envois.aConfirmerGeste": "Ouvre Vinted sur {compte}",
 };

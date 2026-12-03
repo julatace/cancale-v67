@@ -38,7 +38,7 @@ export default {
   "ac.section.renvoyer": "To send back",
   "ac.section.route": "On the way",
   "ac.section.histo": "History",
-  "ac.pointInconnu": "Point not read yet",
+  "ac.pointInconnu": "Pickup point not known yet",
   "ac.limitePasLue": "Deadline not read: a point keeps a parcel 4 to 7 days.",
   "ac.limitePasLueCourt": "Deadline not read",
   "ac.col.point": "Pickup point",

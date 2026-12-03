@@ -415,3 +415,44 @@ html body .vrm-main .sj-journee .vrm-jv2-grand:not(.is-zero):not(.is-vide) + .vr
 @media (prefers-reduced-motion: no-preference) {
   html body .vrm-main .sj-journee .vrm-jv2-grand:not(.is-zero):not(.is-vide) + .vrm-jv2-faits .vrm-jv2-quoi::before { animation: sj-pouls 2.2s ease-in-out infinite; }
 }
+
+/* (3 déc., variante F) Au téléphone, l'île de l'argent passe EN TÊTE de la journée (avant le bonjour et les colis pressés). */
+@media (max-width: 1023px) {
+  @layer vrm-vintex {
+    html body .vrm-main .sj-journee .sj-tete > .sj-affiche[data-sj-respire] { grid-row: 1 !important; margin: 0 0 16px !important; }
+    html body .vrm-main .sj-journee .sj-tete > :is(.sj-bonjour, .sj-phrase) { grid-row: 2 !important; }
+  }
+}
+/* (3 déc.) Dans les chiffres du mois, un « — » ne s'explique plus en trois lignes : un petit « ? » (la case se touche et dit
+   pourquoi ; le lecteur d'écran lit toujours la raison). */
+@layer vrm-vintex {
+  html body .vrm-main .sj-journee .vrm-fu-case .vrm-fu-case-raison:not(:empty):not([aria-hidden="true"]) { font-size: 0 !important; line-height: 0 !important; display: inline-grid !important; place-items: center;
+    width: 16px !important; height: 16px !important; margin-top: 4px !important; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--n-encre-3); }
+  html body .vrm-main .sj-journee .vrm-fu-case .vrm-fu-case-raison:not(:empty):not([aria-hidden="true"])::before { content: "?"; font: 700 10.5px/1 var(--n-police); color: var(--n-encre-2); }
+  html body .vrm-main .sj-journee .vrm-fu-case .vrm-fu-case-raison:not(:empty):not([aria-hidden="true"]) * { font-size: 0 !important; }
+}
+
+/* (3 déc., variante F) « À envoyer » au téléphone : un titre de section (« À envoyer · 30 », « Ventes › »), puis les deux premiers
+   colis en PILULES (photo ronde, ligne grise au-dessus, N° gravé, prix), puis « Voir les N » ; le bouton « Imprimer » inchangé.
+   La tuile n'a plus de fond : ce sont les pilules qui en ont. */
+@media (max-width: 1023px) {
+  @layer vrm-vintex {
+    html body .vrm-main .sj-journee .sj-t-envoyer:not(.is-calme) { background: transparent !important; box-shadow: none !important; padding: 0 !important; border: 0 !important; }
+    html body .vrm-main .sj-journee .sj-t-envoyer:not(.is-calme) > .sj-lib { padding: 0 10px !important; font: 700 14px/18px var(--n-police) !important; color: var(--n-encre) !important; }
+    html body .vrm-main .sj-journee .sj-t-envoyer:not(.is-calme) .sj-face:has(> .sj-v-lignes) > :not(.sj-v-lignes) { display: none !important; }
+    html body .vrm-main .sj-journee .sj-t-envoyer:not(.is-calme) .sj-face { display: block !important; width: 100% !important; }
+    html body .vrm-main .sj-journee .sj-t-envoyer .sj-v-lignes { width: 100% !important; display: flex !important; flex-direction: column !important; gap: var(--n-ile-ecart) !important; margin: 8px 0 0 !important; }
+    html body .vrm-main .sj-journee .sj-t-envoyer .sj-v-ligne { display: flex !important; align-items: center !important; gap: 11px !important; min-height: var(--n-h-ile) !important; padding: 8px 16px 8px 11px !important;
+      background: var(--n-ile-fond) !important; border-radius: var(--n-r-ile) !important; box-shadow: var(--n-ile-filet), var(--n-ile-ombre) !important; border: 0 !important; }
+    html body .vrm-main .sj-journee .sj-t-envoyer .sj-v-ligne-ph { width: var(--n-vg) !important; height: var(--n-vg) !important; border-radius: 50% !important; overflow: hidden !important; flex: none !important; display: grid !important; place-items: center !important; background: var(--n-carte-2) !important; }
+    html body .vrm-main .sj-journee .sj-t-envoyer .sj-v-ligne-ph > img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
+    html body .vrm-main .sj-journee .sj-t-envoyer .sj-v-ligne-mid { flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; flex-direction: column-reverse !important; gap: 1px !important; }
+    html body .vrm-main .sj-journee .sj-t-envoyer .sj-v-ligne-l1 { display: flex !important; align-items: center !important; gap: 6px !important; min-width: 0 !important; font: 600 15px/19px var(--n-police) !important; color: var(--n-encre) !important; }
+    html body .vrm-main .sj-journee .sj-t-envoyer .sj-v-ligne-l1 .sj-v-cpt { overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+    html body .vrm-main .sj-journee .sj-t-envoyer .sj-v-ligne-l2 { display: block !important; font: 400 11.5px/14px var(--n-police) !important; color: var(--n-encre-2) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+    html body .vrm-main .sj-journee .sj-t-envoyer .sj-v-ligne-l2:empty { display: none !important; }
+    html body .vrm-main .sj-journee .sj-t-envoyer .sj-v-ligne-prix { flex: none !important; font: 600 15px/19px var(--n-police) !important; color: var(--n-encre) !important; }
+    html body .vrm-main .sj-journee .sj-t-envoyer .sj-v-voir { display: block !important; padding: 6px 12px 2px !important; font: 600 13px/18px var(--n-police) !important; color: var(--n-encre-2) !important; }
+    html body .vrm-main .sj-journee .sj-t-envoyer:not(.is-calme) .sj-plein-place { margin-top: 8px !important; }
+  }
+}

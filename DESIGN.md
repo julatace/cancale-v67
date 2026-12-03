@@ -31,32 +31,32 @@ colors:
   teal-fond: "#DAF0F0"
   gris: "#4A4A4A"
   gris-fond: "#F0F0F0"
-  sombre-fond: "#22262B"
-  sombre-laterale: "#2E3339"
-  sombre-carte: "#2E3339"
-  sombre-carte-2: "#383E45"
-  sombre-bord: "#474E56"
+  sombre-fond: "#141619"
+  sombre-laterale: "#000000"
+  sombre-carte: "#000000"
+  sombre-carte-2: "#16181B"
+  sombre-bord: "#26292E"
   sombre-bord-controle: "#8C958F"
-  sombre-trait: "#3B4148"
-  sombre-encre: "#F1F4F2"
-  sombre-texte: "#E9EDEA"
-  sombre-encre-2: "#A8B1AC"
-  sombre-encre-3: "#8C958F"
+  sombre-trait: "#1C1E22"
+  sombre-encre: "#F5F6F7"
+  sombre-texte: "#ECEDEF"
+  sombre-encre-2: "#8E9196"
+  sombre-encre-3: "#5C5F64"
   sombre-accent: "#5BD68F"
   sombre-plein: "#5BD68F"
   sombre-sur-plein: "#13241A"
-  sombre-ambre: "#F1F4F2"
+  sombre-ambre: "#F5F6F7"
   sombre-inactif: "#383E45"
   sombre-sur-inactif: "#B8B8C0"
-  sombre-doublon: "#FF7A6E"
-  sombre-vert: "#7BE8BE"
-  sombre-teal: "#6ED6D6"
-  sombre-gris: "#D0D0D7"
-  sombre-gris-fond: "#383E45"
+  sombre-doublon: "#FF5A52"
+  sombre-vert: "#E4E6E9"
+  sombre-teal: "#C9CCD1"
+  sombre-gris: "#B4B8BE"
+  sombre-gris-fond: "#16181B"
 typography:
   affiche: { jeton: "--n-t-affiche", fontSize: "34px", fontWeight: 700, lineHeight: "40px", letterSpacing: "-0.02em" }
-  grand: { jeton: "--n-t-grand", fontSize: "28px", fontWeight: 700, lineHeight: "34px", letterSpacing: "-0.02em" }
-  grand-ordi: { jeton: "--n-t-grand", media: "(min-width: 1024px)", fontSize: "26px", fontWeight: 700, lineHeight: "32px" }
+  grand: { jeton: "--n-t-grand", fontSize: "34px", fontWeight: 700, lineHeight: "40px", letterSpacing: "-0.03em" }
+  grand-ordi: { jeton: "--n-t-grand", media: "(min-width: 1024px)", fontSize: "28px", fontWeight: 700, lineHeight: "34px" }
   chiffre: { jeton: "--n-t-chiffre", fontSize: "22px", fontWeight: 600, lineHeight: "28px" }
   section: { jeton: "--n-t-section", fontSize: "17px", fontWeight: 600, lineHeight: "24px", letterSpacing: "-0.01em" }
   barre: { jeton: "--n-t-barre", fontSize: "17px", fontWeight: 600, lineHeight: "22px" }
@@ -80,7 +80,7 @@ spacing:
   h-controle: "36px"
   h-rangee: "56px"
   h-barre: "52px"
-  h-onglets: "49px"
+  h-onglets: "80px"
   l-laterale: "240px"
 components:
   bouton-plein: { backgroundColor: "{colors.plein}", textColor: "{colors.sur-plein}", rounded: "{rounded.plein}", height: "36px" }
@@ -109,22 +109,22 @@ Deux apparences. **Sans choix posé, VRM s'ouvre en SOMBRE** (`APPARENCE_PAR_DEF
 
 | rôle | jeton | clair | sombre |
 |---|---|---|---|
-| fond de page | `--n-fond` | `#FFFFFF` | `#22262B` |
-| barre latérale | `--n-laterale` | `#F5F5F5` | `#2E3339` |
-| carte, groupe, bouton | `--n-carte` | `#F3F3F3` | `#2E3339` |
-| bande de groupe, champ dans une feuille, rail d'un segmenté | `--n-carte-2` | `#E9E9E9` | `#383E45` |
-| contour d'une carte (décoratif) | `--n-bord` | `#D6D6D6` | `#474E56` |
+| fond de page | `--n-fond` | `#FFFFFF` | `#141619` |
+| barre latérale | `--n-laterale` | `#F5F5F5` | `#000000` |
+| carte, groupe, bouton | `--n-carte` | `#F3F3F3` | `#000000` |
+| bande de groupe, champ dans une feuille, rail d'un segmenté | `--n-carte-2` | `#E9E9E9` | `#16181B` |
+| contour d'une carte (décoratif) | `--n-bord` | `#D6D6D6` | `#26292E` |
 | limite d'un contrôle (≥ 3:1) | `--n-bord-controle` | `#8A8A8A` | `#8C958F` |
-| filet entre deux rangées | `--n-trait` | `#E2E2E2` | `#3B4148` |
-| encre (titres, chiffres) | `--n-encre` | `#000000` | `#F1F4F2` |
-| corps d'une rangée | `--n-texte` | `#111111` | `#E9EDEA` |
-| texte secondaire | `--n-encre-2` | `#555555` (7,5:1 sur fond) | `#A8B1AC` (5,8:1 sur carte) |
-| chevrons, icônes muettes — jamais du texte | `--n-encre-3` | `#8A8A8A` | `#8C958F` |
+| filet entre deux rangées | `--n-trait` | `#E2E2E2` | `#1C1E22` |
+| encre (titres, chiffres) | `--n-encre` | `#000000` | `#F5F6F7` |
+| corps d'une rangée | `--n-texte` | `#111111` | `#ECEDEF` |
+| texte secondaire | `--n-encre-2` | `#555555` (7,5:1 sur fond) | `#8E9196` (6,6:1 sur la pilule noire) |
+| chevrons, icônes muettes — jamais du texte | `--n-encre-3` | `#8A8A8A` | `#5C5F64` |
 | **accent** : onglet actif, lien, sélection, focus | `--n-accent` | `#000000` | `#5BD68F` (8,3:1 sur fond) |
 | **LE bouton plein** (un par écran) | `--n-plein` / `--n-sur-plein` | `#000000` / `#FFFFFF` | `#5BD68F` / `#13241A` (8,9:1) |
-| « à faire » (gras, jamais orange) | `--n-ambre` / `--n-ambre-fond` | `#000000` / `#EDEDED` | `#F1F4F2` / blanc 10 % |
+| « à faire » (gras, jamais orange) | `--n-ambre` / `--n-ambre-fond` | `#000000` / `#EDEDED` | `#F5F6F7` / blanc 8 % |
 | bouton indisponible | `--n-inactif` / `--n-sur-inactif` | `#EDEDED` / `#555555` | `#383E45` / `#B8B8C0` |
-| **doublon de N°** — et rien d'autre | `--n-doublon` | `#BF2A21` | `#FF7A6E` |
+| **doublon de N°** — et rien d'autre | `--n-doublon` | `#BF2A21` | `#FF5A52` |
 
 Étiquettes (pilule, 12/600 `--n-t-legende-fort`, fond pastel + texte + filet de la même teinte) : **vert** = fait, prêt, en ligne
 (`--n-vert` `#17744A` sur `#DDF4E6` ; sombre `#7BE8BE`) · **teal** = en route (`#0D6A6B` sur `#DAF0F0` ; sombre
@@ -153,8 +153,8 @@ Chiffres tabulaires (`--n-chiffres` = `tabular-nums`) pour les montants, les N°
 | jeton | taille / interligne | graisse | usage | pourquoi cette taille |
 |---|---|---|---|---|
 | `--n-t-affiche` | 34 / 40 | 700 | LE chiffre d'un écran | un cran au-dessus du titre (×1,2) : le chiffre domine sans crier ; -0,02 em |
-| `--n-t-grand` | 28 / 34 | 700 | titre d'écran, téléphone | le grand titre d'iOS ramené à l'échelle (15 × 1,2³ ≈ 26–28) ; -0,02 em |
-| `--n-t-grand` (≥ 1024 px) | 26 / 32 | 700 | titre d'écran, ordinateur | dans une colonne de liste, un cran plus bas : il ne vole pas la vedette au tableau |
+| `--n-t-grand` | 34 / 40 | 700 | titre d'écran, téléphone | (3 déc., style « pilules compactes ») le grand titre de la maquette ; -0,03 em |
+| `--n-t-grand` (≥ 1024 px) | 28 / 34 | 700 | titre d'écran, ordinateur | dans une colonne de liste, un cran plus bas : il ne vole pas la vedette au tableau |
 | `--n-t-chiffre` | 22 / 28 | 600 | chiffre d'une case, d'une tuile | 17 × 1,29 : un chiffre lisible de loin qui tient à 2–3 cases par rangée à 390 |
 | `--n-t-section` | 17 / 24 | 600 | sous-titre, titre de section hors de la carte | 15 × 1,13 : la plus petite marche qui se voit au-dessus du corps (règle de Butterick) ; -0,01 em |
 | `--n-t-barre` | 17 / 22 | 600 | titre de la barre du haut, d'une feuille | le titre de barre d'iOS (17 semi-gras), serré pour tenir dans 52 |

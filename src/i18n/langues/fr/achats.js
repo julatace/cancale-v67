@@ -138,7 +138,7 @@ export default {
   "achats.codeLuOuvre": "Code pas lu — ouvre l'e-mail du transporteur",
   "achats.suiviColis": " (ou le suivi du colis)",
   "achats.pointRelaisGarde": "Un point relais garde un colis 4 à 7 jours",
-  "achats.dateLimiteInconnue": "Date limite inconnue (4 à 7 j en général)",
+  "achats.dateLimiteInconnue": "Date limite pas encore connue (4 à 7 j en général)",
   "achats.qrRetraitAfficher": "QR de retrait — afficher en grand pour scanner",
   "achats.afficherQrRetrait": "Afficher le QR de retrait en grand",
   "achats.qrRetrait": "QR de retrait",

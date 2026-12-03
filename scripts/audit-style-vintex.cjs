@@ -128,7 +128,7 @@ function juger(depot = {}, { sousAudits = true } = {}) {
   const val = (bloc, nom) => { const m = new RegExp('--n-' + nom + '\\s*:\\s*([^;]+);').exec(bloc); return m ? m[1].trim().toLowerCase() : null; };
   const attendus = [
     [blocClair, 'clair', { accent: '#000000', fond: '#ffffff', carte: '#f3f3f3', bord: '#d6d6d6' }],   // (26 nov., Julien : « 14 en sombre, 15 en clair ») clair = monochrome   // (25 nov., Julien : « gris moyen c'est d'accord ») ; avant (23 nov.) gris clair #dfe1e5, accent ardoise #3d4b5b
-    [blocSombre, 'sombre', { accent: '#5bd68f', fond: '#22262b', carte: '#2e3339' }],   // (26 nov.) sombre = graphite et vert   // (23 nov., Julien) la nuit = le gris de vrm.center
+    [blocSombre, 'sombre', { accent: '#5bd68f', fond: '#141619', carte: '#000000' }],   // (3 déc., variante F « pilules compactes » choisie par Julien) la nuit : page presque noire #141619 (dégradé #181A1E → #141619), pilules NOIRES #000 ; l'accent vert des BOUTONS reste (« ne change pas les boutons »)   // (26 nov.) sombre = graphite et vert   // (23 nov., Julien) la nuit = le gris de vrm.center
   ];
   for (const [bloc, nom, att] of attendus) {
     for (const [k, v] of Object.entries(att)) dit(val(bloc, k) === v, `S2 --n-${k} (${nom}) vaut ${v}`, val(bloc, k));

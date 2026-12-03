@@ -38,7 +38,7 @@ export default {
   "ac.section.renvoyer": "À renvoyer",
   "ac.section.route": "En route",
   "ac.section.histo": "Historique",
-  "ac.pointInconnu": "Point pas encore lu",
+  "ac.pointInconnu": "Point relais pas encore connu",
   "ac.limitePasLue": "Date limite pas lue : un point garde un colis 4 à 7 jours.",
   "ac.limitePasLueCourt": "Limite pas lue",
   "ac.col.point": "Point relais",

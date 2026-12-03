@@ -57,7 +57,7 @@
    ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 
 /* ── la page ── */
-html:not([data-theme="dark"]) body, html:not([data-theme="dark"]) .n-coque { background-color: var(--n-fond); background-image: linear-gradient(180deg, #EEEFF1 0%, var(--n-fond) 100%); background-attachment: fixed; }
+html:not([data-theme="dark"]) body, html:not([data-theme="dark"]) .n-coque { background-color: var(--n-fond); }
 html .n-grand-titre { font: var(--n-t-grand); letter-spacing: var(--n-ap-grand); }
 
 /* ── titre de section : 14 gras à l'encre, le compte en gris ── */
@@ -131,6 +131,14 @@ html .n-rangee-valeur[data-n-forte] { font-size: 15px; letter-spacing: -.02em; }
 html .n-rangee .n-vignette:not([data-n-taille="64"]) { width: var(--n-vg); height: var(--n-vg); border-radius: 50%; }
 html .n-rangee .n-vignette-image > img { border-radius: 50%; }
 
+/* la ligne grise AU-DESSUS du titre (la maquette F : « Vinted · Mondial Relay » puis « Robe Sézane 38 ») ; la valeur reste sur
+   la ligne du titre, le détail gris sur la ligne grise. Seulement quand la rangée a une ligne grise (sinon le titre reste en haut). */
+html .n-rangee-bloc:has(> .n-rangee-sous) > .n-rangee-sous { grid-row: 1; }
+html .n-rangee-bloc:has(> .n-rangee-sous) > :is(.n-rangee-titre, .n-rangee-valeurs) { grid-row: 2; }
+html .n-rangee-bloc:has(> .n-rangee-sous) > .n-rangee-detail { grid-row: 1; }
+html .n-rangee-bloc:has(> .n-rangee-sous) { row-gap: 1px; }
+html .n-rangee-sous { font-size: 11.5px; line-height: 14px; }
+
 /* ── la plaque du N°, gravée ── */
 html .n-plaque:not([data-n-doublon]) { height: 20px; padding: 0 7px; border-radius: 6px; font: 700 11.5px/20px var(--n-police); font-variant-numeric: tabular-nums;
   color: #2A2D31; background: linear-gradient(180deg, #FFFFFF, #ECEDEF);
@@ -163,13 +171,13 @@ html .n-onglet:active { transform: scale(.94); transition: transform .12s var(--
 html .n-onglet[aria-current="page"] { color: var(--n-encre); font-weight: 600; }
 html .n-onglet-icone, html .n-onglet[aria-current="page"] .n-onglet-icone { width: 28px; height: 24px; background: transparent; color: inherit; }
 html .n-onglet:active .n-onglet-icone { transform: none; }
-html .n-onglets-marque { position: absolute; z-index: -1; top: 11px; left: 16px; height: 56px; border-radius: 28px; pointer-events: none;
+html .n-onglets-marque { position: absolute; z-index: -1; top: 15px; left: 16px; height: 48px; border-radius: 24px; pointer-events: none;
   width: calc((100% - 32px - var(--n-l-plus)) / var(--n-onglets-n, 5));
-  transform: translate3d(calc(100% * var(--n-i, 0) + var(--n-l-plus) * var(--n-apres, 0)), 0, 0);
+  transform: translate3d(calc(100% * var(--n-i, 0) + var(--n-l-plus) * var(--n-apres, 0)), 0, 0) scaleX(.84);
   background: rgb(11 12 14 / .06); transition: transform var(--n-rd) var(--n-ressort), opacity .2s; }
 html[data-theme="dark"] .n-onglets-marque { background: rgb(255 255 255 / .10); }
 html .n-onglets-marque[data-n-aucun] { opacity: 0; }
-html .n-onglets:not([data-n-plus]) .n-onglets-marque { width: calc((100% - 32px) / var(--n-onglets-n, 5)); transform: translate3d(calc(100% * var(--n-i, 0)), 0, 0); }
+html .n-onglets:not([data-n-plus]) .n-onglets-marque { width: calc((100% - 32px) / var(--n-onglets-n, 5)); transform: translate3d(calc(100% * var(--n-i, 0)), 0, 0) scaleX(.84); }
 html .n-onglet-plus { height: var(--n-pilule); }
 html .n-onglet-plus-disque { width: 50px; height: 50px; background: #0B0C0E; color: #FFFFFF;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), 0 8px 18px -8px rgb(16 18 22 / .5); transition: transform .5s var(--n-ressort); }

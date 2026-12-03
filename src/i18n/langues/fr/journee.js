@@ -103,7 +103,7 @@ export default {
   "journee.limiteAVerifier": "la vraie limite est à vérifier sur Vinted",
   "journee.limiteAVerifierCourt": "À vérifier sur Vinted",
   "journee.limiteInconnue": "date limite inconnue : aucun e-mail de bordereau",
-  "journee.limiteInconnueCourt": "Date limite inconnue",
+  "journee.limiteInconnueCourt": "Date limite pas encore connue",
   "journee.pasDepose": "pas encore déposé, d’après {nom}",
   "journee.pasDeposeCourt": "Pas encore déposé",
   "journee.verifier2": "+ {aVerifier} à vérifier",

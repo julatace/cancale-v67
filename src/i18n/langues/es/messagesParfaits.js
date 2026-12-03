@@ -4,7 +4,7 @@ export default {
   "mparf.fil.dernierConnu": "Último mensaje conocido · la conversación está llegando",
   "mparf.statut.titreOk": "Extensión conectada",
   "mparf.statut.titreEcart": "Extensión conectada, pero distinta",
-  "mparf.statut.titreInjoignable": "Extensión no disponible",
+  "mparf.statut.titreInjoignable": "Extensión no conectada",
   "mparf.statut.titreVerif": "Extensión",
   "mparf.statut.ok": "Al día ({version}) · {compte} abierta en la pestaña de Vinted.",
   "mparf.statut.relais": "Tu ordenador actúa para este teléfono · {compte} abierta en Vinted.",

@@ -138,7 +138,7 @@ export default {
   "achats.codeLuOuvre": "Code nicht gelesen — öffne die E-Mail des Versanddienstes",
   "achats.suiviColis": " (oder die Sendungsverfolgung)",
   "achats.pointRelaisGarde": "Ein Paketshop bewahrt ein Paket 4 bis 7 Tage auf",
-  "achats.dateLimiteInconnue": "Frist unbekannt (meist 4 bis 7 T)",
+  "achats.dateLimiteInconnue": "Frist noch nicht bekannt (meist 4 bis 7 T)",
   "achats.qrRetraitAfficher": "Abhol-QR — groß anzeigen zum Scannen",
   "achats.afficherQrRetrait": "Abhol-QR groß anzeigen",
   "achats.qrRetrait": "Abhol-QR",

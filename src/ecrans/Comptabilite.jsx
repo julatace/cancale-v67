@@ -25286,14 +25286,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     {n > 0 && plaquesE.length ? <span className="sj-v-plaques" data-sj-plaques={String(plaquesE.length)}>{plaquesE.map((c) => <PlaqueJ key={c.cle} num={c.num}/>)}</span> : null}
                     {/* (15 nov., la maquette ORDINATEUR) Les colis en rangées : photo, plaque N°, site et compte, la date et la
                         place dans le Stock (par identité du N°), le prix. Montrées à l'ordinateur seulement (CSS). */}
-                    {ordiJournee && n > 0 ? <span className="sj-v-lignes" data-sj-lignes={String(Math.min(4, colis.length))}>{colis.slice(0, 4).map((c) => {
+                    {/* (3 déc., variante F) Au téléphone aussi : les DEUX premiers colis en pilules, puis « Voir les N » (la tuile entière se
+                        touche et ouvre la liste) ; la pile et les plaques se taisent (CSS, studio-journee.css). */}
+                    {n > 0 ? <span className="sj-v-lignes" data-sj-lignes={String(Math.min(ordiJournee ? 4 : 2, colis.length))}>{colis.slice(0, ordiJournee ? 4 : 2).map((c) => {
                       const lieu = sortirJ && c.num ? emplacementDe(c.num, { slots: sortirJ.slots, meubles: sortirJ.meubles, cle: cleNum }).lieu : null;
                       return <span key={c.cle} className="sj-v-ligne">
                         <span className="sj-v-ligne-ph">{c.photo ? <PhotoVinted src={c.photo} alt="" loading="lazy" decoding="async" width={44} height={44}/> : <Icon name="box" size={18}/>}</span>
                         <span className="sj-v-ligne-mid"><span className="sj-v-ligne-l1">{c.num ? <PlaqueJ num={c.num}/> : null}{c.site ? <MarqueSite site={c.site} taille={12}/> : null}{c.compte ? <span className="sj-v-cpt" title={c.compte}>{c.compte}</span> : null}</span>
                           <span className={'sj-v-ligne-l2' + (c.e && c.e.ambre ? ' sj-v-am' : '')}>{[c.e ? c.e.txt : '', lieu ? `${lieu.nom || ''} r${lieu.rangee} c${lieu.colonne}`.trim() : ''].filter(Boolean).join(' · ')}</span></span>
                         <b className="sj-v-ligne-prix">{c.prix || ''}</b>
-                      </span>; })}</span> : null}
+                      </span>; })}{!ordiJournee && n > 2 ? <span className="sj-v-voir" data-sj-voir={String(n)}>{tr('sj.v.voirLesN', { n })}</span> : null}</span> : null}
                     {n > 0 && premier ? <span className="sj-v-premier" data-sj-premier="">{premier.e.date ? <>{tr('sj.v.premierAvant', { d: '' }).replace(/\s*$/, ' ')}<b className="sj-v-am">{premier.e.txt}</b></> : <>{tr('sj.v.premierQuand', { q: '' }).replace(/\s*$/, ' ')}<b className="sj-v-am">{premier.e.txt}</b></>}</span> : null}
                     <span className="sj-sous">
                       {xE.pasSu ? pasSuTexte(xE) : <span className="sj-sous-l">{n === 0 ? tr('sj.rienAEnvoyer') : em ? tr(em.exact === false ? 'sj.pretsAuMoins' : 'sj.prets', { n: em.n }) : tr('sj.colis', { n })}</span>}

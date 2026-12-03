@@ -52,25 +52,25 @@
     /* ⚠️⚠️ (26 nov., décision de Julien : « j'aime bien le 14 et 15 » → « 14 en sombre, 15 en clair ») CLAIR = MONOCHROME : blanc pur,
        cartes #F3F3F3, encre noire, accent noir. SOMBRE = GRAPHITE ET VERT : #22262B, cartes #2E3339, accent vert #5BD68F. */
     /* ── couleurs du contrat ── */
-    --n-fond: #E9EAED;   /* (25 nov., Julien : « gris moyen c'est d'accord » — entre le clair #DFE1E5 et la nuit #1C1C20 ; avant, 23 nov. : « gris clair ») */
-    --n-laterale: #FFFFFF;            /* la barre latérale (25 nov.) : un cran plus CLAIR que la page grise (secondaire 5,9:1, entrée active 4,9:1) */
-    --n-carte: #FFFFFF;
-    --n-carte-2: #F1F2F4;             /* bande de groupe, champ dans une feuille */
-    --n-bord: #E1E3E6;                /* filet de structure, contour d'une carte (décoratif) */
-    --n-bord-controle: #8A8D92;       /* (28 nov., boutons-donnees) la SEULE limite d'un contrôle (champ, interrupteur « non », choix d'un segmenté) : ≥ 3:1 (WCAG 1.4.11) — 3,45:1 sur le blanc */
-    --n-bord-choix: #7A7D82;          /* (28 nov.) le filet du choix actif d'un segmenté, posé sur le rail --n-appui : 3,64:1 */
-    --n-trait: #ECEDEF;               /* filet entre deux rangées */
-    --n-encre: #0B0C0E;
-    --n-texte: #16181B;               /* le corps d'une rangée (un cran sous l'encre) */
-    --n-encre-2: #5B5E64;             /* secondaire (25 nov.) : posé aussi sur la page grise ⇒ presque l'encre (4,67:1 sur le fond, 14:1 sur la carte) */
-    --n-encre-3: #9A9DA2;             /* jamais du texte : chevrons, icônes muettes */
-    --n-accent: #0B0C0E;   /* l'ardoise (le gris bleuté du bouton de vrm.center) : actif, lien, sélection, LE plein */              /* (22 nov.) l'ENCRE : onglet actif, lien, sélection — la couleur vient des données */
-    --n-plein: #0B0C0E;               /* LE bouton plein : à l'encre, un par écran */
+    --n-fond: #FFFFFF;   /* (25 nov., Julien : « gris moyen c'est d'accord » — entre le clair #DFE1E5 et la nuit #1C1C20 ; avant, 23 nov. : « gris clair ») */
+    --n-laterale: #F5F5F5;            /* la barre latérale (25 nov.) : un cran plus CLAIR que la page grise (secondaire 5,9:1, entrée active 4,9:1) */
+    --n-carte: #F3F3F3;
+    --n-carte-2: #E9E9E9;             /* bande de groupe, champ dans une feuille */
+    --n-bord: #D6D6D6;                /* filet de structure, contour d'une carte (décoratif) */
+    --n-bord-controle: #8A8A8A;       /* (28 nov., boutons-donnees) la SEULE limite d'un contrôle (champ, interrupteur « non », choix d'un segmenté) : ≥ 3:1 (WCAG 1.4.11) — 3,45:1 sur le blanc */
+    --n-bord-choix: #767676;          /* (28 nov.) le filet du choix actif d'un segmenté, posé sur le rail --n-appui : 3,64:1 */
+    --n-trait: #E2E2E2;               /* filet entre deux rangées */
+    --n-encre: #000000;
+    --n-texte: #111111;               /* le corps d'une rangée (un cran sous l'encre) */
+    --n-encre-2: #555555;             /* secondaire (25 nov.) : posé aussi sur la page grise ⇒ presque l'encre (4,67:1 sur le fond, 14:1 sur la carte) */
+    --n-encre-3: #8A8A8A;             /* jamais du texte : chevrons, icônes muettes */
+    --n-accent: #000000;   /* l'ardoise (le gris bleuté du bouton de vrm.center) : actif, lien, sélection, LE plein */              /* (22 nov.) l'ENCRE : onglet actif, lien, sélection — la couleur vient des données */
+    --n-plein: #000000;               /* LE bouton plein : à l'encre, un par écran */
     --n-sur-plein: #FFFFFF;
-    --n-teinte: rgb(11 12 14 / .07);
-    --n-ambre: #0B0C0E;   /* (23 nov.) plus d'orange : « à faire » = l'ardoise + le gras */
-    --n-ambre-fond: #F1F2F4;
-    --n-ambre-bord: #E1E3E6;
+    --n-teinte: rgb(0 0 0 / .08);
+    --n-ambre: #000000;   /* (23 nov.) plus d'orange : « à faire » = l'ardoise + le gras */
+    --n-ambre-fond: #EDEDED;
+    --n-ambre-bord: #D6D6D6;
     --n-doublon: #BF2A21;             /* SEULEMENT deux paires sous un N° */
     /* étiquettes (pilule 20, 12/600, fond pastel + texte + filet de la même teinte) */
     --n-vert: #17744A; --n-vert-fond: #DDF4E6; --n-vert-bord: #C3EAD2;      /* fait, prêt, en ligne */
@@ -78,22 +78,22 @@
     --n-gris: #4A4A4A; --n-gris-fond: #F0F0F0; --n-gris-bord: #E2E2E2;      /* en attente */
 
     /* ── dérivés (mesurés) ── */
-    --n-sur-teinte: #0B0C0E;          /* texte SUR --n-teinte (16:1) */
+    --n-sur-teinte: #000000;          /* texte SUR --n-teinte (16:1) */
     --n-sur-ambre: #FFFFFF;           /* texte sur --n-ambre plein (pastille d'onglet) */
     --n-sur-doublon: #FFFFFF;         /* texte sur --n-doublon plein */
-    --n-inactif: #F1F2F4;             /* fond d'un bouton indisponible */
-    --n-sur-inactif: #5B5E64;         /* son texte (≥ 4,5:1 : indisponible reste lisible) */
-    --n-inverse: #0B0C0E;             /* fond du toast */
+    --n-inactif: #EDEDED;             /* fond d'un bouton indisponible */
+    --n-sur-inactif: #555555;         /* son texte (≥ 4,5:1 : indisponible reste lisible) */
+    --n-inverse: #000000;             /* fond du toast */
     --n-sur-inverse: #FFFFFF;
-    --n-appui: #F1F2F4;               /* fond d'une rangée enfoncée, d'un choix actif */
+    --n-appui: #E6E6E6;               /* fond d'une rangée enfoncée, d'un choix actif */
     --n-barre: rgb(255 255 255 / .94);/* barre de titre / d'onglets (blanche comme les cartes) */
     --n-voile: rgb(26 26 30 / .40);   /* derrière une feuille */
     --n-ombre: 0 8px 30px rgb(26 26 30 / .14);   /* la feuille et le volet */
-    --n-ombre-carte: 0 1px 2px rgb(16 18 22 / .04), 0 10px 24px -16px rgb(16 18 22 / .18);   /* une carte, un groupe */
+    --n-ombre-carte: 0 1px 2px rgb(26 26 30 / .04), 0 2px 6px rgb(26 26 30 / .04);   /* une carte, un groupe */
     --n-ombre-xs: 0 1px 2px rgb(26 26 30 / .05);                                     /* un contrôle à contour */
     --n-flou: saturate(180%) blur(20px);
     /* (22 nov.) la carte héros d'Aujourd'hui : l'encre, un reflet à peine plus clair en haut à droite */
-    --n-heros: #FFFFFF; --n-heros-2: #FFFFFF; --n-sur-heros: #0B0C0E; --n-sur-heros-2: #5B5E64; --n-heros-trait: rgb(29 29 31 / .10);   /* (23 nov.) le héros CLAIR : dégradé gris très clair → gris soutenu */ --n-heros-ligne: #E9E9E6; --n-heros-hausse: #7ED3A6;      /* barre de titre et barre d'onglets, rien d'autre */
+    --n-heros: #F3F3F3; --n-heros-2: #F3F3F3; --n-sur-heros: #000000; --n-sur-heros-2: #555555; --n-heros-trait: rgb(29 29 31 / .10);   /* (23 nov.) le héros CLAIR : dégradé gris très clair → gris soutenu */ --n-heros-ligne: #E9E9E6; --n-heros-hausse: #7ED3A6;      /* barre de titre et barre d'onglets, rien d'autre */
     --n-squelette: rgb(60 60 67 / .06);   /* (20 nov.) très pâle : ≤ 6 % — un squelette ne crie pas */
     --n-squelette-reflet: rgb(60 60 67 / .025);
     --n-curseur: #FFFFFF;             /* le curseur du contrôle segmenté */
@@ -161,8 +161,8 @@
     --n-voile-touche: rgb(128 128 128 / .22);        /* la touche « Annuler » du toast (sur l'encre) */
     /* (1er déc., icônes — Julien : « elles sont atroces ») LA tuile d'icône, une seule pour toute l'app : neutre, l'icône à
        l'encre (15,4:1, WCAG 1.4.11 ≥ 3:1). Jamais une teinte par famille ; l'accent seulement pour un état actif. */
-    --n-ic-tuile: #F1F2F4;
-    --n-ic-encre: #0B0C0E;
+    --n-ic-tuile: #E8E8EA;
+    --n-ic-encre: #111111;
     --n-ic-filet: rgb(0 0 0 / .05);
     --n-ic-rayon: 9px;
   }
@@ -177,17 +177,17 @@
     --n-carte: #000000;   /* un cran plus clair que le fond */
     --n-carte-2: #16181B;
     --n-bord: #26292E;
-    --n-bord-controle: #63676C;       /* ≥ 3:1 sur la carte #2E3339 (4,13:1) et le fond #22262B */
-    --n-bord-choix: #6A6E73;          /* sur le rail #383E45 : 3,51:1 */
+    --n-bord-controle: #8C958F;       /* ≥ 3:1 sur la carte #2E3339 (4,13:1) et le fond #22262B */
+    --n-bord-choix: #8C958F;          /* sur le rail #383E45 : 3,51:1 */
     --n-trait: #1C1E22;
     --n-encre: #F5F6F7;
     --n-texte: #ECEDEF;
     --n-encre-2: #8E9196;
     --n-encre-3: #5C5F64;
-    --n-accent: #FFFFFF;
-    --n-plein: #F2F3F5;   /* le plein = l'encre (texte blanc pur la nuit) */
-    --n-sur-plein: #0B0C0E;
-    --n-teinte: rgb(255 255 255 / .10);
+    --n-accent: #5BD68F;
+    --n-plein: #5BD68F;   /* le plein = l'encre (texte blanc pur la nuit) */
+    --n-sur-plein: #13241A;
+    --n-teinte: rgb(91 214 143 / .14);
     --n-ambre: #F5F6F7;   /* (24 nov., #1320, Julien : « pas d'orange ») la nuit aussi : « à faire » = l'accent clair + le gras */
     --n-ambre-fond: rgb(255 255 255 / .08);
     --n-ambre-bord: rgb(255 255 255 / .18);
@@ -200,11 +200,11 @@
     --n-ic-encre: #F5F6F7;
     --n-ic-filet: rgb(255 255 255 / .08);
 
-    --n-sur-teinte: #FFFFFF;
+    --n-sur-teinte: #F4F4F5;
     --n-sur-ambre: #0B0C0E;
     --n-sur-doublon: #1A0000;
-    --n-inactif: #16181B;
-    --n-sur-inactif: #9A9DA2;
+    --n-inactif: #383E45;
+    --n-sur-inactif: #B8B8C0;
     --n-inverse: #F2F3F5;
     --n-sur-inverse: #0B0C0E;
     --n-appui: #121316;

@@ -38,7 +38,7 @@ export default {
   "ac.section.renvoyer": "Zurückschicken",
   "ac.section.route": "Unterwegs",
   "ac.section.histo": "Verlauf",
-  "ac.pointInconnu": "Stelle noch nicht gelesen",
+  "ac.pointInconnu": "Abholstelle noch nicht bekannt",
   "ac.limitePasLue": "Frist nicht gelesen: eine Stelle bewahrt ein Paket 4 bis 7 Tage auf.",
   "ac.limitePasLueCourt": "Frist nicht gelesen",
   "ac.col.point": "Abholstelle",

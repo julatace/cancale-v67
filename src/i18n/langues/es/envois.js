@@ -39,6 +39,6 @@ export default {
   "envois.dejaParti.ok": "Imprimir de todos modos",
   "envois.aConfirmer": "Por confirmar · Vinted sin releer en {compte} desde hace {depuis}",
   "envois.transpAVerifier": "Por revisar · {nom} dice «{texte}»",
-  "envois.aConfirmerCourt": "Por confirmar: Vinted sin releer",
+  "envois.aConfirmerCourt": "Por comprobar en Vinted",
   "envois.aConfirmerGeste": "Abre Vinted en {compte}",
 };

@@ -47,7 +47,7 @@ export default {
   "rf.carte.vestiaire": {"one": "A {n} persona le gusta {num}", "other": "A {n} personas les gusta {num}"},
   "rf.carte.ebay": {"one": "{n} persona sigue {num}", "other": "{n} personas siguen {num}"},
   "rf.depuis": "desde hace {j} d, ni oferta ni venta",
-  "rf.depuisPasLues": "desde hace {j} d, ninguna venta · ofertas no leídas",
+  "rf.depuisPasLues": "desde hace {j} d, ninguna venta · ofertas aún sin comprobar",
   "rf.sansNum": "este anuncio",
   "rf.geste.favoris": "Oferta a los favoritos",
   "rf.geste.observateurs": "Oferta a los interesados",

@@ -38,7 +38,7 @@ export default {
   "ac.section.renvoyer": "Da rispedire",
   "ac.section.route": "In arrivo",
   "ac.section.histo": "Storico",
-  "ac.pointInconnu": "Punto non ancora letto",
+  "ac.pointInconnu": "Punto di ritiro non ancora noto",
   "ac.limitePasLue": "Scadenza non letta: un punto tiene un pacco da 4 a 7 giorni.",
   "ac.limitePasLueCourt": "Scadenza non letta",
   "ac.col.point": "Punto di ritiro",

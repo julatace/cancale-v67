@@ -47,7 +47,7 @@ export default {
   "rf.carte.vestiaire": {"one": "{n} person likes {num}", "other": "{n} people like {num}"},
   "rf.carte.ebay": {"one": "{n} person watches {num}", "other": "{n} people watch {num}"},
   "rf.depuis": "for {j} d, no offer and no sale",
-  "rf.depuisPasLues": "for {j} d, no sale · offers not read",
+  "rf.depuisPasLues": "for {j} d, no sale · offers not checked yet",
   "rf.sansNum": "this listing",
   "rf.geste.favoris": "Offer to favourites",
   "rf.geste.observateurs": "Offer to watchers",

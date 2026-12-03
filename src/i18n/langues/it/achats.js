@@ -138,7 +138,7 @@ export default {
   "achats.codeLuOuvre": "Codice non letto — apri l’e-mail del corriere",
   "achats.suiviColis": " (o il tracciamento del pacco)",
   "achats.pointRelaisGarde": "Un punto di ritiro tiene un pacco da 4 a 7 giorni",
-  "achats.dateLimiteInconnue": "Scadenza sconosciuta (di solito 4–7 g)",
+  "achats.dateLimiteInconnue": "Scadenza non ancora nota (di solito 4–7 g)",
   "achats.qrRetraitAfficher": "QR di ritiro — mostra in grande per la scansione",
   "achats.afficherQrRetrait": "Mostra il QR di ritiro in grande",
   "achats.qrRetrait": "QR di ritiro",
