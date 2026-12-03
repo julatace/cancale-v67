@@ -140,7 +140,25 @@ html .n-heros { border-radius: var(--n-r-heros); background-color: var(--n-heros
   html:root:root:root:root:root:root:root body .vrm-main .vrm-ms-carte > .n-carte-tete { align-items: center !important; }
   /* « Pour mieux acheter » : même bord gauche que tout l'écran (16 px de retrait en trop), icônes NEUTRES (le vert = l'argent gagné). */
   html:root:root:root:root:root:root:root body .vrm-main .vrm-pour-acheter-bloc { margin-left: 0 !important; margin-right: 0 !important; }
-  html:root:root:root:root:root:root:root body :is(.vrm-main, .n-feuille) .vrm-plus-icone { background: color-mix(in srgb, var(--n-encre) 9%, transparent) !important; color: var(--n-encre) !important; border-radius: 50% !important; width: 40px !important; height: 40px !important; }
+    html:root:root:root:root:root:root:root body :is(.vrm-main, .n-feuille) .vrm-plus-icone { background: color-mix(in srgb, var(--n-encre) 9%, transparent) !important; color: var(--n-encre) !important; border-radius: 50% !important; width: 40px !important; height: 40px !important; }
+  /* (3 déc., capture des tuiles : « Achats » actif en VERT) L'onglet actif est NEUTRE (l'encre, blanc la nuit), enfoncé (la marque) et
+     marqué d'un petit point : le vert ne dit que l'argent gagné. L'accent de la nuit reste celui des boutons. */
+  html:root:root:root:root:root:root:root body .n-onglets .n-onglet[aria-current="page"],
+  html:root:root:root:root:root:root:root body .n-onglets .n-onglet[aria-current="page"] :is(.n-onglet-icone, .n-onglet-libelle) { color: var(--n-encre) !important; background: transparent !important; }
+  html:root:root:root:root:root:root:root body .n-onglets .n-onglet { position: relative !important; }
+  html:root:root:root:root:root:root:root body .n-onglets .n-onglet[aria-current="page"]::after { content: "" !important; position: absolute !important; left: 50% !important; bottom: 3px !important;
+    width: 4px !important; height: 4px !important; margin-left: -2px !important; border-radius: 50% !important; background: currentColor !important; opacity: .85 !important; }
+  /* « Reçus d'achat par e-mail » : une rangée de la famille (15 px demi-gras), chevron gris (il était bleu la nuit). */
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-achats .vrm-recus-email > summary { font-size: 15px !important; font-weight: 600 !important; min-height: var(--n-h-ile) !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-achats .vrm-recus-email > summary::after { color: var(--n-encre-3, var(--n-encre-2)) !important; }
+  /* Le point « tous les comptes » du tableau : neutre (c'était l'accent, vert la nuit). */
+  html:root:root:root:root:root:root:root body .n-tt-compte-point { background: var(--n-encre-2) !important; }
+  /* (3 déc., Achats au téléphone) Sous l'île, la série, « Achats hors plateforme », les sources, « Pour mieux acheter » et les reçus
+     touchaient les bords de l'écran (x = 0) : la même gouttière de 16 px que l'île. */
+  @media (max-width: 1023.98px) {
+    html:root:root:root:root:root:root:root body .vrm-main .vrm-achats > :is(.vrm-achats-serie, .vrm-achats-apres-liste, .vrm-achats-sources, .vrm-pour-acheter-bloc, .vrm-achats-recus-bas, .n-bouton-bloc) { margin-left: 16px !important; margin-right: 16px !important; }
+    html:root:root:root:root:root:root:root body .vrm-main .vrm-achats > .vrm-achats-barre { padding-left: 16px !important; padding-right: 16px !important; margin-bottom: 0 !important; }
+  }
 }
 
 /* ── la pilule (rangée) ── */

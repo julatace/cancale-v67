@@ -11,7 +11,11 @@ require('./_porte-banc.cjs');
 //       ≥ 2 px de ses bords haut/bas (le « rembourrage » : un texte collé au bord d'une île est un défaut). La partie coupée
 //       par un ancêtre qui rogne (`overflow`, points de suspension) est retirée avant de juger.
 //    B2 AUCUN CHEVAUCHEMENT : deux éléments frères qui portent du texte ne se recouvrent pas (> 2 px dans les deux sens).
-//  Les deux mesures rapportent les fautes avec leur chemin de classes, l'écran et la vue.
+//    B3 GOUTTIÈRE (téléphone) : aucune surface de l'écran (île, pilule, carte) ne touche le bord de l'écran — ≥ 8 px de chaque
+//       côté, sauf dans un ruban qui défile de côté (capture d'Achats du 3 déc. : la série, les sources, « Pour mieux acheter » à x = 0).
+//    B4 RIEN SOUS LA BARRE : défilé jusqu'au bout, le dernier contenu finit AU-DESSUS de la barre d'onglets flottante (capture des
+//       tuiles du 3 déc. : la dernière tuile rognée par la barre).
+//  Les mesures rapportent les fautes avec leur chemin de classes, l'écran et la vue.
 //  « Un banc ne meurt pas, il rapporte. » ECRANS=achats,… VUES=390-sombre,… pour un morceau.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -21,7 +25,8 @@ const SHOTS = process.env.SHOTS || process.env.BANC_SHOTS || path.join(os.tmpdir
 fs.mkdirSync(SHOTS, { recursive: true });
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const TOUS = { journee: '/?tab=journee', annonces: '/?tab=annonces', ventes: '/?tab=ventes', achats: '/?tab=achats', argent: '/?tab=compta', messages: '/?tab=messages',
-  stock: '/?tab=garage', emails: '/?tab=emails', reglages: '/?tab=settings', menu: '/?tab=menu', extension: '/?tab=extension', comptes: '/?tab=vintedaccounts', serveur: '/?tab=serveur' };
+  stock: '/?tab=garage', emails: '/?tab=emails', reglages: '/?tab=settings', menu: '/?tab=menu', extension: '/?tab=extension', comptes: '/?tab=vintedaccounts', serveur: '/?tab=serveur',
+  retraits: '/?tab=retraits', communaute: '/?tab=communaute', automatismes: '/?tab=automatisations', leboncoin: '/?tab=leboncoin' };
 const ECRANS = liste('ECRANS', Object.keys(TOUS).join(','));
 const VUES = liste('VUES', '390-sombre,390-clair,1512-sombre,1512-clair');
 let ok = 0, ko = 0;
@@ -79,7 +84,48 @@ const mesurer = () => {
   return { b1, b2 };
 };
 
-module.exports = { mesurer };   // (3 déc.) la même mesure pour le banc `sites-barre`
+// B3 : gouttière des surfaces au téléphone.
+const mesurerGouttiere = () => {
+  const vw = innerWidth, out = [];
+  const alpha = (c) => { const v = String(c).match(/[\d.]+/g) || []; return v.length >= 4 ? Number(v[3]) : (v.length >= 3 ? 1 : 0); };
+  for (const e of document.querySelectorAll('.vrm-main *')) {
+    const cs = getComputedStyle(e); if (cs.display === 'contents' || cs.position === 'fixed') continue;
+    if (!e.getClientRects().length || cs.visibility === 'hidden') continue;
+    const r = e.getBoundingClientRect(); if (r.width < 60 || r.height < 28) continue;
+    if (parseFloat(cs.borderTopLeftRadius) < 12 && parseFloat(cs.borderBottomRightRadius) < 12) continue;
+    if (alpha(cs.backgroundColor) < 0.5 && !/gradient/.test(cs.backgroundImage)) continue;
+    if (r.left >= 7.5 && r.right <= vw - 7.5) continue;
+    let ruban = false; for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) { const c = getComputedStyle(a); if (/(auto|scroll)/.test(c.overflowX) && a.scrollWidth > a.clientWidth + 4) { ruban = true; break; } if (a.closest('.n-feuille') !== a.closest('.n-feuille')) break; }
+    if (ruban || e.closest('.n-feuille, [role="dialog"]')) continue;
+    out.push({ texte: e.textContent.trim().slice(0, 30), classe: (typeof e.className === 'string' ? e.className : '').slice(0, 60), g: Math.round(r.left), d: Math.round(vw - r.right) });
+    if (out.length > 12) break;
+  }
+  return out;
+};
+// B4 : défilé jusqu'au bout, le dernier contenu au-dessus de la barre d'onglets.
+const mesurerBas = () => {
+  const barre = document.querySelector('.n-onglets'); if (!barre || !barre.getClientRects().length) return { sans: true };
+  const main = document.querySelector('.vrm-main'); if (!main) return { sans: true };
+  window.scrollTo(0, 1e7);
+  for (let a = main; a; a = a.parentElement) { const c = getComputedStyle(a); if (/(auto|scroll)/.test(c.overflowY) && a.scrollHeight > a.clientHeight + 4) a.scrollTop = 1e7; }
+  return null;
+};
+const mesurerBas2 = () => {
+  const barre = document.querySelector('.n-onglets'); const main = document.querySelector('.vrm-main');
+  const B = barre.getBoundingClientRect(); const haut = B.top + 4;   // le haut de la pilule (la barre a 4 px d'air au-dessus)
+  let pire = null;
+  for (const e of main.querySelectorAll('*')) {
+    if (e.children.length) continue;   // les feuilles du DOM : texte, image, icône
+    const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.05) continue;
+    let fixe = false; for (let a = e; a && a !== main; a = a.parentElement) { const p = getComputedStyle(a).position; if (p === 'fixed' || p === 'sticky') { fixe = true; break; } } if (fixe) continue;
+    if (e.closest('details:not([open])') && !e.closest('summary')) continue;
+    const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.top >= innerHeight) continue;
+    if (r.bottom > haut + 1 && (!pire || r.bottom > pire.bas)) pire = { bas: Math.round(r.bottom), barre: Math.round(haut), texte: (e.textContent || e.tagName).trim().slice(0, 30), classe: (typeof e.className === 'string' ? e.className : '').slice(0, 50) };
+  }
+  return pire;
+};
+
+module.exports = { mesurer, mesurerGouttiere, mesurerBas, mesurerBas2 };   // (3 déc.) la même mesure pour le banc `sites-barre`
 if (require.main === module) (async () => {
   await new Promise((r) => srv.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] }).catch(() => chromium.launch({ args: ['--no-sandbox'] }));
@@ -98,7 +144,15 @@ if (require.main === module) (async () => {
         const r = await pg.evaluate(mesurer).catch((x) => ({ b1: [{ erreur: String(x) }], b2: [] }));
         dit(!r.b1.length, `B1 ${e} ${v} : tout texte dans sa surface, avec son rembourrage (${r.b1.length} faute(s))`, r.b1.slice(0, 8));
         dit(!r.b2.length, `B2 ${e} ${v} : aucun texte sur un frère (${r.b2.length} faute(s))`, r.b2.slice(0, 8));
-        if (r.b1.length || r.b2.length) await pg.screenshot({ path: path.join(SHOTS, `${e}-${v}.png`) }).catch(() => {});
+        let b3 = [], b4 = null;
+        if (Number(W) < 600) {
+          b3 = await pg.evaluate(mesurerGouttiere).catch((x) => [{ erreur: String(x) }]);
+          dit(!b3.length, `B3 ${e} ${v} : chaque surface à ≥ 8 px des bords de l'écran (${b3.length} faute(s))`, b3.slice(0, 6));
+          const sans = await pg.evaluate(mesurerBas).catch(() => ({ sans: true }));
+          if (!sans) { await pg.waitForTimeout(700); b4 = await pg.evaluate(mesurerBas2).catch((x) => ({ erreur: String(x) }));
+            dit(!b4, `B4 ${e} ${v} : défilé au bout, rien sous la barre d'onglets`, b4); }
+        }
+        if (r.b1.length || r.b2.length || b3.length || b4) await pg.screenshot({ path: path.join(SHOTS, `${e}-${v}.png`) }).catch(() => {});
         void erreurs;
         await ctx.close();
       }

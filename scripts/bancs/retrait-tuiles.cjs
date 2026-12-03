@@ -114,6 +114,15 @@ const releve = () => {
       const premiere = await pg.$('[data-rp-tuile]');
       if (premiere) { await premiere.scrollIntoViewIfNeeded().catch(() => {}); await pg.waitForTimeout(400); }
       await pg.screenshot({ path: path.join(SHOTS, `tuiles-${W}-${th}.png`) });
+      // T9 (3 déc., capture : la tuile « Librairie du Port » rognée par la barre) défilé au bout, la dernière tuile ENTIÈRE au-dessus de la barre.
+      if (W < 600) {
+        const { mesurerBas, mesurerBas2 } = require('./bords-propres.cjs');
+        const sansBarre = await pg.evaluate(mesurerBas); await pg.waitForTimeout(600);
+        const sous = sansBarre ? null : await pg.evaluate(mesurerBas2);
+        const der = await pg.evaluate(() => { const t = [...document.querySelectorAll('[data-rp-tuile]')].pop(); const b = document.querySelector('.n-onglets'); return t && b ? { bas: Math.round(t.getBoundingClientRect().bottom), barre: Math.round(b.getBoundingClientRect().top + 4) } : null; });
+        dit(!sous && der && der.bas <= der.barre, 'T9 défilé au bout : la dernière tuile entière au-dessus de la barre d\'onglets', { sous, der });
+        await pg.screenshot({ path: path.join(SHOTS, `bas-${W}-${th}.png`) });
+      }
       // T7 : toucher la tuile du MARCHE ouvre le détail (la carte du point : ses deux colis et leurs codes)
       await pg.evaluate(() => { const t = [...document.querySelectorAll('[data-rp-tuile]')].find((e) => /MARCHE/i.test(e.textContent)); if (t) t.click(); });
       const ouvert = await attendre(pg, () => document.querySelectorAll('[data-rp-detail-point] [data-rp-colis]').length >= 2, 8000);
