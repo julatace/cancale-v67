@@ -5,7 +5,7 @@
 //  Panneau : le VRAI vrm-badge.js + vrm-ui.js sur une fausse page vinted.fr ; `tiers` répond comme `tiersCarte`.
 //  Page : le VRAI tiers.html + vrm-ui.js + tiers.js, `chrome.permissions.request` du banc (accordé, ou refusé).
 //  Juge : éteint par défaut ; « Allumer » envoie `allumer` (rien d'autre) ; allumé ⇒ « N page(s) apprise(s) » et
-//  « Import des achats : pas encore » ; « Éteindre » ; aucun nom d'outil tiers ; cibles ≥ 44 px ; aucun débordement.
+//  « Aucun achat lu pour l’instant » (5.515) ; « Éteindre » ; aucun nom d'outil tiers ; cibles ≥ 44 px ; aucun débordement.
 //  Tout est inventé (dépôt public). Captures : BANC_CAPTURE=dossier.
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -62,13 +62,13 @@ async function panneau(nav, o) {
     const pts = z ? [...z.querySelectorAll('button')].filter(vis).map((x) => { const q = x.getBoundingClientRect(); return { h: Math.round(q.height), t: (x.innerText || '').slice(0, 20) }; }).filter((x) => x.h < 43.5) : [];
     return z ? { on: z.getAttribute('data-tt-on'), etat: (z.querySelector('[data-tt-etat]') || { getAttribute: () => '' }).getAttribute('data-tt-etat'), pages: (z.querySelector('[data-tt-pages]') || { getAttribute: () => '' }).getAttribute('data-tt-pages'), texte: z.innerText.replace(/\s+/g, ' '), petits: pts, deborde: z.scrollWidth > z.clientWidth + 1 } : null; });
   let v = await voir();
-  dit(!!v && v.on === '0' && v.etat === 'off' && /Achats d’un autre outil/.test(v.texte) && /jamais leur contenu/.test(v.texte), `${o.nom} · éteint par défaut, une phrase`, JSON.stringify(v));
+  dit(!!v && v.on === '0' && v.etat === 'off' && /Achats d’un autre outil/.test(v.texte) && /Tes achats lus à l’ouverture de ses pages/.test(v.texte), `${o.nom} · éteint par défaut, une phrase`, JSON.stringify(v));
   dit(!!v && !NOMS.test(v.texte), `${o.nom} · aucun nom d’outil tiers`, v && v.texte);
   await attendre(200); await capture(pg, `panneau-${o.nom}-eteint`);
   await clic('[data-tt-basculer]'); await attendre(400);
   v = await voir();
   const env = await pg.evaluate(() => window.__envoyes.filter((m) => m.action === 'tiers').map((m) => m.quoi));
-  dit(!!v && v.on === '1' && v.pages === '3' && /3 page\(s\) apprise\(s\)/.test(v.texte) && /Import des achats : pas encore/.test(v.texte) && env.includes('allumer') && !env.includes('activer'), `${o.nom} · « Allumer » (SON toucher) ⇒ allumé, pages apprises, import « pas encore »`, JSON.stringify([v && v.texte, env]));
+  dit(!!v && v.on === '1' && v.pages === '3' && /3 page\(s\) apprise\(s\)/.test(v.texte) && /Aucun achat lu pour l’instant/.test(v.texte) && env.includes('allumer') && !env.includes('activer'), `${o.nom} · « Allumer » (SON toucher) ⇒ allumé, pages apprises, « aucun achat lu » (5.515)`, JSON.stringify([v && v.texte, env]));
   dit(!!v && !v.petits.length && !v.deborde && !erreurs.length, `${o.nom} · cibles ≥ 44 px, aucun débordement, aucune erreur`, JSON.stringify([v && v.petits, v && v.deborde, erreurs]));
   await capture(pg, `panneau-${o.nom}-allume`);
   await clic('[data-tt-basculer="eteindre"]'); await attendre(400);
@@ -93,12 +93,12 @@ async function page(nav, o, accorde) {
   const lire = () => pg.evaluate(() => ({ texte: document.body.innerText.replace(/\s+/g, ' '), etat: (document.getElementById('etat') || {}).getAttribute && document.getElementById('etat').getAttribute('data-tiers-etat'),
     petits: [...document.querySelectorAll('button')].map((b) => b.getBoundingClientRect().height).filter((h) => h < 43.5), deborde: document.documentElement.scrollWidth > window.innerWidth + 1 }));
   let v = await lire();
-  dit(/Lire un autre outil Vinted/.test(v.texte) && /Jamais une valeur/.test(v.texte) && !NOMS.test(v.texte) && !v.petits.length && !v.deborde, `${o.nom} · la page : titre, garanties, aucun nom d’outil, cibles ≥ 44 px`, JSON.stringify(v));
+  dit(/Lire un autre outil Vinted/.test(v.texte) && /Aucune requête envoyée/.test(v.texte) && /aucun pseudo de vendeur/.test(v.texte) && !NOMS.test(v.texte) && !v.petits.length && !v.deborde, `${o.nom} · la page : titre, garanties, aucun nom d’outil, cibles ≥ 44 px`, JSON.stringify(v));
   await capture(pg, `page-${o.nom}-avant`);
   await pg.click('#autoriser'); await attendre(300);
   v = await lire();
   const dem = await pg.evaluate(() => window.__demandes), env = await pg.evaluate(() => window.__envoyes);
-  dit(dem.length === 1 && dem[0].length === 4 && dem[0].every((x) => /getkops\.com|v-tools\.com/.test(x)), `${o.nom} · « Autoriser » demande les 4 motifs seulement`, JSON.stringify(dem));
+  dit(dem.length === 1 && dem[0].length === 8 && dem[0].every((x) => /getkops\.com|kops\.gg|v-tools\.com/.test(x)), `${o.nom} · « Autoriser » demande les 8 motifs seulement (5.515 : + kops.gg, dashboard/custom.v-tools.com)`, JSON.stringify(dem));
   if (accorde) dit(v.etat === 'ok' && env.length === 1 && env[0].action === 'activer' && /C’est allumé/.test(v.texte), `${o.nom} · accordé ⇒ « activer » au fond, « C’est allumé »`, JSON.stringify([v, env]));
   else dit(v.etat === 'refuse' && env.length === 0 && /Pas autorisé : rien n’est lu/.test(v.texte), `${o.nom} · refusé ⇒ rien envoyé au fond, « Pas autorisé »`, JSON.stringify([v, env]));
   dit(!erreurs.length, `${o.nom} · aucune erreur`, JSON.stringify(erreurs));
