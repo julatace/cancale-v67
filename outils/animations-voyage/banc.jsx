@@ -16,14 +16,17 @@ import frEA from '../../src/i18n/langues/fr/enAttente.js';
 import frClarte from '../../src/i18n/langues/fr/styleClarte.js';
 import frAvant from '../../src/i18n/langues/fr/avantPublier.js';
 import frAtelier from '../../src/i18n/langues/fr/atelier.js';
+import frLiaison from '../../src/i18n/langues/fr/liaison.js';
+import frRlf from '../../src/i18n/langues/fr/relierFiltres.js';
 import { poserIcone, Groupe, Rangee, Feuille } from '../../src/natif/index.js';
 import DossierEnAttente from '../../src/enAttente/EnAttente.jsx';
 import { FeuilleFusion } from '../../src/AtelierPaire.jsx';
+import RelierGlisser from '../../src/RelierGlisser.jsx';
 import { creerGestes } from '../../src/gesteAnnulable.js';
 import { relierFusion } from '../../src/natif/relier-anim.js';
 import { partir, issueEbay } from '../../src/natif/voyage.js';
 
-ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frClarte); ajouterSourceApp(frAvant); ajouterSourceApp(frAtelier);
+ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frClarte); ajouterSourceApp(frAvant); ajouterSourceApp(frAtelier); ajouterSourceApp(frLiaison); ajouterSourceApp(frRlf);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
 poserIcone(Icon);
@@ -75,6 +78,18 @@ function Fusion({ onClose }) {
       relierFusion(ap, gestes, id); onClose(); }}
     onClose={onClose}/>;
 }
+// « Relier achats et ventes » (src/RelierGlisser.jsx) branché comme src/ecrans/Comptabilite.jsx : `onRelier` lance un geste
+// annulable (le vrai moteur) puis rend vrai ; `__relier` = 'ok' | 'ko' (écriture refusée par la base) | 'refus' (rien d'écrit).
+const ACHATS_RG = [{ transaction_id: '8800001', title: 'Air Max 90 blanc T42', date: new Date(T0 - 864e5 * 6).toISOString(), photo: photo(5), status: 'Commande finalisée', transaction_user_status: 'completed' }];
+const CIBLES_RG = [{ key: 'v:7700001', genre: 'vente', num: '233', titre: 'Air Max 90 blanc T42', photo: photo(6), ts: T0, site: 'vinted' }];
+function Relier({ onClose }) {
+  return <RelierGlisser achats={ACHATS_RG} liens={new Map()} cibles={CIBLES_RG} prixDe={() => 24} photoDe={(a) => a.photo} recuDe={() => true} Photo={(p) => <img {...p}/>} Icon={Icon}
+    gestes={gestes} zIndex={18500} onFermer={onClose}
+    onRelier={async () => {
+      if (window.__relier === 'refus') return false;
+      gestes.lancer({ texte: 'Achat relié', cles: ['vinted_sale_overrides'], vue: () => {}, ecrire: async () => { await new Promise((ok) => setTimeout(ok, 300)); return window.__relier === 'ko' ? { ok: false, definitif: true, raison: 'refusé' } : { ok: true }; } });
+      return true; }}/>;
+}
 // eBay : la séquence de src/ecrans/Ebay.jsx, la réponse de la route inventée (`__ebayReponse`).
 window.__publierEbay = async () => {
   const voy = partir({ source: document.querySelector('[data-ebay-photos]'), photo: photo(4), numero: '318', sites: ['ebay'] });
@@ -85,13 +100,16 @@ window.__publierEbay = async () => {
 };
 function Page() {
   const [fusion, setFusion] = React.useState(false);
+  const [relier, setRelier] = React.useState(false);
   window.__ouvrirFusion = () => setFusion(true);
+  window.__ouvrirRelier = () => setRelier(true);
   return (<div style={{ maxWidth: 720, margin: '0 auto', paddingTop: 12 }}>
     <h1 className="n-titre-page" style={{ padding: '0 16px', font: '700 22px/1.2 system-ui', color: 'var(--n-encre)' }}>Annonces</h1>
     <DossierEnAttente deps={deps}/>
     <Groupe titre="eBay"><div data-ebay-photos="" style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '10px 16px' }}><img src={photo(4)} alt="" style={{ width: 64, height: 64, borderRadius: 12, objectFit: 'cover' }}/><span style={{ color: 'var(--n-encre)' }}>N°318 · Puma Suede T44</span></div></Groupe>
     <Groupe titre="Atelier"><Rangee titre="C’est la même paire" sousTitre="N°412 sur deux comptes" onClick={() => setFusion(true)} attrs={{ 'data-banc-fusion': '' }}/></Groupe>
     {fusion ? <Fusion onClose={() => setFusion(false)}/> : null}
+    {relier ? <Relier onClose={() => setRelier(false)}/> : null}
   </div>);
 }
 createRoot(document.getElementById('r')).render(<Page/>);

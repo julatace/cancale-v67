@@ -12,9 +12,11 @@
 //   V4. tâche « faite » SANS identifiant ⇒ aucun voyage (la preuve est l'identifiant, pas le mot) ;
 //   E1. eBay : ItemID rendu ⇒ arrive:ebay ; E2. pas de réponse ⇒ retour:ebay, rien d'entré ;
 //   L1. « C'est la même paire », écriture acceptée ⇒ les cartes s'emboîtent (data-lien-fin=relie) ;
-//   L2. écriture refusée ⇒ elles s'écartent (separe), la raison dite, jamais « relie ».
-//  `--prouve` : trois mutations (le voyage sur « pas su » ; l'aimant sur une écriture refusée ; l'écran qui fait entrer
-//  une tâche terminée sans preuve) ⇒ le banc DOIT rougir.
+//   L2. écriture refusée ⇒ elles s'écartent (separe), la raison dite, jamais « relie » ;
+//   R1. « Relier achats et ventes » (src/RelierGlisser.jsx), geste enregistré ⇒ emboîtées (N°233) ;
+//   R2. geste refusé par la base ⇒ séparées ; R3. rien écrit (`onRelier` faux) ⇒ séparées, jamais « relie ».
+//  `--prouve` : quatre mutations (le voyage sur « pas su » ; l'aimant sur une écriture refusée ; l'écran qui fait entrer
+//  une tâche terminée sans preuve ; « Relier » qui claque sur l'intention, sans attendre le geste) ⇒ le banc DOIT rougir.
 //  `VIDEO=<dossier>` : enregistre (sombre, 390 et 1512) publier-ok, publier-ko, relier ; MP4 par ffmpeg s'il est là.
 //  LARGEURS / THEMES : comme les autres bancs (390,1512 · clair,sombre).
 // ═══════════════════════════════════════════════════════════
@@ -37,6 +39,7 @@ let rouges = 0, verts = 0;
 const dit = (ok, quoi, d) => { if (ok) { verts++; if (!PROUVE) console.log('  ✅ ' + quoi); } else { rouges++; if (!PROUVE) console.log('  ❌ ' + quoi + (d !== undefined ? '\n       ' + JSON.stringify(d).slice(0, 600) : '')); } };
 
 const OUT = path.join(RACINE, 'outils', 'en-attente');
+const MUTATIONS = ['voyage-sans-preuve', 'aimant-sur-refus', 'ecran-fait-entrer', 'relier-sur-intention'];
 function construire(dossier, mutation) {
   const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
   const m = app.match(/const ICON_PATHS = \{[\s\S]*?\n\};/);
@@ -48,11 +51,12 @@ function construire(dossier, mutation) {
     b.onResolve({ filter: /compteBloqueEtat\.js$/ }, () => ({ path: path.join(OUT, 'compte-bloque-banc.js') }));
     b.onResolve({ filter: /BoutonExtension\.jsx$/ }, () => ({ path: path.join(OUT, 'bouton-extension-banc.jsx') }));
     if (!mutation) return;
-    b.onLoad({ filter: /src[\\/](natif[\\/](voyage|relier-anim)\.js|enAttente[\\/]EnAttente\.jsx)$/ }, (a) => {
+    b.onLoad({ filter: /src[\\/](natif[\\/](voyage|relier-anim)\.js|enAttente[\\/]EnAttente\.jsx|RelierGlisser\.jsx)$/ }, (a) => {
       let s = fs.readFileSync(a.path, 'utf8');
       if (mutation === 'voyage-sans-preuve' && /voyage\.js$/.test(a.path)) s = s.replace("if (p.etat === 'fait' && /^[\\w-]{1,40}$/.test(String(p.id || ''))) return 'arrive';", "if (['fait', 'pas-su'].includes(p.etat)) return 'arrive';");
       if (mutation === 'aimant-sur-refus' && /relier-anim\.js$/.test(a.path)) s = s.replace("r && r.ok === true ? relie()", "r && r.ok !== null ? relie()");
       if (mutation === 'ecran-fait-entrer' && /EnAttente\.jsx$/.test(a.path)) s = s.replace("else if (q === 'arrive' && voys.current[s])", "else if ((q === 'arrive' || q === 'retour') && voys.current[s])");
+      if (mutation === 'relier-sur-intention' && /relier-anim\.js$/.test(a.path)) s = s.replace(": id > avant ? issueGeste(gestes, id) : Promise.resolve({ ok: null });", ": Promise.resolve({ ok: true });");
       return { contents: s, loader: /\.jsx$/.test(a.path) ? 'jsx' : 'js' };
     });
   } };
@@ -111,7 +115,8 @@ async function scenarioPublier(page, nom, { preuve }) {
     await page.waitForTimeout(900);
     await page.evaluate(() => window.__poserJob('leboncoin:215', { etat: 'fait', id: '2912345678', lien: 'https://www.leboncoin.fr/ad/chaussures/2912345678' }));
     const ok = await attendreJournal(page, 'v', 'arrive:leboncoin');
-    await page.waitForTimeout(1000);
+    await page.waitForFunction(() => { const x = document.querySelector('[data-voyage-pilule="leboncoin"]'); return x && x.getAttribute('data-voyage-fin') === 'arrive'; }, null, { timeout: 4000 }).catch(() => {});
+    await page.waitForTimeout(400);
     const p = await page.evaluate(() => { const x = document.querySelector('[data-voyage-pilule="leboncoin"]'); return x ? { fin: x.getAttribute('data-voyage-fin'), n: x.getAttribute('data-voyage-n'), txt: x.textContent, photo: !!x.querySelector('.n-voy-pastille-photo') } : null; });
     dit(ok && p && p.fin === 'arrive' && p.n === '1' && /En ligne sur Leboncoin/.test(p.txt) && p.photo, `${nom} V2. faite avec l'identifiant ⇒ la carte entre dans la pilule Leboncoin`, { ok, p });
     if (!PROUVE && !VIDEO) await page.screenshot({ path: path.join(SHOTS, `arrive-${nom}.png`) });
@@ -163,12 +168,37 @@ async function scenarioRelier(page, nom, { ok }) {
   await page.waitForTimeout(VIDEO ? 2600 : 2600);
 }
 
+async function scenarioRelierGlisser(page, nom, mode) {
+  await page.evaluate((x) => { window.__relier = x; window.__ouvrirRelier(); }, mode);
+  await page.waitForSelector('[data-glisser-achat="8800001"]', { timeout: 8000 });
+  await page.waitForTimeout(VIDEO ? 600 : 250);
+  await page.click('[data-glisser-achat="8800001"]');
+  await page.waitForTimeout(250);
+  if (!(await page.$('[data-glisser-cible="v:7700001"]:visible'))) { const o = await page.$('[data-glisser-onglet="cibles"]'); if (o) await o.click(); await page.waitForTimeout(200); }
+  await page.click('[data-glisser-cible="v:7700001"]');
+  await page.waitForSelector('[data-glisser-oui]', { timeout: 5000 });
+  await page.waitForTimeout(VIDEO ? 500 : 150);
+  const n0 = ((await journal(page)).l.match(/;/g) || []).length;
+  await page.click('[data-glisser-oui]');
+  const fin = mode === 'ok' ? 'relie' : 'separe';
+  await page.waitForFunction((n) => { const z = document.querySelector('[data-lien-zone]'); return !!z && (z.getAttribute('data-lien-journal') || '').split(';').filter(Boolean).length > n; }, n0, { timeout: 8000 }).catch(() => {});
+  const j = await journal(page);
+  const dernier = j.l.split(';').filter(Boolean)[n0] || '';
+  await page.waitForTimeout(mode === 'ok' ? 1800 : 700);
+  const s = await page.evaluate(() => { const sc = [...document.querySelectorAll('.n-lien-scene')].pop(); return sc ? { fin: sc.getAttribute('data-lien-fin'), n: (sc.querySelector('[data-lien-numero]') || { getAttribute: () => '' }).getAttribute('data-lien-numero') } : null; });
+  if (mode === 'ok') dit(dernier === 'relie' && s && s.n === '233', `${nom} R1. « Relier achats et ventes », geste enregistré ⇒ emboîtées, N°233`, { dernier, s });
+  else dit(dernier === 'separe', `${nom} R${mode === 'ko' ? 2 : 3}. « Relier achats et ventes », ${mode === 'ko' ? 'refusé par la base' : 'rien écrit'} ⇒ séparées, jamais reliées`, { dernier, j: j.l });
+  await page.waitForTimeout(2600);
+  await page.evaluate(() => { const f = document.querySelector('[data-glisser-fermer]'); if (f) f.click(); });
+  await page.waitForTimeout(300);
+}
+
 async function passe(nav, port, { largeur, theme, video = '' }) {
   const tactile = largeur < 600;
   const ctx = await nav.newContext({ viewport: { width: largeur, height: tactile ? 844 : 900 }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: tactile ? 2 : 1, colorScheme: theme === 'sombre' ? 'dark' : 'light', locale: 'fr-FR',
     ...(VIDEO && video ? { recordVideo: { dir: path.join(VIDEO, 'brut'), size: { width: largeur, height: tactile ? 844 : 900 } } } : {}) });
   const page = await ctx.newPage();
-  const erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message || e)));
+  const erreurs = []; page.on('pageerror', (e) => { erreurs.push(String(e.message || e)); if (process.env.DEBUG) console.log('PAGEERR', e.stack || e); });
   const nom = `${largeur}-${theme}${video ? '-' + video : ''}`;
   await page.goto(`http://127.0.0.1:${port}/?theme=${theme === 'sombre' ? 'dark' : 'light'}`);
   await page.waitForSelector('[data-ea-dossier]', { timeout: 15000 });
@@ -180,6 +210,7 @@ async function passe(nav, port, { largeur, theme, video = '' }) {
   if (!video) { await page.reload(); await page.waitForSelector('[data-ea-dossier]', { timeout: 15000 }); await scenarioEbay(page, nom); }
   if (!video || video === 'relier') { if (!video) { await page.reload(); await page.waitForSelector('[data-ea-dossier]'); } await scenarioRelier(page, nom, { ok: true }); }
   if (!video || video === 'relier') await scenarioRelier(page, nom, { ok: false });
+  if (!video || video === 'relier') { for (const m of (video ? ['ok', 'ko'] : ['ok', 'ko', 'refus'])) await scenarioRelierGlisser(page, nom, m); }
   dit(!erreurs.length, `${nom} aucune erreur dans la page`, erreurs);
   const v = page.video();
   await ctx.close();
@@ -194,7 +225,7 @@ async function passe(nav, port, { largeur, theme, video = '' }) {
 async function un(mutation) {
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'banc-voyage-'));
   await construire(dossier, mutation);
-  const port = PORT + (mutation ? 1 + ['voyage-sans-preuve', 'aimant-sur-refus', 'ecran-fait-entrer'].indexOf(mutation) : 0);
+  const port = PORT + (mutation ? 1 + MUTATIONS.indexOf(mutation) : 0);
   const srv = await servir(dossier, port);
   const nav = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   try {
@@ -206,7 +237,7 @@ async function un(mutation) {
 (async () => {
   if (PROUVE) {
     let tous = true;
-    for (const m of ['voyage-sans-preuve', 'aimant-sur-refus', 'ecran-fait-entrer']) {
+    for (const m of MUTATIONS) {
       rouges = 0; verts = 0;
       await un(m);
       console.log(`  ${rouges ? '✅' : '❌'} mutation « ${m} » ⇒ ${rouges} rouge(s)`);

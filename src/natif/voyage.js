@@ -96,7 +96,18 @@ function lireSource(source, photo) {
 function pilule(z, site) {
   const ligne = z.querySelector('.n-voy-pilules');
   let p = ligne.querySelector(`[data-voyage-pilule="${site}"]`);
-  if (p) { p.__voyRefs = (p.__voyRefs || 0) + 1; return p; }
+  if (p) {
+    p.__voyRefs = (p.__voyRefs || 0) + 1;
+    // Reprise par un AUTRE article : rien de l'issue d'avant ne reste affiché (« En ligne » ne vaut que pour celui d'avant).
+    if (p.getAttribute('data-voyage-fin') !== 'route') {
+      p.setAttribute('data-voyage-fin', 'route'); p.removeAttribute('aria-label');
+      const pas = p.querySelector('.n-voy-pastille'); if (pas) { pas.textContent = ''; pas.appendChild(el('span', 'n-logo-site', { 'data-site': site, 'data-n-taille': '18', 'aria-hidden': 'true' })); }
+      const t = p.querySelector('.n-voy-pilule-txt'), b = t && t.querySelector('b'); if (b) b.textContent = NOM_SITE_VOYAGE[site] || site;
+      let so = p.querySelector('.n-voy-pilule-sous'); if (t && !so) { so = el('small', 'n-voy-pilule-sous'); t.appendChild(so); }
+      if (so) so.textContent = tr('voy.enRoute');
+    }
+    return p;
+  }
   p = el('div', 'n-voy-pilule', { 'data-voyage-pilule': site, 'data-voyage-n': '0', 'data-voyage-fin': 'route' });
   const pas = el('span', 'n-voy-pastille'); pas.appendChild(el('span', 'n-logo-site', { 'data-site': site, 'data-n-taille': '18', 'aria-hidden': 'true' }));
   const txt = el('span', 'n-voy-pilule-txt');
@@ -249,7 +260,11 @@ export function partir({ source = null, photo = '', numero = '', sites = [], dej
       noter(z, 'retour:' + site);
       await reveler(x);
       for (const a of x.anims) { try { a && a.finish(); } catch (_) {} }
-      x.p.querySelector('.n-voy-pilule-sous').textContent = tr('voy.pasPubliee');
+      { // la pilule a pu dire « En ligne » pour une carte d'avant (même site) : elle redit le site, puis « Pas publiée »
+        const t = x.p.querySelector('.n-voy-pilule-txt'), b0 = t && t.querySelector('b');
+        let so = x.p.querySelector('.n-voy-pilule-sous');
+        if (t && !so) { so = el('small', 'n-voy-pilule-sous'); t.appendChild(so); if (b0) b0.textContent = NOM_SITE_VOYAGE[site] || site; }
+        if (so) so.textContent = tr('voy.pasPubliee'); }
       const b = el('p', 'n-voy-bulle', { role: 'status' });
       (z.querySelector('.n-voy-bulles') || z).appendChild(b);
       setTimeout(() => { fini(anime(b, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }), 260).then(() => b.remove()); }, 5200);

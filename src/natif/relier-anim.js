@@ -42,9 +42,9 @@ const noter = (z, mot) => { try { z.setAttribute('data-lien-journal', (z.getAttr
 // Ce qu'on garde d'une source AVANT que sa feuille se ferme : { el, photo, numero, titre } ⇒ { r, photo, numero, titre }.
 function instantane(x) {
   const o = x && typeof x === 'object' ? x : {};
-  let r = null, photo = o.photo || '';
+  let r = o.r && o.r.w > 4 && o.r.h > 4 ? o.r : null, photo = o.photo || '';
   try {
-    const n = o.el && o.el.nodeType === 1 ? o.el : null;
+    const n = r ? null : o.el && o.el.nodeType === 1 ? o.el : null;
     if (n) {
       const q = n.getBoundingClientRect(); if (q.width > 4 && q.height > 4) r = { x: q.left, y: q.top, w: q.width, h: q.height };
       const img = n.tagName === 'IMG' ? n : n.querySelector('img'); if (!photo && img) photo = img.currentSrc || img.src || '';
@@ -182,6 +182,29 @@ export function issueGeste(gestes, id, delai = 13000) {
     setTimeout(() => finir({ ok: null }), delai);
     regarder();
   });
+}
+
+// Ce qu'on garde d'un élément AVANT l'écriture (sa ligne peut disparaître une fois reliée) : { r, photo }.
+export function mesurer(n) {
+  try {
+    if (!n || n.nodeType !== 1) return { r: null, photo: '' };
+    const q = n.getBoundingClientRect(), img = n.tagName === 'IMG' ? n : n.querySelector('img');
+    const vu = q.width > 4 && q.height > 4 && q.bottom > 0 && q.top < (window.innerHeight || 844);
+    return { r: vu ? { x: q.left, y: q.top, w: q.width, h: q.height } : null, photo: img ? (img.currentSrc || img.src || '') : '' };
+  } catch (_) { return { r: null, photo: '' }; }
+}
+
+// « Relier achats et ventes » (src/RelierGlisser.jsx) : l'achat et la vente / l'annonce, mesurés AVANT SON « Oui » ;
+// `avant` : le dernier geste connu avant l'écriture. L'aimant suit le geste lancé par l'écriture (`dernierId` > avant) ;
+// l'écriture refusée (`ok` faux) ⇒ elles s'écartent ; aucun geste lancé ⇒ rien d'affirmé (efface).
+export function relierAchatCible({ a, b, numero = '', gestes = null, avant = 0, ok = false, raison = '' }) {
+  try {
+    if (typeof document === 'undefined') return null;
+    const id = gestes && typeof gestes.dernierId === 'function' ? gestes.dernierId() : 0;
+    const issue = !ok ? Promise.resolve({ ok: false, raison: raison || tr('lienAnim.pasEnregistre') })
+      : id > avant ? issueGeste(gestes, id) : Promise.resolve({ ok: null });
+    return relierDeux({ a, b, numero, issue });
+  } catch (_) { return null; }
 }
 
 // « C'est la même paire » (src/AtelierPaire.jsx `FeuilleFusion`) : les deux côtés de l'aperçu, lus AVANT que la feuille se
