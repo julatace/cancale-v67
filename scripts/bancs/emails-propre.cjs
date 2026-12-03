@@ -16,6 +16,8 @@
 //   V1  la feuille d'arrivée : aucun violet nulle part, aucun bouton plein vert, aucune pastille « Nouveau » redondante,
 //       aucune médaille géante, aucune photo de profil posée sur la photo de l'article, pas de liseré clair en haut ;
 //   V2  un message entier sur deux lignes au plus (jamais coupé à la 1re ligne) ;
+//   M5  (3 déc., lot emails-premium) la SORTE de chaque e-mail en badge d'icône neutre ; le n° de suivi ou de commande LU
+//       en évidence, en entier ; les sortes (ventes, achats, retraits, offres) filtrables d'un toucher (cible ≥ 44) ;
 //   X   aucune erreur de page, rien ne déborde de côté, cibles ≥ 44 au doigt.
 //  `BANC_DIST=<dist d'avant>` : les mêmes mesures sur le code d'avant (rouge voulu). Captures : SHOTS.
 // ════════════════════════════════════════════════════════════════════════════
@@ -79,13 +81,19 @@ const EMAILS = [
   { ...A, id: eid(3), at: H(35), etat: 'integre', type: 'connu-sans-action', subject: 'Tu as reçu une nouvelle évaluation', from: 'Vinted <no-reply@vinted.fr>', resume: { v: 1, t: 'connu-sans-action', f: 'Évaluation' }, lu: true },
   { ...A, id: eid(4), at: H(50), etat: 'integre', type: 'offre', subject: 'Nouvelle offre sur Nike Air Max 90 blanche', from: 'Vinted <no-reply@vinted.fr>', resume: { v: 1, t: 'offre', mt: '45', a: 'Nike Air Max 90 blanche', de: 'tom.r' }, lu: false },
   { ...A, id: eid(5), at: H(80), etat: 'integre', type: 'suivi', subject: 'Votre colis 40817263 est disponible dans votre Point Relais®', from: 'Mondial Relay <noreply@mondialrelay.fr>', resume: { v: 1, t: 'suivi', tr: 'mondialrelay', s: '40817263', st: 'available', code: '582913', lieu: 'Le Fournil, 8 rue de la Paix 35000 Rennes', lim: new Date(now + 3 * 864e5).toISOString().slice(0, 10) }, lu: true },
-  { ...A, id: eid(6), at: H(140), etat: 'integre', type: 'vente', subject: 'Ton article est vendu !', from: 'Vinted <no-reply@vinted.fr>', resume: { v: 1, t: 'vente', a: 'Adidas Samba OG noire', px: '55', n: '17' }, lu: true },
+  { ...A, id: eid(6), at: H(140), etat: 'integre', type: 'vente', subject: 'Ton article est vendu !', from: 'Vinted <no-reply@vinted.fr>', resume: { v: 1, t: 'vente', tx: '7700112233', a: 'Adidas Samba OG noire', px: '55', n: '17' }, lu: true },
   { ...A, id: eid(7), at: H(1500), etat: 'integre', type: 'vente-vestiaire', subject: 'Votre article a été vendu', from: 'Vestiaire Collective <no-reply@vestiairecollective.com>', resume: { v: 1, t: 'vente-vestiaire', a: 'Jordan 1 Mid Chicago', mt: '182,40' }, lu: true },
+  // (3 déc., lot emails-premium) un colis en route SANS code de retrait : son n° de suivi en évidence.
+  { ...A, id: eid(9), at: H(1550), etat: 'integre', type: 'suivi', subject: 'Votre colis est en route', from: 'Colissimo <noreply@colissimo.fr>', resume: { v: 1, t: 'suivi', tr: 'colissimo', s: '6A12345678901', st: 'transit' }, lu: true },
   { ...A, id: eid(8), at: H(1600), etat: 'integre', type: 'message', subject: 'Nouveau message', from: 'Vinted <no-reply@vinted.fr>', resume: { v: 1, t: 'message', de: 'sam_92' }, lu: true },
 ];
 const reponseBoite = (q) => {
   let e = EMAILS.slice();
   if (q.get('etat') === 'a-verifier') e = e.filter((x) => x.etat === 'a-verifier');
+  // (3 déc.) le filtre par sorte (`boite=`), comme la route : la rubrique du classement.
+  const RUB = { vente: 'ventes', 'vente-vestiaire': 'ventes', finalisation: 'ventes', achat: 'achats', offre: 'offres', bordereau: 'colis' };
+  const rub = (x) => (x.type === 'suivi' ? (x.resume && x.resume.code ? 'codes' : 'colis') : RUB[x.type] || 'autres');
+  if (q.get('boite')) e = e.filter((x) => (q.get('boite') === 'colis' ? ['colis', 'codes'].includes(rub(x)) : rub(x) === q.get('boite')));
   return { ok: true, page: 0, parPage: 50, suite: false, emails: e, lus: 'lu', dernierAt: e[0] ? e[0].at : null,
     compteurs: { sur: e.length, plus: false, integre: e.length, aVerifier: 0, erreur: 0, incompris: 0, nonLus: e.filter((x) => x.lu === false).length, parRubrique: { ventes: 2, achats: 0, codes: 1, colis: 1, offres: 1, autres: 4 } },
     adresses: [{ adresse: 'vendeuse.a@exemple.test', nom: 'vendeuse_a' }] };
@@ -168,7 +176,12 @@ const MESURES = () => {
   const petits = [...document.querySelectorAll('.n-mail-boite button, .n-mail-boite a[href], [data-capte-arrivee] button, [data-v2-mail-arelier-feuille] button')].filter(vis)
     .filter((n) => !n.closest('.n-mail-ligne') || n.classList.contains('n-mail-ligne')).map((n) => { const r = n.getBoundingClientRect(); return { k: (n.innerText || n.getAttribute('aria-label') || '').trim().slice(0, 18), h: Math.round(r.height), w: Math.round(r.width) }; })
     .filter((x) => x.h < 44 || x.w < 44);
-  return { coupes, arH, phrasesLongues, rangs, aideM, visite, petits, cote: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 };
+  // M5 (3 déc., lot emails-premium) · la sorte en badge, le n° en évidence, les sortes d'un toucher
+  const typees = [...document.querySelectorAll('.n-mail-ligne[data-boite-email]')].filter(vis).filter((b) => ['ventes', 'achats', 'colis', 'codes', 'offres'].includes(b.getAttribute('data-rubrique')))
+    .map((b) => { const ic = b.querySelector('[data-boite-type-ic] .n-mail-type-ic'); const st = ic ? getComputedStyle(ic) : null; return { r: b.getAttribute('data-rubrique'), badge: !!(ic && vis(ic)), ic: ic ? (ic.closest('[data-boite-type-ic]') || {}).getAttribute('data-boite-type-ic') : null, teinte: st ? teinte(st.backgroundColor) : null }; });
+  const refs = [...document.querySelectorAll('[data-boite-ref]')].filter(vis).map((x) => { const n = x.querySelector('.n-mail-ref-n'); return { k: x.getAttribute('data-boite-ref'), t: n ? n.textContent : '', entier: !!n && n.scrollWidth <= n.clientWidth + 1 }; });
+  const types = [...document.querySelectorAll('[data-v2-mail-type]')].filter(vis).map((x) => ({ k: x.getAttribute('data-v2-mail-type'), h: Math.round(x.getBoundingClientRect().height), on: x.getAttribute('aria-pressed') }));
+  return { coupes, arH, phrasesLongues, rangs, aideM, visite, petits, typees, refs, types, cote: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 };
 };
 
 async function ecranEmails(nav, { W, theme }) {
@@ -192,6 +205,17 @@ async function ecranEmails(nav, { W, theme }) {
   dit(!m.cote, `${T} X rien ne déborde de côté`);
   if (W < 600) dit(m.petits.length === 0, `${T} X cibles ≥ 44 au doigt`, JSON.stringify(m.petits));
   dit(!o.journal.erreurs.length, `${T} X aucune erreur de page`, o.journal.erreurs.join(' ¦ '));
+  // M5 · la sorte de chaque e-mail en badge (neutre), le n° de suivi / de commande lu en entier, les sortes d'un toucher.
+  dit(m.typees.length >= 4 && m.typees.every((x) => x.badge && x.ic === x.r && !x.teinte), `${T} M5 chaque e-mail d'une sorte porte SON badge d'icône (neutre)`, JSON.stringify(m.typees));
+  dit(m.refs.some((x) => x.k === 'suivi' && x.t === '6A12345678901' && x.entier) && m.refs.some((x) => x.k === 'commande' && x.t === '7700112233' && x.entier), `${T} M5 le n° de suivi et le n° de commande en évidence, en entier`, JSON.stringify(m.refs));
+  dit(['ventes', 'achats', 'codes', 'offres'].every((k) => m.types.some((x) => x.k === k && x.h >= 44)), `${T} M5 les sortes (ventes, achats, retraits, offres) filtrables d'un toucher, cible ≥ 44`, JSON.stringify(m.types));
+  await pg.locator('[data-v2-mail-type="ventes"]').first().click().catch(() => {});
+  await pg.waitForFunction(() => { const l = [...document.querySelectorAll('.n-mail-ligne[data-boite-email]')]; return l.length && l.every((b) => b.getAttribute('data-rubrique') === 'ventes'); }, null, { timeout: 8000 }).catch(() => {});
+  const filtre = await pg.evaluate(() => ({ on: (document.querySelector('[data-v2-mail-type="ventes"]') || { getAttribute: () => null }).getAttribute('aria-pressed'), r: [...document.querySelectorAll('.n-mail-ligne[data-boite-email]')].map((b) => b.getAttribute('data-rubrique')) }));
+  dit(filtre.on === 'true' && filtre.r.length >= 1 && filtre.r.every((x) => x === 'ventes'), `${T} M5 « Ventes » touché ⇒ seulement les ventes, la capsule enfoncée`, JSON.stringify(filtre));
+  await pg.screenshot({ path: path.join(SHOTS, `emails-ventes-${W}-${theme}.png`) });
+  await pg.locator('[data-v2-mail-type="ventes"]').first().click().catch(() => {});
+  await attendre(400);
   // M2 · la rangée ⇒ la feuille des comptes ⇒ SON pas-à-pas.
   await pg.locator('[data-boite-a-relier]').first().click().catch(() => {});
   await pg.waitForSelector('[data-v2-mail-arelier-feuille] [data-boite-relier-compte]', { timeout: 5000 }).catch(() => {});

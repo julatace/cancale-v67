@@ -160,4 +160,13 @@ export default {
   "emails.arelier.jamais": "Aucun e-mail reçu",
   "emails.arelier.feuille": "Comptes à relier",
   "emails.arelier.pourquoi": "Une fois reliée, VRM lit codes et bordereaux.",
+  "emails.ref.suivi": "Suivi",
+  "emails.ref.commande": "Commande",
+  "emails.types": "Filtrer par type",
+  "emails.type.ventes": "Ventes",
+  "emails.type.achats": "Achats",
+  "emails.type.codes": "Retraits",
+  "emails.type.offres": "Offres",
+  "emails.type.colis": "Colis",
+  "emails.type.autres": "Autre",
 };

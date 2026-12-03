@@ -160,4 +160,13 @@ export default {
   "emails.arelier.jamais": "Ningún email recibido",
   "emails.arelier.feuille": "Cuentas por vincular",
   "emails.arelier.pourquoi": "Una vez vinculado, VRM lee códigos y etiquetas.",
+  "emails.ref.suivi": "Seguimiento",
+  "emails.ref.commande": "Pedido",
+  "emails.types": "Filtrar por tipo",
+  "emails.type.ventes": "Ventas",
+  "emails.type.achats": "Compras",
+  "emails.type.codes": "Recogidas",
+  "emails.type.offres": "Ofertas",
+  "emails.type.colis": "Paquetes",
+  "emails.type.autres": "Otro",
 };
