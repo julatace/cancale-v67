@@ -116,7 +116,9 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   await page.waitForTimeout(300);
   const b = await page.evaluate(BARRE);
   if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `barre-${nom}.png`) });
-  dit(b.uneLigne && b.n === 5 && Math.max(...b.larg) - Math.min(...b.larg) <= 2 && b.place === 2, `${nom} B. une seule rangée : 5 onglets égaux (${b.larg.join(' · ')}), le « + » entre le 2e et le 3e`, b);
+  // (3 déc., photos-parcours — Julien : « il est même pas centré ») le « + » au MILIEU (±0,5 px) : 2 onglets égaux à gauche, 3 à droite.
+  const egaux = (l) => l.length > 0 && Math.max(...l) - Math.min(...l) <= 2;
+  dit(b.uneLigne && b.n === 5 && egaux(b.larg.slice(0, 2)) && egaux(b.larg.slice(2)) && b.plus && Math.abs(b.plus.cx - b.vw / 2) <= 0.5 && b.place === 2, `${nom} B. une seule rangée : 5 onglets (${b.larg.join(' · ')}), le « + » au milieu entre le 2e et le 3e`, b);
   dit(b.plus && b.plus.w >= 44 && b.plus.h >= 44 && b.plus.cw >= 44 && b.dans && b.touche && b.courant === null, `${nom} B. le « + » : ≥ 44 × 44, dans la barre, toucher juste, jamais « onglet actif »`, b.plus);
   dit(b.coupes === 0 && b.police >= 9 && b.debord <= 0, `${nom} B. libellés entiers (≥ 9 px), rien ne déborde`, { coupes: b.coupes, police: b.police, debord: b.debord });
   dit(!teinteInterdite(b.fond) && !/^rgb\(9\d, 2\d\d, 1\d\d\)$/.test(b.fond), `${nom} B. le « + » perle / encre, ni orange, ni violet, ni vert (${b.fond})`, b.fond);

@@ -16,7 +16,7 @@
 //   A7. un glisser vertical défile, jamais de côté ; overscroll-behavior-x: none ;
 //   A8. une rangée qui défile de côté (filtres…) défile toujours au doigt ;
 //   A9. le retour reste entier : il ferme le menu ; Messages (menu) ⇒ retour ⇒ Argent ;
-//   A10. le disque « + » (plus au milieu) ouvre son éventail, toutes ses lames dans l'écran.
+//   A10. le « + » au MILIEU de la barre (3 déc.), onglets égaux de chaque côté, ≥ 44 px, jamais actif.
 // L. LES LIENS ?tab= (390 et 1512) : chaque écran, anciens liens compris (retraits, cat_achats),
 //    allume SON onglet ; Achats dans la colonne de l'ordinateur ; le sélecteur de Paires sans Achats.
 //
@@ -262,13 +262,18 @@ const ECRANS = [
         const nombres = m ? m.badges.map(([, n]) => n).filter((n) => /^\d+$/.test(n)) : [];
         dit(new Set(m ? m.badges.map(([k]) => k) : []).size === (m ? m.badges.length : 0), `A3 ${qui} : une pastille par onglet au plus`, JSON.stringify(m && m.badges));
         // A10 · (17 nov.) plus de disque « + » à éventail ; (30 nov., marque-lue) UN rond « + » (« Préparer mes photos ») dans SA
-        //       colonne, entre Annonces et Ventes : cinq onglets de même largeur, jamais « onglet actif ».
-        const sansDisque = await pg.evaluate(() => { const n = document.querySelector('nav[data-n-onglets]'); const t = [...n.querySelectorAll(':scope > .n-onglet')].map((b) => Math.round(b.getBoundingClientRect().width));
-          const p = n.querySelector(':scope > [data-nav-plus]');
-          return { disque: !!document.querySelector('[data-sb-disque], .sb-disque'), plus: p ? { courant: p.getAttribute('aria-current'), w: Math.round(p.getBoundingClientRect().width) } : null, largeurs: t }; });
-        // « Aujourd'hui » garde sa part ×1,25 (son libellé, studio.css) ; les quatre autres sont égaux, sans trou.
-        const [l0, ...lr] = sansDisque.largeurs;
-        dit(!sansDisque.disque && sansDisque.plus && sansDisque.plus.courant == null && sansDisque.plus.w >= 44 && sansDisque.largeurs.length === 5 && Math.max(...lr) - Math.min(...lr) <= 2 && l0 <= Math.round(lr[0] * 1.3) + 1, `A10 ${qui} : un seul « + » (Préparer mes photos, ≥ 44, jamais actif), cinq onglets sans trou (${sansDisque.largeurs.join(' · ')})`, JSON.stringify(sansDisque));
+        //       colonne, entre Annonces et Ventes, jamais « onglet actif ».
+        //       (3 déc., photos-parcours — Julien : « il est même pas centré ») le « + » au MILIEU de la barre (±0,5 px) : deux moitiés
+        //       égales, les onglets égaux DANS chaque moitié (2 à gauche, 3 à droite), chacun ≥ 44 px. Le centrage au pixel, toutes
+        //       largeurs : bancs/barre-plus-centre.cjs.
+        const sansDisque = await pg.evaluate(() => { const n = document.querySelector('nav[data-n-onglets]'); const t = [...n.querySelectorAll(':scope > .n-onglet')].map((b) => b.getBoundingClientRect());
+          const p = n.querySelector(':scope > [data-nav-plus]'); const pr = p ? p.getBoundingClientRect() : null; const nr = n.getBoundingClientRect();
+          const g = pr ? t.filter((r) => r.right <= pr.left + 0.5) : [], d = pr ? t.filter((r) => r.left >= pr.right - 0.5) : [];
+          return { disque: !!document.querySelector('[data-sb-disque], .sb-disque'), plus: p ? { courant: p.getAttribute('aria-current'), w: Math.round(pr.width), ecart: Math.round(((pr.left + pr.width / 2) - (nr.left + nr.width / 2)) * 10) / 10 } : null,
+            largeurs: t.map((r) => Math.round(r.width)), g: g.map((r) => r.width), d: d.map((r) => r.width) }; });
+        const egaux = (l) => l.length > 0 && Math.max(...l) - Math.min(...l) <= 1;
+        dit(!sansDisque.disque && sansDisque.plus && sansDisque.plus.courant == null && sansDisque.plus.w >= 44 && Math.abs(sansDisque.plus.ecart) <= 0.5 && sansDisque.largeurs.length === 5
+          && egaux(sansDisque.g) && egaux(sansDisque.d) && sansDisque.largeurs.every((w) => w >= 44), `A10 ${qui} : un seul « + » (Préparer mes photos, ≥ 44, jamais actif) AU MILIEU, onglets égaux de chaque côté (${sansDisque.largeurs.join(' · ')})`, JSON.stringify(sansDisque));
         // A4 · l'onglet allumé = l'écran, pour chaque écran (au toucher de la barre).
         const vus = [];
         for (const id of ['paires', 'achats', 'ventes', 'compta', 'journee']) {
