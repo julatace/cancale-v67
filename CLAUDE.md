@@ -236,8 +236,8 @@ aucun mot de modèle commun écarte la suggestion).
   reçoit un ; (b) ⚠️ **les doublons se règlent seuls (décision de Julien du
   20 oct.)** : `doublonsAReattribuer` — une vente à poster garde le N°, sinon le N°
   saisi à la main puis le plus ancien ; garage ou vente annulée en jeu ⇒ rien n'est
-  deviné ; « pas su » ne change rien ; la liste « nouveaux numéros à écrire sur tes
-  cartons » reste jusqu'à « C'est écrit » ; (c) une paire **republiée** garde le N°
+  deviné ; « pas su » ne change rien ; 3 déc. : la carte « numéros à écrire » est
+  retirée d'Aujourd'hui et du Stock, décision de Julien ; (c) une paire **republiée** garde le N°
   de l'ancienne (`src/repriseNumero.js`, par identité).
 - **Deux paires présentes sous le même numéro** est le seul risque irréversible :
   c'est le seul endroit où le **rouge** est justifié.
@@ -489,10 +489,10 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **3 déc. · Stock juste** : une annonce PROUVÉE vendue (vente lue, e-mail relié, « Vendue ») n'est plus présente ni à ranger (`src/stockPreuvesVente.js`) ; carte « N° à écrire » retirée ; meuble recadré. `2026-12-03-stock-juste.md`. Geste : aucun.
 - **3 déc. · Budget de démarrage (#1659)** : −65 Ko au démarrage (loupe, panneaux de Paramètres, Factur-X, fenêtres de Comptabilité à la demande), budget inchangé. `2026-12-02-budget-demarrage.md`. Geste : aucun.
 - **3 déc. · Dossier de passation** : livré, en cours, suite pas à pas. `docs/passation/2026-12-03-dossier/`.
 - **2 déc. · main remis au vert** : rouges des fusions du jour corrigés (annulés hors « Toutes », carte Achats accessible, page de l'aide à la demande, budget journée/ventes relevé +23/+22 Ko). `2026-12-02-main-vert.md`. Geste : aucun.
-- **2 déc. · Bordereaux : classique = la vraie A4 (PR)** : une étiquette 10×15 d'origine posée à taille réelle sur une A4 (pointillé), N° ≥ 12 mm sur elle ou à côté ; l'aperçu montre la feuille entière + pastille du papier ; « Attente Vinted ». `2026-12-02-bordereau-format.md`.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

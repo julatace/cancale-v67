@@ -32,6 +32,7 @@ import { imprimerEtiquettes } from '../etiquetage/impression.js';
 import { attrCible } from '../cibleNotif.js';
 import { remettreCase, resteAuStock, etatCase } from '../stockSortie.js';
 import { annoncesActuelles, annoncesVcStock, classerRangees, partagerParEtat } from '../stockAnnonces.js';
+import { idsVendusPreuves, numerosVendusParIdentite } from '../stockPreuvesVente.js';   // (3 déc., stock-juste) les preuves de vente d'Annonces, par identité
 import { fichesAPoster, statutEtagere } from '../etagereStatut.js';   // (1er déc., etagere-a-poster) « À poster » sur l'étagère
 import { lireVignettesStudio } from '../enAttente/vignettes.js';
 import { pointureArticle } from '../idees29/tailles.js';   // (29 nov., idees-29) le Stock par pointure
@@ -45,7 +46,7 @@ import { trierSerie, resumeSerie, csvDe } from '../selectionSerie.js';   // (10 
 import { CLE_EMBALLAGES, colisFaits } from '../emballages.js';
 import { CLE_STOCK_IMPORTE } from '../importStock.js';
 import { importeesAuStock } from '../stockImporteVue.js';   // (16 nov., lot ecrans-restes) le stock importé d'un autre outil, montré
-import { useNumerosAEcrire, enTeteSession, achatDuNumeroLu, useMotsArticle, useExemplesVendeur, NotePaireCoque, gesteVrm, InfoPop, Pourquoi, AUTH, Badge, Bouton, C, COL_H, Card, ChoixPlanches, DEMANDE_SAISIE_PRIX, DEMANDE_STOCK_CASE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, INVENTAIRE_FEUILLE, DICTEE_OK, FermeAuRetour, INV_STATUS, Icon, LAYOUT, MicDictee, NAV, NOM_PLAT_STOCK, PhotoVinted, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, StatBox, annonceDeclareePartie, fetchTxnItemIds, annotateAndDownloadBordereau, archiveNumeros, askChoix, askConfirm, classifyOrderStatus, cleDeclarationPartie, cleNum, comptesStockEcartes, estTamponAnnule, fetchHarvest, fetchVintedListings, fetchVintedOrders, filtreInventaire, lireBaseRelue, lireEbayEnLigne, lireLbcEnVente, load, loadRoomPlan, masqueesPresentes, normTitle, normalizePlan, onCloudReady, orderPhoto, ouDansMeubles, ouEstNumero, ouvrirRecherchePhoto, extractSize, photoKey, placeDansMeubles, poserCible, save, saveTout, sbAuth, toast, tod, triNum, uid, useStateCle, useVcLocal, withOwner } from '../App.jsx';
+import { enTeteSession, achatDuNumeroLu, useMotsArticle, useExemplesVendeur, NotePaireCoque, gesteVrm, InfoPop, Pourquoi, AUTH, Badge, Bouton, C, COL_H, Card, ChoixPlanches, DEMANDE_SAISIE_PRIX, DEMANDE_STOCK_CASE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, INVENTAIRE_FEUILLE, DICTEE_OK, FermeAuRetour, INV_STATUS, Icon, LAYOUT, MicDictee, NAV, NOM_PLAT_STOCK, PhotoVinted, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, StatBox, annonceDeclareePartie, fetchTxnItemIds, annotateAndDownloadBordereau, archiveNumeros, askChoix, askConfirm, classifyOrderStatus, cleDeclarationPartie, cleNum, comptesStockEcartes, estTamponAnnule, fetchHarvest, fetchVintedListings, fetchVintedOrders, filtreInventaire, lireBaseRelue, lireEbayEnLigne, lireLbcEnVente, load, loadRoomPlan, masqueesPresentes, normTitle, normalizePlan, onCloudReady, orderPhoto, ouDansMeubles, ouEstNumero, ouvrirRecherchePhoto, extractSize, photoKey, placeDansMeubles, poserCible, save, saveTout, sbAuth, toast, tod, triNum, uid, useStateCle, useVcLocal, withOwner } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 import StockExplication from "../StockExplication.jsx";
@@ -304,7 +305,7 @@ export function FeuillePlacer({ meuble, place, aRanger, rangesAilleurs, rendrePh
   );
 }
 
-function StockMeubles({ locate = null, placeNum = null, onPlaced = null, accounts = null, comptesLus = false, aEcrire = null } = {}) {
+function StockMeubles({ locate = null, placeNum = null, onPlaced = null, accounts = null, comptesLus = false } = {}) {
   const motsStock = useMotsArticle();
   const designV2 = useDesignV2();   // (17 nov., lot stock-rangement) éteint : l'écran d'avant, à l'identique   // (11 nov., lot DJ2) « paire » seulement pour Sneakers
   const exemplesStock = useExemplesVendeur();   // (11 nov., lot DJ2) le nom d’emballage proposé
@@ -510,21 +511,27 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const setFiltreCompte = (v) => { setFiltreCompteEtat(v); try { localStorage.setItem('vrm_stock_filtre_compte', v); } catch (_) {} };
   const [maxListe, setMaxListe] = React.useState(60);
   const [aFaireOuvert, setAFaireOuvert] = React.useState(false);
-  // (1er déc., debutant-2) Les N° à écrire sur les cartons (la règle et la liste d'App.jsx, `useNumerosAEcrire`) : comptés dans la
-  // bande et dans « À faire », montrés dans la feuille — repliés par défaut (plus 36 rangées en tête du Stock).
-  const numerosAEcrire = useNumerosAEcrire();
-  const nAEcrire = numerosAEcrire.lignes.length;   // (14 nov., refonte) la feuille « À faire »        // la liste des annonces actuelles, 60 par 60
+  // (3 déc., décision de Julien : « dans les numéros à écrire, ça ne veut rien dire ») La liste « N° à écrire sur tes cartons » est
+  // RETIRÉE du Stock (bande, « À faire », sous le titre) : le N° d'une paire reste sur sa fiche et sur sa case.
   const [, setTic] = React.useState(0);                      // relire après « Elle est encore là »
   const garder = { ...(load('vrm_stock_garde_hors_ligne', {}) || {}), ...(load('vrm_stock_garder', {}) || {}) };
   // Vestiaire : ses annonces jugées par la règle de Vestiaire, avec les N° du
   // moment (donnés par VRM, ou celui de Vinted qu'il a relié — `vrm_vc_liens`).
   const vcStock = lecture ? (lecture.vc ? annoncesVcStock({ lst: lecture.vc.lst, ventes: lecture.vc.ventes, auto: vcLocStock.auto }) : null) : undefined;
+  // (3 déc., lot stock-juste — Julien : « des paires que tu me proposes qui ont été vendues depuis plus de 2 semaines ») LES
+  // ANNONCES PROUVÉES VENDUES, la règle d'Annonces (src/stockPreuvesVente.js) : la vente Vinted lue par identité (publiée par
+  // Annonces, `vrm_stock_vendus.ids`, sans fenêtre), l'e-mail de vente relié par identité, « Vendue » de SON clic. Elles ne
+  // sont jamais « à ranger » ni « présentes », même si un dressing pas encore relu les montre ; leur case s'allume « vendue ».
+  const vendusIds = idsVendusPreuves({ ventes: venduSig && Array.isArray(venduSig.ids) ? venduSig.ids : null,
+    email: load('vinted_annonces_email_sold', null), manuels: load('vinted_annonces_vendues', null) });
   const aa = lecture ? annoncesActuelles({
     vinted: lecture.vinted.map((c) => (c.ok ? { ...c, masquees: masqueesPresentes(c.masquees, numeros, pairsLost) } : c)),
-    numeros, ebay: lecture.ebay, lbc: lecture.lbc, vestiaire: vcStock, vendus, cle: cleNum, clePhoto: photoKey,
+    numeros, ebay: lecture.ebay, lbc: lecture.lbc, vestiaire: vcStock, vendus, vendusIds, cle: cleNum, clePhoto: photoKey,
   }) : null;
   // Une paire sous deux N° (même photo exacte, `aussi`) : chacun de ses N° est actuel.
   const actuellesCles = aa ? new Set(aa.articles.flatMap((a) => [a.cle, ...(a.aussi || []).map(cleNum)]).filter(Boolean)) : null;
+  // Leurs N° allument la case « vendue » (à sortir) — jamais un N° encore porté par une annonce actuelle (paire republiée).
+  for (const k of numerosVendusParIdentite({ ids: vendusIds, fiches: numeros, actuelles: actuellesCles, cle: cleNum })) vendus.add(k);
   // Les fiches numérotées par N° : pour montrer une paire rangée qui n'est plus
   // une annonce actuelle, et savoir de quels comptes elle vient.
   const fichesParCle = {};
@@ -1251,10 +1258,6 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
             n: lecture === undefined ? '…' : (aa && aa.su && !(aa.auMoins && nAffiche === 0) ? (aa.auMoins ? tr('ru.stock.auMoins', { n: nombre(nAffiche) }) : nombre(nAffiche)) : null),
             l: <>{tr('deb2.stock.enLigne')}{filtreActif ? tr('stock.filtrees') : ''}</> },
           aa && aa.su && nAffiche > 0 ? { cle: 'aranger', n: nombre(nARanger), l: tr('ms.stock.aRanger') } : null,
-          // (1er déc., debutant-2) Le 3e chiffre clé : les N° à écrire (la liste vit dans « À faire », un toucher l'ouvre). Le nombre de
-          // rangées reste dit dans « Comment c'est compté » (le même nombre, une fois).
-          { cle: 'aecrire', n: numerosAEcrire.pret || nAEcrire ? nombre(nAEcrire) : null, l: tr('deb2.stock.aEcrire'),
-            onClick: nAEcrire ? () => setAFaireOuvert(true) : undefined, attrs: { 'data-stock-a-ecrire': String(nAEcrire), className: 'vrm-ui-bande-item' } },
         ]}/>
         {/* (6 nov.) La lecture garde la place des lignes qui suivront (trois lignes) : le Stock ne saute plus quand elles arrivent. */}
         {lecture === undefined && <div className="vrm-s2d-resume-l" data-stock-resume-attente="" style={{ minHeight: 'calc(3 * 1.45em)' }}>{tr('stock.jeLisAnnonces')}</div>}
@@ -1734,7 +1737,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
         comptes={comptesPresents.map((u) => ({ id: u, nom: comptesNoms.get(u) || u }))}/>}
     </div> } : null;
   const sV2 = designV2 ? {
-    Segmente, Retour: FermeAuRetour, lignes: lignesV2, etats: etatsV2, filtres: filtresV2, aEcrire,   // (21 nov.) « À écrire sur tes cartons » : SOUS le titre
+    Segmente, Retour: FermeAuRetour, lignes: lignesV2, etats: etatsV2, filtres: filtresV2,
     versAnnonces: () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vinted_annonces' })); } catch (_) {} },
     Icon, Photo: PhotoVinted, Mic: MicDictee, Feuille: SheetShell, dicteeOk: DICTEE_OK, mots: motsStock,
     nombres: { etat: lecture === undefined ? 'encours' : (aa && aa.su ? nAffiche : 'passu'), attente: lecture === undefined,
@@ -1849,8 +1852,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     {/* (1er déc., debutant-2) Les N° à écrire passent DANS cette ligne : chaque N° est une chose à faire (un carton), chaque autre
         rubrique une chose ; la feuille montre la liste des N° (avec « C'est fait », « Tout est fait », « Pourquoi ? ») puis les rubriques.
         Repliée par défaut : le premier écran garde la bande, la recherche et la liste. */}
-    <LigneAFaire n={aFaire.length + nAEcrire} ouvert={aFaireOuvert} onOuvert={setAFaireOuvert} data-stock-afaire={aFaire.length} data-stock-afaire-ecrire={nAEcrire}>
-      {nAEcrire && aEcrire ? <div className="vrm-ms-afaire-ecrire" data-stock-afaire-numeros="">{aEcrire}</div> : null}
+    <LigneAFaire n={aFaire.length} ouvert={aFaireOuvert} onOuvert={setAFaireOuvert} data-stock-afaire={aFaire.length}>
       {aFaire.length ? <ul className="vrm-ui-choix vrm-ms-afaire-liste">
         {aFaire.map((x) => <li key={x.k}><button type="button" data-stock-afaire-aller={x.k} data-vendues-chercher={x.k === 'vendues' ? vendSortir.length : undefined} onClick={() => { if (x.avant) x.avant(); allerA(x.cible); }}><span>{x.mot}</span><span className="vrm-ms-chevron" aria-hidden="true">›</span></button></li>)}
       </ul> : null}
@@ -2062,7 +2064,7 @@ function EditeurMeuble({ modal, onSave, onDelete }) {
   </div>);
 }
 
-function Garage({catalog,garageGrid,setGarageGrid,blockedCells,setBlockedCells,extraCols,setExtraCols,cellColors,setCellColors,locate,onLocateConsumed,placeNum,onPlaced,accounts=null,comptesLus=false,aEcrire=null}) {
+function Garage({catalog,garageGrid,setGarageGrid,blockedCells,setBlockedCells,extraCols,setExtraCols,cellColors,setCellColors,locate,onLocateConsumed,placeNum,onPlaced,accounts=null,comptesLus=false}) {
   const motsStock = useMotsArticle();   // (11 nov., lot DJ2) « paire » seulement pour Sneakers
   const designV2 = useDesignV2();   // (17 nov., lot stock-rangement)
   const [searchInput,setSearchInput]=useState('');
@@ -2284,7 +2286,7 @@ function Garage({catalog,garageGrid,setGarageGrid,blockedCells,setBlockedCells,e
   // (17 nov., lot stock-rangement) Nouveau design (essai) : la tête est celle de src/stockV2/StockV2.jsx (grand titre, deux ronds).
   if (designV2) return (
     <div className="vrm-ms-stock sr-hote sm-hote" data-refonte-ms="stock" data-sr-garage="">
-      <StockMeubles locate={locate} placeNum={placeNum} onPlaced={onPlaced} accounts={accounts} comptesLus={comptesLus} aEcrire={aEcrire}/>
+      <StockMeubles locate={locate} placeNum={placeNum} onPlaced={onPlaced} accounts={accounts} comptesLus={comptesLus}/>
     </div>
   );
   return (
@@ -2297,7 +2299,7 @@ function Garage({catalog,garageGrid,setGarageGrid,blockedCells,setBlockedCells,e
           <BoutonIcone label={tr('stock.faireInventaire')} data-stock-inventaire-ouvrir="" title={`Compter ${motsStock.tes.replace(/^tes /, 'les ')} présent${motsStock.es}, case par case`} onClick={() => { try { window.dispatchEvent(new Event('vrm:inventaire-ouvrir')); } catch (_) {} }}><Icon name="scan" size={22}/></BoutonIcone>
         </div>}/>
       {/* (1er déc., debutant-2) « N° à écrire » n'est plus posé ici en grand : replié dans la ligne « À faire » du Stock. */}
-      <StockMeubles locate={locate} placeNum={placeNum} onPlaced={onPlaced} accounts={accounts} comptesLus={comptesLus} aEcrire={aEcrire}/>
+      <StockMeubles locate={locate} placeNum={placeNum} onPlaced={onPlaced} accounts={accounts} comptesLus={comptesLus}/>
 
       {/* (30 oct.) L'ancienne grille de zones (cases bloquées, couleurs, colonnes) n'était plus
           joignable depuis le 17 oct. (aucune vue « grid ») : ses ~20 boutons sont retirés. */}

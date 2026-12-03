@@ -117,7 +117,11 @@ export function sitesDe(groupe) {
   }
   return [...par.values()].sort((a, b) => (ORDRE_SITES.indexOf(a.plat) - ORDRE_SITES.indexOf(b.plat)) || (RANG_ETAT[a.etat] - RANG_ETAT[b.etat]));
 }
-export function annoncesActuelles({ vinted, numeros, ebay, lbc, vestiaire, vendus, cle = cleDefaut, clePhoto = null } = {}) {
+// (3 déc., lot stock-juste) `vendusIds` : Set des identifiants d'annonce Vinted PROUVÉS vendus (src/stockPreuvesVente.js, la
+//   règle d'Annonces : vente lue par identité, e-mail relié, « Vendue » de SON clic). Une telle annonce n'est jamais une
+//   annonce actuelle, même si un dressing pas relu la montre encore (`nVendues` la compte). null/absent ⇒ rien n'est retiré.
+export function annoncesActuelles({ vinted, numeros, ebay, lbc, vestiaire, vendus, vendusIds = null, cle = cleDefaut, clePhoto = null } = {}) {
+  let nVendues = 0;
   const parts = [];          // { id, cle, numero, titre, photo, plat, compte, etat }
   const manque = [], aConfirmerComptes = [];
   let lus = 0;
@@ -132,6 +136,7 @@ export function annoncesActuelles({ vinted, numeros, ebay, lbc, vestiaire, vendu
     const pousse = (it, etat) => {
       if (!it || it.id == null) return;
       const id = String(it.id), f = fiches[id] || {};
+      if (vendusIds && vendusIds.has(id)) { nVendues++; return; }
       const numero = f.numero != null ? String(f.numero).trim() : '';
       parts.push({ id: 'v:' + id, cle: numero ? cle(numero) : '', numero, titre: String(it.title || f.title || ''), photo: it.photo || f.photo || null,
         plat: 'vinted', compte: String(c.uid || ''), etat, pseudo: pseudoLu(c.pseudo), prix: prixLu(it.price), depuis: dateLue(it.createdTs != null ? it.createdTs : it.created_at_ts),
@@ -222,7 +227,7 @@ export function annoncesActuelles({ vinted, numeros, ebay, lbc, vestiaire, vendu
   const nAConfirmer = articles.filter((a) => a.etat === 'aconfirmer').length;
   const nMasquees = articles.filter((a) => a.etat === 'masquee').length;
   const su = lus > 0;
-  return { articles, n: articles.length, nAConfirmer, nMasquees, sansNumero, manque, aConfirmerComptes, vcSansNumero, vcNonJugees, vcVieille, su,
+  return { articles, n: articles.length, nAConfirmer, nMasquees, nVendues, sansNumero, manque, aConfirmerComptes, vcSansNumero, vcNonJugees, vcVieille, su,
     auMoins: su && (manque.length > 0 || sansNumero.ebay > 0 || sansNumero.leboncoin > 0 || sansNumero.vestiaire > 0 || vcNonJugees.length > 0) };
 }
 

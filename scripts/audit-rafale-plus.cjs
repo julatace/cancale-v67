@@ -24,7 +24,7 @@ function verifier(src) {
   const auj = sansCommentaires(src.auj), compta = sansCommentaires(src.compta), app = sansCommentaires(src.app), raf = sansCommentaires(src.raf), studio = sansCommentaires(src.studio);
   // J1
   dit(!/cle: 'publier'/.test(auj) && !/data-v2-publier/.test(auj) && !/\bonPublier\b/.test(auj), 'J1 Ma journée : plus de « Publier » (+), ni sa prop');
-  const appel = compta.slice(compta.indexOf('ceMatin={baseKO'), compta.indexOf('aEcrire={<CarteNumerosAEcrire/>}'));
+  const appel = compta.slice(compta.indexOf('ceMatin={baseKO'), compta.indexOf('onColis={() =>', compta.indexOf('ceMatin={baseKO')));
   dit(appel.length > 0 && !/onPublier=/.test(appel), 'J1 Comptabilite ne passe plus `onPublier` à Ma journée');
   // J2
   const bloc = auj.slice(auj.indexOf('<ActionsRondes'), auj.indexOf('].filter(Boolean)}/>', auj.indexOf('<ActionsRondes')));
