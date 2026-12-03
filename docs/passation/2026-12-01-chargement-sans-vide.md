@@ -7,6 +7,8 @@ de suite avec « Vu à hh:mm ». Lot MOTEUR + présentation : aucune règle de c
 
 ## ÉTAT À LA REPRISE
 
+- **3 déc.** : reprise terminée, voir §6 (attente nue de Colis corrigée, PR prête à fusionner).
+
 - Livré (détail §2) : squelette de la coque peint par `index.html` avant tout JavaScript (session sur l'appareil) ; le
   squelette d'un écran dans la coque ne retient plus le logo ; « Vu à hh:mm » sur la copie et l'instantané ; la ligne de
   fraîcheur « Vérification de tes données… » remplacée par une brique ; Argent sans la ligne « vendu en … » qui passait sur
@@ -150,3 +152,20 @@ recuperation-retour, connexion-claire — verts.
 5. **Stock sans copie d'écran** : l'ajouter à `ECRANS_COPIE` demande sa capture (`src/copieEcran.js`).
 6. Le squelette de démarrage suit `?tab=` ; sans lien, il dessine Aujourd'hui même si l'app reprend un autre écran (reprise
    ≤ 12 h) : la coque montre ensuite le bon squelette.
+
+## 6. Reprise du 3 déc. (agent perdu au redémarrage, PR #1610 terminée)
+
+- `main` amené par deux vrais `git merge origin/main` (CLAUDE.md §9 : la ligne la plus ancienne déplacée telle quelle
+  dans `historique-divers.md`, 59 807 octets).
+- Banc complet rejoué sur le build du lot (390 et 1512, 46 ouvertures) : **0 image vide** partout ; **1 attente nue**
+  trouvée et corrigée : « Lecture en cours… » de la section Colis dans Ventes (`data-colis-lecture`, `role=status`,
+  `src/ecrans/Comptabilite.jsx`), vue une passe sur deux à 390 · jour. Elle porte maintenant une brique `n-os`
+  (même hauteur), la phrase reste pour le lecteur d'écran ; « Je lis tes ventes… » (même section) pareil. Après : 0.
+  La ligne « nue » du banc nomme désormais ses attributs et ses deux parents (c'est ce qui a permis de la trouver).
+- `audit-chargement-sans-vide` : sur le code d'avant il plantait (`heureCopie` absente) ; il rapporte maintenant
+  9 rouges sur `origin/main`, 15 verts sur le lot.
+- Captures regardées (planches 100 ms, mode sombre par défaut) : 390 Argent au chaud (forme à 0,5 s, puis l'écran
+  « Vu à 10:53 » au même endroit), 390 Aujourd'hui à froid, 1512 Aujourd'hui à froid (barre latérale en forme dès 0,4 s).
+- Restent rouges au banc, préexistants et inchangés (§5) : CLS d'Achats (0,08 à 1,16 selon l'ordre d'arrivée des colis),
+  Aujourd'hui à 1512 à la 1re ouverture (0,08 à 0,15), Argent à 1512 à froid (0,12), Messages 390 à froid (0,06).
+  Le banc n'est pas dans la CI (il sort en erreur sur ces rouges, honnête).
