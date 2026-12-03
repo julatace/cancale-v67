@@ -115,7 +115,8 @@ const MUTATIONS = [
   const F = path.join(R, 'src', 'rechercheUnique.js');
   let ko = await controles(F, true);
   const sans = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/[^\n]*/g, '$1');
-  let APP = ''; try { APP = sans(fs.readFileSync(path.join(R, 'src', 'App.jsx'), 'utf8')); } catch (_) {}
+  // (2 déc., budget-demarrage) App.jsx recollé : la loupe vit dans src/ecrans/PanneauRecherche.jsx, chargée à la demande
+  let APP = ''; try { APP = sans(require('./_source-app.cjs').sourceApp(R)); } catch (_) {}
   const dit = (c, m) => { if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + m); };
   dit(/stock: stockGs, retours:/.test(APP) && /stockPourRecherche\(brutPlan, garageGrid\)/.test(APP), 'G1 l\'app donne à la loupe le stock (plan + garage) et les retours (lecture partagée d\'Achats)');
   dit(/trouve\.ordre\.map/.test(APP) && /if \(d\.stock\) \{ setGarageLocate/.test(APP), 'G2 l\'app suit l\'ordre des groupes et ouvre le Stock sur le N° trouvé');

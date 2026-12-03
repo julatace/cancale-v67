@@ -30,6 +30,10 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (3 déc., train d'extension 5.502.0 : #1596, #1599, #1635) docs/passation/2026-12-03-train-extension.md
+  { id: 'onglet-travail-tenu', date: '2026-12-03', titre: 'Les favoris ne s’arrêtent plus en route', phrase: 'Extension 5.502.0 : l’onglet de travail est rechargé ou rouvert seul.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  { id: 'importer-photos', date: '2026-12-03', titre: 'Importer tes photos sur la page Vendre', phrase: 'Extension 5.502.0 : le dossier choisi, l’annonce reconnue.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  { id: 'achats-outil-tiers-forme', date: '2026-12-03', titre: 'Achats d’un autre outil : VRM apprend', phrase: 'Extension 5.502.0 : allume-le au panneau, ouvre ses pages Achats.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (2 déc., lot frise-transporteur) docs/passation/2026-12-02-frise-transporteur.md : le même moment dit par Vinted et le transporteur une fois.
   { id: 'frise-deux-temoins', date: '2026-12-02', titre: 'Suivi du colis : chaque étape une fois', phrase: 'Vinted et le transporteur réunis ; « Pourquoi ? » dit la source.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (2 déc., lot achats-kops) docs/passation/2026-12-02-achats-kops.md : onglets de statut, code de retrait, frise du colis.

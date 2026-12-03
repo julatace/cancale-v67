@@ -1311,3 +1311,7 @@ Preuves : `scripts/audit-ext-5493.cjs` (vrai `background.js` par `_fond-vm.cjs` 
 Limites : aucun essai avec une vraie clé d'IA ni sur le vrai Vinted/Vestiaire ; la forme `steps.sellerPayment.displayDate` vient du relevé `vc_recon` (1er déc.), jamais vue avec `status: 'done'` chez lui ; tant que #1570 n'est pas fusionnée, la route répond 404 ⇒ modèles (rien ne change pour lui).
 
 ⚠️ **3 déc. (train d'extension, 5.502.0) : la partie 1 (`favorisia`, l'IA des favoris par la clé du vendeur) est RETIRÉE** — CLAUDE.md §2.9 (28 nov. : « je ne veux pas avoir à mettre de clé, ni pour moi ni pour les utilisateurs », ni clé ni IA serveur). Le compteur `lecture_orders_*` (partie 3) est REMIS à côté de `dernierStatut` de main (les deux comportements). Servi : `verseLe` Vestiaire + le compteur. Récit : `docs/passation/2026-12-03-train-extension.md`.
+
+### Ligne de la table §8 de CLAUDE.md déplacée telle quelle le 3 déc. (train d'extension 5.502.0, taille du fichier)
+
+| `depotprepare` `depotpanneau` `ordrephotos` `suiviboost` | `depotTick` · `vrm-depot.js:depotHtml` · `vrm-formulaire.js:nomsFichiers` · `noterSuiviAnnonces` | **5.429.0** (21 nov.) | « Préparer » une fiche dans l'app puis « Déposer N sur Vinted » au panneau (brouillon ou publier, par l'interface, relu, N° lié, jamais deux dépôts, frise) ; couverture en 1re, ordre des photos relu ; relevé journalier pour « boost rentable » ; « Republier maintenant » direct — `2026-11-21-ext-5429.md` |
