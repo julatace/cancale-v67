@@ -25488,14 +25488,9 @@ async function favorisCarte(msg, sender) {
     //    relisait la ligne une seconde plus tard, voyait le « Tout arrêter » d'un autre profil et retenait la file.
     let autresTa = null; try { autresTa = await actionsAutresNavigateurs(o.uid); } catch (_) { autresTa = null; }
     try {
-      let vuAt = 0, vuOn = false;
-      { const l = await lireLocal('vrmToutArrete'); if (Number(l.at) > 0) { vuAt = Math.max(vuAt, Number(l.at)); vuOn = vuOn || l.on === true; } }
-      if (autresTa && autresTa.ta && Number(autresTa.ta.at) > 0) { vuAt = Math.max(vuAt, Number(autresTa.ta.at)); vuOn = vuOn || autresTa.ta.on === true; }
-      try { const reg = await reglagesDiscretion(); if (reg.tout && Number(reg.tout.at) > 0) { vuAt = Math.max(vuAt, Number(reg.tout.at)); vuOn = vuOn || reg.tout.on === true; } } catch (_) {}
-      const lev = await poserToutArrete(false, vuAt, vuOn);
-      if (!(lev && lev.ok)) return refuse('stockage', 'L’extension n’a pas pu reprendre : réessaie. Rien n’est parti.');
-      if (vuOn) logActivity('▶️ Messages aux favoris : ton « Envoyer » lève « Tout arrêter ».');
-      msg.__leveAt = lev.at;
+      const lev = await leverToutArretePourEnvoi(autresTa);
+      if (!lev.ok) return refuse('stockage', 'L’extension n’a pas pu reprendre : réessaie. Rien n’est parti.');
+      if (lev.vu) logActivity('▶️ Messages aux favoris : ton « Envoyer » lève « Tout arrêter ».');
     } catch (_) { return refuse('stockage', 'L’extension n’a pas pu reprendre : réessaie. Rien n’est parti.'); }
     // 5.459.1 : une file déjà en route sur CE compte ne refuse plus : la nouvelle sélection s'y AJOUTE (le serveur garde ce qui est
     //    en vol, jamais deux fois la même personne pour le même article) ; une file d'un AUTRE compte garde son tour.
@@ -26133,6 +26128,16 @@ async function reprendreModif(msg, sender) {
 // jusqu'à « Reprendre »), plus la file des favoris de ce compte arrêtée chez VRM.
 // 5.475 : un envoi aux favoris FINI (« Tout arrêter ») ne laisse aucune pause de file derrière lui ; un NOUVEL envoi (son
 //    « Confirmer ») lève l'arrêt de la carte du logo et la pause de la file d'avant. Rend { ok }.
+// 5.520 : SON « Envoyer » (Vinted, Vestiaire) vaut reprise — « Tout arrêter » levé, daté après tout drapeau vu (ce Chrome, l'app,
+//    les autres Chrome du compte quand ils sont lus). Rend { ok, vu } (vu : un drapeau était posé — dit au journal).
+async function leverToutArretePourEnvoi(autres) {
+  let vuAt = 0, vuOn = false;
+  { const l = await lireLocal('vrmToutArrete'); if (Number(l.at) > 0) { vuAt = Math.max(vuAt, Number(l.at)); vuOn = vuOn || l.on === true; } }
+  if (autres && autres.ta && Number(autres.ta.at) > 0) { vuAt = Math.max(vuAt, Number(autres.ta.at)); vuOn = vuOn || autres.ta.on === true; }
+  try { const reg = await reglagesDiscretion(); if (reg.tout && Number(reg.tout.at) > 0) { vuAt = Math.max(vuAt, Number(reg.tout.at)); vuOn = vuOn || reg.tout.on === true; } } catch (_) {}
+  const lev = await poserToutArrete(false, vuAt, vuOn);
+  return { ok: !!(lev && lev.ok), vu: vuOn, at: lev && lev.at };
+}
 async function leverArretsNouvelEnvoi(nouveau) {
   try {
     const s = await secuLire();
@@ -45564,7 +45569,15 @@ async function envoyerVcFav(compte, msg) {
   const ot = await ongletVestiaire(compte);
   if (!ot.ok) return { ok: false, code: ot.code, raison: ot.raison };
   { const rb = await secuRobotDit('vestiaire', compte); if (rb) return { ok: false, code: rb.code, raison: rb.error }; }
-  { const p = await porteDiscretion('vc:' + compte, 'favori', { manuel: true }); if (p) return { ok: false, code: p.code, raison: p.error }; }
+  // ⚠️ 5.520 (Julien, 3 déc. : « est-ce que ça marche sur Vestiaire ? ») : le MÊME piège qu'à Vinted — un « Tout arrêter » touché
+  //    avant (ici, dans l'app, la carte du logo) refusait SON envoi avec « touche Reprendre dans VRM ». Son « Envoyer » vaut reprise.
+  try {
+    const lev = await leverToutArretePourEnvoi(null);
+    if (!lev.ok) return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE };
+    const l2 = await leverArretsNouvelEnvoi(true); if (!l2.ok) return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE };
+    if (lev.vu) logActivity('▶️ J’aime Vestiaire : ton « Envoyer » lève « Tout arrêter ».');
+  } catch (_) { return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+  { const p = await porteDiscretion('vc:' + compte, 'favori', { manuel: true }); if (p && !(Number(p.attendreMs) > 0)) return { ok: false, code: p.code, raison: p.error }; }
   const f = { compte: String(compte), reste: Array.from(new Set(cles)), prochain: Date.now(), rythme: reg.rythme, suivi: { n: new Set(cles).size, faits: 0, sautes: 0, fin: '', raison: '', enCours: '', lignes: {}, at: Date.now() }, v: CODE_VERSION };
   if (!(await poserFileVcFav(f))) return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE };
   _vcFavStop = false;
@@ -45642,12 +45655,18 @@ async function deroulerVcFav() {
       const ot = await ongletVestiaire(compte);
       if (!ot.ok) { await finir('arret', ot.raison); break; }
       const p = await porteDiscretion('vc:' + compte, 'favori', { manuel: true });
+      // ⚠️ 5.520 : une attente qui finit seule (15/h, une autre action, la même série ailleurs) n'arrête plus la série : elle
+      //    ATTEND le vrai temps (dit sur l'envoi), puis repart ; seuls « Tout arrêter » et la vérification l'arrêtent.
+      if (p && Number(p.attendreMs) > 0 && Number(p.attendreMs) <= 2 * 3600000) { f.prochain = Date.now() + Number(p.attendreMs); f.suivi.enCours = ''; f.suivi.raison = String(p.error || '').slice(0, 300); await poser(); continue; }
       if (p) { await finir('arret', p.error); break; }
       const sg = await secuGeste('vestiaire', compte, 'favori', 'serie');
       if (sg) { await finir('arret', sg.error || 'sécurité du compte'); break; }
       const nAct = offre ? 2 : 1;
       const cpt = await compterAction('vc:' + compte, ACTIONS_MAX_HEURE - RESERVE_GESTES, nAct);
+      // 5.520 : « la suite attend » est désormais VRAI — la série attend que l'heure libère une place, puis repart seule.
+      if (!cpt.ok && cpt.code !== 'stockage' && cpt.code !== 'tout-arrete' && cpt.code !== 'verification' && Number(cpt.resteMs) > 0 && Number(cpt.resteMs) <= 2 * 3600000) { f.prochain = Date.now() + Number(cpt.resteMs) + 1000; f.suivi.enCours = ''; f.suivi.raison = `Déjà ${ACTIONS_MAX_HEURE - RESERVE_GESTES} actions sur ce compte Vestiaire cette heure-ci : la suite part seule dans ${Math.max(1, Math.ceil(Number(cpt.resteMs) / 60000))} min.`; await poser(); continue; }
       if (!cpt.ok) { await finir('arret', cpt.code === 'stockage' ? RAISON_STOCKAGE : `Déjà ${ACTIONS_MAX_HEURE - RESERVE_GESTES} actions sur ce compte Vestiaire cette heure-ci : la suite attend.`); break; }
+      if (f.suivi.raison && !f.suivi.fin) { f.suivi.raison = ''; }
       const depuis = Number(cpt.at) || (Date.now() - 5);
       await noterGesteAuto('vc:' + compte, 'favori');
       if (!(await noterFaitVcFav(cle, { etat: 'envoi' }))) { await rendreActions('vc:' + compte, depuis, nAct); await finir('arret', RAISON_STOCKAGE); break; }
