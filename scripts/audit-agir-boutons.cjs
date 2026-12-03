@@ -68,12 +68,15 @@ const BOUTONS = [
   ['À distance : Masquer', 'aDistance/EcranADistance.jsx', "onClick={vMq.ok ? masquer : undefined}", 'onClick={masquer}'],
   ['À distance : Republier', 'aDistance/EcranADistance.jsx', "onClick={republier} indisponible={!vRp.ok}", 'onClick={republier} indisponible={false}'],
   ['À distance : Bordereau', 'aDistance/EcranADistance.jsx', "{...pDist(vBd)}", ''],
+  // (3 déc., train) « Supprimer sur Vinted » de Republier à la main (main, 2 déc.) : la voie « tout de suite » (envoyerGeste)
+  // seulement si la porte de CE compte dit oui, sinon différée (file, sa confirmation « sans retour » dans les deux cas).
+  ['Republier à la main : supprimer maintenant', 'republierMain.js', "return porte && porte.ok === true ? 'ext' : 'differe';", "return 'ext';"],
 ];
 // Les départs comptés par fichier (src/agir/porte.js et src/ouvrirPanneau.js, qui les DÉFINISSENT, sont hors compte). Un appel
 // neuf ⇒ ce nombre change ⇒ rouge : inventorier son bouton (BOUTONS) puis mettre le compte à jour.
 const DEPARTS = {
   'AimesVestiaire.jsx': 1, 'App.jsx': 4, 'BoutonExtension.jsx': 2, 'OffresVestiaire.jsx': 2, 'PrixPartout.jsx': 3, 'agir/Agir.jsx': 13, 'agir/BaisseSerie.jsx': 1,
-  'ecrans/AnnoncesEgalite.jsx': 11, 'ecrans/Comptabilite.jsx': 13, 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1,
+  'ecrans/AnnoncesEgalite.jsx': 11, 'ecrans/Comptabilite.jsx': 14, 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1,
   'facturePro/EnvoiConversation.jsx': 1, 'sneakers/FeuilleSneakers.jsx': 1,
 };
 const RE_DEPART = /\b(ouvrirPanneau|envoyerGeste|envoyerSerie|republierDansApp|agirOuPanneau)[A-Z]?\(/g;   // un alias d'import (`envoyerGesteC`) compte aussi
