@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.510.0';
+const CODE_VERSION = '5.517.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4568,7 +4568,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       return true;
     }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'toutArreter') {
-      poserToutArrete(msg.on === true).then(async (r) => { if (msg.on === true) await finirActionEnCours('arret').catch(() => {}); sendResponse(r); }, () => sendResponse({ ok: false }));
+      poserToutArrete(msg.on === true).then(async (r) => { if (msg.on === true) await finirActionEnCours('arret').catch(() => {}); else if (r && r.ok) relancerFavorisApresReprise(); sendResponse(r); }, () => sendResponse({ ok: false }));
       return true;
     }
     // 5.377 : « L'extension a capté » — le lot du compte de L'ONGLET (sender.tab), vu une fois ; le réglage.
@@ -25277,6 +25277,11 @@ async function compteVintedDeLOnglet(sender) {
   const uid = await compteConnecte(dom);
   return uid ? { uid: String(uid), dom } : null;
 }
+// 5.517 : SON « Reprendre » (panneau, fenêtre, app) ⇒ une file de favoris retenue par « Tout arrêter » repart tout de suite
+//    (sinon elle attendait l'alarme suivante). Le tour repasse par TOUTES les gardes : rien ne part qu'elles n'autorisent.
+function relancerFavorisApresReprise() {
+  lireEtatFavorisCarte().then((st) => { if (st && st.actif) planifierFavorisCarte(300); }, () => {});
+}
 function planifierFavorisCarte(ms) {
   try { if (_favorisCarteMinuteur) clearTimeout(_favorisCarteMinuteur); } catch (_) {}
   _favorisCarteMinuteur = setTimeout(() => { _favorisCarteMinuteur = null; sansRejet(tickFavorisCarte(), 'favoriscarte'); }, Math.max(0, Math.min(25000, Number(ms) || 0)));
@@ -25431,7 +25436,12 @@ async function favorisCarte(msg, sender) {
     // 5.459.3 (Julien, 29 nov. : « pour les favoris on envoie juste des messages », « reprendre ne sert à rien ») : SON « Confirmer
     //    l'envoi » vaut reprise — un « Tout arrêter » touché AVANT ne bloque plus ses envois (il est levé, c'est écrit au journal).
     //    Touché PENDANT l'envoi, il arrête la file (`tickFavorisCarte`) : ce qui est parti reste montré, le reste redevient à envoyer.
-    try { if ((await toutArreteDepuis(null)) > 0) { const lev = await poserToutArrete(false); if (!(lev && lev.ok)) return refuse('stockage', 'L’extension n’a pas pu reprendre : réessaie. Rien n’est parti.'); logActivity('▶️ Messages aux favoris : ton « Envoyer » lève « Tout arrêter ».'); } } catch (_) { return refuse('stockage', 'L’extension n’a pas pu reprendre : réessaie. Rien n’est parti.'); }
+    // ⚠️ 5.517 (Julien, 3 déc. : « 0 sur 2 envoyés », file retenue « Tout arrêter » juste après SON « Envoyer ») : le drapeau
+    //    se lit comme la porte de la file le lit (`porteDiscretion` : ce Chrome, l'app ET les autres Chrome/profils du compte,
+    //    `ta` de `discretion_partagee`). Avant, seul ce Chrome était regardé : un « Tout arrêter » touché dans un autre profil
+    //    (mode ordinateur allumé) n'était pas levé par l'envoi et retenait la file sans un mot de reprise.
+    let autresTa = null; try { autresTa = await actionsAutresNavigateurs(o.uid); } catch (_) { autresTa = null; }
+    try { if ((await toutArreteDepuis(autresTa)) > 0) { const lev = await poserToutArrete(false); if (!(lev && lev.ok)) return refuse('stockage', 'L’extension n’a pas pu reprendre : réessaie. Rien n’est parti.'); logActivity('▶️ Messages aux favoris : ton « Envoyer » lève « Tout arrêter ».'); } } catch (_) { return refuse('stockage', 'L’extension n’a pas pu reprendre : réessaie. Rien n’est parti.'); }
     // 5.459.1 : une file déjà en route sur CE compte ne refuse plus : la nouvelle sélection s'y AJOUTE (le serveur garde ce qui est
     //    en vol, jamais deux fois la même personne pour le même article) ; une file d'un AUTRE compte garde son tour.
     const avant = await lireEtatFavorisCarte();
@@ -31758,7 +31768,7 @@ async function executerCommande(msg) {
   // 12 nov. (5.370) : « Tout arrêter » / « Reprendre » depuis l'app (voir `poserToutArrete`).
   // 5.428 (`endirect`) : « Tout arrêter » de la ligne « En direct » = le MÊME chemin que le bouton du panneau
   //    (`poserToutArrete(true)` puis l'action en cours finie « arret »).
-  if (msg && msg.cmd === 'toutArreter') { const r = await poserToutArrete(msg.on === true); if (r.ok && msg.on === true) await finirActionEnCours('arret').catch(() => {}); return r.ok ? { accepte: true, etape: 'fait', on: r.on, at: r.at } : { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+  if (msg && msg.cmd === 'toutArreter') { const r = await poserToutArrete(msg.on === true); if (r.ok && msg.on === true) await finirActionEnCours('arret').catch(() => {}); if (r.ok && msg.on !== true) relancerFavorisApresReprise(); return r.ok ? { accepte: true, etape: 'fait', on: r.on, at: r.at } : { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
   if (msg && msg.cmd === 'annulerBaisses') return await annulerBaisses(msg);
   if (msg && msg.cmd === 'etatBaisses') return await etatBaisses(msg);
   // 10 nov. (5.338) : le mode vacances d'UN compte (celui de l'onglet), sur son clic (voir `mettreVacancesVinted`).
