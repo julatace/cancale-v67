@@ -63,6 +63,26 @@ Le compte n'est dit que si le vendeur en a plusieurs ; un montant pas lu ⇒ auc
 Audits : `audit-notif-simple` (11 verts, 4 mutations rouges), `audit-push-capte` (40), `audit-ordinateur-serveur-route` (30) ;
 les deux derniers sont rouges sur origin/main.
 
+## 4. Deuxième passe (3 déc., branche `claude/messages-beaux-2`) — les défauts nets des captures
+
+Julien : « simple, minimaliste, beau ; les couleurs sont bien ». Aucune pilule, aucun bouton cerclé, l'offre en UNE carte calme.
+
+| défaut vu | correctif | contrôle du banc |
+|---|---|---|
+| pseudo coupé au milieu du mot, en-tête de 91 px | une ligne : retour · avatar · pseudo « … » / sous-titre « … » · icônes rondes ; ≤ 64 px. La couche `vrm-v2` forçait le retour à la ligne avec `!important` : les règles neuves sont dans `@layer n-anciens` (déclarée avant, elle gagne pour un `!important`) | F1 |
+| « Masquer » en mot | l'œil barré, icône ronde 44 px, nommée (`deb2.msg.masquerAria`) | F1 |
+| la carte de l'article semblait recouvrir la 1re bulle (coupée net au bord du fil) | carte compacte (photo 44 · modèle / prix · N°), le fil commence dessous avec un fondu collé (`::before` sticky) | F2 |
+| miniature : carré gris vide | `src/messages/MiniaturePaire.jsx` : la photo de l'annonce (par identité, déjà captée), sinon une silhouette de basket au trait (dessin local, le jeu d'icônes n'est pas touché) | F3 (photo servie par le banc, et une paire sans photo) |
+| « Offre reçue · En attente · 70 € » sous « Offre acceptée » | la même offre relue deux fois (boîte + fil) : la carte la dit, la ligne en double n'est plus rendue ; et une offre tranchée ICI (ligne de commande lue « fait », `poserOffreTranchee` dans `src/agir/Agir.jsx`) donne son état à la ligne du fil sans attendre la relecture — rien sur un dépôt ni sur un échec. Le libellé « Offre reçue » au-dessus de l'article se tait quand la carte est là | F4 |
+| Refuser cerclé et ombré, Contre-offre en texte flottant | grille : Accepter plein (clair) sur toute la largeur, puis Contre-offre et Refuser en secondaires de même fond, 44 px, sans trait ni ombre | F5 |
+| trois pastilles de texte | une ligne d'aide (« −18 % · mini atteint », clé `beau.offre.miniOk`), le détail (écart, marge, mini) sous « Pourquoi ? » | F6 |
+| puce « Taille » orpheline | rangée qui défile, icône + mot, sans pilule | F7 |
+| bulle « En file » translucide (contraste 3,8 en clair) | opaque (carte graphite), onde lente d'envoi ; `prefers-reduced-motion` la coupe | F8 |
+| liste : l'offre remplaçait l'aperçu | aperçu du dernier message toujours (une ligne), N° sur la ligne du nom, l'offre en texte calme à droite | L1 |
+
+Preuve : `scripts/bancs/messages-beaux.cjs` (390 tactile et 1512, sombre et clair, deviceScaleFactor 2). Planche avant/après :
+captures hors dépôt (scratchpad de la session).
+
 ## Geste de Julien
 Installer l'extension **5.513.0** (remplacer le dossier, ⟳ dans chaque Chrome). Les notifications et le fil changent
 sans extension (serveur et app).

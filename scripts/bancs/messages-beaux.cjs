@@ -207,7 +207,8 @@ const mesuresFil = (communes) => {
   // F1 l'en-tête
   const tete = p.querySelector('.vrm-chat-head'), nom = tete && tete.querySelector('.vrm-chat-head-n'), sous = tete && tete.querySelector('.vrm-chat-head-s');
   const boutons = tete ? [...tete.querySelectorAll('button')].filter(visible).map((b) => { const r = b.getBoundingClientRect(); return { txt: (b.innerText || '').trim(), w: Math.round(r.width), h: Math.round(r.height),
-    rond: parseFloat(getComputedStyle(b).borderTopLeftRadius) >= Math.min(r.width, r.height) / 2 - 1, nomA: b.getAttribute('aria-label') || '' }; }) : [];
+    rond: parseFloat(getComputedStyle(b).borderTopLeftRadius) >= Math.min(r.width, r.height) / 2 - 1, nomA: b.getAttribute('aria-label') || '',
+    ico: [...b.querySelectorAll('svg')].some((g) => { const q = g.getBoundingClientRect(); return q.width >= 12 && q.height >= 12; }) }; }) : [];
   const f1 = tete ? { h: R(tete).h, nomL: lignes(nom), nomCoupe: nom ? getComputedStyle(nom).textOverflow : '', sousL: lignes(sous), boutons, avatar: !!tete.querySelector('[data-fil-avatar]') } : null;
   // F2 le recouvrement : la carte de l'article contre chaque bulle / carte visible du fil, à trois positions de défilement
   const paire = p.querySelector('.vrm-chat-paire'), hist = p.querySelector('.vrm-chat-history');
@@ -233,7 +234,7 @@ const mesuresFil = (communes) => {
   const f5 = { acc: bt('[data-agir-accepter]'), contre: bt('.vrm-mp-gestes [data-agir-autre-prix]'), ref: bt('[data-agir-refuser]') };
   // F6 la carte d'offre : ce qui est VISIBLE sous le montant (puces, lignes d'aide), hors « Pourquoi ? » replié
   const carte = p.querySelector('.vrm-mp-offre');
-  const aide = carte ? [...carte.querySelectorAll('.vrm-mp-puce, .vrm-mp-offre-aide, .vrm-offre-repere')].filter((e) => visible(e)) : [];
+  const aide = carte ? [...carte.querySelectorAll('.vrm-mp-puce, .vrm-mp-offre-aide, .vrm-offre-repere')].filter((e) => visible(e) && !e.closest('details:not([open])')) : [];   // un « Pourquoi ? » fermé ne montre rien
   const f6 = carte ? { n: aide.length, textes: aide.map((e) => (e.innerText || '').trim()), lignes: aide.map((e) => lignes(e)), pourquoi: !!carte.querySelector('details[data-n-pourquoi]') } : null;
   // F7 les réponses rapides
   const rang = p.querySelector('.vrm-mp-puces');
@@ -290,7 +291,7 @@ const mesuresListe = (communes) => {
       await photo(pg, `liste-${nom}`);
       const ls = await pg.evaluate(mesuresListe, COMMUNES);
       const lea = ls.find((x) => /acheteuse_lea/.test(x.nom)) || null;
-      dit(ls.length >= 2 && ls.every((x) => x.avatar && x.nomL <= 1.3 && x.apercu && x.apercuL <= 1.3 && x.heure && x.vides === 0), `${nom} L1 chaque ligne : avatar, nom et aperçu sur UNE ligne, l'heure, aucune vignette vide`, JSON.stringify(ls));
+      dit(ls.length >= 2 && ls.every((x) => x.avatar && x.nomL <= 1.3 && x.apercu && x.apercuL <= 1.3 && x.heure && x.vides.length === 0), `${nom} L1 chaque ligne : avatar, nom et aperçu sur UNE ligne, l'heure, aucune vignette vide`, JSON.stringify(ls.filter((x) => !(x.avatar && x.nomL <= 1.3 && x.apercu && x.apercuL <= 1.3 && x.heure && x.vides.length === 0))));
       dit(lea && lea.nonlu && lea.point && lea.offre === '70' && lea.badge && /taille grand/i.test(lea.apercu), `${nom} L1 non lu = point ; l'offre en BADGE, l'aperçu du dernier message gardé`, JSON.stringify(lea));
       await ouvrirFil(pg, C3);
       const sans = await attendreQue(pg, () => { const ph = document.querySelector('.vrm-chat-panel .vrm-chat-paire .vrm-chat-paire-ph'); if (!ph) return null;
@@ -304,9 +305,13 @@ const mesuresListe = (communes) => {
       await attendre(1200);
       await photo(pg, `fil-${nom}`);
       const mf = await pg.evaluate(mesuresFil, COMMUNES);
+      if (process.env.BANC_SONDE) console.log(await pg.evaluate(() => { const o = document.querySelector('.vrm-mp-offre'); const t = []; const vis = (e, d) => { for (const c of e.children) { const r = c.getBoundingClientRect(); t.push(`${'  '.repeat(d)}${c.tagName}.${String(c.className).slice(0, 50)} y=${Math.round(r.top)} h=${Math.round(r.height)} w=${Math.round(r.width)}`); if (d < 3) vis(c, d + 1); } }; if (o) vis(o, 0);
+        const b = document.querySelector('.vrm-chat-back'); const cs = b && getComputedStyle(b); t.push('back ' + (cs && cs.backgroundColor + ' ' + cs.boxShadow));
+        for (const r of document.querySelectorAll('[data-fils-tous] button[data-fil]')) t.push('ligne ' + r.getAttribute('data-fil') + ' ' + [...r.querySelectorAll('span, img')].filter((x) => { const q = x.getBoundingClientRect(); return q.width >= 12 && q.height >= 12 && (x.tagName === 'IMG' ? !(x.complete && x.naturalWidth > 0) : x.childElementCount === 0 && !(x.textContent || '').trim() && getComputedStyle(x).backgroundImage === 'none'); }).map((x) => x.className + ' ' + x.tagName).join(' | '));
+        return t.join('\n'); }));
       const t1 = mf && mf.f1;
       dit(t1 && t1.nomL <= 1.3 && t1.sousL <= 1.3 && t1.nomCoupe === 'ellipsis' && t1.avatar && (!mobile || t1.h <= 64), `${nom} F1 en-tête sur une ligne : avatar, pseudo « … », sous-titre, ≤ 64 px`, JSON.stringify(t1 && { h: t1.h, nomL: t1.nomL, sousL: t1.sousL, coupe: t1.nomCoupe, av: t1.avatar }));
-      dit(t1 && t1.boutons.length >= 2 && t1.boutons.every((b) => !b.txt && b.nomA && b.rond && b.h >= 44 && b.w >= 44) && t1.boutons.some((b) => /masquer/i.test(b.nomA)), `${nom} F1 « Masquer » et l'actualisation en icônes rondes nommées (44 px, aucun mot)`, JSON.stringify(t1 && t1.boutons));
+      dit(t1 && t1.boutons.length >= 2 && t1.boutons.every((b) => !b.txt && b.nomA && b.ico && b.rond && b.h >= 44 && b.w >= 44) && t1.boutons.some((b) => /masquer/i.test(b.nomA)), `${nom} F1 « Masquer » et l'actualisation en icônes rondes nommées (44 px, aucun mot)`, JSON.stringify(t1 && t1.boutons));
       dit(mf && mf.paire && mf.recouvre.length === 0 && (mf.dansFil || (mf.paire.b <= mf.hist.y + 1 && mf.fondu)), `${nom} F2 la carte de l'article ne recouvre aucune bulle ; le fil commence dessous avec un fondu (ou défile avec elle)`,
         JSON.stringify(mf && { recouvre: mf.recouvre, paire: mf.paire, hist: mf.hist, fondu: mf.fondu, dansFil: mf.dansFil }));
       dit(mf && mf.f3 && mf.f3.img && mf.f3.charge, `${nom} F3 la miniature montre la photo de l'annonce`, JSON.stringify(mf && mf.f3));
@@ -328,7 +333,7 @@ const mesuresListe = (communes) => {
       dit(e1 && /taille normalement/.test(e1.texte) && e1.ton === 'file' && !/envoy/i.test(e1.mot || '') && e1.droite <= 24, `${nom} E1 SA bulle à droite, « En file » (jamais « envoyé » au dépôt)`, JSON.stringify(e1));
       dit(commandes().filter((c) => c.geste === 'repondre').length === 1, `${nom} E1 UNE commande « repondre » déposée`, JSON.stringify(commandes().map((c) => c.geste)));
       await photo(pg, `envoi-file-${nom}`);
-      const f8 = await pg.evaluate(mesureEnFile, COMMUNES);
+      const f8 = await attendreQue(pg, `(() => { const m = (${mesureEnFile.toString()})(${JSON.stringify(COMMUNES)}); return m && m.opacite > 0.99 ? m : null; })()`, null, 3000) || await pg.evaluate(mesureEnFile, COMMUNES);   // après l'entrée (180 ms)
       dit(f8 && f8.opacite === 1 && f8.contraste >= 4.5 && f8.animBulle.length >= 1, `${nom} F8 la bulle « En file » opaque, contrastée (AA), une animation d'envoi`, JSON.stringify(f8));
       finir('repondre', 'fait');
       const e2 = await attendreQue(pg, `(${lireEnvoi.toString()})()?.ton === 'ok' ? (${lireEnvoi.toString()})() : null`, null, 12000);
