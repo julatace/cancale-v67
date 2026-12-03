@@ -286,3 +286,17 @@ en lecture » (l'app en mode exemple) — à refaire le jour où le mode exemple
   lu »), la carte « Mois bouclé » (« Comptes à relire … » : la ligne de fraîcheur attend l'extension, coupée en exemple).
 - Vu dans la capture, côté app (pas corrigé ici) : à ce défilement, le titre compact « Argent » de la barre touche
   l'icône du scanner.
+
+## POLICE ET MISE EN LIGNE (3 déc.)
+
+**Police : la police du SYSTÈME (choix par défaut, faute de réponse de Julien).** SF Pro sur iPhone et Mac,
+Segoe UI sous Windows, Roboto sous Android. Aucun fichier téléchargé, aucun coût de vitesse, rien à ajouter à la CSP.
+La page publique ne charge plus Inter (`src/Accueil.jsx` n'importe plus `./design/studio-polices.css` ;
+`--police` de `src/accueil/accueil.css` commence par `-apple-system`). L'app, elle, garde Inter (inchangé).
+
+**Pour changer d'avis (Inter)** : dans `src/accueil/accueil.css`, remettre `'Inter VRM',` en tête de `--police`,
+et dans `src/Accueil.jsx` remettre `import './design/studio-polices.css';` avant `./accueil/accueil.css`.
+Coût : un fichier de 48 Ko (woff2, `font-display: swap`, jamais bloquant). Relancer `scripts/bancs/accueil.cjs`
+et `scripts/bancs/budget-vitesse.cjs`.
+
+Vidéo, simulations, mouvement : toujours éteints (`VIDEO_ACCUEIL`, `SIMULATIONS_ACCUEIL`, `MOUVEMENT_ACCUEIL` = `false`).

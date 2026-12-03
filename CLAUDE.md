@@ -489,7 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **3 déc. · Accueil public refait (#1593)** : graphite, « Vends. VRM s'occupe du reste. », logos, compta refaite ; police SYSTÈME (aucun téléchargement) ; vidéo, simulations, mouvement éteints. `2026-12-03-accueil-public.md`. Geste : aucun (police changeable, voir le récit).
+- **3 déc. · Accueil public (#1593)** : graphite, police système, rien ne bouge. `2026-12-01-accueil-public.md`.
 - **2 déc. · main remis au vert** : rouges des fusions du jour corrigés (annulés hors « Toutes », carte Achats accessible, page de l'aide à la demande, budget journée/ventes relevé +23/+22 Ko). `2026-12-02-main-vert.md`. Geste : aucun.
 - **2 déc. · Bordereaux : classique = la vraie A4 (PR)** : une étiquette 10×15 d'origine posée à taille réelle sur une A4 (pointillé), N° ≥ 12 mm sur elle ou à côté ; l'aperçu montre la feuille entière + pastille du papier ; « Attente Vinted ». `2026-12-02-bordereau-format.md`.
 - **2 déc. · Favoris par la page (5.501.0)** : 0 parti depuis la 5.476 (4/4 « conversation pas ouverte ») ; piste `trouverConv`, à confirmer au 1er envoi. `2026-12-02-favoris-envoi.md`. Geste : installer 5.501.0.

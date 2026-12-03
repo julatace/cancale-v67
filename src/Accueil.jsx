@@ -51,7 +51,7 @@ import { navigateursServis, NAVS_ORDINATEUR_TEXTE as NAVS_ORDI } from './navigat
 const AccueilVideo = lazySur(() => import('./accueil/AccueilVideo.jsx'));
 const AccueilAvant = lazySur(() => import('./accueil/AccueilAvant.jsx'));
 const Simulations = lazySur(() => import('./accueil/Simulations.jsx'));
-import './design/studio-polices.css';        // Inter, la police de l'app (swap : jamais bloquante)
+// (3 déc.) Pas d'Inter sur la page publique : la police du système (src/accueil/accueil.css, `--police`).
 import './accueil/accueil.css';               // le style de la page (1er déc. : l'identité en service)
 const SERVIS = navigateursServis();
 
