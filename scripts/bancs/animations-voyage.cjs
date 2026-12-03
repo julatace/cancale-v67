@@ -217,7 +217,7 @@ async function passe(nav, port, { largeur, theme, video = '' }) {
   if (v && VIDEO) {
     const brut = await v.path();
     const mp4 = path.join(VIDEO, `${video}-${largeur}-sombre.mp4`);
-    try { cp.execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', brut, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'slow', '-crf', '18', '-movflags', '+faststart', mp4]); console.log('  🎬 ' + mp4); }
+    try { cp.execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', brut, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'slow', '-crf', '24', '-r', '30', '-movflags', '+faststart', mp4]); console.log('  🎬 ' + mp4); }
     catch (e) { console.log('  (ffmpeg absent : la vidéo brute reste) ' + brut); }
   }
 }
