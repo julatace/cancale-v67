@@ -664,7 +664,7 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
     for (const s of FA_SITES) {
       const j = FA.taches[faCle(s, f.numero, etat.cle)] || null, q = issueTache(vus.current[s], j);
       if (j) vus.current[s] = j;
-      if (q === 'route' && !voys.current[s]) voys.current[s] = partir({ source: teteArticle(f.numero), photo: vignette, numero: f.numero, sites: [s], deja: true });
+      if (q === 'route' && !voys.current[s]) voys.current[s] = partir({ source: teteArticle(f.numero), photo: vignette, numero: f.numero, titre: f.titre || '', sites: [s], deja: true });
       else if (q === 'arrive' && voys.current[s]) { voys.current[s].arrive(s); delete voys.current[s]; }
       else if (q === 'retour' && voys.current[s]) { const [ph, g] = phraseFa(j); voys.current[s].retour(s, ph, g); delete voys.current[s]; }
     }
@@ -803,7 +803,7 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
         photosN={Array.isArray(f.photosOrigine) && f.photosOrigine.length ? f.photosOrigine.length : (f.depot && Array.isArray(f.depot.photos) ? f.depot.photos.length : 0)}
         onMettre={async (d) => {
           const sitesV = d.map((x) => x.site).filter((s) => !voys.current[s]);
-          const v = sitesV.length ? partir({ source: teteArticle(f.numero), photo: vignette, numero: f.numero, sites: sitesV }) : null;
+          const v = sitesV.length ? partir({ source: teteArticle(f.numero), photo: vignette, numero: f.numero, titre: f.titre || '', sites: sitesV }) : null;
           for (const s of sitesV) voys.current[s] = v;
           const r = await FA.mettre(d);
           if (r && r.ok) dire(tr('fa.enFile', { n: String(d.length) }));

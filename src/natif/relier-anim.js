@@ -7,9 +7,10 @@
 // « Annuler / Enregistré » de l'app dit déjà l'état réel).
 //
 // Le mouvement (rien ne bloque ni ne retarde l'action ni l'écriture : une couche sans clic, au-dessus des feuilles) :
-//   les deux cartes (vraie photo, N°) se lèvent de leur place et se posent côte à côte ; réussi : un fil argent se trace
-//   entre elles, elles glissent l'une vers l'autre et s'emboîtent (≈ 450 ms, ressort, une courte vibration), puis
-//   s'empilent en UNE carte qui porte le N° ; refusé : elles s'écartent d'un petit coup, la raison sous elles.
+//   la langue de l'île dynamique (src/natif/ile.css) : deux cartes NOIRES à grands rayons et anneau de 0,5 px (vraie photo,
+//   N°, titre) se lèvent de leur place et se posent côte à côte ; réussi : un fil argent se trace entre elles, elles glissent
+//   l'une vers l'autre et s'emboîtent (≈ 450 ms, ressort, une courte vibration), puis se fondent en UNE île noire : la photo,
+//   « Reliés », le N° ; refusé : elles s'écartent d'un petit coup, l'île dit « Pas reliés » et la raison.
 // Transform et opacité seulement. `prefers-reduced-motion` : un fondu vers le même état final.
 // États finaux en data-* (`data-lien-fin` : 'relie' | 'separe' | 'efface' ; journal `data-lien-journal` sur la couche).
 import { ressort } from './ile.js';
@@ -75,7 +76,7 @@ export function relierDeux({ a, b, numero = '', issue }) {
   const A = instantane(a), B = instantane(b);
   const z = couche();
   const W = window.innerWidth || 390, H = window.innerHeight || 844;
-  const L = W < 420 ? 128 : 152, Hc = Math.round(L * 1.28), gap = 22;
+  const L = W < 420 ? 150 : 220, Hc = Math.round(L * 1.3), gap = W < 420 ? 20 : 28;
   const cx = W / 2, cy = Math.min(H * 0.42, H / 2 - 20);
   const place = { a: { x: cx - gap / 2 - L, y: cy - Hc / 2 }, b: { x: cx + gap / 2, y: cy - Hc / 2 } };
   const depuis = (S, def) => (S.r ? { x: S.r.x + S.r.w / 2 - L / 2, y: S.r.y + S.r.h / 2 - Hc / 2, s: Math.max(0.3, Math.min(1, Math.min(S.r.w / L, S.r.h / Hc))) } : { ...def, s: 0.86 });
@@ -92,7 +93,8 @@ export function relierDeux({ a, b, numero = '', issue }) {
   ca.style.transform = T(place.a.x, place.a.y, 1); cb.style.transform = T(place.b.x, place.b.y, 1);
   fil.style.transform = `translate(${(place.a.x + L - 8).toFixed(1)}px, ${(cy - 0.5).toFixed(1)}px) scaleX(0)`;
   fil.style.width = (gap + 16) + 'px';
-  mot.style.transform = `translate(0px, ${(cy + Hc / 2 + 18).toFixed(1)}px)`;
+  const motSous = `translate(0px, ${(cy + Hc / 2 + 20).toFixed(1)}px)`, motMilieu = `translate(0px, ${(cy - 28).toFixed(1)}px)`;
+  mot.style.transform = motSous;
   const flotte = [];
   anime(voile, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'linear', fill: 'both' });
   if (doux) {
@@ -113,11 +115,21 @@ export function relierDeux({ a, b, numero = '', issue }) {
     await tenue; arreterFlotte();
     scene.setAttribute('data-lien-fin', 'relie'); noter(z, 'relie');
     const unN = String(numero || A.numero || B.numero || '');
-    const poserN = () => { const pl = ca.querySelector('.n-lien-plaque'); if (pl && unN) pl.textContent = tr('voy.plaque', { n: unN }); ca.setAttribute('data-lien-numero', unN); mot.textContent = tr('lienAnim.relies'); };
+    // L'île finale : la photo, « Reliés », le N° (et le titre).
+    const poserN = () => {
+      mot.textContent = ''; mot.setAttribute('data-lien-numero', unN); mot.setAttribute('data-lien-ile', '');
+      const rond = el('span', 'n-lien-ile-rond'); const ph = A.photo || B.photo; if (ph) { const im = el('img', '', { alt: '' }); im.src = ph; rond.appendChild(im); }
+      const col = el('span', 'n-lien-ile-col');
+      const t1 = el('span', 'n-lien-ile-t1'); t1.textContent = tr('lienAnim.relies');
+      const t0 = el('span', 'n-lien-ile-t0'); t0.textContent = [unN ? tr('voy.plaque', { n: unN }) : '', A.titre || B.titre].filter(Boolean).join(' · ');
+      col.appendChild(t1); col.appendChild(t0); mot.appendChild(rond); mot.appendChild(col);
+      mot.style.transform = motMilieu;
+    };
     if (doux) {
+      anime(ca, [{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' });
       anime(cb, [{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' });
       poserN(); anime(mot, [{ opacity: 0 }, { opacity: 1 }], { duration: 220, fill: 'both' });
-      return enlever(1400);
+      return enlever(1600);
     }
     // 1. le fil argent se trace entre elles ; 2. elles glissent et s'emboîtent (le ressort) ; 3. elles s'empilent en une.
     await fini(anime(fil, [{ transform: fil.style.transform, opacity: 1 }, { transform: fil.style.transform.replace('scaleX(0)', 'scaleX(1)'), opacity: 1 }], { duration: 260, easing: DOUX, fill: 'forwards' }), 260);
@@ -130,31 +142,34 @@ export function relierDeux({ a, b, numero = '', issue }) {
     await attendre(170);
     try { if (navigator.vibrate) navigator.vibrate(12); } catch (_) {}
     await fini(cl, k.duration);
-    // L'empilement : B passe sous A (décalée de 6 px, puis disparaît), A se recentre et porte le N°.
-    const fa = { x: cx - L / 2, y: place.a.y };
-    ca.style.transform = T(fa.x, fa.y, 1);
-    anime(ca, [{ transform: T(ja.x, ja.y, 1) }, { transform: T(fa.x, fa.y, 1.03), offset: 0.6 }, { transform: T(fa.x, fa.y, 1) }], { duration: 420, easing: DOUX });
-    cb.style.transform = T(fa.x + 6, fa.y + 6, 0.97);
-    anime(cb, [{ transform: T(jb.x, jb.y, 1), opacity: 1 }, { transform: T(fa.x + 6, fa.y + 6, 0.97), opacity: 1, offset: 0.7 }, { transform: T(fa.x + 6, fa.y + 6, 0.97), opacity: 0 }], { duration: 520, easing: DOUX, fill: 'forwards' });
-    await attendre(260);
+    // Elles se fondent en UNE île : les deux cartes se resserrent au centre (échelle, opacité), l'île noire s'ouvre.
+    const centre = { x: cx - L / 2, y: cy - Hc / 2 };
+    ca.style.transform = cb.style.transform = T(centre.x, centre.y, 0.34);
+    anime(ca, [{ transform: T(ja.x, ja.y, 1), opacity: 1 }, { transform: T(centre.x - 4, centre.y, 0.5), opacity: 1, offset: 0.55 }, { transform: T(centre.x, centre.y, 0.34), opacity: 0 }], { duration: 480, delay: 120, easing: DOUX, fill: 'forwards' });
+    anime(cb, [{ transform: T(jb.x, jb.y, 1), opacity: 1 }, { transform: T(centre.x + 4, centre.y, 0.5), opacity: 1, offset: 0.55 }, { transform: T(centre.x, centre.y, 0.34), opacity: 0 }], { duration: 480, delay: 120, easing: DOUX, fill: 'forwards' });
+    await attendre(330);
     poserN();
-    const pl = ca.querySelector('.n-lien-plaque'); if (pl) anime(pl, [{ transform: 'scale(.8)' }, { transform: 'scale(1)' }], { duration: R().claque.d * 1000, easing: R().claque.e });
-    anime(mot, [{ opacity: 0, transform: mot.style.transform + ' translateY(4px)' }, { opacity: 1, transform: mot.style.transform }], { duration: 260, easing: DOUX, fill: 'both' });
-    return enlever(1100);
+    anime(mot, [{ opacity: 0, transform: motMilieu + ' scale(.6)' }, { opacity: 1, transform: motMilieu + ' scale(1)' }], { duration: R().claque.d * 1000 + 120, easing: R().claque.e, fill: 'both' });
+    anime(mot.firstChild, [{ transform: 'scale(.6)' }, { transform: 'scale(1)' }], { duration: R().claque.d * 1000, delay: 80, easing: R().claque.e, fill: 'both' });
+    anime(mot.lastChild, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 170, easing: 'linear', fill: 'both' });
+    return enlever(1700);
   };
   const separe = async (raison) => {
     await tenue; arreterFlotte();
     scene.setAttribute('data-lien-fin', 'separe'); noter(z, 'separe');
     mot.textContent = '';
-    const s1 = el('span'); s1.textContent = tr('lienAnim.pasRelies'); mot.appendChild(s1);
-    if (raison) { const s2 = el('b'); s2.textContent = String(raison); mot.appendChild(s2); }
+    mot.setAttribute('data-lien-ile', ''); mot.setAttribute('data-lien-fin-mot', 'separe');
+    const col = el('span', 'n-lien-ile-col');
+    const s1 = el('span', 'n-lien-ile-t1'); s1.textContent = tr('lienAnim.pasRelies'); col.appendChild(s1);
+    if (raison) { const s2 = el('span', 'n-lien-ile-t0 n-lien-ile-raison'); s2.textContent = String(raison); col.appendChild(s2); }
+    mot.appendChild(col);
     mot.setAttribute('data-lien-raison', String(raison || ''));
     if (doux) { anime(mot, [{ opacity: 0 }, { opacity: 1 }], { duration: 220, fill: 'both' }); return enlever(3200); }
-    const sa = { x: place.a.x - 34, y: place.a.y + 6 }, sb = { x: place.b.x + 34, y: place.b.y + 6 };
+    const ec = W < 420 ? 22 : 40, sa = { x: place.a.x - ec, y: place.a.y + 6 }, sb = { x: place.b.x + ec, y: place.b.y + 6 };
     ca.style.transform = T(sa.x, sa.y, 0.96, -4); cb.style.transform = T(sb.x, sb.y, 0.96, 4);
     anime(ca, [{ transform: T(place.a.x, place.a.y, 1) }, { transform: T(place.a.x + 6, place.a.y, 1), offset: 0.18 }, { transform: T(sa.x, sa.y, 0.96, -4) }], { duration: 520, easing: DOUX });
     anime(cb, [{ transform: T(place.b.x, place.b.y, 1) }, { transform: T(place.b.x - 6, place.b.y, 1), offset: 0.18 }, { transform: T(sb.x, sb.y, 0.96, 4) }], { duration: 520, easing: DOUX });
-    anime(mot, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 200, easing: 'linear', fill: 'both' });
+    anime(mot, [{ opacity: 0, transform: motSous + ' scale(.7)' }, { opacity: 1, transform: motSous + ' scale(1)' }], { duration: R().claque.d * 1000 + 120, delay: 180, easing: R().claque.e, fill: 'both' });
     return enlever(3000);
   };
   const efface = async () => { await tenue; arreterFlotte(); scene.setAttribute('data-lien-fin', 'efface'); noter(z, 'efface'); return enlever(0); };

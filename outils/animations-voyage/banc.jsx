@@ -32,6 +32,10 @@ const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) retu
 poserIcone(Icon);
 const P = new URLSearchParams(location.search);
 document.documentElement.setAttribute('data-theme', P.get('theme') === 'dark' ? 'dark' : 'light');
+document.body.style.fontFamily = '-apple-system, BlinkMacSystemFont, "Inter VRM", Inter, system-ui, sans-serif';
+const SOMBRE = P.get('theme') === 'dark';
+const C_RG = SOMBRE ? { bg: '#1C1C20', card: '#2A2A2F', text: '#F4F4F5', muted: '#A1A1AA', border: 'rgba(255,255,255,.10)', accent: '#F4F4F5', onAccent: '#16181D' }
+  : { bg: '#DFE1E5', card: '#FFFFFF', text: '#16181D', muted: '#5F6670', border: 'rgba(0,0,0,.10)', accent: '#3D4B5B', onAccent: '#FFFFFF' };
 // Une « photo » neutre : un studio gris, une lumière douce, un bloc arrondi flou (aucun dessin d'article).
 const photo = (i) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><defs><radialGradient id="g" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="hsl(${210 + i * 9},8%,${88 - i * 4}%)"/><stop offset="1" stop-color="hsl(${210 + i * 9},6%,${58 - i * 5}%)"/></radialGradient><filter id="f"><feGaussianBlur stdDeviation="9"/></filter></defs><rect width="400" height="400" fill="url(#g)"/><ellipse cx="200" cy="300" rx="130" ry="22" fill="#000" opacity=".22" filter="url(#f)"/><rect x="110" y="140" width="180" height="150" rx="38" fill="hsl(${200 + i * 20},5%,${30 + i * 18}%)" opacity=".85" filter="url(#f)"/></svg>`)}`;
 const T0 = Date.now() - 3600e3;
@@ -68,7 +72,7 @@ const deps = {
 const gestes = creerGestes({ delaiConfirmation: 3000 });
 window.__gestes = gestes;
 const FeuilleBanc = ({ onClose, titre, children, ...reste }) => <Feuille ouverte onFermer={onClose} titre={titre} detente="pleine" attrs={reste}>{children}</Feuille>;
-const BoutonBanc = ({ children, onClick, disabled, variante, plein, ...reste }) => <button type="button" className="n-bouton" data-n-variante={variante === 'primaire' ? 'plein' : 'teinte'} disabled={disabled} onClick={onClick} style={{ minHeight: 44, width: '100%', marginTop: 8 }} {...reste}>{children}</button>;
+const BoutonBanc = ({ children, onClick, disabled, variante, plein, ...reste }) => <button type="button" className="n-bouton" data-n-variante="teinte" disabled={disabled} onClick={onClick} style={{ minHeight: 44, width: '100%', marginTop: 8 }} {...reste}>{children}</button>;
 const Segmente = () => null;
 function Fusion({ onClose }) {
   return <FeuilleFusion idFiche="5200000001" autreInitial="5200000002" fiches={store.vinted_annonce_numeros} registre={{}} vendus={new Set()} caseDe={() => ''} cleNum={deps.cleNum} proposer={(t) => t}
@@ -84,7 +88,7 @@ const ACHATS_RG = [{ transaction_id: '8800001', title: 'Air Max 90 blanc T42', d
 const CIBLES_RG = [{ key: 'v:7700001', genre: 'vente', num: '233', titre: 'Air Max 90 blanc T42', photo: photo(6), ts: T0, site: 'vinted' }];
 function Relier({ onClose }) {
   return <RelierGlisser achats={ACHATS_RG} liens={new Map()} cibles={CIBLES_RG} prixDe={() => 24} photoDe={(a) => a.photo} recuDe={() => true} Photo={(p) => <img {...p}/>} Icon={Icon}
-    gestes={gestes} zIndex={18500} onFermer={onClose}
+    gestes={gestes} zIndex={18500} C={C_RG} onFermer={onClose}
     onRelier={async () => {
       if (window.__relier === 'refus') return false;
       gestes.lancer({ texte: 'Achat relié', cles: ['vinted_sale_overrides'], vue: () => {}, ecrire: async () => { await new Promise((ok) => setTimeout(ok, 300)); return window.__relier === 'ko' ? { ok: false, definitif: true, raison: 'refusé' } : { ok: true }; } });
@@ -92,7 +96,7 @@ function Relier({ onClose }) {
 }
 // eBay : la séquence de src/ecrans/Ebay.jsx, la réponse de la route inventée (`__ebayReponse`).
 window.__publierEbay = async () => {
-  const voy = partir({ source: document.querySelector('[data-ebay-photos]'), photo: photo(4), numero: '318', sites: ['ebay'] });
+  const voy = partir({ source: document.querySelector('[data-ebay-photos]'), photo: photo(4), numero: '318', titre: 'Puma Suede T44', sites: ['ebay'] });
   await new Promise((ok) => setTimeout(ok, 1400));
   const { code, j } = window.__ebayReponse || { code: 0, j: null };
   if (issueEbay(code, j) === 'arrive') voy.arrive('ebay');

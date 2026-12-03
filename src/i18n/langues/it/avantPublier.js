@@ -92,6 +92,7 @@ export default {
   "fa.refus.marque-hors-liste": "Marca sconosciuta qui: apri il sito per sceglierla.",
   // (3 déc., lot animations-voyage) src/natif/voyage.js, src/natif/relier-anim.js
   "voy.enRoute": "In viaggio",
+  "voy.enRouteVers": "In viaggio verso {site}",
   "voy.enLigne": "Online su {site}",
   "voy.pasPubliee": "Non pubblicato",
   "voy.plaque": "N. {n}",
