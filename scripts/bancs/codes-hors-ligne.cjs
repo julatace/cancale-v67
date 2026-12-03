@@ -5,6 +5,7 @@
 // (base KO) les affiche depuis le cache. Données INVENTÉES (vit dans le dépôt).
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
+const { attendreCoffrePage } = require('./_coffre.cjs');
 const fs = require('fs'), http = require('http'), path = require('path');
 const DIST = path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || 4376);
@@ -62,6 +63,13 @@ const projette = (row, sel) => {
 };
 
 async function main() {
+  // (1er déc.) La liste des morceaux rangés pour le hors-ligne tient sous la borne du service worker (sinon les derniers ne
+  // sont jamais rangés : l'écran rouvert sans réseau tombe sur « Mettre à jour VRM »).
+  try {
+    const liste = JSON.parse(fs.readFileSync(path.join(DIST, 'hors-ligne-assets.json'), 'utf8'));
+    const borne = Number((/const MAX_MORCEAUX_HL = (\d+)/.exec(fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8')) || [])[1]);
+    dit(Array.isArray(liste.fichiers) && borne > 0 && liste.fichiers.length <= borne, `les ${liste.fichiers.length} morceaux du hors-ligne tiennent sous la borne du service worker (${borne})`);
+  } catch (e) { dit(false, 'la liste des morceaux du hors-ligne se lit', String(e && e.message)); }
   let b;
   try {
     b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
@@ -96,17 +104,22 @@ async function main() {
         await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: /mode=abonnement/.test(r.request().url()) ? JSON.stringify({ ok: true, acces: true, statut: 'active', configure: true }) : '{"pret":true}' }));
 
         // ── Phase 1 : base UP, on ouvre « À retirer » → le cache s'écrit ───────
-        await pg.goto(`http://localhost:${PORT}/?tab=cat_bord`, { waitUntil: 'domcontentloaded' });
+        // (1er déc.) « À retirer » vit en tête d'Achats (11 nov., lot DJ3) : `?tab=cat_bord` mène désormais à Ventes, où rien n'est
+        // à retirer — le banc était rouge sur main pour cette seule raison.
+        await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
         // (3 nov.) On attend l'ÉTAT (la copie écrite), jamais un délai fixe : sous
         // charge l'écran Colis met plus de 2,5 s à publier (le banc était rouge
         // sur main pour cette seule raison).
-        await pg.waitForFunction(() => { try { return !!localStorage.getItem('vrm_codes_hors_ligne'); } catch (_) { return false; } }, null, { timeout: 20000 }).catch(() => {});
-        const cache = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_codes_hors_ligne') || 'null'); } catch (_) { return null; } });
+        // (1er déc., lot retraits-hors-ligne) La copie est CHIFFRÉE par compte (src/coffreHorsLigne.js) : elle se relit avec la
+        // clé de CE compte (scripts/bancs/_coffre.cjs) — et le code n'apparaît JAMAIS en clair sur l'appareil.
+        const cache = await attendreCoffrePage(pg, UID, 'vrm_codes_hors_ligne', (c) => c && Array.isArray(c.codes) && c.codes.some((x) => x.code === '1234'), 20000);
         dit(cache && Array.isArray(cache.codes) && cache.codes.some((x) => x.code === '1234'), `${T} phase 1 (base up) : le code 1234 est gardé en local`, cache ? JSON.stringify(cache.codes) : 'pas de cache');
+        const clair = await pg.evaluate(() => { const t = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); t.push(k + '=' + localStorage.getItem(k)); } return { code: t.some((x) => /^vrm_(codes_hors_ligne|hl_photo_)/.test(x) && /1234|Phone Cash/.test(x)), chiffre: /"c":"c1"/.test(localStorage.getItem('vrm_codes_hors_ligne') || '') }; });
+        dit(!clair.code && clair.chiffre, `${T} phase 1 : la copie gardée est chiffrée (ni le code ni le lieu en clair sur l'appareil)`, JSON.stringify(clair));
 
         // ── Phase 2 : base KO, on recharge → BaseInjoignable montre le code ────
         baseDown = true;
-        await pg.goto(`http://localhost:${PORT}/?tab=cat_bord`, { waitUntil: 'domcontentloaded' });
+        await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
         // On attend l'ÉTAT (la panne dite), jamais un délai fixe : sous charge,
         // les trois essais de la sonde de schéma dépassent 2,5 s.
         await pg.waitForFunction(() => /joindre tes données/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
@@ -123,8 +136,15 @@ async function main() {
         // page déjà ouverte doit garder les codes, et la page rouverte par le
         // service worker aussi, s'il l'a gardée.
         baseDown = false;
-        await pg.goto(`http://localhost:${PORT}/?tab=cat_bord`, { waitUntil: 'domcontentloaded' });
+        await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
         await pg.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
+        // (1er déc.) Comme sur l'iPhone après une ouverture en ligne : le service worker a rangé TOUS les morceaux de l'app
+        // (`rechaufferMorceaux`, 15 s après l'installation) avant que le réseau ne coupe — on attend l'ÉTAT, jamais un délai.
+        const compte = () => pg.evaluate(async () => { try { const l = await (await fetch('/hors-ligne-assets.json', { cache: 'no-store' })).json(); const c = await caches.open('vrm-shell-v6');
+          let n = 0; for (const f of l.fichiers) if (await c.match(f)) n++; return [n, l.fichiers.length]; } catch (e) { return [0, -1, String(e)]; } }).catch((e) => [0, -2, String(e)]);
+        let ranges = 0, etatR = null;
+        for (let t0 = Date.now(); Date.now() - t0 < 120000;) { etatR = await compte(); if (etatR[1] > 0 && etatR[0] === etatR[1]) { ranges = etatR[0]; break; } await pg.waitForTimeout(2000); }
+        dit(ranges > 0, `${T} phase 3 : tous les morceaux de l'app sont rangés par le service worker avant la coupure`, JSON.stringify(etatR));
         await ctx.setOffline(true);
         await pg.evaluate(() => { try { window.dispatchEvent(new Event('offline')); } catch (_) {} });
         let rouvert = true;
@@ -133,7 +153,23 @@ async function main() {
         const hl = await pg.evaluate(() => ({ code: /1234/.test(document.body.innerText), bloc: !!document.querySelector('[data-codes-hors-ligne]'), t: document.body.innerText.replace(/\s+/g, ' ').slice(0, 160) })).catch(() => ({ code: false, t: 'page morte' }));
         await pg.screenshot({ path: path.join(__dirname, 'captures', `codes-hors-ligne-reseau-${vp.width}.png`) }).catch(() => {});
         dit(rouvert && hl.code, `${T} phase 3 : réseau COUPÉ, app rouverte : le code 1234 est lisible`, hl.t);
+        // (1er déc.) « vus à hh:mm » : l'heure de la dernière lecture complète, dite à côté des codes.
+        // (Les codes seuls : `[data-codes-hl-vu-a]` ; la photo de la journée : sa ligne « dernier état du … à hh:mm ».)
+        const vuA = await pg.evaluate(() => { const b = document.querySelector('[data-codes-hors-ligne]'); const v = b && b.querySelector('[data-codes-hl-vu-a]');
+          if (b && v) return { ms: Number(b.getAttribute('data-codes-hl-vu')), t: v.innerText, ou: 'codes' };
+          const l = document.querySelector('[data-hors-ligne-ligne]'); return { ms: l ? Date.parse(l.getAttribute('data-hors-ligne-date') || '') : 0, t: l ? l.innerText : '', ou: 'photo' }; }).catch(() => ({ ms: 0, t: '' }));
+        const hh = vuA.ms ? new Date(vuA.ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '?';
+        dit(!!vuA.ms && vuA.t.includes(hh), `${T} phase 3 : « vus à ${hh} » à côté des codes`, JSON.stringify(vuA));
         await ctx.setOffline(false);
+        // ── Phase 4 (1er déc.) : un AUTRE compte VRM sur cet appareil (la marque `vrm_local_owner` change) ⇒ `wipeLocalData`,
+        // la règle de la déconnexion : la copie ET sa clé partent ; la base reste injoignable (rien n'est réécrit).
+        baseDown = true;
+        await pg.evaluate(() => { try { localStorage.setItem('vrm_local_owner', 'un-autre-compte'); } catch (_) {} });
+        await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+        await pg.waitForFunction(() => localStorage.getItem('vrm_local_owner') !== 'un-autre-compte', null, { timeout: 15000 }).catch(() => {});
+        await pg.waitForTimeout(1500);
+        const apres = await pg.evaluate(() => new Promise((ok) => { const reste = !!localStorage.getItem('vrm_codes_hors_ligne'); const vu = /1234/.test(document.body.innerText); try { indexedDB.databases().then((d) => ok({ reste, vu, base: d.some((x) => x.name === 'vrm-coffre') })); } catch (_) { ok({ reste, vu, base: null }); } })).catch(() => ({ reste: null, base: null }));
+        dit(apres.reste === false && apres.base !== true && apres.vu === false, `${T} phase 4 : compte changé (règle de la déconnexion) — ni la copie, ni sa clé, ni le code`, JSON.stringify(apres));
         await ctx.close();
       });
     }

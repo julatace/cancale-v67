@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.492.0';
+const CODE_VERSION = '5.501.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -11822,6 +11822,8 @@ async function noterRetrait(r, uid) {
     if (rows === null) return null;
     const cur = (rows[0] && rows[0].data) || {};
     const avant = cur[r.tx];
+    // 5.495 : un code lu par la PAGE (sans lieu, sans titre) garde tout ce que la conversation avait rangé pour CET achat.
+    if (r.depuisPage) { const { depuisPage, ...reste } = r; r = avant ? { ...avant, ...reste } : reste; }
     // Un message plus récent qui ne NOMME pas le transporteur ne l'efface pas.
     if (!r.transporteur && avant && avant.transporteur) r = { ...r, transporteur: avant.transporteur };
     // (5.297, audit des codes de retrait) Une relecture qui ne voit PAS le code
@@ -12723,6 +12725,26 @@ async function noterFormeCommandes(domain, msg) {
     return await rangerFormeSuivi(quoi, nettoyerFormeSuivi(msg.forme), 'forme');
   } catch (_) { return null; }
 }
+// 5.495 (2 déc., lot achats-kops) La forme MESURÉE de `…/shipment/parcel_collection_code` (panel_formes_suivi.code, 14 nov.) :
+// `parcel_collection_code.code` (texte) et `parcel_collection_code.image_url` (texte). Une autre forme ⇒ rien n'est lu.
+function formeCodeMesuree(forme) {
+  const f = forme && typeof forme === 'object' ? forme : {};
+  return /(^|\|)string(\||$)/.test(String(f['parcel_collection_code.code'] || '')) && /(^|\|)string(\||$)/.test(String(f['parcel_collection_code.image_url'] || ''));
+}
+async function noterCodeRetraitPage(uid, id, msg, forme) {
+  try {
+    const code = typeof msg.codeRetrait === 'string' && /^[A-Za-z0-9-]{3,24}$/.test(msg.codeRetrait) ? msg.codeRetrait : '';
+    if (!code || !formeCodeMesuree(forme)) { noterDiag('code_page_sans_code'); return false; }
+    if (msg.canal !== 'sur') { noterDiag('code_page_canal_douteux'); return false; }
+    const achats = await achatsDuCompte(uid);
+    if (achats === null) { noterDiag('code_page_achats_pas_lus'); return false; }
+    if (!achats.has(String(id))) { noterDiag('code_page_pas_un_achat'); return false; }
+    const qr = typeof msg.qrRetrait === 'string' && /^https:\/\/[^\s"'<>]{8,600}$/.test(msg.qrRetrait) ? msg.qrRetrait : '';
+    const r = await noterRetrait({ tx: String(id), code, ...(qr ? { qr } : {}), source: 'page', depuisPage: true, at: new Date().toISOString() }, uid);
+    noterDiag(r ? 'code_page_range' : r === false ? 'code_page_deja' : 'code_page_ecriture_ratee');
+    return r;
+  } catch (_) { return false; }
+}
 async function noterSuiviPage(domain, msg) {
   try {
     const quoi = String((msg && msg.quoi) || '');
@@ -12733,7 +12755,13 @@ async function noterSuiviPage(domain, msg) {
     if (!uid) { noterDiag('suivi_sans_compte'); return false; }
     if (await compteNonCapte(uid)) return false;
     const forme = nettoyerFormeSuivi(msg.forme);
-    if (quoi === 'code') { await rangerFormeSuivi('code', forme, 'forme'); return false; }   // le code de retrait : sa FORME seulement
+    // 5.495 (2 déc.) LE CODE DE RETRAIT reçu par la page (forme mesurée, `formeCodeMesuree`) : rangé comme celui lu dans la
+    //    conversation (`panel_colis_relais`, par SON n° de transaction, `noterRetrait`) — seulement pour un ACHAT du compte de
+    //    l'onglet, d'un canal SÛR (inject.js posé avant la page) ; le QR seulement s'il est fourni. Sinon : sa forme seulement.
+    if (quoi === 'code') {
+      await rangerFormeSuivi('code', forme, formeCodeMesuree(forme) ? 'reconnue' : 'forme');
+      return await noterCodeRetraitPage(uid, id, msg, forme);
+    }
     let contrat = contratSuivi(allegerSuivi(msg.allege));
     // (21 nov., 5.411) L'EXPÉDITION D'UNE COMMANDE n'a pas d'étape (mesuré : 740 réponses sur 744 jetées « forme
     //    inattendue ») mais elle porte le point de retrait (`pickup_point_name`/`pickup_point_address`) : un contrat
@@ -19757,8 +19785,8 @@ async function etapeFormulaireBrute(acc, tabId, etape, d) {
 //     de Vinted (403/429) ni « Tout arrêter » (`arretFormulaire`) ;
 //   · au plus 2 nouveaux essais (au hasard 2 à 6 s avant chacun), dits dans la file et sur la frise ; après le 2e échec,
 //     l'élément manquant peut être APPRIS de son clic (choix n° 102), sinon arrêt avec la raison (« Reprendre »).
-const ETAPES_LECTURE_FORM = new Set(['formulairePret', 'grille', 'reponse', 'etat', 'lireConversation', 'lireArticle', 'lireNotifs']);   // 5.486 : + la liste des notifications   // 5.476 : les lectures PAR LA PAGE
-const SORTE_ETAPE_FILE = { 'ouvrirVente': 'publier', 'photos': 'publier', 'champ': 'publier', 'brouillon': 'publier', 'supprimer': 'supprimer', 'publier': 'publier', 'message': 'message', 'offre': 'offre', 'favoriOuvrir': 'favori', 'favoriLien': 'favori', 'favoriListe': 'favori', 'favoriAccueil': 'favori', 'lireNotifs': 'favori', 'repondreOffre': 'reponse', 'masquer': 'masquer', 'prix': 'prix', 'bordereau': 'bordereau', 'evaluation': 'evaluation', 'vacances': 'vacances', 'ouvrir': 'message' };
+const ETAPES_LECTURE_FORM = new Set(['formulairePret', 'grille', 'reponse', 'etat', 'lireConversation', 'lireArticle', 'lireNotifs', 'trouverConv']);   // 5.501 : + la piste d'une conversation   // 5.486 : + la liste des notifications   // 5.476 : les lectures PAR LA PAGE
+const SORTE_ETAPE_FILE = { 'trouverConv': 'favori', 'ouvrirVente': 'publier', 'photos': 'publier', 'champ': 'publier', 'brouillon': 'publier', 'supprimer': 'supprimer', 'publier': 'publier', 'message': 'message', 'offre': 'offre', 'favoriOuvrir': 'favori', 'favoriLien': 'favori', 'favoriListe': 'favori', 'favoriAccueil': 'favori', 'lireNotifs': 'favori', 'repondreOffre': 'reponse', 'masquer': 'masquer', 'prix': 'prix', 'bordereau': 'bordereau', 'evaluation': 'evaluation', 'vacances': 'vacances', 'ouvrir': 'message' };
 const REESSAIS_MAX = 2;
 const REESSAI_MS = [2000, 6000];
 // Les éléments qu'on peut apprendre de son clic : des boutons et des champs SANS identité (jamais une option de liste,
@@ -19777,6 +19805,10 @@ function peutReessayer(o) {
   // 5.440 : la cloche a déjà été attendue 12 s par la couche de repérage (la page qui se construit) : pas de nouvel essai,
   //    le fond passe au chemin suivant (accueil, puis page complète des notifications).
   if (o.code === 'selecteur' && /^cloche/.test(String(o.manque || ''))) return false;
+  // ⚠️ 5.501 (mesuré le 2 déc.) : « conversation pas ouverte » vient APRÈS le toucher de la ligne (ou l'adresse du favori ouverte) —
+  //    la page de Vinted a pu ouvrir la conversation chez elle sans que VRM la voie. Ce n'est pas « page pas prête » : jamais un
+  //    nouvel essai du même toucher ; le fond suit la piste (`trouverConv`) ou s'arrête.
+  if (o.code === 'selecteur' && /^conversation-pas-ouverte/.test(String(o.manque || ''))) return false;
   if (o.code === 'selecteur') return !/ambigu/.test(String(o.manque || ''));
   return o.code === 'script' || o.code === 'onglet';
 }
@@ -19846,7 +19878,7 @@ async function apprendreElement(acc, tabId, nom, site = 'vinted') {
 //  préférence) et repassée à l'étape suivante (`d.memoire`) : elle compte en premier à score égal. Rien trouvé ⇒ une entrée
 //  au journal (`vrmTrouverJournal`, 40 au plus : élément, chemin, stratégies essayées et leurs comptes, jamais un texte).
 //  Aucune question à Julien : c'est une mémoire, pas un apprentissage par son clic.
-const ETAPES_SANS_APPRENDRE = new Set(['favoriOuvrir', 'favoriLien', 'favoriListe', 'favoriAccueil', 'lireNotifs']);
+const ETAPES_SANS_APPRENDRE = new Set(['favoriOuvrir', 'favoriLien', 'favoriListe', 'favoriAccueil', 'lireNotifs', 'trouverConv']);
 const TROUVE_CLE = 'vrmTrouve', TROUVE_JOURNAL = 'vrmTrouverJournal', TROUVE_JOURNAL_MAX = 40;
 async function memoireTrouver() {
   try { const m = (await chrome.storage.local.get(TROUVE_CLE))[TROUVE_CLE]; if (!m || typeof m !== 'object' || !m.el) return {}; const out = {}; for (const k of Object.keys(m.el).slice(0, 20)) { const e = m.el[k]; if (e && /^[a-z]{2,20}$/.test(String(e.s || '')) && (!m.ver || !e.ver || e.ver === m.ver)) out[k] = e.s; } return out; } catch (_) { return {}; }
@@ -20409,6 +20441,9 @@ const GESTES_INTERFACE = Object.freeze({
   //    sur la page d'une annonce. Une navigation de l'onglet de travail, jamais une requête de VRM.
   lireConversation: { route: routeConvGeste, re: reConvGeste, reApres: reConvApres },
   lireArticle: { route: (d) => `/items/${d.id}`, re: (d) => new RegExp(`^/items/${d.id}(?:-[^/]*)?/?$`) },
+  // 5.501 : la PISTE d'une conversation de favori (un uuid vu par la page) — toujours une navigation (la page relit d'elle-même
+  //    la conversation, inject.js garde son ancien n°, ses personnes, ses articles) ; après : CETTE adresse exactement.
+  trouverConv: { route: (d) => `/inbox/${d.route}`, re: () => /^\/(?!)/, reApres: (d) => new RegExp(`^/inbox/${d.route}/?$`) },
   favoriOuvrir: { route: () => '/inbox', re: () => /^\/inbox(\/|$)/ },
   // 5.440 (`clocheauto`) : la cloche introuvable sur la messagerie ⇒ l'accueil de Vinted, où l'en-tête complet est toujours là.
   favoriAccueil: { route: () => '/', re: () => /^\/?$/ },
@@ -20447,12 +20482,12 @@ function resultatInterface(o, geste) {
   if (o.ok) return { ...base, status: 200, ok: true, json: null, sansRequete: true, vu: o.vu === true, conv: o.conv || '', route: RE_UUID_CONV.test(String(o.route || '')) ? o.route : '', envoye: false, ...(o.deja === true ? { deja: true } : {}), ...(typeof o.etat === 'boolean' ? { etat: o.etat } : {}) };
   const avant = !o.parti && AVANT_LE_GESTE.has(String(o.code || ''));
   if (o.code === 'captcha') return { ...base, status: 0, ok: false, json: null, captcha: true, robot: true, ...(avant ? { pause: true, rienParti: true } : { incertain: true }), raison: PHRASE_CAPTCHA };
-  if (avant) return { ...base, status: 0, ok: false, json: null, rienParti: true, sansPage: o.code === 'identite' ? 'identite' : o.code === 'hors-file' ? 'file' : 'element', manque: o.manque || o.code, ...(o.absent === true ? { absent: true, voirTout: typeof o.voirTout === 'string' ? o.voirTout : '' } : {}), ...(Number(o.essais) > 0 ? { essais: Number(o.essais) } : {}), raison: o.code === 'identite' ? PHRASE_IDENTITE : (typeof o.raison === 'string' && o.raison) ? o.raison : PHRASE_ELEMENT(o.manque || o.code) };
+  if (avant) return { ...base, status: 0, ok: false, json: null, rienParti: true, sansPage: o.code === 'identite' ? 'identite' : o.code === 'hors-file' ? 'file' : 'element', manque: o.manque || o.code, ...(o.absent === true ? { absent: true, voirTout: typeof o.voirTout === 'string' ? o.voirTout : '' } : {}), ...(Number(o.essais) > 0 ? { essais: Number(o.essais) } : {}), ...(RE_UUID_CONV.test(String(o.candidat || '')) ? { candidat: String(o.candidat) } : {}), raison: o.code === 'identite' ? PHRASE_IDENTITE : (typeof o.raison === 'string' && o.raison) ? o.raison : PHRASE_ELEMENT(o.manque || o.code) };
   return { ...base, status: 0, ok: false, json: null, incertain: true, code: o.code || 'perdu' };
 }
 // UN geste par l'interface, dans la file Vinted (un à la fois), depuis l'onglet de travail du compte de l'onglet.
 // 5.433 (`filevisible`) : chaque geste d'interface entre dans la file (une étape de l'action en cours, ou une action à lui).
-const SORTE_GESTE_FILE = { 'lireConversation': 'favori', 'lireArticle': 'favori', 'lireNotifs': 'favori', 'message': 'message', 'offre': 'offre', 'favoriOuvrir': 'favori', 'favoriLien': 'favori', 'favoriListe': 'favori', 'favoriAccueil': 'favori', 'ouvrir': 'message', 'repondreOffre': 'reponse', 'masquer': 'masquer', 'supprimer': 'supprimer', 'prix': 'prix', 'bordereau': 'bordereau', 'evaluation': 'evaluation', 'vacances': 'vacances' };
+const SORTE_GESTE_FILE = { 'trouverConv': 'favori', 'lireConversation': 'favori', 'lireArticle': 'favori', 'lireNotifs': 'favori', 'message': 'message', 'offre': 'offre', 'favoriOuvrir': 'favori', 'favoriLien': 'favori', 'favoriListe': 'favori', 'favoriAccueil': 'favori', 'ouvrir': 'message', 'repondreOffre': 'reponse', 'masquer': 'masquer', 'supprimer': 'supprimer', 'prix': 'prix', 'bordereau': 'bordereau', 'evaluation': 'evaluation', 'vacances': 'vacances' };
 async function interfaceVinted(acc, geste, d, opts = {}) {
   const g = GESTES_INTERFACE[geste];
   const uid = String((acc && acc.vinted_user_id) || '');
@@ -24467,6 +24502,16 @@ function identiteParCommande(conv,cmd,uuid,attendu){
 function texteEntier(t, max) { const x = String(t || '').replace(/\s+/g, ' ').trim(); if (x.length <= max) return x; const c = x.slice(0, max); const i = Math.max(c.lastIndexOf('. '), c.lastIndexOf('.» '), c.lastIndexOf('» ')); return (i > 40 ? c.slice(0, i + 1) : c.replace(/\s+\S*$/, '')).trim() + '…'; }
 // La forme inconnue (clés et types, JAMAIS une valeur) : un compteur du diagnostic (`panel_diag_capture`) et les 10 dernières
 //    en local (`vrmFormesFavori`), pour que le prochain essai dise ce que Vinted a rendu.
+// 5.501 : la PISTE d'une conversation de favori jugée sur ce que la page a reçu de Vinted (`trouverConv`) : l'ancien n° lu, UNE
+//    personne et c'est CE destinataire, et aucun AUTRE article (la liste des articles vide est laissée à la vérification d'après,
+//    qui exige un article et une personne). Sinon rien n'est pris (« pas su » ne vaut pas « oui »).
+function identitePisteFavori(lu,itemId,recipientId){
+  if(!lu||typeof lu!=='object'||!/^[1-9]\d{0,19}$/.test(String(lu.core||'')))return{ok:false,raison:'pas_lue'};
+  const opp=Array.isArray(lu.opp)?lu.opp.map(String):[],items=Array.isArray(lu.items)?lu.items.map(String):[];
+  if(opp.length!==1||opp[0]!==String(recipientId))return{ok:false,raison:'personne'};
+  if(items.some((x)=>x!==String(itemId))||items.length>1)return{ok:false,raison:'article'};
+  return{ok:true,core:String(lu.core)};
+}
 async function noterFormeFavori(quoi,raison,forme){
   const f=String(forme||'').replace(/[^a-z0-9_:,]/gi,'').slice(0,90),k=`favori_forme_${String(quoi).replace(/[^a-z]/g,'')}_${String(raison||'').replace(/[^a-z_]/g,'').slice(0,30)}:${f}`;
   noterDiag(k);
@@ -24710,6 +24755,24 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     //    nouvel essai (« notification pas encore trouvée ») : jamais sauté pour ça.
     if(creation.rienParti&&!creation.pause&&(creation.absent===true||creation.sansPage==='identite')){noterDiag('favori_absent_page_'+(creation.fin==='bout'?'bout':creation.fin==='temps'?'temps':'autre'));return rep('refuse',0,'notification_pas_trouvee',rangCloche>=0?'favori_absent:ligne-pas-montree':'favori_absent:liste-pas-lue');}
   }
+  // ⚠️ 5.501 (Julien, 2 déc. : « l'envoi aux favoris ne marche pas ») — MESURÉ dans sa base : depuis la 5.476, 0 favori parti par la
+  //    page ; le 2 déc., 4 sur 4 finis « conversation pas ouverte » (compte de l'onglet, 5.487/5.489). La page montrait pourtant la
+  //    conversation côté vendeur (`seller_options`, `check_availability`, rappel de sécurité de la conversation), sans `POST
+  //    …/inquiries` vu ni `/inbox/{uuid}` dans l'adresse ; et une conversation montrée sur `/inbox/{uuid}` dont la page n'a pas
+  //    relu l'ancien n° finissait « à vérifier » (`creation_non_confirmee`), jamais envoyée. LA PISTE : un uuid vu par la page
+  //    (`candidat`, UN seul) ou l'uuid montré ; le fond ouvre `/inbox/{uuid}` (une lecture, aucune requête de VRM) et ne prend la
+  //    conversation que si la réponse de Vinted à la page dit CETTE personne seule (et aucun autre article) ; la vérification
+  //    d'après (`lireConversationPage`, `filDepuisMessagerie` : un article, une personne, aucun message de lui) reste entière.
+  {const piste=creation&&creation.rienParti&&!creation.pause&&RE_UUID_CONV.test(String(creation.candidat||''))?String(creation.candidat)
+      :creation&&creation.ok&&!creation.conv&&!(creation.json&&creation.json.conversation)&&RE_UUID_CONV.test(String(creation.route||''))?String(creation.route):'';
+    if(piste){
+      noterDiag('favori_piste_conv');
+      const tc=await lirePageVinted(acc,'trouverConv',{route:piste,favori:true});
+      if(tc&&tc.pause)return rep('refuse',0,tc.robot?'vinted_robot':'pause_vinted');
+      const k=identitePisteFavori(tc&&tc.ok?tc.lu:null,body.itemId,body.recipientId);
+      noterDiag('favori_piste_'+(k.ok?'ok':k.raison));
+      if(k.ok)creation={...creation,ok:true,status:200,json:creation.ok?creation.json:null,rienParti:false,sansPage:undefined,conv:k.core,route:piste,envoye:creation.ok?creation.envoye:false,piste:true};
+    }}
   if(creation.envoye&&partie(creation))ecrits++;
   if(creation.rienParti&&!creation.pause)return rep('refuse',0,raisonFavoriInterface(creation),causeFavoriInterface(creation));
   if(creation.pause)return rep('refuse',0,creation.robot?'vinted_robot':'pause_vinted');

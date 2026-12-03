@@ -36,6 +36,8 @@ const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 // (20 nov.) BaissePrixVestiaire, FavorisEtapes, FavorisSansVente retirés : leurs gestes se font dans l'extension (audit-actions-app).
 const MIGRES = [
   ['src/Accueil.jsx', ['*']],
+  ['src/composants/SchemaNumero.jsx', ['*']],   // (1er déc., debutant-5) le dessin carton → annonce → bordereau
+  ['src/ClotureVue.jsx', ['*']], ['src/ClotureAnnee.jsx', ['*']],   // (1er déc., cloture-simple) « Clôturer l'année » simple
   ['src/rangement/AssistantRangement.jsx', ['*']],   // (28 nov., agent-rangement) l'assistant de rangement
   ['src/ReponseNavigateur.jsx', ['*']],   // (28 nov., ia-sans-cle) « ✦ Proposer », l'IA du navigateur
   ['src/natif/ecrans/PairesDorment.jsx', ['*']],   // (27 nov.) « Paires qui dorment », le plan

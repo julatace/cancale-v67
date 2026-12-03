@@ -58,6 +58,8 @@ export default {
   "cnx.jauge.heure": "this hour",
   "cnx.prudence": "careful mode 24 h",
   "cnx.alerte.version": "Old extension {ver}: install {installer}",
+  "cnx.journee.maj": "Update the extension",
+  "cnx.journee.majPourquoi": "Your version: {ver}. The latest: {installer}. An old extension can’t do everything.",
   "cnx.alerte.relu": "{compte} not read since {age}",
   "cnx.alerte.verification": "{compte}: Vinted asks for a check",
   "cnx.alerte.session": "{compte}: Vinted session expired",

@@ -9,7 +9,7 @@ import React, { Suspense } from 'react';
 import { lazySur } from './chargementSur.js';   // (15 nov.) un morceau qui rate : relancé, puis rechargement propre ou « Mettre à jour VRM »
 import { VerrouCode } from './VerrouCode.jsx';
 import { ApprouverQr } from './ConnexionQr.jsx';
-import { useLienAideAJour } from './LienAide.jsx';
+import { useLienAideAJour } from './lienAideFond.js';   // (2 déc., main-vert) le fond léger : l'interface du lien se charge à la demande
 
 const EcranAtelier = lazySur(() => import('./EcranAtelier.jsx'));
 export const atelierDansLAdresse = () => { try { return new URL(window.location.href).searchParams.has('atelier'); } catch (_) { return false; } };

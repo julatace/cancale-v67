@@ -1,0 +1,485 @@
+// api/_lib/cycle-mails.js
+// ════════════════════════════════════════════════════════════════════════════
+// LE CYCLE DES E-MAILS D'ABONNEMENT (1er déc., lot mails-cycle — Julien : « les mails de relance
+// pour que les personnes paient, envoie les modèles, les fins de période d'essai etc. » ;
+// « il ne doit pas y avoir de frictions »). Récit : docs/passation/2026-12-01-mails-cycle.md.
+// ════════════════════════════════════════════════════════════════════════════
+// QUI ENVOIE QUOI (sans trou ni doublon — chaque e-mail a UNE clé dans UN registre) :
+//   · bienvenue (début d'essai) ........ webhook (immédiat) + cron j1 en repli — relances-essai.js, clé `j1`
+//   · ce qui n'est pas relié (jour 3-5) . cron — relances-essai.js, clé `j3`
+//   · essai J-3, sera prélevé ........... cron — rappel-prelevement.js (date + montant LUS chez Stripe), clé = date
+//   · renouvellement J-3 ................ cron — rappel-prelevement.js, clé = date
+//   · essai J-3 résilié · essai J-1 ..... cron — ICI (`essai-j3-resilie`, `essai-j1`, `essai-j1-resilie`)
+//   · essai fini J0 · J+3 · J+10 ........ webhook (J0) + cron — ICI
+//   · paiement échoué J0 ................ webhook `invoice.payment_failed` (1er essai raté) — ICI
+//   · paiement en attente J+3 · J+7 ..... cron (`abonnements.impaye_depuis`, facture OUVERTE chez Stripe) — ICI
+//   · accès en aperçu ................... cron (impayé ≥ 14 j : la base ferme) ou webhook (abonnement
+//                                         supprimé pour impayé) — ICI, une clé par abonnement
+//   · carte qui expire .................. cron (carte par défaut LUE chez Stripe) — ICI
+//   · c'est réglé / reçu ................ webhook `invoice.paid` (UNE clé par facture : jamais les deux)
+//   · résiliation confirmée ............. webhook `customer.subscription.updated` (false → true) — ICI
+//   · « tes données sont toujours là » .. cron, 30 j après la fin d'un abonnement PAYÉ — ICI
+//   · « pendant ton absence » (essai) ... cron, aucune session depuis 7 jours, chiffres SÛRS seulement — ICI, une fois
+//   · avis 11 mois avant effacement ..... cron — clients-partis.js
+//
+// ⚠️ LE REGISTRE : la ligne `cycle_mails` du vendeur (`envois[clé] = { at, issue }`), RÉSERVÉE par
+//    comparer-et-échanger (cas.js) AVANT l'envoi ; réservation non confirmée ⇒ rien ne part ; un refus
+//    SMTP avant le message libère la clé ; « incertain » ne se refait jamais.
+// ⚠️ JAMAIS À UN ABONNÉ À JOUR : chaque relance de paiement relit Stripe (une facture OUVERTE de SON
+//    client) ; une relance d'essai fini vérifie que la ligne n'a plus d'abonnement vivant.
+// ⚠️ JAMAIS UN CHIFFRE INVENTÉ : montants et dates LUS chez Stripe (centimes en euros, sinon la phrase
+//    sans montant) ; « ce que VRM a fait pour toi » vient des règles de l'app (`chiffres` injecté par le
+//    cron : `calculerBilan` sur la période de l'essai) — pas su ⇒ le bloc n'existe pas.
+// ⚠️ CHAQUE BOUTON MÈNE À STRIPE (ou à la page Abonnement quand la loi exige deux cases dans VRM) :
+//    `lienStripe` signe (HMAC, clé dérivée de la clé de service) le compte, l'action et une date
+//    d'expiration ; la route `?mode=stripe-lien` ouvre le portail client DE CE client, la page de SA
+//    facture ouverte, ou la page Abonnement. Aucune saisie de carte dans VRM ni dans l'e-mail.
+// ⚠️ DÉSINSCRIPTION : les relances non transactionnelles (essai fini J+3/J+10, « toujours là »)
+//    portent le lien signé de relances-essai.js (`relances_essai_choix`) et `List-Unsubscribe`.
+// ⚠️ À QUI JAMAIS : le propriétaire de l'installation (pas su ⇒ personne), le mode TEST de Stripe
+//    (sauf `RELANCES_ESSAI_MODE_TEST=1`), une adresse non confirmée.
+import crypto from 'node:crypto';
+import { sbCle } from './cle.js';
+import { envoyerSmtp } from './smtp.js';
+import { gabaritMail, SITE } from './mail-gabarit.js';
+import { tm, langueMail, dateMail, eurosMail, TEXTES_MAIL } from './mail-textes.js';
+import { configurationRelances, proprietaires as proprietairesReels, adresseDuCompte as adresseReelle, lienDesinscription, lireChoix as lireChoixReel } from './relances-essai.js';
+import { reserverMemo, modifierLigneCas } from './cas.js';
+import { stripeApi as stripeReel, stripePret } from './stripe.js';
+import { fetchAvecDelai } from './fetch-delai.js';
+import { lignesSemaine, chiffresSurs } from './bilan-semaine-mail.js';
+
+export const ID_REGISTRE = 'cycle_mails';
+export const JOURS_APERCU = 14;                 // la base ferme l'accès 14 jours après le 1er échec (api/compte.js)
+export const VALIDITE_LIEN_JOURS = 45;
+export const MAX_PAR_PASSAGE = 60;
+// (1er déc., ajout validé par Julien) « Pendant ton absence » : en essai, aucune session VRM (app ou extension) active
+// depuis 7 jours de Paris ⇒ UN e-mail (clé par abonnement), seulement sur des chiffres SÛRS (`chiffresSurs`).
+export const JOURS_INACTIF = 7;
+export const LIEN_ABONNEMENT = `${SITE}/?tab=settings&vue=abonnement`;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SUPABASE_URL = () => process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
+const SERVICE = () => process.env.SUPABASE_SERVICE_KEY || '';
+const JOUR = 86400e3;
+
+// ── LES DATES (jours de Paris) ──────────────────────────────────────────────
+const jourParis = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+export const ecartJours = (a, b) => Math.round((Date.parse(`${jourParis(b)}T12:00:00Z`) - Date.parse(`${jourParis(a)}T12:00:00Z`)) / JOUR);
+
+// ── LES LIENS VERS STRIPE (signés, à durée limitée) ─────────────────────────
+// `<owner>.<action>.<ref|->.<expiration base 36>.<signature>` ; `ref` = une facture Stripe (`in_…`).
+export const ACTIONS = ['portail', 'payer', 'facture', 'reprendre'];   // (+ « app » : le bouton ouvre VRM, aucun lien signé)
+const b64url = (b) => b.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const cleLien = (service) => (service ? crypto.createHmac('sha256', String(service)).update('vrm-lien-stripe-v1').digest() : null);
+const signer = (k, corps) => b64url(crypto.createHmac('sha256', k).update(corps).digest()).slice(0, 32);
+export function jetonStripe(owner, action, { ref = '', maintenant = Date.now(), service = SERVICE() } = {}) {
+  const k = cleLien(service);
+  if (!k || !UUID.test(String(owner || '')) || !ACTIONS.includes(action)) return null;
+  const r = ref ? String(ref) : '-';
+  if (!/^(-|in_[A-Za-z0-9]{6,64})$/.test(r)) return null;
+  const exp = Math.floor((maintenant + VALIDITE_LIEN_JOURS * JOUR) / 1000).toString(36);
+  const corps = `${String(owner).toLowerCase()}.${action}.${r}.${exp}`;
+  return `${corps}.${signer(k, corps)}`;
+}
+export function lireJetonStripe(j, { maintenant = Date.now(), service = SERVICE() } = {}) {
+  const m = /^([0-9a-f-]{36})\.([a-z]+)\.(-|in_[A-Za-z0-9]{6,64})\.([0-9a-z]{1,10})\.([A-Za-z0-9_-]{32})$/.exec(String(j || '').trim());
+  const k = cleLien(service);
+  if (!m || !k || !UUID.test(m[1]) || !ACTIONS.includes(m[2])) return null;
+  const corps = `${m[1]}.${m[2]}.${m[3]}.${m[4]}`;
+  const a = Buffer.from(signer(k, corps)), b = Buffer.from(m[5]);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  if (parseInt(m[4], 36) * 1000 < maintenant) return { expire: true, owner: m[1], action: m[2] };
+  return { owner: m[1], action: m[2], ref: m[3] === '-' ? '' : m[3] };
+}
+export const lienStripe = (owner, action, opts = {}) => { const j = jetonStripe(owner, action, opts); return j ? `${SITE}/api/compte?mode=stripe-lien&j=${j}` : null; };
+
+// La route (pure, ses lectures injectées) : rend { code: 302, location } — jamais une impasse :
+// sans Stripe, sans client, lien expiré ⇒ la page Abonnement de l'app (sa session y fait le reste).
+export async function routeStripeLien({ jeton, maintenant = Date.now(), service = SERVICE(), lireLigne, stripe = stripeReel, pret = stripePret() }) {
+  const lu = lireJetonStripe(jeton, { maintenant, service });
+  const vers = (location) => ({ code: 302, location });
+  if (!lu || lu.expire) return vers(LIEN_ABONNEMENT);
+  if (lu.action === 'reprendre') return vers(`${LIEN_ABONNEMENT}&reprendre=1`);
+  if (!pret) return vers(LIEN_ABONNEMENT);
+  const ligne = await lireLigne(lu.owner);
+  const client = ligne && typeof ligne.client_stripe === 'string' ? ligne.client_stripe : '';
+  if (!client) return vers(LIEN_ABONNEMENT);
+  const portail = async () => {
+    const r = await stripe('POST', 'billing_portal/sessions', { customer: client, return_url: LIEN_ABONNEMENT });
+    return r && r.ok && r.data && /^https:\/\/billing\.stripe\.com\//.test(String(r.data.url || '')) ? vers(r.data.url) : vers(LIEN_ABONNEMENT);
+  };
+  const pageFacture = (f) => (f && f.customer === client && /^https:\/\/invoice\.stripe\.com\//.test(String(f.hosted_invoice_url || '')) ? f.hosted_invoice_url : '');
+  if (lu.action === 'facture' && lu.ref) {
+    const r = await stripe('GET', `invoices/${encodeURIComponent(lu.ref)}`);
+    const u = r && r.ok ? pageFacture(r.data) : '';
+    return u ? vers(u) : portail();
+  }
+  if (lu.action === 'payer') {
+    const r = await stripe('GET', 'invoices', { customer: client, status: 'open', limit: 1 });
+    const f = r && r.ok && r.data && Array.isArray(r.data.data) ? r.data.data[0] : null;
+    const u = pageFacture(f);
+    if (u) return vers(u);
+    // Plus rien d'ouvert : c'est déjà réglé — la page Abonnement le dit.
+    if (r && r.ok) return vers(`${LIEN_ABONNEMENT}&abonnement=regle`);
+    return portail();
+  }
+  return portail();
+}
+
+// ── « CE QUE VRM A FAIT POUR TOI » (chiffres RÉELS, sinon rien) ─────────────
+// `ch` = { debut (ms), ventes: { etat: 'su'|'partiel'|'pas-su', n, eur }, comptes: entier|null } ou null.
+export function lignesChiffres(ch, langue = 'fr') {
+  const L = langueMail(langue), T = (k, v) => tm(L, k, v);
+  if (!ch || typeof ch !== 'object') return [];
+  const out = [];
+  const note = Number.isFinite(ch.debut) ? T('c.chNote', { debut: dateMail(ch.debut, L) }) : '';
+  const v = ch.ventes;
+  if (v && (v.etat === 'su' || (v.etat === 'partiel' && Number(v.n) > 0)) && Number.isInteger(v.n) && v.n >= 0) {
+    const au = (x) => (v.etat === 'partiel' ? T('c.auMoins', { x }) : x);
+    out.push([T('c.chVentes'), au(String(v.n)), note]);
+    if (Number(v.eur) > 0 && Number.isFinite(Number(v.eur))) out.push([T('c.chVendu'), au(eurosMail(v.eur, L)), '']);
+  }
+  if (Number.isInteger(ch.comptes) && ch.comptes > 0) out.push([T('c.chComptes'), String(ch.comptes), '']);
+  return out;
+}
+
+// ── LES MODÈLES ─────────────────────────────────────────────────────────────
+// k : le préfixe des mots ; bouton : le mot ; action : où il mène ; p2 : la phrase après le bouton ;
+// pied : abo | essai | relance ; desinscription : relance facultative (lien + List-Unsubscribe) ;
+// transactionnel : un état de SON abonnement (jamais coupé par la désinscription).
+export const MODELES = {
+  'essai-j3': { k: 'e3', bouton: 'c.gerer', action: 'portail', p2: 'e3.p2', pied: 'essai', chiffres: true, transactionnel: true , visuel: 'accueil', chap: ['colis'] },
+  'renouvellement-j3': { k: 'r3', bouton: 'c.gerer', action: 'portail', p2: 'r3.p2', pied: 'abo', transactionnel: true , visuel: 'abonnement' },
+  'essai-j3-resilie': { k: 'a3', bouton: 'c.continuer', action: 'portail', p2: 'a.p2', pied: 'essai', chiffres: true, transactionnel: true , visuel: 'accueil', chap: ['numeros'] },
+  'essai-j1-resilie': { k: 'a1', bouton: 'c.continuer', action: 'portail', p2: 'a.p2', pied: 'essai', chiffres: true, transactionnel: true , visuel: 'accueil' },
+  'essai-j1': { k: 's1', bouton: 'c.gerer', action: 'portail', p2: 's1.p2', pied: 'essai', chiffres: true, transactionnel: true , visuel: 'accueil' },
+  'essai-fini': { k: 'f0', bouton: 'c.continuer', action: 'reprendre', p2: 'f0.p2', pied: 'relanceSans', transactionnel: true , visuel: 'accueil', chap: ['ventes'] },
+  'essai-fini-j3': { k: 'f3', bouton: 'c.reprendre', action: 'reprendre', pied: 'relance', chiffres: true, desinscription: true , visuel: 'accueil', chap: ['colis'] },
+  'essai-fini-j10': { k: 'f10', bouton: 'c.reprendre', action: 'reprendre', p2: 'f10.p2', pied: 'relance', desinscription: true , visuel: 'accueil' },
+  'impaye-j0': { k: 'i0', bouton: 'c.payer', action: 'payer', pied: 'abo', transactionnel: true, sansMontant: 'i0.p1sans' , visuel: 'paiement', chap: ['ventes'] },
+  'impaye-j3': { k: 'i3', bouton: 'c.payer', action: 'payer', p2: 'i3.p2', pied: 'abo', transactionnel: true, sansMontant: 'i3.p1sans' , visuel: 'paiement' },
+  'impaye-j7': { k: 'i7', bouton: 'c.payer', action: 'payer', p2: 'i7.p2', pied: 'abo', transactionnel: true , visuel: 'paiement' },
+  'impaye-apercu': { k: 'ia', bouton: 'c.payer', action: 'payer', p2: 'ia.p2', pied: 'abo', transactionnel: true , visuel: 'paiement' },
+  'carte-expire': { k: 'ca', bouton: 'c.carte', action: 'portail', p2: 'ca.p2', pied: 'abo', transactionnel: true , visuel: 'abonnement' },
+  'regle': { k: 'ok', bouton: 'c.facture', action: 'facture', p2: 'ok.p2', pied: 'abo', transactionnel: true , visuel: 'abonnement' },
+  'recu': { k: 're', bouton: 'c.facture', action: 'facture', p2: 're.p2', pied: 'abo', transactionnel: true , visuel: 'abonnement' },
+  'resiliation': { k: 'rs', bouton: 'c.garder', action: 'portail', p2: 'rs.p2', pied: 'abo', transactionnel: true, variante: 'rs.p1essai' , visuel: 'abonnement' },
+  'essai-inactif': { k: 'in', bouton: 'c.ouvrir', action: 'app', p2: 'in.p2', pied: 'relance', semaine: true, desinscription: true , visuel: 'accueil' },
+  'parti-j30': { k: 'p30', bouton: 'c.reprendre', action: 'reprendre', pied: 'relance', desinscription: true , visuel: 'accueil', chap: ['numeros'] },
+  // (1er déc., lot mails-neuf) « Inscrit sans abonnement » : un compte créé qui n'a JAMAIS démarré d'essai
+  // (aucune ligne `abonnements`). Les décisions vivent dans api/_lib/inscrits-mails.js ; toutes facultatives
+  // (désinscription en un clic, List-Unsubscribe), une clé par compte et par étape, dans CE registre.
+  'ins-j1': { k: 'n1', bouton: 'c.brancher', action: 'extension', p2: 'n1.p2', pied: 'inscrit', desinscription: true , visuel: 'extension', chap: ['ventes', 'colis'] },
+  'ins-j3': { k: 'n3', bouton: 'c.essai', action: 'abonnement', p2: 'n3.p2', pied: 'inscrit', semaine: true, desinscription: true , visuel: 'accueil', chap: ['colis'] },
+  'ins-j7': { k: 'n7', bouton: 'c.essai', action: 'abonnement', p2: 'n7.p2', pied: 'inscrit', desinscription: true , visuel: 'accueil', chap: ['numeros'] },
+  'ins-j14': { k: 'n14', bouton: 'c.ouvrir', action: 'app', p2: 'n14.p2', pied: 'inscrit', desinscription: true , visuel: 'accueil', chap: ['ventes'] },
+  'ins-j30': { k: 'n30', bouton: 'c.offres', action: 'abonnement', p2: 'n30.p2', pied: 'inscrit', desinscription: true , visuel: 'accueil' },
+};
+
+// vars : { date (ms), montant (centimes, euros), offre, mois (ms), chiffres, essai (bool), ref (facture) }
+// liens : { action: url } (déjà signés) ; desinscription : url. Rend { sujet, texte, html, bouton, lien } ou null.
+export const nomOffre = (plan) => (plan === 'pro' ? 'VRM Pro' : plan === 'solo' ? 'VRM Solo' : 'VRM');
+export function mailCycle(type, { langue = 'fr', date = null, montant = null, offre = 'VRM', mois = null, chiffres = null, semaine = null, essai = false, carte = null, lien = '', desinscription = '' } = {}) {
+  const M = MODELES[type];
+  if (!M) return null;
+  const L = langueMail(langue), T = (k, v) => tm(L, k, v);
+  const urlBouton = /^https:\/\//.test(String(lien || '')) ? lien : '';
+  if (!urlBouton) return null;                                     // jamais un e-mail sans son geste
+  // (v4) Une date (« 10 décembre ») ne se coupe jamais en fin de ligne : espaces insécables.
+  const montantTxt = Number.isSafeInteger(montant) && montant > 0 ? eurosMail(montant / 100, L) : '';
+  const vars = { date: Number.isFinite(date) ? dateMail(date, L).replace(/ /g, '\u00A0') : '', montant: montantTxt, offre, mois: Number.isFinite(mois) ? dateMail(mois, L, { month: 'long', year: 'numeric' }) : '' };
+  // Un trou sans valeur ne s'écrit jamais : la phrase sans montant, sinon rien.
+  const brut = (k) => String(TEXTES_MAIL.fr[k] || '');                // la phrase AVANT remplissage (ses trous)
+  if (/\{montant\}/.test(brut(`${M.k}.p1`)) && !montantTxt && !M.sansMontant) return null;
+  if (/\{date\}/.test(brut(`${M.k}.p1`) + brut(`${M.k}.sujet`)) && !vars.date) return null;
+  const p1 = essai && M.variante ? T(M.variante, vars) : (!montantTxt && M.sansMontant ? T(M.sansMontant, vars) : T(`${M.k}.p1`, vars));
+  // « Pendant ton absence » : les lignes de « Ta semaine », seulement sur des chiffres sûrs — sinon AUCUN e-mail.
+  if (M.semaine && !chiffresSurs(semaine)) return null;
+  const lignes = M.semaine ? lignesSemaine(semaine, L) : M.chiffres ? lignesChiffres(chiffres, L) : [];
+  const p2 = M.p2 ? T(M.p2, vars) : '';
+  if (M.p2 && /\{date\}/.test(brut(M.p2)) && !vars.date) return null;
+  const piedTexte = M.pied === 'abo' ? T('c.piedAbo') : M.pied === 'essai' ? T('c.piedEssai') : M.pied === 'inscrit' ? T('c.piedInscrit') : T('c.piedRelance');
+  const pied = { texte: piedTexte, ...(M.desinscription && desinscription ? { lien: desinscription, motLien: T('c.desinscrire') } : {}) };
+  if (M.desinscription && !desinscription) return null;            // une relance sans « ne plus recevoir » ne part pas
+  const { texte, html } = gabaritMail({
+    titre: T(`${M.k}.titre`, vars),
+    preentete: p1,
+    paras: [p1, ...(/^impaye-/.test(type) && carte && /^\d{4}$/.test(String(carte.fin || '')) ? [T('c.carteRefusee', { marque: carte.marque || '', fin: carte.fin }).replace(/\s{2,}/g, ' ')] : []), ],
+    chiffres: lignes,
+    suite: p2 ? [p2] : [],
+    bouton: { mot: T(M.bouton), url: urlBouton },
+    pied, facultatif: !!M.desinscription, langue: L, visuel: M.visuel || 'accueil', chapitres: M.chap || [], titreEcran: lignes.length && !M.semaine ? T('c.chIntro') : '',
+  });
+  return { sujet: T(`${M.k}.sujet`, vars), texte, html, bouton: T(M.bouton), lien: urlBouton };
+}
+
+// ── LES DÉCISIONS (pures) ───────────────────────────────────────────────────
+const fait = (envois, cle) => { const x = envois && envois[cle]; return !!(x && ['envoye', 'incertain', 'en-cours'].includes(x.issue)); };
+// Impayé : la relance la plus avancée qui est due et pas encore partie (une seule par jour).
+export function etapeImpaye({ subId, impayeDepuis, maintenant = Date.now(), envois = {} }) {
+  const t = Date.parse(impayeDepuis || '');
+  if (!subId || !Number.isFinite(t) || t > maintenant) return null;
+  const j = ecartJours(t, maintenant), jour = jourParis(t);
+  const fin = t + JOURS_APERCU * JOUR;
+  const cand = j >= JOURS_APERCU ? { type: 'impaye-apercu', cle: `impaye-apercu:${subId}` }
+    : j >= 7 ? { type: 'impaye-j7', cle: `impaye-j7:${subId}:${jour}`, date: fin }
+    : j >= 3 ? { type: 'impaye-j3', cle: `impaye-j3:${subId}:${jour}`, date: fin }
+    : null;
+  return cand && !fait(envois, cand.cle) ? cand : null;
+}
+// Essai fini : J0 (0 à 2 jours), J+3 (3 à 9), J+10 (10 à 20).
+export function etapeEssaiFini({ subId, fin, maintenant = Date.now(), envois = {} }) {
+  if (!subId || !Number.isFinite(fin) || fin > maintenant) return null;
+  const j = ecartJours(fin, maintenant);
+  const cand = j <= 2 ? { type: 'essai-fini', cle: `essai-fini:${subId}` }
+    : j >= 3 && j <= 9 ? { type: 'essai-fini-j3', cle: `essai-fini-j3:${subId}` }
+    : j >= 10 && j <= 20 ? { type: 'essai-fini-j10', cle: `essai-fini-j10:${subId}` }
+    : null;
+  return cand && !fait(envois, cand.cle) ? cand : null;
+}
+export function etapeParti({ subId, fin, maintenant = Date.now(), envois = {} }) {
+  if (!subId || !Number.isFinite(fin) || fin > maintenant) return null;
+  const j = ecartJours(fin, maintenant);
+  const cle = `parti-j30:${subId}`;
+  return j >= 30 && j <= 45 && !fait(envois, cle) ? { type: 'parti-j30', cle } : null;
+}
+// Essai en cours : J-3 (résilié seulement : celui qui sera prélevé a le rappel de prélèvement) et J-1.
+export function etapeEssai({ subId, fin, annule, maintenant = Date.now(), envois = {} }) {
+  if (!subId || !Number.isFinite(fin) || fin <= maintenant) return null;
+  const reste = ecartJours(maintenant, fin);
+  const jour = jourParis(fin);
+  const cand = reste === 1 ? { type: annule ? 'essai-j1-resilie' : 'essai-j1', cle: `essai-j1:${subId}:${jour}` }
+    : reste === 3 && annule ? { type: 'essai-j3-resilie', cle: `essai-j3:${subId}:${jour}` }
+    : null;
+  return cand && !fait(envois, cand.cle) ? cand : null;
+}
+// Inactif en essai : la dernière activité (sessions VRM) a 7 jours de Paris ou plus, l'essai court encore.
+export function etapeInactif({ subId, derniere, fin, maintenant = Date.now(), envois = {} }) {
+  if (!subId || !Number.isFinite(derniere) || !Number.isFinite(fin) || fin <= maintenant || derniere > maintenant) return null;
+  const cle = `essai-inactif:${subId}`;
+  return ecartJours(derniere, maintenant) >= JOURS_INACTIF && !fait(envois, cle) ? { type: 'essai-inactif', cle } : null;
+}
+// La carte expire : la fin de son mois d'expiration tombe AVANT le prochain prélèvement, dans les 30 jours.
+export function carteAExpirer({ expMois, expAnnee, prochain, maintenant = Date.now() }) {
+  if (!Number.isInteger(expMois) || !Number.isInteger(expAnnee) || expMois < 1 || expMois > 12 || !Number.isFinite(prochain)) return null;
+  const finCarte = Date.UTC(expAnnee, expMois, 1);               // la carte vaut jusqu'à la fin de son mois
+  if (finCarte <= maintenant || finCarte - maintenant > 30 * JOUR || prochain < finCarte) return null;
+  return { finCarte, mois: Date.UTC(expAnnee, expMois - 1, 15) };
+}
+// L'essai d'un abonnement terminé : il a fini AVEC son essai (pause, ou fin ≈ fin d'essai) — sinon c'était un abonnement payé.
+export function finDEssai(sub) {
+  if (!sub || !Number.isFinite(sub.trial_end) || !(sub.trial_end > 0)) return null;
+  if (sub.status === 'paused') return sub.trial_end * 1000;
+  if (['canceled', 'incomplete_expired'].includes(sub.status) && Number.isFinite(sub.ended_at) && Math.abs(sub.ended_at - sub.trial_end) <= 2 * 86400) return sub.ended_at * 1000;
+  return null;
+}
+// (1er déc., décision de Julien « oui ») LA CARTE du paiement refusé : SEULEMENT la marque et les 4 derniers chiffres,
+// lus chez Stripe sur l'objet PaymentMethod (`card.brand`, `card.last4`) — jamais l'expiration, le nom, le pays ni rien
+// d'autre. Forme inattendue ⇒ null (la phrase n'existe pas).
+const MARQUES = { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express', cartes_bancaires: 'CB', discover: 'Discover', diners: 'Diners', jcb: 'JCB', unionpay: 'UnionPay' };
+export function carteDe(pm) {
+  const c = pm && typeof pm === 'object' ? pm.card : null;
+  if (!c || !/^\d{4}$/.test(String(c.last4 || ''))) return null;
+  return { marque: MARQUES[String(c.brand || '').toLowerCase()] || '', fin: String(c.last4) };
+}
+// Le moyen de paiement d'un abonnement (celui de l'abonnement, sinon celui de son client par défaut), lu chez Stripe.
+export async function carteDeLAbonnement(stripe, subId, client) {
+  try {
+    if (subId) { const r = await stripe('GET', `subscriptions/${encodeURIComponent(subId)}`, { 'expand[]': 'default_payment_method' }); const c = r && r.ok && r.data && r.data.customer === client ? carteDe(r.data.default_payment_method) : null; if (c) return c; }
+    if (client) { const r = await stripe('GET', `customers/${encodeURIComponent(client)}`, { 'expand[]': 'invoice_settings.default_payment_method' }); return r && r.ok && r.data ? carteDe(r.data.invoice_settings && r.data.invoice_settings.default_payment_method) : null; }
+  } catch (_) {}
+  return null;
+}
+// Le montant d'une facture : centimes en euros, sinon null (« pas su » : la phrase sans montant).
+export const centimesEuros = (f, champ) => (f && String(f.currency || '').toLowerCase() === 'eur' && Number.isSafeInteger(f[champ]) && f[champ] > 0 ? f[champ] : null);
+
+// ── LE REGISTRE ET L'ENVOI ──────────────────────────────────────────────────
+// `deps` : { envoyer, adresse, reserver, conclure, env } (les vrais par défaut, les faux au banc).
+export function depsReelles(env = process.env) {
+  const ligne = (owner) => ({ url: SUPABASE_URL(), entetes: sbCle(SERVICE()), owner, id: ID_REGISTRE });
+  const cfg = configurationRelances(env);
+  return {
+    env, cfg,
+    adresse: adresseReelle,
+    reserver: async (owner, cle, maintenant) => reserverMemo({ ...ligne(owner),
+      deja: (d) => fait(d && d.envois, cle),
+      nouveau: (d) => ({ ...(d || {}), envois: { ...((d && d.envois) || {}), [cle]: { at: new Date(maintenant).toISOString(), issue: 'en-cours' } } }) }),
+    conclure: async (owner, cle, issue, maintenant) => modifierLigneCas({ ...ligne(owner), modifier: (d) => {
+      const envois = { ...((d && d.envois) || {}) };
+      if (issue === 'refuse') delete envois[cle]; else envois[cle] = { at: new Date(maintenant).toISOString(), issue };
+      return { ...(d || {}), envois };
+    } }),
+    envoyer: (m) => envoyerSmtp({ hote: env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: env.RELANCES_SMTP_UTILISATEUR, motDePasse: env.RELANCES_SMTP_MOT_DE_PASSE,
+      de: env.RELANCES_EXPEDITEUR, nomDe: 'VRM', ...m }),
+    lireEnvois: async (owner) => {
+      try {
+        const r = await fetchAvecDelai(`${SUPABASE_URL()}/rest/v1/app_data?owner=eq.${encodeURIComponent(owner)}&id=eq.${ID_REGISTRE}&select=data&limit=1`, { headers: { ...sbCle(SERVICE()) } });
+        if (!r.ok) return undefined;
+        const j = await r.json();
+        if (!Array.isArray(j)) return undefined;
+        return (j[0] && j[0].data && j[0].data.envois) || {};
+      } catch (_) { return undefined; }
+    },
+    lireChoix: lireChoixReel,
+    stripe: stripePret() ? stripeReel : null,
+    // La dernière activité : la plus récente de SES sessions (app ou extension, `vrm_sessions_de`, migration 024).
+    // undefined = pas su ; null = aucune session vivante (pas sûr non plus : rien ne part).
+    derniereActivite: async (owner) => {
+      try {
+        const r = await fetchAvecDelai(`${SUPABASE_URL()}/rest/v1/rpc/vrm_sessions_de`, { method: 'POST', headers: { ...sbCle(SERVICE()), 'Content-Type': 'application/json' }, body: JSON.stringify({ p_user: owner }) });
+        if (!r.ok) return undefined;
+        const j = await r.json();
+        if (!Array.isArray(j)) return undefined;
+        const ts = j.map((x) => Date.parse((x && x.actif_le) || '')).filter(Number.isFinite);
+        return ts.length ? Math.max(...ts) : null;
+      } catch (_) { return undefined; }
+    },
+    service: env.SUPABASE_SERVICE_KEY || '',
+  };
+}
+
+// Envoie UN e-mail du cycle à UN vendeur, une fois pour sa clé. Rend une issue (texte court, jamais une adresse).
+export async function envoyerCycle({ owner, type, cle, vars = {}, maintenant = Date.now(), deps }) {
+  const M = MODELES[type];
+  if (!M || !UUID.test(String(owner || '')) || !cle) return 'invalide';
+  if (!deps.cfg.pret) return 'envoi non configuré';
+  if (M.desinscription) {
+    const choix = await deps.lireChoix(owner);
+    if (!choix) return 'choix pas su';
+    if (choix.desinscrit === true) return 'désinscrit';
+  }
+  const adr = await deps.adresse(owner);
+  if (!adr || adr.etat !== 'ok') return `adresse ${adr ? adr.etat : 'pas su'}`;
+  const lien = M.action === 'app' ? `${SITE}/` : M.action === 'extension' ? `${SITE}/?tab=extension` : M.action === 'abonnement' ? LIEN_ABONNEMENT : M.action === 'facture' && vars.ref ? lienStripe(owner, 'facture', { ref: vars.ref, maintenant, service: deps.service }) : lienStripe(owner, M.action === 'facture' ? 'portail' : M.action, { maintenant, service: deps.service });
+  const desinscription = M.desinscription ? lienDesinscription(owner, deps.service) : '';
+  const m = mailCycle(type, { ...vars, langue: adr.langue, lien, desinscription });
+  if (!m) return 'texte impossible (donnée manquante)';
+  const res = await deps.reserver(owner, cle, maintenant);
+  if (!res || !res.reserve) return res && res.raison === 'deja' ? 'déjà envoyé' : 'réservation non confirmée';
+  let r;
+  try {
+    r = await deps.envoyer({ a: adr.email, sujet: m.sujet, texte: m.texte, html: m.html,
+      entetes: { 'Auto-Submitted': 'auto-generated', ...(desinscription ? { 'List-Unsubscribe': `<${desinscription}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } : {}) } });
+  } catch (e) { r = { issue: 'incertain' }; }
+  const issue = ['envoye', 'refuse', 'incertain'].includes(r && r.issue) ? r.issue : 'incertain';
+  await deps.conclure(owner, cle, issue, maintenant);
+  return issue;
+}
+
+// ── LE WEBHOOK STRIPE (appelé par api/compte.js APRÈS que le statut est rangé) ──
+// Rend { type, issue } ou null (rien à envoyer). Ne lève jamais : un e-mail raté ne fait pas rejouer Stripe.
+export async function mailDuWebhook({ type, obj, prev = null, owner, livemode = true, maintenant = Date.now(), deps = depsReelles(), proprio }) {
+  try {
+    if (!UUID.test(String(owner || ''))) return null;
+    if (!livemode && !deps.cfg.modeTest) return null;
+    const p = proprio === undefined ? await proprietairesReels() : proprio;
+    if (!p || p.has(String(owner).toLowerCase())) return null;
+    const run = async (t, cle, vars) => ({ type: t, issue: await envoyerCycle({ owner, type: t, cle, vars, maintenant, deps }) });
+    if (type === 'invoice.payment_failed') {
+      if (!(Number(obj.attempt_count) === 1) || !/^subscription/.test(String(obj.billing_reason || ''))) return null;
+      const subId = (obj.parent && obj.parent.subscription_details && obj.parent.subscription_details.subscription) || obj.subscription || '';
+      const client = typeof obj.customer === 'string' ? obj.customer : (obj.customer && obj.customer.id) || '';
+      const carte = deps.stripe ? await carteDeLAbonnement(deps.stripe, typeof subId === 'string' ? subId : subId.id, client) : null;
+      return run('impaye-j0', `impaye-j0:${obj.id}`, { montant: centimesEuros(obj, 'amount_due'), carte });
+    }
+    if (type === 'invoice.paid') {
+      const c = centimesEuros(obj, 'amount_paid');
+      if (!c || !/^in_/.test(String(obj.id || ''))) return null;
+      const paye = Number(obj.status_transitions && obj.status_transitions.paid_at) * 1000;
+      const plan = obj.lines && obj.lines.data && obj.lines.data[0] && obj.lines.data[0].metadata && obj.lines.data[0].metadata.plan;
+      return run(Number(obj.attempt_count) > 1 ? 'regle' : 'recu', `paye:${obj.id}`, { montant: c, ref: obj.id, date: Number.isFinite(paye) && paye > 0 ? paye : maintenant, offre: nomOffre(plan) });
+    }
+    if (type === 'customer.subscription.updated' && prev && prev.cancel_at_period_end === false && obj.cancel_at_period_end === true) {
+      const fin = Number(obj.cancel_at || obj.trial_end || 0) * 1000;
+      return run('resiliation', `resiliation:${obj.id}:${obj.cancel_at || ''}`, { date: fin > maintenant ? fin : null, essai: obj.status === 'trialing' });
+    }
+    if (type === 'customer.subscription.deleted') {
+      if (finDEssai(obj)) return run('essai-fini', `essai-fini:${obj.id}`, {});
+      if (obj.cancellation_details && obj.cancellation_details.reason === 'payment_failed') return run('impaye-apercu', `impaye-apercu:${obj.id}`, {});
+    }
+    return null;
+  } catch (_) { return null; }
+}
+
+// ── LE PASSAGE DU MATIN (api/ship-reminders.js) ─────────────────────────────
+// `chiffres(owner, debut, fin)` : « ce que VRM a fait », par les règles de l'app (null = pas su).
+const VIVANTS = new Set(['active', 'trialing', 'past_due']);
+async function listerAbonnements() {
+  if (!SERVICE()) return null;
+  const out = []; let apres = '';
+  for (let n = 0; n < 100; n++) {
+    try {
+      const r = await fetchAvecDelai(`${SUPABASE_URL()}/rest/v1/abonnements?select=owner,statut,plan,impaye_depuis,fin_periode,annule_fin_periode,mode_test,abonnement_stripe,client_stripe${apres ? `&owner=gt.${encodeURIComponent(apres)}` : ''}&order=owner.asc&limit=1000`, { headers: { ...sbCle(SERVICE()) } });
+      if (!r.ok) return null;
+      const page = await r.json();
+      if (!Array.isArray(page)) return null;
+      out.push(...page);
+      if (page.length < 1000) break;
+      apres = String(page[page.length - 1].owner || '');
+    } catch (_) { return null; }
+  }
+  return out;
+}
+export async function passageCycle({ maintenant = Date.now(), env = process.env, deps = depsReelles(env), stripe = stripeReel, pret = stripePret(), lister = listerAbonnements, proprio, chiffres = async () => null, semaineDe = async () => null, jusqua = Infinity, horloge = Date.now } = {}) {
+  if (!deps.cfg.pret) return { pret: false, manque: deps.cfg.manque, envoyes: 0 };
+  if (!pret) return { pret: false, manque: ['STRIPE_SECRET_KEY'], envoyes: 0 };
+  const p = proprio === undefined ? await proprietairesReels() : proprio;
+  if (!p) return { pret: true, envoyes: 0, arret: 'proprietaire pas su' };
+  const lignes = await lister();
+  if (!lignes) return { pret: true, envoyes: 0, arret: 'abonnements illisibles' };
+  const ignores = {}; const ign = (r) => { ignores[r] = (ignores[r] || 0) + 1; };
+  const issues = {}; let envoyes = 0;
+  for (const a of lignes) {
+    if (envoyes >= MAX_PAR_PASSAGE) { ign('plafond'); continue; }
+    if (horloge() >= jusqua) { ign('temps'); continue; }
+    const owner = String((a && a.owner) || '').toLowerCase();
+    if (!UUID.test(owner) || p.has(owner)) { ign(p.has(owner) ? 'proprietaire' : 'identifiant'); continue; }
+    if (a.mode_test !== false && !deps.cfg.modeTest) { ign('mode test'); continue; }
+    if (!a.abonnement_stripe || !a.client_stripe) { ign('sans stripe'); continue; }
+    const envois = await deps.lireEnvois(owner);
+    if (envois === undefined) { ign('registre pas su'); continue; }
+    let etape = null, vars = {};
+    // Stripe d'abord : l'état qui compte, maintenant (jamais une ligne périmée).
+    const lu = await stripe('GET', `subscriptions/${encodeURIComponent(a.abonnement_stripe)}`, { 'expand[]': 'default_payment_method' });
+    const sub = lu && lu.ok ? lu.data : null;
+    if (!sub || !sub.id || sub.customer !== a.client_stripe) { ign('stripe pas su'); continue; }
+    if (sub.status === 'past_due' || sub.status === 'unpaid') {
+      if (!(a.statut === 'past_due' || a.statut === 'unpaid')) { ign('statut pas rangé'); continue; }
+      const f = await stripe('GET', 'invoices', { customer: a.client_stripe, status: 'open', limit: 1 });
+      const ouverte = f && f.ok && f.data && Array.isArray(f.data.data) ? (f.data.data[0] || null) : undefined;
+      if (ouverte === undefined) { ign('factures pas sues'); continue; }
+      if (!ouverte) { ign('rien d’ouvert (à jour)'); continue; }
+      etape = etapeImpaye({ subId: sub.id, impayeDepuis: a.impaye_depuis, maintenant, envois });
+      vars = { montant: centimesEuros(ouverte, 'amount_due'), date: etape && etape.date, carte: carteDe(sub.default_payment_method) };
+    } else if (sub.status === 'trialing') {
+      etape = etapeEssai({ subId: sub.id, fin: Number(sub.trial_end) * 1000, annule: !!(sub.cancel_at_period_end || sub.cancel_at), maintenant, envois });
+      if (etape) vars = { chiffres: await chiffres(owner, Number(sub.trial_start) * 1000, maintenant).catch(() => null) };
+      else if (deps.derniereActivite) {
+        // Pas de J-3 / J-1 aujourd'hui : « pendant ton absence » si plus aucune session depuis 7 jours.
+        const derniere = await deps.derniereActivite(owner);
+        const e = etapeInactif({ subId: sub.id, derniere, fin: Number(sub.trial_end) * 1000, maintenant, envois });
+        const sem = e ? await semaineDe(owner, Number(sub.trial_start) * 1000, maintenant).catch(() => null) : null;
+        if (e && chiffresSurs(sem)) { etape = e; vars = { semaine: sem }; }
+      }
+    } else if (VIVANTS.has(sub.status)) {
+      const pm = sub.default_payment_method && sub.default_payment_method.card;
+      const prochain = Number(sub.current_period_end || (sub.items && sub.items.data && sub.items.data[0] && sub.items.data[0].current_period_end)) * 1000;
+      const c = !sub.cancel_at_period_end && pm ? carteAExpirer({ expMois: pm.exp_month, expAnnee: pm.exp_year, prochain, maintenant }) : null;
+      if (c) { const cle = `carte-expire:${sub.default_payment_method.id}:${pm.exp_year}-${pm.exp_month}`; if (!fait(envois, cle)) { etape = { type: 'carte-expire', cle }; vars = { mois: c.mois, date: c.finCarte - JOUR }; } }
+    } else if (!VIVANTS.has(a.statut)) {
+      const finE = finDEssai(sub);
+      if (finE) {
+        etape = etapeEssaiFini({ subId: sub.id, fin: finE, maintenant, envois });
+        if (etape && etape.type === 'essai-fini-j3') vars = { chiffres: await chiffres(owner, Number(sub.trial_start) * 1000, finE).catch(() => null) };
+      } else if (Number.isFinite(sub.ended_at) && sub.ended_at > 0) {
+        etape = etapeParti({ subId: sub.id, fin: sub.ended_at * 1000, maintenant, envois });
+      }
+    }
+    if (!etape) { ign('rien aujourd’hui'); continue; }
+    const issue = await envoyerCycle({ owner, type: etape.type, cle: etape.cle, vars, maintenant, deps });
+    issues[etape.type] = issues[etape.type] || {};
+    issues[etape.type][issue] = (issues[etape.type][issue] || 0) + 1;
+    if (issue === 'envoye') envoyes++;
+  }
+  return { pret: true, envoyes, lus: lignes.length, issues, ignores };
+}

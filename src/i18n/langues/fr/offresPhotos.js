@@ -50,6 +50,13 @@ export default {
   "reglages.bilanMois.on": "Résumé du mois par e-mail : activé",
   "reglages.bilanMois.off": "Résumé du mois par e-mail : désactivé",
   "reglages.bilanMois.rate": "Choix non enregistré — réessaie dans un instant.",
+  "reglages.bilanSemaine.titre": "Ta semaine par e-mail",
+  "reglages.bilanSemaine.pasSu": "Pas su pour l’instant — réessaie plus tard.",
+  "reglages.bilanSemaine.nonConfigure": "L’envoi d’e-mails n’est pas réglé sur ce serveur : rien ne part.",
+  "reglages.bilanSemaine.sous": "Le lundi matin : ventes, vendu, bénéfice, colis à envoyer et à retirer.",
+  "reglages.bilanSemaine.dernier": "Dernier envoyé : semaine du {semaine}.",
+  "reglages.bilanSemaine.on": "Ta semaine par e-mail : activé",
+  "reglages.bilanSemaine.off": "Ta semaine par e-mail : désactivé",
   "photoDouble.journee1": "Même photo sur deux annonces",
   "photoDouble.journeeN": "{n} photos sur plusieurs annonces",
   "photoDouble.segment": "Doublons"

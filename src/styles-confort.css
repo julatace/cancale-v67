@@ -77,8 +77,8 @@
 .vrm-ap-desc { white-space: pre-wrap; font-size: 15px; line-height: 1.45; margin: 0; overflow-wrap: anywhere; }
 
 /* ── La page de l'aide (lien temporaire) ── */
-.vrm-la { min-height: 100vh; background: var(--d-fond, #f2f2f7); padding: max(20px, env(safe-area-inset-top)) 16px 32px; }
-.vrm-la-col { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+.vrm-la { min-height: 100vh; min-height: 100dvh; background: var(--n-fond, var(--d-fond, #f2f2f7)); color: var(--n-encre, inherit); padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+.vrm-la-col { max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
 .vrm-la h1 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -.024em; }
 .vrm-la h2 { margin: 0 0 8px 4px; font-size: 13px; font-weight: 600; color: var(--d-gris, #6e6e73); }
 /* Un lien posé dans une rangée (« Bordereau », « Couper ») : la même cible de 44 px que les boutons. */
@@ -95,3 +95,5 @@
 .vrm-it[data-ouvert] .vrm-it-chevron { transform: rotate(90deg); }
 .vrm-it > .vrm-cf-pile { margin-top: 0 !important; padding: 0 12px 12px; }
 @media (prefers-reduced-motion: reduce) { .vrm-it-chevron { transition: none; } }
+/* (2 déc., main-vert) La page guidée de l'aide et son réglage (1er déc., lien-aide) : src/styles-lien-aide.css, chargé avec
+   src/LienAide.jsx à la demande (ce fichier-ci est dans le morceau App : budget de vitesse). */

@@ -67,11 +67,11 @@ export const DE = {
 };
 // Les mots du nouveau dessin (1er déc.) : le détail de l'article et le tampon « payée ».
 const MOTS = {
-  fr: { Marque: 'Marque', Taille: 'Taille', Couleur: 'Couleur', 'État': 'État', 'N°': 'N°', 'PAYÉE': 'PAYÉE', Numéro: 'Numéro', 'Pièce jointe': 'Pièce jointe', 'en pièce jointe (PDF)': 'en pièce jointe (PDF)', Facture: 'Facture', Avoir: 'Avoir' },
-  en: { Marque: 'Brand', Taille: 'Size', Couleur: 'Colour', 'État': 'Condition', 'N°': 'Ref.', 'PAYÉE': 'PAID', Numéro: 'Number', 'Pièce jointe': 'Attachment', 'en pièce jointe (PDF)': 'attached (PDF)', Facture: 'Invoice', Avoir: 'Credit note' },
-  es: { Marque: 'Marca', Taille: 'Talla', Couleur: 'Color', 'État': 'Estado', 'N°': 'Ref.', 'PAYÉE': 'PAGADA', Numéro: 'Número', 'Pièce jointe': 'Archivo adjunto', 'en pièce jointe (PDF)': 'adjunta (PDF)', Facture: 'Factura', Avoir: 'Nota de abono' },
-  it: { Marque: 'Marca', Taille: 'Taglia', Couleur: 'Colore', 'État': 'Condizioni', 'N°': 'Rif.', 'PAYÉE': 'PAGATA', Numéro: 'Numero', 'Pièce jointe': 'Allegato', 'en pièce jointe (PDF)': 'in allegato (PDF)', Facture: 'Fattura', Avoir: 'Nota di credito' },
-  de: { Marque: 'Marke', Taille: 'Größe', Couleur: 'Farbe', 'État': 'Zustand', 'N°': 'Ref.', 'PAYÉE': 'BEZAHLT', Numéro: 'Nummer', 'Pièce jointe': 'Anhang', 'en pièce jointe (PDF)': 'im Anhang (PDF)', Facture: 'Rechnung', Avoir: 'Stornorechnung' },
+  fr: { Marque: 'Marque', Taille: 'Taille', Couleur: 'Couleur', 'État': 'État', 'N°': 'N°', 'PAYÉE': 'PAYÉE', Numéro: 'Numéro', 'Pièce jointe': 'Pièce jointe', 'en pièce jointe (PDF)': 'en pièce jointe (PDF)', Facture: 'Facture', Avoir: 'Avoir', 'Voir ma facture': 'Voir ma facture' },
+  en: { Marque: 'Brand', Taille: 'Size', Couleur: 'Colour', 'État': 'Condition', 'N°': 'Ref.', 'PAYÉE': 'PAID', Numéro: 'Number', 'Pièce jointe': 'Attachment', 'en pièce jointe (PDF)': 'attached (PDF)', Facture: 'Invoice', Avoir: 'Credit note', 'Voir ma facture': 'View my invoice' },
+  es: { Marque: 'Marca', Taille: 'Talla', Couleur: 'Color', 'État': 'Estado', 'N°': 'Ref.', 'PAYÉE': 'PAGADA', Numéro: 'Número', 'Pièce jointe': 'Archivo adjunto', 'en pièce jointe (PDF)': 'adjunta (PDF)', Facture: 'Factura', Avoir: 'Nota de abono', 'Voir ma facture': 'Ver mi factura' },
+  it: { Marque: 'Marca', Taille: 'Taglia', Couleur: 'Colore', 'État': 'Condizioni', 'N°': 'Rif.', 'PAYÉE': 'PAGATA', Numéro: 'Numero', 'Pièce jointe': 'Allegato', 'en pièce jointe (PDF)': 'in allegato (PDF)', Facture: 'Fattura', Avoir: 'Nota di credito', 'Voir ma facture': 'Vedi la mia fattura' },
+  de: { Marque: 'Marke', Taille: 'Größe', Couleur: 'Farbe', 'État': 'Zustand', 'N°': 'Ref.', 'PAYÉE': 'BEZAHLT', Numéro: 'Nummer', 'Pièce jointe': 'Anhang', 'en pièce jointe (PDF)': 'im Anhang (PDF)', Facture: 'Rechnung', Avoir: 'Stornorechnung', 'Voir ma facture': 'Meine Rechnung ansehen' },
 };
 export const TABLES = { en: { ...EN }, es: ES, it: IT, de: DE };
 for (const l of ['en', 'es', 'it', 'de']) Object.assign(TABLES[l], MOTS[l]);
