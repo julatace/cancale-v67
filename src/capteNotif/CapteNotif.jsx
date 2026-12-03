@@ -49,10 +49,9 @@ export default function CapteNotif({ feuilleOuverte = () => false, abonnerFeuill
   }, [feuilleOuverte, minuter]);
 
   React.useEffect(() => {
-    const surEvt = (e) => {
-      const ev = e && e.detail;
-      if (!ev || ev.type !== 'capte' || !lotValide(ev.lot) || capteCoupe()) return;
-      const reste = resteADire(ev.lot, dit.current);
+    const prendre = (lot) => {
+      if (!lotValide(lot) || capteCoupe()) return;
+      const reste = resteADire(lot, dit.current);
       if (!reste) return;                       // déjà dit (une fois par lot)
       // Ce qui attend encore (feuille ouverte) se cumule par lot.
       const a = attente.current;
@@ -60,8 +59,13 @@ export default function CapteNotif({ feuilleOuverte = () => false, abonnerFeuill
       // Une rafale (plusieurs lectures rangées à la suite) : un seul toast, un instant après.
       setTimeout(montrer, 600);
     };
+    const surEvt = (e) => { const ev = e && e.detail; if (ev && ev.type === 'capte') prendre(ev.lot); };
+    // (3 déc., capte-en-direct) Ce que l'extension a capté AILLEURS (autre navigateur, ordinateur pendant que VRM est
+    // ouvert sur le téléphone) : le journal relu par ./FeuilleArrivee.jsx, un lot par compte, la même forme.
+    const surDirect = (e) => { const d = e && e.detail; for (const l of (d && Array.isArray(d.lots) ? d.lots : [])) prendre(l); };
     window.addEventListener('vrm:ext', surEvt);
-    return () => { window.removeEventListener('vrm:ext', surEvt); clearTimeout(minuteur.current); };
+    window.addEventListener('vrm:capte-direct', surDirect);
+    return () => { window.removeEventListener('vrm:ext', surEvt); window.removeEventListener('vrm:capte-direct', surDirect); clearTimeout(minuteur.current); };
   }, [montrer]);
   // Une feuille vient de se fermer : ce qui attendait passe maintenant (s'il n'a pas plus de 2 min).
   React.useEffect(() => {

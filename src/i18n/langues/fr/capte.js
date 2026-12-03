@@ -79,4 +79,5 @@ export default {
   "np.confirmer.ok": "Oui, négocier tout seul",
   "np.confirmer.annuler": "Annuler",
   "capte.arrivee.entete": {"one": "{n} nouveauté", "other": "{n} nouveautés"},
+  "capte.arrivee.enteteDepuis": {"one": "{n} nouveauté depuis {h}", "other": "{n} nouveautés depuis {h}"},
 };
