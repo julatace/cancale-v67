@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (3 déc., lot icones-minimales) Une seule famille d'icônes (grille 24, trait 1,5), le mot VRM net, marques des sites sobres.
+  { id: 'icones-minimales', date: '2026-12-03', titre: 'Des icônes plus nettes, partout', phrase: 'Une seule famille au trait fin, et le logo VRM net.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (3 déc., lot popups-beaux) docs/passation/2026-12-03-popups-beaux.md : chaque pop-up de l'app et de l'extension devient l'île
   // dynamique choisie par Julien (style 2 de la galerie) — une pilule noire en haut, une à la fois.
   { id: 'popups-ile', date: '2026-12-03', titre: 'Les pop-up en île dynamique', phrase: 'Une pilule noire en haut : photo, « Vendu », 80 €.', tab: 'journee', pour: 'tous', mode: 'tous' },
