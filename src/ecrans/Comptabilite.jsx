@@ -660,6 +660,7 @@ import { idsMarquePris, peutSupprimer, demandeSuppression, liensParMarque, suivi
 // le téléchargeaient à l'ouverture) — la même fonction, l'écriture partait déjà au tour suivant (setTimeout).
 import { deposerSuppressionDifferee } from '../agir/porte.js';
 import { bleamDe as bleamDeAuto } from '../reglagesAutoLigne.js';
+import { relierFusion } from '../natif/relier-anim.js';   // (3 déc., animations-voyage) « C'est la même paire » : l'aimant, après l'écriture
 // ⟦← App.jsx #39⟧
 // (11 nov., lot DJ8) Messages → Favoris & offres → « Offres auto » (src/OffresAuto.jsx).
 const OffresAuto = aLaDemande(() => import('../OffresAuto.jsx'));
@@ -33634,7 +33635,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           vendus={(()=>{ try { return new Set((load('vinted_annonces_vendues', []) || []).map(String)); } catch (_) { return null; } })()}
           caseDe={(x)=>rangementDuNum(x) || ''} cleNum={cleNum} proposer={proposerFusion}
           Photo={(src)=><PhotoVinted src={src} alt="" loading="lazy"/>} Feuille={SheetShell} Bouton={Bouton} Segmente={Segmente}
-          onFusionner={(res)=>{ setFusionDeux(null); gesteVrm(tr('atelier.fusion.faite'), res.ops, { [CLE_FUSIONS]: MAG_FUSIONS.poser }, null, 'fiches.fusion'); }}
+          onFusionner={(res, ap)=>{ const id = gesteVrm(tr('atelier.fusion.faite'), res.ops, { [CLE_FUSIONS]: MAG_FUSIONS.poser }, null, 'fiches.fusion'); relierFusion(ap, _gestes, id); setFusionDeux(null); }}
           onClose={()=>setFusionDeux(null)}/>
       )}
       {photosComptesOuvert && (

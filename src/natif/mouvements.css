@@ -46,3 +46,61 @@
   .ux-vide-hote .vrm-empty-actions { justify-content: center; }
   [data-parametres] { scroll-margin-top: calc(var(--n-haut-sur, 0px) + 56px); }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   (3 déc., lot animations-voyage) L'ARTICLE QUI VOYAGE (src/natif/voyage.js) et LES DEUX QUI SE RELIENT
+   (src/natif/relier-anim.js). Couches sans clic, au-dessus des feuilles (Z_CONFIRMATION 20000) et sous l'île (30500).
+   Neutre : la pilule NOIRE à anneau de 0,5 px (le « style F » à venir), cartes blanches, argent pour le fil. Aucune autre
+   couleur (le logo du site passe en blanc dans la pilule). Hors couche : rien d'autre ne doit gagner dessus.
+   Seuls transform et opacité bougent (WAAPI) ; ces règles ne posent que la forme.
+   ══════════════════════════════════════════════════════════════════════════ */
+.n-voy-zone, .n-lien-zone { position: fixed; inset: 0; z-index: 30400; pointer-events: none; contain: layout style;
+  --n-voy-carte: #FFFFFF; --n-voy-anneau: rgb(0 0 0 / .10); --n-voy-argent: #B9BEC6; --n-voy-argent-vif: #FFFFFF;
+  --n-voy-ombre-haute: 0 22px 44px -14px rgb(0 0 0 / .45), 0 2px 6px rgb(0 0 0 / .08); --n-voy-texte: #16181D;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter VRM", Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+:root[data-theme="dark"] .n-voy-zone, :root[data-theme="dark"] .n-lien-zone { --n-voy-carte: #2E3339; --n-voy-anneau: rgb(255 255 255 / .14); --n-voy-argent: #8E959E; --n-voy-texte: #F1F4F2;
+  --n-voy-ombre-haute: 0 24px 48px -12px rgb(0 0 0 / .8); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .n-voy-zone, :root:not([data-theme="light"]) .n-lien-zone { --n-voy-carte: #2E3339; --n-voy-anneau: rgb(255 255 255 / .14); --n-voy-argent: #8E959E; --n-voy-texte: #F1F4F2;
+  --n-voy-ombre-haute: 0 24px 48px -12px rgb(0 0 0 / .8); } }
+
+/* La rangée des pilules : sous l'île, centrée. */
+.n-voy-pilules { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 54px); left: 0; right: 0; display: flex; justify-content: center; gap: 8px; padding: 0 16px; }
+@media (min-width: 1024px) { .n-voy-pilules { left: var(--n-l-laterale, 240px); top: 60px; } }
+.n-voy-pilule { position: relative; display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 16px 0 6px; border-radius: 20px; background: #000; color: #fff;
+  box-shadow: 0 0 0 .5px rgb(255 255 255 / .16), 0 14px 30px -12px rgb(0 0 0 / .6); white-space: nowrap; will-change: transform, opacity; }
+.n-voy-pastille { position: relative; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 14px; overflow: hidden; background: rgb(255 255 255 / .12); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .18); }
+.n-voy-pastille .n-logo-site { background: #fff; }
+.n-voy-pastille-photo { width: 100%; height: 100%; object-fit: cover; display: block; }
+.n-voy-pilule-txt { display: flex; flex-direction: column; line-height: 1.15; }
+.n-voy-pilule-txt b { font-size: 13px; font-weight: 600; letter-spacing: -.01em; }
+.n-voy-pilule-sous { font-size: 11px; color: rgb(255 255 255 / .66); }
+.n-voy-bulle { position: absolute; top: calc(100% + 8px); left: 50%; width: max-content; max-width: min(320px, calc(100vw - 32px)); margin: 0; padding: 9px 12px; transform: translateX(-50%);
+  border-radius: 14px; background: #000; color: #fff; box-shadow: 0 0 0 .5px rgb(255 255 255 / .16); font-size: 12.5px; line-height: 1.35; white-space: normal; text-align: center; }
+.n-voy-bulle:empty { display: none; }
+.n-voy-bulle b { display: block; margin-top: 2px; font-weight: 600; }
+
+/* La carte : la vraie photo, la plaque du N°. Le contenant se place (transform), le corps se lève / tremble. */
+.n-voy-carte, .n-lien-carte { position: absolute; top: 0; left: 0; transform-origin: 50% 50%; will-change: transform, opacity; }
+.n-voy-corps, .n-lien-corps { position: relative; width: 100%; height: 100%; border-radius: 18px; background: var(--n-voy-carte); box-shadow: 0 0 0 .5px var(--n-voy-anneau); }
+.n-voy-halo { position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--n-voy-ombre-haute); opacity: .45; pointer-events: none; }
+.n-voy-photo, .n-lien-photo { position: absolute; inset: 3px; border-radius: 15px; overflow: hidden; background: linear-gradient(160deg, #E9EBEE, #D5D8DD); }
+.n-voy-photo img, .n-lien-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.n-voy-plaque { position: absolute; left: 8px; bottom: 8px; display: flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 11px; background: #000; color: #fff;
+  box-shadow: 0 0 0 .5px rgb(255 255 255 / .2); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.01em; white-space: nowrap; }
+/* Le fil « en route » : argent, une lueur qui passe doucement (transform seul, en boucle). */
+.n-voy-fil { position: absolute; top: 0; left: 0; width: 1px; overflow: hidden; transform-origin: 50% 0; background: linear-gradient(var(--n-voy-argent), transparent); }
+.n-voy-fil-lueur { position: absolute; left: 0; top: 0; width: 1px; height: 40%; background: linear-gradient(transparent, var(--n-voy-argent-vif), transparent); animation: n-voy-lueur 1.8s ease-in-out infinite; }
+@keyframes n-voy-lueur { from { transform: translateY(-100%); } to { transform: translateY(260%); } }
+
+/* Relier : deux cartes portrait (photo en haut, N° et titre dessous), le fil argent qui se trace, la phrase dessous. */
+.n-lien-scene { position: absolute; inset: 0; }
+.n-lien-photo { bottom: 42px; }
+.n-lien-bas { position: absolute; left: 8px; right: 8px; bottom: 9px; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.n-lien-bas .n-voy-plaque { position: static; flex: 0 0 auto; }
+.n-lien-titre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--n-voy-texte); opacity: .72; }
+.n-lien-fil { position: absolute; top: 0; left: 0; height: 1.5px; border-radius: 1px; transform-origin: 0 50%; background: linear-gradient(90deg, var(--n-voy-argent), var(--n-voy-argent-vif), var(--n-voy-argent)); opacity: 0; }
+.n-lien-mot { position: absolute; top: 0; left: 16px; right: 16px; width: fit-content; max-width: 340px; margin: 0 auto; box-sizing: border-box;
+  padding: 9px 14px; border-radius: 16px; background: #000; color: #fff; box-shadow: 0 0 0 .5px rgb(255 255 255 / .16); text-align: center; font-size: 13px; line-height: 1.35; opacity: 0; }
+.n-lien-mot:empty { display: none; }
+.n-lien-mot b { display: block; margin-top: 2px; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .n-voy-fil-lueur { animation: none; opacity: .6; } }
