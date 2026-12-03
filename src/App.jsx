@@ -1088,7 +1088,7 @@ import { lireAvecCopie, lireFamilleAvecCopie, SEL_VERSION, stockageApp, effacerC
 import MentionCopie from "./MentionCopie.jsx";
 import { publierNotifsNonLues, suivreNotifsNonLues, notifsNonLues } from "./notifsCompte.js";   // (22 nov. soir) la cloche ronde de l'en-tête d'Aujourd'hui
 import VeilleTempsReel from "./VeilleTempsReel.jsx";   // (11 nov., temps réel) ce que l'extension capte arrive sans recharger
-import { SEL_VEILLE } from "./tempsReel.js";
+import { requeteVeille } from "./tempsReel.js";
 import { lireSuivisSansQr, lireQrDeLigne } from "./suivisSansQr.js";
 import { rythme } from "./rythmeLectures.js";
 import { comptesARelire } from "./sondeVentes.js";
@@ -1945,7 +1945,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.510.0';
+const EXT_ATTENDUE = '5.517.0';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -7647,10 +7647,8 @@ const lireFamilleCopiee = async (famille, filtre, select) => {
 // Realtime n'est tenté que si la migration 040 est posée (`vrm_temps_reel()` répond `true`).
 const realtimeTempsReelPret = () => fetch(`${SUPABASE_URL}/rest/v1/rpc/vrm_temps_reel`, { headers: sbAuth(), cache: 'no-store' })
   .then((r) => (r.ok ? r.json() : null)).then((v) => v === true).catch(() => false);
-const lireVeilleTempsReel = (uid) => (x) => {
-  const q = `%22${encodeURIComponent(x)}%22`;
-  return lireTout(`owner=eq.${uid}&or=(updated_at.gt.${q},meta->>capturedAt.gt.${q},meta->>purgedAt.gt.${q})&select=${SEL_VEILLE}`).catch(() => null);
-};
+// (3 déc.) La requête vit dans src/tempsReel.js (`requeteVeille`) : elle lit aussi `updatedAt`/`at` (lignes Leboncoin, journal capté…).
+const lireVeilleTempsReel = (uid) => (x) => lireTout(requeteVeille(uid, x)).catch(() => null);
 
 // ── UNE LIGNE MOISSONNÉE N'EST TÉLÉCHARGÉE QU'UNE FOIS ────────────────────
 // Mesuré au chronomètre : au démarrage, l'app demandait 24 fois les lignes
