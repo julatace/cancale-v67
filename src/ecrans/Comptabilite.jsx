@@ -27925,7 +27925,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const p = idsPoints && l._lieu ? idsPoints.get(l.cle) : null;
               if (!p || p.inconnu) return l;
               const point = { cle: p.cle, nom: p.nom || p.rue || l._lieu.nom, adresse: p.adresse || l._lieu.adresse, rue: p.rue, cp: p.cp, ville: p.ville, pointId: p.pointId, horaires: l._lieu.horaires,
-                consigne: l._lieu.sorte === 'consigne', conflit: l._lieu.conflit, transporteur: l.transporteur };
+                consigne: l._lieu.sorte === 'consigne', conflit: l._lieu.conflit, transporteur: l.transporteur && !l.transporteur.raison ? l.transporteur : null };   // « pas encore dit » ne nomme pas le point
               libellesPoints.set(p.cle, [point.nom, [p.rue, p.cp || p.ville].filter(Boolean).join(', ')].filter(Boolean).join(' · '));   // l'adresse dans la puce : trois « Super U » ne se confondent pas
               return { ...l, point, champs: { ...l.champs, point: p.cle } };
             }) : lignesBrutes;

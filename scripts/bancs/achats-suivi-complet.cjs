@@ -143,8 +143,10 @@ const relevePR = (sel) => {
         await pg.waitForTimeout(400);
         await pg.screenshot({ path: path.join(SHOTS, `tableau-${W}-${th}.png`) });
       } else {
-        const trouve = async (tx) => { for (let i = 0; i < 30; i++) { const okk = await pg.evaluate((t) => { const e = document.querySelector(`.vrm-buy-row[data-achat-tx="${t}"]`); if (e) { e.scrollIntoView({ block: 'center' }); return true; } window.scrollBy(0, 600); document.querySelectorAll('*').forEach((x) => { if (x.scrollHeight > x.clientHeight + 50 && /(auto|scroll)/.test(getComputedStyle(x).overflowY)) x.scrollTop += 600; }); return false; }, tx); if (okk) return true; await pg.waitForTimeout(250); } return false; };
-        const ligne = (tx) => pg.evaluate((t) => { const e = document.querySelector(`.vrm-buy-row[data-achat-tx="${t}"]`); const q = e && e.querySelector('[data-achat-transporteur]'); return q ? { cle: q.getAttribute('data-achat-transporteur'), raison: q.getAttribute('data-achat-transporteur-raison'), txt: q.textContent.replace(/\s+/g, ' ').trim(), logo: !!q.querySelector('svg') } : null; }, tx);
+        // (3 déc., train) Depuis #1664 (« Achats comme Kops ») le téléphone montre une CARTE par achat (`.ak-carte-tel`) : on y lit
+        // le même transporteur et la même raison (la rangée d'avant reste acceptée).
+        const trouve = async (tx) => { for (let i = 0; i < 30; i++) { const okk = await pg.evaluate((t) => { const e = document.querySelector(`.ak-carte-tel[data-achat-tx="${t}"], .vrm-buy-row[data-achat-tx="${t}"]`); if (e) { e.scrollIntoView({ block: 'center' }); return true; } window.scrollBy(0, 600); document.querySelectorAll('*').forEach((x) => { if (x.scrollHeight > x.clientHeight + 50 && /(auto|scroll)/.test(getComputedStyle(x).overflowY)) x.scrollTop += 600; }); return false; }, tx); if (okk) return true; await pg.waitForTimeout(250); } return false; };
+        const ligne = (tx) => pg.evaluate((t) => { const e = document.querySelector(`.ak-carte-tel[data-achat-tx="${t}"], .vrm-buy-row[data-achat-tx="${t}"]`); const q = e && e.querySelector('[data-achat-transporteur]'); return q ? { cle: q.getAttribute('data-achat-transporteur'), raison: q.getAttribute('data-achat-transporteur-raison'), txt: q.textContent.replace(/\s+/g, ' ').trim(), logo: !!q.querySelector('svg') } : null; }, tx);
         const R = {};
         for (const k of ['brt', 'seur', 'rien', 'paye', 'pro']) { await trouve(String(A[k].tx)); R[k] = await ligne(String(A[k].tx)); }
         dit(R.brt && R.brt.cle === 'brt' && R.brt.logo && R.seur && R.seur.cle === 'seur', `C2 tél. : BRT et SEUR sur la rangée (« ${R.brt && R.brt.txt} »)`, R);
@@ -152,7 +154,7 @@ const relevePR = (sel) => {
         dit(R.pro && !/PRO-CARRIER/i.test(R.pro.txt), 'C2 tél. : « PRO-CARRIER » jamais écrit', R.pro);
         const deb = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         dit(deb <= 0, `tél. : aucun défilement horizontal (${deb})`);
-        await pg.evaluate((t) => { const e = document.querySelector(`.vrm-buy-row[data-achat-tx="${t}"]`); if (e) e.scrollIntoView({ block: 'center' }); }, String(A.rien.tx));
+        await pg.evaluate((t) => { const e = document.querySelector(`.ak-carte-tel[data-achat-tx="${t}"], .vrm-buy-row[data-achat-tx="${t}"]`); if (e) e.scrollIntoView({ block: 'center' }); }, String(A.rien.tx));
         await pg.waitForTimeout(300);
         await pg.screenshot({ path: path.join(SHOTS, `rangees-${W}-${th}.png`) });
       }

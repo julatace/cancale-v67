@@ -130,11 +130,12 @@ const jourCourtMs = (ms) => { try { return ms != null ? new Date(ms).toLocaleDat
 function CelluleTransporteur({ l }) {
   if (!(l.transporteur && l.transporteur.nom) && !l.suivi) return <Manque l={l}/>;
   return (
-    <span className="ak-transp" data-achat-transporteur={(l.transporteur && l.transporteur.cle) || ''}>
-      {/* (1er déc., achats-suivi-complet) « Pas encore dit » (pictogramme neutre) porte SA raison en infobulle — jamais un transporteur deviné. */}
-      {l.transporteur && l.transporteur.nom ? <span className={'n-tt-transporteur' + (l.transporteur.raison ? ' is-pas-dit' : '')} data-achat-transporteur-raison={l.transporteur.raison || undefined}
+    // (1er déc., achats-suivi-complet) « Pas encore dit » (pictogramme neutre) porte SA raison en infobulle — jamais un transporteur
+    // deviné ; sans n° de suivi, le « — » dit pourquoi (`Manque`) sous le transporteur.
+    <span className="ak-transp" data-achat-transporteur={(l.transporteur && l.transporteur.cle) || ''} data-achat-transporteur-raison={(l.transporteur && l.transporteur.raison) || undefined}>
+      {l.transporteur && l.transporteur.nom ? <span className={'n-tt-transporteur' + (l.transporteur.raison ? ' is-pas-dit' : '')}
         title={l.transporteur.raison ? tr('asc.raison.' + l.transporteur.raison) : undefined}>{l.transporteur.logo}<span>{l.transporteur.nom}</span></span> : null}
-      {l.suivi ? <NumeroSuivi suivi={l.suivi}/> : null}
+      {l.suivi ? <NumeroSuivi suivi={l.suivi}/> : <Manque l={l}/>}
     </span>
   );
 }
@@ -187,7 +188,8 @@ function CarteTel({ l, x, onCode, onSuivi, Icon }) {
       <span className="ak-ct-puces">
         <span className="n-tt-etiquette" data-tt-ton={l.statut === 'retirer' ? 'accent' : l.statut === 'arrive' ? 'vert' : l.statut === 'route' ? 'teal' : 'neutre'} title={l.statutTitre || undefined}>{l.statutLibelle}</span>
         <AnneauDelai d={l.delai}/>
-        {l.transporteur && l.transporteur.nom ? <span className="ak-ct-transp">{l.transporteur.logo}<span>{l.transporteur.nom}</span></span> : null}
+        {l.transporteur && l.transporteur.nom ? <span className={'ak-ct-transp' + (l.transporteur.raison ? ' is-pas-dit' : '')} data-achat-transporteur={l.transporteur.cle || ''}
+          data-achat-transporteur-raison={l.transporteur.raison || undefined} title={l.transporteur.raison ? tr('asc.raison.' + l.transporteur.raison) : undefined}>{l.transporteur.logo}<span>{l.transporteur.nom}</span></span> : null}
         {l.t != null ? <span className="ak-ct-date">{jourCourtMs(l.t)}</span> : null}
       </span>
       {l.statut === 'retirer' || l.suivi || (l.point && !(l.groupe && l.groupe.sorte === 'point' && l.groupe.point)) ? (
