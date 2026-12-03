@@ -55,3 +55,24 @@ pas ; à l'ordinateur elle reste hors du menu du tableau. Qui le sait :
 ## 4. Geste de Julien
 
 Aucun.
+
+## 5. Reprise du 3 déc. (revue du coordinateur, puis « Île dynamique »)
+
+- **Moins de texte** : une phrase visible par bloc (≤ 8 mots, mesurée par le banc), la phrase entière sous « Pourquoi ? ».
+- **Grille compacte** : une pilule noire par geste (Prix, Écrire, Retirer, Republier), trois puces de site dedans
+  (`data-gp-cellule` = `action` · `eteint` (pâlie + cadenas, `data-gp-raison`) · `pas-sur` (tiret)). Toucher la pilule ouvre
+  SA feuille (île noire qui monte au ressort, `n-feuille-ile` dans `src/natif/ile.css`) : une rangée par site, raison courte,
+  phrase entière sous « Pourquoi ? », « pas sur » au pied.
+- **Bandeau** : ≥ 2 cases d'un site éteintes par la porte pour la MÊME raison ⇒ un bandeau (`bandeauxPartout`, `src/gestesSites.js`)
+  avec UN geste (Ouvrir Vinted / Ouvrir Leboncoin / Régler l'extension / Relier eBay) ; les puces restent pâlies, la raison gardée.
+- **Prix** : la feuille existante (`PrixPartout`) en île ; lignes courtes (`pp.court.*`), le long sous « Pourquoi ? » ; coches
+  neutres (aucun vert) ; le bouton dit ce qui partira (« Appliquer sur 3 sites » / « Appliquer sur eBay ») et une ligne
+  « Vinted, Leboncoin : par l'extension, un site à la fois » quand une part passe par la file (`envoyerGeste`, porte relue
+  au geste, `gardePrix` inchangé). Dans l'île, `--n-plein` = perle #F4F4F5, texte noir (jamais le vert de la nuit).
+  Vinted exige le format appris de l'annonce (`vrm_vinted_modele`), Leboncoin / Vestiaire la recette apprise : sans eux la
+  rangée le dit en une ligne.
+- **« Sur les sites »** : une lecture ratée de la fiche (`lireExtraFiche` rejetée) dit « — pas lu », plus « lecture en cours »
+  sans fin ; la pastille Leboncoin coupée à 390 passe à la ligne (`.n-ad-puces.n-fp`).
+- **Preuves** : `audit-gestes-sites.cjs` 34 contrôles, 18 mutations qui rougissent, rouge sur `origin/main`.
+  Banc `gestes-partout.cjs` : G deux fois (DÉCONNECTÉ, puis CONNECTÉ : ligne `presence_*` avec Vinted + Leboncoin, eBay
+  relié par la route `status`, format et recette appris) à 390/1512 clair/sombre, R (« pas lu »), L (filtre retenu).
