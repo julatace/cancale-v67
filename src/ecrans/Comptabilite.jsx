@@ -15694,7 +15694,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       let num = numeroReprenable(numVentesParIdentite.parItem[String(it.id)])
              || numeroReprenable(pk && numVentesParIdentite.parPhoto[pk])
              || null;
-      if (ecritOn) {
+      // (1er déc., ext. 5.480 `importerphotos`) L'ANNONCE PUBLIÉE DANS L'ONGLET OÙ SON DOSSIER A ÉTÉ IMPORTÉ (l'extension l'a
+      // reliée par l'identifiant que Vinted rend et les photos envoyées — `par: 'import'`) : le N° DU DOSSIER, même quand il
+      // numérote lui-même (c'est SON dossier, pas un N° neuf) ; jamais s'il est déjà porté par une autre annonce.
+      const impEA = reservesNum.importParItem ? reservesNum.importParItem[String(it.id)] : null;
+      if (!num && impEA && !Object.keys(nextNum).some((k) => k !== String(it.id) && nextNum[k] && cleNum(nextNum[k].numero) === cleNum(impEA.numero))) num = impEA.numero;
+      const parImport = !!(impEA && num && cleNum(num) === cleNum(impEA.numero));
+      if (ecritOn && !parImport) {
         const dec = decisionEcrite({ lecture: lectureEcriteVinted(it), ident: num || numeroReprenable(pk && byPhoto[pk]) || '', reprenable: (k) => !!numeroReprenable(k) });
         if (!dec) continue;
         const n = dec.numero;
@@ -15753,6 +15759,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       }
       if (!num) num = prochainLibre(taken, takenK, prefNum);
       nextNum[it.id] = { ...(cur || {}), numero: String(num), title: it.title, photo: it.photo || null, photoK: pk || (cur && cur.photoK) || null, price: it.price ?? null, size: it.size ?? (cur && cur.size) ?? null, accountId: it._acc?.vinted_user_id, numberedAt: (cur && cur.numberedAt) || new Date().toISOString(), auto: true };
+      if (parImport) nextNum[it.id] = { ...nextNum[it.id], auto: false, enAttente: { fiche: String(impEA.fiche), par: 'import', at: new Date().toISOString() } };
       if (eaDec && eaDec.action === 'relier' && cleNum(num) === cleNum(eaDec.numero)) { const at = new Date().toISOString(); nextNum[it.id] = { ...nextNum[it.id], auto: false, enAttente: { fiche: String(eaDec.fiche.id), par: eaDec.par, at },
         // (29 nov., en-attente-3) La reprise d'une annonce d'un compte bloqué EST sa recréation (identité de la fiche) : le
         // même carton, jamais renuméroté (`doublonsAReattribuer` épargne une annonce et sa recréation).
