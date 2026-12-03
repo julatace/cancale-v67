@@ -130,7 +130,7 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (c) =
   let r = await appeler({ action: 'serveur', evenements: [msg()] });
   dit(r.code === 200 && pushes.length === 1, 'R1a 200 et UNE notification', JSON.stringify([r.code, r.corps, pushes.length]));
   const p1 = pushes[0] || {};
-  dit(p1.title === 'Message de @leo_x', 'R1b titre « Message de @leo_x »', p1.title);
+  dit(p1.title === 'Nouveau message de @leo_x', 'R1b titre « Nouveau message de @leo_x »', p1.title);
   dit(/^Bonjour ! Est-ce que la paire taille grand ou normal \? /.test(p1.body || '') && /… · compte shop_a · Adidas Samba$/.test(p1.body || ''),
     'R1c corps = le TEXTE de l’acheteur coupé proprement (« … ») · « compte shop_a » · l’article', p1.body);
   { const t = String(p1.body || '').split(' · ')[0]; const tete = t.replace(/…$/, ''); dit(/…$/.test(t) && texteLong.startsWith(tete + ' ') && String(p1.body || '').length <= 90, 'R1d coupé à un espace (jamais au milieu d’un mot), le tout tient en 90 caractères', JSON.stringify([t, String(p1.body || '').length])); }
@@ -156,7 +156,7 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (c) =
   prepare();
   r = await appeler({ action: 'serveur', evenements: [{ s: 'offre', c: '111', conv: '7002', oid: '8001' }] });
   const p4 = pushes[0] || {};
-  dit(pushes.length === 1 && p4.title === 'Offre 45 € sur Adidas Samba' && p4.body === 'compte shop_a · @julie_92 · Répondre', 'R4a « Offre 45 € sur Adidas Samba » · « compte shop_a · @julie_92 · Répondre »', JSON.stringify([p4.title, p4.body]));
+  dit(pushes.length === 1 && p4.title === 'Nouvelle offre : 45 €' && p4.body === 'De @julie_92 pour Adidas Samba (compte shop_a)', 'R4a (3 déc., « comme Vinted ») « Nouvelle offre : 45 € » · « De @julie_92 pour Adidas Samba (compte shop_a) »', JSON.stringify([p4.title, p4.body]));
   dit(/cible=offre/.test(p4.url || '') && /conv=7002/.test(p4.url || ''), 'R4b le toucher ouvre l’offre dans SA conversation', p4.url);
   dit(((get('push_dedup') || {}).keys || []).includes('offer-capte-vinted-8001'), 'R4c la clé de la voie « capte » : l’une des deux se tait');
 
