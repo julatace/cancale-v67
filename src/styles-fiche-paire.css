@@ -182,7 +182,7 @@
 .vrm-fp .vrm-fp-heros .vrm-fp-titre { font-size: var(--d-t-17, 17px); font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .vrm-fp .vrm-fp-heros-ctx { font-size: var(--d-t-13, 13px); font-weight: 600; color: var(--d-gris, #6E6E73); }
 .vrm-fp .vrm-fp-heros-prix { font-size: var(--d-t-22, 22px); font-weight: 700; letter-spacing: -.016em; font-variant-numeric: tabular-nums; color: var(--d-encre, #1D1D1F); }
-.vrm-fp-silhouette { width: 44px; height: 28px; opacity: .7; }
+
 @media (min-width: 700px) { .vrm-fp .vrm-fp-heros .vrm-fp-heros-photo { width: 96px; height: 96px; } }
 
 /* Les chiffres : une bande (pas de cartes) ; un chiffre qui manque n'est pas une case « — » :

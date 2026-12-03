@@ -172,3 +172,8 @@
     html body .vrm-app-shell .vrm-main .vrm-etat-lecture { margin-inline-end: 56px !important; }
   }
 }
+
+/* (3 déc.) Julien : aucun dessin de chaussure. « Rien à faire » de Ma journée : une coche discrète, pas d'illustration. */
+@layer vrm-vintex {
+  html body .vrm-app-shell .vrm-main .vrm-vide-coche { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 40px !important; height: 40px !important; border-radius: 50% !important; background: var(--n-carte-2, rgb(0 0 0 / .05)) !important; color: var(--n-encre-2, currentColor) !important; margin-bottom: 4px !important; }
+}
