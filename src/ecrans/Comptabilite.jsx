@@ -14,7 +14,7 @@ import { photosEnDouble, numerosEnExemplaires, CLE_PHOTO_DOUBLE_NON } from '../p
 import OffresSansReponseListe from '../natif/ecrans/OffresSansReponse.jsx';
 import { BoutonExtension, RangeeExtension, FeuilleExtension } from '../BoutonExtension.jsx';
 import { ComposerReponse, GestesOffreVinted, GesteFaireOffreVinted, BadgeLectureSeule, remplirReponse, texteRaison as texteRaisonAgir, issueTexte as issueTexteAgir, BandeauLectureSeule, SiAgir, idBandeau, OffreTrancheeIci } from '../agir/Agir.jsx';
-import { MiniaturePaire } from '../messages/MiniaturePaire.jsx';   // (3 déc., messages-beaux 2) la photo de l'annonce, sinon une silhouette de basket
+import { MiniatureArticle } from '../messages/MiniatureArticle.jsx';   // (3 déc., messages-beaux 2) la photo de l'annonce, sinon le glyphe « image » (aucun objet dessiné)
 import { CarteOffre } from '../agir/CarteOffre.jsx';   // (24 nov., lot messages-pro) la carte d'offre du fil
 import { republierDansApp, envoyerSerie, usePeutAgir as usePeutAgirC, agirOuPanneau as agirOuPanneauC, agirMaintenant as agirMaintenantC, envoyerGeste as envoyerGesteC } from '../agir/porte.js';
 // (24 nov., lot agir-tout) — (29 nov., aujourdhui-leger) la feuille de baisse en série se charge quand elle s'ouvre.
@@ -22561,7 +22561,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   sait pas n'est pas écrit. */}
               {!openConv.loading && !openConv.error && (()=>{ const pc = paireDeConv(String(openConv.acc?.vinted_user_id||''), openConv.convId, openConv.conversation); if (!pc || !(pc.titre || pc.prix!=null || pc.num || pc.etat)) return null; const fc = ficheDeConv(pc, openConv.acc); const ligne=[pc.prix!=null?prix(pc.prix,pc.devise):null,fc&&fc.mini!=null?tr('egalite.mini',{p:prix(fc.mini,'EUR')}):null,'Vinted',accName(openConv.acc)||null,fc&&fc.rangement].filter(Boolean); return (
                 <div className="vrm-chat-paire" data-fil-paire={pc.item!=null?String(pc.item):''} data-fil-num={pc.num||undefined} data-fil-prix={pc.prix!=null?String(pc.prix):undefined} data-fil-etat={pc.etat?pc.etat.k:undefined} style={{background:C.card,border:`1px solid ${C.border}`}}>
-                  <MiniaturePaire photo={pc.photo||(fc&&fc.photo)||null} Photo={PhotoVinted} className="vrm-chat-paire-ph"/>
+                  <MiniatureArticle photo={pc.photo||(fc&&fc.photo)||null} Photo={PhotoVinted} className="vrm-chat-paire-ph"/>
                   <div className="vrm-chat-paire-t">
                     {pc.titre && <div className="vrm-chat-paire-n" style={{color:C.text}}>{pc.titre}{fc&&fc.taille&&!String(pc.titre||'').trim().endsWith(String(fc.taille))?<span data-fil-taille=""> · {fc.taille}</span>:null}</div>}
                     <div className="vrm-chat-paire-l" style={{color:C.muted}}>

@@ -17,7 +17,7 @@
 //    F1 en-tête : UNE ligne de pseudo (« … » si long, jamais coupé au milieu du mot), le sous-titre sur une ligne, en-tête
 //       ≤ 64 px au téléphone ; « Masquer » et l'actualisation en icônes rondes (aucun mot « Masquer » visible), 44 px
 //    F2 la carte de l'article ne RECOUVRE aucune bulle (ni fixée par-dessus le fil, ni chevauchée)
-//    F3 la miniature de l'article montre la PHOTO de l'annonce (par identité) ; sans photo, une icône de basket, jamais un
+//    F3 la miniature de l'article montre la PHOTO de l'annonce (par identité) ; sans photo, le glyphe « image » (cadre photo), jamais un objet dessiné ni un
 //       carré vide
 //    F4 après « Offre acceptée » (ligne « fait »), plus aucune ligne « En attente » pour CETTE offre dans le fil ; tant que le
 //       geste n'est pas fait, rien n'est changé
@@ -32,7 +32,7 @@
 //    F1 en-tête : UNE ligne de pseudo (« … » si long, jamais coupé au milieu du mot), le sous-titre sur une ligne, en-tête
 //       ≤ 64 px au téléphone ; « Masquer » et l'actualisation en icônes rondes (aucun mot « Masquer » visible), 44 px
 //    F2 la carte de l'article ne RECOUVRE aucune bulle (ni fixée par-dessus le fil, ni chevauchée)
-//    F3 la miniature de l'article montre la PHOTO de l'annonce (par identité) ; sans photo, une icône de basket, jamais un
+//    F3 la miniature de l'article montre la PHOTO de l'annonce (par identité) ; sans photo, le glyphe « image » (cadre photo), jamais un objet dessiné ni un
 //       carré vide
 //    F4 après « Offre acceptée » (ligne « fait »), plus aucune ligne « En attente » pour CETTE offre dans le fil ; tant que le
 //       geste n'est pas fait, rien n'est changé
@@ -66,7 +66,7 @@ const regles = () => HOTES.map((h) => `MAP ${h} 127.0.0.1:${PORT}`).concat(['MAP
 const U = { id: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'vendeur@exemple.test', mdp: 'bon-mot-de-passe' };
 const A = '41000001';
 const C1 = '7300001', TX1 = '8800001', OID1 = '9900001', ITEM1 = 91010001;
-const C3 = '7300003', TX3 = '8800003', ITEM3 = 91010003;   // (2e passe) une paire SANS photo : la silhouette, jamais un carré vide
+const C3 = '7300003', TX3 = '8800003', ITEM3 = 91010003;   // (2e passe) un article SANS photo : le glyphe « image » du jeu commun, jamais un carré vide ni un objet dessiné
 const AV = (n) => `https://images1.vinted.net/t/av-${n}/f800/profil.jpeg?s=banc`;
 const NUMEROS = { [String(ITEM1)]: { numero: '124', min: '60', buyPrice: '40' } };
 const VERSION = '5.513.0';
@@ -129,10 +129,10 @@ async function contexte(nav, { mobile, sombre }) {
     body: '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="#8E969F"/><circle cx="48" cy="38" r="18" fill="#fff" opacity=".85"/><rect x="18" y="62" width="60" height="30" rx="15" fill="#fff" opacity=".85"/></svg>' }));
   // F3 : la photo de l'annonce (inventée) — une forme colorée, pour prouver qu'elle s'affiche dans la carte de l'article.
   await ctx.route(new RegExp('images1\\.vinted\\.net/t/' + ITEM1 + '/'), (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' },
-    body: '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><rect width="240" height="240" fill="#D9DDE2"/><path d="M30 150 L40 95 Q60 90 80 104 L120 120 Q170 128 205 150 Q214 160 205 170 L40 172 Q28 168 30 150Z" fill="#1E2227"/><rect x="34" y="168" width="176" height="12" rx="6" fill="#F4F5F7"/></svg>' }));
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><rect width="240" height="240" fill="#D9DDE2"/><rect x="40" y="40" width="160" height="160" rx="20" fill="#7A828C"/><circle cx="120" cy="120" r="42" fill="#C9CED4"/></svg>' }));
   // F3 : la photo de l'annonce (inventée) — une forme colorée, pour prouver qu'elle s'affiche dans la carte de l'article.
   await ctx.route(new RegExp('images1\\.vinted\\.net/t/' + ITEM1 + '/'), (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' },
-    body: '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><rect width="240" height="240" fill="#D9DDE2"/><path d="M30 150 L40 95 Q60 90 80 104 L120 120 Q170 128 205 150 Q214 160 205 170 L40 172 Q28 168 30 150Z" fill="#1E2227"/><rect x="34" y="168" width="176" height="12" rx="6" fill="#F4F5F7"/></svg>' }));
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><rect width="240" height="240" fill="#D9DDE2"/><rect x="40" y="40" width="160" height="160" rx="20" fill="#7A828C"/><circle cx="120" cy="120" r="42" fill="#C9CED4"/></svg>' }));
   const s = M.ouvrir(M.USERS.get(U.email));
   const convs = {};
   for (const r of M.st.tables.app_data) { const m = /^harvest_(\d+)_conv_(\d+)$/.exec(r.id); if (m) convs[m[2]] = r.data.payload.conversation; }
@@ -295,8 +295,8 @@ const mesuresListe = (communes) => {
       dit(lea && lea.nonlu && lea.point && lea.offre === '70' && lea.badge && /taille grand/i.test(lea.apercu), `${nom} L1 non lu = point ; l'offre en BADGE, l'aperçu du dernier message gardé`, JSON.stringify(lea));
       await ouvrirFil(pg, C3);
       const sans = await attendreQue(pg, () => { const ph = document.querySelector('.vrm-chat-panel .vrm-chat-paire .vrm-chat-paire-ph'); if (!ph) return null;
-        const r = ph.getBoundingClientRect(); return { svg: !!ph.querySelector('svg[data-paire-silhouette]'), img: !!ph.querySelector('img'), w: Math.round(r.width), h: Math.round(r.height) }; }, null, 15000);
-      dit(sans && sans.svg && !sans.img && sans.w >= 40, `${nom} F3 sans photo : une silhouette de basket, jamais un carré vide`, JSON.stringify(sans));
+        const r = ph.getBoundingClientRect(); return { glyphe: !!ph.querySelector('[data-n-glyphe="image"] svg'), objet: !!ph.querySelector('[data-paire-silhouette], .vrm-mb-silhouette'), fond: getComputedStyle(ph).backgroundColor, img: !!ph.querySelector('img'), w: Math.round(r.width), h: Math.round(r.height) }; }, null, 15000);
+      dit(sans && sans.glyphe && !sans.objet && !sans.img && sans.w >= 40, `${nom} F3 sans photo : le glyphe « image » (cadre photo), jamais un carré vide ni une chaussure dessinée`, JSON.stringify(sans));
       await photo(pg, `sans-photo-${nom}`);
       await pg.click('.vrm-chat-panel .vrm-chat-back').catch(() => {});
       await attendre(800);

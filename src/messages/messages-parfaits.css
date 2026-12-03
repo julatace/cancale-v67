@@ -232,6 +232,9 @@
   :root:root body .vrm-chat-panel .vrm-mb-miniature { grid-area: ph !important; display: grid !important; place-items: center !important; width: 44px !important; height: 44px !important; margin: 0 !important;
     border-radius: 12px !important; overflow: hidden !important; background: var(--mb-carte-2) !important; color: var(--mb-gris) !important; }
   :root:root body .vrm-chat-panel .vrm-mb-miniature img { width: 44px !important; height: 44px !important; object-fit: cover !important; border-radius: 0 !important; display: block !important; }
+  /* sans photo : le glyphe « image » du jeu commun, gris sur le ton de la carte — aucun objet dessiné (on vend de tout) */
+  :root:root body .vrm-chat-panel .vrm-mb-miniature .vrm-mb-repli { display: grid !important; place-items: center !important; color: var(--mb-gris) !important; }
+  :root:root body .vrm-chat-panel .vrm-mb-miniature .vrm-mb-repli svg { display: block !important; width: 20px !important; height: 20px !important; }
   :root:root body .vrm-chat-panel > .vrm-chat-history.vrm-chat-history { padding-top: 0 !important; }
   /* le fondu : une bande collée en haut du fil — ce qui défile s'efface sous l'article, jamais coupé net ni recouvert */
   :root:root body .vrm-chat-panel > .vrm-chat-history.vrm-chat-history::before { content: '' !important; position: sticky !important; top: 0 !important; z-index: 2 !important; display: block !important;
