@@ -216,8 +216,10 @@ if (require.main === module) (async () => {
         if (r.ecart && r.ecart.v === '0') dit(!/hausse/.test(r.ecart.cls) && !/[▲▼↑↗]/.test(r.ecart.txt) && !r.ecart.vert, 'Z ±0 % sans flèche ni couleur de hausse', r.ecart);
         dit(r.sites === 0, 'S « Par site » absent avec un seul site', { sites: r.sites, nSites: r.nSites });
         dit(!r.doubles.length, 'D aucun montant écrit deux fois', r.doubles);
-        const manque = Object.entries(r.gestes).filter(([, v]) => !v).map(([k]) => k);
+        // (3 déc., décision de Julien) La carte « N° à écrire » est RETIRÉE d'Aujourd'hui : son « C'est écrit » ne doit plus y être.
+        const manque = Object.entries(r.gestes).filter(([k, v]) => k !== 'ecrit' && !v).map(([k]) => k);
         dit(!manque.length, 'G chaque geste est là', manque);
+        dit(!r.gestes.ecrit, 'G plus de « C’est écrit » des N° à écrire (carte retirée le 3 déc.)', r.gestes.ecrit);
         const pa = r.pause; const heureAt = pa && pa.at > 0 ? new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(new Date(pa.at)) : '?';
         dit(!!pa && pa.titreVu && pa.titreMots >= 3, 'P le titre de la carte « Tout arrêter » se voit et dit ce qui est arrêté (≥ 3 mots, plus « En pause » seul)', pa);
         dit(!!pa && pa.ligneVue && pa.ligneMots >= 4 && ['offres', 'favoris', 'republications'].every((q) => pa.quoi.includes(q)), 'P la ligne VUE nomme ce qui ne part plus (offres, favoris, republications)', pa);

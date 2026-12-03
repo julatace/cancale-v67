@@ -74,6 +74,7 @@ export default {
   "et.case.vendue": "Venduto",
   "et.libre": "Posto libero — ripiano {r}, posto {c}",
   "et.ou": "ripiano {r}, posto {c}",
+  "et.colonnes": "Posti da {a} a {b}",
   "et.etage": "Ripiano {r}",
   "cap.aCote": "Accanto · il vano tiene {n} articoli",
   "cap.aCoteDe": "Accanto a {nums}.",

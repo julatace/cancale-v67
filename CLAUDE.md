@@ -236,8 +236,8 @@ aucun mot de modèle commun écarte la suggestion).
   reçoit un ; (b) ⚠️ **les doublons se règlent seuls (décision de Julien du
   20 oct.)** : `doublonsAReattribuer` — une vente à poster garde le N°, sinon le N°
   saisi à la main puis le plus ancien ; garage ou vente annulée en jeu ⇒ rien n'est
-  deviné ; « pas su » ne change rien ; la liste « nouveaux numéros à écrire sur tes
-  cartons » reste jusqu'à « C'est écrit » ; (c) une paire **republiée** garde le N°
+  deviné ; « pas su » ne change rien ; 3 déc. : la carte « numéros à écrire » est
+  retirée d'Aujourd'hui et du Stock, décision de Julien ; (c) une paire **republiée** garde le N°
   de l'ancienne (`src/repriseNumero.js`, par identité).
 - **Deux paires présentes sous le même numéro** est le seul risque irréversible :
   c'est le seul endroit où le **rouge** est justifié.
@@ -489,8 +489,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **3 déc. · Stock juste** : une annonce PROUVÉE vendue (vente lue, e-mail relié, « Vendue ») n'est plus présente ni à ranger (`src/stockPreuvesVente.js`) ; carte « N° à écrire » retirée ; meuble recadré. `2026-12-03-stock-juste.md`. Geste : aucun.
 - **3 déc. · Tous les pop-up en île dynamique, ext. 5.519.0** (Julien : « applique à tout ») : une file, une pilule noire en haut (`src/natif/Ile.jsx`, `ile.js`) ; extension `VRM_UI.ile`. `2026-12-03-popups-beaux.md` §Île. Geste : installer 5.519.0.
-- **3 déc. · Messages beaux, ext. 5.518.0** (`distanceonglet`) : un message envoyé de VRM part sans onglet Vinted ouvert (l'extension le rouvre, compte du cookie seulement), état sous la bulle, notifications simples. `2026-12-03-messages-beaux.md`. Geste : installer 5.518.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

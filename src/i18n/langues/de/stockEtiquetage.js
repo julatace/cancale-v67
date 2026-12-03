@@ -74,6 +74,7 @@ export default {
   "et.case.vendue": "Verkauft",
   "et.libre": "Freier Platz — Fach {r}, Platz {c}",
   "et.ou": "Fach {r}, Platz {c}",
+  "et.colonnes": "Plätze {a} bis {b}",
   "et.etage": "Fach {r}",
   "cap.aCote": "Daneben · das Fach fasst {n} Artikel",
   "cap.aCoteDe": "Neben {nums}.",

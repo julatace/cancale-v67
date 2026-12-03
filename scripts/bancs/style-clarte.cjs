@@ -93,7 +93,8 @@ async function journee(nav, b, W, sombre) {
       const nn = await pg.evaluate(() => { const c = document.querySelector('[data-numeros-a-ecrire-journee]'); const a = document.querySelector('.n-actions-rondes'); const k = document.querySelector('[data-n-colis-duo]');
         const y = (e) => (e ? Math.round(e.getBoundingClientRect().top) : null);
         return { carte: !!c, n: c ? c.getAttribute('data-numeros-a-ecrire-journee') : null, ordre: c && a && k ? (innerWidth < 600 ? y(a) < y(k) && y(k) < y(c) : y(a) < y(c) && y(c) < y(k)) : null, flotte: !!document.querySelector('[data-toast-numeros] .n-toast') }; });
-      dit(nn.carte && nn.ordre && !nn.flotte, `C14 ${t} : les N° neufs = une carte en ligne (ordinateur : entre les gestes et Colis ; téléphone : après Colis), aucun toast flottant`, nn);
+      // (3 déc., décision de Julien) La carte « N° à écrire » est RETIRÉE d'Aujourd'hui : plus de carte, toujours aucun toast posé d'office.
+      dit(!nn.carte && !nn.flotte, `C14 ${t} : plus de carte « N° à écrire » dans Aujourd'hui (retirée le 3 déc.), aucun toast flottant`, nn);
       await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:toast', { detail: { texte: 'Banc : un message court pour vérifier sa place, assez long pour tenir deux lignes au téléphone.' } })));
       await pg.waitForSelector('.vrm-toast', { timeout: 4000 }).catch(() => {});
       await pg.waitForTimeout(400);

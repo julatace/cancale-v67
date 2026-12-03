@@ -99,9 +99,17 @@
 
   /* Près : chaque case se touche (44 px au moins) ; un grand meuble défile DANS son cadre, jamais la page. */
   .sm-defile { overflow-x: auto; overscroll-behavior-x: contain; }
-  .sm-meuble[data-sm-mode="pres"] .sm-corps { min-width: calc(var(--sm-cols) * 52px); }
+  /* (3 déc., stock-juste) Le plancher = des cases de 44 px exactement (+ 4 px d'écart et le cadre) : un meuble de 7 places tient
+     dans un iPhone sans glisser de côté ; au-delà seulement, il défile DANS son cadre. */
+  .sm-meuble[data-sm-mode="pres"] .sm-corps { min-width: calc(var(--sm-cols) * 48px + 4px); }
   .sm-meuble[data-sm-mode="pres"] { max-width: calc(var(--sm-cols) * 168px + 20px); margin-inline: auto; }
   .sm-meuble[data-sm-mode="pres"] .sm-case { min-height: 44px; }
+  /* (3 déc., stock-juste — « la colonne de droite passe sous le cadre ») Une case basse (1/.8, rayonnage 1/.62) qui doit faire
+     44 px de haut s'élargissait à 55 px (71 px en rayonnage) sans que le cadre suive : la dernière colonne passait SOUS le bâti.
+     Le cadre suit maintenant ce qu'il porte (au plus large, il défile DANS sa bande, jamais la page), et au téléphone une case
+     zoomée est carrée : 7 places de 44 px tiennent dans un iPhone, entières. */
+  .sm-meuble[data-sm-mode="pres"] { width: max-content; min-width: 100%; }
+  @media (max-width: 599px) { .sm-meuble[data-sm-mode="pres"] .sm-case, .sm-meuble[data-sm-mode="pres"][data-sm-affichage] .sm-case { aspect-ratio: 1 / 1; } }
   .sm-meuble[data-sm-mode="loin"] { pointer-events: none; }
 
   /* ── LE STOCK ──────────────────────────────────────────────────────────── */

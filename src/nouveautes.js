@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (3 déc., lot stock-juste) docs/passation/2026-12-03-stock-juste.md : le meuble tient dans l'écran, les vendues n'y sont plus.
+  { id: 'stock-juste', date: '2026-12-03', titre: 'Stock : le meuble tient dans l’écran', phrase: 'Plus de glissement de côté ; une paire vendue n’est plus proposée.', titreArt: 'Stock : le meuble tient dans l’écran', phraseArt: 'Plus de glissement de côté ; un article vendu n’est plus proposé.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (3 déc., lot popups-beaux) docs/passation/2026-12-03-popups-beaux.md : chaque pop-up de l'app et de l'extension devient l'île
   // dynamique choisie par Julien (style 2 de la galerie) — une pilule noire en haut, une à la fois.
   { id: 'popups-ile', date: '2026-12-03', titre: 'Les pop-up en île dynamique', phrase: 'Une pilule noire en haut : photo, « Vendu », 80 €.', tab: 'journee', pour: 'tous', mode: 'tous' },
