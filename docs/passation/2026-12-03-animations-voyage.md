@@ -20,6 +20,18 @@ Branche `claude/animations-voyage`. Demande de Julien :
   affirmer (la pilule « Annuler / Enregistré » dit déjà l'état réel). `gestes.dernierId()` (ajouté) donne le geste lancé par l'écriture.
 - **Rien n'attend l'animation** : l'écriture part avant, à côté ; la couche est `pointer-events: none`.
 
+## Le style (3 déc. soir, Julien : « tout dans le style de l'île dynamique »)
+
+- Publier : l'article devient une puce NOIRE (photo, N°, titre) qui se détache, puis monte dans une île « en route »
+  tout en haut (photo, « En route vers Leboncoin », pastille ronde du site à droite, fil fin qui luit). Une longue attente :
+  capsules réduites (0,56) serrées en haut. Prouvée : la photo quitte l'île sur un arc et entre dans la pastille, qui s'OUVRE
+  sur toute la rangée (trois pièces : deux bouts ronds + milieu en scaleX, ressort) « En ligne sur Leboncoin », puis se
+  referme. Pas de preuve : la photo retombe à sa place (tremblement), l'île dit la raison et le geste (FLIP des rangées dessous).
+- Relier : cartes NOIRES (rayon 30, anneau 0,5 px, vraies photos), 150 px au téléphone, 220 px à l'ordinateur ; l'aimant puis
+  une île noire « Reliés » avec la photo et le N° ; refus : elles s'écartent, l'île « Pas reliés » + la raison.
+- Aucun vert ajouté. « Mettre en file » (`Bouton variante="plein"`, PublierAussi) et « Coller le lien » restent verts en sombre :
+  c'est le bouton plein de l'app, hors de ce lot.
+
 ## Où
 
 | fichier | rôle |
