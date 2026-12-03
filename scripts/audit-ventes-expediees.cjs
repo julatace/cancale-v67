@@ -136,7 +136,8 @@ const detail = (tx, ss, s = 230) => ({ transaction: { id: Number(tx), user_side:
   const V = await importer('api/_lib/depart-vente.js');
   await essaie('R', async () => {
     const lignesTx = [
-      { tx: TX_ENVOI, side: 'seller', ss: '310', su: '2026-12-01T09:30:00+01:00', cap: new Date().toISOString() },
+      // (3 déc.) Date GLISSANTE : « 1er déc. » écrit en dur passait à plus d'un jour AVANT le bordereau (veille) dès le 3 déc.
+      { tx: TX_ENVOI, side: 'seller', ss: '310', su: jourAvant(0.5), cap: new Date().toISOString() },
       { tx: '24000000004', side: 'seller', ss: '230', su: '', cap: new Date().toISOString() },
       { tx: '24000000005', side: 'buyer', ss: '400', su: '', cap: new Date().toISOString() },
       { tx: '24000000006', side: 'seller', ss: '500', su: '', cap: new Date().toISOString() },
