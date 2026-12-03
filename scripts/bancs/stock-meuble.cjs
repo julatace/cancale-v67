@@ -92,10 +92,15 @@ async function rendre(b, port, { tel, sombre, vue = 'etagere' }) {
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
   await pg.addInitScript(() => {
-    window.__cls = 0; window.__depuis = 0;
-    try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput && window.__depuis && e.startTime >= window.__depuis) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
+    window.__cls = 0; window.__depuis = 0; window.__src = [];
+    try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput && window.__depuis && e.startTime >= window.__depuis) { window.__cls += e.value; try { window.__src.push(Math.round(e.value * 1000) + ':' + (e.sources || []).map((x) => { const n = x.node; return n && n.getAttribute ? (n.tagName + '.' + String(n.className || '').split(' ')[0] + (n.getAttribute('data-et-meuble') || n.getAttribute('data-sr-groupe') || '')) : '?'; }).slice(0, 3).join('+')); } catch (_) {} } }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
   });
   await pg.addInitScript(({ m, sombre, vue }) => { try { localStorage.setItem('vrm_acces_direct', '1'); for (const k in m) localStorage.setItem(k, JSON.stringify(m[k])); localStorage.setItem('vinted_dark', JSON.stringify(!!sombre)); localStorage.setItem('vrm_stock_v2_vue', vue); localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); } catch (_) {} }, { m: B.main, sombre, vue });
+  // Mutation (règle de preuve §6.1) : BANC_MUTATION=cote remet l'ancienne règle (places de 64 px au moins, le meuble glisse
+  // de côté) ; BANC_MUTATION=zoom remet l'ancien plancher du meuble zoomé (52 px par case). Le banc doit alors rougir.
+  const MUT = { cote: '.et-defile{overflow-x:auto!important}.et-planches{min-width:min-content!important}.et-etage{grid-template-columns:repeat(var(--et-cols,1),minmax(64px,1fr))!important}',
+    zoom: '.sm-meuble[data-sm-mode="pres"] .sm-corps{min-width:calc(var(--sm-cols) * 52px)!important}' }[process.env.BANC_MUTATION || ''];
+  if (MUT) await pg.addInitScript((css) => { document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }); }, MUT);
   await pg.goto(`http://localhost:${port}/?tab=garage`, { waitUntil: 'domcontentloaded' });
   return { ctx, pg, errs, B };
 }
@@ -135,8 +140,8 @@ async function etagere(b, port, { tel, sombre, nom }) {
   dit(!g.petits.length, `${nom} : E2 — chaque place se touche au doigt (≥ 44 px)`, g.petits.join(', '));
   dit(!g.coupees.length, `${nom} : E2 — chaque plaque N° est entière`, g.coupees.join(', '));
   dit(g.sw <= g.iw, `${nom} : Q — la page ne défile pas de côté`, `${g.sw}/${g.iw}`);
-  const cls = await pg.evaluate(() => window.__cls);
-  dit(cls <= 0.02, `${nom} : E4 — rien ne saute (décalage cumulé ≤ 0,02)`, String(Math.round(cls * 1000) / 1000));
+  const cls = await pg.evaluate(() => window.__cls); const clsSrc = await pg.evaluate(() => (window.__src || []).slice(0, 4).join(' | '));
+  dit(cls <= 0.02, `${nom} : E4 — rien ne saute (décalage cumulé ≤ 0,02)`, String(Math.round(cls * 1000) / 1000) + (clsSrc ? ' ' + clsSrc : ''));
   // V1 — « À ranger » : jamais une paire prouvée vendue.
   const aRanger = await pg.evaluate(() => [...document.querySelectorAll('[data-sm-ranger]')].map((e) => e.getAttribute('data-sm-ranger')));
   const vendues = Object.values(VENDUES_PAGE);
@@ -170,8 +175,8 @@ async function meubles(b, port, { tel, sombre, nom }) {
   await pg.waitForSelector('[data-sm-zoom="mD"]', { timeout: 6000 }).catch(() => {});
   await pg.waitForTimeout(500);
   await shot(pg, nom + '-zoom');
-  const z = await pg.evaluate(() => { const d = document.querySelector('[data-sm-zoom] .sm-defile'); const c = [...document.querySelectorAll('[data-sm-zoom] button.sm-case')].map((e) => e.getBoundingClientRect());
-    return { n: c.length, min: c.length ? Math.round(Math.min(...c.map((x) => Math.min(x.width, x.height)))) : 0, defile: d ? d.scrollWidth - d.clientWidth : -1, sw: document.documentElement.scrollWidth, iw: innerWidth }; });
+  const z = await pg.evaluate(() => { const d = document.querySelector('[data-sm-zoom] .sm-defile'); const c = [...document.querySelectorAll('[data-sm-zoom] button.sm-case')].map((e) => ({ width: e.offsetWidth, height: e.offsetHeight })); /* sans le zoom d'arrivée (transform) */
+    return { n: c.length, min: c.length ? Math.round(Math.min(...c.map((x) => Math.min(x.width, x.height)))) : 0, defile: d ? d.scrollWidth - d.clientWidth : -1, mw: (() => { const k = document.querySelector('[data-sm-zoom] .sm-corps'); return k ? getComputedStyle(k).minWidth : ''; })(), sw: document.documentElement.scrollWidth, iw: innerWidth }; });
   dit(z.n === 14 && z.min >= 44 && z.defile <= 1 && z.sw <= z.iw, `${nom} : Z1 — le meuble zoomé (7 places) tient sans glisser de côté, cases ≥ 44 px`, JSON.stringify(z));
   dit(!r.errs.length, `${nom} : Z1 — aucune erreur de page`, r.errs.slice(0, 2).join(' | '));
   await r.ctx.close();

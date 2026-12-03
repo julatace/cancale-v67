@@ -5,10 +5,9 @@ require('./_porte-banc.cjs');
 //  Récit : docs/passation/2026-12-01-debutant-2.md. Base INVENTÉE (`_base-messages-stock.cjs` : 1 000
 //  conversations, 1 000 paires en ligne) + 36 « N° à écrire » (des paires présentes). Aucune donnée réelle.
 //  La RÈGLE, jamais un libellé seul :
-//   S1  Stock : la liste « N° à écrire » est REPLIÉE par défaut — aucune rangée `[data-numero-a-ecrire]`
-//       visible au chargement ; la ligne « À faire » (`[data-ui-afaire]`) compte les 36 et tient dans le
-//       premier écran ; la bande porte le chiffre « à écrire » (36).
-//   S2  Stock : la ligne ouverte montre la liste (au moins une rangée « Écris N° … » et son « C'est fait »).
+//   S1  (3 déc., décision de Julien : la carte est RETIRÉE) Stock : aucune rangée `[data-numero-a-ecrire]`, « À faire »
+//       ne compte plus de N° à écrire, la bande ne porte plus « à écrire » — malgré les 36 de la base.
+//   S2  Stock : « À faire » ouvert ne montre rien « à écrire ».
 //   S3  Stock : la fraîcheur est DITE (`data-stock-lu` ou `data-stock-pas-lu`) — plus la puce « Pas tout lu ».
 //   P1  Stock : la feuille « Ranger en rangée R, colonne C » (case vide touchée) — mini-plan, rangées ≥ 64 px, aucune
 //       pastille « N° » sur les vignettes, le N° sur sa plaque, « Déjà rangés » REPLIÉ, la recherche par N° trouve la paire.
@@ -64,16 +63,17 @@ const VIS = `const vis = (e) => { if (!e || !e.isConnected) return false; if (e.
           return { lignes, af: af ? { n: af.getAttribute('data-ui-afaire'), ecrire: af.getAttribute('data-stock-afaire-ecrire'), bas: Math.round(af.getBoundingClientRect().bottom) } : null,
             bande: bande ? bande.getAttribute('data-stock-a-ecrire') : null, pasToutLu, frais };`));
         await o.pg.screenshot({ path: path.join(SHOTS, `stock-${suf}.png`) });
-        dit(m.lignes === 0, `S1 ${suf} : « N° à écrire » replié par défaut (aucune rangée visible)`, JSON.stringify(m));
-        dit(!!m.af && m.af.ecrire === '36' && Number(m.af.n) >= 36 && (!tel || m.af.bas <= 844), `S1 ${suf} : la ligne « À faire » compte les 36 N°, au premier écran`, JSON.stringify(m.af));
-        dit(m.bande === '36', `S1 ${suf} : la bande porte « 36 à écrire »`, m.bande);
+        // (3 déc., décision de Julien) « N° à écrire » est RETIRÉ du Stock : ni rangée, ni compte dans « À faire », ni chiffre dans la bande.
+        dit(m.lignes === 0, `S1 ${suf} : aucune rangée « N° à écrire » dans le Stock`, JSON.stringify(m));
+        dit(!m.af || !m.af.ecrire, `S1 ${suf} : la ligne « À faire » ne compte plus de N° à écrire`, JSON.stringify(m.af));
+        dit(m.bande == null, `S1 ${suf} : la bande ne porte plus « à écrire »`, m.bande);
         dit(!m.pasToutLu && m.frais, `S3 ${suf} : la fraîcheur dite, plus « Pas tout lu »`, JSON.stringify({ p: m.pasToutLu, f: m.frais }));
         await o.pg.locator('[data-ui-afaire]').first().click({ timeout: 8000 }).catch(() => {});
         await o.pg.waitForTimeout(1200);
         const ouv = await o.pg.evaluate(new Function(`${VIS} const f = document.querySelector('[data-ui-afaire-feuille]') || document;
           return { lignes: [...f.querySelectorAll('[data-numero-a-ecrire]')].filter(vis).length, fait: [...f.querySelectorAll('[data-numeros-fait]')].filter(vis).length };`));
         await o.pg.screenshot({ path: path.join(SHOTS, `stock-afaire-${suf}.png`) });
-        dit(ouv.lignes >= 1 && ouv.fait >= 1, `S2 ${suf} : la ligne ouverte montre les N° à écrire et leur « C'est fait »`, JSON.stringify(ouv));
+        dit(ouv.lignes === 0, `S2 ${suf} : rien « à écrire » une fois « À faire » ouvert (retiré le 3 déc.)`, JSON.stringify(ouv));
         // P1 — la feuille « Ranger en rangée 10, colonne 6 »
         await o.pg.keyboard.press('Escape').catch(() => {}); await o.pg.waitForTimeout(600);
         const vide = o.pg.locator('[data-case-ici="m1:59"]').first();
