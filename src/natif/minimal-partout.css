@@ -148,7 +148,7 @@
   html body .vrm-relier-achat { background: var(--n-bouton-doux) !important; }
   html body .vrm-b.vrm-b-secondaire:not(.vrm-b-icone) { border-color: transparent !important; box-shadow: none !important; }
   /* Le N° d'hier : la plaque sans filet, au ton de la carte (plus de blanc vif sur le graphite). */
-  html body .sb-plaque:not(.is-double) { box-shadow: none !important; border-color: transparent !important; }
+  html body .sb-plaque:not(.is-double) { box-shadow: none !important; border-color: transparent !important; text-shadow: none !important; }
   html[data-theme="dark"] body .sb-plaque:not(.is-double) { background: var(--n-carte-2) !important; color: var(--n-encre) !important; }
   html[data-theme="dark"] body .sb-plaque:not(.is-double) * { color: inherit !important; }
   /* Les ronds de la tête (loupe, cloche) : sans contour. */
