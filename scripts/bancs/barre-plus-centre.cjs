@@ -11,11 +11,13 @@
 // C3. le disque est DANS la barre (ni posé dessus ni sorti), centré dans la hauteur des onglets (≤ 1 px), au-dessus de la
 //     zone sûre (une encoche simulée : 34 px de zone sûre en bas) ;
 // C4. la cible du « + » ≥ 44 × 44, chaque onglet ≥ 44 × 44, aucun chevauchement ;
-// C5. le disque est une pièce de la barre : un socle (la cuvette) le reçoit, centré sur lui, plus large que lui ;
+// C5. (3 déc., Julien : « améliore le bouton plus, c'est dégueulasse ») plus d'ANNEAU autour du « + » (le socle de 48 px du
+//     matin est retiré : un ::before du bouton, plus large que le disque et visible, rend rouge) et aucun aplat VERT sur le
+//     « + » ni sur l'onglet allumé ; l'onglet allumé n'a plus de carré plein derrière son icône ;
 // C6. au toucher : une réaction courte (transition > 0 et ≤ 200 ms).
 // Viewports : 390 × 844, 375 × 812 (encoche), 430 × 932 (encoche), 320 × 568 ; clair et sombre.
 //
-// `BANC_PORT` (défaut 7981), `CAPTURES=<dossier>`.
+// `BANC_PORT` (défaut 7981), `CAPTURES=<dossier>`, `BANC_PLUS_STYLE=1…6` (juge un autre dessin que celui servi, posé sur la barre).
 'use strict';
 require('./_porte-banc.cjs');
 const path = require('path');
@@ -24,6 +26,7 @@ const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'p
 const DIST = path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 7981;
 const CAPTURES = process.env.CAPTURES || '';
+const STYLE = process.env.BANC_PLUS_STYLE || '';
 
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (!c && d !== undefined ? ' — ' + String(d).slice(0, 300) : '')); };
@@ -56,6 +59,7 @@ const ouvrir = async (b, vue, theme) => {
   await pg.waitForFunction(() => document.querySelector('nav[data-n-onglets] .n-onglet-plus'), null, { timeout: 20000 }).catch(() => {});
   // L'encoche : Chromium n'a pas d'env(safe-area-inset-bottom) ; la zone sûre est posée par son jeton (celui que l'iPhone remplit).
   if (vue.sur) await pg.evaluate((s) => document.documentElement.style.setProperty('--n-bas-sur', s + 'px'), vue.sur);
+  if (STYLE) await pg.evaluate((k) => { const n = document.querySelector('nav[data-n-onglets]'); if (n) n.setAttribute('data-n-plus-style', k); }, STYLE);
   await pg.waitForTimeout(1500);
   return { ctx, pg, errs };
 };
@@ -78,7 +82,15 @@ const mesurer = (pg) => pg.evaluate(() => {
     ? { w: parseFloat(avant.width), h: parseFloat(avant.height), fond: avant.backgroundColor, ombre: avant.boxShadow, img: avant.backgroundImage } : null;
   const dcs = getComputedStyle(disque);
   const dureeMs = (s) => Math.max(...String(s).split(',').map((x) => (/ms$/.test(x.trim()) ? parseFloat(x) : parseFloat(x) * 1000) || 0));
+  // Vert : la teinte de l'accent de la nuit (#5BD68F) ou toute couleur dont le vert domine nettement.
+  const vert = (c) => { const m = String(c || '').match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/); if (!m) return false; const [r, g, bl, a] = [+m[1], +m[2], +m[3], m[4] == null ? 1 : +m[4]]; return a > 0.02 && g - Math.max(r, bl) > 40; };
+  const avantD = getComputedStyle(disque, '::before');
+  const actif = nav.querySelector('.n-onglet[aria-current="page"]');
+  const icA = actif && actif.querySelector('.n-onglet-icone');
+  const fondIc = icA ? getComputedStyle(icA).backgroundColor : '';
   return {
+    vert: { disque: vert(dcs.backgroundColor) || vert(avantD.backgroundColor) || /91,\s*214,\s*143/.test(avantD.backgroundImage + dcs.backgroundImage), actif: !!actif && (vert(getComputedStyle(actif).color) || vert(fondIc) || vert(getComputedStyle(actif).backgroundColor)) },
+    carreActif: !!icA && !/rgba\(0, 0, 0, 0\)|transparent/.test(fondIc), aActif: !!actif,
     vw: document.documentElement.clientWidth,
     nav: R(nav), plus: R(plus), disque: R(disque), onglets, gauche, droite, hOnglets,
     socle, transition: dureeMs(dcs.transitionDuration),
@@ -111,8 +123,10 @@ const mesurer = (pg) => pg.evaluate(() => {
         dit(m.onglets.every((o) => o.w >= 44 && o.h >= 44), `C4 ${nom} : chaque onglet ≥ 44 px`, m.onglets.map((o) => o.w.toFixed(0)).join(','));
         const tous = [...m.gauche, m.plus, ...m.droite];
         dit(tous.every((o, k) => k === 0 || o.x >= tous[k - 1].d - 0.5), `C4 ${nom} : aucun chevauchement`);
-        dit(!!m.socle && m.socle.w > m.disque.w && m.socle.h >= m.disque.h - 0.5 && (m.socle.fond !== 'rgba(0, 0, 0, 0)' || m.socle.img !== 'none' || (m.socle.ombre && m.socle.ombre !== 'none')),
-          `C5 ${nom} : un socle de la barre reçoit le disque`, JSON.stringify(m.socle));
+        const anneau = !!m.socle && m.socle.w > m.disque.w && (m.socle.fond !== 'rgba(0, 0, 0, 0)' || m.socle.img !== 'none' || (m.socle.ombre && m.socle.ombre !== 'none'));
+        dit(!anneau, `C5 ${nom} : aucun anneau autour du « + »`, JSON.stringify(m.socle));
+        dit(!m.vert.disque && !m.vert.actif, `C5 ${nom} : aucun vert sur le « + » ni sur l'onglet allumé`, JSON.stringify(m.vert));
+        dit(m.aActif && !m.carreActif, `C5 ${nom} : l'onglet allumé sans carré plein derrière son icône`, JSON.stringify({ aActif: m.aActif, carre: m.carreActif }));
         dit(m.transition > 0 && m.transition <= 200, `C6 ${nom} : réaction courte au toucher (${m.transition} ms)`);
         dit(errs.length === 0, `${nom} : aucune erreur de page`, errs.join(' | '));
         if (CAPTURES) { fs.mkdirSync(CAPTURES, { recursive: true }); await pg.screenshot({ path: path.join(CAPTURES, `barre-plus-${vue.nom}-${theme}.png`), clip: { x: 0, y: vue.h - 110, width: vue.w, height: 110 } }); }

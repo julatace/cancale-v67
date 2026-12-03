@@ -569,7 +569,11 @@
   .n-onglet:focus-visible { outline-offset: -3px; }
   .n-onglet[aria-current="page"] { color: var(--n-accent); font-weight: 600; }
   .n-onglet-icone { position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 28px; border-radius: var(--n-r-bouton); line-height: 0; transition: transform var(--n-duree-appui) ease-out, background-color var(--n-duree-appui) ease-out; }
-  .n-onglet[aria-current="page"] .n-onglet-icone { background: var(--n-teinte); color: var(--n-accent); }
+  /* (3 déc., photos-parcours — « simple, minimaliste ») L'onglet allumé : plus de carré teinté (vert la nuit) ; l'icône et le libellé
+     passent à l'encre (blanc la nuit, noir le jour), un cran plus gras ; les autres restent gris. */
+  .n-onglet[aria-current="page"] { color: var(--n-encre); }
+  .n-onglet[aria-current="page"] .n-onglet-icone { background: transparent; color: var(--n-encre); }
+  .n-onglet[aria-current="page"] .n-onglet-icone svg { stroke-width: 2.1px; }
   .n-onglet:active .n-onglet-icone { transform: scale(.92); }
   .n-onglet-libelle { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* (26 nov., zero-rouge-bancs) Un téléphone de 320 px donne 64 px par onglet : « Aujourd’hui » allumé y était coupé
@@ -598,35 +602,66 @@
   .n-laterale-plus:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
   .n-onglet-plus {
     appearance: none; -webkit-appearance: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
-    width: 100%; min-width: 0; height: var(--n-h-onglets); margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer;
+    width: 100%; min-width: 0; height: var(--n-h-onglets); margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer; color: var(--n-encre);
     touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
   }
-  /* (1er déc., rafale-plus — Julien : « fais un truc plus beau ») Le « + » du milieu : un galet PERLE de 44 px (graphite le jour, perle
-     la nuit ; le plein de Velours quand il est là), un reflet en haut, un anneau de la couleur de la barre qui le détache ; au toucher
-     il s'enfonce (scale .9, 100 ms) et le « + » fait un quart de tour. Il ouvre la feuille d'actions (src/enAttente/Nouveau.jsx). */
-  .n-onglet-plus-disque { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: var(--n-r-rond);
-    background: var(--n-plein-fond, linear-gradient(180deg, #2B3038 0%, #16191D 100%)); color: var(--n-sur-plein, #FFFFFF); line-height: 0;
-    box-shadow: var(--n-plein-ombre, inset 0 1px 0 rgb(255 255 255 / .16), 0 8px 18px -10px rgb(20 26 34 / .7)); transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
-  :root[data-theme="dark"] .n-onglet-plus-disque { background: var(--n-plein-fond, linear-gradient(180deg, #FFFFFF 0%, #DDE3E1 100%)); color: #14161A;
-    box-shadow: var(--n-plein-ombre, inset 0 1px 0 #FFFFFF, inset 0 -1px 0 rgb(0 0 0 / .12), 0 12px 24px -12px rgb(0 0 0 / .9)); }
-  .n-onglet-plus-disque > * { transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1); }
-  /* (3 déc., photos-parcours — Julien : « on dirait il a été rajouté un peu à la va-vite ») Le disque est une PIÈCE de la barre :
-     un socle dans la barre (48 px, de la matière de la barre, bordé d’un filet : 3 déc., « tout minimaliste ») le reçoit, centré sur lui ;
-     le disque n'a plus d'ombre portée qui le fait flotter au-dessus. Centré au pixel par la grille (BarreOnglets.jsx). */
-  .n-onglet-plus { position: relative; isolation: isolate; }
-  .n-onglet-plus::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: var(--n-r-rond);
-    background: rgb(20 24 30 / .05); box-shadow: inset 0 0 0 .5px rgb(20 24 30 / .14); transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
-  :root[data-theme="dark"] .n-onglet-plus::before { background: rgb(0 0 0 / .22); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .1); }
-  .n-onglets[data-n-plus] .n-onglet-plus-disque { box-shadow: inset 0 1px 0 rgb(255 255 255 / .16); }
-  :root[data-theme="dark"] .n-onglets[data-n-plus] .n-onglet-plus-disque { box-shadow: inset 0 1px 0 #FFFFFF, inset 0 -1px 0 rgb(0 0 0 / .12); }
-  .n-onglet-plus:active::before { transform: scale(.96); }
-  .n-onglet-plus:active .n-onglet-plus-disque { transform: scale(.9); }
-  .n-onglet-plus:active .n-onglet-plus-disque > * { transform: rotate(90deg); }
-  @media (prefers-reduced-motion: reduce) { .n-onglet-plus:active .n-onglet-plus-disque > * { transform: none; } }
+  /* (3 déc., photos-parcours — Julien : « améliore le bouton plus, c'est dégueulasse » ; « simple, minimaliste, beau ») Fini le gros
+     disque blanc dans son anneau. Le « + » est UNE pièce calme de la barre, dessinée par `data-n-plus-style` (BarreOnglets.jsx,
+     `PLUS_STYLE`, une ligne). Le disque est TOUJOURS une cible de 44 × 44 au moins, centrée dans la hauteur des onglets (jamais
+     au-dessus de la zone sûre, rien ne dépasse) ; sa forme visible est son ::before. Aucun anneau, aucun aplat vert. Appui : 140 ms,
+     s'enfonce (scale) ; mouvement réduit : seul le ton change. */
+  .n-onglets[data-n-plus] { --plus-ic: 22px; --plus-trait: 2.2; --plus-surface: transparent; --plus-filet: none; --plus-rayon: 50%; --plus-encart: 0px; }
+  .n-onglet-plus-disque { position: relative; isolation: isolate; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 6px;
+    min-width: 44px; height: 44px; padding: 0; color: inherit; line-height: 0; transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .n-onglet-plus-disque::before { content: ""; position: absolute; z-index: -1; inset: var(--plus-encart); border-radius: var(--plus-rayon);
+    background: var(--plus-surface); box-shadow: var(--plus-filet); transition: opacity 140ms ease-out, background-color 140ms ease-out; }
+  .n-onglet-plus-disque > svg { width: var(--plus-ic); height: var(--plus-ic); stroke-width: var(--plus-trait); flex: 0 0 auto; }
+  .n-onglet-plus-mot { display: none; }
+  .n-onglet-plus:active .n-onglet-plus-disque { transform: scale(.92); }
+  .n-onglet-plus:active .n-onglet-plus-disque::before { opacity: .78; }
+  @media (prefers-reduced-motion: reduce) { .n-onglet-plus-disque { transition: none; } .n-onglet-plus:active .n-onglet-plus-disque { transform: none; } }
   .n-onglet-plus:focus-visible { outline-offset: -3px; }
-  .n-onglets[data-n-plus] .n-onglet[aria-current="page"] { font-weight: 500; }
+
+  /* 1 · galet carré : le ton des cartes, un reflet d'un point en haut, le « + » blanc de 2 px — à plat dans la barre. */
+  .n-onglets[data-n-plus-style="1"] { --plus-rayon: 14px; --plus-surface: #EDEEF0; --plus-filet: inset 0 0 0 .5px rgb(20 24 30 / .08), inset 0 1px 0 rgb(255 255 255 / .9); --plus-trait: 2.4; --plus-ic: 20px; }
+  :root[data-theme="dark"] .n-onglets[data-n-plus-style="1"] { --plus-surface: #2E3339; --plus-filet: inset 0 1px 0 rgb(255 255 255 / .09), inset 0 0 0 .5px rgb(255 255 255 / .05); }
+  :root[data-theme="dark"] .n-onglets[data-n-plus-style="1"] .n-onglet-plus { color: #FFFFFF; }
+
+  /* 2 · pilule « + Nouveau » : blanc doux, texte à l'encre ; sa colonne s'élargit (les onglets gardent ≥ 44). */
+  .n-onglets[data-n-plus-style="2"] { --n-l-plus: 104px; --plus-rayon: 999px; --plus-encart: 5px 0; --plus-surface: #16181D; --plus-ic: 16px; --plus-trait: 3; }
+  .n-onglets[data-n-plus-style="2"] .n-onglet-plus { color: #FFFFFF; }
+  :root[data-theme="dark"] .n-onglets[data-n-plus-style="2"] { --plus-surface: #F1F3F2; --plus-filet: inset 0 1px 0 #FFFFFF; }
+  :root[data-theme="dark"] .n-onglets[data-n-plus-style="2"] .n-onglet-plus { color: #16181D; }
+  .n-onglets[data-n-plus-style="2"] .n-onglet-plus-disque { gap: 6px; padding: 0 15px 0 12px; }
+  .n-onglets[data-n-plus-style="2"] .n-onglet-plus-mot { display: block; font: 600 13.5px/1 var(--n-police); letter-spacing: -.15px; white-space: nowrap; }
+
+  /* 3 · un onglet comme les autres : le « + » au même trait, « Nouveau » dessous, gris comme les onglets au repos. */
+  .n-onglets[data-n-plus-style="3"] { --plus-ic: 24px; --plus-trait: 1.75; }
+  .n-onglets[data-n-plus-style="3"] .n-onglet-plus { color: var(--n-encre-2); }
+  .n-onglets[data-n-plus-style="3"] .n-onglet-plus-disque { flex-direction: column; gap: 4px; padding-top: 2px; }
+  .n-onglets[data-n-plus-style="3"] .n-onglet-plus-mot { display: block; font: var(--n-t-onglet); letter-spacing: -.2px; line-height: 12px; white-space: nowrap; }
+
+  /* 4 · disque graphite à peine levé : lueur intérieure, ombre douce, sans anneau. */
+  .n-onglets[data-n-plus-style="4"] { --plus-surface: radial-gradient(120% 100% at 50% 0%, #4A525B 0%, #353B42 55%, #2B3036 100%);
+    --plus-filet: inset 0 1px 0 rgb(255 255 255 / .14), inset 0 0 10px rgb(255 255 255 / .05), 0 1px 2px rgb(20 24 30 / .18), 0 6px 14px -6px rgb(20 24 30 / .45); --plus-ic: 20px; --plus-trait: 2.4; }
+  .n-onglets[data-n-plus-style="4"] .n-onglet-plus { color: #FFFFFF; }
+  .n-onglets[data-n-plus-style="4"] .n-onglet-plus-disque { width: 44px; translate: 0 -1px; }
+  .n-onglets[data-n-plus-style="4"] .n-onglet-plus-disque::before { background-image: var(--plus-surface); background-color: transparent; }
+  :root[data-theme="dark"] .n-onglets[data-n-plus-style="4"] { --plus-filet: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 12px rgb(255 255 255 / .06), 0 1px 2px rgb(0 0 0 / .35), 0 8px 16px -6px rgb(0 0 0 / .6); }
+
+  /* 5 · verre dépoli : un cercle clair et flou, posé sur la barre (ombre courte), le « + » à l'encre de la barre. */
+  .n-onglets[data-n-plus-style="5"] { --plus-surface: rgb(226 229 233 / .78); --plus-filet: inset 0 0 0 .5px rgb(20 24 30 / .12), inset 0 1px 0 rgb(255 255 255 / .95), 0 6px 14px -8px rgb(20 24 30 / .35); --plus-ic: 20px; --plus-trait: 2.4; }
+  .n-onglets[data-n-plus-style="5"] .n-onglet-plus-disque { width: 44px; translate: 0 -1px; }
+  .n-onglets[data-n-plus-style="5"] .n-onglet-plus-disque::before { -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%); }
+  :root[data-theme="dark"] .n-onglets[data-n-plus-style="5"] { --plus-surface: rgb(255 255 255 / .11); --plus-filet: inset 0 0 0 .5px rgb(255 255 255 / .20), inset 0 1px 0 rgb(255 255 255 / .16), 0 8px 18px -8px rgb(0 0 0 / .6); }
+  :root[data-theme="dark"] .n-onglets[data-n-plus-style="5"] .n-onglet-plus { color: #FFFFFF; }
+
+  /* 6 · cercle-plus au trait fin : la famille d'icônes (1,5 px), à l'encre. */
+  .n-onglets[data-n-plus-style="6"] { --plus-encart: 9px; --plus-filet: inset 0 0 0 1.5px currentColor; --plus-ic: 14px; --plus-trait: 2.57; }
+  .n-onglets[data-n-plus-style="6"] .n-onglet-plus-disque { width: 44px; }
+  .n-onglets[data-n-plus] .n-onglet[aria-current="page"] { font-weight: 600; }
   .n-onglets[data-n-plus] .n-onglet-libelle { letter-spacing: -.2px; }
-  @media (max-width: 359px) { .n-onglets[data-n-plus] { --n-l-plus: 48px; } .n-onglets[data-n-plus] .n-onglet-libelle { font-size: 9.5px; letter-spacing: -.3px; } }
+  @media (max-width: 359px) { .n-onglets[data-n-plus] { --n-l-plus: 48px; } .n-onglets[data-n-plus] .n-onglet[aria-current="page"] { font-weight: 500; } .n-onglets[data-n-plus-style="2"] .n-onglet-plus-mot { display: none; } .n-onglets[data-n-plus-style="2"] .n-onglet-plus-disque { width: 44px; padding: 0; } .n-onglets[data-n-plus-style="3"] .n-onglet-plus-mot { font-size: 9.5px; } .n-onglets[data-n-plus] .n-onglet-libelle { font-size: 9.5px; letter-spacing: -.3px; } }
   .n-onglet-pastille { position: absolute; top: -4px; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; font: 600 10.5px/16px var(--n-police); /* (29 nov.) 10 ⇒ 10,5 : l’échelle (NATIF.md §1) */ box-shadow: 0 0 0 2px var(--n-carte); }
 
   /* ── Avatar ─────────────────────────────────────────────────────────────── */
@@ -831,7 +866,7 @@
     .n-bouton[aria-disabled="true"]:hover { background-color: var(--n-inactif); }
     .n-bouton[data-n-variante="texte"][aria-disabled="true"]:hover, .n-bouton[data-n-variante="destructif"][aria-disabled="true"]:hover { background-color: transparent; }
     .n-onglet:hover { color: var(--n-encre); }
-    .n-onglet[aria-current="page"]:hover { color: var(--n-accent); }
+    .n-onglet[aria-current="page"]:hover { color: var(--n-encre); }
   }
 
   @media (prefers-reduced-transparency: reduce) {
