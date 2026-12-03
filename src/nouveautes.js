@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (3 déc., lot minimal-partout) docs/passation/2026-12-03-minimal-partout.md : toute l'app plus calme (cartes au ton, boutons sans contour).
+  { id: 'minimal-partout', date: '2026-12-03', titre: 'Toute l’app plus calme', phrase: 'Moins de contours, boutons discrets, titres plus hauts.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (2 déc., lot frise-transporteur) docs/passation/2026-12-02-frise-transporteur.md : le même moment dit par Vinted et le transporteur une fois.
   { id: 'frise-deux-temoins', date: '2026-12-02', titre: 'Suivi du colis : chaque étape une fois', phrase: 'Vinted et le transporteur réunis ; « Pourquoi ? » dit la source.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (2 déc., lot achats-kops) docs/passation/2026-12-02-achats-kops.md : onglets de statut, code de retrait, frise du colis.

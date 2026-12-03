@@ -79,7 +79,12 @@
   :root .n-pastille[data-n-ton="ambre"] { box-shadow: none; }
 
   /* ── 4. Le N° ────────────────────────────────────────────────────────── */
-  :root .n-plaque { box-shadow: none; background: var(--n-carte-2); }
+  :root .n-plaque:not([data-n-doublon]) { box-shadow: none; background: var(--n-carte-2); }
+  /* L'étiquette à œillet du N° (src/natif/jeu.css) : la même forme, sans ombre portée ; la nuit, le ton de la carte au lieu
+     du papier blanc (le blanc vif était la tache la plus forte de chaque liste). */
+  :root .n-etiq { box-shadow: inset 0 0 0 1px var(--n-jeu-papier-bord, transparent); }
+  :root[data-theme="dark"] .n-etiq { background: var(--n-carte-2); color: var(--n-encre); box-shadow: none; }
+  :root[data-theme="dark"] .n-etiq-trou { background: rgb(255 255 255 / .28); }
 
   /* ── 5. Segmenté : le rail sans contour (le choix garde sa limite ≥ 3:1) ─ */
   :root .n-segmente { box-shadow: none; }
@@ -111,12 +116,13 @@
   :root .n-laterale-plus-disque, :root[data-theme="dark"] .n-laterale-plus-disque { background: transparent; }
   :root .n-laterale-plus:active { transform: scale(.97); }
 
-  /* ── 8. Ordinateur : pas de bande vide au-dessus du titre d'une page native ─ */
+  /* ── 8. Ordinateur : pas de bande vide au-dessus du titre ───────────── */
   @media (min-width: 1024px) {
-    /* La barre d'une `Page` (gauche vide) ne réserve plus 52 px : le grand titre monte à sa place ; la barre reste au-dessus
-       (sticky) pour le titre réduit et ses actions, à droite. */
-    :root .vrm-main .n-page > .n-barre-titre:not([data-n-tete]) { min-height: 44px; }
-    :root .vrm-main .n-page > .n-barre-titre:not([data-n-tete]) + .n-grand-titre { margin-top: -44px; padding-top: 0; padding-bottom: 12px; padding-inline-end: 120px; }
+    /* La barre d'une page native (sans bouton à gauche à l'ordinateur) réservait 52 px vides au-dessus du grand titre : elle
+       n'en garde que 36 (le petit titre, une fois le grand passé dessous, y tient). Le grand titre reste SOUS la barre :
+       `useTitreReduit` (Page.jsx) le juge à sa place, rien ne change dans son calcul. */
+    :root .vrm-main .n-page > .n-barre-titre:not([data-n-tete]),
+    :root .vrm-main > .n-barre-titre[data-tete-native="grand"] { min-height: 36px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -142,20 +148,27 @@
   html body .vrm-relier-achat { background: var(--n-bouton-doux) !important; }
   html body .vrm-b.vrm-b-secondaire:not(.vrm-b-icone) { border-color: transparent !important; box-shadow: none !important; }
   /* Le N° d'hier : la plaque sans filet, au ton de la carte (plus de blanc vif sur le graphite). */
-  html body .sb-plaque { box-shadow: none !important; border-color: transparent !important; }
-  html body .sb-plaque.vg-fil-plaque { background: var(--n-carte-2) !important; color: var(--n-encre) !important; }
-  html body .sb-plaque.vg-fil-plaque * { color: inherit !important; }
+  html body .sb-plaque:not(.is-double) { box-shadow: none !important; border-color: transparent !important; }
+  html[data-theme="dark"] body .sb-plaque:not(.is-double) { background: var(--n-carte-2) !important; color: var(--n-encre) !important; }
+  html[data-theme="dark"] body .sb-plaque:not(.is-double) * { color: inherit !important; }
   /* Les ronds de la tête (loupe, cloche) : sans contour. */
   html body .n-tb-rond { box-shadow: none !important; border-color: transparent !important; }
   /* Tuiles d'icône des Paramètres : pas de filet autour du pictogramme. */
   html body :is(.vrm-set-ic, .vrm-pm-cat-ic, .vrm-ic-tuile, .vg-pm-tuile-ic) { box-shadow: none !important; border-color: transparent !important; }
-  /* Ordinateur : la barre du haut de la coque, quand elle ne porte que la loupe et la cloche, flotte à droite et ne prend plus
-     de hauteur (la bande vide au-dessus du titre). Avec une recherche ou une rangée de filtres, elle reste telle quelle. */
+  /* Ordinateur : la barre du haut de la coque, quand elle ne porte que la loupe et la cloche, ne prend plus de hauteur (la
+     bande vide au-dessus du titre) : ses ronds flottent à droite, sur la ligne du titre. Avec une recherche ou une rangée de
+     filtres, elle reste telle quelle. Posée sous le grand titre d'un écran natif, ses ronds montent sur la ligne du titre. */
   @media (min-width: 1024px) {
     html body .vrm-app-shell .vrm-main > .vrm-barre-haut:has(> .vrm-barre-haut-droite:empty):not(:has(> :not(.vrm-barre-haut-droite, .vrm-barre-haut-ronds))) {
       position: sticky !important; top: 12px !important; z-index: 31; display: flex !important; align-items: flex-start !important; justify-content: flex-end !important;
       height: 0 !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; overflow: visible !important;
       background: transparent !important; box-shadow: none !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
     }
+    html body .vrm-app-shell .vrm-main > .n-grand-titre + .vrm-barre-haut:has(> .vrm-barre-haut-droite:empty):not(:has(> :not(.vrm-barre-haut-droite, .vrm-barre-haut-ronds))) {
+      position: relative !important; top: 0 !important; align-items: flex-end !important; margin-top: -4px !important;
+    }
+    /* La place des ronds flottants : les actions d'une tête d'écran et le bandeau de lecture s'arrêtent avant eux. */
+    html body .vrm-app-shell .vrm-main .vrm-screen-head .vrm-screen-actions { margin-inline-end: 104px; }
+    html body .vrm-app-shell .vrm-main .vrm-etat-lecture { margin-inline-end: 56px; }
   }
 }
