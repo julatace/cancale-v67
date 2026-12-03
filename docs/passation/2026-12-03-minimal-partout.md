@@ -30,6 +30,19 @@ classes d'avant dans `vrm-vintex` (première couche nommée : ses `!important` g
 
 Le `:has()` de la barre flottante est un `:has()` SUJET (`audit-has-non-sujet` : 18, plafond 18, inchangé).
 
+## Aucun dessin de chaussure (même jour)
+
+Julien : ses clients vendent des vêtements et tout le reste — plus aucune chaussure dessinée, même pour Sneakers.
+
+- `src/composants/Illustration.jsx` : le dessin `basket` est retiré ; un nom inconnu (ou « basket ») donne l'étiquette.
+- Ma journée, « rien à faire » (`src/ecrans/Comptabilite.jsx`) : une coche discrète (`Icon check`, rond `--n-carte-2`) à la place du dessin.
+- `src/StockExplication.jsx` : l'étiquette pour tous (le libellé « Air Max 90 » reste un texte réservé à Sneakers, inchangé).
+- `src/FichePaire.jsx` : la silhouette de basket (définie, plus rendue) est supprimée, avec sa règle CSS.
+- `src/GuideDemarrage.jsx` : la petite chaussure de la vignette « vente » devient un cadre photo (montagne).
+- `audit-vendeur-generaliste` S4/S5 durcis : aucune basket dans les dessins ni dans un appel (rouge si on remet `basket:`).
+- Restent hors périmètre : les photos inventées des bancs (des baskets dessinées servies par le banc, jamais dans l'app) ;
+  les icônes (`ICON_PATHS`, chantier `claude/icones-minimales`).
+
 ## Ce qui reste exprès
 
 - La limite ≥ 3:1 des CHAMPS (recherche) et du choix d'un segmenté (WCAG 1.4.11, décision du 28 nov.).
