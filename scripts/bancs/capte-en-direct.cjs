@@ -43,6 +43,15 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import FeuilleArrivee from ${JSON.stringify(path.join(RACINE, 'src', 'capteNotif', 'FeuilleArrivee.jsx'))};
 import CapteNotif from ${JSON.stringify(path.join(RACINE, 'src', 'capteNotif', 'CapteNotif.jsx'))};
+${fs.existsSync(path.join(RACINE, 'src', 'natif', 'Ile.jsx')) ? `import { Ile } from ${JSON.stringify(path.join(RACINE, 'src', 'natif', 'Ile.jsx'))};` : 'const Ile = () => null;'}
+// (3 déc., popups-beaux, île) Les nouveautés passent une à une dans l'île : le banc note CHAQUE île qui s'ouvre.
+window.__vus = [];
+// L'île réutilise son nœud d'une île à l'autre : on note par CLÉ (data-capte-toast), la dernière forme d'une clé gagne
+// (un lot qui grandit se rafraîchit sur place).
+new MutationObserver(() => { for (const e of document.querySelectorAll('[data-capte-toast]')) { const k = e.getAttribute('data-capte-toast');
+  const v = { k, texte: e.innerText.replace(/\\s+/g, ' '), ventes: e.getAttribute('data-capte-ventes'), messages: e.getAttribute('data-capte-messages'), offres: e.getAttribute('data-capte-offres') };
+  const i = window.__vus.findIndex((x) => x.k === k); if (i < 0) window.__vus.push(v); else if (v.texte.trim()) window.__vus[i] = v; } })
+  .observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
 import { brancherExtensionCapte } from ${JSON.stringify(path.join(RACINE, 'src', 'capteNotif', 'regle.js'))};
 import { ajouterSourceApp } from ${JSON.stringify(path.join(RACINE, 'src', 'i18n', 'index.js'))};
 import frApp from ${JSON.stringify(path.join(RACINE, 'src', 'i18n', 'langues', 'fr.js'))};
@@ -63,7 +72,7 @@ window.__poserCache = (v) => { window.__cache = v; document.dispatchEvent(new Ev
 window.__signal = (quoi) => window.dispatchEvent(new CustomEvent('vrm:neuf', { detail: { uid: 'u', ids: ['capte_journal_aaaaaaaaaaaaaaaa'], quoi: [{ quoi, uid: null }], at: Date.now() } }));
 const nom = (p, c) => (c === '111' ? 'shop_sophie' : c === '222' ? 'shop_julie' : '');
 createRoot(document.getElementById('r')).render(<div><main style={{ padding: 20 }}><h1>Aujourd’hui</h1>{Array.from({ length: 20 }, (_, i) => <p key={i}>Ligne {i}</p>)}</main>
-  <CapteNotif feuilleOuverte={() => false} abonnerFeuilles={() => () => {}}/>
+  <CapteNotif feuilleOuverte={() => false} abonnerFeuilles={() => () => {}}/><Ile/>
   <FeuilleArrivee pret lire={lire} load={load} save={save} onCloudReady={() => () => {}} nomCompte={nom} exclu={() => false}
     feuilleOuverte={() => false} abonnerFeuilles={() => () => {}}/></div>);
 `);
@@ -95,6 +104,7 @@ const etat = (pg) => pg.evaluate(() => {
   const ctl = Array.from(document.querySelectorAll('[data-capte-arrivee] button, [data-capte-toast] button')).filter(vis);
   return { feuille: !!f && vis(f), n: f ? Number(f.getAttribute('data-capte-arrivee')) : 0,
     entete: (document.querySelector('[data-capte-compteur]') || {}).textContent || '',
+    vus: (() => { const v = window.__vus || []; if (!v.length) return null; const n = (k) => String(v.reduce((a, x) => a + (Number(x[k]) || 0), 0)); return { texte: v.map((x) => x.texte).join(' | '), ventes: n('ventes'), messages: n('messages'), offres: n('offres'), n: v.length }; })(),
     toast: toast ? { texte: toast.innerText.replace(/\s+/g, ' '), ventes: toast.getAttribute('data-capte-ventes'), messages: toast.getAttribute('data-capte-messages'), offres: toast.getAttribute('data-capte-offres') } : null,
     petits: ctl.filter((b) => b.getBoundingClientRect().height < 44 && !b.closest('[data-capte-toast]')).map((b) => (b.innerText || b.getAttribute('aria-label') || '').slice(0, 20) + ':' + Math.round(b.getBoundingClientRect().height)),
     vu: (window.__nuage.vrm_capte_vu || {}).at || null, lectures: window.__lectures, debord: document.documentElement.scrollWidth > window.innerWidth };
@@ -132,18 +142,27 @@ const etat = (pg) => pg.evaluate(() => {
       dit(a.lectures === avant && !a.toast, `${T} D2 : un signal « ventes » ne lit pas le journal`, JSON.stringify({ l: a.lectures, avant }));
       await t.pg.evaluate(() => window.__signal('capte'));
       await t.pg.waitForTimeout(4200);
-      a = await etat(t.pg);
       await t.pg.screenshot({ path: path.join(SHOTS, `direct-${W}-${scheme}.png`) });
-      dit(!!a.toast && !a.feuille, `${T} D1 : VRM visible ⇒ le toast d’une ligne, pas de feuille`, JSON.stringify(a));
-      dit(!!a.toast && a.toast.ventes === '1' && a.toast.messages === '1' && a.toast.offres === '1' && /shop_sophie/.test(a.toast.texte) && /shop_julie/.test(a.toast.texte), `${T} D1 : il dit TOUT ce qui vient d’être capté, les deux comptes nommés (une vente vue par deux Chrome = 1)`, JSON.stringify(a.toast));
+      // (île) Une à la fois : le banc attend que les trois soient passées (12 s au plus).
+      { const t0 = Date.now(); while (Date.now() - t0 < 12000) { const v = await t.pg.evaluate(() => (window.__vus || []).length); if (v >= 3) break; await t.pg.waitForTimeout(200); } }
+      // (3 déc., popups-beaux) Plusieurs nouveautés s'empilent : un toucher les déplie, une carte chacune (les deux comptes).
+      await t.pg.click('[data-capte-deplier]', { timeout: 3000 }).catch(() => {});
+      await t.pg.waitForTimeout(400);
+      a = await etat(t.pg);
+      dit(!!a.vus && !a.feuille, `${T} D1 : VRM visible ⇒ le toast (l'île), pas de feuille`, JSON.stringify(a));
+      dit(!!a.vus && a.vus.ventes === '1' && a.vus.messages === '1' && a.vus.offres === '1' && /shop_sophie/.test(a.vus.texte) && /shop_julie/.test(a.vus.texte), `${T} D1 : il dit TOUT ce qui vient d’être capté, les deux comptes nommés (une vente vue par deux Chrome = 1)`, JSON.stringify(a.vus));
       dit(Number(a.vu) >= tNeuf, `${T} D1 : le marqueur « vu » avance (rien de redit à l’arrivée suivante)`, JSON.stringify({ vu: a.vu, tNeuf }));
       dit(!a.debord, `${T} D5 : rien ne déborde`);
       // Le même signal rejoué : rien de neuf ⇒ aucune feuille.
-      await t.pg.waitForTimeout(6500);
+      await t.pg.click('[data-capte-replier]', { timeout: 3000 }).catch(() => {});
+      // (La souris restée sur le toast le retient, comme un survol : on l'écarte, le temps reprend.)
+      await t.pg.mouse.move(W / 2, Hh - 150).catch(() => {});
+      await t.pg.waitForTimeout(8000);
+      await t.pg.evaluate(() => { window.__vus = []; });
       await t.pg.evaluate(() => window.__signal('capte'));
       await t.pg.waitForTimeout(3800);
       a = await etat(t.pg);
-      dit(!a.toast && !a.feuille, `${T} D1 : une fois vu, il disparaît et ne revient pas`, JSON.stringify(a));
+      dit(!a.toast && !a.vus && !a.feuille, `${T} D1 : une fois vu, il disparaît et ne revient pas`, JSON.stringify(a));
       dit(t.erreurs.length === 0, `${T} D5 : aucune erreur de page`, JSON.stringify(t.erreurs));
       await t.ctx.close();
       // D3 — VRM caché (il est sur vinted.fr) : rien ; au retour 10 s plus tard, la feuille.

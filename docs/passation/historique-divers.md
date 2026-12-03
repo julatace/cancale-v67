@@ -3092,3 +3092,6 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 
 ### Déplacé tel quel de CLAUDE.md §9 (3 déc., messages-beaux, pour rester sous 60 Ko)
 - **3 déc. · Capte en direct** : la veille revoit les lignes sans `capturedAt` (Leboncoin, journal capté, codes de retrait) ; capté VRM ouvert ⇒ toast, au retour ⇒ « Depuis ta dernière visite ». `2026-12-03-capte-en-direct.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (3 déc., popups-beaux, pour rester sous 60 Ko)
+- **3 déc. · Favoris : « Reprendre l’envoi » dans la fenêtre, ext. 5.517.0** : « Tout arrêter » posé ⇒ un seul bouton qui le lève (avant : « touche Reprendre » sans bouton, page bloquée) ; « Envoyer » lit aussi le drapeau des autres Chrome. `2026-12-03-favoris-reprendre.md`. Geste : installer 5.517.0.
