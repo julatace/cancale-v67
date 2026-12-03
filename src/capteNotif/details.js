@@ -105,3 +105,50 @@ export function regrouper(g, details) {
   }
   return out.map((x) => (x.type === 'lot' && x.entrees.length === 1 ? { type: 'ligne', e: x.entrees[0] } : x));
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// (3 déc., popups-beaux) Julien : « les pop-up quand on reçoit des nouveaux messages ou des nouvelles ventes qui sont
+// captés c'est vraiment dégueulasse, c'est atroce ». UNE carte par nouveauté, la même dans le toast (./CapteNotif.jsx)
+// et dans la feuille (./FeuilleArrivee.jsx) : miniature, titre de la paire, LA donnée qui compte en gros, compte · site ·
+// heure en petit. Tout vient du détail rangé PAR IDENTITÉ ci-dessus ; ce qui n'est pas su n'est pas écrit (jamais « 0 € »,
+// jamais un prix d'annonce deviné pour une offre).
+// ═══════════════════════════════════════════════════════════════════════════
+export const SITE_NOM = Object.freeze({ vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' });
+export function eurosTexte(v) {
+  const x = Number(v);
+  if (!Number.isFinite(x) || x <= 0) return '';
+  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'EUR', maximumFractionDigits: x % 1 ? 2 : 0 }).format(x); } catch (_) { return x + ' €'; }
+}
+// Un extrait de message coupé sur un mot, « … » au bout (le guillemet fermant reste visible).
+export function tronquer(s, max = 90) {
+  const t = texte(s, 400);
+  if (t.length <= max) return t;
+  const c = t.slice(0, max - 1); const i = c.lastIndexOf(' ');
+  return (i > max * 0.6 ? c.slice(0, i) : c).replace(/[\s,.;:!?-]+$/, '') + '…';
+}
+export function ilYaTexte(t, maintenant, tr) {
+  const m = Math.max(0, Math.round((Number(maintenant) - Number(t)) / 60000));
+  if (!(Number(t) > 0) || m < 1) return tr('capte.arrivee.aLinstant');
+  if (m < 60) return tr('capte.arrivee.minutes', { n: m });
+  const h = Math.round(m / 60);
+  if (h < 24) return tr('capte.arrivee.heures', { n: h });
+  return tr('capte.arrivee.jours', { n: Math.round(h / 24) });
+}
+// Ce qu'une carte affiche : { titre, fort: null | { lib?, montant?, vert?, auLieu?, cite? } }.
+//   · titre : le titre de la paire (commande), sinon le pseudo de qui écrit, sinon la nature (« Nouvelle vente ») ;
+//   · fort : « Vendu · 60 € » (le montant en vert, la seule couleur), « Offre · 45 € », « Acheté · 120 € », le message
+//     cité, sinon la nature quand le titre dit déjà autre chose ; jamais deux fois la même phrase.
+export function contenuCarte(s, d, tr, nature) {
+  const nat = nature || tr(`capte.arrivee.un.${s}`);
+  const x = d && typeof d === 'object' ? d : {};
+  const titre = x.titre || x.nom || nat;
+  const natureSiUtile = titre !== nat ? { lib: nat } : null;
+  let fort;
+  if (s === 'ventes' && x.prix) fort = { lib: tr('capte.fort.vendu'), montant: eurosTexte(x.prix), vert: true };
+  else if (s === 'achats' && x.prix) fort = { lib: tr('capte.fort.achete'), montant: eurosTexte(x.prix) };
+  else if ((s === 'offres' || s === 'messages') && x.offre && !x.extrait) fort = { lib: tr('capte.fort.offre'), montant: eurosTexte(x.offre), ...(x.prix && x.prix > x.offre ? { auLieu: tr('capte.fort.auLieu', { montant: eurosTexte(x.prix) }) } : {}) };
+  else if ((s === 'messages' || s === 'offres') && x.extrait) fort = { cite: tr('capte.fort.cite', { texte: tronquer(x.extrait) }) };
+  else if (x.prix && s !== 'offres' && s !== 'messages') fort = { lib: nat, montant: eurosTexte(x.prix) };
+  else fort = natureSiUtile;
+  return { titre, fort };
+}

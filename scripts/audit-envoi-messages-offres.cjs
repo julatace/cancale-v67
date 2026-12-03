@@ -230,7 +230,11 @@ const repondre = (texte = 'Oui, toujours disponible') => ['repondre', { conv: '5
     const a = fs.readFileSync(path.join(racine, 'src', 'agir', 'Agir.jsx'), 'utf8').replace(/\/\/[^\n]*/g, '');
     const comp = (a.split('export function ComposerReponse')[1] || '').split('\nexport function ')[0];
     const offre = (a.split('export function GestesOffreVinted')[1] || '').split('\nexport function ')[0];
-    dit(/<IssueOuSuivi\b/.test(comp) && /<IssueOuSuivi\b/.test(offre) && !/if \(r\.ok\) \{ setTexte\(''\)/.test(comp), 'T1 Répondre et les gestes d’offre montrent l’issue SUIVIE ; le champ n’est plus vidé au simple dépôt');
+    // (3 déc., messages-beaux) Répondre : l'issue SUIVIE est sous SA bulle (`BulleEnvoi`, rendue par ComposerReponse) ; le texte
+    // quitte le champ pour la bulle « En file » — jamais dit « envoyé » au dépôt (la bulle suit la ligne).
+    const bulle = (a.split('function BulleEnvoi')[1] || '').split('\nexport function ')[0];
+    const suivi = /<IssueOuSuivi\b/.test(comp) || (/<BulleEnvoi\b/.test(comp) && /<IssueOuSuivi issue=\{e\.issue\}/.test(bulle));
+    dit(suivi && /<IssueOuSuivi\b/.test(offre) && !/if \(r\.ok\) \{ setTexte\(''\)/.test(comp), 'T1 Répondre et les gestes d’offre montrent l’issue SUIVIE ; le champ n’est plus vidé au simple dépôt sans bulle qui suit');
   });
 
   console.log(`\n${ko ? '❌' : '✅'} audit-envoi-messages-offres : ${ok} verts, ${ko} rouge(s)${MUT ? ' (mutation ' + MUT + ')' : ''}`);
