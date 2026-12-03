@@ -331,7 +331,7 @@ export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, 
   const ecartPct = Number(affiche) > 0 && Number(prix) > 0 && Number(prix) < Number(affiche) ? Math.round((1 - Number(prix) / Number(affiche)) * 100) : null;
   const ids = { tx: String(tx), oid: String(oid), ...(conv != null ? { conv: String(conv) } : {}) };
   return (
-    <div className="vrm-agir-offre vrm-mp-gestes" data-agir-offre={String(oid)} data-mb-tranchee={fini ? dernier : undefined}>
+    <div className="vrm-agir-offre vrm-mp-gestes" data-agir-offre={String(oid)} data-mb-tranchee={fini ? dernier : undefined} data-mp-contre={!fini && (vContre.ok || vOffre.ok) ? '' : undefined}>
       {fini ? null : <div className="vrm-mp-gestes-l">
         <BoutonAgir {...base} par="file" variante="teinte" className="vrm-mp-refuser" onClick={() => partir('refuser', ids)} attrs={{ 'data-agir-refuser': '' }}>{tr('agir.offre.refuser')}</BoutonAgir>
         <BoutonAgir {...base} geste="accepter" decrit={vOffre.ok ? '' : decrit} par="file" variante="plein" className="vrm-mp-accepter" icone={<Glyphe nom="check" taille={17}/>} onClick={enCours ? undefined : () => setConfirmer(true)} attrs={{ 'data-agir-accepter': String(prix), ...(ecartPct != null ? { 'data-agir-ecart': String(ecartPct) } : {}), ...(enCours ? { 'aria-busy': 'true', 'data-agir-en-cours': '' } : {}) }}>{tr('agir.offre.accepter', { prix: eur(prix) })}</BoutonAgir>
@@ -414,7 +414,7 @@ export function GestesOffreLbc({ compte, conv, offre, prix, plancher = null, aff
   const aConfirmer = !gardeA.ok && gardeA.aConfirmer === true;
   const base = { site: 'leboncoin', compte, decrit };
   return (
-    <div className="vrm-agir-offre vrm-mp-gestes" data-agir-offre-lbc={String(offre)}>
+    <div className="vrm-agir-offre vrm-mp-gestes" data-agir-offre-lbc={String(offre)} data-mp-contre="">
       <div className="vrm-mp-gestes-l">
         <BoutonAgir {...base} geste="offre" par="file" variante="teinte" className="vrm-mp-refuser" onClick={enCours ? undefined : () => partir('refuser', ids)} attrs={{ 'data-agir-refuser': '', ...(enCours ? { 'aria-busy': 'true' } : {}) }}>{tr('agir.offre.refuser')}</BoutonAgir>
         <BoutonAgir {...base} geste="accepter" par="file" variante="plein" className="vrm-mp-accepter" icone={<Glyphe nom="check" taille={17}/>} onClick={enCours ? undefined : () => setConfirmer(true)} attrs={{ 'data-agir-accepter': String(prix), ...(enCours ? { 'aria-busy': 'true', 'data-agir-en-cours': '' } : {}) }}>{tr('agir.offre.accepter', { prix: eur(prix) })}</BoutonAgir>
