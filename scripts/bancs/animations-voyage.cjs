@@ -1,23 +1,23 @@
 // ═══════════════════════════════════════════════════════════
-//  BANC — L'ARTICLE QUI VOYAGE, LES DEUX QUI SE RELIENT (3 déc., lot animations-voyage)
+//  BANC — LA MISE EN LIGNE ET LE LIEN, DANS L'ÎLE (3 déc., lot animations-voyage)
 //  Construit outils/animations-voyage/ (esbuild, hors paquet de prod) : le VRAI dossier « En attente »
 //  (src/enAttente/EnAttente.jsx), la VRAIE feuille « C'est la même paire » (src/AtelierPaire.jsx) branchée comme
-//  src/ecrans/FichePaire.jsx (geste annulable réel, src/gesteAnnulable.js), et la séquence eBay de src/ecrans/Ebay.jsx,
-//  sur une base INVENTÉE. La file « Publier aussi » est tenue par la page et relue par l'app sur l'événement de
-//  l'extension (`vrm:ext` aussifile), le chemin réel. Mesures : data-* posés par src/natif/voyage.js et relier-anim.js.
-//   V1. SON « Mettre en file » ⇒ la carte se lève et se pose « en route » sous la pilule de CHAQUE site (aucun voyage) ;
-//   V2. tâche FAITE avec l'identifiant de l'annonce ⇒ la carte entre dans la pilule Leboncoin (journal arrive:leboncoin,
-//       pilule data-voyage-n=1, « En ligne sur Leboncoin ») ;
-//   V3. tâche « pas su » (peut-être publiée) ⇒ AUCUN voyage : retour, la phrase et le geste ;
-//   V4. tâche « faite » SANS identifiant ⇒ aucun voyage (la preuve est l'identifiant, pas le mot) ;
-//   E1. eBay : ItemID rendu ⇒ arrive:ebay ; E2. pas de réponse ⇒ retour:ebay, rien d'entré ;
-//   L1. « C'est la même paire », écriture acceptée ⇒ les cartes s'emboîtent (data-lien-fin=relie) ;
-//   L2. écriture refusée ⇒ elles s'écartent (separe), la raison dite, jamais « relie » ;
-//   R1. « Relier achats et ventes » (src/RelierGlisser.jsx), geste enregistré ⇒ emboîtées (N°233) ;
-//   R2. geste refusé par la base ⇒ séparées ; R3. rien écrit (`onRelier` faux) ⇒ séparées, jamais « relie ».
-//  `--prouve` : quatre mutations (le voyage sur « pas su » ; l'aimant sur une écriture refusée ; l'écran qui fait entrer
-//  une tâche terminée sans preuve ; « Relier » qui claque sur l'intention, sans attendre le geste) ⇒ le banc DOIT rougir.
-//  `VIDEO=<dossier>` : enregistre (sombre, 390 et 1512) publier-ok, publier-ko, relier ; MP4 par ffmpeg s'il est là.
+//  src/ecrans/FichePaire.jsx (geste annulable réel, src/gesteAnnulable.js), la séquence eBay de src/ecrans/Ebay.jsx et
+//  la VRAIE île (src/natif/Ile.jsx), sur une base INVENTÉE. La file « Publier aussi » est tenue par la page et relue par
+//  l'app sur l'événement de l'extension (`vrm:ext` aussifile), le chemin réel. Mesures : data-* de l'île posés par
+//  src/natif/voyage.js et relier-anim.js, journaux `data-voyage-journal` / `data-lien-journal` sur <html>.
+//   V1. SON « Mettre en file » ⇒ UNE île « en route » (deux sites, 0/2), aucune « en ligne » ;
+//   V2. tâche FAITE avec l'identifiant de l'annonce ⇒ l'île dit « En ligne sur Leboncoin », 1/2, la pilule « Voir » ;
+//   V3. tâche « pas su » (peut-être publiée) ⇒ JAMAIS « en ligne » : la raison, UN geste, l'île reste ;
+//   V4. tâche « faite » SANS identifiant ⇒ jamais « en ligne » (la preuve est l'identifiant, pas le mot) ;
+//   E1. eBay : ItemID rendu ⇒ « En ligne sur eBay » ; E2. pas de réponse ⇒ retour, rien d'« en ligne » ;
+//   L1. « C'est la même paire », écriture acceptée ⇒ les deux photos fondues, « Reliés · N°412 » ;
+//   L2. écriture refusée ⇒ « Pas reliés » et la raison, jamais « relie » ;
+//   R1. « Relier achats et ventes » (src/RelierGlisser.jsx), geste enregistré ⇒ reliés (N°233) ;
+//   R2. geste refusé par la base ⇒ pas reliés ; R3. rien écrit (`onRelier` faux) ⇒ pas reliés, jamais « relie ».
+//  `--prouve` : quatre mutations (« en ligne » sur « pas su » ; « reliés » sur une écriture refusée ; l'écran qui dit « en
+//  ligne » pour une tâche terminée sans preuve ; « Relier » qui affirme sur l'intention) ⇒ le banc DOIT rougir.
+//  `VIDEO=<dossier>` : enregistre (sombre, 390) publier-ok, publier-ko, relier ; MP4 par ffmpeg s'il est là.
 //  LARGEURS / THEMES : comme les autres bancs (390,1512 · clair,sombre).
 // ═══════════════════════════════════════════════════════════
 'use strict';
@@ -75,9 +75,19 @@ const servir = (dossier, port) => new Promise((ok) => { const s = http.createSer
   res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); res.end(fs.readFileSync(f)); });
   s.listen(port, '127.0.0.1', () => ok(s)); });
 
-const journal = (page) => page.evaluate(() => ({ v: (document.querySelector('[data-voyage-zone]') || { getAttribute: () => '' }).getAttribute('data-voyage-journal') || '',
-  l: (document.querySelector('[data-lien-zone]') || { getAttribute: () => '' }).getAttribute('data-lien-journal') || '' }));
-const attendreJournal = (page, quoi, mot, ms = 6000) => page.waitForFunction(([q, m]) => { const z = document.querySelector(q === 'v' ? '[data-voyage-zone]' : '[data-lien-zone]'); return !!z && (z.getAttribute(q === 'v' ? 'data-voyage-journal' : 'data-lien-journal') || '').includes(m); }, [quoi, mot], { timeout: ms }).then(() => true, () => false);
+const journal = (page) => page.evaluate(() => ({ v: document.documentElement.getAttribute('data-voyage-journal') || '', l: document.documentElement.getAttribute('data-lien-journal') || '' }));
+const attendreJournal = (page, quoi, mot, ms = 6000) => page.waitForFunction(([q, m]) => (document.documentElement.getAttribute(q === 'v' ? 'data-voyage-journal' : 'data-lien-journal') || '').includes(m), [quoi, mot], { timeout: ms }).then(() => true, () => false);
+// L'île telle qu'elle est (une seule) : ses data-*, son texte, ses pilules d'action, sa taille.
+const ile = (page) => page.evaluate(() => { const x = document.querySelector('.n-ile'); if (!x) return null; const q = x.getBoundingClientRect(); const d = {};
+  for (const a of x.attributes) if (a.name.startsWith('data-')) d[a.name.slice(5)] = a.value;
+  return { d, txt: x.textContent, actions: [...x.querySelectorAll('.n-ile-action')].map((b) => b.textContent), rond: (x.querySelector('[data-n-ile-rond]') || { getAttribute: () => '' }).getAttribute('data-n-ile-rond'),
+    progres: (x.querySelector('[data-n-ile-progres]') || { getAttribute: () => '' }).getAttribute('data-n-ile-progres'), fusion: (x.querySelector('[data-n-ile-fusion]') || { getAttribute: () => '' }).getAttribute('data-n-ile-fusion'),
+    w: Math.round(q.width), h: Math.round(q.height), top: Math.round(q.top), n: document.querySelectorAll('.n-ile').length }; });
+// L'île ne couvre aucun bouton du haut (la croix d'une feuille).
+const couvreBouton = (page) => page.evaluate(() => { const x = document.querySelector('.n-ile'); if (!x) return []; const q = x.getBoundingClientRect();
+  return [...document.querySelectorAll('.n-feuille-croix, [role="dialog"] button')].filter((b) => !b.closest('.n-ile-zone')).map((b) => b.getBoundingClientRect())
+    .filter((r) => r.width > 0 && r.width < 120 && r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top).map((r) => Math.round(r.left) + ',' + Math.round(r.top)); });
+const attendreIle = (page, attr, val, ms = 6000) => page.waitForFunction(([a, v]) => { const x = document.querySelector('.n-ile'); return !!x && x.getAttribute(a) === v && x.getAttribute('data-n-ile-phase') === 'ouvert'; }, [attr, val], { timeout: ms }).then(() => true, () => false);
 const fermerHaut = (page) => page.evaluate(() => { const c = [...document.querySelectorAll('.n-feuille-croix')].filter((x) => x.getBoundingClientRect().height > 0).pop(); if (c) c.click(); }).then(() => page.waitForTimeout(450));
 
 // Ouvre la fiche N°215 et met Leboncoin + Vestiaire en file (SES réponses aux champs à choisir).
@@ -105,35 +115,54 @@ async function mettreEnFile(page) {
 async function scenarioPublier(page, nom, { preuve }) {
   const pret = await mettreEnFile(page);
   dit(pret === '1', `${nom} V0. la feuille « Autres sites » est prête (ses réponses posées)`, pret);
-  await page.waitForTimeout(1500);
-  const route = await page.evaluate(() => ({ cartes: [...document.querySelectorAll('[data-voyage-carte]')].map((c) => c.getAttribute('data-voyage-carte') + ':' + c.getAttribute('data-voyage-fin')),
-    pilules: [...document.querySelectorAll('[data-voyage-pilule]')].map((p) => p.getAttribute('data-voyage-pilule') + ':' + p.getAttribute('data-voyage-fin')), mis: (window.__mis || []).length }));
-  dit(route.mis === 2 && route.cartes.includes('leboncoin:route') && route.cartes.includes('vestiaire:route') && route.pilules.length === 2, `${nom} V1. mis en file ⇒ deux cartes « en route », aucune entrée`, route);
+  await attendreIle(page, 'data-voyage-etat', 'route', 4000);
+  await page.waitForTimeout(500);
+  const route = await ile(page), mis = await page.evaluate(() => (window.__mis || []).length), j0 = await journal(page);
+  dit(mis === 2 && route && route.n === 1 && route.d['voyage-etat'] === 'route' && route.d['voyage-site'] === 'leboncoin vestiaire' && route.d['voyage-total'] === '2' && route.d['voyage-n'] === '0'
+    && route.progres === 'part' && route.rond === 'photo' && !/En ligne/.test(route.txt) && !j0.v.includes('arrive'), `${nom} V1. mis en file ⇒ UNE île « en route » (2 sites, 0/2), aucune « en ligne »`, route);
+  const cb1 = await couvreBouton(page);
+  dit(!cb1.length, `${nom} V1c. l'île « en route » ne couvre aucun bouton du haut`, cb1);
+  dit(route && route.h <= 60, `${nom} V1b. « en route » est la petite pilule (${route && route.h} px de haut)`, route && route.h);
   if (!PROUVE && !VIDEO) await page.screenshot({ path: path.join(SHOTS, `en-route-${nom}.png`) });
   if (preuve) {
     await page.evaluate(() => window.__poserJob('leboncoin:215', { etat: 'en-cours' }));
     await page.waitForTimeout(900);
     await page.evaluate(() => window.__poserJob('leboncoin:215', { etat: 'fait', id: '2912345678', lien: 'https://www.leboncoin.fr/ad/chaussures/2912345678' }));
     const ok = await attendreJournal(page, 'v', 'arrive:leboncoin');
-    await page.waitForFunction(() => { const x = document.querySelector('[data-voyage-pilule="leboncoin"]'); return x && x.getAttribute('data-voyage-fin') === 'arrive'; }, null, { timeout: 4000 }).catch(() => {});
-    await page.waitForTimeout(400);
-    const p = await page.evaluate(() => { const x = document.querySelector('[data-voyage-pilule="leboncoin"]'); return x ? { fin: x.getAttribute('data-voyage-fin'), n: x.getAttribute('data-voyage-n'), txt: x.textContent, photo: !!x.querySelector('.n-voy-pastille-photo') } : null; });
-    dit(ok && p && p.fin === 'arrive' && p.n === '1' && /En ligne sur Leboncoin/.test(p.txt) && p.photo, `${nom} V2. faite avec l'identifiant ⇒ la carte entre dans la pilule Leboncoin`, { ok, p });
+    await attendreIle(page, 'data-voyage-etat', 'arrive', 4000);
+    await page.waitForTimeout(450);
+    const p = await ile(page);
+    dit(ok && p && p.n === 1 && p.d['voyage-site'] === 'leboncoin' && p.d['voyage-n'] === '1' && p.d['voyage-total'] === '2' && /En ligne sur Leboncoin/.test(p.txt) && /1\/2 en ligne/.test(p.txt)
+      && p.actions.length === 1 && p.rond === 'photo' && p.d['n-ile-ouvrir'] === '1', `${nom} V2. faite avec l'identifiant ⇒ l'île : « En ligne sur Leboncoin », 1/2, « Voir »`, { ok, p });
     if (!PROUVE && !VIDEO) await page.screenshot({ path: path.join(SHOTS, `arrive-${nom}.png`) });
+    // ≈ 2,5 s plus tard, elle se resserre vers le site encore en route (Vestiaire).
+    const re = await attendreIle(page, 'data-voyage-etat', 'route', 5000);
+    const p2 = await ile(page);
+    dit(re && p2 && p2.d['voyage-site'] === 'vestiaire' && p2.d['voyage-n'] === '1', `${nom} V2b. puis la petite pilule « Vestiaire · envoi… » (1/2)`, p2);
     // V4 : Vestiaire « faite » SANS identifiant ⇒ pas de voyage.
     await page.evaluate(() => window.__poserJob('vestiaire:215', { etat: 'fait' }));
     await page.waitForTimeout(1600);
-    const j = await journal(page);
-    dit(j.v.includes('retour:vestiaire') && !j.v.includes('arrive:vestiaire'), `${nom} V4. « faite » sans identifiant ⇒ aucun voyage, retour`, j.v);
+    const j = await journal(page), p4 = await ile(page);
+    dit(j.v.includes('retour:vestiaire') && !j.v.includes('arrive:vestiaire') && p4 && p4.d['voyage-etat'] === 'retour' && !/En ligne sur Vestiaire/.test(p4.txt), `${nom} V4. « faite » sans identifiant ⇒ jamais « en ligne »`, { j: j.v, p4 });
   } else {
     await page.evaluate(() => window.__poserJob('leboncoin:215', { etat: 'pas-su', raison: 'clic sans réponse claire' }));
     const ret = await attendreJournal(page, 'v', 'retour:leboncoin');
-    await page.waitForTimeout(700);
-    const b = await page.evaluate(() => { const x = document.querySelector('[data-voyage-bulle="leboncoin"]'); return x ? x.textContent : ''; });
+    await attendreIle(page, 'data-voyage-etat', 'retour', 4000);
+    await page.waitForTimeout(500);
+    const b = await ile(page);
     if (!PROUVE && !VIDEO) await page.screenshot({ path: path.join(SHOTS, `retour-${nom}.png`) });
-    await page.waitForTimeout(800);
-    const j = await journal(page);
-    dit(ret && !j.v.includes('arrive:leboncoin') && /peut-être publiée/.test(b) && /Regarde sur Leboncoin/.test(b), `${nom} V3. « pas su » ⇒ aucun voyage, la phrase et le geste`, { j: j.v, b });
+    await page.waitForTimeout(6000);   // plus que la durée d'une île d'erreur : elle reste (jusqu'au toucher, au balayage)
+    const j = await journal(page), b2 = await ile(page);
+    dit(ret && !j.v.includes('arrive:leboncoin') && b && b.d['voyage-site'] === 'leboncoin' && /Peut-être publiée/.test(b.txt) && /Leboncoin · pas en ligne/.test(b.txt) && !/En ligne/.test(b.txt) && b.actions.length === 1 && /Vérifier/.test(b.actions[0]),
+      `${nom} V3. « pas su » ⇒ jamais « en ligne » : la raison et UN geste`, { j: j.v, b });
+    const cb = await couvreBouton(page);
+    dit(!cb.length, `${nom} V3d. l'île ne couvre aucun bouton du haut (la croix de la feuille)`, cb);
+    dit(b2 && b2.d['voyage-etat'] === 'retour', `${nom} V3b. sans preuve, l'île reste jusqu'à ce qu'on la renvoie`, b2 && b2.d);
+    // Le geste rouvre « Autres sites » (là où l'état de chaque site est dit).
+    await page.click('[data-voyage-geste="leboncoin"]');
+    const rouvre = await page.waitForSelector('[data-fa-feuille]', { timeout: 4000 }).then(() => true, () => false);
+    dit(rouvre, `${nom} V3c. le geste de l'île rouvre « Autres sites »`);
+    await fermerHaut(page);
     await page.evaluate(() => window.__poserJob('vestiaire:215', { etat: 'arrete', raison: 'onglet fermé' }));
     await attendreJournal(page, 'v', 'retour:vestiaire');
   }
@@ -143,12 +172,16 @@ async function scenarioPublier(page, nom, { preuve }) {
 async function scenarioEbay(page, nom) {
   await page.evaluate(() => { window.__ebayReponse = { code: 200, j: { ok: true, itemId: '326112233445', url: 'https://www.ebay.fr/itm/326112233445' } }; window.__publierEbay(); });
   const a = await attendreJournal(page, 'v', 'arrive:ebay', 6000);
-  dit(a, `${nom} E1. eBay : ItemID rendu ⇒ la carte entre dans eBay`);
-  await page.waitForTimeout(800);
+  await attendreIle(page, 'data-voyage-etat', 'arrive', 3000);
+  const e1 = await ile(page);
+  dit(a && e1 && /En ligne sur eBay/.test(e1.txt) && e1.actions.length === 1, `${nom} E1. eBay : ItemID rendu ⇒ « En ligne sur eBay », « Voir »`, e1);
+  await page.waitForTimeout(3600);
   await page.evaluate(() => { window.__ebayReponse = { code: 0, j: null }; window.__publierEbay(); });
   const r = await attendreJournal(page, 'v', 'retour:ebay', 6000);
-  const j = await journal(page);
-  dit(r && (j.v.match(/arrive:ebay/g) || []).length === 1, `${nom} E2. eBay sans réponse ⇒ retour, rien d'entré`, j.v);
+  await attendreIle(page, 'data-voyage-etat', 'retour', 3000);
+  const j = await journal(page), e2 = await ile(page);
+  dit(r && (j.v.match(/arrive:ebay/g) || []).length === 1 && e2 && /n’a pas répondu/.test(e2.txt) && !/En ligne/.test(e2.txt), `${nom} E2. eBay sans réponse ⇒ la raison, jamais « en ligne »`, { j: j.v, e2 });
+  await page.evaluate(() => window.__viderIle());
 }
 
 async function scenarioRelier(page, nom, { ok }) {
@@ -156,16 +189,25 @@ async function scenarioRelier(page, nom, { ok }) {
   await page.evaluate(() => window.__ouvrirFusion());
   await page.waitForSelector('[data-fusion-valider]', { timeout: 8000 });
   await page.waitForTimeout(VIDEO ? 700 : 300);
+  // Chaque état de l'île, dans l'ordre (un observateur posé AVANT le clic) : rien d'affirmé avant la réponse de l'écriture.
+  await page.evaluate(() => { window.__etats = []; const vu = () => { const x = document.querySelector('.n-ile[data-lien-etat]'); if (!x) return;
+    const v = x.getAttribute('data-lien-etat') + ':' + ((x.querySelector('[data-n-ile-fusion]') || { getAttribute: () => '' }).getAttribute('data-n-ile-fusion')) + ':' + (/Reliés/.test(x.textContent.replace('Pas reliés', '')) ? 'R' : '-');
+    if (window.__etats[window.__etats.length - 1] !== v) window.__etats.push(v); };
+    window.__obsEtats && window.__obsEtats.disconnect(); window.__obsEtats = new MutationObserver(vu); window.__obsEtats.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true }); });
   await page.click('[data-fusion-valider]');
   const fin = ok ? 'relie' : 'separe';
   const vu = await attendreJournal(page, 'l', fin, 8000);
-  await page.waitForTimeout(ok ? 1800 : 700);
-  const s = await page.evaluate(() => { const sc = [...document.querySelectorAll('.n-lien-scene')].pop(); return sc ? { fin: sc.getAttribute('data-lien-fin'), mot: (sc.querySelector('.n-lien-mot') || {}).textContent || '', n: (sc.querySelector('[data-lien-numero]') || { getAttribute: () => '' }).getAttribute('data-lien-numero') } : null; });
+  await attendreIle(page, 'data-lien-etat', fin, 4000);
+  await page.waitForTimeout(250);
+  const s = await ile(page), etats = await page.evaluate(() => window.__etats.slice());
+  const s0 = { etats, premier: etats[0] || '' };
   if (!PROUVE && !VIDEO) await page.screenshot({ path: path.join(SHOTS, `relier-${ok ? 'ok' : 'ko'}-${nom}.png`) });
   const j = await journal(page);
-  if (ok) dit(vu && s && s.fin === 'relie' && s.n === '412' && /Reliés/.test(s.mot), `${nom} L1. écriture acceptée ⇒ emboîtées, une carte N°412`, { vu, s });
-  else dit(vu && /separe;$/.test(j.l) && s && s.fin === 'separe' && s && /Pas reliés/.test(s.mot), `${nom} L2. écriture refusée ⇒ elles s'écartent, la raison`, { vu, s, j: j.l });
-  await page.waitForTimeout(VIDEO ? 2600 : 2600);
+  dit(s0.premier === 'attente:0:-', `${nom} L0. pendant l'écriture : deux photos côte à côte, rien d'affirmé`, s0);
+  if (ok) dit(vu && s && s.d['lien-etat'] === 'relie' && s.d['lien-numero'] === '412' && /Reliés · N°412/.test(s.txt) && s.fusion === '1' && s.d['n-ile-ouvrir'] === '1', `${nom} L1. écriture acceptée ⇒ une photo, « Reliés · N°412 », le toucher ouvre la paire`, { vu, s });
+  else dit(vu && /separe;$/.test(j.l) && s && s.d['lien-etat'] === 'separe' && /Pas reliés/.test(s.txt) && s.fusion === '0' && !/Reliés/.test(s.txt.replace('Pas reliés', '')), `${nom} L2. écriture refusée ⇒ « Pas reliés », la raison`, { vu, s, j: j.l });
+  await page.waitForTimeout(VIDEO ? 2200 : 300);
+  await page.evaluate(() => window.__viderIle());
 }
 
 async function scenarioRelierGlisser(page, nom, mode) {
@@ -180,15 +222,16 @@ async function scenarioRelierGlisser(page, nom, mode) {
   await page.waitForTimeout(VIDEO ? 500 : 150);
   const n0 = ((await journal(page)).l.match(/;/g) || []).length;
   await page.click('[data-glisser-oui]');
-  const fin = mode === 'ok' ? 'relie' : 'separe';
-  await page.waitForFunction((n) => { const z = document.querySelector('[data-lien-zone]'); return !!z && (z.getAttribute('data-lien-journal') || '').split(';').filter(Boolean).length > n; }, n0, { timeout: 8000 }).catch(() => {});
+  await page.waitForFunction((n) => (document.documentElement.getAttribute('data-lien-journal') || '').split(';').filter(Boolean).length > n, n0, { timeout: 8000 }).catch(() => {});
   const j = await journal(page);
   const dernier = j.l.split(';').filter(Boolean)[n0] || '';
-  await page.waitForTimeout(mode === 'ok' ? 1800 : 700);
-  const s = await page.evaluate(() => { const sc = [...document.querySelectorAll('.n-lien-scene')].pop(); return sc ? { fin: sc.getAttribute('data-lien-fin'), n: (sc.querySelector('[data-lien-numero]') || { getAttribute: () => '' }).getAttribute('data-lien-numero') } : null; });
-  if (mode === 'ok') dit(dernier === 'relie' && s && s.n === '233', `${nom} R1. « Relier achats et ventes », geste enregistré ⇒ emboîtées, N°233`, { dernier, s });
-  else dit(dernier === 'separe', `${nom} R${mode === 'ko' ? 2 : 3}. « Relier achats et ventes », ${mode === 'ko' ? 'refusé par la base' : 'rien écrit'} ⇒ séparées, jamais reliées`, { dernier, j: j.l });
-  await page.waitForTimeout(2600);
+  await attendreIle(page, 'data-lien-etat', mode === 'ok' ? 'relie' : 'separe', 3000);
+  await page.waitForTimeout(300);
+  const s = await ile(page);
+  if (mode === 'ok') dit(dernier === 'relie' && s && s.d['lien-numero'] === '233' && /Reliés · N°233/.test(s.txt), `${nom} R1. « Relier achats et ventes », geste enregistré ⇒ « Reliés · N°233 »`, { dernier, s });
+  else dit(dernier === 'separe' && s && s.d['lien-etat'] === 'separe', `${nom} R${mode === 'ko' ? 2 : 3}. « Relier achats et ventes », ${mode === 'ko' ? 'refusé par la base' : 'rien écrit'} ⇒ pas reliés, jamais « relie »`, { dernier, j: j.l });
+  await page.waitForTimeout(VIDEO ? 2000 : 200);
+  await page.evaluate(() => window.__viderIle());
   await page.evaluate(() => { const f = document.querySelector('[data-glisser-fermer]'); if (f) f.click(); });
   await page.waitForTimeout(300);
 }
@@ -229,7 +272,7 @@ async function un(mutation) {
   const srv = await servir(dossier, port);
   const nav = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   try {
-    if (VIDEO) { for (const largeur of [390, 1512]) for (const v of ['publier-ok', 'publier-ko', 'relier']) await passe(nav, port, { largeur, theme: 'sombre', video: v }); }
+    if (VIDEO) { for (const largeur of LARGEURS.filter((x) => x === 390).concat(process.env.LARGEURS ? LARGEURS.filter((x) => x !== 390) : [])) for (const v of ['publier-ok', 'publier-ko', 'relier']) await passe(nav, port, { largeur, theme: 'sombre', video: v }); }
     else for (const largeur of (mutation ? [390] : LARGEURS)) for (const theme of (mutation ? ['sombre'] : THEMES)) { if (!PROUVE) console.log(`\n── ${largeur} · ${theme}`); await passe(nav, port, { largeur, theme }); }
   } finally { await nav.close(); srv.close(); try { fs.rmSync(dossier, { recursive: true, force: true }); } catch (_) {} }
 }

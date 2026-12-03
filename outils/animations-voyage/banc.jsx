@@ -25,6 +25,9 @@ import RelierGlisser from '../../src/RelierGlisser.jsx';
 import { creerGestes } from '../../src/gesteAnnulable.js';
 import { relierFusion } from '../../src/natif/relier-anim.js';
 import { partir, issueEbay } from '../../src/natif/voyage.js';
+import { Ile } from '../../src/natif/Ile.jsx';   // l'île dynamique : le pop-up de l'app, montée ici comme dans src/App.jsx
+import { viderIle } from '../../src/natif/ile.js';
+window.__viderIle = viderIle;
 
 ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frClarte); ajouterSourceApp(frAvant); ajouterSourceApp(frAtelier); ajouterSourceApp(frLiaison); ajouterSourceApp(frRlf);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
@@ -36,8 +39,14 @@ document.body.style.fontFamily = '-apple-system, BlinkMacSystemFont, "Inter VRM"
 const SOMBRE = P.get('theme') === 'dark';
 const C_RG = SOMBRE ? { bg: '#1C1C20', card: '#2A2A2F', text: '#F4F4F5', muted: '#A1A1AA', border: 'rgba(255,255,255,.10)', accent: '#F4F4F5', onAccent: '#16181D' }
   : { bg: '#DFE1E5', card: '#FFFFFF', text: '#16181D', muted: '#5F6670', border: 'rgba(0,0,0,.10)', accent: '#3D4B5B', onAccent: '#FFFFFF' };
-// Une « photo » neutre : un studio gris, une lumière douce, un bloc arrondi flou (aucun dessin d'article).
-const photo = (i) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><defs><radialGradient id="g" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="hsl(${210 + i * 9},8%,${88 - i * 4}%)"/><stop offset="1" stop-color="hsl(${210 + i * 9},6%,${58 - i * 5}%)"/></radialGradient><filter id="f"><feGaussianBlur stdDeviation="9"/></filter></defs><rect width="400" height="400" fill="url(#g)"/><ellipse cx="200" cy="300" rx="130" ry="22" fill="#000" opacity=".22" filter="url(#f)"/><rect x="110" y="140" width="180" height="150" rx="38" fill="hsl(${200 + i * 20},5%,${30 + i * 18}%)" opacity=".85" filter="url(#f)"/></svg>`)}`;
+// Une « photo » neutre : un studio gris, une lumière douce, un bloc arrondi flou (aucun dessin d'article) — rendue en PNG
+// (l'île n'accepte que https, /exemple/ ou une image PNG/JPEG/WebP en base64).
+const PNG = {};
+const photo = (i) => { if (PNG[i]) return PNG[i]; const c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d');
+  const g = x.createRadialGradient(80, 56, 4, 80, 64, 120); g.addColorStop(0, `hsl(${210 + i * 9},8%,${88 - i * 4}%)`); g.addColorStop(1, `hsl(${210 + i * 9},6%,${52 - i * 5}%)`);
+  x.fillStyle = g; x.fillRect(0, 0, 160, 160); x.filter = 'blur(4px)'; x.fillStyle = 'rgba(0,0,0,.22)'; x.beginPath(); x.ellipse(80, 122, 54, 9, 0, 0, 7); x.fill();
+  x.fillStyle = `hsl(${200 + i * 20},5%,${30 + i * 18}%)`; x.beginPath(); x.roundRect(42, 52, 76, 64, 16); x.fill();
+  return (PNG[i] = c.toDataURL('image/png')); };
 const T0 = Date.now() - 3600e3;
 const store = {
   vrm_fiches_neuves: { e1banc: { id: 'e1banc', numero: '215', origine: 'en-attente', titre: 'Samba OG noir T40', marque: 'Adidas', taille: '40', etat: 'Très bon état', couleurs: ['Noir'],
@@ -99,8 +108,8 @@ window.__publierEbay = async () => {
   const voy = partir({ source: document.querySelector('[data-ebay-photos]'), photo: photo(4), numero: '318', titre: 'Puma Suede T44', sites: ['ebay'] });
   await new Promise((ok) => setTimeout(ok, 1400));
   const { code, j } = window.__ebayReponse || { code: 0, j: null };
-  if (issueEbay(code, j) === 'arrive') voy.arrive('ebay');
-  else { const refus = !!(j && j.ok === false && code !== 0 && code !== 504 && j.reason !== 'incertain'); voy.retour('ebay', tr(refus ? 'voy.ebay.refus' : 'voy.ebay.incertain'), tr(refus ? 'voy.ebay.refusGeste' : 'voy.ebay.incertainGeste')); }
+  if (issueEbay(code, j) === 'arrive') voy.arrive('ebay', { lien: (j && j.url) || '' });
+  else { const refus = !!(j && j.ok === false && code !== 0 && code !== 504 && j.reason !== 'incertain'); voy.retour('ebay', tr(refus ? 'voy.ebay.refus' : 'voy.ebay.incertain'), { libelle: tr('voy.act.pourquoi'), faire: () => {} }); }
 };
 function Page() {
   const [fusion, setFusion] = React.useState(false);
@@ -114,6 +123,7 @@ function Page() {
     <Groupe titre="Atelier"><Rangee titre="C’est la même paire" sousTitre="N°412 sur deux comptes" onClick={() => setFusion(true)} attrs={{ 'data-banc-fusion': '' }}/></Groupe>
     {fusion ? <Fusion onClose={() => setFusion(false)}/> : null}
     {relier ? <Relier onClose={() => setRelier(false)}/> : null}
+    <Ile/>
   </div>);
 }
 createRoot(document.getElementById('r')).render(<Page/>);

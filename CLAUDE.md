@@ -489,7 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **3 déc. · Animations voyage et relier** : l'article ne vole vers Leboncoin / Vestiaire / eBay que PROUVÉ (identifiant rendu ; sinon retour + phrase + geste) ; deux articles reliés s'emboîtent APRÈS l'écriture (fusion, « Relier achats et ventes », En attente) — `src/natif/voyage.js`, `relier-anim.js`, banc `animations-voyage`. `2026-12-03-animations-voyage.md`. Geste : aucun.
+- **3 déc. · Mise en ligne et lien dans l'île** (« avec le visuel du pop-up ») : « En ligne sur … » seulement PROUVÉ (identifiant rendu ; sinon raison + UN geste) ; « Reliés · N° » APRÈS l'écriture — `voyage.js`, `relier-anim.js`, banc `animations-voyage`. `2026-12-03-animations-voyage.md`. Geste : aucun.
 - **3 déc. · Favoris : « Envoyer » part, ext. 5.520.0** : aucun « Reprendre » ; Envoyer lève Tout arrêter (3 sources), vérification et attentes (15/h, 45/h, tour) repartent seules — Vinted, Vestiaire, Leboncoin. `2026-12-03-favoris-marche.md`. Geste : installer 5.520.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
