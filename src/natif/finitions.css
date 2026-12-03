@@ -60,11 +60,13 @@ html:not([data-theme="dark"]) body, html:not([data-theme="dark"]) .n-coque { bac
 html .n-grand-titre { font: var(--n-t-grand); letter-spacing: var(--n-ap-grand); }
 
 /* ── groupes et cartes : des îles ── */
-html .n-groupe-carte { border: 0; border-radius: var(--n-r-groupe); box-shadow: var(--n-ile-filet), var(--n-ombre-carte); }
+html .n-groupe-carte { --n-surface: var(--n-ile-fond); border: 0; border-radius: var(--n-r-groupe); background-color: var(--n-ile-fond); box-shadow: var(--n-ile-filet), var(--n-ile-ombre);
+  -webkit-backdrop-filter: var(--n-ile-flou); backdrop-filter: var(--n-ile-flou); }
 html .n-groupe-tete { padding: 0 6px 9px; }
 html :is(.n-carte-corps, .n-tuiles-pied, .n-heros, .sb-tuile, .vrm-day-task-list, .vrm-set-liste, .vrm-msg-list, .vrm-surface, .vrm-a-venir,
   .vrm-compta-replis, .vrm-fu-carte, .vrm-achats-serie, .vrm-recus-email, .vrm-etat-lecture, .vrm-achats-retirer-ligne, .ak-carte-tel, .ac-g) {
-  border-color: transparent; border-radius: var(--n-r-groupe); box-shadow: var(--n-ile-filet), var(--n-ombre-carte); }
+  border-color: transparent; border-radius: var(--n-r-groupe); background-color: var(--n-ile-fond); box-shadow: var(--n-ile-filet), var(--n-ile-ombre);
+  -webkit-backdrop-filter: var(--n-ile-flou); backdrop-filter: var(--n-ile-flou); }
 html .vrm-ui-ligne:first-child { border-radius: var(--n-r-groupe) var(--n-r-groupe) 0 0; }
 html .vrm-ui-ligne:last-child { border-radius: 0 0 var(--n-r-groupe) var(--n-r-groupe); }
 
@@ -88,48 +90,52 @@ html[data-theme="dark"] .n-plaque:not([data-n-doublon]) { color: #D3D5D8; backgr
 html .n-plaque[data-n-doublon] { border-radius: 6px; }
 html[data-theme="dark"] .n-plaque[data-n-doublon] { color: #FFFFFF; background: linear-gradient(180deg, #5A2321, #3D1716); box-shadow: inset 0 1px 0 rgb(255 255 255 / .1), 0 0 0 .5px var(--n-doublon); }
 
-/* ── le segmenté léger, curseur à ressort ── */
-html .n-segmente { height: 44px; padding: 4px; border-radius: 22px; background: rgb(11 12 14 / .06); box-shadow: none; }
-html[data-theme="dark"] .n-segmente { background: rgb(255 255 255 / .055); }
-html .n-segmente-curseur { top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--n-seg-n, 2)); border-radius: 18px; background: var(--n-curseur);
-  box-shadow: 0 1px 3px rgb(0 0 0 / .14); transition: transform var(--n-rd) var(--n-ressort); }
-html[data-theme="dark"] .n-segmente-curseur { box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
-html .n-segmente-choix { height: 44px; margin: -4px 0; border-radius: 18px; color: var(--n-encre-2); font: var(--n-t-second-fort); transition: color .25s; }
-html .n-segmente-choix[aria-checked="true"] { color: var(--n-encre); }
+/* Boutons et segmentés : DANS la couche (src/coque-native.css les rend à « ce que disent les couches » par revert-layer,
+   avec un identifiant : une règle hors couche serait effacée). */
+@layer vrm-natif {
+  /* ── le segmenté léger, curseur à ressort ── */
+  html .n-segmente { height: 44px; padding: 4px; border-radius: 22px; background: rgb(11 12 14 / .06); box-shadow: none; }
+  html[data-theme="dark"] .n-segmente { background: rgb(255 255 255 / .055); }
+  html .n-segmente-curseur { top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--n-seg-n, 2)); border-radius: 18px; background: var(--n-curseur);
+    box-shadow: 0 1px 3px rgb(0 0 0 / .14); transition: transform var(--n-rd) var(--n-ressort); }
+  html[data-theme="dark"] .n-segmente-curseur { box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
+  html .n-segmente-choix { height: 44px; margin: -4px 0; border-radius: 18px; color: var(--n-encre-2); font: var(--n-t-second-fort); transition: color .25s; }
+  html .n-segmente-choix[aria-checked="true"] { color: var(--n-encre); }
 
-/* ── boutons ronds de 44 (la barre du haut) ── */
-html :is(.n-barre-titre, .vrm-barre-haut-ronds) .n-bouton-icone-seule,
-html .n-tb-rond.n-bouton-icone-seule { width: 44px; height: 44px; min-width: 44px; border-radius: 50%; background: var(--n-carte); color: var(--n-encre);
-  box-shadow: var(--n-ile-filet), var(--n-ombre-carte); transition: transform .45s var(--n-ressort); }
-html :is(.n-barre-titre, .vrm-barre-haut-ronds) .n-bouton-icone-seule:active, html .n-tb-rond.n-bouton-icone-seule:active { transform: scale(.94); transition: transform .12s var(--n-doux); background: var(--n-carte); }
-html .n-coin-point { top: 9px; right: 9px; width: 9px; height: 9px; background: var(--n-accent); box-shadow: 0 0 0 2.5px var(--n-carte); }
+  /* ── boutons ronds de 44 (la barre du haut) ── */
+  html :is(.n-barre-titre, .vrm-barre-haut-ronds) .n-bouton-icone-seule,
+  html .n-tb-rond.n-bouton-icone-seule { width: 44px; height: 44px; min-width: 44px; border-radius: 50%; background: var(--n-carte); color: var(--n-encre);
+    box-shadow: var(--n-ile-filet), var(--n-ile-ombre); transition: transform .45s var(--n-ressort); }
+  html :is(.n-barre-titre, .vrm-barre-haut-ronds) .n-bouton-icone-seule:active, html .n-tb-rond.n-bouton-icone-seule:active { transform: scale(.94); transition: transform .12s var(--n-doux); background: var(--n-carte); }
+  html .n-coin-point { top: 9px; right: 9px; width: 9px; height: 9px; background: var(--n-accent); box-shadow: 0 0 0 2.5px var(--n-carte); }
 
-/* ── boutons : en pilule ; appui .97 ── */
-html .n-bouton { border-radius: 22px; transition: transform .45s var(--n-ressort), background-color .2s, filter .2s; }
-html .n-bouton:active { transform: scale(.97); transition: transform .12s var(--n-doux); }
-html[data-theme="dark"] .n-bouton[data-n-variante="teinte"] { background: var(--n-carte); box-shadow: var(--n-ile-filet); color: var(--n-encre); }
+  /* ── boutons : en pilule ; appui .97 ── */
+  html .n-bouton { border-radius: 22px; transition: transform .45s var(--n-ressort), background-color .2s, filter .2s; }
+  html .n-bouton:active { transform: scale(.97); transition: transform .12s var(--n-doux); }
+  html[data-theme="dark"] .n-bouton[data-n-variante="teinte"] { background: var(--n-carte); box-shadow: var(--n-ile-filet); color: var(--n-encre); }
+}
 
 /* ── la barre d'onglets : une pilule flottante, un curseur qui glisse, le « + » perle dedans ── */
 html { --n-pilule: 70px; }
 html .n-onglets {
   --n-l-plus: 58px;
-  height: calc(var(--n-h-onglets) + var(--n-bas-sur) * .6); padding: 4px 19px 0; align-items: start;
+  height: calc(var(--n-h-onglets) + var(--n-bas-sur) * .6); padding: 4px 16px 0; align-items: start;
   grid-template-rows: var(--n-pilule); background: transparent; border-top: 0; -webkit-backdrop-filter: none; backdrop-filter: none; isolation: isolate; }
 html .n-onglets::before { content: ""; position: absolute; z-index: -1; left: 12px; right: 12px; top: 4px; height: var(--n-pilule); border-radius: 35px;
   background: var(--n-carte); box-shadow: var(--n-ile-filet), 0 20px 40px -14px rgb(16 18 22 / .35); pointer-events: none; }
 html[data-theme="dark"] .n-onglets::before { background: rgb(0 0 0 / .94); box-shadow: 0 0 0 .5px rgb(255 255 255 / .09), 0 20px 40px -14px rgb(0 0 0 / .9); }
-html .n-onglet { height: 56px; align-self: center; gap: 4px; border-radius: 28px; color: var(--n-encre-2); font: 600 10.5px/12px var(--n-police); transition: color .25s, transform .45s var(--n-ressort); }
+html .n-onglet { height: 56px; align-self: center; gap: 4px; border-radius: 28px; color: var(--n-encre-2); font: 500 10.5px/12px var(--n-police); letter-spacing: -.2px; transition: color .25s, transform .45s var(--n-ressort); }
 html .n-onglet:active { transform: scale(.94); transition: transform .12s var(--n-doux); }
 html .n-onglet[aria-current="page"] { color: var(--n-encre); font-weight: 600; }
 html .n-onglet-icone, html .n-onglet[aria-current="page"] .n-onglet-icone { width: 28px; height: 24px; background: transparent; color: inherit; }
 html .n-onglet:active .n-onglet-icone { transform: none; }
-html .n-onglets-marque { position: absolute; z-index: -1; top: 11px; left: 19px; height: 56px; border-radius: 28px; pointer-events: none;
-  width: calc((100% - 38px - var(--n-l-plus)) / var(--n-onglets-n, 5));
+html .n-onglets-marque { position: absolute; z-index: -1; top: 11px; left: 16px; height: 56px; border-radius: 28px; pointer-events: none;
+  width: calc((100% - 32px - var(--n-l-plus)) / var(--n-onglets-n, 5));
   transform: translate3d(calc(100% * var(--n-i, 0) + var(--n-l-plus) * var(--n-apres, 0)), 0, 0);
   background: rgb(11 12 14 / .06); transition: transform var(--n-rd) var(--n-ressort), opacity .2s; }
 html[data-theme="dark"] .n-onglets-marque { background: rgb(255 255 255 / .10); }
 html .n-onglets-marque[data-n-aucun] { opacity: 0; }
-html .n-onglets:not([data-n-plus]) .n-onglets-marque { width: calc((100% - 38px) / var(--n-onglets-n, 5)); transform: translate3d(calc(100% * var(--n-i, 0)), 0, 0); }
+html .n-onglets:not([data-n-plus]) .n-onglets-marque { width: calc((100% - 32px) / var(--n-onglets-n, 5)); transform: translate3d(calc(100% * var(--n-i, 0)), 0, 0); }
 html .n-onglet-plus { height: var(--n-pilule); }
 html .n-onglet-plus-disque { width: 50px; height: 50px; background: #0B0C0E; color: #FFFFFF;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), 0 8px 18px -8px rgb(16 18 22 / .5); transition: transform .5s var(--n-ressort); }
@@ -146,7 +152,7 @@ html .n-onglet-pastille { box-shadow: 0 0 0 2px var(--n-carte); }
 /* ── la barre latérale (ordinateur) : une île ── */
 @media (min-width: 1024px) {
   html .n-laterale { margin: 12px 0 12px 12px; height: calc(100dvh - 24px); top: 12px; border-right: 0; border-radius: var(--n-r-groupe); background: var(--n-laterale);
-    box-shadow: var(--n-ile-filet), var(--n-ombre-carte); }
+    box-shadow: var(--n-ile-filet), var(--n-ile-ombre); }
   html .n-laterale-entree { min-height: 40px; border-radius: 20px; transition: background-color .2s, transform .45s var(--n-ressort); }
   html .n-laterale-entree:active { transform: scale(.97); box-shadow: none; }
   html .n-laterale-entree[aria-current="page"] { background: var(--n-teinte); color: var(--n-encre); box-shadow: none; }

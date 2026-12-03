@@ -155,3 +155,16 @@
     background: var(--n-plein); color: var(--n-sur-plein); box-shadow: 0 0 0 2px var(--n-carte), 0 2px 5px rgb(29 29 31 / .2); }
   .n-trajet[data-n-trajet="3"] .n-trajet-pion, .n-trajet-pt[data-ici="1"][data-fait="1"]:last-of-type { background: var(--n-vert); }
 }
+
+/* (3 déc., style île — Julien : « fais-le dans le style du pop-up que j'ai aimé ») L'étiquette du N° devient la PLAQUE GRAVÉE de
+   la maquette partout où elle est posée : coins de 6, dégradé à peine bombé, filet de 0,5 px, numéro en relief ; plus de papier
+   à œillet (ni trou, ni pointe). Rouge = deux paires sous ce N° (la plaque doublon de Plaque.jsx, inchangée). */
+@layer vrm-natif {
+  .n-etiq { padding: 0 7px; height: 20px; align-items: center; border-radius: 6px; clip-path: none; font: 700 12px/20px var(--n-police); letter-spacing: .01em;
+    color: #2A2D31; background: linear-gradient(180deg, #FFFFFF, #ECEDEF); box-shadow: inset 0 1px 0 #FFFFFF, inset 0 -1px 0 rgb(16 18 22 / .10), 0 0 0 .5px rgb(16 18 22 / .16); }
+  :root[data-theme="dark"] .n-etiq { color: #D3D5D8; background: linear-gradient(180deg, #26292E, #191B1F);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .07), inset 0 -1px 0 rgb(0 0 0 / .6), 0 0 0 .5px rgb(255 255 255 / .09); text-shadow: 0 -1px 0 rgb(0 0 0 / .7); }
+  .n-etiq-trou { display: none; }
+  .n-etiq-pre { font-size: 10.5px; opacity: .7; }
+  .n-ar-etiq.n-etiq { font-size: 12px; line-height: 20px; padding: 0 7px; }
+}

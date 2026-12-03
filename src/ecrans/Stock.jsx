@@ -1244,7 +1244,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
         {/* (11 nov., états vides) « au moins 0 » ne se dit jamais (§5) : rien lu et une lecture qui manque ⇒ « — ». */}
         {/* (14 nov., refonte) La bande : le nombre en ligne (« au moins » À CÔTÉ du chiffre quand une lecture manque),
             puis rangées et à ranger — les mêmes nombres que la ligne d'avant, une seule fois chacun (§7). */}
-        <BandeChiffres className="vrm-ms-bande" items={[
+        <BandeChiffres className="vrm-ms-bande" phrase items={[
           { cle: 'enligne', garderVide: true, attrs: { className: 'vrm-ui-bande-item vrm-s2d-resume-n', 'data-stock-plus': aa && aa.auMoins ? '1' : undefined, title: aa && aa.auMoins ? tr('journee.moins') + ' ' + nombre(nAffiche) : undefined },
             // (1er déc., debutant-2) « au moins 1 024 » devient « 1 024+ » (la même convention que les autres écrans, `ru.stock.auMoins`) :
             // le « + » reste collé au chiffre, la lecture qui manque est NOMMÉE juste dessous (la ligne de fraîcheur).

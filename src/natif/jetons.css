@@ -40,7 +40,13 @@
     --n-ressort: cubic-bezier(.2, 1.3, .35, 1);   /* repli ; ressort.js pose le vrai ressort (linear()) */
     --n-doux: cubic-bezier(.22, 1, .36, 1);
     --n-rd: .62s;
+    /* LA SURFACE D'UNE ÎLE — cinq jetons, rien d'autre (3 déc. : Julien choisit la carte parmi six rendus ; la variante retenue
+       est un échange de ces jetons, aucune règle à réécrire) : fond, filet (anneau de 0,5 px), ombre, flou, rayons ci-dessus. */
+    --n-ile-fond: var(--n-carte);
     --n-ile-filet: 0 0 0 .5px rgb(16 18 22 / .06);
+    --n-ile-ombre: 0 1px 2px rgb(16 18 22 / .04), 0 10px 24px -16px rgb(16 18 22 / .18);
+    --n-ile-flou: none;
+    --n-ile-ecart: 8px;               /* entre deux îles posées l'une sous l'autre */
     /* ⚠️⚠️ (26 nov., décision de Julien : « j'aime bien le 14 et 15 » → « 14 en sombre, 15 en clair ») CLAIR = MONOCHROME : blanc pur,
        cartes #F3F3F3, encre noire, accent noir. SOMBRE = GRAPHITE ET VERT : #22262B, cartes #2E3339, accent vert #5BD68F. */
     /* ── couleurs du contrat ── */
@@ -162,6 +168,7 @@
   :root[data-theme="dark"] {
     --n-argent: #5BD68F;              /* (3 déc., style île) l'argent gagné : 11,7:1 sur le noir */
     --n-ile-filet: 0 0 0 .5px rgb(255 255 255 / .08);
+    --n-ile-ombre: 0 24px 50px -30px rgb(0 0 0 / .9);
     --n-fond: #16181B;   /* (23 nov., Julien : « le gris de l'écran d'accueil ») l'aplat gris-ardoise de vrm.center (src/accueil/accueil.css, nuit) */
     --n-fond-degrade: radial-gradient(120% 80% at 50% 0%, #22262B 0%, #16181B 60%);   /* (29 nov., finitions-29) l'aplat seul : le « dégradé » d'avant allait de #22262B à #22262B (même rendu) */
     --n-laterale: #000000;   /* (24 nov., #1320) la latérale la nuit : la carte, comme avant le gris clair (sinon elle héritait du gris clair, texte blanc illisible) */

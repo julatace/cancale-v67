@@ -152,8 +152,10 @@ async function stock(b, port, { tel, sombre, nom, reduit = false }) {
   dit(!g.contr.length, `${t} : Q — textes de l'écran ≥ 4,5:1`, JSON.stringify(g.contr));
   const rien = await pg.evaluate(() => ({ seance: !!document.querySelector('[data-sr-seance] [data-sr-courant]'), propose: !!document.querySelector('[data-sr-propose]') }));
   dit(!rien.seance && !rien.propose, `${t} : R1 — « Ranger » n'apparaît pas tant qu'on ne le demande pas`, JSON.stringify(rien));
-  const rangees = await pg.evaluate(() => [...document.querySelectorAll('[data-sr-groupe="aranger"] [data-sm-ranger]')].map((e) => ({ k: e.getAttribute('data-sm-ranger'), fin: (e.querySelector('.sm-ranger-fin') || {}).textContent || '' })));
-  dit(rangees.length >= 5 && rangees.every((x) => x.fin === 'Ranger'), `${t} : R2 — « À ranger » : une rangée par article, « Ranger » au bout`, rangees.map((x) => x.k).join(','));
+  // (3 déc., style île — Julien : plus le mot « Ranger » répété en vert sur chaque rangée) Au bout : un CHEVRON, la rangée entière
+  // se touche ; le geste reste NOMMÉ pour le lecteur d'écran (« Ranger N°… »). Avant : le mot « Ranger » (.sm-ranger-fin).
+  const rangees = await pg.evaluate(() => [...document.querySelectorAll('[data-sr-groupe="aranger"] [data-sm-ranger]')].map((e) => ({ k: e.getAttribute('data-sm-ranger'), chevron: !!e.querySelector('.n-rangee-chevron'), mot: !!e.querySelector('.sm-ranger-fin'), nom: ((e.querySelector('[aria-label]') || e).getAttribute('aria-label') || '') })));
+  dit(rangees.length >= 5 && rangees.every((x) => x.chevron && !x.mot && /^Ranger N°/.test(x.nom)), `${t} : R2 — « À ranger » : une rangée par article, un chevron au bout, « Ranger N°… » dit`, JSON.stringify(rangees.slice(0, 3)));
   dit(g.sw <= g.iw && g.pleins <= 1 && !g.petits.length, `${t} : Q — pas de défilement de côté, un plein au plus, cibles ≥ 44`, JSON.stringify({ sw: g.sw, iw: g.iw, pleins: g.pleins, petits: g.petits.slice(0, 4) }));
   // R2 suite : le toucher de la rangée N°83 ouvre la séance sur N°83 (pas sur le premier de la liste).
   await toucher(pg, tel, '[data-sm-ranger="83"]');
