@@ -85,7 +85,8 @@ export function relierDeux({ a, b, numero = '', issue }) {
   const scene = el('div', 'n-lien-scene', { 'data-lien-fin': 'attente' });
   const fil = el('div', 'n-lien-fil', { 'aria-hidden': 'true' });
   const mot = el('p', 'n-lien-mot', { role: 'status' });
-  scene.appendChild(fil); scene.appendChild(cb); scene.appendChild(ca); scene.appendChild(mot);
+  const voile = el('div', 'n-lien-voile', { 'aria-hidden': 'true' });
+  scene.appendChild(voile); scene.appendChild(fil); scene.appendChild(cb); scene.appendChild(ca); scene.appendChild(mot);
   z.appendChild(scene);
   const doux = reduit();
   ca.style.transform = T(place.a.x, place.a.y, 1); cb.style.transform = T(place.b.x, place.b.y, 1);
@@ -93,6 +94,7 @@ export function relierDeux({ a, b, numero = '', issue }) {
   fil.style.width = (gap + 16) + 'px';
   mot.style.transform = `translate(0px, ${(cy + Hc / 2 + 18).toFixed(1)}px)`;
   const flotte = [];
+  anime(voile, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'linear', fill: 'both' });
   if (doux) {
     anime(ca, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'both' });
     anime(cb, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'both' });

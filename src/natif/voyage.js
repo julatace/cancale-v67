@@ -66,6 +66,7 @@ export function zoneVoyage() {
   if (!z) { z = el('div', 'n-voy-zone', { 'data-voyage-zone': '', 'data-voyage-journal': '' }); d.body.appendChild(z); }
   let p = z.querySelector('.n-voy-pilules');
   if (!p) { p = el('div', 'n-voy-pilules'); z.appendChild(p); }
+  if (!z.querySelector('.n-voy-bulles')) z.appendChild(el('div', 'n-voy-bulles'));
   return z;
 }
 const noter = (z, mot) => { try { z.setAttribute('data-voyage-journal', (z.getAttribute('data-voyage-journal') || '') + mot + ';'); } catch (_) {} };
@@ -103,7 +104,6 @@ function pilule(z, site) {
   const sous = el('small', 'n-voy-pilule-sous'); sous.textContent = tr('voy.enRoute');
   txt.appendChild(nom); txt.appendChild(sous);
   p.appendChild(pas); p.appendChild(txt);
-  const bulle = el('p', 'n-voy-bulle', { role: 'status' }); p.appendChild(bulle);
   p.__voyRefs = 1;
   ligne.appendChild(p);
   if (reduit()) anime(p, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'linear', fill: 'both' });
@@ -146,7 +146,11 @@ export function partir({ source = null, photo = '', numero = '', sites = [], dej
     c.appendChild(corps);
     const fil = el('div', 'n-voy-fil', { 'aria-hidden': 'true' }); fil.appendChild(el('span', 'n-voy-fil-lueur'));
     z.appendChild(fil); z.appendChild(c);
-    const x = { site, c, corps, p, fil, etat: 'route', pose: null, anims: [] };
+    const x = { site, c, corps, p, fil, etat: 'route', pose: null, anims: [], range: false, rangeA: [], dock: 0 };
+    // En attente longue (la file attend que le site soit ouvert, sans limite) : après ~2,6 s posée « en route », la carte,
+    // son fil et la pilule s'effacent pour ne rien cacher ; l'issue les fait revenir (`reveler`) avant le vol ou le retour.
+    x.dock = setTimeout(() => { if (x.etat !== 'route') return; x.range = true; x.c.setAttribute('data-voyage-range', '1');
+      x.rangeA = [x.c, x.fil, x.p].map((n) => anime(n, [{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-in', fill: 'forwards' })); }, (deja || doux ? 2600 : 3700) + i * 70);
     cartes[site] = x;
     // La place « en route » : sous la pilule (mesurée après sa pose), la carte réduite de moitié, le fil entre les deux.
     const placer = () => {
@@ -179,6 +183,14 @@ export function partir({ source = null, photo = '', numero = '', sites = [], dej
     });
   });
 
+  const reveler = async (x) => {
+    clearTimeout(x.dock);
+    if (!x.range) return;
+    x.range = false; x.c.removeAttribute('data-voyage-range');
+    for (const a of x.rangeA) { try { a && a.cancel(); } catch (_) {} }
+    const r = [x.c, x.fil, x.p].map((n) => anime(n, [{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out', fill: 'backwards' }));
+    await fini(r[0], 220);
+  };
   const enlever = (x, ms = 0) => setTimeout(() => { try { x.c.remove(); x.fil.remove(); } catch (_) {} }, ms);
   const api = {
     cartes,
@@ -189,6 +201,7 @@ export function partir({ source = null, photo = '', numero = '', sites = [], dej
       x.etat = 'arrive';
       x.c.setAttribute('data-voyage-fin', 'arrive');
       noter(z, 'arrive:' + site);
+      await reveler(x);
       for (const a of x.anims) { try { a && a.finish(); } catch (_) {} }
       const pas = x.p.querySelector('.n-voy-pastille'), q = pas.getBoundingClientRect();
       const fin = { x: q.left + q.width / 2 - L / 2, y: q.top + q.height / 2 - L / 2 }, sFin = (q.width * 0.86) / L;
@@ -198,7 +211,7 @@ export function partir({ source = null, photo = '', numero = '', sites = [], dej
         pil.setAttribute('data-voyage-n', String(n)); pil.setAttribute('data-voyage-fin', 'arrive');
         const im = x.c.querySelector('img');
         if (im) { pas.textContent = ''; const t = el('img', 'n-voy-pastille-photo', { alt: '' }); t.src = im.src; pas.appendChild(t); }
-        pil.querySelector('.n-voy-pilule-sous').textContent = tr('voy.enLigne', { site: NOM_SITE_VOYAGE[site] || site });
+        { const b = pil.querySelector('.n-voy-pilule-txt b'), so = pil.querySelector('.n-voy-pilule-sous'); if (b) b.textContent = tr('voy.enLigne', { site: NOM_SITE_VOYAGE[site] || site }); if (so) so.remove(); }
         pil.setAttribute('aria-label', tr('voy.enLigne', { site: NOM_SITE_VOYAGE[site] || site }));
       };
       anime(x.fil, [{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'linear', fill: 'forwards' });
@@ -234,10 +247,12 @@ export function partir({ source = null, photo = '', numero = '', sites = [], dej
       x.c.setAttribute('data-voyage-fin', 'retour');
       x.p.setAttribute('data-voyage-fin', 'retour');
       noter(z, 'retour:' + site);
+      await reveler(x);
       for (const a of x.anims) { try { a && a.finish(); } catch (_) {} }
       x.p.querySelector('.n-voy-pilule-sous').textContent = tr('voy.pasPubliee');
-      const b = x.p.querySelector('.n-voy-bulle');
-      b.textContent = '';
+      const b = el('p', 'n-voy-bulle', { role: 'status' });
+      (z.querySelector('.n-voy-bulles') || z).appendChild(b);
+      setTimeout(() => { fini(anime(b, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }), 260).then(() => b.remove()); }, 5200);
       if (phrase) { const s = el('span'); s.textContent = phrase; b.appendChild(s); }
       if (geste) { const g = el('b'); g.textContent = geste; b.appendChild(g); }
       b.setAttribute('data-voyage-bulle', site);
@@ -259,7 +274,7 @@ export function partir({ source = null, photo = '', numero = '', sites = [], dej
     lacher() {
       for (const x of Object.values(cartes)) {
         if (x.etat !== 'route') continue;
-        x.etat = 'lache'; x.c.setAttribute('data-voyage-fin', 'lache');
+        x.etat = 'lache'; x.c.setAttribute('data-voyage-fin', 'lache'); clearTimeout(x.dock);
         for (const a of x.anims) { try { a && a.cancel(); } catch (_) {} }
         anime(x.c, [{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'linear', fill: 'forwards' });
         anime(x.fil, [{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'linear', fill: 'forwards' });
