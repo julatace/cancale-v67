@@ -3089,3 +3089,12 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 ### Déplacé tel quel de CLAUDE.md §9 (3 déc., favoris-reprendre, pour rester sous 60 Ko)
 - **3 déc. · Dossier de passation** : livré, en cours, suite pas à pas. `docs/passation/2026-12-03-dossier/`.
 - **3 déc. · Commandes par la nouvelle liste, ext. 5.510.0** (`commandesnouvelle`) : `my_orders` à 404 ⇒ la moisson lit `escrow-orders/…/current-user/escrow-orders` par la page, ramenée à la forme `my_orders`, fusionnée (jamais complète). `2026-12-03-commandes-nouvelle-liste.md`. Geste : installer 5.510.0, ouvrir « Mes commandes » (Vendus puis Achetés) une fois.
+
+### Déplacé tel quel de CLAUDE.md §9 (3 déc., messages-beaux, pour rester sous 60 Ko)
+- **3 déc. · Capte en direct** : la veille revoit les lignes sans `capturedAt` (Leboncoin, journal capté, codes de retrait) ; capté VRM ouvert ⇒ toast, au retour ⇒ « Depuis ta dernière visite ». `2026-12-03-capte-en-direct.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (3 déc., popups-beaux, pour rester sous 60 Ko)
+- **3 déc. · Favoris : « Reprendre l’envoi » dans la fenêtre, ext. 5.517.0** : « Tout arrêter » posé ⇒ un seul bouton qui le lève (avant : « touche Reprendre » sans bouton, page bloquée) ; « Envoyer » lit aussi le drapeau des autres Chrome. `2026-12-03-favoris-reprendre.md`. Geste : installer 5.517.0.
+
+### Déplacé tel quel de CLAUDE.md §9 (3 déc., stock-juste, pour rester sous 60 Ko)
+- **3 déc. · Messages beaux, ext. 5.518.0** (`distanceonglet`) : un message envoyé de VRM part sans onglet Vinted ouvert (l'extension le rouvre, compte du cookie seulement), état sous la bulle, notifications simples. `2026-12-03-messages-beaux.md`. Geste : installer 5.518.0.

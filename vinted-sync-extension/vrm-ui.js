@@ -2644,7 +2644,7 @@
   // Un élément de PAGE (à nous : un id `vrm-…`) habillé par la feuille commune — plus de style en ligne.
   function habiller(el, sorte) {
     try {
-      if (!document.getElementById('vrm-ui-page')) { const st = document.createElement('style'); st.id = 'vrm-ui-page'; st.textContent = CSS_PAGE; (document.head || document.documentElement).appendChild(st); }
+      if (!document.getElementById('vrm-ui-page')) { const st = document.createElement('style'); st.id = 'vrm-ui-page'; st.textContent = CSS_PAGE + CSS_ILE; (document.head || document.documentElement).appendChild(st); }
       el.setAttribute('data-vrm-ui', sorte === 'bandeau' ? 'bandeau' : 'toast');
       el.removeAttribute('style');
       if (sorte !== 'bandeau') { el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); }
@@ -2893,6 +2893,139 @@
     return out;
   }
   const PM_CSS = '.pm7-g{margin:10px 0;padding:0}.pm7-g h4{margin:0 0 4px;font-size:13px}.pm7{display:flex;align-items:center;gap:8px;min-height:44px;border-top:1px solid var(--vu-filet,rgba(0,0,0,.08));padding:4px 0}.pm7-t{flex:1;min-width:0;display:flex;flex-direction:column}.pm7-t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}.pm7-t small{color:var(--vu-gris,#6b6b70)}.pm7 .prix6{width:72px;min-height:36px}.pm7 .vu-btn{min-height:44px}';
+  // ══ 5.519 (3 déc., popups-beaux — Julien, devant la galerie des douze styles : « Île dynamique je veux que des pop up
+  //    comme ça donc applique à tout ») L'ÎLE DYNAMIQUE : LE SEUL MESSAGE PASSAGER DE L'EXTENSION ═════════════════════════
+  //  La même île que l'app (src/natif/Ile.jsx) : une pilule NOIRE, une capsule 100 × 30 qui s'ouvre sur un ressort à la taille
+  //  mesurée de son contenu, le contenu posé 0,15 s après ; [rond : photo · initiale · icône] petite ligne grise / ligne forte
+  //  blanche [montant — vert seulement pour l'argent d'une vente]. Elle se referme en capsule et s'efface. Mouvement réduit :
+  //  un fondu. Deux usages : `ile(texte)` pour un message de PAGE (lbc.js, vc-depot.js, ebay.js — en haut au centre, une à la
+  //  fois, en file) ; `ileHtml` + `ileOuvrir` / `ileFermer` pour « VRM a capté » (vrm-badge.js, dans son ombre).
+  const CSS_ILE = `
+  .vrm-ile { position: fixed; z-index: 2147483646; top: 10px; left: 50%; margin-left: -50px; width: 100px; height: 30px; border-radius: 15px; overflow: hidden;
+    box-sizing: border-box; display: block; background: #000; color: #fff; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: pointer;
+    font: 400 15px/20px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; letter-spacing: normal; text-align: left;
+    box-shadow: 0 0 0 .5px rgb(255 255 255 / .05);
+    transition: width .44s var(--vrm-ile-doux, cubic-bezier(.22,1,.36,1)) .1s, height .44s var(--vrm-ile-doux, cubic-bezier(.22,1,.36,1)) .1s, margin-left .44s var(--vrm-ile-doux, cubic-bezier(.22,1,.36,1)) .1s, border-radius .44s ease .1s, opacity .18s linear, transform .3s ease;
+    animation: vrm-ile-nait .16s ease-out both; }
+  .vrm-ile[hidden] { display: none; }
+  @keyframes vrm-ile-nait { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
+  .vrm-ile[data-phase="ouvert"] { width: var(--l); height: var(--h); margin-left: calc(var(--l) / -2); border-radius: var(--r);
+    box-shadow: 0 14px 34px -10px rgb(0 0 0 / .62), 0 0 0 .5px rgb(255 255 255 / .07);
+    transition: width var(--vrm-ile-rd, .62s) var(--vrm-ile-ressort, cubic-bezier(.2,1.3,.35,1)), height var(--vrm-ile-rd, .62s) var(--vrm-ile-ressort, cubic-bezier(.2,1.3,.35,1)), margin-left var(--vrm-ile-rd, .62s) var(--vrm-ile-ressort, cubic-bezier(.2,1.3,.35,1)), border-radius .45s ease, box-shadow .4s, opacity .18s linear, transform .3s ease; }
+  .vrm-ile[data-phase="parti"] { opacity: 0; transform: scale(.85); }
+  .vrm-ile[data-place="logo"] { position: absolute; left: auto; margin-left: 0 !important; }
+  .vrm-ile .vrm-ile-c { position: absolute; top: 0; left: 50%; width: var(--l, 300px); margin-left: calc(var(--l, 300px) / -2); box-sizing: border-box; display: flex; align-items: center; gap: 12px;
+    min-height: 44px; padding: 12px 18px 12px 12px; opacity: 0; transform: scale(.9); filter: blur(3px); transition: opacity .12s, transform .2s, filter .12s; }
+  .vrm-ile[data-place="logo"] .vrm-ile-c { left: 0; margin-left: 0; }
+  .vrm-ile[data-phase="ouvert"] .vrm-ile-c { opacity: 1; transform: none; filter: none; transition: opacity .28s .17s, transform .45s var(--vrm-ile-doux, cubic-bezier(.22,1,.36,1)) .14s, filter .3s .17s; }
+  .vrm-ile .vrm-ile-rond { flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #2C2C30; color: #fff; font: 600 16px/1 inherit; margin: 0; }
+  .vrm-ile .vrm-ile-rond img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .vrm-ile .vrm-ile-rond svg { width: 20px; height: 20px; display: block; }
+  .vrm-ile .vrm-ile-col { flex: 1; min-width: 0; max-width: 280px; display: flex; flex-direction: column; gap: 1px; margin: 0; }
+  .vrm-ile .vrm-ile-t0 { display: block; margin: 0; font-size: 12.5px; line-height: 16px; font-weight: 400; color: rgb(255 255 255 / .58); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vrm-ile .vrm-ile-t1 { display: block; margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; letter-spacing: -.01em; color: #fff; overflow-wrap: anywhere; }
+  .vrm-ile .vrm-ile-d { flex: none; margin: 0 0 0 4px; font-size: 18px; line-height: 22px; font-weight: 600; letter-spacing: -.02em; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .vrm-ile .vrm-ile-d[data-ton="vert"] { color: #5BD68F; }
+  .vrm-ile:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) {
+    .vrm-ile, .vrm-ile[data-phase="ouvert"] { width: var(--l); height: var(--h); margin-left: calc(var(--l) / -2); border-radius: var(--r); animation: vrm-ile-fondu .2s linear both; transition: opacity .2s linear; transform: none !important; }
+    .vrm-ile .vrm-ile-c, .vrm-ile[data-phase="ouvert"] .vrm-ile-c { opacity: 1; transform: none; filter: none; transition: none; }
+    .vrm-ile[data-phase="parti"] { opacity: 0; }
+  }
+  @keyframes vrm-ile-fondu { from { opacity: 0; } to { opacity: 1; } }
+  `;
+  // Les icônes du rond (aucune marque, aucun objet dessiné : des signes neutres).
+  const ILE_GLYPHES = {
+    info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5.5M12 7.6v.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    alerte: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5 21 19.5H3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 10v4.2M12 16.8v.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.5 4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    cloche: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5zM10 20h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  };
+  const RE_ILE_PHOTO = /^https:\/\/[^\s"'<>]{8,600}$/i;
+  // Le contenu (HTML échappé ici) : { t0, t1, droite, vert, photo, initiale, icone ('info' · 'alerte' · 'ok' · 'cloche') }.
+  function ileHtml(o) {
+    const x = o || {};
+    const ini = String(x.initiale || '').trim().slice(0, 1).toUpperCase();
+    const rond = RE_ILE_PHOTO.test(String(x.photo || '')) ? `<img src="${esc(x.photo)}" alt="" width="40" height="40" referrerpolicy="no-referrer" draggable="false">`
+      : ini ? esc(ini) : (ILE_GLYPHES[x.icone] || ILE_GLYPHES.cloche);
+    return `<span class="vrm-ile-c"><span class="vrm-ile-rond" aria-hidden="true">${rond}</span><span class="vrm-ile-col">${x.t0 ? `<span class="vrm-ile-t0">${esc(x.t0)}</span>` : ''}<span class="vrm-ile-t1">${esc(x.t1 || '')}</span></span>${x.droite ? `<span class="vrm-ile-d" data-ile-montant${x.vert ? ' data-ton="vert"' : ''}>${esc(x.droite)}</span>` : ''}</span>`;
+  }
+  // Le ressort de la galerie (style 2) : une courbe `linear()` d'un oscillateur amorti, posée sur l'île quand le moteur la sait.
+  function ressortIle(z, w, n) {
+    n = n || 56; const T = -Math.log(0.0015) / (z * w), wd = w * Math.sqrt(1 - z * z), p = [];
+    for (let i = 0; i <= n; i++) { const t = T * i / n; p.push((1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + (z * w / wd) * Math.sin(wd * t))).toFixed(4)); }
+    p[n] = '1'; return { e: `linear(${p.join(',')})`, d: T };
+  }
+  let ILE_COURBES = null;
+  const ileReduit = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
+  // Mesure le contenu (`--l`, `--h`, `--r` posés sur l'île) ; rend { l, h }.
+  function ileMesurer(el) {
+    const c = el && el.querySelector('.vrm-ile-c'); if (!c) return { l: 0, h: 0 };
+    if (ILE_COURBES === null) { ILE_COURBES = false; try { if (window.CSS && CSS.supports('transition-timing-function', 'linear(0, 1)')) { const r = ressortIle(0.68, 15), d = ressortIle(0.95, 17); ILE_COURBES = { r: r.e, rd: r.d.toFixed(2) + 's', d: d.e }; } } catch (_) {} }
+    if (ILE_COURBES) { el.style.setProperty('--vrm-ile-ressort', ILE_COURBES.r); el.style.setProperty('--vrm-ile-rd', ILE_COURBES.rd); el.style.setProperty('--vrm-ile-doux', ILE_COURBES.d); }
+    c.style.width = 'max-content';
+    const max = Math.min(380, Math.max(200, (window.innerWidth || 390) - 24));
+    const l = Math.round(Math.min(max, Math.max(232, c.offsetWidth + 1)));
+    c.style.width = l + 'px';
+    const h = Math.round(c.offsetHeight);
+    el.style.setProperty('--l', l + 'px'); el.style.setProperty('--h', h + 'px'); el.style.setProperty('--r', (h <= 80 ? h / 2 : 30) + 'px');
+    c.style.width = '';
+    return { l, h };
+  }
+  // Ouvre (capsule ⇒ île) ; `fin()` est rappelée quand elle a fini de se refermer (ileFermer).
+  function ileOuvrir(el) {
+    if (!el) return;
+    el.hidden = false; el.setAttribute('data-phase', 'capsule');
+    ileMesurer(el);
+    if (ileReduit()) { el.setAttribute('data-phase', 'ouvert'); return; }
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { if (el.getAttribute('data-phase') === 'capsule') el.setAttribute('data-phase', 'ouvert'); }, 60)));
+  }
+  function ileFermer(el, fin, vite) {
+    if (!el) { if (fin) fin(); return; }
+    const parti = () => { el.setAttribute('data-phase', 'parti'); setTimeout(() => { el.hidden = true; el.removeAttribute('data-phase'); if (fin) fin(); }, 180); };
+    if (vite || ileReduit()) { parti(); return; }
+    el.setAttribute('data-phase', 'ferme'); setTimeout(parti, 440);
+  }
+  // Un message de PAGE : en haut au centre, en file (une à la fois). Le temps s'arrête sous la souris ; un toucher la referme.
+  // Texte « ⚠️ … » ⇒ icône d'alerte ; « ✓ … » ⇒ coche ; l'emoji de tête est retiré (l'icône le dit).
+  const ileFile = [];
+  let ileEl = null, ileEnCours = false;
+  function ileSuivante() {
+    if (ileEnCours || !ileFile.length) return;
+    const o = ileFile.shift(); ileEnCours = true;
+    try {
+      if (!document.getElementById('vrm-ui-page')) { const st = document.createElement('style'); st.id = 'vrm-ui-page'; st.textContent = CSS_PAGE + CSS_ILE; (document.head || document.documentElement).appendChild(st); }
+      if (!ileEl || !ileEl.isConnected) {
+        ileEl = document.createElement('div'); ileEl.id = 'vrm-ile'; ileEl.className = 'vrm-ile'; ileEl.setAttribute('data-vrm-ui', 'ile'); ileEl.setAttribute('data-vrm', 'toast');
+        ileEl.setAttribute('role', 'status'); ileEl.setAttribute('aria-live', 'polite'); ileEl.hidden = true;
+        document.documentElement.appendChild(ileEl);
+      }
+      const el = ileEl;
+      el.innerHTML = ileHtml(o);
+      el.setAttribute('data-ile-icone', o.icone || '');
+      let reste = o.duree, depuis = 0, t = 0, sur = false, fini = false;
+      const fermer = (vite) => { if (fini) return; fini = true; clearTimeout(t); ileFermer(el, () => { ileEnCours = false; setTimeout(ileSuivante, 120); }, vite); };
+      const lancer = () => { if (sur || fini) return; depuis = Date.now(); t = setTimeout(() => fermer(false), Math.max(800, reste)); };
+      el.onpointerenter = (e) => { if (e.pointerType === 'mouse') { sur = true; clearTimeout(t); reste -= Date.now() - depuis; } };
+      el.onpointerleave = (e) => { if (e.pointerType === 'mouse') { sur = false; lancer(); } };
+      el.onclick = () => fermer(false);
+      ileOuvrir(el);
+      lancer();
+    } catch (_) { ileEnCours = false; }
+  }
+  function ile(texte, opts) {
+    try {
+      let t = String(texte == null ? '' : texte).trim(); if (!t) return;
+      const o = Object.assign({}, opts || {});
+      if (!o.icone) o.icone = /^(⚠|❌)/u.test(t) ? 'alerte' : /^(✓|✅)/u.test(t) ? 'ok' : 'info';
+      t = t.replace(/^[\p{Extended_Pictographic}✓✔️‍\s]+/u, '').replace(/^[→›]\s*/, '') || t;
+      o.t1 = t;
+      if (!(Number(o.duree) > 0)) o.duree = Math.min(10000, Math.max(o.icone === 'alerte' ? 5000 : 2800, 1200 + t.length * 65));
+      // Le même message encore en file : il n'est pas redit.
+      if (ileFile.some((x) => x.t1 === t)) return;
+      ileFile.push(o); ileSuivante();
+    } catch (_) {}
+  }
   const PRIX_MINI = Object.freeze({ html: prixMiniHtml, lier: prixMiniLier, reponses: prixMiniReponses, cle: pmCle });
-  globalThis.VRM_UI = Object.freeze({ T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
+  globalThis.VRM_UI = Object.freeze({ ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
 })();
