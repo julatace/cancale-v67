@@ -6,8 +6,8 @@ import { ecouterSauvegarde } from './ecouteCles.js';
 import './stylesApp.js';
 import { FileReseauExt } from './RapportExtension.jsx';   // (12 nov., ext. 5.371)
 import { signalDelai } from './compatSafari.js';
-// ⟦→ ecrans/Comptabilite.jsx #1⟧
-import ChoixPlateformes from './ChoixPlateformes.jsx';
+// ⟦→ ecrans/ReglagesPanneaux.jsx #1⟧
+import './styles-choix-plateformes.css'; // (8 nov.) style de ./ChoixPlateformes.jsx, gardé à sa place (son écran est chargé à la demande)
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : ConfigurationDepart (était importé en statique)
 const ConfigurationDepart = aLaDemandeFeuille(() => import('./ConfigurationDepart.jsx'));
 import { CLE_CONFIGURATION, lireConfiguration, configurationAOuvrir, questionVendsAOuvrir, ecritureVendsVu } from './configurationDepart.js';
@@ -67,7 +67,10 @@ import ConfortCoque from './ConfortCoque.jsx';
 import CapteNotif from './capteNotif/CapteNotif.jsx';   // (14 nov., ext. 5.377) « L'extension a capté » — le toast
 import { brancherExtensionCapte } from './capteNotif/regle.js';   // (14 nov., lots 118, 119, 120, 127) atelier, QR, lien d'aide, code local
 import { QrOrdinateur, ticketDeLAdresse } from './ConnexionQr.jsx';   // (14 nov., lot 119) connexion par QR
-import { VueLienAide, jetonAideDeLAdresse } from './LienAide.jsx';   // (14 nov., lot 120) la page de l'aide
+import { jetonAideDeLAdresse } from './lienAideFond.js';   // (14 nov., lot 120) la page de l'aide — (2 déc., main-vert) le jeton par le fond léger,
+// la page elle-même À LA DEMANDE (src/LienAide.jsx hors du morceau App : budget de vitesse), avec sa propre attente.
+const VueLienAideDiff = lazySur(() => import('./LienAide.jsx').then((m) => ({ default: m.VueLienAide })));
+const VueLienAide = (p) => <Suspense fallback={null}><VueLienAideDiff {...p}/></Suspense>;
 // Lus UNE fois au chargement : le ticket du QR (retiré de la barre d'adresse) et le lien de l'aide.
 const QR_A_APPROUVER = typeof window !== 'undefined' ? ticketDeLAdresse() : '';
 const LIEN_AIDE_JETON = typeof window !== 'undefined' ? jetonAideDeLAdresse() : '';
@@ -389,6 +392,10 @@ import './journal-emails.css';
 // ⟦→ ecrans/Comptabilite.jsx #21⟧
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : VuesVentes (était importé en statique)
 const VuesVentes = aLaDemandeDiscret(() => import('./VuesVentes.jsx'));
+// (1er déc., lot avis-clients) « Tu recommanderais VRM ? », « Mon avis », les avis (propriétaire) : chargés à la demande.
+const QuestionAvis = aLaDemandeDiscret(() => import('./avisClients/AvisClients.jsx').then((m) => ({ default: m.QuestionAvis })));
+const MonAvisLazy = aLaDemandeDiscret(() => import('./avisClients/AvisClients.jsx').then((m) => ({ default: m.MonAvis })));
+const AvisProprioLazy = aLaDemandeDiscret(() => import('./avisClients/AvisClients.jsx').then((m) => ({ default: m.AvisProprio })));
 // ⟦→ ecrans/Comptabilite.jsx #22⟧
 // ⟦→ ecrans/Stats.jsx #1⟧
 import { toutSurLeNumero, lireNumeroCherche } from "./rechercheNumero.js";
@@ -454,8 +461,8 @@ import { ventesSansPrix, corpsDemande, txsDuLien, estNuitParis, FENETRE_MS as FE
 import { VenduAilleurs, FeuillePrixAchat, poserDemandesPrix, abonnerDemandesPrix, lireDemandesPrix } from "./SaisieRapide.jsx";
 import { raisonsProposition, propositionsPourAchat, etatLot } from "./relierPropositions.js";
 import { ouvrirCompleter, EVT_COMPLETER, poserCompteurs as poserCompteursCpl, abonnerCompteurs as abonnerCompteursCpl, lireCompteurs as lireCompteursCpl } from "./completer/porte.js";
-import { VOIX, PHRASES_VOIX, ecouter, annulerVoix, arreterVoix, ecouteEnCours } from "./dicteeNavigateur.js";
-import { useEtatVoix, LigneVoix } from "./composants/voix.jsx";
+import { VOIX, ecouter, annulerVoix, arreterVoix, ecouteEnCours } from "./dicteeNavigateur.js";
+import { useEtatVoix, LigneVoix, phraseVoix, alignerLangueVoix } from "./composants/voix.jsx";   // (1er déc.) phrases traduites, langue de l'app
 import { lireDemandeAchat, lireRechercheLien, poserDemandeAchat } from "./raccourcisSiri.js";
 import RaccourcisClavier from "./RaccourcisClavier.jsx";
 import { MQ_ORDINATEUR, MQ_TABLETTE_LARGE, MQ_TABLETTE_ETROITE, dispositionTablette } from "./coque.js";
@@ -593,6 +600,9 @@ const RienARetirer = aLaDemandeDiscret(() => import('./natif/RetraitsPoints.jsx'
 // les tableaux de travail de l'ordinateur et Ventes natif, chargés quand ils s'affichent.
 // (20 nov., chasse-bugs) Montée HORS des portes (à côté du cœur) : sa lecture `capte_journal_*` n'a le droit de partir qu'une fois la
 // porte de confidentialité passée (`_confidentialiteUid`) — sinon « rien pas su », relu au `onCloudReady` (banc hors-ligne-froid B–H).
+// (1er déc., lot sonde-captures) La ligne « en cours de lecture / indisponible » (src/EtatLecture.jsx) : hors du démarrage,
+// chargée quand Ventes, Achats, Argent ou Messages l'affiche (budget de démarrage).
+const EtatLecture = aLaDemandeDiscret(() => import('./EtatLecture.jsx'));
 const FeuilleArrivee = aLaDemandeDiscret(() => import('./capteNotif/FeuilleArrivee.jsx'));
 // (25 nov., « jeu vidéo ») Ce que la feuille d'arrivée montre de chaque nouveauté vient des copies DÉJÀ captées du MÊME compte
 // (aucun appel à Vinted) : sa boîte (`inbox`) ou ses commandes (`sold`/`purchased`). Lecture ratée ⇒ `null` (la ligne reste nue) ;
@@ -745,6 +755,14 @@ const EcranServeur = lazySur(() => import('./serveur/EcranServeur.jsx'));   // (
 // quand ils sont rendus, comme les morceaux ci-dessus. Leur code n’a pas changé ; ce qu’ils empruntent
 // à App.jsx est exporté tout en bas (`export { … }`).
 // ⟦démarrage léger⟧ racines paresseuses
+const PanneauRecherche = aLaDemande(() => import('./ecrans/PanneauRecherche.jsx').then((m) => ({ default: m.PanneauRecherche })), true);
+// (2 déc., budget-demarrage) La facture Factur-X (un geste : imprimer, télécharger) : son code arrive avec le geste. Même appel, même promesse.
+const buildFacturXBytes = async (inv, ent) => (await import('./ecrans/facturx.js')).buildFacturXBytes(inv, ent);
+const RevenirEnArriere = aLaDemande(() => import('./ecrans/ReglagesPanneaux.jsx').then((m) => ({ default: m.RevenirEnArriere })));
+const ImporterSetting = aLaDemande(() => import('./ecrans/ReglagesPanneaux.jsx').then((m) => ({ default: m.ImporterSetting })));
+const CorbeilleSetting = aLaDemande(() => import('./ecrans/ReglagesPanneaux.jsx').then((m) => ({ default: m.CorbeilleSetting })));
+const VerifierInstallationApp = aLaDemande(() => import('./ecrans/ReglagesPanneaux.jsx').then((m) => ({ default: m.VerifierInstallationApp })));
+const PlateformesSetting = aLaDemande(() => import('./ecrans/ReglagesPanneaux.jsx').then((m) => ({ default: m.PlateformesSetting })));
 const BackupModal = aLaDemande(() => import('./ecrans/Feuilles2.jsx').then((m) => ({ default: m.BackupModal })), true);
 const HotePublierAilleurs = aLaDemande(() => import('./ecrans/Feuilles2.jsx').then((m) => ({ default: m.HotePublierAilleurs })), true);
 const AdressesSansCompte = aLaDemandeDiscret(() => import('./ecrans/Adresses.jsx').then((m) => ({ default: m.AdressesSansCompte })));
@@ -778,8 +796,7 @@ const Comptabilite = aLaDemande(() => import('./ecrans/Comptabilite.jsx').then((
 if (typeof window !== 'undefined') { try { Comptabilite.precharger(); } catch (_) {} }
 const PrixMarche = aLaDemande(() => import('./ecrans/PrixMarche.jsx').then((m) => ({ default: m.PrixMarche })));
 const EcranMasques = aLaDemande(() => import('./ecrans/Masques.jsx').then((m) => ({ default: m.EcranMasques })));
-// ⟦→ ecrans/Comptabilite.jsx #47⟧
-const ToutSurLeNumero = aLaDemande(() => import('./ecrans/Loupe.jsx').then((m) => ({ default: m.ToutSurLeNumero })));
+// ⟦→ ecrans/PanneauRecherche.jsx #1⟧
 const MessagesLeboncoin = aLaDemande(() => import('./ecrans/MessagesLeboncoin.jsx').then((m) => ({ default: m.MessagesLeboncoin })));
 // ⟦→ ecrans/Comptabilite.jsx #48⟧
 const FeuilleRecuAchat = aLaDemande(() => import('./ecrans/Achats.jsx').then((m) => ({ default: m.FeuilleRecuAchat })));
@@ -810,7 +827,6 @@ function prechargerOnglets() {
   repos(() => suivant(0));
 }
 const SettingsScreen = aLaDemande(() => import('./ecrans/Reglages.jsx').then((m) => ({ default: m.SettingsScreen })));
-const VintedAccounts = aLaDemande(() => import('./ecrans/Reglages.jsx').then((m) => ({ default: m.VintedAccounts })));
 const EmailsSetting = aLaDemande(() => import('./ecrans/Reglages.jsx').then((m) => ({ default: m.EmailsSetting })));
 const LeboncoinScreen = aLaDemande(() => import('./ecrans/Leboncoin.jsx').then((m) => ({ default: m.LeboncoinScreen })));
 const LeboncoinColis = aLaDemande(() => import('./ecrans/Leboncoin.jsx').then((m) => ({ default: m.LeboncoinColis })));
@@ -961,7 +977,8 @@ import { InfoPop as InfoPopBase, PuceProposition as PucePropositionBase } from "
 import { NoteSatisfaction } from "./composants/NoteSatisfaction.jsx";   // (9 nov.) « VRM t'aide-t-il ? » en bas de Ma journée
 import { ID_SATISFACTION } from "./satisfaction.js";
 import { SignalerProbleme as SignalerProblemeBase, SignalerProblemeFeuille as SignalerProblemeFeuilleBase, SignalementsRecus } from "./composants/SignalerProbleme.jsx";
-import { EcrireSupport as EcrireSupportBase, EcrireSupportFeuille as EcrireSupportFeuilleBase } from "./composants/EcrireSupport.jsx";   // (13 nov., lot 55) « Écrire au support »
+import { EcrireSupport as EcrireSupportBase, EcrireSupportFeuille as EcrireSupportFeuilleBase } from "./composants/EcrireSupport.jsx";
+const UneQuestionLazy = aLaDemandeDiscret(() => import("./composants/UneQuestion.jsx").then((m) => ({ default: m.UneQuestion })));   // (1er déc., lot aide-question)   // (13 nov., lot 55) « Écrire au support »
 import * as photosVinted from "./photosVinted.js";
 import { lisibleParLaPage } from "./lisibleParLaPage.js";
 import { MINERAL, MINERAL_DARK, variablesTheme } from "./themeMineral.js";
@@ -1049,8 +1066,7 @@ import { indexMemo as indexRechercheMemo, chercherPartout, destinationResultat, 
 // (6 nov., v36) La loupe universelle : les adaptateurs de l'écran (src/rechercheEcran.js).
 import { Vivant as RechercheVivante } from "./LoupeVivante.jsx";
 import { FIL_RECHERCHE, poserTexteRecherche, piloterEmails, memoSur, annoncesDesLignes, numerosDesVentes, facturesPourRecherche, emailsDeLaReponse, motPastille, MOTIFS as MOTIFS_RECHERCHE, lireRecents, noterRecent, oublierRecents, demanderOuverture, prendreDemande, requeteEmails, ventesAutresPourRecherche, annoncesEbayPourRecherche, messagesPourRecherche, messagesAutresSitesPourRecherche, voisinClavier, loupeAFermerAuRetour } from "./rechercheEcran.js";
-import { ligneEmail, siteExpediteur, monogramme } from "./boiteEmails.js";
-import { expediteurLisible } from "./journalEmail.js";
+// ⟦→ ecrans/PanneauRecherche.jsx #2⟧
 import { requeteJsonBornee } from "./requeteJsonBornee.js";
 // ⟦→ ecrans/Comptabilite.jsx #65⟧
 import { pairesDuScan } from "./scanUniversel.js";   // (24 nov., lot scanner-universel) la source des paires du scanner
@@ -1092,6 +1108,7 @@ import { VentesHorsPlan, VentesAutresHorsPlan, BandeauCompteVendeur } from "./ab
 import { lectureSeuleActive, EXPORT_FERME } from "./abonnement/etatAbonnement.js";
 // ⟦→ ecrans/Comptabilite.jsx #68⟧   // (10 nov., lot H)
 import { verifierAppareilUneFois, DEMANDE_APPAREIL, sessionValide } from './appareilNouveau.js';   // (10 nov., lot H)
+import { stockageCoffre, lireCoffre, effacerCoffre, CLE_CODES, EVT_COFFRE } from "./coffreHorsLigne.js";   // (1er déc., lot retraits-hors-ligne) la copie chiffrée par compte
 import { lectureComplete, construirePhoto, ecrirePhoto, lirePhoto, listeDuSoir, joursAvantJour, heurePhoto, adresseQrLocale, CACHE_QR, quandEtat, ageEtatH, etatVieux, ETAT_VIEUX_H, pointsDeRetrait, colisRetireApres, colisRetireAnnule, marqueApres, marqueAnnulee } from "./journeeHorsLigne.js";
 import { demarrerPresentation, CLE_PRESENTATION, poserLibelleCompte } from "./modeStream.js";
 import { masquerPourEnvoi, jetonsStream, demarrerStream, demarrerMontants, photoACacherSelon, poserReglesStream, normaliserRegles, compilerRegle, masquerTexteStream, textePourStream, regleCourante, regleApercu, ligneACacher, CATEGORIES as STREAM_CATEGORIES, LISTES as STREAM_LISTES, nettoyerMots, CLE_STREAM, CLE_STREAM_REGLES, REGLES_DEFAUT as STREAM_DEFAUT } from "./modeStream.js";
@@ -1616,6 +1633,9 @@ import "./styles-fiche-paire.css";
 import { CLE_NOUVEAUTES_VUES, CLE_NOUVEAU_FEUILLE } from './nouveautesCle.js';
 import { etapesBienDemarrer, preuveExtensionConnectee, bienDemarrerAMontrer, CLE_BIEN_DEMARRER, DEBUT_BIEN_DEMARRER, reglageMasque as reglageMasqueBD } from './bienDemarrer/regle.js';   // (21 nov., ux-reglages) « Bien démarrer 3/5 »
 import BienDemarrer from './bienDemarrer/BienDemarrer.jsx';
+// (1er déc., lot parrainage-visible) « Invite un vendeur » — (2 déc., main-vert) chargée à la demande (budget de vitesse : la carte
+// et parrainage.css hors du morceau App) ; l'attente ne montre rien (la carte arrive à sa place, en bas d'Aujourd'hui).
+const CarteParrainage = lazySur(() => import('./parrainage/CarteParrainage.jsx'));
 import Accompagnement from './bienDemarrer/Accompagnement.jsx';   // (23 nov., lot demarrage-guide) l'accompagnement animé, étape par étape
 // (20 nov., iphone-rapide) LA LISTE « QUOI DE NEUF » HORS DU DÉMARRAGE (src/nouveautes.js, ~20 Ko compressés) : la carte
 // ne se montre qu'une fois le nuage lu (`pret`, plus bas) ; la liste et ses règles arrivent avec le premier rendu du
@@ -1641,9 +1661,8 @@ import { achatParIdentite, propositionPrixAchat, propositionsUniques, listeConfi
 // ⟦→ ecrans/Compta.jsx #8⟧
 import { produitsANumeroter, attribuerNumerosVc, carteNumerosVc } from "./numerosVestiaire.js";
 import { CLE_STOCK_IMPORTE, CLE_VENTES_IMPORTEES, CLE_IMPORTS, annulerImport, refVente } from "./importStock.js";
-import { importeesPourRecherche, importeeDuNumero } from "./stockImporteVue.js";   // (16 nov., lot ecrans-restes) le stock importé, montré
-// (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : { ImportStockReglage } (était importé en statique)
-const ImportStockReglage = aLaDemande(() => import('./composants/ImportStock.jsx').then((m) => ({ default: m.ImportStockReglage })));
+import { importeesPourRecherche, importeeDuNumero } from "./stockImporteVue.js";
+// ⟦→ ecrans/ReglagesPanneaux.jsx #2⟧
 import { sitesDuNumero, appliquerPrix, noterJournalPrix, envoisPrix, prixParSite } from "./prixPartout.js";
 import { annoncesHorsLigneAutresSites } from './ficheSites.js';
 import { nouvelleCommandePrix, deposerPrixAttente, lirePrixAttente, annulerPrixAttente } from "./prixAttente.js";   // (19 nov., ext. 5.409) une baisse qui ne peut pas partir tout de suite ATTEND
@@ -1694,10 +1713,13 @@ import { CLE_NUMERO_ECRIT, lireReglageNumeroEcrit, lireNumeroTexte, lireNumeroEc
 // ⟦→ ecrans/Comptabilite.jsx #99⟧
 // (6 nov., vitesse 2) PrixPartout : à la demande (sa feuille de style est déjà plus haut).
 import SelecteurSites, { LogoSite } from "./SelecteurSites.jsx";
-import EtatComptes from "./EtatComptes.jsx";   // (22 nov., style-clarte) la liste groupée des comptes (feuille d'état de l'extension)
-import { LogoSite as LogoSiteRang } from "./natif/LogoSite.jsx";
+import EtatComptes from "./EtatComptes.jsx";
+// ⟦→ ecrans/PanneauRecherche.jsx #3⟧
+import './natif/logo-site.css'; // (8 nov.) style de ./natif/LogoSite.jsx, gardé à sa place (son écran est chargé à la demande)
 import { EtatSite as EtatSiteSoigne, TeteSite } from "./sites/SiteSoigne.jsx";   // (28 nov.) les pages des sites soignées
 import { PopEvenements } from "./natif/PopEvenements.jsx";
+import OuEstLaPaireHote from "./OuEstLaPaireHote.jsx";
+import { doublonsAvecCle as doublonsOuEst } from "./ouEstDemande.js";   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » en très grand
 // (27 nov., budget-vitesse) GaleriePops : chargée au premier « vrm:galerie-pops » (GaleriePopsCoque, plus bas).
 // (23 nov.) « Voir tous les pop-ups », propriétaire seulement   // (23 nov., Julien : « un beau pop-up ») la carte d'un événement qui arrive, app ouverte   // (21 nov., prio-recherche) le logo du site sur chaque résultat de la recherche
 import { viderNombresAnnonces } from "./plateformes/nombresAnnonces.js";   // (20 nov.) les nombres par site de `FiltreSites` (retiré) ne sont plus lus ici
@@ -1729,7 +1751,8 @@ import { CLE_FUSIONS, pairesFusionnees, aliasDuNumero, opsDefaire, defaisable, f
 import { CLE_SEANCE, selectStudio, etatStudio, lignesSeance, nouvelleSeance, opsNouvelleSeance, opCoche, triNumSeance } from './seancePhoto.js';
 // ⟦→ ecrans/FichePaire.jsx #3⟧
 import { ajouterDictee, raisonSansDictee } from './noteVocale.js';
-import LigneCouleurLoupe from './LigneCouleurLoupe.jsx';
+// ⟦→ ecrans/PanneauRecherche.jsx #4⟧
+import './styles-atelier-photos.css'; // (8 nov.) style de ./LigneCouleurLoupe.jsx, gardé à sa place (son écran est chargé à la demande)
 import { CLE_INFOS_PAIRES, infosPropres, infosDe, opsInfos, infosNettes } from './infosPaire.js';
 // ⟦→ ecrans/Comptabilite.jsx #101⟧   // (14 nov.) 125
 // (11 nov.) « Me le rappeler » : la règle (api/_lib/rappels-perso.js, la même que le serveur) et la forme (src/Rappels.jsx).
@@ -1772,18 +1795,16 @@ import "./styles-ventes-achats-visuel.css";   // (11 nov., lot ventes-achats-vis
 import "./styles-systeme.css";   // (13 nov., design-systeme) LE système : un jeu de jetons (--d-*) que toutes les familles lisent, une forme par fonction — docs/design/DESIGN.md ; juste avant la tablette
 import "./styles-listes.css";
 import { AFaireHote, VersAFaire, AFaireLigne } from "./ui/AFaire.jsx";   // (14 nov., refonte des listes) les alertes d'un écran en « À faire · N »
-import { MenuCompte } from "./ui/MenuCompte.jsx";   // (14 nov., refonte des listes) Ma journée, Ventes, Annonces : une carte héros, des rangées denses, rien qui déborde — après le système, avant la tablette
-// (14 nov., chantiers 92–95) Listes : la recherche en PHRASE sans IA (src/recherchePhrase.js) en capsules,
-// cocher en glissant le doigt, épingler en haut, comparer deux paires — docs/passation/2026-11-14-listes-recherche.md.
-import { analyserPhrase, estPhrase, filtrerPhrase, ailleurs as phraseAilleurs, jourParis as jourParisPhrase } from './recherchePhrase.js';
+import { MenuCompte } from "./ui/MenuCompte.jsx";
+// ⟦→ ecrans/PanneauRecherche.jsx #5⟧
 import { CLE_EPINGLES, MAX_EPINGLES, epinglesPropres, basculerEpingles, epinglesPresentes, cleEpingle } from './epingles.js';
-// ⟦→ ecrans/Comptabilite.jsx #106⟧
-import { CapsulesPhrase } from './ui/CapsulesPhrase.jsx';
+// ⟦→ ecrans/PanneauRecherche.jsx #6⟧
+import './ui/ui.css'; // (8 nov.) style de ./ui/CapsulesPhrase.jsx, gardé à sa place (son écran est chargé à la demande)
+import './ui/listes-recherche.css'; // (8 nov.) style de ./ui/CapsulesPhrase.jsx, gardé à sa place (son écran est chargé à la demande)
 // ⟦→ ecrans/Comptabilite.jsx #107⟧
 import './ui/ui.css'; // (8 nov.) style de ./ui/ComparerFeuille.jsx, gardé à sa place (son écran est chargé à la demande)
-import './ui/listes-recherche.css'; // (8 nov.) style de ./ui/ComparerFeuille.jsx, gardé à sa place (son écran est chargé à la demande)
-import { retirerPublie as retirerPubliePhrase } from '../api/_lib/retrait-colis.js';
-import { NOM_TRANSPORTEUR as NOM_TRANSPORTEUR_PHRASE, filtreApplicable as filtreApplicablePhrase } from './recherchePhrase.js';
+import './ui/listes-recherche.css';
+// ⟦→ ecrans/PanneauRecherche.jsx #7⟧
 import "./styles-refonte-ms.css";   // (14 nov., refonte) Messages, E-mails, Stock : la liste d'abord, des rangées denses, le fil comme Messages d'iPhone — portée par leurs classes seulement
 import "./coque-native.css";   // (19 nov., « VRM natif ») le pont : les contrôles des pièces natives ne prennent plus les styles d'avant sans couche (sa place : avant styles-tablette et le studio, audits coque-tablette et studio S3 ; elle gagne par la spécificité, pas par l'ordre)
 import "./natif/echelle-dense.css";   // (21 nov., style « 2e jet ») l’échelle réduite sur les écrans d’avant — docs/passation/2026-11-21-style-vintex.md
@@ -1924,7 +1945,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.476.0';
+const EXT_ATTENDUE = '5.501.0';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -2336,7 +2357,7 @@ const extEnRetard = (v) => !!v && cmpVersion(v, EXT_ATTENDUE) < 0;
 // ⚠️ (30 oct., intégration) `transp`, `lbcsupprime` et `lbcstats` arrivent tous
 //    en 5.291.0 : 5.288 (Leboncoin) et 5.290 (colis) étaient des numéros de
 //    branche, jamais servis ; aucune version publiée ne porte ces fonctions.
-const EXT_CAPACITES = { favorispage: '5.476.0', offreacheteur: '5.474.0', offrespanneau: '5.474.0', aussifile: '5.472.0', contreoffrepage: '5.472.0', lbccontreoffre: '5.472.0', vccontreoffre: '5.472.0', fichevc: '5.471.0', supprimervinted: '5.471.0', serveur: '5.470.0', marquelue: '5.469.0', verroupartage: '5.468.0', vcaccepteroffre: '5.467.0', lbcaccepteroffre: '5.466.0', repubsansrisque: '5.464.0', accepteroffre: '5.463.0', connexionpanneau: '5.460.0', vcfavmessages: '5.459.0', favorisfenetreoffre: '5.453.2', favorisdistance: '5.453.1', favorishumains: '5.453.0', envoisurs: '5.452.0', agirtout: '5.450.1', suiviescrow: '5.450.1', observation: '5.440.3', favorislienapp: '5.440.1', favoriscommande: '5.440.1', reperage: '5.440.0', clocheauto: '5.440.0', messagerieuuid: '5.440.0', fenetrefavoris: '5.440.0', vcmoderation: '5.439.0', prixminipublier: '5.437.0', negointelligente: '5.437.0', formulairerythme: '5.437.0', descriptioncoller: '5.437.0', favorisautobilan: '5.437.0', repubverification: '5.437.0', nuitaussi: '5.437.0', santenote: '5.438.0', precieux: '5.438.0', relancesansachat: '5.438.0', lotauto: '5.438.0', brouillonsauto: '5.438.0', demasquee: '5.438.0', adistance: '5.436.0', sauvegardereglages: '5.436.0', lbcoffres: '5.436.0', retoursautres: '5.436.0', noteacheteur: '5.430.0', traductionlocale: '5.430.0', alertemasquee: '5.428.0', courbeannonce: '5.428.0', endirect: '5.428.0', retirerpartout: '5.426.0', relances: '5.425.0', triconversations: '5.425.0', publieraussi: '5.424.0', depotprepare: '5.429.0', ordrephotos: '5.429.0', suiviboost: '5.429.0', depotpanneau: '5.429.0', gardeprix: '5.432.0', prixpartout: '5.432.0', pushcapte: '5.422.0', repubprogramme: '5.422.0', reponsesrapides: '5.421.0', lotfavoris: '5.421.0', relanceoffres: '5.421.0', agentvrm: '5.421.0', modifavantapres: '5.423.0', filevisible: '5.433.0', pauseapres: '5.433.0', reessai: '5.433.0', apprisclic: '5.433.0', retoursuivi: '5.431.0', bordereauxunpdf: '5.420.0', vacancesinterface: '5.420.0', favorisreponses: '5.420.0', santecomptes: '5.420.0', favorisetapes: '5.420.0', ventesfavoris: '5.420.0', relaisprevu: '5.411.0', vcecrireui: '5.412.0', vcfilpanneau: '5.412.0', vcaimespanneau: '5.412.0', panneautelephone: '5.413.0', toutinterface: '5.414.0', connexionsimple: '5.415.0', lbcinterface: '5.416.0', favorisperso2: '5.417.0', favorisenvoi9: '5.419.0', commandeslot: '5.419.0', ongletravail: '5.410.5', marquelu: '5.410.5', repubformulaire: '5.410.3', favorisbleam: '5.410.3', apresvente: '5.410.4', stockauto: '5.410.4', cyclevie: '5.410.4', sauvegardeauto: '5.410.4', dressingplus: '5.410.4', negotranches: '5.410.4', favfiltres: '5.410.4', panneaureste: '5.410.2', imprimerpanneau: '5.410.2', vcdatemise: '5.410.0', baissevc: '5.410.0', lbcinteresses: '5.410.0', lbcecrireinteresses: '5.410.0', repubfidele: '5.410.0', repubverif: '5.410.0', messagesmalins: '5.410.0', panneaucomplet: '5.410.0', lienpanneau: '5.410.0', lbcpubliee: '5.409.0', vcpubliee: '5.409.0', masquercarte: '5.409.0', baisselbc: '5.409.0', contreoffres: '5.409.0', repondrecarte: '5.409.0', publierfiche: '5.409.0', listesvinted: '5.409.0', lbcformulaire: '5.409.0', vcrelu: '5.409.0', captejournal: '5.409.0', etatici: '5.409.0', suivicolis: '5.409.0', comptebloque: '5.409.0', prixattente: '5.409.0', baisseregle: '5.409.0', masquerailleurs: '5.409.0', repubetapes: '5.408.0', repubreprise: '5.408.0', favorisliste2: '5.407.0', actionplein: '5.406.0', carte5: '5.406.0', suivisliste: '5.403.0', fichepublier: '5.400.0', empreinteebay: '5.400.0', vccategorie: '5.399.0', relueoffre: '5.398.0', salutation: '5.398.0', photovrm: '5.393.0', vcaimes: '5.393.0', versementsauto: '5.393.0', memephotosure: '5.393.0', memephoto: '5.384.0', numerotes: '5.382.0', lbccriteres: '5.381.0', relevemois: '5.378.0', popupcapte: '5.377.0', cartelistes: '5.377.0', favoriscoches: '5.377.0', versementconv: '5.376.0', remiseprix: '5.376.0', rechercheachat: '5.376.0', carteliens: '5.376.0', favoriscarte: '5.376.0', bordrelance: '5.376.0', filecaptures: '5.376.0', capturecarte: '5.376.0', importpasse: '5.375.0', vcventeorion: '5.374.0', vcventedate: '5.374.0', favoriattente: '5.372.0', suivinumero: '5.372.0', majdispo: '5.371.0', carte4: '5.371.0', reparer: '5.371.0', rapportext: '5.371.0', fileReseau: '5.371.0', barresfixes: '5.371.0', ecriturehumaine: '5.372.0', variantes: '5.372.0', formevinted: '5.372.0', prudence: '5.372.0', importsites: '5.365.0', empreintes: '5.358.0', resumemois: '5.354.0', verifdepot: '5.353.0', avisnegatif: '5.352.0', moderation: '5.350.0', importdepart: '5.344.0', offrespage: '5.342.0', versementrapide: '5.341.0', journalvacances: '5.340.0', vcprixvente: '5.340.0', avishisto: '5.340.0', infosvinted: '5.339.0', achatvinted: '5.339.0', vacances: '5.338.0', jauge: '5.337.0', journal: '5.337.0', baisseprix: '5.336.0', lbcclair: '5.335.0', cartecadre: '5.332.0', comptepush: '5.331.0', cartecode: '5.330.0', cartesansonglet: '5.329.0', connexioncarte: '5.328.0', appareil: '5.327.0', secoursenvoi: '5.327.0', ventesleger: '5.326.0', lieroauth: '5.325.0', plafondcompte: '5.312.0', freinrepub: '5.311.0', numeroscompte: '5.311.0', republierquestion: '5.310.0', favorisauto: '5.309.0', offresgarde: '5.308.0', transp: '5.291.0', favorisouvrir: '5.225.0', favorisliste: '5.218.0', suivivinted: '5.217.0', favoris: '5.217.0', liaison: '5.171.0', supprimees: '5.165.0', enligne: '5.170.0', codes: '5.45.0', releve: '5.52.0', places: '5.54.0', ebay: '5.55.0', lbctitre: '5.55.4', photoslbc: '5.58.0', photosebay: '5.59.0', commande: '5.129.0', publication: '5.160.0', lbcdate: '5.131.0', versement: '5.133.0', messagerie: '5.135.0', lbcpdf: '5.136.0', lbcmsg: '5.153.0', vestiaire: '5.154.0', preuves: '5.172.0', etatcompte: '5.181.0', lbcfiche: '5.182.0', relais: '5.183.0', lbcpack: '5.185.0', annulee: '5.185.0', confirmer: '5.206.0', retraitnotif: '5.206.0', offresauto: '5.234.0', vcpublier: '5.235.0', vcauto: '5.236.0', vcventes: '5.237.0', vcmessages: '5.238.0', vcachats: '5.239.0', republier: '5.240.0', republiermodif: '5.247.0', recreer: '5.248.0', lettre: '5.250.0', brouillon: '5.251.0', versbrouillon: '5.253.0', republierbrouillon: '5.254.0', refaire: '5.255.0', republierpage: '5.277.0', republierfile: '5.279.0', favorisperso: '5.281.0', lbcsupprime: '5.291.0', lbcstats: '5.291.0', vcsession: '5.295.0', vcfil: '5.317.0', vcrepondre: '5.295.0', vcfavoris: '5.295.0', relaisdest: '5.295.0', vcfiche: '5.296.0', lbcfil: '5.318.0', lbcrepondre: '5.318.0', vcoffres: '5.319.0', vcoffrerepondre: '5.319.0', avis: '5.319.0', ventesfusion: '5.323.0', releveidentite: '5.323.0', numeroecrit: '5.324.0', numerodescription: '5.334.0', discretion: '5.370.0', repubdepart: '5.368.0', creervinted: '5.367.0', securite: '5.366.0', vcprix: '5.368.0', lbcprix: '5.368.0' };
+const EXT_CAPACITES = { favorispiste: '5.501.0', codepage: '5.495.0', lirecloche: '5.490.0', ventesdetail: '5.477.0', versementspage: '5.478.0', marqueaccord: '5.489.0', repubmain: '5.489.0', marquecle: '5.489.0', favorispage: '5.476.0', offreacheteur: '5.474.0', offrespanneau: '5.474.0', aussifile: '5.472.0', contreoffrepage: '5.472.0', lbccontreoffre: '5.472.0', vccontreoffre: '5.472.0', fichevc: '5.471.0', supprimervinted: '5.471.0', serveur: '5.470.0', marquelue: '5.469.0', verroupartage: '5.468.0', vcaccepteroffre: '5.467.0', lbcaccepteroffre: '5.466.0', repubsansrisque: '5.464.0', accepteroffre: '5.463.0', connexionpanneau: '5.460.0', vcfavmessages: '5.459.0', favorisfenetreoffre: '5.453.2', favorisdistance: '5.453.1', favorishumains: '5.453.0', envoisurs: '5.452.0', agirtout: '5.450.1', suiviescrow: '5.450.1', observation: '5.440.3', favorislienapp: '5.440.1', favoriscommande: '5.440.1', reperage: '5.440.0', clocheauto: '5.440.0', messagerieuuid: '5.440.0', fenetrefavoris: '5.440.0', vcmoderation: '5.439.0', prixminipublier: '5.437.0', negointelligente: '5.437.0', formulairerythme: '5.437.0', descriptioncoller: '5.437.0', favorisautobilan: '5.437.0', repubverification: '5.437.0', nuitaussi: '5.437.0', santenote: '5.438.0', precieux: '5.438.0', relancesansachat: '5.438.0', lotauto: '5.438.0', brouillonsauto: '5.438.0', demasquee: '5.438.0', adistance: '5.436.0', sauvegardereglages: '5.436.0', lbcoffres: '5.436.0', retoursautres: '5.436.0', noteacheteur: '5.430.0', traductionlocale: '5.430.0', alertemasquee: '5.428.0', courbeannonce: '5.428.0', endirect: '5.428.0', retirerpartout: '5.426.0', relances: '5.425.0', triconversations: '5.425.0', publieraussi: '5.424.0', depotprepare: '5.429.0', ordrephotos: '5.429.0', suiviboost: '5.429.0', depotpanneau: '5.429.0', gardeprix: '5.432.0', prixpartout: '5.432.0', pushcapte: '5.422.0', repubprogramme: '5.422.0', reponsesrapides: '5.421.0', lotfavoris: '5.421.0', relanceoffres: '5.421.0', agentvrm: '5.421.0', modifavantapres: '5.423.0', filevisible: '5.433.0', pauseapres: '5.433.0', reessai: '5.433.0', apprisclic: '5.433.0', retoursuivi: '5.431.0', bordereauxunpdf: '5.420.0', vacancesinterface: '5.420.0', favorisreponses: '5.420.0', santecomptes: '5.420.0', favorisetapes: '5.420.0', ventesfavoris: '5.420.0', relaisprevu: '5.411.0', vcecrireui: '5.412.0', vcfilpanneau: '5.412.0', vcaimespanneau: '5.412.0', panneautelephone: '5.413.0', toutinterface: '5.414.0', connexionsimple: '5.415.0', lbcinterface: '5.416.0', favorisperso2: '5.417.0', favorisenvoi9: '5.419.0', commandeslot: '5.419.0', ongletravail: '5.410.5', marquelu: '5.410.5', repubformulaire: '5.410.3', favorisbleam: '5.410.3', apresvente: '5.410.4', stockauto: '5.410.4', cyclevie: '5.410.4', sauvegardeauto: '5.410.4', dressingplus: '5.410.4', negotranches: '5.410.4', favfiltres: '5.410.4', panneaureste: '5.410.2', imprimerpanneau: '5.410.2', vcdatemise: '5.410.0', baissevc: '5.410.0', lbcinteresses: '5.410.0', lbcecrireinteresses: '5.410.0', repubfidele: '5.410.0', repubverif: '5.410.0', messagesmalins: '5.410.0', panneaucomplet: '5.410.0', lienpanneau: '5.410.0', lbcpubliee: '5.409.0', vcpubliee: '5.409.0', masquercarte: '5.409.0', baisselbc: '5.409.0', contreoffres: '5.409.0', repondrecarte: '5.409.0', publierfiche: '5.409.0', listesvinted: '5.409.0', lbcformulaire: '5.409.0', vcrelu: '5.409.0', captejournal: '5.409.0', etatici: '5.409.0', suivicolis: '5.409.0', comptebloque: '5.409.0', prixattente: '5.409.0', baisseregle: '5.409.0', masquerailleurs: '5.409.0', repubetapes: '5.408.0', repubreprise: '5.408.0', favorisliste2: '5.407.0', actionplein: '5.406.0', carte5: '5.406.0', suivisliste: '5.403.0', fichepublier: '5.400.0', empreinteebay: '5.400.0', vccategorie: '5.399.0', relueoffre: '5.398.0', salutation: '5.398.0', photovrm: '5.393.0', vcaimes: '5.393.0', versementsauto: '5.393.0', memephotosure: '5.393.0', memephoto: '5.384.0', numerotes: '5.382.0', lbccriteres: '5.381.0', relevemois: '5.378.0', popupcapte: '5.377.0', cartelistes: '5.377.0', favoriscoches: '5.377.0', versementconv: '5.376.0', remiseprix: '5.376.0', rechercheachat: '5.376.0', carteliens: '5.376.0', favoriscarte: '5.376.0', bordrelance: '5.376.0', filecaptures: '5.376.0', capturecarte: '5.376.0', importpasse: '5.375.0', vcventeorion: '5.374.0', vcventedate: '5.374.0', favoriattente: '5.372.0', suivinumero: '5.372.0', majdispo: '5.371.0', carte4: '5.371.0', reparer: '5.371.0', rapportext: '5.371.0', fileReseau: '5.371.0', barresfixes: '5.371.0', ecriturehumaine: '5.372.0', variantes: '5.372.0', formevinted: '5.372.0', prudence: '5.372.0', importsites: '5.365.0', empreintes: '5.358.0', resumemois: '5.354.0', verifdepot: '5.353.0', avisnegatif: '5.352.0', moderation: '5.350.0', importdepart: '5.344.0', offrespage: '5.342.0', versementrapide: '5.341.0', journalvacances: '5.340.0', vcprixvente: '5.340.0', avishisto: '5.340.0', infosvinted: '5.339.0', achatvinted: '5.339.0', vacances: '5.338.0', jauge: '5.337.0', journal: '5.337.0', baisseprix: '5.336.0', lbcclair: '5.335.0', cartecadre: '5.332.0', comptepush: '5.331.0', cartecode: '5.330.0', cartesansonglet: '5.329.0', connexioncarte: '5.328.0', appareil: '5.327.0', secoursenvoi: '5.327.0', ventesleger: '5.326.0', lieroauth: '5.325.0', plafondcompte: '5.312.0', freinrepub: '5.311.0', numeroscompte: '5.311.0', republierquestion: '5.310.0', favorisauto: '5.309.0', offresgarde: '5.308.0', transp: '5.291.0', favorisouvrir: '5.225.0', favorisliste: '5.218.0', suivivinted: '5.217.0', favoris: '5.217.0', liaison: '5.171.0', supprimees: '5.165.0', enligne: '5.170.0', codes: '5.45.0', releve: '5.52.0', places: '5.54.0', ebay: '5.55.0', lbctitre: '5.55.4', photoslbc: '5.58.0', photosebay: '5.59.0', commande: '5.129.0', publication: '5.160.0', lbcdate: '5.131.0', versement: '5.133.0', messagerie: '5.135.0', lbcpdf: '5.136.0', lbcmsg: '5.153.0', vestiaire: '5.154.0', preuves: '5.172.0', etatcompte: '5.181.0', lbcfiche: '5.182.0', relais: '5.183.0', lbcpack: '5.185.0', annulee: '5.185.0', confirmer: '5.206.0', retraitnotif: '5.206.0', offresauto: '5.234.0', vcpublier: '5.235.0', vcauto: '5.236.0', vcventes: '5.237.0', vcmessages: '5.238.0', vcachats: '5.239.0', republier: '5.240.0', republiermodif: '5.247.0', recreer: '5.248.0', brouillon: '5.251.0', versbrouillon: '5.253.0', republierbrouillon: '5.254.0', refaire: '5.255.0', republierpage: '5.277.0', republierfile: '5.279.0', favorisperso: '5.281.0', lbcsupprime: '5.291.0', lbcstats: '5.291.0', vcsession: '5.295.0', vcfil: '5.317.0', vcrepondre: '5.295.0', vcfavoris: '5.295.0', relaisdest: '5.295.0', vcfiche: '5.296.0', lbcfil: '5.318.0', lbcrepondre: '5.318.0', vcoffres: '5.319.0', vcoffrerepondre: '5.319.0', avis: '5.319.0', ventesfusion: '5.323.0', releveidentite: '5.323.0', numeroecrit: '5.324.0', numerodescription: '5.334.0', discretion: '5.370.0', repubdepart: '5.368.0', creervinted: '5.367.0', securite: '5.366.0', vcprix: '5.368.0', lbcprix: '5.368.0' };
 // Trois états, jamais un seul : pas d'extension ici · en retard · à jour.
 const extSait = (quoi) => {
   if (!vmrExtPresent()) return 'absente';                    // téléphone, autre navigateur
@@ -3485,6 +3506,8 @@ const wipeLocalData = () => {
   try { oublierPhotosHl(); } catch (_) {}
   // (10 nov., lot K) Et les listes gardées sur l'appareil (src/copieLignes.js).
   try { effacerCopies(); } catch (_) {}
+  // (1er déc., lot retraits-hors-ligne) Et le coffre des codes de retrait : sa mémoire et TOUTES ses clés (src/coffreHorsLigne.js).
+  try { effacerCoffre(); } catch (_) {}
   // (20 nov.) Et les copies des écrans (src/copieEcran.js) : jamais la copie d'un autre compte.
   try { effacerCopiesEcrans(); } catch (_) {}
   // (11 nov., revue de sécurité) Le cache des ventes/achats de l'onglet vit dans
@@ -4019,6 +4042,7 @@ const SYNC_KEYS = [
   CLE_NOUVEAUTES_VUES,
   CLE_NOUVEAU_FEUILLE,   // (21 nov., ux-reglages) la feuille « Nouveau » déjà montrée
   CLE_BIEN_DEMARRER,   // (21 nov., ux-reglages) « Bien démarrer » masqué (son ×)
+  'vrm_parrainage_carte',   // (1er déc., lot parrainage-visible) la carte « Invite un vendeur » masquée sur Aujourd'hui (son ×)
   // (8 nov.) « Plus tard » sur une étape du parcours ou la question de la numérotation : { [cle]: iso }, 7 jours.
   'vrm_parcours_plus_tard',
   // (11 nov.) Le parcours d'arrivée (src/parcoursArrivee.js) : { v, etape, ouvert, fini, at } —
@@ -4549,6 +4573,25 @@ function EcrireSupportFeuille({ ecran, ...props }) {
   return <EcrireSupportFeuilleBase Feuille={SheetShell} Bouton={Bouton} entetes={enTeteSession} masque={masquerPourEnvoi} contexte={() => contexteSupport(ecran)} {...props}/>;
 }
 GardeEcran.Support = EcrireSupport;
+// (1er déc., lot aide-question — Julien : « il ne doit pas y avoir de frictions ») « UNE QUESTION ? » : la feuille (chargée à la
+// demande, src/composants/UneQuestion.jsx) s'ouvre sur `vrm:question` { q, ecrire, ecran } — émis par SON toucher seulement
+// (Menu, barre latérale, le « ? » d'un écran). « Écrire à VRM » = la demande d'aide de toujours (le texte masqué, l'écran, la
+// version), avec la case Discord quand le serveur dit que le relais existe.
+const ouvrirQuestion = (detail = {}) => { try { window.dispatchEvent(new CustomEvent('vrm:question', { detail })); } catch (_) {} };
+function UneQuestionHote() {
+  const p = useProfilVendeur();
+  const [ouvert, setOuvert] = React.useState(null);   // null · { q, ecran } · { ecrire: true, ecran }
+  const [relais, setRelais] = React.useState(false);
+  React.useEffect(() => {
+    const f = (e) => { const d = (e && e.detail) || {}; setOuvert({ q: typeof d.q === 'string' ? d.q.slice(0, 80) : '', ecran: typeof d.ecran === 'string' ? d.ecran : '', ecrire: d.ecrire === true }); };
+    window.addEventListener('vrm:question', f); return () => window.removeEventListener('vrm:question', f);
+  }, []);
+  React.useEffect(() => { if (!ouvert) return; import('./composants/UneQuestion.jsx').then((m) => m.lireConfigAide(enTeteSession)).then((c) => setRelais(!!(c && c.relais))).catch(() => {}); }, [!!ouvert]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (!ouvert) return null;
+  if (ouvert.ecrire) return <EcrireSupportFeuille ecran={ouvert.ecran} depuis="question" titre={tr('question.ecrire')} relaisDiscord={relais} onClose={() => setOuvert(null)}/>;
+  return <UneQuestionLazy ouverte enTete={enTeteSession} Icon={Icon} vend={p.vend || vendActuel()} mode={p.mode} requete={ouvert.q}
+    onFermer={() => setOuvert(null)} onEcrire={() => setOuvert((o) => ({ ...(o || {}), ecrire: true }))}/>;
+}
 // (9 nov., lot AI — Julien : « tous les textes comme ça remplacés par des pop-ups ») UNE ligne
 // courte qui garde le signal, l'explication dans la feuille unique (src/composants/InfoPop.jsx).
 // Relais : la feuille de l'app (avec le vrai `FermeAuRetour`).
@@ -6099,34 +6142,7 @@ const publierPlanchersEbay = () => publierPlanchersEbayDe({ load, save, userId: 
 onCloudReady(() => { setTimeout(publierPlanchersEbay, 20000); try { setInterval(publierPlanchersEbay, 6 * 3600000); } catch (_) {} });
 try { window.addEventListener('vrm:planchers-ebay', publierPlanchersEbay); } catch (_) {}
 const lireListeCorbeille = () => listeCorbeille(load(CLE_CORBEILLE, {}));
-const dateCorbeille = (iso) => { try { return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
-// Paramètres → Corbeille : la plus récente en haut, la date, « Restaurer ».
-function CorbeilleSetting() {
-  const [liste, setListe] = useStateCle(CLE_CORBEILLE, lireListeCorbeille);
-  React.useEffect(() => {
-    const relire = () => setListe(lireListeCorbeille());
-    const offNuage = onCloudReady(relire);
-    const surSave = (e) => { if (e && e.detail && e.detail.k === CLE_CORBEILLE) relire(); };
-    window.addEventListener('vrm:save', surSave);
-    purgerCorbeille().then((n) => { if (n) relire(); }).catch(() => {});
-    return () => { if (typeof offNuage === 'function') offNuage(); window.removeEventListener('vrm:save', surSave); };
-  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-  if (!liste.length) return <div className="vrm-corbeille is-vide" data-corbeille="0"><Icon name="trash" size={22}/><p>La corbeille est vide.</p></div>;
-  return (
-    <div className="vrm-corbeille" data-corbeille={liste.length}>
-      <p className="vrm-corbeille-tete">Effacé pour de bon après 30 jours.</p>
-      <ul className="vrm-corbeille-liste">
-        {liste.map((e) => { const j = joursRestants(e); return (
-          <li key={e.id} className="vrm-corbeille-ligne" data-corbeille-ligne={e.id} data-corbeille-type={e.type} data-corbeille-num={e.numero || ''} data-corbeille-jours={j}>
-            <span className="vrm-corbeille-quoi">
-              <b>{e.numero ? `N°${e.numero} · ` : ''}{e.libelle || nomType(e.type)}</b>
-              <small>{nomType(e.type)} · supprimé le {dateCorbeille(e.at)} · {j > 1 ? `encore ${j} j` : 'dernier jour'}</small>
-            </span>
-            <Bouton variante="secondaire" className="vrm-corbeille-restaurer" data-corbeille-restaurer={e.id} onClick={() => { if (restaurerCorbeille(e)) setListe((l) => l.filter((x) => x.id !== e.id)); }}>Restaurer</Bouton>
-          </li>); })}
-      </ul>
-    </div>);
-}
+// ⟦→ ecrans/ReglagesPanneaux.jsx #3⟧
 export { gesteCorbeille, restaurerCorbeille, CorbeilleSetting, lireListeCorbeille };
 
 // ── (11 nov.) REVENIR EN ARRIÈRE (src/restauration.js, docs/passation/2026-11-11-restauration.md) ──
@@ -6152,16 +6168,7 @@ const listerPointsServeur = async () => {
     return Array.isArray(j) ? j.filter((x) => x && slotDe(x.id) != null) : null;
   } catch (_) { return null; }
 };
-// UN point entier (sa ligne) — `null` = pas su.
-const lirePointServeur = async (slot) => {
-  try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?select=data&id=eq.${idPoint(slot)}${filtreProprio()}`, { headers: sbAuth(), cache: 'no-store' });
-    if (!r.ok) return null;
-    const j = await r.json();
-    const d = Array.isArray(j) && j.length === 1 ? j[0].data : null;
-    return d && typeof d === 'object' && instantaneValide(d.snap) ? d : null;
-  } catch (_) { return null; }
-};
+// ⟦→ ecrans/ReglagesPanneaux.jsx #4⟧
 // Écrire une ligne de point : POST si l'emplacement n'a jamais servi, sinon PATCH gardé par `data.rev`.
 // 'ok' · 'conflit' (un autre appareil a écrit : on relit) · 'ko'.
 const ecrirePointServeur = async (id, data, { existe, rev }) => {
@@ -6212,208 +6219,7 @@ const pointAvant = (raison, libelle) => {
 };
 // Le point du jour : décidé sur la liste du SERVEUR (jamais sur un drapeau de l'appareil).
 onCloudReady(() => { setTimeout(async () => { try { const rows = await listerPointsServeur(); if (pointDuJourManque(rows)) await poserPoint('jour', ''); } catch (_) {} }, 30000); });
-// Les N° portés hors des fiches et des ventes : un N° rendu ne doit être porté par AUCUNE autre paire.
-const numerosPortesAilleurs = () => {
-  const out = [];
-  try { for (const n of Object.values(load('vrm_lbc_liens', {}) || {})) if (n) out.push(n); } catch (_) {}
-  try { for (const x of Object.values(load('vrm_vc_numeros', {}) || {})) { const n = x && typeof x === 'object' ? x.numero : x; if (n) out.push(n); } } catch (_) {}
-  return out;
-};
-// Restaurer : poser d'abord le point qui porte l'inverse (sans lui, rien ne s'écrit : on ne
-// pourrait pas annuler), puis les morceaux conditionnels.
-const restaurerMorceaux = async (ms, source) => {
-  if (!ms || !ms.length) return { ok: true, ecrit: false, ignores: 0 };
-  const pt = await poserPoint('restauration', source, { annulation: morceauxAnnulation(ms), force: true });
-  if (!pt.ok) return { ok: false, raison: 'point', detail: pt.raison };
-  const r = await ecrireRestauration({ morceaux: ms, lire: lireCleRestauration, ecrire: ecrireCleCorbeille, combiner: combinerIssues });
-  return { ...r, slot: pt.slot };
-};
-// Annuler une restauration : son point porte l'inverse ; un point est posé avant ; un N° rendu reste.
-const annulerRestauration = async (p) => {
-  const d = await lirePointServeur(p.slot);
-  if (!d || !Array.isArray(d.annulation) || !d.annulation.length) return { ok: false, raison: 'base' };
-  if (d.annulee) return { ok: true, ecrit: false, ignores: 0, deja: true };
-  const pt = await poserPoint('annulation', p.libelle || '', { force: true });
-  if (!pt.ok) return { ok: false, raison: 'point', detail: pt.raison };
-  const r = await ecrireRestauration({ morceaux: d.annulation, lire: lireCleRestauration, ecrire: ecrireCleCorbeille, combiner: combinerIssues });
-  if (r.ok !== false) {
-    const nd = { ...d, rev: (Number.isSafeInteger(d.rev) ? d.rev : 0) + 1, annulee: new Date().toISOString(), annulable: false };
-    await ecrirePointServeur(idPoint(p.slot), nd, { existe: true, rev: Number.isSafeInteger(d.rev) ? d.rev : null });
-    emettrePoints();
-  }
-  return r;
-};
-const dateHeurePoint = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
-const euroPoint = (v) => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) ? `${n.toLocaleString('fr-FR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} €` : String(v); };
-// Ce qu'une ligne d'aperçu montre (maintenant → au moment choisi).
-const valeurAffichee = (cat, v) => {
-  if (v === null || v === undefined || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length)) return '—';
-  if (cat === 'prix') return typeof v === 'object' ? (v.buyPrice != null ? euroPoint(v.buyPrice) : '—') : euroPoint(v);
-  if (cat === 'liens') return v.buyFromId || v.buyFrom || v.buyGros ? 'relié' : '—';
-  if (cat === 'notes') { const t = typeof v === 'object' ? v.t : v; return t ? `« ${String(t).slice(0, 40)}${String(t).length > 40 ? '…' : ''} »` : '—'; }
-  if (cat === 'numeros') return `N°${v}`;
-  if (cat === 'depenses') return v.montant != null ? euroPoint(v.montant) : v.prix != null ? euroPoint(v.prix) : 'présente';
-  if (cat === 'reglages') return typeof v === 'boolean' ? (v ? 'oui' : 'non') : typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, 30) : 'réglé';
-  return 'réglé';
-};
-const RAISONS_LIGNE = {
-  'ajoute-depuis': 'ajouté depuis ce moment', 'retouche': 'retouché après un point plus récent', 'retire-depuis': 'retiré depuis',
-  'attribue-depuis': 'attribué depuis, il reste', 'change-depuis': 'changé depuis, le N° actuel reste', get 'numero-pris'() { return `porté par ${motsVendeur().autre}, pas rendu`; },
-  'fiche-absente': 'la fiche n’existe plus (voir la Corbeille)', 'pose-depuis': 'posé depuis : il reste', 'trop-gros': 'trop gros pour un point : il reste',
-  'numero-garde': 'seul le N° diffère : il reste', 'rendu': 'N° rendu (porté par aucune autre)',
-};
-const MOTS_ECHEC = { point: 'Le point de restauration n’a pas pu être posé (la base n’a pas répondu) : rien n’a changé. Réessaie dans un instant.', lecture: 'Une donnée n’a pas pu être lue : rien n’a changé. Réessaie dans un instant.', conflits: 'Réponds d’abord pour les valeurs plus récentes.' };
-const issueTexte = (r) => (r.ok === true ? 'Enregistré.' : r.ok === null ? 'Gardé sur cet appareil : l’envoi au nuage part dès que la base répond.' : MOTS_ECHEC[r.raison] || 'La base a refusé : réessaie.');
-
-function RevenirEnArriere() {
-  const [rows, setRows] = React.useState(undefined);          // undefined en cours · null pas su · liste
-  const [ouvert, setOuvert] = React.useState(null);           // { p?, fichier?, snap, suivant, at }
-  const [ap, setAp] = React.useState(null);
-  const [choix, setChoix] = React.useState({});
-  const [conflits, setConflits] = React.useState(null);       // null = pas répondu · 'garder' · 'remettre'
-  const [etat, setEtat] = React.useState('');                 // '' · 'lecture' · 'envoi'
-  const [fait, setFait] = React.useState(null);
-  const [deplie, setDeplie] = React.useState({});
-  const relire = React.useCallback(() => { listerPointsServeur().then(setRows); }, []);
-  // (20 nov., chasse-bugs-2) Nuage déjà prêt : `onCloudReady` rappelle TOUT DE SUITE — la liste partait deux fois à chaque ouverture.
-  React.useEffect(() => { if (!isCloudReady()) relire(); _pointsAbonnes.add(relire); const off = onCloudReady(relire); return () => { _pointsAbonnes.delete(relire); if (typeof off === 'function') off(); }; }, [relire]);
-  const points = Array.isArray(rows) ? lirePoints(rows) : [];
-  const calculer = (snap, suivant) => {
-    const a = apercuRestauration({ point: snap, actuel: lireCleRestauration, plusRecent: suivant, cleNum, numerosAilleurs: numerosPortesAilleurs() });
-    setAp(a); setConflits(null); setFait(null); setDeplie({});
-    const c = {}; if (a.ok) for (const cat of CATEGORIES_RESTAURATION) { const p = a.parCat[cat.id]; c[cat.id] = p.remis + p.conflit > 0; }
-    setChoix(c);
-  };
-  const ouvrirPoint = async (p) => {
-    setEtat('lecture'); setFait(null);
-    const suiv = pointSuivant(points, p);
-    const [d, ds] = await Promise.all([lirePointServeur(p.slot), suiv ? lirePointServeur(suiv.slot) : Promise.resolve(null)]);
-    setEtat('');
-    if (!d) { toast('Ce point n’a pas pu être lu : réessaie.'); return; }
-    setOuvert({ p, snap: d.snap, suivant: ds ? ds.snap : null, at: p.at, source: `${RAISONS_POINT[p.raison] || 'Point'} du ${dateHeurePoint(p.at)}` });
-    calculer(d.snap, ds ? ds.snap : null);
-  };
-  const ouvrirFichier = () => {
-    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
-    inp.onchange = async (e) => {
-      const f = e.target.files && e.target.files[0]; if (!f) return;
-      let data; try { data = JSON.parse(await f.text()); } catch (_) { toast('⚠ Fichier de sauvegarde illisible.'); return; }
-      const r = instantaneFichier(data, versionNumerotation());
-      if (!r.ok) { toast('⚠ Ce fichier n’est pas une « Sauvegarde complète » de VRM.'); return; }
-      setOuvert({ fichier: f.name, snap: r.snap, suivant: null, at: r.at, numerosFermes: r.numerosFermes, source: `Sauvegarde complète${r.at ? ` du ${dateHeurePoint(r.at)}` : ''}` });
-      calculer(r.snap, null);
-    };
-    inp.click();
-  };
-  const fermer = () => { setOuvert(null); setAp(null); setFait(null); };
-  const lignesChoisies = ap && ap.ok ? ap.lignes.filter((l) => choix[l.cat]) : [];
-  const nConflits = lignesChoisies.filter((l) => l.etat === 'conflit').length;
-  const ms = ap && ap.ok ? morceauxChoisis(ap, choix, nConflits ? conflits : 'garder') : null;
-  const resumeTxt = ap && ap.ok ? texteResume(ap, choix, conflits || 'garder') : '';
-  const confirmer = async () => {
-    if (!ms || !ms.length) return;
-    if (!(await askConfirm({ title: 'Revenir à ce moment ?', desc: `${resumeTxt}.${nConflits ? (conflits === 'remettre' ? ` Les ${nConflits} valeurs plus récentes sont remises aussi.` : ` Les ${nConflits} valeurs plus récentes sont gardées.`) : ''} Un point est posé avant : tu pourras annuler.`, ok: 'Revenir en arrière', cancel: 'Pas maintenant' }))) return;
-    setEtat('envoi');
-    const r = await restaurerMorceaux(ms, ouvert.source);
-    setEtat('');
-    setFait({ ...r, resume: resumeTxt, gardes: nConflits && conflits === 'garder' ? nConflits : 0 });
-    if (r.ok !== false) relire();
-  };
-  const annuler = async (p) => {
-    if (!(await askConfirm({ title: 'Annuler cette restauration ?', desc: 'Ce qu’elle a remis revient comme avant elle (sauf ce que tu as changé depuis). Un N° rendu reste : un N° ne recule jamais.', ok: 'Annuler la restauration', cancel: 'Garder' }))) return;
-    setEtat('envoi');
-    const r = await annulerRestauration(p);
-    setEtat('');
-    toast(r.ok === false ? (MOTS_ECHEC[r.raison] || 'Rien n’a changé : réessaie.') : r.deja ? 'Déjà annulée.' : `Restauration annulée.${r.ignores ? ` ${r.ignores} valeur${r.ignores > 1 ? 's' : ''} changée${r.ignores > 1 ? 's' : ''} depuis, gardée${r.ignores > 1 ? 's' : ''}.` : ''}`);
-    setFait(null); relire();
-  };
-  // ── L'aperçu d'un moment ──
-  if (ouvert && ap) {
-    if (!ap.ok) return (<div className="vrm-retour" data-retour-apercu="pas-su"><p className="vrm-retour-tete">{ap.raison === 'lecture' ? 'Tes données ne sont pas encore chargées : réessaie dans un instant.' : 'Ce point est abîmé : il ne peut pas servir.'}</p><Bouton variante="secondaire" onClick={fermer}>Retour</Bouton></div>);
-    if (fait) {
-      const pFait = fait.slot != null ? points.find((x) => x.slot === fait.slot) || { slot: fait.slot, at: new Date().toISOString(), libelle: ouvert.source, annulable: true } : null;
-      return (
-        <div className="vrm-retour" data-retour-fait={fait.ok === false ? 'echec' : fait.ok === true ? 'ok' : 'garde'} data-retour-ignores={fait.ignores || 0}>
-          <p className="vrm-retour-titre">{fait.ok === false ? 'Rien n’a changé' : 'Retour en arrière fait'}</p>
-          {fait.ok !== false && <p className="vrm-retour-resume" data-retour-resume="">{fait.resume}</p>}
-          {fait.ok !== false && fait.gardes > 0 && <p className="vrm-retour-tete" data-retour-gardes={fait.gardes}>{fait.gardes} valeur{fait.gardes > 1 ? 's' : ''} plus récente{fait.gardes > 1 ? 's' : ''} gardée{fait.gardes > 1 ? 's' : ''}, comme tu l’as choisi.</p>}
-          <p className="vrm-retour-tete">{issueTexte(fait)}{fait.ignores ? ` ${fait.ignores} valeur${fait.ignores > 1 ? 's' : ''} changée${fait.ignores > 1 ? 's' : ''} entre-temps : gardée${fait.ignores > 1 ? 's' : ''}.` : ''}</p>
-          <div className="vrm-retour-actions">
-            {fait.ok !== false && pFait && <Bouton variante="secondaire" icone="restore" data-retour-annuler-fait="" disabled={etat === 'envoi'} onClick={() => annuler(pFait)}>Annuler la restauration</Bouton>}
-            {fait.ok === false && <Bouton variante="secondaire" data-retour-reessayer="" onClick={() => setFait(null)}>Réessayer</Bouton>}
-            <Bouton variante="discret" onClick={fermer}>Terminé</Bouton>
-          </div>
-        </div>);
-    }
-    return (
-      <div className="vrm-retour" data-retour-apercu={ouvert.p ? ouvert.p.slot : 'fichier'} data-retour-conflits={nConflits}>
-        <p className="vrm-retour-titre">{ouvert.source}</p>
-        <p className="vrm-retour-tete">Ce qui changera si tu reviens à ce moment. Rien n’est écrit avant ta confirmation.</p>
-        {ouvert.numerosFermes && <p className="vrm-retour-tete" data-retour-numeros-fermes="">Ce fichier date d’avant la remise à zéro des numéros : ses N° ne sont pas repris.</p>}
-        <p className="vrm-retour-resume" data-retour-resume="">{resumeTxt || 'Rien de coché.'}</p>
-        <ul className="vrm-retour-cats">
-          {CATEGORIES_RESTAURATION.map((cat) => {
-            const p = ap.parCat[cat.id]; const L = ap.lignes.filter((l) => l.cat === cat.id);
-            const n = p.remis + p.conflit;
-            const voir = deplie[cat.id] ? L : L.slice(0, 8);
-            return (
-              <li key={cat.id} className="vrm-retour-cat" data-retour-cat={cat.id} data-retour-remis={p.remis} data-retour-conflit={p.conflit} data-retour-garde={p.garde} data-retour-refus={p.refus}>
-                <label className="vrm-retour-case">
-                  <input type="checkbox" checked={!!choix[cat.id]} disabled={!n} onChange={(e) => { const v = e.target.checked; setChoix((c) => ({ ...c, [cat.id]: v })); }} data-retour-choix={cat.id}/>
-                  <span><b>{cat.lib}</b><small>{n ? `${p.remis} à remettre${p.conflit ? ` · ${p.conflit} plus récent${p.conflit > 1 ? 's' : ''}` : ''}` : 'rien à remettre'}{p.garde ? ` · ${p.garde} gardé${p.garde > 1 ? 's' : ''}` : ''}{p.refus ? ` · ${p.refus} impossible${p.refus > 1 ? 's' : ''}` : ''}</small></span>
-                </label>
-                {L.length > 0 && <ul className="vrm-retour-lignes">
-                  {voir.map((l, i) => (
-                    <li key={l.cat + l.id + i} className={`vrm-retour-ligne is-${l.etat}`} data-retour-ligne={l.etat} data-retour-id={l.id}>
-                      <span className="vrm-retour-lib">{l.libelle}</span>
-                      <span className="vrm-retour-val">{l.etat === 'garde' || l.etat === 'refus' ? `${l.cat === 'numeros' ? `N°${l.maintenant != null ? l.maintenant : l.avant} : ` : ''}${RAISONS_LIGNE[l.raison] || ''}` : <>{valeurAffichee(l.cat, l.maintenant)} → {valeurAffichee(l.cat, l.avant)}{l.raison && RAISONS_LIGNE[l.raison] && l.etat === 'conflit' ? <small> · {RAISONS_LIGNE[l.raison]}</small> : null}</>}</span>
-                    </li>))}
-                  {L.length > voir.length && <li className="vrm-retour-plus"><Bouton variante="discret" taille="petit" data-retour-plus={cat.id} onClick={() => setDeplie((d) => ({ ...d, [cat.id]: true }))}>Voir les {L.length - voir.length} autres</Bouton></li>}
-                </ul>}
-              </li>);
-          })}
-        </ul>
-        {nConflits > 0 && (
-          <div className="vrm-retour-conflits" data-retour-question="">
-            <p><b>{nConflits} valeur{nConflits > 1 ? 's' : ''} plus récente{nConflits > 1 ? 's' : ''} que ce moment</b> (ajoutée{nConflits > 1 ? 's' : ''} depuis, ou retouchée{nConflits > 1 ? 's' : ''} après un point plus récent). Revenir en arrière les effacerait : que faire ?</p>
-            <ul className="vrm-retour-lignes is-conflits">
-              {lignesChoisies.filter((l) => l.etat === 'conflit').slice(0, deplie._conflits ? 500 : 6).map((l, i) => (
-                <li key={'c' + l.cat + l.id + i} className="vrm-retour-ligne is-conflit" data-retour-conflit-ligne={l.id}>
-                  <span className="vrm-retour-lib">{l.libelle}</span>
-                  <span className="vrm-retour-val">{valeurAffichee(l.cat, l.maintenant)} → {valeurAffichee(l.cat, l.avant)}</span>
-                </li>))}
-              {nConflits > 6 && !deplie._conflits && <li className="vrm-retour-plus"><Bouton variante="discret" taille="petit" onClick={() => setDeplie((d) => ({ ...d, _conflits: true }))}>Voir les {nConflits - 6} autres</Bouton></li>}
-            </ul>
-            <Segmente label="Valeurs plus récentes" value={conflits || ''} onChange={setConflits} options={[{ v: 'garder', l: 'Les garder', data: { 'data-retour-conflits-choix': 'garder' } }, { v: 'remettre', l: 'Revenir quand même', data: { 'data-retour-conflits-choix': 'remettre' } }]}/>
-          </div>)}
-        <div className="vrm-retour-actions">
-          <Bouton variante="primaire" icone="undo" data-retour-confirmer="" occupe={etat === 'envoi'} disabled={!ms || !ms.length} onClick={confirmer}>Revenir à ce moment</Bouton>
-          <Bouton variante="discret" onClick={fermer}>Retour</Bouton>
-        </div>
-        {!ms && nConflits > 0 && <p className="vrm-retour-tete" data-retour-attend="">Réponds d’abord pour les valeurs plus récentes.</p>}
-      </div>);
-  }
-  // ── La liste des moments ──
-  return (
-    <div className="vrm-retour" data-retour-liste={rows === undefined ? 'en-cours' : rows === null ? 'pas-su' : points.length}>
-      <p className="vrm-retour-tete">Des points posés tout seuls : avant chaque action en série, avant chaque import, et une fois par jour. Gardés 30 jours, {MAX_POINTS_RESTAURATION} au plus. Les numéros de rangement ne reculent jamais.</p>
-      {rows === null && <p className="vrm-retour-tete" data-retour-pas-su="">La liste n’a pas pu être lue (la base n’a pas répondu). <button type="button" className="vrm-lien-action" onClick={relire}>Réessayer</button></p>}
-      {rows === undefined && <p className="vrm-retour-tete">Lecture des points…</p>}
-      {Array.isArray(rows) && !points.length && <p className="vrm-retour-tete" data-retour-vide="">Aucun point pour l’instant : le premier se pose aujourd’hui.</p>}
-      {points.length > 0 && <ul className="vrm-corbeille-liste">
-        {points.map((p) => (
-          <li key={p.slot} className="vrm-corbeille-ligne" data-retour-point={p.slot} data-retour-raison={p.raison}>
-            <div className="vrm-corbeille-quoi"><b>{dateHeurePoint(p.at)}</b><small>{RAISONS_POINT[p.raison] || 'Point'}{p.libelle ? ` · ${p.libelle}` : ''}{p.annulee ? ' · annulée' : ''}</small></div>
-            {p.annulable && !p.annulee && <Bouton variante="discret" className="vrm-corbeille-restaurer" data-retour-annuler={p.slot} disabled={etat !== ''} onClick={() => annuler(p)}>Annuler la restauration</Bouton>}
-            <Bouton variante="secondaire" className="vrm-corbeille-restaurer" data-retour-voir={p.slot} disabled={etat !== ''} onClick={() => ouvrirPoint(p)}>Voir</Bouton>
-          </li>))}
-      </ul>}
-      <div className="vrm-retour-actions">
-        <Bouton variante="secondaire" icone="archive" data-retour-fichier="" onClick={ouvrirFichier}>Depuis une sauvegarde complète</Bouton>
-        <Bouton variante="discret" data-retour-poser="" disabled={etat !== ''} onClick={() => { poserPoint('main', '', { force: true }).then((r) => toast(r.ok ? 'Point posé.' : 'Pas pu poser le point : réessaie.')); }}>Poser un point maintenant</Bouton>
-      </div>
-    </div>);
-}
+// ⟦→ ecrans/ReglagesPanneaux.jsx #5⟧
 export { RevenirEnArriere, pointAvant };
 // ── (11 nov.) PARAMÈTRES → IMPORTER : son stock et ses ventes passées d'un autre outil ──
 // La règle : src/importStock.js ; l'écran : src/composants/ImportStock.jsx ;
@@ -6427,142 +6233,7 @@ export { RevenirEnArriere, pointAvant };
 const lireListeCle = (k) => { const v = load(k, []); return Array.isArray(v) ? v : []; };
 const lireVentesImportees = () => lireListeCle(CLE_VENTES_IMPORTEES);
 const lireStockImporte = () => lireListeCle(CLE_STOCK_IMPORTE);
-const numeroDImport = (v, ms) => {
-  const k = cleNum(v); if (!k || !NUM_OK.test(k)) return '';
-  if (archiveNumeros() && /^\d+$/.test(k) && !(ms != null && isFinite(ms))) return null;
-  return numeroExterne(k, null, null, ms);
-};
-// Les N° déjà servis : cleNum ⇒ la raison dite sur la ligne en conflit. `null` = pas su.
-async function numerosServisImport() {
-  if (!isCloudReady()) return null;
-  const jr = await lireEnVol('panel_num_reserves', () => lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.panel_num_reserves&select=data`));
-  if (!Array.isArray(jr)) return null;
-  const pris = new Map();
-  const add = (v, raison) => { const c = cleNum(v); if (c && !pris.has(c)) pris.set(c, raison); };
-  Object.values(load('vinted_annonce_numeros', {}) || {}).forEach((e) => add(e && e.numero, 'est déjà sur une annonce'));
-  Object.values(load('vinted_sale_overrides', {}) || {}).forEach((e) => add(e && e.numero, 'est déjà sur une vente'));
-  Object.values(load('vrm_lbc_liens', {}) || {}).forEach((v) => add(v, 'est déjà relié sur Leboncoin'));
-  try { Object.values(carteNumerosVc(vcCarte('vrm_vc_numeros'))).forEach((v) => add(v, 'est déjà sur Vestiaire')); } catch (_) {}
-  numerosReserves(jr[0] ? jr[0].data : null).cles.forEach((v) => add(v, 'est réservé pour une annonce en cours'));
-  lireStockImporte().forEach((x) => add(x && x.numero, 'est déjà importé'));
-  (load('vinted_used_numeros', []) || []).forEach((v) => add(v, 'a déjà servi dans VRM (il ne se redonne jamais)'));
-  return pris;
-}
-// (1er déc., lot import-autre-outil-2) LES ANNONCES QUE VRM CONNAÎT DÉJÀ, par identité (src/importStock.js
-// `identitesLigne`) : une ligne du fichier qui en désigne une est « déjà là », jamais importée deux fois.
-// Jamais un titre. Clé ⇒ la raison dite sur la ligne.
-const identitesPrisesImport = () => {
-  const m = new Map();
-  const add = (k, raison) => { if (k && !m.has(k)) m.set(k, raison); };
-  try { for (const x of ((_acctCache.listings && _acctCache.listings.items) || [])) if (x && x.id != null) { add('vinted:' + x.id, 'annonce Vinted'); add('id:' + x.id, 'annonce Vinted'); } } catch (_) {}
-  Object.keys(load('vinted_annonce_numeros', {}) || {}).forEach((id) => { if (/^\d{5,}$/.test(id)) { add('vinted:' + id, 'annonce Vinted numérotée'); add('id:' + id, 'annonce Vinted numérotée'); } });
-  Object.keys(load('vrm_lbc_liens', {}) || {}).forEach((id) => { if (/^\d{6,}$/.test(id)) { add('lbc:' + id, 'annonce Leboncoin reliée'); add('id:' + id, 'annonce Leboncoin reliée'); } });
-  lireStockImporte().forEach((x) => (Array.isArray(x && x.identites) ? x.identites : []).forEach((k) => add(k, 'déjà importée')));
-  return m;
-};
-// Le premier N° NEUF d'un import : le plus haut N° NUMÉRIQUE servi + 1 (§5 : on part du plus haut, jamais
-// d'un trou ; l'archive « B… » n'est pas une série de nouveaux N°). `pris` : les N° servis (cleNum ⇒ raison).
-const departNeuf = (pris) => {
-  let haut = 0;
-  for (const k of pris.keys()) { const n = Number(k); if (/^\d+$/.test(String(k)) && Number.isFinite(n) && n > haut) haut = n; }
-  return haut + 1;
-};
-// Les ventes déjà lues par VRM, par identité (`plateforme:n°`), sur cet appareil. Le vrai
-// garde-fou est dans `ventesDeclarables`/`ventesFaites` : une vente importée dont le n°
-// est lu n'y compte pas (une lecture arrivée APRÈS l'import ne compte pas deux fois).
-const ventesLuesImport = () => {
-  const s = new Set();
-  try { for (const o of ((_acctCache.sold && _acctCache.sold.items) || [])) if (o && o.transaction_id != null) s.add('vinted:' + o.transaction_id); } catch (_) {}
-  return s;
-};
-const ecoutesImport = new Set();
-const signalerImport = (cles) => { emettreClesRelues(cles); for (const f of ecoutesImport) { try { f(); } catch (_) {} } };
-const outilsImport = {
-  toast: (t) => toast(t),
-  marqueDe: (t) => extractBrand(t) || '',
-  lireEtat: () => ({ stock: lireStockImporte(), ventes: lireVentesImportees(), imports: lireListeCle(CLE_IMPORTS) }),
-  ecouter: (f) => {
-    ecoutesImport.add(f);
-    const s = (e) => { const k = e && e.detail && e.detail.k; if ([CLE_STOCK_IMPORTE, CLE_VENTES_IMPORTEES, CLE_IMPORTS, 'vinted_annonce_numeros'].includes(k)) f(); };
-    window.addEventListener('vrm:save', s);
-    const off = onCloudReady(f);
-    return () => { ecoutesImport.delete(f); window.removeEventListener('vrm:save', s); if (typeof off === 'function') off(); };
-  },
-  coutExiste: (n) => { const m = load('vinted_buyprice_by_num', {}) || {}; return m[String(n)] != null && String(m[String(n)]).trim() !== ''; },
-  contexte: async (mode) => {
-    if (mode === 'ventes') {
-      if (!isCloudReady()) return null;
-      const refsImportees = new Set(lireVentesImportees().filter((x) => x && x.ref).map((x) => (x.plateforme || '') + '|' + refVente(x.ref)));
-      return { refsLues: ventesLuesImport(), refsImportees };
-    }
-    const pris = await numerosServisImport();
-    if (!pris) return null;
-    return { numeroDe: numeroDImport, numeroPris: (n) => pris.get(cleNum(n)) || '', archive: archiveNumeros(), identitesPrises: identitesPrisesImport(), numerosNeufs: true, depart: departNeuf(pris) };
-  },
-  ecrire: async (mode, w) => {
-    if (!isCloudReady()) return { ok: false, raison: 'Tes données ne sont pas encore chargées : réessaie dans un instant.' };
-    if (mode !== 'ventes') {
-      if (!numerotationPermise()) return { ok: false, raison: 'La numérotation se vérifie : réessaie dans quelques secondes.' };
-      if (CLES_ECRITURE_NUMEROS.some((k) => _saveTimers[k])) return { ok: false, raison: 'Une écriture de N° est en cours : réessaie dans un instant.' };
-      // Relu au moment d'écrire : un N° servi entre l'aperçu et le clic ⇒ rien n'est écrit.
-      const pris = await numerosServisImport();
-      if (!pris) return { ok: false, raison: 'Je n’ai pas pu relire tes N° déjà servis : rien n’a été écrit.' };
-      const pris2 = w.items.filter((x) => pris.has(cleNum(x.numero)));
-      if (pris2.length) return { ok: false, raison: `N°${pris2[0].numero} vient d’être servi ailleurs : rien n’a été écrit, relis l’aperçu.` };
-      const pool = (load('vinted_used_numeros', []) || []).slice();
-      const dejaK = new Set(pool.map(cleNum));
-      for (const n of w.numeros) { const ep = entreePool(n); if (ep != null && !dejaK.has(cleNum(ep))) { pool.push(ep); dejaK.add(cleNum(ep)); } }
-      save('vinted_used_numeros', pool.sort(triPool));
-      save(CLE_STOCK_IMPORTE, [...w.items, ...lireStockImporte()]);
-      const couts = { ...(load('vinted_buyprice_by_num', {}) || {}) }, poses = {};
-      for (const [n, p] of Object.entries(w.couts || {})) if (couts[n] == null || String(couts[n]).trim() === '') { couts[n] = p; poses[n] = p; }
-      if (Object.keys(poses).length) save('vinted_buyprice_by_num', couts);
-      save(CLE_IMPORTS, [...lireListeCle(CLE_IMPORTS), { ...w.journal, couts: poses }]);
-      signalerImport(['vinted_used_numeros', 'vinted_buyprice_by_num', CLE_STOCK_IMPORTE, CLE_IMPORTS]);
-      return { ok: true };
-    }
-    save(CLE_VENTES_IMPORTEES, [...w.items, ...lireVentesImportees()]);
-    save(CLE_IMPORTS, [...lireListeCle(CLE_IMPORTS), w.journal]);
-    signalerImport([CLE_VENTES_IMPORTEES, CLE_IMPORTS]);
-    return { ok: true };
-  },
-  annuler: async (imp) => {
-    if (!isCloudReady()) return { ok: false, raison: 'Tes données ne sont pas encore chargées : réessaie dans un instant.' };
-    const r = annulerImport(imp, { stock: lireStockImporte(), ventes: lireVentesImportees(), couts: load('vinted_buyprice_by_num', {}) || {}, imports: lireListeCle(CLE_IMPORTS) });
-    if (!r) return { ok: false };
-    if (imp.type === 'ventes') save(CLE_VENTES_IMPORTEES, r.ventes); else save(CLE_STOCK_IMPORTE, r.stock);
-    if (r.coutsRetires) save('vinted_buyprice_by_num', r.couts);
-    save(CLE_IMPORTS, r.imports);
-    signalerImport([CLE_STOCK_IMPORTE, CLE_VENTES_IMPORTEES, CLE_IMPORTS, 'vinted_buyprice_by_num']);
-    return { ok: true, retires: r.retires };
-  },
-  // Les annonces Vinted lues dans CET onglet (le cache des comptes) ; `null` = pas lues.
-  annonces: () => {
-    const c = _acctCache.listings;
-    if (!c || !Array.isArray(c.items)) return null;
-    const fiches = load('vinted_annonce_numeros', {}) || {};
-    return c.items.filter((x) => x && x.id != null).map((x) => ({ id: String(x.id), titre: String(x.title || ''), numero: (fiches[String(x.id)] && fiches[String(x.id)].numero) || '' }));
-  },
-  // SON clic relie : l'annonce (sans N°) prend le N° de la paire importée. Rien d'autre.
-  relier: async (it, a) => {
-    if (!numerotationPermise()) return { ok: false, raison: 'La numérotation se vérifie : réessaie dans quelques secondes.' };
-    if (CLES_ECRITURE_NUMEROS.some((k) => _saveTimers[k])) return { ok: false, raison: 'Une écriture de N° est en cours : réessaie dans un instant.' };
-    const fiches = load('vinted_annonce_numeros', {}) || {};
-    const f = fiches[a.id];
-    if (f && String(f.numero || '').trim()) return { ok: false, raison: `Cette annonce porte déjà le N°${f.numero} : rien n’est changé.` };
-    const k = cleNum(it.numero);
-    if (Object.values(fiches).some((e) => e && cleNum(e.numero) === k)) return { ok: false, raison: `Le N°${it.numero} est déjà sur une autre annonce : rien n’est changé.` };
-    const apres = { ...fiches, [a.id]: { ...(f || {}), numero: String(it.numero), manuelAt: new Date().toISOString(), importId: it.importId } };
-    noterJournalNumeros(fiches, apres);
-    save('vinted_annonce_numeros', apres);
-    save(CLE_STOCK_IMPORTE, lireStockImporte().map((x) => (x && x.id === it.id ? { ...x, annonce: a.id } : x)));
-    signalerImport(['vinted_annonce_numeros', CLE_STOCK_IMPORTE]);
-    return { ok: true };
-  },
-};
-function ImporterSetting() {
-  return <ImportStockReglage outils={outilsImport} Bouton={Bouton} Segmente={Segmente}/>;
-}
+// ⟦→ ecrans/ReglagesPanneaux.jsx #6⟧
 export { ImporterSetting, lireVentesImportees, lireStockImporte };
 
 // ── (10 nov., lot BD) LA NOTE PRIVÉE D'UNE PAIRE (src/notePaire.js, src/NotePaire.jsx) ──
@@ -7469,6 +7140,9 @@ function masqueesPresentes(masquees, fiches, perdues) {
 const CYCLE_DECISIONS = 'vrm_cycle_decisions';
 const VUS_EN_LIGNE = 'vrm_vus_en_ligne';
 // ⟦→ ecrans/Comptabilite.jsx #135⟧
+// (1er déc., lot ou-est-la-paire) Ce que lit « Où est-elle ? » à l'ouverture : les cases, les meubles, les N° en double (la même
+// lecture que « la paire à sortir » de Ma journée).
+const lireOuEst = () => ({ slots: lireObjet('vrm_slots'), meubles: (() => { const m = load('vrm_meubles', []); return Array.isArray(m) ? m : []; })(), doublons: doublonsOuEst(load('vrm_num_doublons', null), cleNum) });
 const lireObjet = (cle) => { try { const v = load(cle, {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (_) { return {}; } };
 // (15 nov., étagères) Une case du Stock vidée par SON geste (« Enlever du stock », « Vendu ailleurs ») : la case ET la
 // descente des cartons du dessus dans une pile (`opsSortieCases`, src/stockEtageres.js), en opérations annulables.
@@ -10837,7 +10511,8 @@ function etapeAchat(o, tk, { fini = false, retour = false, reparti = '' } = {}) 
   if (/\blivr[ée]|remis\b|r[ée]ceptionn/i.test(s) || phaseAchat(s) === 'completed') return { label: 'Arrivé', step: 4, color: C.muted };
   if (/exp[eé]di|transit|achemin|en route|envoy/i.test(s)) return { label: 'En route', step: 2, color: C.blue || C.accent };
   if (/pay|valid|pr[ée]par|attente|confirm/i.test(s)) return { label: 'Payé', step: 1, color: C.muted };
-  return { label: s ? (s.length > 26 ? s.slice(0, 26) + '…' : s) : 'En cours', step: 1, color: C.muted };
+  // (2 déc., lot achats-kops) Un statut qu'aucune règle ne reconnaît : `inconnu` — l'onglet « À vérifier » (src/achatsKops.js), jamais un autre.
+  return { label: s ? (s.length > 26 ? s.slice(0, 26) + '…' : s) : 'En cours', step: 1, color: C.muted, inconnu: true };
 }
 // ⟦→ ecrans/Comptabilite.jsx #164⟧
 
@@ -12925,7 +12600,7 @@ const fetchVintedListings = async (account, page = 1, opts = {}) => {
 // sous le même carton sans alerte, le seul risque irréversible de l'app (§5).
 const cleNum = (v) => {
   let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, '');
-  if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+  if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
   return s;
 };
 // Le numéro porté par une référence Leboncoin (« VRM-B125 », « VRM-125 »). Une
@@ -13794,13 +13469,23 @@ const rendrePremierePage = async (pdf, echelle = TAMPON.echelle) => {
     await page.render({ canvasContext: ctx, viewport: v }).promise;
     // (17 nov., lot tampon-qr) Les lignes de texte, page AFFICHÉE (points) : origine, sens (dx, dy), nombre de signes —
     // le SENS de lecture d'une étiquette posée de travers (la mention s'écrit au-dessus du code dans son sens à elle).
-    let textes = [];
+    let textes = [], boitesTexte = [];
     try {
       const m0 = v.transform, mul = (b) => [m0[0] * b[0] + m0[2] * b[1], m0[1] * b[0] + m0[3] * b[1], m0[0] * b[4] + m0[2] * b[5] + m0[4], m0[1] * b[4] + m0[3] * b[5] + m0[5]];
-      textes = (await page.getTextContent()).items.filter((it) => it && it.str && it.str.trim() && it.transform)
-        .map((it) => { const m = mul(it.transform), n = Math.hypot(m[0], m[1]) || 1; return { x: m[2] / s, y: m[3] / s, dx: m[0] / n, dy: m[1] / n, n: it.str.trim().length }; });
-    } catch (_) { textes = []; }
-    return { pixels: ctx.getImageData(0, 0, w, h).data, w, h, s, textes };
+      const lus = (await page.getTextContent()).items.filter((it) => it && it.str && it.str.trim() && it.transform);
+      textes = lus.map((it) => { const m = mul(it.transform), n = Math.hypot(m[0], m[1]) || 1; return { x: m[2] / s, y: m[3] / s, dx: m[0] / n, dy: m[1] / n, n: it.str.trim().length }; });
+      // (1er déc., lot apercu-bordereaux) LA BOÎTE DE CHAQUE TEXTE (points, page affichée), lue dans le PDF et non dans
+      // les pixels : un texte gris clair ou jaune pâle (consignes d'un transporteur) passe sous le seuil d'encre du rendu,
+      // le tampon automatique se posait dessus (capture de Julien du 1er déc.). Jambages et accents compris (-0,3 / +1,05 em).
+      boitesTexte = lus.map((it) => {
+        const t = it.transform, ux = Math.hypot(t[0], t[1]) || 1, uy = Math.hypot(t[2], t[3]) || 1, em = it.height || uy;
+        const dx = t[0] / ux, dy = t[1] / ux, nx = t[2] / uy, ny = t[3] / uy, L = Math.max(it.width || 0, em * 0.3);
+        const pts = [[0, -0.3], [L, -0.3], [0, 1.05], [L, 1.05]].map(([a, b]) => { const X = t[4] + dx * a + nx * b * em, Y = t[5] + dy * a + ny * b * em; return [(m0[0] * X + m0[2] * Y + m0[4]) / s, (m0[1] * X + m0[3] * Y + m0[5]) / s]; });
+        const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+        return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+      }).filter((b) => b.w > 0 && b.h > 0 && b.w * b.h < (v.width / s) * (v.height / s) * 0.5);
+    } catch (_) { textes = []; boitesTexte = []; }
+    return { pixels: ctx.getImageData(0, 0, w, h).data, w, h, s, textes, boitesTexte };
   } finally { try { await d.destroy(); } catch (_) {} }
 };
 // ① Où poser le cartouche sur la page affichée (recherche automatique) ?
@@ -13810,18 +13495,66 @@ const rendrePremierePage = async (pdf, echelle = TAMPON.echelle) => {
 // `o.place` : une place rapide (`hg`, `hd`, `bg`, `bd`, `haut`, `bas`) — la zone blanche la plus proche de ce
 // coin ; 'auto' (ou rien) : la première zone blanche, comme toujours. Les zones `bloques` restent interdites.
 const varianteTampon = (v, k) => (k && k !== 1 ? { tn: v.tn * k, tt: v.tt * k, l: v.l * k } : v);
+// (2 déc., lot bordereau-format — Julien : un tampon N° « minuscule » sur l'étiquette) IMPRIMANTE CLASSIQUE (A4) : le N° du
+// tampon automatique fait AU MOINS 12 mm de haut une fois imprimé (`TAMPON_LISIBLE.mm`). Helvetica gras : un chiffre fait
+// 0,70 em ⇒ 50 pt ≈ 12,3 mm. Le réglage S/M/L peut l'agrandir, jamais le réduire sous ce plancher. La thermique garde ses
+// tailles (l'étiquette 10×15 est toute la page ; sans place, la fiche de préparation porte le N° en très grand).
+const TAMPON_LISIBLE = { mm: 12, tn: 50 };
+const CARTOUCHES_LISIBLES = [{ tn: 50, tt: 12, l: 340 }, { tn: 50, tt: 11, l: 520 }];
+const varianteLisible = (v, k) => (k && k > 1 ? varianteTampon(v, k) : v);
+// (1er déc., lot apercu-bordereaux) Julien : le tampon posé PAR-DESSUS les consignes du transporteur, illisible. Le
+// tampon automatique ne recouvre plus JAMAIS un texte imprimé. Les passes, dans cet ordre (la première qui trouve gagne) :
+//   ① SUR L'ÉTIQUETTE (`o.cadre`, la partie utile, celle que l'aperçu montre en grand), quand aucune place rapide n'est
+//      choisie : un blanc de l'étiquette, encre stricte (luminance < 235 : le gris clair compte) ;
+//   ② la page entière, encre stricte ;
+//   ③ la page entière, encre de toujours (< 200 : un fond gris ou le grain d'un scan ne bloquent pas tout) ;
+// et dans TOUTES : chaque texte lu dans le PDF (`rendu.boitesTexte`, + 1,5 pt) compte comme de l'encre, quelle que soit
+// sa couleur. Rien n'est trouvé ⇒ null (l'appelant essaie la marge de l'étiquette, puis la fiche colis).
+const TAMPON_STRICT = 235;
+// L'encre d'une zone (points, page affichée) : la boîte de ce qui y est imprimé — l'aperçu cadre l'étiquette sur elle,
+// pas sur la marge de découpe. null si la zone est vide.
+const boiteEncreDans = (rendu, z) => {
+  if (!rendu || !z) return null;
+  const { pixels: d, w, h, s } = rendu, x0 = Math.max(0, Math.floor(z.x * s)), y0 = Math.max(0, Math.floor(z.y * s)), x1 = Math.min(w, Math.ceil((z.x + z.w) * s)), y1 = Math.min(h, Math.ceil((z.y + z.h) * s));
+  // Une colonne (une rangée) compte si elle porte au moins 3 points d'encre : un filet de découpe en pointillés, fin, ne
+  // tire pas le cadre jusqu'au bord de la feuille.
+  const cols = new Uint16Array(x1), rangs = new Uint16Array(y1);
+  for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) { const i = (y * w + x) * 4; if (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] < TAMPON_STRICT) { cols[x]++; rangs[y]++; } }
+  let a = -1, b = -1, c = -1, e = -1;
+  for (let x = x0; x < x1; x++) if (cols[x] >= 3) { if (a < 0) a = x; b = x; }
+  for (let y = y0; y < y1; y++) if (rangs[y] >= 3) { if (c < 0) c = y; e = y; }
+  return b < 0 || e < 0 ? null : { x: a / s, y: c / s, w: (b - a + 2) / s, h: (e - c + 2) / s };
+};
 const chercherPlaceTampon = async (pdf, bold, reg, numero, titre, rendu = null, bloques = [], o = {}) => {
   rendu = rendu || await rendrePremierePage(pdf); const s = rendu.s;
-  const marge = { mx: Math.round(TAMPON.mx * s), my: Math.round(TAMPON.my * s) };
+  const marge = o.marge ? { mx: Math.round(o.marge * s), my: Math.round(o.marge * s) } : { mx: Math.round(TAMPON.mx * s), my: Math.round(TAMPON.my * s) };
   // (11 nov., lot thermique) Les codes et les adresses de l'étiquette posée, comptés comme de l'encre.
-  const bl = (bloques || []).map((z) => ({ x: z.x * s, y: z.y * s, w: z.w * s, h: z.h * s }));
+  const textes = (rendu.boitesTexte || []).map((z) => elargir(z, 1.5));
+  const bl = [...(bloques || []), ...textes].map((z) => ({ x: z.x * s, y: z.y * s, w: z.w * s, h: z.h * s }));
   const cible = CIBLES_TAMPON[o.place];
-  for (let v = 0; v < CARTOUCHES.length; v++) {
-    const c = cartoucheTampon(bold, reg, numero, titre, varianteTampon(CARTOUCHES[v], o.k), !!o.retour); if (!c) continue;
-    const bw = Math.ceil(c.w * s), bh = Math.ceil(c.h * s);
-    const vers = cible ? { x: cible[0] * rendu.w, y: cible[1] * rendu.h } : null;
-    const p = trouverZoneBlanche(rendu.pixels, rendu.w, rendu.h, bw, bh, marge, { bloques: bl, vers });
-    if (p) return { x: p.x / s, y: p.y / s, c, v };
+  // Tout ce qui est HORS de l'étiquette, compté comme de l'encre (passe ①).
+  const W = rendu.w / s, H = rendu.h / s, e = o.cadre;
+  const horsCadre = e ? [{ x: 0, y: 0, w: W, h: e.y }, { x: 0, y: e.y + e.h, w: W, h: H }, { x: 0, y: 0, w: e.x, h: H }, { x: e.x + e.w, y: 0, w: W, h: H }]
+    .filter((z) => z.w > 0 && z.h > 0).map((z) => ({ x: z.x * s, y: z.y * s, w: z.w * s, h: z.h * s })) : [];
+  // Une page SANS texte lisible (un scan, une image) : l'encre stricte y verrait le grain du papier partout — la règle de
+  // toujours seule (< 200).
+  const strict = (rendu.boitesTexte || []).length ? TAMPON_STRICT : TAMPON.encre;
+  // (2 déc., lot bordereau-format) `o.lisible` : le N° à 12 mm au moins (imprimante classique) ; `o.versCadre` : hors de
+  // l'étiquette, le blanc le plus proche d'ELLE (la marge de la feuille A4 à côté de l'étiquette), pas le premier venu.
+  const VARS = o.lisible ? CARTOUCHES_LISIBLES : CARTOUCHES;
+  const passes = [];
+  if (e && !cible && !o.seulementCadre) passes.push({ zone: 'etiquette', encre: strict, hors: horsCadre });
+  if (o.seulementCadre) passes.push({ zone: 'etiquette', encre: TAMPON.encre, hors: horsCadre });
+  else passes.push({ zone: 'page', encre: strict, hors: [] }, { zone: 'page', encre: TAMPON.encre, hors: [] });
+  for (const ps of passes) {
+    for (let v = 0; v < VARS.length; v++) {
+      const c = cartoucheTampon(bold, reg, numero, titre, o.lisible ? varianteLisible(VARS[v], o.k) : varianteTampon(VARS[v], o.k), !!o.retour); if (!c) continue;
+      const bw = Math.ceil(c.w * s), bh = Math.ceil(c.h * s);
+      // Sur l'étiquette : le blanc le plus proche de SON centre (dans son cadre, pas dans la marge de découpe).
+      const vers = cible ? { x: cible[0] * rendu.w, y: cible[1] * rendu.h } : (ps.zone === 'etiquette' || o.versCadre) && e ? { x: (e.x + e.w / 2) * s, y: (e.y + e.h / 2) * s } : null;
+      const p = trouverZoneBlanche(rendu.pixels, rendu.w, rendu.h, bw, bh, marge, { bloques: [...bl, ...ps.hors], vers, encre: ps.encre });
+      if (p) return { x: p.x / s, y: p.y / s, c, v, zone: ps.zone, lisible: !!o.lisible };
+    }
   }
   return null;
 };
@@ -14181,15 +13914,18 @@ const choixTamponValide = (c) => !!c && [c.vx, c.vy, c.vw].every((x) => Number.i
 const echelleMiniTampon = (v) => Math.max(TAMPON_MIN.n / v.tn, TAMPON_MIN.t / v.tt);
 // Le cartouche de la variante `vi` (si le N° ne tient pas dans sa largeur, la
 // largeur est élargie : à la main, la taille se règle ensuite au doigt).
+// (2 déc., lot bordereau-format) `vi` ≥ 10 : une variante LISIBLE (`CARTOUCHES_LISIBLES[vi − 10]`, le N° à 12 mm) — un
+// tampon automatique déplacé au doigt garde ses proportions (et sa taille), il ne retombe pas au petit cartouche.
+const varianteLibre = (vi) => ((vi | 0) >= 10 ? CARTOUCHES_LISIBLES[Math.min(CARTOUCHES_LISIBLES.length - 1, (vi | 0) - 10)] : CARTOUCHES[Math.max(0, Math.min(CARTOUCHES.length - 1, vi | 0))]);
 const cartoucheLibre = (bold, reg, n, t, vi, retour = false) => {
-  const v = CARTOUCHES[Math.max(0, Math.min(CARTOUCHES.length - 1, vi | 0))];
+  const v = varianteLibre(vi);
   return cartoucheTampon(bold, reg, n, t, v, retour) || cartoucheTampon(bold, reg, n, t, { ...v, l: 600 }, retour);
 };
 // Rend { x, y, k, c } (points, page affichée), le cartouche borné à la page.
 const placeLibreTampon = (page, bold, reg, n, t, choix, retour = false) => {
-  const { w: W, h: H } = tailleAffichee(page), vi = Math.max(0, Math.min(CARTOUCHES.length - 1, choix.v | 0));
+  const { w: W, h: H } = tailleAffichee(page), vi = (choix.v | 0) >= 10 ? choix.v | 0 : Math.max(0, Math.min(CARTOUCHES.length - 1, choix.v | 0));
   const c = cartoucheLibre(bold, reg, n, t, vi, retour); if (!c) return null;
-  const kMax = Math.min(W / c.w, H / c.h), kMin = Math.min(echelleMiniTampon(CARTOUCHES[vi]), kMax);
+  const kMax = Math.min(W / c.w, H / c.h), kMin = Math.min(echelleMiniTampon(varianteLibre(vi)), kMax);
   const k = Math.max(kMin, Math.min(kMax, (choix.vw * W) / c.w));
   const x = Math.max(0, Math.min(W - c.w * k, choix.vx * W)), y = Math.max(0, Math.min(H - c.h * k, choix.vy * H));
   return { x, y, k, c };
@@ -14381,7 +14117,8 @@ const tamponnerBordereau = async (PL, pdf, { numero, titre, thermique = false, c
   const interditsM = [...zi.interditsMention, ...bloquesVrais.filter((z) => z.quoi !== 'code')];
   // (Sur une imprimante thermique, même la page entière : la mention en noir fin — une tête thermique tramerait le gris.)
   const mentionO = { th: !!th || !!thermique, marge: th && th.marge, sens: th ? th.sens : null, k: 1, place: 'qr', libre: null, codes: zi.codes, interdits: interditsM, cadre, adresses };
-  const fin = (r, mb) => ({ ...r, mention: !!mb, mentionBoite: mb || null, interdits, interditsMention: interditsM, codes: zi.codes });
+  const encreEtiquette = cadre && rendu ? boiteEncreDans(rendu, cadre) : null;
+  const fin = (r, mb) => ({ ...r, mention: !!mb, mentionBoite: mb || null, interdits, interditsMention: interditsM, codes: zi.codes, etiquette: encreEtiquette || cadre || null });
   // ① Le cartouche posé À LA MAIN : à sa place (fond blanc dessous, même sur du texte — son choix), repoussé hors
   // des codes, des QR et de l'adresse ; la mention vient ensuite, à côté de lui.
   if ((n || t || retour) && choixTamponValide(choix)) {
@@ -14389,7 +14126,7 @@ const tamponnerBordereau = async (PL, pdf, { numero, titre, thermique = false, c
     if (pl) {
       const w = pl.c.w * pl.k, h = pl.c.h * pl.k, p = repousserHorsInterdits({ x: pl.x, y: pl.y, w, h }, interdits, W0, H0);
       if (p) {
-        const place = { x: p.x, y: p.y, w, h };
+        const place = { x: p.x, y: p.y, w, h, v: choix.v | 0 };
         ecrireCartouche(PL, page, pl.c, p.x, p.y, pl.k, true);
         const mb = veutMention ? poserMentionVrm(PL, pdf, reg, rendu, { ...mentionO, evite: place }) : null;
         return fin({ mode: 'libre', raison: '', place, repousse: p.repousse }, mb);
@@ -14404,8 +14141,21 @@ const tamponnerBordereau = async (PL, pdf, { numero, titre, thermique = false, c
   try {
     if (!rendu) throw renduErr || Error('rendu');
     const bl = [...interdits, ...(mb ? [elargir(mb, 4 * MM_M)] : [])];
-    const place = await chercherPlaceTampon(pdf, bold, reg, n, t, rendu, bl, { k: T.k, place: T.place, retour });
-    if (place) { const boite = { x: place.x, y: place.y, w: place.c.w, h: place.c.h }; ecrireCartouche(PL, page, place.c, place.x, place.y); return fin({ mode: 'blanc', raison: '', place: boite }, mb); }
+    const lis = !!T.lisible && !thermique;
+    const place = await chercherPlaceTampon(pdf, bold, reg, n, t, rendu, bl, { k: T.k, place: T.place, retour, cadre, lisible: lis, versCadre: !!T.versCadre });
+    if (place) { const boite = { x: place.x, y: place.y, w: place.c.w, h: place.c.h, v: place.lisible ? 10 + place.v : place.v }; ecrireCartouche(PL, page, place.c, place.x, place.y); return fin({ mode: 'blanc', raison: '', place: boite, zone: place.zone }, mb); }
+    // (1er déc.) Aucun blanc avec ses marges : la MARGE de l'étiquette (1,5 mm de blanc autour du cartouche au lieu de
+    // 5 × 3,5 mm), toujours hors de tout texte, code-barres, QR et adresse — et l'aperçu le DIT (`mode: 'marge'`).
+    if (cadre && !thermique) {
+      const pm = await chercherPlaceTampon(pdf, bold, reg, n, t, rendu, bl, { k: T.k, retour, cadre, seulementCadre: true, marge: 1.5 * MM_M, lisible: lis });
+      if (pm) { const boite = { x: pm.x, y: pm.y, w: pm.c.w, h: pm.c.h, v: pm.lisible ? 10 + pm.v : pm.v }; ecrireCartouche(PL, page, pm.c, pm.x, pm.y); return fin({ mode: 'marge', raison: 'marge de l’étiquette', place: boite, zone: 'etiquette' }, mb); }
+    }
+    // (2 déc., lot bordereau-format) Aucun blanc pour un N° de 12 mm (une A4 couverte, un scan) : le cartouche de toujours,
+    // plus petit, sur la MÊME feuille, plutôt qu'une page de plus (`petit: true`, l'aperçu le montre tel quel).
+    if (lis) {
+      const pp = await chercherPlaceTampon(pdf, bold, reg, n, t, rendu, bl, { k: T.k, place: T.place, retour, cadre, versCadre: !!T.versCadre });
+      if (pp) { const boite = { x: pp.x, y: pp.y, w: pp.c.w, h: pp.c.h, v: pp.v }; ecrireCartouche(PL, page, pp.c, pp.x, pp.y); return fin({ mode: 'blanc', raison: '', place: boite, zone: pp.zone, petit: true }, mb); }
+    }
     raison = (bloques || []).length ? 'aucune place sûre (hors codes et adresses)' : 'aucun espace libre sur la page';
   } catch (e) {
     raison = 'aperçu du PDF indisponible (' + String((e && e.message) || e).slice(0, 60) + ')';
@@ -15012,6 +14762,36 @@ const typeBordereau = (PL, doc) => {
     return { type: t || 'autre', cle: `${t || 'autre'}·${sens}`, sens, W, H };
   } catch (_) { return { type: 'autre', cle: 'autre·?', sens: '?', W: 0, H: 0 }; }
 };
+// ── (2 déc., lot bordereau-format) UNE ÉTIQUETTE 10×15 SUR UNE FEUILLE A4 ──────────────────────────────────────────
+// Julien (capture de l'aperçu, réglage « Normale · A4 ») : « Pourquoi ici j'ai un bordereau d'imprimante thermique alors
+// que j'ai sélectionné classique ? ». Cause : un PDF que le transporteur livre DÉJÀ au format étiquette (Colissimo 10×15,
+// Mondial Relay 103×153…) partait tel quel, une page de 10×15 ; l'imprimante A4 l'agrandissait (ou le posait au hasard)
+// et l'aperçu montrait une étiquette nue. Désormais, en imprimante CLASSIQUE, une page au format étiquette est posée sur
+// une page A4 (595×842 pt) : l'étiquette à sa TAILLE RÉELLE (1:1, jamais réduite ni agrandie), en haut à gauche, son
+// pointillé de découpe autour (4 mm de blanc) et des ciseaux ; le N° va dans un blanc de l'étiquette s'il y tient, sinon
+// dans la marge de la feuille, À CÔTÉ d'elle. Une page suivante au format étiquette (2ᵉ étiquette, consignes) a SA
+// feuille A4, posée de la même façon ; une page plus grande part telle quelle. Rien n'est jamais rogné.
+const A4_POSE = { mx: 12 * MM_PT, my: 12 * MM_PT, coupe: 4 * MM_PT };
+// Une page au format étiquette : son petit côté entre 60 et 130 mm, son grand côté ≤ 185 mm (une A5 n'en est pas une).
+const estPageEtiquette = (page) => {
+  const { w, h } = tailleAffichee(page), a = Math.min(w, h) / MM_PT, b = Math.max(w, h) / MM_PT;
+  return a >= 60 && a <= 130 && b <= 185;
+};
+// Pose `page` (d'un autre document) sur une NOUVELLE page A4 de `dest` (ajoutée au bout). Rend le cadre de l'étiquette
+// sur la page A4 affichée (points, origine en haut à gauche).
+const poserEtiquetteSurA4 = async (PL, dest, page) => {
+  const b = page.getCropBox(), r = rotationPage(page), { w, h } = tailleAffichee(page);
+  const emb = await dest.embedPage(page, { left: b.x, bottom: b.y, right: b.x + b.width, top: b.y + b.height });
+  const neuve = dest.addPage([A4_PT.w, A4_PT.h]);
+  const x0 = A4_POSE.mx, y0 = A4_PT.h - A4_POSE.my - h;   // coin bas-gauche de l'étiquette (repère PDF)
+  // pdf-lib tourne autour du coin bas-gauche, dans le sens trigonométrique (comme `pageAvecBande`).
+  const pose = r === 90 ? { x: x0, y: y0 + b.width, a: -90 } : r === 180 ? { x: x0 + b.width, y: y0 + b.height, a: 180 } : r === 270 ? { x: x0 + b.height, y: y0, a: 90 } : { x: x0, y: y0, a: 0 };
+  neuve.drawPage(emb, { x: pose.x, y: pose.y, rotate: PL.degrees(pose.a) });
+  const c = A4_POSE.coupe, gris = PL.rgb(0.45, 0.45, 0.45);
+  neuve.drawRectangle({ x: x0 - c, y: y0 - c, width: w + 2 * c, height: h + 2 * c, borderColor: gris, borderWidth: 0.6, borderDashArray: [4, 3] });
+  try { const z = dest.__vrmZapf || (dest.__vrmZapf = await dest.embedFont(PL.StandardFonts.ZapfDingbats)); neuve.drawText('\u2702', { x: x0 + 6, y: y0 + h + c - 3.2, size: 9, font: z, color: gris }); } catch (_) {}
+  return { x: A4_POSE.mx, y: A4_POSE.my, w, h };
+};
 // LE réglage d'imprimante, lu au moment d'imprimer (§11 : un seul réglage
 // `vrm_imprimante`, que Colis et Réglages écrivent tous les deux).
 const imprimanteChoisie = () => imprMode(load('vrm_imprimante', 'normale'));
@@ -15057,14 +14837,36 @@ const poserBordereau = async (PL, out, src, { numero, title, pos, thermique, cho
     if (reste.length) (await out.copyPages(src, reste)).forEach((p) => out.addPage(p));
     return { isole: true, etiquettes: n, raison: '', tampons: modes, details, poses, famille: imp.famille };
   }
+  const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille });
+  // (2 déc., lot bordereau-format) IMPRIMANTE CLASSIQUE + une page au format étiquette : l'étiquette sur une feuille A4,
+  // à sa taille réelle (`poserEtiquetteSurA4`), le N° lisible (12 mm) sur elle ou à côté d'elle.
+  if (!thermique && estPageEtiquette(first)) {
+    const a4 = await PL.PDFDocument.create();
+    const cadre = await poserEtiquetteSurA4(PL, a4, first);
+    let adresses = []; try { adresses = geoPageA4(PL, first).adresses.map((q) => ({ ...q, x: q.x + cadre.x, y: q.y + cadre.y })); } catch (_) { adresses = []; }
+    const page0 = a4.getPages()[0], td = tamponDePage(imp, page0, false);
+    const choix = imp.places && imp.places.n !== undefined ? td.libreN : choisir ? await choisir(a4, { isole: false, k: 0 }) : td.libreN;
+    const t = await tamponnerBordereau(PL, a4, { numero: contenu.numero, titre: contenu.titre, thermique: false, choix, tampon: { ...td.tampon, adresses, cadre, lisible: true, versCadre: true }, retour: !!imp.retour });
+    const pose = { page: out.getPageCount(), cle: td.cle, W: A4_PT.w, H: A4_PT.h, mode: t.mode, place: t.place || null, mentionBoite: t.mentionBoite || null, interdits: t.interdits || [], interditsMention: t.interditsMention || t.interdits || [], codes: t.codes || [], repousse: !!t.repousse, libre: !!choix, etiquette: cadre, zone: t.zone || '', format: 'a4', surA4: true };
+    (await out.copyPages(a4, a4.getPageIndices())).forEach((p) => out.addPage(p));
+    // Les pages suivantes : au format étiquette ⇒ leur feuille A4 (la même pose) ; plus grandes ⇒ telles quelles.
+    for (const i of src.getPageIndices().slice(1)) {
+      const p = src.getPages()[i];
+      if (estPageEtiquette(p)) { const d = await PL.PDFDocument.create(); await poserEtiquetteSurA4(PL, d, p); (await out.copyPages(d, [0])).forEach((q) => out.addPage(q)); }
+      else (await out.copyPages(src, [i])).forEach((q) => out.addPage(q));
+    }
+    return { isole: false, etiquettes: 0, raison: '', tampons: [t.mode], details: [], poses: [pose], famille: imp.famille, surA4: true };
+  }
   // Page entière (A4 normale, ou thermique sans étiquette repérée) : le même
   // tampon ; ce qu'il écrit est SON choix (`tamponA4`, ou `tamponTh` en thermique).
-  const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille });
   const td = tamponDePage(imp, first, false), geo = geoPageA4(PL, first);
   const choix = pos || (imp.places && imp.places.n !== undefined ? td.libreN : choisir ? await choisir(src, { isole: false, k: 0 }) : td.libreN);
-  const t = await tamponnerBordereau(PL, src, { numero: contenu.numero, titre: contenu.titre, thermique, choix, tampon: { ...td.tampon, adresses: geo.adresses, cadre: geo.cadre }, retour: !!imp.retour });
+  // (2 déc.) Imprimante classique : le N° à 12 mm au moins, et hors de l'étiquette le blanc le plus proche d'elle.
+  const t = await tamponnerBordereau(PL, src, { numero: contenu.numero, titre: contenu.titre, thermique, choix, tampon: { ...td.tampon, adresses: geo.adresses, cadre: geo.cadre, lisible: !thermique, versCadre: !thermique && !!geo.cadre }, retour: !!imp.retour });
   const { w: Wa, h: Ha } = tailleAffichee(src.getPages()[0]);
-  const pose = { page: out.getPageCount(), cle: td.cle, W: Wa, H: Ha, mode: t.mode, place: t.place || null, mentionBoite: t.mentionBoite || null, interdits: t.interdits || [], interditsMention: t.interditsMention || t.interdits || [], codes: t.codes || [], repousse: !!t.repousse, libre: !!choix };
+  // (1er déc., lot apercu-bordereaux) `etiquette` : la partie utile de la page (points, page affichée) — l'aperçu la montre
+  // en grand, les consignes du transporteur restent derrière (« Page entière »). `zone` : où le tampon a trouvé sa place.
+  const pose = { page: out.getPageCount(), cle: td.cle, W: Wa, H: Ha, mode: t.mode, place: t.place || null, mentionBoite: t.mentionBoite || null, interdits: t.interdits || [], interditsMention: t.interditsMention || t.interdits || [], codes: t.codes || [], repousse: !!t.repousse, libre: !!choix, etiquette: t.etiquette || geo.cadre || null, zone: t.zone || '', format: thermique ? 'thermique' : 'a4' };
   (await out.copyPages(src, src.getPageIndices())).forEach((p) => out.addPage(p));
   return { isole: false, etiquettes: 0, raison: thermique ? (z.raison || 'mise en page inconnue') : '', tampons: [t.mode], details: [], poses: [pose], famille: imp.famille };
 };
@@ -15356,7 +15158,7 @@ const annotateAndDownloadBordereauBrut = async (numero, title, pdfArrayBuffer, p
   if (numero && !(await confirmerNumerosAVerifier(Array.isArray(opts.numeros) ? opts.numeros : [numero]))) throw new Error(NUM_A_VERIFIER_ANNULE);
   const PL = await import('pdf-lib');
   const { PDFDocument } = PL;
-  const thermique = imprMode(opts.imprimante || imprimanteChoisie()) === 'thermique';
+  let thermique = imprMode(opts.imprimante || imprimanteChoisie()) === 'thermique';
   const src = await PDFDocument.load(pdfArrayBuffer);
   const pdf = await PDFDocument.create();
   // (16 nov., lot tampons-parametres — Julien : « je sélectionne […] ça m'ouvre une vignette […] le N° je peux le régler
@@ -15370,6 +15172,7 @@ const annotateAndDownloadBordereauBrut = async (numero, title, pdfArrayBuffer, p
     const rep = await demanderApercuUn({ octets: pdfArrayBuffer, numero, title, imprimante: thermique ? 'thermique' : 'normale', site: opts.site || '', extra: opts.extra || {} });
     if (rep === null) throw Object.assign(Error(TAMPON_ANNULE), { tamponAnnule: true });
     places = rep && rep.places ? rep.places : null;
+    if (rep && rep.imprimante) thermique = rep.imprimante === 'thermique';   // (2 déc.) le papier montré dans l'aperçu
   } else choisir = choisirTampon({ PL, src, numero, titre: title, apercu: apercuVoulu, thermique, site: opts.site || '' });
   const r0 = await poserBordereau(PL, pdf, src, { numero, title, pos, thermique, choisir, impression: { ...extrasImpression(numero, title, opts.extra || {}), site: opts.site || '', ...(places ? { places } : {}) } });
   const hasNum = numero != null && String(numero).trim() !== '';
@@ -15438,11 +15241,14 @@ const composerBordereaux = async (items, resolvePos, opts = {}) => {
         try { const isrc = await PDFDocument.load(it.invBytes); (await out.copyPages(isrc, isrc.getPageIndices())).forEach(p => out.addPage(p)); nInv++; } catch (_) {}
       }
       plages.push({ index, cle: it.cle != null ? String(it.cle) : String(index), debut, n: out.getPageCount() - debut, poses: r1.poses || [], famille: r1.famille || '', ...(it.retour ? { retour: true } : {}) });
+      // (1er déc., lot apercu-bordereaux) L'attente suit les étapes RÉELLES : ce bordereau est tamponné et posé.
+      if (opts.etape) { try { opts.etape({ cle: it.cle != null ? String(it.cle) : String(index), ok: true, mode: (r1.tampons || [])[0] || '' }); } catch (_) {} }
     } catch (e) {
       if (estTamponAnnule(e)) throw e;
       // Un bordereau qui casse en route ne laisse aucune page à moitié posée dans le lot.
       try { while (out.getPageCount() > debut) out.removePage(out.getPageCount() - 1); } catch (_) {}
       rates.push(index);
+      if (opts.etape) { try { opts.etape({ cle: it.cle != null ? String(it.cle) : String(index), ok: false, raison: it.retour ? 'retourIllisible' : 'illisible' }); } catch (_) {} }
     }
   }
   if (!count) throw new Error('Aucun bordereau exploitable.');
@@ -15990,18 +15796,23 @@ function CarteNumerosAEcrire() {
   </PlaceGardee>);
 }
 // Stock : la même liste, le même geste — elle reste jusqu'à « C'est fait » (son toucher).
+// (1er déc., debutant-2 — revue « débutant en 3 secondes » : « 36 N° à écrire » prenait tout le premier écran) Dans le Stock
+// d'aujourd'hui, cette liste vit DANS la feuille « À faire » (repliée sur une ligne, `StockMeubles`) ; la consigne « Barre l'ancien
+// N°… » passe sous « Pourquoi ? ». Les mêmes lignes, le même « C'est fait », la même règle (`lignesNumerosAEcrire`).
 function NumerosAEcrire() {
   const { lignes, fait } = useNumerosAEcrire();
   const [ouvert, setOuvert] = React.useState(false);
   if (!lignes.length) return null;
   return (
     <div data-numeros-a-ecrire={lignes.length} style={{ padding: '8px 0' }}>
-      <Natif.Groupe titre={titreNumerosAEcrire(lignes)} pied={tr('bd.ne.pied')}>
+      <Natif.Groupe titre={titreNumerosAEcrire(lignes)}>
         <ListeNumerosAEcrire lignes={lignes} fait={fait} ouvert={ouvert} setOuvert={setOuvert} ou=""/>
       </Natif.Groupe>
+      <Natif.Pourquoi attrs={{ 'data-numeros-pourquoi': '' }}>{tr('bd.ne.pied')}</Natif.Pourquoi>
     </div>
   );
 }
+export { useNumerosAEcrire };
 // ⟦→ ecrans/Comptabilite.jsx #183⟧
 
 
@@ -16267,7 +16078,9 @@ const usePresentation = () => {
 //    ne montre ce qu'il a caché (pas d'attente d'un effet React).
 try { poserLibelleCompte((n) => tr('presentation.compte', { n })); } catch (_) {}
 // (23 nov.) Les codes de retrait gardés sur l'appareil (`vrm_codes_hors_ligne`) : connus de la règle dès l'ouverture.
-try { const ch = load('vrm_codes_hors_ligne', null); if (ch && Array.isArray(ch.codes)) jetonsStream('codes_hors_ligne', ch.codes.flatMap((c) => [c && c.code, c && c.suivi])); } catch (_) {}
+// (1er déc.) Ils vivent dans le coffre chiffré : connus dès qu'il est déchiffré (`vrm:coffre`, quelques ms après l'ouverture).
+const jetonsCodesCoffre = () => { try { const u = uidCoffre(); const ch = u ? lireCoffre(u, CLE_CODES) : null; if (ch && Array.isArray(ch.codes)) jetonsStream('codes_hors_ligne', ch.codes.flatMap((c) => [c && c.code, c && c.suivi])); } catch (_) {} };
+try { jetonsCodesCoffre(); window.addEventListener(EVT_COFFRE, jetonsCodesCoffre); } catch (_) {}
 try { poserReglesStream(lireReglesStreamIci()); demarrerMontants(montantsActif()); demarrerPresentation(presentationActif()); demarrerStream(streamActif()); } catch (_) {}
 const useStream = () => {
   const [on, setOn] = React.useState(streamActif);
@@ -16599,6 +16412,10 @@ const LOGO_CANCALE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYA
 // dessinés différemment sur chaque appareil et ne prennent pas la couleur de
 // l'onglet actif. Un jeu d'icônes au trait donne à la barre du bas le calme
 // d'une app native (l'emoji reste ailleurs, là où il sert de repère rapide).
+// (1er déc., icônes — Julien : « les icônes sont atroces ») UN style pour toute l'app : grille 24, zone sûre 20,
+// trait 1,75 (`Icon`), bouts et coins ronds, AUCUN aplat (`fill`). Les icônes courantes sont celles de Lucide
+// (licence ISC, NOTICE.md) ; les autres suivent la même grammaire. Règles : docs/design/NATIF-composants.md
+// § Icônes ; garde : scripts/audit-icones-style.cjs.
 const ICON_PATHS = {
   // Menu des écrans (téléphone) : trois traits, le signe universel — et surtout
   // le MÊME dessin au trait que le reste de la barre, pas un « ☰ » typographique
@@ -16610,6 +16427,9 @@ const ICON_PATHS = {
   // (16 nov.) Le zoom de l'app (Paramètres → Apparence) : une loupe « + », distincte de la grille des plateformes.
   agrandir: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/><path d="M10.5 7.5v6"/><path d="M7.5 10.5h6"/></>,
   menu: <><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></>,
+  // (1er déc., lot achats-colis) « Trier » (deux flèches opposées) et « Ouvrir sur Vinted » (une flèche qui sort d'un cadre).
+  trier: <><path d="M7 4v16"/><path d="m3.5 7.5 3.5-3.5 3.5 3.5"/><path d="M17 20V4"/><path d="m13.5 16.5 3.5 3.5 3.5-3.5"/></>,
+  sortir: <><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></>,
   // (20 nov., intégration) « Bien démarrer » (Paramètres) : un fanion de départ — chaque icône de Paramètres est unique sur la page.
   drapeau: <><path d="M5.5 21V4"/><path d="M5.5 4.5h11.5l-2.5 4 2.5 4H5.5"/></>,
   // (13 nov., lot 54) Le parrainage : un paquet noué, au trait.
@@ -16621,10 +16441,10 @@ const ICON_PATHS = {
   eyeOff: <><path d="M3 3l18 18"/><path d="M10.6 5.1A9.7 9.7 0 0 1 12 5c5 0 9 4.5 9 7a12 12 0 0 1-2.4 3.3"/><path d="M6.5 6.8C4.2 8.2 3 10.3 3 12c0 2.5 4 7 9 7 1.6 0 3-.4 4.2-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></>,
   // Repère de carte et flèche d'itinéraire : les points relais affichaient 📍
   // et 🧭, deux emojis au milieu de logos de transporteurs au trait.
-  pin:  <><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="9.5" r="2.2"/></>,
+  pin:  <><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></>,
   // (17 nov., nouveau design) Une paire SANS photo : un cintre au trait sur un fond uni (jamais une photo inventée).
   // (17 nov., nouveau design) « Publier » : une croix au trait.
-  plus: <><path d="M12 5v14M5 12h14"/></>,
+  plus: <><path d="M5 12h14"/><path d="M12 5v14"/></>,
   minus: <><path d="M5 12h14"/></>,   // (20 nov., « ce qui manque ») Stock → Personnaliser : moins de colonnes / rangées
   chevronHaut: <><path d="m6 14.5 6-6 6 6"/></>, chevronBas: <><path d="m6 9.5 6 6 6-6"/></>,   // (20 nov.) Stock → La pièce : monter / descendre
   cintre: <><path d="M12 7.2a2.1 2.1 0 1 1 2.1-2.1"/><path d="M12 7.2v1.6L3.6 15a1.2 1.2 0 0 0 .8 2.1h15.2a1.2 1.2 0 0 0 .8-2.1L12 8.8"/></>,
@@ -16638,29 +16458,32 @@ const ICON_PATHS = {
   // Micro : saisie vocale (G34). Capsule + arceau + pied — au trait, jamais 🎤.
   mic:     <><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M8.5 21h7"/></>,
   send:    <><path d="M21 3 10 14"/><path d="M21 3l-6.5 18-4.5-7-7-4.5z"/></>,
-  truck:   <><path d="M3 7.5h11v9H3z"/><path d="M14 11h3.6l2.4 2.6v2.9H14z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17.4" cy="18" r="1.8"/></>,
-  clock:   <><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></>,
+  truck:   <><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></>,
+  clock:   <><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></>,
   alert:   <><path d="M12 4.2 21 19.2H3L12 4.2Z"/><path d="M12 10v4"/><path d="M12 16.6h.01"/></>,
-  check:   <><path d="M4.5 12.6 9.5 17.5 19.5 7"/></>,
-  euro:    <><path d="M17 6.6A6.6 6.6 0 0 0 8.2 12 6.6 6.6 0 0 0 17 17.4"/><path d="M4.5 10.4h7.8"/><path d="M4.5 13.6h7.8"/></>,
+  check:   <><path d="M20 6 9 17l-5-5"/></>,
+  euro:    <><path d="M4 10h12"/><path d="M4 14h9"/><path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2"/></>,
   stream:  <><circle cx="12" cy="12" r="2"/><path d="M8.6 8.6a4.8 4.8 0 0 0 0 6.8"/><path d="M15.4 8.6a4.8 4.8 0 0 1 0 6.8"/><path d="M5.8 5.8a8.8 8.8 0 0 0 0 12.4"/><path d="M18.2 5.8a8.8 8.8 0 0 1 0 12.4"/></>,
   presentation: <><rect x="3.5" y="4.5" width="17" height="11" rx="1.6"/><path d="M12 15.5v4"/><path d="M8.5 19.5h7"/><path d="M10.4 8.2v4.6l3.8-2.3-3.8-2.3Z"/></>,
-  eye:     <><path d="M2.5 12S6 6.2 12 6.2 21.5 12 21.5 12 18 17.8 12 17.8 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.7"/></>,
-  heart:   <><path d="M12 19.6S3.8 14.8 3.8 9.6a4.2 4.2 0 0 1 8.2-1.4 4.2 4.2 0 0 1 8.2 1.4c0 5.2-8.2 10-8.2 10Z"/></>,
+  eye:     <><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></>,
+  heart:   <><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></>,
   // (11 nov., lot avis-negatif) Un avis reçu : l'étoile au trait.
-  star:    <><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8Z"/></>,
+  star:    <><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></>,
+  // (1er déc., lot avis-clients) « Mon avis » : la bulle et sa petite étoile ; « Avis des clients » : trois lignes étoilées.
+  avisBulle: <><path d="M5.5 4.5h13a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V16.5h0A1.5 1.5 0 0 1 4 15V6a1.5 1.5 0 0 1 1.5-1.5Z"/><path d="M12 7.6l1.1 2.2 2.4.3-1.75 1.7.4 2.4-2.15-1.1-2.15 1.1.4-2.4-1.75-1.7 2.4-.3Z"/></>,
+  avisListe: <><path d="M4.5 6.5l.7 1.3 1.4.2-1 1 .25 1.4-1.35-.7-1.35.7.25-1.4-1-1 1.4-.2Z"/><path d="M10 8h10"/><path d="M4.5 13.5l.7 1.3 1.4.2-1 1 .25 1.4-1.35-.7-1.35.7.25-1.4-1-1 1.4-.2Z"/><path d="M10 15h10"/></>,
   // (3 nov.) Scanner un code-barres : le viseur et ses barres.
   scan: <><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8"/><path d="M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8"/><path d="M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16"/><path d="M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 9v6"/><path d="M11 9v6"/><path d="M13.5 9v6"/><path d="M16 9v6"/></>,
   printer: <><path d="M7 9V4h10v5"/><path d="M7 17.5H5a1.5 1.5 0 0 1-1.5-1.5v-4A1.5 1.5 0 0 1 5 10.5h14a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5h-2"/><path d="M7 14.5h10V20H7z"/></>,
   camera:  <><path d="M3.5 8.6h3.1l1.3-2.1h8.2l1.3 2.1h3.1v9.4a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5Z"/><circle cx="12" cy="13.2" r="3.2"/></>,
-  calendar:<><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M3.5 10h17"/><path d="M8 3.5v4M16 3.5v4"/></>,
+  calendar:<><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></>,
   filter:  <><path d="M3.8 5.5h16.4l-6.4 7.4v5.6l-3.6 2v-7.6Z"/></>,
   sleep:   <><path d="M20 14.5A8 8 0 0 1 9.5 4 8.2 8.2 0 1 0 20 14.5Z"/></>,
   target:  <><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="0.9"/></>,
   qr:      <><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h3v3h-3zM20.5 14v3M17.5 20.5h3M14 20.5h0.01"/></>,
   wallet:  <><path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h11a2 2 0 0 1 2 2v1"/><rect x="3.5" y="7.5" width="17" height="11" rx="2"/><circle cx="16.6" cy="13" r="1.1"/></>,
-  info:    <><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.2"/><path d="M12 7.9h.01"/></>,
-  more:  <><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></>,
+  info:    <><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></>,
+  more:  <><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></>,
   // (11 nov., lot DJ5 — Julien : « change le logo des Annonces et de Ma journée ») Deux dessins
   // parlants, même grille 24 et même trait : la VITRINE (store, auvent festonné, porte) pour
   // Annonces, le SOLEIL LEVANT (demi-soleil sur l'horizon, rayons) pour Ma journée.
@@ -16668,23 +16491,23 @@ const ICON_PATHS = {
   soleilLevant: <><path d="M2.5 17.5h19"/><path d="M7 17.5a5 5 0 0 1 10 0"/><path d="M12 6.5v3M5.2 10.2l1.8 1.8M18.8 10.2 17 12M2.8 14.5h1.6M19.6 14.5h1.6"/><path d="M8 21h8"/></>,
   sun:   <><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></>,
   chart: <><path d="M5 20V10M12 20V4M19 20v-6"/></>,
-  grid:  <><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5 9.7h17M3.5 15.3h17M9.7 3.5v17M15.3 3.5v17"/></>,
-  tag:   <><path d="M3.5 11.2V4.5a1 1 0 0 1 1-1h6.7a1 1 0 0 1 .7.3l8.3 8.3a1 1 0 0 1 0 1.4l-6.7 6.7a1 1 0 0 1-1.4 0L3.8 11.9a1 1 0 0 1-.3-.7Z"/><circle cx="8" cy="8" r="1.4"/></>,
+  grid:  <><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></>,
+  tag:   <><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r="1.5"/></>,
   cash:  <><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/></>,
-  bag:   <><path d="M4.6 8.4h14.8l-1.1 11.4a2 2 0 0 1-2 1.8H7.7a2 2 0 0 1-2-1.8L4.6 8.4Z"/><path d="M8.7 10V6.9a3.3 3.3 0 0 1 6.6 0V10"/></>,
-  copy:  <><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></>,
+  bag:   <><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></>,
+  copy:  <><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></>,
   doc:   <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5"/></>,
-  chat:  <><path d="M20.5 11.6c0 4-3.8 7.2-8.5 7.2-1 0-2-.15-2.9-.42L4 20.5l1.3-3.5A6.8 6.8 0 0 1 3.5 11.6C3.5 7.6 7.3 4.4 12 4.4s8.5 3.2 8.5 7.2Z"/></>,
-  home:  <><path d="M3.5 10.4 12 3.6l8.5 6.8"/><path d="M5.6 12v7.5a1 1 0 0 0 1 1h10.8a1 1 0 0 0 1-1V12"/></>,
+  chat:  <><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></>,
+  home:  <><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></>,
   receipt: <><path d="M6 2.8h12a1 1 0 0 1 1 1v17.4l-2.3-1.6-2.3 1.6-2.4-1.6-2.4 1.6-2.3-1.6L5 21.2V3.8a1 1 0 0 1 1-1Z"/><path d="M9 8h6M9 12h6"/></>,
   // Réglages : mêmes traits que le reste, pour remplacer les emojis qui
   // juraient entre eux (chacun est dessiné par un fournisseur différent).
-  mail:   <><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3.5 6.5 8.5 6 8.5-6"/></>,
+  mail:   <><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></>,
   key:    <><circle cx="8" cy="15" r="4.2"/><path d="m11 12 8.5-8.5M17 6l2.5 2.5M14.5 8.5 17 11"/></>,
   door:   <><path d="M14.5 3.2H6.8a1.6 1.6 0 0 0-1.6 1.6v14.4a1.6 1.6 0 0 0 1.6 1.6h7.7"/><path d="M11 12h9.5m0 0-3-3m3 3-3 3"/></>,
   // (20 nov., Julien : « fais un beau logo pour relier les articles ») deux maillons arrondis, enlacés sur la diagonale.
   relier: <><rect x="4" y="12.3" width="10" height="5.4" rx="2.7" transform="rotate(-45 9 15)"/><rect x="10" y="6.3" width="10" height="5.4" rx="2.7" transform="rotate(-45 15 9)"/></>,
-  link:   <><path d="M10 13.5a4.5 4.5 0 0 0 6.4.2l2.6-2.6a4.5 4.5 0 0 0-6.4-6.4l-1.5 1.5"/><path d="M14 10.5a4.5 4.5 0 0 0-6.4-.2L5 12.9a4.5 4.5 0 0 0 6.4 6.4l1.5-1.5"/></>,
+  link:   <><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></>,
   shop:   <><path d="M3.5 8h17l-1 11.3a2 2 0 0 1-2 1.8H6.5a2 2 0 0 1-2-1.8L3.5 8Z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></>,
   save:   <><path d="M12 3v11m0 0 4-4m-4 4-4-4"/><path d="M4.5 15v3a2.5 2.5 0 0 0 2.5 2.5h10a2.5 2.5 0 0 0 2.5-2.5v-3"/></>,
   restore:<><path d="M12 21a9 9 0 1 0-9-9"/><path d="M3 4v5h5"/></>,
@@ -16694,40 +16517,40 @@ const ICON_PATHS = {
   image:  <><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="10" r="1.8"/><path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5"/></>,
   moon:   <><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></>,
   // (8 nov.) L'apparence (Réglages → Affichage) : un disque à moitié plein.
-  contraste: <><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/></>,
-  search: <><circle cx="10.8" cy="10.8" r="6.8"/><path d="m15.8 15.8 4.4 4.4"/></>,
+  contraste: <><circle cx="12" cy="12" r="10"/><path d="M12 18a6 6 0 0 0 0-12v12z"/></>,
+  search: <><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></>,
   // (24 nov., main-vert) « Mes comptes à distance » et « Recherches eBay » ont chacun leur dessin dans Paramètres (une icône par rangée).
   ordi:   <><rect x="4" y="5" width="16" height="11" rx="1.6"/><path d="M2.5 19h19"/></>,
   // (30 nov., coque-ordi-boutons) « Réduire / Déplier » la barre latérale : une fenêtre et sa colonne (le ☰ disait « menu »).
   volet:  <><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></>,
   jumelles: <><circle cx="7" cy="15.5" r="3.5"/><circle cx="17" cy="15.5" r="3.5"/><path d="M10.5 15.5h3"/><path d="M4.2 13 6.5 5.5h2.6l1.2 7"/><path d="M19.8 13 17.5 5.5h-2.6l-1.2 7"/></>,
-  gear:   <><circle cx="12" cy="12" r="3.2"/><path d="M19.6 14.4a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5v.2a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></>,
+  gear:   <><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></>,
   cloud:  <><path d="M17.5 18.5H7a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6 3.7 3.7 0 0 1-.3 7.4Z"/></>,
   cloudOff:<><path d="M17.5 18.5H7a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 8.3-2.9"/><path d="m3 3 18 18"/></>,
   sync:   <><path d="M20.5 12a8.5 8.5 0 0 1-14.6 6"/><path d="M3.5 12a8.5 8.5 0 0 1 14.6-6"/><path d="M18.5 2.5V6H15M5.5 21.5V18H9"/></>,
-  bell2:  <><path d="M6 9a6 6 0 0 1 12 0c0 4.5 1.5 6 1.5 6h-15S6 13.5 6 9Z"/><path d="M10 19a2 2 0 0 0 4 0"/></>,
+  bell2:  <><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></>,
   // Boutons d'action des listes. Ils portaient un emoji nu (🗑 ✕ ✎), dessiné
   // par un fournisseur différent de tous les autres traits de l'app — c'est
   // ce genre de détail qui fait « page web bricolée » plutôt qu'application.
-  trash:  <><path d="M4.5 6.5h15"/><path d="M9.5 6.5V4.8a1.3 1.3 0 0 1 1.3-1.3h2.4a1.3 1.3 0 0 1 1.3 1.3v1.7"/><path d="M6.5 6.5 7.4 19a1.6 1.6 0 0 0 1.6 1.5h6a1.6 1.6 0 0 0 1.6-1.5l.9-12.5"/><path d="M10.5 10v6.5M13.5 10v6.5"/></>,
-  close:  <><path d="m6 6 12 12M18 6 6 18"/></>,
-  chevron: <><path d="m9.5 6 6 6-6 6"/></>,
-  pencil: <><path d="M4 20.2h4l10-10a2.8 2.8 0 0 0-4-4l-10 10v4Z"/><path d="m14.5 5.5 4 4"/></>,
+  trash:  <><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></>,
+  close:  <><path d="M18 6 6 18"/><path d="m6 6 12 12"/></>,
+  chevron: <><path d="m9 18 6-6-6-6"/></>,
+  pencil: <><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></>,
   // Atelier de republication (« ✨ ») : une étincelle + une petite touche.
-  spark:  <><path d="M12 3.2 13.7 9l5.8 1.7L13.7 12.4 12 18.2l-1.7-5.8L4.5 10.7 10.3 9 12 3.2Z"/><path d="M18.5 4v3M20 5.5h-3"/></>,
+  spark:  <><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></>,
   // (28 nov., main-vert) eBay › Automatismes (Paramètres) : un éclair — chaque icône de Paramètres est unique sur la page (« spark » est aux aides d'accueil).
   eclair: <><path d="M13.5 2.5 5 13.5h6l-1 8 8.5-11h-6l1-8Z"/></>,
   // (5 nov., chantier H — revue 2.31/2.32) Une icône par chose : Achats n'est plus
   // le sac des Ventes, l'état des connexions n'est plus la flèche de Republier, la
   // sécurité n'est plus la clé du mot de passe.
-  cart:   <><path d="M3 4h2.2l2.1 10.6a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.2L20.2 8H6.3"/><circle cx="9.5" cy="19.6" r="1.3"/><circle cx="16.8" cy="19.6" r="1.3"/></>,
+  cart:   <><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></>,
   pulse:  <><path d="M3 12h4l2.4-6 4.2 12 2.4-6H21"/></>,
-  shield: <><path d="M12 3.2 19 6v5.4c0 4.4-3 7.9-7 9.4-4-1.5-7-5-7-9.4V6l7-2.8Z"/><path d="m9 12 2.1 2.1L15.2 10"/></>,
+  shield: <><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></>,
   play:   <><circle cx="12" cy="12" r="8.5"/><path d="M10.2 8.8v6.4l5.2-3.2-5.2-3.2Z"/></>,
-  help:   <><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7"/><path d="M12 17h.01"/></>,
-  users:  <><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8"/><path d="M17.5 14.3a5.5 5.5 0 0 1 3 5.2"/></>,
+  help:   <><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></>,
+  users:  <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>,
   device: <><rect x="6.5" y="2.8" width="11" height="18.4" rx="2.4"/><path d="M11 17.8h2"/></>,
-  lock:   <><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9"/><path d="M12 14.6v2"/></>,
+  lock:   <><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></>,
   texte:  <><path d="M3.5 18.5 8 6.5l4.5 12"/><path d="M5.2 14.2h5.6"/><path d="M14.5 18.5l3-8 3 8"/><path d="M15.6 15.8h3.8"/></>,
   archive:<><rect x="3.5" y="4" width="17" height="4.5" rx="1.2"/><path d="M5 8.5v9.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5"/><path d="M10 12.5h4"/></>,
   // (15 nov., Paramètres) « Revoir » (une flèche qui revient) et « Conseils » (une ampoule) : une icône par ligne.
@@ -16747,25 +16570,15 @@ const ICON_PATHS = {
   nouveauCompte: <><rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><circle cx="12" cy="10" r="2.4"/><path d="M8.6 16.4a3.6 3.6 0 0 1 6.8 0"/></>,
   ampoule: <><path d="M9.5 17.5h5"/><path d="M10.5 20.5h3"/><path d="M12 3.5a5.8 5.8 0 0 0-3.4 10.5c.6.5.9 1.1.9 1.8v.2h5v-.2c0-.7.3-1.3.9-1.8A5.8 5.8 0 0 0 12 3.5Z"/></>,
   pile:   <><rect x="4" y="9" width="16" height="11" rx="3"/><path d="M6.5 6h11M9 3h6"/></>,   // (23 nov.) des cartes empilées : « Voir tous les pop-ups »
+  compte: <><path d="M18 20a6 6 0 0 0-12 0"/><circle cx="12" cy="10" r="4"/><circle cx="12" cy="12" r="10"/></>,
+  palette: <><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/></>,
+  donnees: <><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></>,
 };
-// Tuile d'icône façon réglages iOS : un carré arrondi teinté, une icône au
-// trait dedans. C'est ce détail qui sépare un écran de réglages d'une liste de
-// liens : les emojis, eux, sont dessinés par un fournisseur différent chacun et
-// ne s'accordent jamais entre eux.
-function IconTile({ name, color, size = 30 }) {
-  const c = color || C.accent;
-  return (
-    <span style={{width:size,height:size,borderRadius:12,flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center',
-      background:`${c}16`, color:c}}>
-      <Icon name={name} size={Math.round(size*0.6)}/>
-    </span>
-  );
-}
 const Icon = ({ name, size = 24, style }) => {
   const d = ICON_PATHS[name]; if (!d) return null;
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
-      strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+      strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" data-icone={name}
       /* Une <svg> est un élément en ligne : sans ça elle se pose sur la ligne
          de base du texte et l'icône d'un bouton paraît décalée vers le haut. */
       style={{verticalAlign:'middle',...(style||{})}}>{d}</svg>
@@ -16824,8 +16637,9 @@ function MicDictee({ onText, onDirect, onErreur, titre = 'Dicter', nu = false, c
   React.useEffect(() => () => { if (!canalVoulu) annulerVoix(canal); }, [canal, canalVoulu]);
   if (!DICTEE_OK || refus) return null;
   const lancer = () => {
+    alignerLangueVoix();
     ecouter({ canal, onDirect: (t, fini) => { if (!fini && onDirect) onDirect(t); }, onFinal: (t) => onText(String(t).trim()),
-      onErreur: (code) => { if (onErreur) onErreur(code); else toast(PHRASES_VOIX[code] || PHRASES_VOIX.autre); if (code === 'refus') majRefus(); } });
+      onErreur: (code) => { if (onErreur) onErreur(code); else toast(phraseVoix(code)); if (code === 'refus' || code === 'service') majRefus(); } });
   };
   return (
     <Natif.BoutonIcone libelle={ecoute ? tr('commun.arreterDictee') : titre} icone={<Icon name="mic" size={20}/>} actif={ecoute} className={nu ? 'vrm-micro' : 'vrm-mic-dictee'} onClick={lancer}
@@ -17665,7 +17479,8 @@ async function creerArticleEnAttente(champs) {
   // jamais le N°, jamais un compteur, jamais celui d'un autre de SES dossiers. La correspondance identifiant → N° est CETTE fiche.
   if (photos.length && typeof c.photosDe === 'function') {
     try { const { nouvelId } = await import('./enAttente/filigraneCle.js');
-      const pris = new Set(Object.values(load('vrm_fiches_neuves', {}) || {}).map((x) => Number(x && x.marqueId)).filter(Number.isFinite));
+      // (1er déc., republier-main) Un espace d'identifiants COMMUN aux dossiers et aux republications à la main (`vrm_repub_main`) : jamais deux fois le même.
+      const pris = new Set([...Object.values(load('vrm_fiches_neuves', {}) || {}), ...Object.values(load('vrm_repub_main', {}) || {})].map((x) => Number(x && x.marqueId)).filter(Number.isFinite));
       const mid = nouvelId(pris); if (mid) fiche.marqueId = mid; } catch (_) {}
   }
   save('vrm_fiches_neuves', { ...(load('vrm_fiches_neuves', {}) || {}), [id]: fiche });
@@ -18842,13 +18657,17 @@ const ECRANS_NATIFS = new Set(['annonces', 'ventes', 'automatisations']);
 // (le tableau ne tient pas dans une colonne de 520) ; sa fiche s'ouvre en panneau à droite (`.n-tt-fiche`).
 const ECRANS_TABLEAU = new Set(['annonces', 'automatisations', 'ventes']);   // (20 nov.) Ventes : tableau, détail posé par l'écran au toucher
 const CONTEXTE_COQUE_NATIVE = Object.freeze({ titreRendu: true, voletDetail: null });
+const CONTEXTE_COQUE_TITRE_ORDI = Object.freeze({ titreRendu: true, voletDetail: null, titreOrdi: true });
+// (1er déc., lot debutant-1) Les écrans en `<Page titre=…>` dont la coque dessine le grand titre au téléphone : à l'ordinateur
+// (pas de tête native), leur Page pose le h1 elle-même.
+const ECRANS_TITRE_PAGE_ORDI = new Set(['extension', 'adistance', 'serveur', 'connexions']);
 // (21 nov., onglets-menu — audit du 20 nov. §1.3 « deux recherches sur le même écran ») Les écrans qui portent LEUR recherche :
 // la coque n'y pose pas sa loupe (une seule recherche à l'écran).
 const ECRANS_AVEC_RECHERCHE = new Set(['annonces', 'messages', 'achats', 'emails', 'settings', 'garage']);
 // (21 nov., onglets-menu — audit §1.2 « le grand titre au même endroit partout ») La coque dessine le GRAND TITRE de ces
 // écrans (au téléphone) ; les autres écrivent le leur juste sous la barre — la barre ne double alors jamais leur titre
 // (plus de petit titre centré au-dessus de leur grand titre, plus de recherche entre les deux).
-const ECRANS_TITRE_COQUE = new Set(['journee', 'compta', 'dashboard', 'menu', 'extension', 'adistance', 'serveur', 'connexions']);
+const ECRANS_TITRE_COQUE = new Set(['journee', 'compta', 'dashboard', 'menu', 'extension', 'adistance', 'vintedaccounts', 'serveur', 'connexions']);
 // (19 nov. soir) Les sites présents (ceux des filtres de la coque), lus par les tableaux de travail pour leur filtre « Site » ;
 // un choix y passe par `vrm:site-tache` (le MÊME `setPlatSub` + `retenirFiltre` que le menu de plateforme).
 const SITES_COQUE = { v: ['vinted'] };
@@ -18990,6 +18809,9 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false }) 
       { cle: 'favoris-ext', libelle: tr('menu.favoris'), icone: <Icon name="heart" size={taille}/>, onChoisir: () => ouvrirPanneau({ site: 'vinted', page: 'favoris' }), attrs: { 'data-n-plus-entree': 'favoris-ext', 'data-n-panneau': 'favoris' } },
       { cle: 'automatisations-ext', libelle: tr('menu.automatisations'), icone: <Icon name="spark" size={taille}/>, valeur: n > 0 ? tr('menu.actives', { n }) : '', onChoisir: () => ouvrirPanneau({ site: 'vinted', page: 'automatisations' }), attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } }] },
     { titre: tr('menu.groupe.aide'), cle: 'aide', tuiles: [
+      // (1er déc., lot aide-question) « Une question ? » : la réponse de l'aide en un toucher, sinon « Écrire à VRM ».
+      // À l'ordinateur, la colonne a déjà son outil (pied de la barre latérale) : la tuile reste pour le Menu du téléphone.
+      ordi ? null : { cle: 'question', libelle: tr('question.titre'), icone: <Icon name="help" size={taille}/>, onChoisir: () => ouvrirQuestion({ ecran: tab }), attrs: { 'data-n-plus-entree': 'question', 'data-question-ouvrir': '' } },
       ordi ? null : notifs,
       tuile('extension'),
       tuile('adistance'),
@@ -19212,19 +19034,22 @@ function Sparkline({data,color=C.accent,h=60}) {
 // service inspire moins confiance qu'un bouton qui montre où on va.
 // (14 nov., 143) La pomme d'Apple : au trait de l'encre courante (Apple demande son logo noir
 // sur clair, blanc sur sombre — jamais une couleur), comme les boutons « Sign in with Apple ».
+// (1er déc., icônes) Les logos OFFICIELS : le « G » de Google dans ses quatre couleurs (son bleu était devenu gris par un
+// remplacement global du bleu, 21 nov.) ; Discord en version monochrome officielle, à l'encre courante (il était blanc :
+// invisible sur clair). Tous les trois dans la tuile d'icône neutre (`.vrm-ic-tuile`).
 const BrandMark = ({ id }) => id === 'apple' ? (
   <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{flexShrink:0}} data-marque="apple">
     <path d="M16.37 12.6c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.19-1.73-1.36-.14-2.65.8-3.34.8-.69 0-1.75-.78-2.88-.76-1.48.02-2.85.86-3.61 2.19-1.54 2.67-.39 6.62 1.1 8.79.73 1.06 1.6 2.25 2.74 2.2 1.1-.04 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.08 2.65-2.14.84-1.23 1.18-2.42 1.2-2.48-.03-.01-2.3-.88-2.32-3.5zM14.18 6.13c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.54 1.31-.56.65-1.05 1.69-.92 2.68.97.08 1.96-.49 2.56-1.23z"/>
   </svg>
 ) : id === 'google' ? ( // couleur-objet:debut (logo-marque : le « G » de Google)
   <svg width="17" height="17" viewBox="0 0 48 48" aria-hidden="true" style={{flexShrink:0}} data-marque="google">
-    <path fill="#B5BDCA" d="M45.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.7-2 5-4.4 6.6v5.5h7.1c4.1-3.8 6.6-9.4 6.6-16.1z"/>
+    <path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.7-2 5-4.4 6.6v5.5h7.1c4.1-3.8 6.6-9.4 6.6-16.1z"/>
     <path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.4l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.7C8.1 41.1 15.5 46 24 46z"/>
     <path fill="#FBBC05" d="M11.8 28.2c-.4-1.3-.7-2.7-.7-4.2s.2-2.9.7-4.2v-5.7H4.5C3 17 2.1 20.4 2.1 24s.9 7 2.4 9.9l7.3-5.7z"/>
     <path fill="#EA4335" d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.2 29.9 2 24 2 15.5 2 8.1 6.9 4.5 14.1l7.3 5.7c1.7-5.2 6.5-9 12.2-9z"/>
   </svg>
 ) : ( // couleur-objet:fin
-  <svg width="17" height="17" viewBox="0 0 24 24" fill="#F4F4F5" aria-hidden="true" style={{flexShrink:0}}>
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{flexShrink:0}} data-marque="discord">
     <path d="M19.3 5.3A16.9 16.9 0 0 0 15.1 4l-.2.4a15.7 15.7 0 0 1 3.7 1.2 13.1 13.1 0 0 0-11.2 0A15.6 15.6 0 0 1 11.1 4.4L10.9 4a16.9 16.9 0 0 0-4.2 1.3C4 9.3 3.3 13.2 3.7 17a17 17 0 0 0 5.1 2.6l1-1.7a11 11 0 0 1-1.7-.8l.4-.3a12.1 12.1 0 0 0 10.4 0l.4.3a11 11 0 0 1-1.7.8l1 1.7a17 17 0 0 0 5.1-2.6c.5-4.4-.6-8.3-2.4-11.7ZM9.7 14.7c-1 0-1.8-.9-1.8-2.1 0-1.1.8-2.1 1.8-2.1s1.9 1 1.8 2.1c0 1.2-.8 2.1-1.8 2.1Zm4.6 0c-1 0-1.8-.9-1.8-2.1 0-1.1.8-2.1 1.8-2.1s1.9 1 1.8 2.1c0 1.2-.8 2.1-1.8 2.1Z"/>
   </svg>
 );
@@ -19648,7 +19473,22 @@ function BandeauLiaison() {
 // répond pas (au point relais, réseau faible). Une liste non vide, ou null.
 // (10 nov., lot AY) Une copie qui nomme un AUTRE compte VRM n'est jamais lue (celle d'avant sans `uid` est
 // celle de ce compte : `vrm_*` est effacé à chaque changement de compte).
-const codesHorsLigne = () => { try { const c = load('vrm_codes_hors_ligne', null); const u = (AUTH.user && AUTH.user.id) || ''; if (c && c.uid && u && c.uid !== u) return null; return (c && Array.isArray(c.codes) && c.codes.length) ? c : null; } catch (_) { return null; } };
+// (1er déc., lot retraits-hors-ligne) La copie vit dans le COFFRE de CE compte (src/coffreHorsLigne.js : chiffrée sur
+// l'appareil, effacée à la déconnexion). Pas encore déchiffrée ⇒ null (le bloc se redessine à `vrm:coffre`).
+function uidCoffre() { try { return (AUTH.user && AUTH.user.id) || ((readSession() || {}).user || {}).id || ''; } catch (_) { try { return (AUTH.user && AUTH.user.id) || ''; } catch (__) { return ''; } } }
+const codesHorsLigne = () => { try { const u = uidCoffre(); if (!u) return null; const c = lireCoffre(u, CLE_CODES); if (c && c.uid && c.uid !== u) return null; return (c && Array.isArray(c.codes) && c.codes.length) ? c : null; } catch (_) { return null; } };
+// Le QR d'un colis gardé (par SON identité `id`) : celui de la photo de Ma journée hors ligne, chiffrée dans le même
+// coffre — une image `data:` telle quelle, une image hébergée par la réserve du service worker (`/hl-qr`).
+const qrGardeDe = (id) => { try { const u = uidCoffre(); if (!u || !id) return ''; const p = lirePhoto(u, stockageCoffre(u)); const r = p ? [...p.retirer, ...(p.aVerifier || [])].find((x) => x && x.id === id) : null; const q = r && r.qr ? r.qr : '';
+  return /^data:image\//.test(q) ? q : /^https:\/\//.test(q) ? adresseQrLocale(q) : ''; } catch (_) { return ''; } };
+// « Vus à 14:05 » (aujourd'hui), sinon « Vus le 30 nov. à 14:05 » — l'heure de la dernière lecture complète.
+const vuAHorsLigne = (ms) => { if (!Number.isFinite(ms) || ms <= 0) return ''; try { const d = new Date(ms), loc = localeCourante(); const h = d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
+  return new Date().toDateString() === d.toDateString() ? tr('hl.codes.vuA', { h }) : tr('hl.codes.vuLe', { d: d.toLocaleDateString(loc, { day: 'numeric', month: 'short' }), h }); } catch (_) { return ''; } };
+function QrGarde({ src }) {
+  const [ko, setKo] = useState(false);
+  if (!src || ko) return <div data-code-hl-qr="ko" style={{flexShrink:0,fontSize:11,color:C.muted,maxWidth:96,textAlign:'right'}}>{tr('hl.codes.qrPasGarde')}</div>;
+  return <img data-code-hl-qr="ok" src={src} alt={tr('hl.codes.qrAlt')} width={88} height={88} onError={() => setKo(true)} style={{flexShrink:0,background:'#fff',borderRadius:8,padding:4,imageRendering:'pixelated'}}/>;
+}
 // Les codes de retrait gardés en local (G9), rendus par la coque quand la base
 // ne répond pas ET (3 nov.) par « Ma journée hors ligne » quand le réseau est
 // coupé et qu'aucune photo de la journée n'existe : mesuré au banc
@@ -19658,28 +19498,34 @@ function BlocCodesHorsLigne() {
         // (9 nov., lot AD) Le MODE RELAIS hors ligne : les codes gardés sur l'appareil qui sont « à retirer »
         // (`compte`, la liste publiée `vrm_colis_retirer`), un par écran ; « Retiré » attend que VRM réponde.
         const [relais, setRelais] = useState(false);
+        // (1er déc.) Le coffre se déchiffre en quelques ms : le bloc se redessine quand il est prêt.
+        const [, tic] = React.useReducer((x) => x + 1, 0);
+        React.useEffect(() => { window.addEventListener(EVT_COFFRE, tic); return () => window.removeEventListener(EVT_COFFRE, tic); }, []);
         const c = codesHorsLigne(); if (!c) return null;
         const comptes = c.codes.filter((x) => x && x.compte === true);
-        const h = Math.max(0, Math.round((Date.now() - (c.vu || c.at || 0)) / 3600000));
-        const quand = h < 1 ? 'à l’instant' : h < 24 ? `il y a ${h} h` : `il y a ${Math.round(h / 24)} j`;
+        const vu = vuAHorsLigne(Number(c.vu || c.at || 0));
         return (
-          <div data-codes-hors-ligne style={{marginTop:12,borderRadius:12,border:`1px solid ${C.border}`,background:C.card,padding:'16px 16px 10px'}}>
-            <div style={{fontSize:15,fontWeight:700,color:C.text,marginBottom:3}}>📴 Tes codes de retrait (hors ligne)</div>
-            <div style={{fontSize:12,color:C.muted,marginBottom:10}}>Gardés sur cet appareil — dernière mise à jour {quand}. Donne le code au comptoir.</div>
-            {comptes.length ? <Bouton variante="secondaire" icone="qr" data-relais-ouvrir="hors-ligne" onClick={() => setRelais(true)} style={{ minHeight: 44, marginBottom: 8 }}>Mode relais</Bouton> : null}
-            {relais ? <ModeRelais Photo={PhotoVinted} horsLigne colis={comptes.map((x, i) => ({ cle: 'hl:' + (x.id || i), ident: x.id || '', titre: x.titre || (x.carrier ? carrierName(x.carrier) : 'Colis'), lieu: x.lieu || '', code: x.code || '', desaccord: x.desaccord || null, suivi: x.suivi || '', qr: '', sansQrHorsLigne: !!x.qr }))}
-              note={`Codes gardés sur cet appareil, mis à jour ${quand}.`} vueA={c.vu || c.at || null} onFermer={() => setRelais(false)} Retour={FermeAuRetour} Icon={Icon} zIndex={Z_CONFIRMATION - 4}/> : null}
+          <div data-codes-hors-ligne data-codes-hl-vu={String(c.vu || c.at || '')} style={{marginTop:12,borderRadius:12,border:`1px solid ${C.border}`,background:C.card,padding:'16px 16px 10px'}}>
+            <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between',gap:10,flexWrap:'wrap',marginBottom:3}}>
+              <span style={{fontSize:15,fontWeight:700,color:C.text}}>{tr('hl.codes.titre')}</span>
+              {vu ? <span data-codes-hl-vu-a="" style={{fontSize:13,fontWeight:600,color:C.text,fontVariantNumeric:'tabular-nums'}}>{vu}</span> : null}
+            </div>
+            <div style={{fontSize:12,color:C.muted,marginBottom:10}}>{tr('hl.codes.sous')}</div>
+            {comptes.length ? <Bouton variante="secondaire" icone="qr" data-relais-ouvrir="hors-ligne" onClick={() => setRelais(true)} style={{ minHeight: 44, marginBottom: 8 }}>{tr('hl.codes.modeRelais')}</Bouton> : null}
+            {relais ? <ModeRelais Photo={PhotoVinted} horsLigne colis={comptes.map((x, i) => ({ cle: 'hl:' + (x.id || i), ident: x.id || '', titre: x.titre || (x.carrier ? carrierName(x.carrier) : tr('hl.codes.colis')), lieu: x.lieu || '', code: x.code || '', desaccord: x.desaccord || null, suivi: x.suivi || '', qr: x.qr ? qrGardeDe(x.id) : '', sansQrHorsLigne: !!x.qr && !qrGardeDe(x.id) }))}
+              note={[tr('hl.codes.note'), vu].filter(Boolean).join(' · ')} vueA={c.vu || c.at || null} onFermer={() => setRelais(false)} Retour={FermeAuRetour} Icon={Icon} zIndex={Z_CONFIRMATION - 4}/> : null}
             {c.codes.map((x, i) => (
-              <div key={i} data-code-hl style={{display:'flex',alignItems:'center',gap:10,padding:'8px 0',borderTop:i>0?`1px solid ${C.border}`:'none'}}>
+              <div key={x.id || ('i' + i)} data-code-hl style={{display:'flex',alignItems:'center',gap:10,padding:'8px 0',borderTop:i>0?`1px solid ${C.border}`:'none'}}>
                 <div style={{flex:1,minWidth:0}}>
-                  <div style={{fontSize:13,fontWeight:600,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{x.titre || x.lieu || (x.carrier ? carrierName(x.carrier) : 'Colis')}</div>
-                  <div style={{fontSize:11,color:C.muted}}>{[x.lieu, x.suivi && `n°${x.suivi}`].filter(Boolean).join(' · ')}</div>
+                  <div style={{fontSize:13,fontWeight:600,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{x.titre || x.lieu || (x.carrier ? carrierName(x.carrier) : tr('hl.codes.colis'))}</div>
+                  <div style={{fontSize:11,color:C.muted}}>{[x.lieu, x.suivi && tr('hl.codes.suivi', { n: x.suivi })].filter(Boolean).join(' · ')}</div>
                 </div>
                 {x.code
                   ? <div className="vrm-sensible" data-stream-type="code" style={{flexShrink:0,fontSize:17,fontWeight:700,letterSpacing:1,color:C.text,background:C.card2||`${C.accent}12`,border:`1px solid ${C.border}`,borderRadius:12,padding:'5px 11px'}}>{x.code}</div>
                   : Array.isArray(x.desaccord) && x.desaccord.length > 1
-                  ? <div className="vrm-sensible" data-code-hl-desaccord="" style={{flexShrink:0,fontSize:12,fontWeight:700,color:C.warn,textAlign:'right'}}>2 codes : {x.desaccord.map((d) => d.code).join(' / ')}</div>
-                  : <div style={{flexShrink:0,fontSize:11,color:C.muted,fontStyle:'italic'}}>QR — besoin d’internet</div>}
+                  ? <div className="vrm-sensible" data-code-hl-desaccord="" style={{flexShrink:0,fontSize:12,fontWeight:700,color:C.text,textAlign:'right'}}>{tr('hl.codes.deux', { x: x.desaccord.map((d) => d.code).join(' / ') })}</div>
+                  : null}
+                {x.qr ? <QrGarde src={qrGardeDe(x.id)}/> : null}
               </div>
             ))}
           </div>
@@ -20631,7 +20477,9 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
     const actifs = lus ? lus.filter((c) => c && !c.geste && c.etat !== 'banni').length : null;
     const ailleurs = !!(st.glob && st.glob.ailleurs) || !!st.relais || (code === 'telephone' && rl.niveau !== 'perime' && rl.niveau !== 'passu' && rl.niveau !== 'hors');
     if (code === 'absente' || code === 'telephone') {
-      if (ailleurs && lus && aRelire === 0 && actifs > 0) return { cle: 'ajour', texte: tr('ru.ext.toutAJour', { n: actifs }) };
+      // (1er déc., brancher-vrm) Jamais « Tout est à jour » à côté de « Pour agir, ouvre VRM sur ton ordinateur » : les comptes
+      // sont LUS, et le geste dit où l'on agit — la même phrase que le panneau, sans contradiction (le verdict « ajour » reste).
+      if (ailleurs && lus && aRelire === 0 && actifs > 0) return { cle: 'ajour', texte: tr('br.panneau.lus', { n: actifs }) };
       if (ailleurs && lus && aRelire > 0) return { cle: 'arelire', texte: tr('ru.ext.aRelire', { n: aRelire }) };
       if (!ailleurs && code === 'absente') return { cle: 'installer', texte: tr('ru.ext.installer') };
     }
@@ -20908,6 +20756,29 @@ function BienDemarrerApp({ comptes, comptesLus, lecture, onNav }) {
       onGeste={(cle) => { setGuide(null); allerA(cle); }} onFermer={() => setGuide(null)}/> : null}
   </>;
 }
+// (1er déc., lot parrainage-visible — Julien : « il ne doit pas y avoir de frictions ») LA CARTE « INVITE UN VENDEUR »
+// (src/parrainage/CarteParrainage.jsx) : Aujourd'hui (masquable, son « × » rangé dans `vrm_parrainage_carte`, SYNC_KEYS) et
+// Paramètres → Abonnement (toujours là, à la place de la simple rangée). La règle et les nombres viennent du serveur.
+const CLE_PARRAINAGE_CARTE = 'vrm_parrainage_carte';
+function CarteParrainageApp({ onNav, masquable = false }) {
+  useLangue();
+  const proprio = useEstProprietaire();
+  const [reglage, setReglage] = useStateCle(CLE_PARRAINAGE_CARTE, () => load(CLE_PARRAINAGE_CARTE, null));
+  if (exempleActif()) return null;
+  if (masquable && reglage && reglage.masque) return null;
+  return <Suspense fallback={null}><CarteParrainage Icon={Icon} toast={toast} enTete={enTeteSession} proprio={masquable ? null : proprio}
+    onOuvrir={onNav ? () => onNav('parrainage') : null}
+    onMasquer={masquable ? () => { const v = { masque: true, at: new Date().toISOString() }; save(CLE_PARRAINAGE_CARTE, v); setReglage(v); } : null}/></Suspense>;
+}
+// (1er déc., lot avis-clients) LA QUESTION « TU RECOMMANDERAIS VRM ? » sur Aujourd'hui : le serveur décide (30 jours
+// d'abonnement payé, une seule fois, jamais au propriétaire) ; ici seulement la session et le prénom connu (pré-rempli,
+// jamais envoyé sans la case cochée). Rien dans l'exemple.
+function QuestionAvisApp() {
+  if (exempleActif() || !(AUTH.user && AUTH.user.id)) return null;
+  return <QuestionAvis enTete={enTeteSession} prenomConnu={String(load('vrm_prenom', '') || '')} toast={toast}/>;
+}
+function MonAvisApp() { return <MonAvisLazy enTete={enTeteSession} toast={toast}/>; }
+function AvisProprioApp() { return <AvisProprioLazy enTete={enTeteSession} toast={toast}/>; }
 // ── LE PARCOURS D'UN NOUVEAU, BRANCHÉ (15 nov., src/parcoursNouveau/) ───────────
 // Les PREUVES de chaque étape, lues par les chemins de toujours (aucune nouvelle requête
 // d'écriture) : la session, « Où vends-tu ? » (`vrm_plateformes_affichees`), le pont et
@@ -20926,24 +20797,7 @@ function useAbonnementLu() {
   }, []);
   return x;
 }
-// ⟦→ ecrans/Feuilles.jsx #14⟧
-// Préférences synchronisées et cloisonnées par le stockage du compte VRM.
-function PlateformesSetting({ initial = false }) {
-  const p = useProfilVendeur();
-  const [, maj] = React.useReducer(n => n + 1, 0);
-  React.useEffect(() => {
-    const f = e => { if (!e?.detail?.k || e.detail.k === CLE_PLATEFORMES) maj(); };
-    window.addEventListener('vrm:save', f);
-    const off = onCloudReady(maj);
-    return () => { window.removeEventListener('vrm:save', f); if (typeof off === 'function') off(); };
-  }, []);
-  const pret = isCloudReady();
-  const r = pret ? lirePlateformes(load(CLE_PLATEFORMES, null)) : null;
-  if (initial && (!pret || r)) return null;
-  return <ChoixPlateformes key={initial ? 'depart' : 'reglages'} initial={initial} pret={pret}
-    valeur={plateformesAffichees(r, p.relies)} relies={p.relies}
-    onChoix={sites => new Promise((resolve, reject) => { save(CLE_PLATEFORMES, { sites, at: new Date().toISOString() }, ok => { if (!ok) { reject(new Error('stockage')); return; } maj(); toast('Choix conservé sur cet appareil. La synchronisation suit son état habituel.'); resolve(); }); })}/>;
-}
+// ⟦→ ecrans/ReglagesPanneaux.jsx #8⟧
 export { PlateformesSetting };
 // ── MA CONFIGURATION, BRANCHÉE (9 nov.) ─────────────────────────────────────
 // Ce que l'écran plein écran reçoit : les clés TELLES QU'ENREGISTRÉES (rien
@@ -21263,54 +21117,7 @@ function ParcoursArriveeApp({ comptes, retenu = false, onNav, onOuvert }) {
     </GardeEcran>
   );
 }
-
-// ── « VÉRIFIER MON INSTALLATION » (8 nov.) ───────────────────────────────────
-// Un bouton, des sondes qui EXISTENT déjà (aucune nouvelle lecture lourde) :
-//   · l'extension ici : le pont (`useEtapePont`), sa version (`vmrExtVersion`,
-//     `extEnRetard`), le compte VRM sous lequel elle écrit (CE compte ?) ;
-//   · les comptes Vinted : la liste de la coque, sinon `fetchVintedAccounts` ;
-//   · la boîte e-mail : la même lecture que le guide (`email_reception_*`, `select=id`) ;
-//   · la dernière relecture : `lireCapturesDetail` (scalaires projetés, par compte).
-// La règle et les mots : `verifierInstallation` (src/guideDemarrage.js). Chaque ligne
-// lue a son état ; « pas su » n'est jamais « OK ». Dans le guide ET dans Paramètres → Aide.
-// (Quand la page « Tout va bien ? » de la branche garde-fous arrivera, elle détaille
-// chaque appareil ; ceci reste le contrôle en un geste des premières minutes.)
-function VerifierInstallationApp({ comptes: comptesCoque, onNav, onFermer = null, seule = false }) {
-  const { pont, etape, relire } = useEtapePont();
-  const sansSouris = useSansSouris();
-  const [tour, setTour] = React.useState(0);
-  const emails = useReceptionEmails(true, tour);
-  const [comptesLus, setComptesLus] = React.useState(undefined);
-  const [relu, setRelu] = React.useState(undefined);
-  const aLaCoque = Array.isArray(comptesCoque) && tour === 0;
-  React.useEffect(() => {
-    let stop = false;
-    setRelu(undefined);
-    if (!aLaCoque) setComptesLus(undefined);
-    (async () => {
-      const [c, caps] = await Promise.all([aLaCoque ? Promise.resolve(comptesCoque) : fetchVintedAccounts(), lireCapturesDetail({ force: !aLaCoque })]);
-      if (stop) return;
-      setComptesLus(Array.isArray(c) ? c : null);
-      setRelu(caps && caps.by ? caps.by : null);
-    })();
-    return () => { stop = true; };
-  }, [tour]); // eslint-disable-line react-hooks/exhaustive-deps
-  const comptes = aLaCoque ? comptesCoque : comptesLus;
-  const v = pont.v || vmrExtVersion();
-  const verif = verifierInstallation({ pont: { etape: pont.on ? etape : 'absente', version: v, enRetard: !!v && extEnRetard(v), telephone: sansSouris, ici: ['ios-orion', 'firefox-android'].includes(mobileIci()), ou: ouExtensionIci() }, comptes, emails, relu });
-  const lienGeste = (cle) => cle === 'installer' ? lienInstallerIci(sansSouris) : cle === 'maj' ? (lienInstallerIci(sansSouris) || '/VRM-extension.zip') : (cle === 'vinted' || cle === 'relire') ? 'https://www.vinted.fr' : '';
-  const onGeste = (cle) => {
-    if (cle === 'emails') { ouvrirEmailsRelier(); return; }
-    if (cle === 'installer') { onNav && onNav('journee'); return; }
-    if (cle === 'reessayer') { setTour((t) => t + 1); relire(); sonderPonts(); }
-  };
-  return (
-    <div className={seule ? 'vrm-verif-cadre' : undefined}>
-      <VerificationInstallation verif={verif} lienGeste={lienGeste} onGeste={onGeste} onFermer={onFermer}/>
-      {seule ? <Bouton variante="secondaire"  data-verif-relancer="" onClick={() => onGeste('reessayer')}>Vérifier à nouveau</Bouton> : null}
-    </div>
-  );
-}
+// ⟦→ ecrans/ReglagesPanneaux.jsx #9⟧
 export { VerifierInstallationApp };
 
 // (22 nov., choix n° 1 de Julien) STATISTIQUES D'UN COMPTE NEUF : l'ancien écran « Bienvenue » (logo, guide, « Déjà des
@@ -21381,6 +21188,9 @@ function grouperPrixMarche(sold, online) {
     if (!mo || !ta) continue;
     const k = mo + '|' + ta;
     (g[k] = g[k] || { modele: mo, taille: ta, prix: [], stock: 0 }).prix.push(montantCommande(o));
+    // (2 déc., lot argent-v2) la vignette du top 3 : la photo d'UNE vente de ce groupe, lue sur la commande elle-même (par identité,
+    // jamais devinée) ; aucune ⇒ une icône. N'entre dans aucun chiffre.
+    if (!g[k].photo) { const ph = photoArticle(o); if (ph) g[k].photo = ph; }
   }
   for (const it of (online || [])) {
     const mo = extractModel(it && it.title);
@@ -21392,7 +21202,7 @@ function grouperPrixMarche(sold, online) {
     .map(x => { const pr = x.prix.filter(p => p > 0).sort((a, b) => a - b); return { ...x, pr }; })
     .filter(x => x.pr.length >= 2)
     .map(x => ({ modele: x.modele, taille: x.taille, n: x.pr.length,
-      med: medianeNb(x.pr), min: x.pr[0], max: x.pr[x.pr.length - 1], stock: x.stock }))
+      med: medianeNb(x.pr), min: x.pr[0], max: x.pr[x.pr.length - 1], stock: x.stock, photo: x.photo || null }))
     .sort((a, b) => b.n - a.n || b.med - a.med);
 }
 // ── VALEUR DE TON STOCK EN LIGNE, AU PRIX OÙ ÇA PART VRAIMENT ─────────────────
@@ -24119,153 +23929,7 @@ function logoFacture(ent) {
 // Factur-X (PDF + XML embarqué) reste une étape ultérieure. Rien n'est inventé :
 // tous les montants viennent de la facture, TVA à 0 (régime réel de Julien).
 function xmlEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c])); }
-// (12 nov., revue fin) Le prix d'une facture : lu (« 12,50 » compris), sinon AUCUNE facture
-// (jamais une facture à 0 € : l'appelant dit l'erreur).
-function prixFactureLu(inv){
-  const v = valeurSue(inv && inv.sellPrice);
-  if (v == null || !(v > 0)) throw new Error('prix de vente pas lu — aucune facture');
-  return v;
-}
-function factureCII(inv, ent){
-  const total=prixFactureLu(inv).toFixed(2);
-  const d=new Date(inv.saleDate); const ymd=isNaN(d)?String(inv.saleDate||'').replace(/-/g,''):`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
-  const siret=String(ent.siret||'').replace(/\s/g,'');
-  const buyer=inv.buyerName||inv.buyerEmail||'Client';
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100" xmlns:ram="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100" xmlns:udt="urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100">
-  <rsm:ExchangedDocumentContext>
-    <ram:GuidelineSpecifiedDocumentContextParameter><ram:ID>urn:cen.eu:en16931:2017</ram:ID></ram:GuidelineSpecifiedDocumentContextParameter>
-  </rsm:ExchangedDocumentContext>
-  <rsm:ExchangedDocument>
-    <ram:ID>${xmlEsc(inv.number)}</ram:ID>
-    <ram:TypeCode>380</ram:TypeCode>
-    <ram:IssueDateTime><udt:DateTimeString format="102">${xmlEsc(ymd)}</udt:DateTimeString></ram:IssueDateTime>
-  </rsm:ExchangedDocument>
-  <rsm:SupplyChainTradeTransaction>
-    <ram:IncludedSupplyChainTradeLineItem>
-      <ram:AssociatedDocumentLineDocument><ram:LineID>1</ram:LineID></ram:AssociatedDocumentLineDocument>
-      <ram:SpecifiedTradeProduct><ram:Name>${xmlEsc(inv.itemName||'Article')}</ram:Name></ram:SpecifiedTradeProduct>
-      <ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>${total}</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement>
-      <ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="C62">1</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
-      <ram:SpecifiedLineTradeSettlement>
-        <ram:ApplicableTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>E</ram:CategoryCode><ram:RateApplicablePercent>0</ram:RateApplicablePercent></ram:ApplicableTradeTax>
-        <ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>${total}</ram:LineTotalAmount></ram:SpecifiedTradeSettlementLineMonetarySummation>
-      </ram:SpecifiedLineTradeSettlement>
-    </ram:IncludedSupplyChainTradeLineItem>
-    <ram:ApplicableHeaderTradeAgreement>
-      <ram:SellerTradeParty>
-        <ram:Name>${xmlEsc(ent.companyName||'')}</ram:Name>
-        ${siret?`<ram:SpecifiedLegalOrganization><ram:ID schemeID="0002">${xmlEsc(siret)}</ram:ID></ram:SpecifiedLegalOrganization>`:''}
-        <ram:PostalTradeAddress><ram:CountryID>FR</ram:CountryID><ram:LineOne>${xmlEsc(ent.companyAddress||'')}</ram:LineOne></ram:PostalTradeAddress>
-      </ram:SellerTradeParty>
-      <ram:BuyerTradeParty><ram:Name>${xmlEsc(buyer)}</ram:Name>${inv.buyerAddress?`<ram:PostalTradeAddress><ram:CountryID>FR</ram:CountryID><ram:LineOne>${xmlEsc(inv.buyerAddress)}</ram:LineOne></ram:PostalTradeAddress>`:''}</ram:BuyerTradeParty>
-    </ram:ApplicableHeaderTradeAgreement>
-    <ram:ApplicableHeaderTradeDelivery/>
-    <ram:ApplicableHeaderTradeSettlement>
-      <ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>
-      <ram:ApplicableTradeTax>
-        <ram:CalculatedAmount>0.00</ram:CalculatedAmount>
-        <ram:TypeCode>VAT</ram:TypeCode>
-        <ram:ExemptionReason>${xmlEsc(ent.tvaMention||'TVA non applicable, art. 293 B du CGI')}</ram:ExemptionReason>
-        <ram:BasisAmount>${total}</ram:BasisAmount>
-        <ram:CategoryCode>E</ram:CategoryCode>
-        <ram:RateApplicablePercent>0</ram:RateApplicablePercent>
-      </ram:ApplicableTradeTax>
-      <ram:SpecifiedTradeSettlementHeaderMonetarySummation>
-        <ram:LineTotalAmount>${total}</ram:LineTotalAmount>
-        <ram:TaxBasisTotalAmount>${total}</ram:TaxBasisTotalAmount>
-        <ram:TaxTotalAmount currencyID="EUR">0.00</ram:TaxTotalAmount>
-        <ram:GrandTotalAmount>${total}</ram:GrandTotalAmount>
-        <ram:DuePayableAmount>${total}</ram:DuePayableAmount>
-      </ram:SpecifiedTradeSettlementHeaderMonetarySummation>
-    </ram:ApplicableHeaderTradeSettlement>
-  </rsm:SupplyChainTradeTransaction>
-</rsm:CrossIndustryInvoice>`;
-}
-// XMP Factur-X (identification PDF/A-3 + schéma d'extension fx) — permet aux
-// outils (Indy…) de reconnaître la facture électronique embarquée.
-function facturxXMP(inv){
-  const t=xmlEsc('Facture '+(inv.number||''));
-  return `<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>
-<x:xmpmeta xmlns:x="adobe:ns:meta/">
- <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
-  <rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"><pdfaid:part>3</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance></rdf:Description>
-  <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${t}</rdf:li></rdf:Alt></dc:title></rdf:Description>
-  <rdf:Description rdf:about="" xmlns:pdfaExtension="http://www.aiim.org/pdfa/ns/extension/" xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#" xmlns:pdfaProperty="http://www.aiim.org/pdfa/ns/property#">
-   <pdfaExtension:schemas><rdf:Bag><rdf:li rdf:parseType="Resource">
-    <pdfaSchema:schema>Factur-X PDFA Extension Schema</pdfaSchema:schema>
-    <pdfaSchema:namespaceURI>urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#</pdfaSchema:namespaceURI>
-    <pdfaSchema:prefix>fx</pdfaSchema:prefix>
-    <pdfaSchema:property><rdf:Seq>
-     <rdf:li rdf:parseType="Resource"><pdfaProperty:name>DocumentFileName</pdfaProperty:name><pdfaProperty:valueType>Text</pdfaProperty:valueType><pdfaProperty:category>external</pdfaProperty:category><pdfaProperty:description>Name of the embedded XML invoice file</pdfaProperty:description></rdf:li>
-     <rdf:li rdf:parseType="Resource"><pdfaProperty:name>DocumentType</pdfaProperty:name><pdfaProperty:valueType>Text</pdfaProperty:valueType><pdfaProperty:category>external</pdfaProperty:category><pdfaProperty:description>INVOICE</pdfaProperty:description></rdf:li>
-     <rdf:li rdf:parseType="Resource"><pdfaProperty:name>Version</pdfaProperty:name><pdfaProperty:valueType>Text</pdfaProperty:valueType><pdfaProperty:category>external</pdfaProperty:category><pdfaProperty:description>The version of the Factur-X standard</pdfaProperty:description></rdf:li>
-     <rdf:li rdf:parseType="Resource"><pdfaProperty:name>ConformanceLevel</pdfaProperty:name><pdfaProperty:valueType>Text</pdfaProperty:valueType><pdfaProperty:category>external</pdfaProperty:category><pdfaProperty:description>The conformance level of the embedded XML</pdfaProperty:description></rdf:li>
-    </rdf:Seq></pdfaSchema:property>
-   </rdf:li></rdf:Bag></pdfaExtension:schemas>
-  </rdf:Description>
-  <rdf:Description rdf:about="" xmlns:fx="urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#"><fx:DocumentType>INVOICE</fx:DocumentType><fx:DocumentFileName>factur-x.xml</fx:DocumentFileName><fx:Version>1.0</fx:Version><fx:ConformanceLevel>EN 16931</fx:ConformanceLevel></rdf:Description>
- </rdf:RDF>
-</x:xmpmeta>
-<?xpacket end="w"?>`;
-}
-// Génère le VRAI fichier Factur-X : un PDF de la facture AVEC le XML EN16931
-// embarqué (nom normalisé `factur-x.xml`, relation « Alternative ») + le XMP
-// d'identification. Un seul fichier, lisible à l'œil ET par la machine.
-// ⚠️ Format Factur-X respecté (embarquement + XMP) ; la conformité PDF/A-3 stricte
-// (polices embarquées, profil ICC) n'est pas certifiée par un validateur ici.
-// Construit les OCTETS du PDF Factur-X (facture + XML EN16931 embarqué) SANS le
-// télécharger — factorisé pour pouvoir aussi le fusionner avec un bordereau à
-// l'impression (voir printBordAndInvoice). generateFacturXPdf en dessous ne fait
-// que l'envelopper + déclencher le téléchargement.
-async function buildFacturXBytes(inv, ent){
-  const { PDFDocument, StandardFonts, rgb, PDFName, AFRelationship } = await import('pdf-lib');
-  const pdf = await PDFDocument.create();
-  {
-    const page = pdf.addPage([595.28, 841.89]);
-    const font = await pdf.embedFont(StandardFonts.Helvetica);
-    const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-    const W=595.28, M=50, dark=rgb(0.13,0.13,0.13), gray=rgb(0.42,0.42,0.42), green=rgb(0.15,0.66,0.36);
-    const T=(t,x,y,{s=10,b=false,c=dark,right=false}={})=>{ const f=b?bold:font; const str=String(t==null?'':t); const w=f.widthOfTextAtSize(str,s); page.drawText(str,{x:right?x-w:x,y,size:s,font:f,color:c}); };
-    const eur=prixFactureLu(inv).toFixed(2).replace('.',',')+'\u00a0€';
-    try{
-      let logoSrc=logoFacture(ent);
-      const m=/^data:image\/(png|jpe?g);base64,(.+)$/i.exec(String(logoSrc||''));
-      if(m){ const img=/png/i.test(m[1])?await pdf.embedPng(b64ToBytes(m[2])):await pdf.embedJpg(b64ToBytes(m[2])); const dim=img.scale(1); const h=62,w=h*(dim.width/dim.height||1); page.drawImage(img,{x:W-M-Math.min(w,90),y:762,width:Math.min(w,90),height:h}); }
-    }catch(_){}
-    let y=792;
-    T('FACTURE',M,y,{s:26,b:true}); y-=20;
-    T('# '+(inv.number||''),M,y,{s:11,c:gray}); y-=15;
-    T('Date : '+fmtDate(inv.saleDate),M,y,{s:10,c:gray});
-    y-=34;
-    const colB=W-M-210;
-    T('DE :',M,y,{s:8.5,b:true,c:gray}); T('CLIENT :',colB,y,{s:8.5,b:true,c:gray}); y-=15;
-    T(ent.companyName||'',M,y,{s:11,b:true}); T(inv.buyerName||inv.buyerEmail||'Client',colB,y,{s:11,b:true}); y-=13;
-    T(ent.companyType||'',M,y,{s:9,c:gray}); if(inv.buyerAddress) T(String(inv.buyerAddress).slice(0,46),colB,y,{s:9,c:gray}); y-=12;
-    T(String(ent.companyAddress||'').slice(0,52),M,y,{s:9,c:gray}); y-=12;
-    if(ent.siret) T('SIRET : '+ent.siret,M,y,{s:9,c:gray});
-    y-=36;
-    page.drawRectangle({x:M,y:y-5,width:W-2*M,height:20,color:rgb(0.95,0.96,0.97)});
-    T('Objet',M+6,y+1,{s:9,b:true}); T('Qté',350,y+1,{s:9,b:true}); T('P.U. HT',455,y+1,{s:9,b:true,right:true}); T('Montant',W-M-6,y+1,{s:9,b:true,right:true});
-    y-=22;
-    T(String(inv.itemName||'Article').slice(0,52),M+6,y,{s:10}); T('1',350,y,{s:10}); T(eur,455,y,{s:10,right:true}); T(eur,W-M-6,y,{s:10,right:true});
-    y-=8; page.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:0.5,color:rgb(0.85,0.85,0.85)});
-    y-=22;
-    T('Total :',W-M-140,y,{s:12,b:true}); T(eur,W-M-6,y,{s:12,b:true,right:true}); y-=16;
-    T('Montant payé :',W-M-140,y,{s:9,c:gray}); T(eur,W-M-6,y,{s:9,c:gray,right:true}); y-=18;
-    T(ent.tvaMention||'TVA non applicable, art. 293 B du CGI',W-M-6,y,{s:9,c:gray,right:true}); y-=24;
-    T('Facture acquittée',W-M-6,y,{s:12,b:true,c:green,right:true}); y-=44;
-    if(inv.vintedNumber){ T('Transaction Vinted n°'+inv.vintedNumber,M,y,{s:9,c:gray}); y-=13; }
-    T(ent.footer||'Merci pour votre achat !',M,y,{s:9,c:gray});
-    T('Facture electronique - Factur-X (XML EN16931 embarque)',M,40,{s:7.5,c:gray});
-    const xml=factureCII(inv, ent);
-    const bytes=new TextEncoder().encode(xml);
-    await pdf.attach(bytes,'factur-x.xml',{ mimeType:'text/xml', description:'Facture electronique Factur-X', creationDate:new Date(), modificationDate:new Date(), afRelationship:AFRelationship.Alternative });
-    pdf.setTitle('Facture '+(inv.number||'')); pdf.setAuthor(ent.companyName||''); pdf.setSubject('Facture'); pdf.setProducer('VRM'); pdf.setCreator('VRM');
-    try{ const stream=pdf.context.stream(facturxXMP(inv),{Type:'Metadata',Subtype:'XML'}); const ref=pdf.context.register(stream); pdf.catalog.set(PDFName.of('Metadata'),ref); }catch(_){}
-  }
-  return await pdf.save({ useObjectStreams:false });
-}
+// ⟦→ ecrans/facturx.js #1⟧
 // ⟦→ ecrans/Compta.jsx #23⟧
 
 /* ── Garage ──────────────────────────────────────────── */
@@ -24542,26 +24206,7 @@ const premiereCaseLibre = (plan) => {
   }
   return null;
 };
-// (15 nov., vendre plus) TOUS les N° rangés et leur lieu, pour la loupe (src/rechercheUnique.js, `stock`) :
-// le plan (pièce · meuble · case, les MÊMES règles qu'`ouEstNumero`) et le garage. `brut` : le texte rangé de
-// `vrm_room_plan` (relu seulement s'il change) ; illisible ⇒ seulement le garage. Rien n'est écrit.
-const stockPourRecherche = (brut, grille) => {
-  const out = [];
-  let plan = null; try { plan = brut ? normalizePlan(JSON.parse(brut)) : null; } catch (_) { plan = null; }
-  for (const rm of ((plan && plan.rooms) || [])) for (const it of (rm.items || [])) {
-    const lieu = [rm.name, it.name].filter(Boolean).join(' · ');
-    try {
-      if (meubleACases(it)) {
-        const { nr, nc } = dimsMeuble(it); const { mode } = casesDe(it); const vue = graviteCases(it.slots, nr, nc, mode, it, rm.room && rm.room.wallH);
-        for (const k in vue) for (const v of (vue[k] || [])) if (v != null && String(v).trim()) out.push({ numero: String(v), lieu: [lieu, nomCase(nr, k, mode, it)].filter(Boolean).join(' · ') });
-      }
-    } catch (_) {}
-    if (Array.isArray(it.nums)) for (const v of it.nums) if (v != null && String(v).trim()) out.push({ numero: String(v), lieu });
-    if (it.num != null && String(it.num).trim()) out.push({ numero: String(it.num), lieu });
-  }
-  for (const [box, arr] of Object.entries(grille || {})) if (Array.isArray(arr)) for (const v of arr) if (v != null && String(v).trim()) out.push({ numero: String(v), lieu: String(box) });
-  return out;
-};
+// ⟦→ ecrans/PanneauRecherche.jsx #8⟧
 // Où est posé ce numéro (comparé par IDENTITÉ de numéro, `cleNum`) ?
 const ouEstNumero = (plan, num) => {
   const t = cleNum(num); if (!t) return null;
@@ -28991,14 +28636,17 @@ function ApercuUnCoque() {
   return <ApercuUnFeuille q={q} fin={fin}/>;
 }
 function ApercuUnFeuille({ q, fin }) {
-  const [etat, setEtat] = React.useState({ choisies: [{ cle: 'un' }], places: {}, tous: true });
+  // (2 déc., lot bordereau-format) `format` : le papier de CET aperçu (la pastille le rappelle ; un toucher passe d'A4 à
+  // 10×15 et retour, écrit `vrm_imprimante` — LE réglage — et l'impression suit le papier montré).
+  const [etat, setEtat] = React.useState({ choisies: [{ cle: 'un' }], places: {}, tous: true, format: imprMode(q.imprimante) === 'thermique' ? 'thermique' : 'normale' });
   const [entree, setEntree] = React.useState({ etat: 'encours', res: null });
   const n0 = React.useRef(0);
-  const composer = React.useCallback(async (places) => {
+  const etatRef = React.useRef(etat); etatRef.current = etat;
+  const composer = React.useCallback(async (places, fmt) => {
     const k = ++n0.current; setEntree((e) => ({ ...e, etat: 'encours' }));
     try {
       const it = { numero: q.numero || '', title: q.title || '', pdfBuf: q.octets, cle: 'un', site: q.site || '', places: places && places.un ? places.un : null };
-      const r = await composerBordereaux([it], null, { imprimante: q.imprimante, apercu: false });
+      const r = await composerBordereaux([it], null, { imprimante: fmt || etatRef.current.format, apercu: false });
       if (k === n0.current) setEntree({ etat: 'pret', res: { ...r, items: [{ cle: 'un', numero: q.numero || '', title: q.title || '' }] } });
     } catch (e) { if (k === n0.current) setEntree({ etat: 'echec', res: null, err: e }); }
   }, [q]);
@@ -29008,7 +28656,7 @@ function ApercuUnFeuille({ q, fin }) {
     const place = quoi === 'n' ? { vx: b.x / pose.W, vy: b.y / pose.H, vw: Math.min(1, b.w / pose.W), v } : { vx: b.x / pose.W, vy: b.y / pose.H, vw: Math.min(1, b.w / pose.W) };
     if (etat.tous) {
       let r = reglageTamponsChoisi();
-      if (quoi === 'm' && facteur !== 1) { const rs = resoudreTampon(r, { famille: 'autre', thermique: q.imprimante !== 'normale' }); const k = TAILLES_TAMPON[rs.texteMention] * facteur; r = avecChoix(r, 'tous', { texteMention: Object.keys(TAILLES_TAMPON).reduce((x, c) => (Math.abs(TAILLES_TAMPON[c] - k) < Math.abs(TAILLES_TAMPON[x] - k) ? c : x), 'M') }); }
+      if (quoi === 'm' && facteur !== 1) { const rs = resoudreTampon(r, { famille: 'autre', thermique: etat.format !== 'normale' }); const k = TAILLES_TAMPON[rs.texteMention] * facteur; r = avecChoix(r, 'tous', { texteMention: Object.keys(TAILLES_TAMPON).reduce((x, c) => (Math.abs(TAILLES_TAMPON[c] - k) < Math.abs(TAILLES_TAMPON[x] - k) ? c : x), 'M') }); }
       ecrireReglageTampons(avecPlace(r, pose.cle, quoi, place));
     }
     const places = { ...etat.places, [cle]: { ...(etat.places[cle] || {}), [quoi]: place } };
@@ -29019,8 +28667,9 @@ function ApercuUnFeuille({ q, fin }) {
     const places = { ...etat.places, [cle]: { ...(etat.places[cle] || {}), [quoi]: null } };
     setEtat((x) => ({ ...x, places })); composer(places);
   };
-  return <ApercuAvantImpression Feuille={SheetShell} Bouton={Bouton} etat={etat} entree={entree} dessiner={dessinerPdf} occupe={false}
-    onPoser={poser} onOrigine={origine} onTous={(v) => setEtat((x) => ({ ...x, tous: v }))} onImprimer={() => fin({ places: etat.places.un ? { ...etat.places.un } : null })} onFermer={() => fin(null)}/>;
+  const changerPapier = () => { const f = etat.format === 'thermique' ? 'normale' : 'thermique'; try { save('vrm_imprimante', f); } catch (_) {} setEtat((x) => ({ ...x, format: f, places: {} })); composer({}, f); };
+  return <ApercuAvantImpression Feuille={SheetShell} Bouton={Bouton} etat={etat} entree={entree} dessiner={dessinerPdf} occupe={false} onPapier={changerPapier}
+    onPoser={poser} onOrigine={origine} onTous={(v) => setEtat((x) => ({ ...x, tous: v }))} onImprimer={() => fin({ places: etat.places.un ? { ...etat.places.un } : null, imprimante: etat.format })} onFermer={() => fin(null)}/>;
 }
 function PlaceurTampon() {
   const [q, setQ] = React.useState(null);
@@ -31508,7 +31157,7 @@ export default function App() {
   // (8 nov.) Le mode CHOISI (Clair · Sombre · Automatique · Le soir, src/apparence.js) : la même règle.
   C = sombreEffectif(apparenceDe(load('vrm_apparence', null), load('vinted_dark', null)), { systemeSombre: systemeSombreMaintenant() }) ? THEMES.dark : THEMES.light;
   // (14 nov., lot 120) Le lien temporaire de l'aide : sa page, SANS compte, en lecture seule (api/_lib/lien-aide.js).
-  if (LIEN_AIDE_JETON) return <VueLienAide jeton={LIEN_AIDE_JETON}/>;
+  if (LIEN_AIDE_JETON) return <VueLienAide jeton={LIEN_AIDE_JETON} Photo={PhotoVinted}/>;
   if (MULTI_USER && !authState.ready) return <div data-demarrage-attente="" style={{minHeight:'100vh',background:C.bg}}/>;
   const bypass = false; // Aucun accès direct à une boutique partagée.
   if (MULTI_USER && !bypass && (!authState.session || RECOVERY_PENDING)) return <AuthScreen/>;
@@ -32267,7 +31916,8 @@ MemoireDefilement = memoCoque(MemoireDefilement, 'MemoireDefilement');
 ArgentAVenirHote = memoCoque(ArgentAVenirHote, 'ArgentAVenirHote');
 EtatActions = memoCoque(EtatActions, 'EtatActions');
 
-AppCoeur.displayName = 'AppCoeur';   // (30 nov., S2a) le nom gardé au build minifié : le banc rendus-coque compte ses rendus
+AppCoeur.displayName = 'AppCoeur';
+// ⟦→ ecrans/PanneauRecherche.jsx #9⟧
 function AppCoeur() {
   const useState = useStateEgal;
   const profilNavigation = useProfilVendeur();
@@ -33306,7 +32956,11 @@ function AppCoeur() {
   const poserLateraleReduite = (v) => { setLateraleReduite(!!v); try { localStorage.setItem('vrm_laterale_reduite', v ? '1' : '0'); } catch (_) {} };
   // Ventes · Terminées garde la liste d'avant (sa fiche s'ouvre ailleurs) : deux volets, pas de détail vide à droite.
   const troisVolets = !!(ordi && ECRANS_NATIFS.has(tab) && !ECRANS_TABLEAU.has(tab) && !(tab === 'ventes' && ongletColis === 'toutes'));
-  const contexteCoque = React.useMemo(() => (troisVolets ? { titreRendu: true, voletDetail: fenteDetail, ordinateur: true } : CONTEXTE_COQUE_NATIVE), [troisVolets, fenteDetail]);
+  // (1er déc., lot debutant-1) À l'ordinateur, la coque ne pose pas de tête native hors ECRANS_NATIFS : un écran dont la coque
+  // dessine le grand titre au téléphone (Extension, Mes comptes, Ordinateur serveur, Connexions) écrivait ALORS un écran sans
+  // aucun h1. Sa `<Page>` pose son titre elle-même (`titreOrdi`, src/natif/Page.jsx ; banc ordinateur-serveur).
+  const titreOrdiPage = !!(ordi && !ECRANS_NATIFS.has(tab) && ECRANS_TITRE_PAGE_ORDI.has(tab));
+  const contexteCoque = React.useMemo(() => (troisVolets ? { titreRendu: true, voletDetail: fenteDetail, ordinateur: true } : titreOrdiPage ? CONTEXTE_COQUE_TITRE_ORDI : CONTEXTE_COQUE_NATIVE), [troisVolets, fenteDetail, titreOrdiPage]);
   // « / » ouvre la recherche (hors d'un champ de saisie), comme la maquette.
   React.useEffect(() => {
     const k = (e) => {
@@ -36204,362 +35858,9 @@ function AppCoeur() {
   };
   // ── LA RECHERCHE EN PLACE (31 oct.) : les résultats, un panneau sous le champ ──
   // (6 nov., filet 2) Le panneau se calcule SOUS son garde-fou (`Differe`) : une erreur ici ne fait plus tomber la coque.
-  const panneauRecherche = !gsOpen ? null : <GardeEcran nom="recherche" feuille onFermer={fermerRecherche}><RechercheVivante rendre={(fil, gsQLent)=>{
-        const gsMax = fil.max && fil.max.q === gsQLent ? fil.max.m : {};
-        const setGsMax = (f) => FIL_RECHERCHE.poser((s) => ({ ...s, max: { q: gsQLent, m: f(s.max && s.max.q === gsQLent ? s.max.m : {}) } }));
-        const gsEmails = fil.emails;
-        // (6 nov., v36) LA LOUPE UNIVERSELLE : la frappe reste fluide — le calcul suit la
-        // valeur DIFFÉRÉE (`gsQLent`, React la reprend quand il a le temps), l'index est
-        // mémorisé tant que ses sources sont les mêmes objets (`memoSur`, `indexMemo`).
-        const qBrut = gsQLent;
-        const q = qBrut.trim().toLowerCase();
-        const okUid = memoSur('gs-comptes', [vintedAccounts], () => comptesRecherche(vintedAccounts));
-        // Les fiches N° : relues seulement quand le texte rangé change (le même texte ⇒ le même objet).
-        let brutFiches = null; try { brutFiches = localStorage.getItem('vinted_annonce_numeros'); } catch (_) {}
-        const fichesToutes = memoSur('gs-fiches', [brutFiches], () => load('vinted_annonce_numeros', {}) || {});
-        const fiches = memoSur('gs-fiches-cpt', [fichesToutes, okUid], () => { if (!okUid) return fichesToutes; const o = {}; for (const [id, e] of Object.entries(fichesToutes)) if (!e || !e.accountId || okUid.has(String(e.accountId))) o[id] = e; return o; });
-        // (10 nov., lot AX) Pas encore lu (ni le cache de l'app, ni la lecture de la loupe) ⇒ `null`,
-        // et la loupe le DIT (« Achats pas encore lus ») au lieu de se taire.
-        const soldCache = ((_acctCache['sold'] && _acctCache['sold'].items) || []).length ? _acctCache['sold'].items : gsData ? gsData.sold : null;
-        const buyCache = ((_acctCache['purchased'] && _acctCache['purchased'].items) || []).length ? _acctCache['purchased'].items : gsData ? gsData.bought : null;
-        let brutOv = null; try { brutOv = localStorage.getItem('vinted_sale_overrides'); } catch (_) {}
-        const numerosTx = memoSur('gs-ntx', [fichesToutes, numData && numData.txnItem, brutOv], () => numerosDesVentes(fichesToutes, numData && numData.txnItem, load('vinted_sale_overrides', {}) || {}));
-        const factures = memoSur('gs-fac', [invoices, gsData && gsData.facturesPro], () => facturesPourRecherche(invoices, gsData && gsData.facturesPro));
-        const lbcSet = (gsData && gsData.lbc) || new Set();
-        const garageBoxOf = (numero)=>{ for(const [box,arr] of Object.entries(garageGrid||{})){ if(Array.isArray(arr)&&cleNum(numero)&&arr.some(v=>cleNum(v)===cleNum(numero))) return box; } return null; };
-        // (9 nov.) Les ventes hors Vinted, chacune par SON n° de commande, et leur N° par
-        // IDENTITÉ seulement (eBay : le SKU ; Leboncoin : le lien ou la référence ;
-        // Vestiaire : le N° de la vente lue) — jamais par le titre.
-        const autres = memoSur('gs-autres', [numData && numData.ebayCommandes, numData && numData.lbcVentes, numData && numData.lbcItems, gsData && gsData.vcVentes], () => ventesAutresPourRecherche(
-          { ebay: numData && numData.ebayCommandes, lbc: numData && numData.lbcVentes, vc: gsData && gsData.vcVentes },
-          { numEbay: (c, li) => numLigneEbay(c, li) || '', numLbc: (v) => numeroLbcIdentite(v, (numData && numData.lbcItems) || null, load('vrm_lbc_liens', {}) || {}) }));
-        // (15 nov., vendre plus) LE STOCK : chaque N° rangé (le plan, par `cleNum`) et son lieu ; le garage aussi.
-        let brutPlan = null; try { brutPlan = localStorage.getItem('vrm_room_plan'); } catch (_) {}
-        // (16 nov., lot ecrans-restes) + les paires IMPORTÉES d'un autre outil (`vrm_stock_importe`), par leur N°.
-        let brutImp = null; try { brutImp = localStorage.getItem(CLE_STOCK_IMPORTE); } catch (_) {}
-        const stockGs = memoSur('gs-stock', [brutPlan, garageGrid, brutImp], () => [...stockPourRecherche(brutPlan, garageGrid), ...importeesPourRecherche(lireStockImporte(), { cleNum })]);
-        // (29 nov., lot parcours-recherche) Les annonces eBay, chacune par SON SKU ; leur N° par la règle d'identité (`numEbayLu`).
-        const annoncesEbayGs = memoSur('gs-ebay-ann', [numData && numData.ebayAnnonces], () => annoncesEbayPourRecherche(numData && numData.ebayAnnonces, (a) => numEbayLu(a && a.sku, a && a.itemId, null, a && a.depuis) || ''));
-        const idx = indexRechercheMemo({ ventes: soldCache, achats: buyCache, pseudos: gsData ? gsData.pseudos : null, bordereaux: gsData ? gsData.bordereaux : null, colis: gsData ? gsData.colis : null, fiches, annonces: gsData ? gsData.annonces : null, factures, numerosTx, autres, messages: gsData ? gsData.messages : null,
-          stock: stockGs, retours: gsData ? (gsData.retours === undefined ? null : gsData.retours) : null, annoncesEbay: annoncesEbayGs });
-        // (29 nov.) « VRM-128 » est un SKU eBay, pas le N° « VRM128 » : il trouve SON annonce ou SA commande (sauf si « VRM » est SA série).
-        const skuQ = cleSku(qBrut) && !/^VRM$/i.test(String(prefixeNumeros() || ''));
-        const kNumQ = skuQ ? null : lireNumeroCherche(qBrut, { cleNum }, [prefixeNumeros(), archiveNumeros()]);
-        // Une seule recherche pour tout : N° (partiel), pseudo, n° de suivi, code de retrait,
-        // n° de transaction, n° de facture, montant, titre / marque / taille. Le titre ne sert
-        // qu'à CHERCHER : chaque ligne ouvre SON objet par son identité (src/rechercheUnique.js).
-        // (10 nov., lot AX) `exactesEnTete` : une correspondance EXACTE d'identité (N°, suivi, code,
-        // transaction, commande, facture — jamais le titre) sort de son groupe et passe EN TÊTE.
-        const trouve = q ? chercherPartout(idx, qBrut, { numero: kNumQ, exactesEnTete: true, max: { paire: gsMax.paire || 12, vente: gsMax.vente || 8, achat: gsMax.achat || 8, colis: gsMax.colis || 8, retrait: gsMax.retrait || 8, message: gsMax.message || 6, annonce: gsMax.annonce || 8, facture: gsMax.facture || 6, stock: gsMax.stock || 6, retour: gsMax.retour || 6 } }) : null;
-        // (9 nov.) Ce que la requête a l'air d'être — DIT, jamais décidé : tout est cherché.
-        const compris = q ? reconnaitreRequete(qBrut, { numero: kNumQ }) : null;
-        // Un NUMÉRO tapé (« 128 », « B128 », « n128 ») : le bloc « Tout sur le N° » passe devant,
-        // par identité (src/rechercheNumero.js). (3 nov.) Un nombre long (≥ 5 chiffres) qui EST un
-        // code de retrait, un n° de suivi ou de transaction exact : « Tout sur le N°482913 — jamais
-        // servi » ne s'affiche pas par-dessus.
-        const identiteExacte = !!(trouve && trouve.exactes.some(r => r.par !== 'numero'));
-        // (6 nov.) Idem quand ce nombre long est trouvé dans un e-mail (un code de retrait lu).
-        const mailsTrouves = !!(gsEmails && Array.isArray(gsEmails.liste) && gsEmails.liste.length && gsEmails.q === requeteEmails(qBrut.trim()));
-        const estNumQ = !!kNumQ && !((identiteExacte || mailsTrouves) && /^\d{5,}$/.test(kNumQ));
-        // Les correspondances exactes sont EN TÊTE (`exactes`), plus dans leur groupe. La fiche du N°
-        // exact est déjà dans « Tout sur le N° » : pas deux fois (la tête le dit seulement).
-        const groupe = (t) => !trouve ? [] : trouve.groupes[t];
-        const totalDe = (t) => !trouve ? 0 : trouve.totaux[t];
-        const exactes = !trouve ? [] : trouve.exactes.filter(r => !(estNumQ && r.par === 'numero')).slice(0, 10);
-        const exacteNumero = !!(trouve && estNumQ && trouve.exactes.some(r => r.par === 'numero'));
-        // (10 nov., lot AX) Ce qui n'est pas lu, DIT : « Achats pas encore lus » (la loupe lit
-        // encore) ou « pas lus » (la lecture n'a pas répondu) — jamais un silence.
-        const nonLues = q && idx && idx.nonLues && idx.nonLues.length ? phraseNonLues(idx.nonLues, { enCours: !gsData }) : '';
-        const mails = gsEmails && gsEmails.q === requeteEmails(qBrut.trim()) ? gsEmails : null;
-        const listeMails = mails && Array.isArray(mails.liste) ? mails.liste : [];
-        const total = trouve ? GROUPES_LOUPE.reduce((n,[t])=>n+groupe(t).length,0) + exactes.length + listeMails.length : 0;
-        const shipDoneGs = load('vinted_ship_done', {}) || {};
-        const posteMain = (o) => !!(o && shipDoneGs[String(o.transaction_id)]);
-        const jourCourt = (d) => { const t = new Date(d); return isNaN(t.getTime()) ? '' : t.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); };
-        const nomCompteGs = (uid) => { const a = (vintedAccounts || []).find(x => String(x.vinted_user_id) === String(uid)); if (!a) return ''; const labels = load('vinted_account_labels', {}) || {}; return labels[a.vinted_user_id] || a.login || ''; };
-        const numBadge=(n)=> <span className="vrm-recherche-num" style={{flexShrink:0,minWidth:26,height:26,borderRadius:12,background:C.accent,color:C.onAccent,fontSize:12,fontWeight:700,display:'flex',alignItems:'center',justifyContent:'center',padding:'0 5px'}}>{n?`N°${n}`:'—'}</span>;
-        const thumb=(src,fb)=> <div style={{width:44,height:44,borderRadius:12,background:C.border,flexShrink:0,overflow:'hidden',display:'flex',alignItems:'center',justifyContent:'center'}}>{src?<PhotoVinted src={src} alt="" loading="lazy" decoding="async" style={{width:'100%',height:'100%',objectFit:'cover'}}/>:<span style={{fontSize:20,display:'flex'}}>{fb||<Icon name="image" size={18} style={{color:C.muted,opacity:.55}}/>}</span>}</div>;
-        // Où mène une ligne : SON objet, par son identité (`destinationResultat`).
-        const ouvrir = (r, type) => {
-          const d = type === 'email' ? { tab: 'emails', email: r.id } : destinationResultat(r); if (!d) return;
-          if (qBrut.trim()) setGsRecents(noterRecent(qBrut.trim()));
-          setGsOpen(false);
-          if (d.fiche) { setFicheNum(String(d.fiche)); return; }
-          // (15 nov.) Un N° rangé sans fiche : le Stock, sur CE N° (comme « Tout sur le N° »).
-          if (d.stock) { setGarageLocate(String(d.stock)); DEMANDE_STOCK_CHERCHE.nums=[String(d.stock)]; DEMANDE_STOCK_CHERCHE.at=Date.now(); setTab('garage'); return; }
-          if (d.facture) demanderOuverture('facture', d.facture);
-          if (d.email) demanderOuverture('email', d.email);
-          if (type === 'achat') demanderVue('achats');
-          // (9 nov.) Une vente eBay : SA commande (`DEMANDE_EBAY_CIBLE`) ; Leboncoin, Vestiaire : SON site.
-          if (d.ebay) { DEMANDE_EBAY_CIBLE.compte = d.ebay.compte || null; DEMANDE_EBAY_CIBLE.id = d.ebay.orderId; DEMANDE_EBAY_CIBLE.at = Date.now(); }
-          else if (type === 'vente') subVoulue.current = d.sub || 'vinted';
-          if (d.cible) poserCible(d.cible, redirigerOnglet(d.tab, null, ONGLETS_DEPLACES).tab);
-          setTab(d.tab);
-        };
-        // (29 nov., lot parcours-recherche) UN CODE COLLÉ (ou une identité validée par Entrée) qui désigne UN SEUL objet par
-        // égalité exacte (`ouvertureDirecte` : suivi, code de retrait, transaction, commande, SKU, N° d'une seule fiche) ⇒ CET
-        // objet s'ouvre. Plusieurs ⇒ la liste ; aucun ⇒ c'est dit. Jamais en tapant : seulement après SON collage, une fois les
-        // sources lues (sinon on attend la lecture, sans rien deviner).
-        const directGs = q && gsData ? ouvertureDirecte(trouve, qBrut, { numero: kNumQ }) : null;
-        const ficheDirecte = q && gsData && !directGs && estNumQ && trouve ? (() => { const l = trouve.exactes.filter((r) => r.par === 'numero' && r.e.type === 'paire'); return l.length === 1 && cleNum(l[0].e.numero) === kNumQ ? l[0] : null; })() : null;
-        const cibleDirecte = directGs || ficheDirecte;
-        if (collerOuvrir.current && collerOuvrir.current === qBrut.trim() && gsData) {
-          collerOuvrir.current = '';
-          if (cibleDirecte) { const r0 = cibleDirecte; setTimeout(() => { if (r0.e.type === 'paire' && r0.par === 'numero') ficheDeLoupe.current = String(r0.e.numero); ouvrir(r0, r0.e.type); }, 0); }
-        }
-        const aucuneIdentite = !!(q && gsData && trouve && !estNumQ && identiteSansReponse(trouve, qBrut, { numero: kNumQ }));
-        // La pastille : PAR QUOI la ligne est trouvée. Un pseudo et un code suivent les
-        // cases du mode stream (`vrm-sensible`, src/modeStream.js).
-        // (21 nov., prio-recherche) Trouvée À PEU PRÈS (une faute de frappe dans un mot du texte) : c'est DIT sur la ligne.
-        const pastille = (r) => { if (r && r.approx) return <span className="vrm-recherche-par" data-recherche-approx="" style={{flexShrink:0,fontSize:12,fontWeight:500,color:C.muted}}>{tr('rech.approx')}</span>;
-          const mot = motPastille(r); if (!mot) return null;
-          const sensible = r.par === 'pseudo' ? 'acheteur' : r.par === 'code' ? 'code' : null;
-          return <span className={'vrm-recherche-par' + (sensible ? ' vrm-sensible' : '')} data-stream-type={sensible || undefined} data-recherche-par-valeur={String(r.valeur)} style={{flexShrink:1,minWidth:0,maxWidth:'40%',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',fontSize:12,fontWeight:600,color:C.text,background:C.bg,borderRadius:999,padding:'4px 9px'}}>{mot}</span>; };
-        // (21 nov., prio-recherche — Julien : « des rangées fines séparées par un filet, pas de cartes arrondies empilées ») UNE rangée
-        // par résultat : un filet dessous, aucune bordure ni coin arrondi ; le titre COMPLET (deux lignes au plus) ; la ligne d'état
-        // commence par le logo du SITE de l'objet (Vinted, Leboncoin, eBay, Vestiaire) — un colis garde son transporteur en vignette.
-        const styleLigne = {width:'100%',minHeight:56,display:'flex',alignItems:'center',gap:11,padding:'8px 4px',margin:0,background:'transparent',border:0,borderBottom:'0.5px solid var(--d-filet)',borderRadius:0,cursor:'pointer',fontFamily:'inherit',textAlign:'left',color:C.text};
-        const ligneTexte = (titre, info, site = null) => (<div style={{flex:1,minWidth:0}}>
-          <div data-recherche-titre="" style={{fontSize:14,fontWeight:600,color:C.text,overflow:'hidden',display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical',lineHeight:'18px'}}>{titre}</div>
-          <div data-recherche-info="" data-recherche-logo={site || undefined} style={{display:'flex',alignItems:'center',gap:5,fontSize:12,color:C.muted,fontWeight:400,marginTop:2,minWidth:0}}>{site ? <LogoSiteRang site={site} taille={14}/> : null}<span style={{minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{info}</span></div>
-        </div>);
-        // Le site de l'objet trouvé : celui qu'il porte (une vente eBay, Leboncoin, Vestiaire), sinon Vinted pour ce qui vient de Vinted.
-        const SITE_VINTED_TYPES = { paire: 1, annonce: 1, vente: 1, achat: 1, message: 1, retour: 1 };
-        const siteDe = (type, e) => (e && e.site ? e.site : SITE_VINTED_TYPES[type] ? 'vinted' : null);
-        // UNE ligne de résultat, quel que soit son type : vignette · titre · une ligne d'info · pastille · ›
-        const ligne = (r, type, i) => { const e = r.e; const o = e.o; const c = e.c || {};
-          let vignette, titre, info, etat = '';
-          if (type === 'paire') {
-            const box = garageBoxOf(e.numero); const onLbc = lbcSet.has(String(e.id)) || lbcSet.has(String(e.numero));
-            vignette = <>{numBadge(e.numero)}{thumb(e.photo)}</>;
-            titre = e.titre || '(sans titre)';
-            etat = e.enLigne === true ? 'En ligne' : e.enLigne === false ? 'Pas en ligne sur Vinted' : '';
-            info = [etat, onLbc ? 'Leboncoin' : '', e.lieuxAff && e.lieuxAff.length ? tr('vp.loupe.range', { lieu: e.lieuxAff[0] }) : box != null ? 'Au garage' : '', e.f && e.f.buyPrice ? `achat ${prixCourt(String(e.f.buyPrice).replace(',', '.'))}` : '', e.f && e.f.price ? prixCourt(String(e.f.price).replace(',', '.')) : ''].filter(Boolean).join(' · ');
-          } else if (type === 'annonce') {
-            vignette = <>{numBadge(null)}{thumb(e.photo)}</>;
-            titre = e.titre || '(sans titre)'; etat = 'En ligne · sans N°';
-            info = [etat, e.a && (e.a.brand || e.a.size) ? [e.a.brand, e.a.size].filter(Boolean).join(' ') : '', e.montants[0] ? prixCourt(e.montants[0] / 100) : ''].filter(Boolean).join(' · ');
-          } else if (type === 'vente' && e.site) {
-            const NOM_SITE = { ebay: 'eBay', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
-            vignette = thumb(e.photo, <span style={{display:'flex',color:C.text}}><LogoSite site={e.site}/></span>);
-            titre = e.titre || `Vente ${NOM_SITE[e.site] || e.site}`; etat = `Vendue sur ${NOM_SITE[e.site] || e.site}`;
-            info = [etat, e.numero ? `N°${e.numero}` : '', e.date ? jourCourt(e.date) : '', e.montants && e.montants[0] ? prixCourt(e.montants[0] / 100) : ''].filter(Boolean).join(' · ');
-          } else if (type === 'message') {
-            vignette = thumb(e.photo, <Icon name="chat" size={18} style={{color:C.muted}}/>);
-            titre = e.titre || 'Conversation'; etat = 'Conversation Vinted';
-            info = [etat, nomCompteGs(e.compte), e.date ? jourCourt(e.date) : ''].filter(Boolean).join(' · ');
-          } else if (type === 'stock') {
-            vignette = <>{numBadge(e.numero)}{thumb(null, <Icon name="box" size={18} style={{color:C.muted}}/>)}</>;
-            titre = e.importe && e.titre ? e.titre : tr('vp.loupe.stockSeul'); etat = e.importe ? tr('er.loupe.importee') : tr('vp.loupe.stockSeul');
-            info = [e.importe ? etat : '', ...(e.lieuxAff || []).slice(0, 2)].filter(Boolean).join(' · ');
-          } else if (type === 'retour') {
-            vignette = <>{e.numero ? numBadge(e.numero) : null}{thumb(e.photo, <Icon name="box" size={18} style={{color:C.muted}}/>)}</>;
-            titre = e.titre || tr('vp.loupe.retourInfo'); etat = tr('vp.loupe.retourInfo');
-            info = [etat, e.date ? jourCourt(e.date) : ''].filter(Boolean).join(' · ');
-          } else if (type === 'facture') {
-            vignette = thumb(null, <Icon name="doc" size={18} style={{color:C.muted}}/>);
-            titre = e.titre || `Facture ${e.facture}`;
-            info = [`Facture ${e.facture}`, e.x && e.x.pro ? 'Pro' : '', e.date ? jourCourt(e.date) : '', e.montants[0] ? prixCourt(e.montants[0] / 100) : ''].filter(Boolean).join(' · ');
-          } else {
-            etat = type==='vente' ? etapeVente(o, { poste: posteMain }).label : type==='achat' ? etapeAchat(o, null).label : ({ available:'À retirer', retour:'Reparti', delivered:'Retiré' }[c.status] || (c.lieu ? String(c.lieu).split(',')[0] : (c.carrier || '')));
-            vignette = type === 'colis' ? thumb(null, <LogoTransporteur cle={carrierKey(c.carrier || '')} taille={26} repli={<Icon name="box" size={18} style={{color:C.muted}}/>}/>) : thumb(e.photo || (o ? orderPhoto(o) : null));
-            titre = e.titre || (type==='colis' ? (c.carrier ? `Colis ${(CARRIERS[carrierKey(c.carrier)] || {}).name || c.carrier}` : 'Colis') : '(sans titre)');   // (24 nov., parcours iPhone) le NOM du transporteur, jamais son identifiant (« Colis mondial_relay »)
-            info = [etat, e.numero ? `N°${e.numero}` : '', e.date ? jourCourt(e.date) : '', type !== 'colis' && e.montants && e.montants[0] ? prixCourt(e.montants[0] / 100) : ''].filter(Boolean).join(' · ');
-          }
-          return (
-            <button key={type+(e.cle||i)} type="button" className="vrm-recherche-ligne" onClick={()=>ouvrir(r, type)} data-recherche-resultat={type} data-recherche-par={r.par} title={MOTIFS_RECHERCHE[r.par] || motifRecherche(r.par)} data-recherche-cle={e.cle}
-              data-recherche-vente={type==='vente'&&e.tx?e.tx:undefined} data-recherche-achat={type==='achat'&&e.tx?e.tx:undefined} data-recherche-num={e.numero || undefined} data-recherche-statut={etat || undefined}
-              data-recherche-site={e.site || undefined} data-recherche-commande={e.site ? e.id : undefined} data-recherche-conv={type==='message' ? e.id : undefined}
-              style={styleLigne}>
-              {/* (14 nov., passe 2) Trouvée PAR son N° : le N° est déjà écrit sur la rangée (la pastille de gauche, ou « N°… »
-                  de la ligne d'info) — il ne s'écrit pas une seconde fois à droite (§7 : le même nombre, une fois). */}
-              {vignette}{ligneTexte(titre, info, siteDe(type, e))}{(r.par === 'numero' && e.numero) || r.par === 'rangement' ? null : pastille(r)}
-              <span style={{fontSize:17,color:C.muted}}>›</span>
-            </button>); };
-        // Un e-mail trouvé par le moteur de l'écran E-mails : sa nature, l'essentiel, sa date.
-        const ligneMail = (x, i) => { const em = x.email; const l = ligneEmail(em, load('vrm_recus_delies',{})||{});
-          const site = siteExpediteur(em.from);
-          const marque = site ? <span style={{display:'flex',color:C.text}}><LogoSite site={site}/></span> : <span style={{fontSize:13,fontWeight:700,color:C.muted}}>{monogramme(expediteurLisible(em.from))}</span>;
-          return (
-            <button key={x.cle||i} type="button" className="vrm-recherche-ligne" onClick={()=>ouvrir(x, 'email')} data-recherche-resultat="email" data-recherche-cle={x.cle} title="Ouvrir l’e-mail" style={styleLigne}>
-              {thumb(null, marque)}
-              {ligneTexte(l.titre, [l.essentiel.slice(0, 2).join(' · '), jourCourt(em.sourceDate || em.at)].filter(Boolean).join(' · '))}
-              <span style={{fontSize:17,color:C.muted}}>›</span>
-            </button>); };
-        // (21 nov., prio-recherche) L'intertitre d'un groupe : petit, gris, SANS capitales (« Ventes · 12 »).
-        const entete = (lib, n, cle) => <div className="vrm-recherche-groupe" data-recherche-entete={cle} style={{fontSize:13,fontWeight:600,color:C.muted,margin:'16px 4px 2px'}}>{lib}{n != null ? ` · ${n}` : ''}</div>;
-        const plus = (type, reste) => reste > 0 ? <button type="button" className="vrm-lien-action" data-recherche-plus={type} onClick={()=>setGsMax(m=>({...m,[type]:500}))} style={{minHeight:44,width:'100%',border:0,background:'transparent',color:C.accentTexte,fontFamily:'inherit',fontSize:13,fontWeight:600,cursor:'pointer',textAlign:'left',padding:'0 10px'}}>Voir les {reste} autres</button> : null;
-        // (10 nov., lot AX) Paires · Ventes · Achats · Colis · Retraits · … (src/rechercheUnique.js).
-        // (15 nov., vendre plus) + Stock et Retours ; les groupes suivent `ordre` (le plus probable d'abord).
-        const libGroupe = (t, l) => (t === 'paire' ? motsVendeur().Noms : t === 'stock' ? tr('vp.loupe.stock') : t === 'retour' ? tr('vp.loupe.retour') : l);
-        const GROUPES = (trouve && Array.isArray(trouve.ordre) ? trouve.ordre.map((t) => GROUPES_LOUPE.find(([k]) => k === t)).filter(Boolean) : GROUPES_LOUPE).map(([t, l]) => [t, libGroupe(t, l)]);
-        // La TÊTE : la correspondance exacte d'identité, et PAR QUOI (« par son n° de suivi »).
-        const parExacte = (l) => [...new Set(l.map(r => IDENTITES_EXACTES[r.par]).filter(Boolean))].join(', ');
-        const blocExactes = exactes.length ? <div data-recherche-groupe="exacte" data-recherche-exacte="" data-recherche-n={exactes.length}>
-          {entete('Correspondance exacte', null, 'exacte')}
-          <div data-recherche-exacte-par={exactes.map(r=>r.par).join(' ')} style={{fontSize:12,color:C.muted,margin:'-2px 2px 6px',lineHeight:1.4}}>Trouvé par {parExacte(exactes)} — pas par ressemblance.</div>
-          {exactes.map((r,i)=>ligne(r, r.e.type, i))}
-        </div> : null;
-        // Champ vide : les recherches récentes (cet appareil — tues en mode stream, une
-        // recherche tapée peut être un pseudo) et des suggestions tirées de ce qui est lu.
-        const sugg = !q ? suggestionsRecherche(idx, { n: 3 }) : null;
-        // (9 nov., lot B) ⌘K QUI AGIT : des ACTIONS en plus des résultats (src/annulerCommandes.js).
-        // Une action OUVRE un écran ou une feuille existante — elle n'écrit rien, n'envoie rien.
-        // (10 nov., lot AX) Un nombre qui est l'identité EXACTE d'autre chose (code de retrait, suivi,
-        // transaction — « Tout sur le N° » s'efface alors) ne propose pas « Baisser le prix de N°482913 ».
-        const actionsGs = actionsPour(qBrut, { lireNumero: (t) => lireNumeroCherche(t, { cleNum }, [prefixeNumeros(), archiveNumeros()]) }).filter(a => !(a.num && kNumQ && !estNumQ));
-        // (11 nov., saisie rapide) « vendues en octobre » : une action en tête (Ventes sur ce mois).
-        { const vm = ventesDuMois(qBrut); if (vm) actionsGs.unshift({ id: 'ventes-mois', libelle: `Ventes de ${vm.label.toLowerCase()}`, sous: 'Ventes · Vinted, sur ce mois', icone: 'calendar', num: null, mois: vm }); }
-        const ligneAction = (a) => (
-          <button key={'action-' + a.id + (a.num || '')} type="button" className="vrm-recherche-ligne" onClick={()=>lancerActionRecherche(a, qBrut)} data-recherche-resultat="action" data-recherche-action={a.id} data-recherche-num={a.num || undefined} title={a.cleSous ? tr(a.cleSous) : a.sous} style={styleLigne}>
-            {thumb(null, <Icon name={a.icone} size={18} style={{color:C.text}}/>)}
-            {ligneTexte(a.cle ? tr(a.cle, { n: String(a.num || '') }) : a.libelle, a.cleSous ? tr(a.cleSous) : a.sous)}
-            <span style={{fontSize:17,color:C.muted}}>›</span>
-          </button>);
-        // (11 nov., lot centre-aide) « Comment faire » : les fiches d'aide (src/aideFiches.js), trois au plus ;
-        // un toucher ouvre la feuille d'aide sur la fiche (`vrm:aide`), d'où « M'y emmener ».
-        const fichesGs = q && q.length >= 3 && !estNumQ ? chercherAide(memoSur('gs-aide', [PROFIL_VENDEUR.vend, PROFIL_VENDEUR.mode], () => fichesAidePour({ vend: PROFIL_VENDEUR.vend || vendActuel(), mode: PROFIL_VENDEUR.mode })), qBrut, { max: 3 }) : [];
-        const blocAide = fichesGs.length ? <div data-recherche-groupe="aide" data-recherche-n={fichesGs.length}>{entete('Comment faire', null, 'aide')}{fichesGs.map((f)=>(
-          <button key={'aide-' + f.id} type="button" className="vrm-recherche-ligne" onClick={()=>{ if (qBrut.trim()) setGsRecents(noterRecent(qBrut.trim())); setGsOpen(false); try { window.dispatchEvent(new CustomEvent('vrm:aide', { detail: { fiche: f.id, q: qBrut.trim() } })); } catch (_) {} }} data-recherche-resultat="aide" data-recherche-aide-fiche={f.id} title="Ouvrir l’aide" style={styleLigne}>
-            {thumb(null, <Icon name="help" size={18} style={{color:C.text}}/>)}
-            {ligneTexte(f.q, f.etapes[0])}
-            <span style={{fontSize:17,color:C.muted}}>›</span>
-          </button>))}</div> : null;
-        const blocActions = actionsGs.length ? <div data-recherche-groupe="action" data-recherche-n={actionsGs.length}>{entete('Actions', null, 'action')}{actionsGs.map(ligneAction)}</div> : null;
-        // (26 nov., Julien : « c'est moche ») Les actions d'UN N° : des tuiles (icône + verbe court) — le nom complet reste
-        // celui que lit le lecteur d'écran ; mêmes attributs, même geste (`lancerActionRecherche`) que la ligne.
-        const COURT_NUM = { 'baisser-prix': 'loupe.act.baisser', 'republier-num': 'loupe.act.republier', 'partout-num': 'loupe.act.partout', 'stock-num': 'loupe.act.stock', 'vente-main-num': 'loupe.act.venteMain', 'ouvrir-num': 'loupe.act.ouvrir' };
-        const tuileAction = (a) => { const plein = a.cle ? tr(a.cle, { n: String(a.num || '') }) : a.libelle; return (
-          <button key={'action-' + a.id + (a.num || '')} type="button" className="vrm-recherche-ligne vrm-loupe-tuile" onClick={()=>lancerActionRecherche(a, qBrut)} data-recherche-resultat="action" data-recherche-action={a.id} data-recherche-num={a.num || undefined} aria-label={plein}>
-            <span className="vrm-loupe-tuile-ico" aria-hidden="true"><Icon name={a.icone} size={19}/></span>
-            <span className="vrm-loupe-tuile-mot" aria-hidden="true">{COURT_NUM[a.id] ? tr(COURT_NUM[a.id]) : plein}</span>
-          </button>); };
-        const blocActionsNum = actionsGs.length ? <div data-recherche-groupe="action" data-recherche-n={actionsGs.length}>{entete('Actions', null, 'action')}<div className="vrm-loupe-tuiles">{actionsGs.map(tuileAction)}</div></div> : null;
-        // (14 nov., chantier 92) LA PHRASE (src/recherchePhrase.js) : « nike 42 pas vendue depuis 2 mois », « colis mondial
-        // relay demain ». Des FILTRES en capsules (on les change ou on les retire), appliqués à ce que la loupe a LU :
-        // paires et annonces (l'index), ventes et achats (l'index), colis à retirer (la publication de Colis,
-        // `vrm_colis_retirer`, relue par la même règle que le widget). Rien de deviné : un filtre sans sens pour un type
-        // l'écarte, une valeur pas lue est comptée « pas lue ».
-        const phraseGs = q && !estNumQ ? memoSur('gs-phrase', [qBrut], () => { const a = analyserPhrase(qBrut, { maintenant: Date.now() }); return estPhrase(a) ? a : null; }) : null;
-        let blocPhrase = null, nPhrase = 0;
-        if (phraseGs) {
-          const quoiF = phraseGs.filtres.find((f) => f.k === 'quoi');
-          const veut = (typ) => !quoiF || quoiF.v === typ;
-          const centimesEnEuros = (e) => (e.montants && e.montants.length ? e.montants[0] / 100 : null);
-          const tailleTitre = (s) => { const m = /(?:taille|size|talla|taglia|gr(?:ö|o)(?:ß|ss)e|eu|t)\s?\.?\s?(\d{2}(?:[.,]5)?)\b/i.exec(String(s || '')); return m ? m[1] : null; };
-          const ageDe = (d) => { const ms = Date.parse(d || ''); return Number.isFinite(ms) ? Math.floor((Date.now() - ms) / 86400000) : null; };
-          const ents = (idx && idx.entrees) || [];
-          const pasSuTous = {};
-          // Un type n'est cherché que si CHAQUE filtre y a un sens (« vendue hier » ne ramène pas les achats d'hier) ;
-          // un filtre « pas ici » est celui qui n'a de sens pour AUCUN type cherché.
-          let sansSens = null;
-          const passe = (liste, opts) => {
-            const hors = phraseGs.filtres.filter((f) => f.k !== 'quoi' && !filtreApplicablePhrase(f, opts)).map((f) => f.id);
-            sansSens = sansSens == null ? new Set(hors) : new Set([...sansSens].filter((x) => hors.includes(x)));
-            if (hors.length) return [];
-            const r = filtrerPhrase(liste, phraseGs.filtres, opts); Object.entries(r.pasSu).forEach(([k, v]) => { pasSuTous[k] = (pasSuTous[k] || 0) + v; }); return r.liste; };
-          const paires = veut('annonce') ? passe(ents.filter((e) => e.type === 'paire' || e.type === 'annonce'), { quoi: 'annonce', etats: ['en-ligne'], acces: {
-            titre: (e) => e.titre, marque: (e) => (e.a && e.a.brand) || (e.f && e.f.brand) || null, taille: (e) => (e.a && e.a.size) || (e.f && e.f.size) || tailleTitre(e.titre),
-            numero: (e) => e.numero || '', prix: (e) => { const p = e.a ? e.a.price : e.f ? e.f.price : null; const v = Number(String(p && typeof p === 'object' ? p.amount : p ?? '').replace(',', '.')); return p == null || p === '' || !isFinite(v) ? null : v; },
-            etat: (e) => (e.enLigne === true ? 'en-ligne' : e.enLigne === false ? 'hors-ligne' : null) } }) : [];
-          const ventesP = veut('vente') ? passe(ents.filter((e) => e.type === 'vente'), { quoi: 'vente', etats: ['vendue'], acces: {
-            titre: (e) => e.titre, taille: (e) => tailleTitre(e.titre), numero: (e) => e.numero || '', prix: centimesEnEuros, etat: () => 'vendue',
-            age: (e) => ageDe(e.date), jour: (e) => (e.date ? jourParisPhrase(Date.parse(e.date)) : null) } }) : [];
-          const achatsP = veut('achat') ? passe(ents.filter((e) => e.type === 'achat'), { quoi: 'achat', etats: [], acces: {
-            titre: (e) => e.titre, taille: (e) => tailleTitre(e.titre), prix: centimesEnEuros, age: (e) => ageDe(e.date), jour: (e) => (e.date ? jourParisPhrase(Date.parse(e.date)) : null) } }) : [];
-          // Les colis à retirer : la liste PUBLIÉE par l'écran Colis (§11 : un propriétaire, les autres consomment).
-          const pubR = load('vrm_colis_retirer', null);
-          const lusColis = pubR ? retirerPubliePhrase(pubR, Date.now()) : null;
-          const colisP = veut('colis') && lusColis ? passe(lusColis.liste.map((c, i) => ({ ...c, _i: i })), { quoi: 'colis', etats: ['a-retirer'], acces: {
-            titre: (c) => c.nom || '', transporteur: (c) => c.transporteur || null, etat: () => 'a-retirer', jour: (c) => c.limite || null } }) : [];
-          // (16 nov., lot ecrans-restes) Les colis À EXPÉDIER et leur date limite : la liste publiée par Ventes « À expédier »
-          // (`vrm_colis_aposter.liste`, la règle de Colis `limiteExpedition`), crue si elle a moins de 12 h — sinon « pas su ».
-          const pubE = load('vrm_colis_aposter', null);
-          const lusEnv = pubE && Array.isArray(pubE.liste) && publicationColisFraiche(pubE) ? pubE.liste : null;
-          const colisE = veut('colis') && lusEnv ? passe(lusEnv.map((c, i) => ({ ...c, _i: i })), { quoi: 'colis', etats: ['a-expedier'], acces: {
-            titre: (c) => c.nom || '', numero: (c) => c.num || '', etat: () => 'a-expedier', jour: (c) => c.jour || null } }) : [];
-          const MAXP = 8;
-          nPhrase = paires.length + ventesP.length + achatsP.length + colisP.length + colisE.length;
-          const lignesEnvoyer = colisE.slice(0, MAXP).map((c) => (
-            <button key={'phrase-env-' + c._i} type="button" className="vrm-recherche-ligne" data-recherche-resultat="phrase-colis-envoyer" data-phrase-limite={c.jour || ''} data-phrase-num={c.num || undefined}
-              onClick={() => ouvrir({ e: { type: 'colis', c: { sens: 'aenvoyer' } }, par: 'phrase' }, 'colis')} style={styleLigne}>
-              {thumb(null, <Icon name="box" size={18} style={{color:C.muted}}/>)}
-              {ligneTexte((c.num ? `N°${c.num} · ` : '') + (c.nom || tr('er.phrase.colisSansTitre')), c.jour ? tr(c.estimee ? 'er.phrase.limiteEstimee' : 'er.phrase.limite', { d: jourCourt(c.jour + 'T12:00:00') }) : '')}
-              <span style={{fontSize:17,color:C.muted}}>›</span>
-            </button>));
-          const lignesColis = colisP.slice(0, MAXP).map((c) => (
-            <button key={'phrase-colis-' + c._i} type="button" className="vrm-recherche-ligne" data-recherche-resultat="phrase-colis" data-phrase-colis={c.transporteur || ''} data-phrase-limite={c.limite || ''}
-              onClick={() => ouvrir({ e: { type: 'colis', c: { sens: 'entrant' } }, par: 'phrase' }, 'colis')} style={styleLigne}>
-              {thumb(null, <LogoTransporteur cle={carrierKey(c.transporteur || '')} taille={26} repli={<Icon name="box" size={18} style={{color:C.muted}}/>}/>)}
-              {ligneTexte(c.nom || tr('listes.phrase.colisNom', { t: NOM_TRANSPORTEUR_PHRASE[c.transporteur] || c.transporteur || '' }).trim(), [NOM_TRANSPORTEUR_PHRASE[c.transporteur] || c.transporteur || '', c.limite ? tr('listes.phrase.colisLimite', { d: jourCourt(c.limite + 'T12:00:00') }) : ''].filter(Boolean).join(' · '))}
-              <span style={{fontSize:17,color:C.muted}}>›</span>
-            </button>));
-          const sous = (cleT, liste, type) => liste.length ? <div data-recherche-phrase-type={type} data-recherche-n={liste.length}>{entete(cleT, liste.length, 'phrase-' + type)}{liste.slice(0, MAXP).map((e, i) => ligne({ e, par: 'phrase', exact: false, valeur: '' }, e.type, i))}</div> : null;
-          blocPhrase = (
-            <div data-recherche-groupe="phrase" data-recherche-n={nPhrase}>
-              {entete(tr('listes.phrase.loupe'), null, 'phrase')}
-              <CapsulesPhrase analyse={phraseGs} q={qBrut} onQ={(v) => setGsQ(v)} resultat={{ ignores: [...(sansSens || [])], pasSu: pasSuTous, n: nPhrase }} motTotal="trouves"/>
-              {sous(motsVendeur().Noms, paires, 'paire')}
-              {sous(tr('listes.phrase.quoi.vente'), ventesP, 'vente')}
-              {sous(tr('listes.phrase.quoi.achat'), achatsP, 'achat')}
-              {veut('colis') && (phraseGs.filtres.some((f) => f.k === 'transporteur' || (f.k === 'etat' && f.v === 'a-retirer')) || quoiF) && !lusColis ? <div data-phrase-colis-pas-su="" style={{fontSize:12,color:C.muted,padding:'4px 2px'}}>{tr('listes.phrase.colisPasSu')}</div> : null}
-              {colisP.length ? <div data-recherche-phrase-type="colis" data-recherche-n={colisP.length}>{entete(tr('listes.phrase.loupeColis'), colisP.length, 'phrase-colis')}{lignesColis}</div> : null}
-              {veut('colis') && phraseGs.filtres.some((f) => f.k === 'etat' && f.v === 'a-expedier') && !lusEnv ? <div data-phrase-envoyer-pas-su="" style={{fontSize:12,color:C.muted,padding:'4px 2px'}}>{tr('er.phrase.envoyerPasSu')}</div> : null}
-              {colisE.length ? <div data-recherche-phrase-type="colis-envoyer" data-recherche-n={colisE.length}>{entete(tr('er.phrase.aEnvoyer'), colisE.length, 'phrase-colis-envoyer')}{lignesEnvoyer}</div> : null}
-            </div>);
-        }
-        return (
-        <div className="vrm-global-search vrm-recherche-panneau" id="vrm-recherche-resultats" data-recherche-panneau="" data-recherche-q={q} data-recherche-pret={gsData ? '1' : '0'} role="region" aria-label="Résultats de la recherche"
-          style={ordi?{background:C.bg,borderColor:C.border}:{top:hautRecherche,background:C.bg,borderColor:C.border}} onMouseDown={e=>{ if(e.target===e.currentTarget) e.preventDefault(); }} onKeyDown={clavierPanneau}>
-          <FermeAuRetour fermer={()=>setGsOpen(false)}/>
-          <div className="vrm-recherche-corps">
-            {!q && <div data-recherche-vide="">
-              {!streamOn && gsRecents.length > 0 && <div data-recherche-recents="">
-                <div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>{entete('Récentes', null, 'recents')}<button type="button" className="vrm-lien-action" data-recherche-oublier="" onClick={()=>setGsRecents(oublierRecents())} style={{minHeight:44,border:0,background:'transparent',color:C.muted,fontFamily:'inherit',fontSize:12,cursor:'pointer'}}>Effacer</button></div>
-                <div style={{display:'flex',flexWrap:'wrap',gap:6}}>{gsRecents.map(t=><button key={t} type="button" data-recherche-recent={t} onClick={()=>{ setGsQ(t); try{ gsChampRef.current&&gsChampRef.current.focus({preventScroll:true}); }catch(_){} }}
-                  style={{minHeight:44,display:'inline-flex',alignItems:'center',gap:6,padding:'0 12px',border:`1px solid ${C.border}`,borderRadius:999,background:C.card,color:C.text,fontFamily:'inherit',fontSize:13,cursor:'pointer',maxWidth:'100%',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}><Icon name="clock" size={14} style={{color:C.muted}}/>{t}</button>)}</div>
-              </div>}
-              {sugg && sugg.colis.length > 0 && <div data-recherche-suggestions="colis">{entete('Colis à retirer', null, 'sugg-colis')}{sugg.colis.map((r,i)=>ligne(r,'colis',i))}</div>}
-              {sugg && sugg.ventes.length > 0 && <div data-recherche-suggestions="ventes">{entete('Dernières ventes', null, 'sugg-ventes')}{sugg.ventes.map((r,i)=>ligne(r,'vente',i))}</div>}
-              {blocActions}
-              {/* (9 nov.) L'état vide UTILE : ce qu'on peut taper, et le clavier (ordinateur). */}
-              <div data-recherche-aide="" style={{padding:'12px 2px 4px',color:C.muted,fontSize:12,lineHeight:1.5}}>N°, pseudo, suivi, commande, code de retrait, montant ou titre.{ordi ? ' ↑ ↓ pour choisir, Entrée pour ouvrir, Échap pour fermer.' : ''}</div>
-            </div>}
-            {/* (11 nov., parler à la loupe) J'écoute / ce qui est entendu en direct / l'erreur dite (micro refusé), et le « Pourquoi ? ». */}
-            <LigneVoix canal="loupe" Pourquoi={Pourquoi} couleur={C.muted} mobile={!ordi} vide={!q}/>
-            {q && compris && compris.genres.length > 0 && <div data-recherche-compris={compris.genres.join(' ')} style={{padding:'8px 2px 0',color:C.muted,fontSize:12,lineHeight:1.4}}>Je cherche {compris.genres.map(g=>GENRES_REQUETE[g]).filter(Boolean).join(', ')}.</div>}
-            {nonLues.length > 0 && <div data-recherche-non-lu={idx.nonLues.join(' ')} data-recherche-non-lu-encours={gsData ? '0' : '1'} style={{padding:'6px 2px 0',color:C.muted,fontSize:12,lineHeight:1.4}}>{nonLues}</div>}
-            {q && blocPhrase}
-            {q && blocExactes}
-            {aucuneIdentite && <div data-recherche-aucune-identite="" style={{padding:'10px 2px 0',color:C.text,fontSize:13,lineHeight:1.45}}>{tr('rech.code.aucun', { q: qBrut.trim() })}</div>}
-            {q && !estNumQ && <LigneCouleurLoupe q={qBrut} onOuvrir={(f)=>{ setGsOpen(false); ouvrirAtelier('couleur', { famille: f }); }}/>}
-            {q && !estNumQ && blocActions}
-            {q && blocAide}
-            {q && total===0 && !aucuneIdentite && !nPhrase && !estNumQ && !actionsGs.length && !fichesGs.length && !(mails && mails.liste === undefined) && <div data-recherche-rien="" style={{padding:'14px 12px',textAlign:'left',color:C.muted,fontSize:13,lineHeight:1.45}}>{gsData?<>Aucun résultat pour « {qBrut.trim()} ».<br/>Essaie un N° (« B125 »), un pseudo, un suivi ou deux mots.</>:'Je lis tes ventes, achats et colis…'}</div>}
-            {q && estNumQ && exacteNumero && <div data-recherche-exacte-numero="" style={{padding:'8px 2px 0',fontSize:12,color:C.muted,lineHeight:1.4}}>Correspondance exacte · trouvé par son N° — pas par ressemblance.</div>}
-            {q && estNumQ && <ToutSurLeNumero q={qBrut} numData={numData} comptes={vintedAccounts} onNav={(tab,cible)=>{ setGsOpen(false); if(cible) poserCible(cible, redirigerOnglet(tab, null, ONGLETS_DEPLACES).tab); setTab(tab); }} onFiche={(n)=>{ ficheDeLoupe.current=String(n); setFicheNum(String(n)); }} onChercher={(n)=>setGsQ(String(n))} onStock={(n)=>{ setGsOpen(false); setGarageLocate(String(n)); DEMANDE_STOCK_CHERCHE.nums=[String(n)]; DEMANDE_STOCK_CHERCHE.at=Date.now(); setTab('garage'); }}/>}
-            {q && estNumQ && blocActionsNum}
-            {/* Les résultats, groupés par type : chaque ligne dit PAR QUOI elle a été trouvée et
-                ouvre SON objet par son identité. 50 paires au même titre = 50 lignes (« Voir les N autres »). */}
-            {q && GROUPES.map(([type,lib])=>{ const liste = groupe(type); if (!liste.length) return null; const n = totalDe(type);
-              return (<div key={type} data-recherche-groupe={type} data-recherche-n={liste.length} data-recherche-total={n}>
-                {entete(lib, n, type)}
-                {liste.map((r,i)=>ligne(r,r.e.type,i))}
-                {plus(type, n - liste.length)}
-              </div>); })}
-            {q && mails && (mails.liste === undefined
-              ? <div data-recherche-groupe-attente="email" style={{padding:'10px 12px',color:C.muted,fontSize:12}}>Je cherche dans tes e-mails…</div>
-              : mails.liste === null
-                ? <div data-recherche-mails-ko="" style={{padding:'10px 12px',color:C.muted,fontSize:12}}>E-mails : la recherche n’a pas répondu — rien n’est perdu, réessaie dans un instant.</div>
-                : listeMails.length ? <div data-recherche-groupe="email" data-recherche-n={listeMails.length}>
-                    {entete('E-mails', mails.suite ? `${listeMails.length}+` : listeMails.length, 'email')}
-                    {listeMails.map(ligneMail)}
-                    {mails.suite ? <button type="button" className="vrm-lien-action" data-recherche-plus="email" onClick={()=>{ setGsOpen(false); setTab('emails'); }} style={{minHeight:44,width:'100%',border:0,background:'transparent',color:C.accentTexte,fontFamily:'inherit',fontSize:13,fontWeight:600,cursor:'pointer',textAlign:'left',padding:'0 10px'}}>Tous les e-mails…</button> : null}
-                  </div> : null)}
-          </div>
-        </div>
-        );
-      }}/></GardeEcran>;
+  // (2 déc., budget-demarrage) Le morceau de la loupe arrive à l'ouverture : un garde-fou AUTOUR de lui aussi (un morceau qui ne
+  // se charge pas tombe dans la feuille, qu'on ferme, jamais dans la coque) ; le sien reste dedans (src/ecrans/PanneauRecherche.jsx).
+  const panneauRecherche = !gsOpen ? null : <GardeEcran nom="recherche" feuille onFermer={fermerRecherche}><PanneauRecherche gsOpen={gsOpen} fermerRecherche={fermerRecherche} vintedAccounts={vintedAccounts} gsData={gsData} numData={numData} invoices={invoices} garageGrid={garageGrid} setGsRecents={setGsRecents} setGsOpen={setGsOpen} setFicheNum={setFicheNum} setGarageLocate={setGarageLocate} setTab={setTab} subVoulue={subVoulue} collerOuvrir={collerOuvrir} ficheDeLoupe={ficheDeLoupe} lancerActionRecherche={lancerActionRecherche} setGsQ={setGsQ} ordi={ordi} hautRecherche={hautRecherche} clavierPanneau={clavierPanneau} streamOn={streamOn} gsRecents={gsRecents} gsChampRef={gsChampRef}/></GardeEcran>;
   // Le champ lui-même : sur ordinateur dans la barre du haut (toujours là, on
   // tape dedans), sur téléphone dans l'en-tête (la loupe l'ouvre, le clavier
   // monte sans changer d'écran). Échap ou un toucher dehors referme ; la page
@@ -36584,7 +35885,7 @@ function AppCoeur() {
   // Au téléphone, un APPUI LONG sur la loupe ouvre la recherche et écoute (le même canal
   // « loupe » que le micro : re-toucher arrête). Sans reconnaissance : l'appui long ne fait rien de plus.
   const erreurVoixLoupe = () => { setGsOpen(true); };
-  const dicterLoupe = () => ecouter({ canal: 'loupe', onDirect: (t, fini) => { if (!fini) directRecherche(t); }, onFinal: dicterRecherche, onErreur: erreurVoixLoupe });
+  const dicterLoupe = () => alignerLangueVoix() || ecouter({ canal: 'loupe', onDirect: (t, fini) => { if (!fini) directRecherche(t); }, onFinal: dicterRecherche, onErreur: erreurVoixLoupe });
   const micLoupe = <MicDictee nu canal="loupe" titre="Chercher à la voix" onDirect={directRecherche} onText={dicterRecherche} onErreur={erreurVoixLoupe}/>;
   const champRecherche = (mobile) => <RechercheVivante rendre={(fil)=>(
     <input ref={gsChampRef} type="search" className="vrm-recherche-champ" data-recherche-champ="" enterKeyHint="search" autoComplete="off" spellCheck={false}
@@ -36968,15 +36269,25 @@ function AppCoeur() {
             <Icon name="scan" size={21}/>
             <span className="n-laterale-outil-mot" aria-hidden="true">{tr('scan.u.bouton')}</span>
           </button>
+          {/* (1er déc., lot aide-question) « Une question ? » à l'ordinateur : un outil du pied de la colonne (la colonne ne s'allonge pas). */}
+          <button className="vrm-hbtn" type="button" data-question-ouvrir="" aria-label={tr('question.court') + ' — ' + tr('question.titre')} title={tr('question.titre')} onClick={() => ouvrirQuestion({ ecran: tab })}>
+            <Icon name="help" size={21}/>
+            <span className="n-laterale-outil-mot" aria-hidden="true">{tr('question.court')}</span>
+          </button>
         </>}/> : null}
       <PastillePresentation/>
       {/* (20 nov., Julien : « même les écrans de chargement sont atroces ») Plus de barre bleue de progression en haut : elle
           restait à 80 % tant qu'UNE lecture traînait (4G) et faisait « site web ». Le compteur `onBusy` reste (diagnostic). */}
       <Toaster/>
       {AUTH.user && <PopEvenements Icon={Icon} photoDe={photoEvenement}/>}
+      {/* (1er déc., lot ou-est-la-paire) « Où est-elle ? » : le N° et sa place (meuble, rangée, case) en très grand, ouverte d'un
+          toucher (pop-up d'une vente, ligne, fiche) ; « Voir dans le Stock » = la surbrillance du Stock sur CE N° (`locate`). */}
+      {AUTH.user && <OuEstLaPaireHote Icon={Icon} Photo={PhotoVinted} cle={cleNum} lire={lireOuEst}
+        onStock={(n)=>{ setGarageLocate(String(n)); DEMANDE_STOCK_CHERCHE.nums=[String(n)]; DEMANDE_STOCK_CHERCHE.at=Date.now(); setTab('garage'); }}/>}
       {AUTH.user && <GaleriePopsCoque/>}
       {/* (11 nov., lot centre-aide) L'aide ouverte depuis la loupe. Rien ne s'ouvre seul. */}
       <CentreAide/>
+      <UneQuestionHote/>
       <PiluleAnnulerCoque/>
       {/* (19 nov.) « Relier mes annonces » : LE parcours, ouvert par chaque entrée (rangées des sites, Annonces → Outils, la fiche, « même photo »). */}
       {AUTH.user && <LiaisonCoque/>}
@@ -37085,9 +36396,11 @@ function AppCoeur() {
         {/* (19 nov.) Un écran natif porte sa recherche dans sa liste : pas de barre du haut d'avant au-dessus de lui. */}
         {/* (20 nov.) Ventes en tableau : sa recherche est dans sa barre d'outils (une seule recherche) ; ⌘K garde le panneau ci-dessous. */}
         {ordi && !troisVolets && tab !== 'ventes' && tab !== 'journee' && <BarreHaut champ={null} ronds={<RondsBarreHaut onChercher={ouvrirRecherche} sansLoupe={ECRANS_AVEC_RECHERCHE.has(tab)}/>} poserSlot={setSlotBarre}/>}
+        {/* (1er déc., recherche vocale) Le micro ({micLoupe}) est dans CE champ : c'est la seule recherche montée à l'ordinateur
+            (`champRechercheOrdi` n'est rendu nulle part) — sans lui, Chrome ordinateur n'avait plus de recherche à la voix. */}
         {/* (19 nov., intégration) Trois volets (Ventes, Annonces natifs) : pas de barre du haut, mais la recherche (⌘K, « / »,
             « Tout sur le N° ») s'ouvre quand même — son panneau, gardé comme une feuille (banc garde-ecrans P5 à 1512). */}
-        {ordi && gsOpen ? <div className="vrm-recherche vrm-recherche-volets" data-recherche-zone="" data-recherche-ouverte="1" style={{ position: 'fixed', top: 12, left: 'calc(var(--n-l-laterale, 240px) + 24px)', right: 24, zIndex: 18500 }}><label className="vrm-barre-recherche" data-barre-recherche=""><Icon name="search" size={18}/>{champRecherche(false)}<BoutonScanRecherche/></label>{panneauRecherche}</div> : null}
+        {ordi && gsOpen ? <div className="vrm-recherche vrm-recherche-volets" data-recherche-zone="" data-recherche-ouverte="1" style={{ position: 'fixed', top: 12, left: 'calc(var(--n-l-laterale, 240px) + 24px)', right: 24, zIndex: 18500 }}><label className="vrm-barre-recherche" data-barre-recherche=""><Icon name="search" size={18}/>{champRecherche(false)}{micLoupe}<BoutonScanRecherche/></label>{panneauRecherche}</div> : null}
         <RepriseRetenue tab={tab} compteChoisi={!!compteSel&&compteSel!=='*'} effacerCompte={()=>setCompteSel('')}/>
         <BarreHautSlot.Provider value={ordi ? slotBarre : null}>
         <CibleNotif tab={tab} sub={platSub}/>
@@ -37413,7 +36726,10 @@ function AppCoeur() {
         {/* (30 nov., décision de Julien « ok fais tout ») LES ALERTES DE TÊTE, EN UNE LIGNE fixe « N choses à régler › » (toujours à la même
             place, « Tout va bien » sinon) ; chaque alerte, inchangée, est dans la feuille qu'elle ouvre (src/aujourdhui/AlertesGroupees.jsx).
             Avant, chacune arrivait après l'écran et le poussait vers le bas. */}
-        {tab==='journee'&&<GardeEcran nom="journee:alertes"><LigneAlertes Icon={Icon}/></GardeEcran>}
+        {/* (1er déc., lot debutant-1) À l'ordinateur, la ligne vit SOUS le titre d'Aujourd'hui (src/natif/ecrans/Aujourdhui.jsx) : ici, il passait au-dessus. */}
+        {/* (2 déc., main-vert) … sauf quand Aujourd'hui n'est pas l'écran natif (DOM d'avant le 17 nov., échafaudage des bancs,
+            src/designV2/reglage.js) : sans cette ligne, l'ordinateur n'avait plus « N choses à régler » du tout (banc tout-va-bien-sondes). */}
+        {tab==='journee'&&(!ordi||!designV2App)&&<GardeEcran nom="journee:alertes"><LigneAlertes Icon={Icon}/></GardeEcran>}
         {tab==='journee'&&!baseKO&&<GardeEcran nom="journee:moderation"><AlerteGroupee cle="moderation"><Suspense fallback={null}><AlerteModeration comptes={vintedAccounts}/></Suspense></AlerteGroupee></GardeEcran>}
         {tab==='journee'&&<GardeEcran nom="journee:forme"><AlerteGroupee cle="forme"><Suspense fallback={null}><AlerteFormeVinted/></Suspense></AlerteGroupee></GardeEcran>}
         {/* (24 nov.) UNE ligne quand une connexion de l'extension demande un geste (extension ancienne, compte pas relu, vérification) ; rien sinon. */}
@@ -37444,6 +36760,13 @@ function AppCoeur() {
             ailleurs. Les écrans détaillés restent aussi joignables seuls (menu
             « Dans Vinted »), donc rien n'est perdu (§4.11). */}
         {tab==='ventes'&&!baseKO&&carteConnexionEbayVisible(comptesEbay)&&<GardeEcran nom="ventes:connexion-ebay"><CarteConnexionEbay lire={lireStatutEbayCarte} onReconnecter={allerComptesEbay} onReessayer={reessayerLectureEbay}/></GardeEcran>}
+        {/* (1er déc., lot sonde-captures) « Rien lu » ne vaut pas « rien » : un compte relié dont les ventes (achats, porte-monnaie,
+            messages) n'ont pas encore été lues, ou une lecture que la sonde du serveur dit en panne pour TOUS (src/etatLecture.js),
+            se DIT en une ligne au-dessus de l'écran — jamais une liste vide présentée comme sue. */}
+        {['ventes','achats','compta','messages'].includes(tab) && !baseKO && accountsLoaded && Array.isArray(vintedAccounts) && vintedAccounts.length
+          ? <GardeEcran nom="etat-lecture"><EtatLecture ecran={tab} lire={(q)=>lireTout(q,{ strict: true }).catch(()=>null)}
+              comptes={(()=>{ const masques=new Set((load('vinted_accounts_hidden',[])||[]).map(String)); return vintedAccounts.filter(a=>a && !compteEcarteChoix(a.vinted_user_id, masques, panelOffCoque)).map(a=>({ uid: String(a.vinted_user_id), nom: (accountLabels && accountLabels[a.vinted_user_id]) || a.login || '' })); })()}/></GardeEcran>
+          : null}
         {tab==='ventes'&&<GardeEcran nom="ventes">{rendreTache('ventes')}</GardeEcran>}
         {/* (19 nov., Annonces à égalité — Julien : « tout doit être comme Vinted […] sur chaque application ») UNE liste pour
             tous les sites (src/ecrans/AnnoncesEgalite.jsx, design natif). L'écran Annonces Vinted d'hier reste MONTÉ, caché : il
@@ -37494,11 +36817,11 @@ function AppCoeur() {
             l'accompagnement animé. Une demande venue d'ailleurs (`DEMANDE_ADRESSES`) l'ouvre directement. */}
         {/* (21 nov., onglets-menu) L'écran « Menu » : la 5ᵉ place de la barre du bas (téléphone). */}
         {tab==='menu'&&<GardeEcran nom="menu"><EcranMenu tab={tab} setTab={setTab} badges={badgesStables} sites={sitesPresents} entreprise={entreprise} streamVisible={!!reglesStream.bouton} sombre={dark} basculerSombre={toggleDark} etats={<span className="vrm-hdr-sync" style={{position:'relative',display:'inline-flex'}}><BoutonSync ouvert={syncOuvert} onBasculer={()=>setSyncOuvert(v=>!v)}/>{syncOuvert && <GardeEcran nom="sync" feuille onFermer={()=>setSyncOuvert(false)}><PanneauSync onFermer={()=>setSyncOuvert(false)} onReglages={()=>{ setSyncOuvert(false); setTab('settings'); }}/></GardeEcran>}</span>}/></GardeEcran>}
-        {tab==='extension'&&<GardeEcran nom="extension"><Suspense fallback={<Squelette ecran="extension"/>}><EcranExtension comptesVinted={!accountsLoaded ? undefined : baseKO ? [] : vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})}/></Suspense></GardeEcran>}
+        {tab==='extension'&&<GardeEcran nom="extension"><Suspense fallback={<Squelette ecran="extension"/>}><EcranExtension onNav={setTab} comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})}/></Suspense></GardeEcran>}
         {tab==='connexions'&&<GardeEcran nom="connexions"><Suspense fallback={<Squelette ecran="connexions"/>}><EcranConnexions comptesVinted={!accountsLoaded ? undefined : baseKO ? [] : vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})}/></Suspense></GardeEcran>}
         {tab==='parrainage'&&<GardeEcran nom="parrainage"><Suspense fallback={<Squelette ecran="parrainage"/>}><EcranParrainage/></Suspense></GardeEcran>}
         {tab==='serveur'&&<GardeEcran nom="serveur"><Suspense fallback={<Squelette ecran="serveur"/>}><EcranServeur onNav={setTab}/></Suspense></GardeEcran>}
-        {tab==='adistance'&&<GardeEcran nom="adistance"><Suspense fallback={<Squelette ecran="adistance"/>}><EcranADistance comptesVinted={!accountsLoaded ? undefined : baseKO ? [] : vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})} onNav={setTab}/></Suspense></GardeEcran>}
+        {tab==='adistance'&&<GardeEcran nom="adistance"><Suspense fallback={<Squelette ecran="adistance"/>}><EcranADistance comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} setComptesVinted={setVintedAccounts} baseKO={baseKO} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})} onNav={setTab}/></Suspense></GardeEcran>}
         {tab==='emails'&&<div data-espace="autres" style={{display:'contents'}}><GardeEcran nom="emails"><Suspense fallback={<Squelette ecran="emails"/>}><EcranEmails comptes={vintedAccounts} headers={sbAuth} delies={load('vrm_recus_delies',{})||{}} FermeAuRetour={FermeAuRetour} photoDe={photoEmailParTx}
           ecrireLus={(g)=>ecrireEmailsLus(g,{url:SUPABASE_URL,entetes:sbAuth,avecOwner:withOwner,owner:AUTH.user&&AUTH.user.id,cloisonne:CLOISONNE})}
           vueInitiale={DEMANDE_ADRESSES.on?'relier':'boite'}
@@ -37517,7 +36840,8 @@ function AppCoeur() {
         {(()=>{ const map={cat_annonces:'annonces',cat_ventes:'ventes',litiges:'litiges'}; return map[tab] ? <GardeEcran nom={tab} resetKey={platSub}><Comptabilite key={tab} accounts={vintedAccounts} only={map[tab]} liveStats={liveStatsVus} accountsReady={accountsLoaded} baseKO={baseKO} onNav={setTab} garageGrid={garageGrid} onLocate={(n)=>{setGarageLocate(String(n));setTab('garage');}} onStore={(n)=>{setGaragePlace(String(n));setTab('garage');}} onFreeNum={freeGarageNum}
           sitesPresents={tab==='litiges'?sitesPresents:null}/></GardeEcran> : null; })()}
         {/* (11 nov., lot DJ3) Les OUTILS de retrait (`retraitsOutils`) sont montés sous « À retirer », en tête d'Achats (`rendreColisSection`). */}
-        {tab==='vintedaccounts'&&<GardeEcran nom="vintedaccounts"><VintedAccounts accounts={vintedAccounts} setAccounts={setVintedAccounts} baseKO={baseKO} onRetour={()=>setTab('settings')}/></GardeEcran>}
+        {/* (1er déc., brancher-vrm) « Comptes liés » est fondu dans « Mes comptes » : l'ancienne route mène au MÊME écran (aucun lien mort). */}
+        {tab==='vintedaccounts'&&<GardeEcran nom="vintedaccounts"><Suspense fallback={<Squelette ecran="adistance"/>}><EcranADistance comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} setComptesVinted={setVintedAccounts} baseKO={baseKO} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})} onNav={setTab}/></Suspense></GardeEcran>}
         </AttenteEcran>
         </EcransGardes>
         </>)}
@@ -37600,7 +36924,7 @@ function AppCoeur() {
   );
 }
 // ⟦démarrage léger⟧ emprunts des écrans à la demande
-export { poserPrixMiniLigne, creerArticleEnAttente, modifierArticleEnAttente, reprendreAnnoncesEnAttente, ACHATS_MASQUES, ACTIONS_REPUB, ARegler, AUTH, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTINGS_ETAT, AchatsTableau, AideEcran, ApercuAvantImpression, Avancement, BENEF_CHAMPS, BarreHautSlot, BlocARetirerAilleurs, BlocBarrerVc, BlocCodesHorsLigne, BlocComptesMuets, BlocInventaireHorsLigne, Bouton, BoutonBordereau, BoutonImprimerVc, BoutonToutGenerer, BulleConv, C, CARRIERS, CARTOUCHES, CLES_PREPAREES, CLE_ACCT_OUBLIS, CLE_A_ECRIRE, CLE_INDEX_ARRIVEE, CLOISONNE, COLIS_DEJA_BOUGE, CYCLE_DECISIONS, CacheSiV2, CarteColisVc, CarteNumerosAEcrire, CarteStatsApp, CompteVente, CoutAchatVente, DEFAULT_QUICK_REPLIES, DEMANDE_ACTION_ANNONCES, DEMANDE_DECLARATION, DEMANDE_EBAY_CIBLE, DEMANDE_EBAY_MSG, DEMANDE_EBAY_PAIRE, DEMANDE_LBC_FICHE, DEMANDE_PERIODE_VENTES, DEMANDE_REPUB_MAIN, DEMANDE_SAISIE_PRIX, DEMANDE_SEMAINE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, DEMANDE_VC_PAIRE, DEMANDE_VUE, DEPS_FACTURE, ENLIGNE_FRAIS_MS, ENTREPRISE_VIDE, EQUIPE_NON_INSTALLE_AIDE, EQUIPE_NON_INSTALLE_GESTE_AIDE, ETAPES_REPUB, EXT_ATTENDUE, EXT_CAPACITES, EbayAchats, EbayActionCompte, EbayMessages, FURN_TYPES, FermeAuRetour, FeuilleCreerVinted, FeuilleFusionLazy, FeuilleRecuAchat, FicheConvVolet, FilsTous, FraicheurAnnonces, GESTES_RAPPEL, GardeEcranAllume, GuideDemarrageApp, INV_STATUS, Icon, InfosPaireFeuilleP, JOURNAL_REPUB, JourneePersoSetting, LBC_ORANGE, LBC_VC_COLIS_FAIT_RETIRE, LigneConv, LignePanne, LigneRelais, LigneSansDate, LigneVenteCompacte, LiveStatsCarte, MAG_FUSIONS, MAIL_QUOTA, MP_PLACES, MULTI_USER, MicDictee, Montant, NAV, NOM_RECU_ACHAT, NUMEROS_PERIMES_IMPRESSION, NUM_A_VERIFIER_ANNULE, NUM_OK, NotePaireCoque, ONGLETS_COLIS_HL, ONGLETS_DEPLACES, OUTILS_AUJOURDHUI, OngletManque, Operations, PARRAIN_DU_LIEN, PARTENAIRE_DU_LIEN, PROFIL_VENDEUR, PeriodePicker, PhotoArticleAgrandissable, PhotoVente, PhotoVinted, PhraseEcran, Pourquoi, PuceProposition, QrColis, RA, RECOVERY_PENDING, REGLES_CARTE, REGLES_JOURNAL, RELIER_VENTES, REPERE_MIN, RETOURS_ACHAT_CACHE, RepartitionsVentes, RetoursVentes, RetraitsPoints, RienARetirer, SB_CONFLICT, SCHEMA_MESURE, SEL_EBAY_COMMANDES, SERIE_DECLARATION, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, SheetShellSurFiche, Skeleton, StatBox, StudioPhoto, THEMES, TXN_ETATS, TXN_ETATS_LU, TamponPose, TeteEquipe, TeteFil, VENTES_MASQUEES_AUCUNE, VENTES_NATIF, VUS_EN_LIGNE, VentesNatif, VrmLogo, VuesVentes, Z_CONFIRMATION, _CACHE_TTL, __lier, __lierConnexion, __lierRetourPerime, __prixSuivis, __relais, __repubVivant, __vmrEtat, __vmrJobs, __vmrPlusieurs, _acctCache, _apercuEcrit, _ecoutesApercuEcrit, _ecrivainVrm, _genLectures, _gestes, _gestesHL, _harvestSeen, _lecturesEcrit, _nnListener, _pdfEtiquettes, _pdfVus, _pendingBordPrint, _persistAcctCache, _persistAcctCacheBientot, _poserVisionneuse, _rowCache, _rtListener, _verNum, _visionneuse, aExpedier, aLaDemande, aLaDemandeDiscret, aLaDemandeFeuille, aPayerUrssaf, achatDuNumeroLu, achatsMasques, ajouterNumerosHorsEcran, alerteLocale, annonceDeclareePartie, annonceLbcEnVente, annoncesLbcVendues, annotateAndDownloadBordereau, appelEbay, archiveNumeros, articlesTeteRA, askChoix, askConfirm, askText, assurerVersionNumerotation, authCall, authRefresh, authValid, autresPresents, avecDatesLbc, avecNumerosVc, b64ToBytes, beneficeVide, bilanLignes, bilanThermique, boiteEquipe, bordereauFormatKey, boutonLierExt, buildFacturXBytes, caDeclarableParMois, cachedRow, cadreEquipe, cadrePhoto, carrierKey, carrierName, cartoucheLibre, chargerPhotoBoite, chargerPublie, chercherPlaceTampon, choisirTampon, choixTamponValide, classifyOrderStatus, clavierNum, cleComptesVinted, cleDeclarationPartie, cleJourLocal, cleNum, cleanLieu, cmpVersion, codePerime, codeRetrait, colisKey, commandeEbayEngagee, composerBordereaux, compressImage, comptaChargesAnnee, compteCarte, compteEcarteChoix, compteEffectif, compteVenteLbc, comptesLbcProuves, comptesLbcSession, confirmerNumerosAVerifier, conflitsDeNumeros, connexionExtensionVrm, corpsCompteEbay, coupureNumerotation, couvertureBenefice, dateCourteFr, dateFr, dateJourFr, dateLocaleISO, dateMiseEnLigneMs, deconnecterExtensionAncienne, defaireVc, deleteVintedAccount, demanderDeclaration, demanderVue, depPrixAttente, depuisFr, dessinerPdf, detailsAchatScan, doublesVenteLbc, doublonsAReattribuer, echelleMiniTampon, ecrireCartouche, ecrireInfosPaire, ecrireJournalRepub, ecrireLocalJson, ecrireReglageTampons, emettreClesRelues, enFile, enTeteSession, entForInvoice, entreePool, estIOS, estOctetsPdf, estTamponAnnule, etapeAchat, etapeVente, etatCibleRappel, etatColisEmail, etatMfa, etatRegleOffre, etatRelais, etatTxn, exemplesActuels, extEstEnRetard, extSait, extSaitLireCodes, extractBrand, extractColors, extractModel, extractSize, extrasImpression, familleArticle, fenetreAncienne, fetchBillingRows, fetchEmailAchats, fetchEmailBordereaux, fetchEmailTracking, fetchHarvest, fetchMemo, fetchRetoursAchat, fetchTranspLignes, fetchTxnItemIds, fetchVersementsVinted, fetchVintedConversations, fetchVintedListings, fetchVintedOrders, fetchWalletEscrow, ficheAVerifier, ficheUniqueDuNumero, filtreInventaire, finsColis, fmt, generateAchatJustificatif, gesteMorceaux, gesteRA, gesteVrm, groupesGestesHL, harvestTs, horsLigneMaintenant, iconeApp, idCompteLbcApp, imprMode, isAtRelayStatus, isCloudReady, isColisActive, isColisEnAttente, isColisRetirable, jourClef, joursAvant, joursAvantVc, lbcAnnoncesSession, lbcAnnulee, lbcExpediee, lbcFinalisee, lbcListingsSession, lbcPostesEncoreEnVente, lecturePrixPro, lecturesVentesVinted, libelleRegime, libelleRelais, libelleSourceAchat, libererNumeroDuPlan, libererOngletPdf, lienItemEbay, ligneDeSaSession, limiteVcTexte, lireArriveesANumeroter, lireBaseRelue, lireBeneficeJours, lireDatesLbc, lireDeclarations, lireEbayEnLigne, lireEbayParCompte, lireEbayTous, lireEmpreintesPhotos, lireExtrasRepartition, lireFichesPage, lireFreinsVus, lireLbcDone, lireLbcEnVente, lireLocalJson, lireMisDeCote, lireMontantSaisi, lireNumeroEcrit, lireObjet, lirePairesDorment, lirePdfLigne, lireReglageCarte, lireReglesEbay, lireRelais, lireReleveVentes, lireShipDone, lireSupprimeesTous, lireTout, lireVcDone, lireVentesEmail, load, loadAuthSettings, loadCollected, loadRoomPlan, majRA, marcheEbayDeRef, marquerVc, marqueurNumerotation, masqueesPresentes, messagePdfManquant, messagesRetires, minutesAvantReessai, modifierCle, moisDeclare, montantCommande, montantCommandeLu, montantRecuEbay, moyennesParModele, mpChoisi, needsBordereau, nomCompteEbay, nonCompteesDe, nonLusVestiaire, normTitle, normalizePlan, noterArrivees, numDeSkuEbay, numEbayLu, numLigneEbay, numeroEcritActif, numeroExterne, numeroLbcIdentite, numeroReprenable, numeroVcIdentite, numerosLbcSortis, numerosReserves, numerosServisLus, numerosVcEffectifs, numerotationPermise, numsCase, onCleRelue, onCloudReady, onVersionNumerotation, onVmrExt, optsNumeroVerif, orderPhoto, ouDansMeubles, ouEstNumero, ouNumeroEcrit, ouStockNumero, oublierCommandesCompte, oublierDressing, oublierLbcSession, oublierLierConnexion, ouvrirAtelier, ouvrirAtelierArrivee, ouvrirEmailsRelier, ouvrirPdfOnglet, ouvrirPorteDressings, paireIdentifiable, pairesAFinirIci, payeDe, pctFr, phaseAchat, photoKey, phraseNonComptees, phrasePersonne, placeLibreTampon, placesAnnonces, posePrefsImpression, poserAchatsMasques, poserBordereau, poserCible, poserDureeProchainGeste, poserGroupesDeuxFois, poserLocalHL, poserPendingBordPrint, poserToastNumeros, prefixeNumeros, prixAchatDe, prixAchatHorsNombre, prixCompatibleRegle, prixCourt, prixLigneExt, prochainLibre, profilFiscalLu, proposerFusion, publierATrancher, qrImage, rafraichirGestesHL, raisonExtGlobale, rangementDuNum, readPdfFirstPageSize, reattribueAEcrire, reclassifyTrack, recusAchatDe, refusHorsLigne, regimeFiscal, reglageImpressionChoisi, reglageTamponsChoisi, regrouperSignaux, rejouerGestesBientot, relaisVivant, relierBoiteDe, rendrePremierePage, reserverOngletPdf, resultatReviseEbay, resumeBenefice, sansFonctions, save, saveRoomPlan, saveTout, sbAuth, sensColis, sessionFrom, signalerBordereauImprime, sitesPrixDe, sitesRA, sonderPonts, stockGestes, tailleAffichee, tailleEnFin, taillePicto, tamponPourPage, tamponnerBordereau, tauxUrssaf, telechargerFichier, texteDelaiEmail, texteSansBalises, toast, totpNoms, triNum, triPool, tsCommande, txRecuAchat, txnAnnuleeAvantEnvoi, urlPhotoVc, urssafConcerne, useAnnuaireLbc, useBeneficeJournee, useComptesARelier, useEstProprietaire, useEtapePont, useEtatEmailsComptes, useExcluAutre, useExtVivante, useHorsLigne, useInfosPaire, useJourneePerso, useLigneSynchro, useLigneUrssaf, useMailsVente, useMisDeCote, useNumerotationVestiaire, useObjectifMois, useOrdinateur, useParcoursArrivee, useProfilFiscal, useProfilVendeur, useRA, useSansSouris, useSourcesCarte, useStateCle, useVcLocal, useVentesEmailFraiches, useVentesVestiaireBrut, useVoixExt, useVueSession, vcCarte, vcPoser, vendActuel, venduEtat, venteFinalisee, ventesAilleursDe, ventesDeclarables, ventesFaites, ventesVcDeMemo, ventilationRecuAchat, verifierVersionNumerotation, versExtension, viaOrdinateur, viderCacheLignes, viderLecturesMemo, viderMemoLignes, vintedAgissant, vintedApiCall, vintedDeChrome, vmrCmd, vmrExec, vmrExtPresent, vmrExtVersion, vmrPdfLbc, voieConnexionExt, voirAbonnement, withOwner, ymDeTs, zonesCodesTampon };
+export { cleMarqueVendeur, poserPrixMiniLigne, creerArticleEnAttente, modifierArticleEnAttente, reprendreAnnoncesEnAttente, ACHATS_MASQUES, ACTIONS_REPUB, ARegler, AUTH, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTINGS_ETAT, AchatsTableau, AideEcran, ApercuAvantImpression, Avancement, BENEF_CHAMPS, BarreHautSlot, BlocARetirerAilleurs, BlocBarrerVc, BlocCodesHorsLigne, BlocComptesMuets, BlocInventaireHorsLigne, Bouton, BoutonBordereau, BoutonImprimerVc, BoutonToutGenerer, BulleConv, C, CARRIERS, CARTOUCHES, CLES_PREPAREES, CLE_ACCT_OUBLIS, CLE_A_ECRIRE, CLE_INDEX_ARRIVEE, CLOISONNE, COLIS_DEJA_BOUGE, CYCLE_DECISIONS, CacheSiV2, CarteColisVc, CarteNumerosAEcrire, CarteStatsApp, CompteVente, CoutAchatVente, DEFAULT_QUICK_REPLIES, DEMANDE_ACTION_ANNONCES, DEMANDE_DECLARATION, DEMANDE_EBAY_CIBLE, DEMANDE_EBAY_MSG, DEMANDE_EBAY_PAIRE, DEMANDE_LBC_FICHE, DEMANDE_PERIODE_VENTES, DEMANDE_REPUB_MAIN, DEMANDE_SAISIE_PRIX, DEMANDE_SEMAINE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, DEMANDE_VC_PAIRE, DEMANDE_VUE, DEPS_FACTURE, ENLIGNE_FRAIS_MS, ENTREPRISE_VIDE, EQUIPE_NON_INSTALLE_AIDE, EQUIPE_NON_INSTALLE_GESTE_AIDE, ETAPES_REPUB, EXT_ATTENDUE, EXT_CAPACITES, EbayAchats, EbayActionCompte, EbayMessages, FURN_TYPES, FermeAuRetour, FeuilleCreerVinted, FeuilleFusionLazy, FeuilleRecuAchat, FicheConvVolet, FilsTous, FraicheurAnnonces, GESTES_RAPPEL, GardeEcranAllume, GuideDemarrageApp, INV_STATUS, Icon, InfosPaireFeuilleP, JOURNAL_REPUB, JourneePersoSetting, LBC_ORANGE, LBC_VC_COLIS_FAIT_RETIRE, LigneConv, LignePanne, LigneRelais, LigneSansDate, LigneVenteCompacte, LiveStatsCarte, MAG_FUSIONS, MAIL_QUOTA, MP_PLACES, MULTI_USER, MicDictee, Montant, NAV, NOM_RECU_ACHAT, NUMEROS_PERIMES_IMPRESSION, NUM_A_VERIFIER_ANNULE, NUM_OK, NotePaireCoque, ONGLETS_COLIS_HL, ONGLETS_DEPLACES, OUTILS_AUJOURDHUI, OngletManque, Operations, PARRAIN_DU_LIEN, PARTENAIRE_DU_LIEN, PROFIL_VENDEUR, PeriodePicker, PhotoArticleAgrandissable, PhotoVente, PhotoVinted, PhraseEcran, Pourquoi, PuceProposition, QrColis, RA, RECOVERY_PENDING, REGLES_CARTE, REGLES_JOURNAL, RELIER_VENTES, REPERE_MIN, RETOURS_ACHAT_CACHE, RepartitionsVentes, RetoursVentes, RetraitsPoints, RienARetirer, SB_CONFLICT, SCHEMA_MESURE, SEL_EBAY_COMMANDES, SERIE_DECLARATION, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, SheetShellSurFiche, Skeleton, StatBox, StudioPhoto, THEMES, TXN_ETATS, TXN_ETATS_LU, TamponPose, TeteEquipe, TeteFil, VENTES_MASQUEES_AUCUNE, VENTES_NATIF, VUS_EN_LIGNE, VentesNatif, VrmLogo, VuesVentes, Z_CONFIRMATION, _CACHE_TTL, __lier, __lierConnexion, __lierRetourPerime, __prixSuivis, __relais, __repubVivant, __vmrEtat, __vmrJobs, __vmrPlusieurs, _acctCache, _apercuEcrit, _ecoutesApercuEcrit, _ecrivainVrm, _genLectures, _gestes, _gestesHL, _harvestSeen, _lecturesEcrit, _nnListener, _pdfEtiquettes, _pdfVus, _pendingBordPrint, _persistAcctCache, _persistAcctCacheBientot, _poserVisionneuse, _rowCache, _rtListener, _verNum, _visionneuse, aExpedier, aLaDemande, aLaDemandeDiscret, aLaDemandeFeuille, aPayerUrssaf, achatDuNumeroLu, achatsMasques, ajouterNumerosHorsEcran, alerteLocale, annonceDeclareePartie, annonceLbcEnVente, annoncesLbcVendues, annotateAndDownloadBordereau, appelEbay, archiveNumeros, articlesTeteRA, askChoix, askConfirm, askText, assurerVersionNumerotation, authCall, authRefresh, authValid, autresPresents, avecDatesLbc, avecNumerosVc, b64ToBytes, beneficeVide, bilanLignes, bilanThermique, boiteEquipe, bordereauFormatKey, boutonLierExt, buildFacturXBytes, caDeclarableParMois, cachedRow, cadreEquipe, cadrePhoto, carrierKey, carrierName, cartoucheLibre, chargerPhotoBoite, chargerPublie, chercherPlaceTampon, choisirTampon, choixTamponValide, classifyOrderStatus, clavierNum, cleComptesVinted, cleDeclarationPartie, cleJourLocal, cleNum, cleanLieu, cmpVersion, codePerime, codeRetrait, colisKey, commandeEbayEngagee, composerBordereaux, compressImage, comptaChargesAnnee, compteCarte, compteEcarteChoix, compteEffectif, compteVenteLbc, comptesLbcProuves, comptesLbcSession, confirmerNumerosAVerifier, conflitsDeNumeros, connexionExtensionVrm, corpsCompteEbay, coupureNumerotation, couvertureBenefice, dateCourteFr, dateFr, dateJourFr, dateLocaleISO, dateMiseEnLigneMs, deconnecterExtensionAncienne, defaireVc, deleteVintedAccount, demanderDeclaration, demanderVue, depPrixAttente, depuisFr, dessinerPdf, detailsAchatScan, doublesVenteLbc, doublonsAReattribuer, echelleMiniTampon, ecrireCartouche, ecrireInfosPaire, ecrireJournalRepub, ecrireLocalJson, ecrireReglageTampons, emettreClesRelues, enFile, enTeteSession, entForInvoice, entreePool, estIOS, estOctetsPdf, estTamponAnnule, etapeAchat, etapeVente, etatCibleRappel, etatColisEmail, etatMfa, etatRegleOffre, etatRelais, etatTxn, exemplesActuels, extEstEnRetard, extSait, extSaitLireCodes, extractBrand, extractColors, extractModel, extractSize, extrasImpression, familleArticle, fenetreAncienne, fetchBillingRows, fetchEmailAchats, fetchEmailBordereaux, fetchEmailTracking, fetchHarvest, fetchMemo, fetchRetoursAchat, fetchTranspLignes, fetchTxnItemIds, fetchVersementsVinted, fetchVintedConversations, fetchVintedListings, fetchVintedOrders, fetchWalletEscrow, ficheAVerifier, ficheUniqueDuNumero, filtreInventaire, finsColis, fmt, generateAchatJustificatif, gesteMorceaux, gesteRA, gesteVrm, groupesGestesHL, harvestTs, horsLigneMaintenant, iconeApp, idCompteLbcApp, imprMode, isAtRelayStatus, isCloudReady, isColisActive, isColisEnAttente, isColisRetirable, jourClef, joursAvant, joursAvantVc, lbcAnnoncesSession, lbcAnnulee, lbcExpediee, lbcFinalisee, lbcListingsSession, lbcPostesEncoreEnVente, lecturePrixPro, lecturesVentesVinted, libelleRegime, libelleRelais, libelleSourceAchat, libererNumeroDuPlan, libererOngletPdf, lienItemEbay, ligneDeSaSession, limiteVcTexte, lireArriveesANumeroter, lireBaseRelue, lireBeneficeJours, lireDatesLbc, lireDeclarations, lireEbayEnLigne, lireEbayParCompte, lireEbayTous, lireEmpreintesPhotos, lireExtrasRepartition, lireFichesPage, lireFreinsVus, lireLbcDone, lireLbcEnVente, lireLocalJson, lireMisDeCote, lireMontantSaisi, lireNumeroEcrit, lireObjet, lirePairesDorment, lirePdfLigne, lireReglageCarte, lireReglesEbay, lireRelais, lireReleveVentes, lireShipDone, lireSupprimeesTous, lireTout, lireVcDone, lireVentesEmail, load, loadAuthSettings, loadCollected, loadRoomPlan, majRA, marcheEbayDeRef, marquerVc, marqueurNumerotation, masqueesPresentes, messagePdfManquant, messagesRetires, minutesAvantReessai, modifierCle, moisDeclare, montantCommande, montantCommandeLu, montantRecuEbay, moyennesParModele, mpChoisi, needsBordereau, nomCompteEbay, nonCompteesDe, nonLusVestiaire, normTitle, normalizePlan, noterArrivees, numDeSkuEbay, numEbayLu, numLigneEbay, numeroEcritActif, numeroExterne, numeroLbcIdentite, numeroReprenable, numeroVcIdentite, numerosLbcSortis, numerosReserves, numerosServisLus, numerosVcEffectifs, numerotationPermise, numsCase, onCleRelue, onCloudReady, onVersionNumerotation, onVmrExt, optsNumeroVerif, orderPhoto, ouDansMeubles, ouEstNumero, ouNumeroEcrit, ouStockNumero, oublierCommandesCompte, oublierDressing, oublierLbcSession, oublierLierConnexion, ouvrirAtelier, ouvrirAtelierArrivee, ouvrirEmailsRelier, ouvrirPdfOnglet, ouvrirPorteDressings, paireIdentifiable, pairesAFinirIci, payeDe, pctFr, phaseAchat, photoKey, phraseNonComptees, phrasePersonne, placeLibreTampon, placesAnnonces, posePrefsImpression, poserAchatsMasques, poserBordereau, poserCible, poserDureeProchainGeste, poserGroupesDeuxFois, poserLocalHL, poserPendingBordPrint, poserToastNumeros, prefixeNumeros, prixAchatDe, prixAchatHorsNombre, prixCompatibleRegle, prixCourt, prixLigneExt, prochainLibre, profilFiscalLu, proposerFusion, publierATrancher, qrImage, rafraichirGestesHL, raisonExtGlobale, rangementDuNum, readPdfFirstPageSize, reattribueAEcrire, reclassifyTrack, recusAchatDe, refusHorsLigne, regimeFiscal, reglageImpressionChoisi, reglageTamponsChoisi, regrouperSignaux, rejouerGestesBientot, relaisVivant, relierBoiteDe, rendrePremierePage, reserverOngletPdf, resultatReviseEbay, resumeBenefice, sansFonctions, save, saveRoomPlan, saveTout, sbAuth, sensColis, sessionFrom, signalerBordereauImprime, sitesPrixDe, sitesRA, sonderPonts, stockGestes, tailleAffichee, tailleEnFin, taillePicto, tamponPourPage, tamponnerBordereau, tauxUrssaf, telechargerFichier, texteDelaiEmail, texteSansBalises, toast, totpNoms, triNum, triPool, tsCommande, txRecuAchat, txnAnnuleeAvantEnvoi, urlPhotoVc, urssafConcerne, useAnnuaireLbc, useBeneficeJournee, useComptesARelier, useEstProprietaire, useEtapePont, useEtatEmailsComptes, useExcluAutre, useExtVivante, useHorsLigne, useInfosPaire, useJourneePerso, useLigneSynchro, useLigneUrssaf, useMailsVente, useMisDeCote, useNumerotationVestiaire, useObjectifMois, useOrdinateur, useParcoursArrivee, useProfilFiscal, useProfilVendeur, useRA, useSansSouris, useSourcesCarte, useStateCle, useVcLocal, useVentesEmailFraiches, useVentesVestiaireBrut, useVoixExt, useVueSession, vcCarte, vcPoser, vendActuel, venduEtat, venteFinalisee, ventesAilleursDe, ventesDeclarables, ventesFaites, ventesVcDeMemo, ventilationRecuAchat, verifierVersionNumerotation, versExtension, viaOrdinateur, viderCacheLignes, viderLecturesMemo, viderMemoLignes, vintedAgissant, vintedApiCall, vintedDeChrome, vmrCmd, vmrExec, vmrExtPresent, vmrExtVersion, vmrPdfLbc, voieConnexionExt, voirAbonnement, withOwner, ymDeTs, zonesCodesTampon, CLES_ECRITURE_NUMEROS, _pointsAbonnes, casesDe, comptesRecherche, dimsMeuble, ecrireCleCorbeille, ecrirePointServeur, emettrePoints, filtreProprio, graviteCases, lienInstallerIci, lireCleRestauration, lireListeCle, listerPointsServeur, meubleACases, nomCase, noterJournalNumeros, poserPoint, purgerCorbeille, versionNumerotation };
 // (21 nov., ext. 5.428 `endirect`) « En direct » : relire l'état de l'extension TOUT DE SUITE quand elle dit que son action a bougé
 // (au plus une fois par 1,5 s ; le battement de 20 s reste le filet).
 let __relireDirectAt = 0, __relireDirectMin = null;
@@ -37621,7 +36945,8 @@ export { oublierReglageMontage };   // (11 nov., intégration) la lecture gardé
 // // (16 nov., lot tampons-parametres)
 export { poserPresentation, usePresentation };
 export { annoncerFicheAPublier, sortieCaseStock, texteAvecDescentes, pushNotif, ANNONCES_RETIREES, AUTH_REDIRECT, RECHERCHE_OUVERTURE, BUILD_ID, Badge, BrandMark, Btn, CE_QUE_VOIT_UN_MEMBRE, COL_H, COMPTA_DEFAUT, CadreFil, Card, CaseCgv, ChipsModeles, ChoixDepenses, ChoixPlanches, ComposeConv, DATE_LBC_OK, DEMANDE_ADRESSES, DEMANDE_DEPENSE, DEMANDE_LBC_CIBLE, DEMANDE_REGLAGE_SOUS, DEMANDE_SIGNALEMENTS, DEMANDE_STOCK_CASE, INVENTAIRE_FEUILLE, DICTEE_OK, DOCS_LEGAUX, EBAY_SKIN, EQUIPE_NON_INSTALLE_TXT, EbayCommande, FiltresVentes, GuideReglage, IMPR_MODES, IconeReglage, KpiVentes, LAYOUT, LBC_DESC_MAX, LBC_ETATS, LBC_PHOTOS_MAX, LBC_TITRE_MAX, LIENS_EBAY, LISTE_VENTES_FRAICHE_MS, LigneVente, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MOIS_COMPTA, MOIS_COURTS, NOM_PLAT_STOCK, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVc, PiedSansEnvoi, RAISON_NON_COMPTEE, REGIMES_FISCAUX, REGLAGE_PAS_LU, RapidesConv, RecapFrise, SEL_EBAY_ANNONCES, SUPABASE_KEY, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, URL_ITEM_EBAY, ZOOM_KEY, __vmrNotifier, _failedLocalSaves, _fichesEbayMemo, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _startOfDay, _syncInfo, aRetirerDeLbcEbay, aRetirerDeLbcVinted, actionEquipe, ageCourtVc, allerComptesEbay, annonceLbcALui, applyZoom, authSetPassword, authSignOut, avecRetour, beneficeDesJours, beneficeDuMoisPub, brouillonsParametres, caEbayPayees, casesCgvCochees, categorieLbcDe, centimesRecu, centsR, chargeAbonnement, cheminCatalogueVinted, chercherEntreprise, choisirVueEquipe, clePhotoLbc, clesAnnonceLbc, clesVenteStats, cloudPush, comptaChargesMois, compteEcarte, compteVenteEbay, compterReglesEbay, comptesBloquesVinted, comptesStockEcartes, contexteSignalement, EcrireSupportFeuille, dansVueEbay, dateCourteVc, debutPeriode, decalerPeriode, delaiDemandeEmail, demanderQuestionRepub, descriptionDeFaits, descriptionEbayPropre, descriptionLbcDe, doublesVenteEbay, ebayTitre, echeancesAbonnement, ecouterFenetreCsp, ecrireAchatsMasques, ecrireLigneAccompagnement, estRelaisApple, etatEnClair, eurEbay, extEnRetard, fetchHarvestOrders, fetchProInvoices, fetchVintedAccounts, fichesPourEbay, fmtDate, ilYaBr, ilYaCourt, imprimanteChoisie, jumellesParPhoto, lbcDescription, lbcEuro, lbcSortieDe, lbcTitre, lectureEcriteLbc, libellePeriodeCa, lienEbay, lignesRecu, lireAbonnement, lireAchatsLies, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDressings, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireLignesEnLigne, lireModelesRanges, lirePreuvesVenteVinted, lireReglage, lireReglageMontage, lireVentesVestiaire, logoFacture, makeChallenge, makeVerifier, mapMailError, marquerEbay, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, moisPeriodeUrssaf, montantPeriodeUrssaf, netApresUrssafDe, nextUrssafDeadline, nomAppareil, numerosDejaVendus, numerosVendusEbay, numerosVendusVc, onSyncChange, ouVenduesTexte, ouvrirRecherchePhoto, ouvrirStripe, placeDansMeubles, poserReglesStreamEnAttente, poserRepubVivant, poserStream, prixLisible, providerEnabled, questionRepubOk, readZoom, rechercheParNumero, recuAvecADater, refLbcPresente, regleEngage, reglesEngagees, repondreSansDepenses, reponsesRapidesPartagees, retraitsEbayAutoPermis, seuilTropBas, signalerComptesEbay, signalerVc, siteCompteEbayTexte, skuEbayDe, sondeLectureSansCompte, texteCentimesRecu, textePerime, texteReglesQuiRestent, tod, typeBordereau, typeCompteEbayTexte, typeCompteVinted, uid, uidsLies, useBeneficeCalcul, useCompteLbcOuvert, useCompteVcOuvert, useComptesAutresSites, useComptesExclus, useEbayPaires, useRegimeFiscal, useReglesStream, useSecondesRestantes, useStream, useVentesCoque, useVentesVestiaire, useMotsArticle, useExemplesVendeur, poserProfilVendeur, proprioTri, valideAnnonceLbc, vcSetter, verifierAvantPublication, vmrAuthEtat, writeSession, xmlEsc, ymCompta, ymCourant, zoneEtiquette, masquerPourEnvoi, oauthStart, dejaEnLigneEbay, dejaEnLigneLbc, DEMANDE_RETOUR_EBAY, seDeconnecter, ecrireCopieLocale, verifierMessageAvantEnvoi, demanderActionAnnonces, confirmerOffresAuto };
-export { BienDemarrerApp };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx
+export { useReceptionEmails };   // (2 déc., budget-demarrage) lu par ecrans/ReglagesPanneaux.jsx (Vérifier l'installation)
+export { BienDemarrerApp, CarteParrainageApp, QuestionAvisApp, MonAvisApp, AvisProprioApp };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx
 export { RepriseAppareil };   // (22 nov., choix n° 23) lu par ecrans/Comptabilite.jsx (Aujourd'hui)
 export { NET_VENTES };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx
 export { CLE_FORFAIT_EMBALLAGE };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx

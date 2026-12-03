@@ -112,7 +112,7 @@ export default {
   "tableau.chercherAchat": "Search a purchase, a No., a code…",
   "tableau.videAchats": "No purchase here yet.",
   "ext.groupe.lies": "Detected and linked accounts",
-  "ext.lies.pied": "To unlink an account: Settings → My platforms → Linked accounts.",
+  "ext.lies.pied": "To unlink an account: Settings → My accounts.",
   "ext.lies.ici": "seen by this browser",
   "ext.lies.version": "extension {v}",
   "ext.lies.lie": "Linked",

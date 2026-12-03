@@ -37,7 +37,7 @@ export default {
   "envois.dejaParti.titre": "This parcel has already left",
   "envois.dejaParti.desc": "{raison}. Print its label again?",
   "envois.dejaParti.ok": "Print anyway",
-  "envois.aConfirmer": "To confirm · Vinted not re-read on {compte} for {heures} h",
+  "envois.aConfirmer": "To confirm · Vinted not re-read on {compte} for {depuis}",
   "envois.transpAVerifier": "To check · {nom} says “{texte}”",
   "envois.aConfirmerCourt": "To confirm: Vinted not re-read",
   "envois.aConfirmerGeste": "Open Vinted on {compte}",

@@ -112,7 +112,7 @@ export default {
   "tableau.chercherAchat": "Rechercher un achat, un N°, un code…",
   "tableau.videAchats": "Aucun achat ici pour l’instant.",
   "ext.groupe.lies": "Comptes détectés et liés",
-  "ext.lies.pied": "Pour délier un compte : Paramètres → Mes plateformes → Comptes liés.",
+  "ext.lies.pied": "Pour délier un compte : Paramètres → Mes comptes.",
   "ext.lies.ici": "vu par ce navigateur",
   "ext.lies.version": "extension {v}",
   "ext.lies.lie": "Lié",

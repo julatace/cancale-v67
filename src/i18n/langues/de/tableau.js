@@ -112,7 +112,7 @@ export default {
   "tableau.chercherAchat": "Einkauf, Nr., Code suchen…",
   "tableau.videAchats": "Noch kein Einkauf hier.",
   "ext.groupe.lies": "Erkannte und verknüpfte Konten",
-  "ext.lies.pied": "Konto trennen: Einstellungen → Meine Plattformen → Verknüpfte Konten.",
+  "ext.lies.pied": "Konto trennen: Einstellungen → Meine Konten.",
   "ext.lies.ici": "von diesem Browser gesehen",
   "ext.lies.version": "Erweiterung {v}",
   "ext.lies.lie": "Verknüpft",
