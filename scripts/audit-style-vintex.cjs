@@ -5,7 +5,7 @@
 //      styles en ligne compris) : teinte 195°–250°, saturation ≥ 55 %, luminosité 30–72 %
 //      (#0068D6, #0071E3, #0A84FF, #409CFF… et leurs rgb()). Permis : les LOGOS de marque
 //      (fichiers nommés dans MARQUES_FICHIERS, ou une ligne marquée `logo-marque`) ;
-//   S2 les jetons : l'accent est le VERT SAPIN #0F6B4C (nuit #3FD49A), le bouton plein est à
+//   S2 les jetons (À JOUR : voir `attendus` — 3 déc. soir, la nuit = accent et plein PERLE, vert = argent seul) ; d'origine : l'accent est le VERT SAPIN #0F6B4C (nuit #3FD49A), le bouton plein est à
 //      l'ENCRE (`--n-plein` = `--n-encre`), le fond #F1F3F6 / #0F0F11, les cartes #FFFFFF / #18181B,
 //      les contours #E4E4E7, et aucun jeton `--n-*` n'est bleu ni violet ;
 //   S3 l'onglet actif de la barre du bas porte l'accent sur son voile (`--n-teinte`), pas le rose
@@ -128,13 +128,13 @@ function juger(depot = {}, { sousAudits = true } = {}) {
   const val = (bloc, nom) => { const m = new RegExp('--n-' + nom + '\\s*:\\s*([^;]+);').exec(bloc); return m ? m[1].trim().toLowerCase() : null; };
   const attendus = [
     [blocClair, 'clair', { accent: '#000000', fond: '#ffffff', carte: '#f3f3f3', bord: '#d6d6d6' }],   // (26 nov., Julien : « 14 en sombre, 15 en clair ») clair = monochrome   // (25 nov., Julien : « gris moyen c'est d'accord ») ; avant (23 nov.) gris clair #dfe1e5, accent ardoise #3d4b5b
-    [blocSombre, 'sombre', { accent: '#5bd68f', fond: '#141619', carte: '#000000' }],   // (3 déc., variante F « pilules compactes » choisie par Julien) la nuit : page presque noire #141619 (dégradé #181A1E → #141619), pilules NOIRES #000 ; l'accent vert des BOUTONS reste (« ne change pas les boutons »)   // (26 nov.) sombre = graphite et vert   // (23 nov., Julien) la nuit = le gris de vrm.center
+    [blocSombre, 'sombre', { accent: '#f5f6f7', plein: '#f5f6f7', 'sur-plein': '#000000', argent: '#5bd68f', fond: '#141619', carte: '#000000' }],   // (3 déc. soir, Julien : « dans le style des pop-up », « le style pop-up est bien ») la nuit : accent et plein PERLE #F5F6F7 sur texte noir, comme l'île dynamique ; le vert #5BD68F ne dit plus QUE l'argent gagné (--n-argent), aucun bouton vert   // (3 déc., variante F « pilules compactes » choisie par Julien) la nuit : page presque noire #141619 (dégradé #181A1E → #141619), pilules NOIRES #000 ; l'accent vert des BOUTONS reste (« ne change pas les boutons »)   // (26 nov.) sombre = graphite et vert   // (23 nov., Julien) la nuit = le gris de vrm.center
   ];
   for (const [bloc, nom, att] of attendus) {
     for (const [k, v] of Object.entries(att)) dit(val(bloc, k) === v, `S2 --n-${k} (${nom}) vaut ${v}`, val(bloc, k));
     // (23 nov.) Le plein : à l'ARDOISE (l'accent) en clair — plus jamais un aplat noir ; à l'encre la nuit.
     if (nom === 'clair') dit(val(bloc, 'plein') === val(bloc, 'accent'), `S2 le bouton plein (${nom}) est à l'ardoise (--n-plein = --n-accent, jamais noir)`, `${val(bloc, 'plein')} / ${val(bloc, 'accent')}`);
-    else dit(val(bloc, 'plein') === val(bloc, 'accent'), `S2 le bouton plein (${nom}) est à l'accent vert (--n-plein = --n-accent, 26 nov.)`, `${val(bloc, 'plein')} / ${val(bloc, 'accent')}`);
+    else dit(val(bloc, 'plein') === val(bloc, 'accent'), `S2 le bouton plein (${nom}) est à l'accent perle (--n-plein = --n-accent, 3 déc.)`, `${val(bloc, 'plein')} / ${val(bloc, 'accent')}`);
     // (23 nov., « j'aime pas le orange ») « à faire » n'est plus orange : l'ambre du clair EST l'accent.
     if (nom === 'clair') dit(val(bloc, 'ambre') === val(bloc, 'accent'), `S2 plus d'orange (${nom}) : --n-ambre = --n-accent`, val(bloc, 'ambre'));
     COULEUR.lastIndex = 0; let m;
@@ -171,6 +171,8 @@ function mutations() {
     ['un bleu vif dans une feuille', { 'src/natif/complements.css': lire('src/natif/complements.css') + '\n.x-mutation { color: #0068D6; }\n' }, /S1/],
     ['un bleu vif en rgb() dans un style en ligne', { 'src/mutation-vintex.jsx': "export const X = () => <b style={{ color: 'rgb(0, 113, 227)' }}/>;\n" }, /S1/],
     ['l\'accent remis au bleu', { 'src/natif/jetons.css': jet.replace('--n-accent: #000000;', '--n-accent: #0068D6;') }, /S2 --n-accent \(clair\)/],
+    ['la nuit : l\'accent remis au vert (bouton vert)', { 'src/natif/jetons.css': jet.replace('--n-accent: #F5F6F7;', '--n-accent: #5BD68F;') }, /S2 --n-accent \(sombre\)/],
+    ['la nuit : le vert de l\'argent perdu', { 'src/natif/jetons.css': jet.replace('--n-argent: #5BD68F;', '--n-argent: #F5F6F7;') }, /S2 --n-argent \(sombre\)/],
     ['le plein remis au noir', { 'src/natif/jetons.css': jet.replace('--n-plein: #000000;', '--n-plein: #16181D;') }, /S2 le bouton plein \(clair\)/],
     ['l\'orange revenu', { 'src/natif/jetons.css': jet.replace('--n-ambre: #000000;', '--n-ambre: #874600;') }, /S2 plus d'orange/],
     ['un orange dans une feuille (S6)', { 'src/natif/complements.css': lire('src/natif/complements.css') + '\n.x-mutation-orange { color: #B25000; }\n' }, /S6/],

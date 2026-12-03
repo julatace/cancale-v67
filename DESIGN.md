@@ -1,6 +1,6 @@
 ---
 name: VRM
-description: L'outil de gestion du revendeur de sneakers — sobre, monochrome en clair, graphite et vert en sombre.
+description: L'outil de gestion du revendeur de sneakers — sobre, monochrome en clair, pilules noires et perle en sombre (le vert ne dit que l'argent gagné).
 source: src/natif/jetons.css
 # ⚠️ Chaque valeur ci-dessous est RECOPIÉE de src/natif/jetons.css (la seule source de vérité) ;
 # scripts/audit-design-md.cjs vérifie l'égalité. On change jetons.css d'abord, puis ce fichier.
@@ -42,9 +42,9 @@ colors:
   sombre-texte: "#ECEDEF"
   sombre-encre-2: "#8E9196"
   sombre-encre-3: "#5C5F64"
-  sombre-accent: "#5BD68F"
-  sombre-plein: "#5BD68F"
-  sombre-sur-plein: "#13241A"
+  sombre-accent: "#F5F6F7"
+  sombre-plein: "#F5F6F7"
+  sombre-sur-plein: "#000000"
   sombre-ambre: "#F5F6F7"
   sombre-inactif: "#383E45"
   sombre-sur-inactif: "#B8B8C0"
@@ -107,6 +107,12 @@ Trois surfaces partagent ces couleurs : l'app (§1–6), la page publique (§7),
 Deux apparences. **Sans choix posé, VRM s'ouvre en SOMBRE** (`APPARENCE_PAR_DEFAUT`, `src/apparence.js` =
 `public/demarrage-theme.js`) ; « Clair », « Automatique », « Le soir » restent au choix (Réglages → Apparence).
 
+**3 déc. soir (Julien : « dans le style des pop-up », puis « le style pop-up est bien »)** : la nuit prend la famille
+de l'île dynamique — pilules NOIRES `#000` cerclées d'un filet de 0,5 px, texte blanc, gris secondaire, rayons 28/44,
+feuilles en île sur ressort ; l'accent et LE bouton plein sont **perle** `#F5F6F7` sous un texte noir. **Plus aucun
+bouton vert** : le vert `#5BD68F` ne dit que l'**argent gagné** (`--n-argent`). Gardé par `audit-style-vintex` S2 et
+`audit-design-md` (mutations « accent remis au vert », « vert de l'argent perdu »).
+
 | rôle | jeton | clair | sombre |
 |---|---|---|---|
 | fond de page | `--n-fond` | `#FFFFFF` | `#141619` |
@@ -120,8 +126,9 @@ Deux apparences. **Sans choix posé, VRM s'ouvre en SOMBRE** (`APPARENCE_PAR_DEF
 | corps d'une rangée | `--n-texte` | `#111111` | `#ECEDEF` |
 | texte secondaire | `--n-encre-2` | `#555555` (7,5:1 sur fond) | `#8E9196` (6,6:1 sur la pilule noire) |
 | chevrons, icônes muettes — jamais du texte | `--n-encre-3` | `#8A8A8A` | `#5C5F64` |
-| **accent** : onglet actif, lien, sélection, focus | `--n-accent` | `#000000` | `#5BD68F` (8,3:1 sur fond) |
-| **LE bouton plein** (un par écran) | `--n-plein` / `--n-sur-plein` | `#000000` / `#FFFFFF` | `#5BD68F` / `#13241A` (8,9:1) |
+| **accent** : onglet actif, lien, sélection, focus | `--n-accent` | `#000000` | `#F5F6F7` perle (3 déc. soir, « dans le style des pop-up ») |
+| **LE bouton plein** (un par écran) | `--n-plein` / `--n-sur-plein` | `#000000` / `#FFFFFF` | `#F5F6F7` / `#000000` (pilule perle, texte noir, comme l'île) |
+| **argent gagné** — et rien d'autre | `--n-argent` | `#157A4B` | `#5BD68F` |
 | « à faire » (gras, jamais orange) | `--n-ambre` / `--n-ambre-fond` | `#000000` / `#EDEDED` | `#F5F6F7` / blanc 8 % |
 | bouton indisponible | `--n-inactif` / `--n-sur-inactif` | `#EDEDED` / `#555555` | `#383E45` / `#B8B8C0` |
 | **doublon de N°** — et rien d'autre | `--n-doublon` | `#BF2A21` | `#FF5A52` |
