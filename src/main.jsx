@@ -324,7 +324,9 @@ const monter = () => ReactDOM.createRoot(document.getElementById('root')).render
 // dans la langue choisie, dès qu'elle est prête.
 const traduireDemarrage = () => {
   try {
-    const cles = { ouverture: 'demarrage.ouverture', lent: 'demarrage.lent', recharger: 'demarrage.recharger' };
+    // (3 déc., chargement incroyable) Les mots des quatre étapes (index.html `.vrm-boot-lib`) ; celui de la 4e prend ensuite le
+    // nom de l'écran qui s'ouvre (src/demarrage.js, `nommerEcranDemarrage`).
+    const cles = { ouverture: 'demarrage.ouverture', lent: 'demarrage.lent', recharger: 'demarrage.recharger', pasApp: 'demarrage.pasApp', pasConnexion: 'demarrage.pasConnexion', pasComptes: 'demarrage.pasComptes', pasDonnees: 'demarrage.pasDonnees' };
     for (const el of document.querySelectorAll('#vrm-demarrage [data-vrm-boot-texte]')) {
       const c = cles[el.getAttribute('data-vrm-boot-texte')];
       if (c) el.textContent = tr(c);

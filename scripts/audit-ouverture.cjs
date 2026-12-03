@@ -118,7 +118,9 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(val('vrm-verre-fond') === 'none' && val('vrm-verre-fond-nuit') === 'none' && val('vrm-verre-uni').toUpperCase() === clairN && val('vrm-verre-uni-nuit').toUpperCase() === nuitN,
     'l\'écran de démarrage est au fond de la page natif (`--n-fond`), clair et sombre, sans dégradé', [val('vrm-verre-fond'), val('vrm-verre-uni'), val('vrm-verre-uni-nuit')].join(' / ') + ' ≠ none / ' + clairN + ' / ' + nuitN);
   dit(/html\[data-theme="dark"\] #vrm-demarrage\{background:var\(--vrm-verre-uni-nuit\)/.test(html), 'le fond sombre en sombre');
-  dit(/#vrm-demarrage \.vrm-boot-rail>span\{[^}]*width:calc\(var\(--vrm-boot-p\) \* 100%\)/.test(html) && !/%<\/|\d+ ?%\s*<\/span/.test((/<div id="vrm-demarrage"[\s\S]*?\n<\/div>/.exec(html) || [''])[0]), 'la progression suit les jalons (--vrm-boot-p), aucun pourcentage écrit');
+  // (3 déc., chargement incroyable) Le rail est remplacé par QUATRE ÉTAPES qui avancent sur des faits (`data-etape`, posé par
+  // src/demarrage.js) ; la règle reste : aucun pourcentage écrit, aucune avance au temps qui passe.
+  dit(/<div id="vrm-demarrage"[^>]*data-etape="app"/.test(html) && /#vrm-demarrage\[data-etape="comptes"\] \.vrm-boot-seg>i:nth-child\(-n\+2\)::after/.test(html) && !/%<\/|\d+ ?%\s*<\/span/.test((/<div id="vrm-demarrage"[\s\S]*?\n<\/div>/.exec(html) || [''])[0]), 'la progression suit des étapes faites (data-etape), aucun pourcentage écrit');
   dit(/animation:vrmBootLent \.4s ease 8s forwards/.test(html), 'la phrase « lente » et « Recharger » au-delà de 8 s');
   const boot = (/<div id="vrm-demarrage"[\s\S]*?\n<\/div>/.exec(html) || [''])[0];
   dit(!/<script(?![^>]*type="application\/ld\+json")[^>]*>[^<]+<\/script>/.test(html) && !/\son[a-z]+=/.test(boot), 'aucun script en ligne, aucun gestionnaire en ligne (CSP)');

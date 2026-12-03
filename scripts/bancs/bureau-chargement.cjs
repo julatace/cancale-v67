@@ -74,9 +74,12 @@ const TB = require('./tous-boutons.cjs');
       try {
         await pg.locator('[data-demarrage-vrm]').waitFor({state:'visible'});
         assert.match(await pg.locator('[data-demarrage-vrm] [role=status]').innerText(),/Ouverture de VRM/);   // (30 nov., chargements) le même mot que l’écran d’index.html (tr « demarrage.ouverture »)
-        const animation=await pg.locator('.vrm-demarrage-rail > span').evaluate(e=>getComputedStyle(e).animationName);
+        // (3 déc., chargement incroyable) le monogramme qui se dessine (`.vrm-mono`, aucune image) : tracé à la plume, sauf en
+        // mouvement réduit (le monogramme entier, en fondu).
+        const animation=await pg.locator('[data-demarrage-vrm] .vrm-mono > i:first-child > b').evaluate(e=>getComputedStyle(e).animationName);
         assert.equal(animation==='none',reducedMotion==='reduce','respect de la réduction des animations');
-        assert.ok(await pg.locator('[data-demarrage-vrm] img').evaluate(e=>e.complete&&e.naturalWidth>0),'logo chargé');
+        assert.equal(await pg.locator('[data-demarrage-vrm] img').count(),0,'aucune image téléchargée pour le logo');
+        assert.equal(await pg.locator('[data-demarrage-vrm] .vrm-mono > i').count(),12,'le monogramme a ses 12 traits');
       } finally {release()}
       await TB.attendreCoque(pg);
       await pg.locator('[data-demarrage-vrm]').waitFor({state:'detached'});

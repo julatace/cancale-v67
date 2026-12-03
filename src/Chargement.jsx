@@ -12,11 +12,13 @@ import React from 'react';
 import './styles-chargement.css';
 import { tr } from './i18n/index.js';
 
+const TRAITS = Array.from({ length: 12 }, (_, i) => i);
 export function DemarrageVRM() {
   return <main className="vrm-demarrage" aria-busy="true" data-demarrage-vrm="">
     <section role="status" aria-live="polite" className="vrm-demarrage-carte">
-      <img src="/vrm-icon-v5-192.png" alt="VRM" width="76" height="76"/>
-      <span className="vrm-demarrage-rail" aria-hidden="true"><span/></span>
+      {/* (3 déc.) Le monogramme qui se dessine, le même que l'écran d'index.html (styles `.vrm-mono` en ligne dans index.html) :
+          plus d'image téléchargée. */}
+      <span className="vrm-mono" role="img" aria-label="VRM">{TRAITS.map((i) => <i key={i}><b/><s/></i>)}</span>
       <span className="vrm-demarrage-mot">{tr('demarrage.ouverture')}</span>
     </section>
   </main>;

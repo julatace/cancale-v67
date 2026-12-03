@@ -14,6 +14,7 @@
 //  coque a son propre plafond (~2,5 s), et un écran qui n'est pas une attente
 //  (connexion, panne, erreur) n'a rien à attendre.
 // ════════════════════════════════════════════════════════════════════════════
+import { tr } from './i18n/index.js';
 export const SELECTEUR_ATTENTE = '[data-demarrage-attente],[data-demarrage-vrm],[data-equipe-attente],[data-confidentialite="verification"]';
 let fini = false;
 let obs = null;
@@ -32,6 +33,55 @@ export function etapeDemarrage(p) {
     if (!el || !(v > 0)) return;
     const avant = Number(el.style.getPropertyValue('--vrm-boot-p')) || JALONS.page;
     if (v > avant) el.style.setProperty('--vrm-boot-p', String(Math.min(1, v)));
+    // (3 déc.) Le morceau de l'app est arrivé : la 1re étape est FAITE, on en est à la connexion (lecture de la session).
+    if (v >= JALONS.telechargee) passerEtape('connexion');
+  } catch (_) {}
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+//  (3 déc., Julien : « les grands chargements… trop simple, fais-moi quelque chose d'incroyable ») LES QUATRE ÉTAPES de
+//  l'écran de démarrage (index.html `.vrm-boot-pas`, montrées si l'ouverture dure plus de 1,2 s). `data-etape` de
+//  #vrm-demarrage = l'étape EN COURS ; les précédentes sont faites. Chacune passe sur un FAIT, jamais au temps qui passe :
+//    app        → le JavaScript de l'app se télécharge (posé dans index.html, avant tout script) ;
+//    connexion  → le morceau App est arrivé (`etapeDemarrage('telechargee')`), la session se lit ;
+//    comptes    → la coque est montée (session lue : `.vrm-attente` ou `.vrm-main` dans la page), les comptes se lisent ;
+//    donnees    → les comptes ET le nuage sont lus (l'attente de l'écran ne les nomme plus dans `data-attente-manque`),
+//                 l'écran lit SES données — le mot devient le nom de cet écran (« Tes ventes », « Ta journée »…).
+//  Elle ne recule jamais. Rien n'est montré pour la dernière : l'écran prêt prend sa place.
+// ════════════════════════════════════════════════════════════════════════════
+export const ETAPES = ['app', 'connexion', 'comptes', 'donnees'];
+export function passerEtape(etape) {
+  try {
+    const el = typeof document !== 'undefined' && document.getElementById('vrm-demarrage');
+    if (!el) return;
+    const n = ETAPES.indexOf(etape), avant = ETAPES.indexOf(el.getAttribute('data-etape') || 'app');
+    if (n > avant) el.setAttribute('data-etape', etape);
+  } catch (_) {}
+}
+// L'étape que montre la page (la racine de l'app) : null si elle n'en dit rien de plus.
+export function etapeDeLaPage(root) {
+  try {
+    const attente = root && root.querySelector('.vrm-attente[data-attente-ecran]');
+    if (attente) {
+      const manque = (attente.getAttribute('data-attente-manque') || '').split(' ');
+      return manque.includes('comptes') || manque.includes('nuage') ? 'comptes' : 'donnees';
+    }
+    if (root && root.querySelector('.vrm-main')) return 'comptes';
+  } catch (_) {}
+  return null;
+}
+const ECRANS_NOMMES = ['journee', 'ventes', 'annonces', 'achats', 'cat_bord', 'compta', 'messages', 'garage'];
+let ecranNomme = '';
+// Le mot de la 4e étape : le nom de l'écran qui s'ouvre (« Tes ventes »), dans la langue choisie.
+export function nommerEcranDemarrage(root) {
+  try {
+    const attente = root && root.querySelector('.vrm-attente[data-attente-ecran]');
+    const e = attente && attente.getAttribute('data-attente-ecran');
+    if (!e || e === ecranNomme || !ECRANS_NOMMES.includes(e)) return;
+    const b = document.querySelector('#vrm-demarrage [data-pas="donnees"]');
+    if (!b) return;
+    ecranNomme = e;
+    b.textContent = tr('demarrage.pas.' + e);
   } catch (_) {}
 }
 
@@ -88,10 +138,13 @@ export function suivreDemarrage() {
     if (!pageEnAttente(root) && !autreEcranQueLaCopie(root)) { finDemarrage('contenu'); return; }
     // La coque est montée et attend ses données (src/AttenteEcran.jsx) : un jalon de plus.
     try { if (root.querySelector('[data-demarrage-attente]')) etapeDemarrage('coque'); } catch (_) {}
+    // (3 déc.) Les étapes montrées : ce que la page dit d'elle-même (coque montée, comptes et nuage lus), et le nom de l'écran.
+    const e = etapeDeLaPage(root);
+    if (e) { passerEtape(e); nommerEcranDemarrage(root); }
   };
   try {
     obs = new MutationObserver(voir);
-    obs.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-demarrage-attente', 'data-confidentialite', 'data-equipe-attente', 'data-demarrage-vrm', 'data-ecran'] });
+    obs.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-demarrage-attente', 'data-confidentialite', 'data-equipe-attente', 'data-demarrage-vrm', 'data-ecran', 'data-attente-manque'] });
     // La retenue de la copie a une fin : on revoit la page à son terme.
     setTimeout(() => { if (!fini) voir(); }, DELAI_ECRAN_COPIE_MS + 50);
   } catch (_) { finDemarrage('sans-observateur'); return; }
