@@ -79,4 +79,5 @@ export default {
   "np.confirmer.ok": "Sí, negociar solo",
   "np.confirmer.annuler": "Cancelar",
   "capte.arrivee.entete": {"one": "{n} novedad", "other": "{n} novedades"},
+  "capte.arrivee.enteteDepuis": {"one": "{n} novedad desde {h}", "other": "{n} novedades desde {h}"},
 };

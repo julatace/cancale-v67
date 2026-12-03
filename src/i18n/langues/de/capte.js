@@ -79,4 +79,5 @@ export default {
   "np.confirmer.ok": "Ja, selbst verhandeln",
   "np.confirmer.annuler": "Abbrechen",
   "capte.arrivee.entete": {"one": "{n} Neuigkeit", "other": "{n} Neuigkeiten"},
+  "capte.arrivee.enteteDepuis": {"one": "{n} Neuigkeit seit {h}", "other": "{n} Neuigkeiten seit {h}"},
 };
