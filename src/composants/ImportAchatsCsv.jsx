@@ -15,10 +15,13 @@ import './import-achats.css';
 const nf = (n) => Number(n || 0).toLocaleString(localeCourante());
 const ORDRE_RAISONS = [RAISONS.identite, RAISONS.devise, RAISONS.deviseInconnue, RAISONS.montant];
 
-export function ImportAchatsCsvFeuille({ onFermer, lireExistants = null, captes = null, ecrire }) {
+export function ImportAchatsCsvFeuille({ onFermer, lireExistants = null, lireCaptes = null, captes: captesEcran = null, ecrire }) {
   const [fichier, setFichier] = React.useState(null);      // { nom, rows }
   const [erreur, setErreur] = React.useState('');
   const [existants, setExistants] = React.useState(undefined);   // undefined en cours · null pas su · {} lu
+  // Les achats déjà captés, RELUS à l'ouverture (la liste de l'écran peut être vide ou en cours) : undefined en cours ·
+  // null pas su (un compte pas lu) ⇒ la liste de l'écran sert ; jamais « 0 déjà connu » inventé sur une lecture ratée.
+  const [captesLus, setCaptesLus] = React.useState(undefined);
   const [fait, setFait] = React.useState(null);            // { n } après l'écriture
   const [survol, setSurvol] = React.useState(false);
   const entree = React.useRef(null);
@@ -26,8 +29,10 @@ export function ImportAchatsCsvFeuille({ onFermer, lireExistants = null, captes 
   React.useEffect(() => {
     let vivant = true;
     Promise.resolve(lireExistants ? lireExistants() : {}).then((e) => { if (vivant) setExistants(e && typeof e === 'object' ? e : null); }).catch(() => { if (vivant) setExistants(null); });
+    if (lireCaptes) Promise.resolve(lireCaptes()).then((c) => { if (vivant) setCaptesLus(Array.isArray(c) ? c : null); }).catch(() => { if (vivant) setCaptesLus(null); });
     return () => { vivant = false; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const captes = Array.isArray(captesLus) ? captesLus : (Array.isArray(captesEcran) && captesEcran.length ? captesEcran : (lireCaptes && captesLus === undefined ? null : captesEcran));
 
   const lire = async (f) => {
     setErreur(''); setFait(null);

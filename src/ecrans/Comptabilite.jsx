@@ -26594,6 +26594,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           Retour={FermeAuRetour} Photo={(src)=><PhotoVinted src={src} alt="" loading="lazy"/>}/>
         </div>}
         {importCsvOuvert && <ImportAchatsCsvFeuille onFermer={()=>setImportCsvOuvert(false)} lireExistants={()=>lireAchatsImportes({ frais: true })}
+          lireCaptes={async () => { const res = await Promise.all(accounts.map((acc) => fetchVintedOrders(acc, 'purchased', 1, 'all', { harvestOnly: true }).catch(() => null)));
+            return res.some((r) => !r || !r.ok) ? null : res.flatMap((r) => (Array.isArray(r.items) ? r.items : [])); }}
           captes={Array.isArray(buys.items) && !buys.error ? buys.items.filter((o) => o && !o._importe) : null} ecrire={ecrireAchatsImportes} Retour={FermeAuRetour}/>}
         {!retraitsOutils && <NoAcc/>}
         {/* (22 nov., lot achats-lot) La feuille « Diviser cet achat » (src/natif/ecrans/DiviserAchat.jsx). */}

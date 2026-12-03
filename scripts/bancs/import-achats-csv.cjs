@@ -59,6 +59,7 @@ function baseImport() {
   // L'achat DÉJÀ capté par l'extension (même n° de transaction que la dernière ligne du fichier).
   ligne.data.payload.my_orders.unshift({ transaction_id: 7100000011, conversation_id: 81000011, title: 'Titre capté par l’extension banc', price: { amount: '33.0', currency_code: 'EUR' },
     status: "Commande expédiée et en cours d'acheminement ! ", transaction_user_status: 'waiting', date: iso(-5 * J), photo: { url: 'https://images1.vinted.net/t/capte11/f800/p.jpeg' } });
+  ligne.data.nItems = ligne.data.payload.my_orders.length;   // le compteur scalaire suit la liste (vraie forme : l'app le lit d'abord)
   return b;
 }
 // La ligne `vrm_achats_importes`, tenue ici comme la vraie base : POST (création), PATCH gardé par `data->>rev`.
@@ -93,6 +94,7 @@ function brancherLigne(pg, b, journal) {
 async function monter(nav, W, th, b, journal) {
   const o = await ouvrir(nav, { W, sombre: th === 'sombre', b, url: '/?tab=achats', dsf: W < 600 ? 2 : 1 });
   await brancherLigne(o.pg, b, journal);
+  if (process.env.DBG) o.pg.on('response', async (r) => { const u = decodeURIComponent(r.url()); if (/orders_purchased|achats_importes/.test(u)) { let t = ''; try { t = (await r.text()).slice(0, 160); } catch (_) {} console.log('DBG', r.request().method(), r.status(), u.slice(u.indexOf('/rest/'), u.indexOf('/rest/') + 220), '=>', t); } });
   await o.pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_tableau_achats'); localStorage.removeItem('vrm_filtres_achats'); localStorage.setItem('vrm_achats_onglet', 'toutes'); } catch (_) {} });
   await o.pg.reload({ waitUntil: 'domcontentloaded' });
   await o.pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
@@ -101,7 +103,7 @@ async function monter(nav, W, th, b, journal) {
 const ouvrirImport = async (pg) => {
   await attendre(pg, () => [...document.querySelectorAll('[data-achats-plus]')].some((e) => e.getClientRects().length), 45000);
   const etat = await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-achats-plus]')].find((e) => e.getClientRects().length); return b ? b.getAttribute('data-achats-plus') : ''; });
-  if (etat !== 'ouvert') await pg.locator('[data-achats-plus]').filter({ visible: true }).first().click();
+  if (etat !== 'ouvert') await pg.locator('[data-achats-plus]').filter({ visible: true }).first().click({ timeout: 15000 }).catch(async (e) => { await pg.screenshot({ path: path.join(SHOTS, 'clic-plus-rate.png') }); throw e; });
   await attendre(pg, () => !!document.querySelector('[data-aso-ouvrir="importer"]'), 10000);
   await pg.click('[data-aso-ouvrir="importer"]');
   return attendre(pg, () => !!document.querySelector('[data-aic]'), 10000);
@@ -127,6 +129,10 @@ const teinte = (c) => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+)
       console.log(`\n── Achats · Importer un fichier · ${W} · ${th}`);
       const b = baseImport(); const journal = [];
       const { ctx, pg, erreurs } = await monter(nav, W, th, b, journal);
+      // Les achats déjà captés doivent être LUS avant l'aperçu (sinon « déjà connus » n'a rien à comparer) : comme Julien,
+      // on attend la liste ; vide, on touche « Rafraîchir » du tableau.
+      const nLignes = () => attendre(pg, () => document.querySelectorAll('[data-achats-tableau] [data-tt-ligne]').length > 0, 20000);
+      if (!await nLignes()) { await pg.locator('[data-achats-tableau] [data-tt-rafraichir]').filter({ visible: true }).first().click({ timeout: 15000 }).catch(() => {}); await nLignes(); }
       const vu = await ouvrirImport(pg);
       dit(vu && await pg.evaluate(() => !!document.querySelector('[data-aic="choisir"] [data-aic-fichier]')), 'I1 Achats → menu → « Importer » ouvre la feuille sur le dépôt du fichier');
       if (!vu) { await pg.screenshot({ path: path.join(SHOTS, `rate-${W}-${th}.png`) }); await ctx.close(); continue; }
