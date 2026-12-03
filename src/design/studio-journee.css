@@ -420,7 +420,12 @@ html body .vrm-main .sj-journee .vrm-jv2-grand:not(.is-zero):not(.is-vide) + .vr
 @media (max-width: 1023px) {
   @layer vrm-vintex {
     html body .vrm-main .sj-journee .sj-tete > .sj-affiche[data-sj-respire] { grid-row: 1 !important; margin: 0 0 16px !important; }
-    html body .vrm-main .sj-journee .sj-tete > :is(.sj-bonjour, .sj-phrase) { grid-row: 2 !important; }
+    html body .vrm-main .sj-journee .sj-tete > :is(.sj-bonjour, .sj-phrase) { grid-row: 3 !important; }
+    /* puis le grand titre (posé par l'écran : la coque n'en met plus ici), puis le bonjour, puis « N choses à régler » */
+    html body .vrm-main .sj-journee .sj-tete > .sj-titre-tel { grid-row: 2 !important; grid-column: 1 / -1 !important; margin: 0 0 6px !important; padding: 0 !important;
+      font: var(--n-t-grand) !important; letter-spacing: -.03em !important; color: var(--n-encre) !important; }
+    html body .vrm-main .sj-journee .sj-tete > .sj-alertes-tel { margin: 12px 0 0 !important; }
+    html body .vrm-main .sj-journee .sj-tete > .sj-alertes-tel:empty { display: none !important; }
   }
 }
 /* (3 déc.) Dans les chiffres du mois, un « — » ne s'explique plus en trois lignes : un petit « ? » (la case se touche et dit

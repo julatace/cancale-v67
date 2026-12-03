@@ -120,6 +120,27 @@ html .n-heros { border-radius: var(--n-r-heros); background-color: var(--n-heros
   /* les chiffres posés côte à côte dans une carte (« duo », « trio ») : plus de cases, un filet vertical de 0,5 px entre eux */
   html:root:root:root:root:root:root:root body .vrm-main .vrm-fu-carte .vrm-fu-cases > .vrm-fu-case { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
   html:root:root:root:root:root:root:root body .vrm-main .vrm-fu-carte .vrm-fu-cases > .vrm-fu-case + .vrm-fu-case { box-shadow: inset .5px 0 0 var(--n-trait) !important; }
+  /* (3 déc., capture de Julien : « Décembre 189 € Dépensé » hors de l'île, collé à x = 0, « Chiffres ▾ » sur le coin) La bande de
+     chiffres d'Achats : son texte DANS l'île, avec son rembourrage, à toutes les largeurs ; « Chiffres ▾ » à sa place dans la
+     grille (en haut à droite), gris : le vert ne dit que l'argent gagné. Banc bords-propres B1. */
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-fu-carte.vrm-achats-hero { padding: 14px 18px 14px !important; box-sizing: border-box !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-fu-carte.vrm-achats-hero .vrm-fu-modifier { position: static !important; grid-area: mod !important; justify-self: end !important; align-self: center !important;
+    height: 32px !important; min-height: 32px !important; margin: -6px -8px -6px 8px !important; padding: 0 8px !important; transform: none !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-fu-carte .vrm-fu-modifier { color: var(--n-encre-2) !important; font-weight: 500 !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-fu-carte.vrm-achats-hero .vrm-fu-cases > .vrm-fu-case:nth-child(n):nth-last-child(n) { padding-left: 14px !important; padding-right: 8px !important; }
+  /* Les puces des comptes : UNE forme (la pilule), un état choisi lisible (encre pleine), les autres en île. */
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-compte-puce { border-radius: 999px !important; background: var(--n-ile-fond) !important; box-shadow: var(--n-ile-filet) !important; border: 0 !important; color: var(--n-encre) !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-compte-puce.is-actif { background: var(--n-encre) !important; color: var(--n-fond) !important; box-shadow: none !important; }
+  /* (3 déc., garde `bords-propres`, capture d'Achats) « Tes meilleures sources » : la carte se tait, chaque source est SA pilule,
+     « 150 ventes sans achat relié » une ligne grise SOUS la pilule (elle était posée sur son bord, rognée) ; le « ? » centré sur le titre. */
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-ms-carte > .n-carte-corps { background: transparent !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; padding: 0 !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-ms-carte .vrm-ms-corps { gap: 8px !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-ms-carte .vrm-ms-corps > .n-rangee { background: var(--n-ile-fond) !important; border-radius: var(--n-r-ile) !important; box-shadow: var(--n-ile-filet) !important; overflow: hidden !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-ms-carte .vrm-ms-hors { padding: 0 16px !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-ms-carte > .n-carte-tete { align-items: center !important; }
+  /* « Pour mieux acheter » : même bord gauche que tout l'écran (16 px de retrait en trop), icônes NEUTRES (le vert = l'argent gagné). */
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-pour-acheter-bloc { margin-left: 0 !important; margin-right: 0 !important; }
+  html:root:root:root:root:root:root:root body :is(.vrm-main, .n-feuille) .vrm-plus-icone { background: color-mix(in srgb, var(--n-encre) 9%, transparent) !important; color: var(--n-encre) !important; border-radius: 50% !important; width: 40px !important; height: 40px !important; }
 }
 
 /* ── la pilule (rangée) ── */

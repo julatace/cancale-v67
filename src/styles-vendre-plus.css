@@ -70,3 +70,23 @@ span.vrm-bc-case { width: 44px; height: 22px; }
 .sb-touche.vrm-rf-geste { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: break-word; text-align: center; height: auto; padding-block: 6px;
   flex-direction: column; justify-content: center; gap: 2px; }
 @container (max-width: 380px) { .sb-touche.vrm-rf-geste { max-width: calc(100% - 50px); } }
+
+/* (3 déc., style « pilules », coordinateur : « les Écrire sont des rectangles gris ») « Relancer au bon moment » : la carte se tait,
+   chaque ligne est SA pilule (photo ronde 34), et « Écrire » une pilule de la même famille (même libellé, même geste). */
+@layer vrm-vintex {
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-rf.vrm-rf.vrm-rf { background: transparent !important; box-shadow: none !important; overflow: visible !important; padding: 0 !important; gap: 6px !important; border-radius: 0 !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-rf-tete { padding: 0 10px !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-rf-tete h3 { font: 700 14px/18px var(--n-police) !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-rf-liste { display: flex !important; flex-direction: column !important; gap: var(--n-ile-ecart, 6px) !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-rf-ligne { background: var(--n-ile-fond) !important; border-radius: var(--n-r-ile, 28px) !important; box-shadow: var(--n-ile-filet) !important; border: 0 !important;
+    min-height: var(--n-h-ile, 56px) !important; padding: 8px 10px 8px 11px !important; gap: 11px !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-rf-ligne + .vrm-rf-ligne { border-top: 0 !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-rf-photo { width: var(--n-vg, 34px) !important; height: var(--n-vg, 34px) !important; border-radius: 50% !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .sb-touche.vrm-rf-geste { border-radius: 999px !important; min-height: 36px !important; padding: 6px 14px !important; background: var(--n-carte-2, rgba(255,255,255,.1)) !important; box-shadow: none !important; border: 0 !important; font-weight: 600 !important; }
+  /* La pilule garde le geste sur SA ligne (le passage dessous de 16 nov. faisait des pilules de 118 px) : le texte se tasse,
+     le geste reste court (« Écrire », « Offre aux favoris » sur deux lignes au besoin). */
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-rf .vrm-rf-ligne { flex-wrap: nowrap !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-rf .vrm-rf-texte { flex: 1 1 auto !important; min-width: 0 !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-rf .sb-touche.vrm-rf-geste { flex: 0 1 auto !important; margin-left: 0 !important; max-width: 42% !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vrm-rf-note { padding: 0 10px !important; margin: 2px 0 !important; }
+}
