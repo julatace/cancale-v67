@@ -83,6 +83,8 @@ const mesureGestes = () => {
     deborde: document.documentElement.scrollWidth - innerWidth, sDeborde: R(s).right > innerWidth + 1 };
 };
 
+// Un vrai clic d'abord ; si le panneau de droite défile encore (1512, « pas stable »), le clic du bouton lui-même.
+const cliquer = async (pg, sel) => { try { await pg.locator(sel).first().click({ timeout: 4000 }); } catch (_) { await pg.evaluate((q) => { const b = document.querySelector(q); if (b) b.click(); }, sel); } };
 const ebayRelie = (pg) => pg.route('**/api/ebay', (r) => { let j = null; try { j = JSON.parse(r.request().postData() || '{}'); } catch (_) {}
   if (j && j.action === 'status') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, connected: true, comptes: [{ principal: true, cle: 'aaaaaaaaaaaaaaaa', relie: true, jeton: { etat: 'ok' } }] }) });
   return r.fallback(); });
@@ -137,7 +139,7 @@ async function partieG(nav, W, th, connecte) {
     // La feuille d'un geste : une île noire, une rangée par site, « pas sur » au pied, la phrase entière sous « Pourquoi ? ».
     let envoye = false;
     o.pg.on('request', (r) => { const u = r.url(); if (r.method() !== 'GET' && /cmd_dist_|api\/ebay/.test(u) && !/"status"/.test(r.postData() || '')) envoye = true; });
-    await o.pg.locator('[data-gp-groupe="retirer"]').first().click({ timeout: 4000 }).catch(() => {});
+    await cliquer(o.pg, '[data-gp-groupe="retirer"]');
     await attendre(o.pg, () => !!document.querySelector('[data-gp-feuille="retirer"]'), 8000);
     await o.pg.waitForTimeout(900);
     const f = await o.pg.evaluate(() => { const x = document.querySelector('[data-gp-feuille="retirer"]'); if (!x) return null; const cs = getComputedStyle(x);
@@ -147,7 +149,7 @@ async function partieG(nav, W, th, connecte) {
     if (!connecte) dit(!!f && f.pq, `G6 ${suf} : la phrase entière sous « Pourquoi ? »`, f);
     await o.pg.keyboard.press('Escape').catch(() => {}); await o.pg.waitForTimeout(700);
     // Le prix : la feuille EXISTANTE du N°3201, en île ; connecté, chaque site se coche et montre avant → après.
-    await o.pg.locator('[data-gp-groupe="prix"]').first().click({ timeout: 4000 }).catch(() => {});
+    await cliquer(o.pg, '[data-gp-groupe="prix"]');
     const ouverte = await attendre(o.pg, () => !!document.querySelector('[data-prix-partout="3201"]'), 10000);
     await o.pg.waitForTimeout(800);
     if (connecte) { await o.pg.locator('[data-prix-champ]').first().fill('80').catch(() => {}); await o.pg.waitForTimeout(500); }
