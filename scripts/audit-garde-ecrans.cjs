@@ -54,8 +54,12 @@ const FEUILLES = [
   // (6 nov., v36) La loupe se calcule dans `RechercheVivante` (src/LoupeVivante.jsx) : un composant
   // qui appelle `rendre` pendant SON rendu — sous le garde-fou, comme `Differe`.
   ['recherche', /const panneauRecherche = !gsOpen \? null : <GardeEcran nom="recherche" feuille onFermer=\{fermerRecherche\}><(?:Differe|RechercheVivante) rendre=/],
+  // (2 déc., budget-demarrage) La loupe est un morceau à la demande (src/ecrans/PanneauRecherche.jsx) : un garde-fou AUTOUR
+  // du morceau (son chargement raté) ET le sien dedans, au-dessus de `RechercheVivante`.
+  ['recherche (morceau)', { test: (t) => /const panneauRecherche = !gsOpen \? null : <GardeEcran nom="recherche" feuille onFermer=\{fermerRecherche\}><PanneauRecherche [^\n]*\/><\/GardeEcran>;/.test(t)
+    && /function PanneauRecherche\(\{[^}]*\}\) \{\n  return <GardeEcran nom="recherche" feuille onFermer=\{fermerRecherche\}><RechercheVivante rendre=/.test(t) }],
 ];
-for (const [nom, re] of FEUILLES) dit(re.test(src), `la feuille « ${nom} » a son garde-fou (calculée SOUS lui : <Differe>)`);
+for (const [nom, re] of FEUILLES.filter(([n]) => n !== 'recherche' || !/<PanneauRecherche /.test(src))) dit(re.test(src), `la feuille « ${nom} » a son garde-fou (calculée SOUS lui : <Differe>)`);
 // Aucune feuille calculée dans la coque elle-même (une IIFE plante la coque, hors de portée de tout garde-fou).
 const iife = ['ficheNum', 'prixNum', 'pubAil'].filter((v) => new RegExp(`\\{${v} && \\(\\(\\)=>\\{`).test(src));
 dit(!iife.length, 'aucune feuille calculée par une IIFE dans la coque (`{x && (()=>{…})()}`)', iife.join(', '));
