@@ -489,18 +489,18 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **3 déc. · Favoris par la page de la demande, ext. 5.521.0** (`favorisdemande`) : depuis le 2 déc. l'adresse du favori reste sur `/items/N/want_it/new` (composeur) ⇒ message tapé, « Envoyer » (la page crée la conversation), puis l'offre. `2026-12-03-favoris-inbox.md`. Geste : installer 5.521.0.
 - **3 déc. · Favoris : « Envoyer » part, ext. 5.520.0** : aucun « Reprendre » ; Envoyer lève Tout arrêter (3 sources), vérification et attentes (15/h, 45/h, tour) repartent seules — Vinted, Vestiaire, Leboncoin. `2026-12-03-favoris-marche.md`. Geste : installer 5.520.0.
-- **3 déc. · Tous les pop-up en île dynamique, ext. 5.519.0** (Julien : « applique à tout ») : une file, une pilule noire en haut (`src/natif/Ile.jsx`, `ile.js`) ; extension `VRM_UI.ile`. `2026-12-03-popups-beaux.md` §Île. Geste : installer 5.519.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.520.0** (3 déc., favoris sans « Reprendre » ; avant 5.519.0 pop-up en île, 5.518.0 messages envoyés à distance sans onglet Vinted ouvert, 5.517.0 favoris « Reprendre l’envoi », 5.510.0 commandes, 5.501.0 favoris par la page ; avant, mise en ligne : 5.488 commandes, 5.489 republier à la main, 5.490 favoris lus, 5.491 pagination, 5.492 « B007 » = « B7 », 5.495 achats Kops ; 5.493–5.494 jamais servies ; avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
+**Extension servie : 5.521.0** (3 déc., favoris par la page de la demande ; 5.520.0 favoris sans « Reprendre » ; avant 5.519.0 pop-up en île, 5.518.0 messages envoyés à distance sans onglet Vinted ouvert, 5.517.0 favoris « Reprendre l’envoi », 5.510.0 commandes, 5.501.0 favoris par la page ; avant, mise en ligne : 5.488 commandes, 5.489 republier à la main, 5.490 favoris lus, 5.491 pagination, 5.492 « B007 » = « B7 », 5.495 achats Kops ; 5.493–5.494 jamais servies ; avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
-- Installer l’extension **5.519.0** (pop-up captés en cartes ; contient 5.518.0 messages à distance, 5.517.0 favoris, 5.510.0 commandes, 5.501.0 favoris par la page ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`), puis ouvrir « Mes commandes » (Ventes, Achats) sur vinted.fr ; migration 052 (« B007 » = « B7 ») facultative, pas appliquée.
+- Installer l’extension **5.521.0** (favoris par la page de la demande ; 5.519.0 pop-up captés en cartes ; contient 5.518.0 messages à distance, 5.517.0 favoris, 5.510.0 commandes, 5.501.0 favoris par la page ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`), puis ouvrir « Mes commandes » (Ventes, Achats) sur vinted.fr ; migration 052 (« B007 » = « B7 ») facultative, pas appliquée.
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - Supabase → Email Templates → **Confirm signup** : recoller `supabase/templates/confirmation.html` (code `{{ .Token }}`).
 - Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le
