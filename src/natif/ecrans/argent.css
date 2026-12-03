@@ -168,6 +168,88 @@
   }
 }
 
+/* ── (3 déc., lot argent-clair) « CE QUE JE DÉCLARE » : le chiffre du mois choisi, douze mois Reçu / Vendu, le détail ──
+   Une carte de tête (le chiffre), deux blocs titrés HORS de leur carte. Reçu = l'accent (vert la nuit, encre le jour),
+   Vendu = un gris neutre ; un minimum est hachuré ; un « pas su » est un trait à la base, jamais une barre à 0. */
+@layer vrm-natif {
+  .n-ard { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+  .n-ard-tete { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 16px 12px; border-radius: var(--n-r-carte);
+    background: var(--n-carte); box-shadow: var(--n-ombre-carte); min-width: 0; }
+  .n-ard-mois { display: flex; align-items: center; gap: 4px; margin: 0 -8px; }
+  .n-ard-fleche { appearance: none; display: grid; place-items: center; width: var(--n-cible); height: var(--n-cible); margin: 0; padding: 0; border: 0; border-radius: var(--n-r-rond);
+    background: transparent; color: var(--n-encre); font: var(--n-t-section); cursor: pointer; touch-action: manipulation; }
+  .n-ard-fleche:disabled { color: var(--n-encre-3); cursor: default; }
+  .n-ard-fleche:not(:disabled):active { background: var(--n-carte-2); }
+  .n-ard-fleche:focus-visible, .n-ard-cible:focus-visible, .n-ard-ligne-touche:focus-visible, .n-ard-rangee-touche:focus-visible, .n-ard-plus:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .n-ard-mois-nom { font: var(--n-t-section); color: var(--n-encre); min-width: 0; }
+  .n-ard-lib { margin: 8px 0 0; font: var(--n-t-second-fort); color: var(--n-encre-2); }
+  .n-ard-chiffre { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin: 0; min-height: 48px; color: var(--n-encre); }
+  .n-ard-chiffre[data-n-vide] { color: var(--n-encre-2); font: var(--n-t-affiche); }
+  .n-ard-n { font: var(--n-t-affiche); font-size: 44px; line-height: 48px; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .n-ard-moins { font: var(--n-t-corps-fort); color: var(--n-encre-2); }
+  .n-ard-squelette { display: block; width: 160px; max-width: 100%; height: 28px; border-radius: var(--n-r-plaque); background: var(--n-squelette, var(--n-carte-2)); }
+  .n-ard-ligne { display: flex; align-items: center; gap: 4px; margin: 0; min-height: var(--n-cible); font: var(--n-t-corps); color: var(--n-encre-2); }
+  .n-ard-ligne-touche { appearance: none; padding: 0; border: 0; background: transparent; color: var(--n-encre); font: var(--n-t-corps-fort); text-align: start; cursor: pointer; touch-action: manipulation; }
+  .n-ard-chev { color: var(--n-encre-3); font: var(--n-t-section); }
+  .n-ard-gestes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .n-ard-tete .n-pourquoi { align-self: stretch; }
+  .n-ard-bloc { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .n-ard-titre { margin: 0 4px; font: var(--n-t-section); color: var(--n-encre); }
+  .n-ard-carte { border-radius: var(--n-r-carte); background: var(--n-carte); box-shadow: var(--n-ombre-carte); padding: 12px 16px; min-width: 0; overflow: hidden; }
+
+  /* Le graphique */
+  .n-ard-graphe { position: relative; min-width: 0; }
+  .n-ard-legende { display: flex; gap: 16px; font: var(--n-t-second); color: var(--n-encre-2); }
+  .n-ard-leg { display: inline-flex; align-items: center; gap: 6px; }
+  .n-ard-pastille { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex: 0 0 auto; }
+  .n-ard-pastille[data-ard-serie="recu"], .n-ard-svg rect[data-ard-serie="recu"] { background: var(--n-accent); fill: var(--n-accent); }
+  .n-ard-pastille[data-ard-serie="vendu"], .n-ard-svg rect[data-ard-serie="vendu"] { background: var(--n-encre-3); fill: var(--n-encre-3); }
+  .n-ard-svg rect[data-ard-serie="recu"][data-ard-partiel] { fill: url(#n-ard-hachure); }
+  .n-ard-hach-fond { fill: var(--n-accent); opacity: .45; }
+  .n-ard-hach-trait { fill: var(--n-accent); }
+  .n-ard-info { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 8px 0 4px; min-height: 22px; font: var(--n-t-second); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .n-ard-info b { font: var(--n-t-second-fort); color: var(--n-encre); }
+  .n-ard-info span { display: inline-flex; align-items: center; gap: 6px; color: var(--n-encre); white-space: nowrap; }
+  .n-ard-svg { display: block; width: 100%; height: 168px; overflow: visible; }
+  .n-ard-grille { stroke: var(--n-trait); stroke-width: 1; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
+  .n-ard-base { stroke: var(--n-encre-3); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .n-ard-vide { fill: var(--n-encre-3); opacity: .6; }
+  .n-ard-choix { fill: var(--n-carte-2); }
+  .n-ard-cibles { display: grid; grid-template-columns: repeat(var(--ard-n, 12), minmax(0, 1fr)); margin-top: -168px; height: calc(168px + 28px); }
+  .n-ard-cible { appearance: none; display: flex; align-items: flex-end; justify-content: center; min-width: 0; min-height: var(--n-cible); margin: 0; padding: 0 0 4px; border: 0;
+    background: transparent; cursor: pointer; touch-action: manipulation; border-radius: var(--n-r-plaque); }
+  .n-ard-cible-nom { font: var(--n-t-legende); color: var(--n-encre-2); text-transform: capitalize; }
+  .n-ard-cible-nom[data-choisi] { font: var(--n-t-legende-fort); color: var(--n-encre); }
+  .n-ard-graphe-attente { height: 220px; border-radius: var(--n-r-plaque); background: var(--n-carte-2); }
+
+  /* Le détail */
+  .n-ard-rangee { appearance: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: var(--n-cible); margin: 0; padding: 8px 0;
+    border: 0; border-bottom: 1px solid var(--n-trait); background: transparent; color: var(--n-encre); font: var(--n-t-corps); text-align: start; box-sizing: border-box; }
+  .n-ard-rangee > span { display: flex; flex-direction: column; min-width: 0; }
+  .n-ard-rangee small, .n-ard-vers small { font: var(--n-t-second); color: var(--n-encre-2); }
+  .n-ard-rangee b, .n-ard-vers b { display: inline-flex; align-items: center; gap: 4px; font: var(--n-t-corps-fort); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .n-ard-rangee-touche { cursor: pointer; touch-action: manipulation; }
+  .n-ard-sous { margin: 16px 0 4px; font: var(--n-t-second-fort); color: var(--n-encre-2); }
+  .n-ard-vide { margin: 0; padding: 8px 0; font: var(--n-t-second); color: var(--n-encre-2); }
+  .n-ard-liste { list-style: none; margin: 0; padding: 0; }
+  .n-ard-vers { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--n-cible); padding: 6px 0; border-bottom: 1px solid var(--n-trait); }
+  .n-ard-vers:last-child { border-bottom: 0; }
+  .n-ard-vers-texte { display: flex; flex-direction: column; min-width: 0; }
+  .n-ard-vers-titre { font: var(--n-t-corps); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-ard-plus { appearance: none; display: flex; align-items: center; justify-content: center; width: 100%; min-height: var(--n-cible); margin: 4px 0 0; border: 0; background: transparent;
+    color: var(--n-encre); font: var(--n-t-corps-fort); cursor: pointer; }
+  .n-ard-feuille-phrase { margin: 0 0 8px; font: var(--n-t-corps); color: var(--n-encre); }
+  @media (min-width: 1024px) {
+    .n-ard { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); align-items: start; gap: 24px; }
+    .n-ard-tete { grid-row: span 2; }
+    .n-ard-svg { height: 200px; }
+    .n-ard-cibles { margin-top: -200px; height: calc(200px + 28px); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .n-ard-svg rect[data-ard-serie] { transition: y 220ms cubic-bezier(.2, .8, .2, 1), height 220ms cubic-bezier(.2, .8, .2, 1); }
+  }
+}
+
 /* (20 nov., fusion minimaliste) Déclarer : « Oui · Non » du versement libératoire, posé dans une ligne étroite — depuis que
    le segmenté d'avant dessine le natif (boutons-natifs), ses choix tombaient à 41 px (banc argent-natif T). */
 @layer n-anciens { html body :is([data-taux-option="liberatoire"], [data-micro-vl-choix]) { min-width: 56px !important; } }

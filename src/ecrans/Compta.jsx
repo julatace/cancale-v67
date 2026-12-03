@@ -67,6 +67,8 @@ import { valeurChiffre, raisonCourte, sansCompteSur } from '../design/carteChiff
 import { questionsArgent } from '../argent.js';
 import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov.) le nouveau design, en essai
 import ArgentMoisV2Vue from '../natif/ecrans/ArgentMois.jsx';
+import ArgentDeclarationVue from '../natif/ecrans/ArgentDeclaration.jsx';   // (3 déc., lot argent-clair) le chiffre à déclarer, douze mois reçu / vendu
+import { douzeMois, moisADeclarerParDefaut, chiffreADeclarer, serieDouzeMois } from '../argentDeclaration.js';
 import { JaugesSeuils, AVenirCartes } from '../natif/ecrans/ArgentVisuel.jsx';   // (24 nov., visuel-argent) seuils en jauges, à venir en cartes
 import { useObjectifMois } from '../App.jsx';
 import { progressionObjectif } from '../objectifMois.js';
@@ -4148,6 +4150,45 @@ function ArgentQuestions({ liveStats, onNav, allerVue }) {
 //   · disponible et en attente : `valeurChiffre('dispo' | 'attente')` (le porte-monnaie lu, l'argent à venir) ;
 //   · les versements du mois : le livre des recettes (`recettesDe`, la lecture de « Registres »), daté au versement.
 // Rien n'est recalculé ; aucun chiffre n'est écrit deux fois sur l'écran.
+// ── (3 déc., lot argent-clair) « CE QUE JE DÉCLARE » — en tête d'Argent ─────────────────────────────────────────────────
+// Julien, 3 déc. : « l'argent que j'ai reçu dans mon porte-monnaie Vinted pendant 1 mois, du 1er novembre au 31 ».
+// Le mois choisi (par défaut le DERNIER MOIS FINI), son montant par la règle de la déclaration (`montantPeriodeUrssaf`
+// sur la ligne publiée `vinted_urssaf_mois`, datée au VERSEMENT), douze mois « Reçu » (`recuPublieEntre`) et « Vendu »
+// (`bilanLignes` sur `ventesFaites`), les versements du mois (le livre des recettes, `recettesDe`), les ventes sans date
+// de versement vendues au plus tard ce mois-là. Toute la mise en ordre : src/argentDeclaration.js ; aucune règle ici.
+function ArgentDeclarationBloc({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts }) {
+  const liveCoque = React.useContext(LiveStatsCarte);
+  const S = useSourcesCarte(liveStats || liveCoque);
+  const regime = useRegimeFiscal();
+  const [regLu, regPret] = useLigneSynchro('vrm_urssaf_declare', lireDeclarations);
+  const maintenant = Date.now();
+  const choix = React.useMemo(() => douzeMois(maintenant), [ymCourant()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [choisi, setChoisi] = React.useState(() => moisADeclarerParDefaut());
+  const taux = tauxUrssaf();
+  // Avant l'arrivée du nuage, une ligne absente n'est pas « pas publiée » : en lecture (pas su ≠ rien).
+  const ligne = S.ligneUrssaf == null && !isCloudReady() ? undefined : S.ligneUrssaf;
+  const chiffre = chiffreADeclarer({ ym: choisi, ligne, declare: regPret ? regLu : undefined, taux, maintenant, regle: { montantPeriodeUrssaf, moisDeclare } });
+  const vendu = S.vendu === undefined ? undefined : (S.vendu && Array.isArray(S.vendu.lignes) ? { lignes: S.vendu.lignes, manque: S.vendu.manque || [] } : null);
+  const serie = serieDouzeMois({ maintenant, ligne, vendu, regle: { recuPublieEntre, bilanLignes } });
+  // Les versements du mois et les ventes sans date : le livre des recettes (la lecture de « Registres »).
+  const { calc, versements } = useDeclarablesCompta({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts });
+  const ventesVcER = useVentesVestiaire();
+  const livre = React.useMemo(() => (calc.etat === 'lu' && versements !== undefined ? recettesDe({ calc, periode: choisi, versements, lbcVentes, ebayCommandes, ventesVcER }) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [calc, choisi, versements, ventesVcER]);
+  const enLecture = calc.etat === 'encours' || (calc.etat === 'lu' && versements === undefined);
+  const lignesVers = livre ? [...livre.lignes].sort((a, b) => (b.ts || 0) - (a.ts || 0)).map((l) => ({ id: l.id, titre: l.titre, plateforme: l.plateforme, num: l.num, montant: l.montant, date: l.ts == null ? '' : new Date(l.ts).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) })) : [];
+  const vers = { etat: enLecture ? 'encours' : !livre ? 'passu' : 'lu', lignes: lignesVers };
+  const finMois = (() => { const [y, m] = choisi.split('-').map(Number); return new Date(y, m, 1).getTime(); })();
+  const sansDate = enLecture ? { etat: 'encours', lignes: [] } : !livre ? { etat: 'passu', lignes: [] }
+    : { etat: 'lu', lignes: livre.horsPeriode.filter((l) => l.raison === 'à dater' && (l.tsVente == null || l.tsVente < finMois)).sort((a, b) => (b.tsVente || 0) - (a.tsVente || 0)) };
+  const onCopier = chiffre && chiffre.etat === 'lu' && chiffre.valeur != null
+    ? async () => ((await copierPresse(montantARecopier(chiffre.valeur))) ? tr('ard.copie') : Promise.reject(new Error(tr('natif.bouton.echec'))))
+    : null;
+  return <ArgentDeclarationVue micro={regime === 'micro'} chiffre={chiffre} serie={serie} choisi={choisi} choix={choix} onChoisir={setChoisi} montant={montant}
+    onCopier={onCopier} onDeclarer={(ym) => demanderDeclaration(ym, onNav)} sansDate={sansDate} versements={vers}
+    cotisations={chiffre && chiffre.etat === 'lu' ? chiffre.apayer : null} taux={taux} onOuvrirVentes={() => { if (onNav) onNav('cat_ventes'); }}/>;
+}
 function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts }) {
   const liveCoque = React.useContext(LiveStatsCarte);
   const S = useSourcesCarte(liveStats || liveCoque);
@@ -5176,6 +5217,8 @@ function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, pan
         </>)}
       </div>}
       <div className="vrm-argent-partie" data-argent-vue="resume" hidden={vue !== 'resume'}>
+        {/* (3 déc., lot argent-clair) EN TÊTE : ce que je déclare pour le mois choisi (le dernier fini), douze mois reçu / vendu. */}
+        <ArgentDeclarationBloc liveStats={liveStats} onNav={onNav} lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts}/>
         {/* (17 nov., nouveau design · phase 2) Allumé : « Mois » (src/designV2/ArgentMois.jsx) à la place des réponses, de
             « À venir » et des six mois — qui restent MONTÉS, cachés (mêmes lectures, mêmes data-*). Éteint : rien ne change. */}
         {designV2 ? <ARegler onglet="argent" Icon={Icon}/> : null}
