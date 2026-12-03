@@ -7,7 +7,8 @@
 // ressemblance : l'achat est « fait » par SON lien (`buyFromId`, la règle `etatAchat`) ou par un prix d'achat qu'il a SAISI ;
 // « Publier » est « fait » seulement si l'annonce est RECONNUE par identité (N° porté par une annonce / vente, lien, référence,
 // marque lue) ; « J'ai posté » sans annonce vue = « en cours », jamais « fait ». Le nombre de photos pas su ⇒ « à faire »
-// (jamais « fait » sur une supposition).
+// (jamais « fait » sur une supposition) — sauf une annonce qu'il a POSTÉE ou qui est RECONNUE : un site n'accepte pas une
+// annonce sans photo, les photos ont donc été faites (VRM ne les a seulement pas toutes).
 import { etatAchat } from '../publier/avantPublier.js';
 
 export const ETAPES = Object.freeze(['photos', 'numero', 'infos', 'achat', 'publier']);
@@ -30,7 +31,7 @@ export function parcoursArticle(f, { reconnue = false, nPhotos = 0 } = {}) {
   const prix = Number(String(x.prix == null ? '' : x.prix).replace(',', '.'));
   const a = etatAchat(x);
   const faits = {
-    photos: photosConnues(x, nPhotos) > 0,
+    photos: photosConnues(x, nPhotos) > 0 || reconnue === true || !!x.posteAt,
     numero: String(x.numero == null ? '' : x.numero).trim() !== '',
     infos: String(x.titre || '').trim() !== '' && Number.isFinite(prix) && prix > 0,
     achat: a.relie === true || a.etat === 'saisi',

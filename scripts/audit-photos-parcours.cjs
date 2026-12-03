@@ -21,7 +21,7 @@ const R = path.join(__dirname, '..');
 const MUTS = {
   'achat-par-titre': ['src/enAttente/parcours.js', "achat: a.relie === true || a.etat === 'saisi',", "achat: a.relie === true || a.etat === 'saisi' || String(x.titre || '').length > 0,"],
   'poste-vaut-publie': ['src/enAttente/parcours.js', 'publier: reconnue === true,', 'publier: reconnue === true || !!x.posteAt,'],
-  'photos-supposees': ['src/enAttente/parcours.js', 'photos: photosConnues(x, nPhotos) > 0,', 'photos: true,'],
+  'photos-supposees': ['src/enAttente/parcours.js', 'photos: photosConnues(x, nPhotos) > 0 || reconnue === true || !!x.posteAt,', 'photos: true,'],
   'ordre-change': ['src/enAttente/parcours.js', "export const ETAPES = Object.freeze(['photos', 'numero', 'infos', 'achat', 'publier']);", "export const ETAPES = Object.freeze(['numero', 'photos', 'infos', 'achat', 'publier']);"],
   'frise-pas-rendue': ['src/enAttente/EnAttente.jsx', "<Frise parcours={parcours} onEtape={onEtape} attrs={{ 'data-ea-parcours': f.numero }}/>", ''],
   'achat-autre-chemin': ['src/enAttente/EnAttente.jsx', 'onMini={onMini} onRelier={relierAchat} onDelier={onDelier}/>', 'onMini={onMini} onRelier={null} onDelier={onDelier}/>'],
@@ -72,6 +72,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     dit(P.parcoursArticle({ ...base, buyPrice: '22' }, { reconnue: true }).faites === 5, 'P3 reconnue par identité ⇒ 5/5');
     dit(P.parcoursArticle({ numero: '41', titre: 'x', prix: 9 }).etapes[0].etat !== 'fait', 'P4 aucune photo connue ⇒ Photos pas fait');
     dit(P.parcoursArticle({ numero: '41' }, { nPhotos: 1 }).etapes[0].etat === 'fait', 'P4 une couverture lue ⇒ Photos fait');
+    dit(P.parcoursArticle({ numero: '41' }, { reconnue: true }).etapes[0].etat === 'fait' && P.parcoursArticle({ numero: '41', posteAt: 'x' }).etapes[0].etat === 'fait', 'P4 posté ou reconnu ⇒ les photos ont été faites');
     dit(P.parcoursArticle({ numero: '41', titre: 'x' }).etapes[2].etat !== 'fait', 'P1 sans prix de vente ⇒ Infos pas fait');
     const cinquante = Array.from({ length: 50 }, (_, i) => P.parcoursArticle({ numero: String(100 + i), titre: 'Nike Dunk Low panda 42', marque: 'Nike', prix: 80, depot: { photos: ['p'] } }));
     dit(cinquante.every((p) => p.etapes[3].etat !== 'fait'), 'P5 50 fiches identiques sans lien : aucun achat coché seul');
