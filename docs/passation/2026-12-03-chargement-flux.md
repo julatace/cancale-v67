@@ -63,6 +63,8 @@ garde son logo et on ajoute, en gris, argent et blanc seulement (pointe froide �
   - `b` : anneaux ;
   - `c` (**par défaut**) : anneaux, onde et courant ;
   - `d` : projecteur et courant.
+- Les fils du courant sont des comètes : tête claire, queue qui s'éteint (dégradé le long du trait), plus de point au bout.
+- Vidéos des trois variantes (390 et 1512, sombre et clair) et planche : dans le bloc-notes de la session, `chargement/v5/videos/decor/`.
 - Le script pèse 15,0 Ko (14,7 Kio). Il ne réécrit la marque, l'icône et le sol que si leur valeur change.
 
 ## Le banc `scripts/bancs/chargement-flux.cjs`

@@ -73,11 +73,11 @@
     "vec2 pin(float t){vec2 g=aT*U;float s=clamp((t-aI.x)/.86,0.,1.),q=pow(1.-s,2.2),f=2.6*q*q,c=cos(f),n=sin(f);vec2 o=aS-g;",
     " return g+vec2(o.x*c-o.y*n,o.x*n+o.y*c)*q+cu(g+o*q,t*.7)*(.22*q*(1.-.3*q))+vec2(sin(t*2.1+aI.y),cos(t*1.7+aI.y*1.3))*.0012*(1.-q);}",
     "vec2 pout(float x){vec2 p=pin(TE);float d=x*(.6+5.*x*x);return p+p/(length(p)+.05)*d*1.1+cu(p*1.2,3.+x*.5)*d*1.6;}",
-    "void main(){bool z=aI.z>1.5;float tz=T+max(X,0.)-aI.w*.2,u=fract(tz*.27+aI.y*.137),k=1.-u,rz=mix(R*1.1,length(aT),pow(k,1.6)),az=atan(aT.y,aT.x)+1.4*k*k;",
+    "void main(){bool z=aI.z>1.5;float tz=T+max(X,0.)-aI.w*.34,u=fract(tz*.27+aI.y*.137),k=1.-u,rz=mix(R*1.1,length(aT),pow(k,1.6)),az=atan(aT.y,aT.x)+1.4*k*k;",
     " vec2 p=z?vec2(cos(az),sin(az))*rz*(1.+max(X,0.)*max(X,0.)*4.):X<0.?pin(T-aI.w*.07):pout(max(X-aI.w*.05,0.));",
     " float f=X<0.?1.:1.-clamp((X-.15)/.45,0.,1.),a=z?("+(sombre?.34:.2)+")*(.3+.7*fract(aI.y*7.31))*smoothstep(0.,.3,u)*(1.-smoothstep(.7,1.,u))*clamp((T-1.3)/1.,0.,1.)*f:clamp((.5-.3*K)*f*(.75+.25*sin(T*3.+aI.y*1.5)),0.,1.)*clamp(T/.35,0.,1.);",
-    " va=L>0.?a:a*.55;vg=z?0.:aI.z;vl=L;vec2 e=O+vec2(p.x,-p.y)*M;",
-    " gl_Position=(L>0.&&aI.w>.5)?vec4(2.,2.,2.,1.):vec4(e/V*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);gl_PointSize=" + (1.4 * Math.min(2, window.devicePixelRatio || 1) + 1).toFixed(2) + ";}",
+    " va=z?a*(1.-aI.w)*1.4:L>0.?a:a*.55;vg=z?0.:aI.z;vl=L;vec2 e=O+vec2(p.x,-p.y)*M;",
+    " gl_Position=(L>0.&&(aI.w>.5||z))?vec4(2.,2.,2.,1.):vec4(e/V*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);gl_PointSize=" + (1.4 * Math.min(2, window.devicePixelRatio || 1) + 1).toFixed(2) + ";}",
   ].join("\n");
   var FS = "precision mediump float;uniform vec3 C,G;varying float va,vg,vl;void main(){float r=vl>.5?1.-smoothstep(.2,.5,length(gl_PointCoord-.5)):1.;float a=va*r;gl_FragColor=vec4(mix(C,G,vg)*a,a);}";
   var VQ = "attribute vec2 aT;void main(){gl_Position=vec4(aT,0.,1.);}";
