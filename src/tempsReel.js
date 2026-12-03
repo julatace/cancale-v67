@@ -48,7 +48,25 @@ export const REPRISE_FORCEE_MS = 30000;
 export const REVEIL_MIN_MS = 2000;
 export const BUDGET_LIGNE_MS = 10000;
 export const FENETRE_MS = 10 * 60000;
-export const SEL_VEILLE = 'id,updated_at,cap:meta->>capturedAt,rev:meta->>rev,sup:meta->>supprime,pg:meta->>purgedAt';
+// (3 déc., capte-en-direct — Julien : « que les données s'actualisent quand on est sur Vinted ») MESURÉ : l'extension
+// n'estampille JAMAIS `updated_at` (`supabaseUpsert`, aucun déclencheur : la colonne garde la date de création, §4.3) et
+// plusieurs de ses lignes ne portent PAS `capturedAt` : `lbc_listings`/`lbc_ventes`/`lbc_messages`/`lbc_accounts`
+// (`updatedAt`), `vc_session` et `capte_journal_*` (`at`), `panel_colis_relais` (aucune date de premier niveau). Pour
+// elles, la version restait la même d'une écriture à l'autre : la sonde ne les trouvait plus (aucune date dans la
+// fenêtre), et le message Realtime (même version) était jeté. Seule la PREMIÈRE écriture d'une session de l'app passait
+// — « je dois fermer l'app et la rouvrir ». La version lit donc aussi `updatedAt` et `at` (scalaires de `meta`), et un
+// message Realtime d'une ligne SANS version (ni capturedAt, ni rev, ni purgedAt) compte comme une écriture (voir `recu`).
+export const SEL_VEILLE = 'id,updated_at,cap:meta->>capturedAt,rev:meta->>rev,sup:meta->>supprime,pg:meta->>purgedAt,up:meta->>updatedAt,at:meta->>at';
+// La requête de la sonde (lignes de CE vendeur écrites depuis X), la même dans l'app et dans les bancs.
+export function requeteVeille(uid, x) {
+  const q = `%22${encodeURIComponent(x)}%22`;
+  return `owner=eq.${uid}&or=(updated_at.gt.${q},meta->>capturedAt.gt.${q},meta->>purgedAt.gt.${q},meta->>updatedAt.gt.${q},meta->>at.gt.${q})&select=${SEL_VEILLE}`;
+}
+// Un message Realtime ne porte que `cap`, `rev`, `sup`, `pg` (migration 040) : sans aucun des trois premiers, la ligne
+// n'a pas de version qu'il sache lire.
+export const sansVersion = (r) => !!r && [r.cap, r.rev, r.pg].every((x) => x === undefined || x === null || x === '');
+// Une écriture déjà dite par Realtime, retrouvée par la sonde avec une date au plus ça après : la même (rien de redit).
+export const MARGE_REALTIME_MS = 30000;
 export const SUJET_CANAL = 'vrm-lignes:';
 export const EVENEMENT = 'vrm:neuf';
 
@@ -93,8 +111,12 @@ const REGLES = [
   // scalaires) — sans ceci, une vente à expédier arrivée pendant que l'écran est ouvert n'y paraissait qu'en
   // changeant d'écran. Relire n'écrit rien (aucune boucle).
   [/^email_bord_[A-Za-z0-9_.-]{3,80}$/, 'bordereaux'],
+  // (3 déc., capte-en-direct) Le journal de ce que l'extension a capté (`capte_journal_{navigateur}`, une ligne par Chrome,
+  // src/capteNotif/arrivee.js) : VRM ouvert ailleurs (téléphone, autre onglet) le dit sans attendre la prochaine ouverture.
+  // L'app ne l'écrit jamais (aucune boucle).
+  [/^capte_journal_[0-9a-f]{16}$/, 'capte'],
 ];
-const SANS_COMPTE = new Set(['transp', 'lbc', 'vestiaire', 'emails', 'colis', 'retrait', 'retours', 'bordereaux']);
+const SANS_COMPTE = new Set(['transp', 'lbc', 'vestiaire', 'emails', 'colis', 'retrait', 'retours', 'bordereaux', 'capte']);
 export function quoiDe(id) {
   const s = String(id == null ? '' : id);
   for (const [re, quoi] of REGLES) { const m = re.exec(s); if (m) return { quoi, uid: SANS_COMPTE.has(quoi) ? null : m[1] }; }
@@ -102,9 +124,11 @@ export function quoiDe(id) {
 }
 
 const n = (x) => (x === undefined || x === '' ? null : x);
-export const versionVeille = (r) => JSON.stringify([n(r.updated_at), n(r.cap), n(r.rev), n(r.sup), n(r.pg)]);
+// `updatedAt`/`at` n'entrent dans la version que d'une ligne SANS version lisible : une ligne qui porte capturedAt/rev se
+// compare comme avant (le message Realtime, qui ne porte pas `up`/`at`, garde la même version que la sonde).
+export const versionVeille = (r) => JSON.stringify(sansVersion(r) ? [n(r.updated_at), n(r.cap), n(r.rev), n(r.sup), n(r.pg), n(r.up), n(r.at)] : [n(r.updated_at), n(r.cap), n(r.rev), n(r.sup), n(r.pg)]);
 const tsDe = (x) => { const t = Date.parse(x == null ? '' : String(x)); return Number.isFinite(t) ? t : null; };
-const plusRecente = (r) => { let m = null; for (const t of [tsDe(r.updated_at), tsDe(r.cap), tsDe(r.pg)]) if (t != null && (m == null || t > m)) m = t; return m; };
+const plusRecente = (r) => { let m = null; for (const t of [tsDe(r.updated_at), tsDe(r.cap), tsDe(r.pg), tsDe(r.up), tsDe(r.at)]) if (t != null && (m == null || t > m)) m = t; return m; };
 
 // ── La veille ───────────────────────────────────────────────────────────────
 // `lireDepuis(isoX)` → lignes `SEL_VEILLE` écrites depuis X (de CE vendeur) ou `null` (pas su).
@@ -114,6 +138,7 @@ export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintena
   const vus = new Map();          // id → version vue
   const dernier = new Map();      // id → heure du dernier signal
   const differes = new Map();     // id → { quoi }
+  const parRealtime = new Map();  // id → heure où un message Realtime SANS version a été dit (la sonde ne le redit pas)
   let timer = null, vivant = true, premier = true, maxVu = null, enCours = null;
   let realtimeProuve = false;
   const envoyer = (ids) => {
@@ -138,7 +163,7 @@ export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintena
     }, attente);
   };
   // Des versions arrivent (sondage ou Realtime) : ne garde que les lignes signalables qui ont CHANGÉ.
-  const recevoir = (rows, { base = false } = {}) => {
+  const recevoir = (rows, { base = false, rt = false } = {}) => {
     if (!vivant || !Array.isArray(rows)) return [];
     const at = maintenant();
     const maintenantIds = [];
@@ -151,7 +176,16 @@ export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintena
       vus.set(id, v);
       const ts = plusRecente(r);
       if (ts != null && (maxVu == null || ts > maxVu) && ts <= at + 60000) maxVu = ts;
-      if (avant === v) continue;
+      // Realtime, ligne sans version lisible : le message EST la preuve d'une écriture (le déclencheur de la 040 ne
+      // part que sur insert/update) — dit même si la version paraît la même.
+      const force = rt && sansVersion(r);
+      if (force) parRealtime.set(id, at);
+      else if (!rt && parRealtime.has(id)) {
+        // La sonde retrouve une ligne déjà dite par Realtime : la même écriture (date au plus `MARGE_REALTIME_MS` après) ⇒ rien.
+        const dit = parRealtime.get(id); parRealtime.delete(id);
+        if (ts != null && ts <= dit + MARGE_REALTIME_MS) continue;
+      }
+      if (avant === v && !force) continue;
       // Premier sondage : une ligne déjà là AVANT l'ouverture est celle que l'écran
       // vient de lire ; une ligne écrite depuis l'ouverture est du neuf.
       if (avant === undefined && base && !(ts != null && ts >= t0)) continue;
@@ -184,9 +218,9 @@ export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintena
   return {
     sonder,
     // Un message Realtime : la même règle (version comparée, budget).
-    recu(r) { if (!vivant || !r || r.id == null) return; realtimeProuve = true; recevoir([r]); },
+    recu(r) { if (!vivant || !r || r.id == null) return; realtimeProuve = true; recevoir([r], { rt: true }); },
     realtimeProuve: () => realtimeProuve,
-    arreter() { vivant = false; if (timer) { annuler(timer); timer = null; } differes.clear(); vus.clear(); },
+    arreter() { vivant = false; if (timer) { annuler(timer); timer = null; } differes.clear(); vus.clear(); parRealtime.clear(); },
     _etat: () => ({ vus: vus.size, differes: differes.size, maxVu }),
   };
 }
