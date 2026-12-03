@@ -7,11 +7,24 @@ import React from 'react';
 import './design/app-installable.css';
 import { CLE_MAJ_REFUSEE } from './miseAJour.js';
 import { rechargerVersNouvelle } from './chargementSur.js';
-import { aideInstallationVisible, compterVisite, noterAideVue, plateformeIci, guideDejaFerme, DELAI_AIDE_MS } from './aideInstallation.js';
+import { aideInstallationVisible, compterVisite, noterAideVue, plateformeIci, guideDejaFerme, DELAI_AIDE_MS, pushInstalleeVisible, etatPushIci, noterPushVue, jetonSession, DELAI_PUSH_MS } from './aideInstallation.js';
+import { cleVapid } from './vapid.js';
+import { tr, ajouterTextes } from './i18n/index.js';
+import installerFr from './i18n/langues/fr/installer.js';
+import installerEn from './i18n/langues/en/installer.js';
+import installerEs from './i18n/langues/es/installer.js';
+import installerIt from './i18n/langues/it/installer.js';
+import installerDe from './i18n/langues/de/installer.js';
+// Ces cartes vivent HORS de l'app (src/main.jsx) : elles peuvent s'afficher avant que le français de
+// l'app ne soit arrivé, et `useLangue` ne redessine qu'au changement de LANGUE. Leurs textes arrivent
+// donc avec elles (≈ 2 Ko les cinq langues), posés avant tout rendu.
+ajouterTextes({ fr: installerFr, en: installerEn, es: installerEs, it: installerIt, de: installerDe });
+import { useLangue } from './i18n/react.js';
 import { BoutonBase } from './composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 
 // « Nouvelle version · Mettre à jour » : en haut, petit, une fois par version.
 export function PiluleMiseAJour() {
+  useLangue();
   const [version, setVersion] = React.useState(() => (typeof window !== 'undefined' && window.__vrmMajDispo) || null);
   React.useEffect(() => {
     const f = () => setVersion(window.__vrmMajDispo || null);
@@ -25,9 +38,9 @@ export function PiluleMiseAJour() {
   const maintenant = () => { rechargerVersNouvelle({ cible: version, raison: 'pilule', force: true }); };
   return (
     <div className="vrm-maj" role="status" data-maj-dispo={version}>
-      <span className="vrm-maj-texte">Nouvelle version de VRM.</span>
-      <button type="button" className="vrm-maj-oui" onClick={maintenant} data-maj-geste="maintenant">Mettre à jour</button>
-      <button type="button" className="vrm-maj-non" onClick={plusTard} aria-label="Plus tard" data-maj-geste="plus-tard">
+      <span className="vrm-maj-texte">{tr('installer.maj.texte')}</span>
+      <button type="button" className="vrm-maj-oui" onClick={maintenant} data-maj-geste="maintenant">{tr('installer.maj.oui')}</button>
+      <button type="button" className="vrm-maj-non" onClick={plusTard} aria-label={tr('installer.plusTard')} data-maj-geste="plus-tard">
         <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
       </button>
     </div>
@@ -47,8 +60,45 @@ const Ajouter = () => (
   </svg>
 );
 
-// L'aide d'installation : iPhone (deux gestes) ou Android (le bouton du navigateur).
+// (1er déc., lot installer-iphone) LE GESTE, EN DESSIN QUI BOUGE : la barre de Safari, le
+// bouton Partager qui s'allume, la feuille qui monte, « Sur l'écran d'accueil » choisi, puis
+// l'icône VRM posée sur l'écran d'accueil. Une boucle de 6 s, en CSS seul (aucune vidéo) ;
+// `prefers-reduced-motion` ⇒ la dernière image, immobile. Neutre ; l'encre sur LE geste.
+const IllustrationIphone = () => (
+  <svg className="vrm-inst-anim" viewBox="0 0 220 132" role="img" aria-label={tr('installer.anim')} data-inst-anim="">
+    <rect className="ia-ecran" x="40" y="2" width="140" height="128" rx="18" />
+    <g className="ia-page">
+      <rect className="ia-ligne" x="54" y="16" width="112" height="8" rx="4" />
+      <rect className="ia-ligne ia-pale" x="54" y="30" width="82" height="8" rx="4" />
+      <rect className="ia-ligne ia-pale" x="54" y="44" width="96" height="8" rx="4" />
+    </g>
+    <path className="ia-barre" d="M40 98h140v14a18 18 0 0 1-18 18H58a18 18 0 0 1-18-18z" />
+    <g className="ia-partager">
+      <circle className="ia-halo" cx="110" cy="113" r="12" />
+      <path className="ia-encre" d="M104 111v8h12v-8M110 104v10M106.5 107.5 110 104l3.5 3.5" />
+    </g>
+    <g className="ia-feuille">
+      <rect className="ia-feuille-fond" x="44" y="40" width="132" height="88" rx="14" />
+      <rect className="ia-ligne ia-pale" x="56" y="52" width="108" height="10" rx="5" />
+      <rect className="ia-choix" x="50" y="70" width="120" height="22" rx="8" />
+      <rect className="ia-encre-plein" x="58" y="75" width="12" height="12" rx="3" />
+      <path className="ia-blanc" d="M64 78v6M61 81h6" />
+      <rect className="ia-ligne" x="76" y="78" width="70" height="6" rx="3" />
+      <rect className="ia-ligne ia-pale" x="56" y="100" width="108" height="10" rx="5" />
+    </g>
+    <g className="ia-accueil">
+      <rect className="ia-ecran-accueil" x="40" y="2" width="140" height="128" rx="18" />
+      {[0, 1, 2, 3].map((c) => [0, 1].map((l) => (c === 2 && l === 1 ? null
+        : <rect key={c + '-' + l} className="ia-app" x={56 + c * 30} y={22 + l * 32} width="20" height="20" rx="6" />)))}
+      <g className="ia-vrm"><rect className="ia-encre-plein" x="116" y="54" width="20" height="20" rx="6" /><path className="ia-blanc" d="M121 60l5 8 5-8" /></g>
+    </g>
+    <rect className="ia-contour" x="40" y="2" width="140" height="128" rx="18" />
+  </svg>
+);
+
+// L'aide d'installation : iPhone (deux gestes, et le geste dessiné) ou Android (le bouton du navigateur).
 export function AideInstallation({ actif = true }) {
+  useLangue();
   const [plateforme, setPlateforme] = React.useState(null);
   React.useEffect(() => {
     if (!actif) return undefined;
@@ -80,30 +130,99 @@ export function AideInstallation({ actif = true }) {
     try { if (inv) { await inv.prompt(); } } catch (_) {}
   };
   return (
-    <div className="vrm-inst" role="dialog" aria-label="Installer VRM" data-aide-installation={plateforme}>
-      <button type="button" className="vrm-inst-fermer" onClick={fermer} aria-label="Fermer" data-inst-geste="fermer">
+    <div className="vrm-inst" role="dialog" aria-label={tr('installer.titre')} data-aide-installation={plateforme}>
+      <button type="button" className="vrm-inst-fermer" onClick={fermer} aria-label={tr('installer.fermer')} data-inst-geste="fermer">
         <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
       </button>
-      <img className="vrm-inst-icone" src="/vrm-icon-v5-192.png" alt="" width="44" height="44" />
       {plateforme === 'iphone' ? (
-        <div className="vrm-inst-corps">
-          <strong className="vrm-inst-titre">VRM sur ton écran d’accueil</strong>
+        <div className="vrm-inst-corps vrm-inst-corps-large">
+          <strong className="vrm-inst-titre">{tr('installer.iphone.titre')}</strong>
+          <IllustrationIphone />
           <ol className="vrm-inst-gestes">
-            <li><span className="vrm-inst-n">1</span>Touche <Partager /> <b>Partager</b>.</li>
-            <li><span className="vrm-inst-n">2</span>Puis <Ajouter /> <b>Sur l’écran d’accueil</b>.</li>
+            <li><span className="vrm-inst-n">1</span>{tr('installer.iphone.touche')} <Partager /> <b>{tr('installer.iphone.partager')}</b></li>
+            <li><span className="vrm-inst-n">2</span>{tr('installer.iphone.puis')} <Ajouter /> <b>{tr('installer.iphone.ecranAccueil')}</b></li>
           </ol>
-          <BoutonBase variante="secondaire" className="vrm-inst-ok" onClick={fermer} data-inst-geste="compris">Compris</BoutonBase>
+          <BoutonBase variante="secondaire" className="vrm-inst-ok" onClick={fermer} data-inst-geste="compris">{tr('installer.compris')}</BoutonBase>
         </div>
       ) : (
-        <div className="vrm-inst-corps">
-          <strong className="vrm-inst-titre">Installer VRM</strong>
-          <p className="vrm-inst-texte">Une icône, et VRM s’ouvre en plein écran.</p>
-          <div className="vrm-inst-boutons">
-            <BoutonBase variante="primaire" className="vrm-inst-ok" onClick={installer} data-inst-geste="installer">Installer</BoutonBase>
-            <BoutonBase variante="secondaire" className="vrm-inst-ok" onClick={fermer} data-inst-geste="plus-tard">Plus tard</BoutonBase>
+        <>
+          <img className="vrm-inst-icone" src="/vrm-icon-v5-192.png" alt="" width="44" height="44" />
+          <div className="vrm-inst-corps">
+            <strong className="vrm-inst-titre">{tr('installer.titre')}</strong>
+            <p className="vrm-inst-texte">{tr('installer.android.texte')}</p>
+            <div className="vrm-inst-boutons">
+              <BoutonBase variante="primaire" className="vrm-inst-ok" onClick={installer} data-inst-geste="installer">{tr('installer.installer')}</BoutonBase>
+              <BoutonBase variante="secondaire" className="vrm-inst-ok" onClick={fermer} data-inst-geste="plus-tard">{tr('installer.plusTard')}</BoutonBase>
+            </div>
           </div>
-        </div>
+        </>
       )}
+    </div>
+  );
+}
+
+// (1er déc., lot installer-iphone) VRM OUVERTE DEPUIS L'ÉCRAN D'ACCUEIL : les notifications en
+// UN toucher. La permission est demandée DANS le toucher (jamais au montage, §3) ; l'appareil
+// est abonné au nom de la SESSION (le jeton que l'app range) ; une fois par appareil, au bout
+// de quelques secondes, jamais si le navigateur a déjà répondu ou s'il a dit non dans VRM.
+async function abonnerIci() {
+  let p;
+  try { p = await Notification.requestPermission(); } catch (_) { p = 'denied'; }
+  if (p !== 'granted') return p === 'denied' ? 'refuse' : 'plusTard';
+  try {
+    const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(() => r(null), 6000))]);
+    if (!reg || !reg.pushManager) return 'panne';
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: cleVapid() });
+    const jeton = jetonSession();
+    if (!jeton) return 'panne';
+    const r = await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}` }, body: JSON.stringify({ action: 'subscribe', sub: sub.toJSON() }) });
+    return r.ok ? 'ok' : 'panne';
+  } catch (_) { return 'panne'; }
+}
+export function PushInstallee({ actif = true }) {
+  useLangue();
+  const [etat, setEtat] = React.useState(null);   // null · 'question' · 'attente' · résultat
+  React.useEffect(() => {
+    if (!actif) return undefined;
+    let e; try { e = etatPushIci(); } catch (_) { return undefined; }
+    if (!pushInstalleeVisible(e)) return undefined;
+    const t = setTimeout(() => {
+      let e2; try { e2 = etatPushIci(); } catch (_) { return; }
+      if (!pushInstalleeVisible(e2)) return;
+      noterPushVue();
+      setEtat('question');
+    }, DELAI_PUSH_MS);
+    return () => clearTimeout(t);
+  }, [actif]);
+  React.useEffect(() => {
+    if (etat !== 'ok') return undefined;
+    const t = setTimeout(() => setEtat(null), 4000);
+    return () => clearTimeout(t);
+  }, [etat]);
+  if (!etat) return null;
+  const fermer = () => setEtat(null);
+  const activer = async () => { setEtat('attente'); setEtat(await abonnerIci()); };
+  const fini = etat === 'ok' || etat === 'refuse' || etat === 'panne' || etat === 'plusTard';
+  return (
+    <div className="vrm-inst vrm-push-inst" role="dialog" aria-label={tr('installer.push.titre')} data-push-installee={etat}>
+      <button type="button" className="vrm-inst-fermer" onClick={fermer} aria-label={tr('installer.fermer')} data-inst-geste="fermer">
+        <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+      </button>
+      <span className="vrm-push-cloche" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </span>
+      <div className="vrm-inst-corps">
+        <strong className="vrm-inst-titre">{tr('installer.push.titre')}</strong>
+        {fini
+          ? <p className="vrm-inst-texte" role="status" data-push-resultat={etat}>{tr('installer.push.' + etat)}</p>
+          : <p className="vrm-inst-texte">{tr('installer.push.texte')}</p>}
+        {!fini && (
+          <div className="vrm-inst-boutons">
+            <BoutonBase variante="primaire" className="vrm-inst-ok" onClick={activer} disabled={etat === 'attente'} data-inst-geste="activer-push">{tr(etat === 'attente' ? 'installer.push.attente' : 'installer.push.activer')}</BoutonBase>
+            <BoutonBase variante="secondaire" className="vrm-inst-ok" onClick={fermer} data-inst-geste="plus-tard">{tr('installer.plusTard')}</BoutonBase>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

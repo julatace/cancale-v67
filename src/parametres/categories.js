@@ -27,7 +27,7 @@
 // (1er déc., parametres-pro — Julien : « les icônes ne sont pas les mêmes que dans l'onglet à gauche ») UNE icône par
 // notion, la MÊME que la barre latérale : Ventes = bag, Stock = home, Argent = euro, comptes = users, Automatismes = spark.
 export const CATEGORIES = [
-  { id: 'compte', ic: 'key', groupes: [
+  { id: 'compte', ic: 'compte', groupes: [
     { id: 'profil', items: ['prenom'], pied: 'profil' },
     { id: 'offre', titre: 'parametres.g.abonnement', items: ['abonnement', 'abonnement-ouvrir'] },
     { id: 'connexion', titre: 'reglages.groupe.connexion', items: ['email', 'motdepasse', 'google', 'double', 'appareils', 'code-local', 'connexion-qr'] },
@@ -55,7 +55,7 @@ export const CATEGORIES = [
   { id: 'notifications', ic: 'bell2', groupes: [
     { id: 'notifications', items: ['push', 'rappels', 'agenda', 'alertes', 'capte'] },
   ] },
-  { id: 'apparence', ic: 'contraste', groupes: [
+  { id: 'apparence', ic: 'palette', groupes: [
     { id: 'langue', items: ['langue', 'apparence', 'sombre', 'zoom', 'taille-texte'] },
     { id: 'ecrans', titre: 'parametres.g.ecrans', items: ['affichage-mode', 'ma-journee', 'configuration', 'atelier'] },
     { id: 'stream', titre: 'parametres.g.stream', items: ['stream'] },
@@ -66,13 +66,13 @@ export const CATEGORIES = [
   ] },
   { id: 'aide', ic: 'help', groupes: [
     { id: 'etat', items: ['toutvabien', 'sante', 'statut', 'depannage'] },
-    { id: 'aide', titre: 'reglages.groupe.aide', items: ['centre-aide', 'support', 'signaler', 'mes-signalements', 'quoi-de-neuf'] },
+    { id: 'aide', titre: 'reglages.groupe.aide', items: ['centre-aide', 'support', 'signaler', 'mes-signalements', 'mon-avis', 'quoi-de-neuf'] },
     { id: 'revoir', titre: 'parametres.g.revoir', items: ['bien-demarrer', 'visite', 'bilan-minute', 'premier-colis', 'aides-accueil', 'conseils', 'conseils-revoir'] },
-    { id: 'proprietaire', titre: 'parametres.g.proprietaire', items: ['pilotage', 'nouveaux-comptes', 'paiements', 'signalements', 'demandes-aide', 'simulation-compte', 'galerie-pops'] },
+    { id: 'proprietaire', titre: 'parametres.g.proprietaire', items: ['pilotage', 'nouveaux-comptes', 'paiements', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops'] },
   ] },
   // « Sécurité des données » : le panneau expert (§5, vocabulaire technique assumé) TEL QUEL,
   // et ce qui touche aux données elles-mêmes (sauvegarde, retour en arrière, corbeille, confidentialité).
-  { id: 'donnees', ic: 'lock', expert: true, groupes: [
+  { id: 'donnees', ic: 'donnees', expert: true, groupes: [
     { id: 'securite', items: ['securite'] },
     { id: 'sauvegarde', titre: 'parametres.g.sauvegarde', items: ['export', 'restaurer', 'revenir', 'corbeille', 'importer', 'donnees'], pied: 'sauvegarde' },
     { id: 'confidentialite', titre: 'reglages.groupe.donnees', items: ['tes-donnees', 'journal-vrm', 'conditions'] },

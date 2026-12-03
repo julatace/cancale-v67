@@ -156,7 +156,7 @@ const HORS = { 'Annulée': 'annulee', 'Remboursée': 'remboursee', 'Retournée':
 // « Retour · Retour initié » ⇒ « Retour initié » (un mot une fois).
 const sansRedite = (x) => (x.sous && x.sous.toLowerCase().startsWith(x.libelle.toLowerCase()) ? { ...x, libelle: x.sous, sous: '' } : x);
 export function bifurcationVente({ litige = null, retour = null, etiquette = '', annulee = false } = {}) {
-  if (litige && !litige.ancien && LIBELLE_GENRE[litige.genre]) {
+  if (litige && !litige.ancien && !litige.aConfirmer && LIBELLE_GENRE[litige.genre]) {   // (1er déc.) un 440 périmé n'est pas une bifurcation sûre
     const sous = litige.genre === 'retour' && retour && LIBELLE_ETAPE[retour.etape] ? LIBELLE_ETAPE[retour.etape] : '';
     return sansRedite({ genre: litige.genre, libelle: LIBELLE_GENRE[litige.genre], sous, geste: litige.genre === 'probleme' || litige.genre === 'annulation' });
   }

@@ -41,7 +41,7 @@ import { motsVendeur } from './profilVendeur.js';
 const arr = (a) => (Array.isArray(a) ? a : []);
 const cleDefaut = (n) => {
   const s = String(n == null ? '' : n).toUpperCase().replace(/[\s\-_.]/g, '');
-  return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s;
+  return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
 };
 export const EN_LIGNE_FRAIS_MS = 24 * 60 * 60 * 1000;
 // Le prix d'une annonce Vinted : un objet `{ amount }` (la forme réelle) ou un nombre.

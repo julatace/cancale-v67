@@ -146,14 +146,15 @@ async function audit(src, bavard) {
   dit(/'data-recherche-loupe': '', [^\n]*\.\.\.\(gestesLoupe \|\| \{\}\)/.test(app) && /gestesLoupe=\{\{[\s\S]{0,200}?onPointerDown:\(e\)=>\{[\s\S]{0,400}?setTimeout\(\(\)=>\{ appuiLoupe\.current\.long=true;[\s\S]{0,120}?dicterLoupe\(\)/.test(app), 'au téléphone : l’appui long sur le champ de recherche ouvre et écoute');
   dit(/onClick:\(\)=>\{ if\(appuiLoupe\.current\.long\)\{ appuiLoupe\.current\.long=false; return; \}/.test(app), 'l’appui long ne referme pas la loupe en relâchant');
   dit(/<LigneVoix canal="loupe" Pourquoi=\{Pourquoi\}/.test(app), 'la loupe affiche « J’écoute… », l’entendu, l’erreur et le « Pourquoi ? »');
-  dit(/data-voix-erreur=\{code\}/.test(ligne) && /VOIX\.refus \? 'refus'/.test(ligne) && /data-voix-entendu/.test(ligne), 'la ligne de la loupe garde la phrase du refus');
+  dit(/data-voix-erreur=\{code\}/.test(ligne) && /VOIX\.refus \? (?:\(VOIX\.raison \|\| )?'refus'/.test(ligne) && /data-voix-entendu/.test(ligne), 'la ligne de la loupe garde la phrase du refus');
   dit(/ecouter\(\{ canal,[\s\S]{0,200}?onDirect:[\s\S]{0,200}?onFinal: \(t\) => \{ const texte = voix === 'brut' \? String\(t\)\.trim\(\) : requeteDeLaVoix\(t\)\.requete;/.test(champ), 'chaque champ de recherche : moteur commun, en direct, puis `requeteDeLaVoix`');
   dit(/const avecMicro = micro && voixDisponible\(\) && !VOIX\.refus;/.test(champ) && /\{phrase \? <span className="vrm-champ-recherche-voix" data-voix-erreur=\{phrase\}/.test(champ), 'champ : pas de micro sans API ou refusé ; la phrase du refus s’affiche');
   dit(/micro data-ventes-recherche=""\/>/.test(app) && /placeholder="Rechercher une vente" micro/.test(app), 'Ventes : le champ de recherche a son micro');
   const nMicros = (app.match(/<ChampRecherche[^>]*\smicro[\s>]/g) || []).length;
   dit(nMicros >= 4, 'les champs de liste (Annonces, Messages, Ventes…) ont leur micro', String(nMicros));
   dit(/if \(!DICTEE_OK \|\| refus\) return null;/.test(app) && /const refus = VOIX\.refus;/.test(app), 'MicDictee : pas de bouton sans API ou micro refusé');
-  dit(/onErreur: \(code\) => \{ if \(onErreur\) onErreur\(code\); else toast\(PHRASES_VOIX\[code\]/.test(app), 'MicDictee : l’erreur est DITE (plus jamais « sans un mot »)');
+  // (1er déc., recherche vocale parfaite) La phrase est traduite (`phraseVoix`, tr()) — la même règle : l'erreur est DITE.
+  dit(/onErreur: \(code\) => \{ if \(onErreur\) onErreur\(code\); else toast\((?:PHRASES_VOIX\[code\]|phraseVoix\(code\))/.test(app), 'MicDictee : l’erreur est DITE (plus jamais « sans un mot »)');
   const tout = [app, champ, ligne, moteur].join('\n');
   dit(!/MediaRecorder|getUserMedia|AudioContext/.test(tout) && !/fetch\([^)]*(speech|whisper|transcri|audio)/i.test(tout), 'aucun son enregistré ni envoyé par VRM (ni MediaRecorder, ni getUserMedia, ni appel de transcription)');
   return ko;
@@ -175,11 +176,11 @@ const MUTATIONS = {
   premiere_fiche: ['vocale', "if (fs.length !== 1) return null;", "if (!fs.length) return null;"],
   compte_ignore: ['vocale', "if (okUid && f.accountId && !okUid.has(String(f.accountId))) return null;", ''],
   sans_cle: ['vocale', "cleNum(String(f.numero)) === k", "String(f.numero) === String(requete)"],
-  loupe_sans_fiche: ['app', "if (n) { setGsQ(r.requete); setGsRecents(noterRecent(r.requete)); setGsOpen(false); setFicheNum(n); return; }", ''],
+  loupe_sans_fiche: ['app', "if (n) { setGsQ(r.requete); setGsRecents(noterRecent(r.requete)); setGsOpen(false); ficheDeLoupe.current=String(n); setFicheNum(n); return; }", ''],
   sans_appui_long: ['app', "appuiLoupe.current.t=setTimeout(()=>{ appuiLoupe.current.long=true; flushSync(()=>setGsOpen(true)); if(!ecouteEnCours('loupe')) dicterLoupe(); }, 550);", ''],
   champ_muet: ['champ', "{phrase ? <span className=\"vrm-champ-recherche-voix\" data-voix-erreur={phrase}", "{false ? <span className=\"vrm-champ-recherche-voix\" data-voix-erreur={phrase}"],
-  champ_brut: ['champ', ": requeteDeLaVoix(t).requete; if (onChange) onChange(texte);", ": String(t); if (onChange) onChange(texte);"],
-  mic_sans_mot: ['app', "if (onErreur) onErreur(code); else toast(PHRASES_VOIX[code] || PHRASES_VOIX.autre);", ''],
+  champ_brut: ['champ', ": requeteDeLaVoix(t).requete; envoyerSaisie(texte);", ": String(t); envoyerSaisie(texte);"],
+  mic_sans_mot: ['app', "if (onErreur) onErreur(code); else toast(phraseVoix(code));", ''],
 };
 
 (async () => {

@@ -8,13 +8,17 @@
 // l'écriture n'est pas confirmée revient à son état lu.
 import React from 'react';
 import { GroupeIos, RangeeIos } from './Ios.jsx';
+import { tr, date as dateI18n } from '../i18n/index.js';
 
 export const TYPES_ALERTES = [
   ['plantage', 'Un écran plante', 'Chez un vendeur, erreur ou écran tombé.'],
   ['emails', 'Réception des e-mails', 'Silence anormal ou refus en série.'],
   ['colis', 'Vérification des colis', 'Passage en panne, transporteur refusé.'],
   ['sante', 'Santé de VRM', 'Base, connexion, envoi, notifications.'],
+  // (1er déc., lot sonde-captures) api/_lib/sonde-captures.js — les libellés par tr() au rendu.
+  ['captures', 'lecture.alerte.titre', 'lecture.alerte.detail'],
 ];
+const libelle = (x) => (/^lecture\./.test(x) ? tr(x) : x);
 const quand = (iso) => {
   const t = Date.parse(iso || '');
   if (!t) return '';
@@ -64,10 +68,11 @@ export function AlertesProduction({ entetes, fetcher = (typeof fetch === 'functi
     <div data-alertes-prod={alertes.length} style={ESPACE}>
       <GroupeIos titre="Alertes sur ton iPhone" pied="Une alerte par heure au plus, sans rien d’un vendeur.">
         {TYPES_ALERTES.map(([t, titre, detail]) => (
-          <RangeeIos key={t} titre={titre} detail={detail} data-alerte-type={t}
-            interrupteur={{ on: reglages[t] !== false, disabled: envoi === t, label: titre, onChange: (v) => basculer(t, v), attrs: { 'data-alerte-interrupteur': t } }}/>
+          <RangeeIos key={t} titre={libelle(titre)} detail={libelle(detail)} data-alerte-type={t}
+            interrupteur={{ on: reglages[t] !== false, disabled: envoi === t, label: libelle(titre), onChange: (v) => basculer(t, v), attrs: { 'data-alerte-interrupteur': t } }}/>
         ))}
       </GroupeIos>
+      <LecturesVinted captures={etat.captures}/>
       <GroupeIos titre="Dernières alertes" pied={alertes.length ? 'Gardées 30 jours.' : null}>
         {!alertes.length ? <RangeeIos titre="Aucune alerte ces 30 jours" data-alertes-vide=""/> : alertes.map((a) => (
           <RangeeIos key={a.cle} titre={a.titre} data-alerte={a.cle} data-alerte-nature={a.nature} data-alerte-n={a.n}
@@ -76,6 +81,26 @@ export function AlertesProduction({ entetes, fetcher = (typeof fetch === 'functi
         ))}
       </GroupeIos>
     </div>
+  );
+}
+// (1er déc., lot sonde-captures) Chaque type de lecture Vinted : sa dernière écriture sur tous les comptes
+// actifs, et ce qui répond 404/410 (`captures` de ?mode=alertes, api/_lib/sonde-captures.js `capturesProprietaire`).
+// Absent ⇒ rien (la sonde n'est pas encore passée) ; périmé ⇒ « pas su », jamais « tout va bien ».
+const jourCourt = (iso) => (iso ? dateI18n(iso, { day: 'numeric', month: 'short' }) : '');
+export function LecturesVinted({ captures }) {
+  if (!captures || typeof captures !== 'object' || !Array.isArray(captures.types)) return null;
+  if (captures.perime) return <GroupeIos titre={tr('lecture.pro.titre')}><RangeeIos titre={tr('lecture.pro.perime')} data-lectures-vinted="perime"/></GroupeIos>;
+  return (
+    <GroupeIos titre={tr('lecture.pro.titre')} pied={tr('lecture.pro.pied')}>
+      {captures.types.map((t) => (
+        <RangeeIos key={t.type} titre={tr('lecture.pro.type.' + t.type)} data-lecture-type={t.type} data-lecture-etat={t.etat}
+          valeur={t.etat === 'panne' ? tr('lecture.pro.panne', { date: jourCourt(t.dernier) }) : t.etat === 'ok' && t.dernier ? tr('lecture.pro.ok', { date: jourCourt(t.dernier) }) : tr('lecture.pro.passu')}
+          ton={t.etat === 'panne' ? 'geste' : undefined}/>
+      ))}
+      {(captures.adresses || []).map((a) => (
+        <RangeeIos key={a.cle} titre={a.cle} data-lecture-adresse={a.cle} valeur={tr('lecture.pro.adresse', { st: a.st || '—', n: a.comptes || a.navigateurs || 0 })} ton="geste"/>
+      ))}
+    </GroupeIos>
   );
 }
 export default AlertesProduction;

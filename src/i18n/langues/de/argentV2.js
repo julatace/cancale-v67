@@ -17,6 +17,7 @@ export default {
   "v2.ar.graphe": "Erhalten, letzte sechs Monate",
   "v2.ar.dispo": "Verfügbar",
   "v2.ar.attente": "Ausstehend",
+  "v2.ar.attenteVinted": "Ausstehend bei Vinted",
   "v2.ar.benefice": "Gewinn",
   "v2.ar.couts": "Erfasste Kosten",
   "v2.ar.coutsSur": "{k} von {n}",

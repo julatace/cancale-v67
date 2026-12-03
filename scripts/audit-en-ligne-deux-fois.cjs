@@ -99,7 +99,7 @@ if (arg.includes('--prouve')) {
   { const c1 = appSrc.indexOf('// <conflits-numeros-regle>'), c2 = appSrc.indexOf('// </conflits-numeros-regle>');
     if (c1 >= 0 && c2 > c1) vm.runInContext("const triNum = (a, b) => String(a).localeCompare(String(b), 'fr', { numeric: true });\n" + appSrc.slice(c1, c2) + '\nthis.conflitsDeNumeros = conflitsDeNumeros;', ctx); }
   const photoKey = ctx.photoKey;
-  const cle = ctx.cleNum || ((v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; });
+  const cle = ctx.cleNum || ((v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; });
 
   let R = null;
   if (regleSrc != null) {

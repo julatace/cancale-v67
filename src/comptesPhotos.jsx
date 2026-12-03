@@ -57,12 +57,13 @@ export function initialesCompte(nom) {
 }
 
 // La pastille : la photo si elle est sue, sinon les initiales sur un disque neutre. Marquée sensible (mode stream).
-export function AvatarCompteSite({ nom, photo = '', taille = 36 }) {
-  const [rate, setRate] = React.useState(false);
-  const montrer = photo && !rate;
+// `Photo` : le composant PhotoVinted de l'app (passé par l'écran : ce fichier ne tire pas l'app) — toute photo Vinted passe par lui
+// (audit-photos-vinted : no-referrer, taille connue, secours) ; sans lui, les initiales.
+export function AvatarCompteSite({ nom, photo = '', taille = 36, Photo = null }) {
+  const montrer = !!(photo && Photo);
   return (
     <span className="cpt-avatar vrm-sensible" data-stream-type="compte" data-cpt-avatar={montrer ? 'photo' : 'initiales'} aria-hidden="true" style={{ width: taille, height: taille }}>
-      {montrer ? <img src={photo} alt="" width={taille} height={taille} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setRate(true)}/>
+      {montrer ? <Photo src={photo} alt="" loading="lazy" style={{ width: taille, height: taille, objectFit: 'cover', display: 'block', borderRadius: '50%' }}/>
         : <span className="cpt-avatar-ini">{initialesCompte(nom)}</span>}
     </span>
   );
