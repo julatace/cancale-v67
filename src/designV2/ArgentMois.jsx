@@ -68,7 +68,7 @@ function Barres({ barres, montant }) {
 
 function Fait({ f }) {
   return (
-    <button type="button" className="v2-rangee v2-ar-fait" data-v2-rangee="" data-v2-argent-fait={f.id} data-v2-argent-valeur={f.cents} onClick={f.onClick} title={f.titre || undefined}>
+    <button type="button" className="v2-rangee v2-ar-fait" data-v2-rangee="" data-v2-argent-fait={f.id} data-v2-argent-valeur={f.cents} data-v2-argent-source={f.source || undefined} onClick={f.onClick} title={f.titre || undefined}>
       <span className="v2-ar-fait-l">{f.l}</span>
       <b className="v2-ar-fait-v" data-v2-pas-su={f.pasSu ? '' : undefined}>{f.auMoins ? <small>{tr('journee.moins')} </small> : null}{f.v}</b>
       {f.sous ? <span className="v2-ar-fait-s">{f.sous}</span> : null}

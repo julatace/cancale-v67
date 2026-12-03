@@ -96,6 +96,7 @@ export default {
   "annonces.refaireDisparus": { one: "{n} brouillon n'est plus sur Vinted : il sort de la liste (VRM garde sa copie).", other: "{n} brouillons ne sont plus sur Vinted : ils sortent de la liste (VRM garde leur copie)." },
   "annonces.refairePasSu": { one: "{n} brouillon : VRM ne sait pas s'il est encore sur Vinted (son dressing n'a pas été relu en entier). Ouvre vinted.fr sur ce compte.", other: "{n} brouillons : VRM ne sait pas s'ils sont encore sur Vinted (leur dressing n'a pas été relu en entier). Ouvre vinted.fr sur ces comptes." },
   "egalite.groupe.sansCompte": "Sans compte",
+  "egalite.groupe.sansCompteRaison": "Compte pas lu : ouvre le site sur ce compte.",
   "egalite.groupe.n": {"one": "{n} annonce", "other": "{n} annonces"},
   "egalite.groupe.achats": {"one": "{n} prix d’achat à compléter", "other": "{n} prix d’achat à compléter"},
   "egalite.groupe.aRelier": {"one": "{n} annonce à relier", "other": "{n} annonces à relier"},
@@ -117,5 +118,15 @@ export default {
   "egalite.d.bloque.aucunGeste": "Compte bloqué : rien n’est fait sur ce compte. Tu peux ouvrir la fiche.",
   "egalite.d.regler.relier": "{n} à relier",
   "egalite.d.regler.achat": "{n} prix d’achat",
-  "egalite.d.aReglerN": {"one": "{n} à régler", "other": "{n} à régler"}
+  "egalite.d.aReglerN": {"one": "{n} à régler", "other": "{n} à régler"},
+  // (1er déc., lot debutant-1) le menu « Actions » rangé (src/natif/menuActionsAnnonces.js)
+  "egm.g.publier": "Publier",
+  "egm.g.vendre": "Vendre",
+  "egm.nouvel": "Nouvel article",
+  "egm.partout": "Autre site",
+  "egm.agent": "Assistant de publication",
+  "egm.prixSites": "Prix partout",
+  "egm.relierSurs": "Relier entre sites",
+  "egm.avance": "Avancé",
+  "egm.avanceSous": {"one": "{n} autre geste", "other": "{n} autres gestes"}
 };

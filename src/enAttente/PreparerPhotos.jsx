@@ -7,9 +7,9 @@
 import React from 'react';
 import { Creer } from './EnAttente.jsx';
 
-export default function PreparerPhotos({ ouverte, onFermer }) {
+export default function PreparerPhotos({ ouverte, onFermer, appareil = false, fichiers = null }) {
   const [M, setM] = React.useState(null);
   React.useEffect(() => { let vivant = true; import('../App.jsx').then((m) => { if (vivant) setM(m); }); return () => { vivant = false; }; }, []);
   if (!M) return null;
-  return <Creer M={M} ouverte={ouverte} onFermer={onFermer} global onCree={() => {}}/>;
+  return <Creer M={M} ouverte={ouverte} onFermer={onFermer} global appareil={appareil} fichiers={fichiers} onCree={() => {}}/>;
 }

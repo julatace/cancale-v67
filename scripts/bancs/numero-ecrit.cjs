@@ -127,7 +127,7 @@ async function reglages(b, largeur, sombre) {
     dit(vu, `${tag} : « Je numérote moi-même dans mes annonces » est dans le réglage des numéros`);
     if (!vu) { await capture(pg, `A-${nom}-absent`); return; }
     dit(await pg.getAttribute('[data-numero-ecrit]', 'data-numero-ecrit') === 'eteint', `${tag} : éteint par défaut`);
-    dit(await pg.locator('[data-numero-ecrit-exemple]').count() === 1 && /N° 123/.test(await pg.locator('[data-numero-ecrit-exemple]').innerText()), `${tag} : l'exemple « Termine ta description par : N° 123 »`);
+    dit(await pg.locator('[data-numero-ecrit-exemple]').count() === 1 && /N° 123/.test(await pg.locator('[data-numero-ecrit-exemple]').textContent())   /* (1er déc., debutant-5) l'exemple est replié sous « Voir un exemple » : son TEXTE, pas son rendu */, `${tag} : l'exemple « Termine ta description par : N° 123 »`);
     dit(await pg.locator('[data-numero-ecrit-passu="vinted"]').count() === 1, `${tag} : annonces Vinted pas encore lues ⇒ « pas encore lu », jamais « 0 »`);
     const h = await pg.evaluate(() => { const e = document.querySelector('[data-qui-numerote-choix="moi"]'); return e ? e.getBoundingClientRect().height : 0; });
     dit(h >= 43.5, `${tag} : le choix « Moi » (Qui numérote ?, 15 nov.) fait au moins 44 px`, String(h));

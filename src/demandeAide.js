@@ -29,7 +29,8 @@ export const DEMANDES_PAR_HEURE = 5;
 export const TEXTE_AIDE_MAX = 2000;
 export const TEXTE_AIDE_MIN = 3;
 // D'où il écrit : Réglages → Aide, le garde-fou d'un écran tombé, le « ? » d'un écran.
-export const DEPUIS_AIDE = ['reglages', 'garde', 'aide'];
+// (1er déc., lot aide-question) « question » : la feuille « Une question ? » (src/composants/UneQuestion.jsx).
+export const DEPUIS_AIDE = ['reglages', 'garde', 'aide', 'question'];
 // Les seuls champs d'une demande (l'audit le vérifie sur ce qui est RANGÉ).
 export const CHAMPS_AIDE = ['texte', 'version', 'extension', 'ecran', 'navigateur', 'depuis'];
 export const ID_AIDE = /^demande_aide_\d{10}_[1-9]$/;
@@ -72,11 +73,13 @@ export const ACCUSE_AIDE = 'Reçu, réponse par e-mail.';
 
 // ── CÔTÉ APP : l'envoi, et ce qu'il dit ─────────────────────────────────────
 // `envoye: true` SEULEMENT sur une réponse `ok:true` qui porte l'id rangé.
-export async function posterDemandeAide(demande, { entetes = {}, fetcher = (typeof fetch === 'function' ? fetch : null) } = {}) {
+// (1er déc., lot aide-question) `discord: true` : SA case « Aussi sur le salon Discord de VRM » cochée (décochée par défaut) —
+// le serveur relaie alors la demande (le même texte masqué, l'écran, la version) au salon du propriétaire, s'il est relié.
+export async function posterDemandeAide(demande, { entetes = {}, fetcher = (typeof fetch === 'function' ? fetch : null), discord = false } = {}) {
   try {
-    const r = await fetcher('/api/compte?mode=aide', { method: 'POST', headers: { 'Content-Type': 'application/json', ...entetes }, body: JSON.stringify(demande) });
+    const r = await fetcher('/api/compte?mode=aide', { method: 'POST', headers: { 'Content-Type': 'application/json', ...entetes }, body: JSON.stringify(discord === true ? { ...demande, discord: true } : demande) });
     const j = await r.json().catch(() => null);
-    if (r.ok && j && j.ok === true && typeof j.id === 'string' && ID_AIDE.test(j.id)) return { envoye: true, id: j.id };
+    if (r.ok && j && j.ok === true && typeof j.id === 'string' && ID_AIDE.test(j.id)) return { envoye: true, id: j.id, discord: j.discord === true ? true : j.discord === false ? false : null };
     return { envoye: false, raison: (j && j.raison) || (r.status === 401 ? 'session' : 'serveur'), reessayerDans: j && j.reessayerDans };
   } catch (_) { return { envoye: false, raison: 'reseau' }; }
 }

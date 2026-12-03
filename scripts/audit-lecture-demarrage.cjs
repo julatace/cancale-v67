@@ -39,7 +39,7 @@ const MUTATIONS = [
 function preparer(mutation) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'demarrage-'));
   fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
-  const fichiers = ['api/_lib/demarrage.js', 'api/_lib/fetch-delai.js', 'api/_lib/ordre-stable.js', 'api/_lib/session.js', 'api/_lib/mail-textes.js',
+  const fichiers = ['api/_lib/demarrage.js', 'api/_lib/fetch-delai.js', 'api/_lib/ordre-stable.js', 'api/_lib/session.js', 'api/_lib/mail-textes.js', 'api/_lib/mail-textes-cycle.js',
     'src/magasin/servir.js', 'src/magasin/projection.js', 'src/magasin/familles.js', 'src/magasin/magasin.js'];
   for (const f of fichiers) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.copyFileSync(path.join(RACINE, f), path.join(dir, f)); }
   if (mutation) {

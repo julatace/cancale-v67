@@ -37,7 +37,7 @@ const JOUR = 86400000;
 // « 007 » = « 7 » — la même `cleNum` que partout).
 export const cleNumAtelier = (v) => {
   let s = String(v == null ? '' : v).trim().toUpperCase().replace(/^N°\s*/, '').replace(/[\s\-_.]/g, '');
-  if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+  if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
   return /^[A-Z]{0,3}\d{1,6}$/.test(s) ? s : '';
 };
 export const ID_PAIRE = /^(a:(\d{4,20}|ob_[a-z0-9]{4,30})|n:[A-Z]{0,3}\d{1,6})$/;

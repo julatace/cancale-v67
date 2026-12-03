@@ -112,7 +112,7 @@ export default {
   "tableau.chercherAchat": "Buscar una compra, un N.º, un código…",
   "tableau.videAchats": "Aún no hay compras aquí.",
   "ext.groupe.lies": "Cuentas detectadas y vinculadas",
-  "ext.lies.pied": "Para desvincular una cuenta: Ajustes → Mis plataformas → Cuentas vinculadas.",
+  "ext.lies.pied": "Para desvincular una cuenta: Ajustes → Mis cuentas.",
   "ext.lies.ici": "visto por este navegador",
   "ext.lies.version": "extensión {v}",
   "ext.lies.lie": "Vinculada",

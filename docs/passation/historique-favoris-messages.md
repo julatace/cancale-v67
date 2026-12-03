@@ -2452,3 +2452,10 @@ coût : `docs/passation/2026-12-01-lecture-par-page.md`. Rien n'y est changé.
 
 ### Geste de Julien
 Installer 5.476.0 ; un petit envoi (2–3 favoris) en regardant l'onglet de travail.
+
+## 2 déc. — L'envoi par la page ne partait plus : la piste de la conversation (5.501.0)
+
+Mesuré : depuis la 5.476, 0 favori parti par la page ; le 2 déc., 4/4 « conversation pas ouverte » (5.487/5.489). La page montrait
+la conversation vendeur (`seller_options`, `check_availability`, rappel de sécurité `{uuid}`) sans `POST …/inquiries` ni
+`/inbox/{uuid}` dans l'adresse. Correction : uuid vu par la page ⇒ piste `trouverConv` (identité lue dans la réponse de Vinted à la
+page), cause nommée par la sorte de page, plus de nouvel essai du toucher. Détail : `docs/passation/2026-12-02-favoris-envoi.md`.
