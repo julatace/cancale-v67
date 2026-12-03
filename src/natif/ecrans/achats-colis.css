@@ -124,6 +124,8 @@
   .ak-ct-transp { display: inline-flex; align-items: center; gap: 4px; font: var(--n-t-legende); color: var(--n-encre-2); }
   .ak-ct-date { font: var(--n-t-legende); color: var(--n-encre-2); margin-left: auto; font-variant-numeric: tabular-nums; }
   .ak-ct-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-top: 8px; border-top: 1px solid var(--n-bord); }
+  /* (3 déc.) « Code pas encore lu » : une légende, comme le reste de la carte (pas la taille d'un code). */
+  .ak-carte-tel [data-ak-code-dit] { font: var(--n-t-legende); color: var(--n-encre-2); }
 
   /* La fenêtre « Suivi du colis ». */
   .ak-suivi { display: flex; flex-direction: column; gap: 12px; padding: 4px 20px 20px; }
