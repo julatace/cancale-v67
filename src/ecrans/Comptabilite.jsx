@@ -13,7 +13,8 @@ import { joursBenefice, jourVente } from '../ventesJours.js';   // (30 nov., lot
 import { photosEnDouble, numerosEnExemplaires, CLE_PHOTO_DOUBLE_NON } from '../photoEnDouble.js';
 import OffresSansReponseListe from '../natif/ecrans/OffresSansReponse.jsx';
 import { BoutonExtension, RangeeExtension, FeuilleExtension } from '../BoutonExtension.jsx';
-import { ComposerReponse, GestesOffreVinted, GesteFaireOffreVinted, BadgeLectureSeule, remplirReponse, texteRaison as texteRaisonAgir, issueTexte as issueTexteAgir, BandeauLectureSeule, SiAgir, idBandeau } from '../agir/Agir.jsx';
+import { ComposerReponse, GestesOffreVinted, GesteFaireOffreVinted, BadgeLectureSeule, remplirReponse, texteRaison as texteRaisonAgir, issueTexte as issueTexteAgir, BandeauLectureSeule, SiAgir, idBandeau, OffreTrancheeIci } from '../agir/Agir.jsx';
+import { MiniaturePaire } from '../messages/MiniaturePaire.jsx';   // (3 déc., messages-beaux 2) la photo de l'annonce, sinon une silhouette de basket
 import { CarteOffre } from '../agir/CarteOffre.jsx';   // (24 nov., lot messages-pro) la carte d'offre du fil
 import { republierDansApp, envoyerSerie, usePeutAgir as usePeutAgirC, agirOuPanneau as agirOuPanneauC, agirMaintenant as agirMaintenantC, envoyerGeste as envoyerGesteC } from '../agir/porte.js';
 // (24 nov., lot agir-tout) — (29 nov., aujourdhui-leger) la feuille de baisse en série se charge quand elle s'ouvre.
@@ -22523,9 +22524,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               {/* (revue) Une offre dont l'annonce est partie : LE geste est dans le
                   bloc de l'offre (« Retirer de la liste ») — pas deux fois (§7). (1er déc., debutant-2) Le bouton dit ce qu'il fait :
                   « Masquer » (la conversation sort de la liste de VRM, revient au prochain message ; rien ne change sur Vinted). */}
-              {!offrePartieDuFil(openConv)&&<button className="vrm-chat-retirer sb-touche" type="button" data-conv-retirer={String(openConv.convId)} aria-label={tr('deb2.msg.masquerAria')} title={tr('deb2.msg.masquerTitre',{quand:phraseRetour(1)})} onClick={()=>retirerConvDeLaListe(openConv)} style={{color:C.text,borderColor:C.border}}><Icon name="eyeOff" size={15}/><span>{tr('deb2.msg.masquer')}</span></button>}
+              {/* (3 déc., messages-beaux 2) « Masquer » : une icône ronde discrète (l'œil barré), nommée au lecteur d'écran — plus un mot dans l'en-tête. */}
+              {!offrePartieDuFil(openConv)&&<button className="vrm-chat-retirer vrm-mb-ico" type="button" data-conv-retirer={String(openConv.convId)} aria-label={tr('deb2.msg.masquerAria')} title={tr('deb2.msg.masquerTitre',{quand:phraseRetour(1)})} onClick={()=>retirerConvDeLaListe(openConv)} style={{color:C.text}}><Icon name="eyeOff" size={18}/></button>}
               {/* (5 nov., revue 3.8) Un fil en panne a SON « Réessayer » : l'icône de relecture se tait. */}
-              {!openConv.error&&<button className="vrm-icon-control vrm-chat-sync" type="button" aria-label={openConv.refreshing?"Actualisation en cours":"Actualiser la conversation"} disabled={openConv.loading||openConv.refreshing} aria-busy={!!openConv.refreshing} onClick={actualiserConversation} style={{color:C.muted}}><Icon name="sync" size={17}/></button>}
+              {!openConv.error&&<button className="vrm-icon-control vrm-chat-sync vrm-mb-ico" type="button" aria-label={openConv.refreshing?"Actualisation en cours":"Actualiser la conversation"} disabled={openConv.loading||openConv.refreshing} aria-busy={!!openConv.refreshing} onClick={actualiserConversation} style={{color:C.muted}}><Icon name="sync" size={17}/></button>}
             </TeteFil>
             {/* (24 nov., lot messages-pro) LECTURE SEULE dite UNE fois, en tête du fil (la raison de la porte + « Ouvrir Vinted ») :
                 les gestes éteints dessous ne la répètent pas, le champ devient une barre fine. */}
@@ -22551,7 +22553,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               </div>; })()}
             {openConv.refreshing&&<div className="vrm-chat-note vrm-chat-read" role="status" data-fil-actualisation style={{color:C.muted}}>Actualisation de la conversation…</div>}
             {openConv.refreshError&&<div className="vrm-chat-note vrm-chat-read" role="alert" data-fil-actualisation-erreur style={{color:C.text}}><span>{openConv.refreshError} <a href={`https://www.vinted.fr/inbox/${openConv.convId}`} target="_blank" rel="noreferrer">Ouvrir sur Vinted ↗</a></span></div>}
-            {!openConv.loading&&!openConv.error&&(()=>{const suivi0=suiviNegociationVinted(openConv.conversation,openConv.acc?.vinted_user_id,etatOffreVinted);const suivi=suivi0&&suivi0.libelle==='Offre reçue'&&offrePartieDuFil(openConv)?{libelle:'Annonce plus en vente',detail:'Elle n’est plus dans ton dressing : cette offre ne peut plus être acceptée.'}:suivi0;return suivi?<div className="vrm-chat-negociation-etat" role="status" title={suivi.detail}><b>{suivi.libelle}</b>{suivi.libelle==='Prix accepté'&&<small>Paiement pas encore confirmé.</small>}</div>:null;})()}
+            {!openConv.loading&&!openConv.error&&(()=>{const suivi0=suiviNegociationVinted(openConv.conversation,openConv.acc?.vinted_user_id,etatOffreVinted);const suivi=suivi0&&suivi0.libelle==='Offre reçue'&&offrePartieDuFil(openConv)?{libelle:'Annonce plus en vente',detail:'Elle n’est plus dans ton dressing : cette offre ne peut plus être acceptée.'}:suivi0;if(carteOffre&&suivi&&suivi.libelle==='Offre reçue') return null; /* (3 déc., messages-beaux 2) la carte d'offre du fil le dit déjà */ return suivi?<div className="vrm-chat-negociation-etat" role="status" title={suivi.detail}><b>{suivi.libelle}</b>{suivi.libelle==='Prix accepté'&&<small>Paiement pas encore confirmé.</small>}</div>:null;})()}
             {!openConv.loading && !openConv.error && openConv.messages.some(m=>m.kind==='event' && /code|retrait|pickup|pin|suivi|tracking|colis|r[ée]cup[ée]rer|point relais/i.test(m.body)) && <div className="vrm-chat-shortcuts" style={{borderBottom:`1px solid ${C.border}`}}><button type="button" style={{color:C.accentTexte}} onClick={()=>chatScroll.current?.querySelector('.vrm-chat-event-colis')?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}>Retrait et suivi ↓</button></div>}
             {/* (31 oct.) Hors du défilement : la carte reste en tête du fil (maquette téléphone). */}
               {/* (19 oct.) LA PAIRE DE CE FIL, en tête — par la transaction de la
@@ -22559,7 +22561,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   sait pas n'est pas écrit. */}
               {!openConv.loading && !openConv.error && (()=>{ const pc = paireDeConv(String(openConv.acc?.vinted_user_id||''), openConv.convId, openConv.conversation); if (!pc || !(pc.titre || pc.prix!=null || pc.num || pc.etat)) return null; const fc = ficheDeConv(pc, openConv.acc); const ligne=[pc.prix!=null?prix(pc.prix,pc.devise):null,fc&&fc.mini!=null?tr('egalite.mini',{p:prix(fc.mini,'EUR')}):null,'Vinted',accName(openConv.acc)||null,fc&&fc.rangement].filter(Boolean); return (
                 <div className="vrm-chat-paire" data-fil-paire={pc.item!=null?String(pc.item):''} data-fil-num={pc.num||undefined} data-fil-prix={pc.prix!=null?String(pc.prix):undefined} data-fil-etat={pc.etat?pc.etat.k:undefined} style={{background:C.card,border:`1px solid ${C.border}`}}>
-                  <span className="vrm-chat-paire-ph" style={{background:C.card2||C.bg}}>{pc.photo?<PhotoVinted src={pc.photo} alt="" loading="lazy" style={{width:'100%',height:'100%',objectFit:'cover'}}/>:<Icon name="image" size={18} style={{color:C.muted,opacity:.55}}/>}</span>
+                  <MiniaturePaire photo={pc.photo||(fc&&fc.photo)||null} Photo={PhotoVinted} className="vrm-chat-paire-ph"/>
                   <div className="vrm-chat-paire-t">
                     {pc.titre && <div className="vrm-chat-paire-n" style={{color:C.text}}>{pc.titre}{fc&&fc.taille&&!String(pc.titre||'').trim().endsWith(String(fc.taille))?<span data-fil-taille=""> · {fc.taille}</span>:null}</div>}
                     <div className="vrm-chat-paire-l" style={{color:C.muted}}>
@@ -22611,6 +22613,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 const sep = j && j!==jPrec ? <div className="vrm-chat-jour" data-jour-sep={j} style={{color:C.muted,background:C.card2||C.card}}>{libelleJour(m.ts)}</div> : null;
                 // (24 nov., lot messages-pro) L'offre à trancher : SA carte prend la place de son évènement (même oid).
                 if (m.kind==='offer' && carteOffre && m.offre && String(m.offre.oid)===carteOffre.oid && !carteOffrePosee) { carteOffrePosee=true; return <React.Fragment key={'offre-' + carteOffre.oid}>{sep}{carteOffre.el}</React.Fragment>; }
+                // (3 déc., messages-beaux 2) La même offre relue deux fois (la boîte et le fil) : la carte la dit déjà — pas de ligne
+                // « Offre reçue · En attente » juste dessous.
+                if (m.kind==='offer' && carteOffre && m.offre && String(m.offre.oid)===carteOffre.oid && carteOffrePosee) return sep ? <React.Fragment key={i}>{sep}</React.Fragment> : null;
                 return <React.Fragment key={i}>{sep}{(
                 m.kind==='offer'
                   ? (()=>{
@@ -22619,13 +22624,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     // le statut 10 brut — « Plus acceptable », jamais « En attente ».
                     const offP=m.offre.sens==='recue'&&m.offre.oid!=null?offrePartieDuFil(openConv):null;
                     const close=!!(offP&&String(offP.oid)===m.offre.oid);
-                    const statutVu=close?'Plus acceptable':m.offre.statut;
-                    return <div className="vrm-chat-offer-event" data-offer-status={close?"close":/accept/i.test(m.offre.statut)?"acceptee":/refus/i.test(m.offre.statut)?"refusee":"autre"} data-offer-side={m.offre.sens}>
+                    const statut0=close?'Plus acceptable':m.offre.statut;
+                    // (3 déc., messages-beaux 2) Tranchée ICI (la commande lue « fait », jamais un dépôt ni un échec) : la ligne prend le même
+                    // état tout de suite, sans attendre la relecture de Vinted.
+                    return <OffreTrancheeIci key={i} oid={m.offre.oid}>{(tq)=>{ const statutVu=tq?(tq.geste==='accepter'?tr('beau.offre.acceptee',{prix:montant(m.offre.montant,{devise:m.offre.devise||'EUR'})}):tr('beau.offre.refusee')):statut0;
+                    return <div className="vrm-chat-offer-event" data-offer-status={tq?(tq.geste==='accepter'?'acceptee':'refusee'):close?"close":/accept/i.test(m.offre.statut)?"acceptee":/refus/i.test(m.offre.statut)?"refusee":"autre"} data-offer-side={m.offre.sens} data-offre-locale={tq?tq.geste:undefined}>
                       {/* (5 nov.) Ses offres (`offer_message`, 587 mesurées) ont leur carte : « Ton offre
                           40,00 € » avec le prix d'avant barré — elles s'affichaient « currency_code: EUR ». */}
                       <div><span data-offre-libelle="">{libelleOffre(m.offre)}</span><strong>{/* (5 nov., chantier G) `montant()` : centimes seulement s'ils existent (« 100 € », plus « 100,00 ») ; une autre devise est DITE. */}{montant(m.offre.montant,{devise:m.offre.devise||'EUR'})}</strong></div>
                       <div><small>{statutVu||(m.offre.ancien?<>au lieu de <s>{montant(m.offre.ancien,{devise:m.offre.devise||'EUR'})}</s></>:null)}</small>{m.ts&&<time dateTime={new Date(m.ts).toISOString()}>{new Date(m.ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</time>}</div>
-                    </div>;})()
+                    </div>;}}</OffreTrancheeIci>;})()
                   : m.kind==='event'
                   // Un évènement sans aucun texte lisible ne donne que son type
                   // technique (« offer_request_message ») : ce n'est pas un message

@@ -190,3 +190,109 @@
 /* le nom de l'acheteur tient sur UNE ligne (il se coupait au milieu : « acheteuse_le / a ») */
 :root:root body .vrm-chat-panel .vrm-chat-head-n { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; min-width: 0 !important; }
 :root:root:root body .vrm-chat-panel button.vrm-mb-reessayer { height: 44px !important; min-height: 44px !important; padding: 0 6px !important; margin: -14px 0 -14px 2px !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+
+/* ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   MESSAGES BEAUX, 2e PASSE (3 déc. 2026) — les défauts nets vus sur les captures, et Julien : « simple, minimaliste, beau ».
+   Bulles nettes, un petit état sous chaque envoi, l'offre en UNE carte calme ; aucun bouton cerclé, aucune pilule.
+   Dans la couche `n-anciens` exprès : pour un `!important`, une couche déclarée tôt (index.html) gagne sur les suivantes
+   (`vrm-v2` coupait le pseudo au milieu du mot, `vrm-verre` cerclait les boutons de l'en-tête). Rien hors du fil et de la liste.
+   ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+@layer n-anciens {
+  /* ── l'en-tête : une ligne — retour · avatar · pseudo « … » / sous-titre « … » · icônes rondes discrètes ── */
+  :root:root body .vrm-chat-panel > .vrm-chat-head.vrm-chat-head { display: flex !important; flex-wrap: nowrap !important; align-items: center !important; gap: 8px !important;
+    min-height: 56px !important; max-height: 64px !important; padding: 6px 8px 6px 4px !important; box-sizing: border-box !important; border: 0 !important; }
+  :root:root body .vrm-chat-panel > .vrm-chat-head .vrm-chat-head-t { flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; gap: 1px !important; overflow: hidden !important; }
+  :root:root body .vrm-chat-panel > .vrm-chat-head .vrm-chat-head-n { display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+    overflow-wrap: normal !important; word-break: normal !important; font: 600 16px/20px var(--vrm-police, system-ui) !important; letter-spacing: -.01em !important; }
+  :root:root body .vrm-chat-panel > .vrm-chat-head .vrm-chat-head-n * { white-space: nowrap !important; }
+  :root:root body .vrm-chat-panel > .vrm-chat-head .vrm-chat-head-s { display: flex !important; flex-wrap: nowrap !important; min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important;
+    font: 400 13px/17px var(--vrm-police, system-ui) !important; }
+  :root:root body .vrm-chat-panel > .vrm-chat-head .vrm-chat-head-titre { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  :root:root body .vrm-chat-panel > .vrm-chat-head :is(.vrm-chat-head-sep, .vrm-chat-head-compte) { flex: none !important; white-space: pre !important; }
+  :root:root body .vrm-chat-panel > .vrm-chat-head :is(.vrm-chat-back, .vrm-mb-ico) { flex: none !important; display: grid !important; place-items: center !important; width: 44px !important; height: 44px !important;
+    min-width: 44px !important; min-height: 44px !important; padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 50% !important; background: transparent !important;
+    box-shadow: none !important; color: var(--mb-encre) !important; }
+  :root:root body .vrm-chat-panel > .vrm-chat-head .vrm-mb-ico { color: var(--mb-gris) !important; }
+  :root:root body .vrm-chat-panel > .vrm-chat-head :is(.vrm-chat-back, .vrm-mb-ico):hover { background: var(--mb-carte) !important; }
+  :root:root body .vrm-chat-panel > .vrm-chat-head :is(.vrm-chat-back, .vrm-mb-ico):focus-visible { outline: 2px solid var(--mb-encre) !important; outline-offset: -2px !important; }
+
+  /* ── l'article : une rangée calme sous l'en-tête (photo · modèle / prix · N°) ; le fil commence DESSOUS, avec un fondu ── */
+  :root:root body .vrm-chat-panel > .vrm-chat-paire.vrm-chat-paire { display: grid !important; grid-template-columns: 44px minmax(0, 1fr) auto !important; grid-template-areas: "ph nom num" "ph ligne num" !important;
+    column-gap: 12px !important; row-gap: 1px !important; align-items: center !important; margin: 2px 12px 0 !important; padding: 8px 12px 8px 8px !important; border: 0 !important; border-radius: 16px !important;
+    background: var(--mb-carte) !important; background-image: none !important; box-shadow: none !important; flex: none !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-paire .vrm-chat-paire-t { display: contents !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-paire .vrm-chat-paire-n { grid-area: nom !important; min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+    font: 600 15px/20px var(--vrm-police, system-ui) !important; color: var(--mb-encre) !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-paire .vrm-chat-paire-l { grid-area: ligne !important; min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+    font: 400 13px/17px var(--vrm-police, system-ui) !important; color: var(--mb-gris) !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-paire .vrm-chat-paire-prix { color: var(--mb-encre) !important; font-weight: 600 !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-paire .vrm-chat-paire-numero { grid-area: num !important; align-self: center !important; }
+  :root:root body .vrm-chat-panel .vrm-mb-miniature { grid-area: ph !important; display: grid !important; place-items: center !important; width: 44px !important; height: 44px !important; margin: 0 !important;
+    border-radius: 12px !important; overflow: hidden !important; background: var(--mb-carte-2) !important; color: var(--mb-gris) !important; }
+  :root:root body .vrm-chat-panel .vrm-mb-miniature img { width: 44px !important; height: 44px !important; object-fit: cover !important; border-radius: 0 !important; display: block !important; }
+  :root:root body .vrm-chat-panel > .vrm-chat-history.vrm-chat-history { padding-top: 0 !important; }
+  /* le fondu : une bande collée en haut du fil — ce qui défile s'efface sous l'article, jamais coupé net ni recouvert */
+  :root:root body .vrm-chat-panel > .vrm-chat-history.vrm-chat-history::before { content: '' !important; position: sticky !important; top: 0 !important; z-index: 2 !important; display: block !important;
+    flex: none !important; height: 16px !important; margin: 0 -16px !important; pointer-events: none !important; background: linear-gradient(var(--mb-fond), transparent) !important; }
+
+  /* ── la carte d'offre : le montant, UNE ligne d'aide, « Pourquoi ? », puis Accepter (plein) et deux gestes secondaires ── */
+  :root:root body .vrm-chat-panel .vrm-mp-offre .vrm-mp-offre-aide { margin: 2px 0 0 !important; font: 500 13px/18px var(--vrm-police, system-ui) !important; color: var(--mb-gris) !important;
+    white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; font-variant-numeric: tabular-nums !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-offre [data-mp-offre-detail] { margin: 2px 0 0 !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-offre [data-mp-offre-detail] > summary { min-height: 32px !important; display: flex !important; align-items: center !important; color: var(--mb-gris) !important;
+    font: 500 13px/18px var(--vrm-police, system-ui) !important; cursor: pointer !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-offre [data-mp-offre-detail] .vrm-mp-offre-puces { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 2px !important; margin: 0 !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-offre [data-mp-offre-detail] .vrm-mp-puce { display: flex !important; align-items: center !important; gap: 4px !important; min-height: 0 !important; padding: 0 !important;
+    border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: var(--mb-encre) !important; font: 400 13px/19px var(--vrm-police, system-ui) !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes.vrm-mp-gestes { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; margin-top: 12px !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes > * { grid-column: 1 / -1 !important; min-width: 0 !important; margin: 0 !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes > .vrm-mp-gestes-l { display: contents !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes > .vrm-mp-gestes-l > * { grid-column: 1 / -1 !important; min-width: 0 !important; margin: 0 !important; order: 0 !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes > .vrm-mp-gestes-l > :has(.vrm-mp-refuser) { order: 2 !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes:has(> .vrm-mp-contre-autre:not(:has(.vrm-mp-contre-saisie))) > .vrm-mp-gestes-l > :has(.vrm-mp-refuser) { grid-column: 2 !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes > .vrm-mp-contre-autre { order: 1 !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes > .vrm-mp-contre-autre:not(:has(.vrm-mp-contre-saisie)) { grid-column: 1 !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes > :is(p, .vrm-mb-etat, .vrm-agir-issue) { order: 3 !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes .n-bouton-bloc { display: block !important; width: 100% !important; margin: 0 !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes :is(button.vrm-mp-accepter, button.vrm-mp-refuser, button.vrm-mp-autre-prix) { width: 100% !important; height: 44px !important; min-height: 44px !important;
+    margin: 0 !important; padding: 0 12px !important; border: 0 !important; border-radius: 14px !important; box-shadow: none !important; background-image: none !important;
+    font: 600 15px/20px var(--vrm-police, system-ui) !important; letter-spacing: -.005em !important; text-decoration: none !important; justify-content: center !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes button.vrm-mp-accepter { background-color: var(--mb-moi) !important; color: var(--mb-sur-moi) !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes :is(button.vrm-mp-refuser, button.vrm-mp-autre-prix) { background-color: var(--mb-carte-2) !important; color: var(--mb-encre) !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes :is(button.vrm-mp-accepter, button.vrm-mp-refuser, button.vrm-mp-autre-prix) * { color: inherit !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes :is(button.vrm-mp-accepter, button.vrm-mp-refuser, button.vrm-mp-autre-prix):active { transform: scale(.98) !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes :is(button.vrm-mp-accepter, button.vrm-mp-refuser, button.vrm-mp-autre-prix):focus-visible { outline: 2px solid var(--mb-encre) !important; outline-offset: 2px !important; }
+
+  /* ── les réponses rapides : une rangée calme qui défile — icône + mot, sans pilule ── */
+  :root:root body .vrm-chat-panel .vrm-mp-puces { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto !important; overflow-y: hidden !important; gap: 2px !important; padding: 0 !important;
+    margin: 0 0 2px !important; scrollbar-width: none !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-puces::-webkit-scrollbar { display: none !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-puces .vrm-mp-rr { flex: none !important; display: flex !important; align-items: center !important; gap: 6px !important; height: 44px !important; min-height: 44px !important;
+    padding: 0 10px !important; border: 0 !important; border-radius: 12px !important; background: transparent !important; box-shadow: none !important; color: var(--mb-encre) !important;
+    font: 600 14px/18px var(--vrm-police, system-ui) !important; white-space: nowrap !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-puces .vrm-mp-rr .n-glyphe { color: var(--mb-gris) !important; display: flex !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-puces .vrm-mp-rr:hover { background: var(--mb-carte) !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-puces .vrm-mp-rr[aria-disabled="true"] { color: var(--mb-gris) !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-puces .vrm-mp-rr:focus-visible { outline: 2px solid var(--mb-encre) !important; outline-offset: -2px !important; }
+
+  /* ── la bulle « En file » : opaque et lisible, une onde lente qui dit « ça part » ── */
+  :root:root body .vrm-chat-panel .vrm-mb-envoi[data-mb-ton="file"] .vrm-mb-envoi-b { opacity: 1 !important; background-color: var(--mb-carte-2) !important; color: var(--mb-encre) !important;
+    background-image: linear-gradient(100deg, transparent 35%, var(--mb-filet) 50%, transparent 65%) !important; background-size: 250% 100% !important; animation: vrm-mb-onde 1.6s ease-in-out infinite !important; }
+  :root:root body .vrm-chat-panel button.vrm-mb-reessayer { height: 44px !important; min-height: 44px !important; }
+
+  /* ── la liste des conversations : avatar · nom (N°) · heure / aperçu du dernier message · l'offre en texte calme ── */
+  :root:root body [data-fils-tous] button[data-fil] .vg-fil-1 { display: flex !important; align-items: baseline !important; gap: 6px !important; min-width: 0 !important; }
+  :root:root body [data-fils-tous] button[data-fil] .vg-fil-1 > b { flex: 0 1 auto !important; min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  :root:root body [data-fils-tous] button[data-fil] .vg-fil-1 > .vg-fil-plaque { flex: none !important; align-self: center !important; }
+  :root:root body [data-fils-tous] button[data-fil] .vg-fil-1 > .vg-fil-quand { flex: none !important; margin-left: auto !important; display: flex !important; align-items: center !important; gap: 6px !important; }
+  :root:root body [data-fils-tous] button[data-fil] .vg-fil-2 { display: flex !important; flex-wrap: nowrap !important; align-items: baseline !important; gap: 8px !important; min-width: 0 !important; margin-top: 2px !important; }
+  :root:root body [data-fils-tous] button[data-fil] .vg-fil-apercu { flex: 1 1 auto !important; min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+    font: 400 14px/19px var(--vrm-police, system-ui) !important; color: var(--n-encre-2, #A3AAB3) !important; }
+  :root:root body [data-fils-tous] button[data-fil][data-nonlu="1"] .vg-fil-apercu { color: var(--n-encre, #F3F4F6) !important; font-weight: 600 !important; }
+  :root:root body [data-fils-tous] button[data-fil] .vg-fil-badge-offre { flex: none !important; font: 600 13px/19px var(--vrm-police, system-ui) !important; color: var(--n-encre, #F3F4F6) !important;
+    font-variant-numeric: tabular-nums !important; white-space: nowrap !important; background: none !important; padding: 0 !important; border: 0 !important; }
+}
+@keyframes vrm-mb-onde { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  @layer n-anciens { :root:root body .vrm-chat-panel .vrm-mb-envoi[data-mb-ton="file"] .vrm-mb-envoi-b { animation: none !important; } }
+}

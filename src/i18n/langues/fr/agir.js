@@ -112,5 +112,6 @@ export default {
   "beau.offre.envoyee": "Offre envoyée · {prix}",
   "beau.offre.acceptation": "Acceptation en cours…",
   "beau.offre.refus": "Refus en cours…",
+  "beau.offre.miniOk": "mini atteint",
   "beau.envoi.aria": "Ton message, {etat}"
 };

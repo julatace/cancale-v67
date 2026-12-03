@@ -112,5 +112,6 @@ export default {
   "beau.offre.envoyee": "Angebot gesendet · {prix}",
   "beau.offre.acceptation": "Wird angenommen…",
   "beau.offre.refus": "Wird abgelehnt…",
+  "beau.offre.miniOk": "Minimum erreicht",
   "beau.envoi.aria": "Deine Nachricht, {etat}"
 };

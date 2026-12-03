@@ -290,6 +290,24 @@ export const CLES_GESTE_OFFRE = {
   accepter: { 'agir.suivi.pris': 'beau.offre.acceptation', 'agir.suivi.fait': 'beau.offre.acceptee' },
   refuser: { 'agir.suivi.pris': 'beau.offre.refus', 'agir.suivi.fait': 'beau.offre.refusee' },
 };
+// (3 déc., messages-beaux 2) Une offre TRANCHÉE ici (la ligne de la commande lue « fait » : jamais sur un simple dépôt, jamais
+// sur un échec) : son identité (`oid` = offer_request_id) et le geste. La ligne de cette offre dans le fil prend le même état
+// sans attendre la relecture de Vinted (plus de « En attente » sous « Offre acceptée »). Mémoire de la page seulement.
+const TRANCHEES = new Map();
+const ABONNES_TRANCHEES = new Set();
+export function poserOffreTranchee(oid, geste) {
+  const k = oid != null ? String(oid) : '';
+  if (!k || !['accepter', 'refuser'].includes(geste) || (TRANCHEES.get(k) || {}).geste === geste) return;
+  TRANCHEES.set(k, { geste, at: Date.now() });
+  for (const f of ABONNES_TRANCHEES) { try { f(); } catch (_) {} }
+}
+export function useOffreTranchee(oid) {
+  const [, maj] = React.useReducer((n) => n + 1, 0);
+  React.useEffect(() => { ABONNES_TRANCHEES.add(maj); return () => { ABONNES_TRANCHEES.delete(maj); }; }, []);
+  return oid != null ? TRANCHEES.get(String(oid)) || null : null;
+}
+// Rendu conditionnel dans une boucle (le fil) : `children(t)` reçoit l'offre tranchée ici, sinon null.
+export function OffreTrancheeIci({ oid, children }) { const t = useOffreTranchee(oid); return children(t); }
 export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, decrit = '', plancher = null, affiche = null, item = null, avisNote = null }) {
   const [issue, setIssue] = React.useState(null);
   const [confirmer, setConfirmer] = React.useState(false);
@@ -305,6 +323,7 @@ export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, 
   const [dernier, setDernier] = React.useState('');
   const [fini, setFini] = React.useState(false);
   const surVue = React.useCallback((v) => { if (v === undefined || v === null) return; setEnCours(!suiviTermine(v)); if (v.etat === 'fait') setFini(true); }, []);
+  React.useEffect(() => { if (fini) poserOffreTranchee(oid, dernier); }, [fini, oid, dernier]);
   const partir = async (distGeste, args, confirme = false) => { if (enCours) return; setEnCours(true); setDernier(distGeste); const r = await envoyerGeste({ site: 'vinted', compte, geste: distGeste === 'accepter' ? 'accepter' : 'offre', distGeste, args, confirme }); setIssue(r); if (!r.ok) setEnCours(false); };
   const prixC = Math.round(Number(prix) * 100);
   const gardeA = gardePrixRegle({ prixC, actuelC: Number(affiche) > 0 ? Math.round(Number(affiche) * 100) : null, plancher: plancher && Number.isInteger(plancher.c) ? plancher : null, mode: 'main' });
