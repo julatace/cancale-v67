@@ -1,7 +1,7 @@
 // es · números de almacenamiento para principiantes (1 dic.) — fuente: fr/numerosDebutant.js.
 export default {
-  "nd.schema.aria": "El mismo número, 123, en la caja, en el anuncio y en la etiqueta de envío.",
-  "nd.schema.phrase": "Un número por artículo, escrito en su caja.",
+  "nd.schema.aria": "El mismo número, 123, donde está guardado, en el anuncio y en la etiqueta de envío.",
+  "nd.schema.phrase": "Un número por artículo, escrito donde está guardado.",
   "nd.schema.carton": "Caja",
   "nd.schema.annonce": "Anuncio",
   "nd.schema.bordereau": "Etiqueta",
@@ -13,6 +13,6 @@ export default {
   "nd.demo": "Ver un ejemplo",
   "nd.pourquoi": "¿Por qué?",
   "nd.plus": "Otros ajustes",
-  "nd.regle.jamais": "Un número nunca se da a otro artículo: está escrito en una caja.",
+  "nd.regle.jamais": "Un número nunca se da a otro artículo: ya está escrito donde se guarda un artículo.",
   "nd.regle.doublon": "Dos artículos con el mismo número: VRM te lo dice en rojo, la única alerta roja.",
 };

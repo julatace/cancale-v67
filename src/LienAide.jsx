@@ -16,30 +16,21 @@
 //     grand + son QR s'il est un VRAI QR hébergé (aucun QR fabriqué : Comptabilite.jsx, « ne pas le réintroduire »).
 //     AUCUN geste d'envoi (« Emballé », « Déposé ») : retirés (CLAUDE.md §3), le dépôt est constaté par le suivi.
 import React from 'react';
-import qrcode from 'qrcode-generator';
 import { tr } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import { projectionLienAide } from './lienAideProjection.js';
+import { ROUTE, PARAM_AIDE, CLE_ACTIFS, appel, lireActifs, ecrireActifs, useLienAideAJour, jetonAideDeLAdresse } from './lienAideFond.js';   // (2 déc., main-vert) le fond léger, dans le morceau App
+export { PARAM_AIDE, useLienAideAJour, jetonAideDeLAdresse };
 import { lirePhoto, pointsDeRetrait } from './journeeHorsLigne.js';
+import { stockageCoffre, attendreCoffre } from './coffreHorsLigne.js';   // (1er déc., lot retraits-hors-ligne) la photo chiffrée
 import { Plaque, Bouton, Pourquoi, Feuille } from './natif/index.js';
-import { grouperCode } from './natif/RetraitsPoints.jsx';
+import { grouperCode } from './natif/grouperCode.js';   // (2 déc., main-vert) le module léger, pas l'écran des retraits (budget de vitesse)
 import './styles-confort.css';
+import './styles-lien-aide.css';   // (2 déc., main-vert) les règles de la page de l'aide, chargées avec elle
 import { accompagner } from './accompagnement.js';   // (14 nov.) l'échec d'un geste en mots simples
 // « 2026-11-15 » ⇒ « sam. 15 nov. » (la langue de l'appareil).
 export const jourCourt = (j) => { try { return /^\d{4}-\d{2}-\d{2}$/.test(j) ? new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(j + 'T12:00:00')) : ''; } catch (_) { return j; } };
 
-const ROUTE = '/api/compte?mode=lien-aide';
-export const PARAM_AIDE = 'aide';
-const CLE_ACTIFS = 'vrm_lien_aide_actifs';   // sur cet appareil : [{ id, exp }] — de quoi savoir s'il faut renvoyer la photo
-const appel = async (methode, corps, entetes = {}, q = '') => {
-  try {
-    const r = await fetch(ROUTE + q, { method: methode, headers: { ...(corps ? { 'Content-Type': 'application/json' } : {}), ...entetes }, ...(corps ? { body: JSON.stringify(corps) } : {}), cache: 'no-store' });
-    const j = await r.json().catch(() => ({}));
-    return { status: r.status, j: j || {} };
-  } catch (_) { return { status: 0, j: {} }; }
-};
-const lireActifs = () => { try { const l = JSON.parse(localStorage.getItem(CLE_ACTIFS) || '[]'); return Array.isArray(l) ? l.filter((x) => x && x.id && Number(x.exp) > Date.now()) : []; } catch (_) { return []; } };
-const ecrireActifs = (l) => { try { localStorage.setItem(CLE_ACTIFS, JSON.stringify(l)); } catch (_) {} };
 const quand = (ms) => { try { return new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(ms)); } catch (_) { return ''; } };
 // « mercredi 20:54 » : le jour en entier (le réglage du vendeur).
 const quandLong = (ms) => { try { return new Intl.DateTimeFormat(undefined, { weekday: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(ms)); } catch (_) { return ''; } };
@@ -64,33 +55,11 @@ const TRACES = {
 };
 const Ic = ({ n, t = 18 }) => <svg width={t} height={t} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{TRACES[n]}</svg>;
 
-export function useLienAideAJour(uid, entetes) {
-  React.useEffect(() => {
-    if (!uid) return undefined;
-    let dernier = '';
-    const envoyer = async () => {
-      const actifs = lireActifs();
-      if (!actifs.length) return;
-      const photo = lirePhoto(uid, localStorage);
-      if (!photo) return;
-      const proj = projectionLienAide(photo);
-      const sig = JSON.stringify(proj);
-      if (sig === dernier) return;
-      dernier = sig;
-      for (const a of actifs) await appel('POST', { action: 'maj', id: a.id, projection: proj }, entetes());
-    };
-    const t = setInterval(envoyer, 5 * 60000);
-    const f = () => { setTimeout(envoyer, 1500); };
-    window.addEventListener('vrm:save', f);
-    envoyer();
-    return () => { clearInterval(t); window.removeEventListener('vrm:save', f); };
-  }, [uid, entetes]);
-}
-
 // Le QR du lien (pour que l'aide le scanne sur l'écran du vendeur) : fabriqué ICI, rien ne part.
-const qrDuLien = (url) => { try { const q = qrcode(0, 'M'); q.addData(url, 'Byte'); q.make(); return q.createDataURL(6, 2); } catch (_) { return ''; } };
+// (2 déc., main-vert) qrcode-generator est chargé À LA DEMANDE (audit-morceau-app : jamais en statique dans le morceau App).
+const qrDuLien = (qrcode, url) => { try { const q = qrcode(0, 'M'); q.addData(url, 'Byte'); q.make(); return q.createDataURL(6, 2); } catch (_) { return ''; } };
 
-export function ReglageLienAide({ uid, entetes, toast = () => {} }) {
+export function ReglageLienAide({ uid, entetes, toast = () => {}, Photo = null }) {
   useLangue();
   const [liens, setLiens] = React.useState(undefined);
   const [neuf, setNeuf] = React.useState(null);   // { id, jeton } du lien créé à l'instant
@@ -101,7 +70,9 @@ export function ReglageLienAide({ uid, entetes, toast = () => {} }) {
     setLiens(r.status === 200 && Array.isArray(r.j.liens) ? r.j.liens : null);
   }, [entetes]);
   React.useEffect(() => { charger(); }, [charger]);
-  const photo = React.useMemo(() => { try { return lirePhoto(uid, localStorage); } catch (_) { return null; } }, [uid, liens]);
+  const [coffre, setCoffre] = React.useState(0);
+  React.useEffect(() => { let vivant = true; attendreCoffre(uid).then(() => { if (vivant) setCoffre((x) => x + 1); }, () => {}); return () => { vivant = false; }; }, [uid]);
+  const photo = React.useMemo(() => { try { return lirePhoto(uid, stockageCoffre(uid)); } catch (_) { return null; } }, [uid, liens, coffre]);
   const actifs = Array.isArray(liens) ? liens.filter((l) => l.actif) : [];
   const anciens = Array.isArray(liens) ? liens.filter((l) => !l.actif && !(neuf && l.id === neuf.id)) : [];
   // Le lien montré : celui créé à l'instant, sinon l'actif le plus récent (le serveur rend son jeton à SON vendeur).
@@ -109,7 +80,13 @@ export function ReglageLienAide({ uid, entetes, toast = () => {} }) {
   const principal = (neuf && (actifs.find((l) => l.id === neuf.id) || { id: neuf.id, exp: neuf.exp, actif: true, ouvertures: 0, journal: [] })) || actifs[0] || null;
   const jeton = principal ? ((neuf && neuf.id === principal.id && neuf.jeton) || principal.jeton || '') : '';
   const url = jeton ? lienDe(jeton) : '';
-  const qrSrc = React.useMemo(() => (voirQr && url ? qrDuLien(url) : ''), [voirQr, url]);
+  const [qrSrc, setQrSrc] = React.useState('');
+  React.useEffect(() => {
+    if (!(voirQr && url)) { setQrSrc(''); return undefined; }
+    let vivant = true;
+    import('qrcode-generator').then(({ default: qrcode }) => { if (vivant) setQrSrc(qrDuLien(qrcode, url)); }, () => {});
+    return () => { vivant = false; };
+  }, [voirQr, url]);
   const creer = async () => {
     if (!photo) return undefined;
     const r = await appel('POST', { action: 'creer', projection: projectionLienAide(photo) }, entetes());
@@ -180,14 +157,10 @@ export function ReglageLienAide({ uid, entetes, toast = () => {} }) {
           </li>))}</ul>
       </details> : null}
       <Feuille ouverte={!!apercu} onFermer={() => setApercu(false)} titre={tr('confort.aide.r.apercuTitre')} detente="pleine" attrs={{ 'data-lien-aide-feuille': '' }}>
-        {projApercu ? <ContenuAide p={projApercu} exp={principal ? principal.exp : 0} apercu/> : null}
+        {projApercu ? <ContenuAide p={projApercu} exp={principal ? principal.exp : 0} apercu Photo={Photo}/> : null}
       </Feuille>
     </div>
   );
-}
-
-export function jetonAideDeLAdresse() {
-  try { const v = new URL(window.location.href).searchParams.get(PARAM_AIDE); return v && /^[A-Za-z0-9_-]{22}\.\d{13}\.[A-Za-z0-9_-]{43}$/.test(v) ? v : ''; } catch (_) { return ''; }
 }
 
 // « Relais Pressing du Marché, 4 place …, 75011 Paris » ⇒ nom « Relais Pressing du Marché », adresse « 4 place …, 75011 Paris ».
@@ -201,7 +174,9 @@ export function nomEtAdresse(carte) {
 const plusTot = (colis) => colis.map((c) => c.limite).filter(Boolean).sort()[0] || '';
 
 // La page de l'aide elle-même (aussi l'aperçu du vendeur : `apercu`, aucune impression).
-export function ContenuAide({ p, exp = 0, jeton = '', apercu = false }) {
+// `Photo` : le PhotoVinted de l'app (passé par l'appelant : ce fichier est dans le morceau App, il n'importe pas App.jsx) ;
+// absent ⇒ le pictogramme. La photo de l'article EST une photo Vinted/eBay (PHOTO_OK) : jamais un <img> nu (audit-photos-vinted).
+export function ContenuAide({ p, exp = 0, jeton = '', apercu = false, Photo = null }) {
   const envoyer = (p && p.envoyer) || [];
   const retirer = (p && p.retirer) || [];
   const points = React.useMemo(() => pointsDeRetrait(retirer), [retirer]);
@@ -264,7 +239,7 @@ export function ContenuAide({ p, exp = 0, jeton = '', apercu = false }) {
             return (
               <li key={'e' + i + e.numero} className="vrm-lav-colis" data-aide-envoyer={e.numero}>
                 <div className="vrm-lav-colis-haut">
-                  <span className="vrm-lav-photo">{e.photo ? <img src={e.photo} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" width="72" height="72"/> : <Ic n="box" t={26}/>}</span>
+                  <span className="vrm-lav-photo">{e.photo && Photo ? <Photo src={e.photo} alt="" loading="lazy" width="72" height="72"/> : <Ic n="box" t={26}/>}</span>
                   <div className="vrm-lav-colis-txt">
                     {e.numero ? <Plaque numero={e.numero} grand className="vrm-lav-plaque"/> : <span className="vrm-lav-sans-num">—</span>}
                     <b className="vrm-lav-titre">{e.titre || tr('confort.sansTitre')}</b>
@@ -317,7 +292,7 @@ export function ContenuAide({ p, exp = 0, jeton = '', apercu = false }) {
   );
 }
 
-export function VueLienAide({ jeton }) {
+export function VueLienAide({ jeton, Photo = null }) {
   useLangue();
   const [d, setD] = React.useState(undefined);
   const charger = React.useCallback(async () => {
@@ -341,7 +316,7 @@ export function VueLienAide({ jeton }) {
             <h2>{tr('confort.aide.v.fin')}</h2>
             <p>{tr('confort.aide.v.finSous')}</p>
           </div>
-          : <ContenuAide p={d.projection} exp={d.exp} jeton={jeton}/>}
+          : <ContenuAide p={d.projection} exp={d.exp} jeton={jeton} Photo={Photo}/>}
       </div>
     </div>
   );

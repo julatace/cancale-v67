@@ -109,7 +109,7 @@ export default {
   // (1er déc., lot apercu-bordereaux) l’aperçu refait : l’attente, l’étiquette en grand, le ruban.
   "tampons.apx.titre": "Aperçu avant impression",
   "tampons.apx.phrase": "Vérifie le N° sur chaque étiquette.",
-  "tampons.apx.pourquoi": "Glisse un N° pour le déplacer : jamais sur un code-barres, un QR code ou l’adresse. « Appliquer à tous » garde la place pour ce transporteur. Les consignes du transporteur restent dans le PDF : « Page entière » les montre. Rien ne part avant « Imprimer ».",
+  "tampons.apx.pourquoi": "Glisse un N° pour le déplacer : jamais sur un code-barres, un QR code ou l’adresse. « Appliquer à tous » garde la place pour ce transporteur. Tu vois la feuille telle qu’elle sortira de l’imprimante ; la pastille du papier le change. Rien ne part avant « Imprimer ».",
   "tampons.apx.etiquette": "Étiquette",
   "tampons.apx.page": "Page entière",
   "tampons.apx.vueAria": "Ce qui est montré",

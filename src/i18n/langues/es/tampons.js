@@ -109,7 +109,7 @@ export default {
   // (1er déc., lot apercu-bordereaux) l’aperçu refait : l’attente, l’étiquette en grand, le ruban.
   "tampons.apx.titre": "Vista previa de impresión",
   "tampons.apx.phrase": "Comprueba el N° en cada etiqueta.",
-  "tampons.apx.pourquoi": "Arrastra un N° para moverlo: nunca sobre un código de barras, un código QR o la dirección. «Aplicar a todos» guarda el sitio para este transportista. Las instrucciones del transportista siguen en el PDF: «Página entera» las muestra. Nada se imprime antes de «Imprimir».",
+  "tampons.apx.pourquoi": "Arrastra un N° para moverlo: nunca sobre un código de barras, un código QR o la dirección. «Aplicar a todos» guarda el sitio para este transportista. Ves la hoja tal como saldrá de la impresora; la pastilla del papel lo cambia. Nada se imprime antes de «Imprimir».",
   "tampons.apx.etiquette": "Etiqueta",
   "tampons.apx.page": "Página entera",
   "tampons.apx.vueAria": "Lo que se muestra",

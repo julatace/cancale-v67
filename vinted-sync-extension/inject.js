@@ -514,6 +514,27 @@ function clocheFavorisNative(activer=false,origine){
       }).catch(() => {});
     } catch (_) {}
   };
+  // ══ 5.501 (Julien, 2 déc. : « l'envoi aux favoris ne marche pas ») — L'UUID D'UNE CONVERSATION VU DANS LES ADRESSES QUE LA PAGE
+  //  APPELLE ELLE-MÊME. MESURÉ dans sa base (2 déc., 4 favoris sur 4) : l'adresse d'un favori ouverte dans l'onglet de travail montre
+  //  la conversation côté vendeur (la page appelle `…/transactions/{n°}/offers/seller_options`, `…/check_availability`,
+  //  `…/safety-passive-reminder/{uuid}/status`) SANS que la page envoie `POST …/inquiries` ni relise `…/conversations/{uuid}`, et
+  //  sans `/inbox/{uuid}` dans la barre d'adresse : VRM ne trouvait plus la conversation (« conversation pas ouverte »). On garde
+  //  donc, DANS LA PAGE seulement (aucun envoi, aucun stockage, aucune requête de plus), l'uuid que ces adresses portent — une
+  //  piste seulement : le fond ouvre `/inbox/{uuid}` et la conversation n'est prise que si la réponse de Vinted À LA PAGE dit
+  //  CET article et CETTE personne (`trouverConv`). Jamais le corps, jamais une valeur d'un autre site.
+  const RE_UUID_VU = /\/(?:messaging\/main\/conversations|phishing\/educations\/safety-passive-reminder)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|$)/;
+  const noteUuidConvVu = (method, url, status) => {
+    try {
+      let u; try { u = new URL(url, location.origin); } catch (_) { return; }
+      if (!hoteVinted(u.hostname)) return;
+      const st = Number(status) || 0; if (!(st >= 200 && st < 300)) return;
+      const m = RE_UUID_VU.exec(u.pathname); if (!m) return;
+      const lus = globalThis.__vrmLuPage = globalThis.__vrmLuPage || { conv: {}, tx: {}, cmd: {}, notifs: {}, refus: [] };
+      const l = Array.isArray(lus.uuids) ? lus.uuids : (lus.uuids = []);
+      l.push({ u: m[1], s: /phishing/.test(u.pathname) ? 'rappel' : 'conv', at: Date.now() });
+      if (l.length > 20) l.shift();
+    } catch (_) {}
+  };
   const noteConvPage = (method, url, status, ct, lireTexte) => {
     try {
       if (!surPageConv()) return;
@@ -1728,6 +1749,7 @@ function nettoyerRelaisSuivi(r) {
             noteConvPage(method, url, res.status, ct, () => res.clone().text());   // 29 oct. : la route des messages
             noteConvCore(method, url, res.status, () => res.clone().text());   // 5.440 : uuid → ancien n°
             noteLuePage(method, url, res.status, () => res.clone().text());   // 5.476 : ce que la page a reçu, gardé dans la page
+            noteUuidConvVu(method, url, res.status);   // 5.501 : l'uuid d'une conversation vu dans les adresses de la page
             if (/application\/pdf/i.test(ct)) {
               maybeCaptureLabel(ct, url, () => res.clone().arrayBuffer());
             } else if (url && matchHarvest(url)) {
@@ -1780,6 +1802,7 @@ function nettoyerRelaisSuivi(r) {
             const ct = this.getResponseHeader ? (this.getResponseHeader('content-type') || '') : '';
             noteConvCore(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.440
             noteLuePage(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.476
+            noteUuidConvVu(this.__cancaleMethod, url, this.status);   // 5.501
             noteConvPage(this.__cancaleMethod, url, this.status, ct, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 29 oct.
             // Bordereau PDF via XHR (si Vinted le charge en binaire).
             if (/application\/pdf/i.test(ct) && this.response && this.response.byteLength) {

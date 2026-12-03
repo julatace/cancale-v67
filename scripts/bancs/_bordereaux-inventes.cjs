@@ -38,4 +38,27 @@ async function fabriquer() {
   { const { d, p, f, fb } = await nouveau([283.46, 425.2]); et(p, f, fb, 0, 0, 283.46, 425.2, 'Colissimo', '70123456789012'); p.drawText('Preuve de depot a conserver', { x: 20, y: 150, size: 9, font: f, color: GRIS }); p.drawText('Conservez ce recu jusqu a la livraison', { x: 20, y: 190, size: 9, font: f, color: JAUNE }); out.colissimo = await d.save(); }
   return out;
 }
-module.exports = { fabriquer, NUMERO, TITRE, CONSIGNES };
+// (2 déc., lot bordereau-format) Les PDF que le transporteur livre DÉJÀ au format étiquette (une page 10×15, ou
+// 103×153 mm chez Mondial Relay) — ce que l'imprimante classique doit poser sur une feuille A4 —, plus une A4 avec
+// consignes (déjà au bon format). Formes réalistes, contenu inventé.
+async function fabriquerFormats() {
+  const qr = require(path.join(NM, 'qrcode-generator'));
+  const { pathToFileURL } = require('url');
+  const { dessinerEtiquette, dessinerNotice } = await import(pathToFileURL(path.join(RACINE, 'src', 'impression', 'bordereauExemple.js')).href);
+  const MM = 72 / 25.4, out = {};
+  const etiquette = async (taille, transporteur, suivi, pages = 1) => {
+    const d = await PL.PDFDocument.create(), f = await d.embedFont(PL.StandardFonts.Helvetica), fb = await d.embedFont(PL.StandardFonts.HelveticaBold);
+    const p = d.addPage(taille);
+    dessinerEtiquette(p, PL, qr, f, fb, 0, 0, taille[0], taille[1], { transporteur, suivi, service: 'Point Relais · 24R' });
+    if (pages > 1) { const p2 = d.addPage(taille); dessinerNotice(p2, PL, f, fb, 0, 0, taille[0], taille[1], 'Comment utiliser votre etiquette'); }
+    return d.save();
+  };
+  out['colissimo-10x15'] = await etiquette([100 * MM, 150 * MM], 'Colissimo', '70123456789012');
+  out['chronopost-10x15'] = await etiquette([100 * MM, 150 * MM], 'Chronopost', '60123456789012');
+  out['mondial-relay-103x153'] = await etiquette([103 * MM, 153 * MM], 'Mondial Relay', '40123456789012');
+  out['relais-colis-150x100'] = await etiquette([150 * MM, 100 * MM], 'Relais Colis', '50123456789012');
+  out['colissimo-2-pages'] = await etiquette([100 * MM, 150 * MM], 'Colissimo', '70123456789014', 2);
+  out['mondial-relay-a4'] = (await fabriquer())['mondial-relay'];
+  return out;
+}
+module.exports = { fabriquer, fabriquerFormats, NUMERO, TITRE, CONSIGNES };
