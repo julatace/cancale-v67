@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (3 déc., lot photos-parcours) Julien : « améliore le bouton plus » — le « + » du bas devient un galet calme (PLUS_STYLE).
+  { id: 'barre-plus-galet', date: '2026-12-03', titre: 'Un « + » plus calme en bas', phrase: 'Un galet sobre dans la barre ; l’onglet allumé sans carré.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (3 déc., lot photos-parcours) docs/passation/2026-12-03-photos-parcours.md : cinq étapes par article, aperçu, « + » centré.
   { id: 'photos-parcours', date: '2026-12-03', titre: 'Articles en attente : étapes et aperçu', phrase: 'Photos, N°, infos, achat, publier : on voit où on en est.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (2 déc., lot frise-transporteur) docs/passation/2026-12-02-frise-transporteur.md : le même moment dit par Vinted et le transporteur une fois.

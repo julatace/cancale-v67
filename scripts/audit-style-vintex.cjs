@@ -8,8 +8,8 @@
 //   S2 les jetons : l'accent est le VERT SAPIN #0F6B4C (nuit #3FD49A), le bouton plein est à
 //      l'ENCRE (`--n-plein` = `--n-encre`), le fond #F1F3F6 / #0F0F11, les cartes #FFFFFF / #18181B,
 //      les contours #E4E4E7, et aucun jeton `--n-*` n'est bleu ni violet ;
-//   S3 l'onglet actif de la barre du bas porte l'accent sur son voile (`--n-teinte`), pas le rose
-//      de la maquette (trop proche du rouge réservé au doublon) ;
+//   S3 l'onglet actif de la barre du bas est à l'ENCRE, sans carré derrière son icône (3 déc., Julien : « simple,
+//      minimaliste » — avant : l'accent sur son voile `--n-teinte`, vert la nuit), jamais le rose de la maquette ;
 //   S4 plus AUCUN texte en capitales : `text-transform: uppercase` (CSS) / `textTransform:'uppercase'`
 //      (JSX) / `text-transform:uppercase` dans une chaîne HTML — sauf la PLAQUE du N° et le champ où
 //      l'on tape un N° (sélecteur qui dit `plaque` ou `vrm-inv-champ`) ;
@@ -151,10 +151,11 @@ function juger(depot = {}, { sousAudits = true } = {}) {
     while ((c = COULEUR.exec(m[1]))) { const rgb = c[1] ? hex6(c[1]) : [+c[2], +c[3], +c[4]]; dit(!estBleuVif(rgb), `S2 ${nomTheme} sans bleu vif`, c[0]); }
   }
 
-  // S3 — l'onglet actif : l'accent, sur son voile.
+  // S3 — l'onglet actif : l'encre, sans voile derrière l'icône (3 déc.).
   const nat = sansCommentaires(lire('src/natif/natif.css'), true);
-  dit(/\.n-onglet\[aria-current="page"\]\s*\{[^}]*color:\s*var\(--n-accent\)/.test(nat), "S3 l'onglet actif est à l'accent (l'encre)");
-  dit(/\.n-onglet\[aria-current="page"\]\s+\.n-onglet-icone\s*\{[^}]*background:\s*var\(--n-teinte\)/.test(nat), "S3 l'icône de l'onglet actif est posée sur le voile d'accent (--n-teinte)");
+  dit(/\.n-onglet\[aria-current="page"\]\s*\{[^}]*color:\s*var\(--n-encre\)/.test(nat), "S3 l'onglet actif est à l'encre");
+  dit(/\.n-onglet\[aria-current="page"\]\s+\.n-onglet-icone\s*\{[^}]*background:\s*transparent/.test(nat)
+    && !/\.n-onglet\[aria-current="page"\]\s+\.n-onglet-icone\s*\{[^}]*background:\s*var\(--n-teinte\)/.test(nat), "S3 l'icône de l'onglet actif sans carré derrière elle (pas de --n-teinte)");
 
   // S5 — violet et rouge : les audits dédiés.
   if (sousAudits) for (const a of ['audit-violet.cjs', 'audit-rouge-doublon.cjs']) {
@@ -176,7 +177,8 @@ function mutations() {
     ['un orange dans une feuille (S6)', { 'src/natif/complements.css': lire('src/natif/complements.css') + '\n.x-mutation-orange { color: #B25000; }\n' }, /S6/],
     ['une teinte ambre en rgba() dans un style en ligne (S6)', { 'src/mutation-vintex.jsx': "export const X = () => <b style={{ background: 'rgba(255,159,10,.14)' }}/>;\n" }, /S6/],
     ['le fond crème ambre (S6)', { 'src/natif/complements.css': lire('src/natif/complements.css') + '\n.x-mutation-orange { background: #FFF4E5; }\n' }, /S6/],
-    ['l\'onglet actif en rose', { 'src/natif/natif.css': nat.replace('.n-onglet[aria-current="page"] { color: var(--n-accent);', '.n-onglet[aria-current="page"] { color: #C02D55;') }, /S3/],
+    ['l\'onglet actif en rose', { 'src/natif/natif.css': nat.replace('.n-onglet[aria-current="page"] { color: var(--n-encre);', '.n-onglet[aria-current="page"] { color: #C02D55;') }, /S3/],
+    ['le carré de l\'onglet actif revenu', { 'src/natif/natif.css': nat.replace('.n-onglet[aria-current="page"] .n-onglet-icone { background: transparent;', '.n-onglet[aria-current="page"] .n-onglet-icone { background: var(--n-teinte);') }, /S3/],
     ['un titre en capitales (CSS)', { 'src/natif/complements.css': lire('src/natif/complements.css') + '\n.n-carte-titre-mutation { text-transform: uppercase; }\n' }, /S4/],
     ['un titre en capitales (JSX)', { 'src/mutation-vintex.jsx': "export const X = () => <b style={{ textTransform: 'uppercase' }}>À envoyer</b>;\n" }, /S4/],
   ];

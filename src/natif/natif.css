@@ -567,11 +567,10 @@
     cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
   }
   .n-onglet:focus-visible { outline-offset: -3px; }
-  .n-onglet[aria-current="page"] { color: var(--n-accent); font-weight: 600; }
   .n-onglet-icone { position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 28px; border-radius: var(--n-r-bouton); line-height: 0; transition: transform var(--n-duree-appui) ease-out, background-color var(--n-duree-appui) ease-out; }
   /* (3 déc., photos-parcours — « simple, minimaliste ») L'onglet allumé : plus de carré teinté (vert la nuit) ; l'icône et le libellé
      passent à l'encre (blanc la nuit, noir le jour), un cran plus gras ; les autres restent gris. */
-  .n-onglet[aria-current="page"] { color: var(--n-encre); }
+  .n-onglet[aria-current="page"] { color: var(--n-encre); font-weight: 600; }
   .n-onglet[aria-current="page"] .n-onglet-icone { background: transparent; color: var(--n-encre); }
   .n-onglet[aria-current="page"] .n-onglet-icone svg { stroke-width: 2.1px; }
   .n-onglet:active .n-onglet-icone { transform: scale(.92); }
