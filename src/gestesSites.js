@@ -34,8 +34,10 @@ export const GESTES_SITES = Object.freeze({
   vinted: Object.freeze({
     // Le prix : UNE saisie pour tous les sites (la feuille existante, garde du prix, avant → après, « Appliquer »).
     prix: g({ porte: 'baisser', par: 'feuille', dist: 'prix', ext: 'baisserPrixVinted', cap: 'prixpartout', capExt: 'prixPartoutSites', app: 'src/PrixPartout.jsx:PrixPartout' }),
-    // Les messages aux favoris : la file des favoris de l'extension (5.440.1), au nom du compte de l'annonce, confirmée.
-    ecrire: g({ porte: 'favoris', par: 'file', dist: 'favoris', ext: 'distFavoris', app: 'src/agir/porte.js:agirOuPanneau', confirme: true }),
+    // Les messages aux favoris de CETTE annonce : le panneau de l'extension, page Favoris filtrée sur SON identifiant
+    // (`filtreAnnonce`, vrm-badge.js), envoyé sur SON clic. ⚠️ Pas la file « à distance » (`distFavoris`) : elle écrit à TOUS
+    // les favoris du compte, pas aux intéressés de cette paire.
+    ecrire: g({ porte: 'favoris', par: 'panneau', ext: 'favorisCarte', app: 'src/ouvrirPanneau.js:ouvrirPanneau' }),
     // Retirer = MASQUER (réversible). La suppression reste SON toucher, ailleurs (§3) : jamais ici.
     retirer: g({ porte: 'masquer', par: 'file', dist: 'masquer', ext: 'masquerCoeur', app: 'src/agir/porte.js:envoyerSerie', reversible: true }),
     // Republier : l'atelier de l'extension (coffre → brouillon → suppression → en ligne), confirmé.

@@ -12,7 +12,7 @@
 import React from 'react';
 import { tr } from './i18n/index.js';
 import { Groupe, Rangee, Glyphe } from './natif/index.js';
-import { usePeutAgir, envoyerSerie, republierDansApp, agirOuPanneau } from './agir/porte.js';
+import { usePeutAgir, envoyerSerie, republierDansApp } from './agir/porte.js';
 import { texteRaison, issueTexte, pauseLbcAgir } from './agir/Agir.jsx';
 import { ouvrirPanneau } from './ouvrirPanneau.js';
 import { GESTES_PARTOUT, SITES_PARTOUT, gesteDe, celluleGeste, porteDe } from './gestesSites.js';
@@ -28,9 +28,8 @@ export function faireGeste(geste, a, { num = '', nomCompte = () => '', onPrix } 
   const site = a.site;
   if (geste === 'prix') { if (onPrix) onPrix(); return Promise.resolve(); }
   if (geste === 'ecrire') {
-    if (site === 'vinted') return agirOuPanneau({ site: 'vinted', compte: a.compte, geste: 'favoris', distGeste: 'favoris', args: { ids: [] }, num,
-      confirmer: () => askConfirm({ title: tr('agir.favoris.titre', { compte: nomCompte(a.compte, a.site) || '' }), desc: tr('agir.favoris.desc'), ok: tr('agir.favoris.oui') }), textes: { issue: issueTexte } });
-    if (site === 'leboncoin' || site === 'vestiaire') { ouvrirPanneau({ site, page: 'favoris', action: 'envoyer', compte: a.compte, ids: [String(a.id)] }); return Promise.resolve(); }
+    // Vinted, Leboncoin, Vestiaire : le panneau de l'extension sur les intéressés de CETTE annonce (son identifiant), SON clic là-bas.
+    if (site === 'vinted' || site === 'leboncoin' || site === 'vestiaire') { ouvrirPanneau({ site, page: 'favoris', action: 'envoyer', compte: a.compte, ids: [String(a.id)] }); return Promise.resolve(); }
     if (site === 'ebay') return (async () => {
       const remise = await askChoix({ title: tr('gp.ebay.remise'), options: REMISES.map((r) => [String(r), tr('gp.ebay.remiseN', { n: r, prix: eur(Math.round(a.prixC * (100 - r) / 100)) })]), cancel: tr('gp.annuler') });
       if (!remise) return;

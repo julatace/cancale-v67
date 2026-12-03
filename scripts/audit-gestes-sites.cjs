@@ -33,6 +33,8 @@ const MUTATIONS = {
   ordre: ['src/filtrePlateforme.js', "export const ORDRE_FILTRE = Object.freeze(['vinted', 'leboncoin', 'vestiaire', 'ebay']);", "export const ORDRE_FILTRE = Object.freeze(['vinted', 'leboncoin', 'ebay', 'vestiaire']);"],
   ficheNonRendue: ['src/natif/ecrans/Fiche.jsx', "{A && !A.double && blocs.partout ? blocs.partout : null}", "{null}"],
   achatsSansPasLu: ['src/achats/FiltreAchats.jsx', "optionsPlateformes(nombres, { pasLus })", "optionsPlateformes(nombres)"],
+  favorisToutLeCompte: ['src/gestesSites.js', "ecrire: g({ porte: 'favoris', par: 'panneau', ext: 'favorisCarte'", "ecrire: g({ porte: 'favoris', par: 'file', dist: 'favoris', ext: 'distFavoris'"],
+  favorisSansFiltre: ['src/GestesPartout.jsx', "ids: [String(a.id)]", "ids: []"],
 };
 
 function arbre(mut) {
@@ -90,6 +92,8 @@ async function lancer(R) {
   dit(!/supprim|delete|deleteitem/.test(tout) && T.vinted.retirer && T.vinted.retirer.reversible === true && T.vinted.retirer.dist === 'masquer',
     'T aucun geste ne supprime une annonce (Vinted « Retirer » = masquer, réversible)', T.vinted.retirer);
   dit(!/etiquette|label|shipping|livraison/.test(tout), 'T eBay : aucune étiquette, aucune livraison dans la table');
+  // « Écrire aux intéressés » de CETTE paire : jamais la file « à distance » qui écrit à TOUS les favoris du compte.
+  dit(T.vinted.ecrire && T.vinted.ecrire.par === 'panneau' && !T.vinted.ecrire.dist, 'T Vinted « écrire » vise les favoris de CETTE annonce (panneau filtré), jamais tout le compte', T.vinted.ecrire);
   const conf = ['ecrire', 'retirer', 'republier'].every((ge) => !T.ebay[ge] || T.ebay[ge].confirme === true) && T.vinted.republier.confirme === true;
   dit(conf, 'T les gestes eBay et Republier sont confirmés (`confirme`)');
 
@@ -163,6 +167,7 @@ async function lancer(R) {
   dit(/blocs\.partout \? blocs\.partout/.test(fiche) && /<GestesPartout\b/.test(fp) && /partout=\{partoutFiche\}/.test(app), 'B la fiche rend la section « Partout » (App → FichePaire → Fiche)');
   const comp = sansCommentaires(lire(R, 'src/GestesPartout.jsx'));
   dit(!/<button\b[^>]*disabled/.test(comp) && /indisponible raison=\{raison\}/.test(comp), 'B une case éteinte porte SA raison (aucun bouton désactivé muet)');
+  dit(/ouvrirPanneau\(\{ site, page: 'favoris', action: 'envoyer', compte: a\.compte, ids: \[String\(a\.id\)\] \}\)/.test(comp), 'B « écrire » ouvre le panneau sur l’identifiant de CETTE annonce');
   dit(/askConfirm\(/.test(comp.split("geste === 'retirer'")[1] || '') && /confirme: true/.test(comp), 'B eBay : chaque envoi passe par une confirmation');
   const filt = sansCommentaires(lire(R, 'src/natif/FiltrePlateformes.jsx'));
   dit(/o\.pasLu/.test(filt) && /tr\('fp\.pasLu'\)/.test(filt), 'B la rangée de puces dit « — pas lu » pour un site pas lu');
