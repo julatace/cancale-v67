@@ -3840,3 +3840,37 @@ emails-stats-clairs, benefice-*, vendu-recu, outils-stats, stats-pilotage-place)
 Captures : `livraison/stats-*.png` (hors dépôt).
 À faire plus tard (pas fait, bancs d'avant liés) : « Vendu par semaine » et « Vendu et reçu », plus bas, redisent une partie de
 l'évolution ; les replier demanderait de réécrire stats-vitrine et vendu-recu.
+
+## 3 déc. — Chasse aux défauts visibles (branche `claude/chasse-3dec`)
+
+Julien veut l'app « prête ce week-end » : rien de cassé, rien de laid. Parcours de 29 écrans et sous-écrans (Aujourd'hui,
+Annonces et ses sites, Ventes, Colis, Achats, Messages, Stock, Argent, Compta, Paramètres, Menu, Brancher VRM, Litiges,
+Ma semaine, Communauté, Ordinateur serveur, Automatisations, Mes comptes, E-mails, Masqués, Parrainage, Connexions, la
+loupe, la fiche d'une paire) à 390 px tactile et 1512 px, sombre, base INVENTÉE (`design-passe.cjs` / `_base-volume`),
+chaque capture regardée, plus une sonde (débordement horizontal, « undefined/NaN/n/d », clé de traduction brute, couleurs,
+erreurs JS). Aucun débordement horizontal, aucune erreur JS, aucune clé brute, aucune valeur « undefined/NaN » trouvés.
+
+Corrigé (CSS ou affichage seulement ; aucune règle, aucun chiffre, aucun geste changés) — chaque correction a son banc,
+rouge sur le build d'avant, vert après :
+- **Petit titre sous les icônes** (390, Aujourd'hui, Mes comptes défilés : « Aujourd’[icône]hui ») : la colonne de droite
+  de `.n-barre-titre` passe de `minmax(0, 1fr)` à `minmax(min-content, 1fr)` ; page en haut, le petit titre invisible ne
+  prend plus de place (il coupait le retour en « Par… » sur Connexions de l'extension). Banc `barre-titre-chevauche`.
+- **Bouton plein serré** (fiche à 390 : « Choisir l’achat ou saisir le prix » sur deux lignes touchait le haut et le bas
+  du fond) : `padding-block: 5px` sur `.n-bouton[data-n-variante="plein"]` (une ligne : rien ne change). Banc
+  `bouton-plein-respire`.
+- **Outils de la barre latérale coupés** (1512, chaque écran : « Monta… », « Présen… » ; « Vorfüh… », « Scansi… » en
+  allemand et italien) : chaque case prend la largeur de son mot (`flex: 1 1 auto`, `width: auto`). Banc
+  `outils-laterale-mots` (5 langues).
+- **Code de retrait pas lu muet** (Achats, carte du téléphone : un « — » seul sous un trait) : la carte écrit « Code pas
+  encore lu » (clé existante `ak.codePasLu`, en légende) ; le tableau de l'ordinateur garde son « — » sous le titre de
+  colonne. Banc `achats-carte-code`.
+- **Indices de recherche coupés net** (390 : « Chercher : papier, URSSAF, numé », « Rechercher un achat, un N°, un ») :
+  `text-overflow: ellipsis` sur les trois champs de recherche. Un champ qui a le focus (la loupe) reste coupé : Chromium
+  n'y dessine pas les « … ». Banc `champs-indice-coupe`.
+
+Vu et laissé (pas sûr ou pas local) : à 390 la tête collante d'Achats (compte, recherche, action, compte, trier, filtres,
+onglets) prend ~290 px quand on défile ; Ventes ouvert par Colis (`cat_bord`) arrive défilé, son grand titre à moitié
+sous la barre ; la case « Bénéfice · mois » d'Aujourd'hui (390) écrit « prix / d’achat / manquants » sur trois lignes ;
+« À retirer · 0 / Rien à retirer » dit deux fois la même chose ; les libellés des tuiles du Menu portent
+`hyphens: auto` (rien de coupé en français) ; l'avatar « A » des conversations est en partie couvert par la vignette de
+l'article.
