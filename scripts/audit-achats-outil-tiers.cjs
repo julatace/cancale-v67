@@ -215,7 +215,7 @@ const MUTATIONS = [
   ['allumé sans droit', 'background.js', "  if (!(await tiersPermis())) return { ok: false, code: 'refuse' };\n", ''],
   ['droit pas rendu', 'background.js', '  try { if (tiersSait()) await chrome.permissions.remove({ origins: TIERS_MOTIFS }); } catch (_) {}\n', ''],
   ['activer hors tiers.html', 'background.js', "String(sender.url || '').startsWith(chrome.runtime.getURL('tiers.html'))", 'true'],
-  ['phase 2 inventée', 'background.js', 'function achatsTiersCertains(/* code, chemin, corps */) { return null; }', 'function achatsTiersCertains() { return []; }'],
+  ['phase 2 inventée', 'background.js', 'function achatsTiersCertains() { return null; }', 'function achatsTiersCertains() { return []; }'],
   ['table de pseudos gardée', 'tiers-forme.js', "if (ks.length > 40 || homogene || (ks.length && noms.every((n) => n === '#')))", 'if (false)'],
   ['clé à chiffres gardée', 'tiers-forme.js', "/^[A-Za-z_$][A-Za-z_$-]{0,39}$/.test(t) ? t : '#'", "/^[A-Za-z_$][A-Za-z0-9_$-]{0,39}$/.test(t) ? t : '#'"],
   ['pseudo après users accepté au fond', 'background.js', ' || !tiersApresNomMasque(chemin)', ''],

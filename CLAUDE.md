@@ -460,7 +460,7 @@ sans la fonction.
 
 | capacité | fonction de l'extension | arrivée en | ce que l'app promet |
 |---|---|---|---|
-| `travailtenu` `importerphotos` `formetiers` | `ongletTravailBouge` · `vrm-importer.js:champPhotos` · `tiersRecevoirForme` | **5.502.0** (3 déc. ; codées en 5.479, 5.480, 5.486, jamais servies) | favoris : l'onglet de travail tenu (rechargé, rouvert une fois) ; « VRM · Importer » sur la page Vendre (photos du dossier, annonce reconnue par identité, jamais « Publier ») ; achats d'un autre outil : la forme seule, éteint, droit facultatif — `2026-12-03-train-extension.md` |
+| `travailtenu` `formetiers` | `ongletTravailBouge` · `tiersRecevoirForme` | **5.502.0** (3 déc. ; codées en 5.479 et 5.486, jamais servies) | favoris : l'onglet de travail tenu (rechargé, rouvert une fois) ; achats d'un autre outil : la forme seule, éteint, droit facultatif — `2026-12-03-train-extension.md` |
 | `lirecloche` | `lireClocheParPage` | **5.490.0** (1er déc.) | Favoris → « Lire tous mes favoris » : la page des notifications lue jusqu'à sa dernière page, aucune requête de VRM — `2026-12-01-client-complet.md` |
 | `repubmain` `marquecle` `marqueaccord` | `supprimerVintedCoeur` · `cleMarqueVendeurLue` · `accordMarques` | **5.489.0** (2 déc. ; codées en 5.482–5.484, jamais servies) | suppression d'une republication à la main par la file, compte ouvert seulement ; marque à clé lue, accord de 3 photos |
 | `codepage` | `noterCodeRetraitPage` | **5.495.0** (2 déc.) | le code de retrait et le QR fourni que la PAGE reçoit en ouvrant SA commande (`parcel_collection_code`, forme mesurée), rangés pour un ACHAT du compte de l'onglet (`panel_colis_relais`) — `2026-12-02-achats-kops.md` |
@@ -489,19 +489,19 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **3 déc. · Train d'extension 5.502.0** : #1596 onglet tenu, #1622 pause 429/403 par la page, #1599 importer des photos (page Vendre), #1601 versement Vestiaire (IA retirée, §2.9), #1635 achats d'un autre outil (phase 1, éteint). `2026-12-03-train-extension.md`. Geste : installer 5.502.0.
+- **3 déc. · Train d'extension 5.502.0** : #1596 onglet tenu, #1622 pause 429/403 par la page, #1601 versement Vestiaire (IA retirée, §2.9), #1635 achats d'un autre outil (phase 1, éteint) ; #1599 laissée dehors. `2026-12-03-train-extension.md`. Geste : installer 5.502.0.
 - **3 déc. · Budget de démarrage (#1659)** : −65 Ko au démarrage (loupe, panneaux de Paramètres, Factur-X, fenêtres de Comptabilité à la demande), budget inchangé. `2026-12-02-budget-demarrage.md`. Geste : aucun.
 - **3 déc. · Dossier de passation** : livré, en cours, suite pas à pas. `docs/passation/2026-12-03-dossier/`.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.502.0** (3 déc., train : favoris tenus et pause 429/403, import de photos, versement Vestiaire, achats d'un autre outil ; avant 5.501.0 favoris : la conversation retrouvée par la page ; puis : 5.488 commandes, 5.489 republier à la main, 5.490 favoris lus, 5.491 pagination, 5.492 « B007 » = « B7 », 5.495 achats Kops ; 5.493–5.494 jamais servies ; avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
+**Extension servie : 5.502.0** (3 déc., train : favoris tenus et pause 429/403, versement Vestiaire, achats d'un autre outil ; avant 5.501.0 favoris : la conversation retrouvée par la page ; puis : 5.488 commandes, 5.489 republier à la main, 5.490 favoris lus, 5.491 pagination, 5.492 « B007 » = « B7 », 5.495 achats Kops ; 5.493–5.494 jamais servies ; avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
-- Installer l’extension **5.502.0** (favoris tenus, import de photos sur la page Vendre, versement Vestiaire, « Achats d’un autre outil » à allumer s’il veut ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`), puis ouvrir « Mes commandes » (Ventes, Achats) sur vinted.fr ; migration 052 (« B007 » = « B7 ») facultative, pas appliquée.
+- Installer l’extension **5.502.0** (favoris tenus, versement Vestiaire, « Achats d’un autre outil » à allumer s’il veut ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`), puis ouvrir « Mes commandes » (Ventes, Achats) sur vinted.fr ; migration 052 (« B007 » = « B7 ») facultative, pas appliquée.
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - Supabase → Email Templates → **Confirm signup** : recoller `supabase/templates/confirmation.html` (code `{{ .Token }}`).
 - Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le
