@@ -104,6 +104,12 @@
   .sm-meuble[data-sm-mode="pres"] .sm-corps { min-width: calc(var(--sm-cols) * 48px + 4px); }
   .sm-meuble[data-sm-mode="pres"] { max-width: calc(var(--sm-cols) * 168px + 20px); margin-inline: auto; }
   .sm-meuble[data-sm-mode="pres"] .sm-case { min-height: 44px; }
+  /* (3 déc., stock-juste — « la colonne de droite passe sous le cadre ») Une case basse (1/.8, rayonnage 1/.62) qui doit faire
+     44 px de haut s'élargissait à 55 px (71 px en rayonnage) sans que le cadre suive : la dernière colonne passait SOUS le bâti.
+     Le cadre suit maintenant ce qu'il porte (au plus large, il défile DANS sa bande, jamais la page), et au téléphone une case
+     zoomée est carrée : 7 places de 44 px tiennent dans un iPhone, entières. */
+  .sm-meuble[data-sm-mode="pres"] { width: max-content; min-width: 100%; }
+  @media (max-width: 599px) { .sm-meuble[data-sm-mode="pres"] .sm-case, .sm-meuble[data-sm-mode="pres"][data-sm-affichage] .sm-case { aspect-ratio: 1 / 1; } }
   .sm-meuble[data-sm-mode="loin"] { pointer-events: none; }
 
   /* ── LE STOCK ──────────────────────────────────────────────────────────── */
@@ -113,7 +119,6 @@
   .sm-titre { margin: 0; font: var(--n-t-grand); color: var(--n-encre); }
   .sm-bloc { padding: 0; display: flex; flex-direction: column; gap: 12px; }
   .sm-carte-pad { padding: 16px; }
-  .sm-ranger-fin { font: var(--n-t-second-fort); color: var(--n-accent); white-space: nowrap; }
   /* La vue d'ensemble : chaque meuble sur toute la largeur au téléphone ; côte à côte dès qu'il y a la place. */
   .sm-tous { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; container-type: inline-size; }
   /* Un meuble large (6 colonnes et plus) prend deux places dès qu'il y en a deux : ses N° restent lisibles de loin. */

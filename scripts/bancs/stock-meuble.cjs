@@ -12,6 +12,9 @@
 //   E3  toucher une place prise ouvre SA paire (une feuille, sur ce N°) ;
 //   E4  rien ne saute : décalage de mise en page cumulé ≤ 0,02 après l'arrivée des meubles ; aucune erreur de page ;
 //   Z1  « Meubles » : le meuble zoomé de 7 places ou moins tient sans défiler de côté, ses cases ≥ 44 px ;
+//   Z2  zoomé (7 places, rayonnage de 8) : chaque colonne ENTIÈRE dans le bord intérieur du cadre, cases ≥ 44 px ;
+//   H1  le haut du Stock : statuts en filtre fin (aucun zéro, chaque nombre une fois), « à ranger » compté une fois, titres
+//       sur une ligne sans « Ranger » répété, « Voir les N autres » en rangée du groupe ;
 //   V1  « À ranger » ne propose AUCUNE paire prouvée vendue (N° 91, 92, 93), et propose toutes les autres ;
 //   Q   la page ne défile pas de côté.
 // `BANC_DIST=<dist>` : l'arbre jugé ; `SHOT=prefixe` : les captures (jamais commitées). Lancer :
@@ -142,6 +145,28 @@ async function etagere(b, port, { tel, sombre, nom }) {
   dit(g.sw <= g.iw, `${nom} : Q — la page ne défile pas de côté`, `${g.sw}/${g.iw}`);
   const cls = await pg.evaluate(() => window.__cls); const clsSrc = await pg.evaluate(() => (window.__src || []).slice(0, 4).join(' | '));
   dit(cls <= 0.02, `${nom} : E4 — rien ne saute (décalage cumulé ≤ 0,02)`, String(Math.round(cls * 1000) / 1000) + (clsSrc ? ' ' + clsSrc : ''));
+  // H1 (3 déc., Julien : « Moche ») LE HAUT DU STOCK : les statuts en filtre fin (≤ 48 px de haut, aucun zéro montré, un seul « 93 »),
+  // le nombre « à ranger » écrit UNE fois, chaque titre « À ranger » sur UNE ligne, aucun mot répété au bout des rangées,
+  // « Voir les N autres » est une rangée du groupe (≥ 44 px).
+  const h = await pg.evaluate(() => {
+    const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+    const st = [...document.querySelectorAll('[data-et-statut-filtre]')].filter(vis);
+    const barre = document.querySelector('[data-et-statuts]');
+    const nums = st.map((e) => (e.querySelector('.et-statut-n') || {}).textContent || '');
+    const zeros = st.filter((e) => e.getAttribute('data-et-n') === '0').length;
+    const nRanger = String((document.querySelector('[data-sm-a-ranger]') || { getAttribute: () => '' }).getAttribute('data-sm-a-ranger'));
+    const lancer = document.querySelector('[data-sr-lancer]');
+    const titres = [...document.querySelectorAll('[data-sr-groupe="aranger"] [data-sm-ranger] .n-rangee-titre')].filter(vis).map((t) => Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight || '22')));
+    const fins = [...document.querySelectorAll('[data-sr-groupe="aranger"] [data-sm-ranger]')].map((e) => [...e.querySelectorAll('span')].filter((x) => !x.children.length && /^Ranger$/.test(x.textContent.trim())).length).reduce((a, b) => a + b, 0);
+    const tous = document.querySelector('[data-sm-a-ranger-tous]');
+    return { hBarre: barre ? Math.round(barre.getBoundingClientRect().height) : null, nums, zeros, nRanger, lancerTexte: lancer ? lancer.textContent.trim() : null,
+      titres, fins, tous: tous ? { dansGroupe: !!tous.closest('[data-sr-groupe="aranger"]'), h: Math.round(tous.getBoundingClientRect().height) } : null };
+  });
+  const doubles = h.nums.filter((x, i) => x && h.nums.indexOf(x) !== i);
+  dit(h.hBarre != null && h.hBarre <= 48 && !h.zeros && !doubles.length, `${nom} : H1 — statuts en filtre fin, aucun zéro, chaque nombre une fois`, JSON.stringify({ h: h.hBarre, nums: h.nums, zeros: h.zeros }));
+  dit(!!h.lancerTexte && !h.lancerTexte.includes(h.nRanger), `${nom} : H1 — le nombre « à ranger » écrit une fois (le geste du titre dit « Ranger »)`, JSON.stringify({ lancer: h.lancerTexte, n: h.nRanger }));
+  dit(h.titres.length >= 5 && h.titres.every((x) => x <= 1) && h.fins === 0, `${nom} : H1 — « À ranger » : titres sur une ligne, aucun « Ranger » répété`, JSON.stringify({ titres: h.titres, fins: h.fins }));
+  dit(!!h.tous && h.tous.dansGroupe && h.tous.h >= 44, `${nom} : H1 — « Voir les N autres » est une rangée du groupe (≥ 44 px)`, JSON.stringify(h.tous));
   // V1 — « À ranger » : jamais une paire prouvée vendue.
   const aRanger = await pg.evaluate(() => [...document.querySelectorAll('[data-sm-ranger]')].map((e) => e.getAttribute('data-sm-ranger')));
   const vendues = Object.values(VENDUES_PAGE);
@@ -178,6 +203,29 @@ async function meubles(b, port, { tel, sombre, nom }) {
   const z = await pg.evaluate(() => { const d = document.querySelector('[data-sm-zoom] .sm-defile'); const c = [...document.querySelectorAll('[data-sm-zoom] button.sm-case')].map((e) => ({ width: e.offsetWidth, height: e.offsetHeight })); /* sans le zoom d'arrivée (transform) */
     return { n: c.length, min: c.length ? Math.round(Math.min(...c.map((x) => Math.min(x.width, x.height)))) : 0, defile: d ? d.scrollWidth - d.clientWidth : -1, mw: (() => { const k = document.querySelector('[data-sm-zoom] .sm-corps'); return k ? getComputedStyle(k).minWidth : ''; })(), sw: document.documentElement.scrollWidth, iw: innerWidth }; });
   dit(z.n === 14 && z.min >= 44 && z.defile <= 1 && z.sw <= z.iw, `${nom} : Z1 — le meuble zoomé (7 places) tient sans glisser de côté, cases ≥ 44 px`, JSON.stringify(z));
+  // Z2 (3 déc., coordinateur : « la colonne de droite passe sous le cadre vert ») CHAQUE colonne du meuble zoomé se voit
+  // ENTIÈRE dans son cadre : le bord droit de la dernière case (et le gauche de la première) dans le bord INTÉRIEUR du bâti.
+  // Mesuré après la fin de l'animation d'arrivée (aucun `transform` en cours). Le 7 places (mD) et le rayonnage de 8 (mC).
+  const cadre = () => pg.evaluate(async () => {
+    try { await Promise.all(document.getAnimations().filter((a) => { const t = a.effect && a.effect.getComputedTiming(); return t && t.iterations !== Infinity; }).map((a) => a.finished.catch(() => {}))); } catch (_) {}
+    const bati = document.querySelector('[data-sm-zoom] .sm-bati'); if (!bati) return null;
+    const cs = getComputedStyle(bati), rb = bati.getBoundingClientRect();
+    const g = rb.left + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth), dr = rb.right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth);
+    const dehors = [];
+    for (const et of bati.querySelectorAll('.sm-etage')) { const c = [...et.querySelectorAll('.sm-case')]; if (!c.length) continue;
+      const a = c[0].getBoundingClientRect(), z = c[c.length - 1].getBoundingClientRect();
+      if (a.left < g - 0.5 || z.right > dr + 0.5) dehors.push(Math.round(a.left - g) + '/' + Math.round(dr - z.right)); }
+    const cases = [...bati.querySelectorAll('button.sm-case')].map((e) => e.getBoundingClientRect());
+    return { etages: bati.querySelectorAll('.sm-etage').length, dehors, min: cases.length ? Math.round(Math.min(...cases.map((x) => Math.min(x.width, x.height)))) : 0, sw: document.documentElement.scrollWidth, iw: innerWidth };
+  });
+  const k1 = await cadre();
+  dit(!!k1 && k1.etages > 0 && !k1.dehors.length && k1.min >= 44 && k1.sw <= k1.iw, `${nom} : Z2 — 7 places zoomées : chaque colonne entière DANS le cadre, cases ≥ 44 px`, JSON.stringify(k1));
+  await pg.evaluate(() => { const e = document.querySelector('[data-sm-dezoom]'); if (e) e.click(); }); await pg.waitForTimeout(500);
+  const t2 = pg.locator('[data-sm-tuile="mC"]'); if (tel) await t2.tap().catch(() => {}); else await t2.click().catch(() => {});
+  await pg.waitForSelector('[data-sm-zoom="mC"]', { timeout: 6000 }).catch(() => {}); await pg.waitForTimeout(500);
+  await shot(pg, nom + '-zoom8');
+  const k2 = await cadre();
+  dit(!!k2 && k2.etages > 0 && !k2.dehors.length && k2.min >= 44 && k2.sw <= k2.iw, `${nom} : Z2 — rayonnage de 8 zoomé : chaque colonne entière DANS le cadre, cases ≥ 44 px, la page ne glisse pas`, JSON.stringify(k2));
   dit(!r.errs.length, `${nom} : Z1 — aucune erreur de page`, r.errs.slice(0, 2).join(' | '));
   await r.ctx.close();
 }
