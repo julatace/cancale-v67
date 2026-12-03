@@ -189,11 +189,13 @@ async function regleEcran(pg, nom, tel, errs) {
     check((await pg.locator(sel).count()) > 0 && !(await visible(pg, sel)), `${nom} — R ${sel} est dans le DOM (rien de supprimé) mais replié`);
   }
   // ── U. chaque montant une fois
+  // (3 déc., argent-clair) Le texte pour lecteur d'écran seulement (`.n-lu-seul` : la vue tableau des douze mois) n'est pas VU :
+  // il est retiré avant de compter, comme le fait compta-finitions (la barre du mois en cours).
   const t = await texteEcran(pg);
   // (27 nov.) U compte les CHIFFRES de l'écran : les lignes d'une liste (« À venir » : chaque vente, son prix, le sous-total de son groupe,
   // `[data-a-venir-ligne]`, `[data-av-vente]`, `.vg-av-groupe-eur`) détaillent un total, pas un chiffre redit. La base de l'URSSAF (« 12,4 % de
   // 60 € reçus ») ne doit redire aucun montant de l'écran (28 nov. : elle vit sous « Pourquoi ? »).
-  const tU0 = await pg.evaluate(() => { const e = document.querySelector('.vrm-finance-page'); if (!e) return ''; const c = e.cloneNode(true); c.querySelectorAll('[data-a-venir-ligne], [data-av-vente], .vg-av-groupe-eur').forEach((x) => x.remove()); c.style.cssText = 'position:absolute;left:-99999px;top:0;width:' + e.clientWidth + 'px'; document.body.appendChild(c); const r = c.innerText; c.remove(); return r; });
+  const tU0 = await pg.evaluate(() => { const e = document.querySelector('.vrm-finance-page'); if (!e) return ''; const c = e.cloneNode(true); c.querySelectorAll('[data-a-venir-ligne], [data-av-vente], .vg-av-groupe-eur, .n-lu-seul').forEach((x) => x.remove()); c.style.cssText = 'position:absolute;left:-99999px;top:0;width:' + e.clientWidth + 'px'; document.body.appendChild(c); const r = c.innerText; c.remove(); return r; });
   const base = [...tU0.matchAll(/\d+(?:,\d+)?[\u202f\u00a0 ]?% de (-?\d{1,3}(?:[\u202f\u00a0 ]\d{3})*(?:,\d{2})?[\u202f\u00a0 ]?€) reçus/g)].map((m) => m[1].replace(/[\u202f\u00a0 ]/g, ' ').replace(/\s?€/, ' €'));
   const tU = tU0.replace(/\d+(?:,\d+)?[\u202f\u00a0 ]?% de -?\d{1,3}(?:[\u202f\u00a0 ]\d{3})*(?:,\d{2})?[\u202f\u00a0 ]?€ reçus/g, '');
   const montants = (tU.match(MONTANT) || []).map((x) => x.replace(/[\u202f\u00a0 ]/g, ' ').replace(/\s?€/, ' €'));

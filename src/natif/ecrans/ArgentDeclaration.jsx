@@ -30,7 +30,8 @@ function DouzeMois({ serie, choisi, onChoisir, montant, uid, titreId }) {
   const pas = (() => { if (!max) return 0; const p = Math.pow(10, Math.floor(Math.log10(max))); const c = [1, 2, 2.5, 5, 10].find((k) => k * p * 2 >= max) || 10; return c * p; })();
   const haut = pas * 2 || 1;
   const y = (v) => BAS - Math.round(((v || 0) / haut) * (BAS - HAUT));
-  const vu = survol || choisi;
+  // (3 déc.) Le mois CHOISI a son chiffre en tête : l'info ne redit que le mois SURVOLÉ (§7, un nombre une fois).
+  const vu = survol;
   const M = serie.find((m) => m.ym === vu) || null;
   const lu = (x) => (x == null ? null : x.valeur);
   const txt = (x) => (x === undefined ? '…' : x == null || x.valeur == null ? TIRET : (x.partiel ? tr('journee.moins') + ' ' : '') + montant(x.valeur));
@@ -131,6 +132,9 @@ export default function ArgentDeclaration({ micro = false, chiffre, serie, chois
           <button type="button" className="n-ard-fleche" aria-label={tr('ard.moisSuiv')} data-ard-suiv="" disabled={i < 0 || i >= choix.length - 1} onClick={() => i < choix.length - 1 && onChoisir(choix[i + 1])}><span aria-hidden="true">›</span></button>
         </div>
         <p className="n-ard-lib" data-ard-limite={limite && peutDeclarer ? String(limite) : undefined}>{limite && peutDeclarer ? tr('ard.libAvant', { date: jour(limite) }) : micro ? tr('ard.lib') : tr('ard.libRecu')}</p>
+        {/* (3 déc.) Dans « Déclarer », la carte de déclaration juste dessous porte le chiffre, « Copier » et « J'ai déclaré » :
+            ici, le mois, sa date limite et les douze mois seulement (§7, un nombre et un geste une fois). */}
+        {avecDetail ? <>
         <p className="n-ard-chiffre" data-ard-chiffre="" data-n-vide={valeur == null ? '1' : undefined} aria-busy={enLecture ? 'true' : undefined}>
           {enLecture ? <span className="n-ard-squelette" aria-hidden="true"/> : valeur == null ? TIRET : <>
             {C.partiel ? <span className="n-ard-moins">{tr('journee.moins')}</span> : null}
@@ -145,16 +149,19 @@ export default function ArgentDeclaration({ micro = false, chiffre, serie, chois
             {peutDeclarer ? <Bouton variante="plein" onClick={() => onDeclarer(choisi)} attrs={{ 'data-ard-jai-declare': choisi }}>{tr('ard.jaiDeclare')}</Bouton> : null}
           </div>
         ) : null}
+        </> : null}
         {retard && retard !== choisi ? (
           <button type="button" className="n-ard-ligne n-ard-ligne-touche n-ard-retard" data-ard-retard={retard} onClick={() => onChoisir(retard)}>
             <span>{tr('ard.retard', { mois: nomLong(retard, false) })}</span><span className="n-ard-chev" aria-hidden="true">›</span></button>
         ) : null}
+        {avecDetail ? (
         <Pourquoi libelle={tr('ard.pourquoi')} attrs={{ 'data-ard-pourquoi': '' }}>
           <p>{tr('ard.pq1')}</p>
           <p>{tr('ard.pq2')}</p>
           <p>{tr('ard.pq3')}</p>
           {micro && cotisations != null && taux != null ? <p data-ard-cotisations={cents(cotisations)}>{tr('ard.pqCotis', { montant: (C.partiel ? tr('journee.moins') + ' ' : '') + montant(cotisations), taux: String(taux).replace('.', ',') })}</p> : null}
         </Pourquoi>
+        ) : null}
       </div>
 
       {/* 2. DOUZE MOIS : REÇU ET VENDU */}
@@ -169,8 +176,6 @@ export default function ArgentDeclaration({ micro = false, chiffre, serie, chois
       {avecDetail ? <section className="n-ard-bloc" aria-labelledby={`${uid}-detail`} data-ard-detail={choisi}>
         <h2 className="n-ard-titre" id={`${uid}-detail`}>{tr('ard.detail', { mois: moisNom })}</h2>
         <div className="n-ard-carte">
-          <div className="n-ard-rangee" data-ard-rangee="recu"><span>{tr('ard.recu')}</span><b>{M && M.recu ? (M.recu.valeur == null ? TIRET : (M.recu.partiel ? tr('journee.moins') + ' ' : '') + montant(M.recu.valeur)) : TIRET}</b></div>
-          <div className="n-ard-rangee" data-ard-rangee="vendu"><span>{tr('ard.vendu')}{M && M.vendu && M.vendu.n != null ? <small>{tr('ard.nVentes', { n: M.vendu.n })}</small> : null}</span><b>{M && M.vendu ? (M.vendu.valeur == null ? TIRET : (M.vendu.partiel ? tr('journee.moins') + ' ' : '') + montant(M.vendu.valeur)) : TIRET}</b></div>
           {C.nADater > 0 ? <button type="button" className="n-ard-rangee n-ard-rangee-touche" data-ard-rangee="sansdate" onClick={() => setFeuille(true)}><span>{tr('ard.sansDateCourt')}</span><b>{String(C.nADater)}<span className="n-ard-chev" aria-hidden="true">›</span></b></button> : null}
           <h3 className="n-ard-sous">{tr('ard.versements')}</h3>
           {versements && versements.etat === 'encours' ? <div className="n-ard-rangee" aria-busy="true"><span className="n-ard-squelette" aria-hidden="true"/></div> : null}

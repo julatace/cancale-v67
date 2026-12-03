@@ -57,7 +57,7 @@ function Ligne({ libelle, valeur, sous = null, tonSous = 'neutre', onClick = nul
     : <div className="n-arg-l" data-arg-rangee="" {...(attrs || {})}>{corps}</div>;
 }
 
-export default function ArgentMois({ poster, phrase, note = '', moisLong, barres, faits, geste, versements, montant, vendu = null, comptes = null, sansBarres = false, objectif = null, avenir = null, seuils = null, nombre = undefined, onPasSu = null }) {
+export default function ArgentMois({ poster, phrase, note = '', moisLong, barres, faits, geste, versements, montant, vendu = null, comptes = null, sansBarres = false, barresCachees = false, objectif = null, avenir = null, seuils = null, nombre = undefined, onPasSu = null }) {
   const ordi = useOrdinateur();
   // (24 nov., visuel-argent) Les barres ne poussent que si les mois ARRIVENT sous les yeux (jamais vus dans la session).
   const moisPrets = barres.some((x) => x.v != null) || versements.etat !== 'encours';
@@ -132,7 +132,7 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
             </>}
           </div>
           {sansBarres || !barres.some((x) => x.v != null) ? null : (
-            <ol className="n-arg-mois6" aria-label={tr('v2.ar.graphe')} data-arg-mois={String(barres.length)}
+            <ol className="n-arg-mois6" hidden={barresCachees || undefined} style={barresCachees ? { display: 'none' } : undefined} aria-label={tr('v2.ar.graphe')} data-arg-mois={String(barres.length)}
               data-v2-argent-barres={barres.map((x) => cents(x.v)).join(',')} data-v2-argent-barre-v={courant ? cents(courant.v) : ''}>
               {barres.map((x, i) => {
                 const h = x.v > 0 && max > 0 ? Math.max(2, Math.round((x.v / max) * 100)) : 0;
