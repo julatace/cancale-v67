@@ -90,5 +90,9 @@ c'est une liste, pas un pop-up).
 - Audits verts : traduction, quoi-de-neuf, icones, coherence, extension-zip, popup-capte, ou-est-la-paire,
   extension-feuille, extension-ui, arrivee-capte, carte-extension, couleurs-app, tdz, variables, boutons, portee-modules,
   notifs-belles, extension-navigateurs ; `vite build` OK.
-- Bancs anciens qui lisaient les cartes (`toast-capte`, `capte-en-direct`, `popup-capte`, `galerie-pops`, `visuel-jeu`) :
-  hors CI ; voir l'état dans la PR.
+- `capte-en-direct` adapté : il monte `<Ile/>` et note CHAQUE île passée (par clé `data-capte-toast`, l'île réutilise
+  son nœud), puisqu'elles passent une à une.
+- `toast-capte` RETIRÉ : il mesurait la croix, « Voir » et la pile de l'ancien toast, qui n'existent plus ; ce qu'il
+  gardait (un toucher ouvre, 44 px, en haut loin de la barre du bas) est tenu par `ile-dynamique`.
+- Bancs anciens hors CI non repris (`popup-capte`, `galerie-pops`, `visuel-jeu`, `wcag-aa`, `textes-visibles`) : à relancer
+  avant de s'y fier, ils peuvent encore chercher les cartes.
