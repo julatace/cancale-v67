@@ -174,8 +174,8 @@ export function Ile() {
             </button>
             {actions.length ? (
               <span className="n-ile-actions">
-                {actions.map((a, i) => (
-                  <button key={i} type="button" className="n-ile-action" tabIndex={ouvert ? 0 : -1} {...(a.attrs || {})}
+                {actions.map((a) => (
+                  <button key={a.libelle} type="button" className="n-ile-action" tabIndex={ouvert ? 0 : -1} {...(a.attrs || {})}
                     onClick={(x) => { x.stopPropagation(); partir('action'); try { a.faire(); } catch (_) {} }}>
                     {a.icone ? <Glyphe nom={a.icone} taille={15}/> : null}<span>{a.libelle}</span>
                   </button>

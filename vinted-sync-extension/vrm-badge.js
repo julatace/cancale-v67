@@ -8614,8 +8614,10 @@ function vrmVerifVisible(sel) {
   }
   if (!CADRE && !LISTES) {
     // Un toucher : « Voir » (la page de l'app, dans cet onglet) quand le lien est sûr, sinon elle se referme. Échap la referme.
-    capteEl.addEventListener('click', () => { const v = capteVoir; cacherCapte(v ? 'voir' : 'toucher'); if (v) { try { window.top.location.href = v; } catch (_) { try { location.href = v; } catch (__) {} } } });
-    capteEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); capteEl.click(); } else if (e.key === 'Escape') cacherCapte('fermer', true); });
+    // (île) Le clavier appelle la MÊME fonction que le toucher : aucun clic simulé (audit-confiance-publique G5).
+    const voirCapte = () => { const v = capteVoir; cacherCapte(v ? 'voir' : 'toucher'); if (v) { try { window.top.location.href = v; } catch (_) { try { location.href = v; } catch (__) {} } } };
+    capteEl.addEventListener('click', voirCapte);
+    capteEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); voirCapte(); } else if (e.key === 'Escape') cacherCapte('fermer', true); });
     capteEl.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') capteSurvol = true; });
     capteEl.addEventListener('pointerleave', () => { capteSurvol = false; });
     try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && (ch.vrmCapteLots || ch.vrmCapteReglage)) setTimeout(demanderCapte, 250); }); } catch (_) {}
