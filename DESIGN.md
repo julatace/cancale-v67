@@ -25,10 +25,10 @@ colors:
   inactif: "#EDEDED"
   sur-inactif: "#555555"
   doublon: "#BF2A21"
-  vert: "#17744A"
-  vert-fond: "#DDF4E6"
-  teal: "#0D6A6B"
-  teal-fond: "#DAF0F0"
+  vert: "#16181D"
+  vert-fond: "#F0F1F2"
+  teal: "#3A3E45"
+  teal-fond: "#F0F1F2"
   gris: "#4A4A4A"
   gris-fond: "#F0F0F0"
   sombre-fond: "#141619"
@@ -133,10 +133,11 @@ bouton vert** : le vert `#5BD68F` ne dit que l'**argent gagné** (`--n-argent`).
 | bouton indisponible | `--n-inactif` / `--n-sur-inactif` | `#EDEDED` / `#555555` | `#383E45` / `#B8B8C0` |
 | **doublon de N°** — et rien d'autre | `--n-doublon` | `#BF2A21` | `#FF5A52` |
 
-Étiquettes (pilule, 12/600 `--n-t-legende-fort`, fond pastel + texte + filet de la même teinte) : **vert** = fait, prêt, en ligne
-(`--n-vert` `#17744A` sur `#DDF4E6` ; sombre `#7BE8BE`) · **teal** = en route (`#0D6A6B` sur `#DAF0F0` ; sombre
-`#6ED6D6`) · **gris** = en attente (`#4A4A4A` sur `#F0F0F0` ; sombre `#D0D0D7` sur `#383E45`). Graphiques : barres
-`--n-graphe-barre`, le bénéfice en `--n-vert` (la seule couleur des données). Logos des sites et des transporteurs
+Étiquettes (pilule, 12/600 `--n-t-legende-fort`, fond + texte + filet) : depuis le 3 déc. soir (« le style des pop-up »)
+**toutes NEUTRES** — « fait, prêt, en ligne » (`--n-vert` `#16181D` sur `#F0F1F2` ; sombre `#E4E6E9`), « en route »
+(`--n-teal` `#3A3E45` sur `#F0F1F2` ; sombre `#C9CCD1`), « en attente » (`#4A4A4A` sur `#F0F0F0`) : le vert ne dit que l'argent
+gagné (`--n-argent` `#157A4B`, sombre `#5BD68F`). Graphiques : barres `--n-graphe-barre`, le bénéfice en `--n-argent` (la
+seule couleur des données). Logos des sites et des transporteurs
 en couleur.
 
 **Refusés par Julien** : tout bleu (`#0071E3`, `#0068D6`, `#0A84FF`…), le violet, l'orange, les dégradés

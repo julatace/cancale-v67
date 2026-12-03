@@ -73,8 +73,10 @@
     --n-ambre-bord: #D6D6D6;
     --n-doublon: #BF2A21;             /* SEULEMENT deux paires sous un N° */
     /* étiquettes (pilule 20, 12/600, fond pastel + texte + filet de la même teinte) */
-    --n-vert: #17744A; --n-vert-fond: #DDF4E6; --n-vert-bord: #C3EAD2;      /* fait, prêt, en ligne */
-    --n-teal: #0D6A6B; --n-teal-fond: #DAF0F0; --n-teal-bord: #BCE3E3;      /* en route */
+    /* (3 déc. soir, « le style des pop-up », le clair dans le même esprit) « fait / prêt / en ligne » et « en route » NEUTRES : le vert
+       ne dit que l'argent gagné (`--n-argent`). Avant : vert #17744A sur #DDF4E6, teal #0D6A6B sur #DAF0F0. */
+    --n-vert: #16181D; --n-vert-fond: #F0F1F2; --n-vert-bord: #E1E3E6;      /* fait, prêt, en ligne */
+    --n-teal: #3A3E45; --n-teal-fond: #F0F1F2; --n-teal-bord: #E1E3E6;      /* en route */
     --n-gris: #4A4A4A; --n-gris-fond: #F0F0F0; --n-gris-bord: #E2E2E2;      /* en attente */
 
     /* ── dérivés (mesurés) ── */
@@ -101,7 +103,7 @@
     /* (22 nov., style-clarte) les graphiques : barres d'encre pâle, le jour choisi à l'encre, le bénéfice en ligne d'accent */
     --n-graphe-barre: #BDBDBD;
     --n-graphe-barre-fort: #555555;
-    --n-graphe-ligne: var(--n-vert);  /* le bénéfice : la seule couleur des données */
+    --n-graphe-ligne: var(--n-argent);  /* le bénéfice : la seule couleur des données (l'argent gagné) */
 
     /* ── typographie (1er déc. 2026, Julien : « Passe à 15 px, fais quelque chose de mieux et de plus pro ») ──
        UNE échelle de 8 tailles au rapport ≈ 1,2 : 12 · 13 · 15 · 17 · 20 · 26/28 · 34 (+ 10,5 de la barre d'onglets, hors
