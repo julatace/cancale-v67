@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=390">
+<title>À retirer · compact</title>
+<style>
+:root{--blanc:#F5F6F7;--g1:rgb(235 236 240/.66);--g2:rgb(235 236 240/.42);--g3:rgb(235 236 240/.18);--carte:#0A0A0B;
+  --filet:inset 0 0 0 .5px rgb(255 255 255/.10);--reflet:inset 0 1px 0 rgb(255 255 255/.06);--ombre:0 20px 40px -24px rgb(0 0 0/.9);--res:cubic-bezier(.2,1.1,.3,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#121316;color:var(--blanc);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss03"}
+.ecran{position:relative;width:390px;height:844px;overflow:hidden;background:radial-gradient(140% 60% at 50% -10%,#202329 0%,#121316 55%)}
+.haut{height:48px;display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:0 16px}
+.rond{width:36px;height:36px;border-radius:50%;background:#000;box-shadow:var(--filet)}
+h1{font:700 34px/40px "Inter Display",Inter;letter-spacing:-.028em;padding:0 16px}
+.compte{font:400 15px/20px Inter;color:var(--g1);padding:4px 16px 0;font-feature-settings:"tnum"}.compte b{color:var(--blanc);font-weight:600}
+.barre-onglets{position:absolute;left:12px;right:12px;bottom:16px;height:64px;border-radius:32px;background:rgb(0 0 0/.9);backdrop-filter:blur(20px);box-shadow:var(--filet),0 16px 40px -12px rgb(0 0 0/.9);display:grid;grid-template-columns:repeat(2,1fr) 64px repeat(3,1fr);align-items:center;text-align:center;font-size:10px;color:var(--g1);z-index:60}
+.barre-onglets .plus{width:48px;height:48px;border-radius:50%;margin:auto;background:radial-gradient(120% 120% at 30% 20%,#fff,#E9EAEC 55%,#CDCFD3);color:#000;display:grid;place-items:center;font-size:26px;font-weight:300}
+.barre-onglets .act{color:var(--blanc);font-weight:600}.barre-onglets .act:after{content:"";display:block;width:4px;height:4px;border-radius:50%;background:currentColor;margin:3px auto 0}
+/* briques */
+.photo{flex:none;background:#fff center 60%/cover no-repeat}
+.photo.vide{background:repeating-linear-gradient(135deg,#1A1B1F 0 5px,#131417 5px 10px);box-shadow:inset 0 0 0 .5px rgb(255 255 255/.12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--g1);font:500 10px/12px Inter;text-align:center}
+.photo.vide svg{opacity:.75}
+.code{display:block;max-width:100%;min-width:0;font:600 28px/32px "Inter Display",Inter;letter-spacing:.05em;font-feature-settings:"tnum","zero";white-space:nowrap}
+.code .sp{display:inline-block;width:.28em}.code.casse{white-space:normal}
+.pt{font:500 13px/16px Inter;color:var(--g1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mots{flex:none;font:500 13px/16px Inter;color:var(--g1);white-space:nowrap}.mots.fort{color:var(--blanc);font-weight:650}
+.lueur{animation:lueur 3s ease-in-out infinite}@keyframes lueur{50%{text-shadow:0 0 10px rgb(255 255 255/.65)}}
+.cap{font:400 11px/14px Inter;color:var(--g2);font-feature-settings:"tnum";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cap b{color:var(--g1);font-weight:500}
+/* LA barre unique : le trajet (Expédié · En route · Au relais), puis le temps au relais jusqu'à la limite */
+.trajet1{position:relative;height:10px}
+.trajet1 .piste{position:absolute;top:4px;height:2px;border-radius:1px}
+.trajet1 .fait{background:var(--blanc)}
+.trajet1 .reste{background:var(--g3)}
+.trajet1 .reste.estimee{background:repeating-linear-gradient(90deg,var(--g3) 0 3px,transparent 3px 6px)}
+.trajet1 .reste.inconnue{background:linear-gradient(90deg,var(--g3),transparent)}
+.trajet1 .pas{position:absolute;top:2px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--blanc)}
+.trajet1 .pas.non{background:#0A0A0B;box-shadow:inset 0 0 0 1px var(--g2)}
+.trajet1 .ici{position:absolute;top:1px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--blanc);box-shadow:0 0 0 3px rgb(255 255 255/.14),0 0 10px rgb(255 255 255/.5)}
+.trajet1 .fin{position:absolute;top:0;width:2px;height:10px;margin-left:-1px;border-radius:1px;background:var(--g1)}
+.trajet1 .fin.estimee{background:transparent;box-shadow:inset 0 0 0 .5px var(--g1)}
+/* ─ A : la ligne compacte (liste groupée dans une île) ─ */
+.ile{margin:16px 16px 0;border-radius:28px;background:var(--carte);box-shadow:var(--filet),var(--reflet),var(--ombre);overflow:hidden}
+.ligne{position:relative;display:flex;gap:12px;align-items:center;height:112px;padding:0 16px 0 12px;background:var(--carte);transition:transform .5s var(--res)}
+.ligne+.ligne:before{content:"";position:absolute;top:0;left:104px;right:0;height:.5px;background:rgb(255 255 255/.09)}
+.ligne .photo{width:80px;height:80px;border-radius:18px}
+.ligne .col{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.ligne .r1{display:flex;align-items:baseline;gap:8px;justify-content:space-between}
+.ligne .trajet1{margin-top:4px}
+.glisse{position:relative;overflow:hidden}
+.glisse .derriere{position:absolute;inset:0;display:flex;justify-content:flex-end;align-items:center;padding-right:12px;background:#17181B}
+.glisse .ligne{transform:translateX(-108px)}
+.pilule{height:44px;padding:0 18px;border-radius:22px;background:var(--blanc);color:#000;display:inline-flex;align-items:center;gap:6px;font:600 15px/1 Inter;white-space:nowrap}
+.pilule.ton{background:rgb(255 255 255/.10);color:var(--blanc);box-shadow:var(--filet)}
+/* ─ B : la pile Wallet en bandes ─ */
+.bandes{position:relative;margin:16px 16px 0}
+.bande{position:relative;display:flex;align-items:center;gap:12px;height:72px;padding:0 16px 0 10px;border-radius:24px;background:var(--carte);box-shadow:var(--filet),var(--reflet),0 -10px 24px -14px rgb(0 0 0/.9)}
+.bande+.bande{margin-top:8px}
+.bande .photo{width:52px;height:52px;border-radius:14px}
+.bande .col{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.bande .code{font-size:22px;line-height:26px}
+.bande .droite{flex:none;width:96px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.bande .droite .trajet1{width:96px}
+.bande .photo.vide span{display:none}
+/* ─ C : tuiles ─ */
+.grille{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px 16px 0}
+.tuile{position:relative;height:136px;border-radius:26px;background:var(--carte);box-shadow:var(--filet),var(--reflet),var(--ombre);overflow:hidden;padding:8px 8px 10px;display:flex;flex-direction:column}
+.tuile .haut-t{display:flex;gap:8px;align-items:center}
+.tuile .photo{width:52px;height:52px;border-radius:14px}
+.tuile .haut-t .mots{display:block;font-size:12px;line-height:15px;white-space:normal}
+.tuile .code{font-size:24px;line-height:28px;margin:8px 4px 0}
+.tuile .pt{margin:2px 4px 0;font-size:12px}
+.tuile .trajet1{margin:auto 4px 0}
+.tuile .photo.vide span{display:none}
+/* ─ la feuille ─ */
+.voile{position:absolute;inset:0;z-index:70;background:rgb(0 0 0/.55)}
+.feuille{position:absolute;left:0;right:0;bottom:0;z-index:71;background:var(--carte);border-radius:44px 44px 0 0;box-shadow:var(--filet),var(--reflet),0 -24px 60px rgb(0 0 0/.6);padding:8px 16px 28px}
+.poignee{display:block;width:36px;height:5px;border-radius:3px;background:rgb(255 255 255/.22);margin:0 auto 12px}
+.f-tete{display:flex;align-items:center;gap:12px}
+.f-tete .photo{width:56px;height:56px;border-radius:16px}
+.f-tete .col{flex:1;min-width:0}.f-tete .cap{white-space:normal}
+.f-tete .nom{font:600 17px/22px Inter;letter-spacing:-.016em}
+.rond-btn{flex:none;width:44px;height:44px;border-radius:50%;background:rgb(255 255 255/.08);box-shadow:var(--filet);display:grid;place-items:center;color:var(--blanc)}
+.f-qr{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:16px}
+.f-qr .qrg{width:152px;height:152px;border-radius:24px;background:#fff;padding:12px}.f-qr .qrg svg{width:100%;height:100%}
+.f-qr .code{font-size:38px;line-height:44px}
+.etapes{display:grid;grid-template-columns:repeat(4,1fr);position:relative;margin-top:20px}
+.etapes .rail,.etapes .rf{position:absolute;top:4px;left:12.5%;right:12.5%;height:1px;background:var(--g3)}.etapes .rf{right:auto;background:var(--blanc)}
+.et{position:relative;text-align:center;font:500 11px/14px Inter;color:var(--g2)}
+.et i{display:block;width:9px;height:9px;margin:0 auto 8px;border-radius:50%;background:var(--carte);box-shadow:inset 0 0 0 1px var(--g3)}
+.et.ok{color:var(--g1)}.et.ok i{background:var(--blanc);box-shadow:none;transform:scale(.78)}
+.et.ici{color:var(--blanc);font-weight:600}.et.ici i{background:var(--blanc);box-shadow:0 0 0 4px rgb(255 255 255/.12),0 0 14px rgb(255 255 255/.4)}
+.et small{display:block;font:400 10.5px/14px Inter;color:var(--g2);font-feature-settings:"tnum";margin-top:2px}
+.infos{margin-top:20px;border-radius:20px;background:rgb(255 255 255/.04);box-shadow:var(--filet)}
+.info{display:flex;justify-content:space-between;gap:16px;padding:10px 14px;font:400 13px/18px Inter;color:var(--g1);font-feature-settings:"tnum"}
+.info+.info{border-top:.5px solid rgb(255 255 255/.07)}.info b{color:var(--blanc);font-weight:500;text-align:right}.info b.gris{color:var(--g2)}
+.f-fiab{display:flex;gap:6px;align-items:center;margin:12px 4px 0;font:400 11px/14px Inter;color:var(--g2)}
+.f-act{display:grid;grid-template-columns:1fr;margin-top:16px}.f-act .pilule{height:50px;border-radius:25px;justify-content:center;font-size:16px}
+</style></head><body><div id="app"></div>
+<script>
+// MAQUETTE — valeurs d'ESSAI aux noms et formes du code (jamais en base) ; photo par IDENTITÉ seulement (n° de suivi, n° de SA commande,
+// code de retrait) — sinon tuile neutre « pas relié » ; photos CC0 (mode exemple).
+const PH = (f) => `../../../public/exemple/${f}-400.webp`;
+const COLIS = [
+  { point: 'Bar du Dernier Jour', mono: 'MR', transporteur: 'Mondial Relay', adresse: '12 rue des Halles, 56000 Vannes', horaires: 'Aujourd’hui 9 h – 19 h',
+    code: ['31', '41'], suivi: '4830 1977 52', qr: 1, etapes: ['25 nov. 18:40', '26 nov. 07:02', '28 nov. 14:12', null],
+    arrive: '28 nov.', limite: '3 déc.', limSrc: 'lue', reste: .06, mots: 'Dernier jour', urgent: 1, il: '4 min', src: 'suivi transporteur', par: 'n° de suivi',
+    achat: { titre: 'Adidas Samba OG', taille: '42', prix: '62,00 €', photo: PH('adidas-samba-og-blanche') } },
+  { point: 'Relais du Marché', mono: 'CP', transporteur: 'Chronopost', adresse: '3 place du Marché, 56000 Vannes', horaires: null,
+    code: ['978', '216'], suivi: 'XW 1928 3746 5TS', qr: 1, etapes: [null, '29 nov. 09:15', '1 déc. 10:30', null],
+    arrive: '1 déc.', limite: '5 déc.', limSrc: 'estimee', reste: .5, mots: '≈ 2 jours', il: '12 min', src: 'e-mail', par: 'code de retrait',
+    achat: { titre: 'New Balance 550', taille: '43', prix: '89,00 €', photo: PH('new-balance-550-blanche-bordeaux') } },
+  { point: 'Relais du Marché', mono: 'CP', transporteur: 'Chronopost', adresse: '3 place du Marché, 56000 Vannes', horaires: null,
+    code: ['AB12', 'CD34', 'EF'], suivi: 'XW 1928 3746 7TS', qr: 0, etapes: [null, '29 nov. 09:15', '1 déc. 10:30', null],
+    arrive: '1 déc.', limite: '5 déc.', limSrc: 'estimee', reste: .5, mots: '≈ 2 jours', il: '12 min', src: 'e-mail', par: null, compte: 'vendeur_2', achat: null },
+  { point: 'Épicerie du Canal', mono: 'VG', transporteur: 'Vinted Go', adresse: '40 quai du Canal, 56000 Vannes', horaires: null,
+    code: ['27', '18'], suivi: null, qr: 1, etapes: ['30 nov. 11:20', '1 déc. 06:48', '2 déc. 16:05', null],
+    arrive: '2 déc.', limite: null, limSrc: null, reste: null, mots: 'Délai pas connu', il: '1 h', src: 'Vinted', par: 'n° de sa commande',
+    achat: { titre: 'Adidas Forum Low', taille: '41', prix: '55,00 €', photo: PH('adidas-forum-low-blanche') } },
+  { point: 'Librairie du Port', mono: 'MR', transporteur: 'Mondial Relay', adresse: '7 rue du Port, 56100 Lorient', horaires: 'Fermé · ouvre à 9 h',
+    code: ['77', '88'], suivi: '0042 7781 93', qr: 1, etapes: ['22 nov. 15:02', '23 nov. 08:30', '26 nov. 12:44', null],
+    arrive: '26 nov.', limite: '1 déc.', limSrc: 'lue', reste: 0, mots: 'Délai dépassé', depasse: 1, il: '25 min', src: 'suivi transporteur', par: 'n° de suivi',
+    verif: 'Délai passé de 2 jours : le colis est peut-être reparti. Regarde le suivi du transporteur.',
+    achat: { titre: 'Adidas SL 72 OG', taille: '44', prix: '70,00 €', photo: PH('adidas-sl-72-og-rouge') } },
+];
+const q = new URLSearchParams(location.search); const V = q.get('v') || 'A', E = q.get('e') || '';
+const qr = (g) => { let s = '<svg viewBox="0 0 21 21" shape-rendering="crispEdges">', x = g; const oeil = (i, j) => { for (const [a, b] of [[0, 0], [14, 0], [0, 14]]) { const u = i - a, w = j - b; if (u >= 0 && u < 7 && w >= 0 && w < 7) return (u === 0 || u === 6 || w === 0 || w === 6 || (u > 1 && u < 5 && w > 1 && w < 5)) ? 1 : 0; } return -1; };
+  for (let i = 0; i < 21; i++) for (let j = 0; j < 21; j++) { x = (x * 1103515245 + 12345) & 0x7fffffff; const o = oeil(i, j); if (o === 1 || (o === -1 && (x >> 9) % 2)) s += `<rect x="${i}" y="${j}" width="1" height="1"/>`; } return s + '</svg>'; };
+const I = {
+  boite: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg>',
+  carte: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2.5 5.2 7.3 3l5.4 2.2L17.5 3v11.8l-4.8 2.2-5.4-2.2-4.8 2.2z"/><path d="M7.3 3v11.8M12.7 5.2V17" opacity=".7"/></svg>',
+  coche: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5 7.2 13 14.5 5"/></svg>',
+  sceau: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="6" cy="6" r="5"/><path d="M3.8 6.1 5.3 7.5 8.3 4.6" stroke-linecap="round"/></svg>',
+};
+const code = (c) => `<span class="code">${c.code.join('<span class="sp"></span>')}</span>`;
+const photo = (c) => c.achat ? `<div class="photo" style="background-image:url(${c.achat.photo})"></div>` : `<div class="photo vide">${I.boite}<span>pas relié</span></div>`;
+const mots = (c) => `<span class="mots ${c.urgent || c.depasse ? 'fort' : ''} ${c.urgent ? 'lueur' : ''}">${c.mots}</span>`;
+// la barre unique : 0 → 36 % le trajet (3 pas), 36 → 100 % le temps au relais, la limite au bout
+const trajet1 = (c) => { const J = 36, pas = [0, 18, 36]; const relais = c.reste == null ? null : (1 - c.reste); const ici = relais == null ? J : J + (100 - J) * relais;
+  return `<div class="trajet1" data-reste="${c.reste ?? ''}">
+    <span class="piste fait" style="left:0;width:${ici}%"></span>
+    <span class="piste reste ${c.limSrc === 'estimee' ? 'estimee' : ''} ${c.reste == null ? 'inconnue' : ''}" style="left:${ici}%;right:0"></span>
+    ${pas.map((p, i) => `<span class="pas ${c.etapes[i] || i === 2 ? '' : 'non'}" style="left:${p}%"></span>`).join('')}
+    ${c.reste == null ? '' : `<span class="fin ${c.limSrc === 'estimee' ? 'estimee' : ''}" style="left:100%"></span>`}
+    <span class="ici" style="left:${Math.min(ici, 100)}%"></span></div>`; };
+const lim = (c) => c.depasse ? `<b>À vérifier</b> · limite ${c.limite}` : c.limite ? `Limite ${c.limSrc === 'estimee' ? '≈ ' + c.limite + ' (estimée)' : c.limite}` : 'Limite pas connue';
+const cap = (c) => `<div class="cap">${lim(c)} · vérifié ${c.il}</div>`;
+const enTete = `<div class="haut"><span class="rond"></span><span class="rond"></span></div><h1>À retirer</h1><p class="compte"><b>5 colis</b> · 4 points · <b>1 aujourd’hui</b></p>`;
+const onglets = `<nav class="barre-onglets"><span>Aujourd’hui</span><span>Annonces</span><span class="plus">+</span><span>Ventes</span><span class="act">Achats</span><span>Argent</span></nav>`;
+const feuille = (c, i) => { const NOMS = ['Expédié', 'En route', 'Au relais', 'Retiré'];
+  return `<div class="voile"></div><div class="feuille"><span class="poignee"></span>
+  <div class="f-tete">${photo(c)}<div class="col"><div class="pt" style="font-size:12px">${c.achat ? c.achat.titre + ' · ' + c.achat.taille + ' · ' + c.achat.prix : 'Achat pas relié · ' + c.compte}</div><div class="nom">${c.point}</div><div class="cap">${c.transporteur} · ${c.adresse}</div></div><span class="rond-btn" title="Itinéraire">${I.carte}</span></div>
+  <div class="f-qr">${c.qr ? `<div class="qrg">${qr(i * 31 + 7)}</div>` : ''}${code(c)}<div class="cap">Suivi ${c.suivi || '—'}</div></div>
+  <div class="etapes"><span class="rail"></span><span class="rf" style="width:50%"></span>${NOMS.map((n, k) => `<div class="et ${k < 2 ? 'ok' : ''} ${k === 2 ? 'ici' : ''}"><i></i>${n}<small>${c.etapes[k] ? c.etapes[k].replace(/ (\d\d:\d\d)$/, ' · $1') : (k <= 2 ? '—' : '')}</small></div>`).join('')}</div>
+  <div class="infos"><div class="info">Limite<b>${c.limite ? (c.limSrc === 'estimee' ? '≈ ' + c.limite + ' · estimée' : c.limite + ' · ' + c.mots.toLowerCase()) : '<span style="color:var(--g2)">—</span>'}</b></div>
+    <div class="info">Horaires<b class="${c.horaires ? '' : 'gris'}">${c.horaires || '—'}</b></div></div>
+  <div class="f-fiab">${I.sceau}<span>Vérifié il y a ${c.il} · ${c.src} · ${c.par ? 'relié par ' + c.par : 'pas relié à un achat'}</span></div>
+  <div class="f-act"><span class="pilule">${I.coche}Retiré</span></div></div>`; };
+let h = '';
+if (V === 'A') {
+  const ligne = (c) => `<div class="ligne">${photo(c)}<div class="col"><div class="r1"><span class="pt">${c.point}</span>${mots(c)}</div>${code(c)}${trajet1(c)}${cap(c)}</div></div>`;
+  h = `<div class="ecran">${enTete}<div class="ile">${COLIS.map((c, i) => E === 'glisse' && i === 1 ? `<div class="glisse"><div class="derriere"><span class="pilule">${I.coche}Retiré</span></div>${ligne(c)}</div>` : ligne(c)).join('')}</div>${onglets}${E === 'feuille' ? feuille(COLIS[0], 0) : ''}</div>`;
+}
+if (V === 'B') {
+  const bande = (c) => `<div class="bande">${photo(c)}<div class="col"><span class="pt" style="font-size:12px;line-height:15px">${c.point}</span>${code(c)}</div><div class="droite">${mots(c)}${trajet1(c)}<span class="cap">vérifié ${c.il}</span></div></div>`;
+  h = `<div class="ecran">${enTete}<div class="bandes">${COLIS.map(bande).join('')}</div>${onglets}${E === 'feuille' ? feuille(COLIS[4], 4) : ''}</div>`;
+}
+if (V === 'C') {
+  const tuile = (c) => `<div class="tuile"><div class="haut-t">${photo(c)}<div style="min-width:0">${mots(c)}<div class="cap">vérifié ${c.il}</div></div></div>${code(c)}<span class="pt">${c.point}</span>${trajet1(c)}</div>`;
+  h = `<div class="ecran">${enTete}<div class="grille">${COLIS.map(tuile).join('')}</div>${onglets}${E === 'feuille' ? feuille(COLIS[1], 1) : ''}</div>`;
+}
+document.getElementById('app').innerHTML = h;
+const ajuster = () => document.querySelectorAll('.code').forEach((el) => { el.classList.remove('casse'); el.style.fontSize = ''; el.style.lineHeight = '';
+  let t = parseFloat(getComputedStyle(el).fontSize); while (el.scrollWidth > el.clientWidth + .5 && t > 16) { t -= 1; el.style.fontSize = t + 'px'; el.style.lineHeight = Math.round(t * 1.18) + 'px'; }
+  if (el.scrollWidth > el.clientWidth + .5) el.classList.add('casse'); });
+if (q.get('mut') !== 'sans-ajuste') ajuster();
+</script></body></html>
