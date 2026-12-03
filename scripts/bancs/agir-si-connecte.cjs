@@ -189,9 +189,14 @@ async function ouvrirConv(pg, uid) {
         const raison = document.querySelector('[data-mp-raison]') || (c && c.querySelector('[data-n-raison]'));
         const off = [...document.querySelectorAll('[data-agir-offre] [data-agir]')].map((x) => x.getAttribute('data-agir'));
         const fil = /taille grand/.test(document.body.innerText || '');
-        return { ta, btn, raison: raison ? raison.innerText : '', off, fil, orange: false }; }).catch(() => null);
+        // (3 déc., train) Depuis le 2 déc. (main, Julien : « je ne veux plus de texte ») le champ fermé montre le cadenas, le geste et
+        // « ? » ; la phrase (qui dit le compte et le geste) est pour le lecteur d'écran, la raison entière sous « ? ».
+        const pq = !!(c && c.querySelector('[data-mp-ro-pourquoi]'));
+        const visible = c ? [...c.querySelectorAll('*')].filter((e) => !e.closest('.vrm-sr') && e.children.length === 0 && e.getClientRects().length).map((e) => e.textContent.trim()).join(' ').replace(/\s+/g, ' ').trim() : '';
+        return { ta, btn, raison: raison ? raison.innerText : '', off, fil, orange: false, pq, visible }; }).catch(() => null);
       dit(fb && fb.compte === B && fb.agir === 'lecture', 'fil de atelier_b : la porte dit « lecture seule »', JSON.stringify(fb));
-      dit(vb && vb.fil && vb.ta === true && vb.btn === 'true' && /Extension pas connectée sur ce compte/.test(vb.raison), 'fil de atelier_b : messages lisibles, réponse éteinte (barre fine), « … atelier_b : ouvre Vinted … » dans le bandeau', JSON.stringify(vb));
+      dit(vb && vb.fil && vb.ta === true && vb.btn === 'true' && /atelier_b/.test(vb.raison) && vb.pq, 'fil de atelier_b : messages lisibles, réponse éteinte (barre fine), la raison (« … atelier_b … ») et « ? » sur le champ fermé', JSON.stringify(vb));
+      dit(vb && vb.visible.length <= 40, `fil de atelier_b : le champ fermé n'écrit pas de paragraphe (« ${vb && vb.visible} »)`, JSON.stringify(vb && vb.visible));
       dit(vb && vb.off.length >= 2 && vb.off.every((x) => x === 'lecture'), 'offre de atelier_b : visible, Accepter / Refuser éteints', JSON.stringify(vb && vb.off));
       // (1er déc., agir-connecte-partout) LA ligne courte, la même partout ; chaque bouton refusé est estompé et ne se presse pas.
       const pc = await pg.evaluate(() => {
@@ -201,7 +206,7 @@ async function ouvrirConv(pg, uid) {
         const estompe = (b) => { const o = Number(getComputedStyle(b).opacity); const l = b.querySelector('.n-bouton-libelle'); return o < 0.6 || (l && Number(getComputedStyle(l).opacity) < 0.6); };
         return { L, n: btns.length, libres: btns.filter((b) => b.getAttribute('aria-disabled') !== 'true' && !b.disabled).length, nets: btns.filter((b) => !estompe(b)).length };
       }).catch(() => null);
-      dit(pc && pc.L.length >= 1 && pc.L.every((t) => t === 'Extension pas connectée sur ce compte'), 'fil de atelier_b : LA ligne courte « Extension pas connectée sur ce compte », jamais un paragraphe', JSON.stringify(pc && pc.L));
+      dit(pc && pc.L.every((t) => t === 'Extension pas connectée sur ce compte'), 'fil de atelier_b : toute ligne de refus visible est LA ligne courte « Extension pas connectée sur ce compte », jamais un paragraphe', JSON.stringify(pc && pc.L));
       dit(pc && pc.n >= 2 && pc.libres === 0 && pc.nets === 0, 'fil de atelier_b : chaque bouton refusé est estompé et impossible à presser (aria-disabled)', JSON.stringify(pc));
       await pg.evaluate(() => { const b = document.querySelector('[data-agir-composer="vinted"] [data-agir-envoyer]'); if (b) b.click(); const r = document.querySelector('[data-agir-refuser]'); if (r) r.click(); }).catch(() => {});
       await attendre(1500);
