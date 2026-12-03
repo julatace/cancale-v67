@@ -394,6 +394,9 @@
     border: 0; border-radius: 0; outline: none; background: transparent; color: var(--n-encre);
     font: var(--n-t-corps); letter-spacing: normal;
   }
+  /* (3 déc., chasse aux défauts) Un indice trop long pour le champ finit par « … » au lieu d'être coupé net au milieu d'un
+     mot (« Chercher : papier, URSSAF, numé », « Rechercher un achat, un N°, un » à 390 px) — banc `champs-indice-coupe`. */
+  .n-recherche-champ, .vrm-recherche-champ, .vrm-champ-recherche-saisie { text-overflow: ellipsis; }
   .n-recherche-champ::placeholder { color: var(--n-encre-2); opacity: 1; }
   .n-recherche-champ::-webkit-search-cancel-button, .n-recherche-champ::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
   .n-recherche-champ[readonly] { cursor: pointer; }
