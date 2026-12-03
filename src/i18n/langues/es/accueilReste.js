@@ -152,5 +152,5 @@ export default {
   "aides.revoir.ok": "Las visitas volverán.",
   "aides.revoirEcran": "Volver a ver la visita de esta pantalla",
   "reglages.aidesAccueil.lib": "Visita, palabras explicadas, consejo del día",
-  "reglages.aidesAccueil.desc": "La ayuda de los primeros días, para activar o desactivar.",
+  "reglages.aidesAccueil.desc": "Las ayudas de los primeros días, sí o no.",
 };

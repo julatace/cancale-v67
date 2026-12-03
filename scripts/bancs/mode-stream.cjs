@@ -136,6 +136,8 @@ const LIRE = (pg, interdits) => pg.evaluate((I) => {
         await pg.goto(`http://localhost:${NV.PORT}/?tab=settings&vue=reglages`, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('.vrm-main', { timeout: 15000 }).catch(() => {}); await attendre(2000);
         await pg.click('[data-sous-ouvrir="stream"]').catch(() => {});
         await pg.waitForSelector('[data-stream-reglages]', { state: 'visible', timeout: 8000 }).catch(() => {});
+        // (1er déc., parametres-pro) Les mots et l'aperçu sont repliés sous « Mots, marques et aperçu » : on les déplie, comme lui.
+        await pg.click('[data-stream-plus] > summary', { timeout: 5000 }).catch(() => {}); await attendre(300);
         const p = await pg.evaluate(() => ({
           cats: [...document.querySelectorAll('[data-stream-cat]')].map((x) => x.getAttribute('data-stream-cat') + ':' + x.getAttribute('data-stream-cache')),
           listes: [...document.querySelectorAll('[data-stream-liste]')].map((x) => x.getAttribute('data-stream-liste') + ':' + x.getAttribute('data-stream-mots')),

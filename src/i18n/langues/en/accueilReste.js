@@ -152,5 +152,5 @@ export default {
   "aides.revoir.ok": "The tours will come back.",
   "aides.revoirEcran": "Replay this screen’s tour",
   "reglages.aidesAccueil.lib": "Tours, words explained, tip of the day",
-  "reglages.aidesAccueil.desc": "The first days’ help, to turn on or off.",
+  "reglages.aidesAccueil.desc": "First-days tips, on or off.",
 };

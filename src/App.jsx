@@ -18844,7 +18844,7 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
       {groupes.map((g) => <GrilleMenu key={g.cle} titre={g.titre} pied={g.pied} tuiles={g.tuiles.map((t) => ({ ...t, pastille: t.pastille }))} attrs={{ 'data-n-menu-groupe': g.cle }}/>)}
       <Natif.Groupe attrs={{ 'data-n-menu-reglages': '' }}>
         <Natif.Rangee titre={tr('coque.cacherMontants')} icone={<Icon name="eyeOff" size={22}/>} interrupteur={{ actif: montants, onChange: (v) => poserMontants(v), attrs: { 'data-bouton-montants': '', 'data-montants-caches': montants ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'montants' }}/>
-        <Natif.Rangee titre={tr('presentation.lib')} icone={<Icon name="presentation" size={22}/>} interrupteur={{ actif: presentation, onChange: (v) => poserPresentation(v), attrs: { 'data-bouton-presentation': '', 'data-presentation-on': presentation ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'presentation' }}/>
+        {streamVisible || presentation ? <Natif.Rangee titre={tr('presentation.lib')} icone={<Icon name="presentation" size={22}/>} interrupteur={{ actif: presentation, onChange: (v) => poserPresentation(v), attrs: { 'data-bouton-presentation': '', 'data-presentation-on': presentation ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'presentation' }}/> : null}
         {streamVisible || stream ? <Natif.Rangee titre={tr('natif.plus.stream')} icone={<Icon name="stream" size={22}/>} interrupteur={{ actif: stream, onChange: (v) => poserStream(v), attrs: { 'data-bouton-stream': '', 'data-stream-on': stream ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'stream' }}/> : null}
         {/* (21 nov., comme le Menu de Bleam) le bas du Menu : thème, langue, déconnexion — les mêmes gestes que Paramètres
             (Apparence et langue, Se déconnecter), à un toucher ; la langue ouvre SA rubrique, la déconnexion demande d'abord. */}
@@ -33477,6 +33477,10 @@ function AppCoeur() {
       ch && ch.login, rl && rl.vinted && rl.vinted.login, typeof __relais === 'object' && __relais && __relais.vLogin,
       AUTH.user && AUTH.user.email,
       entreprise && entreprise.nom, entreprise && entreprise.siret,
+      // (1er déc., stream-partout) SON prénom (« Bonjour Julien » d'Aujourd'hui, la feuille de bienvenue) et son nom de
+      // compte VRM : la case « Mon nom et mes comptes » les cache — ils s'affichaient en clair en streaming.
+      String(load('vrm_prenom', '') || '').trim() || null,
+      AUTH.user && AUTH.user.user_metadata && String(AUTH.user.user_metadata.full_name || AUTH.user.user_metadata.name || '').trim() || null,
     ]);
   });
   const [ebayCmdTous,setEbayCmdTous]=useState(undefined);
@@ -35807,7 +35811,9 @@ function AppCoeur() {
         </section>); };
   // Compte eBay : un panneau des Paramètres (« Comptes eBay »), dans le skin eBay.
   const ebayCompteReglage=(
-    <div data-ebay-compte-section="" style={{ padding: 16, background: EBAY_SKIN.bg, borderRadius: 12 }}>{baseKO?<div style={{ color: EBAY_SKIN.muted, fontSize: 13 }}>Je n'ai pas pu lire tes données — rien n'est perdu, c'est la lecture qui a échoué.</div>:<EbayConnexion onAnnonces={()=>setTab('ebay_annonces')} vue={ebayVueEff} comptesEbay={comptesEbay}/>}</div>
+    // (1er déc., parametres-pro — Julien : « Compte eBay c'est moche ») Plus de cadre gris autour : le panneau est une page de
+    // Paramètres comme les autres (des groupes natifs), posée directement dans le volet.
+    <div data-ebay-compte-section="" className="ebay-reglage">{baseKO?<div style={{ color: EBAY_SKIN.muted, fontSize: 13 }}>Je n'ai pas pu lire tes données — rien n'est perdu, c'est la lecture qui a échoué.</div>:<EbayConnexion onAnnonces={()=>setTab('ebay_annonces')} vue={ebayVueEff} comptesEbay={comptesEbay}/>}</div>
   );
 
   // ── (9 nov.) LE CLAVIER DE LA LOUPE : ↓ du champ va à la 1re ligne, ↑ ↓ Début Fin
@@ -36261,9 +36267,11 @@ function AppCoeur() {
       {ordi ? <LateraleNative nComptes={Array.isArray(vintedAccounts) && accountsLoaded && !baseKO ? vintedAccounts.length : null} reduite={lateraleReduite} onReduire={poserLateraleReduite} tab={tab} setTab={setTab} entreprise={entreprise} sites={sitesPresents} badges={badgesStables}
         outils={<>
           <span className="vrm-hdr-sync" style={{position:'relative',display:'inline-flex'}}><BoutonSync ouvert={syncOuvert} onBasculer={()=>setSyncOuvert(v=>!v)}/>{syncOuvert && <GardeEcran nom="sync" feuille onFermer={()=>setSyncOuvert(false)}><PanneauSync onFermer={()=>setSyncOuvert(false)} onReglages={()=>{ setSyncOuvert(false); setTab('settings'); }}/></GardeEcran>}</span>
+          {/* (1er déc., parametres-pro) Le stream et la présentation n'ont leur bouton ici que s'il fait du streaming
+              (Paramètres → Streaming et vidéos : « oui », `bouton` du programme) ou si l'un d'eux est allumé (pour l'éteindre). */}
           {(reglesStream.bouton || streamOn) ? <BoutonStream/> : null}
           {((!reglesStream.bouton && !streamOn) || montantsCaches) ? <BoutonMontants/> : null}
-          <BoutonPresentation/>
+          {(reglesStream.bouton || presentationOn) ? <BoutonPresentation/> : null}
           {/* (24 nov., lot scanner-universel) Le scanner universel, à l'ordinateur aussi (webcam ou douchette) : sur chaque écran. */}
           <button className="vrm-hbtn" type="button" data-n-tete-scanner="" data-scan-universel="tete" aria-label={tr('scan.u.bouton')} title={tr('scan.u.bouton')} onClick={() => ouvrirRetrouver('tete')}>
             <Icon name="scan" size={21}/>

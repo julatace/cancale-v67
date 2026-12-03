@@ -119,7 +119,7 @@ export default {
   "pn.abonnement.sans": "Senza abbonamento: un estratto nitido, il resto sfocato. Niente viene cancellato.",
 
   "nc.lib": "Nuovi account",
-  "nc.desc": "Cosa vede un nuovo iscritto, e dove si fermano",
+  "nc.desc": "Cosa vede un nuovo iscritto.",
   "nc.apercu": "Il percorso di un nuovo arrivato",
   "nc.apercu.note": "Un ambiente di prova: nessun account creato, niente scritto, né la tua sessione né i tuoi dati.",
   "nc.etape": "Passo {n} / {total} · {nom}",

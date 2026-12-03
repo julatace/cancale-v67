@@ -2,7 +2,7 @@
 export default {
   "nav.sous.ebay.auto": "Automatismes",
   "eauto.titre": "Automatismes eBay",
-  "eauto.reglages.desc": "Baisse par règle, offres, contre-offres, remise en vente — éteints par défaut",
+  "eauto.reglages.desc": "Baisses, offres, remises en vente : éteints par défaut.",
   "eauto.lecture": "Lecture de tes automatismes…",
   "eauto.panne": "Je n'ai pas pu lire tes automatismes eBay",
   "eauto.panne.pied": "Rien n'a changé : c'est la lecture qui a échoué.",

@@ -19,7 +19,7 @@ export default {
   "capte.lu.offres": {"one": "{n} offer read", "other": "{n} offers read"},
   "capte.reglage.lib": "Tell me what the extension picks up",
   "capte.reglage.desc": "A small message next to the VRM logo on the site, and here while the app is open: new sales, labels, messages…",
-  "capte.reglage.pasSu": "The extension hasn't answered yet: the setting will apply on its next pass.",
+  "capte.reglage.pasSu": "Applies on the extension’s next visit.",
   // (19 nov., ext. 5.409) « Depuis ta dernière visite » — src/capteNotif/FeuilleArrivee.jsx
   "capte.arrivee.titre": "Since your last visit",
   "capte.arrivee.cestVu": "Got it",

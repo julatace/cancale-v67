@@ -14,6 +14,10 @@
   .n-adist-envoyer { display: flex; justify-content: flex-end; padding: 0 var(--n-marge); }
   .n-adist-destructif { padding: 12px 16px; }
 }
+/* (1er déc., parametres-pro) La photo de profil d'un compte (Vinted), sinon ses initiales sur un disque neutre. */
+.cpt-avatar { display: grid; place-items: center; flex: none; border-radius: 50%; overflow: hidden; background: var(--n-gris-fond); color: var(--n-encre); font: 600 13px/1 var(--n-police); letter-spacing: .02em; }
+.cpt-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+html[data-stream="1"] .cpt-avatar img { filter: blur(10px); }
 
 /* (1er déc., brancher-vrm) « Réglages du compte » : la carte de l'ancien « Comptes liés » posée DANS un groupe de la fiche —
    ni seconde carte, ni seconde marge ; l'interrupteur « dans les totaux » garde son dessin (sa case reste invisible). */

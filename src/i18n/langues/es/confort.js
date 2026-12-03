@@ -8,7 +8,7 @@ export default {
   "confort.reessayer": "Reintentar",
   "confort.sansTitre": "Sin título",
   "confort.atelier.lib": "Pantalla de taller",
-  "confort.atelier.desc": "Pantalla completa encendida: paquetes y cifra del día.",
+  "confort.atelier.desc": "Pantalla completa: paquetes y cifra del día.",
   "confort.atelier.titre": "Pantalla de taller",
   "confort.atelier.aEnvoyer": "por enviar",
   "confort.atelier.aEnvoyerRetard": {"one": "por enviar · {n} con retraso", "other": "por enviar · {n} con retraso"},

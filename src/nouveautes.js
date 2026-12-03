@@ -125,6 +125,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'litige-notifie', date: '2026-12-01', titre: 'Litige ouvert : une notification tout de suite', phrase: 'Vinted suspend la vente : l’échéance et la conversation, au toucher.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.482.0 `marquecle`) docs/passation/2026-12-01-marque-cle-extension.md : l'extension lit la marque À CLÉ des photos d'un dossier.
   { id: 'marque-cle-extension', date: '2026-12-01', titre: 'Dossiers reconnus une fois publiés', phrase: 'Extension 5.489.0 : ta marque invisible relie l’annonce à son dossier.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (1er déc., parametres-pro) docs/passation/2026-12-01-parametres-pro.md : Paramètres comme le Mac, appareils avec logos, streaming oui/non.
+  { id: 'parametres-pro', date: '2026-12-01', titre: 'Des Paramètres plus clairs', phrase: 'Deux volets, tes appareils avec leur logo, le streaming au choix.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.476.0 `favorispage`) docs/passation/historique-favoris-messages.md (« Favoris par la page ») : aucune requête directe à Vinted.
   { id: 'favoris-par-page', date: '2026-12-01', titre: 'Favoris envoyés par la page Vinted', phrase: 'Extension 5.476.0 : clics et frappe, aucune requête directe.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.475.0) docs/passation/historique-favoris-messages.md (« 1er déc. ») : la pause des favoris en clair, le panneau aux couleurs de l'app.

@@ -352,7 +352,7 @@ async function parametres(nav, taille, sombre) {
   try {
     await calme(pg);
     await pg.goto(`http://localhost:${P.PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
-    await pg.waitForSelector('[data-pm-cat]', { timeout: 40000 }).catch(() => {});
+    await pg.waitForSelector('[data-pm-ic]', { timeout: 40000 }).catch(() => {});
     await calme(pg);
     const m = await pg.evaluate(() => {
       // (1er déc., icônes — Julien : « elles sont atroces ») Les tuiles des RANGÉES de sections : UNE tuile neutre pour

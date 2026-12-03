@@ -33,7 +33,7 @@ export default {
   "sm.dansCase": "In einem Fach · {n}",
   "sm.lancer": "{n} {mot} einräumen",
   "etq.lib": "Etikettiermethode",
-  "etq.desc": "Wer nummeriert, Format der nächsten Nummern, dein Etikett",
+  "etq.desc": "Wer nummeriert, Format, Etikett.",
   "etq.val.aChoisir": "Zu wählen",
   "etq.resume.moi": "Ich nummeriere selbst",
   "etq.resume.lettre": "VRM · {l}1, {l}2…",

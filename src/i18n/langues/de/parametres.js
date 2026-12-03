@@ -32,7 +32,7 @@ export default {
   "parametres.g.sauvegarde": "Sicherung",
   "parametres.plateformesAffichees.lib": "Angezeigte Plattformen",
   "parametres.securiteDonnees.lib": "Datensicherheit",
-  "parametres.securiteDonnees.desc": "Prüfen, dass nur du deine Daten lesen und schreiben kannst.",
+  "parametres.securiteDonnees.desc": "Prüfen, dass nur du deine Daten liest.",
   "parametres.val.comptes": { one: "{n} Konto", other: "{n} Konten" },
   "parametres.val.sauvegarde": "Gesichert {quand}",
   "parametres.val.jamaisSauve": "Nie gesichert",

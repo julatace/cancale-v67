@@ -8,7 +8,7 @@ export default {
   "confort.reessayer": "Try again",
   "confort.sansTitre": "No title",
   "confort.atelier.lib": "Workshop screen",
-  "confort.atelier.desc": "Full screen, always on: today's parcels and today's figure.",
+  "confort.atelier.desc": "Full screen: today’s parcels and figure.",
   "confort.atelier.titre": "Workshop screen",
   "confort.atelier.aEnvoyer": "to send",
   "confort.atelier.aEnvoyerRetard": {"one": "to send · {n} late", "other": "to send · {n} late"},

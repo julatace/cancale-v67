@@ -11,7 +11,7 @@ const termes={
  imprimante:'imprimer imprimante impression papier a4 thermique pdf bordereau etiquette zebra dymo format chronopost mondial relay colis',
  tampons:'numero placement qr code barre tampon bordereau chronopost',
  zoom:'taille lisibilite affichage agrandir reduire ecran texte police',
- stream:'confidentialite flouter discretion cacher pseudo montants prix oeil masquer video filmer marques mots',
+ stream:'confidentialite flouter discretion cacher pseudo montants prix oeil masquer video videos filmer marques mots streaming stream presentation youtube tiktok live',
  'stream-on':'stream confidentialite flouter cacher montants oeil filmer',
  configuration:'configuration demarrage depart personnaliser plateformes statut regime numero etiquetage affichage notifications',
  regime:'regime fiscal statut urssaf cotisation impot declaration micro entreprise societe particulier taux',

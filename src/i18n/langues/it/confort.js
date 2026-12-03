@@ -8,7 +8,7 @@ export default {
   "confort.reessayer": "Riprova",
   "confort.sansTitre": "Senza titolo",
   "confort.atelier.lib": "Schermo da laboratorio",
-  "confort.atelier.desc": "Schermo intero acceso: pacchi e cifra del giorno.",
+  "confort.atelier.desc": "Schermo intero: pacchi e cifra del giorno.",
   "confort.atelier.titre": "Schermo da laboratorio",
   "confort.atelier.aEnvoyer": "da spedire",
   "confort.atelier.aEnvoyerRetard": {"one": "da spedire · {n} in ritardo", "other": "da spedire · {n} in ritardo"},

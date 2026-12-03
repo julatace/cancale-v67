@@ -119,7 +119,7 @@ export default {
   "pn.abonnement.sans": "Ohne Abo: ein klarer Auszug, der Rest verschwommen. Nichts wird gelöscht.",
 
   "nc.lib": "Neue Konten",
-  "nc.desc": "Was ein Neuer sieht, und wo sie aufhören",
+  "nc.desc": "Was ein neuer Nutzer sieht.",
   "nc.apercu": "Der Weg eines Neuen",
   "nc.apercu.note": "Eine Sandbox: kein Konto erstellt, nichts geschrieben, weder deine Sitzung noch deine Daten.",
   "nc.etape": "Schritt {n} / {total} · {nom}",

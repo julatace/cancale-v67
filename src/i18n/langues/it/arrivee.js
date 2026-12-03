@@ -111,7 +111,7 @@ export default {
   "lt.src.clicRetour": "il tuo tocco",
   "lt.pasSu.moderation": "gli oscuramenti di Vinted",
   "reglages.tailleTexte.lib": "Dimensione del testo",
-  "reglages.tailleTexte.desc": "Tutta l’app cresce con il testo. Propria di questo dispositivo.",
+  "reglages.tailleTexte.desc": "Tutta l’app si ingrandisce, su questo dispositivo.",
   "reglages.tailleTexte.normal": "Normale",
   "reglages.tailleTexte.grand": "Grande",
   "reglages.tailleTexte.plusGrand": "Più grande",

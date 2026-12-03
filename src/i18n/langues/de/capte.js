@@ -19,7 +19,7 @@ export default {
   "capte.lu.offres": {"one": "{n} Angebot gelesen", "other": "{n} Angebote gelesen"},
   "capte.reglage.lib": "Sagen, was die Erweiterung erfasst",
   "capte.reglage.desc": "Eine kleine Nachricht neben dem VRM-Logo auf der Website und hier bei geöffneter App: neue Verkäufe, Etiketten, Nachrichten…",
-  "capte.reglage.pasSu": "Die Erweiterung hat noch nicht geantwortet: Die Einstellung gilt bei ihrem nächsten Durchlauf.",
+  "capte.reglage.pasSu": "Gilt beim nächsten Lauf der Erweiterung.",
   // (19 nov., ext. 5.409) « Depuis ta dernière visite » — src/capteNotif/FeuilleArrivee.jsx
   "capte.arrivee.titre": "Seit deinem letzten Besuch",
   "capte.arrivee.cestVu": "Gesehen",

@@ -111,7 +111,7 @@ export default {
   "lt.src.clicRetour": "dein Tippen",
   "lt.pasSu.moderation": "die Ausblendungen von Vinted",
   "reglages.tailleTexte.lib": "Textgröße",
-  "reglages.tailleTexte.desc": "Die ganze App wächst mit dem Text. Nur für dieses Gerät.",
+  "reglages.tailleTexte.desc": "Die ganze App wächst, auf diesem Gerät.",
   "reglages.tailleTexte.normal": "Normal",
   "reglages.tailleTexte.grand": "Groß",
   "reglages.tailleTexte.plusGrand": "Größer",

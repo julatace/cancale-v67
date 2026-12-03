@@ -23,10 +23,11 @@ import { useBrancher } from '../brancher/useBrancher.js';   // (1er déc., branc
 import { Etiquette } from '../brancher/Brancher.jsx';
 import '../extension/extension.css';
 import { lazySur } from '../chargementSur.js';
-import { Icon, SUPABASE_URL, sbAuth, withOwner, SB_CONFLICT, AUTH, CLOISONNE, load, lireCapturesDetail, useComptesAutresSites, aExpedier, lirePdfLigne, lireTout } from '../App.jsx';
+import { Icon, SUPABASE_URL, sbAuth, withOwner, SB_CONFLICT, AUTH, CLOISONNE, load, lireCapturesDetail, useComptesAutresSites, aExpedier, lirePdfLigne, lireTout, PhotoVinted } from '../App.jsx';
 import { NOTE_SELECT, notesDesLignes, phraseNote } from '../noteCompteLue.js';
 import { MIROIR_N, selectAnnoncesVinted, annoncesVintedDe, selectVentesVinted, ventesVintedDe, annoncesLbcDe, annoncesVcDe, filsLbcDe, filsVcDe, filAutreDe, prixVoulu } from './miroir.js';
 import { nomCompteLie } from '../comptesLies.js';
+import { usePhotosVinted, AvatarCompteSite } from '../comptesPhotos.jsx';   // (1er déc., parametres-pro) la photo de profil de chaque compte
 import {
   ADIST_ALLUME_MS, nouvelleCommandeDistance, deposerCommandeDistance, annulerCommandeDistance, lireCommandesDistance, lirePresences,
   groupesFile, etatOrdinateurs, ordinateurPour, selectBoite, conversationsDe, SELECT_FIL, filDe, vueCommandeDistance, signalFrais,
@@ -467,6 +468,9 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   const relireAutres = br.relireAutres;
   const etatDe = (site, id) => { const x = br.etat.comptes.find((k) => k.site === site && k.id === String(id)); return x ? x.etat : (br.etat.etapes[2].etat === 'passu' ? 'passu' : br.etat.etapes[2].etat === 'lecture' ? 'lecture' : null); };
   const [notes] = useNotes();   // 5.438 : la note de santé de chaque compte Vinted
+  const photos = usePhotosVinted(lireTout);   // { uid: url } — Vinted seulement ; les autres sites : leurs initiales
+  // (1er déc., parametres-pro) Un compte Vinted dont la photo de profil est lue : sa photo ; sinon le logo de son site (comme avant).
+  const iconeCompte = (site, id, nom) => (site === 'vinted' && photos && photos[String(id)] ? <AvatarCompteSite nom={nom || id} photo={photos[String(id)]} taille={28} Photo={PhotoVinted}/> : <LogoSite site={site} taille={22} nom={NOMS_SITES[site] || 'eBay'}/>);
   const [lus, setLus] = React.useState(undefined);
   const [seg, setSeg] = React.useState('attente');
   const [ouvert, setOuvert] = React.useState(null);
@@ -633,14 +637,14 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
             const aj = { 'data-aj-cle': r.cle, 'data-aj-statut': r.statut, 'data-aj-ajoute': r.ajoute ? '1' : '0', 'data-aj-fete': fete ? '1' : '0', 'data-aj-hors-offre': hors ? '1' : '0' };
             const c = r.statut !== 'attente' ? comptes.find((k) => k.site === r.site && k.id === r.id) : null;
             if (!c) {
-              return <Rangee key={r.cle} icone={<LogoSite site={r.site} taille={22} nom={NOMS_SITES[r.site] || 'eBay'}/>} titre={r.nom || r.id || '—'} valeur={etiq} fin="chevron"
+              return <Rangee key={r.cle} icone={iconeCompte(r.site, r.id, r.nom)} titre={r.nom || r.id || '—'} valeur={etiq} fin="chevron"
                 onClick={() => (r.statut === 'connecte' ? setOuvert({ site: r.site, id: r.id, nom: r.nom, lu: null, luSu: false, aEnvoyer: null }) : setAConnecter(r))} attrs={aj}/>;
             }
             const p = ordinateurPour(ordis.allumes, c.site, c.id);
             const vieux = c.luSu && (!c.lu || maintenant - c.lu > VIEUX_MS);   // pas su ⇒ ni « vieux » ni « jamais relu »
             const nt = c.site === 'vinted' && notes ? notes[c.id] : null;
             const e = etatDe(c.site, c.id);
-            return <Rangee key={r.cle} icone={<LogoSite site={c.site} taille={22} nom={NOMS_SITES[c.site] || 'eBay'}/>} titre={c.nom || c.id}
+            return <Rangee key={r.cle} icone={iconeCompte(c.site, c.id, c.nom)} titre={c.nom || c.id}
               valeur={etiq} fin="chevron" onClick={() => setOuvert(c)}
               actions={vieux && ['vinted', 'leboncoin'].includes(c.site) ? [{ cle: 'relire', libelle: tr('adist.relire'), onClick: () => envoyer({ geste: 'relire', site: c.site, compte: c.id, args: {} }) }] : null}
               attrs={{ ...aj, 'data-adist-compte': `${c.site}:${c.id}`, 'data-adist-etat-compte': e || '', 'data-adist-vieux': vieux ? '1' : '0', 'data-adist-ouvert': p && p.ouvert ? '1' : '0', 'data-adist-note-rangee': nt ? String(nt.n) : '' }}/>;

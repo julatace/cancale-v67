@@ -111,7 +111,7 @@ export default {
   "lt.src.clicRetour": "your tap",
   "lt.pasSu.moderation": "Vinted hidings",
   "reglages.tailleTexte.lib": "Text size",
-  "reglages.tailleTexte.desc": "The whole app grows with the text. Specific to this device.",
+  "reglages.tailleTexte.desc": "The whole app grows, on this device.",
   "reglages.tailleTexte.normal": "Normal",
   "reglages.tailleTexte.grand": "Large",
   "reglages.tailleTexte.plusGrand": "Larger",

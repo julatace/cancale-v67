@@ -119,7 +119,7 @@ export default {
   "pn.abonnement.sans": "Without a subscription: a clear excerpt, the rest blurred. Nothing is deleted.",
 
   "nc.lib": "New accounts",
-  "nc.desc": "What a new sign-up sees, and where they stop",
+  "nc.desc": "What a new sign-up sees.",
   "nc.apercu": "A newcomer’s journey",
   "nc.apercu.note": "A sandbox: no account created, nothing written, neither your session nor your data.",
   "nc.etape": "Step {n} / {total} · {nom}",

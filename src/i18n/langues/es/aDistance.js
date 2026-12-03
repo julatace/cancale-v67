@@ -152,5 +152,5 @@ export default {
   "adist.jour.eteint": "Ordenador apagado · {heure}",
   "adist.jour.attente": {"one": "{n} gesto espera a tu ordenador", "other": "{n} gestos esperan a tu ordenador"},
   "adist.jour.sous": "Tus cuentas a distancia: mensajes, ofertas, precios, etiquetas",
-  "adist.reglages.desc": "Cada cuenta desde tu teléfono: tu ordenador ejecuta, nada pasa por la nube."
+  "adist.reglages.desc": "Actúa en tus cuentas desde el móvil."
 };
