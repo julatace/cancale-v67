@@ -8,6 +8,7 @@ import { Feuille, Groupe, Rangee, Vignette, Bouton, Champ, Pourquoi, ChampRecher
 import { tr } from '../i18n/index.js';
 import { etatAchat, achatsARelier, ecritureLien, indiceMini, verifierMini, ligneOffres } from './avantPublier.js';
 import { lireOutilsAchat, ecouterOutilsAchat } from './outilsAchat.js';
+import BoutonRelie from '../natif/BoutonRelie.jsx';   // (1er déc.) « Relié » en vert quand SON lien existe
 import '../depot/preparer.css';   // (28 nov.) les styles du dépôt, étendus (aucun nouveau fichier CSS)
 
 const eurC = (c) => (Number.isSafeInteger(c) ? `${(c / 100).toFixed(c % 100 ? 2 : 0).replace('.', ',')} €` : '—');
@@ -37,7 +38,9 @@ export function texteOffres(l) {
 // LE BLOC. `fiche` : l'article (fiche d'annonce ou brouillon) — lu, jamais modifié ici. `prixC` : son prix.
 // `onRelier()` ouvre la feuille ; `onMini(c | null)` écrit (c en centimes) — rend false si rien n'est écrit.
 // `confirmer({ titre, desc, ok })` → Promise<bool> (askConfirm de l'app) ; `reglages` : { autoAccepte, paliers, agentActif }.
-export function BlocAvantPublier({ fiche, prixC = null, onRelier = null, onMini = null, confirmer = null, reglages = null, attrs = null, titre = '' }) {
+// (1er déc., lot relier-filtres) `onDelier()` : déjà relié (`e.relie`, la règle `etatAchat` : SON `buyFromId`) ⇒ « ✓ Relié » en VERT ;
+// le toucher montre l'achat (son titre, son prix) et DÉLIE après SA confirmation — rend false si rien n'est écrit.
+export function BlocAvantPublier({ fiche, prixC = null, onRelier = null, onMini = null, onDelier = null, confirmer = null, reglages = null, attrs = null, titre = '' }) {
   const e = etatAchat(fiche);
   const miniLu = (() => { const n = Number(String((fiche && fiche.min) == null ? '' : fiche.min).replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; })();
   const [texte, setTexte] = React.useState(() => (miniLu != null ? String(miniLu / 100).replace('.', ',') : ''));
@@ -63,9 +66,18 @@ export function BlocAvantPublier({ fiche, prixC = null, onRelier = null, onMini 
     const r = await onMini(v.c);
     if (r === false) setDit(tr('ap.mini.pasEcrit'));
   };
+  const delier = async () => {
+    if (!onDelier) return;
+    const ok = confirmer ? await confirmer({ titre: tr('fd.delier.titre'), desc: tr('fd.delier.phrase.art', { titre: String(e.titre || '').slice(0, 60), n: String((fiche && fiche.numero) || '—') }), ok: tr('fd.delier.ok') }) : false;
+    if (ok !== true) return;
+    const r = await onDelier();
+    if (r === false) setDit(tr('glisser.pasEcrit'));
+  };
   return (
     <Groupe titre={titre || tr('ap.titre')} attrs={{ 'data-avant-publier': '', 'data-ap-achat': e.etat, 'data-ap-achat-c': e.centimes == null ? '' : String(e.centimes), 'data-ap-mini': miniLu == null ? '' : String(miniLu), 'data-ap-offres': offres.cle, ...(attrs || {}) }}>
-      <Rangee titre={tr('ap.achat.titre')} sousTitre={texteAchat(e)} fin={onRelier ? 'chevron' : null} onClick={onRelier || null}
+      <Rangee titre={tr('ap.achat.titre')} sousTitre={e.relie && e.titre ? `${e.titre} · ${texteAchat(e)}` : texteAchat(e)}
+        fin={e.relie === true ? <BoutonRelie titre={e.titre || ''}/> : onRelier ? 'chevron' : null}
+        onClick={e.relie === true && onDelier ? delier : onRelier || null}
         attrs={{ 'data-ap-relier': e.relie ? String(e.tx || '') : '' }}/>
       <div className="ap-mini">
         <Champ libelle={tr('ap.mini.titre')} valeur={texte} onChange={(t) => setTexte(t)} inputMode="decimal" suffixe="€" placeholder={tr('ap.mini.vide')}

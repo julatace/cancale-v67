@@ -57,7 +57,7 @@ const RE_PLAT = /^(vinted|leboncoin|ebay|vestiaire)$/;
 // La clé d'un N° — la même que `cleNum` (App.jsx, src/cibleNotif.js).
 export const cleNumRappel = (v) => {
   let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, '');
-  if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+  if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
   return RE_NUM.test(s) ? s : '';
 };
 

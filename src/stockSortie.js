@@ -25,7 +25,7 @@ import { tasserPiles } from './stockEtageres.js';
 const seulement = (ms, ids) => { const set = new Set(ids.map(String)); return ms.filter((m) => m && set.has(String(m.id))); };
 
 const cleDefaut = (n) => {
-  const s = String(n == null ? '' : n).toUpperCase().replace(/\s+/g, '').replace(/^N[°O]?(?=\d)/, '');
+  const s = String(n == null ? '' : n).toUpperCase().replace(/[\s\-_.]/g, '').replace(/^N[°O]?(?=\d)/, '');
   const m = /^([A-Z]*)0*(\d+)$/.exec(s);
   return m ? m[1] + m[2] : s;
 };

@@ -16,13 +16,26 @@
 //   · `etatVoix(canal)` / `ecouterEtatVoix(fn)` : ce qui s'affiche (j'écoute, ce
 //     qui est entendu, l'erreur), lu par les composants (src/composants/voix.jsx).
 // Exécuté (avec une fausse reconnaissance) par scripts/audit-parler-loupe.cjs.
+// (1er déc., recherche vocale parfaite — scripts/audit-voix-parfaite.cjs)
+//   · ARRÊT TOUT SEUL au silence : 2,2 s sans mot nouveau après avoir parlé ⇒ fini
+//     (Safari iPhone n'arrête pas toujours seul) ; rien entendu en 8 s ⇒ « Je n'ai
+//     rien entendu » ; jamais plus de 20 s d'écoute ; la tranche finale arrête aussi ;
+//   · `parle` : le navigateur entend une voix (onspeechstart) — l'onde s'anime plus ;
+//   · « service-not-allowed » (iPhone : app de l'écran d'accueil, dictée coupée dans
+//     Réglages) a SA phrase (`service`) ; une langue que le navigateur ne reconnaît
+//     pas a la sienne (`langue`). Les phrases affichées passent par tr() (voix.erreur.*) ;
+//     `PHRASES_VOIX` reste la source française.
 
 export const voixDisponible = () => typeof window !== 'undefined' && typeof (window.SpeechRecognition || window.webkitSpeechRecognition) === 'function';
 
 // Refusé une fois (permission du navigateur, service coupé) ⇒ plus de micro de la session.
-export const VOIX = { refus: false };
+// (1er déc.) `raison` : « refus » (micro refusé) ou « service » (reconnaissance interdite ici) — la phrase qui reste ;
+// `lang` : la langue de la reconnaissance, celle de l'app (posée par App.jsx), le défaut d'`ecouter`.
+export const VOIX = { refus: false, raison: null, lang: 'fr-FR' };
 
 export const PHRASES_VOIX = {
+  service: 'La reconnaissance vocale n’est pas permise ici (app ajoutée à l’écran d’accueil, ou dictée coupée dans les réglages de l’appareil) : ouvre VRM dans le navigateur, ou tape ta recherche.',
+  langue: 'Ton navigateur ne reconnaît pas la voix dans cette langue. Tape ta recherche.',
   refus: 'Micro refusé par le navigateur : autorise-le pour ce site (cadenas à gauche de l’adresse) puis recharge, ou tape ta recherche.',
   'aucun-son': 'Je n’ai rien entendu. Touche le micro et parle tout de suite.',
   reseau: 'La reconnaissance de ton navigateur ne répond pas. Tape ta recherche.',
@@ -35,7 +48,9 @@ export const POURQUOI_VOIX = 'La voix est reconnue par ton navigateur, pas par V
 // L'erreur du navigateur → un code à nous (null : arrêt voulu, rien à dire).
 export const codeErreurVoix = (e) => {
   const c = e && typeof e === 'object' ? e.error : e;
-  if (c === 'not-allowed' || c === 'service-not-allowed') return 'refus';
+  if (c === 'not-allowed') return 'refus';
+  if (c === 'service-not-allowed') return 'service';
+  if (c === 'language-not-supported') return 'langue';
   if (c === 'no-speech') return 'aucun-son';
   if (c === 'network') return 'reseau';
   if (c === 'audio-capture') return 'materiel';
@@ -46,7 +61,7 @@ export const codeErreurVoix = (e) => {
 // ── L'état affiché, par canal (« loupe », « champ-… ») ──────────────────────
 const ETATS = new Map();
 const ECOUTEURS = new Set();
-const VIDE = Object.freeze({ ecoute: false, direct: '', erreur: null });
+const VIDE = Object.freeze({ ecoute: false, direct: '', erreur: null, parle: false });
 export const etatVoix = (canal) => ETATS.get(canal) || VIDE;
 export const ecouterEtatVoix = (fn) => { ECOUTEURS.add(fn); return () => { ECOUTEURS.delete(fn); }; };
 const poser = (canal, part) => {
@@ -75,12 +90,20 @@ export const annulerVoix = (canal) => { const r = ACTIVES.get(canal); ACTIVES.de
 
 // Écouter UNE phrase. Rend false si rien n'a pu démarrer (pas d'API, micro refusé).
 // (14 nov., proposition 105) `lang` : la langue de la reconnaissance (celle de VRM, Paramètres → Langue) ; défaut `fr-FR`.
-export function ecouter({ canal = 'defaut', onDirect, onFinal, onErreur, onFin, lang = 'fr-FR' } = {}) {
+export const DELAIS_VOIX = { silence: 2200, attente: 8000, max: 20000 };
+export function ecouter({ canal = 'defaut', onDirect, onFinal, onErreur, onFin, lang = VOIX.lang || 'fr-FR', delais = DELAIS_VOIX } = {}) {
   if (!voixDisponible() || VOIX.refus) return false;
   if (ACTIVES.has(canal)) { arreterVoix(canal); return true; }   // re-toucher le micro = « j'ai fini »
   let rec;
   try { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; rec = new SR(); } catch (_) { return false; }
-  let fini = false, dernier = '';
+  let fini = false, dernier = '', parSilence = false;
+  // Les minuteries du silence (une à la fois) et de la durée maximale.
+  const D = { ...DELAIS_VOIX, ...(delais || {}) };
+  let tSilence = null, tMax = null;
+  const minuter = (ms, f) => { const t = setTimeout(f, ms); try { if (t && typeof t.unref === 'function') t.unref(); } catch (_) {} return t; };
+  const arretSilence = () => { if (ACTIVES.get(canal) !== rec) return; parSilence = true; try { rec.stop(); } catch (_) {} };
+  const reArmer = (ms) => { if (tSilence) clearTimeout(tSilence); tSilence = minuter(ms, arretSilence); };
+  const lacher = () => { if (tSilence) clearTimeout(tSilence); if (tMax) clearTimeout(tMax); tSilence = tMax = null; };
   const finir = (texte) => {
     if (fini) return; fini = true;
     const t = String(texte || '').trim();
@@ -93,24 +116,33 @@ export function ecouter({ canal = 'defaut', onDirect, onFinal, onErreur, onFin, 
     dernier = r.texte;
     poser(canal, { direct: r.texte });
     if (onDirect) { try { onDirect(r.texte, r.fini); } catch (_) {} }
-    if (r.fini) finir(r.texte);
+    if (r.fini) { finir(r.texte); lacher(); try { rec.stop(); } catch (_) {} } else reArmer(D.silence);
   };
+  rec.onspeechstart = () => { if (ACTIVES.get(canal) === rec) poser(canal, { parle: true }); };
+  rec.onspeechend = () => { if (ACTIVES.get(canal) === rec) poser(canal, { parle: false }); };
   rec.onerror = (e) => {
     if (ACTIVES.get(canal) !== rec) return;
     const code = codeErreurVoix(e);
     if (code === 'refus') VOIX.refus = true;
-    if (code) { fini = true; poser(canal, { erreur: code }); if (onErreur) { try { onErreur(code); } catch (_) {} } }
+    if (code === 'service') { VOIX.refus = true; VOIX.raison = 'service'; }
+    if (code) { fini = true; lacher(); poser(canal, { erreur: code }); if (onErreur) { try { onErreur(code); } catch (_) {} } }
   };
   rec.onend = () => {
     if (ACTIVES.get(canal) !== rec) return;
     ACTIVES.delete(canal);
+    lacher();
     // Certains navigateurs s'arrêtent sans tranche finale : ce qui a été entendu vaut.
     if (!fini && dernier) finir(dernier);
-    poser(canal, { ecoute: false, direct: '' });
+    // Arrêtée par NOTRE minuterie sans avoir rien entendu : on le dit (comme « no-speech »).
+    const muet = !fini && !dernier && parSilence;
+    poser(canal, { ecoute: false, direct: '', parle: false, ...(muet ? { erreur: 'aucun-son' } : {}) });
+    if (muet && onErreur) { try { onErreur('aucun-son'); } catch (_) {} }
     if (onFin) { try { onFin(); } catch (_) {} }
   };
   ACTIVES.set(canal, rec);
-  poser(canal, { ecoute: true, direct: '', erreur: null });
+  poser(canal, { ecoute: true, direct: '', erreur: null, parle: false });
   try { rec.start(); } catch (_) { ACTIVES.delete(canal); poser(canal, { ecoute: false }); return false; }
+  reArmer(D.attente);
+  tMax = minuter(D.max, arretSilence);
   return true;
 }

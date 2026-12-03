@@ -67,7 +67,7 @@ if (process.argv.includes('--prouve')) {
 (async () => {
   const MOD = process.env.RESTAURATION_MODULE || path.join(R, 'src', 'restauration.js');
   const M = await import(pathToFileURL(MOD).href);
-  const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+  const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
   // Un « appareil » : clé ⇒ valeur (null = absente). `pasSu` : clés illisibles.
   const magasin = (init, pasSu = []) => { const m = C(init); return { m, lire: (k) => (pasSu.includes(k) ? undefined : k in m ? C(m[k]) : null), ecrire: async (k, v) => { m[k] = C(v); return { ok: true }; } }; };
   const TOUT = { prix: true, liens: true, notes: true, depenses: true, reglages: true, numeros: true };

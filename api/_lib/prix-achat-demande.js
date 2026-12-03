@@ -147,18 +147,22 @@ async function lireTout(chemin) {
   const owner = proprietaireCourant();
   if (!owner || !cle()) return null;
   const out = [];
+  // (2 déc., chasse aux bugs n°2) §4.5 : au garde-fou (50 pages pleines) la suite existe et n'a pas été lue ⇒
+  // « pas su » (null), comme `lireTout` de l'app et `fetchPaginated` du cron — avant, les 50 000 premières lignes
+  // repartaient présentées comme la liste entière (scripts/audit-saisie-rapide.cjs K7).
+  let complet = false;
   for (let de = 0; de < 50000; de += 1000) {
     try {
       const r = await fetchAvecDelai(ordreStable(`${SUPABASE_URL}/rest/v1/${chemin}&owner=eq.${encodeURIComponent(owner)}`), { headers: { ...sbCle(cle()), Range: `${de}-${de + 999}`, 'Range-Unit': 'items' } });
-      if (finALaFrontiere(r, de)) break;   // 416 à une frontière exacte = fin de liste
+      if (finALaFrontiere(r, de)) { complet = true; break; }   // 416 à une frontière exacte = fin de liste
       if (!r.ok) return null;
       const j = await r.json();
       if (!Array.isArray(j)) return null;
       out.push(...j);
-      if (j.length < 1000) break;
+      if (j.length < 1000) { complet = true; break; }
     } catch (_) { return null; }
   }
-  return out;
+  return complet ? out : null;
 }
 export async function demandesDuCron({ maintenant = instant() } = {}) {
   if (!proprietaireCourant()) return { status: 401, envoye: false, n: 0, raison: 'vendeur inconnu' };

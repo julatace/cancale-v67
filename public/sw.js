@@ -203,7 +203,11 @@ const LISTE_HL = '/hors-ligne-assets.json';
 // (15 nov., rouges-connus) La borne était 160 : le paquet en compte 165 depuis le 15 nov. — les 5 derniers n'étaient
 // JAMAIS rangés et leurs écrans restaient « La page n'a pas pu se charger » hors ligne (banc stock-hors-reseau O :
 // 160/165 deux fois). Une borne garde son rôle (jamais une liste sans fin), au-dessus de ce que l'app livre.
-const MAX_MORCEAUX_HL = 400;
+// (1er déc., lot retraits-hors-ligne) 400 était dépassé : le paquet en compte 465 — les 65 derniers dans l'ordre alphabétique
+// (`react`, `qrcode`, `retraitsVue`, `rangeeVente`…) n'étaient JAMAIS rangés et Achats › À retirer, rouvert sans réseau,
+// tombait sur « Mettre à jour VRM » (banc codes-hors-ligne, phase 3, rouge sur main). Le banc vérifie désormais que le
+// paquet tient sous la borne.
+const MAX_MORCEAUX_HL = 800;
 let _rechauffe = null;
 function rechaufferMorceaux(cache) {
   if (_rechauffe) return _rechauffe;

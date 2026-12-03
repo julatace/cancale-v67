@@ -125,6 +125,8 @@ const nomPlan = (price) => {
   const p = objet(price);
   const cle = String(p.lookup_key || '').trim();
   if (cle === 'vrm_mensuel') return 'Mensuel';
+  if (cle === 'vrm_solo_annuel') return 'Solo annuel';   // (1er déc., lot formule-annuelle)
+  if (cle === 'vrm_pro_annuel') return 'Pro annuel';
   return String(p.nickname || cle || 'Sans nom').slice(0, 40);
 };
 const clientDe = (sub) => (typeof sub.customer === 'string' ? sub.customer : (sub.customer && sub.customer.id) || '');
