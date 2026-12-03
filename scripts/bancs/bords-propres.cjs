@@ -103,24 +103,35 @@ const mesurerGouttiere = () => {
   return out;
 };
 // B4 : défilé jusqu'au bout, le dernier contenu au-dessus de la barre d'onglets.
-const mesurerBas = () => {
+const mesurerBas = async () => {
   const barre = document.querySelector('.n-onglets'); if (!barre || !barre.getClientRects().length) return { sans: true };
   const main = document.querySelector('.vrm-main'); if (!main) return { sans: true };
-  window.scrollTo(0, 1e7);
-  for (let a = main; a; a = a.parentElement) { const c = getComputedStyle(a); if (/(auto|scroll)/.test(c.overflowY) && a.scrollHeight > a.clientHeight + 4) a.scrollTop = 1e7; }
+  // Une liste qui se charge en défilant grandit : on descend jusqu'à ce que la hauteur ne bouge plus (6 tours au plus).
+  for (let i = 0, h = -1; i < 6; i++) {
+    const hs = [document.scrollingElement.scrollHeight];
+    window.scrollTo(0, 1e7);
+    for (let a = main; a; a = a.parentElement) { const c = getComputedStyle(a); if (/(auto|scroll)/.test(c.overflowY) && a.scrollHeight > a.clientHeight + 4) { a.scrollTop = 1e7; hs.push(a.scrollHeight); } }
+    const t = hs.join(','); if (t === h) break; h = t;
+    await new Promise((r) => setTimeout(r, 500));
+  }
   return null;
 };
 const mesurerBas2 = () => {
   const barre = document.querySelector('.n-onglets'); const main = document.querySelector('.vrm-main');
-  const B = barre.getBoundingClientRect(); const haut = B.top + 4;   // le haut de la pilule (la barre a 4 px d'air au-dessus)
+  const B = barre.getBoundingClientRect();
+  // Le bas VISIBLE : le haut de la pilule (4 px d'air au-dessus de la barre) ou le bas de la zone qui défile, le plus haut des deux.
+  const M = main.getBoundingClientRect(); const fin = Math.min(B.top + 4, M.bottom, innerHeight);
+  const rogne = (e) => { const cs = getComputedStyle(e); return /(hidden|clip|auto|scroll)/.test(cs.overflowX + cs.overflowY); };
   let pire = null;
   for (const e of main.querySelectorAll('*')) {
     if (e.children.length) continue;   // les feuilles du DOM : texte, image, icône
-    const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.05) continue;
+    const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.05 || !e.getClientRects().length) continue;
     let fixe = false; for (let a = e; a && a !== main; a = a.parentElement) { const p = getComputedStyle(a).position; if (p === 'fixed' || p === 'sticky') { fixe = true; break; } } if (fixe) continue;
     if (e.closest('details:not([open])') && !e.closest('summary')) continue;
-    const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.top >= innerHeight) continue;
-    if (r.bottom > haut + 1 && (!pire || r.bottom > pire.bas)) pire = { bas: Math.round(r.bottom), barre: Math.round(haut), texte: (e.textContent || e.tagName).trim().slice(0, 30), classe: (typeof e.className === 'string' ? e.className : '').slice(0, 50) };
+    const r0 = e.getBoundingClientRect(); let t = r0.top, b = r0.bottom, l = r0.left, rr = r0.right;
+    for (let a = e.parentElement; a && a !== main; a = a.parentElement) if (rogne(a)) { const z = a.getBoundingClientRect(); t = Math.max(t, z.top); b = Math.min(b, z.bottom); l = Math.max(l, z.left); rr = Math.min(rr, z.right); }
+    if (b - t < 2 || rr - l < 2) continue;   // tout est rogné (lecteur d'écran seul, points de suspension)
+    if (b > fin + 1 && (!pire || b > pire.bas)) pire = { bas: Math.round(b), fin: Math.round(fin), texte: (e.textContent || e.tagName).trim().slice(0, 30), classe: (typeof e.className === 'string' ? e.className : '').slice(0, 50) };
   }
   return pire;
 };
@@ -140,6 +151,7 @@ if (require.main === module) (async () => {
         // Une rangée hors de l'écran est « content-visibility: auto » : sa boîte est la taille réservée, pas la vraie. On mesure la
         // mise en page qu'il VERRA en défilant (toutes les rangées dessinées), pas l'estimation.
         await pg.addStyleTag({ content: '*{content-visibility:visible!important}' }).catch(() => {});
+        if (process.env.BANC_CSS) await pg.addStyleTag({ content: process.env.BANC_CSS }).catch(() => {});   // mutation : prouver que la garde rougit
         await pg.waitForTimeout(300);
         const r = await pg.evaluate(mesurer).catch((x) => ({ b1: [{ erreur: String(x) }], b2: [] }));
         dit(!r.b1.length, `B1 ${e} ${v} : tout texte dans sa surface, avec son rembourrage (${r.b1.length} faute(s))`, r.b1.slice(0, 8));

@@ -151,12 +151,35 @@ html .n-heros { border-radius: var(--n-r-heros); background-color: var(--n-heros
   /* « Reçus d'achat par e-mail » : une rangée de la famille (15 px demi-gras), chevron gris (il était bleu la nuit). */
   html:root:root:root:root:root:root:root body .vrm-main .vrm-achats .vrm-recus-email > summary { font-size: 15px !important; font-weight: 600 !important; min-height: var(--n-h-ile) !important; }
   html:root:root:root:root:root:root:root body .vrm-main .vrm-achats .vrm-recus-email > summary::after { color: var(--n-encre-3, var(--n-encre-2)) !important; }
+  /* (3 déc., Aujourd'hui du design natif) Le héros « Vendu » est l'île de la variante F : il RESPIRE (5,5 s, 1,014, lueur verte à
+     peine) quand il y a une vente à dire, un point vert qui bat devant « Vendu » ; jamais sous « mouvement réduit ». La porte
+     « 15 prix manquants › » est une pilule NEUTRE (elle était teintée de vert : le vert ne dit que l'argent gagné). */
+  html:root:root:root:root:root:root:root body .vrm-main .n-heros[data-pil-heros] .n-heros-titre::before { content: "" !important; display: inline-block !important;
+    width: 7px !important; height: 7px !important; margin-right: 7px !important; vertical-align: 1px !important; border-radius: 50% !important; background: var(--n-argent) !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .n-heros[data-pil-heros]:is([data-pil-vendu=""], [data-pil-vendu="0"]) .n-heros-titre::before { background: var(--n-encre-3) !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .n-heros .n-heros-trio-pourquoi { background: color-mix(in srgb, var(--n-encre) 9%, transparent) !important; color: var(--n-encre) !important; }
+  /* (3 déc.) Argent : « décembre en chiffres » devient une pile de pilules (chaque ligne SA pilule, 6 px d'air), « À venir » en
+     îles de rayon 28, les vignettes des cartes NEUTRES (elles étaient ardoise et sarcelle). */
+  html:root:root:root:root:root:root:root body .vrm-main .n-arg-lignes > .n-carte-corps { background: transparent !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important;
+    display: flex !important; flex-direction: column !important; gap: var(--n-ile-ecart) !important; padding: 0 !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .n-arg-lignes > .n-carte-corps > * { background-color: var(--n-ile-fond) !important; border-radius: var(--n-r-ile) !important;
+    box-shadow: var(--n-ile-filet), var(--n-ile-ombre) !important; border: 0 !important; overflow: hidden; }
+  html:root:root:root:root:root:root:root body .vrm-main .n-arg-lignes > .n-carte-corps > * + * { border-top: 0 !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .n-arg-lignes > .n-carte-corps > *::before { display: none !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .n-agv-av-carte { border-radius: var(--n-r-ile) !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .n-agv-av-carte .n-tuile-vide { background: var(--n-ic-tuile) !important; color: var(--n-ic-encre) !important; box-shadow: inset 0 0 0 .5px var(--n-ic-filet, transparent) !important; }
+  /* Messages : le point « pas lu » est l'encre (il était vert : le vert ne dit que l'argent gagné). */
+  html:root:root:root:root:root:root:root body .vrm-main .vg-fil-nl { background: var(--n-encre) !important; }
   /* Le point « tous les comptes » du tableau : neutre (c'était l'accent, vert la nuit). */
   html:root:root:root:root:root:root:root body .n-tt-compte-point { background: var(--n-encre-2) !important; }
   /* (3 déc., Achats au téléphone) Sous l'île, la série, « Achats hors plateforme », les sources, « Pour mieux acheter » et les reçus
      touchaient les bords de l'écran (x = 0) : la même gouttière de 16 px que l'île. */
   @media (max-width: 1023.98px) {
-    html:root:root:root:root:root:root:root body .vrm-main .vrm-achats > :is(.vrm-achats-serie, .vrm-achats-apres-liste, .vrm-achats-sources, .vrm-pour-acheter-bloc, .vrm-achats-recus-bas, .n-bouton-bloc) { margin-left: 16px !important; margin-right: 16px !important; }
+    html:root:root:root:root:root:root:root body .vrm-main .vrm-achats > :is(.vrm-achats-serie, .vrm-achats-apres-liste, .vrm-achats-sources, .vrm-pour-acheter-bloc, .vrm-achats-recus-bas, .n-bouton-bloc) { margin-left: 16px !important; margin-right: 16px !important; width: auto !important; max-width: none !important; box-sizing: border-box !important; }
+    html:root:root:root:root:root:root:root body .vrm-main .vrm-achats > .n-bouton-bloc > .n-bouton { margin-left: 16px !important; }
+    /* Messages : la colonne des conversations prend la gouttière (les pilules, le statut, les vues étaient à x = 0). */
+    html:root:root:root:root:root:root:root body .vrm-main .vrm-inbox-column { padding-left: 16px !important; padding-right: 16px !important; box-sizing: border-box !important; }
+    html:root:root:root:root:root:root:root body .vrm-main .vrm-inbox-column > .vrm-ms-msg-outils { padding-left: 0 !important; padding-right: 0 !important; }
     html:root:root:root:root:root:root:root body .vrm-main .vrm-achats > .vrm-achats-barre { padding-left: 16px !important; padding-right: 16px !important; margin-bottom: 0 !important; }
   }
 }
@@ -255,4 +278,38 @@ html .vrm-main .vrm-vide-coche { display: flex; align-items: center; justify-con
 @media (prefers-reduced-motion: reduce) {
   html .n-rangee-corps, html .n-onglet, html .n-onglets-marque, html .n-onglet-plus-disque, html .n-onglet-plus-disque > *, html .n-feuille { transition-duration: 1ms; }
   html .n-groupe-carte > .n-rangee { animation: none; }
+}
+
+/* (3 déc.) La respiration du héros d'Aujourd'hui (natif) — hors couche, comme celle de `studio-journee.css` (keyframes sj-*). */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme="dark"] body .vrm-main .n-heros[data-pil-heros]:not([data-pil-vendu=""]):not([data-pil-vendu="0"]) { animation: sj-respire 5.5s ease-in-out infinite; transform-origin: 50% 0; }
+  html body .vrm-main .n-heros[data-pil-heros]:not([data-pil-vendu=""]):not([data-pil-vendu="0"]) .n-heros-titre::before { animation: sj-pouls 2.2s ease-in-out infinite; }
+}
+
+/* ── (3 déc. soir) LA FAMILLE DU POP-UP (Julien : « je t'ai demandé dans le style des pop-up » — l'île dynamique, src/natif/ile.css) ──
+   La nuit : plus aucun aplat gris. Les contrôles segmentés deviennent des puces-pilules séparées (noires, filet 0,5 px ; la choisie
+   perle, texte noir), les champs et cases grises deviennent des pilules noires, les feuilles une île noire qui monte sur un ressort. */
+@layer vrm-vintex {
+  html:root:root:root:root:root:root:root[data-theme="dark"] body :is(.vrm-main, .n-feuille) :is(.n-segmente, .vrm-seg, .vg-ms-vues, .et-statuts) {
+    background: transparent !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; gap: 6px !important; }
+  html:root:root:root:root:root:root:root[data-theme="dark"] body :is(.vrm-main, .n-feuille) .n-segmente-curseur { display: none !important; }
+  html:root:root:root:root:root:root:root[data-theme="dark"] body :is(.vrm-main, .n-feuille) :is(.n-segmente-choix, .vrm-seg-btn, .et-statut) {
+    background: #000 !important; color: #F5F6F7 !important; border: 0 !important; border-radius: 999px !important; min-height: 44px !important;
+    box-shadow: 0 0 0 .5px rgb(255 255 255 / .1) !important; font-weight: 600 !important; transition: background-color .3s var(--n-doux), color .3s, transform .45s var(--n-ressort) !important; }
+  html:root:root:root:root:root:root:root[data-theme="dark"] body :is(.vrm-main, .n-feuille) :is(.n-segmente-choix, .vrm-seg-btn, .et-statut):active { transform: scale(.95) !important; }
+  html:root:root:root:root:root:root:root[data-theme="dark"] body :is(.vrm-main, .n-feuille) :is(.n-segmente-choix[aria-checked="true"], .vrm-seg-btn:is([aria-pressed="true"], .is-actif), .et-statut[aria-pressed="true"]) {
+    background: #F5F6F7 !important; color: #000 !important; box-shadow: none !important; }
+  html:root:root:root:root:root:root:root[data-theme="dark"] body :is(.vrm-main, .n-feuille) :is(.n-segmente-choix[aria-checked="true"], .vrm-seg-btn[aria-pressed="true"], .et-statut[aria-pressed="true"]) * { color: inherit !important; }
+  html:root:root:root:root:root:root:root[data-theme="dark"] body :is(.vrm-main, .n-feuille) :is(.n-segmente-choix[aria-checked="true"], .vrm-seg-btn[aria-pressed="true"]) .n-segmente-n,
+  html:root:root:root:root:root:root:root[data-theme="dark"] body :is(.vrm-main, .n-feuille) .vrm-seg-btn[aria-pressed="true"] .vrm-seg-n { background: transparent !important; }
+  /* champs et cases grises ⇒ pilules noires */
+  html:root:root:root:root:root:root:root[data-theme="dark"] body :is(.vrm-main, .n-feuille) :is(.sb-champ, .n-champ-recherche, .vrm-pm-case, .n-tt-etiquette) {
+    background: #000 !important; box-shadow: 0 0 0 .5px rgb(255 255 255 / .1) !important; border-color: transparent !important; }
+  html:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-main .n-action-ronde { background: #000 !important; box-shadow: 0 0 0 .5px rgb(255 255 255 / .12) !important; }
+  /* les feuilles : l'île noire, grands rayons, filet, qui monte sur le ressort de l'île */
+  html:root:root:root:root:root:root:root[data-theme="dark"] body .n-feuille { background: #000 !important; border-radius: 44px 44px 0 0 !important;
+    box-shadow: 0 0 0 .5px rgb(255 255 255 / .08), 0 -20px 50px -10px rgb(0 0 0 / .8) !important; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme="dark"] body .n-feuille-couche[data-n-etat="ouverte"] .n-feuille { transition: transform .62s cubic-bezier(.2, 1.15, .35, 1), height .45s cubic-bezier(.22, 1, .36, 1); }
 }

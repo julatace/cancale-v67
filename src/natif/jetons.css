@@ -184,10 +184,12 @@
     --n-texte: #ECEDEF;
     --n-encre-2: #8E9196;
     --n-encre-3: #5C5F64;
-    --n-accent: #5BD68F;
-    --n-plein: #5BD68F;   /* le plein = l'encre (texte blanc pur la nuit) */
-    --n-sur-plein: #13241A;
-    --n-teinte: rgb(91 214 143 / .14);
+    /* (3 déc. soir, Julien : « dans le style des pop-up ») La nuit, la finition de l'île dynamique : accent BLANC, plein perle (texte
+       noir), teinte = le blanc à 14 % des actions de l'île. Plus aucun bouton vert : le vert ne dit que l'argent (`--n-argent`). */
+    --n-accent: #F5F6F7;
+    --n-plein: #F5F6F7;
+    --n-sur-plein: #000000;
+    --n-teinte: rgb(255 255 255 / .14);
     --n-ambre: #F5F6F7;   /* (24 nov., #1320, Julien : « pas d'orange ») la nuit aussi : « à faire » = l'accent clair + le gras */
     --n-ambre-fond: rgb(255 255 255 / .08);
     --n-ambre-bord: rgb(255 255 255 / .18);
