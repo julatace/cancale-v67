@@ -172,7 +172,7 @@ async function etagere(b, port, { tel, sombre, nom }) {
   const vendues = Object.values(VENDUES_PAGE);
   dit(aRanger.length > 0 && !aRanger.some((k) => vendues.includes(k)), `${nom} : V1 — « À ranger » ne propose aucune paire prouvée vendue (N° ${vendues.join(', ')})`, aRanger.join(','));
   const attendues = []; for (let n = 81; n <= 96; n++) if (!vendues.includes(String(n))) attendues.push(String(n));
-  const tous = await pg.evaluate(() => { const b = document.querySelector('[data-sm-a-ranger-tous]'); if (b) b.click(); return new Promise((ok) => setTimeout(() => ok([...document.querySelectorAll('[data-sm-ranger]')].map((e) => e.getAttribute('data-sm-ranger'))), 400)); });
+  const tous = await pg.evaluate(() => { const b = document.querySelector('[data-sm-a-ranger-tous]'); const bb = b && (b.matches('button') ? b : b.querySelector('button')); if (bb) bb.click(); return new Promise((ok) => setTimeout(() => ok([...document.querySelectorAll('[data-sm-ranger]')].map((e) => e.getAttribute('data-sm-ranger'))), 400)); });
   dit(attendues.every((k) => tous.includes(k)), `${nom} : V1 — aucune présente ne manque (les 13 autres à ranger)`, attendues.filter((k) => !tous.includes(k)).join(','));
   // E3 — toucher une place prise ouvre SA paire.
   await pg.evaluate(() => window.scrollTo(0, 0));

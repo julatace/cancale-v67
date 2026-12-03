@@ -561,7 +561,7 @@ function Etagere({ s, statut }) {
 function Statuts({ n, statut, setStatut }) {
   const utile = (k) => k === 'tout' || statut === k || (Number(n[k]) > 0 && !(k === 'enligne' && Number(n[k]) === Number(n.tout)));
   return (
-    <div className="et-statuts" role="toolbar" aria-label={tr('et.statuts.libelle')} data-et-statuts={statut}>
+    <div className="et-statuts" role="toolbar" aria-label={tr('et.statuts.libelle')} data-et-statuts={statut} data-et-seul={STATUTS.filter(utile).length === 1 ? '' : undefined}>
       {STATUTS.map((k) => (
         <Puce key={k} className="et-statut" presse={statut === k} onClick={() => setStatut(k)} attrs={{ 'data-et-statut-filtre': k, 'data-et-n': String(n[k]), hidden: utile(k) ? undefined : true }}>
           <span className="et-statut-l" data-ton={k}>{k === 'vendue' ? tr('et.filtre.vendue') : tr('et.statut.' + k)}</span><span className="et-statut-n">{nombre(n[k])}</span>

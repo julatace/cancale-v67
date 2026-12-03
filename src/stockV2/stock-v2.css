@@ -362,6 +362,11 @@ html[data-design="v2"] body .vrm-app-header.v2-entete-cloche [data-titre-ecran] 
   .et-statut-l { font: 500 15px/20px var(--n-police); color: inherit; }
   .et-statut-n { font: 600 15px/20px var(--n-police); font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
   .et-statut[aria-pressed="true"] .et-statut-n { color: var(--n-encre); }
+  /* Un seul statut à montrer (« Tout 93 ») : une ligne de résumé discrète, pas une pastille seule. */
+  .et-statuts[data-et-seul] { margin-block: 4px 0; }
+  .et-statuts[data-et-seul] .et-statut { background: transparent; padding-inline: 4px; color: var(--n-encre-2); cursor: default; }
+  .et-statuts[data-et-seul] .et-statut-n { color: var(--n-encre-2); }
+  .sm-ecran .sm-bloc[data-sr-segment] { margin-top: 16px; }
   /* Le choix de la vue (Étagère · Meubles · Paires) : plus léger — ni piste grise ni trait, le choisi sur le ton de la carte. */
   .sm-ecran .sm-bloc[data-sr-segment] .n-segmente { background: transparent; box-shadow: none; padding-inline: 0; }
   /* « Voir les N autres » : la dernière rangée du groupe, au ton du texte secondaire. */
