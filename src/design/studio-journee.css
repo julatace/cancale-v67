@@ -446,7 +446,7 @@ html body .vrm-main .sj-journee .vrm-jv2-grand:not(.is-zero):not(.is-vide) + .vr
   @layer vrm-vintex {
     html body .vrm-main .sj-journee .sj-t-envoyer:not(.is-calme) { background: transparent !important; box-shadow: none !important; padding: 0 !important; border: 0 !important; }
     html body .vrm-main .sj-journee .sj-t-envoyer:not(.is-calme) > .sj-lib { padding: 0 10px !important; font: 700 14px/18px var(--n-police) !important; color: var(--n-encre) !important; }
-    html body .vrm-main .sj-journee .sj-t-envoyer:not(.is-calme) .sj-face:has(> .sj-v-lignes) > :not(.sj-v-lignes) { display: none !important; }
+    html body .vrm-main .sj-journee .sj-t-envoyer:not(.is-calme) .sj-face > :not(.sj-v-lignes):is(:has(~ .sj-v-lignes), .sj-v-lignes ~ *) { display: none !important; }
     html body .vrm-main .sj-journee .sj-t-envoyer:not(.is-calme) .sj-face { display: block !important; width: 100% !important; }
     html body .vrm-main .sj-journee .sj-t-envoyer .sj-v-lignes { width: 100% !important; display: flex !important; flex-direction: column !important; gap: var(--n-ile-ecart) !important; margin: 8px 0 0 !important; }
     html body .vrm-main .sj-journee .sj-t-envoyer .sj-v-ligne { display: flex !important; align-items: center !important; gap: 11px !important; min-height: var(--n-h-ile) !important; padding: 8px 16px 8px 11px !important;

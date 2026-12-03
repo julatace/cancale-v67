@@ -178,10 +178,10 @@ html .n-heros { border-radius: var(--n-r-heros); background-color: var(--n-heros
     html:root:root:root:root:root:root:root body .vrm-main .vrm-achats > :is(.vrm-achats-serie, .vrm-achats-apres-liste, .vrm-achats-sources, .vrm-pour-acheter-bloc, .vrm-achats-recus-bas, .n-bouton-bloc) { margin-left: 16px !important; margin-right: 16px !important; width: auto !important; max-width: none !important; box-sizing: border-box !important; }
     html:root:root:root:root:root:root:root body .vrm-main .vrm-achats > .n-bouton-bloc > .n-bouton { margin-left: 16px !important; }
     /* Le « ⋯ » d'Achats était seul sur sa rangée : il se pose au bout de la pilule « N achats arrivés sans vente » (même geste). */
-    html:root:root:root:root:root:root:root body .vrm-main .vrm-achats:has(> .vrm-achats-serie) > .vrm-achats-barre { height: 0 !important; min-height: 0 !important; margin: 0 !important; overflow: visible !important;
+    html:root:root:root:root:root:root:root body .vrm-main .vrm-achats > .vrm-achats-barre:is(:has(~ .vrm-achats-serie), .vrm-achats-serie ~ *) { height: 0 !important; min-height: 0 !important; margin: 0 !important; overflow: visible !important;
       position: relative !important; z-index: 2 !important; justify-content: flex-end !important; align-items: flex-start !important; }
-    html:root:root:root:root:root:root:root body .vrm-main .vrm-achats:has(> .vrm-achats-serie) > .vrm-achats-barre > .vrm-achats-plus { transform: translateY(var(--n-achats-plus-y, 4px)) !important; }
-    html:root:root:root:root:root:root:root body .vrm-main .vrm-achats:has(> .vrm-achats-barre .vrm-achats-plus) > .vrm-achats-serie { margin-right: 68px !important; }
+    html:root:root:root:root:root:root:root body .vrm-main .vrm-achats > .vrm-achats-barre:is(:has(~ .vrm-achats-serie), .vrm-achats-serie ~ *) > .vrm-achats-plus { transform: translateY(var(--n-achats-plus-y, 4px)) !important; }
+    html:root:root:root:root:root:root:root body .vrm-main .vrm-achats > .vrm-achats-serie:is(:has(~ .vrm-achats-barre .vrm-achats-plus), .vrm-achats-barre:has(.vrm-achats-plus) ~ *) { margin-right: 68px !important; }
     /* Messages : la colonne des conversations prend la gouttière (les pilules, le statut, les vues étaient à x = 0). */
     html:root:root:root:root:root:root:root body .vrm-main .vrm-inbox-column { padding-left: 16px !important; padding-right: 16px !important; box-sizing: border-box !important; }
     html:root:root:root:root:root:root:root body .vrm-main .vrm-inbox-column > .vrm-ms-msg-outils { padding-left: 0 !important; padding-right: 0 !important; }
@@ -200,9 +200,10 @@ html .n-rangee .n-vignette-image > img { border-radius: 50%; }
 
 /* la ligne grise AU-DESSUS du titre (la maquette F : « Vinted · Mondial Relay » puis « Robe Sézane 38 ») ; la valeur reste sur
    la ligne du titre, le détail gris sur la ligne grise. Seulement quand la rangée a une ligne grise (sinon le titre reste en haut). */
-html .n-rangee-bloc:has(> .n-rangee-sous) > .n-rangee-sous { grid-row: 1; }
-html .n-rangee-bloc:has(> .n-rangee-sous) > :is(.n-rangee-titre, .n-rangee-valeurs) { grid-row: 2; }
-html .n-rangee-bloc:has(> .n-rangee-sous) > .n-rangee-detail { grid-row: 1; }
+/* (3 déc. soir, audit-has-non-sujet) `:has()` sujet, même spécificité : la rangée qui A un sous-titre, sans restyler tout l'écran. */
+html .n-rangee-bloc > .n-rangee-sous.n-rangee-sous { grid-row: 1; }
+html .n-rangee-bloc > :is(.n-rangee-titre, .n-rangee-valeurs):is(:has(~ .n-rangee-sous), .n-rangee-sous ~ *) { grid-row: 2; }
+html .n-rangee-bloc > .n-rangee-detail:is(:has(~ .n-rangee-sous), .n-rangee-sous ~ *) { grid-row: 1; }
 html .n-rangee-bloc:has(> .n-rangee-sous) { row-gap: 1px; }
 html .n-rangee-sous { font-size: 11.5px; line-height: 14px; }
 
