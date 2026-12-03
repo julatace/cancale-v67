@@ -77,3 +77,14 @@ Aucun pour l'écran. Pour que novembre soit complet : garder vinted.fr ouvert su
   pas deux fois, couverture en une ligne) ; banc `argent-clair` (+ D : « Déclarer » s'ouvre sur le chiffre, aucune pastille ni
   bouton à contour dans la clôture, un bouton plein, pas deux fois le même montant, date limite dite ; G : les douze mois en
   une rangée dans le graphique).
+
+## Après la fusion de main (3 déc. soir)
+
+Les bancs existants (compta-finitions, compta-claire, accessibilite, nouveau-vendeur, audit-versements-auto) rougissaient :
+- un nombre une fois (§7) : l'info du graphique ne dit que le mois SURVOLÉ ; le détail ne redit ni Reçu ni Vendu (le chiffre
+  et le graphique les portent) ; dans « Déclarer », le bloc d'en tête garde le mois, sa date limite et les douze mois, la carte
+  de déclaration dessous garde le chiffre, « Copier » et « J'ai déclaré » ; les six mois « Reçu » de Mois restent montés, cachés ;
+- les douze colonnes du graphique (27 px de large à 390 px) sont un raccourci au doigt hors de l'arbre d'accessibilité : « ‹ › »
+  (44 px, clavier) et le tableau pour lecteur d'écran portent le choix et les valeurs ;
+- « Aucun versement ce mois-là » ne prend plus l'opacité de la barre vide (classe `n-ard-barre-vide` pour le SVG) ;
+- la raison « à dater » est la clé `RAISON_SANS_VERSEMENT` de src/registres.js (jamais écrite dans Argent).
