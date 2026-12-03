@@ -127,6 +127,29 @@ export function celluleGeste(site, geste, annonce, verdict) {
   return { sorte: 'action', g };
 }
 
+// LES BANDEAUX (3 déc., revue « trop de texte ») : un site dont AU MOINS DEUX gestes sont éteints par la porte pour la MÊME
+// raison reçoit UN bandeau (sa raison courte, UN geste, la phrase entière sous « Pourquoi ? ») ; ses puces sont seulement
+// pâlies. `cases` : { 'geste|site|id': { sorte, porte, raison, geste, long } } (la sortie de `celluleGeste` + le geste de la
+// porte). Rend [{ site, raison, geste, long, n }] dans l'ordre des sites.
+export function bandeauxPartout(annonces, cases) {
+  const out = [];
+  for (const site of SITES_PARTOUT) {
+    const par = new Map();
+    for (const a of (Array.isArray(annonces) ? annonces : []).filter((x) => x && x.site === site)) {
+      for (const geste of GESTES_PARTOUT) {
+        const c = cases && cases[geste + '|' + site + '|' + a.id];
+        if (!c || c.sorte !== 'eteint' || !c.porte) continue;
+        const k = String(c.raison || '');
+        const v = par.get(k) || { site, raison: k, geste: c.geste || 'autre', long: c.long || '', n: 0 };
+        v.n += 1; par.set(k, v);
+      }
+    }
+    const meilleur = [...par.values()].sort((x, y) => y.n - x.n)[0];
+    if (meilleur && meilleur.n >= 2) out.push(meilleur);
+  }
+  return out;
+}
+
 // Le geste de la porte et sa voie, pour `peutAgir` (la feuille du prix range la baisse quand l'extension n'est pas là :
 // sa porte est jugée sur la FILE, comme la feuille le fait).
 export function porteDe(site, geste) {

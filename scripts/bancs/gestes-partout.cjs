@@ -3,7 +3,8 @@ require('./_porte-banc.cjs');
 //  BANC « PARTOUT » (fiche) ET « — PAS LU » (filtre par site) — 3 déc. 2026, lot gestes-partout
 //  docs/passation/2026-12-03-gestes-partout.md — base INVENTÉE, aucune donnée réelle.
 //
-//  G  La fiche du N°3201 (inventé) : Vinted en ligne, Leboncoin (lien posé à la main), eBay (SKU VRM-3201), Vestiaire lu sans
+//  G  (deux fois : DÉCONNECTÉ puis CONNECTÉ — un ordinateur allumé porte Vinted et Leboncoin, eBay relié, format et
+//     recette appris) La fiche du N°3201 (inventé) : Vinted en ligne, Leboncoin (lien posé à la main), eBay (SKU VRM-3201), Vestiaire lu sans
 //     annonce de ce N°. La section « Partout » : les trois sites de CETTE paire, chacun son prix ;
 //     quatre groupes (prix, écrire, retirer, republier) ; chaque case est le geste OU éteinte AVEC sa raison (jamais un bouton
 //     muet) ; « Republier » dit « pas sur Leboncoin » ; « Changer le prix partout » ouvre la feuille existante du N°3201
@@ -32,7 +33,7 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
 const attendre = async (pg, f, ms = 30000, arg) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await pg.evaluate(f, arg).catch(() => false)) return true; await pg.waitForTimeout(300); } return false; };
 const sansToasts = (pg) => pg.evaluate(() => { for (const t of document.querySelectorAll('.vrm-toast')) t.click(); }).catch(() => {});
 
-function baseGestes() {
+function baseGestes({ connecte = false } = {}) {
   const b = FD.baseDirecte();
   const m = b.main[0].data, num = m.vinted_annonce_numeros;
   const uid = b.accounts[0].vinted_user_id;
@@ -50,11 +51,20 @@ function baseGestes() {
   if (enl) { enl.data.ids.push(id); enl.data.items.push({ id, title: 'Nike Air Max 1 rouge taille 42' }); enl.data.n = enl.data.ids.length; }
   m.vinted_used_nums.push(3201);
   lst.data.nItems = lst.data.payload.items.length; lst.data.payload.pagination = { total_entries: lst.data.payload.items.length };
-  lbc.data.items[2900003201] = { subject: 'Nike Air Max 1 rouge 42', price: 90, status: 'active', url: 'https://www.leboncoin.fr/ad/chaussures/2900003201', images: [photo('lbc3201')], publieeLe: iso(5), stats: { favoris: 4 }, accountName: 'boutique_lbc' };
+  lbc.data.items[2900003201] = { subject: 'Nike Air Max 1 rouge 42', price: 90, status: 'active', url: 'https://www.leboncoin.fr/ad/chaussures/2900003201', images: [photo('lbc3201')], publieeLe: iso(5), stats: { favoris: 4 }, accountName: 'boutique_lbc', account: 'lbc-account:L1' };
   m.vrm_lbc_liens[2900003201] = '3201';
   // eBay : SON annonce, reliée par le SKU VRM-3201 (une identité, §5). Même titre qu'une autre ? Peu importe : seul le SKU relie.
   eb.data.items.push({ itemId: '5553201', sku: 'VRM-3201', price: '95.00', currency: 'EUR', title: 'Nike Air Max 1 rouge taille 42', depuis: iso(8), photo: photo('eb5553201'), observateurs: 3 });
   m.vrm_plateformes_affichees = { sites: ['vinted', 'leboncoin', 'ebay', 'vestiaire'], at: new Date().toISOString() };
+  if (connecte) {
+    // CONNECTÉ : un ordinateur allumé (la forme de `publierPresence`, background.js) a le compte Vinted ET le compte Leboncoin
+    // dans ses onglets ; l'extension a appris le format de CETTE annonce Vinted et la recette du prix Leboncoin.
+    const t = Date.now();
+    b.rows.push({ id: 'presence_aaaaaaaaaaaaaaaa', data: { v: 1, at: iso(0), atMs: t, ver: '5.520.0', code: '5.520.0', appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
+      comptes: [{ site: 'vinted', id: String(uid), nom: 'vendeur_1' }, { site: 'leboncoin', id: 'L1', nom: 'boutique_lbc' }], retenues: [], enCours: '', rt: 'joint', lus: {} } });
+    b.rows.push({ id: 'vrm_vinted_modele', data: { [id]: { at: iso(3) } } });
+    b.rows.push({ id: 'lbc_prix_recette', data: { appris: true } });
+  }
   return b;
 }
 
@@ -62,13 +72,20 @@ const mesureGestes = () => {
   const s = document.querySelector('[data-fiche-paire] section[data-gp]'); if (!s) return null;
   const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
   const R = (e) => e.getBoundingClientRect();
-  const cellules = [...s.querySelectorAll('[data-gp-cellule]')].filter(vis).map((c) => ({ site: c.getAttribute('data-gp-site'), geste: c.getAttribute('data-gp-geste'), sorte: c.getAttribute('data-gp-cellule'),
-    raison: c.getAttribute('data-gp-raison') || '', texte: c.innerText.replace(/\s+/g, ' ').trim(), bouton: c.tagName === 'BUTTON' || !!c.querySelector('button'), desactive: !!(c.disabled || c.getAttribute('aria-disabled') === 'true'), h: Math.round(R(c).height) }));
-  const groupes = [...s.querySelectorAll('[data-gp-groupe]')].map((g) => ({ geste: g.getAttribute('data-gp-groupe'), pasSur: g.getAttribute('data-gp-pas-sur') || '', texte: g.innerText.replace(/\s+/g, ' ').trim() }));
+  const mots = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
+  const cellules = [...s.querySelectorAll('[data-gp-cellule]')].filter(vis).map((c) => ({ site: c.getAttribute('data-gp-site'), geste: c.getAttribute('data-gp-geste'), sorte: c.getAttribute('data-gp-cellule'), raison: c.getAttribute('data-gp-raison') || '' }));
+  const lignes = [...s.querySelectorAll('[data-gp-groupe]')].map((g) => ({ geste: g.getAttribute('data-gp-groupe'), pasSur: g.getAttribute('data-gp-pas-sur') || '', h: Math.round(R(g).height), noir: getComputedStyle(g).backgroundColor === 'rgb(0, 0, 0)' }));
+  const bandeaux = [...s.querySelectorAll('[data-gp-bandeau]')].map((b) => ({ site: b.getAttribute('data-gp-bandeau'), mots: mots((b.querySelector('.gp-bandeau-t') || {}).innerText), geste: !!b.querySelector('[data-gp-bandeau-geste]'), pourquoi: !!b.querySelector('[data-gp-bandeau-pourquoi]') }));
+  // Le texte VISIBLE (hors « Pourquoi ? » replié) : chaque bloc ≤ 8 mots.
+  const blocs = [...s.querySelectorAll('.gp-ligne-nom, .gp-bandeau-t, .gp-legende, [data-gp-pas-lu]')].filter(vis).map((e) => ({ t: e.innerText.trim(), n: mots(e.innerText) }));
   const pl = s.querySelector('[data-gp-pas-lu]');
-  return { n: Number(s.getAttribute('data-gp')), sites: s.getAttribute('data-gp-sites') || '', pasLus: s.getAttribute('data-gp-pas-lus') || '', pasLuTexte: pl ? pl.innerText.trim() : '', cellules, groupes,
-    prixTout: !!s.querySelector('[data-gp-prix-tout]'), deborde: document.documentElement.scrollWidth - innerWidth, sDeborde: R(s).right > innerWidth + 1 };
+  return { n: Number(s.getAttribute('data-gp')), sites: s.getAttribute('data-gp-sites') || '', pasLus: s.getAttribute('data-gp-pas-lus') || '', pasLuTexte: pl ? pl.innerText.trim() : '', cellules, lignes, bandeaux, mots: blocs,
+    deborde: document.documentElement.scrollWidth - innerWidth, sDeborde: R(s).right > innerWidth + 1 };
 };
+
+const ebayRelie = (pg) => pg.route('**/api/ebay', (r) => { let j = null; try { j = JSON.parse(r.request().postData() || '{}'); } catch (_) {}
+  if (j && j.action === 'status') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, connected: true, comptes: [{ principal: true, cle: 'aaaaaaaaaaaaaaaa', relie: true, jeton: { etat: 'ok' } }] }) });
+  return r.fallback(); });
 
 async function ouvrirFiche(pg, n) {
   await pg.evaluate((x) => window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: x })), n);
@@ -79,50 +96,71 @@ async function ouvrirFiche(pg, n) {
   await pg.waitForTimeout(900);
 }
 
-async function partieG(nav, W, th) {
-  const sombre = th === 'sombre', tel = W < 600, suf = `${W}-${th}`;
-  const o = await P.ouvrir(nav, { W: tel ? 390 : 1512, sombre, b: baseGestes(), url: '/?tab=journee', api: B.apiVolume, dsf: DSF });
+async function partieG(nav, W, th, connecte) {
+  const sombre = th === 'sombre', tel = W < 600, suf = `${connecte ? 'connecte' : 'deconnecte'}-${W}-${th}`, b = baseGestes({ connecte });
+  const o = await P.ouvrir(nav, { W: tel ? 390 : 1512, sombre, b, url: '/?tab=journee', api: B.apiVolume, dsf: DSF });
+  const frais = () => { const r = b.rows.find((x) => x.id === 'presence_aaaaaaaaaaaaaaaa'); if (r) r.data.atMs = Date.now(); };
   try {
-    // Sans annonce Vestiaire de ce N° (lue) : Vestiaire n'est pas un site de CETTE paire. Le cas « pas lu » : la partie R.
+    if (connecte) await ebayRelie(o.pg);
     await o.pg.evaluate(() => { try { localStorage.setItem('vrm_design_v2', '1'); } catch (_) {} });
-    await o.pg.reload({ waitUntil: 'domcontentloaded' }); await P.pret(o.pg); await o.pg.waitForTimeout(1500); await sansToasts(o.pg);
+    frais(); await o.pg.reload({ waitUntil: 'domcontentloaded' }); await P.pret(o.pg); await o.pg.waitForTimeout(1500); await sansToasts(o.pg);
     await ouvrirFiche(o.pg, '3201');
+    if (connecte) await attendre(o.pg, () => { const p = document.querySelector('[data-gp-site="vinted"][data-gp-geste="retirer"]'); return !!p && p.getAttribute('data-gp-cellule') === 'action'; }, 20000);
     await o.pg.evaluate(() => { const s = document.querySelector('[data-fiche-paire] section[data-gp]'); if (s) s.scrollIntoView({ block: 'start' }); });
-    await o.pg.waitForTimeout(500);
+    await o.pg.waitForTimeout(600);
     const m = await o.pg.evaluate(mesureGestes);
     await o.pg.screenshot({ path: path.join(SHOTS, `partout-${suf}.png`) });
-    await o.pg.screenshot({ path: path.join(SHOTS, `partout-entiere-${suf}.png`), fullPage: true }).catch(() => {});
     if (!dit(!!m, `G ${suf} : la section « Partout » est rendue sur la fiche`, m)) return;
-    dit(m.sites === 'vinted,leboncoin,ebay' && m.n === 3, `G1 ${suf} : les sites de CE N° par identité (annonce, lien, SKU), dans l’ordre (${m.sites})`, m);
+    dit(m.sites === 'vinted,leboncoin,ebay' && m.n === 3, `G1 ${suf} : les sites de CE N° par identité (annonce, lien, SKU), dans l’ordre (${m.sites})`, m.sites);
     dit(!m.pasLus, `G1 ${suf} : tout est lu ⇒ aucun « pas lu »`, m.pasLus);
-    const vPrix = m.cellules.find((c) => c.site === 'vinted' && c.geste === 'prix');
-    dit(!!vPrix && /85/.test(vPrix.texte), `G1 ${suf} : le prix de chaque site (Vinted 85 €)`, vPrix);
-    dit(m.groupes.map((g) => g.geste).join(',') === 'prix,ecrire,retirer,republier', `G2 ${suf} : quatre gestes (prix, écrire, retirer, republier)`, m.groupes.map((g) => g.geste));
-    const rep = m.groupes.find((g) => g.geste === 'republier') || {};
-    dit(rep.pasSur === 'leboncoin' && /leboncoin/i.test(rep.texte) && !m.cellules.some((c) => c.geste === 'republier' && c.site === 'leboncoin'), `G2 ${suf} : « Republier » ⇒ « pas sur Leboncoin » en petit, aucun bouton`, rep);
-    const sortes = new Set(m.cellules.map((c) => c.sorte));
-    dit(m.cellules.length >= 10 && [...sortes].every((x) => x === 'action' || x === 'eteint'), `G3 ${suf} : ${m.cellules.length} cases, chacune geste ou éteinte`, [...sortes]);
-    const muettes = m.cellules.filter((c) => c.sorte === 'eteint' && (!c.raison || c.texte.length < 12));
-    dit(!muettes.length, `G3 ${suf} : chaque case éteinte dit SA raison en une ligne`, muettes.slice(0, 3));
-    const vRet = m.cellules.find((c) => c.site === 'vinted' && c.geste === 'retirer');
-    dit(!!vRet && !/supprim/i.test(vRet.texte), `G4 ${suf} : Vinted « retirer » = masquer (jamais supprimer)`, vRet);
-    const eRep = m.cellules.find((c) => c.site === 'ebay' && c.geste === 'republier');
-    dit(!!eRep && eRep.sorte === 'eteint', `G4 ${suf} : eBay en ligne ⇒ « remettre en vente » éteint (rien à remettre)`, eRep);
+    dit(m.lignes.map((g) => g.geste).join(',') === 'prix,ecrire,retirer,republier' && m.lignes.every((g) => g.h >= 44 && g.noir), `G2 ${suf} : quatre gestes, quatre pilules noires ≥ 44 px`, m.lignes);
+    const rep = m.lignes.find((g) => g.geste === 'republier') || {};
+    const pl = (site, geste) => (m.cellules.find((c) => c.site === site && c.geste === geste) || {}).sorte;
+    dit(rep.pasSur === 'leboncoin' && pl('leboncoin', 'republier') === 'pas-sur', `G2 ${suf} : « Republier » ⇒ Leboncoin « pas sur ce site » (tiret, aucun bouton)`, rep);
+    dit(m.cellules.length === 12 && m.cellules.every((c) => ['action', 'eteint', 'pas-sur'].includes(c.sorte)), `G3 ${suf} : 12 puces (4 gestes × 3 sites), chacune disponible, éteinte ou « pas sur »`, m.cellules.length);
+    dit(m.mots.every((x) => x.n <= 8), `G3 ${suf} : chaque phrase visible ≤ 8 mots`, m.mots.filter((x) => x.n > 8));
+    dit(pl('ebay', 'republier') === 'eteint', `G4 ${suf} : eBay en ligne ⇒ « remettre en vente » éteint`, pl('ebay', 'republier'));
+    if (connecte) {
+      dit(['prix', 'retirer', 'republier'].every((g) => pl('vinted', g) === 'action') && pl('leboncoin', 'retirer') === 'action' && ['prix', 'ecrire', 'retirer'].every((g) => pl('ebay', g) === 'action'),
+        `C1 ${suf} : connecté ⇒ Vinted prix/retirer/republier, Leboncoin pause, eBay prix/offre/terminer DISPONIBLES`, m.cellules);
+      dit(!m.bandeaux.some((x) => x.site === 'ebay' || x.site === 'leboncoin'), `C1 ${suf} : aucun bandeau pour un site connecté`, m.bandeaux);
+    } else {
+      dit(m.bandeaux.length >= 1 && m.bandeaux.every((x) => x.mots <= 8 && x.pourquoi), `D1 ${suf} : une raison commune ⇒ UN bandeau par site (≤ 8 mots, « Pourquoi ? »)`, m.bandeaux);
+      dit(m.bandeaux.some((x) => x.site === 'vinted' && x.geste), `D1 ${suf} : le bandeau Vinted porte UN geste`, m.bandeaux);
+      dit(m.cellules.filter((c) => c.sorte === 'eteint').every((c) => c.raison), `D1 ${suf} : chaque puce éteinte garde SA raison (data-gp-raison)`);
+    }
     dit(!m.deborde && !m.sDeborde, `G5 ${suf} : rien ne déborde`, { d: m.deborde, s: m.sDeborde });
     await o.pg.addStyleTag({ content: '[data-fiche-messages]{display:none!important}' });
     const q = await o.pg.evaluate(P.mesurer, { tactile: tel, sombre, racines: ['[data-fiche-paire] section[data-gp]'] });
     dit(!q.cibles.length, `G5 ${suf} : cibles ≥ ${tel ? 44 : 36} px (${q.nCibles})`, q.cibles.slice(0, 4));
     dit(!q.contraste.length, `G5 ${suf} : contrastes ≥ 4,5:1 (${q.nTextes} textes)`, q.contraste.slice(0, 4));
-    // « Changer le prix partout » : la feuille EXISTANTE du N°3201, ses sites et leur avant → après ; rien ne part.
+    // La feuille d'un geste : une île noire, une rangée par site, « pas sur » au pied, la phrase entière sous « Pourquoi ? ».
     let envoye = false;
-    o.pg.on('request', (r) => { const u = r.url(); if (r.method() !== 'GET' && /api\/ebay|cmd_dist_/.test(u + (r.postData() || ''))) envoye = true; });
-    await o.pg.locator('[data-gp-prix-tout]').first().click({ timeout: 4000 }).catch(() => {});
-    const ouverte = await attendre(o.pg, () => !!document.querySelector('[data-prix-partout="3201"]'), 10000);
+    o.pg.on('request', (r) => { const u = r.url(); if (r.method() !== 'GET' && /cmd_dist_|api\/ebay/.test(u) && !/"status"/.test(r.postData() || '')) envoye = true; });
+    await o.pg.locator('[data-gp-groupe="retirer"]').first().click({ timeout: 4000 }).catch(() => {});
+    await attendre(o.pg, () => !!document.querySelector('[data-gp-feuille="retirer"]'), 8000);
     await o.pg.waitForTimeout(900);
-    const pf = await o.pg.evaluate(() => { const f = document.querySelector('[data-prix-partout="3201"]'); return f ? [...f.querySelectorAll('[data-prix-site]')].map((x) => x.getAttribute('data-prix-site')) : null; });
+    const f = await o.pg.evaluate(() => { const x = document.querySelector('[data-gp-feuille="retirer"]'); if (!x) return null; const cs = getComputedStyle(x);
+      return { fond: cs.backgroundColor, rangs: [...x.querySelectorAll('[data-gp-detail]')].map((r) => r.getAttribute('data-gp-site') + ':' + r.getAttribute('data-gp-detail')), pq: !!x.querySelector('[data-gp-pourquoi]'), deborde: document.documentElement.scrollWidth - innerWidth }; });
+    await o.pg.screenshot({ path: path.join(SHOTS, `partout-feuille-${suf}.png`) });
+    dit(!!f && /rgb\(0, 0, 0\)/.test(f.fond) && f.rangs.length === 3, `G6 ${suf} : « Retirer » ouvre SA feuille, une île noire, une rangée par site`, f);
+    if (!connecte) dit(!!f && f.pq, `G6 ${suf} : la phrase entière sous « Pourquoi ? »`, f);
+    await o.pg.keyboard.press('Escape').catch(() => {}); await o.pg.waitForTimeout(700);
+    // Le prix : la feuille EXISTANTE du N°3201, en île ; connecté, chaque site se coche et montre avant → après.
+    await o.pg.locator('[data-gp-groupe="prix"]').first().click({ timeout: 4000 }).catch(() => {});
+    const ouverte = await attendre(o.pg, () => !!document.querySelector('[data-prix-partout="3201"]'), 10000);
+    await o.pg.waitForTimeout(800);
+    if (connecte) { await o.pg.locator('[data-prix-champ]').first().fill('80').catch(() => {}); await o.pg.waitForTimeout(500); }
+    const pf = await o.pg.evaluate(() => { const f = document.querySelector('[data-prix-partout="3201"]'); if (!f) return null;
+      const verts = [...f.querySelectorAll('.n-rangee-coche')].map((x) => getComputedStyle(x).color).filter((c) => { const m = c.match(/\d+/g) || []; return m.length >= 3 && +m[1] > +m[0] + 40 && +m[1] > +m[2] + 40; });
+      return { sites: [...f.querySelectorAll('[data-prix-site]')].map((x) => x.getAttribute('data-prix-site') + ':' + (x.getAttribute('data-prix-mode') || '')), cibles: [...f.querySelectorAll('[data-prix-cible]')].length,
+        courts: [...f.querySelectorAll('[data-prix-site] .pp-etat')].map((x) => x.innerText.trim().split(/\s+/).length), verts: verts.length, fond: getComputedStyle(f).backgroundColor }; });
     await o.pg.screenshot({ path: path.join(SHOTS, `partout-prix-${suf}.png`) });
-    dit(ouverte && Array.isArray(pf) && pf.includes('vinted') && pf.includes('ebay'), `G6 ${suf} : « Changer le prix partout » ouvre la feuille du N°3201, site par site`, pf);
-    dit(!envoye, `G6 ${suf} : ouvrir la feuille n’envoie rien`);
+    dit(ouverte && !!pf && pf.sites.length === 3, `G7 ${suf} : « Prix » ouvre la feuille du N°3201, site par site`, pf);
+    dit(!!pf && pf.verts === 0 && /rgb\(0, 0, 0\)/.test(pf.fond), `G7 ${suf} : île noire, aucune coche verte`, pf);
+    dit(!!pf && pf.courts.every((n) => n <= 8), `G7 ${suf} : une ligne courte par site (≤ 8 mots)`, pf && pf.courts);
+    if (connecte) dit(!!pf && pf.cibles === 3 && pf.sites.every((x) => !/extension$/.test(x)), `C2 ${suf} : connecté ⇒ VRM change le prix d’ici sur les 3 sites (avant → après)`, pf);
+    dit(!envoye, `G7 ${suf} : ouvrir les feuilles n’envoie rien`);
     dit(!o.erreurs.length, `G ${suf} : aucune erreur de page`, o.erreurs.slice(0, 3));
   } catch (err) { dit(false, `G ${suf} : le banc a rencontré une erreur`, String(err && err.stack || err)); }
   finally { await o.ctx.close().catch(() => {}); }
@@ -145,6 +183,12 @@ async function partieR(nav, W, th) {
     const pl = m.pasLus.split(',').filter(Boolean);
     dit(pl.includes('vestiaire') && pl.includes('leboncoin') && /pas lu/i.test(m.pasLuTexte) && !/\b0\b/.test(m.pasLuTexte), `R1 ${suf} : Leboncoin et Vestiaire pas lus ⇒ « pas lu » dit, jamais 0`, { pl, t: m.pasLuTexte });
     dit(!m.cellules.some((c) => pl.includes(c.site)), `R1 ${suf} : aucune case inventée pour un site pas lu`, m.cellules.filter((c) => pl.includes(c.site)));
+    // « Sur les sites » (la section d'avant) : un site dont la lecture a raté dit « pas lu », jamais « lecture en cours » sans fin.
+    await attendre(o.pg, () => { const r = document.querySelector('[data-fiche-site="vestiaire"]'); return !!r && r.getAttribute('data-fiche-site-raison') === 'pas-lu'; }, 20000);
+    const vc = await o.pg.evaluate(() => { const r = document.querySelector('[data-fiche-site="vestiaire"]'); return r ? r.getAttribute('data-fiche-site-raison') : null; });
+    await o.pg.evaluate(() => { const s = document.querySelector('section[data-fd-sites]'); if (s) s.scrollIntoView({ block: 'center' }); });
+    await o.pg.screenshot({ path: path.join(SHOTS, `sur-les-sites-pas-lu-${suf}.png`) });
+    dit(vc === 'pas-lu', `R2 ${suf} : « Sur les sites » ⇒ Vestiaire « — pas lu » (plus « lecture en cours »)`, vc);
     dit(!o.erreurs.length, `R ${suf} : aucune erreur de page`, o.erreurs.slice(0, 3));
   } catch (err) { dit(false, `R ${suf} : le banc a rencontré une erreur`, String(err && err.stack || err)); }
   finally { await o.ctx.close().catch(() => {}); }
@@ -200,7 +244,7 @@ async function partieL(nav, W, th) {
   try {
     for (const W of LARG) for (const th of THEMES) {
       console.log(`\n── Partout / filtre par site · ${W} · ${th}`);
-      if (PARTIES.includes('G')) await partieG(nav, W, th);
+      if (PARTIES.includes('G')) { await partieG(nav, W, th, false); await partieG(nav, W, th, true); }
       if (PARTIES.includes('R')) await partieR(nav, W, th);
       if (PARTIES.includes('L')) await partieL(nav, W, th);
     }

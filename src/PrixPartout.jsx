@@ -18,7 +18,7 @@
 // Disposition (« VRM natif », docs/design/NATIF.md) : une feuille, un champ, un groupe
 // de rangées (nom du site · « 59 € → 58 € » sur UNE ligne · l'état dessous), UN plein.
 import React from 'react';
-import { Feuille, Groupe, Rangee, Bouton, Vide, Attente } from './natif/index.js';
+import { Feuille, Groupe, Rangee, Bouton, Vide, Attente, Pourquoi } from './natif/index.js';
 import { RangeeExtension } from './BoutonExtension.jsx';
 import { lienPanneau, ouvrirPanneau, extensionIci } from './ouvrirPanneau.js';
 import { prixTape, minisAuDessus, NOM_SITE, toutEstDit } from './prixPartout.js';
@@ -32,6 +32,7 @@ import { prixEbayAjuste } from './ebay/automatismes.js';   // (28 nov., lot cote
 import { useFaitsAgir, agirMaintenant, envoyerGeste } from './agir/porte.js';
 import { texteRaison } from './agir/Agir.jsx';
 import './prix-partout.css';
+import './natif/ile.css';   // (3 déc.) la feuille est une île noire (style de l'île dynamique)
 
 // « 1 250 € », « 1 199,50 € » : milliers séparés par une espace fine insécable, jamais coupés.
 const eur = (n) => { if (n == null) return '—'; const v = Math.round(n * 100) / 100; const [e, d] = v.toFixed(Number.isInteger(v) ? 0 : 2).split('.'); return `${e.replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f')}${d ? ',' + d : ''}\u00a0€`; };
@@ -76,6 +77,16 @@ function phrase(e, s, compteDe) {
   }
   if (e.etat === 'incertain') return { ton: 'geste', texte: tr('prixPartout.etat.incertain'), raison: e.raison || null, lien: true };
   return null;
+}
+
+// (3 déc., lot gestes-partout — revue « trop de texte ») LA LIGNE COURTE d'un site que VRM ne peut pas (encore) changer d'ici :
+// ≤ 8 mots sous le site ; la phrase entière va sous « Pourquoi ? » au pied du groupe.
+function court(e, s) {
+  const site = NOM_SITE[s.site] || '';
+  if (!e || e.etat !== 'a-faire') return '';
+  const r = String(e.raison || '');
+  return r === 'format' ? tr('pp.court.format') : r === 'recette' ? tr('pp.court.recette', { site }) : r === 'compte introuvable' ? tr('pp.court.compte')
+    : r === 'prix actuel pas lu' ? tr('pp.court.prixPasLu') : /^annonce en [A-Z]{3}$/.test(r) ? tr('pp.court.devise', { devise: r.slice(-3) }) : tr('pp.court.aFaire', { site });
 }
 
 export default function PrixPartout({ num, sites = [], manques = [], lecture = false, onAppliquer, onFermer, prixDe = null, attentes = null, saitAttendre = true, compteDe = null, onAnnuler = null, dire = null, regles = null, onRegle = null, focusPrix = false, majorationEbay = null }) {
@@ -175,6 +186,7 @@ export default function PrixPartout({ num, sites = [], manques = [], lecture = f
   const fermer = () => { if (!enCours) onFermer(); };
   const aAnnuler = [];   // les baisses qui attendent : « Annuler » sous le groupe (jamais un bouton DANS une rangée)
   const phraseExt = extensionIci() ? '' : tr('actionsExt.phrase', { site: NOM_SITE.vinted });
+  const longs = [];   // les phrases entières, sous « Pourquoi ? » (une par site qui en a une)
   const rangees = sites.map((s) => {
     const e = etatDe(s);
     const ph = phrase(e, s, compteDe);
@@ -183,7 +195,10 @@ export default function PrixPartout({ num, sites = [], manques = [], lecture = f
       const cible = { site: s.site, compte: s.compte || '*', page: 'prix', ids: [s.id], action: 'changer' };
       const url = lienPanneau(cible);
       if (ph && ph.annuler && onAnnuler) aAnnuler.push({ s, e });
-      const sousExt = <span className="pp-etat is-calme">{[ph ? ph.texte : '', tr('actionsExt.changerPrix'), s.site === 'vinted' ? phraseExt : (extensionIci() ? '' : tr('actionsExt.phrase', { site: NOM_SITE[s.site] }))].filter(Boolean).join(' · ')}</span>;
+      // (3 déc.) UNE ligne courte (ce que VRM ne sait pas encore, sinon « Dans l'extension ») ; la phrase entière sous « Pourquoi ? ».
+      const long = [ph ? ph.texte : '', tr('actionsExt.changerPrix'), s.site === 'vinted' ? phraseExt : (extensionIci() ? '' : tr('actionsExt.phrase', { site: NOM_SITE[s.site] }))].filter(Boolean).join(' · ');
+      longs.push(NOM_SITE[s.site] + ' : ' + long);
+      const sousExt = <span className="pp-etat is-calme" data-prix-court="">{court(e, s) || (ph && !e.avant ? ph.texte : tr('pp.court.panneau'))}</span>;
       return (
         <Rangee key={s.cle} titre={<span className="pp-site">{NOM_SITE[s.site]}</span>} valeur={<span className="pp-prix" data-prix-ligne="">{eur(s.prix)}</span>} sousTitre={sousExt} sousLignes={2}
           fin="chevron" onClick={() => ouvrirPanneau(cible)} className="pp-rangee"
@@ -197,7 +212,9 @@ export default function PrixPartout({ num, sites = [], manques = [], lecture = f
     // Quelque chose à faire SUR le site (hausse, refus, format pas appris) : la rangée entière l'ouvre (nouvel onglet).
     const lien = ph && ph.lien && s.lien ? s.lien : '';
     const valeur = <span className="pp-prix" data-prix-ligne="">{eur(s.prix)}{change ? <span data-prix-cible={cible}>{' → '}<b>{eur(cible)}</b></span> : null}</span>;
-    const sous = ph ? <span className={'pp-etat is-' + ph.ton} data-prix-phrase={e.etat} aria-live="polite">{ph.texte}{ph.raison ? <span data-prix-raison="">{' — ' + ph.raison}</span> : null}</span> : '';
+    const c0 = court(e, s);
+    if (c0 || (ph && ph.raison)) longs.push(NOM_SITE[s.site] + ' : ' + (ph ? ph.texte : '') + (ph && ph.raison ? ' — ' + ph.raison : ''));
+    const sous = ph ? <span className={'pp-etat is-' + ph.ton} data-prix-phrase={e.etat} aria-live="polite">{c0 || ph.texte}</span> : '';
     return (
       <Rangee key={s.cle} titre={<span className="pp-site">{NOM_SITE[s.site]}</span>} valeur={valeur} valeurForte={change} sousTitre={sous} sousLignes={2}
         ton={ph && ph.ton === 'geste' ? 'ambre' : 'neutre'}
@@ -211,7 +228,7 @@ export default function PrixPartout({ num, sites = [], manques = [], lecture = f
   const raison = p == null ? tr('prixPartout.raisonPrix') : !nCoches ? tr('prixPartout.raisonSite') : '';
   const aEbay = sites.some((s) => s.site === 'ebay' || enFile(s));   // (24 nov.) le champ et « Appliquer » : eBay OU une rangée en file
   return (
-    <Feuille ouverte onFermer={fermer} titre={tr('prixPartout.aria', { num })} className="pp-feuille" attrs={{ 'data-prix-partout': num }}
+    <Feuille ouverte onFermer={fermer} titre={tr('prixPartout.aria', { num })} className="pp-feuille n-feuille-ile" attrs={{ 'data-prix-partout': num }}
       pied={aEbay && !(gardeConf && gardeConf.length) ? <Bouton variante="plein" className="pp-plein" chargement={enCours} indisponible={!enCours && !!raison} raison={raison} onClick={appliquer} attrs={{ 'data-prix-appliquer': '' }}>{tr('prixPartout.appliquerEbay')}</Bouton> : null}>
       {aEbay ? <label className="pp-champ">
         <span>{tr('prixPartout.nouveau')}</span>
@@ -253,6 +270,7 @@ export default function PrixPartout({ num, sites = [], manques = [], lecture = f
           {lecture ? <Rangee titre="…" attrs={{ 'data-prix-lecture': '' }}/> : null}
         </Groupe>
       )}
+      {longs.length ? <div className="pp-pourquoi"><Pourquoi attrs={{ 'data-prix-pourquoi': longs.length }}>{longs.map((t, i) => <p key={i}>{t}</p>)}</Pourquoi></div> : null}
       {ebayAjustable.length ? (() => { const s0 = ebayAjustable[0]; const k = kEbay(s0); const base = p == null ? null : (prixDe ? prixDe('ebay', p) : p); const a = base == null ? null : prixEbayAjuste(base, k);
         return (
           <Groupe pied={tr('prixPartout.ebayAjuste.pied')} attrs={{ 'data-prix-ebay-ajuste': ajuste ? '1' : '0', 'data-prix-ebay-pct': String(k) }}>
