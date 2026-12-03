@@ -489,8 +489,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **3 déc. · Chasse aux défauts visibles** : petit titre sous les icônes, retour « Par… », bouton plein serré, outils latéraux coupés, code pas lu muet (Achats), indices de recherche coupés net — CSS + 5 bancs. `historique-interface-stock.md` (fin). Geste : aucun.
 - **3 déc. · Tous les pop-up en île dynamique, ext. 5.519.0** (Julien : « applique à tout ») : une file, une pilule noire en haut (`src/natif/Ile.jsx`, `ile.js`) ; extension `VRM_UI.ile`. `2026-12-03-popups-beaux.md` §Île. Geste : installer 5.519.0.
-- **3 déc. · Messages beaux, ext. 5.518.0** (`distanceonglet`) : un message envoyé de VRM part sans onglet Vinted ouvert (l'extension le rouvre, compte du cookie seulement), état sous la bulle, notifications simples. `2026-12-03-messages-beaux.md`. Geste : installer 5.518.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
