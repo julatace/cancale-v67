@@ -64,9 +64,10 @@ fiche et sur la case ; `vrm_numeros_a_ecrire` n'est plus lue (rien n'est effacé
 Ventes → Bordereaux (« à écrire sur le carton » d'un N° réattribué) n'est pas touchée : la décision vise
 Aujourd'hui et le Stock. CLAUDE.md §5 : une phrase datée.
 
-Bancs adaptés **seulement sur l'attente de cette carte** : `debutant-2` (S1/S2 : plus rien « à écrire »
-dans le Stock), `revue-ux` (T14 : plus de carte dans Aujourd'hui), `style-clarte` (C14 : idem, toujours
-aucun toast flottant). Audit `audit-numeros-a-ecrire-presents` supprimé (il testait la liste retirée ;
+Bancs et audits adaptés **seulement sur l'attente de cette carte** : `debutant-2` (S1/S2 : plus rien
+« à écrire » dans le Stock), `revue-ux` (T14 : plus de carte dans Aujourd'hui), `style-clarte` (C14 : idem,
+toujours aucun toast flottant), `aujourdhui-moins-texte` (G : le « C'est écrit » de la carte n'est plus
+attendu, son absence est vérifiée), `audit-numeros-nouvelles` (plus de geste « numeros-nouveaux »). Audit `audit-numeros-a-ecrire-presents` supprimé (il testait la liste retirée ;
 remplacé par la section F de `audit-stock-vendues`) ; `audit-rafale-plus` : seule l'ancre de fin de son
 extrait change.
 
@@ -87,5 +88,15 @@ de côté), V1 (« À ranger » ne propose aucune des 3 vendues — e-mail, clic
 Z1 (zoom). Rouge sur l'ancien build, vert après ; mutations `BANC_MUTATION=cote` et `BANC_MUTATION=zoom`
 (l'ancienne règle remise) ⇒ rouge. Le banc sert la vraie forme des lectures (lecture groupée `id=in.(…)`,
 projections `SEL_MOISSON` / `SEL_VERSION`) et une photo par paire (la photo est une identité).
+
+Direction « minimaliste » (Julien, 3 déc.) : la carte d'un meuble n'a plus de trait (ton de la surface
+seul), marges sur 8 px (16 dans la carte, 24 entre tranches), photos à 4 px l'une de l'autre, plancher de
+50 px par place (au-dessous, les plaques N° sont coupées : mesuré à 47 px).
+
+Rouges trouvés pendant la vérification et **antérieurs** à ce lot (rien n'a été changé pour eux) :
+`etagere-plusieurs` E3 cherche le texte « N°33 » dans la feuille « Ranger », qui n'écrit plus que « 33 »
+depuis le lot debutant-2 ; `stock-rangement` touche les tuiles de la vue « Meubles » alors que la vue par
+défaut est l'étagère depuis le 1er déc. ; `style-clarte` C4/C11/C15, `revue-ux` A7/A9/E16, `debutant-2`
+M1–M5 (Messages) et `aujourdhui-moins-texte` « recuPartiel » ne touchent ni le Stock ni la carte.
 
 E4 à 1512 est bruité sur une machine chargée (0 à 0,06 sur des lancers identiques, avant comme après).
