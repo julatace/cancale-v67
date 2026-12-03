@@ -46,7 +46,7 @@ colors:
   sombre-plein: "#F5F6F7"
   sombre-sur-plein: "#000000"
   sombre-ambre: "#F5F6F7"
-  sombre-inactif: "#383E45"
+  sombre-inactif: "#24272C"
   sombre-sur-inactif: "#B8B8C0"
   sombre-doublon: "#FF5A52"
   sombre-vert: "#E4E6E9"
@@ -130,7 +130,7 @@ bouton vert** : le vert `#5BD68F` ne dit que l'**argent gagné** (`--n-argent`).
 | **LE bouton plein** (un par écran) | `--n-plein` / `--n-sur-plein` | `#000000` / `#FFFFFF` | `#F5F6F7` / `#000000` (pilule perle, texte noir, comme l'île) |
 | **argent gagné** — et rien d'autre | `--n-argent` | `#157A4B` | `#5BD68F` |
 | « à faire » (gras, jamais orange) | `--n-ambre` / `--n-ambre-fond` | `#000000` / `#EDEDED` | `#F5F6F7` / blanc 8 % |
-| bouton indisponible | `--n-inactif` / `--n-sur-inactif` | `#EDEDED` / `#555555` | `#383E45` / `#B8B8C0` |
+| bouton indisponible | `--n-inactif` / `--n-sur-inactif` | `#EDEDED` / `#555555` | `#24272C` / `#B8B8C0` |
 | **doublon de N°** — et rien d'autre | `--n-doublon` | `#BF2A21` | `#FF5A52` |
 
 Étiquettes (pilule, 12/600 `--n-t-legende-fort`, fond + texte + filet) : depuis le 3 déc. soir (« le style des pop-up »)
