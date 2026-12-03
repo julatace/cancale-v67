@@ -56,7 +56,7 @@ function DouzeMois({ serie, choisi, onChoisir, montant, uid, titreId }) {
         {serie.map((m, i) => {
           const x0 = i * G + (G - (2 * LB + 2)) / 2;
           const barre = (x, s, cle, dx) => {
-            if (!x || x.valeur == null) return <rect key={cle} x={x0 + dx} y={BAS - 1.5} width={LB} height="1.5" rx="0.75" className="n-ard-vide"/>;
+            if (!x || x.valeur == null) return <rect key={cle} x={x0 + dx} y={BAS - 1.5} width={LB} height="1.5" rx="0.75" className="n-ard-barre-vide"/>;
             const yy = y(x.valeur), h = Math.max(2, BAS - yy);
             return <rect key={cle} x={x0 + dx} y={BAS - h} width={LB} height={h} rx="2" data-ard-serie={s} data-ard-partiel={x.partiel ? '1' : undefined}
               style={x.partiel && s === 'recu' ? { fill: `url(#${uid}-hachure)` } : undefined}/>;
@@ -70,10 +70,12 @@ function DouzeMois({ serie, choisi, onChoisir, montant, uid, titreId }) {
           );
         })}
       </svg>
-      {/* Les cibles au doigt : une colonne par mois, 44 px de haut au moins, posée sur le graphique. */}
-      <div className="n-ard-cibles" role="group" aria-labelledby={titreId}>
+      {/* Les cibles au doigt : une colonne par mois, 44 px de haut au moins, posée sur le graphique. Douze colonnes ne tiennent
+          pas à 44 px de large sur 390 px : elles sont un RACCOURCI au doigt, hors de l'arbre d'accessibilité (aria-hidden,
+          hors tabulation). Le mois se choisit aussi par « ‹ › » (44 px, clavier) et le tableau ci-dessous donne les valeurs. */}
+      <div className="n-ard-cibles" aria-hidden="true">
         {serie.map((m, i) => (
-          <button key={m.ym} type="button" className="n-ard-cible" ref={colonne(i)} style={{ position: 'absolute', top: 0, bottom: 0, left: `${(i * 100) / serie.length}%`, width: `${100 / serie.length}%`, minWidth: 0, padding: '0 0 4px' }} data-ard-mois-bouton={m.ym} aria-pressed={m.ym === choisi}
+          <button key={m.ym} type="button" tabIndex={-1} className="n-ard-cible" ref={colonne(i)} style={{ position: 'absolute', top: 0, bottom: 0, left: `${(i * 100) / serie.length}%`, width: `${100 / serie.length}%`, minWidth: 0, padding: '0 0 4px' }} data-ard-mois-bouton={m.ym} aria-pressed={m.ym === choisi}
             aria-label={`${nomLong(m.ym)} · ${tr('ard.recu')} ${txt(m.recu)} · ${tr('ard.vendu')} ${txt(m.vendu)}`}
             onMouseEnter={() => setSurvol(m.ym)} onMouseLeave={() => setSurvol(null)} onFocus={() => setSurvol(m.ym)} onBlur={() => setSurvol(null)}
             onClick={() => onChoisir(m.ym)}>

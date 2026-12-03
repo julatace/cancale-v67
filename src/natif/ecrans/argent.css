@@ -212,7 +212,7 @@
   .n-ard-svg { display: block; width: 100%; height: 168px; overflow: visible; }
   .n-ard-grille { stroke: var(--n-trait); stroke-width: 1; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
   .n-ard-base { stroke: var(--n-encre-3); stroke-width: 1; vector-effect: non-scaling-stroke; }
-  .n-ard-vide { fill: var(--n-encre-3); opacity: .6; }
+  .n-ard-barre-vide { fill: var(--n-encre-3); opacity: .6; }
   .n-ard-choix { fill: var(--n-carte-2); }
   .n-ard-cibles { position: relative; display: block; margin-top: -168px; height: calc(168px + 28px); }
   .n-ard-cible { position: absolute; top: 0; bottom: 0; box-sizing: border-box; appearance: none; display: flex; align-items: flex-end; justify-content: center; min-width: 0; min-height: var(--n-cible); margin: 0; padding: 0 0 4px; border: 0;

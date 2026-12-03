@@ -52,6 +52,8 @@ import { modePaiementLu, libellePaiement } from './modePaiement.js';
 import { jourParis, moisParis } from './dateParis.js';
 
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+// (3 déc., argent-clair) La raison d'une vente sans date de versement (une CLÉ, jamais affichée telle quelle par Argent).
+export const RAISON_SANS_VERSEMENT = 'à dater';
 // (9 nov.) + le TRIMESTRE (« AAAA-T1 » … « AAAA-T4 ») pour « Exporter pour mon
 // comptable » : janvier-mars, avril-juin, juillet-septembre, octobre-décembre.
 export const PERIODE_OK = /^\d{4}(-(0[1-9]|1[0-2]|T[1-4]))?$/;
@@ -130,7 +132,7 @@ export function livreDesRecettes({ decl, periode, numDe = () => '', compteDe = (
     if (x.ts != null && Number.isFinite(x.ts)) { if (dansPeriode(ymLocal(x.ts), periode)) lignes.push(ligne(x, null, x.raison || 'montant pas lu')); }
     else horsPeriode.push({ ...ligne(x, null, x.raison || 'montant pas lu'), date: '' });
   }
-  for (const a of (decl.aDater || [])) if (a) horsPeriode.push({ ...ligne({ ...a, ts: null }, Number(a.eur), 'à dater'), date: '' });
+  for (const a of (decl.aDater || [])) if (a) horsPeriode.push({ ...ligne({ ...a, ts: null }, Number(a.eur), RAISON_SANS_VERSEMENT), date: '' });
   lignes.sort(triChrono);
   horsPeriode.sort((a, b) => String(a.plateforme).localeCompare(String(b.plateforme)) || String(a.id).localeCompare(String(b.id)));
   const total = lignes.reduce((s, l) => s + (l.montant == null ? 0 : Math.round(l.montant * 100)), 0) / 100;

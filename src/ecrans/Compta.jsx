@@ -24,7 +24,7 @@ import { indexRecusParTransaction } from '../../api/_lib/recu-achat.js';
 import { prendreDemande } from '../rechercheEcran.js';
 import { recuPublieEntre } from '../design/carteChiffres.js';
 import { NOM_BENEFICE, NOM_BENEFICE_BRUT, chiffreBenefice, chiffreBrut } from '../beneficeNoms.js';
-import { livreDesRecettes, registreDesAchats } from '../registres.js';
+import { livreDesRecettes, registreDesAchats, RAISON_SANS_VERSEMENT } from '../registres.js';
 // (11 nov., lot livre-registre) Les registres CONFORMES : mentions obligatoires, sources, exports horodatés.
 import { completerRecettes, completerAchats, facturesParVente, SELECT_FACTURES_REGISTRE, idsTxLignes, lirePseudosTx, csvConforme, pdfConforme, feuillesConformes, nomFichierConforme } from '../registresConformes.js';
 import RegistresVue from '../RegistresVue.jsx';
@@ -4181,7 +4181,7 @@ function ArgentDeclarationBloc({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCo
   const vers = { etat: enLecture ? 'encours' : !livre ? 'passu' : 'lu', lignes: lignesVers };
   const finMois = (() => { const [y, m] = choisi.split('-').map(Number); return new Date(y, m, 1).getTime(); })();
   const sansDate = enLecture ? { etat: 'encours', lignes: [] } : !livre ? { etat: 'passu', lignes: [] }
-    : { etat: 'lu', lignes: livre.horsPeriode.filter((l) => l.raison === 'à dater' && (l.tsVente == null || l.tsVente < finMois)).sort((a, b) => (b.tsVente || 0) - (a.tsVente || 0)) };
+    : { etat: 'lu', lignes: livre.horsPeriode.filter((l) => l.raison === RAISON_SANS_VERSEMENT && (l.tsVente == null || l.tsVente < finMois)).sort((a, b) => (b.tsVente || 0) - (a.tsVente || 0)) };
   // (3 déc., Julien : « améliore ça ») La date limite du mois choisi, et UN mois en retard dit une fois : SON rythme
   // enregistré seulement (mensuel) ; trimestriel ou pas choisi ⇒ rien n'est deviné. Le calendrier = `limiteDeclaration`.
   const [rythme] = useLigneSynchro('vinted_urssaf_freq', lireRythmeUrssaf);
