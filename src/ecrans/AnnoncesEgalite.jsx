@@ -49,7 +49,7 @@ import { annuaireLbc } from '../plateformes.js';
 import { numVcAnnonce } from '../../api/_lib/vestiaire-regle.js';
 import { etatDeVc } from '../enLigneVc.js';   // (26 nov.) « en ligne » / « vendue » Vestiaire : LA règle (Stock, écran Vestiaire)
 import { annonceLbcALui, comptesLbcProuves, comptesLbcSession, fetchVintedListings, lbcListingsSession, lireBaseRelue, SUPABASE_URL, lireEbayTous, SEL_EBAY_ANNONCES, numEbayLu, numeroLbcIdentite,
-  annonceLbcEnVente, annoncesLbcVendues, lienEbay, cleNum, fmt, gesteVrm, load, save, AUTH, Icon, PhotoVinted, lireTout, useVueSession, numerosVcEffectifs, comptesStockEcartes, toast, demanderActionAnnonces, askConfirm, ANNONCES_RETIREES, lirePreuvesVenteVinted, prendreVue, fetchTxnItemIds, ventesCoqueLues, ventesConnuesCoque, lireVentesEmail, photoKey, STUDIO_BASE } from '../App.jsx';
+  annonceLbcEnVente, annoncesLbcVendues, useProfilVendeur, lienEbay, cleNum, fmt, gesteVrm, load, save, AUTH, Icon, PhotoVinted, lireTout, useVueSession, numerosVcEffectifs, comptesStockEcartes, toast, demanderActionAnnonces, askConfirm, ANNONCES_RETIREES, lirePreuvesVenteVinted, prendreVue, fetchTxnItemIds, ventesCoqueLues, ventesConnuesCoque, lireVentesEmail, photoKey, STUDIO_BASE } from '../App.jsx';
 import { ouvrirPanneau, panneauEnRetard, gesteDuPanneau } from '../ouvrirPanneau.js';
 // (22 nov., choix n° 35) « Photo en double » : la règle d'identité par le FICHIER photo exact (src/photoEnDouble.js).
 import { photosEnDouble, numerosEnExemplaires, refuserGroupe, CLE_PHOTO_DOUBLE_NON } from '../photoEnDouble.js';
@@ -274,6 +274,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // (25 nov., Julien : « un filtre avec toutes les plateformes et par plateforme dans les onglets ») LE site de l'écran est le
   // filtre de l'onglet (src/filtrePlateforme.js, retenu sur cet appareil) : le même pour la liste du téléphone et le tableau.
   const [choixP, choisirP] = useFiltrePlateforme('annonces');
+  const profilPlateformes = useProfilVendeur().plateformes;   // (3 déc.) les sites qu'il utilise : seul un de ceux-là se dit « — pas lu »
   const [filtreT0, setFiltreT] = React.useState({ compte: '', dort: 'toutes' });
   const [filtreE, setFiltre] = React.useState({ etat: 'enligne' });
   // ⚠️ (26 nov., banc iphone-reprise R3) LA RECHERCHE REVIENT (5 nov., Julien : « quand on rouvre l'app, revenir au même endroit,
@@ -383,12 +384,15 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // (25 nov.) Les entrées du filtre de l'onglet : les sites PRÉSENTS (la règle commune, src/filtrePlateforme.js, sur les annonces
   // de chaque article), chacune avec le nombre de SON segment (`compterArticles`, la règle des segments) au téléphone ; le tableau
   // de l'ordinateur compte ses rangées (`nRangeesSite`, plus bas). Un choix retenu sans entrée ⇒ « Toutes » (jamais un filtre vide).
-  const presenceP = modele ? optionsPlateformes(nombresPlateformes(modele.articles)) : [];
+  // (3 déc., lot gestes-partout) Un site dont les annonces n'ont pas pu être lues (`lu.manque`), parmi ceux qu'il utilise : « — pas lu ».
+  const plUtil = Array.isArray(profilPlateformes) ? profilPlateformes : null;
+  const pasLusP = lu && Array.isArray(lu.manque) && plUtil ? lu.manque.filter((s) => plUtil.includes(s)) : [];
+  const presenceP = modele ? optionsPlateformes(nombresPlateformes(modele.articles), { pasLus: pasLusP }) : [];
   const effP = choixEffectif(choixP, presenceP);
   const siteP = effP === TOUTES ? 'tous' : effP;
   const filtre = { ...filtreE, site: siteP };
   const filtreT = { ...filtreT0, site: siteP };
-  const optionsTelP = presenceP.map((o) => { const c = comptes && comptes[o.cle === TOUTES ? 'tous' : o.cle]; return { ...o, n: c && Number.isFinite(c[filtre.etat]) ? c[filtre.etat] : null }; });
+  const optionsTelP = presenceP.map((o) => { if (o.pasLu) return o; const c = comptes && comptes[o.cle === TOUTES ? 'tous' : o.cle]; return { ...o, n: c && Number.isFinite(c[filtre.etat]) ? c[filtre.etat] : null }; });
   // ── (21 nov., prio-recherche) « À REPUBLIER EN PRIORITÉ » ── LA règle « Dorment » au site Vinted, ses exclusions (vendue,
   // masquée, litige ou retour en cours, compte bloqué ou en pause, compte personnel ou d'achats), son classement. Lecture en
   // cours ⇒ undefined ; ratée ⇒ null (jamais « rien à republier »). Publié pour Aujourd'hui (cet appareil), jamais sur un doute.
