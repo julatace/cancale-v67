@@ -521,7 +521,19 @@ function actionsNouveau() {
 }
 function HoteNouveau() {
   const [etat, setEtat] = React.useState({ monte: false, ouverte: false });
-  React.useEffect(() => { const f = () => setEtat({ monte: true, ouverte: true }); window.addEventListener(EVT_NOUVEAU, f); return () => window.removeEventListener(EVT_NOUVEAU, f); }, []);
+  // (3 déc., style île) Le « + » est un interrupteur : retouché, il referme sa feuille ; sa croix tourne de 135° tant qu'elle est
+  // ouverte (`aria-expanded` sur LUI, `data-nv-ouvert` sur la barre — jamais sur la racine) ; toucher un onglet la referme.
+  React.useEffect(() => { const f = () => setEtat((o) => ({ monte: true, ouverte: !(o.monte && o.ouverte) })); window.addEventListener(EVT_NOUVEAU, f); return () => window.removeEventListener(EVT_NOUVEAU, f); }, []);
+  React.useEffect(() => {
+    try {
+      for (const b of document.querySelectorAll('[data-nv-ouvrir]')) b.setAttribute('aria-expanded', etat.ouverte ? 'true' : 'false');
+      for (const n of document.querySelectorAll('[data-barre-native]')) { if (etat.ouverte) n.setAttribute('data-nv-ouvert', ''); else n.removeAttribute('data-nv-ouvert'); }
+    } catch (_) {}
+    if (!etat.ouverte) return undefined;
+    const f = (e) => { if (e.target && e.target.closest && e.target.closest('[data-n-onglet]')) setEtat({ monte: true, ouverte: false }); };
+    document.addEventListener('pointerdown', f, true);
+    return () => document.removeEventListener('pointerdown', f, true);
+  }, [etat.ouverte]);
   if (!etat.monte) return null;
   return <React.Suspense fallback={null}><Nouveau ouverte={etat.ouverte} actions={actionsNouveau()} load={load} onEnAttente={ouvrirEnAttente} onFermer={() => setEtat({ monte: true, ouverte: false })}/></React.Suspense>;
 }

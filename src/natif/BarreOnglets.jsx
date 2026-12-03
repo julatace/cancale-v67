@@ -25,6 +25,7 @@ import { Pastille } from './Pastille.jsx';
 // caché dessous ; ce n'est pas un onglet (jamais `aria-current`) : il ouvre une feuille.
 export function BarreOnglets({ onglets = [], actif = '', onChoisir, libelle = '', className = '', attrs = null, centre = null }) {
   const k = centre ? Math.floor(onglets.length / 2) : -1;
+  const iActif = onglets.findIndex((o) => o.cle === actif);
   const style = { '--n-onglets-n': onglets.length || 1 };
   if (centre) style.gridTemplateColumns = `repeat(${k}, minmax(0, 1fr)) var(--n-l-plus, 56px) repeat(${onglets.length - k}, minmax(0, 1fr))`;
   const plus = centre ? (
@@ -55,6 +56,10 @@ export function BarreOnglets({ onglets = [], actif = '', onChoisir, libelle = ''
           {o.pastille && o.libellePastille ? <span className="n-lu-seul">{o.libellePastille}</span> : null}
         </button>,
       ])}
+      {/* (3 déc., style île) le curseur qui GLISSE sous l'onglet actif (ressort) : sa place vient de son rang, posée sur lui seul
+          (jamais sur la barre ni la racine : rien n'invalide le style du document). Posé en dernier (les sélecteurs `:first-child`). */}
+      <i className="n-onglets-marque" aria-hidden="true" data-n-aucun={iActif < 0 ? '' : undefined}
+        style={{ '--n-i': Math.max(0, iActif), '--n-apres': centre && iActif >= k ? 1 : 0 }}/>
     </nav>
   );
 }
