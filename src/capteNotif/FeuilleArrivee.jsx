@@ -63,17 +63,19 @@ export function depuisQuand(vu, maintenant = Date.now()) {
     return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   } catch (_) { return ''; }
 }
-// Les nouveautés d'une vérification en direct ⇒ un lot par compte (la forme des lots de l'extension, ./regle.js).
+// Les nouveautés d'une vérification en direct ⇒ UN lot (la forme des lots de l'extension, ./regle.js) : un seul toast à la
+// fois, donc tout y est compté (jamais un compte perdu derrière un autre) ; il nomme le compte, ou les deux comptes.
 export function lotsDirect(neuves, nomCompte = () => '') {
-  const par = new Map();
+  const n = {}, comptes = new Map(); let t = 0;
   for (const e of neuves || []) {
-    const k = e.p + '|' + e.c;
-    const l = par.get(k) || { p: e.p, compte: e.c, n: {}, t: 0 };
-    l.n[e.s] = (l.n[e.s] || 0) + 1; if (e.t > l.t) l.t = e.t;
-    par.set(k, l);
+    n[e.s] = (n[e.s] || 0) + 1; if (e.t > t) t = e.t;
+    comptes.set(e.p + '|' + e.c, e);
   }
-  let i = 0;
-  return [...par.values()].map((l) => ({ lot: 'j' + Math.round(l.t).toString(36) + '-' + (i++), p: l.p, compte: l.compte, nom: nomCompte(l.p, l.compte) || '', relie: false, n: l.n, at: l.t, maj: Date.now() }));
+  if (!comptes.size) return [];
+  const liste = [...comptes.values()];
+  const noms = liste.map((e) => nomCompte(e.p, e.c) || '').filter(Boolean);
+  const p = new Set(liste.map((e) => e.p)).size === 1 ? liste[0].p : 'vinted';
+  return [{ lot: 'j' + Math.round(t).toString(36), p, compte: liste.length === 1 ? liste[0].c : '*', nom: noms.length === liste.length && noms.length <= 2 ? noms.join(', ') : '', relie: false, n, at: t, maj: Date.now() }];
 }
 const rien = () => () => {};
 const lireIci = () => { try { const v = Number(localStorage.getItem(CLE_VU_ICI)); return Number.isFinite(v) && v > 0 ? v : null; } catch (_) { return null; } };
