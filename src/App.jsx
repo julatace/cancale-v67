@@ -285,6 +285,7 @@ import './design/studio-achats-relier.css'; // (8 nov.) style de ./RepubProgramm
 import './natif/anciens-ecrans.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/anciens-composants.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/minimaliste.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/minimal-partout.css'; // (3 déc.) « minimal partout » : la passe calme de la couche partagée (cartes au ton, boutons sans contour, étiquettes discrètes, barres)
 import './design/studio-journee.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/studio-finition.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/studio-verre.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)

@@ -1,0 +1,161 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   « MINIMAL PARTOUT » (3 déc. 2026 — Julien : « Tu fais quelque chose de simple, de minimaliste, de beau. Tout le design doit
+   être minimaliste. Les couleurs sont bien. »). Récit : docs/passation/2026-12-03-minimal-partout.md.
+
+   UNE passe sur la couche PARTAGÉE (composants natifs + les classes d'avant que tous les écrans rendent), pour que chaque écran
+   se calme d'un coup, sans toucher à un comportement ni à un texte. Les couleurs ne changent pas (src/natif/jetons.css) :
+   graphite #22262B, cartes #2E3339, vert #5BD68F rare ; clair monochrome.
+
+   Ce que la passe tient (relevé par écran à 390 et 1512 avant / après, planches du récit) :
+     1. Une carte se distingue de la page par son TON seulement : aucun contour, aucune ombre (le sombre les avait encore).
+     2. Un bouton secondaire n'a plus de contour : un aplat très doux hors des cartes, un bouton texte dans une carte ou une rangée.
+        Le plein (UN par écran) ne change pas.
+     3. Une étiquette (« À expédier », « En ligne », « À faire ») devient un mot discret : ni pilule, ni filet, ni fond.
+     4. Le N° (plaque) : le ton de la carte un cran plus clair, sans filet (il reste la plaque, lisible, chiffres alignés).
+     5. Barre latérale et barre d'onglets : l'actif = surface + graisse, sans aplat vert ni diode ; le « + » sans dégradé ni ombre.
+     6. Ordinateur : plus de bande vide au-dessus du titre (la barre vide de la coque ne prend plus de hauteur).
+     7. Appui : scale(.97), 160 ms ease-out ; rien ne bouge sous `prefers-reduced-motion`.
+   Ce qui reste exprès : la limite ≥ 3:1 d'un CHAMP et du choix d'un segmenté (WCAG 1.4.11, décision du 28 nov.), l'ombre des
+   feuilles et des menus flottants (NATIF §1), le rouge du doublon de N°, l'encre du plein.
+
+   Couches : les composants natifs dans `vrm-natif` (préfixe `:root` : passe devant natif.css quel que soit l'ordre des
+   paquets) ; les classes d'avant dans `vrm-vintex`, la première couche nommée (index.html) : ses `!important` passent devant
+   ceux des feuilles d'hier.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+@layer vrm-natif {
+  :root {
+    /* mouvement : une courbe de sortie franche, des durées courtes */
+    --n-sortie: cubic-bezier(0.23, 1, 0.32, 1);
+    --n-duree-presse: 160ms;
+    /* l'aplat d'un bouton secondaire hors carte : à peine plus que la page */
+    --n-bouton-doux: rgb(0 0 0 / .05);
+    --n-bouton-doux-appui: rgb(0 0 0 / .09);
+  }
+  :root[data-theme="dark"] {
+    --n-bouton-doux: rgb(255 255 255 / .06);
+    --n-bouton-doux-appui: rgb(255 255 255 / .10);
+  }
+
+  /* ── 1. Cartes : le ton seul ─────────────────────────────────────────── */
+  :root .n-groupe-carte { border-color: transparent; box-shadow: none; }
+  :root .n-groupe { margin-bottom: 24px; }
+  :root .n-groupe-tete { padding-bottom: 8px; }
+
+  /* ── 2. Boutons ──────────────────────────────────────────────────────── */
+  /* Le secondaire (variante « teinte », par défaut) : plus de contour, un aplat doux. */
+  :root .n-bouton:not([data-n-variante="plein"]):not([data-n-variante="texte"]):not([data-n-variante="destructif"]) {
+    box-shadow: none; background-color: var(--n-bouton-doux); font-weight: 500;
+  }
+  :root .n-bouton:not([data-n-variante="plein"]):not([data-n-variante="texte"]):not([data-n-variante="destructif"]):active,
+  :root .n-bouton:not([data-n-variante="plein"]):not([data-n-variante="texte"]):not([data-n-variante="destructif"])[data-n-force="appui"] {
+    filter: none; background-color: var(--n-bouton-doux-appui);
+  }
+  /* Dans une carte ou une rangée : un bouton TEXTE (le geste se lit, il ne se dessine pas). */
+  :root :is(.n-groupe-carte, .n-rangee) .n-bouton:not([data-n-variante="plein"]):not([data-n-variante="destructif"]):not([aria-disabled="true"]) {
+    background-color: transparent; padding-inline: 8px; font-weight: 600;
+  }
+  :root :is(.n-groupe-carte, .n-rangee) .n-bouton:not([data-n-variante="plein"]):not([data-n-variante="destructif"]):active { background-color: var(--n-appui); }
+  /* L'appui : une pression, pas un clignotement. */
+  :root :is(.n-bouton, .n-bouton-icone-seule, .n-laterale-plus, .n-tt-bouton) {
+    transition: transform var(--n-duree-presse) var(--n-sortie), background-color var(--n-duree-presse) ease-out, color var(--n-duree-presse) ease-out;
+  }
+  :root :is(.n-bouton, .n-tt-bouton):not([aria-disabled="true"]):active { transform: scale(.97); }
+  :root .n-bouton[data-n-variante="plein"]:active { filter: brightness(.94); }
+
+  /* Les boutons d'un tableau (Compte ▾, Ancienneté ▾, Colonnes ▾…) : sans filet, l'aplat doux. */
+  :root .n-tt-bouton { border-color: transparent; box-shadow: none; background-color: var(--n-bouton-doux); }
+  :root .n-tt-bouton:hover { background-color: var(--n-bouton-doux-appui); }
+
+  /* ── 3. Étiquettes : un mot discret ──────────────────────────────────── */
+  :root .n-tt-etiquette,
+  :root .n-tt-etiquette:is([data-tt-ton="ambre"], [data-tt-ton="vert"], [data-tt-ton="teal"], [data-tt-ton="accent"]) {
+    height: auto; padding: 0; border-radius: 0; background: transparent; box-shadow: none; font: 500 12px/16px var(--n-police); color: var(--n-encre-2);
+  }
+  :root .n-tt-etiquette[data-tt-ton="vert"] { color: var(--n-vert); }
+  :root .n-tt-etiquette:is([data-tt-ton="ambre"], [data-tt-ton="accent"]) { color: var(--n-encre); font-weight: 600; }
+  /* La pastille générique (hors barres de navigation, où elle compte) : pas de filet. */
+  :root .n-pastille:not([data-n-ton]) { box-shadow: none; }
+  :root .n-pastille[data-n-ton="ambre"] { box-shadow: none; }
+
+  /* ── 4. Le N° ────────────────────────────────────────────────────────── */
+  :root .n-plaque { box-shadow: none; background: var(--n-carte-2); }
+
+  /* ── 5. Segmenté : le rail sans contour (le choix garde sa limite ≥ 3:1) ─ */
+  :root .n-segmente { box-shadow: none; }
+  :root .n-segmente-curseur { box-shadow: inset 0 0 0 1px var(--n-bord-choix, var(--n-bord)); }
+
+  /* ── 6. Barre d'onglets (téléphone) ──────────────────────────────────── */
+  :root .n-onglets { border-top-color: var(--n-trait); }
+  :root .n-onglet[aria-current="page"] { color: var(--n-encre); font-weight: 600; }
+  :root .n-onglet[aria-current="page"] .n-onglet-icone { background: transparent; color: var(--n-encre); }
+  :root .n-onglets[data-n-plus] .n-onglet[aria-current="page"] { font-weight: 600; }
+  :root .n-onglet:active .n-onglet-icone { transform: scale(.94); }
+  /* Le « + » : un disque plat à l'encre de l'écran (blanc la nuit, noir le jour), sans dégradé ni ombre. */
+  :root .n-onglet-plus-disque { background: var(--n-encre); color: var(--n-fond); box-shadow: none; width: 40px; height: 40px; }
+  :root[data-theme="dark"] .n-onglet-plus-disque { background: var(--n-encre); color: var(--n-fond); box-shadow: none; }
+  :root .n-onglet-plus:active .n-onglet-plus-disque { transform: scale(.94); }
+
+  /* ── 7. Barre latérale (ordinateur) ──────────────────────────────────── */
+  :root .n-laterale-entree { gap: 10px; min-height: 34px; margin-bottom: 1px; padding: 0 8px 0 10px; color: var(--n-encre-2); font-weight: 500; }
+  :root .n-laterale-entree .n-laterale-icone { color: var(--n-encre-2); }
+  :root .n-laterale-entree[aria-current="page"] { background: var(--n-carte-2); color: var(--n-encre); font-weight: 600; box-shadow: none; }
+  :root:not([data-theme="dark"]) .n-laterale-entree[aria-current="page"] { background: var(--n-appui); }
+  :root .n-laterale-entree[aria-current="page"]::before { content: none; }
+  :root .n-laterale-entree[aria-current="page"] .n-laterale-icone { color: var(--n-encre); }
+  :root .n-laterale-entree:active { box-shadow: none; }
+  :root .n-laterale-titre { padding-top: 2px; font: var(--n-t-legende); color: var(--n-encre-2); }
+  :root .n-laterale-groupe { margin-bottom: 16px; }
+  /* « Nouveau » : plat, sans dégradé ni ombre portée. */
+  :root .n-laterale-plus, :root[data-theme="dark"] .n-laterale-plus { background: var(--n-encre); color: var(--n-fond); box-shadow: none; }
+  :root .n-laterale-plus-disque, :root[data-theme="dark"] .n-laterale-plus-disque { background: transparent; }
+  :root .n-laterale-plus:active { transform: scale(.97); }
+
+  /* ── 8. Ordinateur : pas de bande vide au-dessus du titre d'une page native ─ */
+  @media (min-width: 1024px) {
+    /* La barre d'une `Page` (gauche vide) ne réserve plus 52 px : le grand titre monte à sa place ; la barre reste au-dessus
+       (sticky) pour le titre réduit et ses actions, à droite. */
+    :root .vrm-main .n-page > .n-barre-titre:not([data-n-tete]) { min-height: 44px; }
+    :root .vrm-main .n-page > .n-barre-titre:not([data-n-tete]) + .n-grand-titre { margin-top: -44px; padding-top: 0; padding-bottom: 12px; padding-inline-end: 120px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root :is(.n-bouton, .n-tt-bouton, .n-laterale-plus):active,
+    :root .n-onglet:active .n-onglet-icone,
+    :root .n-onglet-plus:active .n-onglet-plus-disque { transform: none; }
+    :root :is(.n-bouton, .n-bouton-icone-seule, .n-laterale-plus, .n-tt-bouton) { transition: background-color var(--n-duree-presse) ease-out, color var(--n-duree-presse) ease-out; }
+  }
+}
+
+/* ══ Les classes d'avant, que tous les écrans rendent encore ══════════════ */
+@layer vrm-vintex {
+  /* Cartes et listes d'hier : le ton seul. */
+  html body :is(.sb-tuile, .vrm-a-venir, .vrm-fu-carte, .vrm-fu-panneau, .vrm-compta-replis, .vrm-set-liste, .vrm-msg-list,
+    .vrm-ms-groupe.sb-liste, .vrm-day-task-list, .vrm-choix-plateformes, .vrm-etat-lecture, .vrm-settings-todo, .vrm-sq-carte,
+    .n-carte-corps, .n-laterale-carte, .n-tt-cadre) {
+    border-color: transparent !important; box-shadow: none !important;
+  }
+  /* Segmentés d'hier : le rail sans contour. */
+  html body :is(.vrm-seg, .vrm-seg.vrm-platform-tabs) { border-color: transparent !important; box-shadow: none !important; }
+  /* Boutons secondaires d'hier : sans contour. */
+  html body :is(.vrm-relier-achat, .n-vt-relier, .vrm-achats-serie, .vrm-seg-btn) { border-color: transparent !important; box-shadow: none !important; }
+  html body .vrm-relier-achat { background: var(--n-bouton-doux) !important; }
+  html body .vrm-b.vrm-b-secondaire:not(.vrm-b-icone) { border-color: transparent !important; box-shadow: none !important; }
+  /* Le N° d'hier : la plaque sans filet, au ton de la carte (plus de blanc vif sur le graphite). */
+  html body .sb-plaque { box-shadow: none !important; border-color: transparent !important; }
+  html body .sb-plaque.vg-fil-plaque { background: var(--n-carte-2) !important; color: var(--n-encre) !important; }
+  html body .sb-plaque.vg-fil-plaque * { color: inherit !important; }
+  /* Les ronds de la tête (loupe, cloche) : sans contour. */
+  html body .n-tb-rond { box-shadow: none !important; border-color: transparent !important; }
+  /* Tuiles d'icône des Paramètres : pas de filet autour du pictogramme. */
+  html body :is(.vrm-set-ic, .vrm-pm-cat-ic, .vrm-ic-tuile, .vg-pm-tuile-ic) { box-shadow: none !important; border-color: transparent !important; }
+  /* Ordinateur : la barre du haut de la coque, quand elle ne porte que la loupe et la cloche, flotte à droite et ne prend plus
+     de hauteur (la bande vide au-dessus du titre). Avec une recherche ou une rangée de filtres, elle reste telle quelle. */
+  @media (min-width: 1024px) {
+    html body .vrm-app-shell .vrm-main > .vrm-barre-haut:has(> .vrm-barre-haut-droite:empty):not(:has(> :not(.vrm-barre-haut-droite, .vrm-barre-haut-ronds))) {
+      position: sticky !important; top: 12px !important; z-index: 31; display: flex !important; align-items: flex-start !important; justify-content: flex-end !important;
+      height: 0 !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; overflow: visible !important;
+      background: transparent !important; box-shadow: none !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    }
+  }
+}
