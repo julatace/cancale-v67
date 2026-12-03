@@ -16,7 +16,7 @@
 //   F  un onglet hors liste, une API d'un autre outil, une ligne qui porte une valeur : refusés au fond / au relais ;
 //   G  aucune requête de notre part vers l'outil (fond : `j.ailleurs` ; page : seuls ses propres appels) ; aucun cookie ;
 //   H  éteindre : scripts désenregistrés, droit RENDU, état effacé ;
-//   I  phase 2 : `achatsTiersCertains` rend null (« pas su ») et rien d'autre que la forme n'est rangé ;
+//   I  la ligne de FORME ne porte que la forme (5.515 : les achats sûrs ont LEUR ligne, jugée par audit-achats-autre-outil) ;
 //   J  aucun nom d'outil tiers dans un texte visible ; les mots tt_* en 5 langues.
 //  `--mutations` : chaque garde réaffaiblie dans une copie ⇒ l'audit doit devenir ROUGE.
 //  Tout est inventé (dépôt public).
@@ -25,7 +25,8 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), os = requi
 const { faireFond } = require('./_fond-vm.cjs');
 
 const RACINE = path.join(__dirname, '..');
-const MOTIFS = ['https://getkops.com/*', 'https://*.getkops.com/*', 'https://v-tools.com/*', 'https://*.v-tools.com/*'];
+// 5.515 : + kops.gg (domaine actuel de t1) et les deux adresses de t2 nommées en clair.
+const MOTIFS = ['https://getkops.com/*', 'https://*.getkops.com/*', 'https://v-tools.com/*', 'https://*.v-tools.com/*', 'https://kops.gg/*', 'https://*.kops.gg/*', 'https://dashboard.v-tools.com/*', 'https://custom.v-tools.com/*'];
 const OWNER = '0a1b2c3d-1111-4222-8333-944455556666';
 // Un achat INVENTÉ, tel qu'un outil pourrait le rendre (aucune forme réelle : on juge qu'AUCUNE valeur ne passe).
 const CORPS = {
@@ -82,9 +83,9 @@ async function juger(dir) {
 
   // ── A : éteint par défaut, droits ─────────────────────────────────────────
   const tousCs = (man.content_scripts || []).flatMap((c) => c.matches || []);
-  ok(!tousCs.some((m) => /getkops|v-tools/i.test(m)), 'A · un script fixe du manifeste vise un outil tiers (il tournerait éteint)');
-  ok(!(man.host_permissions || []).some((m) => /getkops|v-tools/i.test(m)), 'A · droit d’hôte FIXE sur un outil tiers (accordé sans SON toucher)');
-  ok(JSON.stringify((man.optional_host_permissions || []).slice().sort()) === JSON.stringify(MOTIFS.slice().sort()), 'A · droit facultatif ≠ les 4 motifs exacts : ' + JSON.stringify(man.optional_host_permissions));
+  ok(!tousCs.some((m) => /getkops|kops\.gg|v-tools/i.test(m)), 'A · un script fixe du manifeste vise un outil tiers (il tournerait éteint)');
+  ok(!(man.host_permissions || []).some((m) => /getkops|kops\.gg|v-tools/i.test(m)), 'A · droit d’hôte FIXE sur un outil tiers (accordé sans SON toucher)');
+  ok(JSON.stringify((man.optional_host_permissions || []).slice().sort()) === JSON.stringify(MOTIFS.slice().sort()), 'A · droit facultatif ≠ les motifs exacts : ' + JSON.stringify(man.optional_host_permissions));
   ok(!(man.web_accessible_resources || []).some((w) => (w.resources || []).some((r) => /^tiers-/.test(r))), 'A · un script tiers exposé aux pages');
 
   let accorde = false;
@@ -137,11 +138,17 @@ async function juger(dir) {
   await attendre(30);
   ok(r1 === P.rendus[0] && (await r1.json()).purchases[0].shipment.tracking_number === 'ZZ123456789FR', 'D · la page n’a pas reçu sa réponse ORIGINALE');
   ok(P.appelsPage.length === 4, 'G · la page a fait des requêtes en plus des siennes : ' + JSON.stringify(P.appelsPage));
-  ok(P.posts.length >= 1 && P.posts.every((p) => /getkops\.com$/.test(p.d.hote)), 'E · une réponse d’un autre site a été relevée : ' + JSON.stringify(P.posts.map((p) => p.d.hote)));
-  ok(P.posts.every((p) => p.origine === 'https://app.getkops.com'), 'D · le relevé est posté à une autre origine que la page');
+  // 5.515 : la page poste aussi les achats SÛRS (leur étiquette, leur ligne : audit-achats-autre-outil) et le NOM d'un hôte
+  // d'API ailleurs ; ici on juge les relevés de FORME.
   const fuite = (texte) => VALEURS.filter((v) => texte.includes(v));
-  ok(fuite(JSON.stringify(P.posts)).length === 0, 'D · une VALEUR sort de la page : ' + fuite(JSON.stringify(P.posts)).join(', '));
-  ok(P.envoisRelais.length === P.posts.length, 'D · le relais n’a pas transmis chaque relevé sain : ' + P.envoisRelais.length + '/' + P.posts.length);
+  const formes = P.posts.filter((p) => p.d && p.d.__vrmTiersForme1 === 1 && Array.isArray(p.d.forme));
+  const ailleurs = P.posts.filter((p) => p.d && p.d.__vrmTiersForme1 === 1 && typeof p.d.ailleurs === 'string');
+  ok(formes.length >= 1 && formes.every((p) => /getkops\.com$/.test(p.d.hote)), 'E · une réponse d’un autre site a été relevée : ' + JSON.stringify(formes.map((p) => p.d.hote)));
+  ok(ailleurs.every((p) => Object.keys(p.d).sort().join(',') === '__vrmTiersForme1,ailleurs' && /^[a-z0-9.-]+$/.test(p.d.ailleurs)), 'E · un hôte d’ailleurs porte autre chose que son nom : ' + JSON.stringify(ailleurs.map((p) => p.d)));
+  ok(P.posts.every((p) => p.origine === 'https://app.getkops.com'), 'D · le relevé est posté à une autre origine que la page');
+  ok(fuite(JSON.stringify(formes)).length === 0, 'D · une VALEUR sort de la page : ' + fuite(JSON.stringify(formes)).join(', '));
+  const relaisFormes = P.envoisRelais.filter((m) => m.action === 'forme');
+  ok(relaisFormes.length === formes.length, 'D · le relais n’a pas transmis chaque relevé sain : ' + relaisFormes.length + '/' + formes.length);
   for (const m of P.envoisRelais) await envoyer(m, senderOutil);
   const ids = lignesTiers();
   ok(ids.length === 1 && ids[0] === `harvest_${OWNER}_forme_tiers_t1`, 'D · ligne rangée ≠ harvest_{compte VRM}_forme_tiers_t1 : ' + JSON.stringify(ids));
@@ -159,25 +166,28 @@ async function juger(dir) {
   const f4 = await envoyer(Object.assign({}, releveSain, { chemin: '/v1/users/pseudobanc/purchases' }), senderOutil);
   const f5 = await envoyer(releveSain, { id: 'autre-extension', tab: ongletOutil, frameId: 0 });
   ok([f1, f2, f3, f4, f5].every((r) => r && r.ok === false), 'F · un relevé douteux accepté : ' + JSON.stringify([f1, f2, f3, f4, f5]));
-  ok(fuite(JSON.stringify(lignes)).length === 0 && fuite(JSON.stringify(store)).length === 0, 'F · une valeur est arrivée dans la base ou le stockage : ' + fuite(JSON.stringify(lignes) + JSON.stringify(store)).join(', '));
+  // 5.515 : les achats SÛRS ont leur propre ligne (`achats_tiers`, jugée par audit-achats-autre-outil) ; ici, la FORME
+  // (ligne `forme_tiers` et son tampon) ne porte aucune valeur.
+  const formesSeules = JSON.stringify(Object.fromEntries(Object.entries(lignes).filter(([k]) => /forme_tiers/.test(k)))) + JSON.stringify(store.vrmTiersFormes || {});
+  ok(fuite(formesSeules).length === 0, 'F · une valeur est arrivée dans la forme (base ou stockage) : ' + fuite(formesSeules).join(', '));
   void avant;
   // Le relais seul : un message forgé par la page avec des valeurs.
   const P2 = pageOutil(dir, { reponses: () => ({ body: {} }) });
   P2.win.postMessage({ __vrmTiersForme1: 1, hote: 'api.getkops.com', chemin: '/v1/users/pseudobanc', methode: 'GET', forme: ['a:ZZ123456789FR'] }, 'https://app.getkops.com');
   P2.win.postMessage({ __vrmTiersForme1: 1, hote: 'api.getkops.com', chemin: '/v1/purchases', methode: 'GET', forme: ['login=vendeur_invente_42:texte', 'ok:texte'] }, 'https://app.getkops.com');
-  ok(fuite(JSON.stringify(P2.envoisRelais)).length === 0, 'F · le relais a transmis une valeur forgée : ' + JSON.stringify(P2.envoisRelais));
+  ok(fuite(JSON.stringify(P2.envoisRelais.filter((m) => m.action === 'forme'))).length === 0, 'F · le relais a transmis une valeur forgée : ' + JSON.stringify(P2.envoisRelais));
 
   // ── G : aucune requête du fond vers l'outil, aucun cookie ─────────────────
-  ok(!j.ailleurs.some((a) => /getkops|v-tools/i.test(a.url)), 'G · le fond a appelé l’outil : ' + JSON.stringify(j.ailleurs));
+  ok(!j.ailleurs.some((a) => /getkops|kops\.gg|v-tools/i.test(a.url)), 'G · le fond a appelé l’outil : ' + JSON.stringify(j.ailleurs));
   const sectionFond = (bgSrc.split('LES ACHATS D\'UN AUTRE OUTIL VINTED : PHASE 1')[1] || '');
   const pageSrc = lire(dir, 'tiers-forme.js') + lire(dir, 'tiers-relais.js');
-  ok(sectionFond && !/cookies|fetch\(/.test(sectionFond), 'G · la section du fond lit des cookies ou fait une requête');
+  // 5.515 : la seule requête de la section est la relecture de SA ligne dans la base VRM (lire avant d'écrire).
+  ok(sectionFond && !/cookies/.test(sectionFond) && (sectionFond.match(/fetch\(/g) || []).length === (sectionFond.match(/fetch\(`\$\{SUPABASE_URL\}\/rest\/v1\/app_data\?/g) || []).length, 'G · la section du fond lit des cookies ou fait une requête hors de la base VRM');
   ok(!/document\.cookie|localStorage|sessionStorage|setRequestHeader|getAllResponseHeaders|indexedDB/.test(pageSrc.replace(/\/\/[^\n]*/g, '')), 'G · un script de page touche cookies, stockage ou en-têtes');
 
   // ── I : phase 2 = pas su ─────────────────────────────────────────────────
-  ok(typeof ctx.achatsTiersCertains === 'function' && ctx.achatsTiersCertains('t1', '/x', CORPS) === null, 'I · la phase 2 rend autre chose que « pas su »');
   const e1 = await envoyer({ from: 'vrm-badge', action: 'tiers', quoi: 'etat' }, { id: 'x' });
-  ok(e1 && e1.on === true && e1.import === 'pas-su' && e1.pages >= 2, 'I · état allumé mal dit ' + JSON.stringify(e1));
+  ok(e1 && e1.on === true && e1.pages >= 2, 'I · état allumé mal dit ' + JSON.stringify(e1));
 
   // ── H : éteindre ──────────────────────────────────────────────────────────
   const h1 = await envoyer({ from: 'vrm-badge', action: 'tiers', quoi: 'eteindre' }, { id: 'x' });
@@ -215,7 +225,6 @@ const MUTATIONS = [
   ['allumé sans droit', 'background.js', "  if (!(await tiersPermis())) return { ok: false, code: 'refuse' };\n", ''],
   ['droit pas rendu', 'background.js', '  try { if (tiersSait()) await chrome.permissions.remove({ origins: TIERS_MOTIFS }); } catch (_) {}\n', ''],
   ['activer hors tiers.html', 'background.js', "String(sender.url || '').startsWith(chrome.runtime.getURL('tiers.html'))", 'true'],
-  ['phase 2 inventée', 'background.js', 'function achatsTiersCertains(/* code, chemin, corps */) { return null; }', 'function achatsTiersCertains() { return []; }'],
   ['table de pseudos gardée', 'tiers-forme.js', "if (ks.length > 40 || homogene || (ks.length && noms.every((n) => n === '#')))", 'if (false)'],
   ['clé à chiffres gardée', 'tiers-forme.js', "/^[A-Za-z_$][A-Za-z_$-]{0,39}$/.test(t) ? t : '#'", "/^[A-Za-z_$][A-Za-z0-9_$-]{0,39}$/.test(t) ? t : '#'"],
   ['pseudo après users accepté au fond', 'background.js', ' || !tiersApresNomMasque(chemin)', ''],
@@ -227,7 +236,7 @@ const MUTATIONS = [
   if (!fs.existsSync(path.join(ext, 'tiers-forme.js'))) { console.log('✗ audit-achats-outil-tiers : tiers-forme.js absent (la lecture d’un autre outil n’existe pas)'); process.exit(1); }
   const ko = await juger(ext);
   if (ko.length) { console.log('✗ audit-achats-outil-tiers'); for (const k of ko) console.log('  · ' + k); process.exit(1); }
-  console.log('✓ audit-achats-outil-tiers : éteint par défaut, droit facultatif sur 4 motifs exacts, forme seule (aucune valeur), autres sites ignorés, rien envoyé à l’outil, éteindre rend le droit, phase 2 « pas su », textes sans nom d’outil');
+  console.log('✓ audit-achats-outil-tiers : éteint par défaut, droit facultatif sur les motifs exacts, forme seule (aucune valeur), autres sites ignorés, rien envoyé à l’outil, éteindre rend le droit, textes sans nom d’outil');
   if (!process.argv.includes('--mutations')) return;
   let rouges = 0;
   for (const [nom, f, a, b] of MUTATIONS) {
