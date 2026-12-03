@@ -95,5 +95,22 @@ export default {
   "agir.lbc.offre.refusee": "Offre refusée",
   "agir.lbc.offre.expiree": "Offre expirée",
   "agir.lbc.offre.inconnu": "Offre : état pas reconnu, réponds sur Leboncoin",
-  "agir.lbc.offre.sansMontant": "Offre reçue : montant pas lu, réponds sur Leboncoin"
+  "agir.lbc.offre.sansMontant": "Offre reçue : montant pas lu, réponds sur Leboncoin",
+  "beau.file": "En file",
+  "beau.attend": "Pas encore parti",
+  "beau.pris": "Envoi…",
+  "beau.envoye": "Envoyé",
+  "beau.echec": "Échec",
+  "beau.reessayer": "Réessayer",
+  "beau.doute": "Pas sûr · regarde avant de refaire",
+  "beau.perime": "Pas parti en 24 h",
+  "beau.annule": "Annulé",
+  "beau.passu": "État pas relu",
+  "beau.offre.acceptee": "Offre acceptée · {prix}",
+  "beau.offre.refusee": "Refusée",
+  "beau.contre.envoyee": "Contre-offre envoyée · {prix}",
+  "beau.offre.envoyee": "Offre envoyée · {prix}",
+  "beau.offre.acceptation": "Acceptation en cours…",
+  "beau.offre.refus": "Refus en cours…",
+  "beau.envoi.aria": "Ton message, {etat}"
 };

@@ -95,5 +95,22 @@ export default {
   "agir.lbc.offre.refusee": "Offerta rifiutata",
   "agir.lbc.offre.expiree": "Offerta scaduta",
   "agir.lbc.offre.inconnu": "Offerta: stato non riconosciuto, rispondi su Leboncoin",
-  "agir.lbc.offre.sansMontant": "Offerta ricevuta: importo non letto, rispondi su Leboncoin"
+  "agir.lbc.offre.sansMontant": "Offerta ricevuta: importo non letto, rispondi su Leboncoin",
+  "beau.file": "In coda",
+  "beau.attend": "Non ancora inviato",
+  "beau.pris": "Invio…",
+  "beau.envoye": "Inviato",
+  "beau.echec": "Errore",
+  "beau.reessayer": "Riprova",
+  "beau.doute": "Non sicuro · verifica prima di rifare",
+  "beau.perime": "Non inviato in 24 h",
+  "beau.annule": "Annullato",
+  "beau.passu": "Stato non letto",
+  "beau.offre.acceptee": "Offerta accettata · {prix}",
+  "beau.offre.refusee": "Rifiutata",
+  "beau.contre.envoyee": "Controfferta inviata · {prix}",
+  "beau.offre.envoyee": "Offerta inviata · {prix}",
+  "beau.offre.acceptation": "Accettazione…",
+  "beau.offre.refus": "Rifiuto…",
+  "beau.envoi.aria": "Il tuo messaggio, {etat}"
 };

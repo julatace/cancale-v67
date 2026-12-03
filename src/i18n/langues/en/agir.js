@@ -95,5 +95,22 @@ export default {
   "agir.lbc.offre.refusee": "Offer declined",
   "agir.lbc.offre.expiree": "Offer expired",
   "agir.lbc.offre.inconnu": "Offer: status not recognised, answer on Leboncoin",
-  "agir.lbc.offre.sansMontant": "Offer received: amount not read, answer on Leboncoin"
+  "agir.lbc.offre.sansMontant": "Offer received: amount not read, answer on Leboncoin",
+  "beau.file": "Queued",
+  "beau.attend": "Not sent yet",
+  "beau.pris": "Sending…",
+  "beau.envoye": "Sent",
+  "beau.echec": "Failed",
+  "beau.reessayer": "Retry",
+  "beau.doute": "Not sure · check before retrying",
+  "beau.perime": "Not sent within 24 h",
+  "beau.annule": "Cancelled",
+  "beau.passu": "Status not read",
+  "beau.offre.acceptee": "Offer accepted · {prix}",
+  "beau.offre.refusee": "Declined",
+  "beau.contre.envoyee": "Counter-offer sent · {prix}",
+  "beau.offre.envoyee": "Offer sent · {prix}",
+  "beau.offre.acceptation": "Accepting…",
+  "beau.offre.refus": "Declining…",
+  "beau.envoi.aria": "Your message, {etat}"
 };
