@@ -197,6 +197,8 @@ export default {
   "accueil.offres.sansAbonnement": "Without a subscription (trial over or cancelled), your data stays: VRM opens as a preview — the start of each list, the rest blurred, no actions. Nothing is deleted.",
   // (20 nov., affichage instantané) La mention de la copie d’un écran, peinte AVANT l’app (src/CopieEcran.jsx).
   "natif.copie.misAJour": "Updated {age}",
+  "natif.copie.vuA": "Seen at {heure}",
+  "fraicheur.verification": "Checking your data",
   "natif.copie.relecture": "Refreshing, one moment",
   "natif.copie.instant": "just now",
   "natif.copie.minutes": {"one": "{n} min ago", "other": "{n} min ago"},

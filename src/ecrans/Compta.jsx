@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { PlaceRetenue } from '../PlaceRetenue.jsx';
 import { useEnPreparation } from '../preparations.js';   // (24 nov., livrable-2) « Pas encore calculé » seulement quand c'est vrai
 import { LigneDatesVersement } from '../composants/LigneDatesVersement.jsx';   // (15 nov., 5.390) « Dates de versement : l’extension les récupère », aucun geste
 import '../natif/ecrans/argent-pont.css';   // (20 nov., lot argent-natif) titres des cartes d'avant au style §2 bis
@@ -3985,7 +3986,10 @@ const dateArgentCourte = (t) => new Date(t).toLocaleDateString('fr-FR', { day: '
 function AVenirArgent({ liveStats }) {
   const liveCoque = React.useContext(LiveStatsCarte);
   const L = liveStats || liveCoque;
-  return <div className="vrm-a-venir-hote vrm-a-venir-argent vg-a-venir-hote"><AVenirVerre A={L && L.aVenir}/></div>;
+  // (1er déc., chargement sans écran vide) La carte arrivait après l'écran et poussait l'URSSAF et la suite (CLS 0,06 à 0,18) :
+  // sa place de la dernière fois est tenue pendant la lecture (src/PlaceRetenue.jsx).
+  const A = L && L.aVenir;
+  return <div className="vrm-a-venir-hote vrm-a-venir-argent vg-a-venir-hote"><PlaceRetenue nom="avenir-argent" enLecture={!A || !!A.enCours}><AVenirVerre A={A}/></PlaceRetenue></div>;
 }
 // (15 nov., maquette « Verre dépoli » validée par Julien) L'ARGENT À VENIR SUR ARGENT : le total, la barre PAR ÉTAPE
 // (une part par étape, à la proportion de son montant : ambre = à envoyer, un geste ; encre = en route ; ardoise =
