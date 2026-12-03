@@ -96,7 +96,8 @@ export default function CapteNotif({ feuilleOuverte = () => false, abonnerFeuill
   const evtsRef = React.useRef(evts); evtsRef.current = evts;
   const ouvertRef = React.useRef(ouvert); ouvertRef.current = ouvert;
 
-  // (Un élément retiré de la page ne rend pas son « blur » : la pause tombe à la fermeture.)
+  // (Un élément retiré de la page ne rend pas son « blur » : la pause tombe à la fermeture. Seul le focus au CLAVIER arrête le
+  // temps : un toucher ou un clic donne aussi le focus, et la carte touchée disparaît — la pause serait restée posée.)
   const fermer = React.useCallback((raison, sens) => {
     clearTimeout(minuteur.current); pause.current = false;
     if (raison) try { document.documentElement.setAttribute('data-capte-fin', raison); } catch (_) {}
@@ -106,7 +107,9 @@ export default function CapteNotif({ feuilleOuverte = () => false, abonnerFeuill
   }, []);
   const minuter = React.useCallback(() => {
     clearTimeout(minuteur.current);
-    minuteur.current = setTimeout(function fin() { if (pause.current || ouvertRef.current) { minuteur.current = setTimeout(fin, 800); return; } fermer('seul'); }, DUREE);
+    const debut = Date.now();
+    // Déplié, il reste le temps de lire (12 s sans geste), puis se range seul lui aussi.
+    minuteur.current = setTimeout(function fin() { if (pause.current || (ouvertRef.current && Date.now() - debut < 2 * DUREE)) { minuteur.current = setTimeout(fin, 800); return; } fermer('seul'); }, DUREE);
   }, [fermer]);
 
   const montrer = React.useCallback(async () => {
@@ -234,7 +237,7 @@ export default function CapteNotif({ feuilleOuverte = () => false, abonnerFeuill
   const plusieurs = evts.length > 1;
   const ouvrir = (e) => {
     if (sansClic.current) return;
-    if (plusieurs && !ouvert) { setOuvert(true); return; }
+    if (plusieurs && !ouvert) { setOuvert(true); minuter(); return; }
     const q = e.id ? lienDe(e) : ecranCapte({ lot: e.lot, p: e.p, n: e.n || {} });
     fermer('voir'); aller(q);
   };
@@ -266,12 +269,12 @@ export default function CapteNotif({ feuilleOuverte = () => false, abonnerFeuill
       {...Object.fromEntries(Object.entries(n).map(([s, v]) => ['data-capte-' + s, String(v)]))}
       onPointerEnter={(e) => { if (e.pointerType === 'mouse') pause.current = true; }} onPointerLeave={(e) => { if (e.pointerType === 'mouse' && !glisse.current) pause.current = false; }}
       onPointerDown={surBas} onPointerMove={surMouv} onPointerUp={surHaut} onPointerCancel={surHaut}
-      onFocus={() => { pause.current = true; }} onBlur={() => { pause.current = false; }}>
+      onFocus={(e) => { let clavier = false; try { clavier = e.target.matches(':focus-visible'); } catch (_) {} if (clavier) pause.current = true; }} onBlur={() => { pause.current = false; }}>
       {plusieurs && ouvert ? <div className="vrm-capte-voile" aria-hidden="true" onClick={() => { setOuvert(false); minuter(); }}/> : null}
       {plusieurs && ouvert ? (
         <div className="vrm-capte-tete">
           <span className="vrm-capte-tete-t">{tr('capte.arrivee.entete', { n: evts.length })}</span>
-          <button type="button" className="vrm-capte-replier" data-capte-replier="" aria-expanded="true" onClick={() => { setOuvert(false); minuter(); }}>{tr('capte.replier')}</button>
+          <button type="button" className="vrm-capte-replier" data-capte-replier="" aria-expanded="true" onClick={() => { pause.current = false; setOuvert(false); minuter(); }}>{tr('capte.replier')}</button>
         </div>
       ) : null}
       <div className="vrm-capte-pile">

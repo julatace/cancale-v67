@@ -132,13 +132,19 @@ const etat = (pg) => pg.evaluate(() => {
       dit(a.lectures === avant && !a.toast, `${T} D2 : un signal « ventes » ne lit pas le journal`, JSON.stringify({ l: a.lectures, avant }));
       await t.pg.evaluate(() => window.__signal('capte'));
       await t.pg.waitForTimeout(4200);
-      a = await etat(t.pg);
       await t.pg.screenshot({ path: path.join(SHOTS, `direct-${W}-${scheme}.png`) });
-      dit(!!a.toast && !a.feuille, `${T} D1 : VRM visible ⇒ le toast d’une ligne, pas de feuille`, JSON.stringify(a));
+      // (3 déc., popups-beaux) Plusieurs nouveautés s'empilent : un toucher les déplie, une carte chacune (les deux comptes).
+      await t.pg.click('[data-capte-deplier]', { timeout: 3000 }).catch(() => {});
+      await t.pg.waitForTimeout(400);
+      a = await etat(t.pg);
+      dit(!!a.toast && !a.feuille, `${T} D1 : VRM visible ⇒ le toast, pas de feuille`, JSON.stringify(a));
       dit(!!a.toast && a.toast.ventes === '1' && a.toast.messages === '1' && a.toast.offres === '1' && /shop_sophie/.test(a.toast.texte) && /shop_julie/.test(a.toast.texte), `${T} D1 : il dit TOUT ce qui vient d’être capté, les deux comptes nommés (une vente vue par deux Chrome = 1)`, JSON.stringify(a.toast));
       dit(Number(a.vu) >= tNeuf, `${T} D1 : le marqueur « vu » avance (rien de redit à l’arrivée suivante)`, JSON.stringify({ vu: a.vu, tNeuf }));
       dit(!a.debord, `${T} D5 : rien ne déborde`);
       // Le même signal rejoué : rien de neuf ⇒ aucune feuille.
+      await t.pg.click('[data-capte-replier]', { timeout: 3000 }).catch(() => {});
+      // (La souris restée sur le toast le retient, comme un survol : on l'écarte, le temps reprend.)
+      await t.pg.mouse.move(W / 2, Hh - 150).catch(() => {});
       await t.pg.waitForTimeout(6500);
       await t.pg.evaluate(() => window.__signal('capte'));
       await t.pg.waitForTimeout(3800);

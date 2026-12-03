@@ -176,7 +176,7 @@ function interdite([k, v, ou]) {
       await pg.waitForTimeout(900);
       await calme(pg);
       let a = await lire(pg);
-      await pg.screenshot({ path: path.join(SHOTS, `toast-vente-${W}-${scheme}.png`), clip: { x: 0, y: 0, width: W, height: Math.min(H, 240) } });
+      await pg.screenshot({ path: path.join(SHOTS, `toast-vente-${W}-${scheme}.png`) });   // l'écran entier : le toast d'avant était en bas
       const c = a.cartes[0] || {};
       dit(a.vis && c.vignette && c.photo === 'ok', `${T} P1 : la carte porte la miniature de CETTE vente (photo chargée)`, JSON.stringify(c));
       dit(/Nike Air Max 90 blanche 42/.test(c.titre), `${T} P1 : le titre de la paire`, c.titre);
