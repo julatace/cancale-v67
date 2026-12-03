@@ -20,7 +20,10 @@ fait. Le plus en bas là sur le téléphone, on dirait il a été rajouté un pe
 - **Une pièce de la barre** (`src/natif/natif.css`) : un socle creusé de 48 px (matière de la barre, ombre intérieure) reçoit le
   disque ; plus d'ombre portée qui le faisait flotter. Au toucher : le socle et le disque s'enfoncent (140 ms), le « + » fait un
   quart de tour (sauf mouvement réduit).
-- Bancs portés sur la règle : `barre-achats` A10 et `preparer-photos` B (ils exigeaient « 5 onglets égaux » : ils exigent
+- (3 déc., consigne « tout minimaliste ») le socle n'est qu'un filet d'un demi-point, plus d'ombre ; la frise est posée sur la
+  page sans carte, trait d'un point, rythme de 8, noms d'étape 12/16 ; l'aperçu en 16 px de marge, prix 24, titre 16. Aucun jeton
+  partagé ni icône touchés (claude/minimal-partout, claude/icones-minimales).
+- Bancs portés sur la règle : `barre-achats` A10, `natif-coque` K1 et `preparer-photos` B (ils exigeaient « 5 onglets égaux » : ils exigent
   maintenant le « + » au milieu et des onglets égaux DE CHAQUE CÔTÉ).
 
 ## 2. Le parcours d'un article en attente
