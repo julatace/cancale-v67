@@ -5,7 +5,7 @@ require('./_porte-banc.cjs');
 //  de la date ». Base INVENTÉE (dépôt public) aux FORMES mesurées le 2 déc. (lecture seule) : `harvest_{uid}_suivi_{tx}.etapes`
 //  [{ at, code, t }] (52 lignes, jusqu'à 23 étapes), `transp_{transporteur}_{n°}.evenements` [{ at, code, libelle, lieu, cp }].
 //  Mesures RENDUES (data-* et nombres) — 1512 et 390, clair et sombre :
-//    O1 chaque onglet annonce N et, choisi, montre N lignes (`data-tt-nombre`) ; « Toutes » = la somme ;
+//    O1 chaque onglet annonce N et, choisi, montre N lignes (`data-tt-nombre`) ; « Toutes » = la somme sans « Annulées » ;
 //    O2 un statut que la règle ne reconnaît pas est dans « À vérifier », dans AUCUN autre onglet ;
 //    O3 « À retirer » : rangé par point (intertitres) ; le code de retrait sur chaque ligne (« — » quand il n'est pas lu),
 //       la colonne « Code de retrait » juste avant « Commandé le » ;
@@ -14,6 +14,8 @@ require('./_porte-banc.cjs');
 //    O6 la fenêtre « Suivi du colis » : la frise montre les événements rangés (deux sources), du plus récent au plus ancien ;
 //       un achat sans frise dit « — » et « Pourquoi ? » ;
 //    O7 tél. : des cartes, les onglets défilent à l'horizontale, la page jamais ; le code sur la carte.
+//    O8 (2 déc., lot frise-transporteur) le même moment dit par Vinted (à la seconde) et par le transporteur (à la minute) est
+//       montré UNE fois (celui du transporteur, son lieu) ; « Pourquoi ? » nomme les deux sources ; sans n° connu, il le dit.
 //  `BANC_DIST=<dist d'avant>` pour le juger sur l'ancien build (il DOIT rougir) ; `SHOTS=` les captures.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -48,16 +50,21 @@ const A = [
   { k: 'annule', tx: TX + 10, titre: 'Jordan banc 43', prix: '80.0', status: 'Commande annulée', tus: 'failed', j: 12 },
   { k: 'inconnu', tx: TX + 11, titre: 'Mystère banc 41', prix: '30.0', status: 'Zorglub statut neuf', tus: 'waiting', j: 3 },
 ];
+const MINUTE_TRI = Math.floor((NOW - 20 * H) / 60000) * 60000;
 const ETAPES_ROUTE = [
   { t: 'Ton colis vient de partir du centre de tri', at: iso(-6 * H), code: 'left_depot' },
-  { t: 'Ton colis est dans un centre de tri', at: iso(-20 * H), code: 'in_depot' },
+  // (2 déc., lot frise-transporteur) le MÊME moment que l'événement du transporteur « Colis en cours de tri » : Mondial Relay
+  // date à la minute, Vinted à la seconde (153 étapes sur 233 mesurées à moins d'une minute) ⇒ UN seul événement montré.
+  { t: 'Ton colis est dans un centre de tri', at: new Date(MINUTE_TRI + 41000).toISOString(), code: 'in_depot' },
   { t: 'Expédié', at: iso(-40 * H), code: 'shipped' },
   { t: 'Bordereau créé par le vendeur', at: iso(-50 * H), code: 'shipment_created' },
 ];
 const EVS_ROUTE = [
   { at: iso(-3 * H), code: '', libelle: 'Colis en cours d’acheminement', lieu: 'AGENCE DEMO', cp: '99002' },
+  { at: new Date(MINUTE_TRI).toISOString(), code: '', libelle: 'Colis en cours de tri', lieu: 'HUB DEMO', cp: '99008' },
   { at: iso(-30 * H), code: '', libelle: 'Colis pris en charge', lieu: 'RELAIS DEPART', cp: '99009' },
 ];
+const COMMUNS_ROUTE = 1;
 function baseKops() {
   const b = base();
   const uid = b.accounts[0].vinted_user_id;
@@ -115,7 +122,9 @@ const ATTENDU = { preparation: ['paye'], livraison: ['route'], retirer: ['p1', '
       }
       const t0 = parOnglet.toutes;
       dit(!!t0 && ONGLETS.every((o) => !parOnglet[o] || parOnglet[o].nombre === t0.n[o]), 'O1 chaque onglet montre le nombre qu’il annonce', Object.fromEntries(ONGLETS.map((o) => [o, parOnglet[o] ? [t0 && t0.n[o], parOnglet[o].nombre] : null])));
-      dit(!!t0 && t0.n.toutes === ONGLETS.reduce((s, o) => s + (t0.n[o] || 0), 0) && t0.nombre === t0.n.toutes, `O1 « Toutes » (${t0 && t0.n.toutes}) = la somme des onglets = les lignes montrées`, t0 && t0.n);
+      // (2 déc., main-vert) « Toutes » = la somme des onglets SAUF « Annulées » (Julien, 17 nov. : « je veux pas voir les achats annulés
+      // sauf si je les sélectionne ») ; l'annulé est sous « Annulées » (compté), jamais sous « Toutes ».
+      dit(!!t0 && t0.n.toutes === ONGLETS.filter((o) => o !== 'annulees').reduce((s, o) => s + (t0.n[o] || 0), 0) && t0.nombre === t0.n.toutes && (t0.n.annulees || 0) >= 1, `O1 « Toutes » (${t0 && t0.n.toutes}) = la somme des onglets sans « Annulées » = les lignes montrées`, t0 && t0.n);
       const bien = ONGLETS.every((o) => parOnglet[o] && ATTENDU[o].every((k) => parOnglet[o].nos.includes(tx(k))) && parOnglet[o].nos.every((x) => ATTENDU[o].map(tx).includes(x)));
       dit(bien, 'O1 chaque achat inventé est dans SON onglet et dans aucun autre', Object.fromEntries(ONGLETS.map((o) => [o, parOnglet[o] && parOnglet[o].nos.map((x) => (A.find((a) => String(a.tx) === x) || {}).k)])));
       const ailleurs = ONGLETS.filter((o) => o !== 'averifier' && parOnglet[o] && parOnglet[o].nos.includes(tx('inconnu')));
@@ -162,8 +171,14 @@ const ATTENDU = { preparation: ['paye'], livraison: ['route'], retirer: ['p1', '
       await pg.waitForTimeout(500);
       const F = await pg.evaluate(() => { const ms = [...document.querySelectorAll('[data-ak-suivi] [data-ak-ev-ms]')].map((e) => Number(e.getAttribute('data-ak-ev-ms')));
         const src = [...document.querySelectorAll('[data-ak-suivi] [data-ak-ev]')].map((e) => e.getAttribute('data-ak-ev'));
-        return { ms, src, n: ms.length, desc: ms.every((x, i) => i === 0 || ms[i - 1] >= x), suivre: (document.querySelector('[data-ak-suivi] [data-ak-suivre]') || { getAttribute: () => '' }).getAttribute('href') }; });
-      dit(fr && F.n === ETAPES_ROUTE.length + EVS_ROUTE.length && F.desc && F.src.includes('vinted') && F.src.includes('transporteur'), `O6 la frise : ${F.n} événements rangés, du plus récent au plus ancien, deux sources`, F);
+        const deux = [...document.querySelectorAll('[data-ak-suivi] [data-ak-ev-sources="transporteur vinted"]')].map((e) => ({ ms: Number(e.getAttribute('data-ak-ev-ms')), texte: e.textContent }));
+        const pq = document.querySelector('[data-ak-suivi] [data-ak-pourquoi="sources"]');
+        return { ms, src, deux, n: ms.length, desc: ms.every((x, i) => i === 0 || ms[i - 1] >= x), suivre: (document.querySelector('[data-ak-suivi] [data-ak-suivre]') || { getAttribute: () => '' }).getAttribute('href'),
+          pq: pq ? { sources: pq.getAttribute('data-ak-sources'), communs: pq.getAttribute('data-ak-communs'), texte: (pq.querySelector('.n-pourquoi-texte') || pq).textContent } : null }; });
+      dit(fr && F.n === ETAPES_ROUTE.length + EVS_ROUTE.length - COMMUNS_ROUTE && F.desc && F.src.includes('vinted') && F.src.includes('transporteur'), `O6 la frise : ${F.n} événements, du plus récent au plus ancien, deux sources, le moment commun une fois`, F);
+      // (2 déc., lot frise-transporteur) le moment dit par les deux témoins : UN événement, celui du transporteur (son lieu), marqué des deux
+      dit(F.deux.length === COMMUNS_ROUTE && F.deux[0].ms === MINUTE_TRI && /HUB DEMO/.test(F.deux[0].texte) && !F.ms.includes(MINUTE_TRI + 41000), 'O8 le même moment (Vinted à la seconde, transporteur à la minute) montré une seule fois, avec le lieu du transporteur', F.deux);
+      dit(F.pq && F.pq.sources === 'les2' && F.pq.communs === String(COMMUNS_ROUTE) && /Vinted/.test(F.pq.texte) && /Mondial Relay/.test(F.pq.texte), '« Pourquoi ? » dit les deux sources (Vinted, Mondial Relay) et le moment commun', F.pq);
       dit(/88530004/.test(F.suivre || ''), 'O6 « Suivre » ouvre le suivi public du transporteur', F.suivre);
       await pg.screenshot({ path: path.join(SHOTS, `suivi-${W}-${th}.png`) });
       await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
@@ -171,7 +186,9 @@ const ATTENDU = { preparation: ['paye'], livraison: ['route'], retirer: ['p1', '
       await pg.click('[data-ak-onglet="preparation"]'); await pg.waitForTimeout(400);
       await pg.click(`[data-tt-ligne="${tx('paye')}"] [data-ak-geste="suivi"]`).catch(() => {});
       const vide = await attendre(pg, () => !!document.querySelector('[data-ak-suivi] [data-ak-frise="vide"] [data-ak-pourquoi], [data-ak-suivi] [data-ak-frise="vide"] details, [data-ak-suivi] [data-ak-frise="vide"]'), 10000);
-      const V = await pg.evaluate(() => ({ evs: document.querySelectorAll('[data-ak-suivi] [data-ak-ev-ms]').length, tirets: [...document.querySelectorAll('[data-ak-suivi] [data-ak-ev-connu="0"] .ak-ev-quand')].map((e) => e.textContent) }));
+      const V = await pg.evaluate(() => ({ evs: document.querySelectorAll('[data-ak-suivi] [data-ak-ev-ms]').length, tirets: [...document.querySelectorAll('[data-ak-suivi] [data-ak-ev-connu="0"] .ak-ev-quand')].map((e) => e.textContent),
+        sources: (document.querySelector('[data-ak-suivi] [data-ak-frise="vide"] [data-ak-pourquoi]') || { getAttribute: () => '' }).getAttribute('data-ak-sources') }));
+      dit(V.sources === 'sans-numero', 'O8 sans n° de suivi connu, « Pourquoi ? » le dit (le transporteur se lit avec ce n°)', V);
       dit(vide && V.evs === 0 && V.tirets.length >= 1 && V.tirets.every((t) => t === '—'), `O6 sans frise rangée : aucun événement inventé, « — » (${V.tirets.length})`, V);
       await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
 

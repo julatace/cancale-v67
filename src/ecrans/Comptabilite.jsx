@@ -656,7 +656,8 @@ import { statutAchatRelier, statutVenteRelier, statutAnnonceVinted, statutArticl
 import { poserPrixMiniLigne, cleMarqueVendeur } from '../App.jsx';
 // (1er déc., republier-main) Republier à la main sans extension : ordre, suppression différée, identité par la marque à clé.
 import { idsMarquePris, peutSupprimer, demandeSuppression, liensParMarque, suivisAvecMarques, compteDestination } from '../republierMain.js';
-import { nouvelId as nouvelIdMarque } from '../enAttente/filigraneCle.js';
+// (2 déc., main-vert) filigraneCle.js (#1619) se charge au moment de tirer un identifiant (budget de vitesse : Ma journée et Ventes
+// le téléchargeaient à l'ouverture) — la même fonction, l'écriture partait déjà au tour suivant (setTimeout).
 import { deposerSuppressionDifferee } from '../agir/porte.js';
 import { bleamDe as bleamDeAuto } from '../reglagesAutoLigne.js';
 // ⟦← App.jsx #39⟧
@@ -21408,6 +21409,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const choisirPapier = (f) => {
     const c = choixPapier; setChoixPapier(null);
     choisirImprimante(f);
+    // (2 déc., lot bordereau-format) Le papier changé DEPUIS l'aperçu : la même sélection, recomposée sur le nouveau papier,
+    // l'aperçu rouvert (il montre exactement la feuille qui sortira).
+    if (c && c.apercu) { const ch = c.apercu.choisies || []; lancerImpression(new Set(ch.filter((l) => !String(l.cle).startsWith('r:')).map((l) => l.cle)), imprMode(f), c.apercu.tampons || tamponsPerso, { retours: new Set(ch.filter((l) => String(l.cle).startsWith('r:')).map((l) => l.cle)) }); return; }
     if (c && c.puis) lancerImpression(c.puis.length ? new Set(c.puis) : null, imprMode(f), tamponsPerso, { retours: Array.isArray(c.retours) ? new Set(c.retours) : null });
   };
   imprimerLotRef.current = imprimerLot;
@@ -30549,9 +30553,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               <button type="button" className="vrm-impr-lien" data-impr-format={formatLot} aria-label={tr('impr.formatAria', { format: tr(`impr.format.${formatLot}`) })} disabled={!!imprBusy} onClick={() => setChoixPapier({ puis: null })}>{tr(`impr.format.${formatLot}`)}<span aria-hidden="true"> ▾</span></button>
               <button type="button" className="vrm-impr-lien" data-lot-ouvrir="1" data-impr-autres={resLot.autres} disabled={!!imprBusy || batchBusy} onClick={ouvrirLot}>{resLot.autres > 0 ? tr('impr.choisirAutres', { n: resLot.autres }) : tr('impr.choisir')}</button>
             </div> : null}
-            {choixPapier ? <ChoixPapier Feuille={SheetShell} valeur={formatRetenu(load('vrm_imprimante', null)) ? formatLot : null} puisImprimer={!!choixPapier.puis} onChoisir={choisirPapier} onFermer={() => setChoixPapier(null)}/> : null}
+            {choixPapier ? <ChoixPapier Feuille={SheetShell} valeur={formatRetenu(load('vrm_imprimante', null)) ? formatLot : null} puisImprimer={!!choixPapier.puis} onChoisir={choisirPapier} onFermer={() => { const c = choixPapier; setChoixPapier(null); if (c && c.apercu) setApercuImpr(c.apercu); }}/> : null}
             {apercuImpr ? <ApercuAvantImpression onMonte={libererBoutonsImprime} Feuille={SheetShell} Bouton={Bouton} etat={apercuImpr} entree={prepsRef.current.get(apercuImpr.sig) || null} dessiner={dessinerPdf} occupe={!!imprBusy} progression={progresRef.current.get(apercuImpr.sig) || null}
-              onPoser={poserApercu} onOrigine={origineApercu} onTous={(v) => setApercuImpr((x) => (x ? { ...x, tous: v } : x))} onImprimer={imprimerApercu} onFermer={() => setApercuImpr(null)}/> : null}
+              onPoser={poserApercu} onOrigine={origineApercu} onTous={(v) => setApercuImpr((x) => (x ? { ...x, tous: v } : x))} onImprimer={imprimerApercu} onFermer={() => setApercuImpr(null)}
+              onPapier={() => { const a = apercuRef.current; if (!a || imprBusy) return; setApercuImpr(null); setChoixPapier({ puis: null, apercu: a }); }}/> : null}
             {imprEtat ? <FeuilleImpression Feuille={SheetShell} Bouton={Bouton} etat={imprEtat} dessiner={dessinerPdf} occupe={!!imprBusy}
               pretManque={!!(imprEtat.manque && imprEtat.manque.size && pretPour(sigManque(imprEtat, imprEtat.manque)))}
               pretUn={!!(imprEtat.corrige && imprEtat.tamponCorrige && pretPour(sigUn(imprEtat, imprEtat.corrige, imprEtat.tamponCorrige)))}
@@ -33698,7 +33703,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // un neuf tiré une fois pour cette ouverture, jamais l'un de ceux déjà donnés aux dossiers ou aux suivis).
         const cleM = (()=>{ try { return cleMarqueVendeur(); } catch (_) { return null; } })();
         const idM = s && s.marqueId ? Number(s.marqueId) : (repubMarqueNeuve && repubMarqueNeuve.id === String(paire.id) ? repubMarqueNeuve.mid : null);
-        if (!idM && !(repubMarqueNeuve && repubMarqueNeuve.id === String(paire.id))) { const mid = nouvelIdMarque(idsMarquePris({ fiches: load('vrm_fiches_neuves', {}) || {}, suivis: repubMain })); setTimeout(()=>setRepubMarqueNeuve({ id:String(paire.id), mid: mid || null }), 0); }
+        if (!idM && !(repubMarqueNeuve && repubMarqueNeuve.id === String(paire.id))) { const pris = idsMarquePris({ fiches: load('vrm_fiches_neuves', {}) || {}, suivis: repubMain }); const idP = String(paire.id); import('../enAttente/filigraneCle.js').then(({ nouvelId }) => setRepubMarqueNeuve({ id:idP, mid: nouvelId(pris) || null }), () => setRepubMarqueNeuve({ id:idP, mid:null })); }
         const marqueM = cleM && idM ? { cle: cleM, id: idM } : (cleM === null || (repubMarqueNeuve && repubMarqueNeuve.id === String(paire.id) && !repubMarqueNeuve.mid) ? 'manque' : null);
         const comptesM = (accounts||[]).filter(a=>a && /^\d{1,15}$/.test(String(a.vinted_user_id||''))).map(a=>({ uid:String(a.vinted_user_id), nom:accNameOf(a), domain:a.domain||'www.vinted.fr' }));
         const base0 = { uid:paire.uid, num:paire.numero||'', titre:paire.titre||'', domain:paire.domain, ...marque };

@@ -35,4 +35,11 @@ export default {
   "ak.etape.point": "Au point relais",
   "ak.frise.completer": "Les étapes datées arrivent quand tu ouvres la commande sur Vinted (« Suivre le colis ») : l’extension range ce que la page reçoit. Rien n’est inventé.",
   "ak.frise.passu": "La base n’a pas répondu : rafraîchis dans un instant.",
+  "ak.frise.leTransporteur": "le transporteur",
+  "ak.frise.sources.les2": "Deux témoins : Vinted (« Suivre le colis », lu le {v}) et {transporteur} (son suivi public, lu par VRM avec le n° de suivi le {t}).",
+  "ak.frise.sources.transporteur": "Ces étapes viennent de {transporteur} : son suivi public, lu par VRM avec le n° de suivi le {t}.",
+  "ak.frise.sources.vinted": "Ces étapes viennent de Vinted (« Suivre le colis », lu le {v}).",
+  "ak.frise.sources.communs": "{n} moment(s) dit(s) par les deux ne sont montrés qu’une fois.",
+  "ak.frise.sources.transpPasLu": "Le suivi du transporteur n’est pas lu pour ce n° (transporteur que VRM ne lit pas, ou pas encore lu).",
+  "ak.frise.sansNumero": "VRM ne connaît pas encore le n° de suivi : il vient de Vinted (« Suivre le colis »). Le transporteur se lit ensuite tout seul, avec ce n°.",
 };

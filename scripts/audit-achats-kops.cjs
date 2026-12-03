@@ -21,13 +21,14 @@ const lire = (p) => { try { return fs.readFileSync(path.join(RACINE, p), 'utf8')
 
 const MUTATIONS = {
   'pas-su-ailleurs': { 'src/achatsKops.js': [["  if (etape && etape.inconnu) return 'averifier';\n", '']] },
-  'compte-faux': { 'src/achatsKops.js': [['c[o] += 1; c.toutes += 1;', 'c[o] += 1; c.toutes += 2;']] },
+  'compte-faux': { 'src/achatsKops.js': [['c[o] += 1; if (!HORS_TOUTES.has(o)) c.toutes += 1;', 'c[o] += 1; if (!HORS_TOUTES.has(o)) c.toutes += 2;']] },
+  'annules-dans-toutes': { 'src/achatsKops.js': [["const HORS_TOUTES = new Set(['annulees']);", 'const HORS_TOUTES = new Set([]);']] },
   'valider-terminees': { 'src/achatsKops.js': [["? 'terminees' : 'valider'", "? 'terminees' : 'terminees'"]] },
   'estimee-depasse': { 'src/achatsKops.js': [["return j < 0 ? { estimee: true, passee: true, jour: e.jour } : { jours: j, estimee: true, jour: e.jour };", "return j < 0 ? { estimee: true, depasse: true, sure: true, jour: e.jour } : { jours: j, estimee: true, jour: e.jour };"]] },
   'lue-jamais-depasse': { 'src/achatsKops.js': [['depasse: j < 0, jour: limite', 'depasse: false, jour: limite']] },
   'frise-ordre': { 'src/achatsKops.js': [['return out.sort((a, b) => b.ms - a.ms ||', 'return out.sort((a, b) => a.ms - b.ms ||']] },
-  'frise-sans-date': { 'src/achatsKops.js': [['const ms = msDe(e.at); if (ms == null) return;', 'const ms = msDe(e.at) ?? Date.now();']] },
-  'frise-doublon': { 'src/achatsKops.js': [['if (vus.has(cle)) return; vus.add(cle);', 'vus.add(cle);']] },
+  'frise-sans-date': { 'src/achatsKops.js': [['const ms = msDe(e.at); if (ms == null) continue;', 'const ms = msDe(e.at) ?? Date.now();']] },
+  'frise-doublon': { 'src/achatsKops.js': [['if (vus.has(cle)) continue; vus.add(cle);', 'vus.add(cle);']] },
   'liste-autre': { 'src/natif/ecrans/AchatsTableau.jsx': [['lignesDeLOnglet(rangees, onglet)', 'rangees']] },
 };
 
@@ -56,9 +57,13 @@ async function controles(mut = {}) {
     { cle: 'x', statut: 'paye', etape: { step: 1, inconnu: true } },
   ];
   const lignes = () => L.map((l) => ({ ...l, onglet: k.ongletAchat({ statut: l.statut, etape: l.etape || { step: 1 }, statutVinted: l.statutVinted || '', tus: l.tus || '' }) }));
-  essai('O1 chaque compteur = la liste de son onglet ; « Toutes » = la somme', () => {
+  // (2 déc., main-vert) « Toutes » = la somme des onglets SAUF « Annulées » (Julien, 17 nov. : « je veux pas voir les achats
+  // annulés sauf si je les sélectionne ») ; l'annulé est sous « Annulées » et nulle part ailleurs, compté.
+  essai('O1 chaque compteur = la liste de son onglet ; « Toutes » = la somme, sans les annulés', () => {
     const ls = lignes(); const c = k.compterOnglets(ls);
-    return k.ONGLETS_ACHAT.every((o) => k.lignesDeLOnglet(ls, o).length === c[o]) && c.toutes === ls.length && c.toutes === k.ONGLETS_ACHAT.filter((o) => o !== 'toutes').reduce((s, o) => s + c[o], 0);
+    return k.ONGLETS_ACHAT.every((o) => k.lignesDeLOnglet(ls, o).length === c[o]) && c.toutes === ls.length - 1 && c.annulees === 1
+      && c.toutes === k.ONGLETS_ACHAT.filter((o) => o !== 'toutes' && o !== 'annulees').reduce((s, o) => s + c[o], 0)
+      && !k.lignesDeLOnglet(ls, 'toutes').some((l) => l.cle === 'j') && k.lignesDeLOnglet(ls, 'annulees').map((l) => l.cle).join() === 'j';
   });
   essai('O2 le statut inconnu est dans « À vérifier » seulement', () => {
     const ls = lignes(); return k.ONGLETS_ACHAT.filter((o) => o !== 'toutes' && k.lignesDeLOnglet(ls, o).some((l) => l.cle === 'x')).join() === 'averifier';

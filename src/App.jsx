@@ -67,7 +67,10 @@ import ConfortCoque from './ConfortCoque.jsx';
 import CapteNotif from './capteNotif/CapteNotif.jsx';   // (14 nov., ext. 5.377) « L'extension a capté » — le toast
 import { brancherExtensionCapte } from './capteNotif/regle.js';   // (14 nov., lots 118, 119, 120, 127) atelier, QR, lien d'aide, code local
 import { QrOrdinateur, ticketDeLAdresse } from './ConnexionQr.jsx';   // (14 nov., lot 119) connexion par QR
-import { VueLienAide, jetonAideDeLAdresse } from './LienAide.jsx';   // (14 nov., lot 120) la page de l'aide
+import { jetonAideDeLAdresse } from './lienAideFond.js';   // (14 nov., lot 120) la page de l'aide — (2 déc., main-vert) le jeton par le fond léger,
+// la page elle-même À LA DEMANDE (src/LienAide.jsx hors du morceau App : budget de vitesse), avec sa propre attente.
+const VueLienAideDiff = lazySur(() => import('./LienAide.jsx').then((m) => ({ default: m.VueLienAide })));
+const VueLienAide = (p) => <Suspense fallback={null}><VueLienAideDiff {...p}/></Suspense>;
 // Lus UNE fois au chargement : le ticket du QR (retiré de la barre d'adresse) et le lien de l'aide.
 const QR_A_APPROUVER = typeof window !== 'undefined' ? ticketDeLAdresse() : '';
 const LIEN_AIDE_JETON = typeof window !== 'undefined' ? jetonAideDeLAdresse() : '';
@@ -1624,7 +1627,9 @@ import "./styles-fiche-paire.css";
 import { CLE_NOUVEAUTES_VUES, CLE_NOUVEAU_FEUILLE } from './nouveautesCle.js';
 import { etapesBienDemarrer, preuveExtensionConnectee, bienDemarrerAMontrer, CLE_BIEN_DEMARRER, DEBUT_BIEN_DEMARRER, reglageMasque as reglageMasqueBD } from './bienDemarrer/regle.js';   // (21 nov., ux-reglages) « Bien démarrer 3/5 »
 import BienDemarrer from './bienDemarrer/BienDemarrer.jsx';
-import CarteParrainage from './parrainage/CarteParrainage.jsx';   // (1er déc., lot parrainage-visible) « Invite un vendeur »
+// (1er déc., lot parrainage-visible) « Invite un vendeur » — (2 déc., main-vert) chargée à la demande (budget de vitesse : la carte
+// et parrainage.css hors du morceau App) ; l'attente ne montre rien (la carte arrive à sa place, en bas d'Aujourd'hui).
+const CarteParrainage = lazySur(() => import('./parrainage/CarteParrainage.jsx'));
 import Accompagnement from './bienDemarrer/Accompagnement.jsx';   // (23 nov., lot demarrage-guide) l'accompagnement animé, étape par étape
 // (20 nov., iphone-rapide) LA LISTE « QUOI DE NEUF » HORS DU DÉMARRAGE (src/nouveautes.js, ~20 Ko compressés) : la carte
 // ne se montre qu'une fois le nuage lu (`pret`, plus bas) ; la liste et ses règles arrivent avec le premier rendu du
@@ -1708,7 +1713,7 @@ import { LogoSite as LogoSiteRang } from "./natif/LogoSite.jsx";
 import { EtatSite as EtatSiteSoigne, TeteSite } from "./sites/SiteSoigne.jsx";   // (28 nov.) les pages des sites soignées
 import { PopEvenements } from "./natif/PopEvenements.jsx";
 import OuEstLaPaireHote from "./OuEstLaPaireHote.jsx";
-import { doublonsDe as doublonsOuEst } from "./ouEstLaPaire.js";   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » en très grand
+import { doublonsAvecCle as doublonsOuEst } from "./ouEstDemande.js";   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » en très grand
 // (27 nov., budget-vitesse) GaleriePops : chargée au premier « vrm:galerie-pops » (GaleriePopsCoque, plus bas).
 // (23 nov.) « Voir tous les pop-ups », propriétaire seulement   // (23 nov., Julien : « un beau pop-up ») la carte d'un événement qui arrive, app ouverte   // (21 nov., prio-recherche) le logo du site sur chaque résultat de la recherche
 import { viderNombresAnnonces } from "./plateformes/nombresAnnonces.js";   // (20 nov.) les nombres par site de `FiltreSites` (retiré) ne sont plus lus ici
@@ -1935,7 +1940,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.495.0';
+const EXT_ATTENDUE = '5.501.0';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -2347,7 +2352,7 @@ const extEnRetard = (v) => !!v && cmpVersion(v, EXT_ATTENDUE) < 0;
 // ⚠️ (30 oct., intégration) `transp`, `lbcsupprime` et `lbcstats` arrivent tous
 //    en 5.291.0 : 5.288 (Leboncoin) et 5.290 (colis) étaient des numéros de
 //    branche, jamais servis ; aucune version publiée ne porte ces fonctions.
-const EXT_CAPACITES = { codepage: '5.495.0', lirecloche: '5.490.0', ventesdetail: '5.477.0', versementspage: '5.478.0', marqueaccord: '5.489.0', repubmain: '5.489.0', marquecle: '5.489.0', favorispage: '5.476.0', offreacheteur: '5.474.0', offrespanneau: '5.474.0', aussifile: '5.472.0', contreoffrepage: '5.472.0', lbccontreoffre: '5.472.0', vccontreoffre: '5.472.0', fichevc: '5.471.0', supprimervinted: '5.471.0', serveur: '5.470.0', marquelue: '5.469.0', verroupartage: '5.468.0', vcaccepteroffre: '5.467.0', lbcaccepteroffre: '5.466.0', repubsansrisque: '5.464.0', accepteroffre: '5.463.0', connexionpanneau: '5.460.0', vcfavmessages: '5.459.0', favorisfenetreoffre: '5.453.2', favorisdistance: '5.453.1', favorishumains: '5.453.0', envoisurs: '5.452.0', agirtout: '5.450.1', suiviescrow: '5.450.1', observation: '5.440.3', favorislienapp: '5.440.1', favoriscommande: '5.440.1', reperage: '5.440.0', clocheauto: '5.440.0', messagerieuuid: '5.440.0', fenetrefavoris: '5.440.0', vcmoderation: '5.439.0', prixminipublier: '5.437.0', negointelligente: '5.437.0', formulairerythme: '5.437.0', descriptioncoller: '5.437.0', favorisautobilan: '5.437.0', repubverification: '5.437.0', nuitaussi: '5.437.0', santenote: '5.438.0', precieux: '5.438.0', relancesansachat: '5.438.0', lotauto: '5.438.0', brouillonsauto: '5.438.0', demasquee: '5.438.0', adistance: '5.436.0', sauvegardereglages: '5.436.0', lbcoffres: '5.436.0', retoursautres: '5.436.0', noteacheteur: '5.430.0', traductionlocale: '5.430.0', alertemasquee: '5.428.0', courbeannonce: '5.428.0', endirect: '5.428.0', retirerpartout: '5.426.0', relances: '5.425.0', triconversations: '5.425.0', publieraussi: '5.424.0', depotprepare: '5.429.0', ordrephotos: '5.429.0', suiviboost: '5.429.0', depotpanneau: '5.429.0', gardeprix: '5.432.0', prixpartout: '5.432.0', pushcapte: '5.422.0', repubprogramme: '5.422.0', reponsesrapides: '5.421.0', lotfavoris: '5.421.0', relanceoffres: '5.421.0', agentvrm: '5.421.0', modifavantapres: '5.423.0', filevisible: '5.433.0', pauseapres: '5.433.0', reessai: '5.433.0', apprisclic: '5.433.0', retoursuivi: '5.431.0', bordereauxunpdf: '5.420.0', vacancesinterface: '5.420.0', favorisreponses: '5.420.0', santecomptes: '5.420.0', favorisetapes: '5.420.0', ventesfavoris: '5.420.0', relaisprevu: '5.411.0', vcecrireui: '5.412.0', vcfilpanneau: '5.412.0', vcaimespanneau: '5.412.0', panneautelephone: '5.413.0', toutinterface: '5.414.0', connexionsimple: '5.415.0', lbcinterface: '5.416.0', favorisperso2: '5.417.0', favorisenvoi9: '5.419.0', commandeslot: '5.419.0', ongletravail: '5.410.5', marquelu: '5.410.5', repubformulaire: '5.410.3', favorisbleam: '5.410.3', apresvente: '5.410.4', stockauto: '5.410.4', cyclevie: '5.410.4', sauvegardeauto: '5.410.4', dressingplus: '5.410.4', negotranches: '5.410.4', favfiltres: '5.410.4', panneaureste: '5.410.2', imprimerpanneau: '5.410.2', vcdatemise: '5.410.0', baissevc: '5.410.0', lbcinteresses: '5.410.0', lbcecrireinteresses: '5.410.0', repubfidele: '5.410.0', repubverif: '5.410.0', messagesmalins: '5.410.0', panneaucomplet: '5.410.0', lienpanneau: '5.410.0', lbcpubliee: '5.409.0', vcpubliee: '5.409.0', masquercarte: '5.409.0', baisselbc: '5.409.0', contreoffres: '5.409.0', repondrecarte: '5.409.0', publierfiche: '5.409.0', listesvinted: '5.409.0', lbcformulaire: '5.409.0', vcrelu: '5.409.0', captejournal: '5.409.0', etatici: '5.409.0', suivicolis: '5.409.0', comptebloque: '5.409.0', prixattente: '5.409.0', baisseregle: '5.409.0', masquerailleurs: '5.409.0', repubetapes: '5.408.0', repubreprise: '5.408.0', favorisliste2: '5.407.0', actionplein: '5.406.0', carte5: '5.406.0', suivisliste: '5.403.0', fichepublier: '5.400.0', empreinteebay: '5.400.0', vccategorie: '5.399.0', relueoffre: '5.398.0', salutation: '5.398.0', photovrm: '5.393.0', vcaimes: '5.393.0', versementsauto: '5.393.0', memephotosure: '5.393.0', memephoto: '5.384.0', numerotes: '5.382.0', lbccriteres: '5.381.0', relevemois: '5.378.0', popupcapte: '5.377.0', cartelistes: '5.377.0', favoriscoches: '5.377.0', versementconv: '5.376.0', remiseprix: '5.376.0', rechercheachat: '5.376.0', carteliens: '5.376.0', favoriscarte: '5.376.0', bordrelance: '5.376.0', filecaptures: '5.376.0', capturecarte: '5.376.0', importpasse: '5.375.0', vcventeorion: '5.374.0', vcventedate: '5.374.0', favoriattente: '5.372.0', suivinumero: '5.372.0', majdispo: '5.371.0', carte4: '5.371.0', reparer: '5.371.0', rapportext: '5.371.0', fileReseau: '5.371.0', barresfixes: '5.371.0', ecriturehumaine: '5.372.0', variantes: '5.372.0', formevinted: '5.372.0', prudence: '5.372.0', importsites: '5.365.0', empreintes: '5.358.0', resumemois: '5.354.0', verifdepot: '5.353.0', avisnegatif: '5.352.0', moderation: '5.350.0', importdepart: '5.344.0', offrespage: '5.342.0', versementrapide: '5.341.0', journalvacances: '5.340.0', vcprixvente: '5.340.0', avishisto: '5.340.0', infosvinted: '5.339.0', achatvinted: '5.339.0', vacances: '5.338.0', jauge: '5.337.0', journal: '5.337.0', baisseprix: '5.336.0', lbcclair: '5.335.0', cartecadre: '5.332.0', comptepush: '5.331.0', cartecode: '5.330.0', cartesansonglet: '5.329.0', connexioncarte: '5.328.0', appareil: '5.327.0', secoursenvoi: '5.327.0', ventesleger: '5.326.0', lieroauth: '5.325.0', plafondcompte: '5.312.0', freinrepub: '5.311.0', numeroscompte: '5.311.0', republierquestion: '5.310.0', favorisauto: '5.309.0', offresgarde: '5.308.0', transp: '5.291.0', favorisouvrir: '5.225.0', favorisliste: '5.218.0', suivivinted: '5.217.0', favoris: '5.217.0', liaison: '5.171.0', supprimees: '5.165.0', enligne: '5.170.0', codes: '5.45.0', releve: '5.52.0', places: '5.54.0', ebay: '5.55.0', lbctitre: '5.55.4', photoslbc: '5.58.0', photosebay: '5.59.0', commande: '5.129.0', publication: '5.160.0', lbcdate: '5.131.0', versement: '5.133.0', messagerie: '5.135.0', lbcpdf: '5.136.0', lbcmsg: '5.153.0', vestiaire: '5.154.0', preuves: '5.172.0', etatcompte: '5.181.0', lbcfiche: '5.182.0', relais: '5.183.0', lbcpack: '5.185.0', annulee: '5.185.0', confirmer: '5.206.0', retraitnotif: '5.206.0', offresauto: '5.234.0', vcpublier: '5.235.0', vcauto: '5.236.0', vcventes: '5.237.0', vcmessages: '5.238.0', vcachats: '5.239.0', republier: '5.240.0', republiermodif: '5.247.0', recreer: '5.248.0', brouillon: '5.251.0', versbrouillon: '5.253.0', republierbrouillon: '5.254.0', refaire: '5.255.0', republierpage: '5.277.0', republierfile: '5.279.0', favorisperso: '5.281.0', lbcsupprime: '5.291.0', lbcstats: '5.291.0', vcsession: '5.295.0', vcfil: '5.317.0', vcrepondre: '5.295.0', vcfavoris: '5.295.0', relaisdest: '5.295.0', vcfiche: '5.296.0', lbcfil: '5.318.0', lbcrepondre: '5.318.0', vcoffres: '5.319.0', vcoffrerepondre: '5.319.0', avis: '5.319.0', ventesfusion: '5.323.0', releveidentite: '5.323.0', numeroecrit: '5.324.0', numerodescription: '5.334.0', discretion: '5.370.0', repubdepart: '5.368.0', creervinted: '5.367.0', securite: '5.366.0', vcprix: '5.368.0', lbcprix: '5.368.0' };
+const EXT_CAPACITES = { favorispiste: '5.501.0', codepage: '5.495.0', lirecloche: '5.490.0', ventesdetail: '5.477.0', versementspage: '5.478.0', marqueaccord: '5.489.0', repubmain: '5.489.0', marquecle: '5.489.0', favorispage: '5.476.0', offreacheteur: '5.474.0', offrespanneau: '5.474.0', aussifile: '5.472.0', contreoffrepage: '5.472.0', lbccontreoffre: '5.472.0', vccontreoffre: '5.472.0', fichevc: '5.471.0', supprimervinted: '5.471.0', serveur: '5.470.0', marquelue: '5.469.0', verroupartage: '5.468.0', vcaccepteroffre: '5.467.0', lbcaccepteroffre: '5.466.0', repubsansrisque: '5.464.0', accepteroffre: '5.463.0', connexionpanneau: '5.460.0', vcfavmessages: '5.459.0', favorisfenetreoffre: '5.453.2', favorisdistance: '5.453.1', favorishumains: '5.453.0', envoisurs: '5.452.0', agirtout: '5.450.1', suiviescrow: '5.450.1', observation: '5.440.3', favorislienapp: '5.440.1', favoriscommande: '5.440.1', reperage: '5.440.0', clocheauto: '5.440.0', messagerieuuid: '5.440.0', fenetrefavoris: '5.440.0', vcmoderation: '5.439.0', prixminipublier: '5.437.0', negointelligente: '5.437.0', formulairerythme: '5.437.0', descriptioncoller: '5.437.0', favorisautobilan: '5.437.0', repubverification: '5.437.0', nuitaussi: '5.437.0', santenote: '5.438.0', precieux: '5.438.0', relancesansachat: '5.438.0', lotauto: '5.438.0', brouillonsauto: '5.438.0', demasquee: '5.438.0', adistance: '5.436.0', sauvegardereglages: '5.436.0', lbcoffres: '5.436.0', retoursautres: '5.436.0', noteacheteur: '5.430.0', traductionlocale: '5.430.0', alertemasquee: '5.428.0', courbeannonce: '5.428.0', endirect: '5.428.0', retirerpartout: '5.426.0', relances: '5.425.0', triconversations: '5.425.0', publieraussi: '5.424.0', depotprepare: '5.429.0', ordrephotos: '5.429.0', suiviboost: '5.429.0', depotpanneau: '5.429.0', gardeprix: '5.432.0', prixpartout: '5.432.0', pushcapte: '5.422.0', repubprogramme: '5.422.0', reponsesrapides: '5.421.0', lotfavoris: '5.421.0', relanceoffres: '5.421.0', agentvrm: '5.421.0', modifavantapres: '5.423.0', filevisible: '5.433.0', pauseapres: '5.433.0', reessai: '5.433.0', apprisclic: '5.433.0', retoursuivi: '5.431.0', bordereauxunpdf: '5.420.0', vacancesinterface: '5.420.0', favorisreponses: '5.420.0', santecomptes: '5.420.0', favorisetapes: '5.420.0', ventesfavoris: '5.420.0', relaisprevu: '5.411.0', vcecrireui: '5.412.0', vcfilpanneau: '5.412.0', vcaimespanneau: '5.412.0', panneautelephone: '5.413.0', toutinterface: '5.414.0', connexionsimple: '5.415.0', lbcinterface: '5.416.0', favorisperso2: '5.417.0', favorisenvoi9: '5.419.0', commandeslot: '5.419.0', ongletravail: '5.410.5', marquelu: '5.410.5', repubformulaire: '5.410.3', favorisbleam: '5.410.3', apresvente: '5.410.4', stockauto: '5.410.4', cyclevie: '5.410.4', sauvegardeauto: '5.410.4', dressingplus: '5.410.4', negotranches: '5.410.4', favfiltres: '5.410.4', panneaureste: '5.410.2', imprimerpanneau: '5.410.2', vcdatemise: '5.410.0', baissevc: '5.410.0', lbcinteresses: '5.410.0', lbcecrireinteresses: '5.410.0', repubfidele: '5.410.0', repubverif: '5.410.0', messagesmalins: '5.410.0', panneaucomplet: '5.410.0', lienpanneau: '5.410.0', lbcpubliee: '5.409.0', vcpubliee: '5.409.0', masquercarte: '5.409.0', baisselbc: '5.409.0', contreoffres: '5.409.0', repondrecarte: '5.409.0', publierfiche: '5.409.0', listesvinted: '5.409.0', lbcformulaire: '5.409.0', vcrelu: '5.409.0', captejournal: '5.409.0', etatici: '5.409.0', suivicolis: '5.409.0', comptebloque: '5.409.0', prixattente: '5.409.0', baisseregle: '5.409.0', masquerailleurs: '5.409.0', repubetapes: '5.408.0', repubreprise: '5.408.0', favorisliste2: '5.407.0', actionplein: '5.406.0', carte5: '5.406.0', suivisliste: '5.403.0', fichepublier: '5.400.0', empreinteebay: '5.400.0', vccategorie: '5.399.0', relueoffre: '5.398.0', salutation: '5.398.0', photovrm: '5.393.0', vcaimes: '5.393.0', versementsauto: '5.393.0', memephotosure: '5.393.0', memephoto: '5.384.0', numerotes: '5.382.0', lbccriteres: '5.381.0', relevemois: '5.378.0', popupcapte: '5.377.0', cartelistes: '5.377.0', favoriscoches: '5.377.0', versementconv: '5.376.0', remiseprix: '5.376.0', rechercheachat: '5.376.0', carteliens: '5.376.0', favoriscarte: '5.376.0', bordrelance: '5.376.0', filecaptures: '5.376.0', capturecarte: '5.376.0', importpasse: '5.375.0', vcventeorion: '5.374.0', vcventedate: '5.374.0', favoriattente: '5.372.0', suivinumero: '5.372.0', majdispo: '5.371.0', carte4: '5.371.0', reparer: '5.371.0', rapportext: '5.371.0', fileReseau: '5.371.0', barresfixes: '5.371.0', ecriturehumaine: '5.372.0', variantes: '5.372.0', formevinted: '5.372.0', prudence: '5.372.0', importsites: '5.365.0', empreintes: '5.358.0', resumemois: '5.354.0', verifdepot: '5.353.0', avisnegatif: '5.352.0', moderation: '5.350.0', importdepart: '5.344.0', offrespage: '5.342.0', versementrapide: '5.341.0', journalvacances: '5.340.0', vcprixvente: '5.340.0', avishisto: '5.340.0', infosvinted: '5.339.0', achatvinted: '5.339.0', vacances: '5.338.0', jauge: '5.337.0', journal: '5.337.0', baisseprix: '5.336.0', lbcclair: '5.335.0', cartecadre: '5.332.0', comptepush: '5.331.0', cartecode: '5.330.0', cartesansonglet: '5.329.0', connexioncarte: '5.328.0', appareil: '5.327.0', secoursenvoi: '5.327.0', ventesleger: '5.326.0', lieroauth: '5.325.0', plafondcompte: '5.312.0', freinrepub: '5.311.0', numeroscompte: '5.311.0', republierquestion: '5.310.0', favorisauto: '5.309.0', offresgarde: '5.308.0', transp: '5.291.0', favorisouvrir: '5.225.0', favorisliste: '5.218.0', suivivinted: '5.217.0', favoris: '5.217.0', liaison: '5.171.0', supprimees: '5.165.0', enligne: '5.170.0', codes: '5.45.0', releve: '5.52.0', places: '5.54.0', ebay: '5.55.0', lbctitre: '5.55.4', photoslbc: '5.58.0', photosebay: '5.59.0', commande: '5.129.0', publication: '5.160.0', lbcdate: '5.131.0', versement: '5.133.0', messagerie: '5.135.0', lbcpdf: '5.136.0', lbcmsg: '5.153.0', vestiaire: '5.154.0', preuves: '5.172.0', etatcompte: '5.181.0', lbcfiche: '5.182.0', relais: '5.183.0', lbcpack: '5.185.0', annulee: '5.185.0', confirmer: '5.206.0', retraitnotif: '5.206.0', offresauto: '5.234.0', vcpublier: '5.235.0', vcauto: '5.236.0', vcventes: '5.237.0', vcmessages: '5.238.0', vcachats: '5.239.0', republier: '5.240.0', republiermodif: '5.247.0', recreer: '5.248.0', brouillon: '5.251.0', versbrouillon: '5.253.0', republierbrouillon: '5.254.0', refaire: '5.255.0', republierpage: '5.277.0', republierfile: '5.279.0', favorisperso: '5.281.0', lbcsupprime: '5.291.0', lbcstats: '5.291.0', vcsession: '5.295.0', vcfil: '5.317.0', vcrepondre: '5.295.0', vcfavoris: '5.295.0', relaisdest: '5.295.0', vcfiche: '5.296.0', lbcfil: '5.318.0', lbcrepondre: '5.318.0', vcoffres: '5.319.0', vcoffrerepondre: '5.319.0', avis: '5.319.0', ventesfusion: '5.323.0', releveidentite: '5.323.0', numeroecrit: '5.324.0', numerodescription: '5.334.0', discretion: '5.370.0', repubdepart: '5.368.0', creervinted: '5.367.0', securite: '5.366.0', vcprix: '5.368.0', lbcprix: '5.368.0' };
 // Trois états, jamais un seul : pas d'extension ici · en retard · à jour.
 const extSait = (quoi) => {
   if (!vmrExtPresent()) return 'absente';                    // téléphone, autre navigateur
@@ -13857,6 +13862,13 @@ const rendrePremierePage = async (pdf, echelle = TAMPON.echelle) => {
 // `o.place` : une place rapide (`hg`, `hd`, `bg`, `bd`, `haut`, `bas`) — la zone blanche la plus proche de ce
 // coin ; 'auto' (ou rien) : la première zone blanche, comme toujours. Les zones `bloques` restent interdites.
 const varianteTampon = (v, k) => (k && k !== 1 ? { tn: v.tn * k, tt: v.tt * k, l: v.l * k } : v);
+// (2 déc., lot bordereau-format — Julien : un tampon N° « minuscule » sur l'étiquette) IMPRIMANTE CLASSIQUE (A4) : le N° du
+// tampon automatique fait AU MOINS 12 mm de haut une fois imprimé (`TAMPON_LISIBLE.mm`). Helvetica gras : un chiffre fait
+// 0,70 em ⇒ 50 pt ≈ 12,3 mm. Le réglage S/M/L peut l'agrandir, jamais le réduire sous ce plancher. La thermique garde ses
+// tailles (l'étiquette 10×15 est toute la page ; sans place, la fiche de préparation porte le N° en très grand).
+const TAMPON_LISIBLE = { mm: 12, tn: 50 };
+const CARTOUCHES_LISIBLES = [{ tn: 50, tt: 12, l: 340 }, { tn: 50, tt: 11, l: 520 }];
+const varianteLisible = (v, k) => (k && k > 1 ? varianteTampon(v, k) : v);
 // (1er déc., lot apercu-bordereaux) Julien : le tampon posé PAR-DESSUS les consignes du transporteur, illisible. Le
 // tampon automatique ne recouvre plus JAMAIS un texte imprimé. Les passes, dans cet ordre (la première qui trouve gagne) :
 //   ① SUR L'ÉTIQUETTE (`o.cadre`, la partie utile, celle que l'aperçu montre en grand), quand aucune place rapide n'est
@@ -13894,18 +13906,21 @@ const chercherPlaceTampon = async (pdf, bold, reg, numero, titre, rendu = null, 
   // Une page SANS texte lisible (un scan, une image) : l'encre stricte y verrait le grain du papier partout — la règle de
   // toujours seule (< 200).
   const strict = (rendu.boitesTexte || []).length ? TAMPON_STRICT : TAMPON.encre;
+  // (2 déc., lot bordereau-format) `o.lisible` : le N° à 12 mm au moins (imprimante classique) ; `o.versCadre` : hors de
+  // l'étiquette, le blanc le plus proche d'ELLE (la marge de la feuille A4 à côté de l'étiquette), pas le premier venu.
+  const VARS = o.lisible ? CARTOUCHES_LISIBLES : CARTOUCHES;
   const passes = [];
   if (e && !cible && !o.seulementCadre) passes.push({ zone: 'etiquette', encre: strict, hors: horsCadre });
   if (o.seulementCadre) passes.push({ zone: 'etiquette', encre: TAMPON.encre, hors: horsCadre });
   else passes.push({ zone: 'page', encre: strict, hors: [] }, { zone: 'page', encre: TAMPON.encre, hors: [] });
   for (const ps of passes) {
-    for (let v = 0; v < CARTOUCHES.length; v++) {
-      const c = cartoucheTampon(bold, reg, numero, titre, varianteTampon(CARTOUCHES[v], o.k), !!o.retour); if (!c) continue;
+    for (let v = 0; v < VARS.length; v++) {
+      const c = cartoucheTampon(bold, reg, numero, titre, o.lisible ? varianteLisible(VARS[v], o.k) : varianteTampon(VARS[v], o.k), !!o.retour); if (!c) continue;
       const bw = Math.ceil(c.w * s), bh = Math.ceil(c.h * s);
       // Sur l'étiquette : le blanc le plus proche de SON centre (dans son cadre, pas dans la marge de découpe).
-      const vers = cible ? { x: cible[0] * rendu.w, y: cible[1] * rendu.h } : ps.zone === 'etiquette' && e ? { x: (e.x + e.w / 2) * s, y: (e.y + e.h / 2) * s } : null;
+      const vers = cible ? { x: cible[0] * rendu.w, y: cible[1] * rendu.h } : (ps.zone === 'etiquette' || o.versCadre) && e ? { x: (e.x + e.w / 2) * s, y: (e.y + e.h / 2) * s } : null;
       const p = trouverZoneBlanche(rendu.pixels, rendu.w, rendu.h, bw, bh, marge, { bloques: [...bl, ...ps.hors], vers, encre: ps.encre });
-      if (p) return { x: p.x / s, y: p.y / s, c, v, zone: ps.zone };
+      if (p) return { x: p.x / s, y: p.y / s, c, v, zone: ps.zone, lisible: !!o.lisible };
     }
   }
   return null;
@@ -14266,15 +14281,18 @@ const choixTamponValide = (c) => !!c && [c.vx, c.vy, c.vw].every((x) => Number.i
 const echelleMiniTampon = (v) => Math.max(TAMPON_MIN.n / v.tn, TAMPON_MIN.t / v.tt);
 // Le cartouche de la variante `vi` (si le N° ne tient pas dans sa largeur, la
 // largeur est élargie : à la main, la taille se règle ensuite au doigt).
+// (2 déc., lot bordereau-format) `vi` ≥ 10 : une variante LISIBLE (`CARTOUCHES_LISIBLES[vi − 10]`, le N° à 12 mm) — un
+// tampon automatique déplacé au doigt garde ses proportions (et sa taille), il ne retombe pas au petit cartouche.
+const varianteLibre = (vi) => ((vi | 0) >= 10 ? CARTOUCHES_LISIBLES[Math.min(CARTOUCHES_LISIBLES.length - 1, (vi | 0) - 10)] : CARTOUCHES[Math.max(0, Math.min(CARTOUCHES.length - 1, vi | 0))]);
 const cartoucheLibre = (bold, reg, n, t, vi, retour = false) => {
-  const v = CARTOUCHES[Math.max(0, Math.min(CARTOUCHES.length - 1, vi | 0))];
+  const v = varianteLibre(vi);
   return cartoucheTampon(bold, reg, n, t, v, retour) || cartoucheTampon(bold, reg, n, t, { ...v, l: 600 }, retour);
 };
 // Rend { x, y, k, c } (points, page affichée), le cartouche borné à la page.
 const placeLibreTampon = (page, bold, reg, n, t, choix, retour = false) => {
-  const { w: W, h: H } = tailleAffichee(page), vi = Math.max(0, Math.min(CARTOUCHES.length - 1, choix.v | 0));
+  const { w: W, h: H } = tailleAffichee(page), vi = (choix.v | 0) >= 10 ? choix.v | 0 : Math.max(0, Math.min(CARTOUCHES.length - 1, choix.v | 0));
   const c = cartoucheLibre(bold, reg, n, t, vi, retour); if (!c) return null;
-  const kMax = Math.min(W / c.w, H / c.h), kMin = Math.min(echelleMiniTampon(CARTOUCHES[vi]), kMax);
+  const kMax = Math.min(W / c.w, H / c.h), kMin = Math.min(echelleMiniTampon(varianteLibre(vi)), kMax);
   const k = Math.max(kMin, Math.min(kMax, (choix.vw * W) / c.w));
   const x = Math.max(0, Math.min(W - c.w * k, choix.vx * W)), y = Math.max(0, Math.min(H - c.h * k, choix.vy * H));
   return { x, y, k, c };
@@ -14475,7 +14493,7 @@ const tamponnerBordereau = async (PL, pdf, { numero, titre, thermique = false, c
     if (pl) {
       const w = pl.c.w * pl.k, h = pl.c.h * pl.k, p = repousserHorsInterdits({ x: pl.x, y: pl.y, w, h }, interdits, W0, H0);
       if (p) {
-        const place = { x: p.x, y: p.y, w, h };
+        const place = { x: p.x, y: p.y, w, h, v: choix.v | 0 };
         ecrireCartouche(PL, page, pl.c, p.x, p.y, pl.k, true);
         const mb = veutMention ? poserMentionVrm(PL, pdf, reg, rendu, { ...mentionO, evite: place }) : null;
         return fin({ mode: 'libre', raison: '', place, repousse: p.repousse }, mb);
@@ -14490,13 +14508,20 @@ const tamponnerBordereau = async (PL, pdf, { numero, titre, thermique = false, c
   try {
     if (!rendu) throw renduErr || Error('rendu');
     const bl = [...interdits, ...(mb ? [elargir(mb, 4 * MM_M)] : [])];
-    const place = await chercherPlaceTampon(pdf, bold, reg, n, t, rendu, bl, { k: T.k, place: T.place, retour, cadre });
-    if (place) { const boite = { x: place.x, y: place.y, w: place.c.w, h: place.c.h }; ecrireCartouche(PL, page, place.c, place.x, place.y); return fin({ mode: 'blanc', raison: '', place: boite, zone: place.zone }, mb); }
+    const lis = !!T.lisible && !thermique;
+    const place = await chercherPlaceTampon(pdf, bold, reg, n, t, rendu, bl, { k: T.k, place: T.place, retour, cadre, lisible: lis, versCadre: !!T.versCadre });
+    if (place) { const boite = { x: place.x, y: place.y, w: place.c.w, h: place.c.h, v: place.lisible ? 10 + place.v : place.v }; ecrireCartouche(PL, page, place.c, place.x, place.y); return fin({ mode: 'blanc', raison: '', place: boite, zone: place.zone }, mb); }
     // (1er déc.) Aucun blanc avec ses marges : la MARGE de l'étiquette (1,5 mm de blanc autour du cartouche au lieu de
     // 5 × 3,5 mm), toujours hors de tout texte, code-barres, QR et adresse — et l'aperçu le DIT (`mode: 'marge'`).
     if (cadre && !thermique) {
-      const pm = await chercherPlaceTampon(pdf, bold, reg, n, t, rendu, bl, { k: T.k, retour, cadre, seulementCadre: true, marge: 1.5 * MM_M });
-      if (pm) { const boite = { x: pm.x, y: pm.y, w: pm.c.w, h: pm.c.h }; ecrireCartouche(PL, page, pm.c, pm.x, pm.y); return fin({ mode: 'marge', raison: 'marge de l’étiquette', place: boite, zone: 'etiquette' }, mb); }
+      const pm = await chercherPlaceTampon(pdf, bold, reg, n, t, rendu, bl, { k: T.k, retour, cadre, seulementCadre: true, marge: 1.5 * MM_M, lisible: lis });
+      if (pm) { const boite = { x: pm.x, y: pm.y, w: pm.c.w, h: pm.c.h, v: pm.lisible ? 10 + pm.v : pm.v }; ecrireCartouche(PL, page, pm.c, pm.x, pm.y); return fin({ mode: 'marge', raison: 'marge de l’étiquette', place: boite, zone: 'etiquette' }, mb); }
+    }
+    // (2 déc., lot bordereau-format) Aucun blanc pour un N° de 12 mm (une A4 couverte, un scan) : le cartouche de toujours,
+    // plus petit, sur la MÊME feuille, plutôt qu'une page de plus (`petit: true`, l'aperçu le montre tel quel).
+    if (lis) {
+      const pp = await chercherPlaceTampon(pdf, bold, reg, n, t, rendu, bl, { k: T.k, place: T.place, retour, cadre, versCadre: !!T.versCadre });
+      if (pp) { const boite = { x: pp.x, y: pp.y, w: pp.c.w, h: pp.c.h, v: pp.v }; ecrireCartouche(PL, page, pp.c, pp.x, pp.y); return fin({ mode: 'blanc', raison: '', place: boite, zone: pp.zone, petit: true }, mb); }
     }
     raison = (bloques || []).length ? 'aucune place sûre (hors codes et adresses)' : 'aucun espace libre sur la page';
   } catch (e) {
@@ -15104,6 +15129,36 @@ const typeBordereau = (PL, doc) => {
     return { type: t || 'autre', cle: `${t || 'autre'}·${sens}`, sens, W, H };
   } catch (_) { return { type: 'autre', cle: 'autre·?', sens: '?', W: 0, H: 0 }; }
 };
+// ── (2 déc., lot bordereau-format) UNE ÉTIQUETTE 10×15 SUR UNE FEUILLE A4 ──────────────────────────────────────────
+// Julien (capture de l'aperçu, réglage « Normale · A4 ») : « Pourquoi ici j'ai un bordereau d'imprimante thermique alors
+// que j'ai sélectionné classique ? ». Cause : un PDF que le transporteur livre DÉJÀ au format étiquette (Colissimo 10×15,
+// Mondial Relay 103×153…) partait tel quel, une page de 10×15 ; l'imprimante A4 l'agrandissait (ou le posait au hasard)
+// et l'aperçu montrait une étiquette nue. Désormais, en imprimante CLASSIQUE, une page au format étiquette est posée sur
+// une page A4 (595×842 pt) : l'étiquette à sa TAILLE RÉELLE (1:1, jamais réduite ni agrandie), en haut à gauche, son
+// pointillé de découpe autour (4 mm de blanc) et des ciseaux ; le N° va dans un blanc de l'étiquette s'il y tient, sinon
+// dans la marge de la feuille, À CÔTÉ d'elle. Une page suivante au format étiquette (2ᵉ étiquette, consignes) a SA
+// feuille A4, posée de la même façon ; une page plus grande part telle quelle. Rien n'est jamais rogné.
+const A4_POSE = { mx: 12 * MM_PT, my: 12 * MM_PT, coupe: 4 * MM_PT };
+// Une page au format étiquette : son petit côté entre 60 et 130 mm, son grand côté ≤ 185 mm (une A5 n'en est pas une).
+const estPageEtiquette = (page) => {
+  const { w, h } = tailleAffichee(page), a = Math.min(w, h) / MM_PT, b = Math.max(w, h) / MM_PT;
+  return a >= 60 && a <= 130 && b <= 185;
+};
+// Pose `page` (d'un autre document) sur une NOUVELLE page A4 de `dest` (ajoutée au bout). Rend le cadre de l'étiquette
+// sur la page A4 affichée (points, origine en haut à gauche).
+const poserEtiquetteSurA4 = async (PL, dest, page) => {
+  const b = page.getCropBox(), r = rotationPage(page), { w, h } = tailleAffichee(page);
+  const emb = await dest.embedPage(page, { left: b.x, bottom: b.y, right: b.x + b.width, top: b.y + b.height });
+  const neuve = dest.addPage([A4_PT.w, A4_PT.h]);
+  const x0 = A4_POSE.mx, y0 = A4_PT.h - A4_POSE.my - h;   // coin bas-gauche de l'étiquette (repère PDF)
+  // pdf-lib tourne autour du coin bas-gauche, dans le sens trigonométrique (comme `pageAvecBande`).
+  const pose = r === 90 ? { x: x0, y: y0 + b.width, a: -90 } : r === 180 ? { x: x0 + b.width, y: y0 + b.height, a: 180 } : r === 270 ? { x: x0 + b.height, y: y0, a: 90 } : { x: x0, y: y0, a: 0 };
+  neuve.drawPage(emb, { x: pose.x, y: pose.y, rotate: PL.degrees(pose.a) });
+  const c = A4_POSE.coupe, gris = PL.rgb(0.45, 0.45, 0.45);
+  neuve.drawRectangle({ x: x0 - c, y: y0 - c, width: w + 2 * c, height: h + 2 * c, borderColor: gris, borderWidth: 0.6, borderDashArray: [4, 3] });
+  try { const z = dest.__vrmZapf || (dest.__vrmZapf = await dest.embedFont(PL.StandardFonts.ZapfDingbats)); neuve.drawText('\u2702', { x: x0 + 6, y: y0 + h + c - 3.2, size: 9, font: z, color: gris }); } catch (_) {}
+  return { x: A4_POSE.mx, y: A4_POSE.my, w, h };
+};
 // LE réglage d'imprimante, lu au moment d'imprimer (§11 : un seul réglage
 // `vrm_imprimante`, que Colis et Réglages écrivent tous les deux).
 const imprimanteChoisie = () => imprMode(load('vrm_imprimante', 'normale'));
@@ -15149,16 +15204,36 @@ const poserBordereau = async (PL, out, src, { numero, title, pos, thermique, cho
     if (reste.length) (await out.copyPages(src, reste)).forEach((p) => out.addPage(p));
     return { isole: true, etiquettes: n, raison: '', tampons: modes, details, poses, famille: imp.famille };
   }
+  const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille });
+  // (2 déc., lot bordereau-format) IMPRIMANTE CLASSIQUE + une page au format étiquette : l'étiquette sur une feuille A4,
+  // à sa taille réelle (`poserEtiquetteSurA4`), le N° lisible (12 mm) sur elle ou à côté d'elle.
+  if (!thermique && estPageEtiquette(first)) {
+    const a4 = await PL.PDFDocument.create();
+    const cadre = await poserEtiquetteSurA4(PL, a4, first);
+    let adresses = []; try { adresses = geoPageA4(PL, first).adresses.map((q) => ({ ...q, x: q.x + cadre.x, y: q.y + cadre.y })); } catch (_) { adresses = []; }
+    const page0 = a4.getPages()[0], td = tamponDePage(imp, page0, false);
+    const choix = imp.places && imp.places.n !== undefined ? td.libreN : choisir ? await choisir(a4, { isole: false, k: 0 }) : td.libreN;
+    const t = await tamponnerBordereau(PL, a4, { numero: contenu.numero, titre: contenu.titre, thermique: false, choix, tampon: { ...td.tampon, adresses, cadre, lisible: true, versCadre: true }, retour: !!imp.retour });
+    const pose = { page: out.getPageCount(), cle: td.cle, W: A4_PT.w, H: A4_PT.h, mode: t.mode, place: t.place || null, mentionBoite: t.mentionBoite || null, interdits: t.interdits || [], interditsMention: t.interditsMention || t.interdits || [], codes: t.codes || [], repousse: !!t.repousse, libre: !!choix, etiquette: cadre, zone: t.zone || '', format: 'a4', surA4: true };
+    (await out.copyPages(a4, a4.getPageIndices())).forEach((p) => out.addPage(p));
+    // Les pages suivantes : au format étiquette ⇒ leur feuille A4 (la même pose) ; plus grandes ⇒ telles quelles.
+    for (const i of src.getPageIndices().slice(1)) {
+      const p = src.getPages()[i];
+      if (estPageEtiquette(p)) { const d = await PL.PDFDocument.create(); await poserEtiquetteSurA4(PL, d, p); (await out.copyPages(d, [0])).forEach((q) => out.addPage(q)); }
+      else (await out.copyPages(src, [i])).forEach((q) => out.addPage(q));
+    }
+    return { isole: false, etiquettes: 0, raison: '', tampons: [t.mode], details: [], poses: [pose], famille: imp.famille, surA4: true };
+  }
   // Page entière (A4 normale, ou thermique sans étiquette repérée) : le même
   // tampon ; ce qu'il écrit est SON choix (`tamponA4`, ou `tamponTh` en thermique).
-  const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille });
   const td = tamponDePage(imp, first, false), geo = geoPageA4(PL, first);
   const choix = pos || (imp.places && imp.places.n !== undefined ? td.libreN : choisir ? await choisir(src, { isole: false, k: 0 }) : td.libreN);
-  const t = await tamponnerBordereau(PL, src, { numero: contenu.numero, titre: contenu.titre, thermique, choix, tampon: { ...td.tampon, adresses: geo.adresses, cadre: geo.cadre }, retour: !!imp.retour });
+  // (2 déc.) Imprimante classique : le N° à 12 mm au moins, et hors de l'étiquette le blanc le plus proche d'elle.
+  const t = await tamponnerBordereau(PL, src, { numero: contenu.numero, titre: contenu.titre, thermique, choix, tampon: { ...td.tampon, adresses: geo.adresses, cadre: geo.cadre, lisible: !thermique, versCadre: !thermique && !!geo.cadre }, retour: !!imp.retour });
   const { w: Wa, h: Ha } = tailleAffichee(src.getPages()[0]);
   // (1er déc., lot apercu-bordereaux) `etiquette` : la partie utile de la page (points, page affichée) — l'aperçu la montre
   // en grand, les consignes du transporteur restent derrière (« Page entière »). `zone` : où le tampon a trouvé sa place.
-  const pose = { page: out.getPageCount(), cle: td.cle, W: Wa, H: Ha, mode: t.mode, place: t.place || null, mentionBoite: t.mentionBoite || null, interdits: t.interdits || [], interditsMention: t.interditsMention || t.interdits || [], codes: t.codes || [], repousse: !!t.repousse, libre: !!choix, etiquette: t.etiquette || geo.cadre || null, zone: t.zone || '' };
+  const pose = { page: out.getPageCount(), cle: td.cle, W: Wa, H: Ha, mode: t.mode, place: t.place || null, mentionBoite: t.mentionBoite || null, interdits: t.interdits || [], interditsMention: t.interditsMention || t.interdits || [], codes: t.codes || [], repousse: !!t.repousse, libre: !!choix, etiquette: t.etiquette || geo.cadre || null, zone: t.zone || '', format: thermique ? 'thermique' : 'a4' };
   (await out.copyPages(src, src.getPageIndices())).forEach((p) => out.addPage(p));
   return { isole: false, etiquettes: 0, raison: thermique ? (z.raison || 'mise en page inconnue') : '', tampons: [t.mode], details: [], poses: [pose], famille: imp.famille };
 };
@@ -15450,7 +15525,7 @@ const annotateAndDownloadBordereauBrut = async (numero, title, pdfArrayBuffer, p
   if (numero && !(await confirmerNumerosAVerifier(Array.isArray(opts.numeros) ? opts.numeros : [numero]))) throw new Error(NUM_A_VERIFIER_ANNULE);
   const PL = await import('pdf-lib');
   const { PDFDocument } = PL;
-  const thermique = imprMode(opts.imprimante || imprimanteChoisie()) === 'thermique';
+  let thermique = imprMode(opts.imprimante || imprimanteChoisie()) === 'thermique';
   const src = await PDFDocument.load(pdfArrayBuffer);
   const pdf = await PDFDocument.create();
   // (16 nov., lot tampons-parametres — Julien : « je sélectionne […] ça m'ouvre une vignette […] le N° je peux le régler
@@ -15464,6 +15539,7 @@ const annotateAndDownloadBordereauBrut = async (numero, title, pdfArrayBuffer, p
     const rep = await demanderApercuUn({ octets: pdfArrayBuffer, numero, title, imprimante: thermique ? 'thermique' : 'normale', site: opts.site || '', extra: opts.extra || {} });
     if (rep === null) throw Object.assign(Error(TAMPON_ANNULE), { tamponAnnule: true });
     places = rep && rep.places ? rep.places : null;
+    if (rep && rep.imprimante) thermique = rep.imprimante === 'thermique';   // (2 déc.) le papier montré dans l'aperçu
   } else choisir = choisirTampon({ PL, src, numero, titre: title, apercu: apercuVoulu, thermique, site: opts.site || '' });
   const r0 = await poserBordereau(PL, pdf, src, { numero, title, pos, thermique, choisir, impression: { ...extrasImpression(numero, title, opts.extra || {}), site: opts.site || '', ...(places ? { places } : {}) } });
   const hasNum = numero != null && String(numero).trim() !== '';
@@ -21057,9 +21133,9 @@ function CarteParrainageApp({ onNav, masquable = false }) {
   const [reglage, setReglage] = useStateCle(CLE_PARRAINAGE_CARTE, () => load(CLE_PARRAINAGE_CARTE, null));
   if (exempleActif()) return null;
   if (masquable && reglage && reglage.masque) return null;
-  return <CarteParrainage Icon={Icon} toast={toast} enTete={enTeteSession} proprio={masquable ? null : proprio}
+  return <Suspense fallback={null}><CarteParrainage Icon={Icon} toast={toast} enTete={enTeteSession} proprio={masquable ? null : proprio}
     onOuvrir={onNav ? () => onNav('parrainage') : null}
-    onMasquer={masquable ? () => { const v = { masque: true, at: new Date().toISOString() }; save(CLE_PARRAINAGE_CARTE, v); setReglage(v); } : null}/>;
+    onMasquer={masquable ? () => { const v = { masque: true, at: new Date().toISOString() }; save(CLE_PARRAINAGE_CARTE, v); setReglage(v); } : null}/></Suspense>;
 }
 // (1er déc., lot avis-clients) LA QUESTION « TU RECOMMANDERAIS VRM ? » sur Aujourd'hui : le serveur décide (30 jours
 // d'abonnement payé, une seule fois, jamais au propriétaire) ; ici seulement la session et le prénom connu (pré-rempli,
@@ -29177,14 +29253,17 @@ function ApercuUnCoque() {
   return <ApercuUnFeuille q={q} fin={fin}/>;
 }
 function ApercuUnFeuille({ q, fin }) {
-  const [etat, setEtat] = React.useState({ choisies: [{ cle: 'un' }], places: {}, tous: true });
+  // (2 déc., lot bordereau-format) `format` : le papier de CET aperçu (la pastille le rappelle ; un toucher passe d'A4 à
+  // 10×15 et retour, écrit `vrm_imprimante` — LE réglage — et l'impression suit le papier montré).
+  const [etat, setEtat] = React.useState({ choisies: [{ cle: 'un' }], places: {}, tous: true, format: imprMode(q.imprimante) === 'thermique' ? 'thermique' : 'normale' });
   const [entree, setEntree] = React.useState({ etat: 'encours', res: null });
   const n0 = React.useRef(0);
-  const composer = React.useCallback(async (places) => {
+  const etatRef = React.useRef(etat); etatRef.current = etat;
+  const composer = React.useCallback(async (places, fmt) => {
     const k = ++n0.current; setEntree((e) => ({ ...e, etat: 'encours' }));
     try {
       const it = { numero: q.numero || '', title: q.title || '', pdfBuf: q.octets, cle: 'un', site: q.site || '', places: places && places.un ? places.un : null };
-      const r = await composerBordereaux([it], null, { imprimante: q.imprimante, apercu: false });
+      const r = await composerBordereaux([it], null, { imprimante: fmt || etatRef.current.format, apercu: false });
       if (k === n0.current) setEntree({ etat: 'pret', res: { ...r, items: [{ cle: 'un', numero: q.numero || '', title: q.title || '' }] } });
     } catch (e) { if (k === n0.current) setEntree({ etat: 'echec', res: null, err: e }); }
   }, [q]);
@@ -29194,7 +29273,7 @@ function ApercuUnFeuille({ q, fin }) {
     const place = quoi === 'n' ? { vx: b.x / pose.W, vy: b.y / pose.H, vw: Math.min(1, b.w / pose.W), v } : { vx: b.x / pose.W, vy: b.y / pose.H, vw: Math.min(1, b.w / pose.W) };
     if (etat.tous) {
       let r = reglageTamponsChoisi();
-      if (quoi === 'm' && facteur !== 1) { const rs = resoudreTampon(r, { famille: 'autre', thermique: q.imprimante !== 'normale' }); const k = TAILLES_TAMPON[rs.texteMention] * facteur; r = avecChoix(r, 'tous', { texteMention: Object.keys(TAILLES_TAMPON).reduce((x, c) => (Math.abs(TAILLES_TAMPON[c] - k) < Math.abs(TAILLES_TAMPON[x] - k) ? c : x), 'M') }); }
+      if (quoi === 'm' && facteur !== 1) { const rs = resoudreTampon(r, { famille: 'autre', thermique: etat.format !== 'normale' }); const k = TAILLES_TAMPON[rs.texteMention] * facteur; r = avecChoix(r, 'tous', { texteMention: Object.keys(TAILLES_TAMPON).reduce((x, c) => (Math.abs(TAILLES_TAMPON[c] - k) < Math.abs(TAILLES_TAMPON[x] - k) ? c : x), 'M') }); }
       ecrireReglageTampons(avecPlace(r, pose.cle, quoi, place));
     }
     const places = { ...etat.places, [cle]: { ...(etat.places[cle] || {}), [quoi]: place } };
@@ -29205,8 +29284,9 @@ function ApercuUnFeuille({ q, fin }) {
     const places = { ...etat.places, [cle]: { ...(etat.places[cle] || {}), [quoi]: null } };
     setEtat((x) => ({ ...x, places })); composer(places);
   };
-  return <ApercuAvantImpression Feuille={SheetShell} Bouton={Bouton} etat={etat} entree={entree} dessiner={dessinerPdf} occupe={false}
-    onPoser={poser} onOrigine={origine} onTous={(v) => setEtat((x) => ({ ...x, tous: v }))} onImprimer={() => fin({ places: etat.places.un ? { ...etat.places.un } : null })} onFermer={() => fin(null)}/>;
+  const changerPapier = () => { const f = etat.format === 'thermique' ? 'normale' : 'thermique'; try { save('vrm_imprimante', f); } catch (_) {} setEtat((x) => ({ ...x, format: f, places: {} })); composer({}, f); };
+  return <ApercuAvantImpression Feuille={SheetShell} Bouton={Bouton} etat={etat} entree={entree} dessiner={dessinerPdf} occupe={false} onPapier={changerPapier}
+    onPoser={poser} onOrigine={origine} onTous={(v) => setEtat((x) => ({ ...x, tous: v }))} onImprimer={() => fin({ places: etat.places.un ? { ...etat.places.un } : null, imprimante: etat.format })} onFermer={() => fin(null)}/>;
 }
 function PlaceurTampon() {
   const [q, setQ] = React.useState(null);
@@ -31694,7 +31774,7 @@ export default function App() {
   // (8 nov.) Le mode CHOISI (Clair · Sombre · Automatique · Le soir, src/apparence.js) : la même règle.
   C = sombreEffectif(apparenceDe(load('vrm_apparence', null), load('vinted_dark', null)), { systemeSombre: systemeSombreMaintenant() }) ? THEMES.dark : THEMES.light;
   // (14 nov., lot 120) Le lien temporaire de l'aide : sa page, SANS compte, en lecture seule (api/_lib/lien-aide.js).
-  if (LIEN_AIDE_JETON) return <VueLienAide jeton={LIEN_AIDE_JETON}/>;
+  if (LIEN_AIDE_JETON) return <VueLienAide jeton={LIEN_AIDE_JETON} Photo={PhotoVinted}/>;
   if (MULTI_USER && !authState.ready) return <div data-demarrage-attente="" style={{minHeight:'100vh',background:C.bg}}/>;
   const bypass = false; // Aucun accès direct à une boutique partagée.
   if (MULTI_USER && !bypass && (!authState.session || RECOVERY_PENDING)) return <AuthScreen/>;
@@ -37616,7 +37696,9 @@ function AppCoeur() {
             place, « Tout va bien » sinon) ; chaque alerte, inchangée, est dans la feuille qu'elle ouvre (src/aujourdhui/AlertesGroupees.jsx).
             Avant, chacune arrivait après l'écran et le poussait vers le bas. */}
         {/* (1er déc., lot debutant-1) À l'ordinateur, la ligne vit SOUS le titre d'Aujourd'hui (src/natif/ecrans/Aujourdhui.jsx) : ici, il passait au-dessus. */}
-        {tab==='journee'&&!ordi&&<GardeEcran nom="journee:alertes"><LigneAlertes Icon={Icon}/></GardeEcran>}
+        {/* (2 déc., main-vert) … sauf quand Aujourd'hui n'est pas l'écran natif (DOM d'avant le 17 nov., échafaudage des bancs,
+            src/designV2/reglage.js) : sans cette ligne, l'ordinateur n'avait plus « N choses à régler » du tout (banc tout-va-bien-sondes). */}
+        {tab==='journee'&&(!ordi||!designV2App)&&<GardeEcran nom="journee:alertes"><LigneAlertes Icon={Icon}/></GardeEcran>}
         {tab==='journee'&&!baseKO&&<GardeEcran nom="journee:moderation"><AlerteGroupee cle="moderation"><Suspense fallback={null}><AlerteModeration comptes={vintedAccounts}/></Suspense></AlerteGroupee></GardeEcran>}
         {tab==='journee'&&<GardeEcran nom="journee:forme"><AlerteGroupee cle="forme"><Suspense fallback={null}><AlerteFormeVinted/></Suspense></AlerteGroupee></GardeEcran>}
         {/* (24 nov.) UNE ligne quand une connexion de l'extension demande un geste (extension ancienne, compte pas relu, vérification) ; rien sinon. */}

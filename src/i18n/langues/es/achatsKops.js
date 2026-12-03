@@ -35,4 +35,11 @@ export default {
   "ak.etape.point": "En el punto de recogida",
   "ak.frise.completer": "Las etapas fechadas llegan cuando abres el pedido en Vinted («Seguir el paquete»): la extensión guarda lo que recibe la página. No se inventa nada.",
   "ak.frise.passu": "La base no respondió: actualiza en un momento.",
+  "ak.frise.leTransporteur": "el transportista",
+  "ak.frise.sources.les2": "Dos fuentes: Vinted («Seguir el paquete», leído el {v}) y {transporteur} (su seguimiento público, leído por VRM con el número de seguimiento el {t}).",
+  "ak.frise.sources.transporteur": "Estas etapas vienen de {transporteur}: su seguimiento público, leído por VRM con el número de seguimiento el {t}.",
+  "ak.frise.sources.vinted": "Estas etapas vienen de Vinted («Seguir el paquete», leído el {v}).",
+  "ak.frise.sources.communs": "{n} momento(s) indicado(s) por ambos se muestran una sola vez.",
+  "ak.frise.sources.transpPasLu": "El seguimiento del transportista no se lee para este número (transportista que VRM no lee, o aún no leído).",
+  "ak.frise.sansNumero": "VRM aún no conoce el número de seguimiento: viene de Vinted («Seguir el paquete»). Luego el transportista se lee solo, con ese número.",
 };

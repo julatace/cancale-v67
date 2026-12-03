@@ -30,10 +30,14 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (2 déc., lot frise-transporteur) docs/passation/2026-12-02-frise-transporteur.md : le même moment dit par Vinted et le transporteur une fois.
+  { id: 'frise-deux-temoins', date: '2026-12-02', titre: 'Suivi du colis : chaque étape une fois', phrase: 'Vinted et le transporteur réunis ; « Pourquoi ? » dit la source.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (2 déc., lot achats-kops) docs/passation/2026-12-02-achats-kops.md : onglets de statut, code de retrait, frise du colis.
   { id: 'achats-onglets-suivi', date: '2026-12-02', titre: 'Achats par statut, suivi en frise', phrase: 'Onglets à compteurs, code près de la date, étapes du colis.', titreArt: 'Achats par statut, suivi en frise', phraseArt: 'Onglets à compteurs, code près de la date, étapes du colis.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (2 déc., lot ajout-compte) docs/passation/2026-12-02-ajout-compte.md : un compte ajouté par son lien, avant même d'être connecté.
   { id: 'ajout-compte', date: '2026-12-02', titre: 'Ajouter un compte par son lien', phrase: 'Colle le lien du profil : il apparaît tout de suite.', tab: 'adistance', pour: 'tous', mode: 'tous' },
+  // (2 déc., lot bordereau-format) docs/passation/2026-12-02-bordereau-format.md : en imprimante classique, l'étiquette 10×15 sur une A4, le N° en grand.
+  { id: 'bordereau-a4', date: '2026-12-02', titre: 'Bordereaux : la vraie feuille A4', phrase: 'L’aperçu montre la page imprimée, N° en grand.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (2 déc., lot argent-v2) docs/passation/2026-12-02-argent-visuel.md : Factures et Prix qui marche en images (anneaux, graphique, top 3).
   { id: 'argent-visuel', date: '2026-12-02', titre: 'Factures et prix en images', phrase: 'Anneaux, graphique et top 3 : moins de texte.', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (2 déc., lot ventes-relier-achat) docs/passation/2026-12-02-ventes-relier-achat.md : « Relier un achat » sur chaque vente ; l'annonce se relie seule.

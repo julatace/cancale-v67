@@ -2,8 +2,8 @@
 export default {
   "clo.titre": "Cerrar {annee}",
   "clo.progres": {
-    "one": "{n} paso de {sur} hecho",
-    "other": "{n} pasos de {sur} hechos"
+    "one": "{n} paso hecho de {sur}",
+    "other": "{n} pasos hechos de {sur}"
   },
   "clo.progresAria": "{n} de {sur}",
   "clo.phraseAttend": {

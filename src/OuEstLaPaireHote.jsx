@@ -2,7 +2,7 @@
 // Monté une fois dans l'app (AppCoeur) : il écoute `vrm:ou-est` { num, titre, photo } (`demanderOuEst`, src/ouEstLaPaire.js)
 // et ouvre la feuille, chargée à la demande (src/OuEstLaPaire.jsx) — rien de plus au démarrage qu'un écouteur.
 import React from 'react';
-import { EVT_OU_EST } from './ouEstLaPaire.js';
+import { EVT_OU_EST } from './ouEstDemande.js';   // (2 déc., main-vert) la demande seule : la règle vient avec la feuille
 import { lazySur } from './chargementSur.js';   // un morceau raté est relancé une fois (jamais React.lazy nu)
 
 const Feuille = lazySur(() => import('./OuEstLaPaire.jsx'));

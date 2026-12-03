@@ -169,7 +169,7 @@ export default {
   "aj.co.cestlui": "That’s it",
   "aj.co.relie": "Account linked",
   "aj.pourquoi.ajout": "Paste your profile link: VRM reads the account ID from it, and that ID is what links it. A username alone stays “to confirm”: VRM links it only when you pick it among the accounts the extension has seen, never because two usernames look alike. VRM never asks for a password and never logs in to any account for you.",
-  "aj.pourquoi.connecter": "On your computer, open this account in Chrome, where the VRM extension is installed. As soon as it sees it (same ID), it turns “Connected” here, on its own.",
+  "aj.pourquoi.connecter": "On your computer, open this account in the browser where the VRM extension is installed. As soon as it sees it (same ID), it turns “Connected” here, on its own.",
   "aj.pourquoi.aconfirmer": "This account only has a username: once the extension sees your accounts, pick it under “Which one is it?”. VRM never links an account because a username looks alike.",
   "aj.pourquoi.horsoffre": "Solo: one seller account per platform (unlimited buying accounts). This account stays in VRM, nothing is deleted; its sales are outside your plan.",
   "aj.pourquoi.retirer": "“Remove from VRM” only takes this account off this list: nothing is deleted on the site or in what VRM has already read.",

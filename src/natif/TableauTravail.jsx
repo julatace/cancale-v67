@@ -411,7 +411,7 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
       <th key={c.cle} scope="col" className="n-tt-th" data-tt-th={c.cle} data-tt-num={c.num ? '1' : undefined} aria-sort={actif ? (tri.sens === 'asc' ? 'ascending' : 'descending') : undefined}>
         {c.tri !== false ? <button type="button" data-n-famille="lien" className="n-tt-tri" data-tt-trier={c.cle} onClick={() => trier(c)} aria-label={titreVu(c) ? undefined : c.libelle} title={titreVu(c) ? undefined : c.libelle}>
           <span>{titreVu(c)}</span><span className="n-tt-tri-signe" data-tt-sens={actif ? tri.sens : ''} aria-hidden="true">{actif ? (tri.sens === 'asc' ? '↑' : '↓') : '↕'}</span>
-        </button> : <span className="n-tt-th-texte" aria-label={titreVu(c) ? undefined : c.libelle}>{titreVu(c)}</span>}
+        </button> : <span className="n-tt-th-texte">{titreVu(c) || <span className="vrm-sr">{c.libelle}</span>}</span>}   {/* (2 déc., main-vert) aria-label interdit sur un <span> sans rôle (axe aria-prohibited-attr) : le nom en texte masqué */}
       </th>
     );
   };

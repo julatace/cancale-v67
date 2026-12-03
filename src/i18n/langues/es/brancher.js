@@ -169,7 +169,7 @@ export default {
   "aj.co.cestlui": "Es esta",
   "aj.co.relie": "Cuenta vinculada",
   "aj.pourquoi.ajout": "Pega el enlace de tu perfil: VRM lee en él el identificador de la cuenta, y es ese identificador el que la vincula. Un usuario solo queda «por confirmar»: VRM solo lo vincula cuando lo eliges entre las cuentas vistas por la extensión, nunca porque dos usuarios se parezcan. VRM nunca pide una contraseña ni se conecta a ninguna cuenta en tu lugar.",
-  "aj.pourquoi.connecter": "En tu ordenador, abre esta cuenta en Chrome, donde está instalada la extensión VRM. En cuanto la ve (mismo identificador), pasa a «Conectada» aquí, sola.",
+  "aj.pourquoi.connecter": "En tu ordenador, abre esta cuenta en el navegador donde está instalada la extensión VRM. En cuanto la ve (mismo identificador), pasa a «Conectada» aquí, sola.",
   "aj.pourquoi.aconfirmer": "Esta cuenta solo tiene un usuario: cuando la extensión vea tus cuentas, elígela en «¿Cuál es?». VRM nunca vincula una cuenta por parecido del usuario.",
   "aj.pourquoi.horsoffre": "Solo: una cuenta vendedora por plataforma (cuentas de compra ilimitadas). Esta cuenta sigue en VRM, no se borra nada; sus ventas quedan fuera del plan.",
   "aj.pourquoi.retirer": "«Quitar de VRM» solo quita esta cuenta de la lista: no se borra nada en el sitio ni en lo que VRM ya ha leído.",

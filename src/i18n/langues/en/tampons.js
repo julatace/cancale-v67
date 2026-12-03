@@ -109,7 +109,7 @@ export default {
   // (1er déc., lot apercu-bordereaux) l’aperçu refait : l’attente, l’étiquette en grand, le ruban.
   "tampons.apx.titre": "Print preview",
   "tampons.apx.phrase": "Check the number on each label.",
-  "tampons.apx.pourquoi": "Drag a number to move it: never onto a barcode, QR code or the address. “Apply to all” keeps the spot for this carrier. The carrier’s instructions stay in the PDF: “Full page” shows them. Nothing prints before “Print”.",
+  "tampons.apx.pourquoi": "Drag a number to move it: never onto a barcode, QR code or the address. “Apply to all” keeps the spot for this carrier. You see the sheet exactly as it will print; the paper chip changes it. Nothing prints before “Print”.",
   "tampons.apx.etiquette": "Label",
   "tampons.apx.page": "Full page",
   "tampons.apx.vueAria": "What is shown",

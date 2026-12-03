@@ -37,6 +37,9 @@ const EXCEPTIONS = [
   // (2 déc., lot achats-kops) Un ONGLET de statut (role="tab", aria-selected, flèches) : une rangée d'onglets, pas un bouton d'action.
   ['src/natif/ecrans/AchatsTableau.jsx', /role="tab" className="ak-onglet"/, 'un ONGLET de statut (role=tab) : la rangée d’onglets se touche comme une barre d’onglets, ce n’est pas un geste'],
   ['src/natif/ecrans/AchatsTableau.jsx', /className="n-eg-cellule n-tt-code"/, 'une CELLULE du tableau (le code de retrait) : la cellule entière se touche, comme une rangée'],
+  // (2 déc., main-vert) La CARTE d'un achat au téléphone : son titre est le bouton qui couvre toute la carte (::after) — la carte entière
+  // se touche, comme une rangée ; elle n'est plus un role="button" qui contient d'autres boutons (axe nested-interactive).
+  ['src/natif/ecrans/AchatsTableau.jsx', /className="n-ct-ouvrir ak-ct-titre ak-ct-ouvrir"/, 'la CARTE d\'un achat (téléphone) : son titre, étiré sur toute la carte, la fait se toucher entière, comme une rangée'],
   // (24 nov., main-vert) Le n° de suivi d'un achat, VALEUR d'une cellule du tableau : le toucher le copie (comme la cellule du code).
   ['src/natif/ecrans/AchatsTableau.jsx', /className="n-tt-suivi-n" data-suivi-copier=/, 'la VALEUR d\'une cellule du tableau (le n° de suivi) : la toucher la copie, comme la cellule du code de retrait'],
   ['src/natif/ecrans/Annonces.jsx', /className="n-eg-cellule"/, 'une CELLULE du tableau à égalité (prix mini, achat, N°) : elle se change en la touchant'],

@@ -109,7 +109,7 @@ export default {
   // (1er déc., lot apercu-bordereaux) l’aperçu refait : l’attente, l’étiquette en grand, le ruban.
   "tampons.apx.titre": "Druckvorschau",
   "tampons.apx.phrase": "Prüfe die Nr. auf jedem Etikett.",
-  "tampons.apx.pourquoi": "Ziehe eine Nr., um sie zu verschieben: nie auf einen Barcode, QR-Code oder die Adresse. „Auf alle anwenden“ merkt sich die Stelle für diesen Versanddienst. Die Hinweise des Versanddienstes bleiben im PDF: „Ganze Seite“ zeigt sie. Nichts wird vor „Drucken“ gedruckt.",
+  "tampons.apx.pourquoi": "Ziehe eine Nr., um sie zu verschieben: nie auf einen Barcode, QR-Code oder die Adresse. „Auf alle anwenden“ merkt sich die Stelle für diesen Versanddienst. Du siehst das Blatt genau so, wie es gedruckt wird; das Papier-Symbol ändert es. Nichts wird vor „Drucken“ gedruckt.",
   "tampons.apx.etiquette": "Etikett",
   "tampons.apx.page": "Ganze Seite",
   "tampons.apx.vueAria": "Was angezeigt wird",
