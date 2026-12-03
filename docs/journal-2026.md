@@ -24,7 +24,7 @@ Il gère tout seul, n'est pas développeur, et pilote le projet uniquement via d
 
 - **Frontend** : React (Vite), un **unique fichier** `src/App.jsx` d'environ **3550 lignes / ~650 Ko**. Tout est dedans : composants, styles inline, logique métier, données d'amorçage. Pas de découpage en plusieurs fichiers/composants séparés.
 - **Dépôt GitHub** : `julatace/cancale-v67`, branche `main`. Propriétaire du compte GitHub : `julatace` (= Julien).
-- **Déploiement** : Vercel, projet `cancale-v67`, team `shopcancale35-7638s-projects` (team ID `team_bhqBIM90w8Awkmhb2KFgOJ6Y`, project ID `prj_WRNJam11Oc61TJuwz1TQCz7Gq3rR`). L'intégration GitHub↔Vercel est déjà configurée : **tout push sur `main` déclenche automatiquement un déploiement en production**, aucune action manuelle sur Vercel n'est nécessaire.
+- **Déploiement** : Vercel, projet `cancale-v67`, team `<équipe-vercel>` (team ID `team_<id-équipe>`, project ID `prj_WRNJam11Oc61TJuwz1TQCz7Gq3rR`). L'intégration GitHub↔Vercel est déjà configurée : **tout push sur `main` déclenche automatiquement un déploiement en production**, aucune action manuelle sur Vercel n'est nécessaire.
 - **URL de production** : https://cancale-v67-ten.vercel.app (alias) et https://cancale-v67.vercel.app (domaine "About" du repo GitHub) — les deux pointent vers la même app.
 - **Backend de données** : Supabase (Postgres + API REST), utilisé comme simple magasin clé-valeur, **pas comme vraie base relationnelle avec auth**. RLS (Row Level Security) est **désactivé intentionnellement** sur les deux tables, et la clé anon Supabase est utilisée directement côté client (visible dans le code source). C'est un choix assumé pour un outil interne mono-utilisateur, pas un oubli de sécurité — mais bon à savoir si on audite le code.
 - **Fonction serverless** : `api/vinted-proxy.js` (convention Vercel : tout fichier dans `api/` devient une route serverless). Sert de proxy CORS vers l'API interne de Vinted.
@@ -187,8 +187,8 @@ npm run dev        # pour tester en local
 
 - Fichier principal à éditer : `src/App.jsx`.
 - Pas besoin de configurer Vercel manuellement : le push sur `main` déclenche le déploiement automatiquement (intégration déjà en place).
-- Si on veut quand même utiliser la CLI Vercel en local : `vercel login` puis `vercel link` (choisir le projet `cancale-v67` dans le team `shopcancale35-7638s-projects`).
-- Après une modification et un push, vérifier le déploiement soit sur https://vercel.com/shopcancale35-7638s-projects/cancale-v67, soit directement en rechargeant https://cancale-v67-ten.vercel.app après une minute ou deux.
+- Si on veut quand même utiliser la CLI Vercel en local : `vercel login` puis `vercel link` (choisir le projet `cancale-v67` dans le team `<équipe-vercel>`).
+- Après une modification et un push, vérifier le déploiement soit sur https://vercel.com/<équipe-vercel>/cancale-v67, soit directement en rechargeant https://cancale-v67-ten.vercel.app après une minute ou deux.
 - Toujours cibler ses lectures/greps dans `App.jsx` à cause des deux lignes géantes de données (section 4).
 
 ---
@@ -263,7 +263,7 @@ Passeport de la paire (📖), Répartiteur de lot (🧮), Audit stock fantôme (
 **Dans Postgres, pas dans le JavaScript.** Chaque ligne de `app_data` et `vinted_accounts` porte un `owner uuid` (défaut `auth.uid()`), et une policy RLS `owner = auth.uid()` filtre lecture ET écriture. Une isolation écrite côté app ne protégerait de rien (console du navigateur). ⚠️ **Ne jamais « simplifier » en filtrant côté client.**
 
 ### Deux interrupteurs, à ne PAS confondre
-- **`MULTI_USER`** (constante en haut de `src/App.jsx`) = est-ce qu'on demande une connexion ? **Actuellement `true`** — le compte vendeur existe (`shopcancale35@gmail.com`, UID `74eea6e7-f060-46b6-b9c7-d500cedf4738`, à coller dans l'étape 2 de la migration). ⚠️ **Créer un compte ne marche QUE via Authentication → Add user → Create new user + « Auto confirm user »** : le formulaire d'inscription dépend d'un email de confirmation que le serveur de test Supabase n'envoie pas (quota ~2/h), et la page Providers refuse d'enregistrer (option « leaked password protection » réservée au plan payant). Un premier essai à `true` avant d'avoir le compte avait enfermé Julien dehors — remis à `false`, puis à `true` une fois le compte créé — remis à false après essai réel : l'écran de connexion n'apportait aucune protection (rien n'est cloisonné sans la colonne `owner`) mais bloquait l'outil de travail quotidien, et la création de compte était impossible (quota d'emails du serveur de test Supabase, tableau de bord qui refuse d'enregistrer à cause d'une option réservée au plan payant, pas d'action « Confirm email » dans cette version). **Ordre correct : migration SQL → créer le compte via « Add user » du tableau de bord (confirmé d'office, sans email) → puis `MULTI_USER = true`.**
+- **`MULTI_USER`** (constante en haut de `src/App.jsx`) = est-ce qu'on demande une connexion ? **Actuellement `true`** — le compte vendeur existe (`vendeur@exemple.test`, UID `74eea6e7-f060-46b6-b9c7-d500cedf4738`, à coller dans l'étape 2 de la migration). ⚠️ **Créer un compte ne marche QUE via Authentication → Add user → Create new user + « Auto confirm user »** : le formulaire d'inscription dépend d'un email de confirmation que le serveur de test Supabase n'envoie pas (quota ~2/h), et la page Providers refuse d'enregistrer (option « leaked password protection » réservée au plan payant). Un premier essai à `true` avant d'avoir le compte avait enfermé Julien dehors — remis à `false`, puis à `true` une fois le compte créé — remis à false après essai réel : l'écran de connexion n'apportait aucune protection (rien n'est cloisonné sans la colonne `owner`) mais bloquait l'outil de travail quotidien, et la création de compte était impossible (quota d'emails du serveur de test Supabase, tableau de bord qui refuse d'enregistrer à cause d'une option réservée au plan payant, pas d'action « Confirm email » dans cette version). **Ordre correct : migration SQL → créer le compte via « Add user » du tableau de bord (confirmé d'office, sans email) → puis `MULTI_USER = true`.**
 - **`CLOISONNE`** (détecté au démarrage par `detectSchema()`, qui teste si la colonne `owner` existe) = est-ce que la base sait séparer les vendeurs ? **Actuellement faux** tant que la migration SQL n'est pas passée.
 
 ⚠️ **Tant que `CLOISONNE` est faux, on écrit EXACTEMENT comme avant** : clé publique dans `Authorization`, pas de colonne `owner`, cible d'upsert `id`, ligne `main` partagée. Envoyer un `owner` inexistant ferait échouer **toutes** les sauvegardes. Le jeton du vendeur ne remplace la clé publique que lorsque la base sait s'en servir (le rôle `authenticated` n'a pas forcément les mêmes autorisations — ne pas parier là-dessus).
@@ -1779,7 +1779,7 @@ Un email arrive **sans session** : rien, dans le message, ne dit à qui il est d
 ### La règle, en une phrase
 **C'est l'adresse de RÉCEPTION qui décide, jamais le contenu.**
 
-L'expéditeur, le sujet et le corps sont écrits par n'importe qui : il suffirait d'envoyer un email mentionnant « shopcancale35 » pour déposer des données dans le compte d'un autre vendeur. L'adresse à laquelle le message a été **livré**, elle, est décidée par le routage — le vendeur l'a déclarée lui-même dans l'app, et il est le seul à l'avoir donnée à son transfert. C'est le seul champ que l'extérieur ne choisit pas.
+L'expéditeur, le sujet et le corps sont écrits par n'importe qui : il suffirait d'envoyer un email mentionnant « le nom de sa boîte » pour déposer des données dans le compte d'un autre vendeur. L'adresse à laquelle le message a été **livré**, elle, est décidée par le routage — le vendeur l'a déclarée lui-même dans l'app, et il est le seul à l'avoir donnée à son transfert. C'est le seul champ que l'extérieur ne choisit pas.
 
 ⚠️ **Ne JAMAIS « améliorer » ça en rattachant par le pseudo Vinted, le nom de l'expéditeur ou un mot du corps** — c'est exactement la porte qu'on referme ici.
 
@@ -3231,7 +3231,7 @@ Après correctif, re-scan de **tous** les emails conservés :
 | emails du **21 août** | 9, tous « bonnes mains » / « dépôt » / « bordereau » — **aucune arrivée** |
 
 ➡️ **Aucun email d'arrivée du 21 août n'a atteint l'app.** Ce n'est pas un défaut de lecture : le code-barre est cherché **en brut dans le HTML**, indépendamment de tout classement, et il n'y en a pas. Soit Chronopost n'en a pas envoyé, soit il est parti sur une boîte qui ne transfère pas.
-⚠️ **La prochaine question à poser à Julien est donc l'ADRESSE**, pas le code : quelles boîtes transfèrent vers l'app (relevé : `shopcancale35@`, `lolanisse35@`, `tomjeancanc35@`, `vinted35260@icloud`, `traces_etage_3i@icloud`, 2 `privaterelay`), et sur laquelle arrivent ses emails Pickup.
+⚠️ **La prochaine question à poser à Julien est donc l'ADRESSE**, pas le code : quelles boîtes transfèrent vers l'app (relevé : `boite-a@`, `boite-b@`, `boite-c@`, `boite-d@icloud`, `boite-e@icloud`, 2 `privaterelay`), et sur laquelle arrivent ses emails Pickup.
 
 **Vérifié** : `npm run build` OK · le parseur rend toujours code 9539 + identifiant 8156 + lieu + QR sur l'email réel · écran Achats : vignette QR, modale, QR conservé après le ✓ · smoke 12 écrans **0 PAGEERROR** · `audit-qr` 5/5 · `audit-identite` 22/22.
 
@@ -3445,8 +3445,8 @@ Le code sait maintenant lire n'importe quelle forme et ne perd plus rien — mai
 **il ne peut pas traiter un email qui ne lui est pas envoyé**. Sur ses quatre
 emails Chronopost du 23 août, un seul est arrivé. La question à poser est donc
 **l'ADRESSE** : sur quelle boîte arrivent ses emails Pickup, et cette boîte
-transfère-t-elle bien vers l'app ? (Adresses vues jusqu'ici : `shopcancale35@`,
-`lolanisse35@`, `tomjeancanc35@`, `vinted35260@icloud`, `traces_etage_3i@icloud`,
+transfère-t-elle bien vers l'app ? (Adresses vues jusqu'ici : `boite-a@`,
+`boite-b@`, `boite-c@`, `boite-d@icloud`, `boite-e@icloud`,
 2 `privaterelay`.) Le panneau « Réception des emails » sert exactement à ça :
 un transporteur à « aucun email reçu » désigne une boîte qui ne transfère plus.
 
@@ -3689,8 +3689,8 @@ Croisement des 8 comptes Vinted reliés avec les emails réellement reçus :
 
 **`angeled92` a 4 annonces en ligne et 91 € en attente** — c'est un compte
 vivant, et **aucun** de ses emails n'atteint l'app. Ses codes de retrait ne
-peuvent donc pas y être. Adresses de réception observées : `shopcancale35@`,
-`lolanisse35@`, `tomjeancanc35@`, `vinted35260@icloud`, `traces_etage_3i@icloud`,
+peuvent donc pas y être. Adresses de réception observées : `boite-a@`,
+`boite-b@`, `boite-c@`, `boite-d@icloud`, `boite-e@icloud`,
 un `privaterelay`.
 
 ### Le panneau « 📬 Ce qui arrive dans l'app » (onglet Achats, ouvert par défaut)
@@ -6150,7 +6150,7 @@ colis d'il y a un mois n'est plus un retrait.
 ### ⚠️ « HIDE MY EMAIL » D'iCLOUD RÉÉCRIT L'EXPÉDITEUR
 Trouvé en cherchant pourquoi un email traînait chez les « non compris » :
 ```
-SEUR via Vinted <shipping_at_relay_vinted_com_t9zx4089tn7g48_18rq1890@icloud.com>
+SEUR via Vinted <shipping_at_relay_vinted_com_h8i9j0k1l2m3n4_exem0002@icloud.com>
                  ↑ le vrai expéditeur est shipping@relay.vinted.com
 ```
 **37 des 453 emails conservés** arrivent sous cette forme. Tout test sur

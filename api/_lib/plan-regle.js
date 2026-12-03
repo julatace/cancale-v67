@@ -45,6 +45,12 @@ const uidDe = (u) => String(u == null ? '' : u).trim();
 export const CLE_PRIX_SOLO = 'vrm_mensuel';
 // La clé de recherche du prix Pro chez Stripe (geste de Julien, passation du 9 nov.).
 export const CLE_PRIX_PRO = 'vrm_pro_mensuel';
+// (1er déc., lot formule-annuelle — Julien : « 2 mois offerts ») LES FORMULES ANNUELLES : Solo et Pro payés à l'année,
+// 10 × le prix du mois. Deux prix Stripe à créer par Julien (clés de recherche ci-dessous) ; tant qu'ils n'existent pas
+// (ou ne disent pas exactement 10 × le mois, en euros, par an), l'option annuelle reste CACHÉE (api/compte.js).
+export const CLE_PRIX_SOLO_ANNUEL = 'vrm_solo_annuel';
+export const CLE_PRIX_PRO_ANNUEL = 'vrm_pro_annuel';
+export const MOIS_PAYES_ANNUEL = 10;
 
 // ── (13 nov., lot 56) PLUSIEURS COMPTES VINTED DÈS SOLO ─────────────────────
 // Solo inclut UN compte vendeur Vinted ; chaque compte Vinted vendeur DE PLUS
@@ -85,8 +91,8 @@ export function planDuPrix(prix, { prixPro = '', cleSolo = CLE_PRIX_SOLO } = {})
   if (!prix || typeof prix !== 'object') return null;
   const id = String(prix.id || ''), cle = String(prix.lookup_key || '');
   const pro = String(prixPro || '').trim();
-  if ((pro && (id === pro || cle === pro)) || cle === CLE_PRIX_PRO) return PLAN_PRO;
-  if (cleSolo && cle === cleSolo) return PLAN_SOLO;
+  if ((pro && (id === pro || cle === pro)) || cle === CLE_PRIX_PRO || cle === CLE_PRIX_PRO_ANNUEL) return PLAN_PRO;
+  if ((cleSolo && cle === cleSolo) || cle === CLE_PRIX_SOLO_ANNUEL) return PLAN_SOLO;
   return null;
 }
 
