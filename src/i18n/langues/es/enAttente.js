@@ -299,6 +299,8 @@ export default {
   "eap.dit.ecriture": "No guardado: nada ha cambiado.",
   "eap.dit.marque": "Marca no puesta: foto no añadida.",
   "eap.dit.marqueCle": "Clave de marca no leída: nada añadido.",
+  "eap.dit.plein": "{n} fotos como máximo: las de más no se añadieron.",
+  "eap.plein": "{n} fotos: el máximo.",
   "eap.originalRemis": "Original restaurado.",
   "eap.couverture": "Portada",
   "eap.retirer": "Quitar",

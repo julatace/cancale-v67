@@ -10,6 +10,11 @@
 //     marqué avant elle). Pas de clé lisible, ou une marque qui rate ⇒ la photo n'entre PAS (dit) : jamais un dossier « marqué »
 //     avec une photo qui ne l'est pas.
 //   · Le N° du dossier ne change jamais (rien ici ne l'écrit).
+import { PHOTOS_DEPOT_MAX } from '../depot/regles.js';
+// (3 déc., Julien : « plus de 6 photos, jusqu'à 20 ») Un article garde au plus les 20 photos que Vinted accepte (le plafond du dépôt,
+// un seul chiffre) : un ajout qui ferait dépasser est refusé ENTIER sur la liste RELUE (une photo ajoutée ailleurs compte), rien n'est écrit.
+export const PHOTOS_ARTICLE_MAX = PHOTOS_DEPOT_MAX;
+export const placeLibre = (n) => Math.max(0, PHOTOS_ARTICLE_MAX - (Number(n) || 0));
 export const idPhoto = (p) => (p && p.id != null ? String(p.id) : '');
 
 // Applique l'opération ; rend la nouvelle liste ou null (rien à faire / opération illisible).
@@ -19,7 +24,7 @@ export function appliquerOp(liste, op) {
   const i = op && op.id != null ? l.findIndex((p) => idPhoto(p) === String(op.id)) : -1;
   if (type === 'ajouter') {
     const n = (Array.isArray(op.nouvelles) ? op.nouvelles : []).filter((p) => idPhoto(p) && typeof p.img === 'string' && /^data:image\//.test(p.img));
-    return n.length ? [...l, ...n] : null;
+    return n.length && l.length + n.length <= PHOTOS_ARTICLE_MAX ? [...l, ...n] : null;
   }
   if (i < 0) return null;
   if (type === 'deplacer') {

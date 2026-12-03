@@ -299,6 +299,8 @@ export default {
   "eap.dit.ecriture": "Nicht gespeichert: nichts geändert.",
   "eap.dit.marque": "Markierung fehlt: Foto nicht hinzugefügt.",
   "eap.dit.marqueCle": "Markierungsschlüssel nicht gelesen: nichts hinzugefügt.",
+  "eap.dit.plein": "Höchstens {n} Fotos: die übrigen wurden nicht hinzugefügt.",
+  "eap.plein": "{n} Fotos: das Maximum.",
   "eap.originalRemis": "Original wiederhergestellt.",
   "eap.couverture": "Titelbild",
   "eap.retirer": "Entfernen",

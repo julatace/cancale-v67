@@ -17,7 +17,7 @@ import { mouvementReduit } from '../natif/outils.js';
 import { tr } from '../i18n/index.js';
 import { GrillePhotos, Appareil, Preparation, cameraPossible } from './Rafale.jsx';
 import { CLE_FICHES } from '../enAttente.js';
-import { changerPar, marqueAPoser, marquerNouvelles, ficheApres, idPhoto } from './dossierPhotos.js';
+import { changerPar, marqueAPoser, marquerNouvelles, ficheApres, idPhoto, placeLibre, PHOTOS_ARTICLE_MAX } from './dossierPhotos.js';
 
 const DELAI_ANNULER = 5000;
 const RAISON = { lecture: 'eap.dit.lecture', conflit: 'eap.dit.conflit', refus: 'eap.dit.refus', ecriture: 'eap.dit.ecriture', devance: 'eap.dit.conflit' };
@@ -167,8 +167,13 @@ export default function PhotosArticle({ M, f, onPremiere = null }) {
   const ajouter = (liste) => {
     const fichiers = [...(liste || [])].filter((x) => x && (/^image\//.test(x.type || '') || /\.(jpe?g|png|heic|heif|webp)$/i.test(x.name || '')));
     if (!fichiers.length) return;
+    // (3 déc.) 20 photos au plus (le plafond du dépôt Vinted) : la place se compte sur le dossier affiché (sans la photo retirée) et
+    // les ajouts en cours ; celles en trop ne sont pas prises, c'est dit. La règle relue (`appliquerOp`) refuse de toute façon un dépassement.
+    const place = placeLibre(occupees());
+    if (fichiers.length > place) dire(tr('eap.dit.plein', { n: PHOTOS_ARTICLE_MAX }));
+    if (!place) return;
     ecrireRetrait();
-    const neuves = fichiers.map((x, i) => { const u = URL.createObjectURL(x); urls.current.add(u);
+    const neuves = fichiers.slice(0, place).map((x, i) => { const u = URL.createObjectURL(x); urls.current.add(u);
       const n = Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + i;
       return { cle: 'a' + n, id: `${f.id}-a${n}`, source: x, apercu: u, etat: 'file' }; });
     refAjouts.current = [...refAjouts.current.filter((a) => a.etat !== 'enregistre'), ...neuves]; setAjouts(refAjouts.current);
@@ -180,26 +185,30 @@ export default function PhotosArticle({ M, f, onPremiere = null }) {
   const choisir = (e) => { const l = [...((e.target && e.target.files) || [])]; e.target.value = ''; ajouter(l); };
   const rafale = () => { if (cameraPossible()) setCam(true); else if (refFichier.current) refFichier.current.click(); return ''; };
 
+  const occupees = () => (refPhotos.current || []).filter((p) => !refRetrait.current || idPhoto(p) !== refRetrait.current.id).length
+    + refAjouts.current.filter((a) => a.etat !== 'enregistre').length;
   const visibles = () => (Array.isArray(photos) ? photos : []).filter((p) => !retrait || idPhoto(p) !== retrait.id).map((p) => ({ cle: idPhoto(p), img: p.img, etat: 'garde' }));
   const vue = visibles();
   const n = vue.length;
+  const place = Array.isArray(photos) ? placeLibre(n + ajouts.filter((a) => a.etat !== 'enregistre').length) : 0;
   const ph = ouverte && Array.isArray(photos) ? photos.find((p) => idPhoto(p) === ouverte) : null;
   const rang = ph ? vue.findIndex((x) => x.cle === ouverte) + 1 : 0;
   return (
     <Groupe titre={!n || !Array.isArray(photos) ? tr('eap.titre') : tr('eap.titreN', { n })} pied={n > 1 ? tr('eap.pied') : ''}
-      attrs={{ 'data-eap': photos === undefined ? 'lecture' : photos === null ? 'pas-su' : String((photos || []).length), 'data-eap-ajouts': String(ajouts.length) }}>
+      attrs={{ 'data-eap': photos === undefined ? 'lecture' : photos === null ? 'pas-su' : String((photos || []).length), 'data-eap-ajouts': String(ajouts.length), 'data-eap-place': String(place) }}>
       {photos === null ? <p className="ea-raison" role="status" data-eap-pas-su="">{tr('eap.pasLues')}</p> : null}
       {n ? <GrillePhotos bande photos={vue} onDeplacer={deplacer} onCouverture={couverture}
         onRetirer={retirer}
         onOuvrir={setOuverte} attrs={{ 'data-eap-bande': String(n) }}/> : null}
       {photos !== undefined ? <Actions elements={[
-        { cle: 'rafale', icone: <Glyphe nom="camera" taille={18}/>, libelle: tr('eap.rafale'), onClick: rafale, indisponible: photos === null, attrs: { 'data-eap-rafale': '' } },
-        { cle: 'galerie', icone: <Glyphe nom="image" taille={18}/>, libelle: tr('eap.galerie'), onClick: () => { if (refFichier.current) refFichier.current.click(); return ''; }, indisponible: photos === null, attrs: { 'data-eap-galerie': '' } },
+        { cle: 'rafale', icone: <Glyphe nom="camera" taille={18}/>, libelle: tr('eap.rafale'), onClick: rafale, indisponible: photos === null || !place, attrs: { 'data-eap-rafale': '' } },
+        { cle: 'galerie', icone: <Glyphe nom="image" taille={18}/>, libelle: tr('eap.galerie'), onClick: () => { if (refFichier.current) refFichier.current.click(); return ''; }, indisponible: photos === null || !place, attrs: { 'data-eap-galerie': '' } },
       ]}/> : <p className="ea-compte" role="status" data-eap-lecture="">{tr('eap.lecture')}</p>}
+      {Array.isArray(photos) && !place ? <p className="ea-compte" role="status" data-eap-plein="">{tr('eap.plein', { n: PHOTOS_ARTICLE_MAX })}</p> : null}
       {dit ? <p className="ea-dit eap-dit" role="status" key={dit.id} data-eap-dit="">{dit.message}{dit.annuler ? <Bouton variante="texte" onClick={annuler} attrs={{ 'data-eap-annuler': '' }}>{tr('eap.annuler')}</Bouton> : null}</p> : null}
       <input ref={refFichier} type="file" accept="image/*" multiple hidden onChange={choisir} data-eap-fichiers=""/>
       <Pourquoi>{[tr('eap.pq'), fiche().marquees ? tr('eap.pqMarque') : ''].filter(Boolean).join(' ')}</Pourquoi>
-      <Appareil ouvert={cam} reste={Infinity} onFermer={() => setCam(false)} onTerminer={(l) => { setCam(false); ajouter(l); }}/>
+      <Appareil ouvert={cam} reste={Math.max(1, place)} onFermer={() => setCam(false)} onTerminer={(l) => { setCam(false); ajouter(l); }}/>
       {ph ? <VuePhoto ph={ph} rang={rang} premiere={rang === 1} onFermer={() => setOuverte('')}
         onOriginal={() => operer({ type: 'original', id: ouverte })} onCouverture={() => couverture(ouverte)} onRetirer={() => retirer(ouverte)}/> : null}
       {prep ? <PrepAjout f={f} ajouts={ajouts} prep={prep} occupe={refTourne.current} onReessayer={reessayer} onFermer={fermerPrep}/> : null}

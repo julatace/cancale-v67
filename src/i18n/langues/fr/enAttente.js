@@ -299,6 +299,8 @@ export default {
   "eap.dit.ecriture": "Pas enregistré : rien n’a changé.",
   "eap.dit.marque": "Marque pas posée : photo pas ajoutée.",
   "eap.dit.marqueCle": "Clé de marque pas lue ici : rien ajouté.",
+  "eap.dit.plein": "{n} photos au plus : celles en trop ne sont pas ajoutées.",
+  "eap.plein": "{n} photos : le maximum.",
   "eap.originalRemis": "Original remis.",
   "eap.couverture": "Couverture",
   "eap.retirer": "Retirer",

@@ -299,6 +299,8 @@ export default {
   "eap.dit.ecriture": "Not saved: nothing changed.",
   "eap.dit.marque": "Mark not applied: photo not added.",
   "eap.dit.marqueCle": "Mark key not read here: nothing added.",
+  "eap.dit.plein": "{n} photos at most: the extra ones were not added.",
+  "eap.plein": "{n} photos: the maximum.",
   "eap.originalRemis": "Original restored.",
   "eap.couverture": "Cover",
   "eap.retirer": "Remove",

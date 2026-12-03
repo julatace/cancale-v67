@@ -19,17 +19,18 @@
 //       les photos ajoutées (et leur original) par `marqueAPoser` / `marquerNouvelles`, relit la marque, aucun réglage à la main,
 //       la préparation pas à pas partagée avec « Préparer mes photos » ;
 //   R10 la préparation automatique PRUDENTE (src/enAttente/autoPhoto.js) mesurée sur des images inventées : SSIM des formes, PSNR,
-//       pixels écrasés, saturation, teinte, aucun recadrage ; `CROPS=dossier` écrit les recadrages à 100 % avant / après.
+//       pixels écrasés, saturation, teinte, aucun recadrage ; `CROPS=dossier` écrit les recadrages à 100 % avant / après ;
+//   R11 20 photos au plus (le plafond du dépôt Vinted) : de 6 à 20 en ajoutant, au-delà l'ajout est refusé entier, rien écrit.
 // `--mutation=<nom>` affaiblit UNE règle dans une copie des sources ⇒ ce banc doit être rouge :
 //   secours (pas de pages de secours) · lecture (lecture ratée = dossier vide) · garde (garde qui laisse tout passer)
 //   · marque (aucune marque posée) · doublons (relecture sans dédoublonnage) · conflit (page écrite sans vérifier ce qu'elle contient)
-//   · garde-auto (la préparation gardée sans ses mesures) · gain-fort (la pente du studio, ×2,2).
+//   · garde-auto (la préparation gardée sans ses mesures) · gain-fort (la pente du studio, ×2,2) · plafond (l'ajout sans plafond).
 const path = require('path'), fs = require('fs'), os = require('os'), { execFileSync } = require('child_process');
 const R = path.join(__dirname, '..');
 const MUT = (process.argv.find((a) => a.startsWith('--mutation=')) || '').slice(11);
 
 // Les sources, copiées (mutation appliquée) dans un dossier temporaire : le banc importe la COPIE.
-const FICHIERS = ['src/studioPhoto.js', 'src/ligneCas.js', 'src/fusionNuage.js', 'src/enAttente/dossierPhotos.js', 'src/enAttente/filigraneCle.js', 'src/enAttente/filigrane.js', 'src/enAttente/autoPhoto.js', 'src/ameliorerPhoto.js'];
+const FICHIERS = ['src/studioPhoto.js', 'src/ligneCas.js', 'src/fusionNuage.js', 'src/enAttente/dossierPhotos.js', 'src/enAttente/filigraneCle.js', 'src/enAttente/filigrane.js', 'src/enAttente/autoPhoto.js', 'src/ameliorerPhoto.js', 'src/depot/regles.js'];
 const MUTATIONS = {
   secours: ['src/studioPhoto.js', 'const secours = bouge.length ? decouperPages(bouge) : [];', 'const secours = [];'],
   lecture: ['src/studioPhoto.js', "  const lu = await lireStudioTout(base, cle);\n  if (!lu) return { ok: false, raison: 'lecture' };\n  let apres", "  const lu = (await lireStudioTout(base, cle)) || { photos: [], parPage: [], kMax: 0 };\n  let apres"],
@@ -38,6 +39,7 @@ const MUTATIONS = {
   doublons: ['src/studioPhoto.js', 'if (id && vus.has(id)) continue;', ''],
   'garde-auto': ['src/enAttente/autoPhoto.js', 'export const mesureSure = (m) => !!m &&', 'export const mesureSure = (m) => true || !!m &&'],
   'gain-fort': ['src/enAttente/autoPhoto.js', 'export const GAIN_AUTO = 1.25;', 'export const GAIN_AUTO = 2.2;'],
+  plafond: ['src/enAttente/dossierPhotos.js', 'return n.length && l.length + n.length <= PHOTOS_ARTICLE_MAX ? [...l, ...n] : null;', 'return n.length ? [...l, ...n] : null;'],
   conflit: ['src/studioPhoto.js', 'if (!memes(l.map(idDe), attendu)) { conflit = true; return false; }', ''],
 };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-attente-photos-'));
@@ -163,6 +165,17 @@ const code = `
     sansCle: m3.ok === false && m3.raison === 'cle', pasMarque: m4.ok && m4.imgs[0] === brute && !m4.marquees,
     temoin: K.lireMarqueCle(image().data, 360, 480, cle).etat };
 
+  // R11 — 20 photos au plus (3 déc., Julien : « plus de 6, jusqu'à 20 ») : de 6 à 20 en ajoutant, puis plus rien ; un ajout qui ferait
+  //   dépasser est refusé ENTIER (rien écrit), même si l'écran croyait avoir de la place (une photo ajoutée ailleurs compte).
+  poser('35', Array.from({ length: 6 }, (_, i) => ph(i)));
+  const a14 = await op('35', { type: 'ajouter', nouvelles: Array.from({ length: 14 }, (_, i) => ph(i, 'n')) });
+  const n20 = (await ids('35')).length; e0 = ecritures;
+  const a21 = await op('35', { type: 'ajouter', nouvelles: [ph(0, 'z')] });
+  poser('36', Array.from({ length: 18 }, (_, i) => ph(i)));
+  const e1 = ecritures; const a3 = await op('36', { type: 'ajouter', nouvelles: [ph(0, 'z'), ph(1, 'z'), ph(2, 'z')] });
+  out.r11 = { max: D.PHOTOS_ARTICLE_MAX, a14: a14.ok, n20, a21: a21.ok ? 'ok' : a21.raison, ecr21: ecritures - e0, n21: (await ids('35')).length,
+    a3: a3.ok ? 'ok' : a3.raison, ecr3: ecritures - e1, n3: (await ids('36')).length, place: [D.placeLibre(6), D.placeLibre(20), D.placeLibre(25)].join(',') };
+
   // R8 — la fiche.
   const fa = D.ficheApres({ id: 'e1', numero: '287', depot: { photos: ['p0', 'p1'], couverture: 'p0', modele: 'x' }, empreintes: [] }, [ph(5), ph(0), ph(1)], ['ab'.repeat(48)]);
   out.r8 = { ordre: fa.depot.photos.join(','), couv: fa.depot.couverture, garde: fa.depot.modele, numero: 'numero' in fa, emp: (fa.empreintes || []).length };
@@ -224,6 +237,8 @@ dit(r.r7 && r.r7.cle && r.r7.numero && r.r7.sansCle && r.r7.pasMarque && r.r7.te
 dit(r.r8 && r.r8.ordre === 'p5,p0,p1' && r.r8.couv === 'p5' && r.r8.garde === 'x' && r.r8.numero === false && r.r8.emp === 1, 'R8 la fiche suit l\'ordre du dossier, la couverture = la 1re ; le N° n\'est jamais écrit', r.r8);
 
 // R9 — l'écran (lu, commentaires retirés).
+dit(r.r11 && r.r11.max === 20 && r.r11.a14 && r.r11.n20 === 20 && r.r11.a21 === 'refus' && r.r11.ecr21 === 0 && r.r11.n21 === 20 && r.r11.a3 === 'refus' && r.r11.ecr3 === 0 && r.r11.n3 === 18 && r.r11.place === '14,0,0',
+  'R11 de 6 à 20 photos en ajoutant ; au-delà de 20, l\'ajout est refusé entier (rien écrit, aucune photo perdue)', r.r11);
 const R10 = r.r10 || {}; const CHG = Object.values(R10).filter((x) => x.change);
 dit(R10.terne && R10.terne.change && R10.terne.gain <= 1.25 && R10.rouge && R10.rouge.change && R10.blanche && R10.blanche.change, 'R10 une photo terne (et une rouge, une blanche) est éclaircie automatiquement, pente ≤ ×1,25', R10);
 dit(Object.values(R10).length === 5 && Object.values(R10).every((x) => x.taille === '300x400' && x.intacte), 'R10 jamais de recadrage ; la photo d\'origine jamais modifiée (gardée pour « Original »)', R10);

@@ -16,9 +16,11 @@
 //   L. lecture ratée ⇒ rien écrit, la bande revient à l'ordre enregistré, c'est dit ;
 //   E. toucher une photo ajoutée l'ouvre : la préparée, « Préparée / Original », aucun réglage à la main ; « Garder l'original » ⇒
 //      l'original revient en base ;
-//   R. « Rafale » ouvre l'appareil de VRM (caméra simulée de Chromium, une mire inventée) ; 2 photos ⇒ ajoutées au dossier.
+//   R. « Rafale » ouvre l'appareil de VRM (caméra simulée de Chromium, une mire inventée) ; 2 photos ⇒ ajoutées au dossier ;
+//   P. (3 déc., « plus de 6, jusqu'à 20 ») un dossier de 18 photos : la Photothèque en offre 4 ⇒ 2 préparées et écrites (20 en base et
+//      dans la bande), c'est dit ; à 20 : Rafale et Photothèque éteintes, « 20 photos : le maximum » ; aucune photo perdue.
 //  `--prouve` : mutations (photos ajoutées sans marque ; retrait écrit tout de suite ; bande pas remise après une lecture ratée ;
-//  fiche pas mise à jour ; avancement qui compte toutes les photos ; préparation automatique retirée) ⇒ le banc DOIT rougir.
+//  fiche pas mise à jour ; avancement qui compte toutes les photos ; préparation automatique retirée ; plafond de 20 retiré) ⇒ le banc DOIT rougir.
 //  Captures : SHOTS (défaut : dossier temporaire), 390 tactile ×2 et 1512, clair et sombre — regardées.
 // ═══════════════════════════════════════════════════════════
 'use strict';
@@ -88,6 +90,7 @@ function construire(mutation) {
       if (mutation === 'faux-progres') s = s.replace("const prepares = ajouts.filter((a) => a.img && a.etat !== 'erreur').length;", 'const prepares = ajouts.length;');
       if (mutation === 'retrait-direct') s = s.replace('const DELAI_ANNULER = 5000;', 'const DELAI_ANNULER = 0;');
       if (mutation === 'pas-remise') s = s.replace("if (vivant.current) { setPhotos(avant); dire(", "if (vivant.current) { dire(");
+      if (mutation === 'sans-plafond') s = s.replace('const place = placeLibre(occupees());', 'const place = 99;');
       if (mutation === 'fiche-oubliee') s = s.replace('M.modifierArticleEnAttente(f.id, ficheApres(fiche(), r.photos, empreintes));', '');
       if (s === avant) throw new Error('mutation sans effet : ' + mutation);
       return { contents: s, loader: 'jsx' };
@@ -112,7 +115,7 @@ const servir = () => new Promise((ok) => { const s = http.createServer((req, res
 // écritures ; `panneLecture` : la relecture du dossier (like.) rate.
 function base() {
   const B = { lignes: {}, ecritures: 0, tenir: null, panneLecture: false };
-  B.poser = () => { B.lignes = { studio_photos_215: { numero: '215', cle: '215', rev: 2, photos: Array.from({ length: 6 }, (_, i) => ({ id: 'e1banc-' + i, img: dataPng(i), at: '2026-12-01T10:00:00.000Z' })) } }; };
+  B.poser = (nb = 6) => { B.lignes = { studio_photos_215: { numero: '215', cle: '215', rev: 2, photos: Array.from({ length: nb }, (_, i) => ({ id: 'e1banc-' + i, img: dataPng(i), at: '2026-12-01T10:00:00.000Z' })) } }; };
   B.poser();
   B.route = async (route) => {
     const req = route.request(); const u = decodeURIComponent(req.url()); const meth = req.method();
@@ -323,6 +326,44 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   await ctx.close();
 }
 
+// P · 20 photos au plus : un dossier de 18 (non marqué), 4 offertes par la Photothèque.
+async function passePlafond(nav, { largeur, hauteur, tactile, theme }) {
+  const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: 2, colorScheme: theme });
+  const page = await ctx.newPage();
+  const B = base(); B.poser(18); await page.route('**/rest/v1/app_data**', B.route);
+  const erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message || e)));
+  const nom = `${largeur}-${theme}`;
+  await page.goto(`http://127.0.0.1:${PORT}/?v=plein&theme=${theme}`);
+  await page.waitForSelector('[data-ea-dossier]', { timeout: 15000 });
+  await page.click('[data-ea-ouvrir]');
+  await page.waitForSelector('[data-ea-fiche="215"]', { timeout: 8000 });
+  await page.click('[data-ea-fiche="215"]');
+  await page.waitForSelector('[data-eap-bande]', { timeout: 8000 });
+  await page.waitForTimeout(400);
+  const avant = B.ids().join();
+  const place0 = await page.evaluate(() => document.querySelector('[data-eap]').getAttribute('data-eap-place'));
+  await page.setInputFiles('[data-eap-fichiers]', [10, 11, 12, 13].map((i) => ({ name: `plus-${i}.png`, mimeType: 'image/png', buffer: png(i, 300, 400, true) })));
+  const prepN = await page.waitForSelector('[data-eap-prep-photos]', { timeout: 6000 }).then((h) => h.getAttribute('data-eap-prep-photos')).catch(() => '');
+  const dit0 = await page.evaluate(() => !!document.querySelector('[data-eap-dit]'));
+  await attendre(page, async () => B.ids().length >= 20, 20000);
+  await attendre(page, async () => !(await page.evaluate(() => document.querySelector('[data-eap-prep]'))), 8000);
+  await page.waitForTimeout(500);
+  const m = await page.evaluate(() => { const g = document.querySelector('[data-eap]'); const r = document.querySelector('[data-eap-rafale]'), p = document.querySelector('[data-eap-galerie]');
+    const off = (b) => !!b && (b.disabled || b.getAttribute('aria-disabled') === 'true');
+    return { place: g.getAttribute('data-eap-place'), bande: (document.querySelector('[data-eap-bande]') || { getAttribute: () => '' }).getAttribute('data-eap-bande'), plein: !!document.querySelector('[data-eap-plein]'), rafaleOff: off(r), galerieOff: off(p) }; });
+  await page.evaluate(() => { const g = document.querySelector('[data-eap]'); if (g) g.scrollIntoView({ block: 'center' }); });
+  await page.waitForTimeout(200);
+  if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `plafond-${nom}.png`) });
+  const e0 = B.ecritures;
+  await page.setInputFiles('[data-eap-fichiers]', [{ name: 'trop.png', mimeType: 'image/png', buffer: png(14, 300, 400, true) }]);
+  await page.waitForTimeout(800);
+  dit(place0 === '2' && prepN === '2' && dit0, `${nom} P. 18 photos, 4 offertes ⇒ 2 seulement préparées, c'est dit`, { place0, prepN, dit0 });
+  dit(B.ids().length === 20 && B.ids().slice(0, 18).join() === avant && m.bande === '20' && m.place === '0', `${nom} P. 20 en base et dans la bande, les 18 d'avant intactes et à leur place`, { n: B.ids().length, m });
+  dit(m.plein && m.rafaleOff && m.galerieOff && B.ecritures === e0 && B.ids().length === 20, `${nom} P. à 20 : Rafale et Photothèque éteintes, « le maximum » dit, rien de plus écrit`, { m, ecr: B.ecritures - e0 });
+  dit(!erreurs.length, `${nom} P. aucune erreur de page`, erreurs);
+  await ctx.close();
+}
+
 (async () => {
   const serveur = await servir();
   const nav = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
@@ -330,9 +371,9 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   try {
     if (PROUVE) {
       let tout = true;
-      for (const mut of ['sans-marque', 'retrait-direct', 'pas-remise', 'fiche-oubliee', 'faux-progres', 'faux-auto']) {
+      for (const mut of ['sans-marque', 'retrait-direct', 'pas-remise', 'fiche-oubliee', 'faux-progres', 'faux-auto', 'sans-plafond']) {
         await construire(mut); rouges = 0; verts = 0;
-        try { await passe(nav, passes[2]); } catch (e) { rouges++; }
+        try { if (mut === 'sans-plafond') await passePlafond(nav, passes[3]); else await passe(nav, passes[2]); } catch (e) { rouges++; }
         console.log(rouges ? `  ✅ mutation « ${mut} » : ${rouges} rouge(s)` : `  ❌ mutation « ${mut} » : rien n'a rougi`);
         if (!rouges) tout = false;
       }
@@ -340,7 +381,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
     } else {
       await construire(null);
       const seules = (process.env.PASSES || '').split(',').filter(Boolean).map(Number);
-      for (const [i, p] of passes.entries()) if (!seules.length || seules.includes(i)) { console.log(`— ${p.largeur} ${p.theme}`); await passe(nav, p); }
+      for (const [i, p] of passes.entries()) if (!seules.length || seules.includes(i)) { console.log(`— ${p.largeur} ${p.theme}`); await passe(nav, p); if (p.theme === 'dark') await passePlafond(nav, p); }
     }
   } catch (e) { rouges++; console.log('❌ ' + (e && e.stack || e)); }
   await nav.close(); serveur.close();
