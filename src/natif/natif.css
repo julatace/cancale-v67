@@ -716,6 +716,7 @@
   .n-laterale-compte-textes { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
   .n-laterale-compte-nom { font: var(--n-t-second-fort); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-laterale-compte-sous { font: var(--n-t-legende); color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-laterale-compte[aria-current="page"] .n-laterale-compte-sous { color: var(--n-texte); }   /* (3 déc.) sur la teinte, l’encre-2 tombait à 3,8:1 (axe) */
   .n-laterale-compte-fin { display: flex; flex: 0 0 auto; color: var(--n-encre-2); line-height: 0; }
   .n-laterale-compte[aria-current="page"] .n-laterale-compte-fin { color: var(--n-accent); }
   /* Les outils (Montants, Présentation, Scanner…) : chacun une case de même largeur, l'icône ET son mot (plus d'icônes muettes). */

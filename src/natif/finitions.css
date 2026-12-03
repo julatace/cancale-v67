@@ -151,7 +151,7 @@ html .n-heros { border-radius: var(--n-r-heros); background-color: var(--n-heros
   /* « Reçus d'achat par e-mail » : une rangée de la famille (15 px demi-gras), chevron gris (il était bleu la nuit). */
   html:root:root:root:root:root:root:root body .vrm-main .vrm-achats .vrm-recus-email > summary { font-size: 15px !important; font-weight: 600 !important; min-height: var(--n-h-ile) !important; }
   html:root:root:root:root:root:root:root body .vrm-main .vrm-achats .vrm-recus-email > summary::after { color: var(--n-encre-3, var(--n-encre-2)) !important; }
-  /* (3 déc., Aujourd'hui du design natif) Le héros « Vendu » est l'île de la variante F : il RESPIRE (5,5 s, 1,014, lueur verte à
+  /* (3 déc., Aujourd'hui du design natif) Le héros « Vendu » est l'île de la variante F : il RESPIRE (5,5 s, la lueur seule, jamais la taille — lueur verte à
      peine) quand il y a une vente à dire, un point vert qui bat devant « Vendu » ; jamais sous « mouvement réduit ». La porte
      « 15 prix manquants › » est une pilule NEUTRE (elle était teintée de vert : le vert ne dit que l'argent gagné). */
   html:root:root:root:root:root:root:root body .vrm-main .n-heros[data-pil-heros] .n-heros-titre::before { content: "" !important; display: inline-block !important;

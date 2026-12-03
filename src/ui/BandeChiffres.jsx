@@ -21,7 +21,7 @@ function PhraseChiffres({ vus, className, attrs }) {
         const { className: _c, ...a } = x.attrs || {};
         const corps = <><b className={'vrm-ui-phrase-n' + (x.n == null ? ' is-vide' : '')}>{x.n == null ? '—' : x.n}</b>{' '}<span className="vrm-ui-phrase-l">{x.l}</span></>;
         const el = x.onClick
-          ? <button type="button" className="vrm-ui-phrase-item" data-ui-bande-item={x.cle} title={x.titre} onClick={x.onClick} {...a}>{corps}</button>
+          ? <button type="button" className="vrm-ui-phrase-item" data-sb-forme="chiffre" data-ui-bande-item={x.cle} title={x.titre} onClick={x.onClick} {...a}>{corps}</button>
           : <span className="vrm-ui-phrase-item" data-ui-bande-item={x.cle} title={x.titre} {...a}>{corps}</span>;
         return <React.Fragment key={x.cle}>{i ? <span className="vrm-ui-phrase-sep" aria-hidden="true"> · </span> : null}{el}</React.Fragment>;
       })}

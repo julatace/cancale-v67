@@ -401,10 +401,12 @@
 
 /* (3 déc., variante F « pilules compactes ») L'île de l'argent du jour RESPIRE : 5,5 s, échelle 1,014, une lueur verte à peine
    (l'argent gagné) — seulement quand il y a de l'argent à dire, jamais sous « mouvement réduit ». Un point vert qui bat précède
-   « vendu … ». Les autres héros (Argent, une vente) ont la même île, sans respiration. */
+   « vendu … ». Les autres héros (Argent, une vente) ont la même île, sans respiration.
+   ⚠️ La respiration ne change QUE la lueur, jamais la taille : une échelle qui bat fait bouger sans fin les boutons de l'île
+   (« Semaine », les chiffres) — une cible qui dérive sous le doigt, et un clic de banc qui n'est jamais « stable » (argent-mois B). */
 @keyframes sj-respire {
-  0%, 100% { transform: scale(1); box-shadow: 0 0 0 .5px rgb(255 255 255 / .08), 0 24px 50px -18px rgb(0 0 0 / .95), 0 0 0 0 rgb(91 214 143 / 0); }
-  50% { transform: scale(1.014); box-shadow: 0 0 0 .5px rgb(255 255 255 / .12), 0 24px 50px -18px rgb(0 0 0 / .95), 0 0 40px -4px rgb(91 214 143 / .2); }
+  0%, 100% { box-shadow: 0 0 0 .5px rgb(255 255 255 / .08), 0 24px 50px -18px rgb(0 0 0 / .95), 0 0 0 0 rgb(91 214 143 / 0); }
+  50% { box-shadow: 0 0 0 .5px rgb(255 255 255 / .12), 0 24px 50px -18px rgb(0 0 0 / .95), 0 0 40px -4px rgb(91 214 143 / .2); }
 }
 @keyframes sj-pouls { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 @media (prefers-reduced-motion: no-preference) {

@@ -207,7 +207,7 @@
     --n-sur-teinte: #F4F4F5;
     --n-sur-ambre: #0B0C0E;
     --n-sur-doublon: #1A0000;
-    --n-inactif: #383E45;
+    --n-inactif: #24272C;   /* (3 déc.) l’ancien #383E45 laissait l’encre-2 à 3,4:1 ; ici 4,7:1 (axe) */
     --n-sur-inactif: #B8B8C0;
     --n-inverse: #F2F3F5;
     --n-sur-inverse: #0B0C0E;
