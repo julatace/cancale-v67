@@ -95,7 +95,7 @@ export default {
   "voy.pasPubliee": "Non pubblicato",
   "voy.plaque": "N. {n}",
   "voy.pasEnLigne": "{site} · non online",
-  "voy.fa.pasSu": "Forse pubblicato: controlla il sito",
+  "voy.fa.pasSu": "Forse pubblicato",
   "voy.fa.arrete": "Fermato, non è partito nulla",
   "voy.fa.annule": "Annullato: venduto altrove",
   "voy.fa.aChoisir": "Un campo da scegliere",
@@ -114,5 +114,6 @@ export default {
   "voy.ebay.incertain": "eBay non ha risposto.",
   "lienAnim.relies": "Collegati",
   "lienAnim.pasRelies": "Non collegati",
+  "lienAnim.pasReliesN": "Non collegati · N. {n}",
   "lienAnim.pasEnregistre": "Non è stato salvato nulla: riprova.",
 };

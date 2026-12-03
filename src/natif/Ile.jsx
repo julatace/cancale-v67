@@ -66,9 +66,9 @@ function Duo({ e }) {
 // (3 déc., animations-voyage) Jamais sur un bouton dont on a besoin : la croix d'une feuille (ou un bouton du haut) posée dans
 // la bande de l'île limite sa largeur — l'île reste centrée et s'arrête 8 px avant lui (son texte passe à la ligne).
 const HAUT_BOUTONS = '.n-feuille-croix, [role="dialog"] button, [data-n-poussee] button';
-function libre(el) {
+function libre(el, haut) {
   try {
-    const z = el.closest('.n-ile-zone'); const q = z.getBoundingClientRect(); const cx = (q.left + q.right) / 2, bas = q.top + 96;
+    const z = el.closest('.n-ile-zone'); const q = z.getBoundingClientRect(); const cx = (q.left + q.right) / 2, bas = q.top + haut + 4;   // seulement ce que l'île couvrirait vraiment
     let demi = Infinity;
     for (const b of document.querySelectorAll(HAUT_BOUTONS)) {
       if (b.closest('.n-ile-zone')) continue;
@@ -136,7 +136,10 @@ export function Ile() {
     let l = 0, h = 0;
     if (el) {
       el.style.width = 'max-content';
-      const max = Math.min(380, Math.max(200, (window.innerWidth || 390) - 24), libre(el));
+      const max0 = Math.min(380, Math.max(200, (window.innerWidth || 390) - 24));
+      el.style.width = Math.round(Math.min(max0, Math.max(e.compact ? 168 : 232, el.offsetWidth + 1))) + 'px';
+      const h0 = el.offsetHeight; el.style.width = 'max-content';
+      const max = Math.min(max0, libre(el, h0));
       l = Math.round(Math.min(max, Math.max(e.compact ? 168 : 232, el.offsetWidth + 1)));
       el.style.width = l + 'px';
       h = Math.round(el.offsetHeight);

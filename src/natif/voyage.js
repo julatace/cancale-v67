@@ -78,7 +78,7 @@ function montrer(g, vue) {
   if (vue.sorte === 'arrive') {
     const voir = RE_LIEN.test(String(x.lien || '')) ? ouvrirLien(x.lien) : null;
     montrerIle({ ...base, t0: deCombien ? [deCombien, leN(g)].filter(Boolean).join(' · ') : plaque(g), t1: tr('voy.enLigne', { site: nom(vue.site) }),
-      duree: 2500, ouvrir: voir || g.ouvrir || null, actionDroite: true,
+      duree: c.route.length ? 10000 : 2500, ouvrir: voir || g.ouvrir || null, actionDroite: true,   // d'autres sites en route : `apres` la resserre
       actions: voir ? [{ libelle: tr('voy.voir'), faire: voir, attrs: { 'data-voyage-voir': vue.site } }] : [],
       attrs: { 'data-voyage-etat': 'arrive', 'data-voyage-site': vue.site, 'data-voyage-n': String(c.faits), 'data-voyage-total': String(c.total) } });
     return;
@@ -87,7 +87,7 @@ function montrer(g, vue) {
   const geste = x.geste && x.geste.libelle && typeof x.geste.faire === 'function' ? x.geste : null;
   const autres = vue.autres || 0;
   montrerIle({ ...base, t0: [tr('voy.pasEnLigne', { site: court(vue.site) }), leN(g)].filter(Boolean).join(' · '), t1: x.phrase || tr('voy.pasPubliee'),
-    t2: autres ? tr('voy.autresPas', { n: String(autres) }) : '', garder: true, duree: dureeIle(x.phrase, { erreur: true }), actionDroite: true,
+    t2: autres ? tr('voy.autresPas', { n: String(autres) }) : '', garder: true, duree: dureeIle(x.phrase, { erreur: true }),
     actions: geste ? [{ libelle: geste.libelle, faire: geste.faire, attrs: { 'data-voyage-geste': vue.site } }] : [],
     attrs: { 'data-voyage-etat': 'retour', 'data-voyage-site': vue.site, 'data-voyage-raison': '1', 'data-voyage-n': String(c.faits), 'data-voyage-total': String(c.total) } });
 }

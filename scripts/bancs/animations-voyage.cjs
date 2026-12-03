@@ -159,8 +159,9 @@ async function scenarioPublier(page, nom, { preuve }) {
     dit(!cb.length, `${nom} V3d. l'île ne couvre aucun bouton du haut (la croix de la feuille)`, cb);
     dit(b2 && b2.d['voyage-etat'] === 'retour', `${nom} V3b. sans preuve, l'île reste jusqu'à ce qu'on la renvoie`, b2 && b2.d);
     // Le geste rouvre « Autres sites » (là où l'état de chaque site est dit).
-    await page.click('[data-voyage-geste="leboncoin"]');
-    const rouvre = await page.waitForSelector('[data-fa-feuille]', { timeout: 4000 }).then(() => true, () => false);
+    const g = await page.$('[data-voyage-geste="leboncoin"]');
+    if (g) await g.click().catch(() => {});
+    const rouvre = !!g && await page.waitForSelector('[data-fa-feuille]', { timeout: 4000 }).then(() => true, () => false);
     dit(rouvre, `${nom} V3c. le geste de l'île rouvre « Autres sites »`);
     await fermerHaut(page);
     await page.evaluate(() => window.__poserJob('vestiaire:215', { etat: 'arrete', raison: 'onglet fermé' }));

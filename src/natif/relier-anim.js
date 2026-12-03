@@ -48,7 +48,8 @@ export function relierDeux({ a, b, numero = '', issue, ouvrir } = {}) {
   };
   const separe = (raison) => {
     noter('separe');
-    montrerIle({ ...base, t0: quoi, t1: tr('lienAnim.pasRelies'), t2: String(raison || ''), duree: dureeIle(raison, { erreur: true }),
+    // La raison en petite ligne AU-DESSUS (deux lignes au plus : l'île reste basse, elle ne descend pas sur l'écran).
+    montrerIle({ ...base, t0: String(raison || '') || quoi, t1: unN ? tr('lienAnim.pasReliesN', { n: unN }) : tr('lienAnim.pasRelies'), duree: dureeIle(raison, { erreur: true }),
       attrs: { 'data-lien-etat': 'separe', 'data-lien-numero': unN, 'data-lien-raison': String(raison || '') } });
   };
   const efface = () => { noter('efface'); const i = lireIle().find((y) => y.cle === cle); if (i) fermerIle(i.id); };
