@@ -149,5 +149,9 @@ export default {
   "ia.vm.annulee.art": "Sale undone: nothing counted, the item is back in stock.",
   "lt.quoi.rangee": "Put away in Stock",
   "lt.src.rangement": "its Stock slot",
-  "lt.pasSu.rangement": "the Stock slot"
+  "lt.pasSu.rangement": "the Stock slot",
+  // (1er déc., lot une / frise de la fiche)
+  "lt.datePasSue": "date unknown",
+  "fd.frise.vide": "Nothing proven yet.",
+  "fd.frise.pasLu": "Not read yet: {quoi}",
 };

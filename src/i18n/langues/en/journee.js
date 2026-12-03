@@ -217,6 +217,15 @@ export default {
   "veille.versement.pourquoiN": "Vinted only gives this date when each sale is opened: the extension reads them while vinted.fr is open on each of these accounts. Until then they are in no month; none is guessed.",
   "veille.versement.heures": { one: "About {n} h with vinted.fr open.", other: "About {n} h with vinted.fr open." },
   "veille.versement.geste": "See details",
+  // (1er déc., lot une / frise de la fiche)
+  "une.poster": { one: "urgent parcel", other: "urgent parcels" },
+  "une.posterQuand": { one: "parcel · {quand}", other: "parcels · {quand}" },
+  "une.retirer": { one: "parcel to collect today or tomorrow", other: "parcels to collect today or tomorrow" },
+  "une.retour": { one: "return to drop off today or tomorrow", other: "returns to drop off today or tomorrow" },
+  "une.vendu.lu": "sold today",
+  "une.vendu.auMoins": "at least · sold today",
+  "une.vendu.rien": "nothing sold today",
+  "une.vendu.passu": "sold today · not read yet",
   // (1er déc., lot retraits-hors-ligne) les codes gardés, chiffrés, « vus à hh:mm » (src/App.jsx `BlocCodesHorsLigne`).
   "hl.codes.titre": "Your pickup codes",
   "hl.codes.vuA": "seen at {h}",

@@ -20,9 +20,10 @@ import React from 'react';
 import { Anneau, TuilePaire, CaseInventaire, useArrive } from '../Jeu.jsx';   // (24 nov., visuel-jeu) l'anneau des colis prêts, les ventes en tuiles
 import { LogoSite } from '../LogoSite.jsx';   // (20 nov. soir) le logo du site de chaque colis
 import { tr, nombre, localeCourante } from '../../i18n/index.js';
-import { Page, Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Vide, Segmente, Colonnes, Colonne, Carte, Tuiles, Tuile, Pastille, Faits, Fait, Feuille, Courbe, Progression, Champ, ListeOrdonnee, Editable, Toast, useOrdinateur, GrapheJours, Etincelle, Repartition, Heros, ActionsRondes, CasesChiffres } from '../index.js';
+import { Glyphe, Page, Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Vide, Segmente, Colonnes, Colonne, Carte, Tuiles, Tuile, Pastille, Faits, Fait, Feuille, Courbe, Progression, Champ, ListeOrdonnee, Editable, Toast, useOrdinateur, GrapheJours, Etincelle, Repartition, Heros, ActionsRondes, CasesChiffres } from '../index.js';
 import { CARTES_AUJOURDHUI, CARTES_DEFAUT, cartesChoisies } from '../../aujourdhui/modele.js';
-import { lignesCeMatin } from '../../aujourdhui/ceMatin.js';   // (27 nov., lot scan-ce-matin) l'ordre de « Ce matin »
+import { lignesCeMatin } from '../../aujourdhui/ceMatin.js';
+import { uneDuJour } from '../../aujourdhui/une.js';   // (1er déc., lot une) le seul grand chiffre du jour   // (27 nov., lot scan-ce-matin) l'ordre de « Ce matin »
 import { publierARegler } from '../../designV2/aRegler.js';
 import { numsPhotoDouble } from './photoDoubleTexte.js';   // (22 nov.) « N°142 et N°157 »
 import { PlaceGardee } from '../PlaceGardee.jsx';   // (25 nov.) « Par site » : la place de la dernière fois
@@ -255,6 +256,31 @@ function PorteMonnaie({ pm, montant, Icon, enLecture = false }) {
 // tenue par une rangée « Je lis… » (rien ne saute) ; une source pas lue est NOMMÉE sous la liste (« pas su » ≠ « rien »).
 // (30 nov., apparition fluide — vidéo de Julien : « Retirer les colis 3 » gagnait sa ligne « Ferme à 18:00 » après coup et la
 // rangée grandissait) La rangée des retraits a TOUJOURS sa seconde ligne : l'heure quand elle est lue, sinon une ligne vide.
+// (1er déc. 2026, lot une — Julien : « lance tout ») « LA UNE » : en tête de l'écran, LE nombre qui compte aujourd'hui et UNE
+// ligne dessous. La règle (pure) est src/aujourdhui/une.js : ce qui presse (l'alerte du jour, son nombre) sinon le vendu du
+// jour (« au moins » si partiel, « — » si pas su, jamais un faux 0). Toute la carte se touche (le geste de ce qu'elle montre) ;
+// aucun bouton plein ici (le plein de l'écran reste « Imprimer »). La boîte a la MÊME forme en lecture, lue et pas sue.
+export function Une({ une, montant = (x) => String(x) }) {
+  const u = une || { sorte: 'vendu', etat: 'encours' };
+  const presse = u.sorte !== 'vendu';
+  const [chiffre, unite] = presse ? [nombre(u.n), ''] : u.etat === 'lu' ? coupe(montant(u.valeur)) : [null, ''];
+  const ligne = presse ? tr(u.sorte === 'poster' && u.quand ? 'une.posterQuand' : 'une.' + u.sorte, { n: u.n, quand: u.quand || '' })
+    : u.etat === 'encours' ? tr('v2.jour.lecture') : u.etat === 'passu' ? tr('une.vendu.passu')
+    : u.partiel ? tr('une.vendu.auMoins') : u.valeur === 0 ? tr('une.vendu.rien') : tr('une.vendu.lu');
+  const attrs = { 'data-une': u.sorte, 'data-une-etat': presse ? 'presse' : u.etat, 'data-une-n': presse ? String(u.n) : '', 'data-une-cents': !presse && u.etat === 'lu' ? cents(u.valeur) : '',
+    'data-une-partiel': !presse && u.partiel ? '1' : undefined, 'data-v2-alerte': presse ? u.sorte : undefined, 'aria-busy': u.etat === 'encours' ? 'true' : undefined };
+  const corps = <>
+    <span className="n-une-chiffre" data-n-vide={chiffre == null ? '1' : undefined}>
+      {chiffre == null ? '—' : chiffre}{unite ? <span className="n-une-unite">{unite}</span> : null}</span>
+    <span className="n-une-ligne">{ligne}</span>
+  </>;
+  // Partiel : « au moins » est écrit EN TOUTES LETTRES dans la ligne (CLAUDE.md §5), le chiffre reste net.
+  const libelle = (chiffre == null ? '—' : chiffre + (unite ? ' ' + unite : '')) + ', ' + ligne;
+  return u.ouvrir
+    ? <button type="button" className="n-une" data-n-famille="rangee" onClick={u.ouvrir} aria-label={libelle} {...attrs}>{corps}<span className="n-une-fleche" aria-hidden="true"><Glyphe nom="chevron" taille={18}/></span></button>
+    : <section className="n-une" aria-label={libelle} {...attrs}>{corps}</section>;
+}
+
 const ICONE_CM = { messages: 'chat', bordereaux: 'printer', retraits: 'pin', offres: 'tag', verifications: 'shield' };
 export function CeMatin({ ceMatin, lecture = false, Icon }) {
   const r = lignesCeMatin(ceMatin, { lecture });
@@ -298,7 +324,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   const ordinateur = useOrdinateur();
   const [modifier, setModifier] = React.useState(false);
   const [defait, setDefait] = React.useState(null);   // le choix d'avant « Remettre par défaut » (annulable 10 s)
-  const [p, setP] = React.useState('jour');
+  const [pChoisi, setP] = React.useState(null);
   const [fen, setFen] = React.useState(7);   // (22 nov., style-clarte) la fenêtre du graphique : 7 ou 30 jours
   const [jourPil, setJourPil] = React.useState(null);
   const aPilotage = !!(courbe && Array.isArray(courbe.jours));
@@ -326,6 +352,12 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   // ⚠️ « À FAIRE » QUITTE CET ÉCRAN : ses groupes sont PUBLIÉS pour leurs onglets, chacun avec son geste. Seulement une
   // fois les lectures arrivées ; des groupes absents (null) = la base ne répond pas : la publication d'avant reste.
   React.useEffect(() => { if (pret && pretLu && Array.isArray(groupes)) publierARegler(groupes); });
+  // (1er déc., lot une) LA UNE : ce qui presse (l'alerte du jour) sinon le vendu du jour. Quand elle porte l'alerte, l'alerte n'est
+  // plus redite dans Colis ni « Retour » (le même nombre ne s'écrit jamais deux fois, §7) ; quand elle porte le vendu du jour,
+  // « Tes chiffres » s'ouvre sur le mois (le jour reste à un toucher).
+  const une = uneDuJour({ alerte, chiffres, lecture: !pret });
+  const alerteBlocs = une.sorte === 'vendu' ? alerte : null;
+  const p = pChoisi || (une.sorte === 'vendu' && une.etat === 'lu' ? 'mois' : 'jour');
   const n = affiche && !affiche.pasSu ? affiche.n : null;
   const nRet = retraits && !retraits.pasSu ? retraits.n : null;
   const rien = pret && n === 0 && nRet === 0;
@@ -354,14 +386,14 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   const resteEnv = Math.max(0, (n || 0) - montres.length);
   const pts = retraits && Array.isArray(retraits.points) ? retraits.points : [];
   const ptsMontres = pts.slice(0, 3), restePts = Math.max(0, (retraits && retraits.nPoints ? retraits.nPoints : pts.length) - ptsMontres.length);
-  const alerteEnv = alerte && alerte.id === 'poster';
+  const alerteEnv = alerteBlocs && alerteBlocs.id === 'poster';
   const BLOCS = {
     // (21 nov., lot journee-stats — « ce qui est à faire en haut ») « COLIS » : DEUX rangées, toujours là, à leur
     // place dès l'ouverture (« — » le temps de la lecture, jamais un bloc qui apparaît puis s'en va) : à envoyer (le nombre,
     // l'échéance qui presse) et à retirer (le premier point et son code). LE plein « Imprimer N » est dans l'en-tête.
     colis: () => {
       const lecture = !pret;
-      const envSous = lecture ? tr('v2.jour.lecture') : n == null ? tr('v2.jour.pasSu') : alerteEnv ? alerte.txt : n === 0 ? tr('v2.af.rienEnvoyer') : (affiche && affiche.sous) || '';
+      const envSous = lecture ? tr('v2.jour.lecture') : n == null ? tr('v2.jour.pasSu') : alerteEnv ? alerteBlocs.txt : n === 0 ? tr('v2.af.rienEnvoyer') : (affiche && affiche.sous) || '';
       const retSous = lecture ? tr('v2.jour.lecture') : nRet == null ? tr('v2.jour.pasSu') : nRet === 0 ? tr('v2.af.rienRetirer')
         // (25 nov., captures de Julien : « Super U · 409796 · 4 points », confus) LE CODE du premier point, groupé par trois
         // (« code 409 796 ») ; sans code, le nom du point. Le lieu et le nombre de points restent dans l'écran À retirer (›).
@@ -384,7 +416,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
               onClick: () => onColis && onColis(null), attrs: { 'data-v2-cj-ligne': 'envoyer', 'data-v2-cj-n': n == null ? '' : String(n), 'data-v2-ecart': (affiche && affiche.sous) || '', 'data-v2-alerte': alerteEnv ? 'poster' : undefined } },
             { cle: 'retirer', cache: !lecture && nRet === 0 && n > 0, icone: <Icon name="pin" size={18}/>, libelle: tr('v2.retirer.titre'), valeur: lecture || nRet == null ? '—' : nombre(nRet), sous: retSous,
               tonSous: retraits && retraits.premier && retraits.premier.ambre ? 'ambre' : point && point.lieu && nRet > 0 ? 'lieu' : undefined,
-              onClick: onRetraits, attrs: { 'data-v2-cj-ligne': 'retirer', 'data-v2-cj-n': nRet == null ? '' : String(nRet), 'data-v2-passe-lieu': point ? point.lieu || '' : '', 'data-v2-passe-code': point && point.code ? point.code : undefined, 'data-v2-alerte': alerte && alerte.id === 'retirer' ? 'retirer' : undefined } },
+              onClick: onRetraits, attrs: { 'data-v2-cj-ligne': 'retirer', 'data-v2-cj-n': nRet == null ? '' : String(nRet), 'data-v2-passe-lieu': point ? point.lieu || '' : '', 'data-v2-passe-code': point && point.code ? point.code : undefined, 'data-v2-alerte': alerteBlocs && alerteBlocs.id === 'retirer' ? 'retirer' : undefined } },
           ]}/>
           {/* (intégration 21 nov.) La prévision des points relais (ext. 5.411, relais-prevision) vivait dans la carte « À retirer » ;
               « Colis » la remplace par défaut (journee-stats) : la même rangée, la même source, ici — sinon elle disparaissait ; jamais deux fois. */}
@@ -409,7 +441,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
     },
     // Rien à envoyer ni à retirer : à la place d'« À envoyer », UNE carte qui le dit (jamais deux cartes vides).
     envoyer: () => (rien && !(n > 0) ? <Carte attrs={{ 'data-v2-bloc': 'rien', 'data-v2-rien': '' }}><Vide icone={<Icon name="check" size={40}/>} phrase={tr('v2.rien.titre')} detail={tr('v2.rien.sous')}/></Carte> : (
-      <Carte titre={tr('v2.envoyer.titre')} n={nombre(n)} sousTitre={alerteEnv ? alerte.txt : (affiche.sous || '')} tonSous={alerteEnv ? 'ambre' : 'neutre'}
+      <Carte titre={tr('v2.envoyer.titre')} n={nombre(n)} sousTitre={alerteEnv ? alerteBlocs.txt : (affiche.sous || '')} tonSous={alerteEnv ? 'ambre' : 'neutre'}
         action={null}   /* (1er déc., lot debutant-1) LE plein « Imprimer N » est le geste du jour, en tête de l'écran */
         attrs={{ 'data-v2-bloc': 'envoyer', 'data-v2-groupe': 'envoyer', 'data-v2-envoyer': String(n), 'data-v2-ecart': affiche.sous || '', 'data-v2-alerte': alerteEnv ? 'poster' : undefined, 'data-v2-bande': String(montres.length) }}>
         {montres.map((c) => (
@@ -425,7 +457,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
       <Carte titre={tr('v2.retirer.titre')} n={nombre(nRet)} tonSous={retraits.premier && retraits.premier.ambre ? 'ambre' : 'neutre'}
         // (20 nov., chasse-bugs-2) Chaque nombre a SON pluriel : « 2 colis · 1 points » (l'ancienne clé accordait les points au nombre de colis).
         sousTitre={[pts.length ? tr('v2.retirer.resumeN', { n: nRet }) + ' · ' + tr('v2.retirer.points', { n: retraits.nPoints || 1 }) : tr('v2.retirer.resumeN', { n: nRet }), retraits.premier ? retraits.premier.txt : ''].filter(Boolean).join(' · ')}
-        attrs={{ 'data-v2-bloc': 'retirer', 'data-v2-groupe': 'retirer', 'data-v2-alerte': alerte && alerte.id === 'retirer' ? 'retirer' : undefined }}>
+        attrs={{ 'data-v2-bloc': 'retirer', 'data-v2-groupe': 'retirer', 'data-v2-alerte': alerteBlocs && alerteBlocs.id === 'retirer' ? 'retirer' : undefined }}>
         {ptsMontres.length ? ptsMontres.map((pt, k) => (
           <Rangee key={(pt.lieu || '?') + k} icone={<Icon name="pin" size={22}/>} titre={pt.lieu || tr('v2.retirer.pointInconnu')}
             valeur={pt.code ? <span data-v2-passe-code={pt.code}>{pt.code}</span> : ''} valeurForte fin="chevron" onClick={onRetraits}
@@ -633,11 +665,11 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
     // Un retour à déposer aujourd'hui ou demain n'a pas de carte à lui : UNE rangée, en fin de page.
     retour: () => (
       <Carte attrs={{ 'data-v2-bloc': 'retour' }}>
-        <Rangee icone={<Icon name="restore" size={22}/>} titre={tr('v2.alerte.retourTitre')} sousTitre={alerte.txt} ton="ambre" fin="chevron" onClick={alerte.faire} attrs={{ 'data-v2-alerte': 'retour' }}/>
+        <Rangee icone={<Icon name="restore" size={22}/>} titre={tr('v2.alerte.retourTitre')} sousTitre={alerteBlocs.txt} ton="ambre" fin="chevron" onClick={alerteBlocs.faire} attrs={{ 'data-v2-alerte': 'retour' }}/>
       </Carte>
     ),
   };
-  const presents = { colis: true, chiffres: !!chiffres, envoyer: n > 0 || rien, retirer: !!nRet || !!(retraits && retraits.prevision), ventes: lignesV.length > 0 || aVenirLu || ventesAttente, courbe: !!courbe, comptes: true, annonces: true, vrm: true, stock: true, vitesse: true, prevision: true, marge: true, marques: true, dorment: true, avenir: true, vues: true, retour: !!alerte && alerte.id === 'retour' };
+  const presents = { colis: true, chiffres: !!chiffres, envoyer: n > 0 || rien, retirer: !!nRet || !!(retraits && retraits.prevision), ventes: lignesV.length > 0 || aVenirLu || ventesAttente, courbe: !!courbe, comptes: true, annonces: true, vrm: true, stock: true, vitesse: true, prevision: true, marge: true, marques: true, dorment: true, avenir: true, vues: true, retour: !!alerteBlocs && alerteBlocs.id === 'retour' };
   // L'ordre et les cartes montrées sont LES SIENS (« Personnaliser », `vrm_aujourdhui_cartes`, synchronisé) ; avant que
   // les lectures soient là, seules les chiffres sont montrés à leur taille (rien qui saute ensuite).
   const montrees = choix.ordre.filter((k) => choix.montrees.has(k) && presents[k] && (k === 'chiffres' || k === 'colis' || pret || (k === 'ventes' && (ventesAttente || lignesV.length > 0))));   // (25 nov.) les lignes déjà vues restent montrées
@@ -706,6 +738,8 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
         </Colonne> : null}
         {haut ? <Colonne pleine>{haut}</Colonne> : null}
         {/* (27 nov., lot scan-ce-matin) « Ce matin », en tête : la liste ordonnée de ce qui attend (src/aujourdhui/ceMatin.js). */}
+        {/* (1er déc., lot une) LA UNE : le seul grand chiffre du jour, avant tout le reste (src/aujourdhui/une.js). */}
+        <Colonne pleine attrs={{ 'data-tb': 'une' }}><Une une={une} montant={montant}/></Colonne>
         {ceMatin !== undefined ? <Colonne pleine attrs={{ 'data-tb': 'ce-matin' }}><CeMatin ceMatin={ceMatin || {}} lecture={!pret} Icon={Icon}/></Colonne> : null}
         {/* (21 nov., ext. 5.428 `endirect`) Ce que fait l'extension EN CE MOMENT, en tête (src/extension/EnDirect.jsx). */}
         {/* (23 nov., Julien : « on n'a jamais d'extension sur iPhone ») au téléphone, plus rien de l'extension ici. */}

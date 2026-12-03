@@ -26,7 +26,7 @@ import '../encre-tableaux.css';
 import Puce from '../Puce.jsx';   // (29 nov., idees-29) les puces de marge de la calculette du prix mini
 import '../../idees29/idees29.css';   // (22 nov. soir) la fiche au prix énorme
 
-const HISTOIRE_REPLIEE = 3;
+import { FRISE_REPLIEE as HISTOIRE_REPLIEE } from '../../paireHistoire/friseFiche.js';   // (1er déc., lot frise) les 6 plus récentes, « Tout voir » le reste
 // (23 nov., revue UX #11) Le prix d'achat et le prix mini ne sont plus des puces noyées à côté du prix : deux VRAIES lignes en tête
 // d'« Informations », un champ « — € » qui se tape sur place ; la puce du bénéfice reste à côté du prix (elle se recalcule à la saisie).
 const PASTILLES = ['benefice', 'si-vendue'];
@@ -117,9 +117,10 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
   const sitesRendus = !!(A && !A.double);
   const lignesInfos = TABLEAU.map(fait).filter((f) => f && !((f.cle === 'taille' || f.cle === 'quand') && suDe(f, valeurDe(f))) && !(f.cle === 'interet' && sitesRendus));
 
-  // ── 7. L'histoire ──
+  // ── 3 bis. LA FRISE (1er déc., lot frise) : tout ce qui est PROUVÉ, le plus récent EN HAUT (src/paireHistoire/friseFiche.js) ;
+  // repliée aux plus récentes, « Tout voir » montre le reste et le détail d'avant. Une date pas sue est dite, jamais inventée.
   const tous = histoire ? histoire.lignes : [];
-  const etapes = toutHist ? tous : tous.slice(-HISTOIRE_REPLIEE);
+  const etapes = toutHist ? tous : tous.slice(0, HISTOIRE_REPLIEE);
 
   // ── 4. Les gestes, dans « Choisir une action » (le rare aussi : rien n'y est une information) ──
   const toucher = (g) => { setMenu(false); if (g.contenu) setOuvert(g); else if (g.onClick) g.onClick(); };
@@ -178,6 +179,30 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
               <span className="nf-choisir-long">{T.choisirAction}</span><span className="nf-choisir-court" aria-hidden="true">{T.actionsCourt}</span><span className="nf-choisir-fleche" aria-hidden="true"><Glyphe nom="chevron" taille={16}/></span></button> : null}
           </div> : null}
           {ligneSeule ? <p className="nf-situe" data-nf-ton={ligneSeule.ambre ? 'ambre' : 'neutre'} data-fd-ligne-action="" {...(ligneSeule.attrs || {})}>{[ligneSeule.titre, ligneSeule.valeur].filter(Boolean).join(' · ')}</p> : null}
+          {/* (1er déc., lot frise) LA FRISE, juste sous le titre, le prix et l'action : chaque ligne sa date (ou « date pas sue »), ce qui
+              s'est passé, son montant, sa source. Rien d'inféré : une source pas lue est nommée sous la frise. */}
+          {histoire ? <section className="nf-section nf-frise-section" aria-label={T.histoire} data-fd-histoire={toutHist ? 'tout' : 'repliee'} data-fd-frise="recent-en-haut"
+            data-fiche-hist={tous.length} data-fd-frise-lecture={histoire.lecture ? '1' : undefined} aria-busy={histoire.lecture ? 'true' : undefined}>
+            <h3 className="nf-section-titre">{T.histoire}</h3>
+            {histoire.double ? <p className="nf-vide" data-fd-frise-double="">{T.friseDouble}</p>
+              : tous.length ? <ol className="nf-frise">
+              {etapes.map((l, i) => <li key={l.cle} className="nf-etape" data-fiche-hist-etape={l.quoi || l.cle} data-fiche-hist-date={l.at || ''} data-fiche-hist-sue={l.sue === false ? '0' : '1'} data-fiche-hist-ordre={String(i)}>
+                <span className="nf-etape-date" data-nf-sans-date={l.sue === false ? '1' : undefined}>{l.sue === false ? T.datePasSue : (l.date || '')}</span>
+                <span className="nf-etape-point" aria-hidden="true"/>
+                <span className="nf-etape-texte"><span className="nf-etape-titre">{l.titre}{l.montant ? <b className="nf-etape-montant">{' · ' + l.montant}</b> : null}</span>{l.reste ? <span className="nf-etape-detail" data-fiche-hist-source="">{l.reste}</span> : null}</span>
+              </li>)}
+            </ol> : <p className="nf-vide" data-fd-frise-vide="">{histoire.lecture ? T.lecture : T.friseVide}</p>}
+            {histoire.pasSu ? <p className="nf-frise-passu" data-fd-frise-passu="">{histoire.pasSu}</p> : null}
+            {/* (1er déc., lot relier-filtres) Déjà reliée (SON lien, `achatRelie`) : « ✓ Relié » en vert, toujours visible ; le toucher
+                montre l'achat dans la confirmation et délie (« Délier cet achat ? »). */}
+            {!toutHist && achatRelie ? <div className="nf-liens"><BoutonRelie titre="" onClick={achatRelie.onDelier} attrs={{ 'data-fd-relie': achatRelie.tx }}/></div> : null}
+            {toutHist && achatRelie ? <div className="nf-liens"><BoutonRelie titre="" onClick={achatRelie.onDelier} attrs={{ 'data-fd-relie': achatRelie.tx }}/>
+              {achatRelie.recu ? <Bouton variante="texte" taille="compact" className="nf-lien" onClick={achatRelie.onRecu} attrs={{ 'data-fd-recu': achatRelie.tx }}>{T.recu}</Bouton> : null}
+              <Bouton variante="texte" ton="ambre" taille="compact" className="nf-lien" onClick={achatRelie.onDelier} attrs={{ 'data-fd-delier': achatRelie.tx, 'data-fd-achat-relie': achatRelie.tx }}>{T.delier}</Bouton>
+            </div> : null}
+            {tous.length > HISTOIRE_REPLIEE || blocs.toutVoir ? <span className="nf-tout"><Bouton variante="texte" onClick={() => setToutHist((x) => !x)} attrs={{ 'data-fd-tout-voir': '', 'aria-expanded': toutHist ? 'true' : 'false' }}>{toutHist ? T.replier : T.toutVoir}</Bouton></span> : null}
+          </section> : null}
+          {histoire && toutHist && blocs.toutVoir ? <Herite attrs={{ 'data-fiche-plus': '' }}>{blocs.toutVoir}</Herite> : null}
           {/* (23 nov., revue UX #11) Informations juste sous le prix et les actions : le prix d'achat et le prix mini se voient sans défiler. */}
           {lignesInfos.length ? <section className="nf-section" aria-label={T.infos}>
             <h3 className="nf-section-titre">{T.infos}</h3>
@@ -268,25 +293,6 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
           {blocs.modele || null}
           {blocs.courbe ? <section className="nf-section" data-fd-courbe="">{blocs.courbe}</section> : null}
 
-          {histoire ? <section className="nf-section" aria-label={T.histoire} data-fd-histoire={toutHist ? 'tout' : 'repliee'} data-fiche-hist={tous.length}>
-            <h3 className="nf-section-titre">{T.histoire}</h3>
-            <ol className="nf-frise">
-              {etapes.map((l) => <li key={l.cle} className="nf-etape" data-nf-ton={l.ambre ? 'ambre' : undefined} data-fiche-hist-etape={l.cle}>
-                <span className="nf-etape-date">{l.date || ''}</span>
-                <span className="nf-etape-point" aria-hidden="true"/>
-                <span className="nf-etape-texte"><span className="nf-etape-titre">{l.titre}{l.montant ? <b className="nf-etape-montant">{' · ' + l.montant}</b> : null}</span>{l.reste ? <span className="nf-etape-detail">{l.reste}</span> : null}</span>
-              </li>)}
-            </ol>
-            {/* (1er déc., lot relier-filtres) Déjà reliée (SON lien, `achatRelie`) : « ✓ Relié » en vert, toujours visible ; le toucher
-                montre l'achat dans la confirmation et délie (« Délier cet achat ? »). */}
-            {!toutHist && achatRelie ? <div className="nf-liens"><BoutonRelie titre="" onClick={achatRelie.onDelier} attrs={{ 'data-fd-relie': achatRelie.tx }}/></div> : null}
-            {toutHist && achatRelie ? <div className="nf-liens"><BoutonRelie titre="" onClick={achatRelie.onDelier} attrs={{ 'data-fd-relie': achatRelie.tx }}/>
-              {achatRelie.recu ? <Bouton variante="texte" taille="compact" className="nf-lien" onClick={achatRelie.onRecu} attrs={{ 'data-fd-recu': achatRelie.tx }}>{T.recu}</Bouton> : null}
-              <Bouton variante="texte" ton="ambre" taille="compact" className="nf-lien" onClick={achatRelie.onDelier} attrs={{ 'data-fd-delier': achatRelie.tx, 'data-fd-achat-relie': achatRelie.tx }}>{T.delier}</Bouton>
-            </div> : null}
-            {tous.length > HISTOIRE_REPLIEE || blocs.toutVoir ? <span className="nf-tout"><Bouton variante="texte" onClick={() => setToutHist((x) => !x)} attrs={{ 'data-fd-tout-voir': '', 'aria-expanded': toutHist ? 'true' : 'false' }}>{toutHist ? T.replier : T.toutVoir}</Bouton></span> : null}
-          </section> : null}
-          {histoire && toutHist && blocs.toutVoir ? <Herite attrs={{ 'data-fiche-plus': '' }}>{blocs.toutVoir}</Herite> : null}
           {blocs.contexte || null}
           {blocs.actions || null}
           {blocs.lecture || null}

@@ -69,7 +69,7 @@ const PLUS = { stats2: STATS2, courbe: { jours: C30 }, comptes: { jour: TABLE(1)
 const CAS = {
   capture: { pret: true, affiche: { n: 8, pasSu: false, sous: '3 pas encore prêts', ambre: true }, colis: colis(8), plein: { n: 5 },
     retraits: { n: 15, pasSu: false, nPoints: 6, points: [{ lieu: 'Relais Pickup Tabac-Presse du Marché Couvert de la Gare Centrale', code: '416362' }], premier: { txt: 'dernier jour', ambre: true } },
-    alerte: { id: 'poster', txt: '2 pressés · 1 j de retard', faire: () => {} }, ventes: { etat: 'lu', lignes: VENTES }, aVenir: null,
+    alerte: { id: 'poster', n: 2, quand: '1 j de retard', txt: '2 pressés · 1 j de retard', faire: () => { document.documentElement.setAttribute('data-banc-une', 'colis'); } }, ventes: { etat: 'lu', lignes: VENTES }, aVenir: null,
     chiffres: { etat: 'lu', stats: { jour: st(102, 2, 38, { ecart: 85 }), semaine: st(497, 10, 141, { bp: '8/10', ecart: -12 }), mois: st(968, 21, 187, { vp: true, bp: '12/30' }) }, moisAvant: 'octobre', jours: jours([69, 0, 47, 94, 246, 55, 102], [2, 0, 1, 2, 5, 1, 2]), montre: 6, mois: { nom: 'Novembre', vendu: { valeur: 968, partiel: true, note: '' }, recu: { valeur: 372, partiel: false, note: '' }, benefice: { valeur: 187, partiel: false, couverture: { k: 12, n: 30 }, libelle: 'Bénéfice brut' } } } },
   volume: { pret: true, affiche: { n: 30, pasSu: false, sous: '15 pas encore prêts' }, colis: colis(12), plein: { n: 15 },
     retraits: { n: 8, pasSu: false, nPoints: 8, points: [{ lieu: 'Relais 0', code: '100000' }], premier: { txt: 'dans 3 j', ambre: false } }, alerte: null, ventes: { etat: 'lu', lignes: VENTES }, aVenir: null,
@@ -81,6 +81,11 @@ const CAS = {
   attente: { pret: false, affiche: { n: null, pasSu: true, sous: '' }, colis: [], plein: null, retraits: null, alerte: null, ventes: { etat: 'encours', lignes: [] }, aVenir: null,
     chiffres: { etat: 'encours', jours: jours([null, null, null, null, null, null, null], [null, null, null, null, null, null, null]), montre: 6, mois: { nom: 'Novembre', vendu: null, recu: null, benefice: null } } },
 };
+// (1er déc., lot une) LA UNE dans ses autres états : rien ne presse (le vendu du jour), vendu partiel, vendu pas su, retrait qui presse.
+CAS.calme = { ...CAS.capture, alerte: null };
+CAS.partiel = { ...CAS.capture, alerte: null, chiffres: { ...CAS.capture.chiffres, stats: { ...CAS.capture.chiffres.stats, jour: st(102, 2, 38, { vp: true, ecart: 85 }) } } };
+CAS.passu = { ...CAS.capture, alerte: null, chiffres: { ...CAS.capture.chiffres, etat: 'passu', raison: 'ventes pas lues', stats: null } };
+CAS.retirer = { ...CAS.capture, alerte: { id: 'retirer', n: 4, txt: '4 colis à retirer aujourd’hui ou demain', faire: () => {} } };
 const GROUPES = [
   { id: 'colis-limite', onglet: 'ventes', icone: 'truck', titre: '2 colis pressés', detail: '1 j de retard', n: 2, ambre: true, photo: photo(210), geste: { txt: 'Voir', faire: () => {} } },
   { id: 'litige', onglet: 'ventes', icone: 'alert', titre: 'Litige · N°124 · nike air max 1 athletic department bleu taille 44', detail: 'délai non lu · compte vendeur_1', n: 1, ambre: false, photo: photo(120), geste: { txt: 'Voir', faire: () => {} } },
@@ -109,7 +114,7 @@ function Ecran() {
   );
   return (
     <Coque {...coque} titre="Aujourd’hui">
-      <Aujourdhui {...(BASE === 'capture' || BASE === 'volume' || BASE === 'zero' ? PLUS : BASE === 'attente' ? { objectif: { ...PLUS.objectif, etat: 'encours', valeur: null, pct: null } } : { objectif: { etat: 'aucun', type: 'ca', cible: null, jours: 11, enregistrer: () => true } })} cartes={cartesH} titre="Aujourd’hui" Icon={Icon} Photo={Photo} pret={c.pret} affiche={c.affiche} colis={c.colis} retraits={c.retraits} groupes={null} alerte={c.alerte} ventes={c.ventes} aVenir={c.aVenir}
+      <Aujourdhui {...(['capture', 'volume', 'zero', 'calme', 'partiel', 'passu', 'retirer'].includes(BASE) ? PLUS : BASE === 'attente' ? { objectif: { ...PLUS.objectif, etat: 'encours', valeur: null, pct: null } } : { objectif: { etat: 'aucun', type: 'ca', cible: null, jours: 11, enregistrer: () => true } })} cartes={cartesH} titre="Aujourd’hui" Icon={Icon} Photo={Photo} pret={c.pret} affiche={c.affiche} colis={c.colis} retraits={c.retraits} groupes={null} alerte={c.alerte} ventes={c.ventes} aVenir={c.aVenir}
         plein={c.plein ? { n: c.plein.n, faire: () => { document.documentElement.setAttribute('data-banc-imprime', String(c.plein.n)); } } : null}
         chiffres={{ ...c.chiffres, montant: euros, ouvrirPeriode: (p) => { document.documentElement.setAttribute('data-banc-argent', p); setActif('compta'); } }} onScanner={() => {}} onColis={() => setActif('ventes')} onRetraits={() => setActif('achats')} onVentes={() => setActif('ventes')}/>
     </Coque>
