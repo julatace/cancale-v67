@@ -10,7 +10,8 @@ require('./_porte-banc.cjs');
 //
 //  Ce que le banc juge (390 tactile, sombre, base inventée `_base-volume`) : sur chaque écran, chaque champ visible et
 //  VIDE dont l'indice (placeholder) est plus large que sa place (mesuré au canevas avec la police calculée du champ)
-//  porte `text-overflow: ellipsis` — l'indice finit alors par « … ».
+//  porte `text-overflow: ellipsis` — l'indice finit alors par « … ». Un champ qui a le FOCUS (la loupe s'ouvre curseur
+//  dedans) n'est pas jugé : Chromium n'y dessine pas les « … » (comportement du navigateur, rapporté seulement).
 //
 //    node scripts/bancs/champs-indice-coupe.cjs          (BANC_DIST=…)
 // ════════════════════════════════════════════════════════════════════════════
@@ -24,13 +25,14 @@ function juger() {
   const out = [];
   for (const i of document.querySelectorAll('input[placeholder], textarea[placeholder]')) {
     if (i.value || !i.getClientRects().length) continue;
+    const focus = i === document.activeElement;
     const r = i.getBoundingClientRect(); if (r.width < 20 || r.bottom <= 0 || r.top >= innerHeight) continue;
     const s = getComputedStyle(i); if (s.visibility === 'hidden') continue;
     cv.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
     const place = i.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
     const large = cv.measureText(i.placeholder).width;
     if (large <= place + 1) continue;
-    out.push({ indice: i.placeholder.slice(0, 50), classe: (i.className || i.localName).toString().split(/\s+/)[0], place: Math.round(place), large: Math.round(large), points: s.textOverflow === 'ellipsis' });
+    out.push({ indice: i.placeholder.slice(0, 50), classe: (i.className || i.localName).toString().split(/\s+/)[0], place: Math.round(place), large: Math.round(large), points: s.textOverflow === 'ellipsis', focus });
   }
   return out;
 }
@@ -47,6 +49,7 @@ function juger() {
       ecrans++;
       const champs = await o.pg.evaluate(juger);
       for (const c of champs) {
+        if (c.focus) { console.log(`· ${nom} · ${c.classe} « ${c.indice} » a le focus : pas jugé (Chromium ne dessine pas les « … » dans un champ actif)`); continue; }
         longs++;
         console.log(`${c.points ? '✓' : '✗'} ${nom} · ${c.classe} « ${c.indice} » ${c.large} px dans ${c.place} px${c.points ? ' (…)' : ' — COUPÉ NET'}`);
         if (!c.points) fautes.push(`${nom} « ${c.indice.slice(0, 30)} »`);
