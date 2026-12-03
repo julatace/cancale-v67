@@ -69,7 +69,7 @@ const C1 = '7300001', TX1 = '8800001', OID1 = '9900001', ITEM1 = 91010001;
 const C3 = '7300003', TX3 = '8800003', ITEM3 = 91010003;   // (2e passe) un article SANS photo : le glyphe « image » du jeu commun, jamais un carré vide ni un objet dessiné
 const AV = (n) => `https://images1.vinted.net/t/av-${n}/f800/profil.jpeg?s=banc`;
 const NUMEROS = { [String(ITEM1)]: { numero: '124', min: '60', buyPrice: '40' } };
-const VERSION = '5.513.0';
+const VERSION = '5.518.0';
 let M;
 
 function semer() {

@@ -147,6 +147,7 @@
   .fav-h .vu-lien:hover { color: var(--vu-sur); text-decoration: underline; text-underline-offset: 3px; }
   .fav-cours { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 14px; align-items: center; padding: 12px; border-radius: 12px; background: var(--vu-plaque-2); box-shadow: inset 0 0 0 1px var(--vu-filet); }
   .fav-cours .photo, .fav-cours .photo img, .fav-cours .photo .ph { width: 72px; height: 72px; }
+  .fav-cours.sans-photo { grid-template-columns: minmax(0, 1fr); }
   .fav-cours .photo img, .fav-cours .photo .ph { border-radius: 10px; }
   .fav-qui { font: 500 12px/1.3 var(--vu-police); color: var(--vu-sur-2); }
   .fav-ti { font: 600 15px/1.3 var(--vu-police); color: var(--vu-sur); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
@@ -492,10 +493,21 @@
       + `<span class="lw"><span class="lt"><span class="ltt">${esc(x.titre || T('fa_article'))}</span>${g.n > 1 ? ` <span class="fx" data-fav-fois="${g.n}">×${g.n}</span>` : ''}</span>${sous ? `<span class="lr"${raison ? ` data-fav-raison="${esc(x.r)}"` : ''}>${esc(sous)}</span>` : ''}</span>`
       + `<span class="fav-e" data-e="${e}">${e === 'envoye' ? '<span aria-hidden="true">✓</span>' : ''}${esc(T(e === 'pause' ? 'fp_l_pause' : 'fa_l_' + e))}</span></li>`;
   }
+  // ⚠️ 5.517 (Julien, 3 déc., capture : une vignette grise vide et « Article » pendant l'arrêt) : l'article montré est celui que le
+  //    fond a posé (`a.item`) s'il est CONNU (titre ou photo) ; sinon celui de la rangée en cours, puis de la première qui attend
+  //    (même file, même identifiant). Rien de connu ⇒ ni vignette vide ni « Article » : seule l'étape est dite.
+  function favArticle(a, l) {
+    const it = a.item || {};
+    if (it.titre || vinted(it.photo)) return it;
+    const x = (l || []).find((y) => y.etat === 'cours' && (y.titre || vinted(y.photo))) || (l || []).find((y) => (y.etat === 'attente' || !y.etat) && (y.titre || vinted(y.photo)));
+    return x ? { id: String(x.id || ''), titre: String(x.titre || ''), photo: vinted(x.photo) ? x.photo : '' } : { id: String(it.id || '') };
+  }
+  // 5.517 : la file retenue par « Tout arrêter » (le drapeau de CE Chrome, d'un autre Chrome du compte ou de l'app).
+  const favToutArrete = (a) => !!a && String(a.attente || '') === 'tout_arrete' && !a.enCours;
   // La fin, dite selon SA cause (jamais « terminé » pour un arrêt).
   const finTitreFav = (a) => { const r = String((a.fin && a.fin.raison) || 'fini'); return r === 'fini' ? 'fa_fin' : r === 'arret' || r === 'tout_arrete' ? 'fa_fin_arret' : r === 'travail_ferme' ? 'fa_fin_onglet' : 'fa_fin_interrompu'; };
   function favHtml(a, fin) {
-    const l = favLignes(a), c = favCompte(l), it = a.item || {}, total = l.length, enPause = !fin && !!pauseDe(a);
+    const l = favLignes(a), c = favCompte(l), it = favArticle(a, l), total = l.length, enPause = !fin && !!pauseDe(a);
     const faits = c.envoye + c.saute + c.pas + c.verifier, pc = total ? 100 * faits / total : 0;
     const arret = fin && a.fin && a.fin.raison !== 'fini';
     // 5.440.1 (Julien, 23 nov. : « 1 sauté » ici, « 1 refusé » / « 1 pas envoyé » au panneau pour le MÊME favori, « 2 non envoyés »
@@ -514,15 +526,32 @@
     // 5.473 : UN plein au plus — « Reprendre » quand C'EST SA pause ; sinon « Mettre en pause » et « Tout arrêter », secondaires.
     //    Pendant une pause qu'il n'a pas posée (Vinted, plafond), pas de « Pause » : seulement « Tout arrêter ».
     const p0 = pauseDe(a), parAutre = !!p0 && p0.k !== 'toi';
+    // ⚠️ 5.517 (Julien, 3 déc. : « 0 sur 2 envoyés », « touche Reprendre » sans aucun bouton Reprendre, la page bloquée derrière) :
+    //    « Tout arrêter » posé ⇒ UN bouton, « Reprendre l’envoi » (le même chemin que `data-fav6-reprendre` du panneau : SON
+    //    toucher lève le drapeau, puis la file repart) ; ni « Mettre en pause » ni un second « Tout arrêter ».
+    const arreteTout = favToutArrete(a);
+    if (arreteTout) {
+      return `<div class="voile fav" data-action-plein data-action-fav data-fav-tout-arrete data-lot="${esc(lotDe(a))}" role="dialog" aria-modal="true" aria-label="${esc(T('f_titre'))}"><div class="boite vu-coque vu-sur-coque fav">${tete}`
+        + favCoursHtml(a, it)
+        + `<div class="fav-prog">${chiffres}${total ? U.barre(pc) : ''}</div>${liste}`
+        + (repriseKo ? `<div class="dit" role="alert" data-fav-reprise-ko>${esc(T('fa_reprendre_ko'))}</div>` : '')
+        + `<div class="gestes seul"><button class="vu-btn vu-plein" data-fav-tout-reprendre${repriseEnVol ? ' disabled' : ''}>${esc(T('fa_reprendre_envoi'))}</button></div></div></div>`;
+    }
     const gestes = filePause === 'oui' ? `<button class="vu-btn vu-plein" data-fav-reprendre>${esc(T('a_reprendre'))}</button>`
       : parAutre ? '' : `<button class="vu-btn vu-sec" data-pause-apres${pauseEnVol || filePause === 'apres' ? ' disabled' : ''}><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg>${esc(filePause === 'apres' ? T('fa_pause_apres') : T('fp_mettre_pause'))}</button>`;
     return `<div class="voile fav" data-action-plein data-action-fav data-lot="${esc(lotDe(a))}" role="dialog" aria-modal="true" aria-label="${esc(T('f_titre'))}"><div class="boite vu-coque vu-sur-coque fav">${tete}`
-      + `<div class="fav-cours" data-action-item="${esc(it.id || '')}"><div class="photo">${photoHtml(it, numDe(it))}</div><div style="min-width:0"><div class="fav-qui">${esc(T('fa_qui'))}</div><div class="fav-ti" data-action-ti>${esc(it.titre || T('fa_article'))}</div>${favEtapeHtml(a)}</div></div>`
+      + favCoursHtml(a, it)
       + `${favPauseHtml(a)}<div class="fav-prog">${chiffres}${total ? U.barre(pc) : ''}</div>${liste}`
       + `<div data-essai-zone>${essaiHtml(a)}</div>`
       + `<div class="gestes${gestes ? '' : ' seul'}">${gestes}<button class="vu-btn vu-sec" data-arreter>${esc(arretDemande ? T('c_arret_en_cours') : T('c_tout_arreter'))}</button></div>`
       + `<div class="dit">${esc(T('fa_verrou'))}</div></div></div>`;
   }
+  // L'article en cours : la vignette et le titre seulement s'ils sont connus (5.517).
+  function favCoursHtml(a, it) {
+    const n = numDe(it), ph = vinted(it.photo) || n;
+    return `<div class="fav-cours${ph ? '' : ' sans-photo'}" data-action-item="${esc(it.id || '')}">${ph ? `<div class="photo">${photoHtml(it, n)}</div>` : ''}<div style="min-width:0">${it.titre ? `<div class="fav-qui">${esc(T('fa_qui'))}</div><div class="fav-ti" data-action-ti>${esc(it.titre)}</div>` : ''}${favEtapeHtml(a)}</div></div>`;
+  }
+  let repriseEnVol = false, repriseKo = false;
   let favFerme = ''; try { favFerme = String(sessionStorage.getItem('vrm_fav_ferme') || ''); } catch (_) {}
   function rendreFav(a, fin) {
     const lot = lotDe(a);
@@ -533,16 +562,31 @@
     const v = fin ? 'favfin' : 'plein';
     if (vue === v && racine.getAttribute('data-hf') === h) { minuter(); return; }
     // Ce qui avait le focus (un bouton de la fenêtre) le garde après la mise à jour.
-    let focus = ''; try { const f = ombre.activeElement; focus = f ? ['data-pause-apres', 'data-arreter', 'data-reduire', 'data-fav-reprendre', 'data-fav-fermer'].find((k) => f.hasAttribute(k)) || '' : ''; } catch (_) {}
+    let focus = ''; try { const f = ombre.activeElement; focus = f ? ['data-pause-apres', 'data-arreter', 'data-reduire', 'data-fav-reprendre', 'data-fav-tout-reprendre', 'data-fav-fermer'].find((k) => f.hasAttribute(k)) || '' : ''; } catch (_) {}
     const entree = neuf && lot !== lotAvant && !fin;
     racine.classList.toggle('anim', entree);
     if (entree) setTimeout(() => racine.classList.remove('anim'), 450);
     lotVu = lot; vue = v; poser(h); racine.setAttribute('data-hf', h);
-    try { const b = racine.querySelector(focus ? `[${focus}]` : (fin ? '[data-fav-fermer]' : '[data-pause-apres], [data-fav-reprendre], [data-arreter]')); if (b && (focus || !racine.contains(ombre.activeElement))) b.focus({ preventScroll: true }); } catch (_) {}
+    try { const b = racine.querySelector(focus ? `[${focus}]` : (fin ? '[data-fav-fermer]' : '[data-fav-tout-reprendre], [data-pause-apres], [data-fav-reprendre], [data-arreter]')); if (b && (focus || !racine.contains(ombre.activeElement))) b.focus({ preventScroll: true }); } catch (_) {}
     minuter();
     brancher();
     const fe = racine.querySelector('[data-fav-fermer]');
     if (fe) fe.addEventListener('click', () => { favFerme = lot; try { sessionStorage.setItem('vrm_fav_ferme', lot); } catch (_) {} action = null; finA = 0; reduit = false; rendre(); });
+    // 5.517 : « Reprendre l’envoi » — SON toucher lève « Tout arrêter » par la porte du panneau (`toutArreter`, on:false) ;
+    //    le fond relance la file aussitôt. Rien d'autre n'est levé ici (pause de Vinted, plafonds, vérification restent).
+    const tr = racine.querySelector('[data-fav-tout-reprendre]');
+    if (tr) tr.addEventListener('click', () => {
+      if (repriseEnVol) return;
+      repriseEnVol = true; repriseKo = false; tr.disabled = true;
+      try {
+        chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'toutArreter', on: false }, (r) => {
+          void chrome.runtime.lastError;
+          repriseEnVol = false; repriseKo = !(r && r.ok);
+          if (!repriseKo && action && action.attente === 'tout_arrete') action = Object.assign({}, action, { attente: '' });
+          racine.removeAttribute('data-hf'); rendre(); setTimeout(lire, 1200);
+        });
+      } catch (_) { repriseEnVol = false; repriseKo = true; racine.removeAttribute('data-hf'); rendre(); }
+    });
     const rp = racine.querySelector('[data-fav-reprendre]');
     if (rp) rp.addEventListener('click', () => { rp.disabled = true; try { chrome.runtime.sendMessage({ from: 'vrm-action', action: 'fileGeste', quoi: 'reprendre' }, () => { void chrome.runtime.lastError; lireFilePause(); racine.removeAttribute('data-hf'); rendre(); }); } catch (_) { rp.disabled = false; } });
   }

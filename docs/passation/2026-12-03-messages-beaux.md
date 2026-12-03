@@ -1,6 +1,6 @@
 # 3 déc. 2026 — Messages : l'envoi à distance, un fil beau et clair, des notifications simples
 
-Branche `claude/messages-beaux`. Extension **5.513.0** (capacité `distanceonglet`).
+Branche `claude/messages-beaux`. Extension **5.518.0** (née 5.513.0, renumérotée après la 5.517.0 de main) (capacité `distanceonglet`).
 
 Julien, le 3 déc. :
 « lorsque je vais envoyer un message depuis l'extension, sans avoir besoin d'être sur mon Vinted, simplement quand
@@ -84,5 +84,5 @@ Preuve : `scripts/bancs/messages-beaux.cjs` (390 tactile et 1512, sombre et clai
 captures hors dépôt (scratchpad de la session).
 
 ## Geste de Julien
-Installer l'extension **5.513.0** (remplacer le dossier, ⟳ dans chaque Chrome). Les notifications et le fil changent
+Installer l'extension **5.518.0** (remplacer le dossier, ⟳ dans chaque Chrome). Les notifications et le fil changent
 sans extension (serveur et app).
