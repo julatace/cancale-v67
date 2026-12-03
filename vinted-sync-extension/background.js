@@ -25597,7 +25597,7 @@ function quoiAttente(r) {
 // « Tout arrêter », prudence…). Rien n'est pris, rien n'est écrit, aucune requête Vinted.
 async function attenteAvantFavori(uid, nA = 3, opts = {}) {
   const p = await porteDiscretion(uid, 'favori', { manuel: !!(opts && opts.manuel), sansPrendre: true, ...(opts && opts.autres ? { autres: opts.autres } : {}) });
-  if (p) { const ms = attenteDeRefus(p); return ms > 0 ? { ms, quoi: quoiAttente(p) } : { stop: p.code }; }
+  if (p) { const ms = attenteDeRefus(p); return ms > 0 ? { ms, quoi: quoiAttente(p) } : { stop: p.code, ...(Number(p.depuis) > 0 ? { depuis: Number(p.depuis) } : {}) }; }
   const c = await compterAction(String(uid), ACTIONS_MAX_HEURE - RESERVE_GESTES, nA, true);
   if (c && c.ok) return null;
   if (c && c.code === 'stockage') return { stop: 'stockage' };
@@ -28290,7 +28290,7 @@ async function tickFavorisCarte() {
       // 5.520 : « Tout arrêter » vu par la porte (une course avec le test plus haut) ⇒ le tour suivant FINIT l'envoi, jamais une
       //    attente « tout_arrete » ; une vérification ⇒ la pause « vérification » qui reprend seule (`st.robot`).
       if (av && av.stop === 'tout-arrete') continue;
-      if (av && av.stop === 'verification') { st.robot = { at: Date.now() }; st.attente = 'verification'; st.attenteAt = Date.now(); await poserEtatFavorisCarte(st); return; }
+      if (av && av.stop === 'verification') { st.robot = { at: Number(av.depuis) > 0 && Number(av.depuis) <= Date.now() ? Number(av.depuis) : Date.now() }; st.attente = 'verification'; st.attenteAt = Date.now(); await poserEtatFavorisCarte(st); return; }
       if (av && av.stop) return attendre('garde');
       if (av && av.ms > 0) {
         st.attente = null; st.prochain = Date.now() + av.ms; st.quoi = av.quoi;
@@ -28298,6 +28298,12 @@ async function tickFavorisCarte() {
         if (av.ms < 25000) planifierFavorisCarte(av.ms + 300);
         return;
       }
+      // ⚠️ 5.520 (mode ordinateur allumé) : le TOUR d'écriture des profils est pris AVANT de réserver un favori chez VRM. Mesuré
+      //    (audit-favoris-marche M3) : tenu par un autre profil, le favori était réservé, puis refusé par la file des actions
+      //    (`code: 'tour'`, rien parti) et rendu « à vérifier » (`reponse_inconnue`) — jamais renvoyé. Désormais la file ATTEND
+      //    le temps du tour (60 s au plus, il expire seul) et le dit ; mode éteint : rien ne change.
+      { const tr = await tourAvantEcriture(st.uid, 'favori').catch(() => ({ refus: 'passu', resteMs: 60000 }));
+        if (tr && tr.refus) { const ms = Math.max(5000, Math.min(Number(tr.resteMs) || 60000, 120000)); st.attente = null; st.prochain = Date.now() + ms; st.quoi = 'autre-compte'; await poserEtatFavorisCarte(st); if (ms < 25000) planifierFavorisCarte(ms + 300); return; } }
       if (!(await rejouerTerminers())) { planifierFavorisCarte(20000); return attendre('vrm'); }   // 5.455.4 : un compte rendu en souffrance d'abord
       const s = await apiFavorisCarte(st.uid, 'suivant');
       if (!s.ok || !s.json) { planifierFavorisCarte(20000); return attendre('vrm'); }
@@ -28314,7 +28320,10 @@ async function tickFavorisCarte() {
       // 5.419 : le 1er message de CE lot part avec le temps d'écriture de son clic ; le message modifié pour cet envoi suit.
       const premierIci = !st.premierFait;
       try { r = await avecBailFavori(st.uid, t.jeton, () => executerPourAppCoeur({ uid: st.uid, method: 'POST', endpoint: '/vrm/favoris', body: t, __carte: true, __manuel: t.auto !== true, __premier: premierIci, __texte: typeof st.texteEnvoi === 'string' ? st.texteEnvoi : null })); } catch (_) { r = null; }
-      const brut = r ? { ok: !!r.ok, code: r.code || undefined, data: r.data || null } : {};
+      // 5.520 : refusé AVANT tout geste par la file des actions (le tour d'un autre profil) ⇒ « rien parti, réessaie après »
+      //    (le code d'attente que la file du serveur comprend), jamais « à vérifier ».
+      const brut = r && r.code === 'tour' && r.rienParti ? { ok: false, code: 'plafond', data: { apresMs: Number(r.attendreMs) || 60000, ecrits: 0 } }
+        : r ? { ok: !!r.ok, code: r.code || undefined, data: r.data || null } : {};
       const f = await terminerFavoriServeur(st.uid, t.jeton, brut);
       const st2 = (await lireEtatFavorisCarte()) || st;
       st2.enCours = null;
