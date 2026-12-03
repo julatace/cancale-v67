@@ -56,6 +56,9 @@ reconnus), séparateur des listes « ID des articles » (`|`, `;` ou `,` reconnu
   `_suiviImporte`) ; reçu (`ventilationDeTx` ⇒ `ventilationImport`).
 - Écran : Achats → menu (•••) → « Importer » ⇒ feuille `src/composants/ImportAchatsCsv.jsx` (choisir ou glisser ; aperçu
   « nouveaux · déjà connus · écartés », raisons, colonnes absentes ; « Importer (N) ») ; la ligne d'un importé dit « importé ».
+  « Déjà connus » : la feuille RELIT les achats captés à son ouverture (moisson seule, `harvestOnly`) — la liste de l'écran peut
+  être vide ou en cours ; un compte pas lu ⇒ « pas su », la liste de l'écran sert. Le compte n'est qu'un aperçu : à l'écriture,
+  l'achat capté gagne toujours (`fusionAchatsImportes`), jamais de doublon.
   Styles dans `import-achats.css` (jetons natifs ; le chiffre des nouveaux à l'accent, vert la nuit). 5 langues
   (`src/i18n/langues/*/importAchatsCsv.js`). « Quoi de neuf » `import-achats-csv`.
 
@@ -63,7 +66,9 @@ reconnus), séparateur des listes « ID des articles » (`|`, `;` ou `,` reconnu
 - `node scripts/audit-import-achats-csv.cjs` : **57 verts** (E en-têtes FR/EN, L lignes, D doublons, C captés, P prix avec
   `prixAchatRecu.js` et `lotDe` exécutés, S étape d'`etapeAchat` extraite d'App.jsx, W écriture avec faux réseau + branchement).
   Sur `origin/main` : rouge (le module n'existe pas). `--prouve` : **19/19** mutations rouges.
-- Banc `scripts/bancs/import-achats-csv.cjs` (1512/390, sombre/clair ; ligne d'import tenue par le banc avec `rev`).
+- Banc `scripts/bancs/import-achats-csv.cjs` (1512/390, sombre/clair ; ligne d'import tenue par le banc avec `rev`) : 19 contrôles
+  par vue (I1 ouverture, I2 aperçu 5 nouveaux · 1 déjà connu · 3 écartés + 1 vente, I3 écriture, I4 Achats/« à retirer »/même titre,
+  I5 réimport sans écriture, I6 textes/couleurs). Captures regardées.
 - `npm run build` vert ; audits verts : identite, traduction, coherence, quoi-de-neuf, boutons, boutons-natifs, icones,
   couleurs-anciens-ecrans, achats-kops, tdz, variables, style-vintex, import-autre-outil, fonctions-api.
 
