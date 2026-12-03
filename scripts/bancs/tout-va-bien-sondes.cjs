@@ -230,12 +230,16 @@ async function scenario(b, scen, largeur, sombre) {
   const attendues = ['extension', 'site:vinted', 'site:leboncoin', 'emails', 'capture', 'favoris', 'serveur'];
   dit(attendues.every((c) => sondes.some((s) => s.cle === c)), `${nom} : une rangée par morceau (${attendues.join(', ')})`, sondes.map((s) => s.cle).join(','));
   const rgb = (c) => (/(\d+),\s*(\d+),\s*(\d+)/.exec(c) || []).slice(1).map(Number);
-  const vert = (c) => { const [r, g, bb] = rgb(c); return g > r + 25 && g > bb; };
+  // (3 déc., style des pop-up : le vert ne dit que l'argent) « Va bien » = le point PLEIN de la teinte « bien » (`--n-encre-3`,
+  // calme), qui n'est ni le point creux du « pas su » ni le point d'encre du geste. On lit les deux teintes sur la page même.
+  const teintes = await pg.evaluate(() => { const t = (v) => { const e = document.createElement('i'); e.style.background = `var(${v})`; document.body.appendChild(e); const c = getComputedStyle(e).backgroundColor; e.remove(); return c; };
+    return { bien: t('--n-encre-3'), geste: t('--n-encre') }; });
+  const vert = (c) => !!c && c === teintes.bien && c !== teintes.geste && !/rgba\(\d+,\s*\d+,\s*\d+,\s*0\)|transparent/.test(c);
   const mots = (t) => String(t || '').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
   if (scen === 'vert') {
     const pasVerts = sondes.filter((s) => s.etat !== 'ok');
     dit(!pasVerts.length, `${nom} : tout tourne ⇒ chaque rangée est verte`, pasVerts.map((s) => `${s.cle}=${s.etat}:${s.sous}`).join(' | '));
-    dit(sondes.every((s) => vert(s.point)), `${nom} : le point de chaque rangée est VERT`, sondes.map((s) => s.point).join(' '));
+    dit(sondes.every((s) => vert(s.point)), `${nom} : le point de chaque rangée dit « va bien » (plein, calme)`, sondes.map((s) => s.point).join(' '));
     dit(/Version \d+\.\d+/.test(de('extension').sous) && (/il y a|aujourd|à l’instant/.test(de('capture').sous) || (captureServieMs != null && jourParis(captureServieMs) !== jourParis(Date.now()) && Date.now() - captureServieMs < H && /hier \d{1,2} h \d{2}/.test(de('capture').sous))) && /Dernier reçu/.test(de('emails').sous), `${nom} : version de l’extension, dernière capture et dernier e-mail sont dits`, `${de('extension').sous} | ${de('capture').sous} | ${de('emails').sous}`);
     dit(resume === 'Tout va bien', `${nom} : « Tout va bien »`, resume);
   } else {
@@ -256,6 +260,8 @@ async function scenario(b, scen, largeur, sombre) {
     if (await pqs.count()) { await pqs.first().click().catch(() => {}); await pg.waitForTimeout(200); }
     dit(/n’a pas répondu/.test(await pg.locator('[data-tvb-sonde-pourquoi="serveur"]').innerText().catch(() => '')), `${nom} : la raison du « — » du serveur est dite`);
   }
+  // (3 déc.) Les rangées se déplient sur ressort : on mesure une fois les animations finies (jamais un délai fixe), les infinies exclues.
+  await pg.waitForFunction(() => !document.getAnimations().some((a) => a.playState === 'running' && Number.isFinite(a.effect && a.effect.getComputedTiming().endTime)), null, { timeout: 5000 }).catch(() => {});
   const petites = await pg.evaluate(() => [...document.querySelectorAll('[data-tvb-sondes] button, [data-tvb-sondes] a, [data-tvb-sondes] summary')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().height < 43.5).map((e) => (e.className + ':' + e.textContent).slice(0, 50)));
   dit(!petites.length, `${nom} : cibles de 44 px`, petites.join(' | '));
   dit(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${nom} : pas de débordement horizontal`);

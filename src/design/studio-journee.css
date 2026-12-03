@@ -490,7 +490,7 @@ html body .vrm-main .sj-journee .vrm-jv2-grand:not(.is-zero):not(.is-vide) + .vr
   html:root:root:root:root:root:root:root body .vrm-main .n-site-point[data-ton="encours"] { background: var(--n-encre-3); animation: n-site-respire 1.6s ease-in-out infinite; }
   html:root:root:root:root:root:root:root body .vrm-main .n-site-mot { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
   html:root:root:root:root:root:root:root body .vrm-main .n-site[data-site-etat="ancien"] .n-site-mot { color: var(--n-encre); font-weight: 700; }
-  html:root:root:root:root:root:root:root body .vrm-main .n-site:is([data-site-etat="passu"], [data-site-etat="encours"]) .n-site-mot { color: var(--n-encre-3); }
+  html:root:root:root:root:root:root:root body .vrm-main .n-site:is([data-site-etat="passu"], [data-site-etat="encours"]) .n-site-mot { color: var(--n-encre-2); }   /* (3 déc.) encre-3 tombait à 3,1:1 en clair (axe) */
 }
 @keyframes n-site-respire { 0%, 100% { opacity: .35; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.1); } }
 @media (prefers-reduced-motion: reduce) { html body .vrm-main .n-site-point[data-ton="encours"] { animation: none !important; opacity: .7; } }
