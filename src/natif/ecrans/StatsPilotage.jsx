@@ -24,7 +24,7 @@ const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Mat
 
 // `M` : le modèle de `statsFenetre` (ou null tant que rien n'est calculé) ; `etats` : { ventes, journal, releve } ∈
 // 'encours' | 'passu' | 'lu' ; `montant(x)` : « 1 284 € » ; `seg`/`setSeg`, `f`/`setF` : le segment et la fenêtre.
-export default function StatsPilotage({ chiffreMois = undefined, retours = undefined, M = null, etats = {}, montant = (x) => String(x), seg = 'pilotage', setSeg, f = '30', setF, Icon, onNav = null, onJournal = null, onDorment = null, automatisations = null, onAutomatisations = null, transporteurs = null, etatsTransp = {}, nonRetires = null, sources = undefined, gains = undefined, vraiBenefice = undefined }) {
+export default function StatsPilotage({ chiffreMois = undefined, retours = undefined, M = null, etats = {}, montant = (x) => String(x), seg = 'pilotage', setSeg, f = '30', setF, Icon, onNav = null, onJournal = null, onDorment = null, automatisations = null, onAutomatisations = null, transporteurs = null, etatsTransp = {}, nonRetires = null, pointsRelais = undefined, sources = undefined, gains = undefined, vraiBenefice = undefined }) {
   const [jour, setJour] = React.useState(null);
   const lecture = (k) => (etats[k] || 'encours') === 'encours';
   // (22 nov., chasse P1-5) Le « pas su » dit CE qui n'est pas lu : « ventes pas encore lues » se lisait sur le journal de
@@ -189,7 +189,7 @@ export default function StatsPilotage({ chiffreMois = undefined, retours = undef
               <span className="n-ps-fenetre-fleche" aria-hidden="true">⌄</span></label>
           </div>
         </Colonne>
-        {seg === 'finances' ? finances : seg === 'gains' ? <StatsGains G={gains} VB={vraiBenefice} sur={sur} montant={montant} Icon={Icon}/> : seg === 'transporteurs' ? <StatsTransporteurs T={transporteurs} etats={etatsTransp} NR={nonRetires} f={f}/> : pilotage}
+        {seg === 'finances' ? finances : seg === 'gains' ? <StatsGains G={gains} VB={vraiBenefice} sur={sur} montant={montant} Icon={Icon}/> : seg === 'transporteurs' ? <StatsTransporteurs T={transporteurs} etats={etatsTransp} NR={nonRetires} f={f} PR={pointsRelais}/> : pilotage}
       </Colonnes>
     </section>
   );

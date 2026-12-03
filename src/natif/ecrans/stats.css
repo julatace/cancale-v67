@@ -81,6 +81,64 @@
   .n-nr-choix .n-la-plus { min-height: var(--n-cible, 44px); padding: 0 12px; border: 0; background: transparent; color: var(--n-encre-2); font: var(--n-t-second-fort); cursor: pointer; }
   .n-nr-tete { margin: 14px var(--n-marge) 4px; font: var(--n-t-legende-fort); color: var(--n-encre-2); }
   .n-nr .n-pt-note { margin: 10px var(--n-marge) 12px; }
+  /* (1er déc., lot achats-suivi-complet) « Points relais » (src/natif/ecrans/PointsRelais.jsx) — skill dataviz : une série, une
+     teinte neutre (encre-2 sur la piste d'appui), barres fines au bout arrondi de 4 px, l'échelle commune au plus gros point ;
+     le nombre et la part écrits à droite en encre de texte ; cibles ≥ 44 ; aucune couleur d'accent. */
+  .n-pr .n-carte-titre { text-transform: none; letter-spacing: 0; font: var(--n-t-second-fort); color: var(--n-encre); }
+  .n-pr-filtres { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 4px 16px 8px; }
+  .n-pr-filtres > .n-segmente { flex: 1 1 240px; min-width: 0; max-width: 360px; }
+  .n-pr-choix { display: inline-flex; align-items: center; gap: 8px; font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-pr-choix select { min-height: var(--n-cible, 44px); padding: 0 10px; border-radius: 10px; border: 1px solid var(--n-bord-controle, var(--n-trait)); background: var(--n-carte); color: var(--n-encre); font: var(--n-t-second); max-width: 200px; }
+  .n-pr-choix select:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .n-pr-chiffres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 4px 16px 8px; }
+  .n-pr-chiffre { display: flex; flex-direction: column; min-width: 0; gap: 1px; font-variant-numeric: tabular-nums; }
+  .n-pr-chiffre > small, .n-pr-duree small { font: var(--n-t-legende); color: var(--n-encre-2); overflow-wrap: anywhere; }
+  .n-pr-chiffre b, .n-pr-duree b { font: var(--n-t-corps-fort); color: var(--n-encre); }
+  .n-pr-duree { display: flex; flex-direction: column; min-width: 0; }
+  .n-pr-sous-titre { margin: 12px 16px 4px; font: var(--n-t-legende-fort); color: var(--n-encre-2); }
+  .n-pr-liste { list-style: none; margin: 0; padding: 0; }
+  .n-pr-point + .n-pr-point { border-top: 1px solid var(--n-trait); }
+  .n-pr-rang { display: grid; grid-template-columns: 44px minmax(0, 1.3fr) minmax(60px, 1fr) auto; gap: 10px; align-items: center; width: 100%; min-height: 52px; padding: 6px 16px;
+    border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit; box-sizing: border-box; }
+  .n-pr-rang:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -2px; border-radius: 8px; }
+  .n-pr-rang:hover .n-pr-plein { background: var(--n-encre); }
+  .n-pr-logos { display: inline-flex; gap: 2px; }
+  .n-pr-quoi { display: flex; flex-direction: column; min-width: 0; }
+  .n-pr-nom { font: var(--n-t-second-fort); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-pr-ville { font: var(--n-t-legende); color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-pr-barre { display: block; height: 8px; border-radius: 0 4px 4px 0; background: var(--n-appui); overflow: hidden; }
+  .n-pr-plein { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--n-encre-2); transition: background 120ms ease-out; }
+  .n-pr-val { display: flex; flex-direction: column; align-items: flex-end; min-width: 52px; font-variant-numeric: tabular-nums; }
+  .n-pr-val b { font: var(--n-t-second-fort); color: var(--n-encre); }
+  .n-pr-val small { font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-pr-detail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 4px 16px 12px 70px; }
+  .n-pr-carte { grid-column: 1 / -1; display: inline-flex; align-items: center; min-height: var(--n-cible, 44px); font: var(--n-t-second-fort); color: var(--n-encre); text-decoration: underline; text-underline-offset: 3px; }
+  .n-pr-carte:focus-visible, .n-pr-plus:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; border-radius: 6px; }
+  .n-pr-plus { margin: 4px 16px 0; min-height: var(--n-cible, 44px); padding: 0 4px; border: 0; background: transparent; color: var(--n-encre); font: var(--n-t-second-fort); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .n-pr-histo { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; align-items: end; padding: 4px 16px 0; }
+  .n-pr-col { display: flex; flex-direction: column; align-items: stretch; min-width: 0; }
+  .n-pr-col-zone { display: flex; align-items: flex-end; height: 96px; box-shadow: inset 0 -1px 0 var(--n-trait); }
+  .n-pr-col-plein { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--n-encre-2); }
+  .n-pr-col:hover .n-pr-col-plein { background: var(--n-encre); }
+  .n-pr-col-n { order: -1; min-height: 18px; text-align: center; font: var(--n-t-legende-fort); color: var(--n-encre); font-variant-numeric: tabular-nums; }
+  .n-pr-col-lib { margin-top: 4px; text-align: center; font: var(--n-t-legende); color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .n-pr-note, .n-pr-vide { margin: 8px 16px 12px; font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-pr-table-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* (1er déc., achats-suivi-complet) « Argent à revenir » (src/natif/ecrans/ArgentARevenir.jsx) : trois étapes cochées sur leur preuve,
+     un point plein = fait, un cercle = à venir ; aucune couleur (le geste n'est pas à lui : Vinted rembourse). */
+  .n-rv .n-carte-titre { text-transform: none; letter-spacing: 0; font: var(--n-t-second-fort); color: var(--n-encre); }
+  .n-rv-pied { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-rv-etapes { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; }
+  .n-rv-etape { display: inline-flex; align-items: center; gap: 5px; }
+  .n-rv-etape[data-fait] { color: var(--n-encre); }
+  .n-rv-point { width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--n-encre-2); }
+  .n-rv-etape[data-fait] .n-rv-point { background: var(--n-encre); box-shadow: none; }
+  .n-rv-paye { font-variant-numeric: tabular-nums; }
+  @media (max-width: 600px) {
+    .n-pr-rang { grid-template-columns: 44px minmax(0, 1fr) auto; }
+    .n-pr-barre { grid-column: 2 / 3; grid-row: 2; }
+    .n-pr-detail { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-left: 16px; }
+  }
 
   /* (2 déc., lot argent-v2 — « trop de texte, pas assez de graphisme ») Prix qui marche : le chiffre et son anneau de
      couverture, un graphique en barres des modèles, le TOP 3 en cartes (photo ou icône, prix en grand), le reste par modèle
