@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (2 déc., lot relier-attente) docs/passation/2026-12-02-relier-attente.md : « Relier à un achat » d'un article en attente ouvre Relier, filtré ; côte à côte au téléphone ; Grille · Liste.
+  { id: 'relier-attente', date: '2026-12-02', titre: 'Relier : tout côte à côte, filtré', phrase: 'Un article en attente ouvre Relier sur lui ; liste ou grille.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (2 déc., lot frise-transporteur) docs/passation/2026-12-02-frise-transporteur.md : le même moment dit par Vinted et le transporteur une fois.
   { id: 'frise-deux-temoins', date: '2026-12-02', titre: 'Suivi du colis : chaque étape une fois', phrase: 'Vinted et le transporteur réunis ; « Pourquoi ? » dit la source.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (2 déc., lot achats-kops) docs/passation/2026-12-02-achats-kops.md : onglets de statut, code de retrait, frise du colis.
