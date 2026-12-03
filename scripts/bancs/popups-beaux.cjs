@@ -4,7 +4,7 @@
 //  Julien : « les pop-up quand on reçoit des nouveaux messages ou des nouvelles ventes qui sont captés c'est
 //  vraiment dégueulasse, c'est atroce ». Les VRAIS composants (src/capteNotif/CapteNotif.jsx et FeuilleArrivee.jsx,
 //  leurs règles, leurs textes `tr()`, leur feuille de style), assemblés par esbuild ; l'extension est imitée par
-//  `vrm:ext` (un lot qui porte ses identités, 5.516) et le journal par `vrm:capte-direct`. Données SYNTHÉTIQUES
+//  `vrm:ext` (un lot qui porte ses identités, 5.518) et le journal par `vrm:capte-direct`. Données SYNTHÉTIQUES
 //  (photos d'exemple de l'app, public/exemple/), aucune donnée réelle.
 //  Il juge (390 tactile et 1512, clair et sombre) :
 //    P1 une vente captée = une CARTE : la miniature (photo de CETTE commande, par n° de transaction), le titre de la

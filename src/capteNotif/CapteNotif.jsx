@@ -50,7 +50,7 @@ export function saisieActive(doc = typeof document !== 'undefined' ? document : 
   return tag === 'input' && !/^(button|submit|reset|checkbox|radio|range|color|file|image|hidden)$/i.test(String(a.type || 'text'));
 }
 
-// Un lot (ce qui reste à dire) ⇒ des cartes : une par identité quand l'extension les donne (5.516, `ids`), le reste en
+// Un lot (ce qui reste à dire) ⇒ des cartes : une par identité quand l'extension les donne (5.518, `ids`), le reste en
 // UNE carte de nombres (« 2 nouvelles ventes · 1 bordereau »). Pures (exportées pour le banc).
 export function cartesDuLot(l, vus) {
   const out = [];

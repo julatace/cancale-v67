@@ -20,7 +20,7 @@ sont bien ».
   sous l'île. Le geste reste « Ouvrir » (l'élément par `lienDe`) : accepter / répondre restent sur l'écran de l'élément
   (porte `peutAgir`).
 - **Les identités arrivent au toast** : par le journal (`vrm:capte-direct` porte maintenant `entrees`) et, même
-  navigateur, par le lot de l'extension **5.516.0** (`ids`, 5 par sorte, `lotCaptePublic`). Une extension plus ancienne
+  navigateur, par le lot de l'extension **5.518.0** (`ids`, 5 par sorte, `lotCaptePublic`). Une extension plus ancienne
   n'envoie que des nombres ⇒ une carte « 2 nouvelles ventes · 1 bordereau » (rien ne casse).
 - **Bulle sur vinted.fr** (`vrm-badge.js`, Shadow DOM déjà là) : surface douce sans bordure, graphite la nuit / blanche
   le jour, deux lignes, « Voir » à l'encre ; placement inchangé (près du logo, jamais sur un bouton du site, mesuré).
@@ -38,7 +38,10 @@ sont bien ».
 - `toast-capte` mis à la nouvelle forme (compte · site ; au téléphone il arrive par le haut comme iOS : l'île n'est
   jugée qu'à l'ordinateur ; mesure après le ressort) ; mutations `feuille` et `unefois` adaptées.
 
+Version : prévue 5.516.0 ; `main` ayant servi entre-temps la 5.517.0 (favoris-reprendre), la fusion porte **5.518.0**
+(contenu 5.517.0 + les identités du lot + la bulle).
+
 ## Geste de Julien
 
-Installer l'extension **5.516.0** (remplacer le dossier, ⟳ dans chaque Chrome) : sans elle, le toast d'un lot du même
+Installer l'extension **5.518.0** (remplacer le dossier, ⟳ dans chaque Chrome) : sans elle, le toast d'un lot du même
 navigateur reste une carte de nombres (les cartes riches viennent quand même par le journal).

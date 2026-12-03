@@ -489,10 +489,9 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **3 déc. · Pop-up captés en cartes, ext. 5.516.0** : une carte par nouveauté (miniature par identité, titre, « Vendu · 80 € »), deux lignes, toast par le haut empilé ; bulle de l’extension sobre. `2026-12-03-popups-beaux.md`. Geste : installer 5.516.0.
+- **3 déc. · Pop-up captés en cartes, ext. 5.518.0** : une carte par nouveauté (miniature par identité, titre, « Vendu · 80 € »), deux lignes, toast par le haut empilé ; bulle de l’extension sobre. `2026-12-03-popups-beaux.md`. Geste : installer 5.518.0.
+- **3 déc. · Favoris : « Reprendre l’envoi » dans la fenêtre, ext. 5.517.0** : « Tout arrêter » posé ⇒ un seul bouton qui le lève (avant : « touche Reprendre » sans bouton, page bloquée) ; « Envoyer » lit aussi le drapeau des autres Chrome. `2026-12-03-favoris-reprendre.md`. Geste : installer 5.517.0.
 - **3 déc. · Capte en direct** : la veille revoit les lignes sans `capturedAt` (Leboncoin, journal capté, codes de retrait) ; capté VRM ouvert ⇒ toast, au retour ⇒ « Depuis ta dernière visite ». `2026-12-03-capte-en-direct.md`. Geste : aucun.
-- **3 déc. · Budget de démarrage (#1659)** : −65 Ko au démarrage (loupe, panneaux de Paramètres, Factur-X, fenêtres de Comptabilité à la demande), budget inchangé. `2026-12-02-budget-demarrage.md`. Geste : aucun.
-- **3 déc. · Dossier de passation** : livré, en cours, suite pas à pas. `docs/passation/2026-12-03-dossier/`.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

@@ -660,7 +660,7 @@ function vrmVerifVisible(sel) {
   .capte { background: var(--vu-plaque); color: var(--vu-encre); background-image: none; border: 0; box-shadow: var(--vu-ombre); }
   .capte-t { color: var(--vu-muet); }
   .capte-voir { color: var(--vu-lien); }
-  /* ══ 5.516 (3 déc., popups-beaux — Julien : « les pop-up … c'est vraiment dégueulasse, c'est atroce ») ══════════════
+  /* ══ 5.518 (3 déc., popups-beaux — Julien : « les pop-up … c'est vraiment dégueulasse, c'est atroce ») ══════════════
      La bulle « VRM a capté » prend le langage de la carte de l'app : une surface douce sans bordure (graphite #2E3339 la
      nuit, blanche le jour), deux lignes (le compte en petit, UNE ligne forte), « Voir » à l'encre (ni bleu, ni orange).
      Le placement ne change pas (près du logo, jamais sur un bouton du site, mesuré) ; elle part seule après ~6 s. */
@@ -2492,6 +2492,10 @@ function vrmVerifVisible(sel) {
         ${U.barre(total ? 100 * faits / total : 0, ' aria-label="' + esc(TU('f_titre')) + '"')}
         <div class="p-l2">${etat.replace('· ', '')}${pas ? `<span class="p-dans" data-fav-comptes="${cf.pas}:${cf.sautes}:${cf.verifier}"> · ${esc(motsComptesFav(cf, false))}</span>` : ''}</div>
         ${st.robot ? `<div class="p-pour ambre" data-fav-robot>${esc(TU(verifAffichee() ? 'a_verif_page' : 'a_refus_robot'))}</div><div class="p-pour">${esc(TU('a_doucement'))}</div>${favErreur ? `<div class="p-pour ambre" role="alert">${esc(favErreur)}</div>` : ''}<button class="vu-btn vu-plein" data-fav-reprendre>${esc(TU('a_reprendre'))}</button><button class="vu-btn vu-sec" data-fav-arreter>${esc(TU('c_tout_arreter'))}</button>`
+          : st.attente === 'tout_arrete' && !st.enCours
+            // ⚠️ 5.517 (Julien, 3 déc. : « touche Reprendre » sans bouton) : « Envoi arrêté. » et, À CÔTÉ, « Reprendre l’envoi »
+            //    (SON toucher lève « Tout arrêter », la file repart) ; jamais un second « Tout arrêter ».
+            ? `<div class="p-pour ambre" data-fav-attente-texte>${esc(att)}</div>${favErreur ? `<div class="p-pour ambre" role="alert">${esc(favErreur)}</div>` : ''}<button class="vu-btn vu-plein" data-fav-tout-reprendre>${esc(TU('fa_reprendre_envoi'))}</button>`
           : `${att ? `<div class="p-pour ambre" data-fav-attente-texte>${esc(att)}</div>` : `<div class="p-pour" data-fav-pour>${esc(pour || TU('f_garde'))}</div>`}
         <button class="vu-btn vu-plein" data-fav-arreter>${esc(TU('c_tout_arreter'))}</button>`}
       </section>`;
@@ -3876,6 +3880,18 @@ function vrmVerifVisible(sel) {
       repr.disabled = true;
       let capte = false; try { capte = !!vrmVerifVisible('iframe[src*="captcha-delivery"], iframe[src*="datadome"], #datadome-captcha, iframe[src*="recaptcha"], iframe[src*="hcaptcha"], iframe[src*="challenges.cloudflare"]'); } catch (_) {}
       demander('reprendre', { captcha: capte }, (r) => { favErreur = r && r.ok ? '' : ((r && r.raison) || 'Rien n’a repris : l’extension n’a pas répondu.'); rafraichir(); });
+    });
+    // 5.517 : « Reprendre l’envoi » de la file retenue par « Tout arrêter » — la même porte que `data-fav6-reprendre`.
+    const trp = carte.querySelector('[data-fav-tout-reprendre]');
+    if (trp) trp.addEventListener('click', () => {
+      trp.disabled = true;
+      try {
+        chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'toutArreter', on: false }, (r) => {
+          void chrome.runtime.lastError;
+          if (!(r && r.ok)) { trp.disabled = false; favErreur = TU('fa_reprendre_ko'); rendre(); return; }
+          favErreur = ''; favArret6 = false; if (favRefus && favRefus.code === 'tout-arrete') favRefus = null; e.toutArrete = false; rafraichir();
+        });
+      } catch (_) { trp.disabled = false; }
     });
     const arreter = carte.querySelector('[data-fav-arreter]');
     if (arreter) arreter.addEventListener('click', () => { arreter.disabled = true; arreter.textContent = 'Arrêt…'; demander('arreter', null, () => rafraichir()); });
@@ -8594,7 +8610,7 @@ function vrmVerifVisible(sel) {
     let voir = '';
     try { const u = new URL(String(l.voir || '')); if (u.protocol === 'https:' && u.origin === ORIGINE_ICI) voir = u.href; } catch (_) {}
     const nom = l.nom ? ` · <span class="capte-nom">${esc(l.nom)}</span>` : '';
-    // 5.516 (3 déc., popups-beaux — Julien : « c'est vraiment dégueulasse, c'est atroce », puis « simple, minimaliste,
+    // 5.518 (3 déc., popups-beaux — Julien : « c'est vraiment dégueulasse, c'est atroce », puis « simple, minimaliste,
     // beau ») : la carte de l'app, DEUX lignes (le compte en petit, la ligne forte), « Voir » discret ; × de 44 px.
     poserHtml(capteEl, `<div class="capte-corps"><div class="capte-t">${esc(ph.titre)}${nom}</div><div class="capte-r"><div class="capte-l" data-capte-ligne>${ph.parts.map((p) => `<span class="seg">${esc(p.t)}</span>`).join(' · ')}</div>${voir ? `<a class="capte-voir" data-capte-voir href="${esc(voir)}" target="_top">Voir<i aria-hidden="true"></i></a>` : ''}</div></div><button class="capte-x" type="button" data-capte-fermer aria-label="Fermer"><span class="capte-x-rond" aria-hidden="true">×</span></button>`);
     capteEl.setAttribute('data-capte-lot', String(l.lot || ''));
