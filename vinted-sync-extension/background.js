@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.501.0';
+const CODE_VERSION = '5.515.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4252,6 +4252,30 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg && msg.from === 'vrm-cookies') {
     if (msg.action === 'veux') { sendResponse({ ok: true, veux: !CAP.cookies }); return true; }
     recevoirCookiesPage(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
+  // 5.486 (`formetiers`) : la forme des pages d'un autre outil Vinted (tiers-relais.js), l'interrupteur du panneau,
+  // et « Autoriser » de tiers.html (page de l'extension, seule à pouvoir allumer).
+  if (msg && msg.from === 'vrm-tiers' && msg.action === 'forme') {
+    tiersRecevoirForme(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
+  // 5.515 (`achatsautreoutil`) : les achats sûrs de l'outil, et les hôtes d'API d'autres domaines.
+  if (msg && msg.from === 'vrm-tiers' && msg.action === 'achats') {
+    tiersRecevoirAchats(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
+  if (msg && msg.from === 'vrm-tiers' && msg.action === 'ailleurs') {
+    tiersRecevoirAilleurs(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
+  if (msg && msg.from === 'vrm-badge' && msg.action === 'tiers') {
+    tiersCarte({ quoi: msg.quoi }).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
+  if (msg && msg.from === 'vrm-tiers-page' && msg.action === 'activer') {
+    const pageExt = !!(sender && sender.id === chrome.runtime.id && String(sender.url || '').startsWith(chrome.runtime.getURL('tiers.html')));
+    (pageExt ? tiersAllumer() : Promise.resolve({ ok: false, code: 'origine' })).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   }
   // 5.366 : il est LÀ — un vrai geste (isTrusted) dans un onglet du site (content.js, vc.js).
@@ -50378,4 +50402,324 @@ async function triConversationsCarte(msg, sender) {
   });
   const tri = rlTrier(lignes);
   return { ok: true, compte: u, lignes: tri.lignes, compteGroupes: tri.compte };
+}
+
+// ══ 5.486 (1er déc., `formetiers`) — LES ACHATS D'UN AUTRE OUTIL VINTED : PHASE 1, LA FORME ═══════════════════════════
+// Julien : des comptes d'ACHAT qu'il ne connecte pas à VRM, mais connectés à un autre outil Vinted (application web
+// multi-comptes) ; l'extension pourrait y lire les achats et les numéros de suivi. La forme des pages de ces outils n'a
+// JAMAIS été vue : rien n'est inventé. Phase 1 = apprendre la FORME, en passant, quand IL navigue sur l'outil :
+//   · éteint par défaut ; SON toucher dans Paramètres ouvre `tiers.html`, où Chrome lui demande le droit FACULTATIF
+//     sur les domaines de ces outils (`optional_host_permissions`, rien d'autre) ; accordé ⇒ le fond enregistre
+//     tiers-forme.js (monde de la page) et tiers-relais.js (monde isolé) sur CES domaines seulement ;
+//   · éteint ⇒ scripts désenregistrés et droit RENDU (`permissions.remove`) ; droit retiré dans chrome://extensions ⇒
+//     éteint aussi ;
+//   · ce qui arrive : des chemins de clés et des SORTES (jamais une valeur, jamais un pseudo), revérifiés ici, l'hôte lu
+//     sur l'ONGLET (jamais dicté par la page), fusionnés dans `chrome.storage.local` (§4.9) puis rangés dans
+//     `harvest_{compte VRM}_forme_tiers_{t1|t2}` ;
+//   · aucune requête de notre part vers l'outil, aucun cookie lu, rien écrit chez lui.
+// Phase 2 (import des achats) : `achatsTiersCertains` rend `null` (« pas su ») tant que la forme n'a pas été relevée
+// chez lui et le contrat écrit (docs/passation/2026-12-01-achats-outil-tiers.md). Preuve : audit-achats-outil-tiers.cjs.
+const TIERS_OUTILS = [
+  // 5.515 (3 déc.) : son domaine actuel `kops.gg` (page Achats `kops.gg/purchases?tab=…`) rejoint `t1` ; `t2` nomme en clair
+  // `dashboard.` et `custom.v-tools.com` (déjà couverts par `*.v-tools.com`, dits pour qu'on les lise dans le manifeste).
+  { code: 't1', motifs: ['https://getkops.com/*', 'https://*.getkops.com/*', 'https://kops.gg/*', 'https://*.kops.gg/*'], re: /^(?:[a-z0-9-]+\.)*(?:getkops\.com|kops\.gg)$/ },
+  { code: 't2', motifs: ['https://v-tools.com/*', 'https://*.v-tools.com/*', 'https://dashboard.v-tools.com/*', 'https://custom.v-tools.com/*'], re: /^(?:[a-z0-9-]+\.)*v-tools\.com$/ },
+];
+const TIERS_MOTIFS = TIERS_OUTILS.flatMap((o) => o.motifs);
+const TIERS_ACTIF = 'vrmTiersActif';        // { on: true, at } — absent ⇒ éteint
+const TIERS_FORMES = 'vrmTiersFormes';      // { [code]: { hote, chemins: { [sig]: {...} }, ecrit } }
+const TIERS_SCRIPTS = ['vrm-tiers-forme', 'vrm-tiers-relais'];
+const TIERS_MAX_CHEMINS = 40;
+const RE_TIERS_LIGNE = /^[A-Za-z0-9_$#.\[\]()-]{1,200}:(?:objet|liste\[\d{1,4}\]|table\[\d{1,4}\]|null|texte|texte-vide|texte-chiffres|texte-uuid|texte-date|texte-adresse|texte-nombre|texte-code3|entier|nombre|booleen|autre)$/;
+const RE_TIERS_CHEMIN = /^\/(?:(?:[a-z][a-z_-]{0,29}|v\d{1,2}|:x)(?:\/(?:[a-z][a-z_-]{0,29}|v\d{1,2}|:x)){0,11})?(?:\?[A-Za-z_][\w.-]{0,29}(?:&[A-Za-z_][\w.-]{0,29}){0,11})?$/;
+// Après users/profile… un segment est TOUJOURS « :x » (la même règle que tiers-forme.js et tiers-relais.js).
+const TIERS_APRES_NOM = /^(?:users?|members?|profiles?|profile|sellers?|buyers?|accounts?|comptes?|u|by|username|pseudo|login)$/;
+function tiersApresNomMasque(c) { const sg = String(c).split('?')[0].split('/').filter(Boolean); return sg.every((x, i) => i === 0 || !TIERS_APRES_NOM.test(sg[i - 1]) || x === ':x'); }
+function tiersOutilDe(hote) { const h = String(hote || '').toLowerCase(); return TIERS_OUTILS.find((o) => o.re.test(h)) || null; }
+const tiersSait = () => { try { return !!(chrome.permissions && chrome.permissions.contains && chrome.scripting && chrome.scripting.registerContentScripts); } catch (_) { return false; } };
+async function tiersPermis() { try { return tiersSait() ? !!(await chrome.permissions.contains({ origins: TIERS_MOTIFS })) : false; } catch (_) { return false; } }
+async function tiersActif() { try { const v = (await chrome.storage.local.get(TIERS_ACTIF))[TIERS_ACTIF]; return !!(v && v.on === true); } catch (_) { return false; } }
+async function tiersDesenregistrer() {
+  try { const deja = await chrome.scripting.getRegisteredContentScripts({ ids: TIERS_SCRIPTS }); if (deja && deja.length) await chrome.scripting.unregisterContentScripts({ ids: deja.map((s) => s.id) }); } catch (_) {}
+}
+async function tiersEnregistrer() {
+  await tiersDesenregistrer();
+  await chrome.scripting.registerContentScripts([
+    { id: 'vrm-tiers-forme', matches: TIERS_MOTIFS, js: ['tiers-forme.js'], runAt: 'document_start', world: 'MAIN', allFrames: false, persistAcrossSessions: true },
+    { id: 'vrm-tiers-relais', matches: TIERS_MOTIFS, js: ['tiers-relais.js'], runAt: 'document_start', allFrames: false, persistAcrossSessions: true },
+  ]);
+}
+// Allumer : seulement si Chrome a accordé le droit (demandé par tiers.html, dans SON geste).
+async function tiersAllumer() {
+  if (!tiersSait()) return { ok: false, code: 'sait-pas' };
+  if (!(await tiersPermis())) return { ok: false, code: 'refuse' };
+  try { await tiersEnregistrer(); } catch (_) { return { ok: false, code: 'erreur' }; }
+  await chrome.storage.local.set({ [TIERS_ACTIF]: { on: true, at: Date.now() } });
+  noterDiag('tiers_allume');
+  return { ok: true };
+}
+async function tiersEteindre() {
+  await tiersDesenregistrer();
+  try { await chrome.storage.local.remove(TIERS_ACTIF); } catch (_) {}
+  try { if (tiersSait()) await chrome.permissions.remove({ origins: TIERS_MOTIFS }); } catch (_) {}
+  noterDiag('tiers_eteint');
+  return { ok: true };
+}
+// Au démarrage / à l'installation : l'état, les scripts et le droit restent d'accord (un droit retiré ⇒ éteint).
+async function tiersAccorder() {
+  if (!tiersSait()) return;
+  const on = await tiersActif(), permis = await tiersPermis();
+  if (on && permis) { try { const r = await chrome.scripting.getRegisteredContentScripts({ ids: TIERS_SCRIPTS }); if (!r || r.length !== TIERS_SCRIPTS.length) await tiersEnregistrer(); } catch (_) {} return; }
+  await tiersDesenregistrer();
+  if (on && !permis) { try { await chrome.storage.local.remove(TIERS_ACTIF); } catch (_) {} }
+}
+try { chrome.runtime.onStartup.addListener(() => { tiersAccorder().catch(() => {}); }); } catch (_) {}
+try { chrome.runtime.onInstalled.addListener(() => { tiersAccorder().catch(() => {}); }); } catch (_) {}
+try { if (chrome.permissions && chrome.permissions.onRemoved) chrome.permissions.onRemoved.addListener(() => { tiersAccorder().catch(() => {}); }); } catch (_) {}
+
+// Un relevé de forme, revérifié : rien qui ne soit un chemin ou une sorte ne passe.
+function tiersReleveNet(msg) {
+  const chemin = String((msg && msg.chemin) || '');
+  const hoteApi = String((msg && msg.hote) || '').toLowerCase();
+  if (!RE_TIERS_CHEMIN.test(chemin) || !tiersApresNomMasque(chemin) || !/^[a-z0-9.-]{3,80}$/.test(hoteApi)) return null;
+  const forme = (Array.isArray(msg.forme) ? msg.forme : []).slice(0, 120).map(String).filter((l) => RE_TIERS_LIGNE.test(l));
+  if (!forme.length) return null;
+  const methode = /^(?:GET|POST|PUT|PATCH|DELETE)$/.test(String(msg.methode)) ? String(msg.methode) : 'GET';
+  const op = /^[A-Za-z_]\w{0,59}$/.test(String(msg.op || '')) ? String(msg.op) : '';
+  const statut = Number.isInteger(msg.statut) && msg.statut >= 100 && msg.statut < 600 ? msg.statut : 0;
+  return { hoteApi, chemin, methode, op, statut, forme };
+}
+async function tiersRecevoirForme(msg, sender) {
+  if (!sender || sender.id !== chrome.runtime.id || !sender.tab || (sender.frameId || 0) !== 0) return { ok: false, code: 'origine' };
+  let hote = ''; try { hote = new URL(String(sender.tab.url || sender.url || '')).hostname.toLowerCase(); } catch (_) {}
+  const outil = tiersOutilDe(hote);
+  if (!outil) return { ok: false, code: 'hote' };
+  if (!(await tiersActif())) return { ok: false, code: 'eteint' };
+  const r = tiersReleveNet(msg);
+  // L'API relevée doit être du MÊME outil que l'onglet.
+  if (!r || tiersOutilDe(r.hoteApi) !== outil) return { ok: false, code: 'forme' };
+  let tout;
+  try { tout = (await chrome.storage.local.get(TIERS_FORMES))[TIERS_FORMES] || {}; } catch (_) { return { ok: false, code: 'stockage' }; }
+  const o = tout[outil.code] && typeof tout[outil.code] === 'object' ? tout[outil.code] : { chemins: {} };
+  o.hote = hote; o.chemins = o.chemins || {};
+  const sig = `${r.methode} ${r.hoteApi}${r.chemin} ${r.op}`;
+  const avant = o.chemins[sig];
+  const neuf = !avant || (avant.forme || []).join('|') !== r.forme.join('|');
+  o.chemins[sig] = { api: r.hoteApi, chemin: r.chemin, methode: r.methode, op: r.op, statut: r.statut, forme: r.forme, vu: Date.now(), fois: Math.min(9999, ((avant && avant.fois) || 0) + 1) };
+  const cles = Object.keys(o.chemins).sort((a, b) => (o.chemins[b].vu || 0) - (o.chemins[a].vu || 0));
+  for (const k of cles.slice(TIERS_MAX_CHEMINS)) delete o.chemins[k];
+  // Une écriture quand la forme est NOUVELLE, sinon au plus une toutes les 10 minutes.
+  const ecrire = neuf || !o.ecrit || Date.now() - o.ecrit > 10 * 60000;
+  tout[outil.code] = o;
+  try { await chrome.storage.local.set({ [TIERS_FORMES]: tout }); } catch (_) {}
+  if (!ecrire) return { ok: true, ecrit: false };
+  const ok = await tiersRangerForme(outil.code, o);
+  if (ok) { o.ecrit = Date.now(); tout[outil.code] = o; try { await chrome.storage.local.set({ [TIERS_FORMES]: tout }); } catch (_) {} }
+  return { ok: true, ecrit: !!ok };
+}
+async function tiersRangerForme(code, o) {
+  try {
+    const owner = ownerDeSession(await loadSession());
+    if (!/^[0-9a-f-]{20,40}$/i.test(owner)) { noterDiag('tiers_forme_sans_session'); return false; }
+    const chemins = Object.values(o.chemins || {}).sort((a, b) => (b.vu || 0) - (a.vu || 0)).map((c) => ({ api: c.api, chemin: c.chemin, methode: c.methode, op: c.op, statut: c.statut, forme: c.forme, vuLe: new Date(c.vu || Date.now()).toISOString(), fois: c.fois }));
+    const data = { type: 'forme_tiers', outil: code, hote: String(o.hote || ''), capturedAt: new Date().toISOString(), version: CODE_VERSION, phase: 2, chemins,
+      ailleurs: (Array.isArray(o.ailleurs) ? o.ailleurs : []).filter((h) => /^[a-z0-9.-]{3,80}$/.test(String(h))).slice(0, 15) };   // 5.515 : les hôtes d'API d'autres domaines (noms seuls)
+    const r = await supabaseUpsert('app_data', [{ id: `harvest_${owner}_forme_tiers_${code}`, data }], 'id');
+    noterDiag(r === false ? 'tiers_forme_ratee' : 'tiers_forme_rangee');
+    return r !== false;
+  } catch (_) { noterDiag('tiers_forme_ratee'); return false; }
+}
+// ══ 5.515 (3 déc., `achatsautreoutil`) \u2014 PHASE 2 : LES ACHATS SÛRS D'UN AUTRE OUTIL ══════════════════════════════════════
+// Julien (3 déc.) : « que l'extension capte l'achat visuellement quand j'ouvre ces pages » \u2014 photo, titre, prix, compte
+// d'achat, transporteur, n° de suivi, point relais, statut, date limite, date de commande, code de retrait. Récit :
+// docs/passation/2026-12-03-achats-autre-outil-capture.md. tiers-forme.js tire DANS la page, sur une liste blanche de noms,
+// les achats qui se DISENT (n° de transaction Vinted sous un nom explicite + montant en EUR + achat dit ou page d'achats) ;
+// tiers-relais.js les passe ; ICI tout est revérifié (`achatsTiersCertains`) puis rangé dans
+// `harvest_{compte VRM}_achats_tiers_{t1|t2}` = { type:'achats_tiers', outil, v:1, achats: { 'tx:N': rec }, ecartes } \u2014
+// la MÊME forme d'enregistrement que l'import du fichier CSV (src/importAchatsCsv.js `lireLigneCsv`), dédoublonnée par
+// n° de transaction ; l'app la réunit aux achats Vinted captés (`fusionAchatsImportes`, par identité, jamais par titre).
+// Lire-fusionner-réécrire : la ligne est RELUE avant la première écriture de cet appareil ; une lecture ratée n'écrit RIEN
+// (§5). Le complément lu à l'écran (« Dépassé », code affiché) ne touche qu'un achat DÉJÀ rangé sous la même clé.
+// Rien de l'autre personne : aucun champ vendeur, destinataire ou adresse de livraison n'existe dans la liste blanche.
+const TIERS_ACHATS = 'vrmTiersAchats';      // { owner, [code]: { achats: { [cle]: rec }, base: bool, ecartes } }
+const TIERS_ACHATS_MAX = 2000;
+const TIERS_ECARTS = ['vente', 'pas-un-achat', 'sans-montant', 'autre-devise', 'devise-inconnue'];
+const TIERS_TXT = { titre: 200, compte: 60, role: 12, photo: 600, formulation: 160, statut: 80, groupe: 60, transporteur: 60, point: 120, adressePoint: 200 };
+const TIERS_DATES = ['commandee', 'expediee', 'disponible', 'livree', 'limite'];
+const TIERS_CENTIMES = ['prixC', 'totalC', 'protectionC', 'portC'];
+const tiersTexte = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
+// Un enregistrement revérifié, champ par champ (liste blanche), ou null. Sans n° de transaction, sans EUR, sans montant : null.
+function tiersAchatNet(r) {
+  if (!r || typeof r !== 'object') return null;
+  const tx = String(r.tx || '');
+  if (!/^\d{5,20}$/.test(tx) || r.devise !== 'EUR') return null;
+  const o = { cle: 'tx:' + tx, tx, devise: 'EUR' };
+  for (const k of TIERS_CENTIMES) if (Number.isSafeInteger(r[k]) && r[k] >= 0 && r[k] < 1e8) o[k] = r[k];
+  if (o.prixC == null && o.totalC == null) return null;
+  for (const [k, max] of Object.entries(TIERS_TXT)) { const t = tiersTexte(r[k], max); if (t) o[k] = t; }
+  if (o.photo && !/^https:\/\/[^\s"'<>]+$/i.test(o.photo)) delete o.photo;
+  if (o.role && o.role !== 'acheteur') delete o.role;
+  for (const k of TIERS_DATES) { const t = tiersTexte(r[k], 40); if (t && Number.isFinite(Date.parse(t))) o[k] = new Date(Date.parse(t)).toISOString(); }
+  const items = (Array.isArray(r.items) ? r.items : []).map(String).filter((x) => /^\d{4,20}$/.test(x)).slice(0, 20);
+  if (items.length) o.items = [...new Set(items)];
+  const tailles = (Array.isArray(r.tailles) ? r.tailles : []).map((x) => tiersTexte(x, 20)).filter(Boolean).slice(0, 20);
+  if (tailles.length) o.tailles = tailles;
+  if (Number.isSafeInteger(r.nb) && r.nb > 0 && r.nb < 1000) o.nb = r.nb;
+  if (/^\d{1,20}$/.test(String(r.compteId || ''))) o.compteId = String(r.compteId);
+  const su = tiersTexte(r.suivi, 40).replace(/\s+/g, '').toUpperCase(); if (/^[A-Z0-9-]{6,40}$/.test(su)) o.suivi = su;
+  const cd = tiersTexte(r.codeRetrait, 30); if (/^[A-Za-z0-9]{3,24}$/.test(cd)) o.codeRetrait = cd;
+  if (/^\d{5,20}$/.test(String(r.conv || ''))) o.conv = String(r.conv);
+  return o;
+}
+// La phase 2 : les achats SÛRS d'une liste reçue (tous revérifiés) ; une liste vide si aucun ne l'est.
+function achatsTiersCertains(recs) { return (Array.isArray(recs) ? recs : []).map(tiersAchatNet).filter(Boolean); }
+// Le rang d'avancement d'un statut (la règle de src/importAchatsCsv.js `rangStatut`) : un statut moins avancé ne remplace
+// jamais un statut plus avancé (une réponse plus ancienne relue après).
+function tiersRang(rec) {
+  const s = String((rec && (rec.formulation || rec.statut || rec.groupe)) || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (!s) return 0;
+  if (/finalis|termin|complet|annul|cancel|rembours|refund/.test(s)) return 5;
+  if (/livr|deliver|valid/.test(s) && !/livraison/.test(s)) return 4;
+  if (/disponible|a retirer|pick ?up|point relais|retrait/.test(s)) return 3;
+  if (/expedi|transit|route|livraison|ship/.test(s)) return 2;
+  if (/pay|prepar|attente|pending/.test(s)) return 1;
+  return 0;
+}
+// Fusion de deux enregistrements de la MÊME clé : une case vide ne vide rien ; un statut qui recule ne remplace pas.
+function tiersFusion(ancien, neuf) {
+  if (!ancien) return { ...neuf };
+  const out = { ...ancien };
+  const recule = tiersRang(neuf) < tiersRang(ancien);
+  for (const [k, v] of Object.entries(neuf)) {
+    if (v === '' || v == null || k === 'items') continue;
+    if (recule && ['formulation', 'statut', 'groupe', 'expediee', 'disponible', 'livree'].includes(k) && ancien[k]) continue;
+    out[k] = v;
+  }
+  const items = [...new Set([...(ancien.items || []), ...(neuf.items || [])])];
+  if (items.length) out.items = items;
+  return out;
+}
+let _tiersAchatsFil = Promise.resolve();
+async function tiersRecevoirAchats(msg, sender) {
+  if (!sender || sender.id !== chrome.runtime.id || !sender.tab || (sender.frameId || 0) !== 0) return { ok: false, code: 'origine' };
+  let hote = ''; try { hote = new URL(String(sender.tab.url || sender.url || '')).hostname.toLowerCase(); } catch (_) {}
+  const outil = tiersOutilDe(hote);
+  if (!outil) return { ok: false, code: 'hote' };
+  if (!(await tiersActif())) return { ok: false, code: 'eteint' };
+  const achats = achatsTiersCertains((msg && msg.achats) || []).slice(0, 100);
+  const complements = (Array.isArray(msg && msg.complements) ? msg.complements : []).slice(0, 200)
+    .filter((c) => c && /^tx:\d{5,20}$/.test(String(c.cle || '')));
+  const ecartes = {}; for (const k of TIERS_ECARTS) { const v = msg && msg.ecartes && msg.ecartes[k]; if (Number.isSafeInteger(v) && v > 0) ecartes[k] = Math.min(v, 9999); }
+  if (!achats.length && !complements.length && !Object.keys(ecartes).length) return { ok: false, code: 'vide' };
+  // Une file : deux réponses qui arrivent ensemble ne s'écrasent pas.
+  const p = _tiersAchatsFil.then(() => tiersRangerAchats(outil.code, achats, complements, ecartes));
+  _tiersAchatsFil = p.catch(() => {});
+  return p;
+}
+async function tiersRangerAchats(code, achats, complements, ecartes) {
+  const owner = ownerDeSession(await loadSession());
+  if (!/^[0-9a-f-]{20,40}$/i.test(owner)) { noterDiag('tiers_achats_sans_session'); return { ok: false, code: 'session' }; }
+  let tout;
+  try { tout = (await chrome.storage.local.get(TIERS_ACHATS))[TIERS_ACHATS] || {}; } catch (_) { return { ok: false, code: 'stockage' }; }
+  if (tout.owner !== owner) tout = { owner };          // un autre compte VRM : rien de l'ancien ne passe
+  const o = tout[code] && typeof tout[code] === 'object' ? tout[code] : { achats: {}, base: false, ecartes: {} };
+  o.achats = o.achats || {}; o.ecartes = o.ecartes || {};
+  const id = `harvest_${owner}_achats_tiers_${code}`;
+  // La ligne RELUE avant la première écriture de cet appareil (un autre appareil a pu en ranger) ; ratée ⇒ rien d'écrit.
+  if (!o.base) {
+    let lu;
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${encodeURIComponent(id)}&owner=eq.${encodeURIComponent(owner)}&select=a:data->achats,e:data->ecartes`, { headers: await sbHeaders(), signal: signalDelai(SB_DELAI_LECTURE_MS) });
+      lu = r.ok ? await r.json() : null;
+    } catch (_) { lu = null; }
+    if (!Array.isArray(lu)) { noterDiag('tiers_achats_lecture_ratee'); tout[code] = o; await tiersPoserLocal(tout, o, code, achats, complements, ecartes); return { ok: true, ecrit: false, code: 'lecture' }; }
+    const base = lu[0] && lu[0].a && typeof lu[0].a === 'object' ? lu[0].a : {};
+    for (const [k, rec] of Object.entries(base)) {
+      const n = tiersAchatNet(rec);
+      if (!n || n.cle !== k) continue;
+      if (rec.depasse === true) n.depasse = true;
+      if (typeof rec.vuLe === 'string') n.vuLe = rec.vuLe.slice(0, 30);
+      o.achats[k] = o.achats[k] ? tiersFusion(n, o.achats[k]) : n;
+    }
+    const eb = lu[0] && lu[0].e && typeof lu[0].e === 'object' ? lu[0].e : {};
+    for (const k of TIERS_ECARTS) if (Number.isSafeInteger(eb[k])) o.ecartes[k] = Math.max(o.ecartes[k] || 0, eb[k]);
+    o.base = true;
+  }
+  const change = tiersAppliquer(o, achats, complements, ecartes);
+  tout[code] = o;
+  try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {}
+  if (!change && o.ecrit) return { ok: true, ecrit: false, n: Object.keys(o.achats).length };
+  const data = { type: 'achats_tiers', outil: code, v: 1, capturedAt: new Date().toISOString(), version: CODE_VERSION, n: Object.keys(o.achats).length, achats: o.achats, ecartes: o.ecartes };
+  const r = await supabaseUpsert('app_data', [{ id, data }], 'id');
+  noterDiag(r === false ? 'tiers_achats_rates' : 'tiers_achats_ranges');
+  if (r !== false) { o.ecrit = Date.now(); tout[code] = o; try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {} }
+  return { ok: true, ecrit: r !== false, n: Object.keys(o.achats).length };
+}
+// Lecture de la base ratée : ce qui est reçu est gardé ICI (l'appareil), la base n'est pas touchée ; la prochaine
+// réponse relira la ligne avant d'écrire.
+async function tiersPoserLocal(tout, o, code, achats, complements, ecartes) {
+  tiersAppliquer(o, achats, complements, ecartes);
+  tout[code] = o;
+  try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {}
+}
+function tiersAppliquer(o, achats, complements, ecartes) {
+  let change = false;
+  const maintenant = new Date().toISOString();
+  for (const a of achats) {
+    const avant = o.achats[a.cle];
+    const neuf = tiersFusion(avant, a);
+    if (!avant || JSON.stringify({ ...neuf, vuLe: 0 }) !== JSON.stringify({ ...avant, vuLe: 0 })) change = true;
+    neuf.vuLe = maintenant;
+    o.achats[a.cle] = neuf;
+  }
+  // Le complément de l'écran : seulement sur un achat DÉJÀ rangé sous la même clé (jamais un achat créé par l'écran).
+  for (const c of complements) {
+    const rec = o.achats[c.cle];
+    if (!rec) continue;
+    if (c.depasse === true && rec.depasse !== true) { rec.depasse = true; change = true; }
+    if (/^[A-Za-z0-9]{4,12}$/.test(String(c.codeRetrait || '')) && !rec.codeRetrait) { rec.codeRetrait = String(c.codeRetrait); change = true; }
+  }
+  for (const [k, v] of Object.entries(ecartes)) if ((o.ecartes[k] || 0) < v) { o.ecartes[k] = v; change = true; }
+  const cles = Object.keys(o.achats);
+  if (cles.length > TIERS_ACHATS_MAX) {
+    cles.sort((a, b) => String(o.achats[b].commandee || o.achats[b].vuLe || '').localeCompare(String(o.achats[a].commandee || o.achats[a].vuLe || '')));
+    for (const k of cles.slice(TIERS_ACHATS_MAX)) delete o.achats[k];
+  }
+  return change;
+}
+// Un hôte d'API d'un AUTRE domaine que la page interroge : son nom seul, ajouté au relevé de la forme (pour savoir où lire).
+async function tiersRecevoirAilleurs(msg, sender) {
+  if (!sender || sender.id !== chrome.runtime.id || !sender.tab || (sender.frameId || 0) !== 0) return { ok: false, code: 'origine' };
+  let hote = ''; try { hote = new URL(String(sender.tab.url || sender.url || '')).hostname.toLowerCase(); } catch (_) {}
+  const outil = tiersOutilDe(hote);
+  if (!outil) return { ok: false, code: 'hote' };
+  if (!(await tiersActif())) return { ok: false, code: 'eteint' };
+  const h = String((msg && msg.hote) || '').toLowerCase();
+  if (!/^[a-z0-9.-]{3,80}$/.test(h) || !h.includes('.')) return { ok: false, code: 'forme' };
+  let tout; try { tout = (await chrome.storage.local.get(TIERS_FORMES))[TIERS_FORMES] || {}; } catch (_) { return { ok: false }; }
+  const o = tout[outil.code] && typeof tout[outil.code] === 'object' ? tout[outil.code] : { chemins: {} };
+  o.hote = hote; o.chemins = o.chemins || {};
+  const l = Array.isArray(o.ailleurs) ? o.ailleurs : [];
+  if (l.includes(h)) return { ok: true, ecrit: false };
+  o.ailleurs = [...l, h].slice(-15);
+  tout[outil.code] = o;
+  try { await chrome.storage.local.set({ [TIERS_FORMES]: tout }); } catch (_) {}
+  const ok = await tiersRangerForme(outil.code, o);
+  return { ok: true, ecrit: !!ok };
+}
+// Le panneau (Paramètres) : l'état, allumer (ouvre tiers.html), éteindre.
+async function tiersCarte(msg) {
+  const quoi = String((msg && msg.quoi) || 'etat');
+  if (quoi === 'eteindre') await tiersEteindre();
+  if (quoi === 'allumer') {
+    if (!tiersSait()) return { ok: true, sait: false, on: false };
+    try { await chrome.tabs.create({ url: chrome.runtime.getURL('tiers.html'), active: true }); } catch (_) { return { ok: false }; }
+  }
+  const on = (await tiersActif()) && (await tiersPermis());
+  let tout = {}; try { tout = (await chrome.storage.local.get(TIERS_FORMES))[TIERS_FORMES] || {}; } catch (_) {}
+  const n = Object.values(tout).reduce((s, o) => s + Object.keys((o && o.chemins) || {}).length, 0);
+  const vu = Object.values(tout).flatMap((o) => Object.values((o && o.chemins) || {}).map((c) => c.vu || 0)).reduce((a, b) => Math.max(a, b), 0) || null;
+  // 5.515 : les achats rangés (ce navigateur) ; aucun ⇒ « pas encore » (jamais « 0 achat » : pas su ≠ aucun).
+  let na = 0; try { const ta = (await chrome.storage.local.get(TIERS_ACHATS))[TIERS_ACHATS] || {}; for (const o of TIERS_OUTILS) na += Object.keys((ta[o.code] && ta[o.code].achats) || {}).length; } catch (_) {}
+  return { ok: true, sait: tiersSait(), on, pages: n, vu, import: na > 0 ? 'pret' : 'pas-su', achats: na };
 }

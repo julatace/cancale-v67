@@ -27,6 +27,24 @@
   const LISERE_TRANSP = "<rect x=\".5\" y=\".5\" width=\"31\" height=\"31\" rx=\"7.6\" fill=\"none\" stroke=\"#7F7F7F\" stroke-opacity=\".3\" stroke-width=\"1\" vector-effect=\"non-scaling-stroke\"/>";
   // </logos-transporteurs>
   const MOTS = {
+    // 5.486 — « Achats d'un autre outil Vinted » (phase 1 : la forme ; jamais le nom d'un outil dans un texte visible)
+    tt_titre: { fr: "Achats d’un autre outil", en: "Purchases from another tool", es: "Compras de otra herramienta", it: "Acquisti da un altro strumento", de: "Käufe aus einem anderen Tool" },
+    tt_note: { fr: "Tes achats lus à l’ouverture de ses pages.", en: "Your purchases read when you open its pages.", es: "Tus compras se leen al abrir sus páginas.", it: "I tuoi acquisti letti all’apertura delle sue pagine.", de: "Deine Käufe werden beim Öffnen der Seiten gelesen." },
+    tt_off: { fr: "Éteint", en: "Off", es: "Apagado", it: "Spento", de: "Aus" },
+    tt_on_rien: { fr: "Allumé · ouvre ses pages Achats", en: "On · open its Purchases pages", es: "Activado · abre sus páginas de compras", it: "Attivo · apri le sue pagine Acquisti", de: "An · öffne dort die Käufe" },
+    tt_on_n: { fr: "Allumé · {n} page(s) apprise(s)", en: "On · {n} page(s) learned", es: "Activado · {n} página(s) aprendida(s)", it: "Attivo · {n} pagina/e appresa/e", de: "An · {n} Seite(n) gelernt" },
+    tt_import_n: { fr: "{n} achat(s) lu(s)", en: "{n} purchase(s) read", es: "{n} compra(s) leída(s)", it: "{n} acquisto/i letto/i", de: "{n} Kauf/Käufe gelesen" },
+    tt_import: { fr: "Aucun achat lu pour l’instant", en: "No purchase read yet", es: "Ninguna compra leída aún", it: "Nessun acquisto letto per ora", de: "Noch kein Kauf gelesen" },
+    tt_allumer: { fr: "Allumer", en: "Turn on", es: "Activar", it: "Attiva", de: "Einschalten" },
+    tt_eteindre: { fr: "Éteindre", en: "Turn off", es: "Apagar", it: "Spegni", de: "Ausschalten" },
+    tt_sait_pas: { fr: "Ce navigateur ne sait pas le faire.", en: "This browser cannot do it.", es: "Este navegador no puede hacerlo.", it: "Questo browser non può farlo.", de: "Dieser Browser kann das nicht." },
+    tt_p_titre: { fr: "Lire un autre outil Vinted", en: "Read another Vinted tool", es: "Leer otra herramienta de Vinted", it: "Leggere un altro strumento Vinted", de: "Ein anderes Vinted-Tool lesen" },
+    tt_p_texte: { fr: "VRM lira tes achats (n° de commande, prix en euros, suivi) quand tu ouvres ses pages Achats.", en: "VRM will read your purchases (order number, price in euros, tracking) when you open its Purchases pages.", es: "VRM leerá tus compras (n.º de pedido, precio en euros, seguimiento) cuando abras sus páginas de compras.", it: "VRM leggerà i tuoi acquisti (n. ordine, prezzo in euro, tracciamento) quando apri le sue pagine Acquisti.", de: "VRM liest deine Käufe (Bestellnummer, Preis in Euro, Sendungsverfolgung), wenn du dort die Käufe öffnest." },
+    tt_p_pied: { fr: "Aucune requête envoyée, rien écrit sur l’outil, aucun pseudo de vendeur gardé.", en: "No request sent, nothing written to the tool, no seller username kept.", es: "Ninguna solicitud enviada, nada escrito en la herramienta, ningún usuario de vendedor guardado.", it: "Nessuna richiesta inviata, niente scritto sullo strumento, nessun nome di venditore conservato.", de: "Keine Anfrage gesendet, nichts ins Tool geschrieben, kein Verkäufername gespeichert." },
+    tt_p_autoriser: { fr: "Autoriser", en: "Allow", es: "Permitir", it: "Consenti", de: "Erlauben" },
+    tt_p_fermer: { fr: "Fermer", en: "Close", es: "Cerrar", it: "Chiudi", de: "Schließen" },
+    tt_p_ok: { fr: "C’est allumé. Ouvre ses pages Achats.", en: "It is on. Open its Purchases pages.", es: "Está activado. Abre sus páginas de compras.", it: "È attivo. Apri le sue pagine Acquisti.", de: "Es ist an. Öffne dort die Käufe." },
+    tt_p_refus: { fr: "Pas autorisé : rien n’est lu.", en: "Not allowed: nothing is read.", es: "No permitido: no se lee nada.", it: "Non consentito: non viene letto nulla.", de: "Nicht erlaubt: Es wird nichts gelesen." },
     // 5.424 — « Publier aussi sur… » (la feuille avant / après, la frise)
     ac_aussi: { fr: "Publier aussi sur…", en: "Also list on…", es: "Publicar también en…", it: "Pubblica anche su…", de: "Auch einstellen auf…" },
     pa_titre: { fr: "Publier aussi sur…", en: "Also list on…", es: "Publicar también en…", it: "Pubblica anche su…", de: "Auch einstellen auf…" },
