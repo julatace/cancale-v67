@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.501.0';
+const CODE_VERSION = '5.516.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -30017,6 +30017,7 @@ const CAPTE_PLATEFORMES = ['vinted', 'leboncoin', 'vestiaire'];
 const RE_ID_CAPTE = /^[\w:.@+-]{1,120}$/;
 let _chaineCapte = Promise.resolve();
 // `items` : des identités (chaîne) ou { id, t } (t = date de naissance, ms).
+const CAPTE_IDS_LOT = 5;   // 5.516 : les identités portées par un lot (par sorte)
 function annoncerCapte(plateforme, compte, sorte, items) {
   const run = _chaineCapte.then(() => annoncerCapteUn(plateforme, compte, sorte, items), () => annoncerCapteUn(plateforme, compte, sorte, items));
   _chaineCapte = run.then(() => {}, () => {});
@@ -30090,9 +30091,13 @@ async function annoncerCapteUn(plateforme, compte, sorte, items) {
       if (l && !l.vu && now - Number(l.maj || 0) < CAPTE_LOT_MS) {
         l.n = Object.assign({}, l.n, { [sorte]: (Number((l.n || {})[sorte]) || 0) + n });
         l.relie = !!l.relie || relie; l.maj = now; lot = l;
+        if (!relie && nouveaux.length) { const ids = l.ids && typeof l.ids === 'object' ? l.ids : {}; ids[sorte] = [...(Array.isArray(ids[sorte]) ? ids[sorte] : []), ...nouveaux].slice(-CAPTE_IDS_LOT); l.ids = ids; }   // 5.516
       } else {
         // (Ce qui arrive pendant que le popup est affiché, la carte l'AJOUTE à ce qu'elle montre.)
         lot = { lot: now.toString(36) + Math.floor(Math.random() * 1e6).toString(36), p: plateforme, compte: c, relie, n: { [sorte]: n }, at: now, maj: now, vu: false };
+        // 5.516 (3 déc., popups-beaux) : les IDENTITÉS nouvelles (5 par sorte au plus), pour que l'app fasse une carte par
+        // nouveauté (photo, titre, prix de CETTE commande) ; jamais à la connexion (« 14 annonces lues » n'est pas du neuf).
+        if (!relie && nouveaux.length) lot.ids = { [sorte]: nouveaux.slice(-CAPTE_IDS_LOT) };
       }
       lots[cle] = lot;
     }
@@ -30273,7 +30278,10 @@ const CAPTE_REFUS = { pause: 'pause', captcha: 'captcha', prudence: 'prudence', 
 async function lotCaptePublic(l) {
   const n = {};
   for (const s of CAPTE_SORTES) { const v = Number((l.n || {})[s]) || 0; if (v > 0) n[s] = v; }
-  return { lot: String(l.lot), p: l.p, compte: String(l.compte), nom: await nomCompteCapte(l.p, l.compte), relie: !!l.relie, n, at: Number(l.at) || 0, maj: Number(l.maj) || 0 };
+  // 5.516 : les identités (forme stricte, 5 par sorte, seulement des sortes dites).
+  const ids = {};
+  for (const s of Object.keys(n)) { const v = l.ids && Array.isArray(l.ids[s]) ? l.ids[s].map(String).filter((id) => RE_ID_CAPTE.test(id)).slice(-CAPTE_IDS_LOT) : []; if (v.length) ids[s] = v; }
+  return Object.assign({ lot: String(l.lot), p: l.p, compte: String(l.compte), nom: await nomCompteCapte(l.p, l.compte), relie: !!l.relie, n, at: Number(l.at) || 0, maj: Number(l.maj) || 0 }, Object.keys(ids).length ? { ids } : {});
 }
 async function nomCompteCapte(p, compte) {
   try {

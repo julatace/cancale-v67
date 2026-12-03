@@ -29,8 +29,8 @@ let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d != null && d !== '' ? '  → ' + String(d).slice(0, 300) : '')); } };
 const MUTATIONS = {
   // (les deux gardes de la feuille ensemble : l'une seule est rattrapée par l'autre)
-  feuille: ['CapteNotif.jsx', '    if (!l || feuilleOuverte()) return;', '    if (!l) return;', '  if (!montre || feuille) return null;', '  if (!montre) return null;'],
-  unefois: ['CapteNotif.jsx', '      const reste = resteADire(ev.lot, dit.current);', '      const reste = resteADire(ev.lot, {});'],
+  feuille: ['CapteNotif.jsx', '    if (ref.current.feuilleOuverte()) return;', '    if (false) return;', '  if (!evts.length || feuille) return null;', '  if (!evts.length) return null;'],
+  unefois: ['CapteNotif.jsx', '      const reste = resteADire(lot, dit.current);', '      const reste = resteADire(lot, {});'],
 };
 
 async function construire() {
@@ -103,14 +103,14 @@ const lire = (pg) => pg.evaluate(() => {
       await pg.evaluate((s) => document.documentElement.setAttribute('data-theme', s === 'dark' ? 'dark' : 'light'), scheme);
       await pg.waitForSelector('main');
       await envoyer(pg, LOT('a1', { ventes: 2, bordereaux: 1 }));
-      await pg.waitForTimeout(900);
+      await pg.waitForTimeout(1500);   // (3 déc.) le ressort d’arrivée (560 ms) fini : on mesure la carte posée
       let a = await lire(pg);
       await pg.screenshot({ path: path.join(SHOTS, `toast-${W}-${scheme}.png`) });
-      dit(a.vis && /L’extension a capté · shop_sophie/.test(a.texte) && /2 nouvelles ventes · 1 bordereau/.test(a.texte) && a.ventes === '2' && a.bord === '1', `${T} : « L’extension a capté · shop_sophie » · « 2 nouvelles ventes · 1 bordereau »`, a.texte);
+      dit(a.vis && /Vinted · shop_sophie/.test(a.texte) && /2 nouvelles ventes · 1 bordereau/.test(a.texte) && a.ventes === '2' && a.bord === '1', `${T} : « Vinted · shop_sophie » · « 2 nouvelles ventes · 1 bordereau »`, a.texte);
       dit(a.x && a.x.w >= 44 && a.x.h >= 44 && a.voir && a.voir.h >= 44, `${T} : croix et « Voir » de 44 px`, JSON.stringify({ x: a.x, v: a.voir }));
-      dit(!a.surBarre && !a.surIle && !a.debord && a.rt && a.rt.x >= 0 && a.rt.r <= W && a.rt.b <= H, `${T} : ne recouvre ni la barre du bas ni l’île, dans l’écran`, JSON.stringify(a.rt));
+      dit(!a.surBarre && (mobile || !a.surIle) && !a.debord && a.rt && a.rt.x >= 0 && a.rt.r <= W && a.rt.b <= H, `${T} : ne recouvre pas la barre du bas (ni l’île à l’ordinateur ; au téléphone il arrive par le haut comme iOS), dans l’écran`, JSON.stringify(a.rt));
       await pg.click('[data-capte-voir]');
-      await pg.mouse.move(5, 5);
+      await pg.mouse.move(W / 2, H - 150);
       a = await lire(pg);
       dit(!a.vis && a.allers[0] === '?tab=ventes&site=vinted', `${T} : « Voir » mène à Ventes (vinted) et ferme`, JSON.stringify(a.allers));
       // Le même lot redit ⇒ rien ; le même lot qui grossit ⇒ seulement le reste.
@@ -136,7 +136,7 @@ const lire = (pg) => pg.evaluate(() => {
       await pg.waitForTimeout(800);
       a = await lire(pg);
       dit(a.vis && /1 nouvel achat/.test(a.texte), `${T} : feuille fermée ⇒ « 1 nouvel achat » arrive`, a.texte);
-      await pg.click('[data-capte-fermer]'); await pg.mouse.move(5, 5);
+      await pg.click('[data-capte-fermer]'); await pg.mouse.move(W / 2, H - 150);
       // Compte relié ; réglage coupé.
       await envoyer(pg, LOT('a3', { annonces: 14, ventes: 3 }, { relie: true, nom: 'julien_kicks', compte: '222' }));
       await pg.waitForTimeout(900);
