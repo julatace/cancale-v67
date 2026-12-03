@@ -66,6 +66,7 @@ import ecran_relier_retires from './en/relierRetires.js';   // (21 nov.) relier 
 import ecran_colis_non_retire from './en/colisNonRetire.js';   // (30 nov.) colis pas retiré : retourné, remboursé
 import ecran_achats_suivi from './en/achatsSuivi.js';   // (29 nov.) Achats : transporteur, suivi, point et code de chaque achat
 import ecran_achats_colis from './en/achatsColis.js';
+import ecran_import_achats_csv from './en/importAchatsCsv.js';   // (3 déc.) importer les achats d'un autre outil (CSV)
 import ecran_achats_kops from './en/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
 import ecran_verre2 from './en/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './en/fiched.js';
@@ -2580,6 +2581,7 @@ export default {
   ...ecran_achats_suivi,
   ...ecran_achats_colis,
   ...ecran_achats_kops,
+  ...ecran_import_achats_csv,
   ...ecran_colis_non_retire,
   ...ecran_parcours_recherche,
   ...ecran_vc_accepter_offre,

@@ -653,6 +653,9 @@ import { heritageAvant, liensAvecFiches, champsLien, ficheAvecSaisie } from '../
 // (1er déc., lot relier-filtres) Les statuts de « Relier achats et ventes », TRADUITS des règles existantes (jamais réécrites).
 import { statutAchatRelier, statutVenteRelier, statutAnnonceVinted, statutArticleRelier } from '../relierFiltres.js';
 import { poserPrixMiniLigne, cleMarqueVendeur } from '../App.jsx';
+import { lireAchatsImportes, ecrireAchatsImportes } from '../App.jsx';   // (3 déc., lot import-achats-csv)
+import { fusionAchatsImportes, ventilationImport } from '../importAchatsCsv.js';
+import { ImportAchatsCsvFeuille } from '../composants/ImportAchatsCsv.jsx';
 // (1er déc., republier-main) Republier à la main sans extension : ordre, suppression différée, identité par la marque à clé.
 import { idsMarquePris, peutSupprimer, demandeSuppression, liensParMarque, suivisAvecMarques, compteDestination } from '../republierMain.js';
 // (2 déc., main-vert) filigraneCle.js (#1619) se charge au moment de tirer un identifiant (budget de vitesse : Ma journée et Ventes
@@ -14145,6 +14148,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // vide si l'extension n'a pas encore moissonné : « Synchroniser » force, et
     // il suffit de repasser sur vinted.fr avec l'extension.
     out.sort((a,b) => new Date(b.date||0) - new Date(a.date||0));
+    // (3 déc., lot import-achats-csv) + LES ACHATS IMPORTÉS d'un autre outil (src/importAchatsCsv.js) : un achat déjà
+    // capté (même n° de transaction ou même article) garde TOUT, l'import ne fait que compléter son suivi ; jamais un
+    // transfert entre ses comptes ni un achat masqué. Lecture ratée ⇒ les captés seuls (rien d'inventé).
+    if (type === 'purchased') {
+      const imp = await lireAchatsImportes().catch(() => null);
+      if (imp) { const f = fusionAchatsImportes(out, imp, { exclus: new Set([...soldTxns, ...masquesA]) }); out.length = 0; out.push(...f); if (out.some((o) => o && o._importe)) anyOk = true; }
+    }
     // Erreur seulement si RIEN n'a pu être chargé et qu'au moins un appel a échoué.
     const error = out.length===0 && anyErr && !anyOk;
     if (!_magasinCommandes.estCourant(cleM, n)) return;     // une lecture plus récente est partie après celle-ci (tous moteurs)
@@ -15205,7 +15215,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     }
     return m;
   }, [pickupUnion, buysBase, trackingRetrait, indexSuivisAchats], 'colisParTx', ecranCalcul);
-  const trackForBuy = (o) => (o ? colisParTx().get(String(o.transaction_id)) || null : null);
+  // (3 déc., lot import-achats-csv) Sans colis relié (e-mail, suivi), le suivi du fichier importé de CET achat (`_suiviImporte`).
+  const trackForBuy = (o) => (o ? colisParTx().get(String(o.transaction_id)) || o._suiviImporte || null : null);
   // Étape de suivi d'un achat (payé → expédié → au relais → reçu) à partir du
   // statut Vinted + de l'email transporteur. step: 1=payé 2=transit 3=relais 4=reçu.
   // ⚠️ « AU RELAIS » AVANT « REÇU » (4 octobre). « La livraison n'a pas encore
@@ -15373,6 +15384,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [achatsAffiches, selEff, modeRetraits, depComptes.deplies, depComptes.maxCompte, achatsMax]);
   const [achatsOutilsOuverts, setAchatsOutilsOuverts] = useState(false);
+  // (3 déc., lot import-achats-csv) « Importer un fichier » (Achats → menu) : la feuille, puis la liste relue.
+  const [importCsvOuvert, setImportCsvOuvert] = useState(false);
+  useEffect(() => { const f = () => { oublierAcct('purchased'); setFillBuyAchats({ loading:false, items:null }); if (accounts.length) loadOrdersLecture('purchased', setBuys, false, { silencieux: true }); }; window.addEventListener('vrm:achats-importes', f); return () => window.removeEventListener('vrm:achats-importes', f); }, [accounts]); // eslint-disable-line react-hooks/exhaustive-deps
   const [detailRetraitsTel, setDetailRetraitsTel] = useState(false);   // (23 nov., revue UX #7) le détail des retraits demandé par « ⋯ » (téléphone)
   // ── ACHATS · ACTIONS RAPIDES (note interne + menu « … ») ──────────────────
   // Note interne par achat (synchronisée, clé = transaction_id) + menu groupant
@@ -17423,6 +17437,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       for (const { acc, r } of res) {
         if (r.ok) for (const o of r.items) { const id = String(o.transaction_id); if (!vus.has(id)) { vus.add(id); out.push({ ...o, _acc: acc }); } }
       }
+      // (3 déc., lot import-achats-csv) + les achats importés d'un autre outil (par identité, jamais en double).
+      { const imp = await lireAchatsImportes().catch(() => null); if (imp) { const f = fusionAchatsImportes(out, imp, { exclus: achatsMasques() }); out.length = 0; out.push(...f); } }
       setFillBuyAchats({ loading:false, items: out });
       achatsEnCours.current = null;
       return out;
@@ -17593,7 +17609,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const estLotApp = (a) => estLotAchat(a, { nArticlesTx, declares: lotsDeclares });
   const estLotPropose = (a) => estLotApp(a) || !!(a && a.lot === true);
   const achatsIdentite = fillBuyAchats.items || buys.items || null;
-  const ventilationDeTx = (tx) => { const r = indexRecusAchat.get(String(tx)); return r ? ventilationRecuAchat(r.texte) : null; };
+  // (3 déc., lot import-achats-csv) Sans reçu e-mail, le montant payé de CET achat lu dans le fichier importé (par son n°).
+  const importesParTx = useMemo(() => new Map((Array.isArray(achatsIdentite) ? achatsIdentite : []).filter((a) => a && a._importe).map((a) => [String(a.transaction_id), a])), [achatsIdentite]);
+  const ventilationDeTx = (tx) => { const r = indexRecusAchat.get(String(tx)); return r ? ventilationRecuAchat(r.texte) : ventilationImport(importesParTx.get(String(tx)) || null); };
   // (19 nov., décision de Julien « 2 oui ») LE PRIX D'ACHAT SE POSE SEUL, DEPUIS LE REÇU — la règle : src/prixAchatRecu.js
   // (un article relié à SON achat, prix vide, pas un lot, reçu lu et juste). Ne part que sur des lectures COMPLÈTES :
   // le nuage chargé, les achats lus, les reçus lus, les lots su (`infosAchatsLues`) ; une saisie n'est jamais écrasée
@@ -26572,8 +26590,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           <AchatsOutils fournisseurs={asoFournisseurs ? { ...asoFournisseurs, actions: foActions } : asoFournisseurs} delai={asoDelai} lots={asoLots} achatsDeclarables={asoDeclarables} fichesLibres={asoFichesLibres}
           onOuvrir={setAsoOuvert} onRelier={asoRelier} onRepartir={asoRepartir} onAnnulerRepartition={asoAnnuler} onDeclarerLot={asoDeclarerLot}
           onFiche={(n)=>{ try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(n) })); } catch (_) {} }}
+          onImporter={()=>setImportCsvOuvert(true)}
           Retour={FermeAuRetour} Photo={(src)=><PhotoVinted src={src} alt="" loading="lazy"/>}/>
         </div>}
+        {importCsvOuvert && <ImportAchatsCsvFeuille onFermer={()=>setImportCsvOuvert(false)} lireExistants={()=>lireAchatsImportes({ frais: true })}
+          captes={Array.isArray(buys.items) && !buys.error ? buys.items.filter((o) => o && !o._importe) : null} ecrire={ecrireAchatsImportes} Retour={FermeAuRetour}/>}
         {!retraitsOutils && <NoAcc/>}
         {/* (22 nov., lot achats-lot) La feuille « Diviser cet achat » (src/natif/ecrans/DiviserAchat.jsx). */}
         {diviserTx && achatDiviser ? (()=>{ const a = achatDiviser, tx = String(a.transaction_id); const dv = divisionActive(divisionsAchats, tx);
@@ -27846,7 +27867,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 onglet: ongletAchat({ statut: categorieAchat(st), etape: st, statutVinted: o.status, tus: o.transaction_user_status }),
                 arriveeMs: st.step === 3 && tk && tk.status === 'available' ? (Date.parse(tk.emailAt || tk.receivedAt || '') || null) : null,
                 uid: o._acc && o._acc.vinted_user_id ? String(o._acc.vinted_user_id) : '', transpId: trLigne && trLigne.id ? String(trLigne.id) : '',
-                conv: lienConv(o) || '', vendeur: (d && d.vendeur) || '',
+                conv: lienConv(o) || '', vendeur: (d && d.vendeur) || '', importe: !!o._importe,
                 suivi: ls && ls.su ? { n: ls.su, lien: ls.lien || null } : null,
                 _lieu: lieuL && (lieuL.lieuNom || lieuL.lieuAdresse) ? { nom: lieuL.lieuNom || '', adresse: lieuL.lieuAdresse || '', conflit: !!lieuL.lieuConflit, pointId: (trLigne && trLigne.pointId) || '', horaires: horairesL,
                   sorte: sorteRetrait({ lieu: lieuBrut, nom: lieuL.lieuNom, consigne: tk && tk.consigne, libelleTransp: (trLigne && trLigne.libelle) || '' }) } : null,
