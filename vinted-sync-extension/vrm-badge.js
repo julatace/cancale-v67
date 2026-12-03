@@ -413,25 +413,6 @@ function vrmVerifVisible(sel) {
   .ap-tout { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .ap-tout .lien { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--accent); font-size: 14px; font-weight: 600; cursor: pointer; }
   @media (prefers-reduced-motion: reduce) { .touche { transition: none; } }
-  /* 5.377 : « VRM a capté » — une bulle de verre près du logo, neutre (le lien seul est bleu, §7). */
-  .capte { position: absolute; width: max-content; max-width: min(320px, calc(100vw - 72px)); min-width: 200px; padding: 9px 36px 0 14px; border-radius: 14px;
-    background: var(--verre); color: var(--texte); border: 1px solid var(--bord); box-shadow: var(--ombre); font-size: 13px; line-height: 1.35;
-    -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); cursor: default; -webkit-tap-highlight-color: transparent; }
-  .capte[hidden] { display: none; }
-  .capte.on { animation: vrm-entree .18s cubic-bezier(.23,1,.32,1); }
-  .capte-t { font-size: 12px; color: var(--doux); font-weight: 500; overflow-wrap: anywhere; }
-  .capte-nom { color: var(--texte); font-weight: 600; }
-  .capte-l .seg { white-space: nowrap; }
-  .capte-r { display: flex; align-items: center; gap: 12px; min-height: 44px; }
-  .capte-l { flex: 1; min-width: 0; padding: 4px 0 8px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-  .capte-voir { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-right: -22px; padding: 0 8px; color: var(--accent); font-size: 14px; font-weight: 600; text-decoration: none; }
-  .capte-voir i { width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-top: 1.5px solid currentColor; transform: rotate(45deg); }
-  .capte-voir:active { opacity: .55; }
-  .capte-voir:focus-visible, .capte-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
-  .capte-x { position: absolute; top: 0; right: 0; width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; color: var(--doux); font-size: 18px; line-height: 44px; padding: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-  .capte-x:hover { background: var(--survol); color: var(--texte); }
-  @media (prefers-reduced-motion: reduce) { .capte.on { animation: none; } }
-  @media (prefers-reduced-transparency: reduce) { .capte { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--carte); } }
   /* ══ 5.379 — L'HABILLAGE « STUDIO BLEU CLAIR » (capture de Julien, 15 nov.) ══════════
      Quatre formes de bouton, aucune autre : le PLEIN (rond d'encre, un seul à l'écran :
      « Envoyer le message »), la TOUCHE (porcelaine en relief ; l'active ENFONCÉE + diode),
@@ -498,7 +479,6 @@ function vrmVerifVisible(sel) {
   .autre { background: var(--plan); box-shadow: var(--plan-ombre); border-radius: 16px; padding: 10px 12px; }
   .autre .rangs { background: transparent; box-shadow: none; min-height: 0; }
   .detail > summary { min-height: 44px; }
-  .capte { background: var(--fond-carte); border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
   @media (max-width: 480px) { .carte, .question { max-height: calc(100vh - 80px); } .rangs, .ap-liste { max-height: min(340px, calc(100vh - 360px)); } }
   /* ══ 5.386 — « VERRE DÉPOLI » (Julien, 15 nov. : « J'aime la 9 ») ═══════════════════
      La carte est un petit panneau au dégradé BLEU PROFOND, OPAQUE (jamais la page du site
@@ -557,15 +537,12 @@ function vrmVerifVisible(sel) {
   .question .q, .question > .val { color: var(--vb-sur); padding: 0 4px; }
   .question > .val.gris { color: var(--vb-sur-2); }
   /* « VRM a capté » : une plaque de verre posée sur le même dégradé (jamais la page derrière). */
-  .capte { background-color: var(--vb-verre-o); background-image: linear-gradient(var(--vb-verre), var(--vb-verre)), var(--vb-fond); border: 1px solid var(--vb-verre-bord); }
   /* Sans flou (ou transparence réduite) : le verre devient opaque, la lecture ne change pas. */
   @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
     .contenu > :not(.tete):not(.fermer):not(.b):not(style), .carte > .connexion, .question > .err, .contenu > .b.sec, .question > .b.sec { background: var(--vb-verre-o); }
-    .capte { background-image: none; }
   }
   @media (prefers-reduced-transparency: reduce) {
     .contenu > :not(.tete):not(.fermer):not(.b):not(style), .carte > .connexion, .question > .err, .contenu > .b.sec, .question > .b.sec { background: var(--vb-verre-o); -webkit-backdrop-filter: none; backdrop-filter: none; }
-    .capte { background-image: none; }
   }
   /* ══ 5.406 — LA CARTE « DESIGN V2 » (Julien, 17 nov. : « je veux que ça soit bcp plus clair et plus
      beau ») : la coque bleue (vrm-ui.js), UNE ligne de tête (compte · point · état), UNE ligne
@@ -657,38 +634,6 @@ function vrmVerifVisible(sel) {
   .ligne { border-top-color: var(--vu-filet); }
   .detail > summary { padding: 0 2px; }
   .ligne.secu { display: flex; }
-  .capte { background: var(--vu-plaque); color: var(--vu-encre); background-image: none; border: 0; box-shadow: var(--vu-ombre); }
-  .capte-t { color: var(--vu-muet); }
-  .capte-voir { color: var(--vu-lien); }
-  /* ══ 5.519 (3 déc., popups-beaux — Julien : « les pop-up … c'est vraiment dégueulasse, c'est atroce ») ══════════════
-     La bulle « VRM a capté » prend le langage de la carte de l'app : une surface douce sans bordure (graphite #2E3339 la
-     nuit, blanche le jour), deux lignes (le compte en petit, UNE ligne forte), « Voir » à l'encre (ni bleu, ni orange).
-     Le placement ne change pas (près du logo, jamais sur un bouton du site, mesuré) ; elle part seule après ~6 s. */
-  .capte.capte { --cb-carte: #FFFFFF; --cb-texte: #16181D; --cb-doux: #555A60; --cb-tuile: #E8E8EA; --cb-croix: #FFFFFF;
-    display: block; min-width: 220px; max-width: min(320px, calc(100vw - 72px)); padding: 12px 14px 2px 16px; border-radius: 18px;
-    background: var(--cb-carte); background-image: none; color: var(--cb-texte); border: 0; -webkit-backdrop-filter: none; backdrop-filter: none;
-    box-shadow: 0 2px 6px rgb(22 24 29 / .05), 0 14px 32px -12px rgb(22 24 29 / .26);
-    font: 400 14px/1.3 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter VRM', 'Inter', system-ui, sans-serif; letter-spacing: -0.01em; }
-  @media (prefers-color-scheme: dark) { :host(:not([data-theme="clair"])) .capte.capte { --cb-carte: #2E3339; --cb-texte: #F2F4F6; --cb-doux: #A8B1B9; --cb-tuile: #3B4148; --cb-croix: #4A5159;
-    box-shadow: 0 16px 36px -12px rgb(0 0 0 / .7); } }
-  :host([data-theme="sombre"]) .capte.capte { --cb-carte: #2E3339; --cb-texte: #F2F4F6; --cb-doux: #A8B1B9; --cb-tuile: #3B4148; --cb-croix: #4A5159;
-    box-shadow: 0 16px 36px -12px rgb(0 0 0 / .7); }
-  .capte.capte[hidden] { display: none; }
-  .capte.capte.on { animation: vrm-capte-ressort 420ms cubic-bezier(.2, 1.28, .36, 1) backwards; }
-  @keyframes vrm-capte-ressort { from { opacity: 0; transform: translate3d(0, 10px, 0) scale(.96); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
-  .capte .capte-corps { flex: 1; min-width: 0; padding-right: 22px; }
-  .capte .capte-t { font-size: 12.5px; font-weight: 500; line-height: 1.25; color: var(--cb-doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .capte .capte-nom { color: var(--cb-doux); font-weight: 600; }
-  .capte .capte-r { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: -4px; }
-  .capte .capte-l { flex: 1; min-width: 0; padding: 4px 0 6px; font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--cb-texte); font-variant-numeric: tabular-nums; }
-  .capte .capte-voir { flex-shrink: 0; display: flex; align-items: center; gap: 5px; min-height: 44px; margin: 0 -22px 0 0; padding: 0 10px; border-radius: 12px; color: var(--cb-texte); font-size: 14px; font-weight: 600; text-decoration: none; }
-  .capte .capte-voir i { width: 6px; height: 6px; border-right: 1.6px solid currentColor; border-top: 1.6px solid currentColor; transform: rotate(45deg); opacity: .6; }
-  .capte .capte-voir:focus-visible, .capte .capte-x:focus-visible { outline: 2px solid var(--cb-texte); outline-offset: 2px; }
-  .capte .capte-x { top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: transparent; color: var(--cb-doux); }
-  .capte .capte-x:hover { background: transparent; color: var(--cb-texte); }
-  .capte .capte-x-rond { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--cb-tuile); font-size: 15px; line-height: 1; }
-  @media (prefers-reduced-motion: reduce) { .capte.capte.on { animation: vrm-capte-fondu .18s ease-out backwards; } }
-  @keyframes vrm-capte-fondu { from { opacity: 0; } to { opacity: 1; } }
   @media (prefers-reduced-transparency: reduce) { .carte, .question { background-image: none; } }
   /* ══ 5.407 — LA LISTE DES FAVORIS À COCHER (Julien, 17 nov. : « il faut une liste avec les favoris
      pour pouvoir les sélectionner ») : case 44 px · photo + étiquette N° kraft · titre (2 lignes) /
@@ -2122,9 +2067,10 @@ function vrmVerifVisible(sel) {
   @media (prefers-reduced-motion: reduce) { .carte[data-grand] .vx6 *, .carte[data-grand] .sw7, .carte[data-grand] .sw7::after { transition: none !important; } .carte[data-grand] .vx6 *:active { transform: none !important; } }
   /* ══ fin 5.478 ══ */
 </style>
+<style>${(U && U.CSS_ILE) || ''}</style>
 <div class="carte" part="carte"><div class="contenu"></div><div class="connexion" hidden></div></div>
 <div class="question" role="dialog" aria-label="Confirmer le compte Vinted"></div>
-<div class="capte" role="status" aria-live="polite" data-capte hidden></div>
+<div class="capte vrm-ile" role="status" aria-live="polite" tabindex="0" data-capte hidden></div>
 <button class="verif6" type="button" data-verif-pastille hidden></button>
 <button class="btn" title="VRM" aria-label="VRM"><span class="pt"></span></button>`;
 
@@ -8538,7 +8484,7 @@ function vrmVerifVisible(sel) {
   // 5.379 : « VRM a numéroté · 3 paires » (ou « articles », le profil du vendeur, vrm-mots.js).
   const nomsNumerotes = () => { const m = (globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : null) || { nom: 'paire', noms: 'paires', e: 'e' }; const e = m.e || ''; return [`${m.nom} numéroté${e}`, `${m.noms} numéroté${e}s`, `${m.nom} numéroté${e}`, `${m.noms} numéroté${e}s`, e ? 'f' : 'm']; };
   const CAPTE_ORDRE = ['numerotes', 'ventes', 'achats', 'bordereaux', 'codes', 'versements', 'messages', 'offres', 'annonces'];
-  const CAPTE_DUREE = 6000;
+  const CAPTE_DUREE = 3200;   // 5.519 : l’île reste le temps d’une ligne (~3 s, comme dans l’app), plus longtemps sous la souris
   let capteMontre = null, capteMinuteur = null, capteEssais = 0, capteDemande = false, capteSurvol = false;
   const nbCapte = (n) => Number(n).toLocaleString('fr-FR');
   function phrasesCapte(l) {
@@ -8575,33 +8521,49 @@ function vrmVerifVisible(sel) {
     }
     return false;
   }
-  // Les places possibles, autour du logo (au-dessus, à côté, en dessous) : la première libre.
+  // 5.519 (3 déc., popups-beaux — Julien : « Île dynamique je veux que des pop up comme ça donc applique à tout ») La bulle est
+  // l'ÎLE de l'app (vrm-ui.js `ileHtml`, `ileOuvrir`, `ileFermer`) : une pilule noire qui s'ouvre sur un ressort. Sa place : en
+  // haut au centre de la page d'abord (comme dans l'app), sinon autour du logo — toujours là où elle ne recouvre AUCUN bouton
+  // ni lien du site (mesuré à sa taille OUVERTE), sinon elle attend. Un toucher ouvre « Voir » (le lien de l'app, sinon rien) et
+  // la referme ; le temps s'arrête sous la souris.
   function placerCapte() {
     const haut = hote.hasAttribute('data-haut'), gauche = hote.hasAttribute('data-gauche');
     const t = taille() + 10;
-    const places = [
-      haut ? { top: t + 'px' } : { bottom: t + 'px' },
-      Object.assign(gauche ? { left: t + 'px' } : { right: t + 'px' }, haut ? { top: '0px' } : { bottom: '0px' }),
-      haut ? { bottom: t + 'px' } : { top: t + 'px' },
-    ];
     capteEl.style.visibility = 'hidden'; capteEl.hidden = false;
+    capteEl.setAttribute('data-phase', 'ouvert');
+    const d = U.ileMesurer ? U.ileMesurer(capteEl) : { l: 300, h: 64 };
+    const W = window.innerWidth || 1024;
+    const places = [
+      { place: 'haut', css: { top: '10px', left: '50%' } },
+      { place: 'logo', css: haut ? { top: t + 'px' } : { bottom: t + 'px' } },
+      { place: 'logo', css: Object.assign(gauche ? { left: t + 'px' } : { right: t + 'px' }, haut ? { top: '0px' } : { bottom: '0px' }) },
+      { place: 'logo', css: haut ? { bottom: t + 'px' } : { top: t + 'px' } },
+    ];
+    capteEl.style.transition = 'none';
     for (let i = 0; i < places.length; i++) {
       const p = places[i];
       for (const k of ['top', 'bottom', 'left', 'right']) capteEl.style.removeProperty(k);
-      if (p.left == null && p.right == null) capteEl.style.setProperty(gauche ? 'left' : 'right', '0px');
-      for (const k of Object.keys(p)) capteEl.style.setProperty(k, p[k]);
-      if (!couvreUnBouton(capteEl.getBoundingClientRect())) { capteEl.setAttribute('data-capte-place', String(i)); capteEl.style.visibility = ''; return true; }
+      capteEl.setAttribute('data-place', p.place);
+      if (p.place === 'logo' && p.css.left == null && p.css.right == null) capteEl.style.setProperty(gauche ? 'left' : 'right', '0px');
+      for (const k of Object.keys(p.css)) capteEl.style.setProperty(k, p.css[k]);
+      if (p.place === 'haut' && d.l > W - 16) continue;
+      if (!couvreUnBouton(capteEl.getBoundingClientRect())) {
+        capteEl.setAttribute('data-capte-place', String(i));
+        capteEl.removeAttribute('data-phase'); void capteEl.offsetWidth; capteEl.style.transition = ''; capteEl.style.visibility = '';
+        return true;
+      }
     }
+    capteEl.removeAttribute('data-phase'); capteEl.style.transition = '';
     capteEl.hidden = true; capteEl.style.visibility = '';
     return false;
   }
-  function cacherCapte(raison) {
+  let capteVoir = '';
+  function cacherCapte(raison, vite) {
     clearTimeout(capteMinuteur); capteMinuteur = null;
     if (capteEl.hidden) { capteMontre = null; return; }
     capteEl.setAttribute('data-capte-fin', raison || 'seul');
-    capteEl.classList.remove('on');
-    capteEl.hidden = true;
     capteMontre = null;
+    if (U.ileFermer) U.ileFermer(capteEl, null, vite); else capteEl.hidden = true;
   }
   function minuterCapte() { clearTimeout(capteMinuteur); capteMinuteur = setTimeout(() => { if (capteSurvol) { minuterCapte(); return; } cacherCapte('seul'); }, CAPTE_DUREE); }
   function dessinerCapte(l) {
@@ -8609,17 +8571,16 @@ function vrmVerifVisible(sel) {
     if (!ph) return false;
     let voir = '';
     try { const u = new URL(String(l.voir || '')); if (u.protocol === 'https:' && u.origin === ORIGINE_ICI) voir = u.href; } catch (_) {}
-    const nom = l.nom ? ` · <span class="capte-nom">${esc(l.nom)}</span>` : '';
-    // 5.519 (3 déc., popups-beaux — Julien : « c'est vraiment dégueulasse, c'est atroce », puis « simple, minimaliste,
-    // beau ») : la carte de l'app, DEUX lignes (le compte en petit, la ligne forte), « Voir » discret ; × de 44 px.
-    poserHtml(capteEl, `<div class="capte-corps"><div class="capte-t">${esc(ph.titre)}${nom}</div><div class="capte-r"><div class="capte-l" data-capte-ligne>${ph.parts.map((p) => `<span class="seg">${esc(p.t)}</span>`).join(' · ')}</div>${voir ? `<a class="capte-voir" data-capte-voir href="${esc(voir)}" target="_top">Voir<i aria-hidden="true"></i></a>` : ''}</div></div><button class="capte-x" type="button" data-capte-fermer aria-label="Fermer"><span class="capte-x-rond" aria-hidden="true">×</span></button>`);
+    capteVoir = voir;
+    // L'île : « VRM a capté · shop_sophie » en petit, la ligne forte (« 2 nouvelles ventes · 1 bordereau »), l'icône d'une cloche.
+    const html = U.ileHtml ? U.ileHtml({ t0: [ph.titre, l.nom || ''].filter(Boolean).join(' · '), t1: ph.ligne, icone: 'cloche' }) : esc(ph.ligne);
+    poserHtml(capteEl, html);
+    const t1 = capteEl.querySelector('.vrm-ile-t1'); if (t1) t1.setAttribute('data-capte-ligne', '');
+    capteEl.setAttribute('aria-label', [ph.titre, l.nom || '', ph.ligne].filter(Boolean).join(' · ') + (voir ? ' — Voir' : ''));
+    if (voir) capteEl.setAttribute('data-capte-voir', voir); else capteEl.removeAttribute('data-capte-voir');
     capteEl.setAttribute('data-capte-lot', String(l.lot || ''));
     capteEl.setAttribute('data-capte-relie', l.relie ? '1' : '0');
     for (const p of ph.parts) capteEl.setAttribute('data-capte-' + p.s, String(p.n));
-    const x = capteEl.querySelector('[data-capte-fermer]');
-    if (x) x.addEventListener('click', (ev) => { ev.stopPropagation(); cacherCapte('fermer'); });
-    const v = capteEl.querySelector('[data-capte-voir]');
-    if (v) v.addEventListener('click', (ev) => { ev.stopPropagation(); cacherCapte('voir'); });
     return true;
   }
   function demanderCapte() {
@@ -8645,14 +8606,16 @@ function vrmVerifVisible(sel) {
         }
         capteEssais = 0;
         capteMontre = vue;
-        capteEl.classList.add('on');
+        if (U.ileOuvrir) U.ileOuvrir(capteEl); else capteEl.classList.add('on');
         try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'capteVu', lot: l.lot }, () => { void chrome.runtime.lastError; }); } catch (_) {}
         minuterCapte();
       });
     } catch (_) { capteDemande = false; }
   }
   if (!CADRE && !LISTES) {
-    capteEl.addEventListener('click', () => cacherCapte('toucher'));
+    // Un toucher : « Voir » (la page de l'app, dans cet onglet) quand le lien est sûr, sinon elle se referme. Échap la referme.
+    capteEl.addEventListener('click', () => { const v = capteVoir; cacherCapte(v ? 'voir' : 'toucher'); if (v) { try { window.top.location.href = v; } catch (_) { try { location.href = v; } catch (__) {} } } });
+    capteEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); capteEl.click(); } else if (e.key === 'Escape') cacherCapte('fermer', true); });
     capteEl.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') capteSurvol = true; });
     capteEl.addEventListener('pointerleave', () => { capteSurvol = false; });
     try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && (ch.vrmCapteLots || ch.vrmCapteReglage)) setTimeout(demanderCapte, 250); }); } catch (_) {}

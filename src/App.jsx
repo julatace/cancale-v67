@@ -1718,6 +1718,8 @@ import EtatComptes from "./EtatComptes.jsx";
 import './natif/logo-site.css'; // (8 nov.) style de ./natif/LogoSite.jsx, gardé à sa place (son écran est chargé à la demande)
 import { EtatSite as EtatSiteSoigne, TeteSite } from "./sites/SiteSoigne.jsx";   // (28 nov.) les pages des sites soignées
 import { PopEvenements } from "./natif/PopEvenements.jsx";
+import { Ile } from "./natif/Ile.jsx";   // (3 déc., popups-beaux) l'île dynamique : le seul pop-up de l'app
+import { montrerIle, dureeIle } from "./natif/ile.js";
 import OuEstLaPaireHote from "./OuEstLaPaireHote.jsx";
 import { doublonsAvecCle as doublonsOuEst } from "./ouEstDemande.js";   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » en très grand
 // (27 nov., budget-vitesse) GaleriePops : chargée au premier « vrm:galerie-pops » (GaleriePopsCoque, plus bas).
@@ -18122,48 +18124,21 @@ function ScreenHead({ icon, title, desc, right, principal, sous, phrase, date = 
 // en bas de l'écran, qui s'empile et disparaît tout seul.
 // ⚠️ Un toast ne remplace PAS une confirmation : il ne recueille aucune
 // décision. Pour ça, voir askConfirm / askText plus haut.
-let _toasts = [];
-let _toastId = 0;
-const _toastSubs = new Set();
-const _emitToasts = () => { _toastSubs.forEach(f => { try { f([..._toasts]); } catch (_) {} }); };
-const onToasts = (fn) => { _toastSubs.add(fn); fn([..._toasts]); return () => _toastSubs.delete(fn); };
-const dismissToast = (id) => { _toasts = _toasts.filter(t => t.id !== id); _emitToasts(); };
-// type : 'ok' | 'err' | 'info'. Le ton est déduit du texte quand il n'est pas
-// précisé, pour que les appels existants restent courts.
+// (3 déc., popups-beaux — Julien : « Île dynamique je veux que des pop up comme ça donc applique à tout ») Le message part
+// dans L'ÎLE (src/natif/Ile.jsx, src/natif/ile.js) : une pilule noire en haut, une à la fois, en file avec les autres
+// messages passagers (ce que l'extension capte, les événements poussés, les « Annuler »). Le même message redit REMPLACE
+// celui qui attend (même clé) ; la durée suit la longueur (`dureeIle` : 2,8 s pour une ligne, 10 s au plus, 5 s pour un
+// échec) ; le temps s'arrête sous la souris, le doigt, le focus clavier et quand l'onglet est caché (l'île s'en charge).
+// type : 'ok' | 'err' | 'info'. Le ton est déduit du texte quand il n'est pas précisé ; il choisit l'icône du rond
+// (jamais une couleur : §7).
 const toast = (msg, type) => {
   try { libererBoutonsImprime(); } catch (_) {}   // (16 nov.) un message dit la suite : le bouton d'impression figé est rendu
   const text = String(msg == null ? '' : msg);
   if (!text.trim()) return;
   const t = type || (/^(⚠|❌|erreur|échec|impossible|invalide)/i.test(text.trim()) ? 'err'
                     : /^(✓|✅)/.test(text.trim()) ? 'ok' : 'info');
-  const id = ++_toastId;
-  // Le même message redit (un réglage cliqué plusieurs fois) remplace le précédent :
-  // quatre bulles identiques empilées ne disent rien de plus qu'une (§7).
-  // (9 nov., DA4) UNE DURÉE LISIBLE : 4 s pour une ligne courte, puis le temps de la
-  // lire (≈ 15 signes par seconde), 10 s au plus ; un échec 6 s au moins. Le temps
-  // s'arrête sous la souris, au focus clavier et quand l'onglet est caché (`suspendreToasts`).
-  const duree = Math.min(10000, Math.max(t === 'err' ? 6000 : 4000, 1500 + text.length * 65));
-  const nouveau = { id, text, type: t, reste: duree, depart: Date.now() };
-  _toasts.filter(x => x.text === text).forEach(x => clearTimeout(_toastTimers.get(x.id)));
-  _toasts = [..._toasts.filter(x => x.text !== text).slice(-3), nouveau];
-  _emitToasts();
-  _planToast(nouveau);
-};
-const _toastTimers = new Map();
-let _toastSuspendu = false;
-function _planToast(x) {
-  clearTimeout(_toastTimers.get(x.id));
-  if (_toastSuspendu) return;
-  x.depart = Date.now();
-  _toastTimers.set(x.id, setTimeout(() => { _toastTimers.delete(x.id); dismissToast(x.id); }, Math.max(600, x.reste)));
-}
-const suspendreToasts = (on) => {
-  if (!!on === _toastSuspendu) return;
-  _toastSuspendu = !!on;
-  for (const x of _toasts) {
-    if (on) { clearTimeout(_toastTimers.get(x.id)); x.reste -= Date.now() - x.depart; }
-    else _planToast(x);
-  }
+  const propre = text.trim().replace(/^(✓|✅|⚠️?|❌)\s*/u, '') || text.trim();
+  montrerIle({ cle: 'toast:' + text, t1: propre, icone: t === 'err' ? 'alert' : t === 'ok' ? 'check' : 'info', sorte: 'toast', duree: dureeIle(propre, { erreur: t === 'err' }), attrs: { 'data-tone': t } });
 };
 
 // ── DÉFILEMENT PARTOUT (K1, 30 septembre) ────────────────────────────────────
@@ -18212,8 +18187,6 @@ function DefilementPartout() {
 }
 
 function Toaster() {
-  const [list, setList] = React.useState([]);
-  React.useEffect(() => onToasts(setList), []);
   React.useEffect(() => {
     // pointerdown fonctionne aussi sur un bouton natif désactivé : aucun clic
     // ni faux lien, l'action reste réellement bloquée.
@@ -18236,12 +18209,9 @@ function Toaster() {
   // (9 nov., DA4) La zone `aria-live` reste montée même vide (une zone créée en même
   // temps que son texte n'est pas annoncée par VoiceOver) ; le message passe au-dessus
   // du CLAVIER (`--vrm-clavier`, lu de `visualViewport` : dit pendant une saisie, il
-  // tombait derrière) ; survol, focus clavier, onglet caché : son temps s'arrête.
-  const raisons = React.useRef({ survol: false, focus: false, cache: false });
-  const suspendre = () => { const r = raisons.current; suspendreToasts(r.survol || r.focus || r.cache); };
+  // tombait derrière). (3 déc., popups-beaux) Les messages eux-mêmes passent par l'île (<Ile/>, monté ici) ; cette pile ne
+  // garde que les gestes courts de l'accompagnement (AccHote : « Tout arrêter », « Réessayer »).
   React.useEffect(() => {
-    const vis = () => { raisons.current.cache = document.visibilityState === 'hidden'; suspendre(); };
-    document.addEventListener('visibilitychange', vis);
     const vv = window.visualViewport;
     const clavier = () => {
       if (!vv) return;
@@ -18250,11 +18220,9 @@ function Toaster() {
     };
     if (vv) { vv.addEventListener('resize', clavier); vv.addEventListener('scroll', clavier); clavier(); }
     return () => {
-      document.removeEventListener('visibilitychange', vis);
       if (vv) { vv.removeEventListener('resize', clavier); vv.removeEventListener('scroll', clavier); }
     };
   }, []);
-  React.useEffect(() => { if (!list.length) { raisons.current.survol = false; raisons.current.focus = false; suspendre(); } }, [list.length]);
   // (23 nov.) Un message court demandé par un module sans accès à `toast` (et par les bancs) : `vrm:toast` { texte }.
   React.useEffect(() => { const f = (e) => { const t = e && e.detail && e.detail.texte; const ton = e && e.detail && ['ok','err','info'].includes(e.detail.ton) ? e.detail.ton : undefined; if (typeof t === 'string' && t.trim() && t.length <= 300) toast(t, ton); }; window.addEventListener('vrm:toast', f); return () => window.removeEventListener('vrm:toast', f); }, []);
   // (19 nov., fiche directe) Une fiche ouverte pose sa zone (src/natif/zoneMessages.js) : la pile s'y range DANS le flux, en
@@ -18271,29 +18239,12 @@ function Toaster() {
   const pile = (
     <div className="vrm-toasts" data-toasts-place={dansFiche ? 'fiche' : enBas ? 'place-bas' : enHaut || ordiPile ? 'haut' : 'bas'} role="status" aria-live="polite" aria-atomic="false" style={{...(dansFiche || enBas ? {position:'relative'} : {position:'fixed',left:ordiPile ? 'var(--n-l-laterale, 240px)' : 0,right:0,...(enHaut || ordiPile ? {top:'calc(12px + env(safe-area-inset-top))'} : {bottom:'max(calc(92px + env(safe-area-inset-bottom)), calc(var(--vrm-clavier, 0px) + 12px))'}),zIndex:Z_MESSAGES}),
       display:'flex',flexDirection:'column',alignItems:'center',gap:8,padding:dansFiche ? 0 : '0 14px',pointerEvents:'none'}}
-      onPointerEnter={(e) => { if (e.pointerType === 'mouse') { raisons.current.survol = true; suspendre(); } }}
-      onPointerLeave={(e) => { if (e.pointerType === 'mouse') { raisons.current.survol = false; suspendre(); } }}
-      onFocus={() => { raisons.current.focus = true; suspendre(); }}
-      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) { raisons.current.focus = false; suspendre(); } }}>
-      {list.map(t => {
-        const col = t.type==='err' ? C.danger : t.type==='ok' ? INV_STATUS.online.color : C.text;
-        return (
-          <button className="vrm-toast" data-tone={t.type} key={t.id} type="button" title="Fermer ce message" onClick={()=>dismissToast(t.id)}
-            style={{pointerEvents:'auto',maxWidth:520,width:'100%',textAlign:'left',cursor:'pointer',fontFamily:'inherit',
-              display:'flex',alignItems:'flex-start',gap:9,padding:'11px 14px',borderRadius:12,
-              background:C.card,border:`1px solid ${t.type==='info'?C.border:col+'66'}`,
-              boxShadow:C.shadowLg||'0 8px 24px rgba(0,0,0,.2)',
-              animation:'cancaleToast .26s cubic-bezier(.32,.72,0,1) both'}}>
-            <span className="vrm-toast-icon" aria-hidden="true" style={{color:col}}><Icon name={t.type==='err'?'alert':t.type==='ok'?'check':'info'} size={18}/></span>
-            <span style={{fontSize:13,fontWeight:400,color:C.text,lineHeight:1.45,whiteSpace:'pre-wrap'}}>{t.text}</span>
-          </button>
-        );
-      })}
+      >
       {/* (14 nov., lot accompagnement) Les gestes courts : résultat et suite, ou échec et geste. */}
       <AccHote/>
     </div>
   );
-  return dansFiche ? createPortal(pile, zoneFiche) : enBas ? createPortal(pile, placeBas) : pile;
+  return <>{dansFiche ? createPortal(pile, zoneFiche) : enBas ? createPortal(pile, placeBas) : pile}<Ile/></>;
 }
 // ⟦→ ecrans/Comptabilite.jsx #209⟧
 

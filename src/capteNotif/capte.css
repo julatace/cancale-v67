@@ -1,4 +1,4 @@
-/* ── Ce que l'extension a capté : le toast (./CapteNotif.jsx) et la feuille (./FeuilleArrivee.jsx) ──────────────────
+/* ── Ce que l'extension a capté : la feuille (./FeuilleArrivee.jsx) ; le toast est l'île (src/natif/Ile.jsx) ──────────────────
    (3 déc., popups-beaux — Julien : « les pop-up quand on reçoit des nouveaux messages ou des nouvelles ventes qui sont
    captés c'est vraiment dégueulasse, c'est atroce ») UNE carte par nouveauté, au niveau d'une notification d'iOS
    (./CarteCapte.jsx) : graphite et cartes #2E3339 la nuit, blanc et encre le jour (les valeurs du natif, src/natif/jetons.css,
@@ -50,65 +50,7 @@
 .vrm-cc-fort + .vrm-cc-origine { text-align: right; }
 .vrm-cc-l2 > .vrm-cc-origine:only-child { text-align: left; }
 
-/* ── LE TOAST : par le haut, au milieu au téléphone ; en haut à droite sous l'île à l'ordinateur ── */
-.vrm-capte {
-  position: fixed; z-index: 30000; box-sizing: border-box; left: 14px; right: 14px; top: calc(env(safe-area-inset-top, 0px) + 10px);
-  max-width: 440px; margin: 0 auto; font-family: var(--cc-police); touch-action: none;
-  animation: vrm-capte-ressort 560ms var(--cc-ressort) backwards;
-  transition: transform 240ms var(--cc-glisse), opacity 240ms var(--cc-glisse);
-}
-/* (16 nov.) La coque ordinateur (src/coque.js MQ_ORDINATEUR, recopiée mot pour mot) : jamais « ≥ 744 px » seul, qui allumait ces règles sur un iPhone couché. */
-@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) { .vrm-capte { left: auto; right: 20px; top: 76px; width: 380px; margin: 0; } }
-.vrm-capte[data-glisse] { transition: none; }
-.vrm-capte[data-ouvert] { touch-action: pan-y; }
-.vrm-capte[data-capte-sortie] { pointer-events: none; opacity: 0; }
-.vrm-capte[data-capte-sortie="haut"] { transform: translate3d(0, calc(-100% - 40px), 0) !important; }
-.vrm-capte[data-capte-sortie="gauche"] { transform: translate3d(-120%, 0, 0) !important; }
-.vrm-capte[data-capte-sortie="droite"] { transform: translate3d(120%, 0, 0) !important; }
-.vrm-capte[data-masque] { visibility: hidden; opacity: 0; pointer-events: none; }
-.vrm-capte-pile { position: relative; display: grid; gap: 8px; }
-.vrm-capte-carte { position: relative; z-index: 3; }
-.vrm-capte .vrm-cc { box-shadow: var(--cc-ombre); }
-/* Empilées comme iOS : les suivantes dépassent derrière, un peu plus petites. */
-.vrm-capte[data-pile="2"] .vrm-capte-pile { margin-bottom: 8px; }
-.vrm-capte[data-pile="3"] .vrm-capte-pile { margin-bottom: 17px; }
-/* Déplié : un voile dépoli sous les cartes (la page ne se lit plus entre elles) ; le toucher le replie. */
-.vrm-capte-voile { position: fixed; inset: 0; z-index: -1; background: var(--cc-voile); -webkit-backdrop-filter: saturate(160%) blur(18px); backdrop-filter: saturate(160%) blur(18px); animation: vrm-capte-fondu 200ms ease-out backwards; }
-.vrm-capte-dos { position: absolute; left: 0; right: 0; top: 0; bottom: 0; border-radius: 20px; background: var(--cc-carte); box-shadow: var(--cc-ombre); pointer-events: none; }
-.vrm-capte-dos[data-rang="1"] { z-index: 2; transform: translate3d(0, 9px, 0) scale(.95); background: var(--cc-dos-1); }
-.vrm-capte-dos[data-rang="2"] { z-index: 1; transform: translate3d(0, 17px, 0) scale(.9); background: var(--cc-dos-2); }
-.vrm-capte-carte:has(.vrm-capte-plus) .vrm-cc-l1 { padding-right: 34px; }
-.vrm-capte-plus { position: absolute; top: 11px; right: 12px; padding: 2px 8px; border-radius: 999px; background: var(--cc-tuile); color: var(--cc-texte); font-size: 12px; font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; }
-/* Déplié : une liste qui défile si elle dépasse l'écran ; les cartes descendent en cascade courte (15 ms, 120 ms au plus). */
-.vrm-capte[data-ouvert] .vrm-capte-pile { max-height: calc(100dvh - 160px); overflow-y: auto; overscroll-behavior: contain; padding: 2px 2px 12px; margin: 0 -2px; }
-.vrm-capte-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px 6px; }
-.vrm-capte-tete-t { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: var(--cc-texte); text-shadow: 0 1px 12px var(--cc-carte); font-variant-numeric: tabular-nums; }
-.vrm-capte-replier { appearance: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--cc-carte); color: var(--cc-texte); box-shadow: var(--cc-ombre);
-  font: 600 14px/1 var(--cc-police); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 160ms cubic-bezier(.23, 1, .32, 1); }
-.vrm-capte-replier:active { transform: scale(.97); }
-/* La croix : 44 px au doigt, un petit rond posé sur le coin (comme sur macOS) ; à la souris, elle paraît au survol. */
-.vrm-capte-x { position: absolute; z-index: 5; top: -14px; left: -14px; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; display: grid; place-items: center;
-  color: var(--cc-doux); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity 150ms ease; }
-.vrm-capte-x-rond { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--cc-croix); box-shadow: 0 2px 6px rgb(0 0 0 / .16); }
-.vrm-capte[data-ouvert] .vrm-capte-x { display: none; }
-@media (hover: hover) and (pointer: fine) {
-  .vrm-capte-x { opacity: 0; }
-  .vrm-capte:hover .vrm-capte-x, .vrm-capte:focus-within .vrm-capte-x { opacity: 1; }
-}
-.vrm-capte-x:focus-visible, .vrm-capte-replier:focus-visible { outline: 2px solid var(--cc-texte); outline-offset: 2px; }
-@keyframes vrm-capte-ressort { from { opacity: 0; transform: translate3d(0, calc(-100% - 24px), 0) scale(.96); } 35% { opacity: 1; } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: no-preference) {
-  .vrm-capte[data-ouvert] .vrm-capte-carte { animation: vrm-capte-deplie 260ms var(--cc-glisse) calc(min(var(--r, 0), 8) * 15ms) backwards; }
-  .vrm-capte[data-ouvert] .vrm-capte-carte:nth-child(2) { --r: 1; } .vrm-capte[data-ouvert] .vrm-capte-carte:nth-child(3) { --r: 2; }
-  .vrm-capte[data-ouvert] .vrm-capte-carte:nth-child(4) { --r: 3; } .vrm-capte[data-ouvert] .vrm-capte-carte:nth-child(n+5) { --r: 4; }
-}
-@keyframes vrm-capte-deplie { from { opacity: 0; transform: translate3d(0, -10px, 0) scale(.97); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) {
-  .vrm-capte { animation: vrm-capte-fondu .18s ease-out backwards; transition: opacity 180ms ease; }
-  .vrm-capte[data-capte-sortie] { transform: none !important; }
-  .vrm-cc, .vrm-cc:active, .vrm-capte-replier:active { transition: none; transform: none; }
-}
-@keyframes vrm-capte-fondu { from { opacity: 0; } to { opacity: 1; } }
+/* (3 déc., popups-beaux, suite) Le toast n'est plus ici : l'île dynamique (src/natif/Ile.jsx, src/natif/ile.css). */
 
 /* ── « Depuis ta dernière visite » (./FeuilleArrivee.jsx) : par sorte, un titre court puis les cartes, séparées d'air ── */
 .vrm-arr-entete { margin: -2px 0 18px; padding: 0 calc(var(--n-marge, 16px) + 4px); font-family: var(--cc-police); font-size: 15px; color: var(--cc-doux); font-variant-numeric: tabular-nums; }
