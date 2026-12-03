@@ -71,7 +71,7 @@ const srv = http.createServer((q, r) => {
       figcaption b{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#2E3339;color:#fff;font:700 13px/1 system-ui}
     </style><h1>Le « + » de la barre du bas — six dessins</h1><p>390 px, iPhone ×2, l'app réelle, données inventées. Onglet allumé : Aujourd'hui.</p>
     ${rangee('sombre', 'Sombre')}${rangee('clair', 'Clair')}`;
-    const ctx = await b.newContext({ viewport: { width: 64 + 6 * W + 5 * 18, height: 600 }, deviceScaleFactor: 2 });
+    const ctx = await b.newContext({ viewport: { width: 64 + 6 * W + 5 * 18, height: 470 }, deviceScaleFactor: 2 });
     const pg = await ctx.newPage();
     await pg.setContent(html);
     fs.mkdirSync(path.dirname(PLANCHE), { recursive: true });
