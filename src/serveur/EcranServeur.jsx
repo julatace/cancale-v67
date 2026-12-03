@@ -11,16 +11,16 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, heure as heureLoc } from '../i18n/index.js';
-import { Page, Groupe, Rangee, Attente, poserIcone, iconePosee } from '../natif/index.js';
+import { Page, Groupe, Rangee, Attente, Bouton, Feuille, poserIcone, iconePosee } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { Icon, SUPABASE_URL, sbAuth } from '../App.jsx';
-import { signalFrais } from '../aDistance.js';
+import { usePresencesServeur, SELECT_SERVEUR as SELECT_PRESENCES } from '../brancher/useBrancher.js';   // (1er déc.) la lecture, partagée avec « Brancher VRM »
+import '../extension/extension.css';
 import { lignesServeur, SRV_LATENCE, SRV_LATENCE_RAPIDE, SRV_PLAFOND_LECTURES, SRV_RAPIDE_PLAFOND } from '../ordinateurServeur.js';
 
-export const SELECT_SERVEUR = 'id,atMs:meta->>atMs,ver:meta->>ver,appareil:data->appareil,serveur:data->serveur';
+export const SELECT_SERVEUR = SELECT_PRESENCES;
 const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion', brave: 'Brave' };
 const NOMS_SYS = { mac: 'Mac', windows: 'Windows', linux: 'Linux' };
-const temps = () => Object.assign({ relire: 15000 }, (typeof window !== 'undefined' && window.__VRM_SRV_TEMPS) || {});
 
 // « 3 min 12 s », « 45 s », « — » (pas su).
 export function duree(ms) {
@@ -32,22 +32,6 @@ export function duree(ms) {
   return r ? tr('srv.d.ms', { m, s: r }) : tr('srv.d.m', { m });
 }
 
-function usePresencesServeur(base, entetes) {
-  const [v, setV] = React.useState(undefined);
-  const lire = React.useCallback(() => {
-    fetch(`${base}/app_data?id=like.presence_*&select=${SELECT_SERVEUR}&order=id.asc&limit=20`, { headers: entetes(), cache: 'no-store', signal: signalFrais() })
-      .then((r) => (r.ok ? r.json() : null)).then((x) => setV((avant) => (Array.isArray(x) ? x.map((p) => ({ ...p, id: String(p.id || '').replace(/^presence_/, '') })) : avant === undefined ? null : avant)))
-      .catch(() => setV((avant) => (avant === undefined ? null : avant)));   // une relecture ratée ne fait pas oublier la précédente
-  }, [base, entetes]);
-  React.useEffect(() => { lire(); const m = setInterval(lire, temps().relire); return () => clearInterval(m); }, [lire]);
-  React.useEffect(() => {
-    let t = null;
-    const f = (e) => { const id = String((e && e.detail && e.detail.id) || ''); if (id.startsWith('presence_') && !t) t = setTimeout(() => { t = null; lire(); }, 200); };
-    window.addEventListener('vrm:ligne', f);
-    return () => { window.removeEventListener('vrm:ligne', f); if (t) clearTimeout(t); };
-  }, [lire]);
-  return v;
-}
 function useSeconde() {
   const [t, setT] = React.useState(() => Date.now());
   React.useEffect(() => { const m = setInterval(() => setT(Date.now()), 1000); return () => clearInterval(m); }, []);
@@ -59,7 +43,7 @@ export function phraseLigne(l, maintenant) {
   const nom = l.nom || l.compte || tr('srv.compteInconnu');
   if (l.code === 'pret') {
     const prochain = l.prochain ? l.prochain - maintenant : null;
-    return { titre: tr('srv.l.pret', { nom }), sous: [tr(l.rapide ? 'srv.l.modeRapide' : 'srv.l.modeNormale'), l.lu ? tr('srv.l.lu', { age: duree(maintenant - l.lu) }) : tr('srv.l.luPasEncore'), prochain == null ? '' : prochain > 0 ? tr('srv.l.prochain', { dans: duree(prochain) }) : tr('srv.l.maintenant')].filter(Boolean).join(' · '), geste: '' };
+    return { titre: tr('srv.l.pret', { nom }), sous: [l.lu ? tr('srv.l.lu', { age: duree(maintenant - l.lu) }) : tr('srv.l.luPasEncore'), prochain == null ? '' : prochain > 0 ? tr('srv.l.prochain', { dans: duree(prochain) }) : tr('srv.l.maintenant')].filter(Boolean).join(' · '), geste: '' };
   }
   if (l.code === 'deconnecte') return { titre: tr('srv.l.deconnecte', { nom }), sous: tr('srv.l.deconnecteSous'), geste: tr('srv.g.deconnecte') };
   if (l.code === 'captcha') return { titre: tr('srv.l.captcha', { nom }), sous: tr('srv.l.captchaSous'), geste: tr('srv.g.captcha') };
@@ -70,55 +54,81 @@ export function phraseLigne(l, maintenant) {
   return { titre: tr('srv.l.eteint', { nom }), sous: l.atMs ? tr('srv.l.eteintDepuis', { heure: heureLoc(l.atMs) }) : '—', geste: tr('srv.g.eteint') };
 }
 
+// (1er déc., brancher-vrm) « Brancher un compte » : les six étapes, une à la fois (le détail de chacune dessous).
+const ETAPES = ['profil', 'extension', 'connecter', 'vinted', 'allumer', 'garder'];
+function FeuilleBrancherCompte({ ouverte, onFermer }) {
+  const [i, setI] = React.useState(0);
+  React.useEffect(() => { if (ouverte) setI(0); }, [ouverte]);
+  const k = ETAPES[i];
+  const dernier = i === ETAPES.length - 1;
+  return (
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('srv.feuille.titre')} attrs={{ 'data-srv-feuille': k }}
+      pied={<Bouton variante="plein" onClick={() => (dernier ? onFermer() : setI(i + 1))} attrs={{ 'data-srv-feuille-suivant': dernier ? 'fini' : String(i + 2) }}>{tr(dernier ? 'srv.feuille.fini' : 'srv.feuille.suivant')}</Bouton>}>
+      <ol className="n-srv-points" aria-label={tr('srv.feuille.etape', { i: i + 1, n: ETAPES.length })}>
+        {ETAPES.map((x, j) => <li key={x} data-srv-etape={x} data-srv-etape-fait={j < i ? '1' : j === i ? 'ici' : '0'} aria-current={j === i ? 'step' : undefined}/>)}
+      </ol>
+      <Groupe>
+        <Rangee icone={<span className="n-br-num" aria-hidden="true">{i + 1}</span>} titre={tr('srv.e.' + k)} lignes={2} sousTitre={tr('srv.e.' + k + 'Sous')} sousLignes={2} attrs={{ 'data-srv-detail': k }}/>
+      </Groupe>
+      {i > 0 ? <div className="n-br-gestes"><Bouton variante="texte" onClick={() => setI(i - 1)} attrs={{ 'data-srv-feuille-precedent': '' }}>{tr('srv.feuille.precedent')}</Bouton></div> : null}
+      {dernier ? <Groupe><Rangee titre={tr('srv.e.regle1')} lignes={2}/><Rangee titre={tr('srv.e.regle2')} lignes={2}/></Groupe> : null}
+    </Feuille>
+  );
+}
+
 export default function EcranServeur({ onNav = null, base = `${SUPABASE_URL}/rest/v1`, entetes = sbAuth }) {
   if (!iconePosee()) poserIcone(Icon);
   const pres = usePresencesServeur(base, entetes);
   const maintenant = useSeconde();
+  const [feuille, setFeuille] = React.useState(false);
   const lignes = lignesServeur(pres, maintenant);
   const servis = Array.isArray(lignes) ? lignes.filter((l) => l.code !== 'off' || l.compte) : lignes;
   const prets = Array.isArray(servis) ? servis.filter((l) => l.code === 'pret').length : 0;
   const nav = (p) => { const x = (pres || []).find((y) => String(y.id) === p.appareil); const a = x && x.appareil && typeof x.appareil === 'object' ? x.appareil : {}; return [NOMS_NAV[a.nav] || 'Chrome', NOMS_SYS[a.systeme] || ''].filter(Boolean).join(' · '); };
-  const etapes = ['profil', 'extension', 'connecter', 'vinted', 'allumer', 'garder'];
   return (
     <Page titre={tr('srv.titre')} attrs={{ 'data-ecran-serveur': '', 'data-srv-lignes': Array.isArray(servis) ? String(servis.length) : servis === null ? 'passu' : 'lecture', 'data-srv-prets': String(prets) }}>
+      {/* (1er déc., brancher-vrm) UN chiffre clé et UN bouton ; « pas su » reste « — » (jamais un 0 inventé). */}
+      <div className="n-br-tete" data-srv-cle={Array.isArray(servis) ? String(prets) : servis === null ? 'passu' : 'lecture'}>
+        <span className="n-br-tete-icone" data-br-ton={prets ? 'pret' : 'afaire'} aria-hidden="true"><Icon name="ordi" size={22}/></span>
+        <div className="n-br-cle">
+          <span className="n-br-cle-n" data-srv-cle-n="">{Array.isArray(servis) ? prets : '—'}</span>
+          <span className="n-br-cle-sous">{tr('srv.cle.libelle', { n: Array.isArray(servis) ? prets : 0 })}</span>
+        </div>
+        <Bouton variante="plein" onClick={() => setFeuille(true)} attrs={{ 'data-srv-brancher': '' }}>{tr('srv.b.brancher')}</Bouton>
+      </div>
+      <FeuilleBrancherCompte ouverte={feuille} onFermer={() => setFeuille(false)}/>
       {servis === undefined ? <Groupe titre={tr('srv.g.comptes')}><Attente forme="rangees" n={2}/></Groupe> : null}
       {servis === null ? <Groupe titre={tr('srv.g.comptes')} attrs={{ 'data-srv-etat': 'passu' }}><Rangee titre="—" sousTitre={tr('srv.passu')} sousLignes={2}/></Groupe> : null}
-      {Array.isArray(servis) ? (
-        <Groupe titre={tr('srv.g.comptes')} pied={servis.length ? tr('srv.pied', { n: prets, total: servis.length }) : ''} attrs={{ 'data-srv-comptes': String(servis.length) }}>
-          {servis.length ? servis.map((l) => {
+      {Array.isArray(servis) && servis.length ? (
+        <Groupe titre={tr('srv.g.comptes')} pied={tr('srv.pied', { n: prets, total: servis.length })} attrs={{ 'data-srv-comptes': String(servis.length) }}>
+          {servis.map((l) => {
             const ph = phraseLigne(l, maintenant);
             const act = l.actions != null && l.cap ? tr('srv.l.actions', { n: l.actions, cap: l.cap }) : '';
             return (
               <React.Fragment key={l.appareil}>
                 <Rangee icone={<Icon name={l.code === 'pret' ? 'check' : 'alert'} size={22}/>} titre={ph.titre} sousTitre={[ph.sous, act, nav(l)].filter(Boolean).join(' · ')} sousLignes={2}
                   fin={l.compte ? 'chevron' : null} onClick={l.compte && onNav ? () => { try { onNav('adistance'); } catch (_) {} } : null}
-                  attrs={{ 'data-srv-ligne': l.appareil, 'data-srv-code': l.code, 'data-srv-compte': l.compte || '', 'data-srv-prochain': l.prochain ? String(Math.max(0, Math.round((l.prochain - maintenant) / 1000))) : '', 'data-srv-actions': l.actions == null ? '' : String(l.actions), 'data-srv-cap': l.cap == null ? '' : String(l.cap) }}/>
+                  attrs={{ 'data-srv-ligne': l.appareil, 'data-srv-code': l.code, 'data-srv-compte': l.compte || '', 'data-srv-mode': l.rapide ? 'rapide' : 'normale', 'data-srv-prochain': l.prochain ? String(Math.max(0, Math.round((l.prochain - maintenant) / 1000))) : '', 'data-srv-actions': l.actions == null ? '' : String(l.actions), 'data-srv-cap': l.cap == null ? '' : String(l.cap) }}/>
                 {ph.geste ? <Pourquoi libelle={tr('srv.quoiFaire')} attrs={{ 'data-srv-geste': l.code }}><p>{ph.geste}</p></Pourquoi> : null}
               </React.Fragment>
             );
-          }) : <Rangee titre={tr('srv.aucun')} sousTitre={tr('srv.aucunSous')} sousLignes={2} attrs={{ 'data-srv-aucun': '' }}/>}
+          })}
         </Groupe>
       ) : null}
-      {/* (28 nov., décision de Julien « vas-y veille rapide ») La vitesse MESURÉE sur la règle, par mode : la veille rapide (par
-          défaut) et, si un compte l'a éteinte, la veille normale. */}
-      <Groupe titre={tr('srv.g.vitesse')} attrs={{ 'data-srv-latence': String(Math.round(SRV_LATENCE_RAPIDE.moyenneMs / 1000)), 'data-srv-pire': String(Math.round(SRV_LATENCE_RAPIDE.pireMs / 1000)) }}>
-        <Rangee icone={<Icon name="clock" size={22}/>} titre={tr('srv.v.rapide', { moy: duree(SRV_LATENCE_RAPIDE.moyenneMs) })} sousTitre={tr('srv.v.rapideSous', { pire: duree(SRV_LATENCE_RAPIDE.pireMs) })} sousLignes={2} attrs={{ 'data-srv-mode': 'rapide' }}/>
-        {Array.isArray(servis) && servis.some((l) => l.code !== 'eteint' && l.code !== 'off' && !l.rapide)
-          ? <Rangee icone={<Icon name="clock" size={22}/>} titre={tr('srv.v.normale', { moy: duree(SRV_LATENCE.moyenneMs) })} sousTitre={tr('srv.v.sous', { pire: duree(SRV_LATENCE.pireMs) })} sousLignes={2} attrs={{ 'data-srv-mode': 'normale' }}/> : null}
+      {/* Aucun profil : le chiffre clé le dit déjà (« 0 compte branché ») — pas de rangée qui le répète. */}
+      {/* Le reste (la vitesse mesurée sur la règle, par mode ; les règles de discrétion) : sous « Pourquoi ? ». */}
+      <div className="n-br-libre" data-srv-latence-bloc="" {...{ 'data-srv-latence': String(Math.round(SRV_LATENCE_RAPIDE.moyenneMs / 1000)), 'data-srv-pire': String(Math.round(SRV_LATENCE_RAPIDE.pireMs / 1000)) }}>
         <Pourquoi attrs={{ 'data-srv-pourquoi': 'vitesse' }}>
+          <p data-srv-vitesse="rapide">{tr('srv.v.rapide', { moy: duree(SRV_LATENCE_RAPIDE.moyenneMs) })} · {tr('srv.v.rapideSous', { pire: duree(SRV_LATENCE_RAPIDE.pireMs) })}</p>
+          {Array.isArray(servis) && servis.some((l) => l.code !== 'eteint' && l.code !== 'off' && !l.rapide)
+            ? <p data-srv-vitesse="normale">{tr('srv.v.normale', { moy: duree(SRV_LATENCE.moyenneMs) })} · {tr('srv.v.sous', { pire: duree(SRV_LATENCE.pireMs) })}</p> : null}
           <p>{tr('srv.v.p1', { n: SRV_RAPIDE_PLAFOND })}</p>
           <p>{tr('srv.v.p3', { n: SRV_PLAFOND_LECTURES })}</p>
           <p>{tr('srv.v.p2')}</p>
-        </Pourquoi>
-      </Groupe>
-      <Groupe titre={tr('srv.g.installer')} attrs={{ 'data-srv-guide': String(etapes.length) }}>
-        {etapes.map((k, i) => <Rangee key={k} titre={`${i + 1}. ${tr('srv.e.' + k)}`} attrs={{ 'data-srv-etape': k }}/>)}
-        <Pourquoi libelle={tr('srv.commentFaire')} attrs={{ 'data-srv-pourquoi': 'regles' }}>
-          {etapes.map((k, i) => <p key={k} data-srv-detail={k}><b>{i + 1}.</b> {tr('srv.e.' + k + 'Sous')}</p>)}
           <p>{tr('srv.e.regle1')}</p>
           <p>{tr('srv.e.regle2')}</p>
         </Pourquoi>
-      </Groupe>
+      </div>
     </Page>
   );
 }

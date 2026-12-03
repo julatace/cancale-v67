@@ -117,7 +117,7 @@ const texteSansAchats = (pg) => pg.evaluate(() => { const c = document.body.clon
         await pg.waitForSelector('[data-eg-ecran]', { timeout: 30000 });
         await pastille(pg, tel, 'annonces');
         await toucher(pg, tel, '[data-eg-actions]');
-        await toucher(pg, tel, '[data-eg-ecran-site="vestiaire"]');
+        await toucher(pg, tel, '[data-eg-avance]').catch(() => {}); await toucher(pg, tel, '[data-eg-ecran-site="vestiaire"]');
         await pg.waitForSelector('[data-vc-mesure]', { timeout: 15000 });
         const v = await pg.evaluate(() => { const e = document.querySelector('[data-vc-mesure]'); const n = e && e.querySelector('[data-vc-mesure-pages]'); return e ? { etat: e.getAttribute('data-vc-mesure'), t: e.innerText, pages: n ? n.getAttribute('data-vc-mesure-pages') : null, appels: n ? n.getAttribute('data-vc-mesure-appels') : null } : null; });
         if (SHOT) await pg.screenshot({ path: path.join(SHOT, `vestiaire-mesure-${etat}.png`), fullPage: true });

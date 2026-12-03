@@ -34,7 +34,7 @@ export function relierFactureRecue(actuel, id, achatId, maintenant = Date.now())
   return vu ? { ...base, factures } : undefined;
 }
 
-export default function FacturesRecuesCarte({ deps, achats }) {
+export default function FacturesRecuesCarte({ deps, achats, icone = null }) {
   useLangue();
   const [donnee, setDonnee] = React.useState(undefined);
   const [message, setMessage] = React.useState('');
@@ -71,8 +71,21 @@ export default function FacturesRecuesCarte({ deps, achats }) {
   const achatsParId = new Map((Array.isArray(achats) ? achats : []).map((a) => [a.id, a]));
   const factures = donnee && Array.isArray(donnee.factures) ? donnee.factures : [];
 
+  // (2 déc., lot argent-v2) Rien de rangé : UNE tuile icône + verbe (« Ajouter une facture reçue »), le même geste.
+  const deposer = () => { setMessage(''); if (entree.current) { entree.current.value = ''; entree.current.click(); } };
+  if (!message && (donnee === undefined || donnee === null || !factures.length)) return (
+    <div data-frecues="" data-frecues-n={donnee ? '0' : ''} className="ars-tuile-place">
+      <input ref={entree} type="file" accept=".pdf,.xml,application/pdf,application/xml,text/xml" hidden onChange={fichier} data-frecues-fichier=""/>
+      <button type="button" className="ars-tuile" data-frecues-deposer={donnee ? '' : undefined} aria-busy={donnee === undefined ? 'true' : undefined}
+        disabled={donnee === undefined} onClick={donnee === null ? lire : deposer}>
+        <span className="ars-tuile-ic" aria-hidden="true">{icone}</span>
+        <span className="ars-tuile-verbe">{tr('ars.tu.facture')}</span>
+        {donnee === null ? <span className="ars-tuile-etat">—</span> : null}
+      </button>
+    </div>
+  );
   return (
-    <div data-frecues="" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div data-frecues="" className="ars-plein" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <input ref={entree} type="file" accept=".pdf,.xml,application/pdf,application/xml,text/xml" hidden onChange={fichier} data-frecues-fichier=""/>
       <Groupe titre={tr('frecues.titre')} pied={message} attrs={{ 'data-frecues-n': String(factures.length) }}>
         {donnee === undefined ? <Rangee titre={tr('frecues.lecture')} indisponible/> : null}
@@ -96,7 +109,6 @@ export default function FacturesRecuesCarte({ deps, achats }) {
         })}
         {donnee ? <Rangee titre={tr('frecues.deposer')} sousTitre={tr('frecues.deposerSous')} sousLignes={2} fin="chevron" onClick={() => { setMessage(''); if (entree.current) { entree.current.value = ''; entree.current.click(); } }} attrs={{ 'data-frecues-deposer': '' }}/> : null}
       </Groupe>
-      <Reforme/>
     </div>
   );
 }

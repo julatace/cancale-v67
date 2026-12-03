@@ -83,7 +83,7 @@ export default {
  "gp.acces.public.t": "Public",
  "gp.acces.public.d": "Toute personne qui a le lien ou le code entre tout de suite.",
  "gp.creer.moi": "Ton nom dans le groupe",
- "gp.creer.moiExemple": "Ex. : Julien",
+ "gp.creer.moiExemple": "Ex. : Camille",
  "gp.creer.moiAide": "Jamais ton adresse e-mail.",
  "gp.creer.regles": "Règles",
  "gp.creer.reglesExemple": "Une règle par ligne.",

@@ -20,6 +20,11 @@ const { monde, certificat, HOTES } = require('./_e2e-monde.cjs');
 const chargerPw = () => { for (const p of [__dirname, process.cwd(), path.join(__dirname, '..', '..')]) { try { return require(require.resolve('playwright', { paths: [p] })); } catch (_) {} } return null; };
 const pw = chargerPw();
 const RACINE = path.join(__dirname, '..', '..');
+// (2 déc., chasse aux bugs) L'ordinateur allumé du banc porte la version que l'app attend AUJOURD'HUI (EXT_ATTENDUE de
+// src/App.jsx) : figée à 5.448.0, elle tombait sous `accepteroffre` (5.463) et la porte peutAgir éteignait — à raison —
+// Accepter et Refuser (« mets à jour l'extension ») ; le banc rougissait sur un produit juste.
+const EXT_A_JOUR = (/const EXT_ATTENDUE = '([\d.]+)'/.exec(fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8')) || [])[1];
+if (!EXT_A_JOUR) throw new Error('EXT_ATTENDUE introuvable dans src/App.jsx');
 const CHROME = process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium';
 const PORT = Number(process.env.BANC_PORT) || 4894;
 const DIST0 = path.resolve(process.env.BANC_DIST || path.join(RACINE, 'dist'));
@@ -110,10 +115,10 @@ function semer(scenario) {
     const item = (id, title, prix) => ({ id: Number(id), title, size: '42', price: { amount: String(prix), currency_code: 'EUR' }, is_hidden: false, is_closed: false, is_draft: false, is_reserved: false, photo: { url: 'https://images1.vinted.net/t/' + id + '.jpg' } });
     app.push({ id: `harvest_${u}_listings`, owner: U.id, updated_at: iso(t), data: { uid: u, type: 'listings', nItems: 2, capturedAt: iso(t - 4 * 60000), payload: { code: 0, pagination: {}, items: [item(ITEM[u], 'Nike P-6000 noire', 85), item(91020001 + dec, 'Adidas Samba blanche', 60)] } } });
   }
-  app.push({ id: 'presence_' + APP, owner: U.id, updated_at: iso(t), data: { v: 1, at: iso(t), atMs: t, ver: '5.448.0', code: '5.448.0', appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
+  app.push({ id: 'presence_' + APP, owner: U.id, updated_at: iso(t), data: { v: 1, at: iso(t), atMs: t, ver: EXT_A_JOUR, code: EXT_A_JOUR, appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
     comptes: [{ site: 'vinted', id: A, nom: 'boutique_a' }], retenues: [], enCours: '', rt: 'joint', lus: {} } });
-  app.push({ id: 'ext_appareil_' + APP, owner: U.id, updated_at: iso(t), data: { v: 1, appareil: { paquet: 'zip', nav: 'chrome', systeme: 'mac' }, ver: '5.448.0', code: '5.448.0', atMs: t, at: iso(t),
-    vus: { vinted: { [A]: t - 60000 } }, flux: { vinted: { okAt: t - 60000, koAt: null, refus: [], koStatut: null } }, servie: '5.448.0', depassee: false } });
+  app.push({ id: 'ext_appareil_' + APP, owner: U.id, updated_at: iso(t), data: { v: 1, appareil: { paquet: 'zip', nav: 'chrome', systeme: 'mac' }, ver: EXT_A_JOUR, code: EXT_A_JOUR, atMs: t, at: iso(t),
+    vus: { vinted: { [A]: t - 60000 } }, flux: { vinted: { okAt: t - 60000, koAt: null, refus: [], koStatut: null } }, servie: EXT_A_JOUR, depassee: false } });
 }
 function presenceFraiche() { const r = (M.st.tables.app_data || []).find((x) => x.id === 'presence_' + APP); if (r) { r.data.atMs = Date.now(); r.data.at = new Date().toISOString(); } }
 
@@ -221,10 +226,12 @@ function mesurer() {
       const mb = await pg.evaluate(mesurer).catch((e) => ({ err: String(e) }));
       if (process.env.PROBE) console.log(await pg.evaluate(fs.readFileSync(process.env.PROBE, 'utf8')).catch((e) => String(e)));
       dit(fb && fb.agir === 'lecture', `${nom} B : la porte dit « lecture seule »`, JSON.stringify(fb));
-      dit(mb && mb.bandeaux === 1 && mb.fois === 1 && mb.raisonsBoutons === 0 && /atelier_b/.test(mb.raison), `${nom} B : la raison écrite UNE fois (le bandeau), aucune sous les boutons`, JSON.stringify(mb && { b: mb.bandeaux, f: mb.fois, rb: mb.raisonsBoutons, r: mb.raison }));
-      dit(mb && mb.ouvrir, `${nom} B : « Ouvrir Vinted » dans le bandeau`);
+      // (1er déc., debutant-2) La raison se dit UNE fois, là où l'on veut écrire : le champ fermé (« Pour répondre, ouvre Vinted sur
+      // atelier_b. »), plus un bandeau en tête — la même règle (une fois par écran, aucune sous les boutons).
+      dit(mb && mb.bandeaux === 0 && mb.fois === 1 && mb.raisonsBoutons === 0 && /atelier_b/.test(mb.raison), `${nom} B : la raison écrite UNE fois (le champ), aucune sous les boutons`, JSON.stringify(mb && { b: mb.bandeaux, f: mb.fois, rb: mb.raisonsBoutons, r: mb.raison }));
+      dit(mb && mb.ouvrir, `${nom} B : « Ouvrir Vinted » à côté de la raison`);
       dit(mb && mb.offreGestes.length >= 2 && mb.offreGestes.every((x) => x === 'lecture:true'), `${nom} B : Accepter / Refuser visibles et éteints`, mb && JSON.stringify(mb.offreGestes));
-      dit(mb && !mb.champ && mb.barre === 'bandeau', `${nom} B : pas de grande boîte grise — une barre fine`, mb && JSON.stringify({ champ: mb.champ, barre: mb.barre }));
+      dit(mb && !mb.champ && mb.barre === 'raison', `${nom} B : pas de grande boîte grise — une barre fine qui dit pourquoi`, mb && JSON.stringify({ champ: mb.champ, barre: mb.barre }));
       dit(mb && mb.ajouter && !mb.marge, `${nom} B : prix d'achat inconnu ⇒ « Ajouter le prix d'achat », AUCUNE marge`, mb && JSON.stringify({ a: mb.ajouter, m: mb.marge }));
       dit(mb && mb.carteDansFil && /70/.test(mb.montant) && /85/.test(mb.affiche), `${nom} B : la carte « Offre de 70 € », 85 € barré, dans le fil`, mb && JSON.stringify({ f: mb.carteDansFil, m: mb.montant, a: mb.affiche }));
       dit(mb && mb.bulles >= 1, `${nom} B : le fil reste visible (au moins une bulle à l'écran)`, mb && JSON.stringify({ h: mb.filH, b: mb.bulles }));
@@ -262,7 +269,9 @@ function mesurer() {
       await pg.click('[data-agir-accepter-confirmer]').catch(() => {});
       const parti = await attendreQue(pg, () => (document.querySelector('[data-agir-offre] [data-agir-issue]') || {}).getAttribute ? document.querySelector('[data-agir-offre] [data-agir-issue]').getAttribute('data-agir-issue') : null, null, 15000);
       const acc = commandes().filter((c) => c.geste === 'accepter');
-      dit(parti === 'ok' && acc.length === 1 && acc[0].compte === A && acc[0].args && acc[0].args.oid === OID[A], `${nom} A : « Oui, accepter » ⇒ UNE commande au nom de A, pour CETTE offre`, JSON.stringify({ parti, acc }));
+      // Depuis 5.452 (`envoisurs`) l'issue SUIT la commande : « attente » = déposée, pas encore jouée (aucune extension au banc) ;
+      // « fait » (data-agir-issue « ok ») seulement sur preuve. Ce qui compte : UNE commande au nom de A, pour CETTE offre.
+      dit((parti === 'ok' || parti === 'attente') && acc.length === 1 && acc[0].compte === A && acc[0].args && acc[0].args.oid === OID[A], `${nom} A : « Oui, accepter » ⇒ UNE commande au nom de A, pour CETTE offre`, JSON.stringify({ parti, acc }));
       // Envoyer : une commande `repondre`.
       await pg.fill('[data-agir-composer="vinted"] textarea', 'Elle taille normalement, prenez votre pointure.').catch(() => {});
       await pg.click('[data-agir-composer="vinted"] [data-agir-envoyer]').catch(() => {});

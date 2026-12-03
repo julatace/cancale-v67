@@ -73,6 +73,8 @@ export function Invitation({ g, onToast }) {
   const [dit, setDit] = useState('');
   const copie = async (t, ok) => setDit((await copier(t)) ? ok : t);
   const partager = async () => {
+    // (3 déc.) Safari < 12.2 et Chrome de bureau n'ont pas de partage : le lien se copie.
+    if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') return copie(lien, tr('gp.inv.lienCopie'));
     try { await navigator.share({ title: g.nom, text: tr('gp.inv.texte', { nom: g.nom }), url: lien }); }
     catch (e) { if (!(e && e.name === 'AbortError')) copie(lien, tr('gp.inv.lienCopie')); }
   };
