@@ -74,6 +74,7 @@ export default {
   "et.case.vendue": "Vendu",
   "et.libre": "Place libre — étage {r}, place {c}",
   "et.ou": "étage {r}, place {c}",
+  "et.colonnes": "Places {a} à {b}",
   "et.etage": "Étage {r}",
   "cap.aCote": "À côté · la case tient {n} articles",
   "cap.aCoteDe": "À côté de {nums}.",

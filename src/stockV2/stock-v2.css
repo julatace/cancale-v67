@@ -368,10 +368,13 @@ html[data-design="v2"] body .vrm-app-header.v2-entete-cloche [data-titre-ecran] 
   .et-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 2px 2px 10px; }
   .et-nom { margin: 0; font: 650 17px/1.25 var(--n-police); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .et-n { font: 500 13px/1.2 var(--n-police); color: var(--n-encre-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .et-defile { overflow-x: auto; overscroll-behavior-x: contain; margin: 0 -4px; padding: 0 4px; }
-  .et-planches { display: grid; gap: 12px; min-width: min-content; }
-  .et-etage { display: grid; grid-template-columns: repeat(var(--et-cols, 1), minmax(64px, 1fr)); gap: 8px; padding-bottom: 8px; border-bottom: 5px solid var(--et-planche); border-radius: 0 0 3px 3px; }
-  .et-defile[data-et-large] .et-etage { grid-template-columns: repeat(var(--et-cols, 1), 76px); }
+  .et-defile { min-width: 0; }
+  /* (3 déc., stock-juste) Le meuble tient ENTIER dans sa carte : les places se partagent la largeur (plus de glissement de côté) ;
+     un meuble trop large pour le doigt est montré en tranches l'une sous l'autre (`tranchesDe`, StockV2.jsx). */
+  .et-tranche + .et-tranche { margin-top: 14px; }
+  .et-tranche-l { margin: 0 2px 8px; font: 500 12.5px/1.2 var(--n-police); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .et-planches { display: grid; gap: 12px; }
+  .et-etage { display: grid; grid-template-columns: repeat(var(--et-cols, 1), minmax(0, 1fr)); gap: 6px; padding-bottom: 8px; border-bottom: 5px solid var(--et-planche); border-radius: 0 0 3px 3px; }
 
   /* Une place : la photo carrée, la plaque en bas à gauche, le mot du statut en haut à gauche. */
   .et-place { position: relative; display: block; aspect-ratio: 1 / 1; min-width: 44px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit;

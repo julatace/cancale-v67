@@ -74,6 +74,7 @@ export default {
   "et.case.vendue": "Vendido",
   "et.libre": "Hueco libre — balda {r}, hueco {c}",
   "et.ou": "balda {r}, hueco {c}",
+  "et.colonnes": "Huecos {a} a {b}",
   "et.etage": "Balda {r}",
   "cap.aCote": "Al lado · el hueco tiene {n} artículos",
   "cap.aCoteDe": "Al lado de {nums}.",

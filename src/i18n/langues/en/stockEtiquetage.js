@@ -74,6 +74,7 @@ export default {
   "et.case.vendue": "Sold",
   "et.libre": "Empty spot — shelf {r}, spot {c}",
   "et.ou": "shelf {r}, spot {c}",
+  "et.colonnes": "Spots {a} to {b}",
   "et.etage": "Shelf {r}",
   "cap.aCote": "Side by side · the spot holds {n} items",
   "cap.aCoteDe": "Next to {nums}.",

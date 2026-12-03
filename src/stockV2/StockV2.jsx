@@ -440,73 +440,116 @@ function Meubles({ s, zoom, setZoom, vise, ouvrirAssistant }) {
 // publiée) en pointillé avec son mot, « À expédier » (vendue, encore là) avec le sien ; une place libre reste discrète. Le filtre
 // de statut ESTOMPE ce qui n'en est pas (la place ne bouge pas : on garde le plan sous les yeux). Une VUE : le toucher d'une
 // place est celui du meuble (`s.toucherCase` : fiche, sortie d'une vendue, poser) — aucune donnée écrite ici.
-function Etagere({ s, statut }) {
+// (3 déc., lot stock-juste — Julien : « le meuble est trop zoomé […] mal agencé et ça bug trop, surtout sur téléphone ») LE MEUBLE
+// TIENT ENTIER DANS LA LARGEUR. Avant, chaque place mesurait au moins 64 px (76 px au-delà de 6) : un meuble de 6 places débordait
+// d'un iPhone et se faisait glisser DE CÔTÉ dans la page qui défile de haut en bas (deux défilements croisés : le « ça bug »).
+// Maintenant les places se partagent la largeur de la carte ; quand elles passeraient sous le doigt (44 px + l'air, `PLACE_MIN`),
+// le meuble est montré en TRANCHES qui tiennent chacune à l'écran, l'une sous l'autre (« Places 1 à 4 », « Places 5 à 8 ») —
+// chaque étage garde son ordre, rien ne défile de côté, chaque place reste touchable. La largeur est MESURÉE (ResizeObserver),
+// le premier rendu part d'une estimation de la fenêtre (aucun saut au téléphone). Aucune donnée, aucune règle ici.
+const PLACE_MIN = 50;   // px : 44 px de cible + l'air autour d'une photo
+const ECART = 6;
+const largeurEstimee = () => { try { const w = window.innerWidth; return w >= 1100 ? 460 : Math.max(200, w - 56); } catch (_) { return 334; } };
+function useLargeur() {
+  const ref = React.useRef(null);
+  const [w, setW] = React.useState(largeurEstimee);
+  React.useLayoutEffect(() => {
+    const el = ref.current; if (!el) return undefined;
+    const lire = () => { const x = Math.floor(el.getBoundingClientRect().width); if (x > 0) setW((v) => (Math.abs(v - x) > 1 ? x : v)); };
+    lire();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(lire); ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, w];
+}
+// Les tranches de places : `unites` = la largeur du meuble en places (une case qui tient plusieurs articles en compte plusieurs).
+export function tranchesDe(cols, unites, largeur, min = PLACE_MIN, ecart = ECART) {
+  const parTranche = Math.max(1, Math.floor((largeur + ecart) / (min + ecart)));
+  if (unites <= parTranche) return [[0, cols]];
+  const n = Math.ceil(unites / parTranche); const pas = Math.ceil(cols / n); const out = [];
+  for (let a = 0; a < cols; a += pas) out.push([a, Math.min(cols, a + pas)]);
+  return out;
+}
+function EtagereMeuble({ s, m, statut }) {
   const { Icon } = s;
+  const [ref, largeur] = useLargeur();
+  const cols = Math.max(1, Number(m.cols) || 1), rows = Math.max(1, Number(m.rows) || 1);
+  const c = s.compteMeuble(m);
+  // Un ARTICLE sur sa place : sa photo, son mot, sa plaque N° (le même dessin pour une case seule ou partagée).
+  const article = (o, attrs, label, onClick) => {
+    const st = o.double ? 'doublon' : (o.etat === 'vendue' ? 'vendue' : o.statut || (o.etat === 'aposter' ? 'aposter' : ''));
+    const estompe = statut && statut !== 'tout' && (o.statut || '') !== statut;
+    const mot = st === 'aposter' ? tr('et.statut.aposter') : st === 'vendue' ? tr('et.case.vendue') : '';
+    return (
+      <button type="button" className="et-place is-prise" {...attrs} data-case-num={o.cle || undefined} data-et-statut={st || 'aucun'} data-et-estompe={estompe ? '' : undefined}
+        aria-label={[tr('natif.plaque.numero', { numero: String(o.num) }), o.titre, mot, label].filter(Boolean).join(' · ')} onClick={onClick}>
+        <span className="et-photo" aria-hidden="true">{o.photo ? <img src={o.photo} alt="" loading="lazy" decoding="async" draggable="false"/> : <span className="et-sans">{Icon ? <Icon name="box" size={22}/> : null}</span>}</span>
+        {mot ? <span className="et-mot" aria-hidden="true" data-et-mot={st}>{mot}</span> : null}
+        <span className="et-plaque" aria-hidden="true"><Plaque numero={o.num} doublon={!!o.double}/></span>
+      </button>);
+  };
+  // Chaque étage : ses places dans l'ordre, chacune avec sa colonne `k` et sa largeur en places `w`.
+  const etages = []; let unitesMax = cols;
+  for (let r = 0; r < rows; r++) {
+    const places = []; let unites = 0;
+    for (let k = 0; k < cols; k++) {
+      const i = r * cols + k;
+      const o = s.caseInfo(m.id, i);
+      const id = String(m.id) + ':' + i;
+      const ou = tr('et.ou', { r: r + 1, c: k + 1 });
+      const arts = o && Array.isArray(o.articles) ? o.articles : (o ? [o] : []);
+      const tient = Math.max(1, (o && Number(o.places)) || 1);
+      // (1er déc., lot etagere-plusieurs) UNE CASE QUI TIENT PLUSIEURS ARTICLES : ils sont posés CÔTE À CÔTE sur la planche
+      // (chacun sa photo et SA plaque N° — jamais un N° pour deux), la place qui reste en creux, « 2/4 » dans le coin.
+      if (o && (arts.length > 1 || tient > 1)) {
+        const w = Math.max(tient, arts.length); unites += w;
+        const reste = [];
+        for (let j = arts.length; j < tient; j++) reste.push(<button key={'r' + j} type="button" className="et-place is-reste" data-et-reste={id} aria-label={tr('cap.placeLibre', { r: r + 1, c: k + 1 })} onClick={() => s.toucherPlaceLibre(m.id, i)}><span className="et-creux" aria-hidden="true"/></button>);
+        places.push({ k, w, el: (
+          <div key={id} className="et-case" data-et-place={id} data-et-multi={arts.length} data-et-places={tient} style={{ gridColumn: 'span ' + w, '--et-w': w }} role="group"
+            aria-label={tr('cap.case', { r: r + 1, c: k + 1, n: arts.length, t: tient })}>
+            {arts.map((a, j) => <React.Fragment key={a.cle || j}>{article(a, { 'data-et-article': a.cle }, ou, () => s.toucherArticle(m.id, i, a.cle))}</React.Fragment>)}
+            {reste}
+            <span className="et-cap" aria-hidden="true" data-et-cap={arts.length + '/' + tient}>{tr('cap.compte', { n: nombre(arts.length), t: nombre(tient) })}</span>
+          </div>) });
+        continue;
+      }
+      unites += 1;
+      if (!o) { places.push({ k, w: 1, el: <button key={id} type="button" className="et-place is-libre" data-et-place={id} aria-label={tr('et.libre', { r: r + 1, c: k + 1 })} onClick={() => s.toucherCase(m.id, i)}><span className="et-creux" aria-hidden="true"/></button> }); continue; }
+      places.push({ k, w: 1, el: <React.Fragment key={id}>{article(o, { 'data-et-place': id }, ou, () => s.toucherCase(m.id, i))}</React.Fragment> });
+    }
+    unitesMax = Math.max(unitesMax, unites);
+    etages.push(places);
+  }
+  const tranches = tranchesDe(cols, unitesMax, largeur);
+  return (
+    <article className="et-meuble" data-et-meuble={m.id} data-et-large={unitesMax > 6 ? '' : undefined} data-et-tranches={tranches.length}>
+      <header className="et-tete">
+        <h2 className="et-nom">{m.name}</h2>
+        <span className="et-n">{tr('sr.places.plein', { n: c.pleines, t: nombre(c.total) })}</span>
+      </header>
+      <div className="et-defile" ref={ref}>
+        {tranches.map(([a, b]) => {
+          // Toutes les planches d'une tranche à la MÊME mesure (la plus large) : une place a la même taille d'un étage à l'autre.
+          const lignes = etages.map((places) => places.filter((p) => p.k >= a && p.k < b));
+          const u = Math.max(1, ...lignes.map((l) => l.reduce((t, p) => t + p.w, 0)));
+          return (
+            <div key={a} className="et-tranche" data-et-tranche={(a + 1) + '-' + b}>
+              {tranches.length > 1 ? <p className="et-tranche-l">{tr('et.colonnes', { a: a + 1, b })}</p> : null}
+              <div className="et-planches">
+                {lignes.map((l, r) => <div key={r} className="et-etage" data-et-etage={r + 1} style={{ '--et-cols': u }} role="group" aria-label={tr('et.etage', { r: r + 1 })}>{l.map((p) => p.el)}</div>)}
+              </div>
+            </div>);
+        })}
+      </div>
+    </article>);
+}
+function Etagere({ s, statut }) {
   if (!s.meubles.length) return null;
   return (
     <section className="et-etagere" data-et-etagere={s.meubles.length}>
-      {s.meubles.map((m) => {
-        const cols = Math.max(1, Number(m.cols) || 1), rows = Math.max(1, Number(m.rows) || 1);
-        const c = s.compteMeuble(m);
-        const etages = [];
-        let unitesMax = cols;
-        // Un ARTICLE sur sa place : sa photo, son mot, sa plaque N° (le même dessin pour une case seule ou partagée).
-        const article = (o, attrs, label, onClick) => {
-          const st = o.double ? 'doublon' : (o.etat === 'vendue' ? 'vendue' : o.statut || (o.etat === 'aposter' ? 'aposter' : ''));
-          const estompe = statut && statut !== 'tout' && (o.statut || '') !== statut;
-          const mot = st === 'aposter' ? tr('et.statut.aposter') : st === 'vendue' ? tr('et.case.vendue') : '';
-          return (
-            <button type="button" className="et-place is-prise" {...attrs} data-case-num={o.cle || undefined} data-et-statut={st || 'aucun'} data-et-estompe={estompe ? '' : undefined}
-              aria-label={[tr('natif.plaque.numero', { numero: String(o.num) }), o.titre, mot, label].filter(Boolean).join(' · ')} onClick={onClick}>
-              <span className="et-photo" aria-hidden="true">{o.photo ? <img src={o.photo} alt="" loading="lazy" decoding="async" draggable="false"/> : <span className="et-sans">{Icon ? <Icon name="box" size={22}/> : null}</span>}</span>
-              {mot ? <span className="et-mot" aria-hidden="true" data-et-mot={st}>{mot}</span> : null}
-              <span className="et-plaque" aria-hidden="true"><Plaque numero={o.num} doublon={!!o.double}/></span>
-            </button>);
-        };
-        for (let r = 0; r < rows; r++) {
-          const places = [];
-          let unites = 0;
-          for (let k = 0; k < cols; k++) {
-            const i = r * cols + k;
-            const o = s.caseInfo(m.id, i);
-            const id = String(m.id) + ':' + i;
-            const ou = tr('et.ou', { r: r + 1, c: k + 1 });
-            const arts = o && Array.isArray(o.articles) ? o.articles : (o ? [o] : []);
-            const tient = Math.max(1, (o && Number(o.places)) || 1);
-            // (1er déc., lot etagere-plusieurs) UNE CASE QUI TIENT PLUSIEURS ARTICLES : ils sont posés CÔTE À CÔTE sur la planche
-            // (chacun sa photo et SA plaque N° — jamais un N° pour deux), la place qui reste en creux, « 2/4 » dans le coin.
-            // La case s'élargit de ce qu'elle tient : 3 pulls et une paire occupent la largeur de quatre places.
-            if (o && (arts.length > 1 || tient > 1)) {
-              const w = Math.max(tient, arts.length); unites += w;
-              const reste = [];
-              for (let j = arts.length; j < tient; j++) reste.push(<button key={'r' + j} type="button" className="et-place is-reste" data-et-reste={id} aria-label={tr('cap.placeLibre', { r: r + 1, c: k + 1 })} onClick={() => s.toucherPlaceLibre(m.id, i)}><span className="et-creux" aria-hidden="true"/></button>);
-              places.push(
-                <div key={id} className="et-case" data-et-place={id} data-et-multi={arts.length} data-et-places={tient} style={{ gridColumn: 'span ' + w, '--et-w': w }} role="group"
-                  aria-label={tr('cap.case', { r: r + 1, c: k + 1, n: arts.length, t: tient })}>
-                  {arts.map((a, j) => <React.Fragment key={a.cle || j}>{article(a, { 'data-et-article': a.cle }, ou, () => s.toucherArticle(m.id, i, a.cle))}</React.Fragment>)}
-                  {reste}
-                  <span className="et-cap" aria-hidden="true" data-et-cap={arts.length + '/' + tient}>{tr('cap.compte', { n: nombre(arts.length), t: nombre(tient) })}</span>
-                </div>);
-              continue;
-            }
-            unites += 1;
-            if (!o) { places.push(<button key={id} type="button" className="et-place is-libre" data-et-place={id} aria-label={tr('et.libre', { r: r + 1, c: k + 1 })} onClick={() => s.toucherCase(m.id, i)}><span className="et-creux" aria-hidden="true"/></button>); continue; }
-            places.push(<React.Fragment key={id}>{article(o, { 'data-et-place': id }, ou, () => s.toucherCase(m.id, i))}</React.Fragment>);
-          }
-          unitesMax = Math.max(unitesMax, unites);
-          etages.push(places);
-        }
-        // Toutes les planches à la MÊME mesure (la plus large) : une place a la même taille d'un étage à l'autre.
-        const planches = etages.map((places, r) => <div key={r} className="et-etage" data-et-etage={r + 1} style={{ '--et-cols': unitesMax }} role="group" aria-label={tr('et.etage', { r: r + 1 })}>{places}</div>);
-        return (
-          <article key={m.id} className="et-meuble" data-et-meuble={m.id} data-et-large={unitesMax > 6 ? '' : undefined}>
-            <header className="et-tete">
-              <h2 className="et-nom">{m.name}</h2>
-              <span className="et-n">{tr('sr.places.plein', { n: c.pleines, t: nombre(c.total) })}</span>
-            </header>
-            <div className="et-defile" data-et-large={unitesMax > 6 ? '' : undefined}><div className="et-planches">{planches}</div></div>
-          </article>);
-      })}
+      {s.meubles.map((m) => <EtagereMeuble key={m.id} s={s} m={m} statut={statut}/>)}
     </section>
   );
 }
