@@ -50,7 +50,7 @@ import { mouvementReduit } from '../natif/Jeu.jsx';
 import { SELECT_JOURNAL_CAPTE, CLE_VU_NUAGE, CLE_VU_ICI, PAR_GROUPE, fusionner, marqueur, depuis, groupes, lienDe, lienGroupe, vuJusqua, cleEntree } from './arrivee.js';
 import { detailPropre, detailsDepuis, regrouper } from './details.js';
 import { capteCoupe, SORTES_CAPTE } from './regle.js';
-import { ContenuCarte, IconeCapte, origineDe } from './CarteCapte.jsx';
+import { ContenuCarte, origineDe } from './CarteCapte.jsx';
 import './capte.css';
 
 const RETOUR_MIN_MS = 2 * 60000;
@@ -268,12 +268,12 @@ export default function FeuilleArrivee({ pret = false, lire, load, save, onCloud
         const reste = lignes.slice(PAR_GROUPE).reduce((k, x) => k + (x.type === 'lot' ? x.entrees.length : 1), 0);
         return (
           <section key={g.s} className="vrm-arr-groupe" data-capte-groupe={g.s} data-n={String(g.n)}>
-            <h3 className="vrm-arr-groupe-t"><IconeCapte nom={g.s} taille={15}/>{tr(`capte.arrivee.g.${g.s}`, { n: g.n })}</h3>
+            <h3 className="vrm-arr-groupe-t">{tr(`capte.arrivee.g.${g.s}`, { n: g.n })}</h3>
             <div className="vrm-arr-liste">
               {lignes.slice(0, PAR_GROUPE).map((x) => (x.type === 'carte' ? carte(g, x.e, x.d) : x.type === 'lot' ? lot(g, x) : ligne(g, x.e)))}
               {reste > 0 ? (
                 <button type="button" className="vrm-arr-autres" onClick={() => ouvrir(lienGroupe(g))} data-capte-autres={g.s}>
-                  <span>{tr('capte.arrivee.autres', { n: reste })}</span><IconeCapte nom="chevron" taille={16}/>
+                  <span>{tr('capte.arrivee.autres', { n: reste })}</span><Glyphe nom="chevron" taille={16}/>
                 </button>
               ) : null}
             </div>

@@ -661,34 +661,32 @@ function vrmVerifVisible(sel) {
   .capte-t { color: var(--vu-muet); }
   .capte-voir { color: var(--vu-lien); }
   /* ══ 5.516 (3 déc., popups-beaux — Julien : « les pop-up … c'est vraiment dégueulasse, c'est atroce ») ══════════════
-     La bulle « VRM a capté » prend le langage de la carte de l'app : une carte pleine (graphite #2E3339 la nuit, blanche le
-     jour), l'icône de la sorte dans sa tuile, le compte en petit, UNE ligne forte, « Voir » à l'encre (ni bleu, ni orange).
+     La bulle « VRM a capté » prend le langage de la carte de l'app : une surface douce sans bordure (graphite #2E3339 la
+     nuit, blanche le jour), deux lignes (le compte en petit, UNE ligne forte), « Voir » à l'encre (ni bleu, ni orange).
      Le placement ne change pas (près du logo, jamais sur un bouton du site, mesuré) ; elle part seule après ~6 s. */
   .capte.capte { --cb-carte: #FFFFFF; --cb-texte: #16181D; --cb-doux: #555A60; --cb-tuile: #E8E8EA; --cb-croix: #FFFFFF;
-    display: flex; align-items: flex-start; gap: 12px; min-width: 240px; max-width: min(340px, calc(100vw - 72px)); padding: 12px 14px 4px 12px; border-radius: 20px;
+    display: block; min-width: 220px; max-width: min(320px, calc(100vw - 72px)); padding: 12px 14px 2px 16px; border-radius: 18px;
     background: var(--cb-carte); background-image: none; color: var(--cb-texte); border: 0; -webkit-backdrop-filter: none; backdrop-filter: none;
-    box-shadow: 0 0 0 .5px rgb(22 24 29 / .06), 0 2px 6px rgb(22 24 29 / .06), 0 16px 36px -10px rgb(22 24 29 / .3);
+    box-shadow: 0 2px 6px rgb(22 24 29 / .05), 0 14px 32px -12px rgb(22 24 29 / .26);
     font: 400 14px/1.3 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter VRM', 'Inter', system-ui, sans-serif; letter-spacing: -0.01em; }
   @media (prefers-color-scheme: dark) { :host(:not([data-theme="clair"])) .capte.capte { --cb-carte: #2E3339; --cb-texte: #F2F4F6; --cb-doux: #A8B1B9; --cb-tuile: #3B4148; --cb-croix: #4A5159;
-    box-shadow: 0 0 0 .5px rgb(255 255 255 / .07), 0 18px 40px -10px rgb(0 0 0 / .75); } }
+    box-shadow: 0 16px 36px -12px rgb(0 0 0 / .7); } }
   :host([data-theme="sombre"]) .capte.capte { --cb-carte: #2E3339; --cb-texte: #F2F4F6; --cb-doux: #A8B1B9; --cb-tuile: #3B4148; --cb-croix: #4A5159;
-    box-shadow: 0 0 0 .5px rgb(255 255 255 / .07), 0 18px 40px -10px rgb(0 0 0 / .75); }
+    box-shadow: 0 16px 36px -12px rgb(0 0 0 / .7); }
   .capte.capte[hidden] { display: none; }
   .capte.capte.on { animation: vrm-capte-ressort 420ms cubic-bezier(.2, 1.28, .36, 1) backwards; }
   @keyframes vrm-capte-ressort { from { opacity: 0; transform: translate3d(0, 10px, 0) scale(.96); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
-  .capte .capte-vig { flex-shrink: 0; width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; background: var(--cb-tuile); color: var(--cb-texte); }
-  .capte .capte-vig svg { display: block; }
   .capte .capte-corps { flex: 1; min-width: 0; padding-right: 22px; }
   .capte .capte-t { font-size: 12.5px; font-weight: 500; line-height: 1.25; color: var(--cb-doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .capte .capte-nom { color: var(--cb-doux); font-weight: 600; }
   .capte .capte-r { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: -4px; }
-  .capte .capte-l { flex: 1; min-width: 0; padding: 4px 0 6px; font-size: 16px; font-weight: 650; line-height: 1.3; color: var(--cb-texte); font-variant-numeric: tabular-nums; }
+  .capte .capte-l { flex: 1; min-width: 0; padding: 4px 0 6px; font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--cb-texte); font-variant-numeric: tabular-nums; }
   .capte .capte-voir { flex-shrink: 0; display: flex; align-items: center; gap: 5px; min-height: 44px; margin: 0 -22px 0 0; padding: 0 10px; border-radius: 12px; color: var(--cb-texte); font-size: 14px; font-weight: 600; text-decoration: none; }
   .capte .capte-voir i { width: 6px; height: 6px; border-right: 1.6px solid currentColor; border-top: 1.6px solid currentColor; transform: rotate(45deg); opacity: .6; }
   .capte .capte-voir:focus-visible, .capte .capte-x:focus-visible { outline: 2px solid var(--cb-texte); outline-offset: 2px; }
   .capte .capte-x { top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: transparent; color: var(--cb-doux); }
   .capte .capte-x:hover { background: transparent; color: var(--cb-texte); }
-  .capte .capte-x-rond { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--cb-tuile); }
+  .capte .capte-x-rond { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--cb-tuile); font-size: 15px; line-height: 1; }
   @media (prefers-reduced-motion: reduce) { .capte.capte.on { animation: vrm-capte-fondu .18s ease-out backwards; } }
   @keyframes vrm-capte-fondu { from { opacity: 0; } to { opacity: 1; } }
   @media (prefers-reduced-transparency: reduce) { .carte, .question { background-image: none; } }
@@ -8523,19 +8521,6 @@ function vrmVerifVisible(sel) {
   };
   // 5.379 : « VRM a numéroté · 3 paires » (ou « articles », le profil du vendeur, vrm-mots.js).
   const nomsNumerotes = () => { const m = (globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : null) || { nom: 'paire', noms: 'paires', e: 'e' }; const e = m.e || ''; return [`${m.nom} numéroté${e}`, `${m.noms} numéroté${e}s`, `${m.nom} numéroté${e}`, `${m.noms} numéroté${e}s`, e ? 'f' : 'm']; };
-  // 5.516 : les icônes de la bulle (traits de Lucide, https://lucide.dev, licence ISC) — les mêmes que la carte de l'app.
-  const CAPTE_ICONES = {
-    ventes: 'M2 8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z|M12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4Z|M6 12h.01M18 12h.01',
-    achats: 'M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z|M3 6h18|M16 10a4 4 0 0 1-8 0',
-    messages: 'M7.9 20A9 9 0 1 0 4 16.1L2 22Z',
-    offres: 'M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z|M7.5 7.5h.01',
-    bordereaux: 'm7.5 4.27 9 5.15|M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z|m3.3 7 8.7 5 8.7-5|M12 22V12',
-    codes: 'M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0|M12 7a3 3 0 1 0 0 6a3 3 0 1 0 0-6Z',
-    versements: 'M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1|M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4',
-    numerotes: 'M4 9h16|M4 15h16|M10 3 8 21|M16 3l-2 18',
-    annonces: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z|M9 7a2 2 0 1 0 0 4a2 2 0 1 0 0-4Z|m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21',
-    cloche: 'M10.268 21a2 2 0 0 0 3.464 0|M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326',
-  };
   const CAPTE_ORDRE = ['numerotes', 'ventes', 'achats', 'bordereaux', 'codes', 'versements', 'messages', 'offres', 'annonces'];
   const CAPTE_DUREE = 6000;
   let capteMontre = null, capteMinuteur = null, capteEssais = 0, capteDemande = false, capteSurvol = false;
@@ -8609,11 +8594,9 @@ function vrmVerifVisible(sel) {
     let voir = '';
     try { const u = new URL(String(l.voir || '')); if (u.protocol === 'https:' && u.origin === ORIGINE_ICI) voir = u.href; } catch (_) {}
     const nom = l.nom ? ` · <span class="capte-nom">${esc(l.nom)}</span>` : '';
-    // 5.516 (3 déc., popups-beaux — Julien : « c'est vraiment dégueulasse, c'est atroce ») : la carte de l'app — l'icône de
-    // la première sorte dans sa tuile (traits de Lucide, ISC), le compte en petit, UNE ligne forte, « Voir » ; × de 44 px.
-    const ic = CAPTE_ICONES[ph.parts[0].s] || CAPTE_ICONES.cloche;
-    const svg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ic.split('|').map((d) => `<path d="${d}"/>`).join('')}</svg>`;
-    poserHtml(capteEl, `<span class="capte-vig" data-capte-icone="${esc(ph.parts[0].s)}" aria-hidden="true">${svg}</span><div class="capte-corps"><div class="capte-t">${esc(ph.titre)}${nom}</div><div class="capte-r"><div class="capte-l" data-capte-ligne>${ph.parts.map((p) => `<span class="seg">${esc(p.t)}</span>`).join(' · ')}</div>${voir ? `<a class="capte-voir" data-capte-voir href="${esc(voir)}" target="_top">Voir<i aria-hidden="true"></i></a>` : ''}</div></div><button class="capte-x" type="button" data-capte-fermer aria-label="Fermer"><span class="capte-x-rond" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></button>`);
+    // 5.516 (3 déc., popups-beaux — Julien : « c'est vraiment dégueulasse, c'est atroce », puis « simple, minimaliste,
+    // beau ») : la carte de l'app, DEUX lignes (le compte en petit, la ligne forte), « Voir » discret ; × de 44 px.
+    poserHtml(capteEl, `<div class="capte-corps"><div class="capte-t">${esc(ph.titre)}${nom}</div><div class="capte-r"><div class="capte-l" data-capte-ligne>${ph.parts.map((p) => `<span class="seg">${esc(p.t)}</span>`).join(' · ')}</div>${voir ? `<a class="capte-voir" data-capte-voir href="${esc(voir)}" target="_top">Voir<i aria-hidden="true"></i></a>` : ''}</div></div><button class="capte-x" type="button" data-capte-fermer aria-label="Fermer"><span class="capte-x-rond" aria-hidden="true">×</span></button>`);
     capteEl.setAttribute('data-capte-lot', String(l.lot || ''));
     capteEl.setAttribute('data-capte-relie', l.relie ? '1' : '0');
     for (const p of ph.parts) capteEl.setAttribute('data-capte-' + p.s, String(p.n));

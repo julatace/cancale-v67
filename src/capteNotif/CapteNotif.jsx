@@ -24,7 +24,8 @@ import { useLangue } from '../i18n/react.js';
 import { lotValide, resteADire, noterDit, partiesCapte, ecranCapte, capteCoupe, SORTES_CAPTE } from './regle.js';
 import { lienDe, cleEntree } from './arrivee.js';
 import { detailPropre, detailsDepuis } from './details.js';
-import { ContenuCarte, IconeCapte, origineDe } from './CarteCapte.jsx';
+import { ContenuCarte, origineDe } from './CarteCapte.jsx';
+import { Glyphe } from '../natif/icones.jsx';
 import './capte.css';
 
 const DUREE = 6000;
@@ -249,8 +250,8 @@ export default function CapteNotif({ feuilleOuverte = () => false, abonnerFeuill
         <button type="button" className="vrm-cc vrm-capte-voir" onClick={() => ouvrir(e)}
           {...(deplier ? { 'data-capte-deplier': '', 'aria-expanded': 'false' } : { 'data-capte-voir': '' })}
           data-capte-sorte={s} data-capte-photo={e.d && e.d.photo ? '1' : '0'} data-capte-cle={e.k}>
-          <ContenuCarte s={s} d={e.d} tr={tr} t={rang === 0 && deplier ? 0 : e.t} maintenant={maintenant}
-            origine={e.relie ? [tr('capte.relie'), e.nom].filter(Boolean).join(' · ') : origineDe(e.p, e.nom)}
+          <ContenuCarte s={s} d={e.d} tr={tr} maintenant={maintenant}
+            origine={e.relie ? [tr('capte.relie'), e.nom].filter(Boolean).join(' · ') : origineDe(e.p, e.nom)} t={rang === 0 && deplier ? 0 : e.t}
             {...(parts ? { titre, fort: null } : {})}/>
           {rang === 0 && deplier ? <span className="vrm-capte-plus" data-capte-plus={evts.length - 1}>{tr('capte.plus', { n: evts.length - 1 })}</span> : null}
         </button>
@@ -266,6 +267,7 @@ export default function CapteNotif({ feuilleOuverte = () => false, abonnerFeuill
       onPointerEnter={(e) => { if (e.pointerType === 'mouse') pause.current = true; }} onPointerLeave={(e) => { if (e.pointerType === 'mouse' && !glisse.current) pause.current = false; }}
       onPointerDown={surBas} onPointerMove={surMouv} onPointerUp={surHaut} onPointerCancel={surHaut}
       onFocus={() => { pause.current = true; }} onBlur={() => { pause.current = false; }}>
+      {plusieurs && ouvert ? <div className="vrm-capte-voile" aria-hidden="true" onClick={() => { setOuvert(false); minuter(); }}/> : null}
       {plusieurs && ouvert ? (
         <div className="vrm-capte-tete">
           <span className="vrm-capte-tete-t">{tr('capte.arrivee.entete', { n: evts.length })}</span>
@@ -276,7 +278,7 @@ export default function CapteNotif({ feuilleOuverte = () => false, abonnerFeuill
         {(ouvert ? evts : evts.slice(0, 1)).map((e, i) => carte(e, i))}
         {plusieurs && !ouvert ? evts.slice(1, 3).map((e, i) => <div key={e.k} className="vrm-capte-dos" data-rang={i + 1} aria-hidden="true"/>) : null}
       </div>
-      <button type="button" className="vrm-capte-x" data-capte-fermer="" aria-label={tr('capte.fermer')} onClick={() => fermer('fermer')}><span className="vrm-capte-x-rond"><IconeCapte nom="fermer" taille={14}/></span></button>
+      <button type="button" className="vrm-capte-x" data-capte-fermer="" aria-label={tr('capte.fermer')} onClick={() => fermer('fermer')}><span className="vrm-capte-x-rond"><Glyphe nom="close" taille={13}/></span></button>
     </div>
   );
   return createPortal(noeud, document.body);

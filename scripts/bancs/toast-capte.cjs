@@ -104,9 +104,10 @@ const lire = (pg) => pg.evaluate(() => {
       await pg.waitForSelector('main');
       await envoyer(pg, LOT('a1', { ventes: 2, bordereaux: 1 }));
       await pg.waitForTimeout(1500);   // (3 déc.) le ressort d’arrivée (560 ms) fini : on mesure la carte posée
+      await pg.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running'), null, { timeout: 4000 }).catch(() => {});
       let a = await lire(pg);
       await pg.screenshot({ path: path.join(SHOTS, `toast-${W}-${scheme}.png`) });
-      dit(a.vis && /Vinted · shop_sophie/.test(a.texte) && /2 nouvelles ventes · 1 bordereau/.test(a.texte) && a.ventes === '2' && a.bord === '1', `${T} : « Vinted · shop_sophie » · « 2 nouvelles ventes · 1 bordereau »`, a.texte);
+      dit(a.vis && /shop_sophie · Vinted/.test(a.texte) && /2 nouvelles ventes · 1 bordereau/.test(a.texte) && a.ventes === '2' && a.bord === '1', `${T} : « shop_sophie · Vinted » · « 2 nouvelles ventes · 1 bordereau »`, a.texte);
       dit(a.x && a.x.w >= 44 && a.x.h >= 44 && a.voir && a.voir.h >= 44, `${T} : croix et « Voir » de 44 px`, JSON.stringify({ x: a.x, v: a.voir }));
       dit(!a.surBarre && (mobile || !a.surIle) && !a.debord && a.rt && a.rt.x >= 0 && a.rt.r <= W && a.rt.b <= H, `${T} : ne recouvre pas la barre du bas (ni l’île à l’ordinateur ; au téléphone il arrive par le haut comme iOS), dans l’écran`, JSON.stringify(a.rt));
       await pg.click('[data-capte-voir]');

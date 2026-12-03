@@ -36,6 +36,10 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
 async function construire() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'popups-beaux-'));
   const S = (f) => JSON.stringify(path.join(RACINE, 'src', ...f.split('/')));
+  // Les icônes de l'app : `ICON_PATHS` d'App.jsx, posées comme App.jsx le fait (`Natif.poserIcone(Icon)`).
+  const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
+  const m = app.match(/const ICON_PATHS = \{[\s\S]*?\n\};/);
+  fs.writeFileSync(path.join(dir, 'icones.gen.jsx'), "import React from 'react';\nexport " + m[0] + '\n');
   fs.writeFileSync(path.join(dir, 'entree.jsx'), `
 import React from 'react';
 import { createRoot } from 'react-dom/client';
@@ -44,8 +48,13 @@ import FeuilleArrivee from ${S('capteNotif/FeuilleArrivee.jsx')};
 import { brancherExtensionCapte } from ${S('capteNotif/regle.js')};
 import { ajouterSourceApp } from ${S('i18n/index.js')};
 import frApp from ${S('i18n/langues/fr.js')};
-import { Glyphe, iconePosee } from ${S('natif/icones.jsx')};
+import { Glyphe, iconePosee, poserIcone } from ${S('natif/icones.jsx')};
+import { ICON_PATHS } from './icones.gen.jsx';
 ajouterSourceApp(frApp);
+// Sans App.jsx, rien n'est posé : un Glyphe ne dessine rien (c'était le « vide » des bancs montés seuls) ; on pose comme l'app.
+window.__poseeAvant = iconePosee();
+poserIcone(({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; });
 brancherExtensionCapte({ coupe: () => false, regler: async () => ({ ok: true }) });
 window.__allers = []; window.addEventListener('vrm:aller', (e) => window.__allers.push(e.detail));
 window.__nuage = {}; window.__rows = [];
@@ -58,7 +67,7 @@ function Coque() {
   return <div>
     <main style={{ padding: '72px 20px 20px' }}><h1 style={{ margin: 0 }}>Ma journée</h1><input data-saisie="" placeholder="Chercher" style={{ height: 44, width: '100%', margin: '16px 0' }}/>
       {Array.from({ length: 24 }, (_, i) => <p key={i}>Vente {i + 1} · Nike Dunk Low · 42</p>)}
-      <p data-glyphe-seul=""><Glyphe nom="chevron"/></p><p data-icone-posee={iconePosee() ? '1' : '0'}/></main>
+      <p data-glyphe-seul=""><Glyphe nom="chevron"/></p><p data-icone-posee={window.__poseeAvant ? '1' : '0'}/></main>
     <CapteNotif feuilleOuverte={() => false} abonnerFeuilles={() => () => {}} lireCopie={lireCopie}/>
     {f ? <FeuilleArrivee pret lire={async () => window.__rows} load={(k, d) => (k in window.__nuage ? window.__nuage[k] : d)} save={(k, v) => { window.__nuage[k] = v; }}
       onCloudReady={() => () => {}} nomCompte={(p, c) => ({ '111': 'shop_sophie', '222': 'julie.vintage' })[c] || ''} exclu={() => false} lireCopie={lireCopie}
@@ -96,7 +105,7 @@ const lire = (pg) => pg.evaluate(() => {
   const r = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
   const cartes = (root) => Array.from(root ? root.querySelectorAll('[data-capte-voir], [data-capte-deplier], .vrm-arr-carte') : []).map((c) => {
     const img = c.querySelector('img');
-    const svg = c.querySelector('.vrm-cc-vignette svg path, .vrm-arr-vignette svg path');
+    const svg = c.querySelector('.vrm-cc-vignette svg > *, .vrm-arr-vignette svg > *');
     const m = c.querySelector('[data-capte-montant]');
     return { texte: c.innerText.replace(/\s+/g, ' ').trim(), titre: ((c.querySelector('.vrm-cc-titre, .vrm-arr-titre') || {}).innerText || '').trim(),
       photo: img ? (img.complete && img.naturalWidth > 0 ? 'ok' : 'pas-chargee') : 'absente', icone: !!svg, vignette: !!c.querySelector('.vrm-cc-vignette, .vrm-arr-vignette'),
@@ -151,6 +160,8 @@ function interdite([k, v, ou]) {
       return fs.readdirSync(dossier).length;
     } catch (e) { console.log('  (film ' + nom + ' : ' + String(e.message).slice(0, 160) + ')'); return 0; }
   };
+  // Le ressort d'arrivée fini (une machine chargée le ralentit) : on mesure la carte posée.
+  const calme = (pg) => pg.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
   const envoyerLot = (pg, l) => pg.evaluate((x) => window.dispatchEvent(new CustomEvent('vrm:ext', { detail: { type: 'capte', lot: x } })), l);
   const envoyerDirect = (pg, entrees) => pg.evaluate((e) => window.dispatchEvent(new CustomEvent('vrm:capte-direct', { detail: { lots: [], entrees: e } })), entrees);
   try {
@@ -164,6 +175,7 @@ function interdite([k, v, ou]) {
       await envoyerLot(pg, LOT_VENTE);
       await pg.waitForSelector('[data-capte-toast]', { timeout: 5000 }).catch(() => {});
       await pg.waitForTimeout(900);
+      await calme(pg);
       let a = await lire(pg);
       await pg.screenshot({ path: path.join(SHOTS, `toast-vente-${W}-${scheme}.png`), clip: { x: 0, y: 0, width: W, height: Math.min(H, 240) } });
       const c = a.cartes[0] || {};
@@ -185,11 +197,12 @@ function interdite([k, v, ou]) {
       await envoyerDirect(pg, DIRECT);
       await pg.waitForSelector('[data-capte-toast]', { timeout: 5000 }).catch(() => {});
       await pg.waitForTimeout(900);
+      await calme(pg);
       a = await lire(pg);
       await pg.screenshot({ path: path.join(SHOTS, `toast-pile-${W}-${scheme}.png`), clip: { x: 0, y: 0, width: W, height: Math.min(H, 260) } });
       dit(a.vis && a.pile === '3' && a.dos === 2 && /\+3/.test(a.plus), `${T} P2 : 4 nouveautés ⇒ empilées (2 dos derrière, « +3 »)`, JSON.stringify({ p: a.pile, d: a.dos, plus: a.plus }));
       await pg.click('[data-capte-deplier]');
-      await pg.waitForTimeout(500);
+      await pg.waitForTimeout(500); await calme(pg);
       a = await lire(pg);
       await pg.screenshot({ path: path.join(SHOTS, `toast-deplie-${W}-${scheme}.png`), clip: { x: 0, y: 0, width: W, height: Math.min(H, 520) } });
       const cm = a.cartes.find((x) => /acheteuse_lyon/.test(x.titre)), co = a.cartes.find((x) => /paul_75/.test(x.titre)), cv = a.cartes.find((x) => /New Balance 550/.test(x.titre)), ca = a.cartes.find((x) => /achat/i.test(x.titre));
@@ -232,7 +245,7 @@ function interdite([k, v, ou]) {
       // Le Glyphe du natif monté SANS l'app ne dessine rien (c'est le montage du banc : App.jsx pose `Natif.poserIcone(Icon)`).
       if (W === 390 && scheme === 'light') {
         const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
-        dit(!a.glypheSeul && a.iconePosee === '0' && /^Natif\.poserIcone\(Icon\);/m.test(app), 'icônes : le Glyphe natif monté seul (sans App.jsx) est vide — l’app, elle, pose `Natif.poserIcone(Icon)` au chargement ; les cartes dessinent les leurs', JSON.stringify({ g: a.glypheSeul, p: a.iconePosee }));
+        dit(a.iconePosee === '0' && a.glypheSeul && /^Natif\.poserIcone\(Icon\);/m.test(app), 'icônes : un composant monté SANS App.jsx n’a aucune icône posée (le « vide » vu aux bancs) ; App.jsx les pose au chargement (`Natif.poserIcone(Icon)`, hors de tout composant) et, posées comme lui, elles se dessinent', JSON.stringify({ g: a.glypheSeul, p: a.iconePosee }));
       }
       await pg.close();
       const vid = video && fs.readdirSync(t.vdir).find((f) => f.endsWith('.webm'));
