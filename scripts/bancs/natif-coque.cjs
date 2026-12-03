@@ -95,11 +95,14 @@ async function telephone(nav, b, sombre, nomBase, erreursTout) {
   const k1 = await pg.evaluate(() => {
     const bar = document.querySelector('[data-n-onglets]'); if (!bar) return null;
     const tabs = [...bar.querySelectorAll('.n-onglet')];
-    return { ordre: tabs.map((x) => x.getAttribute('data-nav-entree')), larg: tabs.map((x) => Math.round(x.getBoundingClientRect().width * 10) / 10), haut: tabs.map((x) => Math.round(x.getBoundingClientRect().height)),
+    return { plus: !!bar.querySelector(':scope > .n-onglet-plus'), ordre: tabs.map((x) => x.getAttribute('data-nav-entree')), larg: tabs.map((x) => Math.round(x.getBoundingClientRect().width * 10) / 10), haut: tabs.map((x) => Math.round(x.getBoundingClientRect().height)),
       libelles: tabs.map((x) => { const l = x.querySelector('.n-onglet-libelle'); if (!l) return null; const r = document.createRange(); r.selectNodeContents(l); const tw = r.getBoundingClientRect().width, lw = l.getBoundingClientRect().width; return { t: l.textContent, entier: tw <= lw + 1 && lw > 4 && getComputedStyle(l).visibility !== 'hidden' }; }) };
   });
   dit(k1 && k1.ordre.join(',') === ONGLETS.map(CLE_BARRE).join(','), `K1 ${t} : les 5 onglets dans l’ordre`, k1 && k1.ordre);
-  dit(k1 && Math.max(...k1.larg) - Math.min(...k1.larg) <= 1 && Math.min(...k1.larg) >= 44 && Math.min(...k1.haut) >= 44, `K1 ${t} : même largeur, cibles ≥ 44 (${k1 && k1.larg.join('/')} × ${k1 && Math.min(...k1.haut)})`, k1);
+  // (3 déc., photos-parcours — Julien : « il est même pas centré ») avec le « + » au milieu, les onglets sont égaux DE CHAQUE CÔTÉ
+  // (2 à gauche, 3 à droite : les deux moitiés de la barre ont la même largeur) ; sans « + », tous égaux.
+  const egauxK1 = (l) => !l.length || Math.max(...l) - Math.min(...l) <= 1;
+  dit(k1 && (k1.plus ? egauxK1(k1.larg.slice(0, 2)) && egauxK1(k1.larg.slice(2)) : egauxK1(k1.larg)) && Math.min(...k1.larg) >= 44 && Math.min(...k1.haut) >= 44, `K1 ${t} : onglets égaux (de chaque côté du « + »), cibles ≥ 44 (${k1 && k1.larg.join('/')} × ${k1 && Math.min(...k1.haut)})`, k1);
   dit(k1 && k1.libelles.every((l) => l && l.entier), `K1 ${t} : chaque libellé visible et entier`, k1 && k1.libelles);
   // K2
   const k2 = await pg.evaluate(async () => {
