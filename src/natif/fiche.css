@@ -273,16 +273,18 @@
   .gp-puce-cadenas { position: absolute; right: -2px; bottom: -3px; display: flex; padding: 1px; border-radius: 50%; background: #000; color: rgb(255 255 255 / .75); }
   .gp-ligne-fin { flex: none; display: flex; color: rgb(255 255 255 / .55); }
   .gp-legende { margin: 8px var(--n-marge) 0; padding: 0 16px; font: var(--n-t-legende); color: var(--n-encre-2); }
-  .gp-bandeau { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: 0 var(--n-marge) 10px; padding: 8px 8px 2px 14px; border-radius: 26px;
+  .gp-bandeau { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; margin: 0 var(--n-marge) 8px; padding: 10px 8px 8px 12px; border-radius: 26px;
     background: #000; color: #fff; box-shadow: 0 0 0 .5px rgb(255 255 255 / .1), 0 12px 28px -14px rgb(0 0 0 / .6);
     font: 600 14px/19px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter VRM", Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   .gp-bandeau-ic { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #2C2C30; color: #fff; }
-  .gp-bandeau-t { flex: 1 1 150px; min-width: 0; }
-  .gp-bandeau-a { flex: none; display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: rgb(255 255 255 / .16); color: #fff;
+  .gp-bandeau-t { grid-column: 2 / 4; min-width: 0; }
+  .gp-bandeau-a { grid-column: 3; grid-row: 2; justify-self: end; display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: rgb(255 255 255 / .16); color: #fff;
     font: 600 14px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter VRM", Inter, system-ui, sans-serif; text-decoration: none; cursor: pointer; touch-action: manipulation; }
   .gp-bandeau-a:active { background: rgb(255 255 255 / .24); }
   .gp-bandeau-a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-  .gp-bandeau-pq { flex: 1 0 100%; padding-left: 38px; }
+  .gp-bandeau-pq { grid-column: 2; grid-row: 2; min-width: 0; align-self: center; }
+  .gp-bandeau-pq .n-pourquoi[open] { grid-column: 2 / 4; }
+  .gp-bandeau:has(.n-pourquoi[open]) .gp-bandeau-pq { grid-column: 1 / 4; grid-row: 3; padding-left: 38px; }
   .gp-bandeau-pq .n-pourquoi { padding: 0 0 4px; }
   .gp-bandeau-pq .n-pourquoi > summary { color: rgb(255 255 255 / .62); font: 600 13px/1 system-ui, sans-serif; }
   .gp-bandeau-pq .n-pourquoi-texte p { margin: 0 0 8px; font: 400 13px/18px system-ui, sans-serif; color: rgb(255 255 255 / .72); }

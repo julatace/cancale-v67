@@ -106,7 +106,7 @@ async function partieG(nav, W, th, connecte) {
     frais(); await o.pg.reload({ waitUntil: 'domcontentloaded' }); await P.pret(o.pg); await o.pg.waitForTimeout(1500); await sansToasts(o.pg);
     await ouvrirFiche(o.pg, '3201');
     if (connecte) await attendre(o.pg, () => { const p = document.querySelector('[data-gp-site="vinted"][data-gp-geste="retirer"]'); return !!p && p.getAttribute('data-gp-cellule') === 'action'; }, 20000);
-    await o.pg.evaluate(() => { const s = document.querySelector('[data-fiche-paire] section[data-gp]'); if (s) s.scrollIntoView({ block: 'start' }); });
+    await o.pg.evaluate(() => { const s = document.querySelector('[data-fiche-paire] section[data-gp]'); if (s) { s.scrollIntoView({ block: 'start' }); let e = s.parentElement; while (e && e.scrollHeight <= e.clientHeight + 1) e = e.parentElement; (e || window).scrollBy(0, -80); } });
     await o.pg.waitForTimeout(600);
     const m = await o.pg.evaluate(mesureGestes);
     await o.pg.screenshot({ path: path.join(SHOTS, `partout-${suf}.png`) });

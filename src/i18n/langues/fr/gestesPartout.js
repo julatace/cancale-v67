@@ -19,7 +19,7 @@ export default {
   "gp.etat.action": "disponible",
   "gp.etat.eteint": "pas disponible",
   "gp.etat.pas-sur": "pas sur ce site",
-  "gp.legende": "Pâle : pas disponible · — : pas sur ce site",
+  "gp.legende": "Pâle : indisponible · — : pas ici",
   "gp.pasSurListe": "Pas sur {sites}",
   "pp.court.format": "Format pas encore appris",
   "pp.court.recette": "Pas encore appris sur {site}",
