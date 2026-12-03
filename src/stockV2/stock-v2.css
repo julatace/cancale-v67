@@ -375,7 +375,7 @@ html[data-design="v2"] body .vrm-app-header.v2-entete-cloche [data-titre-ecran] 
   .et-tranche + .et-tranche { margin-top: 24px; }
   .et-tranche-l { margin: 0 0 8px; font: 500 13px/16px var(--n-police); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
   .et-planches { display: grid; gap: 16px; }
-  .et-etage { display: grid; grid-template-columns: repeat(var(--et-cols, 1), minmax(0, 1fr)); gap: 8px; padding-bottom: 8px; border-bottom: 4px solid var(--et-planche); border-radius: 0 0 3px 3px; }
+  .et-etage { display: grid; grid-template-columns: repeat(var(--et-cols, 1), minmax(0, 1fr)); gap: 4px; padding-bottom: 8px; border-bottom: 4px solid var(--et-planche); border-radius: 0 0 3px 3px; }
 
   /* Une place : la photo carrée, la plaque en bas à gauche, le mot du statut en haut à gauche. */
   .et-place { position: relative; display: block; aspect-ratio: 1 / 1; min-width: 44px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit;
