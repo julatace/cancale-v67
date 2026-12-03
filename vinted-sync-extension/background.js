@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.517.0';
+const CODE_VERSION = '5.520.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -45321,17 +45321,28 @@ async function offrirAuxAimesVc(msg) {
     const ot = await ongletVestiaire(compte);
     if (!ot.ok) return { accepte: false, code: ot.code, raison: ot.raison };
     { const rbVc = await secuRobotDit('vestiaire', ot.compte); if (rbVc) return { accepte: false, code: rbVc.code, raison: rbVc.error }; }
-    // La porte des favoris AVANT de lancer (sans prendre de place) : un refus est dit tout de suite.
-    { const p = await porteDiscretion('vc:' + ot.compte, 'favori', { sansPrendre: true }); if (p) return { accepte: false, code: p.code, raison: p.error, attendreMs: p.attendreMs || 0 }; }
+    // ⚠️ 5.520 (Julien, 3 déc.) : SON clic vaut reprise — un « Tout arrêter » touché avant ne refuse plus l'offre.
+    try {
+      const lev = await leverToutArretePourEnvoi(null);
+      if (!lev.ok) return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
+      const l2 = await leverArretsNouvelEnvoi(false); if (!l2.ok) return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
+      if (lev.vu) logActivity('▶️ Offres aux j’aime Vestiaire : ton clic lève « Tout arrêter ».');
+    } catch (_) { return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+    // La porte des favoris AVANT de lancer (sans prendre de place) : un refus est dit tout de suite ; une attente qui
+    // finit seule (5.520) est acceptée, dite, puis la série part seule.
+    let attenteAimes = 0, raisonAttenteAimes = '';
+    { const p = await porteDiscretion('vc:' + ot.compte, 'favori', { sansPrendre: true });
+      if (p && Number(p.attendreMs) > 0 && Number(p.attendreMs) <= 2 * 3600000) { attenteAimes = Number(p.attendreMs); raisonAttenteAimes = String(p.error || '').slice(0, 300); }
+      else if (p) return { accepte: false, code: p.code, raison: p.error, attendreMs: p.attendreMs || 0 }; }
     const lot = personnes.slice(0, VC_AIMES_PAR_TOUCHER);
-    const suivi = { produit, at: new Date().toISOString(), cents: prix, n: lot.length, faites: 0, incertaines: 0, fin: '', raison: '' };
-    if (!(await poserFileAimesVc({ produit, compte: ot.compte, cents: prix, avant: lu, gardeC: gpVa.garde.confirme ? prix : null, reste: lot, prochain: Date.now(), suivi, v: CODE_VERSION }))) return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
+    const suivi = { produit, at: new Date().toISOString(), cents: prix, n: lot.length, faites: 0, incertaines: 0, fin: '', raison: raisonAttenteAimes };
+    if (!(await poserFileAimesVc({ produit, compte: ot.compte, cents: prix, avant: lu, gardeC: gpVa.garde.confirme ? prix : null, reste: lot, prochain: Date.now() + attenteAimes, suivi, v: CODE_VERSION }))) return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
     await publierAimesVc(aimes, faits, ot.compte, { envoi: suivi });
     lance = true;
     VC_REPONSE_EN_VOL = false;
     // La série continue après la réponse (l'app relit `vc_aimes`), une offre à la fois.
     deroulerAimesVc().catch(() => {});
-    return { accepte: true, etape: 'encours', n: lot.length, reste: personnes.length - lot.length };
+    return { accepte: true, etape: 'encours', n: lot.length, reste: personnes.length - lot.length, attendreMs: attenteAimes };
   } finally { if (!lance) VC_REPONSE_EN_VOL = false; }
 }
 // Dérouler la file (le premier toucher, ou un worker neuf qui la reprend).
@@ -45370,10 +45381,14 @@ async function deroulerAimesVc() {
       // Les MÊMES portes que les favoris Vinted : discrétion (15/h, ouverture, un compte à la fois, série,
       // vérification, Tout arrêter), sécurité du compte (jour, type, prudence, repos), puis les 45/h.
       const p = await porteDiscretion('vc:' + ot.compte, 'favori');
+      // ⚠️ 5.520 : une attente qui finit seule (15/h, une autre action, la même série ailleurs) ATTEND, puis repart.
+      if (p && Number(p.attendreMs) > 0 && Number(p.attendreMs) <= 2 * 3600000) { f.prochain = Date.now() + Number(p.attendreMs); f.suivi.raison = String(p.error || '').slice(0, 300); await poserFileAimesVc(f); continue; }
       if (p) { await finir('arret', p.error); break; }
       const sg = await secuGeste('vestiaire', ot.compte, 'favori', 'serie');
       if (sg) { await finir('arret', sg.error || 'sécurité du compte'); break; }
       const cpt = await compterAction('vc:' + ot.compte, ACTIONS_MAX_HEURE - RESERVE_GESTES);
+      if (!cpt.ok && cpt.code !== 'stockage' && cpt.code !== 'tout-arrete' && cpt.code !== 'verification' && Number(cpt.resteMs) > 0 && Number(cpt.resteMs) <= 2 * 3600000) { f.prochain = Date.now() + Number(cpt.resteMs) + 1000; f.suivi.raison = `déjà ${ACTIONS_MAX_HEURE - RESERVE_GESTES} actions sur ce compte Vestiaire cette heure-ci : la suite part seule dans ${Math.max(1, Math.ceil(Number(cpt.resteMs) / 60000))} min`; await poserFileAimesVc(f); continue; }
+      if (f.suivi.raison && !f.suivi.fin) f.suivi.raison = '';
       if (!cpt.ok) { await finir('arret', cpt.code === 'stockage' ? RAISON_STOCKAGE : `déjà ${ACTIONS_MAX_HEURE - RESERVE_GESTES} actions sur ce compte Vestiaire cette heure-ci`); break; }
       await noterGesteAuto('vc:' + ot.compte, 'favori');
       const depuis = Number(cpt.at) || (Date.now() - 5);

@@ -59,8 +59,12 @@ if (process.argv.includes('--prouve')) {
     ['fondSansEcart', 'src', "      const att = await tenirAttenteAimeVc(compte, f.prochain);", "      const att = { ok: true };"],
     ['delaiFixe', 'src', "      const s = await tirerSansRepeter(VC_AIMES_ECART_DERNIER, VC_AIMES_ECART_S[0], VC_AIMES_ECART_S[1]);", '      const s = 12;'],
     ['memeValeurDeuxFois', 'src', "  if (s === der) s = a + ((s - a + 1 + Math.floor(Math.random() * (b - a))) % (b - a + 1));\n", ''],
-    ['fondPlafond', 'src', "      const cpt = await compterAction('vc:' + ot.compte, ACTIONS_MAX_HEURE - RESERVE_GESTES);\n      if (!cpt.ok) {", "      const cpt = { ok: true, at: Date.now() };\n      if (!cpt.ok) {"],
-    ['plafondFavorisIgnore', 'src', "      const p = await porteDiscretion('vc:' + ot.compte, 'favori');\n      if (p) { await finir('arret', p.error); break; }", "      const p = null;\n      if (p) { await finir('arret', p.error); break; }"],
+    ['fondPlafond', 'src', "      const cpt = await compterAction('vc:' + ot.compte, ACTIONS_MAX_HEURE - RESERVE_GESTES);\n      if (!cpt.ok && cpt.code", "      const cpt = { ok: true, at: Date.now() };\n      if (!cpt.ok && cpt.code"],
+    ['plafondFavorisIgnore', 'src', "      const p = await porteDiscretion('vc:' + ot.compte, 'favori');\n      // ⚠️ 5.520", "      const p = null;\n      // ⚠️ 5.520"],
+    // 5.520 : une attente (45/h, 15/h, ouverture, autre compte) arrête de nouveau la série ou refuse au clic
+    ['attenteArreteSerie', 'src', "      if (p && Number(p.attendreMs) > 0 && Number(p.attendreMs) <= 2 * 3600000) { f.prochain = Date.now() + Number(p.attendreMs); f.suivi.raison = String(p.error || '').slice(0, 300); await poserFileAimesVc(f); continue; }", ''],
+    ['attenteRefusAuClic', 'src', "      if (p && Number(p.attendreMs) > 0 && Number(p.attendreMs) <= 2 * 3600000) { attenteAimes = Number(p.attendreMs);", "      if (false) { attenteAimes = Number(p.attendreMs);"],
+    ['toutArreteRetientClic', 'src', "      const lev = await leverToutArretePourEnvoi(null);\n      if (!lev.ok) return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };\n      const l2 = await leverArretsNouvelEnvoi(false); if (!l2.ok) return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };\n      if (lev.vu) logActivity('▶️ Offres aux j’aime", "      const lev = { ok: true, vu: false };\n      if (lev.vu) logActivity('▶️ Offres aux j’aime"],
     ['porteAuToucherIgnoree', 'src', "    { const p = await porteDiscretion('vc:' + ot.compte, 'favori'); if (p) return", "    { const p = null; if (p) return"],
     ['ouvertureIgnoree', 'src', "  if (/^\\d{1,20}$/.test(String(id))) { try { await noterOuvertureVinted('vc:' + String(id)); } catch (_) {} }", ''],
     ['autreCompteIgnore', 'src', [["      const ot = await ongletVestiaire(compte);\n      if (!ot.ok) { await finir('arret', ot.raison); break; }\n      // Les MÊMES portes", "      const ot = await ongletVestiaire(null);\n      if (!ot.ok) { await finir('arret', ot.raison); break; }\n      // Les MÊMES portes"], ["  const ot = await ongletVestiaire(compte);\n  if (!ot.ok) return ot.raison;", "  const ot = await ongletVestiaire(null);\n  if (!ot.ok) return ot.raison;"]]],
@@ -304,7 +308,9 @@ async function a2a6() {
   P.fond.store.vrmActions = { ['vc:' + MOI]: Array.from({ length: 44 }, () => Date.now()) };
   await P.cmd({ cmd: 'vcOffreAimes', produit: ART, avantCents: 24900, prixCents: 23700 });
   const eP = await finEnvoi(P);
-  dit(posts(P).length === 1 && eP && eP.fin === 'arret', 'A6 · 44 actions dans l’heure : une offre part (la 45e), puis la série S’ARRÊTE', JSON.stringify({ n: posts(P).length, eP }));
+  // ⚠️ 5.520 (Julien, 3 déc.) : la série n'est plus ARRÊTÉE (elle promettait « la suite attend » sans rien reprendre) : elle
+  //    ATTEND que l'heure libère une place (horloge virtuelle : le temps tenu est mesuré), puis repart seule.
+  dit(posts(P).length === 3 && eP && eP.fin === 'fini' && P.tenu.ms >= 59 * 60000, 'A6 · 44 actions dans l’heure : une offre part (la 45e), puis la série ATTEND que l’heure libère une place et repart seule', JSON.stringify({ n: posts(P).length, eP, tenu: P.tenu.ms }));
   // A6 — 429.
   const T = systeme(); await pret(T); await apprendre(T); repondre(T, (n) => (n === 1 ? 429 : 200));
   await T.cmd({ cmd: 'vcOffreAimes', produit: ART, avantCents: 24900, prixCents: 23700 });
@@ -330,22 +336,27 @@ async function a2a6() {
   dit(!!ouvO && ouvO.attente >= 2 * 60000 && ouvO.attente <= 6 * 60000, 'A8 · l’ouverture de vestiairecollective.com est notée (attente tirée entre 2 et 6 min)', JSON.stringify(ouvO));
   if (ouvO) { ouvO.depuis = O.fond.ctx.Date.now(); ouvO.vu = ouvO.depuis; }   // ouvert à l'instant
   const o1 = await O.cmd({ cmd: 'vcOffreAimes', produit: ART, avantCents: 24900, prixCents: 23700 });
-  dit(o1 && o1.accepte === false && o1.code === 'discretion' && /Vestiaire vient d’être ouvert/.test(o1.raison) && posts(O).length === 0, 'A8 · le site vient d’être ouvert : VRM attend (2 à 6 min, comme vinted.fr), rien ne part', JSON.stringify(o1));
+  const eO = o1 && o1.accepte ? await finEnvoi(O) : null;
+  dit(o1 && o1.accepte === true && Number(o1.attendreMs) >= 60000 && Number(o1.attendreMs) <= 6 * 60000 && O.tenu.ms >= Number(o1.attendreMs) - 2000 && eO && eO.fin === 'fini' && posts(O).length === 3, 'A8 · le site vient d’être ouvert : VRM ATTEND (2 à 6 min, comme vinted.fr, dit), puis les offres partent seules', JSON.stringify({ o1, tenu: O.tenu.ms, eO, n: posts(O).length }));
   // 15/h messages aux favoris (le réglage commun) : la 16e ne part pas.
   const H = systeme(); await pret(H); await apprendre(H); repondre(H);
   H.fond.store.vrmSortes = { ['vc:' + MOI]: { favori: Array.from({ length: 15 }, () => Date.now() - 60000), at: Date.now() } };
   const h1 = await H.cmd({ cmd: 'vcOffreAimes', produit: ART, avantCents: 24900, prixCents: 23700 });
-  dit(h1 && h1.accepte === false && /15 messages aux favoris cette heure/.test(h1.raison || '') && posts(H).length === 0, 'A8 · 15 favoris cette heure : refus (le plafond des favoris Vinted), rien ne part', JSON.stringify(h1));
+  const eH = h1 && h1.accepte ? await finEnvoi(H) : null;
+  dit(h1 && h1.accepte === true && Number(h1.attendreMs) >= 55 * 60000 && H.tenu.ms >= Number(h1.attendreMs) - 2000 && eH && eH.fin === 'fini' && posts(H).length === 3, 'A8 · 15 favoris cette heure : rien ne part avant que l’heure libère une place (le plafond des favoris Vinted, dit), puis la série part seule', JSON.stringify({ h1, tenu: H.tenu.ms, eH, n: posts(H).length }));
   const H2 = systeme(); await pret(H2); await apprendre(H2); repondre(H2);
   H2.fond.store.vrmSortes = { ['vc:' + MOI]: { favori: Array.from({ length: 14 }, () => Date.now() - 60000), at: Date.now() } };
   await H2.cmd({ cmd: 'vcOffreAimes', produit: ART, avantCents: 24900, prixCents: 23700 });
   const eH2 = await finEnvoi(H2);
-  dit(posts(H2).length === 1 && eH2 && eH2.fin === 'arret' && /15 messages aux favoris/.test(eH2.raison), 'A8 · 14 déjà cette heure : UNE offre part, puis la série s’arrête au 15e (dit)', JSON.stringify({ n: posts(H2).length, eH2 }));
+  dit(posts(H2).length === 3 && eH2 && eH2.fin === 'fini' && H2.tenu.ms >= 55 * 60000, 'A8 · 14 déjà cette heure : UNE offre part, puis la série ATTEND le 15/h (dit) et repart seule', JSON.stringify({ n: posts(H2).length, eH2, tenu: H2.tenu.ms }));
   // « Tout arrêter » : rien ne part.
   const T2 = systeme(); await pret(T2); await apprendre(T2); repondre(T2);
-  T2.fond.store.vrmToutArrete = { on: true, at: Date.now() };
+  // ⚠️ 5.520 (Julien, 3 déc.) : un « Tout arrêter » touché AVANT ne refuse plus SON clic (« touche Reprendre » sans bouton qui
+  //    marche) : son clic vaut reprise, les offres partent. Touché PENDANT la série, il l'arrête toujours (T3).
+  T2.fond.store.vrmToutArrete = { on: true, at: Date.now() - 3 * 3600000 };
   const t21 = await T2.cmd({ cmd: 'vcOffreAimes', produit: ART, avantCents: 24900, prixCents: 23700 });
-  dit(t21 && t21.accepte === false && t21.code === 'tout-arrete' && posts(T2).length === 0, 'A8 · « Tout arrêter » : rien ne part', JSON.stringify(t21));
+  const eT2 = t21 && t21.accepte ? await finEnvoi(T2) : null;
+  dit(t21 && t21.accepte === true && eT2 && eT2.fin === 'fini' && posts(T2).length === 3 && !(T2.fond.store.vrmToutArrete && T2.fond.store.vrmToutArrete.on), 'A8 · « Tout arrêter » touché avant, puis SON clic : levé, les offres partent (aucun « Reprendre »)', JSON.stringify({ t21, eT2, n: posts(T2).length }));
   const T3 = systeme(); await pret(T3); await apprendre(T3);
   repondre(T3, (n) => { if (n === 1) T3.fond.store.vrmToutArrete = { on: true, at: T3.fond.ctx.Date.now() }; return 200; });
   await T3.cmd({ cmd: 'vcOffreAimes', produit: ART, avantCents: 24900, prixCents: 23700 });
@@ -356,7 +367,8 @@ async function a2a6() {
   U.fond.store.vrmVerrouCompteVc = { uid: 'vc:99990000', jusqua: Date.now() + 5 * 60000, at: Date.now() };
   U.fond.store.vrmVerrouCompte = { uid: '123456', jusqua: Date.now() + 5 * 60000, at: Date.now() };
   const u1 = await U.cmd({ cmd: 'vcOffreAimes', produit: ART, avantCents: 24900, prixCents: 23700 });
-  dit(u1 && u1.accepte === false && /Un autre compte vient d’agir/.test(u1.raison || '') && posts(U).length === 0, 'A8 · un autre compte Vestiaire vient d’agir : un compte à la fois, rien ne part', JSON.stringify(u1));
+  const eU = u1 && u1.accepte ? await finEnvoi(U) : null;
+  dit(u1 && u1.accepte === true && Number(u1.attendreMs) >= 4 * 60000 && U.tenu.ms >= Number(u1.attendreMs) - 2000 && eU && eU.fin === 'fini' && posts(U).length === 3, 'A8 · un autre compte Vestiaire vient d’agir : un compte à la fois — VRM attend que son tour finisse (dit), puis les offres partent seules', JSON.stringify({ u1, tenu: U.tenu.ms, eU, n: posts(U).length }));
   const U2 = systeme(); await pret(U2); await apprendre(U2); repondre(U2);
   U2.fond.store.vrmVerrouCompte = { uid: '123456', jusqua: Date.now() + 5 * 60000, at: Date.now() };
   await U2.cmd({ cmd: 'vcOffreAimes', produit: ART, avantCents: 24900, prixCents: 23700 });
