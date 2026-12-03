@@ -178,7 +178,9 @@ html .n-onglets-marque { position: absolute; z-index: -1; top: 15px; left: 16px;
 html[data-theme="dark"] .n-onglets-marque { background: rgb(255 255 255 / .10); }
 html .n-onglets-marque[data-n-aucun] { opacity: 0; }
 html .n-onglets:not([data-n-plus]) .n-onglets-marque { width: calc((100% - 32px) / var(--n-onglets-n, 5)); transform: translate3d(calc(100% * var(--n-i, 0)), 0, 0) scaleX(.84); }
-html .n-onglet-plus { height: var(--n-pilule); }
+/* le bouton est rendu aux couches par src/coque-native.css (`all: revert-layer`) : sa hauteur se pose DANS la couche, sinon il garde
+   les 80 px de la barre et le « + » tombe 5 px trop bas dans la pilule (banc style-ile P4). */
+@layer vrm-natif { html .n-onglets .n-onglet-plus { height: var(--n-pilule); } }
 html .n-onglet-plus-disque { width: 50px; height: 50px; background: #0B0C0E; color: #FFFFFF;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), 0 8px 18px -8px rgb(16 18 22 / .5); transition: transform .5s var(--n-ressort); }
 html[data-theme="dark"] .n-onglet-plus-disque { color: #0B0C0E; background: radial-gradient(120% 120% at 30% 20%, #FFFFFF 0%, #E9EAEC 55%, #CDCFD3 100%);
