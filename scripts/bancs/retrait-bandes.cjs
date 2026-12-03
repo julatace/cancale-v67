@@ -151,14 +151,18 @@ const releve = () => {
       dit(r.adressesVues === 0, `B6 ni adresse, ni horaires, ni Itinéraire visibles d'abord (${r.adressesVues})`);
       await pg.screenshot({ path: path.join(SHOTS, `bandes-${W}-${th}.png`) });
       const btn = pg.locator('button[data-bd-point]').filter({ hasText: /TABAC/i }).first();
+      const fini = (etat) => attendre(pg, (e) => { const b = [...document.querySelectorAll('button[data-bd-point]')].find((x) => /TABAC/i.test(x.textContent)); const p = b && document.getElementById(b.getAttribute('aria-controls'));
+        return !!b && b.getAttribute('aria-expanded') === e && !!p && p.getAnimations({ subtree: true }).length === 0; }, 5000, etat);
       await btn.click({ timeout: 5000 }).catch(() => {});
-      await pg.waitForTimeout(900);
+      await fini('true'); await pg.waitForTimeout(100);
       const ouvert = await pg.evaluate(() => { const bl = [...document.querySelectorAll('[data-bd-bloc]')].find((e) => /TABAC/i.test(e.textContent)); if (!bl) return null; const vis = (e) => { if (!e || e.getBoundingClientRect().height <= 4) return false; const p = e.closest('.n-rp-bd-plus-in'); const a = e.getBoundingClientRect(), c = p ? p.getBoundingClientRect() : a; return Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 4; };
         return { exp: bl.querySelector('button[data-bd-point]').getAttribute('aria-expanded'), adresse: vis(bl.querySelector('[data-rp-adresse]')), iti: vis(bl.querySelector('[data-rp-itineraire]')), autres: [...document.querySelectorAll('[data-bd-plus="1"]')].length }; });
       dit(ouvert && ouvert.exp === 'true' && ouvert.adresse && ouvert.iti && ouvert.autres === 1, 'B6 le toucher du point déplie SON adresse et Itinéraire (un seul point ouvert)', ouvert);
       await pg.screenshot({ path: path.join(SHOTS, `point-ouvert-${W}-${th}.png`) });
       await btn.click({ timeout: 5000 }).catch(() => {});
-      await pg.waitForTimeout(900);
+      // Le repli se lit quand l'animation est finie (le ressort peut durer) : on attend l'état, jamais un délai fixe.
+      await fini('false');
+      await pg.waitForTimeout(100);
       const referme = await pg.evaluate(releve).then((x) => x.adressesVues);
       dit(referme === 0, 'B6 un second toucher replie', referme);
       // B4 toucher le QR ouvre le comptoir

@@ -420,7 +420,7 @@ function CodeAjuste({ code }) {
     let ro = null; try { ro = new ResizeObserver(() => ajuster()); ro.observe(el.parentElement || el); } catch (_) {}
     return () => { try { ro && ro.disconnect(); } catch (_) {} };
   }, [code]);
-  return <code ref={ref} className="n-rp-bd-code" data-bd-code={code}>{morceaux.map((m, i) => <span key={i} className="n-rp-bd-code-g">{m}</span>)}</code>;
+  return <code ref={ref} className="n-rp-bd-code" data-bd-code={code} data-bd-code-groupes={String(morceaux.length)}>{morceaux.join(' ')}</code>;
 }
 
 // L'échéance en mots : lue (« Dernier jour », « Demain », « 4 jours », « Délai dépassé »), estimée (« ≈ 2 jours »), sinon

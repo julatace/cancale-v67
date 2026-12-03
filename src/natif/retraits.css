@@ -454,7 +454,6 @@
   .n-rp-bd-col { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
   .n-rp-bd-code { display: block; min-width: 0; overflow: hidden; white-space: nowrap; font: 600 24px/28px ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     letter-spacing: .02em; font-variant-numeric: tabular-nums; color: var(--n-encre); }
-  .n-rp-bd-code-g + .n-rp-bd-code-g::before { content: " "; }
   .n-rp-bd-code.is-casse { white-space: normal; overflow-wrap: anywhere; overflow: visible; }
   .n-rp-bd-sans-code { font: 500 13px/17px var(--n-police); color: var(--n-encre-2); }
   .n-rp-bd-titre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 12.5px/16px var(--n-police); color: var(--n-encre-2); }
@@ -479,7 +478,7 @@
   .n-rp-bd-fin { position: absolute; right: 0; top: 0; width: 2px; height: 10px; border-radius: 1px; background: var(--n-encre-2); }
   .n-rp-bd-maintenant { position: absolute; top: 0; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--n-encre); box-shadow: 0 0 0 3px color-mix(in srgb, var(--n-encre) 18%, transparent); }
   @media (min-width: 1024px) {
-    .n-rp-bd-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 8px; }
+    .n-rp-bd-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 8px; }
   }
   @media (prefers-reduced-motion: reduce) { .n-rp-bd-plus, .n-rp-bd-chevron, .n-rp-bd-corps, .n-rp-bd-corps:active { transition: none; transform: none; } }
 }
