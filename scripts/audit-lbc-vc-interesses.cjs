@@ -54,12 +54,14 @@ if (process.argv.includes('--prouve')) {
     ['doublonDevine', 'src', "    if (f === null) return { c: null, doublon: true };            // deux fiches sous ce N° : rien n'est deviné\n", ''],
     ['depuisMaintenant', 'src', "      const due = baisseDue({ prixC, depuis: Math.max(dep.t, derniere), regle, plancher: pl, maintenant: t });", "      const due = baisseDue({ prixC, depuis: Math.max(dep.t - 60 * 864e5, derniere), regle, plancher: pl, maintenant: t });"],
     ['appAuMoinsExact', 'date', "  return d.exacte ? tr('vcDate.depuis', { jour }) : tr('vcDate.auMoins', { jour });", "  return tr('vcDate.depuis', { jour });"],
-    ['partenaireSort', 'lbcinject', "      post({ kind: 'lbcfil', conv, messages, lus: arr.length, forme, moi, page: cheminPage(), annonce });", "      post({ kind: 'lbcfil', conv, messages, lus: arr.length, forme, moi, page: cheminPage(), annonce, qui: ctxConv && ctxConv.partnerName });"],
-    ['annonceIgnoree', 'lbcinject', "page: cheminPage(), annonce });", "page: cheminPage(), annonce: '' });"],
+    // (3 déc.) textes recalés sur le lbc-inject.js d'aujourd'hui (le fil porte aussi `offres`, `partenaire`) : « texte introuvable » sur main.
+    ['partenaireSort', 'lbcinject', "page: cheminPage(), annonce, offres,", "page: cheminPage(), annonce, qui: ctxConv && ctxConv.partnerName, offres,"],
+    ['annonceIgnoree', 'lbcinject', "page: cheminPage(), annonce, offres,", "page: cheminPage(), annonce: '', offres,"],
     ['interesseSansEcrire', 'src', "    if (!(Number.isInteger(n) && n >= 1)) continue;                              // la personne n'a jamais écrit : pas un intéressé\n", ''],
     ['autreCompteListe', 'src', "    if (compte && String(f.compte || '') !== String(compte)) continue;           // jamais un autre compte\n", ''],
     ['horsListeEnvoye', 'src', "  if (horsListe.length) return { accepte: false, code: 'pas-interesse',", "  if (false) return { accepte: false, code: 'pas-interesse',"],
-    ['sansConfirmation', 'src', "  if (!msg || msg.confirme !== true) return { accepte: false, code: 'confirmation',", "  if (!msg) return { accepte: false, code: 'confirmation',"],
+    // (3 déc.) le texte visait la 1re confirmation du fichier (une suppression), pas « Leur écrire » : la mutation passait inaperçue sur main.
+    ['sansConfirmation', 'src', "  if (!msg || msg.confirme !== true) return { accepte: false, code: 'confirmation', raison: 'confirme le récapitulatif d’abord", "  if (!msg) return { accepte: false, code: 'confirmation', raison: 'confirme le récapitulatif d’abord"],
     ['deuxFois', 'src', "  const aEcrire = voulues.filter((c) => !faits[annonce + '|' + c]);", '  const aEcrire = voulues;'],
     ['delaiFixe', 'src', "      const s = await tirerSansRepeter(LBC_INTERESSES_ECART_DERNIER, INTERESSES_ECART_S[0], INTERESSES_ECART_S[1]);", '      const s = 60;'],
     ['sansAttente', 'src', "      const att = await tenirAttenteLbc(compte, f.prochain);", '      const att = { ok: true };'],
@@ -67,7 +69,13 @@ if (process.argv.includes('--prouve')) {
     ['plafondSerie', 'src', "    const plafondR = serie ? ACTIONS_MAX_HEURE - RESERVE_GESTES : ACTIONS_MAX_HEURE;", '    const plafondR = 1000;'],
     ['parToucher', 'src', "  const lot = aEcrire.slice(0, INTERESSES_PAR_TOUCHER);", '  const lot = aEcrire;'],
     ['refusContinue', 'src', "      else { await noter(r && r.accepte === true ? 'refusee' : null); await finir('arret', (r && r.raison) || 'refusé'); break; }", "      else { await noter(r && r.accepte === true ? 'refusee' : null); }"],
-    ['porteIgnoree', 'src', "      const p = await porteDiscretion('lbc:' + compte, 'favori');\n      if (p) { await finir('arret', p.error); break; }", "      const p = null;\n      if (p) { await finir('arret', p.error); break; }"],
+    ['porteIgnoree', 'src', "      const p = await porteDiscretion('lbc:' + compte, 'favori');\n", "      const p = null;\n"],
+    // 5.520 : son « Envoyer » ne lève plus « Tout arrêter » (le piège d'avant : « touche Reprendre » sans bouton qui marche)
+    ['toutArreteRetient', 'src', "    const lev = await leverToutArretePourEnvoi(null);\n    if (!lev.ok) return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };\n    const l2 = await leverArretsNouvelEnvoi(false); if (!l2.ok) return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };\n    leveLbc = lev.vu;", "    const lev = { ok: true, vu: false };"],
+    // 5.520 : une attente pendant la série arrête de nouveau la série (« la suite attend » faux)
+    ['attenteArrete', 'src', "f.suivi.raison = String(p.error || '').slice(0, 300); await poserFileInteressesLbc(f); continue; }", "await finir('arret', p.error); break; }"],
+    // 5.520 : au lancement, une attente redevient un refus
+    ['attenteRefus', 'src', "    if (p && Number(p.attendreMs) > 0 && Number(p.attendreMs) <= 2 * 3600000) { attenteLbc = Number(p.attendreMs);", "    if (false) { attenteLbc = Number(p.attendreMs);"],
     ['regleAppDiffere', 'regle', "    if (!(Number.isInteger(n) && n >= 1)) continue;", "    if (!(Number.isInteger(n) && n >= 0)) continue;"],
     ['appEnvoie', 'ecran', "        <span data-interesses-lbc-phrase=\"\">{tr('interessesLbc.phrase')}</span>", "        <span data-interesses-lbc-phrase=\"\">{tr('interessesLbc.phrase')}</span><button onClick={() => vmrCmd({ cmd: 'ecrireInteressesLbc' })}>x</button>"],
   ];
@@ -269,7 +277,7 @@ async function l1() {
   if (!lu) { dit(true, 'L1 · (capteur) le compte privé n’est pas posable ici : jugé par la source', essais); }
   const src = fs.readFileSync(F.lbcinject, 'utf8');
   const corps = (/function noteFilLbc[\s\S]*?\n  }\n/.exec(src) || [''])[0].replace(/\/\/.*$/gm, '');
-  dit(/conversationContext/.test(corps) && /itemId/.test(corps) && /post\(\{[^}]*\bannonce\b[^}]*\}\);/.test(corps), 'L1 · le capteur lit `conversationContext.itemId` et l’envoie comme `annonce` du fil', corps.slice(0, 120));
+  dit(/conversationContext/.test(corps) && /itemId/.test(corps) && /post\(\{[^}]*\bannonce\s*[,}][^}]*\}\);/.test(corps), 'L1 · le capteur lit `conversationContext.itemId` et l’envoie comme `annonce` du fil', corps.slice(0, 120));
   dit(!/partnerName|partnerId|partnerProfile|qui:/.test(corps.replace(/SANS_PERSONNE_LBC/g, '')), 'L1 · ni `partnerId`, ni `partnerName`, ni la photo de la personne ne sortent de la page');
   if (lu) {
     // 5.459 (28 nov., Julien : la liste d'exclusion pour « Leur écrire ») : l'IDENTIFIANT de la personne sort sous `partenaire`
@@ -378,7 +386,28 @@ async function l2l3() {
   S.f.store.vrmSortes = { ['lbc:' + MOI_LBC]: { favori: Array.from({ length: 14 }, (_, i) => Date.now() - 60000 * (i + 1)), at: Date.now() } };
   r = await S.panneau({ action: 'ecrireInteressesLbc', annonce: AD, convs: [C1, C2], textes: t, confirme: true });
   const f6 = await finSerie(S);
-  dit(r && r.accepte === true && S.envois.length === 1 && f6 && f6.fin === 'arret', 'L3 · 15 messages par heure (réglage des favoris) : la porte est revérifiée avant CHAQUE message', { r, n: S.envois.length, f6 });
+  // ⚠️ 5.520 (Julien, 3 déc.) : la série n'est plus ARRÊTÉE en promettant « la suite attend » : elle attend vraiment que
+  //    l'heure libère une place, puis le 2e part seul (horloge virtuelle).
+  dit(r && r.accepte === true && S.envois.length === 2 && f6 && f6.fin === 'fini' && f6.faites === 2 && S.envois[1].at - S.envois[0].at >= 40 * 60000, 'L3 · 15 messages par heure (réglage des favoris) : la porte est revérifiée avant CHAQUE message ; le 2e ATTEND que l’heure libère une place, puis part seul', { r, n: S.envois.length, f6, d: S.envois[1] && S.envois[1].at - S.envois[0].at });
+  // 5.520 : déjà 15 cette heure AU TOUCHER ⇒ la série est acceptée, attend, puis part seule (avant : refus, à retoucher).
+  S = systemeLbc({ fils: [fil(C1)] });
+  S.f.store.vrmSortes = { ['lbc:' + MOI_LBC]: { favori: Array.from({ length: 15 }, (_, i) => Date.now() - 60000 * (i + 1)), at: Date.now() } };
+  r = await S.panneau({ action: 'ecrireInteressesLbc', annonce: AD, convs: [C1], textes: t, confirme: true });
+  const f7 = r && r.accepte ? await finSerie(S) : null;
+  dit(r && r.accepte === true && Number(r.attendreMs) > 0 && f7 && f7.fin === 'fini' && S.envois.length === 1, 'L3 · déjà 15 cette heure au toucher : accepté, l’attente dite, puis le message part SEUL (aucun geste à refaire)', { r, f7, n: S.envois.length });
+  // 5.520 : « Tout arrêter » touché il y a 3 h (ce Chrome) puis SON « Envoyer » confirmé ⇒ les messages partent.
+  S = systemeLbc({ fils: [fil(C1), fil(C2)] });
+  S.f.store.vrmToutArrete = { on: true, at: Date.now() - 3 * 3600000 };
+  r = await S.panneau({ action: 'ecrireInteressesLbc', annonce: AD, convs: [C1, C2], textes: t, confirme: true });
+  const f8 = r && r.accepte ? await finSerie(S) : null;
+  dit(r && r.accepte === true && f8 && f8.fin === 'fini' && S.envois.length === 2 && !(S.f.store.vrmToutArrete && S.f.store.vrmToutArrete.on), 'L3 · « Tout arrêter » touché avant, puis SON « Envoyer » ⇒ levé, les deux messages partent (aucun « Reprendre »)', { r, f8, n: S.envois.length, ta: S.f.store.vrmToutArrete });
+  // … et « Tout arrêter » PENDANT la série l'arrête toujours (le garde-fou reste).
+  S = systemeLbc({ fils: [fil(C1), fil(C2)] });
+  { const sm = S.f.ctx.chrome.tabs.sendMessage;
+    S.f.ctx.chrome.tabs.sendMessage = (id, m, o, cb) => { const rr = sm(id, m, o, cb); if (m && m.action === 'lbcGesteUI' && m.quoi === 'message') S.f.store.vrmToutArrete = { on: true, at: S.f.ctx.Date.now() }; return rr; }; }
+  r = await S.panneau({ action: 'ecrireInteressesLbc', annonce: AD, convs: [C1, C2], textes: t, confirme: true });
+  const f9 = r && r.accepte ? await finSerie(S) : null;
+  dit(r && r.accepte === true && f9 && f9.fin === 'arret' && S.envois.length === 1, 'L3 · « Tout arrêter » PENDANT la série ⇒ elle s’arrête, la 2e personne n’est pas écrite', { f9, n: S.envois.length });
   // Le plafond : 45 actions déjà prises ⇒ rien ne part.
   S = systemeLbc({ fils: [fil(C1)] });
   const now = Date.now();
