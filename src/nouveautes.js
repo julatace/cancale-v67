@@ -32,6 +32,11 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (3 déc., lot argent-clair) docs/passation/2026-12-03-argent-clair.md : le chiffre à déclarer du mois et douze mois reçu / vendu.
   { id: 'argent-clair', date: '2026-12-03', titre: 'Ce que tu déclares, en tête d’Argent', phrase: 'L’argent reçu du mois, puis douze mois reçu et vendu.', tab: 'argent', pour: 'tous', mode: 'tous' },
+  // (3 déc., lot popups-beaux) docs/passation/2026-12-03-popups-beaux.md : chaque pop-up de l'app et de l'extension devient l'île
+  // dynamique choisie par Julien (style 2 de la galerie) — une pilule noire en haut, une à la fois.
+  { id: 'popups-ile', date: '2026-12-03', titre: 'Les pop-up en île dynamique', phrase: 'Une pilule noire en haut : photo, « Vendu », 80 €.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (3 déc., lot messages-beaux) docs/passation/2026-12-03-messages-beaux.md : chaque envoi et chaque geste d'offre dit son état.
+  { id: 'messages-etat-envoi', date: '2026-12-03', titre: 'Messages : envoyé ou pas, ça se voit', phrase: 'Sous ta bulle : en file, envoyé ✓, ou échec et Réessayer.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (3 déc., lot capte-en-direct) docs/passation/2026-12-03-capte-en-direct.md : ce que l'extension capte arrive et se dit en direct.
   { id: 'capte-en-direct', date: '2026-12-03', titre: 'Ce que l’extension capte, en direct', phrase: 'VRM ouvert : la nouveauté s’affiche, sans recharger.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (2 déc., lot frise-transporteur) docs/passation/2026-12-02-frise-transporteur.md : le même moment dit par Vinted et le transporteur une fois.
