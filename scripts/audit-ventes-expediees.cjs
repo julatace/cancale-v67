@@ -136,7 +136,9 @@ const detail = (tx, ss, s = 230) => ({ transaction: { id: Number(tx), user_side:
   const V = await importer('api/_lib/depart-vente.js');
   await essaie('R', async () => {
     const lignesTx = [
-      { tx: TX_ENVOI, side: 'seller', ss: '310', su: '2026-12-01T09:30:00+01:00', cap: new Date().toISOString() },
+      // (3 déc.) Le départ chez Vinted est daté APRÈS la vente (bordereau d'hier, colis parti il y a 2 h) : une date fixe
+      // (1er déc.) passait « avant la vente » dès que `jourAvant(1)` dépassait le 2 déc. — la règle n'a pas changé, la fixture vieillissait.
+      { tx: TX_ENVOI, side: 'seller', ss: '310', su: new Date(Date.now() - 2 * 3600000).toISOString(), cap: new Date().toISOString() },
       { tx: '24000000004', side: 'seller', ss: '230', su: '', cap: new Date().toISOString() },
       { tx: '24000000005', side: 'buyer', ss: '400', su: '', cap: new Date().toISOString() },
       { tx: '24000000006', side: 'seller', ss: '500', su: '', cap: new Date().toISOString() },
