@@ -60,6 +60,18 @@ function fabriquerFaussePage({ ctx, j, tab, fetchPage }) {
         if ((etape === 'favoriOuvrir' || etape === 'favoriAccueil') && (opt.cloche === 'absente' || opt.cloche === 'nulle-part')) return { ok: false, code: 'selecteur', manque: 'favori-notification', absent: true, cloche: true, voirTout: opt.voirTout === undefined ? '/member/notifications' : opt.voirTout, chemin };
         if (etape === 'favoriListe') { if (!/notif/.test(chemin)) return { ok: false, code: 'identite', chemin }; if (opt.cloche === 'nulle-part') return { ok: false, code: 'selecteur', manque: 'favori-notification', absent: true, liste: true, chemin, ...(Array.isArray(opt.notifsLues) ? { notifsLues: opt.notifsLues } : {}) }; }
         if (opt.favoriConv) { tab.url = `https://www.vinted.fr/inbox/${opt.favoriConv}`; return { ok: true, rep: null, conv: String(opt.favoriConv), envoye: false }; }
+        // 5.501 (MESURÉ le 2 déc. dans la base de Julien) : `opt.messagerie: 'serveur'` — l'adresse du favori montre la conversation
+        //    que VINTED a ouverte chez lui (aucun `POST …/inquiries` de la page, pas d'uuid dans l'adresse) ; la page appelle ses
+        //    adresses voisines (offres du vendeur, rappel de sécurité de la conversation : son uuid). La vraie étape rend alors
+        //    « conversation pas ouverte » avec la sorte de page et, s'il n'y en a qu'un, l'uuid vu (`candidat`) — ce que fait ceci.
+        // 5.501 : `messagerie: 'uuidSeul'` — la page montre `/inbox/{uuid}` sans avoir relu l'ancien n° (`nonProuvee`).
+        if (opt.messagerie === 'uuidSeul') { const u = opt.candidat || 'f0e1d2c3-aaaa-4bbb-8ccc-ddddeeeeffff'; tab.url = `https://www.vinted.fr/inbox/${u}`; return { ok: true, rep: null, conv: '', route: u, envoye: false, nonProuvee: true }; }
+        if (opt.messagerie === 'serveur') {
+          tab.url = `https://www.vinted.fr/items/${d.itemId}/want_it/new?offering_id=${d.receiverId}`;
+          const cand = opt.candidat === undefined ? 'f0e1d2c3-aaaa-4bbb-8ccc-ddddeeeeffff' : opt.candidat;
+          if (cand) await envoi('GET', `https://api.vinted.fr/content-detection-tools/api/v1/phishing/educations/safety-passive-reminder/${cand}/status`, null);
+          return { ok: false, code: 'selecteur', manque: 'conversation-pas-ouverte-item-want-it', chemin: `/items/${d.itemId}/want_it/new`, ...(cand ? { candidat: cand } : {}), uuidsVus: cand ? 1 : 0 };
+        }
         // 5.476 : la NOUVELLE messagerie (mesurée le 23 nov.), comme la vraie page : `inquiries`, puis la page montre `/inbox/{uuid}`
         //    et relit la conversation (qui porte l'ancien n°, `core_id_deprecated`). `opt.messagerie: 'nouvelle'`.
         if (opt.messagerie === 'nouvelle') {
@@ -88,6 +100,18 @@ function fabriquerFaussePage({ ctx, j, tab, fetchPage }) {
         const vu = rep.ok && opt.vu !== false && opt.messageVu !== false;   // 5.476 : `messageVu:false` — le message seul pas affiché
         if (vu) (st.affiches = st.affiches || []).push(String(d.texte));
         return { ok: true, rep, vu }; }
+      // 5.501 : la PISTE — `/inbox/{uuid}` ouvert par le fond ; la page relit d'elle-même la conversation (ancien n°, personnes, articles).
+      case 'trouverConv': {
+        if (chemin !== `/inbox/${d.route}`) return { ok: false, code: 'identite', chemin };
+        (j.lectures = j.lectures || []).push({ etape, route: String(d.route) });
+        const g = await envoi('GET', `https://api.vinted.fr/messaging/main/conversations/${d.route}`, null);
+        if (g.status === 429 || g.status === 403) return { ok: false, code: 'refus', status: g.status, chemin };
+        const cv = g.ok && g.json ? (g.json.conversation || g.json) : null;
+        const core = cv && Number(cv.core_id_deprecated) > 0 ? String(cv.core_id_deprecated) : '';
+        const ids = (l) => (Array.isArray(l) ? l : []).map((x) => String(x && x.id)).filter((v) => /^[1-9]\d{0,19}$/.test(v));
+        if (g.ok) { st.nouvelles = st.nouvelles || {}; st.nouvelles[d.route] = g.json; }
+        return { ok: true, chemin, conv: core, route: d.route, lu: core ? { core, opp: ids(cv.opposite_users), items: ids(cv.data && cv.data.items) } : { core: null } };
+      }
       // 5.476 (`favorispage`) : LIRE la conversation montrée — la page relit d'elle-même la conversation (et sa transaction quand le
       //    fil ne dit pas le prix) ; ce qu'elle a reçu est rendu (`lu`). `opt.lireRien` : la page n'a rien reçu.
       case 'lireConversation': {

@@ -221,7 +221,11 @@ const tr = (cle, o) => base.set(`${A}|email_track_${cle}`, { status: 'available'
     dit(/Dernier jour · Colis Mondial Relay$/.test(d4.title || '') && !/Gazelle|Samba/.test(JSON.stringify(pushes)),
       'un n° relié à DEUX achats : personne (mieux vaut un blanc qu’un faux)', d4.title);
     dit(/Dernier jour · Titre écrit dans l’e-mail$/.test(d6.title || ''), 'pas d’achat relié : l’article écrit dans l’e-mail de CE colis', d6.title);
-    const lAchats = lus.filter((u) => /orders_purchased/.test(u));
+    // (1er déc., lot sonde-captures) La sonde des captures (cron, tous comptes) lit AUSSI ces lignes, en scalaires seuls
+    // (`cap:meta->>capturedAt`) : elle n'est pas la lecture des achats d'un vendeur — jugée à part, jamais `select=data`.
+    const SONDE = /select=id,owner,updated_at,cap:meta->>capturedAt/;
+    dit(lus.filter((u) => SONDE.test(u)).every((u) => !/select=data(&|$)/.test(u) && !/data->payload/.test(u)), 'la sonde des captures : des scalaires seulement', '');
+    const lAchats = lus.filter((u) => /orders_purchased/.test(u) && !SONDE.test(u));
     dit(lAchats.length > 0 && lAchats.every((u) => /select=id,orders:data->payload->my_orders/.test(u) && !/select=data(&|$)/.test(u)),
       'lecture légère : les achats en projection `my_orders`, jamais `select=data`', lAchats.slice(0, 2).join(' | '));
     // LE SOIR, même jour : le colis 40000001 a eu son « Demain dernier jour » ce matin ⇒ pas redit.
@@ -263,7 +267,11 @@ const tr = (cle, o) => base.set(`${A}|email_track_${cle}`, { status: 'available'
     const r3 = await recoit(mail('40000003', '733333', 3));
     const a3 = pushes[0] || {};
     dit(r3.code === 200 && /t'attend/.test(a3.title || '') && !/Stan Smith|Air Max|Jordan|Gazelle|Samba/.test(`${a3.title} ${a3.body}`), 'arrivée sans identité : jamais un nom par ressemblance', `${a3.title} | ${a3.body}`);
-    const lAchats = lus.filter((u) => /orders_purchased/.test(u));
+    // (1er déc., lot sonde-captures) La sonde des captures (cron, tous comptes) lit AUSSI ces lignes, en scalaires seuls
+    // (`cap:meta->>capturedAt`) : elle n'est pas la lecture des achats d'un vendeur — jugée à part, jamais `select=data`.
+    const SONDE = /select=id,owner,updated_at,cap:meta->>capturedAt/;
+    dit(lus.filter((u) => SONDE.test(u)).every((u) => !/select=data(&|$)/.test(u) && !/data->payload/.test(u)), 'la sonde des captures : des scalaires seulement', '');
+    const lAchats = lus.filter((u) => /orders_purchased/.test(u) && !SONDE.test(u));
     dit(lAchats.length > 0 && lAchats.every((u) => /my_orders=cs\./.test(u) && /select=id,orders:data->payload->my_orders/.test(u)),
       'arrivée, lecture légère : seules les lignes d’achats qui CONTIENNENT la transaction reliée (`cs`), projetées', lAchats.slice(0, 2).join(' | '));
     // Lecture des liens ratée ⇒ l'arrivée sonne quand même, sans nom deviné.

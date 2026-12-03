@@ -1,7 +1,7 @@
 import { centimes } from './beneficePaire.js';
 // Annonces déjà filtrées par compte et état par l'écran. Le montant reste
 // explicitement limité aux prix d'achat renseignés, jamais une valeur estimée.
-const cleNumStock=(n)=>{const s=String(n==null?'':n).toUpperCase().replace(/[\s\-_.]/g,'');return /^\d+$/.test(s)?String(parseInt(s,10)):s;};
+const cleNumStock=(n)=>{const s=String(n==null?'':n).toUpperCase().replace(/[\s\-_.]/g,'');return /^\d+$/.test(s)?String(parseInt(s,10)):s.replace(/^([A-Z]+)0+(?=\d+$)/,'$1');};
 export function resumerStockJournee(annonces, numeros={}) {
  const vus=new Set();let total=0,renseignes=0,cout=0;
  for(const it of annonces || []){

@@ -6,7 +6,7 @@
 // Il juge ce qui est RENDU, jamais un libellé exact (§6.5) :
 //   1. aucun débordement horizontal, écran sans erreur ;
 //   2. le bonjour ne contient JAMAIS « @ » — un email n'est pas un prénom
-//      (vu sur sa capture : « Bon après-midi shopcancale35@gmail.com ») ; un
+//      (vu sur sa capture : « Bon après-midi vendeur@exemple.test ») ; un
 //      vrai prénom, lui, est bien dit (l'autre sens : se taire passerait) ;
 //   3. le graphique de la semaine est VISIBLE sans clic (plus dans un repli) ;
 //   4. la barre des 4 gestes est là, avec ses nombres ;
@@ -156,7 +156,7 @@ const lire = (pg) => pg.evaluate(() => {
     for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
       console.log(`\n── Ma journée, ${vp.width} px, prénom = un EMAIL`);
       await essaie(`${vp.width} px`, async () => {
-        const { ctx, pg, errs } = await ouvrir(b, vp, 'shopcancale35@gmail.com');
+        const { ctx, pg, errs } = await ouvrir(b, vp, 'vendeur@exemple.test');
         const lu = await lire(pg);
         if (SHOTS) {
           // L'écran tel qu'il s'ouvre, puis toute la page (fenêtre haute : le

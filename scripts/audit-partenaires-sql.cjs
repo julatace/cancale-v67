@@ -35,7 +35,10 @@ const MUTATIONS = {
   'partenaires-ecrits': { apres: 'grant insert, update on public.partenaires to authenticated; create policy tout on public.partenaires for all to authenticated using (true) with check (true);' },
   'partenaire-lit-sa-ligne': { apres: 'grant select on public.partenaires to authenticated; create policy la_sienne on public.partenaires for select to authenticated using (compte = auth.uid() or true);' },
   'droits-par-defaut': { sql: (s) => remplace(s, 'from public, anon, authenticated, service_role;', 'from service_role;', 'dpd') },
-  'montant-libre': { sql: (s) => remplace(s, 'check (montant_centimes = 300)', 'check (montant_centimes > 0)', 'ml') },
+  'montant-libre': { sql: (s) => remplace(s, 'check (montant_centimes between 1 and 10000)', 'check (montant_centimes > 0)', 'ml') },
+  // (1er déc.) les clics : lisibles par un navigateur, ou la fonction ouverte à tous
+  'clics-lisibles': { apres: 'alter table public.partenaire_clics no force row level security; alter table public.partenaire_clics disable row level security; grant select on public.partenaire_clics to anon;' },
+  'clic-ouvert': { apres: 'alter function public.partenaire_clic(uuid, date) security definer; grant execute on function public.partenaire_clic(uuid, date) to anon, authenticated;' },
   'deux-par-mois': { sql: (s) => remplace(s, 'create unique index if not exists partenaire_commissions_un_par_mois\n  on public.partenaire_commissions (filleul, mois) where annulee_le is null;\n', '', 'dpm') },
   'due-immediate': { sql: (s) => remplace(s, "  check (due_le >= paye_le + interval '14 days'),\n", '', 'di') },
   'annulee-sans-raison': { sql: (s) => remplace(s, ',\n  check ((annulee_le is null) = (annulee_raison is null))', '', 'asr') },
@@ -99,7 +102,7 @@ const ADM = (sql) => Q(sql, { role: 'supabase_admin' });
 const comme = (u) => `set role authenticated; set "request.jwt.claims" = '{"sub":"${u}","role":"authenticated"}';\n`;
 const ANON = `set role anon; set "request.jwt.claims" = '{"role":"anon"}';\n`;
 const SERV = `set role service_role; set "request.jwt.claims" = '{"role":"service_role"}';\n`;
-const TABLES = ['partenaires', 'partenaire_filleuls', 'partenaire_commissions', 'partenaire_annulations', 'partenaire_versements'];
+const TABLES = ['partenaires', 'partenaire_filleuls', 'partenaire_commissions', 'partenaire_annulations', 'partenaire_versements', 'partenaire_clics'];
 const com = (o = {}) => `insert into public.partenaire_commissions (facture, partenaire, filleul, montant_centimes, facture_centimes, paye_le, mois, due_le${o.annulee ? ', annulee_le, annulee_raison' : ''})
   values ('${o.facture || 'in_a1'}', '${o.partenaire || PA}', '${o.filleul || U.B}', ${o.montant || 300}, 1699, '${o.paye || '2026-10-08T09:30:00Z'}', '${o.mois || '2026-10'}', '${o.due || '2026-10-22T09:30:00Z'}'${o.annulee ? `, '2026-10-10T00:00:00Z', ${o.raison === null ? 'null' : "'remboursement'"}` : ''});`;
 
@@ -163,6 +166,7 @@ const com = (o = {}) => `insert into public.partenaire_commissions (facture, par
       ['dé-annuler / changer un montant', `update public.partenaire_commissions set montant_centimes = 300, annulee_le = null;`],
       ['changer de code', `update public.partenaires set code = 'LEO2';`],
       ['effacer une commission', `delete from public.partenaire_commissions;`],
+      ['compter un clic lui-même', `select public.partenaire_clic('${PA}', '2026-11-30');`],
     ];
     for (const [quoi, sql] of ecr) {
       for (const [qui, pre] of [['un vendeur', comme(U.B)], ['le partenaire Leo', comme(U.A)], ['un visiteur', ANON]]) {
@@ -175,7 +179,12 @@ const com = (o = {}) => `insert into public.partenaire_commissions (facture, par
 
   await essaie('contraintes', () => {
     const refus = (nom, sql, attendu) => { const r = run(SERV + sql); dit(!r.ok && (!attendu || attendu.test(r.err)), nom, r.ok ? 'accepté' : r.err.slice(0, 120)); };
-    refus('une commission de 4,00 € est refusée (300 centimes seulement)', com({ facture: 'in_a2', montant: 400, mois: '2026-11', paye: '2026-11-08T09:30:00Z', due: '2026-11-22T09:30:00Z' }), /check/);
+    // (1er déc.) La récompense est un réglage de Julien : 1 à 10 000 centimes, jamais 0 ni au-delà.
+    refus('une commission de 0 € est refusée', com({ facture: 'in_a2', montant: '0', mois: '2026-11', paye: '2026-11-08T09:30:00Z', due: '2026-11-22T09:30:00Z' }), /check/);
+    refus('une commission de 100,01 € est refusée (10 000 centimes au plus)', com({ facture: 'in_a2', montant: 10001, mois: '2026-11', paye: '2026-11-08T09:30:00Z', due: '2026-11-22T09:30:00Z' }), /check/);
+    dit(run(SERV + `select public.partenaire_clic('${PA}', '2026-11-30'); select public.partenaire_clic('${PA}', '2026-11-30'); select public.partenaire_clic('${PA}', '2026-12-01');`).ok
+      && Q(SERV + `select n from public.partenaire_clics where partenaire = '${PA}' and jour = '2026-11-30';`) === '2'
+      && Q(SERV + `select count(*) from public.partenaire_clics;`) === '2', 'le serveur compte les clics : +1 atomique, une ligne par jour (aucune autre donnée)');
     refus('la même facture deux fois est refusée (un webhook rejoué)', com({ mois: '2026-12', paye: '2026-12-08T09:30:00Z', due: '2026-12-22T09:30:00Z' }), /duplicate|unique/);
     refus('un 2e paiement du même client le même mois est refusé', com({ facture: 'in_a3' }), /duplicate|unique/);
     refus('due avant 14 jours est refusée', com({ facture: 'in_a4', mois: '2026-11', paye: '2026-11-08T09:30:00Z', due: '2026-11-10T09:30:00Z' }), /check/);

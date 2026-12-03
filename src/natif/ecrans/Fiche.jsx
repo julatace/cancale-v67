@@ -21,6 +21,7 @@ import React from 'react';
 import { PagePoussee, Groupe, Rangee, Plaque, Bouton, Feuille, Photos, Herite, Glyphe, useOrdinateur } from '../index.js';
 import { poserZoneMessages, retirerZoneMessages } from '../zoneMessages.js';
 import '../fiche.css';
+import BoutonRelie from '../BoutonRelie.jsx';   // (1er déc.) « Relié » en vert
 import '../encre-tableaux.css';
 import Puce from '../Puce.jsx';   // (29 nov., idees-29) les puces de marge de la calculette du prix mini
 import '../../idees29/idees29.css';   // (22 nov. soir) la fiche au prix énorme
@@ -192,7 +193,10 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
               </li>)}
             </ol> : <p className="nf-vide" data-fd-frise-vide="">{histoire.lecture ? T.lecture : T.friseVide}</p>}
             {histoire.pasSu ? <p className="nf-frise-passu" data-fd-frise-passu="">{histoire.pasSu}</p> : null}
-            {toutHist && achatRelie ? <div className="nf-liens">
+            {/* (1er déc., lot relier-filtres) Déjà reliée (SON lien, `achatRelie`) : « ✓ Relié » en vert, toujours visible ; le toucher
+                montre l'achat dans la confirmation et délie (« Délier cet achat ? »). */}
+            {!toutHist && achatRelie ? <div className="nf-liens"><BoutonRelie titre="" onClick={achatRelie.onDelier} attrs={{ 'data-fd-relie': achatRelie.tx }}/></div> : null}
+            {toutHist && achatRelie ? <div className="nf-liens"><BoutonRelie titre="" onClick={achatRelie.onDelier} attrs={{ 'data-fd-relie': achatRelie.tx }}/>
               {achatRelie.recu ? <Bouton variante="texte" taille="compact" className="nf-lien" onClick={achatRelie.onRecu} attrs={{ 'data-fd-recu': achatRelie.tx }}>{T.recu}</Bouton> : null}
               <Bouton variante="texte" ton="ambre" taille="compact" className="nf-lien" onClick={achatRelie.onDelier} attrs={{ 'data-fd-delier': achatRelie.tx, 'data-fd-achat-relie': achatRelie.tx }}>{T.delier}</Bouton>
             </div> : null}

@@ -119,5 +119,7 @@ export function ligneDatesVersement(ad) {
   if (!(n > 0)) return null;
   const raisons = Array.isArray(ad.raisons) ? ad.raisons.filter((r) => r && Number(r.n) > 0) : [];
   const lues = raisons.length ? raisons.filter((r) => r.cle === 'vinted-detail').reduce((t, r) => t + Number(r.n), 0) : n;
-  return { n, heures: heuresPourDater(lues) };
+  // (1er déc.) La PROGRESSION, quand l'écran connaît le total (ventes datées + à dater) : « 400 / 1 825 ».
+  const total = Number.isInteger(Number(ad.total)) && Number(ad.total) > n ? Number(ad.total) : null;
+  return { n, heures: heuresPourDater(lues), ...(total ? { total, faites: total - n } : {}) };
 }

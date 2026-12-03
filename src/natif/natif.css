@@ -127,7 +127,7 @@
   /* ── Affiche ────────────────────────────────────────────────────────────── */
   .n-affiche { padding: 16px; color: var(--n-encre); font: var(--n-t-corps); font-variant-numeric: tabular-nums; }
   .n-affiche-ligne { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; }
-  .n-affiche-valeur { font: var(--n-t-affiche); font-variant-numeric: tabular-nums; letter-spacing: -.8px; }
+  .n-affiche-valeur { font: var(--n-t-affiche); font-variant-numeric: var(--n-chiffres); letter-spacing: var(--n-ap-affiche); }
   .n-affiche-unite { font: var(--n-t-section); }
   .n-affiche-libelle { margin: 2px 0 0; font: var(--n-t-second); color: var(--n-encre-2); }
   .n-affiche-ecart { margin: 2px 0 0; font: var(--n-t-second); color: var(--n-encre-2); }
@@ -222,10 +222,10 @@
   .n-groupe-tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; min-height: 18px; padding: 0 4px 6px; }
   .n-groupe-tete[data-n-grand] { padding: 0 0 8px; }
   .n-groupe-titre {
-    margin: 0; min-width: 0; font: 500 12px/16px var(--n-police); color: var(--n-encre-2);
+    margin: 0; min-width: 0; font: var(--n-t-groupe); color: var(--n-encre-2);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .n-groupe-tete[data-n-grand] .n-groupe-titre { font: var(--n-t-section); text-transform: none; letter-spacing: -.2px; color: var(--n-encre); white-space: normal; }
+  .n-groupe-tete[data-n-grand] .n-groupe-titre { font: var(--n-t-section); text-transform: none; letter-spacing: var(--n-ap-section); color: var(--n-encre); white-space: normal; }
   .n-groupe-n { margin-inline-start: 6px; }
   .n-groupe-n::before { content: "· "; }
   .n-groupe-action { flex: 0 0 auto; margin: -13px -8px -13px 0; }
@@ -445,7 +445,7 @@
   .n-barre-retour-fleche { transform: rotate(180deg); }
   .n-barre-retour-libelle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-grand-titre {
-    margin: 0; padding: 4px var(--n-marge) 10px; font: var(--n-t-grand); letter-spacing: -.3px; color: var(--n-encre); overflow-wrap: anywhere;
+    margin: 0; padding: 4px var(--n-marge) 10px; font: var(--n-t-grand); letter-spacing: var(--n-ap-grand); color: var(--n-encre); overflow-wrap: anywhere;
   }
   .n-page-recherche { padding: 0 var(--n-marge) 8px; }
   /* Le contenu prend la hauteur qui reste : un écran court garde son bouton plein en bas. */
@@ -585,17 +585,34 @@
      l'onglet allumé garde le poids 500 (il se dit par sa couleur et le fond de son icône), le libellé se serre d'un rien. */
   .n-onglets[data-n-plus] { --n-l-plus: 56px; }
   /* À l'ordinateur (pas de barre du bas) : le même rond « + » dans la tête de la barre latérale, à droite du nom. */
-  .n-laterale-plus { appearance: none; -webkit-appearance: none; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-inline-start: auto; padding: 0; border: 0; border-radius: var(--n-r-rond);
-    background: var(--n-encre); color: var(--n-fond); cursor: pointer; line-height: 0; }
-  .n-laterale-plus:active { transform: scale(.94); }
+  /* (1er déc., rafale-plus — Julien : « fais un truc plus beau ») « Nouveau » en tête de la barre latérale : une pilule PERLE
+     (le plein de Velours quand il est là — `--n-plein-fond` —, sinon le graphite le jour, la perle la nuit), le disque « + » et le mot ;
+     elle ouvre la feuille d'actions (src/enAttente/Nouveau.jsx). Appui : scale(.96), 120 ms. */
+  .n-laterale-plus { appearance: none; -webkit-appearance: none; flex: 0 0 auto; display: flex; align-items: center; gap: 8px; height: 36px; min-width: 44px; margin-inline-start: auto; padding: 0 14px 0 5px; border: 0; border-radius: var(--n-r-rond);
+    background: var(--n-plein-fond, linear-gradient(180deg, #2B3038 0%, #16191D 100%)); color: var(--n-sur-plein, #FFFFFF); box-shadow: var(--n-plein-ombre, inset 0 1px 0 rgb(255 255 255 / .14), 0 6px 14px -8px rgb(20 26 34 / .6));
+    font: 600 14px/1 var(--n-police); letter-spacing: -.1px; cursor: pointer; transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  :root[data-theme="dark"] .n-laterale-plus { background: var(--n-plein-fond, linear-gradient(180deg, #FFFFFF 0%, #DDE3E1 100%)); color: #14161A; box-shadow: var(--n-plein-ombre, inset 0 1px 0 #FFFFFF, inset 0 -1px 0 rgb(0 0 0 / .12), 0 10px 22px -12px rgb(0 0 0 / .9)); }
+  .n-laterale-plus-disque { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: var(--n-r-rond); background: rgb(255 255 255 / .16); line-height: 0; }
+  :root[data-theme="dark"] .n-laterale-plus-disque { background: rgb(0 0 0 / .08); }
+  .n-laterale-plus:active { transform: scale(.96); }
+  .n-laterale-plus:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
   .n-onglet-plus {
     appearance: none; -webkit-appearance: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
     width: 100%; min-width: 0; height: var(--n-h-onglets); margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer;
     touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
   }
+  /* (1er déc., rafale-plus — Julien : « fais un truc plus beau ») Le « + » du milieu : un galet PERLE de 44 px (graphite le jour, perle
+     la nuit ; le plein de Velours quand il est là), un reflet en haut, un anneau de la couleur de la barre qui le détache ; au toucher
+     il s'enfonce (scale .9, 100 ms) et le « + » fait un quart de tour. Il ouvre la feuille d'actions (src/enAttente/Nouveau.jsx). */
   .n-onglet-plus-disque { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: var(--n-r-rond);
-    background: var(--n-encre); color: var(--n-fond); line-height: 0; box-shadow: 0 1px 3px rgb(0 0 0 / .18); transition: transform var(--n-duree-appui) ease-out; }
-  .n-onglet-plus:active .n-onglet-plus-disque { transform: scale(.92); }
+    background: var(--n-plein-fond, linear-gradient(180deg, #2B3038 0%, #16191D 100%)); color: var(--n-sur-plein, #FFFFFF); line-height: 0;
+    box-shadow: var(--n-plein-ombre, inset 0 1px 0 rgb(255 255 255 / .16), 0 8px 18px -10px rgb(20 26 34 / .7)); transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+  :root[data-theme="dark"] .n-onglet-plus-disque { background: var(--n-plein-fond, linear-gradient(180deg, #FFFFFF 0%, #DDE3E1 100%)); color: #14161A;
+    box-shadow: var(--n-plein-ombre, inset 0 1px 0 #FFFFFF, inset 0 -1px 0 rgb(0 0 0 / .12), 0 12px 24px -12px rgb(0 0 0 / .9)); }
+  .n-onglet-plus-disque > * { transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .n-onglet-plus:active .n-onglet-plus-disque { transform: scale(.9); }
+  .n-onglet-plus:active .n-onglet-plus-disque > * { transform: rotate(90deg); }
+  @media (prefers-reduced-motion: reduce) { .n-onglet-plus:active .n-onglet-plus-disque > * { transform: none; } }
   .n-onglet-plus:focus-visible { outline-offset: -3px; }
   .n-onglets[data-n-plus] .n-onglet[aria-current="page"] { font-weight: 500; }
   .n-onglets[data-n-plus] .n-onglet-libelle { letter-spacing: -.2px; }
@@ -729,7 +746,7 @@
     .n-laterale { padding-block: 6px; }
     .n-laterale-tete { min-height: 32px; padding: 0 4px 4px 8px; }
     .n-coque-marque { min-height: 32px; }
-    .n-laterale-plus { width: 36px !important; height: 36px !important; }
+    .n-laterale-plus { height: 32px !important; }
     .n-laterale-entree { margin-bottom: 0; }
     .n-laterale-groupe { margin-bottom: 5px; }
     .n-laterale-groupe:last-child { margin-bottom: 0; }
@@ -857,7 +874,7 @@
   .n-carte-compte-fin { flex: 0 0 auto; color: var(--n-encre-3); }
 
   .n-grille-menu { margin: 0 var(--n-marge) 24px; }
-  .n-grille-menu-titre { margin: 0 0 6px; padding: 0 4px; font: 500 12px/16px var(--n-police); color: var(--n-encre-2); }
+  .n-grille-menu-titre { margin: 0 0 6px; padding: 0 4px; font: var(--n-t-groupe); color: var(--n-encre-2); }
   .n-grille-menu-tuiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .n-grille-menu-pied { margin: 6px 0 0; padding: 0 4px; font: var(--n-t-legende); color: var(--n-encre-2); }
   .n-tuile-menu {

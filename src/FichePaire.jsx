@@ -19,6 +19,7 @@ import LigneDeTemps, { OngletsFiche, useVueFiche, useLigneDeTemps, lignesFrise }
 import { friseFiche } from './paireHistoire/friseFiche.js';   // (1er déc., lot frise) la fiche EST sa frise : tout ce qui est prouvé, le plus récent en haut   // (14 nov., idée 154) « Dans l'ordre »
 // (15 nov., direction D « fiche produit ») la règle de rangement (pure) et sa matière.
 import { articleFiche, RARES } from './ficheProduit.js';
+import { demanderOuEst } from './ouEstLaPaire.js';   // (1er déc., lot ou-est-la-paire)
 import { calculMini as calculerMini, calculetteVisible, texteAPoser, margeDe, MARGES } from './idees29/prixMiniCalcul.js';   // (29 nov., idees-29) la calculette du prix mini
 import Fiche from './natif/ecrans/Fiche.jsx';
 import CourbeAnnonce from './natif/CourbeAnnonce.jsx';   // (21 nov., ext. 5.428) la courbe de son annonce
@@ -189,7 +190,9 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
     lien: achatRelie ? () => {} : null,
     prix: onPrix && !neuve ? () => onPrix(p.num, true) : null,
     mini: edits && edits.mini ? (f, t) => edits.mini(f.id, t) : null,
-    place: onSource ? () => onSource({ stock: p.num }) : null,
+    // (1er déc., lot ou-est-la-paire) Rangée : un toucher montre le N° et sa place en très grand (« Où est-elle ? », qui ouvre le Stock
+    // d'un toucher de plus) ; pas rangée : le Stock directement, pour la ranger.
+    place: onSource ? (f) => (f && f.texte ? demanderOuEst(p.num) : onSource({ stock: p.num })) : null,
   } : {};
   // L'ARTICLE (src/ficheProduit.js, `articleFiche`) : tout ce que la fiche montre, rangé une fois — la vue ne calcule rien.
   // (16 nov.) Ouverte depuis une ligne de COLIS, la fiche porte déjà SON geste du bordereau (les actions de la ligne).

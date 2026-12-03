@@ -126,6 +126,44 @@ function Avantage({ p, appel, onFait, toast }) {
   );
 }
 
+// (1er déc., lot partenaires-2) LA RÉCOMPENSE : un réglage de Julien, jamais une valeur inventée. Vide ⇒ programme
+// FERMÉ (personne ne se rattache, aucune commission, aucun clic compté). Le montant posé vaut pour les paiements à venir.
+function Recompense({ L, appel, recharger, toast }) {
+  const ferme = L.commissionCentimes == null;
+  const [ouvert, setOuvert] = React.useState(ferme);
+  const [v, setV] = React.useState(ferme ? '' : (L.commissionCentimes / 100).toFixed(2).replace('.', ','));
+  const [msg, setMsg] = React.useState('');
+  const [occupe, setOccupe] = React.useState(false);
+  const poser = async (montant) => {
+    if (occupe) return;
+    setOccupe(true); setMsg('');
+    const j = await appel({ action: 'recompense', montant });
+    setOccupe(false);
+    if (j && j.ok) { setOuvert(montant === ''); toast(montant === '' ? tr('partenaires.recompense.fermeOk') : tr('partenaires.recompense.ok', { m: eur(j.commissionCentimes) })); recharger(); }
+    else setMsg(tr(j && j.raison === 'montant' ? 'partenaires.recompense.erreur' : 'partenaires.erreur.ecriture'));
+  };
+  return (
+    <div className="vrm-pt-bloc vrm-pt-recompense" data-recompense={ferme ? 'fermee' : String(L.commissionCentimes)}>
+      <div className="vrm-pt-bloc-tete"><span>{tr('partenaires.recompense.titre')}</span><b data-recompense-valeur="">{ferme ? tr('partenaires.recompense.ferme') : tr('partenaires.recompense.valeur', { m: eur(L.commissionCentimes) })}</b></div>
+      {ouvert ? (
+        <form className="vrm-pt-gestes" onSubmit={(e) => { e.preventDefault(); poser(v.trim()); }}>
+          <label className="vrm-pt-champ vrm-pt-recompense-champ">
+            <input className="sb-champ" aria-label={tr('partenaires.recompense.titre')} inputMode="decimal" value={v} maxLength={8} placeholder={tr('partenaires.recompense.exemple')} onChange={(e) => setV(e.target.value.replace(/[^0-9,.\s€]/g, ''))} autoComplete="off" data-champ="recompense"/></label>
+          <button type="submit" className="sb-touche" disabled={occupe || !v.trim()} aria-busy={occupe || undefined} data-recompense-poser="">{tr('partenaires.recompense.poser')}</button>
+          {!ferme ? <button type="button" className="sb-lien" onClick={() => setOuvert(false)}>{tr('partenaires.annuler')}</button> : null}
+        </form>
+      ) : (
+        <div className="vrm-pt-gestes">
+          <button type="button" className="sb-touche" onClick={() => setOuvert(true)} data-recompense-changer="">{tr('partenaires.recompense.changer')}</button>
+          <button type="button" className="sb-lien" disabled={occupe} onClick={() => poser('')} data-recompense-fermer="">{tr('partenaires.recompense.fermer')}</button>
+        </div>
+      )}
+      <small className="vrm-pt-aide">{tr(ferme ? 'partenaires.recompense.aideFerme' : 'partenaires.recompense.aide')}</small>
+      {msg ? <p className="vrm-pt-refus" role="alert" data-recompense-refus="">{msg}</p> : null}
+    </div>
+  );
+}
+
 function Fiche({ p, au, appel, recharger, toast, telecharger, lienNeuf, setLienNeuf }) {
   const c = p.chiffres || {};
   const tot = c.totaux || {};
@@ -135,6 +173,7 @@ function Fiche({ p, au, appel, recharger, toast, telecharger, lienNeuf, setLienN
   return (
     <div className="vrm-pt-fiche" data-partenaire-fiche={p.code}>
       <div className="sb-bande vrm-pt-bande" data-bande="">
+        <span><b data-chiffre="clics" data-n={c.clics ? c.clics.total : ''}>{c.clics ? c.clics.total : '—'}</b><span>{tr('partenaires.bande.clics')}</span></span>
         <span><b data-chiffre="inscrits">{c.inscrits ?? '—'}</b><span>{tr('partenaires.bande.inscrits')}</span></span>
         <span><b data-chiffre="payants">{c.payantsActifs ?? '—'}</b><span>{tr('partenaires.bande.payants')}</span></span>
         <span><b data-chiffre="reste" data-centimes={tot.resteCentimes ?? ''}>{eur(tot.resteCentimes)}</b><span>{tr('partenaires.bande.aVerser')}</span></span>
@@ -233,10 +272,11 @@ export default function Partenaires({ enTete, toast = () => {} }) {
   if (L === null) return <GroupeIos titre={titre} data-partenaires="pas-su"><div className="vrm-pt-vide"><b>{tr('partenaires.pasLu')}</b><span>{tr('partenaires.pasLuDetail')}</span></div></GroupeIos>;
   if (!L.installe) return <GroupeIos titre={titre} data-partenaires="pas-installe"><div className="vrm-pt-vide"><b>{tr('partenaires.pasInstalle')}</b><span>{tr('partenaires.pasInstalleDetail')}</span></div></GroupeIos>;
   const liste = Array.isArray(L.partenaires) ? L.partenaires : [];
-  const pied = tr('partenaires.pied', { m: eur(L.commissionCentimes), j: L.delaiJours });
+  const pied = L.commissionCentimes == null ? tr('partenaires.piedFerme') : tr('partenaires.pied', { m: eur(L.commissionCentimes), j: L.delaiJours });
   return (
     <div className="vrm-pt" data-partenaires="lu" data-partenaires-n={liste.length}>
       <GroupeIos titre={titre} pied={pied}>
+        <Recompense L={L} appel={appel} recharger={lire} toast={toast}/>
         {!liste.length && !nouveau ? <div className="vrm-pt-vide"><b>{tr('partenaires.aucun')}</b></div> : null}
         {liste.map((p) => (
           <div key={p.id} className="vrm-pt-item" data-partenaire={p.code} data-pause={p.pause ? '1' : '0'}>

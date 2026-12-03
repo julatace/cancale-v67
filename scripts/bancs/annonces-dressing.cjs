@@ -25,7 +25,7 @@ const NM = [path.join(RACINE, 'node_modules')].find((p) => fs.existsSync(path.jo
 if (!NM) { console.log('❌ esbuild introuvable (node_modules absent)'); process.exit(1); }
 try { require(path.join(__dirname, '_porte-banc.cjs')); } catch (_) {}
 const { chromium } = require(path.join(NM, 'playwright'));
-const esbuild = require(path.join(NM, 'esbuild'));
+const esbuild = require('./_esbuild-app.cjs')(path.join(NM, 'esbuild'));   // les adresses de public/ (/brands/*) restent externes, la même règle pour tous les bancs
 const PORT = Number(process.env.BANC_PORT) || 4793;
 const PROUVE = process.argv.includes('--prouve');
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-annonces-dressing');
@@ -188,7 +188,7 @@ async function juger(nav, mutant = '') {
     await ctx.close(); }
   // ── Actions : le compte bloqué ne se coche pas ──
   { const { ctx, pg } = await ouvrir(nav, TEL, '?v=tous');
-    await pg.click('[data-eg-actions]'); await pg.waitForSelector('[data-eg-action]'); await pg.click('[data-eg-action]'); await pg.waitForTimeout(400);
+    await pg.click('[data-eg-actions]'); await pg.waitForSelector('[data-eg-action]'); await pg.click((await pg.$('[data-eg-action="recreer"]')) ? '[data-eg-action="recreer"]' : '[data-eg-action]'); await pg.waitForTimeout(400);
     await pg.click('[data-eg-tout]'); await pg.waitForTimeout(200);
     const r = await pg.evaluate(() => ({ coches: [...document.querySelectorAll('[data-eg-coche="1"]')].map((e) => e.getAttribute('data-eg-compte')), n: document.querySelector('[data-eg-lancer]')?.getAttribute('data-eg-n') }));
     dit(r.coches.length > 0 && !r.coches.some((c) => /222/.test(c || '')) && String(r.coches.length) === r.n, `K 390 : « Actions » coche ${r.coches.length} annonces, aucune du compte bloqué`, r);

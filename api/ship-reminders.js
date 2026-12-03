@@ -78,7 +78,11 @@ import { passageTransporteurs, MAX_CRON, BUDGET_CRON_MS, MAX_DEPARTS_CRON } from
 import { passageSauvegarde, stockageSupabase, sourceCle } from './_lib/sauvegarde-quotidienne.js';   // (12 nov., agent2-fiabilite-prod)
 import { accesVendeur } from './_lib/abonnement.js';
 import { passageRelances, configurationRelances, adresseDuCompte } from './_lib/relances-essai.js';
-import { passageRappelsPrelevement } from './_lib/rappel-prelevement.js';   // (16 nov.) abonnement sans surprise : 3 jours avant chaque prélèvement
+import { passageRappelsPrelevement } from './_lib/rappel-prelevement.js';
+// (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (essai J-3/J-1, essai fini, impayé, carte) et « Ta semaine ».
+import { passageCycle } from './_lib/cycle-mails.js';
+import { passageInscrits } from './_lib/inscrits-mails.js';
+import { semaineVendeur, calculerSemaine, ID_CHOIX as ID_CHOIX_SEMAINE_MAIL, ID_ENVOIS as ID_ENVOIS_SEMAINE_MAIL } from './_lib/bilan-semaine-mail.js';   // (16 nov.) abonnement sans surprise : 3 jours avant chaque prélèvement
 import { passageClientsPartis } from './_lib/clients-partis.js';
 import { passageSuppressionsPrevues } from './_lib/suppression-differee.js';   // (13 nov., lot 51) « Supprimer mon compte » : 30 jours de grâce
 // (8 nov.) Le bilan du mois par e-mail, pour qui l'a ACTIVÉ (api/_lib/bilan-mois.js).
@@ -124,6 +128,9 @@ import { modifierNeutre } from './_lib/neutre-cas.js';   // (11 nov., H14) le ba
 import { passageColisFrequent, MAX_LECTURES_VENDEUR, MAX_DEPARTS_VENDEUR, BUDGET_VENDEUR_MS, passageEtiquettes, MAX_PDF_VENDEUR_FREQUENT, BUDGET_ETIQUETTES_MS } from './_lib/colis-frequent.js';
 // (9 nov.) Les sondes de vrm.center/statut et leurs incidents automatiques (api/_lib/statut-sondes.js).
 import { passageSondes } from './_lib/statut-sondes.js';
+// (1er déc.) La sonde des captures : un type de lecture Vinted muet partout, une adresse morte (api/_lib/sonde-captures.js).
+import { passageSondeCaptures, requetesLignes, REQ_REPONSES, REQ_DIAGS, ID_SONDE, NEUTRE as NEUTRE_SONDE } from './_lib/sonde-captures.js';
+import { jourParis as jourParisSonde } from '../src/mesuresTerrain.js';
 import { groupeProduction, SIGNAUX as SIGNAUX_PROD, ECHECS_COLIS, refusEnSerie, purgerErreursAnciennes } from './_lib/alertes-production.js';
 import { pushConfigure } from './_lib/push.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
@@ -874,6 +881,59 @@ async function bilanDuMoisVendeur(maintenant = Date.now(), lireDonnees = lireDon
       de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', ...m }),
   });
 }
+// (1er déc., lot mails-cycle) « CE QUE VRM A FAIT POUR TOI » pendant l'essai : les MÊMES lectures et la MÊME règle
+// que le bilan (`lireDonneesBilan` + `calculerBilan`, miroir de `ventesFaites`), au nom de CE vendeur, sur la période
+// de son essai. Rend { debut, ventes, comptes } ; une lecture ratée ⇒ null (l'e-mail n'a alors pas de chiffres).
+async function chiffresEssai(owner, debut, fin) {
+  if (!/^[0-9a-f-]{36}$/i.test(String(owner || '')) || !Number.isFinite(debut) || !Number.isFinite(fin) || !(debut > 0) || fin <= debut) return null;
+  try {
+    return await contexteVendeur.run({ owner }, async () => {
+      const d = await lireDonneesBilan();
+      if (!d) return null;
+      const b = calculerBilan({ ...d, debut, fin, seuilCapture: fin, maintenant: Date.now() });
+      return { debut, ventes: b.vendu, comptes: Array.isArray(d.comptes) ? d.comptes.length : null };
+    });
+  } catch (_) { return null; }
+}
+// (1er déc., ajout validé par Julien) « Pendant ton absence » (essai inactif 7 jours) : les chiffres de « Ta semaine »
+// (ventes, bénéfice et sa couverture, colis à envoyer et à retirer) sur la période de l'essai, par les MÊMES règles.
+async function semaineEssai(owner, debut, fin) {
+  if (!/^[0-9a-f-]{36}$/i.test(String(owner || '')) || !Number.isFinite(debut) || !(debut > 0) || fin <= debut) return null;
+  try {
+    return await contexteVendeur.run({ owner }, async () => {
+      const d = await lireDonneesBilan();
+      if (!d) return null;
+      const [m, main] = await Promise.all([getRowProjete('main', ['vrm_benefice_jours']), getRowProjete('main', MAIN_RESUME_MOIS)]);
+      const n = colisAExpedier(d);
+      const lundi = new Date(debut).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+      const dimanche = new Date(fin).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+      return calculerSemaine({ d, pub: (m && m.vrm_benefice_jours) || null, main, colis: Number.isInteger(n) ? { n, auMoins: colisManque(txsAExpedier(d)).length > 0 } : null,
+        sem: { lundi, dimanche, debut, fin }, maintenant: Date.now() });
+    });
+  } catch (_) { return null; }
+}
+// (1er déc., lot mails-cycle) « Ta semaine » par e-mail, au nom du vendeur du contexte (le lundi, rattrapage mardi).
+async function semaineMailVendeur(maintenant = Date.now(), lireDonnees = lireDonneesBilan) {
+  const owner = proprietaireCourant();
+  if (!owner) return null;
+  const store = contexteVendeur.getStore && contexteVendeur.getStore();
+  const compteur = store && store.compteurBilan;
+  if (!compteur) return null;
+  const cfg = configurationRelances();
+  return semaineVendeur({
+    owner, maintenant, compteur, config: cfg, service: process.env.SUPABASE_SERVICE_KEY || '',
+    lireChoix: () => getRow(ID_CHOIX_SEMAINE_MAIL), lireEnvois: () => getRow(ID_ENVOIS_SEMAINE_MAIL),
+    ecrireEnvois: (data) => ecrireDedup(ID_ENVOIS_SEMAINE_MAIL, data),
+    lireDonnees,
+    lirePub: async () => { const m = await getRowProjete('main', ['vrm_benefice_jours']); return m === undefined ? undefined : (m && m.vrm_benefice_jours) || null; },
+    lireMain: () => getRowProjete('main', MAIN_RESUME_MOIS),
+    // Les colis à envoyer : la règle du widget et de Colis (la même que la notification du bilan).
+    colis: async () => { const d = await lireDonnees(); const n = colisAExpedier(d); return Number.isInteger(n) ? { n, auMoins: colisManque(txsAExpedier(d)).length > 0 } : null; },
+    adresse: () => adresseDuCompte(owner),
+    envoyer: (m) => envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE,
+      de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', ...m }),
+  });
+}
 // (9 nov. au soir) La passe des étiquettes au nom du vendeur du contexte — le matin ET au passage de 15 min.
 function etiquettesCron({ max, budgetMs }) {
   return passeTransporteursPdf({
@@ -957,6 +1017,9 @@ async function traiterVendeur() {
   let memoBilan = null;
   const lireDonneesUneFois = () => (memoBilan || (memoBilan = lireDonneesBilan()));
   try { bilanMois = await bilanDuMoisVendeur(Date.now(), lireDonneesUneFois); } catch (e) { bilanMois = 'échec : ' + String((e && e.message) || e).slice(0, 120); }
+  // (1er déc., lot mails-cycle) « Ta semaine » par e-mail (lundi, rattrapage mardi) : les mêmes lectures, une fois.
+  let semaineMail = null;
+  try { semaineMail = await semaineMailVendeur(Date.now(), lireDonneesUneFois); } catch (e) { semaineMail = 'échec : ' + String((e && e.message) || e).slice(0, 120); }
   // (15 nov., lot argent-plus) Le bilan de fin de mois en notification (le 1er, rattrapage au 7)
   // et les seuils de l'année (chaque matin) — api/_lib/argent-passes.js. Un échec n'empêche rien.
   let bilanMoisPush = null, seuils = null;
@@ -1027,7 +1090,7 @@ async function traiterVendeur() {
   try { suiviEnvoi = await notifsSuiviEnvoi(); } catch (e) { suiviEnvoi = { fait: false, raison: 'échec : ' + String((e && e.message) || e).slice(0, 120) }; }
   const out = await traiterVendeurApresRelecture();
   const rappels = await rappelsPersoSur();
-  return { ...out, rappels, retoursAchat, colisDanger, suiviEnvoi, ...(bilanMois ? { bilanMois } : {}), ...(bilanMoisPush ? { bilanMoisPush } : {}), seuils, ebayRelu: resumeRelecture(relu), crmEbay, transporteurs: transp, transporteursAnciens, transporteursPdf, purgeBordereaux, controle, veilleChiffres: { envoye: veilleChiffres.envoye, n: veilleChiffres.n || 0, raison: veilleChiffres.raison || null } };
+  return { ...out, rappels, retoursAchat, colisDanger, suiviEnvoi, ...(bilanMois ? { bilanMois } : {}), ...(semaineMail ? { semaineMail } : {}), ...(bilanMoisPush ? { bilanMoisPush } : {}), seuils, ebayRelu: resumeRelecture(relu), crmEbay, transporteurs: transp, transporteursAnciens, transporteursPdf, purgeBordereaux, controle, veilleChiffres: { envoye: veilleChiffres.envoye, n: veilleChiffres.n || 0, raison: veilleChiffres.raison || null } };
 }
 async function traiterVendeurApresRelecture() {
     const today = parisDate(0);
@@ -1786,6 +1849,62 @@ async function sondesStatut(maintenant = Date.now()) {
     alerter: (signaux) => alerterProduction(proprietaire, { signaux }),
   });
 }
+// ── (1er déc.) LA SONDE DES CAPTURES (api/_lib/sonde-captures.js) ────────────
+// Au matin et au soir : la dernière écriture de chaque type de capture sur tous les comptes
+// actifs, les adresses Vinted en 404/410 (`seen_urls`) et les compteurs des navigateurs
+// (`ext_appareil_*.diag`) — projections seules, toutes les pages. Un problème ⇒ le
+// PROPRIÉTAIRE prévenu (journal des alertes, type `captures`) et un e-mail si l'envoi est
+// configuré, une fois par jour et par problème. La ligne d'état est au propriétaire NEUTRE
+// (comparer-et-échanger sur `rev`). `_bancSondeCaptures` : le banc compte les envois et
+// les e-mails sans service (jamais posé en production).
+export const _bancSondeCaptures = { alerter: null, courriel: null };
+async function lireEtatSonde() {
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?owner=eq.${NEUTRE_SONDE}&id=eq.${ID_SONDE}&select=data&limit=1`, { headers: HEADERS });
+    if (!r.ok) return undefined;
+    const j = await r.json().catch(() => undefined);
+    if (!Array.isArray(j)) return undefined;
+    return (j[0] && j[0].data) || null;
+  } catch (_) { return undefined; }
+}
+async function ecrireEtatSonde(precedent, etat) {
+  try {
+    const data = { ...etat, rev: (Number(precedent && precedent.rev) || 0) + 1 };
+    if (precedent) {
+      const filtre = precedent.rev != null && Number.isFinite(Number(precedent.rev)) ? `data->>rev=eq.${Number(precedent.rev)}` : 'data->>rev=is.null';
+      const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?owner=eq.${NEUTRE_SONDE}&id=eq.${ID_SONDE}&${filtre}&select=id`, {
+        method: 'PATCH', headers: { ...HEADERS, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+        body: JSON.stringify({ data, updated_at: new Date().toISOString() }) });
+      if (!r.ok) return false;
+      const j = await r.json().catch(() => null);
+      return Array.isArray(j) && j.length === 1;
+    }
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data`, {
+      method: 'POST', headers: { ...HEADERS, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify([{ owner: NEUTRE_SONDE, id: ID_SONDE, data, updated_at: new Date().toISOString() }]) });
+    return !!(r && r.ok);
+  } catch (_) { return false; }
+}
+async function sondeDesCaptures(maintenant = Date.now()) {
+  const proprietaire = (await proprietaireInstallation()) || '';
+  return passageSondeCaptures({
+    maintenant, jourDe: jourParisSonde,
+    lireLignes: async () => { const parts = await Promise.all(requetesLignes().map((q) => fetchPaginated(q))); return parts.some((p) => !Array.isArray(p)) ? null : parts.flat(); },
+    lireReponses: () => fetchPaginated(REQ_REPONSES),
+    lireDiags: () => fetchPaginated(REQ_DIAGS),
+    lireEtat: lireEtatSonde,
+    ecrireEtat: ecrireEtatSonde,
+    alerter: (signal) => (_bancSondeCaptures.alerter ? _bancSondeCaptures.alerter(signal, proprietaire) : alerterProduction(proprietaire, { signaux: [signal], vidange: false })),
+    courriel: async ({ sujet, texte }) => {
+      if (_bancSondeCaptures.courriel) return _bancSondeCaptures.courriel({ sujet, texte }, proprietaire);
+      const cfg = configurationRelances();
+      if (!cfg.pret || cfg.modeTest || !proprietaire) return null;   // pas configuré : rien (la notification suffit)
+      const adr = await adresseDuCompte(proprietaire);
+      if (!adr || adr.etat !== 'ok' || !adr.email) return null;
+      return envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE, de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: adr.email, sujet, texte });
+    },
+  });
+}
 // (11 nov.) Le journal des alertes de production (api/_lib/alertes-production.js),
 // au PROPRIÉTAIRE seul. `_bancSondes.envoyer` : le banc compte sans service de push.
 function alerterProduction(proprietaire, groupe) {
@@ -2047,6 +2166,9 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // (9 nov.) Les sondes de /statut, aussi au matin et au soir (si GitHub ne passe pas).
     let sondes = null;
     if (!reveil && !horaire) { try { sondes = await sondesStatut(debutCron); } catch (e) { sondes = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    // (1er déc.) La sonde des captures, au matin et au soir (une alerte par jour et par problème au plus).
+    let sondeCaptures = null;
+    if (!reveil && !horaire) { try { sondeCaptures = await sondeDesCaptures(debutCron); } catch (e) { sondeCaptures = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (12 nov., agent2-fiabilite-prod) L'export du jour, au cron du SOIR seulement (le matin est chargé), borné à 90 s.
     let sauvegarde = null;
     if (soir && !horaire) { try { sauvegarde = await sauvegardeDuJour(90000); } catch (e) { sauvegarde = { fait: false, raison: String((e && e.message) || e).slice(0, 200) }; } }
@@ -2055,11 +2177,20 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // (16 nov., lot abonnement-clair) Le rappel 3 jours avant chaque prélèvement (renouvellement, fin d'essai) :
     // date et montant LUS chez Stripe (api/_lib/rappel-prelevement.js) ; sans STRIPE_SECRET_KEY rien ne part (dit).
     let rappelsPrelevement = null;
-    if (!soir && !reveil) { try { rappelsPrelevement = await passageRappelsPrelevement({ jusqua: debutCron + RELANCES_JUSQUA_MS + 30000, pousser: (owner, n) => contexteVendeur.run({ owner }, () => sendPushToAll(n)) }); } catch (e) { rappelsPrelevement = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (!soir && !reveil) { try { rappelsPrelevement = await passageRappelsPrelevement({ jusqua: debutCron + RELANCES_JUSQUA_MS + 30000, pousser: (owner, n) => contexteVendeur.run({ owner }, () => sendPushToAll(n)), chiffres: chiffresEssai }); } catch (e) { rappelsPrelevement = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    // (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (api/_lib/cycle-mails.js) : essai J-3 résilié et
+    // J-1, essai fini J0/J+3/J+10, paiement en attente J+3/J+7, accès en aperçu, carte qui expire, « toujours là ».
+    // Sans STRIPE_SECRET_KEY ni envoi configuré : rien ne part, et la réponse du cron le dit.
+    let cycleMails = null;
+    if (!soir && !reveil) { try { cycleMails = await passageCycle({ jusqua: debutCron + RELANCES_JUSQUA_MS + 60000, chiffres: chiffresEssai, semaineDe: semaineEssai }); } catch (e) { cycleMails = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    // (1er déc., lot mails-neuf) « Inscrit sans abonnement » (api/_lib/inscrits-mails.js) : un compte créé qui n'a
+    // jamais démarré d'essai. ÉTEINT tant que RELANCES_INSCRITS=1 n'est pas posé (choix de Julien).
+    let inscritsMails = null;
+    if (!soir && !reveil && process.env.RELANCES_INSCRITS === '1') { try { inscritsMails = await passageInscrits({ jusqua: debutCron + RELANCES_JUSQUA_MS + 90000, semaineDe: semaineEssai }); } catch (e) { inscritsMails = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (8 nov.) La part du plafond d'e-mails laissée au bilan du mois : 300 par jour
     // pour tout VRM (Brevo gratuit, `VRM_EMAILS_PAR_JOUR`), moins les e-mails de
     // l'essai déjà partis, 150 au plus (api/_lib/bilan-mois.js `partBilan`).
-    const compteurBilan = { reste: !soir && !reveil ? partBilan({ dejaEnvoyes: relances && relances.envoyes }) : 0 };
+    const compteurBilan = { reste: !soir && !reveil ? partBilan({ dejaEnvoyes: ((relances && relances.envoyes) || 0) + ((cycleMails && cycleMails.envoyes) || 0) + ((inscritsMails && inscritsMails.envoyes) || 0) }) : 0 };
     // (8 nov.) L'identité de l'éditeur au pied du bilan (public/legal/editeur.js), lue une fois.
     if (compteurBilan.reste > 0) { try { await lireMentions(); } catch (_) {} }
     // (6 nov., filet 4) La veille des plantages.
@@ -2138,7 +2269,7 @@ async function passageDuCron(req, res, moment, bailEtat) {
     const { bilans, echecs } = lot;
     res.status(echecs ? 500 : 200).json({ ok: !echecs, ...(bailEtat === 'pas-su' ? { bail: 'pas-su' } : {}), ...(soir ? { moment: 'soir', ...(horaire ? { passage: 'heure' } : {}) } : reveil ? { moment: 'reveil' } : {}), vendeurs: owners.length, echecs,
       lot: { traites: lot.traites, dejaFaits: lot.dejaFaits, restants: lot.restants, prioritaires: lot.prioritaires, budgetAtteint: lot.budgetAtteint, reportes: lot.reportes, curseur: lot.curseur },
-      bilans, ...(sondes ? { sondes } : {}), ...(sauvegarde ? { sauvegarde } : {}), ...(relances ? { relances } : {}), ...(rappelsPrelevement ? { rappelsPrelevement } : {}), ...(veille ? { veille } : {}), ...(alertesPlantages ? { alertesPlantages } : {}), ...(purgeErreurs ? { purgeErreurs } : {}), ...(pilotage ? { pilotage } : {}), ...(purgeHtml ? { purgeHtml } : {}), ...(lenteurs ? { lenteurs } : {}), ...(purgeMesures ? { purgeMesures } : {}), ...(clientsPartis ? { clientsPartis } : {}), ...(suppressionsPrevues ? { suppressionsPrevues } : {}), ...(controleInst ? { controleInstallation: controleInst } : {}) });
+      bilans, ...(sondes ? { sondes } : {}), ...(sondeCaptures ? { sondeCaptures: { fait: !!sondeCaptures.fait, problemes: sondeCaptures.problemes || 0, envoye: !!sondeCaptures.envoye, ...(sondeCaptures.raison ? { raison: sondeCaptures.raison } : {}) } } : {}), ...(sauvegarde ? { sauvegarde } : {}), ...(relances ? { relances } : {}), ...(rappelsPrelevement ? { rappelsPrelevement } : {}), ...(cycleMails ? { cycleMails } : {}), ...(inscritsMails ? { inscritsMails } : {}), ...(veille ? { veille } : {}), ...(alertesPlantages ? { alertesPlantages } : {}), ...(purgeErreurs ? { purgeErreurs } : {}), ...(pilotage ? { pilotage } : {}), ...(purgeHtml ? { purgeHtml } : {}), ...(lenteurs ? { lenteurs } : {}), ...(purgeMesures ? { purgeMesures } : {}), ...(clientsPartis ? { clientsPartis } : {}), ...(suppressionsPrevues ? { suppressionsPrevues } : {}), ...(controleInst ? { controleInstallation: controleInst } : {}) });
   } catch (e) {
     // Une tâche planifiée qui répond 200 sur une panne n'apparaît nulle part :
     // le tableau de bord la compte réussie, et les rappels d'expédition
@@ -2149,4 +2280,4 @@ async function passageDuCron(req, res, moment, bailEtat) {
 
 // (8 nov., « à envoyer » prouvé) Pour le banc seulement (scripts/audit-a-envoyer-preuves.cjs) : la
 // composition « à expédier » du soir, du bilan et du matin, exécutée sur une fausse base.
-export const _banc = { txsAExpedier, lireDonneesColis, lireDonneesBilan, bilanDuMoisVendeur, purgeBordereauxDuVendeur };   // (12 nov.) + le bilan du mois (M79, audit-revue-fin)
+export const _banc = { txsAExpedier, lireDonneesColis, lireDonneesBilan, bilanDuMoisVendeur, purgeBordereauxDuVendeur, sondeDesCaptures };   // (12 nov.) + le bilan du mois (M79, audit-revue-fin)

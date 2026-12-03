@@ -22,3 +22,14 @@
   .n-une[data-une-etat="presse"] .n-une-ligne { font-weight: 600; color: var(--n-encre); }
   @media (min-width: 1024px) { .n-une { margin-inline: 8px; width: calc(100% - 16px); padding: 18px 24px; } .n-une-chiffre { font-size: 56px; line-height: 60px; } .n-une-unite { font-size: 28px; line-height: 34px; } }
 }
+
+/* (1er déc., lot debutant-1) LE GESTE DU JOUR en tête : pleine largeur au téléphone, à sa mesure à l'ordinateur ;
+   sa place tenue pendant la lecture (la zone d'un contrôle, 44). */
+.n-geste-jour-place { height: var(--n-cible, 44px); margin: 4px var(--n-marge, 16px) 16px; }
+/* La colonne est `display: contents` au téléphone : la marge se pose sur le bloc du bouton (les 16 px des groupes). */
+[data-tb="geste"] .n-bouton-bloc { display: flex; width: auto; margin: 4px var(--n-marge, 16px) 16px; }
+[data-tb="geste"] .n-bouton { width: 100%; }
+@media (min-width: 900px) {
+  [data-tb="geste"] .n-bouton-bloc { display: inline-flex; align-self: flex-start; }
+  [data-tb="geste"] .n-bouton { width: auto; min-width: 280px; padding-inline: 24px; }
+}

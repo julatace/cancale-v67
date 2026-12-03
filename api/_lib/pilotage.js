@@ -125,6 +125,8 @@ const nomPlan = (price) => {
   const p = objet(price);
   const cle = String(p.lookup_key || '').trim();
   if (cle === 'vrm_mensuel') return 'Mensuel';
+  if (cle === 'vrm_solo_annuel') return 'Solo annuel';   // (1er déc., lot formule-annuelle)
+  if (cle === 'vrm_pro_annuel') return 'Pro annuel';
   return String(p.nickname || cle || 'Sans nom').slice(0, 40);
 };
 const clientDe = (sub) => (typeof sub.customer === 'string' ? sub.customer : (sub.customer && sub.customer.id) || '');
@@ -159,6 +161,70 @@ export function resumerStripe(subs, { exclusClients = new Set(), debutMois = 0 }
     desabonnements: desab,
   };
 }
+
+// (1er déc., lot tableau-entreprise) LES PASSAGES EN PAYANT ET LES DÉPARTS, DATÉS — refaits depuis
+// les abonnements Stripe (la vraie histoire, pas un point noté par jour) :
+//   · passage en payant = la fin de l'essai (`trial_end`) si l'abonnement en avait un, sinon son
+//     début (`start_date`) ; compté seulement s'il a eu lieu ET que l'abonnement était encore là
+//     (un essai résilié avant sa fin n'est PAS un passage) et que le statut a été payé
+//     (actif, impayé, ou parti APRÈS le passage) ;
+//   · départ = un abonnement PAYÉ qui a pris fin (`ended_at`, sinon `canceled_at` d'un statut
+//     `canceled`) — la fin d'un essai jamais payé n'est pas un départ, c'est un essai perdu.
+// Les clients du propriétaire sont écartés ; rien n'est inventé pour un champ absent.
+const sec = (x) => (Number.isFinite(Number(x)) && Number(x) > 0 ? Number(x) * 1000 : null);
+export function datesAbonnement(s) {
+  const debut = sec(s.start_date) ?? sec(s.created);
+  const finEssai = sec(s.trial_end);
+  const fin = sec(s.ended_at) ?? (String(s.status) === 'canceled' ? sec(s.canceled_at) : null);
+  const passage = finEssai != null ? finEssai : debut;
+  return { debut, finEssai, fin, passage };
+}
+export function passagesEtDeparts(subs, { exclusClients = new Set(), maintenant = Date.now(), jours = JOURS_COURBE } = {}) {
+  const passages = [], departs = [];
+  for (const s of Array.isArray(subs) ? subs : []) {
+    if (!s || exclusClients.has(clientDe(s))) continue;
+    const statut = String(s.status || '');
+    const { fin, passage } = datesAbonnement(s);
+    if (passage == null || passage > maintenant) continue;
+    // Parti AVANT (ou au moment de) la fin de l'essai : jamais payé.
+    if (fin != null && fin <= passage) continue;
+    if (!STATUTS_PAYES.has(statut) && statut !== 'canceled' && statut !== 'unpaid') continue;
+    passages.push(passage);
+    if (fin != null && fin <= maintenant) departs.push(fin);
+  }
+  const depuis = (j) => maintenant - j * JOUR_MS;
+  const compte = (liste, j) => liste.filter((t) => t > depuis(j)).length;
+  const parJour = (liste) => {
+    const fin = Date.parse(jourParis(maintenant) + 'T12:00:00Z');
+    const tous = new Map();
+    for (let k = jours - 1; k >= 0; k--) tous.set(new Date(fin - k * JOUR_MS).toISOString().slice(0, 10), 0);
+    for (const t of liste) { const j = jourParis(t); if (tous.has(j)) tous.set(j, tous.get(j) + 1); }
+    return [...tous.entries()].map(([jour, n]) => ({ jour, n }));
+  };
+  return {
+    passages: { j7: compte(passages, 7), j30: compte(passages, 30), total: passages.length, courbe: parJour(passages) },
+    departs: { j7: compte(departs, 7), j30: compte(departs, 30), total: departs.length, courbe: parJour(departs) },
+  };
+}
+
+// (1er déc.) LE REVENU MENSUEL RÉCURRENT SANS STRIPE : les abonnements PAYÉS de la base × le prix
+// RÉEL de leur plan (`prix` : { solo, pro } en centimes, passés par api/compte.js — PRIX_CGV,
+// PRIX_PRO_CGV). Un plan pas su n'est jamais deviné : il est compté à part, et le total se dit
+// « au moins » (§5 : un total partiel ne se présente jamais comme complet). Les comptes vendeurs
+// de plus (Solo) ne sont pas dans la base de façon sûre : hors du total, et dit.
+export function revenusDeLaBase(aboVendeurs, prix) {
+  if (!Array.isArray(aboVendeurs) || !prix || !Number.isFinite(Number(prix.solo)) || !Number.isFinite(Number(prix.pro))) return null;
+  let mensuel = 0, abonnements = 0, sansPlan = 0, modeTest = 0;
+  const parPlan = { solo: 0, pro: 0 };
+  for (const a of aboVendeurs) {
+    if (!STATUTS_PAYES.has(String(a.statut))) continue;
+    if (a.mode_test === true) { modeTest += 1; continue; }   // un abonnement de test n'est pas de l'argent
+    const plan = String(a.plan || '');
+    if (plan === 'solo' || plan === 'pro') { mensuel += Number(prix[plan]); abonnements += 1; parPlan[plan] += 1; } else sansPlan += 1;
+  }
+  return { etat: 'base', mensuelCentimes: Math.round(mensuel), devise: 'eur', abonnements, sansPlan, modeTest, parPlan, auMoins: true };
+}
+
 
 // Le premier jour du mois de Paris (ms UTC de minuit Paris, à l'heure près — assez pour un mois).
 export function debutMoisParis(maintenant) {
@@ -297,12 +363,12 @@ export function courbesHistorique(data, maintenant) {
 
 // ── LE CALCUL ──────────────────────────────────────────────────────────────
 // Tout ce que le tableau montre, pour un propriétaire déjà vérifié.
-export async function calculerPilotage({ proprio, env = process.env, fetcher = fetchAvecDelai, stripeApi = stripeApiReel, stripeBranche = stripePret(), modeTest = stripeModeTest(), maintenant = Date.now(), noter = true } = {}) {
+export async function calculerPilotage({ proprio, env = process.env, fetcher = fetchAvecDelai, stripeApi = stripeApiReel, stripeBranche = stripePret(), modeTest = stripeModeTest(), maintenant = Date.now(), noter = true, prix = null } = {}) {
   const raisons = {};
   const exclus = (id) => !id || id === proprio || id === NEUTRE;
   const pasMoi = `owner=not.in.(${proprio},${NEUTRE})`;
 
-  const [comptes, vus, appareils, abos, essais, notes, sondes, plantages, subs, usageLu] = await Promise.all([
+  const [comptes, vus, appareils, abos, essais, notes, sondes, plantages, subs, usageLu, plans] = await Promise.all([
     lireComptes(env, fetcher),
     lireTout(env, fetcher, `app_data?id=eq.${ID_VU}&${pasMoi}&select=owner,jour:data->>jour`),
     lireTout(env, fetcher, `app_data?id=like.ext_appareil_*&${pasMoi}&select=owner,at:meta->>at`),
@@ -314,6 +380,9 @@ export async function calculerPilotage({ proprio, env = process.env, fetcher = f
     listerPlantagesTerrain({ proprio, env, fetcher }),
     stripeBranche ? lireAbonnementsStripe(stripeApi) : Promise.resolve(undefined),
     lireUsage(env, fetcher, exclus),
+    // (1er déc.) Le plan de chaque abonnement (migration 028), lu À PART : une colonne absente ne doit
+    // pas faire tomber les abonnés — seul le revenu calculé sans Stripe devient « pas su ».
+    lireTout(env, fetcher, `abonnements?select=owner,statut,plan,mode_test`),
   ]);
 
   // Inscrits
@@ -321,7 +390,15 @@ export async function calculerPilotage({ proprio, env = process.env, fetcher = f
   let inscrits = null;
   if (vendeurs) {
     const seuil30 = maintenant - 30 * JOUR_MS;
-    inscrits = { total: vendeurs.length, nouveaux30: vendeurs.filter((c) => c.cree != null && c.cree >= seuil30).length, courbe: courbeInscrits(vendeurs, maintenant) };
+    // (1er déc.) Aujourd'hui (jour de Paris), 7 jours, 30 jours.
+    const aujourd = jourParis(maintenant);
+    inscrits = {
+      total: vendeurs.length,
+      aujourdhui: vendeurs.filter((c) => c.cree != null && jourParis(c.cree) === aujourd).length,
+      j7: vendeurs.filter((c) => c.cree != null && c.cree >= maintenant - 7 * JOUR_MS).length,
+      nouveaux30: vendeurs.filter((c) => c.cree != null && c.cree >= seuil30).length,
+      courbe: courbeInscrits(vendeurs, maintenant),
+    };
   } else raisons.inscrits = 'comptes-illisibles';
 
   // Actifs : il faut les trois signes, sinon « pas su » (un signe manquant ferait un chiffre trop bas).
@@ -350,20 +427,27 @@ export async function calculerPilotage({ proprio, env = process.env, fetcher = f
       const statutDe = new Map(aboVendeurs.map((a) => [String(a.owner).toLowerCase(), String(a.statut)]));
       let finis = 0, convertis = 0;
       for (const id of essayeurs) { if (enEssai.has(id)) continue; finis += 1; if (STATUTS_PAYES.has(statutDe.get(id))) convertis += 1; }
-      essaisBloc = { enCours: enEssai.size, finis, convertis };
+      // (1er déc.) Le taux de conversion essai → payant : sur les essais FINIS seulement (un essai en
+      // cours n'a pas encore choisi) ; aucun essai fini ⇒ « pas su » (null), jamais 0 %.
+      essaisBloc = { enCours: enEssai.size, finis, convertis, taux: finis ? Math.round((convertis / finis) * 1000) / 10 : null };
     } else raisons.essais = 'base';
   } else { raisons.abonnes = 'base'; raisons.essais = 'base'; }
 
   // Revenus (Stripe seul) et désabonnements du mois
   const debutMois = debutMoisParis(maintenant);
-  let revenus, desabonnements = null;
+  let revenus, desabonnements = null, mouvements = null;
+  // Sans Stripe lisible : le revenu calculé sur la base `abonnements` et les prix réels du code.
+  const plansVendeurs = plans ? plans.filter((a) => !exclus(String(a.owner || '').toLowerCase())) : null;
+  const deLaBase = (pourquoi) => { const b = revenusDeLaBase(plansVendeurs, prix); return b ? { ...b, pourquoi } : { etat: pourquoi === 'stripe-absent' ? 'stripe-absent' : 'pas-su' }; };
   if (!stripeBranche) {
-    revenus = { etat: 'stripe-absent' };
+    revenus = deLaBase('stripe-absent');
+    raisons.mouvements = 'stripe-absent';
     if (aboVendeurs) desabonnements = { n: aboVendeurs.filter((a) => a.statut === 'canceled' && (ms(a.maj) || 0) >= debutMois).length, source: 'base' };
     else raisons.desabonnements = 'base';
   } else if (!subs || !abos) {
-    revenus = { etat: 'pas-su' };
+    revenus = !subs && abos ? deLaBase('stripe-muet') : { etat: 'pas-su' };
     raisons.revenus = !subs ? 'stripe-muet' : 'base';
+    raisons.mouvements = !subs ? 'stripe-muet' : 'base';
     if (aboVendeurs) desabonnements = { n: aboVendeurs.filter((a) => a.statut === 'canceled' && (ms(a.maj) || 0) >= debutMois).length, source: 'base' };
     else raisons.desabonnements = 'base';
   } else {
@@ -371,6 +455,7 @@ export async function calculerPilotage({ proprio, env = process.env, fetcher = f
     const exclusClients = new Set(abos.filter((a) => exclus(String(a.owner || '').toLowerCase())).map((a) => a.client_stripe).filter(Boolean));
     const r = resumerStripe(subs, { exclusClients, debutMois });
     revenus = { ...r.revenus, modeTest: !!modeTest };
+    mouvements = passagesEtDeparts(subs, { exclusClients, maintenant });
     if (abonnes) abonnes.parPlan = r.parPlan;
     desabonnements = { n: r.desabonnements, source: 'stripe' };
   }
@@ -404,7 +489,7 @@ export async function calculerPilotage({ proprio, env = process.env, fetcher = f
     actifs7: actifs ? actifs.j7 : null,
     actifs30: actifs ? actifs.j30 : null,
     abonnes: abonnes ? abonnes.total : null,
-    mensuelCentimes: revenus && revenus.etat === 'ok' ? revenus.mensuelCentimes : null,
+    mensuelCentimes: revenus && revenus.etat === 'ok' ? revenus.mensuelCentimes : null,   // la courbe ne note que Stripe (un « au moins » de la base ne se mélange pas)
   };
   let historique = null;
   if (noter) {
@@ -415,18 +500,18 @@ export async function calculerPilotage({ proprio, env = process.env, fetcher = f
     if (avant === undefined) raisons.historique = 'base'; else historique = courbesHistorique(avant, maintenant);
   }
 
-  return { ok: true, at: new Date(maintenant).toISOString(), inscrits, actifs, essais: essaisBloc, abonnes, revenus, desabonnements, incidents, plantages: plantagesBloc, usage, satisfaction, historique, point, raisons };
+  return { ok: true, at: new Date(maintenant).toISOString(), inscrits, actifs, essais: essaisBloc, abonnes, revenus, desabonnements, mouvements, incidents, plantages: plantagesBloc, usage, satisfaction, historique, point, raisons };
 }
 
 // ── LA ROUTE ───────────────────────────────────────────────────────────────
 // `utilisateur` : déjà VÉRIFIÉ par Supabase (vendeurExige). Rend { code, corps }.
-export async function routePilotage({ utilisateur, env = process.env, fetcher = fetchAvecDelai, stripeApi, stripeBranche, modeTest, maintenant = Date.now() }) {
+export async function routePilotage({ utilisateur, env = process.env, fetcher = fetchAvecDelai, stripeApi, stripeBranche, modeTest, maintenant = Date.now(), prix = null }) {
   if (!utilisateur || !UUID.test(String(utilisateur.id || ''))) return { code: 401, corps: { ok: false, raison: 'session' } };
   if (!cfg(env).service) return { code: 503, corps: { ok: false, raison: 'non-configure' } };
   const proprio = await proprietaireInstallation({ env, fetcher });
   if (!proprio) return { code: 503, corps: { ok: false, raison: 'proprietaire-inconnu' } };
   if (String(utilisateur.id).toLowerCase() !== proprio) return { code: 403, corps: { ok: false, raison: 'proprietaire' } };
-  const opts = { proprio, env, fetcher, maintenant };
+  const opts = { proprio, env, fetcher, maintenant, prix };
   if (stripeApi) opts.stripeApi = stripeApi;
   if (stripeBranche !== undefined) opts.stripeBranche = stripeBranche;
   if (modeTest !== undefined) opts.modeTest = modeTest;
