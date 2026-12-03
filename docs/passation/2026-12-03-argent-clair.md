@@ -57,3 +57,23 @@ Porte-monnaie → Historique).
 
 ## Geste de Julien
 Aucun pour l'écran. Pour que novembre soit complet : garder vinted.fr ouvert sur le grand compte (dates de versement).
+
+## Suite du 3 déc. — « Déclarer » (Julien, capture à 1512 : « améliore ça c'est moche », puis « simple, minimaliste, beau ; les couleurs sont bien »)
+- **En tête de « Déclarer »** : le même bloc (`ArgentDeclarationBloc`, `avecDetail={false}`) : « Novembre 2026 · Reçu · à déclarer
+  avant le 31 déc. » (micro au rythme MENSUEL enregistré seulement : `limiteDeclaration` ; trimestriel ou pas choisi ⇒ rien
+  deviné), le montant, « Copier » (lien), « J'ai déclaré » (le SEUL bouton plein), et UNE ligne calme pour le mois en retard le
+  plus récent (« Octobre : pas encore noté déclaré › », le choisit). Puis le graphique reçu / vendu.
+- **Clôturer 2026** (`src/ClotureVue.jsx`, `src/styles-cloture-annee.css`) : plus de pastilles d'état (un point d'encre pour
+  « à faire », le mot reste pour le lecteur d'écran) ; les verbes sont des liens d'encre (plus de contour) ; « Saisir tes prix
+  d'achat » = une ligne calme (règle 10), sans gros chiffre ; la couverture du CA en UNE ligne (« 845 ventes pas encore datées
+  · 59 ventes au montant illisible ») ; « année pas finie » sous « Pourquoi ? » ; le reste de l'année versé sans mois connu dit
+  à côté du total (« dont 37 507 € versés sans mois connu ») : le total et les mois ne se contredisent plus ; plus de barres
+  avec 12 valeurs entassées (les douze mois sous « Voir les 12 mois ») ; « Impôt sur le revenu » dit la CASE (« case 5TA ·
+  Reporte ton chiffre d'affaires 2026 »), plus le montant répété.
+- « Prochaine déclaration » (`PrevisionUrssafCarte`) reste en dessous, son « J'ai déclaré » passe en bouton teinté.
+- Graphique : une colonne par mois, 1/12 de la largeur (la règle commune « 44 px de large » poussait les douze mois hors
+  du graphique à 390 px ; la cible reste haute de la piste entière).
+- Preuves : `audit-cloture-simple` (+4 contrôles, rouges sur `origin/main` : décembre « — », aucune valeur entassée, montant
+  pas deux fois, couverture en une ligne) ; banc `argent-clair` (+ D : « Déclarer » s'ouvre sur le chiffre, aucune pastille ni
+  bouton à contour dans la clôture, un bouton plein, pas deux fois le même montant, date limite dite ; G : les douze mois en
+  une rangée dans le graphique).

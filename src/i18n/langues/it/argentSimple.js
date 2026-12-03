@@ -90,5 +90,7 @@ export default {
   "ard.feuilleSansDate": "Senza data di accredito",
   "ard.feuillePhrase": "Vendute prima della fine di {mois}, non ancora datate.",
   "ard.feuillePourquoi": "Vinted non ha ancora dato la loro data di accredito. Tieni vinted.fr aperto: l'estensione la legge vendita per vendita. Aprire una volta il portafoglio Vinted (Cronologia) aiuta. Finché non sono datate, non contano in nessun mese.",
-  "ard.vendueLe": "venduta il {date}"
+  "ard.vendueLe": "venduta il {date}",
+  "ard.libAvant": "Ricevuto · da dichiarare entro il {date}",
+  "ard.retard": "{mois}: non ancora segnato come dichiarato"
 };

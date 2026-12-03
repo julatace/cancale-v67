@@ -90,5 +90,7 @@ export default {
   "ard.feuilleSansDate": "Sans date de versement",
   "ard.feuillePhrase": "Vendues avant fin {mois}, pas encore datées.",
   "ard.feuillePourquoi": "Vinted n'a pas encore donné leur date de versement. Garde vinted.fr ouvert : l'extension la relève vente par vente. Ouvrir une fois ton porte-monnaie Vinted (Historique) aide aussi. Tant qu'elles ne sont pas datées, elles ne sont comptées dans aucun mois.",
-  "ard.vendueLe": "vendue le {date}"
+  "ard.vendueLe": "vendue le {date}",
+  "ard.libAvant": "Reçu · à déclarer avant le {date}",
+  "ard.retard": "{mois} : pas encore noté déclaré"
 };

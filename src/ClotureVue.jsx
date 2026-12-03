@@ -12,8 +12,8 @@
 //   · chaque étape : une icône, un titre court, UN chiffre, une étiquette d'état (vert =
 //     fait, gris = attente ou pas su, « à faire » = gras + accent ; jamais orange ni rouge),
 //     un bouton verbe ; tout le détail sous « Pourquoi ? », replié ;
-//   · le CA : douze barres datées au VERSEMENT, « au moins » et la couverture nommée À CÔTÉ
-//     du chiffre (§5) ; un mois pas lu reste « — », jamais une barre à 0.
+//   · le CA : « au moins » et la couverture nommée À CÔTÉ du chiffre, en UNE ligne (§5) ; le reste
+//     de l'année versé sans mois connu dit à côté ; les douze mois sous « Voir les 12 mois » (3 déc.).
 // ══════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, date as dateLangue } from './i18n/index.js';
@@ -82,8 +82,9 @@ export function contenu(e, K) {
       return { ...vide, chiffre: tr('clo.ventes', { n: e.n }), sous: tr('clo.adaterSous'), pourquoi: pq };
     }
     case 'prix':
+      // (3 déc., argent-clair — règle 10 : pas de carte de reproche) une ligne calme, sans gros chiffre.
       return e.n > 0
-        ? { ...vide, chiffre: tr('clo.ventes', { n: e.n }), sous: `${tr('clo.prixManque')} · ${tr('clo.prixSous', { sur: e.sur, annee })}`, pourquoi: [tr('clo.prixPourquoi')] }
+        ? { ...vide, sous: `${tr('clo.ventes', { n: e.n })} ${tr('clo.prixManque')} · ${tr('clo.prixSous', { sur: e.sur, annee })}`, pourquoi: [tr('clo.prixPourquoi')] }
         : { ...vide, chiffre: tr('clo.ventes', { n: e.sur }), sous: tr('clo.prixToutes', { annee }) };
     case 'inventaire': {
       const val = valInventaire(e);
@@ -103,12 +104,14 @@ export function contenu(e, K) {
       if (m.nonComptees > 0) couv.push(tr('clo.caNonComptees', { n: m.nonComptees }));
       if (Array.isArray(m.pasLus) && m.pasLus.length) couv.push(tr('clo.caPasLus', { sites: m.pasLus.join(', ') }));
       if (m.illisibles > 0) couv.push(tr('clo.caIllisibles', { n: m.illisibles }));
-      if (e.avantFin) couv.push(tr('clo.caAvantFin'));
+      const pqFin = e.avantFin ? [tr('clo.caAvantFin')] : [];
       // Une publication d'avant `manques` : les phrases du propriétaire, telles quelles.
       if (!e.manques && Array.isArray(e.raisons)) couv.push(...e.raisons);
-      const pq = [tr('clo.caPourquoi')];
-      if (e.aDaterSur && e.aDaterSur.ca > 0) pq.push(tr('clo.caDont', { montant: eur(e.aDaterSur.ca), annee }));
-      return { ...vide, chiffre: e.partiel ? tr('clo.caAuMoins', { montant: eur(e.ca) }) : eur(e.ca), couv, pourquoi: pq };
+      const pq = [tr('clo.caPourquoi'), ...pqFin];
+      // (3 déc.) Le chiffre de l'année = les mois + les ventes de l'année versées sans mois connu : dit À CÔTÉ, en une ligne,
+      // pour que le total et les mois ne se contredisent jamais.
+      const sous = e.aDaterSur && e.aDaterSur.ca > 0 ? tr('clo.caSansMois', { montant: eur(e.aDaterSur.ca) }) : '';
+      return { ...vide, chiffre: e.partiel ? tr('clo.caAuMoins', { montant: eur(e.ca) }) : eur(e.ca), sous, couv, pourquoi: pq };
     }
     case 'urssaf': {
       const sous = tr(e.freq === 'mensuel' ? 'clo.urssafSousMois' : 'clo.urssafSousTrim');
@@ -116,11 +119,11 @@ export function contenu(e, K) {
       return { ...vide, chiffre: `${e.faites}/${e.sur}`, sous, couv, pourquoi: [tr('clo.urssafPourquoi')] };
     }
     case 'revenus': {
-      const chiffre = e.partiel ? tr('clo.caAuMoins', { montant: eur(e.ca) }) : eur(e.ca);
+      // (3 déc.) Le même montant ne s'écrit pas deux fois : la case, et « reporte ton chiffre d'affaires ».
       const source = [tr('clo.revSource', NOTICE_LUE)];
       if (e.aReverifier) source.push(tr('clo.revReverifier', { annee }));
-      if (e.raison === 'liberatoire') return { ...vide, chiffre, sous: tr('clo.revLib'), pourquoi: [tr('clo.revLibPourquoi')], source };
-      return { ...vide, chiffre, sous: tr('clo.revCase', { cases: (e.cases || []).join(', ') }), source };
+      if (e.raison === 'liberatoire') return { ...vide, chiffre: tr('clo.revLib'), pourquoi: [tr('clo.revLibPourquoi')], source };
+      return { ...vide, chiffre: tr('clo.revCase', { cases: (e.cases || []).join(', ') }), sous: tr('clo.revReporte', { annee }), source };
     }
     case 'seuils': {
       const morceaux = [];
@@ -155,36 +158,16 @@ function AnneauCloture({ faites, sur }) {
   );
 }
 
-// Douze barres, datées au versement. Un mois pas lu : pointillé et « — », jamais 0.
-function GrapheMois({ mois, annee }) {
-  const sus = mois.filter((m) => m.ca != null).map((m) => m.ca);
-  const max = sus.length ? Math.max(...sus) : 0;
-  const iMax = max > 0 ? mois.findIndex((m) => m.ca === max) : -1;
-  const nomMois = (i, f) => dateLangue(new Date(Number(annee), i, 1), { month: f });
-  const lib = (m, i) => (m.ca == null ? tr('clo.caMoisPasLu', { mois: nomMois(i, 'long') }) : tr('clo.caMoisVal', { mois: nomMois(i, 'long'), montant: eur(m.ca) }));
+// (3 déc., argent-clair) Les douze mois de l'année, datés au versement : une liste repliée (le graphique « Reçu et vendu »
+// est en tête de l'écran ; pas deux graphiques). Un mois pas lu : « — », jamais 0.
+function DouzeMoisCloture({ mois, annee }) {
+  const nomMois = (i) => dateLangue(new Date(Number(annee), i, 1), { month: 'long' });
   return (
-    <div className="vrm-cl-ca">
-      <div className="vrm-cl-graphe" role="img" aria-label={`${tr('clo.caGraphe', { annee })} — ${mois.map(lib).join(' · ')}`} data-cloture-mois="">
-        {mois.map((m, i) => {
-          const h = m.ca == null ? 0 : max > 0 ? Math.max(2, Math.round((m.ca / max) * 100)) : 2;
-          return (
-            <div key={m.ym} className="vrm-cl-col" data-cloture-ym={m.ym} data-cts={m.ca == null ? '' : String(Math.round(m.ca * 100))} data-max={i === iMax ? '' : undefined} aria-hidden="true">
-              <span className="vrm-cl-val">{m.ca == null ? '\u00a0' : eur(m.ca)}</span>
-              <span className={'vrm-cl-piste' + (m.ca == null ? ' is-passu' : '')}>
-                {m.ca == null ? <span className="vrm-cl-tiret">—</span> : <span className="vrm-cl-barre" style={{ height: h + '%' }}/>}
-              </span>
-              <span className="vrm-cl-mois"><span className="vrm-cl-mois-court">{nomMois(i, 'short')}</span><span className="vrm-cl-mois-lettre">{nomMois(i, 'narrow')}</span></span>
-            </div>
-          );
-        })}
-      </div>
-      {iMax >= 0 ? <p className="vrm-cl-meilleur">{tr('clo.caMeilleur', { mois: nomMois(iMax, 'long'), montant: eur(max) })}</p> : null}
-      <Pourquoi libelle={tr('clo.caDouzeMois')} attrs={{ 'data-cloture-douze': '' }}>
-        <ol className="vrm-cl-douze">
-          {mois.map((m, i) => <li key={m.ym}><span>{nomMois(i, 'long')}</span><b>{m.ca == null ? '—' : eur(m.ca)}</b></li>)}
-        </ol>
-      </Pourquoi>
-    </div>
+    <Pourquoi libelle={tr('clo.caDouzeMois')} attrs={{ 'data-cloture-douze': '' }}>
+      <ol className="vrm-cl-douze" data-cloture-mois="" aria-label={tr('clo.caGraphe', { annee })}>
+        {mois.map((m, i) => <li key={m.ym} data-cloture-ym={m.ym} data-cts={m.ca == null ? '' : String(Math.round(m.ca * 100))}><span>{nomMois(i)}</span><b>{m.ca == null ? '—' : eur(m.ca)}</b></li>)}
+      </ol>
+    </Pourquoi>
   );
 }
 
@@ -203,16 +186,17 @@ function Etape({ e, K, portes, Icon }) {
         <div className="vrm-cl-corps">
           <div className="vrm-cl-haut">
             <h5 className="vrm-cl-nom">{nom}</h5>
-            {et ? <span className="vrm-cl-etiquette" data-ton={et[0]}>{tr(et[1])}</span> : null}
+            {/* (3 déc.) L'état : un point (à faire) et un texte pour le lecteur d'écran — plus de pastille. */}
+            {et ? <span className="vrm-cl-etiquette" data-ton={et[0]}><span className="vrm-cl-diode" aria-hidden="true"/><span className="vrm-cl-etat-txt">{tr(et[1])}</span></span> : null}
           </div>
           {C.chiffre != null ? <p className="vrm-cl-chiffre" data-cloture-chiffre="">{C.chiffre}</p> : null}
           {C.sous ? <p className="vrm-cl-sous">{C.sous}</p> : null}
-          {C.couv && C.couv.length ? <ul className="vrm-cl-couv" data-cloture-couverture="">{C.couv.map((x) => <li key={x}>{x}</li>)}</ul> : null}
+          {C.couv && C.couv.length ? <p className="vrm-cl-couv" data-cloture-couverture="">{C.couv.join(' · ')}</p> : null}
         </div>
         {action ? <button type="button" className="vrm-cl-verbe" data-cloture-porte={e.cle} aria-label={tr('clo.etapeAria', { nom, etat: tr(VERBES[e.cle]) })}
           onClick={() => portes[e.cle](K.annee)}>{tr(VERBES[e.cle])}</button> : null}
       </div>
-      {e.cle === 'ca' && Array.isArray(e.mois) && e.etat !== 'passu' ? <GrapheMois mois={e.mois} annee={String(K.annee)}/> : null}
+      {e.cle === 'ca' && Array.isArray(e.mois) && e.etat !== 'passu' ? <div className="vrm-cl-ca"><DouzeMoisCloture mois={e.mois} annee={String(K.annee)}/></div> : null}
       {pq.length || C.source ? (
         <Pourquoi attrs={{ 'data-cloture-pourquoi': e.cle, 'aria-label': etatAria ? tr('clo.etapeAria', { nom, etat: etatAria }) : undefined }}>
           {pq.map((x) => <p key={x}>{x}</p>)}

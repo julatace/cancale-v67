@@ -143,5 +143,7 @@ export default {
   },
   "clo.confNet": "VRM stores the closed year; nothing else changes.",
   "clo.annuler": "Cancel",
-  "clo.etapeAria": "{nom}: {etat}"
+  "clo.etapeAria": "{nom}: {etat}",
+  "clo.caSansMois": "incl. {montant} paid out in an unknown month",
+  "clo.revReporte": "Copy your {annee} turnover"
 };

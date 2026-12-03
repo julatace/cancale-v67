@@ -19,8 +19,11 @@ const nomLong = (ym, avecAn = true) => { const [y, m] = String(ym).split('-').ma
 const jour = (t) => (t == null ? '' : new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }));
 
 // Le graphique : douze groupes de deux barres (Reçu, Vendu), une seule échelle, la base à zéro.
-function DouzeMois({ serie, choisi, onChoisir, montant }) {
+function DouzeMois({ serie, choisi, onChoisir, montant, uid, titreId }) {
   const [survol, setSurvol] = React.useState(null);
+  // Une colonne par mois : la règle commune « un bouton nommé fait 44 px de large » (en !important ailleurs) ne doit pas
+  // pousser douze colonnes hors du graphique à 390 px ; la cible reste haute de 44 px au moins (la piste entière).
+  const colonne = (i) => (el) => { if (!el) return; const w = `${100 / serie.length}%`; el.style.setProperty('min-width', '0', 'important'); el.style.setProperty('width', w, 'important'); el.style.setProperty('left', `${(i * 100) / serie.length}%`, 'important'); };
   const W = 336, H = 168, BAS = 148, HAUT = 14, G = W / serie.length, LB = Math.min(10, (G - 6) / 2);
   const vals = serie.flatMap((m) => [m.recu && m.recu.valeur, m.vendu && m.vendu.valeur]).filter((v) => v != null && v > 0);
   const max = vals.length ? Math.max(...vals) : 0;
@@ -44,7 +47,7 @@ function DouzeMois({ serie, choisi, onChoisir, montant }) {
       </p>
       <svg className="n-ard-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={tr('ard.graphe')} preserveAspectRatio="none">
         <defs>
-          <pattern id="n-ard-hachure" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <pattern id={`${uid}-hachure`} width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <rect width="4" height="4" className="n-ard-hach-fond"/><rect width="1.6" height="4" className="n-ard-hach-trait"/>
           </pattern>
         </defs>
@@ -56,7 +59,7 @@ function DouzeMois({ serie, choisi, onChoisir, montant }) {
             if (!x || x.valeur == null) return <rect key={cle} x={x0 + dx} y={BAS - 1.5} width={LB} height="1.5" rx="0.75" className="n-ard-vide"/>;
             const yy = y(x.valeur), h = Math.max(2, BAS - yy);
             return <rect key={cle} x={x0 + dx} y={BAS - h} width={LB} height={h} rx="2" data-ard-serie={s} data-ard-partiel={x.partiel ? '1' : undefined}
-              fill={x.partiel && s === 'recu' ? 'url(#n-ard-hachure)' : undefined}/>;
+              style={x.partiel && s === 'recu' ? { fill: `url(#${uid}-hachure)` } : undefined}/>;
           };
           return (
             <g key={m.ym} data-ard-groupe={m.ym} data-choisi={m.ym === choisi ? '1' : undefined}>
@@ -68,9 +71,9 @@ function DouzeMois({ serie, choisi, onChoisir, montant }) {
         })}
       </svg>
       {/* Les cibles au doigt : une colonne par mois, 44 px de haut au moins, posée sur le graphique. */}
-      <div className="n-ard-cibles" style={{ '--ard-n': serie.length }}>
-        {serie.map((m) => (
-          <button key={m.ym} type="button" className="n-ard-cible" data-ard-mois-bouton={m.ym} aria-pressed={m.ym === choisi}
+      <div className="n-ard-cibles" role="group" aria-labelledby={titreId}>
+        {serie.map((m, i) => (
+          <button key={m.ym} type="button" className="n-ard-cible" ref={colonne(i)} style={{ position: 'absolute', top: 0, bottom: 0, left: `${(i * 100) / serie.length}%`, width: `${100 / serie.length}%`, minWidth: 0, padding: '0 0 4px' }} data-ard-mois-bouton={m.ym} aria-pressed={m.ym === choisi}
             aria-label={`${nomLong(m.ym)} · ${tr('ard.recu')} ${txt(m.recu)} · ${tr('ard.vendu')} ${txt(m.vendu)}`}
             onMouseEnter={() => setSurvol(m.ym)} onMouseLeave={() => setSurvol(null)} onFocus={() => setSurvol(m.ym)} onBlur={() => setSurvol(null)}
             onClick={() => onChoisir(m.ym)}>
@@ -89,7 +92,8 @@ function DouzeMois({ serie, choisi, onChoisir, montant }) {
 }
 
 export default function ArgentDeclaration({ micro = false, chiffre, serie, choisi, choix, onChoisir, montant, onCopier = null, onDeclarer = null,
-  sansDate = null, versements = null, cotisations = null, taux = null, onOuvrirVentes = null }) {
+  sansDate = null, versements = null, cotisations = null, taux = null, onOuvrirVentes = null, limite = null, retard = null, avecDetail = true }) {
+  const uid = 'n-ard' + React.useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const [feuille, setFeuille] = React.useState(false);
   const [tout, setTout] = React.useState(false);
   const i = choix.indexOf(choisi);
@@ -124,7 +128,7 @@ export default function ArgentDeclaration({ micro = false, chiffre, serie, chois
           <span className="n-ard-mois-nom" data-ard-mois-nom="">{nomLong(choisi)}</span>
           <button type="button" className="n-ard-fleche" aria-label={tr('ard.moisSuiv')} data-ard-suiv="" disabled={i < 0 || i >= choix.length - 1} onClick={() => i < choix.length - 1 && onChoisir(choix[i + 1])}><span aria-hidden="true">›</span></button>
         </div>
-        <p className="n-ard-lib">{micro ? tr('ard.lib') : tr('ard.libRecu')}</p>
+        <p className="n-ard-lib" data-ard-limite={limite && peutDeclarer ? String(limite) : undefined}>{limite && peutDeclarer ? tr('ard.libAvant', { date: jour(limite) }) : micro ? tr('ard.lib') : tr('ard.libRecu')}</p>
         <p className="n-ard-chiffre" data-ard-chiffre="" data-n-vide={valeur == null ? '1' : undefined} aria-busy={enLecture ? 'true' : undefined}>
           {enLecture ? <span className="n-ard-squelette" aria-hidden="true"/> : valeur == null ? TIRET : <>
             {C.partiel ? <span className="n-ard-moins">{tr('journee.moins')}</span> : null}
@@ -135,9 +139,13 @@ export default function ArgentDeclaration({ micro = false, chiffre, serie, chois
           : <p className="n-ard-ligne" data-ard-ligne={ligne.cle}>{ligne.texte}</p>) : null}
         {peutCopier || peutDeclarer ? (
           <div className="n-ard-gestes">
-            {peutCopier ? <Bouton variante="teinte" onClick={onCopier} attrs={{ 'data-ard-copier': cents(valeur) }}>{tr('ard.copier')}</Bouton> : null}
+            {peutCopier ? <Bouton variante="texte" onClick={onCopier} attrs={{ 'data-ard-copier': cents(valeur) }}>{tr('ard.copier')}</Bouton> : null}
             {peutDeclarer ? <Bouton variante="plein" onClick={() => onDeclarer(choisi)} attrs={{ 'data-ard-jai-declare': choisi }}>{tr('ard.jaiDeclare')}</Bouton> : null}
           </div>
+        ) : null}
+        {retard && retard !== choisi ? (
+          <button type="button" className="n-ard-ligne n-ard-ligne-touche n-ard-retard" data-ard-retard={retard} onClick={() => onChoisir(retard)}>
+            <span>{tr('ard.retard', { mois: nomLong(retard, false) })}</span><span className="n-ard-chev" aria-hidden="true">›</span></button>
         ) : null}
         <Pourquoi libelle={tr('ard.pourquoi')} attrs={{ 'data-ard-pourquoi': '' }}>
           <p>{tr('ard.pq1')}</p>
@@ -148,16 +156,16 @@ export default function ArgentDeclaration({ micro = false, chiffre, serie, chois
       </div>
 
       {/* 2. DOUZE MOIS : REÇU ET VENDU */}
-      <section className="n-ard-bloc" aria-labelledby="n-ard-t-graphe">
-        <h2 className="n-ard-titre" id="n-ard-t-graphe">{tr('ard.graphe')}</h2>
+      <section className="n-ard-bloc" aria-labelledby={`${uid}-graphe`}>
+        <h2 className="n-ard-titre" id={`${uid}-graphe`}>{tr('ard.graphe')}</h2>
         <div className="n-ard-carte">
-          {serie ? <DouzeMois serie={serie} choisi={choisi} onChoisir={onChoisir} montant={montant}/> : <div className="n-ard-graphe-attente" aria-busy="true"/>}
+          {serie ? <DouzeMois serie={serie} choisi={choisi} onChoisir={onChoisir} montant={montant} uid={uid} titreId={`${uid}-graphe`}/> : <div className="n-ard-graphe-attente" aria-busy="true"/>}
         </div>
       </section>
 
-      {/* 3. LE DÉTAIL DU MOIS */}
-      <section className="n-ard-bloc" aria-labelledby="n-ard-t-detail" data-ard-detail={choisi}>
-        <h2 className="n-ard-titre" id="n-ard-t-detail">{tr('ard.detail', { mois: moisNom })}</h2>
+      {/* 3. LE DÉTAIL DU MOIS (pas dans « Déclarer » : la liste de la clôture suit) */}
+      {avecDetail ? <section className="n-ard-bloc" aria-labelledby={`${uid}-detail`} data-ard-detail={choisi}>
+        <h2 className="n-ard-titre" id={`${uid}-detail`}>{tr('ard.detail', { mois: moisNom })}</h2>
         <div className="n-ard-carte">
           <div className="n-ard-rangee" data-ard-rangee="recu"><span>{tr('ard.recu')}</span><b>{M && M.recu ? (M.recu.valeur == null ? TIRET : (M.recu.partiel ? tr('journee.moins') + ' ' : '') + montant(M.recu.valeur)) : TIRET}</b></div>
           <div className="n-ard-rangee" data-ard-rangee="vendu"><span>{tr('ard.vendu')}{M && M.vendu && M.vendu.n != null ? <small>{tr('ard.nVentes', { n: M.vendu.n })}</small> : null}</span><b>{M && M.vendu ? (M.vendu.valeur == null ? TIRET : (M.vendu.partiel ? tr('journee.moins') + ' ' : '') + montant(M.vendu.valeur)) : TIRET}</b></div>
@@ -176,7 +184,7 @@ export default function ArgentDeclaration({ micro = false, chiffre, serie, chois
           </ul>
           {!tout && lignesV.length > MONTRES ? <button type="button" className="n-ard-plus" data-ard-voir-tout="" onClick={() => setTout(true)}>{tr('ard.voirTout', { n: lignesV.length })}</button> : null}
         </div>
-      </section>
+      </section> : null}
 
       {feuille ? (
         <Feuille ouverte onFermer={() => setFeuille(false)} titre={tr('ard.feuilleSansDate')} attrs={{ 'data-ard-feuille': '' }}>

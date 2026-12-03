@@ -90,5 +90,7 @@ export default {
   "ard.feuilleSansDate": "Sin fecha de pago",
   "ard.feuillePhrase": "Vendidas antes de fin de {mois}, aún sin fecha.",
   "ard.feuillePourquoi": "Vinted aún no ha dado su fecha de pago. Deja vinted.fr abierto: la extensión la lee venta a venta. Abrir una vez tu monedero de Vinted (Historial) también ayuda. Mientras no tengan fecha, no cuentan en ningún mes.",
-  "ard.vendueLe": "vendida el {date}"
+  "ard.vendueLe": "vendida el {date}",
+  "ard.libAvant": "Recibido · declarar antes del {date}",
+  "ard.retard": "{mois}: aún no marcado como declarado"
 };

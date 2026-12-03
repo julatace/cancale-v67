@@ -143,5 +143,7 @@ export default {
   },
   "clo.confNet": "VRM speichert das abgeschlossene Jahr; sonst ändert sich nichts.",
   "clo.annuler": "Abbrechen",
-  "clo.etapeAria": "{nom}: {etat}"
+  "clo.etapeAria": "{nom}: {etat}",
+  "clo.caSansMois": "davon {montant} ohne bekannten Auszahlungsmonat",
+  "clo.revReporte": "Übertrage deinen Umsatz {annee}"
 };

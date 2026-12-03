@@ -41,58 +41,36 @@
 :root:root body .vrm-cl .vrm-cl-chiffre { margin: 2px 0 0 !important; font: 700 22px/1.15 var(--mb-police) !important; letter-spacing: -.01em !important; color: var(--mb-encre) !important; font-variant-numeric: tabular-nums !important; overflow-wrap: anywhere !important; }
 :root:root body .vrm-cl .vrm-cl-etape.is-attente .vrm-cl-chiffre, :root:root body .vrm-cl .vrm-cl-etape.is-passu .vrm-cl-chiffre { color: var(--n-encre-2, var(--mb-gris)) !important; }
 :root:root body .vrm-cl .vrm-cl-sous { margin: 0 !important; font: 400 13px/1.35 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; overflow-wrap: anywhere !important; }
-/* La couverture (§5) : à côté du chiffre, jamais repliée. */
-:root:root body .vrm-cl .vrm-cl-couv { list-style: none !important; margin: 2px 0 0 !important; padding: 0 !important; display: flex !important; flex-wrap: wrap !important; gap: 4px 6px !important; }
-:root:root body .vrm-cl .vrm-cl-couv li { font: 500 12px/1.3 var(--mb-police) !important; color: var(--mb-encre) !important; padding: 3px 8px !important; border-radius: 8px !important; background: var(--n-gris-fond, var(--mb-remplir)) !important; }
+/* La couverture (§5) : à côté du chiffre, jamais repliée — (3 déc., argent-clair) UNE ligne, plus de pastilles. */
+:root:root body .vrm-cl .vrm-cl-couv { margin: 2px 0 0 !important; padding: 0 !important; font: 400 13px/1.35 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; overflow-wrap: anywhere !important; }
 
-/* ── Les étiquettes d'état : vert = fait, gris = attente / pas su, « à faire » = gras + filet ── */
-:root:root body .vrm-cl .vrm-cl-etiquette { display: inline-flex !important; align-items: center !important; min-height: 20px !important; padding: 0 8px !important; border-radius: 999px !important;
-  font: 600 12px/1 var(--mb-police) !important; border: 1px solid transparent !important; white-space: nowrap !important; }
-:root:root body .vrm-cl .vrm-cl-etiquette[data-ton="fait"] { background: var(--n-vert-fond, #DDF4E6) !important; color: var(--n-vert, #17744A) !important; border-color: var(--n-vert-bord, #C3EAD2) !important; }
-:root:root body .vrm-cl .vrm-cl-etiquette[data-ton="attente"], :root:root body .vrm-cl .vrm-cl-etiquette[data-ton="passu"] { background: var(--n-gris-fond, #F0F0F0) !important; color: var(--n-gris, #4A4A4A) !important; border-color: var(--n-gris-bord, #E2E2E2) !important; }
-:root:root body .vrm-cl .vrm-cl-etiquette[data-ton="afaire"] { background: transparent !important; color: var(--mb-encre) !important; border: 1.5px solid var(--mb-encre) !important; font-weight: 700 !important; }
+/* ── (3 déc., argent-clair — Julien : « simple, minimaliste ») L'état : plus de pastille. Un point d'encre pour
+   « à faire », rien sinon ; le mot reste pour le lecteur d'écran. ── */
+:root:root body .vrm-cl .vrm-cl-etiquette { display: inline-flex !important; align-items: center !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; }
+:root:root body .vrm-cl .vrm-cl-etat-txt { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; clip-path: inset(50%) !important; white-space: nowrap !important; }
+:root:root body .vrm-cl .vrm-cl-diode { display: none !important; }
+:root:root body .vrm-cl .vrm-cl-etiquette[data-ton="afaire"] .vrm-cl-diode { display: block !important; width: 8px !important; height: 8px !important; border-radius: 50% !important; background: var(--mb-encre) !important; }
 
-/* ── Le verbe : contour fin, 44 px ── */
-:root:root body .vrm-cl .vrm-cl-verbe { min-height: 44px !important; min-width: 44px !important; padding: 0 14px !important; border-radius: 10px !important; border: 1px solid var(--n-bord-controle, #8A8A8A) !important;
-  background: transparent !important; color: var(--mb-encre) !important; font: 600 14px/1 var(--mb-police) !important; cursor: pointer; white-space: nowrap !important; }
-:root:root body .vrm-cl .vrm-cl-etape.is-afaire .vrm-cl-verbe { border-color: var(--mb-encre) !important; border-width: 1.5px !important; }
-:root:root body .vrm-cl .vrm-cl-verbe:hover { background: var(--n-gris-fond, var(--mb-remplir)) !important; }
+/* ── Le verbe : un lien d'encre (sans contour), 44 px au doigt ── */
+:root:root body .vrm-cl .vrm-cl-verbe { min-height: 44px !important; min-width: 44px !important; padding: 0 4px !important; border-radius: 10px !important; border: 0 !important;
+  background: transparent !important; color: var(--mb-encre) !important; font: 600 15px/1 var(--mb-police) !important; cursor: pointer; white-space: nowrap !important; }
+:root:root body .vrm-cl .vrm-cl-verbe::after { content: " ›"; color: var(--n-encre-2, var(--mb-gris)); }
+:root:root body .vrm-cl .vrm-cl-verbe:hover { text-decoration: underline !important; text-underline-offset: 3px !important; }
 :root:root body .vrm-cl .vrm-cl-verbe:active { transform: scale(.97); }
 :root:root body .vrm-cl .vrm-cl-verbe:focus-visible { outline: 3px solid var(--mb-encre) !important; outline-offset: 2px !important; }
 
-/* ── « Pourquoi ? » sous l'étape, aligné sur le texte ── */
-:root:root body .vrm-cl .vrm-cl-etape > .n-pourquoi { padding: 0 0 0 52px !important; margin: 0 !important; }
-:root:root body .vrm-cl .vrm-cl-etape > .n-pourquoi { margin-top: -4px !important; }
 :root:root body .vrm-cl .n-pourquoi > summary { min-height: 44px !important; font: 600 13px/1.3 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; }
 :root:root body .vrm-cl .n-pourquoi > summary:focus-visible { outline: 3px solid var(--mb-encre) !important; outline-offset: 2px !important; border-radius: 6px; }
 :root:root body .vrm-cl .n-pourquoi-texte p { margin: 0 0 6px !important; font: 400 13px/1.45 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; }
 
-/* ── Le chiffre d'affaires : douze barres (une série, une teinte) ── */
-:root:root body .vrm-cl .vrm-cl-ca { padding: 10px 0 0 52px !important; }
-:root:root body .vrm-cl .vrm-cl-graphe { display: grid !important; grid-template-columns: repeat(12, minmax(0, 1fr)) !important; gap: 4px !important; align-items: end !important; }
-:root:root body .vrm-cl .vrm-cl-col { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 4px !important; min-width: 0 !important; }
-:root:root body .vrm-cl .vrm-cl-piste { position: relative !important; width: 100% !important; max-width: 28px !important; height: 88px !important; display: flex !important; align-items: flex-end !important; justify-content: center !important; }
-:root:root body .vrm-cl .vrm-cl-barre { display: block !important; width: 100% !important; border-radius: 4px 4px 1px 1px !important; background: var(--n-encre-3, #8A8A8A) !important; }
-:root:root body .vrm-cl .vrm-cl-col[data-max] .vrm-cl-barre { background: var(--mb-encre) !important; }
-:root:root body .vrm-cl .vrm-cl-piste.is-passu { border: 1px dashed var(--n-bord-controle, #8A8A8A) !important; border-radius: 4px !important; height: 22px !important; align-items: center !important; }
-:root:root body .vrm-cl .vrm-cl-tiret { font: 500 11px/1 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; }
-:root:root body .vrm-cl .vrm-cl-mois { font: 500 11px/1 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; }
-:root:root body .vrm-cl .vrm-cl-mois-court { display: none !important; }
-:root:root body .vrm-cl .vrm-cl-val { display: none !important; font: 600 11px/1.1 var(--mb-police) !important; color: var(--mb-encre) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
-@container (min-width: 720px) {
-  :root:root body .vrm-cl .vrm-cl-mois-court, :root:root body .vrm-cl .vrm-cl-val { display: inline !important; }
-  :root:root body .vrm-cl .vrm-cl-mois-lettre { display: none !important; }
-  :root:root body .vrm-cl .vrm-cl-piste { max-width: 40px !important; height: 110px !important; }
-  :root:root body .vrm-cl .vrm-cl-graphe { gap: 8px !important; }
-  :root:root body .vrm-cl .vrm-cl-ca > .n-pourquoi { display: none !important; }   /* les montants sont déjà au-dessus des barres */
-}
+/* ── Le chiffre d'affaires : les douze mois en liste repliée (3 déc. : le graphique reçu / vendu est en tête) ── */
+:root:root body .vrm-cl .vrm-cl-ca { padding: 4px 0 0 52px !important; }
 @container (min-width: 900px) {
   :root:root body .vrm-cl .vrm-cl-liste { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; column-gap: 32px !important; }
   :root:root body .vrm-cl .vrm-cl-liste > .vrm-cl-etape:nth-child(2) { border-top: 0 !important; }
   :root:root body .vrm-cl .vrm-cl-liste > .vrm-cl-etape[data-cloture-etape="ca"] { grid-column: 1 / -1 !important; }
   :root:root body .vrm-cl .vrm-cl-liste > .vrm-cl-etape[data-cloture-etape="ca"] + .vrm-cl-etape { border-top: 1px solid var(--n-trait, var(--mb-sep)) !important; }
 }
-:root:root body .vrm-cl .vrm-cl-meilleur { margin: 8px 0 0 !important; font: 400 13px/1.35 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; }
 :root:root body .vrm-cl .vrm-cl-ca > .n-pourquoi { padding: 0 !important; }
 :root:root body .vrm-cl .vrm-cl-douze { list-style: none !important; margin: 0 !important; padding: 0 !important; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 0 16px !important; }
 @container (min-width: 720px) { :root:root body .vrm-cl .vrm-cl-douze { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }

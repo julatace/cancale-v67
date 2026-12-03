@@ -140,8 +140,16 @@ const elements = (h, attr) => (h.match(new RegExp(`<li [^>]*${attr}[^>]*>`, 'g')
   dit(/845 ventes pas encore datées/.test(caVu) && /59 ventes au montant illisible/.test(caVu), 'la couverture est nommée à côté du chiffre, hors « Pourquoi ? » (845 pas datées, 59 illisibles)', caVu.slice(0, 200));
   const C = ME.caAnnee(ligne, 2026);
   dit(C.manques && C.manques.sansDate === 845 && C.raisons.some((r) => r.startsWith('845 ventes sans date')), '845 = la même valeur que la phrase du propriétaire (`caAnnee`)', JSON.stringify(C.manques));
-  const dec = (/<div [^>]*data-cloture-ym="2026-12"[^>]*>[\s\S]*?<\/div>/.exec(h) || [''])[0];
-  dit(/data-cts=""/.test(dec) && /—/.test(dec) && !/vrm-cl-barre"/.test(dec), 'décembre pas lu : « — » en pointillé, aucune barre', dec.slice(0, 200));
+  // (3 déc., argent-clair) Les douze mois sont une liste repliée (le graphique reçu / vendu est en tête d'Argent).
+  const dec = (/<li [^>]*data-cloture-ym="2026-12"[^>]*>[\s\S]*?<\/li>/.exec(h) || [''])[0];
+  dit(/data-cts=""/.test(dec) && /—/.test(dec) && !/>0[\s\u00a0\u202f]*€|0,00/.test(dec), 'décembre pas lu : « — », jamais 0 €', dec.slice(0, 200));
+  dit(!/vrm-cl-val|vrm-cl-barre/.test(h), 'aucune valeur entassée au-dessus de barres : la clôture ne redessine pas les mois');
+  const revLi = (/<li [^>]*data-cloture-etape="revenus"[\s\S]*?<\/li>/.exec(h) || [''])[0];
+  const caCh = ((/data-cloture-chiffre="">([^<]*)</.exec(caLi) || [])[1] || '').replace(/^au moins\s*/, '').trim();
+  if (process.env.BAVARD) console.log('   [rev]', JSON.stringify(caCh), texte(sansDetails(revLi)).slice(0, 200));
+  const serre = (x) => String(x).replace(/[\s\u00a0\u202f]/g, '');
+  dit(caCh && !serre(texte(sansDetails(revLi))).includes(serre(caCh)), 'le montant de l’année ne s’écrit pas deux fois (l’impôt dit la case)', texte(sansDetails(revLi)).slice(0, 160));
+  dit(/<p [^>]*data-cloture-couverture=""/.test(caLi) && !/data-cloture-couverture=""[^>]*>\s*<li/.test(caLi), 'la couverture tient en UNE ligne (plus de pastilles)');
   const fev = /data-cloture-ym="2026-02" data-cts="(\d+)"/.exec(h);
   dit(fev && fev[1] === '1000', 'février : 10 € (en centimes sur la barre)');
   dit(/data-cloture-groupe="vrm"[\s\S]*data-cloture-groupe="toi"[\s\S]*data-cloture-groupe="resultats"[\s\S]*data-cloture-groupe="fin"/.test(h), 'l’ordre d’un débutant : VRM lit · à toi · résultats · pour finir');

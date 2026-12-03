@@ -143,5 +143,7 @@ export default {
   },
   "clo.confNet": "VRM salva l’anno chiuso; nient’altro cambia.",
   "clo.annuler": "Annulla",
-  "clo.etapeAria": "{nom}: {etat}"
+  "clo.etapeAria": "{nom}: {etat}",
+  "clo.caSansMois": "di cui {montant} versati in un mese sconosciuto",
+  "clo.revReporte": "Riporta il tuo fatturato {annee}"
 };

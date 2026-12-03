@@ -90,5 +90,7 @@ export default {
   "ard.feuilleSansDate": "No payout date",
   "ard.feuillePhrase": "Sold before the end of {mois}, not dated yet.",
   "ard.feuillePourquoi": "Vinted hasn't given their payout date yet. Keep vinted.fr open: the extension reads it sale by sale. Opening your Vinted wallet (History) once helps too. Until they are dated, they count in no month.",
-  "ard.vendueLe": "sold on {date}"
+  "ard.vendueLe": "sold on {date}",
+  "ard.libAvant": "Received · declare by {date}",
+  "ard.retard": "{mois}: not marked declared yet"
 };

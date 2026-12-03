@@ -143,5 +143,7 @@ export default {
   },
   "clo.confNet": "VRM guarda el año cerrado; nada más cambia.",
   "clo.annuler": "Cancelar",
-  "clo.etapeAria": "{nom}: {etat}"
+  "clo.etapeAria": "{nom}: {etat}",
+  "clo.caSansMois": "de ellos {montant} cobrados sin mes conocido",
+  "clo.revReporte": "Copia tu volumen de negocio {annee}"
 };

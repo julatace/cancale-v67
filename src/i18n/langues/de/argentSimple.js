@@ -90,5 +90,7 @@ export default {
   "ard.feuilleSansDate": "Ohne Auszahlungsdatum",
   "ard.feuillePhrase": "Vor Ende {mois} verkauft, noch nicht datiert.",
   "ard.feuillePourquoi": "Vinted hat ihr Auszahlungsdatum noch nicht genannt. Lass vinted.fr offen: die Erweiterung liest es Verkauf für Verkauf. Einmal dein Vinted-Guthaben (Verlauf) zu öffnen hilft auch. Solange sie nicht datiert sind, zählen sie in keinem Monat.",
-  "ard.vendueLe": "verkauft am {date}"
+  "ard.vendueLe": "verkauft am {date}",
+  "ard.libAvant": "Erhalten · melden bis {date}",
+  "ard.retard": "{mois}: noch nicht als gemeldet markiert"
 };

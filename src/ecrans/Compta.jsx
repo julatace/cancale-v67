@@ -36,7 +36,7 @@ import { resumeEtapes, ouvrirArgentAVenir, Groupe as GroupeAVenir } from '../Arg
 import LivrePoliceCarte from '../LivrePoliceCarte.jsx';   // (10 nov., lot R) le livre de police
 import { lireFactures, lireContenuFacture } from '../factureAchat.js';   // (10 nov., lot AN) les factures d'achat jointes, mentionnées dans l'export
 import { TYPES_PERIODE, periodesExport, libellePeriode, donneesExportComptable, resumeExport, couvertureExport, csvExportComptable, pdfExportComptable, nomFichierExport, csvImportComptable, nomFichierImport, lignesImport } from '../exportComptable.js';
-import { rythmeChoisi, periodesUrssaf as periodesExportUrssaf, periodeUrssafParDefaut, donneesExportUrssaf, lignesARecopier, csvExportUrssaf, pdfExportUrssaf, nomFichierUrssaf } from '../exportUrssaf.js';   // (27 nov.) « Pour l'URSSAF »
+import { rythmeChoisi, limiteDeclaration, periodesUrssaf as periodesExportUrssaf, periodeUrssafParDefaut, donneesExportUrssaf, lignesARecopier, csvExportUrssaf, pdfExportUrssaf, nomFichierUrssaf } from '../exportUrssaf.js';   // (27 nov.) « Pour l'URSSAF »
 import { justificatifsDuMois, pdfJustificatifsMois, nomFichierJustificatifs } from '../justificatifsAchat.js';   // (29 nov., lot achats-plus) le PDF des justificatifs d'achat du mois
 import { periodeBouclee, lireJustificatifs, zipExportComptable, partagerOuTelecharger } from '../exportComptableZip.js';   // (11 nov.) le zip « Pour mon comptable »
 import { Badge, Bouton, Btn, C, COMPTA_DEFAUT, Card, CarteStatsApp, ChoixDepenses, DEMANDE_DEPENSE, DEMANDE_SAISIE_PRIX, DEPS_FACTURE, ENTREPRISE_VIDE, EXT_CAPACITES, FermeAuRetour, Icon, IconeReglage, MOIS_COMPTA, PRIX_CGV_LISIBLE, Pourquoi, RAISON_NON_COMPTEE, REGIMES_FISCAUX, REGLAGE_PAS_LU, SB_CONFLICT, SERIE_DECLARATION, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, VENTES_MASQUEES_AUCUNE, _startOfDay, aLaDemande, aPayerUrssaf, askConfirm, avecDatesLbc, beneficeDesJours, beneficeDuMoisPub, bilanLignes, buildFacturXBytes, chargeAbonnement, chercherEntreprise, cleNum, compressImage, comptaChargesAnnee, comptaChargesMois, compteEcarte, compteEcarteChoix, couvertureBenefice, dateLocaleISO, debutPeriode, decalerPeriode, demanderDeclaration, echeancesAbonnement, ecouterFenetreCsp, enTeteSession, entForInvoice, extSait, fetchEmailAchats, fetchProInvoices, fetchVersementsVinted, fmt, fmtDate, isCloudReady, lbcAnnulee, lbcFinalisee, libellePeriodeCa, libelleRegime, libelleSourceAchat, lireAchatsLies, lireBaseRelue, lireBeneficeJours, lireComptaSynchro, lireDatesLbc, lireDeclarations, lireMontantSaisi, lireReglage, lireReglageMontage, lireReleveVentes, lireTout, load, logoFacture, moisDeclare, moisPeriodeUrssaf, montantPeriodeUrssaf, netApresUrssafDe, nextUrssafDeadline, onCloudReady, payeDe, pctFr, phraseNonComptees, prixAchatHorsNombre, recuAvecADater, recusAchatDe, regimeFiscal, repondreSansDepenses, save, sbAuth, tauxUrssaf, telechargerFichier, toast, tod, tsCommande, uid, uidsLies, useBeneficeCalcul, useComptesAutresSites, useComptesExclus, useExcluAutre, useLigneSynchro, useLigneUrssaf, useRegimeFiscal, useStateCle, useVentesCoque, useVentesEmailFraiches, useVentesVestiaire, ventesDeclarables, ventesFaites, ventilationRecuAchat, withOwner, xmlEsc, ymCompta, ymCourant, ymDeTs, ventesAilleursDe, lireComptaPourEcrire } from '../App.jsx';
@@ -4156,7 +4156,7 @@ function ArgentQuestions({ liveStats, onNav, allerVue }) {
 // sur la ligne publiée `vinted_urssaf_mois`, datée au VERSEMENT), douze mois « Reçu » (`recuPublieEntre`) et « Vendu »
 // (`bilanLignes` sur `ventesFaites`), les versements du mois (le livre des recettes, `recettesDe`), les ventes sans date
 // de versement vendues au plus tard ce mois-là. Toute la mise en ordre : src/argentDeclaration.js ; aucune règle ici.
-function ArgentDeclarationBloc({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts }) {
+function ArgentDeclarationBloc({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, avecDetail = true }) {
   const liveCoque = React.useContext(LiveStatsCarte);
   const S = useSourcesCarte(liveStats || liveCoque);
   const regime = useRegimeFiscal();
@@ -4182,12 +4182,20 @@ function ArgentDeclarationBloc({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCo
   const finMois = (() => { const [y, m] = choisi.split('-').map(Number); return new Date(y, m, 1).getTime(); })();
   const sansDate = enLecture ? { etat: 'encours', lignes: [] } : !livre ? { etat: 'passu', lignes: [] }
     : { etat: 'lu', lignes: livre.horsPeriode.filter((l) => l.raison === 'à dater' && (l.tsVente == null || l.tsVente < finMois)).sort((a, b) => (b.tsVente || 0) - (a.tsVente || 0)) };
+  // (3 déc., Julien : « améliore ça ») La date limite du mois choisi, et UN mois en retard dit une fois : SON rythme
+  // enregistré seulement (mensuel) ; trimestriel ou pas choisi ⇒ rien n'est deviné. Le calendrier = `limiteDeclaration`.
+  const [rythme] = useLigneSynchro('vinted_urssaf_freq', lireRythmeUrssaf);
+  const mensuel = regime === 'micro' && rythme === 'mensuel';
+  const limiteDe = (ym) => { if (!mensuel) return null; const d = limiteDeclaration('mensuel', ym); return d ? d.getTime() : null; };
+  const limite = limiteDe(choisi);
+  const retard = mensuel && regPret ? [...choix].reverse().find((ym) => { const l = limiteDe(ym); return l != null && l < maintenant && !moisDeclare(regLu, ym); }) || null : null;
   const onCopier = chiffre && chiffre.etat === 'lu' && chiffre.valeur != null
     ? async () => ((await copierPresse(montantARecopier(chiffre.valeur))) ? tr('ard.copie') : Promise.reject(new Error(tr('natif.bouton.echec'))))
     : null;
   return <ArgentDeclarationVue micro={regime === 'micro'} chiffre={chiffre} serie={serie} choisi={choisi} choix={choix} onChoisir={setChoisi} montant={montant}
     onCopier={onCopier} onDeclarer={(ym) => demanderDeclaration(ym, onNav)} sansDate={sansDate} versements={vers}
-    cotisations={chiffre && chiffre.etat === 'lu' ? chiffre.apayer : null} taux={taux} onOuvrirVentes={() => { if (onNav) onNav('cat_ventes'); }}/>;
+    cotisations={chiffre && chiffre.etat === 'lu' ? chiffre.apayer : null} taux={taux} onOuvrirVentes={() => { if (onNav) onNav('cat_ventes'); }}
+    limite={limite} retard={retard} avecDetail={avecDetail}/>;
 }
 function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts }) {
   const liveCoque = React.useContext(LiveStatsCarte);
@@ -4325,7 +4333,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
 // La carte « ce qui est daté / pourquoi / le geste » (lot DJ7) est RETIRÉE : plus aucun
 // « Ouvrir Vinted », « Dater à la main », « Les dater ». Il reste UNE ligne discrète
 // (`LigneDatesVersement`), et le total dit sa couverture (« au moins », §5).
-function PrevisionUrssafCarte({ onNav }) {
+function PrevisionUrssafCarte({ onNav, gesteSecondaire = false }) {   // (3 déc.) sous le chiffre du mois en tête : son geste n’est plus le bouton plein de l’écran
   const { P, ligne, regLu, regPret } = usePrevisionUrssaf();
   const [copie, setCopie] = React.useState('');
   // (5 nov., chantier F, revue 2.27) Statut pas choisi : rien ici — la question « Quel est ton
@@ -4403,7 +4411,7 @@ function PrevisionUrssafCarte({ onNav }) {
         ) : <NRangee titre={tr('compta.manque')} valeur={tr('arn.rien')} attrs={{ 'data-urssaf-rien-manque': '' }}/>}
       </div>
       <div className="n-arg-gestes" data-urssaf-etape="3">
-        {aNoter.length ? <NBouton variante="plein" onClick={() => demanderDeclaration(aNoter[0], onNav)} attrs={{ 'data-fu-geste': '', 'data-urssaf-cest-declare': aNoter[0] }}>{tr('compta.aiDeclare')}</NBouton>
+        {aNoter.length ? <NBouton variante={gesteSecondaire ? 'teinte' : 'plein'} onClick={() => demanderDeclaration(aNoter[0], onNav)} attrs={{ 'data-fu-geste': '', 'data-urssaf-cest-declare': aNoter[0] }}>{tr('compta.aiDeclare')}</NBouton>
           : <p className="n-arg-note">{tr('compta.dejaNoteIci')}</p>}
         <a className="n-arg-lien n-arg-lien-bouton" href="https://www.autoentrepreneur.urssaf.fr" target="_blank" rel="noopener noreferrer" data-fu-declarer-urssaf="" data-declarer-urssaf="" data-urssaf-site="">{tr('compta.ouvrirUrssaf')}</a>
       </div>
@@ -5456,9 +5464,12 @@ function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, pan
         <div className="vrm-compta-q-tete">
           <h2 className="vrm-compta-question" data-compta-question="declarer">{tr('compta.combienJeDois')}</h2>
         </div>
+        {/* (3 déc., argent-clair — Julien : « améliore ça c'est moche ») EN TÊTE : le mois à déclarer (l'argent REÇU, sa date
+            limite, « J'ai déclaré ») et douze mois reçu / vendu ; puis la clôture, en liste calme. */}
+        <ArgentDeclarationBloc liveStats={liveStats} onNav={onNav} lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} avecDetail={false}/>
         {/* (11 nov.) « Clôturer l'année » : de décembre à mai, la liste guidée (src/clotureAnnee.js, lecture et liens). */}
         <ClotureAnnee portes={portesCloture({ onNav })} />
-        <PrevisionUrssafCarte onNav={onNav} />
+        <PrevisionUrssafCarte onNav={onNav} gesteSecondaire />
         {/* (10 nov., lot BK) « Mois bouclé » : ce qui manque avant de déclarer le mois choisi (src/moisBoucle.js). */}
         <MoisBoucle portes={portesMoisBoucle({ onNav, ouvrirRepli: ouvrirRepliCompta })} />
         {/* (14 nov., lot argent-prix — 116) La révision du mois : chaque vente à compléter, une liste à vider (src/revisionMois.js). */}
