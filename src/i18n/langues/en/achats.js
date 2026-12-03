@@ -217,6 +217,8 @@ export default {
   "achats.relanceVendeur": " — nudge the seller",
   "achats.numeroArticleLien": "Item number (link with the listing / sale)",
   "achats.reconstitueeDepuisEmail": "Rebuilt from the email — not confirmed by Vinted yet",
+  "achats.autreOutil": "Other tool",
+  "achats.autreOutilPourquoi": "Read from another Vinted tool where this buying account is connected",
   "achats.ouvrirRecuAchat": "Open the purchase receipt Vinted emailed you",
   "achats.litigeEtiquetteRetour": "Dispute: the return label is generated on Vinted.",
   "achats.note": "Note: {note}",

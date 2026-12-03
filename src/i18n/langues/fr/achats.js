@@ -217,6 +217,8 @@ export default {
   "achats.relanceVendeur": " — relance le vendeur",
   "achats.numeroArticleLien": "Numéro de l'article (lien avec l'annonce / la vente)",
   "achats.reconstitueeDepuisEmail": "Reconstituée depuis l'email — pas encore confirmée par Vinted",
+  "achats.autreOutil": "Autre outil",
+  "achats.autreOutilPourquoi": "Lu sur un autre outil Vinted où ce compte d’achat est connecté",
   "achats.ouvrirRecuAchat": "Ouvrir le reçu d'achat que Vinted t'a envoyé par e-mail",
   "achats.litigeEtiquetteRetour": "Litige : l'étiquette de retour se génère sur Vinted.",
   "achats.note": "Note : {note}",

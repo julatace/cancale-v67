@@ -653,6 +653,8 @@ import { heritageAvant, liensAvecFiches, champsLien, ficheAvecSaisie } from '../
 // (1er déc., lot relier-filtres) Les statuts de « Relier achats et ventes », TRADUITS des règles existantes (jamais réécrites).
 import { statutAchatRelier, statutVenteRelier, statutAnnonceVinted, statutArticleRelier } from '../relierFiltres.js';
 import { poserPrixMiniLigne, cleMarqueVendeur } from '../App.jsx';
+// (3 déc., ext. 5.515.0 `achatsautreoutil`) Les achats lus sur un autre outil Vinted (src/achatsAutreOutil.js).
+import { lireAchatsAutreOutil, avecAchatsAutreOutil, ventilationAutreOutil } from '../achatsAutreOutil.js';
 // (1er déc., republier-main) Republier à la main sans extension : ordre, suppression différée, identité par la marque à clé.
 import { idsMarquePris, peutSupprimer, demandeSuppression, liensParMarque, suivisAvecMarques, compteDestination } from '../republierMain.js';
 // (2 déc., main-vert) filigraneCle.js (#1619) se charge au moment de tirer un identifiant (budget de vitesse : Ma journée et Ventes
@@ -14145,6 +14147,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // vide si l'extension n'a pas encore moissonné : « Synchroniser » force, et
     // il suffit de repasser sur vinted.fr avec l'extension.
     out.sort((a,b) => new Date(b.date||0) - new Date(a.date||0));
+    // (3 déc., ext. 5.515.0 `achatsautreoutil`) + LES ACHATS LUS SUR UN AUTRE OUTIL (src/achatsAutreOutil.js) : un achat
+    // déjà capté (même n° de transaction ou même article) garde TOUT, l'autre outil ne fait que compléter son suivi ;
+    // jamais un transfert entre ses comptes ni un achat masqué. Lecture ratée ⇒ les captés seuls (rien d'inventé).
+    if (type === 'purchased') {
+      const imp = await lireAchatsAutreOutil({ base: SUPABASE_URL, entetes: sbAuth }).catch(() => null);
+      if (imp && Object.keys(imp).length) { const f = avecAchatsAutreOutil(out, imp, { exclus: new Set([...soldTxns, ...masquesA]) }); out.length = 0; out.push(...f); if (out.some((o) => o && o._autreOutil)) anyOk = true; }
+    }
     // Erreur seulement si RIEN n'a pu être chargé et qu'au moins un appel a échoué.
     const error = out.length===0 && anyErr && !anyOk;
     if (!_magasinCommandes.estCourant(cleM, n)) return;     // une lecture plus récente est partie après celle-ci (tous moteurs)
@@ -15205,7 +15214,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     }
     return m;
   }, [pickupUnion, buysBase, trackingRetrait, indexSuivisAchats], 'colisParTx', ecranCalcul);
-  const trackForBuy = (o) => (o ? colisParTx().get(String(o.transaction_id)) || null : null);
+  // (3 déc., ext. 5.515.0) Sans colis relié (e-mail, suivi), le suivi lu sur l'autre outil pour CET achat (`_suiviImporte`).
+  const trackForBuy = (o) => (o ? colisParTx().get(String(o.transaction_id)) || o._suiviImporte || null : null);
   // Étape de suivi d'un achat (payé → expédié → au relais → reçu) à partir du
   // statut Vinted + de l'email transporteur. step: 1=payé 2=transit 3=relais 4=reçu.
   // ⚠️ « AU RELAIS » AVANT « REÇU » (4 octobre). « La livraison n'a pas encore
@@ -17423,6 +17433,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       for (const { acc, r } of res) {
         if (r.ok) for (const o of r.items) { const id = String(o.transaction_id); if (!vus.has(id)) { vus.add(id); out.push({ ...o, _acc: acc }); } }
       }
+      // (3 déc., ext. 5.515.0) + les achats lus sur un autre outil (par identité, jamais en double) : « Relier » marche dessus.
+      { const imp = await lireAchatsAutreOutil({ base: SUPABASE_URL, entetes: sbAuth }).catch(() => null); if (imp && Object.keys(imp).length) { const f = avecAchatsAutreOutil(out, imp, { exclus: achatsMasques() }); out.length = 0; out.push(...f); } }
       setFillBuyAchats({ loading:false, items: out });
       achatsEnCours.current = null;
       return out;
@@ -17593,7 +17605,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const estLotApp = (a) => estLotAchat(a, { nArticlesTx, declares: lotsDeclares });
   const estLotPropose = (a) => estLotApp(a) || !!(a && a.lot === true);
   const achatsIdentite = fillBuyAchats.items || buys.items || null;
-  const ventilationDeTx = (tx) => { const r = indexRecusAchat.get(String(tx)); return r ? ventilationRecuAchat(r.texte) : null; };
+  // (3 déc., ext. 5.515.0) Sans reçu e-mail : le TOTAL payé de CET achat lu sur l'autre outil (par son n°) ; jamais le prix seul.
+  const autresOutilParTx = useMemo(() => new Map((Array.isArray(achatsIdentite) ? achatsIdentite : []).filter((a) => a && a._autreOutil).map((a) => [String(a.transaction_id), a])), [achatsIdentite]);
+  const ventilationDeTx = (tx) => { const r = indexRecusAchat.get(String(tx)); return r ? ventilationRecuAchat(r.texte) : ventilationAutreOutil(autresOutilParTx.get(String(tx)) || null); };
   // (19 nov., décision de Julien « 2 oui ») LE PRIX D'ACHAT SE POSE SEUL, DEPUIS LE REÇU — la règle : src/prixAchatRecu.js
   // (un article relié à SON achat, prix vide, pas un lot, reçu lu et juste). Ne part que sur des lectures COMPLÈTES :
   // le nuage chargé, les achats lus, les reçus lus, les lots su (`infosAchatsLues`) ; une saisie n'est jamais écrasée
@@ -27846,7 +27860,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 onglet: ongletAchat({ statut: categorieAchat(st), etape: st, statutVinted: o.status, tus: o.transaction_user_status }),
                 arriveeMs: st.step === 3 && tk && tk.status === 'available' ? (Date.parse(tk.emailAt || tk.receivedAt || '') || null) : null,
                 uid: o._acc && o._acc.vinted_user_id ? String(o._acc.vinted_user_id) : '', transpId: trLigne && trLigne.id ? String(trLigne.id) : '',
-                conv: lienConv(o) || '', vendeur: (d && d.vendeur) || '',
+                conv: lienConv(o) || '', vendeur: (d && d.vendeur) || '', autreOutil: !!o._autreOutil,
                 suivi: ls && ls.su ? { n: ls.su, lien: ls.lien || null } : null,
                 _lieu: lieuL && (lieuL.lieuNom || lieuL.lieuAdresse) ? { nom: lieuL.lieuNom || '', adresse: lieuL.lieuAdresse || '', conflit: !!lieuL.lieuConflit, pointId: (trLigne && trLigne.pointId) || '', horaires: horairesL,
                   sorte: sorteRetrait({ lieu: lieuBrut, nom: lieuL.lieuNom, consigne: tk && tk.consigne, libelleTransp: (trLigne && trLigne.libelle) || '' }) } : null,
@@ -28020,6 +28034,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   {tk && tk.lieu && st.step>=2 && !st.retour && !cancelled && <span style={{color:st.step===3?C.text:C.muted}} title={tk.lieu} data-achat-point="">{(nomRelaisPropre(cleanLieu(tk.lieu).nom) || cleanLieu(tk.lieu).nom || tk.lieu)}</span>}
                   {numA!=null && <span title={tr('achats.numeroArticleLien')} style={{fontWeight:600,color:C.text}}>N°{numA}</span>}
                   {o._fromEmail && <span title={tr('achats.reconstitueeDepuisEmail')} style={{fontSize:11,fontWeight:600,color:C.muted,border:`1px solid ${C.border}`,borderRadius:12,padding:'0 6px'}}>{tr('achats.email')}</span>}
+                  {/* (3 déc., ext. 5.515.0) Lu sur un autre outil Vinted : une pastille discrète (jamais le nom de l'outil). */}
+                  {o._autreOutil && <span data-achat-autre-outil="" title={tr('achats.autreOutilPourquoi')} style={{fontSize:11,fontWeight:600,color:C.muted,border:`1px solid ${C.border}`,borderRadius:12,padding:'0 6px'}}>{tr('achats.autreOutil')}</span>}
                 </div>
                 {/* (29 oct.) « LES FACTURES SI TU LES REÇOIS PAR MAIL » (Julien) : le
                     reçu que Vinted envoie par email, relié à CET achat par son n°
