@@ -482,7 +482,7 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
     <div className="n-tt-grille" data-tt-grille="">
       {visibles.map((l) => { const coche = sel.has(l.cle); const st = statutDe(l); const prix = l.prixGrille;
         return (
-          <div key={l.cle} {...(l.attrs || {})} className="n-tt-carte" role="button" tabIndex={0} data-tt-ligne={l.cle} data-tt-coche={coche ? '1' : undefined} onClick={() => ouvrir(l)} onKeyDown={(e) => surLigne(e, l)}>
+          <div key={l.cle} className="n-tt-carte" role="button" tabIndex={0} data-tt-ligne={l.cle} data-tt-coche={coche ? '1' : undefined} onClick={() => ouvrir(l)} onKeyDown={(e) => surLigne(e, l)}>
             <span className="n-tt-carte-photo">{l.photo ? (l.image || photoParApp(l.photo) || <img src={l.photo} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"/>) : <Vignette src="" alt="" taille={56}/>}</span>
             <label className="n-tt-carte-case" onClick={(e) => e.stopPropagation()}><input type="checkbox" className="n-tt-coche" checked={coche} disabled={!cochable(l)} aria-label={tr('tableau.cocher', { titre: l.titre || '' })} onChange={() => basculer(l)}/></label>
             <span className="n-tt-carte-titre" title={l.titre || ''}>{l.titre || tr('tableau.sansTitre')}</span>

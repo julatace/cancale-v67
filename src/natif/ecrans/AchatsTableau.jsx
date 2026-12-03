@@ -173,7 +173,7 @@ function CarteTel({ l, x, onCode, onSuivi, Icon }) {
   return (
     // (2 déc., main-vert) La carte n'est plus un role="button" qui CONTIENT d'autres boutons (axe nested-interactive : suivi,
     // code, n° de suivi) : son titre est LE bouton, étiré sur toute la carte (::after) ; les gestes passent au-dessus.
-    <div className="ak-carte-tel" data-tt-ligne={l.cle} data-tt-statut-ligne={l.statut || ''} data-tt-coche={x.coche ? '1' : undefined} data-achat-tx={l.cle} data-achat-onglet={l.onglet || 'averifier'}>
+    <div className="ak-carte-tel" data-tt-ligne={l.cle} data-tt-statut-ligne={l.statut || ''} data-tt-coche={x.coche ? '1' : undefined} data-achat-tx={l.cle} data-achat-onglet={l.onglet || 'averifier'} data-achat-importe={l.importe ? '1' : undefined}>
       <span className="ak-ct-haut">
         <span className="ak-ct-photo">{x.vignette}</span>
         <span className="ak-ct-texte">
