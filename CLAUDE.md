@@ -491,7 +491,6 @@ sans la fonction.
 ## 9. État actuel et décisions récentes
 - **3 déc. · Capte en direct** : la veille revoit les lignes sans `capturedAt` (Leboncoin, journal capté, codes de retrait) ; capté VRM ouvert ⇒ toast, au retour ⇒ « Depuis ta dernière visite ». `2026-12-03-capte-en-direct.md`. Geste : aucun.
 - **3 déc. · Commandes par la nouvelle liste, ext. 5.510.0** (`commandesnouvelle`) : `my_orders` à 404 ⇒ la moisson lit `escrow-orders/…/current-user/escrow-orders` par la page, ramenée à la forme `my_orders`, fusionnée (jamais complète). `2026-12-03-commandes-nouvelle-liste.md`. Geste : installer 5.510.0, ouvrir « Mes commandes » (Vendus puis Achetés) une fois.
-- **3 déc. · Budget de démarrage (#1659)** : −65 Ko au démarrage (loupe, panneaux de Paramètres, Factur-X, fenêtres de Comptabilité à la demande), budget inchangé. `2026-12-02-budget-demarrage.md`. Geste : aucun.
 - **3 déc. · Dossier de passation** : livré, en cours, suite pas à pas. `docs/passation/2026-12-03-dossier/`.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
