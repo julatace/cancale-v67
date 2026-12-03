@@ -51,6 +51,8 @@ import './boite-emails.css';   // le cadre du message d'origine et l'ancienne sc
 import './emails-mail.css';
 
 const PAR_PAGE = 50;
+// (3 déc., lot emails-premium) Les sortes qu'on filtre d'un toucher, sous la recherche (les mêmes filtres que la feuille « ⋯ »).
+const TYPES_VISIBLES = ['ventes', 'achats', 'codes', 'offres'];
 const formeListe = (j) => j && j.ok === true && Array.isArray(j.emails) && j.compteurs && typeof j.compteurs.sur === 'number';
 const heure = (v) => { const t = Date.parse(v || ''); return Number.isFinite(t) ? new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : ''; };
 const quandLong = (v) => { const t = Date.parse(v || ''); return Number.isFinite(t) ? new Date(t).toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : tr('mail.dateNonLue'); };
@@ -83,7 +85,15 @@ const Ic = {
 // ── L'AVATAR DE L'EXPÉDITEUR (rond) ─────────────────────────────────────────────────────────────────────
 // Le logo du site (fichiers de l'app), le logo du transporteur (celui que l'app montre déjà), sinon un
 // monogramme neutre. Jamais une couleur ni un logo inventés.
-function Avatar({ from, grande = false }) {
+// (3 déc., lot emails-premium) La SORTE de l'e-mail (sa rubrique, celle du classement : rien n'est redéduit) en petit
+// badge d'icône au coin de la marque, comme une pastille d'app : une vente, un achat, un colis, un retrait, une offre.
+const ICONE_TYPE = { ventes: 'tag', achats: 'bag', colis: 'box', codes: 'pin', offres: 'euro' };
+function Avatar({ from, grande = false, type = '' }) {
+  const marque = <AvatarMarque from={from} grande={grande}/>;
+  if (!ICONE_TYPE[type]) return marque;
+  return <span className="n-mail-avatar" data-boite-type-ic={type}>{marque}<span className="n-mail-type-ic" aria-hidden="true"><Glyphe nom={ICONE_TYPE[type]} taille={11}/></span></span>;
+}
+function AvatarMarque({ from, grande = false }) {
   const site = siteExpediteur(from);
   const nom = expediteurLisible(from);
   const tp = site ? '' : cleTransporteur(nom);
@@ -313,6 +323,9 @@ const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu
   const lieu = res && res.lieu ? lieuLisible(res.lieu) : null;
   const lec = lectureEmail(e, delies);
   const num = numeroEmail(lec, res);
+  // (3 déc., lot emails-premium) Le n° de SUIVI ou de COMMANDE lu dans l'e-mail (son résumé : `s`, `tx`), en évidence sur sa
+  // ligne — tel quel ; un code de retrait garde sa place à droite (il prime).
+  const refNo = !code && res ? (typeof res.s === 'string' && res.s ? { k: 'suivi', v: res.s } : (typeof res.tx === 'string' || typeof res.tx === 'number') && String(res.tx) ? { k: 'commande', v: String(res.tx) } : null) : null;
   // (30 nov., capture de Julien) Le TITRE de la rangée est ce qui sert : l'article LU dans l'e-mail (« Blouson en jean »), sinon
   // le sujet ; l'expéditeur, c'est la marque à gauche. L'article n'est donc pas redit dans la ligne d'en dessous.
   const article = res && typeof res.a === 'string' && res.a.trim() ? res.a.trim() : '';
@@ -357,7 +370,7 @@ const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu
       }}
       onPointerUp={relacher} onPointerCancel={relacher} onPointerLeave={(ev) => { if (!geste.current) delete ev.currentTarget.dataset.appui; }}>
       <span className="n-mail-point" aria-hidden="true" data-boite-point={pasLu ? '1' : '0'}/>
-      <Avatar from={e.from}/>
+      <Avatar from={e.from} type={r}/>
       <span className="n-mail-txt">
         <span className="n-mail-de" data-boite-de-ligne=""><span className="n-mail-sujet" data-boite-sujet-ligne="" data-boite-titre-article={article ? '1' : undefined}>{titreL}</span></span>
         <span className="n-mail-date">{e.pj > 0 ? <span className="n-mail-pj" data-boite-pj={e.pj} aria-label={tr('emails.piecesJointes')}>{Ic.trombone}</span> : null}<time dateTime={dateEmail(e) || ''}>{h}</time></span>
@@ -369,6 +382,7 @@ const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu
             {g ? <span className="n-mail-geste" data-boite-geste-mot={g.k} data-ambre={gesteAmbre(g) ? '1' : '0'} data-passe={g.passe ? '1' : undefined} data-boite-averifier={g.k === 'verifier' ? '' : undefined}>{enClair(g.mot)}</span> : null}
             {e.compte ? <span className="n-mail-compte vrm-sensible" data-stream-type="compte">{e.compte.nom}</span> : null}
           </span>
+          {refNo ? <span className="n-mail-ref" data-boite-ref={refNo.k}><Glyphe nom={refNo.k === 'suivi' ? 'truck' : 'receipt'} taille={13}/><span className="n-mail-ref-mot">{tr(refNo.k === 'suivi' ? 'emails.ref.suivi' : 'emails.ref.commande')}</span><span className="n-mail-ref-n vrm-sensible" data-stream-type="code">{refNo.v}</span></span> : null}
         </span>
       </span>
       {!code && photo ? <PhotoPaire className="n-mail-vignette" src={photo} data={{ 'data-boite-vignette': '' }}/> : null}
@@ -574,7 +588,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
   // Les nombres des segments : relevés sur la vue « Tout » (sans filtre), gardés quand un segment filtre.
   const nombres = useRef(null);
   if (!filtre && c && (!rubrique || !nombres.current)) nombres.current = { tout: complet ? c.sur : null, colis: complet && Number.isFinite(parR.colis) ? parR.colis : null, ventes: complet && Number.isFinite(parR.ventes) ? parR.ventes : null,
-    achats: complet && Number.isFinite(parR.achats) ? parR.achats : null, atraiter: c.aVerifier > 0 ? c.aVerifier : (Number.isFinite(c.aVerifier) ? 0 : null), plus: !!c.plus };
+    achats: complet && Number.isFinite(parR.achats) ? parR.achats : null, codes: complet && Number.isFinite(parR.codes) ? parR.codes : null, offres: complet && Number.isFinite(parR.offres) ? parR.offres : null, atraiter: c.aVerifier > 0 ? c.aVerifier : (Number.isFinite(c.aVerifier) ? 0 : null), plus: !!c.plus };
   const motRubrique = (RUBRIQUES_BOITE.find((x) => x.id === rubrique) || {}).mot || '';
   const vide = pages && pages.emails.length === 0;
   // La suite se charge au défilement (une sentinelle en bas de la liste).
@@ -637,7 +651,8 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
   const segActif = nonLus ? '' : segmentDesFiltres({ rubrique, aVerif });
   const MOT_SEG = { atraiter: tr('v2.mail.atraiter'), colis: tr('v2.mail.colis'), ventes: tr('v2.mail.ventes'), achats: tr('v2.mail.achats'), tout: tr('v2.mail.tout') };
   const choisirSeg = (v) => { const f = filtresDuSegment(v); setNonLus(false); setAVerif(f.aVerif); setRubrique(f.rubrique); setOuvert(''); };
-  const filtreHorsSeg = (rubrique && !SEGMENTS_EMAILS.includes(rubrique)) || nonLus || (aVerif && rubrique);
+  // (3 déc.) Une sorte choisie dans les capsules se voit déjà (capsule enfoncée) : pas de bandeau « filtre » en plus.
+  const filtreHorsSeg = (rubrique && !SEGMENTS_EMAILS.includes(rubrique) && !TYPES_VISIBLES.includes(rubrique)) || nonLus || (aVerif && rubrique);
   const emailOuvert = ouvert && pages ? pages.emails.find((x) => x.id === ouvert) : null;
   const deuxVolets = !!(large && ouvert);
   const lectureProps = { onRelier, id: ouvert, entetes, delies, onFermer: () => setOuvert(''), photoDe, onLu, lu: emailOuvert ? luDe(emailOuvert) : null, range: emailOuvert ? estRange(ranges, emailOuvert.id) : null, onRanger: emailOuvert ? onRanger : null };
@@ -664,7 +679,13 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
           </label> : null}
           {vieille && pages !== null ? <Bouton variante="texte" chargement={lecture} onClick={() => charger(0)} attrs={{ 'data-boite-actualiser': '', title: luA ? tr('emails.lue', { heure: String(heure(new Date(luA).toISOString())) }) : undefined }}>{tr('emails.actualiser')}</Bouton> : null}
           {large ? <Bouton variante="texte" onClick={onRelier} attrs={{ 'data-boite-relier': '' }}>{tr('v2.mail.relier')}</Bouton> : null}
-          <BoutonIcone libelle={tr('v2.mail.plus')} icone={<Glyphe nom="more" taille={22}/>} actif={nonLus || (!!rubrique && !SEGMENTS_EMAILS.includes(rubrique))} onClick={() => setFeuille(true)} attrs={{ 'data-v2-mail-plus': '' }}/>
+          <BoutonIcone libelle={tr('v2.mail.plus')} icone={<Glyphe nom="more" taille={22}/>} actif={nonLus || (!!rubrique && !SEGMENTS_EMAILS.includes(rubrique) && !TYPES_VISIBLES.includes(rubrique))} onClick={() => setFeuille(true)} attrs={{ 'data-v2-mail-plus': '' }}/>
+        </div>
+        <div className="n-mail-types" role="group" aria-label={tr('emails.types')} data-v2-mail-types="">
+          {TYPES_VISIBLES.map((k) => { const on = rubrique === k && !nonLus; const n = N[k] != null && N[k] > 0 ? N[k] : null; return <button key={k} type="button" className="n-mail-type" data-v2-mail-type={k} aria-pressed={on ? 'true' : 'false'}
+            onClick={() => { setNonLus(false); setAVerif(false); setRubrique(on ? '' : k); setOuvert(''); }}>
+            <span className="n-mail-type-pastille"><Glyphe nom={ICONE_TYPE[k]} taille={15}/><span>{tr('emails.type.' + k)}</span>{n != null ? <span className="n-mail-type-n">{nombre(n)}</span> : null}</span>
+          </button>; })}
         </div>
         {saisie.trim().length === 1 ? <p className="n-mail-aide" data-boite-aide-recherche="">{tr('emails.saisisMoins2')}</p> : null}
         {filtreHorsSeg ? <div className="n-mail-filtre" data-v2-mail-filtre="">
