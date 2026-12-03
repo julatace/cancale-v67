@@ -167,8 +167,7 @@ function interdite([k, v, ou]) {
   try {
     for (const [W, H, mobile] of [[390, 844, true], [1512, 900, false]]) for (const scheme of ['light', 'dark']) {
       const T = `${W} ${scheme}`; console.log('\n' + T);
-      const video = FILM && W === 390;
-      const t = await ouvrir(W, H, mobile, scheme, { video });
+      const t = await ouvrir(W, H, mobile, scheme);
       const { pg } = t;
       // ── P1 : une vente
       const envoiMs = Date.now() - t.tv;
@@ -201,7 +200,7 @@ function interdite([k, v, ou]) {
       a = await lire(pg);
       await pg.screenshot({ path: path.join(SHOTS, `toast-pile-${W}-${scheme}.png`), clip: { x: 0, y: 0, width: W, height: Math.min(H, 260) } });
       dit(a.vis && a.pile === '3' && a.dos === 2 && /\+3/.test(a.plus), `${T} P2 : 4 nouveautés ⇒ empilées (2 dos derrière, « +3 »)`, JSON.stringify({ p: a.pile, d: a.dos, plus: a.plus }));
-      await pg.click('[data-capte-deplier]');
+      await pg.click('[data-capte-deplier]', { timeout: 3000 }).catch(() => {});
       await pg.waitForTimeout(500); await calme(pg);
       a = await lire(pg);
       await pg.screenshot({ path: path.join(SHOTS, `toast-deplie-${W}-${scheme}.png`), clip: { x: 0, y: 0, width: W, height: Math.min(H, 520) } });
@@ -212,15 +211,15 @@ function interdite([k, v, ou]) {
       dit(!!cv && /Vendu · 95/.test(cv.fort) && cv.photo === 'ok', `${T} P2 : « Vendu · 95 € » et sa photo`, JSON.stringify(cv));
       dit(!!ca && ca.photo === 'absente' && ca.icone && !ca.montant, `${T} P1 : achat inconnu des copies ⇒ l’icône dessinée, aucun montant inventé`, JSON.stringify(ca));
       dit(a.cartes.every((x) => x.icone || x.photo === 'ok'), `${T} P1 : aucune carte à vignette vide`, JSON.stringify(a.cartes.map((x) => [x.icone, x.photo])));
-      await pg.click('[data-capte-replier]'); await pg.waitForTimeout(300);
-      await pg.click('[data-capte-fermer]'); await pg.waitForTimeout(400);
+      await pg.click('[data-capte-replier]', { timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(300);
+      await pg.click('[data-capte-fermer]', { timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(400);
       // P3 : jamais deux fois la même chose
       await envoyerDirect(pg, DIRECT); await envoyerLot(pg, LOT_VENTE);
       await pg.waitForTimeout(1500);
       a = await lire(pg);
       dit(!a.vis, `${T} P3 : les mêmes nouveautés redites ⇒ rien (jamais deux fois)`, JSON.stringify(a.cartes.map((x) => x.titre)));
       // P3 : jamais par-dessus une saisie
-      await pg.focus('[data-saisie]');
+      await pg.focus('[data-saisie]', { timeout: 5000 }).catch(() => {});
       await envoyerLot(pg, { lot: 'v9', p: 'vinted', compte: '111', nom: 'shop_sophie', relie: false, n: { ventes: 1 }, at: Date.now(), maj: Date.now() });
       await pg.waitForTimeout(1200);
       a = await lire(pg);
@@ -248,10 +247,27 @@ function interdite([k, v, ou]) {
         dit(a.iconePosee === '0' && a.glypheSeul && /^Natif\.poserIcone\(Icon\);/m.test(app), 'icônes : un composant monté SANS App.jsx n’a aucune icône posée (le « vide » vu aux bancs) ; App.jsx les pose au chargement (`Natif.poserIcone(Icon)`, hors de tout composant) et, posées comme lui, elles se dessinent', JSON.stringify({ g: a.glypheSeul, p: a.iconePosee }));
       }
       await pg.close();
-      const vid = video && fs.readdirSync(t.vdir).find((f) => f.endsWith('.webm'));
       await t.ctx.close();
-      if (vid) { const n = film(path.join(t.vdir, vid), `arrivee-${W}-${scheme}`, envoiMs + 550); dit(n >= 10, `${T} film : ${n} images de l’arrivée (toutes les 50 ms)`, n); }
-      if (t.vdir) fs.rmSync(t.vdir, { recursive: true, force: true });
+      // Le film de l'arrivée : les animations ralenties ×10 (CDP), une capture toutes les 500 ms = une image toutes les 50 ms.
+      if (FILM && W === 390) {
+        const f = await ouvrir(W, H, mobile, scheme);
+        const cdp = await f.ctx.newCDPSession(f.pg);
+        await cdp.send('Animation.enable'); await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.1 });
+        await envoyerLot(f.pg, LOT_VENTE);
+        await f.pg.waitForSelector('[data-capte-toast]', { timeout: 8000 }).catch(() => {});
+        await f.pg.mouse.move(W / 2, 50);   // la souris posée dessus : son temps s'arrête (les minuteries, elles, ne sont pas ralenties)
+        const dossier = path.join(SHOTS, `film-arrivee-${W}-${scheme}`); fs.rmSync(dossier, { recursive: true, force: true }); fs.mkdirSync(dossier, { recursive: true });
+        const ys = [];
+        for (let i = 0; i < 14; i++) {
+          ys.push(await f.pg.evaluate(() => { const el = document.querySelector('[data-capte-toast]'); return el ? Math.round(el.getBoundingClientRect().top) : null; }));
+          await f.pg.screenshot({ path: path.join(dossier, String(i).padStart(2, '0') + '.png'), clip: { x: 0, y: 0, width: W, height: 120 } });
+          await f.pg.waitForTimeout(500);
+        }
+        try { execFileSync('convert', [...fs.readdirSync(dossier).sort().map((x) => path.join(dossier, x)), '-resize', '50%', '-append', path.join(SHOTS, `film-arrivee-${W}-${scheme}-planche.png`)]); } catch (_) {}
+        const descend = ys.filter((y) => y != null);
+        dit(descend.length >= 10 && descend[0] < descend[descend.length - 1] && Math.max(...descend) - descend[descend.length - 1] <= 8, `${T} film : il arrive par le haut (y ${descend.join(' → ')}), un ressort doux (dépassement ≤ 8 px)`, JSON.stringify(ys));
+        await f.ctx.close();
+      }
     }
     // ── P6 : mouvement réduit ⇒ fondu
     console.log('\nmouvement réduit');
