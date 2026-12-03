@@ -35,6 +35,12 @@
     "https://ws.chronopost.fr/*",
     "https://carrier.vintedgo.com/*"
   ],
+  "optional_host_permissions": [
+    "https://getkops.com/*",
+    "https://*.getkops.com/*",
+    "https://v-tools.com/*",
+    "https://*.v-tools.com/*"
+  ],
   "background": {
     "service_worker": "background.js"
   },
