@@ -135,8 +135,9 @@ const detail = (tx, ss, s = 230) => ({ transaction: { id: Number(tx), user_side:
   // ── R : la règle ──
   const V = await importer('api/_lib/depart-vente.js');
   await essaie('R', async () => {
+    // (3 déc.) Le dépôt APRÈS la vente (jourAvant(1)) : une date fixe du 1er déc. tombait « avant la vente » dès le 3 déc.
     const lignesTx = [
-      { tx: TX_ENVOI, side: 'seller', ss: '310', su: jourAvant(1 / 24), cap: new Date().toISOString() },
+      { tx: TX_ENVOI, side: 'seller', ss: '310', su: jourAvant(0.5), cap: new Date().toISOString() },
       { tx: '24000000004', side: 'seller', ss: '230', su: '', cap: new Date().toISOString() },
       { tx: '24000000005', side: 'buyer', ss: '400', su: '', cap: new Date().toISOString() },
       { tx: '24000000006', side: 'seller', ss: '500', su: '', cap: new Date().toISOString() },
