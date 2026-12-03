@@ -24818,7 +24818,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               ) };
               if (nGestes === 0) return { prochain: null, section: pasLus.length
                 ? <p className="vrm-fu-vide" data-tout-a-jour="" data-pas-lu={pasLus.join(', ')}>{trj('journee.rienFaireDans4', { toLowerCase: pasLus.join(', ').toLowerCase() })}</p>
-                : <div className="vrm-fu-vide vrm-vide-dessin" data-tout-a-jour=""><Illustration nom="basket" taille={96} vend={vendActuel()}/><p>{tr('journee.rienFaire')}</p></div> };
+                : <div className="vrm-fu-vide vrm-vide-dessin" data-tout-a-jour=""><span className="vrm-vide-coche" aria-hidden="true"><Icon name="check" size={22}/></span><p>{tr('journee.rienFaire')}</p></div> };
               // (9 nov., Ma journée v2) LA PROCHAINE CHOSE À FAIRE sort de la liste : elle se pose EN TÊTE,
               // dans la carte sombre, avant l'argent (Julien : l'ordre = ce qu'il faut faire maintenant, puis
               // l'argent, puis le reste). L'ordre de toujours (le plus pressé d'abord) la désigne ; les
