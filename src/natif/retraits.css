@@ -370,3 +370,42 @@
   .n-rp-billet .n-rp-vignette, .n-rp-contenu .n-rp-vignette { width: 42px; height: 42px; border-radius: 50%; }
   @media (min-width: 1024px) { .n-rp-contenu .n-rp-vignette { width: 42px; height: 42px; } }
 }
+
+/* (3 déc., Julien : « une barre de progression, c'est plus beau que du gros texte », « plus petit et plus carré ») LES TUILES :
+   une petite tuile presque carrée par point, noire (style « pilules »), deux par rangée au téléphone, quatre à cinq à
+   l'ordinateur ; le code en chasse fixe de taille moyenne ; la barre de garde (gris = écoulé, encre = ce qui reste) ; les photos
+   en petits ronds ; les états qui ne comptent pas en étiquettes grises. Le détail (la carte entière) s'ouvre sur son toucher. */
+@layer vrm-natif {
+  .n-rp-tuiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+  @media (min-width: 1024px) { .n-rp-tuiles { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 10px; } }
+  .n-rp-tuile { box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; min-width: 0; aspect-ratio: 1 / 1; min-height: 156px; padding: 12px 12px 11px;
+    border-radius: 24px; background: var(--n-ile-fond, var(--n-carte)); box-shadow: var(--n-ile-filet, inset 0 0 0 1px var(--n-trait)), var(--n-ile-ombre, none);
+    color: var(--n-encre); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .45s var(--n-ressort, ease); }
+  .n-rp-tuile:active { transform: scale(.97); transition-duration: .12s; }
+  .n-rp-tuile:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .n-rp-tuile-tete { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .n-rp-tuile-logo { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; overflow: hidden; color: var(--n-encre-2); }
+  .n-rp-tuile-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/17px var(--n-police); }
+  .n-rp-tuile-codes { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin-top: auto; }
+  .n-rp-tuile-code { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 18px/22px ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    letter-spacing: .04em; font-variant-numeric: tabular-nums; color: var(--n-encre); }
+  .n-rp-tuile-code.is-long { font-size: 15px; letter-spacing: .02em; }
+  .n-rp-tuile-sans-code { font: 500 12px/16px var(--n-police); color: var(--n-encre-2); }
+  .n-rp-tuile-plus { font: 600 11.5px/14px var(--n-police); color: var(--n-encre-2); }
+  .n-rp-garde { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+  .n-rp-garde-piste { position: relative; height: 5px; border-radius: 3px; overflow: hidden; background: var(--n-encre); }
+  .n-rp-garde-ecoule { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--n-encre-3); }
+  .n-rp-garde-txt, .n-rp-garde.is-inconnue { font: 500 11.5px/14px var(--n-police); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .n-rp-garde.is-presse .n-rp-garde-txt { font-weight: 700; color: var(--n-encre); }
+  .n-rp-tuile-pied { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
+  .n-rp-tuile-photos { display: flex; align-items: center; }
+  .n-rp-tuile-photo { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; overflow: hidden; background: var(--n-carte-2); color: var(--n-encre-2);
+    box-shadow: 0 0 0 2px var(--n-ile-fond, var(--n-carte)); }
+  .n-rp-tuile-photo + .n-rp-tuile-photo { margin-left: -6px; }
+  .n-rp-tuile-photo > img { width: 100%; height: 100%; object-fit: cover; }
+  .n-rp-tuile-tag { padding: 1px 7px; border-radius: 999px; background: var(--n-carte-2); color: var(--n-encre-2); font: 500 10.5px/16px var(--n-police); white-space: nowrap; }
+  /* Le détail : la carte entière dans la feuille, sans marge de page. */
+  .n-rp-detail { margin: 0; }
+  .n-rp-detail .n-rp-carte { border: 0; box-shadow: none; background: transparent; border-radius: 0; }
+  @media (prefers-reduced-motion: reduce) { .n-rp-tuile, .n-rp-tuile:active { transition: none; transform: none; } }
+}

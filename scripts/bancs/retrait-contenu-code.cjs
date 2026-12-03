@@ -65,7 +65,7 @@ const releve = () => {
       const nom = `${W}-${th}`;
       console.log(`\n── 713 080 / 703 693 : ce qu'il y a dedans · ${nom}`);
       const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: th === 'sombre', b: baseContenu(), url: '/?tab=achats', dsf: 2 });
-      await pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_banc_retrait_variante'); } catch (_) {} });
+      await pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.setItem('vrm_banc_retrait_variante', 'c'); /* (3 déc.) la carte du point est devenue le DÉTAIL d'une tuile : ce banc juge la carte, posée ouverte (« c »), banc retrait-tuiles pour la tuile */ } catch (_) {} });
       await pg.reload({ waitUntil: 'domcontentloaded' });
       await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
       await attendre(pg, () => document.querySelectorAll('[data-rp-point] [data-rp-colis]').length >= 3);

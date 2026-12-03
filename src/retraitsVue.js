@@ -107,3 +107,37 @@ export function lienItineraire(p, { apple = false } = {}) {
   return apple ? `https://maps.apple.com/?daddr=${encodeURIComponent(cible)}` : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(cible)}`;
 }
 export const appareilApple = (ua = (typeof navigator !== 'undefined' ? navigator.userAgent : '')) => /iPhone|iPad|iPod|Macintosh/.test(String(ua || ''));
+
+// ── LA BARRE DE GARDE (3 déc., Julien : « faire une barre de progression, c'est plus beau que du gros texte ») ──────────
+// Combien de la garde du point il RESTE, depuis deux dates LUES seulement : l'arrivée au point (`arrivee`, ms lue : e-mail
+// du transporteur ou état Vinted sûr) et la date limite LUE (`limite.source === 'lue'`, `jours` posé par l'écran). Rend
+//   { etat: 'barre', part, jours, cle }      part = la part ÉCOULÉE (0..1) ; cle 'reste' · 'dernier' (jours 0) · 'depasse' ;
+//   { etat: 'sans-arrivee', jours, cle }     la limite est lue mais pas l'arrivée : la phrase seule, jamais une barre devinée ;
+//   { etat: 'inconnue' }                     limite pas lue (ou seulement ESTIMÉE par la garde du transporteur) : pas de barre.
+// Le dernier jour (et au-delà) la barre est pleine. Aucune date n'est inventée : sans les deux bornes, pas de barre.
+const finDuJour = (jour) => { const ms = Date.parse(String(jour || '') + 'T23:59:59'); return Number.isFinite(ms) ? ms : null; };
+export function barreRetrait(x, maintenant = Date.now()) {
+  if (!x || typeof x !== 'object') return { etat: 'inconnue' };
+  const lim = x.limite && typeof x.limite === 'object' ? x.limite : null;
+  if (lim && lim.source && lim.source !== 'lue') return { etat: 'inconnue' };
+  const j = Number.isFinite(x.jours) ? x.jours : null;
+  if (j == null) return { etat: 'inconnue' };
+  const cle = j < 0 ? 'depasse' : j === 0 ? 'dernier' : 'reste';
+  let fin = Date.parse(String((lim && lim.at) || x.limiteAt || ''));
+  if (!Number.isFinite(fin)) fin = finDuJour(lim && lim.jour);
+  const arr = x.arrivee == null ? NaN : Number(x.arrivee);
+  if (!Number.isFinite(fin) || !Number.isFinite(arr) || arr <= 0 || arr >= fin) return { etat: 'sans-arrivee', jours: j, cle };
+  const part = cle === 'reste' ? Math.min(1, Math.max(0, (maintenant - arr) / (fin - arr))) : 1;
+  return { etat: 'barre', part, jours: j, cle };
+}
+// La barre d'un point : celle de son colis COMPTÉ le plus pressé (la plus petite limite lue) ; une barre complète passe
+// devant une phrase seule au même nombre de jours. Aucun colis compté ⇒ 'inconnue' (les « à vérifier » le disent en étiquette).
+export function barrePoint(p, maintenant = Date.now()) {
+  let best = null;
+  for (const x of colisDuPoint(p).comptes) {
+    const b = barreRetrait(x, maintenant);
+    if (b.etat === 'inconnue') continue;
+    if (!best || b.jours < best.jours || (b.jours === best.jours && b.etat === 'barre' && best.etat !== 'barre')) best = b;
+  }
+  return best || { etat: 'inconnue' };
+}

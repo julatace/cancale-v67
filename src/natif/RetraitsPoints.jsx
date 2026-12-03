@@ -30,7 +30,8 @@
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { CLE_RETRAITS_VUS, estNouveau, marquerVu } from '../retraitsNouveaux.js';
-import { trierPoints, resumeRetraits, limiteDuPoint, compteARebours, lienItineraire, appareilApple, colisDuPoint, mentionVerif } from '../retraitsVue.js';
+import { trierPoints, resumeRetraits, limiteDuPoint, compteARebours, lienItineraire, appareilApple, colisDuPoint, mentionVerif, barrePoint } from '../retraitsVue.js';
+import { Feuille } from './Feuille.jsx';
 import { jourCourt } from '../retraitTrajet.js';
 import { CartePoints } from './CartePoints.jsx';
 import { arriveePrevue } from '../relaisPrevision.js';
@@ -326,6 +327,69 @@ function CartePoint({ p, aides, Photo, Icon, Logo, nouveaux, apple, loc, variant
 }
 const normTexte = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 
+// (3 déc., Julien : « améliorer les codes de retrait, faire une barre de progression, c'est plus beau que du gros texte, je veux
+// aussi que ça soit plus petit et plus carré ») LA BARRE DE GARDE : gris = écoulé, encre (blanc la nuit) = ce qui reste, la phrase
+// dessous (« 2 j restants », « dernier jour » en gras). Les deux dates sont LUES (`barreRetrait`, src/retraitsVue.js) ; limite pas
+// lue ⇒ aucune barre, « date limite pas encore connue » en gris ; arrivée pas lue ⇒ la phrase seule (jamais une barre devinée).
+function BarreGarde({ b, depasse = false }) {
+  // Aucun colis compté, mais un « à vérifier » dont la limite LUE est passée : la phrase seule (« délai dépassé »), jamais « inconnue ».
+  if ((!b || b.etat === 'inconnue') && depasse) return <p className="n-rp-garde is-inconnue" data-rp-barre="depasse-verif">{tr('retraits.tu.depasse')}</p>;
+  if (!b || b.etat === 'inconnue') return <p className="n-rp-garde is-inconnue" data-rp-barre="inconnue">{tr('retraits.tu.inconnue')}</p>;
+  const texte = b.cle === 'depasse' ? tr('retraits.tu.depasse') : b.cle === 'dernier' ? tr('retraits.tu.dernier') : tr('retraits.tu.restants', { n: b.jours });
+  const reste = b.etat === 'barre' ? Math.round((1 - b.part) * 100) : null;
+  return (
+    <div className={'n-rp-garde' + (b.cle !== 'reste' ? ' is-presse' : '')} data-rp-barre={b.etat} data-rp-barre-cle={b.cle} data-rp-barre-jours={String(b.jours)}>
+      {b.etat === 'barre' ? <div className="n-rp-garde-piste" role="progressbar" aria-label={tr('retraits.tu.barreAria')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={reste} aria-valuetext={texte}
+        data-rp-barre-reste={String(reste)}>
+        <span className="n-rp-garde-ecoule" data-rp-barre-ecoule={String(100 - reste)} style={{ width: (100 - reste) + '%' }}/>
+      </div> : null}
+      <span className="n-rp-garde-txt" data-rp-barre-txt="">{texte}</span>
+    </div>
+  );
+}
+
+// (3 déc.) LA TUILE d'un point : petite, presque carrée, noire (style « pilules ») — le transporteur et le nom du point sur une
+// ligne, le(s) CODE(s) en chasse fixe de taille moyenne, la barre de garde, les photos en petits ronds, et les états qui ne
+// comptent pas en étiquettes grises (« à vérifier », « peut-être en double », « pas compté »). Toucher la tuile ouvre le détail
+// (la carte du point d'avant, entière : codes, QR, adresse, horaires, Itinéraire, colis, « Retiré » au comptoir).
+function TuilePoint({ p, aides, Photo, Icon, Logo, onOuvrir }) {
+  const { comptes, verif } = colisDuPoint(p);
+  const colis = [...comptes, ...verif];
+  const transp = (p.transporteurs || []).find((k) => k && k !== 'autre') || '';
+  const nomT = transp ? aides.nomTransporteur(transp) : '';
+  const lieu = p.nom || nomT || tr('retraits.p.pointRelais');
+  const b = barrePoint(p);
+  const mentions = new Set(verif.map(mentionVerif));
+  const tags = [
+    verif.length && !mentions.has('doute') ? { cle: 'verif', texte: tr('retraits.tu.aVerifier') } : null,
+    mentions.has('doute') ? { cle: 'doute', texte: tr('retraits.tu.double') } : null,
+    !comptes.length ? { cle: 'pas-compte', texte: tr('retraits.tu.pasCompte') } : null,
+  ].filter(Boolean);
+  const montres = colis.slice(0, 2);
+  const ouvrir = () => onOuvrir && onOuvrir(p);
+  return (
+    <article className="n-rp-tuile" role="button" tabIndex={0} onClick={ouvrir} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ouvrir(); } }}
+      aria-label={tr('retraits.tu.aria', { lieu, n: colis.length })} data-rp-tuile={p.inconnu ? 'inconnu' : String(p.numero || '')} data-rp-tuile-n={String(comptes.length)} data-rp-tuile-verif={String(verif.length)}>
+      <div className="n-rp-tuile-tete">
+        <span className="n-rp-tuile-logo" aria-hidden="true" data-rp-logo={transp || 'aucun'}>{transp && Logo ? <Logo cle={transp} taille={20}/> : (Icon ? <Icon name="pin" size={14}/> : null)}</span>
+        <span className="n-rp-tuile-nom">{lieu}</span>
+      </div>
+      <div className="n-rp-tuile-codes">
+        {montres.map((x) => { const conflit = x.codesDesaccord && x.codesDesaccord.length > 1; const code = conflit ? '' : (x.code || '');
+          return code ? <code key={x.cle || x.id} className={'n-rp-tuile-code' + (code.length > 7 ? ' is-long' : '')} data-rp-tuile-code={code}>{grouperCode(code).join(' ')}</code>
+            : <span key={x.cle || x.id} className="n-rp-tuile-sans-code" data-rp-tuile-code="">{tr(conflit ? 'v2.passe.codesEnConflit' : 'retraits.v.codePasLu')}</span>; })}
+        {colis.length > 2 ? <span className="n-rp-tuile-plus" data-rp-tuile-plus={String(colis.length - 2)}>{tr('retraits.tu.plus', { n: colis.length - 2 })}</span> : null}
+      </div>
+      <BarreGarde b={b} depasse={!comptes.length && mentions.has('depasse')}/>
+      <div className="n-rp-tuile-pied">
+        <span className="n-rp-tuile-photos" aria-hidden="true">{colis.slice(0, 4).map((x) => { const src = x.photo || (x.contenu && x.contenu.photo) || null;
+          return <span key={x.cle || x.id} className="n-rp-tuile-photo" data-rp-photo={src ? '1' : '0'}>{src && Photo ? Photo(src) : (Icon ? <Icon name="box" size={12}/> : null)}</span>; })}</span>
+        {tags.map((t) => <span key={t.cle} className="n-rp-tuile-tag" data-rp-tag={t.cle}>{t.texte}</span>)}
+      </div>
+    </article>
+  );
+}
+
 // L'illustration de « Rien à retirer » : un colis ouvert, sobre (traits seulement, jetons de l'encre).
 const IllustrationVide = () => (
   <svg className="n-rp-vide-ill" viewBox="0 0 120 96" width="120" height="96" aria-hidden="true" focusable="false">
@@ -354,7 +418,9 @@ export function RienARetirer({ phrase = '' }) {
 // (23 nov., lot retours-suivi) « c » (défaut) : la proposition C — une carte blanche par point, chaque colis en rangée compacte
 // (photo, titre, N° · avant le…, le CODE à droite, son QR en vignette ; toucher = plein écran), « Itinéraire » / « Code » en boutons
 // au pied. « a » et « b » restent pour les captures de comparaison (`vrm_banc_retrait_variante`).
-const varianteRetrait = () => { try { const v = localStorage.getItem('vrm_banc_retrait_variante'); return v === 'a' || v === 'b' ? v : 'c'; } catch (_) { return 'c'; } };
+// (3 déc.) « tuiles » (défaut) : une petite tuile carrée par point (code, barre de garde, photos), la carte « c » entière en détail
+// sur son toucher ; « c » (la liste des cartes ouvertes) reste pour les captures de comparaison.
+const varianteRetrait = () => { try { const v = localStorage.getItem('vrm_banc_retrait_variante'); return v === 'a' || v === 'b' || v === 'c' ? v : 'tuiles'; } catch (_) { return 'tuiles'; } };
 export function RetraitsPoints({ points = [], aides, Photo, Icon, Logo, enRouteSansPoint = [], extRelais = 'ok', titre = '', scanner = null, variante = varianteRetrait(), compact = false }) {
   const propres = points.map((p) => ({ ...p, arrives: (p.arrives || []).filter((x) => x && !x.redirige) }));
   const avec = trierPoints(propres.filter((p) => { const d = colisDuPoint(p); return d.comptes.length + d.verif.length > 0; }));
@@ -368,7 +434,9 @@ export function RetraitsPoints({ points = [], aides, Photo, Icon, Logo, enRouteS
   const loc = localeCourante();
   // (24 nov., retrait-parfait) LE COMPTOIR : { p, depart } — ouvert sur le toucher d'un code, d'un QR ou de « Montrer ».
   const [guichet, setGuichet] = React.useState(null);
-  const avecGuichet = variante === 'c' && !!(aides && aides.retirer);
+  const avecGuichet = (variante === 'c' || variante === 'tuiles') && !!(aides && aides.retirer);
+  // (3 déc.) Le DÉTAIL d'une tuile : la clé du point ouvert (la carte se relit à chaque rendu ; un point vidé ferme la feuille).
+  const [detail, setDetail] = React.useState(null);
   const ouvrirGuichet = avecGuichet ? (p, x) => { if (nouveaux && x) nouveaux.vu(x.cle || x.id); setGuichet({ p, depart: (x && (x.cle || x.id)) || '' }); } : null;
   // Les QR hébergés de tous les points, mis en réserve tant que le réseau est là (hors ligne au comptoir, ils restent).
   const qrsHeberges = points.flatMap((p) => (p.arrives || []).map((x) => (aides && aides.qrSrc ? aides.qrSrc(x) : ''))).filter((u) => /^https:\/\//i.test(String(u || '')));
@@ -414,7 +482,15 @@ export function RetraitsPoints({ points = [], aides, Photo, Icon, Logo, enRouteS
       {/* Rien à retirer ni à prévoir sous un point, mais des achats en route sans point lu : « Rien à retirer » d'abord (jamais une
           liste vide sous un titre), la rangée repliée des achats sans point dessous. */}
       {!avec.length && !bientot.length ? <RienARetirer/> : null}
-      {avec.length ? <div className="n-rp-cartes" data-v2-bloc="passes">
+      {avec.length && variante === 'tuiles' ? <div className="n-rp-tuiles" data-v2-bloc="passes" data-rp-tuiles={String(avec.length)}>
+        {avec.map((p) => <TuilePoint key={p.cle || p.numero} p={p} aides={aides} Photo={Photo} Icon={Icon} Logo={Logo} onOuvrir={(q) => setDetail(q.cle || q.numero)}/>)}
+      </div> : null}
+      {variante === 'tuiles' ? (() => { const dp = detail != null ? avec.find((q) => (q.cle || q.numero) === detail) : null;
+        // Le nom du point est dit UNE fois, par la carte (la feuille n'a pas de titre, son nom accessible est celui du point).
+        return <Feuille ouverte={!!dp} onFermer={() => setDetail(null)} className="n-rp-detail-feuille" attrs={{ 'data-rp-detail-feuille': dp ? String(dp.numero || '') : '', 'aria-label': dp ? (dp.nom || tr('retraits.p.pointRelais')) : tr('retraits.p.pointRelais') }}>
+          {dp ? <div className="n-rp n-rp-detail" data-rp-variante="c" data-rp-detail-point=""><CartePoint p={dp} aides={aides} Photo={Photo} Icon={Icon} Logo={Logo} nouveaux={nouveaux} apple={apple} loc={loc} variante="c" ouvrirGuichet={ouvrirGuichet}/></div> : null}
+        </Feuille>; })() : null}
+      {avec.length && variante !== 'tuiles' ? <div className="n-rp-cartes" data-v2-bloc="passes">
         {avec.map((p, i) => <CartePoint key={p.cle || p.numero} p={p} aides={aides} Photo={Photo} Icon={Icon} Logo={Logo} nouveaux={nouveaux} apple={apple} loc={loc} variante={variante} premier={i === 0} ouvrirGuichet={ouvrirGuichet}/>)}
       </div> : null}
       {bientot.length ? <section className="n-rp-bientot" data-rp-bientot-liste={String(bientot.length)} aria-label={tr('retraits.p.bientot')}>

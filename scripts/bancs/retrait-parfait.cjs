@@ -110,7 +110,7 @@ const guichet = () => { const g = document.querySelector('[data-gc]'); if (!g) r
 const PREP = () => {
   // Le Wake Lock compté (Chromium sans écran le refuserait) : demandé ⇒ +1, relâché ⇒ +1.
   try { Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async (t) => { window.__wl = (window.__wl || 0) + 1; window.__wlType = t; return { release: async () => { window.__wlRel = (window.__wlRel || 0) + 1; }, addEventListener() {} }; } } }); } catch (_) {}
-  try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_banc_retrait_variante'); } catch (_) {}
+  try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.setItem('vrm_banc_retrait_variante', 'c'); /* (3 déc.) la carte du point est devenue le DÉTAIL d'une tuile : ce banc juge la carte, posée ouverte (« c »), banc retrait-tuiles pour la tuile */ } catch (_) {}
 };
 async function monter(nav, W, th, b, quand) {
   const o = await ouvrir(nav, { W, sombre: th === 'sombre', b, url: '/?tab=achats', dsf: 2 });
