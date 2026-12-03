@@ -261,6 +261,7 @@ function interdite([k, v, ou]) {
         for (let i = 0; i < 14; i++) {
           ys.push(await f.pg.evaluate(() => { const el = document.querySelector('[data-capte-toast]'); return el ? Math.round(el.getBoundingClientRect().top) : null; }));
           await f.pg.screenshot({ path: path.join(dossier, String(i).padStart(2, '0') + '.png'), clip: { x: 0, y: 0, width: W, height: 120 } });
+          await f.pg.mouse.move(W / 2 + (i % 2 ? 1 : -1), 50);   // un toast qui glisse SOUS une souris immobile ne reçoit pas toujours le survol : on la rebouge d'un pixel
           await f.pg.waitForTimeout(500);
         }
         try { execFileSync('convert', [...fs.readdirSync(dossier).sort().map((x) => path.join(dossier, x)), '-resize', '50%', '-append', path.join(SHOTS, `film-arrivee-${W}-${scheme}-planche.png`)]); } catch (_) {}
