@@ -517,5 +517,20 @@ export default {
   "v2.style.monochrome": "Monochrome",
   "v2.style.monochrome.desc": "Black, white and light grey; one green dot.",
   "v2.style.c3doux": "C3",
-  "v2.style.c3doux.desc": "Slightly darker grey, white cards, engraved plates."
+  "v2.style.c3doux.desc": "Slightly darker grey, white cards, engraved plates.",
+  "sites.aria": "Your sites",
+  "sites.instant": "just now",
+  "sites.min": "{n} min",
+  "sites.h": "{n} h",
+  "sites.j": "{n} d",
+  "sites.pasConnecte": "not connected",
+  "sites.encours": "reading…",
+  "sites.passu": "—",
+  "sites.a.frais": "{site}: read {age} ago",
+  "sites.a.ancien": "{site}: not read for {age}. Tap to open it and read it again.",
+  "sites.a.ancienSans": "{site}: needs a new read. Tap to open it and read it again.",
+  "sites.a.pasConnecte": "{site}: not connected. Tap to sign in.",
+  "sites.a.brancher": "{site}: no account. Tap to connect VRM.",
+  "sites.a.encours": "{site}: reading",
+  "sites.a.passu": "{site}: could not check"
 };

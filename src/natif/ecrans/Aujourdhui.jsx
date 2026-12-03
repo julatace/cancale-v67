@@ -26,7 +26,8 @@ import { lignesCeMatin } from '../../aujourdhui/ceMatin.js';   // (27 nov., lot 
 import { publierARegler } from '../../designV2/aRegler.js';
 import { numsPhotoDouble } from './photoDoubleTexte.js';   // (22 nov.) « N°142 et N°157 »
 import { PlaceGardee } from '../PlaceGardee.jsx';   // (25 nov.) « Par site » : la place de la dernière fois
-import { LigneAlertes } from '../../aujourdhui/AlertesGroupees.jsx';   // (1er déc., lot debutant-1) « N choses à régler » SOUS le titre à l'ordinateur
+import { LigneAlertes } from '../../aujourdhui/AlertesGroupees.jsx';
+import BarreSites from '../../aujourdhui/BarreSites.jsx';   // (3 déc.) les quatre sites, sous l'île   // (1er déc., lot debutant-1) « N choses à régler » SOUS le titre à l'ordinateur
 import './journee.css';   // (21 nov.) « Colis » à hauteur fixe
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
@@ -683,6 +684,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   const aAjouter = choix.ordre.filter((k) => !choix.montrees.has(k));
   const libellesListe = { retirer: (x) => tr('v2.perso.retirerX', { x }), ajouter: (x) => tr('v2.perso.ajouterX', { x }), deplacer: (x) => tr('v2.perso.deplacerX', { x }), monter: tr('v2.perso.monter'), descendre: tr('v2.perso.descendre') };
   const enregistrerObjectif = () => { if (!objectif || !objectif.enregistrer) return; if (objectif.enregistrer(saisie)) setObjOuvert(false); else setSaisieKo(true); };
+  const pilotageElt = courbe && Array.isArray(courbe.jours) ? <Colonne large attrs={{ 'data-tb': 'pilotage' }}><Pilotage courbe={courbe} chiffres={chiffres} aVenir={aVenir && aVenir.valeur != null ? aVenir : stats2 ? stats2.avenir : null} onSaisirPrix={onSaisirPrix} f={fen} setF={setFen} jour={jourPil} setJour={setJourPil} montant={montant} onVentes={onVentes} telephone={!ordinateur}/></Colonne> : null;
   return (
     <Page titre={titre}
       actions={onScanner && !aPilotage ? <BoutonIcone libelle={tr('v2.scanner')} icone={<Icon name="scan" size={22}/>} onClick={onScanner} attrs={{ 'data-v2-scanner': '' }}/> : null}
@@ -696,6 +698,12 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
       {/* (1er déc., lot debutant-1 — revue « débutant ») À l'ordinateur, « N choses à régler » vient SOUS le titre (il passait au-dessus) ;
           au téléphone, la coque le pose sous SON grand titre (src/App.jsx). */}
       <Colonnes className="n-colonnes-tb">
+        {/* (3 déc., style « pilules », Julien : « l'île de l'argent tout en haut, le titre dessous ») Au téléphone : l'île (le héros)
+            EN TÊTE, puis le grand titre (la coque ne le pose plus sur cet écran, src/App.jsx `TeteNative`), puis « N choses à
+            régler », puis les quatre sites (src/aujourdhui/BarreSites.jsx). À l'ordinateur, l'ordre ne change pas. */}
+        {!ordinateur ? pilotageElt : null}
+        {!ordinateur ? <Colonne pleine attrs={{ 'data-tb': 'titre-tel' }}><h1 className="n-tb-titre n-tb-titre-tel" data-tb-titre-tel="">{titre}</h1><LigneAlertes Icon={Icon}/></Colonne> : null}
+        <Colonne pleine attrs={{ 'data-tb': 'sites' }}><BarreSites onNav={onNav}/></Colonne>
         {ordinateur ? <Colonne pleine attrs={{ 'data-tb': 'alertes' }}><LigneAlertes Icon={Icon}/></Colonne> : null}
         {/* (1er déc., lot debutant-1) LE GESTE DU JOUR EN PREMIER : « Imprimer N bordereaux », UN bouton plein (le seul de l'écran ;
             le rond « Imprimer » des gestes n'est plus plein ; « Ce matin » garde sa liste, décision du 27 nov.). Sa place
@@ -712,7 +720,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
         {ligneOrdi ? <Colonne pleine>{ligneOrdi}</Colonne> : null}
         {/* (27 nov.) « Vestiaire pas lu depuis 5 jours » + le geste, une fois (src/aujourdhui/LigneLectureAncienne.jsx). */}
         {ligneLecture ? <Colonne pleine>{ligneLecture}</Colonne> : null}
-        {courbe && Array.isArray(courbe.jours) ? <Colonne large attrs={{ 'data-tb': 'pilotage' }}><Pilotage courbe={courbe} chiffres={chiffres} aVenir={aVenir && aVenir.valeur != null ? aVenir : stats2 ? stats2.avenir : null} onSaisirPrix={onSaisirPrix} f={fen} setF={setFen} jour={jourPil} setJour={setJourPil} montant={montant} onVentes={onVentes} telephone={!ordinateur}/></Colonne> : null}
+        {ordinateur ? pilotageElt : null}
         {/* (22 nov., style-clarte) À l'ordinateur, la colonne de droite du haut : Colis (LE geste « Imprimer », attaché à ses
             colis) puis la répartition par site — aucune zone vide à côté du graphique. Au téléphone, la même suite. */}
         {aPilotage ? <Colonne attrs={{ 'data-tb': 'droite' }}>

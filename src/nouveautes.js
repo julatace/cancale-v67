@@ -36,6 +36,7 @@ export const NOUVEAUTES = Object.freeze([
   // (3 déc., lot messages-beaux) docs/passation/2026-12-03-messages-beaux.md : chaque envoi et chaque geste d'offre dit son état.
   { id: 'messages-etat-envoi', date: '2026-12-03', titre: 'Messages : envoyé ou pas, ça se voit', phrase: 'Sous ta bulle : en file, envoyé ✓, ou échec et Réessayer.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (3 déc., lot capte-en-direct) docs/passation/2026-12-03-capte-en-direct.md : ce que l'extension capte arrive et se dit en direct.
+  { id: 'sites-pastilles', date: '2026-12-03', titre: 'Tes quatre sites en un coup d’œil', phrase: 'Une pastille par site : relu, à relire ou pas connecté.', tab: 'journee', pour: 'tous', mode: 'tous' },
   { id: 'retraits-tuiles', date: '2026-12-03', titre: 'Codes de retrait : tuiles et barre', phrase: 'Une tuile par point ; la barre dit le temps qui reste.', tab: 'achats', pour: 'tous', mode: 'tous' },
   { id: 'style-pilules', date: '2026-12-03', titre: 'Un nouveau style : des pilules noires', phrase: 'Chaque ligne a sa pilule ; l’argent du jour respire en haut.', tab: 'journee', pour: 'tous', mode: 'tous' },
   { id: 'capte-en-direct', date: '2026-12-03', titre: 'Ce que l’extension capte, en direct', phrase: 'VRM ouvert : la nouveauté s’affiche, sans recharger.', tab: 'journee', pour: 'tous', mode: 'tous' },

@@ -517,5 +517,20 @@ export default {
   "v2.style.monochrome": "Monochrome",
   "v2.style.monochrome.desc": "Noir, blanc et gris clair ; un point vert.",
   "v2.style.c3doux": "C3",
-  "v2.style.c3doux.desc": "Gris un peu foncé, cartes blanches, plaques gravées."
+  "v2.style.c3doux.desc": "Gris un peu foncé, cartes blanches, plaques gravées.",
+  "sites.aria": "Tes sites",
+  "sites.instant": "à l’instant",
+  "sites.min": "{n} min",
+  "sites.h": "{n} h",
+  "sites.j": "{n} j",
+  "sites.pasConnecte": "pas connecté",
+  "sites.encours": "lecture…",
+  "sites.passu": "—",
+  "sites.a.frais": "{site} : relu il y a {age}",
+  "sites.a.ancien": "{site} : pas relu depuis {age}. Touche pour l’ouvrir et le relire.",
+  "sites.a.ancienSans": "{site} : à relire. Touche pour l’ouvrir et le relire.",
+  "sites.a.pasConnecte": "{site} : pas connecté. Touche pour te connecter.",
+  "sites.a.brancher": "{site} : aucun compte. Touche pour brancher VRM.",
+  "sites.a.encours": "{site} : lecture en cours",
+  "sites.a.passu": "{site} : pas pu vérifier"
 };

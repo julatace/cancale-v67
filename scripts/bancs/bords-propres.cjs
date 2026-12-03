@@ -1,3 +1,5 @@
+// Le DESIGN de l'app (data-design="v2"), pas le DOM d'échafaudage d'avant le 17 nov. (src/designV2/reglage.js).
+if (!process.env.BANC_DESIGN_V2) process.env.BANC_DESIGN_V2 = 'defaut';
 require('./_porte-banc.cjs');
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 //  BORDS PROPRES (3 déc. 2026) — Julien, sur sa capture d'Achats (« Décembre 189 € Dépensé » : l'île noire commençait APRÈS le
@@ -77,7 +79,8 @@ const mesurer = () => {
   return { b1, b2 };
 };
 
-(async () => {
+module.exports = { mesurer };   // (3 déc.) la même mesure pour le banc `sites-barre`
+if (require.main === module) (async () => {
   await new Promise((r) => srv.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] }).catch(() => chromium.launch({ args: ['--no-sandbox'] }));
   try {

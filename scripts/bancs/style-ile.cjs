@@ -1,3 +1,5 @@
+// Le DESIGN de l'app (data-design="v2"), pas le DOM d'échafaudage d'avant le 17 nov. (src/designV2/reglage.js).
+if (!process.env.BANC_DESIGN_V2) process.env.BANC_DESIGN_V2 = 'defaut';
 require('./_porte-banc.cjs');
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 //  STYLE « PILULES COMPACTES » (3 déc. 2026, variante F choisie par Julien : « le F est vraiment bien, prends ce style, ne change
