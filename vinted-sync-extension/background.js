@@ -45574,7 +45574,7 @@ async function envoyerVcFav(compte, msg) {
   try {
     const lev = await leverToutArretePourEnvoi(null);
     if (!lev.ok) return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    const l2 = await leverArretsNouvelEnvoi(true); if (!l2.ok) return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE };
+    const l2 = await leverArretsNouvelEnvoi(false); if (!l2.ok) return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE };
     if (lev.vu) logActivity('▶️ J’aime Vestiaire : ton « Envoyer » lève « Tout arrêter ».');
   } catch (_) { return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
   { const p = await porteDiscretion('vc:' + compte, 'favori', { manuel: true }); if (p && !(Number(p.attendreMs) > 0)) return { ok: false, code: p.code, raison: p.error }; }
@@ -46566,14 +46566,30 @@ async function ecrireInteressesLbc(msg, sender) {
     if (exL === null) return { accepte: false, code: 'exclus-pas-su', raison: "ta liste d'exclusion n'a pas pu être lue — rien n'est parti" };
     const ex = aEcrire.filter((c) => exclusionLbc(c, exL));
     if (ex.length) return { accepte: false, code: 'exclu', n: ex.length, raison: `${ex.length === 1 ? 'une personne choisie est' : ex.length + ' personnes choisies sont'} dans ta liste d'exclusion (ou pas identifiées) — rien n'est parti` }; }
-  { const p = await porteDiscretion('lbc:' + compte, 'favori', { sansPrendre: true }); if (p) return { accepte: false, code: p.code, raison: p.error, attendreMs: p.attendreMs || 0 }; }
+  // ⚠️ 5.520 (Julien, 3 déc. : « est-ce que ça marche sur Leboncoin ? ») : le même piège qu'à Vinted et Vestiaire — un
+  //    « Tout arrêter » touché avant (ici, l'app, un autre Chrome) refusait chaque message avec « touche Reprendre ». SON
+  //    « Envoyer » confirmé vaut reprise.
+  let leveLbc = false;
+  try {
+    const lev = await leverToutArretePourEnvoi(null);
+    if (!lev.ok) return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
+    const l2 = await leverArretsNouvelEnvoi(false); if (!l2.ok) return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
+    leveLbc = lev.vu;
+  } catch (_) { return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+  if (leveLbc) logActivity('▶️ Intéressés Leboncoin : ton « Envoyer » lève « Tout arrêter ».');
+  // 5.520 : une attente qui finit seule (15/h, un autre compte, la même série ailleurs) n'est plus un refus : la série
+  //    est posée, attend le vrai temps (dit sur le suivi), puis part seule.
+  let attenteLbc = 0, raisonAttenteLbc = '';
+  { const p = await porteDiscretion('lbc:' + compte, 'favori', { sansPrendre: true });
+    if (p && Number(p.attendreMs) > 0 && Number(p.attendreMs) <= 2 * 3600000) { attenteLbc = Number(p.attendreMs); raisonAttenteLbc = String(p.error || '').slice(0, 300); }
+    else if (p) return { accepte: false, code: p.code, raison: p.error, attendreMs: p.attendreMs || 0 }; }
   const o = await ongletLbcDuCompte(compte);
   if (!o.ok) return { accepte: false, code: 'lbc-absent', raison: "l'onglet leboncoin.fr de ce compte n'est plus là — rien n'est parti" };
   const lot = aEcrire.slice(0, INTERESSES_PAR_TOUCHER);
-  const suivi = { annonce, at: new Date().toISOString(), n: lot.length, faites: 0, incertaines: 0, fin: '', raison: '' };
-  if (!(await poserFileInteressesLbc({ annonce, compte, textes, reste: lot, prochain: Date.now(), recents: [], suivi, v: CODE_VERSION }))) return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
+  const suivi = { annonce, at: new Date().toISOString(), n: lot.length, faites: 0, incertaines: 0, fin: '', raison: raisonAttenteLbc };
+  if (!(await poserFileInteressesLbc({ annonce, compte, textes, reste: lot, prochain: Date.now() + attenteLbc, recents: [], suivi, v: CODE_VERSION }))) return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
   deroulerInteressesLbc().catch(() => {});
-  return { accepte: true, etape: 'encours', n: lot.length, reste: aEcrire.length - lot.length };
+  return { accepte: true, etape: 'encours', n: lot.length, reste: aEcrire.length - lot.length, attendreMs: attenteLbc };
 }
 async function deroulerInteressesLbc() {
   if (_lbcInteressesIci) return 0;
@@ -46598,7 +46614,11 @@ async function deroulerInteressesLbc() {
         if (exL === null) { await finir('arret', "ta liste d'exclusion n'a pas pu être lue — la suite n'est pas partie"); break; }
         if (exclusionLbc(conv, exL)) { f.reste = f.reste.slice(1); await poserFileInteressesLbc(f); continue; } }
       const p = await porteDiscretion('lbc:' + compte, 'favori');
+      // ⚠️ 5.520 : une attente qui finit seule (15/h, une autre action, la même série ailleurs) n'arrête plus la série :
+      //    elle ATTEND le vrai temps (dit sur le suivi), puis repart ; seuls « Tout arrêter » et les refus l'arrêtent.
+      if (p && Number(p.attendreMs) > 0 && Number(p.attendreMs) <= 2 * 3600000) { f.prochain = Date.now() + Number(p.attendreMs); f.suivi.raison = String(p.error || '').slice(0, 300); await poserFileInteressesLbc(f); continue; }
       if (p) { await finir('arret', p.error); break; }
+      if (f.suivi.raison && !f.suivi.fin) f.suivi.raison = '';
       // « Une fois » : posé AVANT l'envoi (un worker tué au milieu ne renverra pas).
       const noter = async (etat) => { try { const o = await chrome.storage.local.get(LBC_INTERESSES_FAITS); const fa = o[LBC_INTERESSES_FAITS] || {}; if (etat) fa[annonce + '|' + conv] = { at: new Date().toISOString(), etat }; else delete fa[annonce + '|' + conv]; const cles = Object.keys(fa); if (cles.length > 2000) for (const k of cles.sort((a, b) => String(fa[a].at).localeCompare(String(fa[b].at))).slice(0, cles.length - 2000)) delete fa[k]; await chrome.storage.local.set({ [LBC_INTERESSES_FAITS]: fa }); return true; } catch (_) { return false; } };
       if (!(await noter('envoi'))) { await finir('arret', RAISON_STOCKAGE); break; }
