@@ -38,6 +38,33 @@ anguleux en argent brossé. Puis : « ça doit être qualitatif ».
   fond, sans logo. Sinon le logo apparaîtrait déjà posé, puis serait réécrit par les grains.
 - Aucun texte visible ajouté (le « Recharger » et le rail d'origine restent).
 
+## Le décor autour (3 déc., second tour)
+
+Julien, sur la vidéo : « Ouais le chargement est pas mal, améliore encore, hésite pas à mettre des choses autour ». On
+garde son logo et on ajoute, en gris, argent et blanc seulement (pointe froide à peine), sans aucun texte :
+
+- **Le sol** (HTML et CSS, donc aussi en version calme) :
+  - l'icône se reflète (`.vrm-boot-sol`, miroir 8 px sous l'icône, masque dégradé) ;
+  - une flaque de lumière dessous (en clair, une ombre douce) ;
+  - la ligne de progression (le vrai `--vrm-boot-p`) passe juste sous l'icône, comme une ligne d'horizon (1,5 × la
+    marque, bouts fondus).
+  - Tout suit l'icône par `--vrm-sol`.
+  - La marque n'est plus écrite qu'une fois : le chemin est dans `<defs>` (`#vrm-boot-forme`), et l'argent, le reflet
+    et le miroir sont des `<use>`.
+- **Le fond** (nuanceur du fond, un seul passage) :
+  - trois anneaux aux coins continus (la forme de l'icône), balayés par une lumière qui tourne lentement ;
+  - un halo au bord de l'icône ;
+  - une onde qui part de l'icône toutes les 2,8 s ;
+  - ou un projecteur venu du haut.
+- **Le courant** : 150 fils de lumière viennent de loin vers l'icône en spirale, sans fin, avec une intensité variée.
+  Ils apparaissent quand la marque est posée, et le souffle de sortie les emporte aussi.
+- **Le reflet** sur les lettres argent passe maintenant en biais.
+- **Variantes**, par `data-vrm-flux-decor` sur `#vrm-demarrage` :
+  - `b` : anneaux ;
+  - `c` (**par défaut**) : anneaux, onde et courant ;
+  - `d` : projecteur et courant.
+- Le script pèse 15,0 Ko (14,7 Kio). Il ne réécrit la marque, l'icône et le sol que si leur valeur change.
+
 ## Le banc `scripts/bancs/chargement-flux.cjs`
 
 - **A, écran seul** (l'app retenue, fin simulée comme `demarrage.js`) :
@@ -53,6 +80,7 @@ anguleux en argent brossé. Puis : « ça doit être qualitatif ».
   - origin/main (git archive, build) donne 12 rouges ;
   - mutations : `MIN = 0` ⇒ A2 rouge ; souffle qui capte les touchers ⇒ A2 rouge ; sortie sous instantané
     retirée ⇒ A5 rouge.
+- Mouvement réduit / sans WebGL : l'icône, le reflet et la ligne doivent être visibles d'emblée.
 - Il est en CI, partie 2 (`verifier.yml`), avec la durée `DUREES_CI` 120 s.
 
 ## Mesures (SwiftShader, conteneur)

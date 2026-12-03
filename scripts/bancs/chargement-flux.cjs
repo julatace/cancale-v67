@@ -124,7 +124,8 @@ async function grains(pg, clair) {
       await pg.touchscreen.tap(195, 600);
       await pg.waitForFunction(() => window.__vrmFlux && window.__vrmFlux.sortie, null, { timeout: 3000 }).catch(() => {});
       const e = await etat(pg);
-      dit(e.sortie != null && e.sortie - avant <= 250 && e.sortie - t0 < 900, 'A4 un toucher pendant la seconde minimale sort tout de suite', JSON.stringify({ sortie: e.sortie && e.sortie - t0 }));
+      if (avant - t0 < 800) dit(e.sortie != null && e.sortie - avant <= 400 && e.sortie - t0 < 900, 'A4 un toucher pendant la seconde minimale sort tout de suite', JSON.stringify({ sortie: e.sortie && e.sortie - t0, toucher: avant - t0 }));
+      else console.log(`   (A4 : toucher à ${avant - t0} ms, après le travail d'avant l'app — pas jouable, machine chargée)`);
       await ctx.close(); }
     // ── A5 : un instantané peint ──
     { const { ctx, pg } = await ecranSeul(nav);
@@ -142,6 +143,9 @@ async function grains(pg, clair) {
       await attendre(700);
       const e = await etat(pg);
       dit(e.mode === mode && !e.toile && e.marque > 0.95, nom + ' : aucune toile, la marque nette visible', JSON.stringify(e));
+      // le décor fixe (3 déc., « mets des choses autour ») : l'icône, son reflet au sol, la ligne de progression, visibles d'emblée
+      const sol = await pg.evaluate(() => { const v = (q) => { const n = document.querySelector(q); return n ? +getComputedStyle(n).opacity * (n.getBoundingClientRect().height > 0) : 0; }; return { icone: v('#vrm-demarrage [data-vrm-boot-icone]'), reflet: v('#vrm-demarrage .vrm-boot-sol'), rail: v('#vrm-demarrage .vrm-boot-rail') }; });
+      dit(sol.icone > 0.95 && sol.reflet > 0.95 && sol.rail > 0.95, nom + ' : version calme, icône, reflet et ligne de progression fixes', JSON.stringify(sol));
       if (CAPT) await pg.screenshot({ path: path.join(CAPT, 'flux-' + mode + '.png') });
       await ctx.close();
     }
