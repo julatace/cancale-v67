@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.501.0';
+const CODE_VERSION = '5.510.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -3274,7 +3274,8 @@ function formeSansValeur(v) {
 function parametresSansValeur(url) {
   try {
     const u = new URL(String(url || ''), 'https://www.vinted.fr/');
-    return [...u.searchParams.entries()].slice(0, 12).map(([k, v]) => `${String(k).slice(0, 30)}=${/^(?:sold|purchased|seller|buyer|all|active|completed|\d{1,3})$/i.test(v) ? v.toLowerCase() : '…'}`);
+    // 5.510 : la valeur de `status` est gardée si c'est un MOT (filtre de la page, jamais une personne).
+    return [...u.searchParams.entries()].slice(0, 12).map(([k, v]) => `${String(k).slice(0, 30)}=${/^(?:sold|purchased|seller|buyer|all|active|completed|\d{1,3})$/i.test(v) || (k === 'status' && /^[a-z][a-z_]{0,29}$/i.test(v)) ? v.toLowerCase() : '…'}`);
   } catch (_) { return []; }
 }
 // La liste d'éléments de la réponse : la racine si c'est un tableau, sinon la PREMIÈRE clé de tête qui porte un tableau d'objets.
@@ -3290,23 +3291,91 @@ function coteEscrow(url, el) {
   const s = String((el && (el.current_user_side || el.user_side)) || '').toLowerCase();
   return s === 'seller' ? 'orders_sold' : s === 'buyer' ? 'orders_purchased' : null;
 }
-// Rend { sold: [...], purchased: [...] } si CHAQUE élément est certain, sinon null.
+// ══ 5.510 (`commandesnouvelle`, 3 déc.) — LA NOUVELLE LISTE RAMENÉE À LA FORME DE `my_orders` ═══════════════════════
+// Forme MESURÉE le 3 déc. (page « Mes commandes » ouverte par Julien, 5.501.0, `harvest_*_forme_escrow_orders`, noms et
+// types seulement) : `{ my_orders: [{ transaction_id: number, escrow_order_id: number, escrow_order_uuid, conversation_id:
+// string, title, status (TEXTE), transaction_user_status, kind, date, photo_url: string|null, price: { amount: string,
+// currency_code } }], order_details_enabled, pagination: { current_page, per_page, total_entries, total_pages, time } }`.
+// L'ancienne `my_orders` portait : transaction_id, conversation_id, title, status (texte), transaction_user_status, date,
+// price `{amount, currency_code}`, une photo — et PAS d'`item_id` (mesuré le 29 nov. : 0 sur 58). La correspondance est
+// donc champ pour champ (même nom) ; `photo_url` devient la photo (`photoUtile` → `photo.url`) ; `escrow_order_*` et `kind`
+// ne sont pas gardés (aucune règle ne les lit, sens de `kind` pas su). AUCUN `item_id` n'est fabriqué : l'identité reste
+// le n° de transaction (§5 : transaction → détail → `item_id`, `identiteAnnonce`), jamais le titre.
+// Une ligne sans n° de transaction ou sans statut écrit est ÉCARTÉE (jamais devinée) ; un prix d'une autre forme qu'un
+// objet `{amount}` n'est pas recopié (« — » plutôt qu'un faux).
+function commandeDeLaNouvelleListe(el) {
+  if (!el || typeof el !== 'object' || Array.isArray(el)) return null;
+  const tx = el.transaction_id;
+  if ((typeof tx !== 'number' && typeof tx !== 'string') || !RE_ID_ESCROW.test(String(tx))) return null;
+  if (typeof el.status !== 'string' || el.status.trim() === '') return null;
+  const o = { transaction_id: tx, status: el.status };
+  if (typeof el.title === 'string') o.title = el.title;
+  if (typeof el.date === 'string') o.date = el.date;
+  if (typeof el.transaction_user_status === 'string') o.transaction_user_status = el.transaction_user_status;
+  if ((typeof el.conversation_id === 'string' && /^[\w-]{1,64}$/.test(el.conversation_id)) || (typeof el.conversation_id === 'number' && isFinite(el.conversation_id))) o.conversation_id = el.conversation_id;
+  const pr = el.price;
+  if (pr && typeof pr === 'object' && !Array.isArray(pr) && (typeof pr.amount === 'string' || (typeof pr.amount === 'number' && isFinite(pr.amount)))) {
+    o.price = { amount: pr.amount };
+    if (typeof pr.currency_code === 'string') o.price.currency_code = pr.currency_code;
+  }
+  if (typeof el.photo_url === 'string' && /^https:\/\//i.test(el.photo_url)) o.photo_url = el.photo_url;
+  return o;
+}
+// La réponse (une ou plusieurs pages concaténées) ⇒ `{ my_orders, pagination }` à ranger, ou null si rien de certain.
+// ⚠️ Jamais « complète » : `total_entries` n'est PAS recopié (la liste peut être filtrée par `status`, la lecture
+// s'arrête au plafond) ⇒ `commandesARanger` / `commandes-leger` FUSIONNENT par n° de transaction (loi 2 : une lecture
+// partielle n'efface rien de la liste rangée). La lecture part de la page 1 (`lectureDuHaut`).
+function commandesDeLaNouvelleListe(p) {
+  const l = p && Array.isArray(p.my_orders) ? p.my_orders : null;
+  if (!l) return null;
+  const vus = new Set(), my_orders = [];
+  for (const el of l) { const o = commandeDeLaNouvelleListe(el); if (!o || vus.has(String(o.transaction_id))) continue; vus.add(String(o.transaction_id)); my_orders.push(o); }
+  if (!my_orders.length) return null;
+  const per = Number(p.pagination && p.pagination.per_page);
+  return { order_details_enabled: p.order_details_enabled, pagination: { current_page: 1, per_page: Math.max(isFinite(per) && per > 0 ? per : 0, my_orders.length) }, my_orders };
+}
+// Les paramètres que SA page envoie à la nouvelle liste, appris en passant (aucune requête) : les valeurs de `status`
+// (un MOT, jamais une personne) et `per_page`. Gardés 60 jours dans `chrome.storage.local` (§4.9).
+const NOUV_PARAMS = 'vrmCmdNouvelleParams';
+const NOUV_PARAMS_VIE_MS = 60 * 24 * 3600 * 1000;
+async function apprendreParametresNouvelleListe(url) {
+  try {
+    const u = new URL(String(url || ''), 'https://www.vinted.fr/');
+    const st = u.searchParams.get('status'), per = Number(u.searchParams.get('per_page'));
+    const cur = (await chrome.storage.local.get(NOUV_PARAMS))[NOUV_PARAMS] || {};
+    const statuts = Object.assign({}, cur.statuts && typeof cur.statuts === 'object' ? cur.statuts : {});
+    if (st != null && /^[a-z][a-z_]{0,29}$/i.test(st)) statuts[st] = Date.now();
+    const garde = Object.entries(statuts).filter(([, at]) => Date.now() - Number(at) < NOUV_PARAMS_VIE_MS).sort((a, b) => Number(b[1]) - Number(a[1])).slice(0, 4);
+    const v = { statuts: Object.fromEntries(garde), perPage: Number.isInteger(per) && per > 0 && per <= 100 ? per : (cur.perPage || null), at: Date.now() };
+    await chrome.storage.local.set({ [NOUV_PARAMS]: v });
+  } catch (_) {}
+}
+async function parametresNouvelleListe() {
+  try {
+    const cur = (await chrome.storage.local.get(NOUV_PARAMS))[NOUV_PARAMS] || {};
+    const st = cur.statuts && typeof cur.statuts === 'object' ? Object.entries(cur.statuts).filter(([k, at]) => /^[a-z][a-z_]{0,29}$/i.test(k) && Date.now() - Number(at) < NOUV_PARAMS_VIE_MS).map(([k]) => k).slice(0, 4) : [];
+    return { statuts: st, perPage: Number.isInteger(cur.perPage) && cur.perPage > 0 && cur.perPage <= 100 ? cur.perPage : 20 };
+  } catch (_) { return { statuts: [], perPage: 20 }; }
+}
+// Rend { orders_sold: {…}, orders_purchased: {…} } (forme `my_orders`) si CHAQUE élément est certain, sinon null.
+// 5.510 : l'`item_id` n'est plus exigé (l'ancienne liste ne le portait pas non plus) ; chaque élément passe par
+// `commandeDeLaNouvelleListe` (n° de transaction + statut écrit) et le CÔTÉ doit être connu.
 function commandesEscrowCertaines(url, p) {
   const L = listeEscrow(p);
   if (!L || !L.l.length) return null;
   const out = { orders_sold: [], orders_purchased: [] };
   for (const el of L.l) {
-    const ok = RE_ID_ESCROW.test(String(el.transaction_id == null ? '' : el.transaction_id)) && typeof el.status === 'string' && el.status.trim() !== ''
-      && RE_ID_ESCROW.test(String(el.item_id == null ? '' : el.item_id));
-    const cote = ok ? coteEscrow(url, el) : null;
+    const o = commandeDeLaNouvelleListe(el);
+    const cote = o ? coteEscrow(url, el) : null;
     if (!cote) return null;
-    out[cote].push(el);
+    out[cote].push(o);
   }
   return out;
 }
 async function rangerEscrowOrders(uid, domain, parsed, sourceUrl) {
   try {
     const L = listeEscrow(parsed);
+    await apprendreParametresNouvelleListe(sourceUrl);   // 5.510 : les paramètres que SA page envoie
     const c = commandesEscrowCertaines(sourceUrl, parsed);
     const data = { type: 'forme_escrow_orders', uid: String(uid), capturedAt: new Date().toISOString(), version: CODE_VERSION,
       parametres: parametresSansValeur(sourceUrl), liste: L ? String(L.cle).slice(0, 40) : null, n: L ? L.l.length : 0,
@@ -3318,7 +3387,8 @@ async function rangerEscrowOrders(uid, domain, parsed, sourceUrl) {
     // FUSIONNE par n° de transaction (loi 2 : une lecture partielle n'efface rien de la liste rangée).
     for (const type of ['orders_sold', 'orders_purchased']) {
       if (!c[type].length) continue;
-      await storeHarvestRow(uid, type, { my_orders: c[type] }, domain || 'www.vinted.fr');
+      const r = commandesDeLaNouvelleListe({ my_orders: c[type], pagination: { per_page: c[type].length } });
+      if (r) await storeHarvestRow(uid, type, r, domain || 'www.vinted.fr');
     }
   } catch (_) { noterDiag('escrow_orders_erreur'); }
 }
@@ -13502,7 +13572,9 @@ async function pageActiveFetch() {
   // 5.370 : ce que CE Chrome sait déjà des ventes et des achats de ce compte (null = tout relire).
   const incPage = { sold: await incCommandes(String(activeUid0), 'orders_sold'), purchased: await incCommandes(String(activeUid0), 'orders_purchased'),
     // 5.485 : un type dont Vinted a répondu 404 il y a moins de 24 h n'est pas redemandé.
-    saute: { sold: await commandesEnPause('sold'), purchased: await commandesEnPause('purchased') } };
+    saute: { sold: await commandesEnPause('sold'), purchased: await commandesEnPause('purchased') },
+    // 5.510 : les paramètres que SA page envoie à la nouvelle liste (appris en passant, `apprendreParametresNouvelleListe`).
+    nouvelle: await parametresNouvelleListe() };
   // ⚠️ 5.162 : toute la série faite dans la page occupe UNE place de la file
   // Vinted (aucune autre requête de l'extension ne part pendant ce temps), et
   // un 429/403 reçu dans la page ARRÊTE la série sur place (`frein`) — avant,
@@ -13588,8 +13660,55 @@ async function pageActiveFetch() {
           }
           return out;
         };
-        const sold = await toutesCommandes('sold', incArg && incArg.sold);
-        const bought = await toutesCommandes('purchased', incArg && incArg.purchased);
+        // 5.510 (`commandesnouvelle`, 3 déc.) — `my_orders` absente (404 sur sa 1re page, ou en pause 24 h après un 404) ⇒ LA
+        // LISTE QUE LA PAGE « Mes commandes » DE VINTED CHARGE ELLE-MÊME : `/escrow-orders/api/v2/current-user/escrow-orders`,
+        // avec les paramètres que la page envoie (`page`, `per_page`, `type`, et le `status` qu'elle a envoyé, appris par la
+        // capture passive — jamais deviné ; aucun appris ⇒ sans filtre). Même file, même frein 429/403, même compte que la
+        // moisson ; 10 pages au plus par type, `NOUV_MAX_REQ` en tout. La réponse BRUTE remonte, marquée `_nouvelleListe` : le
+        // fond la ramène à la forme de `my_orders` (`commandesDeLaNouvelleListe`) et la FUSIONNE (jamais « complète »).
+        const nouv = {};
+        let nouvReq = 0; const NOUV_MAX_REQ = 20;
+        const etatN = (o) => String((o && o.transaction_user_status) || '') + '|' + String((o && o.status) || '');
+        const nouvelleListe = async (type, inc) => {
+          const cfg = (incArg && incArg.nouvelle) || {};
+          const per = Number(cfg.perPage) > 0 && Number(cfg.perPage) <= 100 ? Number(cfg.perPage) : 20;
+          const filtres = Array.isArray(cfg.statuts) && cfg.statuts.length ? cfg.statuts.slice(0, 4) : [''];
+          const e = { statut: 0, pages: 0, n: 0, filtres: filtres.filter(Boolean).length };
+          let out = null;
+          for (const st of filtres) {
+            const vus = new Set();
+            for (let pg = 1; pg <= 10; pg++) {
+              if (frein || nouvReq >= NOUV_MAX_REQ) break;
+              nouvReq++;
+              const r = await get('/escrow-orders/api/v2/current-user/escrow-orders?page=' + pg + '&per_page=' + per + '&type=' + type + (st ? '&status=' + encodeURIComponent(st) : ''));
+              e.statut = dernierStatut;
+              const lot = r && Array.isArray(r.my_orders) ? r.my_orders : null;
+              if (!lot) break;
+              e.pages++;
+              if (!out) out = { _nouvelleListe: true, order_details_enabled: r.order_details_enabled, pagination: r.pagination || null, my_orders: [] };
+              out.my_orders = out.my_orders.concat(lot);
+              const tp = Number(r.pagination && r.pagination.total_pages);
+              if (!lot.length || (Number.isFinite(tp) && tp > 0 ? pg >= tp : lot.length < per)) break;
+              // même règle que `assez` (une transaction connue dans le même état, et chaque vente en cours connue revue)
+              if (inc && inc.complet === true && inc.etats) {
+                let connu = false;
+                for (const o of lot) { const t = o && o.transaction_id; if (t == null || String(t).trim() === '') continue; const k = String(t); vus.add(k); if (inc.etats[k] === etatN(o)) connu = true; }
+                if (connu && !Object.keys(inc.etats).some((k) => !/^(completed|failed)\|/.test(String(inc.etats[k] || '')) && !vus.has(k))) break;
+              }
+              await new Promise(res => setTimeout(res, 700));
+            }
+          }
+          if (out) e.n = out.my_orders.length;
+          nouv[type] = e;
+          return out;
+        };
+        const commandesDe = async (type, inc) => {
+          const r = await toutesCommandes(type, inc);
+          if (r || frein || (fin[type] !== 'absente' && fin[type] !== 'saute')) return r;
+          return await nouvelleListe(type, inc);
+        };
+        const sold = await commandesDe('sold', incArg && incArg.sold);
+        const bought = await commandesDe('purchased', incArg && incArg.purchased);
         const inbox = await get('/api/v2/inbox?page=1&per_page=30');
         // PORTE-MONNAIE. Julien : « l'extension n'a pas moyen de capter tout
         // Vinted sans que j'aie besoin de tout ouvrir ? » — si, justement.
@@ -13604,7 +13723,7 @@ async function pageActiveFetch() {
         //    (toujours UN appel, le même que la page) — le relevé du mois en cours
         //    (`storeReleve`), et le solde s'il le porte.
         const wallet = await get('/api/v2/wallet/invoices/current');
-        return { who: who || null, listings: listings || null, listingsComplet, pid: pid || null, sold: sold || null, bought: bought || null, inbox: inbox || null, wallet: wallet || null, frein, fin };
+        return { who: who || null, listings: listings || null, listingsComplet, pid: pid || null, sold: sold || null, bought: bought || null, inbox: inbox || null, wallet: wallet || null, frein, fin, nouv };
       }, [csrf, knownPid, incPage]);
     const o = res && res[0] && res[0].result;
     // Le statut que la file regarde : le frein reçu dans la page, sinon « lu ».
@@ -13657,6 +13776,15 @@ async function pageActiveFetch() {
     if (r === 'ecrit' || r === 'inchange' || r === 'hors-sujet') stored = true; else if (r !== 'erreur-vinted' && r !== 'plus-pauvre' && r !== 'forme-inconnue') ratees++;
     if (r === 'ecrit' || r === 'inchange') await noterCommandesConnues(String(uid), type, o.my_orders, !!(out.fin && out.fin[cle] === 'fin'));
   };
+  // 5.510 : la nouvelle liste (lue quand `my_orders` est absente) ramenée à la forme de `my_orders` ; rien de certain ⇒ rien.
+  for (const [k, cle] of [['sold', 'sold'], ['bought', 'purchased']]) {
+    const lu = out[k];
+    const e = (out.nouv && out.nouv[cle]) || null;
+    if (lu && lu._nouvelleListe) {
+      out[k] = commandesDeLaNouvelleListe(lu);
+      noterDiag(out[k] ? `lecture_commandes_nouvelle_lue_${cle}` : `lecture_commandes_nouvelle_vide_${cle}`);
+    } else if (e) noterDiag(`lecture_commandes_nouvelle_ratee_${cle}_${Number(e.statut) || 0}`);
+  }
   // 5.485 : la 1re page a répondu 404 ⇒ noté et mis en pause 24 h ; une page lue ⇒ la pause tombe.
   for (const [cle, lu] of [['sold', out.sold], ['purchased', out.bought]]) {
     const f = out.fin && out.fin[cle];
