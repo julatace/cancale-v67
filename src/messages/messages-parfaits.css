@@ -256,7 +256,7 @@
   :root:root body .vrm-chat-panel .vrm-mp-gestes > .vrm-mp-gestes-l { display: contents !important; }
   :root:root body .vrm-chat-panel .vrm-mp-gestes > .vrm-mp-gestes-l > * { grid-column: 1 / -1 !important; min-width: 0 !important; margin: 0 !important; order: 0 !important; }
   :root:root body .vrm-chat-panel .vrm-mp-gestes > .vrm-mp-gestes-l > :has(.vrm-mp-refuser) { order: 2 !important; }
-  :root:root body .vrm-chat-panel .vrm-mp-gestes:has(> .vrm-mp-contre-autre) > .vrm-mp-gestes-l > :has(.vrm-mp-refuser) { grid-column: 2 !important; }
+  /* drapeau `data-mp-contre` (Agir.jsx) = la contre-offre est rendue : plus de `:has()` non-sujet */ :root:root body .vrm-chat-panel .vrm-mp-gestes[data-mp-contre] > .vrm-mp-gestes-l > :has(.vrm-mp-refuser) { grid-column: 2 !important; }
   :root:root body .vrm-chat-panel .vrm-mp-gestes > .vrm-mp-contre-autre { order: 1 !important; }
   :root:root body .vrm-chat-panel .vrm-mp-gestes > .vrm-mp-contre-autre:not(:has(.vrm-mp-contre-saisie)) { grid-column: 1 !important; }
   :root:root body .vrm-chat-panel .vrm-mp-gestes > :is(p, .vrm-mb-etat, .vrm-agir-issue) { order: 3 !important; }

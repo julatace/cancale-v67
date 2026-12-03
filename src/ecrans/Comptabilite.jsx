@@ -22615,7 +22615,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 if (m.kind==='offer' && carteOffre && m.offre && String(m.offre.oid)===carteOffre.oid && !carteOffrePosee) { carteOffrePosee=true; return <React.Fragment key={'offre-' + carteOffre.oid}>{sep}{carteOffre.el}</React.Fragment>; }
                 // (3 déc., messages-beaux 2) La même offre relue deux fois (la boîte et le fil) : la carte la dit déjà — pas de ligne
                 // « Offre reçue · En attente » juste dessous.
-                if (m.kind==='offer' && carteOffre && m.offre && String(m.offre.oid)===carteOffre.oid && carteOffrePosee) return sep ? <React.Fragment key={i}>{sep}</React.Fragment> : null;
+                if (m.kind==='offer' && carteOffre && m.offre && String(m.offre.oid)===carteOffre.oid && carteOffrePosee) return sep ? <React.Fragment key={'jour-' + j}>{sep}</React.Fragment> : null;
                 return <React.Fragment key={i}>{sep}{(
                 m.kind==='offer'
                   ? (()=>{
@@ -22627,7 +22627,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     const statut0=close?'Plus acceptable':m.offre.statut;
                     // (3 déc., messages-beaux 2) Tranchée ICI (la commande lue « fait », jamais un dépôt ni un échec) : la ligne prend le même
                     // état tout de suite, sans attendre la relecture de Vinted.
-                    return <OffreTrancheeIci key={i} oid={m.offre.oid}>{(tq)=>{ const statutVu=tq?(tq.geste==='accepter'?tr('beau.offre.acceptee',{prix:montant(m.offre.montant,{devise:m.offre.devise||'EUR'})}):tr('beau.offre.refusee')):statut0;
+                    return <OffreTrancheeIci oid={m.offre.oid}>{(tq)=>{ const statutVu=tq?(tq.geste==='accepter'?tr('beau.offre.acceptee',{prix:montant(m.offre.montant,{devise:m.offre.devise||'EUR'})}):tr('beau.offre.refusee')):statut0;
                     return <div className="vrm-chat-offer-event" data-offer-status={tq?(tq.geste==='accepter'?'acceptee':'refusee'):close?"close":/accept/i.test(m.offre.statut)?"acceptee":/refus/i.test(m.offre.statut)?"refusee":"autre"} data-offer-side={m.offre.sens} data-offre-locale={tq?tq.geste:undefined}>
                       {/* (5 nov.) Ses offres (`offer_message`, 587 mesurées) ont leur carte : « Ton offre
                           40,00 € » avec le prix d'avant barré — elles s'affichaient « currency_code: EUR ». */}
