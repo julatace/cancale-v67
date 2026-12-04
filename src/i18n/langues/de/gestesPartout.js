@@ -12,6 +12,7 @@ export default {
   "gp.court.relier-ebay": "eBay: Konto nicht verknüpft",
   "gp.court.reconnecter-ebay": "eBay: Verbindung abgelaufen",
   "gp.court.autre": "{site}: gerade nicht verfügbar",
+  "gp.court.reessayer": "{site}: Prüfung fehlgeschlagen, erneut versuchen",
   "gp.b.ouvrir": "{site} öffnen",
   "gp.b.regler": "Einrichten",
   "gp.b.relier": "Verknüpfen",

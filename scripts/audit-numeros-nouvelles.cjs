@@ -121,7 +121,7 @@ function constante(app, nom) {
       numeroReprenable: reprenable, numVentesParIdentite: { parItem: {}, parPhoto: {} }, items, dateMiseEnLigneMs: (it) => it.t || 0, listingDates: {},
       numeroEcritActif: () => moi, lectureEcriteVinted: lecture, annonceNumerotable: () => true, retenirNumerosNeufs: C.retenirNumerosNeufs,
       load: (k, dflt) => (k in store ? store[k] : dflt), CLE_NUMERO_ECRIT: 'vrm_numero_ecrit', clesLuesEnDouble: C.clesLuesEnDouble,
-      nextNum, nextUsed, taken, takenK, byPhoto: {}, reservesNum: { parItem: {} }, horsLigneMaintenant: () => false, prefNum: '',
+      nextNum, nextUsed, taken, takenK, byPhoto: {}, byPhotoDup: new Set(), reservesNum: { parItem: {} }, horsLigneMaintenant: () => false, prefNum: '',
       decisionEcrite: E.decisionEcrite, numeroNeufPermis: N.numeroNeufPermis, lectureCompleteDe: N.lectureCompleteDe, lectureCompleteAnnonce: N.lectureCompleteAnnonce, marquerNouveau: N.marquerNouveau,
       listings: { items, complets, ko: koUids }, changed: false, ...A,
       lireObjet: () => ({}), VUS_EN_LIGNE: 'vrm_vus_en_ligne', CYCLE_DECISIONS: 'vrm_cycle_decisions', CLE_PHOTOS_VRM: 'vrm_photos_vrm', CLE_EMPREINTES_FICHES: 'vrm_empreintes_fiches',
