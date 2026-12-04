@@ -9,6 +9,7 @@
 //      confirmé » ;
 //    · C3 (témoin) : offre acceptée, rien après ⇒ « Prix accepté » reste dit (sinon le banc ne prouverait rien).
 //  À 390 (tactile) et 1512, clair et sombre. Rouge sur origin/main (`BANC_DIST=`). BANC_CAPTURE=/dossier. BANC_PORT=4866.
+//  + le haut de Messages : rangée des sites entière, aucune barre vide au-dessus du titre (`BANC_MUTANT=barre|coupe` ⇒ rouge).
 //  La règle : src/suiviMessagerieVinted.js ; ses cas purs : scripts/tests/messages-etat-frais.test.mjs.
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -57,6 +58,9 @@ function semer() {
     { entity_type: 'message', created_at_ts: ts(2 * J + 10), entity: { id: 5, body: '30 € ?', user_id: 5003 } },
     { entity_type: 'offer_request_message', created_at_ts: ts(2 * J), entity: { offer_request_id: 9900003, transaction_id: 8800003, status: 20, current: true, price: { amount: '30.0', currency_code: 'EUR' }, user_id: 5003, status_title: 'Offre acceptée' } },
   ], '8800003', 91010003);
+  // Un fil Leboncoin (le même que messages-accepter-offre) : la rangée des sites a deux sites.
+  app.push({ id: 'lbc_fil_lbc-conv-1', owner: U.id, updated_at: iso(t), data: { n: 2, dernierAt: iso(t - 90 * 60000), apercu: 'Bonjour, encore disponible ?', dernierDeMoi: false, compte: 'lbc-account:7771', messages: [{ t: 'Bonjour, encore disponible ?', at: iso(t - 90 * 60000), deMoi: false }] } });
+  app.push({ id: 'lbc_messages', owner: U.id, updated_at: iso(t), data: { comptes: { 7771: { name: 'Julie (Leboncoin)' } } } });
 }
 // La fausse extension : `ping` ⇒ ready, `etat` ⇒ son état (compte de l'onglet), `exec GET` d'une conversation ⇒ la conversation
 // (600 ms : l'aller-retour à vinted.fr), toute écriture refusée (l'app n'en envoie aucune : elle dépose des commandes).
@@ -142,6 +146,22 @@ const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.
       await pg.goto('https://vrm.center/?tab=messages', { waitUntil: 'domcontentloaded' });
       await attendreQue(pg, () => document.querySelectorAll('[data-fils-tous] button[data-fil]').length >= 3 ? true : null);
       await attendre(1500);
+      // (4 déc., capture de Julien) Le haut de Messages : la rangée des sites ENTIÈRE (aucune puce rognée par un parent qui
+      // coupe) et aucune barre VIDE (un bloc peint, sans texte ni contrôle) au-dessus du titre.
+      // BANC_MUTANT=barre|coupe : le défaut posé dans la page ⇒ le contrôle doit rougir (il sait échouer).
+      if (process.env.BANC_MUTANT === 'barre') await pg.evaluate(() => { const h = [...document.querySelectorAll('h1')].find((x) => /Messages/.test(x.textContent)); if (h) { const d = document.createElement('div'); d.style.cssText = 'height:28px;width:300px;background:#D0D2D6;border-radius:10px'; const bloc = h.parentElement; bloc.parentElement.insertBefore(d, bloc); } });
+      if (process.env.BANC_MUTANT === 'coupe') await pg.evaluate(() => { const r = document.querySelector('[data-fp="messages"]'); if (r) { r.style.flexWrap = 'nowrap'; r.style.overflow = 'hidden'; r.style.maxWidth = '140px'; } });
+      const haut = await pg.evaluate(() => {
+        const vis = (e) => { const r = e.getBoundingClientRect(); const st = getComputedStyle(e); return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none'; };
+        const puces = [...document.querySelectorAll('[data-fp="messages"] [data-fp-site]')].filter(vis);
+        const rognees = puces.filter((pu) => { const r = pu.getBoundingClientRect(); for (let a = pu.parentElement; a && a !== document.body; a = a.parentElement) { const st = getComputedStyle(a); if (!/(hidden|clip|auto|scroll)/.test(st.overflowX + st.overflowY + st.overflow)) continue; const b = a.getBoundingClientRect(); if (r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1) return true; } return r.top < 0; }).map((pu) => pu.getAttribute('data-fp-site'));
+        const titre = [...document.querySelectorAll('h1')].find((h) => vis(h) && /Messages/.test(h.textContent));
+        const yT = titre ? titre.getBoundingClientRect().top : 0;
+        const vides = [...document.querySelectorAll('main *, .vrm-main *')].filter((e) => { if (!vis(e)) return false; const r = e.getBoundingClientRect(); if (r.bottom > yT || r.height < 16 || r.width < 120) return false; const st = getComputedStyle(e); const peint = (st.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(st.backgroundColor)) || parseFloat(st.borderTopWidth) > 0; if (!peint) return false; return !(e.innerText || '').trim() && !e.querySelector('button, a, input, svg, img'); }).map((e) => (e.className || e.tagName).toString().slice(0, 60) + ':' + Math.round(e.getBoundingClientRect().height));
+        return { puces: puces.map((pu) => pu.getAttribute('data-fp-site')), rognees, titre: !!titre, vides };
+      });
+      dit(haut.puces.length >= 2 && haut.rognees.length === 0, `${nom} : la rangée des sites est entière (${haut.puces.join(', ')})`, JSON.stringify(haut));
+      dit(haut.titre && haut.vides.length === 0, `${nom} : aucune barre vide au-dessus du titre « Messages »`, JSON.stringify(haut.vides));
       // C1 : acceptée, puis le colis au point relais.
       let lu = await ouvrirFil(pg, C1); await attendre(1800);
       let e = await lireEtat(pg);
