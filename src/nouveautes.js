@@ -36,6 +36,9 @@ export const NOUVEAUTES = Object.freeze([
   // (4 déc., lot audit-site-3) Julien : « J'avais demandé d'arrêter les pop-up de merde comme ça. » La feuille « Depuis ta
   // dernière visite » ne s'ouvre plus seule ; aucune feuille ne s'ouvre à l'arrivée sur un écran (banc sans-feuille-seule).
   { id: 'sans-feuille-seule', date: '2026-12-04', titre: 'Plus aucune fenêtre qui s’ouvre seule', phrase: 'Les nouveautés restent à leur place, dans chaque écran.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot correctifs-registres-ext, ext. 5.530) docs/passation/2026-12-04-registres-ext.md : réactivation Leboncoin ratée
+  // gardée et réessayée, baisse par règle jamais avant son délai ni règle éteinte, 50 republications par jour (pas 25).
+  { id: 'registres-ext-5530', date: '2026-12-04', titre: 'Baisses et retraits automatiques plus sûrs', phrase: 'Jamais avant ton délai ; règle éteinte, rien ne part.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (4 déc., lot audit-premium v2) src/natif/premium-ecrans.css : Ventes, Achats, Argent, Messages et la fiche N° dans le style
   // approuvé pour Aujourd'hui — page noire la nuit, grandes cartes cerclées, rangées en pilules, gros chiffres. Rien d'autre ne change.
   { id: 'premium-ecrans', date: '2026-12-04', titre: 'Ventes, Achats, Argent : plus soignés', phrase: 'Grandes cartes, rangées en pilules, chiffres plus lisibles.', tab: 'ventes', pour: 'tous', mode: 'tous' },
