@@ -9762,8 +9762,11 @@ const lireMontantSaisi = (t) => {
 //   (une commande eBay sans `totalMarketplaceFee`) ⇒ le net vaut `null` (« — »),
 //   jamais un net qui compterait ces frais à 0 ;
 //   nL/nCoutL (Leboncoin), nE/nCoutE (eBay) ; Vinted = le reste.
-const BENEF_CHAMPS = ['n', 'ca', 'frais', 'nCout', 'cout', 'caCouvert', 'fraisCouverts', 'fraisInconnus', 'nL', 'nCoutL', 'nE', 'nCoutE'];
-const beneficeVide = () => ({ n: 0, ca: 0, frais: 0, nCout: 0, cout: 0, caCouvert: 0, fraisCouverts: 0, fraisInconnus: 0, nL: 0, nCoutL: 0, nE: 0, nCoutE: 0 });
+// (4 déc., chasse chiffres) + nVc/nCoutVc (Vestiaire), nAi/nCoutAi (vendu ailleurs), EN FIN : ils étaient
+//   comptés « Vinted » (« Vinted 2/3 » pour un prix d'achat qui manquait sur Vestiaire). Un jour publié
+//   avant n'en a pas (0) : ses ventes Vestiaire/ailleurs restent dans Vinted jusqu'à sa republication.
+const BENEF_CHAMPS = ['n', 'ca', 'frais', 'nCout', 'cout', 'caCouvert', 'fraisCouverts', 'fraisInconnus', 'nL', 'nCoutL', 'nE', 'nCoutE', 'nVc', 'nCoutVc', 'nAi', 'nCoutAi'];
+const beneficeVide = () => ({ n: 0, ca: 0, frais: 0, nCout: 0, cout: 0, caCouvert: 0, fraisCouverts: 0, fraisInconnus: 0, nL: 0, nCoutL: 0, nE: 0, nCoutE: 0, nVc: 0, nCoutVc: 0, nAi: 0, nCoutAi: 0 });
 // ⟦→ ecrans/Comptabilite.jsx #158⟧
 const cumulerBenefice = (acc, b) => {
   if (!b) return acc;
@@ -9776,15 +9779,17 @@ const resumeBenefice = (acc) => {
   const brut = acc.caCouvert - acc.cout, fi = acc.fraisInconnus || 0;
   const net = fi > 0 ? null : (brut - acc.fraisCouverts) / 100;
   const nL = acc.nL || 0, nE = acc.nE || 0, nCoutL = acc.nCoutL || 0, nCoutE = acc.nCoutE || 0;
+  const nVc = acc.nVc || 0, nCoutVc = acc.nCoutVc || 0, nAi = acc.nAi || 0, nCoutAi = acc.nCoutAi || 0;
   return { n: acc.n, nCout: acc.nCout, ca: acc.ca / 100, frais: acc.frais / 100, cout: acc.cout / 100,
     caCouvert: acc.caCouvert / 100, fraisCouverts: acc.fraisCouverts / 100, brut: brut / 100, net, fraisInconnus: fi,
-    par: { Vinted: { n: acc.n - nL - nE, nCout: acc.nCout - nCoutL - nCoutE }, Leboncoin: { n: nL, nCout: nCoutL }, eBay: { n: nE, nCout: nCoutE } } };
+    par: { Vinted: { n: acc.n - nL - nE - nVc - nAi, nCout: acc.nCout - nCoutL - nCoutE - nCoutVc - nCoutAi }, Leboncoin: { n: nL, nCout: nCoutL }, eBay: { n: nE, nCout: nCoutE }, Vestiaire: { n: nVc, nCout: nCoutVc }, Ailleurs: { n: nAi, nCout: nCoutAi } } };
 };
 // La couverture par plateforme, dite en une phrase (seulement les plateformes
 // qui ont des ventes sur la période) : « Vinted 3/4 · eBay 1/1 ».
-const couvertureBenefice = (r) => ['Vinted', 'Leboncoin', 'eBay']
+// (4 déc.) + Vestiaire et « vendu ailleurs » (`compta.couvertureAilleurs`, par `tr`).
+const couvertureBenefice = (r) => ['Vinted', 'Leboncoin', 'eBay', 'Vestiaire', 'Ailleurs']
   .filter((p) => r && r.par && r.par[p] && r.par[p].n > 0)
-  .map((p) => `${p} ${r.par[p].nCout}/${r.par[p].n}`).join(' · ');
+  .map((p) => `${p === 'Ailleurs' ? tr('compta.couvertureAilleurs') : p} ${r.par[p].nCout}/${r.par[p].n}`).join(' · ');
 // Cumul des jours publiés compris dans [de, a[ (dates locales, AAAA-MM-JJ) :
 // la même borne que `dansPeriode` de l'écran Ventes (jour local entier).
 const beneficeDesJours = (jours, de, a) => {

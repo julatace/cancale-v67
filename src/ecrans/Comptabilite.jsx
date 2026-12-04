@@ -1793,7 +1793,7 @@ const urssafCourt = (r, text, sub) => {
 };
 // ⟦← App.jsx #158⟧
 // `frais` : un nombre (connu, « 0 » compris) ou `null` = PAS SU (jamais 0).
-// `plateforme` : 'Leboncoin' | 'eBay' | autre (Vinted).
+// `plateforme` : 'Leboncoin' | 'eBay' | 'Vestiaire' | 'Ailleurs' | autre (Vinted).
 const ajouterVenteBenefice = (acc, eur, achat, frais, plateforme) => {
   const fInconnu = frais === null;
   const v = Math.round((Number(eur) || 0) * 100), f = fInconnu ? 0 : Math.round((Number(frais) || 0) * 100);
@@ -1805,6 +1805,9 @@ const ajouterVenteBenefice = (acc, eur, achat, frais, plateforme) => {
   }
   if (plateforme === 'Leboncoin') { acc.nL = (acc.nL || 0) + 1; if (connu) acc.nCoutL = (acc.nCoutL || 0) + 1; }
   else if (plateforme === 'eBay') { acc.nE = (acc.nE || 0) + 1; if (connu) acc.nCoutE = (acc.nCoutE || 0) + 1; }
+  // (4 déc., chasse chiffres) Vestiaire et « vendu ailleurs » à part : jamais comptés « Vinted ».
+  else if (plateforme === 'Vestiaire') { acc.nVc = (acc.nVc || 0) + 1; if (connu) acc.nCoutVc = (acc.nCoutVc || 0) + 1; }
+  else if (plateforme === 'Ailleurs') { acc.nAi = (acc.nAi || 0) + 1; if (connu) acc.nCoutAi = (acc.nCoutAi || 0) + 1; }
   return acc;
 };
 // Un jour publié est un tableau (dans l'ordre de BENEF_CHAMPS) : la ligne `main`
