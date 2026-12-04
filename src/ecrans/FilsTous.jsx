@@ -305,7 +305,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   })();
   const compteF = comptesFils.length > 1 && comptesFils.some((x) => x.cle === choixCompte) ? choixCompte : '';
   const filtreCompte = comptesFils.length > 1 ? { cle: 'compte', libelle: tr('tableau.filtre.compte'), valeur: compteF || 'tous', onChange: (v) => choisirCompte(v === 'tous' ? '' : v),
-    options: [{ cle: 'tous', libelle: tr('tableau.tousComptes') }, ...comptesFils.map((x) => ({ cle: x.cle, libelle: x.libelle, n: x.n }))] } : null;
+    options: [{ cle: 'tous', libelle: tr('tableau.tousComptes') }, ...comptesFils.map((x) => ({ cle: x.cle, libelle: x.libelle, nom: x.nom || x.libelle, site: x.site, n: x.n }))] } : null;
   const filsCompte = compteF ? filsSite.filter((f) => cleCompteFil(f) === compteF) : filsSite;
   const filsMontres = vue === 'offres' ? filsCompte.filter((f) => offreDe(f)) : vue === 'nonlues' ? filsCompte.filter((f) => f.nonLu === true) : filsCompte;
   // Le prix mini d'un fil : celui posé à côté de SON N° (la fiche de ce N°, une seule — sinon rien), jamais deviné.

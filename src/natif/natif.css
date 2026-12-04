@@ -927,3 +927,13 @@
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select { font-size: max(16px, 1em) !important; }
   }
 }
+
+/* ── (4 déc., lot selecteur-comptes) LE choix de compte : src/natif/ChoixCompte.jsx — jetons `--n-*` seulement ────────── */
+@layer vrm-natif {
+  .n-cc { display: flex; flex-direction: column; gap: 4px; }
+  .n-cc-cherche { margin: 0 0 8px; }
+  .n-cc-site { display: inline-flex; align-items: center; gap: 6px; }
+  .n-cc-rien { margin: 12px 4px; font: var(--n-t-corps); color: var(--n-encre-2); }
+  .n-cc .n-rangee[translate] .n-rangee-titre { overflow-wrap: anywhere; }
+  .n-cc-bouton .n-logo-site { flex: none; margin-inline-end: 6px; }
+}
