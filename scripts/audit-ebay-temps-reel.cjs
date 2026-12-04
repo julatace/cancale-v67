@@ -22,6 +22,8 @@
 //    H. l'abonnement (SON clic) : sans confirmation ⇒ 400 et rien envoyé ; activé ⇒ SetNotificationPreferences
 //       porte l'adresse /api/ebay-direct et les 4 événements « Enable », la route est écrite chez le NEUTRE ;
 //       coupé ⇒ aucun ApplicationDeliveryPreferences (on ne coupe jamais les autres vendeurs), « Disable » ;
+//    R. À DÉFAUT du direct, la relecture rapprochée (15 min) : un compte en direct sauté, les autres relus ; état du
+//       direct pas lu ⇒ relu ; la veille de l'heure relit tout ; quota du passage ; le workflow GitHub l'appelle ;
 //    M. MUTATIONS : la même batterie, rejouée sur une copie de `api/` où la vérification de signature, le 5xx
 //       sur écriture ratée, le doublon ou le routage par identité sont affaiblis ⇒ au moins un contrôle ROUGE.
 // ════════════════════════════════════════════════════════════════════════════
@@ -245,6 +247,34 @@ async function main() {
     dit(x.status === 409 && envois.length === 0, 'H. compte pas dans SON registre ⇒ 409, rien envoyé à eBay', String(x.status));
   }
   dit(appelsEbay.length === 0, 'Aucune requête vers eBay pendant la réception', appelsEbay.join(','));
+
+  // R. À DÉFAUT DU DIRECT : la relecture rapprochée (api/_lib/ebay-veille.js `passerComptes`, exécutée).
+  let VE = null; try { VE = await import(pathToFileURL(path.join(RACINE, 'api/_lib/ebay-veille.js')).href); } catch (_) {}
+  if (!VE || typeof VE.passerComptes !== 'function') dit(false, 'R. la relecture rapprochée existe (passerComptes)');
+  else {
+    const A = { principal: true, cle: CLE1, suffixe: '' }, B = { cle: CLE2, suffixe: '_2' }, C = { cle: 'cccccccccccccccc', suffixe: '_3' };
+    const direct = { abonnements: { principal: { actif: true, at: 1 }, [CLE2]: { actif: false, at: 2 } } };
+    const relus = [];
+    const passer = async (c) => { relus.push(c.cle); return { commandes: true, poussees: 0 }; };
+    let out = await VE.passerComptes({ comptes: [A, B, C], passer, rapide: true, direct });
+    dit(relus.join() === [CLE2, 'cccccccccccccccc'].join() && out[0].raison === 'direct', 'R. 15 min : le compte EN DIRECT est sauté, les autres (coupé, jamais abonné) sont relus', relus.join());
+    relus.length = 0;
+    await VE.passerComptes({ comptes: [A, B, C], passer, rapide: true, direct: undefined });
+    dit(relus.length === 3, 'R. état du direct PAS LU ⇒ tous relus (« pas su » ne vaut pas « en direct »)', String(relus.length));
+    relus.length = 0;
+    await VE.passerComptes({ comptes: [A, B, C], passer, rapide: false, direct });
+    dit(relus.length === 3, 'R. la veille de l\'heure relit TOUS les comptes, en direct compris (le filet)', String(relus.length));
+    relus.length = 0;
+    let places = 1;
+    out = await VE.passerComptes({ comptes: [B, C], passer, rapide: true, direct: null, quota: () => places-- > 0 });
+    dit(relus.length === 1 && out[1].raison === 'quota', 'R. au-delà du quota du passage ⇒ le compte attend l\'heure (dit « quota »)', relus.join());
+    dit(VE.compteEnDirect({ abonnements: { principal: { actif: 'true' } } }, A) === false && VE.compteEnDirect(null, A) === false, 'R. « en direct » seulement sur un actif:true lu');
+    const wf = path.join(RACINE, '.github/workflows/ebay-veille-rapide.yml');
+    const y = fs.existsSync(wf) ? fs.readFileSync(wf, 'utf8') : '';
+    const sr = fs.readFileSync(path.join(RACINE, 'api/ship-reminders.js'), 'utf8');
+    dit(/cron: '8,38,53 \* \* \* \*'/.test(y) && /moment=ebayveille/.test(y) && /moment === 'ebayveille'/.test(sr) && /passageVeilleEbay\(\{ rapide: true \}\)/.test(sr),
+      'R. GitHub appelle la relecture rapprochée aux minutes 8, 38, 53 (23 = la veille de l\'heure)');
+  }
 }
 
 // ── M. LES MUTATIONS ────────────────────────────────────────────────────────
@@ -254,17 +284,22 @@ const MUTATIONS = [
   ['doublon non reconnu', "if (vus[k]) return { doublon: true };", ''],
   ['routage par le pseudo d\'abord', "if (destinataire && destinataire.eias) return ok(r['k:' + cleCompteDe(destinataire.eias)]);", ''],
   ['horodatage non vérifié', 'if (Math.abs(maintenant - t) > FENETRE_MS)', 'if (false)'],
+  ['relecture rapprochée qui saute tout', "if (rapide && compteEnDirect(direct, c))", "if (rapide)", 'api/_lib/ebay-veille.js'],
+  ['« pas su » pris pour « en direct »', "if (!direct || typeof direct !== 'object' || !direct.abonnements || typeof direct.abonnements !== 'object') return false;", "if (!direct || typeof direct !== 'object' || !direct.abonnements || typeof direct.abonnements !== 'object') return true;", 'api/_lib/ebay-veille.js'],
+  ['le direct saute aussi la veille de l\'heure', "if (rapide && compteEnDirect(direct, c))", "if (compteEnDirect(direct, c))", 'api/_lib/ebay-veille.js'],
 ];
 function mutations() {
   const src = path.join(__dirname, '..');
-  for (const [nom, de, vers] of MUTATIONS) {
+  for (const [nom, de, vers, fichier = 'api/_lib/ebay-temps-reel.js'] of MUTATIONS) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-mut-direct-'));
     try {
       fs.cpSync(path.join(src, 'api'), path.join(dir, 'api'), { recursive: true });
       fs.symlinkSync(path.join(src, 'src'), path.join(dir, 'src'));
       fs.symlinkSync(fs.realpathSync(path.join(src, 'node_modules')), path.join(dir, 'node_modules'));
       fs.copyFileSync(path.join(src, 'package.json'), path.join(dir, 'package.json'));
-      const f = path.join(dir, 'api/_lib/ebay-temps-reel.js');
+      fs.mkdirSync(path.join(dir, '.github'), { recursive: true });
+      fs.cpSync(path.join(src, '.github/workflows'), path.join(dir, '.github/workflows'), { recursive: true });
+      const f = path.join(dir, fichier);
       const t = fs.readFileSync(f, 'utf8');
       if (!t.includes(de)) { dit(false, `M. mutation « ${nom} » introuvable`); continue; }
       fs.writeFileSync(f, t.split(de).join(vers));
