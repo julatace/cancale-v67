@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (4 déc., chantier suivi-mr-acheteur) Mondial Relay se lit avec le code postal de l'ACHETEUR (e-mail de vente, sinon facture) :
+  // les ventes parties ne restent plus « à imprimer » (api/_lib/depart-colis.js ; audit audit-mr-cp-acheteur).
+  { id: 'mr-cp-acheteur', date: '2026-12-04', titre: 'Colis Mondial Relay suivis sans Vinted', phrase: 'Une vente partie ne reste plus à imprimer.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (4 déc., audit-site-2) Studio photo, fiche d'un article, outils d'Achats : leurs textes étaient restés en français en dur.
   // (4 déc. soir) Achats : « à retirer » en rangées longues (une ligne par colis, code, QR, Retiré) ; plus aucun noir, gris foncé partout.
   { id: 'retraits-rangees-longues', date: '2026-12-04', titre: 'À retirer : une ligne par colis', phrase: 'Code, QR et « Retiré » sur la même ligne.', tab: 'achats', pour: 'tous', mode: 'tous' },

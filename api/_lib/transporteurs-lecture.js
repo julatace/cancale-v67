@@ -621,6 +621,18 @@ export async function lireCpsEtiquette(cle, { lirePdf = lirePdfLigne, texte = nu
   try { const f = texte || (await import('./texte-pdf.js')).texteDuPdf; t = await f(b64); } catch (_) { t = null; }
   return { lu: true, cps: t == null ? [] : D.cpsDeLEtiquette(t) };
 }
+// (4 déc.) Les codes postaux de l'ACHETEUR d'une vente : l'adresse de l'e-mail de vente (`email_sale_tx{tx}`), puis celle
+// de la facture (`email_invoice_tx{tx}`), par SON n° de transaction (une identité, §5). Projetées (`meta`), jamais `data`.
+// Rend { lu: false } si NOTRE base ne répond pas (rien n'est écrit), sinon { lu: true, cps }.
+export async function lireCpsAcheteur(tx) {
+  const t = String(tx || '');
+  if (!/^\d{3,20}$/.test(t)) return { lu: true, cps: [] };
+  const rows = await lireTout(`app_data?id=in.(email_sale_tx${t},email_invoice_tx${t})&select=id,adresse:meta->>adresse,facture:meta->>buyerAddress`);
+  if (!Array.isArray(rows)) return { lu: false, cps: [] };
+  const ordre = (r) => (String(r && r.id).startsWith('email_sale_') ? 0 : 1);
+  const cps = [...rows].sort((x, y) => ordre(x) - ordre(y)).map((r) => D.cpDeLAdresse((r && (r.adresse || r.facture)) || '')).filter(Boolean);
+  return { lu: true, cps: D.listeCp(cps) };
+}
 async function lirePdfLigne(id) {
   const rows = await lireTout(`app_data?id=eq.${encodeURIComponent(id)}&select=pdf:data->>pdfB64`);
   if (!Array.isArray(rows)) return null;
@@ -657,6 +669,24 @@ export async function passageDeparts(b, { max = MAX_DEPARTS_APP, fin = Date.now(
         });
         if (w !== true || !apresPdf) continue;
         vu = D.departDeMeta({ id, ...apresPdf }) || vu;
+      }
+      // (4 déc.) Le code postal de l'ACHETEUR (l'adresse de l'e-mail de vente, sinon de la facture, de CETTE transaction) :
+      // c'est celui que la route de Mondial Relay accepte. Cherché dans NOTRE base (jamais chez Mondial Relay), relu toutes
+      // les 12 h tant qu'aucun code n'est prouvé : seuls les codes sont gardés, jamais l'adresse.
+      if (D.achARelire(vu, maintenant)) {
+        const tx = D.txVenteDuSortant(it.cle);
+        const a = tx ? await lireCpsAcheteur(tx) : { lu: true, cps: [] };
+        if (!a.lu) continue;
+        let apresAch = null;
+        const w = await modifierCas(id, (d) => {
+          if (signal && signal.aborted) return undefined;
+          const o = d ? { ...d } : { v: 1, sens: 'sortant', suivi: normaliserSuivi(it.suivi), carrier: 'mondialrelay' };
+          delete o.rev; delete o.enVol;
+          o.cpsAch = D.listeCp([...D.listeCp(o.cpsAch), ...a.cps]).join(','); o.achLu = new Date().toISOString();
+          apresAch = o; return o;
+        });
+        if (w !== true || !apresAch) continue;
+        vu = D.departDeMeta({ id, ...apresAch }) || vu;
       }
       const c = D.cpDepartMr(vu);
       if (!c) {
