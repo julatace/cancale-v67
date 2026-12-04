@@ -19,6 +19,7 @@
 // Les captures (SHOTS=dossier) se regardent : elles font partie du test (§6.2).
 //   node scripts/bancs/compta-finitions.cjs   (BANC_PORT, SHOTS, BANC_MODES=390c,390s,1512c,1512s)
 'use strict';
+const { toucherQuestion } = require('./_argent-question.cjs');
 process.env.BANC_DESIGN_V2 = 'defaut';   // l'écran que voit Julien (scripts/bancs/_garde-reseau.cjs)
 require('./_porte-banc.cjs');
 const { chromium } = require('playwright');
@@ -181,6 +182,7 @@ async function mode(b, vp, sombre) {
     // ── Argent → Mois.
     await ouvrir(pg, 'compta');
     await pg.waitForSelector('[data-v2-argent-mois]', { timeout: 40000 });
+    await toucherQuestion(pg, 'gagne');   // (4 déc., F9) le bénéfice et les dépenses du mois vivent sous « Gagné »
     await pg.waitForSelector('[data-dep-mois="lu"]', { timeout: 40000 });
     await pg.waitForSelector('[data-v2-argent-fait="benefice"]:not([data-v2-pas-su])', { timeout: 40000 }).catch(() => {});
     await pg.waitForTimeout(1200);
@@ -193,12 +195,23 @@ async function mode(b, vp, sombre) {
       check(!!d && d.bouton && d.n === 1 && (!tel || d.h >= 44), `${nom} — D le choix « Je n'ai pas de dépenses » est là, une fois, ${tel ? '≥ 44 px au doigt' : 'visible'}`, d);
     });
     await essaie(`${nom} U Argent → Mois`, async () => {
-      const t = await texteSegment(pg, 'resume', '[data-v2-argent-versements] .n-rangee, [data-v2-argent-versements] tr, [data-v2-argent-versements] [role="row"], [data-a-venir-ligne], [data-av-vente], .vg-av-groupe-eur');
-      const { n, redits } = montantsRedits(t);
-      check(n >= 4 && redits.length === 0, `${nom} — U Argent → Mois : chaque montant visible écrit une fois (${n} montants${redits.length ? ', redits : ' + redits.join(' · ') : ''})`);
-      // L'affiche « Reçu en octobre » écrit son chiffre en morceaux (« 60 » puis « € ») : la barre du mois en cours est jugée
-      // à part — son texte VISIBLE (hors lecteur d'écran) ne porte aucun montant quand l'affiche en porte un.
-      const b = await pg.evaluate(() => { const li = document.querySelector('.n-arg-m6[data-courant] .n-arg-m6-v'); if (!li) return null; const c = li.cloneNode(true); c.querySelectorAll('.n-lu-seul').forEach((x) => x.remove()); const aff = document.querySelector('[data-v2-argent-recu]'); return { t: c.textContent.trim(), affiche: aff ? aff.getAttribute('data-v2-argent-recu') : '' }; });
+      // (4 déc., F9 argent-visuel) Un onglet = une question : chaque onglet est jugé (un build d'avant, une fois, tel qu'il était).
+      const qs = (await pg.$('[data-v2-argent-mois] [data-arg-q]')) ? ['vendu', 'gagne', 'declare', 'attends'] : [null];
+      let nTot = 0;
+      for (const q of qs) {
+        if (q) await toucherQuestion(pg, q);
+        const t = await texteSegment(pg, 'resume', '[data-v2-argent-versements] .n-rangee, [data-v2-argent-versements] tr, [data-v2-argent-versements] [role="row"], [data-a-venir-ligne], [data-av-vente], .vg-av-groupe-eur');
+        const { n, redits } = montantsRedits(t); nTot += n;
+        check(redits.length === 0, `${nom} — U Argent → Mois${q ? ' · ' + q : ''} : chaque montant visible écrit une fois (${n} montants${redits.length ? ', redits : ' + redits.join(' · ') : ''})`);
+      }
+      check(nTot >= 4, `${nom} — U Argent → Mois : des montants sont jugés (${nTot})`);
+      // Le grand chiffre écrit son montant en morceaux (« 60 » puis « € ») : la barre du mois en cours est jugée à part — son
+      // texte VISIBLE (hors lecteur d'écran) ne porte aucun montant quand le grand chiffre est le sien (Vendu ; hier, le reçu).
+      if (qs[0]) await toucherQuestion(pg, 'vendu');
+      const b = await pg.evaluate(() => { const li = document.querySelector('.n-arg-m6[data-courant] .n-arg-m6-v'); if (!li) return null; const c = li.cloneNode(true); c.querySelectorAll('.n-lu-seul').forEach((x) => x.remove());
+        const g = [...document.querySelectorAll('[data-v2-argent-mois] [data-arg-grand]')].find((e) => e.getClientRects().length);
+        const aff = document.querySelector('[data-v2-argent-recu]');
+        return { t: c.textContent.trim(), affiche: g ? g.getAttribute('data-arg-grand-v') : aff ? aff.getAttribute('data-v2-argent-recu') : '' }; });
       check(!!b && !!b.affiche && !/€/.test(b.t), `${nom} — U la barre du mois en cours ne redit pas l'affiche (« ${b && b.t} »)`, b);
       const o = await orangesRendus(pg); check(o.length === 0, `${nom} — O Argent → Mois : aucun orange rendu`, o);
     });

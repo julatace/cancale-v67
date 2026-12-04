@@ -190,11 +190,12 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
   // ── 2. Combien j'ai gagné ? ──
   const pGagne = () => (<>
     <Carte className="n-arg-affiche" attrs={{ 'data-arg-panneau': 'gagne' }}>
-      <div className="n-arg-recu">
+      {/* Le bloc du bénéfice porte ses data-* d'hier : son chiffre ET sa phrase (« avant tes dépenses », le nom du chiffre). */}
+      <div className="n-arg-recu" {...(B ? { 'data-v2-argent-fait': 'benefice', 'data-v2-argent-valeur': B.cents, 'data-v2-avant-depenses': B.avantDepenses ? '' : undefined, 'data-v2-pas-su': B.pasSu ? '' : undefined, 'data-benef-notion': B.connu ? 'connu' : B.brut ? 'brut' : 'benefice', 'data-arg-net-connu': B.connu ? `${B.nCout}/${B.n}` : undefined } : {})}>
         {tete('gagne')}
         <div className="n-arg-recu-ligne">
           {B ? <Grand valeur={bV} partiel={!!B.auMoins} montant={montant} raison={B.sous || ''} onClick={B.onClick} nomTouche={B.pasSu ? '' : `${B.l} : ${B.v}`}
-            attrs={{ 'data-v2-argent-fait': 'benefice', 'data-v2-argent-valeur': B.cents, 'data-v2-avant-depenses': B.avantDepenses ? '' : undefined, 'data-v2-pas-su': B.pasSu ? '' : undefined, 'data-benef-notion': B.connu ? 'connu' : B.brut ? 'brut' : 'benefice', 'data-arg-net-connu': B.connu ? `${B.nCout}/${B.n}` : undefined }}/> : <Grand valeur={null} montant={montant}/>}
+/> : <Grand valeur={null} montant={montant}/>}
           {anneau('gagne')}
         </div>
         {/* Le NOM du chiffre (bénéfice, bénéfice des ventes connues, brut) et ce qui manque : une ligne, de la MÊME source. */}
