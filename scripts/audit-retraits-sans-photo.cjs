@@ -11,7 +11,7 @@ const NM = [path.join(R, 'node_modules'), path.join(__dirname, '..', 'node_modul
 if (!NM) { console.log('❌ esbuild introuvable (node_modules absent)'); process.exit(1); }
 const esbuild = require(path.join(NM, 'esbuild'));
 const MUTATIONS = {
-  'contenu-sans-icon': ['src/natif/RetraitsPoints.jsx', 'function Contenu({ x, c, rg, photo, aides, prix, neuf, Icon })', 'function Contenu({ x, c, rg, photo, aides, prix, neuf })'],
+  'contenu-sans-icon': ['src/natif/RetraitsPoints.jsx', 'function Contenu({ x, c, rg, photo, aides, prix, neuf, Icon = null })', 'function Contenu({ x, c, rg, photo, aides, prix, neuf })'],
   'contenu-icon-pas-passe': ['src/natif/RetraitsPoints.jsx', 'prix={prix} neuf={neuf} Icon={Icon}/>', 'prix={prix} neuf={neuf}/>'],
 };
 if (process.argv.includes('--mutation')) {
@@ -56,7 +56,13 @@ export { React };
   const colis = (id, photo) => ({ id, cle: id, code: '123456', titre: 'Paire inventée ' + id, num: '', jours: 3, ...(photo ? { photo } : {}) });
   const point = { cle: 'p1', numero: 'p1', nom: 'Relais inventé', adresse: '1 rue Inventée, 00000 Nulle-Part', arrives: [colis('a', 'https://exemple.invalid/a.jpg'), colis('b', null)] };
   let html = '', err = '';
-  try { html = M.rendre(React.createElement(M.RetraitsPoints, { points: [point], aides, Photo, Icon })); } catch (e) { err = String(e && e.message || e); }
+  // (4 déc., A2) Depuis #1734 la présentation par défaut est la « liste » (rangées longues) : `Contenu`, le composant jugé ici, est
+  // celui des cartes par point (variante « c », toujours servie) — on la demande explicitement ; la « liste » est jugée à part.
+  try { html = M.rendre(React.createElement(M.RetraitsPoints, { points: [point], aides, Photo, Icon, variante: 'c' })); } catch (e) { err = String(e && e.message || e); }
+  let htmlListe = '', errListe = '';
+  try { htmlListe = M.rendre(React.createElement(M.RetraitsPoints, { points: [point], aides, Photo, Icon, variante: 'liste' })); } catch (e) { errListe = String(e && e.message || e); }
+  dit(!errListe, 'la « liste » (défaut) se dessine aussi avec un colis SANS photo', errListe);
+  dit((htmlListe.match(/data-rp-longue-ligne=/g) || []).length === 2 && htmlListe.includes('data-icone="box"') && htmlListe.includes('data-photo=""'), 'la « liste » : les deux colis montrés, la photo gardée, la place réservée sans photo', String((htmlListe.match(/data-rp-longue-ligne=/g) || []).length));
   dit(!err, 'un point avec un colis SANS photo se dessine sans erreur', err);
   dit(/data-rp-photo="0"[^>]*>(?:<[^>]+>)*?<i data-icone="box"/.test(html) || (html.includes('data-rp-photo="0"') && html.includes('data-icone="box"')), 'le colis sans photo a sa place réservée (icône « box »)');
   dit(html.includes('data-rp-photo="1"') && html.includes('data-photo=""'), 'le colis avec photo garde SA photo');
