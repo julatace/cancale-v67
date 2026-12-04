@@ -1,6 +1,6 @@
 # 4 déc. 2026 — R8 · les erreurs réelles de la prod
 
-Branche `claude/erreurs-prod`, extension **5.527.0**. Rien n'a été écrit dans la base de production : seulement des
+Branche `claude/erreurs-prod`, extension **5.540.0**. Rien n'a été écrit dans la base de production : seulement des
 lectures de journaux (Vercel, Supabase `edge_logs` / `postgres_logs` / `auth_logs`, 24 h) et les bancs locaux.
 
 ## Ce qui a été lu
@@ -16,7 +16,7 @@ lectures de journaux (Vercel, Supabase `edge_logs` / `postgres_logs` / `auth_log
 
 ## Corrigé
 
-### 1. Le panneau de l'extension relisait un réglage pour chaque ligne (extension 5.527.0)
+### 1. Le panneau de l'extension relisait un réglage pour chaque ligne (extension 5.540.0)
 
 Mesuré dans `edge_logs` (3 déc.) : jusqu'à **16 000 lectures/heure** de `vrm_reglages_auto?select=cles` et **13 800/heure**
 de `main?select=vinted_bleam` (67 000 et 56 000 en 24 h ; la requête suivante : 4 400). La cause : `carteListes` (le
@@ -33,7 +33,7 @@ SON seuil toujours appliqué ; rouge sur origin/main, rouge pour chacune des 5 m
 
 Pas touché (volume faible, moteur allumé seulement, un geste Vinted par passage) : `noteDecisionAuto` dans les moteurs
 d'offres, relances et Agent VRM relit aussi le réglage par offre. Si `edge_logs` montre encore ces deux lectures en tête
-après la 5.527, c'est la piste suivante.
+après la 5.540, c'est la piste suivante.
 
 ### 2. Base en panne : chaque lecteur relançait la lecture LARGE d'une famille (app)
 
