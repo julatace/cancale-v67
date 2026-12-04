@@ -13,5 +13,5 @@ export default {
   "arq.venduEn": "Verkauft im {mois}, am Verkaufstag",
   "arq.versStats": "Alle meine Statistiken",
   "arq.gagne": "Verdient",
-  "arq.prochaine": "Nächste Meldung"
+  "arq.versDeclarer": "Melden und exportieren"
 };

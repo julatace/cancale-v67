@@ -5,13 +5,13 @@ require('./_porte-banc.cjs');
 //  Consigne : « un onglet = une question (Combien j'ai vendu ? gagné ? je déclare ? j'attends ?), un grand chiffre, un
 //  graphique simple, aucune contradiction entre onglets (une source par chiffre), le manque NOMMÉ, jamais 0 pour pas su ».
 //  Base INVENTÉE (aucune donnée réelle) : `volume` d'aujourdhui-propre (3 comptes, ventes inventées) + la ligne du CA
-//  déclaré à sa forme (comme argent-vintex) ; puis la base VIDE (aucune vente lue). 390 tactile et 1512, clair et sombre.
+//  déclaré à sa forme (comme argent-vintex) ; puis une base où RIEN n'est lu (compte relié, aucune liste de ventes). 390 tactile et 1512, clair et sombre.
 //  Mesuré sur l'app RENDUE (data-* et boîtes, jamais un libellé) :
 //    Q  quatre onglets (radio) ; chacun, touché, montre SON panneau (`data-arg-panneau`), son titre-question, UN grand
 //       chiffre (`data-arg-grand`, un seul visible) et UN graphique (six mois, comparaison, ou cartes « à venir ») ;
 //    C  aucune contradiction : le vendu du grand chiffre (Vendu) = la rangée « Vendu » de Gagné = le mois en cours des six
-//       mois ; le grand chiffre de « À déclarer » = le reçu du mois = le mois en cours de ses six mois ;
-//    Z  « pas su » n'est jamais 0 : base vide ⇒ aucun grand chiffre « 0 », chacun « — » (data-n-vide) avec une phrase ;
+//       mois ; « À déclarer » = la prochaine déclaration, et pour une période d'un mois = ce mois dans les six mois du reçu ;
+//    Z  « pas su » n'est jamais 0 : base où RIEN n'est lu ⇒ aucun grand chiffre « 0 », un vide dit « — » et sa phrase ;
 //    U  le même nombre ne s'écrit pas deux fois à l'œil dans un panneau (le mois en cours des six mois est pour le lecteur) ;
 //    X  page sans débord, cibles ≥ 44 au doigt, aucun montant rogné, aucune erreur JS.
 //  `SHOTS=dossier` garde une capture par onglet (regarde-les). Un banc ne meurt pas, il rapporte.
@@ -24,7 +24,7 @@ const { baseVolume, baseVide } = require('./aujourdhui-propre.cjs');
 const SHOTS = process.env.SHOTS || path.join(require('os').tmpdir(), 'banc-argent-questions');
 fs.mkdirSync(SHOTS, { recursive: true });
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
-const TAILLES = liste('TAILLES', '390,1512'), THEMES = liste('THEMES', 'clair,sombre'), BASES = liste('BASES', 'volume,vide');
+const TAILLES = liste('TAILLES', '390,1512'), THEMES = liste('THEMES', 'clair,sombre'), BASES = liste('BASES', 'volume,nonlu');
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 700) : '')); } return c; };
 
@@ -35,6 +35,10 @@ const micro = (b) => { const m = b.main[0].data; m.vinted_regime = 'micro'; m.vi
   for (let k = 0; k < 7; k++) { const ym = d.toISOString().slice(0, 7); const ca = [1840.5, 2604.2, 1507.84, 1988, 2210.4, 1760, 2390][k]; mois.push({ ym, n: 20 + k * 3, ca, nMasq: 0, caMasq: 0, par: { Vinted: { n: 18 + k * 3, ca: ca - 120 }, Leboncoin: { n: 2, ca: 120 } }, nApres: 0, caApres: 0, nDouble: 0, caDouble: 0, nAilleurs: 0, caAilleurs: 0, declare: null }); recu[ym] = ca; d.setMonth(d.getMonth() - 1); }
   m.vinted_urssaf_mois = { mois, aDater: null, ecartees: 0, sources: { Vinted: 'lu', Leboncoin: 'lu', eBay: 'lu', Vestiaire: 'lu' }, declare: {}, recu, recuJours: {}, nonComptees: { n: 0, par: {}, parC: {} }, at: Date.now() };
   return b; };
+
+// « Rien lu » (§5) : un compte relié, mais AUCUNE liste de ventes ni porte-monnaie lus — tout chiffre est « pas su ».
+// (La base vide d'aujourdhui-propre a des listes LUES et vides : là, 0 € est un vrai zéro.)
+const baseNonLue = () => { const b = baseVide(); b.rows = b.rows.filter((r) => { const p = r.data && r.data.payload; return !(p && (Array.isArray(p.my_orders) || p.wallet || p.balance)); }); return b; };
 
 async function ouvrir(nav, { taille, sombre, b }) {
   const W = Number(taille);
@@ -72,8 +76,12 @@ const LIRE = () => {
   const deborde = document.documentElement.scrollWidth > window.innerWidth + 1;
   const cibles = [...sec.querySelectorAll('button, [role="radio"], a[href]')].filter(vu).filter((b) => { const r = b.getBoundingClientRect(); return r.height < 43.5 || r.width < 43.5; }).map((b) => (b.innerText || b.getAttribute('aria-label') || b.className).trim().slice(0, 30) + ` ${Math.round(b.getBoundingClientRect().width)}×${Math.round(b.getBoundingClientRect().height)}`);
   const rognes = [...sec.querySelectorAll('[data-arg-montant]')].filter(vu).filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible').map((e) => e.innerText.trim());
+  const declare = (() => { const g = [...sec.querySelectorAll('[data-arg-prochaine]')].find(vu); if (!g) return null;
+    const mois = (g.getAttribute('data-arg-prochaine-mois') || '').split(',').filter(Boolean);
+    const li = mois.length === 1 ? sec.querySelector(`[data-arg-m6="${mois[0]}"]`) : null;
+    return { prochaine: g.getAttribute('data-arg-prochaine'), mois, barreDuMois: li ? li.getAttribute('data-arg-m6-v') : null, barreLecteurSeul: li ? !!li.querySelector('[data-arg-m6-affiche] .n-lu-seul') : null }; })();
   const sr = sec.getBoundingClientRect();
-  return { onglets, panneaux, titres, grands, notes, six, compare, avenir, venduLigne, recuAttr, lus, deborde, cibles, rognes, sec: { x: Math.round(sr.x), w: Math.round(sr.width) } };
+  return { declare, onglets, panneaux, titres, grands, notes, six, compare, avenir, venduLigne, recuAttr, lus, deborde, cibles, rognes, sec: { x: Math.round(sr.x), w: Math.round(sr.width) } };
 };
 
 async function unEcran(nav, nomBase, b, taille, sombre) {
@@ -97,16 +105,21 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
       dit(m.panneaux.length === 1 && m.panneaux[0] === q, `Q ${ou} ${q} : SON panneau seul est montré`, m.panneaux);
       dit(m.titres.length === 1 && m.titres[0] === q, `Q ${ou} ${q} : le titre-question est le sien`, m.titres);
       dit(m.grands.length === 1, `Q ${ou} ${q} : UN grand chiffre`, m.grands);
-      const graphe = q === 'gagne' ? m.compare : q === 'attends' ? (m.avenir || m.grands.some((g) => g.vide)) : m.six.length === 1 || (nomBase === 'vide' && m.grands.some((g) => g.vide));
+      // Rien à venir (0 ou pas su) : pas de cartes d'étape ; sinon le graphique est exigé. Rien lu : pas de six mois.
+      const sansGraphe = (g) => g.vide || Number(g.v) === 0;
+      const graphe = q === 'gagne' ? m.compare : q === 'attends' ? (m.avenir || m.grands.every(sansGraphe)) : m.six.length === 1 || (nomBase === 'nonlu' && m.six.length === 0);
       dit(!!graphe, `Q ${ou} ${q} : un graphique simple (${q === 'gagne' ? 'vendu face au gagné' : q === 'attends' ? 'à venir par étape' : 'six mois'})`, { six: m.six, compare: m.compare, avenir: m.avenir });
       // Z — jamais « 0 » pour pas su : un grand chiffre vide dit « — » et sa phrase.
       for (const g of m.grands) {
         if (g.vide) dit(/—/.test(g.texte) && m.notes.some((t) => t.length > 0), `Z ${ou} ${q} : pas su ⇒ « — » et une phrase`, { g, notes: m.notes });
-        if (nomBase === 'vide') dit(!/^(au moins\s*)?0([,.]0+)?\s*€?$/i.test(g.texte), `Z ${ou} ${q} : base vide, le grand chiffre n'est jamais 0`, g);
+        if (nomBase === 'nonlu' && q !== 'gagne') dit(!/^(au moins\s*)?0([,.]0+)?\s*€?$/i.test(g.texte), `Z ${ou} ${q} : rien lu, le grand chiffre n'est jamais 0`, g);
       }
       // U — un nombre jamais écrit deux fois à l'œil dans le panneau.
-      const doubles = m.lus.filter((t, i) => m.lus.indexOf(t) !== i);
-      dit(!doubles.length, `U ${ou} ${q} : aucun montant écrit deux fois`, { doubles, lus: m.lus });
+      // Deux ventes au même prix sont deux lignes : seul le GRAND chiffre ne doit pas être redit à l'œil.
+      const net = (t) => String(t).replace(/[\s  ]/g, '').replace(/^aumoins/i, '');
+      const g0 = m.grands[0] && !m.grands[0].vide ? net(m.grands[0].texte) : null;
+      const redits = g0 ? m.lus.filter((t) => net(t) === g0) : [];
+      dit(redits.length <= 1, `U ${ou} ${q} : le grand chiffre n'est pas redit dans le panneau`, { grand: g0, lus: m.lus });
       dit(!m.deborde, `X ${ou} ${q} : la page ne déborde pas`);
       if (Number(taille) < 600) dit(!m.cibles.length, `X ${ou} ${q} : cibles ≥ 44 au doigt`, m.cibles);
       dit(!m.rognes.length, `X ${ou} ${q} : aucun montant rogné`, m.rognes);
@@ -118,9 +131,11 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
       const t = (x) => String(x || '').replace(/[\s  ]/g, ' ').replace(/^au moins /i, '').trim();
       dit(G.venduLigne != null && t(V.grands[0].texte).replace(/\s/g, '') === t(G.venduLigne).replace(/\s/g, ''), `C ${ou} : le vendu de Gagné = le grand chiffre de Vendu`, { vendu: V.grands[0].texte, gagne: G.venduLigne });
     }
-    if (D && D.grands[0]) {
-      dit(D.recuAttr === D.grands[0].v, `C ${ou} : « À déclarer » = le reçu du mois`, { recu: D.recuAttr, grand: D.grands[0].v });
-      if (D.six[0]) dit(D.six[0].courant === D.grands[0].v, `C ${ou} : le reçu = le mois en cours de ses six mois`, { grand: D.grands[0].v, six: D.six[0].courant });
+    if (D && D.grands[0] && D.declare) {
+      const x = D.declare;
+      dit(x.prochaine === D.grands[0].v || (x.prochaine === '' && D.grands[0].v === ''), `C ${ou} : le grand chiffre de « À déclarer » = la prochaine déclaration`, { x, grand: D.grands[0].v });
+      if (x.mois.length === 1 && x.prochaine) dit(x.barreDuMois === x.prochaine, `C ${ou} : la prochaine déclaration = son mois dans les six mois du reçu`, x);
+      if (x.mois.length === 1 && x.prochaine) dit(x.barreLecteurSeul === true, `U ${ou} : la rangée de ce mois ne redit pas le grand chiffre à l'œil`, x);
     }
     dit(!erreurs.length, `${ou} : aucune erreur JS`, erreurs);
   } catch (e) { dit(false, `${ou} : le contrôle est allé au bout`, String(e && e.stack || e).slice(0, 500)); }
@@ -132,7 +147,7 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
   const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
     for (const nb of BASES) for (const taille of TAILLES) for (const t of THEMES)
-      await unEcran(nav, nb, nb === 'vide' ? baseVide() : micro(baseVolume()), taille, t === 'sombre');
+      await unEcran(nav, nb, nb === 'nonlu' ? baseNonLue() : micro(baseVolume()), taille, t === 'sombre');
   } catch (e) { ko++; console.log('  ❌ le banc s’est arrêté : ' + String(e && e.stack || e).slice(0, 1200)); }
   await nav.close(); P.srv.close();
   console.log(`\n${ko ? '❌' : '✅'} argent-questions : ${ok} verts, ${ko} rouges — captures : ${SHOTS}`);

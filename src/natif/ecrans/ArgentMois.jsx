@@ -72,7 +72,7 @@ const CLE_QUESTION = 'vrm_argent_question';
 const lireQuestion = () => { try { const q = window.sessionStorage.getItem(CLE_QUESTION); return QUESTIONS_ARGENT.includes(q) ? q : 'vendu'; } catch (_) { return 'vendu'; } };
 
 // Six mois en rangées « mois · barre · montant ». `quoi` = 'recu' garde les data-* d'hier (bancs) ; 'vendu' a les siens.
-function SixMois({ barres, quoi, valeurAffichee, montant, neuf }) {
+function SixMois({ barres, quoi, valeurAffichee, montant, neuf, moisAffiche = null, marques = null }) {
   if (!barres || !barres.some((x) => x.v != null)) return null;
   const max = Math.max(0, ...barres.map((x) => (x.v > 0 ? x.v : 0)));
   const courant = barres.find((x) => x.courant) || barres[barres.length - 1] || null;
@@ -84,12 +84,13 @@ function SixMois({ barres, quoi, valeurAffichee, montant, neuf }) {
     <ol className="n-arg-mois6" aria-label={tr('arq.sixMois')} {...attrsListe}>
       {barres.map((x, i) => {
         const h = x.v > 0 && max > 0 ? Math.max(2, Math.round((x.v / max) * 100)) : 0;
-        const affiche = x.courant && x.v != null && valeurAffichee != null;
+        // Le mois dont le montant EST le grand chiffre (le mois en cours, ou le mois déclaré `moisAffiche`) : écrit pour le lecteur seul.
+        const affiche = x.v != null && valeurAffichee != null && (moisAffiche ? x.cle === moisAffiche && Math.round(x.v * 100) === Math.round(valeurAffichee * 100) : x.courant);
         const attrs = recu
           ? { 'data-arg-m6': x.cle, 'data-arg-m6-v': cents(x.v), 'data-arg-m6-partiel': x.partiel ? '1' : undefined, 'data-arg-m6-couvert': x.couvert === false ? '0' : '1', 'data-arg-m6-adater': x.aDater > 0 ? String(x.aDater) : undefined }
           : { 'data-arg-v6-mois': x.cle, 'data-arg-v6-v': cents(x.v), 'data-arg-v6-partiel': x.partiel ? '1' : undefined, 'data-arg-v6-couvert': x.couvert === false ? '0' : '1' };
         return (
-          <li key={x.cle} className="n-arg-m6" data-courant={x.courant ? '1' : undefined} {...attrs} title={x.aDater > 0 ? tr('arn.aDaterPourquoi') : undefined}>
+          <li key={x.cle} className="n-arg-m6" data-courant={x.courant ? '1' : undefined} data-arg-m6-declare={marques && marques.includes(x.cle) ? '1' : undefined} {...attrs} title={x.aDater > 0 ? tr('arn.aDaterPourquoi') : undefined}>
             <span className="n-arg-m6-nom">{x.long.replace(/\s+\d{4}$/, '')}</span>
             <span className="n-arg-m6-piste" aria-hidden="true"><span className={'n-arg-m6-plein' + (neuf ? ' n-agv-pousse' : '')} style={{ width: h + '%', ...(neuf ? { animationDelay: retard(i) + 'ms' } : {}) }}/></span>
             {/* Le mois en cours EST le grand chiffre juste au-dessus : sa rangée ne le redit pas à l'œil (§7), le lecteur d'écran l'entend. */}
@@ -212,9 +213,13 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
   </>);
 
   // ── 3. Combien je déclare ? ──
+  // Le grand chiffre = la PROCHAINE déclaration (`declarerDe` : le CA de la période, daté au versement, sa date limite) ;
+  // le graphique = le reçu mois par mois (la même ligne publiée), les mois de la période marqués. Période d'un seul mois
+  // montrée : son montant est le grand chiffre, sa rangée ne le redit pas à l'œil (§7). Statut sans URSSAF ⇒ son mot (« Rien »).
   const pDeclare = () => {
     const D = declarer;
-    const dVal = D && D.valeur != null ? montant(D.valeur) : D && D.texte ? D.texte : null;
+    const moisD = D && Array.isArray(D.mois) ? D.mois : [];
+    const unMois = moisD.length === 1 ? moisD[0] : null;
     return (<>
       <Carte className="n-arg-affiche" attrs={{ 'data-arg-panneau': 'declare', 'data-v2-argent-recu': cents(valeur), 'data-v2-argent-partiel': partiel ? '1' : undefined, 'data-v2-argent-phrase': '' }}>
         <div className="n-arg-recu">
@@ -226,19 +231,22 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
             </AideArgent>
           </div>
           <div className="n-arg-recu-ligne">
-            <Grand valeur={valeur} partiel={partiel} montant={montant} raison={phrase}/>
+            <Grand valeur={D ? D.valeur : null} partiel={!!(D && D.partiel)} texte={D && D.valeur == null ? D.texte : null} montant={montant} raison={D ? D.note : ''}
+              attrs={{ 'data-arg-prochaine': D && D.valeur != null ? cents(D.valeur) : '', 'data-arg-prochaine-raison': D && D.valeur == null ? (D.raison || '') : undefined, 'data-arg-prochaine-mois': moisD.join(',') || undefined }}/>
             {anneau('declare')}
           </div>
+          {/* La période et la date limite (la note de la MÊME règle) ; pas su ⇒ la raison. */}
+          <p className="n-arg-recu-note" data-arg-grand-note="">{D ? [D.periode ? majuscule(D.periode) : '', D.note].filter(Boolean).join(' · ') || tr('v2.ar.pasSu') : tr('v2.ar.pasSu')}</p>
+          {/* Le reçu du mois en cours pas encore calculé : la ligne-geste d'hier (ouvrir Ventes). */}
           {valeur == null && onPasSu
             ? <button type="button" className="n-arg-recu-geste" data-arg-recu-geste="" data-arg-recu-note="" data-n-ton="ambre" data-arg-montant="" data-n-vide="1" onClick={onPasSu}>
                 <span className="n-arg-recu-geste-point" aria-hidden="true"/><span className="n-arg-recu-geste-texte">{tr('arn.recuEn', { mois: moisLong }) + ' : '}{estLecture(phrase) ? <span {...attrsAttente(true, 'valeur')}>{phrase}</span> : phrase}</span><span className="n-arg-l-chev" aria-hidden="true"/></button>
-            : <p className="n-arg-recu-note" data-arg-recu-note="" data-arg-recu-lib="" {...attrsAttente(attenteDe(null, valeur != null, phrase), 'note')}>{valeur == null ? majuscule(phrase) : tr('arn.recuEn', { mois: moisLong }) + (note ? ' · ' + phrase : '')}</p>}
+            : note ? <p className="n-arg-recu-note" data-arg-recu-note="" {...attrsAttente(attenteDe(null, valeur != null, phrase), 'note')}>{tr('arn.recuEn', { mois: moisLong }) + ' · ' + phrase}</p> : null}
         </div>
-        {sansBarres ? null : <SixMois barres={barres} quoi="recu" valeurAffichee={valeur} montant={montant} neuf={neuf6}/>}
+        {sansBarres ? null : <SixMois barres={barres} quoi="recu" valeurAffichee={unMois && D ? D.valeur : null} moisAffiche={unMois} marques={moisD} montant={montant} neuf={neuf6}/>}
       </Carte>
       <Carte className="n-arg-lignes">
-        {D ? <Ligne libelle={tr('arq.prochaine')} valeur={dVal} onClick={allerDeclarer} sous={D.valeur == null ? D.note : [D.partiel ? tr('journee.moins') : '', D.note].filter(Boolean).join(' · ')}
-          attrs={{ 'data-arg-prochaine': D.valeur != null ? cents(D.valeur) : '', 'data-arg-prochaine-raison': D.valeur == null ? (D.raison || '') : undefined }}/> : null}
+        {allerDeclarer ? <Ligne libelle={tr('arq.versDeclarer')} valeur="" onClick={allerDeclarer} attrs={{ 'data-arg-vers-declarer': '' }}/> : null}
         {comptesRangee}
       </Carte>
       {seuils}

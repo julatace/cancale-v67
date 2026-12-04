@@ -13,5 +13,5 @@ export default {
   "arq.venduEn": "Sold in {mois}, on the day of sale",
   "arq.versStats": "All my statistics",
   "arq.gagne": "Earned",
-  "arq.prochaine": "Next declaration"
+  "arq.versDeclarer": "Declare and export"
 };

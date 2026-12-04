@@ -186,3 +186,8 @@
     .n-arg-quest .n-arg-questions { max-width: 560px; }
   }
 }
+@layer vrm-natif {
+  /* Les mois de la prochaine déclaration : leur barre à l'accent, leur nom en gras. */
+  .n-arg-quest .n-arg-m6[data-arg-m6-declare] { color: var(--n-encre); font: var(--n-t-second-fort); }
+  .n-arg-quest .n-arg-m6[data-arg-m6-declare] .n-arg-m6-plein { background: var(--n-accent); }
+}

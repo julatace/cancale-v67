@@ -13,5 +13,5 @@ export default {
   "arq.venduEn": "Venduto a {mois}, nel giorno della vendita",
   "arq.versStats": "Tutte le mie statistiche",
   "arq.gagne": "Guadagnato",
-  "arq.prochaine": "Prossima dichiarazione"
+  "arq.versDeclarer": "Dichiara ed esporta"
 };
