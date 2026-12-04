@@ -27967,15 +27967,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // (2 déc., lot achats-kops) LA FRISE D'UN COLIS, lue à l'ouverture de « Suivi du colis » : deux lignes, projetées (§4) —
             // le suivi Vinted de SA transaction (`harvest_{uid}_suivi_{tx}`, `etapes`) et la lecture du transporteur de SON n°
             // (`transp_{transporteur}_{n°}`, `evenements`). Une lecture ratée rend `null` (« pas su »), jamais une frise vide.
-            const lireFriseA = async (l) => {
+            // (4 déc., audit-site-2) `frais` : « Relire maintenant » — un `signal` fait passer la lecture devant le partage des lectures
+            // identiques (src/lecturesPartagees.js), sinon le toucher resservait la même réponse sans rien relire (robot chaque-bouton).
+            const lireFriseA = async (l, o = {}) => {
+              const frais = o && o.frais ? { signal: new AbortController().signal } : {};
               const uid = /^\d{1,20}$/.test(String(l.uid || '')) ? l.uid : '', tx = /^\d{4,20}$/.test(String(l.cle || '')) ? l.cle : '';
               const tid = /^transp_[a-z]+_[A-Z0-9]+$/.test(String(l.transpId || '')) ? l.transpId : '';
               // (4 déc., audit-site-2, robot) Aucune identité lisible (ni n° de transaction ni ligne transporteur) : rien à relire, on le DIT
               // (`aucuneSource`) — « Relire maintenant » ne s'affiche pas (avant : un bouton qui ne faisait rien).
               if (!(uid && tx) && !tid) return { vinted: [], transporteur: [], luVinted: null, luTransporteur: null, aucuneSource: true };
               const [v, t] = await Promise.all([
-                uid && tx ? lireTout(`id=eq.harvest_${uid}_suivi_${tx}&select=e:data->etapes,cap:data->>capturedAt`, { strict: true }).catch(() => null) : Promise.resolve([]),
-                tid ? lireTout(`id=eq.${tid}&select=ev:data->evenements,lu:data->>lu`, { strict: true }).catch(() => null) : Promise.resolve([]),
+                uid && tx ? lireTout(`id=eq.harvest_${uid}_suivi_${tx}&select=e:data->etapes,cap:data->>capturedAt`, { strict: true, ...frais }).catch(() => null) : Promise.resolve([]),
+                tid ? lireTout(`id=eq.${tid}&select=ev:data->evenements,lu:data->>lu`, { strict: true, ...frais }).catch(() => null) : Promise.resolve([]),
               ]);
               if (v == null && t == null) return null;
               const rv = Array.isArray(v) && v[0] ? v[0] : null, rt = Array.isArray(t) && t[0] ? t[0] : null;

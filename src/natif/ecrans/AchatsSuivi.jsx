@@ -27,7 +27,7 @@ export function FenetreSuivi({ ligne: l, lireFrise = null, onFermer, onCode = nu
     let vivant = true;
     if (!l || !lireFrise) { setLu(null); return undefined; }
     setLu(undefined);
-    Promise.resolve().then(() => lireFrise(l)).then((r) => { if (vivant) setLu(r || null); }).catch(() => { if (vivant) setLu(null); });
+    Promise.resolve().then(() => lireFrise(l, { frais: tour > 0 })).then((r) => { if (vivant) setLu(r || null); }).catch(() => { if (vivant) setLu(null); });
     return () => { vivant = false; };
   }, [l && l.cle, lireFrise, tour]);
   if (!l) return null;
