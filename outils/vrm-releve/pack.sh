@@ -9,7 +9,7 @@ case "$sortie" in /*) ;; *) sortie="$PWD/$sortie" ;; esac
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/vrm-releve"
-for f in manifest.json background.js db.js page.js relais.js popup.html popup.js icone-16.png icone-32.png icone-48.png icone-128.png; do
+for f in manifest.json background.js regle.js page.js relais.js popup.html popup.js style.css aide.html icone-16.png icone-32.png icone-48.png icone-128.png; do
   cp "$ici/$f" "$tmp/vrm-releve/$f"
 done
 rm -f "$sortie"

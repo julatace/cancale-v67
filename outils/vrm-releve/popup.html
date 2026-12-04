@@ -2,38 +2,19 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>VRM Relevé</title>
-<style>
-  :root { color-scheme: light dark; --fond: #f4f4f5; --carte: #ffffff; --texte: #18181b; --gris: #6b7280; --trait: #e4e4e7; --plein: #18181b; --sur-plein: #ffffff; }
-  @media (prefers-color-scheme: dark) { :root { --fond: #1c1c20; --carte: #2a2a2f; --texte: #f4f4f5; --gris: #a1a1aa; --trait: #3f3f46; --plein: #f4f4f5; --sur-plein: #18181b; } }
-  body { margin: 0; width: 320px; padding: 14px; background: var(--fond); color: var(--texte); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  h1 { font-size: 16px; margin: 0 0 6px; }
-  p { margin: 0 0 12px; color: var(--gris); }
-  ul { list-style: none; margin: 0 0 12px; padding: 0; background: var(--carte); border: 1px solid var(--trait); border-radius: 12px; }
-  li { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--trait); }
-  li:first-child { border-top: 0; }
-  li b { font-weight: 600; }
-  li span { color: var(--gris); font-variant-numeric: tabular-nums; text-align: right; }
-  .total { font-size: 12px; color: var(--gris); margin: -4px 0 12px; }
-  .boutons { display: flex; gap: 8px; }
-  button { flex: 1; min-height: 44px; border-radius: 22px; border: 1px solid var(--trait); background: var(--carte); color: var(--texte); font: inherit; font-weight: 600; cursor: pointer; }
-  button.plein { background: var(--plein); color: var(--sur-plein); border-color: var(--plein); }
-  button:focus-visible { outline: 2px solid var(--texte); outline-offset: 2px; }
-  button:disabled { opacity: .5; cursor: default; }
-  #etat { min-height: 1.4em; margin: 10px 0 0; font-size: 12px; }
-</style>
+<title>VRM Relevé — test</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>VRM Relevé</h1>
-  <p>Ouvre les écrans voulus sur chaque site, puis télécharge le relevé et envoie-le à Claude.</p>
+  <h1>VRM Relevé — test</h1>
+  <p>Ouvre les écrans voulus sur chaque site, puis exporte le relevé et envoie-le à Claude.</p>
   <ul id="sites" aria-live="polite"></ul>
-  <div class="total" id="total"></div>
   <div class="boutons">
     <button type="button" id="effacer">Tout effacer</button>
-    <button type="button" class="plein" id="telecharger">Télécharger le relevé</button>
+    <button type="button" class="plein" id="exporter">Exporter le relevé</button>
   </div>
   <p id="etat" role="status"></p>
-  <script src="db.js"></script>
+  <p class="pied"><a href="aide.html" target="_blank">Aide</a></p>
   <script src="popup.js"></script>
 </body>
 </html>
