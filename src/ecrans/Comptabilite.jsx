@@ -20648,10 +20648,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // transaction, n° du bordereau Mondial Relay) — PAR IDENTITÉ (src/douchette.js `lignesAutresSites`).
     try {
       const liensLbcD = load('vrm_lbc_liens', {}) || {};
+      const vcLuDouchette = Array.isArray(ventesVc) ? ventesVc : null;
       L.push(...lignesAutresSites({
         // Tous les sites, quel que soit le filtre affiché : un colis scanné se trouve même hors du filtre.
         ebay: Array.isArray(ebayCmd) ? ebayCmd : null,
         lbc: lbcLu === true ? ((lbcVentes && lbcVentes.ventes) || []) : null,
+        // (4 déc., lot parite-app) Vestiaire : TOUTES ses ventes lues (n° de vente, n° de suivi), pas seulement les colis à poster.
+        vc: vcLuDouchette, annuleeVc: vcVenteAnnulee,
         numEbay: numLigneEbay, engagee: commandeEbayEngagee,
         numLbc: (v) => { const n = numeroLbcIdentite(v, lbcItemsBenef || {}, liensLbcD); return n == null ? '' : String(n); },
       }));
