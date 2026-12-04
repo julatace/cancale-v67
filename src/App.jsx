@@ -499,7 +499,7 @@ const Operations = lazySur(() => import("./operations/Operations.jsx"));
 const Communaute = lazySur(() => import("./communaute/Communaute.jsx"));
 // (30 nov., marque-lue) « Préparer mes photos » d'un geste (le « + » de la barre, la barre latérale, le Menu) — chargé au 1er toucher.
 const PreparerPhotos = lazySur(() => import("./enAttente/PreparerPhotos.jsx"));
-import { ouvrirPreparerPhotos, EVT_PREPARER, ouvrirNouveau, EVT_NOUVEAU, ouvrirEnAttente, EVT_EN_ATTENTE } from "./enAttente/preparer.js";
+import { ouvrirPreparerPhotos, EVT_PREPARER, ouvrirNouveau, EVT_NOUVEAU, ouvrirEnAttente, EVT_EN_ATTENTE, EVT_NOUVEAU_ETAT, EVT_NOUVEAU_FERMER, basculerNouveau, nouveauOuvert } from "./enAttente/preparer.js";
 function HotePreparerPhotos() {
   const [etat, setEtat] = React.useState({ monte: false, ouverte: false, appareil: false, fichiers: null });
   React.useEffect(() => { const f = (e) => { const d = (e && e.detail) || {}; setEtat({ monte: true, ouverte: true, appareil: !!d.appareil, fichiers: Array.isArray(d.fichiers) ? d.fichiers : null }); }; window.addEventListener(EVT_PREPARER, f); return () => window.removeEventListener(EVT_PREPARER, f); }, []);
@@ -513,7 +513,7 @@ const relierDepuisPlus = () => { try { window.__vrmRelierCible = { cible: '', re
 function actionsNouveau() {
   return [
     { cle: 'photos', principal: true, libelle: tr('nv.photos'), sous: tr('nv.photosSous'), icone: <Icon name="camera" size={28}/>, onChoisir: () => ouvrirPreparerPhotos({ appareil: true }), attrs: { 'data-preparer-photos': '' } },
-    { cle: 'galerie', fichiers: true, libelle: tr('nv.galerie'), sous: tr('nv.galerieSous'), icone: <Icon name="image" size={24}/>, onChoisir: (l) => ouvrirPreparerPhotos({ fichiers: l }) },
+    { cle: 'galerie', fichiers: true, libelle: tr('nv.galerie'), court: tr('nv.court.galerie'), sous: tr('nv.galerieSous'), icone: <Icon name="image" size={24}/>, onChoisir: (l) => ouvrirPreparerPhotos({ fichiers: l }) },
     { cle: 'publier', libelle: tr('nv.publier'), sous: tr('nv.publierSous'), icone: <Icon name="shop" size={24}/>, onChoisir: () => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: {} })); } catch (_) {} }, attrs: { 'data-v2-publier': '' } },
     { cle: 'scanner', libelle: tr('nv.scanner'), sous: tr('nv.scannerSous'), icone: <Icon name="scan" size={24}/>, onChoisir: () => ouvrirRetrouver('plus') },
     { cle: 'relier', libelle: tr('nv.relier'), sous: tr('nv.relierSous'), icone: <Icon name="link" size={24}/>, onChoisir: relierDepuisPlus },
@@ -522,6 +522,8 @@ function actionsNouveau() {
 function HoteNouveau() {
   const [etat, setEtat] = React.useState({ monte: false, ouverte: false });
   React.useEffect(() => { const f = () => setEtat({ monte: true, ouverte: true }); window.addEventListener(EVT_NOUVEAU, f); return () => window.removeEventListener(EVT_NOUVEAU, f); }, []);
+  // (4 déc., bouton-plus) Le « × » de la barre (le même rond que le « + ») referme l'île.
+  React.useEffect(() => { const f = () => setEtat((o) => (o.ouverte ? { monte: true, ouverte: false } : o)); window.addEventListener(EVT_NOUVEAU_FERMER, f); return () => window.removeEventListener(EVT_NOUVEAU_FERMER, f); }, []);
   if (!etat.monte) return null;
   return <React.Suspense fallback={null}><Nouveau ouverte={etat.ouverte} actions={actionsNouveau()} load={load} onEnAttente={ouvrirEnAttente} onFermer={() => setEtat({ monte: true, ouverte: false })}/></React.Suspense>;
 }
@@ -18953,12 +18955,15 @@ function BottomBar({tab,setTab,sites,badges}) {
   const ongletsNatifs=ORDRE_NATIF.map(id=>BOTTOM_TABS.find(t=>t.id===id)).filter(Boolean).map(t=>{
     const n=t.id===ID_PAIRES?0:nb(t.id);
     return { cle:t.id, libelle:t.court||t.label, icone:<NavigationIcon item={t} size={24}/>, pastille:n||undefined, libellePastille:n?tr('menu.aFaire',{n}):'', attrs:{ 'data-nav-entree':t.id } }; });
+  // (4 déc., bouton-plus) L'île du « + » ouverte ⇒ le rond dit « × » (src/enAttente/preparer.js).
+  const [nvOuvert,setNvOuvert]=React.useState(()=>nouveauOuvert());
+  React.useEffect(()=>{ const f=(e)=>setNvOuvert(!!(e&&e.detail&&e.detail.ouvert)); window.addEventListener(EVT_NOUVEAU_ETAT,f); return ()=>window.removeEventListener(EVT_NOUVEAU_ETAT,f); },[]);
   const choisirNatif=(id)=>{ setPlusOuvert(false);
     const cible=id===ID_PAIRES?'annonces':id;
     if(!vise&&(id===ID_PAIRES?tab==='annonces':groupeBarre(tab,BAR_GROUPE)===id)) remonterEnHaut(); else { revenirSurOnglet(); allerA(cible); } };
   return (
     <Natif.BarreOnglets onglets={ongletsNatifs} actif={allume} onChoisir={choisirNatif}
-      centre={{ libelle: tr('nv.nouveau'), icone: <Icon name="plus" size={26}/>, onClick: ouvrirNouveau, attrs: { 'data-nav-plus': '', 'data-nv-ouvrir': '' } }}
+      centre={{ libelle: tr('nv.nouveau'), libelleOuvert: tr('nv.ile.fermer'), ouvert: nvOuvert, icone: <Icon name="plus" size={26}/>, onClick: basculerNouveau, attrs: { 'data-nav-plus': '', 'data-nv-ouvrir': '' } }}
       libelle={tr('coque.navigationPrincipale')} attrs={{ ref:navRef, hidden:kbOpen||undefined, 'data-en-cours':enCours?'1':undefined, 'data-barre-native':'' }}/>
   );
 }
