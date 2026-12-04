@@ -46,6 +46,12 @@ function ToutSurLeNumero({ q, numData, comptes, onNav, onStock, onChercher, onFi
     : vc[0] ? { photo: /^https:\/\//.test(String(vc[0].photo || '')) ? vc[0].photo : null, titre: String(vc[0].titre || ''), etat: '' }
     : { photo: null, titre: '', etat: '' };
   const annoncesListe = rn.annonces.length > 1 ? rn.annonces : [];
+  // (4 déc., lot parite-app) Comme la ligne Vinted : le titre déjà écrit dans l'en-tête ne se répète pas — la ligne dit
+  // alors le site (« Vente Vestiaire ») et son état ; un autre titre est écrit, avec le site devant l'état.
+  const ligneSite = (cle, attrs, titre, quoi, etat, onClick, icone) => {
+    const t = String(titre || ''), meme = !!t && t === tete.titre;
+    return ligne(cle, attrs, meme ? quoi : (t || tr('loupe.num.sansTitre')), meme ? etat : `${quoi} · ${etat}`, onClick, meme ? (icone || null) : null);
+  };
   return (
     <div data-tout-num={k} data-tout-etat={lecture && rn.etat !== 'trouve' ? 'lecture' : rn.etat} data-tout-lecture={lecture ? '1' : '0'} className="vrm-tout-num" style={{ marginTop: 12, padding: '14px 16px 6px', background: 'var(--d-carte)', border: 0, borderRadius: 'var(--d-r-carte)', boxShadow: 'var(--d-ombre-carte)' }}>
       {/* (26 nov., Julien : « c'est moche ») L'en-tête est LA paire : photo, plaque N° gravée, titre, une ligne d'état —
@@ -76,8 +82,8 @@ function ToutSurLeNumero({ q, numData, comptes, onNav, onStock, onChercher, onFi
       {a0 && !annoncesListe.length && <span hidden data-tout-annonce={a0.id} data-tout-annonce-etat={a0.etat}/>}
       {annoncesListe.map((a) => ligne('a' + a.id, { 'data-tout-annonce': a.id, 'data-tout-annonce-etat': a.etat }, a.title || '(sans titre)', ETAT_ANN[a.etat] + (a.price ? ' · ' + prixCourt(String(a.price).replace(',', '.')) : ''), () => (onFiche && rn.etat === 'trouve' ? onFiche(k) : onNav('cat_annonces'))))}
       {!annoncesListe.length && (annLbc.length + annVc.length) > 0 && titreSec(tr('loupe.num.annonces'))}
-      {annLbc.map((a) => ligne('al' + a.id, { 'data-tout-annonce-lbc': a.id, 'data-tout-annonce-etat': a.etat || 'inconnu' }, a.title || tr('loupe.num.sansTitre'), `${tr('pa.loupe.annonceLbc')} · ${tr('pa.loupe.etatLbc.' + (ETATS_LBC.includes(a.etat) ? a.etat : 'inconnu'))}`, () => onNav('plat_leboncoin')))}
-      {annVc.map((a) => ligne('av' + a.id, { 'data-tout-annonce-vc': a.id, 'data-tout-annonce-etat': a.etat || 'pas-dit' }, a.title || tr('loupe.num.sansTitre'), `${tr('pa.loupe.annonceVc')} · ${tr('pa.loupe.etatVc.' + (ETATS_VC.includes(a.etat) ? a.etat : 'pas-dit'))}`, () => onNav('plat_vestiaire')))}
+      {annLbc.map((a) => ligneSite('al' + a.id, { 'data-tout-annonce-lbc': a.id, 'data-tout-annonce-etat': a.etat || 'inconnu' }, a.title, tr('pa.loupe.annonceLbc'), tr('pa.loupe.etatLbc.' + (ETATS_LBC.includes(a.etat) ? a.etat : 'inconnu')), () => onNav('plat_leboncoin')))}
+      {annVc.map((a) => ligneSite('av' + a.id, { 'data-tout-annonce-vc': a.id, 'data-tout-annonce-etat': a.etat || 'pas-dit' }, a.title, tr('pa.loupe.annonceVc'), tr('pa.loupe.etatVc.' + (ETATS_VC.includes(a.etat) ? a.etat : 'pas-dit')), () => onNav('plat_vestiaire')))}
       {(vinted.length + lbc.length + ebay.length + vc.length + rn.annoncesEbay.length) > 0 && titreSec(tr('loupe.num.ventes'))}
       {vinted.map((o) => { const etape = `${etapeVente(o, { poste: (x) => !!shipDone[String(x.transaction_id)] }).label}${o.date ? ' · ' + jour(o.date) : ''}`; const meme = !!o.title && o.title === tete.titre;
         // Le titre déjà écrit dans l'en-tête ne se répète pas : la ligne dit « Vente Vinted » et son état.
@@ -85,7 +91,7 @@ function ToutSurLeNumero({ q, numData, comptes, onNav, onStock, onChercher, onFi
       {lbc.map((v) => ligne('l' + v._id, { 'data-tout-vente': 'leboncoin' }, v.title || '(sans titre)', `Vente Leboncoin · ${lbcAnnulee(v) ? 'annulée' : lbcFinalisee(v) ? 'finalisée' : 'en cours'}${v.price != null ? ' · ' + lbcEuro(v.price) : ''}`, () => onNav('plat_leboncoin')))}
       {ebay.map((c) => ligne('e' + c.orderId, { 'data-tout-vente': 'ebay' }, ((c.lineItems || [])[0] || {}).title || 'Commande eBay', `Vente eBay · ${commandeEbayEngagee(c) ? 'payée' : 'annulée ou remboursée'}${c.creationDate ? ' · ' + jour(c.creationDate) : ''}`, () => onNav('ebay_ventes')))}
       {vc.map((v) => { const e = v.aExpedier === true ? 'a-expedier' : (etapeMotVc(v) || 'pas-dit');
-        return ligne('vc' + v.id, { 'data-tout-vente': 'vestiaire', 'data-tout-vc': String(v.id), 'data-tout-vc-etape': e }, String(v.titre || '') || tr('loupe.num.sansTitre'), `${tr('pa.loupe.venteVc')} · ${tr('pa.loupe.etapeVc.' + e)}${v.date ? ' · ' + jour(v.date) : ''}`, () => onNav('plat_vestiaire')); })}
+        return ligneSite('vc' + v.id, { 'data-tout-vente': 'vestiaire', 'data-tout-vc': String(v.id), 'data-tout-vc-etape': e }, String(v.titre || ''), tr('pa.loupe.venteVc'), `${tr('pa.loupe.etapeVc.' + e)}${v.date ? ' · ' + jour(v.date) : ''}`, () => onNav('plat_vestiaire'), 'bag'); })}
       {rn.annoncesEbay.map((a) => ligne('ea' + a.itemId, { 'data-tout-annonce-ebay': String(a.itemId) }, a.title || 'Annonce eBay', 'En vente sur eBay', () => onNav('ebay_annonces')))}
       {rn.bordereaux.length > 0 && titreSec(tr('loupe.num.colis'))}
       {rn.bordereaux.map((b) => ligne('b' + b.tx, { 'data-tout-bord': b.tx, 'data-tout-bord-etat': b.etat }, ETAT_BORD[b.etat], 'Colis de la vente Vinted', () => onNav('cat_bord', b.etat === 'poste' ? null : { type: 'colis', tx: String(b.tx) })))}
