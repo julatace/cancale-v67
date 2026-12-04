@@ -3931,7 +3931,30 @@ function vrmVerifVisible(sel) {
   let annConfirme = null, annEnVol = false, annResultat = null, annActionPre = '';
   // 5.470 (`supprimervinted`) : « Supprimer » UNE annonce — Leboncoin (5.410) ou Vinted, selon le site du panneau. Le fond rend
   //    d'abord SA confirmation « sans retour » (rien ne part) ; seul « Oui, supprimer de … » renvoie avec `sansRetour`.
-  function actionSupprimer6() { const pf = (listes && listes.plateforme) || (/leboncoin\.fr$/i.test(String(location.hostname || '')) ? 'leboncoin' : 'vinted'); return pf === 'leboncoin' ? 'supprimerLbcCarte' : 'supprimerVintedCarte'; }
+  // 5.525 (`vcsupprime`) : Vestiaire aussi — le geste APPRIS de SA suppression à la main ; pas appris ⇒ « Supprimer » éteint, dit.
+  function siteIci6() { const h = String(location.hostname || ''); return (listes && listes.plateforme) || (/leboncoin\.fr$/i.test(h) ? 'leboncoin' : /vestiairecollective\.com$/i.test(h) ? 'vestiaire' : 'vinted'); }
+  function actionSupprimer6() { const pf = siteIci6(); return pf === 'leboncoin' ? 'supprimerLbcCarte' : pf === 'vestiaire' ? 'supprimerVcCarte' : 'supprimerVintedCarte'; }
+  const texteSupprOk6 = () => TU(actionSupprimer6() === 'supprimerVintedCarte' ? 'a_supprime_ok_vinted' : actionSupprimer6() === 'supprimerVcCarte' ? 'a_supprime_ok_vc' : 'a_supprime_ok');
+  let vcSuppr6 = null, vcSupprLu6 = false;
+  function chargerVcSuppr6(force) {
+    if (vcSupprLu6 && !force) return; vcSupprLu6 = true;
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'vcSupprEtat' }, (r) => { void chrome.runtime.lastError; vcSuppr6 = r && r.ok ? r : { ok: false, appris: null }; rendre(); }); } catch (_) {}
+  }
+  // 5.525 (`lbcrepublier`) : REPUBLIER SUR LEBONCOIN, SUR SON CHOIX (≤ 10) — le fond garde une copie (photos, texte, prix, N°)
+  //    AVANT de supprimer, puis remet la paire comme neuve (même N°, sans booster). SA confirmation « sans retour » d'abord.
+  let lbcRepub6 = null, lbcRepubLu6 = 0, lbcRemettreEnVol6 = false;
+  function chargerLbcRepub6(force) {
+    if (!force && Date.now() - lbcRepubLu6 < 5000) return; lbcRepubLu6 = Date.now();
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'lbcRepubEtat' }, (r) => { void chrome.runtime.lastError; lbcRepub6 = r && r.ok ? r : null; rendre(); if (r && r.enCours) setTimeout(() => chargerLbcRepub6(true), 5000); }); } catch (_) {}
+  }
+  function demanderRepubLbc6(ids) {
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'republierLbcCarte', ids: ids.slice(0, 10), confirme: true }, (r) => { void chrome.runtime.lastError; if (r && r.code === 'sans-retour' && r.confirmation) { annConfirme = { k: 'republier_lbc', ids: ids.slice(0, 10), conf: r.confirmation }; annResultat = null; } else annResultat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; rendre(); }); } catch (_) {}
+  }
+  function lbcRepubHtml6() {
+    const r = lbcRepub6; if (!r || !Array.isArray(r.annonces) || !r.annonces.length) return '';
+    const l = r.annonces.slice(0, 10);
+    return `<div class="conf5" data-lbc-repub="${l.length}"${r.enCours ? ' data-en-cours' : ''}><p><b>${esc(TU('lr_titre'))}</b></p><ul class="rangs">${l.map((x) => `<li data-lbc-repub-id="${esc(x.id)}" data-etape="${esc(x.etape || '')}"><span>${x.numero ? plaque(x.numero) + ' ' : ''}${esc(x.titre || '')}</span> · <b>${esc(TU('lr_' + String(x.etape || 'refuse').replace('-', '_')))}</b>${x.raison ? ` <small class="note5">${esc(x.raison)}</small>` : ''}${x.etape === 'a-remettre' ? ` <button type="button" class="vu-btn vu-sec" data-lbc-remettre="${esc(x.id)}"${lbcRemettreEnVol6 ? ' disabled' : ''}>${esc(TU('lr_remettre'))}</button>` : ''}</li>`).join('')}</ul></div>`;
+  }
   function demanderSuppression6(ids) {
     const x = ((listes && listes.annonces && listes.annonces.toutes) || []).find((y) => y.id === ids[0]) || {};
     try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: actionSupprimer6(), id: ids[0], numero: x.num || '', titre: x.titre || '', confirme: true }, (r) => { void chrome.runtime.lastError; if (r && r.code === 'sans-retour' && r.confirmation) { annConfirme = { k: 'supprimer', ids: ids.slice(0, 1), conf: r.confirmation }; annResultat = null; } else annResultat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; rendre(); }); } catch (_) {}
@@ -4706,9 +4729,14 @@ function vrmVerifVisible(sel) {
     const nSel = [...annSel].length;
     const cols = COLS6.filter((c) => annCols.has(c));
     const site = (e && e.plateforme) || 'vinted';
-    const gestes = site === 'leboncoin' ? ['baisser', 'supprimer', 'ouvrir'] : site === 'vestiaire' ? ['baisser', 'ouvrir'] : ['republier_direct', 'republier', 'baisser', 'aussi', 'masquer', 'afficher', 'favoris', 'supprimer', 'ouvrir'];   // 5.470 : « Supprimer » UNE annonce Vinted (SA confirmation « sans retour »)
+    if (site === 'vestiaire') chargerVcSuppr6(false);
+    if (site === 'leboncoin') chargerLbcRepub6(false);
+    const vcApprisOk = !!(vcSuppr6 && vcSuppr6.appris === true);
+    const gestes = site === 'leboncoin' ? ['baisser', 'republier_lbc', 'supprimer', 'ouvrir'] : site === 'vestiaire' ? ['baisser', 'supprimer', 'ouvrir'] : ['republier_direct', 'republier', 'baisser', 'aussi', 'masquer', 'afficher', 'favoris', 'supprimer', 'ouvrir'];   // 5.470 : « Supprimer » UNE annonce Vinted (SA confirmation « sans retour »)
     const actions = `<select class="act5" data-ann-action aria-label="${esc(TU('a_choisir'))}"${nSel ? '' : ' disabled'}><option value="">${esc(nSel ? TU('a_choisir_n', { n: nSel }) : TU('a_choisir'))}</option>`
-      + gestes.map((k) => `<option value="${k}"${((k === 'ouvrir' || k === 'supprimer' || k === 'publier') && nSel !== 1) || ((k === 'masquer' || k === 'afficher' || k === 'aussi') && nSel > 10) ? ' disabled' : ''}${annActionPre === k ? ' selected' : ''}>${esc(TU(k === 'supprimer' && site === 'vinted' ? 'ac_supprimer_vinted' : 'ac_' + k))}</option>`).join('') + '</select>';
+      + gestes.map((k) => `<option value="${k}"${((k === 'ouvrir' || k === 'supprimer' || k === 'publier') && nSel !== 1) || ((k === 'masquer' || k === 'afficher' || k === 'aussi' || k === 'republier_lbc') && nSel > 10) || (k === 'supprimer' && site === 'vestiaire' && !vcApprisOk) ? ' disabled' : ''}${annActionPre === k ? ' selected' : ''}>${esc(TU(k === 'supprimer' && site === 'vinted' ? 'ac_supprimer_vinted' : k === 'supprimer' && site === 'vestiaire' ? 'ac_supprimer_vc' : 'ac_' + k))}</option>`).join('') + '</select>';
+    // Vestiaire : tant que le geste n'est pas appris, « Supprimer » est éteint et le geste à faire UNE fois est dit.
+    const vcPasAppris = site === 'vestiaire' && vcSuppr6 && !vcApprisOk ? `<p class="note5" data-vc-suppr-pas-appris>${esc(TU('a_vc_suppr_pas_appris'))}</p>` : '';
     const statutMenu = `<details class="cols5 statut6" data-ann-statut-menu${annStatutOuvert ? ' open' : ''}><summary>${esc(TU('a_statut'))}${annStatuts ? ` · ${annStatuts.size}` : ''}</summary><div class="cols5-l">${STATUTS5.filter((k) => k !== 'a_confirmer' || (st && st.a_confirmer)).map((k) => `<label><input type="checkbox" data-ann-statut="${k}"${choisis.has(k) ? ' checked' : ''}> <span>${esc(TU(k === 'a_confirmer' ? 's_pas_revues' : 's_' + k))}</span><b>${st ? Number(st[k] || 0).toLocaleString('fr-FR') : '—'}</b></label>`).join('')}</div></details>`;
     const outils = `<div class="barre5 barre6">${actions}<input type="search" class="cherche5" data-ann-cherche placeholder="${esc(TU('a_chercher'))}" aria-label="${esc(TU('a_chercher'))}" value="${esc(annCherche)}">${statutMenu}</div>`
       + (st ? '' : `<div class="val gris" data-statuts-pas-su>${esc(TU('a_statuts_pas_su'))}</div>`) + noteRevue5(a);
@@ -4716,14 +4744,14 @@ function vrmVerifVisible(sel) {
       + `<details class="cols5" data-ann-cols${annColsOuvert ? ' open' : ''}><summary>${esc(TU('a_colonnes'))}</summary><div class="cols5-l">${COLS6.map((c) => `<label><input type="checkbox" data-ann-col="${c}"${annCols.has(c) ? ' checked' : ''}> ${esc(TU('c5_' + c))}</label>`).join('')}</div></details></span></div>`;
     // 5.410 : supprimer sur Leboncoin — LA confirmation de l'app (recopiée dans le fond : titre, l'annonce, ce qui reste,
     //    « sans retour »), rendue par le fond lui-même ; « Oui, supprimer de Leboncoin » renvoie avec `sansRetour`.
-    const cs = annConfirme && annConfirme.k === 'supprimer' && annConfirme.conf ? annConfirme.conf : null;
-    const conf = cs ? `<div class="conf5" role="alertdialog" data-ann-confirme="supprimer" data-irreversible><p><b>${esc(cs.titre)}</b></p>${(cs.lignes || []).map((l) => `<p>${esc(l)}</p>`).join('')}<p class="note5">${esc(cs.reste || '')}</p><p><b>${esc(cs.sansRetour || '')}</b></p><div class="outils"><button type="button" class="vu-btn vu-plein" data-ann-confirme-ok${annEnVol ? ' disabled' : ''}>${esc(cs.ok)}</button><button type="button" class="vu-btn vu-sec" data-ann-confirme-non>${esc(TU('a_annuler'))}</button></div></div>`
+    const cs = annConfirme && (annConfirme.k === 'supprimer' || annConfirme.k === 'republier_lbc') && annConfirme.conf ? annConfirme.conf : null;
+    const conf = cs ? `<div class="conf5" role="alertdialog" data-ann-confirme="${esc(annConfirme.k)}" data-irreversible><p><b>${esc(cs.titre)}</b></p>${(cs.lignes || []).map((l) => `<p>${esc(l)}</p>`).join('')}<p class="note5">${esc(cs.reste || '')}</p><p><b>${esc(cs.sansRetour || '')}</b></p><div class="outils"><button type="button" class="vu-btn vu-plein" data-ann-confirme-ok${annEnVol ? ' disabled' : ''}>${esc(cs.ok)}</button><button type="button" class="vu-btn vu-sec" data-ann-confirme-non>${esc(TU('a_annuler'))}</button></div></div>`
       : annConfirme ? `${U.MODIF && (annConfirme.k === 'masquer' || annConfirme.k === 'afficher') ? `<div class="aa6" data-ann-aa>${U.MODIF.avantApresHtml(lignesMasquer6(annConfirme))}</div>` : ''}<div class="conf5" role="alertdialog" data-ann-confirme="${esc(annConfirme.k)}"><span>${esc(TU(annConfirme.k === 'masquer' ? 'a_conf_masquer' : 'a_conf_afficher', { n: annConfirme.ids.length }))}</span><button type="button" class="vu-btn vu-plein" data-ann-confirme-ok${annEnVol ? ' disabled' : ''}>${esc(TU(annConfirme.k === 'masquer' ? 'ac_masquer' : 'ac_afficher'))}</button><button type="button" class="vu-btn vu-sec" data-ann-confirme-non>${esc(TU('a_annuler'))}</button></div>` : '';   // 5.423 : l'avant / après de chaque annonce AVANT les boutons
     const res = annResultat ? `<div class="${annResultat.ok ? 'val' : 'err'}" role="status" data-ann-resultat="${annResultat.ok ? 'ok' : 'ko'}">${esc(annResultat.texte)}</div>` : '';
     const tout = vus.length && vus.every((x) => annSel.has(x.id));
     const depot = depotVue();
     if (depot && site === 'vinted') depot.charger(false);
-    const haut = (depot && site === 'vinted' ? depot.depotHtml(site) : '') + outils + aussiIciHtml6() + conf + res + suiviModif6Html(!!(listes && listes.atelier && Array.isArray(listes.atelier.ids))) + atelierEtatHtml() + geste6Html() + offresLbcHtml() + offresVcHtml() + interessesLbcHtml() + ligneN;
+    const haut = (depot && site === 'vinted' ? depot.depotHtml(site) : '') + outils + vcPasAppris + aussiIciHtml6() + conf + res + (site === 'leboncoin' ? lbcRepubHtml6() : '') + suiviModif6Html(!!(listes && listes.atelier && Array.isArray(listes.atelier.ids))) + atelierEtatHtml() + geste6Html() + offresLbcHtml() + offresVcHtml() + interessesLbcHtml() + ligneN;
     if (!vus.length) return haut + `<div class="val gris vide6" data-annonces-filtre="0">${esc(TU('a_aucune'))}</div>`;
     if (annVue === 'grille') {
       return haut + `<label class="tout5"><input type="checkbox" data-ann-tout${tout ? ' checked' : ''}> ${esc(TU('a_tout'))}</label><ul class="grille5" data-annonces="${vus.length}" data-vue="grille">${vus.map((x) => `<li${annSel.has(x.id) ? ' data-coche' : ''}><label class="case5"><input type="checkbox" data-ann-sel="${esc(x.id)}"${annSel.has(x.id) ? ' checked' : ''} aria-label="${esc(x.titre || '')}"></label><button type="button" class="carte5" data-annonce="${esc(x.id)}" data-fiche-b="a:${esc(x.id)}">${x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="vig"></span>'}<span class="ti">${esc(x.titre || '')}</span><span class="me">${x.num ? plaque(x.num) : ''} ${esc(eurosL(x.prix))} · ${etiquette5(x.statut || '', TU('s_' + (x.statut || 'a_confirmer')))}</span></button></li>`).join('')}</ul>`
@@ -5119,16 +5147,42 @@ function vrmVerifVisible(sel) {
     const t = racine.querySelector('[data-ann-tout]'); if (t) t.addEventListener('change', () => { racine.querySelectorAll('[data-ann-sel]').forEach((c) => { const k = c.getAttribute('data-ann-sel'); if (t.checked) annSel.add(k); else annSel.delete(k); }); rendre(); });
     const ch = racine.querySelector('[data-ann-cherche]'); if (ch) ch.addEventListener('input', () => { annCherche = ch.value; const pos = ch.selectionStart; rendre(); const n = carte.querySelector('[data-ann-cherche]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) {} } });
     const cnon = racine.querySelector('[data-ann-confirme-non]'); if (cnon) cnon.addEventListener('click', () => { annConfirme = null; rendre(); });
+    // 5.525 : « Remettre en ligne » une annonce Leboncoin supprimée par la republication et pas encore remise (sa copie gardée).
+    racine.querySelectorAll('[data-lbc-remettre]').forEach((b) => b.addEventListener('click', () => {
+      const id = b.getAttribute('data-lbc-remettre'); if (!id || lbcRemettreEnVol6) return;
+      lbcRemettreEnVol6 = true; rendre();
+      try {
+        chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'remettreLbcCarte', id, confirme: true }, (r) => {
+          void chrome.runtime.lastError; lbcRemettreEnVol6 = false;
+          annResultat = r && r.etape === 'fait' ? { ok: true, texte: TU('lr_fait') } : { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+          chargerLbcRepub6(true); rendre();
+        });
+      } catch (_) { lbcRemettreEnVol6 = false; rendre(); }
+    }));
     const cok = racine.querySelector('[data-ann-confirme-ok]');
     if (cok) cok.addEventListener('click', () => {
       const c = annConfirme; if (!c || annEnVol) return;
+      if (c.k === 'republier_lbc') {
+        annEnVol = true; rendre();
+        try {
+          chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'republierLbcCarte', ids: c.ids.slice(0, 10), confirme: true, sansRetour: true }, (r) => {
+            void chrome.runtime.lastError; annEnVol = false; annConfirme = null;
+            annResultat = r && r.accepte ? { ok: true, texte: TU('a_repub_lbc_lance') } : { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+            if (r && r.accepte) { annSel.clear(); chargerLbcRepub6(true); }
+            rendre();
+          });
+        } catch (_) { annEnVol = false; annConfirme = null; annResultat = { ok: false, texte: TU('ra_ko') }; rendre(); }
+        return;
+      }
       if (c.k === 'supprimer') {
         annEnVol = true; rendre();
         const x = ((listes && listes.annonces && listes.annonces.toutes) || []).find((y) => y.id === c.ids[0]) || {};
         try {
           chrome.runtime.sendMessage({ from: 'vrm-badge', action: actionSupprimer6(), id: c.ids[0], numero: x.num || '', titre: x.titre || '', confirme: true, sansRetour: true }, (r) => {
             void chrome.runtime.lastError; annEnVol = false; annConfirme = null;
-            annResultat = r && r.accepte ? { ok: true, texte: TU(actionSupprimer6() === 'supprimerVintedCarte' ? 'a_supprime_ok_vinted' : 'a_supprime_ok') } : { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+            // 5.525 : « fait » seulement (un « pas sûr » ou un refus dit sa raison, jamais « Supprimée »).
+            const fait = !!(r && r.accepte && (r.etape == null || r.etape === 'fait'));
+            annResultat = fait ? { ok: true, texte: texteSupprOk6() } : { ok: false, texte: (r && r.raison) || TU('ra_ko') };
             if (r && r.accepte) { annSel.clear(); chargerListes(true); }
             rendre();
           });
@@ -5163,6 +5217,7 @@ function vrmVerifVisible(sel) {
       if ((k === 'masquer' || k === 'afficher') && ids.length <= 10) { annConfirme = { k, ids }; annResultat = null; rendre(); return; }
       // 5.410 : supprimer sur Leboncoin, UNE annonce : le fond rend d'abord SA confirmation « sans retour » (rien ne part).
       if (k === 'supprimer' && ids.length === 1) { demanderSuppression6(ids); return; }
+      if (k === 'republier_lbc' && ids.length <= 10) { demanderRepubLbc6(ids); return; }
       if (k === 'favoris') { ongletListe = 'favoris'; if (ids.length === 1) filtreAnnonce = ids[0]; ranger({ vrmCarteOnglet: ongletListe }); rendre(); }
     });
   }
@@ -8109,7 +8164,9 @@ function vrmVerifVisible(sel) {
     else if ((lienPanneau.action === 'changer' || lienPanneau.action === 'baisser' || lienPanneau.action === 'remettre') && lienPanneau.page === 'annonces' && lienPanneau.ids.length && lienPanneau.ids.length <= 20) { geste6 = { k: 'prix', ids: lienPanneau.ids.slice(0, 20), prix: {}, lien: true }; annActionPre = 'baisser'; }
     // 5.470 (`supprimervinted`) : « Supprimer sur Vinted » depuis l'app (son 2e toucher là-bas) ⇒ la confirmation « sans retour »
     //    de CETTE annonce s'ouvre ici ; rien ne part avant « Oui, supprimer de Vinted ».
-    else if (lienPanneau.action === 'supprimer' && lienPanneau.page === 'annonces' && lienPanneau.ids.length === 1 && /(^|\.)(vinted\.[a-z.]+|leboncoin\.fr)$/i.test(String(location.hostname || ''))) setTimeout(() => { try { demanderSuppression6(lienPanneau.ids); } catch (_) {} }, 450);
+    else if (lienPanneau.action === 'supprimer' && lienPanneau.page === 'annonces' && lienPanneau.ids.length === 1 && /(^|\.)(vinted\.[a-z.]+|leboncoin\.fr|vestiairecollective\.com)$/i.test(String(location.hostname || ''))) setTimeout(() => { try { demanderSuppression6(lienPanneau.ids); } catch (_) {} }, 450);
+    // 5.525 (`lbcrepublier`) : « Republier sur Leboncoin » depuis l'app (SON choix là-bas) ⇒ SA confirmation « sans retour » ici.
+    else if (lienPanneau.action === 'republier' && lienPanneau.page === 'annonces' && lienPanneau.ids.length && lienPanneau.ids.length <= 10 && /(^|\.)leboncoin\.fr$/i.test(String(location.hostname || ''))) setTimeout(() => { try { demanderRepubLbc6(lienPanneau.ids); } catch (_) {} }, 450);
     // 5.470 (`fichevc`) : « Publier sur Vestiaire avec l'extension » d'une fiche « En attente » (l'id est SON N°) ⇒ « Publier le N°… »
     //    s'ouvre ici ; rien ne part avant SON toucher (puis SES réponses, la vérification).
     else if (lienPanneau.action === 'publier' && lienPanneau.page === 'annonces' && lienPanneau.ids.length === 1 && /(^|\.)vestiairecollective\.com$/i.test(String(location.hostname || ''))) { annSel.clear(); geste6 = { k: 'publier', fiche: lienPanneau.ids[0], id: lienPanneau.ids[0], site: 'vestiaire', questions: [], problemes: [], reponses: {} }; geste6Etat = null; }

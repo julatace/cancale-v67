@@ -48046,7 +48046,7 @@ function confirmationRepubLbc(lignes) {
     titre: n > 1 ? `Republier ${n} annonces sur Leboncoin ?` : 'Republier cette annonce sur Leboncoin ?',
     lignes: lignes.map((x) => `${x.numero ? 'N°' + x.numero + ' · ' : ''}${x.titre || 'annonce ' + x.id}`).slice(0, 10),
     reste: "Une à la fois : VRM garde une copie (photos, texte, prix, N°), supprime l'annonce, puis la remet comme neuve — même N°, sans booster, aucune option payante. Les favoris et les vues de l'ancienne sont perdus.",
-    sansRetour: 'La suppression est sans retour.',
+    sansRetour: 'La suppression est sans retour.', ok: n > 1 ? `Oui, republier les ${n}` : 'Oui, republier', irreversible: true,
   };
 }
 // LE LOT, sur SON toucher. Sans `sansRetour` : la confirmation, rien ne part. `attendre` (banc) : rend le résultat du lot.
@@ -48164,6 +48164,7 @@ async function remettreRepubLbc(id) {
   let pend = null; try { pend = (await chrome.storage.local.get('vrmPendingAd')).vrmPendingAd; } catch (_) { pend = null; }
   if (!pend || !pend.ad || cleNum(pend.ad.numero) !== cleNum(copie.numero) || String(pend.ad.ref || '') !== copie.ref) {
     try { await chrome.storage.local.set({ vrmPendingAd: null }); } catch (_) {}
+    try { const j0 = (await lireCmds())[p.jobId || ('lbc:' + copie.vintedId)]; if (j0 && j0.tabId != null) await chrome.tabs.remove(j0.tabId); } catch (_) {}
     return aRemettre('numero-change', RAISONS_REPUB_LBC['numero-change']);
   }
   // Attendre la fin du dépôt (lbc.js le dit : « fait » quand la page de confirmation de Leboncoin est vue).
@@ -48288,7 +48289,7 @@ async function supprimeVcDepuisApp(msg) {
   if (deja && Date.now() - Number(deja.at || 0) < VC_SUPPR_FAIT_MS) return { accepte: false, code: 'deja', raison: RAISONS_SUPPR_VC.deja };
   if (msg.sansRetour !== true) {
     const t = String(msg.titre || '').slice(0, 80);
-    return { accepte: false, code: 'sans-retour', confirmation: { titre: 'Supprimer cette annonce de Vestiaire ?', lignes: [`${msg.numero ? 'N°' + msg.numero + ' · ' : ''}${t || 'annonce ' + produit}`], reste: "VRM touche le bouton « Supprimer » de Vestiaire dans un onglet de travail, au nom du compte de l'annonce. Ses « j'aime » sont perdus.", sansRetour: 'C’est sans retour : il faudrait la redéposer (et repasser la revue de Vestiaire).' }, raison: 'Supprimer de Vestiaire est sans retour : confirme d’abord — rien n’est parti.' };
+    return { accepte: false, code: 'sans-retour', confirmation: { titre: 'Supprimer cette annonce de Vestiaire ?', lignes: [`${msg.numero ? 'N°' + msg.numero + ' · ' : ''}${t || 'annonce ' + produit}`], reste: "VRM touche le bouton « Supprimer » de Vestiaire dans un onglet de travail, au nom du compte de l'annonce. Ses « j'aime » sont perdus.", sansRetour: 'C’est sans retour : il faudrait la redéposer (et repasser la revue de Vestiaire).', ok: 'Oui, supprimer de Vestiaire', irreversible: true }, raison: 'Supprimer de Vestiaire est sans retour : confirme d’abord — rien n’est parti.' };
   }
   if (VC_REPONSE_EN_VOL) return { accepte: false, code: 'en-cours', raison: 'une autre action Vestiaire part en ce moment — une à la fois' };
   VC_REPONSE_EN_VOL = true;
