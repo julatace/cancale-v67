@@ -17,7 +17,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { motsVendeur } from '../../profilVendeur.js';
-import { colisDuPoint, trierPoints } from '../../retraitsVue.js';
+import { colisDuPoint, trierPoints, mentionVerif } from '../../retraitsVue.js';
 import { rangeeRetrait } from '../../contenuColis.js';
 import { Guichet } from '../Guichet.jsx';
 import { lireRetraitsVitrine, abonnerRetraitsVitrine, poserVueAchats } from '../../achats/vitrineRetraits.js';
@@ -44,6 +44,9 @@ function colisVitrine(p, aides) {
   };
   return [...d.comptes.map((x) => vers(x, true)), ...d.verif.map((x) => vers(x, false))];
 }
+
+// La raison d'un colis « à vérifier », les MÊMES mots que la liste des points (src/natif/RetraitsPoints.jsx `MENTION`).
+const MENTION_VERIF = { depasse: 'retraits.m.depasse', 'trop-long': 'retraits.m.tropLong', 'sans-code': 'retraits.m.sansCode', transporteur: 'retraits.m.transporteur', doute: 'retraits.m.doute', autre: 'retraits.m.autre' };
 
 // L'état d'une ligne d'achat en mots (gris), sans rien deviner.
 function etatLigne(l, cat) {
@@ -212,8 +215,25 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
               onOuvrir={() => ouvrirGuichet(c)}/>))}
         </ul>
       ) : null}
+      {/* (4 déc. soir, coordinateur) « N colis à vérifier » se déplie : chaque colis, SA raison en une ligne (la même règle et les mêmes
+          mots que la liste des points : `mentionVerif`). Jamais proposé au retrait ; toucher ouvre le comptoir (son code reste visible). */}
       {nVerif > 0 && (!filtreEff || filtreEff === 'retirer') ? (
-        <button type="button" className="achv-verif" data-av-verif={String(nVerif)} onClick={() => poserVueAchats('tableau')}>{tv('av.aVerifier', { n: nVerif })}</button>
+        <details className="achv-verif" data-av-verif={String(nVerif)}>
+          <summary className="achv-verif-tete">{tv('av.aVerifier', { n: nVerif })}</summary>
+          <ul className="achv-verif-liste">
+            {aRetirer.filter((c) => !c.compte).map((c) => { const raison = mentionVerif(c.x) || 'autre';
+              const nomT = c.p && (c.p.transporteurs || [])[0] && aides && aides.nomTransporteur ? aides.nomTransporteur(c.p.transporteurs[0]) : '';
+              const titre = c.titre || (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('av.sansTitre'));
+              return (
+                <li key={c.cle} data-av-verif-colis={c.cle} data-av-verif-raison={raison}>
+                  <button type="button" className="achv-verif-ligne" onClick={() => ouvrirGuichet(c)}>
+                    <span className="achv-verif-titre">{[titre, c.code, nomPoint(c.p)].filter(Boolean).join(' · ')}</span>
+                    <span className="achv-verif-raison">{tr(MENTION_VERIF[raison] || MENTION_VERIF.autre)}</span>
+                  </button>
+                </li>
+              ); })}
+          </ul>
+        </details>
       ) : null}
 
       {!ordi ? <Outils q={q} setQ={setQ} tri={tri} setTri={setTri} Icon={Icon}/> : null}

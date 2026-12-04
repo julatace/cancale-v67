@@ -80,6 +80,12 @@ function base(cas) {
       // Ces colis Chronopost ne sont reliés à AUCUN achat (aucune identité commune) : « Contenu pas encore lu », aucune photo devinée.
       J.dit(nom, 'V4d colis sans identité : « Contenu pas encore lu », aucune photo', m.rangees.every((x) => x.pasLu && !x.photo), JSON.stringify(m.rangees));
       if (cas === 'depasse') J.dit(nom, 'V4c le colis à date passée n’est pas proposé : « 1 colis à vérifier »', m.verif === '1', JSON.stringify({ verif: m.verif, n: m.rangees.length }));
+      if (cas === 'depasse') {
+        await pg.locator('[data-av-verif] summary').first().click();
+        const vr = await pg.evaluate(() => [...document.querySelectorAll('[data-av-verif-colis]')].map((li) => ({ raison: li.getAttribute('data-av-verif-raison'), texte: (li.querySelector('.achv-verif-raison') || {}).textContent || '', vu: li.getClientRects().length > 0, h: Math.round(li.getBoundingClientRect().height) })));
+        J.dit(nom, 'V4i « 1 colis à vérifier » se déplie : SA raison en une ligne (date limite dépassée), visible, ≥ 44 px', vr.length === 1 && vr[0].raison === 'depasse' && /dépassée/.test(vr[0].texte) && vr[0].vu && vr[0].h >= 44, JSON.stringify(vr));
+        if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `achats-vitrine-${vue}-${cas}-verif.png`) });
+      }
       else J.dit(nom, 'V4c aucun « à vérifier » quand tout est compté', m.verif === '', m.verif);
       if (m.rangees.length) {
         await pg.locator('[data-av-rangee] button').first().click();

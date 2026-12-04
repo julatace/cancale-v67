@@ -24,10 +24,10 @@ html[data-theme="dark"] .vrm-main[data-ecran="achats"][data-ecran] {
   html:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-app-shell > .vrm-main[data-ecran="achats"][data-ecran] { background-color: #22262B !important; background-image: none !important; }
   /* Les champs et boutons d'hier reçoivent fond et anneau en `!important` dans cette couche : la vitrine reprend les siens. */
   html:root:root:root:root:root:root:root body .achv .achv-cherche input { background: transparent !important; box-shadow: none !important; border: 0 !important; outline: none !important; }
-  html:root:root:root:root:root:root:root body .achv :is(.achv-rangee-retire, .achv-verif, .achv-pastille, .achv-tuile-btn, .achv-plus, .achv-tableau) { box-shadow: none !important; outline: none; }
+  html:root:root:root:root:root:root:root body .achv :is(.achv-rangee-retire, .achv-verif-ligne, .achv-pastille, .achv-tuile-btn, .achv-plus, .achv-tableau) { box-shadow: none !important; outline: none; }
   html:root:root:root:root:root:root:root body .achv .achv-rangee-retire { border: 1px solid var(--achv-bord) !important; background: var(--achv-carte-2) !important; color: var(--achv-texte) !important; }
   html:root:root:root:root:root:root:root body .achv .achv-rangee-ouvrir { border: 0 !important; background: none !important; box-shadow: none !important; min-height: 0 !important; padding: 0 !important; color: inherit !important; }
-  html:root:root:root:root:root:root:root body .achv :is(.achv-rangee-retire, .achv-verif, .achv-pastille, .achv-tuile-btn, .achv-plus, .achv-tableau):focus-visible { outline: 2px solid var(--achv-texte) !important; outline-offset: 2px !important; }
+  html:root:root:root:root:root:root:root body .achv :is(.achv-rangee-retire, .achv-verif-ligne, .achv-pastille, .achv-tuile-btn, .achv-plus, .achv-tableau):focus-visible { outline: 2px solid var(--achv-texte) !important; outline-offset: 2px !important; }
 }
 
 .achv {
@@ -97,7 +97,17 @@ html[data-theme="dark"] .achv {
 .achv .achv-rangee-retire { grid-area: retire; position: relative; z-index: 1; justify-self: start; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px;
   border: 1px solid var(--achv-bord); background: var(--achv-carte-2); color: var(--achv-texte); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .achv .achv-rangee-retire:focus-visible { outline: 2px solid var(--achv-texte); outline-offset: 2px; }
-.achv .achv-verif { appearance: none; align-self: flex-start; min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--achv-doux); font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.achv-verif { border-radius: 16px; }
+.achv .achv-verif-tete { min-height: 44px; display: flex; align-items: center; padding: 0 4px; color: var(--achv-doux); font-size: 14px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.achv .achv-verif-tete::-webkit-details-marker { display: none; }
+.achv .achv-verif-tete::after { content: ""; width: 7px; height: 7px; margin-left: 10px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.achv .achv-verif[open] > .achv-verif-tete::after { transform: translateY(2px) rotate(-135deg); }
+.achv-verif-liste { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.achv .achv-verif-ligne { appearance: none; width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid var(--achv-bord); background: var(--achv-carte); color: var(--achv-texte); font: inherit; text-align: left; cursor: pointer; }
+.achv-verif-titre { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.achv-verif-raison { font-size: 13px; color: var(--achv-doux); }
+.achv .achv-verif-tete:focus-visible, .achv .achv-verif-ligne:focus-visible { outline: 2px solid var(--achv-texte); outline-offset: 2px; }
 
 /* 4. la grille : 2 colonnes au téléphone, 5 à l'ordinateur */
 .achv-grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
