@@ -94,7 +94,7 @@ async function preparer(ctx, rows, ort, journal, opts = {}) {
     // (4 déc.) Sans session, l'app demande quand même les réglages d'auth : répondus ici (la garde réseau refuse toute sortie).
     await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: /\/settings/.test(r.request().url()) ? 200 : 401, contentType: 'application/json', body: /\/settings/.test(r.request().url()) ? '{}' : '{"msg":"no session"}' }));
   }
-  await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
+  await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : /\/auth\/v1\//.test(r.request().url()) ? r.fallback() : r.continue()));   // (4 déc.) auth : la route posée plus haut répond (Playwright essaie la DERNIÈRE route d'abord)
   await pg.route('**/rest/v1/**', async (route) => {
     const q = route.request();
     const u = decodeURIComponent(metaVersData(q.url()));
@@ -105,6 +105,15 @@ async function preparer(ctx, rows, ort, journal, opts = {}) {
       let b = null; try { b = JSON.parse(q.postData() || 'null'); } catch (_) {}
       for (const row of (Array.isArray(b) ? b : [b])) if (row && row.id) rows.set(row.id, row.data);
       return route.fulfill({ status: 201, body: '' });
+    }
+    // (4 déc.) La 2ᵉ écriture d'une ligne est un PATCH gardé par `data->>rev` (src/ligneCas.js, comparer-et-échanger) : servi pour
+    // de vrai (la ligne change, la ligne écrite revient), sinon le banc jugeait une photo « rangée » que la base n'avait jamais reçue.
+    if (q.method() === 'PATCH' && /\/rest\/v1\/app_data/.test(u)) {
+      const id = (/id=eq\.([^&]*)/.exec(u) || [])[1]; let b = null; try { b = JSON.parse(q.postData() || 'null'); } catch (_) {}
+      const cur = id ? rows.get(id) : null; const rv = /data->>rev=(eq\.(\d+)|is\.null)/.exec(u);
+      const ok = cur && b && b.data && (!rv || (rv[1] === 'is.null' ? cur.rev == null : Number(cur.rev) === Number(rv[2])));
+      if (ok) rows.set(id, b.data);
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ok ? [{ id }] : []) });
     }
     if (q.method() !== 'GET') return route.fulfill({ status: 204, body: '' });
     if (opts.studioKO && /id=eq\.studio_photos_/.test(u)) return route.fulfill({ status: 522, contentType: 'text/html', body: '<html>522</html>' });
