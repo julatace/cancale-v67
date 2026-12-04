@@ -2459,3 +2459,38 @@ Mesuré : depuis la 5.476, 0 favori parti par la page ; le 2 déc., 4/4 « conve
 la conversation vendeur (`seller_options`, `check_availability`, rappel de sécurité `{uuid}`) sans `POST …/inquiries` ni
 `/inbox/{uuid}` dans l'adresse. Correction : uuid vu par la page ⇒ piste `trouverConv` (identité lue dans la réponse de Vinted à la
 page), cause nommée par la sorte de page, plus de nouvel essai du toucher. Détail : `docs/passation/2026-12-02-favoris-envoi.md`.
+
+## 4 déc. 2026 — « des fois ça marche, des fois ça marche pas » (ext. 5.534.0 — numéro 5.523 réservé, monté au-dessus de la 5.530 fusionnée ; branche `claude/correctifs-favoris`)
+
+**Constat** (capture de Julien, 5.520/5.521) : l'onglet de travail sur `vinted.fr/inbox/{uuid}`, « 0 sur 2 envoyés · 1 pas
+envoyé », la ligne « Page Vinted pas reconnue — rien n'est parti » ; les deux favoris portaient le MÊME article.
+
+**Cause** (`vrm-formulaire.js`, `favoriOuvrir`) : la 5.501 (2 déc.) a remplacé
+`if (!conv) return … manque('conversation-pas-ouverte')` par un `return manque(…)` SANS la garde `if (!conv)`. Depuis, une
+conversation MONTRÉE par la page (son uuid dans l'adresse, l'ancien n° relu) était rendue « conversation pas ouverte »
+(`element_introuvable`). Le fond ne s'en sortait que par la « piste » (UN seul uuid vu par la page) : vrai au 1er favori
+d'un document, faux au 2ᵉ (deux uuid vus) ⇒ « Page Vinted pas reconnue ». D'où l'aléatoire.
+
+**Correctif** : la garde rétablie (la conversation montrée est rendue ; la page de la demande reste reconnue comme avant).
+Chemin inchangé et unique : cloche → toucher la notification → conversation (offre, puis message) ou page de la demande
+(message tapé, Envoyer, puis l'offre dans la conversation créée). Gardes inchangées.
+
+Aussi : les compteurs `favori_*` / `interface_*` des gestes favoris remontent dans `ext_appareil_{id}.diag` (noms de code,
+aucun n° de 4 chiffres ou plus) ; `element_introuvable` dit le geste (« Rien n'est parti — relance « Envoyer » »).
+
+**Preuves** : `audit-favoris-demande` B5 (vraie page dans Chromium : rouge sur origin/main — `uuidsVus: 2` au 2ᵉ favori —
+et par la mutation `conv-montree-pas-ouverte`) ; `scripts/bancs/sim-extension.cjs --seul F1` (vraie extension chargée :
+0/3 → 3/3 envoyés) et `--seul F20` (20 favoris, 10 articles × 2 personnes, conversation créée / déjà là / page de la
+demande, deux lancers de 10 sous le plafond de 15/h).
+
+**Décision du 4 déc. (coordination, ext. 5.534.0)** : sur la page de la DEMANDE (`want_it/new`), le message part forcément
+AVANT l'offre (pas de conversation ni de transaction avant le premier message). Avec une offre réglée, seule une version qui
+n'annonce PAS l'offre (`annonceOffreFavori`) peut partir ; aucune ⇒ rien ne part, raison `offre_annonce_demande`
+(« ajoute dans Favoris → Réglages une version qui ne parle pas de l'offre »). Dans une CONVERSATION, l'ordre reste offre
+puis message, et toutes ses versions peuvent partir. ⚠️ Les textes par défaut (`src/favorisDefauts.js`) annoncent l'offre :
+sur la page de la demande, ils ne partiraient plus — d'où le repli ci-dessous. audit-favoris-demande A6.
+
+**Puis (coordination, 4 déc. : « Julien ne doit rien avoir à régler »)** : aucune version sans offre (ses textes, ou ses
+textes par défaut rangés) ⇒ une version par défaut SANS offre (`defautsFavorisSansOffre`, src/favorisDefauts.js, tirée de la
+graine de son compte VRM, 5 langues, relue par `ANNONCE_OFFRE` = `annonceOffreFavori`) part, puis l'offre ; dit une fois au
+journal. `offre_annonce_demande` ne reste que si même ce repli est impossible. audit-favoris-demande A9, A10.

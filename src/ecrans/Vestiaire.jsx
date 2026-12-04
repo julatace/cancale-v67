@@ -1,7 +1,7 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { BoutonExtension, FeuilleExtension } from '../BoutonExtension.jsx';
-import { ComposerReponse } from '../agir/Agir.jsx';   // (24 nov.) répondre depuis VRM si l'extension a CE compte   // (20 nov., décision de Julien) « … dans l'extension »
+import { ComposerReponse, remplirReponse } from '../agir/Agir.jsx';   // (24 nov.) répondre depuis VRM si l'extension a CE compte   // (20 nov., décision de Julien) « … dans l'extension »
 import DansFiche from '../DansFiche.jsx';
 import { attrsFicheLigne } from '../ficheLigne.js';
 import { attrsAvantSite, clicAvantSite, PaireAvantSiteHote } from '../paires/PaireAvantSite.jsx';   // (16 nov.) la rangée touchée monte à sa place
@@ -10,6 +10,11 @@ import { etatVcLu, vendusVc } from '../enLigneVc.js';   // (26 nov.) « en ligne
 import { problemesAnnonce } from '../verifAnnonce.js';
 import { AlerteArnaque, CompteurArnaque, PastilleArnaque } from '../AlerteArnaque.jsx';
 import { motifDeLApercu } from '../antiArnaque.js';
+// (4 déc., lot parite-app) Les réponses rapides de Vinted (src/ReponsesRapidesApp.jsx, la même règle, `site` passé) et
+// « Traduire » sur l'appareil (src/TraduireLocal.jsx : la ligne qui dit quand le navigateur ne sait pas). Chargées à la demande.
+import { TraductionAbsente } from '../TraduireLocal.jsx';
+const ReponsesRapidesParesseuses = lazySur(() => import('../ReponsesRapidesApp.jsx'));
+const ReponsesRapidesP = (props) => <React.Suspense fallback={null}><ReponsesRapidesParesseuses {...props}/></React.Suspense>;
 import { ordreRecent, quandVestiaire } from '../ordreRecent.js';
 import { STYLE_FLOU, vcFloute } from '../flouCompte.js';
 import { ListeParCompte } from '../GroupesComptes.jsx'; // (11 nov.) lignes floutées regroupées par compte
@@ -1022,9 +1027,14 @@ function FilVestiaire({ conv, num, titre, envoi, annonce = false, offre = null, 
   // (src/agir/peutAgir.js) : le compte du fil (`vc_fil.compte`, rangé par l'extension) doit être celui d'un onglet
   // Vestiaire d'une extension connectée ; sinon le champ reste visible, éteint, avec la raison et le geste.
   void peut; void envoyer; void resultat;
+  // (4 déc., lot parite-app) SES réponses rapides et « Traduire », comme dans un fil Vinted (la même règle, `site` passé) :
+  // un toucher REMPLIT le champ, rien ne part ; la traduction se fait sur l'appareil, sinon une ligne le dit.
+  const messagesFilVc = fil && Array.isArray(fil.messages) ? fil.messages : [];
+  const rrMessagesVc = messagesFilVc.filter((m) => m && typeof m.t === 'string').map((m) => ({ deMoi: m.deMoi === true, texte: String(m.t || '') }));
+  const textesAutreVc = messagesFilVc.filter((m) => m && m.deMoi === false && m.t).slice(-6).map((m) => String(m.t));
   if (fil && fil.messages) pied = (
     <div className="vrm-chat-foot" data-vc-repondre="app" style={{ borderTop: `1px solid ${C.border}`, background: C.card, padding: 12 }}>
-      <ComposerReponse site="vestiaire" compte={fil.compte || ''} conv={conv} max={1000}/>
+      <ComposerReponse site="vestiaire" compte={fil.compte || ''} conv={conv} max={1000} puces={<ReponsesRapidesP puces site="vestiaire" messages={rrMessagesVc} vars={{ pseudo: '', article: titre || '', taille: '', prix: null, prix_mini: null }} reglage={load('vrm_reponses_rapides', null)} onChoisir={(t) => remplirReponse('vestiaire', conv, t)}/>}/>
     </div>
   );
   else if (fil !== undefined) pied = <PiedSansEnvoi lien={lien} texteLien="Ouvrir sur Vestiaire ↗" raison="Sans le texte de la conversation, VRM ne répond pas d'ici."/>;
@@ -1036,6 +1046,7 @@ function FilVestiaire({ conv, num, titre, envoi, annonce = false, offre = null, 
       {offre ? <div className="vrm-vc-fil-offre" data-vc-fil-offre="" style={{ padding: '10px 16px 0', flexShrink: 0 }}>{offre}</div> : null}
       <div className="vrm-chat-history" style={{ flex: 1, overflow: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {fil && fil.messages ? <AlerteArnaque site="vestiaire" lien={lien} messages={fil.messages}/> : null}
+        {fil && fil.messages ? <TraductionAbsente textes={textesAutreVc}/> : null}
         {corps}
         {envoiVu}
       </div>

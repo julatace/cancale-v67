@@ -148,7 +148,13 @@ export const expDeLienSuivi = (url) => {
   const m = /[?&]exp=([0-9]{6,14})(?:&|$)/i.exec(String(url || ''));
   return m && /mondialrelay\./i.test(String(url)) ? m[1] : '';
 };
-export function lignesAutresSites({ ebay = null, lbc = null, numEbay = null, numLbc = null, engagee = null } = {}) {
+// (4 déc., lot parite-app) VESTIAIRE, PAR IDENTITÉ : la vente que porte l'étiquette Vestiaire — son n° de vente (`id` de
+// `vc_ventes`, celui de « Mes ventes ») et le n° de suivi que Vestiaire a écrit sur CETTE vente (`suivi`, l'étiquette
+// prépayée). Les formes du code-barres passent par `candidatsDuScan` comme pour les autres sites. Une vente ANNULÉE
+// (`annuleeVc`, la règle de l'app) ne prête pas son n° de suivi (le même colis peut revenir sur la vente suivante).
+// `vc` : la liste de `ventesVcDe` (N° par identité déjà posé : `num`) · null (pas lue ⇒ aucune ligne, jamais devinée).
+const strD = (v) => String(v == null ? '' : v).trim();
+export function lignesAutresSites({ ebay = null, lbc = null, numEbay = null, numLbc = null, engagee = null, vc = null, annuleeVc = null } = {}) {
   const L = [];
   for (const o of (Array.isArray(ebay) ? ebay : [])) {
     if (!o || o.orderId == null || String(o.orderId).trim() === '') continue;
@@ -165,6 +171,13 @@ export function lignesAutresSites({ ebay = null, lbc = null, numEbay = null, num
     const suivis = [lb.reference, expDeLienSuivi(lb.trackingUrl)].filter((x) => x != null && String(x).trim() !== '');
     let num = ''; if (typeof numLbc === 'function') { try { num = numLbc(v) || ''; } catch (_) { num = ''; } }
     L.push({ cle: 'l:' + String(v.txId), site: 'leboncoin', tx: String(v.txId), suivis, codes: [], num: String(num || ''), titre: v.title || '' });
+  }
+  for (const v of (Array.isArray(vc) ? vc : [])) {
+    const id = v && strD(v.id);
+    if (!id) continue;
+    if (typeof annuleeVc === 'function' && annuleeVc(v)) continue;
+    const suivis = [v.suivi].filter((x) => x != null && strD(x) !== '');
+    L.push({ cle: 'vc:' + id, site: 'vestiaire', tx: id, vc: id, suivis, codes: [], num: strD(v.num), titre: strD(v.titre) });
   }
   return L;
 }
