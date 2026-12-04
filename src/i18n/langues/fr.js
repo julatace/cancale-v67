@@ -8,6 +8,7 @@ import ecran_recherche_voix from './fr/rechercheVoix.js';   // (1er déc.) la re
 import ecran_gestes_partout from './fr/gestesPartout.js';   // (3 déc., lot gestes-partout) « Partout » sur la fiche
 import ecran_etat_lecture from './fr/etatLecture.js';   // (1er déc., lot sonde-captures) l’état d’une lecture
 import ecran_numeros_debutant from './fr/numerosDebutant.js';   // (1er déc., lot debutant-5) Numéros de rangement : schéma, deux choix
+import ecran_choix_compte from './fr/choixCompte.js';   // (4 déc., lot selecteur-comptes) le choix de compte
 import ecran_cloture_simple from './fr/clotureSimple.js';   // (1er déc.) « Clôturer l'année » simple
 import ecran_argent_simple from './fr/argentSimple.js';   // (1er déc.) Argent simple   // (1er déc.) « Clôturer l'année » simple
 import ecran_tableau_entreprise from './fr/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
@@ -2600,4 +2601,5 @@ export default {
   ...ecran_gestes_partout,
   ...ecran_etat_lecture,
   ...ecran_numeros_debutant,
+  ...ecran_choix_compte,
 };

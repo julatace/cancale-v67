@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (4 déc., lot selecteur-comptes) src/natif/ChoixCompte.jsx : UN choix de compte partout (E-mails, Ventes, Achats, Messages,
+  // Annonces, Stock, eBay) — groupé par site, chaque compte une fois sous son pseudo, adresses non reliées à part.
+  { id: 'selecteur-comptes', date: '2026-12-04', titre: 'Choix du compte rangé par site', phrase: 'Chaque compte une fois, sous son pseudo.', tab: 'emails', pour: 'tous', mode: 'tous' },
   // (4 déc., R6 correctifs-emails) docs/passation/2026-12-04-correctifs-emails.md : boîte collective authentifiée, bordereau
   // illisible gardé entier « à vérifier », un message n'est plus pris pour une vente, compte Vinted par adresse entière.
   { id: 'emails-surs', date: '2026-12-04', titre: 'E-mails : les faux expéditeurs mis de côté', phrase: 'Un bordereau illisible est gardé entier, à vérifier.', tab: 'emails', pour: 'tous', mode: 'tous' },
