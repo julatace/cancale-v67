@@ -15,7 +15,7 @@ export default {
   "oas.pasLu": "Pas lu — réessaie plus tard",
   "oas.aucunCompte": "Aucun compte relié",
   "oas.nonIdentifie": "Compte pas identifié",
-  "oas.ext.retard": "Extension 5.524 ou plus requise",
+  "oas.ext.retard": "Extension 5.533 ou plus requise",
   "oas.on": "Allumé · au-dessus du prix mini",
   "oas.off": "Éteint",
   "oas.ebay.on": "Allumé · eBay accepte dès ton prix mini",

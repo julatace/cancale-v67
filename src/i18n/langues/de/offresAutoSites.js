@@ -15,7 +15,7 @@ export default {
   "oas.pasLu": "Nicht gelesen — später erneut versuchen",
   "oas.aucunCompte": "Kein Konto verknüpft",
   "oas.nonIdentifie": "Konto nicht erkannt",
-  "oas.ext.retard": "Erweiterung 5.524 oder neuer nötig",
+  "oas.ext.retard": "Erweiterung 5.533 oder neuer nötig",
   "oas.on": "An · über dem Mindestpreis",
   "oas.off": "Aus",
   "oas.ebay.on": "An · eBay nimmt ab deinem Mindestpreis an",

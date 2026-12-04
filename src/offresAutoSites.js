@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  LES OFFRES AUTOMATIQUES SUR LEBONCOIN ET VESTIAIRE (4 déc. 2026, ext. 5.524.0 — `offresautosites`)
+//  LES OFFRES AUTOMATIQUES SUR LEBONCOIN ET VESTIAIRE (4 déc. 2026, ext. 5.533.0 — `offresautosites`)
 // ════════════════════════════════════════════════════════════════════════════
 // Le même niveau que Vinted (`autoAccepterOffres`, CLAUDE.md §3 « Accepter une offre automatiquement — Vinted ») pour les
 // deux autres sites où l'extension sait DÉJÀ accepter, refuser et contrer par la page, avec le geste APPRIS de SON clic

@@ -15,7 +15,7 @@ export default {
   "oas.pasLu": "Not read — try again later",
   "oas.aucunCompte": "No account linked",
   "oas.nonIdentifie": "Account not identified",
-  "oas.ext.retard": "Extension 5.524 or later required",
+  "oas.ext.retard": "Extension 5.533 or later required",
   "oas.on": "On · above the minimum price",
   "oas.off": "Off",
   "oas.ebay.on": "On · eBay accepts from your minimum price",

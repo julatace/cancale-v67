@@ -15,7 +15,7 @@ export default {
   "oas.pasLu": "No leído — inténtalo más tarde",
   "oas.aucunCompte": "Ninguna cuenta vinculada",
   "oas.nonIdentifie": "Cuenta no identificada",
-  "oas.ext.retard": "Se necesita la extensión 5.524 o superior",
+  "oas.ext.retard": "Se necesita la extensión 5.533 o superior",
   "oas.on": "Encendido · por encima del mínimo",
   "oas.off": "Apagado",
   "oas.ebay.on": "Encendido · eBay acepta desde tu mínimo",

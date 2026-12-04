@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.524.0';
+const CODE_VERSION = '5.533.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -20310,7 +20310,7 @@ async function recreerParFormulaire(c) {
     if (versB) return fin({ accepte: true, etape: 'fait', draftId, brouillon: true, nouveau: prix, nouveauTitre: titre });
     etapeRepub(id, 'attente');
     await pauseFormulaire('apresSuppression', uid);
-    const rp0 = await publierParFormulaire(acc, uid, id, tab, draftId, { titre, prix, nPhotos: ph.photos.length, sauve, description, urls, num, corpsB: rb && rb.corps });
+    const rp0 = await publierParFormulaire(acc, uid, id, tab, draftId, { titre, prix, nPhotos: ph.photos.length, sauve, description, urls, num, corpsB: rb && rb.corps, compterJour: !c.dejaSupprimee });
     if (rp0.parti) envoyes++;
     return fin(rp0.r);
   }
@@ -20384,7 +20384,10 @@ async function publierParFormulaire(acc, uid, id, tab, draftId, j) {
     await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, cause: `refuse-${rc.status}`, envoi: null });
     return { parti: true, r: { refaire: true, accepte: true, etape: 'brouillon-a-refaire', draftId, raison: `l'ancienne annonce est supprimée et le brouillon est rangé, mais Vinted a refusé de le mettre en ligne (${rc.status}) — VRM s'arrête là. Il est dans tes brouillons Vinted.` } };
   }
-  await noterRepubJour(uid);
+  // (4 déc.) UNE entrée par paire dans le compteur du jour (REPUB_PAR_JOUR), comme la base (`supprimeLe`) : la paire a
+  //    déjà été comptée à la suppression de l'ancienne (`supprimerParFormulaire`) ; seule une DUPLICATION (Stock auto :
+  //    l'ancienne n'est jamais supprimée) est comptée ici. Avant : comptée deux fois, le plafond tombait à 25.
+  if (j.compterJour === true) await noterRepubJour(uid);
   const jV = rc.json || {}; const itV = (jV.item && typeof jV.item === 'object') ? jV.item : (jV.draft && typeof jV.draft === 'object') ? jV.draft : jV;
   const nouvelId = itV && itV.id != null && /^\d{4,15}$/.test(String(itV.id)) ? String(itV.id) : draftId;
   await preuveModif(id, 'enligne', { nouvelId, draftId });   // 5.423 : Vinted a accepté « Ajouter » (réponse de la page)
@@ -20443,7 +20446,7 @@ async function reprendreParFormulaire(msg, acc, vb0) {
     let corpsD = null; try { const o = JSON.parse(vb.corps || 'null'); corpsD = o && o.draft && typeof o.draft === 'object' ? o.draft : null; } catch (_) { corpsD = null; }
     const descR = String((corpsD && corpsD.description) || sauve.desc || '');
     const urlsR = photosUniques([Array.isArray(sauve.photos) ? sauve.photos : []], 20).urls;
-    const j = { titre: vb.titre || sauve.title, prix: Number(vb.prix) || Number(sauve.price) || null, nPhotos: urlsR.length, sauve, description: descR, urls: urlsR, num: msg.num ? String(msg.num) : String(vb.num || '') };
+    const j = { titre: vb.titre || sauve.title, prix: Number(vb.prix) || Number(sauve.price) || null, nPhotos: urlsR.length, sauve, description: descR, urls: urlsR, num: msg.num ? String(msg.num) : String(vb.num || ''), compterJour: vb.dupliquee === true };
     // 2. Un brouillon parti sans réponse lue : la réponse que la page a rangée dans l'onglet de travail.
     if (!draftId) {
       const o = await etapeFormulaireBrute(acc, tab, 'reponse', { cle: 'b' + id });
@@ -32600,6 +32603,7 @@ const RAISON_REFUS_PRIX_ATT = {
   'expiree': 'pas partie dans les 24 h (le site n\'a pas été ouvert sur ce compte) : rien n\'a changé',
   'remplacee': 'remplacée par un prix plus récent pour la même annonce — rien n\'est parti',
   'reports': 'toujours pas possible après plusieurs essais — rien n\'est parti',
+  'regle-changee': 'la règle de baisse a été éteinte ou changée depuis — rien n\'est parti',
 };
 async function lirePrixAttVus() {
   try { return (await chrome.storage.local.get(PRIX_ATT_VUS))[PRIX_ATT_VUS] || {}; } catch (_) { return null; }
@@ -32715,6 +32719,17 @@ async function prixAttenteTickUn() {
   for (const x of file) {
     if (Number(x.d.pasAvant) > t) { issues.push('pas-avant'); continue; }
     if (!(await prixAttPeutPartir(x.c))) { issues.push('attend'); continue; }
+    // (4 déc.) Une baisse de la RÈGLE (pct, jours) ne part que si SA règle est TOUJOURS allumée, au même réglage, pour ce
+    //    compte : éteinte, retirée ou changée depuis le dépôt ⇒ annulée, rien ne part. « Pas su » ⇒ elle attend.
+    if (x.d.source === 'regle' && x.d.regle && x.d.regle.pct != null) {
+      const mr = await lireMain([REGLE_BAISSE_CLE]);
+      if (mr === null) { issues.push('regle-pas-su'); continue; }
+      const rr = regleBaisseDe(mr[REGLE_BAISSE_CLE], String(x.d.uidRegle || ''));
+      if (!rr || rr.pct !== Number(x.d.regle.pct) || rr.jours !== Number(x.d.regle.jours)) {
+        await finirPrixAtt(x.id, moi, x.d, 'annulee', { code: 'regle-changee', raison: RAISON_REFUS_PRIX_ATT['regle-changee'] }, 'attente');
+        issues.push('annulee:regle-changee'); continue;
+      }
+    }
     // LA PRISE : conditionnelle — annulée ou prise ailleurs entre-temps ⇒ elle ne part pas d'ici.
     const dPris = Object.assign({}, x.d, { etat: 'pris', prisLe: Date.now() });
     const pris = await relaisEcrire(x.id, moi, dPris, 'attente');
@@ -34076,6 +34091,22 @@ const MASQ_REGISTRE = 'vinted_masquees_vrm';
 const REGLE_PROCHAIN = 'vrmRegleBaisseProchain';
 const MASQ_PROCHAIN = 'vrmMasquerProchain';
 const REGLE_PAR_JOUR = 12;
+// (4 déc.) Les commandes `cmd_prix_*` d'UN site qui comptent pour la règle de baisse : toutes celles demandées depuis
+// `jours` jours (+ 1 j pour le compte « 12 par jour »), plus toutes celles encore en attente / prises, quel que soit leur
+// âge. Avant : les 400 plus récentes de TOUS les sites et comptes (jamais purgées) — une baisse sortie de cette fenêtre
+// était oubliée, `depuis` retombait sur la mise en ligne et l'annonce était rebaissée AVANT son délai. Toutes les pages
+// (`sbGetTout`) ; une lecture ratée ⇒ null (rien n'est déposé).
+async function cmdsPrixRegle(site, jours, t) {
+  const depuis = Math.floor(t - (Math.max(1, Number(jours) || REGLE_JOURS[1]) + 1) * 864e5);
+  const base = `app_data?id=like.cmd_prix_*&meta->>cle=like.${site}:*&select=id,cle:meta->>cle,etat:meta->>etat,demandeLe:meta->>demandeLe,source:meta->>source,uidRegle:meta->>uidRegle`;
+  const recentes = await sbGetTout(`${base}&meta->>demandeLe=gte.${depuis}&order=id.desc`);
+  if (!Array.isArray(recentes)) return null;
+  const ouvertes = await sbGetTout(`${base}&meta->>etat=in.(attente,pris)&order=id.desc`);
+  if (!Array.isArray(ouvertes)) return null;
+  const vus = new Set(), out = [];
+  for (const c of recentes.concat(ouvertes)) { if (!c || vus.has(c.id)) continue; vus.add(c.id); out.push(c); }
+  return out;
+}
 // Le compte de l'onglet, prêt pour un geste automatique (aucune requête vers Vinted) : onglet
 // vinted.fr ouvert, pas de pause, pas de vérification anti-robot. Sinon null.
 async function compteOngletPourAuto() {
@@ -34132,7 +34163,7 @@ async function regleBaisseTickUn() {
   const mod = await sbGet(`app_data?id=eq.vrm_vinted_modele&select=data`);
   if (mod === null) return { lu: false };
   const modeles = (mod && mod[0] && mod[0].data) || {};
-  const cmds = await sbGet(`app_data?id=like.cmd_prix_*&select=id,cle:meta->>cle,etat:meta->>etat,demandeLe:meta->>demandeLe,source:meta->>source,uidRegle:meta->>uidRegle&order=id.desc&limit=400`);
+  const cmds = await cmdsPrixRegle('vinted', regle.jours, t);
   if (!Array.isArray(cmds)) return { lu: false };
   const jour = cmds.filter((c) => c && c.source === 'regle' && String(c.uidRegle || '') === uid && t - Number(c.demandeLe || 0) < 864e5).length;
   if (jour >= REGLE_PAR_JOUR) return { saute: 'jour' };
@@ -34205,7 +34236,7 @@ async function regleBaisseLbcTickUn() {
   if (!(await poserProchain(REGLE_PROCHAIN_LBC, compte, t + tirerEntre(25 * 60000, 55 * 60000)))) return { saute: 'stockage' };
   const la = await sbGet('app_data?id=eq.lbc_listings&select=it:data->items');
   if (!Array.isArray(la)) return { lu: false };
-  const cmds = await sbGet(`app_data?id=like.cmd_prix_*&select=id,cle:meta->>cle,etat:meta->>etat,demandeLe:meta->>demandeLe,source:meta->>source,uidRegle:meta->>uidRegle&order=id.desc&limit=400`);
+  const cmds = await cmdsPrixRegle('leboncoin', regle.jours, t);
   if (!Array.isArray(cmds)) return { lu: false };
   if (cmds.filter((c) => c && c.source === 'regle' && String(c.uidRegle || '') === cleRegle && t - Number(c.demandeLe || 0) < 864e5).length >= REGLE_PAR_JOUR) return { saute: 'jour' };
   const liens = m0.vrm_lbc_liens && typeof m0.vrm_lbc_liens === 'object' ? m0.vrm_lbc_liens : {};
@@ -34305,7 +34336,7 @@ async function regleBaisseVcTickUn() {
   if (!(rec && rec.recette && rec.recette.rejouable === true)) return { saute: 'sansRecette' };   // la baisse ne saurait pas partir : rien n'est déposé
   const la = await sbGet('app_data?id=eq.vc_listings&select=it:data->items,liens:data->liens');
   if (!Array.isArray(la)) return { lu: false };
-  const cmds = await sbGet(`app_data?id=like.cmd_prix_*&select=id,cle:meta->>cle,etat:meta->>etat,demandeLe:meta->>demandeLe,source:meta->>source,uidRegle:meta->>uidRegle&order=id.desc&limit=400`);
+  const cmds = await cmdsPrixRegle('vestiaire', Math.max(...Object.values(regles).map((r) => r.jours)), t);
   if (!Array.isArray(cmds)) return { lu: false };
   const items = (la[0] && la[0].it && typeof la[0].it === 'object') ? la[0].it : {};
   const liensListe = (la[0] && la[0].liens && typeof la[0].liens === 'object') ? la[0].liens : {};
@@ -34506,6 +34537,7 @@ function rpListeDit(liste, maintenant) {
 //   retirer  : dans la liste (vente PROUVÉE ailleurs, par identité), de CE compte d'après le site, EN LIGNE, ni déjà
 //              retirée / en cours / « je ne sais pas » (jamais relancé seul), ni refusée il y a moins de 24 h ;
 //   remettre : retirée PAR VRM (registre), plus dans une liste COMPLÈTE, toujours en pause sur le site, de CE compte.
+//              Une réactivation refusée ou incertaine la laisse « retirée » (`repriseRateeAt`) : nouvel essai après 24 h.
 function rpPlan({ liste, registre, site, compte, etats, maintenant }) {
   const out = { retirer: [], remettre: [] };
   const t = Number.isFinite(maintenant) ? maintenant : Date.now();
@@ -34530,6 +34562,7 @@ function rpPlan({ liste, registre, site, compte, etats, maintenant }) {
     for (const k of Object.keys(reg)) {
       const r = reg[k];
       if (!r || r.site !== site || r.etat !== 'retiree' || r.voulu === false) continue;
+      if (Number(r.repriseRateeAt) > 0 && t - Number(r.repriseRateeAt) < RP_REFUS_ATTENTE_MS) continue;   // réactivation ratée : pas de nouvel essai avant 24 h
       const id = String(r.id || '');
       if (!id || dans.has(id) || rpCle(site, id) !== k) continue;
       const et = ets[id];
@@ -34691,7 +34724,14 @@ async function retirerPartoutTickUn() {
     else if (r && r.etape === 'fait') maj = quoi === 'pause' ? { etat: 'retiree', voulu: true, compte, relu: true, raison: '', at: Date.now(), retireeLe: Date.now() } : null;
     else if (r && r.etape === 'incertain') maj = { etat: 'incertain', voulu: quoi === 'pause', raison: '', at: Date.now() };
     else maj = { etat: 'refuse', raison: 'statut-' + String((r && r.statut) || 0), at: Date.now() };
-    if (quoi === 'reprise' && maj && maj.etat !== 'incertain' && maj.etat !== 'refuse') maj = maj.etat ? Object.assign({}, maj, { etat: 'retiree' }) : maj;   // pas remise : elle reste « retirée par VRM »
+    // Pas remise : elle reste « retirée par VRM ». Une réactivation REFUSÉE ou INCERTAINE aussi (sinon la ligne sortait du
+    // registre au passage suivant et l'annonce restait en pause pour toujours, sans rien dire) : la raison est gardée,
+    // nouvel essai après RP_REFUS_ATTENTE_MS (`repriseRateeAt`, lu par `rpPlan`).
+    if (quoi === 'reprise' && maj && maj.etat) {
+      const ratee = maj.etat === 'refuse' || maj.etat === 'incertain';
+      const reste = Object.assign({}, maj); delete reste.voulu;
+      maj = Object.assign(reste, { etat: 'retiree' }, ratee ? { raison: ('reprise-' + maj.etat + (maj.raison ? ':' + maj.raison : '')).slice(0, 40), repriseRateeAt: Date.now() } : {});
+    }
     await rpNoter({ [k]: maj === null ? null : Object.assign({}, base, maj) });
     if (r && r.etape === 'fait') logActivity(quoi === 'pause' ? `⏸ Annonce mise en pause sur Leboncoin : vendue ailleurs (N°${String(base.num || '?')})` : `▶️ Annonce réactivée sur Leboncoin : la vente ailleurs est annulée (N°${String(base.num || '?')})`);
     try { notifierApp({ type: 'maj', quoi: 'retraits' }); } catch (_) {}
@@ -44843,7 +44883,7 @@ const RAISONS_UI_VC = {
 async function repondreVestiaire(msg, opts = {}) {
   // 5.433 (`filevisible`) : le message Vestiaire entre dans la file (jamais hors d'elle).
   if (!(_fileCourante && (!_fileCourante.uid || _fileCourante.uid === 'vc'))) return auPassageFile({ sorte: 'message', site: 'vestiaire', uid: 'vc' }, () => repondreVestiaire(msg, opts));
-  const autoM = !!(opts && opts.auto === true);   // 5.524 : SON message de refus (moteur des offres auto) — sécurité en mode auto, réserve de 5
+  const autoM = !!(opts && opts.auto === true);   // 5.533 : SON message de refus (moteur des offres auto) — sécurité en mode auto, réserve de 5
   const conv = String((msg && msg.conv) || '');
   const texte = typeof (msg && msg.texte) === 'string' ? msg.texte.replace(/\r\n?/g, '\n').trim() : '';
   if (!/^[\w-]{3,40}$/.test(conv)) return { accepte: false, code: 'invalide', raison: 'conversation inconnue' };
@@ -45224,7 +45264,7 @@ async function avisVenteAilleursVc(produit) {
 }
 async function repondreOffreVcInterface(msg, opts = {}) {
   if (!(_fileCourante && (!_fileCourante.uid || _fileCourante.uid === 'vc'))) return auPassageFile({ sorte: 'offre', site: 'vestiaire', uid: 'vc' }, () => repondreOffreVcInterface(msg, opts));
-  // 5.524 (`offresautosites`) : `opts.auto` — le moteur des offres automatiques (passé par `oasVcCompte` seulement) : garde du
+  // 5.533 (`offresautosites`) : `opts.auto` — le moteur des offres automatiques (passé par `oasVcCompte` seulement) : garde du
   // prix en mode AUTO, sécurité du compte en mode auto, réserve de 5 ; jamais d'apprentissage (aucun bandeau à SON clic) :
   // un bouton ou une confirmation jamais appris ⇒ rien.
   const auto = !!(opts && opts.auto === true);
@@ -46224,7 +46264,7 @@ async function repondreLeboncoin(msg, opts = {}) {
   // 5.410 : `opts.serie` — un message d'une SÉRIE « Écrire aux intéressés » (son toucher l'a lancée) : la sécurité du
   // compte en mode série (sorte « favori »), et la réserve de 5 gestes gardée à ses clics (45/h), comme les favoris.
   const serie = !!(opts && opts.serie);
-  // 5.524 : `opts.auto` — SON message de refus ou de relance, envoyé par le moteur des offres automatiques (sécurité du
+  // 5.533 : `opts.auto` — SON message de refus ou de relance, envoyé par le moteur des offres automatiques (sécurité du
   // compte en mode auto, réserve de 5 gestes), jamais depuis un message de l'app.
   const autoM = !!(opts && opts.auto === true);
   const conv = String((msg && msg.conv) || '');
@@ -46369,7 +46409,7 @@ const RAISON_OFFRE_LBC = {
 //    sa contre-offre à la main (`offre-contrer`) ; jamais devinée. Vendue ailleurs PROUVÉE ⇒ jamais (« pas su » ne bloque pas :
 //    une contre-offre n'est pas une vente) ; garde du prix à la main sur SON chiffre.
 async function repondreOffreLbc(msg, opts = {}) {
-  // 5.524 (`offresautosites`) : `opts.auto` — le moteur des offres automatiques (SON réglage allumé, jamais un message de
+  // 5.533 (`offresautosites`) : `opts.auto` — le moteur des offres automatiques (SON réglage allumé, jamais un message de
   // l'app ou du panneau : `opts` n'est passé que par `oasLbcCompte`) : pas de confirmation (c'est SON réglage), la garde du
   // prix en mode AUTO (sous le plancher ⇒ bloqué, jamais « confirme »), la sécurité du compte en mode auto, la réserve de 5.
   const auto = !!(opts && opts.auto === true);
@@ -50880,7 +50920,7 @@ async function triConversationsCarte(msg, sender) {
 }
 
 // ══════════════════════════════════════════════════════════════════════════
-// 5.524.0 (4 déc.) — LES OFFRES AUTOMATIQUES SUR LEBONCOIN ET VESTIAIRE (`offresautosites`)
+// 5.533.0 (4 déc.) — LES OFFRES AUTOMATIQUES SUR LEBONCOIN ET VESTIAIRE (`offresautosites`)
 // ══════════════════════════════════════════════════════════════════════════
 // Le même niveau que Vinted (`autoAccepterOffres`) sur les deux sites où l'extension sait déjà accepter, refuser et contrer
 // PAR LA PAGE, avec le geste APPRIS de SON clic (`repondreOffreLbc`, `repondreOffreVcInterface` — rien de neuf chez les sites).

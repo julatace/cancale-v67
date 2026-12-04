@@ -1,4 +1,4 @@
-# 4 déc. 2026 · Chantier F1 — Offres acceptées seules, site par site (extension 5.524.0)
+# 4 déc. 2026 · Chantier F1 — Offres acceptées seules, site par site (extension 5.533.0)
 
 Branche `claude/offres-auto-sites`. Demande (docs/lancement/chantiers.md, F1) : « Offre acceptée seule au prix mini, quand
 il l'a allumé, sur Vinted, Leboncoin, Vestiaire, eBay. UN seul écran de réglage, un interrupteur par site, tous éteints
@@ -40,6 +40,12 @@ par défaut, confirmation « une offre acceptée vend la paire ». Pas de prix m
   feuille ; rouge sur origin/main ; captures regardées.
 
 ## Ce qui reste / à savoir
-- Leboncoin et Vestiaire exigent l'extension **5.524.0** et un geste APPRIS de SON clic (accepter une fois à la main).
+- Leboncoin et Vestiaire exigent l'extension **5.533.0** et un geste APPRIS de SON clic (accepter une fois à la main).
 - eBay : non mesuré contre le vrai eBay (faux eBay du banc, comme les autres automatismes) ; le passage est horaire.
 - Le banc n'est pas dans la liste CI des 21 bancs (workflow non touché).
+
+## Numéro de version
+Le numéro réservé à ce chantier était 5.524 ; pendant le chantier, `main` a servi **5.530.0** (correctifs-registres-ext)
+sans `offresAutoSitesTick`. Une capacité doit arriver dans une version PLUS HAUTE que toute version servie sans elle
+(`audit-coherence`), et une version servie ne change jamais de contenu : le lot sort donc en **5.533.0** (premier numéro
+libre au-dessus de la liste réservée 5.522–5.532). Si le coordinateur fusionne d'autres versions avant, renuméroter au-dessus.

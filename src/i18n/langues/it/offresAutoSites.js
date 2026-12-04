@@ -15,7 +15,7 @@ export default {
   "oas.pasLu": "Non letto — riprova più tardi",
   "oas.aucunCompte": "Nessun account collegato",
   "oas.nonIdentifie": "Account non identificato",
-  "oas.ext.retard": "Serve l'estensione 5.524 o successiva",
+  "oas.ext.retard": "Serve l'estensione 5.533 o successiva",
   "oas.on": "Acceso · sopra il minimo",
   "oas.off": "Spento",
   "oas.ebay.on": "Acceso · eBay accetta dal tuo minimo",
