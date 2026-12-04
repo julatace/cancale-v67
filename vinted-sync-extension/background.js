@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.521.0';
+const CODE_VERSION = '5.531.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -20037,7 +20037,8 @@ const RECETTE_CHAMPS = Object.freeze(['prixTransaction']);
 const RECETTE_CRITERES = Object.freeze(['testid', 'nom', 'lien', 'icone']);
 const RECETTE_CHEMIN = /^[a-z_][a-z0-9_]{0,39}(?:\.(?:[a-z_][a-z0-9_]{0,39}|\d{1,3})){0,5}$/;
 const RECETTE_INTERDIT = /(^|\.)(__proto__|prototype|constructor)(\.|$)/;
-const estObjetSimple = (o) => !!o && typeof o === 'object' && !Array.isArray(o) && Object.getPrototypeOf(o) === Object.prototype;
+// Un objet SIMPLE (celui de JSON.parse, de n'importe quel contexte) : ni tableau, ni objet à prototype maison.
+const estObjetSimple = (o) => { if (!o || typeof o !== 'object' || Array.isArray(o) || Object.prototype.toString.call(o) !== '[object Object]') return false; const p = Object.getPrototypeOf(o); return p === null || Object.getPrototypeOf(p) === null; };
 const texteSur = (s, max) => typeof s === 'string' && s.length >= 2 && s.length <= max && !/[\u0000-\u001f<>`]/.test(s);
 // LA FORME d'une recette (après signature). Rend la recette NETTOYÉE (seulement ce qui est permis) ou { raison }.
 function formeRecette(o) {
