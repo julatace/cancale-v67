@@ -178,6 +178,13 @@ const mime = (o = {}) => [`From: ${FROM}`, `To: ${ADR}`, `Subject: =?UTF-8?Q?Com
     const huit = Array.from({ length: 8 }, (_, i) => ({ ...vinted, conv: CONV(i + 1), artTitle: 'Baskets Banc 42' }));
     const r4 = R1 ? R1(huit, { commandeDe: () => null }) : null;
     dit(r4 && r4.liste.length === 8, 'U7 8 achats au même relais et au MÊME titre, sans transporteur : 8 colis (jamais fusionnés par le titre)', JSON.stringify(r4 && r4.liste.length));
+    // (4 déc.) La ligne réunie porte le n° et le code du TRANSPORTEUR : elle garde SA provenance (une ligne email_track_* n'a
+    // pas de `source`), jamais 'vinted-commande' (la « fiabilité » et le « Code sur Vinted » des écrans en dépendent),
+    // quel que soit le côté qui gagne au score. Deux moitiés Vinted restent 'vinted-commande'.
+    const srcs = R1 ? [(t) => (t.code ? 4 : 0), (t) => (t.source ? 9 : 0)].map((score) => R1([vinted, transp], { commandeDe: () => cmd, score, fusion: (m, s) => ({ ...s, ...m }) }).liste.map((t) => t.source)) : null;
+    dit(srcs && srcs.every((l) => l.length === 1 && l[0] !== 'vinted-commande'), 'U8 même commande, transporteur + Vinted : la ligne réunie n’est pas « vinted-commande » (provenance du transporteur)', JSON.stringify(srcs));
+    const r8 = R1 ? R1([vinted, { ...vinted, conv: '' }], { commandeDe: () => cmd }) : null;
+    dit(r8 && r8.liste.length === 1 && r8.liste[0].source === 'vinted-commande', 'U9 deux moitiés Vinted de la même commande : la ligne réunie reste « vinted-commande »', JSON.stringify(r8 && r8.liste.map((t) => t.source)));
   });
 
   await essaie('N — les autres tournures', async () => {
