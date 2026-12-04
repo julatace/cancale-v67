@@ -20,6 +20,7 @@ const { ecranPret } = require('./_ecran-pret.cjs');
 //  `SHOTS=dossier` range une capture par écran (à REGARDER, §6.2).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+const { toucherQuestion } = require('./_argent-question.cjs');
 const path = require('path');
 const PW = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { lancer } = require('./_navigateur.cjs');
@@ -78,13 +79,21 @@ const shot = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recu
       // ── ARGENT ─────────────────────────────────────────────────────────────
       await aller(o.pg, 'argent');
       await shot(o.pg, `csc-argent-${W}`);
-      const ar = await o.pg.evaluate(() => {
+      const lireAr = () => o.pg.evaluate(() => {
         const vis = (e) => !!e && e.getClientRects().length > 0 && !e.closest('[hidden]');
         const fait = (id) => { const e = [...document.querySelectorAll(`[data-v2-argent-fait="${id}"]`)].find(vis); return e ? { v: e.getAttribute('data-v2-argent-valeur'), src: e.getAttribute('data-v2-argent-source') || '', t: e.innerText.replace(/\s+/g, ' ') } : null; };
         const aff = [...document.querySelectorAll('[data-v2-argent-recu]')].find(vis);
         const passu = [...document.querySelectorAll('[data-v2-argent-passu]')].find(vis);
         return { dispo: fait('dispo'), attente: fait('attente'), recu: aff ? aff.getAttribute('data-v2-argent-recu') : null, phrase: ((aff && aff.innerText) || '').replace(/\s+/g, ' '), passu: passu ? passu.getAttribute('data-v2-argent-passu') : '', texte: (document.querySelector('.vrm-main') || document.body).innerText };
       });
+      // (4 déc., F9 argent-visuel) Un onglet = une question : le reçu vit sous « À déclarer », le porte-monnaie sous « À venir ».
+      // Chaque onglet est touché et lu ; un build d'avant (pas d'onglet) est lu une fois.
+      let ar = await lireAr();
+      if (await toucherQuestion(o.pg, 'declare')) {
+        const D = await lireAr(); await toucherQuestion(o.pg, 'attends'); const A = await lireAr();
+        await toucherQuestion(o.pg, 'vendu'); const V = await lireAr(); await toucherQuestion(o.pg, 'gagne'); const G = await lireAr();
+        ar = { ...D, dispo: A.dispo, attente: A.attente, passu: A.passu, texte: [V, G, D, A].map((x) => x.texte || '').join('\n') };
+      }
       // Le reçu du mois : pas su (aucune vente lue) ⇒ « — », jamais 0 ; et la raison vraie (Vinted ne donne pas la liste), pas « ouvre Ventes ».
       dit(ar.recu === '' || ar.recu === null, `${T} Argent : le reçu du mois dit « — » (ventes pas lues), jamais 0`, JSON.stringify({ recu: ar.recu }));
       dit(!/ouvre Ventes/i.test(ar.phrase) && /ventes pas encore lues/i.test(ar.phrase), `${T} Argent : la raison est « ventes pas encore lues », pas « ouvre Ventes »`, ar.phrase);

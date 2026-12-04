@@ -247,7 +247,7 @@
     .n-heros-tete { min-height: 32px; }
     .n-heros-titre { font-size: 12.5px; }
     .n-heros-action .n-segmente { min-height: 0; padding: 2px; }
-    .n-heros-action .n-segmente-choix { min-height: 28px; padding: 0 8px; font-size: 12px; position: relative; }
+    .n-heros-action .n-segmente-choix { min-height: 28px; min-width: 44px; padding: 0 8px; font-size: 12px; position: relative; }   /* (4 déc., audit-site-1) « 7 j » faisait 43 px de large au doigt */
     .n-heros-action .n-segmente-choix::after { content: ''; position: absolute; inset: -8px -2px; }
     .n-heros-valeur { margin-top: 0; font-size: 38px; line-height: 42px; }
     .n-heros-unite { font-size: 19px; line-height: 24px; }

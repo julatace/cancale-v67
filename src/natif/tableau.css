@@ -75,6 +75,8 @@
     background: transparent; color: var(--n-accent); font: var(--n-t-second); cursor: pointer;
   }
   .n-tt-tel .n-tt-lien { min-height: var(--n-cible); }
+  /* (4 déc., audit-site-2) Le déroulant « Filtres » s'ouvre en portail, hors de `.n-tt-tel` : au doigt, 44 px partout (robot : 36 px). */
+  @media (pointer: coarse) { .n-tt-lien { min-height: var(--n-cible); } }
   .n-tt-lien:hover, .n-tt-lien:focus-visible { background: var(--n-teinte); color: var(--n-sur-teinte); outline: none; }
 
   /* « 54 articles » · liste ⇄ grille · Colonnes ▾ */

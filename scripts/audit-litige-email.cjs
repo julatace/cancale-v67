@@ -72,7 +72,7 @@ const ART = 'baskets banc noir taille 38';
 const TXT_SIGNALE = ` E-mail Vinted \n \n\nL'acheteur a signalé que la commande ${ART} \na été endommagée pendant le transport. Examine le problème et propose une \nsolution dans les 48 heures.\n\nBonjour vendeurbanc,\n\nL'acheteur a signalé que la commande ${ART} \na été endommagée pendant le transport. Examine le problème et propose une \nsolution dans les 48 heures. Nous avons suspendu la commande pour te \nlaisser le temps de le faire.\n\nVoir le litige \n<${lienLitige}> \n------------------------------\n\nTes options\n`;
 const TXT_ACTION = ` E-mail Vinted \n \n\nL'acheteur a signalé un problème avec la commande « ${ART} ». Consulte les détails et propose une solution.\n\nvendeurbanc,\n\nL'acheteur a signalé un problème avec la commande « ${ART} ». Consulte les détails et propose-lui une solution. \nNous avons suspendu la commande jusqu'à ce que tu le fasses.\n\nVoir le litige \n<${lienLitige}> \n`;
 let n = 0;
-const mail = (subject, text) => ({ messageId: `<litige-${++n}@banc>`, from: FROM, to: ADR, subject, text, html: '', attachments: [], source: 'gmail-v2', sourceDate: '2026-11-13T12:22:33.000Z' });
+const mail = (subject, text) => ({ messageId: `<litige-${++n}@banc>`, from: FROM, to: ADR, subject, text, html: '', attachments: [], source: 'gmail-v2', authentification: 'mx.google.com; dkim=pass header.i=@icloud.com; dmarc=pass header.from=icloud.com', sourceDate: '2026-11-13T12:22:33.000Z' });
 const SUJET_SIGNALE = `L'acheteur a signalé un problème avec la commande ${ART} : réponds d'ici le novembre 15, 13:21`;
 const SUJET_ACTION = `Action requise : problème avec la commande « ${ART} »`;
 

@@ -5,7 +5,7 @@
 // Données INVENTÉES (il vit dans le dépôt), une FAUSSE CAMÉRA (Chromium
 // --use-fake-device-for-media-stream), aux deux tailles (390 tactile, 1512).
 // Il exige :
-//   1. le studio s'ouvre depuis Annonces → ⋯ Outils, et le CADRE est affiché
+//   1. le studio s'ouvre depuis Annonces → la fiche → Photos, et le CADRE est affiché
 //      par-dessus l'image de la caméra ;
 //   2. la photo prise est rangée pour la BONNE paire (`studio_photos_42`, et
 //      rien sous un autre numéro), au format du cadre (3:4) ;
@@ -37,7 +37,7 @@ const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http'), os = require('os');
 const { execFileSync } = require('child_process');
 
-const DIST = path.join(__dirname, '..', '..', 'dist');   // ⚠️ jamais un chemin absolu (§6.1)
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');   // ⚠️ jamais un chemin absolu (§6.1)
 const PORT = Number(process.env.PORT || 4991);
 const ORT_V = '1.22.0';
 
@@ -89,8 +89,12 @@ async function preparer(ctx, rows, ort, journal, opts = {}) {
   if (opts.session) {
     await pg.addInitScript((sess) => { try { localStorage.setItem('vrm_session', JSON.stringify(sess)); localStorage.setItem('vrm_local_owner', sess.user.id); } catch (_) {} }, SESSION);
     await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/\/user/.test(r.request().url()) ? SESSION.user : { access_token: JWT, refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
-  } else await pg.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); } catch (_) {} });
-  await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
+  } else {
+    await pg.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); } catch (_) {} });
+    // (4 déc.) Sans session, l'app demande quand même les réglages d'auth : répondus ici (la garde réseau refuse toute sortie).
+    await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: /\/settings/.test(r.request().url()) ? 200 : 401, contentType: 'application/json', body: /\/settings/.test(r.request().url()) ? '{}' : '{"msg":"no session"}' }));
+  }
+  await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : /\/auth\/v1\//.test(r.request().url()) ? r.fallback() : r.continue()));   // (4 déc.) auth : la route posée plus haut répond (Playwright essaie la DERNIÈRE route d'abord)
   await pg.route('**/rest/v1/**', async (route) => {
     const q = route.request();
     const u = decodeURIComponent(metaVersData(q.url()));
@@ -101,6 +105,15 @@ async function preparer(ctx, rows, ort, journal, opts = {}) {
       let b = null; try { b = JSON.parse(q.postData() || 'null'); } catch (_) {}
       for (const row of (Array.isArray(b) ? b : [b])) if (row && row.id) rows.set(row.id, row.data);
       return route.fulfill({ status: 201, body: '' });
+    }
+    // (4 déc.) La 2ᵉ écriture d'une ligne est un PATCH gardé par `data->>rev` (src/ligneCas.js, comparer-et-échanger) : servi pour
+    // de vrai (la ligne change, la ligne écrite revient), sinon le banc jugeait une photo « rangée » que la base n'avait jamais reçue.
+    if (q.method() === 'PATCH' && /\/rest\/v1\/app_data/.test(u)) {
+      const id = (/id=eq\.([^&]*)/.exec(u) || [])[1]; let b = null; try { b = JSON.parse(q.postData() || 'null'); } catch (_) {}
+      const cur = id ? rows.get(id) : null; const rv = /data->>rev=(eq\.(\d+)|is\.null)/.exec(u);
+      const ok = cur && b && b.data && (!rv || (rv[1] === 'is.null' ? cur.rev == null : Number(cur.rev) === Number(rv[2])));
+      if (ok) rows.set(id, b.data);
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ok ? [{ id }] : []) });
     }
     if (q.method() !== 'GET') return route.fulfill({ status: 204, body: '' });
     if (opts.studioKO && /id=eq\.studio_photos_/.test(u)) return route.fulfill({ status: 522, contentType: 'text/html', body: '<html>522</html>' });
@@ -144,20 +157,40 @@ async function preparer(ctx, rows, ort, journal, opts = {}) {
   return { pg, errs };
 }
 
+// (4 déc., audit-site-2) Le chemin RÉEL d'aujourd'hui : « ⋯ Outils → Studio photo » n'existe plus dans Annonces (ce banc
+// restait rouge sur main) ; le studio s'ouvre de la FICHE d'une paire (Annonces → la rangée de la N°42 → fiche → « Photos »,
+// `data-atelier-studio`, src/AtelierPaire.jsx). Le banc touche ce chemin, comme lui.
 async function ouvrirStudio(pg) {
-  await pg.goto(`http://localhost:${PORT}/?tab=cat_annonces`, { waitUntil: 'domcontentloaded' });
-  const outils = pg.locator('button', { hasText: '⋯ Outils' }).first();
-  try { await outils.waitFor({ state: 'visible', timeout: 15000 }); } catch (_) { return false; }
-  await pg.waitForTimeout(1500);
+  await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
+  const rangee = pg.getByText('Salomon XT-6 blanc taille 40', { exact: true }).first();
+  try { await rangee.waitFor({ state: 'visible', timeout: 20000 }); } catch (_) { if (process.env.SHOTS) await pg.screenshot({ path: path.join(process.env.SHOTS, 'studio-sans-rangee.png') }).catch(() => {}); return false; }
+  await pg.waitForTimeout(1200);
+  // La fiche s'ouvre d'un toucher sur la rangée ; « Photos » est un geste de la fiche (rangée visible, sinon sous « Actions ») ;
+  // il ouvre l'atelier de la paire, dont la rangée « studio » (`data-atelier-studio`) ouvre le studio.
+  await rangee.click({ timeout: 6000 }).catch(() => {});
   for (let essai = 0; essai < 3; essai++) {
     if (await pg.locator('[data-studio]').count()) return true;
-    const entree = pg.locator('button', { hasText: 'Studio photo' }).first();
-    if (!(await entree.isVisible().catch(() => false))) await outils.click({ timeout: 6000 }).catch(() => {});
-    try { await entree.waitFor({ state: 'visible', timeout: 4000 }); } catch (_) { return false; }   // build d'avant : pas d'entrée
+    const entree = pg.locator('[data-atelier-studio]').first();
+    if (!(await entree.isVisible().catch(() => false))) {
+      const photos = pg.getByRole('button', { name: 'Photos', exact: true }).first();
+      if (!(await photos.isVisible().catch(() => false))) { await pg.locator('[data-fd-actions-ouvrir]').first().click({ timeout: 6000 }).catch((e) => console.log('   (actions) ' + String(e).slice(0, 160))); await pg.waitForTimeout(800); }
+      if (process.env.SHOTS) await pg.screenshot({ path: path.join(process.env.SHOTS, 'studio-actions-' + essai + '.png') }).catch(() => {});
+      await photos.click({ timeout: 6000 }).catch(() => {});
+    }
+    try { await entree.waitFor({ state: 'visible', timeout: 8000 }); } catch (_) { if (process.env.SHOTS) await pg.screenshot({ path: path.join(process.env.SHOTS, 'studio-fiche-' + essai + '.png') }).catch(() => {}); continue; }
     await entree.click({ timeout: 8000 }).catch(() => {});
-    try { await pg.waitForSelector('[data-studio]', { timeout: 5000 }); return true; } catch (_) {}
+    try { await pg.waitForSelector('[data-studio]', { timeout: 6000 }); return true; } catch (_) {}
   }
   return false;
+}
+
+// (4 déc.) Ouvert depuis la fiche, le studio est DÉJÀ sur sa paire (`initiale`) : on ne touche la liste que pour une AUTRE
+// paire (« Changer de paire », `data-studio-changer`, puis la rangée de la paire voulue).
+async function choisirPaire(pg, n) {
+  const sur = await pg.evaluate((x) => new RegExp('N°' + x + '\\b').test(document.querySelector('[data-studio] span')?.textContent || ''), n);
+  if (sur && !(await pg.locator('[data-studio-paire]').count())) return;
+  if (!(await pg.locator(`[data-studio-paire="${n}"]`).count())) await pg.locator('[data-studio-changer]').click();
+  await pg.locator(`[data-studio-paire="${n}"]`).click();
 }
 
 // Lit une image (data URL) dans la page : dimensions + part de pixels transparents/opaques.
@@ -187,17 +220,20 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
       args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
     for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
       console.log(`── ${vp.width} px — caméra accordée`);
-      const ctx = await b.newContext({ viewport: vp, permissions: ['camera'], ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
+      const ctx = await b.newContext({ locale: 'fr-FR', viewport: vp, permissions: ['camera'], ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
       await cspBanc(ctx, `http://localhost:${PORT}`, 'studio '+vp.width);
       const rows = departRows(), journal = [];
       try {
         const { pg, errs } = await preparer(ctx, rows, ort, journal);
         const ouvert = await ouvrirStudio(pg);
-        dit(ouvert, 'le studio s’ouvre depuis Annonces → ⋯ Outils → Studio photo');
+        dit(ouvert, 'le studio s’ouvre depuis Annonces → la fiche N°42 → Photos');
+        // (4 déc., audit-site-2) `vrm:atelier` ouvrait AUSSI l'« Écran d'atelier » plein écran par-dessus le studio (src/ConfortCoque.jsx) :
+        // plus aucun bouton du studio ne répondait. Rouge sur main.
+        if (ouvert) { await pg.waitForTimeout(1200); dit(await pg.locator('[data-atelier]').count() === 0, 'aucun « Écran d’atelier » ne s’ouvre par-dessus le studio'); }
         if (!ouvert) { if (process.env.BANC_CAPTURES) await pg.screenshot({ path: path.join(process.env.BANC_CAPTURES, `studio-ko-${vp.width}.png`) }); continue; }
         const avantClic = journal.length;
         dit(!journal.some((r) => /u2netp|onnxruntime/.test(r.url)), 'rien du moteur de détourage n’est chargé à l’ouverture (ni modèle, ni CDN)');
-        await pg.locator('[data-studio-paire="42"]').click();
+        await choisirPaire(pg, '42');
         await pg.locator('[data-studio-ouvrir]').click();
         const video = await pg.waitForFunction(() => { const v = document.querySelector('[data-studio-video]'); return v && v.videoWidth > 0; }, null, { timeout: 10000 }).then(() => true).catch(() => false);
         dit(video, 'la (fausse) caméra envoie son image');
@@ -221,6 +257,7 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
         }
         const msg = await pg.locator('[data-studio-msg]').innerText().catch(() => '');
         dit(/N°42/.test(msg), 'l’écran dit pour quelle paire la photo est rangée', msg);
+        if (process.env.SHOTS) await pg.screenshot({ path: path.join(process.env.SHOTS, `studio-${vp.width}.png`) }).catch(() => {});
         dit(await pg.locator('[data-studio-photoroom]').count() === 0, 'sans clé Photoroom à lui : aucun bouton « Détourer avec Photoroom »');
 
         // Détourage local.
@@ -250,7 +287,7 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
       } finally { await ctx.close(); }
 
       console.log(`── ${vp.width} px — caméra REFUSÉE`);
-      const ctx2 = await b.newContext({ viewport: vp, ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
+      const ctx2 = await b.newContext({ locale: 'fr-FR', viewport: vp, ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
       await cspBanc(ctx2, `http://localhost:${PORT}`, 'studio refusé '+vp.width);
       const rows2 = departRows(), journal2 = [];
       try {
@@ -261,7 +298,7 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
         const ouvert = await ouvrirStudio(pg);
         dit(ouvert, 'le studio s’ouvre (caméra refusée)');
         if (!ouvert) { await ctx2.close(); continue; }
-        await pg.locator('[data-studio-paire="43"]').click();
+        await choisirPaire(pg, '43');
         await pg.locator('[data-studio-ouvrir]').click();
         const repli = await pg.waitForSelector('[data-studio-repli]', { timeout: 5000 }).then((h) => h.evaluate((e) => ({ r: e.getAttribute('data-studio-repli'), t: e.innerText }))).catch(() => null);
         dit(repli && repli.r === 'refusee' && /refus/i.test(repli.t) && /appareil photo/i.test(repli.t), 'caméra refusée ⇒ la phrase le dit et donne le repli', repli ? repli.t : '(rien)');
@@ -282,7 +319,7 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
     // détourage avec SA session et l'empreinte de SES octets, la détourée rangée.
     for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
       console.log(`── ${vp.width} px — clé Photoroom rangée (session)`);
-      const ctx4 = await b.newContext({ viewport: vp, permissions: ['camera'], ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
+      const ctx4 = await b.newContext({ locale: 'fr-FR', viewport: vp, permissions: ['camera'], ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
       await cspBanc(ctx4, `http://localhost:${PORT}`, 'studio photoroom ' + vp.width);
       const rows4 = departRows(), journal4 = [];
       const pr = { appels: [], blanc: '' };
@@ -292,7 +329,7 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
         dit(ouvert, 'le studio s’ouvre (session, clé Photoroom rangée)');
         if (!ouvert) continue;
         pr.blanc = await pg.evaluate(() => { const c = document.createElement('canvas'); c.width = 30; c.height = 40; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 30, 40); x.fillStyle = '#222'; x.fillRect(8, 22, 14, 10); return c.toDataURL('image/jpeg', 0.9).split(',')[1]; });
-        await pg.locator('[data-studio-paire="42"]').click();
+        await choisirPaire(pg, '42');
         await pg.locator('[data-studio-ouvrir]').click();
         await pg.waitForFunction(() => { const v = document.querySelector('[data-studio-video]'); return v && v.videoWidth > 0; }, null, { timeout: 10000 }).catch(() => {});
         await pg.locator('[data-studio-declencher]').click();
@@ -329,7 +366,7 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
     // (revue) Changer de paire PENDANT un détourage Photoroom.
     for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
       console.log(`── ${vp.width} px — changer de paire pendant un détourage Photoroom`);
-      const ctx5 = await b.newContext({ viewport: vp, permissions: ['camera'], ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
+      const ctx5 = await b.newContext({ locale: 'fr-FR', viewport: vp, permissions: ['camera'], ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
       await cspBanc(ctx5, `http://localhost:${PORT}`, 'studio course ' + vp.width);
       const rows5 = departRows(), journal5 = [];
       let lacher; const tenir = { attente: new Promise((ok) => { lacher = ok; }) };
@@ -340,7 +377,7 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
         dit(ouvert, 'le studio s’ouvre (course)');
         if (!ouvert) { lacher(); continue; }
         pr.blanc = await pg.evaluate(() => { const c = document.createElement('canvas'); c.width = 30; c.height = 40; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 30, 40); return c.toDataURL('image/jpeg', 0.9).split(',')[1]; });
-        await pg.locator('[data-studio-paire="42"]').click();
+        await choisirPaire(pg, '42');
         await pg.locator('[data-studio-ouvrir]').click();
         await pg.waitForFunction(() => { const v = document.querySelector('[data-studio-video]'); return v && v.videoWidth > 0; }, null, { timeout: 10000 }).catch(() => {});
         await pg.locator('[data-studio-declencher]').click();
@@ -352,8 +389,7 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
         await bouton.click();
         // ÉTAT observé : la requête est partie (et le banc la tient).
         for (let i = 0; i < 200 && !pr.appels.length; i++) await pg.waitForTimeout(25);
-        await pg.getByRole('button', { name: 'Changer de paire' }).click();
-        await pg.locator('[data-studio-paire="43"]').click();
+        await choisirPaire(pg, '43');
         await pg.waitForFunction(() => /N°43/.test(document.querySelector('[data-studio] span')?.textContent || ''), null, { timeout: 5000 }).catch(() => {});
         const sur43 = await pg.evaluate(() => /N°43/.test(document.querySelector('[data-studio] span')?.textContent || ''));
         lacher();
@@ -372,7 +408,7 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
     // (revue) Une clé connue sans formule API : pas de bouton, la raison dite.
     {
       console.log('── 390 px — clé Photoroom « sans formule API »');
-      const ctx6 = await b.newContext({ viewport: { width: 390, height: 844 }, permissions: ['camera'], isMobile: true, hasTouch: true });
+      const ctx6 = await b.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 }, permissions: ['camera'], isMobile: true, hasTouch: true });
       await cspBanc(ctx6, `http://localhost:${PORT}`, 'studio sans forfait');
       const rows6 = departRows(), journal6 = [];
       const pr = { appels: [], blanc: '', verif: 'sans-forfait' };
@@ -381,7 +417,7 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
         const ouvert = await ouvrirStudio(pg);
         dit(ouvert, 'le studio s’ouvre (sans formule API)');
         if (ouvert) {
-          await pg.locator('[data-studio-paire="42"]').click();
+          await choisirPaire(pg, '42');
           await pg.locator('[data-studio-ouvrir]').click();
           await pg.waitForFunction(() => { const v = document.querySelector('[data-studio-video]'); return v && v.videoWidth > 0; }, null, { timeout: 10000 }).catch(() => {});
           await pg.locator('[data-studio-declencher]').click();
@@ -400,13 +436,13 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
     // ne se lit pas ⇒ on ne range RIEN (sinon elle repartirait avec la seule
     // photo du moment) — et l'écran le dit.
     console.log('── 390 px — la ligne de la paire ne se lit pas (522)');
-    const ctx3 = await b.newContext({ viewport: { width: 390, height: 844 }, permissions: ['camera'], isMobile: true, hasTouch: true });
+    const ctx3 = await b.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 }, permissions: ['camera'], isMobile: true, hasTouch: true });
     await cspBanc(ctx3, `http://localhost:${PORT}`, 'studio 522');
     const rows3 = departRows(); rows3.set('studio_photos_42', { numero: '42', photos: [{ id: 'ancienne', img: 'data:image/jpeg;base64,AAAA' }] });
     try {
       const { pg } = await preparer(ctx3, rows3, ort, [], { studioKO: true });
       if (await ouvrirStudio(pg)) {
-        await pg.locator('[data-studio-paire="42"]').click();
+        await choisirPaire(pg, '42');
         const passu = await pg.waitForSelector('[data-studio-passu]', { timeout: 6000 }).then(() => true).catch(() => false);
         dit(passu, 'lecture ratée ⇒ « je ne sais pas encore », jamais « aucune photo »');
         await pg.locator('[data-studio-ouvrir]').click();
@@ -419,7 +455,7 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
         dit(/n.a pas répondu/.test(m) && /rien rangé/.test(m), 'et l’écran le dit', m);
       } else dit(false, 'le studio s’ouvre (lecture ratée)');
     } finally { await ctx3.close(); }
-  } catch (e) { dit(false, 'le banc a levé', String(e && e.stack || e).slice(0, 300)); }
+  } catch (e) { dit(false, 'le banc a levé', String(e && e.stack || e).slice(0, 2500)); }
   finally { if (b) await b.close(); srv.close(); }
   console.log(ko ? `\n${ko} échec(s)` : '\nTout est vert.');
   ko += bilanCsp();
