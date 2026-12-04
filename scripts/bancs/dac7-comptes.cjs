@@ -68,6 +68,10 @@ rows.push({ id:'lbc_ventes', data:{ ventes:LBC } });
 rows.push({ id:'lbc_accounts', data:{ accounts:{ 'lbc-account:AAA111':{ id:'AAA111', name:'Boutique inventée', type:'particulier', seenAt:iso(maintenant) } } } });
 rows.push({ id:'lbc_listings', data:{ lectures:{ AAA111:{ at:iso(maintenant) } } } });
 rows.push({ id:'ebay_orders', data:{ orders:[] } });
+// (4 déc., ext. 5.543) « Déclaré par Vinted » : la capture BORNÉE que l'extension range quand la page Paramètres → DAC7
+// de Vinted est ouverte (forme plate inventée). 111 : 33 ventes · 396,00 € déclarés pour 31 · 372,00 € comptés par VRM
+// ⇒ écart +2 · +24,00 €. 222 : aucune capture ⇒ « — · ouvre Paramètres → DAC7 sur Vinted », jamais 0.
+rows.push({ id:'harvest_111_dac7', data:{ type:'dac7', v:1, uid:'111', capturedAt:'2026-11-20T10:00:00.000Z', captures:{ '/api/v2/dac7':{ at:'2026-11-20T10:00:00.000Z', chemin:'/api/v2/dac7', params:[], capture:{ report:{ year:AN, number_of_sales:33, total_amount:{ amount:'396.00', currency_code:'EUR' } } } } } } });
 // Les e-mails fiscaux INVENTÉS (le sujet, l'expéditeur, l'adresse de réception).
 const EMAILS=[
   // f1 : la forme RÉELLE de 683 e-mails Vinted conservés (mesuré le 5 nov.) — le relais iCloud « Masquer mon adresse ».
@@ -181,6 +185,12 @@ const MAIN0={ vinted_regime:'micro', vinted_accounts_hidden:['333'] };
         dit(c1&&/Au-dessus du seuil/.test(c1.texte)&&/31 \/ 30/.test(c1.texte),'Vinted · la carte dit « Au-dessus du seuil » et « 31 / 30 »',c1&&c1.texte.replace(/\n/g,' | '));
         dit(c2&&c2.n===String(ATT222.n)&&c2.cts===String(ATT222.cts)&&c2.ad==='1'&&c2.partiel==='1'&&c2.verdict==='','Vinted · 5 versées + 1 vendue cette année (comptée, règle du 6 nov.) + 1 de l’an dernier pas datée ⇒ « au moins », jamais « sous »',c2&&[c2.n,c2.cts,c2.ad,c2.partiel,c2.verdict].join(' '));
         dit(c2&&/au moins 6 \/ 30/.test(c2.texte)&&/pas encore datée/.test(c2.texte)&&!/Sous le seuil/.test(c2.texte),'Vinted · le manque est NOMMÉ sur la carte',c2&&c2.texte.replace(/\n/g,' | '));
+        // (4 déc., ext. 5.543) « Déclaré par Vinted » dans la carte du compte, à côté du compteur, l'écart, et « pas su ».
+        const dv=await pg.evaluate(()=>Object.fromEntries([...document.querySelectorAll('[data-dac7-declare-compte]')].map(e=>[e.getAttribute('data-dac7-declare-compte'),{ etat:e.getAttribute('data-dac7-declare'), n:e.getAttribute('data-dac7-declare-n'), eur:e.getAttribute('data-dac7-declare-eur'), en:e.getAttribute('data-dac7-ecart-n'), ee:e.getAttribute('data-dac7-ecart-eur'), dans:!!e.closest('[data-dac7-compte]'), texte:e.innerText }])));
+        const d1=dv['111'], d2=dv['222'];
+        dit(d1&&d1.dans&&d1.etat==='lu'&&d1.n==='33'&&d1.eur==='396.00'&&d1.en==='2'&&d1.ee==='24.00'&&/Déclaré par Vinted : 33 ventes · 396,00\s€ \(lu le /.test(d1.texte)&&/Écart avec VRM : \+2 ventes · \+24,00\s€/.test(d1.texte),'Vinted · « Déclaré par Vinted : 33 ventes · 396,00 € (lu le …) » dans la carte du compte, et l’écart +2 · +24,00 €',JSON.stringify(d1));
+        dit(d2&&d2.dans&&d2.etat==='pasSu'&&d2.n===''&&d2.en===''&&/— · ouvre Paramètres → DAC7 sur Vinted/.test(d2.texte)&&!/\b0 vente/.test(d2.texte),'Vinted · sans capture : « — · ouvre Paramètres → DAC7 sur Vinted », jamais 0, aucun écart',JSON.stringify(d2));
+        dit(!(await pg.evaluate(()=>!!document.querySelector('[data-dac7-compte^="Leboncoin"] [data-dac7-declare]'))),'Leboncoin · pas de ligne « Déclaré par Vinted »');
         dit(c2&&c2.bloque==='1'&&c1&&c1.bloque==='0','Vinted · le blocage fiscal du porte-monnaie est dit (et son absence aussi)',`${c2&&c2.bloque} / ${c1&&c1.bloque}`);
         const exclus=await pg.evaluate(()=>{ const e=document.querySelector('[data-dac7-exclus]'); return e?{ attr:e.getAttribute('data-dac7-exclus'), texte:e.innerText }:null; });
         dit(!c3&&exclus&&/Vinted\|333/.test(exclus.attr)&&/vieux_compte/.test(exclus.texte),'compte masqué : aucune carte, et il est DIT',JSON.stringify(exclus));
