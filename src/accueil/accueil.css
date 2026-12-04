@@ -211,14 +211,22 @@
 .av-prix-pied a{color:var(--encre);font-weight:600;text-underline-offset:3px}
 .av-offert{color:var(--vert);font-weight:600}
 
-/* Les questions. */
+/* Les questions. (4 déc.) Une question = une rangée repliée (titre + « + ») ; la réponse s'ouvre dessous. */
 .av-faq-grille{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:48px;align-items:start}
 .av-faq-texte{display:flex;flex-direction:column}
-.av-faq-q{padding:24px 0;border-top:1px solid var(--filet)}
-.av-faq-q:first-child{border-top:0;padding-top:0}
-.av-faq-q h3{font-size:19px;font-weight:700;letter-spacing:-.02em;color:var(--encre)}
+.av-faq-q{border-bottom:1px solid var(--filet)}
+.av-faq-q>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:14px 2px;cursor:pointer;border-radius:10px}
+.av-faq-q>summary::-webkit-details-marker{display:none}
+.av-faq-q>summary h3{font-size:17px;line-height:1.4;letter-spacing:-.01em;color:var(--encre);font-weight:600}
+.av-faq-q>summary:focus-visible{outline:2px solid var(--encre);outline-offset:2px}
+.av-faq-signe{position:relative;flex:none;width:28px;height:28px;border-radius:50%;background:var(--fond2,rgb(255 255 255 / .08))}
+.av-faq-signe:before,.av-faq-signe:after{content:"";position:absolute;left:50%;top:50%;width:11px;height:1.5px;border-radius:1px;background:var(--encre);transform:translate(-50%,-50%);transition:transform 220ms ease}
+.av-faq-signe:after{transform:translate(-50%,-50%) rotate(90deg)}
+.av-faq-q[open] .av-faq-signe:after{transform:translate(-50%,-50%) rotate(0deg)}
+.av-faq-r{padding:0 44px 20px 2px}
 .av-faq-q p{margin-top:8px;font-size:16px;color:var(--gris)}
 .av-faq-q a{color:var(--encre);font-weight:600;text-underline-offset:3px}
+@media (hover:hover) and (pointer:fine){.av-faq-q>summary:hover h3{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}}
 
 /* La fin : une plaque d'encre (la nuit, la carte). */
 .av-fin{padding:160px 0 96px}
@@ -306,6 +314,9 @@
   .av-offre{padding:28px 24px;border-radius:24px}
   .av-fin{padding:112px 0 64px}
   .av-fin-plaque{padding:56px 22px;border-radius:28px}
+  /* (4 déc.) au téléphone, une tuile = un titre, une phrase, l'image : les puces restent à l'ordinateur */
+  .av-tuile ul{display:none}
+  .av-faq-r{padding-right:8px}
   .av-pied .av-in{grid-template-columns:1fr}
   .av-pied nav{justify-content:flex-start}
   .av-pied .av-langue{justify-self:start}

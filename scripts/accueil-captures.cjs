@@ -112,6 +112,25 @@ async function capturer(nav, e, theme) {
   // `versBas` : l'élément posé au BAS de l'écran, juste au-dessus de la barre d'onglets (≈ 96 px), au lieu du haut.
   if (e.vers) { await pg.evaluate(([sel, bas]) => { const x = document.querySelector(sel); if (!x) return; x.scrollIntoView({ block: 'start' }); if (bas) { const d = x.getBoundingClientRect().bottom - (innerHeight - bas); const m = document.querySelector('.vrm-main'); const avant = m ? m.scrollTop : 0; if (m) m.scrollTop += d; if (!m || m.scrollTop === avant) window.scrollBy(0, d); } }, [e.vers, e.versBas || 0]); await pg.waitForTimeout(800); }
   if (e.defile) { await pg.evaluate((y) => { const m = document.querySelector('.vrm-main'); window.scrollTo(0, y); if (m) m.scrollTop = y; }, e.defile); await pg.waitForTimeout(800); }
+  // (4 déc., Julien : « l'écran d'accueil n'est pas bien du tout ») Les lignes d'ÉTAT DE L'EXTENSION (« Extension pas
+  // joignable », « Favoris en cours de lecture : ouvre Vinted… », « Porte-monnaie en cours de lecture… », « Pas lu :
+  // bordereaux ») disent qu'en mode exemple aucune extension ne tourne : vraies, mais hors sujet sur une vitrine (chez un
+  // vendeur branché elles n'apparaissent pas). Retirées DE LA CAPTURE, comme le bandeau « Exemple » ; les données montrées
+  // restent celles du mode exemple, rien n'est ajouté ni retouché.
+  await pg.evaluate((motifs) => {
+    const res = motifs.map((m) => new RegExp(m, 'i'));
+    const touche = (s) => res.some((r) => r.test(s));
+    for (const el of [...document.querySelectorAll('body *')]) {
+      if (!el.isConnected || el.children.length > 6) continue;
+      const s = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!s || s.length > 160 || !touche(s)) continue;
+      // monter tant que le parent ne dit rien d'autre (la carte, la ligne, la bulle entière)
+      let x = el;
+      while (x.parentElement && x.parentElement !== document.body && (x.parentElement.textContent || '').replace(/\s+/g, ' ').trim() === s) x = x.parentElement;
+      x.style.setProperty('display', 'none', 'important');
+    }
+  }, ['^Favoris en cours de lecture', '^Porte-monnaie en cours de lecture', '^Extension pas joignable', '^Extension pas ouverte', '^Pas lu ?: bordereaux', '^eBay ?: pas pu lire']);
+  await pg.waitForTimeout(400);
   const exemple = await pg.evaluate(() => { try { return sessionStorage.getItem('vrm_mode_exemple') === '1'; } catch (_) { return false; } });
   const png = path.join(os.tmpdir(), `vrm-acc-${process.pid}-${e.nom}-${theme}.png`);
   await pg.screenshot({ path: png });

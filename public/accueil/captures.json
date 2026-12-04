@@ -1,24 +1,40 @@
 {
  "bureau-clair.webp": {
+<<<<<<< HEAD
   "sha256": "e56c828bc15abf95c1e0c057ca5513682ace8657c6e8b6b09e80463e0a817ee3",
+=======
+  "sha256": "7a5298c7505e445e4193f3abfa4aa5332fd14fdd40bac0704bb47d497d55b963",
+>>>>>>> 759cb8ac (Page d'accueil : noire la nuit, images de l'app d'aujourd'hui, questions repliées, plus courte au téléphone)
   "ecran": "journee",
   "largeur": 1440,
   "modeExemple": true
  },
  "bureau-sombre.webp": {
+<<<<<<< HEAD
   "sha256": "235cfe667976be9017d619cf155b73e1045ca4c0664f8f8dc079e4313601a67e",
+=======
+  "sha256": "82a1598fe29cac9e4d40dc659bba283007c3366df62e4324e7779bb591f35ba3",
+>>>>>>> 759cb8ac (Page d'accueil : noire la nuit, images de l'app d'aujourd'hui, questions repliées, plus courte au téléphone)
   "ecran": "journee",
   "largeur": 1440,
   "modeExemple": true
  },
  "compta-clair.webp": {
+<<<<<<< HEAD
   "sha256": "1ce115180cf990578e7e478d4db9e0b1ab53eeeb27343cc0dab517120345a775",
+=======
+  "sha256": "3fdc93cb3ef07465c922d0ec5d19d839ddecb0d421ca0bde3b570260d3eafa4f",
+>>>>>>> 759cb8ac (Page d'accueil : noire la nuit, images de l'app d'aujourd'hui, questions repliées, plus courte au téléphone)
   "ecran": "ventes",
   "largeur": 390,
   "modeExemple": true
  },
  "compta-sombre.webp": {
+<<<<<<< HEAD
   "sha256": "35491647d17f5e56f3d6304cafccf93f170a0e0d694c203009c958b2adfd741d",
+=======
+  "sha256": "8ca3c32e0334574fb7645adb13bcb46cabd3903bec5cd653043812aeb07e270d",
+>>>>>>> 759cb8ac (Page d'accueil : noire la nuit, images de l'app d'aujourd'hui, questions repliées, plus courte au téléphone)
   "ecran": "ventes",
   "largeur": 390,
   "modeExemple": true
@@ -36,49 +52,96 @@
   "modeExemple": true
  },
  "expedier-clair.webp": {
+<<<<<<< HEAD
   "sha256": "6bc8f073817bdde697edb734e2f6ddeac1b43eb102f06993eb60f78b9cc0e869",
+=======
+  "sha256": "c5c693931d914feae543258105f6b7bafe5503ea5411b2205e23fa5ded6dc8cd",
+>>>>>>> 759cb8ac (Page d'accueil : noire la nuit, images de l'app d'aujourd'hui, questions repliées, plus courte au téléphone)
   "ecran": "ventes",
   "largeur": 390,
   "modeExemple": true
  },
  "expedier-sombre.webp": {
+<<<<<<< HEAD
   "sha256": "84ac15dac447fdb3ce1fad94e9113656ff774b186ec484c3bf565c3df9d98323",
+=======
+  "sha256": "913558d4def7065281dab852dc6e8e221667fcfc82feec6412e16d7caa953177",
+>>>>>>> 759cb8ac (Page d'accueil : noire la nuit, images de l'app d'aujourd'hui, questions repliées, plus courte au téléphone)
   "ecran": "ventes",
   "largeur": 390,
   "modeExemple": true
  },
  "journee-clair.webp": {
+<<<<<<< HEAD
   "sha256": "fda9fcab3ab2cb7fa64703e4dbe50dad296025b288c81c1e72b1cd2020e976d5",
+=======
+  "sha256": "591ffa96a246e7389647d416313ec21438d4beb8a4f517c8812f6ba0f4939a08",
+>>>>>>> 759cb8ac (Page d'accueil : noire la nuit, images de l'app d'aujourd'hui, questions repliées, plus courte au téléphone)
   "ecran": "journee",
   "largeur": 390,
   "modeExemple": true
  },
  "journee-sombre.webp": {
+<<<<<<< HEAD
   "sha256": "ba6e3c3f0c7713495ef634300e54708de732fdf22fd7428a3624f2729d3be56d",
+=======
+  "sha256": "e2de640b6eb24a8f759ac9e18e7954c02d0838d6a24fcb7fa02d5ced5823b644",
+>>>>>>> 759cb8ac (Page d'accueil : noire la nuit, images de l'app d'aujourd'hui, questions repliées, plus courte au téléphone)
   "ecran": "journee",
   "largeur": 390,
   "modeExemple": true
  },
+<<<<<<< HEAD
  "numeros-clair.webp": {
   "sha256": "b9f00050038f2f7eb7fca3bf3c97bcddcb41447ff40675011951ac1698f82a90",
   "ecran": "garage",
+=======
+ "messages-clair.webp": {
+  "sha256": "a004df5788ec542e6e5dfec2809821ed9552abbda85892881d6a74f631099846",
+  "ecran": "messages",
+  "largeur": 390,
+  "modeExemple": true
+ },
+ "messages-sombre.webp": {
+  "sha256": "8934a47a6ede8163167c4f69b8a78d57b84b1cd7f3de19d5ea55e70dbce04571",
+  "ecran": "messages",
+  "largeur": 390,
+  "modeExemple": true
+ },
+ "numeros-clair.webp": {
+  "sha256": "d655dcee9417a228c80648040dd0fe916c16203a633ac35cee99e34ab2b21327",
+  "ecran": "annonces",
+>>>>>>> 759cb8ac (Page d'accueil : noire la nuit, images de l'app d'aujourd'hui, questions repliées, plus courte au téléphone)
   "largeur": 390,
   "modeExemple": true
  },
  "numeros-sombre.webp": {
+<<<<<<< HEAD
   "sha256": "cf2fda859174a204d3497d2f4c4a75d3f5018b147863633c682bbe465eeb0396",
   "ecran": "garage",
+=======
+  "sha256": "7247657a02dc426fb9b0fbda5b85ade746dca7289c5da1b202e22e3ab7044a73",
+  "ecran": "annonces",
+>>>>>>> 759cb8ac (Page d'accueil : noire la nuit, images de l'app d'aujourd'hui, questions repliées, plus courte au téléphone)
   "largeur": 390,
   "modeExemple": true
  },
  "retirer-clair.webp": {
+<<<<<<< HEAD
   "sha256": "2cbb87ea878d00f8b227387355d4dd376e77124540dbd3b2e2694534b747a554",
+=======
+  "sha256": "3d41d7f968e769265c2c6cf1fab813fe1b92c67b69df2dd62c251993d39b2e39",
+>>>>>>> 759cb8ac (Page d'accueil : noire la nuit, images de l'app d'aujourd'hui, questions repliées, plus courte au téléphone)
   "ecran": "achats",
   "largeur": 390,
   "modeExemple": true
  },
  "retirer-sombre.webp": {
+<<<<<<< HEAD
   "sha256": "eafd31db72835ca4531b8fcbcb9eef64cdc77fface5628bc780f2b6f362adb89",
+=======
+  "sha256": "9a049e861fe5436949ac11cca1c96e072b0eb4931a5b3f6bdd3f3651d535138e",
+>>>>>>> 759cb8ac (Page d'accueil : noire la nuit, images de l'app d'aujourd'hui, questions repliées, plus courte au téléphone)
   "ecran": "achats",
   "largeur": 390,
   "modeExemple": true
