@@ -171,12 +171,12 @@
 
   :root[data-theme="dark"] {
     --n-argent: #5BD68F;              /* (3 déc., style île) l'argent gagné : 11,7:1 sur le noir */
-    --n-ile-filet: 0 0 0 .5px rgb(255 255 255 / .08);
+    --n-ile-filet: 0 0 0 1px rgb(255 255 255 / .09);   /* (4 déc., Julien : le nouveau design) un filet de 1 px, à peine */
     --n-ile-ombre: 0 0 0 0 transparent;   /* (variante F) la pilule noire n'a que son filet */
-    --n-fond: #141619;   /* (3 déc., variante F : #181A1E → #141619) (23 nov., Julien : « le gris de l'écran d'accueil ») l'aplat gris-ardoise de vrm.center (src/accueil/accueil.css, nuit) */
-    --n-fond-degrade: linear-gradient(180deg, #181A1E 0%, #141619 100%);   /* (3 déc., variante F) presque noir, du haut vers le bas */   /* (29 nov., finitions-29) l'aplat seul : le « dégradé » d'avant allait de #22262B à #22262B (même rendu) */
+    --n-fond: #000000;   /* (4 déc., Julien : « tu appliques juste le nouveau design » — la page NOIRE de la maquette) (3 déc., variante F : #181A1E → #141619) (23 nov., Julien : « le gris de l'écran d'accueil ») l'aplat gris-ardoise de vrm.center (src/accueil/accueil.css, nuit) */
+    --n-fond-degrade: linear-gradient(180deg, #000000 0%, #000000 100%);   /* (4 déc.) noir plein */   /* (3 déc., variante F) presque noir, du haut vers le bas */   /* (29 nov., finitions-29) l'aplat seul : le « dégradé » d'avant allait de #22262B à #22262B (même rendu) */
     --n-laterale: #000000;   /* (24 nov., #1320) la latérale la nuit : la carte, comme avant le gris clair (sinon elle héritait du gris clair, texte blanc illisible) */
-    --n-carte: #000000;   /* un cran plus clair que le fond */
+    --n-carte: #0E0E10;   /* (4 déc.) presque noir : un cran au-dessus de la page noire, avec son filet */
     --n-carte-2: #16181B;
     --n-bord: #26292E;
     --n-bord-controle: #8C958F;       /* ≥ 3:1 sur la carte #2E3339 (4,13:1) et le fond #22262B */
@@ -222,7 +222,7 @@
     --n-curseur: rgb(255 255 255 / .12);
     --n-pouce: #FFFFFF;
     --n-graphe-barre: #2A2D31;
-    --n-heros: #000000; --n-heros-2: #000000; --n-sur-heros: #F5F6F7; /* (24 nov., #1320) le chiffre du héros en blanc la nuit (il héritait de l'encre du clair) */ --n-heros-trait: rgb(255 255 255 / .10); --n-sur-heros-2: #8E9196;   /* sur l'ardoise la plus claire : ≥ 4,5:1 */   /* le héros : l'ardoise bleutée du bouton de vrm.center, il se détache du fond gris */
+    --n-heros: #0E0E10; --n-heros-2: #0E0E10; --n-sur-heros: #F5F6F7; /* (24 nov., #1320) le chiffre du héros en blanc la nuit (il héritait de l'encre du clair) */ --n-heros-trait: rgb(255 255 255 / .10); --n-sur-heros-2: #8E9196;   /* sur l'ardoise la plus claire : ≥ 4,5:1 */   /* le héros : l'ardoise bleutée du bouton de vrm.center, il se détache du fond gris */
     --n-graphe-barre-fort: #8E9196;
   }
 

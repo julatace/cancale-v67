@@ -405,7 +405,10 @@
   .n-page { position: relative; display: flex; flex-direction: column; min-height: 100%; background: var(--n-fond); color: var(--n-encre); }
   .n-barre-titre {
     position: sticky; top: 0; z-index: 30; box-sizing: border-box;
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); align-items: center;
+    /* (4 déc., capture iPhone de Julien : « Aujourd'h[scanner]i ») La colonne de droite fait AU MOINS ses boutons : quatre ronds
+       (scanner, loupe, messages, profil) dépassaient leur 1fr et débordaient à gauche, SUR le petit titre. Le titre garde le
+       milieu tant qu'il y a la place, se décale ou s'abrège sinon — jamais dessous (banc titre-sous-icones). */
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center;
     min-height: calc(var(--n-h-barre) + var(--n-haut-sur)); padding: var(--n-haut-sur) calc(var(--n-marge) - 8px) 0;
     color: var(--n-encre); font: var(--n-t-barre);
   }

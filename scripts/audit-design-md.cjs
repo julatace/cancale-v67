@@ -193,7 +193,7 @@ function mutations(md, css) {
   const cas = [
     ['le fond clair d\'avant (#F2F2F7)', md.replace('  fond: "#FFFFFF"', '  fond: "#F2F2F7"'), css, /D2 « fond »/],
     ['l\'accent bleu d\'avant', md.replace('  accent: "#000000"', '  accent: "#0071E3"'), css, /D2 « accent »/],
-    ['la nuit noire d\'avant', md.replace('  sombre-fond: "#141619"', '  sombre-fond: "#000000"'), css, /D2 « sombre-fond »/],
+    ['la nuit graphite d\'avant', md.replace('  sombre-fond: "#000000"', '  sombre-fond: "#141619"'), css, /D2 « sombre-fond »/],
     ['la carte sombre manquante', md.replace(/^ {2}sombre-carte: .*\n/m, ''), css, /D1 .*sombre-carte/],
     ['une couleur inventée', md.replace('colors:\n', 'colors:\n  bleu-action: "#0071E3"\n'), css, /D2 « bleu-action »/],
     ['un jeton changé sans DESIGN.md', md, css.replace('--n-accent: #F5F6F7;', '--n-accent: #0A84FF;'), /D2 « sombre-accent »/],

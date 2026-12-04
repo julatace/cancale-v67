@@ -31,9 +31,9 @@ colors:
   teal-fond: "#F0F1F2"
   gris: "#4A4A4A"
   gris-fond: "#F0F0F0"
-  sombre-fond: "#141619"
+  sombre-fond: "#000000"
   sombre-laterale: "#000000"
-  sombre-carte: "#000000"
+  sombre-carte: "#0E0E10"
   sombre-carte-2: "#16181B"
   sombre-bord: "#26292E"
   sombre-bord-controle: "#8C958F"
@@ -115,9 +115,9 @@ bouton vert** : le vert `#5BD68F` ne dit que l'**argent gagné** (`--n-argent`).
 
 | rôle | jeton | clair | sombre |
 |---|---|---|---|
-| fond de page | `--n-fond` | `#FFFFFF` | `#141619` |
+| fond de page | `--n-fond` | `#FFFFFF` | `#000000` |
 | barre latérale | `--n-laterale` | `#F5F5F5` | `#000000` |
-| carte, groupe, bouton | `--n-carte` | `#F3F3F3` | `#000000` |
+| carte, groupe, bouton | `--n-carte` | `#F3F3F3` | `#0E0E10` |
 | bande de groupe, champ dans une feuille, rail d'un segmenté | `--n-carte-2` | `#E9E9E9` | `#16181B` |
 | contour d'une carte (décoratif) | `--n-bord` | `#D6D6D6` | `#26292E` |
 | limite d'un contrôle (≥ 3:1) | `--n-bord-controle` | `#8A8A8A` | `#8C958F` |

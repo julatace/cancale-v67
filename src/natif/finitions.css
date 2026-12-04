@@ -112,7 +112,7 @@ html .n-heros { border-radius: var(--n-r-heros); background-color: var(--n-heros
     background-color: var(--n-ile-fond) !important; border: 0 !important; border-radius: var(--n-r-ile) !important; box-shadow: var(--n-ile-filet), var(--n-ile-ombre) !important; overflow: hidden; }
   html:root:root:root:root:root:root:root body .vrm-main :is(.vrm-msg-list, .vg-ms-liste) > .vg-fil { min-height: var(--n-h-ile) !important; padding: 8px 16px 8px 11px !important; gap: 11px !important; }
   html:root:root:root:root:root:root:root body .vrm-main :is(.vrm-msg-list, .vg-ms-liste) > .vg-fil:is(:active, .is-current) { background-color: var(--n-appui) !important; }
-  html:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-main :is(.vrm-msg-list, .vg-ms-liste) > .vg-fil:is(:active, .is-current) { background-color: #141619 !important; box-shadow: 0 0 0 .5px rgb(255 255 255 / .16) !important; }
+  html:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-main :is(.vrm-msg-list, .vg-ms-liste) > .vg-fil:is(:active, .is-current) { background-color: #0E0E10 !important; box-shadow: 0 0 0 .5px rgb(255 255 255 / .16) !important; }
   /* « Ajouter un QR Mondial Relay · N sans QR » : une pilule fine, plus un bandeau gris */
   html:root:root:root:root:root:root:root body .vrm-main .vrm-mr-bloc > details.vrm-repli { background: var(--n-ile-fond) !important; border: 0 !important; border-radius: var(--n-r-ile) !important;
     box-shadow: var(--n-ile-filet), var(--n-ile-ombre) !important; }
@@ -151,13 +151,18 @@ html .n-heros { border-radius: var(--n-r-heros); background-color: var(--n-heros
   /* « Reçus d'achat par e-mail » : une rangée de la famille (15 px demi-gras), chevron gris (il était bleu la nuit). */
   html:root:root:root:root:root:root:root body .vrm-main .vrm-achats .vrm-recus-email > summary { font-size: 15px !important; font-weight: 600 !important; min-height: var(--n-h-ile) !important; }
   html:root:root:root:root:root:root:root body .vrm-main .vrm-achats .vrm-recus-email > summary::after { color: var(--n-encre-3, var(--n-encre-2)) !important; }
-  /* (3 déc., Aujourd'hui du design natif) Le héros « Vendu » est l'île de la variante F : il RESPIRE (5,5 s, la lueur seule, jamais la taille — lueur verte à
-     peine) quand il y a une vente à dire, un point vert qui bat devant « Vendu » ; jamais sous « mouvement réduit ». La porte
+  /* (3 déc., Aujourd'hui du design natif) Le héros « Vendu » est l'île de la variante F (4 déc. : ni point vert ni
+     lueur — Julien, « tu ne modifies rien de ce qu'il y a, tu appliques juste le nouveau design »). La porte
      « 15 prix manquants › » est une pilule NEUTRE (elle était teintée de vert : le vert ne dit que l'argent gagné). */
-  html:root:root:root:root:root:root:root body .vrm-main .n-heros[data-pil-heros] .n-heros-titre::before { content: "" !important; display: inline-block !important;
-    width: 7px !important; height: 7px !important; margin-right: 7px !important; vertical-align: 1px !important; border-radius: 50% !important; background: var(--n-argent) !important; }
-  html:root:root:root:root:root:root:root body .vrm-main .n-heros[data-pil-heros]:is([data-pil-vendu=""], [data-pil-vendu="0"]) .n-heros-titre::before { background: var(--n-encre-3) !important; }
   html:root:root:root:root:root:root:root body .vrm-main .n-heros .n-heros-trio-pourquoi { background: color-mix(in srgb, var(--n-encre) 9%, transparent) !important; color: var(--n-encre) !important; }
+  /* (4 déc., Julien : « pour journée, tu prends simplement ce qu'il y a déjà là, mais tu appliques juste le nouveau design ») La nuit,
+     Aujourd'hui reprend la maquette du « + » : les titres de section en petites capitales grises, les courbes calmes en gris
+     (ni aire ni trait vert : le vert ne dit que l'argent gagné, et une courbe n'est pas une somme). Rien d'autre ne bouge. */
+  html:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-main [data-v2-ecran="aujourdhui"] :is(.n-groupe-titre-texte, .n-carte-titre, .n-tuiles-titre, .n-heros-titre) { font: 600 12px/16px var(--n-police) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--n-encre-2) !important; }
+  html:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-main [data-v2-ecran="aujourdhui"] .n-graphe-aire { fill: none !important; opacity: 0 !important; }
+  html:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-main [data-v2-ecran="aujourdhui"] .n-graphe-courbe { stroke: #C7C9CD !important; stroke-width: 1.5 !important; }
+  html:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-main [data-v2-ecran="aujourdhui"] :is(.n-graphe-ligne, .n-graphe-point) { stroke: var(--n-encre-3) !important; }
+  html:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-main [data-v2-ecran="aujourdhui"] .n-graphe-point { fill: var(--n-encre-3) !important; }
   /* (3 déc.) Argent : « décembre en chiffres » devient une pile de pilules (chaque ligne SA pilule, 6 px d'air), « À venir » en
      îles de rayon 28, les vignettes des cartes NEUTRES (elles étaient ardoise et sarcelle). */
   html:root:root:root:root:root:root:root body .vrm-main .n-arg-lignes > .n-carte-corps { background: transparent !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important;
@@ -293,12 +298,6 @@ html .vrm-main .vrm-vide-coche { display: flex; align-items: center; justify-con
   html .n-groupe-carte > .n-rangee { animation: none; }
 }
 
-/* (3 déc.) La respiration du héros d'Aujourd'hui (natif) — hors couche, comme celle de `studio-journee.css` (keyframes sj-*). */
-@media (prefers-reduced-motion: no-preference) {
-  html[data-theme="dark"] body .vrm-main .n-heros[data-pil-heros]:not([data-pil-vendu=""]):not([data-pil-vendu="0"]) { animation: sj-respire 5.5s ease-in-out infinite; transform-origin: 50% 0; }
-  html body .vrm-main .n-heros[data-pil-heros]:not([data-pil-vendu=""]):not([data-pil-vendu="0"]) .n-heros-titre::before { animation: sj-pouls 2.2s ease-in-out infinite; }
-}
-
 /* ── (3 déc. soir) LA FAMILLE DU POP-UP (Julien : « je t'ai demandé dans le style des pop-up » ; validé : « le style pop-up est bien ») ──
    Le modèle : l'île dynamique (src/natif/ile.css) — surfaces pleines (noires la nuit, la pilule claire le jour), grands rayons
    (pilule 28, île 44), filet de 0,5 px, ressort, texte compact. Les contrôles segmentés deviennent des puces-pilules séparées
@@ -324,7 +323,8 @@ html .vrm-main .vrm-vide-coche { display: flex; align-items: center; justify-con
   /* champs et cases grises ⇒ pilules */
   html:root:root:root:root:root:root:root body :is(.vrm-main, .n-feuille) :is(.sb-champ, .vrm-pm-case, .n-tt-etiquette) {
     background: var(--n-ile-fond) !important; box-shadow: var(--n-ile-filet) !important; border-color: transparent !important; }
-  html:root:root:root:root:root:root:root body .vrm-main .n-action-ronde { background: var(--n-ile-fond) !important; box-shadow: var(--n-ile-filet) !important; }
+  /* (4 déc.) le geste rond : le DISQUE est l'île (fond et filet), jamais le bouton entier (il dessinait une case carrée par geste) */
+  html:root:root:root:root:root:root:root body .vrm-main .n-action-ronde:not([data-n-plein]) .n-action-ronde-disque { background: var(--n-ile-fond) !important; box-shadow: var(--n-ile-filet) !important; }
   /* les listes déroulantes, Trier, Filtres, Compte… : des pilules */
   html:root:root:root:root:root:root:root body .vrm-main :is(.n-tt-bouton, .n-tt-tri, .n-tt-rond, .n-tt-compte) { border-radius: 999px !important; }
   /* les boutons PLEINS : une pilule (la finition des actions de l'île), même place, même geste */
