@@ -2,6 +2,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {vendeurExige,lireCommeVendeur} from './session.js';
 import {exclusDuSite} from './ebay-crm-regle.js';   // (28 nov., lot ebay-crm) la liste d'exclusion, toutes plateformes
 import {modifierNeutre} from './neutre-cas.js';
+import {accesVendeur} from './abonnement.js';
 import {resoudreCiblesFavoris,raisonSansPreuveFavori} from './favoris-cibles.js';
 import {defautsFavorisUniques} from '../../src/favorisDefauts.js';
 import {MESSAGE_PAR_DEFAUT} from '../../src/reglagesFavoris.js';
@@ -230,10 +231,18 @@ async function apercuPourCarte(req,{owner,uid,cle,maintenant}){
   }
   return {...a,ventesAilleurs};
 }
+// Ce qui reste permis sans abonnement : arrêter, mettre en pause, et ranger le résultat d'un envoi déjà parti.
+export const ACTIONS_SANS_ABONNEMENT=new Set(['arreter','auto_stop','auto_pause','terminer','clore','trancher']);
+export const permisSansAbonnement=c=>!!c&&typeof c==='object'&&ACTIONS_SANS_ABONNEMENT.has(String(c.action||''))&&!(c.action==='auto_pause'&&c.pause!==true);
 export async function routeFavoris(req,res){
   res.setHeader('Cache-Control','no-store');
   if(!['GET','POST'].includes(req.method))return res.status(405).json({message:'GET ou POST seulement.'});
   const u=await vendeurExige(req,res);if(!u)return;
+  // (4 déc., R7 bug 4) Sans abonnement (CLAUDE.md §3 « aucune action ») : rien ne se remplit ni ne part. Seuls les gestes
+  // qui ARRÊTENT ou rangent ce qui est déjà parti restent permis ; la lecture (GET) aussi. « Pas su » (null) ne coupe pas
+  // (la même porte que le détourage et l'agenda) ; seul `false` bloque.
+  if(req.method==='POST'&&!permisSansAbonnement(req.body)&&(await accesVendeur(u.id))===false)
+    return res.status(402).json({ok:false,reason:'abonnement',message:'Ton abonnement est coupé : les messages aux favoris sont en pause. Rien n’a été envoyé.'});
   try{
     const uid=String(req.query?.uid||'');
     if(!/^[1-9]\d{0,19}$/.test(uid))throw new RefusFavoris('Choisis le compte Vinted.',400);

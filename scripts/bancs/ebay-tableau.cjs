@@ -188,11 +188,13 @@ const mesures = (pg) => pg.evaluate(() => {
     remettre();
     let { ctx, pg, errs } = await ouvrir(b, { width: 390, height: 844 }, false);
     await essaie('N/T tableau', async () => {
-      await aller(pg, 'tab=ventes&site=ebay');
+      // (4 déc., lot ebay-complet F2) Depuis le 20 nov., Ventes · eBay ouvre les COMMANDES d'abord (`SOUS_SECTIONS`) : le
+      // Tableau est la section `tableau` ; le banc l'ouvrait par `tab=ventes&site=ebay` et tombait en « a levé » sans rien juger.
+      await aller(pg, 'tab=plat_ebay&section=tableau');
       await attendre(pg, '[data-ebt="tableau"][data-ebt-etat="lu"]');
       await pg.waitForTimeout(600);
       const sous = await pg.$$eval('[data-tache-sous="ventes.ebay"] [data-section]', (l) => l.map((x) => x.getAttribute('data-section') + ':' + x.textContent.trim()));
-      dit(sous.join(',') === 'tableau:Tableau,ventes:Commandes,agent:À traiter,offres:Offres,argent:Argent,sante:Santé', 'N1. Ventes · eBay s’ouvre sur le Tableau, puis Commandes · À traiter · Offres · Argent · Santé', sous.join(','));
+      dit(sous.join(',') === 'ventes:Commandes,tableau:Tableau,agent:À traiter,offres:Offres,clients:Clients,argent:Argent,sante:Santé', 'N1. Ventes · eBay : Commandes · Tableau · À traiter · Offres · Clients · Argent · Santé (src/navigationTache.js)', sous.join(','));
       const ch = await pg.$$eval('[data-ebt-chiffre]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebt-chiffre'), x.getAttribute('data-n')])));
       dit(ch.expedier === '1' && ch.offres === '2' && ch.messages === '3' && ch.verse === '145.4', 'T1. la bande : 1 à expédier (colisEbay), 2 offres, 3 messages, 145,40 € versés en novembre', JSON.stringify(ch));
       const af = await pg.getAttribute('[data-ebt-afaire]', 'data-ebt-afaire').catch(() => '');
@@ -215,15 +217,16 @@ const mesures = (pg) => pg.evaluate(() => {
       await pg.goto(`http://localhost:${PORT}/?tab=plat_ebay&section=tableau`, { waitUntil: 'domcontentloaded' }).catch(() => {});
       await attendre(pg, '[data-ebt="tableau"] [data-ebt-chiffre="expedier"]');
       await pg.click('[data-ebt-chiffre="expedier"]');
-      await pg.waitForSelector('[data-tache-section="ventes"]', { timeout: 15000 });
+      await pg.waitForSelector('[data-tache="ventes"][data-tache-section="ventes"]', { timeout: 15000 });
       dit(true, 'T6. toucher « à expédier » ouvre les Commandes');
     });
     await essaie('N2 lien commandes', async () => {
+      // (4 déc., F2) Les Commandes eBay sont la liste de Ventes natif (20 nov.) : la vente eBay y est (sa rangée `e:…`).
       await aller(pg, 'tab=plat_ebay&section=ventes');
-      await attendre(pg, '[data-tache-section="ventes"][data-tache-site="ebay"]');
-      dit(true, 'N2. `section=ventes` mène toujours aux Commandes');
+      await attendre(pg, '[data-tache="ventes"][data-tache-section="ventes"] [data-vn-rang^="e:"]');
+      dit(true, 'N2. `section=ventes` mène toujours aux Commandes (la vente eBay est dans la liste)');
       await aller(pg, 'tab=plat_ebay');
-      await attendre(pg, '[data-tache-section="ventes"][data-tache-site="ebay"]');
+      await attendre(pg, '[data-tache="ventes"][data-tache-section="ventes"] [data-vn-rang^="e:"]');
       dit(true, 'N4. un ancien lien `?tab=plat_ebay` (notification « à expédier ») mène toujours aux Commandes');
     });
     await essaie('A argent', async () => {
@@ -261,7 +264,7 @@ const mesures = (pg) => pg.evaluate(() => {
       await aller(pg, 'tab=plat_ebay&section=trafic');
       await attendre(pg, '[data-ebt="trafic"][data-ebt-etat="lu"]');
       const sous = await pg.$$eval('[data-tache-sous="annonces.ebay"] [data-section]', (l) => l.map((x) => x.getAttribute('data-section')));
-      dit(sous.join() === 'annonces,trafic,promo', 'N3. Annonces · eBay : Annonces · Trafic · Promotion', sous.join());
+      dit(sous.join() === 'annonces,trafic,promo,auto', 'N3. Annonces · eBay : Annonces · Trafic · Promotion · Automatismes (28 nov.)', sous.join());
       dit((await pg.getAttribute('[data-ebt-invisibles]', 'data-ebt-invisibles')) === '1', 'R1. 1 annonce ne se voit pas');
       await capt(pg, '390-trafic');
     });
@@ -329,7 +332,7 @@ const mesures = (pg) => pg.evaluate(() => {
     remettre({ scope: true, signature: true });
     ({ ctx, pg, errs } = await ouvrir(b, { width: 390, height: 844 }, false));
     await essaie('P pannes', async () => {
-      await aller(pg, 'tab=ventes&site=ebay');
+      await aller(pg, 'tab=plat_ebay&section=tableau');
       await attendre(pg, '[data-ebt="tableau"][data-ebt-etat="lu"]');
       dit(await pg.$('[data-ebt-groupe="trafic"] [data-ebt-panne="scope"] [data-ebt-reconnecter]') != null, 'P1. droit Analytics manquant ⇒ la raison + « Reconnecter eBay »');
       const sig = await pg.$('[data-ebt-groupe="argent"] [data-ebt-panne="signature"]');
@@ -344,7 +347,7 @@ const mesures = (pg) => pg.evaluate(() => {
     remettre();
     ({ ctx, pg, errs } = await ouvrir(b, { width: 1512, height: 982 }, true));
     await essaie('1512 sombre', async () => {
-      await aller(pg, 'tab=ventes&site=ebay');
+      await aller(pg, 'tab=plat_ebay&section=tableau');
       await attendre(pg, '[data-ebt="tableau"][data-ebt-etat="lu"]');
       await pg.waitForTimeout(600);
       const m = await mesures(pg);
