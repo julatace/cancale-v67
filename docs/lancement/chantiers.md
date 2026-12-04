@@ -67,16 +67,16 @@ Extension adaptable sans retéléchargement si Vinted change d'affichage : « re
 ## F9 · argent-visuel (nouvelle branche depuis style-ile)
 Refaire Argent pour qu'il se comprenne : un onglet = une question (« Combien j'ai vendu ? », « Combien j'ai gagné ? », « Combien je déclare ? », « Combien j'attends ? »), un grand chiffre, un graphique simple, aucune contradiction entre onglets (une source par chiffre), le manque NOMMÉ (« — » ou « au moins … sur N »), jamais 0 pour « pas su ». Noir, comme R1.
 
-## A1 · audit-boutons-1 (nouvelle branche)
+## A1 · audit-site-1 (nouvelle branche)
 Aujourd'hui, Ventes, Colis : chaque bouton, lien, puce, onglet, feuille, à 390 px et 1512 px, données de banc. Chaque bouton mort ou faux : corrigé et prouvé. Rapport complet dans la PR (bouton → ce qu'il fait → OK/corrigé).
 
-## A2 · audit-boutons-2 (nouvelle branche)
+## A2 · audit-site-2 (nouvelle branche)
 Pareil pour Annonces, fiche article, studio photo, le disque « + », Achats.
 
-## A3 · audit-boutons-3 (nouvelle branche)
+## A3 · audit-site-3 (nouvelle branche)
 Pareil pour Messages, Favoris, Offres, Argent (hors refonte F9 : corrige seulement les boutons morts).
 
-## A4 · audit-boutons-4 (nouvelle branche, extension 5.532)
+## A4 · audit-site-4 (nouvelle branche, extension 5.532)
 Pareil pour Menu, Réglages et chaque panneau, connexion, inscription, mot de passe oublié, abonnement, page d'accueil publique, pages légales, pop-up et panneau de l'extension.
 
 ## A5 · audit-vitesse (nouvelle branche)

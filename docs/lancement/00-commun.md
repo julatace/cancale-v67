@@ -32,5 +32,5 @@ Do NOT edit CLAUDE.md. Do NOT merge any PR: the coordinator session merges.
 When your scope is done, open a PR to main with `gh api repos/julatace/cancale-v67/pulls -X POST`, or update the existing PR if your branch already has one. Write the body in French: what is fixed, the proof for each fix, and what remains. End the body with « 🤖 Generated with [Claude Code](https://claude.com/claude-code) », a blank line, then https://claude.ai/code/session_012UsEbcF3XbBnmXpwYyNnbn.
 
 Extension versions are reserved per branch to avoid collisions; use only yours:
-5.522 style-ile · 5.523 correctifs-favoris · 5.524 offres-auto-sites · 5.525 repub-lbc-suppr-vc · 5.526 parite-extension · 5.527 erreurs-prod · 5.528 bordereau-ebay · 5.529 correctifs-gardes-ext · 5.530 correctifs-registres-ext · 5.531 recettes-a-distance · 5.532 audit-boutons-4.
+5.522 style-ile · 5.523 correctifs-favoris · 5.524 offres-auto-sites · 5.525 repub-lbc-suppr-vc · 5.526 parite-extension · 5.527 erreurs-prod · 5.528 bordereau-ebay · 5.529 correctifs-gardes-ext · 5.530 correctifs-registres-ext · 5.531 recettes-a-distance · 5.532 audit-site-4.
 When you bump: update CODE_VERSION, the manifest and EXT_ATTENDUE, then regenerate public/VRM-extension.zip (one folder) and the Orion zip.
