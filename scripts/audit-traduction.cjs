@@ -40,6 +40,7 @@ const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 // (20 nov.) BaissePrixVestiaire, FavorisEtapes, FavorisSansVente retirés : leurs gestes se font dans l'extension (audit-actions-app).
 const MIGRES = [
   ['src/Accueil.jsx', ['*']],
+  ['src/FichePaire.jsx', ['*']],   // (4 déc., audit-site-2) la fiche d'un article : 22 textes restés en dur
   ['src/StudioPhoto.jsx', ['*']],   // (4 déc., audit-site-2) le studio photo : ses boutons étaient en français en dur
   ['src/composants/SchemaNumero.jsx', ['*']],   // (1er déc., debutant-5) le dessin carton → annonce → bordereau
   ['src/ClotureVue.jsx', ['*']], ['src/ClotureAnnee.jsx', ['*']],   // (1er déc., cloture-simple) « Clôturer l'année » simple

@@ -1,4 +1,5 @@
 // ESPAÑOL — traducción de fr.js (la fuente). Mismas claves, mismas {variables}.
+import ecran_fiche_textes from './es/ficheTextes.js';   // (4 déc., audit-site-2) la fiche, textes restés en dur
 import ecran_studio_photo from './es/studioPhoto.js';   // (4 déc., audit-site-2) le studio photo
 import ecran_recherche_voix from './es/rechercheVoix.js';   // (1er déc.) la recherche à la voix
 import ecran_gestes_partout from './es/gestesPartout.js';   // (3 déc., lot gestes-partout) « Partout » sur la fiche
@@ -185,6 +186,7 @@ import ecran_parcours_recherche from './es/parcoursRecherche.js';   // (29 nov.,
 import ecran_baisse_prop from './es/baisseProp.js';   // (1er déc., lot baisse-notif)
 import ecran_avis_recus from './es/avisRecus.js';   // (1er déc., lot avis-recus)
 export default {
+  ...ecran_fiche_textes,
   ...ecran_studio_photo,
   ...ecran_textes_restes,
   ...ecran_loupe_num,
