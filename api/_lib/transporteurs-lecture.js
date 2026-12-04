@@ -673,7 +673,7 @@ export async function passageDeparts(b, { max = MAX_DEPARTS_APP, fin = Date.now(
       // (4 déc.) Le code postal de l'ACHETEUR (l'adresse de l'e-mail de vente, sinon de la facture, de CETTE transaction) :
       // c'est celui que la route de Mondial Relay accepte. Cherché dans NOTRE base (jamais chez Mondial Relay), relu toutes
       // les 12 h tant qu'aucun code n'est prouvé : seuls les codes sont gardés, jamais l'adresse.
-      if (D.achARelire(vu)) {
+      if (D.achARelire(vu, maintenant)) {
         const tx = D.txVenteDuSortant(it.cle);
         const a = tx ? await lireCpsAcheteur(tx) : { lu: true, cps: [] };
         if (!a.lu) continue;
