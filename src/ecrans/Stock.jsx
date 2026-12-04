@@ -9,6 +9,7 @@ import { unParArticle, planchesCases, planchesRangees } from '../stockRegles.js'
 import { reglagesDe, avecReglages } from '../etageres/reglages.js';   // (20 nov.) « Personnaliser » : le style (affichage) du meuble
 import { placerMeuble, tasserApres, opsSortieCases, ordonner, deplacerMeuble, couleurCase, colonnesEnPile, typeDe, TYPES, TYPES_ORDRE, COULEURS, COLS_MAX, RANGEES_MAX, peindre, couleursDans } from '../stockEtageres.js';
 import { phraseDescentes, listeNumeros, descentesDesOps } from '../etageresTextes.js';
+import { appliquerReglage, meubleNeuf, dupliquerMeuble as copieMeuble, meubleRegle } from '../stockPlaces.js';   // (4 déc., stock-simple) tout personnalisable
 import { annuaireLbc, nomPlateforme } from '../plateformes.js';
 import MarquePlateforme from '../plateformes/Marque.jsx';   // (15 nov.) les logos des sites où la paire est en ligne, sur sa case
 import '../styles-etageres.css';   // (15 nov.) formes, couleurs, piles — chargée avec l'écran, donc après le studio
@@ -1768,6 +1769,11 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       return { ...articles[0], articles, places: mm ? placesCase(mm, i) : 1 };
     },
     // Le toucher d'UN article d'une case qui en porte plusieurs : ses gestes (fiche, sortie d'une vendue), ceux d'une case.
+    // (4 déc., stock-simple) « ALLER CHERCHER » : les VENDUES (preuve de vente, toutes plateformes) qui ont encore une case, une
+    // fois chacune, dans l'ordre des N°. « C'est sorti » = la sortie d'hier (`sortirAnnulable` : la déclaration, la case libérée,
+    // la pile tassée, annulable 5 s). Une vente annulée sort de `vendus` : la surbrillance disparaît, la paire reste à sa place.
+    aSortir: Object.keys(slots || {}).filter((k) => vendus.has(k) && ficheParCle[k]).sort(triNum),
+    sortirVendue: (k) => { const o = ficheParCle[k]; if (o && estVendu(o)) { sortirAnnulable(o); return true; } return false; },
     toucherArticle: (mid, i, k) => {
       const o = ficheParCle[k];
       if (place || !o) { cliquerCase(mid, i); return; }
@@ -1796,6 +1802,49 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       return enregistrerMeuble(id, String(name || '').trim() || m.name || tr('etag.type.' + typeDe(m)), c, r, { planches: planchesDe(m), gravite: !!m.gravite, type: typeDe(m),
         couleur: COULEURS.includes(couleur) ? couleur : (COULEURS.includes(m.couleur) ? m.couleur : null), couleurs: couleursDans(m.couleurs, c, r),
         piles: [...colonnesEnPile({ ...m, gravite: false, type: undefined })], reglages: avecReglages(m, { ...reglagesDe(m), affichage }).reglages });
+    },
+    // (4 déc., stock-simple) RÉGLER UN MEUBLE — forme, pièce, rangées, cases, articles par place, case divisée / grande /
+    // hors service — ou le SUPPRIMER (`apres` null). Les articles qu'il déloge sont NOMMÉS d'abord : rien n'est écrit sans
+    // SON « Oui » ; appliqué, ils perdent seulement leur case (« À ranger », sous LEUR N° — src/stockPlaces.js). Le geste
+    // est annulable 5 s (la pilule) : le meuble d'avant et les cases d'avant reviennent.
+    slotsCourants: () => slotsRef.current || {},
+    reglerMeuble: async (id, apres, { message = '' } = {}) => {
+      const ms = Array.isArray(meubles) ? meubles : null; const ss = slotsRef.current;
+      const avant = ms ? ms.find((x) => String(x.id) === String(id)) : null;
+      if (!avant || !ss || typeof ss !== 'object') { toast(tr('stp.pasLu')); return false; }
+      const neuf = apres ? meubleRegle(avant, apres) : null;
+      const r = appliquerReglage({ avant, apres: neuf, slots: ss });
+      if (r.deloges.length) {
+        const nums = r.deloges.map((d) => { const f = ficheParCle[d.cle]; return f ? String(f.numero) : String(d.cle); });
+        if (!(await askConfirm({ title: tr('etag.retrecir', { n: nums.length }), desc: tr('etag.retrecirDesc', { liste: listeNumeros(nums.sort(triNum)) }), ok: neuf ? tr('etag.retrecirOk') : tr('stp.supprimerOk'), danger: !neuf }))) return false;
+      } else if (!neuf && !(await askConfirm({ title: tr('stp.supprimerTitre', { nom: String(avant.name || '') }), desc: tr('stp.supprimerVide'), ok: tr('stp.supprimerOk'), danger: true }))) return false;
+      const msAvant = ms;
+      const msApres = neuf ? ms.map((x) => (x === avant ? neuf : x)) : ms.filter((x) => x !== avant);
+      const ops = Object.keys({ ...ss, ...r.slots }).filter((k) => JSON.stringify(ss[k]) !== JSON.stringify(r.slots[k])).map((k) => ({ k: 'vrm_slots', type: 'cle', id: k, apres: r.slots[k], avant: ss[k] }));
+      ecrireMeubles(msApres);
+      gesteVrm(message || (neuf ? tr('stp.regle', { nom: String(neuf.name || '') }) : tr('stp.supprime', { nom: String(avant.name || '') })), ops, { vrm_slots: setSlots }, (sens) => {
+        if (sens === 'avant') ecrireMeubles(msAvant); else ecrireMeubles(msApres);
+      }, 'stock.regler');
+      return true;
+    },
+    // Un meuble NEUF d'une forme (étagère, portant, casier, pile, carton, commode), dans une pièce : ses dimensions proposées,
+    // puis il les règle. Rend son id.
+    ajouterMeubleForme: ({ type = 'etagere', piece = '', name = '' } = {}) => {
+      const ms = Array.isArray(meubles) ? meubles : [];
+      const id = 'm' + Date.now().toString(36);
+      const ordre = ms.reduce((mx, x) => Math.max(mx, Number.isFinite(Number(x && x.ordre)) && x.ordre !== null ? Number(x.ordre) : -1), ms.length - 1) + 1;
+      const memes = ms.filter((x) => typeDe(x) === type).length;
+      const nom = String(name || '').trim() || (tr('etag.type.' + type) + ' ' + String.fromCharCode(65 + (memes % 26)));
+      ecrireMeubles([...ms, { ...meubleNeuf({ id, type, name: nom, piece }), ordre }]);
+      return id;
+    },
+    dupliquerMeuble: (id) => {
+      const ms = Array.isArray(meubles) ? meubles : []; const m = ms.find((x) => String(x.id) === String(id)); if (!m) return null;
+      const nid = 'm' + Date.now().toString(36);
+      const ordre = ms.reduce((mx, x) => Math.max(mx, Number.isFinite(Number(x && x.ordre)) && x.ordre !== null ? Number(x.ordre) : -1), ms.length - 1) + 1;
+      ecrireMeubles([...ms, { ...copieMeuble(m, nid, tr('stp.copieDe', { nom: String(m.name || '') })), ordre }]);
+      toast(tr('stp.duplique', { nom: String(m.name || '') }));
+      return nid;
     },
     // « La pièce » : l'ordre des meubles (la même écriture `ordre` que Monter / Descendre).
     placerMeubleA: (id, vers) => { const u = placerMeuble(meubles, id, vers); if (u) ecrireMeubles(u); },
