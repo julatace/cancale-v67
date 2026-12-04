@@ -1838,6 +1838,14 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       ecrireMeubles([...ms, { ...meubleNeuf({ id, type, name: nom, piece }), ordre }]);
       return id;
     },
+    // (4 déc.) L'installation guidée : SES meubles créés d'un coup, à la suite (aucune case, aucun N°).
+    ajouterMeubles: (liste) => {
+      const ms = Array.isArray(meubles) ? meubles : []; if (!Array.isArray(liste) || !liste.length) return;
+      let ordre = ms.reduce((mx, x) => Math.max(mx, Number.isFinite(Number(x && x.ordre)) && x.ordre !== null ? Number(x.ordre) : -1), ms.length - 1);
+      const base = Date.now().toString(36);
+      ecrireMeubles([...ms, ...liste.map((m, k) => ({ ...m, id: 'm' + base + k, ordre: ++ordre }))]);
+      toast(tr('stp.inst.crees', { n: liste.length }));
+    },
     dupliquerMeuble: (id) => {
       const ms = Array.isArray(meubles) ? meubles : []; const m = ms.find((x) => String(x.id) === String(id)); if (!m) return null;
       const nid = 'm' + Date.now().toString(36);

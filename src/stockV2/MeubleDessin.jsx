@@ -54,7 +54,7 @@ export default function MeubleDessin({ m, info, mode = 'loin', vise = null, ici 
         : tr('sm.case.libre', { r: r + 1, c: c + 1 });
       // (1er déc., lot etagere-plusieurs) Une case qui porte PLUSIEURS articles : le premier dessiné, « +N » pour les autres.
       const nArt = o && Array.isArray(o.articles) ? o.articles.length : (o ? 1 : 0);
-      const compte = cap > 1 && div <= 1 ? <span className="sm-cap" data-sm-cap={`${nArt}/${cap}`} aria-hidden="true">{nArt}/{cap}</span> : null;
+      const compte = cap > 1 && div <= 1 && nArt > 0 ? <span className="sm-cap" data-sm-cap={`${nArt}/${cap}`} aria-hidden="true">{nArt}/{cap}</span> : null;
       const aSortir = etat === 'vendue' ? <span className="sm-sortir" data-sm-a-sortir="" aria-hidden="true">{tr('stp.aSortir')}</span> : null;
       const dedans = div > 1 ? (
         <span className="sm-divs" data-sm-div={div}>
