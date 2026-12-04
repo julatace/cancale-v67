@@ -240,6 +240,9 @@ html .n-onglets {
   grid-template-rows: var(--n-pilule); background: transparent; border-top: 0; -webkit-backdrop-filter: none; backdrop-filter: none; isolation: isolate; }
 html .n-onglets::before { content: ""; position: absolute; z-index: -1; left: var(--n-barre-marge); right: var(--n-barre-marge); top: 4px; height: var(--n-pilule); border-radius: 35px;
   background: var(--n-carte); box-shadow: var(--n-ile-filet), 0 20px 40px -14px rgb(16 18 22 / .35); pointer-events: none; }
+/* (4 déc., après #1700) premium-ecrans.css donne à la barre de Ventes, Achats, Argent et Messages un aplat noir .92 sur TOUTE la
+   largeur : la barre est ici une pilule flottante (le noir est celui de son `::before`, le même #000/.94) — la bande reste transparente. */
+html[data-theme] .vrm-main ~ .n-onglets.n-onglets.n-onglets { background-color: transparent; box-shadow: none; }
 html[data-theme="dark"] .n-onglets::before { background: rgb(0 0 0 / .94); box-shadow: 0 0 0 .5px rgb(255 255 255 / .09), 0 20px 40px -14px rgb(0 0 0 / .9); }
 html .n-onglet { height: 56px; align-self: center; gap: 4px; border-radius: 28px; color: var(--n-encre-2); font: 500 10.5px/12px var(--n-police); letter-spacing: -.2px; transition: color .25s, transform .45s var(--n-ressort); }
 html .n-onglet:active { transform: scale(.94); transition: transform .12s var(--n-doux); }
