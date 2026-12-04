@@ -67,7 +67,7 @@ const { metaVersData } = require('./_meta.cjs');
 const { getPath } = require('./_minipgrest.cjs');
 const TIENT = require('./_journee-tient.cjs');
 const fs = require('fs'), http = require('http');
-const DIST = path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 7951;
 const CAPTURES = process.env.CAPTURES || '';
 const PARTIE = process.env.BANC_PARTIE || '';

@@ -10,7 +10,8 @@ require('./_porte-banc.cjs');
 //       listes sont #0E0E10 (ou #16181B pour un second plan), jamais #22262B / #2E3339 ;
 //    N3 aucun bouton, puce, segment ou onglet REMPLI de vert (fond vert saturé, même en voile ≥ 8 %) : un choix actif est l'encre claire.
 //  Mutations (rouges attendus) : MUTATION=fond (la page en graphite #22262B) ⇒ N1 ; MUTATION=carte (une rangée en #2E3339) ⇒ N2 ;
-//  MUTATION=vert (le choix actif rempli de #5BD68F) ⇒ N3. Posées en ligne (la CSP refuse une feuille ajoutée).
+//  MUTATION=vert (le choix actif rempli de #5BD68F) ⇒ N3 ; MUTATION=pilule (une rangée graphite arrondie en pilule) ⇒ N2 ;
+//  MUTATION=touche (la touche ronde en graphite, vu en CI) ⇒ N2 reste VERT. Une TOUCHE (rond ou badge, < 12 000 px², ≤ 64 px de haut, arrondie à sa moitié) n'est pas une surface : N2 ne la juge pas. Posées en ligne (la CSP refuse une feuille ajoutée).
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os');
@@ -27,6 +28,9 @@ const MESURE = () => {
   const rgba = (c) => { const v = (String(c).match(/[\d.]+/g) || []).map(Number); return v.length >= 3 ? [v[0], v[1], v[2], v[3] == null ? 1 : v[3]] : [0, 0, 0, 0]; };
   const vis = (e) => { if (!e.getClientRects().length) return false; const s = getComputedStyle(e); return s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.05; };
   const main = document.querySelector('.vrm-main');
+  // (4 déc., CI) une TOUCHE (bouton rond, pastille, badge : arrondi ≥ la moitié de sa hauteur, petite) n'est pas une surface :
+  // son gris la détache du noir, comme la touche « + » ; seules les cartes, listes et bandeaux sont jugés en N2
+  const touche = (e, r) => { const s = getComputedStyle(e); return r.width * r.height < 12000 && Math.min(r.width, r.height) <= 64 && parseFloat(s.borderTopLeftRadius) >= Math.min(r.width, r.height) / 2 - 1; };
   // une surface cachée DERRIÈRE une autre (actions de balayage sous une rangée) ne se voit pas : on juge ce qui est devant
   const devant = (e, r) => { const x = Math.min(Math.max(r.left + r.width / 2, 1), innerWidth - 1), y = Math.min(Math.max(r.top + r.height / 2, 1), innerHeight - 1); const t = document.elementFromPoint(x, y); return !!t && (t === e || e.contains(t)); };
   let fond = null;
@@ -50,7 +54,7 @@ const MESURE = () => {
     }
     if (c[3] >= 0.6) {
       const [R, G, B] = c, mx = Math.max(R, G, B), mn = Math.min(R, G, B);
-      if (w * h >= 2400 && devant(e, r) && mn >= 0x1C && mx <= 0x48 && mx - mn <= 14 && !e.closest('img, svg, [data-bd-photo], .n-vignette, .n-inv-photo')) graphite.push((typeof e.className === 'string' ? e.className.split(' ')[0] : e.tagName) + ' ' + c.slice(0, 3).join(','));
+      if (w * h >= 2400 && !touche(e, r) && devant(e, r) && mn >= 0x1C && mx <= 0x48 && mx - mn <= 14 && !e.closest('img, svg, [data-bd-photo], .n-vignette, .n-inv-photo')) graphite.push((typeof e.className === 'string' ? e.className.split(' ')[0] : e.tagName) + ' ' + c.slice(0, 3).join(','));
     }
   }
   return { ecran: main && main.getAttribute('data-ecran'), fond, graphite: [...new Set(graphite)].slice(0, 8), verts: [...new Set(verts)].slice(0, 8) };
@@ -59,6 +63,10 @@ const MESURE = () => {
 async function muter(pg) {
   if (MUT === 'fond') await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); if (m) m.style.setProperty('background-color', '#22262B', 'important'); });
   if (MUT === 'carte') await pg.evaluate(() => { const e = document.querySelector('.vrm-main .n-rangee, .vrm-main .n-groupe-carte > *'); if (e) e.style.setProperty('background-color', '#2E3339', 'important'); });
+  // (4 déc., CI) la touche ronde d'Aujourd'hui en graphite #383E45 (vu en CI) : N2 doit rester VERT (une touche n'est pas une surface)
+  if (MUT === 'touche') await pg.evaluate(() => { document.querySelectorAll('.vrm-main .n-action-ronde-disque, .vrm-main .vrm-agir-badge').forEach((e) => { e.style.setProperty('background-color', '#383E45', 'important'); if (e.classList.contains('vrm-agir-badge')) e.style.setProperty('min-width', '120px', 'important'); }); });
+  // une touche RONDE mais grande (une carte arrondie en pilule) reste une surface : la règle des touches ne l'excuse pas
+  if (MUT === 'pilule') await pg.evaluate(() => { const e = document.querySelector('.vrm-main .n-rangee, .vrm-main .n-groupe-carte > *'); if (e) { e.style.setProperty('background-color', '#2E3339', 'important'); e.style.setProperty('border-radius', '999px', 'important'); } });
   if (MUT === 'vert') await pg.evaluate(() => { const e = document.querySelector('.vrm-main [aria-pressed="true"], .vrm-main [aria-checked="true"], .vrm-main [aria-current="page"], .n-onglets [aria-current="page"]'); if (e) e.style.setProperty('background-color', '#5BD68F', 'important'); });
 }
 const juger = (r, t) => {
