@@ -63,7 +63,10 @@ const blanc = (m) => m.replace(/[^\n]/g, ' ');
 // Les commentaires ne jugent rien. En JS, seulement les commentaires SÛRS (comme audit-rouge-doublon).
 const sansCommentaires = (t, css) => css ? t.replace(/\/\*[\s\S]*?\*\//g, blanc)
   : t.replace(/\{\/\*[\s\S]*?\*\/\}/g, blanc).replace(/^[ \t]*(\/\/|\/\*|\*)[^\n]*/gm, blanc).replace(/(^|[;,{}()\s])\/\/ [^\n]*/g, (m, a) => a + blanc(m.slice(a.length)));
-const PERMIS_CAPITALES = /plaque|vrm-inv-champ/i;
+// (4 déc., Julien par le coordinateur : « tu appliques juste le nouveau design » — la maquette du « + » qu'il a validée, ses titres de
+// section en petites capitales grises, « NOUVEAU ») Permis en plus : les TITRES DE SECTION d'Aujourd'hui la nuit, et eux seuls
+// (sélecteur `[data-v2-ecran="aujourdhui"]` + une classe de titre). Partout ailleurs, la règle du 21 nov. tient.
+const PERMIS_CAPITALES = /plaque|vrm-inv-champ|\[data-v2-ecran="aujourdhui"\] :is\(\.n-groupe-titre-texte, \.n-carte-titre, \.n-tuiles-titre, \.n-heros-titre\)/i;
 
 function juger(depot = {}, { sousAudits = true } = {}) {
   const rouges = [];
