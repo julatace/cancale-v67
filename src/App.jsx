@@ -19248,6 +19248,13 @@ function voirAbonnement(setTab) {
   try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {}
   if (setTab) setTab('settings');
 }
+// (4 déc., A4) La phrase du bandeau de fin d'essai, dans la langue choisie (elle était écrite en français seulement).
+function texteRappelEssai(r) {
+  const quand = r.jours === 0 ? tr('abo.rappel.aujourdhui') : r.jours === 1 ? tr('abo.rappel.demain') : tr('abo.rappel.dans', { n: r.jours });
+  if (r.resilie) return tr('abo.rappel.resilie', { quand });
+  const fin = r.finLe ? tr('abo.rappel.le', { date: r.finLe }) : '';
+  return r.prix ? tr('abo.rappel.prix', { quand, fin, prix: r.prix }) : tr('abo.rappel.sansPrix', { quand, fin });
+}
 function BandeauAbonnement({ setTab }) {
   const [x, setX] = React.useState(() => abonnementPublie());
   const [ferme, setFerme] = React.useState(0);
@@ -19294,9 +19301,9 @@ function BandeauAbonnement({ setTab }) {
   if (vu || ferme) return null;
   return (
     <div data-bandeau-abonnement="essai" data-essai-jours={r.jours} data-seuil={r.seuil} role="status" className="vrm-bandeau-abo">
-      <span className="vrm-bandeau-abo-texte">{r.texte}</span>
-      <Natif.Bouton variante="texte" taille="compact" className="vrm-bandeau-abo-geste" onClick={() => voirAbonnement(setTab)}>Gérer</Natif.Bouton>
-      <button type="button" className="vrm-bandeau-abo-fermer" aria-label="Masquer pour aujourd'hui" onClick={() => { try { localStorage.setItem(cleRappelEssai(uid, r.seuil), jourParis()); } catch (_) {} setFerme(1); }}>
+      <span className="vrm-bandeau-abo-texte">{texteRappelEssai(r)}</span>
+      <Natif.Bouton variante="texte" taille="compact" className="vrm-bandeau-abo-geste" onClick={() => voirAbonnement(setTab)}>{tr('abo.rappel.gerer')}</Natif.Bouton>
+      <button type="button" className="vrm-bandeau-abo-fermer" aria-label={tr('abo.rappel.masquer')} onClick={() => { try { localStorage.setItem(cleRappelEssai(uid, r.seuil), jourParis()); } catch (_) {} setFerme(1); }}>
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m2.5 2.5 7 7m0-7-7 7"/></svg>
       </button>
     </div>

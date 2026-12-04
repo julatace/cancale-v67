@@ -162,6 +162,15 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         await ctx.close();
       });
     }
+    // (4 déc., A4) Le bandeau parle la langue choisie (Paramètres → Langue, `vrm_langue`) : il était écrit en français seulement.
+    await essaie('essai3 en', async () => {
+      const { ctx, pg } = await ouvrir(nav, { abo: ETATS.essai3, tab: 'dashboard', vue: 'reglages', largeur: 390 });
+      await pg.evaluate(() => { try { localStorage.setItem('vrm_langue', 'en'); } catch (_) {} }); await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(4500);
+      const p = await lirePage(pg);
+      const b = await pg.evaluate(() => { const x = document.querySelector('[data-bandeau-abonnement]'); return x ? { boutons: [...x.querySelectorAll('button')].map((y) => (y.innerText || '').trim() || y.getAttribute('aria-label')) } : null; });
+      dit(p.bandeau && /free trial/i.test(p.bandeau.t) && /in 3 days/.test(p.bandeau.t) && !/essai|Gérer/.test(p.bandeau.t) && b && b.boutons.includes('Manage') && b.boutons.includes('Hide for today'), '  en anglais : le bandeau, « Manage » et « Hide for today » traduits', JSON.stringify({ t: p.bandeau && p.bandeau.t, b }));
+      await ctx.close();
+    });
     await essaie('essai résilié', async () => {
       const { ctx, pg } = await ouvrir(nav, { abo: ETATS.essai1Resilie });
       const p = await lirePage(pg);

@@ -54,5 +54,15 @@ export default {
   "parametres.appExt.jamais": "date pas lue",
   "parametres.appExt.active": "Active",
   "parametres.appExt.pourquoi": "Pourquoi ?",
-  "parametres.appExt.pourquoi.texte": "Chaque navigateur où l’extension VRM tourne pour ce compte, sa version et sa dernière lecture. « Se déconnecter partout » ferme aussi l’extension."
+  "parametres.appExt.pourquoi.texte": "Chaque navigateur où l’extension VRM tourne pour ce compte, sa version et sa dernière lecture. « Se déconnecter partout » ferme aussi l’extension.",
+  // (4 déc., A4) le bandeau de fin d’essai (coque) : son texte, « Gérer », « Masquer pour aujourd’hui ».
+  "abo.rappel.aujourdhui": "aujourd’hui",
+  "abo.rappel.demain": "demain",
+  "abo.rappel.dans": "dans {n} jours",
+  "abo.rappel.le": " (le {date})",
+  "abo.rappel.resilie": "Ton essai gratuit se termine {quand}. Rien ne sera prélevé : tu l’as résilié.",
+  "abo.rappel.prix": "Ton essai gratuit se termine {quand}{fin} : ensuite {prix}, sauf si tu résilies avant.",
+  "abo.rappel.sansPrix": "Ton essai gratuit se termine {quand}{fin} : ensuite l’abonnement démarre, sauf si tu résilies avant.",
+  "abo.rappel.gerer": "Gérer",
+  "abo.rappel.masquer": "Masquer pour aujourd’hui",
 };

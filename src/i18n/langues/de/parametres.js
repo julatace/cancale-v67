@@ -54,5 +54,15 @@ export default {
   "parametres.appExt.jamais": "Datum nicht gelesen",
   "parametres.appExt.active": "Aktiv",
   "parametres.appExt.pourquoi": "Warum?",
-  "parametres.appExt.pourquoi.texte": "Jeder Browser, in dem die VRM-Erweiterung für dieses Konto läuft, mit Version und letzter Lesung. „Überall abmelden“ schließt auch die Erweiterung."
+  "parametres.appExt.pourquoi.texte": "Jeder Browser, in dem die VRM-Erweiterung für dieses Konto läuft, mit Version und letzter Lesung. „Überall abmelden“ schließt auch die Erweiterung.",
+  // (4 déc., A4) le bandeau de fin d’essai (coque) : son texte, « Gérer », « Masquer pour aujourd’hui ».
+  "abo.rappel.aujourdhui": "heute",
+  "abo.rappel.demain": "morgen",
+  "abo.rappel.dans": "in {n} Tagen",
+  "abo.rappel.le": " (am {date})",
+  "abo.rappel.resilie": "Deine kostenlose Testphase endet {quand}. Es wird nichts abgebucht: Du hast gekündigt.",
+  "abo.rappel.prix": "Deine kostenlose Testphase endet {quand}{fin}: danach {prix}, außer du kündigst vorher.",
+  "abo.rappel.sansPrix": "Deine kostenlose Testphase endet {quand}{fin}: danach beginnt das Abo, außer du kündigst vorher.",
+  "abo.rappel.gerer": "Verwalten",
+  "abo.rappel.masquer": "Für heute ausblenden",
 };

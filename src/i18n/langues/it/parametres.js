@@ -54,5 +54,15 @@ export default {
   "parametres.appExt.jamais": "data non letta",
   "parametres.appExt.active": "Attiva",
   "parametres.appExt.pourquoi": "Perché?",
-  "parametres.appExt.pourquoi.texte": "Ogni browser in cui l’estensione VRM funziona per questo account, la versione e l’ultima lettura. «Esci ovunque» chiude anche l’estensione."
+  "parametres.appExt.pourquoi.texte": "Ogni browser in cui l’estensione VRM funziona per questo account, la versione e l’ultima lettura. «Esci ovunque» chiude anche l’estensione.",
+  // (4 déc., A4) le bandeau de fin d’essai (coque) : son texte, « Gérer », « Masquer pour aujourd’hui ».
+  "abo.rappel.aujourdhui": "oggi",
+  "abo.rappel.demain": "domani",
+  "abo.rappel.dans": "tra {n} giorni",
+  "abo.rappel.le": " (il {date})",
+  "abo.rappel.resilie": "La tua prova gratuita finisce {quand}. Non verrà addebitato nulla: l’hai annullata.",
+  "abo.rappel.prix": "La tua prova gratuita finisce {quand}{fin}: poi {prix}, a meno che tu non annulli prima.",
+  "abo.rappel.sansPrix": "La tua prova gratuita finisce {quand}{fin}: poi parte l’abbonamento, a meno che tu non annulli prima.",
+  "abo.rappel.gerer": "Gestisci",
+  "abo.rappel.masquer": "Nascondi per oggi",
 };
