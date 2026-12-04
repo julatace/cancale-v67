@@ -96,6 +96,8 @@ async function cas(nav, { W, theme }) {
   const o = await ouvrir(nav, { W, theme });
   const { pg } = o;
   await pg.waitForSelector('[data-capte-arrivee]', { timeout: 15000 }).catch(() => {});
+  // L'écran de démarrage (#vrm-demarrage) s'efface après le premier rendu : la capture attend qu'il soit parti.
+  await pg.waitForFunction(() => { const d = document.getElementById('vrm-demarrage'); return !d || getComputedStyle(d).display === 'none' || getComputedStyle(d).visibility === 'hidden' || Number(getComputedStyle(d).opacity) === 0; }, null, { timeout: 15000 }).catch(() => {});
   await attendre(1500);
   await pg.screenshot({ path: path.join(SHOTS, `arrivee-${W}-${theme}.png`) });
   const m = await pg.evaluate(MESURE);
