@@ -17905,12 +17905,12 @@ async function detailsAchatScan(uid, tx) {
 const CLE_INDEX_ARRIVEE = 'vrm_arrivee_index';
 // ⟦→ ecrans/Comptabilite.jsx #208⟧
 const lireIndexArrivee = () => { try { const v = JSON.parse(localStorage.getItem(CLE_INDEX_ARRIVEE) || 'null'); return v && Array.isArray(v.l) ? v.l : []; } catch (_) { return []; } };
-function HoteRetrouver({ onAttendreSources, onChercher, onOuvert = null, onAbandonner = null }) {
+function HoteRetrouver({ onAttendreSources, onChercher, onOuvert = null, onAbandonner = null, onFerme = null }) {
   const [ouvert, setOuvert] = useState(false);
   const [code0, setCode0] = useState('');
   const [arrivee, setArrivee] = useState(false);   // (20 nov., lot arrivee-scan) le scanner de l'arrivée (achats seulement)
   const [depuis, setDepuis] = useState('');        // (24 nov., lot scanner-universel) d'où il est ouvert (entrée universelle ⇒ ouverture directe)
-  const ref = useRef({}); ref.current = { onAttendreSources, onChercher, onOuvert, onAbandonner };
+  const ref = useRef({}); ref.current = { onAttendreSources, onChercher, onOuvert, onAbandonner, onFerme };
   const attendre = React.useCallback(() => { try { if (ref.current.onAttendreSources) ref.current.onAttendreSources(); } catch (_) {} }, []);
   const chercher = React.useCallback((n) => { try { if (ref.current.onChercher) ref.current.onChercher(n); } catch (_) {} }, []);
   useEffect(() => {
@@ -17918,10 +17918,12 @@ function HoteRetrouver({ onAttendreSources, onChercher, onOuvert = null, onAband
     const o = (ev) => { const c = (ev && ev.detail && ev.detail.code) || ''; setArrivee(!!(ev && ev.detail && ev.detail.mode === 'arrivee')); setDepuis(String((ev && ev.detail && ev.detail.depuis) || '')); if (c && scannerRetrouverOuvert()) { try { window.dispatchEvent(new CustomEvent(EV_RETROUVER_CODE, { detail: { code: c } })); } catch (_) {} return; } setCode0(c); setOuvert(true); try { if (ref.current.onOuvert) ref.current.onOuvert(); } catch (_) {} if (!sourcePrincipalePresente()) attendre(); };
     window.addEventListener(EV_RETROUVER, o); return () => window.removeEventListener(EV_RETROUVER, o);
   }, [attendre]);
+  // Fermé APRÈS un résultat (la vente trouvée, « Chercher »…) : on reste sur Ventes, qui reprend sa place dans l'historique.
+  useEffect(() => { if (!ouvert) { try { if (ref.current.onFerme) ref.current.onFerme(); } catch (_) {} } }, [ouvert]);
   if (!ouvert) return null;
   const fermer = () => { setOuvert(false); setCode0(''); setArrivee(false); };
   // (4 déc., A4) Refermé SANS résultat (croix, Échap, « retour ») : la coque revient où il était (`onAbandonner`).
-  const abandonner = () => { fermer(); try { if (ref.current.onAbandonner) ref.current.onAbandonner(); } catch (_) {} };
+  const abandonner = () => { try { if (ref.current.onAbandonner) ref.current.onAbandonner(); } catch (_) {} fermer(); };
   // L'achat trouvé par SON n° de suivi : le scanner se ferme, l'écran d'arrivée de CET achat s'ouvre (`e.entree`, l'achat
   // tel que l'écran Achats le connaît : prix payé du reçu, et les opérations du retrait si le colis n'est pas noté retiré).
   const versArrivee = (e) => { let en = null; try { en = e && typeof e.entree === 'function' ? e.entree() : (e && e.entree && typeof e.entree === 'object' ? e.entree : null); } catch (_) { en = null; } if (!en) return; fermer(); setTimeout(() => { ouvrirAtelierArrivee([en], { scan: true }); }, 60); };
@@ -32173,15 +32175,16 @@ function AppCoeur() {
       try{ window.history.replaceState({ ...(window.history.state||{}), vrmTab:tab, vrmSub:platSub }, ''); }catch(_){}
       return;
     }
+    // (4 déc., A4) Le scanner ouvert depuis un écran sans colis passe la coque à Ventes DERRIÈRE lui (les colis y sont lus) :
+    // ce n'est pas un geste, rien n'est empilé tant qu'il est ouvert (sa feuille a son entrée). Refermé sans rien trouver, il
+    // ramène l'écran d'origine, sans rien empiler non plus, jusqu'à ce que cet écran soit posé (`retourScanRef`).
+    { const rs=retourScanRef.current; if(rs){ if(rs.fin && tab!=='ventes') retourScanRef.current=null; h.depuisRetour=false; return; } }
     if(h.depuisRetour){ h.depuisRetour=false; return; }
     // (24 nov., robot chaque-bouton, 2ᵉ passe) « Relier eBay » (Ventes · eBay) mène à Paramètres → Comptes eBay : la page
     // poussée a SON entrée, puis la section revenait à « reglages » en EMPILANT une entrée AU-DESSUS d'elle — le retour
     // retombait sur la page, qui ré-empilait : un piège, plus moyen de revenir à Ventes. Ce retour à la section n'est pas
     // un geste : rien n'est empilé (le minuteur d'un écran pas encore posé, lui, reste).
     if(h.silence){ h.silence=false; return; }
-    // (4 déc., A4) Le scanner ouvert depuis un écran sans colis passe la coque à Ventes DERRIÈRE lui (les colis y sont lus),
-    // puis, refermé sans rien trouver, la ramène : ni l'un ni l'autre n'est un geste — rien n'est empilé (`silenceJusqua`).
-    if(h.silenceJusqua && Date.now()<h.silenceJusqua) return;
     clearTimeout(h.minuteur);
     const pousser=()=>{
       // Une feuille vient d'être fermée : son entrée part (history.back, asynchrone).
@@ -36408,9 +36411,10 @@ function AppCoeur() {
             Ventes / Achats monté (les données y vivent), la coque y mène derrière le scanner, qui attend la lecture. */}
         {/* (4 déc., A4, robot chaque-bouton) Refermé SANS rien trouver (croix, Échap, « retour »), il ramène à l'écran d'où il a
             été ouvert : depuis Menu ou Paramètres, on restait sur Ventes (banc scanner-retour). */}
-        <HoteRetrouver onOuvert={()=>{ retourScanRef.current=null; }}
-          onAttendreSources={()=>{ if (sourcePrincipalePresente()) return; retourScanRef.current={ tab:tabCourant.current, sub:histoRef.current.sub }; histoRef.current.silenceJusqua=Date.now()+600; setPlatSub(null); setTab('ventes'); }}
-          onAbandonner={()=>{ const r=retourScanRef.current; retourScanRef.current=null; if(!r||r.tab==='ventes'||tabCourant.current!=='ventes') return; histoRef.current.silenceJusqua=Date.now()+600; subVoulue.current=r.sub; setTab(r.tab); }}
+        <HoteRetrouver onOuvert={()=>{ if(retourScanRef.current && !retourScanRef.current.fin) retourScanRef.current=null; }}
+          onAttendreSources={()=>{ if (sourcePrincipalePresente() || tabCourant.current==='ventes') return; retourScanRef.current={ tab:tabCourant.current, sub:histoRef.current.sub, fin:false }; setPlatSub(null); setTab('ventes'); }}
+          onFerme={()=>{ const r=retourScanRef.current; if(r && !r.fin) retourScanRef.current=null; }}
+          onAbandonner={()=>{ const r=retourScanRef.current; if(!r||r.fin) return; if(tabCourant.current!=='ventes'){ retourScanRef.current=null; return; } retourScanRef.current={ ...r, fin:true }; subVoulue.current=r.sub; setTab(r.tab); }}
           onChercher={(n)=>{ try{ window.dispatchEvent(new CustomEvent('vrm:fiche-article',{detail:String(n)})); }catch(_){} }}/>
         {rpOuvert && <React.Suspense fallback={null}>
           <RecherchePhoto C={C} Feuille={SheetShell} Bouton={Bouton} PhotoVinted={PhotoVinted}

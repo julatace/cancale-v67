@@ -5,7 +5,9 @@
 //  SANS rien scanner laissait sur Ventes. Ici, sur le vrai build (vendeur inventé, rien n'écrit) :
 //   S1 ouvert depuis l'écran E puis fermé par sa croix ⇒ on est de retour sur E ;
 //   S2 ouvert depuis E puis « retour » (geste du système) ⇒ on est sur E, le scanner fermé ;
-//   S3 ouvert depuis Ventes puis fermé ⇒ on reste sur Ventes (rien ne bouge quand rien n'a été changé).
+//   S3 ouvert depuis Ventes puis fermé ⇒ on reste sur Ventes (rien ne bouge quand rien n'a été changé) ;
+//   S4 Paramètres → Menu → Scanner → « retour » ⇒ Menu, scanner fermé ; « retour » encore ⇒ Paramètres (l'historique
+//      n'a gardé aucune entrée en trop ni en moins) ; puis Menu → Annonces → « retour » ⇒ Menu (la navigation empile toujours).
 //  VUES=tel,ordi   ECRANS=menu,settings   BANC_DIST=<dist d'avant> pour prouver le rouge.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -50,6 +52,19 @@ const ECRANS = String(process.env.ECRANS || 'menu,settings').split(',');
       if (o) { await pg.locator('[data-scan-r-fermer]:visible').first().click().catch(() => {}); await attendreFerme();
         const apres = await B.ecranMonte(pg); J.dit(vue, 'S3 ventes : fermé ⇒ on reste sur Ventes', apres === 'ventes', 'écran : ' + apres); }
       else J.dit(vue, 'S3 ventes : le scanner s\'ouvre', false);
+      // S4 — l'historique reste juste
+      await B.demarrer(pg, ICI, 'settings'); await pg.keyboard.press('Escape').catch(() => {});
+      await B.aller(pg, 'menu');
+      const o4 = await ouvrirScanner();
+      if (o4) {
+        await pg.goBack().catch(() => {}); await attendreFerme();
+        let e4 = await B.ecranMonte(pg); J.dit(vue, 'S4 Paramètres → Menu → Scanner → « retour » ⇒ Menu, scanner fermé', !(await ouvert()) && e4 === 'menu', 'écran : ' + e4);
+        await pg.goBack().catch(() => {}); await pg.waitForTimeout(1500);
+        e4 = await B.ecranMonte(pg); J.dit(vue, 'S4 « retour » encore ⇒ Paramètres', e4 === 'settings', 'écran : ' + e4);
+        await pg.goForward().catch(() => {}); await pg.waitForTimeout(1500);
+        await B.aller(pg, 'annonces'); await pg.goBack().catch(() => {}); await pg.waitForTimeout(1500);
+        e4 = await B.ecranMonte(pg); J.dit(vue, 'S4 puis Menu → Annonces → « retour » ⇒ Menu (la navigation empile toujours)', e4 === 'menu', 'écran : ' + e4);
+      } else J.dit(vue, 'S4 le scanner s\'ouvre depuis Menu', false);
       await ctx.close();
     }
   } catch (e) { J.dit('-', 'le banc a tourné jusqu\'au bout', false, e && e.stack); }
