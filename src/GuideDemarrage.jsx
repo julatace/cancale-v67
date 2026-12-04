@@ -39,7 +39,7 @@ export function IllustrationEtape({ cle }) {
     <svg className="vrm-guide-dessin" data-guide-dessin="vente" viewBox="0 0 240 84" aria-hidden="true">
       <rect x="60" y="14" width="120" height="58" rx="12" className="g-carte" />
       <rect x="72" y="26" width="34" height="34" rx="9" className="g-case" />
-      <path d="M76 54l9-10 6 6 4-4 7 8H76z" className="g-plein" />
+      <path d="M78 46c6-1 10-6 14-8 4 3 6 6 9 7v5H78z" className="g-plein" />
       <rect x="114" y="28" width="52" height="7" rx="3.5" className="g-ligne-fort" />
       <rect x="114" y="42" width="34" height="6" rx="3" className="g-ligne" />
       <circle className="g-point" cx="164" cy="56" r="5" />

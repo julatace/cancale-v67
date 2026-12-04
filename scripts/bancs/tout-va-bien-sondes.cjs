@@ -9,6 +9,7 @@ require('./_reglages-compat.cjs');   // Paramètres en catégories : la catégor
 //    A5 un site : compte à relire ⇒ le geste ; à jour ⇒ vert ; site pas lu ⇒ « — » ;
 //    A6 l'extension : en lecture ⇒ rien affirmé ; muette ⇒ « — » ; à jour ⇒ vert ; pas branchée ⇒ le geste ;
 //    A7 chaque rangée bloquée tient en 8 mots (sa phrase), en français, et porte un « Pourquoi ? ».
+//    (4 déc., R1) le point « va bien » : plein, neutre, ≥ 3:1, distinct du point d’un geste ; MUTATION_POINT=geste ⇒ rouge.
 //    À chaque passage (`--prouve` les force, BANC_SANS_MUTATIONS=1 les saute) : quatre mutations de la règle (un « pas su » rendu vert, un compte pas lu oublié, la borne
 //    des 24 h retirée, une réception pas lue rendue verte) ⇒ la partie A doit ROUGIR à chacune.
 //  Partie B — LA VRAIE APP (`dist`), une fausse base (projection `select=`), données INVENTÉES (dépôt public),
@@ -222,7 +223,12 @@ async function scenario(b, scen, largeur, sombre) {
   await pg.evaluate(() => { const b = document.querySelector('[data-tvb-ok-repli="ferme"] .n-rangee-corps') || document.querySelector('[data-tvb-ok-repli="ferme"]'); if (b) b.click(); }).catch(() => {});
   const fini = await pg.waitForFunction(() => { const l = [...document.querySelectorAll('[data-tvb-sonde]')]; return l.length >= 5 && l.every((x) => x.getAttribute('data-tvb-sonde-etat') !== 'lecture'); }, null, { timeout: 30000 }).then(() => true).catch(() => false);
   dit(fini, `${nom} : chaque sonde a répondu (aucune rangée « Je regarde… »)`);
-  const sondes = await pg.$$eval('[data-tvb-sonde]', (l) => l.map((x) => ({ cle: x.getAttribute('data-tvb-sonde'), etat: x.getAttribute('data-tvb-sonde-etat'), geste: x.getAttribute('data-tvb-sonde-geste'),
+  // (4 déc., R1 « noir partout ») MUTATION_POINT=geste : le point « va bien » peint comme celui du geste (l'encre) ⇒ « distinguable » doit rougir.
+  if (process.env.MUTATION_POINT === 'geste') await pg.evaluate(() => document.querySelectorAll('.vrm-tvb-sonde-point[data-ton="ok"]').forEach((p) => p.style.setProperty('background', getComputedStyle(document.querySelector('.n-rangee-titre') || document.body).color, 'important')));
+  const sondes = await pg.$$eval('[data-tvb-sonde]', (l) => l.map((x) => ({
+    // le fond EFFECTIF sous le point (premier fond opaque en remontant) et l'encre du titre (= le point d'un geste)
+    fondPoint: (() => { for (let e = x.querySelector('.vrm-tvb-sonde-point').parentElement; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; const a = /rgba\([^)]*,\s*([\d.]+)\)/.exec(c); if (c !== 'transparent' && !(a && Number(a[1]) < 0.9)) return c; } return 'rgb(0, 0, 0)'; })(),
+    encre: getComputedStyle(x.querySelector('.n-rangee-titre') || x).color, cle: x.getAttribute('data-tvb-sonde'), etat: x.getAttribute('data-tvb-sonde-etat'), geste: x.getAttribute('data-tvb-sonde-geste'),
     titre: (x.querySelector('.n-rangee-titre') || {}).textContent || '', sous: (x.querySelector('.n-rangee-sous-texte') || {}).textContent || '', valeur: (x.querySelector('.n-rangee-valeur') || {}).textContent || '',
     pourquoi: !!x.querySelector('[data-tvb-sonde-pourquoi]'), point: getComputedStyle(x.querySelector('.vrm-tvb-sonde-point')).backgroundColor })));
   const de = (c) => sondes.find((s) => s.cle === c) || {};
@@ -235,7 +241,14 @@ async function scenario(b, scen, largeur, sombre) {
   if (scen === 'vert') {
     const pasVerts = sondes.filter((s) => s.etat !== 'ok');
     dit(!pasVerts.length, `${nom} : tout tourne ⇒ chaque rangée est verte`, pasVerts.map((s) => `${s.cle}=${s.etat}:${s.sous}`).join(' | '));
-    dit(sondes.every((s) => vert(s.point)), `${nom} : le point de chaque rangée est VERT`, sondes.map((s) => s.point).join(' '));
+    // (4 déc., R1 « noir partout » : le vert ne dit que l'argent) « va bien » = un point PLEIN et NEUTRE, distinct du point d'un geste
+    // (l'encre du titre), lisible sur sa rangée (≥ 3:1, WCAG 1.4.11). Avant : « le point de chaque rangée est VERT ».
+    const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    const lum = (c) => { const [r, g, bb] = rgb(c); return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(bb); };
+    const rap = (a, b2) => { const x = lum(a), y = lum(b2); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    const plein = (c) => !/rgba\([^)]*,\s*0(\.0+)?\)/.test(c) && c !== 'transparent';
+    const mal = sondes.filter((s) => !(plein(s.point) && !vert(s.point) && rap(s.point, s.fondPoint) >= 3 && rgb(s.point).join() !== rgb(s.encre).join()));
+    dit(!mal.length, `${nom} : le point « va bien » de chaque rangée est plein, neutre (pas vert), lisible (≥ 3:1) et distinct du point d'un geste`, mal.map((s) => `${s.cle} point ${s.point} sur ${s.fondPoint} (${rap(s.point, s.fondPoint).toFixed(2)}) encre ${s.encre}`).join(' | '));
     dit(/Version \d+\.\d+/.test(de('extension').sous) && (/il y a|aujourd|à l’instant/.test(de('capture').sous) || (captureServieMs != null && jourParis(captureServieMs) !== jourParis(Date.now()) && Date.now() - captureServieMs < H && /hier \d{1,2} h \d{2}/.test(de('capture').sous))) && /Dernier reçu/.test(de('emails').sous), `${nom} : version de l’extension, dernière capture et dernier e-mail sont dits`, `${de('extension').sous} | ${de('capture').sous} | ${de('emails').sous}`);
     dit(resume === 'Tout va bien', `${nom} : « Tout va bien »`, resume);
   } else {

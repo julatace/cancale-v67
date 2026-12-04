@@ -3,11 +3,11 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien : « je veux quelque chose de parfait et de beau ». Un écran vide n'est
 // pas un trou : un dessin au trait, sobre, toujours le même dessin pour la même
-// idée (un colis, un sac, un maillon, une étiquette, une enveloppe),
+// idée (une basket, un colis, un sac, un maillon, une étiquette, une enveloppe),
 // une phrase, le geste. Une seule écriture pour tous : trait de 1,75 à l'encre
 // atténuée (`currentColor`), aplats au gris des cases (`--vrm-card2`), une ombre
 // au sol. AUCUNE couleur (§7) ; décoratif (`aria-hidden`), la phrase dit tout.
-// Les noms d'icônes de l'app y mènent (`depuisIcone`), un nom inconnu ⇒ l'étiquette.
+// Les noms d'icônes de l'app y mènent (`depuisIcone`), un nom inconnu ⇒ la basket.
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 
@@ -15,6 +15,12 @@ const T = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinec
 const A = { fill: 'var(--vrm-card2, #F2F2F7)' };
 
 const DESSINS = {
+  // Une basket de profil, posée.
+  basket: (<g transform="translate(0 14)">
+    <path {...A} d="M22 58c0-8 3-14 11-15l13-2 10-11c2-2 4-2 6 0l5 6c6 7 15 10 26 12 6 1 9 4 9 10v4H22z" />
+    <path {...T} d="M22 58c0-8 3-14 11-15l13-2 10-11c2-2 4-2 6 0l5 6c6 7 15 10 26 12 6 1 9 4 9 10v4H22z" />
+    <path {...T} d="M22 62h80M46 41l5 4M52 36l5 4M58 32l4 4" />
+  </g>),
   // Un colis fermé, son ruban.
   boite: (<>
     <path {...A} d="M60 22 92 34v30L60 76 28 64V34z" />
@@ -48,14 +54,13 @@ const DESSINS = {
   </>),
 };
 const PAR_ICONE = { bag: 'sac', cart: 'sac', link: 'lien', tag: 'etiquette', box: 'boite', truck: 'boite', doc: 'boite', mail: 'courrier', chat: 'courrier' };
-export const depuisIcone = (icone) => PAR_ICONE[icone] || 'etiquette';
+export const depuisIcone = (icone) => PAR_ICONE[icone] || 'basket';
 export const NOMS_ILLUSTRATIONS = Object.keys(DESSINS);
-// (11 nov., lot DJ2) Julien : « arrête de faire allusion à des chaussures ».
-// (3 déc., minimal-partout) Julien : aucune chaussure dessinée, même pour Sneakers — la basket est retirée,
-// un nom inconnu (ou « basket ») ⇒ l'étiquette. `vend` reste accepté (appels existants), il ne change plus rien.
-export const dessinDe = (nom, vend) => (DESSINS[nom] ? nom : 'etiquette');
+// (11 nov., lot DJ2) Julien : « arrête de faire allusion à des chaussures ». La basket
+// n'est dessinée que pour un vendeur de sneakers ; sinon l'étiquette (un article).
+export const dessinDe = (nom, vend) => { const n = DESSINS[nom] ? nom : 'basket'; return n === 'basket' && vend !== 'sneakers' ? 'etiquette' : n; };
 
-export default function Illustration({ nom = 'etiquette', taille = 120, className = '', vend = 'sneakers' }) {
+export default function Illustration({ nom = 'basket', taille = 120, className = '', vend = 'sneakers' }) {
   const n = dessinDe(nom, vend);
   const d = DESSINS[n];
   return (

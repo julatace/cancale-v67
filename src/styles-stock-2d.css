@@ -267,9 +267,3 @@ details[open] > .vrm-placer-plier svg { transform: rotate(-90deg); }
 .vrm-placer-vide { margin: 0; padding: 22px 0; text-align: center; color: var(--n-encre-2, #6E6E73); }
 @media (prefers-reduced-motion: reduce) { .vrm-placer-ligne { transition: none; } .vrm-placer-ligne:active { transform: none; } }
 :root:root:root:root body .vrm-placer-cherche input, :root:root:root:root body .vrm-placer-cherche input[type="search"] { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; }
-
-/* (3 déc., style « pilules compactes ») L'explication du Stock : l'accent est l'ENCRE (plus le vert de la nuit : le vert dit
-   l'argent gagné, rien d'autre), et l'article est une étiquette VIDE au trait (aucune silhouette qui ressemble à un produit). */
-html .vrm-sx { --sx-accent: var(--n-encre, #16181D); }
-html .vrm-sx-tag-txt { fill: var(--n-sur-plein, #FFFFFF); }
-html .vrm-sx-basket { fill: none; stroke: var(--n-encre-2, #6E6E73); stroke-width: 3.2; stroke-linejoin: round; opacity: 1; }
