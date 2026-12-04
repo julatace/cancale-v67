@@ -101,7 +101,7 @@
   let mesEtat = null;
   const mesVersPage = () => { const o = mesEtat; const fin = o && o.actif === true && Number(o.fin) > Date.now() ? Number(o.fin) : 0; try { window.postMessage({ __tag: 'CANCALE_VC_ORDRE', kind: 'mesure', fin }, location.origin); } catch (_) {} };
   try {
-    chrome.storage.local.get('vrmMesure', (x) => { void (chrome.runtime && chrome.runtime.lastError); mesEtat = (x && x.vrmMesure) || null; mesVersPage(); setTimeout(mesVersPage, 1500); setTimeout(mesVersPage, 6000); });
+    chrome.storage.local.get('vrmMesure', (x) => { void (chrome.runtime && chrome.runtime.lastError); mesEtat = (x && x.vrmMesure) || null; mesVersPage(); setTimeout(mesVersPage, 300); setTimeout(mesVersPage, 1500); setTimeout(mesVersPage, 6000); });
     chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch && ch.vrmMesure) { mesEtat = ch.vrmMesure.newValue || null; mesVersPage(); } });
   } catch (_) {}
   const importsEnAttente = new Map();

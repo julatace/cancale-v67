@@ -2336,8 +2336,8 @@
         p.then((res) => {
           try {
             const ct = res.headers && res.headers.get && res.headers.get('content-type');
+            if (mesFin) noteMesure(meth, url, res.status, ct, () => res.clone().text());   // 5.543 : « Mesurer les pages » (avant tout : rien ne l'empêche)
             noteVu(url, meth, res.status, ct);
-            if (mesFin) noteMesure(meth, url, res.status, ct, () => res.clone().text());   // 5.543 : « Mesurer les pages »
             if ((DE_VC(url) || DE_STREAM(url)) && /^(POST|PUT)$/i.test(String(meth))) noteEnvoi(url, meth, res.status, corpsEnvoye, ent);
             if (DE_STREAM(url) && res.status >= 200 && res.status < 300 && /json/i.test(String(ct || ''))) res.clone().text().then((t) => noteStream(url, meth, res.status, t)).catch(() => {});
             // 5.299 : une réponse d'ERREUR (401, 404, 500…) n'est ni une liste, ni un compte, ni un schéma.
@@ -2362,8 +2362,8 @@
           try {
             const url = this.__vcUrl || '';
             const ct = this.getResponseHeader && this.getResponseHeader('content-type');
-            noteVu(url, this.__vcMeth, this.status, ct);
             if (mesFin) noteMesure(this.__vcMeth, url, this.status, ct, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.543
+            noteVu(url, this.__vcMeth, this.status, ct);
             // 5.299 : une page qui demande `responseType = 'json'` était ignorée (rien n'était lu).
             let t = null;
             try { t = this.responseType === 'json' ? (this.response == null ? null : JSON.stringify(this.response)) : (this.responseType === '' || this.responseType === 'text') ? this.responseText : null; } catch (_) { t = null; }
