@@ -23,6 +23,7 @@
 // Téléphone : rangées de 72 (vignette, titre, « N° · taille · site · compte », prix ; dessous « mini · acheté »).
 // Ordinateur : un TABLEAU (Article · N° · Sites · Prix · Prix mini · Acheté · Bénéfice · En ligne depuis) ; une cellule
 // « — » se touche et ouvre SA saisie sur place. AUCUN bouton par rangée ; « à relier » est un état discret.
+import { ChoixCompte } from '../ChoixCompte.jsx';   // (4 déc., lot selecteur-comptes)
 import React from 'react';
 import { rangerActions } from '../menuActionsAnnonces.js';   // (1er déc., lot debutant-1) Actions en 6 entrées au plus
 import { PropositionLiaison } from './PropositionLiaison.jsx';   // (20 nov.) relier depuis la liste
@@ -469,8 +470,11 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
           <Puce className="n-ad-puce" onClick={() => setMenuTri(true)} attrs={{ 'data-ad-tri': tri, 'aria-haspopup': 'dialog' }}><span className="n-ad-puce-pilule">{Icon ? <Icon name="filter" size={15}/> : null}{tr('inv.tri.' + tri)}</span></Puce>
           {[['sansnum', liste.filter((a) => !a.numero).length], ['aconfirmer', liste.filter((a) => a.annonces.some((x) => x.etat === 'aconfirmer')).length]].filter(([c, k]) => k > 0 || puce === c)
             .map(([c, k]) => <Puce key={c} className="n-ad-puce" presse={puce === c} onClick={() => setPuce((p) => (p === c ? '' : c))} attrs={{ 'data-ad-puce': c, 'data-ad-puce-n': String(k) }}><span className="n-ad-puce-pilule">{tr('inv.puce.' + c)}<span className="n-ad-puce-n">{k}</span></span></Puce>)}
-          {groupesTous.length > 1 ? groupesTous.filter((g) => g.cle !== 'sans').map((g) => <Puce key={g.cle} className="n-ad-puce" presse={puce === 'compte:' + g.cle} attrs={{ 'data-ad-puce': 'compte:' + g.cle }}
-            onClick={() => setPuce((p) => (p === 'compte:' + g.cle ? '' : 'compte:' + g.cle))}><span className="n-ad-puce-pilule"><AvatarCompte pseudo={g.pseudo || g.compte} cle={g.cle} petit/>{g.pseudo || ('#' + g.compte)}</span></Puce>) : null}
+          {/* (4 déc., lot selecteur-comptes) Plus une pilule par compte : LE choix de compte (src/natif/ChoixCompte.jsx), groupé par site,
+              chaque compte une fois sous son pseudo, son nombre d'annonces à droite. La même valeur (`compte:{site}:{id}`). */}
+          {groupesTous.filter((g) => g.cle !== 'sans').length > 1 ? <ChoixCompte className="n-ad-puce-compte" court data-ad-puce-compte={puce.startsWith('compte:') ? puce.slice(7) : 'tous'}
+            comptes={groupesTous.filter((g) => g.cle !== 'sans').map((g) => ({ id: g.cle, site: g.site, nom: g.pseudo || ('#' + g.compte), n: g.articles.length }))}
+            valeur={puce.startsWith('compte:') ? puce.slice(7) : ''} onChange={(v) => setPuce(v ? 'compte:' + v : '')}/> : null}
         </div> : null}
         {(travail || aReglerTel) && !A && !ordinateur ? <div className="n-ad-maj" data-ad-maj={!travail ? 'aucun' : majLe === undefined ? 'lecture' : majLe == null ? 'passu' : 'lu'}>
           <span className="n-ad-maj-texte" data-copie-vide="" {...(attrsAttente(!!travail && majLe === undefined, 'valeur') || {})}>{travail ? depuisMaj(majLe, maintenantMaj) : ''}</span>

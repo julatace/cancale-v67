@@ -170,7 +170,7 @@ async function partieA(nav, viewport, tactile, sombre) {
 
 // ── B · les autres écrans : base inventée au volume (9 comptes Vinted) ──
 let base = null, repondre = null;
-const ECRANS = (process.env.ECRANS || 'ventes,achats,messages,annonces,stock').split(',');
+const ECRANS = (process.env.ECRANS || 'ventes,achats,messages,annonces,garage').split(',');
 async function partieB(nav, viewport, tactile, sombre) {
   if (!base) { const m = require(path.join(__dirname, '_base-volume.cjs')); base = m.fabriquer({ comptes: 9 }); repondre = m.repondre; }
   const w = viewport.width;
@@ -193,11 +193,13 @@ async function partieB(nav, viewport, tactile, sombre) {
         const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
         try {
           await pg.goto(`http://localhost:${PORT}/?tab=${ecran}`, { waitUntil: 'domcontentloaded' });
+          // Ventes : le filtre « Compte » est celui de la vue « Toutes » (À envoyer est la liste du jour, sans filtre).
+          if (ecran === 'ventes') { await pg.getByText(/^Toutes$/).first().click({ timeout: 30000 }).catch(() => {}); }
           // Le filtre « Compte » de l'écran : le bouton du choix de compte, ou le filtre du tableau de travail.
           const SEL = '[data-cc-bouton], [data-tt-ouvre="filtre:compte"]';
           const trouve = await pg.waitForFunction((s) => [...document.querySelectorAll(s)].some((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL, { timeout: 30000 }).then(() => true).catch(() => false);
           dit(trouve, `${nom} : un filtre de compte visible`);
-          if (!trouve) return;
+          if (!trouve) { await pg.screenshot({ path: path.join(CAPT, `sans-${ecran}-${w}.png`) }); return; }
           await pg.waitForTimeout(800);
           const b = await pg.evaluateHandle((s) => [...document.querySelectorAll(s)].find((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL);
           await b.asElement().click();
