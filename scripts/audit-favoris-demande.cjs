@@ -26,6 +26,9 @@
 //   B2  `messageDemande` : tapé (rien n'envoyé), puis « Envoyer » ⇒ la page crée la conversation : uuid, ancien n°, transaction ;
 //   B3  `offre` dans la conversation créée ⇒ l'offre faite et VUE — message + offre de bout en bout ;
 //   B4  une autre personne dans l'adresse ⇒ `identite`, rien tapé.
+//   B5  (5.523, Julien 4 déc. : « des fois ça marche, des fois ça marche pas ») le favori ouvre une CONVERSATION (`/inbox/{uuid}`,
+//       l'ancien n° relu par la page) ⇒ rendue telle quelle (la 5.501–5.521 rendait « conversation pas ouverte » : « Page Vinted
+//       pas reconnue »), puis un 2ᵉ favori sur la même page (deux uuid vus : plus de piste possible) ⇒ rendu lui aussi.
 //  Preuves (§6.1) : `--racine <arbre>` juge un autre arbre (le code d'avant : rouge) ; `--prouve` joue chaque mutation.
 //  Données inventées (le dépôt est public).
 // ════════════════════════════════════════════════════════════════════════════
@@ -57,6 +60,8 @@ const MUTATIONS = {
   // 5.523 — A4 : un message pas vu n'est plus suivi de l'offre qu'il annonce.
   'pas-vu-sans-offre': [`${EXT}/background.js`, "if (!op || (!conv && !route)) {", "if (true) {"],
   // 5.523 — A4 : l'offre faite après un message pas vu n'est plus notée pour la relecture.
+  // 5.523 — B5 : la garde `if (!conv)` perdue (5.501) : une conversation montrée redevient « pas ouverte ».
+  'conv-montree-pas-ouverte': [`${EXT}/vrm-formulaire.js`, '      if (!conv) {\n      const cand = uuidsVusDepuis(_depuisUuid);', '      if (true) {\n      const cand = uuidsVusDepuis(_depuisUuid);'],
   'pas-vu-offre-sans-envoi': [`${EXT}/background.js`, "if (!vu) { await noterEnvoi(); return rep('incertain', o.status, 'reponse_inconnue'); }", "if (!vu) { return rep('incertain', o.status, 'reponse_inconnue'); }"],
 };
 const argMut = (process.argv.find((a) => a.startsWith('--mutation=')) || '').slice(11);
@@ -173,6 +178,9 @@ async function partieA() {
 // ── B. Les vrais scripts de la page dans Chromium ───────────────────────────
 // Une page de DEMANDE au format d'aujourd'hui (formes seulement) : en-tête de l'article, « Faire une offre », composeur et « Envoyer ».
 // « Envoyer » : la page envoie `POST …/messaging/main/inquiries` (le message), passe sur `/inbox/{uuid}`, relit la conversation.
+// 5.523 (B5) : deux conversations DÉJÀ là (uuid → [uuid, ancien n°, personne, article, transaction]) : toucher le favori les montre.
+const UV1 = 'a1a1a1a1-0000-4000-8000-000000000001', UV2 = 'a1a1a1a1-0000-4000-8000-000000000002';
+const CONVS = { [UU]: [UU, 302, 201, 101, 5002], [UV1]: [UV1, 311, 211, 102, 5011], [UV2]: [UV2, 312, 212, 102, 5012] };
 const PAGE = () => `<!doctype html><html><head><meta charset="utf-8"><title>Vinted (banc)</title></head>
 <body><header>Vinted</header><main id="m"></main><script>
 (function () {
@@ -194,6 +202,10 @@ const PAGE = () => `<!doctype html><html><head><meta charset="utf-8"><title>Vint
     document.getElementById('f').onsubmit = async (e) => { e.preventDefault(); const t = ta.value;
       const r = await fetch('https://api.vinted.fr/messaging/main/inquiries', { method: 'POST', body: JSON.stringify({ item_ids: ['101'], receiver_id: new URLSearchParams(location.search).get('offering_id'), message: t }) });
       const j = await r.json(); sessionStorage.setItem('bancMsg', t); history.pushState({}, '', '/inbox/' + j.conversation_id); conv(j.conversation_id); };
+  } else if ((x = /^\\/items\\/102\\/want_it\\/new$/.exec(p))) {
+    // 5.523 (B5) : la conversation existe déjà : Vinted la MONTRE (son uuid dans l'adresse), sans composeur de demande.
+    const u = new URLSearchParams(location.search).get('offering_id') === '212' ? '${UV2}' : '${UV1}';
+    history.replaceState({}, '', '/inbox/' + u); conv(u);
   } else if ((x = /^\\/inbox\\/([0-9a-f-]{36})$/.exec(p))) conv(x[1]);
 })();
 </script></body></html>`;
@@ -212,7 +224,7 @@ async function partieB() {
       const rq = r.request(), u = new URL(rq.url()); const json = (s, b2) => r.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(b2) });
       if (rq.method() !== 'GET') ecr.push(rq.method() + ' ' + u.pathname + ' ' + (rq.postData() || ''));
       if (/\/messaging\/main\/inquiries$/.test(u.pathname)) return json(201, { conversation_id: UU, transaction_id: 5002, inquiry_id: 9 });
-      if (/^\/messaging\/main\/conversations\//.test(u.pathname)) return json(200, { conversation: { id: UU, core_id_deprecated: 302, opposite_users: [{ id: 201, login: 'p' }], data: { items: [{ id: 101 }] }, transaction_id: 5002, messages: [] } });
+      if (/^\/messaging\/main\/conversations\//.test(u.pathname)) { const k = CONVS[u.pathname.split('/').pop()] || [UU, 302, 201, 101, 5002]; return json(200, { conversation: { id: k[0], core_id_deprecated: k[1], opposite_users: [{ id: k[2], login: 'p' }], data: { items: [{ id: k[3] }] }, transaction_id: k[4], messages: [] } }); }
       if (/\/offers$/.test(u.pathname)) return json(200, { code: 0 });
       if (/seller_options/.test(u.pathname)) return json(200, { code: 0 });
       return r.fulfill({ status: 200, contentType: 'text/html', body: PAGE() });
@@ -248,6 +260,17 @@ async function partieB() {
       const r = await etape(pg, 'messageDemande', { itemId: '101', receiverId: '201', texte: TXT, favori: true, humain: true, taper: true });
       const val = await pg.$eval('textarea', (x) => x.value).catch(() => '');
       dit(r.ok === false && r.code === 'identite' && val === '' && ecr.length === 0, 'B4 `identite`, rien tapé, rien envoyé', JSON.stringify({ r, val }));
+      await ctx.close(); }
+    console.log('\nB5. Le favori ouvre une CONVERSATION déjà là (/inbox/{uuid}), puis un 2ᵉ favori du même article sur la même page');
+    { const { ctx, pg } = await ouvrir('/items/102/want_it/new?offering_id=211');
+      const r1 = await etape(pg, 'favoriOuvrir', { itemId: '102', receiverId: '211', direct: true });
+      dit(r1.ok === true && r1.conv === '311' && r1.route === UV1 && !r1.manque, 'B5 la conversation montrée (ancien n° relu par la page) est RENDUE — jamais « pas ouverte » (« Page Vinted pas reconnue »)', JSON.stringify(Object.assign({}, r1, { rep: undefined })).slice(0, 300));
+      // Le 2ᵉ favori : même article, autre personne, dans le MÊME document (la page a vu deux uuid : aucune piste possible).
+      await pg.evaluate((u) => { history.pushState({}, '', '/items/102/want_it/new?offering_id=212'); history.replaceState({}, '', '/inbox/' + u); }, UV2);
+      await pg.evaluate((u) => fetch('https://www.vinted.fr/messaging/main/conversations/' + u), UV2);
+      await pg.waitForTimeout(300);
+      const r2 = await etape(pg, 'favoriOuvrir', { itemId: '102', receiverId: '212', direct: true });
+      dit(r2.ok === true && r2.conv === '312' && r2.route === UV2 && !r2.manque, 'B5 le 2ᵉ favori du même article (deux uuid vus) : SA conversation rendue', JSON.stringify(Object.assign({}, r2, { rep: undefined })).slice(0, 300));
       await ctx.close(); }
   } finally { await b.close(); }
 }

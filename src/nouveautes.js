@@ -30,9 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
-  // (4 déc., lot correctifs-favoris, ext. 5.523) page de la demande : {prix_offre} et {remise} remplis ; une offre qui ne suit
-  // pas le message est dite (« fais-la à la main ») ; un envoi « à vérifier » est relu seul (audit-favoris-demande).
-  { id: 'favoris-demande-correctifs', date: '2026-12-04', titre: 'Favoris : offre et message, toujours dits', phrase: 'Extension 5.523.0 : une offre manquée est dite, jamais cachée.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot correctifs-favoris, ext. 5.523) la conversation montrée par la page n'est plus « Page Vinted pas reconnue »
+  // (garde perdue en 5.501) ; {prix_offre} et {remise} remplis ; une offre qui ne suit pas le message est dite ; « à vérifier » relu.
+  { id: 'favoris-demande-correctifs', date: '2026-12-04', titre: 'Favoris : l’offre et le message partent', phrase: 'Extension 5.523.0 : la conversation ouverte ne bloque plus l’envoi.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (4 déc., lot audit-premium v2) src/natif/premium-ecrans.css : Ventes, Achats, Argent, Messages et la fiche N° dans le style
   // approuvé pour Aujourd'hui — page noire la nuit, grandes cartes cerclées, rangées en pilules, gros chiffres. Rien d'autre ne change.
   { id: 'premium-ecrans', date: '2026-12-04', titre: 'Ventes, Achats, Argent : plus soignés', phrase: 'Grandes cartes, rangées en pilules, chiffres plus lisibles.', tab: 'ventes', pour: 'tous', mode: 'tous' },
