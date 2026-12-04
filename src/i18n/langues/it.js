@@ -1,4 +1,5 @@
 // ITALIANO — traduzione di fr.js (la fonte). Stesse chiavi, stesse {variabili}.
+import ecran_achats_vitrine from './it/achatsVitrine.js';   // (4 déc., chantier A2) la vitrine d'Achats
 import ecran_achats_outils_aox from './it/achatsOutils.js';   // (4 déc., audit-site-2) les outils d'Achats
 import ecran_fiche_textes from './it/ficheTextes.js';   // (4 déc., audit-site-2) la fiche, textes restés en dur
 import ecran_studio_photo from './it/studioPhoto.js';   // (4 déc., audit-site-2) le studio photo
@@ -190,6 +191,7 @@ import ecran_baisse_prop from './it/baisseProp.js';   // (1er déc., lot baisse-
 import ecran_avis_recus from './it/avisRecus.js';   // (1er déc., lot avis-recus)
 import ecran_parite_app from './it/parite.js';   // (4 déc.) Leboncoin et Vestiaire comme Vinted
 export default {
+  ...ecran_achats_vitrine,
   ...ecran_achats_outils_aox,
   ...ecran_fiche_textes,
   ...ecran_studio_photo,

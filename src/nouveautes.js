@@ -42,6 +42,8 @@ export const NOUVEAUTES = Object.freeze([
   // (4 déc., lot audit-site-3) Julien : « J'avais demandé d'arrêter les pop-up de merde comme ça. » La feuille « Depuis ta
   // dernière visite » ne s'ouvre plus seule ; aucune feuille ne s'ouvre à l'arrivée sur un écran (banc sans-feuille-seule).
   { id: 'sans-feuille-seule', date: '2026-12-04', titre: 'Plus aucune fenêtre qui s’ouvre seule', phrase: 'Les nouveautés restent à leur place, dans chaque écran.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (4 déc., audit-site-2) Achats en photos : le mois, les pastilles, les colis à retirer et leurs codes en haut.
+  { id: 'achats-vitrine', date: '2026-12-04', titre: 'Achats en photos, codes de retrait en haut', phrase: 'Le mois, les colis à retirer, puis tes paires en grille.', titreArt: 'Achats en photos, codes de retrait en haut', phraseArt: 'Le mois, les colis à retirer, puis tes articles en grille.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (4 déc., chantier suivi-mr-acheteur) Mondial Relay se lit avec le code postal de l'ACHETEUR (e-mail de vente, sinon facture) :
   // les ventes parties ne restent plus « à imprimer » (api/_lib/depart-colis.js ; audit audit-mr-cp-acheteur).
   { id: 'mr-cp-acheteur', date: '2026-12-04', titre: 'Colis Mondial Relay suivis sans Vinted', phrase: 'Une vente partie ne reste plus à imprimer.', tab: 'ventes', pour: 'tous', mode: 'tous' },

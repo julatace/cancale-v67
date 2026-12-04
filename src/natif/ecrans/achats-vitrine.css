@@ -1,0 +1,131 @@
+/* ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   LA VITRINE D'ACHATS (4 déc., chantier A2 — Julien : « Le c est bien »). src/natif/ecrans/AchatsVitrine.jsx.
+   La nuit : le GRIS DE MA JOURNÉE, pas de noir — page #22262B, carte #2E3339, carte-2 #383E45, bordure #474E56, texte #F4F4F5,
+   secondaire #A3A8B0. Aucun vert (il ne dit que l'argent gagné), aucun orange, violet ni bleu vif ; aucun titre en majuscules.
+   Le jour : les jetons du natif (rien de nouveau). Les feuilles (le comptoir des codes) et la barre du bas gardent leur style.
+   L'écran Achats sortait de la passe premium en NOIR (src/natif/premium-ecrans.css §1) : ici, plus précis, il reprend le gris —
+   seulement l'écran (`.vrm-main[data-ecran="achats"]`), jamais la barre d'onglets (sa sœur suivante, règle intouchée).
+   ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+html[data-theme="dark"] .vrm-main[data-ecran="achats"][data-ecran] {
+  --n-fond: #22262B; --n-carte: #2E3339; --n-carte-2: #383E45; --n-bord: #474E56; --n-trait: #474E56;
+  --n-encre: #F4F4F5; --n-texte: #F4F4F5; --n-encre-2: #A3A8B0; --n-encre-3: #A3A8B0;
+  --n-accent: #F4F4F5; --n-plein: #F4F4F5; --n-sur-plein: #22262B; --n-teinte: rgb(244 244 245 / .10);
+  --pr-surface: #2E3339; --pr-filet: 0 0 0 1px #474E56; --pr-ombre: none;
+  --sv-verre: #2E3339; --sv-verre-2: #2E3339; --sv-porcelaine: #2E3339; --sv-porcelaine-2: #2E3339; --sb-porcelaine: #2E3339; --sb-porcelaine-2: #2E3339;
+  /* la barre du haut collante à l'ordinateur (design-v2.css, `--sv-haut`) et les fonds d'hier : le même gris, jamais une bande noire */
+  --sv-haut: #22262B; --sv-milieu: #22262B; --sv-bas: #22262B; --sv-colle: #22262B; --vrm-bg: #22262B; --ap-fond: #22262B; --d-fond: #22262B; --sb-haut: #22262B;
+  --ap-carte: #2E3339; --ap-carte-2: #383E45; --vrm-surface: #2E3339;
+  background-color: #22262B;
+}
+
+/* La passe premium pose la page NOIRE en `!important` dans la couche `vrm-vintex` (premium-ecrans.css §6) : une règle hors couche
+   ne la bat pas. Ici, dans la MÊME couche, un attribut de plus : la page d'Achats reprend le gris. */
+@layer vrm-vintex {
+  html:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-app-shell > .vrm-main[data-ecran="achats"][data-ecran] { background-color: #22262B !important; background-image: none !important; }
+  /* Les champs et boutons d'hier reçoivent fond et anneau en `!important` dans cette couche : la vitrine reprend les siens. */
+  html:root:root:root:root:root:root:root body .achv .achv-cherche input { background: transparent !important; box-shadow: none !important; border: 0 !important; outline: none !important; }
+  html:root:root:root:root:root:root:root body .achv :is(.achv-rangee-retire, .achv-verif, .achv-pastille, .achv-tuile-btn, .achv-plus, .achv-tableau) { box-shadow: none !important; outline: none; }
+  html:root:root:root:root:root:root:root body .achv .achv-rangee-retire { border: 1px solid var(--achv-bord) !important; background: var(--achv-carte-2) !important; color: var(--achv-texte) !important; }
+  html:root:root:root:root:root:root:root body .achv .achv-rangee-ouvrir { border: 0 !important; background: none !important; box-shadow: none !important; min-height: 0 !important; padding: 0 !important; color: inherit !important; }
+  html:root:root:root:root:root:root:root body .achv :is(.achv-rangee-retire, .achv-verif, .achv-pastille, .achv-tuile-btn, .achv-plus, .achv-tableau):focus-visible { outline: 2px solid var(--achv-texte) !important; outline-offset: 2px !important; }
+}
+
+.achv {
+  --achv-page: var(--n-fond); --achv-carte: var(--n-carte); --achv-carte-2: var(--n-carte-2); --achv-bord: var(--n-bord, var(--n-trait));
+  --achv-texte: var(--n-encre); --achv-doux: var(--n-encre-2); --achv-plein: var(--n-encre); --achv-sur-plein: var(--n-carte);
+  display: flex; flex-direction: column; gap: 14px; padding: 0 var(--n-marge, 16px) 24px; box-sizing: border-box; color: var(--achv-texte);
+}
+html[data-theme="dark"] .achv {
+  --achv-page: #22262B; --achv-carte: #2E3339; --achv-carte-2: #383E45; --achv-bord: #474E56; --achv-texte: #F4F4F5; --achv-doux: #A3A8B0;
+  --achv-plein: #F4F4F5; --achv-sur-plein: #22262B;
+}
+
+/* 1. le mois */
+.achv-mois { margin: -4px 0 0; font-size: 15px; line-height: 1.35; color: var(--achv-doux); }
+.achv-mois b { color: var(--achv-texte); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* 2. les pastilles (et, à l'ordinateur, recherche + tri à droite) */
+.achv-barre { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.achv-pastilles { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 auto; min-width: 0; }
+.achv-pastilles-vide { flex: 1 1 auto; }
+.achv .achv-pastille {
+  appearance: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid var(--achv-bord); background: var(--achv-carte); color: var(--achv-texte); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer;
+}
+.achv .achv-pastille b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.achv .achv-pastille[aria-pressed="true"] { background: var(--achv-plein); color: var(--achv-sur-plein); border-color: var(--achv-plein); }
+.achv .achv-pastille:focus-visible, .achv .achv-tuile-btn:focus-visible, .achv .achv-verif:focus-visible, .achv .achv-plus:focus-visible, .achv .achv-tableau:focus-visible { outline: 2px solid var(--achv-texte); outline-offset: 2px; }
+
+.achv-outils { display: flex; gap: 8px; align-items: center; }
+.achv-ordi .achv-outils { flex: 0 1 460px; }
+.achv-cherche { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--achv-carte); border: 1px solid var(--achv-bord); color: var(--achv-doux); box-sizing: border-box; min-width: 0; }
+.achv-cherche input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--achv-texte); font: inherit; font-size: 15px; outline: none; }
+.achv-cherche:focus-within { border-color: var(--achv-texte); }
+.achv-tri select { min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--achv-bord); background: var(--achv-carte); color: var(--achv-texte); font: inherit; font-size: 14px; }
+.achv-tri select:focus-visible { outline: 2px solid var(--achv-texte); outline-offset: 2px; }
+.achv-lu-seul { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* 3. à retirer : une RANGÉE par colis compté (4 déc., Julien : « en longueur, avec le QR, comme dans Toutes ») — photo, titre et
+   prix, point et heure, le code en gros, le QR fourni (jamais fabriqué). Toute la rangée ouvre le comptoir des codes. */
+.achv-rangees { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.achv-rangee { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; grid-template-areas: "photo corps qr" "photo code qr" "photo retire qr";
+  column-gap: 12px; row-gap: 4px; align-items: center; padding: 10px; border-radius: 16px; border: 1px solid var(--achv-bord); background: var(--achv-carte); color: var(--achv-texte); min-height: 76px; box-sizing: border-box; }
+.achv-ordi .achv-rangee { grid-template-columns: 64px minmax(0, 1fr) auto auto auto; grid-template-areas: "photo corps code qr retire"; column-gap: 18px; padding: 10px 14px; }
+.achv-rangee-photo { grid-area: photo; width: 56px; height: 56px; border-radius: 10px; overflow: hidden; background: var(--achv-carte-2); align-self: center; display: grid; place-items: center; }
+.achv-ordi .achv-rangee-photo { width: 64px; height: 64px; }
+.achv-rangee-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.achv-rangee-corps { grid-area: corps; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.achv-rangee-titre { display: flex; gap: 10px; justify-content: space-between; align-items: baseline; font-size: 15px; font-weight: 600; min-width: 0; }
+.achv-rangee-titre b { font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+/* Le titre est LE bouton de la rangée, étiré sur toute la carte (::after) ; « Retiré » passe au-dessus. */
+.achv .achv-rangee-ouvrir { appearance: none; display: flex; align-items: baseline; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.achv .achv-rangee-ouvrir > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.achv .achv-rangee-ouvrir::after { content: ""; position: absolute; inset: 0; border-radius: 16px; }
+.achv .achv-rangee-ouvrir:focus-visible { outline: none; }
+.achv .achv-rangee-ouvrir:focus-visible::after { outline: 2px solid var(--achv-texte); outline-offset: 2px; }
+.achv-rangee-num { flex: 0 0 auto; font-variant-numeric: tabular-nums; color: var(--achv-doux); font-weight: 700; }
+.achv-rangee-lieu { font-size: 13px; color: var(--achv-doux); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* La date limite : l'information principale, sur SA ligne, jamais coupée (le nom du relais, au-dessus, peut l'être). */
+.achv-rangee-date { font-size: 13px; font-weight: 600; color: var(--achv-texte); white-space: normal; overflow-wrap: anywhere; }
+.achv-rangee-code { grid-area: code; display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.achv-rangee-code b { font-size: 24px; line-height: 1.1; font-weight: 800; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.achv-ordi .achv-rangee-code b { font-size: 28px; }
+.achv-rangee-code em { font-style: normal; font-size: 13px; color: var(--achv-doux); }
+.achv-rangee-qr { grid-area: qr; width: 64px; height: 64px; padding: 4px; border-radius: 8px; background: #FFFFFF; box-sizing: border-box; align-self: center; }
+.achv-ordi .achv-rangee-qr { width: 72px; height: 72px; }
+.achv-rangee-qr img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.achv .achv-rangee-retire { grid-area: retire; position: relative; z-index: 1; justify-self: start; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px;
+  border: 1px solid var(--achv-bord); background: var(--achv-carte-2); color: var(--achv-texte); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.achv .achv-rangee-retire:focus-visible { outline: 2px solid var(--achv-texte); outline-offset: 2px; }
+.achv .achv-verif { appearance: none; align-self: flex-start; min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--achv-doux); font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* 4. la grille : 2 colonnes au téléphone, 5 à l'ordinateur */
+.achv-grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.achv-ordi .achv-grille { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+.achv-tuile { min-width: 0; }
+.achv .achv-tuile-btn { appearance: none; display: flex; flex-direction: column; width: 100%; padding: 0; border: 1px solid var(--achv-bord); border-radius: 16px; overflow: hidden; background: var(--achv-carte); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.achv-tuile-photo { position: relative; display: block; aspect-ratio: 1; background: var(--achv-carte-2); overflow: hidden; }
+.achv-tuile-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.achv-tuile-vide { display: block; width: 100%; height: 100%; }
+.achv-tuile-code { position: absolute; left: 8px; top: 8px; padding: 4px 8px; border-radius: 8px; background: rgb(34 38 43 / .88); color: #F4F4F5; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.achv-tuile-texte { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 12px; min-width: 0; }
+.achv-tuile-titre { font-size: 14px; font-weight: 600; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.achv-tuile-pied { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.achv-tuile-etat { font-size: 13px; color: var(--achv-doux); min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.achv-tuile-prix { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+
+.achv-vide { margin: 8px 0; color: var(--achv-doux); font-size: 15px; }
+.achv .achv-plus, .achv .achv-tableau { appearance: none; align-self: center; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--achv-bord); background: var(--achv-carte); color: var(--achv-texte); font: inherit; font-size: 15px; cursor: pointer; }
+.achv .achv-tableau { border: 0; background: transparent; color: var(--achv-doux); text-decoration: underline; text-underline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) { .achv .achv-tuile-btn, .achv .achv-pastille { transition: transform .12s ease; } .achv .achv-tuile-btn:active, .achv .achv-pastille:active { transform: scale(.98); } }
+
+/* Finitions vues au banc (390 px) : le champ garde le fond de sa pilule, « Codes » sans l'anneau des boutons d'hier, les pastilles
+   à la ligne au téléphone si elles ne tiennent pas, le tri ne mange pas la recherche. */
+.achv .achv-cherche input { background: transparent !important; box-shadow: none !important; border: 0 !important; min-height: 40px; padding: 0; border-radius: 0; }
+.achv .achv-rangee-retire, .achv .achv-pastille, .achv .achv-tuile-btn, .achv .achv-plus, .achv .achv-tableau { box-shadow: none; }
+/* (4 déc. soir, revue des captures) Au téléphone rien ne sort de l'écran sans qu'on le voie : les pastilles, plus serrées, passent
+   à la ligne si elles ne tiennent pas (plus de défilement caché). */
+.achv:not(.achv-ordi) .achv-pastilles { flex-wrap: wrap; gap: 6px; }
+.achv:not(.achv-ordi) .achv-pastille { padding: 0 12px; font-size: 14px; gap: 6px; }
+.achv .achv-pastille { flex: 0 0 auto; }
+.achv-tri select { max-width: 46vw; }
