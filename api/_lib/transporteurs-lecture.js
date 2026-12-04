@@ -558,7 +558,9 @@ async function lireBaseDeparts() {
     lireTout('app_data?id=eq.vc_ventes&select=ventes:data->ventes'),
     // (16 nov.) + le transporteur NOMMÉ par l'e-mail ou l'étiquette (Mondial Relay ne se reconnaît pas à son n°).
     // (30 nov., « ventes à imprimer juste ») + le n° lu sur SON étiquette (`suiviPdf`) : l'e-mail n'en porte souvent aucun.
-    lireTout('app_data?id=like.email_bord_*&select=suivi:meta->>suivi,suiviPdf:meta->>suiviPdf,transaction:meta->>transaction,receivedAt:meta->>receivedAt,transporteur:meta->>transporteur,transporteurPdf:meta->>transporteurPdf'),
+    // (4 déc.) + `id` : en SQL LIKE le `_` vaut n'importe quel caractère, `email_bord_*` attrape AUSSI `email_bordretour_*`
+    // (relu juste en dessous comme retour) : le même n° sous deux clés devenait « ambigu », le retour n'était jamais lu.
+    lireTout('app_data?id=like.email_bord_*&select=id,suivi:meta->>suivi,suiviPdf:meta->>suiviPdf,transaction:meta->>transaction,receivedAt:meta->>receivedAt,transporteur:meta->>transporteur,transporteurPdf:meta->>transporteurPdf'),
     lireTout('app_data?id=like.email_bordretour_*&select=suivi:meta->>suivi,transaction:meta->>transaction,receivedAt:meta->>receivedAt,transporteurPdf:meta->>transporteurPdf'),
     lireTout(REQ_RELUS),
   ]);
@@ -567,7 +569,8 @@ async function lireBaseDeparts() {
   // relue SANS e-mail devient le sortant de SA transaction. Lecture ratée ⇒ aucune de ces ventes ajoutée (rien d'autre ne change).
   let labels = null;
   try { const l = await lireTout(REQ_LABELS_DEPART); labels = Array.isArray(l) ? l : null; } catch (_) { labels = null; }
-  const bords = avecRelus(bordsLus, relus);
+  // Un bordereau de RETOUR n'est pas un bordereau de vente : il reste lu (une fois) par `retours`.
+  const bords = avecRelus(bordsLus.filter((b) => !String((b && b.id) || '').startsWith('email_bordretour_')), relus);
   const departs = D.departsParSuivi(rows) || new Map();
   const vcVentes = vc[0] && vc[0].ventes && typeof vc[0].ventes === 'object' ? vc[0].ventes : {};
   const relue = ligneRelueDe(relus);
