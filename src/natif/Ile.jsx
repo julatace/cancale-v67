@@ -20,7 +20,7 @@ import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Glyphe } from './icones.jsx';
-import { abonnerIle, retirerIle, noterMontree, poserRessortIle } from './ile.js';
+import { abonnerIle, retirerIle, noterMontree, poserRessortIle, ileBloquee } from './ile.js';
 const RE_PHOTO_DUO = /^(https:\/\/[^\s"'<>]{8,600}|\/exemple\/[a-z0-9-]{3,80}\.webp|data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]{20,})$/i;
 import './ile.css';
 
@@ -103,7 +103,8 @@ export function Ile() {
     const t = setInterval(f, 600);
     return () => clearInterval(t);
   }, [attente]);
-  const choisie = file.find((x) => x.montree) || file.find((x) => !x.attendre || !estCouvert) || null;
+  // (4 déc.) Une grande feuille de pop-up ouverte (`bloquerIle`) : aucune île ne s'ouvre, elles gardent leur place.
+  const choisie = file.find((x) => x.montree) || (ileBloquee() ? null : file.find((x) => !x.attendre || !estCouvert)) || null;
   const e = choisie;
   const id = e ? e.id : 0;
   const ref = React.useRef({}); ref.current = { e, phase };

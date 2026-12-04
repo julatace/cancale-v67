@@ -73,3 +73,30 @@
 }
 @keyframes vrm-arr-fondu { from { opacity: 0; transform: translate3d(0, 8px, 0) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes vrm-arr-coche { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+
+/* ── (4 déc., Julien : « je veux que les pop-up nouveaux, les anciens sont nuls ») LA FEUILLE EN ÎLE NOIRE ────────────────────
+   La feuille « Depuis ta dernière visite » prend la matière de l'île (src/natif/ile.css) : noir #000 jour comme nuit, cartes
+   #1C1C1E, texte blanc, petite ligne grise, miniature ronde #2C2C30 ; le vert #5BD68F seulement pour l'argent d'une vente.
+   « Tout vu » est la pilule de l'île (blanc à 14 %), jamais un contour. Hors couche et ciblée : rien d'autre ne change. */
+.vrm-arr-feuille, :root[data-theme="dark"] .vrm-arr-feuille {
+  --cc-carte: #1C1C1E; --cc-carte-feuille: #1C1C1E; --cc-texte: #FFFFFF; --cc-doux: rgb(255 255 255 / .6); --cc-tuile: #2C2C30; --cc-tuile-encre: #FFFFFF;
+  --cc-vert: #5BD68F; --cc-appui: #2C2C30; --cc-croix: #2C2C30; --cc-ombre: none;
+}
+html body .n-feuille.vrm-arr-feuille { background: #000 !important; background-image: none !important; color: #fff !important; color-scheme: dark;
+  box-shadow: 0 24px 60px -18px rgb(0 0 0 / .7), 0 0 0 .5px rgb(255 255 255 / .08) !important; border: 0 !important; }
+html body .n-feuille.vrm-arr-feuille :is(.n-feuille-tete, .n-feuille-pied, .n-feuille-corps) { background: transparent !important; border-color: rgb(255 255 255 / .08) !important; box-shadow: none !important; }
+html body .n-feuille.vrm-arr-feuille .n-feuille-titre { color: #fff !important; }
+html body .n-feuille.vrm-arr-feuille .n-feuille-poignee-trait { background: rgb(255 255 255 / .3) !important; }
+html body .n-feuille.vrm-arr-feuille .n-feuille-croix { background: transparent !important; color: #fff !important; border: 0 !important; box-shadow: none !important; }
+html body .n-feuille.vrm-arr-feuille .n-feuille-croix::before { background: #2C2C30 !important; }
+html body .n-feuille.vrm-arr-feuille .vrm-cc-vignette { border-radius: 50%; }
+html body .n-feuille.vrm-arr-feuille .vrm-arr-carte.vrm-capte-carte { background: #1C1C1E !important; border-radius: 18px; }
+html body .n-feuille.vrm-arr-feuille .vrm-arr-carte.vrm-capte-carte:active { background: #2C2C30 !important; }
+html body .n-feuille.vrm-arr-feuille [data-capte-arrivee-vu] { background: rgb(255 255 255 / .14) !important; color: #fff !important; border: 0 !important; border-radius: 22px !important;
+  box-shadow: none !important; background-image: none !important; min-height: 48px; font-weight: 600; }
+html body .n-feuille.vrm-arr-feuille [data-capte-arrivee-vu]:active { background: rgb(255 255 255 / .22) !important; }
+html body .n-feuille.vrm-arr-feuille [data-capte-arrivee-vu]:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* Dans la feuille, la seconde ligne ne coupe jamais un montant : elle passe à la ligne, le compte dessous. */
+html body .n-feuille.vrm-arr-feuille .vrm-cc-l2 { flex-wrap: wrap; row-gap: 1px; }
+html body .n-feuille.vrm-arr-feuille .vrm-cc-fort:not([data-cite]) { flex: 0 1 auto; white-space: normal; }
+html body .n-feuille.vrm-arr-feuille .vrm-cc-fort:not([data-cite]) + .vrm-cc-origine { flex: 1 0 100%; text-align: left; }

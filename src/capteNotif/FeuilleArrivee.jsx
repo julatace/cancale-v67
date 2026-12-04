@@ -50,6 +50,7 @@ import { mouvementReduit } from '../natif/Jeu.jsx';
 import { SELECT_JOURNAL_CAPTE, CLE_VU_NUAGE, CLE_VU_ICI, PAR_GROUPE, fusionner, marqueur, depuis, groupes, lienDe, lienGroupe, vuJusqua, cleEntree } from './arrivee.js';
 import { detailPropre, detailsDepuis, regrouper } from './details.js';
 import { capteCoupe, SORTES_CAPTE } from './regle.js';
+import { abonnerIle, ileMontree, bloquerIle } from '../natif/ile.js';
 import { ContenuCarte, origineDe } from './CarteCapte.jsx';
 import './capte.css';
 
@@ -142,7 +143,8 @@ export default function FeuilleArrivee({ pret = false, lire, load, save, onCloud
       for (const e of neuves) { const d = detailPropre(brut && brut[cleEntree(e)]); if (d) details[cleEntree(e)] = d; }
       const m = { groupes: groupes(neuves), entrees: neuves, details, at: Date.now(), depuis: vu };
       // Une autre feuille est ouverte : elle attend qu'elle se ferme (jamais par-dessus).
-      if (ref.current.feuilleOuverte && ref.current.feuilleOuverte()) attente.current = m; else setMontre(m);
+      // (4 déc., « jamais deux pop-ups en même temps ») une autre feuille OU une île à l'écran : la feuille attend son tour.
+      if ((ref.current.feuilleOuverte && ref.current.feuilleOuverte()) || ileMontree()) attente.current = m; else setMontre(m);
     } finally { enCours.current = false; }
   }, [pret, vuLu, poserVu]);
 
@@ -222,7 +224,11 @@ export default function FeuilleArrivee({ pret = false, lire, load, save, onCloud
     eclatRef.current = setTimeout(() => { eclatRef.current = 0; fermer(); }, ECLAT_MS);
   };
 
-  React.useEffect(() => { if (!autre && attente.current && !montreRef.current) { const m = attente.current; attente.current = null; setMontre(m); } }, [autre]);
+  const ileLa = React.useSyncExternalStore(abonnerIle, ileMontree, () => false);
+  React.useEffect(() => { if (!autre && !ileLa && attente.current && !montreRef.current) { const m = attente.current; attente.current = null; setMontre(m); } }, [autre, ileLa]);
+  // Ouverte : l'île attend derrière elle (rien par-dessus), puis repart à la fermeture.
+  const ouverteLa = !!montre;
+  React.useEffect(() => (ouverteLa ? bloquerIle() : undefined), [ouverteLa]);
   // (Notre propre feuille entre dans la pile des feuilles ouvertes : une fois montrée, on ne se cache plus.)
   if (!montre) return null;
   const n = montre.entrees.length;

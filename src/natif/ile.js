@@ -63,6 +63,17 @@ export function fermerIle(id) {
   if (!x.montree) return retirerIle(id, 'fermee');
   return majIle(id, { fermer: true });
 }
+// (4 déc., Julien : « jamais deux pop-ups en même temps ») Une grande feuille de pop-up (« Depuis ta dernière visite »)
+// BLOQUE l'île tant qu'elle est ouverte : rien ne s'ouvre par-dessus, la file garde sa place et repart à sa fermeture.
+// Inversement, la feuille attend qu'aucune île ne soit à l'écran (`ileMontree`) avant de s'ouvrir.
+let bloqueurs = 0;
+export function bloquerIle() {
+  bloqueurs++; emettre();
+  let fait = false;
+  return () => { if (fait) return; fait = true; bloqueurs = Math.max(0, bloqueurs - 1); emettre(); };
+}
+export const ileBloquee = () => bloqueurs > 0;
+export const ileMontree = () => file.some((x) => x.montree);
 export function noterMontree(id) { const x = file.find((y) => y.id === id); if (x && !x.montree) { x.montree = true; } }
 export function viderIle() { const v = file; file = []; emettre(); for (const x of v) { try { if (x.onFin) x.onFin('videe'); } catch (_) {} } }
 
