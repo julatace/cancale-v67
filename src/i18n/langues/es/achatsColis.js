@@ -38,7 +38,7 @@ export default {
   "ac.section.renvoyer": "Por devolver",
   "ac.section.route": "En camino",
   "ac.section.histo": "Historial",
-  "ac.pointInconnu": "Punto de recogida aún no conocido",
+  "ac.pointInconnu": "Punto aún sin leer",
   "ac.limitePasLue": "Fecha límite sin leer: un punto guarda un paquete de 4 a 7 días.",
   "ac.limitePasLueCourt": "Límite sin leer",
   "ac.col.point": "Punto de recogida",

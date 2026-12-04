@@ -138,7 +138,7 @@ export default {
   "achats.codeLuOuvre": "Código no leído — abre el email del transportista",
   "achats.suiviColis": " (o el seguimiento del paquete)",
   "achats.pointRelaisGarde": "Un punto de recogida guarda un paquete de 4 a 7 días",
-  "achats.dateLimiteInconnue": "Fecha límite aún no conocida (4 a 7 d en general)",
+  "achats.dateLimiteInconnue": "Fecha límite desconocida (4 a 7 d en general)",
   "achats.qrRetraitAfficher": "QR de recogida — mostrar en grande para escanear",
   "achats.afficherQrRetrait": "Mostrar el QR de recogida en grande",
   "achats.qrRetrait": "QR de recogida",

@@ -39,6 +39,6 @@ export default {
   "envois.dejaParti.ok": "Trotzdem drucken",
   "envois.aConfirmer": "Zu bestätigen · Vinted auf {compte} seit {depuis} nicht neu gelesen",
   "envois.transpAVerifier": "Zu prüfen · {nom} meldet „{texte}“",
-  "envois.aConfirmerCourt": "Auf Vinted zu prüfen",
+  "envois.aConfirmerCourt": "Zu bestätigen: Vinted nicht neu gelesen",
   "envois.aConfirmerGeste": "Öffne Vinted auf {compte}",
 };

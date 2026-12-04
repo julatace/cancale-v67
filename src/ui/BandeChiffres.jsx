@@ -11,28 +11,9 @@
 import React from 'react';
 import './ui.css';
 
-// (3 déc., style île — Julien : « une ligne de résumé, pas des cases de compteurs ») `phrase` : les MÊMES chiffres en UNE ligne
-// calme (« 36+ en ligne · 0 à ranger · 2 à écrire ») — le chiffre en gras, son mot en gris, chaque nombre écrit une fois. Un
-// chiffre qui se touche reste un bouton (44 px de haut, la ligne entière de son mot). Les data-* de chaque chiffre sont gardés.
-function PhraseChiffres({ vus, className, attrs }) {
-  return (
-    <p className={'vrm-ui-phrase' + (className ? ' ' + className : '')} data-ui-bande={vus.length} data-ui-phrase="" {...attrs}>
-      {vus.map((x, i) => {
-        const { className: _c, ...a } = x.attrs || {};
-        const corps = <><b className={'vrm-ui-phrase-n' + (x.n == null ? ' is-vide' : '')}>{x.n == null ? '—' : x.n}</b>{' '}<span className="vrm-ui-phrase-l">{x.l}</span></>;
-        const el = x.onClick
-          ? <button type="button" className="vrm-ui-phrase-item" data-sb-forme="chiffre" data-ui-bande-item={x.cle} title={x.titre} onClick={x.onClick} {...a}>{corps}</button>
-          : <span className="vrm-ui-phrase-item" data-ui-bande-item={x.cle} title={x.titre} {...a}>{corps}</span>;
-        return <React.Fragment key={x.cle}>{i ? <span className="vrm-ui-phrase-sep" aria-hidden="true"> · </span> : null}{el}</React.Fragment>;
-      })}
-    </p>
-  );
-}
-
-export function BandeChiffres({ items = [], className = '', phrase = false, ...attrs }) {
+export function BandeChiffres({ items = [], className = '', ...attrs }) {
   const vus = (items || []).filter((x) => x && (x.n != null || x.garderVide)).slice(0, 4);
   if (!vus.length) return null;
-  if (phrase) return <PhraseChiffres vus={vus} className={className} attrs={attrs}/>;
   return (
     <div className={'vrm-ui-bande sb-bande' + (className ? ' ' + className : '')} data-ui-bande={vus.length} {...attrs}>
       {vus.map((x) => {

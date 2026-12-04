@@ -56,7 +56,7 @@ export { React };
   const colis = (id, photo) => ({ id, cle: id, code: '123456', titre: 'Paire inventée ' + id, num: '', jours: 3, ...(photo ? { photo } : {}) });
   const point = { cle: 'p1', numero: 'p1', nom: 'Relais inventé', adresse: '1 rue Inventée, 00000 Nulle-Part', arrives: [colis('a', 'https://exemple.invalid/a.jpg'), colis('b', null)] };
   let html = '', err = '';
-  try { html = M.rendre(React.createElement(M.RetraitsPoints, { points: [point], aides, Photo, Icon, variante: 'c' })); } catch (e) { err = String(e && e.message || e); }   // (3 déc.) la carte du point est le DÉTAIL d'une tuile : l'audit juge la carte, posée ouverte (« c »)
+  try { html = M.rendre(React.createElement(M.RetraitsPoints, { points: [point], aides, Photo, Icon })); } catch (e) { err = String(e && e.message || e); }
   dit(!err, 'un point avec un colis SANS photo se dessine sans erreur', err);
   dit(/data-rp-photo="0"[^>]*>(?:<[^>]+>)*?<i data-icone="box"/.test(html) || (html.includes('data-rp-photo="0"') && html.includes('data-icone="box"')), 'le colis sans photo a sa place réservée (icône « box »)');
   dit(html.includes('data-rp-photo="1"') && html.includes('data-photo=""'), 'le colis avec photo garde SA photo');

@@ -138,7 +138,7 @@ export default {
   "achats.codeLuOuvre": "Code not read — open the carrier’s email",
   "achats.suiviColis": " (or the parcel tracking)",
   "achats.pointRelaisGarde": "A pickup point keeps a parcel 4 to 7 days",
-  "achats.dateLimiteInconnue": "Deadline not known yet (usually 4 to 7 days)",
+  "achats.dateLimiteInconnue": "Deadline unknown (usually 4 to 7 days)",
   "achats.qrRetraitAfficher": "Pickup QR — show it large to scan",
   "achats.afficherQrRetrait": "Show the pickup QR large",
   "achats.qrRetrait": "Pickup QR",

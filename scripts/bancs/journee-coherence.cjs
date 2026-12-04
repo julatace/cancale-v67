@@ -21,9 +21,7 @@
 //                  part : elle se touche DANS la frise de la tête (« Semaine du … »,
 //                  44 px), et la touchée montre la semaine (`data-journal-semaine`)
 //                  dans la tête, sans filet de « liste déroulante » ;
-//   E4 SOMBRE    — en sombre, la tête sombre se détache des cartes (pixels) ; depuis la variante F (3 déc., Julien :
-//                  « chaque rangée sa pilule noire, héros qui respire ») l'île de l'argent et les pilules sont noires sur la
-//                  page graphite : la règle devient « l'île de l'argent se détache de la PAGE » (sinon elle s'y fond) ;
+//   E4 SOMBRE    — en sombre, la tête sombre se détache des cartes (pixels) ;
 //   E5 VERBE     — un seul verbe pour ouvrir un écran (« Voir ») ; un vrai geste
 //                  garde le sien ; deux sortes de carte n'ont pas la même icône ;
 //   E6 MODIFIER  — « Modifier » ne chevauche rien de la carte sombre (Ma journée
@@ -299,7 +297,7 @@ async function tournee(nav, { W, theme, scenario }) {
     // (26 nov., bancs natifs) Le FOND de la tête, pas son texte : le point fixe « en haut, au milieu » tombait, sur Aujourd'hui
     // natif, sur la date de la salutation (police DejaVu de la CI, plus large) ou sur le rond « ? » (Inter) — il mesurait un glyphe.
     // On cherche dans la tête une zone de 24 × 6 où le doigt ne touche que des boîtes sans texte ni commande (le fond), en haut d'abord.
-    let fond = await pg.evaluate(() => { const t = document.querySelector('.vrm-fu-tete'); const q = t.getBoundingClientRect();
+    const fond = await pg.evaluate(() => { const t = document.querySelector('.vrm-fu-tete'); const q = t.getBoundingClientRect();
       // Le fond de la TÊTE elle-même : aucune boîte peinte entre le point et elle (une carte posée dans la tête — « À retirer
       // ailleurs » — n'est pas son fond).
       const peinte = (e) => { const c = getComputedStyle(e); return !/rgba\(\d+, \d+, \d+, 0\)|transparent/.test(c.backgroundColor) || c.backgroundImage !== 'none'; };
@@ -308,24 +306,12 @@ async function tournee(nav, { W, theme, scenario }) {
         for (let p = e; p && p !== t; p = p.parentElement) if (peinte(p)) return false; return true; };
       for (let y = q.top + 4; y < q.bottom - 10; y += 4) for (let x = q.left + 8; x < q.right - 32; x += 8) { let ok = true; for (let dy = 0; dy <= 6 && ok; dy += 3) for (let dx = 0; dx <= 24 && ok; dx += 6) ok = nu(x + dx, y + dy); if (ok) return { x, y }; }
       return null; });
-    if (process.env.MUTATION === 'ile-fondue') await pg.evaluate(() => { const e = document.querySelector('.sj-affiche[data-sj-affiche]'); if (e) for (const k of [e, ...e.querySelectorAll('*')]) { k.style.setProperty('background', 'var(--n-fond)', 'important'); k.style.setProperty('box-shadow', 'none', 'important'); k.style.setProperty('animation', 'none', 'important'); } });   // mutation : l'île fondue dans la page ⇒ E4 rouge (style posé sur l'élément : la CSP refuse une feuille ajoutée)
-    // (3 déc., variante F) L'île de l'argent (`.sj-affiche`) mesurée dans son fond nu, face à la PAGE juste à sa gauche (la gouttière).
-    const ile = await pg.evaluate(() => { const e = document.querySelector('.sj-affiche[data-sj-affiche]'); if (!e) return null; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
-    let c;
-    if (ile && ile.x >= 12) {
-      const nuI = await pg.evaluate(([x0, y0, w0, h0]) => { const t = document.querySelector('.sj-affiche[data-sj-affiche]');
-        const nu = (x, y) => { const e = document.elementFromPoint(x, y); if (!e) return false; if (e !== t && (e.closest('button, a, svg, img, input, [role="button"]') || [...e.childNodes].some((n) => n.nodeType === 3 && /\S/.test(n.nodeValue)))) return false; return t.contains(e); };
-        for (let y = y0 + 10; y < y0 + h0 - 10; y += 4) for (let x = x0 + 24; x < x0 + w0 - 40; x += 8) { let ok = true; for (let dy = 0; dy <= 6 && ok; dy += 3) for (let dx = 0; dx <= 24 && ok; dx += 6) ok = nu(x + dx, y + dy); if (ok) return { x, y }; } return null; }, [ile.x, ile.y, ile.w, ile.h]);
-      if (nuI) { fond = nuI; }
-      c = await moyenne(pg, nav, { x: Math.max(0, ile.x - 10), y: ile.y + ile.h / 2, width: 6, height: 8 });
-    } else {
-      const cv = await ici('.vrm-fu-afaire [data-barre-jour] > :not([style*="contents"]), .vrm-fu-afaire [data-barre-jour] > [style*="contents"] > *', true);
-      c = await moyenne(pg, nav, { x: cv.x + cv.w - 40, y: cv.y + 4, width: 30, height: 8 });
-    }
     const t = await moyenne(pg, nav, fond ? { x: fond.x, y: fond.y, width: 24, height: 6 } : { x: tv.x + tv.w / 2 - 30, y: tv.y + 8, width: 60, height: 8 });
+    const cv = await ici('.vrm-fu-afaire [data-barre-jour] > :not([style*="contents"]), .vrm-fu-afaire [data-barre-jour] > [style*="contents"] > *', true);
+    const c = await moyenne(pg, nav, { x: cv.x + cv.w - 40, y: cv.y + 4, width: 30, height: 8 });
     const rap = (Math.max(lum(t), lum(c)) + 0.05) / (Math.min(lum(t), lum(c)) + 0.05);
     const ec = ecartCouleur(t, c);
-    dit(ec >= 14, 'E4', `${T} ${ile && ile.x >= 12 ? 'l’île de l’argent se détache de la page' : 'la tête sombre se détache des cartes'} (écart de couleur ${Math.round(ec)} ≥ 14, contraste ${rap.toFixed(2)})`, `tête rgb(${Math.round(t.r)},${Math.round(t.g)},${Math.round(t.b)}) carte rgb(${Math.round(c.r)},${Math.round(c.g)},${Math.round(c.b)})`);
+    dit(ec >= 14, 'E4', `${T} la tête sombre se détache des cartes (écart de couleur ${Math.round(ec)} ≥ 14, contraste ${rap.toFixed(2)})`, `tête rgb(${Math.round(t.r)},${Math.round(t.g)},${Math.round(t.b)}) carte rgb(${Math.round(c.r)},${Math.round(c.g)},${Math.round(c.b)})`);
   }
   // E5
   const ouvrir = m.cartes.filter((c) => c.verbe && !VERBES_GESTES.test(c.verbe));

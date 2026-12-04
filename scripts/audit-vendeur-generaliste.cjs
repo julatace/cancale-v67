@@ -207,13 +207,12 @@ async function verifier(racine, { muet = false } = {}) {
   const app0 = sansCom(sourceApp(racine));
   const sx = sansCom(lire('src/StockExplication.jsx'));
   const stx = sansCom(lire('src/ecrans/Stock.jsx'));
-  // (3 déc., minimal-partout) Julien : AUCUNE chaussure dessinée, même pour Sneakers — la basket est retirée des dessins.
-  dit(!/\bbasket\s*:/.test(ill) && /DESSINS\[nom\] \? nom : 'etiquette'/.test(ill) && /const n = dessinDe\(nom, vend\)/.test(ill)
-    && appIll(app0).length > 0 && appIll(app0).every((t) => !/basket/.test(t)),
-    'S4 aucune basket dessinée dans les états vides (ni dessin, ni appel)', appIll(app0).filter((t) => /basket/.test(t)));
-  dit(!/BASKET/.test(sx) && /d=\{ETIQUETTE\}/.test(sx) && /sneakers \? 'Air Max 90' : 'Article'/.test(sx)
+  dit(/n === 'basket' && vend !== 'sneakers' \? 'etiquette' : n/.test(ill) && /const n = dessinDe\(nom, vend\)/.test(ill)
+    && appIll(app0).length > 0 && appIll(app0).every((t) => /vend=\{vendActuel\(\)\}/.test(t) || !/basket|depuisIcone/.test(t)),
+    'S4 la basket des états vides n’est dessinée que pour Sneakers', appIll(app0).filter((t) => !/vend=/.test(t)));
+  dit(/sneakers \? BASKET : ETIQUETTE/.test(sx) && /sneakers \? 'Air Max 90' : 'Article'/.test(sx)
     && (stx.match(/<StockExplication\b[^>]*>/g) || []).every((t) => /sneakers=\{motsStock\.nom === 'paire'\}/.test(t)),
-    'S5 « Comment marche le Stock » : l’étiquette pour tous, « Air Max 90 » seulement pour Sneakers');
+    'S5 « Comment marche le Stock » : basket et « Air Max 90 » seulement pour Sneakers');
   dit(!cartons.length, 'S2 aucun texte ne dit que le N° s’écrit « sur le carton » (étagère, bac…)', cartons);
 
   // ── B : le branchement ──

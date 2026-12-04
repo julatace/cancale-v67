@@ -1,6 +1,6 @@
 ---
 name: VRM
-description: L'outil de gestion du revendeur de sneakers — sobre, monochrome en clair, pilules noires et perle en sombre (le vert ne dit que l'argent gagné).
+description: L'outil de gestion du revendeur de sneakers — sobre, monochrome en clair, noir et perle en sombre (le vert ne dit que l'argent gagné).
 source: src/natif/jetons.css
 # ⚠️ Chaque valeur ci-dessous est RECOPIÉE de src/natif/jetons.css (la seule source de vérité) ;
 # scripts/audit-design-md.cjs vérifie l'égalité. On change jetons.css d'abord, puis ce fichier.
@@ -33,11 +33,11 @@ colors:
   gris-fond: "#F0F0F0"
   sombre-fond: "#000000"
   sombre-laterale: "#000000"
-  sombre-carte: "#0E0E10"
-  sombre-carte-2: "#16181B"
-  sombre-bord: "#26292E"
+  sombre-carte: "#151517"
+  sombre-carte-2: "#232326"
+  sombre-bord: "#2C2C30"
   sombre-bord-controle: "#8C958F"
-  sombre-trait: "#1C1E22"
+  sombre-trait: "rgb(255 255 255 / .09)"
   sombre-encre: "#F5F6F7"
   sombre-texte: "#ECEDEF"
   sombre-encre-2: "#8E9196"
@@ -46,17 +46,17 @@ colors:
   sombre-plein: "#F5F6F7"
   sombre-sur-plein: "#000000"
   sombre-ambre: "#F5F6F7"
-  sombre-inactif: "#24272C"
+  sombre-inactif: "#232326"
   sombre-sur-inactif: "#B8B8C0"
   sombre-doublon: "#FF5A52"
   sombre-vert: "#E4E6E9"
   sombre-teal: "#C9CCD1"
   sombre-gris: "#B4B8BE"
-  sombre-gris-fond: "#16181B"
+  sombre-gris-fond: "#232326"
 typography:
   affiche: { jeton: "--n-t-affiche", fontSize: "34px", fontWeight: 700, lineHeight: "40px", letterSpacing: "-0.02em" }
-  grand: { jeton: "--n-t-grand", fontSize: "34px", fontWeight: 700, lineHeight: "40px", letterSpacing: "-0.03em" }
-  grand-ordi: { jeton: "--n-t-grand", media: "(min-width: 1024px)", fontSize: "28px", fontWeight: 700, lineHeight: "34px" }
+  grand: { jeton: "--n-t-grand", fontSize: "28px", fontWeight: 700, lineHeight: "34px", letterSpacing: "-0.02em" }
+  grand-ordi: { jeton: "--n-t-grand", media: "(min-width: 1024px)", fontSize: "26px", fontWeight: 700, lineHeight: "32px" }
   chiffre: { jeton: "--n-t-chiffre", fontSize: "22px", fontWeight: 600, lineHeight: "28px" }
   section: { jeton: "--n-t-section", fontSize: "17px", fontWeight: 600, lineHeight: "24px", letterSpacing: "-0.01em" }
   barre: { jeton: "--n-t-barre", fontSize: "17px", fontWeight: 600, lineHeight: "22px" }
@@ -80,7 +80,7 @@ spacing:
   h-controle: "36px"
   h-rangee: "56px"
   h-barre: "52px"
-  h-onglets: "80px"
+  h-onglets: "49px"
   l-laterale: "240px"
 components:
   bouton-plein: { backgroundColor: "{colors.plein}", textColor: "{colors.sur-plein}", rounded: "{rounded.plein}", height: "36px" }
@@ -107,9 +107,10 @@ Trois surfaces partagent ces couleurs : l'app (§1–6), la page publique (§7),
 Deux apparences. **Sans choix posé, VRM s'ouvre en SOMBRE** (`APPARENCE_PAR_DEFAUT`, `src/apparence.js` =
 `public/demarrage-theme.js`) ; « Clair », « Automatique », « Le soir » restent au choix (Réglages → Apparence).
 
-**3 déc. soir (Julien : « dans le style des pop-up », puis « le style pop-up est bien »)** : la nuit prend la famille
-de l'île dynamique — pilules NOIRES `#000` cerclées d'un filet de 0,5 px, texte blanc, gris secondaire, rayons 28/44,
-feuilles en île sur ressort ; l'accent et LE bouton plein sont **perle** `#F5F6F7` sous un texte noir. **Plus aucun
+**4 déc. (chantier R1, « noir partout »)** : la nuit est NOIRE — page `#000000`, cartes presque noires `#151517` cerclées
+d'un filet `#2C2C30`, ce qui se touche dans une carte un cran plus clair `#232326` ; l'accent et LE bouton plein sont
+**perle** `#F5F6F7` sous un texte noir (puce et onglet actifs blancs). **Seules les couleurs changent** : rayons, tailles,
+espacements et mise en page sont ceux de main (banc `geometrie-main`). **Plus aucun
 bouton vert** : le vert `#5BD68F` ne dit que l'**argent gagné** (`--n-argent`). Gardé par `audit-style-vintex` S2 et
 `audit-design-md` (mutations « accent remis au vert », « vert de l'argent perdu »).
 
@@ -117,20 +118,20 @@ bouton vert** : le vert `#5BD68F` ne dit que l'**argent gagné** (`--n-argent`).
 |---|---|---|---|
 | fond de page | `--n-fond` | `#FFFFFF` | `#000000` |
 | barre latérale | `--n-laterale` | `#F5F5F5` | `#000000` |
-| carte, groupe, bouton | `--n-carte` | `#F3F3F3` | `#0E0E10` |
-| bande de groupe, champ dans une feuille, rail d'un segmenté | `--n-carte-2` | `#E9E9E9` | `#16181B` |
-| contour d'une carte (décoratif) | `--n-bord` | `#D6D6D6` | `#26292E` |
+| carte, groupe, bouton | `--n-carte` | `#F3F3F3` | `#151517` (un cran au-dessus du noir, cerclée de `--n-bord`) |
+| bande de groupe, champ dans une feuille, rail d'un segmenté | `--n-carte-2` | `#E9E9E9` | `#232326` (ce qui se touche DANS une carte) |
+| contour d'une carte (décoratif) | `--n-bord` | `#D6D6D6` | `#2C2C30` (le filet qui détache la carte du noir) |
 | limite d'un contrôle (≥ 3:1) | `--n-bord-controle` | `#8A8A8A` | `#8C958F` |
-| filet entre deux rangées | `--n-trait` | `#E2E2E2` | `#1C1E22` |
+| filet entre deux rangées | `--n-trait` | `#E2E2E2` | blanc 9 % |
 | encre (titres, chiffres) | `--n-encre` | `#000000` | `#F5F6F7` |
 | corps d'une rangée | `--n-texte` | `#111111` | `#ECEDEF` |
-| texte secondaire | `--n-encre-2` | `#555555` (7,5:1 sur fond) | `#8E9196` (6,6:1 sur la pilule noire) |
+| texte secondaire | `--n-encre-2` | `#555555` (7,5:1 sur fond) | `#8E9196` (5,7:1 sur la carte) |
 | chevrons, icônes muettes — jamais du texte | `--n-encre-3` | `#8A8A8A` | `#5C5F64` |
 | **accent** : onglet actif, lien, sélection, focus | `--n-accent` | `#000000` | `#F5F6F7` perle (3 déc. soir, « dans le style des pop-up ») |
 | **LE bouton plein** (un par écran) | `--n-plein` / `--n-sur-plein` | `#000000` / `#FFFFFF` | `#F5F6F7` / `#000000` (pilule perle, texte noir, comme l'île) |
 | **argent gagné** — et rien d'autre | `--n-argent` | `#157A4B` | `#5BD68F` |
 | « à faire » (gras, jamais orange) | `--n-ambre` / `--n-ambre-fond` | `#000000` / `#EDEDED` | `#F5F6F7` / blanc 8 % |
-| bouton indisponible | `--n-inactif` / `--n-sur-inactif` | `#EDEDED` / `#555555` | `#24272C` / `#B8B8C0` |
+| bouton indisponible | `--n-inactif` / `--n-sur-inactif` | `#EDEDED` / `#555555` | `#232326` / `#B8B8C0` |
 | **doublon de N°** — et rien d'autre | `--n-doublon` | `#BF2A21` | `#FF5A52` |
 
 Étiquettes (pilule, 12/600 `--n-t-legende-fort`, fond + texte + filet) : depuis le 3 déc. soir (« le style des pop-up »)
@@ -161,8 +162,8 @@ Chiffres tabulaires (`--n-chiffres` = `tabular-nums`) pour les montants, les N°
 | jeton | taille / interligne | graisse | usage | pourquoi cette taille |
 |---|---|---|---|---|
 | `--n-t-affiche` | 34 / 40 | 700 | LE chiffre d'un écran | un cran au-dessus du titre (×1,2) : le chiffre domine sans crier ; -0,02 em |
-| `--n-t-grand` | 34 / 40 | 700 | titre d'écran, téléphone | (3 déc., style « pilules compactes ») le grand titre de la maquette ; -0,03 em |
-| `--n-t-grand` (≥ 1024 px) | 28 / 34 | 700 | titre d'écran, ordinateur | dans une colonne de liste, un cran plus bas : il ne vole pas la vedette au tableau |
+| `--n-t-grand` | 28 / 34 | 700 | titre d'écran, téléphone | le grand titre d'iOS ramené à l'échelle (15 × 1,2³ ≈ 26–28) ; -0,02 em |
+| `--n-t-grand` (≥ 1024 px) | 26 / 32 | 700 | titre d'écran, ordinateur | dans une colonne de liste, un cran plus bas : il ne vole pas la vedette au tableau |
 | `--n-t-chiffre` | 22 / 28 | 600 | chiffre d'une case, d'une tuile | 17 × 1,29 : un chiffre lisible de loin qui tient à 2–3 cases par rangée à 390 |
 | `--n-t-section` | 17 / 24 | 600 | sous-titre, titre de section hors de la carte | 15 × 1,13 : la plus petite marche qui se voit au-dessus du corps (règle de Butterick) ; -0,01 em |
 | `--n-t-barre` | 17 / 22 | 600 | titre de la barre du haut, d'une feuille | le titre de barre d'iOS (17 semi-gras), serré pour tenir dans 52 |

@@ -48,7 +48,7 @@ export default {
   "sj.aVerifier": "à vérifier",
   "sj.ech.retard": "en retard",
   "sj.ech.aVerifier": "à vérifier",
-  "sj.ech.limiteALire": "date limite pas encore connue",
+  "sj.ech.limiteALire": "date limite à lire",
   "sj.ech.auj": "aujourd’hui",
   "sj.ech.aujH": "aujourd’hui {h}",
   "sj.ech.demain": "demain",

@@ -406,8 +406,7 @@
   .n-barre-titre {
     position: sticky; top: 0; z-index: 30; box-sizing: border-box;
     /* (4 déc., capture iPhone de Julien : « Aujourd'h[scanner]i ») La colonne de droite fait AU MOINS ses boutons : quatre ronds
-       (scanner, loupe, messages, profil) dépassaient leur 1fr et débordaient à gauche, SUR le petit titre. Le titre garde le
-       milieu tant qu'il y a la place, se décale ou s'abrège sinon — jamais dessous (banc titre-sous-icones). */
+       débordaient à gauche, SUR le petit titre (banc titre-sous-icones). Quand ils tiennent, rien ne bouge. */
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center;
     min-height: calc(var(--n-h-barre) + var(--n-haut-sur)); padding: var(--n-haut-sur) calc(var(--n-marge) - 8px) 0;
     color: var(--n-encre); font: var(--n-t-barre);
@@ -691,8 +690,6 @@
      4 px de marge intérieure : l'anneau de focus (outline-offset 2 px) n'est pas rogné par le défilement. */
   .n-laterale-liste { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px; padding: 0 4px; }
   .n-laterale-groupe { margin-bottom: 18px; }
-  /* (3 déc.) la latérale flotte (12 px de marge en haut et en bas) : jusqu'à 960 px de haut, les groupes se serrent de 4 px pour que la colonne entière se voie (navigation-tache J). */
-  @media (max-height: 960px) { .n-laterale-groupe { margin-bottom: 14px; } }
   .n-laterale-groupe:last-child { margin-bottom: 4px; }
   .n-laterale-titre { margin: 0; padding: 0 10px 6px; font: var(--n-t-legende-fort); color: var(--n-encre-2); letter-spacing: normal; }
   .n-laterale-entree {
@@ -733,7 +730,7 @@
   .n-laterale-compte-textes { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
   .n-laterale-compte-nom { font: var(--n-t-second-fort); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-laterale-compte-sous { font: var(--n-t-legende); color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .n-laterale-compte[aria-current="page"] .n-laterale-compte-sous { color: var(--n-texte); }   /* (3 déc.) sur la teinte, l’encre-2 tombait à 3,8:1 (axe) */
+  .n-laterale-compte[aria-current="page"] .n-laterale-compte-sous { color: var(--n-texte); }   /* sur la teinte, l'encre-2 tombait à 3,8:1 */
   .n-laterale-compte-fin { display: flex; flex: 0 0 auto; color: var(--n-encre-2); line-height: 0; }
   .n-laterale-compte[aria-current="page"] .n-laterale-compte-fin { color: var(--n-accent); }
   /* Les outils (Montants, Présentation, Scanner…) : chacun une case de même largeur, l'icône ET son mot (plus d'icônes muettes). */
