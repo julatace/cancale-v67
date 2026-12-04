@@ -7,7 +7,10 @@ require('./_porte-banc.cjs');
 //    T1 l'île est rendue, avec sa pile de photos (sinon le contrôle ne jugerait rien) ;
 //    T2 aucun morceau de texte de l'île (chaque ligne de chaque nœud texte, mesurée par Range) ne touche la boîte d'un
 //       élément frère qui n'est ni son parent ni son enfant (la pile, une image, un bouton) ;
-//    T3 aucun texte de l'île ne sort de l'île (rien de rogné au bord).
+//    T3 aucun texte de l'île ne sort de l'île (rien de rogné au bord) ;
+//    T4 la carte du mois (Vendu · Reçu · Bénéfice, `.sj-t-mois`) : aucun montant ni mot rogné — chaque ligne de texte
+//       reste dans SA case et dans la carte, aucun élément ne cache un débordement (scrollWidth > clientWidth), aucun
+//       texte sous le crayon « Modifier » (demandé par Julien : « 183 € » sous Reçu, « manquants » coupé à 320).
 //  `BANC_DIST=<dist>` juge un autre build (le code d'avant : rouge attendu), `SHOTS=<dossier>` garde les captures.
 //    node scripts/bancs/ile-argent-texte.cjs
 // ════════════════════════════════════════════════════════════════════════════
@@ -58,6 +61,41 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
           }
           return { pile: !!ile.querySelector('.vrm-jv2-pile-bouton img'), couvreurs: couvreurs.length, fautes: [...new Set(fautes)], dehors: [...new Set(dehors)] };
         });
+        const m = await pg.evaluate(() => {
+          const carte = document.querySelector('.sj-t-mois');
+          if (!carte || !carte.querySelector('.vrm-fu-case')) return null;
+          carte.scrollIntoView({ block: 'center' });
+          const vis = (e) => { const c = getComputedStyle(e); return e.getClientRects().length && c.visibility !== 'hidden' && c.display !== 'none' && Number(c.opacity) > 0.05; };
+          const coupe = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+          const q = carte.getBoundingClientRect();
+          const crayon = [...carte.querySelectorAll('.vrm-fu-modifier')].filter(vis).map((e) => e.getBoundingClientRect());
+          const fautes = [];
+          let n = 0;
+          for (const cas of carte.querySelectorAll('.vrm-fu-case')) {
+            if (!vis(cas)) continue;
+            const k = cas.getBoundingClientRect();
+            const it = document.createTreeWalker(cas, NodeFilter.SHOW_TEXT);
+            for (let t = it.nextNode(); t; t = it.nextNode()) {
+              if (!/\S/.test(t.nodeValue)) continue;
+              const el = t.parentElement; if (!el || !vis(el) || el.closest('.vrm-sr-seul')) continue;
+              const c = getComputedStyle(el); if (c.clip && c.clip !== 'auto' || parseFloat(c.fontSize) < 1) continue;
+              const mot = t.nodeValue.trim().slice(0, 40); n++;
+              for (let a = el; a && a !== carte.parentElement; a = a.parentElement) {
+                const ca = getComputedStyle(a);
+                if (ca.overflowX !== 'visible' && a.scrollWidth > a.clientWidth + 1) { fautes.push(`« ${mot} » rogné par ${a.className || a.tagName} (${a.scrollWidth} > ${a.clientWidth})`); break; }
+              }
+              const rg = document.createRange(); rg.selectNodeContents(t);
+              for (const b of rg.getClientRects()) {
+                if (b.width < 1 || b.height < 1) continue;
+                if (b.left < k.left - 1 || b.right > k.right + 1) fautes.push(`« ${mot} » ${Math.round(b.left)}–${Math.round(b.right)} hors de sa case ${Math.round(k.left)}–${Math.round(k.right)}`);
+                if (b.left < q.left - 1 || b.right > q.right + 1) fautes.push(`« ${mot} » hors de la carte`);
+                for (const p of crayon) if (coupe(b, p)) fautes.push(`« ${mot} » sous le crayon`);
+              }
+            }
+          }
+          return { n, fautes: [...new Set(fautes)] };
+        });
+        if (dit(!!m && m.n >= 3, `T4 ${T} : la carte du mois est rendue (${m ? m.n : 0} textes jugés)`, m)) dit(!m.fautes.length, `T4 ${T} : aucun montant ni mot rogné dans la carte du mois`, m.fautes);
         if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `ile-argent-${T}.png`) }); }
         if (!dit(!!r && r.pile, `T1 ${T} : l’île est rendue avec sa pile de photos`, r)) continue;
         dit(!r.fautes.length, `T2 ${T} : aucun texte de l’île sous une photo ou un frère (${r.couvreurs} boîtes jugées)`, r.fautes);

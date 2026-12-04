@@ -491,5 +491,19 @@
    ne bouge (mêmes colonnes, même crayon, mêmes 44 px). */
 @media (max-width: 743px) {
   :root:root:root:root:root:root body .sj-journee .sj-t-mois .vrm-fu-cases { margin-right: 40px !important; }   /* la grille entière (la case de droite dépend de `order`) */
+  /* (4 déc., style-ile) Aucun montant ni mot de la carte du mois n'est rogné (banc ile-argent-texte T4 ; à 320 px « 183 € »
+     était coupé sous Reçu et « manquants » sous Bénéfice, aussi sur main). Le montant suit la largeur de SA case (22 px au
+     large, jamais sous 15 px) et passe à la ligne plutôt que d'être coupé ; rien n'est caché par un débordement. */
+  :root:root:root:root:root:root:root body .sj-journee .sj-t-mois .vrm-fu-case { container-type: inline-size; overflow: visible !important; }
+  :root:root:root:root:root:root:root body .sj-journee .sj-t-mois .vrm-fu-case > b { --n-t-chiffre: 600 clamp(15px, 22cqi, 22px)/1.2 var(--n-police); font-size: clamp(15px, 22cqi, 22px) !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere !important; }
+  :root:root:root:root:root:root:root body .sj-journee .sj-t-mois .vrm-fu-case > span:not(.vrm-sr-seul), :root:root:root:root:root:root:root body .sj-journee .sj-t-mois .vrm-fu-case > small { overflow: visible !important; text-overflow: clip !important; -webkit-line-clamp: none !important; display: block !important; }
+  /* Les libellés passent à la ligne entre deux mots (jamais au milieu d'un
+   mot) et gardent la hauteur de deux lignes, pour que les trois montants restent alignés. La grille réserve déjà la place du
+   crayon (ci-dessus) : la case de droite ne la réserve plus une 2e fois. Chaque colonne fait au moins son mot le plus long,
+   Bénéfice (« prix d'achat manquants ») a la plus large ; les colonnes suivent `order` (Vendu, Reçu, Bénéfice). */
+  :root:root:root:root:root:root:root body .sj-journee .sj-t-mois .vrm-fu-case:nth-child(n), :root:root:root:root:root:root:root body .sj-journee .sj-t-mois .vrm-fu-case[data-carte-chiffre] { padding-left: 8px !important; padding-right: 6px !important; }
+  :root:root:root:root:root:root:root:root body .sj-journee .sj-t-mois .vrm-fu-cases:has(> .vrm-fu-case:nth-child(3):last-child):not(.vz_) { grid-template-columns: minmax(min-content, 1fr) minmax(min-content, 1fr) minmax(min-content, 1.3fr) !important; }
+  :root:root:root:root:root:root:root body .sj-journee .sj-t-mois .vrm-fu-case > span:not(.vrm-sr-seul), :root:root:root:root:root:root:root body .sj-journee .sj-t-mois .vrm-fu-case > small { white-space: normal !important; overflow-wrap: normal !important; }
+  :root:root:root:root:root:root:root body .sj-journee .sj-t-mois .vrm-fu-case > span:not(.vrm-sr-seul) { min-height: 2.5em !important; }
 }
 }
