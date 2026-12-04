@@ -4867,7 +4867,10 @@ function vrmVerifVisible(sel) {
   //      « Copier les n° de suivi », « Ouvrir sur Vinted ».
   let venFiltre = 'tous', venConfirme = null;
   const FILTRES_V9 = ['tous', 'sans_bord', 'bord_pret', 'en_route', 'terminees'];
-  const filtreV9 = (x, k) => (k === 'tous' ? true : k === 'sans_bord' ? x.etat === 'a_expedier' && x.bordereau !== true : k === 'bord_pret' ? x.etat === 'a_expedier' && x.bordereau === true : k === 'en_route' ? x.etat === 'en_route' : k === 'terminees' ? x.etat === 'finalisee' || x.etat === 'annulee' : true);
+  // 5.545 : « à vérifier » (date limite passée, aucune preuve) reste dans les filtres « à expédier » — jamais caché ;
+  //    « livrée » (prouvée par le transporteur) est rangée avec les terminées.
+  const aEnvoyer9 = (x) => x.etat === 'a_expedier' || x.etat === 'a_verifier';
+  const filtreV9 = (x, k) => (k === 'tous' ? true : k === 'sans_bord' ? aEnvoyer9(x) && x.bordereau !== true : k === 'bord_pret' ? aEnvoyer9(x) && x.bordereau === true : k === 'en_route' ? x.etat === 'en_route' : k === 'terminees' ? x.etat === 'finalisee' || x.etat === 'annulee' || x.etat === 'livree' : true);
   // « Commander le bordereau » : Vinted, à expédier, sans bordereau rangé (jamais un autre site : eBay, §2.8).
   const commandable = (x) => !!(x && listes && listes.plateforme === 'vinted' && x.etat === 'a_expedier' && x.bordereau === false && /^\d{1,20}$/.test(String(x.tx || '')));
   function selVentes() { const l = (listes && listes.ventes && listes.ventes.liste) || []; return l.filter((x) => venSel.has(String(x.tx))); }

@@ -151,6 +151,7 @@ const departLigne = (suivi, o = {}) => Object.assign({ v: 1, sens: 'sortant', su
     f.ctx.compteOngletCapte = async () => ({ id: MOI_VC });
     f.ctx.nomCompteCapte = async () => 'boutique';
     const r = await f.envoyer({ from: 'vrm-badge', action: 'carteListes' }, { tab: { id: 9, url: 'https://fr.vestiairecollective.com/' } });
+    if (arg('--listes')) { fs.writeFileSync(arg('--listes'), JSON.stringify(r)); console.log('listes écrites'); process.exit(0); }   // pour le banc de captures
     const l = r && r.ventes && Array.isArray(r.ventes.liste) ? r.ventes.liste : null;
     dit(!!l, 'P0 le panneau Vestiaire rend ses commandes', JSON.stringify(r).slice(0, 300));
     if (!l) return;
