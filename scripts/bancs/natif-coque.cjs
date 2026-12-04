@@ -186,10 +186,18 @@ async function telephone(nav, b, sombre, nomBase, erreursTout) {
     dit(flotte === 0, `K9 ${t} : les N° neufs ne posent aucun toast flottant sur l'écran`, flotte);
     await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:toast', { detail: { texte: 'Banc : message court' } })));
     await pg.waitForTimeout(500);
-    const pl = await pg.evaluate(() => { const t = document.querySelector('.vrm-toast'); const b = document.querySelector('[data-n-onglets]'); if (!t) return null; const r = t.getBoundingClientRect(), rb = b ? b.getBoundingClientRect() : null;
-      return { place: (t.closest('[data-toasts-place]') || { getAttribute: () => '' }).getAttribute('data-toasts-place'), bas: Math.round(r.bottom), barre: rb ? Math.round(rb.top) : null }; });
-    dit(!!pl && pl.place === 'place-bas' && pl.barre != null && pl.bas <= pl.barre, `K9 ${t} : un message court se range dans la place du bas, au-dessus de la barre d’onglets`, pl);
-    await pg.evaluate(() => { const b = document.querySelector('.vrm-toast'); if (b) b.click(); });
+    // (4 déc.) Depuis le 3 déc. sur main (895972549, Julien : « avec le visuel du pop-up »), `toast` passe par L'ÎLE dynamique
+    // (`montrerIle`, sorte « toast ») : le message est dans l'île, plus dans la place du bas. Ce que K9 protège reste jugé : le message
+    // est MONTRÉ (son texte visible) et rien de lui ne descend sur la barre d'onglets.
+    const pl = await pg.evaluate(() => {
+      const b = document.querySelector('[data-n-onglets]'), rb = b ? b.getBoundingClientRect() : null;
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n, el = null;
+      while ((n = w.nextNode())) if (n.textContent.includes('Banc : message court') && n.parentElement && n.parentElement.getClientRects().length) { el = n.parentElement; break; }
+      if (!el) return null;
+      const hote = el.closest('.vrm-toast, .n-ile') || el, r = hote.getBoundingClientRect();
+      return { place: hote.classList.contains('n-ile') ? 'ile' : (hote.closest('[data-toasts-place]') || { getAttribute: () => '' }).getAttribute('data-toasts-place'), bas: Math.round(r.bottom), haut: Math.round(r.top), barre: rb ? Math.round(rb.top) : null }; });
+    dit(!!pl && ['ile', 'place-bas'].includes(pl.place) && pl.barre != null && pl.bas <= pl.barre && pl.haut >= 0, `K9 ${t} : un message court est montré (île ou place du bas), au-dessus de la barre d’onglets`, pl);
+    await pg.evaluate(() => { const b = document.querySelector('.vrm-toast'); if (b) b.click(); });   // (l'île se range seule)
   }
   erreursTout.push(...erreurs);
   await k8(pg, `390 ${sombre ? 'sombre' : 'clair'} ${nomBase}`, ':is([data-n-onglets], .vrm-tabbar) [data-nav-entree="%s"]', true);
@@ -213,7 +221,11 @@ async function ordinateur(nav, b, W, sombre, nomBase, erreursTout) {
       ile: visibles('header.vrm-app-header'), barreBas: visibles('[data-n-onglets], .vrm-tabbar'), deborde: document.documentElement.scrollWidth > innerWidth + 1, H: innerHeight };
   });
   const manque = k7 ? LATERALE.filter((c) => !k7.entrees.includes(c)) : LATERALE;
-  dit(k7 && k7.lat[0] === 0 && k7.lat[2] >= k7.H - 1 && k7.main >= k7.lat[1] - 0.5 && k7.ile === 0 && k7.barreBas === 0 && !k7.deborde,
+  // (4 déc., style île — Julien : « le style pop-up » partout) la barre latérale est une ÎLE : collée au bord (0) et pleine hauteur, OU
+  // posée à ≤ 16 px du bord avec le même air en haut et en bas. Ce que K7 protège ne bouge pas : pleine hauteur (moins cet air),
+  // et l'écran commence APRÈS elle (son bord droit, plus sa seule largeur) — jamais dessous.
+  const k7lat = k7 && (k7.lat[0] === 0 ? k7.lat[2] >= k7.H - 1 : k7.lat[0] <= 16 && k7.lat[2] >= k7.H - 2 * k7.lat[0] - 1);
+  dit(k7 && k7lat && k7.main >= k7.lat[0] + k7.lat[1] - 0.5 && k7.ile === 0 && k7.barreBas === 0 && !k7.deborde,
     `K7 ${t} : barre latérale (${k7 && k7.lat[1]} px, pleine hauteur) + l’écran à côté (${k7 && k7.main}), sans île ni barre du bas, sans débordement`, k7);
   dit(k7 && !manque.length && k7.entrees.slice(0, 5).join(',') === ONGLETS.join(','), `K7 ${t} : les 5 onglets en tête puis tout « Plus »`, { manque, entrees: k7 && k7.entrees });
   dit(k7 && k7.actif === 'journee' && k7.c >= 4.5, `K7 ${t} : l’entrée active est lisible (contraste ${k7 && k7.c})`, k7 && { actif: k7.actif, c: k7.c });

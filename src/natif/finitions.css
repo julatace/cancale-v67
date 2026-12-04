@@ -233,31 +233,35 @@ html .n-groupe-carte > .n-rangee:nth-child(n+6) { animation: none; }
 /* ── la barre d'onglets : une pilule flottante, un curseur qui glisse, le « + » perle dedans ── */
 html { --n-pilule: 70px; }
 html .n-onglets {
-  height: calc(var(--n-h-onglets) + var(--n-bas-sur) * .6); padding: 4px 12px 0; align-items: start;
+  --n-barre-marge: 12px;
+  /* (4 déc., natif-coque K2) la pilule (4 + 70 + 6 px) se pose AU-DESSUS de la zone sûre entière : la barre garde la zone en bas
+     (`padding-bottom`), la même hauteur que lisent `--n-bas`, les feuilles et la place des messages (jamais « 60 % » d'elle). */
+  height: calc(var(--n-h-onglets) + var(--n-bas-sur)); padding: 4px var(--n-barre-marge) var(--n-bas-sur); align-items: start;
   grid-template-rows: var(--n-pilule); background: transparent; border-top: 0; -webkit-backdrop-filter: none; backdrop-filter: none; isolation: isolate; }
-html .n-onglets::before { content: ""; position: absolute; z-index: -1; left: 12px; right: 12px; top: 4px; height: var(--n-pilule); border-radius: 35px;
+html .n-onglets::before { content: ""; position: absolute; z-index: -1; left: var(--n-barre-marge); right: var(--n-barre-marge); top: 4px; height: var(--n-pilule); border-radius: 35px;
   background: var(--n-carte); box-shadow: var(--n-ile-filet), 0 20px 40px -14px rgb(16 18 22 / .35); pointer-events: none; }
 html[data-theme="dark"] .n-onglets::before { background: rgb(0 0 0 / .94); box-shadow: 0 0 0 .5px rgb(255 255 255 / .09), 0 20px 40px -14px rgb(0 0 0 / .9); }
 html .n-onglet { height: 56px; align-self: center; gap: 4px; border-radius: 28px; color: var(--n-encre-2); font: 500 10.5px/12px var(--n-police); letter-spacing: -.2px; transition: color .25s, transform .45s var(--n-ressort); }
 html .n-onglet:active { transform: scale(.94); transition: transform .12s var(--n-doux); }
 html .n-onglet[aria-current="page"] { color: var(--n-encre); font-weight: 500; }   /* (3 déc.) même graisse : « Aujourd’hui » entier à 390 et 320 (barre-achats A2) ; l’actif se dit par l’encre et la marque */
 html .n-onglet { padding-inline: 0; }
-/* (4 déc.) Sous 390 px (iPhone SE, 375) les libellés passent à 10 px ; sous 360 (320) la barre perd 4 px de chaque côté : « Aujourd’hui »
-   entier même dans la police large de la CI (DejaVu ; iphone-reprise B1, barre-achats A2). Le « + » lui-même (sa colonne --n-l-plus de
-   72/60 px, sa pilule, sa rotation) est celui de #1699 (choix A de Julien, natif.css) : rien ici ne le redessine. */
-@media (max-width: 389px) { html .n-onglets .n-onglet-libelle { font-size: 10px; letter-spacing: -.3px; } }
-@media (max-width: 359px) { html .n-onglets { padding-inline: 8px; } html .n-onglets .n-onglet-libelle { font-size: 9.5px; letter-spacing: -.4px; }
-  html .n-onglets-marque { left: 8px; width: calc((100% - 16px - var(--n-l-plus)) / var(--n-onglets-n, 5)); }
-  html .n-onglets:not([data-n-plus]) .n-onglets-marque { width: calc((100% - 16px) / var(--n-onglets-n, 5)); } }
+/* (4 déc., après #1699) Le « + » lui-même (sa colonne --n-l-plus de 72/60 px, sa pilule, sa rotation) est celui de #1699 (choix A de
+   Julien, natif.css) : rien ici ne le redessine. Ce sont la marge de la pilule et les libellés qui cèdent, pour que « Aujourd’hui »
+   tienne ENTIER même dans la police large de la CI (DejaVu, WebKit ; iphone-reprise B1, barre-achats A2) — mesuré en DejaVu 500 :
+   10 px/-.2 = 55 px, 9,5/-.3 = 51, 9/-.3 = 48. Colonne d'un onglet = (largeur − 2 × marge − 72) / 5 : 414 → 64, 390 → 61, 375 → 58,
+   360 → 55 ; sous 360 (+ à 60) : 320 → 50. */
+@media (max-width: 413px) { html .n-onglets { --n-barre-marge: 6px; } html .n-onglets .n-onglet-libelle { font-size: 10px; letter-spacing: -.2px; } }
+@media (max-width: 379px) { html .n-onglets .n-onglet-libelle { font-size: 9.5px; letter-spacing: -.3px; } }
+@media (max-width: 359px) { html .n-onglets { --n-barre-marge: 4px; } html .n-onglets .n-onglet-libelle { font-size: 9px; letter-spacing: -.3px; } }
 html .n-onglet-icone, html .n-onglet[aria-current="page"] .n-onglet-icone { width: 28px; height: 24px; background: transparent; color: inherit; }
 html .n-onglet:active .n-onglet-icone { transform: none; }
-html .n-onglets-marque { position: absolute; z-index: -1; top: 15px; left: 12px; height: 48px; border-radius: 24px; pointer-events: none;
-  width: calc((100% - 24px - var(--n-l-plus)) / var(--n-onglets-n, 5));
+html .n-onglets-marque { position: absolute; z-index: -1; top: 15px; left: var(--n-barre-marge); height: 48px; border-radius: 24px; pointer-events: none;
+  width: calc((100% - 2 * var(--n-barre-marge) - var(--n-l-plus)) / var(--n-onglets-n, 5));
   transform: translate3d(calc(100% * var(--n-i, 0) + var(--n-l-plus) * var(--n-apres, 0)), 0, 0) scaleX(.84);
   background: rgb(11 12 14 / .06); transition: transform var(--n-rd) var(--n-ressort), opacity .2s; }
 html[data-theme="dark"] .n-onglets-marque { background: rgb(255 255 255 / .10); }
 html .n-onglets-marque[data-n-aucun] { opacity: 0; }
-html .n-onglets:not([data-n-plus]) .n-onglets-marque { width: calc((100% - 24px) / var(--n-onglets-n, 5)); transform: translate3d(calc(100% * var(--n-i, 0)), 0, 0) scaleX(.84); }
+html .n-onglets:not([data-n-plus]) .n-onglets-marque { width: calc((100% - 2 * var(--n-barre-marge)) / var(--n-onglets-n, 5)); transform: translate3d(calc(100% * var(--n-i, 0)), 0, 0) scaleX(.84); }
 /* le bouton est rendu aux couches par src/coque-native.css (`all: revert-layer`) : sa hauteur se pose DANS la couche, sinon il garde
    les 80 px de la barre et le « + » tombe 5 px trop bas dans la pilule (banc style-ile P4). */
 @layer vrm-natif { html .n-onglets .n-onglet-plus { height: var(--n-pilule); } }
@@ -265,8 +269,10 @@ html .n-onglet-pastille { box-shadow: 0 0 0 2px var(--n-carte); }
 
 /* ── la barre latérale (ordinateur) : une île ── */
 @media (min-width: 1024px) {
-  html .n-laterale { margin: 12px 0 12px 12px; height: calc(100dvh - 24px); top: 12px; border-right: 0; border-radius: var(--n-r-groupe); background: var(--n-laterale);
+  /* (4 déc., natif-coque K7) l'île latérale tient DANS sa colonne (12 px d'air de chaque côté) : l'écran commence après elle, jamais dessous. */
+  html .n-laterale { margin: 12px 0 12px 12px; width: calc(var(--n-l-laterale) - 24px); height: calc(100dvh - 24px); top: 12px; border-right: 0; border-radius: var(--n-r-groupe); background: var(--n-laterale);
     box-shadow: var(--n-ile-filet), var(--n-ile-ombre); }
+  html .n-coque[data-n-reduite="1"] .n-laterale { margin-left: 8px; width: calc(var(--n-l-laterale) - 16px); padding-inline: 4px; }
   html .n-laterale-entree { min-height: 40px; border-radius: 20px; transition: background-color .2s, transform .45s var(--n-ressort); }
   html .n-laterale-entree:active { transform: scale(.97); box-shadow: none; }
   html .n-laterale-entree[aria-current="page"] { background: var(--n-teinte); color: var(--n-encre); box-shadow: none; }
