@@ -2,8 +2,8 @@
 //  BANC « LA PAGE D'ACCUEIL, NOIRE ET COURTE » (4 déc., Julien : « l'écran d'accueil, là où les personnes arrivent,
 //  n'a pas du tout bougé […] il est pas bien du tout » ; « le design est noir »)
 //  Vrai `dist/`, 390 tactile et 1512, thème du système sombre, en français :
-//   N1 la nuit, le fond de la page est NOIR (le pixel du fond, à gauche du titre, ≤ 24 sur chaque canal) — il était
-//      gris #27272D, plus clair que le jour ;
+//   N1 la nuit, le fond de la page est le GRIS FONCÉ DE MA JOURNÉE (#22262B, ±6 par canal, lu sur les pixels) — jamais
+//      noir (décision de Julien, 4 déc. 17 h 20 : « oublie totalement le design en noir ») ; il était #27272D (dégradé) ;
 //   N2 les questions fréquentes sont REPLIÉES à l'arrivée (<details> fermés) et chacune s'ouvre d'un toucher ;
 //   N3 la page tient en moins d'écrans au téléphone (hauteur ≤ 11 400 px à 390 ; 12 100 avant) ;
 //   N4 les images de l'app sont celles du registre (public/accueil/captures.json) et aucune ne date d'avant le
@@ -41,7 +41,8 @@ const dit = (ok, m, d = '') => { if (!ok) ko++; console.log(`${ok ? '✅' : '❌
       // N1 : le fond, lu sur les PIXELS (à gauche, sous la barre, là où il n'y a que la page)
       const png = await pg.screenshot({ clip: { x: 2, y: 220, width: 6, height: 6 } });
       const px = await pg.evaluate(async (b64) => { const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode(); const c = document.createElement('canvas'); c.width = 6; c.height = 6; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return [...x.getImageData(3, 3, 1, 1).data].slice(0, 3); }, png.toString('base64'));
-      dit(px.every((v) => v <= 24), `N1 ${W} · la nuit, le fond de la page est noir`, `rgb(${px.join(',')})`);
+      const gris = [0x22, 0x26, 0x2B];
+      dit(px.every((v, i) => Math.abs(v - gris[i]) <= 6), `N1 ${W} · la nuit, le fond de la page est le gris de Ma journée (#22262B), pas le noir`, `rgb(${px.join(',')})`);
       // N2 : les questions repliées, puis ouvertes d'un toucher
       const q0 = await pg.evaluate(() => { const d = [...document.querySelectorAll('[data-faq] details[data-question]')]; return { n: d.length, ouvertes: d.filter((x) => x.open).length }; });
       dit(q0.n >= 6 && q0.ouvertes === 0, `N2 ${W} · ${q0.n} questions, toutes repliées à l'arrivée`, JSON.stringify(q0));

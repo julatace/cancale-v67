@@ -48,13 +48,13 @@
   "modeExemple": true
  },
  "messages-clair.webp": {
-  "sha256": "a004df5788ec542e6e5dfec2809821ed9552abbda85892881d6a74f631099846",
+  "sha256": "0262be3815b03e3ab32c0253cc798e70a45bc708c8fa1274cb5cbddbed9b73b5",
   "ecran": "messages",
   "largeur": 390,
   "modeExemple": true
  },
  "messages-sombre.webp": {
-  "sha256": "8934a47a6ede8163167c4f69b8a78d57b84b1cd7f3de19d5ea55e70dbce04571",
+  "sha256": "8b265079b8119dd262e14f91437e3e361ad2fcf30dc2e1bb3bec8f6ecb4c73be",
   "ecran": "messages",
   "largeur": 390,
   "modeExemple": true

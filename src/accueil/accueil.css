@@ -228,6 +228,7 @@
 .av-faq-signe:before,.av-faq-signe:after{content:"";position:absolute;left:50%;top:50%;width:11px;height:1.5px;border-radius:1px;background:var(--encre);transform:translate(-50%,-50%);transition:transform 220ms var(--courbe)}
 .av-faq-signe:after{transform:translate(-50%,-50%) rotate(90deg)}
 .av-faq-q[open] .av-faq-signe:after{transform:translate(-50%,-50%) rotate(0deg)}
+@media (prefers-color-scheme:dark){.av .av-faq-q{border-bottom-color:#474E56}.av .av-faq-texte{border-top-color:#474E56}.av .av-faq-signe{background:#383E45}}
 .av-faq-r{padding:0 44px 20px 2px}
 .av-faq-q p + p{margin-top:6px}
 @media (hover:hover) and (pointer:fine){.av-faq-q>summary:hover h3{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}}
@@ -331,8 +332,10 @@
    Contenu inchangé. Aucun violet, aucun rouge.
    ════════════════════════════════════════════════════════════════════════════ */
 .av{
-  --bleu-uni:#16181D;
-  --fond-bleu:radial-gradient(120% 60% at 12% 0%,rgb(244 244 245 / .16) 0%,rgb(244 244 245 / 0) 55%),radial-gradient(70% 45% at 100% 38%,rgb(52 190 137 / .16) 0%,rgb(52 190 137 / 0) 70%),linear-gradient(170deg,#16181D 0%,#16181D 45%,#303036 100%);
+  /* (4 déc., 17 h 20, Julien : « oublie totalement le design en noir, tu remets tout en gris foncé comme c'est actuellement sur
+     ma journée ») Le fond de page = celui de Ma journée (#22262B), jour et nuit. */
+  --bleu-uni:#22262B;
+  --fond-bleu:radial-gradient(120% 60% at 12% 0%,rgb(244 244 245 / .16) 0%,rgb(244 244 245 / 0) 55%),radial-gradient(70% 45% at 100% 38%,rgb(52 190 137 / .16) 0%,rgb(52 190 137 / 0) 70%),linear-gradient(170deg,#22262B 0%,#22262B 45%,#2E3339 100%);
   --verre-c:rgb(249 250 251 / .9);--verre-o:#D7DEE6;--verre-bord:rgb(255 255 255 / .75);
   --verre-ombre:inset 0 1px 0 rgb(255 255 255 / .9),0 18px 40px -18px rgb(27 27 31 / .55);
   --sur:#FFFFFF;--sur-2:#F3F4F6;
@@ -348,11 +351,11 @@
 .av:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:var(--bleu-uni);background-image:var(--fond-bleu)}
 @media (prefers-color-scheme:dark){
   .av{
-    /* (4 déc., Julien : « l'écran d'accueil n'est pas bien du tout » ; « le design est noir ») La nuit était GRISE (#27272D,
-       plus claire que le jour) : elle est NOIRE, comme l'app ; un halo vert très léger en haut, les plaques à peine plus claires. */
-    --bleu-uni:#0A0A0B;
-    --fond-bleu:radial-gradient(110% 50% at 15% 0%,rgb(52 190 137 / .10) 0%,rgb(52 190 137 / 0) 60%),linear-gradient(175deg,#141416 0%,#0A0A0B 45%,#050506 100%);
-    --verre-c:rgb(24 24 27 / .82);--verre-o:#18181B;--verre-bord:rgb(255 255 255 / .12);
+    /* (4 déc., 17 h 20, Julien : « oublie totalement le design en noir, tu remets tout en gris foncé comme c'est actuellement sur
+       ma journée ») La nuit = les gris de Ma journée : page #22262B, plaque #2E3339, plaque 2 #383E45, filet #474E56. */
+    --bleu-uni:#22262B;
+    --fond-bleu:linear-gradient(175deg,#262A30 0%,#22262B 45%,#1F2328 100%);
+    --verre-c:#2E3339;--verre-o:#2E3339;--verre-bord:#474E56;
     --verre-ombre:inset 0 .5px 0 rgb(255 255 255 / .10),0 18px 40px -18px rgb(0 0 0 / .85);
     --sur-2:#E0E4E9;
     --encre:#FFFFFF;--gris:#E0E4E9;--lien:#FFFFFF;--accent-texte:#FFFFFF;--accent:#FFFFFF;--diode:#FFFFFF;
@@ -388,7 +391,7 @@
 }
 /* La barre : du verre BLEU quand on défile (le blanc y reste lisible, quoi qu'il passe dessous). */
 .av-nav.defile{background:rgb(39 39 43 / .74);box-shadow:0 .5px 0 rgb(255 255 255 / .12)}
-@media (prefers-color-scheme:dark){.av-nav.defile{background:rgb(10 10 11 / .82)}}
+@media (prefers-color-scheme:dark){.av-nav.defile{background:rgb(34 38 43 / .9)}}
 /* Sur le bleu : la touche « Découvrir » est du verre à l'encre ; les pictogrammes, des pastilles givrées. */
 /* Sur le bleu, la touche est du verre FUMÉ (le blanc s'y lit ; jamais un second « plein ») ; posée sur une
    plaque de verre (la fin de page), elle redevient la porcelaine à l'encre. */
