@@ -97,5 +97,11 @@ module.exports = [
   "defaut": "retour-ailleurs",
   "raison": "Ventes (ordinateur) → « Choisir » les bordereaux → « Imprimer (N) » : la feuille de choix CÈDE la place à « Ton imprimante » (le geste choisi) ; refermée, on revient à Ventes, comme les feuilles d’actions « Colis ».",
   "exemple": ["ventes › Choisir || BUTTON||button|n-bouton|Imprimer (#)|0"]
+ },
+ {
+  "cle": "› Achats \\|\\| BUTTON\\|\\|button\\|n-rangee-corps\\|(Retrouver un colis|Scanner un colis arrivé)\\|",
+  "defaut": "retour-ailleurs",
+  "raison": "Achats → « ⋯ » est une feuille d’actions : « Retrouver un colis » / « Scanner un colis arrivé » la ferment et ouvrent le scanner ; refermé, on revient à Achats (comme « Actions » et « Colis »).",
+  "exemple": ["achats › Achats || BUTTON||button|n-rangee-corps|Retrouver un colis|0"]
  }
 ];
