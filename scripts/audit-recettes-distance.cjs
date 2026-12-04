@@ -290,9 +290,11 @@ async function partieC() {
   const neuve = (tx, statut = 'Bordereau envoyé') => ({ transaction_id: tx, title: 'Neuve ' + tx, status: statut, transaction_user_status: 'needs_action', date: '2026-12-04T09:00:00+01:00', price: { amount: '55.0', currency_code: 'EUR' } });
   const VENTES = [[neuve(9101), neuve(9102), Object.assign(neuve(0), { transaction_id: null })], [neuve(9103)]];
   const ACHATS = [[neuve(9201, 'Colis au point relais')]];
-  function monter({ recette = null, recetteKO = 0, escrowVivant = false } = {}) {
+  function monter({ recette = null, recetteKO = 0, escrowVivant = false, appris = false } = {}) {
     const store = {};
     if (recette) store.vrmRecetteVinted = { env: recette, version: 9, at: Date.now() };
+    // 5.533 : les requêtes que SA page a envoyées à `/escrow-orders/…` (modèles appris, valeurs inventées).
+    if (appris) store.vrmCmdNouvelleParams = { modeles: { sold: [{ chemin: '/escrow-orders/api/v2/current-user/escrow-orders', params: [['per_page', '20'], ['type', 'sold']], at: Date.now() }], purchased: [{ chemin: '/escrow-orders/api/v2/current-user/escrow-orders', params: [['per_page', '20'], ['type', 'purchased']], at: Date.now() }] } };
     const lignes = {
       [`harvest_${UID}_profile`]: { type: 'profile', capturedAt: AVANT, payload: { user: { id: PID, login: 'compte_banc' } } },
       [`harvest_${UID}_orders_sold`]: ligneCmd('orders_sold', [ligne(7001), ligne(7002)]),
@@ -335,7 +337,7 @@ async function partieC() {
     if (typeof F.ctx.runActiveUnPassage !== 'function') { dit(false, 'C0 la moisson (`runActiveUnPassage`) existe'); return; }
     await F.ctx.runActiveUnPassage();
     dit(F.tx('orders_sold').join(',') === '7001,7002' && F.tx('orders_purchased').join(',') === '8001' && F.req(NOUV).length === 0,
-      'C1 sans recette : les deux adresses connues du code répondent 404 ⇒ rien rangé (rien lu ≠ rien), la nouvelle jamais devinée', { v: F.tx('orders_sold'), nouv: F.req(NOUV).length });
+      'C1 sans recette ni modèle appris : `my_orders` à 404 ⇒ rien rangé (rien lu ≠ rien), la nouvelle adresse jamais devinée', { v: F.tx('orders_sold'), nouv: F.req(NOUV).length });
   }
   {
     const F = monter({ recette: rec() });
@@ -352,9 +354,14 @@ async function partieC() {
     dit(o.status === 'Bordereau envoyé' && o.price && o.price.amount === '55.0' && !('item_id' in o), 'C2 chaque ligne a la forme de `my_orders` (statut texte, prix objet), aucun `item_id` fabriqué', o);
   }
   {
-    const F = monter({ recette: rec(), recetteKO: 404, escrowVivant: true });
+    const F = monter({ recette: rec(), recetteKO: 404, escrowVivant: true, appris: true });
     await F.ctx.runActiveUnPassage();
-    dit(F.tx('orders_sold').includes('9301') && F.req(NOUV).length >= 1, 'C3 l’adresse de la recette répond 404 ⇒ l’adresse du code est essayée ensuite, et lue', { v: F.tx('orders_sold'), nouv: F.req(NOUV).length });
+    dit(F.tx('orders_sold').includes('9301') && F.req(NOUV).length >= 1, 'C3 l’adresse de la recette répond 404 ⇒ les requêtes apprises de SA page sont rejouées ensuite, et lues', { v: F.tx('orders_sold'), nouv: F.req(NOUV).length });
+  }
+  {
+    const F = monter({ recette: rec(), escrowVivant: true, appris: true });
+    await F.ctx.runActiveUnPassage();
+    dit(F.tx('orders_sold').includes('9101') && F.req(/escrow-orders/).length === 0, 'C3 la recette a rendu la liste ⇒ les requêtes apprises ne repartent pas (pas de lecture en double)', { v: F.tx('orders_sold'), escrow: F.req(/escrow-orders/).length });
   }
   {
     const F = monter({ recette: rec(), recetteKO: 429 });
