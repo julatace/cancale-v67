@@ -19240,9 +19240,12 @@ function BandeauConfirmationAdresse({ onVoir }) {
 // (11 nov.) UNE clé par seuil, qui garde le JOUR de Paris où il l'a fermée (avant : une clé par jour UTC,
 //    jamais nettoyée, et le bandeau revenait à 0 h 30).
 const cleRappelEssai = (uid, seuil) => `vrm_rappel_essai_${uid}_${seuil}`;
+// (4 déc., A4) « Gérer » (bandeau d'essai) : `vrm_reglages_vue` n'est plus lu depuis les catégories (15 nov.) et
+// `vrm:voir-abonnement` n'est entendu que par un Paramètres DÉJÀ ouvert — depuis un autre écran, on arrivait sur
+// Paramètres, pas sur l'abonnement. La demande de rubrique (`DEMANDE_REGLAGE_SOUS`) est servie au montage comme après.
 function voirAbonnement(setTab) {
-  try { localStorage.setItem('vrm_reglages_vue', 'abonnement'); } catch (_) {}
-  try { window.dispatchEvent(new CustomEvent('vrm:voir-abonnement')); } catch (_) {}
+  DEMANDE_REGLAGE_SOUS.id = 'abonnement';
+  try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {}
   if (setTab) setTab('settings');
 }
 function BandeauAbonnement({ setTab }) {
