@@ -106,4 +106,9 @@ module.exports = [
   "defaut": "retour-ailleurs",
   "raison": "(4 déc., audit-site-2) « Réserver le N° » crée l'article : la feuille « Nouvel article » se ferme et le dossier « En attente » montre l'article réservé (src/enAttente/EnAttente.jsx, `onCree`) — le parcours voulu."
  },
+ {
+  "cle": "› N° # › Choisir une action \\|\\|",
+  "defaut": "retour-ailleurs",
+  "raison": "(4 déc., audit-site-2) La fiche d'un article, « Choisir une action » (ordinateur, src/natif/ecrans/Fiche.jsx) : feuille d'actions — Photos, Note, Certificat, Ailleurs, Autre taille, Son N° la ferment et montrent leur contenu ; refermé, on revient à la fiche."
+ },
 ];
