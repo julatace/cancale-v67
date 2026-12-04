@@ -85,5 +85,11 @@ module.exports = [
   "vue": "tel",
   "raison": "L’onglet DÉJÀ ouvert : le premier toucher remonte en haut de l’écran (comme iOS), le second, déjà en haut, n’a rien à faire.",
   "exemple": ["coque || BUTTON||button|n-onglet|Aujourd’hui|0"]
+ },
+ {
+  "cle": "› Une question \\? \\|\\|.*\\|Écrire à VRM",
+  "defaut": "retour-ailleurs",
+  "raison": "« Une question ? » → « Écrire à VRM » : la feuille de question CÈDE la place à la feuille d’écriture (src/App.jsx, `ouvert.ecrire`) ; refermée, on revient à l’écran (même règle que « Signaler un problème » de l’aide).",
+  "exemple": ["journee › Une question ? || BUTTON||button|n-rangee-corps|Écrire à VRM Réponse par e-mail|0"]
  }
 ];
