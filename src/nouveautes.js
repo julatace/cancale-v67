@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (4 déc., lot bouton-plus) Julien choisit « A · Île du milieu » : le « + » du téléphone ouvre une île au-dessus de la barre
+  // (Photos, Mes photos, Publier, Scanner, Relier, En attente) ; il devient « × ». À l'ordinateur, la feuille reste.
+  { id: 'bouton-plus-ile', date: '2026-12-04', titre: 'Le « + » ouvre une île', phrase: 'Six gestes au-dessus de la barre ; « × » referme.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (3 déc., lot animations-voyage) docs/passation/2026-12-03-animations-voyage.md : l'île dit « en ligne sur … » (prouvé
   // seulement) ; deux articles reliés : « Reliés · N° » après l'écriture.
   { id: 'animations-voyage', date: '2026-12-03', titre: 'La mise en ligne dans l’île', phrase: '« En ligne sur Leboncoin » : seulement si c’est vrai.', titreArt: 'La mise en ligne dans l’île', tab: 'annonces', pour: 'tous', mode: 'tous' },

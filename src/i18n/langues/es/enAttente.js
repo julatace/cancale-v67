@@ -281,5 +281,8 @@ export default {
   "nv.enAttente": "Mis N.º en espera",
   "nv.enAttenteSous": "Carpetas preparadas, sin publicar",
   "nv.enAttenteVide": "Ninguno por ahora",
+  "nv.court.galerie": "Mis fotos",
+  "nv.court.enAttente": "En espera",
+  "nv.ile.fermer": "Cerrar",
   "ea.grille.etat.file": "esperando su turno",
 };
