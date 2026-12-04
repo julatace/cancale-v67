@@ -300,7 +300,8 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
         const nE = await pg.evaluate(() => [...document.querySelectorAll('[data-journal-ligne]')].filter((l) => l.getClientRects().length).length);
         dit(nE === 1, `E ${tag} : filtre eBay`, nE);
         await pg.click('[data-journal-type="tous"]'); await attendre(300);
-        await pg.click('[data-compte-puces="vrm-journal-compte"] [data-compte-puce="111"]').catch(() => {});
+        // (4 déc., lot selecteur-comptes) la rangée de puces est devenue LE choix de compte : on l'ouvre, puis on touche la ligne.
+        await pg.click('[data-compte-puces="vrm-journal-compte"] [data-compte-puce-choisi]').catch(() => {}); await pg.click('[data-cc-feuille] [data-compte-puce="111"] button').catch(() => {});
         await attendre(300);
         const n111 = await pg.evaluate(() => [...document.querySelectorAll('[data-journal-ligne]')].filter((l) => l.getClientRects().length).length);
         dit(n111 === 2, `E ${tag} : filtre de compte (2 lignes du compte 111)`, n111);
