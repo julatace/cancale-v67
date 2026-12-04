@@ -51,13 +51,27 @@ origin/main (6 larges), rouge pour 4 mutations. Banc `parcours-erreurs` (BASES=p
 nombre total de requêtes en panne monte un peu (927 → 964) : chaque lecteur part avec sa petite lecture au lieu d'en
 attendre une large partagée.
 
+### 3. Litiges : la lecture des e-mails tombait en délai dépassé (app, commit 580452d9)
+
+`edge_logs` : `app_data` 500 ×3 (« statement timeout », 8 s) sur `requeteEmailsLitiges` (`src/litiges.js`) — filtre sur
+`data->>receivedAt` / `data->>subject` (Postgres décompresse `data` de chaque ligne) et projection de `brut` (6,2 Mo), lancée
+3 fois à 20 ms d'écart par trois écrans, un échec gardé 10 min. Correction : tri sur `meta->>`, `brut` relu par `id=in.(…)`
+pour les seules lignes gardées, promesse partagée, échec gardé 30 s. Preuve : `scripts/audit-litiges-lecture.cjs --prouve`
+(L1–L7, 7 mutations rouges).
+
+### 4. Des bancs de la CI joignaient la vraie base (commit dc67cc72)
+
+Journaux de prod (1er–2 déc.) : 86 PATCH `app_data?id=eq.main` et 28 GET `presence_*` refusés (401, jeton de banc) venus de
+`http://localhost:10032…10044` — 82 bancs lancés directement ouvraient un navigateur sans la garde réseau. Chacun la
+charge désormais lui-même. Preuve : `scripts/audit-garde-bancs.cjs --prouve` (G1 statique, G2 vrai Chromium, 3 mutations
+rouges).
+
 ## Lu, expliqué, rien à corriger dans le code
 
 | erreur (24 h) | cause | geste |
 |---|---|---|
 | `rpc/vrm_equipe_lister` 404 ×20 | migration **016** pas appliquée ; une lecture par ouverture de l'app, réponse « pas encore activé » | Julien (déjà listé) |
 | `rpc/vrm_coucou_lire`, `vrm_carte_coucou_lire`, `vrm_form_lire` 404 | migrations **046**, **047**, **032** (Communauté) absentes de la base ; l'écran dit « pas installé » | Julien : appliquer 032, 046, 047 si la Communauté doit marcher |
-| `app_data` 500 ×3 (litiges, `match.` sur les sujets) | délai dépassé ; **déjà corrigé sur main** (580452d9, tri sur meta, promesse partagée) | aucun |
 | `auth/v1/user` 403, une fois toutes les 1–2 h, depuis le serveur | un jeton expiré présenté à une route `api/` : refusé proprement (401), le client renouvelle | aucun |
 | `app_data` 401 en rafale de 350 ms (3 déc. 22:40) | jeton de l'extension expiré à l'instant ; renouvelé dans la même minute (`/token` 200) | aucun |
 | Storage `sauvegardes/…/manifeste.vrms` 400 | Supabase Storage répond 400 pour « objet absent » ; première lecture du jour, traitée comme `null` (`api/_lib/sauvegarde-quotidienne.js:142`) | aucun |
