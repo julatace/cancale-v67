@@ -284,7 +284,7 @@
   .gp-bandeau-a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   .gp-bandeau-pq { grid-column: 2; grid-row: 2; min-width: 0; align-self: center; }
   .gp-bandeau-pq .n-pourquoi[open] { grid-column: 2 / 4; }
-  .gp-bandeau:has(.n-pourquoi[open]) .gp-bandeau-pq { grid-column: 1 / 4; grid-row: 3; padding-left: 38px; }
+  .gp-bandeau .gp-bandeau-pq:has(> .n-pourquoi[open]) { grid-column: 1 / 4; grid-row: 3; padding-left: 38px; }
   .gp-bandeau-pq .n-pourquoi { padding: 0 0 4px; }
   .gp-bandeau-pq .n-pourquoi > summary { color: rgb(255 255 255 / .62); font: 600 13px/1 system-ui, sans-serif; }
   .gp-bandeau-pq .n-pourquoi-texte p { margin: 0 0 8px; font: 400 13px/18px system-ui, sans-serif; color: rgb(255 255 255 / .72); }
