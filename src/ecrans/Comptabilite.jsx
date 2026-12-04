@@ -202,6 +202,8 @@ import * as Natif from '../natif/index.js';
 import { enregistrerGaleries } from '../visionneuse.js';
 import { useVivant, estCache, useEcranGardeMontre } from '../ecransGardes.jsx';
 import { tr, localeCourante } from '../i18n/index.js';
+import { poserRetraitsVitrine, vueAchatsVitrine, poserVueAchats } from '../achats/vitrineRetraits.js';   // (4 déc., chantier A2) la vitrine d'Achats
+const AchatsVitrine = aLaDemande(() => import('../natif/ecrans/AchatsVitrine.jsx'));   // chargée quand Achats l'affiche
 import { detenteursAchat, quiDetient, patchDelier, ecrituresDeplacer } from '../relierAutreAchat.js';
 import { sommeConnue, texteSomme, medianeSue } from '../sommeConnue.js';
 import { versionMemoire, suivreStockage, stockageInchange } from '../versionDonnees.js';
@@ -8395,6 +8397,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const ordiAchats = ordiCompta && only === 'achats';
   // (2 déc., lot achats-kops — Julien : « fais pareil que Kops ») Au téléphone aussi : le même tableau, en cartes empilées, onglets défilants.
   const tableauAchats = only === 'achats';
+  // (4 déc., chantier A2 — refonte Achats, Julien : « Le c est bien ») La vitrine d'Achats (src/natif/ecrans/AchatsVitrine.jsx) est l'écran
+  // par défaut ; « Tableau détaillé » ramène le tableau d'avant sur CET appareil (src/achats/vitrineRetraits.js).
+  const [vitrineAchats, setVitrineAchats] = useState(vueAchatsVitrine);
+  useEffect(() => { const f = () => setVitrineAchats(vueAchatsVitrine()); window.addEventListener('vrm:achats-vue', f); return () => window.removeEventListener('vrm:achats-vue', f); }, []);
   const [filtreAchatsT, setFiltreAchatsT] = useState({ compte: '', periode: 'tout' });
   // (1er déc., lot achats-colis) Les filtres « Filtres » d'Achats (marque, taille, couleur, prix, vendeur, transporteur, point), gardés sur
   // CET appareil (src/filtresArticles.js) ; la feuille des codes de la sélection ; la file « Relier » des achats cochés.
@@ -26546,7 +26552,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {/* (3 nov.) LA carte d'Achats parle d'ACHATS (jamais « Vendu · mois ») : Dépensé du mois (la règle de la
             case « Dépensé » plus bas — hors annulés, `montantCommande` — sur le mois en cours), En route et Reçus
             (les nombres des onglets, `phaseReception`), À retirer (`vrm_colis_retirer`). Aucun nombre recalculé. */}
-        {dansPlateforme && !modeRetraits && !baseKO && !achatsVidePur && (() => {
+        {/* (4 déc., chantier A2) En vitrine, le mois et les nombres sont DANS la vitrine (une fois) : plus de carte de chiffres au-dessus. */}
+        {dansPlateforme && !modeRetraits && !baseKO && !achatsVidePur && !(vitrineAchats && tableauAchats) && (() => {
           const lu = Array.isArray(buys.items);
           // (6 nov.) Les achats se lisent encore : « lecture… » (jamais « pas lu » qui deviendrait un nombre),
           // et la carte attend avec l'écran (src/AttenteEcran.jsx).
@@ -26656,7 +26663,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         </div>}
         {/* (23 nov., achats-ordi-casse) À l'ordinateur la barre des étapes laisse la place au tableau (il a ses filtres) : « … »
             (Fournisseurs · Délai · Lots) n'était plus nulle part (banc achats-sourcing à 1512). Il garde sa place, seul, à droite. */}
-        {!modeRetraits && tableauAchats && !achatsVidePur && !baseKO && !rondsDansTete && <div className="vrm-achats-barre" data-achats-barre-ordi="" style={{display:'flex',justifyContent:'flex-end'}}><Natif.BoutonIcone libelle={tr('achats.plusFournisseursDelai')} icone={<Icon name="more" size={20}/>} actif={achatsOutilsOuverts} className="vrm-achats-plus" onClick={()=>setAchatsOutilsOuverts(v=>!v)} attrs={{'data-achats-plus':achatsOutilsOuverts?'ouvert':'ferme','aria-expanded':achatsOutilsOuverts,'aria-controls':'vrm-achats-outils','aria-pressed':undefined}}/></div>}
+        {/* (4 déc., chantier A2) En vitrine : pas de second « ⋯ » entre le titre et le mois ; Fournisseurs, Délai, Lots restent sous « Tableau détaillé ». */}
+        {!modeRetraits && tableauAchats && !achatsVidePur && !baseKO && !rondsDansTete && !vitrineAchats && <div className="vrm-achats-barre" data-achats-barre-ordi="" style={{display:'flex',justifyContent:'flex-end'}}><Natif.BoutonIcone libelle={tr('achats.plusFournisseursDelai')} icone={<Icon name="more" size={20}/>} actif={achatsOutilsOuverts} className="vrm-achats-plus" onClick={()=>setAchatsOutilsOuverts(v=>!v)} attrs={{'data-achats-plus':achatsOutilsOuverts?'ouvert':'ferme','aria-expanded':achatsOutilsOuverts,'aria-controls':'vrm-achats-outils','aria-pressed':undefined}}/></div>}
         {/* (31 oct., soir) Achats ne montre plus les colis à retirer : une ligne mène
             à Colis (colonne « À retirer » et son détail). Le nombre est celui de la
             règle (`pickupUnion.total`), seulement quand les e-mails de suivi sont lus. */}
@@ -27813,7 +27821,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             quand toute la liste est sur le même (§7) ; sur chaque ligne sinon. */}
         {/* (21 nov., lot fiche-sites) « N achats arrivés sans vente » : la série achat après achat (plusieurs seulement). */}
         {!modeRetraits && only === 'achats' && aVerifierRes && aVerifierRes.liste.length ? <AchatsAVerifier liste={aVerifierRes.liste} photo={(o) => orderPhoto(o) || ''}/> : null}
-        {!modeRetraits && only === 'achats' && Array.isArray(buys.items) && (()=>{ const n = (buysBase || []).filter(achatLibreSerie).length; if (n < 2) return null;
+        {!modeRetraits && !vitrineAchats && only === 'achats' && Array.isArray(buys.items) && (()=>{ const n = (buysBase || []).filter(achatLibreSerie).length; if (n < 2) return null;
           return <button type="button" className="vrm-achats-serie" data-achats-serie={n} onClick={lancerSerieAchats}
             style={{display:'flex',alignItems:'center',gap:12,width:'100%',minHeight:56,margin:'0 0 10px',padding:'8px 14px',border:`1px solid ${C.border}`,borderRadius:12,background:C.card,color:C.text,textAlign:'left',cursor:'pointer',fontFamily:'inherit',boxSizing:'border-box'}}>
             <Icon name="link" size={18} style={{color:C.muted,flexShrink:0}}/>
@@ -27993,11 +28001,27 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 luVinted: rv ? (Date.parse(rv.cap || '') || null) : null, luTransporteur: rt ? (Date.parse(rt.lu || '') || null) : null };
             };
             const exporterA = (L) => agirA('exporter', L);
-            return <AchatsTableau lignes={lignesA} filtres={filtresA} menusPlus={menusA} actions={actionsA} onAction={agirA} total={Array.isArray(lignesP) ? lignesP.length : null} compte={filtreAchatsT.compte} majLe={statutsLusLe} haut={hautA}
+            // (4 déc., chantier A2 — refonte Achats, Julien : « Le c est bien ») LA VITRINE : le mois, les pastilles, « À retirer » (les points
+            // publiés par la section, src/achats/vitrineRetraits.js), les paires en grille. Le tableau reste derrière « Tableau détaillé ».
+            if (vitrineAchats && Array.isArray(lignesP)) {
+              const m0v = new Date(); m0v.setDate(1);
+              const luV = Array.isArray(buys.items);
+              const moisV = luV ? buysBase.filter((o) => !achatAnnule(o) && dansPeriode(o, { from: m0v, to: new Date() })) : [];
+              const depV = luV ? sommeConnue(moisV, (o) => coutAchatNet(o, montantCommandeLu)) : null;   // la règle de la case « Dépensé » d'avant
+              const koV = luV ? (Array.isArray(buys.failedUids) ? buys.failedUids : []).map(String).filter((u) => !acctOff(u)).length : 0;
+              const partielV = !!(depV && (depV.partiel || koV > 0));
+              const montantV = depV && !(partielV && !depV.total) ? montant(depV.total) : null;
+              const libMois = (() => { const t = m0v.toLocaleDateString(localeCourante(), { month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); })();
+              const nPaires = luV ? moisV.reduce((t, o) => t + Math.max(1, Number(nArticlesTx && nArticlesTx[String(o.transaction_id)]) || 1), 0) : null;
+              const aRelierV = new Set((buysBase || []).filter(achatLibreSerie).map((o) => String(o.transaction_id)));
+              return <AchatsVitrine mois={{ libelle: libMois, montant: montantV, auMoins: partielV, n: nPaires }} lignes={lignesP} aRelier={aRelierV}
+                onOuvrir={ouvrirA} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} Icon={Icon} ordi={!!ordiAchats}/>;
+            }
+            return <>{vitrineAchats ? null : <button type="button" className="sb-lien vrm-achats-vers-vitrine" data-av-vitrine="" onClick={() => poserVueAchats('')} style={{ minHeight: 44 }}>{tr('av.vitrine')}</button>}<AchatsTableau lignes={lignesA} filtres={filtresA} menusPlus={menusA} actions={actionsA} onAction={agirA} total={Array.isArray(lignesP) ? lignesP.length : null} compte={filtreAchatsT.compte} majLe={statutsLusLe} haut={hautA}
               onRafraichir={() => { try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }} onOuvrir={ouvrirA} onCode={(l) => { if (l.tk) openQrView(l.tk); }} Icon={Icon}
               peutRelier={peutRelierA} lireFrise={lireFriseA} onExporter={exporterA}
               onRelier={(l) => setRelierDepuis({ tx: String(l.o.transaction_id) })}
-              lotDe={(l) => texteLotRangee(l.o)} libelleDiviser={(l) => libelleDiviser(l.o)} onDiviser={(l) => setDiviserTx(String(l.o.transaction_id))}/>;
+              lotDe={(l) => texteLotRangee(l.o)} libelleDiviser={(l) => libelleDiviser(l.o)} onDiviser={(l) => setDiviserTx(String(l.o.transaction_id))}/></>;
           }
           const tranche = achatsGroupees ? achatsGroupees.entrees : achatsAffiches.slice(0, achatsMax);
           const cptes = achatsGroupees ? [] : [...new Set(tranche.map(({o})=>o._acc?String(o._acc.vinted_user_id):'').filter(Boolean))];
@@ -30785,26 +30809,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                       </div>
                     : colisAttenteLongue ? <p className="vrm-colis-vide" data-retraits-lecture="pas-su">{tr('achats.retirer.pasLu')}</p>   // (22 nov., chasse P2-5) l'attente finit
                     : <p className="vrm-colis-vide" data-retraits-lecture="">{tr('sv.lib.lecture')}</p>;
-                  return <QuandLuV2 pret={baseKO || suivisRates || avecColis || ((toutLuRet || essentielLu) && buys.items != null && (avecColis || !((chRet.filtre ? chRet.n : pickupUnion.total) > 0)))} attente={<><span data-v2-attente-retirer="" hidden/>{etatLecture}</>}><div className="v2-achats-retirer" data-v2-achats-retirer="">
-                    {(() => { // (21 nov., lot 77) « Retours en route · N » : un colis RETOUR d'une de ses ventes attend au point (code sur sa rangée).
-                      const res = retoursSuivis && retoursSuivis.etat === 'lu' ? retoursSuivis.lignes : [];
-                      const er = retoursEnRoute(res.map((l) => (l && l.plateforme === 'vinted' ? l.suiviRetour : null)));
-                      if (!voitSite('vinted') || !er.auPoint) return null;
-                      return <Natif.Groupe attrs={{ 'data-achats-retours-route': String(er.n), 'data-achats-retours-point': String(er.auPoint) }}>
-                        <Natif.Rangee icone={<Icon name="restore" size={22}/>} titre={tr('achats.retoursEnRoute', { n: er.n })} sousTitre={tr('achats.retoursEnRouteSous')} fin="chevron" onClick={() => onNav && onNav('ventes')} attrs={{ 'data-achats-retours-ouvrir': '' }}/>
-                      </Natif.Groupe>; })()}
-                    {videSite}
-                    {avecColis || avecAttendus || enRouteV2.some((l) => !l.point) ? null : etatLecture}
-                    {/* (20 nov., Julien : « Colis à retirer beaucoup plus visuel ») UNE CARTE PAR POINT (src/natif/RetraitsPoints.jsx) :
-                        les mêmes points (`pointsARetirer`), les mêmes gestes ; le prix payé de l'achat relié par identité, les horaires LUS. */}
-                    {/* (23 nov., revue UX #7/#8) Rien à retirer ni attendu sous un point : au téléphone, plus de titre « À retirer », de carte
-                        « Rien à retirer » ni de rangée « En route · point pas encore dit » — la bande dit « 0 À retirer » et « 60 En route »
-                        (le même nombre une fois, §7) ; l'onglet « En route » liste ces achats. */}
-                    {!ordiAchats && !avecColis && !avecAttendus ? <span hidden data-achats-retraits-tus={String(enRouteV2.filter((l) => !l.point).length)}/>
-                      : avecColis || avecAttendus || enRouteV2.some((l) => !l.point) ? <RetraitsPoints points={parPoint.points || []} Icon={Icon} Photo={photoCarte} Logo={LogoTransporteur}
-                      enRouteSansPoint={ordiAchats ? ((groupesRelais && groupesRelais.sansRelais) || []).filter(() => voitSite('vinted')) : []} extRelais={extSait('relaisprevu')} compact={!ordiAchats}
-                      titre={tr('sv.titre.retirer')} scanner={{ label: tr('sv.scanner.retrait'), ouvrir: () => setScanOuvert(scanRetraitBarre ? 'retrait' : 'envoi') }}
-                      aides={{ titre: titreRetrait,
+                  // (4 déc., chantier A2 — refonte Achats) Les aides du comptoir (codes, QR, « Retiré », horaires), UNE fois : passées à
+                  // `RetraitsPoints` et publiées pour la vitrine d'Achats (src/achats/vitrineRetraits.js) — les mêmes points, la même règle.
+                  const aidesRetraitV2 = { titre: titreRetrait,
                         nomTransporteur: (k) => (CARRIERS[k] && CARRIERS[k].name) || '',
                         prixDe: (x) => { const t = (x.src && x.src.t) || null; const o = (x.src && x.src.o) || (t ? commandeRetrait(t) : null); if (!o) return '';
                           const v = o.price && typeof o.price === 'object' ? o.price.amount : o.price; const pn = Number(String(v == null ? '' : v).replace(',', '.'));
@@ -30827,7 +30834,31 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                           return () => openQrView(t ? (x.code && codeRetrait(t.code) !== x.code ? { ...t, code: x.code } : t) : ligneRetraitVinted(o)); },
                         qrSrc: (x) => { const t = (x.src && x.src.t) || null; return t ? qrVivant(t) : ''; },
                         enGrand: (x) => { const f = qrRetrait(x); if (f) return f; const t = (x.src && x.src.t) || null, o = (x.src && x.src.o) || null;
-                          if (!x.code) return null; return () => openQrView(t ? (codeRetrait(t.code) !== x.code ? { ...t, code: x.code } : t) : ligneRetraitVinted(o)); } }}/>
+                          if (!x.code) return null; return () => openQrView(t ? (codeRetrait(t.code) !== x.code ? { ...t, code: x.code } : t) : ligneRetraitVinted(o)); } };
+                  const vitrineIci = colisDans === 'achats' && vitrineAchats;
+                  if (vitrineIci) poserRetraitsVitrine({ points: parPoint.points || [], aides: aidesRetraitV2, Photo: photoCarte, Logo: LogoTransporteur,
+                    lu: !!(baseKO || suivisRates || avecColis || ((toutLuRet || essentielLu) && buys.items != null)) });
+                  return <QuandLuV2 pret={baseKO || suivisRates || avecColis || ((toutLuRet || essentielLu) && buys.items != null && (avecColis || !((chRet.filtre ? chRet.n : pickupUnion.total) > 0)))} attente={<><span data-v2-attente-retirer="" hidden/>{etatLecture}</>}><div className="v2-achats-retirer" data-v2-achats-retirer="">
+                    {(() => { // (21 nov., lot 77) « Retours en route · N » : un colis RETOUR d'une de ses ventes attend au point (code sur sa rangée).
+                      const res = retoursSuivis && retoursSuivis.etat === 'lu' ? retoursSuivis.lignes : [];
+                      const er = retoursEnRoute(res.map((l) => (l && l.plateforme === 'vinted' ? l.suiviRetour : null)));
+                      if (!voitSite('vinted') || !er.auPoint) return null;
+                      return <Natif.Groupe attrs={{ 'data-achats-retours-route': String(er.n), 'data-achats-retours-point': String(er.auPoint) }}>
+                        <Natif.Rangee icone={<Icon name="restore" size={22}/>} titre={tr('achats.retoursEnRoute', { n: er.n })} sousTitre={tr('achats.retoursEnRouteSous')} fin="chevron" onClick={() => onNav && onNav('ventes')} attrs={{ 'data-achats-retours-ouvrir': '' }}/>
+                      </Natif.Groupe>; })()}
+                    {videSite}
+                    {avecColis || avecAttendus || enRouteV2.some((l) => !l.point) ? null : etatLecture}
+                    {/* (20 nov., Julien : « Colis à retirer beaucoup plus visuel ») UNE CARTE PAR POINT (src/natif/RetraitsPoints.jsx) :
+                        les mêmes points (`pointsARetirer`), les mêmes gestes ; le prix payé de l'achat relié par identité, les horaires LUS. */}
+                    {/* (23 nov., revue UX #7/#8) Rien à retirer ni attendu sous un point : au téléphone, plus de titre « À retirer », de carte
+                        « Rien à retirer » ni de rangée « En route · point pas encore dit » — la bande dit « 0 À retirer » et « 60 En route »
+                        (le même nombre une fois, §7) ; l'onglet « En route » liste ces achats. */}
+                    {!ordiAchats && !avecColis && !avecAttendus ? <span hidden data-achats-retraits-tus={String(enRouteV2.filter((l) => !l.point).length)}/>
+                      : vitrineIci ? null
+                      : avecColis || avecAttendus || enRouteV2.some((l) => !l.point) ? <RetraitsPoints points={parPoint.points || []} Icon={Icon} Photo={photoCarte} Logo={LogoTransporteur}
+                      enRouteSansPoint={ordiAchats ? ((groupesRelais && groupesRelais.sansRelais) || []).filter(() => voitSite('vinted')) : []} extRelais={extSait('relaisprevu')} compact={!ordiAchats}
+                      titre={tr('sv.titre.retirer')} scanner={{ label: tr('sv.scanner.retrait'), ouvrir: () => setScanOuvert(scanRetraitBarre ? 'retrait' : 'envoi') }}
+                      aides={aidesRetraitV2}/>
                       : (!videSite && (toutLuRet || essentielLu) && !baseKO && ordiAchats ? <RienARetirer/> : null)}
                     {/* (17 nov.) Plus de « Aucun colis à aller chercher » ici : « À retirer · 0 » le dit déjà en tête, et cette ligne
                         posée après « En route » le poussait (banc design-v2-chargement). */}
