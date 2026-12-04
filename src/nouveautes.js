@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (4 déc., lot bouton-plus) Julien choisit « A · Île du milieu » : le « + » du téléphone ouvre une île au-dessus de la barre
+  // (Photos, Mes photos, Publier, Scanner, Relier, En attente) ; il devient « × ». À l'ordinateur, la feuille reste.
+  { id: 'bouton-plus-ile', date: '2026-12-04', titre: 'Le « + » ouvre une île', phrase: 'Six gestes au-dessus de la barre ; « × » referme.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (3 déc., lot gestes-partout) docs/passation/2026-12-03-gestes-partout.md : un geste sur la fiche, chaque site le fait à sa façon.
   { id: 'gestes-partout', date: '2026-12-03', titre: 'Un geste, chaque site à sa façon', phrase: 'Sur la fiche : prix, écrire, retirer, republier, site par site.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (3 déc. soir, lot style-ile) docs/passation/2026-12-03-style-ile.md : Julien, « dans le style des pop-up » — la nuit en pilules

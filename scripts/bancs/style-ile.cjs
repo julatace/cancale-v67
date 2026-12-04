@@ -63,7 +63,7 @@ const attendre = async (pg, f, ms = 60000) => { const t0 = Date.now(); while (Da
           const h = document.querySelector('.sj-journee .sj-affiche'); const hs = h && getComputedStyle(h);
           return { n: rangees.length, pil, ecarts, pilule, disque: rd && { cx: rd.left + rd.width / 2, top: rd.top, bas: rd.bottom }, W: innerWidth, vert, fautes: fautes.slice(0, 8), heros: hs && { r: parseFloat(hs.borderTopLeftRadius), bg: rgb(hs.backgroundColor) } };
         });
-        const noir = (c) => c && c[0] === 0 && c[1] === 0 && c[2] === 0 && (c[3] === undefined || c[3] > .9);
+        const noir = (c) => c && c[0] <= 16 && c[1] <= 16 && c[2] <= 16 && (c[3] === undefined || c[3] > .9);   // (4 déc.) #000 ou la carte #0E0E10
         dit(r.n >= 1 && r.pil.every((p) => p.r >= 24 && (!sombre || noir(p.bg))), `P1 ${r.n} rangée(s) native(s) en pilules (rayon ≥ 24${sombre ? ', fond #000' : ''})`, r.pil.slice(0, 4));
         dit(!r.ecarts.length || r.ecarts.every((e) => e >= 4), `P1 de l'air entre deux pilules (${r.ecarts.slice(0, 6).join(',') || 'une seule rangée par groupe'} px)`, r.ecarts);
         dit(!!r.pilule && !!r.disque && r.disque.cx > r.pilule.l + 25 && r.disque.cx < r.pilule.r - 25 && Math.abs((r.disque.top + r.disque.bas) / 2 - (r.pilule.top + r.pilule.h / 2)) <= 2, `P4 le « + » est dans la pilule et centré dans sa hauteur (${r.disque && Math.round((r.disque.top + r.disque.bas) / 2)} / ${r.pilule && Math.round(r.pilule.top + r.pilule.h / 2)})`, { pilule: r.pilule, disque: r.disque });

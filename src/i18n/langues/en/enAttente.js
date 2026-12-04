@@ -281,5 +281,8 @@ export default {
   "nv.enAttente": "My waiting Nos.",
   "nv.enAttenteSous": "Prepared folders, not posted yet",
   "nv.enAttenteVide": "None for now",
+  "nv.court.galerie": "My photos",
+  "nv.court.enAttente": "Waiting",
+  "nv.ile.fermer": "Close",
   "ea.grille.etat.file": "waiting its turn",
 };

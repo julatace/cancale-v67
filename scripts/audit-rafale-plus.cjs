@@ -37,7 +37,10 @@ function verifier(src) {
   dit(/cle: 'publier'[^\n]*vrm:publier-ailleurs/.test(fn), 'J2 Publier du « + » ouvre le même parcours (`vrm:publier-ailleurs`)');
   // P1
   const barre = app.slice(app.indexOf('function BottomBar('), app.indexOf('/* ── Sparkline'));
-  dit(/centre=\{\{[^\n]{0,300}?onClick: ouvrirNouveau/.test(barre), 'P1 le « + » de la barre du bas ouvre la feuille d\'actions');
+  // (4 déc., bouton + « île du milieu », choix A de Julien) Le « + » BASCULE : fermé ⇒ `ouvrirNouveau`, ouvert ⇒ il referme.
+  const prep = sansCommentaires(lire('src/enAttente/preparer.js'));
+  const bascule = /export function basculerNouveau\(\)\s*\{\s*if \(_nouveauOuvert\) fermerNouveau\(\); else ouvrirNouveau\(\);\s*\}/.test(prep);
+  dit(/centre=\{\{[^\n]{0,300}?onClick: ouvrirNouveau\b/.test(barre) || (/centre=\{\{[^\n]{0,300}?onClick: basculerNouveau\b/.test(barre) && bascule), 'P1 le « + » de la barre du bas ouvre la feuille d\'actions (fermé ⇒ ouvrirNouveau)');
   dit(/className="n-laterale-plus"[^\n]*onClick=\{ouvrirNouveau\}/.test(app), 'P1 « Nouveau » de la barre latérale ouvre la même feuille');
   dit((app.match(/<HoteNouveau\/>/g) || []).length === 1, 'P1 la feuille est montée une fois dans la coque');
   // P2

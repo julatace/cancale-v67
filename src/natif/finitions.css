@@ -233,7 +233,6 @@ html .n-groupe-carte > .n-rangee:nth-child(n+6) { animation: none; }
 /* ── la barre d'onglets : une pilule flottante, un curseur qui glisse, le « + » perle dedans ── */
 html { --n-pilule: 70px; }
 html .n-onglets {
-  --n-l-plus: 58px;
   height: calc(var(--n-h-onglets) + var(--n-bas-sur) * .6); padding: 4px 12px 0; align-items: start;
   grid-template-rows: var(--n-pilule); background: transparent; border-top: 0; -webkit-backdrop-filter: none; backdrop-filter: none; isolation: isolate; }
 html .n-onglets::before { content: ""; position: absolute; z-index: -1; left: 12px; right: 12px; top: 4px; height: var(--n-pilule); border-radius: 35px;
@@ -243,10 +242,11 @@ html .n-onglet { height: 56px; align-self: center; gap: 4px; border-radius: 28px
 html .n-onglet:active { transform: scale(.94); transition: transform .12s var(--n-doux); }
 html .n-onglet[aria-current="page"] { color: var(--n-encre); font-weight: 500; }   /* (3 déc.) même graisse : « Aujourd’hui » entier à 390 et 320 (barre-achats A2) ; l’actif se dit par l’encre et la marque */
 html .n-onglet { padding-inline: 0; }
-/* (4 déc.) Sous 390 px (iPhone SE, 375) le « + » se serre et les libellés passent à 10 px ; sous 360 (320) la barre perd 4 px de chaque côté
-   et le disque « + » passe à 44 px (sa cible) : « Aujourd’hui » entier même dans la police large de la CI (DejaVu ; iphone-reprise B1, barre-achats A2). */
-@media (max-width: 389px) { html .n-onglets { --n-l-plus: 52px; } html .n-onglets .n-onglet-libelle { font-size: 10px; letter-spacing: -.3px; } }
-@media (max-width: 359px) { html .n-onglets { --n-l-plus: 44px; padding-inline: 8px; } html .n-onglet-plus-disque { width: 44px; height: 44px; } html .n-onglets .n-onglet-libelle { font-size: 9.5px; letter-spacing: -.4px; }
+/* (4 déc.) Sous 390 px (iPhone SE, 375) les libellés passent à 10 px ; sous 360 (320) la barre perd 4 px de chaque côté : « Aujourd’hui »
+   entier même dans la police large de la CI (DejaVu ; iphone-reprise B1, barre-achats A2). Le « + » lui-même (sa colonne --n-l-plus de
+   72/60 px, sa pilule, sa rotation) est celui de #1699 (choix A de Julien, natif.css) : rien ici ne le redessine. */
+@media (max-width: 389px) { html .n-onglets .n-onglet-libelle { font-size: 10px; letter-spacing: -.3px; } }
+@media (max-width: 359px) { html .n-onglets { padding-inline: 8px; } html .n-onglets .n-onglet-libelle { font-size: 9.5px; letter-spacing: -.4px; }
   html .n-onglets-marque { left: 8px; width: calc((100% - 16px - var(--n-l-plus)) / var(--n-onglets-n, 5)); }
   html .n-onglets:not([data-n-plus]) .n-onglets-marque { width: calc((100% - 16px) / var(--n-onglets-n, 5)); } }
 html .n-onglet-icone, html .n-onglet[aria-current="page"] .n-onglet-icone { width: 28px; height: 24px; background: transparent; color: inherit; }
@@ -261,16 +261,6 @@ html .n-onglets:not([data-n-plus]) .n-onglets-marque { width: calc((100% - 24px)
 /* le bouton est rendu aux couches par src/coque-native.css (`all: revert-layer`) : sa hauteur se pose DANS la couche, sinon il garde
    les 80 px de la barre et le « + » tombe 5 px trop bas dans la pilule (banc style-ile P4). */
 @layer vrm-natif { html .n-onglets .n-onglet-plus { height: var(--n-pilule); } }
-html .n-onglet-plus-disque { width: 50px; height: 50px; background: #0B0C0E; color: #FFFFFF;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), 0 8px 18px -8px rgb(16 18 22 / .5); transition: transform .5s var(--n-ressort); }
-html[data-theme="dark"] .n-onglet-plus-disque { color: #0B0C0E; background: radial-gradient(120% 120% at 30% 20%, #FFFFFF 0%, #E9EAEC 55%, #CDCFD3 100%);
-  box-shadow: 0 0 0 .5px rgb(255 255 255 / .4), inset 0 -2px 4px rgb(0 0 0 / .12), 0 6px 16px -6px rgb(255 255 255 / .25); }
-html .n-onglet-plus-disque > * { transition: transform .55s var(--n-ressort); }
-html .n-onglet-plus:active .n-onglet-plus-disque { transform: scale(.88); transition: transform .12s var(--n-doux); }
-html .n-onglet-plus:active .n-onglet-plus-disque > * { transform: none; }
-html .n-onglet-plus[aria-expanded="true"] .n-onglet-plus-disque > * { transform: rotate(135deg); }
-/* la feuille du « + » ouverte : la pilule passe au-dessus du voile (on voit la croix tourner, on la retouche pour fermer) */
-html .n-onglets[data-nv-ouvert] { z-index: 19001; }
 html .n-onglet-pastille { box-shadow: 0 0 0 2px var(--n-carte); }
 
 /* ── la barre latérale (ordinateur) : une île ── */

@@ -586,7 +586,7 @@
      48 sous 360), deux onglets à gauche, trois à droite ; les cinq onglets restent égaux. Rond à l'ENCRE (l'accent de VRM depuis
      le 22 nov. : noir le jour, blanc la nuit — jamais le vert, l'orange ni le violet d'un thème), 44 px : une cible au doigt, rien dessous. Avec lui, chaque onglet perd ~12 px :
      l'onglet allumé garde le poids 500 (il se dit par sa couleur et le fond de son icône), le libellé se serre d'un rien. */
-  .n-onglets[data-n-plus] { --n-l-plus: 56px; }
+  .n-onglets[data-n-plus] { --n-l-plus: 72px; }   /* (4 déc., bouton-plus) 56 ⇒ 72 : la colonne de la pilule de 60 px (maquette A) */
   /* À l'ordinateur (pas de barre du bas) : le même rond « + » dans la tête de la barre latérale, à droite du nom. */
   /* (1er déc., rafale-plus — Julien : « fais un truc plus beau ») « Nouveau » en tête de la barre latérale : une pilule PERLE
      (le plein de Velours quand il est là — `--n-plein-fond` —, sinon le graphite le jour, la perle la nuit), le disque « + » et le mot ;
@@ -617,9 +617,21 @@
   .n-onglet-plus:active .n-onglet-plus-disque > * { transform: rotate(90deg); }
   @media (prefers-reduced-motion: reduce) { .n-onglet-plus:active .n-onglet-plus-disque > * { transform: none; } }
   .n-onglet-plus:focus-visible { outline-offset: -3px; }
+  /* (4 déc., bouton-plus — Julien choisit « A · Île du milieu ») Le galet devient une PILULE (60 × 44, même matière) ; tant que l'île
+     est ouverte (`data-n-plus-ouvert`), le « + » tourne de 135° en « × » sur le ressort de l'île, et le galet garde sa matière avec un
+     halo doux. Mouvement réduit : la croix est posée sans rotation animée. */
+  .n-onglets[data-n-plus] .n-onglet-plus-disque { width: 60px; border-radius: 22px; }
+  .n-onglet-plus-disque > * { transition: transform 260ms cubic-bezier(.32, .72, 0, 1); }
+  .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque > * { transform: rotate(135deg);
+    transition: transform 560ms cubic-bezier(.34, 1.4, .64, 1);
+    transition: transform 560ms var(--nv-ressort, cubic-bezier(.34, 1.4, .64, 1)); }
+  .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque { box-shadow: var(--n-plein-ombre, inset 0 1px 0 rgb(255 255 255 / .16), 0 8px 18px -10px rgb(20 26 34 / .7)), 0 0 22px rgb(255 255 255 / .16); }
+  :root:not([data-theme="dark"]) .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque { box-shadow: var(--n-plein-ombre, inset 0 1px 0 rgb(255 255 255 / .16)), 0 10px 22px -8px rgb(20 26 34 / .45); }
+  .n-onglet-plus[data-n-plus-ouvert]:active .n-onglet-plus-disque > * { transform: rotate(135deg); }
+  @media (prefers-reduced-motion: reduce) { .n-onglet-plus-disque > *, .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque > * { transition: none; } }
   .n-onglets[data-n-plus] .n-onglet[aria-current="page"] { font-weight: 500; }
   .n-onglets[data-n-plus] .n-onglet-libelle { letter-spacing: -.2px; }
-  @media (max-width: 359px) { .n-onglets[data-n-plus] { --n-l-plus: 48px; } .n-onglets[data-n-plus] .n-onglet-libelle { font-size: 9.5px; letter-spacing: -.3px; } }
+  @media (max-width: 359px) { .n-onglets[data-n-plus] { --n-l-plus: 60px; } .n-onglets[data-n-plus] .n-onglet-plus-disque { width: 52px; } .n-onglets[data-n-plus] .n-onglet-libelle { font-size: 9.5px; letter-spacing: -.3px; } }
   .n-onglet-pastille { position: absolute; top: -4px; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; font: 600 10.5px/16px var(--n-police); /* (29 nov.) 10 ⇒ 10,5 : l’échelle (NATIF.md §1) */ box-shadow: 0 0 0 2px var(--n-carte); }
 
   /* ── Avatar ─────────────────────────────────────────────────────────────── */
