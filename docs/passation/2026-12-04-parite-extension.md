@@ -1,12 +1,12 @@
-# 4 déc. 2026 — Parité Leboncoin · Vestiaire dans l'extension (chantier F6, ext. 5.526.0)
+# 4 déc. 2026 — Parité Leboncoin · Vestiaire dans l'extension (chantier F6, ext. 5.537.0)
 
 Consigne (lancement, F6) : « même parité côté extension (Leboncoin, Vestiaire) » — CLAUDE.md §2.11 :
 l'objet central est l'ARTICLE, chaque site a les mêmes informations et les mêmes gestes.
-Capacité de l'app : `paritesites` (5.526.0, fonction `veilleSitesTick`).
+Capacité de l'app : `paritesites` (5.537.0, fonction `veilleSitesTick`).
 
 ## Ce qui manquait sur Leboncoin / Vestiaire et existait sur Vinted
 
-| geste Vinted | Leboncoin (5.526) | Vestiaire (5.526) |
+| geste Vinted | Leboncoin (5.537) | Vestiaire (5.537) |
 |---|---|---|
 | annonce disparue sans vente ⇒ carte de décision | deux lectures COMPLÈTES de « Mes annonces » (`noterListeLbcComplete`) | « Mes articles » lus en ENTIER (`rangerVcAnnoncesMaintenant`) |
 | note de l'acheteur (`<note-acheteur-regle>`) | carte de la personne (`user-card/v2/{uuid}/infos` : `overall_score` 0–1, `received_count`), vue par la page ou lue (budget de LECTURE, 10/h, mémo 7 j) | — (Vestiaire ne montre pas de note d'acheteur) |

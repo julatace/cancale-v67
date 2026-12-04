@@ -95,7 +95,7 @@
   },false);
   const versCapteur=m=>{if(!canalOrdres)return false;try{canalOrdres.postMessage(m);return true;}catch(_){return false;}};
   const importsEnAttente=new Map();
-  const lecturesEnAttente=new Map();   // 5.526 : jeton → réponse au fond (une lecture : carte d'une personne, conversations)    // 5.365 : jeton → réponse au fond (une page de l'historique)
+  const lecturesEnAttente=new Map();   // 5.537 : jeton → réponse au fond (une lecture : carte d'une personne, conversations)    // 5.365 : jeton → réponse au fond (une page de l'historique)
   // 5.416 (21 nov., « on ne fait plus les requêtes ») — LE PONT VERS lbc-ecrire.js. Les ordres d'écriture
   // (pause, suppression, réponse, prix) ne passent PLUS par ici : lbc-ecrire.js agit dans la page (clics,
   // frappes) et ce relais ne lui remet que ce que le capteur a VU (`lbcgestevu`, `lbcconvvue`) et l'état lu
@@ -114,7 +114,7 @@
       }),
     }),configurable:false,writable:false});
   }catch(_){}
-  const diagnostic=(capteur,capteurVersion)=>{try{chrome.runtime.sendMessage({from:'cancale-lbc',action:'lbcTransport',capteur,relaisVersion:'5.526.0',capteurVersion});}catch(_){}};
+  const diagnostic=(capteur,capteurVersion)=>{try{chrome.runtime.sendMessage({from:'cancale-lbc',action:'lbcTransport',capteur,relaisVersion:'5.537.0',capteurVersion});}catch(_){}};
   diagnostic(false);
   // Enregistrer l'identité avant de traiter les annonces arrivées ensuite.
   const file=[];let enCours=false,tailleFile=0,identiteRefusee=false;
@@ -190,7 +190,7 @@
     else if (d.kind === 'lbcenvoi' && d.cles) { try { chrome.runtime.sendMessage({ from: 'cancale-lbc', action: 'lbcEnvoi', url: d.url, methode: d.methode || '', cles: d.cles }); } catch (_) {} }
     else if (d.kind === 'lbcvente' && d.body) { try { transmettre({ from: 'cancale-lbc', action: 'lbcVente', sequence:d.__vrmSequence,url: d.url, body: d.body, coupe: !!d.coupe,session:typeof d.session==='string'?d.session.slice(0,80):'' }); } catch (_) {} }
     else if(d.kind==='lbcblocage'){signaler(d.raison==='taille'?'taille':null);}
-    // 5.526 (parité) : la note d'une personne, tes avis (des nombres), les numéros d'une conversation — liste blanche.
+    // 5.537 (parité) : la note d'une personne, tes avis (des nombres), les numéros d'une conversation — liste blanche.
     else if (d.kind === 'lbcprofil' && /^[0-9a-f-]{36}$/i.test(String(d.uuid || ''))) { const nb = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null); try { transmettre({ from: 'cancale-lbc', action: 'lbcProfil', uuid: String(d.uuid).toLowerCase(), overall: nb(d.overall), n: nb(d.n), forme: (Array.isArray(d.forme) ? d.forme : []).slice(0, 60).map((c) => String(c).slice(0, 80)), moi: /^[0-9a-f-]{36}$/i.test(String(d.moi || '')) ? String(d.moi).toLowerCase() : '' }); } catch (_) {} }
     else if (d.kind === 'lbcavis' && /^[0-9a-f-]{36}$/i.test(String(d.uuid || ''))) { try { transmettre({ from: 'cancale-lbc', action: 'lbcAvis', uuid: String(d.uuid).toLowerCase(), scores: (Array.isArray(d.scores) ? d.scores : []).slice(0, 60).filter((x) => typeof x === 'number' && Number.isFinite(x)), total: typeof d.total === 'number' && Number.isFinite(d.total) ? d.total : null, moi: /^[0-9a-f-]{36}$/i.test(String(d.moi || '')) ? String(d.moi).toLowerCase() : '' }); } catch (_) {} }
     else if (d.kind === 'lbcconvtx' && /^[\w-]{3,64}$/.test(String(d.conv || ''))) { try { transmettre({ from: 'cancale-lbc', action: 'lbcConvTx', conv: String(d.conv), item: /^\d{5,15}$/.test(String(d.item || '')) ? String(d.item) : '', tx: (Array.isArray(d.tx) ? d.tx : []).slice(0, 40).map(String).filter((x) => /^\d{6,15}$/.test(x)), moi: /^[0-9a-f-]{36}$/i.test(String(d.moi || '')) ? String(d.moi).toLowerCase() : '' }); } catch (_) {} }
@@ -236,7 +236,7 @@
     if(!versCapteur({__tag:'CANCALE_LBC_ORDRE',kind:'importpage',jeton,url:msg.url.slice(0,600),compte:String(msg.compte)})){importsEnAttente.delete(jeton);clearTimeout(t);sendResponse({ok:false,code:'canal'});return;}   // 5.370 : canal privé, sinon rien
     return true;
   });}catch(_){}
-  // 5.526 (parité) : UNE lecture commandée par le fond (carte d'une personne, tes conversations) ; muet en 25 s ⇒ rien.
+  // 5.537 (parité) : UNE lecture commandée par le fond (carte d'une personne, tes conversations) ; muet en 25 s ⇒ rien.
   try{chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
     if(!msg||msg.from!=='vrm-fond'||msg.action!=='lbcLecture')return;
     if(!sender||sender.id!==chrome.runtime.id||window.top!==window)return;

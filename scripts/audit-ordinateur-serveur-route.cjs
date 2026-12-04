@@ -232,7 +232,7 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (c) =
   r = await capte();
   dit(pushes.length === 1, 'R10e registre illisible (pas su) ⇒ il sonne (rien n’est avalé)', JSON.stringify([pushes.length, r.code, r.corps]));
 
-  console.log('\nR11. (4 déc., 5.526, parité) Leboncoin et Vestiaire : le texte RELU dans `veille_sites`, jamais pris du corps');
+  console.log('\nR11. (4 déc., 5.537, parité) Leboncoin et Vestiaire : le texte RELU dans `veille_sites`, jamais pris du corps');
   const CONV_L = 'a1b2c3d4-0000-4000-8000-000000000001', CPT_L = 'f0e1d2c3-1111-4222-8333-444455556666';
   const AT_L = NOW - 90000;
   const prepareSites = () => { prepare(); set('veille_sites', { c: { ['l_' + CONV_L.replace(/-/g, '_')]: { site: 'leboncoin', compte: CPT_L, conv: CONV_L, at: AT_L, apercu: 'Bonjour, la paire est-elle toujours disponible ?', titre: 'Nike Air Max 90' }, v_778899: { site: 'vestiaire', compte: '123456', conv: '778899', at: AT_L, apercu: 'Hello, is it still available?', titre: 'Sac Speedy' } } }); };

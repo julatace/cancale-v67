@@ -38,7 +38,7 @@ const pseudoSur = (s) => { const x = str(s); return /^[\w.-]{2,30}$/.test(x) && 
 const RE_N = /^\d{1,20}$/;
 
 // ── 1. LA FORME DU CORPS (identités seulement) ─────────────────────────────
-// 5.526 (4 déc., parité) : la veille relit aussi Leboncoin et Vestiaire — `{ s:'message', site, c, conv, at }` ; le texte
+// 5.537 (4 déc., parité) : la veille relit aussi Leboncoin et Vestiaire — `{ s:'message', site, c, conv, at }` ; le texte
 // est RELU ici dans `veille_sites` (ligne du vendeur, rangée par l'extension AVANT l'annonce), jamais pris du corps.
 export const SITES_VEILLE = ['leboncoin', 'vestiaire'];
 const RE_ID_SITE = /^[\w-]{3,64}$/;

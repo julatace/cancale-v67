@@ -96,7 +96,7 @@
       return true;
     });
   } catch (_) {}
-  // 5.526 (parité) : UNE lecture commandée par le fond (tes messages, ton profil vendeur) — liste blanche au retour.
+  // 5.537 (parité) : UNE lecture commandée par le fond (tes messages, ton profil vendeur) — liste blanche au retour.
   try {
     const lectEnAttente = new Map();
     window.addEventListener('message', (event) => {

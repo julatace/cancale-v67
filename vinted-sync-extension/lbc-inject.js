@@ -59,7 +59,7 @@
   }
   if (window.__vrmLbcInjected) return; window.__vrmLbcInjected = true;
   const TAG = 'CANCALE_LBC';
-  const CAPTEUR_VERSION='5.526.0';
+  const CAPTEUR_VERSION='5.537.0';
   // ⚠️⚠️ 5.362 (revue, moyennes 60 et 63) — UN CANAL PRIVÉ AVEC lbc-relay.js POUR
   //    LES ORDRES. Les ordres du fond (pause, suppression, réponse — leur jeton, le
   //    texte du message) et leurs résultats passaient par `window.postMessage(…,'*')` :
@@ -717,7 +717,7 @@
       if(text.length>1500000)return;
 
       noteSchema(url, text);                                // la structure, jamais les valeurs
-      try { noteParite526(url, text); } catch (_) {}         // 5.526 : note, santé, vente ↔ conversation (des nombres)
+      try { noteParite526(url, text); } catch (_) {}         // 5.537 : note, santé, vente ↔ conversation (des nombres)
       // ── LES STATISTIQUES D'UNE ANNONCE (29 oct.) : DES NOMBRES, JAMAIS QUI ──
       // Julien veut « les messages aux favoris, tout pareil » sur Leboncoin.
       // MESURÉ (schéma rangé le 22 oct.) : la page « Statistiques » d'une annonce
@@ -1388,7 +1388,7 @@
     if (!/^[a-z0-9-]{8,64}$/i.test(jeton)) return;
     versRelais({ kind: 'lbcetat', jeton, moi: window.top === window ? moiLbc() : '', conv: derniereConvLbc.conv, convAt: derniereConvLbc.at, offres: derniereConvLbc.offres || [] });   // 5.466 : + les offres du fil chargé
   }); } catch (_) {}
-  // ══ 5.526 (4 déc., parité Leboncoin) — LA NOTE D'UNE PERSONNE, LA SANTÉ DE TON COMPTE, LA VENTE D'UNE CONVERSATION ══
+  // ══ 5.537 (4 déc., parité Leboncoin) — LA NOTE D'UNE PERSONNE, LA SANTÉ DE TON COMPTE, LA VENTE D'UNE CONVERSATION ══
   // Formes MESURÉES (lbc_recon.schemas, 8 et 23 nov.) :
   //   · `GET api/user-card/v2/{uuid}/infos` → `feedback.overall_score` (nombre 0–1, 0.98 mesuré) et
   //     `feedback.received_count` (entier, 43 mesuré) — la carte de la personne ;

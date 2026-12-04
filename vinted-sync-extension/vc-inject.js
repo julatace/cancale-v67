@@ -2194,7 +2194,7 @@
     else fin({ etape: 'invalide', statut: 0, erreur: 'invalide' });
   }); } catch (_) {}
 
-  // ══ 5.526 (4 déc., parité Vestiaire) — LA VEILLE DES MESSAGES ET LA SANTÉ DE TON COMPTE, PAR LA PAGE ══════════════
+  // ══ 5.537 (4 déc., parité Vestiaire) — LA VEILLE DES MESSAGES ET LA SANTÉ DE TON COMPTE, PAR LA PAGE ══════════════
   // L'ordre `vclecture` (du fond seulement) : UNE lecture que la page fait comme le site, au nom du compte de CETTE page
   // (`moiId`), avec ses en-têtes (`entetesFav`), une vérification visible ⇒ rien ne part (`requeteFav`). Deux adresses
   // ÉCRITES ICI, jamais une adresse reçue :

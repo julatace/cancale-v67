@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  AUDIT — PARITÉ LEBONCOIN · VESTIAIRE DANS L'EXTENSION (4 déc., ext. 5.526.0)
+//  AUDIT — PARITÉ LEBONCOIN · VESTIAIRE DANS L'EXTENSION (4 déc., ext. 5.537.0)
 //    node scripts/audit-parite-extension.cjs [--src background.js] [--prouve]
 // CLAUDE.md §2.11 : « chaque site a les mêmes informations et les mêmes gestes ».
 // EXÉCUTE le VRAI `background.js` (vm, scripts/_fond-vm.cjs) : fausse base à état
