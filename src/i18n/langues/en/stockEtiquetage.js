@@ -31,6 +31,7 @@ export default {
   },
   "sm.seg.meubles": "Units",
   "sm.dansCase": "In a slot · {n}",
+  "sm.venduesSansCase": "Sold, no slot · {n}",
   "sm.lancer": "Store {n} {mot}",
   "etq.lib": "Labelling method",
   "etq.desc": "Who numbers, the next numbers' format, your label",

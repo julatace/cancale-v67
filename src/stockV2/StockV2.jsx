@@ -572,7 +572,10 @@ export default function StockV2({ s }) {
   // Le mot du statut sur une rangée (« À poster », « Vendu, à expédier ») — « En ligne » est l'état normal : rien.
   const motStatut = (l) => (l.statut === 'aposter' || l.statut === 'vendue' ? tr('et.statut.' + l.statut) : '');
   const lignes = garderStatut(s.lignes, statut);
-  const nonRangeesVives = lignes.filter((l) => l.cle && !l.ou), rangees = lignes.filter((l) => !l.cle || l.ou);
+  // (4 déc.) Une paire VENDUE sans case n'est jamais « à ranger » ; elle n'est pas non plus « dans une case » : son groupe à part,
+  // « Vendues, sans case », avec son statut (« Vendu, à expédier »). Rien n'est déplacé.
+  const nonRangeesVives = lignes.filter((l) => l.cle && !l.ou && l.statut !== 'vendue'), rangees = lignes.filter((l) => !l.cle || l.ou);
+  const venduesSansCase = lignes.filter((l) => l.cle && !l.ou && l.statut === 'vendue');
   // Pendant la séance, la liste « À ranger » de l'écran (sous la feuille) ne bouge pas : elle se met à jour à la fermeture
   // (rien ne saute derrière la feuille ; mesuré au banc stock-rangement, CLS 0,16 à 1512).
   const gel = React.useRef(null);
@@ -712,6 +715,11 @@ export default function StockV2({ s }) {
             <Groupe titre={tr('sm.dansCase', { n: nombre(rangees.length) })} attrs={{ 'data-sr-groupe': 'rangees', 'data-sr-liste': lignes.length, 'data-stock-actuelles': s.nombres.etat }}>
               {rangeesVues.map(ligneRangee)}
               {rangeesVues.map(dansFiche)}
+            </Groupe>) : null}
+          {!pointureVue && venduesSansCase.length ? (
+            <Groupe titre={tr('sm.venduesSansCase', { n: nombre(venduesSansCase.length) })} attrs={{ 'data-sr-groupe': 'vendues-sans-case', 'data-sm-vendues-sans-case': venduesSansCase.length }}>
+              {venduesSansCase.slice(0, max).map(ligneRangee)}
+              {venduesSansCase.slice(0, max).map(dansFiche)}
             </Groupe>) : null}
           {!pointureVue && rangees.length > max ? <div className="sm-gestes"><Bouton variante="texte" attrs={{ 'data-sr-liste-plus': '' }} onClick={() => setMax((x) => x + PAR_PAGE)}>{tr('sr.liste.plus', { n: nombre(Math.min(PAR_PAGE, rangees.length - max)) })}</Bouton></div> : null}
           {s.blocs.aFaire}

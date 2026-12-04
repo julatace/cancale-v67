@@ -31,6 +31,7 @@ export default {
   },
   "sm.seg.meubles": "Meubles",
   "sm.dansCase": "Dans une case · {n}",
+  "sm.venduesSansCase": "Vendues, sans case · {n}",
   "sm.lancer": "Ranger {n} {mot}",
   "etq.lib": "Méthode d'étiquetage",
   "etq.desc": "Qui numérote, la forme des prochains N°, ton étiquette",

@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (4 déc., lot vendue-jamais-a-ranger) Julien : « ne me propose plus comme articles à ranger des articles que j'ai vendus ».
+  { id: 'vendue-jamais-a-ranger', date: '2026-12-04', titre: 'Plus de vendues à ranger', phrase: 'Une paire vendue n’est plus proposée à ranger.', phraseArt: 'Un article vendu n’est plus proposé à ranger.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (4 déc., lot audit-vitesse, docs/passation/2026-12-04-audit-vitesse.md) moins de lectures en double à chaque ouverture
   // (relais du téléphone, compteurs du parcours, lectures « neuves » simultanées) et −10 Ko au démarrage.
   { id: 'audit-vitesse', date: '2026-12-04', titre: 'Ouverture un peu plus légère', phrase: 'Moins de lectures en double, démarrage allégé.', tab: 'journee', pour: 'tous', mode: 'tous' },

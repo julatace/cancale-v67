@@ -647,7 +647,10 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // (1er déc., etagere-a-poster) Une photo PRÉPARÉE (dataURL de la ligne studio) n'est jamais une identité de fichier : deux
   // fiches aux photos identiques restent DEUX articles (§5 : jamais réunis par ressemblance).
   const photoKeyStock = (p) => (/^data:/i.test(String(p || '')) ? null : photoKey(p));
-  const aRanger = unParArticle(fiches.filter((f) => ((f.actuelle && f.etatAnnonce === 'enligne') || f.remise || (f.aPoster && !filtreActif)) && !f.doublure && correspondFiltre(f)).sort((a, b) => triNum(a.numero, b.numero)), { cle: cleNum, clePhoto: photoKeyStock, estRangee: posee })
+  // (4 déc., Julien : « ne me propose plus comme articles à ranger des articles que j'ai vendus ») Une paire VENDUE (preuve de
+  // vente, toutes plateformes : `vrm_stock_vendus`) n'est JAMAIS à ranger — ni comptée, ni dans la séance, ni une case proposée.
+  // Déjà rangée, elle garde sa case jusqu'à sa sortie (règles de sortie existantes) : rien n'est déplacé ici.
+  const aRanger = unParArticle(fiches.filter((f) => ((f.actuelle && f.etatAnnonce === 'enligne') || f.remise || (f.aPoster && !filtreActif)) && !f.doublure && !estVendu(f) && correspondFiltre(f)).sort((a, b) => triNum(a.numero, b.numero)), { cle: cleNum, clePhoto: photoKeyStock, estRangee: posee })
     .map((f) => ({ ...f, aussi: [...new Set([...((ficheParCle[cleNum(f.numero)] || {}).aussi || []), ...(f.aussi || [])])] }));
   // (15 nov., Julien : « on range une ANNONCE, pas un achat ») UNE CASE PROPOSÉE PAR ARTICLE à ranger, dans l'ordre
   // de la liste, jamais la même à deux (src/ouRanger.js, `casesProposees`). Un article hors de la liste (vendu, plus
@@ -1194,6 +1197,8 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const articleRange = (a) => !!a.cle && (!!slots[a.cle] || (a.aussi || []).some((n) => !!slots[cleNum(n)]));
   const nRangees = articlesVus.filter(articleRange).length;
   const nSansNum = articlesVus.filter((a) => !a.cle).length;
+  // (4 déc.) Vendue sans case : ni rangée ni « à ranger » (elle part) — retirée du compte « à ranger ».
+  const nVenduesSansCase = articlesVus.filter((a) => a.cle && !articleRange(a) && vendus.has(a.cle)).length;
   const platsPresents = aa ? [...new Set(aa.articles.flatMap((a) => a.plateformes))] : [];
   const comptesPresents = aa ? [...new Set(aa.articles.flatMap((a) => a.comptes))] : [];
   // Les lectures qui manquent, NOMMÉES : « compte_beta sur Vinted, Leboncoin ».
@@ -1226,7 +1231,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // (14 nov., refonte — AJOUT 3) Plus de carte : une BANDE de chiffres (en ligne · rangées · à ranger)
   // posée sur le fond, les puces d'état sur une ligne, puis les filtres (petites capsules, le compte en
   // UN menu). Les mêmes nombres, les mêmes attributs ; l'explication entière reste dans sa pop-up.
-  const nARanger = nAffiche - nRangees - nSansNum;
+  const nARanger = nAffiche - nRangees - nSansNum - nVenduesSansCase;
   // (1er déc., debutant-2 — « Pas tout lu » ne disait ni quoi ni quand) DEUX faits vrais, de la MÊME lecture (`lecture`, `aa.manque`) :
   // « Dernière lecture : il y a 2 h » (la plus ANCIENNE des lectures Vinted réussies : vraie pour toutes) et, s'il manque une lecture,
   // ce qui n'est pas lu, NOMMÉ (« Pas encore lu : eBay, Leboncoin ») — la couverture du « 1 024+ », juste sous lui.
@@ -1250,7 +1255,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
             // le « + » reste collé au chiffre, la lecture qui manque est NOMMÉE juste dessous (la ligne de fraîcheur).
             n: lecture === undefined ? '…' : (aa && aa.su && !(aa.auMoins && nAffiche === 0) ? (aa.auMoins ? tr('ru.stock.auMoins', { n: nombre(nAffiche) }) : nombre(nAffiche)) : null),
             l: <>{tr('deb2.stock.enLigne')}{filtreActif ? tr('stock.filtrees') : ''}</> },
-          aa && aa.su && nAffiche > 0 ? { cle: 'aranger', n: nombre(nARanger), l: tr('ms.stock.aRanger') } : null,
+          aa && aa.su && nAffiche > 0 ? { cle: 'aranger', n: nombre(nARanger), l: tr('ms.stock.aRanger'), attrs: { className: 'vrm-ui-bande-item', 'data-stock-n-a-ranger': String(nARanger) } } : null,
           // (1er déc., debutant-2) Le 3e chiffre clé : les N° à écrire (la liste vit dans « À faire », un toucher l'ouvre). Le nombre de
           // rangées reste dit dans « Comment c'est compté » (le même nombre, une fois).
           { cle: 'aecrire', n: numerosAEcrire.pret || nAEcrire ? nombre(nAEcrire) : null, l: tr('deb2.stock.aEcrire'),

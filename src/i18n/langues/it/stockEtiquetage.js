@@ -31,6 +31,7 @@ export default {
   },
   "sm.seg.meubles": "Mobili",
   "sm.dansCase": "In un posto · {n}",
+  "sm.venduesSansCase": "Vendute, senza posto · {n}",
   "sm.lancer": "Riponi {n} {mot}",
   "etq.lib": "Metodo di etichettatura",
   "etq.desc": "Chi numera, il formato dei prossimi numeri, la tua etichetta",

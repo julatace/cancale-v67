@@ -31,6 +31,7 @@ export default {
   },
   "sm.seg.meubles": "Möbel",
   "sm.dansCase": "In einem Fach · {n}",
+  "sm.venduesSansCase": "Verkauft, ohne Fach · {n}",
   "sm.lancer": "{n} {mot} einräumen",
   "etq.lib": "Etikettiermethode",
   "etq.desc": "Wer nummeriert, Format der nächsten Nummern, dein Etikett",

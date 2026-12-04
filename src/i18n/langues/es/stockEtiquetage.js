@@ -31,6 +31,7 @@ export default {
   },
   "sm.seg.meubles": "Muebles",
   "sm.dansCase": "En un hueco · {n}",
+  "sm.venduesSansCase": "Vendidas, sin hueco · {n}",
   "sm.lancer": "Guardar {n} {mot}",
   "etq.lib": "Método de etiquetado",
   "etq.desc": "Quién numera, el formato de los próximos números, tu etiqueta",
