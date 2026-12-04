@@ -65,4 +65,12 @@ export default {
   "abo.rappel.sansPrix": "Your free trial ends {quand}{fin}: then the subscription starts, unless you cancel before.",
   "abo.rappel.gerer": "Manage",
   "abo.rappel.masquer": "Hide for today",
+  // (4 déc., A4) trois catégories de Paramètres : Abonnement, E-mails, Automatismes et offres.
+  "parametres.cat.abonnement": "Subscription",
+  "parametres.cat.abonnement.desc": "Your plan, your card, your invoices",
+  "parametres.cat.emails": "Emails",
+  "parametres.cat.emails.desc": "Your VRM address, your mailbox",
+  "parametres.cat.automatismes": "Automations and offers",
+  "parametres.cat.automatismes.desc": "Offers, price drops, eBay",
+  "auto.ext.desc": "Vinted, Leboncoin, Vestiaire: set in the extension",
 };

@@ -7,6 +7,7 @@
 //   I1 un réglage présent à 1512 px est présent à 390 px (sauf ceux qui n'ont pas de sens au téléphone, nommés ici) ;
 //   I2 chaque réglage est atteint en ≤ 3 touchers depuis Paramètres ;
 //   I3 chaque panneau s'ouvre ;
+//   I5 l'abonnement, les e-mails, les automatismes ont chacun leur catégorie, la même aux deux largeurs ;
 //   I4 l'inventaire est écrit (SORTIE/reglages-inventaire.json + .md) : réglage → catégorie → touchers, aux deux largeurs.
 //  VUES=tel,ordi   BANC_DIST=<dist d'avant> pour prouver le rouge.
 // ════════════════════════════════════════════════════════════════════════════
@@ -65,6 +66,17 @@ const SEULEMENT_ORDI = {
       J.dit(v, `I2 chaque réglage en ≤ 3 touchers (${Object.keys(inv[v]).length})`, loin.length === 0, loin.map(([id]) => id).join(', '));
       const fermes = Object.entries(inv[v]).filter(([, r]) => r.panneau && r.ouvre === false);
       J.dit(v, `I3 chaque panneau s’ouvre (${Object.values(inv[v]).filter((r) => r.panneau).length})`, fermes.length === 0, fermes.map(([id]) => id).join(', '));
+    }
+    // I5 (4 déc., demande de Julien) une organisation claire, LA MÊME aux deux largeurs : l'abonnement, les e-mails et les
+    // automatismes ont leur catégorie ; chaque réglage est dans la même catégorie au téléphone et à l'ordinateur.
+    for (const v of Object.keys(inv)) {
+      const ou = (id) => inv[v][id] && inv[v][id].cat;
+      const ok = ou('abonnement') === 'abonnement' && ou('adresse-vrm') === 'emails' && ou('adresses') === 'emails' && ou('automatisations-ext') === 'automatismes';
+      J.dit(v, 'I5 Abonnement, E-mails, Automatismes et offres : chacun sa catégorie', ok, JSON.stringify({ abonnement: ou('abonnement'), 'adresse-vrm': ou('adresse-vrm'), adresses: ou('adresses'), automatismes: ou('automatisations-ext') }));
+    }
+    if (inv.tel && inv.ordi) {
+      const ecarts = Object.keys(inv.ordi).filter((id) => inv.tel[id] && inv.tel[id].cat !== inv.ordi[id].cat && inv.ordi[id].cat !== '(premier écran)');
+      J.dit('-', 'I5 chaque réglage est dans la même catégorie au téléphone et à l’ordinateur', ecarts.length === 0, ecarts.map((id) => `${id} : ${inv.tel[id].cat} / ${inv.ordi[id].cat}`).join(' · '));
     }
     const lignes = ['| réglage | libellé | 390 px | 1512 px |', '|---|---|---|---|'];
     for (const id of [...ids].sort()) { const t = inv.tel && inv.tel[id], o = inv.ordi && inv.ordi[id]; lignes.push(`| \`${id}\` | ${(o || t).lib} | ${t ? `${t.cat} · ${t.touchers} touchers` : SEULEMENT_ORDI[id] ? '— (exprès)' : '**absent**'} | ${o ? `${o.cat} · ${o.touchers} touchers` : '**absent**'} |`); }

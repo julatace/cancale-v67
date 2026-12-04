@@ -65,4 +65,12 @@ export default {
   "abo.rappel.sansPrix": "Deine kostenlose Testphase endet {quand}{fin}: danach beginnt das Abo, außer du kündigst vorher.",
   "abo.rappel.gerer": "Verwalten",
   "abo.rappel.masquer": "Für heute ausblenden",
+  // (4 déc., A4) trois catégories de Paramètres : Abonnement, E-mails, Automatismes et offres.
+  "parametres.cat.abonnement": "Abo",
+  "parametres.cat.abonnement.desc": "Dein Tarif, deine Karte, deine Rechnungen",
+  "parametres.cat.emails": "E-Mails",
+  "parametres.cat.emails.desc": "Deine VRM-Adresse, dein Postfach",
+  "parametres.cat.automatismes": "Automatiken und Angebote",
+  "parametres.cat.automatismes.desc": "Angebote, Preissenkungen, eBay",
+  "auto.ext.desc": "Vinted, Leboncoin, Vestiaire: in der Erweiterung einstellen",
 };

@@ -65,4 +65,12 @@ export default {
   "abo.rappel.sansPrix": "Ton essai gratuit se termine {quand}{fin} : ensuite l’abonnement démarre, sauf si tu résilies avant.",
   "abo.rappel.gerer": "Gérer",
   "abo.rappel.masquer": "Masquer pour aujourd’hui",
+  // (4 déc., A4) trois catégories de Paramètres : Abonnement, E-mails, Automatismes et offres.
+  "parametres.cat.abonnement": "Abonnement",
+  "parametres.cat.abonnement.desc": "Ton offre, ta carte, tes factures",
+  "parametres.cat.emails": "E-mails",
+  "parametres.cat.emails.desc": "Ton adresse VRM, ta boîte",
+  "parametres.cat.automatismes": "Automatismes et offres",
+  "parametres.cat.automatismes.desc": "Offres, baisses de prix, eBay",
+  "auto.ext.desc": "Vinted, Leboncoin, Vestiaire : se règlent dans l’extension",
 };

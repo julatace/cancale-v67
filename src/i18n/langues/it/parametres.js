@@ -65,4 +65,12 @@ export default {
   "abo.rappel.sansPrix": "La tua prova gratuita finisce {quand}{fin}: poi parte l’abbonamento, a meno che tu non annulli prima.",
   "abo.rappel.gerer": "Gestisci",
   "abo.rappel.masquer": "Nascondi per oggi",
+  // (4 déc., A4) trois catégories de Paramètres : Abonnement, E-mails, Automatismes et offres.
+  "parametres.cat.abonnement": "Abbonamento",
+  "parametres.cat.abonnement.desc": "Il tuo piano, la tua carta, le tue fatture",
+  "parametres.cat.emails": "Email",
+  "parametres.cat.emails.desc": "Il tuo indirizzo VRM, la tua casella",
+  "parametres.cat.automatismes": "Automatismi e offerte",
+  "parametres.cat.automatismes.desc": "Offerte, ribassi di prezzo, eBay",
+  "auto.ext.desc": "Vinted, Leboncoin, Vestiaire: si regolano nell’estensione",
 };

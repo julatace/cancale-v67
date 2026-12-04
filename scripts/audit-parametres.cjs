@@ -124,7 +124,9 @@ const dit = (bon, quoi, detail) => { n++; if (!bon) ko++; console.log(`${bon ? '
   dit(!nonListes.length, 'la table des liens profonds (`LIENS_PROFONDS`) les nomme tous — le banc les ouvre un par un', nonListes);
 
   // ── Les catégories.
-  dit(C.CATEGORIES.length === 10, 'dix catégories', C.CATEGORIES.map((c) => c.id));
+  // (4 déc., A4 — Julien : « sur ordi ils sont mal foutus ») + Abonnement, E-mails, Automatismes et offres : treize catégories,
+  // les mêmes rangées (le contrôle « chaque rangée UNE fois, aucune perdue » ci-dessus le tient).
+  dit(C.CATEGORIES.length === 13 && ['abonnement', 'emails', 'automatismes'].every((id) => C.CATEGORIES.some((c) => c.id === id)), 'treize catégories, dont Abonnement, E-mails, Automatismes et offres', C.CATEGORIES.map((c) => c.id));
   const ics = C.CATEGORIES.map((c) => c.ic);
   dit(new Set(ics).size === ics.length, 'une icône par catégorie', ics);
   const icones = (() => { const i = src.app.indexOf('const ICON_PATHS = {'); const j = src.app.indexOf('\n};', i); return src.app.slice(i, j); })();
