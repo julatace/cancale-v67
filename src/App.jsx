@@ -500,6 +500,7 @@ const Communaute = lazySur(() => import("./communaute/Communaute.jsx"));
 // (30 nov., marque-lue) « Préparer mes photos » d'un geste (le « + » de la barre, la barre latérale, le Menu) — chargé au 1er toucher.
 const PreparerPhotos = lazySur(() => import("./enAttente/PreparerPhotos.jsx"));
 import { ouvrirPreparerPhotos, EVT_PREPARER, ouvrirNouveau, EVT_NOUVEAU, ouvrirEnAttente, EVT_EN_ATTENTE, EVT_NOUVEAU_ETAT, EVT_NOUVEAU_FERMER, basculerNouveau, nouveauOuvert } from "./enAttente/preparer.js";
+import { prefixeLike } from './motifLike.js';
 function HotePreparerPhotos() {
   const [etat, setEtat] = React.useState({ monte: false, ouverte: false, appareil: false, fichiers: null });
   React.useEffect(() => { const f = (e) => { const d = (e && e.detail) || {}; setEtat({ monte: true, ouverte: true, appareil: !!d.appareil, fichiers: Array.isArray(d.fichiers) ? d.fichiers : null }); }; window.addEventListener(EVT_PREPARER, f); return () => window.removeEventListener(EVT_PREPARER, f); }, []);
@@ -8172,7 +8173,7 @@ const fetchEmailBordereauxBase = async () => {
     // (api/_lib/transporteur-anciens.js, cron du matin) : une ligne légère à part ;
     // il ne remplace JAMAIS un transporteur rangé. Illisible ⇒ rien de fusionné.
     const [rows, relus] = await Promise.all([
-      lireTout(`id=like.email_bord_*&select=id,${champs}`, { strict: true }),
+      lireTout(`id=like.${prefixeLike('email_bord_')}&select=id,${champs}`, { strict: true }),
       lireTout(`id=eq.${ID_BORD_TRANSPORTEURS}&select=parTx:data->parTx,pdf:data->pdf,pdfVus:data->pdfVus`, { strict: true }).catch(() => null),
     ]);
     if (!Array.isArray(rows)) return null;
@@ -9216,7 +9217,7 @@ try {
   if (lp && typeof lp.abonner === 'function') {
     lp.abonner('app_data?id=like.harvest_*', () => _memoCaptures.oublier());
     lp.abonner('app_data?id=like.photo_emprunte_*', () => _memoEmpreintesPhotos.oublier());
-    lp.abonner('app_data?id=like.email_bord_*', () => _memoEmailBords.oublier());
+    lp.abonner(`app_data?id=like.${prefixeLike('email_bord_')}`, () => _memoEmailBords.oublier());
     lp.abonner('app_data?id=like.email_achat_*', () => _memoRecusAchat.oublier());
     lp.abonner(`app_data?id=eq.${ID_BORD_TRANSPORTEURS}`, () => _memoEmailBords.oublier());
     // (et la mémoire de 60 s des transactions, `_txnMeta` : une écriture qui peut les toucher la fait oublier)
@@ -17321,7 +17322,7 @@ async function lireExtraFiche(rn) {
 async function lireColisDesVentes(rn) {
   const txs = [...new Set((((rn && rn.ventes) || {}).vinted || []).map((v) => String((v && v._tx) || '')).filter((x) => /^\d{4,20}$/.test(x)))].slice(0, 10);
   if (!txs.length) return {};
-  const bords = await lireTout(`id=like.email_bord_*&meta->>transaction=in.(${txs.join(',')})&select=tx:meta->>transaction,suivi:meta->>suivi,at:meta->>receivedAt`, { strict: true }).catch(() => null);
+  const bords = await lireTout(`id=like.${prefixeLike('email_bord_')}&meta->>transaction=in.(${txs.join(',')})&select=tx:meta->>transaction,suivi:meta->>suivi,at:meta->>receivedAt`, { strict: true }).catch(() => null);
   if (bords === null) return null;
   const k = (v) => String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9]/g, '');
   const parTx = {};
@@ -32626,7 +32627,7 @@ function AppCoeur() {
     // manque (rien d'inventé).
     const [pseudos,bordereaux,colis]=await Promise.all([
       lireTout('id=like.email_sale_*&select=tx:meta->>transaction,pseudo:meta->>pseudo').catch(()=>null),
-      lireTout('id=like.email_bord_*&select=tx:meta->>transaction,suivi:meta->>suivi').catch(()=>null),
+      lireTout(`id=like.${prefixeLike('email_bord_')}&select=tx:meta->>transaction,suivi:meta->>suivi`).catch(()=>null),
       lireTout('id=like.email_track_*&select=id,suivi:meta->>suivi,code:meta->>code,code2:meta->>code2,lieu:meta->>lieu,status:meta->>status,sens:meta->>sens,art:meta->>artTitle,carrier:meta->>carrier,at:meta->>receivedAt').catch(()=>null),
     ]);
     // (6 nov., v36) Les factures Pro (`email_invoice_*`), en scalaires — la lecture de l'écran Factures.
@@ -32797,7 +32798,7 @@ function AppCoeur() {
         // de `fetchVersementsVinted`, lue dans la MÊME réponse (aucune requête de plus).
         const ver={}; for(const r of rows){ if(r&&r.tx&&String(r.s)==='450'&&r.su&&!isNaN(Date.parse(r.su))) ver[String(r.tx)]=r.su; } versementsLus=ver; return m; }catch(_){ return null; } })(),
       // (16 nov.) + la date limite lue dans l'e-mail (scalaire de `meta`, §4.4 : jamais le PDF) — la fiche la dit.
-      lireTout('id=like.email_bord_*&select=id,tx:meta->>transaction,pdf:meta->>_pdf,dateLimite:meta->>dateLimite',{strict:true}).catch(()=>null),
+      lireTout(`id=like.${prefixeLike('email_bord_')}&select=id,tx:meta->>transaction,pdf:meta->>_pdf,dateLimite:meta->>dateLimite`,{strict:true}).catch(()=>null),
       lireTout('id=like.harvest_*_label_*&select=id,tx:meta->>tx,pdf:meta->>_pdf',{strict:true}).catch(()=>null),
       sb('app_data?id=eq.lbc_ventes&select=ventes:data->ventes'),
       lireComptesEbay().catch(()=>null),
@@ -36594,7 +36595,7 @@ function AppCoeur() {
             const EXCLUS = ['harvest_*_txn_*','harvest_*_label_*','email_bord_*','email_html_*','lbc_catalogue','lbc_recon','backup_*','harvest_*_seen_urls','harvest_*_wreq_*','harvest_*_pickup_points','ebay_tokens*','push_subs','vrm_photoroom_cle','photoroom_cle'];
             const [lignes, legeres, comptes] = await Promise.all([
               toutLire(`app_data?select=id,data&and=(${EXCLUS.map(x=>`id.not.like.${x}`).join(',')})&order=id`),
-              toutLire(`app_data?select=id,meta&or=(id.like.harvest_*_txn_*,id.like.harvest_*_label_*,id.like.email_bord_*)&order=id`),
+              toutLire(`app_data?select=id,meta&or=(id.like.harvest_*_txn_*,id.like.harvest_*_label_*,id.like.${prefixeLike('email_bord_')})&order=id`),
               (async()=>{ try{ const r=await fetch(`${SUPABASE_URL}/rest/v1/vinted_accounts?select=vinted_user_id,login,domain`,{headers:sbAuth()}); if(!r.ok) return null; const j=await r.json(); return Array.isArray(j)?j:null; }catch(_){ return null; } })(),
             ]);
             const manques=[]; if(!lignes) manques.push('tes données captées (ventes, achats, messages, annonces, e-mails)'); if(!legeres) manques.push('le résumé des transactions et des bordereaux'); if(!comptes) manques.push('la liste de tes comptes Vinted');

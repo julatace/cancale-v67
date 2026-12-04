@@ -14904,7 +14904,7 @@ async function ventesARelireParDetail(uid) {
   const u = String(uid);
   if (!/^\d{1,20}$/.test(u)) return [];
   const lim = new Date(Date.now() - VENTES_DETAIL_FENETRE_J * 86400000).toISOString();
-  const bords = await sbGetTout(`app_data?id=like.email_bord_*&meta->>uid=eq.${u}&meta->>receivedAt=gte.${encodeURIComponent(lim)}&select=tx:meta->>transaction`);
+  const bords = await sbGetTout(`app_data?id=like.${prefixeLike('email_bord_')}&meta->>uid=eq.${u}&meta->>receivedAt=gte.${encodeURIComponent(lim)}&select=tx:meta->>transaction`);
   if (bords === null || !Array.isArray(bords)) return null;
   const txs = [...new Set(bords.map((r) => String((r && r.tx) || '')).filter((t) => /^\d{6,20}$/.test(t)))];
   if (!txs.length) return [];
@@ -18372,7 +18372,7 @@ async function noterRepubJour(uid) {
 const QUOTA_BASE_PAS_LU = 'quota-base';
 async function republieesEnBase(uid) {
   const depuis = new Date(Date.now() - 86400000).toISOString();
-  let rows; try { rows = await sbGet(`app_data?id=like.coffre_${uid}_*&data->versBrouillon->>supprimeLe=gte.${encodeURIComponent(depuis)}&select=s:data->versBrouillon->>supprimeLe`); } catch (_) { rows = null; }
+  let rows; try { rows = await sbGet(`app_data?id=like.${prefixeLike(`coffre_${uid}_`)}&data->versBrouillon->>supprimeLe=gte.${encodeURIComponent(depuis)}&select=s:data->versBrouillon->>supprimeLe`); } catch (_) { rows = null; }
   if (!Array.isArray(rows)) return null;
   const t = Date.now();
   return rows.map((r) => Date.parse((r && r.s) || '')).filter((x) => Number.isFinite(x) && t - x < 86400000);
@@ -18974,7 +18974,7 @@ const REPUB_A_FINIR_ETATS = new Set(['enregistre', 'brouillon-range', 'a-publier
 async function repubsAFinir(uid) {
   if (!/^\d{1,20}$/.test(String(uid || ''))) return null;
   const sel = 'id,e:data->versBrouillon->>etat,d:data->versBrouillon->>draftId,s:data->versBrouillon->>supprime,p:data->versBrouillon->>publier,n:data->versBrouillon->>nouvelId,v:data->versBrouillon->>envoi,i:data->versBrouillon->>intacte,su:data->versBrouillon->>suivi,du:data->versBrouillon->>dupliquee,c:data->versBrouillon->>cause,t:data->versBrouillon->>titre,num:data->versBrouillon->>num,at:data->versBrouillon->>at,maj:data->versBrouillon->>majAt';
-  let rows; try { rows = await sbGet(`app_data?id=like.coffre_${uid}_*&data->versBrouillon->>etat=not.is.null&select=${sel}&limit=200`); } catch (_) { rows = null; }
+  let rows; try { rows = await sbGet(`app_data?id=like.${prefixeLike(`coffre_${uid}_`)}&data->versBrouillon->>etat=not.is.null&select=${sel}&limit=200`); } catch (_) { rows = null; }
   if (rows === null) return null;
   const out = [];
   for (const x of Array.isArray(rows) ? rows : []) {
@@ -31397,7 +31397,7 @@ async function carteListes(msg, sender) {
     try {
       const txs = lignes.map((x) => x.tx).filter((x) => /^\d{1,20}$/.test(x));
       if (txs.length) {
-        const bs = await sbGetTout(`app_data?id=like.email_bord_*&meta->>transaction=in.(${txs.join(',')})&select=tx:meta->>transaction,suivi:meta->>suivi,lim:data->>dateLimite,uid:data->>uid`);
+        const bs = await sbGetTout(`app_data?id=like.${prefixeLike('email_bord_')}&meta->>transaction=in.(${txs.join(',')})&select=tx:meta->>transaction,suivi:meta->>suivi,lim:data->>dateLimite,uid:data->>uid`);
         // 5.410.2 (Julien : « quand j'ai fait une vente, on doit pouvoir imprimer le bordereau, avoir le livreur ») :
         // le n° de suivi et la date limite LUS dans l'e-mail du bordereau de CETTE vente (par son n° de transaction,
         // et du compte de l'onglet quand l'e-mail le dit) ; jamais devinés. Le PDF : `bordereauCarte`.
@@ -31407,7 +31407,7 @@ async function carteListes(msg, sender) {
           const sv = String(b.suivi || '').replace(/[^\w-]/g, '').slice(0, 40); if (sv && !x.suivi) x.suivi = sv;
           const lim = String(b.lim || '').trim().slice(0, 40); if (lim && !x.limite) x.limite = lim;
         }
-        const avecPdfMail = await sbGet(`app_data?id=like.email_bord_*&meta->>transaction=in.(${txs.join(',')})&data->>pdfB64=not.is.null&select=tx:meta->>transaction,uid:data->>uid`);
+        const avecPdfMail = await sbGet(`app_data?id=like.${prefixeLike('email_bord_')}&meta->>transaction=in.(${txs.join(',')})&data->>pdfB64=not.is.null&select=tx:meta->>transaction,uid:data->>uid`);
         for (const b of Array.isArray(avecPdfMail) ? avecPdfMail : []) { const x = b && parTxB.get(String(b.tx || '')); if (x && !(b.uid && String(b.uid) !== u) && x.etat === 'a_expedier') x.bordereau = true; }
         const parSuivi = new Map();
         for (const b of Array.isArray(bs) ? bs : []) { const sv = String((b && b.suivi) || '').replace(/[^\w-]/g, ''); if (sv && b.tx) parSuivi.set(sv, String(b.tx)); }
@@ -34947,7 +34947,7 @@ async function archiverLotMaintenant(uid, items, tous) {
   //    silence). ET LECTURE RATÉE ≠ COFFRE VIDE (§5.53) : `null` (pas su) ne
   //    doit pas faire réécrire par-dessus des fiches riches — ce lot tourne à
   //    CHAQUE visite Vinted (lignes 849, 2348), c'est le chemin le plus fréquent.
-  const rows = await sbGetTout(`app_data?id=like.coffre_${uid}_*&select=id,data`);
+  const rows = await sbGetTout(`app_data?id=like.${prefixeLike(`coffre_${uid}_`)}&select=id,data`);
   if (rows === null) return false;
   const anciens = {};
   for (const r of rows) { const d = r && r.data; if (d && d.id) anciens[String(d.id)] = d; }
@@ -37221,7 +37221,7 @@ async function purgeBordereaux() {
     if (!finalisees.size) { await chrome.storage.local.set({ vrmPurgeBord: Date.now() }); return 0; }
     // Candidats : bordereaux qui PORTENT ENCORE un PDF (témoin `filename`), pas
     // déjà purgés, d'une vente finalisée, et vieux d'au moins 7 jours.
-    const bords = await sbGetTout('app_data?id=like.email_bord_*&select=id,fn:meta->>filename,pg:meta->>pdfPurged,rc:meta->>receivedAt');
+    const bords = await sbGetTout(`app_data?id=like.${prefixeLike('email_bord_')}&select=id,fn:meta->>filename,pg:meta->>pdfPurged,rc:meta->>receivedAt`);
     if (bords === null) return 0;                                 // pas su
     const limite = Date.now() - PURGE_MIN_AGE_MS;
     const candidats = bords.filter(r => {
@@ -37331,7 +37331,7 @@ async function purgeBordereauxAnnules() {
       annulees.set(m[2], m[1]);
     }
     if (!annulees.size) { await chrome.storage.local.set({ vrmPurgeAnnul: Date.now() }); return 0; }
-    const bords = await sbGetTout('app_data?id=like.email_bord_*&select=id,fn:meta->>filename,pg:meta->>pdfPurged');
+    const bords = await sbGetTout(`app_data?id=like.${prefixeLike('email_bord_')}&select=id,fn:meta->>filename,pg:meta->>pdfPurged`);
     if (bords === null) return 0;
     const labels = await sbGetTout('app_data?id=like.harvest_*_label_*&meta->>_pdf=eq.true&select=id,tx:meta->>tx');
     if (labels === null) return 0;
@@ -37670,7 +37670,7 @@ async function genererBordereauxEnAttente(uid, opts = {}) {
     // Un bordereau reçu par email prouve qu'il existe déjà : on ne regénère pas.
     const dejaMail = new Set();
     try {
-      const mails = await sbGetTout('app_data?id=like.email_bord_*&select=tx:meta->>transaction'); // §4.5 : les bordereaux s'accumulent au-delà de 1000 — sbGet tronquait en silence
+      const mails = await sbGetTout(`app_data?id=like.${prefixeLike('email_bord_')}&select=tx:meta->>transaction`); // §4.5 : les bordereaux s'accumulent au-delà de 1000 — sbGet tronquait en silence
       for (const m of (mails || [])) if (m && m.tx) dejaMail.add(String(m.tx));
     } catch (_) { /* sans cette lecture on retombe sur le statut Vinted, qui suffit */ }
     const memo = (await chrome.storage.local.get('vrmBordFaits')).vrmBordFaits || {};
@@ -37789,6 +37789,11 @@ async function genererBordereauxEnAttente(uid, opts = {}) {
   } catch (_) { return 0; }
 }
 
+// (5.533, 4 déc., R9) MOTIF `like` EXACT : le `_` de LIKE est un joker — `email_bord_*` lisait aussi
+// `email_bordretour_*` et `email_bordebay_*`, `coffre_35_*` le coffre du compte 352. Un préfixe s'envoie échappé
+// (`\_` brut dans l'URL). COPIE de src/motifLike.js, tenue identique par scripts/audit-like-joker.cjs.
+const echapperLike = (t) => String(t).replace(/[\\%_]/g, (c) => '\\' + c);
+const prefixeLike = (prefixe) => echapperLike(prefixe).replace(/%/g, '%25') + '*';
 const VRM_APP_API = 'https://vrm.center';
 
 async function sbGet(query) {
@@ -50324,7 +50329,7 @@ async function dressingPlus(msg, sender) {
   if (!R.dressing || R.dressing.actif !== true) return { ok: true, actif: false, raison: 'eteint' };
   const m = await lireMain(['vinted_annonce_numeros']);
   const dr = await dressingLu(uid);
-  const cf = await sbGet(`app_data?id=like.coffre_${uid}_*&select=id`);
+  const cf = await sbGet(`app_data?id=like.${prefixeLike(`coffre_${uid}_`)}&select=id`);
   const nums = {}, stats = {};
   for (const [id, f] of Object.entries((m && m.vinted_annonce_numeros) || {})) if (f && f.numero != null && (f.accountId == null || String(f.accountId) === String(uid))) nums[id] = String(f.numero).slice(0, 12);
   for (const it of (dr && Array.isArray(dr.items) ? dr.items : [])) {
@@ -50612,7 +50617,7 @@ const relEnvoisDe = (env, tx, motif) => { const e = env && typeof env === 'objec
 async function transporteursVentes(uid, txs) {
   const out = new Map();
   const l = (txs || []).filter((x) => /^\d{1,20}$/.test(x)); if (!l.length) return out;
-  const bs = await sbGetTout(`app_data?id=like.email_bord_*&meta->>transaction=in.(${l.join(',')})&select=tx:meta->>transaction,suivi:meta->>suivi,uid:data->>uid`);
+  const bs = await sbGetTout(`app_data?id=like.${prefixeLike('email_bord_')}&meta->>transaction=in.(${l.join(',')})&select=tx:meta->>transaction,suivi:meta->>suivi,uid:data->>uid`);
   if (!Array.isArray(bs)) return out;
   const parSuivi = new Map();
   for (const b of bs) { if (b && b.uid && String(b.uid) !== String(uid)) continue; const sv = String((b && b.suivi) || '').replace(/[^\w-]/g, ''); if (sv && b.tx) parSuivi.set(sv, String(b.tx)); }

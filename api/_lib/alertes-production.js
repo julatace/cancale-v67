@@ -31,6 +31,7 @@
 import { sbCle } from './cle.js';
 import { nettoyer } from '../../src/plantages.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { prefixeLike } from '../../src/motifLike.js';
 
 export const ID_ALERTES = 'alertes_production';
 // (1er déc.) `captures` : la sonde des captures (api/_lib/sonde-captures.js) — un type de lecture Vinted muet
@@ -293,7 +294,7 @@ export async function purgerErreursAnciennes({ url, headers, proprio, fetcher = 
     try { const r = await fetcher(`${url}/rest/v1/app_data?${q}`, { method: 'DELETE', headers: { ...headers, Prefer: 'return=minimal' } }); return !!(r && r.ok); } catch (_) { return false; }
   };
   out.terrain = RE_UUID.test(p) ? await del(`owner=eq.${p}&id=like.plantages_terrain_*&id=lt.plantages_terrain_${jour}`) : null;
-  out.plantages = await del(`id=like.plantage_*&meta->>at=lt.${encodeURIComponent(seuil.toISOString())}`);
+  out.plantages = await del(`id=like.${prefixeLike('plantage_')}&meta->>at=lt.${encodeURIComponent(seuil.toISOString())}`);
   out.fait = out.terrain !== false && out.plantages;
   return out;
 }
