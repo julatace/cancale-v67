@@ -4,7 +4,7 @@ export default {
   "mparf.fil.dernierConnu": "Letzte bekannte Nachricht · die Unterhaltung kommt",
   "mparf.statut.titreOk": "Erweiterung verbunden",
   "mparf.statut.titreEcart": "Erweiterung verbunden, aber abweichend",
-  "mparf.statut.titreInjoignable": "Erweiterung nicht verbunden",
+  "mparf.statut.titreInjoignable": "Erweiterung nicht erreichbar",
   "mparf.statut.titreVerif": "Erweiterung",
   "mparf.statut.ok": "Aktuell ({version}) · {compte} im Vinted-Tab geöffnet.",
   "mparf.statut.relais": "Dein Computer handelt für dieses Telefon · {compte} auf Vinted geöffnet.",

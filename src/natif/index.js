@@ -14,7 +14,6 @@ import './premium-ecrans.css';   // (4 déc., audit premium v2) Ventes, Achats, 
 import './styles-choix-jetons.css';   // (24 nov., style-graphite) les jetons des dix styles à essayer (fabriqués : scripts/styles-generer.cjs)
 import './styles-choix.css';   // (24 nov.) la famille de boutons de ces styles (rien sans `data-style`)
 import './styleChoix.js';   // (24 nov.) pose `data-style` sur la racine (le choix de cet appareil)
-import './ressort.js';   // (3 déc., style île) le ressort physique (linear()) posé une fois sur la racine
 
 export { poserIcone, iconePosee, Glyphe, GLYPHES } from './icones.jsx';
 export { Bouton, BoutonIcone, useGesteUnique } from './Bouton.jsx';

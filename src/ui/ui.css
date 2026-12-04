@@ -283,13 +283,3 @@
 :root:root:root:root:root:root body :is(.vrm-ui-filtre, .vrm-ui-afaire, .vrm-ui-afaire-capsule, .vrm-ui-ligne, .vrm-ui-choix button, .vrm-ui-feuille-fermer, .vrm-ui-menu-compte, .vrm-ui-icone):focus-visible { outline-color: var(--sb-diode) !important; }
 }
 @media (prefers-reduced-motion: reduce) { :root:root body :is(.vrm-ui-filtre, .vrm-ui-icone, .vrm-ui-menu-compte, .vrm-ui-afaire-capsule) { transform: none !important; transition: none !important; } }
-
-/* (3 déc., style île) La ligne de résumé (`<BandeChiffres phrase>`) : UNE ligne calme, le chiffre en gras à l'encre, son mot en
-   gris, séparés par « · ». Aucune case, aucun cadre. Un chiffre qui se touche garde 44 px de haut. */
-.vrm-ui-phrase { margin: 0 4px 14px; font: 400 13px/22px var(--n-police, -apple-system, system-ui, sans-serif); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
-.vrm-ui-phrase-item { display: inline; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
-button.vrm-ui-phrase-item { display: inline-flex; align-items: center; min-height: 44px; margin-block: -11px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-button.vrm-ui-phrase-item:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; border-radius: 6px; }
-.vrm-ui-phrase-n { font: 600 15px/22px var(--n-police, -apple-system, system-ui, sans-serif); color: var(--n-encre); }
-.vrm-ui-phrase-n.is-vide { color: var(--n-encre-2); }
-.vrm-ui-phrase-sep { color: var(--n-encre-3); }

@@ -44,10 +44,6 @@
 :root:root body .vrm-ms-stock .vrm-ms-rangee .vrm-s2d-num[data-mini] { display: none !important; }
 :root:root body .vrm-ms-stock-resume .vrm-s2d-resume { flex-direction: row !important; flex-wrap: wrap !important; align-items: center !important; }
 :root:root body .vrm-ms-stock-resume .vrm-s2d-resume > .vrm-ui-bande { flex: 1 1 100% !important; }
-/* (3 déc., style île) la ligne de résumé (`BandeChiffres phrase`) : UNE ligne de texte, sur toute la largeur ; ses morceaux en ligne. */
-:root:root:root body .vrm-ms-stock-resume .vrm-s2d-resume > .vrm-ui-phrase { flex: 1 1 100% !important; display: block !important; width: 100% !important; margin: 0 4px 6px !important; }
-:root:root:root body .vrm-ms-stock-resume .vrm-ui-phrase :is(.vrm-ui-phrase-item, .vrm-ui-phrase-sep, .vrm-ui-phrase-n, .vrm-ui-phrase-l) { display: inline !important; width: auto !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
-:root:root:root body .vrm-ms-stock-resume .vrm-ui-phrase button.vrm-ui-phrase-item { display: inline-flex !important; align-items: center !important; min-height: 44px !important; margin-block: -11px !important; }
 :root:root body .vrm-ms-stock-resume .vrm-s2d-resume > .vrm-pop-ligne { flex: 1 1 auto !important; min-width: 120px !important; width: auto !important; }
 :root:root body .vrm-ms-stock-resume .vrm-s2d-resume > .vrm-s2d-filtres { flex: 0 1 auto !important; min-width: 0 !important; width: auto !important; margin-left: auto !important; }
 :root:root body .vrm-ms-stock-resume .vrm-ui-menu-compte { background: none !important; border: 0 !important; box-shadow: none !important; color: var(--d-accent-texte, #16181D) !important; }

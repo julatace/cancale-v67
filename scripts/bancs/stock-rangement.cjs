@@ -115,7 +115,7 @@ const regles = (pg) => pg.evaluate(() => {
   const serrees = [...document.querySelectorAll('.sr-reponse, .sr-ici, .sr-place-corps')].filter(vis).filter((e) => { const cs = getComputedStyle(e); return parseFloat(cs.paddingRight) < 19.5 || parseFloat(cs.paddingTop) < 3.5; }).length;
   const liste = document.querySelector('.sr-liste-paires'), cote = document.querySelector('.sr-cote');
   const deux = !!(liste && cote && cote.getBoundingClientRect().left >= liste.getBoundingClientRect().right - 1);
-  return { petits, coupes, pleins, premiere, ih: innerHeight, basses, serrees, deux, ordi: innerWidth >= 1024, glisse: !!document.querySelector('[data-sr-glisse="ranger"]'), ranger: !!document.querySelector('[data-sm-ranger] .n-rangee-chevron'), sw: document.documentElement.scrollWidth, iw: innerWidth };
+  return { petits, coupes, pleins, premiere, ih: innerHeight, basses, serrees, deux, ordi: innerWidth >= 1024, glisse: !!document.querySelector('[data-sr-glisse="ranger"]'), ranger: !!document.querySelector('[data-sm-ranger] .sm-ranger-fin'), sw: document.documentElement.scrollWidth, iw: innerWidth };
 });
 // La signature de l'écran Stock (éteint) : balises, attributs data-*, textes — pour la comparer à celle de main.
 const signature = (pg) => pg.evaluate(() => {
@@ -304,7 +304,7 @@ async function parcours(b, port, { tel, sombre, v2, nom, petit = false }) {
         // (19 nov., Julien : « au lieu que je doive appuyer sur l'article et qu'après ce soit à droite ») plus de colonne de droite.
         if (k === 'écran' && g.ordi) dit(!g.deux, `${t} : écran — ordinateur : plus de place « à droite », une seule colonne pleine largeur`);
         if (k === 'écran') { dit(g.premiere != null && g.premiere <= g.ih * (/^375/.test(t) ? 0.6 : 0.5), `${t} : écran — la 1re paire de la liste dans la moitié haute du premier écran`, `${g.premiere} px / ${g.ih}`);
-          dit(g.ranger, `${t} : écran — un chevron au bout de chaque article à ranger (3 déc., style île : plus le mot « Ranger » ; le toucher de la rangée range)`); }
+          dit(g.ranger, `${t} : écran — « Ranger » au bout de chaque article à ranger (le toucher de la rangée)`); }
       }
       if (REF) {
         const ref = await parcours(b, portRef, { ...c, v2: false, nom: c.nom + '-main' });

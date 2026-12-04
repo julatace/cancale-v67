@@ -103,7 +103,7 @@ export default {
   "journee.limiteAVerifier": "echte Frist auf Vinted prüfen",
   "journee.limiteAVerifierCourt": "Auf Vinted prüfen",
   "journee.limiteInconnue": "Frist unbekannt: keine Etiketten-E-Mail",
-  "journee.limiteInconnueCourt": "Frist noch nicht bekannt",
+  "journee.limiteInconnueCourt": "Frist unbekannt",
   "journee.pasDepose": "laut {nom} noch nicht abgegeben",
   "journee.pasDeposeCourt": "Noch nicht abgegeben",
   "journee.verifier2": "+ {aVerifier} zu prüfen",

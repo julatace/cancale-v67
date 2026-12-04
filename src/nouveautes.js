@@ -38,12 +38,10 @@ export const NOUVEAUTES = Object.freeze([
   // (4 déc., lot bouton-plus) Julien choisit « A · Île du milieu » : le « + » du téléphone ouvre une île au-dessus de la barre
   // (Photos, Mes photos, Publier, Scanner, Relier, En attente) ; il devient « × ». À l'ordinateur, la feuille reste.
   { id: 'bouton-plus-ile', date: '2026-12-04', titre: 'Le « + » ouvre une île', phrase: 'Six gestes au-dessus de la barre ; « × » referme.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (4 déc., chantier R1 noir-partout) docs/passation/2026-12-03-style-ile.md §15 : la nuit est noire, seules les couleurs changent.
+  { id: 'noir-partout', date: '2026-12-04', titre: 'La nuit est noire partout', phrase: 'Page noire, cartes détachées ; le vert ne dit que l’argent.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (3 déc., lot gestes-partout) docs/passation/2026-12-03-gestes-partout.md : un geste sur la fiche, chaque site le fait à sa façon.
   { id: 'gestes-partout', date: '2026-12-03', titre: 'Un geste, chaque site à sa façon', phrase: 'Sur la fiche : prix, écrire, retirer, republier, site par site.', tab: 'annonces', pour: 'tous', mode: 'tous' },
-  // (3 déc. soir, lot style-ile) docs/passation/2026-12-03-style-ile.md : Julien, « dans le style des pop-up » — la nuit en pilules
-  // noires cerclées, boutons pleins perle, puces-pilules, feuilles en île sur ressort ; le vert ne dit plus que l'argent gagné.
-  { id: 'a-retirer-bandes', date: '2026-12-03', titre: 'À retirer : une bande par colis', phrase: 'Rangés par transporteur et point, le QR au milieu.', tab: 'achats', pour: 'tous', mode: 'tous' },
-  { id: 'style-ile-nuit', date: '2026-12-03', titre: 'Tout VRM dans le style des pop-up', phrase: 'Pilules noires, boutons perle ; le vert ne dit que l’argent.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (3 déc., lot animations-voyage) docs/passation/2026-12-03-animations-voyage.md : l'île dit « en ligne sur … » (prouvé
   // seulement) ; deux articles reliés : « Reliés · N° » après l'écriture.
   { id: 'animations-voyage', date: '2026-12-03', titre: 'La mise en ligne dans l’île', phrase: '« En ligne sur Leboncoin » : seulement si c’est vrai.', titreArt: 'La mise en ligne dans l’île', tab: 'annonces', pour: 'tous', mode: 'tous' },
@@ -56,9 +54,6 @@ export const NOUVEAUTES = Object.freeze([
   // (3 déc., lot messages-beaux) docs/passation/2026-12-03-messages-beaux.md : chaque envoi et chaque geste d'offre dit son état.
   { id: 'messages-etat-envoi', date: '2026-12-03', titre: 'Messages : envoyé ou pas, ça se voit', phrase: 'Sous ta bulle : en file, envoyé ✓, ou échec et Réessayer.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (3 déc., lot capte-en-direct) docs/passation/2026-12-03-capte-en-direct.md : ce que l'extension capte arrive et se dit en direct.
-  { id: 'sites-pastilles', date: '2026-12-03', titre: 'Tes quatre sites en un coup d’œil', phrase: 'Une pastille par site : relu, à relire ou pas connecté.', tab: 'journee', pour: 'tous', mode: 'tous' },
-  { id: 'retraits-tuiles', date: '2026-12-03', titre: 'Codes de retrait : tuiles et barre', phrase: 'Une tuile par point ; la barre dit le temps qui reste.', tab: 'achats', pour: 'tous', mode: 'tous' },
-  { id: 'style-pilules', date: '2026-12-03', titre: 'Un nouveau style : des pilules noires', phrase: 'Chaque ligne a sa pilule ; l’argent du jour respire en haut.', tab: 'journee', pour: 'tous', mode: 'tous' },
   { id: 'capte-en-direct', date: '2026-12-03', titre: 'Ce que l’extension capte, en direct', phrase: 'VRM ouvert : la nouveauté s’affiche, sans recharger.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (2 déc., lot frise-transporteur) docs/passation/2026-12-02-frise-transporteur.md : le même moment dit par Vinted et le transporteur une fois.
   { id: 'frise-deux-temoins', date: '2026-12-02', titre: 'Suivi du colis : chaque étape une fois', phrase: 'Vinted et le transporteur réunis ; « Pourquoi ? » dit la source.', tab: 'achats', pour: 'tous', mode: 'tous' },

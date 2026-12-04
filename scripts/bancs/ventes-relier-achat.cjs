@@ -144,7 +144,7 @@ async function lire(nav, ICI, vue) {
   return out;
 }
 
-// (3 déc. soir, « le style des pop-up ») le jeton « fait » est NEUTRE : le vert ne dit que l'argent gagné. Rouge si le canal vert domine.
+// Le vert du jeton « fait » : le canal vert domine (clair #17744A, sombre #7BE8BE).
 const vert = (c) => { const m = /rgba?\((\d+), ?(\d+), ?(\d+)/.exec(String(c || '')); return !!m && +m[2] > +m[1] + 30 && +m[2] > +m[3]; };
 async function main() {
   const { srv, ICI } = await B.serveur();
@@ -161,7 +161,7 @@ async function main() {
       dit(vue, 'le panneau dit l’annonce de la vente choisie : « En attente » (aucun geste)', p.panneau && p.panneau.annonce === 'attente', JSON.stringify(p.panneau));
       dit(vue, 'sans identité : pas de N°, « Attente Vinted » (jamais deviné par le titre)', p.A && !p.A.num && p.A.attenteVinted, JSON.stringify(p.A));
       dit(vue, 'photo exacte : le N° de SON annonce (262), automatiquement', p.B && (p.B.num === '262' || /N° ?262/.test(p.B.texte)), JSON.stringify(p.B));
-      dit(vue, 'reliée à son achat : « ✓ Relié », neutre (jamais vert)', p.C && p.C.relie && !vert(p.C.relieVert), JSON.stringify(p.C));
+      dit(vue, 'reliée à son achat : « ✓ Relié » en vert', p.C && p.C.relie && vert(p.C.relieVert), JSON.stringify(p.C));
       dit(vue, 'aucun « Délier » isolé sous une rangée', p.A && p.C && !p.A.delier && !p.C.delier && !(p.B && p.B.delier), JSON.stringify([p.A && p.A.delier, p.B && p.B.delier, p.C && p.C.delier]));
       dit(vue, '« Relié » touché : l’achat montré et « Délier » proposé (confirmé)', p.relieToucher === true, String(p.relieToucher));
       dit(vue, 'fiche (sans identité) : « Annonce · En attente » + « Pourquoi ? » ; « Achat » à relier', p.ficheA && p.ficheA.annonce === 'attente' && p.ficheA.pourquoi && p.ficheA.achat === 'arelier', JSON.stringify(p.ficheA));

@@ -100,22 +100,18 @@
 /* ── (24 nov., 2e direction — Julien : « améliore le design et la praticité ») LA LISTE : rangées nettes de 72 px, virtualisées,
    glisser pour les gestes rapides, puces de tri et de filtre au pouce. ── */
 @layer vrm-natif {
-  /* (3 déc., variante F « pilules compactes ») chaque article est SA pilule : 64 px (titre + ligne du N°), 6 px entre deux
-     (Annonces.jsx : ligne={64} gap={6}), surface et filet des jetons --n-ile-*, rayon 28. La liste elle-même n'a plus de fond. */
-  .n-inv-liste, .n-inv-liste.n-ar-liste { background: transparent; border-block: 0; border-radius: 0; box-shadow: none; }
-  .n-inv-liste .n-ar { background: var(--n-ile-fond, var(--n-carte)); }
-  .n-inv-liste > .n-inv-case { border-radius: var(--n-r-ile, 28px); background: var(--n-ile-fond, var(--n-carte)); box-shadow: var(--n-ile-filet), var(--n-ile-ombre); overflow: hidden; }
-  .n-ad-section .n-inv-grille.n-inv-liste, [data-ad-attente] .n-inv-grille.n-inv-liste { margin: 0 var(--n-marge); }
+  .n-ad-section .n-inv-grille.n-inv-liste, [data-ad-attente] .n-inv-grille.n-inv-liste { margin: 0; }
+  .n-inv-liste { background: var(--n-carte); border-block: .5px solid var(--n-trait); }
   .n-inv-liste .n-ar { height: 100%; overflow: hidden; content-visibility: visible; contain-intrinsic-size: none; }
-  .n-ar-glisse { position: relative; z-index: 1; display: flex; align-items: stretch; width: 100%; height: 100%; background: var(--n-ile-fond, var(--n-carte)); touch-action: pan-y; will-change: transform;
+  .n-ar-glisse { position: relative; z-index: 1; display: flex; align-items: stretch; width: 100%; height: 100%; background: var(--n-carte); touch-action: pan-y; will-change: transform;
     transition: transform 220ms cubic-bezier(.23, 1, .32, 1); }
   .n-inv-liste .n-ar-corps { height: 100%; min-height: 0; }
-  .n-inv-liste .n-ar-photo { width: var(--n-vg, 34px); height: var(--n-vg, 34px); border-radius: 50%; }
-  .n-inv-liste .n-ar-titre { font: 600 15px/19px var(--n-police); letter-spacing: -.01em; }
+  .n-inv-liste .n-ar-photo { width: 60px; height: 60px; border-radius: 10px; }
+  .n-inv-liste .n-ar-titre { font: 400 15px/19px var(--n-police); }
   .n-inv-liste .n-ar-prix { font: 600 15px/19px var(--n-police); font-variant-numeric: tabular-nums; }
   .n-inv-liste .n-ar-meta { gap: 6px; margin-top: 3px; }
-  .n-inv-liste .n-inv-case + .n-inv-case .n-ar::before { display: none; content: ""; position: absolute; top: 0; right: 0; z-index: 2; left: calc(14px + 42px + 12px); border-top: .5px solid var(--n-trait); pointer-events: none; }
-  .n-ar-etiq.n-etiq { font-size: 12px; line-height: 20px; padding: 0 7px; }   /* (3 déc., style île) la plaque gravée : jeu.css */
+  .n-inv-liste .n-inv-case + .n-inv-case .n-ar::before { content: ""; position: absolute; top: 0; right: 0; z-index: 2; left: calc(var(--n-marge) + 60px + 12px); border-top: .5px solid var(--n-trait); pointer-events: none; }
+  .n-ar-etiq.n-etiq { font-size: 12px; line-height: 15px; padding: 1px 6px 1px 11px; box-shadow: inset 0 0 0 1px var(--n-jeu-papier-bord), 0 .5px 1px rgb(0 0 0 / .14); }
   /* Ce qui ne tient pas sur la ligne passe à la ligne… cachée : un bout s'efface en entier, jamais coupé à moitié. */
   .n-ar-stats { display: inline-flex; align-items: center; flex: 1 1 auto; flex-wrap: wrap; column-gap: 9px; row-gap: 8px; min-width: 0; height: 18px; overflow: hidden; }
   .n-ar-stats > * { flex: none; }
@@ -152,13 +148,4 @@
   .n-ar-os-texte { flex: 1 1 auto; display: flex; flex-direction: column; gap: 8px; }
   .n-ar-os-texte > .n-os { height: 14px; width: 72%; } .n-ar-os-texte > .n-os[data-court] { width: 40%; }
   @media (prefers-reduced-motion: reduce) { .n-ar-glisse { transition: none; } }
-}
-
-/* (3 déc., style île) Dans l'île de la liste, la rangée part à 14 px du bord (la maquette) ; l'étiquette du N° est la PLAQUE GRAVÉE
-   (plus le papier à œillet). */
-@layer vrm-natif {
-  .n-inv-liste .n-ar-corps { padding-inline-start: 11px; gap: 11px; }
-  .n-inv-liste .n-ar-titre { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: unset; }
-  .n-inv-liste .n-ar-meta { margin-top: 2px; }
-  .n-inv-liste .n-ar-corps:last-child { padding-inline-end: 16px; }
 }

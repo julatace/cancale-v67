@@ -47,7 +47,7 @@ export default {
   "rf.carte.vestiaire": {"one": "{n} Person mag {num}", "other": "{n} Personen mögen {num}"},
   "rf.carte.ebay": {"one": "{n} Person beobachtet {num}", "other": "{n} Personen beobachten {num}"},
   "rf.depuis": "seit {j} T weder Angebot noch Verkauf",
-  "rf.depuisPasLues": "seit {j} T kein Verkauf · Angebote noch nicht geprüft",
+  "rf.depuisPasLues": "seit {j} T kein Verkauf · Angebote nicht gelesen",
   "rf.sansNum": "diese Anzeige",
   "rf.geste.favoris": "Angebot an Favoriten",
   "rf.geste.observateurs": "Angebot an Beobachter",

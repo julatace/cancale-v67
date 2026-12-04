@@ -55,7 +55,6 @@ export default {
   "sj.v.messagesN": "Messages · {n}",
   "sj.v.premierAvant": "The first one before {d}",
   "sj.v.premierQuand": "The first one: {q}",
-  "sj.v.voirLesN": "See all {n}",
   "sj.v.pretsSur": "{p} ready out of {n}",
   "sj.v.ventes": "Sales",
   "sj.v.aucunNonLu": "No unread message",
