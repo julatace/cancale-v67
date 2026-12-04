@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (4 déc., chantier audit-site-1) Aujourd'hui : les choix « 7 j / 30 j » à 44 px au doigt ; le petit titre de la barre ne passe
+  // plus sous le scanner (src/natif/graphe.css, src/natif/natif.css ; banc scripts/bancs/aujourdhui-cibles-barre.cjs).
+  { id: 'aujourdhui-cibles-barre', date: '2026-12-04', titre: 'Aujourd’hui : boutons plus faciles à toucher', phrase: 'Choix de période plus larges, titre du haut toujours lisible.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (4 déc., lot audit-premium v2) src/natif/premium-ecrans.css : Ventes, Achats, Argent, Messages et la fiche N° dans le style
   // approuvé pour Aujourd'hui — page noire la nuit, grandes cartes cerclées, rangées en pilules, gros chiffres. Rien d'autre ne change.
   { id: 'premium-ecrans', date: '2026-12-04', titre: 'Ventes, Achats, Argent : plus soignés', phrase: 'Grandes cartes, rangées en pilules, chiffres plus lisibles.', tab: 'ventes', pour: 'tous', mode: 'tous' },
