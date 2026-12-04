@@ -16,6 +16,7 @@ const { execFileSync } = require('child_process');
 const [, , mode, a, b] = process.argv;
 if (mode === 'capturer') {
   process.env.BANC_DIST = path.resolve(a);
+  process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';   // la Ma journée que voit Julien (pas le DOM d'avant le 17 nov.)
   require('./_porte-banc.cjs');
   const P = require('./design-passe.cjs');
   (async () => {

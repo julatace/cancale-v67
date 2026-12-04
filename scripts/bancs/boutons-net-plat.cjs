@@ -1,7 +1,8 @@
 require('./_porte-banc.cjs');
 // ════════════════════════════════════════════════════════════════════════════
 //  BOUTONS « NET ET PLAT » + INVENTAIRE (4 déc. 2026, choix de Julien) — chaque bouton de chaque écran monté, 390 tactile et
-//  1512, sombre, base INVENTÉE (design-passe). Hors Ma journée et hors fenêtres par-dessus (feuilles, confirmations, fiche) :
+//  1512, sombre, base INVENTÉE (design-passe), le design RÉEL (`BANC_DESIGN_V2=defaut` posé ici : sinon le harnais montre le DOM
+//  d'avant le 17 nov.). Hors Stock (sa propre session), hors Ma journée et hors fenêtres par-dessus (feuilles, confirmations, fiche) :
 //  Julien — « ne modifie pas ma journée », « les pop-up, ils sont très bien » (banc journee-intacte). Règles (finitions.css, couche vrm-net) :
 //    B1 aucune ombre (box-shadow) sur un bouton ;  B2 aucun dégradé ;
 //    B3 coins ≤ 12 px (8 attendu ; 9 pour Scan/+ ; un rond seulement pour un avatar) ;
@@ -12,11 +13,12 @@ require('./_porte-banc.cjs');
 //  `ECRANS=…` `LARGEURS=…` `BANC_DIST=…` (un autre build) ; `STRICT=B1,B2,…` : les règles qui font échouer (défaut : B1,B2,B5,B6,B7).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';   // le design que voit Julien (pas le DOM d'avant le 17 nov.)
 const path = require('path'), fs = require('fs');
 const P = require('./design-passe.cjs');
 const { ouvrir, base, pret, srv, PORT, chromium } = P;
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
-const TABS = liste('ECRANS', 'annonces,ventes,achats,compta,messages,garage,cat_bord,emails,settings,communaute,litiges,automatisations,vintedaccounts');
+const TABS = liste('ECRANS', 'annonces,ventes,achats,compta,messages,cat_bord,emails,settings,communaute,litiges,automatisations,vintedaccounts');
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const STRICT = new Set(liste('STRICT', 'B1,B2,B5,B6,B7'));
 const REGLES = { B1: 'ombre', B2: 'dégradé', B3: 'coins > 12', B4: 'trop petit au doigt', B5: 'sans nom', B6: 'fond vert ou rouge', B7: 'plus d’un principal', B8: 'libellé rogné' };

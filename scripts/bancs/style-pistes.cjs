@@ -10,6 +10,7 @@ require('./_porte-banc.cjs');
 //  P5 aucun bouton vert plein.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';   // le design que voit Julien (pas le DOM d'avant le 17 nov.)
 const path = require('path'), fs = require('fs'), os = require('os');
 const P = require('./design-passe.cjs');
 const { ouvrir, base, pret, srv, PORT, chromium } = P;
