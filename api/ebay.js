@@ -2085,7 +2085,7 @@ const gestionEbay=creerGestionEbay({accessToken:jetonDe,ebayJson,tradingCall,api
 // (28 nov., lot ebay-automatismes) Les automatismes eBay (api/_lib/ebay-automatismes.js). La modification en masse
 // passe par les MÊMES chemins que SON clic : `handleRevise` (prix vu relu, garde du prix, règle d'offre) et la fin
 // d'annonce (`terminerAnnonce` + sortie des règles d'offre).
-const automatismesEbay=creerAutomatismesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,fetcher:(...a)=>fetchAvecDelai(...a),marche:()=>marcheCourant(),
+const automatismesEbay=creerAutomatismesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,lireComptes,comptesActifs,fetcher:(...a)=>fetchAvecDelai(...a),marche:()=>marcheCourant(),
   reviser:(b,ctx)=>handleRevise(b,ctx),
   terminer:async(b,ctx)=>{const r=await gestionEbay.terminerAnnonce(b,ctx);if(r.body?.ok)r.body.reglesRange=await sortirDesRegles(String(b.itemId),ctx);return r;}});
 // (17 octobre) Après la vente : retours, annulations, promotion, achats.
