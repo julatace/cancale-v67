@@ -4,6 +4,22 @@
 'use strict';
 module.exports = [
  {
+  "cle": "› Une question \\? \\|\\|.*\\|Écrire à VRM",
+  "defaut": "retour-ailleurs",
+  "raison": "(4 déc., A4) « Une question ? » → « Écrire à VRM » : la feuille de question se ferme et laisse place à la feuille d'écriture (src/composants/UneQuestion.jsx, onEcrire) ; refermée, on revient à l'écran — une feuille d'actions, comme sur iOS.",
+  "exemple": [
+   "menu › Une question ? || BUTTON||button|n-rangee-corps|Écrire à VRM Réponse par e-mail|0"
+  ]
+ },
+ {
+  "cle": "\\|Me déconnecter quand même\\|",
+  "defaut": "retour-ailleurs",
+  "raison": "(4 déc., A4) La déconnexion (confirmée malgré des changements pas encore envoyés) quitte la session et recharge VRM : il n'y a plus d'écran d'avant où revenir.",
+  "exemple": [
+   "menu › # changements pas encore envoyés || BUTTON||button|n-bouton|Me déconnecter quand même|0"
+  ]
+ },
+ {
   "cle": "vrm-cp-t\\|(#|Effacer|Virgule)\\|",
   "defaut": "aucun-effet",
   "raison": "Pavé numérique de « Compléter » : un « 0 » en tête, une 2ᵉ virgule et « ⌫ » sur un montant vide ne changent rien, comme sur toute calculette (les autres touches écrivent)."
@@ -14,9 +30,9 @@ module.exports = [
   "raison": "Les feuilles « Actions » d'Annonces et « Colis » de Ventes (menu « … ») sont des feuilles d'actions : le geste choisi les ferme et ouvre le sien ; on revient à l'écran, pas au menu (comme sur iOS)."
  },
  {
-  "cle": "› [^|]+ \\|\\|.*\\|(Revoir la visite de cet écran|Signaler un problème)\\|",
+  "cle": "› [^|]+ \\|\\|.*\\|(Revoir la visite de cet écran|Signaler un problème|Écrire à VRM)\\|",
   "defaut": "retour-ailleurs",
-  "raison": "L'aide d'un écran (« ? ») se ferme d'abord quand on lance la visite ou « Signaler un problème » (décision du 14 nov., src/composants/AideEcran.jsx)."
+  "raison": "L'aide d'un écran (« ? ») se ferme d'abord quand on lance la visite, « Signaler un problème » ou (1er déc., lot aide-question) « Écrire à VRM » (décision du 14 nov., src/composants/AideEcran.jsx) : la feuille choisie prend sa place."
  },
  {
   "cle": "› Tu vends quoi \\? \\|\\|.*Passer cette étape",
