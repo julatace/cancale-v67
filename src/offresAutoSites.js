@@ -22,12 +22,12 @@
 // <offres-auto-sites-regle>
 const OAS_CLE = 'vrm_offres_auto_sites';
 const OAS_MOTEURS = ['accepter', 'refuser', 'contrer', 'relance'];
-const OAS_ACCEPTE_PCT = [0, 5, 10, 15, 20];          // accepte si l'offre ≥ prix affiché × (1 − N %) — et jamais sous le plancher
+const OAS_ACCEPTE_PCT = [100, 0, 5, 10, 15, 20];     // accepte si l'offre ≥ prix affiché × (1 − N %) et ≥ SON prix mini ; 100 = « au prix mini » (F1, le défaut)
 const OAS_REFUSE_PCT = [30, 40, 50, 60];             // refuse si l'offre < prix affiché × (1 − N %)
 const OAS_PALIERS = { doux: [30, 60, 100], standard: [50, 80, 100], direct: [100] };   // part de l'écart prix → plancher, palier par palier
 const OAS_RELANCE_HEURES = [24, 48, 72];
 const OAS_TEXTE_MAX = 1000;
-const OAS_DEFAUT = { accepter: { actif: false, pct: 10 }, refuser: { actif: false, pct: 40, msg: '' }, contrer: { actif: false, preset: 'standard' }, relance: { actif: false, heures: 48, msg: '' } };
+const OAS_DEFAUT = { accepter: { actif: false, pct: 100 }, refuser: { actif: false, pct: 40, msg: '' }, contrer: { actif: false, preset: 'standard' }, relance: { actif: false, heures: 48, msg: '' } };
 // La clé d'UN compte d'UN site : 'lbc:{compte}' · 'vc:{compte}' · '' (illisible).
 function oasCle(site, compte) {
   const c = String(compte == null ? '' : compte).trim().replace(/^lbc-account:/i, '').replace(/^(lbc|vc):/, '');
@@ -67,14 +67,16 @@ function oasAvecReglage(v, cle, moteur, champs, confirme) {
   comptes[cle] = apres;
   return { v: Object.assign({}, base, { v: 1, comptes }) };
 }
-// LA DÉCISION sur UNE offre reçue (centimes). `plancherC` : entier > 0, sinon pas de plancher ; `tours` : contre-offres déjà
-// faites par VRM dans CETTE négociation. Rend { quoi: 'accepter'|'refuser'|'contrer'|null, prixC?, palier?, raison }.
-function oasDecision({ offreC, prixC, plancherC, R, tours = 0 } = {}) {
+// LA DÉCISION sur UNE offre reçue (centimes). `plancherC` : entier > 0, sinon pas de plancher ; `plancherDe` : 'mini' (SON
+// prix mini) · 'achat' (achat + 10 %) ; `tours` : contre-offres déjà faites par VRM dans CETTE négociation.
+// (F1, 4 déc.) ACCEPTER exige SON PRIX MINI (`plancherDe === 'mini'`) : « pas de prix mini ⇒ rien » — l'achat + 10 % reste
+// le plancher des contre-offres, jamais une acceptation. Rend { quoi: 'accepter'|'refuser'|'contrer'|null, prixC?, palier?, raison }.
+function oasDecision({ offreC, prixC, plancherC, plancherDe, R, tours = 0 } = {}) {
   const o = Number(offreC), p = Number(prixC);
   if (!R || !oasUnAllume(R)) return { quoi: null, raison: 'eteint' };
   if (!(Number.isInteger(o) && o > 0) || !(Number.isInteger(p) && p > 0)) return { quoi: null, raison: 'prix-inconnu' };
   const pl = Number.isInteger(plancherC) && plancherC > 0 ? plancherC : null;
-  if (R.accepter.actif && pl != null) {
+  if (R.accepter.actif && pl != null && plancherDe === 'mini') {
     const seuil = Math.max(pl, Math.ceil(p * (100 - R.accepter.pct) / 100));
     if (o >= seuil) return { quoi: 'accepter', prixC: o, seuilC: seuil, raison: 'au-dessus' };
   }
@@ -95,7 +97,7 @@ function oasDecision({ offreC, prixC, plancherC, R, tours = 0 } = {}) {
     if (cible <= o) return { quoi: null, raison: 'offre-au-palier' };
     return { quoi: 'contrer', prixC: cible, palier: i + 1, paliers: pcts.length, raison: 'palier' };
   }
-  if ((R.accepter.actif) && pl == null) return { quoi: null, raison: 'sans-plancher' };
+  if ((R.accepter.actif) && (pl == null || plancherDe !== 'mini')) return { quoi: null, raison: 'sans-mini' };
   return { quoi: null, raison: 'entre-deux' };
 }
 // LA RELANCE d'une offre ACCEPTÉE sans achat. `acceptee` : { c (centimes), at (ms) } ; `enVente` : l'annonce LUE en vente

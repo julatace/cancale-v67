@@ -17,6 +17,7 @@
 //   G8 refuser avec SON message ; contrer par paliers (jamais sous le plancher, un palier puis le suivant)
 //   G9 la relance d'une offre ACCEPTÉE sans achat : seulement après le délai ET l'annonce LUE en vente après ; une fois
 //   G10 la règle (pure) : table de cas
+//   (F1, 4 déc.) ACCEPTER exige SON PRIX MINI (G3e, G3i, G3j, G10e) ; le défaut est « au prix mini »
 //
 //  `BG_SRC=<fichier>` : la même preuve sur une autre copie (le code d'avant, une mutation). `--prouve` : chaque mutation ⇒
 //  au moins un rouge. Tout est inventé (dépôt public).
@@ -176,7 +177,13 @@ const passeVc = async (v) => { await v.tick(); v.echu(); return v.tick(); };
     dit(h.gestes().length === 0, 'G3d plancher 47 € au-dessus du seuil : une offre de 46 € n’est JAMAIS acceptée (le plancher n’est jamais franchi)', JSON.stringify(h.journal.clics));
     const a = mondeLbc({ mini: null, achat: 40 });
     await deuxPassages(a);
-    dit(a.gestes().length === 1, 'G3e sans prix mini : le plancher est l’achat + 10 % (44 €) — 46 € passe', JSON.stringify(a.journal.clics));
+    dit(a.gestes().length === 0, 'G3e (F1) sans PRIX MINI (achat connu seulement) ⇒ jamais accepté : « pas de prix mini ⇒ rien »', JSON.stringify(a.journal.clics));
+    const m = mondeLbc({ reglage: REG({ accepter: { actif: true } }), offres: [OFFRE({ c: 4300 })] });
+    await deuxPassages(m);
+    dit(m.gestes().length === 1 && m.gestes()[0].verbe === 'accepter' && m.gestes()[0].c === 4300, 'G3i (F1) le défaut est « au prix mini » : 43 € ≥ prix mini 42 € ⇒ accepté (50 € affichés)', JSON.stringify({ c: m.journal.clics, d: m.j.diags.filter((x) => /oas/.test(x)) }));
+    const m2 = mondeLbc({ reglage: REG({ accepter: { actif: true } }), offres: [OFFRE({ c: 4199 })] });
+    await deuxPassages(m2);
+    dit(m2.gestes().length === 0, 'G3j (F1) 41,99 € sous le prix mini 42 € ⇒ jamais accepté', JSON.stringify(m2.journal.clics));
     const b = mondeLbc({ mini: null, achat: 42 });
     await deuxPassages(b);
     dit(b.gestes().length === 0, 'G3f achat 42 € ⇒ plancher 46,20 € : 46 € n’est jamais accepté', JSON.stringify(b.journal.clics));
@@ -302,7 +309,10 @@ const passeVc = async (v) => { await v.tick(); v.echu(); return v.tick(); };
     dit(!R0.accepter.actif && !R0.refuser.actif && !R0.contrer.actif && !R0.relance.actif, 'G10 défaut : les quatre moteurs éteints');
     dit(oasAvecReglage(null, 'lbc:x', 'accepter', { actif: true }).refus === 'confirmer' && oasAvecReglage(null, 'lbc:x', 'accepter', { actif: true }, true).v.comptes['lbc:x'].accepter.actif === true, 'G10b allumer exige SA confirmation');
     const R = oasReglage({ comptes: { k: { accepter: { actif: true, pct: 10 }, refuser: { actif: true, pct: 40 }, contrer: { actif: true } } } }, 'k');
-    const t = (o, pl) => oasDecision({ offreC: o, prixC: 5000, plancherC: pl, R }).quoi;
+    const t = (o, pl, de = 'mini') => oasDecision({ offreC: o, prixC: 5000, plancherC: pl, plancherDe: de, R }).quoi;
+    const Rm = oasReglage({ comptes: { k: { accepter: { actif: true } } } }, 'k');
+    const tm = (o, pl, de = 'mini') => oasDecision({ offreC: o, prixC: 5000, plancherC: pl, plancherDe: de, R: Rm }).quoi;
+    dit(Rm.accepter.pct === 100 && tm(4200, 4200) === 'accepter' && tm(4199, 4200) === null && tm(4900, 4200, 'achat') === null && tm(4900, null) === null, 'G10e (F1) défaut « au prix mini » : ≥ mini ⇒ accepter ; sous le mini, plancher d’achat seul ou aucun ⇒ rien');
     dit(t(4500, 4200) === 'accepter' && t(4499, 4200) === 'contrer' && t(2999, 4200) === 'refuser' && t(4500, null) !== 'accepter' && t(4600, 4700) !== 'accepter', 'G10c table : seuil, palier, refus, sans plancher, plancher au-dessus');
     dit(oasMessage('à {prix}', 4550) === 'à 45,50 €' && oasMessage('{pseudo}', 100) === '', 'G10d message : {prix} rempli, une variable inconnue ⇒ rien');
   });
@@ -317,6 +327,7 @@ async function prouver() {
   const M = [
     ['eteint-par-defaut', 'accepter: { actif: a.actif === true,', 'accepter: { actif: a.actif !== false,'],
     ['plancher', 'const seuil = Math.max(pl, Math.ceil(', 'const seuil = Math.max(0, Math.ceil('],
+    ['mini-exige', "if (R.accepter.actif && pl != null && plancherDe === 'mini') {", 'if (R.accepter.actif && pl != null) {'],
     ['une-fois', "    return { saute: 'deja' };\n  }\n  const plC = plancher", "  }\n  const plC = plancher", "  if (f2[cle]) return { saute: 'deja' };\n  f2[cle] = { at: Date.now(), quoi: d.quoi, etat: 'envol' };", "  f2[cle] = { at: Date.now(), quoi: d.quoi, etat: 'envol' };"],
     ['message-une-fois', "  f2[cle].msg = { etat: ok ? 'fait'", "  f2[cle].msg = { texte: m.texte, etat: 'attente', e0: ok ? 'fait'"],
     ['delai', "  if (pv[cle].at > Date.now()) return { saute: 'attend' };", ''],
