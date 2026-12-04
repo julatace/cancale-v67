@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (4 déc. soir, A2) Achats : les achats Leboncoin, eBay et Vestiaire dans la même grille ; feuille des codes au gris.
+  { id: 'achats-tous-sites', date: '2026-12-04', titre: 'Achats de tous tes sites, une seule grille', phrase: 'Leboncoin, eBay, Vestiaire avec Vinted ; codes de retrait au gris.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (4 déc. soir, lot disposition) src/natif/premium-ecrans.css + finitions.css (couche vrm-net) : le gris d'Aujourd'hui sur tous les
   // écrans (plus de noir pur), Messages en deux cartes nettes, tableau des ventes réaligné. Banc une-famille-fond, style-pistes.
   { id: 'gris-partout-disposition', date: '2026-12-04', titre: 'Le même gris partout, Messages plus lisible', phrase: 'Conversations bien séparées, ventes datées « 29 nov. », menu entier.', tab: 'messages', pour: 'tous', mode: 'tous' },
