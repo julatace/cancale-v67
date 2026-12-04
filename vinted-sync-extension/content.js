@@ -49,6 +49,7 @@
       canal = event.ports[0];
       canal.onmessage = (e) => { const m = e && e.data; if (!m || typeof m !== 'object') return; for (const f of recus) { try { f(m); } catch (_) {} } };
       obsVersPage();   // 5.440.3 : « Observer Vinted » déjà allumé quand la page arrive
+      mesVersPage();   // 5.543 : « Mesurer les pages » déjà allumé
     } catch (_) {}
   }, false);
   const canalSur = () => { try { return !globalThis.__vrmOrionCompat || globalThis.__vrmCanalInline === true; } catch (_) { return false; } };
@@ -66,6 +67,18 @@
   try {
     chrome.storage.local.get('vrmObservation', (x) => { void (chrome.runtime && chrome.runtime.lastError); obsEtat = (x && x.vrmObservation) || null; obsVersPage(); });
     chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch && ch.vrmObservation) { obsEtat = ch.vrmObservation.newValue || null; obsVersPage(); } });
+  } catch (_) {}
+
+  // 5.543 : « Mesurer les pages, 24 h » — l'heure de fin posée par le FOND seul (`vrmMesure`), dite à la page par le canal.
+  let mesEtat = null;
+  function mesVersPage() {
+    const o = mesEtat;
+    const fin = o && o.actif === true && Number(o.fin) > Date.now() ? Number(o.fin) : 0;
+    versPage({ __tag: 'CANCALE_VINTED_MESURE', fin });
+  }
+  try {
+    chrome.storage.local.get('vrmMesure', (x) => { void (chrome.runtime && chrome.runtime.lastError); mesEtat = (x && x.vrmMesure) || null; mesVersPage(); });
+    chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch && ch.vrmMesure) { mesEtat = ch.vrmMesure.newValue || null; mesVersPage(); } });
   } catch (_) {}
 
   // Injecte inject.js dans le MAIN world (via un <script> pointant sur la
@@ -91,7 +104,7 @@
   //   `domain` restent posés par NOUS : la page ne doit pas pouvoir les dicter.
   surCanal((d) => {
     if (!d || d.__tag !== TAG) return;
-    if (d.kind === 'injectReady') { obsVersPage(); return; }
+    if (d.kind === 'injectReady') { obsVersPage(); mesVersPage(); return; }
     try {
       const m = {};
       for (const k of Object.keys(d)) {
