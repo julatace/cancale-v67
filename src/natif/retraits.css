@@ -384,11 +384,21 @@
   .n-rp-longue-qr { appearance: none; width: 44px; height: 44px; padding: 2px; border: 1px solid var(--n-bord); border-radius: 8px; background: #fff; cursor: pointer; }
   .n-rp-longue-qr img { width: 100%; height: 100%; image-rendering: pixelated; }
   .n-rp-longue-qr-vide { width: 44px; height: 44px; }
-  .n-rp-longue-retire { min-height: 44px; }
+  .n-rp-longue-ligne .n-rp-longue-retire { min-height: 44px; height: 44px; }
+  /* (4 déc., Julien : « sur téléphone, réduis pour que ça prenne vraiment une ligne, comme sur ordi ») UNE ligne : photo 36,
+     titre et point (coupés), code compact, QR 36, « Retiré » en rond (son nom reste dit au lecteur d'écran). Cibles ≥ 44 au doigt. */
   @media (max-width: 600px) {
-    .n-rp-longue-ligne { grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "photo txt qr" "code code retire"; row-gap: 8px; }
-    .n-rp-longue-qr-vide { grid-area: qr; }
-    .n-rp-longue-photo { grid-area: photo; } .n-rp-longue-txt { grid-area: txt; } .n-rp-longue-qr { grid-area: qr; }
-    .n-rp-longue-code, .n-rp-longue-sans-code { grid-area: code; justify-self: start; } .n-rp-longue-retire { grid-area: retire; }
+    .n-rp-longue-ligne { grid-template-columns: 36px minmax(0, 1fr) auto 36px 44px; gap: 6px; padding: 6px 8px; min-height: 56px; }
+    .n-rp-longue-photo, .n-rp-longue-qr, .n-rp-longue-qr-vide { width: 36px; height: 36px; }
+    .n-rp-longue-photo { border-radius: 8px; }
+    .n-rp-longue-titre { font-size: 14px; }
+    .n-rp-longue-sous { font-size: 12px; }
+    .n-rp-longue-code { min-width: 0; min-height: 44px; padding: 0 6px; gap: 2px; }
+    .n-rp-longue-code code { font-size: 15px; letter-spacing: 0; }
+    .n-rp-longue-qr { position: relative; }
+    .n-rp-longue-qr::after { content: ""; position: absolute; inset: -4px; }
+    .n-rp-longue-retire { width: 44px; min-width: 44px; padding: 0; justify-content: center; }
+    .n-rp-longue-retire span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .n-rp-longue-mention { font-size: 11px; }
   }
 }
