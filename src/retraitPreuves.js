@@ -163,6 +163,15 @@ export function reunirParIdentite(liste, aVerifier, { codesDe = () => [], suiviD
     const suivi = ordre.map((it) => suiviDe(it.t)).find(Boolean);
     const cles = [...new Set(g.flatMap((it) => (Array.isArray(it.t.clesMoities) && it.t.clesMoities.length ? it.t.clesMoities : [cle(it.t)])).filter(Boolean))];
     f = { ...f, ...(suivi && !f.suivi ? { suivi } : {}), ...(cles.length ? { clesMoities: cles } : {}) };
+    // (4 déc.) La ligne qui fait foi peut être un e-mail SANS arrivée (« disponible » sans n° : `status:'info'`, aucun
+    // `arriveLe`) : le colis réuni perdait l'arrivée de l'autre moitié, la garde du transporteur n'était plus jugée et un
+    // colis gardé trop longtemps revenait « à retirer ». Il garde la PREMIÈRE arrivée connue du groupe et, si une moitié
+    // est arrivée, le statut « disponible ». Une limite LUE garde la priorité (`etatRetrait`).
+    if (!Number.isFinite(Date.parse(f.arriveLe || ''))) {
+      const arrs = g.map((it) => it.t.arriveLe).filter((v) => Number.isFinite(Date.parse(v || ''))).sort((a, b) => Date.parse(a) - Date.parse(b));
+      if (arrs.length) f = { ...f, arriveLe: arrs[0] };
+    }
+    if (f.status === 'info' && g.some((it) => it.t.status === 'available')) f = { ...f, status: 'available' };
     const o = (g.find((it) => !it.compte && it.x.o) || {}).x?.o || null;
     fusions.push({ t: f, de: g.map((it) => it.t), o });
     const e = juger(f);
