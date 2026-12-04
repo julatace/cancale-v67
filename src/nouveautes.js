@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (4 déc., lot statut-commandes, ext. 5.545) docs/passation/2026-12-04-statut-commandes.md : Vestiaire / Leboncoin — la preuve
+  // du transporteur (son n° exact) passe avant « à expédier » ; « Livrée », « Date limite passée : à vérifier » ; prix et photo.
+  { id: 'statut-commandes-vc', date: '2026-12-04', titre: 'Commandes Vestiaire : livrée, plus « à expédier »', phrase: 'Le suivi du transporteur fait foi ; prix et photo affichés.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (4 déc., R6 correctifs-emails) docs/passation/2026-12-04-correctifs-emails.md : boîte collective authentifiée, bordereau
   // illisible gardé entier « à vérifier », un message n'est plus pris pour une vente, compte Vinted par adresse entière.
   { id: 'emails-surs', date: '2026-12-04', titre: 'E-mails : les faux expéditeurs mis de côté', phrase: 'Un bordereau illisible est gardé entier, à vérifier.', tab: 'emails', pour: 'tous', mode: 'tous' },

@@ -206,4 +206,4 @@ const departLigne = (suivi, o = {}) => Object.assign({ v: 1, sens: 'sortant', su
 
   console.log(ko ? `❌ ${ko} contrôle(s) rouge(s), ${ok} verts` : `✅ statut des commandes : ${ok} contrôles verts`);
   process.exit(ko ? 1 : 0);
-})();
+})().catch((e) => { console.log('❌ l’audit a levé : ' + (e && (e.stack || e.message))); process.exit(1); });
