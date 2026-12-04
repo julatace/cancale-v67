@@ -50,7 +50,10 @@ l'écran eBay : ils tombaient en « a levé ». Remis sur le chemin de Julien, S
   jugée à la place) ;
 - `ebay-tableau` : 22 OK / 5 rouges → **40 verts** (Commandes d'abord, + Clients, + Automatismes) ;
 - `ebay-un-clic` : 4 rouges → **tout vert** ;
-- `ebay-annonces` : voir la PR.
+- `ebay-complet` : 76 OK / 2 rouges → **78/78** (correction 2) ;
+- `ebay-annonces` : son chemin est remis (Annonces › ⋯ › Tout l'écran eBay), mais il reste **rouge** comme sur `main` : il
+  ouvre toutes les fiches EN PLACE alors qu'elles s'ouvrent maintenant en feuille (« Annonce · N° … »), et ses scénarios
+  (offre aux observateurs, à annuler, retirer, relier, pont d'extension 5.16x) visent l'ancienne carte. À réécrire.
 
 ## 4. Preuves
 
@@ -60,7 +63,7 @@ l'écran eBay : ils tombaient en « a levé ». Remis sur le chemin de Julien, S
 - Banc `scripts/bancs/ebay-photos-annonce.cjs` : **24/24** (390 tactile et 1512, clair et sombre ; captures regardées) ;
   sur origin/main : 4 rouges ; mutation « sans confirmation » : rouge.
 - Banc `ebay-complet` F puis P : 2 rouges avant la correction 2, vert après.
-- Audits verts : traduction, quoi-de-neuf, boutons, icônes, fonctions-api (12), ebay-route, ebay-gestes, ebay-tableau(-app).
+- `node --test scripts/tests/*.test.mjs` : 605/606 passent, 0 échec. Audits verts : traduction, quoi-de-neuf, boutons, icônes, fonctions-api (12), ebay-route, ebay-gestes, ebay-tableau(-app).
   `audit-coherence` : 1 rouge d'environnement (historique de git trop court ici), le même sur `main`.
 
 ## 5. À mesurer sur son vrai compte
