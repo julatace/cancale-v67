@@ -36,6 +36,9 @@ export const NOUVEAUTES = Object.freeze([
   // (src/natif/ecrans/Ventes.jsx, src/RelierGlisser.jsx ; banc scripts/bancs/ventes-echap-couches.cjs).
   { id: 'ventes-echap-couches', date: '2026-12-04', titre: 'Échap ne referme que la feuille ouverte', phrase: 'La vente et l’atelier « Relier » restent ouverts derrière.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   { id: 'aujourdhui-cibles-barre', date: '2026-12-04', titre: 'Aujourd’hui : boutons plus faciles à toucher', phrase: 'Choix de période plus larges, titre du haut toujours lisible.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (4 déc., R6 correctifs-emails) docs/passation/2026-12-04-correctifs-emails.md : boîte collective authentifiée, bordereau
+  // illisible gardé entier « à vérifier », un message n'est plus pris pour une vente, compte Vinted par adresse entière.
+  { id: 'emails-surs', date: '2026-12-04', titre: 'E-mails : les faux expéditeurs mis de côté', phrase: 'Un bordereau illisible est gardé entier, à vérifier.', tab: 'emails', pour: 'tous', mode: 'tous' },
   // (4 déc., C1 capture-fiable, ext. 5.533) l'extension rejoue la requête EXACTE de sa page « Mes commandes » (jamais
   // devinée) : ventes et achats relus de nouveau ; sans elle, la ligne dit d'ouvrir « Mes commandes » sur Vinted.
   { id: 'commandes-relues', date: '2026-12-04', titre: 'Ventes et achats relus de nouveau', phrase: 'Ouvre « Mes commandes » sur Vinted une fois : VRM reprend seul.', tab: 'ventes', pour: 'tous', mode: 'tous' },
