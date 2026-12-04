@@ -36,6 +36,9 @@ export const NOUVEAUTES = Object.freeze([
   // (4 déc., lot parite-app) Leboncoin et Vestiaire comme Vinted : temps pour vendre, taux, « ce qui part vite » dans
   // Stats ; réponses rapides et « Traduire » dans leurs messages ; douchette Vestiaire par identité ; vues de la fiche dites.
   { id: 'parite-leboncoin-vestiaire', date: '2026-12-04', titre: 'Leboncoin et Vestiaire comme Vinted', phrase: 'Temps pour vendre, réponses rapides, douchette et vues sur ces sites.', tab: 'dashboard', pour: 'tous', mode: 'tous' },
+  // (4 déc., C1 capture-fiable, ext. 5.533) l'extension rejoue la requête EXACTE de sa page « Mes commandes » (jamais
+  // devinée) : ventes et achats relus de nouveau ; sans elle, la ligne dit d'ouvrir « Mes commandes » sur Vinted.
+  { id: 'commandes-relues', date: '2026-12-04', titre: 'Ventes et achats relus de nouveau', phrase: 'Ouvre « Mes commandes » sur Vinted une fois : VRM reprend seul.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (4 déc., lot correctifs-registres-ext, ext. 5.530) docs/passation/2026-12-04-registres-ext.md : réactivation Leboncoin ratée
   // gardée et réessayée, baisse par règle jamais avant son délai ni règle éteinte, 50 republications par jour (pas 25).
   { id: 'registres-ext-5530', date: '2026-12-04', titre: 'Baisses et retraits automatiques plus sûrs', phrase: 'Jamais avant ton délai ; règle éteinte, rien ne part.', tab: 'annonces', pour: 'tous', mode: 'tous' },
