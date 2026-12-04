@@ -34,11 +34,10 @@ export function ligneLotAutre(x, i, { imprimesVc = {}, lbcPdf = false, numLbc = 
     const e = x.x || {};
     // (28 nov., ebay-livraison) L'étiquette PRÉPAYÉE PAR L'ACHETEUR reçue par e-mail (`email_bordebay_{n° de commande}`,
     // `x.etiquette`) part avec les bordereaux Vinted ; sans elle, la ligne reste grisée (l'étiquette se prend dans eBay).
-    // VRM n'achète jamais d'étiquette (§2.8).
+    // VRM n'achète jamais d'étiquette (§2.8). (4 déc.) `etiquetteId` : LA ligne du PDF (ou `ebay_label_`).
     const pdf = !!x.etiquette;
-    // (4 déc., F3) `etiquetteId` : la ligne qui porte le PDF (l'e-mail `email_bordebay_` ou l'extension `ebay_label_`).
-    return { cle: x.key, site: 'ebay', orderId: String(e.orderId || ''), etiquetteId: String(x.etiquetteId || ''), trNom: x.trNom, rang: i, age: null, ancienne: false, imprime: null,
-      pdf, cochable: pdf, num: x.num || '', titre: e.titre || `Commande ${e.orderId || ''}`.trim(), photo: x.photo || null, sous: 'eBay' };
+    return { cle: x.key, site: 'ebay', orderId: String(e.orderId || ''), trNom: x.trNom, rang: i, age: null, ancienne: false, imprime: null,
+      pdf, cochable: pdf, etiquetteId: String(x.etiquetteId || ''), num: x.num || '', titre: e.titre || `Commande ${e.orderId || ''}`.trim(), photo: x.photo || null, sous: 'eBay' };
   }
   return null;
 }
