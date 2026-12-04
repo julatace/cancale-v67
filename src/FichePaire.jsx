@@ -23,6 +23,7 @@ import { calculMini as calculerMini, calculetteVisible, texteAPoser, margeDe, MA
 import Fiche from './natif/ecrans/Fiche.jsx';
 import CourbeAnnonce from './natif/CourbeAnnonce.jsx';   // (21 nov., ext. 5.428) la courbe de son annonce
 import { lireTout, load as chargerCle, save as ecrireCle } from './App.jsx';
+import GestesPartout from './GestesPartout.jsx';   // (3 déc., lot gestes-partout) « Partout » : un geste, chaque site à sa façon
 import BlocFicheSneakers from './sneakers/BlocFiche.jsx';   // (28 nov., lot sneakers-cote) référence fabricant, pointure, étiquettes du N°
 const lireCourbe = (q) => lireTout(q, { strict: true });   // (19 nov.) la vue « VRM natif » de la fiche
 import { Herite, Bouton, Vignette, Rangee, Glyphe, poserIcone, iconePosee } from './natif/index.js';
@@ -153,7 +154,7 @@ const dateFd = (t) => { const d = new Date(t); if (!Number.isFinite(d.getTime())
 const ICONE_TUILE = { note: 'pencil', photos: 'camera', certificat: 'doc', prix: 'tag', publier: 'shop', republier: 'sync', dupliquer: 'copy', taille: 'grid', bordereau: 'printer', numero: 'journal' };
 const ATTRS_TUILE = { prix: { 'data-fiche-prix': '' }, publier: { 'data-fiche-publier-ailleurs': '' }, republier: { 'data-fiche-republier': '' }, dupliquer: { 'data-fiche-dupliquer': '' } };
 
-export default function FichePaire({ owner = '', p, etat = null, histoNum = null, lecture = false, num, onFermer, onRetour, onBordereau, onPrix, onPrixAchat = null, onDupliquer, onPublierAilleurs, onRepublier = null, onSource, neuve = null, onCopier, Photo, Icon, note = null, plus = null, sites = null, sitesManques = undefined, sitesAutres = null, sitesPasLus = undefined, sitesMontres = null, onPublierSur = null, taille: tailleLue = '', photos = null, edits = null, calculMini = null, achatParNum = null, siVendue = null, relier = null, achatRelie = null, ligne = null, ligneRes = null, onChoisirNum = null, extraTemps = null, outilsIdees = null , forfait = null, coutVente = null, retraits = null, facture = null }) {
+export default function FichePaire({ owner = '', p, etat = null, histoNum = null, lecture = false, num, onFermer, onRetour, onBordereau, onPrix, onPrixAchat = null, onDupliquer, onPublierAilleurs, onRepublier = null, onSource, neuve = null, onCopier, Photo, Icon, note = null, plus = null, sites = null, sitesManques = undefined, sitesAutres = null, sitesPasLus = undefined, sitesMontres = null, onPublierSur = null, taille: tailleLue = '', photos = null, edits = null, calculMini = null, achatParNum = null, siVendue = null, relier = null, achatRelie = null, ligne = null, ligneRes = null, onChoisirNum = null, extraTemps = null, outilsIdees = null , forfait = null, coutVente = null, retraits = null, facture = null, partout = null }) {
   const [vueFiche, setVueFiche] = useVueFiche();
   const slotCtx = React.useCallback((el) => poserSlot('contexte', el), []);
   const slotAct = React.useCallback((el) => poserSlot('actions', el), []);
@@ -340,6 +341,9 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
         // ses seuils ; la vente : son récapitulatif) et ses gestes — SUR la fiche, toujours montés (la ligne y pose ses éléments).
         contexte: depuis ? <Herite ref={slotCtx} attrs={{ 'data-fiche-contexte': ctx, 'aria-label': tr(CLE_CTX[ctx] || 'fiche.ctx.vente') }}/> : null,
         actions: depuis ? <Herite attrs={{ 'data-fiche-actions': ctx, 'aria-label': tr('fiche.actions') }}><div className="vrm-fp-actions-ligne" ref={slotAct} data-fiche-actions-ligne=""/></Herite> : null,
+        // (3 déc., lot gestes-partout) les annonces de CE N° (par identité) et leurs gestes ; le prix ouvre la feuille existante.
+        partout: p && partout && !double && !p.ancienNumero ? <GestesPartout annonces={partout.annonces} pasLus={partout.pasLus} enCours={!!partout.enCours} num={String(p.num || '')} lecture={lecture}
+          onPrix={onPrix && !neuve ? () => onPrix(p.num) : null}/> : null,
         retraits: p ? retraits : null,   // (21 nov., ext. 5.426) « Vendue → retirée sur » (src/RetraitsFiche.jsx)
         vendueAilleurs: p && plus && plus.gestes ? (React.isValidElement(plus.gestes) ? React.cloneElement(plus.gestes, { Bouton: BoutonRangeeGeste }) : plus.gestes) : null,
         toutVoir,

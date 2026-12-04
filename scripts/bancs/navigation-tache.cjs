@@ -11,7 +11,7 @@
 //   A. la barre du bas porte CINQ entrées — Journée, Annonces, Ventes, Colis,
 //      Plus — et la colonne de l'ordinateur les tâches puis les groupes ;
 //   B. Ventes et Annonces portent la rangée de filtres de site (Toutes ·
-//      Vinted · Leboncoin · eBay · Vestiaire pour Ventes ; sans « Toutes »
+//      Vinted · Leboncoin · Vestiaire · eBay pour Ventes ; sans « Toutes »
 //      pour Annonces) ; (5 nov., Julien : « les mêmes onglets que Vinted ») les QUATRE sites,
 //      un site sans compte estompé dont l'onglet dit ce qui manque (banc plateformes-logo) ;
 //   C. le filtre « Vinted » rend les MÊMES contrôles que l'ancien écran Vinted
@@ -354,7 +354,7 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         const { ctx, pg, errs } = await ouvrir(b, tel, 'ventes');
         await terminees(pg, tel);
         let fl = await filtre(pg, 'ventes');
-        dit(!!fl && fl.choix === 'toutes' && (!tel || fl.sites.join('|') === 'toutes|vinted|leboncoin|ebay|vestiaire'), 'B. Ventes : Toutes · Vinted · Leboncoin · eBay · Vestiaire, sur « Toutes » (rien de retenu)', JSON.stringify(fl));
+        dit(!!fl && fl.choix === 'toutes' && (!tel || fl.sites.join('|') === 'toutes|vinted|leboncoin|vestiaire|ebay'), 'B. Ventes : Toutes · Vinted · Leboncoin · Vestiaire · eBay (ORDRE_FILTRE, 3 déc. gestes-partout), sur « Toutes » (rien de retenu)', JSON.stringify(fl));
         if (tel) {
           await toucher(pg, tel, '[data-fp="ventes"] [data-fp-site="leboncoin"]');
           const rows = await lignesToutes(pg); fl = await filtre(pg, 'ventes');

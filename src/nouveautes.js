@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (3 déc., lot gestes-partout) docs/passation/2026-12-03-gestes-partout.md : un geste sur la fiche, chaque site le fait à sa façon.
+  { id: 'gestes-partout', date: '2026-12-03', titre: 'Un geste, chaque site à sa façon', phrase: 'Sur la fiche : prix, écrire, retirer, republier, site par site.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (3 déc. soir, lot style-ile) docs/passation/2026-12-03-style-ile.md : Julien, « dans le style des pop-up » — la nuit en pilules
   // noires cerclées, boutons pleins perle, puces-pilules, feuilles en île sur ressort ; le vert ne dit plus que l'argent gagné.
   { id: 'a-retirer-bandes', date: '2026-12-03', titre: 'À retirer : une bande par colis', phrase: 'Rangés par transporteur et point, le QR au milieu.', tab: 'achats', pour: 'tous', mode: 'tous' },

@@ -6,12 +6,13 @@
 import React from 'react';
 import { FiltrePlateformes, useFiltrePlateforme } from '../natif/FiltrePlateformes.jsx';
 import { optionsPlateformes, choixEffectif } from '../filtrePlateforme.js';
-import { useNombresAchats } from './nombresAchatsSites.js';
+import { useNombresAchats, usePasLusAchats } from './nombresAchatsSites.js';
 
 export function FiltreAchats({ rangee = false, children }) {
   const [choix, choisir] = useFiltrePlateforme('achats');
   const nombres = useNombresAchats();
-  const options = optionsPlateformes(nombres);
+  const pasLus = usePasLusAchats();
+  const options = optionsPlateformes(nombres, { pasLus });
   const eff = choixEffectif(choix, options);
   return <>
     {rangee ? <FiltrePlateformes ecran="achats" options={options} valeur={eff} onChange={choisir}/> : null}

@@ -132,6 +132,9 @@
   .n-ad-puces::-webkit-scrollbar { display: none; }
   /* (25 nov.) Le filtre par plateforme (src/natif/FiltrePlateformes.jsx) : la même rangée ; `n-fp-nu` dans un hôte qui a déjà sa marge. */
   .n-ad-puces.n-fp-nu { padding-left: 0; padding-right: 0; }
+  /* (3 déc., lot gestes-partout) Le filtre par site PASSE À LA LIGNE : à 390 px la cinquième puce (« Leboncoin — pas lu »)
+     était coupée au bord sans rien qui dise que la rangée défile. Tous les sites restent visibles. */
+  .n-ad-puces.n-fp { flex-wrap: wrap; overflow-x: visible; row-gap: 0; }
   /* Le logo à l'encre (Vestiaire) sur la puce choisie (fond plein) prend la couleur du texte de la puce : visible en clair et en sombre. */
   .n-ad-puce[aria-pressed="true"] .n-logo-site[data-site="vestiaire"] { background: currentColor; }
   .n-ad-puce { appearance: none; border: 0; background: none; padding: 0; margin: 0; flex: none; min-height: var(--n-cible); display: inline-flex; align-items: center; cursor: pointer; color: var(--n-encre); font: inherit; touch-action: manipulation; }
