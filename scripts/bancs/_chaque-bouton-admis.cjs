@@ -60,5 +60,15 @@ module.exports = [
    "ventes › Statut || INPUT||checkbox|n-tt-case-boite|Bordereau prêt #|0",
    "achats › Statut · # || BUTTON||button|n-tt-lien|Tout afficher|0"
   ]
- }
+ },
+ {
+  "cle": "› Nouveau \\|\\|",
+  "defaut": "retour-ailleurs",
+  "raison": "(4 déc., audit-site-2) La feuille « Nouveau » (ordinateur) et l'île du « + » sont des feuilles d'actions (src/enAttente/Nouveau.jsx) : le geste choisi (Photos, Publier, En attente…) la ferme puis ouvre le sien ; refermé, on revient à l'écran, pas au menu (comme sur iOS)."
+ },
+ {
+  "cle": "\\|Scanner\\|",
+  "defaut": "retour-ailleurs",
+  "raison": "(4 déc., audit-site-2) Scanner ouvert hors de Ventes / Achats : la coque mène à Ventes DERRIÈRE le scanner, parce que les colis à reconnaître y sont lus (src/App.jsx, HoteRetrouver onAttendreSources) ; refermé, on reste sur Ventes, voulu."
+ },
 ];
