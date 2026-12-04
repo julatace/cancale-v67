@@ -44,6 +44,7 @@ function rpListeDit(liste, maintenant) {
 //   retirer  : dans la liste (vente PROUVÉE ailleurs, par identité), de CE compte d'après le site, EN LIGNE, ni déjà
 //              retirée / en cours / « je ne sais pas » (jamais relancé seul), ni refusée il y a moins de 24 h ;
 //   remettre : retirée PAR VRM (registre), plus dans une liste COMPLÈTE, toujours en pause sur le site, de CE compte.
+//              Une réactivation refusée ou incertaine la laisse « retirée » (`repriseRateeAt`) : nouvel essai après 24 h.
 function rpPlan({ liste, registre, site, compte, etats, maintenant }) {
   const out = { retirer: [], remettre: [] };
   const t = Number.isFinite(maintenant) ? maintenant : Date.now();
@@ -68,6 +69,7 @@ function rpPlan({ liste, registre, site, compte, etats, maintenant }) {
     for (const k of Object.keys(reg)) {
       const r = reg[k];
       if (!r || r.site !== site || r.etat !== 'retiree' || r.voulu === false) continue;
+      if (Number(r.repriseRateeAt) > 0 && t - Number(r.repriseRateeAt) < RP_REFUS_ATTENTE_MS) continue;   // réactivation ratée : pas de nouvel essai avant 24 h
       const id = String(r.id || '');
       if (!id || dans.has(id) || rpCle(site, id) !== k) continue;
       const et = ets[id];
