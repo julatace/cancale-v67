@@ -676,6 +676,8 @@
      4 px de marge intérieure : l'anneau de focus (outline-offset 2 px) n'est pas rogné par le défilement. */
   .n-laterale-liste { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px; padding: 0 4px; }
   .n-laterale-groupe { margin-bottom: 18px; }
+  /* (3 déc.) la latérale flotte (12 px de marge en haut et en bas) : jusqu'à 960 px de haut, les groupes se serrent de 4 px pour que la colonne entière se voie (navigation-tache J). */
+  @media (max-height: 960px) { .n-laterale-groupe { margin-bottom: 14px; } }
   .n-laterale-groupe:last-child { margin-bottom: 4px; }
   .n-laterale-titre { margin: 0; padding: 0 10px 6px; font: var(--n-t-legende-fort); color: var(--n-encre-2); letter-spacing: normal; }
   .n-laterale-entree {

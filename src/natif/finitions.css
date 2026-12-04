@@ -266,9 +266,7 @@ html .n-onglet-pastille { box-shadow: 0 0 0 2px var(--n-carte); }
 @media (min-width: 1024px) {
   html .n-laterale { margin: 12px 0 12px 12px; height: calc(100dvh - 24px); top: 12px; border-right: 0; border-radius: var(--n-r-groupe); background: var(--n-laterale);
     box-shadow: var(--n-ile-filet), var(--n-ile-ombre); }
-  html .n-laterale-entree { min-height: 38px; border-radius: 20px; transition: background-color .2s, transform .45s var(--n-ressort); }
-  /* (3 déc.) la latérale flotte (24 px de moins) : la colonne entière se voit à 900 px (navigation-tache J), et la fenêtre basse garde son cran */
-  @media (max-height: 820px) { html .n-laterale-entree { min-height: 32px; } }
+  html .n-laterale-entree { min-height: 40px; border-radius: 20px; transition: background-color .2s, transform .45s var(--n-ressort); }
   html .n-laterale-entree:active { transform: scale(.97); box-shadow: none; }
   html .n-laterale-entree[aria-current="page"] { background: var(--n-teinte); color: var(--n-encre); box-shadow: none; }
   html .n-laterale-entree[aria-current="page"]::before { display: none; }
