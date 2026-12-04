@@ -39,6 +39,19 @@ const libelleValeur = (k, f) => (k === 'site' ? NOM_SITE_RG[f.cle] || f.libelle
 const Chevron = () => <svg className="vrm-rg-facette-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 // « Compte » et « Statut » : la pastille ouvre le sélecteur NATIF (un <select> posé dessus) ; choisie = encre pleine. Le
 // compteur de chaque option vient de `compterRelier` (le même calcul que la liste).
+// (4 déc., audit-site-2, robot chaque-bouton) UNE BORNE DE PRIX : le texte TAPÉ reste dans le champ (« 12, » puis « 12,50 ») ; le
+// choix rangé, lui, est nettoyé en nombre (src/relierFiltres.js `choixPropre`). Avant, le champ réaffichait le nombre nettoyé à
+// chaque frappe : la virgule tombait (« 12, » ⇒ 12) et « 12,50 » devenait 1250 — le filtre vidait la liste. Le texte suit la valeur
+// rangée seulement quand elle change d'ailleurs (« Effacer les filtres »).
+function ChampPrix({ valeur, placeholder, borne, onValeur }) {
+  const vers = (v) => (v == null || v === '' ? '' : String(v).replace('.', ','));
+  const [texte, setTexte] = React.useState(() => vers(valeur));
+  const nombre = (t) => { const n = Number(String(t).replace(',', '.').replace(/[^\d.]/g, '')); return String(t).trim() === '' || !Number.isFinite(n) ? null : n; };
+  React.useEffect(() => { const n = valeur == null || valeur === '' ? null : Number(valeur); if (n !== nombre(texte)) setTexte(vers(valeur)); }, [valeur]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return <input type="text" inputMode="decimal" autoComplete="off" value={texte} placeholder={placeholder} data-rf-prix={borne}
+    onChange={(e) => { const t = e.target.value; setTexte(t); onValeur(t); }}/>;
+}
+
 function MenuFacette({ cote, k, vals, v, onChoix }) {
   const sel = vals.find((f) => f.cle === v);
   const tous = tr('rlf.' + k + '.tous');
@@ -98,10 +111,11 @@ function FeuilleFiltres({ cote, comptes, choix, onChoix, onBornes, onEffacer, on
   ajouter('etat', puces('etat'));
   ajouter('vendeur', menu('vendeur'));
   const B = comptes.bornes || {};
+  // (4 déc., audit-site-2, robot) Un montant se tape en TEXTE décimal : `type="number"` avalait la virgule (« 12,50 » ⇒ 1250).
   if (B.prixMin != null || choix.prixMin != null || choix.prixMax != null) ajouter('prix', (
     <div className="vrm-rf-bornes">
-      <label className="vrm-rf-borne"><span>{tr('rlf.de')}</span><input type="number" inputMode="decimal" min="0" step="1" value={choix.prixMin ?? ''} placeholder={B.prixMin != null ? String(Math.floor(B.prixMin)) : ''} data-rf-prix="min" onChange={(e) => onBornes({ prixMin: e.target.value === '' ? undefined : e.target.value })}/><span aria-hidden="true">€</span></label>
-      <label className="vrm-rf-borne"><span>{tr('rlf.a')}</span><input type="number" inputMode="decimal" min="0" step="1" value={choix.prixMax ?? ''} placeholder={B.prixMax != null ? String(Math.ceil(B.prixMax)) : ''} data-rf-prix="max" onChange={(e) => onBornes({ prixMax: e.target.value === '' ? undefined : e.target.value })}/><span aria-hidden="true">€</span></label>
+      <label className="vrm-rf-borne"><span>{tr('rlf.de')}</span><ChampPrix valeur={choix.prixMin} placeholder={B.prixMin != null ? String(Math.floor(B.prixMin)) : ''} borne="min" onValeur={(t) => onBornes({ prixMin: t === '' ? undefined : t })}/><span aria-hidden="true">€</span></label>
+      <label className="vrm-rf-borne"><span>{tr('rlf.a')}</span><ChampPrix valeur={choix.prixMax} placeholder={B.prixMax != null ? String(Math.ceil(B.prixMax)) : ''} borne="max" onValeur={(t) => onBornes({ prixMax: t === '' ? undefined : t })}/><span aria-hidden="true">€</span></label>
     </div>), B.sansPrix ? <p className="vrm-rf-note" data-rf-sans-prix={B.sansPrix}>{tr('rlf.sansPrix', { n: String(B.sansPrix) })}</p> : null);
   if (B.du != null || choix.du != null || choix.au != null) ajouter('periode', (
     <div className="vrm-rf-bornes">
