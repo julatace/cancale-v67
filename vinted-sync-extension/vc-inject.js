@@ -2216,110 +2216,6 @@
     } catch (_) {}
     return f;
   };
-  // <mesure-regle> (4 déc., 5.543.0) — la MÊME dans les trois pages (inject.js, lbc-inject.js, vc-inject.js) et dans le fond.
-  // « Mesurer les pages, 24 h » ne garde d'une réponse JSON que sa FORME : le chemin (un nombre, un uuid, un segment qui
-  // porte trois chiffres ou plus devient :id ; ce qui suit /member/, /user/… ou ne ressemble pas à un mot devient :x), les
-  // NOMS des paramètres, et pour le corps les chemins des clés et le TYPE de chaque feuille (string, number, boolean, null),
-  // la longueur des listes. JAMAIS une valeur : ni texte (pseudo, nom, adresse, message, e-mail, téléphone), ni montant.
-  // Une clé qui ressemble à une donnée (deux chiffres de suite, @, espace, plus de 40 signes) devient {k} ; un objet aux
-  // clés de données (plus de 40 clés, ou plus de la moitié en {k}) est lu comme un dictionnaire : une seule entrée {k}.
-  // Idempotente : la page l'applique, le fond la rejoue sur ce qui arrive.
-  const MES_FORME_MAX = 120, MES_PROF_MAX = 6, MES_TYPES = /^(?:string|number|boolean|null|objet|liste)$/;
-  function mesCle(k) { const t = String(k == null ? '' : k); return t === '{k}' || (/^[A-Za-z_$][A-Za-z0-9_$-]{0,39}$/.test(t) && !/\d{2,}/.test(t)) ? t : '{k}'; }
-  function mesSegment(s, avant) {
-    const x = String(s == null ? '' : s);
-    if (!x || x === ':id' || x === ':x') return x;
-    if (/^\d+$/.test(x) || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x) || /^[0-9a-f]{16,}$/i.test(x) || /\d{3,}/.test(x)) return ':id';
-    if (/^(?:member|members|user|users|profile|profiles|u|seller|sellers|buyer|buyers|people)$/i.test(String(avant || '')) && !/^(?:me|current|current_user|self|settings|notifications|items|favourites|favorites|feedback|feedbacks)$/i.test(x)) return ':x';
-    if (x.length > 40 || !/^[A-Za-z0-9_.~-]+$/.test(x)) return ':x';
-    return x;
-  }
-  function mesChemin(p) {
-    let s = String(p == null ? '' : p).split(/[?#]/)[0];
-    try { s = decodeURIComponent(s); } catch (_) {}
-    const a = s.split('/').slice(0, 14);
-    return a.map((x, i) => (i === 0 ? '' : mesSegment(x, a[i - 1]))).join('/').slice(0, 200);
-  }
-  function mesParams(url) {
-    const out = [];
-    try { for (const k of new URL(String(url || ''), 'https://x.invalid/').searchParams.keys()) { const c = mesCle(k); if (!out.includes(c)) out.push(c); if (out.length >= 20) break; } } catch (_) {}
-    return out;
-  }
-  // { forme: ['chemin:type', …], listes: { chemin: longueur } } — chemin racine « $ », élément de liste « [] ».
-  function mesForme(v) {
-    const forme = new Set(), listes = {};
-    const marche = (x, pre, prof) => {
-      if (forme.size >= MES_FORME_MAX) return;
-      if (Array.isArray(x)) {
-        forme.add(pre + ':liste'); listes[pre] = Math.max(Number(listes[pre]) || 0, Math.min(x.length, 100000));
-        if (prof < MES_PROF_MAX) { let n = 0; for (const e of x) { if (e == null) continue; marche(e, pre + '[]', prof + 1); if (++n >= 3) break; } }
-        return;
-      }
-      if (x && typeof x === 'object') {
-        forme.add(pre + ':objet');
-        if (prof >= MES_PROF_MAX) return;
-        const ks = Object.keys(x), sures = ks.map(mesCle), nk = sures.filter((c) => c === '{k}').length;
-        if (ks.length > 40 || nk * 2 > ks.length) { let n = 0; for (const k of ks) { marche(x[k], pre + '.{k}', prof + 1); if (++n >= 3) break; } return; }
-        for (let i = 0; i < ks.length && i < 60; i++) marche(x[ks[i]], pre + '.' + sures[i], prof + 1);
-        return;
-      }
-      forme.add(pre + ':' + (x === null ? 'null' : typeof x === 'string' ? 'string' : typeof x === 'number' ? 'number' : typeof x === 'boolean' ? 'boolean' : 'null'));
-    };
-    try { marche(v, '$', 0); } catch (_) {}
-    return { forme: [...forme].slice(0, MES_FORME_MAX), listes };
-  }
-  // Une forme déjà faite, repassée à la règle (le fond) : ce qui n'a pas la forme « chemin:type » tombe.
-  function mesFormeSure(l) {
-    const out = [];
-    for (const s of (Array.isArray(l) ? l : []).slice(0, MES_FORME_MAX)) {
-      const m = /^(\$[^:]{0,240}):([a-z]{1,8})$/.exec(String(s == null ? '' : s));
-      if (!m || !MES_TYPES.test(m[2])) continue;
-      const ch = m[1].split('.').map((p, i) => { if (i === 0) return /^\$(?:\[\])*$/.test(p) ? p : null; const a = /^(.*?)((?:\[\])*)$/.exec(p); return mesCle(a[1]) + a[2]; });
-      if (ch.includes(null)) continue;
-      const t = ch.join('.') + ':' + m[2];
-      if (!out.includes(t)) out.push(t);
-    }
-    return out;
-  }
-  // </mesure-regle>
-  const MES_POST = (ev) => post({ kind: 'vcmesure', ev });
-  const MES_HOTE = (h) => /(?:^|\.)vestiairecollective\.com$/i.test(String(h || ''));
-  // ══ 5.543 (4 déc.) — « MESURER LES PAGES, 24 H » (Paramètres du panneau) ══════════════════════════════════════════
-  // Julien : « des extensions de test pour scrapper tous les sites ». Allumé par SON geste (le fond seul pose l'heure de
-  // fin, 24 h au plus, et la dit à la page par le canal de l'extension) : chaque réponse JSON que la PAGE reçoit déjà de
-  // son site est notée par sa FORME (`<mesure-regle>`), groupée par chemin, puis remise au fond toutes les 3 s.
-  // AUCUNE requête de plus, aucun clic, aucune lecture de plus : on regarde ce qui passe. Éteint ⇒ rien n'est calculé.
-  let mesFin = 0, mesMinut = null;
-  const mesTampon = new Map();
-  const mesActif = () => mesFin > 0 && Date.now() < mesFin;
-  const mesRegler = (fin) => { const f = Number(fin) || 0; mesFin = f > Date.now() && f <= Date.now() + 25 * 3600000 ? f : 0; if (!mesActif()) mesTampon.clear(); };
-  const mesVider = () => { mesMinut = null; if (!mesTampon.size || !mesActif()) { mesTampon.clear(); return; } const ev = [...mesTampon.values()].slice(0, 80); mesTampon.clear(); MES_POST(ev); };
-  const mesNoter = (m, h, p, q, st, f) => {
-    const cle = m + ' ' + h + ' ' + p;
-    let e = mesTampon.get(cle);
-    if (!e) { if (mesTampon.size >= 200) return; e = { m, h, p, q: [], st: {}, forme: [], listes: {}, n: 0, t0: Date.now(), t1: Date.now() }; mesTampon.set(cle, e); }
-    e.n++; e.t1 = Date.now(); e.st[st] = (e.st[st] || 0) + 1;
-    for (const k of q) if (!e.q.includes(k) && e.q.length < 20) e.q.push(k);
-    if (f) { for (const s of f.forme) if (!e.forme.includes(s) && e.forme.length < MES_FORME_MAX) e.forme.push(s); for (const k of Object.keys(f.listes)) e.listes[k] = Math.max(Number(e.listes[k]) || 0, f.listes[k]); }
-    if (!mesMinut) mesMinut = setTimeout(mesVider, 3000);
-  };
-  const noteMesure = (method, url, status, ct, lireTexte) => {
-    try {
-      if (!mesActif()) return;
-      let u; try { u = new URL(String(url || ''), location.href); } catch (_) { return; }
-      if (!/^https?:$/.test(u.protocol) || !MES_HOTE(u.hostname)) return;
-      if (!/json/i.test(String(ct || ''))) return;
-      const m = String(method || 'GET').toUpperCase().slice(0, 10), h = u.hostname.toLowerCase(), p = mesChemin(u.pathname), q = mesParams(u.href), st = Number(status) || 0;
-      if (!(st >= 200 && st < 300) || typeof lireTexte !== 'function') { mesNoter(m, h, p, q, st, null); return; }
-      let lecture; try { lecture = lireTexte(); } catch (_) { mesNoter(m, h, p, q, st, null); return; }
-      Promise.resolve(lecture).then((t) => {
-        let j; try { if (typeof t === 'string' && t.length < 3000000) j = JSON.parse(t); } catch (_) { j = undefined; }
-        mesNoter(m, h, p, q, st, j === undefined ? null : mesForme(j));
-      }, () => mesNoter(m, h, p, q, st, null));
-    } catch (_) {}
-  };
-  try { window.addEventListener('pagehide', () => { if (mesTampon.size) mesVider(); }); } catch (_) {}
-  try { window.addEventListener('message', (event) => { try { if (event.source !== window || event.origin !== location.origin) return; const d = event.data; if (d && d.__tag === 'CANCALE_VC_ORDRE' && d.kind === 'mesure') mesRegler(d.fin); } catch (_) {} }); } catch (_) {}
   const origFetch = window.fetch;
   if (origFetch) {
     window.fetch = commeNatif(function (input, init) {
@@ -2336,7 +2232,6 @@
         p.then((res) => {
           try {
             const ct = res.headers && res.headers.get && res.headers.get('content-type');
-            if (mesFin) noteMesure(meth, url, res.status, ct, () => res.clone().text());   // 5.543 : « Mesurer les pages » (avant tout : rien ne l'empêche)
             noteVu(url, meth, res.status, ct);
             if ((DE_VC(url) || DE_STREAM(url)) && /^(POST|PUT)$/i.test(String(meth))) noteEnvoi(url, meth, res.status, corpsEnvoye, ent);
             if (DE_STREAM(url) && res.status >= 200 && res.status < 300 && /json/i.test(String(ct || ''))) res.clone().text().then((t) => noteStream(url, meth, res.status, t)).catch(() => {});
@@ -2362,7 +2257,6 @@
           try {
             const url = this.__vcUrl || '';
             const ct = this.getResponseHeader && this.getResponseHeader('content-type');
-            if (mesFin) noteMesure(this.__vcMeth, url, this.status, ct, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.543
             noteVu(url, this.__vcMeth, this.status, ct);
             // 5.299 : une page qui demande `responseType = 'json'` était ignorée (rien n'était lu).
             let t = null;

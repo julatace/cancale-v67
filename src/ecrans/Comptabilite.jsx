@@ -202,8 +202,6 @@ import * as Natif from '../natif/index.js';
 import { enregistrerGaleries } from '../visionneuse.js';
 import { useVivant, estCache, useEcranGardeMontre } from '../ecransGardes.jsx';
 import { tr, localeCourante } from '../i18n/index.js';
-import { etatDeclareDac7, ecartDac7 } from '../dac7Vinted.js';   // (4 déc.) « Déclaré par Vinted »
-import { useDeclarationsDac7, texteDeclare, texteEcart } from '../Dac7DeclareVinted.jsx';
 import { detenteursAchat, quiDetient, patchDelier, ecrituresDeplacer } from '../relierAutreAchat.js';
 import { sommeConnue, texteSomme, medianeSue } from '../sommeConnue.js';
 import { versionMemoire, suivreStockage, stockageInchange } from '../versionDonnees.js';
@@ -2921,10 +2919,8 @@ function RaisonDeclBloquee({ manque, refus = false }) {
 // ⚠️ « Relire mes ventes » RELIT pour de vrai (`onRelire` vide le cache et
 //    relance la lecture) : « rouvre l'écran Ventes » rouvrait le CACHE, qui
 //    gardait l'échec — ou, avant la revue, le transformait en « 0 vente ».
-// (4 déc., ext. 5.543) « Déclaré par Vinted » : src/Dac7DeclareVinted.jsx (lecture) et src/dac7Vinted.js (règle).
 function CarteSeuilsVinted({ annee, echoues, comptes, ecarte, nomDe, datees, aDater, onRelire }) {
   const [relit, setRelit] = useState(false);
-  const declDac7 = useDeclarationsDac7();
   const tous = Array.isArray(comptes) ? comptes : [];
   const ko = new Set((Array.isArray(echoues) ? echoues : []).map(String));
   const R = seuilsVintedParCompte({ comptes: tous.map(a => ({ uid: a.vinted_user_id, nom: nomDe(a) })), ecarte, echoues: ko, datees, aDater, annee });
@@ -2969,18 +2965,6 @@ function CarteSeuilsVinted({ annee, echoues, comptes, ecarte, nomDe, datees, aDa
           </div>
           {sous && <div style={{fontSize:12,lineHeight:1.4,marginTop:2,color:r.verdict==='atteint'?C.text:C.muted,fontWeight:r.verdict==='atteint'?700:400}}>{sous}</div>}
           {plus && <div style={{fontSize:11,color:C.muted,lineHeight:1.4,marginTop:2}}>{plus}</div>}
-          {!total && (() => {
-            const D = etatDeclareDac7(declDac7, r.uid, annee);
-            const E = ecartDac7(D, r);
-            const texte = texteDeclare(D);
-            return (
-              <div data-dac7-declare={D.etat} data-dac7-n={D.etat === 'lu' ? D.n : ''} data-dac7-eur={D.etat === 'lu' ? (D.centimes / 100).toFixed(2) : ''}
-                data-dac7-ecart-n={E ? E.n : ''} data-dac7-ecart-eur={E ? (E.centimes / 100).toFixed(2) : ''} style={{fontSize:11,color:C.muted,lineHeight:1.4,marginTop:2}}>
-                <div>{texte}</div>
-                {E && <div style={{color:C.text,fontWeight:600}}>{texteEcart(E)}</div>}
-              </div>
-            );
-          })()}
         </div>
         <div style={{flexShrink:0,textAlign:'right',whiteSpace:'nowrap'}}>
           <div style={{fontSize:13,fontWeight:700,color:C.text}}>{lu ? `${r.partiel ? 'au moins ' : ''}${pl(r.n, 'vente')}` : '—'}</div>

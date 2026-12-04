@@ -97,11 +97,6 @@ const rowsDe = (main) => [
   { id: 'main', data: main },
   ...Object.entries(VENTES).map(([uid, l]) => ({ id: `harvest_${uid}_orders_sold`, data: { capturedAt: new Date().toISOString(), payload: { my_orders: l } } })),
   ...Object.entries(VERS).map(([t, v]) => ({ id: `harvest_${v.uid}_txn_${t}`, data: { capturedAt: new Date().toISOString(), payload: { transaction: { id: Number(t), status: 450, status_updated_at: new Date(Date.parse(v.date) + 3600e3).toISOString() } } } })),
-  // (4 déc., ext. 5.543) « Déclaré par Vinted » : la capture BORNÉE que l'extension range (`dac7Borne`), forme plate
-  // inventée. compte_epsilon : 35 · 700,00 € déclarés pour 33 · 660,00 € comptés ⇒ écart +2 · +40,00 € ; compte_beta :
-  // exactement son compteur ⇒ aucun écart ; les autres : aucune ligne ⇒ « pas su », jamais 0.
-  { id: 'harvest_9107_dac7', data: { type: 'dac7', v: 1, uid: '9107', capturedAt: '2026-11-20T10:00:00.000Z', captures: { '/api/v2/dac7': { at: '2026-11-20T10:00:00.000Z', chemin: '/api/v2/dac7', params: [], capture: { report: { year: AN, number_of_sales: 35, total_amount: { amount: '700.00', currency_code: 'EUR' } } } } } } },
-  { id: 'harvest_9102_dac7', data: { type: 'dac7', v: 1, uid: '9102', capturedAt: '2026-11-21T10:00:00.000Z', captures: { '/api/v2/dac7': { at: '2026-11-21T10:00:00.000Z', chemin: '/api/v2/dac7', params: [], capture: { report: { year: AN, number_of_sales: 15, total_amount: '1089.90' } } } } } },
 ];
 
 let ko = 0;
@@ -184,9 +179,7 @@ const page = async (b, vp, etat, main) => {
   return { ctx, pg, errs };
 };
 const ouvreRegistre = async (pg) => {
-  // (4 déc.) le bouton « Outils » porte son titre ; son libellé peut n'être qu'une icône (barre du haut épurée).
-  const outils = pg.locator('[title^="Rapport comptable"]').first();
-  if (await outils.count()) await outils.click({ timeout: 8000 }); else await pg.getByText('Outils', { exact: false }).first().click({ timeout: 8000 });
+  await pg.getByText('Outils', { exact: false }).first().click({ timeout: 8000 });
   await pg.getByText('Registre annuel', { exact: true }).first().click({ timeout: 8000 });
   await pg.waitForTimeout(1500);
 };
@@ -298,14 +291,7 @@ const communs = (r, errs, quoi) => {
         // `vrm-aide` et se tait : elle reste dans la carte (textContent), dite à l'ordinateur.
         dit(compte(vp.width < 768 ? r.tc : r.txt, "exclus de l'app") === 1, `${q} la carte dit, une fois et sans les nommer, que les comptes exclus ne sont pas comptés`);
         communs(r, errs, q);
-        // I. (4 déc., ext. 5.543) « Déclaré par Vinted » : à côté du compteur de VRM, compte par compte, trois états, l'écart.
-        const D = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-seuil-compte]')].map((el) => { const d = el.querySelector('[data-dac7-declare]'); return [el.getAttribute('data-seuil-compte'), d ? { etat: d.getAttribute('data-dac7-declare'), n: d.getAttribute('data-dac7-n'), eur: d.getAttribute('data-dac7-eur'), en: d.getAttribute('data-dac7-ecart-n'), ee: d.getAttribute('data-dac7-ecart-eur'), txt: d.innerText, coul: [...d.querySelectorAll('*')].map((x) => getComputedStyle(x).color) } : null]; })));
-        const de = D['9107'], db = D['9102'], dp = D['9105'], da = D['9101'];
-        dit(!!(de && de.etat === 'lu' && de.n === '35' && de.eur === '700.00' && de.en === '2' && de.ee === '40.00' && /Déclaré par Vinted : 35 ventes · 700,00\s€ \(lu le /.test(de.txt) && /Écart avec VRM : \+2 ventes · \+40,00\s€/.test(de.txt)),
-          `${q} [I] compte_epsilon : « Déclaré par Vinted : 35 ventes · 700,00 € (lu le …) » et l'écart +2 · +40,00 €`, JSON.stringify(de));
-        dit(!!(db && db.etat === 'lu' && db.n === '15' && db.en === '' && !/Écart/.test(db.txt)), `${q} [I] compte_beta : déclaré = compté ⇒ aucun écart dit`, JSON.stringify(db));
-        dit(!!(da && da.etat === 'pasSu' && da.n === '' && /— · ouvre Paramètres → DAC7 sur Vinted/.test(da.txt) && !/\b0 vente/.test(da.txt)) && !!(dp && dp.etat === 'pasSu'), `${q} [I] sans capture : « — · ouvre Paramètres → DAC7 sur Vinted », jamais 0`, JSON.stringify([da, dp]));
-        try { await pg.locator('[data-seuils-vinted]').first().screenshot({ path: path.join(process.env.CAPTURES || require('os').tmpdir(), 'seuils-vinted-' + vp.width + '.png') }); } catch (_) {}
+        try { await pg.locator('[data-seuils-vinted]').first().screenshot({ path: path.join(require('os').tmpdir(), 'seuils-vinted-' + vp.width + '.png') }); } catch (_) {}
         // E. Une année passée : ni « à ce jour », ni reste avant le seuil.
         if (vp.width > 600) {
           await pg.locator('select').filter({ has: pg.locator(`option[value="${AN - 1}"]`) }).first().selectOption(String(AN - 1), { timeout: 4000 });

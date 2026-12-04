@@ -96,14 +96,6 @@
       return true;
     });
   } catch (_) {}
-  // 5.543 : « Mesurer les pages, 24 h » — l'heure de fin posée par le FOND seul (`vrmMesure`), dite à la page. La page
-  // ne peut pas l'allumer : le fond jette toute mesure quand son état est éteint.
-  let mesEtat = null;
-  const mesVersPage = () => { const o = mesEtat; const fin = o && o.actif === true && Number(o.fin) > Date.now() ? Number(o.fin) : 0; try { window.postMessage({ __tag: 'CANCALE_VC_ORDRE', kind: 'mesure', fin }, location.origin); } catch (_) {} };
-  try {
-    chrome.storage.local.get('vrmMesure', (x) => { void (chrome.runtime && chrome.runtime.lastError); mesEtat = (x && x.vrmMesure) || null; mesVersPage(); setTimeout(mesVersPage, 300); setTimeout(mesVersPage, 1500); setTimeout(mesVersPage, 6000); });
-    chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch && ch.vrmMesure) { mesEtat = ch.vrmMesure.newValue || null; mesVersPage(); } });
-  } catch (_) {}
   const importsEnAttente = new Map();
   window.addEventListener('message', (event) => {
     try {
@@ -111,7 +103,6 @@
       const d = event.data;
       if (!d || d.__tag !== 'CANCALE_VC') return;
       if (!vivant()) return;                    // extension rechargée : on se tait
-      if (d.kind === 'vcmesure' && Array.isArray(d.ev)) { try { chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'mesure', ev: d.ev.slice(0, 80) }, () => { void chrome.runtime.lastError; }); } catch (_) {} return; }
       // 5.236 : tes annonces et leur boost, et l'identifiant d'une annonce créée.
       if (d.kind === 'vcannonces') {
         const items = (Array.isArray(d.items) ? d.items : []).slice(0, 200).map((x) => ({

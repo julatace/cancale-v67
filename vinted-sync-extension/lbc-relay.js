@@ -90,14 +90,9 @@
       if(!d||d.__tag!=='CANCALE_LBC_CANAL'||!event.ports||!event.ports[0])return;
       canalOrdres=event.ports[0];
       canalOrdres.onmessage=e=>{try{traiterCanal(e&&e.data);}catch(_){}};
-      setTimeout(()=>{try{mesVersPage();}catch(_){}},0);
     }catch(_){}
   },false);
   const versCapteur=m=>{if(!canalOrdres)return false;try{canalOrdres.postMessage(m);return true;}catch(_){return false;}};
-  // 5.543 : « Mesurer les pages, 24 h » — l'heure de fin posée par le FOND seul (`vrmMesure`), dite à la page par le canal privé.
-  let mesEtat=null;
-  const mesVersPage=()=>{const o=mesEtat;const fin=o&&o.actif===true&&Number(o.fin)>Date.now()?Number(o.fin):0;versCapteur({__tag:'CANCALE_LBC_ORDRE',kind:'mesure',fin});};
-  try{chrome.storage.local.get('vrmMesure',x=>{void(chrome.runtime&&chrome.runtime.lastError);mesEtat=(x&&x.vrmMesure)||null;mesVersPage();});chrome.storage.onChanged.addListener((ch,zone)=>{if(zone==='local'&&ch&&ch.vrmMesure){mesEtat=ch.vrmMesure.newValue||null;mesVersPage();}});}catch(_){}
   const importsEnAttente=new Map();    // 5.365 : jeton → réponse au fond (une page de l'historique)
   // 5.416 (21 nov., « on ne fait plus les requêtes ») — LE PONT VERS lbc-ecrire.js. Les ordres d'écriture
   // (pause, suppression, réponse, prix) ne passent PLUS par ici : lbc-ecrire.js agit dans la page (clics,
@@ -117,7 +112,7 @@
       }),
     }),configurable:false,writable:false});
   }catch(_){}
-  const diagnostic=(capteur,capteurVersion)=>{try{chrome.runtime.sendMessage({from:'cancale-lbc',action:'lbcTransport',capteur,relaisVersion:'5.543.0',capteurVersion});}catch(_){}};
+  const diagnostic=(capteur,capteurVersion)=>{try{chrome.runtime.sendMessage({from:'cancale-lbc',action:'lbcTransport',capteur,relaisVersion:'5.530.0',capteurVersion});}catch(_){}};
   diagnostic(false);
   // Enregistrer l'identité avant de traiter les annonces arrivées ensuite.
   const file=[];let enCours=false,tailleFile=0,identiteRefusee=false;
@@ -188,7 +183,6 @@
     if (!d || d.__tag !== 'CANCALE_LBC') return;
     if(Number.isSafeInteger(d.__vrmSequence)){if(vus.has(d.__vrmSequence))return;vus.add(d.__vrmSequence);if(vus.size>256)vus.delete(vus.values().next().value);}
     if(d.kind==='lbcsessionprivee'&&d.preuve){try{transmettre({from:'cancale-lbc',action:'lbcSessionPrivee',url:d.url,preuve:d.preuve});}catch(_){}return;}
-    if (d.kind === 'lbcmesure' && Array.isArray(d.ev)) { try { chrome.runtime.sendMessage({ from: 'cancale-lbc', action: 'mesure', ev: d.ev.slice(0, 80) }, () => { void chrome.runtime.lastError; }); } catch (_) {} return; }
     if (d.kind === 'lbcraw' && d.body) { try { transmettre({ from: 'cancale-lbc', action: 'lbcRaw', url: d.url, body: d.body, session: typeof d.session === 'string' ? d.session.slice(0, 80) : '' }); } catch (_) {} }
     else if (d.kind === 'lbccatalogue' && d.body) { try { chrome.runtime.sendMessage({ from: 'cancale-lbc', action: 'lbcCatalogue', url: d.url, body: d.body, coupe: !!d.coupe }); } catch (_) {} }
     else if (d.kind === 'lbcenvoi' && d.cles) { try { chrome.runtime.sendMessage({ from: 'cancale-lbc', action: 'lbcEnvoi', url: d.url, methode: d.methode || '', cles: d.cles }); } catch (_) {} }

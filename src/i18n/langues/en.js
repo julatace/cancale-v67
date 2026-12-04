@@ -3,7 +3,6 @@ import ecran_recherche_voix from './en/rechercheVoix.js';   // (1er déc.) la re
 import ecran_gestes_partout from './en/gestesPartout.js';   // (3 déc., lot gestes-partout) « Partout » sur la fiche
 import ecran_etat_lecture from './en/etatLecture.js';   // (1er déc., lot sonde-captures) l’état d’une lecture
 import ecran_numeros_debutant from './en/numerosDebutant.js';   // (1er déc., lot debutant-5) Numéros de rangement : schéma, deux choix
-import ecran_dac7_vinted from './en/dac7Vinted.js';   // (4 déc., lot mode-mesure) « Déclaré par Vinted »
 import ecran_cloture_simple from './en/clotureSimple.js';   // (1er déc.) « Clôturer l'année » simple
 import ecran_argent_simple from './en/argentSimple.js';   // (1er déc.) Argent simple   // (1er déc.) « Clôturer l'année » simple
 import ecran_tableau_entreprise from './en/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
@@ -2521,7 +2520,6 @@ export default {
   ...ecran_visuelAnnonces,
   ...ecran_argentVisuel,
   ...ecran_cloture_simple,
-  ...ecran_dac7_vinted,
   ...ecran_argent_simple,
   ...ecran_observation,
   ...ecran_a_distance,

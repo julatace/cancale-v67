@@ -6274,46 +6274,6 @@ function vrmVerifVisible(sel) {
       } catch (_) { obsTexte = TU('ob_ko'); }
     }));
   }
-  // 5.543 (4 déc.) : « Mesurer les pages, 24 h » — l'interrupteur et l'état (heures restantes, chemins notés). L'état est
-  //    lu au fond (`vrmMesure`) ; les formes ne sont jamais montrées ici (elles vont dans la ligne du compte).
-  let mesVue = null, mesTexte = '', mesEnVol = false, mesLu = 0;
-  function lireMesure(forcer) {
-    if (!forcer && Date.now() - mesLu < 5000) return;
-    mesLu = Date.now();
-    try {
-      chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'mesure', quoi: 'etat' }, (r) => {
-        void chrome.runtime.lastError;
-        if (!(r && r.ok)) return;
-        const avant = JSON.stringify(mesVue); mesVue = r;
-        if (JSON.stringify(mesVue) !== avant) rendre();
-      });
-    } catch (_) {}
-  }
-  function mesureHtml() {
-    lireMesure(false);
-    const o = mesVue, actif = !!(o && o.actif);
-    const n = o && o.sites ? Object.values(o.sites).reduce((s, x) => s + (Number(x) || 0), 0) : 0;
-    const reste = actif ? Math.max(1, Math.ceil((Number(o.fin) - Date.now()) / 3600000)) : 0;
-    const sous = actif ? TU('me_en_cours', { h: reste, n }) : n ? TU('me_fini', { n }) : TU('me_eteint');
-    return `<section class="grp5" data-mesure="${actif ? 'on' : 'off'}" data-mesure-n="${n}"><h3>${esc(TU('me_titre'))}</h3><p class="note5">${esc(TU('me_note'))}</p>
-      <label class="rg6"><span><b>${esc(TU('me_switch'))}</b><small data-mesure-sous>${esc(sous)}</small></span><span class="v6"><input type="checkbox" data-mesure-switch${actif ? ' checked' : ''}${mesEnVol ? ' disabled' : ''} aria-label="${esc(TU('me_switch'))}"></span></label>
-      ${mesTexte ? `<p class="note5" role="status" data-mesure-etat>${esc(mesTexte)}</p>` : ''}
-    </section>`;
-  }
-  function brancherMesure(R) {
-    const sw = R.querySelector('[data-mesure-switch]');
-    if (!sw) return;
-    sw.addEventListener('change', () => {
-      mesEnVol = true; mesTexte = ''; rendre();
-      try {
-        chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'mesure', quoi: sw.checked ? 'demarrer' : 'arreter' }, (r) => {
-          void chrome.runtime.lastError; mesEnVol = false;
-          if (r && r.ok) mesVue = r; else mesTexte = (r && r.raison) || TU('me_ko');
-          rendre();
-        });
-      } catch (_) { mesEnVol = false; mesTexte = TU('me_ko'); rendre(); }
-    });
-  }
   function cadenceHtml() {
     const c0 = listes && listes.automatisations && listes.automatisations.cadence;
     if (!listes || !listes.compte || !/^\d{1,20}$/.test(String(listes.compte.id || ''))) return '';
@@ -7325,7 +7285,6 @@ function vrmVerifVisible(sel) {
       ${gardePrixHtml()}
       ${sauvegardeHtml()}
       ${serveurHtml()}
-      ${v && v.connecte ? mesureHtml() : ''}
       <section class="grp5"><h3>${esc(TU('r_logo'))}</h3><p class="note5">${esc(TU('r_logo_note'))}</p><div class="outils">${`<button class="lien" data-mini-logo>${mini ? 'Agrandir le logo' : 'Réduire le logo'}</button>`}${`<button class="lien" data-replacer-logo>${esc(TU('r_remettre'))}</button>`}</div></section>
       <section class="grp5"><h3>${esc(TU('r_arrivee'))}</h3><div class="outils">${e.capteCoupe === true || e.capteCoupe === false ? `<button class="lien" data-capte-reglage="${e.capteCoupe ? 'allumer' : 'couper'}">${e.capteCoupe ? 'Dire ce que VRM capte' : 'Ne plus dire ce que VRM capte'}</button>` : ''}${moisMasque ? '<button class="lien" data-mois-afficher>Afficher le résumé du mois</button>' : ''}</div></section>
       <section class="grp5"><h3>${esc(TU('r_vrm'))}</h3>${lienVrm('?tab=settings&section=notifications', 'r_notifs')}${lienVrm('?tab=settings', 'r_langue')}</section>
@@ -7364,7 +7323,6 @@ function vrmVerifVisible(sel) {
     brancherReparer();
     brancherRapport();
     brancherObservation(carte);
-    brancherMesure(carte);
     const det = carte.querySelector('[data-detail]');
     if (det) det.addEventListener('toggle', () => { if (resume.etat !== 'geste') detailOuvert = det.open; });
     brancherFavoris(e);

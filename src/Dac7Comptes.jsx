@@ -11,7 +11,6 @@
 import React from 'react';
 import { DAC7, OU_TROUVER, PLATEFORMES } from './dac7Comptes.js';
 import { montant } from './format.js';
-import { useDeclarationsDac7, LigneDeclareVinted } from './Dac7DeclareVinted.jsx';   // (4 déc., ext. 5.543) « Déclaré par Vinted »
 
 // (6 nov., finition) l'écriture unique des euros (montant) : « 665 € », jamais « 665,00 € ».
 const eur = (c) => (c == null ? '—' : montant(c, { enCentimes: true }));
@@ -30,7 +29,7 @@ function Barre({ pct, attr }) {
 
 const VERDICT = { atteint: 'Au-dessus du seuil', atteintSi: 'Au-dessus si les ventes sans date de versement comptent', sous: 'Sous le seuil' };
 
-function Carte({ k, annee, blocage, onExport, enCours, decl }) {
+function Carte({ k, annee, blocage, onExport, enCours }) {
   const lu = k.etat === 'lu';
   const am = lu && k.partiel ? 'au moins ' : '';
   const verdict = !lu ? (k.etat === 'encours' ? '…' : 'Ventes pas lues') : (VERDICT[k.verdict] || 'Pas encore sûr');
@@ -52,7 +51,6 @@ function Carte({ k, annee, blocage, onExport, enCours, decl }) {
           {lu ? <Barre pct={(k.centimes / DAC7.centimes) * 100} attr={{ 'data-dac7-jauge-montant': id }} /> : null}
         </div>
       </div>
-      {k.plateforme === 'Vinted' ? <LigneDeclareVinted decl={decl} uid={String(k.cle)} annee={annee} k={k} /> : null}
       {lu && k.manque.length > 0 ? <div className="vrm-d7-manque" data-dac7-manque="">Il manque {k.manque.join(' · ')}</div> : null}
       {lu && k.verdict === 'sous' && k.reste ? <div className="vrm-d7-reste" data-dac7-reste-n={k.reste.n} data-dac7-reste-cts={k.reste.centimes}>Encore {k.reste.n} vente{k.reste.n > 1 ? 's' : ''} ou {eur(k.reste.centimes)}</div> : null}
       {blocage && blocage.bloque ? (
@@ -97,7 +95,6 @@ function Rapport({ plateforme, emails }) {
 }
 
 export default function Dac7Comptes({ R, annee, annees = [], onAnnee, emails, blocages, onExport, enCours = '' }) {
-  const decl = useDeclarationsDac7();
   const tete = (
     <div className="vrm-d7-tete">
       <span className="vrm-d7-regle">Au moins {DAC7.ventes} ventes ou plus de {eurRond(DAC7.centimes)} dans l'année sur une plateforme : elle transmet tes ventes aux impôts et t'envoie son rapport avant le 31 janvier. Chaque compte est jugé seul.</span>
@@ -120,7 +117,7 @@ export default function Dac7Comptes({ R, annee, annees = [], onAnnee, emails, bl
           <h3 className="vrm-d7-p-titre">{NOM_P[g.p] || g.p}<span className="vrm-d7-p-n">{g.cartes.length} compte{g.cartes.length > 1 ? 's' : ''}</span></h3>
           <Rapport plateforme={g.p} emails={emails === undefined ? undefined : emails === null ? null : (emails[g.p] || [])} />
           <ul className="vrm-d7-liste">
-            {g.cartes.map((k) => <Carte key={k.cle || '_'} k={k} annee={annee} blocage={g.p === 'Vinted' && blocages ? blocages[k.cle] : null} onExport={onExport} enCours={enCours} decl={decl} />)}
+            {g.cartes.map((k) => <Carte key={k.cle || '_'} k={k} annee={annee} blocage={g.p === 'Vinted' && blocages ? blocages[k.cle] : null} onExport={onExport} enCours={enCours} />)}
           </ul>
         </section>
       ))}
