@@ -46,12 +46,16 @@
 @keyframes rx-souffle { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .rx-site.is-encours .rx-marque { animation: none; } }
 .rx-note { margin: 8px 0 6px; font-size: 12px; line-height: 1.4; color: var(--sb-encre-2, inherit); }
+/* 5.525 : « Supprimer de Vestiaire » et sa phrase (pas appris), l'un SOUS l'autre — jamais une phrase coupée à côté du bouton. */
+.rx-vc { display: flex; flex-direction: column; align-items: stretch; gap: 2px; max-width: 320px; }
+.rx-vc .rx-note { margin: 2px 4px 0; }
 /* Au téléphone : le geste passe sous la phrase, sur toute la largeur (un pouce, une cible). */
 @media (max-width: 600px) {
   .rx-site { grid-template-columns: 32px minmax(0, 1fr); }
   .rx-gestes { grid-column: 1 / -1; justify-content: stretch; }
   .rx-gestes > .rx-geste { flex: 1 1 auto; }
   .rx-gestes > .rx-lien { flex: 0 1 auto; }
+  .rx-gestes > .rx-vc { flex: 1 1 100%; max-width: none; }
   .rx-tout { width: 100%; }
 }
 /* Le bloc vit dans la tête de Ma journée (`.vrm-fu-carte`) : jetons.css y peint chaque lien en BLANC

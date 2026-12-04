@@ -12,7 +12,9 @@
 //  Scénarios : `plein` (un geste par site) · `serie` (« Tout retirer (2) ») · `onglet` (pas
 //  d'onglet leboncoin.fr : « Ouvre leboncoin.fr », puis reprise SEULE) · `sansext` (pas
 //  d'extension : Leboncoin à la main + « C'est retiré ») · `douteuse` (la commande n'a pas
-//  d'état : « peut-être vendue · à vérifier », aucun geste). 390 px tactile et 1512 px, clair
+//  d'état : « peut-être vendue · à vérifier », aucun geste) · `vc` / `vcappris` (4 déc., ext. 5.525 : l'annonce
+//  Vestiaire à identifiant lisible — « Supprimer de Vestiaire » éteint tant que le geste n'est pas appris, sinon le
+//  panneau de l'extension sur CETTE annonce ; jamais dans « Tout retirer »). 390 px tactile et 1512 px, clair
 //  ET sombre. Il MESURE (data-*, rectangles, commandes interceptées) et COMPTE les touchers.
 //   T1 le bloc est EN TÊTE de Ma journée (au-dessus du chiffre du jour), seul endroit : la
 //      coque ne redit pas « à retirer de Leboncoin / d'eBay » à côté ;
@@ -23,6 +25,9 @@
 //   T4 « Tout retirer (2) » : une confirmation, deux envois un par un, la progression dite ;
 //   T5 pas d'onglet : « Ouvre leboncoin.fr » + lien ; l'extension relit leboncoin.fr ⇒ VRM
 //      reprend SEUL (aucune seconde confirmation), « retirée » ;
+//   T7 Vestiaire (`vc`, `vcappris`) : pas appris ⇒ bouton éteint + le geste à faire ; appris ⇒ UN bouton qui ouvre le
+//      panneau de l'extension sur vestiairecollective.com, action « supprimer », l'identifiant de CETTE annonce, aucune
+//      commande envoyée d'ici ; « Tout retirer » ne compte pas Vestiaire ;
 //   T6 vente non prouvée : « Peut-être vendue », « à vérifier » avec pourquoi, AUCUN geste ;
 //   T0 aucune erreur JS, aucun débordement, 44 px au doigt, aucun rouge.
 //  Réglages : `BANC_PORT` (9677), `LARGEURS`, `SCENARIOS`, `THEMES`, `SHOTS=<dossier>`,
@@ -36,7 +41,7 @@ const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'p
 const PORT = NV.PORT;
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
-const SCENARIOS = liste('SCENARIOS', 'plein,serie,onglet,sansext,douteuse');
+const SCENARIOS = liste('SCENARIOS', 'plein,serie,onglet,sansext,douteuse,vc,vcappris');
 const THEMES = liste('THEMES', 'clair,sombre');
 const SHOTS = process.env.SHOTS || '';
 
@@ -51,7 +56,7 @@ const dit = (bon, cle, quoi, det) => {
 
 const now = Date.now(), iso = (j) => new Date(now - j * 86400000).toISOString();
 const TITRE = 'Nike Air Max 90 blanche taille 42';
-const ID_LBC = '3100000042', ID_EBAY = '256000000042';
+const ID_LBC = '3100000042', ID_EBAY = '256000000042', ID_VC = '41000042';
 const jeu = (scenario) => {
   const l = JSON.parse(JSON.stringify(NV.JEU_LIGNES));
   const main = l.find((x) => x.id === 'main');
@@ -68,7 +73,9 @@ const jeu = (scenario) => {
   lbcL.data.lectures = { lbcA: { at: iso(0.02), total: 4, n: 4 } };
   l.push({ id: 'ebay_listings', data: { capturedAt: now - 0.02 * 86400000, complet: true, items: [{ itemId: ID_EBAY, sku: 'VRM-42', title: TITRE, listingStatus: 'Active', depuis: iso(5), photo: null }, { itemId: '256000000043', sku: 'VRM-43', title: TITRE, listingStatus: 'Active', depuis: iso(5), photo: null }] } });
   l.push({ id: 'ebay_orders', data: { capturedAt: now - 0.02 * 86400000, complet: true, orders: [] } });
-  l.push({ id: 'vc_listings', data: { capturedAt: iso(0.02), liens: { P42: '42' }, items: { P42: { statut: 'on_sale', vuAt: iso(0.02), titre: TITRE, compte: 'vcA' } } } });
+  const vcId = scenario === 'vc' || scenario === 'vcappris' ? ID_VC : 'P42';
+  l.push({ id: 'vc_listings', data: { capturedAt: iso(0.02), liens: { [vcId]: '42' }, items: { [vcId]: { statut: 'on_sale', vuAt: iso(0.02), titre: TITRE, compte: 'vcA' } } } });
+  if (scenario === 'vc' || scenario === 'vcappris') l.push({ id: 'vc_supprime_ui', data: { v: 1, appris: scenario === 'vcappris', confirmation: false, at: iso(0.01), ver: '5.525.0' } });
   l.push({ id: 'vc_ventes', data: { ventes: {} } });
   return l;
 };
@@ -78,7 +85,7 @@ const jeu = (scenario) => {
 const PONT = ({ mode }) => {
   window.__cmds = [];
   if (mode === 'absente') return;
-  const version = '5.377.0';
+  const version = mode === 'vcappris' ? '5.525.0' : '5.377.0';
   let premiere = true;
   const post = (m) => window.postMessage(m, '*');
   window.addEventListener('message', (e) => {
@@ -155,7 +162,7 @@ async function tournee(nav, { W, scenario, sombre }) {
     }
     return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
   });
-  await pg.addInitScript(PONT, { mode: scenario === 'sansext' ? 'absente' : scenario === 'onglet' ? 'onglet' : 'ok' });
+  await pg.addInitScript(PONT, { mode: scenario === 'sansext' ? 'absente' : scenario === 'onglet' ? 'onglet' : scenario === 'vcappris' ? 'vcappris' : 'ok' });
   await pg.reload({ waitUntil: 'domcontentloaded' });
   await pg.waitForSelector('.vrm-fu-journee', { timeout: 20000 }).catch(() => {});
   await pg.waitForSelector('[data-retirer-ailleurs-liste]', { timeout: 15000 }).catch(() => {});
@@ -176,6 +183,29 @@ async function tournee(nav, { W, scenario, sombre }) {
   const lb = site(m0, 'Leboncoin'), eb = site(m0, 'eBay'), vc = site(m0, 'Vestiaire');
   dit(!!lb && !!eb && !!vc && [lb, eb, vc].every((s) => s.marque), 'T2', `${T} Leboncoin, eBay, Vestiaire : chacun avec sa marque`, JSON.stringify(m0.bloc.articles));
 
+  if (scenario === 'vc' || scenario === 'vcappris') {
+    const rx = await pg.evaluate(() => {
+      const r = document.querySelector('[data-rx-plateforme="Vestiaire"]');
+      if (!r) return null;
+      const b = [...r.querySelectorAll('button')].find((x) => /Supprimer de Vestiaire/.test(x.textContent || ''));
+      const pas = r.querySelector('[data-rx-vc-pas-appris]');
+      return { b: !!b, eteint: !!b && (b.disabled || b.getAttribute('aria-disabled') === 'true'), pas: pas ? pas.getAttribute('data-rx-vc-pas-appris') : null,
+        raison: (r.querySelector('[data-rx-vc-raison]') || {}).textContent || '', lien: b ? b.getAttribute('data-vrm-panneau-lien') || '' : '', geste: b ? b.getAttribute('data-vrm-panneau') || '' : '',
+        marquer: !!r.querySelector('[data-rx-marquer]'), tout: (document.querySelector('[data-rx-tout]') || {}).getAttribute ? document.querySelector('[data-rx-tout]').getAttribute('data-rx-tout') : null };
+    });
+    await pg.evaluate(() => { const r = document.querySelector('[data-rx-plateforme="Vestiaire"]'); if (r) r.scrollIntoView({ block: 'center' }); }); await pg.waitForTimeout(300);
+    await shot('vc');
+    if (scenario === 'vc') {
+      dit(!!rx && rx.b && rx.eteint && rx.pas === 'non' && /toi-même sur Vestiaire/.test(rx.raison), 'T7', `${T} pas appris : « Supprimer de Vestiaire » éteint, le geste à faire une fois est dit`, JSON.stringify(rx));
+    } else {
+      dit(!!rx && rx.b && !rx.pas && rx.geste === 'supprimer' && /^https:\/\/fr\.vestiairecollective\.com\/\?vrm=panneau&page=annonces&ids=41000042&action=supprimer$/.test(rx.lien),
+        'T7', `${T} appris : UN bouton, le panneau de vestiairecollective.com sur CETTE annonce, action « supprimer »`, JSON.stringify(rx));
+      await toucher('[data-rx-plateforme="Vestiaire"] button[data-vrm-panneau="supprimer"]');
+      await pg.waitForTimeout(500);
+      dit(!(await pg.evaluate(() => window.__cmds.filter((x) => /suppr|vestiaire|"vc/i.test(x)).length)), 'T7', `${T} toucher : aucune commande ne part d’ici (SA confirmation est dans le panneau)`, JSON.stringify(await pg.evaluate(() => window.__cmds)));
+    }
+    dit(!!rx && rx.marquer && rx.tout === '2', 'T7', `${T} « C’est retiré » reste ; « Tout retirer » ne compte pas Vestiaire (2 : Leboncoin, eBay)`, JSON.stringify(rx));
+  }
   if (scenario === 'douteuse') {
     const a = m0.bloc.articles[0];
     dit(a.douteuse && /Peut-être vendue sur Vinted/.test(m0.bloc.texte), 'T6', `${T} « Peut-être vendue sur Vinted »`, m0.bloc.texte);
