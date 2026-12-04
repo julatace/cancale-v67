@@ -1071,7 +1071,12 @@
     async message(d) {
       const conv = String((d && d.conv) || ''), texte = String((d && d.texte) || '');
       if (!/^[1-9]\d{0,19}$/.test(conv) || !texte.trim()) return { ok: false, code: 'etape' };
-      const h = H(d);
+      // ⚠️ 5.523 (Julien, 4 déc. : « ça n'a même pas envoyé le message » ; « on sait même pas si ça a vraiment envoyé ») : le
+      //    champ du message de Vinted est un ÉDITEUR RICHE (mesuré le 26 nov.) qui ne garde que la frappe du NAVIGATEUR. Le
+      //    message venu de l'app (À distance, Agent VRM, offres auto) passait par `saisir` (texte posé, remis à vide par
+      //    l'éditeur, « Envoyer » éteint ⇒ rien de parti, rendu « sans réponse »). TOUT message est désormais tapé comme
+      //    les favoris (`taperHumain`, relu), puis « Envoyer » ; rien vu partir ⇒ « pas parti », certain (audit-message-page).
+      const h = true;   // 5.523
       if (!(await attendreConv(conv, d, h ? 15000 : 8000))) return { ok: false, code: 'identite', chemin: location.pathname };
       // 5.453.2 : la fenêtre d'offre encore ouverte par-dessus le champ (le favori l'ouvre d'elle-même) : fermée d'abord (rien
       //    n'est envoyé) ; elle ne se ferme pas ⇒ rien ne part, c'est dit.
