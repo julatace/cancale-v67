@@ -75,8 +75,8 @@ export default function EnDirectEbay({ compte = 'principal', pseudo = '', plusie
         {etat === 'actif'
           ? <Rangee titre={tr('edirect.derniere')} valeur={lu.recuLe ? quand(lu.recuLe) : tr('edirect.aucune')} attrs={{ 'data-edirect-recu': lu.recuLe ? '1' : '0' }}/>
           : null}
-        {etat === 'actif' && derniers.map((e, i) => (
-          <Rangee key={i} titre={e.titre || tr('edirect.sans.titre')} sousTitre={tr('edirect.sorte.' + (['vente', 'offre', 'message'].includes(e.sorte) ? e.sorte : 'message')) + ' · ' + quand(e.at)}
+        {etat === 'actif' && derniers.map((e) => (
+          <Rangee key={(e.sorte || '') + ':' + (e.id || e.at)} titre={e.titre || tr('edirect.sans.titre')} sousTitre={tr('edirect.sorte.' + (['vente', 'offre', 'message'].includes(e.sorte) ? e.sorte : 'message')) + ' · ' + quand(e.at)}
             valeur={e.eur != null ? monnaie(e.eur, 'EUR') : null} attrs={{ 'data-edirect-evenement': e.sorte || '' }}/>
         ))}
       </Groupe>
