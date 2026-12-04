@@ -116,7 +116,7 @@ const guichet = () => !!document.querySelector('.vrm-qr-view, [data-qr-view], [d
       console.log(`\n── À retirer · proposition C · ${W} · ${th}`);
       const doigt = W < 600;
       const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: th === 'sombre', b, url: '/?tab=achats', dsf: 2 });
-      await pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_banc_retrait_variante'); } catch (_) {} });
+      await pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.setItem('vrm_banc_retrait_variante', 'c'); /* (3 déc.) la carte du point est devenue le DÉTAIL d'une tuile : ce banc juge la carte, posée ouverte (« c »), banc retrait-tuiles pour la tuile */ } catch (_) {} });
       await pg.reload({ waitUntil: 'domcontentloaded' });
       await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
       const vu = await attendre(pg, () => document.querySelectorAll('[data-rp-point] [data-rp-colis]').length >= 6);
@@ -184,7 +184,7 @@ const guichet = () => !!document.querySelector('.vrm-qr-view, [data-qr-view], [d
       // Le guichet ouvert garde l'écran : un contexte NEUF (mêmes données, mêmes réglages) pour toucher la rangée.
       const o2 = await ouvrir(nav, { W, sombre: th === 'sombre', b, url: '/?tab=achats', dsf: 2 });
       const pg2 = o2.pg;
-      await pg2.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_banc_retrait_variante'); } catch (_) {} });
+      await pg2.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.setItem('vrm_banc_retrait_variante', 'c'); /* (3 déc.) la carte du point est devenue le DÉTAIL d'une tuile : ce banc juge la carte, posée ouverte (« c »), banc retrait-tuiles pour la tuile */ } catch (_) {} });
       await pg2.reload({ waitUntil: 'domcontentloaded' });
       await attendre(pg2, () => document.querySelectorAll('[data-rp-point] [data-rp-colis]').length >= 4, 40000);
       await pg2.waitForTimeout(800);

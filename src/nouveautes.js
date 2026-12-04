@@ -39,8 +39,8 @@ export const NOUVEAUTES = Object.freeze([
   // (4 déc., lot bouton-plus) Julien choisit « A · Île du milieu » : le « + » du téléphone ouvre une île au-dessus de la barre
   // (Photos, Mes photos, Publier, Scanner, Relier, En attente) ; il devient « × ». À l'ordinateur, la feuille reste.
   { id: 'bouton-plus-ile', date: '2026-12-04', titre: 'Le « + » ouvre une île', phrase: 'Six gestes au-dessus de la barre ; « × » referme.', tab: 'journee', pour: 'tous', mode: 'tous' },
-  // (4 déc., chantier R1 noir-partout) docs/passation/2026-12-03-style-ile.md §15 : la nuit est noire, seules les couleurs changent.
-  { id: 'noir-partout', date: '2026-12-04', titre: 'La nuit est noire partout', phrase: 'Page noire, cartes détachées ; le vert ne dit que l’argent.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (3 déc. soir, lot style-ile) docs/passation/2026-12-03-style-ile.md §10 : « À retirer » en bandes, le choix B de Julien.
+  { id: 'a-retirer-bandes', date: '2026-12-03', titre: 'À retirer : une bande par colis', phrase: 'Rangés par transporteur et point, le QR au milieu.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (3 déc., lot gestes-partout) docs/passation/2026-12-03-gestes-partout.md : un geste sur la fiche, chaque site le fait à sa façon.
   { id: 'gestes-partout', date: '2026-12-03', titre: 'Un geste, chaque site à sa façon', phrase: 'Sur la fiche : prix, écrire, retirer, republier, site par site.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (3 déc., lot animations-voyage) docs/passation/2026-12-03-animations-voyage.md : l'île dit « en ligne sur … » (prouvé

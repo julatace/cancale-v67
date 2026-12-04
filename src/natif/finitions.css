@@ -41,19 +41,3 @@
   :root:not([data-theme="dark"]) .n-carte-corps, :root:not([data-theme="dark"]) .n-tuiles-pied { border: 0; box-shadow: 0 0 0 var(--n-filet) var(--n-filet-c), 0 1px 3px rgb(29 29 31 / .05); }
   :root:not([data-theme="dark"]) .n-heros { box-shadow: inset 0 0 0 var(--n-filet) var(--n-filet-c), var(--n-reflet), 0 1px 3px rgb(29 29 31 / .05); }
 }
-
-/* ── (4 déc. 2026, chantier R1 « noir partout ») LA NUIT : COULEURS SEULEMENT ─────────────────────────────────────────────
-   Les formes sont celles de main (banc geometrie-main) ; ici, rien que des couleurs, dans la couche `vrm-vintex` (la première
-   nommée : sa déclaration !important passe devant celles des feuilles d'hier). Aucune bordure ajoutée : un anneau INTÉRIEUR
-   (box-shadow inset, hors de la boîte) ou la couleur d'une bordure qui existe déjà.
-   • chaque carte posée sur la page noire porte le filet #2C2C30 (`--n-bord`) — sans lui, une carte #151517 se perdait dans le
-     noir (banc contraste-noir C2 : recherche, résumé d'Achats, lecture en cours, listes de Réglages, profil, notes) ;
-   • ce qui se touche DANS une carte (bouton teinté, bouton second) est un cran plus clair (`--n-carte-2`, C3). */
-@layer vrm-vintex {
-  html:root:root:root:root:root:root:root:root:root[data-theme="dark"] body :is(.n-recherche, .sr-cherche, .vrm-fu-carte, .vrm-etat-lecture, .v2-pm-liste, .vrm-set-profil, .ac-g, .n-carte-corps) {
-    border-color: var(--n-bord) !important; box-shadow: inset 0 0 0 1px var(--n-bord) !important; }
-  html:root:root:root:root:root:root:root:root:root[data-theme="dark"] body :is(.n-bouton[data-n-variante="teinte"]:not([data-n-ton="ambre"]), button[data-n-famille="second"]) {
-    background-color: var(--n-carte-2) !important; }
-  /* le compte d'un e-mail (un texte, à l'encre muette et voilé) : l'encre-2 la nuit, ≥ 4,5:1 même sur une rangée appuyée (lisible-partout) */
-  html:root:root:root:root:root:root:root:root:root[data-theme="dark"] body .n-mail-compte { color: var(--n-encre-2) !important; }
-}

@@ -1,6 +1,6 @@
 ---
 name: VRM
-description: L'outil de gestion du revendeur de sneakers — sobre, monochrome en clair, noir et perle en sombre (le vert ne dit que l'argent gagné).
+description: L'outil de gestion du revendeur de sneakers — sobre, monochrome en clair, graphite et vert en sombre.
 source: src/natif/jetons.css
 # ⚠️ Chaque valeur ci-dessous est RECOPIÉE de src/natif/jetons.css (la seule source de vérité) ;
 # scripts/audit-design-md.cjs vérifie l'égalité. On change jetons.css d'abord, puis ce fichier.
@@ -25,34 +25,34 @@ colors:
   inactif: "#EDEDED"
   sur-inactif: "#555555"
   doublon: "#BF2A21"
-  vert: "#16181D"
-  vert-fond: "#F0F1F2"
-  teal: "#3A3E45"
-  teal-fond: "#F0F1F2"
+  vert: "#17744A"
+  vert-fond: "#DDF4E6"
+  teal: "#0D6A6B"
+  teal-fond: "#DAF0F0"
   gris: "#4A4A4A"
   gris-fond: "#F0F0F0"
-  sombre-fond: "#000000"
-  sombre-laterale: "#000000"
-  sombre-carte: "#151517"
-  sombre-carte-2: "#232326"
-  sombre-bord: "#2C2C30"
+  sombre-fond: "#22262B"
+  sombre-laterale: "#2E3339"
+  sombre-carte: "#2E3339"
+  sombre-carte-2: "#383E45"
+  sombre-bord: "#474E56"
   sombre-bord-controle: "#8C958F"
-  sombre-trait: "rgb(255 255 255 / .09)"
-  sombre-encre: "#F5F6F7"
-  sombre-texte: "#ECEDEF"
-  sombre-encre-2: "#A3A6AB"
-  sombre-encre-3: "#8E9196"
-  sombre-accent: "#F5F6F7"
-  sombre-plein: "#F5F6F7"
-  sombre-sur-plein: "#000000"
-  sombre-ambre: "#F5F6F7"
-  sombre-inactif: "#232326"
+  sombre-trait: "#3B4148"
+  sombre-encre: "#F1F4F2"
+  sombre-texte: "#E9EDEA"
+  sombre-encre-2: "#A8B1AC"
+  sombre-encre-3: "#8C958F"
+  sombre-accent: "#5BD68F"
+  sombre-plein: "#5BD68F"
+  sombre-sur-plein: "#13241A"
+  sombre-ambre: "#F1F4F2"
+  sombre-inactif: "#383E45"
   sombre-sur-inactif: "#B8B8C0"
-  sombre-doublon: "#FF5A52"
-  sombre-vert: "#E4E6E9"
-  sombre-teal: "#C9CCD1"
-  sombre-gris: "#B4B8BE"
-  sombre-gris-fond: "#232326"
+  sombre-doublon: "#FF7A6E"
+  sombre-vert: "#7BE8BE"
+  sombre-teal: "#6ED6D6"
+  sombre-gris: "#D0D0D7"
+  sombre-gris-fond: "#383E45"
 typography:
   affiche: { jeton: "--n-t-affiche", fontSize: "34px", fontWeight: 700, lineHeight: "40px", letterSpacing: "-0.02em" }
   grand: { jeton: "--n-t-grand", fontSize: "28px", fontWeight: 700, lineHeight: "34px", letterSpacing: "-0.02em" }
@@ -107,38 +107,29 @@ Trois surfaces partagent ces couleurs : l'app (§1–6), la page publique (§7),
 Deux apparences. **Sans choix posé, VRM s'ouvre en SOMBRE** (`APPARENCE_PAR_DEFAUT`, `src/apparence.js` =
 `public/demarrage-theme.js`) ; « Clair », « Automatique », « Le soir » restent au choix (Réglages → Apparence).
 
-**4 déc. (chantier R1, « noir partout »)** : la nuit est NOIRE — page `#000000`, cartes presque noires `#151517` cerclées
-d'un filet `#2C2C30`, ce qui se touche dans une carte un cran plus clair `#232326` ; l'accent et LE bouton plein sont
-**perle** `#F5F6F7` sous un texte noir (puce et onglet actifs blancs). **Seules les couleurs changent** : rayons, tailles,
-espacements et mise en page sont ceux de main (banc `geometrie-main`). **Plus aucun
-bouton vert** : le vert `#5BD68F` ne dit que l'**argent gagné** (`--n-argent`). Gardé par `audit-style-vintex` S2 et
-`audit-design-md` (mutations « accent remis au vert », « vert de l'argent perdu »).
-
 | rôle | jeton | clair | sombre |
 |---|---|---|---|
-| fond de page | `--n-fond` | `#FFFFFF` | `#000000` |
-| barre latérale | `--n-laterale` | `#F5F5F5` | `#000000` |
-| carte, groupe, bouton | `--n-carte` | `#F3F3F3` | `#151517` (un cran au-dessus du noir, cerclée de `--n-bord`) |
-| bande de groupe, champ dans une feuille, rail d'un segmenté | `--n-carte-2` | `#E9E9E9` | `#232326` (ce qui se touche DANS une carte) |
-| contour d'une carte (décoratif) | `--n-bord` | `#D6D6D6` | `#2C2C30` (le filet qui détache la carte du noir) |
+| fond de page | `--n-fond` | `#FFFFFF` | `#22262B` |
+| barre latérale | `--n-laterale` | `#F5F5F5` | `#2E3339` |
+| carte, groupe, bouton | `--n-carte` | `#F3F3F3` | `#2E3339` |
+| bande de groupe, champ dans une feuille, rail d'un segmenté | `--n-carte-2` | `#E9E9E9` | `#383E45` |
+| contour d'une carte (décoratif) | `--n-bord` | `#D6D6D6` | `#474E56` |
 | limite d'un contrôle (≥ 3:1) | `--n-bord-controle` | `#8A8A8A` | `#8C958F` |
-| filet entre deux rangées | `--n-trait` | `#E2E2E2` | blanc 9 % |
-| encre (titres, chiffres) | `--n-encre` | `#000000` | `#F5F6F7` |
-| corps d'une rangée | `--n-texte` | `#111111` | `#ECEDEF` |
-| texte secondaire | `--n-encre-2` | `#555555` (7,5:1 sur fond) | `#A3A6AB` (7,5:1 sur la carte) |
-| chevrons, icônes muettes — jamais du texte | `--n-encre-3` | `#8A8A8A` | `#8E9196` |
-| **accent** : onglet actif, lien, sélection, focus | `--n-accent` | `#000000` | `#F5F6F7` perle (3 déc. soir, « dans le style des pop-up ») |
-| **LE bouton plein** (un par écran) | `--n-plein` / `--n-sur-plein` | `#000000` / `#FFFFFF` | `#F5F6F7` / `#000000` (pilule perle, texte noir, comme l'île) |
-| **argent gagné** — et rien d'autre | `--n-argent` | `#157A4B` | `#5BD68F` |
-| « à faire » (gras, jamais orange) | `--n-ambre` / `--n-ambre-fond` | `#000000` / `#EDEDED` | `#F5F6F7` / blanc 8 % |
-| bouton indisponible | `--n-inactif` / `--n-sur-inactif` | `#EDEDED` / `#555555` | `#232326` / `#B8B8C0` |
-| **doublon de N°** — et rien d'autre | `--n-doublon` | `#BF2A21` | `#FF5A52` |
+| filet entre deux rangées | `--n-trait` | `#E2E2E2` | `#3B4148` |
+| encre (titres, chiffres) | `--n-encre` | `#000000` | `#F1F4F2` |
+| corps d'une rangée | `--n-texte` | `#111111` | `#E9EDEA` |
+| texte secondaire | `--n-encre-2` | `#555555` (7,5:1 sur fond) | `#A8B1AC` (5,8:1 sur carte) |
+| chevrons, icônes muettes — jamais du texte | `--n-encre-3` | `#8A8A8A` | `#8C958F` |
+| **accent** : onglet actif, lien, sélection, focus | `--n-accent` | `#000000` | `#5BD68F` (8,3:1 sur fond) |
+| **LE bouton plein** (un par écran) | `--n-plein` / `--n-sur-plein` | `#000000` / `#FFFFFF` | `#5BD68F` / `#13241A` (8,9:1) |
+| « à faire » (gras, jamais orange) | `--n-ambre` / `--n-ambre-fond` | `#000000` / `#EDEDED` | `#F1F4F2` / blanc 10 % |
+| bouton indisponible | `--n-inactif` / `--n-sur-inactif` | `#EDEDED` / `#555555` | `#383E45` / `#B8B8C0` |
+| **doublon de N°** — et rien d'autre | `--n-doublon` | `#BF2A21` | `#FF7A6E` |
 
-Étiquettes (pilule, 12/600 `--n-t-legende-fort`, fond + texte + filet) : depuis le 3 déc. soir (« le style des pop-up »)
-**toutes NEUTRES** — « fait, prêt, en ligne » (`--n-vert` `#16181D` sur `#F0F1F2` ; sombre `#E4E6E9`), « en route »
-(`--n-teal` `#3A3E45` sur `#F0F1F2` ; sombre `#C9CCD1`), « en attente » (`#4A4A4A` sur `#F0F0F0`) : le vert ne dit que l'argent
-gagné (`--n-argent` `#157A4B`, sombre `#5BD68F`). Graphiques : barres `--n-graphe-barre`, le bénéfice en `--n-argent` (la
-seule couleur des données). Logos des sites et des transporteurs
+Étiquettes (pilule, 12/600 `--n-t-legende-fort`, fond pastel + texte + filet de la même teinte) : **vert** = fait, prêt, en ligne
+(`--n-vert` `#17744A` sur `#DDF4E6` ; sombre `#7BE8BE`) · **teal** = en route (`#0D6A6B` sur `#DAF0F0` ; sombre
+`#6ED6D6`) · **gris** = en attente (`#4A4A4A` sur `#F0F0F0` ; sombre `#D0D0D7` sur `#383E45`). Graphiques : barres
+`--n-graphe-barre`, le bénéfice en `--n-vert` (la seule couleur des données). Logos des sites et des transporteurs
 en couleur.
 
 **Refusés par Julien** : tout bleu (`#0071E3`, `#0068D6`, `#0A84FF`…), le violet, l'orange, les dégradés

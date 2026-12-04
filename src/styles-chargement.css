@@ -1,7 +1,7 @@
 /* ════════════════════════════════════════════════════════════════════════════
    Les attentes de src/Chargement.jsx et de la pastille « Ouverture… » (App.jsx, `MorceauAttente`).
    (30 nov., chargements) Plus d'anciennes couleurs (`--vrm-line`, #000 pur) : les jetons de VRM natif (`--n-*`), clair ET
-   sombre ; le démarrage reprend les fonds de l'écran d'index.html (#FFFFFF / #000000 ; nuit du 3 déc.).
+   sombre ; le démarrage reprend les fonds de l'écran d'index.html (#FFFFFF / #22262B, décision du 26 nov.).
    ════════════════════════════════════════════════════════════════════════════ */
 .vrm-demarrage { min-height: 100dvh; display: grid; place-items: center; box-sizing: border-box; padding: 24px; background: #FFFFFF; color: #0E0F12; }
 .vrm-demarrage-carte { display: flex; flex-direction: column; align-items: center; gap: 26px; margin-top: -6vh; }
@@ -9,7 +9,7 @@
 .vrm-demarrage-rail { position: relative; display: block; width: 132px; height: 3px; overflow: hidden; border-radius: 99px; background: rgb(14 15 18 / .22); }
 .vrm-demarrage-rail > span { position: absolute; top: 0; bottom: 0; left: 0; display: block; width: 35%; border-radius: inherit; background: #19222C; animation: vrm-attente 1.4s ease-in-out infinite; }
 .vrm-demarrage-mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-:root[data-theme="dark"] .vrm-demarrage { background: #000000; color: #FFFFFF; }
+:root[data-theme="dark"] .vrm-demarrage { background: #22262B; color: #FFFFFF; }
 :root[data-theme="dark"] .vrm-demarrage-carte img { box-shadow: 0 0 0 .5px rgb(84 84 88 / .60); }
 :root[data-theme="dark"] .vrm-demarrage-rail { background: rgb(84 84 88 / .60); }
 :root[data-theme="dark"] .vrm-demarrage-rail > span { background: #F4F4F5; }

@@ -20,17 +20,8 @@
    onglet actif, sélection, lien, interrupteur ; la carte héros d'Aujourd'hui à l'encre ; vert SEULEMENT pour un écart
    positif ou « fait / en ligne », ambre pour un geste, rouge pour le doublon de N° (docs/passation/2026-11-22-style-clarte.md).
    ══════════════════════════════════════════════════════════════════════════ */
-/* ⚠️⚠️⚠️ (4 déc. 2026, chantier R1 « noir partout ») LA NUIT EST NOIRE — SEULES LES COULEURS CHANGENT, les formes (rayons,
-   tailles, espacements, mise en page) sont celles de main, mesurées par le banc `geometrie-main`.
-   Page #000000 ; cartes presque noires #151517, un cran plus claires, cerclées d'un filet #2C2C30 (bien détachées de la page :
-   banc `contraste-noir`) ; ce qui se touche DANS une carte (touche, rail d'un segmenté, tuile d'icône) un cran plus clair #232326 ;
-   texte #F5F6F7, secondaire #A3A6AB ; accent et plein PERLE #F5F6F7 (texte noir) : une puce ou un onglet actif est blanc, jamais
-   vert. Le VERT #5BD68F ne dit que l'argent gagné (`--n-argent`) ; le rouge, deux paires sous un N°. Récit :
-   docs/passation/2026-12-03-style-ile.md (§15). */
 @layer vrm-natif {
   :root {
-    /* (4 déc., R1 « noir partout ») l'argent GAGNÉ, et rien d'autre : la seule couleur des données (5,2:1 sur le blanc). */
-    --n-argent: #157A4B;
     /* ⚠️⚠️ (26 nov., décision de Julien : « j'aime bien le 14 et 15 » → « 14 en sombre, 15 en clair ») CLAIR = MONOCHROME : blanc pur,
        cartes #F3F3F3, encre noire, accent noir. SOMBRE = GRAPHITE ET VERT : #22262B, cartes #2E3339, accent vert #5BD68F. */
     /* ── couleurs du contrat ── */
@@ -55,10 +46,8 @@
     --n-ambre-bord: #D6D6D6;
     --n-doublon: #BF2A21;             /* SEULEMENT deux paires sous un N° */
     /* étiquettes (pilule 20, 12/600, fond pastel + texte + filet de la même teinte) */
-    /* (3 déc. soir, « le style des pop-up », le clair dans le même esprit) « fait / prêt / en ligne » et « en route » NEUTRES : le vert
-       ne dit que l'argent gagné (`--n-argent`). Avant : vert #17744A sur #DDF4E6, teal #0D6A6B sur #DAF0F0. */
-    --n-vert: #16181D; --n-vert-fond: #F0F1F2; --n-vert-bord: #E1E3E6;      /* fait, prêt, en ligne */
-    --n-teal: #3A3E45; --n-teal-fond: #F0F1F2; --n-teal-bord: #E1E3E6;      /* en route */
+    --n-vert: #17744A; --n-vert-fond: #DDF4E6; --n-vert-bord: #C3EAD2;      /* fait, prêt, en ligne */
+    --n-teal: #0D6A6B; --n-teal-fond: #DAF0F0; --n-teal-bord: #BCE3E3;      /* en route */
     --n-gris: #4A4A4A; --n-gris-fond: #F0F0F0; --n-gris-bord: #E2E2E2;      /* en attente */
 
     /* ── dérivés (mesurés) ── */
@@ -85,7 +74,7 @@
     /* (22 nov., style-clarte) les graphiques : barres d'encre pâle, le jour choisi à l'encre, le bénéfice en ligne d'accent */
     --n-graphe-barre: #BDBDBD;
     --n-graphe-barre-fort: #555555;
-    --n-graphe-ligne: var(--n-argent);  /* le bénéfice : la seule couleur des données (l'argent gagné) */
+    --n-graphe-ligne: var(--n-vert);  /* le bénéfice : la seule couleur des données */
 
     /* ── typographie (1er déc. 2026, Julien : « Passe à 15 px, fais quelque chose de mieux et de plus pro ») ──
        UNE échelle de 8 tailles au rapport ≈ 1,2 : 12 · 13 · 15 · 17 · 20 · 26/28 · 34 (+ 10,5 de la barre d'onglets, hors
@@ -152,56 +141,55 @@
   }
 
   :root[data-theme="dark"] {
-    --n-argent: #5BD68F;              /* l'argent gagné : 11,7:1 sur le noir */
-    --n-fond: #000000;                /* (4 déc., R1) la page NOIRE. Avant : #22262B (23 nov., le gris de vrm.center) */
-    --n-fond-degrade: none;
-    --n-laterale: #000000;            /* la latérale : la page ; ses entrées et sa carte de compte portent la carte */
-    --n-carte: #151517;               /* une carte : un cran au-dessus du noir, avec son filet (--n-bord) */
-    --n-carte-2: #232326;             /* ce qui se touche DANS une carte : un cran plus clair que la carte */
-    --n-bord: #2C2C30;                /* le filet d'une carte (sa bordure de 1 px, déjà là sur main : seule la couleur change) */
-    --n-bord-controle: #8C958F;       /* ≥ 3:1 sur la carte et la page */
-    --n-bord-choix: #8C958F;
-    --n-trait: rgb(255 255 255 / .09);   /* le séparateur DANS une carte */
-    --n-encre: #F5F6F7;
-    --n-texte: #ECEDEF;
-    --n-encre-2: #A3A6AB;             /* 7,5:1 sur la carte, 5,9:1 sur une rangée appuyée (banc lisible-partout) */
-    --n-encre-3: #8E9196;             /* chevrons, icônes muettes — et des textes d'hier qui le portent : ≥ 4,5:1 partout (E-mails) */
-    /* accent et plein PERLE (texte noir) : l'onglet actif, la puce choisie, le bouton plein. Plus aucun vert. */
-    --n-accent: #F5F6F7;
-    --n-plein: #F5F6F7;
-    --n-sur-plein: #000000;
-    --n-teinte: rgb(255 255 255 / .14);
-    --n-ambre: #F5F6F7;   /* (24 nov., Julien : « pas d'orange ») « à faire » = l'accent clair + le gras */
-    --n-ambre-fond: rgb(255 255 255 / .08);
-    --n-ambre-bord: rgb(255 255 255 / .18);
-    --n-doublon: #FF5A52;
-    --n-vert: #E4E6E9; --n-vert-fond: rgb(255 255 255 / .08); --n-vert-bord: rgb(255 255 255 / .14);
-    --n-teal: #C9CCD1; --n-teal-fond: rgb(255 255 255 / .08); --n-teal-bord: rgb(255 255 255 / .14);
-    --n-gris: #B4B8BE; --n-gris-fond: #232326; --n-gris-bord: #2C2C30;
-    --n-ic-tuile: #232326;
-    --n-ic-encre: #F5F6F7;
-    --n-ic-filet: rgb(255 255 255 / .08);
+    --n-fond: #22262B;   /* (23 nov., Julien : « le gris de l'écran d'accueil ») l'aplat gris-ardoise de vrm.center (src/accueil/accueil.css, nuit) */
+    --n-fond-degrade: none;   /* (29 nov., finitions-29) l'aplat seul : le « dégradé » d'avant allait de #22262B à #22262B (même rendu) */
+    --n-laterale: #2E3339;   /* (24 nov., #1320) la latérale la nuit : la carte, comme avant le gris clair (sinon elle héritait du gris clair, texte blanc illisible) */
+    --n-carte: #2E3339;   /* un cran plus clair que le fond */
+    --n-carte-2: #383E45;
+    --n-bord: #474E56;
+    --n-bord-controle: #8C958F;       /* ≥ 3:1 sur la carte #2E3339 (4,13:1) et le fond #22262B */
+    --n-bord-choix: #8C958F;          /* sur le rail #383E45 : 3,51:1 */
+    --n-trait: #3B4148;
+    --n-encre: #F1F4F2;
+    --n-texte: #E9EDEA;
+    --n-encre-2: #A8B1AC;
+    --n-encre-3: #8C958F;
+    --n-accent: #5BD68F;
+    --n-plein: #5BD68F;   /* le plein = l'encre (texte blanc pur la nuit) */
+    --n-sur-plein: #13241A;
+    --n-teinte: rgb(91 214 143 / .14);
+    --n-ambre: #F1F4F2;   /* (24 nov., #1320, Julien : « pas d'orange ») la nuit aussi : « à faire » = l'accent clair + le gras */
+    --n-ambre-fond: rgb(244 244 245 / .10);
+    --n-ambre-bord: rgb(244 244 245 / .24);
+    --n-doublon: #FF7A6E;
+    --n-vert: #7BE8BE; --n-vert-fond: rgb(63 212 154 / .14); --n-vert-bord: rgb(63 212 154 / .26);
+    --n-teal: #6ED6D6; --n-teal-fond: rgb(45 190 190 / .14); --n-teal-bord: rgb(45 190 190 / .26);
+    --n-gris: #D0D0D7; --n-gris-fond: #383E45; --n-gris-bord: #474E56;
+    /* (1er déc., icônes) la tuile d'icône la nuit : le graphite des cartes un cran plus clair, l'icône claire (9,6:1). */
+    --n-ic-tuile: #3B4148;
+    --n-ic-encre: #F1F4F2;
+    --n-ic-filet: rgb(255 255 255 / .06);
 
     --n-sur-teinte: #F4F4F5;
-    --n-sur-ambre: #0B0C0E;
+    --n-sur-ambre: #18181B;
     --n-sur-doublon: #1A0000;
-    --n-inactif: #232326;
+    --n-inactif: #383E45;
     --n-sur-inactif: #B8B8C0;
-    --n-inverse: #F2F3F5;
-    --n-sur-inverse: #0B0C0E;
-    --n-appui: #222225;   /* une rangée appuyée ou choisie : l'encre-3 y tient 5:1 (E-mails) */
-    --n-barre: rgb(0 0 0 / .92);
-    --n-voile: rgb(0 0 0 / .6);
-    --n-ombre: 0 30px 60px -20px rgb(0 0 0 / .9), 0 0 0 1px #2C2C30;
-    --n-ombre-carte: none;
+    --n-inverse: #F4F4F5;
+    --n-sur-inverse: #16181D;
+    --n-appui: #383E45;
+    --n-barre: rgb(34 38 43 / .94);
+    --n-voile: rgb(0 0 0 / .56);
+    --n-ombre: 0 8px 30px rgb(0 0 0 / .45);
+    --n-ombre-carte: 0 1px 0 rgb(255 255 255 / .04) inset, 0 6px 18px -10px rgb(0 0 0 / .6);
     --n-ombre-xs: none;
-    --n-squelette: rgb(235 235 245 / .07);
-    --n-squelette-reflet: rgb(235 235 245 / .03);
-    --n-curseur: #3A3A3F;
+    --n-squelette: rgb(235 235 245 / .06);
+    --n-squelette-reflet: rgb(235 235 245 / .025);
+    --n-curseur: #474E56;
     --n-pouce: #FFFFFF;
-    --n-graphe-barre: #3A3A3F;
-    --n-graphe-barre-fort: #A3A6AB;
-    --n-heros: #151517; --n-heros-2: #151517; --n-sur-heros: #F5F6F7; --n-heros-trait: rgb(255 255 255 / .10); --n-sur-heros-2: #A9ACB1;
+    --n-graphe-barre: #4A5058;
+    --n-heros: #2E3339; --n-heros-2: #2E3339; --n-sur-heros: #F1F4F2; /* (24 nov., #1320) le chiffre du héros en blanc la nuit (il héritait de l'encre du clair) */ --n-heros-trait: rgb(255 255 255 / .14); --n-sur-heros-2: rgb(244 244 242 / .82);   /* sur l'ardoise la plus claire : ≥ 4,5:1 */   /* le héros : l'ardoise bleutée du bouton de vrm.center, il se détache du fond gris */
+    --n-graphe-barre-fort: #8A8A94;
   }
 
   /* À l'ordinateur, le titre d'écran descend d'un cran (26/32) : il vit dans une colonne, pas sur tout l'écran. */

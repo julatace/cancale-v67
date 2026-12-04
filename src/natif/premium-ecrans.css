@@ -2,7 +2,7 @@
    LA PASSE « PREMIUM » DE CINQ ÉCRANS (4 déc. 2026) — Ventes, Achats, Argent, Messages et la fiche N°.
    Julien, sur la planche de l'audit premium (docs/design/maquettes/audit-premium/) : « j'aime bien, l'effet un peu plus
    premium avec un meilleur design, mais c'est pas mal » ⇒ la même direction, un cran plus loin :
-   • la nuit, une page NOIRE pure et de grandes cartes presque noires (#151517) cerclées d'un filet de 1 px à peine — le
+   • la nuit, une page NOIRE pure et de grandes cartes presque noires (#0E0E10) cerclées d'un filet de 1 px à peine — le
      dessin qu'il a validé pour Aujourd'hui (branche claude/style-ile, mêmes valeurs : quand elle arrive, rien ne se contredit) ;
    • une hiérarchie serrée : le grand titre, LE chiffre en gras et grand, le secondaire en gris calme ;
    • des espacements sur une grille de 4/8 ; chaque rangée d'une liste est sa propre pilule ; profondeur discrète ;
@@ -28,14 +28,14 @@ html[data-theme="dark"] :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran
   /* la nuit de l'île : page noire, cartes presque noires, un filet de 1 px à peine */
   --n-fond: #000000;
   --n-fond-degrade: none;
-  --n-carte: #151517;
-  --n-carte-2: #232326;
-  --n-bord: #2C2C30;
+  --n-carte: #0E0E10;
+  --n-carte-2: #16181B;
+  --n-bord: #26292E;
   --n-trait: rgb(255 255 255 / .07);
-  --n-appui: #232326;
-  --n-inactif: #232326;
+  --n-appui: #16181B;
+  --n-inactif: #1C1E22;
   --n-curseur: rgb(255 255 255 / .14);
-  --n-ombre-carte: 0 0 0 1px #2C2C30;   /* (4 déc., R1) le filet qui détache la carte du noir (banc contraste-noir C2) */
+  --n-ombre-carte: 0 0 0 1px rgb(255 255 255 / .08);
   --n-ombre-xs: none;
   --n-barre: rgb(0 0 0 / .92);
   /* le plein et l'accent : l'encre claire (perle), plus jamais le vert */
@@ -46,22 +46,22 @@ html[data-theme="dark"] :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran
   /* « fait / en route » : neutres (le vert ne dit que l'argent gagné) */
   --n-vert: var(--n-encre); --n-vert-fond: rgb(255 255 255 / .08); --n-vert-bord: rgb(255 255 255 / .14);
   --n-teal: var(--n-encre-2); --n-teal-fond: rgb(255 255 255 / .08); --n-teal-bord: rgb(255 255 255 / .14);
-  --n-gris-fond: #232326; --n-gris-bord: #2C2C30;
-  --n-ic-tuile: #232326; --n-ic-filet: rgb(255 255 255 / .08);
-  --n-heros: #151517; --n-heros-2: #151517; --n-heros-trait: rgb(255 255 255 / .10);
+  --n-gris-fond: #16181B; --n-gris-bord: #26292E;
+  --n-ic-tuile: #16181B; --n-ic-filet: rgb(255 255 255 / .08);
+  --n-heros: #0E0E10; --n-heros-2: #0E0E10; --n-heros-trait: rgb(255 255 255 / .10);
   --n-graphe-barre: #2A2D31;
   /* les familles d'hier (--ap-*, --vrm-*, --d-*, --fu-*, --w-*, --sb-*, --v2-*) : résolues sur <html>, reposées ici pour l'écran */
-  --ap-fond: #000000; --ap-carte: #151517; --ap-carte-2: #232326; --ap-filet: rgb(255 255 255 / .07);
+  --ap-fond: #000000; --ap-carte: #0E0E10; --ap-carte-2: #16181B; --ap-filet: rgb(255 255 255 / .07);
   --ap-plein: var(--n-encre); --ap-sur-plein: #000000; --ap-bleu: var(--n-encre); --ap-bleu-vif: var(--n-encre); --ap-teinte: rgb(255 255 255 / .12);
   --d-fond: #000000; --d-fond-atelier: #000000; --vrm-bg: #000000; --fu-fond: #000000; --w-fond: #000000; --bx-sol: #000000; --sb-haut: #000000;
-  --d-carte: #151517; --fu-carte: #151517; --w-carte: #151517; --vrm-surface: #151517; --sb-touche-fond: #151517;
+  --d-carte: #0E0E10; --fu-carte: #0E0E10; --w-carte: #0E0E10; --vrm-surface: #0E0E10; --sb-touche-fond: #0E0E10;
   --vrm-line: rgb(255 255 255 / .08);
   --sv-haut: #000000; --sv-milieu: #000000; --sv-bas: #000000; --sv-colle: #000000; --sv-brume: #000000; --sv-feuille: #000000; --sb-aplat: #000000; --sb-bas: #000000; --sb-socle: #000000;
-  --sv-verre: #151517; --sv-verre-2: #151517; --sv-porcelaine: #151517; --sv-porcelaine-2: #151517; --sb-porcelaine: #151517; --sb-porcelaine-2: #151517;
+  --sv-verre: #0E0E10; --sv-verre-2: #0E0E10; --sv-porcelaine: #0E0E10; --sv-porcelaine-2: #0E0E10; --sb-porcelaine: #0E0E10; --sb-porcelaine-2: #0E0E10;
   --d-accent: var(--n-encre); --vrm-accent: var(--n-encre); --d-accent-texte: var(--n-encre);
   --sb-plein-fond: var(--n-encre); --sb-plein-encre: #000000; --v2-plein-fond: var(--n-encre); --v2-plein-texte: #000000;
-  --pr-surface: #151517;
-  --pr-filet: 0 0 0 1px #2C2C30;
+  --pr-surface: #0E0E10;
+  --pr-filet: 0 0 0 1px rgb(255 255 255 / .08);
   --pr-ombre: inset 0 1px 0 rgb(255 255 255 / .03), 0 18px 40px -24px rgb(0 0 0 / .9);
   background-color: #000000;
   color-scheme: dark;
@@ -72,7 +72,7 @@ html[data-theme="dark"] :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran
   background-color: rgb(0 0 0 / .92); box-shadow: inset 0 1px 0 rgb(255 255 255 / .07);
 }
 html[data-theme="dark"] :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="achats"], .vrm-main[data-ecran="compta"], .vrm-main[data-ecran="argent"], .vrm-main[data-ecran="messages"]) ~ .n-coque-detail {
-  --n-fond: #000000; --n-carte: #151517; --n-carte-2: #232326; --n-trait: rgb(255 255 255 / .07);
+  --n-fond: #000000; --n-carte: #0E0E10; --n-carte-2: #16181B; --n-trait: rgb(255 255 255 / .07);
   --n-accent: var(--n-encre); --n-plein: var(--n-encre); --n-sur-plein: #000000;
   background-color: #000000;
 }
