@@ -37,6 +37,9 @@ export const NOUVEAUTES = Object.freeze([
   // (4 déc., lot audit-vitesse, docs/passation/2026-12-04-audit-vitesse.md) moins de lectures en double à chaque ouverture
   // (relais du téléphone, compteurs du parcours, lectures « neuves » simultanées) et −10 Ko au démarrage.
   { id: 'audit-vitesse', date: '2026-12-04', titre: 'Ouverture un peu plus légère', phrase: 'Moins de lectures en double, démarrage allégé.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (4 déc., R6 correctifs-emails) docs/passation/2026-12-04-correctifs-emails.md : boîte collective authentifiée, bordereau
+  // illisible gardé entier « à vérifier », un message n'est plus pris pour une vente, compte Vinted par adresse entière.
+  { id: 'emails-surs', date: '2026-12-04', titre: 'E-mails : les faux expéditeurs mis de côté', phrase: 'Un bordereau illisible est gardé entier, à vérifier.', tab: 'emails', pour: 'tous', mode: 'tous' },
   // (4 déc., C1 capture-fiable, ext. 5.533) l'extension rejoue la requête EXACTE de sa page « Mes commandes » (jamais
   // devinée) : ventes et achats relus de nouveau ; sans elle, la ligne dit d'ouvrir « Mes commandes » sur Vinted.
   { id: 'commandes-relues', date: '2026-12-04', titre: 'Ventes et achats relus de nouveau', phrase: 'Ouvre « Mes commandes » sur Vinted une fois : VRM reprend seul.', tab: 'ventes', pour: 'tous', mode: 'tous' },
