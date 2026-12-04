@@ -281,6 +281,14 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     const lu = L.limiteExpedition({ date: '2026-10-14T13:00:00Z' }, { dateLimite: '21/10/2026 10 h 00' }, MATIN);
     dit(lu.retard === true && /de retard/.test(L.texteLimiteEnvoi(lu, MATIN) || ''), 'l’autre sens : une limite LUE dans l’email et dépassée reste « en retard »', L.texteLimiteEnvoi(lu, MATIN));
   });
+  // (4 déc.) Vente + 7 JOURS DE CALENDRIER à Paris, pas + 7 × 24 h : une semaine qui contient un changement d'heure
+  // décalait le jour estimé (printemps : un jour de trop ; automne : « estimée dépassée » un jour trop tôt).
+  await essaie('module, estimée au changement d’heure', async () => {
+    if (!L) throw new Error('module absent');
+    const cas = [['2027-03-21T23:30:00+01:00', '2027-03-28'], ['2027-03-27T23:30:00+01:00', '2027-04-03'], ['2026-10-20T00:30:00+02:00', '2026-10-27'], ['2026-11-10T23:30:00+01:00', '2026-11-17']];
+    const lus = cas.map(([d]) => L.limiteExpedition({ date: d }, null, MATIN).jour);
+    dit(cas.every(([, j], i) => lus[i] === j), 'vente + 7 jours de calendrier (Paris), changement d’heure compris : 21/03 23 h 30 ⇒ 28/03, 20/10 0 h 30 ⇒ 27/10', JSON.stringify(lus));
+  });
 
   console.log(ko ? `\n❌ colis à l’heure : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ colis à l’heure : tout est vert (${ok})`);
   process.exit(ko ? 1 : 0);
