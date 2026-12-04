@@ -24446,7 +24446,9 @@ async function choixMessageFavori(x) {
   const besoins = fpBesoins(perso);
   const fiche = besoins.marque || besoins.taille ? await ficheAnnonceFavori(uid, body.itemId) : { marque: '', taille: '' };
   const fav = { pseudo: String((c && c.opposite_user && c.opposite_user.login) || ''), article: String((c && c.transaction && c.transaction.item_title) || ''), prix: Number(prixAnnonce) > 0 ? Number(prixAnnonce) : null, marque: fiche.marque, taille: fiche.taille };
-  const op = offre && /^[1-9]\d{0,19}$/.test(String(tx || '')) ? await offreAvecPlancher(body.itemId, prixAnnonce, offre) : null;
+  // 5.523 : `x.op` = l'offre DÉJÀ calculée (plancher compris) par l'appelant — la page de la demande la calcule avant que la
+  //    conversation existe (sans elle, {prix_offre} et {remise} restaient vides et ses versions ne partaient jamais).
+  const op = x.op !== undefined ? x.op : offre && /^[1-9]\d{0,19}$/.test(String(tx || '')) ? await offreAvecPlancher(body.itemId, prixAnnonce, offre) : null;
   const derniere = await versionCleDerniere(uid, body.recipientId);
   if (!derniere.compte) { const n = await varianteDerniere(uid, 'favori'); if (Number.isInteger(n)) derniere.compte = 'a' + n; }
   const r = choisirMessageFavori({ reglage: perso, ancien: { message: body.message, variantes: body.variantes, lot: lotTexte }, fav, offre: op && op.prix ? { prix: Number(op.prix) } : null,
@@ -24475,7 +24477,7 @@ async function envoiParDemande(x) {
   let titre = '';
   try { const lu = await dressingLu(String(uid)); const it = lu && Array.isArray(lu.items) ? lu.items.find((y) => y && String(y.id) === String(body.itemId)) : null; titre = String((it && it.title) || '').slice(0, 200); } catch (_) {}
   const c0 = { opposite_user: { id: body.recipientId, login: '' }, transaction: { item_title: titre } };
-  const choixP = await choixMessageFavori({ uid, body, c: c0, prixAnnonce, offre: null, tx: '', perso: persoF, lotPermis: !x.texteEnvoi && !!cbF.favoris && Number(body.aimes) >= 2 && !(await lotDejaEnvoye(uid, body.recipientId)), lotTexte: cbF.messageLot, refusees: refuseesIci });
+  const choixP = await choixMessageFavori({ uid, body, c: c0, prixAnnonce, offre: null, tx: '', op, perso: persoF, lotPermis: !x.texteEnvoi && !!cbF.favoris && Number(body.aimes) >= 2 && !(await lotDejaEnvoye(uid, body.recipientId)), lotTexte: cbF.messageLot, refusees: refuseesIci });
   if (!choixP.ok) { noterDiag('favori_perso_' + choixP.raison); const rv = raisonChoixFavori(choixP); return rep('refuse', 0, rv.raison, rv.cause); }
   const version = choixP.version;
   if (!version) return rep('refuse', 400);

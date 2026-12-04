@@ -83,7 +83,7 @@ function monter(o = {}) {
       if (e.methode === 'GET' && e.chemin === '/messaging/main/conversations/' + UU) return { status: 200, body: { conversation: { id: UU, core_id_deprecated: 302, allow_reply: true, opposite_users: [{ id: Number(qui), login: 'pseudo_banc' }], data: { items: [{ id: Number(item) }] }, transaction_id: 5002, messages: [] } } };
       if (e.methode === 'GET' && /\/api\/v2\/items\/1010101$/.test(e.chemin)) return { status: 200, body: { item: { id: 1010101, price: { amount: '50.0', currency_code: 'EUR' } } } };
       if (e.methode === 'GET' && /\/content-detection-tools\//.test(e.chemin)) return { status: 200, body: { hidden: false } };
-      if (e.methode === 'POST' && /\/offers$/.test(e.chemin)) return { status: 200, body: { code: 0 } };
+      if (e.methode === 'POST' && /\/offers$/.test(e.chemin)) return o.offreStatut ? { status: o.offreStatut, body: { code: 1, message: 'refus du banc' } } : { status: 200, body: { code: 0 } };
       if (e.methode === 'POST' && /\/replies$/.test(e.chemin)) return { status: 200, body: { code: 0 } };
       if (e.methode === 'POST' && /\/api\/v2\/conversations$/.test(e.chemin)) return { status: 500, body: {} };
       return { status: 404, body: {} };
@@ -100,6 +100,8 @@ function monter(o = {}) {
   f.ctx.notifierApp = async () => {};
   f.ctx.__vrmPausesVues = [];
   f.ctx.__vrmPage = Object.assign({ messagerie: 'demande', prixArticle: 50 }, o.page || {});
+  // SES versions écrites (Favoris → Réglages) : la règle de normalisation du VRAI fond.
+  if (o.perso) f.ctx.favPersoCompte = async () => f.ctx.fpReglage({ un: o.perso.map((t, i) => ({ id: 'u' + (i + 1), texte: t })) });
   return f;
 }
 const JETON = (n) => `dddddddd-dddd-4ddd-8ddd-${String(n).padStart(12, '0')}`;
@@ -126,9 +128,27 @@ async function partieA() {
   console.log('\nA3. La demande d’une AUTRE personne');
   { const f = monter({ page: { demandePour: '999' } }); const r = await jouer(f);
     dit(r && r.json && r.json.resultat === 'refuse' && ecrit(f, /./).length === 0 && !etapes(f).some((x) => /^messageDemande|^offre/.test(x)), 'A3 autre personne dans l’adresse ⇒ rien tapé, rien d’écrit', court(r) + ' ' + JSON.stringify(etapes(f))); }
-  console.log('\nA4. Le message pas vu à l’écran');
+  console.log('\nA4. Le message pas vu à l’écran, la conversation créée connue');
   { const f = monter({ page: { demandeVu: false } }); const r = await jouer(f);
-    dit(r && r.json && r.json.resultat === 'incertain' && ecrit(f, /\/offers$/).length === 0, 'A4 « à vérifier », aucune offre par-dessus', court(r)); }
+    const fa = (await f.ctx.faitsFavoris(UID))['n-1010101'] || {};
+    dit(r && r.json && r.json.resultat === 'incertain' && ecrit(f, /\/inquiries$/).length === 1 && ecrit(f, /\/offers$/).length === 1 && Number(fa.px) === 45 && fa.envoi && fa.envoi.conv === '302', 'A4 « à vérifier » (message pas vu), l’offre annoncée FAITE une fois, l’envoi noté pour la relecture', court(r) + ' ' + JSON.stringify(fa)); }
+  // ── Correctifs du 4 déc. (ext. 5.523.0) ──
+  console.log('\nA6. SES versions avec {prix_offre} et {remise}, offre de 10 % (avant : jamais envoyées, « variable »)');
+  { const f = monter({ perso: ['Je t’ai fait une offre à {prix_offre} ({remise}), elle t’attend !'] }); const r = await jouer(f);
+    const q = ecrit(f, /\/inquiries$/), o = ecrit(f, /\/offers$/);
+    const msg = (() => { try { return String(JSON.parse(q[0].corps || q[0].body || '{}').message || ''); } catch (_) { return ''; } })();
+    dit(r && r.json && r.json.resultat === 'envoye' && q.length === 1 && o.length === 1 && /45/.test(msg) && /10\s?%/.test(msg) && !/\{/.test(msg), 'A6 ENVOYÉ : le message dit le prix de l’offre et la remise (45 €, 10 %), puis l’offre', court(r) + ' ' + JSON.stringify(msg)); }
+  console.log('\nA7. Le message parti, l’offre ne suit pas (jamais « le message n’a PAS été envoyé »)');
+  for (const [nom, o2] of [['offre refusée par Vinted (422)', { offreStatut: 422 }], ['transaction introuvable', { page: { demandeSansTx: true }, store: {} }]]) {
+    const f = monter(o2); const r = await jouer(f);
+    const q = ecrit(f, /\/inquiries$/);
+    const fa = (await f.ctx.faitsFavoris(UID))['n-1010101'] || {};
+    const sansTx = !!(o2.page && o2.page.demandeSansTx), o = ecrit(f, /\/offers$/);
+    dit(r && r.json && r.json.resultat === 'incertain' && r.json.raison === 'offre_apres_message' && q.length === 1 && (sansTx || o.length === 1) && Number(fa.m) > 0 && !fa.envoi, `A7 ${nom} : « à vérifier · le message est parti, l’offre n’a pas suivi » (raison \`offre_apres_message\`), jamais « refusé », jamais relu comme « envoyé »`, court(r) + ' ' + JSON.stringify(fa)); }
+  console.log('\nA8. Sans offre, le message pas vu : l’envoi noté pour la relecture par la page');
+  { const f = monter({ sansOffre: true, page: { demandeVu: false } }); const r = await jouer(f);
+    const fa = (await f.ctx.faitsFavoris(UID))['n-1010101'] || {};
+    dit(r && r.json && r.json.resultat === 'incertain' && fa.envoi && fa.envoi.conv === '302' && fa.envoi.item === '1010101' && fa.envoi.qui === '201' && /Bonjour/.test(String(fa.envoi.t || '')), 'A8 `faits[nid].envoi` écrit (conversation, article, personne, texte) : la relecture « à vérifier » le reprendra', court(r) + ' ' + JSON.stringify(fa)); }
   console.log('\nA5. Plancher au-dessus du prix');
   { const f = monter({ plancher: '60' }); const r = await jouer(f);
     dit(r && r.json && r.json.resultat !== 'envoye' && ecrit(f, /./).length === 0, 'A5 offre impossible sous le plancher ⇒ rien d’écrit (ni message ni offre)', court(r)); }
