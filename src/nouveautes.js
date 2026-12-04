@@ -32,6 +32,9 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (3 déc., lot gestes-partout) docs/passation/2026-12-03-gestes-partout.md : un geste sur la fiche, chaque site le fait à sa façon.
   { id: 'gestes-partout', date: '2026-12-03', titre: 'Un geste, chaque site à sa façon', phrase: 'Sur la fiche : prix, écrire, retirer, republier, site par site.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (3 déc., lot animations-voyage) docs/passation/2026-12-03-animations-voyage.md : l'île dit « en ligne sur … » (prouvé
+  // seulement) ; deux articles reliés : « Reliés · N° » après l'écriture.
+  { id: 'animations-voyage', date: '2026-12-03', titre: 'La mise en ligne dans l’île', phrase: '« En ligne sur Leboncoin » : seulement si c’est vrai.', titreArt: 'La mise en ligne dans l’île', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (3 déc., lot favoris-marche, ext. 5.520) docs/passation/2026-12-03-favoris-marche.md : aucun bouton « Reprendre » ;
   // « Envoyer » lève « Tout arrêter », les attentes et la vérification de Vinted repartent seules (Vinted, Vestiaire, Leboncoin).
   { id: 'favoris-marche', date: '2026-12-03', titre: 'Favoris : « Envoyer » part, toujours', phrase: 'Plus de « Reprendre » : les pauses repartent seules.', tab: 'favoris', pour: 'tous', mode: 'tous' },

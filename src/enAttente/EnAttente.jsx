@@ -25,6 +25,8 @@ import { patchDelier } from '../relierAutreAchat.js';   // (1er déc.) « Relié
 import { useFileAussi } from './fileAussiApp.js';
 import { bleamDe } from '../reglagesAutoLigne.js';
 import { FA_SITES, faCle } from './fileAussi.js';
+import { partir, issueTache, NOM_SITE_VOYAGE } from '../natif/voyage.js';   // (3 déc., animations-voyage) l'article voyage vers le site, PROUVÉ seulement
+import { relierDeux } from '../natif/relier-anim.js';   // (3 déc., animations-voyage) deux articles qui se relient, après l'écriture
 import './en-attente.css';
 // (1er déc., rafale-plus) l'appareil photo de VRM en rafale et la grille des photos (ordre, couverture, état de chaque photo).
 import { Appareil, GrillePhotos, cameraPossible } from './Rafale.jsx';
@@ -631,6 +633,12 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
 // ── L'ARTICLE ─────────────────────────────────────────────────────────────────────────────────────────────────────
 const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
 const eur = (n) => `${(Math.round(Number(n) * 100) / 100).toFixed(Number.isInteger(Number(n)) ? 0 : 2).replace('.', ',')} €`;
+// (3 déc., animations-voyage) Une tâche « Publier aussi » terminée SANS preuve : sa phrase (la même que la feuille) et le geste.
+const PHRASE_FA = { 'pas-su': 'voy.fa.pasSu', arrete: 'voy.fa.arrete', annule: 'voy.fa.annule', 'a-choisir': 'voy.fa.aChoisir', fait: 'voy.fa.pasSu' };   // courtes : le site est dit au-dessus
+const GESTE_FA = { 'pas-su': 'voy.act.verifier', fait: 'voy.act.verifier', arrete: 'voy.act.remettre', 'a-choisir': 'voy.act.choisir' };
+const phraseFa = (j) => { const site = NOM_SITE_VOYAGE[j.site] || j.site; return [tr(PHRASE_FA[j.etat] || 'voy.fa.arrete', { site }), GESTE_FA[j.etat] ? tr(GESTE_FA[j.etat], { site }) : '']; };
+// Le geste de l'île : il rouvre « Autres sites », où l'état de chaque site est dit (vérifier, remettre en file, choisir).
+const teteArticle = (n) => { try { return document.querySelector(`[data-ea-numero="${String(n).replace(/["\\]/g, '')}"]`); } catch (_) { return null; } };
 function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false }) {
   const ordinateur = useOrdinateur();
   const [lienOuvert, setLienOuvert] = React.useState(false);
@@ -648,6 +656,22 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   const [relierA, setRelierA] = React.useState(false);
   const [aussi, setAussi] = React.useState(false);
   const FA = useFileAussi(M);
+  // (3 déc., animations-voyage) LA MISE EN LIGNE dans l'île (src/natif/voyage.js) : « Leboncoin · envoi… » à SON « Mettre en
+  // file » et tant que la tâche attend ; « En ligne sur Leboncoin » seulement quand la tâche est faite avec l'identifiant de
+  // l'annonce (`issueTache`) ; sinon la phrase et UN geste (rouvrir « Autres sites »). Rien n'attend l'île (l'écriture part avant).
+  const gesteFa = (libelle) => (libelle ? { libelle, faire: () => setAussi(true) } : null);
+  const voys = React.useRef({}), vus = React.useRef({});
+  React.useEffect(() => {
+    if (!f || !FA.taches) return;
+    for (const s of FA_SITES) {
+      const j = FA.taches[faCle(s, f.numero, etat.cle)] || null, q = issueTache(vus.current[s], j);
+      if (j) vus.current[s] = j;
+      if (q === 'route' && !voys.current[s]) voys.current[s] = partir({ source: teteArticle(f.numero), photo: vignette, numero: f.numero, titre: f.titre || '', sites: [s], deja: true });
+      else if (q === 'arrive' && voys.current[s]) { voys.current[s].arrive(s, { lien: j.lien || '' }); delete voys.current[s]; }
+      else if (q === 'retour' && voys.current[s]) { const [ph, g] = phraseFa(j); voys.current[s].retour(s, ph, gesteFa(g)); delete voys.current[s]; }
+    }
+  }, [FA.taches, f && f.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => () => { for (const v of Object.values(voys.current)) v.lacher(); voys.current = {}; vus.current = {}; }, [f && f.id]);
   React.useEffect(() => { setLienOuvert(false); setLien(''); setDit(''); setEbayConf(false); setPrix(f && f.prix != null ? String(f.prix).replace('.', ',') : '');
     if (f && window.__vrmLienPartage) { setLien(window.__vrmLienPartage); setLienOuvert(true); window.__vrmLienPartage = null; } }, [f && f.id]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { if (!f) return undefined; let vivant = true; setSites(undefined);
@@ -657,7 +681,10 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   const k = etat.cle(f.numero);
   const reconnue = etat.portes.has(k);
   const r = etat.reconnues[k];
-  const modifier = (champs) => { M.modifierArticleEnAttente(f.id, champs); maj(); };
+  const modifier = (champs) => { const ok = M.modifierArticleEnAttente(f.id, champs); maj(); return ok; };
+  // (3 déc., animations-voyage) Deux choses reliées (l'achat, l'annonce d'un autre site) : l'aimant APRÈS l'écriture.
+  const animerLien = (de, titre, ok, raison = '') => relierDeux({ a: { el: teteArticle(f.numero), photo: vignette, numero: f.numero, titre: f.titre || '' }, b: { el: de, titre },
+    numero: f.numero, ouvrir: false, issue: Promise.resolve(ok ? { ok: true } : { ok: false, raison: raison || tr('lienAnim.pasEnregistre') }) });
   const texte = descriptionAvecReference([f.titre, f.description].filter(Boolean).join('\n\n'), f.numero);
   const copier = async () => { try { await navigator.clipboard.writeText(texte); return tr('ea.copie'); } catch (_) { setDit(texte); return tr('ea.copiePasPossible'); } };
   const photosStudio = async () => { if (Array.isArray(f.photosOrigine) && f.photosOrigine.length) return f.photosOrigine.slice();   // une reprise : les photos d'origine, telles quelles
@@ -721,9 +748,10 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
     modifier(ecritureMini(c)); dire(c == null ? tr('ap.mini.efface') : tr('ap.mini.fait', { prix: eurC(c) }));
     return true;
   };
-  const onLien = (lien) => {
+  const onLien = (lien, achat) => {
     const w = champsLien(fv, lien); if (!w) return false;
-    modifier(w);
+    const de = achat ? document.querySelector(`[data-ap-achat-choix="${String(achat.transaction_id).replace(/["\\]/g, '')}"]`) : null;
+    animerLien(de, (achat && achat.title) || '', modifier(w));
     if (w.buyPrice != null) { const couts = M.load('vinted_buyprice_by_num', {}) || {}; const k0 = Object.keys(couts).find((n) => etat.cle(n) === k);
       if (!k0 || String(couts[k0] == null ? '' : couts[k0]).trim() === '') { M.save('vinted_buyprice_by_num', { ...couts, [String(f.numero)]: String(w.buyPrice) }); M.emettreClesRelues(['vinted_buyprice_by_num']); } }
     dire(tr('ap.achat.relie')); return true;
@@ -758,7 +786,8 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
       {props.length ? <><Groupe titre={tr('ea.ailleurs.titreCourt')} attrs={{ 'data-ea-ailleurs': String(props.length) }}>
         {props.slice(0, 8).map((x) => <Rangee key={x.site + x.id} titre={(lu[x.site] && lu[x.site].titres && lu[x.site].titres[x.id]) || tr('ea.ailleurs.annonce', { site: NOM_SITE[x.site], id: x.id })}
           sousTitre={x.distance <= 13 ? tr('ea.ailleurs.memePhoto') : tr('ea.ailleurs.ressembleRelier')} icone={<LogoSite site={x.site} taille={22} nom={NOM_SITE[x.site]}/>} ton="ambre" fin="chevron"
-          onClick={() => { dire(x.site === 'leboncoin' ? relierLbc(x.id) : relierVc(x.id)); setTic((t) => t + 1); }} attrs={{ 'data-ea-ailleurs-oui': x.site + ':' + x.id }}/>)}
+          onClick={(ev) => { const de = ev && ev.currentTarget; const x2 = x.site === 'leboncoin' ? relierLbcFiche(M, f, x.id, etat.cle) : relierVcFiche(M, f, x.id, etat.cle);
+            if (x2.ok) { maj(); setLienOuvert(false); } animerLien(de, (lu[x.site] && lu[x.site].titres && lu[x.site].titres[x.id]) || NOM_SITE[x.site], !!x2.ok, x2.ok ? '' : x2.msg); dire(x2.msg); setTic((t) => t + 1); }} attrs={{ 'data-ea-ailleurs-oui': x.site + ':' + x.id }}/>)}
       <Pourquoi>{tr('ea.ailleurs.pied')}</Pourquoi></Groupe></> : null}
       <Groupe titre={tr('ea.etapes')}>
         <Actions elements={[
@@ -774,7 +803,14 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
         onFermer={() => setRelierA(false)} onRelier={onLien}/> : null}
       {aussi ? <React.Suspense fallback={null}><PublierAussi brouillon={f} cleNum={M.cleNum} taches={FA.taches || {}}
         photosN={Array.isArray(f.photosOrigine) && f.photosOrigine.length ? f.photosOrigine.length : (f.depot && Array.isArray(f.depot.photos) ? f.depot.photos.length : 0)}
-        onMettre={async (d) => { const r = await FA.mettre(d); if (r && r.ok) dire(tr('fa.enFile', { n: String(d.length) })); return r; }} onFermer={() => setAussi(false)}/></React.Suspense> : null}
+        onMettre={async (d) => {
+          const sitesV = d.map((x) => x.site).filter((s) => !voys.current[s]);
+          const v = sitesV.length ? partir({ source: teteArticle(f.numero), photo: vignette, numero: f.numero, titre: f.titre || '', sites: sitesV }) : null;
+          for (const s of sitesV) voys.current[s] = v;
+          const r = await FA.mettre(d);
+          if (r && r.ok) dire(tr('fa.enFile', { n: String(d.length) }));
+          else if (v) for (const s of sitesV) { v.retour(s, tr('fa.pasEcrit'), gesteFa(tr('voy.act.reessayer'))); delete voys.current[s]; }
+          return r; }} onFermer={() => setAussi(false)}/></React.Suspense> : null}
       {ebayConf ? <><Groupe titre={tr('ea.ebay.confTitre')} attrs={{ 'data-ea-ebay-conf': '' }}>
         <Rangee icone={<Glyphe nom="send" taille={22}/>} titre={ebayEnvoi ? tr('ea.ebay.envoi') : tr('ea.ebay.confirmer', { prix: eur(f.prix) })} fin={ebayEnvoi ? null : 'chevron'} onClick={ebayEnvoi ? undefined : envoyerEbay} attrs={{ 'data-ea-ebay-confirmer': String(f.prix) }}/>
         <Rangee icone={<Glyphe nom="close" taille={22}/>} titre={tr('ea.ebay.annuler')} onClick={() => setEbayConf(false)} attrs={{ 'data-ea-ebay-annuler': '' }}/>

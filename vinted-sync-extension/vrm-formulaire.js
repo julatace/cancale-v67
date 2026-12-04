@@ -568,6 +568,20 @@
   const uuidsVusDepuis = (t0) => { try { const L = globalThis.__vrmLuPage; const l = L && Array.isArray(L.uuids) ? L.uuids : []; return [...new Set(l.filter((x) => x && RE_UUID.test(String(x.u)) && Number(x.at) >= Number(t0 || 0)).map((x) => String(x.u)))]; } catch (_) { return []; } };
   // 5.501 : la SORTE de page atteinte quand la conversation d'un favori n'est pas trouvée (un nom de code, jamais une valeur).
   const classeCheminFavori = () => { const p = location.pathname; if (/\/want_it(?:\/|$)/.test(p)) return /^\/inbox\//.test(p) ? 'inbox-want-it' : 'item-want-it'; if (/^\/inbox\/?$/.test(p)) return 'inbox'; if (/^\/inbox\//.test(p)) return 'inbox-autre'; if (/notif/i.test(p)) return 'notifs'; if (/^\/items\//.test(p)) return 'item'; return 'autre'; };
+  // ══ 5.521 (Julien, 3 déc. : « c'est juste prendre la souris et le clavier et envoyer un message et une offre ») ══════════
+  //  MESURÉ dans sa base : depuis le 2 déc., l'adresse native d'un favori (`/items/{article}/want_it/new?offering_id={personne}`)
+  //  reste sur cette page : Vinted y montre un COMPOSEUR (nouvelle demande) et ne crée la conversation qu'au premier message
+  //  envoyé. La page « de la demande » se reconnaît par IDENTITÉ seulement : l'article dans le chemin, la personne seule clé
+  //  numérique de l'adresse (jamais un titre ni un pseudo).
+  function surDemande(itemId, receiverId) {
+    try {
+      if (!new RegExp(`^/items/${String(itemId).replace(/\D/g, '')}/want_it/new/?$`).test(location.pathname)) return false;
+      const q = new URLSearchParams(location.search), ks = [...q.keys()];
+      if (ks.length !== 1 || q.getAll(ks[0]).length !== 1) return false;
+      const v = q.get(ks[0]);
+      return /^[1-9]\d{0,19}$/.test(v) && v === String(receiverId) && v !== String(itemId);
+    } catch (_) { return false; }
+  }
   function surConv(conv, d) {
     if (!/^[1-9]\d{0,19}$/.test(String(conv || ''))) return false;
     if (new RegExp(`^/inbox/${conv}/?$`).test(location.pathname)) return true;
@@ -941,7 +955,8 @@
       //    `/inbox/{uuid}` et ne prend la conversation que si la réponse de Vinted à la page dit CET article et CETTE personne.
       //    Zéro ou plusieurs uuid ⇒ aucune piste (jamais un choix).
       const cand = uuidsVusDepuis(_depuisUuid);
-      return Object.assign(manque('conversation-pas-ouverte-' + classeCheminFavori()), cand.length === 1 ? { candidat: cand[0] } : {}, { uuidsVus: cand.length });
+      const demande = surDemande(itemId, receiverId) && !!composeur().el;   // 5.521 : la page de la demande montre son composeur
+      return Object.assign(manque('conversation-pas-ouverte-' + classeCheminFavori()), cand.length === 1 ? { candidat: cand[0] } : {}, { uuidsVus: cand.length }, demande ? { demande: true, demandeChemin: (location.pathname + location.search).slice(0, 300) } : {});
       return { ok: true, rep, conv, route, tx: txN, envoye: !!rep, chemin: location.pathname, ...plusO };
     },
     // La même étape sur la PAGE complète des notifications (« Voir tout ») : la cloche n'y est pas touchée.
@@ -1112,6 +1127,73 @@
       //    le texte n'est plus une preuve (5.453.2) : pas vu à l'écran ⇒ `vu: false` (« à vérifier »), et l'extension relit la
       //    conversation elle-même plus tard (`verifierFavorisAVerifier`).
       return { ok: true, rep: r, vu: false };
+    },
+    // 5.521 : LE PREMIER MESSAGE d'un favori tapé dans le composeur de la page de la demande, puis « Envoyer » : c'est la PAGE
+    //    qui crée la conversation (sa requête, jamais une de VRM). Deux temps comme `message` (`taper` : tapé, rien n'est envoyé ;
+    //    le fond revoit ses gardes puis rappelle l'étape, qui ne fait plus que toucher « Envoyer »). Rend la conversation
+    //    créée (son uuid montré, l'ancien n° que la page a lu, la transaction que Vinted a rendue à la page).
+    async messageDemande(d) {
+      const itemId = String((d && d.itemId) || ''), receiverId = String((d && d.receiverId) || ''), texte = String((d && d.texte) || '');
+      if (!/^[1-9]\d{0,19}$/.test(itemId) || !/^[1-9]\d{0,19}$/.test(receiverId) || !texte.trim()) return { ok: false, code: 'etape' };
+      if (captcha()) return vuCaptcha();
+      ecouter();
+      { const fin = Date.now() + 15000; while (!surDemande(itemId, receiverId)) { if (captcha()) return vuCaptcha(); if (Date.now() > fin) return { ok: false, code: 'identite', chemin: location.pathname }; await nap(200); } }
+      { const dlo = dialogueOffre(); if (dlo && !(await fermerDialogueOffre(dlo))) return manque('offre-fenetre-ouverte'); }
+      const z = await attendreN('message-champ', () => { const x = composeur(); return x.el || (x.ambigu ? 'AMBIGU' : null); }, 20000);
+      if (z.captcha) return vuCaptcha(); if (z.absent) return manque('message-champ'); if (z.el === 'AMBIGU') return manque('message-champ-ambigu');
+      const champ = z.el;
+      const memeTexte = () => valeurNette(champ) === texte.replace(/\r\n?/g, '\n').replace(/\n$/, '');
+      if (!memeTexte()) {
+        await regarder('message');
+        const t = await taperHumain(champ, texte, Number(d && d.frappeMs) || 0);
+        if (t.captcha) return vuCaptcha();
+        if (!t.ok) return { ok: false, code: 'valeur', manque: 'message-champ' };
+      }
+      if (captcha()) return vuCaptcha();
+      if (!surDemande(itemId, receiverId)) return { ok: false, code: 'identite', chemin: location.pathname };
+      if (d.taper === true) return memeTexte() ? { ok: true, tape: true, vu: true, chemin: location.pathname } : { ok: false, code: 'valeur', manque: 'message-champ' };
+      const w = await attendreN('message-envoyer', () => { const x = ouAppris('message-envoyer', boutonEnvoyer(champ)); return x.el || (x.ambigu ? 'AMBIGU' : null); }, 6000);
+      if (w.captcha) return vuCaptcha(); if (w.el === 'AMBIGU') return manque('message-envoyer-ambigu'); if (!w.el) return manque('message-envoyer');
+      if (!memeTexte()) return { ok: false, code: 'valeur', manque: 'message-champ' };
+      try { w.el.scrollIntoView({ block: 'center' }); } catch (_) {}
+      { const ms = tirerUnique('hesite', 250, 900); noterDelai('hesite:envoyer', ms); await attenteFrappe(ms); }
+      if (captcha()) return vuCaptcha();
+      if (!surDemande(itemId, receiverId)) return { ok: false, code: 'identite', chemin: location.pathname };
+      const vuesApres = [];   // les réponses que la PAGE reçoit après le clic (jamais celles d'avant)
+      const fcap = (e) => { if (vuesApres.length < 40) vuesApres.push(e); };
+      (globalThis.__vrmFormAttentes = globalThis.__vrmFormAttentes || []).push(fcap);
+      const finCap = () => { const l = globalThis.__vrmFormAttentes || []; const i = l.indexOf(fcap); if (i >= 0) l.splice(i, 1); };
+      const RE_CREE = /(?:\/messaging\/main\/inquiries|\/api\/v2\/conversations|\/replies)\/?$/;
+      const att = reponseDe('POST', RE_CREE, 30000, d && d.cle);
+      clic(w.el);
+      const r = await att;
+      if (!r || r.captcha || !r.ok) finCap();
+      if (!r) { if (memeTexte() && champ.isConnected && surDemande(itemId, receiverId)) return { ok: false, code: 'valeur', manque: 'message-non-parti', chemin: location.pathname }; return { ok: false, code: 'sans-reponse', parti: true }; }
+      if (r.captcha) return Object.assign(vuCaptcha(), { parti: true });
+      if (!r.ok) return { ok: true, rep: r, vu: false, envoye: true };
+      // La conversation créée par la page : son adresse (`/inbox/{uuid}` ou `/inbox/{n°}`), l'ancien n° lu par la page, la transaction
+      //    rendue à la page (réponses de création VUES après le clic seulement). 20 s au plus ; le texte VU dans le fil.
+      let conv = '', route = '', tx = '';
+      const fin = Date.now() + 20000;
+      for (;;) {
+        if (captcha()) return Object.assign(vuCaptcha(), { parti: true });
+        const u = uuidIci(); if (u) { route = u; conv = coeurDe(u) || conv; }
+        const m = /^\/inbox\/([1-9]\d{0,19})\/?$/.exec(location.pathname); if (m) conv = m[1];
+        for (const e of vuesApres) {
+          if (!e || e.methode !== 'POST' || !RE_CREE.test(String(e.chemin || '')) || !(e.status >= 200 && e.status < 300)) continue;
+          const j = e.json && typeof e.json === 'object' ? e.json : {};
+          const t = j.transaction_id != null ? j.transaction_id : j.conversation && j.conversation.transaction && j.conversation.transaction.id;
+          if (!tx && /^[1-9]\d{0,19}$/.test(String(t || ''))) tx = String(t);
+          if (!conv && j.conversation && /^[1-9]\d{0,19}$/.test(String(j.conversation.id))) conv = String(j.conversation.id);
+          if (!route && typeof j.conversation_id === 'string' && RE_UUID.test(j.conversation_id)) route = j.conversation_id;
+        }
+        if (route && !conv) conv = coeurDe(route) || '';
+        if ((conv || route) && occurrences(texte) > 0) break;
+        if (Date.now() > fin) break;
+        await nap(200);
+      }
+      finCap();
+      return { ok: true, rep: r, vu: occurrences(texte) > 0, envoye: true, conv, route, tx, chemin: location.pathname };
     },
     async offre(d) {
       const conv = String((d && d.conv) || ''), tx = String((d && d.tx) || ''), prix = Number(d && d.prix);
