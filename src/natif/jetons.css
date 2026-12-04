@@ -24,7 +24,7 @@
    tailles, espacements, mise en page) sont celles de main, mesurées par le banc `geometrie-main`.
    Page #000000 ; cartes presque noires #151517, un cran plus claires, cerclées d'un filet #2C2C30 (bien détachées de la page :
    banc `contraste-noir`) ; ce qui se touche DANS une carte (touche, rail d'un segmenté, tuile d'icône) un cran plus clair #232326 ;
-   texte #F5F6F7, secondaire #8E9196 ; accent et plein PERLE #F5F6F7 (texte noir) : une puce ou un onglet actif est blanc, jamais
+   texte #F5F6F7, secondaire #A3A6AB ; accent et plein PERLE #F5F6F7 (texte noir) : une puce ou un onglet actif est blanc, jamais
    vert. Le VERT #5BD68F ne dit que l'argent gagné (`--n-argent`) ; le rouge, deux paires sous un N°. Récit :
    docs/passation/2026-12-03-style-ile.md (§15). */
 @layer vrm-natif {
@@ -164,8 +164,8 @@
     --n-trait: rgb(255 255 255 / .09);   /* le séparateur DANS une carte */
     --n-encre: #F5F6F7;
     --n-texte: #ECEDEF;
-    --n-encre-2: #8E9196;             /* 5,7:1 sur la carte, 5,0:1 sur la touche */
-    --n-encre-3: #5C5F64;             /* jamais du texte : chevrons, icônes muettes */
+    --n-encre-2: #A3A6AB;             /* 7,5:1 sur la carte, 5,9:1 sur une rangée appuyée (banc lisible-partout) */
+    --n-encre-3: #8E9196;             /* chevrons, icônes muettes — et des textes d'hier qui le portent : ≥ 4,5:1 partout (E-mails) */
     /* accent et plein PERLE (texte noir) : l'onglet actif, la puce choisie, le bouton plein. Plus aucun vert. */
     --n-accent: #F5F6F7;
     --n-plein: #F5F6F7;
@@ -189,7 +189,7 @@
     --n-sur-inactif: #B8B8C0;
     --n-inverse: #F2F3F5;
     --n-sur-inverse: #0B0C0E;
-    --n-appui: #2A2A2E;
+    --n-appui: #222225;   /* une rangée appuyée ou choisie : l'encre-3 y tient 5:1 (E-mails) */
     --n-barre: rgb(0 0 0 / .92);
     --n-voile: rgb(0 0 0 / .6);
     --n-ombre: 0 30px 60px -20px rgb(0 0 0 / .9), 0 0 0 1px #2C2C30;
@@ -200,7 +200,7 @@
     --n-curseur: #3A3A3F;
     --n-pouce: #FFFFFF;
     --n-graphe-barre: #3A3A3F;
-    --n-graphe-barre-fort: #8E9196;
+    --n-graphe-barre-fort: #A3A6AB;
     --n-heros: #151517; --n-heros-2: #151517; --n-sur-heros: #F5F6F7; --n-heros-trait: rgb(255 255 255 / .10); --n-sur-heros-2: #A9ACB1;
   }
 

@@ -40,8 +40,8 @@ colors:
   sombre-trait: "rgb(255 255 255 / .09)"
   sombre-encre: "#F5F6F7"
   sombre-texte: "#ECEDEF"
-  sombre-encre-2: "#8E9196"
-  sombre-encre-3: "#5C5F64"
+  sombre-encre-2: "#A3A6AB"
+  sombre-encre-3: "#8E9196"
   sombre-accent: "#F5F6F7"
   sombre-plein: "#F5F6F7"
   sombre-sur-plein: "#000000"
@@ -125,8 +125,8 @@ bouton vert** : le vert `#5BD68F` ne dit que l'**argent gagné** (`--n-argent`).
 | filet entre deux rangées | `--n-trait` | `#E2E2E2` | blanc 9 % |
 | encre (titres, chiffres) | `--n-encre` | `#000000` | `#F5F6F7` |
 | corps d'une rangée | `--n-texte` | `#111111` | `#ECEDEF` |
-| texte secondaire | `--n-encre-2` | `#555555` (7,5:1 sur fond) | `#8E9196` (5,7:1 sur la carte) |
-| chevrons, icônes muettes — jamais du texte | `--n-encre-3` | `#8A8A8A` | `#5C5F64` |
+| texte secondaire | `--n-encre-2` | `#555555` (7,5:1 sur fond) | `#A3A6AB` (7,5:1 sur la carte) |
+| chevrons, icônes muettes — jamais du texte | `--n-encre-3` | `#8A8A8A` | `#8E9196` |
 | **accent** : onglet actif, lien, sélection, focus | `--n-accent` | `#000000` | `#F5F6F7` perle (3 déc. soir, « dans le style des pop-up ») |
 | **LE bouton plein** (un par écran) | `--n-plein` / `--n-sur-plein` | `#000000` / `#FFFFFF` | `#F5F6F7` / `#000000` (pilule perle, texte noir, comme l'île) |
 | **argent gagné** — et rien d'autre | `--n-argent` | `#157A4B` | `#5BD68F` |

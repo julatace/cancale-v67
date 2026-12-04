@@ -2538,7 +2538,7 @@
     'n-accent': '#000000', 'n-plein': '#000000', 'n-sur-plein': '#FFFFFF', 'n-teinte': 'rgb(0 0 0 / .08)', 'n-neutre': '#EDEDED', 'n-filet': '#E2E2E2',
     'n-vert': '#000000', 'n-vert-fond': '#EDEDED', 'n-vert-bord': '#D6D6D6', 'n-teal': '#4A4A4A', 'n-teal-fond': '#F0F0F0', 'n-teal-bord': '#E2E2E2', 'n-perle-1': '#2A2D31', 'n-perle-2': '#000000', 'n-sur-perle': '#FFFFFF', 'n-laterale': '#F3F3F3' };
   const APP_SOMBRE = { 'n-fond': '#000000', 'n-carte': '#151517', 'n-carte-2': '#232326', 'n-bord': '#2C2C30', 'n-trait': 'rgb(255 255 255 / .09)',
-    'n-encre': '#F5F6F7', 'n-texte': '#ECEDEF', 'n-encre-2': '#8E9196', 'n-encre-3': '#5C5F64', 'n-appui': '#2A2A2E',
+    'n-encre': '#F5F6F7', 'n-texte': '#ECEDEF', 'n-encre-2': '#A3A6AB', 'n-encre-3': '#8E9196', 'n-appui': '#222225',
     'n-ambre': '#F5F6F7', 'n-ambre-fond': 'rgb(255 255 255 / .08)', 'n-ambre-bord': 'rgb(255 255 255 / .18)', 'n-gris': '#B4B8BE', 'n-gris-fond': '#232326', 'n-gris-bord': '#2C2C30',
     'n-inverse': '#F2F3F5', 'n-sur-inverse': '#0B0C0E', 'n-doublon': '#FF5A52',
     'n-accent': '#F5F6F7', 'n-plein': '#F5F6F7', 'n-sur-plein': '#000000', 'n-teinte': 'rgb(255 255 255 / .14)', 'n-neutre': '#232326', 'n-filet': '#2C2C30',

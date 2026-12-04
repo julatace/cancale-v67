@@ -7,7 +7,7 @@ require('./_porte-banc.cjs');
 //  clé `data-n-segment-choix`/aria, jamais un libellé). Mesures RENDUES :
 //    N1 le fond de la page (premier fond non transparent sous `.vrm-main`, en remontant jusqu'à <html>) est #000000 ;
 //    N2 aucune grande surface (≥ 2 400 px² visibles) n'a un gris de la plage 0x1C–0x48 HORS de la palette noire (4 déc., R1 :
-//       #232326 la touche dans une carte, #2A2A2E l'appui, #3A3A3F le rail) : jamais le graphite d'avant #22262B / #2E3339 / #383E45 ;
+//       #232326 la touche dans une carte, #222225 l'appui, #3A3A3F le rail) : jamais le graphite d'avant #22262B / #2E3339 / #383E45 ;
 //    N3 aucun bouton, puce, segment ou onglet REMPLI de vert (fond vert saturé, même en voile ≥ 8 %) : un choix actif est l'encre claire.
 //  Mutations (rouges attendus) : MUTATION=fond (la page en graphite #22262B) ⇒ N1 ; MUTATION=carte (une rangée en #2E3339) ⇒ N2 ;
 //  MUTATION=vert (le choix actif rempli de #5BD68F) ⇒ N3 ; MUTATION=pilule (une rangée graphite arrondie en pilule) ⇒ N2 ;
@@ -35,9 +35,9 @@ const MESURE = () => {
   const devant = (e, r) => { const x = Math.min(Math.max(r.left + r.width / 2, 1), innerWidth - 1), y = Math.min(Math.max(r.top + r.height / 2, 1), innerHeight - 1); const t = document.elementFromPoint(x, y); return !!t && (t === e || e.contains(t)); };
   let fond = null;
   for (let e = main; e; e = e.parentElement) { const c = rgba(getComputedStyle(e).backgroundColor); if (c[3] > 0.5) { fond = c; break; } }
-  // (4 déc., R1) la palette NOIRE de jetons.css : la touche dans une carte #232326, l'appui #2A2A2E, le rail #3A3A3F. Tout autre gris
+  // (4 déc., R1) la palette NOIRE de jetons.css : la touche dans une carte #232326, l'appui #222225, le rail #3A3A3F. Tout autre gris
   // de cette plage (le graphite bleuté d'avant #22262B, #2E3339, #383E45, ou un gris écrit à la main) reste rouge.
-  const PALETTE = new Set(['35,35,38', '42,42,46', '58,58,63']);
+  const PALETTE = new Set(['35,35,38', '34,34,37', '58,58,63']);
   const graphite = [], verts = [];
   const H = innerHeight, Wd = innerWidth;
   for (const e of document.querySelectorAll('.vrm-main *, .n-onglets, .n-onglets *')) {
