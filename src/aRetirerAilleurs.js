@@ -82,7 +82,8 @@ export function etatSite(site, ctx = {}) {
   const m = marqueValide(site, ctx.marques && ctx.marques[site.cle], ctx.completes);
   if (m.ok) return { ...base, etat: 'note' };
   const dementie = m.dementie ? { dementieLe: m.lu } : {};
-  if (site.voie === 'main') return { ...base, ...dementie, etat: 'main', geste: 'lien' };
+  // Vestiaire (5.525) : 'vc' = « Supprimer de Vestiaire » par le panneau, SON toucher, jamais dans « Tout retirer ».
+  if (site.voie === 'main') return { ...base, ...dementie, etat: 'main', geste: site.moyen === 'vc' ? 'vc' : 'lien' };
   if (site.moyen === 'ebay') {
     if (ctx.ebayAuto && ctx.ebayTentes && typeof ctx.ebayTentes.has === 'function' && ctx.ebayTentes.has(String(site.id))) return { ...base, etat: 'ebayEnvoye' };
     if (ctx.ebayAuto) return { ...base, etat: 'ebayAuto', geste: 'ebay' };

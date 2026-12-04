@@ -29961,14 +29961,32 @@ function marquerRA(site, art) {
 // En tête de Ma journée : ce qui reste à faire, et ce qu'il a touché cette session (le résultat se lit).
 const articlesTeteRA = (l = listeRA()) => l.articles.filter((a) => !l.regles.includes(a.numero) || RA.touches.has(String(a.numero)));
 // Le bloc, monté par Ma journée / Ventes (liste entière) et la fiche (son N°).
+// 4 déc. (ext. 5.525, `vcsupprime`) : « Supprimer de Vestiaire » est-il APPRIS (de SA suppression à la main) ? Lu de
+// `vc_supprime_ui` (écrit par l'extension : oui / non, jamais une signature) seulement quand un site Vestiaire est à retirer ;
+// relu quand l'extension dit « Vestiaire a bougé ». `undefined` en cours · `null` pas su · true / false lu.
+function useVcSupprAppris(actif) {
+  const [v, setV] = useState(undefined);
+  useEffect(() => {
+    if (!actif) return undefined;
+    let vivant = true;
+    const relire = () => lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_supprime_ui&select=a:data->appris`)
+      .then((r) => { if (vivant) setV(Array.isArray(r) ? (r[0] ? r[0].a === true : false) : null); }, () => { if (vivant) setV(null); });
+    relire();
+    const f = (e) => { const x = e && e.detail; if (x && x.type === 'maj' && x.quoi === 'vestiaire') relire(); };
+    window.addEventListener('vrm:ext', f);
+    return () => { vivant = false; window.removeEventListener('vrm:ext', f); };
+  }, [actif]);
+  return v;
+}
 function BlocARetirerAilleurs({ numero = null, PhotoVinted = null, tete = false }) {
   useRA();
   const l = listeRA(numero == null ? null : cleNum(numero));
   const articles = tete ? articlesTeteRA(l) : l.articles;
+  const vcAppris = useVcSupprAppris(articles.some((a) => a.sites.some((x) => x.geste === 'vc')));
   if (!articles.length) return null;
   const plan = RA.plan || {};
   return <ARetirerAilleurs liste={{ ...l, articles }} onGeste={gesteRA} onMarquer={marquerRA} onToutRetirer={toutRetirerRA} serie={RA.serie} onArreter={arreterRA}
-    PhotoVinted={PhotoVinted} numero={numero} ambigus={numero == null ? Number(plan.ambigus) || 0 : 0} manques={numero == null ? (plan.manques || []) : []}/>;
+    PhotoVinted={PhotoVinted} numero={numero} ambigus={numero == null ? Number(plan.ambigus) || 0 : 0} manques={numero == null ? (plan.manques || []) : []} vcAppris={vcAppris === undefined ? null : vcAppris}/>;
 }
 // ── UNE PAIRE DÉJÀ VENDUE, TOUTES PLATEFORMES, JUGÉE PAR SON N° (6 octobre) ──
 // Revue contradictoire du 6 octobre, PROUVÉE au rendu : le planificateur eBay

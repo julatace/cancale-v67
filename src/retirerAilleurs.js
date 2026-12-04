@@ -96,6 +96,9 @@ export function planRetirerAilleurs(v, o = {}) {
     else if (parNumSite.get(`${a.numero}|${a.plateforme}`) > 1) { voie = 'verifier'; code = 'deux'; raison = `deux annonces sous ce N° sur ${NOM[a.plateforme] || a.plateforme} — VRM ne choisit pas`; }
     else if (a._peutEtre || vieille) { voie = 'verifier'; code = Number.isFinite(t) ? 'vieille' : 'pasConfirme'; raison = Number.isFinite(t) ? `lu le ${dateCourte(t)} — peut-être déjà retirée` : 'état pas confirmé — peut-être déjà retirée'; }
     else if (a.plateforme === 'Vinted') { voie = 'main'; code = 'vinted'; raison = 'à retirer toi-même sur Vinted — VRM ne supprime jamais une annonce Vinted'; }
+    // 4 déc. (ext. 5.525, `vcsupprime`) : une annonce Vestiaire à l'identifiant lisible se SUPPRIME par le panneau de l'extension,
+    //    sur SON toucher et SA confirmation (le geste appris de SA suppression à la main) — jamais en série ni seule (voie 'main').
+    else if (a.plateforme === 'Vestiaire' && /^\d{3,15}$/.test(String(a.id))) { voie = 'main'; moyen = 'vc'; code = 'vc'; raison = 'à supprimer sur Vestiaire, par l’extension, sur ton toucher'; }
     else if (a.plateforme === 'Vestiaire') { voie = 'main'; code = 'vestiaire'; raison = 'à faire sur Vestiaire — VRM n’a pas de voie pour la retirer'; }
     else if (a.plateforme === 'Leboncoin') {
       if (!/^\d{6,12}$/.test(String(a.id))) { voie = 'main'; code = 'sansId'; raison = 'annonce Leboncoin sans identifiant lisible — à faire sur Leboncoin'; }

@@ -20,6 +20,7 @@ import MarquePlateforme from './plateformes/Marque.jsx';
 import { PhotoVide } from './composants/PhotoVide.jsx';
 import { AccAvant, AccPendant } from './ui/Accompagne.jsx';
 import { SITE_MARQUE, LIEN_SITE } from './aRetirerAilleurs.js';
+import { BoutonExtension } from './BoutonExtension.jsx';
 import './a-retirer-ailleurs.css';
 
 const jour = (t) => (Number.isFinite(t) ? date(t, { day: 'numeric', month: 'short' }) : '');
@@ -42,11 +43,27 @@ export function texteSite(s) {
       return tr(`rx.v.${['remise', 'deux', 'pasConfirme'].includes(s.code) ? s.code : 'pasConfirme'}`);
     case 'aRetirer': return tr(s.moyen === 'ebay' ? 'rx.e.ebay' : 'rx.e.lbc');
     case 'main':
+      if (s.code === 'vc') return tr('rlv.vc.phrase');
+      return tr(`rx.e.${['vinted', 'vestiaire', 'sansId', 'lbcAbsente', 'lbcRetard', 'ebayHors'].includes(s.code) ? s.code : 'autre'}`);
     default: return tr(`rx.e.${['vinted', 'vestiaire', 'sansId', 'lbcAbsente', 'lbcRetard', 'ebayHors'].includes(s.code) ? s.code : 'autre'}`);
   }
 }
 
-function Geste({ s, art, onGeste, onMarquer, occupe }) {
+// 4 déc. (ext. 5.525) : « Supprimer de Vestiaire » — le panneau de l'extension sur CETTE annonce (SA confirmation « sans
+// retour » là-bas). Tant que le geste n'est pas APPRIS de sa suppression à la main (`vcAppris` ≠ true), le bouton est
+// éteint et dit le geste à faire UNE fois. Jamais dans « Tout retirer ».
+function SupprimerVc({ s, vcAppris, occupe }) {
+  if (vcAppris !== true) {
+    return (<span className="rx-vc" data-rx-vc-pas-appris={vcAppris === false ? 'non' : 'pas-su'}>
+      <button type="button" className="sb-touche rx-geste" aria-disabled="true" disabled title={tr('rlv.vc.pasApprisLong')}>{tr('rlv.vc.supprimer')}</button>
+      <small className="rx-note" data-rx-vc-raison="">{tr(vcAppris === false ? 'rlv.vc.pasAppris' : 'rlv.vc.pasSu')}</small>
+    </span>);
+  }
+  if (occupe) return <button type="button" className="sb-touche rx-geste" disabled>{tr('rlv.vc.supprimer')}</button>;
+  return <BoutonExtension action="supprimer" site="vestiaire" compte={s.compte || '*'} ids={[String(s.id)]} className="sb-touche rx-geste" libelle={tr('rlv.vc.supprimer')} attrs={{ 'data-rx-vc': s.cle }}/>;
+}
+
+function Geste({ s, art, onGeste, onMarquer, occupe, vcAppris }) {
   const lien = s.lien || LIEN_SITE[s.plateforme] || null;
   const ouvrir = lien ? (
     <a className="sb-lien rx-lien" href={lien} target="_blank" rel="noopener noreferrer" data-rx-ouvrir={s.cle}>
@@ -62,6 +79,7 @@ function Geste({ s, art, onGeste, onMarquer, occupe }) {
   }
   if (s.etat === 'main') {
     return (<>
+      {s.geste === 'vc' ? <SupprimerVc s={s} vcAppris={vcAppris} occupe={occupe}/> : null}
       {ouvrir}
       <button type="button" className="sb-touche rx-geste" data-rx-marquer={s.cle} disabled={occupe} onClick={() => onMarquer && onMarquer(s, art)}>{tr('rx.g.cestRetire')}</button>
     </>);
@@ -70,7 +88,7 @@ function Geste({ s, art, onGeste, onMarquer, occupe }) {
   return null;
 }
 
-export default function ARetirerAilleurs({ liste, onGeste, onMarquer, onToutRetirer, serie = null, onArreter = null, PhotoVinted = null, numero = null, ambigus = 0, manques = [] }) {
+export default function ARetirerAilleurs({ liste, onGeste, onMarquer, onToutRetirer, serie = null, onArreter = null, PhotoVinted = null, numero = null, ambigus = 0, manques = [], vcAppris = null }) {
   useLangue();
   if (!liste || !liste.articles || !liste.articles.length) return null;
   const enSerie = !!(serie && serie.total);
@@ -114,7 +132,7 @@ export default function ARetirerAilleurs({ liste, onGeste, onMarquer, onToutReti
                   <small data-rx-phrase="">{s.etat === 'retire' || s.etat === 'note' ? <span className="rx-ok" aria-hidden="true">✓ </span> : (s.etat === 'refuse' || s.etat === 'onglet' || s.etat === 'incertain') ? <span className="rx-point" aria-hidden="true"/> : null}{texteSite(s)}</small>
                   {s.dementieLe ? <small className="rx-dementie" data-rx-dementie="">{tr('rx.e.dementie', { date: jour(s.dementieLe) })}</small> : null}
                 </span>
-                <span className="rx-gestes"><Geste s={s} art={art} onGeste={onGeste} onMarquer={onMarquer} occupe={occupe}/></span>
+                <span className="rx-gestes"><Geste s={s} art={art} onGeste={onGeste} onMarquer={onMarquer} occupe={occupe} vcAppris={vcAppris}/></span>
               </li>
             ))}
           </ul>
