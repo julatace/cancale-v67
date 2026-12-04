@@ -31,7 +31,7 @@ const PROFONDEUR = AUTOTEST ? 0 : Number(process.env.PROFONDEUR || 2);
 const MAX_ETATS = Number(process.env.MAX_ETATS || 120);
 // Les pages servies telles quelles (hors app) : chacune est une racine. L'app sans session (« / ») mène au reste
 // (connexion, inscription, mot de passe oublié) par ses propres boutons.
-const PAGES_DEFAUT = ['/', '/legal/cgu.html', '/legal/cgv.html', '/legal/confidentialite.html', '/legal/cookies.html', '/legal/mentions-legales.html', '/legal/retractation.html', '/legal/extension.html', '/aide', '/etat', '/confiance.html', '/recuperation.html'];
+const PAGES_DEFAUT = ['/', '/?connexion', '/?inscription', '/legal/cgu.html', '/legal/cgv.html', '/legal/confidentialite.html', '/legal/cookies.html', '/legal/mentions-legales.html', '/legal/retractation.html', '/legal/extension.html', '/aide', '/etat', '/confiance.html', '/recuperation.html'];
 const PAGES = AUTOTEST ? ['/legal/cgu.html'] : process.env.PAGES ? String(process.env.PAGES).split(',').map((x) => x.trim()).filter(Boolean) : PAGES_DEFAUT;
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.mp4': 'video/mp4', '.vtt': 'text/vtt', '.ico': 'image/x-icon', '.wasm': 'application/wasm', '.txt': 'text/plain', '.zip': 'application/zip', '.xpi': 'application/zip', '.sql': 'text/plain', '.gs': 'text/plain', '.pdf': 'application/pdf' };
@@ -99,6 +99,8 @@ const DANS_LA_PAGE = () => {
   C.viser = (s) => { document.querySelectorAll('[data-cbp]').forEach((x) => x.removeAttribute('data-cbp')); const t = tous().find(([, k]) => k === s); if (!t) return null; const e = t[0]; e.setAttribute('data-cbp', '1');
     try { e.scrollIntoView({ block: 'center', inline: 'center' }); } catch (_) {}
     let b = e.getBoundingClientRect();
+    // Un lien qui passe à la ligne : son centre tombe ENTRE ses deux morceaux ; on vise le plus grand morceau.
+    if (e.tagName === 'A') { const rs = [...e.getClientRects()].filter((r) => r.width > 0); if (rs.length > 1) b = rs.reduce((m, r) => (r.width > m.width ? r : m)); }
     const cache = /^(checkbox|radio|file)$/.test((e.getAttribute('type') || '').toLowerCase());
     const habit = cache ? (e.closest('label') || (e.labels && e.labels[0]) || e.parentElement) : null;
     if (habit && (b.width < 24 || getComputedStyle(e).opacity === '0')) b = habit.getBoundingClientRect();
@@ -114,7 +116,9 @@ const DANS_LA_PAGE = () => {
     C.mo = new MutationObserver((rs) => { for (const r of rs) { const t = r.target.nodeType === 1 ? r.target : r.target.parentElement; if (!t || t.closest('head')) continue; if (r.type === 'attributes' && (/^data-cbp/.test(r.attributeName) || (t === cible && /^(class|style)$/.test(r.attributeName)))) continue; C.n++; } });
     C.mo.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true }); };
   C.etat = () => { const a = document.activeElement; const c = document.querySelector('[data-cbp]'); return { url: location.pathname + location.search + location.hash, mut: C.n, evts: C.evts.slice(), focus: a && a !== document.body && !a.hasAttribute('data-cbp') ? a.tagName + ':' + (a.getAttribute('aria-label') || a.name || a.id || '') : '', defile: Math.round(scrollY), titre: document.title, val: c && 'value' in c ? String(c.value) : '', coche: c ? !!c.checked : false, deborde: document.documentElement.scrollWidth > innerWidth + 2 }; };
-  C.cle = () => { const h = [...document.querySelectorAll('h1,h2,[role=dialog] [role=heading]')].find(visible); return location.pathname + location.search + ' | ' + (h ? h.textContent.replace(/\s+/g, ' ').trim().replace(/\d+/g, '#').slice(0, 50) : '') + ' | ' + document.querySelectorAll('[role=dialog],[aria-modal=true]').length; };
+  // La clé d'un état : l'adresse, le titre visible (celui d'une feuille d'abord), et les champs visibles (connexion,
+  // inscription, mot de passe oublié se distinguent par leurs champs, pas toujours par leur adresse).
+  C.cle = () => { const dlg = [...document.querySelectorAll('[role=dialog],[aria-modal=true]')].filter(visible); const r = dlg[dlg.length - 1] || document; const h = [...r.querySelectorAll('h1,h2,[role=heading]')].find(visible); const ch = [...document.querySelectorAll('input:not([type=hidden]),textarea')].filter(visible).map((i) => i.type || 'text').join(','); return location.pathname + location.search + ' | ' + (h ? h.textContent.replace(/\s+/g, ' ').trim().replace(/\d+/g, '#').slice(0, 50) : '') + ' | ' + dlg.length + (ch ? ' | ' + ch : ''); };
 };
 
 const VUE = { tel: { width: 390, height: 844, mobile: true }, ordi: { width: 1512, height: 900, mobile: false } };
@@ -204,7 +208,9 @@ const ERREUR_BRUIT = /Failed to load resource: net::ERR_FAILED|ERR_INTERNET_DISC
         J.erreurs = []; J.evtPage = 0; J.telech = 0; J.dialogue = ''; const r0 = J.reqs;
         const avant = await P(() => window.__cbp.etat());
         await P(() => window.__cbp.armer());
-        await toucher(v.x, v.y);
+        if (o.tag === 'SELECT') {   // une liste native : on CHOISIT une autre option (le toucher seul ouvre la liste du système)
+          await pg.evaluate(() => { const e = document.querySelector('[data-cbp]'); const i = [...e.options].findIndex((x, k) => k !== e.selectedIndex && !x.disabled); if (i >= 0) { e.selectedIndex = i; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); } }).catch(() => {});
+        } else await toucher(v.x, v.y);
         if (v.champ && /^(text|email|password|search|tel|url|)$/.test(o.type)) await pg.keyboard.type('Bonjour 👟', { delay: 5 }).catch(() => {});
         await pg.waitForTimeout(900);
         const apres = (await P(() => window.__cbp.etat())) || { url: '(page quittée)', mut: 1, evts: [] };
@@ -223,7 +229,7 @@ const ERREUR_BRUIT = /Failed to load resource: net::ERR_FAILED|ERR_INTERNET_DISC
     }
     await ctx.close();
   }
-  await nav.close(); srv.close();
+  await nav.close().catch(() => {}); srv.close();
   fs.writeFileSync(path.join(SORTIE, 'chaque-bouton-public.json'), JSON.stringify({ defauts, verts: verts.length }, null, 1));
   if (AUTOTEST) {
     let ko = 0;
@@ -239,4 +245,5 @@ const ERREUR_BRUIT = /Failed to load resource: net::ERR_FAILED|ERR_INTERNET_DISC
   console.log(`\nchaque-bouton-public : ${verts.length} éléments vérifiés, ${defauts.length} défaut(s)`);
   for (const d of defauts) console.log(`  ❌ [${d.vue}] ${d.ou} — « ${d.lib} » ${d.type}${d.detail ? ' : ' + d.detail : ''}${d.capture ? ' (' + d.capture + ')' : ''}`);
   process.exit(defauts.length ? 1 : 0);
-})();
+})().catch((e) => { console.error('❌ le robot a levé : ' + (e && e.stack || e)); process.exit(1); });
+process.on('unhandledRejection', () => {});

@@ -397,3 +397,9 @@
   .av .av-tg{padding:24px 20px;border-radius:26px}
   .av .av-faq-texte{padding:26px 22px;border-radius:26px}
 }
+/* (4 déc., A4 audit-site-4, robot chaque-bouton-public) Au doigt, les liens seuls des questions et du pied des prix
+   (« La politique de confidentialité », « l’état du service », « Tout le détail des tarifs ») faisaient 17 à 19 px de haut :
+   la zone de toucher passe à 44 px, le texte ne bouge pas (marge négative), le lien passe au-dessus de ses voisins. */
+@media (pointer:coarse){
+  .av-faq-texte a,.av-prix-pied .petit a{display:inline-block;position:relative;padding:13px 0;margin:-13px 0}
+}
