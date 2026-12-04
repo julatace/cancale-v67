@@ -104,7 +104,7 @@ export default {
   "nn.carte.voir": "Ver",
   "nn.carte.masquer": "Plegar",
   "vt.tous": "todas: {etat}",
-  "vt.limitesAVerifier": {"one": "{n} fecha límite por verificar", "other": "{n} fechas límite por verificar"},
+  "vt.limitesAVerifier": {"one": "{n} fecha límite por leer", "other": "{n} fechas límite por leer"},
   "vt.plusPrix": "+ precio",
   "pil.t.prixManquants": "faltan precios de compra",
   "pm.titre": "Monedero de Vinted",

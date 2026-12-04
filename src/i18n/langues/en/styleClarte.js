@@ -104,7 +104,7 @@ export default {
   "nn.carte.voir": "See",
   "nn.carte.masquer": "Collapse",
   "vt.tous": "all: {etat}",
-  "vt.limitesAVerifier": {"one": "{n} deadline to check", "other": "{n} deadlines to check"},
+  "vt.limitesAVerifier": {"one": "{n} deadline to read", "other": "{n} deadlines to read"},
   "vt.plusPrix": "+ price",
   "pil.t.prixManquants": "purchase prices missing",
   "pm.titre": "Vinted wallet",

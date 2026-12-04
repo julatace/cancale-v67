@@ -104,7 +104,7 @@ export default {
   "nn.carte.voir": "Vedi",
   "nn.carte.masquer": "Chiudi",
   "vt.tous": "tutte: {etat}",
-  "vt.limitesAVerifier": {"one": "{n} scadenza da verificare", "other": "{n} scadenze da verificare"},
+  "vt.limitesAVerifier": {"one": "{n} scadenza da leggere", "other": "{n} scadenze da leggere"},
   "vt.plusPrix": "+ prezzo",
   "pil.t.prixManquants": "prezzi d’acquisto mancanti",
   "pm.titre": "Portafoglio Vinted",

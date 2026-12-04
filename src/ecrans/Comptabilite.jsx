@@ -5727,7 +5727,10 @@ function FriseJournee({ liveStats, photosEntre = null, onVentes = null, onSemain
       <div className="vrm-jv2-periode" key={semaine ? 'sem' : jSel.iso} data-jv2-panneau="" {...(semaine ? { 'data-journal-semaine': S.lundi } : {})}>
         <div className="vrm-jv2-quand">
           <span className="vrm-fu-surtitre vrm-jv2-nom" data-jv2-nom="">{nom}</span>
-          <button type="button" className="vrm-jv2-sem" aria-pressed={semaine} data-jv2-semaine={S.lundi} onClick={() => setChoix(semaine ? null : 'sem')}>{semaine ? tr('journee.revenirJours') : S.titre}</button>
+          {/* (4 déc., Julien : « vendredi 4 décembre » en haut, « Semaine du 23 nov. » sous la frise : « tu te contredis ») Le bouton
+              ouvre la semaine PASSÉE (le bilan, `semainePassee`) ; la frise, elle, montre les 7 derniers jours. Quand le lundi de cette
+              semaine n'est pas dans la frise, il le DIT : « Semaine dernière » (la date reste dans l'infobulle). Banc journee-contradictions J1. */}
+          <button type="button" className="vrm-jv2-sem" aria-pressed={semaine} data-jv2-semaine={S.lundi} title={S.titre} onClick={() => setChoix(semaine ? null : 'sem')}>{semaine ? tr('journee.revenirJours') : (S.lundi && jours[0] && S.lundi < jours[0].iso ? tr('journee.semaineDerniere') : S.titre)}</button>
           {/* (10 nov., lot BC) L'écran « Ma semaine » (le bilan de la semaine en cours). */}
           {onSemaine ? <button type="button" className="vrm-jv2-sem vrm-jv2-ma-semaine" data-ouvre-ma-semaine="" onClick={onSemaine}>{tr('ecran.semaine')} <span aria-hidden="true">›</span></button> : null}
         </div>
@@ -23328,7 +23331,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {
           // Un retard LU (email du bordereau) passe devant une date seulement
           // estimée et dépassée — la première est sûre, la seconde à vérifier.
-          const presses = toShip.filter(t => t.at != null && (t.depasse || t.daysLeft <= 1)).sort((a,b) => (b.retard?1:0) - (a.retard?1:0) || a.at - b.at);
+          // (4 déc., Julien : « 27 colis pressés · Date limite inconnue » — « tu te contredis ») « PRESSÉ » SEULEMENT POUR UNE DATE
+          // LIMITE LUE (e-mail du bordereau) : vente + 7 j n'est qu'une estimation (§5), elle ne fait ni retard ni urgence ; ces colis
+          // sont « à envoyer » avec « date limite à lire » (Ventes dit leur nombre, une fois). Banc journee-contradictions J2.
+          const presses = toShip.filter(t => t.at != null && t.limite !== 'estimee' && (t.depasse || t.daysLeft <= 1)).sort((a,b) => (b.retard?1:0) - (a.retard?1:0) || a.at - b.at);
           if (presses.length) {
             const p = presses[0], o = p.o || {};
             const e = effEntry(o); const num = e && e.numero ? `N°${e.numero} · ` : '';
@@ -24969,12 +24975,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           try {
             const tailleDe = (titre) => { const m = /\b(?:taille|T\.?)\s*(\d{2}(?:[.,]5)?)\s*$/i.exec(String(titre || '')); return m ? m[1] : ''; };
             const l = toShip.map((t) => { const o = t.o || {}; const tx = String(o.transaction_id || ''); const b = tx ? bordsParTxn[tx] : null; const en = effEntry(o);
-              return { cle: 'v:' + tx, num: (b ? numForBord(b) : '') || (en && en.numero) || '', titre: o.title || '', photo: orderPhoto(o), tr: transporteurVente(b, tx).nom || '', e: echeanceJ(t), j: t.daysLeft,
+              return { cle: 'v:' + tx, num: (b ? numForBord(b) : '') || (en && en.numero) || '', titre: o.title || '', photo: orderPhoto(o), tr: transporteurVente(b, tx).nom || '', e: echeanceJ(t), j: t.daysLeft, lue: t.at != null && t.limite !== 'estimee',
                 site: 'vinted', compte: o._acc ? accNameOf(o._acc) : '', prix: (() => { const v = o.price && typeof o.price === 'object' ? o.price.amount : o.price; const n = Number(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) && n > 0 && !(o.price && o.price.currency_code && o.price.currency_code !== 'EUR') ? montant(n) : ''; })(), taille: tailleDe(o.title), idAnnonce: (() => { try { return identiteAnnonce(o) || ''; } catch (_) { return ''; } })() }; })
               .concat(((colisEb && colisEb.aPoster) || []).map((x) => ({ cle: 'e:' + x.compte + ':' + x.orderId, num: x.ordre ? (numLigneEbay(x.ordre, (x.ordre.lineItems || [])[0]) || '') : '', titre: x.titre || '', photo: x.ordre ? photoCommande(x.ordre) : null, tr: 'eBay', e: Number.isFinite(x.jours) ? echeanceJ({ daysLeft: x.jours }) : { txt: '', ambre: false }, j: Number.isFinite(x.jours) ? x.jours : null, site: 'ebay', compte: x.compte || '', prix: '', taille: '', idAnnonce: '' })))
               .concat((colisAutres.leboncoin || []).map((x) => ({ cle: 'l:' + x.txId, num: '', titre: x.titre || '', photo: null, tr: 'Leboncoin', e: { txt: '', ambre: false }, j: null, site: 'leboncoin', compte: '', prix: '', taille: '', idAnnonce: '' })))
               .concat((colisAutres.vestiaire || []).map((x) => ({ cle: 'vc:' + x.id, num: x.num || '', titre: tr('journee.venteVestiaire'), photo: x.photo || null, tr: 'Vestiaire', e: Number.isFinite(x.jours) ? echeanceJ({ daysLeft: x.jours }) : { txt: '', ambre: false }, j: Number.isFinite(x.jours) ? x.jours : null, site: 'vestiaire', compte: '', prix: '', taille: '', idAnnonce: '' })));
-            return l.sort((a, b) => (a.j == null ? 9999 : a.j) - (b.j == null ? 9999 : b.j));
+            // (4 déc., Julien : « dont 2 demain » et « Le premier : date limite à lire » — « tu te contredis ») LE PLUS PRESSÉ est un
+            // colis dont la date limite est LUE : une estimation dépassée (vente + 7 j, §5) n'a ni rang ni urgence, elle vient après.
+            return l.sort((a, b) => ((b.lue ? 1 : 0) - (a.lue ? 1 : 0)) || ((a.j == null ? 9999 : a.j) - (b.j == null ? 9999 : b.j)));
           } catch (_) { return []; }
         })();
         // (15 nov.) « LA PAIRE À SORTIR EN PREMIER » : seulement pour qui range dans le Stock (au moins un meuble) — sans

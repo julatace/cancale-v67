@@ -199,4 +199,12 @@
   html:not([data-theme="dark"]) .vrm-seg .vrm-seg-btn[aria-current], html:not([data-theme="dark"]) .vrm-seg .vrm-seg-btn[aria-pressed="true"] { background: #FFFFFF !important; }
   /* un LIEN n'est jamais vert (le vert ne dit que l'argent) : « Ventes › » d'Aujourd'hui à l'encre */
   .sb-lien, .sj-lien-tuile { color: var(--n-encre) !important; }
+  /* (4 déc., Julien : la pile de photos chevauchait la frise) au téléphone la pile reste dans sa case (photos 56 px) */
+  @media (max-width: 600px) {
+    .vrm-jv2-argent .vrm-pile-v { width: 56px !important; height: 56px !important; }
+    .vrm-jv2-argent .vrm-jv2-corps { margin-bottom: 8px !important; }
+  }
+  /* la barre du jour choisi : l'encre (le chiffre est déjà dit au-dessus ; le vert ne dit pas « choisi ») */
+  .vrm-jv2-barre { background-color: var(--n-graphe-barre) !important; }
+  [data-choisi] .vrm-jv2-barre { background-color: var(--n-encre) !important; }
 }

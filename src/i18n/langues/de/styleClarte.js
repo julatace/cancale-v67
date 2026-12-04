@@ -104,7 +104,7 @@ export default {
   "nn.carte.voir": "Ansehen",
   "nn.carte.masquer": "Einklappen",
   "vt.tous": "alle: {etat}",
-  "vt.limitesAVerifier": {"one": "{n} Frist zu prüfen", "other": "{n} Fristen zu prüfen"},
+  "vt.limitesAVerifier": {"one": "{n} Frist noch zu lesen", "other": "{n} Fristen noch zu lesen"},
   "vt.plusPrix": "+ Preis",
   "pil.t.prixManquants": "Einkaufspreise fehlen",
   "pm.titre": "Vinted-Geldbörse",
