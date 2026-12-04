@@ -31,14 +31,27 @@ function base(cas) {
     if (k < garder) { r.data.lieu = LIEU; if (cas === 'depasse' && k === 1) r.data.limite = new Date(Date.now() - 2 * 86400000).toISOString(); k++; }
     else { r.data.status = 'delivered'; r.data.statusLabel = 'Livré / retiré'; r.data.subject = r.data.subject.replace('est disponible', 'a été retiré'); }
   }
+  if (cas === 'sites') {
+    // (4 déc. soir, A2 — règle 11) Deux achats Leboncoin INVENTÉS (forme rangée par l'extension : `lbc_ventes.data.ventes`, objet
+    // indexé, `isSeller: false` = un achat) : un expédié (« en route »), un finalisé. Le premier porte le MÊME titre qu'un achat
+    // Vinted : il doit rester SA tuile (identité = n° de transaction Leboncoin), jamais fondue avec l'autre.
+    const vt = (b.rows.find((r) => /_orders_purchased$/.test(r.id)) || { data: { payload: { my_orders: [{ title: 'Adidas achat 1' }] } } }).data.payload.my_orders[0].title;
+    const d = (j) => new Date(Date.now() - j * 864e5).toISOString();
+    b.rows.push({ id: 'lbc_ventes', data: { ventes: {
+      'lbc-banc-1': { txId: 'lbc-banc-1', itemId: 910001, isSeller: false, title: vt, price: 4200, dateVente: d(2), stepStatus: 'shipped', stepLabel: 'Colis expédié', label: { trackingUrl: 'https://exemple.invalid/suivi/1' }, at: d(0) },
+      'lbc-banc-2': { txId: 'lbc-banc-2', itemId: 910002, isSeller: false, title: 'Veste en jean Leboncoin banc', price: 2500, dateVente: d(9), stepStatus: 'done', at: d(0) },
+    } } });
+    b.lbcTitreCommun = vt;
+  }
   return b;
 }
 (async () => {
   const { srv, ICI } = await B.serveur(); const nav = await B.navigateur();
   const J = B.journal('achats-vitrine');
-  for (const vue of ['tel-sombre', 'ordi-sombre']) for (const cas of ['aucun', 'un', 'plusieurs', 'depasse']) {
+  for (const vue of ['tel-sombre', 'ordi-sombre']) for (const cas of ['aucun', 'un', 'plusieurs', 'depasse', 'sites']) {
     const nom = `${vue} ${cas}`;
-    const { pg, ctx, J: Jp } = await B.ouvrir(nav, vue, base(cas));
+    const bb = base(cas); const titreCommun = bb.lbcTitreCommun || '';
+    const { pg, ctx, J: Jp } = await B.ouvrir(nav, vue, bb);
     try {
       await B.demarrer(pg, ICI, 'achats');
       const vu = await pg.waitForSelector('[data-av]', { timeout: 30000 }).then(() => true).catch(() => false);
@@ -67,7 +80,7 @@ function base(cas) {
       const nonVides = [['retirer', Number(m.retirer) || 0], ['route', m.route], ['relier', m.relier]].filter(([, n]) => n > 0);
       J.dit(nom, 'V2 une pastille par catégorie non vide, aucune si une seule', nonVides.length > 1 ? (m.past.length === nonVides.length && m.past.every((p) => p.n > 0)) : m.past.length === 0, JSON.stringify({ past: m.past, nonVides }));
       J.dit(nom, 'V3 « À retirer » = le nombre publié pour le widget (un seul nombre)', m.pub != null && Number(m.retirer) === m.pub, JSON.stringify({ vitrine: m.retirer, publie: m.pub }));
-      const attendu = { aucun: 0, un: 1, plusieurs: 3, depasse: 1 }[cas];
+      const attendu = { aucun: 0, un: 1, plusieurs: 3, depasse: 1, sites: 3 }[cas];
       J.dit(nom, `V3b ${attendu} colis à retirer`, Number(m.retirer) === attendu, m.retirer);
       J.dit(nom, `V4 ${attendu} rangée(s), une par colis compté, chacune son code et son QR`, m.rangees.length === (cas === 'depasse' ? 1 : attendu) && m.rangees.every((x) => /\d{4,}/.test(x.code) && x.qr), JSON.stringify(m.rangees));
       J.dit(nom, 'V4g chaque rangée a « Retiré » (≥ 44 px), le geste du comptoir', m.rangees.every((x) => x.retire >= 44), JSON.stringify(m.rangees.map((x) => x.retire)));
@@ -107,6 +120,38 @@ function base(cas) {
             memeLigne: !!(r1 && bts.every((b) => { const r = b.getBoundingClientRect(); return r.top < r1.bottom && r.bottom > r1.top; })),
             deborde: rh ? bts.filter((b) => b.getBoundingClientRect().right > rh.right + 1 || b.getBoundingClientRect().right > window.innerWidth).length : -1 }; });
         J.dit(nom, 'V9 à l’ordinateur, Calculette et Relier sont dans la tête (à droite du titre, même ligne), rien ne déborde', tete.dansPlace && tete.n >= 2 && tete.memeLigne && tete.deborde === 0, JSON.stringify(tete));
+      }
+      if (cas === 'sites') {
+        // La recherche trouve aussi par le NOM du site (les tuiles anciennes sont au-delà de la première page).
+        await pg.locator('[data-av-cherche]').first().fill('leboncoin');
+        await pg.waitForFunction(() => document.querySelectorAll('[data-av-tuile-site="leboncoin"]').length >= 2, null, { timeout: 20000 }).catch(() => {});
+        const st = await pg.evaluate(() => { const g = [...document.querySelectorAll('[data-av-grille] > li')];
+          const lbc = g.filter((li) => li.getAttribute('data-av-tuile-site') === 'leboncoin');
+          return { lbc: lbc.map((li) => ({ cle: li.getAttribute('data-av-tuile'), cat: li.getAttribute('data-av-cat'), marque: (li.querySelector('[data-av-site]') || {}).textContent || '', lien: (li.querySelector('a') || {}).href || '', role: li.firstElementChild && li.firstElementChild.tagName })),
+            marquesVinted: g.filter((li) => li.getAttribute('data-av-tuile-site') === 'vinted' && li.querySelector('[data-av-site="vinted"]')).length,
+            memeGrille: lbc.length > 0 && lbc.every((li) => li.parentElement === g[0].parentElement),
+            listeLbc: [...document.querySelectorAll('[data-lbc-achat]')].filter((x) => x.getClientRects().length).length,
+            route: Number(document.querySelector('[data-av]').getAttribute('data-av-route')) }; });
+        J.dit(nom, 'V10 les achats Leboncoin sont des tuiles de la MÊME grille, chacune SA clé (n° de transaction), marque « Leboncoin »', st.memeGrille && st.lbc.length === 2 && st.lbc.every((x) => /^leboncoin:lbc-banc-[12]$/.test(x.cle) && /Leboncoin/i.test(x.marque)), JSON.stringify(st.lbc));
+        // Le titre COMMUN cherché : la tuile Vinted et la tuile Leboncoin, côte à côte, chacune SA clé et SA marque.
+        await pg.locator('[data-av-cherche]').first().fill(titreCommun);
+        await pg.waitForTimeout(400);
+        const mm = await pg.evaluate(() => [...document.querySelectorAll('[data-av-grille] > li')].map((li) => ({ site: li.getAttribute('data-av-tuile-site'), cle: li.getAttribute('data-av-tuile'), marque: !!li.querySelector('[data-av-site]') })));
+        J.dit(nom, 'V10b l’achat Leboncoin au même titre qu’un achat Vinted reste SA tuile (jamais fondu par ressemblance)', mm.some((x) => x.cle === 'leboncoin:lbc-banc-1') && mm.some((x) => x.site === 'vinted') && mm.every((x) => x.marque), JSON.stringify(mm.slice(0, 6)));
+        await pg.locator('[data-av-cherche]').first().fill('');
+        J.dit(nom, 'V10c l’expédié est « en route » (compté dans la pastille), son geste est SON lien de suivi ; le finalisé se lit sans faux bouton', (st.lbc.find((x) => x.cle === 'leboncoin:lbc-banc-1') || {}).cat === 'route' && /exemple\.invalid\/suivi\/1/.test((st.lbc.find((x) => x.cle === 'leboncoin:lbc-banc-1') || {}).lien) && (st.lbc.find((x) => x.cle === 'leboncoin:lbc-banc-2') || {}).role === 'DIV', JSON.stringify(st.lbc));
+        J.dit(nom, 'V10d la liste Leboncoin d’avant ne double pas les tuiles sous la vitrine', st.listeLbc === 0, String(st.listeLbc));
+        if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `achats-vitrine-${vue}-${cas}.png`) });
+        // Le filtre par site de l'onglet : « Leboncoin » ⇒ la vitrine reste, seulement les tuiles Leboncoin (avant : écran vide —
+        // le morceau Vinted, qui porte la vitrine, était caché). Puis « Toutes » à nouveau.
+        const puce = pg.locator('[data-fp="achats"] [data-fp-site="leboncoin"]').first();
+        if (await puce.count()) {
+          await puce.click(); await pg.waitForTimeout(600);
+          const f = await pg.evaluate(() => { const av = document.querySelector('[data-av]'); const g = [...document.querySelectorAll('[data-av-grille] > li')];
+            return { vitrine: !!(av && av.getClientRects().length), sites: [...new Set(g.map((li) => li.getAttribute('data-av-tuile-site')))], n: g.length, rangees: document.querySelectorAll('[data-av-rangee]').length }; });
+          J.dit(nom, 'V10e filtre « Leboncoin » : la vitrine reste, seulement les tuiles Leboncoin (rien de Vinted, ni colis à retirer Vinted)', f.vitrine && f.n === 2 && f.sites.length === 1 && f.sites[0] === 'leboncoin' && f.rangees === 0, JSON.stringify(f));
+          await pg.locator('[data-fp="achats"] [data-fp-site="toutes"]').first().click().catch(() => {}); await pg.waitForTimeout(400);
+        } else J.dit(nom, 'V10e le filtre par site est là (Toutes · Vinted · Leboncoin)', false, 'pas de puce Leboncoin');
       }
       J.dit(nom, 'V7 aucune clé de traduction brute à l’écran', !m.cleBrute, m.cleBrute);
       J.dit(nom, 'V7 aucune erreur JS', !Jp.erreurs.filter((e) => /pageerror/.test(e)).length, Jp.erreurs.slice(0, 2).join(' | '));
