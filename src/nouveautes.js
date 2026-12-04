@@ -39,6 +39,9 @@ export const NOUVEAUTES = Object.freeze([
   // (4 déc., lot audit-vitesse, docs/passation/2026-12-04-audit-vitesse.md) moins de lectures en double à chaque ouverture
   // (relais du téléphone, compteurs du parcours, lectures « neuves » simultanées) et −10 Ko au démarrage.
   { id: 'audit-vitesse', date: '2026-12-04', titre: 'Ouverture un peu plus légère', phrase: 'Moins de lectures en double, démarrage allégé.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (4 déc. soir, lot disposition) src/natif/premium-ecrans.css + finitions.css (couche vrm-net) : le gris d'Aujourd'hui sur tous les
+  // écrans (plus de noir pur), Messages en deux cartes nettes, tableau des ventes réaligné. Banc une-famille-fond, style-pistes.
+  { id: 'gris-partout-disposition', date: '2026-12-04', titre: 'Le même gris partout, Messages plus lisible', phrase: 'Conversations bien séparées, ventes datées « 29 nov. », menu entier.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (4 déc., audit-site-2) Achats en photos : le mois, les pastilles, les colis à retirer et leurs codes en haut.
   { id: 'achats-vitrine', date: '2026-12-04', titre: 'Achats en photos, codes de retrait en haut', phrase: 'Le mois, les colis à retirer, puis tes paires en grille.', titreArt: 'Achats en photos, codes de retrait en haut', phraseArt: 'Le mois, les colis à retirer, puis tes articles en grille.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (4 déc., chantier suivi-mr-acheteur) Mondial Relay se lit avec le code postal de l'ACHETEUR (e-mail de vente, sinon facture) :
@@ -95,6 +98,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'argent-questions', date: '2026-12-04', titre: 'Argent : une question par onglet', phrase: 'Vendu, gagné, à déclarer, à venir : un chiffre, un graphique.', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (4 déc., lot audit-premium v2) src/natif/premium-ecrans.css : Ventes, Achats, Argent, Messages et la fiche N° dans le style
   // approuvé pour Aujourd'hui — page noire la nuit, grandes cartes cerclées, rangées en pilules, gros chiffres. Rien d'autre ne change.
+  { id: 'offres-acceptees-seules', date: '2026-12-04', titre: 'Offres acceptées seules, site par site', phrase: 'Au-dessus de ton prix mini : Vinted, Leboncoin, Vestiaire, eBay.', tab: 'settings', pour: 'tous', mode: 'tous' },
   { id: 'premium-ecrans', date: '2026-12-04', titre: 'Ventes, Achats, Argent : plus soignés', phrase: 'Grandes cartes, rangées en pilules, chiffres plus lisibles.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (4 déc., lot bouton-plus) Julien choisit « A · Île du milieu » : le « + » du téléphone ouvre une île au-dessus de la barre
   // (Photos, Mes photos, Publier, Scanner, Relier, En attente) ; il devient « × ». À l'ordinateur, la feuille reste.

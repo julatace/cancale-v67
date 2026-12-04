@@ -8,6 +8,10 @@
    • une hiérarchie serrée : le grand titre, LE chiffre en gras et grand, le secondaire en gris calme ;
    • des espacements sur une grille de 4/8 ; chaque rangée d'une liste est sa propre pilule ; profondeur discrète ;
    • aucun bouton vert : le plein est perle (l'encre claire) ; le vert ne dit que l'argent gagné ; rouge = doublon de N°.
+   ⚠️⚠️ (4 déc. 2026, soir — Julien, capture à l'appui : « le style qu'il aime est celui d'AUJOURD'HUI », « soit noir soit gris, mais
+   pas les deux », « remets-le dans toute l'app ») LA NUIT DE CES ÉCRANS EST LE GRIS D'AUJOURD'HUI, plus le noir pur : page #22262B,
+   cartes #2E3339, carte-2 #383E45, filet #474E56 (les valeurs de jetons.css, nuit). Les FORMES de la passe restent. Banc :
+   scripts/bancs/une-famille-fond.cjs (rouge sur le noir d'avant).
    CE QUI NE CHANGE PAS : le contenu, les gestes, les textes (rien n'est ajouté ni retiré), les cibles de 44 px.
    Aujourd'hui et À retirer n'y sont PAS (la branche claude/style-ile les porte). Le jour (thème clair) garde ses couleurs :
    seules les formes (rayons, filets, espacements, typographie) le suivent.
@@ -67,6 +71,7 @@ html[data-theme="dark"] :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran
   background-color: #22262B;
   color-scheme: dark;
 }
+
 /* la barre d'onglets et le volet de détail de ces écrans : le même noir (la barre est la sœur suivante de l'écran) */
 html[data-theme="dark"] :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="achats"], .vrm-main[data-ecran="compta"], .vrm-main[data-ecran="argent"], .vrm-main[data-ecran="messages"]) ~ .n-onglets {
   --n-accent: var(--n-encre); --n-teinte: rgb(255 255 255 / .10);   /* l'onglet actif : neutre (le vert ne dit que l'argent gagné) */

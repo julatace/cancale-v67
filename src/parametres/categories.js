@@ -41,7 +41,7 @@ export const CATEGORIES = [
   { id: 'ventes', ic: 'truck', groupes: [
     { id: 'impression', titre: 'reglages.groupe.impression', items: ['imprimante'] },
     { id: 'colis', titre: 'parametres.g.colis', items: ['sms-colis', 'carte-merci'] },
-    { id: 'annonces', titre: 'reglages.groupe.annonces-reglages', items: ['modeles'] },
+    { id: 'annonces', titre: 'reglages.groupe.annonces-reglages', items: ['offres-auto-sites', 'modeles'] },
   ] },
   { id: 'stock', ic: 'tag', groupes: [
     // « Stock et rangement » : le titre d'avant, et le lien « Organisation » dessous (CLAUDE.md §3).
