@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.534.0';
+const CODE_VERSION = '5.544.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4718,7 +4718,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     //    `chrome.downloads` depuis le service worker — plus jamais par un clic simulé (`a.click()`) dans la page de Vinted.
     if (msg && msg.from === 'vrm-badge' && msg.action === 'telecharger') {
       const url = String(msg.url || ''), nom = String(msg.nom || '').replace(/[^\w.-]/g, '_').slice(0, 80);
-      // 5.534 (4 déc., A4) : un refus dit son code (le panneau ne dit « enregistré » qu'après un `ok` du téléchargement).
+      // 5.544 (4 déc., A4) : un refus dit son code (le panneau ne dit « enregistré » qu'après un `ok` du téléchargement).
       if (!/^data:application\/(?:pdf|json);base64,[A-Za-z0-9+/=]+$/.test(url) || url.length > 40e6 || !/^[\w-][\w.-]{0,79}\.(?:pdf|json)$/.test(nom)) { sendResponse({ ok: false, code: 'invalide' }); return true; }
       new Promise((fini) => { try { chrome.downloads.download({ url, filename: nom, saveAs: false, conflictAction: 'uniquify' }, (id) => { void chrome.runtime.lastError; fini(Number.isInteger(id) ? { ok: true } : { ok: false, code: 'telechargement' }); }); } catch (_) { fini({ ok: false, code: 'telechargement' }); } }).then(sendResponse);
       return true;

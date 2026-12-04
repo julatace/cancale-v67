@@ -4774,7 +4774,7 @@ function vrmVerifVisible(sel) {
   }
   // 5.450 (§3, audit-confiance-publique G5) : un fichier pour LUI se télécharge par le service worker (`chrome.downloads`,
   //    permission « downloads » déjà là) ; le contenu voyage en data: (le worker ne lit pas une adresse blob: de la page).
-  // 5.534 (4 déc., A4) : `fin(ok)` — vrai seulement quand le téléchargement est PARTI (le fond l'a dit) ; « pas su » = faux.
+  // 5.544 (4 déc., A4) : `fin(ok)` — vrai seulement quand le téléchargement est PARTI (le fond l'a dit) ; « pas su » = faux.
   function telechargerParExtension(blob, nom, fin) {
     const dire = (ok) => { if (typeof fin === 'function') { const f = fin; fin = null; try { f(!!ok); } catch (_) {} } };
     try {
@@ -6194,7 +6194,7 @@ function vrmVerifVisible(sel) {
       try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'sauvegardeReglages', quoi: 'exporter' }, (r) => { void chrome.runtime.lastError; srEnVol = false;
         if (r && r.ok && typeof r.texte === 'string') {
           // 5.450 : le fichier part par le service worker (`chrome.downloads`) — aucun lien ajouté à la page de Vinted, aucun clic simulé.
-          // 5.534 (4 déc., A4) : « sauvegardé » seulement quand le fichier est PARTI ; refusé ⇒ « Rien n'a changé » (avant : dit
+          // 5.544 (4 déc., A4) : « sauvegardé » seulement quand le fichier est PARTI ; refusé ⇒ « Rien n'a changé » (avant : dit
           // « sauvegardé » quoi qu'il arrive).
           srEnVol = true;
           try { telechargerParExtension(new Blob([r.texte], { type: 'application/json' }), r.nom || 'vrm-reglages.json', (ok) => {
