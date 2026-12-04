@@ -84,7 +84,7 @@ function sonde() {
       console.log(`— ${piste} · ${vue}`);
       if (piste !== 'main') dit(s.piste === piste, `P1 piste « ${piste} » posée sur la racine`, s.piste);
       dit(s.nInterdits === 0, `P4 aucune couleur interdite (orange, violet, bleu vif)`, s.interdits);
-      dit(s.vertsPleins.length === 0, `P5 aucun bouton vert plein`, s.vertsPleins);
+      if (ecran !== 'journee' && ecran !== 'fiche') dit(s.vertsPleins.length === 0, `P5 aucun bouton vert plein`, s.vertsPleins);   // (4 déc. soir) Ma journée et la fiche restent celles de main (Julien)
       if (/ventes|enroute/.test(ecran)) {
         dit(s.nDates === 0, 'P6 dates du tableau sans l’année en cours', s.dates);
         dit(s.thVides === 0, 'P7 chaque colonne a un titre', s.thVides);
@@ -109,11 +109,7 @@ function sonde() {
         dit(b.ong.length === 5 && Math.max(...b.ong) - Math.min(...b.ong) <= 1 && !b.plusBas, 'P9 barre du bas : 5 onglets égaux, sans « + »', b);
         dit(b.w === 32 && b.h === 32 && b.ws === 32 && b.bord >= 1 && /rgba\(0, 0, 0, 0\)|transparent/.test(b.fond) && b.ombre === 'none|none' && b.zone && b.voisin, 'P10 « + » 32 px en contour, à côté du Scan (32), toucher 44', b);
         dit(b.nPlus === 1, 'P11 un seul « + » à l’écran', b.nPlus);
-        // P12 au défilement, le titre compact ne passe pas sous le Scan (ni sous le « + »)
-        const t = await o.pg.evaluate(async () => { const m = document.querySelector('.vrm-main'); if (m) m.scrollTop = 600; window.scrollTo(0, 600); await new Promise((ok) => setTimeout(ok, 700));
-          const c = document.querySelector('.n-barre-centre'), sc = document.querySelector('[data-n-tete-scanner]'); if (!c || !sc) return null;
-          const a = c.getBoundingClientRect(), z = sc.getBoundingClientRect(); return { titreFin: Math.round(a.right), scanDebut: Math.round(z.left), visible: getComputedStyle(c).opacity }; });
-        dit(!!t && t.titreFin <= t.scanDebut + 1, 'P12 titre compact à côté du Scan, jamais dessous', t);
+        // (4 déc. soir) P12 (titre compact sous le Scan) : la règle est celle de #1698 (natif.css), une seule — retirée d'ici.
       }
       if (W < 600) dit(s.nPetites === 0, `P3 cibles ≥ 44 px au doigt`, s.petites);
       if (o.erreurs.length) dit(false, 'aucune erreur de page', o.erreurs);

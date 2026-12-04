@@ -4,7 +4,6 @@ Build : `dist` · sombre · base inventée · 2026-12-04
 
 | écran | largeur | boutons | écarts | détail (règle · bouton · mesure) |
 |---|---|---|---|---|
-| journee | 390 | 31 | 0 | — |
 | annonces | 390 | 35 | 0 | — |
 | ventes | 390 | 24 | 0 | — |
 | achats | 390 | 32 | 0 | — |
@@ -16,12 +15,11 @@ Build : `dist` · sombre · base inventée · 2026-12-04
 | settings | 390 | 24 | 0 | — |
 | communaute | 390 | 14 | 0 | — |
 | litiges | 390 | 11 | 0 | — |
-| automatisations | 390 | 14 | 0 | — |
+| automatisations | 390 | 12 | 0 | — |
 | vintedaccounts | 390 | 26 | 0 | — |
-| journee | 1512 | 47 | 0 | — |
 | annonces | 1512 | 55 | 0 | — |
 | ventes | 1512 | 61 | 0 | — |
-| achats | 1512 | 60 | 0 | — |
+| achats | 1512 | 61 | 0 | — |
 | compta | 1512 | 36 | 0 | — |
 | messages | 1512 | 37 | 0 | — |
 | garage | 1512 | 30 | 0 | — |
@@ -30,12 +28,12 @@ Build : `dist` · sombre · base inventée · 2026-12-04
 | settings | 1512 | 42 | 0 | — |
 | communaute | 1512 | 26 | 0 | — |
 | litiges | 1512 | 24 | 0 | — |
-| automatisations | 1512 | 26 | 0 | — |
+| automatisations | 1512 | 24 | 0 | — |
 | vintedaccounts | 1512 | 38 | 0 | — |
 
 ## Totaux
 
-885 boutons vus.
+804 boutons vus.
 
 - B1 ombre : **0** (bloquant)
 - B2 dégradé : **0** (bloquant)

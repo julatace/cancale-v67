@@ -1,7 +1,8 @@
 require('./_porte-banc.cjs');
 // ════════════════════════════════════════════════════════════════════════════
 //  BOUTONS « NET ET PLAT » + INVENTAIRE (4 déc. 2026, choix de Julien) — chaque bouton de chaque écran monté, 390 tactile et
-//  1512, sombre, base INVENTÉE (design-passe). Règles (finitions.css, couche vrm-net) :
+//  1512, sombre, base INVENTÉE (design-passe). Hors Ma journée et hors fenêtres par-dessus (feuilles, confirmations, fiche) :
+//  Julien — « ne modifie pas ma journée », « les pop-up, ils sont très bien » (banc journee-intacte). Règles (finitions.css, couche vrm-net) :
 //    B1 aucune ombre (box-shadow) sur un bouton ;  B2 aucun dégradé ;
 //    B3 coins ≤ 12 px (8 attendu ; 9 pour Scan/+ ; un rond seulement pour un avatar) ;
 //    B4 au doigt (390) : 44 px de haut, 36 dans une rangée de liste ;
@@ -15,7 +16,7 @@ const path = require('path'), fs = require('fs');
 const P = require('./design-passe.cjs');
 const { ouvrir, base, pret, srv, PORT, chromium } = P;
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
-const TABS = liste('ECRANS', 'journee,annonces,ventes,achats,compta,messages,garage,cat_bord,emails,settings,communaute,litiges,automatisations,vintedaccounts');
+const TABS = liste('ECRANS', 'annonces,ventes,achats,compta,messages,garage,cat_bord,emails,settings,communaute,litiges,automatisations,vintedaccounts');
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const STRICT = new Set(liste('STRICT', 'B1,B2,B5,B6,B7'));
 const REGLES = { B1: 'ombre', B2: 'dégradé', B3: 'coins > 12', B4: 'trop petit au doigt', B5: 'sans nom', B6: 'fond vert ou rouge', B7: 'plus d’un principal', B8: 'libellé rogné' };
@@ -30,6 +31,7 @@ function inventaire(tactile) {
   for (const e of document.querySelectorAll('button, [role="button"], a.n-bouton, a.sb-touche, a.sb-btn-plein')) {
     if (!vis(e)) continue;
     if (e.closest('.n-vignette, .vrm-av, [data-n-avatar], .n-feuille-poignee')) continue;
+    if (e.closest('[role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, [data-fiche-paire]')) continue;
     const cs = getComputedStyle(e), r = e.getBoundingClientRect();
     const ecarts = [];
     if (cs.boxShadow && cs.boxShadow !== 'none') ecarts.push('B1');

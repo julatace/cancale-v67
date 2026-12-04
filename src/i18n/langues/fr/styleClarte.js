@@ -104,7 +104,7 @@ export default {
   "nn.carte.voir": "Voir",
   "nn.carte.masquer": "Replier",
   "vt.tous": "toutes : {etat}",
-  "vt.limitesAVerifier": {"one": "{n} date limite à lire", "other": "{n} dates limites à lire"},
+  "vt.limitesAVerifier": {"one": "{n} date limite à vérifier", "other": "{n} dates limites à vérifier"},
   "vt.plusPrix": "+ prix",
   "pil.t.prixManquants": "prix d’achat manquants",
   "pm.titre": "Porte-monnaie Vinted",

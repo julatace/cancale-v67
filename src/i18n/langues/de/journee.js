@@ -36,7 +36,6 @@ export default {
   "journee.su": "{l}: unbekannt — {sous}",
   "journee.septDerniersJours": "Die letzten sieben Tage",
   "journee.revenirJours": "Zurück zu den Tagen",
-  "journee.semaineDerniere": "Letzte Woche",
   "journee.rienVendu": "Nichts verkauft",
   "journee.moins": "mindestens",
   "journee.argentVerseSites": "Das an diesem Tag ausgezahlte Geld (Auszahlungsdatum)",
