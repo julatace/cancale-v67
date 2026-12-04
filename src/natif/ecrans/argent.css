@@ -175,14 +175,14 @@
 /* ── (4 déc., F9 argent-visuel) UN ONGLET = UNE QUESTION : le segmenté des quatre questions, puis UNE colonne (téléphone)
    ou deux (ordinateur : le grand chiffre et son graphique à gauche, le reste à droite). ── */
 @layer vrm-natif {
-  .n-arg-q.n-arg-mois { display: flex; flex-direction: column; gap: 16px; }
+  .n-arg-quest.n-arg-mois { display: flex; flex-direction: column; gap: 16px; }
   .n-arg-question { margin: 0; }
   .n-arg-compare { border-top: 1px solid var(--n-trait); }
   .n-arg-compare .n-arg-l { min-height: 48px; }
   @media (min-width: 1024px) {
-    .n-arg-q.n-arg-mois { display: flex; }
-    .n-arg-q .n-arg-panneau { display: grid; grid-template-columns: minmax(320px, 440px) minmax(0, 1fr); align-items: start; gap: 16px; }
-    .n-arg-q .n-arg-panneau > .n-arg-affiche { grid-row: span 3; }
-    .n-arg-q .n-arg-questions { max-width: 560px; }
+    .n-arg-quest.n-arg-mois { display: flex; }
+    .n-arg-quest .n-arg-panneau { display: grid; grid-template-columns: minmax(320px, 440px) minmax(0, 1fr); align-items: start; gap: 16px; }
+    .n-arg-quest .n-arg-panneau > .n-arg-affiche { grid-row: span 3; }
+    .n-arg-quest .n-arg-questions { max-width: 560px; }
   }
 }

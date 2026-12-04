@@ -318,7 +318,7 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
 
   const panneau = q === 'gagne' ? pGagne() : q === 'declare' ? pDeclare() : q === 'attends' ? pAttends() : pVendu();
   return (
-    <section className="n-arg n-arg-mois n-arg-vx n-arg-q" data-v2-argent-mois="" data-arg-vintex="" data-arg-question={q} aria-label={tr('v2.ar.seg.resume')}>
+    <section className="n-arg n-arg-mois n-arg-vx n-arg-quest" data-v2-argent-mois="" data-arg-vintex="" data-arg-question={q} aria-label={tr('v2.ar.seg.resume')}>
       <Segmente libelle={tr('arq.libelle')} valeur={q} onChange={choisir} className="n-arg-questions"
         options={QUESTIONS_ARGENT.map((id) => ({ cle: id, libelle: tr('arq.q.' + id), attrs: { 'data-arg-q': id } }))}/>
       <div className="n-arg-col n-arg-panneau" data-arg-panneau-actif={q}>{panneau}</div>
