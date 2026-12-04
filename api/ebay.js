@@ -37,6 +37,7 @@ import { creerRechercheEbay } from './_lib/ebay-recherche.js';
 import { creerRouteAlertes, lectureProjetee } from './_lib/ebay-alertes.js';
 import { portee as porteeEbay } from './_lib/ebay.js';
 import { traiterSuppressionEbay } from './_lib/ebay-suppression.js';
+import { creerEditionEbay } from './_lib/ebay-edition.js';   // (4 déc., lot ebay-temps-reel) photos, catégorie, état, tailles
 import { handleDirect, abonnementDirect } from './_lib/ebay-direct-route.js';   // (4 déc., lot ebay-temps-reel) les notifications d'eBay en direct
 import { lireItemRelance, jugerRelance, xmlRelance, ID_ANNONCE_EBAY } from './_lib/ebay-relance.js';
 import { jugerOffre, offreEnCours, offresEnCours, noterOffre } from './_lib/ebay-offre.js';   // (23 nov.) le prix vu, une offre par annonce
@@ -2089,6 +2090,18 @@ const gestionEbay=creerGestionEbay({accessToken:jetonDe,ebayJson,tradingCall,api
 const automatismesEbay=creerAutomatismesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,fetcher:(...a)=>fetchAvecDelai(...a),marche:()=>marcheCourant(),
   reviser:(b,ctx)=>handleRevise(b,ctx),
   terminer:async(b,ctx)=>{const r=await gestionEbay.terminerAnnonce(b,ctx);if(r.body?.ok)r.body.reglesRange=await sortirDesRegles(String(b.itemId),ctx);return r;}});
+// ── (4 déc., lot ebay-temps-reel) MODIFIER TOUTE L'ANNONCE, ET LES TAILLES — api/_lib/ebay-edition.js ──────────
+// Les règles de la route, réutilisées telles quelles : le <Item> simple vient de `prixEtPort` + `avecSku` + `itemXml`
+// (même livraison gérée par eBay, §2.8), le SKU de chaque taille de `skuDe` (son N°), la garde du prix, la
+// numérotation relue, et chaque SKU cherché sur TOUS ses comptes eBay (`dejaChezEbay`).
+const editionEbay=creerEditionEbay({
+  jeton:(ctx)=>jetonDe(ctx), tradingCall, skuDe, prixLu,
+  gardePrix:({prixC,actuelC,confirmeC})=>gardePrixRegle({prixC,actuelC,plancher:null,mode:'main',confirmeC}),
+  construireItem:(it,ctx)=>{const pp=prixEtPort(it);if(pp.err)return{err:pp.err,reason:pp.reason};const s=avecSku(pp.item,ctx.compte);if(s.err)return{err:s.err,reason:s.reason||'item'};return{xml:itemXml(s.item)};},
+  numerotation:async(b,ctx)=>numerotationRefus(b,await numerotationVendeur(ctx.owner)),
+  dejaChezEbay:async(ctx,token,sku)=>{const num=await numerotationVendeur(ctx.owner);if(!num.ok)return numerotationRefus({},num);return dejaChezEbay(ctx,token,sku,'envoyé',num.mk);},
+  devise:()=>marcheCourant().devise,
+});
 // (17 octobre) Après la vente : retours, annulations, promotion, achats.
 // Une annulation ACCEPTÉE marque la commande rangée « CANCELED » (comparer-et-
 // échanger) : elle sort aussitôt des colis à faire, sans attendre la synchro.
@@ -2426,6 +2439,12 @@ async function handleApp(req, res) {
       // (4 déc., lot ebay-temps-reel) Réglages → eBay → « En direct » : l'état, et SON clic (activer / couper).
       directlire: (ctx) => abonnementDirect.lire(b, ctx),
       directregler: (ctx) => abonnementDirect.regler(b, ctx),
+      // (4 déc., lot ebay-temps-reel) Modifier toute l'annonce (photos, catégorie, état) et les tailles (Variations).
+      editionlire: (ctx) => editionEbay.lireAnnonce(b, ctx),
+      edition: (ctx) => editionEbay.edition(b, ctx),
+      variantesverif: (ctx) => editionEbay.publierVariantes(b, ctx, true),
+      variantespublier: (ctx) => editionEbay.publierVariantes(b, ctx, false),
+      variantesmodifier: (ctx) => editionEbay.modifierVariantes(b, ctx),
     };
     if (!Object.prototype.hasOwnProperty.call(ACTIONS, action)) { res.status(400).json({ ok: false, error: 'action inconnue' }); return; }
     const rc = await resoudreCompte(b.compte, owner);
@@ -2445,6 +2464,8 @@ async function handleApp(req, res) {
       return;
     }
     const commerciales=new Set(['facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','lierproduit','ajouterphotos','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','promouvoir','changertaux','arreterpromo']);
+    // (4 déc., lot ebay-temps-reel) l'édition et les tailles : journalisées comme les autres écritures (« Ce que VRM a fait »).
+    for (const a of ['edition','variantespublier','variantesmodifier']) commerciales.add(a);
     // (2 nov., audit « plateformes » P12) Publier et changer un prix ENGAGENT
     // (une annonce mise en vente, un prix qui vend) : comme `programmer`,
     // `retirer`, `regleoffre` et `modifierannonce`, le serveur exige la
