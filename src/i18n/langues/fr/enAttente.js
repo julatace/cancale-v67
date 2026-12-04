@@ -281,5 +281,8 @@ export default {
   "nv.enAttente": "Mes N° en attente",
   "nv.enAttenteSous": "Dossiers préparés, pas encore publiés",
   "nv.enAttenteVide": "Aucun pour l’instant",
+  "nv.court.galerie": "Mes photos",
+  "nv.court.enAttente": "En attente",
+  "nv.ile.fermer": "Fermer",
   "ea.grille.etat.file": "en attente de son tour",
 };

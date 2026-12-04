@@ -281,5 +281,8 @@ export default {
   "nv.enAttente": "Meine wartenden Nr.",
   "nv.enAttenteSous": "Vorbereitete Ordner, noch nicht online",
   "nv.enAttenteVide": "Noch keine",
+  "nv.court.galerie": "Meine Fotos",
+  "nv.court.enAttente": "Wartend",
+  "nv.ile.fermer": "Schließen",
   "ea.grille.etat.file": "wartet",
 };
