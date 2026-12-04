@@ -15,11 +15,24 @@
 //   A3  la page de la demande d'une AUTRE personne ⇒ rien d'écrit ;
 //   A4  le message pas vu à l'écran ⇒ « à vérifier », aucune offre ;
 //   A5  plancher au-dessus du prix ⇒ rien d'écrit.
+//  Correctifs du 4 déc. (ext. 5.523.0), sur le même vrai fond :
+//   A4  (refait) le message pas vu, la conversation créée connue ⇒ l’offre annoncée suit, « à vérifier », `envoi` noté ;
+//   A6  (5.534, décision du 4 déc.) sur la page de la demande, le message part AVANT l’offre : seule une version qui n’annonce
+//       PAS l’offre peut partir (la 5.523 remplissait {prix_offre} ici ; ces versions-là partent dans une conversation) ;
+//   A9  toutes SES versions annoncent l’offre ⇒ un texte par défaut SANS offre (src/favorisDefauts.js, sa graine) part, puis
+//       l’offre ; dit une fois au journal (coordination, 4 déc. : « Julien ne doit rien avoir à régler ») ;
+//   A10 la même chose avec SES textes par défaut rangés (ils annoncent tous l’offre).
+//   A7  le message parti, l’offre ne suit pas (refus 422, transaction introuvable) ⇒ `offre_apres_message`, jamais
+//       « le message n’a PAS été envoyé », jamais relu comme « envoyé » ;
+//   A8  sans offre, le message pas vu ⇒ `faits[nid].envoi` écrit : la relecture « à vérifier » le reprend.
 //  B. Les VRAIS scripts de la page (inject.js, vrm-formulaire.js) dans Chromium, sur une page de demande au format d'aujourd'hui :
 //   B1  `favoriOuvrir` direct ⇒ « conversation pas ouverte », `demande` reconnue (article + personne de l'adresse) ;
 //   B2  `messageDemande` : tapé (rien n'envoyé), puis « Envoyer » ⇒ la page crée la conversation : uuid, ancien n°, transaction ;
 //   B3  `offre` dans la conversation créée ⇒ l'offre faite et VUE — message + offre de bout en bout ;
 //   B4  une autre personne dans l'adresse ⇒ `identite`, rien tapé.
+//   B5  (5.523, Julien 4 déc. : « des fois ça marche, des fois ça marche pas ») le favori ouvre une CONVERSATION (`/inbox/{uuid}`,
+//       l'ancien n° relu par la page) ⇒ rendue telle quelle (la 5.501–5.521 rendait « conversation pas ouverte » : « Page Vinted
+//       pas reconnue »), puis un 2ᵉ favori sur la même page (deux uuid vus : plus de piste possible) ⇒ rendu lui aussi.
 //  Preuves (§6.1) : `--racine <arbre>` juge un autre arbre (le code d'avant : rouge) ; `--prouve` joue chaque mutation.
 //  Données inventées (le dépôt est public).
 // ════════════════════════════════════════════════════════════════════════════
@@ -42,6 +55,21 @@ const MUTATIONS = {
   'page-sans-envoyer': [`${EXT}/vrm-formulaire.js`, "      const att = reponseDe('POST', RE_CREE, 30000, d && d.cle);\n      clic(w.el);", "      const att = reponseDe('POST', RE_CREE, 30000, d && d.cle);"],
   // L'offre n'est plus faite après le message.
   'sans-offre': [`${EXT}/background.js`, "  const o = await interfaceVinted(acc, 'offre', { conv, route, tx, prix: Number(op.prix), garde: gp.ticket, favori: true });", "  const o = { ok: true, vu: true, status: 200, json: { code: 0 } };"],
+  // 5.534 — A6/A9 (décision du 4 déc.) : un texte qui ANNONCE l'offre peut de nouveau partir avant elle sur la page de la demande.
+  //    (Remplace la mutation « choix-sans-offre » de la 5.523 : sur cette page, un texte avec {prix_offre} ne part plus du tout.)
+  // 5.534 — A9/A10 : plus de repli sur une version par défaut sans offre (rien ne partirait).
+  'sans-defaut-sans-offre': [`${EXT}/background.js`, "  if (!owner) return null;\n  const l = GARDES_APP.defautsFavorisSansOffre(", "  return null;\n  const l = GARDES_APP.defautsFavorisSansOffre("],
+  'demande-annonce-permise': [`${EXT}/background.js`, "|| (x.sansAnnonceOffre === true && annonceOffreFavori(m)), derniere });", ", derniere });"],
+  // 5.523 — A7 : l'offre qui ne suit pas redit « le message n'a PAS été envoyé ».
+  'raison-ancienne': [`${EXT}/background.js`, "const sansOffre = (st) => rep('incertain', st || 0, 'offre_apres_message');", "const sansOffre = (st) => rep('incertain', st || 0, 'offre_incertaine');"],
+  // 5.523 — A8 : l'envoi d'un message pas vu (sans offre) n'est plus noté pour la relecture.
+  'sans-envoi-note': [`${EXT}/background.js`, "{ if (!op) await noterEnvoi(); return rep('incertain', r.status, 'reponse_inconnue'); }", "{ return rep('incertain', r.status, 'reponse_inconnue'); }"],
+  // 5.523 — A4 : un message pas vu n'est plus suivi de l'offre qu'il annonce.
+  'pas-vu-sans-offre': [`${EXT}/background.js`, "if (!op || (!conv && !route)) {", "if (true) {"],
+  // 5.523 — A4 : l'offre faite après un message pas vu n'est plus notée pour la relecture.
+  // 5.523 — B5 : la garde `if (!conv)` perdue (5.501) : une conversation montrée redevient « pas ouverte ».
+  'conv-montree-pas-ouverte': [`${EXT}/vrm-formulaire.js`, '      if (!conv) {\n      const cand = uuidsVusDepuis(_depuisUuid);', '      if (true) {\n      const cand = uuidsVusDepuis(_depuisUuid);'],
+  'pas-vu-offre-sans-envoi': [`${EXT}/background.js`, "if (!vu) { await noterEnvoi(); return rep('incertain', o.status, 'reponse_inconnue'); }", "if (!vu) { return rep('incertain', o.status, 'reponse_inconnue'); }"],
 };
 const argMut = (process.argv.find((a) => a.startsWith('--mutation=')) || '').slice(11);
 if (process.argv.includes('--prouve')) {
@@ -83,7 +111,7 @@ function monter(o = {}) {
       if (e.methode === 'GET' && e.chemin === '/messaging/main/conversations/' + UU) return { status: 200, body: { conversation: { id: UU, core_id_deprecated: 302, allow_reply: true, opposite_users: [{ id: Number(qui), login: 'pseudo_banc' }], data: { items: [{ id: Number(item) }] }, transaction_id: 5002, messages: [] } } };
       if (e.methode === 'GET' && /\/api\/v2\/items\/1010101$/.test(e.chemin)) return { status: 200, body: { item: { id: 1010101, price: { amount: '50.0', currency_code: 'EUR' } } } };
       if (e.methode === 'GET' && /\/content-detection-tools\//.test(e.chemin)) return { status: 200, body: { hidden: false } };
-      if (e.methode === 'POST' && /\/offers$/.test(e.chemin)) return { status: 200, body: { code: 0 } };
+      if (e.methode === 'POST' && /\/offers$/.test(e.chemin)) return o.offreStatut ? { status: o.offreStatut, body: { code: 1, message: 'refus du banc' } } : { status: 200, body: { code: 0 } };
       if (e.methode === 'POST' && /\/replies$/.test(e.chemin)) return { status: 200, body: { code: 0 } };
       if (e.methode === 'POST' && /\/api\/v2\/conversations$/.test(e.chemin)) return { status: 500, body: {} };
       return { status: 404, body: {} };
@@ -100,6 +128,8 @@ function monter(o = {}) {
   f.ctx.notifierApp = async () => {};
   f.ctx.__vrmPausesVues = [];
   f.ctx.__vrmPage = Object.assign({ messagerie: 'demande', prixArticle: 50 }, o.page || {});
+  // SES versions écrites (Favoris → Réglages) : la règle de normalisation du VRAI fond.
+  if (o.perso) f.ctx.favPersoCompte = async () => f.ctx.fpReglage({ un: o.perso.map((t, i) => ({ id: 'u' + (i + 1), texte: t })) });
   return f;
 }
 const JETON = (n) => `dddddddd-dddd-4ddd-8ddd-${String(n).padStart(12, '0')}`;
@@ -126,9 +156,40 @@ async function partieA() {
   console.log('\nA3. La demande d’une AUTRE personne');
   { const f = monter({ page: { demandePour: '999' } }); const r = await jouer(f);
     dit(r && r.json && r.json.resultat === 'refuse' && ecrit(f, /./).length === 0 && !etapes(f).some((x) => /^messageDemande|^offre/.test(x)), 'A3 autre personne dans l’adresse ⇒ rien tapé, rien d’écrit', court(r) + ' ' + JSON.stringify(etapes(f))); }
-  console.log('\nA4. Le message pas vu à l’écran');
+  console.log('\nA4. Le message pas vu à l’écran, la conversation créée connue');
   { const f = monter({ page: { demandeVu: false } }); const r = await jouer(f);
-    dit(r && r.json && r.json.resultat === 'incertain' && ecrit(f, /\/offers$/).length === 0, 'A4 « à vérifier », aucune offre par-dessus', court(r)); }
+    const fa = (await f.ctx.faitsFavoris(UID))['n-1010101'] || {};
+    dit(r && r.json && r.json.resultat === 'incertain' && ecrit(f, /\/inquiries$/).length === 1 && ecrit(f, /\/offers$/).length === 1 && Number(fa.px) === 45 && fa.envoi && fa.envoi.conv === '302', 'A4 « à vérifier » (message pas vu), l’offre annoncée FAITE une fois, l’envoi noté pour la relecture', court(r) + ' ' + JSON.stringify(fa)); }
+  // ── Correctifs du 4 déc. (ext. 5.523.0) ──
+  console.log('\nA6. SES versions : une annonce l’offre ({prix_offre}), une autre non — offre de 10 % (décision du 4 déc.)');
+  { const f = monter({ perso: ['Je t’ai fait une offre à {prix_offre} ({remise}), elle t’attend !', 'Bonjour ! Elle est toujours dispo si tu veux.'] }); const r = await jouer(f);
+    const q = ecrit(f, /\/inquiries$/), o = ecrit(f, /\/offers$/);
+    const msg = (() => { try { return String(JSON.parse(q[0].corps || q[0].body || '{}').message || ''); } catch (_) { return ''; } })();
+    dit(r && r.json && r.json.resultat === 'envoye' && q.length === 1 && o.length === 1 && /toujours dispo si tu veux/.test(msg) && !/offre|45/.test(msg), 'A6 ENVOYÉ : la version qui n’annonce PAS l’offre part (le message part avant l’offre sur cette page), puis l’offre', court(r) + ' ' + JSON.stringify(msg)); }
+  console.log('\nA9. Toutes SES versions annoncent l’offre, sur la page de la demande (coordination, 4 déc. : « rien à régler »)');
+  for (const [nom, textes] of [['A9', ['Je t’ai fait une offre à {prix_offre} ({remise}), elle t’attend !', 'Une petite réduction pour toi : regarde l’offre !']], ['A10', null]]) {
+    // A10 : les textes PAR DÉFAUT rangés dans ses réglages (src/favorisDefauts.js : chacun annonce l’offre).
+    const perso = textes || (await import(require('url').pathToFileURL(path.join(ICI, 'src', 'favorisDefauts.js')).href)).defautsFavorisUniques('compte-banc', 'fr', 3);
+    const f = monter({ perso }); const r = await jouer(f);
+    const q = ecrit(f, /\/inquiries$/), o = ecrit(f, /\/offers$/);
+    const msg = (() => { try { return String(JSON.parse(q[0].corps || q[0].body || '{}').message || ''); } catch (_) { return ''; } })();
+    const sansOffre = !!msg && !/\boffr|\br[ée]duc|\bremise\b|\{/i.test(msg);
+    const journal = (f.j.journal || []).map(String).join(' | ');
+    const dits = (journal.match(/tes textes annoncent l’offre/g) || []).length;
+    dit(r && r.json && r.json.resultat === 'envoye' && q.length === 1 && o.length === 1 && sansOffre && f.j.vinted.indexOf(q[0]) < f.j.vinted.indexOf(o[0]), `${nom} ${textes ? 'SES versions' : 'ses textes PAR DÉFAUT'} annoncent toutes l’offre ⇒ un texte par défaut SANS offre part, puis l’offre — jamais « rien », jamais l’offre annoncée seule`, court(r) + ' ' + JSON.stringify(msg));
+    if (nom === 'A9') dit(dits === 1, 'A9 dit UNE fois au journal (« tes textes annoncent l’offre, VRM a pris un texte sans offre »)', String(dits) + ' ' + journal.slice(0, 300));
+  }
+  console.log('\nA7. Le message parti, l’offre ne suit pas (jamais « le message n’a PAS été envoyé »)');
+  for (const [nom, o2] of [['offre refusée par Vinted (422)', { offreStatut: 422 }], ['transaction introuvable', { page: { demandeSansTx: true }, store: {} }]]) {
+    const f = monter(o2); const r = await jouer(f);
+    const q = ecrit(f, /\/inquiries$/);
+    const fa = (await f.ctx.faitsFavoris(UID))['n-1010101'] || {};
+    const sansTx = !!(o2.page && o2.page.demandeSansTx), o = ecrit(f, /\/offers$/);
+    dit(r && r.json && r.json.resultat === 'incertain' && r.json.raison === 'offre_apres_message' && q.length === 1 && (sansTx || o.length === 1) && Number(fa.m) > 0 && !fa.envoi, `A7 ${nom} : « à vérifier · le message est parti, l’offre n’a pas suivi » (raison \`offre_apres_message\`), jamais « refusé », jamais relu comme « envoyé »`, court(r) + ' ' + JSON.stringify(fa)); }
+  console.log('\nA8. Sans offre, le message pas vu : l’envoi noté pour la relecture par la page');
+  { const f = monter({ sansOffre: true, page: { demandeVu: false } }); const r = await jouer(f);
+    const fa = (await f.ctx.faitsFavoris(UID))['n-1010101'] || {};
+    dit(r && r.json && r.json.resultat === 'incertain' && fa.envoi && fa.envoi.conv === '302' && fa.envoi.item === '1010101' && fa.envoi.qui === '201' && /Bonjour/.test(String(fa.envoi.t || '')), 'A8 `faits[nid].envoi` écrit (conversation, article, personne, texte) : la relecture « à vérifier » le reprendra', court(r) + ' ' + JSON.stringify(fa)); }
   console.log('\nA5. Plancher au-dessus du prix');
   { const f = monter({ plancher: '60' }); const r = await jouer(f);
     dit(r && r.json && r.json.resultat !== 'envoye' && ecrit(f, /./).length === 0, 'A5 offre impossible sous le plancher ⇒ rien d’écrit (ni message ni offre)', court(r)); }
@@ -137,6 +198,9 @@ async function partieA() {
 // ── B. Les vrais scripts de la page dans Chromium ───────────────────────────
 // Une page de DEMANDE au format d'aujourd'hui (formes seulement) : en-tête de l'article, « Faire une offre », composeur et « Envoyer ».
 // « Envoyer » : la page envoie `POST …/messaging/main/inquiries` (le message), passe sur `/inbox/{uuid}`, relit la conversation.
+// 5.523 (B5) : deux conversations DÉJÀ là (uuid → [uuid, ancien n°, personne, article, transaction]) : toucher le favori les montre.
+const UV1 = 'a1a1a1a1-0000-4000-8000-000000000001', UV2 = 'a1a1a1a1-0000-4000-8000-000000000002';
+const CONVS = { [UU]: [UU, 302, 201, 101, 5002], [UV1]: [UV1, 311, 211, 102, 5011], [UV2]: [UV2, 312, 212, 102, 5012] };
 const PAGE = () => `<!doctype html><html><head><meta charset="utf-8"><title>Vinted (banc)</title></head>
 <body><header>Vinted</header><main id="m"></main><script>
 (function () {
@@ -158,6 +222,10 @@ const PAGE = () => `<!doctype html><html><head><meta charset="utf-8"><title>Vint
     document.getElementById('f').onsubmit = async (e) => { e.preventDefault(); const t = ta.value;
       const r = await fetch('https://api.vinted.fr/messaging/main/inquiries', { method: 'POST', body: JSON.stringify({ item_ids: ['101'], receiver_id: new URLSearchParams(location.search).get('offering_id'), message: t }) });
       const j = await r.json(); sessionStorage.setItem('bancMsg', t); history.pushState({}, '', '/inbox/' + j.conversation_id); conv(j.conversation_id); };
+  } else if ((x = /^\\/items\\/102\\/want_it\\/new$/.exec(p))) {
+    // 5.523 (B5) : la conversation existe déjà : Vinted la MONTRE (son uuid dans l'adresse), sans composeur de demande.
+    const u = new URLSearchParams(location.search).get('offering_id') === '212' ? '${UV2}' : '${UV1}';
+    history.replaceState({}, '', '/inbox/' + u); conv(u);
   } else if ((x = /^\\/inbox\\/([0-9a-f-]{36})$/.exec(p))) conv(x[1]);
 })();
 </script></body></html>`;
@@ -176,7 +244,7 @@ async function partieB() {
       const rq = r.request(), u = new URL(rq.url()); const json = (s, b2) => r.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(b2) });
       if (rq.method() !== 'GET') ecr.push(rq.method() + ' ' + u.pathname + ' ' + (rq.postData() || ''));
       if (/\/messaging\/main\/inquiries$/.test(u.pathname)) return json(201, { conversation_id: UU, transaction_id: 5002, inquiry_id: 9 });
-      if (/^\/messaging\/main\/conversations\//.test(u.pathname)) return json(200, { conversation: { id: UU, core_id_deprecated: 302, opposite_users: [{ id: 201, login: 'p' }], data: { items: [{ id: 101 }] }, transaction_id: 5002, messages: [] } });
+      if (/^\/messaging\/main\/conversations\//.test(u.pathname)) { const k = CONVS[u.pathname.split('/').pop()] || [UU, 302, 201, 101, 5002]; return json(200, { conversation: { id: k[0], core_id_deprecated: k[1], opposite_users: [{ id: k[2], login: 'p' }], data: { items: [{ id: k[3] }] }, transaction_id: k[4], messages: [] } }); }
       if (/\/offers$/.test(u.pathname)) return json(200, { code: 0 });
       if (/seller_options/.test(u.pathname)) return json(200, { code: 0 });
       return r.fulfill({ status: 200, contentType: 'text/html', body: PAGE() });
@@ -212,6 +280,17 @@ async function partieB() {
       const r = await etape(pg, 'messageDemande', { itemId: '101', receiverId: '201', texte: TXT, favori: true, humain: true, taper: true });
       const val = await pg.$eval('textarea', (x) => x.value).catch(() => '');
       dit(r.ok === false && r.code === 'identite' && val === '' && ecr.length === 0, 'B4 `identite`, rien tapé, rien envoyé', JSON.stringify({ r, val }));
+      await ctx.close(); }
+    console.log('\nB5. Le favori ouvre une CONVERSATION déjà là (/inbox/{uuid}), puis un 2ᵉ favori du même article sur la même page');
+    { const { ctx, pg } = await ouvrir('/items/102/want_it/new?offering_id=211');
+      const r1 = await etape(pg, 'favoriOuvrir', { itemId: '102', receiverId: '211', direct: true });
+      dit(r1.ok === true && r1.conv === '311' && r1.route === UV1 && !r1.manque, 'B5 la conversation montrée (ancien n° relu par la page) est RENDUE — jamais « pas ouverte » (« Page Vinted pas reconnue »)', JSON.stringify(Object.assign({}, r1, { rep: undefined })).slice(0, 300));
+      // Le 2ᵉ favori : même article, autre personne, dans le MÊME document (la page a vu deux uuid : aucune piste possible).
+      await pg.evaluate((u) => { history.pushState({}, '', '/items/102/want_it/new?offering_id=212'); history.replaceState({}, '', '/inbox/' + u); }, UV2);
+      await pg.evaluate((u) => fetch('https://www.vinted.fr/messaging/main/conversations/' + u), UV2);
+      await pg.waitForTimeout(300);
+      const r2 = await etape(pg, 'favoriOuvrir', { itemId: '102', receiverId: '212', direct: true });
+      dit(r2.ok === true && r2.conv === '312' && r2.route === UV2 && !r2.manque, 'B5 le 2ᵉ favori du même article (deux uuid vus) : SA conversation rendue', JSON.stringify(Object.assign({}, r2, { rep: undefined })).slice(0, 300));
       await ctx.close(); }
   } finally { await b.close(); }
 }

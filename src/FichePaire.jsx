@@ -22,7 +22,15 @@ import { demanderOuEst } from './ouEstLaPaire.js';   // (1er déc., lot ou-est-l
 import { calculMini as calculerMini, calculetteVisible, texteAPoser, margeDe, MARGES } from './idees29/prixMiniCalcul.js';   // (29 nov., idees-29) la calculette du prix mini
 import Fiche from './natif/ecrans/Fiche.jsx';
 import CourbeAnnonce from './natif/CourbeAnnonce.jsx';   // (21 nov., ext. 5.428) la courbe de son annonce
-import { lireTout, load as chargerCle, save as ecrireCle } from './App.jsx';
+import { lireTout, load as chargerCle, save as ecrireCle, lbcListingsSession, lireBaseRelue, SUPABASE_URL } from './App.jsx';
+import CourbeAutreSite from './natif/CourbeAutreSite.jsx';   // (4 déc., lot parite-app) Leboncoin et Vestiaire : ce qui a été relevé
+// (4 déc., lot parite-app) L'annonce Leboncoin ou Vestiaire de la fiche, par SON identifiant (lectures projetées, §4.4) ;
+// `null` = pas lue (la fiche dit « — »), jamais un objet vide.
+const lireAutreAnnonce = async (site, id) => {
+  if (site === 'leboncoin') { const l = await lbcListingsSession(); return l && l.items ? { it: l.items[id] || null, cap: '' } : null; }
+  if (site === 'vestiaire') { const r = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_listings&select=items:data->items,cap:data->>capturedAt`); if (!Array.isArray(r)) return null; const x = r[0] || {}; return { it: (x.items || {})[id] || null, cap: x.cap || '' }; }
+  return null;
+};
 import GestesPartout from './GestesPartout.jsx';   // (3 déc., lot gestes-partout) « Partout » : un geste, chaque site à sa façon
 import BlocFicheSneakers from './sneakers/BlocFiche.jsx';   // (28 nov., lot sneakers-cote) référence fabricant, pointure, étiquettes du N°
 const lireCourbe = (q) => lireTout(q, { strict: true });   // (19 nov.) la vue « VRM natif » de la fiche
@@ -360,6 +368,9 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
         // (28 nov., main-vert) Sneakers seulement (Julien, 11 nov. : « arrête de faire allusion à des chaussures ») : référence, pointure, cote.
         modele: vendCourant() === 'sneakers' && p && !double && p.num ? <BlocFicheSneakers num={p.num} titre={titre} taille={taille} load={chargerCle} save={ecrireCle}/> : null,
         courbe: (() => { const v = lignesSites.find((x) => x && x.site === 'vinted' && x.etat === 'en-ligne' && /^\d{4,15}$/.test(String(x.id || ''))); return v ? <CourbeAnnonce id={String(v.id)} lire={lireCourbe}/> : null; })(),
+        // (4 déc., lot parite-app) Leboncoin et Vestiaire EN LIGNE : à la place de la courbe, ce qui a été relevé (jamais inventé).
+        courbeAutre: (() => { const l = lignesSites.filter((x) => x && (x.site === 'leboncoin' || x.site === 'vestiaire') && x.etat === 'en-ligne' && x.id != null && String(x.id).trim() !== '').slice(0, 2);
+          return l.length ? <>{l.map((x) => <CourbeAutreSite key={x.site + ':' + x.id} site={x.site} id={String(x.id)} lire={lireAutreAnnonce}/>)}</> : null; })(),
         lecture: p && lecture ? <Herite nu attrs={{ 'data-fiche-lecture': '' }}>{tr('fpx.lectureEnCours')}</Herite> : null,
       }}/>
   );

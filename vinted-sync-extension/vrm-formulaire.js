@@ -957,9 +957,15 @@
       //    dans les adresses que la PAGE a appelées (inject.js, `uuids`) est rendu comme PISTE (`candidat`) : le fond ouvre
       //    `/inbox/{uuid}` et ne prend la conversation que si la réponse de Vinted à la page dit CET article et CETTE personne.
       //    Zéro ou plusieurs uuid ⇒ aucune piste (jamais un choix).
+      // ⚠️⚠️ 5.523 (Julien, 4 déc. : « des fois ça marche, des fois ça marche pas ») : depuis la 5.501, ce « pas ouverte » était
+      //    rendu MÊME quand la conversation était montrée et prouvée (`conv` lu) — la garde `if (!conv)` s'était perdue. Le fond
+      //    ne s'en sortait que par la piste (UN seul uuid vu par la page) : au 2ᵉ favori d'une même page (deux uuid vus), « Page
+      //    Vinted pas reconnue — rien n'est parti ». La conversation montrée ⇒ rendue (plus bas), toujours.
+      if (!conv) {
       const cand = uuidsVusDepuis(_depuisUuid);
       const demande = surDemande(itemId, receiverId) && !!composeur().el;   // 5.521 : la page de la demande montre son composeur
       return Object.assign(manque('conversation-pas-ouverte-' + classeCheminFavori()), cand.length === 1 ? { candidat: cand[0] } : {}, { uuidsVus: cand.length }, demande ? { demande: true, demandeChemin: (location.pathname + location.search).slice(0, 300) } : {});
+      }
       return { ok: true, rep, conv, route, tx: txN, envoye: !!rep, chemin: location.pathname, ...plusO };
     },
     // La même étape sur la PAGE complète des notifications (« Voir tout ») : la cloche n'y est pas touchée.
@@ -1068,7 +1074,12 @@
     async message(d) {
       const conv = String((d && d.conv) || ''), texte = String((d && d.texte) || '');
       if (!/^[1-9]\d{0,19}$/.test(conv) || !texte.trim()) return { ok: false, code: 'etape' };
-      const h = H(d);
+      // ⚠️ 5.523 (Julien, 4 déc. : « ça n'a même pas envoyé le message » ; « on sait même pas si ça a vraiment envoyé ») : le
+      //    champ du message de Vinted est un ÉDITEUR RICHE (mesuré le 26 nov.) qui ne garde que la frappe du NAVIGATEUR. Le
+      //    message venu de l'app (À distance, Agent VRM, offres auto) passait par `saisir` (texte posé, remis à vide par
+      //    l'éditeur, « Envoyer » éteint ⇒ rien de parti, rendu « sans réponse »). TOUT message est désormais tapé comme
+      //    les favoris (`taperHumain`, relu), puis « Envoyer » ; rien vu partir ⇒ « pas parti », certain (audit-message-page).
+      const h = true;   // 5.523
       if (!(await attendreConv(conv, d, h ? 15000 : 8000))) return { ok: false, code: 'identite', chemin: location.pathname };
       // 5.453.2 : la fenêtre d'offre encore ouverte par-dessus le champ (le favori l'ouvre d'elle-même) : fermée d'abord (rien
       //    n'est envoyé) ; elle ne se ferme pas ⇒ rien ne part, c'est dit.
