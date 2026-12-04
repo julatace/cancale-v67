@@ -13581,6 +13581,8 @@ async function pageActiveFetch() {
     saute: { sold: await commandesEnPause('sold'), purchased: await commandesEnPause('purchased') },
     // 5.510 : les paramètres que SA page envoie à la nouvelle liste (appris en passant, `apprendreParametresNouvelleListe`).
     nouvelle: await parametresNouvelleListe() };
+  // 5.531 (`recettes`) : la nouvelle adresse de « Mes commandes » servie par une recette SIGNÉE (sinon celle du code).
+  try { await recetteRangee(); const ad = adresseRecette('commandes'); if (ad) incPage.nouvelle.adresse = ad; } catch (_) {}
   // ⚠️ 5.162 : toute la série faite dans la page occupe UNE place de la file
   // Vinted (aucune autre requête de l'extension ne part pendant ce temps), et
   // un 429/403 reçu dans la page ARRÊTE la série sur place (`frein`) — avant,
@@ -13681,20 +13683,37 @@ async function pageActiveFetch() {
           const filtres = Array.isArray(cfg.statuts) && cfg.statuts.length ? cfg.statuts.slice(0, 4) : [''];
           const e = { statut: 0, pages: 0, n: 0, filtres: filtres.filter(Boolean).length };
           let out = null;
+          // 5.531 (`recettes`) : une adresse servie par une recette SIGNÉE (validée par le fond : chemin du site de l'onglet,
+          //    cases connues) passe d'abord ; rien lu par elle ⇒ l'adresse écrite dans le code. Toujours un GET (`get`).
+          const ad = cfg.adresse && typeof cfg.adresse === 'object' && typeof cfg.adresse.chemin === 'string' && /^\/[a-z0-9_/-]+$/.test(cfg.adresse.chemin) && !/\/\//.test(cfg.adresse.chemin) ? cfg.adresse : null;
+          const auChemin = (o, ch) => { let v = o; for (const k of String(ch || '').split('.')) { if (v == null || typeof v !== 'object' || !Object.prototype.hasOwnProperty.call(v, k)) return undefined; v = v[k]; } return v; };
+          const adresses = [];
+          if (ad) {
+            const perR = Number.isInteger(ad.par_page) ? ad.par_page : per;
+            const typeR = ad.types && typeof ad.types[type] === 'string' ? ad.types[type] : type;
+            adresses.push({ recette: true, per: perR, url: (pg, st) => { const q = []; for (const [k, v] of Object.entries(ad.params || {})) { const val = v === '{page}' ? String(pg) : v === '{par_page}' ? String(perR) : v === '{type}' ? typeR : v === '{statut}' ? (st || '') : v; if (val === '') continue; q.push(encodeURIComponent(k) + '=' + encodeURIComponent(val)); } return ad.chemin + '?' + q.join('&'); },
+              liste: (r) => auChemin(r, ad.liste), pagination: (r) => auChemin(r, ad.pagination || 'pagination') });
+          }
+          adresses.push({ recette: false, per, url: (pg, st) => '/escrow-orders/api/v2/current-user/escrow-orders?page=' + pg + '&per_page=' + per + '&type=' + type + (st ? '&status=' + encodeURIComponent(st) : ''), liste: (r) => r && r.my_orders, pagination: (r) => r && r.pagination });
+          for (const A of adresses) {
+          if (out) break;
           for (const st of filtres) {
             const vus = new Set();
             for (let pg = 1; pg <= 10; pg++) {
               if (frein || nouvReq >= NOUV_MAX_REQ) break;
               nouvReq++;
-              const r = await get('/escrow-orders/api/v2/current-user/escrow-orders?page=' + pg + '&per_page=' + per + '&type=' + type + (st ? '&status=' + encodeURIComponent(st) : ''));
+              const r = await get(A.url(pg, st));
               e.statut = dernierStatut;
-              const lot = r && Array.isArray(r.my_orders) ? r.my_orders : null;
+              const l0 = r ? A.liste(r) : null;
+              const lot = Array.isArray(l0) ? l0 : null;
               if (!lot) break;
               e.pages++;
-              if (!out) out = { _nouvelleListe: true, order_details_enabled: r.order_details_enabled, pagination: r.pagination || null, my_orders: [] };
+              if (A.recette) e.recette = true;
+              const pagin = A.pagination(r);
+              if (!out) out = { _nouvelleListe: true, order_details_enabled: r.order_details_enabled, pagination: pagin && typeof pagin === 'object' ? pagin : null, my_orders: [] };
               out.my_orders = out.my_orders.concat(lot);
-              const tp = Number(r.pagination && r.pagination.total_pages);
-              if (!lot.length || (Number.isFinite(tp) && tp > 0 ? pg >= tp : lot.length < per)) break;
+              const tp = Number(pagin && pagin.total_pages);
+              if (!lot.length || (Number.isFinite(tp) && tp > 0 ? pg >= tp : lot.length < A.per)) break;
               // même règle que `assez` (une transaction connue dans le même état, et chaque vente en cours connue revue)
               if (inc && inc.complet === true && inc.etats) {
                 let connu = false;
@@ -13703,6 +13722,7 @@ async function pageActiveFetch() {
               }
               await new Promise(res => setTimeout(res, 700));
             }
+          }
           }
           if (out) e.n = out.my_orders.length;
           nouv[type] = e;
@@ -13789,6 +13809,7 @@ async function pageActiveFetch() {
     if (lu && lu._nouvelleListe) {
       out[k] = commandesDeLaNouvelleListe(lu);
       noterDiag(out[k] ? `lecture_commandes_nouvelle_lue_${cle}` : `lecture_commandes_nouvelle_vide_${cle}`);
+      if (e && e.recette) noterDiag(`lecture_commandes_recette_${cle}`);   // 5.531 : lue à l'adresse d'une recette signée
     } else if (e) noterDiag(`lecture_commandes_nouvelle_ratee_${cle}_${Number(e.statut) || 0}`);
   }
   // 5.485 : la 1re page a répondu 404 ⇒ noté et mis en pause 24 h ; une page lue ⇒ la pause tombe.
@@ -20016,7 +20037,12 @@ async function apprendreElement(acc, tabId, nom, site = 'vinted') {
 //    · `elements` : des façons EN PLUS de reconnaître un élément que la couche de repérage (vrm-trouver.js) connaît déjà
 //      (morceau de data-testid, nom exact, sélecteur CSS, adresse du lien, icône) avec un poids de 1 à 5 ;
 //    · `champs` : des chemins EN PLUS (« item.price ») pour lire une valeur dans une réponse de Vinted, essayés APRÈS les
-//      chemins écrits dans le code, et jugés par la MÊME règle du code (un prix : un nombre > 0).
+//      chemins écrits dans le code, et jugés par la MÊME règle du code (un prix : un nombre > 0) ;
+//    · `adresses` (4 déc., demande de Julien : « adaptable quand Vinted change ses adresses ») : la NOUVELLE adresse d'une
+//      LECTURE que le code connaît déjà (`commandes` = la liste « Mes commandes ») — chemin sur le site Vinted de l'onglet,
+//      paramètres (des cases connues {page} {par_page} {type} {statut}, ou un mot), chemin de la liste et de la pagination
+//      dans la réponse. Toujours un GET, depuis la page, dans la même file, le même frein 429/403, les mêmes plafonds ;
+//      les lignes lues passent par la MÊME règle du code (`commandeDeLaNouvelleListe`) — rien n'est rangé sans elle.
 //  Ce qu'une recette NE PEUT PAS faire, par construction (liste blanche, toute autre clé ⇒ recette refusée) :
 //    · exécuter quoi que ce soit (aucune expression régulière, aucune fonction, aucune adresse appelée, aucun fichier) ;
 //    · changer un garde-fou : `garder`, `seuil`, `racine`, l'ambiguïté (deux candidats ⇒ rien n'est cliqué), le compte de
@@ -20034,6 +20060,11 @@ const RECETTE_CLES_PUBLIQUES = Object.freeze({ k1: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0D
 const RECETTE_ELEMENTS = Object.freeze(['cloche', 'voirTout', 'champMessage', 'envoyer', 'boutonOffre', 'offreValider']);
 // Les champs lus par le code qui acceptent des chemins en plus (et la règle du code qui juge la valeur lue).
 const RECETTE_CHAMPS = Object.freeze(['prixTransaction']);
+// Les LECTURES dont une recette peut donner la nouvelle adresse (jamais une écriture : la méthode est écrite dans le code).
+const RECETTE_ADRESSES = Object.freeze(['commandes']);
+// Un chemin sur le site de l'onglet : « /…/api/vN/… », lettres, chiffres, tirets — ni hôte, ni « .. », ni « ? ».
+const RECETTE_ADRESSE = /^\/(?:[a-z0-9-]{1,30}\/){0,3}api\/v\d{1,2}(?:\/[a-z0-9_-]{1,40}){1,6}$/;
+const RECETTE_CASES = Object.freeze(['{page}', '{par_page}', '{type}', '{statut}']);
 const RECETTE_CRITERES = Object.freeze(['testid', 'nom', 'lien', 'icone']);
 const RECETTE_CHEMIN = /^[a-z_][a-z0-9_]{0,39}(?:\.(?:[a-z_][a-z0-9_]{0,39}|\d{1,3})){0,5}$/;
 const RECETTE_INTERDIT = /(^|\.)(__proto__|prototype|constructor)(\.|$)/;
@@ -20043,7 +20074,7 @@ const texteSur = (s, max) => typeof s === 'string' && s.length >= 2 && s.length 
 // LA FORME d'une recette (après signature). Rend la recette NETTOYÉE (seulement ce qui est permis) ou { raison }.
 function formeRecette(o) {
   if (!estObjetSimple(o)) return { raison: 'pas_objet' };
-  for (const k of Object.keys(o)) if (!['format', 'site', 'version', 'ext_min', 'emise', 'elements', 'champs'].includes(k)) return { raison: 'cle_inconnue' };
+  for (const k of Object.keys(o)) if (!['format', 'site', 'version', 'ext_min', 'emise', 'elements', 'champs', 'adresses'].includes(k)) return { raison: 'cle_inconnue' };
   if (o.format !== 1) return { raison: 'format' };
   if (o.site !== 'vinted') return { raison: 'site' };
   if (!Number.isInteger(o.version) || o.version < 1 || o.version > 1e6) return { raison: 'version' };
@@ -20079,7 +20110,35 @@ function formeRecette(o) {
     if (!Array.isArray(l) || !l.length || l.length > 8 || !l.every((p) => typeof p === 'string' && RECETTE_CHEMIN.test(p) && !RECETTE_INTERDIT.test(p))) return { raison: 'chemin' };
     champs[nom] = l.slice();
   }
-  return { recette: { version: o.version, ext_min: o.ext_min, elements, champs } };
+  const adresses = {};
+  const ads = o.adresses === undefined ? {} : o.adresses;
+  if (!estObjetSimple(ads)) return { raison: 'pas_objet' };
+  const cheminSur = (p) => typeof p === 'string' && RECETTE_CHEMIN.test(p) && !RECETTE_INTERDIT.test(p);
+  for (const nom of Object.keys(ads)) {
+    if (!RECETTE_ADRESSES.includes(nom)) return { raison: 'adresse_inconnue' };
+    const a = ads[nom];
+    if (!estObjetSimple(a)) return { raison: 'adresse' };
+    for (const k of Object.keys(a)) if (!['chemin', 'params', 'liste', 'pagination', 'par_page', 'types'].includes(k)) return { raison: 'adresse_cle' };
+    if (typeof a.chemin !== 'string' || !RECETTE_ADRESSE.test(a.chemin)) return { raison: 'adresse_chemin' };
+    if (!estObjetSimple(a.params) || Object.keys(a.params).length > 8) return { raison: 'adresse_params' };
+    const params = {};
+    for (const [k, v] of Object.entries(a.params)) {
+      if (!/^[a-z][a-z0-9_]{0,29}$/.test(k) || RECETTE_INTERDIT.test(k)) return { raison: 'adresse_params' };
+      if (typeof v !== 'string' || !(RECETTE_CASES.includes(v) || /^[a-z0-9_]{1,30}$/.test(v))) return { raison: 'adresse_params' };
+      params[k] = v;
+    }
+    if (!Object.values(params).includes('{page}')) return { raison: 'adresse_sans_page' };   // une lecture qui ne pagine pas tournerait en rond
+    if (!cheminSur(a.liste)) return { raison: 'adresse_liste' };
+    if (a.pagination !== undefined && !cheminSur(a.pagination)) return { raison: 'adresse_pagination' };
+    if (a.par_page !== undefined && !(Number.isInteger(a.par_page) && a.par_page >= 1 && a.par_page <= 100)) return { raison: 'adresse_par_page' };
+    let types = { sold: 'sold', purchased: 'purchased' };
+    if (a.types !== undefined) {
+      if (!estObjetSimple(a.types) || Object.keys(a.types).sort().join(',') !== 'purchased,sold' || !Object.values(a.types).every((v) => typeof v === 'string' && /^[a-z0-9_]{1,30}$/.test(v)) || a.types.sold === a.types.purchased) return { raison: 'adresse_types' };
+      types = { sold: a.types.sold, purchased: a.types.purchased };
+    }
+    adresses[nom] = { chemin: a.chemin, params, liste: a.liste, pagination: a.pagination === undefined ? 'pagination' : a.pagination, ...(a.par_page !== undefined ? { par_page: a.par_page } : {}), types };
+  }
+  return { recette: { version: o.version, ext_min: o.ext_min, elements, champs, adresses } };
 }
 const octetsBase64 = (s) => { const b = atob(String(s || '')); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 // LA SIGNATURE puis LA FORME : rend { recette } ou { raison }. Rien n'est lu d'une charge dont la signature est fausse.
@@ -20143,6 +20202,8 @@ async function recetteVinted({ attendre = false } = {}) {
 }
 // La recette RANGÉE (aucun réseau) : ce que les étapes de la page emploient.
 async function recetteRangee() { if (!_recetteChargee) await chargerRecette().catch(() => null); return _recette; }
+// La NOUVELLE adresse d'une lecture (validée) ou null : la page la reçoit telle quelle (aucune autre donnée).
+function adresseRecette(nom) { const r = _recette; return r && r.adresses && r.adresses[nom] ? JSON.parse(JSON.stringify(r.adresses[nom])) : null; }
 // Les chemins EN PLUS pour un champ (vides sans recette) — lu de façon SYNCHRONE par les règles de lecture.
 function cheminsRecette(nom) { const r = _recette; return r && r.champs && Array.isArray(r.champs[nom]) ? r.champs[nom] : []; }
 function valeurAuChemin(o, chemin) {
