@@ -1318,7 +1318,9 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
 function InvoiceForm({onClose,onSave,nextNumber,catalog}) {
   const refModale = useModaleAccessible(onClose);   // (28 nov., audit a11y O1) role=dialog, focus dedans, Tab piégé, Échap
   const [data,setData]=useState({
-    productId:'',itemName:'',sellPrice:'',saleDate:tod(),
+    // (4 déc., audit-site-3) La date du jour au format du champ date (AAAA-MM-JJ, heure locale) : « 04/12/2026 » (tod) laissait
+    // le champ VIDE à l'écran et rangeait une date que le tri des factures (localeCompare) classait mal. Banc facture-numero.
+    productId:'',itemName:'',sellPrice:'',saleDate:(()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;})(),
     buyerName:'',buyerEmail:'',buyerAddress:'',
     vintedNumber:'',source:'manual',
   });
@@ -1345,7 +1347,9 @@ function InvoiceForm({onClose,onSave,nextNumber,catalog}) {
         
         <div style={{display:'flex',flexDirection:'column',gap:10}}>
           <Field label={tr('compta.articleEtiquetage')}>
-            <Input type="number" value={data.productId} onChange={e=>{
+            {/* (4 déc., audit-site-3) Un N° peut porter des lettres (« B125 », l'archive du 11 oct., §5) : un champ texte, jamais
+                `type="number"` (il refusait « B125 » et le robot y voyait un montant qui perd sa virgule). Banc facture-numero. */}
+            <Input type="text" inputMode="text" autoComplete="off" spellCheck={false} data-facture-numero="" value={data.productId} onChange={e=>{
               const id=e.target.value;
               const p=catalog.find(p=>p.id===id);
               setData(d=>({...d,productId:id, itemName:p?(d.itemName||''):d.itemName}));
