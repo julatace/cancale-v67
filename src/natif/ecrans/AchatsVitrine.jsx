@@ -161,7 +161,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
             ))}
           </div>
         ) : <span className="achv-pastilles-vide" data-av-pastilles="0"/>}
-        {ordi ? <Outils q={q} setQ={setQ} tri={tri} setTri={setTri} Icon={Icon}/> : null}
+        {ordi ? <Outils q={q} setQ={setQ} tri={tri} setTri={setTri} Icon={Icon} ordi/> : null}
       </div>
 
       {aProposer.length && (!filtreEff || filtreEff === 'retirer') ? (
@@ -171,7 +171,9 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
             const titre = [(l && l.titre) || c.titre || tr('av.sansTitre'), l && l.champs ? l.champs.taille : ''].filter(Boolean).join(' · ');
             const prix = (l && l.prix) || c.prix;
             const photo = (l && l.photo) || c.photo;
-            const lieu = [nomPoint(c.p), c.limite ? tr('av.etat.avant', { date: jourCourt(c.limite) }) : ouverture(c.p)].filter(Boolean).join(' · ');
+            // (4 déc. soir) La date limite sur SA ligne, en entier ; le relais (et son ouverture) au-dessus, qui peut se couper.
+            const lieu = [nomPoint(c.p), ouverture(c.p)].filter(Boolean).join(' · ');
+            const date = c.limite ? tr('av.avantLe', { date: jourCourt(c.limite) }) : '';
             return (
               <li key={c.cle} className="achv-rangee" data-av-rangee={c.cle} data-av-rangee-code={c.code || ''}>
                 <button type="button" className="achv-rangee-btn" onClick={() => ouvrirGuichet(c)} aria-label={tr('av.voirCode') + ' · ' + titre}>
@@ -180,6 +182,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
                     <span className="achv-rangee-titre"><span>{titre}</span>{prix ? <b>{prix}</b> : null}</span>
                     {l || c.contenuLu ? null : <span className="achv-rangee-lieu" data-av-pas-lu="">{tr('retraits.c.pasLuCourt')}</span>}
                     <span className="achv-rangee-lieu">{lieu}</span>
+                    {date ? <span className="achv-rangee-date" data-av-date="">{date}</span> : null}
                   </span>
                   <span className="achv-rangee-code">
                     <span className="achv-lu-seul">{tr('av.codeRetrait')}</span>
@@ -209,12 +212,12 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   );
 }
 
-function Outils({ q, setQ, tri, setTri, Icon }) {
+function Outils({ q, setQ, tri, setTri, Icon, ordi = false }) {
   return (
     <div className="achv-outils">
       <label className="achv-cherche">
         {Icon ? <Icon name="search" size={18}/> : null}
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('av.chercher')} aria-label={tr('av.chercher')} autoComplete="off" data-av-cherche=""/>
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={ordi ? tr('av.chercher') : tr('av.chercherCourt')} aria-label={tr('av.chercher')} autoComplete="off" data-av-cherche=""/>
       </label>
       <label className="achv-tri">
         <span className="achv-lu-seul">{tr('av.trierPar')}</span>

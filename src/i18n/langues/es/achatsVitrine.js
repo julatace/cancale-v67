@@ -30,6 +30,8 @@ export default {
   "av.tableau": "Tabla detallada",
   "av.vitrine": "Volver a las fotos",
   "av.chercher": "Buscar una compra, un N.º, un código",
+  "av.chercherCourt": "Buscar",
+  "av.avantLe": "antes del {date}",
   "av.trierPar": "Ordenar por",
   "av.tri.recent": "Prioridad",
   "av.tri.prixHaut": "Más caros",

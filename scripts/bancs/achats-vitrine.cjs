@@ -20,13 +20,17 @@ const B = require('./_bt-commun.cjs');
 const SHOTS = process.env.SHOTS || '';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const LIEU = 'Relais Rivoli\n12 rue des Lilas\n35000 Rennes';
+// Un VRAI QR (la forme de la prod : `qrB64` + `qrType`, rendu en `data:` par `qrImage`), pas des octets au hasard : le banc
+// exige que l'image se charge (naturalWidth > 0).
+const qrcode = require('qrcode-generator');
+const qrVrai = (texte) => { const q = qrcode(0, 'M'); q.addData(String(texte)); q.make(); const u = q.createDataURL(4, 8); return { qrB64: u.split(',')[1], qrType: u.slice(5, u.indexOf(';')) }; };
 function base(cas) {
   const b = B.fabriquer({ qr: true });
   const garder = cas === 'aucun' ? 0 : cas === 'un' ? 1 : cas === 'depasse' ? 2 : 3;
   let k = 0;
   for (const r of b.rows) {
     if (!/^email_track_chronopost_/.test(r.id) || !r.data || r.data.status !== 'available') continue;
-    if (k < garder) { r.data.lieu = LIEU; if (cas === 'depasse' && k === 1) r.data.limite = new Date(Date.now() - 2 * 86400000).toISOString(); k++; }
+    if (k < garder) { r.data.lieu = LIEU; Object.assign(r.data, qrVrai(r.data.code)); if (cas === 'depasse' && k === 1) r.data.limite = new Date(Date.now() - 2 * 86400000).toISOString(); k++; }
     else { r.data.status = 'delivered'; r.data.statusLabel = 'Livré / retiré'; r.data.subject = r.data.subject.replace('est disponible', 'a été retiré'); }
   }
   return b;
@@ -52,7 +56,12 @@ function base(cas) {
         let pub = null; try { pub = JSON.parse(localStorage.getItem('vrm_colis_retirer') || 'null'); } catch (_) {}
         const main = document.querySelector('.vrm-main[data-ecran="achats"]');
         return { mois: (r.querySelector('[data-av-mois]') || {}).textContent || '', retirer: r.getAttribute('data-av-retirer'), route: Number(r.getAttribute('data-av-route')), relier: Number(r.getAttribute('data-av-relier')),
-          past, cols, rangees: [...r.querySelectorAll('[data-av-rangee]')].map((x) => ({ pasLu: !!x.querySelector('[data-av-pas-lu]'), photo: !!x.querySelector('.achv-rangee-photo img'), code: (x.querySelector('[data-av-code]') || {}).textContent || '', qr: !!x.querySelector('[data-av-qr] img'), h: x.getBoundingClientRect().height, w: x.getBoundingClientRect().width })),
+          past, cols, rangees: [...r.querySelectorAll('[data-av-rangee]')].map((x) => ({ pasLu: !!x.querySelector('[data-av-pas-lu]'), photo: !!x.querySelector('.achv-rangee-photo img'), code: (x.querySelector('[data-av-code]') || {}).textContent || '', qr: !!x.querySelector('[data-av-qr] img'), qrCharge: (() => { const i = x.querySelector('[data-av-qr] img'); return !!(i && i.complete && i.naturalWidth > 0); })(),
+            date: (x.querySelector('[data-av-date]') || {}).textContent || '', dateEntiere: (() => { const d = x.querySelector('[data-av-date]'); return !!(d && d.scrollWidth <= d.clientWidth + 1 && d.getBoundingClientRect().right <= window.innerWidth); })(), h: x.getBoundingClientRect().height, w: x.getBoundingClientRect().width })),
+          debord: [...r.querySelectorAll('[data-av-pastille], [data-av-cherche], [data-av-tri]')].filter((x) => x.getBoundingClientRect().right > window.innerWidth + 1).map((x) => x.getAttribute('data-av-pastille') || x.tagName),
+          etatsCoupes: [...r.querySelectorAll('.achv-tuile-etat')].filter((x) => x.scrollWidth > x.clientWidth + 1).length,
+          etatPrixMemeLigne: [...r.querySelectorAll('.achv-tuile-pied')].filter((p) => { const e = p.querySelector('.achv-tuile-etat'), b = p.querySelector('.achv-tuile-prix'); return e && b && Math.abs(e.getBoundingClientRect().top - b.getBoundingClientRect().top) < 4; }).length,
+          cherche: (() => { const i = r.querySelector('[data-av-cherche]'); if (!i) return null; const c = document.createElement('canvas').getContext('2d'); const st = getComputedStyle(i); c.font = st.fontWeight + ' ' + st.fontSize + ' ' + st.fontFamily; return { place: i.placeholder, tient: c.measureText(i.placeholder).width <= i.clientWidth }; })(),
           cleBrute: ((r.innerText || '').match(/\bav\.[a-zA-Z.]+/) || [''])[0], verif: r.querySelector('[data-av-verif]') ? r.querySelector('[data-av-verif]').getAttribute('data-av-verif') : '', larg: r.getBoundingClientRect().width,
           tuilesCode: [...r.querySelectorAll('[data-av-grille] li')].filter((x) => /code \d/.test(x.textContent)).length, pub: pub && Number.isFinite(pub.total) ? pub.total : null, fond: main ? getComputedStyle(main).backgroundColor : '' };
       });
@@ -63,6 +72,11 @@ function base(cas) {
       const attendu = { aucun: 0, un: 1, plusieurs: 3, depasse: 1 }[cas];
       J.dit(nom, `V3b ${attendu} colis à retirer`, Number(m.retirer) === attendu, m.retirer);
       J.dit(nom, `V4 ${attendu} rangée(s), une par colis compté, chacune son code et son QR`, m.rangees.length === (cas === 'depasse' ? 1 : attendu) && m.rangees.every((x) => /\d{4,}/.test(x.code) && x.qr), JSON.stringify(m.rangees));
+      J.dit(nom, 'V4e chaque QR est une image CHARGÉE (naturalWidth > 0)', m.rangees.every((x) => x.qrCharge), JSON.stringify(m.rangees.map((x) => x.qrCharge)));
+      J.dit(nom, 'V4f la date limite se lit EN ENTIER (« avant le … », sa ligne, rien de coupé)', m.rangees.every((x) => /\d/.test(x.date) && x.dateEntiere), JSON.stringify(m.rangees.map((x) => [x.date, x.dateEntiere])));
+      J.dit(nom, 'V8 rien ne sort de l’écran à droite (pastilles, recherche, tri)', m.debord.length === 0, JSON.stringify(m.debord));
+      J.dit(nom, 'V8 le texte d’aide de la recherche tient dans son champ', !!(m.cherche && m.cherche.tient), JSON.stringify(m.cherche));
+      J.dit(nom, 'V8 tuiles : l’état n’est jamais coupé, le prix sur sa propre ligne', m.etatsCoupes === 0 && m.etatPrixMemeLigne === 0, JSON.stringify({ coupes: m.etatsCoupes, memeLigne: m.etatPrixMemeLigne }));
       J.dit(nom, 'V4 des rangées EN LONGUEUR (toute la largeur, ≥ 44 px), aucune tuile « à retirer » dans la grille', m.rangees.every((x) => x.w >= m.larg - 40 && x.h >= 44) && m.tuilesCode === 0, JSON.stringify({ r: m.rangees, larg: m.larg, tuilesCode: m.tuilesCode }));
       // Ces colis Chronopost ne sont reliés à AUCUN achat (aucune identité commune) : « Contenu pas encore lu », aucune photo devinée.
       J.dit(nom, 'V4d colis sans identité : « Contenu pas encore lu », aucune photo', m.rangees.every((x) => x.pasLu && !x.photo), JSON.stringify(m.rangees));
