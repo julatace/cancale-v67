@@ -12,6 +12,7 @@
 //   · Lots : « Répartir » — somme fausse ⇒ « Reste » et Enregistrer grisé ; rien
 //     n'est écrit avant SON clic + confirmation ; « Annuler » rend l'état d'avant.
 // 390 tactile clair, 390 sombre, 1512 clair, 1512 sombre ; captures z-aso-*.png.
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path'), fs = require('fs'), http = require('http');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { servir } = require('./_minipgrest.cjs');

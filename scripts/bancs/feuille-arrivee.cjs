@@ -13,6 +13,7 @@
 //   · une autre feuille ouverte ⇒ elle attend, puis s'affiche ; cibles ≥ 44 px ; rien ne déborde.
 //  `BANC_MUTANT=doublon|marqueur` : la règle affaiblie ⇒ rouge. Captures : `SHOTS`.
 // ════════════════════════════════════════════════════════════════════════
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path'), fs = require('fs'), os = require('os'), http = require('http');
 const RACINE = path.join(__dirname, '..', '..');
 const NM = [path.join(RACINE, 'node_modules')].find((p) => fs.existsSync(path.join(p, 'esbuild')));

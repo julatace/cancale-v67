@@ -23,6 +23,7 @@
 //  `BANC_MUTANT=identite|extrait|regroupe|reduit` : la règle affaiblie ⇒ rouge.
 // ════════════════════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path'), fs = require('fs'), os = require('os'), http = require('http');
 const { execFileSync } = require('child_process');
 const RACINE = path.join(__dirname, '..', '..');
