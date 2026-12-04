@@ -4,6 +4,10 @@
 // absente d'une langue, une variable `{x}` qui n'est pas la même partout, ou un pluriel
 // sans `other`. Clés : `<écran>.<élément>[.<précision>]`, jamais le texte lui-même.
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
+import ecran_achats_vitrine from './fr/achatsVitrine.js';   // (4 déc., chantier A2) la vitrine d'Achats
+import ecran_achats_outils_aox from './fr/achatsOutils.js';   // (4 déc., audit-site-2) les outils d'Achats
+import ecran_fiche_textes from './fr/ficheTextes.js';   // (4 déc., audit-site-2) la fiche, textes restés en dur
+import ecran_studio_photo from './fr/studioPhoto.js';   // (4 déc., audit-site-2) le studio photo
 import ecran_recherche_voix from './fr/rechercheVoix.js';   // (1er déc.) la recherche à la voix
 import ecran_gestes_partout from './fr/gestesPartout.js';   // (3 déc., lot gestes-partout) « Partout » sur la fiche
 import ecran_etat_lecture from './fr/etatLecture.js';   // (1er déc., lot sonde-captures) l’état d’une lecture
@@ -63,6 +67,7 @@ import ecran_revueUx from './fr/revueUx.js';   // (23 nov.) revue UX   // (22 no
 import ecran_lotachat from './fr/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
 import ecran_ext5438 from './fr/ext5438.js';   // (22 nov.) ext. 5.438
 import ecran_visuelAnnonces from './fr/visuelAnnonces.js';   // (24 nov.) l'inventaire Annonces / Stock
+import ecran_argentQuestions from './fr/argentQuestions.js';   // (4 déc.) Argent : un onglet = une question
 import ecran_argentVisuel from './fr/argentVisuel.js';   // (24 nov.) Argent, Messages, Paramètres visuels   // (24 nov.) le langage « jeu vidéo »   // (23 nov.) « Vinted a agi » regroupée
 import ecran_visuelJeu from './fr/visuelJeu.js';   // (24 nov.) le langage « jeu vidéo »   // (23 nov.) « Vinted a agi » regroupée
 import ecran_moderationCarte from './fr/moderationCarte.js';   // (23 nov.) « Vinted a agi » regroupée
@@ -86,7 +91,9 @@ import ecran_vendre from './fr/vendre.js';   // (15 nov., vendre plus) baisses c
 import ecran_ebayPublication from './fr/ebayPublication.js';   // (30 nov.) eBay : publication complète, livraison gérée, retrait serveur
 import ecran_ebaytableau from './fr/ebaytableau.js';   // (15 nov., eBay complet 2) Tableau, Argent, Trafic, Santé
 import ecran_ebaylecture from './fr/ebayLecture.js';   // (30 nov., lot ebay-complet-lecture) connexion eBay, favoris eBay
+import ecran_offres_auto_sites from './fr/offresAutoSites.js';   // (4 déc., chantier F1) Offres acceptées seules
 import ecran_ebayauto from './fr/ebayauto.js';   // (28 nov., lot ebay-automatismes) eBay › Automatismes
+import ecran_ebayDirect from './fr/ebayDirect.js';   // (4 déc., lot ebay-temps-reel) eBay en direct
 import ecran_serie_selection from './fr/serieSelection.js';   // (16 nov.) la barre de sélection en série
 import ecran_scan_retrouver from './fr/scanRetrouver.js';   // (15 nov.) Scanner pour retrouver un colis
 import ecran_renvoyer from './fr/renvoyer.js';   // (15 nov., lot retours) « À renvoyer »   // (14 nov., extension 5.377) « L'extension a capté »
@@ -188,7 +195,12 @@ import ecran_banque_factures from './fr/banque.js';   // (28 nov., lot banque-fa
 import ecran_parcours_recherche from './fr/parcoursRecherche.js';   // (29 nov., lot parcours-recherche)
 import ecran_baisse_prop from './fr/baisseProp.js';   // (1er déc., lot baisse-notif)
 import ecran_avis_recus from './fr/avisRecus.js';   // (1er déc., lot avis-recus)
+import ecran_parite_app from './fr/parite.js';   // (4 déc.) Leboncoin et Vestiaire comme Vinted
 export default {
+  ...ecran_achats_vitrine,
+  ...ecran_achats_outils_aox,
+  ...ecran_fiche_textes,
+  ...ecran_studio_photo,
   ...ecran_textes_restes,
   ...ecran_loupe_num,
   ...ecran_rangement,
@@ -2506,6 +2518,8 @@ export default {
   ...ecran_ebayPublication,
   ...ecran_ebaylecture,
   ...ecran_ebayauto,
+  ...ecran_offres_auto_sites,
+  ...ecran_ebayDirect,
   ...ecran_scan_retrouver,
   ...ecran_serie_selection,
   ...ecran_finition,
@@ -2524,6 +2538,7 @@ export default {
   ...ecran_visuelJeu,
   ...ecran_visuelAnnonces,
   ...ecran_argentVisuel,
+  ...ecran_argentQuestions,
   ...ecran_cloture_simple,
   ...ecran_argent_simple,
   ...ecran_observation,
@@ -2600,4 +2615,5 @@ export default {
   ...ecran_gestes_partout,
   ...ecran_etat_lecture,
   ...ecran_numeros_debutant,
+  ...ecran_parite_app,
 };

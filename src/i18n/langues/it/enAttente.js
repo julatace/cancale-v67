@@ -230,6 +230,7 @@ export default {
   "ea.raf.declencher": "Scatta la foto",
   "ea.raf.terminer": "Fine",
   "ea.raf.terminerN": "Fine ({n})",
+  "ea.raf.terminerVide": "Scatta almeno una foto",
   "ea.grille.couverture": "Copertina",
   "ea.grille.couvertureN": "Foto {n}, la copertina",
   "ea.grille.mettreCouverture": "Metti la foto {n} in copertina",

@@ -1,4 +1,8 @@
 // ITALIANO — traduzione di fr.js (la fonte). Stesse chiavi, stesse {variabili}.
+import ecran_achats_vitrine from './it/achatsVitrine.js';   // (4 déc., chantier A2) la vitrine d'Achats
+import ecran_achats_outils_aox from './it/achatsOutils.js';   // (4 déc., audit-site-2) les outils d'Achats
+import ecran_fiche_textes from './it/ficheTextes.js';   // (4 déc., audit-site-2) la fiche, textes restés en dur
+import ecran_studio_photo from './it/studioPhoto.js';   // (4 déc., audit-site-2) le studio photo
 import ecran_recherche_voix from './it/rechercheVoix.js';   // (1er déc.) la recherche à la voix
 import ecran_gestes_partout from './it/gestesPartout.js';   // (3 déc., lot gestes-partout) « Partout » sur la fiche
 import ecran_etat_lecture from './it/etatLecture.js';   // (1er déc., lot sonde-captures) l’état d’une lecture
@@ -58,6 +62,7 @@ import ecran_revueUx from './it/revueUx.js';   // (23 nov.) revue UX   // (22 no
 import ecran_lotachat from './it/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
 import ecran_ext5438 from './it/ext5438.js';   // (22 nov.) ext. 5.438
 import ecran_visuelAnnonces from './it/visuelAnnonces.js';   // (24 nov.) l'inventaire Annonces / Stock
+import ecran_argentQuestions from './it/argentQuestions.js';   // (4 déc.) Argent : un onglet = une question
 import ecran_argentVisuel from './it/argentVisuel.js';   // (24 nov.) Argent, Messages, Paramètres visuels   // (24 nov.) le langage « jeu vidéo »   // (23 nov.) « Vinted a agi » regroupée
 import ecran_visuelJeu from './it/visuelJeu.js';   // (24 nov.) le langage « jeu vidéo »   // (23 nov.) « Vinted a agi » regroupée
 import ecran_moderationCarte from './it/moderationCarte.js';   // (23 nov.) « Vinted a agi » regroupée
@@ -81,7 +86,9 @@ import ecran_vendre from './it/vendre.js';   // (15 nov., vendre plus) baisses c
 import ecran_ebayPublication from './it/ebayPublication.js';   // (30 nov.) eBay : publication complète, livraison gérée, retrait serveur
 import ecran_ebaytableau from './it/ebaytableau.js';   // (15 nov., eBay complet 2) Tableau, Argent, Trafic, Santé
 import ecran_ebaylecture from './it/ebayLecture.js';   // (30 nov., lot ebay-complet-lecture) connexion eBay, favoris eBay
+import ecran_offres_auto_sites from './it/offresAutoSites.js';   // (4 déc., chantier F1) Offres acceptées seules
 import ecran_ebayauto from './it/ebayauto.js';   // (28 nov., lot ebay-automatismes) eBay › Automatismes
+import ecran_ebayDirect from './it/ebayDirect.js';   // (4 déc., lot ebay-temps-reel) eBay en direct
 import ecran_serie_selection from './it/serieSelection.js';   // (16 nov.) la barre de sélection en série
 import ecran_scan_retrouver from './it/scanRetrouver.js';   // (15 nov.) Scanner pour retrouver un colis
 import ecran_renvoyer from './it/renvoyer.js';   // (15 nov., lot retours) « À renvoyer »   // (14 nov., extension 5.377) « L'extension a capté »
@@ -183,7 +190,12 @@ import ecran_banque_factures from './it/banque.js';   // (28 nov., lot banque-fa
 import ecran_parcours_recherche from './it/parcoursRecherche.js';   // (29 nov., lot parcours-recherche)
 import ecran_baisse_prop from './it/baisseProp.js';   // (1er déc., lot baisse-notif)
 import ecran_avis_recus from './it/avisRecus.js';   // (1er déc., lot avis-recus)
+import ecran_parite_app from './it/parite.js';   // (4 déc.) Leboncoin et Vestiaire comme Vinted
 export default {
+  ...ecran_achats_vitrine,
+  ...ecran_achats_outils_aox,
+  ...ecran_fiche_textes,
+  ...ecran_studio_photo,
   ...ecran_textes_restes,
   ...ecran_loupe_num,
   ...ecran_rangement,
@@ -2501,6 +2513,8 @@ export default {
   ...ecran_ebayPublication,
   ...ecran_ebaylecture,
   ...ecran_ebayauto,
+  ...ecran_offres_auto_sites,
+  ...ecran_ebayDirect,
   ...ecran_scan_retrouver,
   ...ecran_serie_selection,
   ...ecran_finition,
@@ -2519,6 +2533,7 @@ export default {
   ...ecran_visuelJeu,
   ...ecran_visuelAnnonces,
   ...ecran_argentVisuel,
+  ...ecran_argentQuestions,
   ...ecran_cloture_simple,
   ...ecran_argent_simple,
   ...ecran_observation,
@@ -2595,4 +2610,5 @@ export default {
   ...ecran_gestes_partout,
   ...ecran_etat_lecture,
   ...ecran_numeros_debutant,
+  ...ecran_parite_app,
 };

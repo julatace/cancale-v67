@@ -1,6 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
-import { ComposerReponse, GestesOffreLbc } from '../agir/Agir.jsx';
+import { ComposerReponse, GestesOffreLbc, remplirReponse } from '../agir/Agir.jsx';
 import { CarteOffre } from '../agir/CarteOffre.jsx';   // (30 nov., 5.466 `lbcaccepteroffre`) la carte d'offre du fil, la même que Vinted
 import { offreLbcEnAttente, offreLbcTranchee, plancherOffreLbc } from '../offreLbc.js';
 import { plancherBaisse } from '../reglesAuto.js';   // (24 nov.) répondre depuis VRM si l'extension a CE compte dans un onglet
@@ -20,6 +20,12 @@ import { Bouton, BulleConv, C, CadreFil, ComposeConv, EXT_CAPACITES, FicheConvVo
 import { tr } from '../i18n/index.js';
 import { EtatSite } from '../sites/SiteSoigne.jsx';   // (28 nov.) les pages des sites soignées
 import { interessesParAnnonce } from '../interessesLbc.js';   // (20 nov., 5.410) les personnes qui ont écrit, par annonce
+// (4 déc., lot parite-app) Les réponses rapides de Vinted (src/ReponsesRapidesApp.jsx, la même règle, `site` passé) et
+// « Traduire » sur l'appareil (src/TraduireLocal.jsx : la ligne qui dit quand le navigateur ne sait pas). Chargées à la demande.
+import { TraductionAbsente } from '../TraduireLocal.jsx';
+import { lazySur } from '../chargementSur.js';
+const ReponsesRapidesParesseuses = lazySur(() => import('../ReponsesRapidesApp.jsx'));
+const ReponsesRapidesP = (props) => <React.Suspense fallback={null}><ReponsesRapidesParesseuses {...props}/></React.Suspense>;
 
 
 // ⟦← App.jsx #1⟧
@@ -90,11 +96,12 @@ function FilLeboncoin({ conv, nom, compte = '', envoi, annonce = false, onFerme 
   // la même carte que Vinted (montant, −N % sous le prix de l'annonce, son prix mini) et « Refuser » · « Accepter N € » par la
   // porte. Une offre déjà tranchée : une ligne, aucun bouton.
   const [prixAnnonce, setPrixAnnonce] = React.useState(null);
+  const [titreAnnonce, setTitreAnnonce] = React.useState('');   // (4 déc., lot parite-app) pour les réponses rapides ({article})
   const annonceFil = fil && fil.annonce ? fil.annonce : '';
   React.useEffect(() => {
     let vivant = true;
-    if (!annonceFil) { setPrixAnnonce(null); return undefined; }
-    lbcListingsSession().then((l) => { if (!vivant) return; const it = l && l.items ? l.items[annonceFil] : null; const p = it ? Number(Array.isArray(it.price) ? it.price[0] : it.price) : NaN; setPrixAnnonce(Number.isFinite(p) && p > 0 ? p : null); }).catch(() => {});
+    if (!annonceFil) { setPrixAnnonce(null); setTitreAnnonce(''); return undefined; }
+    lbcListingsSession().then((l) => { if (!vivant) return; const it = l && l.items ? l.items[annonceFil] : null; const p = it ? Number(Array.isArray(it.price) ? it.price[0] : it.price) : NaN; setPrixAnnonce(Number.isFinite(p) && p > 0 ? p : null); setTitreAnnonce(it ? String(it.subject || it.title || '') : ''); }).catch(() => {});
     return () => { vivant = false; };
   }, [annonceFil]);
   // (30 nov., 5.472 `lbccontreoffre`) La contre-offre n'existe que si l'extension l'a APPRISE de SA contre-offre à la main
@@ -121,9 +128,15 @@ function FilLeboncoin({ conv, nom, compte = '', envoi, annonce = false, onFerme 
     </div>
   ) : offreFin ? <p className="vrm-agir-issue" role="status" data-offre-lbc-tranchee={offreFin.etat}>{tr('agir.lbc.offre.' + offreFin.etat)}{offreFin.c ? ' · ' + fmtE(offreFin.c / 100) : ''}</p>
     : offreSansMontant ? <p className="vrm-agir-issue" role="status" data-offre-lbc-sans-montant="">{tr('agir.lbc.offre.sansMontant')}</p> : null;
+  // (4 déc., lot parite-app) SES réponses rapides, comme dans un fil Vinted : la question repérée par mots-clés (sans IA),
+  // la réponse remplie par l'annonce de CE fil (son identifiant) ; un toucher REMPLIT le champ, rien ne part.
+  const messagesFil = fil && Array.isArray(fil.messages) ? fil.messages : [];
+  const rrMessages = messagesFil.filter((m) => m && typeof m.t === 'string').map((m) => ({ deMoi: m.deMoi === true, texte: String(m.t || '') }));
+  const textesAutreLbc = messagesFil.filter((m) => m && m.deMoi === false && m.t).slice(-6).map((m) => String(m.t));
+  const rrVars = { pseudo: '', article: titreAnnonce, taille: '', prix: prixAnnonce, prix_mini: null };
   const pied = (
     <div className="vrm-chat-foot" data-lbc-repondre="app" style={{ borderTop: `1px solid ${C.border}`, background: C.card, padding: 12 }}>
-      <ComposerReponse site="leboncoin" compte={compteFil} conv={conv}/>
+      <ComposerReponse site="leboncoin" compte={compteFil} conv={conv} puces={<ReponsesRapidesP puces site="leboncoin" messages={rrMessages} vars={rrVars} reglage={load('vrm_reponses_rapides', null)} onChoisir={(t) => remplirReponse('leboncoin', conv, t)}/>}/>
     </div>
   );
   return (
@@ -131,6 +144,7 @@ function FilLeboncoin({ conv, nom, compte = '', envoi, annonce = false, onFerme 
       <TeteFil onFermer={onFerme} nom={nom || 'Leboncoin'} titre="" compte="Leboncoin"/>
       <div className="vrm-chat-history" style={{ flex: 1, overflow: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {fil && fil.messages ? <AlerteArnaque site="leboncoin" lien={lien} messages={fil.messages}/> : null}
+        {fil && fil.messages ? <TraductionAbsente textes={textesAutreLbc}/> : null}
         {corps}
         {carteOffre}
         {envoiVu}

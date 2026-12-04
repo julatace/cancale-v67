@@ -438,6 +438,7 @@ export default {
   "retraits.g.precedent": "Previous parcel",
   "retraits.g.suivant": "Next parcel",
   "retraits.g.retire": "Picked up",
+  "retraits.longue.colisDe": "{t} parcel",
   "retraits.g.retireFait": "Picked up",
   "retraits.g.annuler": "Undo",
   "retraits.g.lumiere": "Brightness to the max",
