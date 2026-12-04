@@ -91,9 +91,8 @@
 
 /* ── les jetons : sombre par défaut (l'apparence de VRM), clair au choix ── */
 :root .vrm-chat-panel, :root .vrm-mb {
-  /* (4 déc., R1 « noir partout ») la palette noire de jetons.css : page #000000, bulle #151517, ce qui se touche #232326. Avant : #22262B / #2E3339 / #383E45. */
-  --mb-fond: #000000; --mb-carte: #151517; --mb-carte-2: #232326; --mb-encre: #F3F4F6; --mb-gris: #A3AAB3; --mb-filet: rgb(255 255 255 / .09);
-  --mb-moi: #F3F4F6; --mb-sur-moi: #000000; --mb-vert: #5BD68F; --mb-vert-fond: rgb(91 214 143 / .14); --mb-ombre: 0 1px 0 rgb(255 255 255 / .04) inset, 0 12px 28px -16px rgb(0 0 0 / .7);
+  --mb-fond: #22262B; --mb-carte: #2E3339; --mb-carte-2: #383E45; --mb-encre: #F3F4F6; --mb-gris: #A3AAB3; --mb-filet: rgb(255 255 255 / .08);
+  --mb-moi: #F3F4F6; --mb-sur-moi: #22262B; --mb-vert: #5BD68F; --mb-vert-fond: rgb(91 214 143 / .14); --mb-ombre: 0 1px 0 rgb(255 255 255 / .04) inset, 0 12px 28px -16px rgb(0 0 0 / .7);
 }
 :root[data-theme="light"] .vrm-chat-panel, :root[data-theme="light"] .vrm-mb {
   --mb-fond: #EEF0F2; --mb-carte: #FFFFFF; --mb-carte-2: #E4E7EB; --mb-encre: #22262B; --mb-gris: #5E6670; --mb-filet: rgb(34 38 43 / .08);
@@ -312,7 +311,3 @@
 @media (prefers-reduced-motion: reduce) {
   @layer n-anciens { :root:root body .vrm-chat-panel .vrm-mb-envoi[data-mb-ton="file"] .vrm-mb-envoi-b { animation: none !important; } }
 }
-
-/* (4 déc., R1) la nuit, « Envoyé ✓ » est NEUTRE (l'encre) : le vert ne dit que l'argent (une offre acceptée garde --mb-vert). */
-:root:not([data-theme="light"]) .vrm-mb-etat[data-mb-ton="ok"] { color: var(--mb-encre); }
-:root:not([data-theme="light"]) .vrm-mb-etat[data-mb-forme="geste"][data-mb-ton="ok"] { background: var(--mb-carte-2); color: var(--mb-encre); }

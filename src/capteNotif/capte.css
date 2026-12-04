@@ -13,8 +13,8 @@
   --cc-police: var(--vrm-police, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif);
 }
 :root[data-theme="dark"] .vrm-capte, :root[data-theme="dark"] .vrm-arr-feuille {
-  --cc-carte: #151517; --cc-carte-feuille: #1C1C1F; --cc-dos-1: #232326; --cc-dos-2: #2A2A2E; --cc-voile: rgb(0 0 0 / .78);   /* (4 déc., R1) la palette noire */ --cc-texte: #F2F4F6; --cc-doux: #A8B1B9; --cc-tuile: #232326; --cc-tuile-encre: #F1F4F2;
-  --cc-vert: #5BD68F; --cc-croix: #3A3A3F; --cc-appui: #2A2A2E;
+  --cc-carte: #2E3339; --cc-carte-feuille: #383E45; --cc-dos-1: #3A4047; --cc-dos-2: #444A52; --cc-voile: rgb(34 38 43 / .78); --cc-texte: #F2F4F6; --cc-doux: #A8B1B9; --cc-tuile: #3B4148; --cc-tuile-encre: #F1F4F2;
+  --cc-vert: #5BD68F; --cc-croix: #4A5159; --cc-appui: #383E45;
   --cc-ombre: 0 16px 36px -12px rgb(0 0 0 / .7);
 }
 

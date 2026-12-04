@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.522.0';
+const CODE_VERSION = '5.533.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -3334,32 +3334,72 @@ function commandesDeLaNouvelleListe(p) {
   const per = Number(p.pagination && p.pagination.per_page);
   return { order_details_enabled: p.order_details_enabled, pagination: { current_page: 1, per_page: Math.max(isFinite(per) && per > 0 ? per : 0, my_orders.length) }, my_orders };
 }
-// Les paramètres que SA page envoie à la nouvelle liste, appris en passant (aucune requête) : les valeurs de `status`
-// (un MOT, jamais une personne) et `per_page`. Gardés 60 jours dans `chrome.storage.local` (§4.9).
+// Les paramètres que SA page envoie à la nouvelle liste, appris en passant (aucune requête).
+// ══ 5.533 (4 déc., C1 « capture fiable ») — LA REQUÊTE DE SA PAGE, REJOUÉE À L'IDENTIQUE ═══════════════════════════
+// MESURÉ en base le 4 déc. (lecture seule) : `lecture_commandes_nouvelle_ratee_{sold,purchased}_404` = 10 chacun sur son
+// appareil, alors que SA page chargeait la même adresse avec 200 (`harvest_*_seen_urls`, 36 fois). La 5.510 n'apprenait
+// que la valeur de `status` si c'était un MOT (`/^[a-z][a-z_]*$/`) ; sinon RIEN n'était appris et la moisson appelait
+// la liste SANS filtre — une requête que sa page n'envoie jamais, et que Vinted refuse (404). Aucune vente ni aucun achat
+// rangé depuis le 23 nov.
+// ⇒ On apprend la requête ENTIÈRE que sa page envoie quand Vinted lui rend une vraie liste (`my_orders`) : chemin et
+//   TOUS les paramètres (sauf `page`), valeurs comprises, dans leur ordre — un « modèle » par côté (sold / purchased),
+//   jusqu'à 4 (les onglets de sa page : en cours, terminées…), gardés 60 jours dans `chrome.storage.local` (§4.9, ils ne
+//   quittent jamais ce navigateur). La moisson REJOUE ces modèles, seule la page change.
+// ⇒ Aucun modèle appris pour un côté ⇒ AUCUNE requête (jamais deviner une adresse) : c'est noté
+//   (`lecture_commandes_modele_absent_{type}`) et l'app dit le geste (ouvrir « Mes commandes » sur vinted.fr une fois).
+// Si Vinted change encore sa liste, sa page charge la nouvelle requête et le modèle suit tout seul.
 const NOUV_PARAMS = 'vrmCmdNouvelleParams';
 const NOUV_PARAMS_VIE_MS = 60 * 24 * 3600 * 1000;
-async function apprendreParametresNouvelleListe(url) {
+const NOUV_MODELES_MAX = 4;
+const RE_CHEMIN_NOUVELLE = /^\/escrow-orders\/api\/v\d+\/current-user\/escrow-orders\/?$/;
+// Une valeur de paramètre gardée telle quelle : un filtre court (lettres, chiffres, `_-.,:|`), jamais un texte libre.
+const RE_VAL_MODELE = /^[\w.,:|-]{0,80}$/;
+function modeleDeRequete(url) {
   try {
     const u = new URL(String(url || ''), 'https://www.vinted.fr/');
-    const st = u.searchParams.get('status'), per = Number(u.searchParams.get('per_page'));
+    if (!RE_CHEMIN_NOUVELLE.test(u.pathname)) return null;
+    const t = (u.searchParams.get('type') || '').toLowerCase();
+    if (t !== 'sold' && t !== 'purchased') return null;            // un côté connu, sinon rien
+    const params = [];
+    for (const [k, v] of u.searchParams.entries()) {
+      if (k === 'page') continue;
+      if (!/^[\w.-]{1,30}$/.test(k) || !RE_VAL_MODELE.test(v)) return null;   // forme inconnue : rien d'appris
+      params.push([k, v]);
+    }
+    if (params.length > 12) return null;
+    return { type: t, chemin: u.pathname, params };
+  } catch (_) { return null; }
+}
+const cleModele = (m) => m.chemin + '?' + m.params.map(([k, v]) => k + '=' + v).join('&');
+async function apprendreParametresNouvelleListe(url) {
+  try {
+    const m = modeleDeRequete(url);
+    if (!m) return;
     const cur = (await chrome.storage.local.get(NOUV_PARAMS))[NOUV_PARAMS] || {};
-    const statuts = Object.assign({}, cur.statuts && typeof cur.statuts === 'object' ? cur.statuts : {});
-    if (st != null && /^[a-z][a-z_]{0,29}$/i.test(st)) statuts[st] = Date.now();
-    const garde = Object.entries(statuts).filter(([, at]) => Date.now() - Number(at) < NOUV_PARAMS_VIE_MS).sort((a, b) => Number(b[1]) - Number(a[1])).slice(0, 4);
-    const v = { statuts: Object.fromEntries(garde), perPage: Number.isInteger(per) && per > 0 && per <= 100 ? per : (cur.perPage || null), at: Date.now() };
-    await chrome.storage.local.set({ [NOUV_PARAMS]: v });
+    const modeles = Object.assign({}, cur.modeles && typeof cur.modeles === 'object' ? cur.modeles : {});
+    const l = (Array.isArray(modeles[m.type]) ? modeles[m.type] : []).filter((x) => x && Date.now() - Number(x.at) < NOUV_PARAMS_VIE_MS && cleModele(x) !== cleModele(m));
+    modeles[m.type] = [Object.assign({}, m, { at: Date.now() })].concat(l).slice(0, NOUV_MODELES_MAX);
+    await chrome.storage.local.set({ [NOUV_PARAMS]: { modeles, at: Date.now() } });
   } catch (_) {}
 }
+// Les modèles appris, par côté : { sold: [{ chemin, params }], purchased: [...] } (vides si rien d'appris).
 async function parametresNouvelleListe() {
+  const out = { sold: [], purchased: [] };
   try {
     const cur = (await chrome.storage.local.get(NOUV_PARAMS))[NOUV_PARAMS] || {};
-    const st = cur.statuts && typeof cur.statuts === 'object' ? Object.entries(cur.statuts).filter(([k, at]) => /^[a-z][a-z_]{0,29}$/i.test(k) && Date.now() - Number(at) < NOUV_PARAMS_VIE_MS).map(([k]) => k).slice(0, 4) : [];
-    return { statuts: st, perPage: Number.isInteger(cur.perPage) && cur.perPage > 0 && cur.perPage <= 100 ? cur.perPage : 20 };
-  } catch (_) { return { statuts: [], perPage: 20 }; }
+    const modeles = cur.modeles && typeof cur.modeles === 'object' ? cur.modeles : {};
+    for (const t of ['sold', 'purchased']) {
+      out[t] = (Array.isArray(modeles[t]) ? modeles[t] : [])
+        .filter((x) => x && Date.now() - Number(x.at) < NOUV_PARAMS_VIE_MS && RE_CHEMIN_NOUVELLE.test(String(x.chemin)) && Array.isArray(x.params)
+          && x.params.every((p) => Array.isArray(p) && p.length === 2 && /^[\w.-]{1,30}$/.test(p[0]) && p[0] !== 'page' && RE_VAL_MODELE.test(String(p[1]))))
+        .slice(0, NOUV_MODELES_MAX).map((x) => ({ chemin: x.chemin, params: x.params.map(([k, v]) => [String(k), String(v)]) }));
+    }
+  } catch (_) {}
+  return out;
 }
-// Rend { orders_sold: {…}, orders_purchased: {…} } (forme `my_orders`) si CHAQUE élément est certain, sinon null.
-// 5.510 : l'`item_id` n'est plus exigé (l'ancienne liste ne le portait pas non plus) ; chaque élément passe par
-// `commandeDeLaNouvelleListe` (n° de transaction + statut écrit) et le CÔTÉ doit être connu.
+// Rend { orders_sold: [...], orders_purchased: [...] } (forme `my_orders`) : chaque élément CERTAIN (n° de transaction,
+// statut écrit, côté connu) ; un élément incertain est ÉCARTÉ (jamais deviné) sans jeter les autres. null si aucun.
+// 5.533 : avant, UN élément incertain faisait tout jeter (la page entière n'était jamais rangée).
 function commandesEscrowCertaines(url, p) {
   const L = listeEscrow(p);
   if (!L || !L.l.length) return null;
@@ -3367,15 +3407,15 @@ function commandesEscrowCertaines(url, p) {
   for (const el of L.l) {
     const o = commandeDeLaNouvelleListe(el);
     const cote = o ? coteEscrow(url, el) : null;
-    if (!cote) return null;
-    out[cote].push(o);
+    if (cote) out[cote].push(o);
   }
-  return out;
+  return out.orders_sold.length || out.orders_purchased.length ? out : null;
 }
 async function rangerEscrowOrders(uid, domain, parsed, sourceUrl) {
   try {
     const L = listeEscrow(parsed);
-    await apprendreParametresNouvelleListe(sourceUrl);   // 5.510 : les paramètres que SA page envoie
+    // 5.533 : la requête entière, apprise seulement quand Vinted a rendu une vraie liste (`my_orders`).
+    if (L && L.cle === 'my_orders') await apprendreParametresNouvelleListe(sourceUrl);
     const c = commandesEscrowCertaines(sourceUrl, parsed);
     const data = { type: 'forme_escrow_orders', uid: String(uid), capturedAt: new Date().toISOString(), version: CODE_VERSION,
       parametres: parametresSansValeur(sourceUrl), liste: L ? String(L.cle).slice(0, 40) : null, n: L ? L.l.length : 0,
@@ -13672,21 +13712,27 @@ async function pageActiveFetch() {
         // capture passive — jamais deviné ; aucun appris ⇒ sans filtre). Même file, même frein 429/403, même compte que la
         // moisson ; 10 pages au plus par type, `NOUV_MAX_REQ` en tout. La réponse BRUTE remonte, marquée `_nouvelleListe` : le
         // fond la ramène à la forme de `my_orders` (`commandesDeLaNouvelleListe`) et la FUSIONNE (jamais « complète »).
+        // 5.533 (4 déc.) : PLUS AUCUNE REQUÊTE DEVINÉE. La moisson rejoue les requêtes que SA page a envoyées (« modèles »
+        // appris par `apprendreParametresNouvelleListe` : chemin et tous les paramètres, seule `page` change). Aucun modèle
+        // pour ce côté ⇒ rien ne part (`modele: 'absent'`). 25 pages au plus par modèle, `NOUV_MAX_REQ` en tout.
         const nouv = {};
-        let nouvReq = 0; const NOUV_MAX_REQ = 20;
+        let nouvReq = 0; const NOUV_MAX_REQ = 50, NOUV_MAX_PAGES = 25;
         const etatN = (o) => String((o && o.transaction_user_status) || '') + '|' + String((o && o.status) || '');
         const nouvelleListe = async (type, inc) => {
           const cfg = (incArg && incArg.nouvelle) || {};
-          const per = Number(cfg.perPage) > 0 && Number(cfg.perPage) <= 100 ? Number(cfg.perPage) : 20;
-          const filtres = Array.isArray(cfg.statuts) && cfg.statuts.length ? cfg.statuts.slice(0, 4) : [''];
-          const e = { statut: 0, pages: 0, n: 0, filtres: filtres.filter(Boolean).length };
+          const modeles = Array.isArray(cfg[type]) ? cfg[type].slice(0, 4) : [];
+          const e = { statut: 0, pages: 0, n: 0, modeles: modeles.length, modele: modeles.length ? 'appris' : 'absent' };
+          nouv[type] = e;
+          if (!modeles.length) return null;
           let out = null;
-          for (const st of filtres) {
+          for (const m of modeles) {
             const vus = new Set();
-            for (let pg = 1; pg <= 10; pg++) {
+            const per = Number((m.params.find(([k]) => k === 'per_page') || [])[1]) || 20;
+            for (let pg = 1; pg <= NOUV_MAX_PAGES; pg++) {
               if (frein || nouvReq >= NOUV_MAX_REQ) break;
               nouvReq++;
-              const r = await get('/escrow-orders/api/v2/current-user/escrow-orders?page=' + pg + '&per_page=' + per + '&type=' + type + (st ? '&status=' + encodeURIComponent(st) : ''));
+              const q = [['page', String(pg)]].concat(m.params).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
+              const r = await get(m.chemin + '?' + q);
               e.statut = dernierStatut;
               const lot = r && Array.isArray(r.my_orders) ? r.my_orders : null;
               if (!lot) break;
@@ -13705,7 +13751,6 @@ async function pageActiveFetch() {
             }
           }
           if (out) e.n = out.my_orders.length;
-          nouv[type] = e;
           return out;
         };
         const commandesDe = async (type, inc) => {
@@ -13789,7 +13834,8 @@ async function pageActiveFetch() {
     if (lu && lu._nouvelleListe) {
       out[k] = commandesDeLaNouvelleListe(lu);
       noterDiag(out[k] ? `lecture_commandes_nouvelle_lue_${cle}` : `lecture_commandes_nouvelle_vide_${cle}`);
-    } else if (e) noterDiag(`lecture_commandes_nouvelle_ratee_${cle}_${Number(e.statut) || 0}`);
+    } else if (e && e.modele === 'absent') noterDiag(`lecture_commandes_modele_absent_${cle}`);   // 5.533 : rien deviné, rien parti
+    else if (e) noterDiag(`lecture_commandes_nouvelle_ratee_${cle}_${Number(e.statut) || 0}`);
   }
   // 5.485 : la 1re page a répondu 404 ⇒ noté et mis en pause 24 h ; une page lue ⇒ la pause tombe.
   for (const [cle, lu] of [['sold', out.sold], ['purchased', out.bought]]) {
@@ -20310,7 +20356,7 @@ async function recreerParFormulaire(c) {
     if (versB) return fin({ accepte: true, etape: 'fait', draftId, brouillon: true, nouveau: prix, nouveauTitre: titre });
     etapeRepub(id, 'attente');
     await pauseFormulaire('apresSuppression', uid);
-    const rp0 = await publierParFormulaire(acc, uid, id, tab, draftId, { titre, prix, nPhotos: ph.photos.length, sauve, description, urls, num, corpsB: rb && rb.corps });
+    const rp0 = await publierParFormulaire(acc, uid, id, tab, draftId, { titre, prix, nPhotos: ph.photos.length, sauve, description, urls, num, corpsB: rb && rb.corps, compterJour: !c.dejaSupprimee });
     if (rp0.parti) envoyes++;
     return fin(rp0.r);
   }
@@ -20384,7 +20430,10 @@ async function publierParFormulaire(acc, uid, id, tab, draftId, j) {
     await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, cause: `refuse-${rc.status}`, envoi: null });
     return { parti: true, r: { refaire: true, accepte: true, etape: 'brouillon-a-refaire', draftId, raison: `l'ancienne annonce est supprimée et le brouillon est rangé, mais Vinted a refusé de le mettre en ligne (${rc.status}) — VRM s'arrête là. Il est dans tes brouillons Vinted.` } };
   }
-  await noterRepubJour(uid);
+  // (4 déc.) UNE entrée par paire dans le compteur du jour (REPUB_PAR_JOUR), comme la base (`supprimeLe`) : la paire a
+  //    déjà été comptée à la suppression de l'ancienne (`supprimerParFormulaire`) ; seule une DUPLICATION (Stock auto :
+  //    l'ancienne n'est jamais supprimée) est comptée ici. Avant : comptée deux fois, le plafond tombait à 25.
+  if (j.compterJour === true) await noterRepubJour(uid);
   const jV = rc.json || {}; const itV = (jV.item && typeof jV.item === 'object') ? jV.item : (jV.draft && typeof jV.draft === 'object') ? jV.draft : jV;
   const nouvelId = itV && itV.id != null && /^\d{4,15}$/.test(String(itV.id)) ? String(itV.id) : draftId;
   await preuveModif(id, 'enligne', { nouvelId, draftId });   // 5.423 : Vinted a accepté « Ajouter » (réponse de la page)
@@ -20443,7 +20492,7 @@ async function reprendreParFormulaire(msg, acc, vb0) {
     let corpsD = null; try { const o = JSON.parse(vb.corps || 'null'); corpsD = o && o.draft && typeof o.draft === 'object' ? o.draft : null; } catch (_) { corpsD = null; }
     const descR = String((corpsD && corpsD.description) || sauve.desc || '');
     const urlsR = photosUniques([Array.isArray(sauve.photos) ? sauve.photos : []], 20).urls;
-    const j = { titre: vb.titre || sauve.title, prix: Number(vb.prix) || Number(sauve.price) || null, nPhotos: urlsR.length, sauve, description: descR, urls: urlsR, num: msg.num ? String(msg.num) : String(vb.num || '') };
+    const j = { titre: vb.titre || sauve.title, prix: Number(vb.prix) || Number(sauve.price) || null, nPhotos: urlsR.length, sauve, description: descR, urls: urlsR, num: msg.num ? String(msg.num) : String(vb.num || ''), compterJour: vb.dupliquee === true };
     // 2. Un brouillon parti sans réponse lue : la réponse que la page a rangée dans l'onglet de travail.
     if (!draftId) {
       const o = await etapeFormulaireBrute(acc, tab, 'reponse', { cle: 'b' + id });
@@ -32600,6 +32649,7 @@ const RAISON_REFUS_PRIX_ATT = {
   'expiree': 'pas partie dans les 24 h (le site n\'a pas été ouvert sur ce compte) : rien n\'a changé',
   'remplacee': 'remplacée par un prix plus récent pour la même annonce — rien n\'est parti',
   'reports': 'toujours pas possible après plusieurs essais — rien n\'est parti',
+  'regle-changee': 'la règle de baisse a été éteinte ou changée depuis — rien n\'est parti',
 };
 async function lirePrixAttVus() {
   try { return (await chrome.storage.local.get(PRIX_ATT_VUS))[PRIX_ATT_VUS] || {}; } catch (_) { return null; }
@@ -32715,6 +32765,17 @@ async function prixAttenteTickUn() {
   for (const x of file) {
     if (Number(x.d.pasAvant) > t) { issues.push('pas-avant'); continue; }
     if (!(await prixAttPeutPartir(x.c))) { issues.push('attend'); continue; }
+    // (4 déc.) Une baisse de la RÈGLE (pct, jours) ne part que si SA règle est TOUJOURS allumée, au même réglage, pour ce
+    //    compte : éteinte, retirée ou changée depuis le dépôt ⇒ annulée, rien ne part. « Pas su » ⇒ elle attend.
+    if (x.d.source === 'regle' && x.d.regle && x.d.regle.pct != null) {
+      const mr = await lireMain([REGLE_BAISSE_CLE]);
+      if (mr === null) { issues.push('regle-pas-su'); continue; }
+      const rr = regleBaisseDe(mr[REGLE_BAISSE_CLE], String(x.d.uidRegle || ''));
+      if (!rr || rr.pct !== Number(x.d.regle.pct) || rr.jours !== Number(x.d.regle.jours)) {
+        await finirPrixAtt(x.id, moi, x.d, 'annulee', { code: 'regle-changee', raison: RAISON_REFUS_PRIX_ATT['regle-changee'] }, 'attente');
+        issues.push('annulee:regle-changee'); continue;
+      }
+    }
     // LA PRISE : conditionnelle — annulée ou prise ailleurs entre-temps ⇒ elle ne part pas d'ici.
     const dPris = Object.assign({}, x.d, { etat: 'pris', prisLe: Date.now() });
     const pris = await relaisEcrire(x.id, moi, dPris, 'attente');
@@ -34076,6 +34137,22 @@ const MASQ_REGISTRE = 'vinted_masquees_vrm';
 const REGLE_PROCHAIN = 'vrmRegleBaisseProchain';
 const MASQ_PROCHAIN = 'vrmMasquerProchain';
 const REGLE_PAR_JOUR = 12;
+// (4 déc.) Les commandes `cmd_prix_*` d'UN site qui comptent pour la règle de baisse : toutes celles demandées depuis
+// `jours` jours (+ 1 j pour le compte « 12 par jour »), plus toutes celles encore en attente / prises, quel que soit leur
+// âge. Avant : les 400 plus récentes de TOUS les sites et comptes (jamais purgées) — une baisse sortie de cette fenêtre
+// était oubliée, `depuis` retombait sur la mise en ligne et l'annonce était rebaissée AVANT son délai. Toutes les pages
+// (`sbGetTout`) ; une lecture ratée ⇒ null (rien n'est déposé).
+async function cmdsPrixRegle(site, jours, t) {
+  const depuis = Math.floor(t - (Math.max(1, Number(jours) || REGLE_JOURS[1]) + 1) * 864e5);
+  const base = `app_data?id=like.cmd_prix_*&meta->>cle=like.${site}:*&select=id,cle:meta->>cle,etat:meta->>etat,demandeLe:meta->>demandeLe,source:meta->>source,uidRegle:meta->>uidRegle`;
+  const recentes = await sbGetTout(`${base}&meta->>demandeLe=gte.${depuis}&order=id.desc`);
+  if (!Array.isArray(recentes)) return null;
+  const ouvertes = await sbGetTout(`${base}&meta->>etat=in.(attente,pris)&order=id.desc`);
+  if (!Array.isArray(ouvertes)) return null;
+  const vus = new Set(), out = [];
+  for (const c of recentes.concat(ouvertes)) { if (!c || vus.has(c.id)) continue; vus.add(c.id); out.push(c); }
+  return out;
+}
 // Le compte de l'onglet, prêt pour un geste automatique (aucune requête vers Vinted) : onglet
 // vinted.fr ouvert, pas de pause, pas de vérification anti-robot. Sinon null.
 async function compteOngletPourAuto() {
@@ -34132,7 +34209,7 @@ async function regleBaisseTickUn() {
   const mod = await sbGet(`app_data?id=eq.vrm_vinted_modele&select=data`);
   if (mod === null) return { lu: false };
   const modeles = (mod && mod[0] && mod[0].data) || {};
-  const cmds = await sbGet(`app_data?id=like.cmd_prix_*&select=id,cle:meta->>cle,etat:meta->>etat,demandeLe:meta->>demandeLe,source:meta->>source,uidRegle:meta->>uidRegle&order=id.desc&limit=400`);
+  const cmds = await cmdsPrixRegle('vinted', regle.jours, t);
   if (!Array.isArray(cmds)) return { lu: false };
   const jour = cmds.filter((c) => c && c.source === 'regle' && String(c.uidRegle || '') === uid && t - Number(c.demandeLe || 0) < 864e5).length;
   if (jour >= REGLE_PAR_JOUR) return { saute: 'jour' };
@@ -34205,7 +34282,7 @@ async function regleBaisseLbcTickUn() {
   if (!(await poserProchain(REGLE_PROCHAIN_LBC, compte, t + tirerEntre(25 * 60000, 55 * 60000)))) return { saute: 'stockage' };
   const la = await sbGet('app_data?id=eq.lbc_listings&select=it:data->items');
   if (!Array.isArray(la)) return { lu: false };
-  const cmds = await sbGet(`app_data?id=like.cmd_prix_*&select=id,cle:meta->>cle,etat:meta->>etat,demandeLe:meta->>demandeLe,source:meta->>source,uidRegle:meta->>uidRegle&order=id.desc&limit=400`);
+  const cmds = await cmdsPrixRegle('leboncoin', regle.jours, t);
   if (!Array.isArray(cmds)) return { lu: false };
   if (cmds.filter((c) => c && c.source === 'regle' && String(c.uidRegle || '') === cleRegle && t - Number(c.demandeLe || 0) < 864e5).length >= REGLE_PAR_JOUR) return { saute: 'jour' };
   const liens = m0.vrm_lbc_liens && typeof m0.vrm_lbc_liens === 'object' ? m0.vrm_lbc_liens : {};
@@ -34305,7 +34382,7 @@ async function regleBaisseVcTickUn() {
   if (!(rec && rec.recette && rec.recette.rejouable === true)) return { saute: 'sansRecette' };   // la baisse ne saurait pas partir : rien n'est déposé
   const la = await sbGet('app_data?id=eq.vc_listings&select=it:data->items,liens:data->liens');
   if (!Array.isArray(la)) return { lu: false };
-  const cmds = await sbGet(`app_data?id=like.cmd_prix_*&select=id,cle:meta->>cle,etat:meta->>etat,demandeLe:meta->>demandeLe,source:meta->>source,uidRegle:meta->>uidRegle&order=id.desc&limit=400`);
+  const cmds = await cmdsPrixRegle('vestiaire', Math.max(...Object.values(regles).map((r) => r.jours)), t);
   if (!Array.isArray(cmds)) return { lu: false };
   const items = (la[0] && la[0].it && typeof la[0].it === 'object') ? la[0].it : {};
   const liensListe = (la[0] && la[0].liens && typeof la[0].liens === 'object') ? la[0].liens : {};
@@ -34506,6 +34583,7 @@ function rpListeDit(liste, maintenant) {
 //   retirer  : dans la liste (vente PROUVÉE ailleurs, par identité), de CE compte d'après le site, EN LIGNE, ni déjà
 //              retirée / en cours / « je ne sais pas » (jamais relancé seul), ni refusée il y a moins de 24 h ;
 //   remettre : retirée PAR VRM (registre), plus dans une liste COMPLÈTE, toujours en pause sur le site, de CE compte.
+//              Une réactivation refusée ou incertaine la laisse « retirée » (`repriseRateeAt`) : nouvel essai après 24 h.
 function rpPlan({ liste, registre, site, compte, etats, maintenant }) {
   const out = { retirer: [], remettre: [] };
   const t = Number.isFinite(maintenant) ? maintenant : Date.now();
@@ -34530,6 +34608,7 @@ function rpPlan({ liste, registre, site, compte, etats, maintenant }) {
     for (const k of Object.keys(reg)) {
       const r = reg[k];
       if (!r || r.site !== site || r.etat !== 'retiree' || r.voulu === false) continue;
+      if (Number(r.repriseRateeAt) > 0 && t - Number(r.repriseRateeAt) < RP_REFUS_ATTENTE_MS) continue;   // réactivation ratée : pas de nouvel essai avant 24 h
       const id = String(r.id || '');
       if (!id || dans.has(id) || rpCle(site, id) !== k) continue;
       const et = ets[id];
@@ -34691,7 +34770,14 @@ async function retirerPartoutTickUn() {
     else if (r && r.etape === 'fait') maj = quoi === 'pause' ? { etat: 'retiree', voulu: true, compte, relu: true, raison: '', at: Date.now(), retireeLe: Date.now() } : null;
     else if (r && r.etape === 'incertain') maj = { etat: 'incertain', voulu: quoi === 'pause', raison: '', at: Date.now() };
     else maj = { etat: 'refuse', raison: 'statut-' + String((r && r.statut) || 0), at: Date.now() };
-    if (quoi === 'reprise' && maj && maj.etat !== 'incertain' && maj.etat !== 'refuse') maj = maj.etat ? Object.assign({}, maj, { etat: 'retiree' }) : maj;   // pas remise : elle reste « retirée par VRM »
+    // Pas remise : elle reste « retirée par VRM ». Une réactivation REFUSÉE ou INCERTAINE aussi (sinon la ligne sortait du
+    // registre au passage suivant et l'annonce restait en pause pour toujours, sans rien dire) : la raison est gardée,
+    // nouvel essai après RP_REFUS_ATTENTE_MS (`repriseRateeAt`, lu par `rpPlan`).
+    if (quoi === 'reprise' && maj && maj.etat) {
+      const ratee = maj.etat === 'refuse' || maj.etat === 'incertain';
+      const reste = Object.assign({}, maj); delete reste.voulu;
+      maj = Object.assign(reste, { etat: 'retiree' }, ratee ? { raison: ('reprise-' + maj.etat + (maj.raison ? ':' + maj.raison : '')).slice(0, 40), repriseRateeAt: Date.now() } : {});
+    }
     await rpNoter({ [k]: maj === null ? null : Object.assign({}, base, maj) });
     if (r && r.etape === 'fait') logActivity(quoi === 'pause' ? `⏸ Annonce mise en pause sur Leboncoin : vendue ailleurs (N°${String(base.num || '?')})` : `▶️ Annonce réactivée sur Leboncoin : la vente ailleurs est annulée (N°${String(base.num || '?')})`);
     try { notifierApp({ type: 'maj', quoi: 'retraits' }); } catch (_) {}

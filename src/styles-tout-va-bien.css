@@ -80,7 +80,7 @@
    (la sonde n'a pas répondu : ni vert ni alerte, la valeur dit « — »), gris (rien à faire, ou en lecture). ── */
 /* (1er déc., brancher-vrm) Plus de point gris muet : seul le vert (ça va) et l'encre (à faire) se dessinent ; « pas su » s'écrit « — ». */
 .vrm-tvb-sonde-point { display: block; width: 10px; height: 10px; border-radius: 50%; background: transparent; opacity: 1; }
-.vrm-tvb-sonde-point[data-ton="ok"] { background: var(--n-encre-3); opacity: 1; }   /* (3 déc.) « va bien » : plein et calme — le vert ne dit que l’argent, et --n-vert (l’encre) se confondait avec le geste */
+.vrm-tvb-sonde-point[data-ton="ok"] { background: var(--n-vert); opacity: 1; }
 .vrm-tvb-sonde-point[data-ton="geste"] { background: var(--n-encre, var(--d-encre)); opacity: 1; }
 .vrm-tvb-sonde-point[data-ton="passu"] { background: transparent; }
 .vrm-tvb-sonde-point[data-ton="lecture"] { background: transparent; }

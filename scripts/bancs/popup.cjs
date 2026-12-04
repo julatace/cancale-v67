@@ -284,11 +284,7 @@ const base = (r, nom) => {
       const fr = await rendre(nav, UN);
       dit(en.plein && en.plein !== fr.plein && en.phrase !== fr.phrase, 'navigateur en anglais : la fenêtre parle anglais', `${en.plein} · ${en.phrase}`);
       const s = await rendre(nav, UN, { faux: { stock: { vrmApparence: 'sombre' } } });
-      // (4 déc., R1 « noir partout ») sans choix dans VRM, la fenêtre est NOIRE comme l'app (APPARENCE_PAR_DEFAUT) ; « Clair » choisi passe avant.
-      const c = await rendre(nav, UN, { faux: { stock: { vrmApparence: 'clair' } } });
-      dit(fr.theme === 'sombre' && fr.fond === 'rgb(0, 0, 0)', 'rien de choisi dans VRM ⇒ la fenêtre est noire (comme l’app)', `${fr.theme} ${fr.fond}`);
-      dit(s.theme === 'sombre' && s.fond === 'rgb(0, 0, 0)', 'la teinte choisie dans VRM (sombre) : noire', `${s.theme} ${s.fond}`);
-      dit(c.theme === 'clair' && c.fond !== s.fond, 'la teinte choisie dans VRM (clair) passe avant le défaut sombre', `${c.theme} ${c.fond}`);
+      dit(s.theme === 'sombre' && s.fond !== fr.fond, 'la teinte choisie dans VRM (sombre) passe avant le système', `${s.theme} ${s.fond}`);
     });
   } finally { await nav.close(); }
   console.log(`\n${ko ? '❌' : '✅'} popup : ${ok} verts, ${ko} rouges`);

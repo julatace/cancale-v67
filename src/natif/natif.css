@@ -405,9 +405,7 @@
   .n-page { position: relative; display: flex; flex-direction: column; min-height: 100%; background: var(--n-fond); color: var(--n-encre); }
   .n-barre-titre {
     position: sticky; top: 0; z-index: 30; box-sizing: border-box;
-    /* (4 déc., capture iPhone de Julien : « Aujourd'h[scanner]i ») La colonne de droite fait AU MOINS ses boutons : quatre ronds
-       débordaient à gauche, SUR le petit titre (banc titre-sous-icones). Quand ils tiennent, rien ne bouge. */
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); align-items: center;
     min-height: calc(var(--n-h-barre) + var(--n-haut-sur)); padding: var(--n-haut-sur) calc(var(--n-marge) - 8px) 0;
     color: var(--n-encre); font: var(--n-t-barre);
   }
@@ -730,7 +728,6 @@
   .n-laterale-compte-textes { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
   .n-laterale-compte-nom { font: var(--n-t-second-fort); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-laterale-compte-sous { font: var(--n-t-legende); color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .n-laterale-compte[aria-current="page"] .n-laterale-compte-sous { color: var(--n-texte); }   /* sur la teinte, l'encre-2 tombait à 3,8:1 */
   .n-laterale-compte-fin { display: flex; flex: 0 0 auto; color: var(--n-encre-2); line-height: 0; }
   .n-laterale-compte[aria-current="page"] .n-laterale-compte-fin { color: var(--n-accent); }
   /* Les outils (Montants, Présentation, Scanner…) : chacun une case de même largeur, l'icône ET son mot (plus d'icônes muettes). */

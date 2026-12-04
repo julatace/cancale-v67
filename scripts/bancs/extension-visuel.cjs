@@ -251,8 +251,7 @@ const mots = (t) => String(t || '').replace(/[✓·:—]/g, ' ').trim().split(/\
     }
   });
   await essaie('D fenêtre', async () => {
-    // (4 déc., R1 « noir partout ») rien de choisi dans VRM ⇒ la fenêtre est SOMBRE, même sur un système clair (comme l'app)
-    for (const [mode, scheme, clair] of [[null, 'light', false], [null, 'dark', false], ['sombre', 'light', false], ['clair', 'dark', true]]) {
+    for (const [mode, scheme, clair] of [[null, 'light', true], [null, 'dark', false], ['sombre', 'light', false], ['clair', 'dark', true]]) {
       const ctx = await nav.newContext({ colorScheme: scheme, viewport: { width: 360, height: 640 }, deviceScaleFactor: 2 });
       const pg = await ctx.newPage();
       await pg.route('**/*', (r) => {

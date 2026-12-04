@@ -2537,12 +2537,12 @@
     'n-inverse': '#000000', 'n-sur-inverse': '#FFFFFF', 'n-doublon': '#BF2A21',
     'n-accent': '#000000', 'n-plein': '#000000', 'n-sur-plein': '#FFFFFF', 'n-teinte': 'rgb(0 0 0 / .08)', 'n-neutre': '#EDEDED', 'n-filet': '#E2E2E2',
     'n-vert': '#000000', 'n-vert-fond': '#EDEDED', 'n-vert-bord': '#D6D6D6', 'n-teal': '#4A4A4A', 'n-teal-fond': '#F0F0F0', 'n-teal-bord': '#E2E2E2', 'n-perle-1': '#2A2D31', 'n-perle-2': '#000000', 'n-sur-perle': '#FFFFFF', 'n-laterale': '#F3F3F3' };
-  const APP_SOMBRE = { 'n-fond': '#000000', 'n-carte': '#151517', 'n-carte-2': '#232326', 'n-bord': '#2C2C30', 'n-trait': 'rgb(255 255 255 / .09)',
-    'n-encre': '#F5F6F7', 'n-texte': '#ECEDEF', 'n-encre-2': '#8E9196', 'n-encre-3': '#5C5F64', 'n-appui': '#2A2A2E',
-    'n-ambre': '#F5F6F7', 'n-ambre-fond': 'rgb(255 255 255 / .08)', 'n-ambre-bord': 'rgb(255 255 255 / .18)', 'n-gris': '#B4B8BE', 'n-gris-fond': '#232326', 'n-gris-bord': '#2C2C30',
-    'n-inverse': '#F2F3F5', 'n-sur-inverse': '#0B0C0E', 'n-doublon': '#FF5A52',
-    'n-accent': '#F5F6F7', 'n-plein': '#F5F6F7', 'n-sur-plein': '#000000', 'n-teinte': 'rgb(255 255 255 / .14)', 'n-neutre': '#232326', 'n-filet': '#2C2C30',
-    'n-vert': '#F5F6F7', 'n-vert-fond': 'rgb(255 255 255 / .08)', 'n-vert-bord': 'rgb(255 255 255 / .14)', 'n-teal': '#C9CCD1', 'n-teal-fond': 'rgb(255 255 255 / .08)', 'n-teal-bord': 'rgb(255 255 255 / .14)', 'n-perle-1': '#FBFAF6', 'n-perle-2': '#DAD7CF', 'n-sur-perle': '#17191C', 'n-laterale': '#000000' };
+  const APP_SOMBRE = { 'n-fond': '#22262B', 'n-carte': '#2E3339', 'n-carte-2': '#383E45', 'n-bord': '#474E56', 'n-trait': '#3B4148',
+    'n-encre': '#F1F4F2', 'n-texte': '#E9EDEA', 'n-encre-2': '#A8B1AC', 'n-encre-3': '#8C958F', 'n-appui': '#383E45',
+    'n-ambre': '#F1F4F2', 'n-ambre-fond': 'rgb(244 244 245 / .10)', 'n-ambre-bord': 'rgb(244 244 245 / .24)', 'n-gris': '#D0D0D7', 'n-gris-fond': '#383E45', 'n-gris-bord': '#474E56',
+    'n-inverse': '#F4F4F5', 'n-sur-inverse': '#16181D', 'n-doublon': '#FF7A6E',
+    'n-accent': '#F1F4F2', 'n-plein': '#F1F4F2', 'n-sur-plein': '#22262B', 'n-teinte': 'rgb(244 244 245 / .10)', 'n-neutre': '#383E45', 'n-filet': '#3B4148',
+    'n-vert': '#F1F4F2', 'n-vert-fond': '#383E45', 'n-vert-bord': '#474E56', 'n-teal': '#D0D0D7', 'n-teal-fond': '#383E45', 'n-teal-bord': '#474E56', 'n-perle-1': '#FBFAF6', 'n-perle-2': '#DAD7CF', 'n-sur-perle': '#17191C', 'n-laterale': '#1C1F23' };
   // Les jetons de l'extension (`--vu-*`, et ceux de la petite carte) tirés des mêmes valeurs.
   const derives = (c) => ({ 'vu-coque-uni': c['n-fond'], 'vu-coque': 'none', 'vu-sur': c['n-encre'], 'vu-sur-2': c['n-encre-2'], 'vu-plaque': c['n-carte'], 'vu-plaque-2': c['n-carte-2'],
     'vu-encre': c['n-encre'], 'vu-muet': c['n-encre-2'], 'vu-filet': c['n-trait'], 'vu-plein': c['n-plein'], 'vu-plein-appui': c['n-encre-2'], 'vu-plein-encre': c['n-sur-plein'],
