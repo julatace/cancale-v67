@@ -33,7 +33,7 @@ export default {
   "av.vitrine": "Back to photos",
   "av.chercher": "Search a purchase, a No., a code",
   "av.trierPar": "Sort by",
-  "av.tri.recent": "To do first",
-  "av.tri.prixHaut": "Price: high to low",
-  "av.tri.prixBas": "Price: low to high",
+  "av.tri.recent": "Priority",
+  "av.tri.prixHaut": "Most expensive",
+  "av.tri.prixBas": "Cheapest",
 };

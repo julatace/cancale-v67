@@ -20,6 +20,7 @@ import { colisDuPoint, trierPoints } from '../../retraitsVue.js';
 import { rangeeRetrait } from '../../contenuColis.js';
 import { Guichet } from '../Guichet.jsx';
 import { lireRetraitsVitrine, abonnerRetraitsVitrine, poserVueAchats } from '../../achats/vitrineRetraits.js';
+import { useEssentiel } from '../../AttenteEcran.jsx';
 import './achats-vitrine.css';
 
 const tv = (k, p) => tr(motsVendeur().nom === 'paire' ? k : k + '.art', p);
@@ -56,15 +57,15 @@ function etatLigne(l, cat) {
 
 function Tuile({ t, Photo, onToucher }) {
   return (
-    <li className="av-tuile" data-av-tuile={t.cle} data-av-cat={t.cat}>
-      <button type="button" className="av-tuile-btn" onClick={onToucher} aria-label={[t.titre || tr('av.sansTitre'), t.etat, t.prix].filter(Boolean).join(' · ')}>
-        <span className="av-tuile-photo" aria-hidden="true">
-          {t.photo && Photo ? Photo(t.photo) : <span className="av-tuile-vide"/>}
-          {t.code ? <span className="av-tuile-code" data-av-code={t.code}>{tr('av.code', { code: t.code })}</span> : null}
+    <li className="achv-tuile" data-av-tuile={t.cle} data-av-cat={t.cat}>
+      <button type="button" className="achv-tuile-btn" onClick={onToucher} aria-label={[t.titre || tr('av.sansTitre'), t.etat, t.prix].filter(Boolean).join(' · ')}>
+        <span className="achv-tuile-photo" aria-hidden="true">
+          {t.photo && Photo ? Photo(t.photo) : <span className="achv-tuile-vide"/>}
+          {t.code ? <span className="achv-tuile-code" data-av-code={t.code}>{tr('av.code', { code: t.code })}</span> : null}
         </span>
-        <span className="av-tuile-texte" aria-hidden="true">
-          <span className="av-tuile-titre">{[t.titre || tr('av.sansTitre'), t.taille].filter(Boolean).join(' · ')}</span>
-          <span className="av-tuile-pied"><span className="av-tuile-etat">{t.etat}</span>{t.prix ? <b className="av-tuile-prix">{t.prix}</b> : null}</span>
+        <span className="achv-tuile-texte" aria-hidden="true">
+          <span className="achv-tuile-titre">{[t.titre || tr('av.sansTitre'), t.taille].filter(Boolean).join(' · ')}</span>
+          <span className="achv-tuile-pied"><span className="achv-tuile-etat">{t.etat}</span>{t.prix ? <b className="achv-tuile-prix">{t.prix}</b> : null}</span>
         </span>
       </button>
     </li>
@@ -74,6 +75,9 @@ function Tuile({ t, Photo, onToucher }) {
 // mois : { libelle, montant (texte) | null, auMoins, n } — n : le nombre de paires du mois (null : pas su).
 // lignes : les lignes d'achat de l'écran (src/ecrans/Comptabilite.jsx, `lignesP`) ; aRelier : Set des n° de transaction « à relier ».
 export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, Icon, ordi = false }) {
+  // L'écran Achats attend sa « carte » (src/App.jsx `ESSENTIELS_ECRAN.achats`) : c'était la carte de chiffres ; en vitrine, c'est la
+  // ligne du mois. Sans ce signal, l'attente gardait la copie de l'écran par-dessus le titre (vu au banc achats-vitrine).
+  useEssentiel('carte', mois ? true : undefined);
   const [ret, setRet] = React.useState(lireRetraitsVitrine);
   React.useEffect(() => abonnerRetraitsVitrine(() => setRet(lireRetraitsVitrine())), []);
   const [filtre, setFiltre] = React.useState('');
@@ -141,53 +145,53 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
       nomPoint={guichet.p.nom || nomT || tr('retraits.p.pointRelais')} onFermer={() => setGuichet(null)}/>; })() : null;
 
   return (
-    <section className={'av' + (ordi ? ' av-ordi' : '')} data-av="" data-av-retirer={nRetirer == null ? '' : String(nRetirer)} data-av-route={String(nRoute)} data-av-relier={String(nRelier)} data-av-seul={seul ? '1' : '0'}>
-      <p className="av-mois" data-av-mois={mois && mois.montant != null ? 'lu' : 'pas-su'}>
+    <section className={'achv' + (ordi ? ' achv-ordi' : '')} data-av="" data-av-retirer={nRetirer == null ? '' : String(nRetirer)} data-av-route={String(nRoute)} data-av-relier={String(nRelier)} data-av-seul={seul ? '1' : '0'}>
+      <p className="achv-mois" data-av-mois={mois && mois.montant != null ? 'lu' : 'pas-su'}>
         <span>{mois ? mois.libelle : ''}</span>
         {mois && mois.montant != null ? <> · <b data-av-montant="">{mois.auMoins ? tr('av.auMoins', { montant: mois.montant }) : mois.montant}</b>{mois.n != null ? ' ' + tv('av.pour', { n: mois.n }) : ''}</> : <> · —</>}
       </p>
 
-      <div className="av-barre">
+      <div className="achv-barre">
         {avecPastilles ? (
-          <div className="av-pastilles" role="group" aria-label={tr('av.trier')} data-av-pastilles={String(pastilles.length)}>
+          <div className="achv-pastilles" role="group" aria-label={tr('av.trier')} data-av-pastilles={String(pastilles.length)}>
             {pastilles.map((p) => (
-              <button key={p.cle} type="button" className="av-pastille" aria-pressed={filtreEff === p.cle ? 'true' : 'false'} data-av-pastille={p.cle} data-av-n={String(p.n)}
+              <button key={p.cle} type="button" className="achv-pastille" aria-pressed={filtreEff === p.cle ? 'true' : 'false'} data-av-pastille={p.cle} data-av-n={String(p.n)}
                 onClick={() => { setFiltre((f) => (f === p.cle ? '' : p.cle)); setVoir(PAR_PAGE); }}>
                 <span>{p.lib}</span><b>{p.n}</b>
               </button>
             ))}
           </div>
-        ) : <span className="av-pastilles-vide" data-av-pastilles="0"/>}
+        ) : <span className="achv-pastilles-vide" data-av-pastilles="0"/>}
         {ordi ? <Outils q={q} setQ={setQ} tri={tri} setTri={setTri} Icon={Icon}/> : null}
       </div>
 
       {seul ? (
-        <div className="av-seul" data-av-seul-colis={seul.colis.cle}>
-          <button type="button" className="av-seul-photo" onClick={toucher(seul)} aria-label={tr('av.voirCode')}>
-            {seul.photo && Photo ? Photo(seul.photo) : <span className="av-tuile-vide"/>}
+        <div className="achv-seul" data-av-seul-colis={seul.colis.cle}>
+          <button type="button" className="achv-seul-photo" onClick={toucher(seul)} aria-label={tr('av.voirCode')}>
+            {seul.photo && Photo ? Photo(seul.photo) : <span className="achv-tuile-vide"/>}
           </button>
-          <div className="av-seul-corps">
-            <p className="av-seul-titre"><span>{[seul.titre || tr('av.sansTitre'), seul.taille].filter(Boolean).join(' · ')}</span>{seul.prix ? <b>{seul.prix}</b> : null}</p>
-            <p className="av-seul-point">{[nomPoint(seul.colis.p), ouverture(seul.colis.p)].filter(Boolean).join(' · ')}</p>
-            <div className="av-seul-code" data-av-seul-code={seul.code || ''}>
-              <div className="av-seul-code-txt">
+          <div className="achv-seul-corps">
+            <p className="achv-seul-titre"><span>{[seul.titre || tr('av.sansTitre'), seul.taille].filter(Boolean).join(' · ')}</span>{seul.prix ? <b>{seul.prix}</b> : null}</p>
+            <p className="achv-seul-point">{[nomPoint(seul.colis.p), ouverture(seul.colis.p)].filter(Boolean).join(' · ')}</p>
+            <div className="achv-seul-code" data-av-seul-code={seul.code || ''}>
+              <div className="achv-seul-code-txt">
                 <span>{tr('av.codeRetrait')}</span>
                 {seul.code ? <b data-av-code-grand="">{seul.code}</b> : <em>{tr('av.codePasLu')}</em>}
               </div>
-              {seul.colis.qr ? <button type="button" className="av-seul-qr" onClick={toucher(seul)} aria-label={tr('av.qrEnGrand')}><img src={seul.colis.qr} alt=""/></button> : null}
+              {seul.colis.qr ? <button type="button" className="achv-seul-qr" onClick={toucher(seul)} aria-label={tr('av.qrEnGrand')}><img src={seul.colis.qr} alt=""/></button> : null}
             </div>
           </div>
         </div>
       ) : points && aRetirer.length ? (
-        <div className="av-relais" data-av-relais={String(points.length)}>
+        <div className="achv-relais" data-av-relais={String(points.length)}>
           {points.map((p) => { const cs = colisVitrine(p, aides); const n = cs.filter((c) => c.compte).length || cs.length;
             return (
-              <div key={p.cle || p.numero || nomPoint(p)} className="av-relais-carte" data-av-point={p.cle || ''} data-av-point-n={String(n)}>
-                <div className="av-relais-texte">
+              <div key={p.cle || p.numero || nomPoint(p)} className="achv-relais-carte" data-av-point={p.cle || ''} data-av-point-n={String(n)}>
+                <div className="achv-relais-texte">
                   <b>{tr('av.relais.n', { n, point: nomPoint(p) })}</b>
                   {ouverture(p) ? <span>{ouverture(p)}</span> : null}
                 </div>
-                <button type="button" className="av-relais-codes" data-av-codes={p.cle || ''} onClick={() => setGuichet({ p, depart: (cs[0] && cs[0].cle) || '' })}>{tr('av.codes')}</button>
+                <button type="button" className="achv-relais-codes" data-av-codes={p.cle || ''} onClick={() => setGuichet({ p, depart: (cs[0] && cs[0].cle) || '' })}>{tr('av.codes')}</button>
               </div>
             ); })}
         </div>
@@ -196,12 +200,12 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
       {!ordi ? <Outils q={q} setQ={setQ} tri={tri} setTri={setTri} Icon={Icon}/> : null}
 
       {montres.length ? (
-        <ul className="av-grille" data-av-grille={String(liste.length)}>
+        <ul className="achv-grille" data-av-grille={String(liste.length)}>
           {montres.map((t) => <Tuile key={t.cle} t={t} Photo={Photo} onToucher={toucher(t)}/>)}
         </ul>
-      ) : <p className="av-vide" data-av-vide="">{mots.length || filtreEff ? tr('av.rienIci') : tr('av.aucunAchat')}</p>}
-      {liste.length > voir ? <button type="button" className="av-plus" data-av-plus="" onClick={() => setVoir((v) => v + PAR_PAGE)}>{tr('av.voirPlus', { n: Math.min(PAR_PAGE, liste.length - voir) })}</button> : null}
-      <button type="button" className="av-tableau" data-av-tableau="" onClick={() => poserVueAchats('tableau')}>{tr('av.tableau')}</button>
+      ) : <p className="achv-vide" data-av-vide="">{mots.length || filtreEff ? tr('av.rienIci') : tr('av.aucunAchat')}</p>}
+      {liste.length > voir ? <button type="button" className="achv-plus" data-av-plus="" onClick={() => setVoir((v) => v + PAR_PAGE)}>{tr('av.voirPlus', { n: Math.min(PAR_PAGE, liste.length - voir) })}</button> : null}
+      <button type="button" className="achv-tableau" data-av-tableau="" onClick={() => poserVueAchats('tableau')}>{tr('av.tableau')}</button>
       {feuilleGuichet}
     </section>
   );
@@ -209,13 +213,13 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
 
 function Outils({ q, setQ, tri, setTri, Icon }) {
   return (
-    <div className="av-outils">
-      <label className="av-cherche">
+    <div className="achv-outils">
+      <label className="achv-cherche">
         {Icon ? <Icon name="search" size={18}/> : null}
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('av.chercher')} aria-label={tr('av.chercher')} autoComplete="off" data-av-cherche=""/>
       </label>
-      <label className="av-tri">
-        <span className="av-lu-seul">{tr('av.trierPar')}</span>
+      <label className="achv-tri">
+        <span className="achv-lu-seul">{tr('av.trierPar')}</span>
         <select value={tri} onChange={(e) => setTri(e.target.value)} data-av-tri="">
           <option value="recent">{tr('av.tri.recent')}</option>
           <option value="prix-haut">{tr('av.tri.prixHaut')}</option>

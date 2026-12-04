@@ -33,7 +33,7 @@ export default {
   "av.vitrine": "Torna alle foto",
   "av.chercher": "Cerca un acquisto, un N., un codice",
   "av.trierPar": "Ordina per",
-  "av.tri.recent": "Da fare prima",
-  "av.tri.prixHaut": "Prezzo decrescente",
-  "av.tri.prixBas": "Prezzo crescente",
+  "av.tri.recent": "Priorità",
+  "av.tri.prixHaut": "Più cari",
+  "av.tri.prixBas": "Meno cari",
 };
