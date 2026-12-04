@@ -36,6 +36,9 @@ export const NOUVEAUTES = Object.freeze([
   // (src/natif/ecrans/Ventes.jsx, src/RelierGlisser.jsx ; banc scripts/bancs/ventes-echap-couches.cjs).
   { id: 'ventes-echap-couches', date: '2026-12-04', titre: 'Échap ne referme que la feuille ouverte', phrase: 'La vente et l’atelier « Relier » restent ouverts derrière.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   { id: 'aujourdhui-cibles-barre', date: '2026-12-04', titre: 'Aujourd’hui : boutons plus faciles à toucher', phrase: 'Choix de période plus larges, titre du haut toujours lisible.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot correctifs-registres-ext, ext. 5.530) docs/passation/2026-12-04-registres-ext.md : réactivation Leboncoin ratée
+  // gardée et réessayée, baisse par règle jamais avant son délai ni règle éteinte, 50 republications par jour (pas 25).
+  { id: 'registres-ext-5530', date: '2026-12-04', titre: 'Baisses et retraits automatiques plus sûrs', phrase: 'Jamais avant ton délai ; règle éteinte, rien ne part.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (4 déc., lot audit-premium v2) src/natif/premium-ecrans.css : Ventes, Achats, Argent, Messages et la fiche N° dans le style
   // approuvé pour Aujourd'hui — page noire la nuit, grandes cartes cerclées, rangées en pilules, gros chiffres. Rien d'autre ne change.
   { id: 'premium-ecrans', date: '2026-12-04', titre: 'Ventes, Achats, Argent : plus soignés', phrase: 'Grandes cartes, rangées en pilules, chiffres plus lisibles.', tab: 'ventes', pour: 'tous', mode: 'tous' },
