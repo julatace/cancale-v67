@@ -5,7 +5,8 @@
 //        `::after`) — ils faisaient 43 px de large au téléphone ;
 //   C2 · page défilée (le petit titre apparaît dans la barre), le petit titre ne passe SOUS aucun geste de droite
 //        (scanner, loupe, messages, compte) — « Aujourd'hui » passait sous le scanner à 390 px ;
-//   C3 · même chose sur Ventes (même barre).
+//   C3 · même chose sur Ventes (même barre) ;
+//   C4 · Achats (390) : la case « À retirer · 0 » touchée, rien à retirer, section repliée ⇒ « Aucun colis à retirer. » (avant : rien).
 //  BANC_DIST=<dist d'avant> pour prouver le rouge.   Un banc ne meurt pas : il rapporte.
 // ═════════════════════════════════════════════════════════════════════════════
 const B = require('./_bt-commun.cjs');
@@ -59,6 +60,18 @@ const CHEVAUCHE = () => {
         if (!vus.length) { J.dit(vue, q + ' : petit titre jamais sous un geste', vue === 'ordi', vue === 'ordi' ? 'barre sans petit titre à l’ordinateur (titre dans la page)' : 'petit titre pas apparu (défilement ?)'); continue; }
         J.dit(vue, q + ' : petit titre jamais sous un geste', !ko.length, ko.length ? ko.map((x) => `« ${x.titre} » sous « ${x.geste} » (${x.dx} px)`).join(' ; ') : vus.map((x) => `« ${x.titre} », ${x.gestes} gestes`).join(' ; '));
         await pg.screenshot({ path: path.join(SORTIE, `${vue}-${ecran}-barre.png`) });
+      }
+      if (vue === 'tel') {   // C4 · Achats : « À retirer · 0 » touché, rien à retirer ⇒ la phrase le dit (avant : rien ne bougeait)
+        await B.aller(pg, 'achats', 5000);
+        const c = pg.locator('[data-fu-case="retirer"]').first();
+        const n = await c.innerText().catch(() => '');
+        if (!/(^|\D)0(\D|$)/.test(n)) J.dit(vue, 'C4 · Achats : « À retirer · 0 » dit qu’il n’y a rien', false, 'case pas trouvée ou pas à 0 : « ' + n.replace(/\s+/g, ' ') + ' »');
+        else {
+          await c.tap().catch(() => {}); await pg.waitForTimeout(700);
+          const dit = await pg.evaluate(() => document.body.innerText.includes('Aucun colis à retirer.'));
+          J.dit(vue, 'C4 · Achats : « À retirer · 0 » dit qu’il n’y a rien', dit, dit ? 'phrase vue' : 'touché : rien ne change');
+          await pg.screenshot({ path: path.join(SORTIE, `${vue}-achats-retirer.png`) });
+        }
       }
       const err = JJ.erreurs.filter((x) => !/Service Worker registration blocked/.test(x));
       J.dit(vue, 'aucune erreur de page', !err.length, err.slice(0, 3).join(' | '));
