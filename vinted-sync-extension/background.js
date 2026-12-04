@@ -15350,13 +15350,15 @@ async function contreOffreAuto({ uid, acc, o, prix, messages, prixAnnonceC = nul
   const actC = Number.isInteger(prixAnnonceC) ? prixAnnonceC : (o && o.item ? await prixAnnonceVintedC(uid, o.item) : null);
   const gpO = await gardePrixEcriture({ sorte: 'offre', site: 'vinted', uid, id: o && o.item ? String(o.item) : '', prixC: Math.round(Number(prix) * 100), actuelC: actC, mode: 'auto' });
   if (!gpO.ok) return { ok: false, code: gpO.code, garde: gpO.garde, raison: gpO.raison, rienParti: true };
-  const stop = await garde(uid, acc, { sorte: 'offre', rythme: true }); if (stop) return stop;
-  const devise = 'EUR';
-  void devise;
   // 5.414 (`toutinterface`) : la contre-offre par l'INTERFACE — « Faire une offre » dans CETTE conversation, le prix tapé,
-  //    « Proposer » ; la page envoie, VRM lit sa réponse et l'offre affichée. Sans conversation connue : rien ne part.
-  if (!ID_INTERFACE.test(String(o.conv || ''))) return { ok: false, code: 'conversation', raison: 'conversation de l’offre inconnue — rien n’est parti' };
+  //    « Proposer » ; la page envoie, VRM lit sa réponse et l'offre affichée. Sans conversation connue : rien ne part
+  //    (5.529 : vu AVANT la porte, aucune place prise).
+  if (!ID_INTERFACE.test(String((o && o.conv) || ''))) return { ok: false, code: 'conversation', raison: 'conversation de l’offre inconnue — rien n’est parti', rienParti: true };
+  const recu = {};
+  const stop = await garde(uid, acc, { sorte: 'offre', rythme: true, recu }); if (stop) return stop;
   const r = await interfaceVinted(acc, 'offre', { conv: String(o.conv), tx: String(o.tx), prix: Number(prix), garde: gpO.ticket });
+  // 5.529 : rien parti (pas d'onglet, bouton absent) ⇒ la place et la sorte sont RENDUES.
+  if (r && (r.sansPage || r.rienParti)) await rendreGarde(uid, recu);
   if (r && r.sansPage) return { ok: false, code: 'onglet-vinted', sansPage: r.sansPage, raison: r.raison };
   if (r && r.incertain) return { ok: false, status: 0, incertain: true };
   if (!r || !r.ok) { if (r && !r.pause && refusRestreint(r)) await poserFreinRepub(uid, r); return { ok: false, status: r && r.status }; }
@@ -15585,14 +15587,16 @@ async function repondreOffre({ uid, tx, oid, quoi, prix, conv, msg, pseudo = '',
   if (accts === null) return { ok: false, code: 'pas-su', error: 'tes comptes n’ont pas pu être relus — rien n’est parti, réessaie' };
   const acc = accts.find((a) => String(a.vinted_user_id) === String(uid));
   if (!acc) return { ok: false, error: 'compte introuvable' };
-  const stop = await garde(uid, acc, { sorte: 'offre', rythme: true }); if (stop) return stop;          // anti-blocage : compte de l'onglet + plafond horaire + pause
-  if (quoi !== 'accept' && quoi !== 'reject') return { ok: false, error: 'action inconnue' };
+  if (quoi !== 'accept' && quoi !== 'reject') return { ok: false, error: 'action inconnue', rienParti: true };
   // 5.432 (`gardeprix`) : ACCEPTER vend la paire au prix de l'offre — l'acceptation AUTOMATIQUE (moteur, Agent VRM) passe
   //    par la garde (sous le plancher, plus de SON seuil sous le prix de l'annonce, ×10, prix pas lu ⇒ rien ne part).
+  //    5.529 : vue AVANT la porte — un refus de la garde ne prend aucune place.
   if (quoi === 'accept') {
     const gpA = await gardePrixEcriture({ sorte: 'offre', site: 'vinted', uid, id: String(item || ''), prixC: Math.round(Number(prix) * 100), actuelC: item ? await prixAnnonceVintedC(uid, item) : null, mode: 'auto' });
     if (!gpA.ok) return { ok: false, code: gpA.code, garde: gpA.garde, error: gpA.raison, rienParti: true };
   }
+  const recu = {};
+  const stop = await garde(uid, acc, { sorte: 'offre', rythme: true, recu }); if (stop) return stop;          // anti-blocage : compte de l'onglet + plafond horaire + pause
   // ⚠️⚠️ 5.342 (étude « ne jamais être banni », P1) : la réponse part de l'ONGLET
   //    vinted.fr (cookies du site, jeton csrf de la page, aucun `Authorization`),
   //    comme Republier et les favoris depuis la restriction d'angeled92. Avant :
@@ -15602,6 +15606,7 @@ async function repondreOffre({ uid, tx, oid, quoi, prix, conv, msg, pseudo = '',
   //    relu d'abord : l'offre en attente qu'il montre doit être celle-ci) ; la page envoie, VRM lit sa réponse.
   const r = await repondreOffreInterface(acc, { conv, tx, oid, accepter: quoi === 'accept', relue: relue === true });   // `relue` : le moteur vient de relire CE fil (`relireOffre`) — pas une seconde lecture
   if (r.incertain) { noterDiag(`offre_auto_${quoi}_incertain`); return { ok: false, status: 0, incertain: true, error: 'Vinted n’a pas répondu clairement : regarde la conversation sur Vinted (rien ne sera renvoyé)' }; }
+  if (r.sansPage || r.rienParti) await rendreGarde(uid, recu);   // 5.529 : rien parti ⇒ place et sorte rendues
   if (r.sansPage) { noterDiag('offre_auto_sans_onglet'); return { ok: false, status: 0, code: 'onglet-vinted', sansPage: r.sansPage, error: 'ouvre vinted.fr dans ce Chrome : rien n\'est parti' }; }
   noterDiag(r.ok ? `offre_auto_${quoi}` : `offre_auto_${quoi}_refuse_${r.status}`);
   // (5.342, P3) Vinted dit « restreint / suspendu » sur une offre ⇒ le compte est
@@ -34812,6 +34817,10 @@ async function garde(uid, acc, opts = {}) {
   if (opts && opts.sorte) { const p = await porteDiscretion(uid, opts.sorte, { rythme: !!opts.rythme, sansPrendre: opts.compter === false }); if (p) return { ...p, code: p.code === 'verification' ? 'verification' : 'discretion' }; }
   if (opts && opts.compter === false) return null;
   const c = await compterAction(String(uid), ACTIONS_MAX_HEURE - RESERVE_GESTES);
+  // 5.529 : `opts.recu` reçoit la place prise (son horodatage exact) et la sorte notée, pour que le geste la RENDE
+  //    (`rendreGarde`) quand rien n'est parti (pas d'onglet vinted.fr, bouton absent) — comme `gardeStricte`.
+  const recu = opts && opts.recu && typeof opts.recu === 'object' ? opts.recu : null;
+  if (c.ok && recu) { recu.at = c.at || null; recu.depuis = Date.now(); recu.sorte = opts.sorte || ''; }
   if (c.ok && opts && opts.sorte) await noterGesteAuto(uid, opts.sorte);
   if (!c.ok && c.code === 'stockage') return { ok: false, code: 'stockage', error: RAISON_STOCKAGE };
   if (!c.ok && c.code === 'tour') return { ok: false, code: 'tour', attendreMs: Number(c.resteMs) || 60000, error: phraseTour(c.tour) };   // 5.468
@@ -34823,6 +34832,25 @@ async function garde(uid, acc, opts = {}) {
              error: `${ACTIONS_MAX_HEURE - RESERVE_GESTES} actions automatiques sur ce compte dans l'heure — les ${RESERVE_GESTES} dernières sont gardées pour tes gestes. Réessaie plus tard.` };
   }
   return null;
+}
+// 5.529 : rend la place prise par `garde(…, { recu })` ET la sorte notée (« offre » : 15 / h) quand le geste n'est PAS
+//    parti. Une seule fois (`recu.at` effacé). La sorte : l'entrée notée par CE geste (la plus récente ≥ `depuis`).
+async function rendreGarde(uid, recu) {
+  if (!recu || !recu.at) return;
+  const at = recu.at, sorte = String(recu.sorte || ''), depuis = Number(recu.depuis) || 0, u = String(uid || '');
+  recu.at = null;
+  await rendreActions(u, at, 1);
+  if (!SORTES_LIMITEES.includes(sorte) || !cleDiscretionOk(u)) return;
+  await surDiscretion(async () => {
+    const so = await lireLocal('vrmSortes');
+    const e = so[u] && typeof so[u] === 'object' ? so[u] : null;
+    const l = e && Array.isArray(e[sorte]) ? e[sorte].slice() : null;
+    if (!l) return;
+    let i = -1; for (let k = l.length - 1; k >= 0; k--) if (typeof l[k] === 'number' && l[k] >= depuis) { i = k; break; }
+    if (i < 0) return;
+    l.splice(i, 1); e[sorte] = l; so[u] = e;
+    try { await chrome.storage.local.set({ vrmSortes: so }); } catch (_) {}
+  }).catch(() => {});
 }
 
 // ── L'ACCEPTATION AUTOMATIQUE DES OFFRES — RÉTABLIE LE 27 OCTOBRE ───────────
@@ -38788,6 +38816,8 @@ async function envoyerRelanceUne(uid, acc, l, source, cle, confirmeC = null) {
   let r = null;
   try { r = await executerPourAppCoeur({ uid: String(uid), method: 'POST', endpoint: `/api/v2/transactions/${l.tx}/offers`, conv: l.conv, itemId: String(l.item || ''), garde: gpL.ticket, ...(source === 'auto' ? { auto: true } : {}), body: { offer: { price: (l.prix / 100).toFixed(2), currency: 'EUR' } } }); } catch (_) { r = null; }
   const etat = etatGesteVinted(r);
+  // 5.529 : la sorte « offre » (15 / h) ne compte qu'une relance PARTIE (ou peut-être partie) — jamais un refus avant envoi.
+  if (etat === 'confirme' || etat === 'incertain') { try { await noterGesteAuto(uid, 'offre'); } catch (_) {} }
   noterDiag('relance_offre_' + source + '_' + etat);
   try { noterJournal(String(uid), 'relance_offre', { item: l.item, prix: l.prix / 100, etat }); } catch (_) {}
   // 5.438 (choix 5) : le BILAN (la transaction de la relance = son identité) et UN message varié de SES versions, après l'offre.
@@ -38875,7 +38905,9 @@ async function relancesCarte(msg, sender) {
   const accts = await getStoredAccounts({ ouNull: true });
   const acc = accts && accts.find((a) => String(a.vinted_user_id) === o.uid);
   if (!acc) return { ok: false, code: 'compte', raison: 'Compte introuvable : rien n’est parti.' };
-  const stop = await garde(o.uid, acc, { sorte: 'offre' }); if (stop) return Object.assign({ ok: false }, stop);
+  // 5.529 : la porte ne prend AUCUNE place — la requête prend la sienne (`executerPourAppCoeur`, garde stricte, rendue si
+  //    rien ne part) et la sorte « offre » n'est notée que si la relance est PARTIE (`envoyerRelanceUne`).
+  const stop = await garde(o.uid, acc, { compter: false, sorte: 'offre' }); if (stop) return Object.assign({ ok: false }, stop);
   { const sc = await secuGeste('vinted', o.uid, 'offre', 'clic'); if (sc) return Object.assign({ ok: false }, sc); }
   return envoyerRelance(o.uid, acc, l, 'clic', msg.gardeConfirmeC);
 }
@@ -38918,7 +38950,9 @@ async function relanceOffresAuto(uid) {
       noterDiag('relance_auto_note_' + nd.decision);
     }
     if (!due) return 0;
-    const stop = await garde(uid, acc, { sorte: 'offre', rythme: true });
+    // 5.529 : la porte ne prend AUCUNE place (avant : une ici + une dans `executerPourAppCoeur`, et celle d'ici jamais
+    //    rendue quand la garde du prix bloquait) — c'est le geste qui compte la sienne.
+    const stop = await garde(uid, acc, { compter: false, sorte: 'offre', rythme: true });
     if (stop) return 0;
     if (await secuGeste('vinted', uid, 'offre', 'auto')) return 0;
     delete pv[due.k]; await chrome.storage.local.set({ [RELANCES_PREVUES]: pv });
