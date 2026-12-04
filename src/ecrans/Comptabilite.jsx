@@ -8427,6 +8427,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (el !== slotTeteA) setSlotTeteA(el && el.isConnected ? el : null);
   });
   const rondsDansTete = !!slotTeteA;
+  // (4 déc. soir, A2) À l'ordinateur, « Calculette » et « Relier achats et ventes » vont dans la place de la tête d'Achats
+  // (src/App.jsx `data-achats-tete-ordi`, à droite du titre) ; pas de place ⇒ à leur place d'avant.
+  const [slotTeteOrdi, setSlotTeteOrdi] = useState(null);
+  useEffect(() => {
+    if (only !== 'achats' || modeRetraits) { if (slotTeteOrdi) setSlotTeteOrdi(null); return; }
+    const el = document.querySelector('[data-achats-tete-ordi]');
+    if (el !== slotTeteOrdi) setSlotTeteOrdi(el && el.isConnected ? el : null);
+  });
   const modeListeAchats = vueAchats === 'achats';
   const aFilter = modeRetraits ? 'attente' : (modeListeAchats && aFilterBrut === 'attente') ? 'all' : aFilterBrut;
   // ⚠️ UNE IMAGE MORTE (QR OU PHOTO) DOIT LAISSER SA PLACE — et le repli doit vivre dans
@@ -26548,7 +26556,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {/* (11 nov., lot DJ3) « Scanner » au point relais vit dans la barre de la section « À retirer », en tête
             d'Achats (une fois) : ici, la calculette seule. */}
         {/* (14 nov., refonte Achats) La calculette vit dans la barre de recherche quand la liste a des achats (une barre d'outils). */}
-        {dansPlateforme && !modeRetraits && !achatsVidePur ? <div className="vrm-achats-scan" data-achats-scan="" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>{ordiAchats ? <>{boutonCalculette}{boutonGlisser}</> : null}</div> : null}
+        {dansPlateforme && !modeRetraits && !achatsVidePur ? (ordiAchats && slotTeteOrdi
+          ? createPortal(<span className="vrm-achats-scan" data-achats-scan="tete">{boutonCalculette}{boutonGlisser}</span>, slotTeteOrdi)
+          : <div className="vrm-achats-scan" data-achats-scan="" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>{ordiAchats ? <>{boutonCalculette}{boutonGlisser}</> : null}</div>) : null}
         {/* (3 nov.) LA carte d'Achats parle d'ACHATS (jamais « Vendu · mois ») : Dépensé du mois (la règle de la
             case « Dépensé » plus bas — hors annulés, `montantCommande` — sur le mois en cours), En route et Reçus
             (les nombres des onglets, `phaseReception`), À retirer (`vrm_colis_retirer`). Aucun nombre recalculé. */}

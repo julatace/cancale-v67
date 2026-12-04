@@ -139,3 +139,4 @@ html[data-theme="dark"] .achv {
 .achv:not(.achv-ordi) .achv-pastille { padding: 0 12px; font-size: 14px; gap: 6px; }
 .achv .achv-pastille { flex: 0 0 auto; }
 .achv-tri select { max-width: 46vw; }
+

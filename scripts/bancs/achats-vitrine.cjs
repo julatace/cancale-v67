@@ -99,6 +99,15 @@ function base(cas) {
       }
       J.dit(nom, `V5 la grille a ${/tel/.test(vue) ? 2 : 5} colonnes`, m.cols === (/tel/.test(vue) ? 2 : 5), String(m.cols));
       J.dit(nom, 'V6 la page grise de Ma journée (#22262B), pas noire', m.fond === 'rgb(34, 38, 43)', m.fond);
+      if (/ordi/.test(vue)) {
+        const tete = await pg.evaluate(() => { const h = document.querySelector('[data-ach-titre]'); const h1 = h && h.querySelector('h1'); const place = document.querySelector('[data-achats-tete-ordi]');
+          const bts = [...document.querySelectorAll('[data-glisser-ouvrir="achats"], [data-achats-scan] button')].filter((b) => b.getClientRects().length);
+          const rh = h && h.getBoundingClientRect(), r1 = h1 && h1.getBoundingClientRect();
+          return { dansPlace: bts.length > 0 && bts.every((b) => place && place.contains(b)), n: bts.length,
+            memeLigne: !!(r1 && bts.every((b) => { const r = b.getBoundingClientRect(); return r.top < r1.bottom && r.bottom > r1.top; })),
+            deborde: rh ? bts.filter((b) => b.getBoundingClientRect().right > rh.right + 1 || b.getBoundingClientRect().right > window.innerWidth).length : -1 }; });
+        J.dit(nom, 'V9 à l’ordinateur, Calculette et Relier sont dans la tête (à droite du titre, même ligne), rien ne déborde', tete.dansPlace && tete.n >= 2 && tete.memeLigne && tete.deborde === 0, JSON.stringify(tete));
+      }
       J.dit(nom, 'V7 aucune clé de traduction brute à l’écran', !m.cleBrute, m.cleBrute);
       J.dit(nom, 'V7 aucune erreur JS', !Jp.erreurs.filter((e) => /pageerror/.test(e)).length, Jp.erreurs.slice(0, 2).join(' | '));
       if (SHOTS) { await pg.evaluate(() => window.scrollTo(0, 0)); await pg.screenshot({ path: path.join(SHOTS, `achats-vitrine-${vue}-${cas}.png`) }); }
