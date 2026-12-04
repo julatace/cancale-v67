@@ -48216,10 +48216,12 @@ async function remettreLbcCarte(msg, sender) {
 const VC_SUPPR_FAITS = 'vrmVcSupprFaits';        // LOCAL : { [produit]: { at, etat } }
 const VC_SUPPR_ADRESSE = 'vrmVcSupprAdresse';    // LOCAL : { modele } — la page où il a supprimé, le produit dans SON trou
 const VC_SUPPR_JOURNAL = 'vrmVcSuppressions';    // LOCAL : [ms] — 10 par heure
+const VC_SUPPR_ESSAI = 'vrmVcSupprEssai';         // LOCAL : { at, raison } — sa suppression vue, mais rien d'appris (et pourquoi)
 const VC_SUPPR_MAX_HEURE = 10;
 const VC_SUPPR_FAIT_MS = 30 * 864e5;
 const RAISONS_SUPPR_VC = {
   'pas-appris': "VRM ne connaît pas encore le geste de Vestiaire pour supprimer : supprime UNE annonce toi-même sur vestiairecollective.com, dans ce Chrome — VRM retient tes deux touchers (le bouton, puis la confirmation). Rien n'est parti.",
+  'sans-adresse': "VRM a vu ta suppression, mais depuis une page dont l'adresse ne porte pas le numéro de l'annonce : supprime-en une depuis la page de l'annonce elle-même (Modifier), dans ce Chrome. Rien n'est parti.",
   'pas-ouverte': "la page Vestiaire ouverte n'est pas celle de cette annonce — rien n'a été touché",
   'autre-compte': "l'onglet Vestiaire n'est pas sur le compte de cette annonce — rien n'a été touché",
   'compte-pas-su': "je ne sais pas quel compte Vestiaire est ouvert dans la page — recharge Vestiaire, puis réessaie (rien n'a été touché)",
@@ -48233,14 +48235,17 @@ const RAISONS_SUPPR_VC = {
 function adresseSupprVc(a, produit) {
   const m = a && typeof a.modele === 'string' ? a.modele : '';
   if (!m || !/^\/[\w/{}.?=-]{1,140}$/.test(m) || m.split('{produit}').length !== 2) return '';
-  return 'https://fr.vestiairecollective.com' + m.replace('{produit}', encodeURIComponent(produit));
+  const hote = typeof a.hote === 'string' && /^([a-z]{2,3}\.|www\.)?vestiairecollective\.com$/i.test(a.hote) ? a.hote.toLowerCase() : 'fr.vestiairecollective.com';
+  return 'https://' + hote + m.replace('{produit}', encodeURIComponent(produit));
 }
 // Appris ? (le bouton ET l'adresse où il l'a touché) — oui / non, jamais une signature.
 async function etatSupprVc() {
   const ap = await apprisPour('vestiaire');
   let a = null; try { a = (await chrome.storage.local.get(VC_SUPPR_ADRESSE))[VC_SUPPR_ADRESSE] || null; } catch (_) { return { ok: false, appris: null }; }
   const appris = !!(ap['vc-supprimer'] && a && adresseSupprVc(a, '123'));
-  return { ok: true, appris, confirmation: !!ap['vc-supprimer-confirmer'], raison: appris ? '' : RAISONS_SUPPR_VC['pas-appris'] };
+  let essai = null; try { essai = (await chrome.storage.local.get(VC_SUPPR_ESSAI))[VC_SUPPR_ESSAI] || null; } catch (_) { essai = null; }
+  const raison = appris ? '' : (essai && essai.raison === 'adresse' ? RAISONS_SUPPR_VC['sans-adresse'] : RAISONS_SUPPR_VC['pas-appris']);
+  return { ok: true, appris, confirmation: !!ap['vc-supprimer-confirmer'], raison };
 }
 async function publierSupprUiVc() {
   const e = await etatSupprVc();
@@ -48253,11 +48258,13 @@ async function publierSupprUiVc() {
 async function noterSupprUiVc(m) {
   const sigOk = (s) => s && typeof s === 'object' && /^[a-z]{1,10}$/.test(String(s.tag || '')) && JSON.stringify(s).length < 600;
   if (!m || !sigOk(m.bouton)) return false;
-  const a = m.adresse && typeof m.adresse === 'object' && typeof m.adresse.modele === 'string' && adresseSupprVc({ modele: m.adresse.modele }, '123') ? { modele: m.adresse.modele } : null;
-  if (!a) return false;   // une page qui ne porte pas le produit dans son adresse : VRM ne pourrait pas vérifier la bonne annonce
+  const a = m.adresse && typeof m.adresse === 'object' && typeof m.adresse.modele === 'string' && adresseSupprVc({ modele: m.adresse.modele }, '123')
+    ? Object.assign({ modele: m.adresse.modele }, typeof m.adresse.hote === 'string' && /^([a-z]{2,3}\.|www\.)?vestiairecollective\.com$/i.test(m.adresse.hote) ? { hote: m.adresse.hote.toLowerCase() } : {}) : null;
+  // Une page qui ne porte pas le produit dans son adresse : VRM ne pourrait pas vérifier la bonne annonce — rien n'est appris, c'est dit.
+  if (!a) { try { await chrome.storage.local.set({ [VC_SUPPR_ESSAI]: { at: Date.now(), raison: 'adresse' } }); } catch (_) {} noterDiag('vc_suppr_ui_sans_adresse'); return false; }
   if (!(await retenirAppris('vestiaire', 'vc-supprimer', m.bouton, true))) return false;
   if (sigOk(m.confirmation)) await retenirAppris('vestiaire', 'vc-supprimer-confirmer', m.confirmation, true);
-  try { await chrome.storage.local.set({ [VC_SUPPR_ADRESSE]: a }); } catch (_) { return false; }
+  try { await chrome.storage.local.set({ [VC_SUPPR_ADRESSE]: a, [VC_SUPPR_ESSAI]: null }); } catch (_) { return false; }
   noterDiag('vc_suppr_ui_appris');
   await publierSupprUiVc();
   return true;
