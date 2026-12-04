@@ -708,12 +708,12 @@ function Etagere({ s, statut }) {
 // La rangée de statuts : un nombre par statut (les mêmes lignes que la liste), un toucher filtre l'étagère et la liste.
 function Statuts({ n, statut, setStatut }) {
   return (
-    <div className="et-statuts" role="toolbar" aria-label={tr('et.statuts.libelle')} data-et-statuts={statut}>
+    <div className="et-statuts-c"><div className="et-statuts" role="toolbar" aria-label={tr('et.statuts.libelle')} data-et-statuts={statut}>
       {STATUTS.map((k) => (
         <Puce key={k} className="et-statut" presse={statut === k} onClick={() => setStatut(k)} attrs={{ 'data-et-statut-filtre': k, 'data-et-n': String(n[k]) }}>
           <span className="et-statut-n">{nombre(n[k])}</span><span className="et-statut-l" data-ton={k}>{tr('et.statut.' + k)}</span>
         </Puce>))}
-    </div>
+    </div></div>
   );
 }
 
@@ -848,14 +848,7 @@ export default function StockV2({ s }) {
       {s.aEcrire || null}
       {s.filtres ? <div className="v2-sous-titre sr-sous-titre"><MenuPlateforme id="stock" Icon={Icon} Retour={s.Retour} libelle={s.filtres.libelle} sous={s.filtres.sous}>{s.filtres.corps}</MenuPlateforme></div> : null}
       <ARegler onglet="stock" Icon={Icon}/>
-      {/* (4 déc., stock-simple) Les vendues encore rangées : « 3 à sortir · Aller chercher ». */}
-      {(s.aSortir || []).length ? (
-        <button type="button" className="stp-bandeau" data-stp-a-sortir={s.aSortir.length} onClick={() => setChercher(true)}>
-          <span className="stp-bandeau-ic" aria-hidden="true"><Icon name="box" size={20}/></span>
-          <span className="stp-bandeau-mots"><span className="stp-bandeau-titre">{tr('stp.bandeau.aSortir', { n: s.aSortir.length })}</span><span className="sm-aide">{tr('stp.bandeau.aSortirEx')}</span></span>
-          <span className="stp-bandeau-geste">{tr('stp.chercher.lancer')}</span>
-        </button>) : null}
-      <AllerChercher s={s} cles={chercherCles} ouverte={chercher} fermer={() => setChercher(false)}/>
+
       {s.blocs.horsLigne}
 
       {/* « Où est… » : le champ (photo et voix dedans). */}
@@ -907,6 +900,14 @@ export default function StockV2({ s }) {
           </Groupe>) : null}
         {nonRangees.length > aRangerVus.length ? <div className="sm-gestes"><Bouton variante="texte" attrs={{ 'data-sm-a-ranger-tous': '' }} onClick={() => { if (tousARanger) setMax((x) => x + PAR_PAGE); else setTousARanger(true); }}>{tr('sm.voirAutres', { n: nombre(Math.min(tousARanger ? PAR_PAGE : 9999, nonRangees.length - aRangerVus.length)) })}</Bouton></div> : null}
 
+        {/* (4 déc., stock-simple) Les vendues encore rangées : « 3 à sortir · Aller chercher ». */}
+        {(s.aSortir || []).length ? (
+          <button type="button" className="stp-bandeau" data-stp-a-sortir={s.aSortir.length} onClick={() => setChercher(true)}>
+            <span className="stp-bandeau-ic" aria-hidden="true"><Icon name="box" size={20}/></span>
+            <span className="stp-bandeau-mots"><span className="stp-bandeau-titre">{tr('stp.bandeau.aSortir', { n: s.aSortir.length })}</span><span className="sm-aide">{tr('stp.bandeau.aSortirEx')}</span></span>
+            <span className="stp-bandeau-geste">{tr('stp.chercher.lancer')}</span>
+          </button>) : null}
+        <AllerChercher s={s} cles={chercherCles} ouverte={chercher} fermer={() => setChercher(false)}/>
         {/* Meubles · Articles : les deux façons de regarder le stock. (23 nov., revue UX P2) Un nombre partiel s'écrit « 36+ » (au moins 36),
             plus « ≥ 36 » que personne ne lisait. */}
         <div className="sm-bloc" data-sr-segment={vue}>
