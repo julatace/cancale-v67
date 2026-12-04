@@ -320,7 +320,7 @@ import { resumeVenteLot, titreDitLot } from "../venteLot.js";
 // ⟦← App.jsx #29⟧
 import CoutsVente from "../CoutsVente.jsx";
 // ⟦← App.jsx #30⟧
-import { SELECT_DETAILS_ACHATS, detailsDeLignes, sansTailleLue } from "../faitsAchat.js";
+import { idsDetailsAchats, lireDetailsAchats, detailsDeLignes, sansTailleLue } from "../faitsAchat.js";
 import { lireFamilleCopiee, VERSION_META } from '../App.jsx';   // (26 nov., vitesse-webkit) offres des conversations gardées sur l'appareil   // (17 nov., lot relier-taille)
 import { FaitsAchat, NoteTailleAchats } from "../FaitsAchat.jsx";
 // ⟦← App.jsx #31⟧   // (17 nov., lot relier-tout-achat) la feuille « Relier un achat »
@@ -17589,13 +17589,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const besoinDetailsAchats = !!(pickerFor || glisserOuvert || relierColis || only === 'completer' || curSub === 'achats');
   useEffect(() => {
     if (!besoinDetailsAchats || detailsAchats !== undefined) return undefined;
+    // (4 déc., R9) Les achats d'abord (identité : compte + n° de transaction) ; pas encore lus ⇒ on attend.
+    if (!Array.isArray(buys.items) || (pickerFor && purchasesPick.loading)) return undefined;
+    const ids = idsDetailsAchats([...(buys.items || []), ...(Array.isArray(purchasesPick.items) ? purchasesPick.items : [])]);
     let stop = false;
     (async () => {
-      const rows = await capturePartagee('details-achats', () => lireTout(SELECT_DETAILS_ACHATS, { strict: true }).catch(() => null));
+      const rows = await capturePartagee('details-achats:' + ids.length + ':' + (ids[ids.length - 1] || ''), () => lireDetailsAchats((q) => lireTout(q, { strict: true }), ids).catch(() => null));
       if (!stop) setDetailsAchats(detailsDeLignes(rows));
     })();
     return () => { stop = true; };
-  }, [besoinDetailsAchats, detailsAchats]);
+  }, [besoinDetailsAchats, detailsAchats, buys.items, pickerFor, purchasesPick]);
   // Relue à chaque nouvelle ouverture (une commande ouverte entre-temps sur vinted.fr a pu ranger sa taille).
   useEffect(() => { if (!besoinDetailsAchats) setDetailsAchats(undefined); }, [besoinDetailsAchats]);
   const nArticlesTx = useMemo(() => { const m = {}; for (const [tx, i] of Object.entries(infosAchatsLues || {})) if (i && i.nb != null) m[tx] = i.nb; return m; }, [infosAchatsLues]);

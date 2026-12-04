@@ -240,7 +240,7 @@ function projette(row, select) {
   }
   return out;
 }
-const reLike = (pat) => new RegExp('^' + pat.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*') + '$');
+const reLike = (pat) => require(require('path').join(__dirname, '..', '_like.cjs')).likeRegex(pat);   // (4 déc., R9) vraie règle de LIKE, `\_` compris
 function filtreId(expr) {
   // expr = « eq.x » | « like.x » | « in.(a,b) » | « not.like.x »
   let m;

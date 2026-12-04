@@ -33,7 +33,7 @@ if (process.argv.includes('--prouve')) {
     ['les 503 des e-mails ne sont plus notés', 'api/email-inbound.js', '  if (code === 503 || (code < 400 && ecritureRatee())) await noter503();\n', ''],
     ['la route colis ne prévient plus', 'api/ship-reminders.js', '    const alerte = await alerterColis(r);', '    const alerte = null;'],
     ['la route rend les alertes à tout le monde', 'api/_lib/alertes-production.js', "if (!utilisateur || String(utilisateur.id).toLowerCase() !== String(proprio).toLowerCase())", 'if (!utilisateur)'],
-    ['la purge efface aussi le récent', 'api/_lib/alertes-production.js', "id=like.plantage_*&meta->>at=lt.", "id=like.plantage_*&meta->>at=gte.2000-01-01&x=lt."],
+    ['la purge efface aussi le récent', 'api/_lib/alertes-production.js', "id=like.${prefixeLike('plantage_')}&meta->>at=lt.", "id=like.${prefixeLike('plantage_')}&meta->>at=gte.2000-01-01&x=lt."],
   ];
   let rouges = 0;
   for (const [nom, rel, avant, apres] of MUTS) {
