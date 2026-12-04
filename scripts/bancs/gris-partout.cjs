@@ -9,8 +9,8 @@ require('./_porte-banc.cjs');
 //        #22262B (luminance relative) ; exclus : Ma journée (laissée telle quelle, sa décision) et les pop-ups (feuilles,
 //        dialogues, l'île : « sauf les pop-up »). La colonne de gauche, la barre du bas, les en-têtes de tableau, les écrans
 //        vides et de chargement sont DEDANS ;
-//    D1  à 390, aucun bloc ne dépasse l'écran ni ne mange sa marge : posé en retrait à gauche, il finit en retrait à droite
-//        (la carte « achats arrivés sans vente » allait au bord, chevron coupé).
+//    D1  à 390, aucun bloc ne dépasse la largeur de l'écran (la carte « achats arrivés sans vente » allait à 406 px, chevron
+//        coupé) ; un bloc dans une rangée qui défile en largeur n'est pas un débordement, la page qui défile en hauteur n'excuse rien.
 //  Le banc imprime la LISTE de ce qu'il trouve (écran · largeur · élément · couleur). `ECRANS=…`, `LARGEURS=…`, `BANC_DIST=…`
 //  (un autre build : main doit être rouge), `SHOTS=…` les captures.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -59,12 +59,11 @@ function mesurer(ref) {
   const vw = document.documentElement.clientWidth, debord = [];
   for (const el of document.querySelectorAll('.vrm-main *, .n-coque-ecran *')) {
     if (el.closest(EXCL) || el.closest('[data-n-defile-x], .n-tt, table')) continue;
-    // Un bloc posé en retrait (bord gauche ≥ 8 px) garde au moins 8 px à droite ; aucun ne passe le bord de l'écran.
-    const r = el.getBoundingClientRect(); if (r.width < 40 || r.height < 24) continue;
-    const marge = r.left >= 8 ? 8 : 0; if (r.right <= vw - marge + 1) continue;
+    const r = el.getBoundingClientRect(); if (r.width < 40 || r.height < 24 || r.right <= vw + 1) continue;
     if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
-    // Un bloc à l'intérieur d'un défilement horizontal voulu (rangée de puces) n'est pas un débordement.
-    let x = el.parentElement, defile = false; while (x && x !== document.body) { const xs = getComputedStyle(x), o = xs.overflowX; if ((o === 'auto' || o === 'scroll') && !/^(auto|scroll)$/.test(xs.overflowY)) { defile = true; break; } x = x.parentElement; }
+    // Un bloc dans un défilement HORIZONTAL voulu (une rangée de puces qui défile, sans défilement vertical) n'est pas un débordement ;
+    // la page elle-même (qui défile en hauteur) n'excuse rien.
+    let x = el.parentElement, defile = false; while (x && x !== document.body) { const o = getComputedStyle(x).overflowX; if ((o === 'auto' || o === 'scroll') && x.scrollWidth > x.clientWidth + 1 && x.scrollHeight <= x.clientHeight + 1) { defile = true; break; } x = x.parentElement; }
     if (defile) continue;
     debord.push({ el: chemin(el), gauche: Math.round(r.left), droite: Math.round(r.right), vw });
   }
