@@ -1702,7 +1702,9 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
     let finSansDate = 0;
     const finalise = [];
     for (const l of [...decl.lignes, ...decl.aDater]) {
-      const t = l.o ? tsCommande(l.o) : (l.ts || 0);
+      // (4 déc., chasse chiffres) Au jour de la VENTE : Vestiaire, eBay et les ventes importées portent `tsVente`
+      // (leur `ts` est le VERSEMENT) ; sans date de vente ⇒ sans date, jamais celle du versement.
+      const t = l.o ? tsCommande(l.o) : (l.tsVente !== undefined ? (l.tsVente || 0) : (l.ts || 0));
       if (t) finalise.push({ ts: t, eur: l.eur }); else finSansDate += 1;
     }
     const recu = versements ? decl.lignes.filter((l) => l.ts).map((l) => ({ ts: l.ts, eur: l.eur })) : null;
