@@ -54,7 +54,7 @@ NOUVELLE adresse d'une lecture que le code connaît déjà (`RECETTE_ADRESSES` :
 - La méthode n'est PAS dans la recette : toujours un GET (`get` de la moisson), depuis la page,
   dans la même file, le même frein 429/403, `NOUV_MAX_REQ`. Chaque ligne passe par la règle du
   code (`commandeDeLaNouvelleListe` : n° de transaction + statut écrit) et la FUSION par n° de
-  transaction. L'adresse de la recette passe d'abord ; rien lu ⇒ l'adresse écrite dans le code.
+  transaction. L'adresse de la recette passe d'abord ; rien lu ⇒ les requêtes apprises de SA page (C1, 5.533) ; la recette a lu ⇒ elles ne repartent pas.
 - Diagnostic : `lecture_commandes_recette_{sold|purchased}`.
 - Ce qui n'est PAS fait ici : apprendre l'adresse de ce que SA page envoie (chantier C1) et
   renommer les champs d'une ligne de commande (la règle du code lit toujours `transaction_id`,
@@ -100,14 +100,14 @@ remettent la recette RANGÉE à `vrm-trouver.js` (`poserRecette`), éléments se
   version d'extension (une recette signée `k2` n'est lue que par une extension qui connaît `k2`).
 
 ## Preuves (4 déc.)
-- `audit-recettes-distance.cjs` : 90 verts (dont la partie C : `my_orders` ET l'adresse du code à 404, la
-  nouvelle adresse par recette ⇒ ventes et achats rangés et fusionnés ; repli sur l'adresse du code ; frein 429 ;
+- `audit-recettes-distance.cjs` : 91 verts (dont la partie C : `my_orders` à 404 et aucune adresse devinée, la
+  nouvelle adresse par recette ⇒ ventes et achats rangés et fusionnés ; repli sur les requêtes apprises ; pas de lecture en double ; frein 429 ;
   recette abîmée jamais appelée) ; sur `origin/main` (arbre `git archive`) : 18 rouges.
 - Mutations, chacune ROUGE : signature ignorée · retour en arrière permis · clés en trop
   permises · `ext_min` ignoré · chemin piégé permis · chemins de recette AVANT ceux du code ·
   (page) clés inconnues permises · un seul critère suffit · recette partielle gardée · adresse de recette
-  ignorée par la page · hôte permis dans l'adresse · case inconnue permise · pas de repli sur l'adresse du code.
-- `npm run build` ; 144 audits voisins (dont `audit-commandes-nouvelle-liste`) et, avant, 131 (`AUDITS_FILTRE='favori|repub|formulaire|trouv|cloche|version|ext|onglet|offre|distance|maj|reperage|vrm-'`) verts ;
+  ignorée par la page · hôte permis dans l'adresse · case inconnue permise · pas de repli sur les requêtes apprises · lecture en double (14 mutations, 14 rouges).
+- `npm run build` ; 155 audits voisins (dont `audit-commandes-nouvelle-liste`) et, avant, 131 (`AUDITS_FILTRE='favori|repub|formulaire|trouv|cloche|version|ext|onglet|offre|distance|maj|reperage|vrm-'`) verts ;
   `audit-coherence`, `audit-extension-zip`, `audit-extension-navigateurs` verts.
 
 ## Ce qui reste
