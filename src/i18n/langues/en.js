@@ -1,4 +1,5 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
+import ecran_achats_vitrine from './en/achatsVitrine.js';   // (4 déc., chantier A2) la vitrine d'Achats
 import ecran_achats_outils_aox from './en/achatsOutils.js';   // (4 déc., audit-site-2) les outils d'Achats
 import ecran_fiche_textes from './en/ficheTextes.js';   // (4 déc., audit-site-2) la fiche, textes restés en dur
 import ecran_studio_photo from './en/studioPhoto.js';   // (4 déc., audit-site-2) le studio photo
@@ -86,6 +87,7 @@ import ecran_ebayPublication from './en/ebayPublication.js';   // (30 nov.) eBay
 import ecran_ebaytableau from './en/ebaytableau.js';   // (15 nov., eBay complet 2) Tableau, Argent, Trafic, Santé
 import ecran_ebaylecture from './en/ebayLecture.js';   // (30 nov., lot ebay-complet-lecture) connexion eBay, favoris eBay
 import ecran_ebayauto from './en/ebayauto.js';   // (28 nov., lot ebay-automatismes) eBay › Automatismes
+import ecran_ebayDirect from './en/ebayDirect.js';   // (4 déc., lot ebay-temps-reel) eBay en direct
 import ecran_serie_selection from './en/serieSelection.js';   // (16 nov.) la barre de sélection en série
 import ecran_scan_retrouver from './en/scanRetrouver.js';   // (15 nov.) Scanner pour retrouver un colis
 import ecran_renvoyer from './en/renvoyer.js';   // (15 nov., lot retours) « À renvoyer »   // (14 nov., extension 5.377) « L'extension a capté »
@@ -189,6 +191,7 @@ import ecran_baisse_prop from './en/baisseProp.js';   // (1er déc., lot baisse-
 import ecran_avis_recus from './en/avisRecus.js';   // (1er déc., lot avis-recus)
 import ecran_parite_app from './en/parite.js';   // (4 déc.) Leboncoin et Vestiaire comme Vinted
 export default {
+  ...ecran_achats_vitrine,
   ...ecran_achats_outils_aox,
   ...ecran_fiche_textes,
   ...ecran_studio_photo,
@@ -2509,6 +2512,7 @@ export default {
   ...ecran_ebayPublication,
   ...ecran_ebaylecture,
   ...ecran_ebayauto,
+  ...ecran_ebayDirect,
   ...ecran_scan_retrouver,
   ...ecran_serie_selection,
   ...ecran_finition,

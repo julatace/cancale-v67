@@ -1,4 +1,5 @@
 // ESPAÑOL — traducción de fr.js (la fuente). Mismas claves, mismas {variables}.
+import ecran_achats_vitrine from './es/achatsVitrine.js';   // (4 déc., chantier A2) la vitrine d'Achats
 import ecran_achats_outils_aox from './es/achatsOutils.js';   // (4 déc., audit-site-2) les outils d'Achats
 import ecran_fiche_textes from './es/ficheTextes.js';   // (4 déc., audit-site-2) la fiche, textes restés en dur
 import ecran_studio_photo from './es/studioPhoto.js';   // (4 déc., audit-site-2) le studio photo
@@ -86,6 +87,7 @@ import ecran_ebayPublication from './es/ebayPublication.js';   // (30 nov.) eBay
 import ecran_ebaytableau from './es/ebaytableau.js';   // (15 nov., eBay complet 2) Tableau, Argent, Trafic, Santé
 import ecran_ebaylecture from './es/ebayLecture.js';   // (30 nov., lot ebay-complet-lecture) connexion eBay, favoris eBay
 import ecran_ebayauto from './es/ebayauto.js';   // (28 nov., lot ebay-automatismes) eBay › Automatismes
+import ecran_ebayDirect from './es/ebayDirect.js';   // (4 déc., lot ebay-temps-reel) eBay en direct
 import ecran_serie_selection from './es/serieSelection.js';   // (16 nov.) la barre de sélection en série
 import ecran_scan_retrouver from './es/scanRetrouver.js';   // (15 nov.) Scanner pour retrouver un colis
 import ecran_renvoyer from './es/renvoyer.js';   // (15 nov., lot retours) « À renvoyer »   // (14 nov., extension 5.377) « L'extension a capté »
@@ -189,6 +191,7 @@ import ecran_baisse_prop from './es/baisseProp.js';   // (1er déc., lot baisse-
 import ecran_avis_recus from './es/avisRecus.js';   // (1er déc., lot avis-recus)
 import ecran_parite_app from './es/parite.js';   // (4 déc.) Leboncoin et Vestiaire comme Vinted
 export default {
+  ...ecran_achats_vitrine,
   ...ecran_achats_outils_aox,
   ...ecran_fiche_textes,
   ...ecran_studio_photo,
@@ -2509,6 +2512,7 @@ export default {
   ...ecran_ebayPublication,
   ...ecran_ebaylecture,
   ...ecran_ebayauto,
+  ...ecran_ebayDirect,
   ...ecran_scan_retrouver,
   ...ecran_serie_selection,
   ...ecran_finition,
