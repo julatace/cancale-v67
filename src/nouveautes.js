@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (4 déc., lot ebay-temps-reel) Réglages → eBay → « eBay en direct » : eBay prévient VRM lui-même (notifications signées) ;
+  // éteint ou pas prêt : relu toutes les 15 min (au lieu de chaque heure).
+  { id: 'ebay-en-direct', date: '2026-12-04', titre: 'eBay en direct', phrase: 'Ventes, offres, questions eBay : prévenu tout de suite.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (4 déc., lot audit-premium v2) src/natif/premium-ecrans.css : Ventes, Achats, Argent, Messages et la fiche N° dans le style
   // approuvé pour Aujourd'hui — page noire la nuit, grandes cartes cerclées, rangées en pilules, gros chiffres. Rien d'autre ne change.
   { id: 'premium-ecrans', date: '2026-12-04', titre: 'Ventes, Achats, Argent : plus soignés', phrase: 'Grandes cartes, rangées en pilules, chiffres plus lisibles.', tab: 'ventes', pour: 'tous', mode: 'tous' },
