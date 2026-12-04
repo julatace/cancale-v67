@@ -115,6 +115,9 @@ async function contexte(b, vp, theme) {
     if (/select=owner/.test(u)) return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"m":1}' }).catch(() => {});
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCOUNTS);
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
+    // (4 déc., portage) Les lectures GROUPÉES de `main` (`src/lectureGroupee.js` : `id=in.(a,b,…)`) — la forme d'aujourd'hui.
+    const inn = /[?&]id=in\.\(([^)]*)\)/.exec(u);
+    if (inn) { const ids = inn[1].split(',').map((x) => x.replace(/^"|"$/g, '')); return j([{ id: 'main', data: MAIN }, ...rows].filter((r) => ids.includes(r.id)).map((r) => projette(r, sel))); }
     const eq = /id=eq\.([^&]*)/.exec(u);
     if (eq && eq[1] === 'main') return j([projette({ id: 'main', data: MAIN }, sel)]);
     if (eq) return j(rows.filter((r) => r.id === eq[1]).map((r) => projette(r, sel)));
