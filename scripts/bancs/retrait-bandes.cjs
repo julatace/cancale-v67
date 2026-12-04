@@ -121,7 +121,7 @@ const releve = () => {
     const ordreG = g.map((x) => x.transp), ordreC = (g.find((x) => x.transp === 'mondialrelay') || { points: [] }).points.flatMap((bl) => bl.colis.map((x) => x.k));
     dit(JSON.stringify(ordreG) === '["chronopost","mondialrelay","relaiscolis"]', `B0 groupes par leur colis le plus récent, sans date en dernier : ${ordreG.join(' → ')}`, g);
     dit(JSON.stringify(ordreC) === '["neuf","etat","vieux","sansdate"]', `B0 colis : arrivée, sinon état prouvé, sans date en dernier : ${ordreC.join(' → ')}`, ordreC);
-    const d = vue.dateRangeColis({ limite: '2026-12-01' });
+    const d = typeof vue.dateRangeColis === 'function' ? vue.dateRangeColis({ limite: '2026-12-01' }) : { absente: true };
     dit(d.ms === null && d.source === 'inconnue', 'B0 aucune date lue ⇒ « inconnue », rien deviné (ni la limite, ni aujourd\'hui)', d);
   }
   try {
