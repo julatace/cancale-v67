@@ -220,7 +220,7 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
       args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
     for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
       console.log(`── ${vp.width} px — caméra accordée`);
-      const ctx = await b.newContext({ viewport: vp, permissions: ['camera'], ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
+      const ctx = await b.newContext({ locale: 'fr-FR', viewport: vp, permissions: ['camera'], ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
       await cspBanc(ctx, `http://localhost:${PORT}`, 'studio '+vp.width);
       const rows = departRows(), journal = [];
       try {
@@ -286,7 +286,7 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
       } finally { await ctx.close(); }
 
       console.log(`── ${vp.width} px — caméra REFUSÉE`);
-      const ctx2 = await b.newContext({ viewport: vp, ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
+      const ctx2 = await b.newContext({ locale: 'fr-FR', viewport: vp, ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
       await cspBanc(ctx2, `http://localhost:${PORT}`, 'studio refusé '+vp.width);
       const rows2 = departRows(), journal2 = [];
       try {
@@ -318,7 +318,7 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
     // détourage avec SA session et l'empreinte de SES octets, la détourée rangée.
     for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
       console.log(`── ${vp.width} px — clé Photoroom rangée (session)`);
-      const ctx4 = await b.newContext({ viewport: vp, permissions: ['camera'], ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
+      const ctx4 = await b.newContext({ locale: 'fr-FR', viewport: vp, permissions: ['camera'], ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
       await cspBanc(ctx4, `http://localhost:${PORT}`, 'studio photoroom ' + vp.width);
       const rows4 = departRows(), journal4 = [];
       const pr = { appels: [], blanc: '' };
@@ -365,7 +365,7 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
     // (revue) Changer de paire PENDANT un détourage Photoroom.
     for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
       console.log(`── ${vp.width} px — changer de paire pendant un détourage Photoroom`);
-      const ctx5 = await b.newContext({ viewport: vp, permissions: ['camera'], ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
+      const ctx5 = await b.newContext({ locale: 'fr-FR', viewport: vp, permissions: ['camera'], ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
       await cspBanc(ctx5, `http://localhost:${PORT}`, 'studio course ' + vp.width);
       const rows5 = departRows(), journal5 = [];
       let lacher; const tenir = { attente: new Promise((ok) => { lacher = ok; }) };
@@ -407,7 +407,7 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
     // (revue) Une clé connue sans formule API : pas de bouton, la raison dite.
     {
       console.log('── 390 px — clé Photoroom « sans formule API »');
-      const ctx6 = await b.newContext({ viewport: { width: 390, height: 844 }, permissions: ['camera'], isMobile: true, hasTouch: true });
+      const ctx6 = await b.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 }, permissions: ['camera'], isMobile: true, hasTouch: true });
       await cspBanc(ctx6, `http://localhost:${PORT}`, 'studio sans forfait');
       const rows6 = departRows(), journal6 = [];
       const pr = { appels: [], blanc: '', verif: 'sans-forfait' };
@@ -435,7 +435,7 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
     // ne se lit pas ⇒ on ne range RIEN (sinon elle repartirait avec la seule
     // photo du moment) — et l'écran le dit.
     console.log('── 390 px — la ligne de la paire ne se lit pas (522)');
-    const ctx3 = await b.newContext({ viewport: { width: 390, height: 844 }, permissions: ['camera'], isMobile: true, hasTouch: true });
+    const ctx3 = await b.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 }, permissions: ['camera'], isMobile: true, hasTouch: true });
     await cspBanc(ctx3, `http://localhost:${PORT}`, 'studio 522');
     const rows3 = departRows(); rows3.set('studio_photos_42', { numero: '42', photos: [{ id: 'ancienne', img: 'data:image/jpeg;base64,AAAA' }] });
     try {

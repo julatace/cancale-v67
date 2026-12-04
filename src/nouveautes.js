@@ -30,8 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
-  // (4 déc., audit-site-2) Le studio photo dans ta langue : ses boutons étaient restés en français (src/StudioPhoto.jsx).
-  { id: 'studio-traduit', date: '2026-12-04', titre: 'Le studio photo dans ta langue', phrase: 'Boutons et messages du studio traduits en cinq langues.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (4 déc., audit-site-2) Studio photo, fiche d'un article, outils d'Achats : leurs textes étaient restés en français en dur.
+  { id: 'studio-traduit', date: '2026-12-04', titre: 'Studio, fiche et outils d’Achats traduits', phrase: 'Leurs boutons et messages existent maintenant en cinq langues.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (4 déc., lot audit-premium v2) src/natif/premium-ecrans.css : Ventes, Achats, Argent, Messages et la fiche N° dans le style
   // approuvé pour Aujourd'hui — page noire la nuit, grandes cartes cerclées, rangées en pilules, gros chiffres. Rien d'autre ne change.
   { id: 'premium-ecrans', date: '2026-12-04', titre: 'Ventes, Achats, Argent : plus soignés', phrase: 'Grandes cartes, rangées en pilules, chiffres plus lisibles.', tab: 'ventes', pour: 'tous', mode: 'tous' },
