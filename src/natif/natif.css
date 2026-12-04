@@ -583,7 +583,7 @@
      48 sous 360), deux onglets à gauche, trois à droite ; les cinq onglets restent égaux. Rond à l'ENCRE (l'accent de VRM depuis
      le 22 nov. : noir le jour, blanc la nuit — jamais le vert, l'orange ni le violet d'un thème), 44 px : une cible au doigt, rien dessous. Avec lui, chaque onglet perd ~12 px :
      l'onglet allumé garde le poids 500 (il se dit par sa couleur et le fond de son icône), le libellé se serre d'un rien. */
-  .n-onglets[data-n-plus] { --n-l-plus: 56px; }
+  .n-onglets[data-n-plus] { --n-l-plus: 72px; }   /* (4 déc., bouton-plus) 56 ⇒ 72 : la colonne de la pilule de 60 px (maquette A) */
   /* À l'ordinateur (pas de barre du bas) : le même rond « + » dans la tête de la barre latérale, à droite du nom. */
   /* (1er déc., rafale-plus — Julien : « fais un truc plus beau ») « Nouveau » en tête de la barre latérale : une pilule PERLE
      (le plein de Velours quand il est là — `--n-plein-fond` —, sinon le graphite le jour, la perle la nuit), le disque « + » et le mot ;

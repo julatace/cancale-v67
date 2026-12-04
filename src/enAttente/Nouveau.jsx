@@ -20,7 +20,7 @@ import { compterEnAttente } from './EnAttente.jsx';
 import './en-attente.css';
 
 // ── (4 déc., bouton-plus — Julien choisit « A · Île du milieu » sur la maquette) ───────────────────────────────────────────
-// Au TÉLÉPHONE (le « + » est dans la barre du bas), le « + » ouvre une ÎLE juste au-dessus de la barre : « NOUVEAU », puis une
+// Au TÉLÉPHONE (le « + » est dans la barre du bas), le « + » ouvre une ÎLE juste au-dessus de la barre : « Nouveau », puis une
 // grille 3 × 2 de ronds + libellés courts — Photos (la perle, la 1re), Mes photos, Publier, Scanner, Relier, En attente (son
 // nombre). Le « + » devient « × » (src/natif/BarreOnglets.jsx, `centre.ouvert`), la page derrière s'assombrit (pas la barre).
 // Elle sort de la pilule sur un RESSORT (CSS `linear()`, repli cubic-bezier), les ronds en cascade (28 ms) ; mouvement réduit :
