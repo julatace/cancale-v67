@@ -21,6 +21,7 @@ export default {
   "oas.ebay.on": "Allumé · eBay accepte dès ton prix mini",
   "oas.confirm.titre": "Accepter seules les offres sur {site} ?",
   "oas.confirm.desc": "Une offre acceptée vend la paire. Seules les offres au-dessus de ton prix mini le seront ; sans prix mini, rien.",
+  "oas.confirm.desc.art": "Une offre acceptée vend l’article. Seules les offres au-dessus de ton prix mini le seront ; sans prix mini, rien.",
   "oas.confirm.ok": "Oui, allumer",
   "oas.confirm.non": "Annuler",
   "oas.erreur": "Ça n’a pas marché — rien n’a changé. Réessaie.",

@@ -428,7 +428,8 @@ export async function passageCompte(k) {
     const perdues = Object.keys(seuilsAvant).filter((id) => !vus.has(id) && !parId.has(id) && obj(seuilsAvant[id]) && seuilsAvant[id].etat !== 'en-cours');
     if (perdues.length && !arret && !tropTard() && bilan.gestes < GESTES_PASSAGE) await noter((c) => { for (const id of perdues) delete c.seuils[id]; });
   }
-  for (const m of ['baisse', 'offres', 'paliers', 'seuil']) delete bilan['_' + m];
+  for (const m of ['baisse', 'offres', 'paliers']) delete bilan['_' + m];
+  delete bilan._seuil;
   if (sautes.length && !arret) {
     await noter((c, j) => {
       let n = 0;

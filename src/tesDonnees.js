@@ -64,8 +64,6 @@ export const GESTES = [
   ] },
   { id: 'allume', titre: 'Seulement si tu l’as allumé', pied: 'Éteint au départ. Tu l’allumes et l’éteins toi-même.', lignes: [
     { id: 'offres', texte: 'Accepter une offre Vinted au-dessus du prix mini que tu as posé, refuser sous ton seuil.', preuve: [[EXT, 'm.vinted_offres_auto === true']] },
-    // (4 déc., chantier F1) Réglages › Offres acceptées seules : Leboncoin, Vestiaire (l'extension) et eBay (le seuil d'eBay).
-    { id: 'offres-sites', texte: 'Accepter une offre Leboncoin ou Vestiaire au-dessus de ton prix mini ; régler le seuil d’eBay sur ce prix mini.', preuve: [[EXT, "if (R.accepter.actif && pl != null && plancherDe === 'mini') {"], ['api/_lib/ebay-automatismes.js', 'seuilMiniEbay(k.planchers, num, k.maj)']] },
     { id: 'favoris', texte: 'Écrire aux personnes qui ont mis ton annonce en favori.', preuve: [['api/_lib/favoris-auto.js', 'Confirme l’allumage du mode automatique.']] },
     { id: 'ebay', get texte() { return `Retirer d’eBay ${motsVendeur().un} vendu${motsVendeur().e} ailleurs (fait par le serveur VRM).`; }, preuve: [['src/ecrans/Ebay.jsx', "load('vrm_ebay_retrait_auto', false) === true"]] },
   ] },

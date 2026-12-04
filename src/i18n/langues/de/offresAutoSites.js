@@ -21,6 +21,7 @@ export default {
   "oas.ebay.on": "An · eBay nimmt ab deinem Mindestpreis an",
   "oas.confirm.titre": "Angebote auf {site} automatisch annehmen?",
   "oas.confirm.desc": "Ein angenommenes Angebot verkauft den Artikel. Nur Angebote über deinem Mindestpreis; ohne Mindestpreis nichts.",
+  "oas.confirm.desc.art": "Ein angenommenes Angebot verkauft den Artikel. Nur Angebote über deinem Mindestpreis; ohne Mindestpreis nichts.",
   "oas.confirm.ok": "Ja, einschalten",
   "oas.confirm.non": "Abbrechen",
   "oas.erreur": "Hat nicht geklappt — nichts wurde geändert. Erneut versuchen.",

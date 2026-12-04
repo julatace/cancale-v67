@@ -21,6 +21,7 @@ export default {
   "oas.ebay.on": "Encendido · eBay acepta desde tu mínimo",
   "oas.confirm.titre": "¿Aceptar solas las ofertas en {site}?",
   "oas.confirm.desc": "Una oferta aceptada vende el artículo. Solo las ofertas por encima de tu precio mínimo; sin precio mínimo, nada.",
+  "oas.confirm.desc.art": "Una oferta aceptada vende el artículo. Solo las ofertas por encima de tu precio mínimo; sin precio mínimo, nada.",
   "oas.confirm.ok": "Sí, encender",
   "oas.confirm.non": "Cancelar",
   "oas.erreur": "No ha funcionado — nada ha cambiado. Inténtalo de nuevo.",
