@@ -59,6 +59,10 @@ export const NOUVEAUTES = Object.freeze([
   // (4 déc., lot ebay-temps-reel) Réglages → eBay → « eBay en direct » : eBay prévient VRM lui-même (notifications signées) ;
   // éteint ou pas prêt : relu toutes les 15 min (au lieu de chaque heure).
   { id: 'ebay-en-direct', date: '2026-12-04', titre: 'eBay en direct', phrase: 'Ventes, offres, questions eBay : prévenu tout de suite.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot ebay-complet F2) src/ebay/PhotosAnnonce.jsx : les photos d'une annonce eBay en ligne, changées depuis sa fiche.
+  // (4 déc., F2) src/natif/ecrans/Annonces.jsx `ecransMenu` : l'écran eBay d'un compte relié, même sans annonce eBay lue.
+  { id: 'ebay-ecran-toujours', date: '2026-12-04', titre: 'eBay relié : son écran toujours joignable', phrase: 'Annonces › ⋯ › Avancé › Tout l’écran eBay, même sans annonce.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  { id: 'ebay-photos-annonce', date: '2026-12-04', titre: 'eBay : changer les photos d’une annonce', phrase: 'Retirer, mettre en premier, ajouter — relu chez eBay.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (4 déc., R6 correctifs-emails) docs/passation/2026-12-04-correctifs-emails.md : boîte collective authentifiée, bordereau
   // illisible gardé entier « à vérifier », un message n'est plus pris pour une vente, compte Vinted par adresse entière.
   { id: 'emails-surs', date: '2026-12-04', titre: 'E-mails : les faux expéditeurs mis de côté', phrase: 'Un bordereau illisible est gardé entier, à vérifier.', tab: 'emails', pour: 'tous', mode: 'tous' },
