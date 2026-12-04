@@ -31376,7 +31376,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
       }
     }
     if (voit('vestiaire') && vc && vc.ventes) {
-      const partisVc = departsVc({ ...vc, departs: departsCarte() });
+      const partisVc = departsVc({ ...vc, departs: departsCarte() }, null, { toutes: true });   // (4 déc.) le statut de chaque ligne, comme le panneau
       for (const [id, v] of Object.entries(vc.ventes)) {
         if (!v) continue;
         // (6 nov., onglets A) Le montant de la ligne = celui que « vendu » compte (`montantRecuVc`, ce que
@@ -31516,7 +31516,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   ) : null;
   // L'état d'une vente : le mot retenu (« À envoyer », « En route »), et l'ambre
   // seulement quand il y a un geste à faire (un colis à envoyer, §7).
-  const geste = (l) => l.etat === L.aEnvoyer || motEtatVente(l.etat) === L.aEnvoyer;
+  const geste = (l) => l.etat === L.aEnvoyer || motEtatVente(l.etat) === L.aEnvoyer || String(l.etat || '').startsWith(tr('commande.statut.a_verifier'));   // (4 déc.) « à vérifier » attend aussi SON geste
   // (17 nov., lot vitesse-cache — Julien : « ouvrir une vente ça prend du temps, ça bug ») Toucher une vente VINTED
   // ouvre SA fiche (HoteFicheLigne, src/ficheLigne.js), désignée par SON n° de transaction — jamais le titre. Avant, le
   // toucher redessinait tout l'écran Vinted (2 000 ventes : 3 s avant la première image, 15 s de calcul au téléphone)

@@ -44,6 +44,10 @@ if (process.argv.includes('--prouve')) {
     ['panneau : Leboncoin par l’étape seule', 'vinted-sync-extension/background.js', "const etat = (x) => STATUT_COMMANDE.statutVenteLbc(x, { departs: dLbc.lignes, ambigus: dLbc.ambigus });", "const etat = (x) => (x.stepStatus === 'cancelled' ? 'annulee' : x.stepStatus === 'done' ? 'finalisee' : x.stepStatus === 'validation' ? 'a_expedier' : 'pas_su');", false],
     ['panneau : prix {valeur} oublié', 'vinted-sync-extension/background.js', ': v.value != null ? v.value : v.valeur)', ': v.value)', false],
     ['panneau : vignette Vinted seule', 'vinted-sync-extension/vrm-badge.js', '(vinted\\.net|vestiairecollective\\.com|leboncoin\\.fr)', '(vinted\\.net)', false],
+    ['panneau : « À vérifier » seul (deux mots)', 'vinted-sync-extension/vrm-ui.js', 'v_a_verifier: { fr: "À vérifier · date limite passée"', 'v_a_verifier: { fr: "À vérifier"', false],
+    ['app : un autre mot pour « en route »', 'src/i18n/langues/fr/vcventes.js', '"commande.statut.en_route": "En route"', '"commande.statut.en_route": "En transit"', false],
+    ['app : statut sans la preuve du transporteur', 'src/etatVenteVc.js', "preuve: d && d.at != null ? { at: d.at, livre: d.livre === true } : null", 'preuve: null', false],
+    ['app : « À envoyer · date limite passée » gardé', 'src/etatVenteVc.js', "const cle = limiteDepasseeSc(v.limite, maintenant) ? 'aVerifierPassee' :", "const cle = limiteDepasseeSc(v.limite, maintenant) ? 'aExpedierPassee' :", false],
     ['app : « livré » pas exposé', 'api/_lib/depart-colis.js', "const livre = t.etat === 'livre' || t.etat === 'retire';\n  const livreAt", "const livre = false;\n  const livreAt", false],
   ];
   let rouges = 0;
@@ -124,6 +128,9 @@ const departLigne = (suivi, o = {}) => Object.assign({ v: 1, sens: 'sortant', su
         71000003: venteVc(71000003, { suivi: 'XW987654321TS', titre: 'Pochette', limite: jour(T0 + 2 * J), date: iso(T0 - 2 * J), aExpedierAt: iso(T0 - 2 * J) }),
         71000004: venteVc(71000004, { suivi: '', titre: 'Ceinture', date: iso(T0 - 20 * J) }),
         71000099: venteVc(71000099, { compte: 'autrecompte', titre: 'Autre compte' }),
+        71000010: venteVc(71000010, { titre: 'Mocassins', aExpedier: false, sources: ['ventes'], suivi: '', etapesVc: { sellerSale: 'done', sellerShipment: 'done' }, statutVc: 'deliveryInProgress' }),
+        71000011: venteVc(71000011, { titre: 'Foulard', aExpedier: false, sources: ['ventes'], suivi: '', etapesVc: { sellerSale: 'done', sellerShipment: 'done', sellerDelivery: 'done', sellerConformity: 'done', sellerPayment: 'done' } }),
+        71000012: venteVc(71000012, { titre: 'Lunettes', aExpedier: false, sources: ['ventes'], suivi: '', etapesVc: null }),
       }, lectures: { 'a-expedier': { at: iso(T0 - 32 * J) } } },
       'depart_chronopost_XW123456785TS': departLigne('XW123456785TS'),
       lbc_ventes: { ventes: {
@@ -164,6 +171,39 @@ const departLigne = (suivi, o = {}) => Object.assign({ v: 1, sens: 'sortant', su
     dit(de(71000001).prix === 239, 'P6 le prix vient de la ligne (`prixVente.valeur`), plus « — »', de(71000001).prix);
     dit(de(71000002).prix === 239, 'P7 l’annulée a aussi son prix lu', de(71000002).prix);
     dit(/^https:\/\/images\.vestiairecollective\.com\//.test(de(71000001).photo || ''), 'P8 la photo de la ligne est rendue', de(71000001).photo);
+    // X · LE MÊME MOT dans l'app et dans le panneau, pour CHAQUE sortie de la règle (demandé le 4 déc. : « À envoyer ·
+    //     date limite passée » dans l'app et « À vérifier » dans le panneau, c'est l'erreur que Julien reproche).
+    {
+      const VC = await import(pathToFileURL(path.join(RACINE, 'api', '_lib', 'vestiaire-regle.js')).href);
+      const EV = await import(pathToFileURL(path.join(RACINE, 'src', 'etatVenteVc.js')).href);
+      const I18N = await import(pathToFileURL(path.join(RACINE, 'src', 'i18n', 'index.js')).href);
+      const FR = await import(pathToFileURL(path.join(RACINE, 'src', 'i18n', 'langues', 'fr.js')).href);
+      I18N.ajouterSourceApp(FR.default);
+      const TX = await import(pathToFileURL(path.join(RACINE, 'src', 'etatVenteVcTexte.js')).href);
+      const ui = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'vrm-ui.js'), 'utf8');
+      const badge = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'vrm-badge.js'), 'utf8');
+      const v6 = /const ETAT_V6 = (\{[^\n]*\});/.exec(badge);
+      const ETAT_V6 = v6 ? new Function('return ' + v6[1])() : {};
+      const motPanneau = (st, g) => { const k = ETAT_V6[st] && ETAT_V6[st][0]; const m = k && new RegExp('\\b' + k + ': \\{[^}]*\\b' + g + ': "([^"]*)"').exec(ui); return m ? m[1] : null; };
+      const motApp = (st, g) => { try { const t = fs.readFileSync(path.join(RACINE, 'src', 'i18n', 'langues', g, 'vcventes.js'), 'utf8'); const m = new RegExp('"commande\\.statut\\.' + st + '": "([^"]*)"').exec(t); return m ? m[1] : null; } catch (_) { return null; } };
+      const diff = [];
+      for (const st of R.STATUTS_COMMANDE) for (const g of ['fr', 'en', 'es', 'it', 'de']) { const a = motApp(st, g), p = motPanneau(st, g); if (!a || a !== p) diff.push(`${st}/${g} app=${a} panneau=${p}`); }
+      dit(!diff.length, 'X1 chaque statut de la règle a LE MÊME mot dans l’app et dans le panneau, dans les 5 langues', diff.slice(0, 6).join(' | '));
+      const deps = DC.departsParSuivi(Object.entries(lignes).filter(([k]) => /^depart_/.test(k)).map(([id, d]) => ({ id, suivi: d.suivi, carrier: d.carrier, etat: d.etat, priseAt: d.priseAt, arriveeAt: d.arriveeAt, etatAt: d.etatAt })));
+      const ventesMoi = Object.fromEntries(Object.entries(lignes.vc_ventes.ventes).filter(([, v]) => v.compte === MOI_VC));
+      const preuves = VC.departsVc({ ventes: ventesMoi, departs: deps, lectures: lignes.vc_ventes.lectures }, null, { toutes: true });
+      const vus = new Set(), ecarts = [];
+      for (const [id, v] of Object.entries(ventesMoi)) {
+        const ev = EV.etatVenteVc(VC.venteVcFraiche(v, lignes.vc_ventes.lectures), { lectures: lignes.vc_ventes.lectures, depart: preuves.get(id) || null });
+        const panneau = de(id).etat, motP = motPanneau(panneau, 'fr'), texte = TX.texteEtatVc(ev);
+        vus.add(panneau);
+        const autre = R.STATUTS_COMMANDE.filter((x) => x !== panneau).map((x) => motPanneau(x, 'fr')).find((m) => m && texte.includes(m));
+        if (ev.statut !== panneau || !motP || !texte.startsWith(motP) || autre) ecarts.push((autre ? `(mot d’un autre statut : « ${autre} ») ` : '') + `${id}: app=${ev.statut} « ${texte} » panneau=${panneau} « ${motP} »`);
+      }
+      dit(!ecarts.length, 'X2 pour chaque commande, l’app et le panneau rendent le même statut et la ligne de l’app commence par le mot du panneau', ecarts.join(' | '));
+      const manque = R.STATUTS_COMMANDE.filter((st) => !vus.has(st));
+      dit(!manque.length, 'X3 les commandes du banc couvrent TOUTES les sorties de la règle', manque.join(','));
+    }
     dit(f.departsLus.length >= 1 && f.departsLus.every((u) => /select=suivi:meta->>suivi,priseAt:meta->>priseAt,etat:meta->>etat/.test(u)), 'P9 les départs sont lus en scalaires (`meta->>`), jamais `select=data`');
     // Leboncoin
     f.ctx.compteOngletCapte = async () => ({ id: 'lbc-account:lbc77' });

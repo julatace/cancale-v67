@@ -31081,13 +31081,15 @@ const msSc = (x) => { if (Number.isFinite(x)) return x; const t = Date.parse(Str
 const normSuiviSc = (v) => String(v == null ? '' : v).toUpperCase().replace(/[\s -]+/g, '').trim();
 const TOLERANCE_DEPART_SC_MS = 24 * 3600000;
 
-// La date limite est-elle PASSÉE ? Une date seule (« 2026-11-09 ») vaut jusqu'à la fin de ce jour. Pas dite ⇒ non.
+// La date limite est-elle PASSÉE ? Jours CALENDAIRES à l'heure de Paris : la règle de `joursAvant` (< 0), celle de l'app
+// (api/_lib/ebay-a-expedier.js) — le même jour bascule au même instant dans l'app et dans le panneau. Pas dite ⇒ non.
+const jourParisSc = (ms) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
 function limiteDepasseeSc(limite, maintenant) {
   const s = String(limite == null ? '' : limite).trim();
   if (!s) return false;
   const t = Date.parse(s);
   if (!Number.isFinite(t)) return false;
-  return maintenant > (/^\d{4}-\d{2}-\d{2}$/.test(s) ? t + 864e5 : t);
+  return jourParisSc(maintenant) > jourParisSc(t);
 }
 
 // La preuve du transporteur pour UN n° : `lignes` = les lignes `depart_*` lues en scalaires
@@ -31125,7 +31127,9 @@ function statutCommande(f, maintenant = Date.now()) {
 // ── VESTIAIRE ── `v` : une vente de `vc_ventes.ventes` ; `departs` : lignes `depart_*` ; `ambigus` : Set de n°.
 // Les étapes lues ne comptent que si la vente n'est plus « à expédier » d'après la règle la plus fraîche
 // (`aExpedierVc` : une liste « à expédier » relue APRÈS la frise gagne). La preuve du transporteur compte toujours.
-function faitsVenteVc(v, { departs = null, ambigus = null, lectures = null } = {}) {
+// `preuve` : la preuve DÉJÀ établie par l'appelant ({ at, livre }, `departProuve` de l'app) — elle remplace la lecture
+// des lignes ; `null` = aucune.
+function faitsVenteVc(v, { departs = null, ambigus = null, lectures = null, preuve } = {}) {
   if (!objSc(v)) return null;
   const aExp = aExpedierVc(v, lectures);
   const e = objSc(v.etapesVc);
@@ -31139,7 +31143,8 @@ function faitsVenteVc(v, { departs = null, ambigus = null, lectures = null } = {
     partieLue: lu && (expeditionVc(v).prouvee || m === 'en-route' || m === 'controle'),
     aExpedier: aExp,
     limite: v.limite || '',
-    depart: v.suivi ? preuveDepartSc(v.suivi, departs, { venteMs: msSc(v.date), ambigus }) : null,
+    depart: preuve !== undefined ? (objSc(preuve) && preuve.at != null ? { at: preuve.at, livre: preuve.livre === true } : null)
+      : v.suivi ? preuveDepartSc(v.suivi, departs, { venteMs: msSc(v.date), ambigus }) : null,
   };
 }
 const statutVenteVc = (v, opts = {}, maintenant = Date.now()) => statutCommande(faitsVenteVc(v, opts), maintenant);
