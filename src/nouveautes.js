@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (4 déc., R9 correctifs-restes) docs/passation/2026-12-04-correctifs-restes.md : un `_` de filtre LIKE ne mélange plus les
+  // bordereaux de retour avec ceux des ventes ; le petit titre ne passe plus sous les boutons ; un QR illisible n'est plus une image cassée.
+  { id: 'correctifs-restes', date: '2026-12-04', titre: 'Bordereaux, titre et codes plus justes', phrase: 'Retours séparés des ventes, titre lisible, QR cassé masqué.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (4 déc., lot correctifs-registres-ext, ext. 5.530) docs/passation/2026-12-04-registres-ext.md : réactivation Leboncoin ratée
   // gardée et réessayée, baisse par règle jamais avant son délai ni règle éteinte, 50 republications par jour (pas 25).
   { id: 'registres-ext-5530', date: '2026-12-04', titre: 'Baisses et retraits automatiques plus sûrs', phrase: 'Jamais avant ton délai ; règle éteinte, rien ne part.', tab: 'annonces', pour: 'tous', mode: 'tous' },

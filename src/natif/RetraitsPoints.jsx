@@ -159,7 +159,11 @@ function LigneColis({ x, aides, Photo, Icon, nouveaux, guichet = null, avecLimit
   const neuf = !!(nouveaux && estNouveau(nouveaux.etat, x.cle || x.id));
   const conflit = x.codesDesaccord && x.codesDesaccord.length > 1;
   const code = conflit ? '' : (x.code || '');
-  const qr = aides.qrSrc(x);
+  // (4 déc., R9 — capture 390 : un carré blanc à l'icône d'image cassée à côté du code) Une image de QR qui ne se lit pas
+  // (adresse expirée, octets abîmés) n'est plus montrée : le code reste, rien d'autre ne change.
+  const [qrKo, setQrKo] = React.useState('');
+  const qr0 = aides.qrSrc(x);
+  const qr = qr0 && qr0 !== qrKo ? qr0 : '';
   // (24 nov., retrait-parfait) Toucher le code ou le QR ouvre LE COMPTOIR du point sur CE colis (src/natif/Guichet.jsx) ;
   // sans lui (un banc qui monte la liste seule), le plein écran d'avant (`enGrand`).
   const aCode = !!(x.code || x.code2 || aides.qrSrc(x) || (x.codesDesaccord && x.codesDesaccord.length > 1));
@@ -194,7 +198,7 @@ function LigneColis({ x, aides, Photo, Icon, nouveaux, guichet = null, avecLimit
             : <span className={'n-rp-code' + (long ? ' is-long' : '')}>{texteCode}</span>)
             : <span className="n-rp-sans-code" data-rp-sans-code={conflit ? 'conflit' : 'pas-lu'}>{tr(conflit ? 'v2.passe.codesEnConflit' : 'retraits.v.codePasLu')}</span>}
         </div>
-        {qr ? <button type="button" className="n-rp-qr" onClick={voir ? seul : undefined} data-rp-qr="" aria-label={tr('retraits.v.qrEnGrand') + ' · ' + aides.titre(x)}><img src={qr} alt="" loading="lazy" decoding="async"/></button> : null}
+        {qr ? <button type="button" className="n-rp-qr" onClick={voir ? seul : undefined} data-rp-qr="" aria-label={tr('retraits.v.qrEnGrand') + ' · ' + aides.titre(x)}><img src={qr} alt="" loading="lazy" decoding="async" onError={() => setQrKo(qr)} data-rp-qr-img=""/></button> : null}
       </div>
       <Trajet t={x.trajet}/>
     </li>
