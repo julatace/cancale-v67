@@ -1,4 +1,5 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
+import ecran_studio_photo from './en/studioPhoto.js';   // (4 déc., audit-site-2) le studio photo
 import ecran_recherche_voix from './en/rechercheVoix.js';   // (1er déc.) la recherche à la voix
 import ecran_gestes_partout from './en/gestesPartout.js';   // (3 déc., lot gestes-partout) « Partout » sur la fiche
 import ecran_etat_lecture from './en/etatLecture.js';   // (1er déc., lot sonde-captures) l’état d’une lecture
@@ -184,6 +185,7 @@ import ecran_parcours_recherche from './en/parcoursRecherche.js';   // (29 nov.,
 import ecran_baisse_prop from './en/baisseProp.js';   // (1er déc., lot baisse-notif)
 import ecran_avis_recus from './en/avisRecus.js';   // (1er déc., lot avis-recus)
 export default {
+  ...ecran_studio_photo,
   ...ecran_textes_restes,
   ...ecran_loupe_num,
   ...ecran_rangement,
