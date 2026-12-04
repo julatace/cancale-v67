@@ -236,7 +236,7 @@ function creerBase(rows, cfg = {}) {
 // La 044 jouée comme le SQL : liste blanche, identité attendue, PDF encore présent, `data || patch`.
 function retirerPdf(rows, c) {
   const { p_owner, p_id, p_patch, p_attendu = {} } = c || {};
-  if (!p_owner || !p_id || !/^(email_bord_[0-9]{6,20}|harvest_[0-9]{1,20}_label_([0-9]{6,20}|latest)|vc_label_[0-9A-Za-z_-]{1,64})$/.test(p_id)) return { etat: 'refus', raison: 'identifiant' };
+  if (!p_owner || !p_id || !/^(email\\?_bord\\?_[0-9]{6,20}|harvest_[0-9]{1,20}_label_([0-9]{6,20}|latest)|vc_label_[0-9A-Za-z_-]{1,64})$/.test(p_id)) return { etat: 'refus', raison: 'identifiant' };
   if (!p_patch || typeof p_patch !== 'object' || Array.isArray(p_patch)) return { etat: 'refus', raison: 'forme' };
   const pdf = [];
   for (const [k, v] of Object.entries(p_patch)) {

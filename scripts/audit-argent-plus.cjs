@@ -262,7 +262,7 @@ async function verifier(mutation) {
   const lu = await SV.lireSauvegarde({ lireTout: fauxLireTout(), lirePdf, owner: 'u1' });
   const qData = requetes.filter((q) => /select=[^&]*\bdata\b/.test(decodeURIComponent(q)) && !/pdfB64/.test(q));
   dit(requetes.every((q) => /owner=eq\.u1/.test(q)), 'D3 chaque lecture porte `owner=eq.<lui>` (en plus de RLS)', requetes.filter((q) => !/owner=eq\.u1/.test(q)).join(' | '));
-  dit(qData.every((q) => !/email_bord|_label_|_txn_/.test(decodeURIComponent(q))) && lu.lourdes.length >= 4, 'D3 jamais `select=data` sur une ligne lourde : leur résumé (`meta`) seulement', qData.join(' | '));
+  dit(qData.every((q) => !/email\\?_bord|_label_|_txn_/.test(decodeURIComponent(q))) && lu.lourdes.length >= 4, 'D3 jamais `select=data` sur une ligne lourde : leur résumé (`meta`) seulement', qData.join(' | '));
   dit(lu.pdfs.length === 2 && lu.pdfAbsents === 1 && lu.legeres.every((r) => SV.natureLigne(r.id) === 'legere') && !lu.legeres.some((r) => /ebay_tokens/.test(r.id)), 'D3 deux PDF lus (`%PDF` vérifié, `label_latest` exclu), une page HTML comptée « absente », aucun secret lu', JSON.stringify({ p: lu.pdfs.map((x) => x.id), a: lu.pdfAbsents }));
   const src = { releve: [['Vinted', 'vendeuse', '1', Date.parse('2026-10-01'), 50, 20, 3, 'Titre inventé', '12', null]], achats: [], fiches: { 77: { numero: 12 } } };
   const z = SV.zipSauvegarde({ lu, sources: src, quand: new Date('2026-11-15T10:00:00Z'), nomCompte: (u) => (u === '9' ? 'vendeuse' : u) });

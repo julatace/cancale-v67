@@ -130,7 +130,7 @@ async function ouvrir(b, { tactile, LIGNES, regle, video, papier = 'normale', nu
     const j = (d) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'content-range': `0-${Math.max(0, d.length - 1)}/${d.length}` }, body: JSON.stringify(d) });
     if (req.method() !== 'GET') return route.fulfill({ status: 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' });
     // La lecture d'UN PDF (`select=b:data->>pdfB64`) : tenue ou en panne selon le scénario.
-    const pdfDe = /id=eq\.email_bord_(\d+)/.exec(u);
+    const pdfDe = /id=eq\.email\\?_bord\\?_(\d+)/.exec(u);
     if (pdfDe && /pdfB64/.test(u)) {
       if (regle && regle.panne && regle.panne.has(pdfDe[1])) return route.fulfill({ status: 503, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"message":"indisponible"}' });
       if (regle && regle.tenir && regle.tenir[pdfDe[1]]) { regle.vu = (regle.vu || 0) + 1; await regle.tenir[pdfDe[1]]; }

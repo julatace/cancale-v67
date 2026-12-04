@@ -46,14 +46,14 @@ function baseVentes() {
   // Les ventes À ENVOYER d'abord (statut « needs_action »), chacune un transporteur à tour de rôle, puis les autres.
   const aEnv = new Set();
   for (const r of b.rows) if (/_orders_sold$/.test(r.id)) for (const o of ((r.data && r.data.payload && r.data.payload.my_orders) || [])) if (o.transaction_user_status === 'needs_action') aEnv.add(String(o.transaction_id));
-  const bords = b.rows.filter((r) => /^email_bord_/.test(r.id) && r.data);
+  const bords = b.rows.filter((r) => /^email\\?_bord\\?_/.test(r.id) && r.data);
   const ordre = [...bords.filter((r) => aEnv.has(String(r.data.transaction))), ...bords.filter((r) => !aEnv.has(String(r.data.transaction)))];
   ordre.forEach((r, i) => { const t = TRANSP[i % TRANSP.length]; if (t) r.data.transporteurPdf = t; });
   return b;
 }
 function baseVide() {
   const bv = base(); for (const k of Object.keys(bv.main[0].data)) if (/^vinted_(sales|orders|transactions)|^harvest|^colis|^label_/.test(k)) delete bv.main[0].data[k];
-  bv.rows = bv.rows.filter((x) => !/^(harvest_|label_|colis_|vinted_sales|tx_|email_bord_)/.test(x.id));
+  bv.rows = bv.rows.filter((x) => !/^(harvest_|label_|colis_|vinted_sales|tx_|email\\?_bord\\?_)/.test(x.id));
   return bv;
 }
 

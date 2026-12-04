@@ -690,7 +690,7 @@ const zero = (j) => gestes(j).length === 0;   // 5.266 : lire la liste des coule
   //      AVANT l'écriture du passage et rendue APRÈS, réécrivait la ligne d'avant :
   //      l'état reculait, ou la sauvegarde (« tout est enregistré dans VRM »)
   //      disparaissait. Une seule écriture du coffre à la fois.
-  { const f = monter({ src: process.env.BG_SRC || undefined, retardLecture: (u) => (/id=like\.coffre_111_/.test(u) ? 300 : 0) });
+  { const f = monter({ src: process.env.BG_SRC || undefined, retardLecture: (u) => (/id=like\.coffre\\?_111\\?_/.test(u) ? 300 : 0) });
     f.lignes['coffre_111_9101'].versBrouillon = { corps: '{}', etat: 'enregistre', uid: '111' };
     const pa = f.ctx.archiverLot('111', [{ id: '9101', title: 'Nike Air Max 1', price: { amount: '62' }, photos: [] }], []).catch(() => false);
     await new Promise((r) => setTimeout(r, 50));
@@ -698,7 +698,7 @@ const zero = (j) => gestes(j).length === 0;   // 5.266 : lire la liste des coule
     await pa;
     const v = f.lignes['coffre_111_9101'].versBrouillon || {};
     dit(okM && v.etat === 'supprime' && v.supprime === true, "archivage lent + passage en brouillon : l'état écrit par le passage n'est pas effacé", JSON.stringify({ ok: okM, etat: v.etat, supprime: v.supprime })); }
-  { const f = monter({ src: process.env.BG_SRC || undefined, retardLecture: (u) => (/id=like\.coffre_111_/.test(u) ? 600 : 0) });
+  { const f = monter({ src: process.env.BG_SRC || undefined, retardLecture: (u) => (/id=like\.coffre\\?_111\\?_/.test(u) ? 600 : 0) });
     const pa = f.ctx.archiverLot('111', [{ id: '9101', title: 'Nike Air Max 1', price: { amount: '62' }, photos: [] }], []).catch(() => false);
     let r = {}; try { r = await f.ctx.recreerVinted({ cmd: 'recreerVinted', uid: '111', id: '9101', prix: 54, titre: 'Nike Air Max 1 — remise en ligne', viaBrouillon: true, confirme: true }); } catch (e) { r = { erreur: e.message }; }
     await pa;
