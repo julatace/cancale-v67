@@ -233,14 +233,14 @@ export default function FeuilleArrivee({ pret = false, lire, load, save, onCloud
   let rang = 0;
   const cascade = () => ({ '--vrm-arr-i': Math.min(4, rang++) });
   const carte = (g, e, d) => (
-    <button key={e.p + e.c + e.id} type="button" className="vrm-arr-carte vrm-cc" style={cascade()} onClick={() => ouvrir(lienDe(e))}
+    <button key={e.p + e.c + e.id} type="button" className="vrm-arr-carte vrm-capte-carte" style={cascade()} onClick={() => ouvrir(lienDe(e))}
       data-capte-ligne={g.s} data-capte-lien={lienDe(e)} data-capte-carte="" data-capte-pseudo={d.nom || undefined}
       data-capte-photo={d.photo ? '1' : '0'} data-capte-extrait={d.extrait ? '1' : '0'}>
       <ContenuCarte s={g.s} d={d} tr={tr} origine={origine(e)} t={e.t} maintenant={montre.at} nature={libelle(g, e)}/>
     </button>
   );
   const ligne = (g, e) => (
-    <button key={e.p + e.c + e.id} type="button" className="vrm-arr-carte vrm-cc" data-nue="" style={cascade()} onClick={() => ouvrir(lienDe(e))}
+    <button key={e.p + e.c + e.id} type="button" className="vrm-arr-carte vrm-capte-carte" data-nue="" style={cascade()} onClick={() => ouvrir(lienDe(e))}
       data-capte-ligne={g.s} data-capte-lien={lienDe(e)} data-capte-photo="0">
       <ContenuCarte s={g.s} tr={tr} origine={origine(e)} t={e.t} maintenant={montre.at} nature={libelle(g, e)}/>
     </button>
@@ -249,7 +249,7 @@ export default function FeuilleArrivee({ pret = false, lire, load, save, onCloud
   const lot = (g, x) => {
     const q = lienGroupe({ s: g.s, entrees: x.entrees });
     return (
-      <button key={'lot' + x.p + x.c} type="button" className="vrm-arr-carte vrm-cc" data-nue="" style={cascade()} onClick={() => ouvrir(q)}
+      <button key={'lot' + x.p + x.c} type="button" className="vrm-arr-carte vrm-capte-carte" data-nue="" style={cascade()} onClick={() => ouvrir(q)}
         data-capte-lot={g.s} data-n={String(x.entrees.length)} data-capte-lien={q} data-capte-photo="0">
         <ContenuCarte s={g.s} tr={tr} origine={origine(x.entrees[0])} t={x.entrees[0].t} maintenant={montre.at} pile={x.entrees.length}
           titre={tr(`capte.arrivee.g.${g.s}`, { n: x.entrees.length })} fort={null}/>
