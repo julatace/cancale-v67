@@ -402,3 +402,10 @@
     .n-rp-longue-mention { font-size: 11px; }
   }
 }
+
+/* (4 déc.) « Pourquoi ? » d'un colis dont le contenu n'est pas lu : à côté du lieu à l'ordinateur ; sur téléphone la rangée
+   reste sur UNE ligne (Julien) — le titre « Colis {transporteur} » dit déjà que le contenu n'est pas lu. */
+@layer vrm-natif {
+  .n-rp-longue-pourquoi { display: inline-flex; margin-left: 8px; vertical-align: middle; }
+  @media (max-width: 600px) { .n-rp-longue-pourquoi { display: none; } }
+}
