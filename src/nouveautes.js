@@ -32,6 +32,9 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (4 déc., chantier audit-site-1) Aujourd'hui : les choix « 7 j / 30 j » à 44 px au doigt ; le petit titre de la barre ne passe
   // plus sous le scanner (src/natif/graphe.css, src/natif/natif.css ; banc scripts/bancs/aujourdhui-cibles-barre.cjs).
+  // (4 déc., chantier audit-site-1) Échap ne ferme plus que la feuille du dessus : la vente ouverte et l'atelier « Relier » restent
+  // (src/natif/ecrans/Ventes.jsx, src/RelierGlisser.jsx ; banc scripts/bancs/ventes-echap-couches.cjs).
+  { id: 'ventes-echap-couches', date: '2026-12-04', titre: 'Échap ne referme que la feuille ouverte', phrase: 'La vente et l’atelier « Relier » restent ouverts derrière.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   { id: 'aujourdhui-cibles-barre', date: '2026-12-04', titre: 'Aujourd’hui : boutons plus faciles à toucher', phrase: 'Choix de période plus larges, titre du haut toujours lisible.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (4 déc., lot audit-premium v2) src/natif/premium-ecrans.css : Ventes, Achats, Argent, Messages et la fiche N° dans le style
   // approuvé pour Aujourd'hui — page noire la nuit, grandes cartes cerclées, rangées en pilules, gros chiffres. Rien d'autre ne change.
