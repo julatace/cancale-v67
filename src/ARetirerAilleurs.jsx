@@ -49,7 +49,7 @@ export function texteSite(s) {
   }
 }
 
-// 4 déc. (ext. 5.525) : « Supprimer de Vestiaire » — le panneau de l'extension sur CETTE annonce (SA confirmation « sans
+// 4 déc. (ext. 5.539) : « Supprimer de Vestiaire » — le panneau de l'extension sur CETTE annonce (SA confirmation « sans
 // retour » là-bas). Tant que le geste n'est pas APPRIS de sa suppression à la main (`vcAppris` ≠ true), le bouton est
 // éteint et dit le geste à faire UNE fois. Jamais dans « Tout retirer ».
 function SupprimerVc({ s, vcAppris, occupe }) {

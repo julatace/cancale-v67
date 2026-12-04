@@ -1,4 +1,4 @@
-// vc-suppr-ui.js — monde isolé de vestiairecollective.com : SUPPRIMER UNE ANNONCE PAR LA PAGE (5.525.0, `vcsupprime`).
+// vc-suppr-ui.js — monde isolé de vestiairecollective.com : SUPPRIMER UNE ANNONCE PAR LA PAGE (5.539.0, `vcsupprime`).
 //
 // Aucune recette n'existait. Le geste s'APPREND de SA suppression faite à la main, une fois, dans ce Chrome :
 //   · vc-inject.js (monde MAIN) voit la page recevoir de Vestiaire une réponse 2xx qui retire UN produit (`vcsupprimevu`) ;

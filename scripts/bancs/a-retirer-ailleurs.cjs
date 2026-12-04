@@ -12,7 +12,7 @@
 //  Scénarios : `plein` (un geste par site) · `serie` (« Tout retirer (2) ») · `onglet` (pas
 //  d'onglet leboncoin.fr : « Ouvre leboncoin.fr », puis reprise SEULE) · `sansext` (pas
 //  d'extension : Leboncoin à la main + « C'est retiré ») · `douteuse` (la commande n'a pas
-//  d'état : « peut-être vendue · à vérifier », aucun geste) · `vc` / `vcappris` (4 déc., ext. 5.525 : l'annonce
+//  d'état : « peut-être vendue · à vérifier », aucun geste) · `vc` / `vcappris` (4 déc., ext. 5.539 : l'annonce
 //  Vestiaire à identifiant lisible — « Supprimer de Vestiaire » éteint tant que le geste n'est pas appris, sinon le
 //  panneau de l'extension sur CETTE annonce ; jamais dans « Tout retirer »). 390 px tactile et 1512 px, clair
 //  ET sombre. Il MESURE (data-*, rectangles, commandes interceptées) et COMPTE les touchers.
@@ -75,7 +75,7 @@ const jeu = (scenario) => {
   l.push({ id: 'ebay_orders', data: { capturedAt: now - 0.02 * 86400000, complet: true, orders: [] } });
   const vcId = scenario === 'vc' || scenario === 'vcappris' ? ID_VC : 'P42';
   l.push({ id: 'vc_listings', data: { capturedAt: iso(0.02), liens: { [vcId]: '42' }, items: { [vcId]: { statut: 'on_sale', vuAt: iso(0.02), titre: TITRE, compte: 'vcA' } } } });
-  if (scenario === 'vc' || scenario === 'vcappris') l.push({ id: 'vc_supprime_ui', data: { v: 1, appris: scenario === 'vcappris', confirmation: false, at: iso(0.01), ver: '5.525.0' } });
+  if (scenario === 'vc' || scenario === 'vcappris') l.push({ id: 'vc_supprime_ui', data: { v: 1, appris: scenario === 'vcappris', confirmation: false, at: iso(0.01), ver: '5.539.0' } });
   l.push({ id: 'vc_ventes', data: { ventes: {} } });
   return l;
 };
@@ -85,7 +85,7 @@ const jeu = (scenario) => {
 const PONT = ({ mode }) => {
   window.__cmds = [];
   if (mode === 'absente') return;
-  const version = mode === 'vcappris' ? '5.525.0' : '5.377.0';
+  const version = mode === 'vcappris' ? '5.539.0' : '5.377.0';
   let premiere = true;
   const post = (m) => window.postMessage(m, '*');
   window.addEventListener('message', (e) => {

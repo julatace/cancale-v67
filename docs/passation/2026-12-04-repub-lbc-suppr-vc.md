@@ -1,6 +1,6 @@
-# 4 déc. 2026 — Republier sur Leboncoin, supprimer sur Vestiaire (chantier F7, extension 5.525.0)
+# 4 déc. 2026 — Republier sur Leboncoin, supprimer sur Vestiaire (chantier F7, extension 5.539.0)
 
-Branche `claude/repub-lbc-suppr-vc`. Capacités `lbcrepublier` et `vcsupprime` (5.525.0, `EXT_CAPACITES`).
+Branche `claude/repub-lbc-suppr-vc`. Capacités `lbcrepublier` et `vcsupprime` (5.539.0, `EXT_CAPACITES`).
 
 ## Republier sur Leboncoin (`lbcrepublier`)
 
@@ -43,7 +43,7 @@ aucune commande d'ici, « Tout retirer (2) » sans Vestiaire) — rouge sur le b
 
 ## Ce qui reste / à savoir
 
-- Julien doit installer la 5.525.0, puis **supprimer UNE annonce Vestiaire à la main** (depuis la page de
+- Julien doit installer la 5.539.0, puis **supprimer UNE annonce Vestiaire à la main** (depuis la page de
   l'annonce) pour que VRM apprenne le geste.
 - Banc `a-retirer-ailleurs` : 8 rouges **déjà sur `main`** (contraste mesuré du lien « Ouvrir … ↗ » en sombre,
   commande Leboncoin du scénario `plein`) — hors de ce chantier, pas touchés.

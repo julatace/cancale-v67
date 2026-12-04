@@ -118,7 +118,7 @@ async function partieG(nav, W, th, connecte) {
     dit(m.lignes.map((g) => g.geste).join(',') === 'prix,ecrire,retirer,republier' && m.lignes.every((g) => g.h >= 44 && g.noir), `G2 ${suf} : quatre gestes, quatre pilules noires ≥ 44 px`, m.lignes);
     const rep = m.lignes.find((g) => g.geste === 'republier') || {};
     const pl = (site, geste) => (m.cellules.find((c) => c.site === site && c.geste === geste) || {}).sorte;
-    // 4 déc. (ext. 5.525, `lbcrepublier`, chantier F7) : Leboncoin SAIT republier (le panneau, copie gardée avant la
+    // 4 déc. (ext. 5.539, `lbcrepublier`, chantier F7) : Leboncoin SAIT republier (le panneau, copie gardée avant la
     //    suppression) — sa puce n'est plus « pas sur ce site » ; par le panneau seulement, donc jamais seule à distance.
     dit(!rep.pasSur && ['action', 'eteint'].includes(pl('leboncoin', 'republier')), `G2 ${suf} : « Republier » ⇒ Leboncoin a SA puce (plus « pas sur ce site »)`, { rep, c: pl('leboncoin', 'republier') });
     dit(m.cellules.length === 12 && m.cellules.every((c) => ['action', 'eteint', 'pas-sur'].includes(c.sorte)), `G3 ${suf} : 12 puces (4 gestes × 3 sites), chacune disponible, éteinte ou « pas sur »`, m.cellules.length);

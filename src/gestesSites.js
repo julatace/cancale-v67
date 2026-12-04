@@ -49,7 +49,7 @@ export const GESTES_SITES = Object.freeze({
     ecrire: g({ porte: 'favoris', par: 'panneau', ext: 'ecrireInteressesLbc', app: 'src/ouvrirPanneau.js:ouvrirPanneau' }),
     // Mettre en pause (réversible) : le geste de l'interface Leboncoin, appris.
     retirer: g({ porte: 'pause', par: 'file', dist: 'pause', ext: 'gesteLbcInterface', app: 'src/agir/Agir.jsx:pauseLbcAgir', reversible: true }),
-    // 4 déc. (ext. 5.525, `lbcrepublier`) : republier = le panneau de l'extension sur leboncoin.fr — SA confirmation « sans
+    // 4 déc. (ext. 5.539, `lbcrepublier`) : republier = le panneau de l'extension sur leboncoin.fr — SA confirmation « sans
     //    retour », puis une copie (photos, texte, prix, N°) gardée AVANT la suppression, et la remise sans booster, même N°.
     republier: g({ porte: 'republier', par: 'panneau', ext: 'republierLbcCarte', app: 'src/ouvrirPanneau.js:ouvrirPanneau', confirme: true }),
   }),
@@ -57,7 +57,7 @@ export const GESTES_SITES = Object.freeze({
     prix: g({ porte: 'baisser', par: 'feuille', dist: 'prix', ext: 'baisserPrixVestiaire', app: 'src/PrixPartout.jsx:PrixPartout' }),
     // Message (et offre facultative) aux « j'aime » : le panneau de l'extension, sur SON clic (5.459).
     ecrire: g({ porte: 'favoris', par: 'panneau', ext: 'envoyerVcFav', app: 'src/ouvrirPanneau.js:ouvrirPanneau' }),
-    // 4 déc. (ext. 5.525, `vcsupprime`) : retirer = SUPPRIMER (sans retour), par le panneau de l'extension, le geste APPRIS
+    // 4 déc. (ext. 5.539, `vcsupprime`) : retirer = SUPPRIMER (sans retour), par le panneau de l'extension, le geste APPRIS
     //    de SA suppression à la main (pas appris ⇒ le bouton du panneau est éteint et dit le geste), SA confirmation d'abord.
     retirer: g({ porte: 'supprimer', par: 'panneau', ext: 'supprimerVcCarte', app: 'src/ouvrirPanneau.js:ouvrirPanneau', confirme: true }),
     // Republier sur Vestiaire : aucun chemin — on ne l'invente pas.

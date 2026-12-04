@@ -80,7 +80,7 @@ export const GESTES_AGIR = Object.freeze({
     prix: { cap: 'lbcprix', dist: null },
     pause: { cap: 'lbcinterface', dist: 'pause', distCap: 'agirtout' },
     supprimer: { cap: 'lbcsupprime', dist: 'supprimer', distCap: 'agirtout' },
-    republier: { cap: 'lbcrepublier', dist: null },   // 5.525 (4 déc.) : par le panneau seulement — copie gardée avant la suppression, même N°
+    republier: { cap: 'lbcrepublier', dist: null },   // 5.539 (4 déc.) : par le panneau seulement — copie gardée avant la suppression, même N°
     publier: { cap: 'publication', dist: 'publier', distCap: 'agirtout' },
     favoris: { cap: 'lbcecrireinteresses', dist: null },
     automatisations: { cap: 'panneaucomplet', dist: null },
@@ -95,7 +95,7 @@ export const GESTES_AGIR = Object.freeze({
     baisser: { cap: 'vcprix', dist: 'prix' },
     prix: { cap: 'vcprix', dist: null },
     publier: { cap: 'vcpublier', dist: null },
-    supprimer: { cap: 'vcsupprime', dist: null },   // 5.525 (4 déc.) : par le panneau, le geste APPRIS de SA suppression à la main
+    supprimer: { cap: 'vcsupprime', dist: null },   // 5.539 (4 déc.) : par le panneau, le geste APPRIS de SA suppression à la main
     favoris: { cap: 'vcaimes', dist: 'aimes', distCap: 'agirtout' },
     automatisations: { cap: 'panneaucomplet', dist: null },
   }),

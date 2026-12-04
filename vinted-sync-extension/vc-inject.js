@@ -1647,7 +1647,7 @@
     post({ kind: 'vcoffreetat', jeton: d.jeton.slice(0, 64), nego, vue: !!m, aToi: !!(m && m.aToi), offreCents: m && Number.isInteger(m.offreCents) ? m.offreCents : null,
       produit: m ? String(m.produit || '') : '', conv: m && m.acheteur && m.produit ? m.acheteur + '-' + m.produit : '', moi: moiId });
   }); } catch (_) {}
-  // ── 5.525 (`vcsupprime`) : UNE ANNONCE SUPPRIMÉE, VUE DANS LA RÉPONSE DE VESTIAIRE (sa suppression à la main, ou celle que
+  // ── 5.539 (`vcsupprime`) : UNE ANNONCE SUPPRIMÉE, VUE DANS LA RÉPONSE DE VESTIAIRE (sa suppression à la main, ou celle que
   //    VRM fait sur SON clic). Seulement : réponse 2xx de Vestiaire ; DELETE, ou POST/PUT/PATCH dont le chemin dit retirer ;
   //    un chemin de produit (jamais une offre, un message, un « j'aime », un panier, une photo, un brouillon…) ; UN SEUL
   //    identifiant de produit (chemin, sinon corps envoyé). Rien d'autre n'est noté : ni le corps, ni les en-têtes.

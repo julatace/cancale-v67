@@ -1,4 +1,4 @@
-// en · Republier sur Leboncoin (copie avant suppression) et supprimer sur Vestiaire (geste appris) — 4 déc., ext. 5.525 — docs/passation/2026-12-04-repub-lbc-suppr-vc.md
+// en · Republier sur Leboncoin (copie avant suppression) et supprimer sur Vestiaire (geste appris) — 4 déc., ext. 5.539 — docs/passation/2026-12-04-repub-lbc-suppr-vc.md
 export default {
   "rlv.porte.titre": "Relist on Leboncoin",
   "rlv.porte.pasVerifie": "Not checked (reading failed): tap “↻ Refresh”.",

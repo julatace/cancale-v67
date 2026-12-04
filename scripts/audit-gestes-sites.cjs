@@ -92,7 +92,7 @@ async function lancer(R) {
   dit(!fautes.length, 'T chaque geste de la table part par une fonction qui EXISTE (extension, porte, à distance, route eBay, app)', fautes);
   const app = (() => { try { return require(path.join(RACINE, 'scripts/_source-app.cjs')).sourceApp(R); } catch (_) { return lire(R, 'src/App.jsx'); } })();
   dit(/prixpartout\s*:/.test(app) && T.vinted.prix.cap === 'prixpartout', 'T « prix partout » : la capacité `prixpartout` est dans EXT_CAPACITES');
-  // 4 déc. (ext. 5.525) : Vestiaire « Retirer » SUPPRIME (sans retour) — permis par le panneau seulement, SA confirmation,
+  // 4 déc. (ext. 5.539) : Vestiaire « Retirer » SUPPRIME (sans retour) — permis par le panneau seulement, SA confirmation,
   //    le geste appris de SA suppression ; Leboncoin « Republier » supprime puis remet (copie gardée avant), confirmé.
   //    Vinted : JAMAIS une suppression ici (§3) ; aucun autre geste ne supprime.
   const tout = JSON.stringify(T.vinted).toLowerCase() + JSON.stringify(T.ebay).toLowerCase() + JSON.stringify({ ...T.leboncoin, republier: null }).toLowerCase() + JSON.stringify({ ...T.vestiaire, retirer: null }).toLowerCase();

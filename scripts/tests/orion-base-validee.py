@@ -57,7 +57,7 @@ nommément (un autre ajout reste refusé) :
   · 5.459.0 (28 nov., Vestiaire · J'aime) : `vc-favoris-panneau.js`, À LA FIN du bloc Vestiaire (après vrm-depot-aussi.js).
   · 5.467.0 (30 nov., vc-accepter-offre) : `vrm-appris.js` (déjà membre) puis `vc-offre-ui.js` (accepter / refuser une
     offre par la page) dans le bloc Vestiaire, APRÈS vc-ecrire.js et AVANT vrm-depot-aussi.js — rien d'autre.
-  · 5.525.0 (4 déc., F7) : `vc-suppr-ui.js` (supprimer une annonce Vestiaire par la page, sur SON clic) dans le bloc
+  · 5.539.0 (4 déc., F7) : `vc-suppr-ui.js` (supprimer une annonce Vestiaire par la page, sur SON clic) dans le bloc
     Vestiaire, APRÈS vc-offre-ui.js et AVANT vrm-depot-aussi.js — rien d'autre.
 """
 from pathlib import Path

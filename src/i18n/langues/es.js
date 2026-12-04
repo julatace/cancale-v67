@@ -1,6 +1,6 @@
 // ESPAÑOL — traducción de fr.js (la fuente). Mismas claves, mismas {variables}.
 import ecran_recherche_voix from './es/rechercheVoix.js';   // (1er déc.) la recherche à la voix
-import ecran_repub_lbc_suppr_vc from './es/repubLbcSupprVc.js';   // (4 déc., ext. 5.525) Republier sur Leboncoin, supprimer sur Vestiaire
+import ecran_repub_lbc_suppr_vc from './es/repubLbcSupprVc.js';   // (4 déc., ext. 5.539) Republier sur Leboncoin, supprimer sur Vestiaire
 import ecran_gestes_partout from './es/gestesPartout.js';   // (3 déc., lot gestes-partout) « Partout » sur la fiche
 import ecran_etat_lecture from './es/etatLecture.js';   // (1er déc., lot sonde-captures) l’état d’une lecture
 import ecran_numeros_debutant from './es/numerosDebutant.js';   // (1er déc., lot debutant-5) Numéros de rangement : schéma, deux choix

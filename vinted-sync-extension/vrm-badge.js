@@ -3931,7 +3931,7 @@ function vrmVerifVisible(sel) {
   let annConfirme = null, annEnVol = false, annResultat = null, annActionPre = '';
   // 5.470 (`supprimervinted`) : « Supprimer » UNE annonce — Leboncoin (5.410) ou Vinted, selon le site du panneau. Le fond rend
   //    d'abord SA confirmation « sans retour » (rien ne part) ; seul « Oui, supprimer de … » renvoie avec `sansRetour`.
-  // 5.525 (`vcsupprime`) : Vestiaire aussi — le geste APPRIS de SA suppression à la main ; pas appris ⇒ « Supprimer » éteint, dit.
+  // 5.539 (`vcsupprime`) : Vestiaire aussi — le geste APPRIS de SA suppression à la main ; pas appris ⇒ « Supprimer » éteint, dit.
   function siteIci6() { const h = String(location.hostname || ''); return (listes && listes.plateforme) || (/leboncoin\.fr$/i.test(h) ? 'leboncoin' : /vestiairecollective\.com$/i.test(h) ? 'vestiaire' : 'vinted'); }
   function actionSupprimer6() { const pf = siteIci6(); return pf === 'leboncoin' ? 'supprimerLbcCarte' : pf === 'vestiaire' ? 'supprimerVcCarte' : 'supprimerVintedCarte'; }
   const texteSupprOk6 = () => TU(actionSupprimer6() === 'supprimerVintedCarte' ? 'a_supprime_ok_vinted' : actionSupprimer6() === 'supprimerVcCarte' ? 'a_supprime_ok_vc' : 'a_supprime_ok');
@@ -3940,7 +3940,7 @@ function vrmVerifVisible(sel) {
     if (vcSupprLu6 && !force) return; vcSupprLu6 = true;
     try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'vcSupprEtat' }, (r) => { void chrome.runtime.lastError; vcSuppr6 = r && r.ok ? r : { ok: false, appris: null }; rendre(); }); } catch (_) {}
   }
-  // 5.525 (`lbcrepublier`) : REPUBLIER SUR LEBONCOIN, SUR SON CHOIX (≤ 10) — le fond garde une copie (photos, texte, prix, N°)
+  // 5.539 (`lbcrepublier`) : REPUBLIER SUR LEBONCOIN, SUR SON CHOIX (≤ 10) — le fond garde une copie (photos, texte, prix, N°)
   //    AVANT de supprimer, puis remet la paire comme neuve (même N°, sans booster). SA confirmation « sans retour » d'abord.
   let lbcRepub6 = null, lbcRepubLu6 = 0, lbcRemettreEnVol6 = false;
   function chargerLbcRepub6(force) {
@@ -5147,7 +5147,7 @@ function vrmVerifVisible(sel) {
     const t = racine.querySelector('[data-ann-tout]'); if (t) t.addEventListener('change', () => { racine.querySelectorAll('[data-ann-sel]').forEach((c) => { const k = c.getAttribute('data-ann-sel'); if (t.checked) annSel.add(k); else annSel.delete(k); }); rendre(); });
     const ch = racine.querySelector('[data-ann-cherche]'); if (ch) ch.addEventListener('input', () => { annCherche = ch.value; const pos = ch.selectionStart; rendre(); const n = carte.querySelector('[data-ann-cherche]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) {} } });
     const cnon = racine.querySelector('[data-ann-confirme-non]'); if (cnon) cnon.addEventListener('click', () => { annConfirme = null; rendre(); });
-    // 5.525 : « Remettre en ligne » une annonce Leboncoin supprimée par la republication et pas encore remise (sa copie gardée).
+    // 5.539 : « Remettre en ligne » une annonce Leboncoin supprimée par la republication et pas encore remise (sa copie gardée).
     racine.querySelectorAll('[data-lbc-remettre]').forEach((b) => b.addEventListener('click', () => {
       const id = b.getAttribute('data-lbc-remettre'); if (!id || lbcRemettreEnVol6) return;
       lbcRemettreEnVol6 = true; rendre();
@@ -5180,7 +5180,7 @@ function vrmVerifVisible(sel) {
         try {
           chrome.runtime.sendMessage({ from: 'vrm-badge', action: actionSupprimer6(), id: c.ids[0], numero: x.num || '', titre: x.titre || '', confirme: true, sansRetour: true }, (r) => {
             void chrome.runtime.lastError; annEnVol = false; annConfirme = null;
-            // 5.525 : « fait » seulement (un « pas sûr » ou un refus dit sa raison, jamais « Supprimée »).
+            // 5.539 : « fait » seulement (un « pas sûr » ou un refus dit sa raison, jamais « Supprimée »).
             const fait = !!(r && r.accepte && (r.etape == null || r.etape === 'fait'));
             annResultat = fait ? { ok: true, texte: texteSupprOk6() } : { ok: false, texte: (r && r.raison) || TU('ra_ko') };
             if (r && r.accepte) { annSel.clear(); chargerListes(true); }
@@ -8165,7 +8165,7 @@ function vrmVerifVisible(sel) {
     // 5.470 (`supprimervinted`) : « Supprimer sur Vinted » depuis l'app (son 2e toucher là-bas) ⇒ la confirmation « sans retour »
     //    de CETTE annonce s'ouvre ici ; rien ne part avant « Oui, supprimer de Vinted ».
     else if (lienPanneau.action === 'supprimer' && lienPanneau.page === 'annonces' && lienPanneau.ids.length === 1 && /(^|\.)(vinted\.[a-z.]+|leboncoin\.fr|vestiairecollective\.com)$/i.test(String(location.hostname || ''))) setTimeout(() => { try { demanderSuppression6(lienPanneau.ids); } catch (_) {} }, 450);
-    // 5.525 (`lbcrepublier`) : « Republier sur Leboncoin » depuis l'app (SON choix là-bas) ⇒ SA confirmation « sans retour » ici.
+    // 5.539 (`lbcrepublier`) : « Republier sur Leboncoin » depuis l'app (SON choix là-bas) ⇒ SA confirmation « sans retour » ici.
     else if (lienPanneau.action === 'republier' && lienPanneau.page === 'annonces' && lienPanneau.ids.length && lienPanneau.ids.length <= 10 && /(^|\.)leboncoin\.fr$/i.test(String(location.hostname || ''))) setTimeout(() => { try { demanderRepubLbc6(lienPanneau.ids); } catch (_) {} }, 450);
     // 5.470 (`fichevc`) : « Publier sur Vestiaire avec l'extension » d'une fiche « En attente » (l'id est SON N°) ⇒ « Publier le N°… »
     //    s'ouvre ici ; rien ne part avant SON toucher (puis SES réponses, la vérification).

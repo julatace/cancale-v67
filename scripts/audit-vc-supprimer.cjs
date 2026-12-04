@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  VESTIAIRE : SUPPRIMER UNE ANNONCE, SUR SON CLIC CONFIRMÉ (4 déc. 2026, ext. 5.525.0 `vcsupprime`, chantier F7)
+//  VESTIAIRE : SUPPRIMER UNE ANNONCE, SUR SON CLIC CONFIRMÉ (4 déc. 2026, ext. 5.539.0 `vcsupprime`, chantier F7)
 //
 //  On EXÉCUTE le VRAI background.js (scripts/_fond-vm.cjs) ET le VRAI vc-suppr-ui.js (le script de la page), reliés comme
 //  dans Chrome (`chrome.tabs.sendMessage` → le script de l'onglet), sur une FAUSSE page vestiairecollective.com : elle dit

@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.525.0';
+const CODE_VERSION = '5.539.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4649,7 +4649,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'publierFicheCarte') { publierFicheCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.470 `fichevc`
     if (msg && msg.from === 'vrm-badge' && msg.action === 'supprimerVintedCarte') { supprimerVintedCarte(msg, sender).then(sendResponse, () => sendResponse({ accepte: false, code: 'erreur' })); return true; }   // 5.470 `supprimervinted`
     if (msg && msg.from === 'vrm-badge' && msg.action === 'supprimerLbcCarte') { supprimerLbcCarte(msg, sender).then(sendResponse, () => sendResponse({ accepte: false, code: 'erreur' })); return true; }
-    // 5.525 : republier sur Leboncoin (SON choix, SA confirmation) · état des republications · Vestiaire : supprimer (appris de SON geste)
+    // 5.539 : republier sur Leboncoin (SON choix, SA confirmation) · état des republications · Vestiaire : supprimer (appris de SON geste)
     if (msg && msg.from === 'vrm-badge' && msg.action === 'republierLbcCarte') { republierLbcCarte(msg, sender).then(sendResponse, () => sendResponse({ accepte: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'remettreLbcCarte') { remettreLbcCarte(msg, sender).then(sendResponse, () => sendResponse({ accepte: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'lbcRepubEtat') { etatRepubLbc().then(sendResponse, () => sendResponse({ ok: false })); return true; }
@@ -19939,7 +19939,7 @@ const REESSAIS_MAX = 2;
 const REESSAI_MS = [2000, 6000];
 // Les éléments qu'on peut apprendre de son clic : des boutons et des champs SANS identité (jamais une option de liste,
 // une notification, une conversation, une annonce — ceux-là se trouvent par leurs identifiants, §5).
-const APPRENABLES = new Set(['vendre', 'titre', 'description', 'prix', 'photos', 'brouillon', 'ajouter', 'supprimer', 'supprimer-confirmation', 'enregistrer', 'message-champ', 'message-envoyer', 'offre-bouton', 'offre-prix', 'offre-valider', 'offre-accepter', 'offre-refuser', 'masquer', 'afficher', 'bordereau-bouton', 'bordereau-confirmer', 'evaluation-bouton', 'evaluation-envoyer', 'evaluation-texte', 'vacances-interrupteur', 'vc-offre-accepter', 'vc-offre-refuser', 'vc-offre-confirmer', 'vc-offre-contre', 'vc-offre-contre-champ', 'vc-offre-contre-envoyer', 'vc-offre-contre-confirmer', 'vc-supprimer', 'vc-supprimer-confirmer']);   // 5.525 : supprimer sur Vestiaire ; 5.472 : la contre-offre Vestiaire
+const APPRENABLES = new Set(['vendre', 'titre', 'description', 'prix', 'photos', 'brouillon', 'ajouter', 'supprimer', 'supprimer-confirmation', 'enregistrer', 'message-champ', 'message-envoyer', 'offre-bouton', 'offre-prix', 'offre-valider', 'offre-accepter', 'offre-refuser', 'masquer', 'afficher', 'bordereau-bouton', 'bordereau-confirmer', 'evaluation-bouton', 'evaluation-envoyer', 'evaluation-texte', 'vacances-interrupteur', 'vc-offre-accepter', 'vc-offre-refuser', 'vc-offre-confirmer', 'vc-offre-contre', 'vc-offre-contre-champ', 'vc-offre-contre-envoyer', 'vc-offre-contre-confirmer', 'vc-supprimer', 'vc-supprimer-confirmer']);   // 5.539 : supprimer sur Vestiaire ; 5.472 : la contre-offre Vestiaire
 // Les gestes qui ne se défont pas : un élément appris ne sert qu'après « C'est bien ce bouton ? Oui ».
 const IRREVERSIBLES_APPRIS = new Set(['supprimer', 'supprimer-confirmation', 'ajouter', 'brouillon', 'message-envoyer', 'offre-valider', 'offre-accepter', 'offre-refuser', 'bordereau-bouton', 'bordereau-confirmer', 'evaluation-envoyer', 'enregistrer', 'vc-offre-accepter', 'vc-offre-refuser', 'vc-offre-confirmer', 'vc-offre-contre-envoyer', 'vc-offre-contre-confirmer', 'vc-supprimer', 'vc-supprimer-confirmer']);
 const LIBELLES_APPRIS = { vendre: 'Vendre', titre: 'Titre', description: 'Décris ton article', prix: 'Prix', photos: 'Ajoute des photos', brouillon: 'Sauvegarder le brouillon', ajouter: 'Ajouter', supprimer: 'Supprimer', 'supprimer-confirmation': 'Confirmer et supprimer', enregistrer: 'Enregistrer', cloche: 'Notifications', 'message-champ': 'Écris ton message', 'message-envoyer': 'Envoyer', 'offre-bouton': 'Faire une offre', 'offre-prix': 'Prix de l’offre', 'offre-valider': 'Proposer', 'offre-accepter': 'Accepter', 'offre-refuser': 'Refuser', masquer: 'Masquer', afficher: 'Afficher', 'bordereau-bouton': 'Obtenir le bordereau', 'bordereau-confirmer': 'Confirmer', 'evaluation-bouton': 'Laisser une évaluation', 'evaluation-envoyer': 'Envoyer', 'evaluation-texte': 'Ton avis', 'vacances-interrupteur': 'Mode vacances', 'vc-offre-accepter': 'Accepter', 'vc-offre-refuser': 'Refuser', 'vc-offre-confirmer': 'Confirmer', 'vc-offre-contre': 'Contre-offre', 'vc-offre-contre-champ': 'Prix de la contre-offre', 'vc-offre-contre-envoyer': 'Envoyer la contre-offre', 'vc-offre-contre-confirmer': 'Confirmer', 'vc-supprimer': 'Supprimer', 'vc-supprimer-confirmer': 'Confirmer la suppression' };
@@ -20324,7 +20324,7 @@ async function recreerParFormulaire(c) {
     if (versB) return fin({ accepte: true, etape: 'fait', draftId, brouillon: true, nouveau: prix, nouveauTitre: titre });
     etapeRepub(id, 'attente');
     await pauseFormulaire('apresSuppression', uid);
-    const rp0 = await publierParFormulaire(acc, uid, id, tab, draftId, { titre, prix, nPhotos: ph.photos.length, sauve, description, urls, num, corpsB: rb && rb.corps });
+    const rp0 = await publierParFormulaire(acc, uid, id, tab, draftId, { titre, prix, nPhotos: ph.photos.length, sauve, description, urls, num, corpsB: rb && rb.corps, compterJour: !c.dejaSupprimee });
     if (rp0.parti) envoyes++;
     return fin(rp0.r);
   }
@@ -20398,7 +20398,10 @@ async function publierParFormulaire(acc, uid, id, tab, draftId, j) {
     await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, cause: `refuse-${rc.status}`, envoi: null });
     return { parti: true, r: { refaire: true, accepte: true, etape: 'brouillon-a-refaire', draftId, raison: `l'ancienne annonce est supprimée et le brouillon est rangé, mais Vinted a refusé de le mettre en ligne (${rc.status}) — VRM s'arrête là. Il est dans tes brouillons Vinted.` } };
   }
-  await noterRepubJour(uid);
+  // (4 déc.) UNE entrée par paire dans le compteur du jour (REPUB_PAR_JOUR), comme la base (`supprimeLe`) : la paire a
+  //    déjà été comptée à la suppression de l'ancienne (`supprimerParFormulaire`) ; seule une DUPLICATION (Stock auto :
+  //    l'ancienne n'est jamais supprimée) est comptée ici. Avant : comptée deux fois, le plafond tombait à 25.
+  if (j.compterJour === true) await noterRepubJour(uid);
   const jV = rc.json || {}; const itV = (jV.item && typeof jV.item === 'object') ? jV.item : (jV.draft && typeof jV.draft === 'object') ? jV.draft : jV;
   const nouvelId = itV && itV.id != null && /^\d{4,15}$/.test(String(itV.id)) ? String(itV.id) : draftId;
   await preuveModif(id, 'enligne', { nouvelId, draftId });   // 5.423 : Vinted a accepté « Ajouter » (réponse de la page)
@@ -20457,7 +20460,7 @@ async function reprendreParFormulaire(msg, acc, vb0) {
     let corpsD = null; try { const o = JSON.parse(vb.corps || 'null'); corpsD = o && o.draft && typeof o.draft === 'object' ? o.draft : null; } catch (_) { corpsD = null; }
     const descR = String((corpsD && corpsD.description) || sauve.desc || '');
     const urlsR = photosUniques([Array.isArray(sauve.photos) ? sauve.photos : []], 20).urls;
-    const j = { titre: vb.titre || sauve.title, prix: Number(vb.prix) || Number(sauve.price) || null, nPhotos: urlsR.length, sauve, description: descR, urls: urlsR, num: msg.num ? String(msg.num) : String(vb.num || '') };
+    const j = { titre: vb.titre || sauve.title, prix: Number(vb.prix) || Number(sauve.price) || null, nPhotos: urlsR.length, sauve, description: descR, urls: urlsR, num: msg.num ? String(msg.num) : String(vb.num || ''), compterJour: vb.dupliquee === true };
     // 2. Un brouillon parti sans réponse lue : la réponse que la page a rangée dans l'onglet de travail.
     if (!draftId) {
       const o = await etapeFormulaireBrute(acc, tab, 'reponse', { cle: 'b' + id });
@@ -32614,6 +32617,7 @@ const RAISON_REFUS_PRIX_ATT = {
   'expiree': 'pas partie dans les 24 h (le site n\'a pas été ouvert sur ce compte) : rien n\'a changé',
   'remplacee': 'remplacée par un prix plus récent pour la même annonce — rien n\'est parti',
   'reports': 'toujours pas possible après plusieurs essais — rien n\'est parti',
+  'regle-changee': 'la règle de baisse a été éteinte ou changée depuis — rien n\'est parti',
 };
 async function lirePrixAttVus() {
   try { return (await chrome.storage.local.get(PRIX_ATT_VUS))[PRIX_ATT_VUS] || {}; } catch (_) { return null; }
@@ -32729,6 +32733,17 @@ async function prixAttenteTickUn() {
   for (const x of file) {
     if (Number(x.d.pasAvant) > t) { issues.push('pas-avant'); continue; }
     if (!(await prixAttPeutPartir(x.c))) { issues.push('attend'); continue; }
+    // (4 déc.) Une baisse de la RÈGLE (pct, jours) ne part que si SA règle est TOUJOURS allumée, au même réglage, pour ce
+    //    compte : éteinte, retirée ou changée depuis le dépôt ⇒ annulée, rien ne part. « Pas su » ⇒ elle attend.
+    if (x.d.source === 'regle' && x.d.regle && x.d.regle.pct != null) {
+      const mr = await lireMain([REGLE_BAISSE_CLE]);
+      if (mr === null) { issues.push('regle-pas-su'); continue; }
+      const rr = regleBaisseDe(mr[REGLE_BAISSE_CLE], String(x.d.uidRegle || ''));
+      if (!rr || rr.pct !== Number(x.d.regle.pct) || rr.jours !== Number(x.d.regle.jours)) {
+        await finirPrixAtt(x.id, moi, x.d, 'annulee', { code: 'regle-changee', raison: RAISON_REFUS_PRIX_ATT['regle-changee'] }, 'attente');
+        issues.push('annulee:regle-changee'); continue;
+      }
+    }
     // LA PRISE : conditionnelle — annulée ou prise ailleurs entre-temps ⇒ elle ne part pas d'ici.
     const dPris = Object.assign({}, x.d, { etat: 'pris', prisLe: Date.now() });
     const pris = await relaisEcrire(x.id, moi, dPris, 'attente');
@@ -34090,6 +34105,22 @@ const MASQ_REGISTRE = 'vinted_masquees_vrm';
 const REGLE_PROCHAIN = 'vrmRegleBaisseProchain';
 const MASQ_PROCHAIN = 'vrmMasquerProchain';
 const REGLE_PAR_JOUR = 12;
+// (4 déc.) Les commandes `cmd_prix_*` d'UN site qui comptent pour la règle de baisse : toutes celles demandées depuis
+// `jours` jours (+ 1 j pour le compte « 12 par jour »), plus toutes celles encore en attente / prises, quel que soit leur
+// âge. Avant : les 400 plus récentes de TOUS les sites et comptes (jamais purgées) — une baisse sortie de cette fenêtre
+// était oubliée, `depuis` retombait sur la mise en ligne et l'annonce était rebaissée AVANT son délai. Toutes les pages
+// (`sbGetTout`) ; une lecture ratée ⇒ null (rien n'est déposé).
+async function cmdsPrixRegle(site, jours, t) {
+  const depuis = Math.floor(t - (Math.max(1, Number(jours) || REGLE_JOURS[1]) + 1) * 864e5);
+  const base = `app_data?id=like.cmd_prix_*&meta->>cle=like.${site}:*&select=id,cle:meta->>cle,etat:meta->>etat,demandeLe:meta->>demandeLe,source:meta->>source,uidRegle:meta->>uidRegle`;
+  const recentes = await sbGetTout(`${base}&meta->>demandeLe=gte.${depuis}&order=id.desc`);
+  if (!Array.isArray(recentes)) return null;
+  const ouvertes = await sbGetTout(`${base}&meta->>etat=in.(attente,pris)&order=id.desc`);
+  if (!Array.isArray(ouvertes)) return null;
+  const vus = new Set(), out = [];
+  for (const c of recentes.concat(ouvertes)) { if (!c || vus.has(c.id)) continue; vus.add(c.id); out.push(c); }
+  return out;
+}
 // Le compte de l'onglet, prêt pour un geste automatique (aucune requête vers Vinted) : onglet
 // vinted.fr ouvert, pas de pause, pas de vérification anti-robot. Sinon null.
 async function compteOngletPourAuto() {
@@ -34146,7 +34177,7 @@ async function regleBaisseTickUn() {
   const mod = await sbGet(`app_data?id=eq.vrm_vinted_modele&select=data`);
   if (mod === null) return { lu: false };
   const modeles = (mod && mod[0] && mod[0].data) || {};
-  const cmds = await sbGet(`app_data?id=like.cmd_prix_*&select=id,cle:meta->>cle,etat:meta->>etat,demandeLe:meta->>demandeLe,source:meta->>source,uidRegle:meta->>uidRegle&order=id.desc&limit=400`);
+  const cmds = await cmdsPrixRegle('vinted', regle.jours, t);
   if (!Array.isArray(cmds)) return { lu: false };
   const jour = cmds.filter((c) => c && c.source === 'regle' && String(c.uidRegle || '') === uid && t - Number(c.demandeLe || 0) < 864e5).length;
   if (jour >= REGLE_PAR_JOUR) return { saute: 'jour' };
@@ -34219,7 +34250,7 @@ async function regleBaisseLbcTickUn() {
   if (!(await poserProchain(REGLE_PROCHAIN_LBC, compte, t + tirerEntre(25 * 60000, 55 * 60000)))) return { saute: 'stockage' };
   const la = await sbGet('app_data?id=eq.lbc_listings&select=it:data->items');
   if (!Array.isArray(la)) return { lu: false };
-  const cmds = await sbGet(`app_data?id=like.cmd_prix_*&select=id,cle:meta->>cle,etat:meta->>etat,demandeLe:meta->>demandeLe,source:meta->>source,uidRegle:meta->>uidRegle&order=id.desc&limit=400`);
+  const cmds = await cmdsPrixRegle('leboncoin', regle.jours, t);
   if (!Array.isArray(cmds)) return { lu: false };
   if (cmds.filter((c) => c && c.source === 'regle' && String(c.uidRegle || '') === cleRegle && t - Number(c.demandeLe || 0) < 864e5).length >= REGLE_PAR_JOUR) return { saute: 'jour' };
   const liens = m0.vrm_lbc_liens && typeof m0.vrm_lbc_liens === 'object' ? m0.vrm_lbc_liens : {};
@@ -34319,7 +34350,7 @@ async function regleBaisseVcTickUn() {
   if (!(rec && rec.recette && rec.recette.rejouable === true)) return { saute: 'sansRecette' };   // la baisse ne saurait pas partir : rien n'est déposé
   const la = await sbGet('app_data?id=eq.vc_listings&select=it:data->items,liens:data->liens');
   if (!Array.isArray(la)) return { lu: false };
-  const cmds = await sbGet(`app_data?id=like.cmd_prix_*&select=id,cle:meta->>cle,etat:meta->>etat,demandeLe:meta->>demandeLe,source:meta->>source,uidRegle:meta->>uidRegle&order=id.desc&limit=400`);
+  const cmds = await cmdsPrixRegle('vestiaire', Math.max(...Object.values(regles).map((r) => r.jours)), t);
   if (!Array.isArray(cmds)) return { lu: false };
   const items = (la[0] && la[0].it && typeof la[0].it === 'object') ? la[0].it : {};
   const liensListe = (la[0] && la[0].liens && typeof la[0].liens === 'object') ? la[0].liens : {};
@@ -34520,6 +34551,7 @@ function rpListeDit(liste, maintenant) {
 //   retirer  : dans la liste (vente PROUVÉE ailleurs, par identité), de CE compte d'après le site, EN LIGNE, ni déjà
 //              retirée / en cours / « je ne sais pas » (jamais relancé seul), ni refusée il y a moins de 24 h ;
 //   remettre : retirée PAR VRM (registre), plus dans une liste COMPLÈTE, toujours en pause sur le site, de CE compte.
+//              Une réactivation refusée ou incertaine la laisse « retirée » (`repriseRateeAt`) : nouvel essai après 24 h.
 function rpPlan({ liste, registre, site, compte, etats, maintenant }) {
   const out = { retirer: [], remettre: [] };
   const t = Number.isFinite(maintenant) ? maintenant : Date.now();
@@ -34544,6 +34576,7 @@ function rpPlan({ liste, registre, site, compte, etats, maintenant }) {
     for (const k of Object.keys(reg)) {
       const r = reg[k];
       if (!r || r.site !== site || r.etat !== 'retiree' || r.voulu === false) continue;
+      if (Number(r.repriseRateeAt) > 0 && t - Number(r.repriseRateeAt) < RP_REFUS_ATTENTE_MS) continue;   // réactivation ratée : pas de nouvel essai avant 24 h
       const id = String(r.id || '');
       if (!id || dans.has(id) || rpCle(site, id) !== k) continue;
       const et = ets[id];
@@ -34705,7 +34738,14 @@ async function retirerPartoutTickUn() {
     else if (r && r.etape === 'fait') maj = quoi === 'pause' ? { etat: 'retiree', voulu: true, compte, relu: true, raison: '', at: Date.now(), retireeLe: Date.now() } : null;
     else if (r && r.etape === 'incertain') maj = { etat: 'incertain', voulu: quoi === 'pause', raison: '', at: Date.now() };
     else maj = { etat: 'refuse', raison: 'statut-' + String((r && r.statut) || 0), at: Date.now() };
-    if (quoi === 'reprise' && maj && maj.etat !== 'incertain' && maj.etat !== 'refuse') maj = maj.etat ? Object.assign({}, maj, { etat: 'retiree' }) : maj;   // pas remise : elle reste « retirée par VRM »
+    // Pas remise : elle reste « retirée par VRM ». Une réactivation REFUSÉE ou INCERTAINE aussi (sinon la ligne sortait du
+    // registre au passage suivant et l'annonce restait en pause pour toujours, sans rien dire) : la raison est gardée,
+    // nouvel essai après RP_REFUS_ATTENTE_MS (`repriseRateeAt`, lu par `rpPlan`).
+    if (quoi === 'reprise' && maj && maj.etat) {
+      const ratee = maj.etat === 'refuse' || maj.etat === 'incertain';
+      const reste = Object.assign({}, maj); delete reste.voulu;
+      maj = Object.assign(reste, { etat: 'retiree' }, ratee ? { raison: ('reprise-' + maj.etat + (maj.raison ? ':' + maj.raison : '')).slice(0, 40), repriseRateeAt: Date.now() } : {});
+    }
     await rpNoter({ [k]: maj === null ? null : Object.assign({}, base, maj) });
     if (r && r.etape === 'fait') logActivity(quoi === 'pause' ? `⏸ Annonce mise en pause sur Leboncoin : vendue ailleurs (N°${String(base.num || '?')})` : `▶️ Annonce réactivée sur Leboncoin : la vente ailleurs est annulée (N°${String(base.num || '?')})`);
     try { notifierApp({ type: 'maj', quoi: 'retraits' }); } catch (_) {}
@@ -46855,7 +46895,7 @@ async function reprendreInteressesLbc() {
   return deroulerInteressesLbc();
 }
 
-// 5.525 (`lbcrepublier`) : `opts.repubLbc` = l'identifiant d'UNE annonce Leboncoin qu'il va republier. Pour prendre la COPIE
+// 5.539 (`lbcrepublier`) : `opts.repubLbc` = l'identifiant d'UNE annonce Leboncoin qu'il va republier. Pour prendre la COPIE
 //    de sa fiche AVANT de la supprimer, la file la regarde comme si cette annonce-là n'était plus en ligne (ni sa marque
 //    « publiée ») — et SEULEMENT elle ; `repub.cles` dit le N° qu'elle porte (par identité : `adRefKeys`, jamais un titre).
 async function buildLbcData(opts = {}) {
@@ -46989,7 +47029,7 @@ async function buildLbcData(opts = {}) {
   // plus besoin de cliquer « je l'ai déjà publiée » à la main.
   const lbcItems = await readLbcItems();
   const lbcByRef = new Map();
-  // 5.525 : l'annonce à republier — son N° par identité ; elle ne tient plus sa paire « déjà sur Leboncoin » (copie).
+  // 5.539 : l'annonce à republier — son N° par identité ; elle ne tient plus sa paire « déjà sur Leboncoin » (copie).
   const repubAd = repubId ? lbcItems.find((ad) => String(ad && ad.id) === repubId) || null : null;
   const repubCles = repubAd && !LBC_ANNONCE_MORTE.test(String(repubAd.status || '')) ? adRefKeys(repubAd, liens, main.vrm_numerotation) : [];
   for (const ad of lbcItems) {
@@ -47031,7 +47071,7 @@ async function buildLbcData(opts = {}) {
     //    réel — mais c'est le motif exact de « l'app annonçait 39, le panneau
     //    40 » (§11), et une paire publiée qu'on ne peut pas envoyer coûte cher.
     if (lost[String(num).trim()]) continue;
-    if ((posted.has(o.id) || posted.has(String(num))) && !(repubCles.length && repubCles.includes(cleNum(num)))) continue;  // déjà publiée (marquée à la main) — sauf la paire de l'annonce à republier (5.525, sa copie)
+    if ((posted.has(o.id) || posted.has(String(num))) && !(repubCles.length && repubCles.includes(cleNum(num)))) continue;  // déjà publiée (marquée à la main) — sauf la paire de l'annonce à republier (5.539, sa copie)
     // Déjà en ligne sur Leboncoin d'après la capture ? -> pas dans la file.
     let hit = null;
     for (const k of vintedKeys(o, num)) { if (lbcByRef.has(k)) { hit = lbcByRef.get(k); break; } }
@@ -47940,7 +47980,7 @@ async function supprimeLbcDepuisApp(msg) {
   }
 }
 // ══════════════════════════════════════════════════════════════════════════
-// 5.525 (`lbcrepublier`, 4 déc.) — REPUBLIER SUR LEBONCOIN, SUR SON CLIC
+// 5.539 (`lbcrepublier`, 4 déc.) — REPUBLIER SUR LEBONCOIN, SUR SON CLIC
 // ══════════════════════════════════════════════════════════════════════════
 // Leboncoin n'a pas de « remonter » gratuit : une annonce neuve se fait en SUPPRIMANT l'ancienne puis en la RECRÉANT. Depuis
 // le 20 nov. l'app n'envoie plus ce geste : c'est le panneau de l'extension sur leboncoin.fr (tableau Articles → « Republier »)
@@ -48199,7 +48239,7 @@ async function remettreLbcCarte(msg, sender) {
 }
 
 // ══════════════════════════════════════════════════════════════════════════
-// 5.525 (`vcsupprime`, 4 déc.) — SUPPRIMER UNE ANNONCE VESTIAIRE, SUR SON CLIC
+// 5.539 (`vcsupprime`, 4 déc.) — SUPPRIMER UNE ANNONCE VESTIAIRE, SUR SON CLIC
 // ══════════════════════════════════════════════════════════════════════════
 // Aucune recette n'existait (2.2 du plan du 23 nov. : « la suppression d'une annonce Vestiaire n'existe pas, jamais apprise »).
 // Elle s'APPREND de SON geste, comme une réponse à une offre (vc-offre-ui.js) : il supprime UNE annonce à la main sur

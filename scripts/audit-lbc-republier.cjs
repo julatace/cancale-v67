@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// LEBONCOIN — « REPUBLIER SUR LEBONCOIN », SUR SON CHOIX (4 déc., ext. 5.525, `lbcrepublier`)
+// LEBONCOIN — « REPUBLIER SUR LEBONCOIN », SUR SON CHOIX (4 déc., ext. 5.539, `lbcrepublier`)
 //   node scripts/audit-lbc-republier.cjs [--src background.js] [--badge vrm-badge.js]
 //   node scripts/audit-lbc-republier.cjs --prouve   (réaffaiblit chaque garde : chacune doit rougir)
 // ═══════════════════════════════════════════════════════════════════════════
