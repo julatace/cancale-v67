@@ -7588,7 +7588,7 @@ const lireTout = async (query, opts = {}) => {
     try {
       r = await (opts.memo ? fetchMemo : fetch)(`${SUPABASE_URL}/rest/v1/app_data?${requete}`, Object.assign({
         headers: sbAuth({ Range: `${from}-${from + PAGE_SB - 1}`, 'Range-Unit': 'items' }),
-      }, opts.voirSupprimes ? { vrmVoirSupprimes: true } : {}));
+      }, opts.voirSupprimes ? { vrmVoirSupprimes: true } : {}, opts.signal ? { signal: opts.signal } : {}));   // (4 déc.) `signal` : une relecture DEMANDÉE passe le partage des lectures (src/lecturesPartagees.js)
     } catch (_) { return null; }
     // ⚠️⚠️ (1er nov., audit « conditions difficiles ») UNE PAGE RATÉE = « PAS SU »,
     //    TOUJOURS. Avant, seuls les lecteurs `strict` recevaient `null` : les

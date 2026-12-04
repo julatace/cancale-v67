@@ -16,7 +16,7 @@ const path = require('path'), fs = require('fs'), http = require('http');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { servir } = require('./_minipgrest.cjs');
 const sc = require('./_scenario-colis.cjs');
-const DIST = path.join(__dirname, '..', '..', 'dist'), SC = __dirname, PORT = 4417;
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist'), SC = __dirname, PORT = 4417;
 const J = 86400e3, U = sc.UID[0], NOW = Date.now(), iso = (ms) => new Date(ms).toISOString();
 const sec = (ms) => Math.floor(ms / 1000);
 const SESSION = { access_token: 'jeton-de-banc', refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: '11111111-2222-3333-4444-555555555555', email: 'camille.martin@exemple.test' } };
@@ -71,7 +71,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(SC, `z-aso-${nom}.p
 
 async function passe(b, nom, ctxOpts, sombre) {
   console.log(`\n── ${nom}`);
-  const ctx = await b.newContext({ ...ctxOpts, colorScheme: sombre ? 'dark' : 'light' });
+  const ctx = await b.newContext({ locale: 'fr-FR', ...ctxOpts, colorScheme: sombre ? 'dark' : 'light' });
   const pg = await ctx.newPage();
   const errs = [], ecrits = [];
   const ROWS = rows(sombre);

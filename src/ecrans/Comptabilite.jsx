@@ -26562,7 +26562,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // dessinée en BANDE de chiffres compacte (styles-achats-photos.css §5) : mêmes chiffres, « Modifier », « ? ».
           // (23 nov., robot chaque-bouton) Sur Achats, la case « À retirer » mène à SA section, ici même : ouverte et mise en vue
           // (avant : `onNav('retraits')` revenait sur Achats déjà ouvert — rien ne bougeait, à l'ordinateur surtout).
-          const allerRetirer = () => { try { window.dispatchEvent(new Event('vrm:retirer-ouvrir')); } catch (_) {} setTimeout(() => { try { const el = [...document.querySelectorAll('.vrm-achats-retirer-repli')].find((x) => x.getClientRects().length); if (el) { el.style.scrollMarginTop = '96px'; el.scrollIntoView({ block: 'start', behavior: 'smooth' }); el.setAttribute('data-vrm-signale', '1'); setTimeout(() => { try { el.removeAttribute('data-vrm-signale'); } catch (_) {} }, 1400); } } catch (_) {} }, 60); };
+          // (4 déc., audit-site-2, robot chaque-bouton) Rien à retirer ⇒ la section est cachée : le toucher le DIT (« Rien à retirer »),
+          // il ne reste plus muet (bouton mort au téléphone).
+          const allerRetirer = () => { try { window.dispatchEvent(new Event('vrm:retirer-ouvrir')); } catch (_) {} setTimeout(() => { try { const el = [...document.querySelectorAll('.vrm-achats-retirer-repli')].find((x) => x.getClientRects().length); if (el) { el.style.scrollMarginTop = '96px'; el.scrollIntoView({ block: 'start', behavior: 'smooth' }); el.setAttribute('data-vrm-signale', '1'); setTimeout(() => { try { el.removeAttribute('data-vrm-signale'); } catch (_) {} }, 1400); } else toast(tr('retraits.v.rien')); } catch (_) {} }, 60); };
           return <CarteStatsApp page="achats" aide liveStats={liveStats} className="vrm-fu-ecran vrm-achats-hero" ici="achats" onNav={onNav} clics={{ retirer: allerRetirer }} sel={{ site: 'toutes', compte: null, periode: null }}
             attrs={{ 'data-achats-hero': '' }}
             locaux={{
@@ -27965,12 +27967,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // (2 déc., lot achats-kops) LA FRISE D'UN COLIS, lue à l'ouverture de « Suivi du colis » : deux lignes, projetées (§4) —
             // le suivi Vinted de SA transaction (`harvest_{uid}_suivi_{tx}`, `etapes`) et la lecture du transporteur de SON n°
             // (`transp_{transporteur}_{n°}`, `evenements`). Une lecture ratée rend `null` (« pas su »), jamais une frise vide.
-            const lireFriseA = async (l) => {
+            // (4 déc., audit-site-2) `frais` : « Relire maintenant » — un `signal` fait passer la lecture devant le partage des lectures
+            // identiques (src/lecturesPartagees.js), sinon le toucher resservait la même réponse sans rien relire (robot chaque-bouton).
+            const lireFriseA = async (l, o = {}) => {
+              const frais = o && o.frais ? { signal: new AbortController().signal } : {};
               const uid = /^\d{1,20}$/.test(String(l.uid || '')) ? l.uid : '', tx = /^\d{4,20}$/.test(String(l.cle || '')) ? l.cle : '';
               const tid = /^transp_[a-z]+_[A-Z0-9]+$/.test(String(l.transpId || '')) ? l.transpId : '';
+              // (4 déc., audit-site-2, robot) Aucune identité lisible (ni n° de transaction ni ligne transporteur) : rien à relire, on le DIT
+              // (`aucuneSource`) — « Relire maintenant » ne s'affiche pas (avant : un bouton qui ne faisait rien).
+              if (!(uid && tx) && !tid) return { vinted: [], transporteur: [], luVinted: null, luTransporteur: null, aucuneSource: true };
               const [v, t] = await Promise.all([
-                uid && tx ? lireTout(`id=eq.harvest_${uid}_suivi_${tx}&select=e:data->etapes,cap:data->>capturedAt`, { strict: true }).catch(() => null) : Promise.resolve([]),
-                tid ? lireTout(`id=eq.${tid}&select=ev:data->evenements,lu:data->>lu`, { strict: true }).catch(() => null) : Promise.resolve([]),
+                uid && tx ? lireTout(`id=eq.harvest_${uid}_suivi_${tx}&select=e:data->etapes,cap:data->>capturedAt`, { strict: true, ...frais }).catch(() => null) : Promise.resolve([]),
+                tid ? lireTout(`id=eq.${tid}&select=ev:data->evenements,lu:data->>lu`, { strict: true, ...frais }).catch(() => null) : Promise.resolve([]),
               ]);
               if (v == null && t == null) return null;
               const rv = Array.isArray(v) && v[0] ? v[0] : null, rt = Array.isArray(t) && t[0] ? t[0] : null;

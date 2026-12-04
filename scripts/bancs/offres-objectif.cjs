@@ -23,6 +23,7 @@ try { ({ chromium } = require(path.join(__dirname, '..', '..', 'node_modules', '
 catch (_) { ({ chromium } = require('playwright')); }
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http');
+const { toucherQuestion } = require('./_argent-question.cjs');   // (4 déc.) Argent : un onglet = une question
 const DIST = path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || 4741);
 const SHOTS = process.env.SHOTS || '';
@@ -208,6 +209,11 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         const lireArgent = async () => {
           await aller(pg, 'tab=argent', '[data-argent-vue="resume"]');
           await pg.waitForTimeout(800);
+          // (4 déc., F9 argent-visuel) Un onglet = une question : l'anneau d'un objectif de ventes (ca, nombre) est posé à droite du
+          // grand chiffre de « Vendu » ; `recu` lit ce grand chiffre (un build d'avant : le reçu). La règle ne change pas.
+          const q = await toucherQuestion(pg, 'vendu');
+          if (q) return pg.evaluate(() => { const o = document.querySelector('[data-agv-objectif]'); const r = [...document.querySelectorAll('[data-v2-argent-mois] [data-arg-grand]')].find((e) => e.getClientRects().length);
+            return { recu: r ? r.getAttribute('data-arg-grand-v') : null, anneau: o ? { etat: o.getAttribute('data-agv-objectif'), pct: o.getAttribute('data-agv-objectif-pct'), cible: o.getAttribute('data-agv-objectif-cible') } : null }; });
           // L'anneau est posé À DROITE DU REÇU du mois (ArgentMois.jsx) : reçu pas su (« Reçu en novembre : … », la ligne du geste)
           // ⇒ pas de ligne du reçu, pas d'anneau — l'objectif reste dit dans Aujourd'hui et Statistiques. `recu` = « » : pas su.
           return pg.evaluate(() => { const o = document.querySelector('[data-agv-objectif]'); const r = document.querySelector('[data-v2-argent-recu]');

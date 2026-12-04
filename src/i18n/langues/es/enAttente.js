@@ -230,6 +230,7 @@ export default {
   "ea.raf.declencher": "Hacer la foto",
   "ea.raf.terminer": "Terminar",
   "ea.raf.terminerN": "Terminar ({n})",
+  "ea.raf.terminerVide": "Haz al menos una foto",
   "ea.grille.couverture": "Portada",
   "ea.grille.couvertureN": "Foto {n}, la portada",
   "ea.grille.mettreCouverture": "Poner la foto {n} de portada",
