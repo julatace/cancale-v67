@@ -33,6 +33,8 @@ export const NOUVEAUTES = Object.freeze([
   // (4 déc. soir, lot disposition) src/natif/premium-ecrans.css + finitions.css (couche vrm-net) : le gris d'Aujourd'hui sur tous les
   // écrans (plus de noir pur), Messages en deux cartes nettes, tableau des ventes réaligné. Banc une-famille-fond, style-pistes.
   { id: 'gris-partout-disposition', date: '2026-12-04', titre: 'Le même gris partout, Messages plus lisible', phrase: 'Conversations bien séparées, ventes datées « 29 nov. », menu entier.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (4 déc., audit-site-2) Studio photo, fiche d'un article, outils d'Achats : leurs textes étaient restés en français en dur.
+  { id: 'studio-traduit', date: '2026-12-04', titre: 'Studio, fiche et outils d’Achats traduits', phrase: 'Leurs boutons et messages existent maintenant en cinq langues.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (4 déc., R6 correctifs-emails) docs/passation/2026-12-04-correctifs-emails.md : boîte collective authentifiée, bordereau
   // illisible gardé entier « à vérifier », un message n'est plus pris pour une vente, compte Vinted par adresse entière.
   { id: 'emails-surs', date: '2026-12-04', titre: 'E-mails : les faux expéditeurs mis de côté', phrase: 'Un bordereau illisible est gardé entier, à vérifier.', tab: 'emails', pour: 'tous', mode: 'tous' },
