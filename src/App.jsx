@@ -26764,6 +26764,18 @@ function doublonsAReattribuer(conflits, fiches, memes = null) {
     // (14 nov., proposition 107) Deux fiches qu'IL a fusionnées (SON clic, src/fusionFiches.js) : la même paire,
     // un carton — rien n'est renuméroté.
     if (annonces.length === 2 && Array.isArray(memes) && memes.some((m) => Array.isArray(m) && annonces.every((x) => m.map(String).includes(String(x.id))))) continue;
+    // (4 déc.) Trois annonces ou plus sous un N°, dont DEUX sont la même paire (recréation,
+    // photo exacte, fusion faite par lui) : renuméroter l'une des deux donnerait deux N° à
+    // un seul carton. On ne devine rien : rien ne change, le rouge reste et c'est son geste.
+    if (annonces.length > 2) {
+      const memePaire = (a, b) => {
+        const fa = fiches[a.id] || {}, fb = fiches[b.id] || {};
+        if ((fa.recreeDe && String(fa.recreeDe) === String(b.id)) || (fb.recreeDe && String(fb.recreeDe) === String(a.id))) return true;
+        if (fa.photoK && String(fa.photoK) === String(fb.photoK || '')) return true;
+        return Array.isArray(memes) && memes.some((m) => Array.isArray(m) && m.map(String).includes(String(a.id)) && m.map(String).includes(String(b.id)));
+      };
+      if (annonces.some((a, i) => annonces.some((b, j) => j > i && memePaire(a, b)))) continue;
+    }
     const ventes = p.filter((x) => x.type === 'vente');
     const autres = p.filter((x) => x.type !== 'annonce' && x.type !== 'vente');
     if (autres.length) continue;                       // garage / annulée : pas deviné
