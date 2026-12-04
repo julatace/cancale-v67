@@ -189,6 +189,14 @@ html :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="achats"], .vrm-ma
   /* les menus, filtres, comptes et la recherche : des pilules, un filet de 1 px (plus de bord gris) */
   html:root:root:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="achats"], [data-ecran="compta"], [data-ecran="argent"], [data-ecran="messages"]) :is(.n-tt-bouton, .n-tt-compte, .n-recherche) { border: 0 !important; border-radius: 999px !important; background-color: var(--pr-surface) !important; box-shadow: var(--pr-filet) !important; }
   html:root:root:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="achats"], [data-ecran="compta"], [data-ecran="argent"], [data-ecran="messages"]) .sb-rond { background-color: var(--pr-surface) !important; box-shadow: var(--pr-filet) !important; border: 0 !important; }
+  /* le segmenté : la pilule (son bord et son rayon d'hier sont posés en `!important` ailleurs) */
+  html:root:root:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="achats"], [data-ecran="compta"], [data-ecran="argent"], [data-ecran="messages"]) .n-segmente { border: 0 !important; border-radius: 999px !important; background: var(--pr-surface) !important; box-shadow: var(--pr-filet) !important; }
+  html:root:root:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="achats"], [data-ecran="compta"], [data-ecran="argent"], [data-ecran="messages"]) .n-segmente-curseur { border-radius: 999px !important; background: var(--n-encre) !important; }
+  /* la case à cocher d'une rangée : sur la surface de sa pilule */
+  html:root:root:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="achats"], [data-ecran="compta"], [data-ecran="argent"], [data-ecran="messages"]) .n-groupe-carte > .n-rangee > .n-rangee-case { background: transparent !important; }
+  /* le plein (UN par écran) et « Actions » de la fiche : des pilules (rayon d'hier posé en `!important` ailleurs) */
+  html:root:root:root:root:root:root:root body :is(.vrm-main:is([data-ecran="ventes"], [data-ecran="achats"], [data-ecran="compta"], [data-ecran="argent"], [data-ecran="messages"]), .n-fiche[data-fiche-paire]) .n-bouton[data-n-variante="plein"] { border-radius: 999px !important; min-height: 52px !important; }
+  html:root:root:root:root:root:root:root body .n-fiche[data-fiche-paire] .nf-choisir { border: 0 !important; border-radius: 999px !important; min-height: 52px !important; background-color: var(--pr-surface) !important; box-shadow: var(--pr-filet) !important; }
   /* le choix du segmenté : texte noir sur la perle */
   html:root:root:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="achats"], [data-ecran="compta"], [data-ecran="argent"], [data-ecran="messages"]) .n-segmente-choix[aria-checked="true"] :is(.n-segmente-libelle, .n-segmente-n) { color: var(--n-sur-plein) !important; }
   html:root:root:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="achats"], [data-ecran="compta"], [data-ecran="argent"], [data-ecran="messages"]) .n-segmente-choix[aria-checked="true"] { color: var(--n-sur-plein) !important; }
@@ -211,8 +219,9 @@ html :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="achats"], .vrm-ma
     display: flex !important; flex-direction: column !important; gap: var(--pr-ecart) !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; overflow: visible !important; }
   html:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] :is(.vrm-msg-list, .vg-ms-liste) > :not([hidden]) {
     background-color: var(--pr-surface) !important; border: 0 !important; border-radius: var(--pr-r-pilule) !important; box-shadow: var(--pr-filet), var(--pr-ombre) !important; overflow: hidden; }
-  html:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] :is(.vrm-msg-list, .vg-ms-liste) > .vg-fil { min-height: 72px !important; padding: 10px 16px 10px 12px !important; gap: 12px !important; }
   html:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] :is(.vrm-msg-list, .vg-ms-liste) > .vg-fil:is(:active, .is-current) { background-color: var(--n-appui) !important; }
+  /* l'avatar tenait 12 px trop bas dans sa tuile (ligne de base d'un span) : posé dans la tuile, plus rogné par la pilule */
+  html:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] .vg-fil-avatar > .vrm-av { position: absolute !important; inset: 0 !important; margin: 0 !important; }
   html:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] .vg-fil-nl { background: var(--n-encre) !important; }
   html:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] .vg-ms-vues { background: transparent !important; }
   html:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] label.vrm-ui-outils-champ { border-radius: 999px !important; background: var(--pr-surface) !important; box-shadow: var(--pr-filet) !important; padding-left: 16px !important; }
