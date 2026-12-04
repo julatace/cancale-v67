@@ -6,11 +6,11 @@
 //  l'extension 5.518.0 avec boutique_a dans l'onglet ; l'extension n'est jouée que par la LIGNE `cmd_dist_*` que le banc
 //  fait avancer (comme le ferait l'ordinateur : pris → fait, ou refusé avec SA raison).
 //    E1 répondre ⇒ SA bulle à droite tout de suite, état « En file » (jamais « envoyé » au dépôt)
-//    E2 la ligne passe à « fait » ⇒ « Envoyé » + l'heure, en vert
+//    E2 la ligne passe à « fait » ⇒ « Envoyé » + l'heure, en vert (la nuit : à l'encre, R1)
 //    E3 la ligne est refusée avec une raison ⇒ « Échec », la raison écrite, « Réessayer » ; le toucher dépose UNE nouvelle
 //       commande avec le MÊME texte
 //    E4 accepter l'offre (SA confirmation) ⇒ la ligne « fait » ⇒ « Offre acceptée · 70 € » + l'heure REMPLACE les boutons
-//    E5 palette : fond graphite #22262B, bulle reçue #2E3339 (sombre) ; aucune couleur bleue, violette, orange ou ambre
+//    E5 palette : (4 déc., R1) fond noir #000000, bulle reçue #151517 (sombre) ; aucune couleur bleue, violette, orange ou ambre
 //       dans le fil ; le vert (#5BD68F) seulement sur un état fait
 //    E6 aucune erreur de page, aucun débordement horizontal, cibles ≥ 44 px pour « Réessayer »
 //  (3 déc., 2e passe — les défauts NETS vus sur les captures, chacun un contrôle rouge sur la 1re passe) :
@@ -324,7 +324,8 @@ const mesuresListe = (communes) => {
       const g7 = mf && mf.f7;
       dit(g7 && (g7.n === 0 || (g7.wrap === 'nowrap' && /auto|scroll/.test(g7.ox) && g7.icones === g7.n && g7.h.every((h) => h >= 44))), `${nom} F7 réponses rapides : une rangée qui défile, chaque puce avec son icône, 44 px`, JSON.stringify(g7));
       const coul = await pg.evaluate(couleurs);
-      if (sombre) dit(coul && coul.fond === 'rgb(34, 38, 43)' && coul.bulle === 'rgb(46, 51, 57)', `${nom} E5 fond graphite #22262B, bulle reçue #2E3339`, JSON.stringify(coul && { fond: coul.fond, bulle: coul.bulle }));
+      // (4 déc., R1 « noir partout ») la nuit est noire : page #000000, bulle reçue #151517 (avant : #22262B / #2E3339)
+      if (sombre) dit(coul && coul.fond === 'rgb(0, 0, 0)' && coul.bulle === 'rgb(21, 21, 23)', `${nom} E5 fond noir #000000, bulle reçue #151517`, JSON.stringify(coul && { fond: coul.fond, bulle: coul.bulle }));
       dit(coul && coul.fautes.length === 0, `${nom} E5 ni bleu, ni violet, ni orange, ni ambre dans le fil`, JSON.stringify(coul && coul.fautes));
 
       // E1 · E2 : répondre, puis l'ordinateur le fait.
@@ -337,7 +338,7 @@ const mesuresListe = (communes) => {
       dit(f8 && f8.opacite === 1 && f8.contraste >= 4.5 && f8.animBulle.length >= 1, `${nom} F8 la bulle « En file » opaque, contrastée (AA), une animation d'envoi`, JSON.stringify(f8));
       finir('repondre', 'fait');
       const e2 = await attendreQue(pg, `(${lireEnvoi.toString()})()?.ton === 'ok' ? (${lireEnvoi.toString()})() : null`, null, 12000);
-      dit(e2 && /Envoy/.test(e2.mot || '') && e2.heure && /\b(91, 214, 143|30, 138, 80)\b/.test(e2.couleur || ''), `${nom} E2 la ligne « fait » ⇒ « Envoyé » + l'heure, en vert`, JSON.stringify(e2));
+      dit(e2 && /Envoy/.test(e2.mot || '') && e2.heure && (sombre ? /\b243, 244, 246\b/ : /\b(91, 214, 143|30, 138, 80)\b/).test(e2.couleur || ''), `${nom} E2 la ligne « fait » ⇒ « Envoyé » + l'heure, ${sombre ? 'à l\'encre (R1 : le vert ne dit que l\'argent)' : 'en vert'}`, JSON.stringify(e2));
       await photo(pg, `envoi-fait-${nom}`);
 
       // E3 : un second message, refusé avec SA raison ; « Réessayer » dépose une nouvelle commande, même texte.
