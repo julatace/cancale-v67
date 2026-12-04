@@ -226,6 +226,8 @@ label.nv-tuile:focus-within { outline: 2px solid var(--n-encre); outline-offset:
 .nv-ile { position: absolute; left: 16px; right: 16px; bottom: calc(var(--nv-bas, 0px) + 10px); max-width: 420px; margin: 0 auto; box-sizing: border-box; outline: none;
   padding: 14px 12px 12px; border-radius: 36px; background: var(--n-carte); color: var(--n-encre);
   box-shadow: 0 0 0 .5px var(--n-bord, rgb(0 0 0 / .12)), 0 30px 60px -10px rgb(0 0 0 / .45);
+  /* L'ombre ne descend pas sur la barre (la pilule « × » reste nette) : coupée 10 px sous l'île. */
+  clip-path: inset(-90px -90px -10px -90px);
   transform-origin: calc(var(--nv-origine, 50vw) - 16px) calc(100% + 40px);
   opacity: 0; transform: translateY(30px) scale(.18, .08);
   transition: transform 260ms var(--nv-sortie), opacity 180ms ease; }
