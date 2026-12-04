@@ -202,6 +202,7 @@ import * as Natif from '../natif/index.js';
 import { enregistrerGaleries } from '../visionneuse.js';
 import { useVivant, estCache, useEcranGardeMontre } from '../ecransGardes.jsx';
 import { tr, localeCourante } from '../i18n/index.js';
+import { FILTRE_DAC7, SELECT_DAC7, declarationsDac7, etatDeclareDac7, ecartDac7 } from '../dac7Vinted.js';   // (4 déc.) « Déclaré par Vinted »
 import { detenteursAchat, quiDetient, patchDelier, ecrituresDeplacer } from '../relierAutreAchat.js';
 import { sommeConnue, texteSomme, medianeSue } from '../sommeConnue.js';
 import { versionMemoire, suivreStockage, stockageInchange } from '../versionDonnees.js';
@@ -2919,8 +2920,22 @@ function RaisonDeclBloquee({ manque, refus = false }) {
 // ⚠️ « Relire mes ventes » RELIT pour de vrai (`onRelire` vide le cache et
 //    relance la lecture) : « rouvre l'écran Ventes » rouvrait le CACHE, qui
 //    gardait l'échec — ou, avant la revue, le transformait en « 0 vente ».
+// (4 déc., ext. 5.543) « DÉCLARÉ PAR VINTED » : la déclaration DAC7 que SA page Vinted a reçue (Paramètres → DAC7),
+// captée bornée par l'extension (`harvest_{compte}_dac7`), lue par la règle pure src/dac7Vinted.js. Trois états :
+// `undefined` on lit · `null`/absent pas su (« ouvre Paramètres → DAC7 sur Vinted ») · lu (n, montant, date de lecture).
+// Une lecture ratée n'est jamais « 0 vente ». Projeté (`id,d:data`) : la ligne est petite (6 captures bornées au plus).
+function useDeclarationsDac7() {
+  const [rows, setRows] = useState(undefined);
+  useEffect(() => {
+    let mort = false;
+    Promise.resolve().then(() => lireTout(`${FILTRE_DAC7}&select=${SELECT_DAC7}`)).catch(() => null).then((r) => { if (!mort) setRows(Array.isArray(r) ? r : null); });
+    return () => { mort = true; };
+  }, []);
+  return React.useMemo(() => (rows === undefined ? undefined : declarationsDac7(rows)), [rows]);
+}
 function CarteSeuilsVinted({ annee, echoues, comptes, ecarte, nomDe, datees, aDater, onRelire }) {
   const [relit, setRelit] = useState(false);
+  const declDac7 = useDeclarationsDac7();
   const tous = Array.isArray(comptes) ? comptes : [];
   const ko = new Set((Array.isArray(echoues) ? echoues : []).map(String));
   const R = seuilsVintedParCompte({ comptes: tous.map(a => ({ uid: a.vinted_user_id, nom: nomDe(a) })), ecarte, echoues: ko, datees, aDater, annee });
@@ -2965,6 +2980,19 @@ function CarteSeuilsVinted({ annee, echoues, comptes, ecarte, nomDe, datees, aDa
           </div>
           {sous && <div style={{fontSize:12,lineHeight:1.4,marginTop:2,color:r.verdict==='atteint'?C.text:C.muted,fontWeight:r.verdict==='atteint'?700:400}}>{sous}</div>}
           {plus && <div style={{fontSize:11,color:C.muted,lineHeight:1.4,marginTop:2}}>{plus}</div>}
+          {!total && (() => {
+            const D = etatDeclareDac7(declDac7, r.uid, annee);
+            const E = ecartDac7(D, r);
+            const date = D.etat === 'lu' && D.luLe ? new Date(D.luLe).toLocaleDateString(localeCourante()) : '—';
+            const texte = D.etat === 'enCours' ? tr('dac7v.lecture') : D.etat === 'lu' ? tr('dac7v.lu', { n: D.n, eur: eur(D.centimes / 100), date }) : tr('dac7v.pasSu');
+            return (
+              <div data-dac7-declare={D.etat} data-dac7-n={D.etat === 'lu' ? D.n : ''} data-dac7-eur={D.etat === 'lu' ? (D.centimes / 100).toFixed(2) : ''}
+                data-dac7-ecart-n={E ? E.n : ''} data-dac7-ecart-eur={E ? (E.centimes / 100).toFixed(2) : ''} style={{fontSize:11,color:C.muted,lineHeight:1.4,marginTop:2}}>
+                <div>{texte}</div>
+                {E && <div style={{color:C.text,fontWeight:600}}>{tr('dac7v.ecart', { n: Math.abs(E.n), signe: E.n > 0 ? '+' : E.n < 0 ? '−' : '', montant: `${E.centimes > 0 ? '+' : E.centimes < 0 ? '−' : ''}${eur(Math.abs(E.centimes) / 100)}` })}</div>}
+              </div>
+            );
+          })()}
         </div>
         <div style={{flexShrink:0,textAlign:'right',whiteSpace:'nowrap'}}>
           <div style={{fontSize:13,fontWeight:700,color:C.text}}>{lu ? `${r.partiel ? 'au moins ' : ''}${pl(r.n, 'vente')}` : '—'}</div>

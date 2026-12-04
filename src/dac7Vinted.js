@@ -83,7 +83,13 @@ export function lireCaptureDac7(capture) {
       marche(o[k], a || annee, dev, prof + 1);
     }
   };
-  try { marche(capture, null, null, 0); } catch (_) { return null; }
+  // L'année du DOCUMENT : dans le schéma DPI, `ReportingPeriod` est dans `MessageSpec`, à côté (pas au-dessus) des
+  // ventes. Elle ne sert que si le document n'en porte qu'UNE ; plusieurs années différentes ⇒ chaque bloc doit dire la sienne.
+  const annees = new Set();
+  const voir = (o, prof) => { if (prof > 8 || !o || typeof o !== 'object') return; for (const k of Object.keys(o)) { if (CLE_ANNEE.test(snake(k))) { const a = anneeDe(o[k]); if (a) annees.add(a); } voir(o[k], prof + 1); } };
+  try { voir(capture, 0); } catch (_) {}
+  const anneeDoc = annees.size === 1 ? [...annees][0] : null;
+  try { marche(capture, anneeDoc, null, 0); } catch (_) { return null; }
   if (!cands.length) return null;
   const parAnnee = {}, ambigu = new Set();
   for (const x of cands) {
