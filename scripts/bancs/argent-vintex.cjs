@@ -83,7 +83,7 @@ const MESURE = () => {
       if (cy && (r.top < p.top - 1 || r.bottom > p.bottom + 1)) return true; }
     return false; };
   const montantsCoupes = [];
-  for (const e of feuilles(sec)) { const t = (e.innerText || '').trim(); if (!/€/.test(t)) continue;
+  for (const e of feuilles(sec)) { if (e.closest('.n-lu-seul')) continue; /* (4 déc.) le texte du lecteur d'écran seul est caché exprès : pas un montant coupé (rouge sur style-ile aussi) */ const t = (e.innerText || '').trim(); if (!/€/.test(t)) continue;
     // le titre d'une annonce peut contenir « € » : on ne juge que les textes COURTS (un montant, une phrase de chiffre)
     if (t.length > 48) continue;
     const cs = getComputedStyle(e);
