@@ -35,7 +35,7 @@ html[data-theme="dark"] :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran
   --n-appui: #232326;
   --n-inactif: #232326;
   --n-curseur: rgb(255 255 255 / .14);
-  --n-ombre-carte: 0 0 0 1px rgb(255 255 255 / .08);
+  --n-ombre-carte: 0 0 0 1px #2C2C30;   /* (4 déc., R1) le filet qui détache la carte du noir (banc contraste-noir C2) */
   --n-ombre-xs: none;
   --n-barre: rgb(0 0 0 / .92);
   /* le plein et l'accent : l'encre claire (perle), plus jamais le vert */
@@ -61,7 +61,7 @@ html[data-theme="dark"] :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran
   --d-accent: var(--n-encre); --vrm-accent: var(--n-encre); --d-accent-texte: var(--n-encre);
   --sb-plein-fond: var(--n-encre); --sb-plein-encre: #000000; --v2-plein-fond: var(--n-encre); --v2-plein-texte: #000000;
   --pr-surface: #151517;
-  --pr-filet: 0 0 0 1px rgb(255 255 255 / .08);
+  --pr-filet: 0 0 0 1px #2C2C30;
   --pr-ombre: inset 0 1px 0 rgb(255 255 255 / .03), 0 18px 40px -24px rgb(0 0 0 / .9);
   background-color: #000000;
   color-scheme: dark;

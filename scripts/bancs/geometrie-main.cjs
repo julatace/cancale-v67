@@ -15,6 +15,7 @@
 //    GEOMETRIE_REFERENCE=<dist de main>  (sinon : `git archive origin/main`, construit une fois dans le dossier temporaire)
 //    BANC_DIST=<dist de la branche>      (sinon : dist/)
 //    ONGLETS=journee,ventes  LARGEURS=390,1512  THEMES=sombre,clair  SOUS=0 (sans les sous-onglets)
+//    GEOMETRIE_REPRENDRE=1 (reprend les deux passages de main déjà mesurés)  ⚠️ jamais pendant un `npm run build` (dist/ servi)
 //  Mutations (rouges attendus) : MUTATION=marge (6 px de plus au-dessus d'un bloc), MUTATION=rayon (coins d'une carte à
 //  999 px : la boîte ne bouge pas, la forme oui), MUTATION=hauteur (une rangée de 8 px plus haute).
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -135,6 +136,8 @@ function referenceMain() {
 }
 const mesurer = (dist, nom, muter = '') => {
   const out = path.join(TMP, nom + '.json');
+  // GEOMETRIE_REPRENDRE=1 : les mesures de MAIN déjà faites (même tête) sont reprises (la branche est toujours remesurée)
+  if (process.env.GEOMETRIE_REPRENDRE === '1' && nom.startsWith('main') && fs.existsSync(out)) { console.log(` ${nom} repris`); return JSON.parse(fs.readFileSync(out, 'utf8')); }
   const r = cp.spawnSync(process.execPath, [__filename, '--mesure', out], { env: { ...process.env, BANC_DIST: dist, BANC_PORT: '', GEOMETRIE_MUTER: muter }, stdio: ['ignore', 'inherit', 'inherit'] });
   if (r.status !== 0 || !fs.existsSync(out)) { console.error(`\n❌ la mesure « ${nom} » n'a pas abouti (code ${r.status})`); process.exit(1); }
   console.log(` ${nom} mesuré`);
