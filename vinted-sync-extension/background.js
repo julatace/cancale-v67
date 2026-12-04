@@ -4649,6 +4649,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'publierFicheCarte') { publierFicheCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.470 `fichevc`
     if (msg && msg.from === 'vrm-badge' && msg.action === 'supprimerVintedCarte') { supprimerVintedCarte(msg, sender).then(sendResponse, () => sendResponse({ accepte: false, code: 'erreur' })); return true; }   // 5.470 `supprimervinted`
     if (msg && msg.from === 'vrm-badge' && msg.action === 'supprimerLbcCarte') { supprimerLbcCarte(msg, sender).then(sendResponse, () => sendResponse({ accepte: false, code: 'erreur' })); return true; }
+    // 5.525 : republier sur Leboncoin (SON choix, SA confirmation) · état des republications · Vestiaire : supprimer (appris de SON geste)
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'republierLbcCarte') { republierLbcCarte(msg, sender).then(sendResponse, () => sendResponse({ accepte: false, code: 'erreur' })); return true; }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'remettreLbcCarte') { remettreLbcCarte(msg, sender).then(sendResponse, () => sendResponse({ accepte: false, code: 'erreur' })); return true; }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'lbcRepubEtat') { etatRepubLbc().then(sendResponse, () => sendResponse({ ok: false })); return true; }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'supprimerVcCarte') { supprimerVcCarte(msg, sender).then(sendResponse, () => sendResponse({ accepte: false, code: 'erreur' })); return true; }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'vcSupprEtat') { etatSupprVc().then(sendResponse, () => sendResponse({ ok: false, appris: null })); return true; }
     // 5.410.3 (`repubformulaire`) : la méthode de republication, le message « lot » et le délai de l'offre (Paramètres
     // du panneau, SON toucher) ; l'onglet qui travaille (nommé dans le panneau, « Voir l'onglet » l'affiche).
     if (msg && msg.from === 'vrm-badge' && msg.action === 'commeBleamLire') {
@@ -5220,6 +5226,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     // et la recette d'un envoi fait par lui sur la page.
     // 5.412 : le champ et le bouton de SON envoi à la main sont appris (dans CE navigateur) — la base ne reçoit que « appris ».
     // 5.467 (`vcaccepteroffre`) : SA réponse à une offre faite à la main sur la page — le bouton (et la confirmation) appris.
+    if (msg && msg.from === 'cancale-vc' && msg.action === 'vcSupprUiAppris') {
+      (async () => {
+        let hote = ''; try { hote = new URL((sender && sender.tab && sender.tab.url) || '').hostname; } catch (_) {}
+        if (!/(^|\.)vestiairecollective\.com$/i.test(hote)) { sendResponse({ ok: false }); return; }
+        sendResponse({ ok: (await noterSupprUiVc(msg).catch(() => false)) === true });
+      })();
+      return true;
+    }
     if (msg && msg.from === 'cancale-vc' && msg.action === 'vcOffreUiAppris') {
       (async () => {
         let hote = ''; try { hote = new URL((sender && sender.tab && sender.tab.url) || '').hostname; } catch (_) {}
@@ -19925,10 +19939,10 @@ const REESSAIS_MAX = 2;
 const REESSAI_MS = [2000, 6000];
 // Les éléments qu'on peut apprendre de son clic : des boutons et des champs SANS identité (jamais une option de liste,
 // une notification, une conversation, une annonce — ceux-là se trouvent par leurs identifiants, §5).
-const APPRENABLES = new Set(['vendre', 'titre', 'description', 'prix', 'photos', 'brouillon', 'ajouter', 'supprimer', 'supprimer-confirmation', 'enregistrer', 'message-champ', 'message-envoyer', 'offre-bouton', 'offre-prix', 'offre-valider', 'offre-accepter', 'offre-refuser', 'masquer', 'afficher', 'bordereau-bouton', 'bordereau-confirmer', 'evaluation-bouton', 'evaluation-envoyer', 'evaluation-texte', 'vacances-interrupteur', 'vc-offre-accepter', 'vc-offre-refuser', 'vc-offre-confirmer', 'vc-offre-contre', 'vc-offre-contre-champ', 'vc-offre-contre-envoyer', 'vc-offre-contre-confirmer']);   // 5.472 : la contre-offre Vestiaire
+const APPRENABLES = new Set(['vendre', 'titre', 'description', 'prix', 'photos', 'brouillon', 'ajouter', 'supprimer', 'supprimer-confirmation', 'enregistrer', 'message-champ', 'message-envoyer', 'offre-bouton', 'offre-prix', 'offre-valider', 'offre-accepter', 'offre-refuser', 'masquer', 'afficher', 'bordereau-bouton', 'bordereau-confirmer', 'evaluation-bouton', 'evaluation-envoyer', 'evaluation-texte', 'vacances-interrupteur', 'vc-offre-accepter', 'vc-offre-refuser', 'vc-offre-confirmer', 'vc-offre-contre', 'vc-offre-contre-champ', 'vc-offre-contre-envoyer', 'vc-offre-contre-confirmer', 'vc-supprimer', 'vc-supprimer-confirmer']);   // 5.525 : supprimer sur Vestiaire ; 5.472 : la contre-offre Vestiaire
 // Les gestes qui ne se défont pas : un élément appris ne sert qu'après « C'est bien ce bouton ? Oui ».
-const IRREVERSIBLES_APPRIS = new Set(['supprimer', 'supprimer-confirmation', 'ajouter', 'brouillon', 'message-envoyer', 'offre-valider', 'offre-accepter', 'offre-refuser', 'bordereau-bouton', 'bordereau-confirmer', 'evaluation-envoyer', 'enregistrer', 'vc-offre-accepter', 'vc-offre-refuser', 'vc-offre-confirmer', 'vc-offre-contre-envoyer', 'vc-offre-contre-confirmer']);
-const LIBELLES_APPRIS = { vendre: 'Vendre', titre: 'Titre', description: 'Décris ton article', prix: 'Prix', photos: 'Ajoute des photos', brouillon: 'Sauvegarder le brouillon', ajouter: 'Ajouter', supprimer: 'Supprimer', 'supprimer-confirmation': 'Confirmer et supprimer', enregistrer: 'Enregistrer', cloche: 'Notifications', 'message-champ': 'Écris ton message', 'message-envoyer': 'Envoyer', 'offre-bouton': 'Faire une offre', 'offre-prix': 'Prix de l’offre', 'offre-valider': 'Proposer', 'offre-accepter': 'Accepter', 'offre-refuser': 'Refuser', masquer: 'Masquer', afficher: 'Afficher', 'bordereau-bouton': 'Obtenir le bordereau', 'bordereau-confirmer': 'Confirmer', 'evaluation-bouton': 'Laisser une évaluation', 'evaluation-envoyer': 'Envoyer', 'evaluation-texte': 'Ton avis', 'vacances-interrupteur': 'Mode vacances', 'vc-offre-accepter': 'Accepter', 'vc-offre-refuser': 'Refuser', 'vc-offre-confirmer': 'Confirmer', 'vc-offre-contre': 'Contre-offre', 'vc-offre-contre-champ': 'Prix de la contre-offre', 'vc-offre-contre-envoyer': 'Envoyer la contre-offre', 'vc-offre-contre-confirmer': 'Confirmer' };
+const IRREVERSIBLES_APPRIS = new Set(['supprimer', 'supprimer-confirmation', 'ajouter', 'brouillon', 'message-envoyer', 'offre-valider', 'offre-accepter', 'offre-refuser', 'bordereau-bouton', 'bordereau-confirmer', 'evaluation-envoyer', 'enregistrer', 'vc-offre-accepter', 'vc-offre-refuser', 'vc-offre-confirmer', 'vc-offre-contre-envoyer', 'vc-offre-contre-confirmer', 'vc-supprimer', 'vc-supprimer-confirmer']);
+const LIBELLES_APPRIS = { vendre: 'Vendre', titre: 'Titre', description: 'Décris ton article', prix: 'Prix', photos: 'Ajoute des photos', brouillon: 'Sauvegarder le brouillon', ajouter: 'Ajouter', supprimer: 'Supprimer', 'supprimer-confirmation': 'Confirmer et supprimer', enregistrer: 'Enregistrer', cloche: 'Notifications', 'message-champ': 'Écris ton message', 'message-envoyer': 'Envoyer', 'offre-bouton': 'Faire une offre', 'offre-prix': 'Prix de l’offre', 'offre-valider': 'Proposer', 'offre-accepter': 'Accepter', 'offre-refuser': 'Refuser', masquer: 'Masquer', afficher: 'Afficher', 'bordereau-bouton': 'Obtenir le bordereau', 'bordereau-confirmer': 'Confirmer', 'evaluation-bouton': 'Laisser une évaluation', 'evaluation-envoyer': 'Envoyer', 'evaluation-texte': 'Ton avis', 'vacances-interrupteur': 'Mode vacances', 'vc-offre-accepter': 'Accepter', 'vc-offre-refuser': 'Refuser', 'vc-offre-confirmer': 'Confirmer', 'vc-offre-contre': 'Contre-offre', 'vc-offre-contre-champ': 'Prix de la contre-offre', 'vc-offre-contre-envoyer': 'Envoyer la contre-offre', 'vc-offre-contre-confirmer': 'Confirmer', 'vc-supprimer': 'Supprimer', 'vc-supprimer-confirmer': 'Confirmer la suppression' };
 const APPRIS_CLE = 'vrmAppris';
 const APPRIS_MAX = 60;
 const APPRIS_ATTENTE_MS = 120000;
@@ -46841,7 +46855,11 @@ async function reprendreInteressesLbc() {
   return deroulerInteressesLbc();
 }
 
-async function buildLbcData() {
+// 5.525 (`lbcrepublier`) : `opts.repubLbc` = l'identifiant d'UNE annonce Leboncoin qu'il va republier. Pour prendre la COPIE
+//    de sa fiche AVANT de la supprimer, la file la regarde comme si cette annonce-là n'était plus en ligne (ni sa marque
+//    « publiée ») — et SEULEMENT elle ; `repub.cles` dit le N° qu'elle porte (par identité : `adRefKeys`, jamais un titre).
+async function buildLbcData(opts = {}) {
+  const repubId = opts && /^\d{6,12}$/.test(String(opts.repubLbc || '')) ? String(opts.repubLbc) : '';
   const main = (await lireMain(MAIN_FILE)) || {};
   const numeros = main.vinted_annonce_numeros || {};
   const lost = main.vinted_pairs_lost || {};
@@ -46971,8 +46989,12 @@ async function buildLbcData() {
   // plus besoin de cliquer « je l'ai déjà publiée » à la main.
   const lbcItems = await readLbcItems();
   const lbcByRef = new Map();
+  // 5.525 : l'annonce à republier — son N° par identité ; elle ne tient plus sa paire « déjà sur Leboncoin » (copie).
+  const repubAd = repubId ? lbcItems.find((ad) => String(ad && ad.id) === repubId) || null : null;
+  const repubCles = repubAd && !LBC_ANNONCE_MORTE.test(String(repubAd.status || '')) ? adRefKeys(repubAd, liens, main.vrm_numerotation) : [];
   for (const ad of lbcItems) {
     if (LBC_ANNONCE_MORTE.test(String(ad.status || ''))) continue;
+    if (repubId && String(ad.id) === repubId) continue;
     for (const k of adRefKeys(ad, liens, main.vrm_numerotation)) if (!lbcByRef.has(k)) lbcByRef.set(k, ad);
   }
   // Clés de rapprochement d'une annonce Vinted : son numéro VRM + le « nXXXX »
@@ -47009,7 +47031,7 @@ async function buildLbcData() {
     //    réel — mais c'est le motif exact de « l'app annonçait 39, le panneau
     //    40 » (§11), et une paire publiée qu'on ne peut pas envoyer coûte cher.
     if (lost[String(num).trim()]) continue;
-    if (posted.has(o.id) || posted.has(String(num))) continue;  // déjà publiée (marquée à la main)
+    if ((posted.has(o.id) || posted.has(String(num))) && !(repubCles.length && repubCles.includes(cleNum(num)))) continue;  // déjà publiée (marquée à la main) — sauf la paire de l'annonce à republier (5.525, sa copie)
     // Déjà en ligne sur Leboncoin d'après la capture ? -> pas dans la file.
     let hit = null;
     for (const k of vintedKeys(o, num)) { if (lbcByRef.has(k)) { hit = lbcByRef.get(k); break; } }
@@ -47134,7 +47156,7 @@ async function buildLbcData() {
     autoMatched: autoMatched.size, lbcSeen: lbcItems.length, unlinkedCount: unlinked.length };
   // Liste des paires marquées « publiées » (pour pouvoir annuler une erreur).
   const postedList = [...posted].filter((x) => /^\d+$/.test(x)).map((pid) => { const e = numeros[pid] || {}; return { id: pid, numero: String(e.numero || '?'), title: e.title || '' }; }).sort((a, b) => (parseInt(a.numero, 10) || 0) - (parseInt(b.numero, 10) || 0));
-  return { queue, removals, unlinked, stats, postedList };
+  return Object.assign({ queue, removals, unlinked, stats, postedList }, repubId ? { repub: { id: repubId, vue: !!repubAd, cles: repubCles } } : {});
 }
 // Un accusé porte le résultat d'une écriture de données, pas d'un compteur.
 // (1er nov., 5.296) Les réponses qui LISENT des transactions Leboncoin (liste et
@@ -47917,6 +47939,409 @@ async function supprimeLbcDepuisApp(msg) {
     if (ouvert && ouvert.id != null) { try { await chrome.tabs.remove(ouvert.id); } catch (_) {} }
   }
 }
+// ══════════════════════════════════════════════════════════════════════════
+// 5.525 (`lbcrepublier`, 4 déc.) — REPUBLIER SUR LEBONCOIN, SUR SON CLIC
+// ══════════════════════════════════════════════════════════════════════════
+// Leboncoin n'a pas de « remonter » gratuit : une annonce neuve se fait en SUPPRIMANT l'ancienne puis en la RECRÉANT. Depuis
+// le 20 nov. l'app n'envoie plus ce geste : c'est le panneau de l'extension sur leboncoin.fr (tableau Articles → « Republier »)
+// qui le porte, comme l'atelier Republier de Vinted : C'EST LUI qui coche les annonces et qui lance (une confirmation pour le
+// lot, « sans retour »). Plan : docs/passation/2026-11-23-plateformes-repub-favoris.md §1.3. Récit :
+// docs/passation/2026-12-04-repub-lbc-suppr-vc.md. Par annonce, une à la fois :
+//   1. LA COPIE D'ABORD (`copieRepubLbc`) : la fiche que la recréation publiera (titre, description, prix, photos, N°, réf.
+//      VRM-{n°}) ET ce que Leboncoin montrait (titre, prix, images) — relue en base, rangée dans CE navigateur (`vrmLbcRepub`)
+//      AVANT tout geste. Un champ manque, le N° n'est pas sûr (aucun, deux, une autre annonce Leboncoin sous ce N°, la paire
+//      pas en ligne sur Vinted, vendue…) ⇒ RIEN n'est supprimé.
+//   2. deux places dans l'heure du compte (supprimer + remettre) avant de supprimer : jamais une paire arrêtée entre les deux ;
+//   3. la suppression par le chemin gardé de toujours (`supprimeLbcDepuisApp`, sa confirmation « sans retour » déjà donnée
+//      pour le lot) : compte de l'onglet, 10/h, 50/h du compte, une action Leboncoin à la fois, sécurité du compte (série),
+//      pause 429/403, arrêt au contrôle anti-robot. « Fait » seulement sur la PREUVE de la page ; pas sûr ⇒ arrêt, jamais recréée
+//      (elle est peut-être encore en ligne : ce serait un doublon) ;
+//   4. une pause de 15 à 40 s au hasard, puis LA RECRÉATION (`remettreRepubLbc`) : la marque « publiée » retirée, la fiche de la
+//      file relue — même N°, même référence VRM-{n°} que la copie, sinon rien ne part — puis `publierDepuisApp` (le dépôt de
+//      toujours : SANS booster, aucune option payante, 20 sept. / 17 oct.). La nouvelle annonce porte VRM-{n°} et l'identifiant
+//      créé est rangé avec son N° (`lbc_publiees`) : LE N° EST GARDÉ, par identité (§5).
+//   Supprimée mais pas remise (plafond, dépôt refusé, onglet fermé) ⇒ « à remettre » : la copie reste, JAMAIS renvoyée seule ;
+//   « Remettre » (SON toucher) refait la seule recréation. Une annonce déjà passée par ici ne se republie pas une 2e fois.
+const LBC_REPUB = 'vrmLbcRepub';           // LOCAL : { [id Leboncoin]: { etape, copie, at, code, raison } }
+const LBC_REPUB_LOT = 'vrmLbcRepubLot';    // LOCAL : { at, ids, fini } — un lot à la fois, même après un réveil du worker
+const LBC_REPUB_MAX_TOUCHER = 10;          // le plafond horaire des suppressions Leboncoin (LBC_SUPPRIME_MAX_HEURE)
+const LBC_REPUB_PAUSE_MS = [15000, 40000];
+const LBC_REPUB_DEPOT_MS = 15 * 60000;
+const LBC_REPUB_GARDE_MS = 7 * 864e5;
+const LBC_REPUB_LOT_MS = 30 * 60000;
+// Les étapes qui interdisent une nouvelle republication de la même annonce (jamais deux fois le même geste).
+const LBC_REPUB_TENUES = ['copie', 'suppression', 'supprimee', 'depot', 'fait', 'incertain', 'a-remettre'];
+let LBC_REPUB_EN_VOL = false;
+let _chaineRepubLbc = Promise.resolve();
+// Les attentes (un banc les raccourcit ; le temps réel reste celui-ci).
+async function lbcRepubPause(ms) { await new Promise((r) => setTimeout(r, ms)); }
+async function lbcRepubAttendre(ms) { await new Promise((r) => setTimeout(r, ms)); }
+async function lireRepubLbc() {
+  try { const x = (await chrome.storage.local.get(LBC_REPUB))[LBC_REPUB]; return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; } catch (_) { return null; }
+}
+function majRepubLbc(id, patch) {
+  const suite = _chaineRepubLbc.then(async () => {
+    const x = (await lireRepubLbc()) || {};
+    const t = Date.now();
+    // Borné : ce qui est fini depuis plus de 7 jours s'efface ; « à remettre » et « supprimée » restent (la copie y vit).
+    for (const k of Object.keys(x)) if (x[k] && t - Number(x[k].at || 0) > LBC_REPUB_GARDE_MS && !['a-remettre', 'supprimee'].includes(x[k].etape)) delete x[k];
+    if (patch === null) delete x[id];
+    else x[id] = Object.assign({}, x[id] || {}, patch, { at: t });
+    await chrome.storage.local.set({ [LBC_REPUB]: x });
+    return patch === null ? null : x[id];
+  });
+  _chaineRepubLbc = suite.then(() => {}, () => {});
+  return suite;
+}
+const RAISONS_REPUB_LBC = {
+  'sans-numero': "cette annonce Leboncoin ne porte aucun N° de VRM (référence VRM-… ou lien posé à la main) — VRM ne sait pas quelle paire remettre, rien n'est supprimé",
+  'numero-ambigu': "cette annonce Leboncoin porte deux N° différents — VRM ne choisit pas, rien n'est supprimé",
+  'pas-sur-vinted': "sa paire n'est pas en ligne sur Vinted, ou elle est vendue, retirée du stock, décochée pour Leboncoin, ou une autre annonce Leboncoin la porte déjà — rien n'est supprimé",
+  'plusieurs': "deux annonces Vinted en ligne portent ce N° — VRM ne choisit pas, rien n'est supprimé",
+  'copie-incomplete': "la copie de l'annonce n'est pas complète — rien n'est supprimé",
+  'pas-en-ligne': "cette annonce n'est plus en ligne sur Leboncoin — rien n'est supprimé",
+  'numero-change': "la fiche à remettre ne porte plus le N° de la copie — rien n'est publié, la copie reste",
+};
+// 1. LA COPIE (lecture seule). Rend { ok, copie } ou { ok: false, code, raison, manque? }.
+async function copieRepubLbc(id) {
+  const rows = await sbGet(`app_data?id=eq.lbc_listings&select=a:data->items->"${id}"`);
+  if (rows === null) return { ok: false, code: 'lecture', raison: "la base VRM n'a pas répondu — rien n'est supprimé" };
+  const ad = rows[0] && rows[0].a;
+  if (!ad || typeof ad !== 'object') return { ok: false, code: 'inconnue', raison: "cette annonce n'est pas parmi tes annonces Leboncoin captées — rien n'est supprimé" };
+  if (LBC_ANNONCE_MORTE.test(String(ad.status || ''))) return { ok: false, code: 'pas-en-ligne', raison: RAISONS_REPUB_LBC['pas-en-ligne'] };
+  const compte = idCompteLbc(ad.account || ad.lbcUser);
+  if (!/^[0-9a-f-]{8,64}$/i.test(compte)) return { ok: false, code: 'compte', raison: "je ne sais pas sur quel compte Leboncoin est cette annonce — rien n'est supprimé" };
+  let r = null; try { r = await buildLbcData({ repubLbc: id }); } catch (_) { r = null; }
+  if (!r || (r.stats && r.stats.preuveKO)) return { ok: false, code: 'preuve', raison: "je n'ai pas pu vérifier que sa paire n'est pas déjà vendue — rien n'est supprimé" };
+  if (r.stats && r.stats.lecturesKO) return { ok: false, code: 'lecture', raison: "je n'ai pas pu relire tes annonces Vinted — rien n'est supprimé" };
+  const cles = r.repub && Array.isArray(r.repub.cles) ? r.repub.cles : [];
+  if (!cles.length) return { ok: false, code: 'sans-numero', raison: RAISONS_REPUB_LBC['sans-numero'] };
+  if (cles.length > 1) return { ok: false, code: 'numero-ambigu', raison: RAISONS_REPUB_LBC['numero-ambigu'] };
+  const items = (r.queue || []).filter((a) => a && cleNum(a.numero) === cles[0]);
+  if (items.length !== 1) return { ok: false, code: items.length ? 'plusieurs' : 'pas-sur-vinted', raison: RAISONS_REPUB_LBC[items.length ? 'plusieurs' : 'pas-sur-vinted'] };
+  const it = items[0];
+  const prix = Number(String(it.price == null ? '' : it.price).replace(',', '.'));
+  const photos = (Array.isArray(it.photos) ? it.photos : []).map(String).filter((u) => /^https:\/\//i.test(u)).slice(0, 20);
+  const manque = [];
+  if (!String(it.title || '').trim()) manque.push('titre');
+  if (!String(it.description || '').trim()) manque.push('description');
+  if (!(Number.isFinite(prix) && prix >= 1)) manque.push('prix');
+  if (!photos.length) manque.push('photos');
+  if (!/^\d{1,20}$/.test(String(it.id || ''))) manque.push('annonce');
+  if (!String(it.numero || '').trim() || cleNum(it.numero) !== cles[0]) manque.push('numero');
+  const ref = String(it.ref || '');
+  if (cleNum(refVRMDe(ref)) !== cles[0]) manque.push('reference');
+  if (manque.length) return { ok: false, code: 'copie-incomplete', manque, raison: `${RAISONS_REPUB_LBC['copie-incomplete']} (manque : ${manque.join(', ')})` };
+  const images = (Array.isArray(ad.images) ? ad.images : []).map(String).filter((u) => /^https:\/\//i.test(u)).slice(0, 20);
+  return { ok: true, copie: {
+    lbcId: id, compte, vintedId: String(it.id), numero: String(it.numero), ref, titre: String(it.title), description: String(it.description), prix, photos,
+    lbc: { titre: String(ad.subject || ad.title || '').slice(0, 200), prix: ad.price != null && Number.isFinite(Number(ad.price)) ? Number(ad.price) : null, images, url: /^https:\/\/(?:www\.)?leboncoin\.fr\//i.test(String(ad.url || '')) ? String(ad.url) : '' },
+    at: new Date().toISOString(),
+  } };
+}
+// La confirmation du lot (rendue par le fond, comme celle d'une suppression) : ce qui sera fait, ce qui reste, « sans retour ».
+function confirmationRepubLbc(lignes) {
+  const n = lignes.length;
+  return {
+    titre: n > 1 ? `Republier ${n} annonces sur Leboncoin ?` : 'Republier cette annonce sur Leboncoin ?',
+    lignes: lignes.map((x) => `${x.numero ? 'N°' + x.numero + ' · ' : ''}${x.titre || 'annonce ' + x.id}`).slice(0, 10),
+    reste: "Une à la fois : VRM garde une copie (photos, texte, prix, N°), supprime l'annonce, puis la remet comme neuve — même N°, sans booster, aucune option payante. Les favoris et les vues de l'ancienne sont perdus.",
+    sansRetour: 'La suppression est sans retour.',
+  };
+}
+// LE LOT, sur SON toucher. Sans `sansRetour` : la confirmation, rien ne part. `attendre` (banc) : rend le résultat du lot.
+async function republierLbcCarte(msg, sender) {
+  const o = ongletCarte(sender);
+  if (!o || plateformeDe(o.url) !== 'leboncoin') return { accepte: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet leboncoin.fr.' };
+  return republierLbcLot(Object.assign({}, msg, { attendre: false }));
+}
+async function republierLbcLot(msg) {
+  const ids = [...new Set((Array.isArray(msg && msg.ids) ? msg.ids : []).map(String))].filter((x) => /^\d{6,12}$/.test(x));
+  if (!ids.length) return { accepte: false, code: 'invalide', raison: 'aucune annonce choisie' };
+  if (ids.length > LBC_REPUB_MAX_TOUCHER) return { accepte: false, code: 'trop', raison: `${LBC_REPUB_MAX_TOUCHER} annonces au plus par toucher (le plafond des suppressions de l'heure)` };
+  if (!msg || msg.confirme !== true) return { accepte: false, code: 'confirmation', raison: "la republication n'a pas été confirmée — rien n'est parti" };
+  if (LBC_REPUB_EN_VOL) return { accepte: false, code: 'en-cours', raison: 'une republication Leboncoin est déjà en cours — une à la fois' };
+  LBC_REPUB_EN_VOL = true;
+  let lance = false;
+  try {
+    const etat = await lireRepubLbc();
+    if (etat === null) return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
+    let lot = null; try { lot = (await chrome.storage.local.get(LBC_REPUB_LOT))[LBC_REPUB_LOT] || null; } catch (_) { return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+    if (lot && lot.fini !== true && Date.now() - Number(lot.at || 0) < LBC_REPUB_LOT_MS) return { accepte: false, code: 'en-cours', raison: 'une republication Leboncoin est déjà en cours — une à la fois' };
+    // JAMAIS DEUX FOIS : une annonce déjà passée par la republication (copiée, supprimée, remise, peut-être faite) ne repart pas.
+    const deja = ids.filter((id) => etat[id] && LBC_REPUB_TENUES.includes(etat[id].etape) && Date.now() - Number(etat[id].at || 0) < LBC_REPUB_GARDE_MS);
+    if (deja.length) return { accepte: false, code: 'deja', ids: deja, raison: deja.length > 1 ? `${deja.length} de ces annonces sont déjà passées par la republication — rien n'est reparti` : "cette annonce est déjà passée par la republication — rien n'est reparti (si elle attend, touche « Remettre »)" };
+    if (msg.sansRetour !== true) {
+      const rows = await sbGet('app_data?id=eq.lbc_listings&select=items:data->items');
+      const items = (rows && rows[0] && rows[0].items) || {};
+      return { accepte: false, code: 'sans-retour', confirmation: confirmationRepubLbc(ids.map((id) => ({ id, titre: String((items[id] && (items[id].subject || items[id].title)) || '').slice(0, 80), numero: '' }))), raison: 'Republier supprime l’annonce : confirme d’abord — rien n’est parti.' };
+    }
+    try { await chrome.storage.local.set({ [LBC_REPUB_LOT]: { at: Date.now(), ids, fini: false } }); } catch (_) { return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+    lance = true;
+    const run = republierLbcSuite(ids).finally(async () => {
+      LBC_REPUB_EN_VOL = false;
+      try { await chrome.storage.local.set({ [LBC_REPUB_LOT]: { at: Date.now(), ids, fini: true } }); } catch (_) {}
+      try { notifierApp({ type: 'maj', quoi: 'lbc' }); } catch (_) {}
+    });
+    if (msg.attendre === true) return await run;
+    run.catch(() => {});
+    return { accepte: true, etape: 'lance', ids };
+  } finally { if (!lance) LBC_REPUB_EN_VOL = false; }
+}
+async function republierLbcSuite(ids) {
+  const resultats = [];
+  for (let i = 0; i < ids.length; i++) {
+    let r;
+    try { r = await republierUneLbc(ids[i]); } catch (_) { r = { id: ids[i], etape: 'incertain', raison: "la republication a été coupée — regarde l'annonce sur Leboncoin" }; await majRepubLbc(ids[i], { etape: 'incertain', raison: r.raison }).catch(() => {}); }
+    resultats.push(r);
+    // Tout ce qui n'est pas « fait » arrête le lot : la suivante n'est pas touchée (plafond, compte, contrôle… elle échouerait pareil).
+    if (r.etape !== 'fait') break;
+    if (i < ids.length - 1) await lbcRepubPause(LBC_REPUB_PAUSE_MS[0] + Math.floor(Math.random() * (LBC_REPUB_PAUSE_MS[1] - LBC_REPUB_PAUSE_MS[0])));
+  }
+  return { accepte: true, etape: resultats.length === ids.length && resultats.every((x) => x.etape === 'fait') ? 'fait' : 'arret', resultats };
+}
+async function republierUneLbc(id) {
+  // 1. LA COPIE, D'ABORD — sans elle, rien n'est supprimé.
+  const c = await copieRepubLbc(id);
+  if (!c.ok) { await majRepubLbc(id, { etape: 'refuse', code: c.code, raison: c.raison }); return { id, etape: 'refuse', code: c.code, raison: c.raison }; }
+  const copie = c.copie;
+  // 2. Deux places dans l'heure du compte (la suppression et la remise), essayées sans rien prendre.
+  const pl = await compterAction('lbc:' + copie.compte, ACTIONS_MAX_HEURE, 2, true);
+  if (!pl || !pl.ok) {
+    const raison = pl && pl.code === 'stockage' ? RAISON_STOCKAGE : `plus assez de place dans l'heure du compte Leboncoin pour supprimer ET remettre — rien n'est supprimé, réessaie dans ${Math.max(1, Math.ceil(((pl && pl.resteMs) || 0) / 60000))} min`;
+    await majRepubLbc(id, { etape: 'refuse', code: 'plafond', raison }); return { id, etape: 'refuse', code: 'plafond', raison };
+  }
+  // LA COPIE EST RANGÉE AVANT LA SUPPRESSION, puis RELUE (un worker tué juste après la suppression la retrouve : « à remettre »).
+  try { await majRepubLbc(id, { etape: 'copie', copie, code: null, raison: null }); } catch (_) { return { id, etape: 'refuse', code: 'stockage', raison: RAISON_STOCKAGE }; }
+  const rel = await lireRepubLbc();
+  if (!rel || !rel[id] || !rel[id].copie || rel[id].copie.numero !== copie.numero) { await majRepubLbc(id, null).catch(() => {}); return { id, etape: 'refuse', code: 'stockage', raison: RAISON_STOCKAGE }; }
+  await majRepubLbc(id, { etape: 'suppression' });
+  // 3. LA SUPPRESSION, par le chemin gardé de toujours (sa confirmation « sans retour » est celle du lot).
+  let s = null;
+  try { s = await supprimeLbcDepuisApp({ id, numero: copie.numero, titre: copie.lbc.titre || copie.titre, confirme: true, sansRetour: true, repub: true }); } catch (_) { s = null; }
+  if (s && s.accepte === false) {
+    // Rien n'est parti : la copie n'est plus tenue (un nouveau toucher pourra relancer), la raison est dite.
+    await majRepubLbc(id, null).catch(() => {});
+    await majRepubLbc(id, { etape: 'refuse', code: s.code || 'refuse', raison: s.raison || "Leboncoin n'a rien supprimé" });
+    return { id, etape: 'refuse', code: s.code || 'refuse', raison: s.raison || '' };
+  }
+  if (!s || s.etape !== 'fait') {
+    const refus = !!(s && s.etape === 'refuse');
+    const raison = refus ? `Leboncoin a refusé la suppression (${s.statut || 'non'}) — rien n'est remis` : "VRM n'a pas vu la suppression partir — elle est peut-être encore en ligne : regarde-la sur Leboncoin, VRM ne la remet pas (ce serait un doublon)";
+    await majRepubLbc(id, { etape: refus ? 'refuse' : 'incertain', code: refus ? 'refuse' : 'incertain', raison });
+    return { id, etape: refus ? 'refuse' : 'incertain', raison };
+  }
+  await majRepubLbc(id, { etape: 'supprimee' });
+  // 4. Une pause au hasard, puis la recréation.
+  await lbcRepubPause(LBC_REPUB_PAUSE_MS[0] + Math.floor(Math.random() * (LBC_REPUB_PAUSE_MS[1] - LBC_REPUB_PAUSE_MS[0])));
+  return await remettreRepubLbc(id);
+}
+// LA RECRÉATION (aussi « Remettre », SON toucher sur une annonce « à remettre ») : jamais une suppression ici.
+async function remettreRepubLbc(id) {
+  const tout = await lireRepubLbc();
+  const e = tout && tout[id];
+  if (!e || !e.copie || !['supprimee', 'a-remettre'].includes(e.etape)) return { id, etape: 'refuse', code: 'rien', raison: 'rien à remettre pour cette annonce' };
+  const copie = e.copie;
+  const aRemettre = async (code, raison) => { await majRepubLbc(id, { etape: 'a-remettre', code, raison }); return { id, etape: 'a-remettre', code, raison }; };
+  // La marque « publiée » de sa paire retirée (sinon la file la croit encore en ligne et ne la remet pas).
+  const pd = await readPostedData();
+  if (pd.echec) return aRemettre('lecture', "la base VRM n'a pas répondu — la copie est gardée, touche « Remettre »");
+  for (const k of [copie.vintedId, copie.numero]) if (pd.ids.includes(String(k)) && (await unmarkLbcPosted(k)) !== true) return aRemettre('lecture', "la base VRM n'a pas pris l'écriture — la copie est gardée, touche « Remettre »");
+  // La fiche de la file, relue APRÈS la suppression : même N°, même référence que la copie — sinon rien ne part.
+  let r = null; try { r = await buildLbcData(); } catch (_) { r = null; }
+  if (!r || (r.stats && (r.stats.preuveKO || r.stats.lecturesKO))) return aRemettre('lecture', "je n'ai pas pu relire la fiche — la copie est gardée, touche « Remettre »");
+  const it = (r.queue || []).find((a) => a && String(a.id) === copie.vintedId);
+  if (!it) return aRemettre('absente', "sa paire n'est plus dans la file (vendue, retirée du stock, décochée) — rien n'est publié, la copie est gardée");
+  if (cleNum(it.numero) !== cleNum(copie.numero) || String(it.ref || '') !== copie.ref) return aRemettre('numero-change', RAISONS_REPUB_LBC['numero-change']);
+  const cpt = await compterAction('lbc:' + copie.compte, ACTIONS_MAX_HEURE);
+  if (!cpt.ok) return aRemettre(cpt.code === 'stockage' ? 'stockage' : 'plafond', cpt.code === 'stockage' ? RAISON_STOCKAGE : `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte Leboncoin cette heure-ci — la copie est gardée, touche « Remettre » dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min`);
+  const depuis = Number(cpt.at) || (Date.now() - 5);
+  await majRepubLbc(id, { etape: 'depot', code: null, raison: null });
+  // Le dépôt de toujours : la fiche de la file, publiée SANS booster par lbc.js (`publier: true`, jamais une option payante).
+  let p = null; try { p = await publierDepuisApp({ cmd: 'lbcPublier', id: copie.vintedId, confirme: true }); } catch (_) { p = null; }
+  if (!p || p.accepte === false) { await rendreActions('lbc:' + copie.compte, depuis, 1); return aRemettre((p && p.code) || 'depot', `${(p && p.raison) || "le dépôt n'est pas parti"} — la copie est gardée, touche « Remettre »`); }
+  // Le dépôt ouvert porte LA paire de la copie (même N°, même référence) — sinon il est vidé avant de se remplir.
+  let pend = null; try { pend = (await chrome.storage.local.get('vrmPendingAd')).vrmPendingAd; } catch (_) { pend = null; }
+  if (!pend || !pend.ad || cleNum(pend.ad.numero) !== cleNum(copie.numero) || String(pend.ad.ref || '') !== copie.ref) {
+    try { await chrome.storage.local.set({ vrmPendingAd: null }); } catch (_) {}
+    return aRemettre('numero-change', RAISONS_REPUB_LBC['numero-change']);
+  }
+  // Attendre la fin du dépôt (lbc.js le dit : « fait » quand la page de confirmation de Leboncoin est vue).
+  const jid = p.jobId || ('lbc:' + copie.vintedId);
+  const fin = Date.now() + LBC_REPUB_DEPOT_MS;
+  while (Date.now() < fin) {
+    const j = (await lireCmds())[jid];
+    if (j && j.etape === 'fait') {
+      await majRepubLbc(id, { etape: 'fait', code: null, raison: null, faitAt: new Date().toISOString() });
+      try { await noterJournal('lbc:' + copie.compte, 'republication', { n: copie.numero }); } catch (_) {}
+      return { id, etape: 'fait', numero: copie.numero, ref: copie.ref };
+    }
+    if (!j || j.etape === 'abandonne') return aRemettre('depot', "le dépôt sur Leboncoin n'est pas allé au bout — la copie est gardée : si tu l'as publiée toi-même, ne touche rien ; sinon « Remettre »");
+    await lbcRepubAttendre(2000);
+  }
+  return aRemettre('depot-long', "le dépôt n'a pas fini en 15 min — regarde l'onglet Leboncoin ; la copie est gardée");
+}
+// Ce que le panneau montre : chaque annonce passée par la republication (jamais une photo, jamais le texte entier).
+async function etatRepubLbc() {
+  const x = await lireRepubLbc();
+  if (x === null) return { ok: false };
+  return { ok: true, enCours: LBC_REPUB_EN_VOL, annonces: Object.entries(x).map(([id, e]) => ({ id, etape: e.etape, numero: e.copie ? e.copie.numero : '', titre: e.copie ? (e.copie.lbc.titre || e.copie.titre) : '', raison: e.raison || '', at: e.at })).sort((a, b) => b.at - a.at).slice(0, 20) };
+}
+async function remettreLbcCarte(msg, sender) {
+  const o = ongletCarte(sender);
+  if (!o || plateformeDe(o.url) !== 'leboncoin') return { accepte: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet leboncoin.fr.' };
+  const id = String((msg && msg.id) || '');
+  if (!/^\d{6,12}$/.test(id) || !msg || msg.confirme !== true) return { accepte: false, code: 'invalide', raison: 'annonce inconnue' };
+  if (LBC_REPUB_EN_VOL) return { accepte: false, code: 'en-cours', raison: 'une republication Leboncoin est déjà en cours — une à la fois' };
+  LBC_REPUB_EN_VOL = true;
+  try { const r = await remettreRepubLbc(id); return Object.assign({ accepte: r.etape === 'fait' }, r); } finally { LBC_REPUB_EN_VOL = false; }
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// 5.525 (`vcsupprime`, 4 déc.) — SUPPRIMER UNE ANNONCE VESTIAIRE, SUR SON CLIC
+// ══════════════════════════════════════════════════════════════════════════
+// Aucune recette n'existait (2.2 du plan du 23 nov. : « la suppression d'une annonce Vestiaire n'existe pas, jamais apprise »).
+// Elle s'APPREND de SON geste, comme une réponse à une offre (vc-offre-ui.js) : il supprime UNE annonce à la main sur
+// vestiairecollective.com ; vc-inject.js voit la page recevoir de Vestiaire une réponse 2xx qui retire CE produit
+// (`vcsupprimevu`) ; vc-suppr-ui.js retient ses VRAIS clics juste avant (le bouton, et la confirmation de Vestiaire si elle
+// s'est ouverte) et l'adresse de la page (où elle met le produit). Rien n'est envoyé en base que « appris : oui / non »
+// (`vc_supprime_ui`). TANT QUE CE N'EST PAS APPRIS, le bouton reste éteint (panneau, app) et dit le geste à faire une fois.
+// Sur SON toucher seulement (jamais automatique, « vendue ailleurs » compris), après SA confirmation « sans retour » :
+//  · une écriture Vestiaire à la fois (`VC_REPONSE_EN_VOL`), pause 429/403 de Vestiaire, 10 suppressions/h, 50 actions/h du
+//    compte, sécurité du compte, arrêt au contrôle anti-robot (vu dans la page ⇒ rien n'est touché, pause posée) ;
+//  · l'annonce LUE (`vc_listings`) et son compte ; l'onglet Vestiaire de CE compte, et la page ouverte sur CE compte ;
+//  · UNE tentative par annonce (`vrmVcSupprFaits`, posée AVANT le clic) : un second toucher ne retouche jamais rien ;
+//  · « fait » seulement si la page a reçu de Vestiaire la suppression de CE produit après le clic ; touché sans preuve ⇒
+//    « pas sûr » (jamais retouché). Clics de l'extension `isTrusted:false` ASSUMÉS (20 nov.), aucun maquillage.
+const VC_SUPPR_FAITS = 'vrmVcSupprFaits';        // LOCAL : { [produit]: { at, etat } }
+const VC_SUPPR_ADRESSE = 'vrmVcSupprAdresse';    // LOCAL : { modele } — la page où il a supprimé, le produit dans SON trou
+const VC_SUPPR_JOURNAL = 'vrmVcSuppressions';    // LOCAL : [ms] — 10 par heure
+const VC_SUPPR_MAX_HEURE = 10;
+const VC_SUPPR_FAIT_MS = 30 * 864e5;
+const RAISONS_SUPPR_VC = {
+  'pas-appris': "VRM ne connaît pas encore le geste de Vestiaire pour supprimer : supprime UNE annonce toi-même sur vestiairecollective.com, dans ce Chrome — VRM retient tes deux touchers (le bouton, puis la confirmation). Rien n'est parti.",
+  'pas-ouverte': "la page Vestiaire ouverte n'est pas celle de cette annonce — rien n'a été touché",
+  'autre-compte': "l'onglet Vestiaire n'est pas sur le compte de cette annonce — rien n'a été touché",
+  'compte-pas-su': "je ne sais pas quel compte Vestiaire est ouvert dans la page — recharge Vestiaire, puis réessaie (rien n'a été touché)",
+  'bouton-introuvable': "le bouton appris n'est pas sur la page : Vestiaire a peut-être changé — supprime-la sur Vestiaire (rien n'a été touché)",
+  'bouton-ambigu': "plusieurs boutons pareils sur la page : VRM ne choisit pas au hasard (rien n'a été touché)",
+  'script': "la page Vestiaire n'a pas chargé le script de VRM — recharge-la, puis réessaie (rien n'a été touché)",
+  'page-muette': "la page Vestiaire n'a pas fini de se charger — rien n'a été touché, réessaie",
+  'en-cours': 'VRM touche déjà quelque chose dans cette page — une à la fois',
+  'deja': "VRM a déjà supprimé (ou peut-être supprimé) cette annonce — regarde sur Vestiaire, rien n'est reparti",
+};
+function adresseSupprVc(a, produit) {
+  const m = a && typeof a.modele === 'string' ? a.modele : '';
+  if (!m || !/^\/[\w/{}.?=-]{1,140}$/.test(m) || m.split('{produit}').length !== 2) return '';
+  return 'https://fr.vestiairecollective.com' + m.replace('{produit}', encodeURIComponent(produit));
+}
+// Appris ? (le bouton ET l'adresse où il l'a touché) — oui / non, jamais une signature.
+async function etatSupprVc() {
+  const ap = await apprisPour('vestiaire');
+  let a = null; try { a = (await chrome.storage.local.get(VC_SUPPR_ADRESSE))[VC_SUPPR_ADRESSE] || null; } catch (_) { return { ok: false, appris: null }; }
+  const appris = !!(ap['vc-supprimer'] && a && adresseSupprVc(a, '123'));
+  return { ok: true, appris, confirmation: !!ap['vc-supprimer-confirmer'], raison: appris ? '' : RAISONS_SUPPR_VC['pas-appris'] };
+}
+async function publierSupprUiVc() {
+  const e = await etatSupprVc();
+  if (!e.ok) return false;
+  const ok = await supabaseUpsert('app_data', [{ id: 'vc_supprime_ui', data: { v: 1, appris: e.appris, confirmation: e.confirmation, at: new Date().toISOString(), ver: CODE_VERSION } }], 'id');
+  if (ok === true) notifierApp({ type: 'maj', quoi: 'vestiaire' });
+  return ok === true;
+}
+// SA suppression à la main, vue par vc-suppr-ui.js : le bouton (et la confirmation), l'adresse — retenus dans CE navigateur.
+async function noterSupprUiVc(m) {
+  const sigOk = (s) => s && typeof s === 'object' && /^[a-z]{1,10}$/.test(String(s.tag || '')) && JSON.stringify(s).length < 600;
+  if (!m || !sigOk(m.bouton)) return false;
+  const a = m.adresse && typeof m.adresse === 'object' && typeof m.adresse.modele === 'string' && adresseSupprVc({ modele: m.adresse.modele }, '123') ? { modele: m.adresse.modele } : null;
+  if (!a) return false;   // une page qui ne porte pas le produit dans son adresse : VRM ne pourrait pas vérifier la bonne annonce
+  if (!(await retenirAppris('vestiaire', 'vc-supprimer', m.bouton, true))) return false;
+  if (sigOk(m.confirmation)) await retenirAppris('vestiaire', 'vc-supprimer-confirmer', m.confirmation, true);
+  try { await chrome.storage.local.set({ [VC_SUPPR_ADRESSE]: a }); } catch (_) { return false; }
+  noterDiag('vc_suppr_ui_appris');
+  await publierSupprUiVc();
+  return true;
+}
+// Depuis le panneau (tableau Articles sur vestiairecollective.com) : l'onglet du panneau doit être Vestiaire.
+async function supprimerVcCarte(msg, sender) {
+  const o = ongletCarte(sender);
+  if (!o || plateformeDe(o.url) !== 'vestiaire') return { accepte: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet vestiairecollective.com.' };
+  return supprimeVcDepuisApp({ id: String(msg && msg.id || ''), titre: msg && msg.titre, numero: msg && msg.numero, confirme: msg && msg.confirme === true, sansRetour: msg && msg.sansRetour === true });
+}
+async function supprimeVcDepuisApp(msg) {
+  const produit = String((msg && msg.id) || '');
+  if (!/^\d{3,15}$/.test(produit)) return { accepte: false, code: 'invalide', raison: 'annonce inconnue' };
+  if (!msg || msg.confirme !== true) return { accepte: false, code: 'confirmation', raison: "la suppression n'a pas été confirmée — rien n'est parti" };
+  // TANT QUE CE N'EST PAS APPRIS : rien, pas même la confirmation (le bouton est éteint, le geste à faire est dit).
+  const et = await etatSupprVc();
+  if (!et.ok) return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
+  if (!et.appris) return { accepte: false, code: 'pas-appris', raison: RAISONS_SUPPR_VC['pas-appris'] };
+  let faits = null; try { faits = (await chrome.storage.local.get(VC_SUPPR_FAITS))[VC_SUPPR_FAITS] || {}; } catch (_) { return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+  const deja = faits[produit];
+  if (deja && Date.now() - Number(deja.at || 0) < VC_SUPPR_FAIT_MS) return { accepte: false, code: 'deja', raison: RAISONS_SUPPR_VC.deja };
+  if (msg.sansRetour !== true) {
+    const t = String(msg.titre || '').slice(0, 80);
+    return { accepte: false, code: 'sans-retour', confirmation: { titre: 'Supprimer cette annonce de Vestiaire ?', lignes: [`${msg.numero ? 'N°' + msg.numero + ' · ' : ''}${t || 'annonce ' + produit}`], reste: "VRM touche le bouton « Supprimer » de Vestiaire dans un onglet de travail, au nom du compte de l'annonce. Ses « j'aime » sont perdus.", sansRetour: 'C’est sans retour : il faudrait la redéposer (et repasser la revue de Vestiaire).' }, raison: 'Supprimer de Vestiaire est sans retour : confirme d’abord — rien n’est parti.' };
+  }
+  if (VC_REPONSE_EN_VOL) return { accepte: false, code: 'en-cours', raison: 'une autre action Vestiaire part en ce moment — une à la fois' };
+  VC_REPONSE_EN_VOL = true;
+  let ot = null, depuis = 0, place = false;
+  const rendre = async () => { if (place && ot) { place = false; await rendreActions('vc:' + ot.compte, depuis, 1); } };
+  try {
+    const pause = await pauseVc();
+    if (pause) return { accepte: false, code: 'vc-pause', raison: `Vestiaire a demandé de ralentir (${pause.statut || 'refus'}) — rien n'est parti` };
+    let journal;
+    try { journal = ((await chrome.storage.local.get(VC_SUPPR_JOURNAL))[VC_SUPPR_JOURNAL] || []).filter((t) => Date.now() - Number(t) < 3600e3); } catch (_) { return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+    if (journal.length >= VC_SUPPR_MAX_HEURE) return { accepte: false, code: 'plafond', raison: `déjà ${VC_SUPPR_MAX_HEURE} suppressions Vestiaire cette heure-ci — réessaie plus tard` };
+    // L'annonce, relue EN BASE (l'app et le panneau n'envoient qu'un identifiant) : son compte.
+    const rows = await sbGet(`app_data?id=eq.vc_listings&select=a:data->items->"${produit}"`);
+    if (rows === null) return { accepte: false, code: 'lecture', raison: "la base VRM n'a pas répondu — rien n'est parti" };
+    const a = rows[0] && rows[0].a;
+    if (!a || typeof a !== 'object') return { accepte: false, code: 'inconnue', raison: "cette annonce n'est pas parmi tes annonces Vestiaire lues — ouvre « Mes articles » sur Vestiaire, rien n'est parti" };
+    const compte = String(a.compte || '');
+    if (!compte) return { accepte: false, code: 'session', raison: "je ne sais pas à quel compte Vestiaire est cette annonce — ouvre « Mes articles » sur Vestiaire, puis réessaie" };
+    ot = await ongletVestiaire(compte);
+    if (!ot.ok) return { accepte: false, code: ot.code, raison: ot.raison };
+    { const rb = await secuRobotDit('vestiaire', ot.compte); if (rb) return { accepte: false, code: rb.code, raison: rb.error }; }
+    const secu = await secuGeste('vestiaire', ot.compte, 'autre', 'clic');
+    if (secu) return { accepte: false, code: secu.code, raison: secu.error };
+    const cpt = await compterAction('vc:' + ot.compte, ACTIONS_MAX_HEURE);
+    if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
+    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
+    depuis = Number(cpt.at) || (Date.now() - 5); place = true;
+    const ap = await apprisPour('vestiaire');
+    let adr = null; try { adr = (await chrome.storage.local.get(VC_SUPPR_ADRESSE))[VC_SUPPR_ADRESSE] || null; } catch (_) { adr = null; }
+    const url = adresseSupprVc(adr, produit);
+    const bouton = ap['vc-supprimer'] ? ap['vc-supprimer'].sig : null;
+    const confirmation = ap['vc-supprimer-confirmer'] ? ap['vc-supprimer-confirmer'].sig : null;
+    if (!url || !bouton) { await rendre(); return { accepte: false, code: 'pas-appris', raison: RAISONS_SUPPR_VC['pas-appris'] }; }
+    const tabId = await ongletTravailVc(url, ot.tabId, 'VRM supprime une annonce sur Vestiaire');
+    if (tabId == null) { await rendre(); return { accepte: false, code: 'onglet', raison: "l'onglet de travail Vestiaire ne s'est pas ouvert — rien n'a été touché" }; }
+    // La tentative est notée AVANT le clic : un worker tué au milieu ne retouche jamais l'annonce.
+    const noter = async (etat) => { const f2 = (await chrome.storage.local.get(VC_SUPPR_FAITS))[VC_SUPPR_FAITS] || {}; if (etat) f2[produit] = { at: Date.now(), etat }; else delete f2[produit]; await chrome.storage.local.set({ [VC_SUPPR_FAITS]: f2 }); };
+    try { await noter('en-cours'); await chrome.storage.local.set({ [VC_SUPPR_JOURNAL]: [...journal, Date.now()] }); } catch (_) { await rendre(); return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+    let rep = null;
+    try { rep = await avecDelai(chrome.tabs.sendMessage(tabId, { from: 'vrm-fond', action: 'vcSupprUI', produit, compte: ot.compte, bouton, confirmation }, { frameId: 0 }), 60000, null); } catch (_) { rep = null; }
+    if (!rep) { try { await noter('incertain'); } catch (_) {} noterDiag('vc_suppr_ui_muet'); return { accepte: true, etape: 'incertain', raison: "Pas sûr : l'onglet Vestiaire n'a pas répondu — regarde l'annonce sur Vestiaire avant de recommencer" }; }
+    if (rep.confirme === true) {
+      try { await noter('fait'); } catch (_) {}
+      try { await noterJournal('vc:' + ot.compte, 'suppression', {}); } catch (_) {}
+      try { notifierApp({ type: 'maj', quoi: 'vestiaire' }); } catch (_) {}
+      return { accepte: true, etape: 'fait', vu: true };
+    }
+    if (rep.defi === true) { await secuObserver('vestiaire', ot.compte, { status: 403, defi: true, retryAfter: null }); await poserPauseVc(403, null); }
+    if (!rep.parti) {
+      try { await noter(null); } catch (_) {}
+      await rendre();
+      const e = String(rep.erreur || 'page-muette');
+      return { accepte: false, code: rep.defi ? 'verification' : e, raison: rep.defi ? secuTexte(SECU_REFUS, 'robot', secuMots('vestiaire')) : (RAISONS_SUPPR_VC[e] || `rien n'a été touché (${e.replace(/[^\w-]/g, '').slice(0, 30)})`) };
+    }
+    try { await noter('incertain'); } catch (_) {}
+    noterDiag('vc_suppr_ui_pas_vu');
+    return { accepte: true, etape: 'incertain', raison: "Pas sûr : VRM a touché « Supprimer » sur Vestiaire mais n'a pas vu la page la supprimer — regarde sur Vestiaire (rien ne sera retouché)" };
+  } finally { VC_REPONSE_EN_VOL = false; }
+}
+
 // ══════════════════════════════════════════════════════════════════════════
 // BAISSER UN PRIX LEBONCOIN, SUR SON CLIC (11 nov., lot lbc-plus, 5.363)
 // ══════════════════════════════════════════════════════════════════════════
