@@ -46,6 +46,7 @@ export default {
   "fav.bilan.r.vinted_robot": "Vinted anti-bot check",
   "fav.bilan.r.pause_vinted": "Vinted asks to slow down",
   "fav.bilan.r.offre_refusee": "offer refused by Vinted",
+  "fav.bilan.r.offre_annonce_demande": "your message announces the offer: add a version without it",
   "fav.bilan.r.element_introuvable": "conversation not shown by Vinted: tap “Send” again",
   "fav.bilan.r.notification_pas_trouvee": "notification being searched (VRM retries by itself)",
   "fav.bilan.r.identite_non_confirmee": "item or recipient not confirmed",

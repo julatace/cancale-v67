@@ -2460,7 +2460,7 @@ la conversation vendeur (`seller_options`, `check_availability`, rappel de sécu
 `/inbox/{uuid}` dans l'adresse. Correction : uuid vu par la page ⇒ piste `trouverConv` (identité lue dans la réponse de Vinted à la
 page), cause nommée par la sorte de page, plus de nouvel essai du toucher. Détail : `docs/passation/2026-12-02-favoris-envoi.md`.
 
-## 4 déc. 2026 — « des fois ça marche, des fois ça marche pas » (ext. 5.533.0 — numéro 5.523 réservé, monté au-dessus de la 5.530 fusionnée ; branche `claude/correctifs-favoris`)
+## 4 déc. 2026 — « des fois ça marche, des fois ça marche pas » (ext. 5.534.0 — numéro 5.523 réservé, monté au-dessus de la 5.530 fusionnée ; branche `claude/correctifs-favoris`)
 
 **Constat** (capture de Julien, 5.520/5.521) : l'onglet de travail sur `vinted.fr/inbox/{uuid}`, « 0 sur 2 envoyés · 1 pas
 envoyé », la ligne « Page Vinted pas reconnue — rien n'est parti » ; les deux favoris portaient le MÊME article.
@@ -2482,3 +2482,10 @@ aucun n° de 4 chiffres ou plus) ; `element_introuvable` dit le geste (« Rien n
 et par la mutation `conv-montree-pas-ouverte`) ; `scripts/bancs/sim-extension.cjs --seul F1` (vraie extension chargée :
 0/3 → 3/3 envoyés) et `--seul F20` (20 favoris, 10 articles × 2 personnes, conversation créée / déjà là / page de la
 demande, deux lancers de 10 sous le plafond de 15/h).
+
+**Décision du 4 déc. (coordination, ext. 5.534.0)** : sur la page de la DEMANDE (`want_it/new`), le message part forcément
+AVANT l'offre (pas de conversation ni de transaction avant le premier message). Avec une offre réglée, seule une version qui
+n'annonce PAS l'offre (`annonceOffreFavori`) peut partir ; aucune ⇒ rien ne part, raison `offre_annonce_demande`
+(« ajoute dans Favoris → Réglages une version qui ne parle pas de l'offre »). Dans une CONVERSATION, l'ordre reste offre
+puis message, et toutes ses versions peuvent partir. ⚠️ Les textes par défaut (`src/favorisDefauts.js`) annoncent l'offre :
+sur la page de la demande, ils ne partent plus. audit-favoris-demande A6, A9.
