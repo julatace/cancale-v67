@@ -224,8 +224,13 @@ export default function FeuilleArrivee({ pret = false, lire, load, save, onCloud
     eclatRef.current = setTimeout(() => { eclatRef.current = 0; fermer(); }, ECLAT_MS);
   };
 
-  const ileLa = React.useSyncExternalStore(abonnerIle, ileMontree, () => false);
-  React.useEffect(() => { if (!autre && !ileLa && attente.current && !montreRef.current) { const m = attente.current; attente.current = null; setMontre(m); } }, [autre, ileLa]);
+  const libere = React.useCallback(() => {
+    if (!attente.current || montreRef.current || ileMontree() || (ref.current.feuilleOuverte && ref.current.feuilleOuverte())) return;
+    const m = attente.current; attente.current = null; setMontre(m);
+  }, []);
+  React.useEffect(() => { if (!autre) libere(); }, [autre, libere]);
+  // L'île se marque « montrée » sans prévenir : on relit l'état à chaque mouvement de sa file (elle part ⇒ la feuille passe).
+  React.useEffect(() => abonnerIle(() => setTimeout(libere, 0)), [libere]);
   // Ouverte : l'île attend derrière elle (rien par-dessus), puis repart à la fermeture.
   const ouverteLa = !!montre;
   React.useEffect(() => (ouverteLa ? bloquerIle() : undefined), [ouverteLa]);
