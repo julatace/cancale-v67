@@ -43,7 +43,14 @@ function sonde() {
       if (tactile) { const r = e.getBoundingClientRect(); if (r.height < 43.5 && r.width < 43.5 && !e.closest('[aria-hidden="true"]')) petites.push(`${Math.round(r.width)}×${Math.round(r.height)} « ${(e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 20)} »`); }
     }
   }
-  return { piste: document.documentElement.getAttribute('data-piste') || '', interdits: [...new Set(interdits)].slice(0, 12), nInterdits: interdits.length, vertsPleins, petites: [...new Set(petites)].slice(0, 12), nPetites: petites.length };
+  // P6 : aucune date du tableau n'écrit l'année en cours en entier (« 29/11/2026 ») ; P7 : aucune colonne au titre vide (« ↕ » seul) ;
+  // P8 : la ligne de résumé ne dit jamais « N : état » pour une partie seulement des rangées (« 3 : livré · vendue il y a 13 j »).
+  const an = String(new Date().getFullYear());
+  const dates = [...document.querySelectorAll('.n-tt-td[data-tt-num]')].filter(vis).map((e) => (e.innerText || '').trim()).filter((t) => new RegExp('\\b' + an + '$').test(t));
+  const thVides = [...document.querySelectorAll('.n-tt-th[data-tt-th]')].filter(vis).filter((e) => !(e.innerText || '').replace(/[↕↑↓\s]/g, '')).length;
+  const resume = (document.querySelector('.n-tt-nombre-texte') || {}).innerText || '';
+  const partiel = /·\s*\d+\s*:/.test(resume);
+  return { dates: dates.slice(0, 3), nDates: dates.length, thVides, resume, partiel, piste: document.documentElement.getAttribute('data-piste') || '', interdits: [...new Set(interdits)].slice(0, 12), nInterdits: interdits.length, vertsPleins, petites: [...new Set(petites)].slice(0, 12), nPetites: petites.length };
 }
 
 (async () => {
@@ -57,7 +64,7 @@ function sonde() {
       if (piste !== 'main') { await o.pg.evaluate((p) => { localStorage.setItem('vrm_piste_banc', p); }, piste); await o.pg.reload({ waitUntil: 'domcontentloaded' }); }
       await pret(o.pg);
       if (ecran === 'fiche') {
-        await o.pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: '5' })));
+        await o.pg.evaluate((n) => window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: n })), process.env.FICHE_N || '13');
         await o.pg.waitForSelector('[data-fiche-paire]', { timeout: 8000 }).catch(() => {});
         for (let i = 0; i < 40; i++) { const l = await o.pg.evaluate(() => (document.querySelector('[data-fiche-paire]') || { getAttribute: () => '0' }).getAttribute('data-fiche-lecture-en-cours')); if (l === '0') break; await o.pg.waitForTimeout(250); }
         await o.pg.waitForTimeout(1200);
@@ -74,6 +81,11 @@ function sonde() {
       if (piste !== 'main') dit(s.piste === piste, `P1 piste « ${piste} » posée sur la racine`, s.piste);
       dit(s.nInterdits === 0, `P4 aucune couleur interdite (orange, violet, bleu vif)`, s.interdits);
       dit(s.vertsPleins.length === 0, `P5 aucun bouton vert plein`, s.vertsPleins);
+      if (/ventes|enroute/.test(ecran)) {
+        dit(s.nDates === 0, 'P6 dates du tableau sans l’année en cours', s.dates);
+        dit(s.thVides === 0, 'P7 chaque colonne a un titre', s.thVides);
+        dit(!s.partiel, 'P8 la ligne de résumé se lit (pas de « N : état » partiel)', s.resume);
+      }
       if (W < 600) dit(s.nPetites === 0, `P3 cibles ≥ 44 px au doigt`, s.petites);
       if (o.erreurs.length) dit(false, 'aucune erreur de page', o.erreurs);
     } catch (e) { dit(false, `${piste} · ${vue} rendu`, String(e && e.message || e)); }

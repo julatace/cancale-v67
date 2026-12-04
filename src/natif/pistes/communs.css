@@ -14,16 +14,16 @@
    déclarations `!important` hors couche : la plus spécifique gagne). Une piste choisie fera le ménage de ces surenchères. */
 
 /* ── 1. Barre latérale ── */
+@layer vrm-piste {
 html:root:root:root:root:root:root:root:root:root[data-piste] .n-laterale-plus {
   background: transparent !important; color: var(--p-encre, var(--n-encre)) !important;
-  box-shadow: inset 0 0 0 1px var(--p-filet-fort, rgb(255 255 255 / .16)) !important;
-}
+  box-shadow: inset 0 0 0 1px var(--p-filet-fort, rgb(255 255 255 / .16)) !important; }
 html:root:root:root:root:root:root:root:root:root[data-piste] .n-laterale-plus .n-laterale-plus-disque { background: transparent !important; color: inherit !important; }
 html:root:root:root:root:root:root:root:root:root[data-piste] .n-laterale-compte-nom { text-transform: none !important; letter-spacing: 0 !important; white-space: normal !important;
-  overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: clip !important; }
-html:root:root:root:root:root:root:root:root:root[data-piste] .n-laterale-outils { display: grid !important; grid-template-columns: 1fr 1fr; gap: 2px 4px !important; }
+  overflow-wrap: anywhere !important; display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important; overflow: hidden !important; text-overflow: clip !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste] .n-laterale-outils { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 2px 4px !important; }
 html:root:root:root:root:root:root:root:root:root[data-piste] .n-laterale-outils > * { flex-direction: row !important; justify-content: flex-start !important; gap: 8px !important;
-  min-height: 36px; padding: 0 8px !important; width: auto !important; }
+  min-height: 36px !important; padding: 0 8px !important; width: auto !important; }
 html:root:root:root:root:root:root:root:root:root[data-piste] .n-laterale-outil-mot { font-size: 13px !important; line-height: 16px !important; white-space: nowrap !important;
   overflow: visible !important; text-overflow: clip !important; max-width: none !important; }
 html:root:root:root:root:root:root:root:root:root[data-piste] .n-laterale-entree::before { display: none !important; }   /* la barre verte de l'entrée active */
@@ -31,8 +31,8 @@ html:root:root:root:root:root:root:root:root:root[data-piste] .n-laterale-entree
 /* ── 2. Bandeau « N choses à régler » : une ligne qui se lit (icône dans un disque, mot en gras, chevron) ── */
 html:root:root:root:root:root:root:root:root:root[data-piste] [data-v2-bloc="alertes"] .n-groupe-carte { border: 0 !important; }
 html:root:root:root:root:root:root:root:root:root[data-piste] [data-v2-bloc="alertes"] .n-rangee-titre { font-weight: 600 !important; color: var(--p-encre, var(--n-encre)) !important; }
-html:root:root:root:root:root:root:root:root:root[data-piste] [data-v2-bloc="alertes"] .n-rangee-icone { width: 32px; height: 32px; border-radius: 999px; display: inline-grid; place-items: center;
-  background: var(--p-puce, rgb(255 255 255 / .08)); color: var(--p-encre, var(--n-encre)); }
+html:root:root:root:root:root:root:root:root:root[data-piste] [data-v2-bloc="alertes"] .n-rangee-icone { width: 32px !important; height: 32px !important; border-radius: 999px !important; display: inline-grid !important; place-items: center !important;
+  background: var(--p-puce, rgb(255 255 255 / .08)) !important; color: var(--p-encre, var(--n-encre)) !important; }
 
 /* ── 3. « Mes envois » : pas de tirets ; une tuile vide s'efface, la tuile choisie est enfoncée ── */
 html:root:root:root:root:root:root:root:root:root[data-piste] .vrm-envs-piste { display: none !important; }
@@ -40,34 +40,43 @@ html:root:root:root:root:root:root:root:root:root[data-piste] .vrm-envs-tuile[da
 html:root:root:root:root:root:root:root:root:root[data-piste] .vrm-envs-tuile[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--p-encre, var(--n-encre)) !important; }
 
 /* ── 4. Tableau des ventes ── */
-html:root:root:root:root:root:root:root:root:root[data-piste] .n-tt-td .n-logo-site { filter: grayscale(1) brightness(1.35); opacity: .78; }
+html:root:root:root:root:root:root:root:root:root[data-piste] .n-tt-td .n-logo-site { filter: grayscale(1) brightness(1.35) !important; opacity: .78 !important; }
 /* Relier + prix : UNE capsule à deux cases au lieu d'un rond isolé et d'un « + prix » qui flotte */
-html:root:root:root:root:root:root:root:root:root[data-piste] .n-vt-achat[data-vt-achat="libre"] { display: inline-flex !important; align-items: stretch; gap: 0 !important; height: 32px;
-  border-radius: 8px; box-shadow: inset 0 0 0 1px var(--p-filet-fort, rgb(255 255 255 / .16)); overflow: hidden; }
+html:root:root:root:root:root:root:root:root:root[data-piste] .n-vt-achat[data-vt-achat="libre"] { display: inline-flex !important; align-items: stretch !important; gap: 0 !important; height: 32px !important;
+  border-radius: 8px !important; box-shadow: inset 0 0 0 1px var(--p-filet-fort, rgb(255 255 255 / .16)) !important; overflow: hidden !important; }
 html:root:root:root:root:root:root:root:root:root[data-piste] .n-vt-achat[data-vt-achat="libre"] > * { border: 0 !important; box-shadow: none !important; background: transparent !important;
   border-radius: 0 !important; height: 32px !important; min-height: 32px !important; margin: 0 !important; }
-html:root:root:root:root:root:root:root:root:root[data-piste] .n-vt-achat[data-vt-achat="libre"] .n-vt-relier { width: 34px !important; min-width: 34px !important; padding: 0 !important; display: inline-grid; place-items: center; }
+html:root:root:root:root:root:root:root:root:root[data-piste] .n-vt-achat[data-vt-achat="libre"] .n-vt-relier { width: 34px !important; min-width: 34px !important; padding: 0 !important; display: inline-grid !important; place-items: center !important; }
 html:root:root:root:root:root:root:root:root:root[data-piste] .n-vt-achat[data-vt-achat="libre"] .n-vt-plus-prix { padding: 0 10px !important; color: var(--p-encre-2, var(--n-encre-2)) !important;
   border-left: 1px solid var(--p-filet-fort, rgb(255 255 255 / .16)) !important; font-size: 13px !important; }
 html:root:root:root:root:root:root:root:root:root[data-piste] .n-vt-achat[data-vt-achat="libre"] > *:hover { background: var(--p-puce, rgb(255 255 255 / .08)) !important; }
 /* le grand vide à droite d'un très grand écran : le contenu garde une largeur de lecture */
-html:root:root:root:root:root:root:root:root:root[data-piste] .vrm-main .n-page-contenu { max-width: 1440px; }
+html:root:root:root:root:root:root:root:root:root[data-piste] .vrm-main .n-page-contenu { max-width: 1440px !important; }
 
 /* ── 5. Aujourd'hui : le plein est à l'ENCRE, jamais vert ── */
 html:root:root:root:root:root:root:root:root:root[data-piste][data-theme="dark"] .sb-btn-plein { background: var(--p-encre, #F5F6F7) !important; color: var(--p-sur-encre, #0B0B0C) !important; box-shadow: none !important; }
 html:root:root:root:root:root:root:root:root:root[data-piste][data-theme="dark"] .sb-btn-plein * { color: inherit !important; }
-html:root:root:root:root:root:root:root:root:root[data-piste] .sj-plein-place .sb-btn-plein { min-height: 44px; }
+html:root:root:root:root:root:root:root:root:root[data-piste] .sj-plein-place .sb-btn-plein { min-height: 44px !important; }
 
 /* ── 6. Fiche : le bouton principal sur une ligne, « Actions » dessous ── */
 html:root:root:root:root:root:root:root:root:root[data-piste] [data-fiche-paire] .nf-actions { flex-wrap: wrap !important; }
 html:root:root:root:root:root:root:root:root:root[data-piste] [data-fiche-paire] .nf-actions > .nf-choisir,
 html:root:root:root:root:root:root:root:root:root[data-piste] [data-fiche-paire] .nf-actions > :first-child { flex: 1 1 100% !important; }
-html:root:root:root:root:root:root:root:root:root[data-piste] [data-fiche-paire] .nf-choisir { white-space: nowrap; }
+html:root:root:root:root:root:root:root:root:root[data-piste] [data-fiche-paire] .nf-choisir { white-space: nowrap !important; }
 
 /* ── 7. Aujourd'hui (téléphone) : « Vendu · mois » coupé en deux, la raison en gras sur trois lignes ── */
-html:root:root:root:root:root:root:root:root:root[data-piste] .vrm-fu-case > span[aria-hidden="true"] { white-space: nowrap !important; font-size: 12px !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste] .vrm-fu-case > span[aria-hidden="true"] { font-size: 12px !important; line-height: 16px !important; }
 html:root:root:root:root:root:root:root:root:root[data-piste] .vrm-fu-case-raison { font-weight: 400 !important; font-size: 12px !important; line-height: 16px !important; color: var(--p-encre-2, var(--n-encre-2)) !important; }
 /* ── 6 bis. la fiche : la rangée d'actions passe à la ligne (le bouton principal entier) ── */
 html:root:root:root:root:root:root:root:root:root[data-piste] [data-fiche-paire] .nf-actions { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; }
 html:root:root:root:root:root:root:root:root:root[data-piste] [data-fiche-paire] .nf-actions > * { flex: 1 1 auto !important; }
 html:root:root:root:root:root:root:root:root:root[data-piste] [data-fiche-paire] .nf-actions > .nf-choisir { flex: 1 1 100% !important; justify-content: center !important; }
+
+/* la case « Bénéfice · mois » passait sous le crayon : la rangée des chiffres laisse sa place au crayon */
+@media (max-width: 600px) { html:root:root:root:root:root:root:root:root:root[data-piste] .vrm-fu-cases { padding-right: 28px !important; } }
+/* le N° posé SUR la photo de la fiche reste une plaque pleine (lisible sur n'importe quelle photo) */
+html:root:root:root:root:root:root:root:root:root[data-piste][data-theme="dark"] [data-fiche-paire] .nf-galerie .n-plaque,
+html:root:root:root:root:root:root:root:root:root[data-piste][data-theme="dark"] [data-fiche-paire] .nf-plaque .n-plaque,
+html:root:root:root:root:root:root:root:root:root[data-piste][data-theme="dark"] [data-fiche-paire] .nf-plaque { background: rgb(0 0 0 / .78) !important; color: #FFFFFF !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste][data-theme="dark"] [data-fiche-paire] .nf-plaque * { color: #FFFFFF !important; }
+}
