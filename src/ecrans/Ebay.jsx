@@ -997,7 +997,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   React.useEffect(() => { if (autoAnalyse && titre.trim() && !analyse) analyser(); /* eslint-disable-line */ }, [autoAnalyse]);
   // (3 nov.) Venu d'« Articles qui dorment » → « Mettre sur eBay » : le formulaire
   // s'ouvre sur CET article (son identifiant Vinted), comme si on l'avait choisi.
-  // (4 déc., F2) Formulaire déjà monté : une nouvelle demande (`poserDemandeEbay`) est relue aussi.
+  // (4 déc., F2) Formulaire déjà monté : une nouvelle demande (`signalerDemandeSite`) est relue aussi.
   const [demandeVue, setDemandeVue] = React.useState(0);
   React.useEffect(() => { const f = () => setDemandeVue((n) => n + 1); window.addEventListener('vrm:demande-site', f); return () => window.removeEventListener('vrm:demande-site', f); }, []);
   React.useEffect(() => {

@@ -33,7 +33,7 @@ Chaque geste demandé existait déjà côté serveur ET était branché dans l'a
    eBay montre exactement la liste voulue) ; journalisé (« Ce que VRM a fait »). La révision ne porte QUE les photos (§2.8).
 2. **« Préparer sur eBay » n'ouvrait rien** quand Annonces était déjà filtré sur eBay (bug mesuré : banc `ebay-complet` P,
    rouge après l'étape F). La demande (`DEMANDE_EBAY_PAIRE`) n'était relue que si l'onglet ou le filtre CHANGEAIT ; et un
-   formulaire eBay déjà monté ne la relisait pas. ⇒ `poserDemandeEbay` pose la demande et émet `vrm:demande-site`, que la
+   formulaire eBay déjà monté ne la relisait pas. ⇒ qui pose la demande appelle `signalerDemandeSite()`, qui émet `vrm:demande-site`, que la
    coque et le formulaire écoutent.
 3. **L'écran eBay injoignable sans annonce eBay** : un vendeur qui vient de relier eBay n'a pas de puce eBay (aucune
    annonce lue) ⇒ aucune porte vers « Vendre sur eBay », les inactives, les réglages, le retrait automatique. ⇒ Annonces ›
