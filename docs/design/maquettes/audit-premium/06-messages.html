@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=390">
+<title>Messages — maquette</title>
+<link rel="stylesheet" href="ile.css">
+<style>
+  .etat-ext { display: inline-flex; align-items: center; gap: 7px; height: 44px; font: 500 13px/1 Inter; color: var(--gris); margin-left: auto; white-space: nowrap; }
+  .meta-l { display: flex; align-items: center; justify-content: space-between; margin: 4px 6px 0; }
+  .menu-c { display: inline-flex; align-items: center; gap: 4px; height: 44px; font: 600 13px/1 Inter; color: var(--encre); white-space: nowrap; }
+  .outils { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+  .fil { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 8px 16px 8px 10px; background: var(--ile); border-radius: 24px; box-shadow: var(--filet); }
+  .av { position: relative; width: 48px; height: 48px; flex: none; }
+  .av .ini { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: #1E2024; font: 600 17px/1 Inter; color: #C9CBCF; }
+  .av img { position: absolute; right: -4px; bottom: -4px; width: 26px; height: 26px; border-radius: 9px; object-fit: cover; background: #fff; box-shadow: 0 0 0 2.5px #000; }
+  .fil .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .fil .l1 { display: flex; align-items: center; gap: 8px; }
+  .fil .nom { font: 600 15px/19px Inter; letter-spacing: -.01em; white-space: nowrap; }
+  .fil .heure { margin-left: auto; font: 500 12.5px/16px Inter; color: var(--gris); white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+  .fil .msg { font: 400 14px/18px Inter; color: var(--gris); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fil.nonlu .msg { color: var(--encre); font-weight: 500; }
+  .fil.nonlu .heure { color: var(--encre); }
+  .fil.nonlu .heure::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--perle); }
+  .compte { display: flex; align-items: center; gap: 8px; margin: 18px 8px 8px; font: 600 13px/18px Inter; color: var(--gris); }
+  .compte svg { width: 14px; height: 14px; }
+</style></head>
+<body><div class="ecran"><div class="defile">
+  <header class="haut" style="height:64px">
+    <button class="rond" aria-label="Scanner"><svg class="i"><use href="#scan"/></svg></button>
+    <button class="rond" aria-label="Mon compte"><svg class="i"><use href="#moi"/></svg></button>
+  </header>
+  <h1 class="titre">Messages</h1>
+  <div class="cherche"><svg class="i p"><use href="#cherche"/></svg><span>Acheteur, modèle ou N°…</span></div>
+  <div class="outils" style="margin-top:10px">
+    <button class="pilule" aria-pressed="true">Toutes</button>
+    <button class="pilule">Offres</button>
+    <button class="pilule">Non lues <span class="n num">9</span></button>
+  </div>
+  <div class="meta-l"><button class="menu-c">Tous les comptes<svg class="i pp"><use href="#bas"/></svg></button><button class="etat-ext" aria-label="Extension pas joignable, pourquoi ?"><span class="point gris"></span>Extension pas joignable<svg class="i pp"><use href="#question"/></svg></button></div>
+  <div class="compte" style="margin-top:6px"><span>vendeur_1</span><svg class="i"><use href="#cadenas"/></svg><span style="font-weight:500">lecture seule</span></div>
+  <div class="pile entre">
+    <div class="fil nonlu" data-premiere><span class="av"><span class="ini">A</span><img src="../../../../public/exemple/nike-air-force-1-blanche-120.webp" alt=""></span><div class="col"><div class="l1"><span class="nom">acheteur0</span><span class="plaque">N° 157</span><span class="heure num">13:00</span></div><div class="msg">Bonjour, est-elle dispo ?</div></div></div>
+    <div class="fil nonlu"><span class="av"><span class="ini">A</span><img src="../../../../public/exemple/adidas-handball-spezial-noire-120.webp" alt=""></span><div class="col"><div class="l1"><span class="nom">acheteur1</span><span class="plaque">N° 154</span><span class="heure num">12:00</span></div><div class="msg">Bonjour, est-elle dispo ?</div></div></div>
+    <div class="fil nonlu"><span class="av"><span class="ini">A</span><img src="../../../../public/exemple/adidas-nmd-r1-bleu-marine-120.webp" alt=""></span><div class="col"><div class="l1"><span class="nom">acheteur2</span><span class="plaque">N° 151</span><span class="heure num">11:00</span></div><div class="msg">Bonjour, est-elle dispo ?</div></div></div>
+    <div class="fil"><span class="av"><span class="ini">A</span><img src="../../../../public/exemple/new-balance-1906r-argent-120.webp" alt=""></span><div class="col"><div class="l1"><span class="nom">acheteur3</span><span class="plaque">N° 148</span><span class="heure num">10:00</span></div><div class="msg">Bonjour, est-elle dispo ?</div></div></div>
+    <div class="fil"><span class="av"><span class="ini">A</span><img src="../../../../public/exemple/nike-cortez-blanche-rouge-120.webp" alt=""></span><div class="col"><div class="l1"><span class="nom">acheteur4</span><span class="plaque">N° 145</span><span class="heure num">09:00</span></div><div class="msg">Bonjour, est-elle dispo ?</div></div></div>
+    <div class="fil"><span class="av"><span class="ini">A</span><img src="../../../../public/exemple/puma-suede-noire-120.webp" alt=""></span><div class="col"><div class="l1"><span class="nom">acheteur5</span><span class="plaque">N° 142</span><span class="heure num">08:00</span></div><div class="msg">Bonjour, est-elle dispo ?</div></div></div>
+    <div class="fil"><span class="av"><span class="ini">A</span><img src="../../../../public/exemple/adidas-samba-og-blanche-120.webp" alt=""></span><div class="col"><div class="l1"><span class="nom">acheteur6</span><span class="plaque">N° 139</span><span class="heure num">07:00</span></div><div class="msg">Bonjour, est-elle dispo ?</div></div></div>
+  </div>
+</div>
+<div class="ile-dyn" role="status" style="top:6px;min-height:52px;padding:6px 18px 6px 6px"><span class="rond-ile"><svg class="i p"><use href="#coeur"/></svg></span><span style="display:flex;flex-direction:column"><span class="t0">Favoris en cours de lecture</span><span class="t1">Ouvre Vinted sur tes 3 comptes</span></span></div>
+<div class="voile-bas"></div>
+<nav class="onglets" data-actif="" data-ventes="30"></nav>
+</div>
+<script src="icones.js"></script>
+</body></html>
