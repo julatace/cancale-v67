@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (4 déc., lot correctifs-favoris, ext. 5.523) le message envoyé depuis VRM est TAPÉ (l'éditeur de Vinted ne gardait rien) ;
+  // rien vu partir ⇒ « pas parti » avec le geste (audit-message-page).
+  { id: 'message-vraiment-envoye', date: '2026-12-04', titre: 'Messages depuis VRM : vraiment envoyés', phrase: '« Envoyé » vu dans le fil, sinon « pas parti » et quoi faire.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (4 déc., lot correctifs-favoris, ext. 5.523) la conversation montrée par la page n'est plus « Page Vinted pas reconnue »
   // (garde perdue en 5.501) ; {prix_offre} et {remise} remplis ; une offre qui ne suit pas le message est dite ; « à vérifier » relu.
   { id: 'favoris-demande-correctifs', date: '2026-12-04', titre: 'Favoris : l’offre et le message partent', phrase: 'Extension 5.523.0 : la conversation ouverte ne bloque plus l’envoi.', tab: 'favoris', pour: 'tous', mode: 'tous' },
