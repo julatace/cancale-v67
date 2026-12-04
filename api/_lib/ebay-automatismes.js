@@ -38,6 +38,7 @@ import { lireItemRelance, jugerRelance, xmlRelance, numDeSkuRelance, centimes, I
 import { jugerOffre, offreEnCours, noterOffre } from './ebay-offre.js';
 import { gardePrixRegle } from './garde-prix-regle.js';
 import { cleNum, numeroExterne } from './numerotation.js';
+import { ID_VENTES_SERVEUR, venduDepuis } from './ventes-serveur.js';
 import { offresEbay, lireXmlEbay } from './ebay-gestion.js';
 import { exclusDuSite, cleAcheteur } from './ebay-crm-regle.js';   // (28 nov., lot ebay-crm) la liste d'exclusion, toutes plateformes
 import { marcheDuCompte, lienAnnonce } from './ebay-marches.js';
@@ -118,6 +119,44 @@ export function fraisListing(xml) {
     return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
   }
   return null;
+}
+// (4 déc.) LA PAIRE EST-ELLE DÉJÀ SUR eBAY (en ligne OU programmée), sur N'IMPORTE lequel de ses comptes ?
+// La même garde que SON clic (`dejaChezEbay`, api/ebay.js) pour la remise en vente automatique (E4) : chaque compte
+// actif relu avec SON jeton sur SON marché, TOUTES les pages d'ActiveList et de ScheduledList. Rend l'ensemble des
+// N° présents ; `undefined` = pas su (registre, jeton, marché, page illisible, trop de pages) ⇒ rien ne repart.
+const pagesConteneur = (xml, nom) => {
+  const c = new RegExp('<' + nom + '>([\\s\\S]*?)</' + nom + '>').exec(String(xml || ''));
+  if (!c) return 0;                                              // conteneur absent : rien dans cette liste
+  const n = Number((/<TotalNumberOfPages>(\d+)<\/TotalNumberOfPages>/.exec(c[1]) || [])[1]);
+  if (Number.isFinite(n) && n > 0) return n;
+  return (c[1].match(/<Item>/g) || []).length >= 200 ? Infinity : 1; // page pleine sans pagination dite : pas su
+};
+export async function presenceEbay({ comptes, jetonDe, fetcher, mk, pagesMax = 10 }) {
+  if (!Array.isArray(comptes) || !comptes.length) return undefined;
+  const nums = new Set();
+  for (const c of comptes) {
+    const at = await jetonDe(c);
+    if (!at || !at.ok) { if (c && c.implicite && at && at.reason === 'not-connected') continue; return undefined; }
+    const marche = marcheDuCompte(c);
+    if (!marche || c.siteInconnu) return undefined;
+    const client = clientEbay({ fetcher, token: at.token, marche });
+    let pagesA = 1, pagesS = 1;
+    for (let p = 1; p <= pagesA || p <= pagesS; p++) {
+      if (p > pagesMax) return undefined;                           // plus de pages que lues : pas su
+      const pag = `<Pagination><EntriesPerPage>200</EntriesPerPage><PageNumber>${p}</PageNumber></Pagination>`;
+      const vA = p <= pagesA, vS = p <= pagesS;
+      const r = await client.trading('GetMyeBaySelling', (vA ? `<ActiveList><Include>true</Include>${pag}</ActiveList>` : '') + (vS ? `<ScheduledList><Include>true</Include>${pag}</ScheduledList>` : ''));
+      if (!r.ok) return undefined;
+      for (const [nom, v] of [['ActiveList', vA], ['ScheduledList', vS]]) {
+        if (!v) continue;
+        const n = pagesConteneur(r.xml, nom);
+        if (n === Infinity) return undefined;
+        if (nom === 'ActiveList') pagesA = n; else pagesS = n;
+        for (const a of annoncesDe(r.xml, nom) || []) { const num = numDeAnnonce(a, mk); if (num) nums.add(num); }
+      }
+    }
+  }
+  return nums;
 }
 // Le N° que désigne une annonce : son SKU lu chez eBay, traduit par la numérotation 013 (date de mise en ligne).
 export function numDeAnnonce(a, mk) {
@@ -324,6 +363,7 @@ export async function passageCompte(k) {
     const jour = Object.values(k.etat.relances).filter((x) => obj(x) && t - Number(x.at) < 864e5).length;
     let reste = R.relance.parJour - jour;
     const enLigne = new Set(actives.map((a) => identite(a)).filter(Boolean));
+    let presEbay = null, ventesSrv = null;
     for (const a of invendues) {
       if (reste <= 0 || arret || tropTard() || bilan.gestes >= GESTES_PASSAGE) break;
       if (obj(k.etat.relances[a.itemId]) || a.relanceeEn) continue;
@@ -332,6 +372,15 @@ export async function passageCompte(k) {
       const pr = presente(k.planchers, num, t);
       if (pr !== true) { await saute('relance', a.itemId, num, pr === null ? 'presence-pas-sue' : 'pas-prouvee'); continue; }
       if (enLigne.has(num)) { await saute('relance', a.itemId, num, 'deja-en-ligne'); continue; }
+      // (4 déc., R7 bug 3) Une vente apprise par le serveur DEPUIS la liste de l'app (ce N°, ou une vente au N° pas sûr) :
+      // la liste « en vente ailleurs » est dépassée ⇒ rien ne repart ; registre illisible ⇒ pas su ⇒ rien.
+      if (ventesSrv === null) ventesSrv = typeof k.lireVentesServeur === 'function' ? await k.lireVentesServeur() : undefined;
+      const vd = venduDepuis(ventesSrv, num, obj(k.planchers) && k.planchers.presentsAt);
+      if (vd !== false) { await saute('relance', a.itemId, num, vd === undefined ? 'ventes-pas-sues' : 'vendue-depuis'); continue; }
+      // (4 déc.) Toutes les pages, tous ses comptes, les programmées : « pas su » ⇒ rien ne repart.
+      if (presEbay === null) presEbay = typeof k.presenceEbay === 'function' ? await k.presenceEbay() : undefined;
+      if (!(presEbay instanceof Set)) { await saute('relance', a.itemId, num, 'presence-ebay-pas-sue'); continue; }
+      if (presEbay.has(num)) { await saute('relance', a.itemId, num, 'deja-en-ligne'); continue; }
       reste--;
       const g = await k.client.trading('GetItem', `<ItemID>${a.itemId}</ItemID><DetailLevel>ReturnAll</DetailLevel>`);
       const lu = g.ok ? lireItemRelance(g.xml) : null;
@@ -355,7 +404,7 @@ export async function passageCompte(k) {
       else { etat = 'incertain'; raison = 'sans-reponse'; }
       await noter((c, jn) => { c.relances[a.itemId] = { at: t, etat, neuf: neuf || null }; jn({ at: t, moteur: 'relance', itemId: a.itemId, neuf: neuf || null, num, avantC: centimes(a.prix), apresC: centimes(a.prix), sku: j.sku, etat, raison }); });
       await fin('relance', a.itemId, num, etat);
-      if (etat === 'fait') enLigne.add(num);
+      if (etat !== 'refuse') { enLigne.add(num); if (presEbay instanceof Set) presEbay.add(num); }
     }
   }
 
@@ -496,7 +545,15 @@ async function passerUnCompteBrut(deps) {
     return w;
   };
   const k = { client, marche, reglages: c.reglages, planchers: lv.planchers, maj: majorationDe(lv.majoration, ref), mk: lv.mk, reglesOffre: obj(reglesOffre) && obj(reglesOffre.items) ? reglesOffre.items : {},
-    journalOffres, exclus: exclusLu === undefined ? null : exclusDuSite(exclusLu, 'ebay'), etat: courant, noterEtat, noterOffreJournal: (f) => modifierDonnee(JOURNAL_OFFRES + suffixe, owner, f), maintenant, horloge, finA: deps.finA || (horloge() + TEMPS_COMPTE_MS) };
+    journalOffres, exclus: exclusLu === undefined ? null : exclusDuSite(exclusLu, 'ebay'), etat: courant, noterEtat, noterOffreJournal: (f) => modifierDonnee(JOURNAL_OFFRES + suffixe, owner, f), maintenant, horloge, finA: deps.finA || (horloge() + TEMPS_COMPTE_MS),
+    // (4 déc.) E4 : la paire déjà sur eBay, TOUS ses comptes (sans registre lisible ⇒ pas su ⇒ aucune remise en vente).
+    // (4 déc., R7 bug 3) Les ventes apprises par e-mail (api/_lib/ventes-serveur.js) : `undefined` pas su.
+    lireVentesServeur: async () => { try { return await lireDonnee(ID_VENTES_SERVEUR, owner); } catch (_) { return undefined; } },
+    presenceEbay: typeof deps.lireComptes === 'function' && typeof deps.comptesActifs === 'function' ? async () => {
+      const reg = await deps.lireComptes(owner);
+      if (reg === undefined) return undefined;
+      return presenceEbay({ comptes: deps.comptesActifs(reg), jetonDe: (c) => ((c && c.suffixe || '') === suffixe ? at : accessToken(owner, c.suffixe || '')), fetcher, mk: lv.mk });
+    } : undefined };
   const bilan = await passageCompte(k);
   await modifierDonnee(ID_AUTO, owner, surCompte(ref, (x) => { x.dernier = { at: maintenant, ...bilan }; })).catch(() => null);
   return { ref, ...bilan };
@@ -519,7 +576,7 @@ export async function passageAutomatismesEbay({ lire, lireDonnee, modifierDonnee
     b.traites++;
     for (const compte of comptesActifs(reg)) {
       if (horloge() - debut > budgetMs) { b.budgetAtteint = true; break; }
-      const r = await passerUnCompte({ owner, compte, lireDonnee, modifierDonnee, lireReglageVendeur, accessToken, fetcher, maintenant, horloge, finA: Math.min(debut + budgetMs, horloge() + TEMPS_COMPTE_MS) });
+      const r = await passerUnCompte({ owner, compte, lireDonnee, modifierDonnee, lireReglageVendeur, accessToken, lireComptes, comptesActifs, fetcher, maintenant, horloge, finA: Math.min(debut + budgetMs, horloge() + TEMPS_COMPTE_MS) });
       if (r.raison === 'eteint') continue;
       b.comptes++;
       for (const n of ['gestes', 'baisse', 'offres', 'paliers', 'relance', 'seuil', 'incertains', 'refus']) b[n] += Number(r[n]) || 0;
@@ -584,7 +641,7 @@ export function creerAutomatismesEbay(d) {
 
   // LANCER MAINTENANT : le même passage que l'heure, sur SON clic, pour CE compte.
   async function lancer(b, ctx) {
-    const r = await passerUnCompte({ owner: ctx.owner, compte: ctx.compte, suffixe: ctx.compte.suffixe || '', lireDonnee: d.lireDonnee, modifierDonnee: d.modifierDonnee, lireReglageVendeur: d.lireReglageVendeur, accessToken: d.accessToken, fetcher: d.fetcher, maintenant: Date.now(), finA: Date.now() + 40000 });
+    const r = await passerUnCompte({ owner: ctx.owner, compte: ctx.compte, suffixe: ctx.compte.suffixe || '', lireDonnee: d.lireDonnee, modifierDonnee: d.modifierDonnee, lireReglageVendeur: d.lireReglageVendeur, accessToken: d.accessToken, lireComptes: d.lireComptes, comptesActifs: d.comptesActifs, fetcher: d.fetcher, maintenant: Date.now(), finA: Date.now() + 40000 });
     return { status: 200, body: { ok: true, bilan: r } };
   }
 
