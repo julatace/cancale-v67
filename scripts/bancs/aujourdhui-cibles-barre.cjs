@@ -6,6 +6,7 @@
 //   C2 · page défilée (le petit titre apparaît dans la barre), le petit titre ne passe SOUS aucun geste de droite
 //        (scanner, loupe, messages, compte) — « Aujourd'hui » passait sous le scanner à 390 px ;
 //   C3 · même chose sur Ventes (même barre) ;
+//   C5 · « Cartes d'Aujourd'hui » : au CLAVIER, « Descendre · X » (lu par le lecteur d'écran) se montre ≥ 44 px et Entrée déplace ;
 //   C4 · Achats (390) : la case « À retirer · 0 » touchée, rien à retirer, section repliée ⇒ « Aucun colis à retirer. » (avant : rien).
 //  BANC_DIST=<dist d'avant> pour prouver le rouge.   Un banc ne meurt pas : il rapporte.
 // ═════════════════════════════════════════════════════════════════════════════
@@ -50,6 +51,25 @@ const CHEVAUCHE = () => {
       const choix = await pg.evaluate(MESURER_CHOIX);
       const petits = choix.filter((c) => c.l < 44 || c.h < 44);
       if (vue === 'tel') J.dit(vue, 'C1 · choix de période du héros ≥ 44 × 44 px au doigt', choix.length > 0 && !petits.length, choix.length ? choix.map((c) => `${c.texte} ${c.l}×${c.h}`).join(', ') : 'aucun choix trouvé');
+      {   // C5 · « Cartes d'Aujourd'hui » : au CLAVIER, « Descendre · X » (bouton lu) se MONTRE (≥ 44 px) et déplace la carte
+        const ouvrir = pg.locator('[data-v2-perso]').first();
+        if (!(await ouvrir.count())) J.dit(vue, 'C5 · Cartes d’Aujourd’hui : « Descendre » visible au clavier', false, '« Personnaliser » pas trouvé');
+        else {
+          await ouvrir.click(); await pg.waitForSelector('[data-v2-feuille-perso] .n-ordre-poignee', { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(500);
+          const avant = await pg.evaluate(() => [...document.querySelectorAll('[data-v2-feuille-perso] .n-ordre-element .n-ordre-nom')].map((e) => e.textContent).slice(0, 3).join(' / '));
+          await pg.evaluate(() => { const p = document.querySelector('[data-v2-feuille-perso] .n-ordre-poignee'); if (p) p.focus(); });
+          await pg.keyboard.press('Tab'); await pg.waitForTimeout(250);
+          const f = await pg.evaluate(() => { const e = document.activeElement; if (!e) return null; const b = e.getBoundingClientRect(); return { txt: (e.textContent || '').trim(), l: Math.round(b.width), h: Math.round(b.height), lu: e.classList.contains('n-lu-seul'), vu: b.top >= 0 && b.bottom <= innerHeight }; });
+          const okVu = !!f && f.lu && /·/.test(f.txt) && f.h >= 44 && f.l >= 44 && f.vu;
+          J.dit(vue, 'C5 · Cartes d’Aujourd’hui : « Descendre » visible au clavier (≥ 44 px)', okVu, f ? `« ${f.txt} » ${f.l}×${f.h}` : 'aucun focus');
+          if (okVu) await pg.screenshot({ path: path.join(SORTIE, `${vue}-perso-clavier.png`) });
+          await pg.keyboard.press('Enter'); await pg.waitForTimeout(500);
+          const apres = await pg.evaluate(() => [...document.querySelectorAll('[data-v2-feuille-perso] .n-ordre-element .n-ordre-nom')].map((e) => e.textContent).slice(0, 3).join(' / '));
+          J.dit(vue, 'C5 · … et Entrée déplace la carte', !!avant && apres !== avant, `${avant} ⇒ ${apres}`);
+          await pg.keyboard.press('Enter').catch(() => {});   // la carte revient (Monter n'est pas garanti au même rang) — l'écran est refermé par Échap
+          await pg.keyboard.press('Escape'); await pg.waitForTimeout(600);
+        }
+      }
       for (const [ecran, q] of [['journee', 'C2 · Aujourd’hui'], ['ventes', 'C3 · Ventes']]) {
         if (ecran !== 'journee') await B.aller(pg, ecran, 3500);
         // défiler l'écran (le défileur de la coque, sinon la fenêtre) jusqu'à ce que le petit titre apparaisse

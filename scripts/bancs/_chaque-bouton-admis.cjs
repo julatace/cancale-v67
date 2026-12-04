@@ -60,5 +60,30 @@ module.exports = [
    "ventes › Statut || INPUT||checkbox|n-tt-case-boite|Bordereau prêt #|0",
    "achats › Statut · # || BUTTON||button|n-tt-lien|Tout afficher|0"
   ]
+ },
+ {
+  "cle": "\\|\\|button\\|n-lu-seul\\|(Monter|Descendre) · ",
+  "defaut": "petit",
+  "raison": "« Monter · X » / « Descendre · X » de ListeOrdonnee (Cartes d’Aujourd’hui) sont lus par le lecteur d’écran et atteints au clavier, où ils se MONTRENT en pilule ≥ 44 px (src/natif/complements.css, 4 déc.) ; au doigt, la poignée ≡ (44 px) déplace la carte. Banc aujourdhui-cibles-barre C5.",
+  "exemple": ["journee › Cartes d’Aujourd’hui || BUTTON||button|n-lu-seul|Descendre · Colis|0"]
+ },
+ {
+  "cle": "\\|\\|button\\|n-lu-seul\\|(Monter|Descendre) · ",
+  "defaut": "recouvert",
+  "raison": "Mêmes boutons lus seulement (1 px au repos, sous le rond −) : le doigt a la poignée ≡ ; le clavier les montre (C5).",
+  "exemple": ["journee › Cartes d’Aujourd’hui || BUTTON||button|n-lu-seul|Monter · Tes chiffres|0"]
+ },
+ {
+  "cle": "\\|\\|button\\|n-lu-seul\\|(Monter|Descendre) · ",
+  "defaut": "aucun-effet",
+  "raison": "Mêmes boutons : le doigt du robot tombe sur ce qui les recouvre ; au clavier (Entrée) ils déplacent la carte (C5).",
+  "exemple": ["journee › Cartes d’Aujourd’hui || BUTTON||button|n-lu-seul|Descendre · Tes chiffres|0"]
+ },
+ {
+  "cle": "^coque \\|\\| BUTTON\\|\\|button\\|n-onglet\\|",
+  "defaut": "aucun-effet",
+  "vue": "tel",
+  "raison": "L’onglet DÉJÀ ouvert : le premier toucher remonte en haut de l’écran (comme iOS), le second, déjà en haut, n’a rien à faire.",
+  "exemple": ["coque || BUTTON||button|n-onglet|Aujourd’hui|0"]
  }
 ];
