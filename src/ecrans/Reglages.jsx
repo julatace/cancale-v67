@@ -2763,7 +2763,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       {/* (22 nov., bugs-totale) Au téléphone, une catégorie ou un panneau ouvert est une page POUSSÉE : le geste retour de
           l'iPhone la referme (avant : il quittait Paramètres pour le Menu, la catégorie perdue). UNE entrée tant qu'une page
           est ouverte (passer de la catégorie à un de ses panneaux n'en ajoute pas ; le retour revient d'un cran). */}
-      {etroit && !q && (ouvert || catOuverte) ? <FermeAuRetour fermer={() => { if (ouvert) fermerSous(); else fermerCategorie(); }}/> : null}
+      {/* (4 déc., A4, robot chaque-bouton) … seulement pour une page ouverte d'un TOUCHER ici (règle du 23 nov. ci-dessus) : ouverte par
+          un lien (Menu → « Langue », un conseil, la cloche), elle n'a pas d'entrée — le retour ramène d'où l'on vient (il fallait
+          trois retours pour revenir au Menu : panneau, catégorie, Paramètres). Banc reglages-lien-retour. */}
+      {etroit && !q && (ouvert || catOuverte) && (pousse.cat || pousse.sous) ? <FermeAuRetour fermer={() => { if (ouvert) fermerSous(); else fermerCategorie(); }}/> : null}
       {ouvert ? (
         // ── LE PANNEAU D'UN RÉGLAGE : « ‹ sa catégorie » (téléphone) ou « ‹ Paramètres » ──
         // (21 nov., ux-reglages, audit design n° 34) UN retour : « ‹ Paramètres » (ou « ‹ sa catégorie ») en texte accent,

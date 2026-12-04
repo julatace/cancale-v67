@@ -31,8 +31,9 @@ export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
   // (4 déc., chantier A4 audit-site-4) Robot « chaque bouton » sur Menu, Paramètres et leurs pages : le scanner refermé sans
-  // rien trouver ramène à l'écran d'où il a été ouvert (il laissait sur Ventes) — banc scanner-retour.
-  { id: 'audit-site-4', date: '2026-12-04', titre: 'Le scanner ramène où tu étais', phrase: 'Refermé sans rien scanner, il ne laisse plus sur Ventes.', tab: 'menu', pour: 'tous', mode: 'tous' },
+  // rien trouver ramène à l'écran d'où il a été ouvert (il laissait sur Ventes) — banc scanner-retour ; Menu → « Langue » : un
+  // retour ramène au Menu (il en fallait trois) — banc reglages-lien-retour ; « Marquer mes photos » répond au 1er toucher.
+  { id: 'audit-site-4', date: '2026-12-04', titre: 'Menu et Paramètres : chaque bouton revu', phrase: 'Scanner, Langue, « Marquer mes photos » : le bon geste, du premier coup.', tab: 'menu', pour: 'tous', mode: 'tous' },
   // (4 déc., lot audit-premium v2) src/natif/premium-ecrans.css : Ventes, Achats, Argent, Messages et la fiche N° dans le style
   // approuvé pour Aujourd'hui — page noire la nuit, grandes cartes cerclées, rangées en pilules, gros chiffres. Rien d'autre ne change.
   { id: 'premium-ecrans', date: '2026-12-04', titre: 'Ventes, Achats, Argent : plus soignés', phrase: 'Grandes cartes, rangées en pilules, chiffres plus lisibles.', tab: 'ventes', pour: 'tous', mode: 'tous' },
