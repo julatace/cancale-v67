@@ -15,6 +15,12 @@
 //   A3  la page de la demande d'une AUTRE personne ⇒ rien d'écrit ;
 //   A4  le message pas vu à l'écran ⇒ « à vérifier », aucune offre ;
 //   A5  plancher au-dessus du prix ⇒ rien d'écrit.
+//  Correctifs du 4 déc. (ext. 5.523.0), sur le même vrai fond :
+//   A4  (refait) le message pas vu, la conversation créée connue ⇒ l’offre annoncée suit, « à vérifier », `envoi` noté ;
+//   A6  SES versions avec {prix_offre} et {remise} partent (avant : « variable », rien ne partait jamais) ;
+//   A7  le message parti, l’offre ne suit pas (refus 422, transaction introuvable) ⇒ `offre_apres_message`, jamais
+//       « le message n’a PAS été envoyé », jamais relu comme « envoyé » ;
+//   A8  sans offre, le message pas vu ⇒ `faits[nid].envoi` écrit : la relecture « à vérifier » le reprend.
 //  B. Les VRAIS scripts de la page (inject.js, vrm-formulaire.js) dans Chromium, sur une page de demande au format d'aujourd'hui :
 //   B1  `favoriOuvrir` direct ⇒ « conversation pas ouverte », `demande` reconnue (article + personne de l'adresse) ;
 //   B2  `messageDemande` : tapé (rien n'envoyé), puis « Envoyer » ⇒ la page crée la conversation : uuid, ancien n°, transaction ;
@@ -42,6 +48,16 @@ const MUTATIONS = {
   'page-sans-envoyer': [`${EXT}/vrm-formulaire.js`, "      const att = reponseDe('POST', RE_CREE, 30000, d && d.cle);\n      clic(w.el);", "      const att = reponseDe('POST', RE_CREE, 30000, d && d.cle);"],
   // L'offre n'est plus faite après le message.
   'sans-offre': [`${EXT}/background.js`, "  const o = await interfaceVinted(acc, 'offre', { conv, route, tx, prix: Number(op.prix), garde: gp.ticket, favori: true });", "  const o = { ok: true, vu: true, status: 200, json: { code: 0 } };"],
+  // 5.523 — A6 : le choix du texte ne reçoit plus l'offre calculée.
+  'choix-sans-offre': [`${EXT}/background.js`, "offre: null, tx: '', op, perso: persoF,", "offre: null, tx: '', perso: persoF,"],
+  // 5.523 — A7 : l'offre qui ne suit pas redit « le message n'a PAS été envoyé ».
+  'raison-ancienne': [`${EXT}/background.js`, "const sansOffre = (st) => rep('incertain', st || 0, 'offre_apres_message');", "const sansOffre = (st) => rep('incertain', st || 0, 'offre_incertaine');"],
+  // 5.523 — A8 : l'envoi d'un message pas vu (sans offre) n'est plus noté pour la relecture.
+  'sans-envoi-note': [`${EXT}/background.js`, "{ if (!op) await noterEnvoi(); return rep('incertain', r.status, 'reponse_inconnue'); }", "{ return rep('incertain', r.status, 'reponse_inconnue'); }"],
+  // 5.523 — A4 : un message pas vu n'est plus suivi de l'offre qu'il annonce.
+  'pas-vu-sans-offre': [`${EXT}/background.js`, "if (!op || (!conv && !route)) {", "if (true) {"],
+  // 5.523 — A4 : l'offre faite après un message pas vu n'est plus notée pour la relecture.
+  'pas-vu-offre-sans-envoi': [`${EXT}/background.js`, "if (!vu) { await noterEnvoi(); return rep('incertain', o.status, 'reponse_inconnue'); }", "if (!vu) { return rep('incertain', o.status, 'reponse_inconnue'); }"],
 };
 const argMut = (process.argv.find((a) => a.startsWith('--mutation=')) || '').slice(11);
 if (process.argv.includes('--prouve')) {
