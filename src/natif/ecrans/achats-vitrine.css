@@ -1,0 +1,98 @@
+/* ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   LA VITRINE D'ACHATS (4 déc., chantier A2 — Julien : « Le c est bien »). src/natif/ecrans/AchatsVitrine.jsx.
+   La nuit : le GRIS DE MA JOURNÉE, pas de noir — page #22262B, carte #2E3339, carte-2 #383E45, bordure #474E56, texte #F4F4F5,
+   secondaire #A3A8B0. Aucun vert (il ne dit que l'argent gagné), aucun orange, violet ni bleu vif ; aucun titre en majuscules.
+   Le jour : les jetons du natif (rien de nouveau). Les feuilles (le comptoir des codes) et la barre du bas gardent leur style.
+   L'écran Achats sortait de la passe premium en NOIR (src/natif/premium-ecrans.css §1) : ici, plus précis, il reprend le gris —
+   seulement l'écran (`.vrm-main[data-ecran="achats"]`), jamais la barre d'onglets (sa sœur suivante, règle intouchée).
+   ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+html[data-theme="dark"] .vrm-main[data-ecran="achats"][data-ecran] {
+  --n-fond: #22262B; --n-carte: #2E3339; --n-carte-2: #383E45; --n-bord: #474E56; --n-trait: #474E56;
+  --n-encre: #F4F4F5; --n-texte: #F4F4F5; --n-encre-2: #A3A8B0; --n-encre-3: #A3A8B0;
+  --n-accent: #F4F4F5; --n-plein: #F4F4F5; --n-sur-plein: #22262B; --n-teinte: rgb(244 244 245 / .10);
+  --pr-surface: #2E3339; --pr-filet: 0 0 0 1px #474E56; --pr-ombre: none;
+  --sv-verre: #2E3339; --sv-verre-2: #2E3339; --sv-porcelaine: #2E3339; --sv-porcelaine-2: #2E3339; --sb-porcelaine: #2E3339; --sb-porcelaine-2: #2E3339;
+  background-color: #22262B;
+}
+
+.av {
+  --av-page: var(--n-fond); --av-carte: var(--n-carte); --av-carte-2: var(--n-carte-2); --av-bord: var(--n-bord, var(--n-trait));
+  --av-texte: var(--n-encre); --av-doux: var(--n-encre-2); --av-plein: var(--n-encre); --av-sur-plein: var(--n-carte);
+  display: flex; flex-direction: column; gap: 14px; padding: 0 var(--n-marge, 16px) 24px; box-sizing: border-box; color: var(--av-texte);
+}
+html[data-theme="dark"] .av {
+  --av-page: #22262B; --av-carte: #2E3339; --av-carte-2: #383E45; --av-bord: #474E56; --av-texte: #F4F4F5; --av-doux: #A3A8B0;
+  --av-plein: #F4F4F5; --av-sur-plein: #22262B;
+}
+
+/* 1. le mois */
+.av-mois { margin: -4px 0 0; font-size: 15px; line-height: 1.35; color: var(--av-doux); }
+.av-mois b { color: var(--av-texte); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* 2. les pastilles (et, à l'ordinateur, recherche + tri à droite) */
+.av-barre { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.av-pastilles { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 auto; min-width: 0; }
+.av-pastilles-vide { flex: 1 1 auto; }
+.av .av-pastille {
+  appearance: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid var(--av-bord); background: var(--av-carte); color: var(--av-texte); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer;
+}
+.av .av-pastille b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.av .av-pastille[aria-pressed="true"] { background: var(--av-plein); color: var(--av-sur-plein); border-color: var(--av-plein); }
+.av .av-pastille:focus-visible, .av .av-tuile-btn:focus-visible, .av .av-relais-codes:focus-visible, .av .av-plus:focus-visible, .av .av-tableau:focus-visible,
+.av .av-seul-photo:focus-visible, .av .av-seul-qr:focus-visible { outline: 2px solid var(--av-texte); outline-offset: 2px; }
+
+.av-outils { display: flex; gap: 8px; align-items: center; }
+.av-ordi .av-outils { flex: 0 1 460px; }
+.av-cherche { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--av-carte); border: 1px solid var(--av-bord); color: var(--av-doux); box-sizing: border-box; min-width: 0; }
+.av-cherche input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--av-texte); font: inherit; font-size: 15px; outline: none; }
+.av-cherche:focus-within { border-color: var(--av-texte); }
+.av-tri select { min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--av-bord); background: var(--av-carte); color: var(--av-texte); font: inherit; font-size: 14px; }
+.av-tri select:focus-visible { outline: 2px solid var(--av-texte); outline-offset: 2px; }
+.av-lu-seul { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* 3a. plusieurs colis : une carte par point */
+.av-relais { display: flex; flex-direction: column; gap: 10px; }
+.av-relais-carte { display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 16px; border-radius: 18px; background: var(--av-carte); border: 1px solid var(--av-bord); }
+.av-relais-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.av-relais-texte b { font-size: 16px; font-weight: 700; }
+.av-relais-texte span { font-size: 14px; color: var(--av-doux); }
+.av .av-relais-codes { appearance: none; flex: 0 0 auto; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: var(--av-plein); color: var(--av-sur-plein); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+
+/* 3b. un seul colis : la paire en grand */
+.av-seul { display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: 20px; background: var(--av-carte); border: 1px solid var(--av-bord); }
+.av-ordi .av-seul { flex-direction: row; align-items: stretch; max-width: 820px; }
+.av .av-seul-photo { appearance: none; display: block; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: var(--av-carte-2); cursor: pointer; }
+.av-ordi .av-seul-photo { width: 320px; flex: 0 0 320px; aspect-ratio: 1; }
+.av-seul-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.av-seul-corps { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+.av-seul-titre { margin: 0; display: flex; gap: 12px; justify-content: space-between; font-size: 17px; font-weight: 600; }
+.av-seul-titre b { font-variant-numeric: tabular-nums; }
+.av-seul-point { margin: 0; font-size: 14px; color: var(--av-doux); }
+.av-seul-code { display: flex; align-items: center; gap: 14px; margin-top: 6px; padding: 14px; border-radius: 14px; background: var(--av-carte-2); }
+.av-seul-code-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.av-seul-code-txt span { font-size: 13px; color: var(--av-doux); }
+.av-seul-code-txt b { font-size: 34px; line-height: 1.1; font-weight: 800; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.av-seul-code-txt em { font-style: normal; color: var(--av-doux); }
+.av .av-seul-qr { appearance: none; width: 96px; height: 96px; padding: 6px; border: 0; border-radius: 10px; background: #FFFFFF; cursor: pointer; flex: 0 0 auto; }
+.av-seul-qr img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+/* 4. la grille : 2 colonnes au téléphone, 5 à l'ordinateur */
+.av-grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.av-ordi .av-grille { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+.av-tuile { min-width: 0; }
+.av .av-tuile-btn { appearance: none; display: flex; flex-direction: column; width: 100%; padding: 0; border: 1px solid var(--av-bord); border-radius: 16px; overflow: hidden; background: var(--av-carte); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.av-tuile-photo { position: relative; display: block; aspect-ratio: 1; background: var(--av-carte-2); overflow: hidden; }
+.av-tuile-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.av-tuile-vide { display: block; width: 100%; height: 100%; }
+.av-tuile-code { position: absolute; left: 8px; top: 8px; padding: 4px 8px; border-radius: 8px; background: rgb(34 38 43 / .88); color: #F4F4F5; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.av-tuile-texte { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 12px; min-width: 0; }
+.av-tuile-titre { font-size: 14px; font-weight: 600; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.av-tuile-pied { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.av-tuile-etat { font-size: 13px; color: var(--av-doux); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.av-tuile-prix { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+
+.av-vide { margin: 8px 0; color: var(--av-doux); font-size: 15px; }
+.av .av-plus, .av .av-tableau { appearance: none; align-self: center; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--av-bord); background: var(--av-carte); color: var(--av-texte); font: inherit; font-size: 15px; cursor: pointer; }
+.av .av-tableau { border: 0; background: transparent; color: var(--av-doux); text-decoration: underline; text-underline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) { .av .av-tuile-btn, .av .av-pastille { transition: transform .12s ease; } .av .av-tuile-btn:active, .av .av-pastille:active { transform: scale(.98); } }

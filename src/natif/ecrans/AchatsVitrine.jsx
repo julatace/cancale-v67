@@ -1,0 +1,227 @@
+// ── LA VITRINE D'ACHATS (4 déc., chantier A2 — Julien choisit la maquette « c » : « Le c est bien ») ───────────────────────
+// Un écran qui se lit d'un coup d'œil, au téléphone comme à l'ordinateur :
+//   1. sous le grand titre (posé par la coque) : « Décembre · 252 € pour 9 paires » — le montant du MOIS, la même règle que la
+//      case « Dépensé » d'avant (passée par l'écran : `mois`), « au moins » quand une part n'est pas lue, « — » si rien n'est sûr ;
+//   2. des pastilles de tri « À retirer · En route · À relier » : une pastille n'existe que si son nombre est > 0, et la rangée
+//      entière disparaît quand une seule catégorie a quelque chose (« la barre en haut sert à rien si c'est pour un seul colis ») ;
+//   3. À RETIRER : rien n'est calculé ici. Les points et leurs colis sont ceux de la section « À retirer » (`pointsARetirer` sur
+//      `pickupUnion`, publiés par src/achats/vitrineRetraits.js) ; le comptoir des codes est le même (`Guichet`). Plusieurs
+//      colis ⇒ une carte par point « 2 colis au Relais X · ferme à 19 h » et « Codes » ; UN seul colis ⇒ la paire en grand, son
+//      code en gros et son QR (s'il est fourni — jamais fabriqué) ;
+//   4. les paires en GRILLE (2 colonnes au téléphone, 5 à l'ordinateur) : photo, coin « code 4821 » si elle est à retirer, titre ·
+//      taille, une ligne grise d'état, le prix. Recherche et tri gardés ; « Tableau détaillé » ramène l'écran d'avant.
+// UN SEUL NOMBRE PAR CHOSE : « À retirer » = les colis COMPTÉS des points (`colisDuPoint`), la même règle que la section et le
+// widget ; un achat que Vinted dit « au point relais » sans preuve d'arrivée n'est pas « à retirer » : il reste « En route »
+// (« arrivée à confirmer »), jamais compté deux fois. Code et relais par identité seulement (ceux du colis du point).
+import React from 'react';
+import { tr } from '../../i18n/index.js';
+import { motsVendeur } from '../../profilVendeur.js';
+import { colisDuPoint, trierPoints } from '../../retraitsVue.js';
+import { rangeeRetrait } from '../../contenuColis.js';
+import { Guichet } from '../Guichet.jsx';
+import { lireRetraitsVitrine, abonnerRetraitsVitrine, poserVueAchats } from '../../achats/vitrineRetraits.js';
+import './achats-vitrine.css';
+
+const tv = (k, p) => tr(motsVendeur().nom === 'paire' ? k : k + '.art', p);
+const PAR_PAGE = 24;
+const jourCourt = (jour) => { try { return new Date(jour + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); } catch (_) { return jour; } };
+
+// Les colis à retirer d'UN point, tels que la section les montre : comptés d'abord, puis les « à vérifier » qui gardent un code.
+function colisVitrine(p, aides) {
+  const d = colisDuPoint(p);
+  const vers = (x, compte) => {
+    const rg = rangeeRetrait(x) || {};
+    const c = x.contenu || null;
+    const tx = c && (c.etat === 'relie' || c.etat === 'retour') && c.tx ? String(c.tx) : '';
+    const limite = rg.limite && rg.limite.source === 'lue' && rg.limite.jour ? rg.limite.jour : '';
+    let qr = ''; try { qr = aides && aides.qrSrc ? aides.qrSrc(x) || '' : ''; } catch (_) { qr = ''; }
+    let prix = ''; try { prix = aides && aides.prixDe ? aides.prixDe(x) || '' : ''; } catch (_) { prix = ''; }
+    return { cle: String(x.cle || x.id || ''), x, p, compte, tx, titre: rg.titre || x.titre || '', photo: x.photo || rg.photo || '', code: rg.code || '', qr, prix, limite };
+  };
+  return [...d.comptes.map((x) => vers(x, true)), ...d.verif.map((x) => vers(x, false))];
+}
+
+// L'état d'une ligne d'achat en mots (gris), sans rien deviner.
+function etatLigne(l, cat) {
+  if (cat === 'retirer') return l.limite ? tr('av.etat.avant', { date: jourCourt(l.limite) }) : tr('av.etat.auPoint');
+  if (cat === 'confirmer') return tr('av.etat.aConfirmer');
+  if (cat === 'route') return tr('av.etat.route');
+  if (cat === 'relier') return tr('av.etat.relier');
+  const s = l.statut;
+  if (s === 'arrive') return tr('av.etat.arrive');
+  if (s === 'annule') return tr('av.etat.annule');
+  if (s === 'renvoyer' || s === 'retourne') return tr('av.etat.renvoyer');
+  return tr('av.etat.paye');
+}
+
+function Tuile({ t, Photo, onToucher }) {
+  return (
+    <li className="av-tuile" data-av-tuile={t.cle} data-av-cat={t.cat}>
+      <button type="button" className="av-tuile-btn" onClick={onToucher} aria-label={[t.titre || tr('av.sansTitre'), t.etat, t.prix].filter(Boolean).join(' · ')}>
+        <span className="av-tuile-photo" aria-hidden="true">
+          {t.photo && Photo ? Photo(t.photo) : <span className="av-tuile-vide"/>}
+          {t.code ? <span className="av-tuile-code" data-av-code={t.code}>{tr('av.code', { code: t.code })}</span> : null}
+        </span>
+        <span className="av-tuile-texte" aria-hidden="true">
+          <span className="av-tuile-titre">{[t.titre || tr('av.sansTitre'), t.taille].filter(Boolean).join(' · ')}</span>
+          <span className="av-tuile-pied"><span className="av-tuile-etat">{t.etat}</span>{t.prix ? <b className="av-tuile-prix">{t.prix}</b> : null}</span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+// mois : { libelle, montant (texte) | null, auMoins, n } — n : le nombre de paires du mois (null : pas su).
+// lignes : les lignes d'achat de l'écran (src/ecrans/Comptabilite.jsx, `lignesP`) ; aRelier : Set des n° de transaction « à relier ».
+export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, Icon, ordi = false }) {
+  const [ret, setRet] = React.useState(lireRetraitsVitrine);
+  React.useEffect(() => abonnerRetraitsVitrine(() => setRet(lireRetraitsVitrine())), []);
+  const [filtre, setFiltre] = React.useState('');
+  const [q, setQ] = React.useState('');
+  const [tri, setTri] = React.useState('recent');
+  const [voir, setVoir] = React.useState(PAR_PAGE);
+  const [guichet, setGuichet] = React.useState(null);   // { p, depart }
+
+  const aides = ret && ret.aides;
+  const points = ret && ret.lu ? trierPoints((ret.points || []).filter((p) => { const d = colisDuPoint(p); return d.comptes.length + d.verif.length > 0; })) : null;
+  const aRetirer = points ? points.flatMap((p) => colisVitrine(p, aides)) : [];
+  const nRetirer = points ? aRetirer.filter((c) => c.compte).length : null;
+  const txRetirer = new Set(aRetirer.filter((c) => c.tx).map((c) => c.tx));
+
+  // Les tuiles : chaque achat une fois, dans SA catégorie (à retirer prime, puis en route, puis à relier).
+  const tuiles = React.useMemo(() => {
+    const out = [];
+    const parTx = new Map();
+    for (const c of aRetirer) {
+      const l = c.tx ? (lignes || []).find((x) => String(x.cle) === c.tx) : null;
+      const t = { cle: 'r:' + c.cle, cat: 'retirer', titre: (l && l.titre) || c.titre, taille: l && l.champs ? l.champs.taille : '', photo: (l && l.photo) || c.photo, prix: (l && l.prix) || c.prix,
+        code: c.code, etat: c.compte ? (c.limite ? tr('av.etat.avant', { date: jourCourt(c.limite) }) : tr('av.etat.auPoint')) : tr('av.etat.aVerifier'), num: l ? l.num : '', colis: c, ligne: l, t: l ? l.t : 0 };
+      out.push(t); if (c.tx) parTx.set(c.tx, t);
+    }
+    for (const l of lignes || []) {
+      const tx = String(l.cle);
+      if (txRetirer.has(tx)) continue;
+      const cat = l.statut === 'route' ? 'route' : l.statut === 'retirer' ? 'confirmer' : aRelier && aRelier.has(tx) ? 'relier' : 'autre';
+      out.push({ cle: tx, cat, titre: l.titre, taille: l.champs ? l.champs.taille : '', photo: l.photo, prix: l.prix, code: '', etat: etatLigne(l, cat), num: l.num || '', ligne: l, t: l.t || 0, prixN: l.prixNombre });
+    }
+    return out;
+  }, [aRetirer.map((c) => c.cle + c.code).join(','), lignes, aRelier]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  const nRoute = tuiles.filter((t) => t.cat === 'route' || t.cat === 'confirmer').length;
+  const nRelier = tuiles.filter((t) => t.cat === 'relier').length;
+  const pastilles = [
+    { cle: 'retirer', n: nRetirer || 0, lib: tr('av.p.retirer') },
+    { cle: 'route', n: nRoute, lib: tr('av.p.route') },
+    { cle: 'relier', n: nRelier, lib: tr('av.p.relier') },
+  ].filter((p) => p.n > 0);
+  const avecPastilles = pastilles.length > 1;
+  const filtreEff = avecPastilles && pastilles.some((p) => p.cle === filtre) ? filtre : '';
+
+  const mots = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const ordre = { retirer: 0, route: 1, confirmer: 1, relier: 2, autre: 3 };
+  const garder = (t) => (!filtreEff || (filtreEff === 'route' ? (t.cat === 'route' || t.cat === 'confirmer') : t.cat === filtreEff))
+    && (!mots.length || mots.every((m) => [t.titre, t.taille, t.num ? 'n°' + t.num : '', t.code].join(' ').toLowerCase().includes(m)));
+  const liste = tuiles.filter(garder).sort((a, b) => {
+    if (tri === 'prix-haut') return (b.prixN ?? -1) - (a.prixN ?? -1);
+    if (tri === 'prix-bas') return (a.prixN ?? Infinity) - (b.prixN ?? Infinity);
+    return (ordre[a.cat] - ordre[b.cat]) || ((b.t || 0) - (a.t || 0));
+  });
+  const montres = liste.slice(0, voir);
+
+  const ouvrirGuichet = (c) => setGuichet({ p: c.p, depart: c.cle });
+  const toucher = (t) => () => { if (t.colis) ouvrirGuichet(t.colis); else if (t.ligne && onOuvrir) onOuvrir(t.ligne); };
+
+  // UN seul colis compté à retirer (et aucun autre montré) : la paire en grand.
+  const seul = nRetirer === 1 && aRetirer.length === 1 ? tuiles.find((t) => t.cat === 'retirer') : null;
+  const ouverture = (p) => { try { const o = aides && aides.ouvertureDe ? aides.ouvertureDe(p) : null; return o && o.phrase ? o.phrase : ''; } catch (_) { return ''; } };
+  const nomPoint = (p) => p.nom || tr('av.pointRelais');
+
+  const feuilleGuichet = guichet && aides ? (() => { const d = colisDuPoint(guichet.p); const nomT = ((guichet.p.transporteurs || [])[0] && aides.nomTransporteur) ? aides.nomTransporteur(guichet.p.transporteurs[0]) : '';
+    return <Guichet point={guichet.p} colis={[...d.comptes, ...d.verif]} depart={guichet.depart} aides={aides} Photo={ret.Photo || Photo} Icon={Icon} Logo={ret.Logo}
+      nomPoint={guichet.p.nom || nomT || tr('retraits.p.pointRelais')} onFermer={() => setGuichet(null)}/>; })() : null;
+
+  return (
+    <section className={'av' + (ordi ? ' av-ordi' : '')} data-av="" data-av-retirer={nRetirer == null ? '' : String(nRetirer)} data-av-route={String(nRoute)} data-av-relier={String(nRelier)} data-av-seul={seul ? '1' : '0'}>
+      <p className="av-mois" data-av-mois={mois && mois.montant != null ? 'lu' : 'pas-su'}>
+        <span>{mois ? mois.libelle : ''}</span>
+        {mois && mois.montant != null ? <> · <b data-av-montant="">{mois.auMoins ? tr('av.auMoins', { montant: mois.montant }) : mois.montant}</b>{mois.n != null ? ' ' + tv('av.pour', { n: mois.n }) : ''}</> : <> · —</>}
+      </p>
+
+      <div className="av-barre">
+        {avecPastilles ? (
+          <div className="av-pastilles" role="group" aria-label={tr('av.trier')} data-av-pastilles={String(pastilles.length)}>
+            {pastilles.map((p) => (
+              <button key={p.cle} type="button" className="av-pastille" aria-pressed={filtreEff === p.cle ? 'true' : 'false'} data-av-pastille={p.cle} data-av-n={String(p.n)}
+                onClick={() => { setFiltre((f) => (f === p.cle ? '' : p.cle)); setVoir(PAR_PAGE); }}>
+                <span>{p.lib}</span><b>{p.n}</b>
+              </button>
+            ))}
+          </div>
+        ) : <span className="av-pastilles-vide" data-av-pastilles="0"/>}
+        {ordi ? <Outils q={q} setQ={setQ} tri={tri} setTri={setTri} Icon={Icon}/> : null}
+      </div>
+
+      {seul ? (
+        <div className="av-seul" data-av-seul-colis={seul.colis.cle}>
+          <button type="button" className="av-seul-photo" onClick={toucher(seul)} aria-label={tr('av.voirCode')}>
+            {seul.photo && Photo ? Photo(seul.photo) : <span className="av-tuile-vide"/>}
+          </button>
+          <div className="av-seul-corps">
+            <p className="av-seul-titre"><span>{[seul.titre || tr('av.sansTitre'), seul.taille].filter(Boolean).join(' · ')}</span>{seul.prix ? <b>{seul.prix}</b> : null}</p>
+            <p className="av-seul-point">{[nomPoint(seul.colis.p), ouverture(seul.colis.p)].filter(Boolean).join(' · ')}</p>
+            <div className="av-seul-code" data-av-seul-code={seul.code || ''}>
+              <div className="av-seul-code-txt">
+                <span>{tr('av.codeRetrait')}</span>
+                {seul.code ? <b data-av-code-grand="">{seul.code}</b> : <em>{tr('av.codePasLu')}</em>}
+              </div>
+              {seul.colis.qr ? <button type="button" className="av-seul-qr" onClick={toucher(seul)} aria-label={tr('av.qrEnGrand')}><img src={seul.colis.qr} alt=""/></button> : null}
+            </div>
+          </div>
+        </div>
+      ) : points && aRetirer.length ? (
+        <div className="av-relais" data-av-relais={String(points.length)}>
+          {points.map((p) => { const cs = colisVitrine(p, aides); const n = cs.filter((c) => c.compte).length || cs.length;
+            return (
+              <div key={p.cle || p.numero || nomPoint(p)} className="av-relais-carte" data-av-point={p.cle || ''} data-av-point-n={String(n)}>
+                <div className="av-relais-texte">
+                  <b>{tr('av.relais.n', { n, point: nomPoint(p) })}</b>
+                  {ouverture(p) ? <span>{ouverture(p)}</span> : null}
+                </div>
+                <button type="button" className="av-relais-codes" data-av-codes={p.cle || ''} onClick={() => setGuichet({ p, depart: (cs[0] && cs[0].cle) || '' })}>{tr('av.codes')}</button>
+              </div>
+            ); })}
+        </div>
+      ) : null}
+
+      {!ordi ? <Outils q={q} setQ={setQ} tri={tri} setTri={setTri} Icon={Icon}/> : null}
+
+      {montres.length ? (
+        <ul className="av-grille" data-av-grille={String(liste.length)}>
+          {montres.map((t) => <Tuile key={t.cle} t={t} Photo={Photo} onToucher={toucher(t)}/>)}
+        </ul>
+      ) : <p className="av-vide" data-av-vide="">{mots.length || filtreEff ? tr('av.rienIci') : tr('av.aucunAchat')}</p>}
+      {liste.length > voir ? <button type="button" className="av-plus" data-av-plus="" onClick={() => setVoir((v) => v + PAR_PAGE)}>{tr('av.voirPlus', { n: Math.min(PAR_PAGE, liste.length - voir) })}</button> : null}
+      <button type="button" className="av-tableau" data-av-tableau="" onClick={() => poserVueAchats('tableau')}>{tr('av.tableau')}</button>
+      {feuilleGuichet}
+    </section>
+  );
+}
+
+function Outils({ q, setQ, tri, setTri, Icon }) {
+  return (
+    <div className="av-outils">
+      <label className="av-cherche">
+        {Icon ? <Icon name="search" size={18}/> : null}
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('av.chercher')} aria-label={tr('av.chercher')} autoComplete="off" data-av-cherche=""/>
+      </label>
+      <label className="av-tri">
+        <span className="av-lu-seul">{tr('av.trierPar')}</span>
+        <select value={tri} onChange={(e) => setTri(e.target.value)} data-av-tri="">
+          <option value="recent">{tr('av.tri.recent')}</option>
+          <option value="prix-haut">{tr('av.tri.prixHaut')}</option>
+          <option value="prix-bas">{tr('av.tri.prixBas')}</option>
+        </select>
+      </label>
+    </div>
+  );
+}
