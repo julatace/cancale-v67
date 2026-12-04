@@ -205,7 +205,7 @@ const vente = (to, article, prix = '60,00') => ({ from: "\"L'équipe Vinted\" <n
   const ann = (id, title, o = {}) => ({ id, title, is_closed: false, is_hidden: false, is_draft: false, ...o });
   const PID = '72987282';
   const vcVente = (to, pid = PID, marque = 'NIKE', titre = 'Air Max 90') => ({ messageId: `<vc-${pid}-${Math.random()}@audit>`, from: 'Vestiaire Collective <no-reply@vestiairecollective.com>', to,
-    subject: `Votre article vient d'être vendu (#${pid})`, text: '', source: 'gmail-v2', sourceDate: iso(MAINT),
+    subject: `Votre article vient d'être vendu (#${pid})`, text: '', source: 'gmail-v2', authentification: 'mx.google.com; dkim=pass header.i=@vestiairecollective.com; dmarc=pass header.from=vestiairecollective.com', sourceDate: iso(MAINT),
     html: `<p>Félicitations, votre article a été vendu le ${new Date(MAINT).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}.</p><table><tr><td><div>Réf&nbsp;: ${pid}</div><div><b>${marque}</b></div><div>${titre}</div><div>Votre prix de vente&nbsp;: 150,00&nbsp;€</div><div>Vous gagnez&nbsp;: 139,50&nbsp;€</div></td></tr></table>`, attachments: [] });
 
   // ══ E8. La copie serveur = les blocs de l'app ═════════════════════════════════
