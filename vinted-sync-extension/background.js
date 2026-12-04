@@ -46339,15 +46339,24 @@ async function noterLbcOffreFaite(cle, etat) {
   m[cle] = { etat, at: Date.now() };
   try { await chrome.storage.local.set({ [LBC_OFFRES_FAITES]: m }); } catch (_) {}
 }
-// L'article de l'annonce est-il vendu ailleurs ? La liste « à retirer de Leboncoin » que l'APP calcule et publie (§11) :
-// true (vendu ailleurs) · false (pas dans la liste fraîche) · null (pas su : lecture ratée, liste absente ou trop vieille).
+// L'article de l'annonce est-il vendu ailleurs ? Les listes que l'APP calcule et publie (§11) :
+// true (vendu ailleurs) · false (dans aucune liste fraîche et complète) · null (pas su : lecture ratée, liste absente,
+// trop vieille ou incomplète ⇒ l'acceptation ne part pas).
+// 5.529 : d'abord la liste MULTI-SITES (`vrm_retirer_partout` : ventes Vinted, eBay, Vestiaire, sans plafond de lignes) ;
+//    `lbc_a_retirer` (Vinted seulement, 30 lignes) ne suffisait pas : une paire vendue sur eBay ou Vestiaire, ou au-delà de
+//    la 30e, était dite « pas vendue ailleurs ». Une liste incomplète (un site pas relu, une annonce Leboncoin « à
+//    confirmer », un N° ambigu) ⇒ « pas su ».
 async function lbcVendueAilleurs(annonce) {
+  let m = null; try { m = await lireMain([RP_LISTE_CLE]); } catch (_) { m = null; }
+  const rp = m ? m[RP_LISTE_CLE] : null;
+  if (rp && Array.isArray(rp.items) && rp.items.some((e) => e && e.site === 'leboncoin' && String(e.id) === String(annonce))) return true;
+  const rpSur = !rpListeDit(rp, Date.now()) && rp.complet === true;
   const rows = await sbGet('app_data?id=eq.lbc_a_retirer&select=at:data->>at,liste:data->liste');
-  if (!Array.isArray(rows)) return null;
-  const d = rows[0];
+  const d = Array.isArray(rows) ? rows[0] : null;
+  if (d && Array.isArray(d.liste) && d.liste.some((r) => r && String(r.lbcId || '') === String(annonce))) return true;
   const at = d ? Date.parse(String(d.at || '')) : NaN;
-  if (!d || !Number.isFinite(at) || Date.now() - at > LBC_A_RETIRER_FRAIS_MS || !Array.isArray(d.liste)) return null;
-  return d.liste.some((r) => r && String(r.lbcId || '') === String(annonce));
+  if (!rpSur || !d || !Number.isFinite(at) || Date.now() - at > LBC_A_RETIRER_FRAIS_MS || !Array.isArray(d.liste)) return null;
+  return false;
 }
 const RAISON_OFFRE_LBC = {
   'offre-absente': "cette offre n'est plus dans la conversation sur Leboncoin — rien n'est parti",
@@ -46412,7 +46421,7 @@ async function repondreOffreLbc(msg) {
       if (!annonce) return { accepte: false, code: 'annonce-inconnue', raison: "VRM ne sait pas quelle annonce Leboncoin est dans cette conversation — rien n'est parti : accepte sur Leboncoin si tu es sûr" };
       const va = await lbcVendueAilleurs(annonce);
       if (va === true) return { accepte: false, code: 'vendue-ailleurs', raison: "cet article est déjà vendu sur un autre site — rien n'est parti : n'accepte pas l'offre" };
-      if (va === null) return { accepte: false, code: 'garde-pas-su', raison: "VRM ne sait pas si cet article est vendu ailleurs (liste pas relue depuis 24 h) — ouvre VRM pour qu'il la recalcule, rien n'est parti" };
+      if (va === null) return { accepte: false, code: 'garde-pas-su', raison: "VRM ne sait pas si cet article est vendu ailleurs (liste pas relue, ou un de tes sites pas relu) — ouvre VRM pour qu'il la recalcule (et « Mes annonces » sur chaque site si une lecture est ancienne), rien n'est parti" };
       // La garde du prix, à la main : sous SON plancher (ou une chute suspecte) ⇒ SA confirmation du chiffre exact.
       let actuelC = null;
       try { const li = await sbGet(`app_data?id=eq.lbc_listings&select=p:data->items->"${annonce}"->price`); const p = li && li[0] ? Number(Array.isArray(li[0].p) ? li[0].p[0] : li[0].p) : NaN; actuelC = Number.isFinite(p) && p > 0 ? Math.round(p * 100) : null; } catch (_) { actuelC = null; }
