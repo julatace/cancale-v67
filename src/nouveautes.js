@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (4 déc., lot correctifs-gardes-ext, ext. 5.529) docs/passation/2026-12-04-gardes-ext-5529.md : une offre n'est plus acceptée
+  // sur une paire vendue ailleurs (Leboncoin, Agent VRM) ; le prix mini Vestiaire tient ; un geste pas parti rend sa place.
+  { id: 'gardes-ext-5529', date: '2026-12-04', titre: 'Offres : jamais une paire vendue deux fois', titreArt: 'Offres : jamais un article vendu deux fois', phrase: 'Vendue ailleurs : l’offre attend ton choix. Extension 5.529.', tab: 'trancher', pour: 'tous', mode: 'tous' },
   // (4 déc., lot audit-premium v2) src/natif/premium-ecrans.css : Ventes, Achats, Argent, Messages et la fiche N° dans le style
   // approuvé pour Aujourd'hui — page noire la nuit, grandes cartes cerclées, rangées en pilules, gros chiffres. Rien d'autre ne change.
   { id: 'premium-ecrans', date: '2026-12-04', titre: 'Ventes, Achats, Argent : plus soignés', phrase: 'Grandes cartes, rangées en pilules, chiffres plus lisibles.', tab: 'ventes', pour: 'tous', mode: 'tous' },
