@@ -60,7 +60,7 @@ function sonde() {
     const [ecran, w] = vue.split('-'); const W = Number(w);
     let o;
     try {
-      o = await ouvrir(nav, { W, sombre: true, b: base(), url: /ventes|enroute/.test(ecran) ? '/?tab=ventes' : '/?tab=journee', dsf: DSF });
+      o = await ouvrir(nav, { W, sombre: true, b: base(), url: /ventes|enroute/.test(ecran) ? '/?tab=ventes' : ecran === 'messages' ? '/?tab=messages' : ecran === 'argent' ? '/?tab=compta' : '/?tab=journee', dsf: DSF });
       if (piste !== 'main') { await o.pg.evaluate((p) => { localStorage.setItem('vrm_piste_banc', p); }, piste); await o.pg.reload({ waitUntil: 'domcontentloaded' }); }
       await pret(o.pg);
       if (ecran === 'fiche') {
@@ -68,6 +68,10 @@ function sonde() {
         await o.pg.waitForSelector('[data-fiche-paire]', { timeout: 8000 }).catch(() => {});
         for (let i = 0; i < 40; i++) { const l = await o.pg.evaluate(() => (document.querySelector('[data-fiche-paire]') || { getAttribute: () => '0' }).getAttribute('data-fiche-lecture-en-cours')); if (l === '0') break; await o.pg.waitForTimeout(250); }
         await o.pg.waitForTimeout(1200);
+      }
+      if (ecran === 'messages' && W > 600) {
+        await o.pg.evaluate(() => { const b = document.querySelectorAll('.vg-fil')[1] || document.querySelector('.vg-fil'); if (b) b.click(); });
+        await o.pg.waitForTimeout(1500);
       }
       if (ecran === 'enroute') {
         await o.pg.evaluate(() => { const b = [...document.querySelectorAll('.vrm-main button, .vrm-main [role="tab"]')].find((x) => /^En route/.test((x.innerText || '').trim())); if (b) b.click(); });

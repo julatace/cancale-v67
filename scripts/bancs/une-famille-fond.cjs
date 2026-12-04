@@ -11,6 +11,8 @@ require('./_porte-banc.cjs');
 //    F1  aucun fond de page/panneau n'est NOIR (luminance d'un noir : chaque canal ≤ 20) — la famille est le gris ;
 //    F2  le fond de l'écran (.vrm-main, sinon la coque) est LE MÊME sur tous les écrans (celui d'Aujourd'hui) ;
 //    F3  aucune grande surface « presque noire » (#0E0E10, #16181B : canaux ≤ 26) posée sur le gris.
+//  Messages à l'ordinateur (Julien : « les cases sont mal séparées et fondues avec le fond ») :
+//    M1  la liste et la conversation sont deux cartes d'un fond DIFFÉRENT de la page ; M2 la conversation ouverte est cerclée.
 //  `ECRANS=ventes,messages` `LARGEURS=390` pour un sous-ensemble ; `BANC_DIST=…` un autre build ; `SHOTS=…` les captures.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -64,6 +66,20 @@ function lire() {
         console.log(`— ${tab} · ${W} (écran « ${m.ecranNom} », fond ${m.ecran})`);
         dit(noirs.length === 0, `F1 ${tab}@${W} : aucun fond noir`, noirs.slice(0, 5));
         dit(presque.length === 0, `F3 ${tab}@${W} : aucune grande surface presque noire`, presque.slice(0, 5));
+        if (tab === 'messages' && W > 600) {
+          const r = await o.pg.evaluate(async () => {
+            const b = document.querySelector('.vg-fil'); if (b) b.click(); await new Promise((ok) => setTimeout(ok, 1500));
+            const f = (e) => (e ? getComputedStyle(e).backgroundColor : '');
+            const page = f(document.querySelector('.vrm-main'));
+            const cols = ['.vrm-inbox-column', '.vrm-chat-column'].map((q) => f(document.querySelector(q)));
+            const cur = document.querySelector('.vg-fil.is-current'); const sh = cur ? getComputedStyle(cur).boxShadow : '';
+            const anneau = /inset/.test(sh) && /(1\.5|2)px/.test(sh) && !/rgba?\(0, 0, 0/.test(sh.split(')')[0]);
+            return { page, cols, anneau, sh: sh.slice(0, 80) };
+          });
+          dit(r.cols.every((c) => c && c !== r.page && !/rgba\(0, 0, 0, 0\)/.test(c)), 'M1 messages : liste et conversation = deux cartes détachées du fond', r);
+          dit(r.anneau, 'M2 messages : la conversation ouverte est cerclée', r.sh);
+          await o.pg.screenshot({ path: path.join(SHOTS, `messages-ouvert-${W}.png`) });
+        }
         if (m.ecran) { if (!fonds.has(m.ecran)) fonds.set(m.ecran, []); fonds.get(m.ecran).push(tab); }
       } catch (e) { dit(false, `${tab}@${W} rendu`, String(e && e.message || e)); }
       finally { if (o) await o.ctx.close().catch(() => {}); }
