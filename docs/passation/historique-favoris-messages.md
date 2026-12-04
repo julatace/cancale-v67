@@ -2488,4 +2488,9 @@ AVANT l'offre (pas de conversation ni de transaction avant le premier message). 
 n'annonce PAS l'offre (`annonceOffreFavori`) peut partir ; aucune ⇒ rien ne part, raison `offre_annonce_demande`
 (« ajoute dans Favoris → Réglages une version qui ne parle pas de l'offre »). Dans une CONVERSATION, l'ordre reste offre
 puis message, et toutes ses versions peuvent partir. ⚠️ Les textes par défaut (`src/favorisDefauts.js`) annoncent l'offre :
-sur la page de la demande, ils ne partent plus. audit-favoris-demande A6, A9.
+sur la page de la demande, ils ne partiraient plus — d'où le repli ci-dessous. audit-favoris-demande A6.
+
+**Puis (coordination, 4 déc. : « Julien ne doit rien avoir à régler »)** : aucune version sans offre (ses textes, ou ses
+textes par défaut rangés) ⇒ une version par défaut SANS offre (`defautsFavorisSansOffre`, src/favorisDefauts.js, tirée de la
+graine de son compte VRM, 5 langues, relue par `ANNONCE_OFFRE` = `annonceOffreFavori`) part, puis l'offre ; dit une fois au
+journal. `offre_annonce_demande` ne reste que si même ce repli est impossible. audit-favoris-demande A9, A10.
