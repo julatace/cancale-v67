@@ -113,7 +113,7 @@ export async function relireServeur(e, comptes, memo = new Map()) {
 // Leboncoin · Vestiaire : la conversation rangée par la veille, du MÊME compte, au MÊME instant ; sinon rien.
 const NOM_SITE = { leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective' };
 async function relireSite(e) {
-  const rows = await lire(`app_data?id=eq.veille_sites&select=v:data->c->${cleVeilleSite(e.site, e.conv)}`);
+  const rows = await lire(`app_data?id=eq.veille_sites&select=v:data->c->"${cleVeilleSite(e.site, e.conv)}"`);
   if (rows === null) return null;
   const v = rows[0] && rows[0].v;
   if (!v || typeof v !== 'object' || str(v.site) !== e.site || str(v.compte) !== e.c || str(v.conv) !== e.conv || Number(v.at) !== e.at) return { rien: 'conversation' };

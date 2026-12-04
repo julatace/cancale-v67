@@ -40,7 +40,7 @@ const MUTATIONS = {
   plusieurs: ['const plusieurs = comptes.length > 1;', 'const plusieurs = false;'],
   sitepreuve: ["if (!v || typeof v !== 'object' || str(v.site) !== e.site || str(v.compte) !== e.c || str(v.conv) !== e.conv || Number(v.at) !== e.at) return { rien: 'conversation' };", "if (!v || typeof v !== 'object') return { rien: 'conversation' };"],
   sitecle: ['if (e.site) return `msg-srv-${e.site}-${e.conv}-${e.at}`;', ''],
-  sitelecture: ["async function relireSite(e) {\n  const rows = await lire(`app_data?id=eq.veille_sites&select=v:data->c->${cleVeilleSite(e.site, e.conv)}`);\n  if (rows === null) return null;", "async function relireSite(e) {\n  const rows = await lire(`app_data?id=eq.veille_sites&select=v:data->c->${cleVeilleSite(e.site, e.conv)}`);\n  if (rows === null) return { rien: 'x' };"],
+  sitelecture: ["async function relireSite(e) {\n  const rows = await lire(`app_data?id=eq.veille_sites&select=v:data->c->\"${cleVeilleSite(e.site, e.conv)}\"`);\n  if (rows === null) return null;", "async function relireSite(e) {\n  const rows = await lire(`app_data?id=eq.veille_sites&select=v:data->c->\"${cleVeilleSite(e.site, e.conv)}\"`);\n  if (rows === null) return { rien: 'x' };"],
 };
 if (args.includes('--prouve')) {
   let rates = 0;
