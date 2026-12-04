@@ -2548,12 +2548,17 @@ let _diagRecents = Promise.resolve();
 // `ext_appareil_{id}` (`diag`). Des compteurs seulement : aucun n°, aucun texte.
 const DIAG_NAV = 'vrmDiagNav';
 const RE_DIAG_NAV = /^(?:suivi_|lecture_|versement_|import_|lectures_)/;   // 5.478 : tous les `versement_*` (refus, sans page, priorités)
+// 5.523 (coordination, 4 déc. : « le diag `favori_demande_frappe_…` n'est PAS remonté, on ne peut pas savoir lequel manque ») :
+//    les compteurs des FAVORIS et des gestes de page qui les servent, comptés aussi par navigateur et publiés dans
+//    `ext_appareil_{id}.diag`. Des NOMS DE CODE seulement (aucun n°, aucun pseudo, aucun texte — `cleDiagFavori` le garantit).
+const RE_DIAG_FAV = /^(?:favori_|interface_(?:favori|messageDemande|message_|offre_|trouverConv|lireConversation|lireArticle))/;
+function cleDiagNav(cle) { const k = String(cle || ''); return RE_DIAG_NAV.test(k) || (RE_DIAG_FAV.test(k) && /^[a-zA-Z0-9_-]{1,60}$/.test(k) && !/\d{4,}/.test(k)); }
 function diagNavAjoute(etat, cle, jour) {
   const e = etat && typeof etat === 'object' ? etat : {};
   let auj = e.auj && e.auj.jour === jour ? e.auj : null, hier = e.hier || null;
   if (!auj) { hier = e.auj && e.auj.jour ? e.auj : hier; auj = { jour, n: {} }; }
   const n = Object.assign({}, auj.n);
-  if (Object.keys(n).length < 80 || n[cle]) n[cle] = (n[cle] || 0) + 1;
+  if (Object.keys(n).length < 160 || n[cle]) n[cle] = (n[cle] || 0) + 1;   // 5.523 : 160 (les favoris s'y ajoutent)
   return { auj: { jour, n }, hier };
 }
 async function noterDiag(cle) {
@@ -2562,7 +2567,7 @@ async function noterDiag(cle) {
     l = Array.isArray(l) ? l : [];
     l.push({ k: String(cle).slice(0, 60), at: Date.now() });
     try { await chrome.storage.local.set({ vrmDiagRecents: l.slice(-30) }); } catch (_) {}
-    if (RE_DIAG_NAV.test(String(cle))) {
+    if (RE_DIAG_NAV.test(String(cle)) || cleDiagNav(cle)) {
       try {
         const g = (await chrome.storage.local.get(DIAG_NAV))[DIAG_NAV];
         await chrome.storage.local.set({ [DIAG_NAV]: diagNavAjoute(g, String(cle).slice(0, 60), new Date().toISOString().slice(0, 10)) });
@@ -42207,7 +42212,7 @@ ${lettre[1]}`;
   var SAUTS_SUSPECTS = Object.freeze(["fil_non_relu", "historique_non_verifie"]);
   var RAISONS_SAUT = Object.freeze(["acheteur_a_repondu", "favori_trop_ancien", "annonce_indisponible", "article_vendu", "conversation_deja_contactee", "conversation_existante", "offre_sous_plancher", "conversation_refusee"]);
   var MOTS_SAUT = Object.freeze({ favori_trop_ancien: "pas trouvés dans tes notifications", annonce_indisponible: "vendus ou indisponibles", conversation_deja_contactee: "déjà en conversation", offre_sous_plancher: "offre sous le prix mini", conversation_refusee: "conversation refusée par Vinted", acheteur_a_repondu: "l’acheteur a répondu", fil_non_relu: "conversation pas relue chez Vinted", historique_non_verifie: "conversation pas vérifiée", autre: "autres" });
-  var MOTS_REFUS = Object.freeze({ notification_pas_trouvee: "notification en recherche (VRM réessaie seul)", element_introuvable: "bouton ou champ introuvable sur la page de Vinted", identite_non_confirmee: "article ou destinataire pas confirmé", destinataire_different: "autre personne dans la conversation", article_different: "autre article dans la conversation", variable_manquante: "variable du message inconnue pour cet article", historique_non_verifie: "conversation pas vérifiée", fil_non_relu: "conversation pas relue chez Vinted", offre_prix_inconnu: "prix introuvable", texte_interdit: "texte contenant un lien, un e-mail, un téléphone ou un paiement hors Vinted", texte_refuse: "texte refusé par Vinted", vinted_robot: "vérification anti-robot de Vinted", pause_vinted: "Vinted demande de ralentir", vinted_frein: "Vinted demande de ralentir", offre_refusee: "offre refusée par Vinted", autre: "autre refus" });
+  var MOTS_REFUS = Object.freeze({ notification_pas_trouvee: "notification en recherche (VRM réessaie seul)", element_introuvable: "conversation pas montrée par Vinted : relance « Envoyer »", identite_non_confirmee: "article ou destinataire pas confirmé", destinataire_different: "autre personne dans la conversation", article_different: "autre article dans la conversation", variable_manquante: "variable du message inconnue pour cet article", historique_non_verifie: "conversation pas vérifiée", fil_non_relu: "conversation pas relue chez Vinted", offre_prix_inconnu: "prix introuvable", texte_interdit: "texte contenant un lien, un e-mail, un téléphone ou un paiement hors Vinted", texte_refuse: "texte refusé par Vinted", vinted_robot: "vérification anti-robot de Vinted", pause_vinted: "Vinted demande de ralentir", vinted_frein: "Vinted demande de ralentir", offre_refusee: "offre refusée par Vinted", autre: "autre refus" });
   function phraseBilanFavoris(b, mot) {
     if (!b) return "";
     const m = (c, f) => typeof mot === "function" && mot(c, f) || (f === "saut" ? MOTS_SAUT : MOTS_REFUS)[c] || c;
