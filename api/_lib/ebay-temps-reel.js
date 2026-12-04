@@ -1,0 +1,319 @@
+// api/_lib/ebay-temps-reel.js
+// ════════════════════════════════════════════════════════════════════════════
+//  eBAY EN DIRECT : LES NOTIFICATIONS D'eBAY (4 déc. 2026, lot ebay-temps-reel)
+// ════════════════════════════════════════════════════════════════════════════
+// Julien veut gérer tout eBay dans VRM. Jusqu'ici une vente, une offre ou une question n'arrivait qu'à la
+// veille de chaque heure (`ebay-veille.js`) : jusqu'à une heure de retard. Ici, c'est eBay qui PRÉVIENT.
+//
+// LE CHOIX : les « Platform Notifications » de l'API Trading (SetNotificationPreferences), et pas la
+// Notification API REST. Pourquoi : s'abonner, pour un vendeur, à la Notification API exige le droit
+// `commerce.notification.subscription`, qui n'est PAS dans les droits accordés (`SCOPES`, api/_lib/ebay.js) —
+// il faudrait que chaque vendeur reconsente ; et ses sujets « vendeur » ne couvrent ni l'offre ni la
+// question. Trading accepte le jeton OAuth déjà accordé (en-tête X-EBAY-API-IAF-TOKEN) et couvre :
+//   · FixedPriceTransaction, AuctionCheckoutComplete ⇒ « Vendu ! »   (charge : GetItemTransactionsResponse)
+//   · BestOffer                                     ⇒ une offre     (charge : GetBestOffersResponse)
+//   · AskSellerQuestion                             ⇒ une question  (charge : GetMemberMessagesResponse)
+//
+// LA SIGNATURE (doc « Platform Notifications », « Validating notification signatures ») : l'en-tête SOAP
+// porte `<ebl:NotificationSignature>` = Base64( MD5( Timestamp + DevID + AppID + CertID ) ), où Timestamp est
+// la balise `<Timestamp>` du CORPS. DevID/AppID/CertID sont les clés de l'application VRM (variables Vercel
+// EBAY_DEV_ID, EBAY_APP_ID, EBAY_CERT_ID — jamais dans le navigateur). On exige aussi que l'horodatage soit à
+// moins de 10 min de l'heure du serveur (doc : « no more than 10 minutes »), sinon une notification captée
+// pourrait être rejouée sans fin. Signature absente, illisible, fausse ou périmée ⇒ 412, RIEN n'est lu ni écrit.
+// Clés absentes sur Vercel ⇒ 503 (eBay renvoie ; on ne peut rien prouver, on ne range rien).
+//
+// À QUI ? (§5 « C'est l'adresse de RÉCEPTION qui décide » — ici, le DESTINATAIRE dit par eBay, signé) :
+//   · eBay dit `<RecipientUserID>` (le pseudo) et, en tête, `<EIASToken>` (l'identifiant stable) ;
+//   · la TABLE DE ROUTAGE `ebay_direct_routes` vit chez le propriétaire NEUTRE (aucun vendeur ne la lit), écrite
+//     par le SERVEUR au clic « Activer » : `k:{clé du compte}` et `u:{pseudo en minuscules}` ⇒ {owner, cle} ;
+//     la clé vient de `identiteEbay` (eBay le dit, avec SON jeton), jamais d'un champ du navigateur ;
+//   · l'EIASToken d'abord (clé dérivée `cleCompteDe`), le pseudo seulement si eBay n'en donne pas ;
+//   · puis le REGISTRE de ce vendeur (`ebay_comptes`) doit porter ce compte, actif : déconnecté depuis ⇒ ignoré ;
+//   · personne ⇒ 200 « inconnu » (ce n'est pas à nous : eBay ne doit pas renvoyer sans fin), rien d'écrit.
+//
+// LA RÉPONSE (la logique des e-mails, §5) : 200 seulement quand l'écriture a ABOUTI ; une lecture ou une écriture
+// ratée ⇒ 503 et eBay renvoie. L'écriture : la ligne `ebay_direct` du vendeur (comparer-et-échanger) — le mémo
+// `vus` et les 30 derniers événements. Une notification déjà vue (eBay renvoie, ou la vente arrive deux fois :
+// FixedPriceTransaction puis AuctionCheckoutComplete) ⇒ 200 « doublon », rien ne sonne.
+//
+// LA NOTIFICATION AU TÉLÉPHONE, UNE FOIS :
+//   · la vente : le tag `vendu-ebay-{n° de commande}` réservé dans `push_dedup` — le MÊME que « Vendu ! » du
+//     passage de 15 min (`ventes-sites-notif.js`) : l'un des deux se tait ;
+//   · l'offre, la question : la clé `ebay-offre-{id}` / `ebay-msg-{id}` de la veille (`notifVeille`), et la clé
+//     `o:{id}` / `m:{id}` posée « vue » dans le mémo de la veille (`ebay_veille{suffixe}`) : l'heure d'après se tait.
+// Jamais le pseudo de l'acheteur dans une notification. Rien n'est envoyé à eBay ici (aucune réponse, §3).
+//
+// LA VEILLE DE CHAQUE HEURE RESTE (filet) : une notification perdue chez eBay sonne au plus tard l'heure d'après.
+//
+// ⚠️ NON MESURÉ : aucune notification réelle n'a encore été reçue. Formes et noms de balises : documentation
+// officielle (developer.ebay.com/devzone/guides/features-guide/default.html#development/Notifications.html,
+// …/xml/docs/reference/ebay/SetNotificationPreferences.html, GetItemTransactions, GetBestOffers,
+// GetMemberMessages). Le n° de commande : `ContainingOrder.OrderID` (niveau 1149 : le format « 12-34567-89012 »
+// de l'API REST), sinon `ExtendedOrderID`, sinon `{ItemID}-{TransactionID}` (l'ancien format).
+// ════════════════════════════════════════════════════════════════════════════
+import crypto from 'crypto';
+
+export const LIGNE_DIRECT = 'ebay_direct';
+export const LIGNE_ROUTES = 'ebay_direct_routes';
+export const NEUTRE = '00000000-0000-0000-0000-000000000000';
+export const FENETRE_MS = 10 * 60 * 1000;
+export const DERNIERS_MAX = 30;
+export const VUS_MAX = 2000;
+// Les événements auxquels VRM s'abonne, et ce qu'ils deviennent.
+export const EVENEMENTS = Object.freeze({ FixedPriceTransaction: 'vente', AuctionCheckoutComplete: 'vente', BestOffer: 'offre', AskSellerQuestion: 'message' });
+const CLE_COMPTE = /^[0-9a-f]{16}$/;
+const ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+// ── LIRE LE XML (sans dépendance : quelques balises connues, préfixes d'espace de noms tolérés) ──────────
+const dexml = (s) => String(s == null ? '' : s).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+  .replace(/&lt;|&gt;|&quot;|&apos;|&#39;|&amp;/g, (m) => ({ '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'", '&#39;': "'", '&amp;': '&' })[m]);
+const re = (t) => new RegExp(`<(?:[A-Za-z0-9_]+:)?${t}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:[A-Za-z0-9_]+:)?${t}>`);
+export const balise = (xml, t) => { const m = re(t).exec(String(xml || '')); return m ? dexml(m[1]).trim() : ''; };
+const bloc = (xml, t) => { const m = re(t).exec(String(xml || '')); return m ? m[1] : ''; };
+const attribut = (xml, t, a) => { const m = new RegExp(`<(?:[A-Za-z0-9_]+:)?${t}\\b[^>]*\\b${a}="([^"]*)"`).exec(String(xml || '')); return m ? m[1] : ''; };
+const txt = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+const euros = (xml, t) => { const v = Number(balise(xml, t)); return attribut(xml, t, 'currencyID') === 'EUR' && Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : null; };
+const dateMs = (s) => { const t = Date.parse(String(s || '')); return Number.isFinite(t) ? t : null; };
+
+// ── 1. LA SIGNATURE ─────────────────────────────────────────────────────────
+export function signatureAttendue({ timestamp, devId, appId, certId }) {
+  return crypto.createHash('md5').update(String(timestamp) + String(devId) + String(appId) + String(certId), 'utf8').digest('base64');
+}
+export const clesApplication = (env = process.env) => {
+  const devId = String(env.EBAY_DEV_ID || '').trim(), appId = String(env.EBAY_APP_ID || '').trim(), certId = String(env.EBAY_CERT_ID || '').trim();
+  return devId && appId && certId ? { devId, appId, certId } : null;
+};
+// `{ok:true}` · `{ok:false, raison}` (raison : 'absente' · 'horodatage' · 'perimee' · 'fausse').
+export function verifierSignature(xml, cles, maintenant = Date.now()) {
+  const sig = balise(bloc(xml, 'Header') || xml, 'NotificationSignature');
+  if (!sig || !/^[A-Za-z0-9+/=]{16,64}$/.test(sig)) return { ok: false, raison: 'absente' };
+  const corps = bloc(xml, 'Body');
+  const ts = balise(corps, 'Timestamp');
+  const t = dateMs(ts);
+  if (!ts || t == null) return { ok: false, raison: 'horodatage' };
+  if (Math.abs(maintenant - t) > FENETRE_MS) return { ok: false, raison: 'perimee' };
+  const attendue = Buffer.from(signatureAttendue({ timestamp: ts, ...cles }), 'utf8');
+  const recue = Buffer.from(sig, 'utf8');
+  if (attendue.length !== recue.length || !crypto.timingSafeEqual(attendue, recue)) return { ok: false, raison: 'fausse' };
+  return { ok: true };
+}
+
+// ── 2. CE QUE DIT LA NOTIFICATION (pur) ─────────────────────────────────────
+// `{ evenement, sorte, destinataire:{pseudo, eias}, objet:{…} }` · `{ evenement, sorte:null }` (pas un des nôtres)
+// · null (illisible).
+export function lireNotification(xml) {
+  const corps = bloc(xml, 'Body');
+  if (!corps) return null;
+  const evenement = balise(corps, 'NotificationEventName');
+  const sorte = Object.prototype.hasOwnProperty.call(EVENEMENTS, evenement) ? EVENEMENTS[evenement] : null;
+  if (!sorte) return { evenement: txt(evenement, 60), sorte: null };
+  // L'EIASToken du DESTINATAIRE : celui d'en-tête, AVANT tout bloc d'article (celui de l'acheteur ou du vendeur
+  // d'un article est dans <Item>, <Buyer>, <Transaction>…, jamais pris).
+  const tete = corps.split(/<(?:[A-Za-z0-9_]+:)?(?:Item|TransactionArray|BestOfferArray|MemberMessage|Transaction|Buyer|Seller)\b/)[0];
+  const destinataire = { pseudo: txt(balise(corps, 'RecipientUserID'), 64), eias: txt(balise(tete, 'EIASToken'), 200) };
+  const item = bloc(corps, 'Item');
+  const itemId = /^\d{1,19}$/.test(balise(item, 'ItemID')) ? balise(item, 'ItemID') : '';
+  const titre = txt(balise(item, 'Title'), 120);
+  let objet = null;
+  if (sorte === 'vente') {
+    const tr = bloc(corps, 'Transaction');
+    const txId = balise(tr, 'TransactionID');
+    const orderId = balise(bloc(tr, 'ContainingOrder'), 'OrderID') || balise(tr, 'ExtendedOrderID') || (itemId && /^\d{1,19}$/.test(txId) ? `${itemId}-${txId}` : '');
+    if (!ID.test(orderId)) return { evenement, sorte, destinataire, objet: null };
+    objet = { id: orderId, itemId, titre, eur: euros(tr, 'TransactionPrice'), t: dateMs(balise(tr, 'CreatedDate')) };
+  } else if (sorte === 'offre') {
+    const bo = bloc(corps, 'BestOffer');
+    const id = balise(bo, 'BestOfferID');
+    if (!ID.test(id)) return { evenement, sorte, destinataire, objet: null };
+    objet = { id, itemId, titre, eur: euros(bo, 'Price'), expire: dateMs(balise(bo, 'ExpirationTime')), statut: txt(balise(bo, 'Status'), 20) };
+  } else {
+    const q = bloc(corps, 'Question');
+    const id = balise(q, 'MessageID');
+    if (!ID.test(id)) return { evenement, sorte, destinataire, objet: null };
+    const itemM = bloc(bloc(corps, 'MemberMessageExchange'), 'Item') || item;
+    objet = { id, itemId: /^\d{1,19}$/.test(balise(itemM, 'ItemID')) ? balise(itemM, 'ItemID') : itemId, titre: txt(balise(itemM, 'Title'), 120) || titre,
+      extrait: txt(balise(q, 'Body'), 200), t: dateMs(balise(bloc(corps, 'MemberMessageExchange'), 'CreationDate')) };
+  }
+  return { evenement, sorte, destinataire, objet };
+}
+// La clé d'un objet (dans `ebay_direct.vus`) — la même lettre que la veille (`o:`, `m:`) ; `v:` pour une vente.
+export const cleObjet = (sorte, id) => ({ vente: 'v', offre: 'o', message: 'm' })[sorte] + ':' + id;
+
+// ── 3. LA TABLE DE ROUTAGE (pure) ───────────────────────────────────────────
+export const pseudoCle = (p) => 'u:' + String(p || '').trim().toLowerCase();
+// Qui reçoit ? `{owner, cle}` ou null. L'EIASToken d'abord ; le pseudo seulement si eBay n'en donne pas.
+export function routeDe(routes, destinataire, cleCompteDe) {
+  const r = routes && typeof routes === 'object' ? routes : {};
+  const ok = (x) => (x && typeof x === 'object' && /^[0-9a-f-]{36}$/i.test(String(x.owner || '')) && x.owner !== NEUTRE && CLE_COMPTE.test(String(x.cle || '')) ? { owner: String(x.owner), cle: String(x.cle) } : null);
+  if (destinataire && destinataire.eias) return ok(r['k:' + cleCompteDe(destinataire.eias)]);
+  if (destinataire && destinataire.pseudo) return ok(r[pseudoCle(destinataire.pseudo)]);
+  return null;
+}
+// La table après l'abonnement (ou le désabonnement) d'UN compte. Une entrée d'un autre vendeur pour CE compte eBay
+// est remplacée (le même compte eBay relié ailleurs : c'est le dernier qui l'a activé qui reçoit).
+export function routesApres(routes, { owner, cle, pseudo, actif, maintenant = Date.now() }) {
+  const out = {};
+  for (const [k, v] of Object.entries(routes && typeof routes === 'object' ? routes : {})) {
+    if (!v || typeof v !== 'object') continue;
+    if (v.cle === cle) continue;                                   // l'ancienne entrée de CE compte (clé et pseudo)
+    out[k] = v;
+  }
+  if (actif) {
+    const e = { owner, cle, pseudo: txt(pseudo, 64), at: maintenant };
+    out['k:' + cle] = e;
+    if (e.pseudo) out[pseudoCle(e.pseudo)] = e;
+  }
+  return out;
+}
+
+// ── 4. LE MÉMO DU VENDEUR (pur) ─────────────────────────────────────────────
+// `{ doublon:true }` (déjà vue : rien à écrire) · `{ doublon:false, apres }`.
+export function memoApres(d, { cle, sorte, ref, objet, maintenant = Date.now() }) {
+  const base = d && typeof d === 'object' ? d : {};
+  const vus = { ...(base.vus && typeof base.vus === 'object' ? base.vus : {}) };
+  const k = ref + '|' + cleObjet(sorte, objet.id);
+  if (vus[k]) return { doublon: true };
+  vus[k] = maintenant;
+  const cles = Object.keys(vus);
+  if (cles.length > VUS_MAX) { cles.sort((a, b) => vus[a] - vus[b]); for (const x of cles.slice(0, cles.length - VUS_MAX)) delete vus[x]; }
+  const ev = { sorte, ref, id: objet.id, itemId: objet.itemId || '', titre: objet.titre || '', eur: objet.eur != null ? objet.eur : null, at: maintenant };
+  const derniers = [ev, ...(Array.isArray(base.derniers) ? base.derniers : [])].slice(0, DERNIERS_MAX);
+  const { rev: _rev, ...reste } = base;
+  return { doublon: false, apres: { ...reste, vus, derniers, recuLe: maintenant } };
+}
+
+// ── 5. LA FABRIQUE : traiter UNE livraison (dépendances injectées : le banc sert une fausse base) ─────────
+//   lireDonnee(id, owner)          → undefined (pas su) · null (absente) · data
+//   modifierDonnee(id, owner, fn)  → true · false · null
+//   lireComptes(owner)             → undefined · {comptes}
+//   comptesActifs(reg), cleCompteDe(eias)
+//   avecVendeur(owner, fn)         → exécute fn « au nom » du vendeur (push, push_dedup)
+//   reserverTag(tag)               → true (réservé maintenant) · autre (déjà pris, ou pas su)
+//   pousser(notif)                 → la notification (sendPushToAll)
+//   notifObjet(sorte, objet, pseudoCompte) → la notification à envoyer
+export function creerTempsReel({ cles = () => clesApplication(), lireDonnee, modifierDonnee, lireComptes, comptesActifs, cleCompteDe,
+  avecVendeur = (o, fn) => fn(), reserverTag = async () => true, pousser = async () => {}, notifObjet = () => null, maintenant = () => Date.now() }) {
+  const rep = (status, body) => ({ status, body });
+  async function traiter(xml) {
+    const k = cles();
+    if (!k) return rep(503, { ok: false, reason: 'cles', error: 'Clés eBay absentes sur le serveur — rien n\'a été rangé, eBay renverra.' });
+    const s = typeof xml === 'string' ? xml : '';
+    if (!s || s.length > 512 * 1024) return rep(412, { ok: false, reason: 'signature', error: 'Notification sans signature — refusée.' });
+    const now = maintenant();
+    const v = verifierSignature(s, k, now);
+    if (!v.ok) return rep(412, { ok: false, reason: 'signature', detail: v.raison, error: 'Signature eBay absente, fausse ou périmée — rien n\'a été fait.' });
+    const n = lireNotification(s);
+    if (!n) return rep(400, { ok: false, error: 'Notification illisible.' });
+    if (!n.sorte) return rep(200, { ok: true, ignore: 'evenement' });
+    if (!n.objet) return rep(200, { ok: true, ignore: 'sans-identite' });
+    // À QUI : la table de routage du serveur, puis le registre du vendeur.
+    const tab = await lireDonnee(LIGNE_ROUTES, NEUTRE);
+    if (tab === undefined) return rep(503, { ok: false, reason: 'base', error: 'La base n\'a pas répondu — eBay renverra.' });
+    const route = routeDe(tab && tab.routes, n.destinataire, cleCompteDe);
+    if (!route) return rep(200, { ok: true, ignore: 'inconnu' });
+    const reg = await lireComptes(route.owner);
+    if (reg === undefined) return rep(503, { ok: false, reason: 'base', error: 'La base n\'a pas répondu — eBay renverra.' });
+    const compte = comptesActifs(reg).find((c) => c && c.cle === route.cle && !c.implicite);
+    if (!compte) return rep(200, { ok: true, ignore: 'compte-parti' });
+    const ref = compte.principal ? 'principal' : compte.cle;
+    // L'ÉCRITURE : 200 seulement si elle a abouti.
+    let choix = null;
+    const w = await modifierDonnee(LIGNE_DIRECT, route.owner, (d) => { choix = memoApres(d, { cle: compte.cle, sorte: n.sorte, ref, objet: n.objet, maintenant: now }); return choix.doublon ? undefined : choix.apres; });
+    if (w !== true || !choix) return rep(503, { ok: false, reason: 'ecriture', error: 'Je n\'ai pas pu ranger la notification — eBay la renverra.' });
+    if (choix.doublon) return rep(200, { ok: true, doublon: true });
+    // La veille de l'heure d'après se tait sur cette offre / cette question (best effort : sa clé de notification
+    // du jour la tait aussi).
+    if (n.sorte !== 'vente') {
+      const kv = cleObjet(n.sorte, n.objet.id);
+      try { await modifierDonnee('ebay_veille' + (compte.suffixe || ''), route.owner, (d) => { const m = d && typeof d === 'object' ? d : {}; const vus = { ...(m.vus || {}) }; if (vus[kv]) return undefined; vus[kv] = now; const { rev: _r, ...r } = m; return { ...r, vus }; }); } catch (_) {}
+    }
+    let sonne = false;
+    try {
+      await avecVendeur(route.owner, async () => {
+        if (n.sorte === 'vente' && (await reserverTag(`vendu-ebay-${n.objet.id}`)) !== true) return;
+        const notif = notifObjet(n.sorte, n.objet, String(compte.pseudo || '').slice(0, 24));
+        if (notif) { await pousser(notif); sonne = true; }
+      });
+    } catch (_) {}
+    return rep(200, { ok: true, sorte: n.sorte, sonne });
+  }
+  return { traiter };
+}
+
+// ── 6. S'ABONNER / SE DÉSABONNER (SON clic, Réglages → eBay) ────────────────
+// ApplicationDeliveryPreferences est celle de l'APPLICATION (une adresse pour tous les vendeurs) : posée à
+// l'activation seulement, jamais « Disable » (ce serait couper tous les vendeurs). Le désabonnement n'éteint que
+// les événements de CE compte eBay (UserDeliveryPreferenceArray).
+export function xmlPreferences({ url, actif }) {
+  const ev = Object.keys(EVENEMENTS).map((e) => `<NotificationEnable><EventType>${e}</EventType><EventEnable>${actif ? 'Enable' : 'Disable'}</EventEnable></NotificationEnable>`).join('');
+  const app = actif ? `<ApplicationDeliveryPreferences><ApplicationEnable>Enable</ApplicationEnable><ApplicationURL>${String(url).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</ApplicationURL><DeviceType>Platform</DeviceType><PayloadVersion>1149</PayloadVersion></ApplicationDeliveryPreferences>` : '';
+  return app + `<UserDeliveryPreferenceArray>${ev}</UserDeliveryPreferenceArray>`;
+}
+// GetNotificationPreferences (PreferenceLevel=User) ⇒ { EventType: 'Enable'|'Disable' }.
+export function preferencesLues(xml) {
+  const out = {};
+  const r = /<(?:[A-Za-z0-9_]+:)?NotificationEnable>([\s\S]*?)<\/(?:[A-Za-z0-9_]+:)?NotificationEnable>/g; let m;
+  while ((m = r.exec(String(xml || '')))) { const e = balise(m[1], 'EventType'); const v = balise(m[1], 'EventEnable'); if (e) out[e] = v; }
+  return out;
+}
+export const tousActifs = (p) => Object.keys(EVENEMENTS).every((e) => p[e] === 'Enable');
+export const aucunActif = (p) => Object.keys(EVENEMENTS).every((e) => p[e] !== 'Enable');
+
+//   accessToken(ctx) → {ok, token}
+//   tradingCall(token, appel, inner) → {ok, status, ack, err, xml}
+//   identiteEbay(token) → {cle, pseudo} | null
+//   lireComptes(owner), comptesActifs(reg) → le registre : le compte doit y être, actif, sous CETTE clé (sinon la
+//   livraison ne le retrouverait pas)
+export function creerAbonnementDirect({ jeton, tradingCall, identiteEbay, lireDonnee, modifierDonnee, lireComptes, comptesActifs, urlDirect, cles = () => clesApplication(), maintenant = () => Date.now() }) {
+  const rep = (status, body) => ({ status, body });
+  const refDe = (c) => (c && c.principal ? 'principal' : String((c && c.cle) || ''));
+  async function lirePrefs(token) {
+    const r = await tradingCall(token, 'GetNotificationPreferences', '<PreferenceLevel>User</PreferenceLevel>');
+    return r && r.ok ? preferencesLues(r.xml) : null;
+  }
+  // LECTURE : l'état chez eBay (relu) et chez VRM (les derniers événements de CE compte).
+  async function lire(b, ctx) {
+    const d = await lireDonnee(LIGNE_DIRECT, ctx.owner);
+    if (d === undefined) return rep(503, { ok: false, reason: 'base', error: 'Je n\'ai pas pu relire VRM.' });
+    const ref = refDe(ctx.compte);
+    const a = jeton ? await jeton(ctx) : null;
+    const prefs = a && a.ok && a.token ? await lirePrefs(a.token) : null;
+    const ab = d && d.abonnements && d.abonnements[ref] ? d.abonnements[ref] : null;
+    return rep(200, { ok: true, pret: !!cles(), actif: prefs ? tousActifs(prefs) : null, partiel: prefs ? (!tousActifs(prefs) && !aucunActif(prefs)) : null,
+      depuis: ab && ab.actif ? Number(ab.at) || null : null, recuLe: Number(d && d.recuLe) || null,
+      derniers: (Array.isArray(d && d.derniers) ? d.derniers : []).filter((e) => e && e.ref === ref).slice(0, 10).map((e) => ({ sorte: e.sorte, titre: e.titre || '', eur: e.eur != null ? e.eur : null, at: e.at })) });
+  }
+  // ÉCRITURE : SON clic (`confirme:true`), activer ou couper. Relu après : « fait » seulement si eBay le montre.
+  async function regler(b, ctx) {
+    if (b.confirme !== true) return rep(400, { ok: false, reason: 'confirmation', error: 'Confirme d\'abord — rien n\'a changé.' });
+    const actif = b.actif === true;
+    if (actif && !cles()) return rep(503, { ok: false, reason: 'cles', error: 'EBAY_DEV_ID manque sur le serveur : eBay ne peut pas signer ses notifications pour VRM. Rien n\'a changé.' });
+    const a = await jeton(ctx);
+    if (!a || !a.ok || !a.token) return rep((a && a.status) || 502, { ok: false, reason: (a && a.reason) || 'jeton', error: (a && a.error) || 'Compte eBay indisponible.' });
+    const id = await identiteEbay(a.token);
+    if (!id || !CLE_COMPTE.test(String(id.cle || ''))) return rep(503, { ok: false, reason: 'identite', error: 'eBay n\'a pas dit qui est ce compte — rien n\'a changé. Réessaie.' });
+    if (ctx.compte && ctx.compte.cle && ctx.compte.cle !== id.cle) return rep(409, { ok: false, reason: 'identite', error: 'Ce jeton n\'est pas celui de ce compte eBay — reconnecte-le. Rien n\'a changé.' });
+    if (actif) {
+      const reg = await lireComptes(ctx.owner);
+      if (reg === undefined) return rep(503, { ok: false, reason: 'base', error: 'Je n\'ai pas pu relire tes comptes eBay — rien n\'a changé.' });
+      if (!comptesActifs(reg).some((c) => c && c.cle === id.cle && !c.implicite)) return rep(409, { ok: false, reason: 'registre', error: 'VRM ne connaît pas encore l\'identité de ce compte eBay : rouvre Réglages → eBay, puis réessaie. Rien n\'a changé.' });
+    }
+    const now = maintenant();
+    const ref = ctx.compte && ctx.compte.principal ? 'principal' : id.cle;
+    // Activer : la route d'abord (une notification qui arrive tout de suite trouve son vendeur), puis eBay.
+    // Couper : eBay d'abord, la route ensuite (eBay refuse ⇒ la route reste, rien n'est perdu).
+    const ecrireRoute = () => modifierDonnee(LIGNE_ROUTES, NEUTRE, (d) => ({ routes: routesApres(d && d.routes, { owner: ctx.owner, cle: id.cle, pseudo: id.pseudo, actif, maintenant: now }), maj: now }));
+    if (actif && (await ecrireRoute()) !== true) return rep(503, { ok: false, reason: 'base', error: 'Je n\'ai pas pu le noter dans VRM — rien n\'a été demandé à eBay.' });
+    const w = await tradingCall(a.token, 'SetNotificationPreferences', xmlPreferences({ url: urlDirect(), actif }));
+    if (!w || !w.ack) return rep(504, { ok: false, reason: 'incertain', error: 'eBay n\'a pas répondu clairement. Rouvre cette page pour voir l\'état.' });
+    if (!w.ok) return rep(422, { ok: false, reason: 'refus', error: String(w.err || 'eBay a refusé.').slice(0, 300) });
+    const prefs = await lirePrefs(a.token);
+    const vu = prefs ? (actif ? tousActifs(prefs) : aucunActif(prefs)) : null;
+    if (!actif && vu === true && (await ecrireRoute()) !== true) return rep(503, { ok: false, reason: 'base', error: 'eBay a coupé, mais VRM n\'a pas pu le noter. Réessaie.' });
+    await modifierDonnee(LIGNE_DIRECT, ctx.owner, (d) => { const m = d && typeof d === 'object' ? d : {}; const { rev: _r, ...r } = m; return { ...r, abonnements: { ...(m.abonnements || {}), [ref]: { actif, at: now, pseudo: txt(id.pseudo, 64) } } }; });
+    if (vu === null) return rep(200, { ok: true, actif, relu: null });
+    if (!vu) return rep(409, { ok: false, reason: 'pas-relu', error: 'eBay a répondu, mais l\'état relu n\'est pas celui demandé. Réessaie.' });
+    return rep(200, { ok: true, actif, relu: true });
+  }
+  return { lire, regler };
+}
