@@ -42,6 +42,9 @@ export const NOUVEAUTES = Object.freeze([
   // (4 déc., lot audit-site-3) Julien : « J'avais demandé d'arrêter les pop-up de merde comme ça. » La feuille « Depuis ta
   // dernière visite » ne s'ouvre plus seule ; aucune feuille ne s'ouvre à l'arrivée sur un écran (banc sans-feuille-seule).
   { id: 'sans-feuille-seule', date: '2026-12-04', titre: 'Plus aucune fenêtre qui s’ouvre seule', phrase: 'Les nouveautés restent à leur place, dans chaque écran.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (4 déc., R6 correctifs-emails) docs/passation/2026-12-04-correctifs-emails.md : boîte collective authentifiée, bordereau
+  // illisible gardé entier « à vérifier », un message n'est plus pris pour une vente, compte Vinted par adresse entière.
+  { id: 'emails-surs', date: '2026-12-04', titre: 'E-mails : les faux expéditeurs mis de côté', phrase: 'Un bordereau illisible est gardé entier, à vérifier.', tab: 'emails', pour: 'tous', mode: 'tous' },
   // (4 déc., C1 capture-fiable, ext. 5.533) l'extension rejoue la requête EXACTE de sa page « Mes commandes » (jamais
   // devinée) : ventes et achats relus de nouveau ; sans elle, la ligne dit d'ouvrir « Mes commandes » sur Vinted.
   { id: 'commandes-relues', date: '2026-12-04', titre: 'Ventes et achats relus de nouveau', phrase: 'Ouvre « Mes commandes » sur Vinted une fois : VRM reprend seul.', tab: 'ventes', pour: 'tous', mode: 'tous' },
