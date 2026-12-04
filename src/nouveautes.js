@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (4 déc., chantier suivi-mr-acheteur) Mondial Relay se lit avec le code postal de l'ACHETEUR (e-mail de vente, sinon facture) :
+  // les ventes parties ne restent plus « à imprimer » (api/_lib/depart-colis.js ; audit audit-mr-cp-acheteur).
+  { id: 'mr-cp-acheteur', date: '2026-12-04', titre: 'Colis Mondial Relay suivis sans Vinted', phrase: 'Une vente partie ne reste plus à imprimer.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (4 déc., audit-site-2) Studio photo, fiche d'un article, outils d'Achats : leurs textes étaient restés en français en dur.
   { id: 'studio-traduit', date: '2026-12-04', titre: 'Studio, fiche et outils d’Achats traduits', phrase: 'Leurs boutons et messages existent maintenant en cinq langues.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (4 déc., lot correctifs-favoris, ext. 5.534) le message envoyé depuis VRM est TAPÉ (l'éditeur de Vinted ne gardait rien) ;
