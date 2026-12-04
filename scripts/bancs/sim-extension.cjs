@@ -284,7 +284,9 @@ const extId = (dir) => crypto.createHash('sha256').update(path.resolve(dir)).dig
     // ══ F20 : 20 favoris d'affilée, formes mêlées (4 déc., 5.523) ═════════════════════════════════════════════════
     if (veut('F20')) {
       console.log('\n── F20. 20 favoris d’affilée (10 articles × 2 personnes) : conversation créée, conversation déjà là, page de la demande');
-      const sauveF = FAVORIS.splice(0), sauveA = ANNONCES.splice(0);
+      // Les annonces de F20 s'AJOUTENT au dressing (jamais retirées en cours de route : une annonce qui disparaît sans SA
+      //    suppression est lue comme une modération de Vinted, et l'extension arrête tout — à raison).
+      const sauveF = FAVORIS.splice(0), nA0 = ANNONCES.length;
       for (let k = 1; k <= 10; k++) { ANNONCES.push({ id: 91020000 + k, titre: `Paire du banc ${k}`, prix: 60 + k }); for (const j of [1, 2]) FAVORIS.push({ nid: `n-2${String(k).padStart(2, '0')}${j}`, itemId: String(91020000 + k), userId: String(3020000 + k * 10 + j), login: `acheteur_${k}_${j}`, forme: (k + j) % 2 ? 'web' : 'app' }); }
       await reset(); REGLAGES.message = MSG_SIMPLE;
       const formeDe = (i) => (i % 4 === 2 ? 'demande' : i % 4 === 3 ? 'existante' : 'conversation');
@@ -318,7 +320,7 @@ const extId = (dir) => crypto.createHash('sha256').update(path.resolve(dir)).dig
       dit(ecr.every((e) => !e.origine.startsWith('chrome-extension')), 'aucune écriture partie du service worker (toutes de la page)');
       dit(parFav.every((x) => x.messages <= 1 && x.offres <= 1), 'rien n’est parti deux fois');
       const tw = ctx.pages().find((p) => /vinted\.fr\/inbox\//.test(p.url())); if (tw) await shot(tw, 'F20-fin');
-      FAVORIS.splice(0, FAVORIS.length, ...sauveF); ANNONCES.splice(0, ANNONCES.length, ...sauveA);
+      FAVORIS.splice(0, FAVORIS.length, ...sauveF); ANNONCES.splice(nA0);
       await reset();
     }
     // ══ F2/F3/F4 : un désaccord sur la commande ⇒ ce favori n'est pas envoyé, la file continue ══════════════════════
