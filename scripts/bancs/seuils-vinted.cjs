@@ -184,7 +184,6 @@ const page = async (b, vp, etat, main) => {
   return { ctx, pg, errs };
 };
 const ouvreRegistre = async (pg) => {
-  if (process.env.DBG_CAP) { console.log('DBG', await pg.evaluate(() => { const e = document.elementFromPoint(1446, 242); const b = e && e.closest('button'); return b ? b.outerHTML.slice(0, 400) : String(e && e.outerHTML).slice(0, 300); })); }
   // (4 déc.) le bouton « Outils » porte son titre ; son libellé peut n'être qu'une icône (barre du haut épurée).
   const outils = pg.locator('[title^="Rapport comptable"]').first();
   if (await outils.count()) await outils.click({ timeout: 8000 }); else await pg.getByText('Outils', { exact: false }).first().click({ timeout: 8000 });
