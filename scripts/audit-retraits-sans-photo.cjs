@@ -11,7 +11,7 @@ const NM = [path.join(R, 'node_modules'), path.join(__dirname, '..', 'node_modul
 if (!NM) { console.log('❌ esbuild introuvable (node_modules absent)'); process.exit(1); }
 const esbuild = require(path.join(NM, 'esbuild'));
 const MUTATIONS = {
-  'contenu-sans-icon': ['src/natif/RetraitsPoints.jsx', 'function Contenu({ x, c, rg, photo, aides, prix, neuf, Icon })', 'function Contenu({ x, c, rg, photo, aides, prix, neuf })'],
+  'contenu-sans-icon': ['src/natif/RetraitsPoints.jsx', 'function Contenu({ x, c, rg, photo, aides, prix, neuf, Icon = null })', 'function Contenu({ x, c, rg, photo, aides, prix, neuf })'],
   'contenu-icon-pas-passe': ['src/natif/RetraitsPoints.jsx', 'prix={prix} neuf={neuf} Icon={Icon}/>', 'prix={prix} neuf={neuf}/>'],
 };
 if (process.argv.includes('--mutation')) {

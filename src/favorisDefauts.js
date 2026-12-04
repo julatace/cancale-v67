@@ -94,3 +94,37 @@ export function defautsFavorisUniques(idCompteVrm, langue = 'fr', n = 3) {
   }
   return out;
 }
+
+// ══ 5.534 (décision du 4 déc., coordination : « Julien ne doit rien avoir à régler ») — LES VERSIONS SANS OFFRE ══════════
+// Sur la page de la DEMANDE de Vinted (`want_it/new`), le message part AVANT l'offre (pas de conversation avant lui) : un
+// texte qui annonce l'offre partirait seul si elle ne suivait pas. Ces versions-là ne parlent PAS de l'offre (même ton, mêmes
+// morceaux, sans « offre » ni « détail ») ; elles servent seulement là, quand aucune de SES versions n'est sans offre.
+// Chaque version est relue par `ANNONCE_OFFRE` (la même règle que l'extension, `annonceOffreFavori`) : jamais un mot d'offre.
+const PLUS = {
+  fr: ['n’hésite pas si tu as une question', 'je peux t’envoyer d’autres photos', 'je réponds vite à tes questions', 'je l’envoie dès que possible', 'je peux te donner les mesures', 'il est soigneusement emballé', 'tu peux me demander plus de détails', 'je suis là si besoin', 'il est prêt à partir chez toi', 'je réponds à toutes tes questions'],
+  en: ['feel free to ask any question', 'I can send more photos', 'I reply quickly to questions', 'I ship as soon as possible', 'I can give you the measurements', 'it is carefully packed', 'ask me for more details', 'I am here if needed'],
+  es: ['no dudes si tienes preguntas', 'puedo enviarte más fotos', 'respondo rápido a tus dudas', 'lo envío lo antes posible', 'puedo darte las medidas', 'va bien embalado', 'pídeme más detalles', 'aquí estoy si lo necesitas'],
+  it: ['chiedimi pure se hai domande', 'posso mandarti altre foto', 'rispondo veloce alle domande', 'lo spedisco il prima possibile', 'posso darti le misure', 'è imballato con cura', 'chiedimi altri dettagli', 'sono qui se serve'],
+  de: ['frag gern, wenn du Fragen hast', 'ich kann dir mehr Fotos schicken', 'ich antworte schnell auf Fragen', 'ich verschicke so schnell wie möglich', 'ich kann dir die Maße geben', 'er ist sorgfältig verpackt', 'frag mich nach mehr Details', 'ich bin da, wenn du etwas brauchst'],
+};
+// La même règle que l'extension (`annonceOffreFavori`, background.js) : un mot d'offre ou de réduction, dans les 5 langues.
+export const ANNONCE_OFFRE = /\{prix\}|\{prix_offre\}|\boffr|\boffer|\boferta|\bangebot|\br[ée]duc|\bremise\b|\bdiscount\b|\bsconto\b|\brabatt|\bdescuento\b/i;
+const PARTS_SANS = ['salut', 'entree', 'corps', 'avant', 'fin', 'ponct'];
+export function defautsFavorisSansOffre(idCompteVrm, langue = 'fr', n = 3) {
+  const L = BANQUE[langue] ? langue : 'fr', b = BANQUE[L], pl = PLUS[L];
+  let g = graineFavoris(String(idCompteVrm) + ':sans-offre' + (L !== 'fr' ? ':' + L : ''));
+  const tirer = (t0) => { const t = BigInt(t0); const r = Number(g % t); g = g / t; if (g < 1000n) g = graineFavoris(String(g) + ':s'); return r; };
+  const maj = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const out = [], vus = new Set();
+  for (let essai = 0; out.length < n && essai < n * 20; essai++) {
+    const [s, e, c, a, f, p0] = PARTS_SANS.map((k) => b[k][tirer(b[k].length)]);
+    let iP = tirer(pl.length); for (let k = 0; vus.has(iP) && k < pl.length; k++) iP = (iP + 1) % pl.length;
+    const fr = L === 'fr', p = !fr && p0 === ' !' ? '!' : p0;
+    const tete = p0 === '.' ? `${s}, ${e}` : `${s}${fr ? ' !' : '!'} ${maj(e)}`;
+    const plus = L === 'de' || /^I /.test(pl[iP]) ? pl[iP] : pl[iP].replace(/^./, (x) => x.toLowerCase());
+    const t = `${tete}, ${c}. ${a}, ${plus}. ${maj(f)}${p}`.replace(/\s+/g, ' ').trim();
+    if (ANNONCE_OFFRE.test(t) || out.includes(t)) continue;
+    vus.add(iP); out.push(t);
+  }
+  return out;
+}
