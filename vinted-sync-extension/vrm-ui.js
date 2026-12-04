@@ -1663,6 +1663,7 @@
     fa_r_autorisation_expiree: { fr: 'Envoi arrêté', en: 'Sending stopped', es: 'Envío detenido', it: 'Invio fermato', de: 'Versand gestoppt' },
     fa_r_creation_non_confirmee: { fr: 'Regarde la conversation sur Vinted', en: 'Check the conversation on Vinted', es: 'Revisa la conversación en Vinted', it: 'Controlla la conversazione su Vinted', de: 'Prüfe die Unterhaltung auf Vinted' },
     fa_r_reponse_inconnue: { fr: 'Regarde la conversation sur Vinted', en: 'Check the conversation on Vinted', es: 'Revisa la conversación en Vinted', it: 'Controlla la conversazione su Vinted', de: 'Prüfe die Unterhaltung auf Vinted' },
+    fa_r_offre_apres_message: { fr: 'Message parti : fais l’offre à la main', en: 'Message sent: make the offer by hand', es: 'Mensaje enviado: haz la oferta a mano', it: 'Messaggio inviato: fai l’offerta a mano', de: 'Nachricht gesendet: Angebot von Hand machen' },
     fa_r_offre_incertaine: { fr: 'Regarde l’offre sur Vinted', en: 'Check the offer on Vinted', es: 'Revisa la oferta en Vinted', it: 'Controlla l’offerta su Vinted', de: 'Prüfe das Angebot auf Vinted' },
     fa_pause: { fr: 'Pause', en: 'Pause', es: 'Pausa', it: 'Pausa', de: 'Pause' },
     fa_pause_apres: { fr: 'Pause après celui-ci…', en: 'Pausing after this one…', es: 'Pausa después de este…', it: 'Pausa dopo questo…', de: 'Pause nach diesem …' },

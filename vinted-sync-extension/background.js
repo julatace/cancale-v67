@@ -24518,17 +24518,33 @@ async function envoiParDemande(x) {
   if (!r.ok && [400, 422].includes(r.status)) { await noterVersionRefusee(uid, version.modele || version.texte); noterDiag('favori_message_refuse_' + r.status); return rep('refuse', r.status, 'texte_refuse'); }
   if (!r.ok) return rep(r.status >= 400 && r.status < 500 ? 'refuse' : 'incertain', r.status);
   await noterTexteRecent(uid, texteFinal);
-  if (r.vu !== true) { noterDiag('favori_demande_message_pas_vu'); return rep('incertain', r.status, 'reponse_inconnue'); }
-  noterDiag('favori_demande_message_ok');
-  const vN = Number.isInteger(version.n) && version.n > 0 ? version.n : null;
-  poserVariante(vN);
-  await noterFaitFavori(uid, body.notificationId, { m: Date.now(), ...(vN ? { v: vN } : {}), t: String(texteFinal || '').slice(0, 160) });
-  if (version.lot) await noterLotEnvoye(uid, body.recipientId); else await noterVarianteDerniere(uid, 'favori', vN);
   // La conversation créée par la PAGE : son ancien n° (lu par la page, sinon la piste relue : CETTE personne, CET article).
   let conv = /^[1-9]\d{0,19}$/.test(String(r.conv || '')) ? String(r.conv) : '';
   const route = RE_UUID_CONV.test(String(r.route || '')) ? String(r.route) : '';
   if (route && conv) await retenirRouteConv(conv, route);
-  if (!op) { await noterChoixFavori(uid, body, conv || route, version, false); etape('confirmation'); return rep('envoye', r.status); }
+  const vu = r.vu === true;
+  // 5.523 : la relecture « à vérifier » par la page (`verifierFavorisAVerifier`) ne reprend qu'un favori qui a `faits[nid].envoi`.
+  //    Posé ici quand le message n'est pas VU et que plus rien n'est attendu de l'offre (aucune offre, ou l'offre faite) : la
+  //    relecture pourra dire « C'est parti » sans cacher une offre annoncée jamais faite.
+  const noterEnvoi = async () => { if (conv) await noterFaitFavori(uid, body.notificationId, { envoi: { conv, route, t: String(texteFinal || '').slice(0, 160), at: Date.now(), item: String(body.itemId), qui: String(body.recipientId) } }); };
+  if (!vu) {
+    noterDiag('favori_demande_message_pas_vu');
+    // Le message pas vu à l'écran, mais la création acceptée (2xx) : sans offre, « à vérifier » (relu plus tard) ; avec une offre,
+    //    elle suit si la conversation créée est connue (le texte l'annonce ; une offre seule est l'état admis, jamais l'inverse).
+    if (!op || (!conv && !route)) { if (!op) await noterEnvoi(); return rep('incertain', r.status, 'reponse_inconnue'); }
+  } else {
+    noterDiag('favori_demande_message_ok');
+    const vN = Number.isInteger(version.n) && version.n > 0 ? version.n : null;
+    poserVariante(vN);
+    await noterFaitFavori(uid, body.notificationId, { m: Date.now(), ...(vN ? { v: vN } : {}), t: String(texteFinal || '').slice(0, 160) });
+    if (version.lot) await noterLotEnvoye(uid, body.recipientId); else await noterVarianteDerniere(uid, 'favori', vN);
+    if (!op) { await noterChoixFavori(uid, body, conv || route, version, false); etape('confirmation'); return rep('envoye', r.status); }
+  }
+  // 5.523 : la page de la demande impose l'ordre (Vinted ne crée la conversation qu'au premier message) : le message est PARTI
+  //    avant l'offre. Si l'offre ne suit pas, c'est dit tel quel (`offre_apres_message` : « le message est parti, l'offre n'a pas
+  //    suivi, fais-la à la main »), « à vérifier », jamais rejoué, jamais `offre_refusee`/`offre_incertaine` (qui disent « le
+  //    message n'a PAS été envoyé »), jamais relu comme « envoyé » (pas d'`envoi` noté : l'offre manque).
+  const sansOffre = (st) => rep('incertain', st || 0, 'offre_apres_message');
   if (!conv && route) {
     const tc = await lirePageVinted(acc, 'trouverConv', { route, favori: true });
     if (tc && tc.pause) return rep('refuse', 0, tc.robot ? 'vinted_robot' : 'pause_vinted');
@@ -24543,21 +24559,23 @@ async function envoiParDemande(x) {
     const lt = L && L.tx && typeof L.tx === 'object' ? (L.tx.transaction || L.tx) : null;
     if (lt && /^[1-9]\d{0,19}$/.test(String(lt.id)) && String(lt.item_id || (lt.item && lt.item.id) || '') === String(body.itemId)) tx = String(lt.id);
   }
-  // Le message est parti, l'offre ne peut pas être faite sans sa conversation ni sa transaction : « à vérifier » (dit), jamais rejoué.
-  if (!conv || !tx) { noterDiag('favori_demande_offre_sans_' + (conv ? 'tx' : 'conv')); await noterChoixFavori(uid, body, conv || route, version, false); return rep('incertain', 0, 'offre_incertaine'); }
+  // Le message est parti, l'offre ne peut pas être faite sans sa conversation ni sa transaction : dit, jamais rejoué.
+  if (!conv || !tx) { noterDiag('favori_demande_offre_sans_' + (conv ? 'tx' : 'conv')); await noterChoixFavori(uid, body, conv || route, version, false); return sansOffre(0); }
   await pauseFavori('offre', uid);
-  if (await gardeStricte(uid, acc, { lecture: true })) return rep('refuse', 0, 'quota_extension');
+  if (await gardeStricte(uid, acc, { lecture: true })) { noterDiag('favori_demande_offre_quota'); return sansOffre(0); }
   etape('offre');
   const gp = await garde();
-  if (!gp.ok) { noterDiag('favori_offre_garde'); return rep('incertain', 0, 'offre_incertaine'); }
+  if (!gp.ok) { noterDiag('favori_offre_garde'); return sansOffre(0); }
   const o = await interfaceVinted(acc, 'offre', { conv, route, tx, prix: Number(op.prix), garde: gp.ticket, favori: true });
   if (partie(o)) compterEcrit();
   if (!o.rienParti && !(o.status >= 400 && o.status < 500)) await noterRegistreFavori(uid, body.itemId, body.recipientId, 'o');
-  if (o.pause) return rep('refuse', 0, o.robot ? 'vinted_robot' : 'pause_vinted');
+  if (o.pause) { noterDiag('favori_demande_offre_pause'); return sansOffre(0); }
   const offreFaite = !!(o.ok && o.vu === true && (o.json?.code == null || Number(o.json.code) === 0));
   noterDiag(offreFaite ? 'favori_demande_offre_ok' : 'favori_demande_offre_' + (o.rienParti ? 'rien' : o.status || 'incertaine'));
-  if (!offreFaite) { if (o.ok || (o.status >= 400 && o.status < 500)) await noterFaitFavori(uid, body.notificationId, { refus: messageRefusVinted(o.json) || '', refusStatut: Number(o.status) || 0, refusAt: Date.now() }); return rep('incertain', o.status || 0, o.status >= 400 && o.status < 500 ? 'offre_refusee' : 'offre_incertaine'); }
+  if (!offreFaite) { if (o.ok || (o.status >= 400 && o.status < 500)) await noterFaitFavori(uid, body.notificationId, { refus: messageRefusVinted(o.json) || '', refusStatut: Number(o.status) || 0, refusAt: Date.now() }); return sansOffre(o.status); }
   await noterFaitFavori(uid, body.notificationId, { o: Date.now(), px: Number(op.prix) });
+  // Le message pas vu, l'offre faite : « à vérifier », la relecture par la page tranchera le message (l'offre est là).
+  if (!vu) { await noterEnvoi(); return rep('incertain', o.status, 'reponse_inconnue'); }
   await noterChoixFavori(uid, body, conv, version, true);
   etape('confirmation');
   return rep('envoye', o.status);
