@@ -77,7 +77,8 @@ function CodeRetrait({ l, onCode }) {
     </span>
   );
 }
-const dateCourte = (ms) => { try { return new Date(ms).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (_) { return ''; } };
+// (4 déc., « date avec l'année complète ») « 29 nov. », l'année seulement si ce n'est pas celle-ci — la même forme que Ventes.
+const dateCourte = (ms) => { try { const d = new Date(ms); const o = { day: 'numeric', month: 'short' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString(undefined, o); } catch (_) { return ''; } };
 // L'intertitre d'un groupe : le POINT (une carte en tête de ses colis) ou la section (À renvoyer · En route · Historique).
 function TeteGroupe({ g, n, total }) {
   const nb = <span className="ac-g-n" data-ac-groupe-n={String(n)}>{n === total ? n.toLocaleString(localeCourante()) : tr('as.nSur', { n: n.toLocaleString(localeCourante()), total: total.toLocaleString(localeCourante()) })}</span>;

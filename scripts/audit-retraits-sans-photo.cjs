@@ -11,8 +11,10 @@ const NM = [path.join(R, 'node_modules'), path.join(__dirname, '..', 'node_modul
 if (!NM) { console.log('❌ esbuild introuvable (node_modules absent)'); process.exit(1); }
 const esbuild = require(path.join(NM, 'esbuild'));
 const MUTATIONS = {
-  'contenu-sans-icon': ['src/natif/RetraitsPoints.jsx', 'function Contenu({ x, c, rg, photo, aides, prix, neuf, Icon })', 'function Contenu({ x, c, rg, photo, aides, prix, neuf })'],
+  'contenu-sans-icon': ['src/natif/RetraitsPoints.jsx', 'function Contenu({ x, c, rg, photo, aides, prix, neuf, Icon = null })', 'function Contenu({ x, c, rg, photo, aides, prix, neuf })'],
   'contenu-icon-pas-passe': ['src/natif/RetraitsPoints.jsx', 'prix={prix} neuf={neuf} Icon={Icon}/>', 'prix={prix} neuf={neuf}/>'],
+  // (4 déc., A2) la vitrine reprend la photo BRUTE du colis (pas celle d'un achat relié par identité) ⇒ ROUGE.
+  'vitrine-photo-devinee': ['src/natif/ecrans/AchatsVitrine.jsx', "photo: rg.photo || ''", "photo: x.photo || rg.photo || ''"],
 };
 if (process.argv.includes('--mutation')) {
   let ok = 0;
@@ -43,6 +45,8 @@ import frApp from ${src('i18n/langues/fr.js')};
 import { ajouterSourceApp } from ${src('i18n/index.js')};
 ajouterSourceApp(frApp);
 export { RetraitsPoints } from ${src('natif/RetraitsPoints.jsx')};
+export { default as AchatsVitrine } from ${src('natif/ecrans/AchatsVitrine.jsx')};
+export { poserRetraitsVitrine } from ${src('achats/vitrineRetraits.js')};
 export const rendre = (el) => renderToStaticMarkup(el);
 export { React };
 `);
@@ -55,12 +59,30 @@ export { React };
   const aides = { titre: (x) => x.titre || '', qrSrc: () => null, enGrand: () => null, prixDe: () => '', nomTransporteur: () => '', horairesDe: () => null };
   const colis = (id, photo) => ({ id, cle: id, code: '123456', titre: 'Paire inventée ' + id, num: '', jours: 3, ...(photo ? { photo } : {}) });
   const point = { cle: 'p1', numero: 'p1', nom: 'Relais inventé', adresse: '1 rue Inventée, 00000 Nulle-Part', arrives: [colis('a', 'https://exemple.invalid/a.jpg'), colis('b', null)] };
-  let html = '', err = '';
-  try { html = M.rendre(React.createElement(M.RetraitsPoints, { points: [point], aides, Photo, Icon })); } catch (e) { err = String(e && e.message || e); }
-  dit(!err, 'un point avec un colis SANS photo se dessine sans erreur', err);
-  dit(/data-rp-photo="0"[^>]*>(?:<[^>]+>)*?<i data-icone="box"/.test(html) || (html.includes('data-rp-photo="0"') && html.includes('data-icone="box"')), 'le colis sans photo a sa place réservée (icône « box »)');
-  dit(html.includes('data-rp-photo="1"') && html.includes('data-photo=""'), 'le colis avec photo garde SA photo');
-  dit((html.match(/data-rp-titre=""/g) || []).length >= 2, 'les deux colis sont montrés (aucun caché)', String((html.match(/data-rp-titre=""/g) || []).length));
+  // (4 déc., A2 + #1736) Les colis à retirer se dessinent à TROIS endroits : la « liste » (rangées longues, défaut de
+  // RetraitsPoints depuis #1734, sous « Tableau détaillé »), les cartes par point (variante « c », servie) et la VITRINE d'Achats
+  // (l'écran par défaut, src/natif/ecrans/AchatsVitrine.jsx). Les mêmes contrôles pour chacune ; aucun retiré.
+  for (const variante of ['liste', 'c']) {
+    let html = '', err = '';
+    try { html = M.rendre(React.createElement(M.RetraitsPoints, { points: [point], aides, Photo, Icon, variante })); } catch (e) { err = String(e && e.message || e); }
+    const q = `« ${variante} » · `;
+    dit(!err, q + 'un point avec un colis SANS photo se dessine sans erreur', err);
+    dit(/data-rp-photo="0"[^>]*>(?:<[^>]+>)*?<i data-icone="box"/.test(html) || (html.includes('data-rp-photo="0"') && html.includes('data-icone="box"')), q + 'le colis sans photo a sa place réservée (icône « box »)');
+    dit(html.includes('data-rp-photo="1"') && html.includes('data-photo=""'), q + 'le colis avec photo garde SA photo');
+    dit((html.match(/data-rp-titre=""/g) || []).length >= 2, q + 'les deux colis sont montrés (aucun caché)', String((html.match(/data-rp-titre=""/g) || []).length));
+  }
+  // La vitrine : la section publie les points (vitrineRetraits.js), la vitrine les lit. Un colis sans achat relié par identité
+  // n'a JAMAIS de photo devinée (`rangeeRetrait`) : sa place est réservée, et les deux colis sont montrés.
+  {
+    let html = '', err = '';
+    try {
+      M.poserRetraitsVitrine({ points: [point], aides: { ...aides, retirer: () => {} }, Photo, Logo: null, lu: true });
+      html = M.rendre(React.createElement(M.AchatsVitrine, { mois: { libelle: 'Décembre', montant: null, n: null }, lignes: [], aRelier: new Set(), onOuvrir: () => {}, Photo, Icon }));
+    } catch (e) { err = String(e && e.message || e); }
+    dit(!err, '« vitrine » · un colis SANS photo se dessine sans erreur', err);
+    dit((html.match(/data-av-rangee=/g) || []).length === 2, '« vitrine » · les deux colis sont montrés (aucun caché)', String((html.match(/data-av-rangee=/g) || []).length));
+    dit((html.match(/data-av-photo=""/g) || []).length === 2 && (html.match(/class="achv-tuile-vide"/g) || []).length >= 2, '« vitrine » · aucune photo devinée (aucun achat relié) : la place est réservée', String((html.match(/data-av-photo=""/g) || []).length));
+  }
   fs.rmSync(dir, { recursive: true, force: true });
   console.log(ko ? `\n❌ ${ko} rouge(s)` : '\n✅ tout vert'); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ ' + (e && e.stack || e)); process.exit(1); });

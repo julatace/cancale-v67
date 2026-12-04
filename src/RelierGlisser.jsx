@@ -523,6 +523,9 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
         onFermer={() => setFeuille('')}/> : null}
       {confirme ? (
         <div className="vrm-rg-question" role="alertdialog" aria-live="assertive" data-glisser-question={`${confirme.a.transaction_id}>${confirme.cible.key}`}>
+          {/* (4 déc., audit-site-1, robot chaque-bouton) Échap / « retour » referme la QUESTION seule (comme « Annuler ») : avant, le
+              retour de l'atelier la prenait et fermait tout l'atelier — le choix en cours perdu. */}
+          {Retour ? <Retour fermer={() => { if (!enCours) setConfirme(null); }}/> : null}
           <p className="vrm-rg-question-texte">{phraseConfirmation({ cible: confirme.cible, prix: prixDe(confirme.a), lot: lotDe(confirme.a).lot }, tr, montant)}</p>
           <button type="button" className="vrm-rg-oui" data-glisser-oui="" disabled={enCours} onClick={oui}>{tr('glisser.oui')}</button>
           <button type="button" className="vrm-rg-non" data-glisser-non="" disabled={enCours} onClick={() => setConfirme(null)}>{tr('glisser.annuler')}</button>

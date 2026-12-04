@@ -64,7 +64,7 @@ const RE_ID_DEPART = /^depart_(chronopost|vinted|mondialrelay)_([A-Z0-9]+)$/;
 export const cleDepart = (carrier, suivi) => `depart_${carrier}_${normaliserSuivi(suivi)}`;
 // (11 nov., suivi des commandes) + le DERNIER évènement lu (libellé, lieu, date)
 // et le lieu du point : ce que Ventes affiche (« Pris en charge · Vannes · hier 18:02 »).
-export const SELECT_DEPART_META = 'id,suivi:meta->>suivi,carrier:meta->>carrier,etat:meta->>etat,detail:meta->>detail,etatAt:meta->>etatAt,priseAt:meta->>priseAt,arriveeAt:meta->>arriveeAt,lu:meta->>lu,essai:meta->>essai,essaiRes:meta->>essaiRes,essais:meta->>essais,fini:meta->>fini,clos:meta->>clos,derLib:meta->>derLib,derLieu:meta->>derLieu,derAt:meta->>derAt,lieuNom:meta->>lieuNom,lieuVille:meta->>lieuVille,cp:meta->>cp,cpsPdf:meta->>cpsPdf,cpsRefuses:meta->>cpsRefuses,cpsLu:meta->>cpsLu,cpsV:meta->>cpsV,limite:meta->>limite,limiteAt:meta->>limiteAt,limiteSure:meta->>limiteSure';
+export const SELECT_DEPART_META = 'id,suivi:meta->>suivi,carrier:meta->>carrier,etat:meta->>etat,detail:meta->>detail,etatAt:meta->>etatAt,priseAt:meta->>priseAt,arriveeAt:meta->>arriveeAt,lu:meta->>lu,essai:meta->>essai,essaiRes:meta->>essaiRes,essais:meta->>essais,fini:meta->>fini,clos:meta->>clos,derLib:meta->>derLib,derLieu:meta->>derLieu,derAt:meta->>derAt,lieuNom:meta->>lieuNom,lieuVille:meta->>lieuVille,cp:meta->>cp,cpsPdf:meta->>cpsPdf,cpsRefuses:meta->>cpsRefuses,cpsLu:meta->>cpsLu,cpsV:meta->>cpsV,cpsAch:meta->>cpsAch,achLu:meta->>achLu,limite:meta->>limite,limiteAt:meta->>limiteAt,limiteSure:meta->>limiteSure';
 // (23 nov., « Colis en danger ») Un colis VENDU au point relais de l'acheteur : la date où il REPART, LUE chez
 // le transporteur (Vinted Go `expiration_time`, `limiteSure`) — jamais estimée. Tant qu'elle est connue, le colis
 // est relu plus souvent (le vendeur doit savoir s'il est retiré avant d'être prévenu) : api/_lib/colis-danger.js.
@@ -210,6 +210,7 @@ export function departDeMeta(x) {
     lieuNom: x.lieuNom ? String(x.lieuNom).slice(0, 60) : '', lieuVille: x.lieuVille ? String(x.lieuVille).slice(0, 40) : '',
     cp: RE_CP_MR.test(String(x.cp || '')) ? String(x.cp) : '', cpsPdf: listeCp(x.cpsPdf).join(','), cpsRefuses: listeCp(x.cpsRefuses).join(','), cpsLu: x.cpsLu || null,
     cpsV: Number(x.cpsV) || 0,
+    cpsAch: listeCp(x.cpsAch).join(','), achLu: x.achLu || null,
     // (23 nov.) La date où il repart, LUE (Vinted Go seulement) ; sinon rien.
     limite: /^\d{4}-\d{2}-\d{2}$/.test(String(x.limite || '')) ? String(x.limite) : null,
     limiteAt: msDe(x.limiteAt) != null ? isoDe(msDe(x.limiteAt)) : null,
@@ -256,20 +257,47 @@ export function cpsDeLEtiquette(texte) {
   }
   return out;
 }
-// Le code postal à essayer pour un colis VENDU Mondial Relay : celui que l'écho a PROUVÉ, sinon le
-// premier code de SON étiquette pas encore refusé. Rend { cp, source: 'lu' | 'etiquette' } ou null.
+// Le code postal à essayer pour un colis VENDU Mondial Relay : celui que l'écho a PROUVÉ ; sinon, d'abord celui de
+// l'ACHETEUR (son adresse, lue dans l'e-mail de vente ou la facture de CETTE transaction : `cpsAch`), puis ceux de SON
+// étiquette, chacun pas encore refusé. Rend { cp, source: 'lu' | 'acheteur' | 'etiquette' } ou null.
+// ⚠️ (4 déc., mesuré sur sa base et chez Mondial Relay) La route de suivi n'accepte que le code postal du DESTINATAIRE
+// (l'adresse de l'acheteur), pas celui du point relais écrit sur l'étiquette : les deux coïncident souvent (17 « lus »),
+// mais 19 ventes restaient « code postal refusé » — dont 5 déjà livrées — et 4 sur 4 répondaient avec le code de l'acheteur.
+// Aucun n'est deviné : chacun ne vaut que si Mondial Relay renvoie l'ÉCHO de ce n° à ce code postal.
 export function cpDepartMr(t) {
   if (!t) return null;
   if (RE_CP_MR.test(String(t.cp || ''))) return { cp: String(t.cp), source: 'lu' };
   const refuses = listeCp(t.cpsRefuses);
+  const a = listeCp(t.cpsAch).find((x) => !refuses.includes(x));
+  if (a) return { cp: a, source: 'acheteur' };
   const c = listeCp(t.cpsPdf).find((x) => !refuses.includes(x));
   return c ? { cp: c, source: 'etiquette' } : null;
 }
-// Plus rien à essayer : l'étiquette a été lue (`cpsLu`) et chacun de ses codes refusé (ou aucun écrit).
+// Plus rien à essayer : l'étiquette a été lue (`cpsLu`) et chacun de ses codes refusé (ou aucun écrit), et l'adresse
+// de l'acheteur cherchée (`achLu`) sans code neuf.
 // (1er déc.) Lue par la règle d'aujourd'hui seulement (`cpsV`) : une étiquette lue avant la règle des codes hors de France
 // se relit une fois, au lieu de rester « sans code postal » pour toujours.
 export const cpsAJour = (t) => !!t && !!t.cpsLu && Number(t.cpsV) >= CPS_REGLE_V;
-export const mrSansCodePostal = (t) => cpsAJour(t) && !cpDepartMr(t);
+export const mrSansCodePostal = (t) => cpsAJour(t) && !!t.achLu && !cpDepartMr(t);
+// (4 déc.) L'adresse de l'acheteur se RECHERCHE tant qu'aucun code n'est prouvé et qu'il n'y a plus rien à essayer :
+// l'e-mail de vente ou la facture peut arriver après le bordereau. Une lecture de NOTRE base toutes les 12 h, jamais une
+// requête chez Mondial Relay sans code neuf (le plafond : un essai par code, chacun une fois).
+export const ACH_RELIRE_MS = 12 * 3600000;
+export const achARelire = (t, maintenant = Date.now()) => !(t && t.cp) && (!t || !t.achLu || !(msDe(t.achLu) > maintenant - ACH_RELIRE_MS));
+// Le code postal d'une ADRESSE d'acheteur telle que Vinted l'écrit dans l'e-mail de vente (« 12 rue…, Ville, 16600, FR,
+// France ») : le champ qui précède le code pays à deux lettres ; aux Pays-Bas « 5916 NE » ⇒ « 5916NE » (lettres collées,
+// la forme que Mondial Relay accepte ; « 5916 » seul est refusé). Rien d'autre n'est pris (jamais un n° de rue).
+export function cpDeLAdresse(adresse) {
+  const champs = String(adresse == null ? '' : adresse).split(',').map((x) => x.trim()).filter(Boolean);
+  for (let i = champs.length - 1; i > 0; i--) {
+    if (!/^[A-Z]{2}$/.test(champs[i])) continue;
+    const c = champs[i - 1].toUpperCase().replace(/[\s\u00a0]+/g, '');
+    return RE_CP_MR.test(c) ? c : '';
+  }
+  return '';
+}
+// Le n° de transaction d'une VENTE (clé `vt:{tx}`) — un retour (`rt:`) part chez SON vendeur, pas chez un acheteur.
+export const txVenteDuSortant = (cle) => { const m = /^vt:(\d{3,20})$/.exec(String(cle || '')); return m ? m[1] : null; };
 // Le PDF de l'étiquette d'une vente (sa clé de sortant ⇒ la ligne qui porte le PDF, par SON n° de transaction).
 export function idPdfDuSortant(cle) {
   const m = /^(vt|rt):(\d{3,20})$/.exec(String(cle || ''));
@@ -341,7 +369,8 @@ export function prochainEssaiDepart(t) {
   // introuvable) — plus lu.
   if (t.clos || etatFinalDepart(t) || (t.fini && !pris)) return Infinity;
   // (16 nov.) Mondial Relay sans code postal à essayer : aucune requête possible (rien n'est deviné).
-  if (t.carrier === 'mondialrelay' && mrSansCodePostal(t)) return Infinity;
+  // (4 déc.) … sauf l'adresse de l'acheteur, recherchée dans NOTRE base toutes les 12 h (aucune requête sans code neuf).
+  if (t.carrier === 'mondialrelay' && mrSansCodePostal(t)) return msDe(t.achLu) + ACH_RELIRE_MS;
   const e = msDe(t.essai);
   if (e == null) return 0;
   const r = t.essaiRes;
@@ -366,7 +395,7 @@ export function departsAInterroger({ sortants = [], departs = new Map(), entrant
     if (t && t.carrier && t.carrier !== carrier) continue;
     // (16 nov.) Mondial Relay sans code postal prouvé ni étiquette à lire (une vente Vestiaire, un bordereau sans
     // n° de transaction) : rien à essayer, jamais deviné ⇒ pas choisi (aucune place prise, aucune ligne écrite).
-    if (carrier === 'mondialrelay' && !(t && t.cp) && !idPdfDe(s)) continue;
+    if (carrier === 'mondialrelay' && !(t && t.cp) && !idPdfDe(s) && !txVenteDuSortant(s.cle)) continue;
     const quand = prochainEssaiDepart(t);
     if (!(quand <= maintenant)) continue;
     items.push({ carrier, suivi: k, cle: String(s.cle == null ? '' : s.cle), ...(s.idPdf && idPdfDe(s) === s.idPdf ? { idPdf: s.idPdf } : {}), quand, v: v == null ? Infinity : v, pris: !!(t && msDe(t.priseAt) != null) ? 1 : 0 });

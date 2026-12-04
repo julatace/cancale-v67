@@ -16,7 +16,9 @@
 //   D. « 50 » : deux paires présentes ⇒ le rouge, une fois ;
 //   E. « 999 » : jamais servi ⇒ « rien » ; ventes illisibles ⇒ « pas su » ;
 //   F. une ligne mène à son écran (la recherche se ferme) ;
-//   G. cibles ≥ 44 px, aucun débordement, aucune erreur, écran pas tombé.
+//   G. cibles ≥ 44 px, aucun débordement, aucune erreur, écran pas tombé ;
+//   H. (4 déc., lot parite-app) « 70 » / « 71 » : SA vente Vestiaire, SON annonce Leboncoin, SON annonce Vestiaire
+//      (identité : lien Vestiaire du produit, annonce créée par VRM sur Leboncoin) — même titre partout, jamais mélangées.
 // On juge les ATTRIBUTS (`data-tout-*`), jamais une formulation.
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
@@ -66,7 +68,16 @@ const MAIN = {
   vinted_ship_done: {},
   vrm_numerotation: { version: 2, archive: 'B', coupure: '2026-10-09T00:00:00Z', appliqueLe: '2026-10-11T14:58:07Z' },
 };
+// (4 déc., lot parite-app) Vestiaire et Leboncoin sous les N°70 et 71 — TOUS au même titre.
+const T_AUTRE = 'Nike Dunk Low Panda taille 42';
+const ROWS_AUTRES = [
+  { id: 'vc_ventes', data: { ventes: { 7700: { productId: 'P70', titre: T_AUTRE, etat: 'shipped', date: IL_Y_A(30) }, 7701: { productId: 'P71', titre: T_AUTRE, aExpedier: true, date: IL_Y_A(3) } } } },
+  { id: 'vc_listings', data: { items: { P70: { titre: T_AUTRE, statut: 'sold' }, P71: { titre: T_AUTRE, statut: 'sold' }, P72: { titre: T_AUTRE, statut: 'online' } }, liens: { P70: '70', P71: '71', P72: '70' } } },
+  { id: 'lbc_listings', data: { items: { 3170: { id: 3170, subject: T_AUTRE, status: 'active' }, 3171: { id: 3171, subject: T_AUTRE, status: 'paused' } }, lectures: {} } },
+  { id: 'lbc_publiees', data: { publiees: { 3170: { numero: '70' }, 3171: { numero: '71' } } } },
+];
 const ROWS = [
+  ...ROWS_AUTRES,
   { id: 'main', data: MAIN },
   { id: 'vrm_room', data: PLAN },
   { id: 'harvest_111_listings', data: { capturedAt: IL_Y_A(0.2), payload: { items: LISTINGS, pagination: { total_entries: LISTINGS.length } } } },
@@ -122,6 +133,8 @@ async function rendre(b, vp, { ventesKO = false } = {}) {
     if (ventesKO && /orders_sold|_txn_/.test(u)) return route.fulfill({ status: 500, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"message":"panne"}' });
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
     const forme = (r) => (sel && sel !== 'data,updated_at,cap:data->>capturedAt' && !/^id,data$/.test(sel) && sel !== 'data') ? projette(r, sel) : ({ ...r, updated_at: r.data.capturedAt || IL_Y_A(1), cap: r.data.capturedAt });
+    const dans = /id=in\.\(([^)]*)\)/.exec(u);
+    if (dans) { const ids = dans[1].split(','); return j(ROWS.filter((r) => ids.includes(r.id)).map(forme)); }
     const eq = /id=eq\.([^&]*)/.exec(u);
     if (eq) return j(ROWS.filter((r) => r.id === eq[1]).map(forme));
     const lk = /id=like\.([^&]*)/.exec(u);
@@ -142,7 +155,9 @@ async function chercher(pg, q) {
   // ou celui que la loupe ouvre dans l'en-tête (téléphone).
   const champ = await pg.$('[data-recherche-champ]');
   if (!champ || !(await champ.isVisible())) {
-    await pg.locator('button[data-recherche-loupe]').first().click();
+    // (4 déc.) À l'ordinateur la loupe de l'en-tête n'est plus montrée : le raccourci ⌘K / Ctrl+K ouvre la même recherche.
+    const loupe = pg.locator('button[data-recherche-loupe]:visible').first();
+    if (await loupe.count()) await loupe.click(); else await pg.keyboard.press('Control+k');
     await pg.waitForSelector('[data-recherche-champ]', { timeout: 8000 });
   }
   await pg.fill('[data-recherche-champ]', q);
@@ -161,7 +176,9 @@ async function chercher(pg, q) {
     return {
       num: el.getAttribute('data-tout-num'), etat: el.getAttribute('data-tout-etat'),
       annonces: a('[data-tout-annonce]').map((x) => x.getAttribute('data-tout-annonce') + ':' + x.getAttribute('data-tout-annonce-etat')),
-      ventes: a('[data-tout-vente]').map((x) => x.getAttribute('data-tout-vente') + ':' + (x.getAttribute('data-tout-tx') || '')),
+      ventes: a('[data-tout-vente]').map((x) => x.getAttribute('data-tout-vente') + ':' + (x.getAttribute('data-tout-tx') || x.getAttribute('data-tout-vc') || '')),
+      autres: a('[data-tout-annonce-lbc],[data-tout-annonce-vc]').map((x) => (x.hasAttribute('data-tout-annonce-lbc') ? 'lbc:' + x.getAttribute('data-tout-annonce-lbc') : 'vc:' + x.getAttribute('data-tout-annonce-vc')) + ':' + x.getAttribute('data-tout-annonce-etat')),
+      etapesVc: a('[data-tout-vc-etape]').map((x) => x.getAttribute('data-tout-vc-etape')),
       bords: a('[data-tout-bord]').map((x) => x.getAttribute('data-tout-bord') + ':' + x.getAttribute('data-tout-bord-etat')),
       stock: (el.querySelector('[data-tout-stock]') || { getAttribute: () => null }).getAttribute('data-tout-stock'),
       ancien: (el.querySelector('[data-tout-ancien]') || { getAttribute: () => null }).getAttribute('data-tout-ancien'),
@@ -219,6 +236,19 @@ async function chercher(pg, q) {
       await essaie('E', async () => {
         const r = await chercher(pg, '999');
         dit(r && r.etat === 'rien' && r.rien, 'E : N°999 jamais servi ⇒ « rien »', r && r.etat);
+      });
+      await essaie('H', async () => {
+        const r70 = await chercher(pg, '70');
+        if (process.env.BANC_CAPTURE) await pg.screenshot({ path: path.join(process.env.BANC_CAPTURE, `loupe-70-${vp.width}.png`), fullPage: false });
+        const r71 = await chercher(pg, '71');
+        dit(r70 && r70.etat === 'trouve' && r70.ventes.join() === 'vestiaire:7700' && r70.etapesVc.join() === 'en-route', 'H : N°70 ⇒ SA vente Vestiaire (envoyée), pas celle du N°71', r70 && r70.ventes.join() + ' ' + r70.etapesVc.join());
+        dit(r70 && r70.autres.join() === 'lbc:3170:active,vc:P70:vendue,vc:P72:en-ligne', 'H : N°70 ⇒ SON annonce Leboncoin et SES annonces Vestiaire', r70 && r70.autres.join());
+        dit(r71 && r71.ventes.join() === 'vestiaire:7701' && r71.etapesVc.join() === 'a-expedier' && r71.autres.join() === 'lbc:3171:pause,vc:P71:vendue', 'H : N°71 ⇒ les siennes seulement (à expédier, en pause)', r71 && r71.ventes.join() + ' ' + r71.autres.join());
+        dit(r70 && r70.petites.length === 0 && r70.sw <= r70.cw + 1, 'H : lignes ≥ 44 px, aucun débordement', r70 && r70.petites.join(' | '));
+        await pg.locator('[data-tout-num] [data-tout-vente="vestiaire"]').first().click();
+        await pg.waitForTimeout(600);
+        dit(!(await pg.$('.vrm-global-search')), 'H : toucher la vente Vestiaire ferme la recherche et ouvre l’écran Vestiaire');
+        await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(2500);
       });
       await essaie('F', async () => {
         await chercher(pg, '128');
