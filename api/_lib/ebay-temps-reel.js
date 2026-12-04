@@ -73,6 +73,16 @@ const bloc = (xml, t) => { const m = re(t).exec(String(xml || '')); return m ? m
 const attribut = (xml, t, a) => { const m = new RegExp(`<(?:[A-Za-z0-9_]+:)?${t}\\b[^>]*\\b${a}="([^"]*)"`).exec(String(xml || '')); return m ? m[1] : ''; };
 const txt = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const euros = (xml, t) => { const v = Number(balise(xml, t)); return attribut(xml, t, 'currencyID') === 'EUR' && Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : null; };
+// Le CORPS SOAP : de la première balise <…:Body> à la DERNIÈRE </…:Body> — une question d'acheteur porte elle aussi
+// une balise <Body> (son texte) : la première fermeture rencontrée n'est pas celle de l'enveloppe.
+export function corpsSoap(xml) {
+  const s = String(xml || '');
+  const o = /<(?:[A-Za-z0-9_]+:)?Body(?:\s[^>]*)?>/.exec(s);
+  if (!o) return '';
+  const fin = s.lastIndexOf('Body>');
+  const debutFin = fin < 0 ? -1 : s.lastIndexOf('</', fin);
+  return debutFin > o.index ? s.slice(o.index + o[0].length, debutFin) : '';
+}
 const dateMs = (s) => { const t = Date.parse(String(s || '')); return Number.isFinite(t) ? t : null; };
 
 // ── 1. LA SIGNATURE ─────────────────────────────────────────────────────────
@@ -87,7 +97,7 @@ export const clesApplication = (env = process.env) => {
 export function verifierSignature(xml, cles, maintenant = Date.now()) {
   const sig = balise(bloc(xml, 'Header') || xml, 'NotificationSignature');
   if (!sig || !/^[A-Za-z0-9+/=]{16,64}$/.test(sig)) return { ok: false, raison: 'absente' };
-  const corps = bloc(xml, 'Body');
+  const corps = corpsSoap(xml);
   const ts = balise(corps, 'Timestamp');
   const t = dateMs(ts);
   if (!ts || t == null) return { ok: false, raison: 'horodatage' };
@@ -102,7 +112,7 @@ export function verifierSignature(xml, cles, maintenant = Date.now()) {
 // `{ evenement, sorte, destinataire:{pseudo, eias}, objet:{…} }` · `{ evenement, sorte:null }` (pas un des nôtres)
 // · null (illisible).
 export function lireNotification(xml) {
-  const corps = bloc(xml, 'Body');
+  const corps = corpsSoap(xml);
   if (!corps) return null;
   const evenement = balise(corps, 'NotificationEventName');
   const sorte = Object.prototype.hasOwnProperty.call(EVENEMENTS, evenement) ? EVENEMENTS[evenement] : null;
