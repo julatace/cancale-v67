@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (4 déc., chantier A4, demande de Julien relayée par le coordinateur) Paramètres → « Mon adresse VRM » en UN écran : l'adresse,
+  // « Copier », « Faire l'essai », l'état (« Reçu », « En attente », « Pas reçu : quoi faire ») ; pas prête ⇒ LA chose qui manque.
+  { id: 'adresse-vrm-un-ecran', date: '2026-12-04', titre: 'Mon adresse VRM, en un écran', phrase: 'Copier, faire l’essai, et voir si c’est reçu.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (4 déc., chantier A4 audit-site-4) Robot « chaque bouton » sur Menu, Paramètres et leurs pages : le scanner refermé sans
   // rien trouver ramène à l'écran d'où il a été ouvert (il laissait sur Ventes) — banc scanner-retour ; Menu → « Langue » : un
   // retour ramène au Menu (il en fallait trois) — banc reglages-lien-retour ; « Marquer mes photos » répond au 1er toucher.
