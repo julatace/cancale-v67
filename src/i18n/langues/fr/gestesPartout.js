@@ -12,6 +12,7 @@ export default {
   "gp.court.relier-ebay": "eBay : compte pas relié",
   "gp.court.reconnecter-ebay": "eBay : connexion expirée",
   "gp.court.autre": "{site} : pas disponible pour l’instant",
+  "gp.court.reessayer": "{site} : pas pu vérifier, réessaie",
   "gp.b.ouvrir": "Ouvrir {site}",
   "gp.b.regler": "Régler",
   "gp.b.relier": "Relier",
