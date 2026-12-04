@@ -169,4 +169,13 @@
   /* la carte du compte (latérale) ouverte : le cran plus clair, jamais un voile vert ; les étiquettes d'état (« En ligne »…) neutres */
   .n-laterale-compte[aria-current] { background: var(--n-carte-2) !important; color: var(--n-encre) !important; }
   .n-tt-etiquette:is([data-tt-ton="vert"], [data-tt-ton="teal"]):not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { background: var(--n-carte-2) !important; color: var(--n-encre) !important; border-color: transparent !important; box-shadow: none !important; }
+
+  /* Annonces : le logo du site n'est écrit qu'UNE fois — l'en-tête du groupe (le compte, avec son logo) le porte déjà */
+  .vrm-main[data-ecran="annonces"] :is(.n-tt-th[data-tt-th="site"], .n-tt-td[data-tt-col="site"]) { display: none !important; }
+  /* Ventes au téléphone : « Relier un achat » est un LIEN discret aligné sur le texte de la vente (plus un bouton cerclé centré) ;
+     l'en-tête du premier groupe ne laisse plus un trou sous « À faire » */
+  .vrm-main[data-ecran="ventes"] .n-rangee-pied .vrm-vl-pied:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { justify-content: flex-start !important; padding-left: 0 !important; margin-top: -4px !important; }
+  .vrm-main[data-ecran="ventes"] .vrm-relier-achat:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important;
+    min-height: 36px !important; height: 36px !important; color: var(--n-encre-2) !important; font-weight: 600 !important; }
+  .vrm-main[data-ecran="ventes"] .n-groupe > .n-groupe-tete:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { margin-top: 8px !important; }
 }
