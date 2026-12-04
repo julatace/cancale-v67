@@ -100,3 +100,5 @@ html body .n-feuille.vrm-arr-feuille [data-capte-arrivee-vu]:focus-visible { out
 html body .n-feuille.vrm-arr-feuille .vrm-cc-l2 { flex-wrap: wrap; row-gap: 1px; }
 html body .n-feuille.vrm-arr-feuille .vrm-cc-fort:not([data-cite]) { flex: 0 1 auto; white-space: normal; }
 html body .n-feuille.vrm-arr-feuille .vrm-cc-fort:not([data-cite]) + .vrm-cc-origine { flex: 1 0 100%; text-align: left; }
+/* Un message se lit sur deux lignes (jamais coupé dès la première ; 30 nov.). */
+html body .n-feuille.vrm-arr-feuille .vrm-cc-fort[data-cite] { flex: 1 1 100%; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
