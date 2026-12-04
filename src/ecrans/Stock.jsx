@@ -1781,7 +1781,8 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     aSortir: Object.keys(slots || {}).filter((k) => vendus.has(k) && ficheParCle[k]).sort(triNum),
     // (4 déc., sortis-remettre) « Sortis car partis » : le journal des 14 derniers jours, dans TOUTES les vues du Stock 2D.
     // `peut` : « Remettre » seulement hors des vendus (une vente annulée en sort) ; `remettre` rend vrai si le geste est fait.
-    sortis: sortisMeubles.map((x) => ({ ...x, peut: peutRemettre(x, { vendus, cle: cleNum }), jour: jourCourt(x.at) })),
+    // Ceux qu'on PEUT remettre d'abord (le geste), puis les vendus (l'information) ; chaque groupe du plus récent au plus ancien.
+    sortis: sortisMeubles.map((x) => ({ ...x, peut: peutRemettre(x, { vendus, cle: cleNum }), jour: jourCourt(x.at) })).sort((a, b) => (b.peut ? 1 : 0) - (a.peut ? 1 : 0) || b.at - a.at),
     remettreSorti: remettre,
     sortirVendue: (k) => { const o = ficheParCle[k]; if (o && estVendu(o)) { sortirAnnulable(o); return true; } return false; },
     toucherArticle: (mid, i, k) => {

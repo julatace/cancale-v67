@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (4 déc., lot sortis-remettre, docs/passation/2026-12-04-sortis-remettre.md) « Sortis car partis » dans toutes les vues.
+  { id: 'sortis-remettre', date: '2026-12-04', titre: 'Stock : sortis car partis, partout', phrase: 'Remettre en case, jamais un article vendu.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (4 déc., lot stock-simple, docs/passation/2026-12-04-stock-simple.md) le Stock tout personnalisable et accompagné.
   { id: 'stock-simple', date: '2026-12-04', titre: 'Stock : pièces, portants, tout réglable', phrase: 'Plusieurs articles par case, vendues à sortir, aide pas à pas.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (4 déc., lot vendue-jamais-a-ranger) Julien : « ne me propose plus comme articles à ranger des articles que j'ai vendus ».

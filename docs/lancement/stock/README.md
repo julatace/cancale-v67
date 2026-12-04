@@ -16,5 +16,6 @@ N°3 vendu et rangé ; N°6 vendu sans case ; N°5 à ranger.
 | `*-10-nouveau-vendue-aller-chercher` / `*-11-…-c-est-sorti` | la séance « Aller chercher » et « C'est sorti » (Annuler 5 s) |
 | `*-12` à `*-15-installation-…` | l'installation guidée : formes, un meuble, fin, première paire |
 | `*-16-bulle` / `*-17-aide-animee` | une bulle d'aide ; une démo animée du « ? » |
+| `*-18-sortis-car-partis-{clair,sombre}` | (lot sortis-remettre, banc `stock-partis`) « Sortis car partis » dans la vue Étagère : N°53 et N°54 (vente annulée) avec « Remettre », en tête ; N°41, 45, 48, 49 vendus : « chez son acheteur », sans bouton |
 
-Détail : `docs/passation/2026-12-04-stock-simple.md`.
+Détail : `docs/passation/2026-12-04-stock-simple.md` et `docs/passation/2026-12-04-sortis-remettre.md`.
