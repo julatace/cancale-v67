@@ -2460,7 +2460,7 @@ la conversation vendeur (`seller_options`, `check_availability`, rappel de sécu
 `/inbox/{uuid}` dans l'adresse. Correction : uuid vu par la page ⇒ piste `trouverConv` (identité lue dans la réponse de Vinted à la
 page), cause nommée par la sorte de page, plus de nouvel essai du toucher. Détail : `docs/passation/2026-12-02-favoris-envoi.md`.
 
-## 4 déc. 2026 — « des fois ça marche, des fois ça marche pas » (ext. 5.523.0, branche `claude/correctifs-favoris`)
+## 4 déc. 2026 — « des fois ça marche, des fois ça marche pas » (ext. 5.533.0 — numéro 5.523 réservé, monté au-dessus de la 5.530 fusionnée ; branche `claude/correctifs-favoris`)
 
 **Constat** (capture de Julien, 5.520/5.521) : l'onglet de travail sur `vinted.fr/inbox/{uuid}`, « 0 sur 2 envoyés · 1 pas
 envoyé », la ligne « Page Vinted pas reconnue — rien n'est parti » ; les deux favoris portaient le MÊME article.
