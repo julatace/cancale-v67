@@ -17394,7 +17394,20 @@ async function plancherPourGarde(site, id, num) {
     const n = String(num || '') || (l == null ? '' : typeof l === 'object' ? String(l.numero || l.num || '') : String(l));
     return deNum(n);
   }
-  if (site === 'vestiaire') { const p = plancherAnnonceVc(sid, {}, m, num ? { [sid]: String(num) } : null, parNum); return p && p.doublon ? undefined : p; }
+  if (site === 'vestiaire') {
+    // 5.529 : les deux identités PRINCIPALES d'une annonce Vestiaire (api/_lib/vestiaire-regle.js §5) sont son lien de
+    // publication (`vc_listings.liens`) et sa référence « VRM-n° » (`vc_listings.items[id].ref`) — lues ICI (projection
+    // de CETTE annonce seulement), sinon le plancher de ces annonces était ignoré. Lecture ratée ⇒ « pas su ».
+    if (!/^[\w-]{1,40}$/.test(sid)) return undefined;
+    const la = await sbGet(`app_data?id=eq.vc_listings&select=it:data->items->"${sid}",lien:data->liens->"${sid}"`).catch(() => null);
+    if (!Array.isArray(la)) return undefined;
+    const r0 = la[0] || {};
+    const it = r0.it && typeof r0.it === 'object' ? r0.it : {};
+    const liens = {}; if (r0.lien != null && typeof r0.lien !== 'object' && String(r0.lien).trim()) liens[sid] = String(r0.lien).trim();
+    if (num) liens[sid] = String(num);
+    const p = plancherAnnonceVc(sid, it, m, liens, parNum);
+    return p && p.doublon ? undefined : p;
+  }
   return null;
 }
 // Le prix actuel (centimes) d'une annonce Vinted du compte, LU dans le dressing rangé — null si pas lu.
@@ -39031,6 +39044,15 @@ async function agentTick(uid) {
     if (du.sorte === 'offre') {
       const faites = (await chrome.storage.local.get('vrmOffresFaites')).vrmOffresFaites || {};
       if (faites[du.oid]) { await agentNoter(uid, { id: du.id, etat: 'saute', fin: 'deja_traitee' }); return 0; }
+      // 5.529 : la décision date (3 à 20 min, parfois des heures si la porte a refusé) : AU GESTE, une acceptation ou une
+      // contre-offre RELIT la garde « vendue ailleurs » et l'annonce, comme le moteur d'offres. Vendue ailleurs, garde
+      // illisible / périmée / incomplète, annonce réservée ou masquée ⇒ rien ne part, l'offre reste à LUI. Le refus reste permis.
+      if (du.geste === 'accepter' || du.geste === 'contre') {
+        const regG = await offreAutoReglages().catch(() => null);
+        const gd = regG ? offreGardeDit(regG.garde, du.item, Date.now()) : 'pas-su';
+        const ind = gd ? '' : await annonceIndisponibleLue(uid, du.item).catch(() => 'pas_su');
+        if (gd || ind) { await agentNoter(uid, { id: du.id, geste: 'a_toi', etat: 'a_toi', raison: gd ? 'double_vente_pas_exclue' : 'annonce_partie', fin: gd ? 'garde_' + gd : 'annonce_' + ind }); return 0; }
+      }
       const fil = await relireOffre(acc, { conv: du.conv, tx: du.tx, oid: du.oid, prix: du.offre, item: du.item });
       if (!fil || fil.etat !== 'attend') { await agentNoter(uid, { id: du.id, etat: 'saute', fin: fil && fil.etat === 'plus' ? 'plus_en_attente' : 'relecture_pas_su' }); return 0; }
       faites[du.oid] = Date.now(); await chrome.storage.local.set({ vrmOffresFaites: faites });
