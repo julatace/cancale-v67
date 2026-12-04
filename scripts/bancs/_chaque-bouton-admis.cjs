@@ -60,6 +60,99 @@ module.exports = [
    "ventes › Statut || INPUT||checkbox|n-tt-case-boite|Bordereau prêt #|0",
    "achats › Statut · # || BUTTON||button|n-tt-lien|Tout afficher|0"
   ]
+ },
+ {
+  "cle": "› Nouveau \\|\\|",
+  "defaut": "retour-ailleurs",
+  "raison": "(4 déc., audit-site-2) La feuille « Nouveau » (ordinateur) et l'île du « + » sont des feuilles d'actions (src/enAttente/Nouveau.jsx) : le geste choisi (Photos, Publier, En attente…) la ferme puis ouvre le sien ; refermé, on revient à l'écran, pas au menu (comme sur iOS)."
+ },
+ {
+  "cle": "\\|Scanner\\|",
+  "defaut": "retour-ailleurs",
+  "raison": "(4 déc., audit-site-2) Scanner ouvert hors de Ventes / Achats : la coque mène à Ventes DERRIÈRE le scanner, parce que les colis à reconnaître y sont lus (src/App.jsx, HoteRetrouver onAttendreSources) ; refermé, on reste sur Ventes, voulu."
+ },
+ {
+  "cle": "^achats › Achats \\|\\|",
+  "defaut": "retour-ailleurs",
+  "raison": "(4 déc., audit-site-2) La feuille « ⋯ » d'Achats au téléphone (titrée « Achats ») est une feuille d'actions : Retrouver un colis / Scanner un colis arrivé la ferment puis ouvrent le scanner ; refermé, on revient à l'écran (comme les feuilles « Actions » et « Colis »)."
+ },
+ {
+  "cle": "› Une question \\? \\|\\|.*Écrire à VRM",
+  "defaut": "retour-ailleurs",
+  "raison": "(4 déc., audit-site-2) « Une question ? » → « Écrire à VRM » remplace la feuille par celle du message (src/App.jsx, `ouvert.ecrire` : EcrireSupportFeuille) ; refermée, on revient à l'écran, comme « Signaler un problème » de l'aide d'écran."
+ },
+ {
+  "cle": "› Nouveau \\|\\|.*n-lu-seul.nv-ile-fermer",
+  "defaut": "petit",
+  "raison": "(4 déc., audit-site-2) Le « Fermer » de l'île du « + » est réservé aux lecteurs d'écran (`n-lu-seul`, 1 px, sous le titre) : au doigt, l'île se ferme par le « × » de la barre, le voile, Échap ou le geste retour (banc studio-coque I4)."
+ },
+ {
+  "cle": "› Nouveau \\|\\|.*n-lu-seul.nv-ile-fermer",
+  "defaut": "recouvert",
+  "raison": "(4 déc., audit-site-2) Le « Fermer » de l'île du « + » est réservé aux lecteurs d'écran (`n-lu-seul`, 1 px, sous le titre) : au doigt, l'île se ferme par le « × » de la barre, le voile, Échap ou le geste retour (banc studio-coque I4)."
+ },
+ {
+  "cle": "› Nouveau \\|\\|.*n-lu-seul.nv-ile-fermer",
+  "defaut": "aucun-effet",
+  "raison": "(4 déc., audit-site-2) Le « Fermer » de l'île du « + » est réservé aux lecteurs d'écran (`n-lu-seul`, 1 px, sous le titre) : au doigt, l'île se ferme par le « × » de la barre, le voile, Échap ou le geste retour (banc studio-coque I4)."
+ },
+ {
+  "cle": "^achats › Filtres( · #)? \\|\\|",
+  "defaut": "retour-ailleurs",
+  "raison": "(4 déc., audit-site-2) Achats → Filtres : choisir une puce ou « Effacer » applique le filtre et referme le déroulant (la liste filtrée se voit tout de suite), comme le menu « Statut » des tableaux."
+ },
+ {
+  "cle": "› En attente de publication › Nouvel article \\|\\|.*Réserver le N°",
+  "defaut": "retour-ailleurs",
+  "raison": "(4 déc., audit-site-2) « Réserver le N° » crée l'article : la feuille « Nouvel article » se ferme et le dossier « En attente » montre l'article réservé (src/enAttente/EnAttente.jsx, `onCree`) — le parcours voulu."
+ },
+ {
+  "cle": "› N° # › Choisir une action \\|\\|",
+  "defaut": "retour-ailleurs",
+  "raison": "(4 déc., audit-site-2) La fiche d'un article, « Choisir une action » (ordinateur, src/natif/ecrans/Fiche.jsx) : feuille d'actions — Photos, Note, Certificat, Ailleurs, Autre taille, Son N° la ferment et montrent leur contenu ; refermé, on revient à la fiche."
+ },
+ {
+  "cle": "\\|\\|button\\|n-lu-seul\\|(Monter|Descendre) · ",
+  "defaut": "petit",
+  "raison": "« Monter · X » / « Descendre · X » de ListeOrdonnee (Cartes d’Aujourd’hui) sont lus par le lecteur d’écran et atteints au clavier, où ils se MONTRENT en pilule ≥ 44 px (src/natif/complements.css, 4 déc.) ; au doigt, la poignée ≡ (44 px) déplace la carte. Banc aujourdhui-cibles-barre C5.",
+  "exemple": ["journee › Cartes d’Aujourd’hui || BUTTON||button|n-lu-seul|Descendre · Colis|0"]
+ },
+ {
+  "cle": "\\|\\|button\\|n-lu-seul\\|(Monter|Descendre) · ",
+  "defaut": "recouvert",
+  "raison": "Mêmes boutons lus seulement (1 px au repos, sous le rond −) : le doigt a la poignée ≡ ; le clavier les montre (C5).",
+  "exemple": ["journee › Cartes d’Aujourd’hui || BUTTON||button|n-lu-seul|Monter · Tes chiffres|0"]
+ },
+ {
+  "cle": "\\|\\|button\\|n-lu-seul\\|(Monter|Descendre) · ",
+  "defaut": "aucun-effet",
+  "raison": "Mêmes boutons : le doigt du robot tombe sur ce qui les recouvre ; au clavier (Entrée) ils déplacent la carte (C5).",
+  "exemple": ["journee › Cartes d’Aujourd’hui || BUTTON||button|n-lu-seul|Descendre · Tes chiffres|0"]
+ },
+ {
+  "cle": "^coque \\|\\| BUTTON\\|\\|button\\|n-onglet\\|",
+  "defaut": "aucun-effet",
+  "vue": "tel",
+  "raison": "L’onglet DÉJÀ ouvert : le premier toucher remonte en haut de l’écran (comme iOS), le second, déjà en haut, n’a rien à faire.",
+  "exemple": ["coque || BUTTON||button|n-onglet|Aujourd’hui|0"]
+ },
+ {
+  "cle": "› Une question \\? \\|\\|.*\\|Écrire à VRM",
+  "defaut": "retour-ailleurs",
+  "raison": "« Une question ? » → « Écrire à VRM » : la feuille de question CÈDE la place à la feuille d’écriture (src/App.jsx, `ouvert.ecrire`) ; refermée, on revient à l’écran (même règle que « Signaler un problème » de l’aide).",
+  "exemple": ["journee › Une question ? || BUTTON||button|n-rangee-corps|Écrire à VRM Réponse par e-mail|0"]
+ },
+ {
+  "cle": "› Choisir \\|\\| BUTTON\\|\\|button\\|n-bouton\\|Imprimer \\(#\\)",
+  "defaut": "retour-ailleurs",
+  "raison": "Ventes (ordinateur) → « Choisir » les bordereaux → « Imprimer (N) » : la feuille de choix CÈDE la place à « Ton imprimante » (le geste choisi) ; refermée, on revient à Ventes, comme les feuilles d’actions « Colis ».",
+  "exemple": ["ventes › Choisir || BUTTON||button|n-bouton|Imprimer (#)|0"]
+ },
+ {
+  "cle": "› Achats \\|\\| BUTTON\\|\\|button\\|n-rangee-corps\\|(Retrouver un colis|Scanner un colis arrivé)\\|",
+  "defaut": "retour-ailleurs",
+  "raison": "Achats → « ⋯ » est une feuille d’actions : « Retrouver un colis » / « Scanner un colis arrivé » la ferment et ouvrent le scanner ; refermé, on revient à Achats (comme « Actions » et « Colis »).",
+  "exemple": ["achats › Achats || BUTTON||button|n-rangee-corps|Retrouver un colis|0"]
  }
  ,{
   "cle": "^compta \\|\\| BUTTON\\|\\|button\\|vrm-cl-verbe\\|Compter ton stock",

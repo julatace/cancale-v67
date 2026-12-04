@@ -64,11 +64,20 @@ async function scenario(b, avecCategorie) {
   //  « Annonces » de la barre rouvre Annonces sur SON dernier filtre (Vinted par défaut) : le banc touchait
   //  la barre et cherchait le publieur eBay dans Annonces · Vinted. Le lien d'Annonces · eBay est
   //  `?tab=annonces&site=ebay` ; on attend l'écran MONTÉ sur eBay (data-*), et ne pas y arriver est rouge.
-  await pg.goto(`http://localhost:${PORT}/?tab=annonces&site=ebay`,{waitUntil:'domcontentloaded'});
-  let surEbay = false; try { await pg.waitForSelector('[data-tache="annonces"][data-tache-site="ebay"]', { timeout: 15000 }); surEbay = true; } catch (_) {}
+  // (4 déc., lot ebay-complet F2) Depuis Annonces natif (19 nov.), le publieur eBay vit dans l'ÉCRAN eBay : Annonces › ⋯ ›
+  //  Avancé › « Tout l'écran eBay » (le chemin de Julien ; proposé dès qu'eBay est relié, même sans annonce eBay).
+  await pg.goto(`http://localhost:${PORT}/?tab=annonces`,{waitUntil:'domcontentloaded'});
+  const vu = (q) => pg.locator(q).filter({ visible: true }).first();
+  let surEbay = false;
+  try {
+    await pg.waitForSelector('[data-eg-ecran]', { timeout: 25000 }); await pg.waitForTimeout(1500);
+    await vu('[data-eg-actions]').click({ timeout: 15000 }); await vu('[data-eg-avance]').click({ timeout: 5000 }).catch(() => {});
+    await vu('[data-eg-ecran-site="ebay"]').click({ timeout: 15000 });
+    await pg.waitForSelector('[data-tache="annonces"][data-tache-site="ebay"]', { timeout: 15000 }); surEbay = true;
+  } catch (_) {}
   await pg.waitForTimeout(1500);
   surEbay = surEbay && !!(await pg.$('[data-tache="annonces"][data-tache-site="ebay"]'));
-  dit(surEbay, `${avecCategorie ? 'A' : 'B'} · le lien d'Annonces · eBay ouvre Annonces filtrée sur eBay (et y reste)`);
+  dit(surEbay, `${avecCategorie ? 'A' : 'B'} · Annonces › ⋯ › « Tout l'écran eBay » ouvre l'écran eBay (et y reste)`);
   // (11 nov., ebay-rouges) L'entrée « Vendre sur eBay » (6 nov.) : ouverte par sa règle, `data-poster="ebay"`.
   const ouvrir = await pg.$('[data-poster="ebay"]'); if (ouvrir) await ouvrir.click();
   await pg.waitForTimeout(500);

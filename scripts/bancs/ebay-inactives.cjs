@@ -221,8 +221,22 @@ async function espaceEbayMonte(pg) {
   await pg.waitForSelector('[data-tache-site="ebay"]', { timeout: 30000 }).catch(() => {});
   await pg.waitForTimeout(500);
 }
+// (4 déc., lot ebay-complet F2) Depuis Annonces natif (19 nov.), `?tab=annonces&site=ebay` montre la LISTE UNIQUE filtrée
+// sur eBay ; l'écran eBay (ses inactives, « Remettre en vente ») s'ouvre par « ⋯ › Écran eBay » — le chemin de Julien,
+// le même que le banc `ebay-complet` (`ouvrirVendre`). Le banc visait l'ancienne adresse : 39 rouges sans rien juger.
+async function versEcranEbay(pg) {
+  await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
+  await pg.waitForSelector('[data-eg-ecran]', { timeout: 25000 }).catch(() => {});
+  const tel = (pg.viewportSize() || { width: 1512 }).width < 700;
+  const vu = (q) => pg.locator(q).filter({ visible: true }).first();
+  // Sans annonce eBay lue, il n'y a pas de puce eBay : « ⋯ » propose quand même l'écran eBay d'un compte RELIÉ (4 déc.).
+  await pg.waitForTimeout(1500);
+  if (tel) { if (await pg.$('[data-fp-site="ebay"]:not([data-fp-paslu])')) await vu('[data-fp-site="ebay"]').click({ timeout: 15000 }); await vu('[data-eg-actions]').click({ timeout: 15000 }); await vu('[data-eg-avance]').click({ timeout: 5000 }).catch(() => {}); }
+  else if (await pg.$('[data-tt-filtre="site"]')) { await vu('[data-tt-filtre="site"]').click({ timeout: 15000 }); await vu('[data-tt-filtre-choix="site:ebay"]').click({ timeout: 5000 }).catch(() => pg.keyboard.press('Escape')); }
+  await vu('[data-eg-ecran-site="ebay"]').click({ timeout: 15000 });
+}
 async function versAnnonces(pg) {
-  await pg.goto(`http://localhost:${PORT}/?tab=annonces&site=ebay`, { waitUntil: 'domcontentloaded' });
+  await versEcranEbay(pg);
   await espaceEbayMonte(pg);
   await pg.waitForSelector('[data-ebay-inactives]:not([data-ebay-inactives="charge"])', { timeout: 15000 }).catch(() => {});
   await pg.waitForTimeout(800);
@@ -308,7 +322,7 @@ const ligne = (s, id) => s.lignes.find((l) => l.id === id) || {};
         const voir = async (inactives) => {
           remettre(inactives ? { inactives } : {});
           const { ctx, pg } = await ouvrir(b, vp, { connected: false });
-          await pg.goto(`http://localhost:${PORT}/?tab=annonces&site=ebay`, { waitUntil: 'domcontentloaded' });
+          await versEcranEbay(pg);
           await espaceEbayMonte(pg);
           await pg.waitForSelector('[data-ebay-annonce]', { timeout: 15000 }).catch(() => {});
           await pg.waitForTimeout(2500);
@@ -415,12 +429,16 @@ const ligne = (s, id) => s.lignes.find((l) => l.id === id) || {};
         dit(!a.retraitAuto && !!a.relancer, `${T} l'autre sens : une inactive reliée absente du journal garde « Remettre en vente »`, JSON.stringify({ ra: a.retraitAuto, relancer: a.relancer }));
         // (28 oct.) Ventes : compte relié, ventes LUES, aucune ⇒ ne plus lui
         // demander de « relier ton compte » (geste déjà fait).
-        await pg.locator('.vrm-mobile-nav [data-nav-entree="ventes"], .vrm-sidebar [data-nav-entree="ventes"]').first().click({ timeout: 8000 });
-        await pg.locator('[data-filtre-site] button[data-site="ebay"]').first().click({ timeout: 8000 });
-        await pg.waitForTimeout(1200);
+        // (4 déc., F2) Depuis Ventes natif (20 nov.), un site SANS vente n'a pas de puce : « Aucune vente eBay pour
+        // l'instant » n'est plus écrit nulle part. La règle de fond reste jugée : compte relié ⇒ ses sections eBay (Offres,
+        // Tableau, Argent…) sont dans « ⋯ » de Ventes, et Ventes ne lui demande JAMAIS de « relier ton compte ».
+        await pg.goto(`http://localhost:${PORT}/?tab=ventes`, { waitUntil: 'domcontentloaded' });
+        await pg.locator('[data-vn-plus]').filter({ visible: true }).first().click({ timeout: 15000 });
+        await pg.waitForSelector('[data-tache-sections="ebay"] [data-tache-section-entree="offres"]', { timeout: 8000 }).catch(() => {});
         const tv = await pg.evaluate(() => document.body.innerText);
-        dit(/Aucune vente eBay/.test(tv) && !/Relie ton compte/i.test(tv),
-          `${T} Ventes : compte relié, aucune vente ⇒ « Aucune vente eBay pour l'instant », jamais « Relie ton compte »`, (tv.match(/[^\n]*vente eBay[^\n]*/) || [''])[0].slice(0, 160));
+        const secs = await pg.$$eval('[data-tache-sections="ebay"] [data-tache-section-entree]', (l) => l.map((e) => e.getAttribute('data-tache-section-entree')));
+        dit(['tableau', 'offres', 'argent'].every((x) => secs.includes(x)) && !/Relie ton compte/i.test(tv),
+          `${T} Ventes : compte relié, aucune vente ⇒ ses sections eBay (Tableau, Offres, Argent) dans « ⋯ », jamais « Relie ton compte »`, JSON.stringify(secs));
         dit(relistes(envois).length === 0 && !errs.length && !s.mort, `${T} rien ne part, aucune erreur de page`, errs.join(' | ').slice(0, 160));
         await ctx.close();
       });
