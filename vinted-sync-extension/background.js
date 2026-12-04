@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.533.0';
+const CODE_VERSION = '5.535.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -44883,7 +44883,7 @@ const RAISONS_UI_VC = {
 async function repondreVestiaire(msg, opts = {}) {
   // 5.433 (`filevisible`) : le message Vestiaire entre dans la file (jamais hors d'elle).
   if (!(_fileCourante && (!_fileCourante.uid || _fileCourante.uid === 'vc'))) return auPassageFile({ sorte: 'message', site: 'vestiaire', uid: 'vc' }, () => repondreVestiaire(msg, opts));
-  const autoM = !!(opts && opts.auto === true);   // 5.533 : SON message de refus (moteur des offres auto) — sécurité en mode auto, réserve de 5
+  const autoM = !!(opts && opts.auto === true);   // 5.535 : SON message de refus (moteur des offres auto) — sécurité en mode auto, réserve de 5
   const conv = String((msg && msg.conv) || '');
   const texte = typeof (msg && msg.texte) === 'string' ? msg.texte.replace(/\r\n?/g, '\n').trim() : '';
   if (!/^[\w-]{3,40}$/.test(conv)) return { accepte: false, code: 'invalide', raison: 'conversation inconnue' };
@@ -45264,7 +45264,7 @@ async function avisVenteAilleursVc(produit) {
 }
 async function repondreOffreVcInterface(msg, opts = {}) {
   if (!(_fileCourante && (!_fileCourante.uid || _fileCourante.uid === 'vc'))) return auPassageFile({ sorte: 'offre', site: 'vestiaire', uid: 'vc' }, () => repondreOffreVcInterface(msg, opts));
-  // 5.533 (`offresautosites`) : `opts.auto` — le moteur des offres automatiques (passé par `oasVcCompte` seulement) : garde du
+  // 5.535 (`offresautosites`) : `opts.auto` — le moteur des offres automatiques (passé par `oasVcCompte` seulement) : garde du
   // prix en mode AUTO, sécurité du compte en mode auto, réserve de 5 ; jamais d'apprentissage (aucun bandeau à SON clic) :
   // un bouton ou une confirmation jamais appris ⇒ rien.
   const auto = !!(opts && opts.auto === true);
@@ -46264,7 +46264,7 @@ async function repondreLeboncoin(msg, opts = {}) {
   // 5.410 : `opts.serie` — un message d'une SÉRIE « Écrire aux intéressés » (son toucher l'a lancée) : la sécurité du
   // compte en mode série (sorte « favori »), et la réserve de 5 gestes gardée à ses clics (45/h), comme les favoris.
   const serie = !!(opts && opts.serie);
-  // 5.533 : `opts.auto` — SON message de refus ou de relance, envoyé par le moteur des offres automatiques (sécurité du
+  // 5.535 : `opts.auto` — SON message de refus ou de relance, envoyé par le moteur des offres automatiques (sécurité du
   // compte en mode auto, réserve de 5 gestes), jamais depuis un message de l'app.
   const autoM = !!(opts && opts.auto === true);
   const conv = String((msg && msg.conv) || '');
@@ -46409,7 +46409,7 @@ const RAISON_OFFRE_LBC = {
 //    sa contre-offre à la main (`offre-contrer`) ; jamais devinée. Vendue ailleurs PROUVÉE ⇒ jamais (« pas su » ne bloque pas :
 //    une contre-offre n'est pas une vente) ; garde du prix à la main sur SON chiffre.
 async function repondreOffreLbc(msg, opts = {}) {
-  // 5.533 (`offresautosites`) : `opts.auto` — le moteur des offres automatiques (SON réglage allumé, jamais un message de
+  // 5.535 (`offresautosites`) : `opts.auto` — le moteur des offres automatiques (SON réglage allumé, jamais un message de
   // l'app ou du panneau : `opts` n'est passé que par `oasLbcCompte`) : pas de confirmation (c'est SON réglage), la garde du
   // prix en mode AUTO (sous le plancher ⇒ bloqué, jamais « confirme »), la sécurité du compte en mode auto, la réserve de 5.
   const auto = !!(opts && opts.auto === true);
@@ -50920,7 +50920,7 @@ async function triConversationsCarte(msg, sender) {
 }
 
 // ══════════════════════════════════════════════════════════════════════════
-// 5.533.0 (4 déc.) — LES OFFRES AUTOMATIQUES SUR LEBONCOIN ET VESTIAIRE (`offresautosites`)
+// 5.535.0 (4 déc.) — LES OFFRES AUTOMATIQUES SUR LEBONCOIN ET VESTIAIRE (`offresautosites`)
 // ══════════════════════════════════════════════════════════════════════════
 // Le même niveau que Vinted (`autoAccepterOffres`) sur les deux sites où l'extension sait déjà accepter, refuser et contrer
 // PAR LA PAGE, avec le geste APPRIS de SON clic (`repondreOffreLbc`, `repondreOffreVcInterface` — rien de neuf chez les sites).

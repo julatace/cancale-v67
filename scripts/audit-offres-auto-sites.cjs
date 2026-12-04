@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  LES OFFRES AUTOMATIQUES SUR LEBONCOIN ET VESTIAIRE (4 déc. 2026, ext. 5.533.0 `offresautosites`)
+//  LES OFFRES AUTOMATIQUES SUR LEBONCOIN ET VESTIAIRE (4 déc. 2026, ext. 5.535.0 `offresautosites`)
 //        node scripts/audit-offres-auto-sites.cjs [--prouve] [--recopie]
 //
 //  On EXÉCUTE le vrai background.js (scripts/_fond-vm.cjs) : le moteur `offresAutoSitesTick` jusqu'au geste, et le geste

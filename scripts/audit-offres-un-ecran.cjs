@@ -10,7 +10,7 @@
 //   U4 eBay ⇒ le moteur `seuil` du compte, confirmation portée jusqu'à la route
 //   U5 un état pas lu (null) ou en cours ne se bascule jamais ; un compte Vestiaire non identifié non plus
 //   U6 bout à bout : allumé par l'écran ⇒ une offre ≥ prix mini est acceptée, sous le prix mini ou sans prix mini ⇒ rien
-//   U7 l'écran est monté : Réglages › Ventes et colis, clé synchronisée, capacité 5.533.0, quoi de neuf
+//   U7 l'écran est monté : Réglages › Ventes et colis, clé synchronisée, capacité 5.535.0, quoi de neuf
 //  Données inventées (dépôt public). `--prouve` : chaque mutation de la règle ⇒ au moins un rouge.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -67,7 +67,7 @@ const dit = (c, l, d) => { if (c) { ok++; if (!process.env.SILENCE) console.log(
   dit(/items: \['offres-auto-sites'/.test(cat), 'U7b rangée dans Ventes et colis (src/parametres/categories.js)');
   const sk = (/const SYNC_KEYS = \[([\s\S]*?)\n\];/.exec(app) || [])[1] || '';
   dit(/'vrm_offres_auto_sites'/.test(sk) && /'vinted_offres_auto'/.test(sk), 'U7c les deux clés sont synchronisées (l’extension les lit dans main)');
-  dit(/offresautosites: '5\.533\.0'/.test(app), 'U7d capacité `offresautosites` arrivée en 5.533.0 (EXT_CAPACITES)');
+  dit(/offresautosites: '5\.535\.0'/.test(app), 'U7d capacité `offresautosites` arrivée en 5.535.0 (EXT_CAPACITES)');
   dit(/id: 'offres-acceptees-seules'/.test(nv), 'U7e « Quoi de neuf » le dit');
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
   if (process.argv.includes('--prouve')) await prouver();
