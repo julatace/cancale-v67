@@ -1,5 +1,6 @@
 // ITALIANO — traduzione di fr.js (la fonte). Stesse chiavi, stesse {variabili}.
 import ecran_recherche_voix from './it/rechercheVoix.js';   // (1er déc.) la recherche à la voix
+import ecran_gestes_partout from './it/gestesPartout.js';   // (3 déc., lot gestes-partout) « Partout » sur la fiche
 import ecran_etat_lecture from './it/etatLecture.js';   // (1er déc., lot sonde-captures) l’état d’une lecture
 import ecran_numeros_debutant from './it/numerosDebutant.js';   // (1er déc., lot debutant-5) Numéros de rangement : schéma, deux choix
 import ecran_cloture_simple from './it/clotureSimple.js';   // (1er déc.) « Clôturer l'année » simple
@@ -2591,6 +2592,7 @@ export default {
   ...ecran_tableau_entreprise,
   ...ecran_import_autre_outil,
   ...ecran_installer,
+  ...ecran_gestes_partout,
   ...ecran_etat_lecture,
   ...ecran_numeros_debutant,
 };

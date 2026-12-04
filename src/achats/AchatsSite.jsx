@@ -45,7 +45,9 @@ export default function AchatsSite({ site, lbcVentes = null, d = undefined, flou
   const nPub = site === 'leboncoin'
     ? (lbcVentes && (Array.isArray(lbcVentes.achats) || lbcVentes.maj) ? (lbcVentes.achats || []).length : null)
     : (d && d.achats ? Object.values(d.achats).filter((v) => v && typeof v === 'object').length : null);
-  React.useEffect(() => { publierAchatsSite(site, 'liste', nPub); }, [site, nPub]);
+  // (3 déc.) Vestiaire dont la lecture a RATÉ (`d === null`) : « — pas lu » dans le filtre, jamais 0.
+  const pasLuPub = site !== 'leboncoin' && d === null;
+  React.useEffect(() => { publierAchatsSite(site, 'liste', nPub, { pasLu: pasLuPub }); }, [site, nPub, pasLuPub]);
   React.useEffect(() => () => publierAchatsSite(site, 'liste', null), [site]);
   if (site === 'leboncoin') {
     const achats = (lbcVentes && lbcVentes.achats) || [];

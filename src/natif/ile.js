@@ -15,6 +15,7 @@
 //   attendre vrai ⇒ elle ne s'ouvre pas tant qu'une feuille ou une page poussée est ouverte (elle garde sa place)
 //   onFin    appelé une fois quand elle est partie (fermée, touchée, balayée, retirée)
 //   attrs    data-* posés sur l'île (les bancs jugent la donnée, jamais le libellé)
+//   (3 déc., animations-voyage) enPlace, compact, progres, photos + fusion, t2, garder, fermer : voir ./Ile.jsx (en tête)
 let file = [];
 let suite = 0;
 const abonnes = new Set();
@@ -56,6 +57,12 @@ export function retirerIle(id, raison = 'retiree') {
   try { if (x.onFin) x.onFin(raison); } catch (_) {}
   return true;
 }
+// Son écran la referme (rien d'affirmé) : elle se resserre et part comme à la fin de sa minuterie. Pas encore montrée : retirée.
+export function fermerIle(id) {
+  const x = file.find((y) => y.id === id); if (!x) return false;
+  if (!x.montree) return retirerIle(id, 'fermee');
+  return majIle(id, { fermer: true });
+}
 export function noterMontree(id) { const x = file.find((y) => y.id === id); if (x && !x.montree) { x.montree = true; } }
 export function viderIle() { const v = file; file = []; emettre(); for (const x of v) { try { if (x.onFin) x.onFin('videe'); } catch (_) {} } }
 
@@ -78,7 +85,9 @@ export function poserRessortIle() {
   if (ressortPose || typeof document === 'undefined') return; ressortPose = true;
   try {
     if (!(window.CSS && CSS.supports('transition-timing-function', 'linear(0, 1)'))) return;
-    const r = ressort(0.68, 15), d = ressort(0.95, 17), s = document.documentElement.style;
+    const r = ressort(0.68, 15), d = ressort(0.95, 17), v = ressort(0.78, 22), s = document.documentElement.style;
     s.setProperty('--n-ile-ressort', r.e); s.setProperty('--n-ile-rd', r.d.toFixed(2) + 's'); s.setProperty('--n-ile-doux', d.e);
+    // Le ressort VIF (≤ 0,4 s) : une île qui change d'état sur place (en route ⇒ en ligne, deux photos ⇒ une).
+    s.setProperty('--n-ile-vif', v.e); s.setProperty('--n-ile-vd', Math.min(0.4, v.d).toFixed(2) + 's');
   } catch (_) {}
 }

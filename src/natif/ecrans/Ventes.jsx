@@ -28,7 +28,7 @@ import { ParPaquets } from '../../composants/ParPaquets.jsx';
 import { AchatRangee, LiensVente } from './liensVente.jsx';   // (2 déc.) « Relier un achat » / « Relié » sur la rangée ; l'annonce reliée seule (identité)
 import { MetaVente, useAchatRange } from './rangeeVente.jsx';   // (25 nov., ventes-rangee) la rangée compacte
 import { demanderOuEst } from '../../ouEstLaPaire.js';   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » en très grand
-import { FiltrePlateformes, useFiltrePlateforme, filtreTableau, phraseFiltre } from '../FiltrePlateformes.jsx';   // (25 nov.) « Toutes · Vinted · Leboncoin… » de l'onglet
+import { FiltrePlateformes, useFiltrePlateforme, filtreTableau, phraseFiltre, usePasLus } from '../FiltrePlateformes.jsx';   // (25 nov.) « Toutes · Vinted · Leboncoin… » de l'onglet
 import { TOUTES, nombresPlateformes, optionsPlateformes, choixEffectif, filtrerPlateforme } from '../../filtrePlateforme.js';
 
 const joint = (...x) => x.filter(Boolean).join(' · ');
@@ -399,7 +399,8 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const [choixP, choisirP] = useFiltrePlateforme('ventes');
   // Sous « Terminées » (la liste est VentesToutes, filtrée par le même choix), le segmenté compte « À envoyer » au même site.
   const baseP = !surRoute ? ((E.lu || E.rangs.length) ? E.rangs : null) : R && R.lu ? R.rangs : null;
-  const optionsP = React.useMemo(() => (Array.isArray(baseP) ? optionsPlateformes(nombresPlateformes(baseP)) : []), [baseP]);
+  const pasLusP = usePasLus('ventes');   // (3 déc.) les sites dont les ventes n'ont pas pu être lues : « — pas lu », jamais 0
+  const optionsP = React.useMemo(() => (Array.isArray(baseP) ? optionsPlateformes(nombresPlateformes(baseP), { pasLus: pasLusP }) : []), [baseP, pasLusP]);
   const effP = choixEffectif(choixP, optionsP);
   const filtreP = effP !== TOUTES;
   const eRangsP = filtrerPlateforme(E.rangs, effP);

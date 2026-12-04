@@ -41,6 +41,27 @@ export function useFiltreCompte(ecran, vendeur) {
   return [choix, choisir];
 }
 
+// (3 déc., lot gestes-partout) LES SITES PAS LUS d'un écran, posés par celui qui SAIT (la coque : la lecture d'un site a raté,
+// `null`) et lus par le filtre du même écran. Mémoire de la page seulement ; rien n'est écrit.
+const pasLusEcrans = new Map();
+const EVT_PL = 'vrm:filtre-pas-lus';
+export function poserPasLus(ecran, sites) {
+  const v = (Array.isArray(sites) ? sites : []).filter(Boolean).join(',');
+  if ((pasLusEcrans.get(ecran) || '') === v) return;
+  if (v) pasLusEcrans.set(ecran, v); else pasLusEcrans.delete(ecran);
+  try { window.dispatchEvent(new CustomEvent(EVT_PL, { detail: { ecran } })); } catch (_) { /* rien */ }
+}
+export const lirePasLus = (ecran) => { const v = pasLusEcrans.get(ecran); return v ? v.split(',') : []; };
+export function usePasLus(ecran) {
+  const [v, setV] = React.useState(() => pasLusEcrans.get(ecran) || '');
+  React.useEffect(() => {
+    const f = (e) => { if (e && e.detail && e.detail.ecran === ecran) setV(pasLusEcrans.get(ecran) || ''); };
+    window.addEventListener(EVT_PL, f); setV(pasLusEcrans.get(ecran) || '');
+    return () => window.removeEventListener(EVT_PL, f);
+  }, [ecran]);
+  return React.useMemo(() => (v ? v.split(',') : []), [v]);
+}
+
 const nom = (cle) => (cle === TOUTES ? tr('fp.toutes') : nomPlateforme(cle));
 
 // La rangée du téléphone. `options` : optionsPlateformes(…) ; vide ⇒ rien (moins de deux sites : rien à filtrer).
@@ -49,6 +70,15 @@ export function FiltrePlateformes({ ecran, options, valeur, onChange, className 
   return (
     <div className={'n-ad-puces n-fp' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('fp.libelle')} data-fp={ecran} data-fp-choix={valeur}>
       {options.map((o) => {
+        // (3 déc.) Un site PAS LU : son nom et « — pas lu », jamais 0 ; ce n'est pas un bouton (rien à montrer).
+        if (o.pasLu) return (
+          <span key={o.cle} className="n-ad-puce n-fp-paslu" data-fp-site={o.cle} data-fp-paslu="1" role="note" aria-label={nom(o.cle) + ' ' + tr('fp.pasLu')}>
+            <span className="n-ad-puce-pilule">
+              <LogoSite site={o.cle} taille={16}/>
+              {o.cle === 'ebay' ? null : nom(o.cle)}{' '}<span className="n-ad-puce-n">{tr('fp.pasLu')}</span>
+            </span>
+          </span>
+        );
         const choisi = o.cle === valeur;
         const n = Number.isFinite(o.n) ? o.n : null;
         return (
@@ -72,9 +102,10 @@ export function FiltrePlateformes({ ecran, options, valeur, onChange, className 
 // Une entrée de ce menu : son nom et son logo (le nombre, l'écran le pose de SA règle).
 export const optionTableau = (cle) => ({ cle, libelle: nom(cle), icone: cle === TOUTES ? null : <LogoSite site={cle} taille={16}/> });
 export function filtreTableau(options, valeur, onChange) {
-  if (!Array.isArray(options) || options.length < 3) return null;
+  if (!Array.isArray(options) || options.filter((o) => !o.pasLu).length < 3) return null;
   return { cle: 'site', libelle: tr('tableau.col.site'), valeur, onChange,
-    options: options.map((o) => ({ ...optionTableau(o.cle), n: Number.isFinite(o.n) ? o.n : undefined })) };
+    // (3 déc.) Une entrée « — pas lu » n'est pas un choix : elle reste hors du menu (la rangée du téléphone la dit).
+    options: options.filter((o) => !o.pasLu).map((o) => ({ ...optionTableau(o.cle), n: Number.isFinite(o.n) ? o.n : undefined })) };
 }
 
 // « Leboncoin seulement » : la phrase d'un nombre filtré (un total partiel ne se présente jamais comme complet, §5).
