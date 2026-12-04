@@ -32,6 +32,8 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (4 déc. soir, lot disposition) src/natif/premium-ecrans.css + finitions.css (couche vrm-net) : le gris d'Aujourd'hui sur tous les
   // écrans (plus de noir pur), Messages en deux cartes nettes, tableau des ventes réaligné. Banc une-famille-fond, style-pistes.
+  // (4 déc. nuit) Un écran ouvert par une notification ou un lien est retenu sur l'appareil : recharger y revient (banc rechargement-identique).
+  { id: 'recharger-meme-ecran', date: '2026-12-04', titre: 'Recharger garde l’écran ouvert', phrase: 'Même ouvert depuis une notification.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   { id: 'gris-partout-disposition', date: '2026-12-04', titre: 'Le même gris partout, Messages plus lisible', phrase: 'Conversations bien séparées, ventes datées « 29 nov. », menu entier.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (4 déc., audit-site-2) Achats en photos : le mois, les pastilles, les colis à retirer et leurs codes en haut.
   { id: 'achats-vitrine', date: '2026-12-04', titre: 'Achats en photos, codes de retrait en haut', phrase: 'Le mois, les colis à retirer, puis tes paires en grille.', titreArt: 'Achats en photos, codes de retrait en haut', phraseArt: 'Le mois, les colis à retirer, puis tes articles en grille.', tab: 'achats', pour: 'tous', mode: 'tous' },
