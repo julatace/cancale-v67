@@ -192,4 +192,11 @@
     .n-barre-titre { grid-template-columns: auto minmax(0, 1fr) auto !important; }
     .n-barre-centre { text-align: left !important; }
   }
+  /* l'ANCIEN segmenté (Argent : Résumé · Statistiques · Déclarer · Factures, `.vrm-seg`) suit le même dessin que `.n-segmente` */
+  .vrm-seg { border-radius: 8px !important; background: var(--n-carte-2) !important; box-shadow: none !important; border: 0 !important; }
+  .vrm-seg .vrm-seg-btn { border-radius: 6px !important; box-shadow: none !important; background: transparent !important; color: var(--n-encre) !important; }
+  .vrm-seg .vrm-seg-btn[aria-current], .vrm-seg .vrm-seg-btn[aria-pressed="true"] { background: #F4F4F5 !important; color: #15171A !important; }
+  html:not([data-theme="dark"]) .vrm-seg .vrm-seg-btn[aria-current], html:not([data-theme="dark"]) .vrm-seg .vrm-seg-btn[aria-pressed="true"] { background: #FFFFFF !important; }
+  /* un LIEN n'est jamais vert (le vert ne dit que l'argent) : « Ventes › » d'Aujourd'hui à l'encre */
+  .sb-lien, .sj-lien-tuile { color: var(--n-encre) !important; }
 }
