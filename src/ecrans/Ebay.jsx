@@ -997,13 +997,16 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   React.useEffect(() => { if (autoAnalyse && titre.trim() && !analyse) analyser(); /* eslint-disable-line */ }, [autoAnalyse]);
   // (3 nov.) Venu d'« Articles qui dorment » → « Mettre sur eBay » : le formulaire
   // s'ouvre sur CET article (son identifiant Vinted), comme si on l'avait choisi.
+  // (4 déc., F2) Formulaire déjà monté : une nouvelle demande (`poserDemandeEbay`) est relue aussi.
+  const [demandeVue, setDemandeVue] = React.useState(0);
+  React.useEffect(() => { const f = () => setDemandeVue((n) => n + 1); window.addEventListener('vrm:demande-site', f); return () => window.removeEventListener('vrm:demande-site', f); }, []);
   React.useEffect(() => {
     const d = DEMANDE_EBAY_PAIRE;
     if (!d.id || Date.now() - d.at > 60000 || !Array.isArray(paires) || !paires.length) return;
     const p = paires.find((x) => String(x.id) === String(d.id));
     d.id = null;
     if (p) { setOuvert(true); choisirPaire(p); try { setTimeout(() => { if (racine.current && racine.current.scrollIntoView) racine.current.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); } catch (_) {} }
-  }, [paires]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [paires, demandeVue]); // eslint-disable-line react-hooks/exhaustive-deps
   // Le formulaire, sous la forme d'un BROUILLON (5 octobre) : c'est ce qui est
   // enregistré, et c'est de lui que part l'annonce — `itemDeBrouillon`, la
   // MÊME règle que la liste des brouillons (§11). ebayGere: eBay gère la
