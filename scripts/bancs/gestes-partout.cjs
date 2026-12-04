@@ -118,14 +118,20 @@ async function partieG(nav, W, th, connecte) {
     dit(m.lignes.map((g) => g.geste).join(',') === 'prix,ecrire,retirer,republier' && m.lignes.every((g) => g.h >= 44 && g.noir), `G2 ${suf} : quatre gestes, quatre pilules noires ≥ 44 px`, m.lignes);
     const rep = m.lignes.find((g) => g.geste === 'republier') || {};
     const pl = (site, geste) => (m.cellules.find((c) => c.site === site && c.geste === geste) || {}).sorte;
-    dit(rep.pasSur === 'leboncoin' && pl('leboncoin', 'republier') === 'pas-sur', `G2 ${suf} : « Republier » ⇒ Leboncoin « pas sur ce site » (tiret, aucun bouton)`, rep);
+    // 4 déc. (ext. 5.525, `lbcrepublier`, chantier F7) : Leboncoin SAIT republier (le panneau, copie gardée avant la
+    //    suppression) — sa puce n'est plus « pas sur ce site » ; par le panneau seulement, donc jamais seule à distance.
+    dit(!rep.pasSur && ['action', 'eteint'].includes(pl('leboncoin', 'republier')), `G2 ${suf} : « Republier » ⇒ Leboncoin a SA puce (plus « pas sur ce site »)`, { rep, c: pl('leboncoin', 'republier') });
     dit(m.cellules.length === 12 && m.cellules.every((c) => ['action', 'eteint', 'pas-sur'].includes(c.sorte)), `G3 ${suf} : 12 puces (4 gestes × 3 sites), chacune disponible, éteinte ou « pas sur »`, m.cellules.length);
     dit(m.mots.every((x) => x.n <= 8), `G3 ${suf} : chaque phrase visible ≤ 8 mots`, m.mots.filter((x) => x.n > 8));
     dit(pl('ebay', 'republier') === 'eteint', `G4 ${suf} : eBay en ligne ⇒ « remettre en vente » éteint`, pl('ebay', 'republier'));
     if (connecte) {
       dit(['prix', 'retirer', 'republier'].every((g) => pl('vinted', g) === 'action') && pl('leboncoin', 'retirer') === 'action' && ['prix', 'ecrire', 'retirer'].every((g) => pl('ebay', g) === 'action'),
         `C1 ${suf} : connecté ⇒ Vinted prix/retirer/republier, Leboncoin pause, eBay prix/offre/terminer DISPONIBLES`, m.cellules);
-      dit(!m.bandeaux.some((x) => x.site === 'ebay' || x.site === 'leboncoin'), `C1 ${suf} : aucun bandeau pour un site connecté`, m.bandeaux);
+      dit(!m.bandeaux.some((x) => x.site === 'ebay'), `C1 ${suf} : aucun bandeau pour eBay (connecté)`, m.bandeaux);
+      // Leboncoin connecté : seuls les gestes du PANNEAU (écrire, republier) attendent l'onglet leboncoin.fr — un bandeau, avec SON geste.
+      const lbcEteints = m.cellules.filter((c) => c.site === 'leboncoin' && c.sorte === 'eteint').map((c) => c.geste).sort().join();
+      dit(!m.bandeaux.some((x) => x.site === 'leboncoin') || (lbcEteints === 'ecrire,republier' && m.bandeaux.filter((x) => x.site === 'leboncoin').every((x) => x.geste && x.mots <= 8)),
+        `C1 ${suf} : Leboncoin connecté ⇒ un bandeau seulement pour écrire / republier (onglet leboncoin.fr), avec SON geste`, { b: m.bandeaux, lbcEteints });
     } else {
       dit(m.bandeaux.length >= 1 && m.bandeaux.every((x) => x.mots <= 8 && x.pourquoi), `D1 ${suf} : une raison commune ⇒ UN bandeau par site (≤ 8 mots, « Pourquoi ? »)`, m.bandeaux);
       dit(m.bandeaux.some((x) => x.site === 'vinted' && x.geste), `D1 ${suf} : le bandeau Vinted porte UN geste`, m.bandeaux);
