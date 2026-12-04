@@ -178,4 +178,13 @@
   .vrm-main[data-ecran="ventes"] .vrm-relier-achat:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important;
     min-height: 36px !important; height: 36px !important; color: var(--n-encre-2) !important; font-weight: 600 !important; }
   .vrm-main[data-ecran="ventes"] .n-groupe > .n-groupe-tete:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { margin-top: 8px !important; }
+
+  /* Annonces à l'ordinateur : le titre n'est plus rogné (le voile de la barre collante descendait de 32 px sur lui) et la cloche
+     monte sur la ligne du titre, à droite (une île, §7) — plus de bande vide de 120 px avec une cloche seule. */
+  @media (min-width: 1024px) {
+    html:root:root:root:root body .vrm-app-shell .vrm-main[data-ecran="annonces"] > .vrm-barre-haut::before { display: none !important; }
+    html:root:root:root:root body .vrm-app-shell .vrm-main[data-ecran="annonces"] > .vrm-barre-haut { margin-top: -58px !important; margin-left: auto !important; margin-right: 16px !important; width: max-content !important;
+      background: transparent !important; box-shadow: none !important; border: 0 !important; pointer-events: none; }
+    html:root:root:root:root body .vrm-app-shell .vrm-main[data-ecran="annonces"] > .vrm-barre-haut > * { pointer-events: auto; }
+  }
 }
