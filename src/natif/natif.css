@@ -405,7 +405,10 @@
   .n-page { position: relative; display: flex; flex-direction: column; min-height: 100%; background: var(--n-fond); color: var(--n-encre); }
   .n-barre-titre {
     position: sticky; top: 0; z-index: 30; box-sizing: border-box;
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); align-items: center;
+    /* (4 déc., R9 — capture 390 : « Aujourd'h[scanner]i ») Les colonnes de côté valent AU MOINS leur contenu : quatre boutons à
+       droite (scanner, loupe, bulle, profil ≈ 176 px) dépassaient de leur moitié et passaient SUR le petit titre centré. Le titre
+       prend la place qui reste (et se coupe en « … »), il reste centré quand elle suffit. */
+    display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center;
     min-height: calc(var(--n-h-barre) + var(--n-haut-sur)); padding: var(--n-haut-sur) calc(var(--n-marge) - 8px) 0;
     color: var(--n-encre); font: var(--n-t-barre);
   }

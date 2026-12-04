@@ -41,7 +41,7 @@ const MUTATIONS = {
   'lecture des textes ratée prise pour vide': [[LIB, "if (!Array.isArray(textes)) return { fait: false, raison: 'textes illisibles — rien écrit' };", "if (!Array.isArray(textes)) textes = [];"], [LIB, "const textes = cles.length", "let textes = cles.length"]],
   'ligne de rangement illisible prise pour vide': [[LIB, "if (memo === undefined) return { fait: false, raison: 'ligne de rangement illisible — rien écrit' };", ""]],
   'identité par autre chose que le n°': [[LIB, "emailsParTx.get(tx).push({ cle: m[1], sujet: r.sujet || '' });", "emailsParTx.get(tx).push({ cle: m[1], sujet: r.sujet || '' }); for (const [k, v] of emailsParTx) if (k !== tx) v.push({ cle: m[1], sujet: r.sujet || '' });"]],
-  'select=data sur les bordereaux': [[LIB, "select=id,tx:meta->>transaction,transporteur:meta->>transporteur,suivi:meta->>suivi,recu:meta->>receivedAt'", "select=id,data,tx:meta->>transaction,transporteur:meta->>transporteur,suivi:meta->>suivi,recu:meta->>receivedAt'"]],
+  'select=data sur les bordereaux': [[LIB, "select=id,tx:meta->>transaction,transporteur:meta->>transporteur,suivi:meta->>suivi,recu:meta->>receivedAt`", "select=id,data,tx:meta->>transaction,transporteur:meta->>transporteur,suivi:meta->>suivi,recu:meta->>receivedAt`"]],
   'app qui écrase': [[LIB, "if (!bord.transporteur && typeof e.t === 'string' && e.t)", "if (typeof e.t === 'string' && e.t)"]],
   'n° rangé écrasé': [[LIB, "if (!String(bord.suivi || '').trim() && typeof e.s === 'string'", "if (typeof e.s === 'string'"]],
   'n° coupé qui compte': [[LIB, "if (texteCoupe(e.texte) && l.fin >= s.length - 1) continue;", ""]],
