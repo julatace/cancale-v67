@@ -163,7 +163,7 @@ const NEUTRE = '00000000-0000-0000-0000-000000000000';
   const cur1 = jour ? lignes.get(`${NEUTRE}|cron_curseur_matin_${jour}`) : null;
   const premierVendeur = p1.j.findIndex((x) => x.owner && OWNERS.includes(x.owner) && !/id=eq\.main&select=owner/.test(x.u));
   const idx = (re) => p1.j.findIndex((x) => re.test(x.u));
-  const globales = { veille: idx(/id=like\.plantage_/), mesures: idx(/id=like\.mesures_jour_/), html: idx(/email_html_/) };
+  const globales = { veille: idx(/id=like\.plantage\\?_/), mesures: idx(/id=like\.mesures_jour_/), html: idx(/email_html_/) };
   vrai(c1.relances != null && c1.veille != null && c1.purgeHtml != null && c1.lenteurs != null && c1.purgeMesures != null, 'L3 les cinq tâches globales sont faites et dites dans la réponse');
   vrai(premierVendeur > 0 && Object.values(globales).every((i) => i >= 0 && i < premierVendeur), `L3 elles passent AVANT le premier vendeur (${JSON.stringify(globales)} < ${premierVendeur})`);
   vrai(c1.lot && c1.lot.budgetAtteint === true && c1.lot.restants > 0 && c1.lot.traites > 0 && p1.vendeurs.length < 50, `L3 le budget arrête le passage (${c1.lot && c1.lot.traites} faits, ${c1.lot && c1.lot.restants} restants)`);

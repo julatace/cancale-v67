@@ -170,7 +170,7 @@ function chemin(row, p) {
   for (const s of pas) { txt = s.startsWith('->>'); const k = s.replace(/^->>?/, ''); v = v && typeof v === 'object' && !Array.isArray(v) ? v[k] : undefined; }
   return { ok: true, v: v === undefined ? null : (txt ? texte(v) : v) };
 }
-const likeRe = (x) => new RegExp('^' + x.replace(/\*/g, '%').split('').map((c) => (c === '%' ? '.*' : c === '_' ? '.' : c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('') + '$');
+const likeRe = (x) => require('./_like.cjs').likeRegex(x);   // (4 déc., R9) vraie règle, `\_` compris
 function creerBase(rows, cfg = {}) {
   const journal = { lectures: [], rpc: [], ecritures: [], suppressions: [], inconnues: [] };
   const rep = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
@@ -326,14 +326,14 @@ function retirerPdf(rows, c) {
     dit(j.suppressions.length === 0, 'B7 aucune ligne supprimée', j.suppressions.join(','));
     const jr = ligne(O1, 'vrm_purge_bordereaux');
     dit(jr && Array.isArray(jr.data.supprimes) && jr.data.supprimes.length === retires.length && jr.data.supprimes.every((s) => retires.includes(s.id) && s.octets > 0) && jr.data.dernier && jr.data.dernier.gardes && jr.data.dernier.gardes['sans-versement'] >= 1 && jr.data.dernier.gardes['retour-annulation'] >= 2, 'B8 journal `vrm_purge_bordereaux` : ids et tailles retirées, gardés par raison', JSON.stringify(jr && jr.data.dernier));
-    const lourdes = j.lectures.filter((l) => /id=(like|eq)\.(email_bord|harvest_|vc_label|email_final|email_bordretour)/.test(decodeURIComponent(l.u)));
+    const lourdes = j.lectures.filter((l) => /id=(like|eq)\.(email\\?_bord|harvest_|vc_label|email_final|email_bordretour)/.test(decodeURIComponent(l.u)));
     dit(lourdes.length > 0 && lourdes.every((l) => !String(l.sel || '').split(',').some((s) => s === 'data' || s === '*' || /:data$/.test(s))), 'B9 jamais `select=data` sur une ligne lourde (projection seulement, §4.4)', lourdes.filter((l) => String(l.sel || '').split(',').some((s) => s === 'data' || /:data$/.test(s))).map((l) => l.sel).join(' | '));
     dit(j.lectures.length > 0 && j.lectures.every((l) => l.owner === 'eq.' + O1), 'B10 chaque lecture porte `owner=eq.` du vendeur du tour', j.lectures.filter((l) => l.owner !== 'eq.' + O1).map((l) => l.u).slice(0, 2).join(' | '));
     dit(j.lectures.filter((l) => /like\./.test(decodeURIComponent(l.u))).every((l) => l.range), 'B11 les familles sont lues paginées (`Range`, §4.5)');
     dit(j.rpc.every((c) => c.p_owner === O1) && j.ecritures.every((id) => id === 'vrm_purge_bordereaux'), 'B12 la base n’est écrite que par la fonction 044 (au nom du vendeur) et le journal', j.ecritures.join(','));
 
     // 4. « Pas su » sur une source ⇒ RIEN écrit.
-    const sources = [['bordereaux', /email_bord_\*&meta/], ['ventes', /orders_sold/], ['transactions', /_txn_/], ['e-mails de versement', /email_final_/], ['conversations de versement', /_versement_/], ['relevé', /_releve_/], ['bordereaux de retour', /email_bordretour_/], ['transporteurs lus', /vrm_bord_transporteurs/], ['journal', /vrm_purge_bordereaux/], ['ventes Vestiaire', /vc_ventes/]];
+    const sources = [['bordereaux', /email\\?_bord\\?_\*&meta/], ['ventes', /orders_sold/], ['transactions', /_txn_/], ['e-mails de versement', /email_final_/], ['conversations de versement', /_versement_/], ['relevé', /_releve_/], ['bordereaux de retour', /email_bordretour_/], ['transporteurs lus', /vrm_bord_transporteurs/], ['journal', /vrm_purge_bordereaux/], ['ventes Vestiaire', /vc_ventes/]];
     for (const [nom, re] of sources) {
       const r = await lancer({ ko: re });
       dit(r.j.rpc.length === 0 && r.j.ecritures.length === 0 && r.res && r.res.fait === false, `B14 lecture ratée (${nom}) ⇒ rien écrit`, JSON.stringify({ rpc: r.j.rpc.length, ecr: r.j.ecritures, res: r.res }));
@@ -354,7 +354,7 @@ function retirerPdf(rows, c) {
   dit(fonctions.length <= 12 && !fonctions.some((f) => /purge/i.test(f)), 'C3 aucune 13e fonction : la purge vit dans le cron existant', fonctions.join(','));
   const sql = lire('supabase/migrations/044-bordereau-retirer-pdf.sql');
   const sqlS = sql.replace(/--[^\n]*/g, '');
-  dit(/create or replace function public\.vrm_bordereau_retirer_pdf/.test(sqlS) && /\^\(email_bord_\[0-9\]\{6,20\}\|harvest_/.test(sqlS) && !/bordretour/.test(sqlS)
+  dit(/create or replace function public\.vrm_bordereau_retirer_pdf/.test(sqlS) && /\^\(email\\?_bord\\?_\[0-9\]\{6,20\}\|harvest_/.test(sqlS) && !/bordretour/.test(sqlS)
     && /k in \('pdfB64', 'pdfTamponneB64', 'b64'\)/.test(sqlS) && /return jsonb_build_object\('etat', 'refus', 'raison', 'cle'\)/.test(sqlS)
     && /set data = a\.data \|\| p_patch/.test(sqlS) && /a\.data @> coalesce\(p_attendu/.test(sqlS) && !/\bdelete\b/i.test(sqlS)
     && /grant execute on function public\.vrm_bordereau_retirer_pdf\(uuid, text, jsonb, jsonb\) to service_role/.test(sqlS) && /revoke all on function public\.vrm_bordereau_retirer_pdf[^;]*from public, anon, authenticated/.test(sqlS), 'C4 migration 044 : un id de bordereau de vente seulement, liste blanche de clés, `data || patch`, identité attendue, aucun DELETE, clé de service seule');

@@ -148,7 +148,7 @@ const iso = (ms) => new Date(ms).toISOString();
     }
     if (/select=owner&limit=1/.test(u)) return J([{ owner: PROPRIO }]);
     if (/id=eq\.main/.test(u) && /select=owner(&|$)/.test(u)) return J([{ owner: PROPRIO }, { owner: VENDEUR }]);
-    if (/id=like\.plantage_/.test(u)) {
+    if (/id=like\.plantage\\?_/.test(u)) {
       lectures.push({ u, range: (opts.headers || {}).Range || null });
       return CFG.ko.plantages ? KO() : J(CFG.plantages);
     }
