@@ -291,10 +291,13 @@ const extId = (dir) => crypto.createHash('sha256').update(path.resolve(dir)).dig
       V.st.demande = FAVORIS.filter((f, i) => formeDe(i) === 'demande').map((f) => f.itemId + ':' + f.userId);
       for (const [i, f] of FAVORIS.entries()) if (formeDe(i) === 'existante') { const n = ++V.st.n; const u = crypto.randomUUID(); V.st.convs.set(u, { uuid: u, core: 1900000000 + n, itemId: f.itemId, buyer: f.userId, login: f.login, seller: UID, tx: 15000000000 + n, order: 26000000 + n, messages: [], offres: [] }); }
       const t0 = Date.now(); let fin1 = null, fin2 = null;
-      await lancer(FAVORIS.slice(0, 10).map((f) => f.nid)); fin1 = await finFile(900000);
+      // `F20_N=<n>` (mise au point) : seulement les n premiers favoris du premier lancer — le jugement 20/20 sera rouge, exprès.
+      const N20 = Math.max(1, Math.min(10, Number(process.env.F20_N) || 10));
+      await lancer(FAVORIS.slice(0, N20).map((f) => f.nid)); fin1 = await finFile(900000);
       // « Une heure plus tard » : le compteur des favoris et des actions de l'heure remis (les plafonds ne sont pas ce qu'on mesure).
       await dansSW(async () => { await chrome.storage.local.remove(['vrmSortes', 'vrmActions']); });
-      await lancer(FAVORIS.slice(10).map((f) => f.nid)); fin2 = await finFile(900000);
+      if (!process.env.F20_N) { await lancer(FAVORIS.slice(10).map((f) => f.nid)); fin2 = await finFile(900000); } else fin2 = true;
+      { const dg = await dansSW(async () => { const x = await chrome.storage.local.get(['vrmDiagRecents', 'vrmCaptcha']); return { d: (x.vrmDiagRecents || []).map((e) => e.k), c: x.vrmCaptcha || null }; }); note('diag ' + JSON.stringify(dg).slice(0, 2500)); }
       note(`durée ${Math.round((Date.now() - t0) / 1000)} s`);
       dit(!!fin1 && !!fin2, 'les deux lancers se terminent');
       const ecr = ecrituresVinted();
