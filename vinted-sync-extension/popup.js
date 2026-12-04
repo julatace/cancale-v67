@@ -46,11 +46,13 @@ if (ONGLET) document.body.classList.add('onglet');
 
 // 5.351 : la teinte CHOISIE dans VRM (recopiée par le pont dans `vrmApparence`) passe avant le système.
 function poserTeinte(m) {
-  let t = '';
+  // 5.522 (4 déc., R1 « noir partout ») : rien de choisi dans VRM ⇒ SOMBRE, comme l'app (APPARENCE_PAR_DEFAUT) et le panneau.
+  let t = m == null || m === '' ? 'sombre' : '';
   if (m === 'sombre' || m === 'clair') t = m;
   else if (m === 'soir') { const h = new Date().getHours(); t = h >= 19 || h < 7 ? 'sombre' : 'clair'; }
   if (t) document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme');
 }
+poserTeinte(null);   // 5.522 : noir dès la première image (la lecture du choix arrive ensuite)
 try { chrome.storage.local.get('vrmApparence', (g) => { try { if (chrome.runtime.lastError) return; } catch (_) { return; } poserTeinte(g && g.vrmApparence); }); } catch (_) {}
 
 // Un texte saisi n'entre jamais dans du HTML sans être échappé ; nos gabarits passent par DOMParser.
