@@ -498,5 +498,5 @@ html body .vrm-main .sj-journee .vrm-jv2-grand:not(.is-zero):not(.is-vide) + .vr
 /* (4 déc., Julien : surveiller ce défaut) « vendu mercredi 2 décembre · 3 ventes » passait SOUS la pile de photos de l'île
    (375 et 320 px, aussi sur main) : les mots restaient sur une ligne (`nowrap`) et débordaient de leur colonne. La phrase
    va à la ligne DANS sa colonne, jamais sous les photos (banc ile-argent-texte, 320/375/390). */
-html body .vrm-main .sj-journee .vrm-jv2-corps > .vrm-jv2-chiffre { min-width: 0 !important; overflow-wrap: anywhere; }
+html body .vrm-main .sj-journee .vrm-jv2-corps > .vrm-jv2-chiffre { min-width: 0 !important; }
 html body .vrm-main .sj-journee .vrm-jv2-faits, html body .vrm-main .sj-journee .vrm-jv2-faits > span { white-space: normal !important; }
