@@ -34,6 +34,9 @@ export const NOUVEAUTES = Object.freeze([
   // noires cerclées, boutons pleins perle, puces-pilules, feuilles en île sur ressort ; le vert ne dit plus que l'argent gagné.
   { id: 'a-retirer-bandes', date: '2026-12-03', titre: 'À retirer : une bande par colis', phrase: 'Rangés par transporteur et point, le QR au milieu.', tab: 'achats', pour: 'tous', mode: 'tous' },
   { id: 'style-ile-nuit', date: '2026-12-03', titre: 'Tout VRM dans le style des pop-up', phrase: 'Pilules noires, boutons perle ; le vert ne dit que l’argent.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (3 déc., lot animations-voyage) docs/passation/2026-12-03-animations-voyage.md : l'île dit « en ligne sur … » (prouvé
+  // seulement) ; deux articles reliés : « Reliés · N° » après l'écriture.
+  { id: 'animations-voyage', date: '2026-12-03', titre: 'La mise en ligne dans l’île', phrase: '« En ligne sur Leboncoin » : seulement si c’est vrai.', titreArt: 'La mise en ligne dans l’île', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (3 déc., lot favoris-marche, ext. 5.520) docs/passation/2026-12-03-favoris-marche.md : aucun bouton « Reprendre » ;
   // « Envoyer » lève « Tout arrêter », les attentes et la vérification de Vinted repartent seules (Vinted, Vestiaire, Leboncoin).
   { id: 'favoris-marche', date: '2026-12-03', titre: 'Favoris : « Envoyer » part, toujours', phrase: 'Plus de « Reprendre » : les pauses repartent seules.', tab: 'favoris', pour: 'tous', mode: 'tous' },

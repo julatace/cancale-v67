@@ -82,8 +82,6 @@
   .n-tb-gauche { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .n-tb-titre { margin: 0; font: 700 28px/34px var(--n-police); letter-spacing: -.025em; color: var(--n-encre); }
   .n-tb-date { font: var(--n-t-second); color: var(--n-encre-2); }
-  /* (3 déc., style « pilules ») au téléphone, le grand titre posé par l'écran SOUS l'île de l'argent (34/40, comme la coque) */
-  .n-tb-titre.n-tb-titre-tel { font: var(--n-t-grand); letter-spacing: var(--n-ap-grand, -.03em); padding: 6px calc(var(--n-marge, 16px) + 4px) 4px; }
   .n-tb-droite { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
   .n-tb-lu { display: inline-flex; align-items: center; gap: 6px; margin-inline-end: 6px; font: var(--n-t-second); color: var(--n-encre-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .n-tb-lu-point { width: 7px; height: 7px; border-radius: 50%; background: var(--n-vert); }

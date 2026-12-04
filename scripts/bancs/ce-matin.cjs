@@ -14,7 +14,7 @@ require('./_porte-banc.cjs');
 //    G  GESTE    — toucher « Imprimer les bordereaux » ouvre l'écran des bordereaux (`?tab=` change, le bloc disparaît) ;
 //    P  PHRASE   — aucune ligne de plus de 8 mots ;
 //  à 390 et 1512 px, clair et sombre. Réglages : `BANC_DIST` (l'AVANT : rouge attendu), `LARGEURS`, `THEMES`,
-//  `SHOTS=<dossier>` (captures à REGARDER), `MUTATION=ordre|nombre|bas` (rouge attendu). Un banc ne meurt pas, il rapporte.
+//  `SHOTS=<dossier>` (captures à REGARDER), `MUTATION=ordre|nombre` (rouge attendu). Un banc ne meurt pas, il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 process.env.TZ = 'Europe/Paris';
@@ -33,7 +33,6 @@ const MESURER = (mut) => {
   const bloc = document.querySelector('[data-v2-bloc="ce-matin"]');
   if (!bloc) return { bloc: false };
   if (mut === 'ordre') { const r = [...bloc.querySelectorAll('[data-cm-ligne]')]; if (r.length > 1) r[0].parentNode.insertBefore(r[1], r[0]); }
-  if (mut === 'bas') { const d = document.querySelector('[data-tb="bas"]') || document.querySelector('[data-tb="fin"]'); if (d) d.after(bloc.closest('[data-tb="ce-matin"]') || bloc); }   // mutation : « Ce matin » sous le tableau de bord ⇒ E rouge
   if (mut === 'nombre') { const r = bloc.querySelector('[data-cm-ligne="bordereaux"]'); if (r) r.setAttribute('data-cm-ligne-n', String(Number(r.getAttribute('data-cm-ligne-n')) + 1)); }
   const lignes = [...bloc.querySelectorAll('[data-cm-ligne]')].map((e) => {
     const b = e.querySelector('button, [role="button"], a') || e; const r = b.getBoundingClientRect();
@@ -42,21 +41,10 @@ const MESURER = (mut) => {
   });
   // Le héros lui-même (au téléphone, la colonne du tableau de bord n'a pas de boîte propre : display contents).
   const heros = document.querySelector('[data-pil-ecart]') || document.querySelector('[data-tb="pilotage"]');
-  // (3 déc., style « pilules », Julien : « l'île de l'argent tout en haut, le titre dessous ») AU TÉLÉPHONE (le grand titre
-  // rendu dans la page, `data-tb-titre-tel`), seule l'île de l'argent passe avant ; « Ce matin » reste au-dessus de tous les
-  // autres blocs du tableau de bord. À l'ordinateur, au-dessus du héros, comme le 27 nov.
-  const tel = !!document.querySelector('[data-tb-titre-tel]');
-  const hautCM = bloc.getBoundingClientRect().top;
-  const tete = new Set(['pilotage', 'titre-tel', 'sites', 'alertes', 'geste', 'ce-matin']);   // « geste » : le geste du jour en premier (1er déc.)
-  // Une colonne du téléphone est `display: contents` (aucune boîte) : son haut est celui de son premier enfant qui en a une.
-  const haut = (e) => { if (e.getClientRects().length) return e.getBoundingClientRect().top; for (const k of e.querySelectorAll('*')) if (k.getClientRects().length) return k.getBoundingClientRect().top; return null; };
-  const autres = [...document.querySelectorAll('[data-tb]')].filter((e) => !tete.has(e.getAttribute('data-tb')) && !e.contains(bloc) && !bloc.contains(e) && haut(e) != null);
-  const enTete = !!heros && (tel ? autres.length > 0 && autres.every((e) => haut(e) > hautCM)
-    : hautCM < heros.getBoundingClientRect().top);
+  const enTete = !!heros && bloc.getBoundingClientRect().top < heros.getBoundingClientRect().top;
   const principal = document.querySelector('[data-v2-principal]');
   const cj = (document.querySelector('[data-v2-cj]') || { getAttribute: () => '' }).getAttribute('data-v2-cj') || '';
-  const blocsTb = [...document.querySelectorAll('[data-tb]')].map((e) => e.getAttribute('data-tb') + '@' + Math.round(haut(e) ?? -1));
-  return { bloc: true, etat: bloc.getAttribute('data-cm-etat'), lignes, enTete, blocsTb, hautCM: Math.round(hautCM), tel, imprimer: principal ? Number(principal.getAttribute('data-v2-principal')) : null,
+  return { bloc: true, etat: bloc.getAttribute('data-cm-etat'), lignes, enTete, imprimer: principal ? Number(principal.getAttribute('data-v2-principal')) : null,
     retirer: cj.split(',')[1] === undefined || cj.split(',')[1] === '' ? null : Number(cj.split(',')[1]), debord: document.documentElement.scrollWidth > innerWidth + 1 };
 };
 
@@ -79,7 +67,7 @@ const MESURER = (mut) => {
         }
         dit(r.bloc, 'E « Ce matin » est rendu');
         if (r.bloc) {
-          dit(r.enTete, 'E au-dessus du tableau de bord', { tel: r.tel, ceMatin: r.hautCM, blocs: r.blocsTb });
+          dit(r.enTete, 'E au-dessus du tableau de bord');
           const cles = r.lignes.map((l) => l.cle);
           dit(r.etat === 'liste' && cles.length >= 3 && cles.every((c, i) => i === 0 || ORDRE.indexOf(cles[i - 1]) < ORDRE.indexOf(c)), 'O l’ordre de Julien', cles);
           const bd = r.lignes.find((l) => l.cle === 'bordereaux'), rt = r.lignes.find((l) => l.cle === 'retraits');

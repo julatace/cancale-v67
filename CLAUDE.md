@@ -490,7 +490,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **3 déc. · Style des pop-up ; À retirer en bandes (son choix B)** : transporteur puis point, QR au milieu. `2026-12-03-style-ile.md` §8-11.
+- **3 déc. · Style des pop-up ; À retirer en bandes** : Aujourd'hui = contenu et ordre de main, le noir seul. `2026-12-03-style-ile.md`.
+- **3 déc. · Mise en ligne et lien dans l'île** : « En ligne sur … » seulement PROUVÉ ; « Reliés » APRÈS l'écriture — banc `animations-voyage`. `2026-12-03-animations-voyage.md`. Geste : aucun.
 - **3 déc. · Favoris par la page de la demande, ext. 5.521.0** (`favorisdemande`) : depuis le 2 déc. l'adresse du favori reste sur `/items/N/want_it/new` (composeur) ⇒ message tapé, « Envoyer » (la page crée la conversation), puis l'offre. `2026-12-03-favoris-inbox.md`. Geste : installer 5.521.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier

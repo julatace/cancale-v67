@@ -142,7 +142,7 @@ const mesurerBas2 = () => {
   return pire;
 };
 
-module.exports = { mesurer, mesurerGouttiere, mesurerBas, mesurerBas2 };   // (3 déc.) la même mesure pour le banc `sites-barre`
+module.exports = { mesurer, mesurerGouttiere, mesurerBas, mesurerBas2 };
 if (require.main === module) (async () => {
   await new Promise((r) => srv.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] }).catch(() => chromium.launch({ args: ['--no-sandbox'] }));

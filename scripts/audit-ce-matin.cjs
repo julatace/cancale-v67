@@ -122,14 +122,8 @@ if (PROUVE) prouver();
   // ── B · les branchements ──
   {
     const au = sansCommentaires(lire('src/natif/ecrans/Aujourdhui.jsx'));
-    // (3 déc., style « pilules », Julien : « l'île de l'argent tout en haut, le titre dessous ») Au TÉLÉPHONE seulement, l'île
-    // de l'argent (le héros, `pilotageElt`) passe avant ; « Ce matin » reste avant tout le reste du tableau de bord, et à
-    // l'ordinateur avant le pilotage. Le bloc du pilotage est une constante rendue à deux places, jamais deux fois.
-    const iCM = au.indexOf('<CeMatin ceMatin=');
-    const iPilTel = au.indexOf('{!ordinateur ? pilotageElt : null}'), iPilOrdi = au.indexOf('{ordinateur ? pilotageElt : null}');
-    const iPil = iPilOrdi > 0 ? iPilOrdi : au.indexOf('<Colonne large attrs={{ \'data-tb\': \'pilotage\' }}><Pilotage courbe=');
-    const deuxPlaces = iPilOrdi > 0 ? (iPilTel > 0 && (au.match(/pilotageElt/g) || []).length === 3) : iPilTel < 0;
-    dit(iCM > 0 && iPil > 0 && iCM < iPil && deuxPlaces && /\{ceMatin !== undefined \? <Colonne pleine/.test(au), 'B1 · Aujourd’hui rend « Ce matin » en tête (avant le tableau de bord ; au téléphone, seule l’île de l’argent passe avant)');
+    const iCM = au.indexOf('<CeMatin ceMatin='), iPil = au.indexOf('<Pilotage courbe=');
+    dit(iCM > 0 && iPil > 0 && iCM < iPil && /\{ceMatin !== undefined \? <Colonne pleine/.test(au), 'B1 · Aujourd’hui rend « Ce matin » en tête (avant le tableau de bord)');
     dit(/lignesCeMatin\(ceMatin, \{ lecture \}\)/.test(au) && /tr\('cm\.rien'\)/.test(au) && /'data-cm-ordre'/.test(au), 'B2 · l’écran passe par `lignesCeMatin` et dit « Rien d’urgent »');
     const co = sansCommentaires(lire('src/ecrans/Comptabilite.jsx'));
     const m = /ceMatin=\{baseKO \? null : \{([\s\S]*?)\n\s*\}\}/.exec(co);

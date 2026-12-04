@@ -43,6 +43,46 @@
   .n-ile-action:active { background: rgb(255 255 255 / .22); }
   .n-ile-action:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   @media (hover: hover) and (pointer: fine) { .n-ile-action:hover { background: rgb(255 255 255 / .2); } }
+  /* (3 déc., animations-voyage) Un travail qui change d'état SUR PLACE : la même île se remodèle (ressort vif ≤ 0,4 s), son
+     contenu reste lisible (aucun fondu de contenu à chaque état). */
+  .n-ile[data-n-ile-enplace][data-n-ile-phase="ouvert"] { transition: width var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.2, 1.15, .4, 1)), height var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.2, 1.15, .4, 1)),
+    border-radius .3s var(--n-ile-doux), box-shadow .3s, opacity .18s linear, transform .3s var(--n-ile-doux); }
+  /* La petite pilule (en route) : un rond de 28, une ligne, le fil dessous. */
+  .n-ile[data-n-ile-compact] .n-ile-contenu { padding: 7px 16px 9px 8px; }
+  .n-ile[data-n-ile-compact] .n-ile-toucher { min-height: 32px; gap: 10px; }
+  .n-ile[data-n-ile-compact] .n-ile-rond { width: 28px; height: 28px; }
+  .n-ile[data-n-ile-compact] .n-ile-t1 { font-size: 14px; line-height: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .n-ile[data-n-ile-compact] .n-ile-t0 { font-size: 11.5px; line-height: 14px; }
+  /* UNE pilule à droite de la ligne (« Voir », le geste) : l'île reste basse, elle couvre le moins possible. */
+  .n-ile[data-n-ile-adroite] .n-ile-contenu { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; padding-right: 12px; }
+  .n-ile[data-n-ile-adroite] .n-ile-actions { padding: 0; flex-wrap: nowrap; }
+  .n-ile[data-n-ile-adroite] .n-ile-progres { grid-column: 1 / -1; }
+  /* Une feuille ouverte à l'ordinateur (centrée sur l'écran) : l'île se centre sur l'écran. */
+  .n-ile-zone[data-n-ile-feuille] { left: 0; }
+  .n-ile-t2 { font-size: 13px; line-height: 17px; color: rgb(255 255 255 / .62); overflow-wrap: anywhere; margin-top: 1px; }
+  /* Le fil : vrai = en cours (un reflet qui passe), un nombre = la part faite. Transform seulement. */
+  .n-ile-progres { display: block; position: relative; height: 2px; margin: 7px 0 0 38px; border-radius: 1px; overflow: hidden; background: rgb(255 255 255 / .16); }
+  .n-ile:not([data-n-ile-compact]) .n-ile-progres { margin-left: 52px; }
+  .n-ile-progres-i { position: absolute; inset: 0; border-radius: 1px; background: rgb(255 255 255 / .78); transform-origin: 0 50%; transition: transform .38s var(--n-ile-doux); }
+  .n-ile-progres[data-n-ile-progres="cours"] .n-ile-progres-i { right: auto; width: 34%; animation: n-ile-fil 1.25s cubic-bezier(.45, 0, .25, 1) infinite; }
+  @keyframes n-ile-fil { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+  /* Deux photos côte à côte (deux articles qu'on relie) ; `fusion` : la 2e glisse sur la 1re, une seule reste (pop léger). */
+  .n-ile-duo { flex: none; position: relative; width: 62px; height: 40px; }
+  .n-ile-duo-a, .n-ile-duo-b { position: absolute; top: 0; left: 0; width: 40px; height: 40px; border-radius: 50%;
+    transition: transform var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.2, 1.15, .4, 1)), opacity .22s linear .12s; }
+  .n-ile-duo-b { transform: translateX(22px); box-shadow: 0 0 0 2px #000; }
+  .n-ile-duo[data-n-ile-fusion="1"] .n-ile-duo-a { transform: translateX(11px) scale(1.06); }
+  .n-ile-duo[data-n-ile-fusion="1"] .n-ile-duo-b { transform: translateX(11px) scale(1.06); opacity: 0; }
+  .n-ile[data-n-ile-compact] .n-ile-duo { width: 46px; height: 28px; }
+  .n-ile[data-n-ile-compact] .n-ile-duo-a, .n-ile[data-n-ile-compact] .n-ile-duo-b { width: 28px; height: 28px; }
+  .n-ile[data-n-ile-compact] .n-ile-duo-b { transform: translateX(18px); }
+  @media (prefers-reduced-motion: reduce) {
+    .n-ile-progres[data-n-ile-progres="cours"] .n-ile-progres-i { animation: none; width: 100%; opacity: .45; }
+    .n-ile[data-n-ile-enplace][data-n-ile-phase="ouvert"] { transition: opacity .2s linear; }
+    .n-ile-duo-a, .n-ile-duo-b, .n-ile-progres-i { transition: opacity .2s linear; }
+    .n-ile-duo[data-n-ile-fusion="1"] .n-ile-duo-a { transform: translateX(11px); }
+    .n-ile-duo[data-n-ile-fusion="1"] .n-ile-duo-b { transform: translateX(11px); opacity: 0; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .n-ile, .n-ile[data-n-ile-phase="ouvert"] { width: var(--n-ile-l); height: var(--n-ile-h); border-radius: var(--n-ile-r); animation: n-ile-fondu .2s linear both; transition: opacity .2s linear; transform: none !important; }
     .n-ile .n-ile-contenu, .n-ile[data-n-ile-phase="ouvert"] .n-ile-contenu { opacity: 1; transform: none; filter: none; transition: none; }

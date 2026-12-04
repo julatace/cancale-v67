@@ -109,11 +109,8 @@ export default function LigneFraicheur({ baseKO = false, comptes, onNav, publier
     exclu: (p, id) => estExclu(exclus, p, id), attendue: EXT_ATTENDUE, verifieAt: cap ? cap.at : null, maintenant, ici });
   // (10 nov., lot BK) La ligne PUBLIE son résultat : « Mois bouclé » (Argent → Déclarer) y lit les
   // comptes pas relus, sans recalculer (§5 : une règle, un propriétaire).
-  // (3 déc., barre des sites d'Aujourd'hui, src/aujourdhui/sitesEtat.js) Les lignes de comptes (`lignesFraicheur`) et les
-  // sites pas sus partent AVEC le résultat : la barre les range par site, sans relire ni recalculer.
-  const comptesPub = cap && cap.comptesPrets ? { lignes: Array.isArray(cap.lignes) ? cap.lignes : [], passu: Array.isArray(cap.passu) ? cap.passu : [] } : undefined;
-  const signature = `${f.etat}|${f.raison || ''}|${f.retards.map((r) => r.cle).join(',')}|${f.passu.join(',')}|${comptesPub ? comptesPub.lignes.map((l) => `${l.plateforme}:${l.id}:${l.etat}:${l.lu || ''}:${l.geste ? 1 : 0}`).join(',') + '/' + comptesPub.passu.join(',') : '-'}`;
-  const fRef = React.useRef(f); fRef.current = comptesPub ? { ...f, comptes: comptesPub } : f;
+  const signature = `${f.etat}|${f.raison || ''}|${f.retards.map((r) => r.cle).join(',')}|${f.passu.join(',')}`;
+  const fRef = React.useRef(f); fRef.current = f;
   React.useEffect(() => { if (publier) publierFraicheur(fRef.current); }, [signature, publier]);
   if (f.etat === 'cache') return null;
 

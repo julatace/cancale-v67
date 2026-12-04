@@ -21,6 +21,7 @@ import { appuiSuivant, vitesseBord, listesGlisser, marquerPour, achatsRelies, ch
 import { filtrerRelier, compterRelier, couleursDevinees, nombreActifs, basculerType, typesChoisis, choixPropre, lireChoixGardes, garderChoix,
   STATUTS_ACHAT, STATUTS_CIBLE, TYPES_CIBLE, DANS_FILTRES, PAS_SU, CLE_FILTRES_RELIER } from './relierFiltres.js';
 import { TEINTES } from './couleurPhoto.js';
+import { mesurer, relierAchatCible } from './natif/relier-anim.js';   // (3 déc., animations-voyage) l'aimant APRÈS l'écriture
 import BoutonRelie from './natif/BoutonRelie.jsx';   // (1er déc.) « Déjà reliés » : « ✓ Relié » en vert
 import { lotDe } from './suggestionsAchat.js';
 import { FaitsAchat, NoteTailleAchats } from './FaitsAchat.jsx';   // (17 nov., lot relier-taille)
@@ -128,7 +129,7 @@ const jourCourt = (d) => { const t = Date.parse(d || ''); if (!Number.isFinite(t
 export default function RelierGlisser({ achats, liens, tresProbables = null, cibles = [], prixDe, compteDe = () => '', photoDe = () => '', tailleDe = () => '',
   onRelier, onListe = null, onFermer, Photo, Icon, Retour = null, zIndex = 1400, C = {}, achatInitial = '', cibleInitiale = '',
   details = undefined, marqueDe = null, couleursDe = null, recuDe = null, siteDe = () => 'vinted', ciblesPretes = true,
-  compteCleDe = null, statutAchatDe = null }) {
+  compteCleDe = null, statutAchatDe = null, gestes = null }) {
   // (20 nov., Julien) Seuls les achats REÇUS ou RETIRÉS (`recuDe`, l'étape « Arrivé » de l'app) ; les deux listes du plus
   // récent au plus ancien (achat : sa commande ; vente : sa date ; annonce : sa mise en ligne).
   const L = useMemo(() => { const l = listesGlisser({ achats, liens, tresProbables, cibles });
@@ -290,7 +291,14 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   const oui = async () => {
     if (!confirme || enCours) return;
     setEnCours(true);
+    // (3 déc., animations-voyage) Les deux lignes mesurées AVANT l'écriture (reliées, elles quittent la liste) ; l'aimant
+    // ne claque qu'une fois le geste ENREGISTRÉ (src/natif/relier-anim.js) — rien n'attend l'animation.
+    const q = (sel) => { try { return document.querySelector(sel); } catch (_) { return null; } }, esc = (v) => String(v == null ? '' : v).replace(/["\\]/g, '');
+    const mA = mesurer(q(`[data-glisser-achat="${esc(confirme.a.transaction_id)}"]`)), mB = mesurer(q(`[data-glisser-cible="${esc(confirme.cible.key)}"]`));
+    const avant = gestes && typeof gestes.dernierId === 'function' ? gestes.dernierId() : 0;
     let ok = false; try { ok = await onRelier(confirme.a, confirme.cible); } catch (_) { ok = false; }
+    relierAchatCible({ a: { ...mA, photo: mA.photo || photoDe(confirme.a) || '', titre: confirme.a.title || '' }, b: { ...mB, photo: mB.photo || confirme.cible.photo || '', numero: confirme.cible.num || '', titre: confirme.cible.titre || '' },
+      numero: confirme.cible.num || '', gestes, avant, ok: !!ok });
     setEnCours(false); setConfirme(null);
     if (ok) { setChoisi(''); setCibleChoisie(''); }
   };
