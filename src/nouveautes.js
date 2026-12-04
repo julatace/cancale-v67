@@ -33,6 +33,9 @@ export const NOUVEAUTES = Object.freeze([
   // (4 déc., lot correctifs-gardes-ext, ext. 5.536) docs/passation/2026-12-04-gardes-ext-5529.md : une offre n'est plus acceptée
   // sur une paire vendue ailleurs (Leboncoin, Agent VRM) ; le prix mini Vestiaire tient ; un geste pas parti rend sa place.
   { id: 'gardes-ext-5529', date: '2026-12-04', titre: 'Offres : jamais une paire vendue deux fois', titreArt: 'Offres : jamais un article vendu deux fois', phrase: 'Vendue ailleurs : l’offre attend ton choix. Extension 5.536.', tab: 'trancher', pour: 'tous', mode: 'tous' },
+  // (4 déc., R6 correctifs-emails) docs/passation/2026-12-04-correctifs-emails.md : boîte collective authentifiée, bordereau
+  // illisible gardé entier « à vérifier », un message n'est plus pris pour une vente, compte Vinted par adresse entière.
+  { id: 'emails-surs', date: '2026-12-04', titre: 'E-mails : les faux expéditeurs mis de côté', phrase: 'Un bordereau illisible est gardé entier, à vérifier.', tab: 'emails', pour: 'tous', mode: 'tous' },
   // (4 déc., C1 capture-fiable, ext. 5.533) l'extension rejoue la requête EXACTE de sa page « Mes commandes » (jamais
   // devinée) : ventes et achats relus de nouveau ; sans elle, la ligne dit d'ouvrir « Mes commandes » sur Vinted.
   { id: 'commandes-relues', date: '2026-12-04', titre: 'Ventes et achats relus de nouveau', phrase: 'Ouvre « Mes commandes » sur Vinted une fois : VRM reprend seul.', tab: 'ventes', pour: 'tous', mode: 'tous' },
