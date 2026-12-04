@@ -413,7 +413,7 @@ export function EbayAchats({compte='principal',headers,theme:C,sansTitre=false})
  async function charger(){setBusy(true);try{const j=await call('achats',{},headers);setRows(Array.isArray(j.achats)?j.achats:null);setRaison('');}catch(e){setRows(null);setRaison(e.message);}finally{setBusy(false);}}
  useEffect(()=>{charger();},[]);
  // (25 nov., filtre par plateforme d'Achats) Le nombre d'achats de CE compte eBay, publié (lu seulement : pas su ⇒ rien).
- useEffect(()=>{ publierAchatsSite('ebay','compte:'+compte,Array.isArray(rows)?rows.length:null); },[rows,compte]);
+ useEffect(()=>{ publierAchatsSite('ebay','compte:'+compte,Array.isArray(rows)?rows.length:null,{pasLu:rows===null}); },[rows,compte]);   // (3 déc.) lecture ratée ⇒ « — pas lu »
  useEffect(()=>()=>publierAchatsSite('ebay','compte:'+compte,null),[compte]);
  return <section data-ebay-achats={rows===undefined?'en-cours':rows===null?'pas-su':rows.length}>
   <div style={{display:'flex',alignItems:'center',gap:8,margin:'0 0 10px'}}>{!sansTitre && <h3 className="vrm-ebay-titre-onglet" style={{margin:0,fontSize:15,color:C.text}}>Achats eBay · 60 derniers jours</h3>}<button type="button" onClick={charger} disabled={busy} style={{...S.button,marginLeft:'auto'}}>Actualiser</button></div>
