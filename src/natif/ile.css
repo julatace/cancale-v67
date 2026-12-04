@@ -1,5 +1,5 @@
 /* ── src/natif/ile.css — l'île dynamique (3 déc., popups-beaux ; src/natif/Ile.jsx) ───────────────────────────────────────
-   Le style 2 de la galerie, choisi par Julien (« Île dynamique … applique à tout ») : une pilule NOIRE (#000, jour comme nuit,
+   Le style 2 de la galerie, choisi par Julien (« Île dynamique … applique à tout ») : une pilule GRIS FONCÉ (#2E3339 depuis le 4 déc. soir — Julien : « arrête de mettre du noir partout » ; avant #000, jour comme nuit,
    comme l'île de l'iPhone), en haut au centre. Capsule 100 × 30 ⇒ s'ouvre sur un ressort (`--n-ile-ressort`, une courbe
    `linear()` posée par src/natif/ile.js) à la taille MESURÉE de son contenu ; le contenu se pose 0,15 s après (fondu, net) ;
    à la fin elle se resserre en capsule et s'efface. Texte blanc, gris pour la petite ligne ; le vert #5BD68F seulement pour
@@ -11,7 +11,7 @@
     .n-ile-zone { left: var(--n-l-laterale, 240px); top: 12px; }
   }
   .n-ile { position: absolute; top: 0; left: 0; right: 0; margin: 0 auto; width: 100px; height: 30px; border-radius: 15px; overflow: hidden;
-    background: #000; color: #fff; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+    background: #2E3339; color: #fff; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
     box-shadow: 0 0 0 .5px rgb(255 255 255 / .05);
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter VRM", Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
     transition: width .44s var(--n-ile-doux) .1s, height .44s var(--n-ile-doux) .1s, border-radius .44s var(--n-ile-doux) .1s, box-shadow .3s, opacity .18s linear, transform .3s var(--n-ile-doux);
@@ -70,7 +70,7 @@
   .n-ile-duo { flex: none; position: relative; width: 62px; height: 40px; }
   .n-ile-duo-a, .n-ile-duo-b { position: absolute; top: 0; left: 0; width: 40px; height: 40px; border-radius: 50%;
     transition: transform var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.2, 1.15, .4, 1)), opacity .22s linear .12s; }
-  .n-ile-duo-b { transform: translateX(22px); box-shadow: 0 0 0 2px #000; }
+  .n-ile-duo-b { transform: translateX(22px); box-shadow: 0 0 0 2px #2E3339; }
   .n-ile-duo[data-n-ile-fusion="1"] .n-ile-duo-a { transform: translateX(11px) scale(1.06); }
   .n-ile-duo[data-n-ile-fusion="1"] .n-ile-duo-b { transform: translateX(11px) scale(1.06); opacity: 0; }
   .n-ile[data-n-ile-compact] .n-ile-duo { width: 46px; height: 28px; }
@@ -93,10 +93,10 @@
    Posée par `className="n-feuille-ile"` sur une `Feuille` (src/natif/Feuille.jsx) : la feuille « Partout » d'un geste et la
    feuille « Changer le prix ». Rien que des noirs, des blancs et leurs gris ; la coche est blanche (le vert reste à l'argent). */
   .n-feuille.n-feuille-ile { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); border-radius: 34px;
-    background: #000; color: #fff; box-shadow: 0 0 0 .5px rgb(255 255 255 / .1), 0 24px 60px -16px rgb(0 0 0 / .7);
-    --n-carte: #000; --n-carte-2: #1C1C1E; --n-surface: #1C1C1E; --n-sous: #000; --n-encre: #fff; --n-encre-2: rgb(255 255 255 / .62); --n-encre-3: rgb(255 255 255 / .36);
+    background: #2E3339; color: #fff; box-shadow: 0 0 0 .5px rgb(255 255 255 / .1), 0 24px 60px -16px rgb(0 0 0 / .7);
+    --n-carte: #2E3339; --n-carte-2: #383E45; --n-surface: #383E45; --n-sous: #2E3339; --n-encre: #fff; --n-encre-2: rgb(255 255 255 / .62); --n-encre-3: rgb(255 255 255 / .36);
     --n-bord: rgb(255 255 255 / .1); --n-accent: #fff; --n-appui: rgb(255 255 255 / .1);
-    --n-plein: #F4F4F5; --n-sur-plein: #000; --n-teinte: rgb(255 255 255 / .12);   /* le bouton plein de l’île : perle, texte noir (jamais le vert de la nuit) */
+    --n-plein: #F4F4F5; --n-sur-plein: #22262B; --n-teinte: rgb(255 255 255 / .12);   /* le bouton plein de l’île : perle, texte noir (jamais le vert de la nuit) */
     --n-ressort: cubic-bezier(.2, 1.3, .35, 1); --n-feuille-duree: .5s; --n-bas-sur: 0px;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter VRM", Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   .n-feuille.n-feuille-ile .n-groupe-carte, .n-feuille.n-feuille-ile .n-groupe > ul, .n-feuille.n-feuille-ile .n-groupe-liste { border-radius: 24px; }
