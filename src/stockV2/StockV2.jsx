@@ -304,6 +304,38 @@ function Personnaliser({ s, m, ouverte, fermer }) {
   );
 }
 
+// ── UNE PAIRE VENDUE SANS CASE (4 déc., Julien : « tu dis juste que tu sais pas où c'est, mais tu fais un beau pop-up ») ──
+// Rien n'est deviné : VRM ne sait pas où elle est (aucune case), il le DIT, avec la paire en grand. Aucune écriture.
+function FeuilleVendueSansCase({ s, l, fermer, ouvrirFiche }) {
+  const { Icon } = s;
+  const f = l && l.cle ? s.ficheDe(l.cle) : null;
+  const photo = (l && l.photo) || (f && f.photo) || '';
+  return (
+    <Feuille ouverte={!!l} onFermer={fermer} titre={tr('vsc.titre')} className="sr-feuille sm-feuille" attrs={{ 'data-vsc-feuille': l ? l.cle : '' }}
+      pied={l ? <div className="sm-gestes-bas">
+        {f ? <Bouton variante="teinte" icone={<Icon name="tag" size={18}/>} attrs={{ 'data-vsc-fiche': l.cle }} onClick={() => { fermer(); setTimeout(() => ouvrirFiche(l), 320); }}>{tr('vsc.fiche')}</Bouton> : null}
+        <Bouton variante="texte" attrs={{ 'data-vsc-fermer': '' }} onClick={fermer}>{tr('vsc.fermer')}</Bouton>
+      </div> : null}>
+      {l ? (
+        <div className="sm-seance sm-vsc">
+          <div className="sm-vsc-paire">
+            <span className="sm-vsc-photo">{photo ? <img src={photo} alt="" decoding="async"/> : <Icon name="box" size={40}/>}</span>
+            <Plaque numero={l.numero} grand/>
+            <span className="sm-article-titre sm-vsc-titre">{l.titre || '—'}</span>
+          </div>
+          <div className="sm-vsc-ou" role="status" data-vsc-ou="inconnu">
+            <span className="sm-vsc-ic" aria-hidden="true"><Icon name="search" size={22}/></span>
+            <span className="sm-vsc-txt">
+              <span className="sm-vsc-l">{tr('vsc.ou')}</span>
+              <span className="sm-aide">{tr('vsc.pourquoi')}</span>
+            </span>
+          </div>
+        </div>
+      ) : null}
+    </Feuille>
+  );
+}
+
 // ── « LA PIÈCE » (20 nov.) — l'ordre des meubles, une rangée chacun, Monter / Descendre (la même écriture `ordre`). ──
 function LaPiece({ s, ouverte, fermer }) {
   const { Icon } = s;
@@ -536,6 +568,7 @@ export default function StockV2({ s }) {
   const [zoom, setZoom] = React.useState(null);          // le meuble zoomé (son id)
   const [vise, setVise] = React.useState(null);          // { m, i } : la case montrée (« Voir sur le plan »)
   const [plus, setPlus] = React.useState(false);
+  const [vendueSansCase, setVendueSansCase] = React.useState(null);   // (4 déc.) la feuille « on ne sait pas où elle est »
   const [assistant, setAssistant] = React.useState(false);   // (28 nov., lot agent-rangement)
   const [tousARanger, setTousARanger] = React.useState(false);
   const [max, setMax] = React.useState(PAR_PAGE);
@@ -607,6 +640,10 @@ export default function StockV2({ s }) {
       actions={l.cle && l.ou ? [{ cle: 'deplacer', libelle: tr('sr.glisse.deplacer'), onClick: () => lancer([l.cle], true) }] : null}
       attrs={{ ...(l.cle ? attrsFicheLigne({ contexte: 'stock', site: 'stock', cle: 's' + l.cle, nums: [String(l.numero)], photo: l.photo || '', titre: l.titre || '' }) : {}), 'data-sr-ligne': l.cle || 'sans', 'data-et-ligne-statut': l.statut || 'aucun', 'data-sr-ligne-place': l.ou ? `${l.ou.meuble.name}|${l.ou.rangee}|${l.ou.colonne}` : (l.cle ? 'non-range' : 'sans-numero') }}/>;
   };
+  // (4 déc.) Une vendue SANS case : « Où ? On ne sait pas » ; le toucher ouvre sa feuille (jamais une case devinée).
+  const ligneVendueSansCase = (l) => <Rangee key={l.key} vignette={<Vignette src={l.photo || ''} alt=""/>} titre={l.titre || '—'} lignes={2} plaque={<Plaque numero={l.numero} doublon={!!l.double}/>}
+    sousTitre={[motStatut(l), tr('vsc.sous')].filter(Boolean).join(' · ')} fin="chevron" onClick={() => setVendueSansCase(l)}
+    attrs={{ 'data-sr-ligne': l.cle, 'data-et-ligne-statut': l.statut || 'aucun', 'data-sr-ligne-place': 'inconnue', 'aria-label': [tr('vsc.titre'), String(l.numero), l.titre].filter(Boolean).join(' · ') }}/>;
   const groupesP = React.useMemo(() => groupesPointures(lignes), [lignes]);
   const pointureVue = pointure && groupesP.some((g) => g.cle === pointure) ? pointure : '';
   const lignesPointure = pointureVue ? filtrerPointure(lignes, pointureVue) : [];
@@ -718,8 +755,7 @@ export default function StockV2({ s }) {
             </Groupe>) : null}
           {!pointureVue && venduesSansCase.length ? (
             <Groupe titre={tr('sm.venduesSansCase', { n: nombre(venduesSansCase.length) })} attrs={{ 'data-sr-groupe': 'vendues-sans-case', 'data-sm-vendues-sans-case': venduesSansCase.length }}>
-              {venduesSansCase.slice(0, max).map(ligneRangee)}
-              {venduesSansCase.slice(0, max).map(dansFiche)}
+              {venduesSansCase.slice(0, max).map(ligneVendueSansCase)}
             </Groupe>) : null}
           {!pointureVue && rangees.length > max ? <div className="sm-gestes"><Bouton variante="texte" attrs={{ 'data-sr-liste-plus': '' }} onClick={() => setMax((x) => x + PAR_PAGE)}>{tr('sr.liste.plus', { n: nombre(Math.min(PAR_PAGE, rangees.length - max)) })}</Bouton></div> : null}
           {s.blocs.aFaire}
@@ -729,6 +765,7 @@ export default function StockV2({ s }) {
       </> : null}
       {s.blocs.modale}
 
+      <FeuilleVendueSansCase s={s} l={vendueSansCase} fermer={() => setVendueSansCase(null)} ouvrirFiche={ouvrirFiche}/>
       <FeuillePlus s={s} ouverte={plus} fermer={() => setPlus(false)} ouvrirAssistant={() => { setPlus(false); setTimeout(() => setAssistant(true), 320); }}/>
       {s.assistant ? <AssistantRangement ouverte={assistant} fermer={() => setAssistant(false)} Icon={Icon} langue={langueCourante()} {...s.assistant}/> : null}
       <Seance key={seance ? seance.id : 'aucune'} s={s} seance={seance} ouverte={seanceOuverte && !!seance} fermer={fermerSeance}/>

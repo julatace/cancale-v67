@@ -9,6 +9,7 @@
 //   V1  « Ranger » (séance) ne compte que le N°5 (`data-sr-lancer` = 1) ; la liste « À ranger » n'a ni le 6 ni le 7 ; le 6
 //       (vendu, sans case) est dans « Vendues, sans case », jamais dans « Dans une case » ;
 //   V2  ancien design : la bande « À ranger » (`data-a-ranger`) = { 5 }, et son chiffre (`data-stock-n-a-ranger`) = 1 ;
+//   V4  toucher la N°6 (vendue, sans case) ouvre SA feuille : la paire en grand, « Où est-elle ? On ne sait pas. » ;
 //   V3  le N°3 vendu garde SA case (mA:2) ; `vrm_slots` et le pool des N° inchangés (rien déplacé, aucun N° changé) ;
 //   Q   aucune erreur de page.
 // Preuve : `BANC_DIST=<build d'origin/main>` ⇒ rouge ; chaque filtre « vendue » retiré (Stock.jsx `aRanger`, StockV2.jsx
@@ -128,6 +129,18 @@ async function rendre(b, port, { tel, v2 }) {
       } else {
         dit(g.bande.length === 1 && g.bande[0] === '5', `${nom} : V2 — la bande « À ranger » = { 5 }`, JSON.stringify(g.bande));
         dit(g.nBande.length > 0 && g.nBande.every((x) => x === '1'), `${nom} : V2 — le chiffre « à ranger » de la bande = 1 (la vendue sans case n'y est pas)`, JSON.stringify(g.nBande));
+      }
+      if (v2) {
+        // V4 — le toucher sur la vendue sans case ouvre SA feuille : « Où est-elle ? On ne sait pas. » ; rien n'est écrit.
+        const l6 = r.pg.locator('[data-sr-groupe="vendues-sans-case"] [data-sr-ligne="6"]').first();
+        if (await l6.count()) { await l6.scrollIntoViewIfNeeded().catch(() => {}); if (tel) await l6.tap(); else await l6.click(); }
+        await r.pg.waitForSelector('[data-vsc-feuille="6"] [data-vsc-ou="inconnu"]', { timeout: 5000 }).catch(() => {});
+        await r.pg.waitForTimeout(500);
+        const f = await r.pg.evaluate(() => { const e = document.querySelector('[data-vsc-feuille="6"]'); return e ? { ou: !!e.querySelector('[data-vsc-ou="inconnu"]'), txt: e.textContent.replace(/\s+/g, ' ').trim(), fiche: !!document.querySelector('[data-vsc-fiche="6"]'), fermer: !!document.querySelector('[data-vsc-fermer]') } : null; });
+        dit(!!f && f.ou && /N°\s*6|\b6\b/.test(f.txt) && f.fermer, `${nom} : V4 — la vendue sans case ouvre sa feuille « on ne sait pas où elle est », N° en grand`, JSON.stringify(f));
+        if (process.env.SHOT) await r.pg.screenshot({ path: `${process.env.SHOT}-${tel ? 390 : 1512}-feuille.png` }).catch(() => {});
+        const fermer = r.pg.locator('[data-vsc-fermer]').first(); if (await fermer.count()) { if (tel) await fermer.tap(); else await fermer.click(); await r.pg.waitForTimeout(500); }
+        g.slots = await r.pg.evaluate(() => localStorage.getItem('vrm_slots')); g.pool = await r.pg.evaluate(() => localStorage.getItem('vinted_used_numeros'));
       }
       dit(g.slots === JSON.stringify(MAIN.vrm_slots) && g.pool === JSON.stringify(MAIN.vinted_used_numeros), `${nom} : V3 — le N°3 vendu garde sa case ; cases et N° inchangés`, g.slots);
       dit(!r.errs.length, `${nom} : Q — aucune erreur de page`, r.errs.slice(0, 2).join(' | '));
