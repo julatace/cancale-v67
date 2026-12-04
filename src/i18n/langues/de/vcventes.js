@@ -3,6 +3,8 @@
 export default {
   "vcventes.etat.annulee": "Storniert",
   "vcventes.etat.colisFait": "Paket fertig",
+  "vcventes.etat.livreeTransporteur": "Zugestellt — {phrase}",
+  "vcventes.etat.livreeTransporteurSans": "An den Käufer zugestellt",
   "vcventes.etat.envoyeeTransporteur": "Versendet — {phrase}",
   "vcventes.etat.aExpedier": "Versenden bis {date}",
   "vcventes.etat.aExpedierSansDate": "Zu versenden",

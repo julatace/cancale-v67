@@ -725,6 +725,8 @@
     c6_statut: { fr: "Statut", en: "Status", es: "Estado", it: "Stato", de: "Status" },
     v_action: { fr: "À expédier", en: "To ship", es: "Por enviar", it: "Da spedire", de: "Zu versenden" },
     v_rien: { fr: "En route", en: "On the way", es: "En camino", it: "In viaggio", de: "Unterwegs" },
+    v_livree: { fr: "Livrée", en: "Delivered", es: "Entregada", it: "Consegnata", de: "Zugestellt" },
+    v_a_verifier: { fr: "Date limite passée : à vérifier", en: "Deadline passed: to check", es: "Plazo vencido: por comprobar", it: "Scadenza superata: da verificare", de: "Frist abgelaufen: prüfen" },
     v_terminee: { fr: "Terminée", en: "Completed", es: "Finalizado", it: "Completato", de: "Abgeschlossen" },
     v_annulee: { fr: "Annulée", en: "Cancelled", es: "Cancelado", it: "Annullato", de: "Storniert" },
     v_pas_su: { fr: "Pas su", en: "Unknown", es: "Sin saber", it: "Non noto", de: "Unbekannt" },

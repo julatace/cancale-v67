@@ -683,7 +683,7 @@ function PublierVestiaire({ comptes }) {
 // Vestiaire (« IN_PROGRESS » s'écrivait tel quel). `v` est déjà passée par `venteVcFraiche`.
 function etapeVenteVc(v, depart = null, fait = null) {
   const ev = etatVenteVc(v, { fait, depart: v && v.aExpedier === true ? depart : null });
-  return { etape: ev.cle, rang: RANG_ETAT_VC[ev.cle] == null ? null : RANG_ETAT_VC[ev.cle], etatVc: ev, departLu: ev.cle === 'envoyeeTransporteur' ? depart : null };
+  return { etape: ev.cle, rang: RANG_ETAT_VC[ev.cle] == null ? null : RANG_ETAT_VC[ev.cle], etatVc: ev, departLu: ev.cle === 'envoyeeTransporteur' || ev.cle === 'livreeTransporteur' ? depart : null };
 }
 // Les clés d'une vente qui attend SON geste d'envoi : la tête « N à expédier » les compte, la ligne les dit.
 const CLES_A_EXPEDIER_VC = new Set(['aExpedier', 'aExpedierSansDate', 'aExpedierPassee', 'aExpedierAujourdhui', 'aExpedierDemain']);

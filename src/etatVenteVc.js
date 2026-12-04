@@ -7,7 +7,7 @@
 // l'état d'une vente PAR SES ÉTAPES LUES (la frise du vendeur `etapesVc`, le statut
 // `statutVc`, le mot `etat` rangé dans une famille connue), jamais par le code
 // brut. Il rend une CLÉ (les mots passent par tr(), `vcventes.etat.*`, 5 langues) :
-//   annulee · colisFait · envoyeeTransporteur · aExpedier* · payee · paiement ·
+//   annulee · colisFait · livreeTransporteur · envoyeeTransporteur · aExpedier* · payee · paiement ·
 //   valideePaiement · livreeControle · controle · expediee · plusAExpedier ·
 //   vendue · inconnu.
 // « À expédier » est LA règle partagée (`aExpedierVc`, api/_lib/vestiaire-regle.js :
@@ -49,6 +49,8 @@ export function etatVenteVc(v, { fait = null, depart = null, lectures = null, ma
   if (vcVenteAnnulee(v)) return { cle: 'annulee', ton: 'annule' };
   if (aExpedierVc(v, lectures)) {
     if (fait) return { cle: 'colisFait', ton: '' };
+    // (4 déc.) LIVRÉE d'après le transporteur (même ligne `depart_*`, son n° exact) : « Livrée », jamais « à expédier ».
+    if (depart && depart.livre === true) return { cle: 'livreeTransporteur', ton: '', phrase: String(depart.phraseLivre || '') };
     if (depart) return { cle: 'envoyeeTransporteur', ton: '', phrase: String(depart.phrase || '') };
     const t = Date.parse(v.limite || '');
     if (!Number.isFinite(t)) return { cle: 'aExpedierSansDate', ton: 'action' };
@@ -74,4 +76,4 @@ export function etatVenteVc(v, { fait = null, depart = null, lectures = null, ma
 // Le rang de l'étape sur la frise de la ligne (Vendue · Postée · Livrée · Payée), pour le tri
 // et les attributs (`data-vc-vente-etape`) ; `null` = pas su.
 export const RANG_ETAT_VC = Object.freeze({ annulee: null, colisFait: 0, aExpedier: 0, aExpedierSansDate: 0, aExpedierPassee: 0, aExpedierAujourdhui: 0, aExpedierDemain: 0,
-  envoyeeTransporteur: 1, expediee: 1, controle: 1, livreeControle: 2, valideePaiement: 2, paiement: 2, payee: 3, plusAExpedier: null, vendue: 0, inconnu: null });
+  envoyeeTransporteur: 1, livreeTransporteur: 2, expediee: 1, controle: 1, livreeControle: 2, valideePaiement: 2, paiement: 2, payee: 3, plusAExpedier: null, vendue: 0, inconnu: null });

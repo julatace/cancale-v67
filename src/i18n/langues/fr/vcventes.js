@@ -3,6 +3,8 @@
 export default {
   "vcventes.etat.annulee": "Annulée",
   "vcventes.etat.colisFait": "Colis fait",
+  "vcventes.etat.livreeTransporteur": "Livrée — {phrase}",
+  "vcventes.etat.livreeTransporteurSans": "Livrée à l’acheteur",
   "vcventes.etat.envoyeeTransporteur": "Envoyée — {phrase}",
   "vcventes.etat.aExpedier": "À envoyer avant le {date}",
   "vcventes.etat.aExpedierSansDate": "À envoyer",
