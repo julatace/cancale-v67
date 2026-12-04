@@ -36,6 +36,8 @@ const MUTATIONS = {
     ['regle.js', "    if (!m || !MES_TYPES.test(m[2])) continue;", "    if (!m) continue;"], ['regle.js', ":([a-z]{1,8})$/.exec(", ":(.{1,200})$/.exec("]],
   // le fond garde la forme telle qu'elle arrive (plus rebâtie) : une page qui mentirait y ferait entrer des valeurs
   'fond-brut': [['background.js', "    for (const f of mesFormeSure(e.forme)) if (!c.forme.includes(f)", "    for (const f of (e.forme || [])) if (!c.forme.includes(f)"]],
+  // le MAQUILLAGE revient : l'enveloppe de fetch recopie le nom, la longueur et le texte natif (refusé : CLAUDE.md §3)
+  maquillage: [['page.js', "      return p;\n    };\n", "      return p;\n    };\n    try { for (const k of ['name', 'length']) Object.defineProperty(window.fetch, k, { value: fetchAvant[k], configurable: true }); const texte = Function.prototype.toString.call(fetchAvant); Object.defineProperty(window.fetch, 'toString', { value: function toString() { return texte; }, configurable: true }); } catch (_) {}\n"]],
   // l'extension fait sa propre lecture
   requete: [['relais.js', "  let canal = null;", "  let canal = null; try { fetch('/api/v2/releve-a-moi'); } catch (_) {}"]],
   // le Relevé ÉCRASE fetch par le fetch natif (pris dans un cadre vierge) au lieu de chaîner : VRM ne voit plus rien
