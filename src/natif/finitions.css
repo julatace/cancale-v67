@@ -238,6 +238,12 @@ html .n-onglet { height: 56px; align-self: center; gap: 4px; border-radius: 28px
 html .n-onglet:active { transform: scale(.94); transition: transform .12s var(--n-doux); }
 html .n-onglet[aria-current="page"] { color: var(--n-encre); font-weight: 500; }   /* (3 déc.) même graisse : « Aujourd’hui » entier à 390 et 320 (barre-achats A2) ; l’actif se dit par l’encre et la marque */
 html .n-onglet { padding-inline: 0; }
+/* (4 déc.) Sous 390 px (iPhone SE, 375) le « + » se serre et les libellés passent à 10 px ; sous 360 (320) la barre perd 4 px de chaque côté
+   et le disque « + » passe à 44 px (sa cible) : « Aujourd’hui » entier même dans la police large de la CI (DejaVu ; iphone-reprise B1, barre-achats A2). */
+@media (max-width: 389px) { html .n-onglets { --n-l-plus: 52px; } html .n-onglets .n-onglet-libelle { font-size: 10px; letter-spacing: -.3px; } }
+@media (max-width: 359px) { html .n-onglets { --n-l-plus: 44px; padding-inline: 8px; } html .n-onglet-plus-disque { width: 44px; height: 44px; } html .n-onglets .n-onglet-libelle { font-size: 9.5px; letter-spacing: -.4px; }
+  html .n-onglets-marque { left: 8px; width: calc((100% - 16px - var(--n-l-plus)) / var(--n-onglets-n, 5)); }
+  html .n-onglets:not([data-n-plus]) .n-onglets-marque { width: calc((100% - 16px) / var(--n-onglets-n, 5)); } }
 html .n-onglet-icone, html .n-onglet[aria-current="page"] .n-onglet-icone { width: 28px; height: 24px; background: transparent; color: inherit; }
 html .n-onglet:active .n-onglet-icone { transform: none; }
 html .n-onglets-marque { position: absolute; z-index: -1; top: 15px; left: 12px; height: 48px; border-radius: 24px; pointer-events: none;
