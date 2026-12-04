@@ -1,4 +1,4 @@
-# 4 déc. 2026 — Recettes de lecture à distance (chantier F8, extension 5.531.0)
+# 4 déc. 2026 — Recettes de lecture à distance (chantier F8, extension 5.541.0)
 
 ## Le besoin
 Quand Vinted change l'affichage d'un bouton ou le nom d'un champ, l'extension doit
@@ -20,7 +20,7 @@ Forme de la recette (toute autre clé ⇒ recette refusée ENTIÈRE) :
 
 ```json
 {
-  "format": 1, "site": "vinted", "version": 2, "ext_min": "5.531.0", "emise": "2026-12-04",
+  "format": 1, "site": "vinted", "version": 2, "ext_min": "5.541.0", "emise": "2026-12-04",
   "elements": { "cloche": [ { "poids": 4, "testid": ["morceau-de-testid"], "nom": ["nom exact"],
                               "lien": ["/morceau/d/adresse"], "icone": ["bell"], "css": "header button.x" } ] },
   "champs":   { "prixTransaction": ["chemin.vers.le.prix"] }
@@ -84,7 +84,7 @@ remettent la recette RANGÉE à `vrm-trouver.js` (`poserRecette`), éléments se
 1. Modifier `recettes/vinted.source.json` et **monter `version`**.
 2. `VRM_RECETTES_CLE_PRIVEE=/chemin/hors/du/depot/recettes-prive.pem node scripts/recettes-signer.cjs`
 3. `node scripts/audit-recettes-distance.cjs` (A1 vérifie que le fichier servi = la source signée).
-4. Pousser, PR, merge : Vercel sert le nouveau fichier ; les extensions 5.531+ le prennent
+4. Pousser, PR, merge : Vercel sert le nouveau fichier ; les extensions 5.541+ le prennent
    dans les 6 h, sans rien réinstaller.
 
 ## La clé

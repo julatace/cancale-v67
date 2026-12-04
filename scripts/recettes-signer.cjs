@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  SIGNER UNE RECETTE DE LECTURE (ext. 5.531, `recettes`, chantier F8)
+//  SIGNER UNE RECETTE DE LECTURE (ext. 5.541, `recettes`, chantier F8)
 //
 //  La recette (`recettes/vinted.source.json`, des DONNÉES lisibles) est jugée par
 //  la VRAIE règle de l'extension (`formeRecette` du vrai background.js, exécuté

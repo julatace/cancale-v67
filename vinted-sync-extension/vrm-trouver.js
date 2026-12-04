@@ -160,7 +160,7 @@
     },
   };
 
-  // ── 5.531 (`recettes`) : LA RECETTE SIGNÉE, servie par vrm.center et vérifiée par le service worker. Elle n'apporte que
+  // ── 5.541 (`recettes`) : LA RECETTE SIGNÉE, servie par vrm.center et vérifiée par le service worker. Elle n'apporte que
   //    des stratégies EN PLUS (données : morceaux de data-testid, noms exacts, sélecteur CSS, adresse, icône ; poids 1 à 5).
   //    `garder`, `seuil`, `racine`, l'ambiguïté et le geste restent ceux du code : une recette ne les voit même pas.
   //    Toute forme inattendue ⇒ la recette entière est ignorée (la recette intégrée seule).

@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  AUDIT — LES RECETTES DE LECTURE À DISTANCE (ext. 5.531, `recettes`, chantier F8)
+//  AUDIT — LES RECETTES DE LECTURE À DISTANCE (ext. 5.541, `recettes`, chantier F8)
 //      node scripts/audit-recettes-distance.cjs [--src background.js] [--trouver vrm-trouver.js]
 //
 //  Ce qui est EXÉCUTÉ (jamais lu comme du texte) :
