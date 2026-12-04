@@ -191,3 +191,10 @@
   .n-arg-quest .n-arg-m6[data-arg-m6-declare] { color: var(--n-encre); font: var(--n-t-second-fort); }
   .n-arg-quest .n-arg-m6[data-arg-m6-declare] .n-arg-m6-plein { background: var(--n-accent); }
 }
+@layer vrm-natif {
+  /* Le grand chiffre qui ouvre son détail : toute la ligne se touche (≥ 44 px), un chevron discret au bout. */
+  .n-arg-grand-touche { appearance: none; width: 100%; min-height: var(--n-cible); margin: 0; padding: 0; border: 0; background: transparent; font: inherit; text-align: start; cursor: pointer; touch-action: manipulation; border-radius: var(--n-r-plaque); }
+  .n-arg-grand-touche:active { background: var(--n-appui); }
+  .n-arg-grand-touche:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .n-arg-grand-chev { align-self: center; margin-inline-start: auto; }
+}

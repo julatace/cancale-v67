@@ -8,6 +8,7 @@
 //  autres mois passés n'en portent pas. Un build d'avant (sans la règle) est ROUGE.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+const { toucherQuestion } = require('./_argent-question.cjs');
 const path = require('path'), fs = require('fs'), http = require('http'), os = require('os');
 require('./_porte-banc.cjs');
 const { chromium } = require('playwright');
@@ -49,6 +50,7 @@ const dit = (b, q, d = '') => { if (b) ok++; else ko++; console.log((b ? '  ✅ 
       }, [ym, ym2]);
       dit(pose === 'ok', `${W} px : la publication de Ventes est là`, pose);
       await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=compta' }))); await pg.waitForTimeout(5000);
+      await toucherQuestion(pg, 'declare');   // (4 déc.) les six mois du reçu vivent sous « À déclarer »
       // Ventes ne doit pas republier par-dessus pendant le jugement : on relit la barre.
       const b = await pg.evaluate(([ym, ym2]) => {
         const li = document.querySelector(`[data-arg-m6="${ym}"]`), li2 = document.querySelector(`[data-arg-m6="${ym2}"]`);

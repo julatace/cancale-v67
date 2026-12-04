@@ -154,7 +154,8 @@ const capture = async (pg, nom, sel) => { if (!SHOTS) return; fs.mkdirSync(SHOTS
       // (La page neuve est encore about:blank, sans stockage : une première ouverture de l'app, le choix, puis la vraie.)
       if (!/^http/.test(pg.url())) await aller(pg, 'compta', null, 300);
       await pg.evaluate(() => { try { localStorage.setItem('vrm_design_v2', '1'); } catch (_) {} });
-      await aller(pg, 'compta', vis, 3000);
+      await aller(pg, 'compta', '[data-v2-argent-mois]', 3000);
+      await toucherQuestion(pg, 'attends');   // (4 déc.) « En attente » vit sous l'onglet « À venir »
       await pg.waitForFunction((s) => [...document.querySelectorAll(s)].some((e) => e.getClientRects().length && e.getAttribute('data-v2-argent-valeur')), vis, { timeout: 15000 }).catch(() => {});
       const A = await pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length); return e ? { valeur: e.getAttribute('data-v2-argent-valeur'), pasSu: e.hasAttribute('data-v2-pas-su') } : null; }, vis);
       const att = Math.round((A_VENIR_VINTED + VC_MONTANT) * 100);
