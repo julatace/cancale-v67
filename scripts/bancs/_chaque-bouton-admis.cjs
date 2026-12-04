@@ -91,5 +91,11 @@ module.exports = [
   "defaut": "retour-ailleurs",
   "raison": "« Une question ? » → « Écrire à VRM » : la feuille de question CÈDE la place à la feuille d’écriture (src/App.jsx, `ouvert.ecrire`) ; refermée, on revient à l’écran (même règle que « Signaler un problème » de l’aide).",
   "exemple": ["journee › Une question ? || BUTTON||button|n-rangee-corps|Écrire à VRM Réponse par e-mail|0"]
+ },
+ {
+  "cle": "› Choisir \\|\\| BUTTON\\|\\|button\\|n-bouton\\|Imprimer \\(#\\)",
+  "defaut": "retour-ailleurs",
+  "raison": "Ventes (ordinateur) → « Choisir » les bordereaux → « Imprimer (N) » : la feuille de choix CÈDE la place à « Ton imprimante » (le geste choisi) ; refermée, on revient à Ventes, comme les feuilles d’actions « Colis ».",
+  "exemple": ["ventes › Choisir || BUTTON||button|n-bouton|Imprimer (#)|0"]
  }
 ];
