@@ -2,12 +2,15 @@
 //  BANC « LA VITRINE D'ACHATS » (4 déc., chantier A2 — Julien : « Le c est bien »). src/natif/ecrans/AchatsVitrine.jsx.
 //  Vendeur INVENTÉ (_base-volume.cjs, `qr: true` : de vrais suivis Chronopost au point de retrait, code et QR), trois cas :
 //    aucun     — aucun colis au point ;
-//    un        — UN colis au point ⇒ la paire en grand (code en gros, QR à côté), pas de carte résumé ;
-//    plusieurs — trois colis au MÊME point ⇒ UNE carte « 3 colis au … » + « Codes », qui ouvre le comptoir existant.
+//    un        — UN colis au point ⇒ UNE rangée (code en gros, QR à côté) ;
+//    plusieurs — trois colis au MÊME point ⇒ TROIS rangées en longueur, chacune son code et son QR ; toucher ouvre le comptoir ;
+//    depasse   — deux colis, dont un à la date limite PASSÉE ⇒ une seule rangée : le colis « à vérifier » n'est jamais proposé
+//                au retrait (« 1 colis à vérifier » mène au tableau détaillé).
+//  (4 déc. soir, Julien par le coordinateur : plus de grosses cases « à retirer » — des rangées avec le QR, comme « Toutes ».)
 //  Au téléphone (390, sombre) et à l'ordinateur (1512, sombre), il exige :
 //    V1 la ligne du mois « {Mois} · … » ; V2 les pastilles n'existent que si leur nombre > 0, la rangée disparaît quand une seule
 //       catégorie a quelque chose ; V3 « À retirer » de la vitrine = le nombre publié pour le widget (`vrm_colis_retirer.total`) —
-//       un seul nombre ; V4 un/plusieurs comme ci-dessus ; « Codes » ouvre le comptoir ; V5 la grille : 2 colonnes à 390, 5 à 1512 ;
+//       un seul nombre ; V4 une rangée par colis compté, code et QR, aucune tuile « à retirer » dans la grille, la rangée ouvre le comptoir ; V4c le colis à date passée n'est pas proposé ; V5 la grille : 2 colonnes à 390, 5 à 1512 ;
 //    V6 la page grise de Ma journée (#22262B), jamais noire ; V7 aucune erreur JS.
 //  SHOTS=<dossier> : garde les captures (regarde-les).  BANC_DIST=<dist d'avant> : doit être ROUGE.
 // ═════════════════════════════════════════════════════════════════════════════
@@ -19,11 +22,11 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const LIEU = 'Relais Rivoli\n12 rue des Lilas\n35000 Rennes';
 function base(cas) {
   const b = B.fabriquer({ qr: true });
-  const garder = cas === 'aucun' ? 0 : cas === 'un' ? 1 : 3;
+  const garder = cas === 'aucun' ? 0 : cas === 'un' ? 1 : cas === 'depasse' ? 2 : 3;
   let k = 0;
   for (const r of b.rows) {
     if (!/^email_track_chronopost_/.test(r.id) || !r.data || r.data.status !== 'available') continue;
-    if (k < garder) { r.data.lieu = LIEU; k++; }
+    if (k < garder) { r.data.lieu = LIEU; if (cas === 'depasse' && k === 1) r.data.limite = new Date(Date.now() - 2 * 86400000).toISOString(); k++; }
     else { r.data.status = 'delivered'; r.data.statusLabel = 'Livré / retiré'; r.data.subject = r.data.subject.replace('est disponible', 'a été retiré'); }
   }
   return b;
@@ -31,7 +34,7 @@ function base(cas) {
 (async () => {
   const { srv, ICI } = await B.serveur(); const nav = await B.navigateur();
   const J = B.journal('achats-vitrine');
-  for (const vue of ['tel-sombre', 'ordi-sombre']) for (const cas of ['aucun', 'un', 'plusieurs']) {
+  for (const vue of ['tel-sombre', 'ordi-sombre']) for (const cas of ['aucun', 'un', 'plusieurs', 'depasse']) {
     const nom = `${vue} ${cas}`;
     const { pg, ctx, J: Jp } = await B.ouvrir(nav, vue, base(cas));
     try {
@@ -49,27 +52,33 @@ function base(cas) {
         let pub = null; try { pub = JSON.parse(localStorage.getItem('vrm_colis_retirer') || 'null'); } catch (_) {}
         const main = document.querySelector('.vrm-main[data-ecran="achats"]');
         return { mois: (r.querySelector('[data-av-mois]') || {}).textContent || '', retirer: r.getAttribute('data-av-retirer'), route: Number(r.getAttribute('data-av-route')), relier: Number(r.getAttribute('data-av-relier')),
-          past, cols, seul: r.getAttribute('data-av-seul'), cartes: r.querySelectorAll('[data-av-point]').length, codeGrand: (r.querySelector('[data-av-code-grand]') || {}).textContent || '',
-          qr: !!r.querySelector('.achv-seul-qr img'), pub: pub && Number.isFinite(pub.total) ? pub.total : null, fond: main ? getComputedStyle(main).backgroundColor : '' };
+          past, cols, rangees: [...r.querySelectorAll('[data-av-rangee]')].map((x) => ({ pasLu: !!x.querySelector('[data-av-pas-lu]'), photo: !!x.querySelector('.achv-rangee-photo img'), code: (x.querySelector('[data-av-code]') || {}).textContent || '', qr: !!x.querySelector('[data-av-qr] img'), h: x.getBoundingClientRect().height, w: x.getBoundingClientRect().width })),
+          cleBrute: ((r.innerText || '').match(/\bav\.[a-zA-Z.]+/) || [''])[0], verif: r.querySelector('[data-av-verif]') ? r.querySelector('[data-av-verif]').getAttribute('data-av-verif') : '', larg: r.getBoundingClientRect().width,
+          tuilesCode: [...r.querySelectorAll('[data-av-grille] li')].filter((x) => /code \d/.test(x.textContent)).length, pub: pub && Number.isFinite(pub.total) ? pub.total : null, fond: main ? getComputedStyle(main).backgroundColor : '' };
       });
       J.dit(nom, 'V1 la ligne du mois', /·/.test(m.mois) && m.mois.length > 4, m.mois);
       const nonVides = [['retirer', Number(m.retirer) || 0], ['route', m.route], ['relier', m.relier]].filter(([, n]) => n > 0);
       J.dit(nom, 'V2 une pastille par catégorie non vide, aucune si une seule', nonVides.length > 1 ? (m.past.length === nonVides.length && m.past.every((p) => p.n > 0)) : m.past.length === 0, JSON.stringify({ past: m.past, nonVides }));
       J.dit(nom, 'V3 « À retirer » = le nombre publié pour le widget (un seul nombre)', m.pub != null && Number(m.retirer) === m.pub, JSON.stringify({ vitrine: m.retirer, publie: m.pub }));
-      const attendu = { aucun: 0, un: 1, plusieurs: 3 }[cas];
+      const attendu = { aucun: 0, un: 1, plusieurs: 3, depasse: 1 }[cas];
       J.dit(nom, `V3b ${attendu} colis à retirer`, Number(m.retirer) === attendu, m.retirer);
-      if (cas === 'un') J.dit(nom, 'V4 un seul colis : la paire en grand, son code en gros, son QR, pas de carte résumé', m.seul === '1' && m.cartes === 0 && /\d{4,}/.test(m.codeGrand) && m.qr, JSON.stringify(m));
-      if (cas === 'plusieurs') {
-        J.dit(nom, 'V4 plusieurs : une carte par point, pas de paire en grand', m.seul === '0' && m.cartes === 1, JSON.stringify({ seul: m.seul, cartes: m.cartes }));
-        await pg.locator('[data-av-codes]').first().click();
+      J.dit(nom, `V4 ${attendu} rangée(s), une par colis compté, chacune son code et son QR`, m.rangees.length === (cas === 'depasse' ? 1 : attendu) && m.rangees.every((x) => /\d{4,}/.test(x.code) && x.qr), JSON.stringify(m.rangees));
+      J.dit(nom, 'V4 des rangées EN LONGUEUR (toute la largeur, ≥ 44 px), aucune tuile « à retirer » dans la grille', m.rangees.every((x) => x.w >= m.larg - 40 && x.h >= 44) && m.tuilesCode === 0, JSON.stringify({ r: m.rangees, larg: m.larg, tuilesCode: m.tuilesCode }));
+      // Ces colis Chronopost ne sont reliés à AUCUN achat (aucune identité commune) : « Contenu pas encore lu », aucune photo devinée.
+      J.dit(nom, 'V4d colis sans identité : « Contenu pas encore lu », aucune photo', m.rangees.every((x) => x.pasLu && !x.photo), JSON.stringify(m.rangees));
+      if (cas === 'depasse') J.dit(nom, 'V4c le colis à date passée n’est pas proposé : « 1 colis à vérifier »', m.verif === '1', JSON.stringify({ verif: m.verif, n: m.rangees.length }));
+      else J.dit(nom, 'V4c aucun « à vérifier » quand tout est compté', m.verif === '', m.verif);
+      if (m.rangees.length) {
+        await pg.locator('[data-av-rangee] button').first().click();
         const g = await pg.waitForSelector('.n-gc[role="dialog"]', { timeout: 8000 }).then(() => true).catch(() => false);
-        J.dit(nom, 'V4b « Codes » ouvre le comptoir des codes', g);
-        if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `achats-vitrine-${vue}-${cas}-codes.png`) });
+        J.dit(nom, 'V4b toucher la rangée ouvre le comptoir des codes', g);
+        if (SHOTS && cas === 'plusieurs') await pg.screenshot({ path: path.join(SHOTS, `achats-vitrine-${vue}-${cas}-codes.png`) });
         await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500);
+        await pg.evaluate(() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} });
       }
-      if (cas === 'aucun') J.dit(nom, 'V4 aucun colis : ni carte ni paire en grand', m.seul === '0' && m.cartes === 0);
       J.dit(nom, `V5 la grille a ${/tel/.test(vue) ? 2 : 5} colonnes`, m.cols === (/tel/.test(vue) ? 2 : 5), String(m.cols));
       J.dit(nom, 'V6 la page grise de Ma journée (#22262B), pas noire', m.fond === 'rgb(34, 38, 43)', m.fond);
+      J.dit(nom, 'V7 aucune clé de traduction brute à l’écran', !m.cleBrute, m.cleBrute);
       J.dit(nom, 'V7 aucune erreur JS', !Jp.erreurs.filter((e) => /pageerror/.test(e)).length, Jp.erreurs.slice(0, 2).join(' | '));
       if (SHOTS) { await pg.evaluate(() => window.scrollTo(0, 0)); await pg.screenshot({ path: path.join(SHOTS, `achats-vitrine-${vue}-${cas}.png`) }); }
     } catch (e) { J.dit(nom, 'le banc a levé', false, String(e && e.message || e)); }

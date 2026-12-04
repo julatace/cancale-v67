@@ -12,6 +12,9 @@ html[data-theme="dark"] .vrm-main[data-ecran="achats"][data-ecran] {
   --n-accent: #F4F4F5; --n-plein: #F4F4F5; --n-sur-plein: #22262B; --n-teinte: rgb(244 244 245 / .10);
   --pr-surface: #2E3339; --pr-filet: 0 0 0 1px #474E56; --pr-ombre: none;
   --sv-verre: #2E3339; --sv-verre-2: #2E3339; --sv-porcelaine: #2E3339; --sv-porcelaine-2: #2E3339; --sb-porcelaine: #2E3339; --sb-porcelaine-2: #2E3339;
+  /* la barre du haut collante à l'ordinateur (design-v2.css, `--sv-haut`) et les fonds d'hier : le même gris, jamais une bande noire */
+  --sv-haut: #22262B; --sv-milieu: #22262B; --sv-bas: #22262B; --sv-colle: #22262B; --vrm-bg: #22262B; --ap-fond: #22262B; --d-fond: #22262B; --sb-haut: #22262B;
+  --ap-carte: #2E3339; --ap-carte-2: #383E45; --vrm-surface: #2E3339;
   background-color: #22262B;
 }
 
@@ -21,9 +24,9 @@ html[data-theme="dark"] .vrm-main[data-ecran="achats"][data-ecran] {
   html:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-app-shell > .vrm-main[data-ecran="achats"][data-ecran] { background-color: #22262B !important; background-image: none !important; }
   /* Les champs et boutons d'hier reçoivent fond et anneau en `!important` dans cette couche : la vitrine reprend les siens. */
   html:root:root:root:root:root:root:root body .achv .achv-cherche input { background: transparent !important; box-shadow: none !important; border: 0 !important; outline: none !important; }
-  html:root:root:root:root:root:root:root body .achv :is(.achv-relais-codes, .achv-pastille, .achv-tuile-btn, .achv-plus, .achv-tableau, .achv-seul-photo, .achv-seul-qr) { box-shadow: none !important; outline: none; }
-  html:root:root:root:root:root:root:root body .achv .achv-relais-codes { border: 0 !important; background: var(--achv-plein) !important; color: var(--achv-sur-plein) !important; }
-  html:root:root:root:root:root:root:root body .achv :is(.achv-relais-codes, .achv-pastille, .achv-tuile-btn, .achv-plus, .achv-tableau, .achv-seul-photo, .achv-seul-qr):focus-visible { outline: 2px solid var(--achv-texte) !important; outline-offset: 2px !important; }
+  html:root:root:root:root:root:root:root body .achv :is(.achv-rangee-btn, .achv-verif, .achv-pastille, .achv-tuile-btn, .achv-plus, .achv-tableau) { box-shadow: none !important; outline: none; }
+  html:root:root:root:root:root:root:root body .achv .achv-rangee-btn { border: 1px solid var(--achv-bord) !important; background: var(--achv-carte) !important; color: var(--achv-texte) !important; }
+  html:root:root:root:root:root:root:root body .achv :is(.achv-rangee-btn, .achv-verif, .achv-pastille, .achv-tuile-btn, .achv-plus, .achv-tableau):focus-visible { outline: 2px solid var(--achv-texte) !important; outline-offset: 2px !important; }
 }
 
 .achv {
@@ -50,8 +53,7 @@ html[data-theme="dark"] .achv {
 }
 .achv .achv-pastille b { font-weight: 700; font-variant-numeric: tabular-nums; }
 .achv .achv-pastille[aria-pressed="true"] { background: var(--achv-plein); color: var(--achv-sur-plein); border-color: var(--achv-plein); }
-.achv .achv-pastille:focus-visible, .achv .achv-tuile-btn:focus-visible, .achv .achv-relais-codes:focus-visible, .achv .achv-plus:focus-visible, .achv .achv-tableau:focus-visible,
-.achv .achv-seul-photo:focus-visible, .achv .achv-seul-qr:focus-visible { outline: 2px solid var(--achv-texte); outline-offset: 2px; }
+.achv .achv-pastille:focus-visible, .achv .achv-tuile-btn:focus-visible, .achv .achv-rangee-btn:focus-visible, .achv .achv-verif:focus-visible, .achv .achv-plus:focus-visible, .achv .achv-tableau:focus-visible { outline: 2px solid var(--achv-texte); outline-offset: 2px; }
 
 .achv-outils { display: flex; gap: 8px; align-items: center; }
 .achv-ordi .achv-outils { flex: 0 1 460px; }
@@ -62,31 +64,29 @@ html[data-theme="dark"] .achv {
 .achv-tri select:focus-visible { outline: 2px solid var(--achv-texte); outline-offset: 2px; }
 .achv-lu-seul { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* 3a. plusieurs colis : une carte par point */
-.achv-relais { display: flex; flex-direction: column; gap: 10px; }
-.achv-relais-carte { display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 16px; border-radius: 18px; background: var(--achv-carte); border: 1px solid var(--achv-bord); }
-.achv-relais-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.achv-relais-texte b { font-size: 16px; font-weight: 700; }
-.achv-relais-texte span { font-size: 14px; color: var(--achv-doux); }
-.achv .achv-relais-codes { appearance: none; flex: 0 0 auto; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: var(--achv-plein); color: var(--achv-sur-plein); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
-
-/* 3b. un seul colis : la paire en grand */
-.achv-seul { display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: 20px; background: var(--achv-carte); border: 1px solid var(--achv-bord); }
-.achv-ordi .achv-seul { flex-direction: row; align-items: stretch; max-width: 820px; }
-.achv .achv-seul-photo { appearance: none; display: block; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: var(--achv-carte-2); cursor: pointer; }
-.achv-ordi .achv-seul-photo { width: 320px; flex: 0 0 320px; aspect-ratio: 1; }
-.achv-seul-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.achv-seul-corps { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
-.achv-seul-titre { margin: 0; display: flex; gap: 12px; justify-content: space-between; font-size: 17px; font-weight: 600; }
-.achv-seul-titre b { font-variant-numeric: tabular-nums; }
-.achv-seul-point { margin: 0; font-size: 14px; color: var(--achv-doux); }
-.achv-seul-code { display: flex; align-items: center; gap: 14px; margin-top: 6px; padding: 14px; border-radius: 14px; background: var(--achv-carte-2); }
-.achv-seul-code-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-.achv-seul-code-txt span { font-size: 13px; color: var(--achv-doux); }
-.achv-seul-code-txt b { font-size: 34px; line-height: 1.1; font-weight: 800; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
-.achv-seul-code-txt em { font-style: normal; color: var(--achv-doux); }
-.achv .achv-seul-qr { appearance: none; width: 96px; height: 96px; padding: 6px; border: 0; border-radius: 10px; background: #FFFFFF; cursor: pointer; flex: 0 0 auto; }
-.achv-seul-qr img { width: 100%; height: 100%; object-fit: contain; display: block; }
+/* 3. à retirer : une RANGÉE par colis compté (4 déc., Julien : « en longueur, avec le QR, comme dans Toutes ») — photo, titre et
+   prix, point et heure, le code en gros, le QR fourni (jamais fabriqué). Toute la rangée ouvre le comptoir des codes. */
+.achv-rangees { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.achv .achv-rangee-btn { appearance: none; width: 100%; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; grid-template-areas: "photo corps qr" "photo code qr";
+  column-gap: 12px; row-gap: 4px; align-items: center; text-align: left; padding: 10px; border-radius: 16px; border: 1px solid var(--achv-bord); background: var(--achv-carte);
+  color: var(--achv-texte); font: inherit; cursor: pointer; min-height: 76px; box-sizing: border-box; }
+.achv-ordi .achv-rangee-btn { grid-template-columns: 64px minmax(0, 1fr) auto auto; grid-template-areas: "photo corps code qr"; column-gap: 18px; padding: 10px 14px; }
+.achv-rangee-photo { grid-area: photo; width: 56px; height: 56px; border-radius: 10px; overflow: hidden; background: var(--achv-carte-2); align-self: center; }
+.achv-ordi .achv-rangee-photo { width: 64px; height: 64px; }
+.achv-rangee-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.achv-rangee-corps { grid-area: corps; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.achv-rangee-titre { display: flex; gap: 10px; justify-content: space-between; font-size: 15px; font-weight: 600; min-width: 0; }
+.achv-rangee-titre span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.achv-rangee-titre b { font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+.achv-rangee-lieu { font-size: 13px; color: var(--achv-doux); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.achv-rangee-code { grid-area: code; display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.achv-rangee-code b { font-size: 24px; line-height: 1.1; font-weight: 800; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.achv-ordi .achv-rangee-code b { font-size: 28px; }
+.achv-rangee-code em { font-style: normal; font-size: 13px; color: var(--achv-doux); }
+.achv-rangee-qr { grid-area: qr; width: 64px; height: 64px; padding: 4px; border-radius: 8px; background: #FFFFFF; box-sizing: border-box; }
+.achv-ordi .achv-rangee-qr { width: 72px; height: 72px; }
+.achv-rangee-qr img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.achv .achv-verif { appearance: none; align-self: flex-start; min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--achv-doux); font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 /* 4. la grille : 2 colonnes au téléphone, 5 à l'ordinateur */
 .achv-grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -111,7 +111,7 @@ html[data-theme="dark"] .achv {
 /* Finitions vues au banc (390 px) : le champ garde le fond de sa pilule, « Codes » sans l'anneau des boutons d'hier, les pastilles
    sur UNE ligne au téléphone (elles défilent si elles débordent), le tri ne mange pas la recherche. */
 .achv .achv-cherche input { background: transparent !important; box-shadow: none !important; border: 0 !important; min-height: 40px; padding: 0; border-radius: 0; }
-.achv .achv-relais-codes, .achv .achv-pastille, .achv .achv-tuile-btn, .achv .achv-plus, .achv .achv-tableau { box-shadow: none; }
+.achv .achv-rangee-btn, .achv .achv-pastille, .achv .achv-tuile-btn, .achv .achv-plus, .achv .achv-tableau { box-shadow: none; }
 .achv:not(.achv-ordi) .achv-pastilles { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--n-marge, 16px)); padding: 0 var(--n-marge, 16px); }
 .achv:not(.achv-ordi) .achv-pastilles::-webkit-scrollbar { display: none; }
 .achv .achv-pastille { flex: 0 0 auto; }

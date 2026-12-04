@@ -64,7 +64,9 @@ const releve = () => {
     for (const W of [390, 1512]) for (const th of ['clair', 'sombre']) {
       const nom = `${W}-${th}`;
       console.log(`\n── 713 080 / 703 693 : ce qu'il y a dedans · ${nom}`);
-      const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: th === 'sombre', b: baseContenu(), url: '/?tab=achats', dsf: 2 });
+      const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: th === 'sombre', b: baseContenu(), url: '/?tab=achats', dsf: 2,
+        // (4 déc., A2) Achats s'ouvre sur sa vitrine ; la liste des points (`RetraitsPoints`, jugée ici) vit dans « Tableau détaillé ».
+        ls: { vrm_achats_vue: 'tableau' } });
       await pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_banc_retrait_variante'); } catch (_) {} });
       await pg.reload({ waitUntil: 'domcontentloaded' });
       await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
