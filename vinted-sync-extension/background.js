@@ -51090,7 +51090,11 @@ async function oasUneOffre({ site, compte, cle, nego, offreC, prixC, plancher, n
   const l = await oasLocal([OAS_FAITES, OAS_PREVUES, OAS_TOURS]);
   if (!l) return { saute: 'stockage' };
   const faites = l[OAS_FAITES] || {}, pv = l[OAS_PREVUES] || {}, tours = l[OAS_TOURS] || {};
-  if (faites[cle]) return { saute: 'deja' };
+  if (faites[cle]) {
+    // SON message de refus en attente (le refus est parti, le message attend que l'espacement des gestes le permette).
+    if (faites[cle].msg && faites[cle].msg.etat === 'attente') return oasMessageRefus({ site, compte, cle, titre, appris, agir });
+    return { saute: 'deja' };
+  }
   const plC = plancher && Number.isInteger(plancher.c) && plancher.c > 0 ? plancher.c : null;
   const d = oasDecision({ offreC, prixC, plancherC: plC, R, tours: Number(tours[site + ':' + nego]) || 0 });
   if (!d.quoi) {
@@ -51155,18 +51159,56 @@ async function oasUneOffre({ site, compte, cle, nego, offreC, prixC, plancher, n
   logActivity(d.quoi === 'accepter' ? `✅ ${nom} : offre de ${oasEur(offreC)} € acceptée automatiquement (ton seuil : ${oasEur(d.seuilC)} €)${pasVu}`
     : d.quoi === 'refuser' ? `↩️ ${nom} : offre de ${oasEur(offreC)} € refusée automatiquement (ton seuil : ${oasEur(d.seuilC)} €)${pasVu}`
     : `↗️ ${nom} : offre de ${oasEur(offreC)} € — contre-offre à ${oasEur(d.prixC)} € (palier ${d.palier}/${d.paliers}, plancher ${oasEur(plC)} €)${pasVu}`);
-  // SON message de refus, après un refus VU (jamais inventé ; vide ⇒ on refuse sans écrire).
+  // SON message de refus, après un refus VU (jamais inventé ; vide ⇒ on refuse sans écrire). Il est noté EN ATTENTE
+  // sur l'offre et part à ce passage ou à un suivant (l'espacement entre deux gestes d'un compte est tenu).
   if (d.quoi === 'refuser' && vu && R.refuser.msg) {
     const texte = oasMessage(R.refuser.msg, offreC);
-    let rm = null;
-    if (!texte) rm = { accepte: false, code: 'texte' };
-    else if (!appris.message) rm = { accepte: false, code: 'pas-appris' };
-    else { try { rm = await agir({ quoi: 'message', texte }); } catch (_) { rm = null; } }
-    const ok = !!(rm && rm.accepte === true && rm.etape === 'fait');
-    await oasJournal({ site, compte, quoi: 'message', etat: ok ? 'fait' : 'pas-parti', raison: ok ? '' : String((rm && rm.code) || 'muet'), titre });
-    if (!ok) logActivity(`↩️ ${nom} : ton message de refus n'est pas parti (${String((rm && (rm.raison || rm.code)) || 'pas de réponse').slice(0, 120)})`);
+    const l4 = await oasLocal([OAS_FAITES]);
+    if (texte && l4) {
+      const f4 = l4[OAS_FAITES] || {};
+      f4[cle] = Object.assign({}, f4[cle] || {}, { msg: { etat: 'attente', texte, essais: 0 } });
+      await oasPoser({ [OAS_FAITES]: f4 });
+      await oasMessageRefus({ site, compte, cle, titre, appris, agir });
+    } else if (!texte) await oasJournal({ site, compte, quoi: 'message', etat: 'pas-parti', raison: 'texte', titre });
   }
   return { geste: true, etat: vu ? 'fait' : 'incertain' };
+}
+// Les clés d'offres de CE préfixe dont SON message de refus attend encore (le refus est parti, l'offre n'est plus « en attente »).
+async function oasMsgAttente(prefixe) {
+  const l = await oasLocal([OAS_FAITES]);
+  const f = (l && l[OAS_FAITES]) || {};
+  return Object.keys(f).filter((k) => k.startsWith(prefixe) && f[k] && f[k].msg && f[k].msg.etat === 'attente');
+}
+// SON message de refus noté en attente sur l'offre : une fois parti (ou écarté), jamais renvoyé.
+async function oasMessageRefus({ site, compte, cle, titre, appris, agir }) {
+  const l = await oasLocal([OAS_FAITES]);
+  if (!l) return { saute: 'stockage' };
+  const f = l[OAS_FAITES] || {}, e = f[cle], m = e && e.msg;
+  if (!m || m.etat !== 'attente' || !m.texte) return { saute: 'deja' };
+  if (!appris.message) {
+    if (await oasDire('appris:message:' + site, `⏸ ${oasNomSite(site)} : ton message de refus attend — VRM ne sait pas encore écrire dans une conversation par la page ; envoie UN message toi-même sur ${site === 'leboncoin' ? 'leboncoin.fr' : 'vestiairecollective.com'} dans ce Chrome`)) await oasJournal({ site, compte, quoi: 'message', etat: 'pas-appris', titre });
+    return { saute: 'pas-appris' };
+  }
+  // Posé « en vol » AVANT le geste : un worker tué ne l'enverra jamais deux fois.
+  e.msg = Object.assign({}, m, { etat: 'envol', at: Date.now() });
+  if (!(await oasPoser({ [OAS_FAITES]: f }))) return { saute: 'stockage' };
+  let r = null;
+  try { r = await agir({ quoi: 'message', texte: m.texte }); } catch (_) { r = null; }
+  const code = String((r && r.code) || '');
+  const l2 = await oasLocal([OAS_FAITES]); const f2 = (l2 && l2[OAS_FAITES]) || {};
+  if (!f2[cle]) return { saute: 'stockage' };
+  const essais = (Number(m.essais) || 0) + 1;
+  if ((!r || (r.accepte !== true && OAS_REESSAI.test(code))) && essais < 12) {
+    f2[cle].msg = Object.assign({}, m, { etat: 'attente', essais });   // rien n'est parti : il repartira à un passage suivant
+    await oasPoser({ [OAS_FAITES]: f2 });
+    return { geste: false, saute: code || 'muet' };
+  }
+  const ok = !!(r && r.accepte === true && r.etape === 'fait');
+  f2[cle].msg = { etat: ok ? 'fait' : (r && r.accepte === true ? 'incertain' : 'ecarte'), at: Date.now() };
+  await oasPoser({ [OAS_FAITES]: f2 });
+  await oasJournal({ site, compte, quoi: 'message', etat: f2[cle].msg.etat, raison: ok ? '' : String(code || 'muet'), titre });
+  logActivity(ok ? `💬 ${oasNomSite(site)} : ton message de refus est parti` : `↩️ ${oasNomSite(site)} : ton message de refus n'est pas parti (${String((r && (r.raison || r.code)) || 'pas de réponse').slice(0, 120)})`);
+  return { geste: true, etat: f2[cle].msg.etat };
 }
 // LA RELANCE commune : une offre ACCEPTÉE sans achat, une fois par offre, SON message (et, sur Vestiaire, l'offre).
 async function oasUneRelance({ site, compte, cle, acceptee, prixC, plancher, enVente, luA, vendueAilleurs, R, appris, titre, agir }) {
@@ -51217,6 +51259,11 @@ async function oasLbcCompte(compte, R) {
     if (!annonce) continue;                                    // l'annonce pas lue : rien n'est deviné
     const it = items[annonce] || null;
     const titre = it && typeof it.subject === 'string' ? it.subject : '';
+    const ecrireLbc = (d) => repondreLeboncoin({ conv, texte: d.texte }, { auto: true });
+    for (const km of await oasMsgAttente(`lbc:${compte}:${conv}:`)) {
+      const xm = await oasMessageRefus({ site: 'leboncoin', compte, cle: km, titre, appris, agir: ecrireLbc });
+      if (xm && xm.geste) return xm;
+    }
     const a = offreLbcEnAttente(r.offres);
     if (a) {
       if (!nego) continue;
@@ -51272,17 +51319,16 @@ async function oasVcCompte(compte, R) {
     const it = items[produit] || null;
     const prixC = Number.isInteger(o.initial) && o.initial > 0 ? o.initial : (it ? centsPrixVc(it.prix) : null);
     const titre = String(o.titre || '').slice(0, 80);
+    for (const km of await oasMsgAttente(`vc:${compte}:${nego}:`)) {
+      const xm = await oasMessageRefus({ site: 'vestiaire', compte, cle: km, titre, appris, agir: (d) => oasEcrireVc(compte, nego, produit, d.texte) });
+      if (xm && xm.geste) return xm;
+    }
     if (o.aToi === true) {
       if (!nego0 || !(Number.isInteger(o.offre) && o.offre > 0) || (o.expire && Date.parse(o.expire) < maint)) continue;
       const plancher = await plancherPourGarde('vestiaire', produit, '');
       const x = await oasUneOffre({ site: 'vestiaire', compte, cle: `vc:${compte}:${nego}:${o.offre}`, nego, offreC: o.offre, prixC, plancher, note: o.note || null, R, appris, titre,
         agir: async (d) => {
-          if (d.quoi === 'message') {
-            const c = await oasConvVc(compte, nego, produit);
-            if (!c.conv) return { accepte: false, code: c.code, raison: c.raison };
-            let tt = null; try { tt = ((await chrome.storage.local.get(ONGLET_TRAVAIL_VC))[ONGLET_TRAVAIL_VC] || {}).tabId; } catch (_) { tt = null; }
-            return repondreVestiaire({ conv: c.conv, texte: d.texte, tabId: tt != null ? tt : c.tabId }, { auto: true });
-          }
+          if (d.quoi === 'message') return oasEcrireVc(compte, nego, produit, d.texte);
           return repondreOffreVcInterface(Object.assign({ nego, geste: d.quoi === 'contrer' ? 'contre' : d.quoi, prixVu: o.offre }, d.quoi === 'contrer' ? { prixCents: d.prixC } : {}), { auto: true });
         } });
       if (x && x.geste) return x;
@@ -51301,6 +51347,13 @@ async function oasVcCompte(compte, R) {
     }
   }
   return { saute: 'rien' };
+}
+// Écrire dans la conversation Vestiaire de CETTE offre (lue par la page), au nom du compte de l'onglet.
+async function oasEcrireVc(compte, nego, produit, texte) {
+  const c = await oasConvVc(compte, nego, produit);
+  if (!c.conv) return { accepte: false, code: c.code, raison: c.raison };
+  let tt = null; try { tt = ((await chrome.storage.local.get(ONGLET_TRAVAIL_VC))[ONGLET_TRAVAIL_VC] || {}).tabId; } catch (_) { tt = null; }
+  return repondreVestiaire({ conv: c.conv, texte, tabId: tt != null ? tt : c.tabId }, { auto: true });
 }
 // La relance Vestiaire : SON message + l'offre au prix accepté (jamais sous le plancher, garde du prix en mode AUTO), par la
 // page (le chemin des « j'aime », `vcFav` envoi), à CETTE personne (la conversation de l'offre, lue par la page) sur CET article.
