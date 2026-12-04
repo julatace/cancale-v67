@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.534.0';
+const CODE_VERSION = '5.535.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -14178,7 +14178,7 @@ function surAlarme(a) {
   else if (a.name === 'vrm-photos') lance('photos', () => tickPhotos());
   else if (a.name === OBS_ALARME) lance('observation', () => arreterObservation('delai'));   // 5.440.3 : « Observer Vinted », 10 min passées
   else if (String(a.name || '').startsWith(ATELIER_PROG_ALARME)) lance('atelierprog', () => atelierProgDepart(String(a.name).slice(ATELIER_PROG_ALARME.length)));   // 5.422 : la republication qu'IL a programmée
-  else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
+  else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('offresautosites', () => offresAutoSitesTick('alarme')); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
   else if (a.name === 'vrm-lbc') lance('lbc', () => relireLbcEnFond());
   else if (a.name === 'vrm-offres') { lance('offres', () => offresTick()); lance('baisses', () => baissesTick()); lance('favoriattente', () => reprendreMessagesFavoris()); lance('vcaimes', () => reprendreOffresAimesVc()); lance('lbcinteresses', () => reprendreInteressesLbc()); lance('photosvrm', () => rangerPhotosVrm()); }   // 5.372 : un message au favori qui attendait après l'offre   // 5.370 : les baisses programmées
   // 5.290 : le statut des colis chez le transporteur (voir `transpTick`).
@@ -19883,7 +19883,7 @@ async function marquerOngletTravail(tabId, raison) {
 }
 // Le voile reposé à CHAQUE page chargée dans l'onglet de travail (une navigation efface la page, donc le voile).
 // 5.472.0 (`aussifile`) : un onglet Leboncoin ou Vestiaire qui finit de charger ⇒ une tâche de la file de CE site part peut-être (hors onglet de travail).
-try { chrome.tabs.onUpdated.addListener((tabId, info, tab) => { if (!info || info.status !== 'complete' || AUSSI_ONGLETS.has(tabId)) return; const u = String((tab && tab.url) || ''); if (!/^https:\/\/(?:[a-z0-9-]+\.)*(leboncoin\.fr|vestiairecollective\.com)\//i.test(u)) return; setTimeout(() => { aussiFileTick('onglet').catch(() => {}); }, 4000); }); } catch (_) {}
+try { chrome.tabs.onUpdated.addListener((tabId, info, tab) => { if (!info || info.status !== 'complete' || AUSSI_ONGLETS.has(tabId)) return; const u = String((tab && tab.url) || ''); if (!/^https:\/\/(?:[a-z0-9-]+\.)*(leboncoin\.fr|vestiairecollective\.com)\//i.test(u)) return; setTimeout(() => { aussiFileTick('onglet').catch(() => {}); offresAutoSitesTick('onglet').catch(() => {}); }, 4000); }); } catch (_) {}
 try { chrome.tabs.onUpdated.addListener((tabId, info) => { if (!info || info.status !== 'complete') return; (async () => { const m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; if (m && m.tabId === tabId && !(Number(m.fermeAt) > 0)) await marquerOngletTravail(tabId, m.raison || ''); })().catch(() => {}); }); } catch (_) {}
 async function ongletTravailVinted(acc, uid, opts = {}) {
   const domaine = (acc && acc.domain) || 'www.vinted.fr';
@@ -45020,9 +45020,10 @@ const RAISONS_UI_VC = {
   'adresse-sans-conv': "Vestiaire n'affiche pas l'identifiant de la conversation dans l'adresse de sa page : VRM ne peut pas vérifier à qui il écrirait — réponds directement sur Vestiaire (rien n'a été tapé)",
   'stockage': RAISON_STOCKAGE,
 };
-async function repondreVestiaire(msg) {
+async function repondreVestiaire(msg, opts = {}) {
   // 5.433 (`filevisible`) : le message Vestiaire entre dans la file (jamais hors d'elle).
-  if (!(_fileCourante && (!_fileCourante.uid || _fileCourante.uid === 'vc'))) return auPassageFile({ sorte: 'message', site: 'vestiaire', uid: 'vc' }, () => repondreVestiaire(msg));
+  if (!(_fileCourante && (!_fileCourante.uid || _fileCourante.uid === 'vc'))) return auPassageFile({ sorte: 'message', site: 'vestiaire', uid: 'vc' }, () => repondreVestiaire(msg, opts));
+  const autoM = !!(opts && opts.auto === true);   // 5.535 : SON message de refus (moteur des offres auto) — sécurité en mode auto, réserve de 5
   const conv = String((msg && msg.conv) || '');
   const texte = typeof (msg && msg.texte) === 'string' ? msg.texte.replace(/\r\n?/g, '\n').trim() : '';
   if (!/^[\w-]{3,40}$/.test(conv)) return { accepte: false, code: 'invalide', raison: 'conversation inconnue' };
@@ -45050,9 +45051,9 @@ async function repondreVestiaire(msg) {
     if (ui.adresse && ui.adresse.sansConv === true) return { accepte: false, code: 'adresse-sans-conv', raison: RAISONS_UI_VC['adresse-sans-conv'] };
     if (!tab || !String(tab.url || '').includes(conv)) return { accepte: false, code: 'ouvrir', url: adresseConvVc(tab && tab.url, conv, ui), raison: RAISONS_UI_VC['pas-ouverte'] };
     { const rbVc = await secuRobotDit('vestiaire', o.compte); if (rbVc) return { accepte: false, code: rbVc.code, raison: rbVc.error }; }
-    const secuVc = await secuGeste('vestiaire', o.compte, 'reponse', 'clic');
+    const secuVc = await secuGeste('vestiaire', o.compte, 'reponse', autoM ? 'auto' : 'clic');
     if (secuVc) return { accepte: false, code: secuVc.code, raison: secuVc.error };
-    const cpt = await compterAction('vc:' + o.compte, ACTIONS_MAX_HEURE);
+    const cpt = await compterAction('vc:' + o.compte, autoM ? ACTIONS_MAX_HEURE - RESERVE_GESTES : ACTIONS_MAX_HEURE);
     if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
     if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
     const depuis = Number(cpt.at) || (Date.now() - 5);   // SES places (X8)
@@ -45401,8 +45402,12 @@ async function avisVenteAilleursVc(produit) {
   if (!produit || rpListeDit(l, Date.now()) || l.complet !== true) return { pasSu: true, texte: "VRM n'a pas pu vérifier tes autres sites : vérifie que l'article n'y est pas vendu." };
   return null;
 }
-async function repondreOffreVcInterface(msg) {
-  if (!(_fileCourante && (!_fileCourante.uid || _fileCourante.uid === 'vc'))) return auPassageFile({ sorte: 'offre', site: 'vestiaire', uid: 'vc' }, () => repondreOffreVcInterface(msg));
+async function repondreOffreVcInterface(msg, opts = {}) {
+  if (!(_fileCourante && (!_fileCourante.uid || _fileCourante.uid === 'vc'))) return auPassageFile({ sorte: 'offre', site: 'vestiaire', uid: 'vc' }, () => repondreOffreVcInterface(msg, opts));
+  // 5.535 (`offresautosites`) : `opts.auto` — le moteur des offres automatiques (passé par `oasVcCompte` seulement) : garde du
+  // prix en mode AUTO, sécurité du compte en mode auto, réserve de 5 ; jamais d'apprentissage (aucun bandeau à SON clic) :
+  // un bouton ou une confirmation jamais appris ⇒ rien.
+  const auto = !!(opts && opts.auto === true);
   const nego = String((msg && msg.nego) || ''), geste = String((msg && msg.geste) || '');
   if (!/^\d{3,15}$/.test(nego) || !GESTES_UI_VC[geste]) return { accepte: false, code: 'invalide', raison: 'offre ou geste inconnu' };
   const vuC = msg.prixVu == null || msg.prixVu === '' ? null : Number(msg.prixVu);
@@ -45442,14 +45447,14 @@ async function repondreOffreVcInterface(msg) {
       // Vendue ailleurs PROUVÉE ⇒ jamais (une contre-offre n'est pas une vente : « pas su » ne bloque pas).
       const av = await avisVenteAilleursVc(String(o.produit || ''));
       if (av && av.bloque) return { accepte: false, code: 'vendue-ailleurs', raison: "Déjà vendu sur un autre site : je ne fais pas de contre-offre. Retire l'article de Vestiaire." };
-      const gp = await gardePrixEcriture({ sorte: 'offre', site: 'vestiaire', uid: compteOffre, id: String(o.produit || ''), prixC: contreC, actuelC: Number.isInteger(o.initial) && o.initial > 0 ? o.initial : null, mode: 'main', confirmeC: msg.confirmeC });
+      const gp = await gardePrixEcriture({ sorte: 'offre', site: 'vestiaire', uid: compteOffre, id: String(o.produit || ''), prixC: contreC, actuelC: Number.isInteger(o.initial) && o.initial > 0 ? o.initial : null, mode: auto ? 'auto' : 'main', confirmeC: auto ? null : msg.confirmeC });
       if (!gp.ok) { const g = gp.garde || {}; return { accepte: false, code: gp.code, raison: gp.raison, garde: { prixC: g.prixC, actuelC: g.actuelC || null, plancherC: g.plancherC || null, aConfirmer: g.aConfirmer === true, raisons: Array.isArray(g.raisons) ? g.raisons.slice() : [] } }; }
     }
     if (geste === 'accepter') {
       const av = await avisVenteAilleursVc(String(o.produit || ''));
       if (av && av.bloque) return { accepte: false, code: 'vendue-ailleurs', raison: av.texte };
       if (av && av.pasSu && msg.avisVu !== true) return { accepte: false, code: 'avis', avis: av.texte, raison: av.texte };
-      const gp = await gardePrixEcriture({ sorte: 'offre', site: 'vestiaire', uid: compteOffre, id: String(o.produit || ''), prixC: offreC != null ? offreC : NaN, actuelC: Number.isInteger(o.initial) && o.initial > 0 ? o.initial : null, mode: 'main', confirmeC: msg.confirmeC });
+      const gp = await gardePrixEcriture({ sorte: 'offre', site: 'vestiaire', uid: compteOffre, id: String(o.produit || ''), prixC: offreC != null ? offreC : NaN, actuelC: Number.isInteger(o.initial) && o.initial > 0 ? o.initial : null, mode: auto ? 'auto' : 'main', confirmeC: auto ? null : msg.confirmeC });
       if (!gp.ok) { const g = gp.garde || {}; return { accepte: false, code: gp.code, raison: gp.raison, garde: { prixC: g.prixC, actuelC: g.actuelC || null, plancherC: g.plancherC || null, aConfirmer: g.aConfirmer === true, raisons: Array.isArray(g.raisons) ? g.raisons.slice() : [] } }; }
     }
     const ap = await apprisPour('vestiaire');
@@ -45470,9 +45475,10 @@ async function repondreOffreVcInterface(msg) {
     const adr = adresseOffreVc(adresses[geste] || adresses.accepter || adresses.refuser || adresses.contre || null, { conv, nego, produit: String(o.produit || '') }, ui);
     if (adr.refus) return { accepte: false, code: adr.refus, raison: RAISONS_OFFRE_UI_VC[adr.refus] };
     { const rbVc = await secuRobotDit('vestiaire', ot.compte); if (rbVc) return { accepte: false, code: rbVc.code, raison: rbVc.error }; }
-    const secuVo = await secuGeste('vestiaire', ot.compte, 'offre', 'clic');
+    if (auto && !bouton) return { accepte: false, code: 'pas-appris', raison: RAISONS_OFFRE_UI_VC['pas-appris'] };
+    const secuVo = await secuGeste('vestiaire', ot.compte, 'offre', auto ? 'auto' : 'clic');
     if (secuVo) return { accepte: false, code: secuVo.code, raison: secuVo.error };
-    const cpt = await compterAction('vc:' + ot.compte, ACTIONS_MAX_HEURE);
+    const cpt = await compterAction('vc:' + ot.compte, auto ? ACTIONS_MAX_HEURE - RESERVE_GESTES : ACTIONS_MAX_HEURE);
     if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
     if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
     depuis = Number(cpt.at) || (Date.now() - 5); place = true;
@@ -45501,7 +45507,7 @@ async function repondreOffreVcInterface(msg) {
     try { await noter('en-cours'); } catch (_) { await rendre(); return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
     let rep = await ordre();
     // Une confirmation de Vestiaire que VRM ne connaît pas : SON clic la désigne (« Oui »), puis VRM la touche.
-    if (rep && rep.parti && rep.erreur === 'confirmation-inconnue' && geste !== 'contre') {
+    if (rep && rep.parti && rep.erreur === 'confirmation-inconnue' && geste !== 'contre' && !auto) {
       const a = await apprendreElement(null, tabId, 'vc-offre-confirmer', 'vestiaire');
       const ap3 = a && a.ok ? await apprisPour('vestiaire') : {};
       rep = ap3['vc-offre-confirmer'] ? await envoyerOrdre({ from: 'vrm-fond', action: 'vcOffreUIConfirmer', nego, geste, bouton, confirmation: ap3['vc-offre-confirmer'].sig }, 45000) : Object.assign({}, rep, { erreur: 'pas-vu' });
@@ -46398,6 +46404,9 @@ async function repondreLeboncoin(msg, opts = {}) {
   // 5.410 : `opts.serie` — un message d'une SÉRIE « Écrire aux intéressés » (son toucher l'a lancée) : la sécurité du
   // compte en mode série (sorte « favori »), et la réserve de 5 gestes gardée à ses clics (45/h), comme les favoris.
   const serie = !!(opts && opts.serie);
+  // 5.535 : `opts.auto` — SON message de refus ou de relance, envoyé par le moteur des offres automatiques (sécurité du
+  // compte en mode auto, réserve de 5 gestes), jamais depuis un message de l'app.
+  const autoM = !!(opts && opts.auto === true);
   const conv = String((msg && msg.conv) || '');
   const texte = typeof (msg && msg.texte) === 'string' ? msg.texte.replace(/\r\n?/g, '\n').trim() : '';
   if (!ID_CONV_LBC.test(conv)) return { accepte: false, code: 'invalide', raison: 'conversation inconnue' };
@@ -46421,7 +46430,7 @@ async function repondreLeboncoin(msg, opts = {}) {
     // sécurité du compte (anti-robot, « Tout arrêter », repos, plafonds du jour) — comme Vestiaire, désormais.
     { const rbR = await secuRobotDit('leboncoin', compte); if (rbR) return { accepte: false, code: rbR.code, raison: rbR.error }; }
     if (serie && opts.compte && idCompteLbc(opts.compte) !== compte) return { accepte: false, code: 'autre-compte', raison: "cette conversation n'est pas sur le compte de la série — rien n'est parti" };
-    const secuR = await secuGeste('leboncoin', compte, serie ? 'favori' : 'reponse', serie ? 'serie' : 'clic');
+    const secuR = await secuGeste('leboncoin', compte, serie ? 'favori' : 'reponse', serie ? 'serie' : autoM ? 'auto' : 'clic');
     if (secuR) return { accepte: false, code: secuR.code, raison: secuR.error };
     // 5.416 : l'INTERFACE apprise (le champ et le bouton de SA réponse faite à la main) et l'adresse d'une
     // conversation (`{conv}`) — le texte part par la page, tapé lettre à lettre, jamais par une requête de VRM.
@@ -46430,7 +46439,7 @@ async function repondreLeboncoin(msg, opts = {}) {
     if (!ui || !ui.champ || !ui.envoi) return { accepte: false, code: 'pas-appris', raison: raisonPasApprisLbc('message') };
     const url = adresseUiLbc(ui, { conv });
     if (!url || !url.includes(conv)) return { accepte: false, code: 'pas-rejouable', raison: "la page où tu as répondu ne porte pas la conversation dans son adresse — VRM ne pourrait pas vérifier le destinataire : réponds sur Leboncoin, rien n'est parti" };
-    const plafondR = serie ? ACTIONS_MAX_HEURE - RESERVE_GESTES : ACTIONS_MAX_HEURE;
+    const plafondR = serie || autoM ? ACTIONS_MAX_HEURE - RESERVE_GESTES : ACTIONS_MAX_HEURE;
     const cpt = await compterAction('lbc:' + compte, plafondR);
     if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
     if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${plafondR} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
@@ -46539,7 +46548,11 @@ const RAISON_OFFRE_LBC = {
 // 5.472 (`lbccontreoffre`) : `contrer` — SA contre-offre (`contreC`, centimes, SON chiffre) à CETTE offre, par le geste APPRIS de
 //    sa contre-offre à la main (`offre-contrer`) ; jamais devinée. Vendue ailleurs PROUVÉE ⇒ jamais (« pas su » ne bloque pas :
 //    une contre-offre n'est pas une vente) ; garde du prix à la main sur SON chiffre.
-async function repondreOffreLbc(msg) {
+async function repondreOffreLbc(msg, opts = {}) {
+  // 5.535 (`offresautosites`) : `opts.auto` — le moteur des offres automatiques (SON réglage allumé, jamais un message de
+  // l'app ou du panneau : `opts` n'est passé que par `oasLbcCompte`) : pas de confirmation (c'est SON réglage), la garde du
+  // prix en mode AUTO (sous le plancher ⇒ bloqué, jamais « confirme »), la sécurité du compte en mode auto, la réserve de 5.
+  const auto = !!(opts && opts.auto === true);
   const conv = String((msg && msg.conv) || ''), offre = String((msg && msg.offre) || '');
   const verbe = msg && msg.verbe === 'refuser' ? 'refuser' : msg && msg.verbe === 'accepter' ? 'accepter' : msg && msg.verbe === 'contrer' ? 'contrer' : '';
   const prixC = Math.round(Number(msg && msg.prix) * 100);
@@ -46547,7 +46560,7 @@ async function repondreOffreLbc(msg) {
   if (!ID_CONV_LBC.test(conv) || !/^[\w-]{1,64}$/.test(offre) || !verbe || !(prixC >= 100 && prixC < 10000000)) return { accepte: false, code: 'invalide', raison: 'offre inconnue — rien n’est parti' };
   if (verbe === 'contrer' && !(Number.isInteger(contreC) && contreC >= 100 && contreC < 10000000)) return { accepte: false, code: 'invalide', raison: 'montant de la contre-offre illisible — rien n’est parti' };
   if (verbe === 'contrer' && contreC <= prixC) return { accepte: false, code: 'contre-sous-offre', raison: "ta contre-offre n'est pas au-dessus de son offre : accepte-la plutôt — rien n'est parti" };
-  if (verbe === 'accepter' && msg.confirme !== true) return { accepte: false, code: 'confirmation', raison: 'accepter vend l’article : confirme d’abord — rien n’est parti' };
+  if (verbe === 'accepter' && msg.confirme !== true && !auto) return { accepte: false, code: 'confirmation', raison: 'accepter vend l’article : confirme d’abord — rien n’est parti' };
   if (LBC_OFFRE_EN_VOL) return { accepte: false, code: 'en-cours', raison: 'une réponse à une offre Leboncoin est déjà en cours — une à la fois' };
   LBC_OFFRE_EN_VOL = true;
   const cle = conv + ':' + offre + (verbe === 'contrer' ? ':contre' : '');
@@ -46583,7 +46596,7 @@ async function repondreOffreLbc(msg) {
       let actuelC = null;
       if (annonce) { try { const li = await sbGet(`app_data?id=eq.lbc_listings&select=p:data->items->"${annonce}"->price`); const p = li && li[0] ? Number(Array.isArray(li[0].p) ? li[0].p[0] : li[0].p) : NaN; actuelC = Number.isFinite(p) && p > 0 ? Math.round(p * 100) : null; } catch (_) { actuelC = null; } }
       if (actuelC != null && contreC > actuelC) return { accepte: false, code: 'contre-dessus', raison: "ta contre-offre est au-dessus du prix de l'annonce — rien n'est parti" };
-      const gp = await gardePrixEcriture({ sorte: 'offre', site: 'leboncoin', id: annonce, prixC: contreC, actuelC, mode: 'main', confirmeC: msg.confirmeC != null ? Number(msg.confirmeC) : null });
+      const gp = await gardePrixEcriture({ sorte: 'offre', site: 'leboncoin', id: annonce, prixC: contreC, actuelC, mode: auto ? 'auto' : 'main', confirmeC: !auto && msg.confirmeC != null ? Number(msg.confirmeC) : null });
       if (!gp.ok) return { accepte: false, code: gp.code, garde: gp.garde ? { prixC: gp.garde.prixC, plancherC: gp.garde.plancherC || null, chutePct: gp.garde.chutePct != null ? gp.garde.chutePct : null, raisons: (gp.garde.raisons || []).slice() } : null, raison: gp.raison };
       billet = gp.ticket;
     }
@@ -46596,7 +46609,7 @@ async function repondreOffreLbc(msg) {
       // La garde du prix, à la main : sous SON plancher (ou une chute suspecte) ⇒ SA confirmation du chiffre exact.
       let actuelC = null;
       try { const li = await sbGet(`app_data?id=eq.lbc_listings&select=p:data->items->"${annonce}"->price`); const p = li && li[0] ? Number(Array.isArray(li[0].p) ? li[0].p[0] : li[0].p) : NaN; actuelC = Number.isFinite(p) && p > 0 ? Math.round(p * 100) : null; } catch (_) { actuelC = null; }
-      const gp = await gardePrixEcriture({ sorte: 'offre', site: 'leboncoin', id: annonce, prixC, actuelC, mode: 'main', confirmeC: msg.confirmeC != null ? Number(msg.confirmeC) : null });
+      const gp = await gardePrixEcriture({ sorte: 'offre', site: 'leboncoin', id: annonce, prixC, actuelC, mode: auto ? 'auto' : 'main', confirmeC: !auto && msg.confirmeC != null ? Number(msg.confirmeC) : null });
       if (!gp.ok) return { accepte: false, code: gp.code, garde: gp.garde ? { prixC: gp.garde.prixC, plancherC: gp.garde.plancherC || null, chutePct: gp.garde.chutePct != null ? gp.garde.chutePct : null, raisons: (gp.garde.raisons || []).slice() } : null, raison: gp.raison };
       billet = gp.ticket;
     }
@@ -46606,7 +46619,7 @@ async function repondreOffreLbc(msg) {
     if (!o.ok && o.autres && o.autres.length) return { accepte: false, code: 'autre-compte', raison: "Leboncoin est connecté sur un autre compte que celui de cette conversation dans ce Chrome — connecte-toi sur le bon compte (rien n'est parti)" };
     if (!o.ok) return { accepte: false, code: 'lbc-absent', raison: "ouvre leboncoin.fr dans ce Chrome, connecté sur le compte de cette conversation — VRM répond par la page (rien n'est parti)" };
     { const rb = await secuRobotDit('leboncoin', compte); if (rb) return { accepte: false, code: rb.code, raison: rb.error }; }
-    const secu = await secuGeste('leboncoin', compte, 'autre', 'clic');
+    const secu = await secuGeste('leboncoin', compte, auto ? 'offre' : 'autre', auto ? 'auto' : 'clic');
     if (secu) return { accepte: false, code: secu.code, raison: secu.error };
     const quoi = 'offre-' + verbe;
     const ui = await uiLbc(quoi);
@@ -46614,9 +46627,10 @@ async function repondreOffreLbc(msg) {
     if (!ui || !Array.isArray(ui.etapes) || !ui.etapes.length || (verbe === 'contrer' && !ui.champ)) return { accepte: false, code: 'pas-appris', raison: raisonPasApprisLbc(quoi) };
     const url = adresseUiLbc(ui, { conv });
     if (!url || !url.includes(conv)) return { accepte: false, code: 'pas-appris', raison: raisonPasApprisLbc(quoi) };
-    const cpt = await compterAction('lbc:' + compte, ACTIONS_MAX_HEURE);
+    const plafondO = auto ? ACTIONS_MAX_HEURE - RESERVE_GESTES : ACTIONS_MAX_HEURE;
+    const cpt = await compterAction('lbc:' + compte, plafondO);
     if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
+    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${plafondO} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
     const depuis = Number(cpt.at) || (Date.now() - 5);
     await noterLbcOffreFaite(cle, 'envol');   // AVANT le geste : un worker tué en vol laisse l'offre « peut-être faite »
     const g = await gesteLbcInterface('offre', compte, url, Object.assign({ conv, offre, verbe, c: prixC, garde: billet }, verbe === 'contrer' ? { contreC } : {}), 60000);
@@ -46637,7 +46651,7 @@ async function repondreOffreLbc(msg) {
       if (is.etat === 'vu' && statut >= 200 && statut < 300 && g.rep && g.rep.vu === true) {
         await noterLbcOffreFaite(cle, 'fait');
         noterDiag('lbc_offre_contrer_fait');
-        logActivity(`✅ Contre-offre Leboncoin de ${(contreC / 100).toFixed(2)} € (ton toucher) — vue dans la conversation`);
+        logActivity(`✅ Contre-offre Leboncoin de ${(contreC / 100).toFixed(2)} € (${auto ? "automatique" : "ton toucher"}) — vue dans la conversation`);
         return { accepte: true, etape: 'fait', statut, vu: true, apres: contreC / 100 };
       }
       await noterLbcOffreFaite(cle, 'incertain');
@@ -46649,7 +46663,7 @@ async function repondreOffreLbc(msg) {
       await noterLbcOffreFaite(cle, 'fait');
       try { await rangerLbcFil({ conv, messages: [], offres: [{ id: offre, s: verbe === 'accepter' ? 'accepted' : 'declined' }] }, compte, true); } catch (_) {}
       noterDiag('lbc_offre_' + verbe + '_fait');
-      logActivity(`✅ Offre Leboncoin de ${(prixC / 100).toFixed(2)} € ${verbe === 'accepter' ? 'acceptée' : 'refusée'} (ton toucher) — vue dans la conversation`);
+      logActivity(`✅ Offre Leboncoin de ${(prixC / 100).toFixed(2)} € ${verbe === 'accepter' ? 'acceptée' : 'refusée'} (${auto ? "automatique" : "ton toucher"}) — vue dans la conversation`);
       return { accepte: true, etape: 'fait', statut, vu: true };
     }
     await noterLbcOffreFaite(cle, 'incertain');
@@ -51043,4 +51057,526 @@ async function triConversationsCarte(msg, sender) {
   });
   const tri = rlTrier(lignes);
   return { ok: true, compte: u, lignes: tri.lignes, compteGroupes: tri.compte };
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// 5.535.0 (4 déc.) — LES OFFRES AUTOMATIQUES SUR LEBONCOIN ET VESTIAIRE (`offresautosites`)
+// ══════════════════════════════════════════════════════════════════════════
+// Le même niveau que Vinted (`autoAccepterOffres`) sur les deux sites où l'extension sait déjà accepter, refuser et contrer
+// PAR LA PAGE, avec le geste APPRIS de SON clic (`repondreOffreLbc`, `repondreOffreVcInterface` — rien de neuf chez les sites).
+// La règle (src/offresAutoSites.js, bloc recopié ci-dessous) ; ici, le moteur. Ses gardes, dans l'ordre :
+//  · SON réglage, PAR COMPTE ET PAR SITE (`vrm_offres_auto_sites`, écrit par l'app sur SON toucher) ; tout éteint par défaut ;
+//    `main` pas lu ⇒ rien (« pas su » ne vaut pas « oui ») ;
+//  · le plancher (prix mini, sinon achat + 10 %, `plancherPourGarde`, par identité) — sans plancher : ni acceptation, ni
+//    contre-offre, ni relance ; puis `gardePrixEcriture` en mode AUTO dans le geste lui-même (sous le plancher ⇒ bloqué) ;
+//  · la note de l'acheteur (<note-acheteur-regle>) là où le site en donne une (`o.note` : { etoiles, n }) ; sans note sur le
+//    site, la règle ne s'applique pas (Leboncoin et Vestiaire n'en donnent pas aujourd'hui) ;
+//  · un délai TIRÉ AU HASARD de 3 à 20 min (`delaiOffreMs`) depuis la première fois où l'offre est vue ;
+//  · chaque offre UNE fois (`vrmOasFaites`, posé AVANT le geste ; un geste parti sans preuve n'est jamais refait) ;
+//  · UN geste par passage, un à la fois (le verrou de module, puis ceux des gestes : `LBC_OFFRE_EN_VOL`, `VC_REPONSE_EN_VOL`) ;
+//  · le geste lui-même garde tout : compte de l'onglet = compte de l'offre, pause 403/429, arrêt au captcha
+//    (`secuRobotDit`), sécurité du compte en mode AUTO, plafond de l'heure moins la réserve de 5, vendue ailleurs ;
+//  · un geste jamais APPRIS ⇒ ce moteur ne fait rien, et le dit (journal + app, `oas_appris`).
+const OAS_PREVUES = 'vrmOasPrevues';      // { [cle]: { at, quoi } } — l'heure tirée au hasard
+const OAS_FAITES = 'vrmOasFaites';        // { [cle]: { at, quoi, etat } } — chaque offre une fois
+const OAS_TOURS = 'vrmOasTours';          // { [site:négociation]: n } — contre-offres déjà faites (un palier à la fois)
+const OAS_DITS = 'vrmOasDits';            // { [raison:cle]: at } — ce qui ne part pas, dit UNE fois
+const OAS_JOURNAL = 'vrmOasJournal';      // les 100 dernières lignes (publiées dans `oas_journal_{navigateur}`)
+const OAS_GARDE_MS = 14 * 864e5;
+// <offres-auto-sites-regle> — COPIE de src/offresAutoSites.js (scripts/audit-offres-auto-sites.cjs --recopie). Ne pas modifier ici.
+const OAS_CLE = 'vrm_offres_auto_sites';
+const OAS_MOTEURS = ['accepter', 'refuser', 'contrer', 'relance'];
+const OAS_ACCEPTE_PCT = [100, 0, 5, 10, 15, 20];     // accepte si l'offre ≥ prix affiché × (1 − N %) et ≥ SON prix mini ; 100 = « au prix mini » (F1, le défaut)
+const OAS_REFUSE_PCT = [30, 40, 50, 60];             // refuse si l'offre < prix affiché × (1 − N %)
+const OAS_PALIERS = { doux: [30, 60, 100], standard: [50, 80, 100], direct: [100] };   // part de l'écart prix → plancher, palier par palier
+const OAS_RELANCE_HEURES = [24, 48, 72];
+const OAS_TEXTE_MAX = 1000;
+const OAS_DEFAUT = { accepter: { actif: false, pct: 100 }, refuser: { actif: false, pct: 40, msg: '' }, contrer: { actif: false, preset: 'standard' }, relance: { actif: false, heures: 48, msg: '' } };
+// La clé d'UN compte d'UN site : 'lbc:{compte}' · 'vc:{compte}' · '' (illisible).
+function oasCle(site, compte) {
+  const c = String(compte == null ? '' : compte).trim().replace(/^lbc-account:/i, '').replace(/^(lbc|vc):/, '');
+  if (!/^[\w.-]{1,80}$/.test(c)) return '';
+  return site === 'leboncoin' ? 'lbc:' + c : site === 'vestiaire' ? 'vc:' + c : '';
+}
+const oasTexte = (t) => String(t == null ? '' : t).replace(/\r\n?/g, '\n').trim().slice(0, OAS_TEXTE_MAX);
+// Le réglage d'UN compte, toujours complet (défauts pour ce qui n'est pas posé ou pas lisible ; tout éteint par défaut).
+function oasReglage(v, cle) {
+  const c = v && typeof v === 'object' && v.comptes && typeof v.comptes === 'object' && !Array.isArray(v.comptes) ? v.comptes[String(cle)] : null;
+  const o = c && typeof c === 'object' ? c : {};
+  const pris = (k) => (o[k] && typeof o[k] === 'object' ? o[k] : {});
+  const a = pris('accepter'), r = pris('refuser'), k = pris('contrer'), l = pris('relance');
+  return {
+    accepter: { actif: a.actif === true, pct: OAS_ACCEPTE_PCT.includes(Number(a.pct)) ? Number(a.pct) : OAS_DEFAUT.accepter.pct },
+    refuser: { actif: r.actif === true, pct: OAS_REFUSE_PCT.includes(Number(r.pct)) ? Number(r.pct) : OAS_DEFAUT.refuser.pct, msg: oasTexte(r.msg) },
+    contrer: { actif: k.actif === true, preset: Object.prototype.hasOwnProperty.call(OAS_PALIERS, String(k.preset)) ? String(k.preset) : OAS_DEFAUT.contrer.preset },
+    relance: { actif: l.actif === true, heures: OAS_RELANCE_HEURES.includes(Number(l.heures)) ? Number(l.heures) : OAS_DEFAUT.relance.heures, msg: oasTexte(l.msg) },
+  };
+}
+const oasUnAllume = (R) => !!R && OAS_MOTEURS.some((m) => R[m] && R[m].actif === true);
+// Les comptes où au moins un moteur est allumé (clés 'lbc:…' / 'vc:…').
+function oasComptesAllumes(v) {
+  const cs = v && typeof v === 'object' && v.comptes && typeof v.comptes === 'object' && !Array.isArray(v.comptes) ? v.comptes : {};
+  return Object.keys(cs).filter((k) => /^(lbc|vc):[\w.-]{1,80}$/.test(k) && oasUnAllume(oasReglage(v, k))).sort();
+}
+// SON geste sur un réglage : `champs` d'UN moteur. ALLUMER exige `confirme === true` (sinon { refus: 'confirmer' }).
+function oasAvecReglage(v, cle, moteur, champs, confirme) {
+  if (!/^(lbc|vc):[\w.-]{1,80}$/.test(String(cle)) || !OAS_MOTEURS.includes(moteur)) return { refus: 'invalide' };
+  const avant = oasReglage(v, cle);
+  const brut = Object.assign({}, avant[moteur], champs && typeof champs === 'object' ? champs : {});
+  const base = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const comptes = Object.assign({}, base.comptes && typeof base.comptes === 'object' && !Array.isArray(base.comptes) ? base.comptes : {});
+  comptes[cle] = Object.assign({}, avant, { [moteur]: brut });
+  const apres = oasReglage({ comptes }, cle);
+  if (!avant[moteur].actif && apres[moteur].actif && confirme !== true) return { refus: 'confirmer' };
+  comptes[cle] = apres;
+  return { v: Object.assign({}, base, { v: 1, comptes }) };
+}
+// LA DÉCISION sur UNE offre reçue (centimes). `plancherC` : entier > 0, sinon pas de plancher ; `plancherDe` : 'mini' (SON
+// prix mini) · 'achat' (achat + 10 %) ; `tours` : contre-offres déjà faites par VRM dans CETTE négociation.
+// (F1, 4 déc.) ACCEPTER exige SON PRIX MINI (`plancherDe === 'mini'`) : « pas de prix mini ⇒ rien » — l'achat + 10 % reste
+// le plancher des contre-offres, jamais une acceptation. Rend { quoi: 'accepter'|'refuser'|'contrer'|null, prixC?, palier?, raison }.
+function oasDecision({ offreC, prixC, plancherC, plancherDe, R, tours = 0 } = {}) {
+  const o = Number(offreC), p = Number(prixC);
+  if (!R || !oasUnAllume(R)) return { quoi: null, raison: 'eteint' };
+  if (!(Number.isInteger(o) && o > 0) || !(Number.isInteger(p) && p > 0)) return { quoi: null, raison: 'prix-inconnu' };
+  const pl = Number.isInteger(plancherC) && plancherC > 0 ? plancherC : null;
+  if (R.accepter.actif && pl != null && plancherDe === 'mini') {
+    const seuil = Math.max(pl, Math.ceil(p * (100 - R.accepter.pct) / 100));
+    if (o >= seuil) return { quoi: 'accepter', prixC: o, seuilC: seuil, raison: 'au-dessus' };
+  }
+  if (R.refuser.actif) {
+    const seuilR = Math.floor(p * (100 - R.refuser.pct) / 100);
+    if (o < seuilR) return { quoi: 'refuser', prixC: o, seuilC: seuilR, raison: 'sous-seuil' };
+  }
+  if (R.contrer.actif) {
+    if (pl == null) return { quoi: null, raison: 'sans-plancher' };
+    if (pl >= p) return { quoi: null, raison: 'plancher-au-prix' };
+    const pcts = OAS_PALIERS[R.contrer.preset] || OAS_PALIERS.standard;
+    const i = Number.isInteger(tours) && tours >= 0 ? tours : 0;
+    if (i >= pcts.length) return { quoi: null, raison: 'paliers-finis' };
+    let cible = Math.ceil((p - (p - pl) * pcts[i] / 100) / 100) * 100;   // arrondi à l'euro AU-DESSUS : jamais sous le palier
+    if (cible < pl) cible = pl;
+    if (cible >= p) cible = Math.max(pl, p - 100);
+    if (cible >= p) return { quoi: null, raison: 'plancher-au-prix' };
+    if (cible <= o) return { quoi: null, raison: 'offre-au-palier' };
+    return { quoi: 'contrer', prixC: cible, palier: i + 1, paliers: pcts.length, raison: 'palier' };
+  }
+  if ((R.accepter.actif) && (pl == null || plancherDe !== 'mini')) return { quoi: null, raison: 'sans-mini' };
+  return { quoi: null, raison: 'entre-deux' };
+}
+// LA RELANCE d'une offre ACCEPTÉE sans achat. `acceptee` : { c (centimes), at (ms) } ; `enVente` : l'annonce LUE en vente
+// (true) · vendue / fermée (false) · pas su (null) ; `luA` : l'heure de cette lecture (ms) ; `vendueAilleurs` : true · false
+// · null. « Il n'a pas acheté » se PROUVE par l'annonce lue encore en vente APRÈS le délai — jamais déduit d'une absence.
+function oasRelance({ acceptee, maintenant, enVente, luA, vendueAilleurs, plancherC, prixC, R } = {}) {
+  if (!R || !R.relance || R.relance.actif !== true) return { pret: false, raison: 'eteinte' };
+  if (!R.relance.msg) return { pret: false, raison: 'sans-message' };
+  const c = acceptee && Number(acceptee.c), at = acceptee && Number(acceptee.at);
+  if (!(Number.isInteger(c) && c > 0)) return { pret: false, raison: 'prix-inconnu' };
+  if (!(at > 0)) return { pret: false, raison: 'date-inconnue' };
+  const quand = at + R.relance.heures * 3600000;
+  if (!(Number(maintenant) >= quand)) return { pret: false, raison: 'attente', quand };
+  if (vendueAilleurs !== false) return { pret: false, raison: vendueAilleurs === true ? 'vendue-ailleurs' : 'ailleurs-pas-su' };
+  if (enVente !== true) return { pret: false, raison: enVente === false ? 'plus-en-vente' : 'pas-su' };
+  if (!(Number(luA) >= quand)) return { pret: false, raison: 'relire', quand };
+  const pl = Number.isInteger(plancherC) && plancherC > 0 ? plancherC : null;
+  if (pl == null) return { pret: false, raison: 'sans-plancher' };
+  const prix = Math.max(pl, c);
+  if (Number.isInteger(prixC) && prixC > 0 && prix >= prixC) return { pret: false, raison: 'au-prix' };
+  return { pret: true, prixC: prix, raison: 'pret' };
+}
+// SON message, {prix} rempli (« 45 € », « 45,50 € ») ; une autre variable entre accolades ⇒ '' (rien ne part avec un trou).
+function oasMessage(t, prixC) {
+  const s = oasTexte(t);
+  if (!s) return '';
+  const p = Number(prixC);
+  const prix = Number.isInteger(p) && p > 0 ? (p / 100).toFixed(2).replace('.', ',').replace(/,00$/, '') + ' €' : '';
+  if (/\{prix\}/.test(s) && !prix) return '';
+  const o = s.replace(/\{prix\}/g, prix);
+  return /[{}]/.test(o) ? '' : o;
+}
+// </offres-auto-sites-regle>
+// Les codes d'un geste où RIEN n'est parti et qui peut repartir plus tard (l'offre reste prévue, pas « faite »).
+const OAS_REESSAI = /^(lbc-absent|vc-absent|autre-compte|lbc-pause|vc-pause|plafond|stockage|lecture|en-cours|garde-pas-su|avis|onglet|session|tour|pas-appris|page-muette|script|compte|verification|robot|reglages|conv-inconnue)$|^secu-/;
+async function oasLocal(cles) { try { return await chrome.storage.local.get(cles); } catch (_) { return null; } }
+async function oasPoser(o) { try { await chrome.storage.local.set(o); return true; } catch (_) { return false; } }
+const oasNomSite = (site) => (site === 'leboncoin' ? 'Leboncoin' : 'Vestiaire');
+const oasEur = (c) => (Number(c) / 100).toFixed(2);
+// Dit UNE fois (par raison et par offre) : le journal de l'extension ; jamais répété à chaque passage.
+async function oasDire(cle, texte) {
+  const l = await oasLocal(OAS_DITS); if (!l) return false;
+  const d = l[OAS_DITS] || {};
+  if (d[cle]) return false;
+  d[cle] = Date.now();
+  for (const k in d) if (d[k] < Date.now() - OAS_GARDE_MS) delete d[k];
+  await oasPoser({ [OAS_DITS]: d });
+  logActivity(texte);
+  return true;
+}
+// LE JOURNAL : ce qui a été fait (ou pas) en son nom — local, puis la ligne de CE navigateur pour l'app (jamais un acheteur).
+async function oasJournal(e) {
+  const l = await oasLocal(OAS_JOURNAL);
+  const j = (l && Array.isArray(l[OAS_JOURNAL]) ? l[OAS_JOURNAL] : []).filter((x) => x && Date.now() - Number(x.t) < OAS_GARDE_MS);
+  const x = { t: Date.now(), site: e.site, compte: String(e.compte || '').slice(0, 80), quoi: e.quoi, etat: e.etat,
+    ...(Number.isInteger(e.p) ? { p: e.p } : {}), ...(Number.isInteger(e.vers) ? { vers: e.vers } : {}), ...(e.raison ? { raison: String(e.raison).slice(0, 60) } : {}), ...(e.titre ? { titre: String(e.titre).slice(0, 80) } : {}) };
+  j.push(x);
+  const garde = j.slice(-100);
+  await oasPoser({ [OAS_JOURNAL]: garde });
+  try { const nav = await idNavigateur(); if (nav) await supabaseUpsert('app_data', [{ id: 'oas_journal_' + nav, data: { v: 1, nav, ver: CODE_VERSION, at: new Date().toISOString(), e: garde } }], 'id'); } catch (_) {}
+  try { notifierApp({ type: 'maj', quoi: 'offres-auto-sites' }); } catch (_) {}
+  return x;
+}
+// Ce que la page sait faire, appris de SON geste : { accepter, refuser, contrer, message } (vrai · faux).
+async function oasAppris(site) {
+  if (site === 'leboncoin') {
+    const [a, r, c, m] = await Promise.all([uiLbc('offre-accepter'), uiLbc('offre-refuser'), uiLbc('offre-contrer'), uiLbc('message')]);
+    return { accepter: !!(a && Array.isArray(a.etapes) && a.etapes.length), refuser: !!(r && Array.isArray(r.etapes) && r.etapes.length), contrer: !!(c && c.champ && Array.isArray(c.etapes) && c.etapes.length), message: !!(m && m.champ && m.envoi) };
+  }
+  const ap = (await apprisPour('vestiaire').catch(() => null)) || {};
+  let ui = null; try { ui = (await chrome.storage.local.get(VC_UI))[VC_UI] || null; } catch (_) { ui = null; }
+  return { accepter: !!ap['vc-offre-accepter'], refuser: !!ap['vc-offre-refuser'], contrer: !!(ap['vc-offre-contre-champ'] && ap['vc-offre-contre-envoyer']), message: !!(ui && ui.champ && ui.envoi) };
+}
+const OAS_GESTE_MOT = { accepter: 'accepter', refuser: 'refuser', contrer: 'faire une contre-offre', relance: 'écrire' };
+// La note de l'acheteur, LÀ OÙ le site en donne une : la décision de <note-acheteur-regle> ('ok', 'neuf', 'basse', …) ; le site
+// n'en donne pas ⇒ 'sans-note' (la règle ne s'applique pas).
+function oasNote(note) {
+  if (!note || typeof note !== 'object') return 'sans-note';
+  return naDecision({ etoiles: Number(note.etoiles), n: Number.isInteger(note.n) ? note.n : NaN }, null);
+}
+let _oasEnVol = null;
+function offresAutoSitesTick(source) {
+  if (_oasEnVol) return _oasEnVol;
+  _oasEnVol = offresAutoSitesTickUn(source).catch(() => ({ erreur: true })).finally(() => { _oasEnVol = null; });
+  return _oasEnVol;
+}
+async function offresAutoSitesTickUn() {
+  const moi = await relaisSessionOwner();
+  if (!moi) return { saute: 'session' };
+  await oasPublierAppris().catch(() => {});                  // ce que la page sait faire, pour l'app (même éteint)
+  const m = await lireMain([OAS_CLE]);
+  if (m === null) return { lu: false };                       // « pas su » ⇒ rien
+  const v = m[OAS_CLE];
+  const cles = oasComptesAllumes(v);
+  if (!cles.length) return { saute: 'eteint' };
+  const res = [];
+  for (const cle of cles) {
+    const R = oasReglage(v, cle);
+    const site = cle.startsWith('lbc:') ? 'leboncoin' : 'vestiaire', compte = cle.slice(cle.indexOf(':') + 1);
+    const r = site === 'leboncoin' ? await oasLbcCompte(compte, R) : await oasVcCompte(compte, R);
+    res.push(Object.assign({ cle }, r));
+    if (r && r.geste) break;                                  // UN geste par passage (le suivant attend le passage d'après)
+  }
+  return { lu: true, res };
+}
+// LE CŒUR COMMUN : une offre reçue, la règle, le délai au hasard, une fois, puis le geste (`agir(d)`).
+async function oasUneOffre({ site, compte, cle, nego, offreC, prixC, plancher, note, R, appris, titre, agir }) {
+  const l = await oasLocal([OAS_FAITES, OAS_PREVUES, OAS_TOURS]);
+  if (!l) return { saute: 'stockage' };
+  const faites = l[OAS_FAITES] || {}, pv = l[OAS_PREVUES] || {}, tours = l[OAS_TOURS] || {};
+  if (faites[cle]) {
+    // SON message de refus en attente (le refus est parti, le message attend que l'espacement des gestes le permette).
+    if (faites[cle].msg && faites[cle].msg.etat === 'attente') return oasMessageRefus({ site, compte, cle, titre, appris, agir });
+    return { saute: 'deja' };
+  }
+  const plC = plancher && Number.isInteger(plancher.c) && plancher.c > 0 ? plancher.c : null;
+  const d = oasDecision({ offreC, prixC, plancherC: plC, plancherDe: plancher && plancher.de, R, tours: Number(tours[site + ':' + nego]) || 0 });
+  if (!d.quoi) {
+    if (d.raison === 'sans-plancher') await oasDire('plancher:' + cle, `⏸ ${oasNomSite(site)} : offre de ${oasEur(offreC)} € laissée à toi — aucun prix mini ni achat connu pour cet article (le plancher)`);
+    if (d.raison === 'sans-mini') await oasDire('mini:' + cle, `⏸ ${oasNomSite(site)} : offre de ${oasEur(offreC)} € laissée à toi — aucun prix mini posé pour cet article (une offre n’est acceptée seule qu’au-dessus de SON prix mini)`);
+    return { saute: d.raison };
+  }
+  if (!appris[d.quoi]) {
+    if (await oasDire('appris:' + d.quoi + ':' + site, `⏸ ${oasNomSite(site)} : VRM ne sait pas encore ${OAS_GESTE_MOT[d.quoi]} une offre par la page — fais-le UNE fois toi-même sur ${site === 'leboncoin' ? 'leboncoin.fr' : 'vestiairecollective.com'} dans ce Chrome, VRM l'apprend (rien n'est parti)`)) await oasJournal({ site, compte, quoi: d.quoi, etat: 'pas-appris', p: offreC, titre });
+    return { saute: 'pas-appris' };
+  }
+  // La note de l'acheteur avant tout geste qui ENGAGE la paire (accepter, contre-offre) ; le refus reste permis.
+  if (d.quoi !== 'refuser') {
+    const nd = oasNote(note);
+    if (nd !== 'sans-note' && !naPermetAuto(nd)) {
+      if (nd !== 'pas-su' && await oasDire('note:' + cle, `⏸ ${oasNomSite(site)} : offre de ${oasEur(offreC)} € pas ${d.quoi === 'accepter' ? 'acceptée' : 'contrée'} seule — la note de l'acheteur est sous ton seuil, c'est à toi de décider`)) await oasJournal({ site, compte, quoi: d.quoi, etat: 'note', p: offreC, titre });
+      return { saute: 'note-' + nd };
+    }
+  }
+  // Le délai au hasard (3 à 20 min) depuis la PREMIÈRE fois où VRM voit l'offre ; jamais un délai fixe.
+  if (!pv[cle]) {
+    pv[cle] = { at: Date.now() + delaiOffreMs(), quoi: d.quoi };
+    for (const k in pv) if (!pv[k] || pv[k].at < Date.now() - 2 * 864e5) delete pv[k];
+    await oasPoser({ [OAS_PREVUES]: pv }); noterDiag('oas_prevue_' + site);
+    return { saute: 'prevue' };
+  }
+  if (pv[cle].at > Date.now()) return { saute: 'attend' };
+  // Le mémo RELU juste avant, puis posé AVANT le geste (un worker tué ne refait jamais un geste parti).
+  const l2 = await oasLocal([OAS_FAITES, OAS_TOURS]);
+  if (!l2) return { saute: 'stockage' };
+  const f2 = l2[OAS_FAITES] || {}, t2 = l2[OAS_TOURS] || {};
+  if (f2[cle]) return { saute: 'deja' };
+  f2[cle] = { at: Date.now(), quoi: d.quoi, etat: 'envol' };
+  for (const k in f2) if (!f2[k] || f2[k].at < Date.now() - OAS_GARDE_MS) delete f2[k];
+  if (d.quoi === 'contrer') t2[site + ':' + nego] = (Number(t2[site + ':' + nego]) || 0) + 1;
+  if (!(await oasPoser({ [OAS_FAITES]: f2, [OAS_TOURS]: t2 }))) return { saute: 'stockage' };
+  let r = null;
+  try { r = await agir(d); } catch (_) { r = null; }
+  const code = String((r && r.code) || '');
+  const rendre = async (etat) => {
+    const l3 = await oasLocal([OAS_FAITES, OAS_TOURS]); if (!l3) return;
+    const f3 = l3[OAS_FAITES] || {}, t3 = l3[OAS_TOURS] || {};
+    if (etat) f3[cle] = Object.assign({}, f3[cle] || {}, { etat, at: Date.now() }); else delete f3[cle];
+    if (!etat && d.quoi === 'contrer' && t3[site + ':' + nego]) t3[site + ':' + nego] = Math.max(0, Number(t3[site + ':' + nego]) - 1);
+    await oasPoser({ [OAS_FAITES]: f3, [OAS_TOURS]: t3 });
+  };
+  if (!r || (r.accepte !== true && OAS_REESSAI.test(code))) {
+    // Rien n'est parti : l'offre reste prévue, le geste pourra partir à un passage suivant.
+    await rendre(null);
+    noterDiag('oas_rien_' + site + '_' + (code || 'muet'));
+    return { geste: false, saute: code || 'muet' };
+  }
+  if (r.accepte !== true) {
+    await rendre('ecarte');
+    await oasJournal({ site, compte, quoi: d.quoi, etat: 'ecarte', p: offreC, ...(d.quoi === 'contrer' ? { vers: d.prixC } : {}), raison: code, titre });
+    logActivity(`⏸ ${oasNomSite(site)} : offre de ${oasEur(offreC)} € pas ${d.quoi === 'accepter' ? 'acceptée' : d.quoi === 'refuser' ? 'refusée' : 'contrée'} — ${String(r.raison || code).slice(0, 160)}`);
+    return { geste: true, etat: 'ecarte', code };
+  }
+  const vu = r.etape === 'fait' && !r.pasVu;
+  await rendre(vu ? 'fait' : 'incertain');
+  await oasJournal({ site, compte, quoi: d.quoi, etat: vu ? 'fait' : 'incertain', p: offreC, ...(d.quoi === 'contrer' ? { vers: d.prixC } : {}), titre });
+  const nom = oasNomSite(site), pasVu = vu ? '' : ' — pas vu à l’écran, regarde';
+  logActivity(d.quoi === 'accepter' ? `✅ ${nom} : offre de ${oasEur(offreC)} € acceptée automatiquement (ton seuil : ${oasEur(d.seuilC)} €)${pasVu}`
+    : d.quoi === 'refuser' ? `↩️ ${nom} : offre de ${oasEur(offreC)} € refusée automatiquement (ton seuil : ${oasEur(d.seuilC)} €)${pasVu}`
+    : `↗️ ${nom} : offre de ${oasEur(offreC)} € — contre-offre à ${oasEur(d.prixC)} € (palier ${d.palier}/${d.paliers}, plancher ${oasEur(plC)} €)${pasVu}`);
+  // SON message de refus, après un refus VU (jamais inventé ; vide ⇒ on refuse sans écrire). Il est noté EN ATTENTE
+  // sur l'offre et part à ce passage ou à un suivant (l'espacement entre deux gestes d'un compte est tenu).
+  if (d.quoi === 'refuser' && vu && R.refuser.msg) {
+    const texte = oasMessage(R.refuser.msg, offreC);
+    const l4 = await oasLocal([OAS_FAITES]);
+    if (texte && l4) {
+      const f4 = l4[OAS_FAITES] || {};
+      f4[cle] = Object.assign({}, f4[cle] || {}, { msg: { etat: 'attente', texte, essais: 0 } });
+      await oasPoser({ [OAS_FAITES]: f4 });
+      await oasMessageRefus({ site, compte, cle, titre, appris, agir });
+    } else if (!texte) await oasJournal({ site, compte, quoi: 'message', etat: 'pas-parti', raison: 'texte', titre });
+  }
+  return { geste: true, etat: vu ? 'fait' : 'incertain' };
+}
+// Les clés d'offres de CE préfixe dont SON message de refus attend encore (le refus est parti, l'offre n'est plus « en attente »).
+async function oasMsgAttente(prefixe) {
+  const l = await oasLocal([OAS_FAITES]);
+  const f = (l && l[OAS_FAITES]) || {};
+  return Object.keys(f).filter((k) => k.startsWith(prefixe) && f[k] && f[k].msg && f[k].msg.etat === 'attente');
+}
+// SON message de refus noté en attente sur l'offre : une fois parti (ou écarté), jamais renvoyé.
+async function oasMessageRefus({ site, compte, cle, titre, appris, agir }) {
+  const l = await oasLocal([OAS_FAITES]);
+  if (!l) return { saute: 'stockage' };
+  const f = l[OAS_FAITES] || {}, e = f[cle], m = e && e.msg;
+  if (!m || m.etat !== 'attente' || !m.texte) return { saute: 'deja' };
+  if (!appris.message) {
+    if (await oasDire('appris:message:' + site, `⏸ ${oasNomSite(site)} : ton message de refus attend — VRM ne sait pas encore écrire dans une conversation par la page ; envoie UN message toi-même sur ${site === 'leboncoin' ? 'leboncoin.fr' : 'vestiairecollective.com'} dans ce Chrome`)) await oasJournal({ site, compte, quoi: 'message', etat: 'pas-appris', titre });
+    return { saute: 'pas-appris' };
+  }
+  // Posé « en vol » AVANT le geste : un worker tué ne l'enverra jamais deux fois.
+  e.msg = Object.assign({}, m, { etat: 'envol', at: Date.now() });
+  if (!(await oasPoser({ [OAS_FAITES]: f }))) return { saute: 'stockage' };
+  let r = null;
+  try { r = await agir({ quoi: 'message', texte: m.texte }); } catch (_) { r = null; }
+  const code = String((r && r.code) || '');
+  const l2 = await oasLocal([OAS_FAITES]); const f2 = (l2 && l2[OAS_FAITES]) || {};
+  if (!f2[cle]) return { saute: 'stockage' };
+  const essais = (Number(m.essais) || 0) + 1;
+  if ((!r || (r.accepte !== true && OAS_REESSAI.test(code))) && essais < 12) {
+    f2[cle].msg = Object.assign({}, m, { etat: 'attente', essais });   // rien n'est parti : il repartira à un passage suivant
+    await oasPoser({ [OAS_FAITES]: f2 });
+    return { geste: false, saute: code || 'muet' };
+  }
+  const ok = !!(r && r.accepte === true && r.etape === 'fait');
+  f2[cle].msg = { etat: ok ? 'fait' : (r && r.accepte === true ? 'incertain' : 'ecarte'), at: Date.now() };
+  await oasPoser({ [OAS_FAITES]: f2 });
+  await oasJournal({ site, compte, quoi: 'message', etat: f2[cle].msg.etat, raison: ok ? '' : String(code || 'muet'), titre });
+  logActivity(ok ? `💬 ${oasNomSite(site)} : ton message de refus est parti` : `↩️ ${oasNomSite(site)} : ton message de refus n'est pas parti (${String((r && (r.raison || r.code)) || 'pas de réponse').slice(0, 120)})`);
+  return { geste: true, etat: f2[cle].msg.etat };
+}
+// LA RELANCE commune : une offre ACCEPTÉE sans achat, une fois par offre, SON message (et, sur Vestiaire, l'offre).
+async function oasUneRelance({ site, compte, cle, acceptee, prixC, plancher, enVente, luA, vendueAilleurs, R, appris, titre, agir }) {
+  const l = await oasLocal([OAS_FAITES]);
+  if (!l) return { saute: 'stockage' };
+  const faites = l[OAS_FAITES] || {};
+  if (faites[cle]) return { saute: 'deja' };
+  const plC = plancher && Number.isInteger(plancher.c) && plancher.c > 0 ? plancher.c : null;
+  const d = oasRelance({ acceptee, maintenant: Date.now(), enVente, luA, vendueAilleurs, plancherC: plC, prixC, R });
+  if (!d.pret) { if (d.raison === 'sans-message') await oasDire('relance-msg:' + site, `⏸ ${oasNomSite(site)} : la relance des offres acceptées sans achat est allumée mais ton message est vide — rien ne part`); return { saute: d.raison }; }
+  if (!appris.message) {
+    if (await oasDire('appris:relance:' + site, `⏸ ${oasNomSite(site)} : VRM ne sait pas encore écrire dans une conversation par la page — envoie UN message toi-même sur ${site === 'leboncoin' ? 'leboncoin.fr' : 'vestiairecollective.com'} dans ce Chrome, VRM l'apprend (rien n'est parti)`)) await oasJournal({ site, compte, quoi: 'relance', etat: 'pas-appris', titre });
+    return { saute: 'pas-appris' };
+  }
+  const texte = oasMessage(R.relance.msg, d.prixC);
+  if (!texte) return { saute: 'texte' };
+  faites[cle] = { at: Date.now(), quoi: 'relance', etat: 'envol' };
+  if (!(await oasPoser({ [OAS_FAITES]: faites }))) return { saute: 'stockage' };
+  let r = null;
+  try { r = await agir({ quoi: 'relance', prixC: d.prixC, plancherC: plC, texte }); } catch (_) { r = null; }
+  const code = String((r && r.code) || '');
+  const l3 = await oasLocal([OAS_FAITES]);
+  const f3 = (l3 && l3[OAS_FAITES]) || {};
+  if (!r || (r.accepte !== true && OAS_REESSAI.test(code))) { delete f3[cle]; await oasPoser({ [OAS_FAITES]: f3 }); return { geste: false, saute: code || 'muet' }; }
+  const vu = r.accepte === true && r.etape === 'fait';
+  f3[cle] = { at: Date.now(), quoi: 'relance', etat: r.accepte === true ? (vu ? 'fait' : 'incertain') : 'ecarte' };
+  await oasPoser({ [OAS_FAITES]: f3 });
+  await oasJournal({ site, compte, quoi: 'relance', etat: f3[cle].etat, p: acceptee.c, vers: d.prixC, ...(r.accepte !== true ? { raison: code } : {}), titre });
+  logActivity(r.accepte === true ? `💬 ${oasNomSite(site)} : relance à ${oasEur(d.prixC)} € envoyée (offre acceptée, pas achetée)${vu ? '' : ' — pas vue à l’écran, regarde'}` : `⏸ ${oasNomSite(site)} : relance pas partie — ${String(r.raison || code).slice(0, 160)}`);
+  return { geste: true, etat: f3[cle].etat };
+}
+// ── LEBONCOIN : les fils de CE compte (en base), l'annonce (prix, en vente, lue quand), puis le geste par la page.
+async function oasLbcCompte(compte, R) {
+  if (await pauseLbcMsg()) return { saute: 'pause' };
+  if (await secuRobotDit('leboncoin', compte)) return { saute: 'securite' };
+  const rows = await sbGetTout('app_data?id=like.lbc_fil_*&select=conv:meta->>conv,compte:meta->>compte,annonce:data->>annonce,offres:data->offres');
+  if (!Array.isArray(rows)) return { lu: false };
+  const mesFils = rows.filter((r) => r && idCompteLbc(r.compte || '') === compte && ID_CONV_LBC.test(String(r.conv || '')));
+  if (!mesFils.length) return { saute: 'aucun-fil' };
+  const li = await sbGet('app_data?id=eq.lbc_listings&select=it:data->items,at:data->>updatedAt');
+  if (!Array.isArray(li)) return { lu: false };
+  const appris = await oasAppris('leboncoin');
+  const items = (li[0] && li[0].it) || {}, luA = Date.parse(String((li[0] && li[0].at) || '')) || 0;
+  const prixDe = (a) => { const it = items[a]; const p = it ? Number(Array.isArray(it.price) ? it.price[0] : it.price) : NaN; return Number.isFinite(p) && p > 0 ? Math.round(p * 100) : null; };
+  const nego = R.accepter.actif || R.refuser.actif || R.contrer.actif;
+  for (const r of mesFils) {
+    const conv = String(r.conv), annonce = /^\d{6,12}$/.test(String(r.annonce || '')) ? String(r.annonce) : '';
+    if (!annonce) continue;                                    // l'annonce pas lue : rien n'est deviné
+    const it = items[annonce] || null;
+    const titre = it && typeof it.subject === 'string' ? it.subject : '';
+    const ecrireLbc = (d) => repondreLeboncoin({ conv, texte: d.texte }, { auto: true });
+    for (const km of await oasMsgAttente(`lbc:${compte}:${conv}:`)) {
+      const xm = await oasMessageRefus({ site: 'leboncoin', compte, cle: km, titre, appris, agir: ecrireLbc });
+      if (xm && xm.geste) return xm;
+    }
+    const a = offreLbcEnAttente(r.offres);
+    if (a) {
+      if (!nego) continue;
+      const brute = (Array.isArray(r.offres) ? r.offres : []).find((o) => o && String(o.id) === a.id) || {};
+      const plancher = await plancherPourGarde('leboncoin', annonce, '');
+      const x = await oasUneOffre({ site: 'leboncoin', compte, cle: `lbc:${compte}:${conv}:${a.id}`, nego: conv, offreC: a.c, prixC: prixDe(annonce), plancher, note: brute.note || null, R, appris, titre,
+        agir: (d) => (d.quoi === 'message'
+          ? repondreLeboncoin({ conv, texte: d.texte }, { auto: true })
+          : repondreOffreLbc(Object.assign({ conv, offre: a.id, verbe: d.quoi, prix: a.c / 100 }, d.quoi === 'contrer' ? { contreC: d.prixC } : {}), { auto: true })) });
+      if (x && x.geste) return x;
+      continue;
+    }
+    if (R.relance.actif) {
+      const t = offreLbcTranchee(r.offres);
+      if (!t || t.etat !== 'acceptee') continue;
+      const der = (Array.isArray(r.offres) ? r.offres : []).find((o) => o && String(o.id) === t.id) || {};
+      const lf = (await lbcOffresFaites()) || {};
+      const at = Math.max(Date.parse(String(der.at || '')) || 0, Number((lf[conv + ':' + t.id] || {}).at) || 0);
+      const enVente = it ? it.status === 'active' : null;
+      const va = await lbcVendueAilleurs(annonce);
+      const plancher = await plancherPourGarde('leboncoin', annonce, '');
+      const x = await oasUneRelance({ site: 'leboncoin', compte, cle: `lbc:${compte}:relance:${conv}:${t.id}`, acceptee: { c: t.c, at }, prixC: prixDe(annonce), plancher, enVente, luA, vendueAilleurs: va, R, appris, titre,
+        // Leboncoin ne laisse pas le vendeur faire une offre : la relance est SON message (au prix accepté), par la page.
+        agir: (d) => repondreLeboncoin({ conv, texte: d.texte }, { auto: true }) });
+      if (x && x.geste) return x;
+    }
+  }
+  return { saute: 'rien' };
+}
+// ── VESTIAIRE : les offres de CE compte (`vc_offres`), l'article (`vc_listings` : prix, en vente, lu quand), puis la page.
+async function oasConvVc(compte, nego, produit) {
+  const ot = await ongletVestiaire(compte);
+  if (!ot.ok) return { code: ot.code, raison: ot.raison };
+  let lu = null; try { lu = await avecDelai(chrome.tabs.sendMessage(ot.tabId, { from: 'vrm-fond', action: 'vcOffreConv', nego }, { frameId: 0 }), 8000, null); } catch (_) { lu = null; }
+  const conv = lu && /^\d{3,15}-\d{3,15}$/.test(String(lu.conv || '')) && String(lu.conv).endsWith('-' + String(produit || '')) ? String(lu.conv) : '';
+  return conv ? { conv, tabId: ot.tabId } : { code: 'conv-inconnue', raison: RAISONS_OFFRE_UI_VC['conv-inconnue'] };
+}
+async function oasVcCompte(compte, R) {
+  if (await pauseVc()) return { saute: 'pause' };
+  if (await secuRobotDit('vestiaire', compte)) return { saute: 'securite' };
+  const rows = await sbGet('app_data?id=eq.vc_offres&select=o:data->offres');
+  if (!Array.isArray(rows)) return { lu: false };
+  const li = await sbGet('app_data?id=eq.vc_listings&select=it:data->items,at:data->>capturedAt');
+  if (!Array.isArray(li)) return { lu: false };
+  const items = (li[0] && li[0].it) || {}, luA = Date.parse(String((li[0] && li[0].at) || '')) || 0;
+  const appris = await oasAppris('vestiaire');
+  const maint = Date.now();
+  const offres = Object.values((rows[0] && rows[0].o) || {}).filter((o) => o && typeof o === 'object' && String(o.compte || '') === compte && /^\d{3,15}$/.test(String(o.id || '')));
+  const nego0 = R.accepter.actif || R.refuser.actif || R.contrer.actif;
+  for (const o of offres) {
+    const nego = String(o.id), produit = /^\d{3,15}$/.test(String(o.produit || '')) ? String(o.produit) : '';
+    if (!produit) continue;
+    const it = items[produit] || null;
+    const prixC = Number.isInteger(o.initial) && o.initial > 0 ? o.initial : (it ? centsPrixVc(it.prix) : null);
+    const titre = String(o.titre || '').slice(0, 80);
+    for (const km of await oasMsgAttente(`vc:${compte}:${nego}:`)) {
+      const xm = await oasMessageRefus({ site: 'vestiaire', compte, cle: km, titre, appris, agir: (d) => oasEcrireVc(compte, nego, produit, d.texte) });
+      if (xm && xm.geste) return xm;
+    }
+    if (o.aToi === true) {
+      if (!nego0 || !(Number.isInteger(o.offre) && o.offre > 0) || (o.expire && Date.parse(o.expire) < maint)) continue;
+      const plancher = await plancherPourGarde('vestiaire', produit, '');
+      const x = await oasUneOffre({ site: 'vestiaire', compte, cle: `vc:${compte}:${nego}:${o.offre}`, nego, offreC: o.offre, prixC, plancher, note: o.note || null, R, appris, titre,
+        agir: async (d) => {
+          if (d.quoi === 'message') return oasEcrireVc(compte, nego, produit, d.texte);
+          return repondreOffreVcInterface(Object.assign({ nego, geste: d.quoi === 'contrer' ? 'contre' : d.quoi, prixVu: o.offre }, d.quoi === 'contrer' ? { prixCents: d.prixC } : {}), { auto: true });
+        } });
+      if (x && x.geste) return x;
+      continue;
+    }
+    if (R.relance.actif && o.acceptee === true) {
+      const ev = (Array.isArray(o.evenements) ? o.evenements : []).filter((e) => e && e.action === 'accept');
+      const at = Math.max(0, ...ev.map((e) => Date.parse(e.at) || 0), o.dernier && o.dernier.action === 'accept' ? Date.parse(o.dernier.at) || 0 : 0);
+      const c = Number.isInteger(o.offre) && o.offre > 0 ? o.offre : null;
+      const enVente = it ? (String(it.compte || '') === compte && /^published$/i.test(String(it.statut || ''))) : null;
+      const av = await avisVenteAilleursVc(produit);
+      const plancher = await plancherPourGarde('vestiaire', produit, '');
+      const x = await oasUneRelance({ site: 'vestiaire', compte, cle: `vc:${compte}:relance:${nego}`, acceptee: { c, at }, prixC, plancher, enVente, luA, vendueAilleurs: av && av.bloque ? true : av && av.pasSu ? null : false, R, appris, titre,
+        agir: (d) => oasRelanceVc(compte, nego, produit, prixC, d) });
+      if (x && x.geste) return x;
+    }
+  }
+  return { saute: 'rien' };
+}
+// Écrire dans la conversation Vestiaire de CETTE offre (lue par la page), au nom du compte de l'onglet.
+async function oasEcrireVc(compte, nego, produit, texte) {
+  const c = await oasConvVc(compte, nego, produit);
+  if (!c.conv) return { accepte: false, code: c.code, raison: c.raison };
+  let tt = null; try { tt = ((await chrome.storage.local.get(ONGLET_TRAVAIL_VC))[ONGLET_TRAVAIL_VC] || {}).tabId; } catch (_) { tt = null; }
+  return repondreVestiaire({ conv: c.conv, texte, tabId: tt != null ? tt : c.tabId }, { auto: true });
+}
+// La relance Vestiaire : SON message + l'offre au prix accepté (jamais sous le plancher, garde du prix en mode AUTO), par la
+// page (le chemin des « j'aime », `vcFav` envoi), à CETTE personne (la conversation de l'offre, lue par la page) sur CET article.
+async function oasRelanceVc(compte, nego, produit, prixC, d) {
+  if (_vcFavIci || _vcAimesIci || VC_REPONSE_EN_VOL) return { accepte: false, code: 'en-cours' };
+  const gp = await gardePrixEcriture({ sorte: 'offre', site: 'vestiaire', uid: compte, id: produit, prixC: d.prixC, actuelC: prixC, mode: 'auto' });
+  if (!gp.ok) return { accepte: false, code: gp.code, raison: gp.raison };
+  const c = await oasConvVc(compte, nego, produit);
+  if (!c.conv) return { accepte: false, code: c.code, raison: c.raison };
+  const acheteur = c.conv.split('-')[0];
+  const sg = await secuGeste('vestiaire', compte, 'offre', 'auto');
+  if (sg) return { accepte: false, code: sg.code, raison: sg.error };
+  const cpt = await compterAction('vc:' + compte, ACTIONS_MAX_HEURE - RESERVE_GESTES, 2);
+  if (!cpt.ok) return { accepte: false, code: cpt.code === 'stockage' ? 'stockage' : 'plafond', raison: 'plafond de l’heure atteint' };
+  const depuis = Number(cpt.at) || (Date.now() - 5);
+  VC_REPONSE_EN_VOL = true;
+  let rep = null;
+  try { rep = await avecDelai(chrome.tabs.sendMessage(c.tabId, { from: 'vrm-fond', action: 'vcFav', quoi: 'envoi', compte, produit, acheteur, texte: d.texte, offre: { prixCents: prixC, voulueCents: d.prixC, plancherCents: d.plancherC, avant: false }, delaiMessageMs: tirerEntre(7000, 12000), delaiOffreMs: tirerEntre(3400, 6000) }, { frameId: 0 }), 150000, null); } catch (_) { rep = null; }
+  finally { VC_REPONSE_EN_VOL = false; }
+  if (!rep || rep.ok !== true) return { accepte: true, etape: 'incertain', raison: 'l’onglet Vestiaire n’a pas répondu' };
+  const st = Number(rep.statut) || 0;
+  if (rep.defi || rep.erreur === 'verification' || st === 403 || st === 429) {
+    await secuObserver('vestiaire', compte, { status: st || 403, defi: rep.defi === true || rep.erreur === 'verification', retryAfter: rep.ra || null });
+    await poserPauseVc(st || 403, rep.ra);
+  }
+  const utilisees = (rep.message === true ? 1 : 0) + (rep.offre && rep.offre.cents ? 1 : 0);
+  if (utilisees < 2) await rendreActions('vc:' + compte, depuis, 2 - utilisees);
+  if (rep.etape === 'fini' && rep.message === true) return { accepte: true, etape: rep.offre && rep.offre.confirme ? 'fait' : 'incertain' };
+  if (rep.message === true) return { accepte: true, etape: 'incertain' };
+  return { accepte: false, code: rep.saute || rep.erreur || 'rien', raison: rep.saute === 'deja' ? 'la page dit que vous avez déjà échangé : VRM ne relance pas cette conversation' : 'rien n’est parti' };
+}
+// Ce que l'app montre : les gestes appris par site (pour éteindre un moteur avec sa raison) — publié quand ça change, ou
+// toutes les 6 h au plus (jamais une écriture à chaque minute).
+async function oasPublierAppris() {
+  const [l, v] = await Promise.all([oasAppris('leboncoin'), oasAppris('vestiaire')]);
+  const sig = JSON.stringify([l, v]);
+  const loc = await oasLocal('vrmOasApprisPublie');
+  const avant = loc && loc.vrmOasApprisPublie;
+  if (avant && avant.sig === sig && Date.now() - Number(avant.at) < 6 * 3600000) return false;
+  const ok = await supabaseUpsert('app_data', [{ id: 'oas_appris', data: { v: 1, leboncoin: l, vestiaire: v, ver: CODE_VERSION, at: new Date().toISOString() } }], 'id');
+  if (ok === true) await oasPoser({ vrmOasApprisPublie: { sig, at: Date.now() } });
+  return ok === true;
 }
