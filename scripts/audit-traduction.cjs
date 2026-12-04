@@ -74,6 +74,8 @@ const MIGRES = [
   ['src/CorrespondancesPartout.jsx', ['*']],   // (15 nov.) catégories qui correspondent d'un site à l'autre
   ['src/main.jsx', ['DernierFilet']],
   ['src/App.jsx', ['AuthScreen', 'CaptchaConnexion', 'LiensLegaux', 'titreEcran', 'SideBar']],
+  // (4 déc.) La connexion a quitté App.jsx : sans cette ligne, F1 ne la regardait plus (le --prouve réparé l'a montré).
+  ['src/ecrans/Connexion.jsx', ['AuthScreen', 'CaptchaConnexion', 'LiensLegaux']],
   ['src/ecrans/Reglages.jsx', ['LangueSetting', 'SettingsScreen:groupes', 'ImpressionBordereaux', 'nomPapier',
     // (24 nov., textes-restes) Paramètres → Mon compte → Appareils connectés : sessions, boutons, confirmations.
     'AppareilsConnectes', 'seDeconnecterPartout', 'deconnecterLesAutres', 'quandCourt']],
