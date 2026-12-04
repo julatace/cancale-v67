@@ -54,8 +54,48 @@ function etatLigne(l, cat) {
   const s = l.statut;
   if (s === 'arrive') return tr('av.etat.arrive');
   if (s === 'annule') return tr('av.etat.annule');
-  if (s === 'renvoyer' || s === 'retourne') return tr('av.etat.renvoyer');
+  if (s === 'renvoyer') return tr('av.etat.renvoyer');
+  // (4 déc., #1734) Un colis pas retiré, reparti chez l'expéditeur : SON état, jamais « à renvoyer ».
+  if (s === 'retourne') return tr('ac.section.retourne');
   return tr('av.etat.paye');
+}
+
+// UNE RANGÉE « À RETIRER » (4 déc. soir, Julien : « en longueur, avec le QR et tout ça », repris de #1734 en une seule version) :
+// photo (achat relié par identité, sinon le logo du transporteur), N° de rangement, titre, prix, « Contenu pas encore lu »,
+// relais · ville, la date limite LUE sur SA ligne, le code en gros, le QR FOURNI (rien plutôt qu'une image cassée), « Retiré ».
+// Toute la rangée ouvre le comptoir des codes (son titre est LE bouton, étiré) ; « Retiré » passe au-dessus (le geste du comptoir,
+// annulable : `aides.retirer`).
+function RangeeRetrait({ c, l, aides, Photo, Icon, Logo, lieu, onOuvrir }) {
+  const [qrKo, setQrKo] = React.useState(false);
+  const nomT = c.p && (c.p.transporteurs || [])[0] && aides && aides.nomTransporteur ? aides.nomTransporteur(c.p.transporteurs[0]) : '';
+  const titreBase = (l && l.titre) || c.titre || (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('av.sansTitre'));
+  const titre = [titreBase, l && l.champs ? l.champs.taille : ''].filter(Boolean).join(' · ');
+  const num = (l && l.num) || c.x.num || '';
+  const prix = (l && l.prix) || c.prix;
+  const photo = (l && l.photo) || c.photo;
+  const transp = c.p && (c.p.transporteurs || [])[0];
+  const date = c.limite ? tr('av.avantLe', { date: jourCourt(c.limite) }) : '';
+  return (
+    <li className="achv-rangee" data-av-rangee={c.cle} data-av-rangee-code={c.code || ''}>
+      <span className="achv-rangee-photo" aria-hidden="true">{photo && Photo ? Photo(photo) : transp && Logo ? <span className="achv-rangee-logo"><Logo cle={transp} taille={30}/></span> : <span className="achv-tuile-vide"/>}</span>
+      <span className="achv-rangee-corps">
+        <span className="achv-rangee-titre">
+          <button type="button" className="achv-rangee-ouvrir" onClick={onOuvrir} aria-label={tr('av.voirCode') + ' · ' + titre}>{num ? <span className="achv-rangee-num">{'N°' + num}</span> : null}<span>{titre}</span></button>
+          {prix ? <b>{prix}</b> : null}
+        </span>
+        {l || c.contenuLu ? null : <span className="achv-rangee-lieu" data-av-pas-lu="">{tr('retraits.c.pasLuCourt')}</span>}
+        <span className="achv-rangee-lieu">{lieu}</span>
+        {date ? <span className="achv-rangee-date" data-av-date="">{date}</span> : null}
+      </span>
+      <span className="achv-rangee-code">
+        <span className="achv-lu-seul">{tr('av.codeRetrait')}</span>
+        {c.code ? <b data-av-code="">{c.code}</b> : <em>{tr('av.codePasLu')}</em>}
+      </span>
+      {c.qr && !qrKo ? <span className="achv-rangee-qr" data-av-qr=""><img src={c.qr} alt="" decoding="async" onError={() => setQrKo(true)}/></span> : null}
+      {aides && aides.retirer ? <button type="button" className="sb-touche achv-rangee-retire" data-av-retire={c.cle} aria-label={tr('retraits.g.retire') + ' · ' + titre}
+        onClick={() => { try { aides.retirer(c.x); } catch (_) {} }}>{Icon ? <Icon name="check" size={16}/> : null}<span>{tr('retraits.g.retire')}</span></button> : null}
+    </li>
+  );
 }
 
 function Tuile({ t, Photo, onToucher }) {
@@ -166,32 +206,10 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
 
       {aProposer.length && (!filtreEff || filtreEff === 'retirer') ? (
         <ul className="achv-rangees" data-av-rangees={String(aProposer.length)} aria-label={tr('av.p.retirer')}>
-          {aProposer.filter((c) => !mots.length || mots.every((m) => [c.titre, c.code, c.p && c.p.nom].join(' ').toLowerCase().includes(m))).map((c) => {
-            const l = c.tx ? (lignes || []).find((x) => String(x.cle) === c.tx) : null;
-            const titre = [(l && l.titre) || c.titre || tr('av.sansTitre'), l && l.champs ? l.champs.taille : ''].filter(Boolean).join(' · ');
-            const prix = (l && l.prix) || c.prix;
-            const photo = (l && l.photo) || c.photo;
-            // (4 déc. soir) La date limite sur SA ligne, en entier ; le relais (et son ouverture) au-dessus, qui peut se couper.
-            const lieu = [nomPoint(c.p), ouverture(c.p)].filter(Boolean).join(' · ');
-            const date = c.limite ? tr('av.avantLe', { date: jourCourt(c.limite) }) : '';
-            return (
-              <li key={c.cle} className="achv-rangee" data-av-rangee={c.cle} data-av-rangee-code={c.code || ''}>
-                <button type="button" className="achv-rangee-btn" onClick={() => ouvrirGuichet(c)} aria-label={tr('av.voirCode') + ' · ' + titre}>
-                  <span className="achv-rangee-photo">{photo && Photo ? Photo(photo) : <span className="achv-tuile-vide"/>}</span>
-                  <span className="achv-rangee-corps">
-                    <span className="achv-rangee-titre"><span>{titre}</span>{prix ? <b>{prix}</b> : null}</span>
-                    {l || c.contenuLu ? null : <span className="achv-rangee-lieu" data-av-pas-lu="">{tr('retraits.c.pasLuCourt')}</span>}
-                    <span className="achv-rangee-lieu">{lieu}</span>
-                    {date ? <span className="achv-rangee-date" data-av-date="">{date}</span> : null}
-                  </span>
-                  <span className="achv-rangee-code">
-                    <span className="achv-lu-seul">{tr('av.codeRetrait')}</span>
-                    {c.code ? <b data-av-code="">{c.code}</b> : <em>{tr('av.codePasLu')}</em>}
-                  </span>
-                  {c.qr ? <span className="achv-rangee-qr" data-av-qr=""><img src={c.qr} alt=""/></span> : null}
-                </button>
-              </li>
-            ); })}
+          {aProposer.filter((c) => !mots.length || mots.every((m) => [c.titre, c.code, c.p && c.p.nom].join(' ').toLowerCase().includes(m))).map((c) => (
+            <RangeeRetrait key={c.cle} c={c} l={c.tx ? (lignes || []).find((x) => String(x.cle) === c.tx) : null} aides={aides} Photo={Photo} Icon={Icon} Logo={ret && ret.Logo}
+              lieu={[nomPoint(c.p), c.p && c.p.ville && c.p.nom && !String(c.p.nom).includes(c.p.ville) ? c.p.ville : '', ouverture(c.p)].filter(Boolean).join(' · ')}
+              onOuvrir={() => ouvrirGuichet(c)}/>))}
         </ul>
       ) : null}
       {nVerif > 0 && (!filtreEff || filtreEff === 'retirer') ? (

@@ -56,7 +56,7 @@ function base(cas) {
         let pub = null; try { pub = JSON.parse(localStorage.getItem('vrm_colis_retirer') || 'null'); } catch (_) {}
         const main = document.querySelector('.vrm-main[data-ecran="achats"]');
         return { mois: (r.querySelector('[data-av-mois]') || {}).textContent || '', retirer: r.getAttribute('data-av-retirer'), route: Number(r.getAttribute('data-av-route')), relier: Number(r.getAttribute('data-av-relier')),
-          past, cols, rangees: [...r.querySelectorAll('[data-av-rangee]')].map((x) => ({ pasLu: !!x.querySelector('[data-av-pas-lu]'), photo: !!x.querySelector('.achv-rangee-photo img'), code: (x.querySelector('[data-av-code]') || {}).textContent || '', qr: !!x.querySelector('[data-av-qr] img'), qrCharge: (() => { const i = x.querySelector('[data-av-qr] img'); return !!(i && i.complete && i.naturalWidth > 0); })(),
+          past, cols, rangees: [...r.querySelectorAll('[data-av-rangee]')].map((x) => ({ pasLu: !!x.querySelector('[data-av-pas-lu]'), retire: (() => { const b = x.querySelector('[data-av-retire]'); return b ? Math.round(b.getBoundingClientRect().height) : 0; })(), photo: !!x.querySelector('.achv-rangee-photo img'), code: (x.querySelector('[data-av-code]') || {}).textContent || '', qr: !!x.querySelector('[data-av-qr] img'), qrCharge: (() => { const i = x.querySelector('[data-av-qr] img'); return !!(i && i.complete && i.naturalWidth > 0); })(),
             date: (x.querySelector('[data-av-date]') || {}).textContent || '', dateEntiere: (() => { const d = x.querySelector('[data-av-date]'); return !!(d && d.scrollWidth <= d.clientWidth + 1 && d.getBoundingClientRect().right <= window.innerWidth); })(), h: x.getBoundingClientRect().height, w: x.getBoundingClientRect().width })),
           debord: [...r.querySelectorAll('[data-av-pastille], [data-av-cherche], [data-av-tri]')].filter((x) => x.getBoundingClientRect().right > window.innerWidth + 1).map((x) => x.getAttribute('data-av-pastille') || x.tagName),
           etatsCoupes: [...r.querySelectorAll('.achv-tuile-etat')].filter((x) => x.scrollWidth > x.clientWidth + 1).length,
@@ -72,6 +72,7 @@ function base(cas) {
       const attendu = { aucun: 0, un: 1, plusieurs: 3, depasse: 1 }[cas];
       J.dit(nom, `V3b ${attendu} colis à retirer`, Number(m.retirer) === attendu, m.retirer);
       J.dit(nom, `V4 ${attendu} rangée(s), une par colis compté, chacune son code et son QR`, m.rangees.length === (cas === 'depasse' ? 1 : attendu) && m.rangees.every((x) => /\d{4,}/.test(x.code) && x.qr), JSON.stringify(m.rangees));
+      J.dit(nom, 'V4g chaque rangée a « Retiré » (≥ 44 px), le geste du comptoir', m.rangees.every((x) => x.retire >= 44), JSON.stringify(m.rangees.map((x) => x.retire)));
       J.dit(nom, 'V4e chaque QR est une image CHARGÉE (naturalWidth > 0)', m.rangees.every((x) => x.qrCharge), JSON.stringify(m.rangees.map((x) => x.qrCharge)));
       J.dit(nom, 'V4f la date limite se lit EN ENTIER (« avant le … », sa ligne, rien de coupé)', m.rangees.every((x) => /\d/.test(x.date) && x.dateEntiere), JSON.stringify(m.rangees.map((x) => [x.date, x.dateEntiere])));
       J.dit(nom, 'V8 rien ne sort de l’écran à droite (pastilles, recherche, tri)', m.debord.length === 0, JSON.stringify(m.debord));
