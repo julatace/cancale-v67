@@ -1,0 +1,87 @@
+# 4 déc. 2026 — Recettes de lecture à distance (chantier F8, extension 5.531.0)
+
+## Le besoin
+Quand Vinted change l'affichage d'un bouton ou le nom d'un champ, l'extension doit
+s'adapter **sans être retéléchargée**. Jusqu'ici, la seule réponse était une nouvelle
+version de l'extension (zip à réinstaller dans chaque Chrome).
+
+## Ce qui est livré
+Une **recette** est un fichier de DONNÉES servi par `https://vrm.center/recettes/vinted.json`
+(fichier statique `public/recettes/vinted.json`), **signé** (ECDSA P-256 / SHA-256).
+
+```
+recettes/vinted.source.json      la recette lisible (ce qu'on modifie)
+public/recettes/vinted.json      la recette SIGNÉE servie par vrm.center (fabriquée par le script)
+scripts/recettes-signer.cjs      juge la forme avec la VRAIE règle de l'extension, signe, revérifie
+scripts/audit-recettes-distance.cjs   l'audit (fond exécuté dans un vm + repérage dans Chromium)
+```
+
+Forme de la recette (toute autre clé ⇒ recette refusée ENTIÈRE) :
+
+```json
+{
+  "format": 1, "site": "vinted", "version": 2, "ext_min": "5.531.0", "emise": "2026-12-04",
+  "elements": { "cloche": [ { "poids": 4, "testid": ["morceau-de-testid"], "nom": ["nom exact"],
+                              "lien": ["/morceau/d/adresse"], "icone": ["bell"], "css": "header button.x" } ] },
+  "champs":   { "prixTransaction": ["chemin.vers.le.prix"] }
+}
+```
+
+- `elements` : des stratégies EN PLUS pour les éléments que `vrm-trouver.js` connaît déjà
+  (`cloche`, `voirTout`, `champMessage`, `envoyer`, `boutonOffre`, `offreValider`). Une
+  stratégie exige TOUS ses critères ; poids 1 à 5.
+- `champs` : des chemins EN PLUS, essayés APRÈS ceux du code, et jugés par la règle du code.
+  Seul `prixTransaction` (`prixDeTransaction`, background.js) en accepte pour l'instant :
+  la liste blanche est `RECETTE_CHAMPS`.
+
+## Ce qu'une recette ne peut PAS faire (par construction)
+- exécuter quoi que ce soit : ni expression régulière, ni fonction, ni adresse appelée, ni fichier ;
+- toucher un garde-fou : `garder`, `seuil`, `racine`, l'ambiguïté (deux candidats ⇒ rien
+  cliqué), le compte de l'onglet, les plafonds, la pause 403/429, le captcha restent dans
+  le CODE (CLAUDE.md §3) ;
+- nommer un élément ou un champ que le code ne connaît pas ;
+- lire une propriété héritée (`__proto__`, `constructor`, `prototype` refusés).
+
+## Quand la recette n'est pas prise (⇒ la recette intégrée, c'est-à-dire le code seul)
+Signature fausse, identifiant de clé inconnu, forme fausse, `ext_min` au-dessus de la
+version installée, **version plus ancienne que celle déjà rangée** (une vieille recette
+signée rejouée ne revient pas), vrm.center injoignable (la recette déjà rangée reste),
+recette rangée abîmée (re-vérifiée à chaque chargement). Étiquettes au diagnostic :
+`recette_ok_N`, `recette_refusee_<raison>`, `recette_retour_arriere`, `recette_pas_lue`,
+`recette_rangee_refusee_<raison>` — jamais une valeur.
+
+Rythme : relue au plus toutes les 6 h (15 min après un échec), en même temps que la version
+servie (`etatMiseAJour`). Les étapes de la page n'appellent jamais le réseau : elles
+remettent la recette RANGÉE à `vrm-trouver.js` (`poserRecette`), éléments seulement.
+
+## Publier une nouvelle recette
+1. Modifier `recettes/vinted.source.json` et **monter `version`**.
+2. `VRM_RECETTES_CLE_PRIVEE=/chemin/hors/du/depot/recettes-prive.pem node scripts/recettes-signer.cjs`
+3. `node scripts/audit-recettes-distance.cjs` (A1 vérifie que le fichier servi = la source signée).
+4. Pousser, PR, merge : Vercel sert le nouveau fichier ; les extensions 5.531+ le prennent
+   dans les 6 h, sans rien réinstaller.
+
+## La clé
+- La clé **publique** est dans `RECETTE_CLES_PUBLIQUES` (background.js, identifiant `k1`).
+- La clé **privée n'est PAS dans le dépôt** (public) ; `*.pem` est ignoré par git. Elle a été
+  remise à Julien hors du dépôt le 4 déc. **Geste de Julien : la ranger dans son gestionnaire
+  de mots de passe.**
+- Perdue ou compromise : `node scripts/recettes-signer.cjs --nouvelle-cle /hors/du/depot/k2.pem`,
+  recopier la publique sous un NOUVEL identifiant (`k2`), retirer `k1` si compromise, nouvelle
+  version d'extension (une recette signée `k2` n'est lue que par une extension qui connaît `k2`).
+
+## Preuves (4 déc.)
+- `audit-recettes-distance.cjs` : 67 verts ; sur `origin/main` (arbre `git archive`) : 11 rouges.
+- Mutations, chacune ROUGE : signature ignorée · retour en arrière permis · clés en trop
+  permises · `ext_min` ignoré · chemin piégé permis · chemins de recette AVANT ceux du code ·
+  (page) clés inconnues permises · un seul critère suffit · recette partielle gardée.
+- `npm run build` ; 131 audits voisins (`AUDITS_FILTRE='favori|repub|formulaire|trouv|cloche|version|ext|onglet|offre|distance|maj|reperage|vrm-'`) verts ;
+  `audit-coherence`, `audit-extension-zip`, `audit-extension-navigateurs` verts.
+
+## Ce qui reste
+- La recette n° 1 servie est VIDE (aucun élément, aucun chemin) : on n'invente pas de
+  sélecteur ; la première vraie recette s'écrira le jour où Vinted changera un bouton
+  (le journal `vrmTrouverJournal` dit quel élément et quelles stratégies ont vu combien).
+- Autres champs à ouvrir aux recettes, un par un, chacun avec SA règle de jugement dans le
+  code (jamais un champ d'identité ni de preuve de vente sans décision de Julien).
+- Leboncoin et Vestiaire : même mécanique possible (`site`), pas faite.
