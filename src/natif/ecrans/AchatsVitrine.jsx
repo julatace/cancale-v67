@@ -76,11 +76,11 @@ function RangeeRetrait({ c, l, aides, Photo, Icon, Logo, lieu, onOuvrir }) {
   const transp = c.p && (c.p.transporteurs || [])[0];
   const date = c.limite ? tr('av.avantLe', { date: jourCourt(c.limite) }) : '';
   return (
-    <li className="achv-rangee" data-av-rangee={c.cle} data-av-rangee-code={c.code || ''}>
-      <span className="achv-rangee-photo" aria-hidden="true">{photo && Photo ? Photo(photo) : transp && Logo ? <span className="achv-rangee-logo"><Logo cle={transp} taille={30}/></span> : <span className="achv-tuile-vide"/>}</span>
+    <li className="achv-rangee" data-av-rangee={c.cle} data-av-rangee-code={c.code || ''} data-av-rangee-tx={c.tx || ''}>
+      <span className="achv-rangee-photo" aria-hidden="true" data-av-photo={photo ? String(photo) : ''}>{photo && Photo ? Photo(photo) : transp && Logo ? <span className="achv-rangee-logo"><Logo cle={transp} taille={30}/></span> : <span className="achv-tuile-vide"/>}</span>
       <span className="achv-rangee-corps">
         <span className="achv-rangee-titre">
-          <button type="button" className="achv-rangee-ouvrir" onClick={onOuvrir} aria-label={tr('av.voirCode') + ' · ' + titre}>{num ? <span className="achv-rangee-num">{'N°' + num}</span> : null}<span>{titre}</span></button>
+          <button type="button" className="achv-rangee-ouvrir" onClick={onOuvrir} aria-label={tr('av.voirCode') + ' · ' + titre}>{num ? <span className="achv-rangee-num">{'N°' + num}</span> : null}<span data-av-titre="">{titre}</span></button>
           {prix ? <b>{prix}</b> : null}
         </span>
         {l || c.contenuLu ? null : <span className="achv-rangee-lieu" data-av-pas-lu="">{tr('retraits.c.pasLuCourt')}</span>}
