@@ -15,7 +15,8 @@
 //     (le navigateur l'exige aussi), jamais au montage.
 // JS pur : `scripts/audit-accueil-nouveaux.cjs` l'exécute.
 
-export const CLE_NOTIFS_DEMANDE = 'vrm_notifs_demande';
+import { CLE_NOTIFS_DEMANDE } from './clesDemarrage.js';   // (4 déc., audit-vitesse) la clé seule, hors du module
+export { CLE_NOTIFS_DEMANDE };
 export const MOMENTS_NOTIFS = Object.freeze(['colis-suivi', 'premier-colis']);
 
 export function lireDemandeNotifs(brut) {

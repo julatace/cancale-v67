@@ -167,7 +167,7 @@ import { attrCible } from '../cibleNotif.js';
 import { NOM_BENEFICE_BRUT, NOM_APRES_FRAIS, chiffreBrut } from '../beneficeNoms.js';
 import { achatParIdentite, propositionPrixAchat, propositionsUniques, listeConfirmation, ecritureProposition, texteProposition } from '../prixAchatPropose.js';
 import { carteNumerosVc } from '../numerosVestiaire.js';
-import { CLE_VENTES_IMPORTEES } from '../importStock.js';
+import { CLE_VENTES_IMPORTEES } from '../importStockCles.js';
 import { fichesAPublier, texteAColler } from '../dupliquerFiche.js';
 import { ficheAPhoto, lireStudiosAvecPhoto, avecSansPhoto } from '../idees29/photosFiches.js';   // (29 nov., idees-29) « sans photo » dans Compléter
 // (29 nov., lot en-attente) les articles « En attente de publication » : lien, référence, marque, proposition.
