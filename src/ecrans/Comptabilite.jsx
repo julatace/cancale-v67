@@ -27970,6 +27970,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             const lireFriseA = async (l) => {
               const uid = /^\d{1,20}$/.test(String(l.uid || '')) ? l.uid : '', tx = /^\d{4,20}$/.test(String(l.cle || '')) ? l.cle : '';
               const tid = /^transp_[a-z]+_[A-Z0-9]+$/.test(String(l.transpId || '')) ? l.transpId : '';
+              // (4 déc., audit-site-2, robot) Aucune identité lisible (ni n° de transaction ni ligne transporteur) : rien à relire, on le DIT
+              // (`aucuneSource`) — « Relire maintenant » ne s'affiche pas (avant : un bouton qui ne faisait rien).
+              if (!(uid && tx) && !tid) return { vinted: [], transporteur: [], luVinted: null, luTransporteur: null, aucuneSource: true };
               const [v, t] = await Promise.all([
                 uid && tx ? lireTout(`id=eq.harvest_${uid}_suivi_${tx}&select=e:data->etapes,cap:data->>capturedAt`, { strict: true }).catch(() => null) : Promise.resolve([]),
                 tid ? lireTout(`id=eq.${tid}&select=ev:data->evenements,lu:data->>lu`, { strict: true }).catch(() => null) : Promise.resolve([]),

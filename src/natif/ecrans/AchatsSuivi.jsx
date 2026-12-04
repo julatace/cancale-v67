@@ -80,8 +80,8 @@ export function FenetreSuivi({ ligne: l, lireFrise = null, onFermer, onCode = nu
 
         <div className="ak-frise-tete">
           <span className="ak-frise-titre">{tr('ak.frise')}</span>
-          <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" data-ak-rafraichir="" aria-label={tr('tableau.rafraichir')} title={tr('tableau.rafraichir')}
-            disabled={lu === undefined} aria-busy={lu === undefined ? 'true' : undefined} onClick={() => setTour((t) => t + 1)}>{ic('sync', 18)}</button>
+          {lu && lu.aucuneSource ? null : <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" data-ak-rafraichir="" aria-label={tr('tableau.rafraichir')} title={tr('tableau.rafraichir')}
+            disabled={lu === undefined} aria-busy={lu === undefined ? 'true' : undefined} onClick={() => setTour((t) => t + 1)}>{ic('sync', 18)}</button>}
         </div>
         {lu === undefined ? <div className="ak-frise-attente" data-ak-frise="lecture" aria-busy="true"><span className="n-os"/><span className="n-os"/><span className="n-os"/></div>
           : !evs.length ? (
