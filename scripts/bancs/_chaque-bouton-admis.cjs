@@ -76,4 +76,9 @@ module.exports = [
   "defaut": "retour-ailleurs",
   "raison": "(4 déc., audit-site-2) La feuille « ⋯ » d'Achats au téléphone (titrée « Achats ») est une feuille d'actions : Retrouver un colis / Scanner un colis arrivé la ferment puis ouvrent le scanner ; refermé, on revient à l'écran (comme les feuilles « Actions » et « Colis »)."
  },
+ {
+  "cle": "› Une question \\? \\|\\|.*Écrire à VRM",
+  "defaut": "retour-ailleurs",
+  "raison": "(4 déc., audit-site-2) « Une question ? » → « Écrire à VRM » remplace la feuille par celle du message (src/App.jsx, `ouvert.ecrire` : EcrireSupportFeuille) ; refermée, on revient à l'écran, comme « Signaler un problème » de l'aide d'écran."
+ },
 ];

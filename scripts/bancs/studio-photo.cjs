@@ -257,6 +257,7 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
         }
         const msg = await pg.locator('[data-studio-msg]').innerText().catch(() => '');
         dit(/N°42/.test(msg), 'l’écran dit pour quelle paire la photo est rangée', msg);
+        if (process.env.SHOTS) await pg.screenshot({ path: path.join(process.env.SHOTS, `studio-${vp.width}.png`) }).catch(() => {});
         dit(await pg.locator('[data-studio-photoroom]').count() === 0, 'sans clé Photoroom à lui : aucun bouton « Détourer avec Photoroom »');
 
         // Détourage local.
