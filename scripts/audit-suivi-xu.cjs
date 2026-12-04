@@ -33,6 +33,7 @@ const MUTATIONS = {
   'echo-ignore': [['api/_lib/transporteurs.js', "  if (!sky || sky !== n) return rendu('forme',", "  if (false) return rendu('forme',"]],
   'introuvable-sans-fin': [['api/_lib/depart-colis.js', "  if (r === 'introuvable') return (Number(t.essais) || 0) >= INTROUVABLE_MAX ? Infinity : e + INTROUVABLE_MS;", "  if (r === 'introuvable') return e + INTROUVABLE_MS;"]],
   'retour-par-la-forme': [['api/_lib/depart-colis.js', '    const carrier = carrierDepart(s.transporteur, k, { vente: !s.retour });', '    const carrier = carrierDepart(s.transporteur, k, { vente: true });']],
+  'retour-lu-aussi-en-vente': [['api/_lib/transporteurs-lecture.js', "avecRelus(bordsLus.filter((b) => !String((b && b.id) || '').startsWith('email_bordretour_')), relus)", 'avecRelus(bordsLus, relus)']],
   'achat-lu-en-vente': [['api/_lib/depart-colis.js', '    if (!k || vus.has(k) || ambigus.has(k)) continue;', '    if (!k || vus.has(k)) continue;']],
 };
 if (process.argv.includes('--prouve')) { prouver(__filename, R, MUTATIONS); return; }
@@ -60,10 +61,16 @@ const valeur = (l, k) => {
   if (k.startsWith('data->>') || k.startsWith('data->')) { const v = chemin(l.data, k.replace(/^data(->>|->)/, '')); return v == null ? undefined : (typeof v === 'object' ? JSON.stringify(v) : String(v)); }
   return undefined;
 };
+const likeSql = (motif, i) => { let re = ''; for (let k = 0; k < motif.length; k++) { const c = motif[k];
+  if (c === '\\' && k + 1 < motif.length) { re += motif[++k].replace(/[.+?^${}()|[\]\\*]/g, '\\$&'); continue; }
+  re += c === '*' || c === '%' ? '[\\s\\S]*' : c === '_' ? '[\\s\\S]' : c.replace(/[.+?^${}()|[\]\\]/g, '\\$&'); }
+  return new RegExp('^' + re + '$', i ? 'i' : ''); };
 const teste = (x, op) => {
   const i = op.indexOf('.'); const o = op.slice(0, i), v = op.slice(i + 1);
   if (o === 'eq') return x === v;
-  if (o === 'like' || o === 'ilike') { const re = new RegExp('^' + v.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*') + '$', o === 'ilike' ? 'i' : ''); return x != null && re.test(x); }
+  // (4 déc.) La VRAIE sémantique de SQL LIKE (PostgREST change `*` en `%` et passe le reste) : `_` vaut UN caractère
+  // quelconque, `\\` échappe le suivant. Un `_` littéral ici cachait que `email_bord_*` attrape `email_bordretour_*`.
+  if (o === 'like' || o === 'ilike') { return x != null && likeSql(v, o === 'ilike').test(x); }
   if (o === 'in') return v.replace(/^\(|\)$/g, '').split(',').map((y) => y.replace(/^"|"$/g, '')).includes(x);
   if (o === 'is') return v === 'null' ? x == null : true;
   return true;
@@ -221,6 +228,23 @@ const POINT = 'TABAC FICTIF DU PORT';
     const s = D.sortantsDuVendeur({ bords: [{ suivi: XU(106), transaction: '9200000106', receivedAt: iso(NOW - 20 * H) }] });
     const l = D.departsAInterroger({ sortants: s, entrants: new Set([XU(106)]), maintenant: NOW, max: 6, parTransporteur: 6 });
     dit(l.length === 0, 'X6 un n° XU aussi porté par un ACHAT ⇒ ambigu, jamais lu comme départ', J(l));
+  });
+
+  // ── X7 (4 déc.) le colis RETOUR d'un achat, par le vrai passage ──────────────
+  // La ligne `email_bordretour_{tx}` (le bordereau de retour, n° et transporteur lus sur SON étiquette) : le filtre
+  // `like.email_bord_*` des ventes l'attrapait aussi (SQL LIKE, `_` = un caractère) ⇒ deux clés (vt:, rt:) pour un n°
+  // ⇒ « ambigu » ⇒ jamais lu. Il doit être lu chez Chronopost, une requête, ligne `depart_chronopost_…`.
+  await essaie('X7 le retour', async () => {
+    base.clear(); appels.length = 0;
+    base.set(`${A}|main`, { vrm_colis_collected: [] });
+    const N7 = 'XW400000107TS', TX7 = '9200000107';
+    base.set(`${A}|email_bordretour_${TX7}`, { type: 'bordereau-retour', transaction: TX7, suivi: N7, transporteurPdf: 'chronopost', receivedAt: iso(NOW - 30 * H), article: 'Nike Air Max 90 blanche T42' });
+    chrono = (u) => (u.searchParams.get('skybillNumber') === N7 ? { status: 200, body: cpXml(N7, EVS) } : null);
+    await passage();
+    const cp = appels.filter((x) => x.host === 'ws.chronopost.fr');
+    const l = ligneD(N7);
+    dit(cp.length === 1 && cp[0].n === N7 && !!l && l.essaiRes === 'ok' && !!l.priseAt, 'X7 le colis RETOUR d’un achat (`email_bordretour_…`) est lu chez Chronopost, une requête : ligne `depart_chronopost_…` prise en charge (jamais « ambigu » avec lui-même)', J({ appels: cp, l: l && { r: l.essaiRes, p: l.priseAt } }));
+    dit(![...base.keys()].some((k) => /\|transp_/.test(k) && !/transp_pause/.test(k)), 'X7b jamais une ligne `transp_` pour un retour', J([...base.keys()]));
   });
 
   console.log(`\n${ko ? '❌' : '✅'} audit-suivi-xu : ${ok} vert(s), ${ko} rouge(s)`);
