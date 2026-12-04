@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  AUDIT : LE BORDEREAU eBAY DANS L'APP (4 déc., chantier F3 `bordereau-ebay`, ext. 5.528 `etiquetteebay`)
+//  AUDIT : LE BORDEREAU eBAY DANS L'APP (4 déc., chantier F3 `bordereau-ebay`, ext. 5.538 `etiquetteebay`)
 //         node scripts/audit-etiquette-ebay-app.cjs
 //  EXÉCUTE src/etiquetteEbay.js et src/lotSelection.js (rien n'est lu à la lettre) :
 //    E1  les deux sources par le SEUL n° de commande ; l'e-mail gagne, DANS LES DEUX ORDRES de lecture ;

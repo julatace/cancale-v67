@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  L'ÉTIQUETTE eBAY DANS COLIS (4 déc., chantier F3 `bordereau-ebay`, extension 5.528 `etiquetteebay`)
+//  L'ÉTIQUETTE eBAY DANS COLIS (4 déc., chantier F3 `bordereau-ebay`, extension 5.538 `etiquetteebay`)
 //
 //  §2.8 (11 oct., mot pour mot) : « pour ebay on est d'accord c'est l'acheteur qui paye le bordereau ». Son compte est
 //  en livraison GÉRÉE par eBay : l'acheteur paie le port à eBay, eBay fournit l'étiquette PRÉPAYÉE. VRM n'en achète

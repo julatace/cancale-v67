@@ -1,12 +1,12 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  BANC : LE BORDEREAU eBAY RÉCUPÉRÉ PAR L'EXTENSION, DANS COLIS (4 déc., chantier F3 `bordereau-ebay`, ext. 5.528)
+//  BANC : LE BORDEREAU eBAY RÉCUPÉRÉ PAR L'EXTENSION, DANS COLIS (4 déc., chantier F3 `bordereau-ebay`, ext. 5.538)
 //         node scripts/bancs/ebay-bordereau-extension.cjs   (après `npm run build` ; BANC_PORT, BANC_DIST, SHOTS)
 //  §2.8 : l'acheteur a payé le port à eBay, eBay fournit l'étiquette ; VRM la RÉCUPÈRE, ne l'achète jamais.
 //  Base INVENTÉE (design-passe) + trois commandes eBay inventées, à poster :
 //    A  12-34567-89001  étiquette rangée par l'EXTENSION (`ebay_label_…`)      ⇒ cochable, « Imprimer » lit CETTE ligne
 //    B  12-34567-89002  aucune étiquette                                       ⇒ grisée ; « Récupérer le bordereau »
 //    C  12-34567-89003  e-mail ET extension                                    ⇒ l'e-mail d'abord
-//  Le pont de l'extension est simulé dans la page (version 5.528.0, ou 5.521.0 « sans la capacité »).
+//  Le pont de l'extension est simulé dans la page (version 5.538.0, ou 5.521.0 « sans la capacité »).
 //  Il exige, à 390 tactile et 1512 :
 //    1. A et C cochables (l'étiquette de l'extension compte comme celle de l'e-mail), B grisée ;
 //    2. « Imprimer » sur A lit `ebay_label_12-34567-89001`, sur C `email_bordebay_12-34567-89003` ;
@@ -83,8 +83,8 @@ const visible = (pg, sel) => pg.evaluate((sel) => [...document.querySelectorAll(
   await new Promise((r) => srv.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] }).catch(() => chromium.launch({ args: ['--no-sandbox'] }));
   try {
-    for (const [W, version] of [[390, '5.528.0'], [1512, '5.528.0'], [1512, '5.521.0']]) {
-      const sansCap = version !== '5.528.0';
+    for (const [W, version] of [[390, '5.538.0'], [1512, '5.538.0'], [1512, '5.521.0']]) {
+      const sansCap = version !== '5.538.0';
       console.log(`\n── Colis · ${W} · extension ${version}`);
       const b = baseEbay();
       const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: true, b, url: '/?tab=ventes' });
@@ -126,7 +126,7 @@ const visible = (pg, sel) => pg.evaluate((sel) => [...document.querySelectorAll(
         dit(!aBouton, 'extension 5.521 (sans la capacité) : aucun « Récupérer le bordereau »');
         dit(lien && /ebay\.fr\/ship\/single\/12-34567-89002$/.test(lien), 'le lien vers la page d’expédition eBay reste', lien);
       } else {
-        dit(aBouton, 'B : « Récupérer le bordereau » est là (extension 5.528)');
+        dit(aBouton, 'B : « Récupérer le bordereau » est là (extension 5.538)');
         await pg.locator('[data-vn-geste="recuperer-ebay"]').first().click({ timeout: 6000 }).catch(() => {});
         await attendre(pg, () => (window.__cmds || []).some((c) => c.cmd === 'etiquetteEbay'), 8000);
         await pg.waitForTimeout(1500);

@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  L'ÉTIQUETTE eBAY DÉJÀ PAYÉE PAR L'ACHETEUR, RÉCUPÉRÉE SANS QUITTER VRM (ext. 5.528, 4 déc. — `etiquetteebay`)
+//  L'ÉTIQUETTE eBAY DÉJÀ PAYÉE PAR L'ACHETEUR, RÉCUPÉRÉE SANS QUITTER VRM (ext. 5.538, 4 déc. — `etiquetteebay`)
 //
 //  §2.8, mot pour mot : « pour ebay on est d'accord c'est l'acheteur qui paye le bordereau ». Son compte est en
 //  livraison GÉRÉE par eBay : l'acheteur a payé le port à eBay, eBay fournit l'étiquette prépayée. VRM n'achète

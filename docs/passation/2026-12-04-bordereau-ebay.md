@@ -1,4 +1,4 @@
-# 4 déc. 2026 · F3 `bordereau-ebay` — le bordereau eBay récupéré et imprimé dans Colis (extension 5.528)
+# 4 déc. 2026 · F3 `bordereau-ebay` — le bordereau eBay récupéré et imprimé dans Colis (extension 5.538)
 
 ## La demande
 « L'étiquette prépayée fournie par eBay (livraison gérée par eBay) récupérée et imprimable dans Colis comme les autres.
@@ -10,7 +10,7 @@ Jamais achetée par VRM. » (§2.8 : « pour ebay on est d'accord c'est l'achete
    chez eBay (`ebay_suivis`) ; désaccord commande / suivi ⇒ rien. Un lecteur de FORME silencieux (`ebay_email_formes`)
    note la forme des e-mails d'eBay (clés, types, tailles arrondies, mots fixes — jamais un contenu) : la vraie forme d'un
    e-mail d'étiquette n'a jamais été vue.
-2. **Extension 5.528 (`etiquetteebay`)** : `etiquetteEbayCommande` (background.js) + `ebay-etiquette.js` (page). Sur SON
+2. **Extension 5.538 (`etiquetteebay`)** : `etiquetteEbayCommande` (background.js) + `ebay-etiquette.js` (page). Sur SON
    toucher, la page d'expédition de CETTE commande (`/ship/single/{n°}`) est LUE, l'adresse du PDF EXISTANT prise, le PDF
    téléchargé (GET, « %PDF- » exigé), rangé `ebay_label_{n°}`. Garde d'achat EN DUR des deux côtés (adresse Logistics /
    checkout / paiement, mots « acheter / purchase / pay », prix sur un bouton, « montant à payer », champ de carte, cadre de
@@ -31,7 +31,7 @@ Jamais achetée par VRM. » (§2.8 : « pour ebay on est d'accord c'est l'achete
   dans les deux ordres, ligne du lot, bouton, geste).
 - `node scripts/audit-etiquette-ebay-ext.cjs --mutations` : le vrai background.js et ebay-etiquette.js exécutés,
   21 contrôles + 7 mutations rouges (garde d'adresse, garde de page, « deja », lecture ratée, plafond).
-- `node scripts/bancs/ebay-bordereau-extension.cjs` : 390 et 1512, sombre, extension 5.528 et 5.521 ; 11 rouges sur
+- `node scripts/bancs/ebay-bordereau-extension.cjs` : 390 et 1512, sombre, extension 5.538 et 5.521 ; 11 rouges sur
   `origin/main` (arbre `git archive`), vert sur la branche.
 
 ## Ce qui reste
@@ -42,5 +42,5 @@ Jamais achetée par VRM. » (§2.8 : « pour ebay on est d'accord c'est l'achete
   tournent avec tous les audits.
 
 ## Geste de Julien
-Installer l'extension 5.528.0, puis sur une vente eBay à poster : « Récupérer le bordereau », et la première fois toucher
+Installer l'extension 5.538.0, puis sur une vente eBay à poster : « Récupérer le bordereau », et la première fois toucher
 le lien du PDF de l'étiquette sur la page eBay qui s'ouvre.

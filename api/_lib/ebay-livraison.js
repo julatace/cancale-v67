@@ -275,7 +275,7 @@ export function fusionFormesEbay(d, forme, issue, maintenant = Date.now()) {
 }
 export const PREFIXE_ETIQUETTE_EBAY = 'email_bordebay_';
 export const idEtiquetteEbay = (orderId) => PREFIXE_ETIQUETTE_EBAY + String(orderId || '').replace(/[^0-9-]/g, '');
-// (4 déc., bordereau-ebay, ext. 5.528) L'étiquette DÉJÀ PAYÉE par l'acheteur, récupérée par l'extension sur SON clic
+// (4 déc., bordereau-ebay, ext. 5.538) L'étiquette DÉJÀ PAYÉE par l'acheteur, récupérée par l'extension sur SON clic
 // « Bordereau » depuis la page d'expédition de CETTE commande (`ebay_label_{n° de commande}`, écrite par l'extension
 // seulement). L'app lit les deux sources, l'e-mail d'abord ; l'impression est la même (« Imprimer N bordereaux »).
 export const PREFIXE_ETIQUETTE_EBAY_EXT = 'ebay_label_';

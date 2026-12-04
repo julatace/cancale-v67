@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  AUDIT : L'ÉTIQUETTE eBAY CÔTÉ EXTENSION (ext. 5.528 `etiquetteebay`, 4 déc., chantier F3 `bordereau-ebay`)
+//  AUDIT : L'ÉTIQUETTE eBAY CÔTÉ EXTENSION (ext. 5.538 `etiquetteebay`, 4 déc., chantier F3 `bordereau-ebay`)
 //         node scripts/audit-etiquette-ebay-ext.cjs [--mutations]
 //  §2.8 (« pour ebay on est d'accord c'est l'acheteur qui paye le bordereau ») : VRM RÉCUPÈRE une étiquette existante,
 //  il n'en ACHÈTE jamais. EXÉCUTE le vrai background.js (scripts/_fond-vm.cjs) et le vrai ebay-etiquette.js (dans un vm) :

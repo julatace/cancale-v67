@@ -55,7 +55,7 @@ nommément (un autre ajout reste refusé) :
   · 5.455.2 (27 nov., police du panneau) : `inter-vrm.woff2` (Inter, la police de l'app) et
     `LICENCE-Inter-OFL.txt` (sa licence) membres du paquet, chargés par `vrm-ui.js` (FontFace) — rien d'autre.
   · 5.459.0 (28 nov., Vestiaire · J'aime) : `vc-favoris-panneau.js`, À LA FIN du bloc Vestiaire (après vrm-depot-aussi.js).
-  · 5.528.0 (4 déc., bordereau-ebay) : `ebay-etiquette.js`, injecté À LA DEMANDE par background.js (étiquette eBay
+  · 5.538.0 (4 déc., bordereau-ebay) : `ebay-etiquette.js`, injecté À LA DEMANDE par background.js (étiquette eBay
     déjà payée) — aucun bloc de content_scripts.
   · 5.467.0 (30 nov., vc-accepter-offre) : `vrm-appris.js` (déjà membre) puis `vc-offre-ui.js` (accepter / refuser une
     offre par la page) dans le bloc Vestiaire, APRÈS vc-ecrire.js et AVANT vrm-depot-aussi.js — rien d'autre.

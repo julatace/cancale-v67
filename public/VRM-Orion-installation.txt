@@ -1,6 +1,6 @@
 VRM POUR ORION — IPHONE ET IPAD
 
-Version du moteur VRM : 5.528.0
+Version du moteur VRM : 5.538.0
 Paquet d’import WebExtension adapté à Orion, distinct du ZIP Chrome.
 Ni fiche de boutique ni application Safari signée par Apple.
 
