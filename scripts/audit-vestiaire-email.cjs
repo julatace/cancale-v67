@@ -106,7 +106,7 @@ ${bouton ? `<tr><td><a href="https://click.e.vestiairecollective.com/?qs=abc123"
 const FROM = '"Vestiaire Collective" <noreply_at_vestiairecollective_com_ab12cd34ef@privaterelay.appleid.com>';
 const SUJET = (pid = PID) => `Votre article vient d’être vendu (#${pid})`;
 let n = 0;
-const json = (o = {}) => ({ messageId: `<vc-${++n}@banc>`, from: FROM, to: ADR, subject: SUJET(o.pid), text: '', html: HTML(o), attachments: [], source: 'gmail-v2', sourceDate: o.sourceDate || '2026-11-14T13:20:00.000Z', ...(o.extra || {}) });
+const json = (o = {}) => ({ messageId: `<vc-${++n}@banc>`, from: FROM, to: ADR, subject: SUJET(o.pid), text: '', html: HTML(o), attachments: [], source: 'gmail-v2', authentification: 'mx.google.com; dkim=pass header.i=@privaterelay.appleid.com; dmarc=pass header.from=privaterelay.appleid.com', sourceDate: o.sourceDate || '2026-11-14T13:20:00.000Z', ...(o.extra || {}) });
 // Le même email en BRUT MIME : sujet RFC 2047, HTML en quoted-printable.
 const qp = (s) => Buffer.from(s, 'utf8').toString('binary').split('').map((c) => { const b = c.charCodeAt(0); return (b > 126 || c === '=') ? '=' + b.toString(16).toUpperCase().padStart(2, '0') : c; }).join('').replace(/(.{70})/g, '$1=\r\n');
 const mime = (o = {}) => {
