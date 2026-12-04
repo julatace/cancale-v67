@@ -173,6 +173,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>Vinted (im
     const vus = gestes.filter((x) => code.replace(/a\.click\(\)/g, '').includes(x));
     dit(!vus.length, 'dans le code : aucun appel réseau ni geste (le seul clic est celui du lien d’export, dans sa fenêtre)', vus.join(', '));
 
+    dit(!/Function\.prototype\.toString|defineProperty\(\s*f\b|['"]toString['"]|['"]name['"]\s*,\s*['"]length['"]/.test(code), 'aucun maquillage des enveloppes (ni nom, ni longueur, ni texte natif recopiés) — règle de Julien');
     console.log('\n── F. la fenêtre et l’aide');
     await pop.reload(); await pop.waitForTimeout(500);
     const nV = Number(await pop.getAttribute('li[data-site="vinted"]', 'data-chemins')), npV = Number(await pop.getAttribute('li[data-site="vinted"]', 'data-pages'));

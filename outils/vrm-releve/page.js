@@ -108,18 +108,11 @@
       if (!minut) minut = setTimeout(vider, 2000);
     } catch (_) {}
   };
-  const commeAvant = (f, avant) => {
-    try {
-      for (const k of ['name', 'length']) Object.defineProperty(f, k, { value: avant[k], configurable: true });
-      const texte = Function.prototype.toString.call(avant);
-      Object.defineProperty(f, 'toString', { value: function toString() { return texte; }, configurable: true, writable: true });
-    } catch (_) {}
-    return f;
-  };
   // ── fetch : chaîné sur ce qui était là ──
   const fetchAvant = window.fetch;
   if (typeof fetchAvant === 'function') {
-    window.fetch = commeAvant(function (input, init) {
+    // Assignée telle quelle : aucun maquillage (nom, longueur, texte) face aux scripts du site (règle de Julien).
+    window.fetch = function (input, init) {
       let url = '', methode = 'GET';
       try {
         url = typeof input === 'string' ? input : (typeof URL !== 'undefined' && input instanceof URL) ? input.href : (input && input.url) || '';
@@ -136,17 +129,17 @@
         }, () => {});
       } catch (_) {}
       return p;
-    }, fetchAvant);
+    };
   }
   // ── XMLHttpRequest : l'adresse notée à `open`, la réponse lue à `loadend` (un écouteur de plus, rien de remplacé) ──
   const X = window.XMLHttpRequest;
   if (X && X.prototype) {
     const openAvant = X.prototype.open, sendAvant = X.prototype.send;
-    X.prototype.open = commeAvant(function (methode, url) {
+    X.prototype.open = function (methode, url) {
       try { this.__vrmReleve = { methode: String(methode || 'GET'), url: typeof url === 'string' ? url : String(url || '') }; } catch (_) {}
       return openAvant.apply(this, arguments);
-    }, openAvant);
-    X.prototype.send = commeAvant(function () {
+    };
+    X.prototype.send = function () {
       try {
         const x = this;
         x.addEventListener('loadend', function () {
@@ -161,7 +154,7 @@
         });
       } catch (_) {}
       return sendAvant.apply(this, arguments);
-    }, sendAvant);
+    };
   }
   try { window.addEventListener('pagehide', () => { if (tampon.size) vider(); }); } catch (_) {}
 })();
