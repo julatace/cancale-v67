@@ -9,12 +9,19 @@
 // Un toucher ouvre l'écran de l'élément (sinon la referme) ; balayer vers le haut ou de côté la renvoie ; Échap aussi.
 // Souris dessus, doigt posé, focus clavier, onglet caché : le temps s'arrête. Mouvement réduit : un fondu, rien d'autre.
 // La zone `aria-live` reste montée même vide (une zone créée avec son texte n'est pas annoncée par VoiceOver).
+// (3 déc., animations-voyage — Julien : « je veux que ça soit modifié avec le visuel du pop-up ») L'île porte aussi un
+// TRAVAIL qui change d'état sur place : `enPlace` (la même clé rafraîchie se remodèle sans repasser par la capsule, ressort
+// vif ≤ 0,4 s), `compact` (la petite pilule : rond 28, une ligne), `progres` (un fil fin : vrai = en cours, 0..1 = la part
+// faite), `photos: [a, b]` + `fusion` (deux photos côte à côte qui glissent l'une dans l'autre), `t2` (une 2e ligne grise :
+// la raison), `garder` (pas de minuterie : elle reste jusqu'à ce qu'on la touche ou la balaie), `fermer` (posé par
+// `fermerIle` : elle se referme comme d'habitude), `actionDroite` (UNE pilule à droite de la ligne : l'île reste basse). Voir src/natif/voyage.js et src/natif/relier-anim.js.
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Glyphe } from './icones.jsx';
 import { abonnerIle, retirerIle, noterMontree, poserRessortIle } from './ile.js';
+const RE_PHOTO_DUO = /^(https:\/\/[^\s"'<>]{8,600}|\/exemple\/[a-z0-9-]{3,80}\.webp|data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]{20,})$/i;
 import './ile.css';
 
 const CAPSULE_MS = 60;     // la capsule posée avant de s'ouvrir (le temps d'une image)
@@ -43,6 +50,36 @@ function Rond({ e }) {
   );
 }
 
+// Deux photos côte à côte (deux articles qu'on relie) ; `fusion` : elles glissent l'une dans l'autre (une seule reste).
+function Duo({ e }) {
+  const p = Array.isArray(e.photos) ? e.photos.slice(0, 2) : [];
+  const a = React.useMemo(() => ({ photo: RE_PHOTO_DUO.test(String(p[0] || '')) ? p[0] : '', icone: e.icone || 'link' }), [p[0], e.icone]); // eslint-disable-line react-hooks/exhaustive-deps
+  const b = React.useMemo(() => ({ photo: RE_PHOTO_DUO.test(String(p[1] || '')) ? p[1] : '', icone: e.icone || 'link' }), [p[1], e.icone]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <span className="n-ile-duo" data-n-ile-fusion={e.fusion ? '1' : '0'} aria-hidden="true">
+      <span className="n-ile-duo-a"><Rond e={a}/></span>
+      <span className="n-ile-duo-b"><Rond e={b}/></span>
+    </span>
+  );
+}
+
+// (3 déc., animations-voyage) Jamais sur un bouton dont on a besoin : la croix d'une feuille (ou un bouton du haut) posée dans
+// la bande de l'île limite sa largeur — l'île reste centrée et s'arrête 8 px avant lui (son texte passe à la ligne).
+const HAUT_BOUTONS = '.n-feuille-croix, [role="dialog"] button, [data-n-poussee] button';
+function libre(el, haut) {
+  try {
+    const z = el.closest('.n-ile-zone'); const q = z.getBoundingClientRect(); const cx = (q.left + q.right) / 2, bas = q.top + haut + 4;   // seulement ce que l'île couvrirait vraiment
+    let demi = Infinity;
+    for (const b of document.querySelectorAll(HAUT_BOUTONS)) {
+      if (b.closest('.n-ile-zone')) continue;
+      const r = b.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || r.top > bas || r.bottom < q.top) continue;
+      const d = r.left >= cx ? r.left - cx : r.right <= cx ? cx - r.right : 0;
+      if (d > 0) demi = Math.min(demi, d - 8);
+    }
+    return demi === Infinity ? 380 : Math.max(200, Math.floor(demi * 2));
+  } catch (_) { return 380; }
+}
+
 export function Ile() {
   useLangue();
   const [file, setFile] = React.useState([]);
@@ -54,6 +91,8 @@ export function Ile() {
   const tenue = React.useRef({ souris: false, doigt: false, focus: false, cache: false });
   const minuteur = React.useRef({ t: 0, reste: 0, depuis: 0 });
   const geste = React.useRef(null), sansClic = React.useRef(false);
+  const fermeT = React.useRef([]);                         // les minuteries de fermeture (annulées si l'île est rafraîchie)
+  const vuRafr = React.useRef({ id: 0, r: 0 });
   React.useEffect(() => { poserRessortIle(); return abonnerIle(setFile); }, []);
 
   // Une île qui attend une feuille : on regarde toutes les 600 ms si la voie est libre.
@@ -72,13 +111,14 @@ export function Ile() {
   const partir = React.useCallback((raison, vite) => {
     const cur = ref.current.e; if (!cur) return;
     clearTimeout(minuteur.current.t); minuteur.current.t = 0;
-    const fin = () => { setPhase('parti'); setTimeout(() => { setPhase(''); setDims(null); setTire(null); retirerIle(cur.id, raison); }, PARTI_MS); };
+    const fin = () => { setPhase('parti'); fermeT.current.push(setTimeout(() => { setPhase(''); setDims(null); setTire(null); retirerIle(cur.id, raison); }, PARTI_MS)); };
     if (vite || reduit()) { fin(); return; }
-    setPhase('ferme'); setTimeout(fin, FERME_MS);
+    setPhase('ferme'); fermeT.current.push(setTimeout(fin, FERME_MS));
   }, []);
   const lancer = React.useCallback(() => {
     const m = minuteur.current; if (m.t || !(m.reste > 0)) return;
     const r = tenue.current; if (r.souris || r.doigt || r.focus || r.cache) return;
+    if (ref.current.e && ref.current.e.garder) return;   // elle reste jusqu'à ce qu'on la touche, la balaie ou la ferme
     m.depuis = Date.now(); m.t = setTimeout(() => { m.t = 0; partir('seule'); }, m.reste);
   }, [partir]);
   const arreter = React.useCallback(() => { const m = minuteur.current; if (!m.t) return; clearTimeout(m.t); m.t = 0; m.reste -= Date.now() - m.depuis; }, []);
@@ -88,16 +128,24 @@ export function Ile() {
   React.useLayoutEffect(() => {
     if (!e) return undefined;
     noterMontree(e.id);
+    // La même île rafraîchie, `enPlace` : elle se remodèle à sa nouvelle taille sans repasser par la capsule.
+    const rafr = vuRafr.current.id === e.id && (e.rafraichie || 0) !== vuRafr.current.r;
+    vuRafr.current = { id: e.id, r: e.rafraichie || 0 };
+    if (rafr) { fermeT.current.forEach(clearTimeout); fermeT.current = []; }
     const el = contenu.current;
     let l = 0, h = 0;
     if (el) {
       el.style.width = 'max-content';
-      const max = Math.min(380, Math.max(200, (window.innerWidth || 390) - 24));
-      l = Math.round(Math.min(max, Math.max(232, el.offsetWidth + 1)));
+      const max0 = Math.min(380, Math.max(200, (window.innerWidth || 390) - 24));
+      el.style.width = Math.round(Math.min(max0, Math.max(e.compact ? 168 : 232, el.offsetWidth + 1))) + 'px';
+      const h0 = el.offsetHeight; el.style.width = 'max-content';
+      const max = Math.min(max0, libre(el, h0));
+      l = Math.round(Math.min(max, Math.max(e.compact ? 168 : 232, el.offsetWidth + 1)));
       el.style.width = l + 'px';
       h = Math.round(el.offsetHeight);
     }
     setDims({ l, h });
+    if (rafr && e.enPlace) { clearTimeout(minuteur.current.t); minuteur.current = { t: 0, reste: Math.max(1500, Number(e.duree) || 2800), depuis: 0 }; setPhase('ouvert'); return undefined; }
     minuteur.current = { t: 0, reste: Math.max(1500, Number(e.duree) || 2800), depuis: 0 };
     if (reduit()) { setPhase('ouvert'); return undefined; }
     setPhase('capsule');
@@ -105,10 +153,12 @@ export function Ile() {
     const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => setTimeout(() => setPhase((p) => (p === 'capsule' ? 'ouvert' : p)), CAPSULE_MS)); });
     return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); };
   }, [id, e && e.rafraichie]); // eslint-disable-line react-hooks/exhaustive-deps
-  React.useEffect(() => { if (phase === 'ouvert') lancer(); }, [phase, id, lancer]);
+  React.useEffect(() => { if (phase === 'ouvert') lancer(); }, [phase, id, lancer, e && e.rafraichie]);
+  // `fermerIle(id)` : son écran la referme (rien d'affirmé), comme une fin de minuterie.
+  React.useEffect(() => { if (e && e.fermer && (phase === 'ouvert' || phase === 'capsule')) partir('fermee'); }, [e && e.fermer, phase]); // eslint-disable-line react-hooks/exhaustive-deps
   // La même île rafraîchie (un lot qui grandit) : son temps repart.
   React.useEffect(() => { if (e && e.rafraichie && phase === 'ouvert') { arreter(); minuteur.current.reste = Math.max(1500, Number(e.duree) || 2800); lancer(); } }, [e && e.rafraichie]); // eslint-disable-line react-hooks/exhaustive-deps
-  React.useEffect(() => () => clearTimeout(minuteur.current.t), []);
+  React.useEffect(() => () => { clearTimeout(minuteur.current.t); fermeT.current.forEach(clearTimeout); }, []);
   // Retirée de la file par son écran pendant qu'elle est là : on repart à zéro pour la suivante.
   React.useEffect(() => { if (!e) { clearTimeout(minuteur.current.t); minuteur.current.t = 0; setPhase(''); setDims(null); setTire(null); } }, [e]);
   React.useEffect(() => {
@@ -151,12 +201,15 @@ export function Ile() {
   const ouvert = phase === 'ouvert';
   const style = dims ? { '--n-ile-l': dims.l + 'px', '--n-ile-h': dims.h + 'px', '--n-ile-r': (dims.h <= 80 ? dims.h / 2 : 30) + 'px' } : {};
   if (tire) { style.transform = `translate3d(${tire.x}px, ${Math.min(tire.y, 24)}px, 0)`; style.opacity = Math.max(0.3, 1 - Math.abs(tire.x) / 300 + Math.min(0, tire.y) / 120); style.transition = 'none'; }
+  // Une feuille ouverte (à l'ordinateur, centrée sur l'écran) : l'île se centre sur l'écran, au-dessus d'elle.
+  const surFeuille = !!e && couvert();
   const actions = e && Array.isArray(e.actions) ? e.actions.filter((a) => a && a.libelle && typeof a.faire === 'function') : [];
   const attrs = e && e.attrs && typeof e.attrs === 'object' ? Object.fromEntries(Object.entries(e.attrs).filter(([k]) => /^data-[a-z0-9-]+$/.test(k)).map(([k, v]) => [k, String(v)])) : {};
   const zone = (
-    <div className="n-ile-zone" role="status" aria-live="polite" aria-atomic="true" aria-label={tr('pop.region')} data-n-ile-n={String(file.length)}>
+    <div className="n-ile-zone" role="status" aria-live="polite" aria-atomic="true" aria-label={tr('pop.region')} data-n-ile-n={String(file.length)} data-n-ile-feuille={surFeuille ? '1' : undefined}>
       {e ? (
         <div key={e.id} className="n-ile" style={style} data-n-ile={e.sorte || 'info'} data-n-ile-phase={phase || 'capsule'} data-n-ile-cle={e.cle}
+          data-n-ile-compact={e.compact ? '1' : undefined} data-n-ile-enplace={e.enPlace ? '1' : undefined} data-n-ile-adroite={e.actionDroite && actions.length === 1 ? '1' : undefined}
           data-n-ile-ouvrir={e.ouvrir ? '1' : '0'} data-n-ile-glisse={tire ? '1' : undefined} {...attrs}
           onPointerEnter={(x) => { if (x.pointerType === 'mouse') tenir('souris', true); }} onPointerLeave={(x) => { if (x.pointerType === 'mouse') tenir('souris', false); }}
           onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}
@@ -164,11 +217,12 @@ export function Ile() {
           onBlur={(x) => { if (!x.currentTarget.contains(x.relatedTarget)) tenir('focus', false); }}>
           <div ref={contenu} className="n-ile-contenu" aria-hidden={ouvert ? undefined : 'true'}>
             <button type="button" className="n-ile-toucher" onClick={toucher} tabIndex={ouvert ? 0 : -1}
-              aria-label={[e.t0, e.t1, e.droite].filter(Boolean).join(' · ') + (e.ouvrir ? ' — ' + tr('pop.voir') : ' — ' + tr('pop.fermer'))}>
-              <Rond e={e}/>
+              aria-label={[e.t0, e.t1, e.t2, e.droite].filter(Boolean).join(' · ') + (e.ouvrir ? ' — ' + tr('pop.voir') : ' — ' + tr('pop.fermer'))}>
+              {Array.isArray(e.photos) ? <Duo e={e}/> : <Rond e={e}/>}
               <span className="n-ile-col">
                 {e.t0 ? <span className="n-ile-t0">{e.t0}</span> : null}
                 <span className="n-ile-t1">{e.t1}</span>
+                {e.t2 ? <span className="n-ile-t2">{String(e.t2)}</span> : null}
               </span>
               {e.droite ? <span className="n-ile-droite" data-ton={e.vert ? 'vert' : undefined} data-n-ile-montant="">{e.droite}</span> : null}
             </button>
@@ -180,6 +234,11 @@ export function Ile() {
                     {a.icone ? <Glyphe nom={a.icone} taille={15}/> : null}<span>{a.libelle}</span>
                   </button>
                 ))}
+              </span>
+            ) : null}
+            {e.progres != null && e.progres !== false ? (
+              <span className="n-ile-progres" data-n-ile-progres={typeof e.progres === 'number' ? 'part' : 'cours'} aria-hidden="true">
+                <span className="n-ile-progres-i" style={typeof e.progres === 'number' ? { transform: `scaleX(${Math.max(0.04, Math.min(1, e.progres)).toFixed(3)})` } : undefined}/>
               </span>
             ) : null}
           </div>
