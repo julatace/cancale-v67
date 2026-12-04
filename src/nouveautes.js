@@ -33,6 +33,9 @@ export const NOUVEAUTES = Object.freeze([
   // (4 déc., ext. 5.539) Republier sur Leboncoin depuis le panneau (copie gardée avant la suppression, même N°, sans booster) ;
   // « Supprimer de Vestiaire » d'un toucher, appris de SA suppression à la main (éteint tant que pas appris).
   { id: 'repub-lbc-suppr-vc', date: '2026-12-04', titre: 'Republier sur Leboncoin, supprimer sur Vestiaire', phrase: 'Même N°, copie gardée avant ; Vestiaire apprend de ton geste.', tab: 'leboncoin', pour: 'tous', mode: 'tous' },
+  // (4 déc., C1 capture-fiable, ext. 5.533) l'extension rejoue la requête EXACTE de sa page « Mes commandes » (jamais
+  // devinée) : ventes et achats relus de nouveau ; sans elle, la ligne dit d'ouvrir « Mes commandes » sur Vinted.
+  { id: 'commandes-relues', date: '2026-12-04', titre: 'Ventes et achats relus de nouveau', phrase: 'Ouvre « Mes commandes » sur Vinted une fois : VRM reprend seul.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (4 déc., lot correctifs-registres-ext, ext. 5.530) docs/passation/2026-12-04-registres-ext.md : réactivation Leboncoin ratée
   // gardée et réessayée, baisse par règle jamais avant son délai ni règle éteinte, 50 republications par jour (pas 25).
   { id: 'registres-ext-5530', date: '2026-12-04', titre: 'Baisses et retraits automatiques plus sûrs', phrase: 'Jamais avant ton délai ; règle éteinte, rien ne part.', tab: 'annonces', pour: 'tous', mode: 'tous' },
