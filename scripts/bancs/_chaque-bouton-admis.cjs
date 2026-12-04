@@ -82,17 +82,17 @@ module.exports = [
   "raison": "(4 déc., audit-site-2) « Une question ? » → « Écrire à VRM » remplace la feuille par celle du message (src/App.jsx, `ouvert.ecrire` : EcrireSupportFeuille) ; refermée, on revient à l'écran, comme « Signaler un problème » de l'aide d'écran."
  },
  {
-  "cle": "› Nouveau \\|\\|.*n-lu-seul nv-ile-fermer",
+  "cle": "› Nouveau \\|\\|.*n-lu-seul.nv-ile-fermer",
   "defaut": "petit",
   "raison": "(4 déc., audit-site-2) Le « Fermer » de l'île du « + » est réservé aux lecteurs d'écran (`n-lu-seul`, 1 px, sous le titre) : au doigt, l'île se ferme par le « × » de la barre, le voile, Échap ou le geste retour (banc studio-coque I4)."
  },
  {
-  "cle": "› Nouveau \\|\\|.*n-lu-seul nv-ile-fermer",
+  "cle": "› Nouveau \\|\\|.*n-lu-seul.nv-ile-fermer",
   "defaut": "recouvert",
   "raison": "(4 déc., audit-site-2) Le « Fermer » de l'île du « + » est réservé aux lecteurs d'écran (`n-lu-seul`, 1 px, sous le titre) : au doigt, l'île se ferme par le « × » de la barre, le voile, Échap ou le geste retour (banc studio-coque I4)."
  },
  {
-  "cle": "› Nouveau \\|\\|.*n-lu-seul nv-ile-fermer",
+  "cle": "› Nouveau \\|\\|.*n-lu-seul.nv-ile-fermer",
   "defaut": "aucun-effet",
   "raison": "(4 déc., audit-site-2) Le « Fermer » de l'île du « + » est réservé aux lecteurs d'écran (`n-lu-seul`, 1 px, sous le titre) : au doigt, l'île se ferme par le « × » de la barre, le voile, Échap ou le geste retour (banc studio-coque I4)."
  },
