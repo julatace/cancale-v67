@@ -227,7 +227,7 @@ html :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="achats"], .vrm-ma
   html:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] label.vrm-ui-outils-champ { border-radius: 999px !important; background: var(--pr-surface) !important; box-shadow: var(--pr-filet) !important; padding-left: 16px !important; }
   @media (max-width: 1023.98px) {
     html:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] .vrm-inbox-column { padding-left: 16px !important; padding-right: 16px !important; box-sizing: border-box !important; }
-    html:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] .vrm-inbox-column > .vrm-ms-msg-outils { padding-left: 0 !important; padding-right: 0 !important; }
+    html:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] .vrm-inbox-column > .vrm-ms-tete-liste > .vrm-ms-msg-outils, html:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] .vrm-inbox-column > .vrm-ms-msg-outils { padding-left: 0 !important; padding-right: 0 !important; }
     html:root:root:root:root:root:root:root body .vrm-main[data-ecran="achats"] .vrm-achats > :is(.vrm-achats-serie, .vrm-achats-apres-liste, .vrm-achats-sources, .vrm-pour-acheter-bloc, .vrm-achats-recus-bas) { margin-left: 16px !important; margin-right: 16px !important; width: auto !important; max-width: none !important; box-sizing: border-box !important; }
   }
 }

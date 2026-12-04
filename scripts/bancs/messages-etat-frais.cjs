@@ -9,7 +9,8 @@
 //      confirmé » ;
 //    · C3 (témoin) : offre acceptée, rien après ⇒ « Prix accepté » reste dit (sinon le banc ne prouverait rien).
 //  À 390 (tactile) et 1512, clair et sombre. Rouge sur origin/main (`BANC_DIST=`). BANC_CAPTURE=/dossier. BANC_PORT=4866.
-//  + le haut de Messages : rangée des sites entière, aucune barre vide au-dessus du titre (`BANC_MUTANT=barre|coupe` ⇒ rouge).
+//  + le haut de Messages : rangée des sites entière, aucune barre vide au-dessus du titre (`BANC_MUTANT=barre|coupe|defile` ⇒ rouge) ;
+//  + ordinateur 1440×900 : la page ne défile pas, le volet liste défilé de 40 px garde la rangée des sites entière.
 //  La règle : src/suiviMessagerieVinted.js ; ses cas purs : scripts/tests/messages-etat-frais.test.mjs.
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -40,11 +41,16 @@ function semer() {
   const t = Date.now(), iso = (ms) => new Date(ms).toISOString(), ts = (min) => Math.round((t - min * 60000) / 1000);
   const app = M.st.tables.app_data = (M.st.tables.app_data || []).filter((r) => !/^(presence_|cmd_dist_|harvest_|ext_appareil_|lbc_)/.test(r.id));
   M.st.tables.vinted_accounts = [{ vinted_user_id: A, login: 'boutique_a', domain: 'www.vinted.fr', owner: U.id }];
+  // La configuration de départ déjà faite (sinon « Tu vends quoi ? » couvre l'écran au premier passage).
+  { const at = iso(t - 30 * 864e5); const fait = { vrm_bienvenue_vue: { at }, vrm_visite_vue: { at }, vrm_je_vends: { choix: 'sneakers', at }, vrm_configuration: { etat: 'fait', at, statut: null, version: 1 } };
+    const mr = app.find((r) => r.id === 'main'); if (mr) Object.assign(mr.data = mr.data || {}, fait); else app.push({ id: 'main', owner: U.id, updated_at: iso(t), data: fait }); }
   const J = 24 * 60;
-  app.push({ id: `harvest_${A}_inbox`, owner: U.id, updated_at: iso(t), data: { uid: A, type: 'inbox', domain: 'www.vinted.fr', nItems: 3, capturedAt: iso(t - 60000), payload: { conversations: [
+  app.push({ id: `harvest_${A}_inbox`, owner: U.id, updated_at: iso(t), data: { uid: A, type: 'inbox', domain: 'www.vinted.fr', nItems: 43, capturedAt: iso(t - 60000), payload: { conversations: [
     { id: Number(C1), unread: false, updated_at: iso(t - J * 60000), description: 'Ton colis est arrivé !', opposite_user: { id: 5001, login: 'acheteuse_lea' }, item_photos: [] },
     { id: Number(C2), unread: false, updated_at: iso(t - 50 * 60000), description: 'Merci !', opposite_user: { id: 5002, login: 'marc_92' }, item_photos: [] },
     { id: Number(C3), unread: false, updated_at: iso(t - 2 * J * 60000), description: 'Offre acceptée', opposite_user: { id: 5003, login: 'zoe.k' }, item_photos: [] },
+    // (4 déc.) Beaucoup de conversations : le volet liste DÉFILE (capture de Julien, 318 non lues).
+    ...Array.from({ length: 40 }, (_, i) => ({ id: 7400000 + i, unread: i % 3 === 0, updated_at: iso(t - (3 * J + i * 60) * 60000), description: 'Toujours disponible ?', opposite_user: { id: 6000 + i, login: 'acheteur_' + (i + 1) }, item_photos: [] })),
   ], pagination: {} } } });
   const fil = (conv, opp, messages, tx, item) => app.push({ id: `harvest_${A}_conv_${conv}`, owner: U.id, updated_at: iso(t), data: { uid: A, type: 'conv', capturedAt: iso(t - 60000),
     payload: { conversation: { id: Number(conv), allow_reply: true, opposite_user: opp, transaction: tx ? { id: Number(tx), item_id: item, current_user_side: 'seller' } : null, messages } } } });
@@ -162,6 +168,27 @@ const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.
       });
       dit(haut.puces.length >= 2 && haut.rognees.length === 0, `${nom} : la rangée des sites est entière (${haut.puces.join(', ')})`, JSON.stringify(haut));
       dit(haut.titre && haut.vides.length === 0, `${nom} : aucune barre vide au-dessus du titre « Messages »`, JSON.stringify(haut.vides));
+      // (4 déc., capture de Julien : Safari ≈1440 × 900, sombre, beaucoup de conversations, volet liste défilé) — ordinateur seulement.
+      if (!mobile) {
+        await pg.setViewportSize({ width: 1440, height: 900 }); await attendre(900);
+        if (process.env.BANC_MUTANT === 'defile') await pg.evaluate(() => { const c = document.querySelector('.vrm-ms-colonne'); if (c) c.classList.remove('vrm-ms-colonne'); });
+        const page = await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return m ? { sh: m.scrollHeight, ch: m.clientHeight } : null; });
+        dit(page && page.sh <= page.ch + 2, `${nom} 1440×900 : la page Messages tient dans l'écran (rien ne glisse sous la barre du haut)`, JSON.stringify(page));
+        const apres = await pg.evaluate(() => {
+          const vol = document.querySelector('.vrm-message-workspace .vrm-inbox-column'); if (!vol) return null;
+          // Ce qui défile VRAIMENT dans le volet (le volet lui-même avant le 4 déc., sa liste depuis).
+          const col = [vol, ...vol.querySelectorAll('*')].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 4) || vol;
+          col.scrollTop = 200;
+          return new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => {
+            const cb = vol.getBoundingClientRect(); const defile = col.scrollTop;
+            const puces = [...document.querySelectorAll('[data-fp="messages"] [data-fp-site]')].map((pu) => { const r = pu.getBoundingClientRect(); return { site: pu.getAttribute('data-fp-site'), haut: Math.round(r.top - cb.top), bas: Math.round(cb.bottom - r.bottom) }; });
+            ok({ defile, puces, coupees: puces.filter((x) => x.haut < 0 || x.bas < 0).map((x) => x.site) });
+          })));
+        });
+        dit(apres && apres.defile >= 30 && apres.puces.length >= 2 && apres.coupees.length === 0, `${nom} 1440×900 : volet liste défilé (200 px) ⇒ la rangée des sites reste entière en haut du volet`, JSON.stringify(apres));
+        await photo(pg, `defile-${nom}`);
+        await pg.evaluate(() => { const v = document.querySelector('.vrm-message-workspace .vrm-inbox-column'); if (v) for (const e of [v, ...v.querySelectorAll('*')]) if (e.scrollTop) e.scrollTop = 0; });
+      }
       // C1 : acceptée, puis le colis au point relais.
       let lu = await ouvrirFil(pg, C1); await attendre(1800);
       let e = await lireEtat(pg);
