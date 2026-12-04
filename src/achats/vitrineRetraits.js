@@ -6,6 +6,8 @@
 // propriétaire (§5 « Les chiffres »). Rien n'est écrit en base : une mémoire de la page, vidée au changement de compte.
 // `etat` : undefined (pas encore publié — lecture) · { points, aides, Photo, Logo, at }.
 
+import { designV2Actif } from '../designV2/reglage.js';
+
 const ecouteurs = new Set();
 let etat;
 
@@ -25,7 +27,9 @@ export function abonnerRetraitsVitrine(f) { ecouteurs.add(f); return () => ecout
 // La vitrine est l'écran d'Achats par défaut ; « Tableau détaillé » (son lien en bas) ramène le tableau d'avant, rien n'est
 // retiré. Un choix de CET appareil (une préférence d'affichage, pas une donnée).
 export const CLE_VUE_ACHATS = 'vrm_achats_vue';
-export const vueAchatsVitrine = () => { try { return localStorage.getItem(CLE_VUE_ACHATS) !== 'tableau'; } catch (_) { return true; } };
+// ⚠️ Seulement dans le design natif (le seul de l'app) : sous l'échafaudage de bancs `vrm_banc_dom_ancien` (src/designV2/reglage.js),
+// les bancs qui jugent des règles métier sur le DOM d'avant gardent le tableau et la section « À retirer » d'avant.
+export const vueAchatsVitrine = () => { if (!designV2Actif()) return false; try { return localStorage.getItem(CLE_VUE_ACHATS) !== 'tableau'; } catch (_) { return true; } };
 export function poserVueAchats(v) {
   try { if (v === 'tableau') localStorage.setItem(CLE_VUE_ACHATS, 'tableau'); else localStorage.removeItem(CLE_VUE_ACHATS); } catch (_) {}
   try { window.dispatchEvent(new Event('vrm:achats-vue')); } catch (_) {}
