@@ -41,6 +41,12 @@ export const NOUVEAUTES = Object.freeze([
   // (4 déc., chasse chiffres R2) docs/lancement/bugs-chiffres.md : URSSAF « au moins » si un site n'est pas lu, « Finalisé » au
   // jour de la vente, couverture du bénéfice par site, « vendu ailleurs » jamais compté deux fois. Rien d'autre ne change.
   { id: 'chiffres-justes-r2', date: '2026-12-04', titre: 'Chiffres d’argent encore plus justes', phrase: 'URSSAF, bénéfice et ventes ailleurs : jamais comptés deux fois.', tab: 'argent', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot parite-app) « Tout sur le N° » (la loupe) montre aussi les ventes Vestiaire et les annonces Leboncoin et
+  // Vestiaire de CE N°, par identité (src/rechercheNumero.js) ; « pas lu » dit, jamais « jamais servi ».
+  { id: 'loupe-tous-sites', date: '2026-12-04', titre: 'La loupe montre aussi Leboncoin et Vestiaire', phrase: 'Ventes Vestiaire et annonces des deux sites, par leur N°.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot parite-app) Leboncoin et Vestiaire comme Vinted : temps pour vendre, taux, « ce qui part vite » dans
+  // Stats ; réponses rapides et « Traduire » dans leurs messages ; douchette Vestiaire par identité ; vues de la fiche dites.
+  { id: 'parite-leboncoin-vestiaire', date: '2026-12-04', titre: 'Leboncoin et Vestiaire comme Vinted', phrase: 'Temps pour vendre, réponses rapides, douchette et vues sur ces sites.', tab: 'dashboard', pour: 'tous', mode: 'tous' },
   // (4 déc., R6 correctifs-emails) docs/passation/2026-12-04-correctifs-emails.md : boîte collective authentifiée, bordereau
   // illisible gardé entier « à vérifier », un message n'est plus pris pour une vente, compte Vinted par adresse entière.
   { id: 'emails-surs', date: '2026-12-04', titre: 'E-mails : les faux expéditeurs mis de côté', phrase: 'Un bordereau illisible est gardé entier, à vérifier.', tab: 'emails', pour: 'tous', mode: 'tous' },
