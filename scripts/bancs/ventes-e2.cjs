@@ -39,6 +39,7 @@ process.env.BANC_PORT = process.env.BANC_PORT || '9160';
 // `vrm_banc_dom_ancien`, _garde-reseau.cjs). Ventes est l'écran natif : À envoyer · En route · Terminées.
 process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 const path = require('path'), fs = require('fs');
+const { toucherQuestion } = require('./_argent-question.cjs');   // (4 déc.) Argent : un onglet = une question
 const NV = require('./nouveau-vendeur.cjs');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 // (11 nov., webkit-fiable) `NAVIGATEUR=webkit` : le même banc sous le moteur de Safari (_navigateur.cjs).
@@ -321,6 +322,8 @@ async function tournee(nav, { W, theme, scenario }) {
     }
     // V1 — Argent · « À venir » d'un seul compte : une carte par ÉTAPE, aucune ligne par compte.
     await allerOnglet(o.pg, 'argent');
+    await o.pg.waitForSelector('[data-v2-argent-mois]', { timeout: 25000 }).catch(() => {});
+    await toucherQuestion(o.pg, 'attends');   // (4 déc., F9) l'argent à venir vit sous l'onglet « À venir »
     await o.pg.waitForSelector('[data-agv-avenir]', { timeout: 25000 }).catch(() => {});
     await o.pg.waitForTimeout(800);
     const av = await o.pg.evaluate(() => ({ cartes: document.querySelectorAll('[data-agv-avenir] [data-agv-etape]').length, parCompte: [...document.querySelectorAll('[data-a-venir-compte]')].filter((e) => e.getClientRects().length).length, ici: !!document.querySelector('[data-agv-avenir]') }));
