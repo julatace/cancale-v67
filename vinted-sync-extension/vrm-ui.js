@@ -2537,7 +2537,7 @@
     'n-inverse': '#000000', 'n-sur-inverse': '#FFFFFF', 'n-doublon': '#BF2A21',
     'n-accent': '#000000', 'n-plein': '#000000', 'n-sur-plein': '#FFFFFF', 'n-teinte': 'rgb(0 0 0 / .08)', 'n-neutre': '#EDEDED', 'n-filet': '#E2E2E2',
     'n-vert': '#000000', 'n-vert-fond': '#EDEDED', 'n-vert-bord': '#D6D6D6', 'n-teal': '#4A4A4A', 'n-teal-fond': '#F0F0F0', 'n-teal-bord': '#E2E2E2', 'n-perle-1': '#2A2D31', 'n-perle-2': '#000000', 'n-sur-perle': '#FFFFFF', 'n-laterale': '#F3F3F3' };
-  const APP_SOMBRE = { 'n-fond': '#141619', 'n-carte': '#000000', 'n-carte-2': '#16181B', 'n-bord': '#26292E', 'n-trait': '#1C1E22',
+  const APP_SOMBRE = { 'n-fond': '#000000', 'n-carte': '#0E0E10', 'n-carte-2': '#16181B', 'n-bord': '#26292E', 'n-trait': '#1C1E22',
     'n-encre': '#F5F6F7', 'n-texte': '#ECEDEF', 'n-encre-2': '#8E9196', 'n-encre-3': '#5C5F64', 'n-appui': '#121316',
     'n-ambre': '#F5F6F7', 'n-ambre-fond': 'rgb(255 255 255 / .08)', 'n-ambre-bord': 'rgb(255 255 255 / .18)', 'n-gris': '#B4B8BE', 'n-gris-fond': '#16181B', 'n-gris-bord': '#26292E',
     'n-inverse': '#F2F3F5', 'n-sur-inverse': '#0B0C0E', 'n-doublon': '#FF5A52',
