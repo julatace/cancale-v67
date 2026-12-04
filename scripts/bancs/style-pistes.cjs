@@ -14,7 +14,7 @@ const path = require('path'), fs = require('fs'), os = require('os');
 const P = require('./design-passe.cjs');
 const { ouvrir, base, pret, srv, PORT, chromium } = P;
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
-const PISTES = liste('PISTES', 'main,a,b,c');
+const PISTES = liste('PISTES', 'main');   // (4 déc. soir) les pistes A/B/C sont retirées : le banc juge le style VALIDÉ (main)
 const VUES = liste('VUES', 'ventes-1512,enroute-1512,journee-1512,journee-390,fiche-390');
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-style-pistes');
 const DSF = process.env.SHOTS ? 2 : 1;

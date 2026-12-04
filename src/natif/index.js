@@ -14,7 +14,6 @@ import './premium-ecrans.css';   // (4 déc., audit premium v2) Ventes, Achats, 
 import './styles-choix-jetons.css';   // (24 nov., style-graphite) les jetons des dix styles à essayer (fabriqués : scripts/styles-generer.cjs)
 import './styles-choix.css';   // (24 nov.) la famille de boutons de ces styles (rien sans `data-style`)
 import './styleChoix.js';   // (24 nov.) pose `data-style` sur la racine (le choix de cet appareil)
-import './pisteBanc.js';   // (4 déc., style-pistes) les trois pistes à regarder sur captures : rien sans le drapeau de banc
 
 export { poserIcone, iconePosee, Glyphe, GLYPHES } from './icones.jsx';
 export { Bouton, BoutonIcone, useGesteUnique } from './Bouton.jsx';

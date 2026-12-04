@@ -110,4 +110,14 @@
   .vrm-message-workspace .vg-ms-liste { display: flex !important; flex-direction: column; gap: 6px !important; }
   .vrm-message-workspace .vg-fil { background: var(--n-carte-2) !important; box-shadow: inset 0 0 0 1px var(--n-bord) !important; border-radius: 12px !important; }
   .vrm-message-workspace .vg-fil.is-current { box-shadow: inset 0 0 0 1.5px var(--n-encre) !important; }
+
+  /* (4 déc. soir) « Vendu · mois » coupé en deux à 390 : les trois cases prennent toute la largeur (plus de 30 px vides à droite),
+     le libellé tient sur UNE ligne ; le crayon « Chiffres » passe au-dessus des cases, il ne recouvre plus « Bénéfice · mois ». */
+  @media (max-width: 600px) {
+    .vrm-carte-stats { padding-top: 34px !important; position: relative; }
+    .vrm-carte-stats .vrm-fu-modifier { position: absolute !important; top: 4px !important; right: 6px !important; }
+    .vrm-carte-stats .vrm-fu-cases { padding: 0 !important; width: 100% !important; }
+    .vrm-carte-stats .vrm-fu-case { padding: 0 6px 0 12px !important; }
+    .vrm-carte-stats .vrm-fu-case > span[aria-hidden="true"] { white-space: nowrap !important; }
+  }
 }
