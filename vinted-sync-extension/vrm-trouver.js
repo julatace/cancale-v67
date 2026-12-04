@@ -30,7 +30,7 @@
 //  « photos », « brouillon », « ajouter », « supprimer », « confirmer la suppression »…).
 // ════════════════════════════════════════════════════════════════════════════
 (() => {
-  if (globalThis.__vrmTrouver && globalThis.__vrmTrouverV === 1) return;
+  if (globalThis.__vrmTrouver && globalThis.__vrmTrouverV === 2) return;
   const norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
   const deVrm = (el) => { try { return !!(el && el.closest && el.closest('#vrm-travail, [data-vrm-hote], #vrm-action-gel, [data-vrm]')); } catch (_) { return false; } };
   const visible = (el) => {
@@ -160,6 +160,48 @@
     },
   };
 
+  // ── 5.531 (`recettes`) : LA RECETTE SIGNÉE, servie par vrm.center et vérifiée par le service worker. Elle n'apporte que
+  //    des stratégies EN PLUS (données : morceaux de data-testid, noms exacts, sélecteur CSS, adresse, icône ; poids 1 à 5).
+  //    `garder`, `seuil`, `racine`, l'ambiguïté et le geste restent ceux du code : une recette ne les voit même pas.
+  //    Toute forme inattendue ⇒ la recette entière est ignorée (la recette intégrée seule).
+  let RECETTE = {};
+  const CRITERES = ['testid', 'nom', 'lien', 'icone'];
+  const listeTextes = (l) => Array.isArray(l) && l.length > 0 && l.length <= 10 && l.every((x) => typeof x === 'string' && x.length >= 2 && x.length <= 80);
+  function strategieRecette(s) {
+    if (!s || typeof s !== 'object' || !Number.isInteger(s.poids) || s.poids < 1 || s.poids > 5) return null;
+    const tests = [];
+    for (const k of Object.keys(s)) if (k !== 'poids' && k !== 'css' && !CRITERES.includes(k)) return null;
+    if (s.testid !== undefined) { if (!listeTextes(s.testid)) return null; const l = s.testid.map(norm); tests.push((el) => { const t = [attr(el, 'data-testid'), ...[...el.querySelectorAll('[data-testid]')].slice(0, 30).map((k) => attr(k, 'data-testid'))].map(norm).join(' '); return l.some((x) => t.includes(x)); }); }
+    if (s.nom !== undefined) { if (!listeTextes(s.nom)) return null; const l = s.nom.map(norm); tests.push((el) => l.includes(norm(nomAcc(el)))); }
+    if (s.lien !== undefined) { if (!listeTextes(s.lien)) return null; const l = s.lien; tests.push((el) => { const c = el.tagName === 'A' ? chemin(el) : ''; return !!c && l.some((x) => c.includes(x)); }); }
+    if (s.icone !== undefined) { if (!listeTextes(s.icone)) return null; const l = s.icone.map(norm); tests.push((el) => !!el.querySelector('svg, use, img') && l.some((x) => signes(el).includes(x))); }
+    if (s.css !== undefined) {
+      if (typeof s.css !== 'string' || s.css.length < 2 || s.css.length > 200 || /[{};@\\<>]/.test(s.css)) return null;
+      try { document.createDocumentFragment().querySelector(s.css); } catch (_) { return null; }   // un sélecteur invalide : la stratégie est écartée
+      const css = s.css; tests.push((el) => { try { return el.matches(css); } catch (_) { return false; } });
+    }
+    if (!tests.length) return null;
+    return ['recette', s.poids, (el) => tests.every((t) => t(el))];   // TOUS les critères donnés (jamais un seul)
+  }
+  function poserRecette(r) {
+    const nouv = {};
+    try {
+      if (r === null || r === undefined) { RECETTE = {}; return true; }
+      if (typeof r !== 'object' || !r.elements || typeof r.elements !== 'object' || Array.isArray(r.elements)) { RECETTE = {}; return false; }
+      for (const nom of Object.keys(r.elements)) {
+        if (!Object.prototype.hasOwnProperty.call(ELEMENTS, nom)) { RECETTE = {}; return false; }
+        const l = r.elements[nom];
+        if (!Array.isArray(l) || l.length > 8) { RECETTE = {}; return false; }
+        const strats = l.map(strategieRecette);
+        if (strats.some((x) => !x)) { RECETTE = {}; return false; }
+        nouv[nom] = strats;
+      }
+    } catch (_) { RECETTE = {}; return false; }
+    RECETTE = nouv;
+    return true;
+  }
+  const strategiesDe = (nom, def) => (Object.prototype.hasOwnProperty.call(RECETTE, nom) ? def.strategies.concat(RECETTE[nom]) : def.strategies);
+
   // La version de la page (le numéro de build que Vinted sert) : la mémoire est rangée par version.
   function versionPage() {
     try {
@@ -177,11 +219,12 @@
     let racine = document;
     if (def.racine) { racine = def.racine(); if (!racine) return { el: null, nom, essais: [{ s: 'racine', n: 0 }] }; }
     const tous = [...racine.querySelectorAll(def.candidats)].slice(0, 4000).filter((el) => visible(el) && (!def.garder || def.garder(el, c)));
-    const essais = def.strategies.map(([s]) => ({ s, n: 0 }));
+    const strategies = strategiesDe(nom, def);
+    const essais = strategies.map(([s]) => ({ s, n: 0 }));
     const notes = [];
     for (const el of tous) {
       let score = 0; const vues = [];
-      def.strategies.forEach(([s, poids, test], i) => { let ok = false; try { ok = !!test(el, c); } catch (_) { ok = false; } if (ok) { score += poids; vues.push(s); essais[i].n++; } });
+      strategies.forEach(([s, poids, test], i) => { let ok = false; try { ok = !!test(el, c); } catch (_) { ok = false; } if (ok) { score += poids; vues.push(s); essais[i].n++; } });
       if (!vues.length) continue;
       score += def.bonus ? def.bonus(el, c) : 0;
       if (c.prefere && vues.includes(c.prefere)) score += 0.5;   // la stratégie qui a marché la dernière fois : à égalité, elle passe devant
@@ -219,6 +262,6 @@
     });
   }
 
-  globalThis.__vrmTrouver = { trouver, attendre, versionPage, elements: Object.keys(ELEMENTS), RE_CLOCHE, RE_VOIR_TOUT: LANGUES.voirTout };
-  globalThis.__vrmTrouverV = 1;
+  globalThis.__vrmTrouver = { trouver, attendre, versionPage, poserRecette, elements: Object.keys(ELEMENTS), RE_CLOCHE, RE_VOIR_TOUT: LANGUES.voirTout };
+  globalThis.__vrmTrouverV = 2;
 })();

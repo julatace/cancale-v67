@@ -19883,7 +19883,11 @@ async function constaterFormulaire(acc, rep, famille = 'formulaire') {
 // la page a pu naviguer). La page navigue juste après un geste : la réponse est relue dans sa session.
 async function etapeFormulaireBrute(acc, tabId, etape, d) {
   // 5.440 : la couche de repérage (vrm-trouver.js) d'abord — absente (ancien paquet), les étapes gardent leur règle d'avant.
-  const injecter = async () => { try { try { await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', files: ['vrm-trouver.js'] }); } catch (_) {} await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', files: ['vrm-formulaire.js'] }); return true; } catch (_) { return false; } };
+  // 5.531 (`recettes`) : la recette SIGNÉE rangée (ses éléments seulement) est remise à la couche de repérage — sans recette,
+  //    rien de plus n'est injecté (la recette intégrée, c'est le code).
+  const recPage = recettePourPage(await recetteRangee().catch(() => null));
+  const poserRecettePage = async () => { if (!recPage) return; try { await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', args: [recPage], func: (r) => { try { const T = globalThis.__vrmTrouver; if (T && typeof T.poserRecette === 'function') return T.poserRecette(r); } catch (_) {} return false; } }); } catch (_) {} };
+  const injecter = async () => { try { try { await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', files: ['vrm-trouver.js'] }); await poserRecettePage(); } catch (_) {} await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', files: ['vrm-formulaire.js'] }); return true; } catch (_) { return false; } };
   const lancer = async (e, x) => { try { const res = await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', args: [e, x || {}], func: (e2, x2) => (globalThis.__vrmFormulaire ? globalThis.__vrmFormulaire(e2, x2) : { ok: false, code: 'script' }) }); return res && res[0] && res[0].result; } catch (_) { return null; } };
   // L'écran plein de vinted.fr (`avecActionPlein`) sait que VRM remplit le formulaire : plus de « Réduire » jusqu'à la fin.
   try { const a = await lireActionEnCours(); if (a && a.actif && (a.sorte === 'republier' || a.sorte === 'deposer') && !a.formulaire) await poserAction({ ...a, formulaire: true }); } catch (_) {}   // 5.429 : le dépôt préparé aussi
@@ -20006,6 +20010,148 @@ async function apprendreElement(acc, tabId, nom, site = 'vinted') {
   noterDiag('appris_' + nom.replace(/[^a-z-]/g, '').slice(0, 30));
   return { ok: true };
 }
+// ══ 5.531 (`recettes`, 4 déc., chantier F8) — LES RECETTES DE LECTURE SERVIES PAR VRM.CENTER, SIGNÉES ═══════════════════
+//  Quand Vinted change l'affichage d'un bouton ou le nom d'un champ, l'extension doit s'adapter SANS être retéléchargée.
+//  Une « recette » est une liste de DONNÉES (jamais de code) servie par https://vrm.center/recettes/vinted.json :
+//    · `elements` : des façons EN PLUS de reconnaître un élément que la couche de repérage (vrm-trouver.js) connaît déjà
+//      (morceau de data-testid, nom exact, sélecteur CSS, adresse du lien, icône) avec un poids de 1 à 5 ;
+//    · `champs` : des chemins EN PLUS (« item.price ») pour lire une valeur dans une réponse de Vinted, essayés APRÈS les
+//      chemins écrits dans le code, et jugés par la MÊME règle du code (un prix : un nombre > 0).
+//  Ce qu'une recette NE PEUT PAS faire, par construction (liste blanche, toute autre clé ⇒ recette refusée) :
+//    · exécuter quoi que ce soit (aucune expression régulière, aucune fonction, aucune adresse appelée, aucun fichier) ;
+//    · changer un garde-fou : `garder`, `seuil`, `racine`, l'ambiguïté (deux candidats ⇒ rien n'est cliqué), le compte de
+//      l'onglet, les plafonds, la pause 403/429, le captcha restent écrits dans le code (CLAUDE.md §3) ;
+//    · nommer un élément ou un champ que le code ne connaît pas.
+//  La recette est SIGNÉE (ECDSA P-256 / SHA-256, clé publique ci-dessous ; la clé privée n'est jamais dans le dépôt :
+//  `scripts/recettes-signer.cjs`). Signature fausse, clé inconnue, forme fausse, version plus ancienne que celle déjà
+//  reçue (rejeu), version minimale de l'extension non atteinte, réseau en panne ⇒ la RECETTE INTÉGRÉE (le code seul),
+//  sans rien casser, avec une étiquette au diagnostic (`recette_*`, jamais une valeur).
+const RECETTE_URL = 'https://vrm.center/recettes/vinted.json';
+const RECETTE_STOCK = 'vrmRecetteVinted';
+const RECETTE_MS = 6 * 3600000, RECETTE_ESSAI_MS = 15 * 60000;
+const RECETTE_CLES_PUBLIQUES = Object.freeze({ k1: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEtgsfUpeOtmwLjhmH4sKSgGIxllTWG6148MTkhFWS32eu01evS6V5MmEdkB7Xi7iDjC9KKpJSNk1jUKRZx3+bcQ==' });
+// Les éléments que vrm-trouver.js connaît (une recette n'en invente aucun).
+const RECETTE_ELEMENTS = Object.freeze(['cloche', 'voirTout', 'champMessage', 'envoyer', 'boutonOffre', 'offreValider']);
+// Les champs lus par le code qui acceptent des chemins en plus (et la règle du code qui juge la valeur lue).
+const RECETTE_CHAMPS = Object.freeze(['prixTransaction']);
+const RECETTE_CRITERES = Object.freeze(['testid', 'nom', 'lien', 'icone']);
+const RECETTE_CHEMIN = /^[a-z_][a-z0-9_]{0,39}(?:\.(?:[a-z_][a-z0-9_]{0,39}|\d{1,3})){0,5}$/;
+const RECETTE_INTERDIT = /(^|\.)(__proto__|prototype|constructor)(\.|$)/;
+const estObjetSimple = (o) => !!o && typeof o === 'object' && !Array.isArray(o) && Object.getPrototypeOf(o) === Object.prototype;
+const texteSur = (s, max) => typeof s === 'string' && s.length >= 2 && s.length <= max && !/[\u0000-\u001f<>`]/.test(s);
+// LA FORME d'une recette (après signature). Rend la recette NETTOYÉE (seulement ce qui est permis) ou { raison }.
+function formeRecette(o) {
+  if (!estObjetSimple(o)) return { raison: 'pas_objet' };
+  for (const k of Object.keys(o)) if (!['format', 'site', 'version', 'ext_min', 'emise', 'elements', 'champs'].includes(k)) return { raison: 'cle_inconnue' };
+  if (o.format !== 1) return { raison: 'format' };
+  if (o.site !== 'vinted') return { raison: 'site' };
+  if (!Number.isInteger(o.version) || o.version < 1 || o.version > 1e6) return { raison: 'version' };
+  if (!VERSION_RE.test(String(o.ext_min || ''))) return { raison: 'ext_min' };
+  if (o.emise !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(o.emise))) return { raison: 'emise' };
+  const elements = {}, champs = {};
+  const els = o.elements === undefined ? {} : o.elements, chs = o.champs === undefined ? {} : o.champs;
+  if (!estObjetSimple(els) || !estObjetSimple(chs)) return { raison: 'pas_objet' };
+  for (const nom of Object.keys(els)) {
+    if (!RECETTE_ELEMENTS.includes(nom)) return { raison: 'element_inconnu' };
+    const l = els[nom];
+    if (!Array.isArray(l) || l.length > 8) return { raison: 'element_liste' };
+    elements[nom] = [];
+    for (const s of l) {
+      if (!estObjetSimple(s)) return { raison: 'strategie' };
+      for (const k of Object.keys(s)) if (!['poids', 'css', ...RECETTE_CRITERES].includes(k)) return { raison: 'strategie_cle' };
+      if (!Number.isInteger(s.poids) || s.poids < 1 || s.poids > 5) return { raison: 'poids' };
+      const n = { poids: s.poids };
+      let criteres = 0;
+      for (const c of RECETTE_CRITERES) {
+        if (s[c] === undefined) continue;
+        if (!Array.isArray(s[c]) || !s[c].length || s[c].length > 10 || !s[c].every((x) => texteSur(x, 80))) return { raison: 'critere' };
+        n[c] = s[c].slice(); criteres++;
+      }
+      if (s.css !== undefined) { if (!texteSur(s.css, 200) || /[{};@\\]/.test(s.css)) return { raison: 'css' }; n.css = s.css; criteres++; }
+      if (!criteres) return { raison: 'strategie_vide' };
+      elements[nom].push(n);
+    }
+  }
+  for (const nom of Object.keys(chs)) {
+    if (!RECETTE_CHAMPS.includes(nom)) return { raison: 'champ_inconnu' };
+    const l = chs[nom];
+    if (!Array.isArray(l) || !l.length || l.length > 8 || !l.every((p) => typeof p === 'string' && RECETTE_CHEMIN.test(p) && !RECETTE_INTERDIT.test(p))) return { raison: 'chemin' };
+    champs[nom] = l.slice();
+  }
+  return { recette: { version: o.version, ext_min: o.ext_min, elements, champs } };
+}
+const octetsBase64 = (s) => { const b = atob(String(s || '')); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+// LA SIGNATURE puis LA FORME : rend { recette } ou { raison }. Rien n'est lu d'une charge dont la signature est fausse.
+async function verifierRecette(env) {
+  try {
+    if (!estObjetSimple(env) || env.format !== 1 || typeof env.charge !== 'string' || typeof env.sig !== 'string' || env.charge.length > 60000) return { raison: 'enveloppe' };
+    const pub = Object.prototype.hasOwnProperty.call(RECETTE_CLES_PUBLIQUES, String(env.cle)) ? RECETTE_CLES_PUBLIQUES[env.cle] : '';
+    if (!pub) return { raison: 'cle_inconnue' };
+    if (!/^[A-Za-z0-9+/]{80,100}={0,2}$/.test(env.sig)) return { raison: 'signature' };
+    const cle = await crypto.subtle.importKey('spki', octetsBase64(pub), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, cle, octetsBase64(env.sig), new TextEncoder().encode(env.charge));
+    if (!ok) return { raison: 'signature' };
+    let o = null; try { o = JSON.parse(env.charge); } catch (_) { return { raison: 'json' }; }
+    const f = formeRecette(o);
+    if (!f.recette) return f;
+    if (versionPlusRecente(f.recette.ext_min, CODE_VERSION)) return { raison: 'ext_min_pas_atteinte' };
+    return f;
+  } catch (_) { return { raison: 'verification' }; }
+}
+// Le cache du service worker n'est qu'un raccourci : la vérité est `chrome.storage.local` (relue et RE-VÉRIFIÉE).
+let _recette = null, _recetteChargee = false, _recetteEnVol = null;
+async function chargerRecette() {
+  let g = null; try { g = (await chrome.storage.local.get(RECETTE_STOCK))[RECETTE_STOCK] || null; } catch (_) { g = null; }
+  let r = null;
+  if (g && g.env) { const v = await verifierRecette(g.env); r = v.recette || null; if (!r) noterDiag('recette_rangee_refusee_' + v.raison); }
+  _recette = r; _recetteChargee = true;
+  return { g, r };
+}
+// Relire vrm.center (au plus toutes les 6 h ; 15 min après un échec). Une recette n'est rangée que si elle passe TOUT,
+// et jamais une version plus ancienne que celle déjà rangée (une vieille recette signée rejouée ne revient pas).
+async function rafraichirRecette() {
+  if (_recetteEnVol) return _recetteEnVol;
+  _recetteEnVol = (async () => {
+    const { g, r } = await chargerRecette();
+    try { await chrome.storage.local.set({ [RECETTE_STOCK]: Object.assign({}, g || {}, { essai: Date.now() }) }); } catch (_) {}
+    let env = null;
+    try {
+      const rep = await avecDelai(fetch(RECETTE_URL, { cache: 'no-store', credentials: 'omit' }), 8000, null);
+      if (!rep || !rep.ok) { noterDiag('recette_pas_lue'); return _recette; }
+      env = await rep.json();
+    } catch (_) { noterDiag('recette_pas_lue'); return _recette; }
+    const v = await verifierRecette(env);
+    if (!v.recette) { noterDiag('recette_refusee_' + v.raison); return _recette; }
+    if (r && v.recette.version < r.version) { noterDiag('recette_retour_arriere'); return _recette; }
+    try { await chrome.storage.local.set({ [RECETTE_STOCK]: { env, version: v.recette.version, at: Date.now() } }); } catch (_) { return _recette; }
+    _recette = v.recette;
+    noterDiag('recette_ok_' + v.recette.version);
+    return _recette;
+  })().finally(() => { _recetteEnVol = null; });
+  return _recetteEnVol;
+}
+// LA RECETTE EN VIGUEUR (validée) ou `null` = la recette intégrée seule. Relit vrm.center en fond si elle est ancienne.
+async function recetteVinted({ attendre = false } = {}) {
+  let g = null; try { g = (await chrome.storage.local.get(RECETTE_STOCK))[RECETTE_STOCK] || null; } catch (_) { g = null; }
+  const t = Date.now();
+  const fraiche = g && g.env && t - Number(g.at || 0) < RECETTE_MS && Number(g.at) <= t + 60000;
+  const essaiRecent = g && Number(g.essai) > 0 && t - Number(g.essai) < RECETTE_ESSAI_MS && Number(g.essai) <= t + 60000;
+  if (!fraiche && !essaiRecent) { const p = rafraichirRecette().catch(() => _recette); if (attendre) await avecDelai(p, 9000, null); }
+  if (!_recetteChargee || attendre) await chargerRecette();
+  return _recette;
+}
+// La recette RANGÉE (aucun réseau) : ce que les étapes de la page emploient.
+async function recetteRangee() { if (!_recetteChargee) await chargerRecette().catch(() => null); return _recette; }
+// Les chemins EN PLUS pour un champ (vides sans recette) — lu de façon SYNCHRONE par les règles de lecture.
+function cheminsRecette(nom) { const r = _recette; return r && r.champs && Array.isArray(r.champs[nom]) ? r.champs[nom] : []; }
+function valeurAuChemin(o, chemin) {
+  let v = o;
+  for (const p of String(chemin).split('.')) { if (v == null || typeof v !== 'object' || !Object.prototype.hasOwnProperty.call(v, p)) return undefined; v = v[p]; }
+  return v;
+}
+// Ce que la couche de repérage reçoit dans la page : les éléments seulement (rien d'autre ne quitte le service worker).
+function recettePourPage(r) { return r && r.elements && Object.keys(r.elements).length ? { version: r.version, elements: r.elements } : null; }
+chargerRecette().catch(() => {});
 // ══ 5.440 (`reperage`) — LA MÉMOIRE DE LA COUCHE DE REPÉRAGE (vrm-trouver.js) ════════════════════════════════════════
 //  Chaque étape rend ce que la couche a vu (`o.trouves` : élément, stratégie gagnante, essais) et la version de la page
 //  (`o.verPage`). La stratégie gagnante est retenue par élément ET par version (une nouvelle version de Vinted repart sans
@@ -28762,6 +28908,8 @@ function filVerifiable(c) {
 function prixDeTransaction(tr) {
   if (!tr || typeof tr !== 'object') return null;
   const cands = [tr.item && tr.item.price, tr.offer && tr.offer.original_price, tr.item_price, tr.price, tr.offer && tr.offer.price];
+  // 5.531 (`recettes`) : les chemins d'une recette SIGNÉE viennent APRÈS ceux du code, jugés par la même règle (nombre > 0).
+  for (const ch of cheminsRecette('prixTransaction')) cands.push(valeurAuChemin(tr, ch));
   for (const v of cands) {
     const m = v && typeof v === 'object' ? Number(v.amount) : Number(v);
     if (isFinite(m) && m > 0) return { montant: m, devise: (v && typeof v === 'object' && /^[A-Z]{3}$/.test(String(v.currency_code || ''))) ? v.currency_code : (/^[A-Z]{3}$/.test(String(tr.currency || '')) ? tr.currency : 'EUR') };
@@ -29456,6 +29604,7 @@ function origineInstallation() {
 const MOTEUR_FIREFOX = (() => { try { return typeof browser !== 'undefined' && !!(browser && browser.runtime); } catch (_) { return false; } })();
 let _verifBoutiqueAt = 0;
 async function etatMiseAJour({ attendre = false } = {}) {
+  recetteVinted().catch(() => null);   // 5.531 (`recettes`) : la recette de lecture relue en même temps (au plus toutes les 6 h)
   let installee = ''; try { installee = String(chrome.runtime.getManifest().version || ''); } catch (_) {}
   const origine = origineInstallation();
   const servie = await versionServieConnue({ attendre }).catch(() => null);
