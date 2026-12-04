@@ -427,9 +427,15 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
     };
     caler();
     window.addEventListener('resize', caler);
+    // Ce qui arrive APRÈS (bandeau de lecture, lignes sous la liste) : chaque bloc autour des volets est surveillé, et le calage
+    // se refait encore à 0,5 s, 1,5 s et 4 s (en CI, le bandeau arrivait après la première mesure : page 950 / 900).
     let ro = null;
-    try { ro = new ResizeObserver(caler); if (main) ro.observe(main); if (el.parentElement) ro.observe(el.parentElement); for (let x = el.parentElement; x && x !== main; x = x.parentElement) if (x.previousElementSibling) ro.observe(x.previousElementSibling); } catch (_) {}
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', caler); if (ro) ro.disconnect(); };
+    try {
+      ro = new ResizeObserver(caler); if (main) ro.observe(main);
+      for (let x = el; x && x !== main; x = x.parentElement) { if (x !== el) ro.observe(x); for (const f of [x.previousElementSibling, x.nextElementSibling]) if (f) ro.observe(f); }
+    } catch (_) {}
+    const tard = [500, 1500, 4000].map((ms) => setTimeout(caler, ms));
+    return () => { cancelAnimationFrame(raf); tard.forEach(clearTimeout); window.removeEventListener('resize', caler); if (ro) ro.disconnect(); };
   }, []);
   const muted = { fontSize: 13, color: C.muted, lineHeight: 1.5 };
   return (

@@ -35,7 +35,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'facture-numero', date: '2026-12-04', titre: 'Nouvelle facture : N°, prix, date justes', phrase: 'N° à lettres, prix avec virgule, date du jour remplie.', tab: 'argent', pour: 'pro', mode: 'tous' },
   // (4 déc., audit-site-3) Julien : « Prix accepté · Paiement pas encore confirmé » sur une vente livrée. L'en-tête d'une
   // conversation dit l'état le plus frais de la VENTE (src/suiviMessagerieVinted.js ; banc messages-etat-frais).
-  { id: 'messages-etat-frais', date: '2026-12-04', titre: 'Messages : l’état de la vente à jour', phrase: 'Plus de « prix accepté » sur une paire déjà livrée.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  { id: 'messages-etat-frais', date: '2026-12-04', titre: 'Messages : l’état de la vente à jour', phrase: 'Plus de « prix accepté » sur une paire déjà livrée.', phraseArt: 'Plus de « prix accepté » sur un article déjà livré.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (4 déc., audit-site-3) Argent → Déclarer, « Clôturer l'année » : « Impôt sur le revenu » et « Seuils et DAC7 » ne menaient
   // nulle part hors micro-entreprise ; la carte visée n'est plus cachée sous la barre (banc cloture-portes).
   { id: 'cloture-portes', date: '2026-12-04', titre: 'Clôturer l’année : chaque « Voir » répond', phrase: 'Impôt et seuils mènent à la bonne carte.', tab: 'argent_declarer', pour: 'pro', mode: 'tous' },
