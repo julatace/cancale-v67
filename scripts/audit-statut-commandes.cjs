@@ -48,6 +48,8 @@ if (process.argv.includes('--prouve')) {
     ['app : un autre mot pour « en route »', 'src/i18n/langues/fr/vcventes.js', '"commande.statut.en_route": "En route"', '"commande.statut.en_route": "En transit"', false],
     ['app : statut sans la preuve du transporteur', 'src/etatVenteVc.js', "preuve: d && d.at != null ? { at: d.at, livre: d.livre === true } : null", 'preuve: null', false],
     ['app : « À envoyer · date limite passée » gardé', 'src/etatVenteVc.js', "const cle = limiteDepasseeSc(v.limite, maintenant) ? 'aVerifierPassee' :", "const cle = limiteDepasseeSc(v.limite, maintenant) ? 'aExpedierPassee' :", false],
+    ['liste native : « À expédier » gardé', 'src/natif/ecrans/Ventes.jsx', "envoyer: 'commande.statut.a_expedier'", "envoyer: 'vt.expedier'", false],
+    ['liste native : pas de « à vérifier »', 'src/ventes/modeleVentes.js', "return r.aVerifier === true ? 'verifier' : 'envoyer';", "return 'envoyer';", false],
     ['app : « livré » pas exposé', 'api/_lib/depart-colis.js', "const livre = t.etat === 'livre' || t.etat === 'retire';\n  const livreAt", "const livre = false;\n  const livreAt", false],
   ];
   let rouges = 0;
@@ -201,6 +203,20 @@ const departLigne = (suivi, o = {}) => Object.assign({ v: 1, sens: 'sortant', su
         if (ev.statut !== panneau || !motP || !texte.startsWith(motP) || autre) ecarts.push((autre ? `(mot d’un autre statut : « ${autre} ») ` : '') + `${id}: app=${ev.statut} « ${texte} » panneau=${panneau} « ${motP} »`);
       }
       dit(!ecarts.length, 'X2 pour chaque commande, l’app et le panneau rendent le même statut et la ligne de l’app commence par le mot du panneau', ecarts.join(' | '));
+      // X4 · la liste Ventes NATIVE (src/natif/ecrans/Ventes.jsx, l'écran que Julien voit) écrit les MÊMES mots (`commande.statut.*`).
+      const vj = fs.readFileSync(path.join(RACINE, 'src', 'natif', 'ecrans', 'Ventes.jsx'), 'utf8');
+      const ms = /const MOT_STATUT = (\{[^\n]*\});/.exec(vj);
+      const MOT = ms ? new Function('return ' + ms[1])() : {};
+      const NATIF = { envoyer: 'a_expedier', verifier: 'a_verifier', route: 'en_route', livree: 'livree', terminee: 'finalisee' };
+      const fauxN = Object.entries(NATIF).filter(([n, st]) => MOT[n] !== 'commande.statut.' + st).map(([n, st]) => `${n}=${MOT[n]} (attendu commande.statut.${st})`);
+      dit(!fauxN.length, 'X4 la liste Ventes native dit les mots de la règle (« À envoyer », « À vérifier · date limite passée », « En route », « Livrée », « Terminée »)', fauxN.join(' | '));
+      // X5 · une rangée « à envoyer » Vestiaire dont la date limite est passée sans preuve dit « à vérifier » (modèle exécuté),
+      //      et l'écran pose ce fait par LA règle du panneau (`limiteDepasseeSc`).
+      const MV = await import(pathToFileURL(path.join(RACINE, 'src', 'ventes', 'modeleVentes.js')).href);
+      const rv = MV.rangeeEnvoyer({ cle: 'vc:1', site: 'vestiaire', autreSite: true, aVerifier: true, titre: 'x' });
+      const re = MV.rangeeEnvoyer({ cle: 'vc:2', site: 'vestiaire', autreSite: true, titre: 'x' });
+      const compta = fs.readFileSync(path.join(RACINE, 'src', 'ecrans', 'Comptabilite.jsx'), 'utf8');
+      dit(MV.statutRangee(rv) === 'verifier' && MV.statutRangee(re) === 'envoyer' && /aVerifier: e\.__autre === 'vc' && limiteDepasseeSc\(v\.limite/.test(compta), 'X5 rangée Vestiaire, date passée sans preuve ⇒ « verifier » ; sinon « envoyer » ; le fait vient de `limiteDepasseeSc`', MV.statutRangee(rv) + '/' + MV.statutRangee(re));
       const manque = R.STATUTS_COMMANDE.filter((st) => !vus.has(st));
       dit(!manque.length, 'X3 les commandes du banc couvrent TOUTES les sorties de la règle', manque.join(','));
     }

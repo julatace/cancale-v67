@@ -75,7 +75,7 @@ export function tempsVente(...cands) {
 // livrée ⇒ 'livree', sinon 'route'. Jamais « à déposer » (décision « 4 oui » : le départ est constaté par le suivi).
 export function statutRangee(r) {
   if (!r) return null;
-  if (!Array.isArray(r.etapes)) return 'envoyer';
+  if (!Array.isArray(r.etapes)) return r.aVerifier === true ? 'verifier' : 'envoyer';   // (4 déc.) date limite passée sans preuve (règle de statut-commande.js)
   const ici = r.etapes.find((e) => e && e.ici);
   return ici && ici.cle === 'valide' ? 'terminee' : ici && ici.cle === 'livre' ? 'livree' : 'route';
 }
@@ -87,6 +87,9 @@ const annonceDe = (v) => (v === 'reliee' || v === 'attente' ? v : '');
 export function rangeeEnvoyer(f = {}) {
   const autreSite = !!f.autreSite;
   return {
+    // (4 déc.) Vestiaire : date limite PASSÉE sans preuve d'envoi ⇒ « À vérifier · date limite passée » (fait lu par l'écran,
+    //    `limiteDepasseeSc`, la règle du panneau) ; jamais déduit ici.
+    aVerifier: f.aVerifier === true,
     cle: str(f.cle), site: str(f.site) || 'vinted', tx: str(f.tx), compte: str(f.compte), acheteur: str(f.acheteur),
     // (1er déc., fiabilité — « des paires vendues n'ont pas de numéro ») « N° en attente » sur TOUS les sites : une vente
     // Leboncoin, Vestiaire ou eBay sans N° le dit aussi (avant, elle se taisait). Jamais un N° deviné.
