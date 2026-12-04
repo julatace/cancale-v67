@@ -5,6 +5,8 @@
 //        ouverte ; un second Échap ferme le volet. (Avant : le volet, écouté en capture, se fermait avec la feuille.)
 //   E2 · (1512 et 390) « Relier un achat à … » ouvre l'atelier ; un achat touché pose la question « Relier N°… ? » ; Échap
 //        ferme la QUESTION, l'atelier reste ouvert (comme « Annuler »). (Avant : tout l'atelier se fermait, le choix perdu.)
+//   E3 · (1512) dans l'atelier, Filtres → prix « De » : « 12,50 » tapé au clavier reste « 12,50 » (avant : « 1250 », la virgule
+//        mangée à chaque frappe par le nettoyage du choix).
 //  BANC_DIST=<dist d'avant> pour prouver le rouge.   Un banc ne meurt pas : il rapporte.
 // ═════════════════════════════════════════════════════════════════════════════
 const B = require('./_bt-commun.cjs');
@@ -55,6 +57,15 @@ const VENTE_OUVERTE = () => [...document.querySelectorAll('#vrm-contenu [aria-cu
             await pg.keyboard.press('Escape'); await pg.waitForTimeout(900);
             const r = await pg.evaluate(() => ({ q: !!document.querySelector('[data-glisser-question]'), atelier: [...document.querySelectorAll('[role=dialog]')].some((d) => /Relier achats et ventes/.test(d.getAttribute('aria-label') || d.textContent)) }));
             J.dit(vue, 'E2 · Échap ferme la question, l’atelier reste', q && !r.q && r.atelier, `question posée : ${q ? 'oui' : 'NON'} ⇒ après Échap : question ${r.q ? 'encore là' : 'fermée'}, atelier ${r.atelier ? 'ouvert' : 'FERMÉ'}`);
+            if (vue === 'ordi' && r.atelier) {   // E3 · Filtres de l'atelier : « 12,50 » tapé reste « 12,50 »
+              const f = pg.locator('[data-rf-ouvrir], [role=dialog] button', { hasText: 'Filtres' }).first();
+              await f.click().catch(() => {}); await pg.waitForTimeout(700);
+              const champ = pg.locator('[data-rf-prix="min"]').first();
+              if (!(await champ.count())) J.dit(vue, 'E3 · Filtre prix : « 12,50 » reste « 12,50 »', false, 'champ « De » absent');
+              else { await champ.click(); await champ.pressSequentially('12,50', { delay: 40 }); await pg.waitForTimeout(400);
+                const v = await champ.inputValue();
+                J.dit(vue, 'E3 · Filtre prix : « 12,50 » reste « 12,50 »', v === '12,50', `tapé « 12,50 » ⇒ le champ montre « ${v} »`); }
+            }
           }
         }
       }

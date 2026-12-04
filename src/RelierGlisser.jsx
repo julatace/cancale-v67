@@ -75,6 +75,21 @@ const isoJour = (t) => { if (t == null) return ''; const d = new Date(t); return
 const deJour = (s) => { if (!s) return undefined; const t = Date.parse(s + 'T00:00:00'); return Number.isFinite(t) ? t : undefined; };
 // LA FEUILLE « FILTRES » (portail, au-dessus de l'écran ; retour du téléphone = fermer) : Plateforme, Marque, Taille, Couleur,
 // État, Vendeur, Prix, Période — seulement les sections qui ont des valeurs lues. « Voir N » ferme (N = la liste montrée).
+// (4 déc., audit-site-1, robot chaque-bouton) Une borne de prix garde CE QUI EST TAPÉ : le choix est nettoyé (`choixPropre`) à
+// chaque frappe, et le champ relisait le nombre nettoyé — « 12, » redevenait « 12 », la virgule mangée, « 12,50 » devenait
+// « 1250 ». Le texte reste celui du doigt ; seul le nombre lu (virgule ou point) part au filtre. Champ texte décimal (le champ
+// « number » refuse la virgule sur Safari).
+const lirePrixBorne = (t) => { const x = String(t == null ? '' : t).trim().replace(/\s/g, '').replace(',', '.'); if (!x) return undefined; return /^\d+(\.\d*)?$|^\.\d+$/.test(x) ? x : undefined; };
+function BornePrix({ sens, valeur, placeholder, onBorne }) {
+  const [texte, setTexte] = React.useState(valeur == null ? '' : String(valeur).replace('.', ','));
+  React.useEffect(() => {   // remis à zéro (« Effacer ») ou changé ailleurs : le champ suit, sans toucher à une frappe en cours qui vaut déjà ce nombre
+    const lu = lirePrixBorne(texte);
+    if (valeur == null ? texte !== '' && lu !== undefined : Number(lu) !== Number(valeur)) setTexte(valeur == null ? '' : String(valeur).replace('.', ','));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [valeur]);
+  return <input type="text" inputMode="decimal" autoComplete="off" value={texte} placeholder={placeholder} data-rf-prix={sens}
+    onChange={(e) => { const t = e.target.value; setTexte(t); onBorne(lirePrixBorne(t)); }}/>;
+}
 function FeuilleFiltres({ cote, comptes, choix, onChoix, onBornes, onEffacer, onFermer, n, Retour, Icon, zIndex, style }) {
   const sections = [];
   const puces = (k) => (comptes[k] || []).length > 1 || choix[k] ? (
@@ -100,8 +115,8 @@ function FeuilleFiltres({ cote, comptes, choix, onChoix, onBornes, onEffacer, on
   const B = comptes.bornes || {};
   if (B.prixMin != null || choix.prixMin != null || choix.prixMax != null) ajouter('prix', (
     <div className="vrm-rf-bornes">
-      <label className="vrm-rf-borne"><span>{tr('rlf.de')}</span><input type="number" inputMode="decimal" min="0" step="1" value={choix.prixMin ?? ''} placeholder={B.prixMin != null ? String(Math.floor(B.prixMin)) : ''} data-rf-prix="min" onChange={(e) => onBornes({ prixMin: e.target.value === '' ? undefined : e.target.value })}/><span aria-hidden="true">€</span></label>
-      <label className="vrm-rf-borne"><span>{tr('rlf.a')}</span><input type="number" inputMode="decimal" min="0" step="1" value={choix.prixMax ?? ''} placeholder={B.prixMax != null ? String(Math.ceil(B.prixMax)) : ''} data-rf-prix="max" onChange={(e) => onBornes({ prixMax: e.target.value === '' ? undefined : e.target.value })}/><span aria-hidden="true">€</span></label>
+      <label className="vrm-rf-borne"><span>{tr('rlf.de')}</span><BornePrix sens="min" valeur={choix.prixMin} placeholder={B.prixMin != null ? String(Math.floor(B.prixMin)) : ''} onBorne={(v) => onBornes({ prixMin: v })}/><span aria-hidden="true">€</span></label>
+      <label className="vrm-rf-borne"><span>{tr('rlf.a')}</span><BornePrix sens="max" valeur={choix.prixMax} placeholder={B.prixMax != null ? String(Math.ceil(B.prixMax)) : ''} onBorne={(v) => onBornes({ prixMax: v })}/><span aria-hidden="true">€</span></label>
     </div>), B.sansPrix ? <p className="vrm-rf-note" data-rf-sans-prix={B.sansPrix}>{tr('rlf.sansPrix', { n: String(B.sansPrix) })}</p> : null);
   if (B.du != null || choix.du != null || choix.au != null) ajouter('periode', (
     <div className="vrm-rf-bornes">
