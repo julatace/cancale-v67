@@ -101,4 +101,9 @@ module.exports = [
   "defaut": "retour-ailleurs",
   "raison": "(4 déc., audit-site-2) Achats → Filtres : choisir une puce ou « Effacer » applique le filtre et referme le déroulant (la liste filtrée se voit tout de suite), comme le menu « Statut » des tableaux."
  },
+ {
+  "cle": "› En attente de publication › Nouvel article \\|\\|.*Réserver le N°",
+  "defaut": "retour-ailleurs",
+  "raison": "(4 déc., audit-site-2) « Réserver le N° » crée l'article : la feuille « Nouvel article » se ferme et le dossier « En attente » montre l'article réservé (src/enAttente/EnAttente.jsx, `onCree`) — le parcours voulu."
+ },
 ];
