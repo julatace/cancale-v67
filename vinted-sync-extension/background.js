@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.533.0';
+const CODE_VERSION = '5.534.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -2548,12 +2548,17 @@ let _diagRecents = Promise.resolve();
 // `ext_appareil_{id}` (`diag`). Des compteurs seulement : aucun n°, aucun texte.
 const DIAG_NAV = 'vrmDiagNav';
 const RE_DIAG_NAV = /^(?:suivi_|lecture_|versement_|import_|lectures_)/;   // 5.478 : tous les `versement_*` (refus, sans page, priorités)
+// 5.523 (coordination, 4 déc. : « le diag `favori_demande_frappe_…` n'est PAS remonté, on ne peut pas savoir lequel manque ») :
+//    les compteurs des FAVORIS et des gestes de page qui les servent, comptés aussi par navigateur et publiés dans
+//    `ext_appareil_{id}.diag`. Des NOMS DE CODE seulement (aucun n°, aucun pseudo, aucun texte — `cleDiagFavori` le garantit).
+const RE_DIAG_FAV = /^(?:favori_|interface_(?:favori|messageDemande|message_|offre_|trouverConv|lireConversation|lireArticle))/;
+function cleDiagNav(cle) { const k = String(cle || ''); return RE_DIAG_NAV.test(k) || (RE_DIAG_FAV.test(k) && /^[a-zA-Z0-9_-]{1,60}$/.test(k) && !/\d{4,}/.test(k)); }
 function diagNavAjoute(etat, cle, jour) {
   const e = etat && typeof etat === 'object' ? etat : {};
   let auj = e.auj && e.auj.jour === jour ? e.auj : null, hier = e.hier || null;
   if (!auj) { hier = e.auj && e.auj.jour ? e.auj : hier; auj = { jour, n: {} }; }
   const n = Object.assign({}, auj.n);
-  if (Object.keys(n).length < 80 || n[cle]) n[cle] = (n[cle] || 0) + 1;
+  if (Object.keys(n).length < 160 || n[cle]) n[cle] = (n[cle] || 0) + 1;   // 5.523 : 160 (les favoris s'y ajoutent)
   return { auj: { jour, n }, hier };
 }
 async function noterDiag(cle) {
@@ -2562,7 +2567,7 @@ async function noterDiag(cle) {
     l = Array.isArray(l) ? l : [];
     l.push({ k: String(cle).slice(0, 60), at: Date.now() });
     try { await chrome.storage.local.set({ vrmDiagRecents: l.slice(-30) }); } catch (_) {}
-    if (RE_DIAG_NAV.test(String(cle))) {
+    if (RE_DIAG_NAV.test(String(cle)) || cleDiagNav(cle)) {
       try {
         const g = (await chrome.storage.local.get(DIAG_NAV))[DIAG_NAV];
         await chrome.storage.local.set({ [DIAG_NAV]: diagNavAjoute(g, String(cle).slice(0, 60), new Date().toISOString().slice(0, 10)) });
@@ -20652,7 +20657,8 @@ const GESTES_INTERFACE = Object.freeze({
 const ID_INTERFACE = /^[1-9]\d{0,19}$/;
 // Le chemin de « Voir tout » : lettres, chiffres, tirets, / — et il parle de notifications ; sinon la page connue.
 function pageNotificationsSure(p) { const c = String(p || '').replace(/\/+$/, ''); return /^\/[\w\-/]{1,80}$/.test(c) && /notif/i.test(c) && !/\.\./.test(c) ? c : '/member/notifications'; }
-const PHRASE_ELEMENT = (m) => `Vinted a changé sa page (élément « ${String(m || '?')} » introuvable ou en double) : VRM s'arrête proprement, rien n'est parti.`;
+// 5.523 : un message que Vinted n'a pas pris (« Envoyer » touché, rien vu partir, le texte toujours dans le champ) dit le geste.
+const PHRASE_ELEMENT = (m) => m === 'message-non-parti' ? "Vinted n'a pas pris le message : rien n'est parti. Réessaie, ou envoie-le à la main dans la conversation sur Vinted." : `Vinted a changé sa page (élément « ${String(m || '?')} » introuvable ou en double) : VRM s'arrête proprement, rien n'est parti.`;
 const PHRASE_IDENTITE = "la page de Vinted ne montre pas la bonne conversation / la bonne annonce : VRM s'arrête, rien n'est parti.";
 // Les codes d'une étape qui s'arrête AVANT le geste (rien n'a été cliqué) : certain, « rien n'est parti ».
 const AVANT_LE_GESTE = new Set(['selecteur', 'identite', 'captcha', 'etape', 'valeur', 'hors-vinted', 'script', 'onglet', 'photos-absentes', 'hors-file']);
@@ -24495,13 +24501,31 @@ async function choixMessageFavori(x) {
   const besoins = fpBesoins(perso);
   const fiche = besoins.marque || besoins.taille ? await ficheAnnonceFavori(uid, body.itemId) : { marque: '', taille: '' };
   const fav = { pseudo: String((c && c.opposite_user && c.opposite_user.login) || ''), article: String((c && c.transaction && c.transaction.item_title) || ''), prix: Number(prixAnnonce) > 0 ? Number(prixAnnonce) : null, marque: fiche.marque, taille: fiche.taille };
-  const op = offre && /^[1-9]\d{0,19}$/.test(String(tx || '')) ? await offreAvecPlancher(body.itemId, prixAnnonce, offre) : null;
+  // 5.523 : `x.op` = l'offre DÉJÀ calculée (plancher compris) par l'appelant — la page de la demande la calcule avant que la
+  //    conversation existe (sans elle, {prix_offre} et {remise} restaient vides et ses versions ne partaient jamais).
+  const op = x.op !== undefined ? x.op : offre && /^[1-9]\d{0,19}$/.test(String(tx || '')) ? await offreAvecPlancher(body.itemId, prixAnnonce, offre) : null;
   const derniere = await versionCleDerniere(uid, body.recipientId);
   if (!derniere.compte) { const n = await varianteDerniere(uid, 'favori'); if (Number.isInteger(n)) derniere.compte = 'a' + n; }
   const r = choisirMessageFavori({ reglage: perso, ancien: { message: body.message, variantes: body.variantes, lot: lotTexte }, fav, offre: op && op.prix ? { prix: Number(op.prix) } : null,
-    ctx: fpContexteParis(Date.now()), lotPermis: lotPermis === true, sur: (t) => texteSurVinted(t).ok, refusee: (m) => !!(refusees && refusees.has(empreinteMessage(m))), derniere });
+    ctx: fpContexteParis(Date.now()), lotPermis: lotPermis === true, sur: (t) => texteSurVinted(t).ok, refusee: (m) => !!(refusees && refusees.has(empreinteMessage(m))) || (x.sansAnnonceOffre === true && annonceOffreFavori(m)), derniere });
   if (r.ok) noterDiag('favori_perso_' + r.source + '_' + r.cas);
   return Object.assign(r, { op });
+}
+// 5.534 : une version par défaut SANS offre pour la page de la demande — tirée de la graine de SON compte VRM (jamais la même
+//    d'un vendeur à l'autre), dans la langue du site, sûre pour Vinted, jamais une version refusée ; dite une fois au journal.
+const LANGUE_DOMAINE = (dom) => { const d = String(dom || ''); return /\.it$/.test(d) ? 'it' : /\.de$|\.at$/.test(d) ? 'de' : /\.es$/.test(d) ? 'es' : /\.co\.uk$|\.com$/.test(d) ? 'en' : 'fr'; };
+async function defautSansOffreFavori(uid, acc, refusees) {
+  let owner = ''; try { const s0 = await authToken(); owner = String((s0 && s0.user_id) || ''); } catch (_) { owner = ''; }
+  if (!owner) return null;
+  const l = GARDES_APP.defautsFavorisSansOffre(owner, LANGUE_DOMAINE(acc && acc.domain), 3)
+    .filter((t) => t && !annonceOffreFavori(t) && texteSurVinted(t).ok && !(refusees && refusees.has(empreinteMessage(t))));
+  if (!l.length) return null;
+  const i = Math.floor(Math.random() * l.length), texte = l[i];
+  try {
+    const k = 'vrmDefautSansOffreDit', m = (await chrome.storage.local.get(k))[k] || {};
+    if (!m[String(uid)]) { m[String(uid)] = Date.now(); await chrome.storage.local.set({ [k]: m }); logActivity('💬 Favoris : sur la page de la demande Vinted, le message part AVANT l’offre ; tes textes annoncent l’offre, VRM a pris un texte sans offre (l’offre suit juste après). Rien à régler.'); }
+  } catch (_) {}
+  return { texte, modele: texte, cle: 'defaut-sans-offre:' + i, n: null, lot: false, defautSansOffre: true };
 }
 // 5.521 : l'envoi d'un favori par la page de la DEMANDE (voir l'appel) : message tapé dans le composeur, « Envoyer » (la page crée la
 //    conversation), puis l'offre dans la conversation créée. Rend la réponse de la file (`rep`).
@@ -24524,7 +24548,23 @@ async function envoiParDemande(x) {
   let titre = '';
   try { const lu = await dressingLu(String(uid)); const it = lu && Array.isArray(lu.items) ? lu.items.find((y) => y && String(y.id) === String(body.itemId)) : null; titre = String((it && it.title) || '').slice(0, 200); } catch (_) {}
   const c0 = { opposite_user: { id: body.recipientId, login: '' }, transaction: { item_title: titre } };
-  const choixP = await choixMessageFavori({ uid, body, c: c0, prixAnnonce, offre: null, tx: '', perso: persoF, lotPermis: !x.texteEnvoi && !!cbF.favoris && Number(body.aimes) >= 2 && !(await lotDejaEnvoye(uid, body.recipientId)), lotTexte: cbF.messageLot, refusees: refuseesIci });
+  // ⚠️ 5.534 (décision du 4 déc., coordination : « seul un texte qui n'annonce PAS l'offre peut partir ») : sur la page de la
+  //    DEMANDE, le message part forcément AVANT l'offre (Vinted ne crée la conversation qu'au premier message). Une offre réglée
+  //    ⇒ seules ses versions qui n'annoncent pas l'offre peuvent partir ; aucune ⇒ RIEN ne part (`offre_annonce_demande`, le geste dit).
+  const lotPermisD = !x.texteEnvoi && !!cbF.favoris && Number(body.aimes) >= 2 && !(await lotDejaEnvoye(uid, body.recipientId));
+  let choixP = await choixMessageFavori({ uid, body, c: c0, prixAnnonce, offre: null, tx: '', op, perso: persoF, lotPermis: lotPermisD, lotTexte: cbF.messageLot, refusees: refuseesIci, sansAnnonceOffre: !!op });
+  if (!choixP.ok && op) {
+    const sansFiltre = await choixMessageFavori({ uid, body, c: c0, prixAnnonce, offre: null, tx: '', op, perso: persoF, lotPermis: lotPermisD, lotTexte: cbF.messageLot, refusees: refuseesIci });
+    if (sansFiltre.ok) {
+      // ⚠️ 5.534 (coordination, 4 déc. : « Julien ne doit rien avoir à régler ») : toutes SES versions (ou les textes par défaut
+      //    rangés dans ses réglages) annoncent l'offre ⇒ une version par défaut SANS offre, tirée de SA graine
+      //    (`defautsFavorisSansOffre`, src/favorisDefauts.js), plutôt que rien ; dit UNE fois dans le journal. Aucune ⇒ rien ne part.
+      const d = await defautSansOffreFavori(uid, acc, refuseesIci);
+      if (!d) { noterDiag('favori_demande_texte_annonce_offre'); return repRien(0, 'offre_annonce_demande'); }
+      noterDiag('favori_demande_defaut_sans_offre');
+      choixP = { ok: true, source: 'defaut', cas: 'sans_offre', version: d, op };
+    }
+  }
   if (!choixP.ok) { noterDiag('favori_perso_' + choixP.raison); const rv = raisonChoixFavori(choixP); return rep('refuse', 0, rv.raison, rv.cause); }
   const version = choixP.version;
   if (!version) return rep('refuse', 400);
@@ -24565,17 +24605,33 @@ async function envoiParDemande(x) {
   if (!r.ok && [400, 422].includes(r.status)) { await noterVersionRefusee(uid, version.modele || version.texte); noterDiag('favori_message_refuse_' + r.status); return rep('refuse', r.status, 'texte_refuse'); }
   if (!r.ok) return rep(r.status >= 400 && r.status < 500 ? 'refuse' : 'incertain', r.status);
   await noterTexteRecent(uid, texteFinal);
-  if (r.vu !== true) { noterDiag('favori_demande_message_pas_vu'); return rep('incertain', r.status, 'reponse_inconnue'); }
-  noterDiag('favori_demande_message_ok');
-  const vN = Number.isInteger(version.n) && version.n > 0 ? version.n : null;
-  poserVariante(vN);
-  await noterFaitFavori(uid, body.notificationId, { m: Date.now(), ...(vN ? { v: vN } : {}), t: String(texteFinal || '').slice(0, 160) });
-  if (version.lot) await noterLotEnvoye(uid, body.recipientId); else await noterVarianteDerniere(uid, 'favori', vN);
   // La conversation créée par la PAGE : son ancien n° (lu par la page, sinon la piste relue : CETTE personne, CET article).
   let conv = /^[1-9]\d{0,19}$/.test(String(r.conv || '')) ? String(r.conv) : '';
   const route = RE_UUID_CONV.test(String(r.route || '')) ? String(r.route) : '';
   if (route && conv) await retenirRouteConv(conv, route);
-  if (!op) { await noterChoixFavori(uid, body, conv || route, version, false); etape('confirmation'); return rep('envoye', r.status); }
+  const vu = r.vu === true;
+  // 5.523 : la relecture « à vérifier » par la page (`verifierFavorisAVerifier`) ne reprend qu'un favori qui a `faits[nid].envoi`.
+  //    Posé ici quand le message n'est pas VU et que plus rien n'est attendu de l'offre (aucune offre, ou l'offre faite) : la
+  //    relecture pourra dire « C'est parti » sans cacher une offre annoncée jamais faite.
+  const noterEnvoi = async () => { if (conv) await noterFaitFavori(uid, body.notificationId, { envoi: { conv, route, t: String(texteFinal || '').slice(0, 160), at: Date.now(), item: String(body.itemId), qui: String(body.recipientId) } }); };
+  if (!vu) {
+    noterDiag('favori_demande_message_pas_vu');
+    // Le message pas vu à l'écran, mais la création acceptée (2xx) : sans offre, « à vérifier » (relu plus tard) ; avec une offre,
+    //    elle suit si la conversation créée est connue (le texte l'annonce ; une offre seule est l'état admis, jamais l'inverse).
+    if (!op || (!conv && !route)) { if (!op) await noterEnvoi(); return rep('incertain', r.status, 'reponse_inconnue'); }
+  } else {
+    noterDiag('favori_demande_message_ok');
+    const vN = Number.isInteger(version.n) && version.n > 0 ? version.n : null;
+    poserVariante(vN);
+    await noterFaitFavori(uid, body.notificationId, { m: Date.now(), ...(vN ? { v: vN } : {}), t: String(texteFinal || '').slice(0, 160) });
+    if (version.lot) await noterLotEnvoye(uid, body.recipientId); else await noterVarianteDerniere(uid, 'favori', vN);
+    if (!op) { await noterChoixFavori(uid, body, conv || route, version, false); etape('confirmation'); return rep('envoye', r.status); }
+  }
+  // 5.523 : la page de la demande impose l'ordre (Vinted ne crée la conversation qu'au premier message) : le message est PARTI
+  //    avant l'offre. Si l'offre ne suit pas, c'est dit tel quel (`offre_apres_message` : « le message est parti, l'offre n'a pas
+  //    suivi, fais-la à la main »), « à vérifier », jamais rejoué, jamais `offre_refusee`/`offre_incertaine` (qui disent « le
+  //    message n'a PAS été envoyé »), jamais relu comme « envoyé » (pas d'`envoi` noté : l'offre manque).
+  const sansOffre = (st) => rep('incertain', st || 0, 'offre_apres_message');
   if (!conv && route) {
     const tc = await lirePageVinted(acc, 'trouverConv', { route, favori: true });
     if (tc && tc.pause) return rep('refuse', 0, tc.robot ? 'vinted_robot' : 'pause_vinted');
@@ -24590,21 +24646,23 @@ async function envoiParDemande(x) {
     const lt = L && L.tx && typeof L.tx === 'object' ? (L.tx.transaction || L.tx) : null;
     if (lt && /^[1-9]\d{0,19}$/.test(String(lt.id)) && String(lt.item_id || (lt.item && lt.item.id) || '') === String(body.itemId)) tx = String(lt.id);
   }
-  // Le message est parti, l'offre ne peut pas être faite sans sa conversation ni sa transaction : « à vérifier » (dit), jamais rejoué.
-  if (!conv || !tx) { noterDiag('favori_demande_offre_sans_' + (conv ? 'tx' : 'conv')); await noterChoixFavori(uid, body, conv || route, version, false); return rep('incertain', 0, 'offre_incertaine'); }
+  // Le message est parti, l'offre ne peut pas être faite sans sa conversation ni sa transaction : dit, jamais rejoué.
+  if (!conv || !tx) { noterDiag('favori_demande_offre_sans_' + (conv ? 'tx' : 'conv')); await noterChoixFavori(uid, body, conv || route, version, false); return sansOffre(0); }
   await pauseFavori('offre', uid);
-  if (await gardeStricte(uid, acc, { lecture: true })) return rep('refuse', 0, 'quota_extension');
+  if (await gardeStricte(uid, acc, { lecture: true })) { noterDiag('favori_demande_offre_quota'); return sansOffre(0); }
   etape('offre');
   const gp = await garde();
-  if (!gp.ok) { noterDiag('favori_offre_garde'); return rep('incertain', 0, 'offre_incertaine'); }
+  if (!gp.ok) { noterDiag('favori_offre_garde'); return sansOffre(0); }
   const o = await interfaceVinted(acc, 'offre', { conv, route, tx, prix: Number(op.prix), garde: gp.ticket, favori: true });
   if (partie(o)) compterEcrit();
   if (!o.rienParti && !(o.status >= 400 && o.status < 500)) await noterRegistreFavori(uid, body.itemId, body.recipientId, 'o');
-  if (o.pause) return rep('refuse', 0, o.robot ? 'vinted_robot' : 'pause_vinted');
+  if (o.pause) { noterDiag('favori_demande_offre_pause'); return sansOffre(0); }
   const offreFaite = !!(o.ok && o.vu === true && (o.json?.code == null || Number(o.json.code) === 0));
   noterDiag(offreFaite ? 'favori_demande_offre_ok' : 'favori_demande_offre_' + (o.rienParti ? 'rien' : o.status || 'incertaine'));
-  if (!offreFaite) { if (o.ok || (o.status >= 400 && o.status < 500)) await noterFaitFavori(uid, body.notificationId, { refus: messageRefusVinted(o.json) || '', refusStatut: Number(o.status) || 0, refusAt: Date.now() }); return rep('incertain', o.status || 0, o.status >= 400 && o.status < 500 ? 'offre_refusee' : 'offre_incertaine'); }
+  if (!offreFaite) { if (o.ok || (o.status >= 400 && o.status < 500)) await noterFaitFavori(uid, body.notificationId, { refus: messageRefusVinted(o.json) || '', refusStatut: Number(o.status) || 0, refusAt: Date.now() }); return sansOffre(o.status); }
   await noterFaitFavori(uid, body.notificationId, { o: Date.now(), px: Number(op.prix) });
+  // Le message pas vu, l'offre faite : « à vérifier », la relecture par la page tranchera le message (l'offre est là).
+  if (!vu) { await noterEnvoi(); return rep('incertain', o.status, 'reponse_inconnue'); }
   await noterChoixFavori(uid, body, conv, version, true);
   etape('confirmation');
   return rep('envoye', o.status);
@@ -39644,6 +39702,7 @@ var __gardesApp = (() => {
     conditionsDepart: () => conditionsDepart,
     confirmationSupprimerLbc: () => confirmationSupprimerLbc,
     decision: () => decision,
+    defautsFavorisSansOffre: () => defautsFavorisSansOffre,
     dejaAussi: () => dejaAussi,
     envoiPour: () => envoiPour,
     feuilleAussi: () => feuilleAussi,
@@ -40641,6 +40700,41 @@ ${lettre[1]}`;
         return i;
       });
       out.push(phraseDe(b, idx, BANQUE[langue] ? langue : "fr"));
+    }
+    return out;
+  }
+  var PLUS = {
+    fr: ["n’hésite pas si tu as une question", "je peux t’envoyer d’autres photos", "je réponds vite à tes questions", "je l’envoie dès que possible", "je peux te donner les mesures", "il est soigneusement emballé", "tu peux me demander plus de détails", "je suis là si besoin", "il est prêt à partir chez toi", "je réponds à toutes tes questions"],
+    en: ["feel free to ask any question", "I can send more photos", "I reply quickly to questions", "I ship as soon as possible", "I can give you the measurements", "it is carefully packed", "ask me for more details", "I am here if needed"],
+    es: ["no dudes si tienes preguntas", "puedo enviarte más fotos", "respondo rápido a tus dudas", "lo envío lo antes posible", "puedo darte las medidas", "va bien embalado", "pídeme más detalles", "aquí estoy si lo necesitas"],
+    it: ["chiedimi pure se hai domande", "posso mandarti altre foto", "rispondo veloce alle domande", "lo spedisco il prima possibile", "posso darti le misure", "è imballato con cura", "chiedimi altri dettagli", "sono qui se serve"],
+    de: ["frag gern, wenn du Fragen hast", "ich kann dir mehr Fotos schicken", "ich antworte schnell auf Fragen", "ich verschicke so schnell wie möglich", "ich kann dir die Maße geben", "er ist sorgfältig verpackt", "frag mich nach mehr Details", "ich bin da, wenn du etwas brauchst"]
+  };
+  var ANNONCE_OFFRE = /\{prix\}|\{prix_offre\}|\boffr|\boffer|\boferta|\bangebot|\br[ée]duc|\bremise\b|\bdiscount\b|\bsconto\b|\brabatt|\bdescuento\b/i;
+  var PARTS_SANS = ["salut", "entree", "corps", "avant", "fin", "ponct"];
+  function defautsFavorisSansOffre(idCompteVrm, langue = "fr", n = 3) {
+    const L2 = BANQUE[langue] ? langue : "fr", b = BANQUE[L2], pl = PLUS[L2];
+    let g = graineFavoris(String(idCompteVrm) + ":sans-offre" + (L2 !== "fr" ? ":" + L2 : ""));
+    const tirer = (t0) => {
+      const t = BigInt(t0);
+      const r = Number(g % t);
+      g = g / t;
+      if (g < 1000n) g = graineFavoris(String(g) + ":s");
+      return r;
+    };
+    const maj = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+    const out = [], vus = /* @__PURE__ */ new Set();
+    for (let essai = 0; out.length < n && essai < n * 20; essai++) {
+      const [s, e, c, a, f, p0] = PARTS_SANS.map((k) => b[k][tirer(b[k].length)]);
+      let iP = tirer(pl.length);
+      for (let k = 0; vus.has(iP) && k < pl.length; k++) iP = (iP + 1) % pl.length;
+      const fr = L2 === "fr", p = !fr && p0 === " !" ? "!" : p0;
+      const tete = p0 === "." ? `${s}, ${e}` : `${s}${fr ? " !" : "!"} ${maj(e)}`;
+      const plus = L2 === "de" || /^I /.test(pl[iP]) ? pl[iP] : pl[iP].replace(/^./, (x) => x.toLowerCase());
+      const t = `${tete}, ${c}. ${a}, ${plus}. ${maj(f)}${p}`.replace(/\s+/g, " ").trim();
+      if (ANNONCE_OFFRE.test(t) || out.includes(t)) continue;
+      vus.add(iP);
+      out.push(t);
     }
     return out;
   }
@@ -42269,11 +42363,11 @@ ${lettre[1]}`;
   }
 
   // src/favorisProgression.js
-  var RAISONS_LOCALES = Object.freeze(["notification_pas_trouvee", "element_introuvable", "identite_non_confirmee", "historique_non_verifie", "destinataire_different", "article_different", "variable_manquante", "offre_prix_inconnu"]);
+  var RAISONS_LOCALES = Object.freeze(["notification_pas_trouvee", "element_introuvable", "offre_annonce_demande", "identite_non_confirmee", "historique_non_verifie", "destinataire_different", "article_different", "variable_manquante", "offre_prix_inconnu"]);
   var SAUTS_SUSPECTS = Object.freeze(["fil_non_relu", "historique_non_verifie"]);
   var RAISONS_SAUT = Object.freeze(["acheteur_a_repondu", "favori_trop_ancien", "annonce_indisponible", "article_vendu", "conversation_deja_contactee", "conversation_existante", "offre_sous_plancher", "conversation_refusee"]);
   var MOTS_SAUT = Object.freeze({ favori_trop_ancien: "pas trouvés dans tes notifications", annonce_indisponible: "vendus ou indisponibles", conversation_deja_contactee: "déjà en conversation", offre_sous_plancher: "offre sous le prix mini", conversation_refusee: "conversation refusée par Vinted", acheteur_a_repondu: "l’acheteur a répondu", fil_non_relu: "conversation pas relue chez Vinted", historique_non_verifie: "conversation pas vérifiée", autre: "autres" });
-  var MOTS_REFUS = Object.freeze({ notification_pas_trouvee: "notification en recherche (VRM réessaie seul)", element_introuvable: "bouton ou champ introuvable sur la page de Vinted", identite_non_confirmee: "article ou destinataire pas confirmé", destinataire_different: "autre personne dans la conversation", article_different: "autre article dans la conversation", variable_manquante: "variable du message inconnue pour cet article", historique_non_verifie: "conversation pas vérifiée", fil_non_relu: "conversation pas relue chez Vinted", offre_prix_inconnu: "prix introuvable", texte_interdit: "texte contenant un lien, un e-mail, un téléphone ou un paiement hors Vinted", texte_refuse: "texte refusé par Vinted", vinted_robot: "vérification anti-robot de Vinted", pause_vinted: "Vinted demande de ralentir", vinted_frein: "Vinted demande de ralentir", offre_refusee: "offre refusée par Vinted", autre: "autre refus" });
+  var MOTS_REFUS = Object.freeze({ notification_pas_trouvee: "notification en recherche (VRM réessaie seul)", offre_annonce_demande: "ton message annonce l’offre : ajoute une version sans offre", element_introuvable: "conversation pas montrée par Vinted : relance « Envoyer »", identite_non_confirmee: "article ou destinataire pas confirmé", destinataire_different: "autre personne dans la conversation", article_different: "autre article dans la conversation", variable_manquante: "variable du message inconnue pour cet article", historique_non_verifie: "conversation pas vérifiée", fil_non_relu: "conversation pas relue chez Vinted", offre_prix_inconnu: "prix introuvable", texte_interdit: "texte contenant un lien, un e-mail, un téléphone ou un paiement hors Vinted", texte_refuse: "texte refusé par Vinted", vinted_robot: "vérification anti-robot de Vinted", pause_vinted: "Vinted demande de ralentir", vinted_frein: "Vinted demande de ralentir", offre_refusee: "offre refusée par Vinted", autre: "autre refus" });
   function phraseBilanFavoris(b, mot) {
     if (!b) return "";
     const m = (c, f) => typeof mot === "function" && mot(c, f) || (f === "saut" ? MOTS_SAUT : MOTS_REFUS)[c] || c;

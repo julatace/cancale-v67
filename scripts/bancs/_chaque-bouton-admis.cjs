@@ -111,4 +111,47 @@ module.exports = [
   "defaut": "retour-ailleurs",
   "raison": "(4 déc., audit-site-2) La fiche d'un article, « Choisir une action » (ordinateur, src/natif/ecrans/Fiche.jsx) : feuille d'actions — Photos, Note, Certificat, Ailleurs, Autre taille, Son N° la ferment et montrent leur contenu ; refermé, on revient à la fiche."
  },
+ {
+  "cle": "\\|\\|button\\|n-lu-seul\\|(Monter|Descendre) · ",
+  "defaut": "petit",
+  "raison": "« Monter · X » / « Descendre · X » de ListeOrdonnee (Cartes d’Aujourd’hui) sont lus par le lecteur d’écran et atteints au clavier, où ils se MONTRENT en pilule ≥ 44 px (src/natif/complements.css, 4 déc.) ; au doigt, la poignée ≡ (44 px) déplace la carte. Banc aujourdhui-cibles-barre C5.",
+  "exemple": ["journee › Cartes d’Aujourd’hui || BUTTON||button|n-lu-seul|Descendre · Colis|0"]
+ },
+ {
+  "cle": "\\|\\|button\\|n-lu-seul\\|(Monter|Descendre) · ",
+  "defaut": "recouvert",
+  "raison": "Mêmes boutons lus seulement (1 px au repos, sous le rond −) : le doigt a la poignée ≡ ; le clavier les montre (C5).",
+  "exemple": ["journee › Cartes d’Aujourd’hui || BUTTON||button|n-lu-seul|Monter · Tes chiffres|0"]
+ },
+ {
+  "cle": "\\|\\|button\\|n-lu-seul\\|(Monter|Descendre) · ",
+  "defaut": "aucun-effet",
+  "raison": "Mêmes boutons : le doigt du robot tombe sur ce qui les recouvre ; au clavier (Entrée) ils déplacent la carte (C5).",
+  "exemple": ["journee › Cartes d’Aujourd’hui || BUTTON||button|n-lu-seul|Descendre · Tes chiffres|0"]
+ },
+ {
+  "cle": "^coque \\|\\| BUTTON\\|\\|button\\|n-onglet\\|",
+  "defaut": "aucun-effet",
+  "vue": "tel",
+  "raison": "L’onglet DÉJÀ ouvert : le premier toucher remonte en haut de l’écran (comme iOS), le second, déjà en haut, n’a rien à faire.",
+  "exemple": ["coque || BUTTON||button|n-onglet|Aujourd’hui|0"]
+ },
+ {
+  "cle": "› Une question \\? \\|\\|.*\\|Écrire à VRM",
+  "defaut": "retour-ailleurs",
+  "raison": "« Une question ? » → « Écrire à VRM » : la feuille de question CÈDE la place à la feuille d’écriture (src/App.jsx, `ouvert.ecrire`) ; refermée, on revient à l’écran (même règle que « Signaler un problème » de l’aide).",
+  "exemple": ["journee › Une question ? || BUTTON||button|n-rangee-corps|Écrire à VRM Réponse par e-mail|0"]
+ },
+ {
+  "cle": "› Choisir \\|\\| BUTTON\\|\\|button\\|n-bouton\\|Imprimer \\(#\\)",
+  "defaut": "retour-ailleurs",
+  "raison": "Ventes (ordinateur) → « Choisir » les bordereaux → « Imprimer (N) » : la feuille de choix CÈDE la place à « Ton imprimante » (le geste choisi) ; refermée, on revient à Ventes, comme les feuilles d’actions « Colis ».",
+  "exemple": ["ventes › Choisir || BUTTON||button|n-bouton|Imprimer (#)|0"]
+ },
+ {
+  "cle": "› Achats \\|\\| BUTTON\\|\\|button\\|n-rangee-corps\\|(Retrouver un colis|Scanner un colis arrivé)\\|",
+  "defaut": "retour-ailleurs",
+  "raison": "Achats → « ⋯ » est une feuille d’actions : « Retrouver un colis » / « Scanner un colis arrivé » la ferment et ouvrent le scanner ; refermé, on revient à Achats (comme « Actions » et « Colis »).",
+  "exemple": ["achats › Achats || BUTTON||button|n-rangee-corps|Retrouver un colis|0"]
+ }
 ];
