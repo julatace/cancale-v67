@@ -43,7 +43,7 @@ if (process.argv[2] === '--mesure') {
     const cle = (e) => { const p = []; for (let x = e; x && x !== document.body; x = x.parentElement) { let i = 1; for (let s = x.previousElementSibling; s; s = s.previousElementSibling) if (s.tagName === x.tagName) i++; p.push(x.tagName.toLowerCase() + i); } return p.reverse().join('/'); };
     const out = {};
     for (const e of document.querySelectorAll(sel)) {
-      if (!e.getClientRects().length) continue;
+      if (!e.getClientRects().length || e.closest('.vrm-neuf')) continue;   // « Mis à jour à 14:01 » : un avis qui passe, pas une forme
       const s = getComputedStyle(e);
       if (s.visibility === 'hidden' || s.display === 'none') continue;
       const r = e.getBoundingClientRect();
@@ -74,7 +74,7 @@ if (process.argv[2] === '--mesure') {
       if (!e) return;
       if (mut === 'marge') e.style.setProperty('margin-top', '6px', 'important');
       if (mut === 'rayon') e.style.setProperty('border-radius', '999px', 'important');
-      if (mut === 'hauteur') { const r = document.querySelector('.vrm-main .n-rangee-corps, .vrm-main .n-rangee, .vrm-main li') || e; r.style.setProperty('min-height', (r.getBoundingClientRect().height + 8) + 'px', 'important'); }
+      if (mut === 'hauteur') { const r = document.querySelector('.vrm-main :is(.n-rangee-corps, .n-rangee, li, [class*="ligne"], button)') || e; r.style.setProperty('min-height', (r.getBoundingClientRect().height + 8) + 'px', 'important'); }
     }, MUT);
     await pg.waitForTimeout(300);
   }

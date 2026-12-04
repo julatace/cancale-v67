@@ -6,8 +6,8 @@ require('./_porte-banc.cjs');
 //  Base INVENTÉE de design-passe (rien de réel), 390 tactile, sombre. Chaque onglet, et les sous-onglets d'Annonces (touchés par leur
 //  clé `data-n-segment-choix`/aria, jamais un libellé). Mesures RENDUES :
 //    N1 le fond de la page (premier fond non transparent sous `.vrm-main`, en remontant jusqu'à <html>) est #000000 ;
-//    N2 aucune grande surface (≥ 2 400 px² visibles) n'a le gris-graphite d'avant (canaux 0x1C à 0x48, quasi gris) : cartes et
-//       listes sont #0E0E10 (ou #16181B pour un second plan), jamais #22262B / #2E3339 ;
+//    N2 aucune grande surface (≥ 2 400 px² visibles) n'a un gris de la plage 0x1C–0x48 HORS de la palette noire (4 déc., R1 :
+//       #232326 la touche dans une carte, #2A2A2E l'appui, #3A3A3F le rail) : jamais le graphite d'avant #22262B / #2E3339 / #383E45 ;
 //    N3 aucun bouton, puce, segment ou onglet REMPLI de vert (fond vert saturé, même en voile ≥ 8 %) : un choix actif est l'encre claire.
 //  Mutations (rouges attendus) : MUTATION=fond (la page en graphite #22262B) ⇒ N1 ; MUTATION=carte (une rangée en #2E3339) ⇒ N2 ;
 //  MUTATION=vert (le choix actif rempli de #5BD68F) ⇒ N3 ; MUTATION=pilule (une rangée graphite arrondie en pilule) ⇒ N2 ;
@@ -35,6 +35,9 @@ const MESURE = () => {
   const devant = (e, r) => { const x = Math.min(Math.max(r.left + r.width / 2, 1), innerWidth - 1), y = Math.min(Math.max(r.top + r.height / 2, 1), innerHeight - 1); const t = document.elementFromPoint(x, y); return !!t && (t === e || e.contains(t)); };
   let fond = null;
   for (let e = main; e; e = e.parentElement) { const c = rgba(getComputedStyle(e).backgroundColor); if (c[3] > 0.5) { fond = c; break; } }
+  // (4 déc., R1) la palette NOIRE de jetons.css : la touche dans une carte #232326, l'appui #2A2A2E, le rail #3A3A3F. Tout autre gris
+  // de cette plage (le graphite bleuté d'avant #22262B, #2E3339, #383E45, ou un gris écrit à la main) reste rouge.
+  const PALETTE = new Set(['35,35,38', '42,42,46', '58,58,63']);
   const graphite = [], verts = [];
   const H = innerHeight, Wd = innerWidth;
   for (const e of document.querySelectorAll('.vrm-main *, .n-onglets, .n-onglets *')) {
@@ -54,7 +57,7 @@ const MESURE = () => {
     }
     if (c[3] >= 0.6) {
       const [R, G, B] = c, mx = Math.max(R, G, B), mn = Math.min(R, G, B);
-      if (w * h >= 2400 && !touche(e, r) && devant(e, r) && mn >= 0x1C && mx <= 0x48 && mx - mn <= 14 && !e.closest('img, svg, [data-bd-photo], .n-vignette, .n-inv-photo')) graphite.push((typeof e.className === 'string' ? e.className.split(' ')[0] : e.tagName) + ' ' + c.slice(0, 3).join(','));
+      if (w * h >= 2400 && !touche(e, r) && devant(e, r) && mn >= 0x1C && mx <= 0x48 && mx - mn <= 14 && !PALETTE.has([R, G, B].join(',')) && !e.closest('img, svg, [data-bd-photo], .n-vignette, .n-inv-photo')) graphite.push((typeof e.className === 'string' ? e.className.split(' ')[0] : e.tagName) + ' ' + c.slice(0, 3).join(','));
     }
   }
   return { ecran: main && main.getAttribute('data-ecran'), fond, graphite: [...new Set(graphite)].slice(0, 8), verts: [...new Set(verts)].slice(0, 8) };
