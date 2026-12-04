@@ -11208,7 +11208,9 @@ function demarrerRelais() {
   try { document.addEventListener('visibilitychange', tour); } catch (_) {}
   tour();
   // La session peut arriver après le premier rendu : on relit dès qu'elle est là.
-  setTimeout(tour, 1500);
+  // (4 déc., audit-vitesse) Seulement si rien n'a encore été LU (`undefined`) ou si la lecture a raté (`null`, pas su) :
+  // mesuré au banc budget-vitesse, `relais_ext` partait deux fois à chaque ouverture au téléphone (8 écrans sur 8).
+  setTimeout(() => { if (__relais === undefined || __relais === null) tour(); }, 1500);
 }
 const dureeRelais = (ms) => { const m = Math.round(ms / 60000); return m < 60 ? `${Math.max(1, m)} min` : m < 48 * 60 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} j`; };
 function etatRelais() {
