@@ -48080,9 +48080,9 @@ function majRepubLbc(id, patch) {
   return suite;
 }
 const RAISONS_REPUB_LBC = {
-  'sans-numero': "cette annonce Leboncoin ne porte aucun N° de VRM (référence VRM-… ou lien posé à la main) — VRM ne sait pas quelle paire remettre, rien n'est supprimé",
+  'sans-numero': "cette annonce Leboncoin ne porte aucun N° de VRM (référence VRM-… ou lien posé à la main) — VRM ne sait pas quel article remettre, rien n'est supprimé",
   'numero-ambigu': "cette annonce Leboncoin porte deux N° différents — VRM ne choisit pas, rien n'est supprimé",
-  'pas-sur-vinted': "sa paire n'est pas en ligne sur Vinted, ou elle est vendue, retirée du stock, décochée pour Leboncoin, ou une autre annonce Leboncoin la porte déjà — rien n'est supprimé",
+  'pas-sur-vinted': "son article n'est pas en ligne sur Vinted, ou il est vendu, retiré du stock, décoché pour Leboncoin, ou une autre annonce Leboncoin le porte déjà — rien n'est supprimé",
   'plusieurs': "deux annonces Vinted en ligne portent ce N° — VRM ne choisit pas, rien n'est supprimé",
   'copie-incomplete': "la copie de l'annonce n'est pas complète — rien n'est supprimé",
   'pas-en-ligne': "cette annonce n'est plus en ligne sur Leboncoin — rien n'est supprimé",
@@ -48098,7 +48098,7 @@ async function copieRepubLbc(id) {
   const compte = idCompteLbc(ad.account || ad.lbcUser);
   if (!/^[0-9a-f-]{8,64}$/i.test(compte)) return { ok: false, code: 'compte', raison: "je ne sais pas sur quel compte Leboncoin est cette annonce — rien n'est supprimé" };
   let r = null; try { r = await buildLbcData({ repubLbc: id }); } catch (_) { r = null; }
-  if (!r || (r.stats && r.stats.preuveKO)) return { ok: false, code: 'preuve', raison: "je n'ai pas pu vérifier que sa paire n'est pas déjà vendue — rien n'est supprimé" };
+  if (!r || (r.stats && r.stats.preuveKO)) return { ok: false, code: 'preuve', raison: "je n'ai pas pu vérifier que son article n'est pas déjà vendu — rien n'est supprimé" };
   if (r.stats && r.stats.lecturesKO) return { ok: false, code: 'lecture', raison: "je n'ai pas pu relire tes annonces Vinted — rien n'est supprimé" };
   const cles = r.repub && Array.isArray(r.repub.cles) ? r.repub.cles : [];
   if (!cles.length) return { ok: false, code: 'sans-numero', raison: RAISONS_REPUB_LBC['sans-numero'] };
@@ -48237,7 +48237,7 @@ async function remettreRepubLbc(id) {
   let r = null; try { r = await buildLbcData(); } catch (_) { r = null; }
   if (!r || (r.stats && (r.stats.preuveKO || r.stats.lecturesKO))) return aRemettre('lecture', "je n'ai pas pu relire la fiche — la copie est gardée, touche « Remettre »");
   const it = (r.queue || []).find((a) => a && String(a.id) === copie.vintedId);
-  if (!it) return aRemettre('absente', "sa paire n'est plus dans la file (vendue, retirée du stock, décochée) — rien n'est publié, la copie est gardée");
+  if (!it) return aRemettre('absente', "son article n'est plus dans la file (vendu, retiré du stock, décoché) — rien n'est publié, la copie est gardée");
   if (cleNum(it.numero) !== cleNum(copie.numero) || String(it.ref || '') !== copie.ref) return aRemettre('numero-change', RAISONS_REPUB_LBC['numero-change']);
   const cpt = await compterAction('lbc:' + copie.compte, ACTIONS_MAX_HEURE);
   if (!cpt.ok) return aRemettre(cpt.code === 'stockage' ? 'stockage' : 'plafond', cpt.code === 'stockage' ? RAISON_STOCKAGE : `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte Leboncoin cette heure-ci — la copie est gardée, touche « Remettre » dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min`);
