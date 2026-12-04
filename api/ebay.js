@@ -37,6 +37,7 @@ import { creerRechercheEbay } from './_lib/ebay-recherche.js';
 import { creerRouteAlertes, lectureProjetee } from './_lib/ebay-alertes.js';
 import { portee as porteeEbay } from './_lib/ebay.js';
 import { traiterSuppressionEbay } from './_lib/ebay-suppression.js';
+import { handleDirect, abonnementDirect } from './_lib/ebay-direct-route.js';   // (4 déc., lot ebay-temps-reel) les notifications d'eBay en direct
 import { lireItemRelance, jugerRelance, xmlRelance, ID_ANNONCE_EBAY } from './_lib/ebay-relance.js';
 import { jugerOffre, offreEnCours, offresEnCours, noterOffre } from './_lib/ebay-offre.js';   // (23 nov.) le prix vu, une offre par annonce
 import { televerserPhotoEbay } from './_lib/ebay-photo.js';
@@ -2422,6 +2423,9 @@ async function handleApp(req, res) {
       autolancer: (ctx) => automatismesEbay.lancer(b, ctx),
       masse: (ctx) => automatismesEbay.masse(b, ctx),
       similaire: (ctx) => automatismesEbay.similaire(b, ctx),
+      // (4 déc., lot ebay-temps-reel) Réglages → eBay → « En direct » : l'état, et SON clic (activer / couper).
+      directlire: (ctx) => abonnementDirect.lire(b, ctx),
+      directregler: (ctx) => abonnementDirect.regler(b, ctx),
     };
     if (!Object.prototype.hasOwnProperty.call(ACTIONS, action)) { res.status(400).json({ ok: false, error: 'action inconnue' }); return; }
     const rc = await resoudreCompte(b.compte, owner);
@@ -2474,5 +2478,7 @@ export default async function handler(req, res) {
   if (mode !== 'deletion') res.setHeader('Cache-Control', 'no-store');   // (11 nov., B118) un état par vendeur ne se met pas en cache
   if (mode === 'deletion') return handleDeletion(req, res);
   if (mode === 'callback') return handleCallback(req, res);
+  // (4 déc., lot ebay-temps-reel) eBay PRÉVIENT (Platform Notifications, signées) : api/_lib/ebay-direct-route.js.
+  if (mode === 'direct') return handleDirect(req, res);
   return handleApp(req, res);
 }
