@@ -69,13 +69,40 @@ export function lireAuthentification(entete) {
   return { lu: true, authserv, domaines };
 }
 
+// ── LE RELAIS « MASQUER MON ADRESSE » D'APPLE ────────────────────────────────
+// Mesuré (30 août, 5 nov.) : des centaines d'e-mails Vinted et Vestiaire arrivent
+// réécrits par Apple, `no-reply_at_vinted_fr_<jeton>_<jeton>@icloud.com` ou
+// `noreply_at_vestiairecollective_com_<jeton>@privaterelay.appleid.com`, signés
+// par Apple (la signature de Vinted ne survit pas à la réécriture de `From`).
+// Ils sont acceptés SEULEMENT si :
+//   · Gmail dit DKIM/DMARC « pass » pour Apple (icloud.com, privaterelay.appleid.com) ;
+//   · l'adresse est EXACTEMENT de la forme du relais : partie locale de plus de
+//     20 caractères (une adresse iCloud choisie en a 20 au plus), domaine encodé
+//     d'une plateforme connue (sous-domaines permis), suivi du nombre de jetons
+//     du relais (2 pour icloud.com, 1 pour privaterelay.appleid.com) — un domaine
+//     piégé (« vinted.fr.io ») laisse un jeton de trop.
+// ⚠️ Reste : on s'en remet à Apple pour refuser un faux « vinted.fr » (DMARC
+//    p=reject de Vinted). Le dire, jamais le cacher (PR R6).
+export const RELAIS_APPLE = Object.freeze({ 'icloud.com': 2, 'privaterelay.appleid.com': 1 });
+const signeParApple = (d) => Object.keys(RELAIS_APPLE).some((x) => d === x || d.endsWith('.' + x));
+export function relaisAppleAutorise(from) {
+  const adr = String(from || '').trim().toLowerCase().replace(/^.*<([^>]+)>.*$/, '$1').trim();
+  const m = /^([a-z0-9][a-z0-9._-]*_at_([a-z0-9_-]+))@([a-z.]+)$/.exec(adr);
+  if (!m || !(m[3] in RELAIS_APPLE) || m[1].length <= 20) return false;
+  const jetons = RELAIS_APPLE[m[3]];
+  const queue = '(?:_[a-z0-9]+){' + jetons + '}';
+  return DOMAINES_AUTHENTIFIES.some((x) => new RegExp('^(?:[a-z0-9-]+_)*' + x.replace(/[.-]/g, (c) => (c === '.' ? '_' : '\\-')) + queue + '$').test(m[2]));
+}
+
 // 'ok' · 'absent' (pas d'en-tête : ancien script, rien n'est rangé, à renvoyer)
 //      · 'refuse' (en-tête lu, aucune signature d'un domaine connu).
-export function verdictExpediteur(entete) {
+// `from` : l'expéditeur affiché, lu SEULEMENT pour le relais d'Apple.
+export function verdictExpediteur(entete, from) {
   const a = lireAuthentification(entete);
   if (!a.lu) return 'absent';
   if (a.authserv !== 'mx.google.com') return 'refuse';
-  return a.domaines.some(domaineAutorise) ? 'ok' : 'refuse';
+  if (a.domaines.some(domaineAutorise)) return 'ok';
+  return a.domaines.some(signeParApple) && relaisAppleAutorise(from) ? 'ok' : 'refuse';
 }
 
 // L'en-tête, où que le collecteur l'ait mis.

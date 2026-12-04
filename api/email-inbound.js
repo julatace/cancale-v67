@@ -2592,7 +2592,7 @@ export async function traiterEmail(req, res) {
     const env = enveloppeDeLivraison(corpsBrut);
     const collective = env.length ? env.every(estAdresseCollectrice) : ['gmail-shared', 'gmail-v2'].includes(corpsBrut && corpsBrut.source);
     if (collective) {
-      const verdict = verdictExpediteur(enteteAuthentification(corpsBrut));
+      const verdict = verdictExpediteur(enteteAuthentification(corpsBrut), mail.from);
       if (verdict === 'absent') {
         await repondre(res, 503, { ok: false, erreur: 'authentification-absente', message: "Le script de la boîte collective n'envoie pas la signature de l'expéditeur : recolle scripts/gmail-forwarder.gs. Rien n'est rangé, l'e-mail reste dans Gmail et sera renvoyé." });
         return;

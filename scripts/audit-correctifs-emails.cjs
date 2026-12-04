@@ -69,6 +69,19 @@ const COLLECTIVE = 'vrm.vinted35@gmail.com';
   F.vider();
   r = await F.recoit({ ...fausseVente, from: 'eBay <ebay@ebay.fr>', messageId: '<a9@banc>', subject: 'Ton article est vendu', authentification: 'mx.google.com; dkim=pass header.i=@mail.ebay.fr; dmarc=pass header.from=ebay.fr' });
   dit(r.code === 200 && quarantaines().length === 0, 'A9 eBay (sous-domaine signé) ⇒ pas de quarantaine', `code ${r.code}`);
+  // A13-A15 : le relais « Masquer mon adresse » d'Apple (forme mesurée), signé par Apple.
+  const APPLE = 'mx.google.com; dkim=pass header.i=@icloud.com header.s=1a1hai; spf=pass smtp.mailfrom=x@gmail.com; dmarc=pass (p=QUARANTINE) header.from=icloud.com';
+  for (const [nom, from, attendu] of [
+    ['A13 relais Apple d\'un vrai e-mail Vinted ⇒ rangé', '"L\'équipe Vinted" <no-reply_at_vinted_fr_a1b2c3d4e5f6g7_exem0001@icloud.com>', 'range'],
+    ['A14 adresse iCloud CHOISIE (≤ 20 caractères) qui imite le relais ⇒ quarantaine', 'Vinted <x_at_vinted_fr_ab_cd@icloud.com>', 'quarantaine'],
+    ['A15 relais d\'un domaine piégé (vinted.fr.io) ⇒ quarantaine', 'Vinted <no-reply_at_vinted_fr_io_a1b2c3d4e5f6g7_exem0001@icloud.com>', 'quarantaine'],
+    ['A16 forme du relais sans signature d\'Apple ⇒ quarantaine', 'Vinted <no-reply_at_vinted_fr_a1b2c3d4e5f6g7_exem0001@icloud.com>', 'quarantaine-sans'],
+  ]) {
+    F.vider(); i++;
+    r = await F.recoit({ ...fausseVente, from, messageId: `<a${i}@banc>`, authentification: attendu === 'quarantaine-sans' ? 'mx.google.com; dkim=pass header.d=evil.tld; dmarc=fail header.from=icloud.com' : APPLE });
+    const range = ventes().length === 1 && quarantaines().length === 0;
+    dit(r.code === 200 && (attendu === 'range' ? range : (!range && ventes().length === 0 && quarantaines().length === 1)), nom, `code ${r.code} · ventes ${ventes().length} · quarantaines ${quarantaines().length}`);
+  }
   // A10 : livré à l'adresse PERSONNELLE (enveloppe) ⇒ inchangé, aucune exigence.
   F.vider();
   r = await F.recoit({ from: 'Vinted <no-reply@vinted.fr>', deliveredTo: 'boite@banc.test', subject: "Ton article s'est vendu", text: fausseVente.text, messageId: '<a10@banc>' });
