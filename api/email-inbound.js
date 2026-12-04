@@ -59,6 +59,7 @@ import { numVcVente, numerosVcAvecLiens } from './_lib/vestiaire-regle.js';
 import { normaliserRegistre, comptesActifs, lireReglageVendeur as lireReglageEbay, lireComptes as lireComptesEbay, accessToken as jetonEbayVendeur, modifierDonnee as modifierDonneeEbay } from './_lib/ebay.js';
 // (30 nov., ebay-publication-complete) Vendue sur Vinted / Vestiaire ⇒ retirée d'eBay PAR LE SERVEUR, app fermée (réglage allumé).
 import { retirerEbayServeur, numeroVenteVinted } from './_lib/ebay-retrait-serveur.js';
+import { ID_VENTES_SERVEUR, ajouterVenteServeur } from './_lib/ventes-serveur.js';
 import { clientEbay } from './_lib/ebay-automatismes.js';
 import { marcheDuCompte } from './_lib/ebay-marches.js';
 import { arriveLeAuRangement } from './_lib/arrivee-colis.js';
@@ -1106,17 +1107,22 @@ export async function retirerDEbayServeur(v, deps = {}) {
     const owner = proprietaireCourant();
     if (!owner || owner === PROPRIETAIRE_NEUTRE) return null;   // quarantaine : jamais au nom de personne
     const nums = numerosDeVente(v.numeroLu);
-    if (v.site !== 'vinted' && !nums.length) return null;
     const lu = await lireAnnoncesAilleurs();
-    if (!lu.ebay) return null;                                   // eBay pas lu (ou rien) : l'app reprendra à l'ouverture
-    let numeros = nums, raisonAvant = null;
+    let numeros = v.site === 'vinted' ? [] : nums, raisonAvant = null, pasSu = false;
     if (v.site === 'vinted') {
-      if (lu.fiches === undefined) return null;
-      const txn = await lireTxnVinted(v.uid, v.tx);
-      if (txn === undefined) return null;
-      const r = numeroVenteVinted({ txn, fiches: lu.fiches || {}, numeroLu: v.numeroLu || '' });
-      if (r.numero) numeros = [r.numero]; else raisonAvant = r.raison;
+      const txn = lu.fiches === undefined ? undefined : await lireTxnVinted(v.uid, v.tx);
+      if (txn === undefined) pasSu = true;
+      else {
+        const r = numeroVenteVinted({ txn, fiches: lu.fiches || {}, numeroLu: v.numeroLu || '' });
+        if (r.numero) numeros = [r.numero]; else raisonAvant = r.raison;
+      }
     }
+    // (4 déc., R7 bug 3) La vente est notée AVANT tout le reste (eBay lu ou non) : la remise en vente automatique
+    // (E4) la relit. N° pas prouvé ⇒ une vente sans N° (E4 attend que l'app republie sa liste).
+    await (deps.modifierDonnee || modifierDonneeEbay)(ID_VENTES_SERVEUR, owner, (d) => ajouterVenteServeur(d, { numeros: pasSu || raisonAvant ? [] : numeros, venteMs: Number(v.venteMs) || Date.now(), at: Date.now() })).catch(() => null);
+    if (pasSu || !lu.ebay) return null;                          // eBay pas lu (ou rien) : l'app reprendra à l'ouverture
+    if (!numeros.length && !raisonAvant) return null;
+    if (raisonAvant) numeros = nums;
     if (!numeros.length) return null;
     return await retirerEbayServeur({
       owner, lireReglageVendeur: lireReglageEbay, lireComptes: lireComptesEbay, comptesActifs, marcheDuCompte, accessToken: jetonEbayVendeur,

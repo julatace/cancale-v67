@@ -38,6 +38,7 @@ import { lireItemRelance, jugerRelance, xmlRelance, numDeSkuRelance, centimes, I
 import { jugerOffre, offreEnCours, noterOffre } from './ebay-offre.js';
 import { gardePrixRegle } from './garde-prix-regle.js';
 import { cleNum, numeroExterne } from './numerotation.js';
+import { ID_VENTES_SERVEUR, venduDepuis } from './ventes-serveur.js';
 import { offresEbay, lireXmlEbay } from './ebay-gestion.js';
 import { exclusDuSite, cleAcheteur } from './ebay-crm-regle.js';   // (28 nov., lot ebay-crm) la liste d'exclusion, toutes plateformes
 import { marcheDuCompte, lienAnnonce } from './ebay-marches.js';
@@ -359,7 +360,7 @@ export async function passageCompte(k) {
     const jour = Object.values(k.etat.relances).filter((x) => obj(x) && t - Number(x.at) < 864e5).length;
     let reste = R.relance.parJour - jour;
     const enLigne = new Set(actives.map((a) => identite(a)).filter(Boolean));
-    let presEbay = null;
+    let presEbay = null, ventesSrv = null;
     for (const a of invendues) {
       if (reste <= 0 || arret || tropTard() || bilan.gestes >= GESTES_PASSAGE) break;
       if (obj(k.etat.relances[a.itemId]) || a.relanceeEn) continue;
@@ -368,6 +369,11 @@ export async function passageCompte(k) {
       const pr = presente(k.planchers, num, t);
       if (pr !== true) { await saute('relance', a.itemId, num, pr === null ? 'presence-pas-sue' : 'pas-prouvee'); continue; }
       if (enLigne.has(num)) { await saute('relance', a.itemId, num, 'deja-en-ligne'); continue; }
+      // (4 déc., R7 bug 3) Une vente apprise par le serveur DEPUIS la liste de l'app (ce N°, ou une vente au N° pas sûr) :
+      // la liste « en vente ailleurs » est dépassée ⇒ rien ne repart ; registre illisible ⇒ pas su ⇒ rien.
+      if (ventesSrv === null) ventesSrv = typeof k.lireVentesServeur === 'function' ? await k.lireVentesServeur() : undefined;
+      const vd = venduDepuis(ventesSrv, num, obj(k.planchers) && k.planchers.presentsAt);
+      if (vd !== false) { await saute('relance', a.itemId, num, vd === undefined ? 'ventes-pas-sues' : 'vendue-depuis'); continue; }
       // (4 déc.) Toutes les pages, tous ses comptes, les programmées : « pas su » ⇒ rien ne repart.
       if (presEbay === null) presEbay = typeof k.presenceEbay === 'function' ? await k.presenceEbay() : undefined;
       if (!(presEbay instanceof Set)) { await saute('relance', a.itemId, num, 'presence-ebay-pas-sue'); continue; }
@@ -467,6 +473,8 @@ async function passerUnCompteBrut(deps) {
   const k = { client, marche, reglages: c.reglages, planchers: lv.planchers, maj: majorationDe(lv.majoration, ref), mk: lv.mk, reglesOffre: obj(reglesOffre) && obj(reglesOffre.items) ? reglesOffre.items : {},
     journalOffres, exclus: exclusLu === undefined ? null : exclusDuSite(exclusLu, 'ebay'), etat: courant, noterEtat, noterOffreJournal: (f) => modifierDonnee(JOURNAL_OFFRES + suffixe, owner, f), maintenant, horloge, finA: deps.finA || (horloge() + TEMPS_COMPTE_MS),
     // (4 déc.) E4 : la paire déjà sur eBay, TOUS ses comptes (sans registre lisible ⇒ pas su ⇒ aucune remise en vente).
+    // (4 déc., R7 bug 3) Les ventes apprises par e-mail (api/_lib/ventes-serveur.js) : `undefined` pas su.
+    lireVentesServeur: async () => { try { return await lireDonnee(ID_VENTES_SERVEUR, owner); } catch (_) { return undefined; } },
     presenceEbay: typeof deps.lireComptes === 'function' && typeof deps.comptesActifs === 'function' ? async () => {
       const reg = await deps.lireComptes(owner);
       if (reg === undefined) return undefined;

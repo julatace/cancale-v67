@@ -13,7 +13,10 @@
 //   · un autre compte ne peut pas être relu (jeton refusé), ou le registre des comptes est illisible ;
 //   · eBay annonce plus de pages que lues.
 //  Et elle repart quand rien de tout cela n'est vrai (témoin).
-//  Mutations : `page1` (le contrôle ne lit plus que les actives de la page 1 de CE compte, comme avant).
+//  (4 déc., R7 bug 3) Et elle ne repart pas non plus quand le serveur a appris (e-mail) une vente du N°52 DEPUIS
+//  la liste « en vente ailleurs » de l'app, une vente au N° pas sûr, ou quand ce registre est illisible.
+//  Mutations : `page1` (le contrôle ne lit plus que les actives de la page 1 de CE compte, comme avant) ·
+//  `ventes` (le registre des ventes du serveur n'est plus relu).
 // ════════════════════════════════════════════════════════════════════════════
 const path = require('path'), fs = require('fs'), os = require('os');
 const iSrc = process.argv.indexOf('--src');
@@ -27,6 +30,7 @@ if (MUT) {
   fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
   const remplace = (f, a, b) => { const p = path.join(tmp, f); const s = fs.readFileSync(p, 'utf8'); if (!s.includes(a)) { console.log('mutation introuvable : ' + a); process.exit(2); } fs.writeFileSync(p, s.replace(a, b)); };
   if (MUT === 'page1') remplace('api/_lib/ebay-automatismes.js', "if (presEbay === null) presEbay = typeof k.presenceEbay === 'function' ? await k.presenceEbay() : undefined;", 'if (presEbay === null) presEbay = new Set();');
+  if (MUT === 'ventes') remplace('api/_lib/ebay-automatismes.js', "if (vd !== false) {", 'if (false) {');
   RACINE = tmp;
 }
 
@@ -69,7 +73,8 @@ const fetcher = async (url, opts = {}) => {
 
 // ── la fausse base (en mémoire) ──
 let store = {}, main = {}, reg = null, jetons = {};
-const lireDonnee = async (id) => (id in store ? JSON.parse(JSON.stringify(store[id])) : null);
+let illisibles = new Set();
+const lireDonnee = async (id) => (illisibles.has(id) ? undefined : id in store ? JSON.parse(JSON.stringify(store[id])) : null);
 const modifierDonnee = async (id, owner, f) => { const x = f(id in store ? JSON.parse(JSON.stringify(store[id])) : null); if (x !== undefined) store[id] = x; return true; };
 const lireReglageVendeur = async (cle) => (main[cle] == null ? '' : JSON.stringify(main[cle]));
 const accessToken = async (owner, suffixe) => (jetons[suffixe || ''] ? { ok: true, token: jetons[suffixe || ''] } : { ok: false, reason: 'refresh-failed' });
@@ -87,7 +92,7 @@ const INVENDUE = { itemId: '120000000005', sku: 'VRM-52', prix: '70.00', statut:
   if (!mod || !lib) { console.log(`\n${ok} ✅ · ${ko} ❌`); process.exit(1); }
 
   const remettre = () => {
-    journal = []; prochain = 900;
+    journal = []; prochain = 900; illisibles = new Set();
     store = { [mod.ID_AUTO]: { actif: true, comptes: { principal: { reglages: { relance: { actif: true, parJour: 3, gratuitSeul: true } } } } } };
     main = { vrm_planchers_ebay: { v: 1, at: T0 - 3600000, parNum: { 52: [6000, null] }, presents: ['52'], presentsAt: T0 - 3600000 } };
     reg = { comptes: [{ principal: true, cle: 'aaaaaaaaaaaaaaaa', pseudo: 'compte_a' }, { cle: CLE_B, pseudo: 'compte_b' }] };
@@ -146,6 +151,39 @@ const INVENDUE = { itemId: '120000000005', sku: 'VRM-52', prix: '70.00', statut:
     comptesEbay['jeton-A'].pagesDites = 40;
     const p = await passer();
     dit(p.relist.length === 0 && p.sautes.includes('presence-ebay-pas-sue'), 'eBay annonce 40 pages d’annonces : pas toutes lues ⇒ rien ne repart', JSON.stringify({ relist: p.relist.length, sautes: p.sautes }));
+  });
+
+  // ── (4 déc., R7 bug 3) les ventes apprises par le serveur depuis la liste de l'app ──
+  const VS = 'ebay_tokens_ventes_serveur';
+  await essaie('H. vendue depuis', async () => {
+    remettre();
+    store[VS] = { v: 1, items: [{ n: '52', v: T0 - 3600000 + 600000, at: T0 - 3600000 + 660000 }] };
+    const p = await passer();
+    dit(p.relist.length === 0 && p.sautes.includes('vendue-depuis'), 'le N°52 vendu sur Vinted (e-mail) APRÈS la liste de l’app ⇒ rien ne repart', JSON.stringify({ relist: p.relist.length, sautes: p.sautes }));
+  });
+  await essaie('I. vente sans N° sûr', async () => {
+    remettre();
+    store[VS] = { v: 1, items: [{ n: '', v: T0 - 1800000, at: T0 - 1800000 }] };
+    const p = await passer();
+    dit(p.relist.length === 0 && p.sautes.includes('vendue-depuis'), 'une vente au N° pas prouvé depuis la liste de l’app ⇒ rien ne repart (pas su)', JSON.stringify({ relist: p.relist.length, sautes: p.sautes }));
+  });
+  await essaie('J. registre illisible', async () => {
+    remettre();
+    illisibles.add(VS);
+    const p = await passer();
+    dit(p.relist.length === 0 && p.sautes.includes('ventes-pas-sues'), 'registre des ventes du serveur illisible ⇒ pas su ⇒ rien ne repart', JSON.stringify({ relist: p.relist.length, sautes: p.sautes }));
+  });
+  await essaie('K. autre N° vendu', async () => {
+    remettre();
+    store[VS] = { v: 1, items: [{ n: '13', v: T0 - 1800000, at: T0 - 1800000 }] };
+    const p = await passer();
+    dit(p.relist.length === 1, 'témoin : une AUTRE paire (N°13) vendue ne bloque pas la N°52', JSON.stringify({ relist: p.relist.length, sautes: p.sautes }));
+  });
+  await essaie('L. vente ancienne', async () => {
+    remettre();
+    store[VS] = { v: 1, items: [{ n: '52', v: T0 - 3 * JOUR, at: T0 - 3 * JOUR }] };
+    const p = await passer();
+    dit(p.relist.length === 1, 'témoin : le N°52 vendu il y a 3 jours, AVANT la liste de l’app (qui le redit en vente : retour) ⇒ remis en vente', JSON.stringify({ relist: p.relist.length, sautes: p.sautes }));
   });
 
   console.log(`\n${ok} ✅ · ${ko} ❌`);
