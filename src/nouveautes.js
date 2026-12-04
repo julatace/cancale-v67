@@ -38,6 +38,9 @@ export const NOUVEAUTES = Object.freeze([
   // (4 déc., lot correctifs-favoris, ext. 5.534) la conversation montrée par la page n'est plus « Page Vinted pas reconnue »
   // (garde perdue en 5.501) ; {prix_offre} et {remise} remplis ; une offre qui ne suit pas le message est dite ; « à vérifier » relu.
   { id: 'favoris-demande-correctifs', date: '2026-12-04', titre: 'Favoris : l’offre et le message partent', phrase: 'Extension 5.534.0 : la conversation ouverte ne bloque plus l’envoi.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  // (4 déc., chasse chiffres R2) docs/lancement/bugs-chiffres.md : URSSAF « au moins » si un site n'est pas lu, « Finalisé » au
+  // jour de la vente, couverture du bénéfice par site, « vendu ailleurs » jamais compté deux fois. Rien d'autre ne change.
+  { id: 'chiffres-justes-r2', date: '2026-12-04', titre: 'Chiffres d’argent encore plus justes', phrase: 'URSSAF, bénéfice et ventes ailleurs : jamais comptés deux fois.', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (4 déc., R6 correctifs-emails) docs/passation/2026-12-04-correctifs-emails.md : boîte collective authentifiée, bordereau
   // illisible gardé entier « à vérifier », un message n'est plus pris pour une vente, compte Vinted par adresse entière.
   { id: 'emails-surs', date: '2026-12-04', titre: 'E-mails : les faux expéditeurs mis de côté', phrase: 'Un bordereau illisible est gardé entier, à vérifier.', tab: 'emails', pour: 'tous', mode: 'tous' },
