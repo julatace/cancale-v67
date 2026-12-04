@@ -186,7 +186,7 @@ export default function PrixPartout({ num, sites = [], manques = [], lecture = f
   const fermer = () => { if (!enCours) onFermer(); };
   const aAnnuler = [];   // les baisses qui attendent : « Annuler » sous le groupe (jamais un bouton DANS une rangée)
   const phraseExt = extensionIci() ? '' : tr('actionsExt.phrase', { site: NOM_SITE.vinted });
-  const longs = [];   // les phrases entières, sous « Pourquoi ? » (une par site qui en a une)
+  const longs = [];   // les phrases entières, sous « Pourquoi ? » (une par site qui en a une), chacune sous la clé de SA ligne
   const rangees = sites.map((s) => {
     const e = etatDe(s);
     const ph = phrase(e, s, compteDe);
@@ -197,7 +197,7 @@ export default function PrixPartout({ num, sites = [], manques = [], lecture = f
       if (ph && ph.annuler && onAnnuler) aAnnuler.push({ s, e });
       // (3 déc.) UNE ligne courte (ce que VRM ne sait pas encore, sinon « Dans l'extension ») ; la phrase entière sous « Pourquoi ? ».
       const long = [ph ? ph.texte : '', tr('actionsExt.changerPrix'), s.site === 'vinted' ? phraseExt : (extensionIci() ? '' : tr('actionsExt.phrase', { site: NOM_SITE[s.site] }))].filter(Boolean).join(' · ');
-      longs.push(NOM_SITE[s.site] + ' : ' + long);
+      longs.push({ cle: s.cle, t: NOM_SITE[s.site] + ' : ' + long });
       const sousExt = <span className="pp-etat is-calme" data-prix-court="">{court(e, s) || (ph && !e.avant ? ph.texte : tr('pp.court.panneau'))}</span>;
       return (
         <Rangee key={s.cle} titre={<span className="pp-site">{NOM_SITE[s.site]}</span>} valeur={<span className="pp-prix" data-prix-ligne="">{eur(s.prix)}</span>} sousTitre={sousExt} sousLignes={2}
@@ -213,7 +213,7 @@ export default function PrixPartout({ num, sites = [], manques = [], lecture = f
     const lien = ph && ph.lien && s.lien ? s.lien : '';
     const valeur = <span className="pp-prix" data-prix-ligne="">{eur(s.prix)}{change ? <span data-prix-cible={cible}>{' → '}<b>{eur(cible)}</b></span> : null}</span>;
     const c0 = court(e, s);
-    if (c0 || (ph && ph.raison)) longs.push(NOM_SITE[s.site] + ' : ' + (ph ? ph.texte : '') + (ph && ph.raison ? ' — ' + ph.raison : ''));
+    if (c0 || (ph && ph.raison)) longs.push({ cle: s.cle, t: NOM_SITE[s.site] + ' : ' + (ph ? ph.texte : '') + (ph && ph.raison ? ' — ' + ph.raison : '') });
     const sous = ph ? <span className={'pp-etat is-' + ph.ton} data-prix-phrase={e.etat} aria-live="polite">{c0 || ph.texte}</span> : '';
     return (
       <Rangee key={s.cle} titre={<span className="pp-site">{NOM_SITE[s.site]}</span>} valeur={valeur} valeurForte={change} sousTitre={sous} sousLignes={2}
@@ -276,7 +276,7 @@ export default function PrixPartout({ num, sites = [], manques = [], lecture = f
           {lecture ? <Rangee titre="…" attrs={{ 'data-prix-lecture': '' }}/> : null}
         </Groupe>
       )}
-      {longs.length ? <div className="pp-pourquoi"><Pourquoi attrs={{ 'data-prix-pourquoi': longs.length }}>{longs.map((t, i) => <p key={i}>{t}</p>)}</Pourquoi></div> : null}
+      {longs.length ? <div className="pp-pourquoi"><Pourquoi attrs={{ 'data-prix-pourquoi': longs.length }}>{longs.map((x) => <p key={x.cle}>{x.t}</p>)}</Pourquoi></div> : null}
       {ebayAjustable.length ? (() => { const s0 = ebayAjustable[0]; const k = kEbay(s0); const base = p == null ? null : (prixDe ? prixDe('ebay', p) : p); const a = base == null ? null : prixEbayAjuste(base, k);
         return (
           <Groupe pied={tr('prixPartout.ebayAjuste.pied')} attrs={{ 'data-prix-ebay-ajuste': ajuste ? '1' : '0', 'data-prix-ebay-pct': String(k) }}>

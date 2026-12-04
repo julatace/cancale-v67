@@ -90,7 +90,7 @@ function FeuilleGeste({ geste, l, sites, num, onFermer, onPrix }) {
   const lignes = l.filter((a) => gesteDe(a.site, geste)).map((a) => ({ a, c: { ...celluleGeste(a.site, geste, a, verdictDe(a, geste)) } }));
   for (const x of lignes) if (x.c.porte) x.c.geste = (verdictDe(x.a, geste) || {}).geste || 'autre';
   const sans = sites.filter((s) => !gesteDe(s, geste));
-  const longs = lignes.filter((x) => x.c.sorte === 'eteint').map((x) => NOM[x.a.site] + ' : ' + longDe(x.c, x.a.site));
+  const longs = lignes.filter((x) => x.c.sorte === 'eteint').map((x) => ({ cle: x.a.site + ':' + x.a.id, t: NOM[x.a.site] + ' : ' + longDe(x.c, x.a.site) }));
   return (
     <Feuille ouverte onFermer={onFermer} titre={tr('gp.g.' + geste)} className="n-feuille-ile" attrs={{ 'data-gp-feuille': geste }}>
       <Groupe pied={sans.length ? tr('gp.pasSurListe', { sites: sans.map((s) => NOM[s]).join(', ') }) : ''} attrs={{ 'data-gp-feuille-sites': lignes.length, 'data-gp-pas-sur': sans.join(',') || undefined }}>
@@ -103,7 +103,7 @@ function FeuilleGeste({ geste, l, sites, num, onFermer, onPrix }) {
             onClick={() => { onFermer(); faireGeste(geste, a, { num, onPrix }).catch(() => toast(tr('gp.ebay.pasDeReponse'), 'err')); }}/>;
         })}
       </Groupe>
-      {longs.length ? <div className="gp-pourquoi"><Pourquoi attrs={{ 'data-gp-pourquoi': geste }}>{longs.map((t, i) => <p key={i}>{t}</p>)}</Pourquoi></div> : null}
+      {longs.length ? <div className="gp-pourquoi"><Pourquoi attrs={{ 'data-gp-pourquoi': geste }}>{longs.map((x) => <p key={x.cle}>{x.t}</p>)}</Pourquoi></div> : null}
     </Feuille>
   );
 }
