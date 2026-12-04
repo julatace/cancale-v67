@@ -225,13 +225,13 @@ function LigneLongue({ x, p, aides, Photo, Icon, Logo = null, nouveaux, guichet 
   const titre = titreLu || (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : (aides.titre ? aides.titre(x) : ''));
   return (
     <li className={'n-rp-longue-ligne' + (neuf ? ' is-nouveau' : '') + (mention ? ' is-verif' : '')} data-rp-longue-ligne={x.cle || x.id} data-rp-colis={x.cle || x.id} data-rp-code={code} data-rp-verif={mention || undefined}>
-      <span className="n-rp-longue-photo" aria-hidden="true">{srcPhoto && Photo ? Photo(srcPhoto) : (transp && Logo ? <Logo cle={transp} taille={30}/> : (Icon ? <Icon name="box" size={20}/> : null))}</span>
+      <span className="n-rp-longue-photo" aria-hidden="true" data-rp-photo={srcPhoto ? '1' : '0'}>{srcPhoto && Photo ? Photo(srcPhoto) : (transp && Logo ? <Logo cle={transp} taille={30}/> : (Icon ? <Icon name="box" size={20}/> : null))}</span>
       <span className="n-rp-longue-txt">
-        <span className="n-rp-longue-titre">{x.num ? <span className="n-rp-longue-num"><Plaque numero={x.num}/></span> : null}{titre}</span>
+        <span className="n-rp-longue-titre" data-rp-titre="">{x.num ? <span className="n-rp-longue-num"><Plaque numero={x.num}/></span> : null}{titre}</span>
         <span className="n-rp-longue-sous" data-rp-longue-lieu="">{lieu}{echeance ? <span className="n-rp-longue-ech" data-rp-longue-echeance={rg.limite.jour}>{' · ' + echeance}</span> : null}</span>
         {mention ? <span className="n-rp-etiquette n-rp-longue-mention" data-n-ton="ambre" data-rp-verif-mention={mention}>{tr(MENTION[mention] || MENTION.autre)}</span> : null}
       </span>
-      {code ? <button type="button" className="n-rp-longue-code" data-rp-longue-code="" onClick={voir || undefined} aria-label={tr('retraits.g.montrer1') + ' · ' + code}>{grouperCode(code).map((m, i) => <code key={i}>{m}</code>)}</button>
+      {code ? <button type="button" className="n-rp-longue-code" data-rp-longue-code="" onClick={voir || undefined} aria-label={tr('retraits.g.montrer1') + ' · ' + code}>{grouperCode(code).map((m, i) => <code key={i + ':' + m}>{m}</code>)}</button>
         : <span className="n-rp-longue-sans-code" data-rp-sans-code={conflit ? 'conflit' : 'pas-lu'}>{tr(conflit ? 'v2.passe.codesEnConflit' : 'retraits.v.codePasLu')}</span>}
       {qr && !qrKo ? <button type="button" className="n-rp-longue-qr" data-rp-qr="" onClick={voir || undefined} aria-label={tr('retraits.v.qrEnGrand') + ' · ' + titre}><img src={qr} alt="" loading="lazy" decoding="async" onError={() => setQrKo(true)}/></button>
         : <span className="n-rp-longue-qr-vide" aria-hidden="true" data-rp-qr-absent={qr ? 'ko' : 'aucun'}/>}

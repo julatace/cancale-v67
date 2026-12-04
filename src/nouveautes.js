@@ -30,10 +30,14 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (4 déc., audit-site-2) Achats en photos : le mois, les pastilles, les colis à retirer et leurs codes en haut.
+  { id: 'achats-vitrine', date: '2026-12-04', titre: 'Achats en photos, codes de retrait en haut', phrase: 'Le mois, les colis à retirer, puis tes paires en grille.', titreArt: 'Achats en photos, codes de retrait en haut', phraseArt: 'Le mois, les colis à retirer, puis tes articles en grille.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (4 déc., chantier suivi-mr-acheteur) Mondial Relay se lit avec le code postal de l'ACHETEUR (e-mail de vente, sinon facture) :
   // les ventes parties ne restent plus « à imprimer » (api/_lib/depart-colis.js ; audit audit-mr-cp-acheteur).
   { id: 'mr-cp-acheteur', date: '2026-12-04', titre: 'Colis Mondial Relay suivis sans Vinted', phrase: 'Une vente partie ne reste plus à imprimer.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (4 déc., audit-site-2) Studio photo, fiche d'un article, outils d'Achats : leurs textes étaient restés en français en dur.
+  // (4 déc. nuit) E-mails : une enquête (« Partagez votre expérience… »), une réponse au support, un bug signalé ne sont plus un colis (audit-email-hors-colis).
+  { id: 'email-hors-colis', date: '2026-12-04', titre: 'Les enquêtes ne sont plus des colis', phrase: 'Plus de faux « à retirer » venus d’un e-mail d’avis.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (4 déc. soir) Achats : « à retirer » en rangées longues (une ligne par colis, code, QR, Retiré) ; plus aucun noir, gris foncé partout.
   { id: 'retraits-rangees-longues', date: '2026-12-04', titre: 'À retirer : une ligne par colis', phrase: 'Code, QR et « Retiré » sur la même ligne.', tab: 'achats', pour: 'tous', mode: 'tous' },
   { id: 'gris-fonce-partout', date: '2026-12-04', titre: 'Plus de noir : gris foncé partout', phrase: 'Fiches, île et écrans passent au gris foncé.', tab: 'journee', pour: 'tous', mode: 'tous' },
