@@ -71,4 +71,9 @@ module.exports = [
   "defaut": "retour-ailleurs",
   "raison": "(4 déc., audit-site-2) Scanner ouvert hors de Ventes / Achats : la coque mène à Ventes DERRIÈRE le scanner, parce que les colis à reconnaître y sont lus (src/App.jsx, HoteRetrouver onAttendreSources) ; refermé, on reste sur Ventes, voulu."
  },
+ {
+  "cle": "^achats › Achats \\|\\|",
+  "defaut": "retour-ailleurs",
+  "raison": "(4 déc., audit-site-2) La feuille « ⋯ » d'Achats au téléphone (titrée « Achats ») est une feuille d'actions : Retrouver un colis / Scanner un colis arrivé la ferment puis ouvrent le scanner ; refermé, on revient à l'écran (comme les feuilles « Actions » et « Colis »)."
+ },
 ];
