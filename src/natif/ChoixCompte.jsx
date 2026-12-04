@@ -54,7 +54,7 @@ export function ListeChoixCompte({ comptes = [], nonRelies = [], valeur = '', on
             const oui = c.valeur === v;
             return <Rangee key={c.cle} titre={titreCompte(c)} sousTitre={[c.connecte ? tr('cc.onglet') : '', c.sousTitre].filter(Boolean).join(' · ')}
               valeur={c.n != null ? String(c.n) : null} fin={oui ? 'coche' : null} onClick={() => onChoisir && onChoisir(c.valeur)}
-              attrs={{ 'aria-pressed': oui ? 'true' : 'false', 'data-cc-choix': c.cle, 'data-cc-site': c.site, 'data-cc-actif': c.actif ? '1' : '0', 'data-cc-titre': c.titre || '', translate: 'no', ...((attrsChoix && attrsChoix(c)) || {}) }}/>;
+              attrs={{ 'aria-pressed': oui ? 'true' : 'false', 'data-cc-choix': c.cle, 'data-cc-site': c.site, 'data-cc-actif': c.actif ? '1' : '0', 'data-cc-connecte': c.connecte ? '1' : undefined, 'data-cc-titre': c.titre || '', translate: 'no', ...((attrsChoix && attrsChoix(c)) || {}) }}/>;
           })}
         </Groupe>
       ))}
