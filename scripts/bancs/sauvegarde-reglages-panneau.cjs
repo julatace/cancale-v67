@@ -100,6 +100,8 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
           else if (msg.action === 'commeBleamLire') rep = { ok: true, reglages: window.__cb || (window.__cb = { methode: 'formulaire', favoris: true, messageLot: 'Bonjour {username}, je peux vous faire un prix sur un lot !', offreMin: 8, offreMax: 15 }), onglet: { tabId: 9, chemin: '/items/…/edit', etape: 'champ', travaille: true, maj: Date.now() } };
           else if (msg.action === 'commeBleamPoser') { window.__cb = Object.assign({}, window.__cb, msg.valeur); rep = { ok: true, reglages: window.__cb }; }
           else if (msg.action === 'sauvegardeReglages') rep = window.__sr ? window.__sr(msg) : { ok: false };
+          // (4 déc., A4) 5.450 : le fichier part par le service worker (`telecharger`, chrome.downloads) ; refusé ⇒ son code.
+          else if (msg.action === 'telecharger') { (window.__tele = window.__tele || []).push(msg.nom); rep = window.__teleRefus ? { ok: false, code: 'telechargement' } : { ok: true }; }
           else if (msg.action === 'masquerCarte') rep = msg.confirme === true ? { ok: true, faits: (msg.ids || []).map((id) => ({ id, ok: true, relu: true })) } : { ok: false };
           setTimeout(() => cb && cb(rep), 0);
         } },
@@ -174,7 +176,14 @@ const APERCU_SR = { ok: true, jeton: 'j-banc', extension: '5.420.0', cree: new D
         await t.pg.waitForTimeout(500);
         const e1 = await q6(t.pg, '[data-sr-etat]');
         const env = async (q) => (await t.pg.evaluate(() => window.__envoyes)).filter((m) => m.action === 'sauvegardeReglages' && (!q || m.quoi === q));
-        dit((await env('exporter')).length === 1 && e1 && e1.d.srEtat === 'ok' && /vrm-reglages-2026-11-22-1030\.json/.test(e1.t) && tele.includes('vrm-reglages-2026-11-22-1030.json'), `${T} : « Sauvegarder mes réglages » ⇒ le fichier daté est téléchargé, c’est dit`, JSON.stringify({ e1, tele }));
+        { const parti = await t.pg.evaluate(() => window.__tele || []);   // (4 déc., A4) le fichier part par le service worker (5.450)
+          dit((await env('exporter')).length === 1 && e1 && e1.d.srEtat === 'ok' && /vrm-reglages-2026-11-22-1030\.json/.test(e1.t) && (tele.includes('vrm-reglages-2026-11-22-1030.json') || parti.includes('vrm-reglages-2026-11-22-1030.json')), `${T} : « Sauvegarder mes réglages » ⇒ le fichier daté est téléchargé, c’est dit`, JSON.stringify({ e1, tele, parti })); }
+        // (4 déc., A4) Le téléchargement REFUSÉ : jamais « Fichier enregistré » (avant 5.532 : dit quoi qu'il arrive).
+        await t.pg.evaluate(() => { window.__teleRefus = true; });
+        await clic(t.pg, '[data-sr-sauver]'); await t.pg.waitForTimeout(500);
+        { const e1r = await q6(t.pg, '[data-sr-etat]');
+          dit(!!e1r && e1r.d.srEtat !== 'ok' && !/vrm-reglages-2026-11-22-1030\.json/.test(e1r.t), `${T} : téléchargement refusé ⇒ PAS « Fichier enregistré », l'échec est dit`, JSON.stringify(e1r)); }
+        await t.pg.evaluate(() => { window.__teleRefus = false; });
         // « Restaurer » : le fichier choisi est lu, l'aperçu montre avant → après ; RIEN n'est écrit avant « Oui ».
         await t.pg.evaluate((f) => { const i = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-sr-fichier]'); const dt = new DataTransfer(); dt.items.add(new File([f], 'vrm-reglages.json', { type: 'application/json' })); i.files = dt.files; i.dispatchEvent(new Event('change')); }, FICHIER);
         await t.pg.waitForTimeout(500);
