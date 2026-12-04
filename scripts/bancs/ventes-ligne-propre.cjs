@@ -78,7 +78,12 @@ const mesure = (pg) => pg.evaluate(() => {
       const { pg, journal } = o;
       await pg.setViewportSize({ width: W, height: W === 375 ? 667 : 844 });
       await pg.evaluate((t) => { try { if (t === 'normal') localStorage.removeItem('vrm_taille_texte'); else localStorage.setItem('vrm_taille_texte', t); } catch (_) {} }, taille);
-      await pg.reload({ waitUntil: 'domcontentloaded' });
+      // (4 déc., CI WebKit chargée — « des lignes de vente sont là (0) ») Un RELOAD rouvrait l'adresse NUE : l'app consomme `?tab=` et
+      // l'efface, puis passe sur Ventes un temps après (le lien `cat_ventes` passe par `goto`) ; sur une machine chargée, le reload
+      // partait AVANT (mesuré, un cœur partagé avec deux bancs : `history.state` encore « journee ») et la reprise, pas encore écrite,
+      // rouvrait Aujourd'hui — le banc mesurait Aujourd'hui (0 ligne), même sur main. On rouvre donc le LIEN, et on attend l'écran.
+      await pg.goto(`http://localhost:${NV.PORT}/?tab=cat_ventes`, { waitUntil: 'domcontentloaded' });
+      await pg.waitForFunction(() => { const m = document.querySelector('.vrm-main'); return !!m && m.getAttribute('data-ecran') === 'ventes'; }, null, { timeout: 60000 }).catch(() => {});
       const LIGNE = '.vrm-main .vrm-sale-row, .vrm-main .n-rangee[data-vn-num], .vrm-main .n-rangee[data-toutes-vente]';
       await pg.waitForSelector(LIGNE, { timeout: 30000 }).catch(() => {});
       await pg.waitForTimeout(3000);

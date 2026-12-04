@@ -119,8 +119,12 @@ async function telephone(nav, b, sombre, nomBase, erreursTout) {
     const centre = tete.querySelector('.n-barre-centre'); const op = () => +getComputedStyle(centre).opacity;
     // (19 nov., intégration) Un écran qui ne défile pas (base vide : tout tient) ne peut pas réduire sa barre : sans objet.
     if (main.scrollHeight <= main.clientHeight + 40) return { sansObjet: true };
-    main.scrollTop = 0; await new Promise((r) => setTimeout(r, 500)); const haut = { r: tete.hasAttribute('data-n-reduit'), o: op() };
-    main.scrollTop = 600; await new Promise((r) => setTimeout(r, 800)); const bas = { r: tete.hasAttribute('data-n-reduit'), o: op(), titre: centre.textContent, colle: Math.round(tete.getBoundingClientRect().top) };
+    main.scrollTop = 0; await new Promise((r) => setTimeout(r, 500));
+    // (4 déc.) Le petit titre ne vient qu'une fois le grand titre PASSÉ sous la barre : un écran dont toute la course est plus
+    // courte que ce chemin (base vide : 41 px de course, 5 px de titre encore visibles) ne peut pas réduire — sans objet aussi.
+    { const g0 = main.querySelector('.n-grand-titre'); if (g0 && main.scrollHeight - main.clientHeight < g0.getBoundingClientRect().bottom - tete.getBoundingClientRect().bottom) return { sansObjet: true }; }
+    const haut = { r: tete.hasAttribute('data-n-reduit'), o: op() };
+    main.scrollTop = 600; await new Promise((r) => setTimeout(r, 800)); const gt = main.querySelector('.n-grand-titre'); const bas = { r: tete.hasAttribute('data-n-reduit'), o: op(), titre: centre.textContent, colle: Math.round(tete.getBoundingClientRect().top), defile: Math.round(main.scrollTop), course: main.scrollHeight - main.clientHeight, grandTitreBas: gt ? Math.round(gt.getBoundingClientRect().bottom) : null, barreBas: Math.round(tete.getBoundingClientRect().bottom) };
     main.scrollTop = 0; await new Promise((r) => setTimeout(r, 500));
     return { haut, bas, retour: tete.hasAttribute('data-n-reduit') };
   });

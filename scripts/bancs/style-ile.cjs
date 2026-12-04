@@ -5,8 +5,8 @@ require('./_porte-banc.cjs');
 //  STYLE « PILULES COMPACTES » (3 déc. 2026, variante F choisie par Julien : « le F est vraiment bien, prends ce style, ne change
 //  pas les boutons et applique-le à tout le site »). Base INVENTÉE de design-passe (trois comptes, rien de réel), 390 tactile
 //  sombre (le défaut) et 390 clair. Mesures RENDUES (styles calculés et géométrie, jamais un libellé) :
-//    P1 chaque rangée d'un groupe natif est SA pilule : fond noir #000 la nuit, rayon ≥ 24 px, ≥ 4 px d'air entre deux rangées
-//       (plus une carte grise découpée par des filets) ;
+//    P1 (4 déc., « journée tu laisses comme ça mais tu mets en noir ») Aujourd'hui garde l'allure de main : seules les COULEURS
+//       se jugent — la carte de groupe noire la nuit (#0E0E10), ses rangées noires ou transparentes (plus de carte graphite) ;
 //    P2 l'ancienne liste des messages : chaque fil est sa pilule (fond de l'île, rayon ≥ 24, air entre deux) ;
 //    P3 la liste d'Annonces : chaque article est sa pilule (case au rayon ≥ 24, la liste sans fond) ;
 //    P4 le « + » est DANS la pilule de la barre d'onglets et centré dans sa hauteur (± 2 px) ;
@@ -14,8 +14,8 @@ require('./_porte-banc.cjs');
 //       d'un chiffre d'argent (`.vrm-argent-w-n`, `.vrm-jv2-grand`), ni sur Aujourd'hui ni sur Argent ;
 //    P6 (4 déc., contenu de main) le Stock : ses compteurs (`[data-et-statut-filtre]`, « Tout · En ligne · À poster · Vendu ») sont
 //       des pilules (rayon ≥ 22), sur UNE rangée, chiffre et mot entiers (rien rogné), fond quasi noir la nuit sauf le choisi ;
-//    P7 (4 déc., contenu de main) le héros d'Aujourd'hui (`[data-v2-ecran="aujourdhui"] .n-heros`) est l'île ouverte : rayon ≥ 40 px,
-//       fond quasi noir la nuit (#000 ou la carte #0E0E10).
+//    P7 (4 déc., contenu et allure de main) le héros d'Aujourd'hui (`[data-v2-ecran="aujourdhui"] .n-heros`) est posé sur du noir la
+//       nuit (premier fond opaque : #000 ou la carte #0E0E10) ; sa forme est celle de main, non jugée.
 //  Rouge sur main (les rangées y sont des cartes grises #2E3339 à filets) : voir la passation
 //  docs/passation/2026-12-03-style-ile.md. « Un banc ne meurt pas, il rapporte. »
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -57,7 +57,7 @@ const VERT = `(() => {
         await pg.evaluate(VERT);
         await pg.waitForTimeout(1500);
         if (MUT === 'vert') await pg.evaluate(() => { const e = document.querySelector('.vrm-main .n-rangee-titre'); if (e) e.style.setProperty('color', 'var(--n-argent)', 'important'); });
-        if (MUT === 'heros') await pg.evaluate(() => { const e = document.querySelector('.vrm-main .n-heros'); if (e) e.style.setProperty('border-radius', '8px', 'important'); });
+        if (MUT === 'heros') await pg.evaluate(() => { const e = document.querySelector('.vrm-main .n-heros'); if (e) e.style.setProperty('background-color', '#2E3339', 'important'); });
         const r = await pg.evaluate(() => {
           const rgb = (c) => (c.match(/[\d.]+/g) || []).map(Number);
           const groupes = [...document.querySelectorAll('.vrm-main .n-groupe-carte')].filter((g) => !g.closest('.n-gestes'));
@@ -71,14 +71,15 @@ const VERT = `(() => {
           const pilule = rn && avant ? { top: rn.top + parseFloat(avant.top), h: parseFloat(avant.height), l: rn.left + parseFloat(avant.left), r: rn.right - parseFloat(avant.right) } : null;
           const vert = window.__vertArgent(), fautes = window.__fautesVert(vert);
           const h = document.querySelector('.vrm-main [data-v2-ecran="aujourdhui"] .n-heros'); const hs = h && getComputedStyle(h);
-          return { n: rangees.length, pil, ecarts, pilule, disque: rd && { cx: rd.left + rd.width / 2, top: rd.top, bas: rd.bottom }, W: innerWidth, vert, fautes: fautes.slice(0, 8), heros: hs && { r: parseFloat(hs.borderTopLeftRadius), bg: rgb(hs.backgroundColor) } };
+          return { n: rangees.length, pil, ecarts, pilule, disque: rd && { cx: rd.left + rd.width / 2, top: rd.top, bas: rd.bottom }, W: innerWidth, vert, fautes: fautes.slice(0, 8), heros: hs && { r: parseFloat(hs.borderTopLeftRadius), bg: rgb(hs.backgroundColor), fond: (() => { for (let e = h; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c[3] === undefined || c[3] > .5)) return c; } return null; })() }, carte: groupes[0] ? rgb(getComputedStyle(groupes[0]).backgroundColor) : null };
         });
         const noir = (c) => c && c[0] <= 16 && c[1] <= 16 && c[2] <= 16 && (c[3] === undefined || c[3] > .9);   // (4 déc.) #000 ou la carte #0E0E10
-        dit(r.n >= 1 && r.pil.every((p) => p.r >= 24 && (!sombre || noir(p.bg))), `P1 ${r.n} rangée(s) native(s) en pilules (rayon ≥ 24${sombre ? ', fond #000' : ''})`, r.pil.slice(0, 4));
-        dit(!r.ecarts.length || r.ecarts.every((e) => e >= 4), `P1 de l'air entre deux pilules (${r.ecarts.slice(0, 6).join(',') || 'une seule rangée par groupe'} px)`, r.ecarts);
+        // (4 déc., Julien : « journée tu laisses comme ça mais tu mets en noir ») Aujourd'hui garde l'allure de main : on n'y juge que les COULEURS
+        dit(r.n >= 1 && (!sombre || r.pil.every((p) => noir(p.bg) || (p.bg[3] !== undefined && p.bg[3] < .05))), `P1 Aujourd'hui : ${r.n} rangée(s) native(s)${sombre ? ', fond noir ou transparent sur la carte noire' : ''}`, r.pil.slice(0, 4));
+        dit(!sombre || noir(r.carte), `P1 Aujourd'hui : la carte de groupe est noire la nuit (#0E0E10)`, r.carte);
         dit(!!r.pilule && !!r.disque && r.disque.cx > r.pilule.l + 25 && r.disque.cx < r.pilule.r - 25 && Math.abs((r.disque.top + r.disque.bas) / 2 - (r.pilule.top + r.pilule.h / 2)) <= 2, `P4 le « + » est dans la pilule et centré dans sa hauteur (${r.disque && Math.round((r.disque.top + r.disque.bas) / 2)} / ${r.pilule && Math.round(r.pilule.top + r.pilule.h / 2)})`, { pilule: r.pilule, disque: r.disque });
         dit(!!r.vert && r.fautes.length === 0, `P5 Aujourd'hui : le vert (${r.vert}) ne dit que l'argent gagné`, r.fautes);
-        dit(!!r.heros && r.heros.r >= 40 && (!sombre || noir(r.heros.bg)), `P7 le héros d'Aujourd'hui est l'île ouverte (rayon ${r.heros && r.heros.r})`, r.heros);
+        dit(!!r.heros && (!sombre || noir(r.heros.fond)), `P7 le héros d'Aujourd'hui est posé sur du noir la nuit (fond ${r.heros && r.heros.fond})`, r.heros);
         await pg.screenshot({ path: path.join(SHOTS, `journee-390-${th}.png`) });
         dit(!erreurs.length, 'aucune erreur de page (Aujourd\'hui)', erreurs.slice(0, 3));
         await ctx.close();
