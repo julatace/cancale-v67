@@ -36,6 +36,9 @@ export const NOUVEAUTES = Object.freeze([
   // (4 déc., lot parite-app) Leboncoin et Vestiaire comme Vinted : temps pour vendre, taux, « ce qui part vite » dans
   // Stats ; réponses rapides et « Traduire » dans leurs messages ; douchette Vestiaire par identité ; vues de la fiche dites.
   { id: 'parite-leboncoin-vestiaire', date: '2026-12-04', titre: 'Leboncoin et Vestiaire comme Vinted', phrase: 'Temps pour vendre, réponses rapides, douchette et vues sur ces sites.', tab: 'dashboard', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot correctifs-registres-ext, ext. 5.530) docs/passation/2026-12-04-registres-ext.md : réactivation Leboncoin ratée
+  // gardée et réessayée, baisse par règle jamais avant son délai ni règle éteinte, 50 republications par jour (pas 25).
+  { id: 'registres-ext-5530', date: '2026-12-04', titre: 'Baisses et retraits automatiques plus sûrs', phrase: 'Jamais avant ton délai ; règle éteinte, rien ne part.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (4 déc., lot audit-premium v2) src/natif/premium-ecrans.css : Ventes, Achats, Argent, Messages et la fiche N° dans le style
   // approuvé pour Aujourd'hui — page noire la nuit, grandes cartes cerclées, rangées en pilules, gros chiffres. Rien d'autre ne change.
   { id: 'premium-ecrans', date: '2026-12-04', titre: 'Ventes, Achats, Argent : plus soignés', phrase: 'Grandes cartes, rangées en pilules, chiffres plus lisibles.', tab: 'ventes', pour: 'tous', mode: 'tous' },
