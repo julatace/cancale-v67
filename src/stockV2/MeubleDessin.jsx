@@ -59,8 +59,8 @@ export default function MeubleDessin({ m, info, mode = 'loin', vise = null, ici 
       const dedans = div > 1 ? (
         <span className="sm-divs" data-sm-div={div}>
           {Array.from({ length: div }, (_, j) => { const a = o && Array.isArray(o.articles) ? o.articles[j] : null; return a
-            ? <span key={j} className="sm-div is-prise" data-etat={a.etat === 'vendue' ? 'vendue' : undefined}><span className="sm-n" style={{ '--sm-len': Math.max(2, String(a.num).length) }}>{String(a.num)}</span></span>
-            : <span key={j} className="sm-div" aria-hidden="true"/>; })}
+            ? <span key={kH + ':c' + j} className="sm-div is-prise" data-etat={a.etat === 'vendue' ? 'vendue' : undefined}><span className="sm-n" style={{ '--sm-len': Math.max(2, String(a.num).length) }}>{String(a.num)}</span></span>
+            : <span key={kH + ':c' + j} className="sm-div" aria-hidden="true"/>; })}
         </span>
       ) : o ? (
         <span className="sm-boite" data-teinte={teinteCarton(reg, o.num)} data-etat={etat || undefined} data-notee={o.notee ? '' : undefined}>
