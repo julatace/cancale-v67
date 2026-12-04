@@ -61,4 +61,28 @@ module.exports = [
    "achats › Statut · # || BUTTON||button|n-tt-lien|Tout afficher|0"
   ]
  }
+ ,{
+  "cle": "^compta \\|\\| BUTTON\\|\\|button\\|vrm-cl-verbe\\|Compter ton stock",
+  "defaut": "retour-ailleurs",
+  "raison": "(4 déc., audit-site-3) Argent → Déclarer, « Compter ton stock le 31 : Voir » ouvre Stock AVEC la feuille Inventaire annuel (src/ecrans/Stock.jsx, DEMANDE_INVENTAIRE_ANNUEL) : le premier « retour » ferme la feuille et laisse sur Stock, comme sur iOS ; le second revient à Argent.",
+  "exemple": ["compta || BUTTON||button|vrm-cl-verbe|Compter ton stock le # : Voir|0"]
+ },
+ {
+  "cle": "^compta › Factures \\|\\| BUTTON\\|\\|button\\|\\|(\\+ Nouvelle facture|Réglages des factures)\\|",
+  "defaut": "retour-ailleurs",
+  "raison": "(4 déc., audit-site-3) La feuille « Factures » (menu « Autres actions des factures ») est une feuille d'actions : le geste choisi la ferme et ouvre le sien ; refermé, on revient à Factures, pas au menu (comme sur iOS)."
+  ,"exemple": ["compta › Factures || BUTTON||button||+ Nouvelle facture|0"]
+ },
+ {
+  "cle": "^compta › Facturation électronique[^|]* \\|\\| SUMMARY\\|\\|\\|\\|(Pourquoi \\?|Fichier conforme \\?)\\|",
+  "defaut": "retour-ailleurs",
+  "raison": "(4 déc., audit-site-3, rejoué à la main : sonde sur chaque repli) Les « ⓘ » de Facturation électronique ouvrent une feuille d'explication (Pourquoi, src/App.jsx) et « En savoir plus » se déplie : le robot nomme ses états par repli ouvert, donc il croit revenir « ailleurs » ou ne rien voir changer quand le repli était déjà ouvert.",
+  "exemple": ["compta › Facturation électronique || SUMMARY||||Pourquoi ?|0"]
+ },
+ {
+  "cle": "^compta › Facturation électronique[^|]* \\|\\| SUMMARY\\|\\|\\|\\|(Pourquoi \\?|Fichier conforme \\?)\\|",
+  "defaut": "aucun-effet",
+  "raison": "(4 déc., audit-site-3, rejoué à la main : sonde sur chaque repli) Les « ⓘ » de Facturation électronique ouvrent une feuille d'explication (Pourquoi, src/App.jsx) et « En savoir plus » se déplie : le robot nomme ses états par repli ouvert, donc il croit revenir « ailleurs » ou ne rien voir changer quand le repli était déjà ouvert.",
+  "exemple": ["compta › Facturation électronique › En savoir plus || SUMMARY||||Pourquoi ?|0"]
+ }
 ];
