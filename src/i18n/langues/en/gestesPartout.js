@@ -12,6 +12,7 @@ export default {
   "gp.court.relier-ebay": "eBay: account not linked",
   "gp.court.reconnecter-ebay": "eBay: connection expired",
   "gp.court.autre": "{site}: not available right now",
+  "gp.court.reessayer": "{site}: couldn’t check, try again",
   "gp.b.ouvrir": "Open {site}",
   "gp.b.regler": "Set up",
   "gp.b.relier": "Link",

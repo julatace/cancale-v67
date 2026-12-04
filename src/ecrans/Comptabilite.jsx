@@ -15569,13 +15569,19 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // Index des paires déjà numérotées, UNIQUEMENT PAR PHOTO (fiable, unique par
     // paire). On NE réutilise PAS par titre : deux paires différentes (ex. sur deux
     // comptes) peuvent avoir le même titre → ça mélangerait leurs numéros.
-    const byPhoto = {};
+    // (4 déc.) Deux fiches à la même photo exacte et aux N° DIFFÉRENTS : la photo est ambiguë
+    // (comme `numerosByPhoto`) — elle ne donne AUCUN N°, et l'annonce n'en reçoit pas de neuf
+    // (le carton porte l'un des deux : mieux vaut un blanc qu'un faux, §5).
+    const byPhoto = {}; const byPhotoDup = new Set();
     for (const k in numeros) {
       const e = numeros[k]; if (!e || !String(e.numero || '').trim()) continue;
       // Un numéro d'archive ne se redonne jamais par une photo (Julien, 10 octobre).
       if (!numeroReprenable(e.numero)) continue;
-      const pk = entryPhotoKey(e); if (pk && !byPhoto[pk]) byPhoto[pk] = String(e.numero);
+      const pk = entryPhotoKey(e); if (!pk) continue;
+      if (byPhoto[pk]) { if (cleNum(byPhoto[pk]) !== cleNum(e.numero)) byPhotoDup.add(pk); }
+      else byPhoto[pk] = String(e.numero);
     }
+    byPhotoDup.forEach((pk) => { delete byPhoto[pk]; });
     const nextNum = { ...numeros };
     // ⚠️ Le pool garde AUSSI les numéros à lettres (B125) : avant, cette ligne
     //    ne gardait que les entiers et la réécriture plus bas les EFFAÇAIT.
@@ -15707,7 +15713,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         if (dec.ecrit && (ecritsEnDouble.has(cleNum(n)) || (autresN.length && !republieeEcrite))) continue;
         nextNum[it.id] = republieeEcrite ? { ...ficheEcrite(cur, it, pk, dec), recreeDe: String(autresN[0]), recreeAt: new Date().toISOString(), recreeOrigine: 'numero-ecrit' } : ficheEcrite(cur, it, pk, dec);
         { const ep = entreePool(n); if (ep != null) nextUsed.add(ep); }
-        if (pk && !byPhoto[pk]) byPhoto[pk] = n;
+        if (pk && !byPhoto[pk] && !byPhotoDup.has(pk)) byPhoto[pk] = n;
         changed = true;
         continue;
       }
@@ -15725,6 +15731,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         if (eaDec.action === 'relier') num = eaDec.numero;
       }
       if (!num) num = numeroReprenable(pk && byPhoto[pk]); // réutilisation par PHOTO (jamais un numéro d'archive)
+      if (!num && pk && byPhotoDup.has(pk) && !(eaDec && eaDec.action === 'attendre')) continue;   // (4 déc.) photo ambiguë : rien
       if (!num && eaDec && eaDec.action === 'attendre') { eaAttente.push({ cible: cibleAnnonceEA(it.id), sorte: 'annonce', id: String(it.id), titre: it.title || '', photo: it.photo || null, uid: String(it._acc?.vinted_user_id ?? ''), marque: it.brand || '', candidats: eaDec.candidats }); continue; }
       // </en-attente-annonce>
       // Prochain numéro = le premier JAMAIS UTILISÉ. `taken` contient tous les
@@ -15761,7 +15768,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // Un N° NEUF est « à écrire sur son carton » jusqu'à « C'est écrit » ; l'appareil qui l'a donné le dit.
       if (neuf) { nextNum[it.id] = marquerNouveau(nextNum[it.id]); nouveauxNum.push({ id: String(it.id), numero: String(num), title: it.title || '', uid: String(it._acc?.vinted_user_id ?? '') }); }
       { const ep = entreePool(num); if (ep != null) nextUsed.add(ep); }
-      if (pk && !byPhoto[pk]) byPhoto[pk] = String(num);
+      if (pk && !byPhoto[pk] && !byPhotoDup.has(pk)) byPhoto[pk] = String(num);
       changed = true;
     }
     // </numerotation-passage>
