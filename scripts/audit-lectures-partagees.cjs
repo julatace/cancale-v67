@@ -20,7 +20,8 @@
 //  10. une lecture PENDUE ne se partage plus au-delà de `VOL_MAX_MS` (22 oct.) ;
 //  11. une écriture de lignes NOMMÉES ne vide que ce qui peut les porter (31 oct.) ;
 //  12. un passage de FOND déclaré accepte une réponse de moins de 15 s (31 oct.) ;
-//  13. une route qui DÉCLARE ses lignes (`vrmEcritLignes`) ne vide que ce qui peut les porter (intégration g1).
+//  13. une route qui DÉCLARE ses lignes (`vrmEcritLignes`) ne vide que ce qui peut les porter (intégration g1) ;
+//  14. deux lectures `no-store` parties au même moment n'en font qu'une ; jamais une réponse finie (4 déc.).
 //  `--prouve` réaffaiblit la règle (cinq mutations) et exige du ROUGE.
 //  Lancer : node scripts/audit-lectures-partagees.cjs [--prouve]
 // ════════════════════════════════════════════════════════════════════════════
@@ -250,6 +251,40 @@ async function verifier(mod) {
     await lp.fetch(O, H('A'));
     dit(n(O) === 3, '13. une écriture vers la BASE ne se déclare pas : sa ligne est relue', n(O));
   });
+  // 14. (4 déc., audit-vitesse) `cache: 'no-store'` (« une réponse NEUVE ») : deux lectures identiques parties au MÊME
+  //     moment n'en font qu'une ; mais jamais une réponse FINIE, ni une lecture partie il y a plus de 100 ms, ni une
+  //     partie avant une écriture.
+  await essaie('14. no-store', async () => {
+    const NS = (a) => ({ ...H(a), cache: 'no-store' });
+    const F = faux(); const lp = mod.creerLecturesPartagees(F.f, BASE, { maintenant });
+    const [a, b] = await Promise.all([lp.fetch(U, NS('A')), lp.fetch(U, NS('A'))]);
+    const [ja, jb] = await Promise.all([a.json(), b.json()]);
+    dit(F.appels.length === 1 && ja[0].id === 'x' && jb[0].id === 'x', '14. deux lectures no-store simultanées : un seul appel, chacune son corps', F.appels.length);
+    t += 10; await lp.fetch(U, NS('A'));
+    dit(F.appels.length === 2, '14. une lecture no-store après une réponse FINIE : relue sur le réseau', F.appels.length);
+    t += 10; await lp.fetch(U, H('A'));
+    dit(F.appels.length === 2, '14. une lecture ordinaire juste après : reçoit la réponse neuve (fenêtre)', F.appels.length);
+    const G = faux(); const lp2 = mod.creerLecturesPartagees(G.f, BASE, { maintenant });
+    let lacher; G.servir(() => new Promise((ok) => { lacher = () => ok(new Response('[{"id":"y"}]', { status: 200 })); }));
+    const p1 = lp2.fetch(U, NS('A'));
+    t += (mod.JOINT_STRICT_MS || 100) + 5;
+    G.servir(() => new Response('[{"id":"z"}]', { status: 200 }));
+    const p2 = lp2.fetch(U, NS('A'));
+    dit(G.appels.length === 2, '14. une lecture no-store EN COURS depuis plus de 100 ms n’est pas rejointe', G.appels.length);
+    lacher(); await p1; await p2;
+    const K = faux(); const lp3 = mod.creerLecturesPartagees(K.f, BASE, { maintenant });
+    let lacher3; K.servir(() => new Promise((ok) => { lacher3 = () => ok(new Response('[{"id":"y"}]', { status: 200 })); }));
+    const q1 = lp3.fetch(U, NS('A'));
+    K.servir(() => new Response('[{"id":"z"}]', { status: 200 }));
+    lp3.fetch(BASE + '/rest/v1/app_data?on_conflict=id', { method: 'POST', body: JSON.stringify({ id: 'main', data: {} }) });
+    const q2 = lp3.fetch(U, NS('A'));
+    const n3 = K.appels.filter((x) => x.url === U).length;
+    dit(n3 === 2, '14. une écriture entre deux lectures no-store : la seconde repart sur le réseau', n3);
+    lacher3(); await q1; await q2;
+    const S = faux(); const lp4 = mod.creerLecturesPartagees(S.f, BASE, { maintenant });
+    await Promise.all([lp4.fetch(U, { ...H('A'), cache: 'reload' }), lp4.fetch(U, { ...H('A'), cache: 'reload' })]);
+    dit(S.appels.length === 2, '14. un autre mode de cache (`reload`) passe toujours tel quel', S.appels.length);
+  });
   return { ko, echecs };
 }
 
@@ -265,12 +300,14 @@ async function verifier(mod) {
       'route-ignoree': [/const versRoute = [^;]+;/, 'const versRoute = false;'],
       'vol-sans-fin': [/date - v\.debut >= volMax|maintenant\(\) - e\.debut < volMax/g, m => m.startsWith('date') ? 'false' : 'true'],
       'ligne-jamais-touchee': [/return ids\.includes\(v\.slice\(3\)\);/, 'return false;'],
-      'tout-precis': [/if \(!ids\.length \|\| ids\.some\(\(x\) => !x \|\| PAS_PRECIS\.has\(x\)\)\) return null;/, ''],
+      'tout-precis': [/if \(!ids\.length \|\| ids\.some\(\(x\) => !x \|\| \(!avecMain && PAS_PRECIS\.has\(x\)\)\)\) return null;/, ''],
       'like-ignore': [/return ids\.some\(\(x\) => re\.test\(x\)\);/, 'return false;'],
-      'fond-partout': [/const accepte = init && init\.vrmFond === true \? fenetreFond : fenetre;/, 'const accepte = fenetreFond;'],
+      'fond-partout': [/const accepte = \(init && init\.vrmFond === true\) \|\| ligneDeSite\(url\.slice\(prefixe\.length\)\) \? fenetreFond : fenetre;/, 'const accepte = fenetreFond;'],
       'fond-sans-fenetre': [/maintenant\(\) - e\.fin < accepte/, 'true'],
       'declaree-ignoree': [/const pref = versRoute \? prefixesDeclares\(init\) : null;/, 'const pref = null;'],
       'prefixe-partout': [/const commence = \(x\) => P\.some\(\(p\) => String\(x\)\.startsWith\(p\)\);/, 'const commence = () => false;'],
+      'no-store-fini': [/strict \? e\.fin == null && maintenant\(\) - e\.debut <= JOINT_STRICT_MS : /, ''],
+      'no-store-sans-borne': [/maintenant\(\) - e\.debut <= JOINT_STRICT_MS/, 'true'],
       'ecriture-ignoree': [/      vider\(\);\n      const p = fetchOrig\(input, init\);\n      Promise\.resolve\(p\)\.then\(vider, vider\);\n      return p;/, '      return fetchOrig(input, init);'],
     };
     for (const [nom, [re, rep]] of Object.entries(MUT)) {
