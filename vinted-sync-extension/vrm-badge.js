@@ -182,7 +182,7 @@ function vrmVerifVisible(sel) {
   .pt.on { display: block; }
   /* 5.328 : verre (clair et sombre), une colonne ; la connexion y est posée. */
   .carte, .question { position: absolute; right: 0; bottom: 54px; width: min(320px, calc(100vw - 32px)); max-height: calc(100vh - 90px); overflow-y: auto; background: var(--verre); color: var(--texte); border: 1px solid var(--bord);
-    -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: none; backdrop-filter: none;   /* 5.542 : aucun flou (R1) */
     border-radius: 14px; padding: 12px 14px; font-size: 13px; line-height: 1.45; box-shadow: var(--ombre); display: none; }
   .carte.on, .question.on { display: block; }
   .tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
@@ -519,7 +519,7 @@ function vrmVerifVisible(sel) {
   /* Les plaques de verre : chaque ligne de la carte, posée sur le bleu. */
   .contenu > :not(.tete):not(.fermer):not(.b):not(style), .carte > .connexion, .question > .err {
     margin: 8px 0 0; padding: 10px 12px; border: 1px solid var(--vb-verre-bord); border-radius: 18px;
-    background: var(--vb-verre); -webkit-backdrop-filter: blur(26px) saturate(1.4); backdrop-filter: blur(26px) saturate(1.4); box-shadow: var(--vb-verre-ombre); color: var(--texte); }
+    background: var(--vb-verre); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--vb-verre-ombre); color: var(--texte); }
   .contenu > .ligne { border-top: 1px solid var(--vb-verre-bord); padding-top: 10px; }
   .contenu > .liens { padding: 0; overflow: hidden; }
   .contenu > .liens .lien-site.lien-vrm { background: transparent; box-shadow: none; margin: 0; }
@@ -532,7 +532,7 @@ function vrmVerifVisible(sel) {
   .carte > .connexion[hidden] { display: none; }
   /* Sur le bleu : le plein est blanc (l'encre ne se verrait pas) ; la touche, du verre. */
   .contenu > .b:not(.sec), .question > .b:not(.sec) { background: var(--vb-plein-sur-bleu); color: var(--vb-plein-sur-bleu-t); box-shadow: 0 1px 2px rgb(0 0 0 / .25), 0 12px 22px -12px rgb(0 0 0 / .7); }
-  .contenu > .b.sec, .question > .b.sec { background: var(--vb-verre); color: var(--texte); border: 1px solid var(--vb-verre-bord); box-shadow: var(--vb-verre-ombre); -webkit-backdrop-filter: blur(26px) saturate(1.4); backdrop-filter: blur(26px) saturate(1.4); }
+  .contenu > .b.sec, .question > .b.sec { background: var(--vb-verre); color: var(--texte); border: 1px solid var(--vb-verre-bord); box-shadow: var(--vb-verre-ombre); -webkit-backdrop-filter: none; backdrop-filter: none; }
   /* La question « c'est bien un de tes comptes ? » : une phrase en blanc sur le bleu. */
   .question .q, .question > .val { color: var(--vb-sur); padding: 0 4px; }
   .question > .val.gris { color: var(--vb-sur-2); }

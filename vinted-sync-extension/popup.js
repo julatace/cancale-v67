@@ -49,6 +49,7 @@ function poserTeinte(m) {
   // 5.522 (4 déc., R1 « noir partout ») : rien de choisi dans VRM ⇒ SOMBRE, comme l'app (APPARENCE_PAR_DEFAUT) et le panneau.
   let t = m == null || m === '' ? 'sombre' : '';
   if (m === 'sombre' || m === 'clair') t = m;
+  else if (m === 'auto') t = 'auto';   // 5.542 : « Automatique » suit le système (data-theme="auto" : vrm-ui.js CSS_COULEURS_APP)
   else if (m === 'soir') { const h = new Date().getHours(); t = h >= 19 || h < 7 ? 'sombre' : 'clair'; }
   if (t) document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme');
 }

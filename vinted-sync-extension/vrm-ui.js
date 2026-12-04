@@ -2561,7 +2561,7 @@
   :host(:not([data-theme="vrm-aucun"])), :host(:not([data-theme="vrm-aucun"])) .carte[data-grand], .vu-racine.vu-racine.vu-racine { ${SOMBRE_APP} }
   /* 5.478 (Julien, 1er déc. : « le gris foncé de l'app, identique ») : le PANNEAU est sombre par défaut, comme l'app ;
      clair seulement si l'app est en « Clair », ou en « Automatique » sur un appareil clair (data-theme="auto"). */
-  @media (prefers-color-scheme: light) { :host([data-theme="auto"]), :host([data-theme="auto"]) .carte[data-grand], .vu-racine.vu-racine.vu-racine:not([data-theme="sombre"]) { ${CLAIR_APP} } }
+  @media (prefers-color-scheme: light) { :host([data-theme="auto"]), :host([data-theme="auto"]) .carte[data-grand], .vu-racine.vu-racine.vu-racine[data-theme="auto"] { ${CLAIR_APP} } }   /* 5.542 (R1 « noir partout ») : un appareil clair ne rend plus la surface claire — seulement « Automatique » ou « Clair » choisis */
   :host([data-theme="sombre"]), :host([data-theme="sombre"]) .carte[data-grand], .vu-racine.vu-racine.vu-racine[data-theme="sombre"] { ${SOMBRE_APP} }
   :host([data-theme="clair"]), :host([data-theme="clair"]) .carte[data-grand], .vu-racine.vu-racine.vu-racine[data-theme="clair"] { ${CLAIR_APP} }
   .vu-point { background: var(--vu-sur-2); box-shadow: none; }
