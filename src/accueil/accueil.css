@@ -217,11 +217,20 @@
 /* ── Les questions : du texte qu'on lit, sans accordéon. */
 .av-faq{padding:120px 0 0}
 .av-faq-grille{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,8fr);gap:56px;align-items:start}
-.av-faq-texte{columns:2;column-gap:48px}
-.av-faq-texte p{break-inside:avoid;margin:0;font-size:15px;line-height:1.55;color:var(--gris)}
-.av-faq-q{break-inside:avoid;margin:0 0 28px}
-.av-faq-q>h3{font-size:17px;line-height:1.4;color:var(--encre);font-weight:600;margin-bottom:6px}
+.av-faq-texte{border-top:.5px solid var(--filet)}
+.av-faq-texte p{margin:0;font-size:15px;line-height:1.55;color:var(--gris)}
+/* (4 déc.) Une question = une rangée repliée (titre + « + ») ; la réponse s'ouvre dessous. */
+.av-faq-q{border-bottom:.5px solid var(--filet)}
+.av-faq-q>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:14px 2px;cursor:pointer;border-radius:10px}
+.av-faq-q>summary::-webkit-details-marker{display:none}
+.av-faq-q>summary h3{font-size:17px;line-height:1.4;color:var(--encre);font-weight:600}
+.av-faq-signe{position:relative;flex:none;width:28px;height:28px;border-radius:50%;background:var(--fond2)}
+.av-faq-signe:before,.av-faq-signe:after{content:"";position:absolute;left:50%;top:50%;width:11px;height:1.5px;border-radius:1px;background:var(--encre);transform:translate(-50%,-50%);transition:transform 220ms var(--courbe)}
+.av-faq-signe:after{transform:translate(-50%,-50%) rotate(90deg)}
+.av-faq-q[open] .av-faq-signe:after{transform:translate(-50%,-50%) rotate(0deg)}
+.av-faq-r{padding:0 44px 20px 2px}
 .av-faq-q p + p{margin-top:6px}
+@media (hover:hover) and (pointer:fine){.av-faq-q>summary:hover h3{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}}
 .av-faq-texte a{color:var(--lien);text-underline-offset:3px;font-weight:600}
 
 /* ── La fin : une plaque d'encre, une phrase, un geste. */
@@ -285,7 +294,9 @@
   .av-scene .av-tel-haut{position:relative;left:auto;bottom:auto;width:min(300px,80vw);max-width:none;margin:0 auto}
   .av-legende{text-align:center}
   .av-video-ligne{justify-content:center}
-  .av-fonctions,.av-temps,.av-bande,.av-prix,.av-faq{padding-top:88px}
+  .av-fonctions,.av-temps,.av-bande,.av-prix,.av-faq{padding-top:64px}
+  /* (4 déc.) au téléphone, une tuile = un titre, une phrase, l'image : les puces (le détail) restent à l'ordinateur */
+  .av-tuile ul{display:none}
   .av-bento{grid-template-columns:1fr;gap:16px;margin-top:32px}
   .av-tuile,.av-tuile-numeros,.av-tuile-compta{grid-column:auto;flex-direction:column;min-height:0;border-radius:26px}
   .av-tuile-numeros .av-tuile-texte,.av-tuile-compta .av-tuile-texte{max-width:none}
@@ -297,7 +308,8 @@
   .av-panneau{padding:30px 24px;border-radius:26px}
   .av-offres{grid-template-columns:1fr;gap:16px;margin-top:32px}
   .av-offre{padding:30px 24px;border-radius:26px}
-  .av-faq-texte{columns:1}
+  .av-faq-texte{columns:auto}
+  .av-faq-r{padding-right:8px}
   .av-fin{padding:88px 0 88px}
   .av-fin-plaque{padding:40px 24px;border-radius:28px}
   .av-fin .av-actions{align-items:stretch}
@@ -336,9 +348,11 @@
 .av:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:var(--bleu-uni);background-image:var(--fond-bleu)}
 @media (prefers-color-scheme:dark){
   .av{
-    --bleu-uni:#27272D;
-    --fond-bleu:radial-gradient(120% 60% at 12% 0%,rgb(52 190 137 / .14) 0%,rgb(52 190 137 / 0) 60%),linear-gradient(170deg,#3A3A41 0%,#27272D 50%,#171719 100%);
-    --verre-c:rgb(19 19 22 / .72);--verre-o:#212126;--verre-bord:rgb(255 255 255 / .12);
+    /* (4 déc., Julien : « l'écran d'accueil n'est pas bien du tout » ; « le design est noir ») La nuit était GRISE (#27272D,
+       plus claire que le jour) : elle est NOIRE, comme l'app ; un halo vert très léger en haut, les plaques à peine plus claires. */
+    --bleu-uni:#0A0A0B;
+    --fond-bleu:radial-gradient(110% 50% at 15% 0%,rgb(52 190 137 / .10) 0%,rgb(52 190 137 / 0) 60%),linear-gradient(175deg,#141416 0%,#0A0A0B 45%,#050506 100%);
+    --verre-c:rgb(24 24 27 / .82);--verre-o:#18181B;--verre-bord:rgb(255 255 255 / .12);
     --verre-ombre:inset 0 .5px 0 rgb(255 255 255 / .10),0 18px 40px -18px rgb(0 0 0 / .85);
     --sur-2:#E0E4E9;
     --encre:#FFFFFF;--gris:#E0E4E9;--lien:#FFFFFF;--accent-texte:#FFFFFF;--accent:#FFFFFF;--diode:#FFFFFF;
@@ -374,7 +388,7 @@
 }
 /* La barre : du verre BLEU quand on défile (le blanc y reste lisible, quoi qu'il passe dessous). */
 .av-nav.defile{background:rgb(39 39 43 / .74);box-shadow:0 .5px 0 rgb(255 255 255 / .12)}
-@media (prefers-color-scheme:dark){.av-nav.defile{background:rgb(23 23 25 / .78)}}
+@media (prefers-color-scheme:dark){.av-nav.defile{background:rgb(10 10 11 / .82)}}
 /* Sur le bleu : la touche « Découvrir » est du verre à l'encre ; les pictogrammes, des pastilles givrées. */
 /* Sur le bleu, la touche est du verre FUMÉ (le blanc s'y lit ; jamais un second « plein ») ; posée sur une
    plaque de verre (la fin de page), elle redevient la porcelaine à l'encre. */

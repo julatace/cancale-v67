@@ -1,84 +1,84 @@
 {
  "bureau-clair.webp": {
-  "sha256": "4f086406df1044413a64fc03c42d43a794c5ccf1874bd18d28824a3b661751b2",
+  "sha256": "7a5298c7505e445e4193f3abfa4aa5332fd14fdd40bac0704bb47d497d55b963",
   "ecran": "journee",
   "largeur": 1440,
   "modeExemple": true
  },
  "bureau-sombre.webp": {
-  "sha256": "b16f9eeb25b65b6512925fa0b66227806d5b7107351b6a05fcbe8070787f7e4a",
+  "sha256": "82a1598fe29cac9e4d40dc659bba283007c3366df62e4324e7779bb591f35ba3",
   "ecran": "journee",
   "largeur": 1440,
   "modeExemple": true
  },
  "compta-clair.webp": {
-  "sha256": "33930b6b53d991296ffc1d72629025880b0c723d75979f5c1473e3ba561f5bfa",
+  "sha256": "3fdc93cb3ef07465c922d0ec5d19d839ddecb0d421ca0bde3b570260d3eafa4f",
   "ecran": "ventes",
   "largeur": 390,
   "modeExemple": true
  },
  "compta-sombre.webp": {
-  "sha256": "af07910895852a9203cd2710ee15cf6c70a8b11b569e154b843f8a856f6fa344",
+  "sha256": "8ca3c32e0334574fb7645adb13bcb46cabd3903bec5cd653043812aeb07e270d",
   "ecran": "ventes",
   "largeur": 390,
   "modeExemple": true
  },
  "expedier-clair.webp": {
-  "sha256": "d6e393e5fe8e1fc9e84329d3fc177ffdf602f77e99d19c798e89440dda55184d",
+  "sha256": "c5c693931d914feae543258105f6b7bafe5503ea5411b2205e23fa5ded6dc8cd",
   "ecran": "ventes",
   "largeur": 390,
   "modeExemple": true
  },
  "expedier-sombre.webp": {
-  "sha256": "b07f2fa81054c85bd8dbed46c1ad647744f3aa55b031da5e65072087eec1d238",
+  "sha256": "913558d4def7065281dab852dc6e8e221667fcfc82feec6412e16d7caa953177",
   "ecran": "ventes",
   "largeur": 390,
   "modeExemple": true
  },
  "journee-clair.webp": {
-  "sha256": "02f236e5739085e59dd3f7f5c1f25e6362ab53f88371efb43a304768a2313966",
+  "sha256": "591ffa96a246e7389647d416313ec21438d4beb8a4f517c8812f6ba0f4939a08",
   "ecran": "journee",
   "largeur": 390,
   "modeExemple": true
  },
  "journee-sombre.webp": {
-  "sha256": "8e01e7f27b42a65ec109e8f100e9e6d900e392e6eea5b12c7702ce12efb043c1",
+  "sha256": "e2de640b6eb24a8f759ac9e18e7954c02d0838d6a24fcb7fa02d5ced5823b644",
   "ecran": "journee",
   "largeur": 390,
   "modeExemple": true
  },
  "messages-clair.webp": {
-  "sha256": "4037b0b5658979e99039456e54f2ec463a3951b468ee4a443c6ef2db1665fca6",
+  "sha256": "a004df5788ec542e6e5dfec2809821ed9552abbda85892881d6a74f631099846",
   "ecran": "messages",
   "largeur": 390,
   "modeExemple": true
  },
  "messages-sombre.webp": {
-  "sha256": "8a36ebaca9f1ff71d3a2b98fa5b2491050df8a430dff7b60642b6fb4f8ca2816",
+  "sha256": "8934a47a6ede8163167c4f69b8a78d57b84b1cd7f3de19d5ea55e70dbce04571",
   "ecran": "messages",
   "largeur": 390,
   "modeExemple": true
  },
  "numeros-clair.webp": {
-  "sha256": "2ad01a3a3bd6ff66f72c8ae3e72757ff45356267b2fe85256c4bd3e1401b7267",
+  "sha256": "d655dcee9417a228c80648040dd0fe916c16203a633ac35cee99e34ab2b21327",
   "ecran": "annonces",
   "largeur": 390,
   "modeExemple": true
  },
  "numeros-sombre.webp": {
-  "sha256": "e6be39e9907c26acf261ba5570d5637e34171444adde46ab4e43eefed8cc9905",
+  "sha256": "7247657a02dc426fb9b0fbda5b85ade746dca7289c5da1b202e22e3ab7044a73",
   "ecran": "annonces",
   "largeur": 390,
   "modeExemple": true
  },
  "retirer-clair.webp": {
-  "sha256": "ef31b4cf89ec7a89c08705f8e80ab3fb28546b15fd9b3780f6c83d07f02ed2d0",
+  "sha256": "3d41d7f968e769265c2c6cf1fab813fe1b92c67b69df2dd62c251993d39b2e39",
   "ecran": "achats",
   "largeur": 390,
   "modeExemple": true
  },
  "retirer-sombre.webp": {
-  "sha256": "8cec38271c519856d647ccc711546a4f90dae18988f207dcc1494b60ae31400a",
+  "sha256": "9a049e861fe5436949ac11cca1c96e072b0eb4931a5b3f6bdd3f3651d535138e",
   "ecran": "achats",
   "largeur": 390,
   "modeExemple": true

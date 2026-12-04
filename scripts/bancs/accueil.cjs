@@ -390,7 +390,11 @@ async function controlesRendu(nav, nom, opt, S) {
       console.log('\n── LES QUESTIONS : UNE QUESTION, SA RÉPONSE');
       await essaie('faq', async () => {
         const { ctx, pg } = await page(nav, TEL);
-        const q = await pg.evaluate(() => [...document.querySelectorAll('[data-faq] [data-question]')].map((d) => ({ h3: d.querySelectorAll('h3').length, q: ((d.querySelector('h3') || {}).innerText || '').trim(), r: [...d.querySelectorAll('p')].filter((p) => p.innerText.trim()).length })));
+        // (4 déc.) Les questions sont REPLIÉES (<details>) : le banc OUVRE chacune comme un doigt (toucher la question) et
+        // exige que SA réponse se voie alors — une réponse cachée qu'on ne peut pas ouvrir reste rouge.
+        for (const s of await pg.$$('[data-faq] [data-question] > summary')) await s.click().catch(() => {});
+        await pg.waitForTimeout(300);
+        const q = await pg.evaluate(() => [...document.querySelectorAll('[data-faq] [data-question]')].map((d) => ({ h3: d.querySelectorAll('h3').length, q: ((d.querySelector('h3') || {}).innerText || '').trim(), r: [...d.querySelectorAll('p')].filter((p) => p.innerText.trim() && p.getClientRects().length).length })));
         dit(q.length >= 6 && q.every((x) => x.h3 === 1 && /\?$|\.$/.test(x.q) && x.r >= 1), `${q.length} questions : chacune un titre (h3) et au moins une réponse`, q.filter((x) => !(x.h3 === 1 && x.r >= 1)).map((x) => x.q).join(' · '));
         const h = await pg.evaluate(() => [...document.querySelectorAll('[data-accueil] h1, [data-accueil] h2, [data-accueil] h3')].map((e) => Number(e.tagName[1])));
         const saut = h.findIndex((n, i) => i > 0 && n > h[i - 1] + 1);

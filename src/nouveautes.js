@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (4 déc., Julien : « l'écran d'accueil n'est pas bien du tout ») La page d'accueil publique : noire la nuit, les images de
+  // l'app d'AUJOURD'HUI (refaites en mode exemple), les questions repliées, plus courte au téléphone. Banc accueil-noir.
+  { id: 'accueil-noir', date: '2026-12-04', titre: 'La page d’accueil fait peau neuve', phrase: 'Noire, plus courte, avec l’app d’aujourd’hui.', tab: 'journee', pour: 'proprietaire', mode: 'tous' },
   // (4 déc., R9 correctifs-restes) docs/passation/2026-12-04-correctifs-restes.md : un `_` de filtre LIKE ne mélange plus les
   // bordereaux de retour avec ceux des ventes ; le petit titre ne passe plus sous les boutons ; un QR illisible n'est plus une image cassée.
   { id: 'correctifs-restes', date: '2026-12-04', titre: 'Bordereaux, titre et codes plus justes', phrase: 'Retours séparés des ventes, titre lisible, QR cassé masqué.', tab: 'achats', pour: 'tous', mode: 'tous' },

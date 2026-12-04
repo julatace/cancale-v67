@@ -387,10 +387,12 @@ export default function Accueil({ onEntrer }) {
             <h2 className="av-h2">{tr('accueil.faq.titre')}</h2>
             <div className="av-faq-texte">
               {FAQ.filter((q) => !q.si || q.si()).map((q) => (
-                <div key={q.id} className="av-faq-q" data-question="">
-                  <h3>{tr(`accueil.faq.${q.id}.q`)}</h3>
-                  {q.r().map((x, i) => <p key={i}>{x}</p>)}
-                </div>
+                // (4 déc., Julien : « l'écran d'accueil n'est pas bien du tout ») Les questions REPLIÉES : on lit les titres d'un
+                // coup d'œil, la réponse s'ouvre d'un toucher (elle reste dans la page, lisible par un moteur et un lecteur d'écran).
+                <details key={q.id} className="av-faq-q" data-question="">
+                  <summary><h3>{tr(`accueil.faq.${q.id}.q`)}</h3><span className="av-faq-signe" aria-hidden="true" /></summary>
+                  <div className="av-faq-r">{q.r().map((x, i) => <p key={i}>{x}</p>)}</div>
+                </details>
               ))}
             </div>
           </div>
