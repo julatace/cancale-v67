@@ -223,6 +223,7 @@
 .av-faq-signe:before,.av-faq-signe:after{content:"";position:absolute;left:50%;top:50%;width:11px;height:1.5px;border-radius:1px;background:var(--encre);transform:translate(-50%,-50%);transition:transform 220ms ease}
 .av-faq-signe:after{transform:translate(-50%,-50%) rotate(90deg)}
 .av-faq-q[open] .av-faq-signe:after{transform:translate(-50%,-50%) rotate(0deg)}
+@media (prefers-color-scheme:dark){.av .av-faq-q{border-bottom-color:#474E56}.av .av-faq-texte{border-top-color:#474E56}.av .av-faq-signe{background:#383E45}}
 .av-faq-r{padding:0 44px 20px 2px}
 .av-faq-q p{margin-top:8px;font-size:16px;color:var(--gris)}
 .av-faq-q a{color:var(--encre);font-weight:600;text-underline-offset:3px}
