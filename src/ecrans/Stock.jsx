@@ -31,7 +31,7 @@ import { methodeDe, CLE_ETIQUETAGE, ecrituresMethode } from '../etiquetage/metho
 import { appliquerPlan as appliquerPlanRangement } from '../rangement/plan.js';   // (28 nov., agent-rangement) l'assistant de rangement : le plan VALIDÉ, recalculé avant d'écrire   // (19 nov., lot stock-etiquetage) la méthode choisie, LUE (jamais écrite ici)
 import { imprimerEtiquettes } from '../etiquetage/impression.js';
 import { attrCible } from '../cibleNotif.js';
-import { remettreCase, resteAuStock, etatCase } from '../stockSortie.js';
+import { remettreCase, peutRemettre, resteAuStock, etatCase } from '../stockSortie.js';
 import { annoncesActuelles, annoncesVcStock, classerRangees, partagerParEtat } from '../stockAnnonces.js';
 import { fichesAPoster, statutEtagere } from '../etagereStatut.js';   // (1er déc., etagere-a-poster) « À poster » sur l'étagère
 import { lireVignettesStudio } from '../enAttente/vignettes.js';
@@ -1572,13 +1572,19 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const limJ = Date.now() - 14 * 86400000;
   const sortisMeubles = Object.values(journal || {}).filter((x) => x && x.source === 'meubles' && x.at > limJ).sort((a, b) => b.at - a.at);
   const jourCourt = (t) => { try { return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
+  // (4 déc., sortis-remettre) JAMAIS pour un article VENDU et pas annulé (`peutRemettre` : la preuve de vente ; une vente
+  // annulée en sort) — rien n'est écrit, le bouton n'est pas proposé. SA case si elle a encore de la place ; sinon il
+  // attend dans « À ranger » (`garder` le garde montré), dit.
   const remettre = (x) => {
     const k = cleNum(x.cle || x.num);
+    if (!peutRemettre(x, { vendus, cle: cleNum })) return false;
     const g = { ...(load('vrm_stock_garder', {}) || {}) }; g[k] = Date.now(); saveTout('vrm_stock_garder', g);
     const nj = { ...(journal || {}) }; delete nj[x.cle]; saveTout('vrm_stock_sortis', nj); setJournal(nj);
-    const r = remettreCase({ slots, meubles, sorti: x, cle: cleNum });
+    const r = remettreCase({ slots, meubles, sorti: x, vendus, cle: cleNum });
     if (r.remise) { if (r.slots !== slots) ecrireSlots(r.slots); toast(tr('stock.remiseDansSera', { num: String(x.num), itemName: String(x.itemName), nom: String(x.nom) }), 'ok'); }
+    else if (designV2) toast(tr('stp.sortis.aRanger', { num: String(x.num) }));
     else { setPlace(k); toast(tr('stock.toucheCasePoses', { num: String(x.num), raison: String(r.raison) })); }
+    return true;
   };
   const blocSortis = sortisMeubles.length ? (
     <div className="vrm-s2d-sortis" data-stock-sortis-meubles={sortisMeubles.length}>
@@ -1675,16 +1681,16 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     (revenus.length || retoursANumeroter) ? { k: 'retours', cible: '[data-stock-retours]', mot: tr('ms.stock.af.retours', { n: revenus.length + retoursANumeroter }) } : null,
     plusEnLigne.length ? { k: 'plusenligne', cible: '[data-stock-plus-en-ligne]', mot: tr('ms.stock.af.plusEnLigne', { n: plusEnLigne.length }) } : null,
     rangeesPasSu.length && aa ? { k: 'passu', cible: '[data-stock-rangees-passu]', mot: tr('ms.stock.af.pasVerifiees', { n: rangeesPasSu.length }) } : null,
-    sortisMeubles.length ? { k: 'sortis', cible: '[data-stock-sortis-meubles]', mot: tr('ms.stock.af.sortis', { n: sortisMeubles.length }) } : null,
+    sortisMeubles.length && !designV2 ? { k: 'sortis', cible: '[data-stock-sortis-meubles]', mot: tr('ms.stock.af.sortis', { n: sortisMeubles.length }) } : null,
     aRanger.length ? { k: 'aranger', cible: '[data-bande-a-ranger]', mot: tr('ms.stock.af.aRanger', { n: aRanger.length }) } : null,
   ].filter(Boolean);
-  const sectionAFaire = aFaire.length && (blocRetours || blocPlusEnLigne || blocPasSu || blocSortis) ? <section className="vrm-ms-section" data-stock-section="afaire" aria-label={tr('listes.afaire')}>
+  const sectionAFaire = aFaire.length && (blocRetours || blocPlusEnLigne || blocPasSu || (!designV2 && blocSortis)) ? <section className="vrm-ms-section" data-stock-section="afaire" aria-label={tr('listes.afaire')}>
       <h2 className="vrm-ms-h2">{tr('listes.afaire')}</h2>
       {blocRetours}
       {blocPlusEnLigne}
       {barreSerieStock}
       {blocPasSu}
-      {blocSortis}
+      {designV2 ? null : blocSortis}
     </section> : <>{barreSerieStock}</>;
   const sectionPlus = (
     <section className="vrm-ms-section" data-stock-section="plus" aria-label={tr('ms.stock.plus')}>
@@ -1773,6 +1779,10 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     // fois chacune, dans l'ordre des N°. « C'est sorti » = la sortie d'hier (`sortirAnnulable` : la déclaration, la case libérée,
     // la pile tassée, annulable 5 s). Une vente annulée sort de `vendus` : la surbrillance disparaît, la paire reste à sa place.
     aSortir: Object.keys(slots || {}).filter((k) => vendus.has(k) && ficheParCle[k]).sort(triNum),
+    // (4 déc., sortis-remettre) « Sortis car partis » : le journal des 14 derniers jours, dans TOUTES les vues du Stock 2D.
+    // `peut` : « Remettre » seulement hors des vendus (une vente annulée en sort) ; `remettre` rend vrai si le geste est fait.
+    sortis: sortisMeubles.map((x) => ({ ...x, peut: peutRemettre(x, { vendus, cle: cleNum }), jour: jourCourt(x.at) })),
+    remettreSorti: remettre,
     sortirVendue: (k) => { const o = ficheParCle[k]; if (o && estVendu(o)) { sortirAnnulable(o); return true; } return false; },
     toucherArticle: (mid, i, k) => {
       const o = ficheParCle[k];

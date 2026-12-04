@@ -408,6 +408,31 @@ function AllerChercher({ s, cles, ouverte, fermer }) {
 
 // ── UNE PAIRE VENDUE SANS CASE (4 déc., Julien : « tu dis juste que tu sais pas où c'est, mais tu fais un beau pop-up ») ──
 // Rien n'est deviné : VRM ne sait pas où elle est (aucune case), il le DIT, avec la paire en grand. Aucune écriture.
+// (4 déc., sortis-remettre) « SORTIS CAR PARTIS » — dans TOUTES les vues du Stock 2D (avant : la vue Articles seulement).
+// Le journal des cases libérées toutes seules (colis parti, 14 jours). « Remettre » : SA case si elle a de la place,
+// sinon l'article attend dans « À ranger ». JAMAIS pour un article vendu et pas annulé (`peut`, la preuve de vente) :
+// sa ligne dit qu'il est chez son acheteur, sans bouton. Rien n'est jamais remis tout seul.
+const SORTIS_MONTRES = 3;
+function SortisCarPartis({ s }) {
+  const [tous, setTous] = React.useState(false);
+  const liste = Array.isArray(s.sortis) ? s.sortis : [];
+  if (!liste.length) return null;
+  const vus = tous ? liste : liste.slice(0, SORTIS_MONTRES);
+  const sous = (x) => [x.itemName && x.itemName !== 'Meuble supprimé' ? x.itemName : '', x.jour, `${x.plateforme || 'Vinted'} : ${x.statut || tr('stock.colisParti')}`].filter(Boolean).join(' · ');
+  return (
+    <div className="sm-bloc" data-stock-sortis-meubles={liste.length}>
+      <Groupe titre={tr('stp.sortis.titre', { n: nombre(liste.length) })} pied={tr('stp.sortis.pied')} attrs={{ 'data-sr-groupe': 'sortis' }}>
+        {vus.map((x) => (
+          <Rangee key={x.cle} titre={x.titre || tr('stp.sortis.sansTitre')} lignes={2} plaque={<Plaque numero={x.num}/>} sousTitre={x.peut ? sous(x) : tr('stp.sortis.chezAcheteur')}
+            fin={x.peut ? <Bouton variante="teinte" attrs={{ 'data-stock-remettre-meuble': x.cle, 'aria-label': tr('stp.sortis.remettreN', { num: String(x.num) }) }} onClick={() => s.remettreSorti(x)}>{tr('stock.remettre')}</Bouton> : null}
+            attrs={{ 'data-stock-sorti-meuble': x.cle, 'data-stock-sorti-peut': x.peut ? '1' : '0' }}/>
+        ))}
+      </Groupe>
+      {liste.length > vus.length ? <div className="sm-gestes"><Bouton variante="texte" attrs={{ 'data-stock-sortis-tous': '' }} onClick={() => setTous(true)}>{tr('sm.voirAutres', { n: nombre(liste.length - vus.length) })}</Bouton></div> : null}
+    </div>
+  );
+}
+
 function FeuilleVendueSansCase({ s, l, fermer, ouvrirFiche }) {
   const { Icon } = s;
   const f = l && l.cle ? s.ficheDe(l.cle) : null;
@@ -916,6 +941,7 @@ export default function StockV2({ s }) {
             <span className="stp-bandeau-geste">{tr('stp.chercher.lancer')}</span>
           </button>) : null}
         <AllerChercher s={s} cles={chercherCles} ouverte={chercher} fermer={() => setChercher(false)}/>
+        <SortisCarPartis s={s}/>
         {/* Meubles · Articles : les deux façons de regarder le stock. (23 nov., revue UX P2) Un nombre partiel s'écrit « 36+ » (au moins 36),
             plus « ≥ 36 » que personne ne lisait. */}
         <div className="sm-bloc" data-sr-segment={vue}>
