@@ -30,7 +30,7 @@ import { sendPushToAll, pushCategorieActive } from './_lib/push.js';
 import { suiteProduction, SIGNAUX as SIGNAUX_PROD, SERIE_503, FENETRE_503_MS } from './_lib/alertes-production.js';
 import { proprietaireInstallation } from './_lib/signalement.js';
 import { texteArrivee } from './_lib/notif-textes.js';
-import { colisPerdu, normaliserSuivi } from './_lib/etat-colis-email.js';
+import { colisPerdu, normaliserSuivi, sujetHorsColis } from './_lib/etat-colis-email.js';
 import { DESTINATIONS, conversationDeLEmail } from './_lib/lien-notif.js';
 import { serveurDejaSonne } from './_lib/push-serveur.js';   // (28 nov., ext. 5.469) l'ordinateur allumé a déjà sonné CETTE conversation
 import { estSuppressionLbc, lireSuppressionLbc, texteSuppressionLbc, jourParis, CAT_LBC_SUPPRESSION, FAMILLE_LBC_SUPPRESSION } from './_lib/lbc-suppression.js';
@@ -2897,6 +2897,9 @@ export async function traiterEmail(req, res) {
       // QR / code-barres de retrait : cherché dans les pièces jointes ET dans le
       // HTML embarqué (là où Vinted / Mondial Relay le mettent le plus souvent).
       const qr = extractPickupQr(mail, track.status);
+      // (4 déc.) Une enquête (« Partagez votre expérience avec Vinted Go »), une réponse au support, un bug signalé :
+      // jamais « disponible » ni « livré » — ni notification « colis disponible », ni retrait (etat-colis-email.js).
+      if (track.status !== 'info' && sujetHorsColis(mail.subject || '')) { track.status = 'info'; track.label = 'Pas une étape du colis'; }
       // (revue du 23 oct., n° 1) Le n° lu dans le SEUL sujet ne prouve pas que le
       // colis est arrivé : sans code, ni QR, ni lieu, l'e-mail reste « info »
       // (comme avant que ce n° soit lu) — le n° reste rangé, pour l'identité.
