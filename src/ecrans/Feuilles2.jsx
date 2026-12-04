@@ -10,7 +10,7 @@ import { jourParis } from '../dateParis.js';
 import { gesteVrm as gesteVrmAvant, emettreClesRelues as emettreAvant } from '../App.jsx';
 import { bleamDe as bleamDeAvant } from '../reglagesAutoLigne.js';
 const AvantPublierAnnonce = aLaDemande(() => import('../publier/AvantPublierHote.jsx'));
-import { Btn, C, DEMANDE_EBAY_PAIRE, FermeAuRetour, Icon, PhotoVinted, SUPABASE_URL, aLaDemande, askConfirm, cleNum, descriptionDeFaits, descriptionLbcDe, ebayTitre, familleArticle, lbcTitre, load, mpChoisi, prixAchatDe, sbAuth, toast, useEbayPaires, useExtVivante, vendActuel } from '../App.jsx';
+import { Btn, C, DEMANDE_EBAY_PAIRE, signalerDemandeSite, FermeAuRetour, Icon, PhotoVinted, SUPABASE_URL, aLaDemande, askConfirm, cleNum, descriptionDeFaits, descriptionLbcDe, ebayTitre, familleArticle, lbcTitre, load, mpChoisi, prixAchatDe, sbAuth, toast, useEbayPaires, useExtVivante, vendActuel } from '../App.jsx';
 
 // ⟦← App.jsx #2⟧
 // ⟦→ ecrans/Comptabilite.jsx #102⟧   // (6 nov., v36-visuel-2) les dessins des états vides
@@ -82,7 +82,7 @@ function HotePublierAilleurs({ comptes, num, site, sitesVus, manquesLecture, lec
     // reste au panneau : VRM n'y clique jamais « Publier » à sa place (il relit et publie lui-même).
     if (sx === 'leboncoin') { publierLbcDepuisVrm(id, { panneau: () => ouvrirPanneau({ site: sx, page: 'publier', ids: [id], action: 'publier' }) }); onFermer(); return; }
     if (sx === 'vestiaire') { ouvrirPanneau({ site: sx, page: 'publier', ids: [id], action: 'publier' }); onFermer(); return; }
-    if (sx === 'ebay') { DEMANDE_EBAY_PAIRE.id = id; DEMANDE_EBAY_PAIRE.at = at; onNav && onNav('ebay_annonces'); }
+    if (sx === 'ebay') { DEMANDE_EBAY_PAIRE.id = id; DEMANDE_EBAY_PAIRE.at = at; signalerDemandeSite(); onNav && onNav('ebay_annonces'); }
     // L'écran du site est rendu d'abord ; la feuille se ferme ensuite (son retour
     // d'historique ne doit pas ramener l'écran d'avant — même piège que « qui dorment »).
     setTimeout(() => onFermer(), 400);
