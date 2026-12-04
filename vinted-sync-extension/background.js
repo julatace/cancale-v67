@@ -4555,6 +4555,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       reparerExtension(tid).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur', raison: 'La réparation n’a pas pu se faire. Réessaie.' }));
       return true;
     }
+    // 5.543 : « Mesurer les pages, 24 h » — allumer, arrêter, l'état (Paramètres du panneau).
+    if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'mesure') {
+      commandeMesure(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur', raison: 'L’extension n’a pas pu le faire. Réessaie.' }));
+      return true;
+    }
+    // 5.543 : ce que la page de Leboncoin ou de Vestiaire a noté (formes seulement), rebâti par `entreeMesure`.
+    if (msg && (msg.from === 'cancale-lbc' || msg.from === 'cancale-vc') && msg.action === 'mesure') {
+      recevoirMesure(msg.ev, sender).then(() => sendResponse({ ok: true }), () => sendResponse({ ok: false }));
+      return true;
+    }
     // 5.440.3 : « Observer Vinted (10 min) » — allumer, arrêter, envoyer, l'état (carte du logo ou fenêtre).
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'observation') {
       commandeObservation(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur', raison: 'L’extension n’a pas pu le faire. Réessaie.' }));
@@ -5646,6 +5656,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   } else if (msg.kind === 'writereq' && msg.url) {
     storeWriteReq(domain,msg.method,msg.url,msg.body,msg.contexteFavori,sender?.frameId>0?null:sender?.tab?.id).then(()=>sendResponse({ok:true}),()=>sendResponse({ok:false}));
     return true;
+  } else if (msg.kind === 'mesure' && Array.isArray(msg.ev)) {
+    // 5.543 : « Mesurer les pages » (formes seulement), rebâti entrée par entrée (`entreeMesure`).
+    recevoirMesure(msg.ev, sender).catch(() => {});
   } else if (msg.kind === 'observation' && Array.isArray(msg.ev)) {
     // 5.440.3 : la frise de « Observer Vinted » (formes seulement), rebâtie entrée par entrée (`entreeObservation`).
     recevoirObservation(domain, msg.ev, sender).catch(() => {});
@@ -14125,7 +14138,9 @@ function surAlarme(a) {
   else if (a.name === 'vrm-session') lance('session', () => loadSession().then(s => { if (s) return authToken(); }));
   else if (a.name === 'vrm-reseau') lance('reseau', () => viderFilesEnAttente());   // 5.376 : et les captures en attente   // 5.371 : la file « en attente de réseau »
   else if (a.name === 'vrm-photos') lance('photos', () => tickPhotos());
-  else if (a.name === OBS_ALARME) lance('observation', () => arreterObservation('delai'));   // 5.440.3 : « Observer Vinted », 10 min passées
+  else if (a.name === OBS_ALARME) lance('observation', () => arreterObservation('delai'));
+  else if (a.name === MES_ALARME) lance('mesure', () => arreterMesure('delai'));   // 5.543 : « Mesurer les pages », 24 h passées
+  else if (a.name === MES_ALARME_ECRIRE) lance('mesure_ecrire', () => ecrireLignesMesure(false));   // 5.440.3 : « Observer Vinted », 10 min passées
   else if (String(a.name || '').startsWith(ATELIER_PROG_ALARME)) lance('atelierprog', () => atelierProgDepart(String(a.name).slice(ATELIER_PROG_ALARME.length)));   // 5.422 : la republication qu'IL a programmée
   else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
   else if (a.name === 'vrm-lbc') lance('lbc', () => relireLbcEnFond());
@@ -30239,6 +30254,155 @@ async function commandeObservation(msg) {
   if (await finObsSiEchue().catch(() => false)) await ecrireLigneObservation().catch(() => null);
   const { s, ev } = await lireObsBrut();
   return Object.assign({ ok: true }, vueObservation(s, ev.length));
+}
+
+// ═══ « MESURER LES PAGES, 24 H » (4 déc., 5.543.0) ═══════════════════════════════════════════════════════════════════
+// Julien : « n'hésite pas à me faire des extensions de test pour scrapper tous les sites comme lbc vestiaire et vinted ».
+// PAS une deuxième extension (elle n'aurait pas sa connexion VRM) : un interrupteur dans Paramètres du panneau, éteint
+// par défaut, qui s'éteint SEUL 24 h après (alarme + constat à chaque passage, le service worker a pu dormir).
+// Allumé : sur vinted.*, leboncoin.fr, vestiairecollective.com, la PAGE note la FORME de chaque réponse JSON qu'elle
+// reçoit déjà (`<mesure-regle>`) ; ICI chaque entrée est REBÂTIE (liste blanche, la règle rejouée, l'hôte du SITE de
+// l'onglet exigé, le site jamais dicté par la page) puis cumulée par site et par chemin : une forme par chemin (union
+// des clés vues), vues, statuts, première et dernière vue. Gardé dans `chrome.storage.local` (§4.9), publié dans la
+// ligne DÉDIÉE `harvest_{compte}_mesure_{site}` (au plus une fois par minute, et à l'arrêt), taille bornée.
+// AUCUNE requête vers le site, aucun clic, aucun budget consommé : on ne fait que regarder ce que la page reçoit.
+// Éteint (ou 24 h passées) : tout ce qui arrive est jeté — une page ne peut pas l'allumer.
+const MES_CLE = 'vrmMesure', MES_DONNEES = 'vrmMesureDonnees', MES_ALARME = 'vrm-mesure-fin', MES_ALARME_ECRIRE = 'vrm-mesure-ecrire';
+const MES_DUREE_MS = 24 * 3600000, MES_CHEMINS_MAX = 200, MES_LIGNE_MAX = 300000;
+const MES_SITES = { vinted: VINTED_HOTE, leboncoin: /(?:^|\.)leboncoin\.fr$/i, vestiaire: /(?:^|\.)vestiairecollective\.com$/i };
+function siteMesure(url) {
+  let h = ''; try { h = new URL(String(url || '')).hostname; } catch (_) { return null; }
+  for (const [s, re] of Object.entries(MES_SITES)) if (re.test(h)) return s;
+  return null;
+}
+// UNE entrée de la page, rebâtie champ par champ. `site` vient de l'ONGLET (le fond), jamais du message.
+function entreeMesure(e, site) {
+  if (!e || typeof e !== 'object' || !MES_SITES[site]) return null;
+  const m = String(e.m || '').toUpperCase(); if (!/^(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/.test(m)) return null;
+  const h = String(e.h == null ? '' : e.h).toLowerCase(); if (!/^[a-z0-9.-]{1,80}$/.test(h) || !MES_SITES[site].test(h)) return null;
+  const p = mesChemin(String(e.p || '')); if (!p) return null;
+  const ent = (v, max) => (Number.isSafeInteger(Number(v)) && Number(v) >= 0 && Number(v) <= max ? Number(v) : undefined);
+  const st = {}; if (e.st && typeof e.st === 'object') for (const k of Object.keys(e.st).slice(0, 10)) if (/^\d{1,3}$/.test(k) && ent(e.st[k], 1e6) !== undefined) st[k] = ent(e.st[k], 1e6);
+  const listes = {}; const forme = mesFormeSure(e.forme);
+  if (e.listes && typeof e.listes === 'object') for (const k of Object.keys(e.listes).slice(0, 60)) { const c = mesFormeSure([k + ':liste'])[0]; if (c && ent(e.listes[k], 100000) !== undefined) listes[c.slice(0, -6)] = ent(e.listes[k], 100000); }
+  return { m, h, p, q: (Array.isArray(e.q) ? e.q : []).slice(0, 20).map(mesCle).filter((k, i, a) => a.indexOf(k) === i), st, forme, listes, n: ent(e.n, 1e6) || 1 };
+}
+let _chaineMes = Promise.resolve();
+function surMes(fn) { const p = _chaineMes.then(fn, fn); _chaineMes = p.then(() => {}, () => {}); return p; }
+async function lireMesBrut() { try { const x = await chrome.storage.local.get([MES_CLE, MES_DONNEES]); return { s: x[MES_CLE] || null, d: x[MES_DONNEES] && typeof x[MES_DONNEES] === 'object' ? x[MES_DONNEES] : {} }; } catch (_) { return { s: null, d: {} }; } }
+const mesActive = (s, t = Date.now()) => !!(s && s.actif === true && Number(s.fin) > t);
+function vueMesure(s, d) {
+  const sites = {};
+  for (const g of Object.values(d || {})) if (g && g.site) sites[g.site] = (sites[g.site] || 0) + Object.keys(g.chemins || {}).length;
+  return { actif: mesActive(s), debut: Number(s && s.debut) || null, fin: Number(s && s.fin) || null, raison: (s && s.raison) || '', sites, ecritAt: Number(s && s.ecritAt) || null };
+}
+async function finMesureSiEchue() {
+  const r = await surMes(async () => {
+    const { s } = await lireMesBrut();
+    if (s && s.actif === true && !(Number(s.fin) > Date.now())) { s.actif = false; s.raison = 'delai'; await chrome.storage.local.set({ [MES_CLE]: s }); try { chrome.alarms && chrome.alarms.clear(MES_ALARME_ECRIRE); } catch (_) {} return true; }
+    return false;
+  });
+  return r;
+}
+async function demarrerMesure() {
+  return surMes(async () => {
+    const t = Date.now();
+    const s = { actif: true, debut: t, fin: t + MES_DUREE_MS, raison: '', ecritAt: null };
+    await chrome.storage.local.set({ [MES_CLE]: s, [MES_DONNEES]: {} });
+    try { chrome.alarms && chrome.alarms.create(MES_ALARME, { when: s.fin + 1000 }); chrome.alarms && chrome.alarms.create(MES_ALARME_ECRIRE, { periodInMinutes: 1 }); } catch (_) {}
+    noterDiag('mesure_debut');
+    return Object.assign({ ok: true }, vueMesure(s, {}));
+  });
+}
+async function arreterMesure(raison = 'manuel') {
+  const r = await surMes(async () => {
+    const { s, d } = await lireMesBrut();
+    if (!s) return { ok: true, actif: false, sites: {} };
+    if (s.actif === true) { s.actif = false; s.raison = Number(s.fin) > Date.now() ? raison : 'delai'; await chrome.storage.local.set({ [MES_CLE]: s }); }
+    try { chrome.alarms && chrome.alarms.clear(MES_ALARME); chrome.alarms && chrome.alarms.clear(MES_ALARME_ECRIRE); } catch (_) {}
+    return Object.assign({ ok: true }, vueMesure(s, d));
+  });
+  await ecrireLignesMesure(true).catch(() => null);
+  return r;
+}
+// Le compte de l'onglet, par le site : Vinted (le jeton du domaine), Leboncoin (le compte privé de l'onglet, sans
+// ambiguïté), Vestiaire (le compte de l'onglet). Pas su ⇒ « inconnu » (des formes, jamais une donnée : rien de mêlé).
+async function compteMesure(site, sender) {
+  const tab = sender && sender.tab && Number.isInteger(sender.tab.id) ? sender.tab.id : null;
+  let uid = '';
+  try {
+    if (site === 'vinted') { let h = ''; try { h = new URL(String(sender.tab.url || sender.url || '')).hostname; } catch (_) { h = ''; } uid = h ? String((await activeAccountId(h)) || '') : ''; }
+    else if (site === 'leboncoin' && tab != null) { const c = ((await chrome.storage.local.get('vrmLbcTransport')).vrmLbcTransport || {})[tab]; uid = c && c.source === 'prive' && !c.ambigue && c.compte ? idCompteLbc(c.compte) : ''; }
+    else if (site === 'vestiaire') uid = await compteVcOnglet(tab);
+  } catch (_) { uid = ''; }
+  return /^[\w-]{1,64}$/.test(String(uid || '')) ? String(uid) : 'inconnu';
+}
+async function recevoirMesure(ev, sender) {
+  if (!Array.isArray(ev) || !sender || !sender.tab || (sender.frameId > 0) || (sender.id && chrome.runtime && chrome.runtime.id && sender.id !== chrome.runtime.id)) return { actif: false };
+  const site = siteMesure(sender.tab.url || sender.url || '');
+  if (!site) return { actif: false };
+  await finMesureSiEchue().catch(() => false);
+  { const { s } = await lireMesBrut(); if (!mesActive(s)) return { actif: false }; }
+  const uid = await compteMesure(site, sender);
+  return surMes(async () => {
+    const { s, d } = await lireMesBrut();
+    if (!mesActive(s)) return { actif: false };
+    const cle = site + ':' + uid;
+    const g = d[cle] && typeof d[cle] === 'object' ? d[cle] : { site, uid, chemins: {} };
+    let pris = 0;
+    const t = Date.now();
+    for (const e0 of ev.slice(0, 80)) {
+      const e = entreeMesure(e0, site); if (!e) continue;
+      const k = e.m + ' ' + e.h + ' ' + e.p;
+      let c = g.chemins[k];
+      if (!c) { if (Object.keys(g.chemins).length >= MES_CHEMINS_MAX) continue; c = g.chemins[k] = { m: e.m, h: e.h, p: e.p, q: [], st: {}, forme: [], listes: {}, n: 0, premier: t, dernier: t }; }
+      c.n += e.n; c.dernier = t;
+      for (const q of e.q) if (!c.q.includes(q) && c.q.length < 20) c.q.push(q);
+      for (const x of Object.keys(e.st)) c.st[x] = (c.st[x] || 0) + e.st[x];
+      for (const f of e.forme) if (!c.forme.includes(f) && c.forme.length < MES_FORME_MAX) c.forme.push(f);
+      for (const x of Object.keys(e.listes)) c.listes[x] = Math.max(Number(c.listes[x]) || 0, e.listes[x]);
+      pris++;
+    }
+    g.sale = g.sale || pris > 0;
+    d[cle] = g;
+    await chrome.storage.local.set({ [MES_DONNEES]: d });
+    return { actif: true, pris };
+  });
+}
+// La ligne d'un site et d'un compte, rebâtie une seconde fois (rien qui ne passe la règle), bornée en taille.
+function ligneMesure(g, s) {
+  const chemins = Object.values(g.chemins || {}).map((c) => {
+    const e = entreeMesure(Object.assign({}, c, { n: 1 }), g.site);
+    return e ? { m: e.m, h: e.h, p: e.p, q: e.q, st: e.st, forme: e.forme, listes: e.listes, n: Number(c.n) || 0, premier: new Date(Number(c.premier) || Date.now()).toISOString(), dernier: new Date(Number(c.dernier) || Date.now()).toISOString() } : null;
+  }).filter(Boolean).sort((a, b) => b.n - a.n);
+  const data = { v: 1, type: 'mesure', site: g.site, uid: g.uid, ver: CODE_VERSION, capturedAt: new Date().toISOString(), debut: Number(s && s.debut) ? new Date(Number(s.debut)).toISOString() : null, fin: Number(s && s.fin) ? new Date(Number(s.fin)).toISOString() : null, actif: mesActive(s), nChemins: chemins.length, coupe: false, chemins };
+  while (JSON.stringify(data).length > MES_LIGNE_MAX && data.chemins.length) { data.chemins.pop(); data.coupe = true; }
+  return data;
+}
+async function ecrireLignesMesure(tout) {
+  await finMesureSiEchue().catch(() => false);
+  const { s, d } = await lireMesBrut();
+  let n = 0;
+  for (const cle of Object.keys(d)) {
+    const g = d[cle];
+    if (!g || !MES_SITES[g.site] || (!g.sale && !tout)) continue;
+    if (!Object.keys(g.chemins || {}).length) continue;
+    const id = `harvest_${g.uid}_mesure_${g.site}`;
+    let ok = false;
+    try { ok = (await supabaseUpsert('app_data', [{ id, data: ligneMesure(g, s) }], 'id')) !== false; } catch (_) { ok = false; }
+    if (ok) { n++; await surMes(async () => { const x = await lireMesBrut(); if (x.d[cle]) { x.d[cle].sale = false; await chrome.storage.local.set({ [MES_DONNEES]: x.d }); } }); }
+    else noterDiag('mesure_ecriture_ratee');
+  }
+  if (n) await surMes(async () => { const x = await lireMesBrut(); if (x.s) { x.s.ecritAt = Date.now(); await chrome.storage.local.set({ [MES_CLE]: x.s }); } });
+  return { ok: true, n };
+}
+async function commandeMesure(msg) {
+  const quoi = String((msg && msg.quoi) || 'etat');
+  if (quoi === 'demarrer') return demarrerMesure();
+  if (quoi === 'arreter') return arreterMesure('manuel');
+  if (await finMesureSiEchue().catch(() => false)) await ecrireLignesMesure(true).catch(() => null);
+  const { s, d } = await lireMesBrut();
+  return Object.assign({ ok: true }, vueMesure(s, d));
 }
 
 // ── 5. LA FILE « EN ATTENTE DE RÉSEAU » ──────────────────────────────────────
