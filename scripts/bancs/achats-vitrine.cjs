@@ -105,7 +105,11 @@ function base(cas) {
         const g = await pg.waitForSelector('.n-gc[role="dialog"]', { timeout: 8000 }).then(() => true).catch(() => false);
         J.dit(nom, 'V4b toucher la rangée ouvre le comptoir des codes', g);
         if (g) { await pg.waitForTimeout(400); const qg = await pg.evaluate(() => [...document.querySelectorAll('.n-gc[role="dialog"] img')].filter((i) => /^data:image\/(gif|png)/.test(i.src)).map((i) => i.complete && i.naturalWidth > 0));
-          J.dit(nom, 'V4h la feuille des codes montre le QR CHARGÉ (naturalWidth > 0)', qg.length > 0 && qg.every(Boolean), JSON.stringify(qg)); }
+          J.dit(nom, 'V4h la feuille des codes montre le QR CHARGÉ (naturalWidth > 0)', qg.length > 0 && qg.every(Boolean), JSON.stringify(qg));
+          const coul = await pg.evaluate(() => { const g = document.querySelector('.n-gc[role="dialog"]'); const cs = (el) => el ? getComputedStyle(el).backgroundColor : '';
+            const ret = [...g.querySelectorAll('button')].find((b) => b.hasAttribute('data-gc-retirer'));
+            return { carte: cs(g.querySelector('.n-gc-blanc')), retire: cs(ret), qr: cs(g.querySelector('.n-gc-qr')), code: g.querySelector('.n-gc-code') ? getComputedStyle(g.querySelector('.n-gc-code')).color : '' }; });
+          J.dit(nom, 'V4j la feuille des codes au gris : carte #2E3339, « Retiré » #383E45 (plus de vert), le QR sur son carré BLANC, code clair', coul.carte === 'rgb(46, 51, 57)' && coul.retire === 'rgb(56, 62, 69)' && coul.qr === 'rgb(255, 255, 255)' && (coul.code.match(/\d+/g) || []).slice(0, 3).every((n) => Number(n) >= 220), JSON.stringify(coul)); }
         if (SHOTS && cas === 'plusieurs') await pg.screenshot({ path: path.join(SHOTS, `achats-vitrine-${vue}-${cas}-codes.png`) });
         await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500);
         await pg.evaluate(() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} });
