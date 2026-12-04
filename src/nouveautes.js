@@ -33,6 +33,9 @@ export const NOUVEAUTES = Object.freeze([
   // (4 déc., lot audit-vitesse, docs/passation/2026-12-04-audit-vitesse.md) moins de lectures en double à chaque ouverture
   // (relais du téléphone, compteurs du parcours, lectures « neuves » simultanées) et −10 Ko au démarrage.
   { id: 'audit-vitesse', date: '2026-12-04', titre: 'Ouverture un peu plus légère', phrase: 'Moins de lectures en double, démarrage allégé.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot correctifs-registres-ext, ext. 5.530) docs/passation/2026-12-04-registres-ext.md : réactivation Leboncoin ratée
+  // gardée et réessayée, baisse par règle jamais avant son délai ni règle éteinte, 50 republications par jour (pas 25).
+  { id: 'registres-ext-5530', date: '2026-12-04', titre: 'Baisses et retraits automatiques plus sûrs', phrase: 'Jamais avant ton délai ; règle éteinte, rien ne part.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (4 déc., lot audit-premium v2) src/natif/premium-ecrans.css : Ventes, Achats, Argent, Messages et la fiche N° dans le style
   // approuvé pour Aujourd'hui — page noire la nuit, grandes cartes cerclées, rangées en pilules, gros chiffres. Rien d'autre ne change.
   { id: 'premium-ecrans', date: '2026-12-04', titre: 'Ventes, Achats, Argent : plus soignés', phrase: 'Grandes cartes, rangées en pilules, chiffres plus lisibles.', tab: 'ventes', pour: 'tous', mode: 'tous' },
