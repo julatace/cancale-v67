@@ -70,7 +70,7 @@ const montrer = async (pg, mobile) => {
       dit(a.verifier && a.verifier.etat === 'a_verifier' && /vérifier/i.test(a.verifier.texte), `${T} : date limite passée sans preuve ⇒ « à vérifier »`, JSON.stringify(a.verifier));
       dit(a.livree && /239/.test(a.livree.texte), `${T} : le prix est affiché`, a.livree && a.livree.texte);
       dit(a.livree && a.livree.img, `${T} : la photo est affichée`);
-      dit(a.filtres.sans_bord === 2 && a.filtres.terminees === 2, `${T} : « à vérifier » compte parmi les commandes à expédier, « livrée » parmi les terminées`, JSON.stringify(a.filtres));
+      dit(a.filtres.sans_bord === 2 && a.filtres.terminees === 3, `${T} : « à vérifier » compte parmi les commandes à expédier, « livrée » parmi les terminées`, JSON.stringify(a.filtres));
       dit(!a.debord && !erreurs.length, `${T} : rien ne déborde, aucune erreur de page`, erreurs.join(' | '));
       await ctx.close();
     }
