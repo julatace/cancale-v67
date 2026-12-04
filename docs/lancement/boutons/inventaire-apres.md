@@ -18,9 +18,9 @@ Build : `dist` · sombre · base inventée · 2026-12-04
 | vintedaccounts | 390 | 26 | 0 | — |
 | annonces | 1512 | 55 | 0 | — |
 | ventes | 1512 | 61 | 0 | — |
-| achats | 1512 | 56 | 0 | — |
+| achats | 1512 | 57 | 0 | — |
 | compta | 1512 | 40 | 0 | — |
-| messages | 1512 | 37 | 0 | — |
+| messages | 1512 | 36 | 0 | — |
 | cat_bord | 1512 | 61 | 0 | — |
 | emails | 1512 | 31 | 0 | — |
 | settings | 1512 | 38 | 0 | — |
