@@ -229,7 +229,7 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
       <div onClick={(e) => e.stopPropagation()} style={{ background: C.bg, borderRadius: '18px 18px 0 0', width: '100%', maxWidth: 620, maxHeight: '92vh', overflowY: 'auto', padding: '16px 14px calc(20px + env(safe-area-inset-bottom))' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
           <span style={{ flex: 1, fontSize: 17, fontWeight: 700, color: C.text }}>{sel ? tr('sp.titreNum', { num: sel.num }) : tr('sp.titre')}</span>
-          {sel && <button type="button" className={B.d} onClick={() => { couper(); setSel(null); setMode('choix'); setMsg(''); }}>{tv('sp.changer')}</button>}
+          {sel && <button type="button" className={B.d} data-studio-changer="" onClick={() => { couper(); setSel(null); setMode('choix'); setMsg(''); }}>{tv('sp.changer')}</button>}
           <button type="button" aria-label={tr('sp.fermer')} onClick={fermer} style={{ border: 'none', background: 'transparent', color: C.muted, fontSize: 20, minWidth: 44, minHeight: 44, cursor: 'pointer' }}>✕</button>
         </div>
         <div style={{ fontSize: 13, color: C.muted, lineHeight: 1.5, marginBottom: 12 }}>
