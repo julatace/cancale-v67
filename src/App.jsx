@@ -17206,6 +17206,8 @@ function rechercheParNumero(q, numData, comptes) {
     bordereaux: lu(nd.bordereaux),
     imprimes: load('vinted_bords_printed', {}) || {}, postes: shipDone,
     lbcVentes: lu(nd.lbcVentes), ebayCommandes: lu(nd.ebayCommandes), ebayAnnonces: lu(nd.ebayAnnonces),
+    // (4 déc., lot parite-app) Vestiaire et les annonces Leboncoin, comme Vinted et eBay : par identité (§5, §2.11).
+    vcVentes: lu(nd.vcVentes), lbcAnnonces: lu(nd.lbcItems), vcAnnonces: lu(nd.vcItems),
     // « Mes meubles » d'abord (rangement que Julien tient à la main, synchronisé),
     // puis la pièce 3D. Un N° rangé dans un meuble est TROUVÉ même si la pièce
     // n'est pas lue.
@@ -17220,6 +17222,10 @@ function rechercheParNumero(q, numData, comptes) {
     numEbayLigne: numLigneEbay,
     numEbayAnnonce: (a) => numEbayLu(a && a.sku, a && a.itemId, null, a && a.depuis),
     numLbc: (v) => numeroLbcIdentite(v, nd.lbcItems || null, liensLbc),
+    numLbcAnnonce: (ad, id) => numeroLbcIdentite({ itemId: id }, { [id]: ad }, liensLbc),
+    numVcAnnonce: (it, id) => numeroVcIdentite(id, it, nd.vcLiens || null),
+    etatLbc: (ad) => etatAnnonceLeboncoin(ad, [], lbcSortieDe).etat,
+    etatVc: (it) => etatAnnonceVcBrut(it, false, null),
     aPoster: (o) => aExpedier(o) && !shipDone[String(o.transaction_id)] && !raisonDepartPubliee(o.transaction_id),
     // Posté = le colis est parti (transit, relais, livré, finalisé) — la
     // même étiquette que la carte de la vente (`etapeVente`, §11).
@@ -32791,6 +32797,11 @@ function AppCoeur() {
       lireComptesEbay().catch(()=>null),
       loadRoomPlan().catch(()=>undefined),
     ]);
+    // (4 déc., lot parite-app) Vestiaire comme Vinted : ses ventes (la lecture partagée de l'app, `ventesVcDe` pose le N°
+    // par identité) et ses annonces (projetées, §4.4) ; une lecture ratée ⇒ `null` (« pas su »), jamais `[]`.
+    const [vcLu, vcLst]=await Promise.all([lireVentesVestiaire().catch(()=>null), sb('app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens')]);
+    const vcVentes=vcLu ? (ventesVcDe(avecNumerosVc(vcLu))||null) : null;
+    const vcItems=vcLst ? (((vcLst[0]||{}).items)||{}) : null, vcLiens=vcLst ? (((vcLst[0]||{}).liens)||{}) : null;
     const plan=planLu===undefined?null:normalizePlan(planLu);
     let enLigne=null, aConfirmer=null, masquees=null, stats=null, crees=null, luComptes=null;
     const annoncesMail=[]; let venduesMail=null;   // (24 nov., vente-mail-annonce) les annonces vendues par e-mail, Vinted pas encore relu
@@ -32816,11 +32827,13 @@ function AppCoeur() {
     const bordereaux=(bE&&bL)?[...bE,...bL].filter(b=>b&&b.tx).map(b=>({tx:String(b.tx),pdf:!!b.pdf&&String(b.pdf)!=='false',dateLimite:b.dateLimite||''})):null;
     let lbcVentes=null, lbcItems=null;
     if(lbcRows){ const v=(lbcRows[0]&&lbcRows[0].ventes)||{}; lbcVentes=Object.entries(v).map(([id,x])=>({...(x||{}),_id:id})).filter(x=>x.isSeller===true);
-      const liens=load('vrm_lbc_liens',{})||{}; if(lbcVentes.some(x=>x.itemId!=null&&!liens[String(x.itemId)])) lbcItems=await lbcAnnoncesSession(); }
+      }
+    // (4 déc., lot parite-app) Toujours lues (mémo de session, 10 min) : « Tout sur le N° » montre aussi les annonces Leboncoin.
+    lbcItems=await lbcAnnoncesSession().catch(()=>null);
     let ebayCommandes=null, ebayAnnonces=null;
     if(Array.isArray(cE)){ const tous=async(base,sel,champ)=>{ const r=await lireEbayTous(base,sel,champ,cE); return (!r||r.illisibles.length)?null:r.items; };
       [ebayCommandes, ebayAnnonces]=await Promise.all([tous('ebay_orders',SEL_EBAY_COMMANDES,'orders'), tous('ebay_listings',SEL_EBAY_ANNONCES,'items')]); }
-    if(vivant){ numDataQuand.current={ gen: genLue, at: Date.now(), complet: !!(lstRows&&soldRows&&txnItem&&bE&&bL&&lbcRows&&Array.isArray(cE)) }; setNumData({enLigne,venduesMail,aConfirmer,masquees,ventes,txnItem,bordereaux,lbcVentes,lbcItems,ebayCommandes,ebayAnnonces,plan,stats,crees,luComptes,versements:txnItem==null?null:versementsLus}); }
+    if(vivant){ numDataQuand.current={ gen: genLue, at: Date.now(), complet: !!(lstRows&&soldRows&&txnItem&&bE&&bL&&lbcRows&&Array.isArray(cE)&&vcVentes&&vcItems&&lbcItems) }; setNumData({enLigne,venduesMail,aConfirmer,masquees,ventes,txnItem,bordereaux,lbcVentes,lbcItems,vcVentes,vcItems,vcLiens,ebayCommandes,ebayAnnonces,plan,stats,crees,luComptes,versements:txnItem==null?null:versementsLus}); }
   })(); return ()=>{ vivant=false; }; /* eslint-disable-next-line */ },[besoinNumData,revisionFiche]);
   // (9 nov.) Plus de balayage entre onglets : voir la coque (onTouchStart retiré).
   // Passer à l'onglet voisin au doigt ou avec les flèches du clavier.

@@ -14,6 +14,8 @@
 //   D  Douchette : Vestiaire par identité (n° de vente, n° de suivi) — 50 ventes au même titre ; une vente annulée
 //      ne prête pas son n° de suivi ; l'écran Ventes lui passe les ventes Vestiaire.
 //   C  Courbe d'une annonce Leboncoin / Vestiaire : seulement ce qui a été relevé, jamais une courbe inventée.
+//   L  « Tout sur le N° » (src/rechercheNumero.js) : les ventes Vestiaire et les annonces Leboncoin / Vestiaire de CE N°,
+//      par identité (50 au même titre), « pas su » dit, la coque les lit (projeté) et l'écran les montre.
 // `--mutation=…` réaffaiblit une règle dans une copie : rouge exigé ; `--prouve` les joue toutes.
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -41,6 +43,13 @@ const MUTS = {
   'courbe-inventee': ["if (pts.length < 2) return { etat: 'une-lecture', site, ...dernier };", "if (pts.length < 1) return { etat: 'une-lecture', site, ...dernier };", 'src/courbeAutresSites.js'],
   'courbe-vc-vues-zero': ['vues: null, favoris: entier(it.favoris)', 'vues: 0, favoris: entier(it.favoris)', 'src/courbeAutresSites.js'],
   'courbe-pas-branchee': ['courbeAutre: ', 'courbeAutreRien: ', 'src/FichePaire.jsx'],
+  // L — Loupe « Tout sur le N° »
+  'loupe-vc-titre': ['ventesVc = arr(D.vcVentes).filter((v) => v && v.id != null && meme(v.num));', 'ventesVc = arr(D.vcVentes).filter((v) => v && v.id != null && (meme(v.num) || str(v.titre) === str((arr(D.vcVentes).find((x) => meme(x.num)) || {}).titre)));', 'src/rechercheNumero.js'],
+  'loupe-vc-passu-muet': ["if (D.vcVentes === null) manques.push('tes ventes Vestiaire');", 'if (false) {}', 'src/rechercheNumero.js'],
+  'loupe-annonces-titre': ['if (!meme(n)) continue;', 'if (!meme(n) && !(str(a.subject || a.title || a.titre) && Object.values(items).some((b) => b !== a && str(b.subject || b.title || b.titre) === str(a.subject || a.title || a.titre)))) continue;', 'src/rechercheNumero.js'],
+  'loupe-pas-trouve': ['ventesVc.length || annoncesLbc.length || annoncesVc.length ||', '', 'src/rechercheNumero.js'],
+  'loupe-pas-lu-coque': ['vcVentes: lu(nd.vcVentes), lbcAnnonces: lu(nd.lbcItems), vcAnnonces: lu(nd.vcItems),', '', 'src/App.jsx'],
+  'loupe-pas-affiche': ["{vc.map((v) => {", "{[].map((v) => {", 'src/ecrans/Loupe.jsx'],
 };
 if (process.argv.includes('--prouve')) {
   let n = 0;
@@ -188,6 +197,51 @@ const J = 864e5;
   } else dit(false, 'C src/courbeAutresSites.js porte courbeAutreSite');
   const fiche = sansCommentaires(lire('src/FichePaire.jsx'));
   dit(/courbeAutre: /.test(fiche) && /<CourbeAutreSite /.test(fiche), 'C5 la fiche monte le bloc pour une annonce Leboncoin ou Vestiaire en ligne');
+
+  // ── L · « TOUT SUR LE N° » ──────────────────────────────────────────────
+  console.log('\n── L. « Tout sur le N° » : Vestiaire et les annonces Leboncoin / Vestiaire, par identité');
+  let RN = null;
+  try { RN = await import(url('src/rechercheNumero.js')); } catch (e) { dit(false, 'src/rechercheNumero.js se charge', e.message); }
+  if (RN && typeof RN.toutSurLeNumero === 'function') {
+    const cleNum = (v) => String(v == null ? '' : v).toUpperCase().replace(/\s+/g, '').replace(/^([A-Z]*)0+(\d)/, '$1$2');
+    // 50 ventes Vestiaire, 50 annonces Leboncoin, 50 annonces Vestiaire, TOUTES au même titre ; le N° i porté par identité.
+    const vcVentes = [], lbcAnnonces = {}, vcAnnonces = {};
+    for (let i = 1; i <= 50; i++) {
+      vcVentes.push({ id: String(8000000 + i), num: String(i), titre: 'Nike Dunk Low Panda', etat: i === 7 ? 'shipped' : '' });
+      lbcAnnonces[String(3100000 + i)] = { id: 3100000 + i, subject: 'Nike Dunk Low Panda', status: 'active', _n: String(i) };
+      vcAnnonces['P' + i] = { titre: 'Nike Dunk Low Panda', statut: 'online', _n: String(i) };
+    }
+    vcVentes.push({ id: '8999999', titre: 'Nike Dunk Low Panda' });   // sans N° par identité
+    const o = { cleNum, numLbcAnnonce: (ad) => ad._n, numVcAnnonce: (it) => it._n, etatLbc: (ad) => (ad.status === 'active' ? 'active' : 'inconnu'), etatVc: () => 'en-ligne' };
+    const base = { fiches: {}, pool: [], enLigne: new Set(), ventes: [], txnItem: {}, bordereaux: [], lbcVentes: [], ebayCommandes: [], ebayAnnonces: [], plan: {} };
+    let bons = 0;
+    for (let i = 1; i <= 50; i++) {
+      const r = RN.toutSurLeNumero(String(i), { ...base, vcVentes, lbcAnnonces, vcAnnonces }, o);
+      const v = r.ventes && r.ventes.vc, al = r.annoncesLbc, av = r.annoncesVc;
+      if (r.etat === 'trouve' && v && v.length === 1 && v[0].id === String(8000000 + i) && al && al.length === 1 && al[0].id === String(3100000 + i) && av && av.length === 1 && av[0].id === 'P' + i) bons++;
+    }
+    dit(bons === 50, `L1 50 ventes et 100 annonces au même titre : le N° i désigne SA vente Vestiaire, SON annonce Leboncoin, SON annonce Vestiaire (${bons}/50)`);
+    const r7 = RN.toutSurLeNumero('7', { ...base, vcVentes, lbcAnnonces, vcAnnonces }, o);
+    const a7 = (r7.annoncesLbc || [])[0] || {}, v7 = (r7.annoncesVc || [])[0] || {};
+    dit(a7.etat === 'active' && v7.etat === 'en-ligne' && a7.title === 'Nike Dunk Low Panda', 'L2 l’état de chaque annonce vient de la règle du site', r7.annoncesLbc);
+    const r60 = RN.toutSurLeNumero('60', { ...base, vcVentes, lbcAnnonces, vcAnnonces }, o);
+    dit(r60.etat === 'rien' && Array.isArray(r60.ventes.vc) && !r60.ventes.vc.length, 'L3 un N° que rien ne porte ⇒ « jamais servi » (le titre commun ne désigne rien)', r60);
+    const rP = RN.toutSurLeNumero('60', { ...base, vcVentes: null, lbcAnnonces: null, vcAnnonces: null }, o);
+    dit(rP.etat === 'passu' && ['tes ventes Vestiaire', 'tes annonces Leboncoin', 'tes annonces Vestiaire'].every((m) => rP.manques.includes(m)), 'L4 pas lu ⇒ « pas su », dit dans les manques (jamais « jamais servi »)', rP.manques);
+    const rU = RN.toutSurLeNumero('60', { ...base }, o);
+    dit(rU.etat === 'rien' && !rU.manques.length, 'L5 un appelant qui ne lit pas ces sources ⇒ rien cherché, rien dit (comportement d’avant)', rU);
+    const rS = RN.toutSurLeNumero('12', { ...base, vcVentes, lbcAnnonces: null, vcAnnonces: undefined }, o);
+    dit(rS.etat === 'trouve' && (rS.ventes.vc || []).length === 1, 'L6 une vente Vestiaire suffit à trouver le N°', rS);
+  } else dit(false, 'L src/rechercheNumero.js porte toutSurLeNumero');
+  const app = sansCommentaires(lire('src/App.jsx'));
+  const rpn = (/function rechercheParNumero\([\s\S]*?\n\}/.exec(app) || [''])[0];
+  dit(/vcVentes: lu\(nd\.vcVentes\), lbcAnnonces: lu\(nd\.lbcItems\), vcAnnonces: lu\(nd\.vcItems\)/.test(rpn) && /numLbcAnnonce: \(ad, id\) => numeroLbcIdentite\(/.test(rpn) && /numVcAnnonce: \(it, id\) => numeroVcIdentite\(id, it,/.test(rpn),
+    'L7 la coque passe à la règle les ventes Vestiaire et les annonces, avec les règles d’identité de l’app');
+  dit(/vcVentes=vcLu \? \(ventesVcDe\(avecNumerosVc\(vcLu\)\)\|\|null\) : null/.test(app) && /sb\('app_data\?id=eq\.vc_listings&select=items:data->items,liens:data->liens'\)/.test(app) && /setNumData\(\{[^}]*vcVentes,vcItems,vcLiens/.test(app),
+    'L8 la coque les LIT (projeté, §4.4) ; une lecture ratée ⇒ `null`');
+  const loupe = sansCommentaires(lire('src/ecrans/Loupe.jsx'));
+  dit(/\{vc\.map\(\(v\) => \{/.test(loupe) && /\{annLbc\.map\(/.test(loupe) && /\{annVc\.map\(/.test(loupe) && /tr\('pa\.loupe\.venteVc'\)/.test(loupe) && /onNav\('plat_vestiaire'\)/.test(loupe),
+    'L9 l’écran montre chaque ligne, textes par tr(), et mène à l’écran du site');
 
   console.log(`\n${ko ? '❌' : '✅'} ${ok} contrôles verts, ${ko} rouges`);
   process.exit(ko ? 1 : 0);

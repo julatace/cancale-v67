@@ -3,10 +3,14 @@
 import { motsVendeur } from '../profilVendeur.js';
 import { tr } from '../i18n/index.js';
 import { C, commandeEbayEngagee, etapeVente, lbcAnnulee, lbcEuro, lbcFinalisee, prixCourt, rechercheParNumero, PhotoVinted, orderPhoto, Icon } from '../App.jsx';
+import { etapeMotVc } from '../../api/_lib/vestiaire-regle.js';
 import { EnteteArticle } from '../natif/Article.jsx';
 import { Plaque } from '../natif/Plaque.jsx';
 
 
+// (4 déc., lot parite-app) Les états que la loupe sait dire, un texte traduit chacun ; un autre ⇒ « état pas dit ».
+const ETATS_LBC = ['active', 'pause', 'aconfirmer', 'plusvue', 'vendue', 'retiree', 'inconnu'];
+const ETATS_VC = ['en-ligne', 'attente', 'corriger', 'refusee', 'a-confirmer', 'vendue', 'retiree', 'autre', 'pas-dit'];
 // ⟦← App.jsx #1⟧
 function ToutSurLeNumero({ q, numData, comptes, onNav, onStock, onChercher, onFiche }) {
   const lecture = !numData;
@@ -30,13 +34,16 @@ function ToutSurLeNumero({ q, numData, comptes, onNav, onStock, onChercher, onFi
   const ETAT_ANN = { 'en-ligne': 'En ligne sur Vinted', 'a-confirmer': 'À confirmer (dernière lecture ancienne)', masquee: 'Masquée par Vinted, toujours chez toi', 'plus-en-ligne': 'Plus en ligne', passu: 'Annonces pas encore lues' };
   const ETAT_BORD = { pret: 'Prêt à imprimer', imprime: 'Imprimé', poste: 'Posté', attente: 'En attente du PDF' };
   const { vinted, lbc, ebay } = rn.ventes;
+  // (4 déc., lot parite-app — §2.11) Vestiaire et les annonces Leboncoin / Vestiaire, comme Vinted et eBay (par identité).
+  const vc = rn.ventes.vc || [], annLbc = rn.annoncesLbc || [], annVc = rn.annoncesVc || [];
   const rien = rn.etat === 'rien';
-  const rienDautre = !rn.annonces.length && !vinted.length && !lbc.length && !ebay.length && !rn.annoncesEbay.length && !rn.stock && !rn.importe && !rn.reattribues.length;
+  const rienDautre = !rn.annonces.length && !vinted.length && !lbc.length && !ebay.length && !vc.length && !rn.annoncesEbay.length && !annLbc.length && !annVc.length && !rn.stock && !rn.importe && !rn.reattribues.length;
   // L'en-tête : l'annonce de la fiche (photo, titre, état), sinon la première vente reliée — rien de deviné.
   const a0 = rn.annonces[0] || null, v0 = vinted[0] || null;
   const tete = a0
     ? { photo: a0.photo || null, titre: a0.title || '', etat: ETAT_ANN[a0.etat] + (a0.price ? ' · ' + prixCourt(String(a0.price).replace(',', '.')) : '') }
     : v0 ? { photo: orderPhoto(v0) || null, titre: v0.title || '', etat: '' }
+    : vc[0] ? { photo: /^https:\/\//.test(String(vc[0].photo || '')) ? vc[0].photo : null, titre: String(vc[0].titre || ''), etat: '' }
     : { photo: null, titre: '', etat: '' };
   const annoncesListe = rn.annonces.length > 1 ? rn.annonces : [];
   return (
@@ -68,12 +75,17 @@ function ToutSurLeNumero({ q, numData, comptes, onNav, onStock, onChercher, onFi
       {annoncesListe.length > 0 && titreSec(tr('loupe.num.annonces'))}
       {a0 && !annoncesListe.length && <span hidden data-tout-annonce={a0.id} data-tout-annonce-etat={a0.etat}/>}
       {annoncesListe.map((a) => ligne('a' + a.id, { 'data-tout-annonce': a.id, 'data-tout-annonce-etat': a.etat }, a.title || '(sans titre)', ETAT_ANN[a.etat] + (a.price ? ' · ' + prixCourt(String(a.price).replace(',', '.')) : ''), () => (onFiche && rn.etat === 'trouve' ? onFiche(k) : onNav('cat_annonces'))))}
-      {(vinted.length + lbc.length + ebay.length + rn.annoncesEbay.length) > 0 && titreSec(tr('loupe.num.ventes'))}
+      {!annoncesListe.length && (annLbc.length + annVc.length) > 0 && titreSec(tr('loupe.num.annonces'))}
+      {annLbc.map((a) => ligne('al' + a.id, { 'data-tout-annonce-lbc': a.id, 'data-tout-annonce-etat': a.etat || 'inconnu' }, a.title || tr('loupe.num.sansTitre'), `${tr('pa.loupe.annonceLbc')} · ${tr('pa.loupe.etatLbc.' + (ETATS_LBC.includes(a.etat) ? a.etat : 'inconnu'))}`, () => onNav('plat_leboncoin')))}
+      {annVc.map((a) => ligne('av' + a.id, { 'data-tout-annonce-vc': a.id, 'data-tout-annonce-etat': a.etat || 'pas-dit' }, a.title || tr('loupe.num.sansTitre'), `${tr('pa.loupe.annonceVc')} · ${tr('pa.loupe.etatVc.' + (ETATS_VC.includes(a.etat) ? a.etat : 'pas-dit'))}`, () => onNav('plat_vestiaire')))}
+      {(vinted.length + lbc.length + ebay.length + vc.length + rn.annoncesEbay.length) > 0 && titreSec(tr('loupe.num.ventes'))}
       {vinted.map((o) => { const etape = `${etapeVente(o, { poste: (x) => !!shipDone[String(x.transaction_id)] }).label}${o.date ? ' · ' + jour(o.date) : ''}`; const meme = !!o.title && o.title === tete.titre;
         // Le titre déjà écrit dans l'en-tête ne se répète pas : la ligne dit « Vente Vinted » et son état.
         return ligne('v' + o._tx, { 'data-tout-vente': 'vinted', 'data-tout-tx': o._tx }, meme ? 'Vente Vinted' : (o.title || '(sans titre)'), meme ? etape : `Vente Vinted · ${etape}`, () => onNav('cat_ventes', { type: 'vente', tx: String(o._tx) }), meme ? 'bag' : null); })}
       {lbc.map((v) => ligne('l' + v._id, { 'data-tout-vente': 'leboncoin' }, v.title || '(sans titre)', `Vente Leboncoin · ${lbcAnnulee(v) ? 'annulée' : lbcFinalisee(v) ? 'finalisée' : 'en cours'}${v.price != null ? ' · ' + lbcEuro(v.price) : ''}`, () => onNav('plat_leboncoin')))}
       {ebay.map((c) => ligne('e' + c.orderId, { 'data-tout-vente': 'ebay' }, ((c.lineItems || [])[0] || {}).title || 'Commande eBay', `Vente eBay · ${commandeEbayEngagee(c) ? 'payée' : 'annulée ou remboursée'}${c.creationDate ? ' · ' + jour(c.creationDate) : ''}`, () => onNav('ebay_ventes')))}
+      {vc.map((v) => { const e = v.aExpedier === true ? 'a-expedier' : (etapeMotVc(v) || 'pas-dit');
+        return ligne('vc' + v.id, { 'data-tout-vente': 'vestiaire', 'data-tout-vc': String(v.id), 'data-tout-vc-etape': e }, String(v.titre || '') || tr('loupe.num.sansTitre'), `${tr('pa.loupe.venteVc')} · ${tr('pa.loupe.etapeVc.' + e)}${v.date ? ' · ' + jour(v.date) : ''}`, () => onNav('plat_vestiaire')); })}
       {rn.annoncesEbay.map((a) => ligne('ea' + a.itemId, { 'data-tout-annonce-ebay': String(a.itemId) }, a.title || 'Annonce eBay', 'En vente sur eBay', () => onNav('ebay_annonces')))}
       {rn.bordereaux.length > 0 && titreSec(tr('loupe.num.colis'))}
       {rn.bordereaux.map((b) => ligne('b' + b.tx, { 'data-tout-bord': b.tx, 'data-tout-bord-etat': b.etat }, ETAT_BORD[b.etat], 'Colis de la vente Vinted', () => onNav('cat_bord', b.etat === 'poste' ? null : { type: 'colis', tx: String(b.tx) })))}
