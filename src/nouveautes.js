@@ -32,6 +32,12 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (4 déc., audit-site-2) Studio photo, fiche d'un article, outils d'Achats : leurs textes étaient restés en français en dur.
   { id: 'studio-traduit', date: '2026-12-04', titre: 'Studio, fiche et outils d’Achats traduits', phrase: 'Leurs boutons et messages existent maintenant en cinq langues.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot correctifs-favoris, ext. 5.534) le message envoyé depuis VRM est TAPÉ (l'éditeur de Vinted ne gardait rien) ;
+  // rien vu partir ⇒ « pas parti » avec le geste (audit-message-page).
+  { id: 'message-vraiment-envoye', date: '2026-12-04', titre: 'Messages depuis VRM : vraiment envoyés', phrase: '« Envoyé » vu dans le fil, sinon « pas parti » et quoi faire.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot correctifs-favoris, ext. 5.534) la conversation montrée par la page n'est plus « Page Vinted pas reconnue »
+  // (garde perdue en 5.501) ; {prix_offre} et {remise} remplis ; une offre qui ne suit pas le message est dite ; « à vérifier » relu.
+  { id: 'favoris-demande-correctifs', date: '2026-12-04', titre: 'Favoris : l’offre et le message partent', phrase: 'Extension 5.534.0 : la conversation ouverte ne bloque plus l’envoi.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (4 déc., R6 correctifs-emails) docs/passation/2026-12-04-correctifs-emails.md : boîte collective authentifiée, bordereau
   // illisible gardé entier « à vérifier », un message n'est plus pris pour une vente, compte Vinted par adresse entière.
   { id: 'emails-surs', date: '2026-12-04', titre: 'E-mails : les faux expéditeurs mis de côté', phrase: 'Un bordereau illisible est gardé entier, à vérifier.', tab: 'emails', pour: 'tous', mode: 'tous' },
