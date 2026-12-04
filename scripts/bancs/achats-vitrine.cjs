@@ -20,17 +20,15 @@ const B = require('./_bt-commun.cjs');
 const SHOTS = process.env.SHOTS || '';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const LIEU = 'Relais Rivoli\n12 rue des Lilas\n35000 Rennes';
-// Un VRAI QR (la forme de la prod : `qrB64` + `qrType`, rendu en `data:` par `qrImage`), pas des octets au hasard : le banc
-// exige que l'image se charge (naturalWidth > 0).
-const qrcode = require('qrcode-generator');
-const qrVrai = (texte) => { const q = qrcode(0, 'M'); q.addData(String(texte)); q.make(); const u = q.createDataURL(4, 8); return { qrB64: u.split(',')[1], qrType: u.slice(5, u.indexOf(';')) }; };
+// Le QR est celui de _base-volume.cjs : un VRAI QR (qrcode-generator, la forme de la prod : `qrB64` + `qrType` en data:) — le
+// banc exige que l'image se charge (naturalWidth > 0), sur la rangée ET dans la feuille des codes.
 function base(cas) {
   const b = B.fabriquer({ qr: true });
   const garder = cas === 'aucun' ? 0 : cas === 'un' ? 1 : cas === 'depasse' ? 2 : 3;
   let k = 0;
   for (const r of b.rows) {
     if (!/^email_track_chronopost_/.test(r.id) || !r.data || r.data.status !== 'available') continue;
-    if (k < garder) { r.data.lieu = LIEU; Object.assign(r.data, qrVrai(r.data.code)); if (cas === 'depasse' && k === 1) r.data.limite = new Date(Date.now() - 2 * 86400000).toISOString(); k++; }
+    if (k < garder) { r.data.lieu = LIEU; if (cas === 'depasse' && k === 1) r.data.limite = new Date(Date.now() - 2 * 86400000).toISOString(); k++; }
     else { r.data.status = 'delivered'; r.data.statusLabel = 'Livré / retiré'; r.data.subject = r.data.subject.replace('est disponible', 'a été retiré'); }
   }
   return b;
@@ -87,6 +85,8 @@ function base(cas) {
         await pg.locator('[data-av-rangee] button').first().click();
         const g = await pg.waitForSelector('.n-gc[role="dialog"]', { timeout: 8000 }).then(() => true).catch(() => false);
         J.dit(nom, 'V4b toucher la rangée ouvre le comptoir des codes', g);
+        if (g) { await pg.waitForTimeout(400); const qg = await pg.evaluate(() => [...document.querySelectorAll('.n-gc[role="dialog"] img')].filter((i) => /^data:image\/(gif|png)/.test(i.src)).map((i) => i.complete && i.naturalWidth > 0));
+          J.dit(nom, 'V4h la feuille des codes montre le QR CHARGÉ (naturalWidth > 0)', qg.length > 0 && qg.every(Boolean), JSON.stringify(qg)); }
         if (SHOTS && cas === 'plusieurs') await pg.screenshot({ path: path.join(SHOTS, `achats-vitrine-${vue}-${cas}-codes.png`) });
         await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500);
         await pg.evaluate(() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} });
