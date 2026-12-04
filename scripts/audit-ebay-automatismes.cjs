@@ -385,7 +385,7 @@ const tousLesCorps = [];
     poser('main', { ...donnee('main'), vrm_planchers_ebay: planchers({ 41: [7500, null], 42: [null, 5000], 43: [9000, null], 52: [6000, null], 53: [6000, null], 54: [6000, null] }, { at: T0 }) });
     await passer(T0 + 2 * 3600000);
     dit(items['120000000001'].accepte === '75.00', 'K4 il baisse son prix mini à 75 € ⇒ le seuil suit', items['120000000001'].accepte);
-    dit(!items['120000000002'].accepte && etatAuto().journal.some((e) => e.moteur === 'seuil' && e.itemId === '120000000002' && e.raison === 'mini-au-prix' && e.etat === 'fait'), 'K4b prix mini 90 € au-dessus du prix (85 €) : jamais posé ; l’ancien seuil de VRM (80 €, sous le nouveau mini) est RETIRÉ', JSON.stringify({ a: items['120000000002'].accepte, j: etatAuto().journal.filter((e) => e.moteur === 'seuil').slice(0, 4) }));
+    dit(!items['120000000002'].accepte && etatAuto().journal.some((e) => e.moteur === 'seuilretire' && e.itemId === '120000000002' && e.raison === 'mini-au-prix' && e.etat === 'fait'), 'K4b prix mini 90 € au-dessus du prix (85 €) : jamais posé ; l’ancien seuil de VRM (80 €, sous le nouveau mini) est RETIRÉ', JSON.stringify({ a: items['120000000002'].accepte, j: etatAuto().journal.filter((e) => e.moteur === 'seuil').slice(0, 4) }));
     items['120000000002'].accepte = '82.00';                       // il change la règle lui-même chez eBay
     const r2 = await app({ action: 'autoregler', reglages: { seuil: { actif: false } } });
     dit(r2.code === 200 && etatAuto().actif === true, 'K5 éteindre ne demande rien ; la ligne reste à visiter (des seuils de VRM à retirer)', JSON.stringify({ c: r2.code, actif: etatAuto().actif }));

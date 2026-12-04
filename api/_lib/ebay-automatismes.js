@@ -420,7 +420,7 @@ export async function passageCompte(k) {
         if (jg.quoi === 'retirer' && etat === 'fait') delete c.seuils[a.itemId];
         else if (jg.quoi === 'poser' && etat === 'refuse') { if (nousC != null) c.seuils[a.itemId] = { ...notre }; else delete c.seuils[a.itemId]; }
         else c.seuils[a.itemId] = { at: t, etat: etat === 'refuse' ? (notre ? notre.etat : 'fait') : etat, c: cNote, quoi: jg.quoi };
-        j({ at: t, moteur: 'seuil', itemId: a.itemId, num, avantC: lu.accepteC, apresC: jg.quoi === 'poser' ? voulu : null, plancherC: voulu, etat, raison: raison || jg.raison });
+        j({ at: t, moteur: jg.quoi === 'retirer' ? 'seuilretire' : 'seuil', itemId: a.itemId, num, avantC: lu.accepteC, apresC: jg.quoi === 'poser' ? voulu : null, plancherC: voulu, etat, raison: raison || jg.raison });
       });
       await fin('seuil', a.itemId, num, etat, raison);
     }
