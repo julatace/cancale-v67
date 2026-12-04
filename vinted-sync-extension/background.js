@@ -24465,6 +24465,22 @@ async function choixMessageFavori(x) {
   if (r.ok) noterDiag('favori_perso_' + r.source + '_' + r.cas);
   return Object.assign(r, { op });
 }
+// 5.534 : une version par défaut SANS offre pour la page de la demande — tirée de la graine de SON compte VRM (jamais la même
+//    d'un vendeur à l'autre), dans la langue du site, sûre pour Vinted, jamais une version refusée ; dite une fois au journal.
+const LANGUE_DOMAINE = (dom) => { const d = String(dom || ''); return /\.it$/.test(d) ? 'it' : /\.de$|\.at$/.test(d) ? 'de' : /\.es$/.test(d) ? 'es' : /\.co\.uk$|\.com$/.test(d) ? 'en' : 'fr'; };
+async function defautSansOffreFavori(uid, acc, refusees) {
+  let owner = ''; try { const s0 = await authToken(); owner = String((s0 && s0.user_id) || ''); } catch (_) { owner = ''; }
+  if (!owner) return null;
+  const l = GARDES_APP.defautsFavorisSansOffre(owner, LANGUE_DOMAINE(acc && acc.domain), 3)
+    .filter((t) => t && !annonceOffreFavori(t) && texteSurVinted(t).ok && !(refusees && refusees.has(empreinteMessage(t))));
+  if (!l.length) return null;
+  const i = Math.floor(Math.random() * l.length), texte = l[i];
+  try {
+    const k = 'vrmDefautSansOffreDit', m = (await chrome.storage.local.get(k))[k] || {};
+    if (!m[String(uid)]) { m[String(uid)] = Date.now(); await chrome.storage.local.set({ [k]: m }); logActivity('💬 Favoris : sur la page de la demande Vinted, le message part AVANT l’offre ; tes textes annoncent l’offre, VRM a pris un texte sans offre (l’offre suit juste après). Rien à régler.'); }
+  } catch (_) {}
+  return { texte, modele: texte, cle: 'defaut-sans-offre:' + i, n: null, lot: false, defautSansOffre: true };
+}
 // 5.521 : l'envoi d'un favori par la page de la DEMANDE (voir l'appel) : message tapé dans le composeur, « Envoyer » (la page crée la
 //    conversation), puis l'offre dans la conversation créée. Rend la réponse de la file (`rep`).
 async function envoiParDemande(x) {
@@ -24490,10 +24506,18 @@ async function envoiParDemande(x) {
   //    DEMANDE, le message part forcément AVANT l'offre (Vinted ne crée la conversation qu'au premier message). Une offre réglée
   //    ⇒ seules ses versions qui n'annoncent pas l'offre peuvent partir ; aucune ⇒ RIEN ne part (`offre_annonce_demande`, le geste dit).
   const lotPermisD = !x.texteEnvoi && !!cbF.favoris && Number(body.aimes) >= 2 && !(await lotDejaEnvoye(uid, body.recipientId));
-  const choixP = await choixMessageFavori({ uid, body, c: c0, prixAnnonce, offre: null, tx: '', op, perso: persoF, lotPermis: lotPermisD, lotTexte: cbF.messageLot, refusees: refuseesIci, sansAnnonceOffre: !!op });
+  let choixP = await choixMessageFavori({ uid, body, c: c0, prixAnnonce, offre: null, tx: '', op, perso: persoF, lotPermis: lotPermisD, lotTexte: cbF.messageLot, refusees: refuseesIci, sansAnnonceOffre: !!op });
   if (!choixP.ok && op) {
     const sansFiltre = await choixMessageFavori({ uid, body, c: c0, prixAnnonce, offre: null, tx: '', op, perso: persoF, lotPermis: lotPermisD, lotTexte: cbF.messageLot, refusees: refuseesIci });
-    if (sansFiltre.ok) { noterDiag('favori_demande_texte_annonce_offre'); return repRien(0, 'offre_annonce_demande'); }
+    if (sansFiltre.ok) {
+      // ⚠️ 5.534 (coordination, 4 déc. : « Julien ne doit rien avoir à régler ») : toutes SES versions (ou les textes par défaut
+      //    rangés dans ses réglages) annoncent l'offre ⇒ une version par défaut SANS offre, tirée de SA graine
+      //    (`defautsFavorisSansOffre`, src/favorisDefauts.js), plutôt que rien ; dit UNE fois dans le journal. Aucune ⇒ rien ne part.
+      const d = await defautSansOffreFavori(uid, acc, refuseesIci);
+      if (!d) { noterDiag('favori_demande_texte_annonce_offre'); return repRien(0, 'offre_annonce_demande'); }
+      noterDiag('favori_demande_defaut_sans_offre');
+      choixP = { ok: true, source: 'defaut', cas: 'sans_offre', version: d, op };
+    }
   }
   if (!choixP.ok) { noterDiag('favori_perso_' + choixP.raison); const rv = raisonChoixFavori(choixP); return rep('refuse', 0, rv.raison, rv.cause); }
   const version = choixP.version;
@@ -39632,6 +39656,7 @@ var __gardesApp = (() => {
     conditionsDepart: () => conditionsDepart,
     confirmationSupprimerLbc: () => confirmationSupprimerLbc,
     decision: () => decision,
+    defautsFavorisSansOffre: () => defautsFavorisSansOffre,
     dejaAussi: () => dejaAussi,
     envoiPour: () => envoiPour,
     feuilleAussi: () => feuilleAussi,
@@ -40629,6 +40654,41 @@ ${lettre[1]}`;
         return i;
       });
       out.push(phraseDe(b, idx, BANQUE[langue] ? langue : "fr"));
+    }
+    return out;
+  }
+  var PLUS = {
+    fr: ["n’hésite pas si tu as une question", "je peux t’envoyer d’autres photos", "je réponds vite à tes questions", "je l’envoie dès que possible", "je peux te donner les mesures", "il est soigneusement emballé", "tu peux me demander plus de détails", "je suis là si besoin", "il est prêt à partir chez toi", "je réponds à toutes tes questions"],
+    en: ["feel free to ask any question", "I can send more photos", "I reply quickly to questions", "I ship as soon as possible", "I can give you the measurements", "it is carefully packed", "ask me for more details", "I am here if needed"],
+    es: ["no dudes si tienes preguntas", "puedo enviarte más fotos", "respondo rápido a tus dudas", "lo envío lo antes posible", "puedo darte las medidas", "va bien embalado", "pídeme más detalles", "aquí estoy si lo necesitas"],
+    it: ["chiedimi pure se hai domande", "posso mandarti altre foto", "rispondo veloce alle domande", "lo spedisco il prima possibile", "posso darti le misure", "è imballato con cura", "chiedimi altri dettagli", "sono qui se serve"],
+    de: ["frag gern, wenn du Fragen hast", "ich kann dir mehr Fotos schicken", "ich antworte schnell auf Fragen", "ich verschicke so schnell wie möglich", "ich kann dir die Maße geben", "er ist sorgfältig verpackt", "frag mich nach mehr Details", "ich bin da, wenn du etwas brauchst"]
+  };
+  var ANNONCE_OFFRE = /\{prix\}|\{prix_offre\}|\boffr|\boffer|\boferta|\bangebot|\br[ée]duc|\bremise\b|\bdiscount\b|\bsconto\b|\brabatt|\bdescuento\b/i;
+  var PARTS_SANS = ["salut", "entree", "corps", "avant", "fin", "ponct"];
+  function defautsFavorisSansOffre(idCompteVrm, langue = "fr", n = 3) {
+    const L2 = BANQUE[langue] ? langue : "fr", b = BANQUE[L2], pl = PLUS[L2];
+    let g = graineFavoris(String(idCompteVrm) + ":sans-offre" + (L2 !== "fr" ? ":" + L2 : ""));
+    const tirer = (t0) => {
+      const t = BigInt(t0);
+      const r = Number(g % t);
+      g = g / t;
+      if (g < 1000n) g = graineFavoris(String(g) + ":s");
+      return r;
+    };
+    const maj = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+    const out = [], vus = /* @__PURE__ */ new Set();
+    for (let essai = 0; out.length < n && essai < n * 20; essai++) {
+      const [s, e, c, a, f, p0] = PARTS_SANS.map((k) => b[k][tirer(b[k].length)]);
+      let iP = tirer(pl.length);
+      for (let k = 0; vus.has(iP) && k < pl.length; k++) iP = (iP + 1) % pl.length;
+      const fr = L2 === "fr", p = !fr && p0 === " !" ? "!" : p0;
+      const tete = p0 === "." ? `${s}, ${e}` : `${s}${fr ? " !" : "!"} ${maj(e)}`;
+      const plus = L2 === "de" || /^I /.test(pl[iP]) ? pl[iP] : pl[iP].replace(/^./, (x) => x.toLowerCase());
+      const t = `${tete}, ${c}. ${a}, ${plus}. ${maj(f)}${p}`.replace(/\s+/g, " ").trim();
+      if (ANNONCE_OFFRE.test(t) || out.includes(t)) continue;
+      vus.add(iP);
+      out.push(t);
     }
     return out;
   }

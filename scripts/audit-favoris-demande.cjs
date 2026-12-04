@@ -19,7 +19,9 @@
 //   A4  (refait) le message pas vu, la conversation créée connue ⇒ l’offre annoncée suit, « à vérifier », `envoi` noté ;
 //   A6  (5.534, décision du 4 déc.) sur la page de la demande, le message part AVANT l’offre : seule une version qui n’annonce
 //       PAS l’offre peut partir (la 5.523 remplissait {prix_offre} ici ; ces versions-là partent dans une conversation) ;
-//   A9  toutes ses versions annoncent l’offre ⇒ rien ne part, `offre_annonce_demande` (le geste dit) ;
+//   A9  toutes SES versions annoncent l’offre ⇒ un texte par défaut SANS offre (src/favorisDefauts.js, sa graine) part, puis
+//       l’offre ; dit une fois au journal (coordination, 4 déc. : « Julien ne doit rien avoir à régler ») ;
+//   A10 la même chose avec SES textes par défaut rangés (ils annoncent tous l’offre).
 //   A7  le message parti, l’offre ne suit pas (refus 422, transaction introuvable) ⇒ `offre_apres_message`, jamais
 //       « le message n’a PAS été envoyé », jamais relu comme « envoyé » ;
 //   A8  sans offre, le message pas vu ⇒ `faits[nid].envoi` écrit : la relecture « à vérifier » le reprend.
@@ -55,6 +57,8 @@ const MUTATIONS = {
   'sans-offre': [`${EXT}/background.js`, "  const o = await interfaceVinted(acc, 'offre', { conv, route, tx, prix: Number(op.prix), garde: gp.ticket, favori: true });", "  const o = { ok: true, vu: true, status: 200, json: { code: 0 } };"],
   // 5.534 — A6/A9 (décision du 4 déc.) : un texte qui ANNONCE l'offre peut de nouveau partir avant elle sur la page de la demande.
   //    (Remplace la mutation « choix-sans-offre » de la 5.523 : sur cette page, un texte avec {prix_offre} ne part plus du tout.)
+  // 5.534 — A9/A10 : plus de repli sur une version par défaut sans offre (rien ne partirait).
+  'sans-defaut-sans-offre': [`${EXT}/background.js`, "  if (!owner) return null;\n  const l = GARDES_APP.defautsFavorisSansOffre(", "  return null;\n  const l = GARDES_APP.defautsFavorisSansOffre("],
   'demande-annonce-permise': [`${EXT}/background.js`, "|| (x.sansAnnonceOffre === true && annonceOffreFavori(m)), derniere });", ", derniere });"],
   // 5.523 — A7 : l'offre qui ne suit pas redit « le message n'a PAS été envoyé ».
   'raison-ancienne': [`${EXT}/background.js`, "const sansOffre = (st) => rep('incertain', st || 0, 'offre_apres_message');", "const sansOffre = (st) => rep('incertain', st || 0, 'offre_incertaine');"],
@@ -162,9 +166,19 @@ async function partieA() {
     const q = ecrit(f, /\/inquiries$/), o = ecrit(f, /\/offers$/);
     const msg = (() => { try { return String(JSON.parse(q[0].corps || q[0].body || '{}').message || ''); } catch (_) { return ''; } })();
     dit(r && r.json && r.json.resultat === 'envoye' && q.length === 1 && o.length === 1 && /toujours dispo si tu veux/.test(msg) && !/offre|45/.test(msg), 'A6 ENVOYÉ : la version qui n’annonce PAS l’offre part (le message part avant l’offre sur cette page), puis l’offre', court(r) + ' ' + JSON.stringify(msg)); }
-  console.log('\nA9. Toutes SES versions annoncent l’offre, sur la page de la demande');
-  { const f = monter({ perso: ['Je t’ai fait une offre à {prix_offre} ({remise}), elle t’attend !', 'Une petite réduction pour toi : regarde l’offre !'] }); const r = await jouer(f);
-    dit(r && r.json && r.json.resultat === 'refuse' && r.json.raison === 'offre_annonce_demande' && ecrit(f, /./).length === 0 && !etapes(f).some((x) => /^messageDemande|^offre/.test(x)), 'A9 RIEN ne part (ni message ni offre), raison `offre_annonce_demande` : « ajoute une version sans offre »', court(r) + ' ' + JSON.stringify(etapes(f))); }
+  console.log('\nA9. Toutes SES versions annoncent l’offre, sur la page de la demande (coordination, 4 déc. : « rien à régler »)');
+  for (const [nom, textes] of [['A9', ['Je t’ai fait une offre à {prix_offre} ({remise}), elle t’attend !', 'Une petite réduction pour toi : regarde l’offre !']], ['A10', null]]) {
+    // A10 : les textes PAR DÉFAUT rangés dans ses réglages (src/favorisDefauts.js : chacun annonce l’offre).
+    const perso = textes || (await import(require('url').pathToFileURL(path.join(ICI, 'src', 'favorisDefauts.js')).href)).defautsFavorisUniques('compte-banc', 'fr', 3);
+    const f = monter({ perso }); const r = await jouer(f);
+    const q = ecrit(f, /\/inquiries$/), o = ecrit(f, /\/offers$/);
+    const msg = (() => { try { return String(JSON.parse(q[0].corps || q[0].body || '{}').message || ''); } catch (_) { return ''; } })();
+    const sansOffre = !!msg && !/\boffr|\br[ée]duc|\bremise\b|\{/i.test(msg);
+    const journal = (f.j.journal || []).map(String).join(' | ');
+    const dits = (journal.match(/tes textes annoncent l’offre/g) || []).length;
+    dit(r && r.json && r.json.resultat === 'envoye' && q.length === 1 && o.length === 1 && sansOffre && f.j.vinted.indexOf(q[0]) < f.j.vinted.indexOf(o[0]), `${nom} ${textes ? 'SES versions' : 'ses textes PAR DÉFAUT'} annoncent toutes l’offre ⇒ un texte par défaut SANS offre part, puis l’offre — jamais « rien », jamais l’offre annoncée seule`, court(r) + ' ' + JSON.stringify(msg));
+    if (nom === 'A9') dit(dits === 1, 'A9 dit UNE fois au journal (« tes textes annoncent l’offre, VRM a pris un texte sans offre »)', String(dits) + ' ' + journal.slice(0, 300));
+  }
   console.log('\nA7. Le message parti, l’offre ne suit pas (jamais « le message n’a PAS été envoyé »)');
   for (const [nom, o2] of [['offre refusée par Vinted (422)', { offreStatut: 422 }], ['transaction introuvable', { page: { demandeSansTx: true }, store: {} }]]) {
     const f = monter(o2); const r = await jouer(f);
