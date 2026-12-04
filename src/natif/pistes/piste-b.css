@@ -1,0 +1,89 @@
+/* ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   PISTE B — « VELOURS » : la profondeur douce (pris à Revolut et Oura : chiffres d'affiche légers, surfaces qui flottent).
+   Le noir prend du relief : une lueur graphite en haut de page, des cartes en verre fumé à grand rayon (20), des pilules
+   partout, des chiffres fins et grands. Rien de coloré : la lumière fait la hiérarchie. Le vert ne dit que l'argent.
+   Seulement sous `data-piste="b"` (drapeau de banc, src/natif/pisteBanc.js) et la nuit.
+   ⚠️ Préfixe `html:root×9` : voir piste-a.css (les surenchères `!important` de premium-ecrans/studio).
+   ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] {
+  --p-encre: #F2F3F5; --p-sur-encre: #0B0C0F; --p-encre-2: #A9ADB5; --p-encre-3: #8D919A;
+  --p-filet: rgb(255 255 255 / .06); --p-filet-fort: rgb(255 255 255 / .14); --p-puce: rgb(255 255 255 / .07);
+  --p-verre: rgb(255 255 255 / .045);
+  --n-fond: #000000; --n-laterale: #000000;
+  --n-carte: #15171B; --n-carte-2: #1D2025; --n-bord: rgb(255 255 255 / .06); --n-trait: rgb(255 255 255 / .06);
+  --n-encre: #F2F3F5; --n-texte: #E8E9EC; --n-encre-2: #A9ADB5; --n-encre-3: #8D919A;
+  --n-accent: #F2F3F5; --n-plein: #F2F3F5; --n-sur-plein: #0B0C0F; --n-teinte: rgb(255 255 255 / .08);
+  --n-appui: #1D2025; --n-inactif: #1D2025; --n-ic-tuile: rgb(255 255 255 / .07); --n-gris-fond: rgb(255 255 255 / .07); --n-gris-bord: transparent;
+  --n-vert: #E8E9EC; --n-vert-fond: rgb(255 255 255 / .07); --n-vert-bord: transparent; --n-teal: #E8E9EC; --n-teal-fond: rgb(255 255 255 / .07); --n-teal-bord: transparent;
+  --n-heros: #15171B; --n-heros-2: #15171B;
+  --n-r-carte: 20px; --n-r-bouton: 999px; --n-h-rangee: 64px;
+  --n-ombre-carte: 0 20px 40px -28px rgb(0 0 0 / .9);
+  --n-graphe-barre: rgb(255 255 255 / .10); --n-graphe-barre-fort: #F2F3F5;
+}
+/* la lueur : sous le contenu de l'écran, en haut (la page reste noire en dessous, comme main) */
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] body .vrm-app-shell > .vrm-main { position: relative; isolation: isolate;
+  --pr-surface: var(--p-verre); --pr-filet: inset 0 0 0 1px rgb(255 255 255 / .06); --pr-ombre: 0 20px 40px -28px rgb(0 0 0 / .9); --pr-r-carte: 20px; --pr-r-pilule: 999px; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] body .vrm-app-shell > .vrm-main::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 640px; z-index: -1; pointer-events: none;
+  background: radial-gradient(900px 420px at 18% -6%, rgb(118 128 150 / .22), rgb(118 128 150 / 0) 70%), radial-gradient(700px 380px at 92% -10%, rgb(150 150 160 / .12), rgb(150 150 160 / 0) 70%); }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] body, html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-coque { background: #000 !important; }
+
+/* ── la barre latérale : une île en verre fumé, posée dans la page ── */
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-laterale { background: #000 !important; border-right: 0 !important; box-shadow: none !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-laterale-liste, html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-laterale-carte { background: var(--p-verre) !important; border-radius: 20px !important; box-shadow: inset 0 0 0 1px var(--p-filet) !important; border: 0 !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-laterale-liste { padding: 8px !important; margin: 0 4px !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-laterale-entree { border-radius: 999px !important; min-height: 38px; color: var(--p-encre-2) !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-laterale-entree[aria-current] { background: rgb(255 255 255 / .09) !important; color: var(--p-encre) !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-laterale-entree[aria-current] .n-laterale-icone { color: var(--p-encre) !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-laterale-titre { font-weight: 500 !important; color: var(--p-encre-3) !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-laterale-plus { border-radius: 999px !important; }
+
+/* ── titres : affiche légère ── */
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-grand-titre { font-size: 34px !important; line-height: 40px !important; font-weight: 300 !important; letter-spacing: -.02em; }
+
+/* ── contrôles : pilules de verre ── */
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] body .vrm-main .n-segmente-curseur { --n-encre: rgb(255 255 255 / .14); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .10) !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] body .vrm-main .n-segmente-choix[aria-checked="true"], html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] body .vrm-main .n-segmente-choix[aria-checked="true"] * { color: #F2F3F5 !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-tt-recherche, html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-recherche { background: var(--p-verre) !important; border-radius: 999px !important; border: 0 !important; box-shadow: inset 0 0 0 1px var(--p-filet) !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-tt-bouton:not(.n-tt-bouton-icone), html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-tt-compte { border-radius: 999px !important; background: var(--p-verre) !important; box-shadow: inset 0 0 0 1px var(--p-filet) !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] [data-vn-plein] { border-radius: 999px !important; }
+
+/* ── le tableau : un grand panneau de verre, rangées aérées sans filets ── */
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-tt-cadre { background: var(--p-verre) !important; border: 0 !important; border-radius: 20px !important; box-shadow: inset 0 0 0 1px var(--p-filet), 0 20px 40px -28px rgb(0 0 0 / .9) !important; overflow: hidden; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-tt-th { font-size: 12px !important; font-weight: 500 !important; color: var(--p-encre-3) !important; background: transparent !important; border-bottom: 1px solid var(--p-filet) !important; height: 44px; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-tt-td { border-bottom: 0 !important; background: transparent !important; padding-top: 10px !important; padding-bottom: 10px !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-tt-tr:hover .n-tt-td { background: rgb(255 255 255 / .035) !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-tt-td .n-vignette { width: 48px !important; height: 48px !important; border-radius: 14px !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-tt-article-titre { font-size: 15px !important; font-weight: 500 !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-tt-article-sous { font-size: 13px !important; color: var(--p-encre-3) !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-tt-td[data-tt-num] { font-variant-numeric: tabular-nums; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-tt-etiquette { border: 0 !important; box-shadow: none !important; background: rgb(255 255 255 / .08) !important; border-radius: 999px !important; color: var(--p-encre) !important; font-weight: 500 !important; padding: 3px 10px !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-plaque { background: rgb(255 255 255 / .06) !important; box-shadow: none !important; border: 0 !important; border-radius: 999px !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-tt-plus { box-shadow: none !important; border: 0 !important; background: transparent !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-vt-achat[data-vt-achat="libre"] { border-radius: 999px !important; box-shadow: inset 0 0 0 1px var(--p-filet-fort) !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-tt-nombre-texte { color: var(--p-encre-3) !important; }
+
+/* ── « Mes envois » : quatre grands chiffres fins sur du verre ── */
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .vrm-envs { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .vrm-envs-tuile { background: var(--p-verre) !important; border: 0 !important; border-radius: 20px !important; box-shadow: inset 0 0 0 1px var(--p-filet) !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .vrm-envs-n { font-size: 34px !important; line-height: 40px !important; font-weight: 300 !important; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .vrm-envs-tuile[data-mes-envois-groupe="argent"] .vrm-envs-n { color: #5BD68F !important; }
+
+/* ── Aujourd'hui : cartes de verre, le chiffre du jour en affiche fine ── */
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .sb-tuile, html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-groupe-carte, html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .vrm-carte-stats { background: var(--p-verre) !important; border: 0 !important; border-radius: 22px !important; box-shadow: inset 0 0 0 1px var(--p-filet), 0 20px 40px -28px rgb(0 0 0 / .9) !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .vrm-jv2-chiffre, html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .vrm-jv2-grand { font-weight: 300 !important; letter-spacing: -.03em !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .vrm-fu-case b { font-weight: 300 !important; letter-spacing: -.02em; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .sb-touche, html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] body .sb-touche.vrm-rf-geste { background: rgb(255 255 255 / .07) !important; box-shadow: none !important; border-radius: 999px !important; color: var(--p-encre) !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .sb-btn-plein { border-radius: 999px !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .vrm-jv2-barre { border-radius: 999px !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .sb-plaque, html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .vrm-pile-v { border-radius: 12px !important; }
+
+/* ── la fiche : la photo en grand rayon, des blocs de verre ── */
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] [data-fiche-paire] { background: #000 radial-gradient(700px 360px at 50% -4%, rgb(118 128 150 / .20), rgb(118 128 150 / 0) 70%) no-repeat !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] [data-fiche-paire] .nf-tableau, html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] [data-fiche-paire] .nf-sites { background: var(--p-verre) !important; border: 0 !important; border-radius: 22px !important; box-shadow: inset 0 0 0 1px var(--p-filet) !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] [data-fiche-paire] .nf-infos { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] [data-fiche-paire] .nf-galerie, html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] [data-fiche-paire] .nf-photo { border-radius: 24px !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] [data-fiche-paire] .nf-etiquette, html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] [data-fiche-paire] .nf-pastille { border-radius: 999px !important; background: rgb(255 255 255 / .07) !important; box-shadow: none !important; border: 0 !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] [data-fiche-paire] .nf-choisir { border-radius: 999px !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] [data-fiche-paire] .nf-prix-valeur { font-weight: 300 !important; letter-spacing: -.03em; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] [data-fiche-paire] .nf-titre { font-weight: 500 !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="b"][data-theme="dark"] .n-onglets { background: rgb(16 17 20 / .82) !important; -webkit-backdrop-filter: saturate(160%) blur(20px); backdrop-filter: saturate(160%) blur(20px); }

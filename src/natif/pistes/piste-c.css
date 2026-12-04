@@ -1,0 +1,93 @@
+/* ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   PISTE C — « VITRINE » : la paire d'abord (pris à Apple et au commerce de sneakers : la photo et la typographie portent tout).
+   Noir pur, cartes graphite SANS filet à rayon moyen (16), grandes vignettes, titres lourds et serrés, chaque vente est
+   une tuile séparée par l'air (pas par un trait). États en mots précédés d'un point. Le vert ne dit que l'argent.
+   Seulement sous `data-piste="c"` (drapeau de banc, src/natif/pisteBanc.js) et la nuit.
+   ⚠️ Préfixe `html:root×9` : voir piste-a.css (les surenchères `!important` de premium-ecrans/studio).
+   ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] {
+  --p-encre: #FFFFFF; --p-sur-encre: #000000; --p-encre-2: #A1A1A6; --p-encre-3: #8E8E93;
+  --p-filet: #1C1C1E; --p-filet-fort: #3A3A3C; --p-puce: #1C1C1E; --p-tuile: #141416;
+  --n-fond: #000000; --n-laterale: #000000;
+  --n-carte: #141416; --n-carte-2: #1C1C1E; --n-bord: transparent; --n-trait: #1C1C1E;
+  --n-encre: #FFFFFF; --n-texte: #F2F2F7; --n-encre-2: #A1A1A6; --n-encre-3: #8E8E93;
+  --n-accent: #FFFFFF; --n-plein: #FFFFFF; --n-sur-plein: #000000; --n-teinte: rgb(255 255 255 / .08);
+  --n-appui: #1C1C1E; --n-inactif: #1C1C1E; --n-ic-tuile: #1C1C1E; --n-gris-fond: #1C1C1E; --n-gris-bord: transparent;
+  --n-vert: #F2F2F7; --n-vert-fond: #1C1C1E; --n-vert-bord: transparent; --n-teal: #F2F2F7; --n-teal-fond: #1C1C1E; --n-teal-bord: transparent;
+  --n-heros: #141416; --n-heros-2: #141416;
+  --n-r-carte: 16px; --n-r-bouton: 12px; --n-h-rangee: 68px;
+  --n-ombre-carte: none;
+  --n-graphe-barre: #2C2C2E; --n-graphe-barre-fort: #FFFFFF;
+}
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] body .vrm-app-shell > .vrm-main { --pr-surface: #141416; --pr-filet: 0 0 0 0 transparent; --pr-ombre: none; --pr-r-carte: 16px; --pr-r-pilule: 12px; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] body, html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-coque { background: #000 !important; }
+
+/* ── la barre latérale : grandes entrées, l'active marquée d'un trait blanc ── */
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-laterale { background: #000 !important; border-right: 1px solid #141416 !important; box-shadow: none !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-laterale-entree { border-radius: 12px !important; min-height: 42px; color: var(--p-encre-2) !important; position: relative; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-laterale-entree .n-laterale-libelle { font-size: 15px !important; font-weight: 600 !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-laterale-entree[aria-current] { background: #141416 !important; color: #FFF !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-laterale-entree[aria-current]::after { content: ""; position: absolute; left: -8px; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: #FFF; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-laterale-entree[aria-current] .n-laterale-icone { color: #FFF !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-laterale-titre { font-size: 13px !important; font-weight: 700 !important; color: var(--p-encre-3) !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-laterale-carte { background: #141416 !important; border: 0 !important; border-radius: 16px !important; box-shadow: none !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-laterale-plus { border-radius: 12px !important; }
+
+/* ── titres : lourds et serrés ── */
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-grand-titre { font-size: 34px !important; line-height: 40px !important; font-weight: 800 !important; letter-spacing: -.035em; }
+
+/* ── contrôles : plaques graphite, le choix en blanc plein (UN seul) ── */
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] body .vrm-main .n-segmente-curseur { --n-encre: #2C2C2E; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] body .vrm-main .n-segmente-choix[aria-checked="true"], html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] body .vrm-main .n-segmente-choix[aria-checked="true"] * { color: #FFF !important; font-weight: 700 !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-tt-recherche, html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-recherche { background: #141416 !important; border-radius: 12px !important; border: 0 !important; box-shadow: none !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-tt-bouton:not(.n-tt-bouton-icone), html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-tt-compte { border-radius: 12px !important; background: #141416 !important; box-shadow: none !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] [data-vn-plein] { border-radius: 12px !important; }
+
+/* ── le tableau : chaque vente est une tuile, séparée par l'air ── */
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-tt-cadre { background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-tt-table { border-collapse: separate !important; border-spacing: 0 6px !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-tt-th { font-size: 13px !important; font-weight: 600 !important; color: var(--p-encre-3) !important; background: transparent !important; border: 0 !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-tt-td { background: #141416 !important; border: 0 !important; padding-top: 10px !important; padding-bottom: 10px !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-tt-tr .n-tt-td:first-child { border-radius: 16px 0 0 16px !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-tt-tr .n-tt-td:last-child { border-radius: 0 16px 16px 0 !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-tt-tr:hover .n-tt-td { background: #1C1C1E !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-tt-td .n-vignette { width: 64px !important; height: 64px !important; border-radius: 12px !important; box-shadow: none !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-tt-article-titre { font-size: 16px !important; font-weight: 700 !important; letter-spacing: -.01em; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-tt-article-sous { font-size: 13px !important; color: var(--p-encre-2) !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-tt-td[data-tt-num] { font-size: 16px !important; font-weight: 700 !important; font-variant-numeric: tabular-nums; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-tt-etiquette { background: transparent !important; border: 0 !important; box-shadow: none !important; padding-left: 14px !important; position: relative; color: #FFF !important; font-weight: 600 !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-tt-etiquette::before { content: ""; position: absolute; left: 0; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: #FFF; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-plaque { background: #FFF !important; color: #000 !important; box-shadow: none !important; border: 0 !important; border-radius: 6px !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-plaque * { color: #000 !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-tt-plus { box-shadow: none !important; border: 0 !important; background: transparent !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-vt-achat[data-vt-achat="libre"] { border-radius: 10px !important; box-shadow: none !important; background: #1C1C1E !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-tt-nombre-texte { font-size: 15px !important; font-weight: 600 !important; color: var(--p-encre-2) !important; }
+
+/* ── « Mes envois » : quatre chiffres lourds ── */
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .vrm-envs { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .vrm-envs-titre { font-size: 22px !important; font-weight: 800 !important; letter-spacing: -.02em; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .vrm-envs-tuile { background: #141416 !important; border: 0 !important; border-radius: 16px !important; box-shadow: none !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .vrm-envs-n { font-size: 34px !important; line-height: 40px !important; font-weight: 800 !important; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .vrm-envs-tuile[data-mes-envois-groupe="argent"] .vrm-envs-n { color: #5BD68F !important; }
+
+/* ── Aujourd'hui : tuiles graphite sans filet, chiffre du jour énorme, photos en avant ── */
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .sb-tuile, html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-groupe-carte, html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .vrm-carte-stats { background: #141416 !important; border: 0 !important; border-radius: 18px !important; box-shadow: none !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .vrm-jv2-chiffre, html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .vrm-jv2-grand { font-weight: 800 !important; letter-spacing: -.045em !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .vrm-fu-case b { font-weight: 800 !important; letter-spacing: -.03em; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .sj-titre-section, html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .vrm-day-titre-section, html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .vrm-fu-titre-section { font-weight: 800 !important; letter-spacing: -.02em; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .sb-touche, html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] body .sb-touche.vrm-rf-geste { background: #2C2C2E !important; box-shadow: none !important; border-radius: 12px !important; color: #FFF !important; font-weight: 600 !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .sb-btn-plein { border-radius: 14px !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .vrm-rf-photo, html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .sj-v-ligne-ph, html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .vrm-pile-v { border-radius: 12px !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .vrm-jv2-barre { border-radius: 4px !important; }
+
+/* ── la fiche : la photo plein cadre, le titre en affiche ── */
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] [data-fiche-paire] { background: #000 !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] [data-fiche-paire] .nf-galerie, html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] [data-fiche-paire] .nf-photo { border-radius: 20px !important; background: #141416 !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] [data-fiche-paire] .nf-titre { font-size: 26px !important; line-height: 30px !important; font-weight: 800 !important; letter-spacing: -.03em; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] [data-fiche-paire] .nf-prix-valeur { font-weight: 800 !important; letter-spacing: -.045em; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] [data-fiche-paire] .nf-tableau, html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] [data-fiche-paire] .nf-sites { background: #141416 !important; border: 0 !important; border-radius: 18px !important; box-shadow: none !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] [data-fiche-paire] .nf-infos { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] [data-fiche-paire] .nf-section-titre { font-size: 15px !important; font-weight: 800 !important; color: #FFF !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] [data-fiche-paire] .nf-etiquette, html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] [data-fiche-paire] .nf-pastille { border-radius: 10px !important; background: #1C1C1E !important; box-shadow: none !important; border: 0 !important; color: #F2F2F7 !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] [data-fiche-paire] .nf-choisir { border-radius: 14px !important; }
+html:root:root:root:root:root:root:root:root:root[data-piste="c"][data-theme="dark"] .n-onglets { background: rgb(0 0 0 / .92) !important; border-top: 1px solid #1C1C1E !important; }
