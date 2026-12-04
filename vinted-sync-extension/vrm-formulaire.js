@@ -954,9 +954,15 @@
       //    dans les adresses que la PAGE a appelées (inject.js, `uuids`) est rendu comme PISTE (`candidat`) : le fond ouvre
       //    `/inbox/{uuid}` et ne prend la conversation que si la réponse de Vinted à la page dit CET article et CETTE personne.
       //    Zéro ou plusieurs uuid ⇒ aucune piste (jamais un choix).
+      // ⚠️⚠️ 5.523 (Julien, 4 déc. : « des fois ça marche, des fois ça marche pas ») : depuis la 5.501, ce « pas ouverte » était
+      //    rendu MÊME quand la conversation était montrée et prouvée (`conv` lu) — la garde `if (!conv)` s'était perdue. Le fond
+      //    ne s'en sortait que par la piste (UN seul uuid vu par la page) : au 2ᵉ favori d'une même page (deux uuid vus), « Page
+      //    Vinted pas reconnue — rien n'est parti ». La conversation montrée ⇒ rendue (plus bas), toujours.
+      if (!conv) {
       const cand = uuidsVusDepuis(_depuisUuid);
       const demande = surDemande(itemId, receiverId) && !!composeur().el;   // 5.521 : la page de la demande montre son composeur
       return Object.assign(manque('conversation-pas-ouverte-' + classeCheminFavori()), cand.length === 1 ? { candidat: cand[0] } : {}, { uuidsVus: cand.length }, demande ? { demande: true, demandeChemin: (location.pathname + location.search).slice(0, 300) } : {});
+      }
       return { ok: true, rep, conv, route, tx: txN, envoye: !!rep, chemin: location.pathname, ...plusO };
     },
     // La même étape sur la PAGE complète des notifications (« Voir tout ») : la cloche n'y est pas touchée.
