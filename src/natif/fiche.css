@@ -248,3 +248,46 @@
 @layer vrm-natif {
   @media (min-width: 1024px) { .nf[data-nf-ordi] .nf-defile { max-height: none; } }
 }
+
+/* ── (3 déc., lot gestes-partout) « PARTOUT », au style de l'ÎLE DYNAMIQUE (src/natif/ile.css, choix de Julien) ─────────────
+   Chaque geste est une PILULE NOIRE (#000 jour comme nuit, anneau 0,5 px, grand rayon, texte blanc compact) ; dedans, une
+   petite pilule par site : disponible (pleine), éteinte (pâlie, petit cadenas), « pas sur ce site » (contour, tiret). Le
+   bandeau d'une raison commune est une île lui aussi. Aucune autre couleur que le blanc et ses gris. */
+@layer vrm-natif {
+  .gp-grille { list-style: none; margin: 0 var(--n-marge); padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .gp-ligne { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 10px 8px 16px; border: 0; margin: 0; border-radius: 28px;
+    background: #000; color: #fff; box-shadow: 0 0 0 .5px rgb(255 255 255 / .1), 0 10px 24px -14px rgb(0 0 0 / .55);
+    font: 600 15px/20px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter VRM", Inter, system-ui, sans-serif; letter-spacing: -.01em; -webkit-font-smoothing: antialiased;
+    text-align: left; cursor: pointer; box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .gp-ligne:active { background: #1A1A1C; }
+  .gp-ligne:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .gp-ligne-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #2C2C30; color: #fff; }
+  .gp-ligne-nom { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gp-puces { flex: none; display: flex; gap: 4px; }
+  .gp-puce { position: relative; display: flex; align-items: center; justify-content: center; width: 34px; height: 28px; border-radius: 14px; background: rgb(255 255 255 / .16); box-sizing: border-box; }
+  .gp-puce .n-logo-site[data-site="vestiaire"] { background: #fff; }
+  .gp-puce.is-eteint { background: rgb(255 255 255 / .06); }
+  .gp-puce.is-eteint .n-logo-site { opacity: .4; filter: grayscale(1); }
+  .gp-puce.is-pas-sur { background: transparent; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .22); }
+  .gp-puce-tiret { font: 600 13px/1 system-ui, sans-serif; color: rgb(255 255 255 / .62); }
+  .gp-puce-cadenas { position: absolute; right: -2px; bottom: -3px; display: flex; padding: 1px; border-radius: 50%; background: #000; color: rgb(255 255 255 / .75); }
+  .gp-ligne-fin { flex: none; display: flex; color: rgb(255 255 255 / .55); }
+  .gp-legende { margin: 8px var(--n-marge) 0; padding: 0 16px; font: var(--n-t-legende); color: var(--n-encre-2); }
+  .gp-bandeau { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; margin: 0 var(--n-marge) 8px; padding: 10px 8px 8px 12px; border-radius: 26px;
+    background: #000; color: #fff; box-shadow: 0 0 0 .5px rgb(255 255 255 / .1), 0 12px 28px -14px rgb(0 0 0 / .6);
+    font: 600 14px/19px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter VRM", Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  .gp-bandeau-ic { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #2C2C30; color: #fff; }
+  .gp-bandeau-t { grid-column: 2 / 4; min-width: 0; }
+  .gp-bandeau-a { grid-column: 3; grid-row: 2; justify-self: end; display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: rgb(255 255 255 / .16); color: #fff;
+    font: 600 14px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter VRM", Inter, system-ui, sans-serif; text-decoration: none; cursor: pointer; touch-action: manipulation; }
+  .gp-bandeau-a:active { background: rgb(255 255 255 / .24); }
+  .gp-bandeau-a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .gp-bandeau-pq { grid-column: 2; grid-row: 2; min-width: 0; align-self: center; }
+  .gp-bandeau-pq .n-pourquoi[open] { grid-column: 2 / 4; }
+  .gp-bandeau .gp-bandeau-pq:has(> .n-pourquoi[open]) { grid-column: 1 / 4; grid-row: 3; padding-left: 38px; }
+  .gp-bandeau-pq .n-pourquoi { padding: 0 0 4px; }
+  .gp-bandeau-pq .n-pourquoi > summary { color: rgb(255 255 255 / .62); font: 600 13px/1 system-ui, sans-serif; }
+  .gp-bandeau-pq .n-pourquoi-texte p { margin: 0 0 8px; font: 400 13px/18px system-ui, sans-serif; color: rgb(255 255 255 / .72); }
+  .gp-pourquoi { margin: -4px var(--n-marge) 12px; }
+  .gp-pourquoi .n-pourquoi-texte p { margin: 0 0 6px; font: var(--n-t-second); color: var(--n-encre-2); }
+}

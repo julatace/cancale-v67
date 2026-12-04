@@ -262,6 +262,9 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
               })}
             </div> : <p className="nf-vide">{T.aucunSite}</p>}
           </section>; })() : null}
+          {/* (3 déc., lot gestes-partout) « Partout » : les sites de CET article (par identité) et les quatre gestes, chaque site à sa
+              façon (src/gestesSites.js, src/GestesPartout.jsx). Jamais pour deux paires sous un N°. */}
+          {A && !A.double && blocs.partout ? blocs.partout : null}
           {A && !A.double && blocs.retraits ? blocs.retraits : null}
 
           {/* (21 nov., ext. 5.428, choix 58) la courbe vues / favoris de son annonce Vinted, jour après jour. */}

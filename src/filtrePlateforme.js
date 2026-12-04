@@ -39,16 +39,32 @@ export function nombresPlateformes(lignes) {
   return out;
 }
 
+// (3 déc., lot gestes-partout — Julien : « un filtre par site ») L'ORDRE du filtre : Tous · Vinted · Leboncoin · Vestiaire · eBay.
+export const ORDRE_FILTRE = Object.freeze(['vinted', 'leboncoin', 'vestiaire', 'ebay']);
+
 // `nombres` : { toutes, site: n } (nombresPlateformes, ou les nombres qu'un écran tient déjà de SA règle) ; `null` = pas su.
-export function optionsPlateformes(nombres) {
+// (3 déc., lot gestes-partout) `o.pasLus` : les sites dont la LECTURE a manqué (« rien lu » ne vaut pas « rien », §5). Un tel
+// site sans aucune ligne a SON entrée « — pas lu » (`pasLu: true`, `n: null` — jamais 0) ; elle ne se choisit pas (rien à
+// montrer), elle dit seulement que ce site manque. Un site lu sans ligne n'a pas d'entrée (comme avant).
+export function optionsPlateformes(nombres, o = {}) {
   if (!nombres || typeof nombres !== 'object') return [];
-  const sites = IDS_PLATEFORMES.filter((s) => Number.isFinite(nombres[s]) && nombres[s] > 0);
+  const pasLus = new Set((o && Array.isArray(o.pasLus) ? o.pasLus : []).filter((s) => IDS_PLATEFORMES.includes(s)));
+  const avec = (s) => Number.isFinite(nombres[s]) && nombres[s] > 0;
+  const sites = ORDRE_FILTRE.filter((s) => avec(s) || pasLus.has(s));
   if (sites.length < 2) return [];
-  return [{ cle: TOUTES, n: Number.isFinite(nombres[TOUTES]) ? nombres[TOUTES] : null }, ...sites.map((s) => ({ cle: s, n: nombres[s] }))];
+  return [{ cle: TOUTES, n: Number.isFinite(nombres[TOUTES]) ? nombres[TOUTES] : null },
+    ...sites.map((s) => (avec(s) ? { cle: s, n: nombres[s] } : { cle: s, n: null, pasLu: true }))];
 }
 
+// Le choix retenu, s'il a une entrée QUI SE CHOISIT (une entrée « — pas lu » n'a rien à montrer) ; sinon « toutes ».
 export function choixEffectif(choix, options) {
-  return Array.isArray(options) && options.some((o) => o.cle === choix) ? choix : TOUTES;
+  return Array.isArray(options) && options.some((o) => o.cle === choix && !o.pasLu) ? choix : TOUTES;
+}
+// Les sites pas lus d'un écran : ceux dont la lecture vaut `null` (ratée), parmi les sites qu'il montre (`montres`, null = tous).
+// `lus` : { site: valeur lue | null (ratée) | undefined (en cours) } — « en cours » n'est pas « pas lu » (rien n'est dit).
+export function sitesPasLus(lus, montres = null) {
+  const m = Array.isArray(montres) && montres.length ? new Set(montres) : null;
+  return ORDRE_FILTRE.filter((s) => lus && Object.prototype.hasOwnProperty.call(lus, s) && lus[s] === null && (!m || m.has(s)));
 }
 
 export function filtrerPlateforme(lignes, choix) {
