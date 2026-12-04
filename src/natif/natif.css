@@ -405,7 +405,7 @@
   .n-page { position: relative; display: flex; flex-direction: column; min-height: 100%; background: var(--n-fond); color: var(--n-encre); }
   .n-barre-titre {
     position: sticky; top: 0; z-index: 30; box-sizing: border-box;
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); align-items: center;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr);   /* (4 déc., audit-site-1) les gestes de droite gardent leur place : le petit titre passait SOUS le scanner à 390 px ; il se coupe au lieu de chevaucher */ align-items: center;
     min-height: calc(var(--n-h-barre) + var(--n-haut-sur)); padding: var(--n-haut-sur) calc(var(--n-marge) - 8px) 0;
     color: var(--n-encre); font: var(--n-t-barre);
   }
