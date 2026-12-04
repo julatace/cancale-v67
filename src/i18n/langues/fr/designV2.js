@@ -119,6 +119,7 @@ export default {
   "retraits.bd.estimePasse": "≈ délai passé",
   "retraits.bd.inconnu": "Délai pas connu",
   "retraits.bd.auPoint": "au point · {date}",
+  "retraits.bd.dateInconnue": "date inconnue",
   "retraits.bd.autres": "Autres points",
   "retraits.bd.aria": "{titre} · {mots} · ouvrir le détail",
   "retraits.bd.lot": "×{n}",

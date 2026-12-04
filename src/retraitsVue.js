@@ -161,22 +161,39 @@ export const INCONNUE = 1e6;
 export const cleUrgence = (x, maintenant = Date.now()) => { const e = echeanceColis(x, maintenant); return e.jours == null ? INCONNUE : e.jours; };
 // Le transporteur NOMMÉ d'un point (« autre » = l'e-mail de Vinted, qui ne le nomme pas) ; '' = pas su.
 export const transporteurDuPoint = (p) => ((p && p.transporteurs) || []).find((k) => k && k !== 'autre') || '';
-// Les GROUPES : par transporteur, puis par point dans chaque transporteur. Un groupe se range par le colis le plus pressé
-// qu'il contient ; dans un point, les colis par échéance ; à clé égale, l'ordre d'arrivée (tri stable) puis le nom.
-// Rend [{ transp, cle, points: [{ p, cle, colis: [x…] }] }]. Les colis sont ceux que montre la carte (comptés + retenus).
-export function grouperBandes(points, maintenant = Date.now()) {
+// (4 déc., Julien : « le plus récent en haut et le plus vieux en bas ») LA DATE QUI RANGE un colis à retirer : son arrivée au
+// point LUE (`arrivee`, ms : e-mail du transporteur ou arrivée prouvée par Vinted ; `arriveLe` si la ligne la porte), sinon la
+// date de son dernier état PROUVÉ (`etatAt`, ou la plus récente étape LUE de son trajet). Rien de lu ⇒ { ms: null } : en bas,
+// dit « date inconnue » — aucune date n'est inventée. Rend { ms, source: 'arrivee' | 'etat' | 'inconnue' }.
+const msLu = (v) => { const m = typeof v === 'number' ? v : (v ? Date.parse(String(v)) : NaN); return Number.isFinite(m) && m > 0 ? m : null; };
+export function dateRangeColis(x) {
+  if (!x || typeof x !== 'object') return { ms: null, source: 'inconnue' };
+  const a = msLu(x.arrivee) ?? msLu(x.arriveLe);
+  if (a != null) return { ms: a, source: 'arrivee' };
+  let e = msLu(x.etatAt);
+  for (const s of (x.trajet && Array.isArray(x.trajet.etapes) ? x.trajet.etapes : [])) { if (!s || !s.lue) continue; const m = msLu(s.at); if (m != null && (e == null || m > e)) e = m; }
+  return e != null ? { ms: e, source: 'etat' } : { ms: null, source: 'inconnue' };
+}
+// Le plus récent d'abord ; une date inconnue en dernier.
+const parRecent = (a, b) => (a == null ? (b == null ? 0 : 1) : b == null ? -1 : b - a);
+// Les GROUPES : par transporteur, puis par point dans chaque transporteur. (4 déc., remplace « le plus pressé d'abord ») Dans un
+// point, les colis du plus RÉCENT au plus vieux (`dateRangeColis`), la date inconnue en bas ; un point se range par son colis le
+// plus récent, un transporteur par son point le plus récent ; à date égale, l'ordre reçu (tri stable) puis le nom. Le retard
+// garde son signal (mots, barre) : seule sa place change. Rend [{ transp, cle, points: [{ p, cle, colis: [x…] }] }], `cle` = la
+// date (ms) qui range, ou null. Les colis sont ceux que montre la carte (comptés + retenus).
+export function grouperBandes(points) {
   const nom = (p) => String((p && p.nom) || '');
   const groupes = new Map();
   for (const p of points || []) {
     const d = colisDuPoint(p);
-    const colis = [...d.comptes, ...d.verif].map((x, i) => ({ x, i, k: cleUrgence(x, maintenant) })).sort((a, b) => a.k - b.k || a.i - b.i).map((o) => o.x);
+    const colis = [...d.comptes, ...d.verif].map((x, i) => ({ x, i, k: dateRangeColis(x).ms })).sort((a, b) => parRecent(a.k, b.k) || a.i - b.i);
     if (!colis.length) continue;
     const t = transporteurDuPoint(p);
     if (!groupes.has(t)) groupes.set(t, []);
-    groupes.get(t).push({ p, cle: cleUrgence(colis[0], maintenant), colis });
+    groupes.get(t).push({ p, cle: colis[0].k, colis: colis.map((o) => o.x) });
   }
-  const parCle = (a, b) => a.cle - b.cle || nom(a.p).localeCompare(nom(b.p), 'fr');
+  const parCle = (a, b) => parRecent(a.cle, b.cle) || nom(a.p).localeCompare(nom(b.p), 'fr');
   return [...groupes.entries()].map(([transp, pts]) => { pts.sort(parCle); return { transp, cle: pts[0].cle, points: pts }; })
-    // un transporteur pas su passe après les nommés à clé égale
-    .sort((a, b) => a.cle - b.cle || (a.transp ? 0 : 1) - (b.transp ? 0 : 1) || String(a.transp).localeCompare(String(b.transp)));
+    // un transporteur pas su passe après les nommés à date égale
+    .sort((a, b) => parRecent(a.cle, b.cle) || (a.transp ? 0 : 1) - (b.transp ? 0 : 1) || String(a.transp).localeCompare(String(b.transp)));
 }

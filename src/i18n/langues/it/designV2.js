@@ -119,6 +119,7 @@ export default {
   "retraits.bd.estimePasse": "≈ scadenza superata",
   "retraits.bd.inconnu": "Scadenza sconosciuta",
   "retraits.bd.auPoint": "al punto · {date}",
+  "retraits.bd.dateInconnue": "data sconosciuta",
   "retraits.bd.autres": "Altri punti",
   "retraits.bd.aria": "{titre} · {mots} · apri il dettaglio",
   "retraits.bd.lot": "×{n}",

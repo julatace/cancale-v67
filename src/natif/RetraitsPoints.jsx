@@ -30,7 +30,7 @@
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { CLE_RETRAITS_VUS, estNouveau, marquerVu } from '../retraitsNouveaux.js';
-import { trierPoints, resumeRetraits, limiteDuPoint, compteARebours, lienItineraire, appareilApple, colisDuPoint, mentionVerif, barrePoint, barreRetrait, echeanceColis, grouperBandes } from '../retraitsVue.js';
+import { trierPoints, resumeRetraits, limiteDuPoint, compteARebours, lienItineraire, appareilApple, colisDuPoint, mentionVerif, barrePoint, barreRetrait, echeanceColis, grouperBandes, dateRangeColis } from '../retraitsVue.js';
 import { Feuille } from './Feuille.jsx';
 import { jourCourt } from '../retraitTrajet.js';
 import { CartePoints } from './CartePoints.jsx';
@@ -394,8 +394,9 @@ function TuilePoint({ p, aides, Photo, Icon, Logo, onOuvrir }) {
 // (3 déc. soir, Julien choisit B : « des bandes de 72 px », « mets le QR code dans l'espace vide », « tri par transporteur et
 // point relais », puis « mets pas l'adresse sauf si on clique dessus, peut-être pareil pour l'heure d'ouverture ») LES BANDES.
 //   · groupes par TRANSPORTEUR (logo + nom), puis par POINT (son nom seul ; le toucher déplie, au ressort de l'île, l'adresse,
-//     les horaires LUS et Itinéraire ; un second toucher replie) ; un groupe se range par son colis le plus pressé
-//     (`grouperBandes`, src/retraitsVue.js : dépassé d'abord, inconnu en dernier) ;
+//     les horaires LUS et Itinéraire ; un second toucher replie) ; (4 déc., Julien : « le plus récent en haut et le plus vieux
+//     en bas ») un groupe se range par son colis ARRIVÉ le plus récemment (`grouperBandes`, src/retraitsVue.js : arrivée lue,
+//     sinon le dernier état prouvé ; aucune date ⇒ en dernier, « date inconnue ») ; le dépassé garde son signal ;
 //   · une BANDE par colis : la photo de l'achat relié PAR IDENTITÉ seulement (`rangeeRetrait(x).photo` : n° de suivi, n° de SA
 //     commande, code de retrait — jamais le titre), sinon une case hachurée et « Achat pas relié » ; le CODE qui rétrécit puis
 //     passe à la ligne, jamais coupé ; le QR en vignette s'il existe (aucun faux QR), qui ouvre le comptoir en grand ; à droite
@@ -478,10 +479,12 @@ function BandeColis({ x, aides, Photo, Icon, onOuvrir, onQr, loc }) {
   const m = motsEcheance(e, mention === 'depasse');
   const sous = identite ? [rg.titre || (aides && aides.titre ? aides.titre(x) : ''), c && c.taille ? c.taille : ''].filter(Boolean).join(' · ') : tr('retraits.bd.pasRelie');
   const etapePoint = x.trajet && Array.isArray(x.trajet.etapes) ? x.trajet.etapes.find((s) => s.cle === 'point' && s.lue) : null;
-  const cap = mention ? tr(mention === 'doute' ? 'retraits.tu.double' : 'retraits.tu.aVerifier') : etapePoint ? tr('retraits.bd.auPoint', { date: jourCourt(etapePoint.at, loc) }) : '';
+  // (4 déc.) La date qui RANGE la bande (le plus récent en haut) ; aucune date lue ⇒ « date inconnue », dit, jamais devinée.
+  const dr = dateRangeColis(x);
+  const cap = mention ? tr(mention === 'doute' ? 'retraits.tu.double' : 'retraits.tu.aVerifier') : etapePoint ? tr('retraits.bd.auPoint', { date: jourCourt(etapePoint.at, loc) }) : dr.ms == null ? tr('retraits.bd.dateInconnue') : '';
   const ouvrir = () => onOuvrir && onOuvrir(x);
   return (
-    <li className={'n-rp-bd' + (mention ? ' is-verif' : '') + (qr ? ' avec-qr' : '')} data-bd-colis={x.cle || x.id} data-bd-tx={identite && c.tx ? String(c.tx) : undefined} data-bd-identite={identite ? c.etat : 'aucune'} data-bd-cle={m.cle} data-bd-jours={e.jours == null ? '' : String(e.jours)} data-bd-qr={qr ? '1' : '0'} data-bd-verif={mention || undefined}>
+    <li className={'n-rp-bd' + (mention ? ' is-verif' : '') + (qr ? ' avec-qr' : '')} data-bd-colis={x.cle || x.id} data-bd-tx={identite && c.tx ? String(c.tx) : undefined} data-bd-identite={identite ? c.etat : 'aucune'} data-bd-arrivee={dr.ms == null ? '' : String(dr.ms)} data-bd-arrivee-source={dr.source} data-bd-cle={m.cle} data-bd-jours={e.jours == null ? '' : String(e.jours)} data-bd-qr={qr ? '1' : '0'} data-bd-verif={mention || undefined}>
       <div className="n-rp-bd-corps" role="button" tabIndex={0} onClick={ouvrir} onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ouvrir(); } }}
         aria-label={tr('retraits.bd.aria', { titre: identite ? sous : tr('retraits.bd.pasRelie'), mots: m.texte })}>
         <span className={'n-rp-bd-photo' + (photo ? '' : ' is-vide')} aria-hidden="true" data-bd-photo={photo ? rg.photo : ''}>
@@ -545,14 +548,14 @@ function BandesPoints({ points, aides, Photo, Icon, Logo, apple, loc, onOuvrir, 
   return (
     <div className="n-rp-bandes" data-v2-bloc="passes" data-bd-groupes={String(groupes.length)}>
       {groupes.map((g) => (
-        <section key={g.transp || 'aucun'} className="n-rp-bd-groupe" data-bd-transp={g.transp || 'aucun'} data-bd-groupe-cle={String(g.cle)}>
+        <section key={g.transp || 'aucun'} className="n-rp-bd-groupe" data-bd-transp={g.transp || 'aucun'} data-bd-groupe-cle={g.cle == null ? '' : String(g.cle)}>
           <h3 className="n-rp-bd-transp">
             <span className={'n-rp-bd-logo' + (g.transp && Logo ? ' is-marque' : '')} aria-hidden="true" data-bd-logo={g.transp || 'aucun'}>{g.transp && Logo ? <Logo cle={g.transp} taille={28} repli={Icon ? <Icon name="pin" size={14}/> : null}/> : (Icon ? <Icon name="pin" size={14}/> : null)}</span>
             <span>{g.transp ? (aides.nomTransporteur ? aides.nomTransporteur(g.transp) : '') || tr('retraits.bd.autres') : tr('retraits.bd.autres')}</span>
           </h3>
           {g.points.map(({ p, colis, cle }) => { const k = String(p.cle || p.numero);
             return (
-              <div key={k} className="n-rp-bd-bloc" data-bd-bloc={k} data-bd-bloc-cle={String(cle)}>
+              <div key={k} className="n-rp-bd-bloc" data-bd-bloc={k} data-bd-bloc-cle={cle == null ? '' : String(cle)}>
                 <TetePointBande p={p} aides={aides} Icon={Icon} apple={apple} ouvert={ouverts.has(k)} onBascule={() => bascule(k)}/>
                 <ul className="n-rp-bd-liste">
                   {colis.map((x) => <BandeColis key={x.cle || x.id} x={x} aides={aides} Photo={Photo} Icon={Icon} loc={loc} onOuvrir={() => onOuvrir(p, x)} onQr={(y) => onQr(p, y)}/>)}

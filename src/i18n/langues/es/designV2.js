@@ -119,6 +119,7 @@ export default {
   "retraits.bd.estimePasse": "≈ plazo vencido",
   "retraits.bd.inconnu": "Plazo desconocido",
   "retraits.bd.auPoint": "en el punto · {date}",
+  "retraits.bd.dateInconnue": "fecha desconocida",
   "retraits.bd.autres": "Otros puntos",
   "retraits.bd.aria": "{titre} · {mots} · abrir el detalle",
   "retraits.bd.lot": "×{n}",

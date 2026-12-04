@@ -119,6 +119,7 @@ export default {
   "retraits.bd.estimePasse": "≈ Frist abgelaufen",
   "retraits.bd.inconnu": "Frist unbekannt",
   "retraits.bd.auPoint": "am Punkt · {date}",
+  "retraits.bd.dateInconnue": "Datum unbekannt",
   "retraits.bd.autres": "Weitere Punkte",
   "retraits.bd.aria": "{titre} · {mots} · Details öffnen",
   "retraits.bd.lot": "×{n}",

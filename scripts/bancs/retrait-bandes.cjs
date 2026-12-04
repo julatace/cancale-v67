@@ -85,7 +85,9 @@ const releve = () => {
     logo: (() => { const l = g.querySelector('.n-rp-bd-transp [data-marque]'); return l ? { marque: l.getAttribute('data-marque'), h: Math.round(l.getBoundingClientRect().height) } : null; })(),
     nom: ((g.querySelector('.n-rp-bd-transp') || {}).textContent || '').trim(),
     points: [...g.querySelectorAll('[data-bd-bloc]')].map((bl) => ({ nom: (bl.querySelector('[data-bd-point]') || {}).getAttribute ? bl.querySelector('[data-bd-point]').getAttribute('data-bd-point') : '',
-      jours: [...bl.querySelectorAll('[data-bd-colis]')].map((li) => li.getAttribute('data-bd-jours')) })) }));
+      jours: [...bl.querySelectorAll('[data-bd-colis]')].map((li) => li.getAttribute('data-bd-jours')),
+      arrivees: [...bl.querySelectorAll('[data-bd-colis]')].map((li) => li.getAttribute('data-bd-arrivee') || ''),
+      codes: [...bl.querySelectorAll('[data-bd-colis]')].map((li) => (li.querySelector('code[data-bd-code]') || { getAttribute: () => '' }).getAttribute('data-bd-code')) })) }));
   const bandes = [...document.querySelectorAll('[data-bd-colis]')].map((li) => {
     const corps = li.querySelector('.n-rp-bd-corps'), code = li.querySelector('code[data-bd-code]'), qr = li.querySelector('[data-bd-qr-btn]'), droite = li.querySelector('.n-rp-bd-droite');
     const rc = corps.getBoundingClientRect(), rk = code ? code.getBoundingClientRect() : null, rq = qr ? qr.getBoundingClientRect() : null, rd = droite.getBoundingClientRect();
@@ -105,6 +107,23 @@ const releve = () => {
   await new Promise((r) => srv.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] }).catch(() => chromium.launch({ args: ['--no-sandbox'] }));
   const b = baseBandes();
+  // B0 la règle elle-même (src/retraitsVue.js, pure) : le plus récent d'abord ; sans arrivée lue, le dernier état prouvé ;
+  // aucune date ⇒ en DERNIER (date inconnue, jamais devinée) — même s'il est le plus pressé.
+  {
+    const vue = await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'src', 'retraitsVue.js')).href);
+    const c = (k, extra) => ({ k, code: '1' + k.length, ...extra });
+    const pts = [
+      { nom: 'P1', transporteurs: ['mondialrelay'], arrives: [c('vieux', { arrivee: T0 - 9 * J, limite: jourParis(T0 - J) }), c('sansdate', { limite: jourParis(T0 - 3 * J) }), c('neuf', { arrivee: T0 - H }), c('etat', { etatAt: iso(-2 * J) })] },
+      { nom: 'P2', transporteurs: ['chronopost'], arrives: [c('trajet', { trajet: { etapes: [{ lue: true, at: iso(-30 * 60000) }, { lue: false, at: iso(0) }] } })] },
+      { nom: 'P3', transporteurs: ['relaiscolis'], arrives: [c('rien', {})] },
+    ];
+    const g = vue.grouperBandes(pts);
+    const ordreG = g.map((x) => x.transp), ordreC = (g.find((x) => x.transp === 'mondialrelay') || { points: [] }).points.flatMap((bl) => bl.colis.map((x) => x.k));
+    dit(JSON.stringify(ordreG) === '["chronopost","mondialrelay","relaiscolis"]', `B0 groupes par leur colis le plus récent, sans date en dernier : ${ordreG.join(' → ')}`, g);
+    dit(JSON.stringify(ordreC) === '["neuf","etat","vieux","sansdate"]', `B0 colis : arrivée, sinon état prouvé, sans date en dernier : ${ordreC.join(' → ')}`, ordreC);
+    const d = vue.dateRangeColis({ limite: '2026-12-01' });
+    dit(d.ms === null && d.source === 'inconnue', 'B0 aucune date lue ⇒ « inconnue », rien deviné (ni la limite, ni aujourd\'hui)', d);
+  }
   try {
     for (const W of LARG) for (const th of THEMES) {
       console.log(`\n── À retirer en bandes · ${W} · ${th}`);
@@ -117,17 +136,22 @@ const releve = () => {
       await pg.waitForTimeout(1500);
       const r = await pg.evaluate(releve);
       dit(vu && r.bandes.length === COLIS.length, `les ${COLIS.length} colis en bandes (${r.bandes.length})`, r.bandes.map((x) => x.id));
-      // B1 l'ordre des groupes, des points, des colis
+      // B1 (4 déc., Julien : « le plus récent en haut et le plus vieux en bas ») l'ordre des groupes, des points, des colis :
+      // par ARRIVÉE au point (data-bd-arrivee, la date qui range), la plus récente d'abord ; un groupe par son colis le plus récent.
       const ordreT = r.groupes.map((g) => g.transp);
-      dit(JSON.stringify(ordreT) === JSON.stringify(['mondialrelay', 'relaiscolis', 'chronopost']), `B1 transporteurs dans l'ordre du plus pressé : ${ordreT.join(' → ')}`, ordreT);
+      dit(JSON.stringify(ordreT) === JSON.stringify(['mondialrelay', 'relaiscolis', 'chronopost']), `B1 transporteurs du plus récent : ${ordreT.join(' → ')}`, ordreT);
       dit(r.groupes.length === 3 && r.groupes.every((g) => g.logo && g.logo.marque === g.transp && g.logo.h >= 28 && g.logo.h <= 32 && g.nom.length > 2), 'B9 le LOGO de chaque transporteur (28–32 px), son nom en texte à côté', r.groupes.map((g) => [g.transp, g.logo, g.nom]));
       const mr = r.groupes.find((g) => g.transp === 'mondialrelay');
       const ordreP = mr ? mr.points.map((p) => p.nom) : [];
-      dit(ordreP.length === 3 && /LIBRAIRIE/i.test(ordreP[0]) && /BAR/i.test(ordreP[1]) && /TABAC/i.test(ordreP[2]), `B1 points de Mondial Relay du plus pressé : ${ordreP.join(' → ')}`, ordreP);
-      const k = (j) => (j === '' ? 1e6 : Number(j));
-      const triesDedans = r.groupes.every((g) => g.points.every((p) => p.jours.every((j, i) => i === 0 || k(p.jours[i - 1]) <= k(j))));
+      dit(ordreP.length === 3 && /BAR/i.test(ordreP[0]) && /TABAC/i.test(ordreP[1]) && /LIBRAIRIE/i.test(ordreP[2]), `B1 points de Mondial Relay du plus récent : ${ordreP.join(' → ')}`, ordreP);
+      const ka = (a) => (a === '' ? -Infinity : Number(a));
+      const datees = r.groupes.every((g) => g.points.every((p) => p.arrivees.every((a) => a !== '')));
+      const triesDedans = r.groupes.every((g) => g.points.every((p) => p.arrivees.every((a, i) => i === 0 || ka(p.arrivees[i - 1]) >= ka(a))));
+      const toutes = r.groupes.flatMap((g) => g.points.map((p) => ka(p.arrivees[0])));
+      const blocsTries = r.groupes.every((g) => g.points.every((p, i) => i === 0 || ka(g.points[i - 1].arrivees[0]) >= ka(p.arrivees[0])));
       const bar = mr && mr.points.find((p) => /BAR/i.test(p.nom));
-      dit(triesDedans && bar && bar.jours.length === 2 && k(bar.jours[0]) === 0, 'B1 dans un point, les colis par échéance (le dernier jour d\'abord)', r.groupes);
+      const arrBar = COLIS.filter((c) => /BAR/.test(c.lieu)).sort((x, y) => x.arrH - y.arrH).map((c) => c.code);
+      dit(datees && triesDedans && blocsTries && toutes.length === 5 && bar && JSON.stringify(bar.codes) === JSON.stringify(arrBar), `B1 dans un point, les colis du plus récent au plus vieux (BAR : ${bar ? bar.codes.join(' → ') : '?'})`, r.groupes);
       // B2 hauteur
       dit(r.bandes.every((x) => x.h >= 60 && x.h <= 80), 'B2 chaque bande entre 60 et 80 px', r.bandes.map((x) => [x.id, x.h]));
       // B3 code jamais coupé
