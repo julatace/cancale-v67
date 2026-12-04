@@ -5656,6 +5656,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   } else if (msg.kind === 'writereq' && msg.url) {
     storeWriteReq(domain,msg.method,msg.url,msg.body,msg.contexteFavori,sender?.frameId>0?null:sender?.tab?.id).then(()=>sendResponse({ok:true}),()=>sendResponse({ok:false}));
     return true;
+  } else if (msg.kind === 'dac7' && typeof msg.body === 'string') {
+    // 5.543 : la déclaration DAC7 que SA page a reçue (Paramètres de Vinted), rangée BORNÉE (`dac7Borne`).
+    if (!(sender && sender.frameId > 0)) rangerDac7(domain, msg.url, msg.body).catch(() => {});
   } else if (msg.kind === 'mesure' && Array.isArray(msg.ev)) {
     // 5.543 : « Mesurer les pages » (formes seulement), rebâti entrée par entrée (`entreeMesure`).
     recevoirMesure(msg.ev, sender).catch(() => {});
@@ -30403,6 +30406,67 @@ async function commandeMesure(msg) {
   if (await finMesureSiEchue().catch(() => false)) await ecrireLignesMesure(true).catch(() => null);
   const { s, d } = await lireMesBrut();
   return Object.assign({ ok: true }, vueMesure(s, d));
+}
+
+// ═══ 5.543 (4 déc.) — LA DÉCLARATION DAC7 QUE VINTED MONTRE DANS SES PARAMÈTRES, CAPTÉE EN PASSANT ════════════════════
+// Julien : « les montants dac7 pour vinted, qui sont transmis dans les paramètres ». Quand SA page reçoit (GET, 2xx,
+// JSON) une réponse d'un chemin qui parle de DAC7 / fiscalité (`RE_DAC7_CHEMIN`), elle la remet ici (aucune requête de
+// plus). La FORME de cette réponse n'a jamais été mesurée : rien n'est interprété ici. On range une CAPTURE BORNÉE :
+// la structure (clés), les NOMBRES et montants, les dates de période, les codes de devise et les booléens — JAMAIS un
+// texte (nom, adresse, n° fiscal, IBAN, e-mail, téléphone…), jamais une valeur sous une clé d'identité (identifiant,
+// n° fiscal, IBAN, naissance, code postal, téléphone, compte…). Ligne `harvest_{compte}_dac7`, une capture par chemin
+// (6 au plus). L'app la LIT (src/dac7Vinted.js, lecteur tolérant) ; le mode mesure donnera la vraie forme.
+const RE_DAC7_CHEMIN = /dac7|dac-7|\bdpi\b|tax|fiscal|impot/i;
+const DAC7_SENSIBLE = /(?:^|_)(?:id|uuid|tin|nif|ssn|nir|iban|bic|swift|siret|siren|vat|tva|phone|tel|mobile|zip|postal|postcode|post_code|birth|naissance|passport|account|card|address|street|city|email|name|first|last|login|username|token|secret|identification|identifier|registration)(?:_|$)|birth|iban|_number$|^number$/;
+const dac7Snake = (k) => String(k == null ? '' : k).replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/[-\s]+/g, '_').toLowerCase();
+function dac7Borne(v) {
+  let feuilles = 0;
+  const cle = (k) => (/^20\d{2}$/.test(String(k)) ? String(k) : mesCle(k));
+  const marche = (x, k, prof) => {
+    if (feuilles >= 300) return undefined;
+    const sk = dac7Snake(k), sensible = DAC7_SENSIBLE.test(sk);
+    if (Array.isArray(x)) return prof >= 6 ? '<liste>' : x.slice(0, 20).map((e) => marche(e, k, prof + 1));
+    if (x && typeof x === 'object') {
+      if (prof >= 6) return '<objet>';
+      const o = {}; for (const kk of Object.keys(x).slice(0, 60)) { const c = cle(kk); if (c === '{k}' || c in o) continue; o[c] = marche(x[kk], kk, prof + 1); }
+      return o;
+    }
+    feuilles++;
+    if (x === null) return null;
+    if (typeof x === 'boolean') return sensible ? '<boolean>' : x;
+    if (typeof x === 'number') return !sensible && Number.isFinite(x) && Math.abs(x) < 1e9 && Math.round(x * 100) === x * 100 ? x : '<number>';
+    if (typeof x === 'string') {
+      const t = x.trim();
+      if (sensible) return '<string>';
+      if (/^-?\d{1,9}(?:[.,]\d{1,2})?$/.test(t)) return t;
+      if (/^\d{4}(?:-\d{2}(?:-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:?\d{2})?)?)?)?$/.test(t) && /year|period|date|_at$|start|end|from|to$|du$|au$|annee/.test(sk)) return t;
+      if (/^[A-Z]{3}$/.test(t) && /curr|devise/.test(sk)) return t;
+      return '<string>';
+    }
+    return '<' + typeof x + '>';
+  };
+  try { return marche(v, '', 0); } catch (_) { return null; }
+}
+const DAC7_LOCAL = 'vrmDac7Captures';
+async function rangerDac7(domain, url, body) {
+  try {
+    let u; try { u = new URL(String(url || ''), 'https://' + String(domain || 'www.vinted.fr') + '/'); } catch (_) { return false; }
+    if (!VINTED_HOTE.test(u.hostname) || !RE_DAC7_CHEMIN.test(u.pathname)) return false;
+    let j; try { j = JSON.parse(String(body || '')); } catch (_) { noterDiag('dac7_illisible'); return false; }
+    const uid = await activeAccountId(domain || u.hostname);
+    if (!/^\d{1,20}$/.test(String(uid || ''))) { noterDiag('dac7_sans_compte'); return false; }
+    const chemin = mesChemin(u.pathname);
+    const capture = { at: new Date().toISOString(), chemin, params: mesParams(u.href), capture: dac7Borne(j) };
+    const tout = (await chrome.storage.local.get(DAC7_LOCAL))[DAC7_LOCAL] || {};
+    const mien = Object.assign({}, tout[uid] || {}); mien[chemin] = capture;
+    const garde = Object.fromEntries(Object.entries(mien).sort((a, b) => String(b[1].at).localeCompare(String(a[1].at))).slice(0, 6));
+    tout[uid] = garde;
+    await chrome.storage.local.set({ [DAC7_LOCAL]: tout });
+    const data = { type: 'dac7', v: 1, uid: String(uid), capturedAt: capture.at, version: CODE_VERSION, captures: garde };
+    const ok = await supabaseUpsert('app_data', [{ id: `harvest_${uid}_dac7`, data }], 'id');
+    noterDiag(ok === false ? 'dac7_ecriture_ratee' : 'dac7_capte');
+    return ok !== false;
+  } catch (_) { noterDiag('dac7_erreur'); return false; }
 }
 
 // ── 5. LA FILE « EN ATTENTE DE RÉSEAU » ──────────────────────────────────────

@@ -1814,6 +1814,17 @@ function nettoyerRelaisSuivi(r) {
     } catch (_) {}
   };
   try { window.addEventListener('pagehide', () => { if (mesTampon.size) mesVider(); }); } catch (_) {}
+  // 5.543 : la déclaration DAC7 que la page reçoit quand il ouvre Paramètres → DAC7 (GET, 2xx, JSON, chemin qui parle de
+  // DAC7 / fiscalité). Remise au fond, qui n'en garde qu'une capture BORNÉE (jamais un texte). Aucune requête de plus.
+  const RE_DAC7_PAGE = /dac7|dac-7|\bdpi\b|tax|fiscal|impot/i;
+  const noteDac7 = (method, url, status, ct, lireTexte) => {
+    try {
+      if (String(method || 'GET').toUpperCase() !== 'GET' || !(status >= 200 && status < 300) || !/json/i.test(String(ct || ''))) return;
+      let u; try { u = new URL(String(url || ''), location.href); } catch (_) { return; }
+      if (!hoteVinted(u.hostname) || !RE_DAC7_PAGE.test(u.pathname)) return;
+      Promise.resolve(lireTexte()).then((t) => { if (typeof t === 'string' && t.length < 400000) post({ kind: 'dac7', url: u.href, body: t }); }, () => {});
+    } catch (_) {}
+  };
   surCanal((d) => { try { if (d && d.__tag === 'CANCALE_VINTED_MESURE') mesRegler(d.fin); } catch (_) {} });
   const origFetch = window.fetch;
   if (origFetch) {
@@ -1849,6 +1860,7 @@ function nettoyerRelaisSuivi(r) {
             noteSuivi(method, url, res.status, () => res.clone().text());   // 5.214 : le suivi Vinted de ses achats
             noteFormeCommandes(method, url, res.status, () => res.clone().text());   // 5.485 : la nouvelle liste des commandes (forme)
             if (mesFin) noteMesure(method, url, res.status, (res.headers && res.headers.get) ? (res.headers.get('content-type') || '') : '', () => res.clone().text());   // 5.543 : « Mesurer les pages »
+            noteDac7(method, url, res.status, (res.headers && res.headers.get) ? (res.headers.get('content-type') || '') : '', () => res.clone().text());   // 5.543 : DAC7
             noteSeen(url, method, res.status);          // le STATUT, pas seulement le chemin
             const ct = (res.headers && res.headers.get) ? (res.headers.get('content-type') || '') : '';
             noteConvPage(method, url, res.status, ct, () => res.clone().text());   // 29 oct. : la route des messages
@@ -1904,6 +1916,7 @@ function nettoyerRelaisSuivi(r) {
             noteSuivi(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.214
             noteFormeCommandes(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.485
             if (mesFin) noteMesure(this.__cancaleMethod, url, this.status, this.getResponseHeader ? (this.getResponseHeader('content-type') || '') : '', () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.543
+            noteDac7(this.__cancaleMethod, url, this.status, this.getResponseHeader ? (this.getResponseHeader('content-type') || '') : '', () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.543 : DAC7
             noteSeen(url, this.__cancaleMethod, this.status);   // le STATUT aussi
             const ct = this.getResponseHeader ? (this.getResponseHeader('content-type') || '') : '';
             noteConvCore(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.440
