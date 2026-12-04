@@ -33,6 +33,9 @@ export const NOUVEAUTES = Object.freeze([
   // (4 déc., R7 correctifs-ebay-abo) Remise en vente automatique eBay : jamais une annonce déjà en ligne (tous comptes, toutes
   // pages, programmées), jamais après une vente apprise depuis, jamais une référence d'avant la remise à zéro des N°.
   { id: 'ebay-relance-sure', date: '2026-12-04', titre: 'eBay : remise en vente auto plus sûre', phrase: 'Jamais en double, jamais après une vente arrivée depuis.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot correctifs-registres-ext, ext. 5.530) docs/passation/2026-12-04-registres-ext.md : réactivation Leboncoin ratée
+  // gardée et réessayée, baisse par règle jamais avant son délai ni règle éteinte, 50 republications par jour (pas 25).
+  { id: 'registres-ext-5530', date: '2026-12-04', titre: 'Baisses et retraits automatiques plus sûrs', phrase: 'Jamais avant ton délai ; règle éteinte, rien ne part.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (4 déc., lot audit-premium v2) src/natif/premium-ecrans.css : Ventes, Achats, Argent, Messages et la fiche N° dans le style
   // approuvé pour Aujourd'hui — page noire la nuit, grandes cartes cerclées, rangées en pilules, gros chiffres. Rien d'autre ne change.
   { id: 'premium-ecrans', date: '2026-12-04', titre: 'Ventes, Achats, Argent : plus soignés', phrase: 'Grandes cartes, rangées en pilules, chiffres plus lisibles.', tab: 'ventes', pour: 'tous', mode: 'tous' },
