@@ -89,11 +89,12 @@ remettent la recette RANGÉE à `vrm-trouver.js` (`poserRecette`), éléments se
 
 ## La clé
 - La clé **publique** est dans `RECETTE_CLES_PUBLIQUES` (background.js, identifiant `k1`).
-- La clé **privée n'est PAS dans le dépôt** (public) ; `*.pem` est ignoré par git. Le 4 déc.
-  elle n'existe que dans le dossier de travail de la session F8 (éphémère). **Geste de Julien :
-  la récupérer et la ranger dans son gestionnaire de mots de passe** — sinon, au besoin, en
-  créer une nouvelle (ci-dessous) : la recette n° 1 servie reste valable, seule une recette
-  FUTURE exige une clé connue de l'extension.
+- La clé **privée** de `k1` n'est PAS dans le dépôt et n'existe plus (perdue avec la session F8,
+  décision du coordinateur le 4 déc. : elle ne se transmet jamais par message). `k1` reste dans
+  l'extension : elle vérifie la recette n° 1 déjà servie.
+- **Pour signer une vraie recette** : refaire une paire `k2` (ci-dessous), recopier la publique
+  dans `RECETTE_CLES_PUBLIQUES`, publier une nouvelle version d'extension ; la clé privée est
+  gardée HORS du dépôt (gestionnaire de mots de passe de Julien), jamais envoyée par message.
 - Perdue ou compromise : `node scripts/recettes-signer.cjs --nouvelle-cle /hors/du/depot/k2.pem`,
   recopier la publique sous un NOUVEL identifiant (`k2`), retirer `k1` si compromise, nouvelle
   version d'extension (une recette signée `k2` n'est lue que par une extension qui connaît `k2`).
