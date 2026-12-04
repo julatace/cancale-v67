@@ -41,7 +41,20 @@ async function main() {
         const date = await pg.evaluate(() => { const i = document.querySelector('[role="dialog"] input[type="date"]'); return i ? i.value : null; });
         const d = new Date(), jour = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         dit(vue, 'la date de vente est pré-remplie (le jour même, lisible par le champ date)', date === jour, JSON.stringify({ date, jour }));
+        // Le prix de vente « 12,50 » (virgule française) garde sa décimale, et la facture créée dit 12,50 €.
+        const prix = await pg.$('[role="dialog"] [data-facture-prix], [role="dialog"] input[placeholder="38.00"], [role="dialog"] input[placeholder="38,00"]');
+        if (prix) { await prix.fill('').catch(() => {}); await prix.click(); await pg.keyboard.type('12,50', { delay: 20 }); }
+        const vp = prix ? await prix.inputValue().catch(() => null) : null;
+        dit(vue, 'taper « 12,50 » dans le prix de vente ⇒ la virgule reste', vp === '12,50', JSON.stringify(vp));
         await pg.screenshot({ path: path.join(SORTIE, `facture-${vue}.png`) }).catch(() => {});
+        const champs = await pg.$$('[role="dialog"] input');
+        if (champs[1]) { await champs[1].fill('Baskets de test'); }
+        await champ.fill('1280');
+        const creer = await pg.$('[role="dialog"] button:has-text("Créer la facture")');
+        if (creer) { await creer.click(); await pg.waitForTimeout(1500); }
+        const ouverte = await pg.$('[role="dialog"] button:has-text("Créer la facture")');
+        const montre = await pg.evaluate(() => /12,50\s*€/.test(document.body.innerText) && !/1\s?250,00\s*€/.test(document.body.innerText));
+        dit(vue, 'la facture est créée à 12,50 € (jamais 1 250 €)', !ouverte && montre, JSON.stringify({ ouverte: !!ouverte, montre }));
         const err = J.erreurs.filter((x) => !/Service Worker registration blocked/.test(x));
         dit(vue, 'aucune erreur de page', err.length === 0, err.join(' ¦ '));
       } finally { await ctx.close().catch(() => {}); }

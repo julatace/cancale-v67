@@ -1329,9 +1329,10 @@ function InvoiceForm({onClose,onSave,nextNumber,catalog}) {
   const submit=()=>{
     setErr('');
     if(!data.productId.trim()){setErr(tr('compta.numeroArticleObligatoire'));return;}
-    if(!data.sellPrice||+data.sellPrice<=0){setErr(tr('compta.prixVenteInvalide'));return;}
+    const prixLu=/^\d+(?:[.,]\d{1,2})?$/.test(String(data.sellPrice||'').trim())?Number(String(data.sellPrice).trim().replace(',','.')):NaN;
+    if(!(prixLu>0)){setErr(tr('compta.prixVenteInvalide'));return;}
     if(!data.itemName.trim()){setErr(tr('compta.designationObligatoire'));return;}
-    onSave(data);
+    onSave({...data,sellPrice:prixLu.toFixed(2)});
   };
   
   return (
@@ -1360,7 +1361,9 @@ function InvoiceForm({onClose,onSave,nextNumber,catalog}) {
           </Field>
           <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
             <Field label={tr('compta.prixVente')}>
-              <Input type="number" step="0.01" value={data.sellPrice} onChange={e=>setData(d=>({...d,sellPrice:e.target.value}))} placeholder="38.00"/>
+              {/* (4 déc., audit-site-3) Un montant français s'écrit « 12,50 » : champ texte décimal (le `type="number"` avalait la
+                  virgule ⇒ 1250 €). Ramené au point à l'enregistrement. Banc facture-numero. */}
+              <Input type="text" inputMode="decimal" autoComplete="off" data-facture-prix="" value={data.sellPrice} onChange={e=>setData(d=>({...d,sellPrice:e.target.value.replace(/[^0-9.,]/g,'')}))} placeholder="38,00"/>
             </Field>
             <Field label={tr('compta.dateVente')}>
               <Input type="date" value={data.saleDate} onChange={e=>setData(d=>({...d,saleDate:e.target.value}))}/>

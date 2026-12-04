@@ -30,8 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
-  // (4 déc., audit-site-3) Argent → Factures → Nouvelle facture : le N° accepte « B125 », la date du jour est pré-remplie (banc facture-numero).
-  { id: 'facture-numero', date: '2026-12-04', titre: 'Nouvelle facture : N° et date justes', phrase: 'Le N° accepte les lettres, la date du jour est remplie.', tab: 'argent', pour: 'pro', mode: 'tous' },
+  // (4 déc., audit-site-3) Argent → Factures → Nouvelle facture : le N° accepte « B125 », « 12,50 » ne devient plus 1 250 €, la date du
+  // jour est pré-remplie (banc facture-numero).
+  { id: 'facture-numero', date: '2026-12-04', titre: 'Nouvelle facture : N°, prix, date justes', phrase: 'N° à lettres, prix avec virgule, date du jour remplie.', tab: 'argent', pour: 'pro', mode: 'tous' },
   // (4 déc., audit-site-3) Julien : « Prix accepté · Paiement pas encore confirmé » sur une vente livrée. L'en-tête d'une
   // conversation dit l'état le plus frais de la VENTE (src/suiviMessagerieVinted.js ; banc messages-etat-frais).
   { id: 'messages-etat-frais', date: '2026-12-04', titre: 'Messages : l’état de la vente à jour', phrase: 'Plus de « prix accepté » sur une paire déjà livrée.', tab: 'messages', pour: 'tous', mode: 'tous' },
