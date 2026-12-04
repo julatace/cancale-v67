@@ -1,3 +1,5 @@
+// (4 déc.) Le design que voit Julien (VRM natif) : sans lui la garde réseau sert le DOM d'avant le 17 nov., où les six mois n'existent pas (rouge sur main aussi).
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 // ════════════════════════════════════════════════════════════════════════════
 //  BANC « ARGENT → MOIS DIT LES VENTES À DATER » (22 nov., chasse aux bugs P1-4)
 //    node scripts/bancs/argent-mois-adater.cjs            (BANC_DIST=<dist> pour juger un autre build)
