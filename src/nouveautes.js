@@ -31,6 +31,8 @@ export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
   // (4 déc., lot ebay-complet F2) src/ebay/PhotosAnnonce.jsx : les photos d'une annonce eBay en ligne, changées depuis sa fiche.
+  // (4 déc., F2) src/natif/ecrans/Annonces.jsx `ecransMenu` : l'écran eBay d'un compte relié, même sans annonce eBay lue.
+  { id: 'ebay-ecran-toujours', date: '2026-12-04', titre: 'eBay relié : son écran toujours joignable', phrase: 'Annonces › ⋯ › Avancé › Tout l’écran eBay, même sans annonce.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   { id: 'ebay-photos-annonce', date: '2026-12-04', titre: 'eBay : changer les photos d’une annonce', phrase: 'Retirer, mettre en premier, ajouter — relu chez eBay.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (4 déc., lot audit-premium v2) src/natif/premium-ecrans.css : Ventes, Achats, Argent, Messages et la fiche N° dans le style
   // approuvé pour Aujourd'hui — page noire la nuit, grandes cartes cerclées, rangées en pilules, gros chiffres. Rien d'autre ne change.
