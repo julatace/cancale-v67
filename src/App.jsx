@@ -20851,9 +20851,12 @@ function lienInstallerIci(sansSouris) {
 // 10 s (page visible) et au retour sur l'onglet : la réussite se CONSTATE, rien à cocher.
 // La position (`vrm_parcours`) et « Plus tard » (`vrm_parcours_plus_tard`) sont dans
 // SYNC_KEYS : on reprend là où on s'est arrêté, sur n'importe quel appareil.
+// (4 déc., audit-vitesse) Sans `cache: 'no-store'` : la carte de Ma journée et l'écran plein (deux montages de
+// `useParcoursArrivee`) lisaient les mêmes compteurs à 0,3 s d'écart, deux fois. La lecture partagée (2 s, vidée par
+// toute écriture et par chaque signal de l'extension `vrm:ext`) les réunit ; la relecture toutes les 10 s reste neuve.
 async function lireLignesParcours(q) {
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?${q}`, { headers: sbAuth(), cache: 'no-store' });
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?${q}`, { headers: sbAuth() });
     if (!r.ok) return null;
     const j = await r.json();
     return Array.isArray(j) ? j : null;
