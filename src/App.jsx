@@ -18694,7 +18694,7 @@ function BoutonNouveauHaut() {
   return (
     <button type="button" className="n-tete-nouveau" aria-label={lib} title={lib} aria-expanded={ouvert ? 'true' : 'false'} onClick={basculerNouveau}
       data-nav-plus="" data-nv-ouvrir="" data-n-tete-nouveau="" data-n-plus-ouvert={ouvert ? '' : undefined}>
-      <Icon name="plus" size={16}/>
+      <span className="n-bouton-icone" aria-hidden="true"><Icon name="plus" size={16}/></span>
     </button>
   );
 }

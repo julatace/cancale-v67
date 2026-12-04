@@ -72,8 +72,13 @@ function lire() {
             const f = (e) => (e ? getComputedStyle(e).backgroundColor : '');
             const page = f(document.querySelector('.vrm-main'));
             const cols = ['.vrm-inbox-column', '.vrm-chat-column'].map((q) => f(document.querySelector(q)));
-            const cur = document.querySelector('.vg-fil.is-current'); const sh = cur ? getComputedStyle(cur).boxShadow : '';
-            const anneau = /inset/.test(sh) && /(1\.5|2)px/.test(sh) && !/rgba?\(0, 0, 0/.test(sh.split(')')[0]);
+            const cur = document.querySelector('.vg-fil.is-current'); const cc = cur ? getComputedStyle(cur) : null;
+            const sh = cc ? `${cc.borderTopWidth} ${cc.borderTopStyle} ${cc.borderTopColor}` : '';
+            const coul = cc ? (cc.borderTopColor.match(/\d+/g) || []).map(Number) : [];
+            // (Chrome arrondit 1,5 px à 1 px en densité 1 : on juge la COULEUR — claire pour l'ouverte, sombre pour les autres)
+            const autre = document.querySelector('.vg-fil:not(.is-current)'); const ca = autre ? (getComputedStyle(autre).borderTopColor.match(/\d+/g) || []).map(Number) : [];
+            const anneau = !!cc && parseFloat(cc.borderTopWidth) >= 1 && cc.borderTopStyle === 'solid' && coul.length >= 3 && Math.min(coul[0], coul[1], coul[2]) > 200
+              && !(ca.length >= 3 && Math.min(ca[0], ca[1], ca[2]) > 200);
             return { page, cols, anneau, sh: sh.slice(0, 80) };
           });
           dit(r.cols.every((c) => c && c !== r.page && !/rgba\(0, 0, 0, 0\)/.test(c)), 'M1 messages : liste et conversation = deux cartes détachées du fond', r);

@@ -90,6 +90,31 @@ function sonde() {
         dit(s.thVides === 0, 'P7 chaque colonne a un titre', s.thVides);
         dit(!s.partiel, 'P8 la ligne de résumé se lit (pas de « N : état » partiel)', s.resume);
       }
+      if (W < 600 && ecran === 'journee') {
+        // P9 la barre du bas : 5 onglets de même largeur, AUCUN « + » dedans ; P10 le « + » en haut, à côté du Scan : 32 px visibles,
+        // contour, zone de toucher 44 (le point 6 px hors du dessin touche encore le bouton) ; P11 un seul « + » dans l'écran.
+        const b = await o.pg.evaluate(() => {
+          const ong = [...document.querySelectorAll('.n-onglets .n-onglet')].map((e) => Math.round(e.getBoundingClientRect().width));
+          const plusBas = !!document.querySelector('.n-onglets .n-onglet-plus, .n-onglets [data-nav-plus]');
+          const p = document.querySelector('.n-barre-droite [data-n-tete-nouveau]'), sc = document.querySelector('.n-barre-droite [data-n-tete-scanner]');
+          const pv = p && p.querySelector('.n-bouton-icone'), sv = sc && sc.querySelector('.n-bouton-icone');   // le carré VISIBLE
+          const r = pv && pv.getBoundingClientRect(), rs = sv && sv.getBoundingClientRect(), rz = p && p.getBoundingClientRect();
+          const touche = (e, x, y) => { const t = document.elementFromPoint(x, y); return !!t && (t === e || e.contains(t)); };
+          const cs = pv ? getComputedStyle(pv) : null; const csb = p ? getComputedStyle(p) : null;
+          return { ong, plusBas, w: r ? Math.round(r.width) : 0, h: r ? Math.round(r.height) : 0, ws: rs ? Math.round(rs.width) : 0,
+            bord: cs ? parseFloat(cs.borderTopWidth) : 0, fond: cs ? cs.backgroundColor : '', ombre: (cs ? cs.boxShadow : '') + '|' + (csb ? csb.boxShadow : ''),
+            zone: rz ? Math.round(rz.width) >= 44 && Math.round(rz.height) >= 44 && touche(p, r.left + r.width / 2, r.bottom + 5) && touche(p, r.left + r.width / 2, r.top - 5) : false,
+            voisin: r && rs ? rs.right <= r.left : false, nPlus: document.querySelectorAll('[data-nav-plus]').length };
+        });
+        dit(b.ong.length === 5 && Math.max(...b.ong) - Math.min(...b.ong) <= 1 && !b.plusBas, 'P9 barre du bas : 5 onglets égaux, sans « + »', b);
+        dit(b.w === 32 && b.h === 32 && b.ws === 32 && b.bord >= 1 && /rgba\(0, 0, 0, 0\)|transparent/.test(b.fond) && b.ombre === 'none|none' && b.zone && b.voisin, 'P10 « + » 32 px en contour, à côté du Scan (32), toucher 44', b);
+        dit(b.nPlus === 1, 'P11 un seul « + » à l’écran', b.nPlus);
+        // P12 au défilement, le titre compact ne passe pas sous le Scan (ni sous le « + »)
+        const t = await o.pg.evaluate(async () => { const m = document.querySelector('.vrm-main'); if (m) m.scrollTop = 600; window.scrollTo(0, 600); await new Promise((ok) => setTimeout(ok, 700));
+          const c = document.querySelector('.n-barre-centre'), sc = document.querySelector('[data-n-tete-scanner]'); if (!c || !sc) return null;
+          const a = c.getBoundingClientRect(), z = sc.getBoundingClientRect(); return { titreFin: Math.round(a.right), scanDebut: Math.round(z.left), visible: getComputedStyle(c).opacity }; });
+        dit(!!t && t.titreFin <= t.scanDebut + 1, 'P12 titre compact à côté du Scan, jamais dessous', t);
+      }
       if (W < 600) dit(s.nPetites === 0, `P3 cibles ≥ 44 px au doigt`, s.petites);
       if (o.erreurs.length) dit(false, 'aucune erreur de page', o.erreurs);
     } catch (e) { dit(false, `${piste} · ${vue} rendu`, String(e && e.message || e)); }
