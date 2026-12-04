@@ -214,6 +214,8 @@ async function mode(b, vp, sombre) {
         return { t: c.textContent.trim(), affiche: g ? g.getAttribute('data-arg-grand-v') : aff ? aff.getAttribute('data-v2-argent-recu') : '' }; });
       check(!!b && !!b.affiche && !/€/.test(b.t), `${nom} — U la barre du mois en cours ne redit pas l'affiche (« ${b && b.t} »)`, b);
       const o = await orangesRendus(pg); check(o.length === 0, `${nom} — O Argent → Mois : aucun orange rendu`, o);
+      // L'onglet choisi est gardé pour la session : « D réponse » revient sur Argent et y retrouve « Gagné » (ses dépenses).
+      if (qs[0]) await toucherQuestion(pg, 'gagne');
     });
 
     // ── Argent → Déclarer : un seul « J'ai déclaré » ; montant et cotisations de la période ouverte, une fois.

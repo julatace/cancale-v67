@@ -157,7 +157,8 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
   const meta = (l) => [l.date, l.plateforme, l.achat != null ? tr('v2.ar.achete', { p: montant(l.achat) }) : ''].filter(Boolean).join(' · ');
   // L'anneau de l'objectif va sur la question de SA mesure (ca/ventes ⇒ vendu, benefice ⇒ gagné, recu ⇒ déclaré).
   const qObjectif = !objectif || objectif.etat === 'aucun' ? null : objectif.type === 'benefice' ? 'gagne' : objectif.type === 'recu' ? 'declare' : 'vendu';
-  const anneau = (pour) => (qObjectif === pour ? <AnneauObjectif o={objectif} montant={montant} nombre={nombre}/> : null);
+  // Jamais un anneau à côté d'un chiffre pas su (la règle d'hier : pas de reçu lu, pas d'anneau) : `su` = le grand chiffre est lu.
+  const anneau = (pour, su) => (qObjectif === pour && su ? <AnneauObjectif o={objectif} montant={montant} nombre={nombre}/> : null);
   const comptesRangee = comptes ? <Ligne libelle={tr('arn.comptes')} valeur={comptes.texte} onClick={comptes.onClick} attrs={{ 'data-v2-argent-comptes': comptes.dedans == null ? '' : String(comptes.dedans), 'data-arg-comptes-ligne': '' }}/> : null;
   const tete = (id) => (
     <div className="n-arg-recu-haut">
@@ -174,7 +175,7 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
           {tete('vendu')}
           <div className="n-arg-recu-ligne">
             <Grand valeur={vv} partiel={!!(vendu && vendu.partiel)} montant={montant} raison={vendu ? vendu.note : ''}/>
-            {anneau('vendu')}
+            {anneau('vendu', vv != null)}
           </div>
           <p className="n-arg-recu-note" data-arg-grand-note="">{vv == null ? (vendu && vendu.note) || tr('v2.ar.pasSu') : tr('arq.venduEn', { mois: moisLong }) + (vendu && vendu.note && !vendu.partiel ? ' · ' + vendu.note : '')}</p>
         </div>
@@ -196,7 +197,7 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
         <div className="n-arg-recu-ligne">
           {B ? <Grand valeur={bV} partiel={!!B.auMoins} montant={montant} raison={B.sous || ''} onClick={B.onClick} nomTouche={B.pasSu ? '' : `${B.l} : ${B.v}`}
 /> : <Grand valeur={null} montant={montant}/>}
-          {anneau('gagne')}
+          {anneau('gagne', bV != null)}
         </div>
         {/* Le NOM du chiffre (bénéfice, bénéfice des ventes connues, brut) et ce qui manque : une ligne, de la MÊME source. */}
         <p className="n-arg-recu-note" data-arg-grand-note="">{B ? [B.l, B.pasSu ? '' : sousBenef].filter(Boolean).join(' · ') : tr('v2.ar.pasSu')}</p>
@@ -238,7 +239,7 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
           <div className="n-arg-recu-ligne">
             <Grand valeur={D ? D.valeur : null} partiel={!!(D && D.partiel)} texte={D && D.valeur == null ? D.texte : null} montant={montant} raison={D ? D.note : ''}
               attrs={{ 'data-arg-prochaine': D && D.valeur != null ? cents(D.valeur) : '', 'data-arg-prochaine-raison': D && D.valeur == null ? (D.raison || '') : undefined, 'data-arg-prochaine-mois': moisD.join(',') || undefined }}/>
-            {anneau('declare')}
+            {anneau('declare', !!(D && D.valeur != null))}
           </div>
           {/* La période et la date limite (la note de la MÊME règle) ; pas su ⇒ la raison. */}
           <p className="n-arg-recu-note" data-arg-grand-note="">{D ? [D.periode ? majuscule(D.periode) : '', D.note].filter(Boolean).join(' · ') || tr('v2.ar.pasSu') : tr('v2.ar.pasSu')}</p>
