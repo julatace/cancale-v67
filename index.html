@@ -134,7 +134,9 @@
     /* (4 déc., style-pistes) `vrm-piste` devant TOUTES : les trois pistes visuelles à regarder sur captures (src/natif/pistes/),
        chaque règle `!important` et sous `[data-piste]`, posé SEULEMENT par le drapeau de banc `vrm_piste_banc` — en
        production la couche est vide (ses feuilles ne sont même pas chargées). */
-    @layer vrm-piste, vrm-vintex, n-anciens, vrm-v2, vrm-a11y, vrm-verre, vrm-finition, sj-studio, vrm-studio, vrm-premium;
+    /* (4 déc., soir — disposition) `vrm-net` devant TOUTES : les corrections de disposition et de boutons validées par Julien
+       (src/natif/finitions.css, bas du fichier), chaque règle `!important` : elles passent devant les surenchères d'hier. */
+    @layer vrm-net, vrm-piste, vrm-vintex, n-anciens, vrm-v2, vrm-a11y, vrm-verre, vrm-finition, sj-studio, vrm-studio, vrm-premium;
     body{margin:0;padding:0;background:#FFFFFF;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Inter',system-ui,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;}
     /* Le fond n'est plus uniforme : un dégradé très léger vers le haut donne de
        la matière derrière les cartes blanches. À peine perceptible isolément,
