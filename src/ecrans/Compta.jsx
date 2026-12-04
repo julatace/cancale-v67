@@ -4856,8 +4856,11 @@ const portesCloture = ({ onNav }) => ({
   inventaire: () => { DEMANDE_INVENTAIRE_ANNUEL.at = Date.now(); if (onNav) onNav('garage'); },
   ca: () => ouvrirRepliCompta('compta-ca'),
   urssaf: () => viserCompta('#compta-urssaf', false),
-  revenus: () => viserCompta('[data-micro-repli]'),
-  seuils: () => viserCompta('[data-micro-repli]'),
+  // (4 déc., audit-site-3) La carte micro-entreprise n'existe que pour un micro-entrepreneur : sans elle, ces deux
+  // « Voir » ne faisaient RIEN (robot chaque-bouton, banc cloture-portes). Statut pas choisi ⇒ la question du statut ;
+  // un autre statut ⇒ « Impôt » mène à SA carte de statut, « Seuils » à DAC7 (la seule chose qui le concerne).
+  revenus: () => viserCompta(document.querySelector('[data-micro-repli]') ? '[data-micro-repli]' : '[data-argent-vue="declarer"] [data-statut-carte]'),
+  seuils: () => { if (document.querySelector('[data-micro-repli]')) viserCompta('[data-micro-repli]'); else ouvrirRepliCompta('compta-dac7'); },
   export: (annee) => { DEMANDE_COMMANDE.export = Date.now(); DEMANDE_COMMANDE.exportPeriode = String(annee); try { window.dispatchEvent(new Event('vrm:export-comptable')); } catch (_) {} },
 });
 const CLES_PUB_ARGENT = ['vinted_urssaf_mois'];
