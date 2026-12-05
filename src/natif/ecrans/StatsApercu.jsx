@@ -89,7 +89,8 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
         const B = apercu && apercu.benef;
         const ptsB = B && vus.length ? vus.map((m) => { const g = B.find((x) => x.cle === m.cle) || {}; return { cle: m.cle, de: m.de, courant: m.courant, v: g.net != null && g.nNet > 0 ? g.net : null, n: g.n, nNet: g.nNet, plafond: !!g.plafond }; }) : null;
         const aCompleter = ptsB ? ptsB.some((x) => x.n > 0 && x.nNet < x.n) : false;
-        const etiqB = (p) => (p.plafond ? tr('vb.auPlusMot') + ' ' : '') + (vus.length > 6 ? montantK(p.v) : (p.v < 0 ? '−' : '') + montantCourt(Math.abs(p.v)));
+        // Le bénéfice au centime sous 1 000 € (un « au plus 55 € » pour 54,50 € serait faux) ; au-delà, l'entier ou « k€ ».
+        const etiqB = (p) => (p.plafond ? tr('vb.auPlusMot') + ' ' : '') + (Math.abs(p.v) < 1000 ? (p.v < 0 ? '−' : '') + montant(Math.abs(p.v)) : vus.length > 6 ? montantK(p.v) : (p.v < 0 ? '−' : '') + montantCourt(Math.abs(p.v)));
         const bulleB = (p) => [majuscule(moisAnnee(p.de)), p.v == null ? '—' : etiqB(p), p.n > 0 ? tr('sg.benef.couv', { k: p.nNet, n: p.n }) : tr('vb.aucune')].join(' · ');
         return (<>
           <Colonne pleine={!(ptsB && large)}>
