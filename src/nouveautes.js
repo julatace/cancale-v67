@@ -32,7 +32,7 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (5 déc., Julien : « Messages […] mal agencé […] vraiment pas ouf ») À l'ordinateur, Messages devient une messagerie : la
   // liste pleine hauteur à gauche sans carte autour, rangées à filets, la conversation à droite. Banc messages-messagerie.
-  { id: 'messages-messagerie', date: '2026-12-05', titre: 'Messages, rangés comme une messagerie', phrase: 'La liste à gauche, la conversation à droite.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  { id: 'messages-messagerie', date: '2026-12-05', titre: 'Messages, rangés comme une messagerie', phrase: 'Répondre et faire une offre en bas, comme une messagerie.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (5 déc., audit-site-3) L'espace démo du propriétaire (Réglages → Aide → Propriétaire) : rejouer animations et pop-ups, données fictives.
   { id: 'espace-demo', date: '2026-12-05', titre: 'Espace démo : rejouer les animations', phrase: 'Chaque pop-up et animation, avec des données fictives.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
   // (5 déc., audit-site-3) La carte des chiffres n'attend que les cases qu'elle montre (réglage du vendeur compris) ; banc attente-levee.

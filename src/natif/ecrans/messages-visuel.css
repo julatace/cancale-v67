@@ -152,16 +152,16 @@
   }
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-foot .vrm-mp-compose-ro-l > .vrm-mp-compose-ro-vide { display: none !important; }
   /* La liste : la photo de l'ARTICLE en tuile de 40 px, la diode « non lu » à gauche. */
-  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil { padding-left: 20px !important; min-height: 68px !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-msg-list.vg-ms-liste > .vg-fil { padding-left: 24px !important; min-height: 68px !important; }
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil .vg-fil-tuile { width: 40px !important; height: 40px !important; flex: none !important; position: relative !important; }
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil .vg-fil-tuile :is(.vrm-av, img) { width: 40px !important; height: 40px !important; }
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil .vg-fil-tuile[data-fil-tuile="paire"] img { border-radius: 10px !important; }
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil .vg-fil-tuile:has(> .vg-fil-paire-coin) > :not(.vg-fil-paire-coin) { display: none !important; }
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil .vg-fil-tuile > .vg-fil-paire-coin { position: static !important; inset: auto !important; width: 40px !important; height: 40px !important; border: 0 !important; box-shadow: none !important; transform: none !important; }
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil .vg-fil-tuile > .vg-fil-paire-coin img { width: 40px !important; height: 40px !important; border-radius: 10px !important; }
-  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-msg-list.vg-ms-liste > .vg-fil + .vg-fil::before { left: 72px !important; inset: 0 0 auto 72px !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-msg-list.vg-ms-liste > .vg-fil + .vg-fil::before { left: 76px !important; inset: 0 0 auto 76px !important; }
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil :is(.vg-fil-mid, .vg-fil-1, .vg-fil-quand) { position: static !important; }
-  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil .vg-fil-nl { position: absolute !important; left: 7px !important; top: 50% !important; margin: -4px 0 0 !important; width: 8px !important; height: 8px !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil .vg-fil-nl { position: absolute !important; left: 9px !important; top: 50% !important; margin: -4px 0 0 !important; width: 8px !important; height: 8px !important; }
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-history::before { display: none !important; }
 }
 }

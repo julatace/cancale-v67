@@ -9,6 +9,16 @@
 //   M4 chaque rangée a une ligne d'aperçu non vide (dernier message, offre, article, ou « pas encore lu ») ;
 //   M5 la messagerie tient dans l'écran (son bas ≤ la hauteur de la fenêtre).
 //  Au téléphone (390), rien de cela ne change (rangées en cartes) : vérifié à part (M6).
+//  v2 (5 déc., « presque la même image… pas assez ») — une conversation ouverte, aux mêmes largeurs :
+//   V1 deux volets ⇒ AUCUNE flèche retour visible dans l'en-tête de la conversation (au téléphone, elle reste : V8) ;
+//   V2 le pied porte le champ de réponse ; éteint (porte fermée), sa raison se LIT sur UNE ligne dans le champ (entière à
+//      1512 ; plus étroit, coupée seulement si la phrase entière est au survol) ;
+//   V3 « Proposer une offre » est une touche COMPACTE de la barre du bas (≤ 45 % de sa largeur, ≤ 48 px de haut),
+//      plus une barre pleine largeur dans le fil ;
+//   V4 les bulles des deux côtés : l'autre à gauche sur un fond à elle (pas celui du volet), moi à droite ; l'heure dedans ;
+//   V5 la liste : la tuile fait 40 px, la diode « non lu » est à GAUCHE de la tuile ;
+//   V6 l'état de l'extension est UNE pastille dans la barre du haut, plus une ligne en tête de la liste ;
+//   V7 le carton de l'article (photo 48 px) s'ouvre d'un toucher sur SA fiche (« Tout sur le N° »).
 //  Rapporte, ne meurt pas ; code de sortie 1 au premier rouge.   node scripts/bancs/messages-messagerie.cjs  (BANC_DIST=…)
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -53,6 +63,53 @@ const dit = (ok, m, d = '') => { if (!ok) ko++; console.log(`${ok ? '✅' : '❌
         dit(r.chatR === 0 && (r.chatOmbre === 'none' || !r.chatOmbre), `M3 ${T} · la conversation partage la surface (aucune seconde carte)`, JSON.stringify({ r: r.chatR, ombre: r.chatOmbre }));
         dit(r.R.length > 0 && r.R.every((x) => x.ap > 0), `M4 ${T} · chaque rangée a sa ligne d'aperçu`, JSON.stringify(r.R.map((x) => x.ap)));
         dit(r.bas <= r.H, `M5 ${T} · la messagerie tient dans l'écran`, `${r.bas} / ${r.H}`);
+      }
+      // ── v2 : une conversation ouverte ──
+      await o.pg.click('[data-fils-tous] [data-fil]').catch(() => {});
+      await o.pg.waitForSelector('.vrm-chat-panel .vrm-chat-history .vrm-bulle', { timeout: 15000 }).catch(() => {});
+      await o.pg.waitForTimeout(1500);
+      const v = await o.pg.evaluate(() => {
+        const vis = (e) => !!(e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().width > 4);
+        const box = (e) => { const b = e.getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) }; };
+        const panel = document.querySelector('.vrm-chat-panel');
+        const back = [...document.querySelectorAll('.vrm-chat-panel .vrm-chat-back')].filter(vis).length;
+        const foot = panel && panel.querySelector('.vrm-chat-foot');
+        const comp = foot && foot.querySelector('[data-agir-composer]');
+        const ro = comp && comp.getAttribute('data-agir') === 'lecture';
+        const raison = comp && comp.querySelector('[data-mp-compose-ro="raison"]');
+        const rb = raison && vis(raison) ? { ...box(raison), entiere: raison.scrollWidth <= raison.clientWidth + 1, titre: (raison.getAttribute('title') || '') === raison.textContent } : null;
+        const champ = comp && comp.querySelector('textarea');
+        const offreFoot = foot && foot.querySelector('[data-faire-offre-fil]');
+        const offreFil = panel && panel.querySelector('.vrm-chat-history [data-faire-offre-fil]');
+        const ob = offreFoot && vis(offreFoot) ? box(offreFoot) : null;
+        const fb = foot ? box(foot) : null;
+        const hist = panel && panel.querySelector('.vrm-chat-history'); const hb = hist ? box(hist) : null; const mil = hb ? hb.l + hb.w / 2 : 0;
+        let fondPanel = ''; for (let e = hist; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (!/rgba\(0, 0, 0, 0\)|transparent/.test(c)) { fondPanel = c; break; } }
+        const bulles = [...document.querySelectorAll('.vrm-chat-history .vrm-bulle')].filter(vis).map((b) => { const x = box(b); const h = b.querySelector('.vrm-bulle-h'); const hb2 = h ? box(h) : null; return { qui: b.getAttribute('data-bulle'), l: x.l, r: x.r, fond: getComputedStyle(b).backgroundColor, heureDedans: !!(hb2 && hb2.l >= x.l && hb2.r <= x.r && hb2.t >= x.t && hb2.t + hb2.h <= x.t + x.h) }; });
+        const rang = [...document.querySelectorAll('[data-fils-tous] .vg-ms-liste > .vg-fil')].find((b) => b.querySelector('.vg-fil-nl'));
+        const tuile = rang && rang.querySelector('.vg-fil-tuile'); const nl = rang && rang.querySelector('.vg-fil-nl');
+        const tb = tuile ? box(tuile) : null; const nb = nl ? box(nl) : null;
+        const statuts = [...document.querySelectorAll('.n-msg-statut')].filter(vis);
+        const paire = panel && panel.querySelector('.vrm-chat-paire'); const ph = paire && paire.querySelector('.vrm-chat-paire-ph');
+        return { back, comp: !!(comp && vis(comp)), ro, rb, champ: !!(champ && vis(champ)), offreFoot: !!ob, ob, fb, offreFil: !!(offreFil && vis(offreFil)), mil, fondPanel, bulles,
+          tb, nb, statuts: statuts.length, statutDansListe: statuts.filter((s) => s.closest('.vrm-inbox-column')).length, statutBarre: statuts.filter((s) => s.closest('.vrm-barre-haut')).length,
+          paire: !!paire, ph: ph ? box(ph) : null, ouvrir: !!(paire && paire.querySelector('[data-fil-paire-ouvrir]')) };
+      });
+      if (W < 600) {
+        dit(v.back === 1, `V8 ${T} · au téléphone, la flèche retour reste`, String(v.back));
+        dit(v.offreFil && !v.offreFoot, `V8 ${T} · au téléphone, « Proposer une offre » reste dans le fil (inchangé)`, JSON.stringify({ fil: v.offreFil, pied: v.offreFoot }));
+      } else {
+        dit(v.back === 0, `V1 ${T} · deux volets : aucune flèche retour`, String(v.back));
+        dit(v.comp && (v.ro ? !!(v.rb && v.rb.h <= 24 && v.rb.w >= 100 && (W >= 1500 ? v.rb.entiere : (v.rb.entiere || v.rb.titre))) : v.champ), `V2 ${T} · le champ de réponse est en bas${v.ro ? ', éteint, sa raison lisible sur une ligne' : ''}`, JSON.stringify({ comp: v.comp, ro: v.ro, rb: v.rb }));
+        dit(v.offreFoot && !v.offreFil && v.ob && v.fb && v.ob.w <= v.fb.w * 0.45 && v.ob.h <= 48, `V3 ${T} · « Proposer une offre » : une touche compacte de la barre du bas`, JSON.stringify({ pied: v.offreFoot, fil: v.offreFil, ob: v.ob, fb: v.fb && v.fb.w }));
+        const autres = v.bulles.filter((b) => b.qui === 'acheteur'), moi = v.bulles.filter((b) => b.qui === 'moi');
+        dit(autres.length && moi.length && autres.every((b) => b.r <= v.mil + 40 && !/rgba\(0, 0, 0, 0\)|transparent/.test(b.fond) && b.fond !== v.fondPanel) && moi.every((b) => b.l >= v.mil - 40) && v.bulles.every((b) => b.heureDedans),
+          `V4 ${T} · bulles des deux côtés (l'autre à gauche sur son fond, moi à droite), l'heure dedans`, JSON.stringify({ mil: v.mil, fondPanel: v.fondPanel, bulles: v.bulles }));
+        dit(!!(v.tb && v.nb && Math.abs(v.tb.w - 40) <= 1 && Math.abs(v.tb.h - 40) <= 1 && v.nb.r <= v.tb.l), `V5 ${T} · tuile de 40 px, diode « non lu » à gauche`, JSON.stringify({ tuile: v.tb, diode: v.nb }));
+        dit(v.statuts === 1 && v.statutDansListe === 0 && v.statutBarre === 1, `V6 ${T} · l'état de l'extension : une pastille dans la barre du haut`, JSON.stringify({ n: v.statuts, liste: v.statutDansListe, barre: v.statutBarre }));
+        let fiche = false;
+        if (v.ouvrir) { await o.pg.click('[data-fil-paire-ouvrir]').catch(() => {}); fiche = await o.pg.waitForSelector('[data-recherche-ouverte="1"]', { timeout: 5000 }).then(() => true).catch(() => false); }
+        dit(v.paire && v.ph && Math.abs(v.ph.w - 48) <= 1 && fiche, `V7 ${T} · le carton de l'article (photo 48 px) ouvre sa fiche`, JSON.stringify({ ph: v.ph, ouvrir: v.ouvrir, fiche }));
       }
       await o.ctx.close().catch(() => {});
     }
