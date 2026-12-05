@@ -28,6 +28,9 @@ export function envoyerVisite(v) {
 // Monte le suivi d'une page publique ; rend la fonction qui le démonte.
 export function suivreVisites(page) {
   if (typeof window === 'undefined' || typeof document === 'undefined') return () => {};
+  // Un navigateur piloté par un robot (contrôle de prod, bancs, moteurs qui exécutent la page) n'est pas un visiteur :
+  // rien n'est compté (et un contrôle qui bloque les écritures n'en voit aucune).
+  try { if (typeof navigator !== 'undefined' && navigator.webdriver) return () => {}; } catch (_) {}
   let d = null;
   try { d = provenanceDe(document.referrer, window.location.hostname); } catch (_) { d = 'autre'; }
   // Venu du site lui-même (retour depuis Tarifs…) : la vue n'est pas recomptée ; les touchers comptent, en « direct ».

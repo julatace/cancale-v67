@@ -8,6 +8,7 @@
 //   V3 la page envoie UNE vue au chargement, puis « essayer » / « connexion » au toucher —
 //      un corps de trois clés aux valeurs des listes, sans cookie (credentials: omit).
 //   V4 la page n'écrit rien dans le navigateur (ni localStorage, ni sessionStorage, ni cookie).
+//   V6 un navigateur piloté par un robot (`navigator.webdriver`) ne compte rien.
 //   V5 la route et l'Administration (node --test scripts/tests/admin-usage.test.mjs).
 'use strict';
 const path = require('path');
@@ -50,6 +51,12 @@ const verif = (nom, c, d) => (c ? ok : ko).push(c ? nom : `${nom}  → ${d === u
   V.suivreVisites('accueil')();
   verif('V3 venu du site lui-même : la vue n’est pas recomptée', envois.length === 0, envois.length);
   verif('V4 rien d’écrit dans le navigateur', ecritures.length === 0, ecritures);
+  envois.length = 0; doc.referrer = ''; global.navigator.webdriver = true;
+  const avantN = ecouteurs.length;
+  V.suivreVisites('accueil')();
+  for (const f of ecouteurs.slice(avantN)) f({ target: el({ 'data-cta': 'inscription' }) });
+  verif('V6 un navigateur piloté (contrôle de prod, robot) : rien n’est compté, aucun écouteur posé', envois.length === 0 && ecouteurs.length === avantN, envois.length);
+  global.navigator.webdriver = false;
 
   const t = spawnSync(process.execPath, ['--test', path.join(RACINE, 'scripts/tests/admin-usage.test.mjs')], { encoding: 'utf8' });
   const m = /# pass (\d+)[\s\S]*# fail (\d+)/.exec(t.stdout || '');

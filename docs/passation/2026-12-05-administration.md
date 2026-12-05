@@ -69,3 +69,9 @@ banc `accueil` (le trafic n'envoie que trois mots des listes ; une vue par charg
 « adresse en plus » ⇒ rouge) ; banc `tableau-proprietaire` A7–A8 à 390/1512, clair/sombre, captures regardées.
 Rouges déjà présents sur origin/main, pas de ce lot : `accueil` « fichier d'entrée ≤ 26 Ko » (35,7 → 35,9 Ko)
 et « le film est une fonction pure du temps » ; `audit-coherence` (historique court du conteneur).
+
+**Correctif CI (#1771, « Audits part 3/3 »)** : `audit-controle-prod-quotidien` S3 voyait UNE écriture bloquée — le
+contrôle de prod ouvre l'accueil dans un navigateur piloté, et la vue y partait. Cause racine : un robot était
+compté comme visiteur. Désormais `navigator.webdriver` ⇒ rien n'est envoyé, aucun écouteur posé
+(`audit-visites-accueil` V6, mutation ⇒ rouge) ; le banc `accueil` joue un vrai visiteur (webdriver faux).
+Le contrôle de prod n'est pas affaibli : il bloque toujours toute écriture.

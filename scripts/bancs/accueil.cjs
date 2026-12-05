@@ -95,6 +95,8 @@ async function page(nav, { largeur = 1512, hauteur = 900, mobile = false, sessio
   // et jugé sur son corps (trois clés aux valeurs des listes fermées). Tout le reste — un GET compris — est une lecture.
   await ctx.route(/supabase\.co|\/api\//, (rt) => { const q = rt.request(); if (q.method() === 'POST' && /\/api\/compte\?mode=visite$/.test(q.url())) visites.push(q.postData() || ''); else lectures.push(q.url()); rt.fulfill({ status: 200, contentType: 'application/json', body: '[]' }); });
   await ctx.route(/^https?:\/\/(?!localhost)/, (rt) => rt.abort());
+  // (5 déc.) Le banc joue un VRAI visiteur : la page ne compte rien sous un navigateur piloté (`navigator.webdriver`).
+  await ctx.addInitScript(() => { try { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false, configurable: true }); } catch (_) {} });
   if (session) await ctx.addInitScript((s) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); } catch (_) {} }, SESSION);
   await ctx.addInitScript(() => {
     window.__accueilVu = false;
