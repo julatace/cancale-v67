@@ -1,5 +1,17 @@
 # Découpe de `src/ecrans/Comptabilite.jsx` — le PLAN (5 déc.)
 
+> ⛔ **SÉRIE C CLOSE le 5 déc. au soir : les gains visés sont DÉJÀ acquis.** Depuis le 27 nov., le build découpe les rendus
+> de `Comptabilite` : `scripts/_sections-differees.cjs` (plugin `vrm-sections-differees` de `vite.config.js`, garde
+> `audit-sections-differees`) sort Ventes, Achats, Annonces, Messages et Rapport dans leur morceau ; Ma journée et Colis
+> restent exprès (Colis réaffecte des variables pendant le rendu). Ce plan a été écrit sans l'avoir vu.
+> **Mesure du lot C1** (Achats coupé dans le SOURCE par l'outil C0) : captures identiques au pixel, 96/96 au banc
+> témoin, mais le découpage du build ne s'appliquait plus à Achats ⇒ morceau Comptabilite **267 609 → 281 816 o gzip**,
+> JS de Ma journée « appareil neuf » **1 986 → 2 002 Ko** (`budget-vitesse`). Plus lourd, pas plus léger : C1 annulé
+> (deux commits de revert, jamais en PR), l'outil C0 (`decouper-rendu.cjs`, `recollerRendus`, `audit-decouper-rendu`)
+> retiré. Reste utile : le banc témoin `scripts/bancs/decoupe-compta-roles.cjs` (rôles au pixel, avant/après).
+> Leçon : avant de découper, regarder ce que le BUILD livre (sources des cartes `--sourcemap`), pas seulement le dépôt.
+> Ce qui reste au démarrage (la logique partagée, Ma journée) est gardé là exprès ; le couper serait le C7, refusé.
+
 Rien n'est codé ici : c'est le plan, à relire avant le premier lot. Les mesures viennent de `main` du 5 déc.,
 lot 1 de la découpe d'App.jsx compris (PR #1773).
 

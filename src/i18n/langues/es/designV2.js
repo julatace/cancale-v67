@@ -206,6 +206,8 @@ export default {
   "v2.mail.q.passu": "No he podido comprobar si hay alguno para ti. No se pierde nada.",
   "v2.mail.q.phrase": "Llegaron a una dirección sin cuenta vinculada: toca «Es mío» en los tuyos.",
   "v2.mail.q.amoi": "Es mío",
+  "v2.mail.q.nonsigne": "Sin firma del remitente: revísalo antes de aceptar.",
+  "v2.mail.q.confirmer": "Revisado, es mío",
   "v2.mail.q.suite": "Mostrar {n} más",
   "v2.mail.q.reseau": "Red no disponible: inténtalo de nuevo.",
   "v2.mail.q.ok": "Correo asignado: ya aparece en tus pantallas.",

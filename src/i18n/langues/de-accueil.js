@@ -112,6 +112,7 @@ export default {
   "accueil.offres.paiement": "Zahlung erst nach Preisanzeige und Annahme der ",
   "accueil.offres.titre": "Zwei Tarife. Ganz VRM.",
   "accueil.pied.affiliation": "Vinted, Leboncoin, eBay und Vestiaire Collective sind Marken ihrer Inhaber; VRM ist mit ihnen nicht verbunden.",
+  "accueil.pied.audience": "Besuche gezählt ohne Cookies und ohne Kennungen.",
   "accueil.pied.contact": "Kontakt",
   "accueil.pied.informations": "Informationen",
   "accueil.pied.statut": "Dienststatus",
