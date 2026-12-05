@@ -182,7 +182,6 @@
   .nf-c-fav[data-nf-vide] .nf-coeur { display: none; }
   .nf-date-court { display: none; }
   .nf-geste .n-bouton { white-space: nowrap; }
-  .nf-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
   /* ── 7. L'histoire : une frise fine, la date à gauche ── */
   .nf-frise { list-style: none; padding: 6px 0; }

@@ -97,7 +97,9 @@ const source = fs.readFileSync(SRC, 'utf8');
 const F = faireFond({ src: SRC });
 const C = F.ctx;
 // (1er déc.) La règle de la marque à clé est ENFERMÉE dans `FILIGRANE_CLE` (5.482) : ses fonctions ne sont pas des globales du fond.
-const sourceGlobale = source.replace(/\/\/ <filigrane-cle-regle>[\s\S]*?\/\/ <\/filigrane-cle-regle>/, '');
+const sourceGlobale = source.replace(/\/\/ <filigrane-cle-regle>[\s\S]*?\/\/ <\/filigrane-cle-regle>/, '')
+  // (5 déc., 5.547) Même chose pour la règle du statut des commandes, ENFERMÉE dans `STATUT_COMMANDE` (copie de api/_lib/statut-commande.js).
+  .replace(/\/\/ <statut-commande-regle>[\s\S]*?\/\/ <\/statut-commande-regle>/, '');
 const noms = [...new Set([...sourceGlobale.matchAll(/^(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(/gm)].map((m) => m[1]))];
 const corps = new Map();
 for (const n of noms) { const f = C[n]; if (typeof f === 'function') corps.set(n, String(f)); }

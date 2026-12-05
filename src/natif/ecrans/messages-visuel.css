@@ -11,9 +11,6 @@
 :root:root:root:root:root:root body .vg-fil-extrait.is-offre { color: inherit !important; font-weight: 400; overflow: visible; }
 :root:root:root:root:root:root body .vg-fil-puce-offre, .v2m-puce-offre { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 0 9px 0 7px; border-radius: 999px; vertical-align: middle;
   background: color-mix(in srgb, var(--n-accent, #3D4B5B) 10%, transparent); color: var(--n-encre, #1D1D1F); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-:root:root:root:root:root:root body .vg-fil-puce-offre svg { flex: none; color: var(--n-accent, #3D4B5B); }
-:root[data-theme="dark"]:root:root:root:root:root body .vg-fil-puce-offre { background: rgb(244 244 245 / .12); color: #F4F4F5; }
-:root[data-theme="dark"]:root:root:root:root:root body .vg-fil-puce-offre svg { color: #F4F4F5; }
 /* (27 nov.) « À répondre » : une question eBay sans réponse, en tête de « Tous ». Le geste à faire = gras + l'accent ardoise (§7,
    aucun orange), une pastille calme comme l'offre ; en sombre, l'encre claire. */
 :root:root:root:root:root:root body .vg-fil-a-repondre { border: 0; padding: 2px 8px; border-radius: 999px; font: 700 12px/1.3 var(--n-police, system-ui); white-space: nowrap;
@@ -27,4 +24,178 @@
   :root:root body .vrm-message-workspace .vrm-inbox-column > .vrm-ms-tete-liste { flex: none; }
   :root:root:root:root:root:root body .vrm-message-workspace .vrm-inbox-column > .vrm-ms-liste-defile { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
     margin: 0 -16px -16px; padding: 0 16px 16px; }
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   (5 déc., Julien, photo de Messages à l'ordinateur : « Regarde comment c'est mal agencé, je veux que ce soit beaucoup
+   mieux, beaucoup plus beau… là c'est vraiment pas ouf ») MESSAGES À L'ORDINATEUR = UNE MESSAGERIE : la liste pleine
+   hauteur à gauche (400 px), SANS carte autour (plus de carte dans la carte : la page, un filet, la conversation) ; les
+   rangées sans bord ni fond propre, séparées par un filet fin, la choisie sur le gris de carte 2 ; la conversation à
+   droite sur une seule surface. Gris décidés par Julien (4 déc., 17 h 20) : page #22262B, carte #2E3339, carte 2 #383E45,
+   filet #474E56 (la nuit) ; le jour, les jetons --n-* de l'app. Banc messages-messagerie.
+   ════════════════════════════════════════════════════════════════════════════ */
+/* Dans la couche `vrm-net` (src/natif/finitions.css) : un !important hors couche y perd toujours. */
+@layer vrm-net {
+@media (min-width: 1000px) {
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] > .vrm-message-workspace {
+    --mm-filet: var(--n-bord, #E4E4E7); --mm-carte: var(--n-carte, #FFFFFF); --mm-choisi: var(--n-appui, #EEF0F3);
+    display: grid !important; grid-template-columns: minmax(300px, 400px) minmax(400px, 1fr) !important; gap: 0 !important; align-items: stretch !important;
+    height: var(--vrm-msg-h, calc(100dvh - 220px)) !important; min-height: 360px !important; max-height: none !important;
+    border: 1px solid var(--mm-filet) !important; border-radius: 16px !important; overflow: hidden !important;
+    background: var(--mm-carte) !important; box-shadow: none !important; padding: 0 !important;
+  }
+  html:root[data-theme="dark"]:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] > .vrm-message-workspace {
+    --mm-filet: #474E56; --mm-carte: #2E3339; --mm-choisi: #383E45;
+  }
+  /* La liste : pas de carte — le fond de la messagerie, un filet à droite, pleine hauteur. */
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-inbox-column.vrm-ms-colonne {
+    height: auto !important; max-height: none !important; min-height: 0 !important; margin: 0 !important;
+    padding: 12px 0 0 !important; border: 0 !important; border-right: 1px solid var(--mm-filet) !important; border-radius: 0 !important;
+    background: transparent !important; box-shadow: none !important;
+  }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-inbox-column > .vrm-ms-tete-liste {
+    padding: 0 14px 8px !important; border-bottom: 1px solid var(--mm-filet) !important;
+  }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-inbox-column > .vrm-ms-liste-defile {
+    margin: 0 !important; padding: 0 0 12px !important; scroll-padding-top: 0;
+  }
+  /* L'en-tête du volet, ramassé : le statut de l'extension en petit sur une ligne. */
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-ms-tete-liste .n-msg-statut-l { min-height: 32px !important; font-size: 12px !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-ms-tete-liste .n-msg-statut-t { min-height: 32px !important; font-size: 12px !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-ms-vues { padding: 10px 14px 4px !important; margin: 0 !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-ms-groupe-h { padding: 12px 14px 6px !important; margin: 0 !important; }
+  /* La barre du volet, ramassée : le statut en petit, les sites et le compte sur UNE rangée, la recherche entière dessous. */
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-inbox-column > .vrm-ms-tete-liste {
+    display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px !important;
+  }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-ms-tete-liste > :not(.n-msg-filtres):not(.vrm-ms-msg-outils) { flex: 1 0 100% !important; min-width: 0 !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-ms-tete-liste > .n-msg-filtres { flex: 0 1 auto !important; margin: 0 !important; flex-direction: row !important; align-items: center !important; flex-wrap: wrap !important; min-width: 0 !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-ms-tete-liste > .vrm-ms-msg-outils { flex: 1 0 100% !important; min-width: 0 !important; margin: 0 !important; }
+  /* Les rangées : aucune carte par rangée — un filet fin, indenté après la vignette ; la choisie sur le gris de carte 2. */
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-msg-list.vg-ms-liste { display: block !important; gap: 0 !important; padding: 0 !important; margin: 0 !important; background: none !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-msg-list.vg-ms-liste > .vg-fil {
+    width: 100% !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+    background: transparent !important; padding: 10px 14px !important; min-height: 72px !important; position: relative !important;
+  }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-msg-list.vg-ms-liste > .vg-fil + .vg-fil::before {
+    content: "" !important; position: absolute !important; top: 0 !important; left: 80px !important; right: 0 !important; height: 1px !important;
+    background: var(--mm-filet) !important; border: 0 !important; inset: 0 0 auto 80px !important; width: auto !important; transform: none !important;
+  }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-msg-list.vg-ms-liste > .vg-fil.is-current { background: var(--mm-choisi) !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-msg-list.vg-ms-liste > .vg-fil.is-current::before,
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-msg-list.vg-ms-liste > .vg-fil.is-current + .vg-fil::before { opacity: 0 !important; }
+  @media (hover: hover) and (pointer: fine) {
+    html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-msg-list.vg-ms-liste > .vg-fil:not(.is-current):hover { background: color-mix(in srgb, var(--mm-choisi) 55%, transparent) !important; }
+  }
+  /* Non lu : le nom en gras et la diode (l'aperçu en gras reste la règle commune). */
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil[data-nonlu="1"] .vg-fil-1 > b { font-weight: 700 !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil:not([data-nonlu="1"]) .vg-fil-1 > b { font-weight: 500 !important; }
+  /* La conversation : la même surface, sans seconde carte ; l'attente « Choisis une conversation » centrée, discrète. */
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-column {
+    position: relative !important; top: auto !important; height: auto !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important;
+    border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; overflow: hidden !important; display: flex !important; flex-direction: column !important;
+  }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-column > :is(.vrm-chat-panel, .vrm-chat-empty) {
+    flex: 1 1 auto !important; height: auto !important; min-height: 0 !important; max-height: none !important; margin: 0 !important;
+    border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important;
+  }
+
+  /* ── (5 déc., Messages v2) ── */
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] > .vrm-message-workspace { --mm-bulle: #ECEEF1; --mm-champ: #ECEEF1; }
+  html:root[data-theme="dark"]:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] > .vrm-message-workspace { --mm-bulle: #383E45; --mm-champ: #383E45; }
+  /* Deux volets : la liste est toujours là, pas de flèche retour. */
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-head > .vrm-chat-back { display: none !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-head { background: transparent !important; border-bottom: 1px solid var(--mm-filet) !important; padding: 10px 12px 10px 20px !important; min-height: 64px !important; }
+  /* Le carton de l'article : photo 48, titre, prix, N° gravé — à plat sous l'en-tête, il ouvre la fiche. */
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-paire {
+    margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--mm-filet) !important; border-radius: 0 !important;
+    background: transparent !important; box-shadow: none !important; padding: 10px 20px !important; gap: 12px !important; position: relative !important; min-height: 68px !important;
+  }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-paire .vrm-chat-paire-ph, html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-paire .vrm-chat-paire-ph img { width: 48px !important; height: 48px !important; border-radius: 10px !important; flex: none !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-paire .vrm-chat-paire-n { font-size: 14px !important; font-weight: 600 !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-paire .vrm-chat-paire-l { font-size: 13px !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-paire .vrm-chat-paire-prix { font-weight: 600 !important; color: var(--n-encre, inherit) !important; }
+  @media (hover: hover) and (pointer: fine) {
+    html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-paire.vrm-chat-paire-touche:hover { background: color-mix(in srgb, var(--mm-choisi) 55%, transparent) !important; }
+  }
+  /* Le fil : de l'air, les bulles des deux côtés — l'autre sur le gris de carte 2, moi à l'encre ; l'heure dedans. */
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-history { padding: 16px 24px 20px !important; gap: 6px !important; background: transparent !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-bulle[data-bulle="acheteur"] { background: var(--mm-bulle) !important; border: 0 !important; border-radius: 18px 18px 18px 6px !important; padding: 9px 14px 7px !important; max-width: min(520px, 75%) !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-bulle[data-bulle="moi"] { border: 0 !important; border-radius: 18px 18px 6px 18px !important; padding: 9px 14px 7px !important; max-width: min(520px, 75%) !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-bulle-l { max-width: 100% !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-bulle .vrm-bulle-h { font-size: 11px !important; opacity: .7 !important; }
+  /* Le pied : UNE barre — « Proposer une offre » en touche compacte, puis le champ (ou le champ éteint et sa raison). */
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-foot {
+    display: flex !important; flex-wrap: wrap !important; align-items: flex-end !important; gap: 8px !important;
+    background: transparent !important; border-top: 1px solid var(--mm-filet) !important; padding: 10px 16px 12px !important;
+  }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-foot > * { flex: 1 0 100% !important; min-width: 0 !important; margin: 0 !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-foot > .vrm-chat-foot-ext { flex: 1 1 0 !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-foot > .vrm-chat-faire-offre { flex: 0 0 auto !important; width: auto !important; order: 0 !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-foot > .vrm-chat-faire-offre :is(.vrm-agir-offre, .vrm-mp-contre-autre) { width: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-foot > .vrm-chat-faire-offre button {
+    width: auto !important; min-width: 0 !important; height: 44px !important; min-height: 44px !important; padding: 0 16px !important; border-radius: 22px !important;
+    background: var(--mm-champ) !important; border: 0 !important; box-shadow: none !important; font-size: 14px !important; font-weight: 600 !important; white-space: nowrap !important;
+  }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-foot .vrm-mp-champ { background: var(--mm-champ) !important; border: 0 !important; border-radius: 22px !important; min-height: 44px !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-foot .vrm-mp-compose-ro-l {
+    display: flex !important; align-items: center !important; gap: 8px !important; min-height: 44px !important; padding: 0 6px 0 14px !important;
+    border-radius: 22px !important; background: var(--mm-champ) !important; border: 0 !important; opacity: 1 !important;
+  }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-foot .vrm-mp-compose-ro-l > .vrm-mp-compose-ro-t.vrm-sr {
+    position: static !important; width: auto !important; height: auto !important; margin: 0 !important; clip: auto !important; clip-path: none !important;
+    overflow: hidden !important; white-space: nowrap !important; text-overflow: ellipsis !important; flex: 1 1 auto !important; min-width: 0 !important;
+    font-size: 14px !important; color: var(--n-encre-2, #6B7280) !important;
+  }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-foot .vrm-mp-compose-ro-l > .vrm-mp-compose-ro-vide { display: none !important; }
+  /* La liste : la photo de l'ARTICLE en tuile de 40 px, la diode « non lu » à gauche. */
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-msg-list.vg-ms-liste > .vg-fil { padding-left: 24px !important; min-height: 68px !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil .vg-fil-tuile { width: 40px !important; height: 40px !important; flex: none !important; position: relative !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil .vg-fil-tuile :is(.vrm-av, img) { width: 40px !important; height: 40px !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil .vg-fil-tuile[data-fil-tuile="paire"] img { border-radius: 10px !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil .vg-fil-tuile[data-fil-coin] > :not(.vg-fil-paire-coin) { display: none !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil .vg-fil-tuile > .vg-fil-paire-coin { position: static !important; inset: auto !important; width: 40px !important; height: 40px !important; border: 0 !important; box-shadow: none !important; transform: none !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil .vg-fil-tuile > .vg-fil-paire-coin img { width: 40px !important; height: 40px !important; border-radius: 10px !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-msg-list.vg-ms-liste > .vg-fil + .vg-fil::before { left: 76px !important; inset: 0 0 auto 76px !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil :is(.vg-fil-mid, .vg-fil-1, .vg-fil-quand) { position: static !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil .vg-fil-nl { position: absolute !important; left: 9px !important; top: 50% !important; margin: -4px 0 0 !important; width: 8px !important; height: 8px !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-history::before { display: none !important; }
+}
+}
+
+@layer vrm-net {
+  html:root:root:root:root:root:root body .n-msg-statut.n-msg-statut-pastille { position: relative; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+  html:root:root:root:root:root:root body .n-msg-statut.n-msg-statut-pastille > .n-msg-statut-l {
+    display: flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 4px 0 12px; border-radius: 18px;
+    background: var(--n-carte, #FFFFFF); border: 1px solid var(--n-bord, #E4E4E7); font-size: 13px; white-space: nowrap;
+  }
+  html:root[data-theme="dark"]:root:root:root:root:root body .n-msg-statut.n-msg-statut-pastille > .n-msg-statut-l { background: #2E3339; border-color: #474E56; }
+  html:root:root:root:root:root:root body .n-msg-statut.n-msg-statut-pastille .n-msg-statut-t { min-height: 36px; font-size: 13px; padding: 0 4px; }
+  html:root:root:root:root:root:root body .n-msg-statut.n-msg-statut-pastille .n-msg-statut-geste { min-height: 36px; font-size: 13px; padding: 0 8px; }
+  html:root:root:root:root:root:root body .n-msg-statut.n-msg-statut-pastille .vrm-bouton-icone,
+  html:root:root:root:root:root:root body .n-msg-statut.n-msg-statut-pastille [data-msg-statut-revoir] { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
+  html:root:root:root:root:root:root body .n-msg-statut.n-msg-statut-pastille > .n-msg-statut-phrase {
+    position: absolute; top: calc(100% + 6px); right: 0; width: 340px; z-index: 30; margin: 0; padding: 12px 14px; border-radius: 12px; font-size: 13px; line-height: 1.45;
+    background: var(--n-carte, #FFFFFF); border: 1px solid var(--n-bord, #E4E4E7); box-shadow: 0 8px 24px rgba(0,0,0,.18);
+  }
+  html:root[data-theme="dark"]:root:root:root:root:root body .n-msg-statut.n-msg-statut-pastille > .n-msg-statut-phrase { background: #2E3339; border-color: #474E56; }
+}
+/* (5 déc., Messages v2) Le carton de l'article se touche en entier : un bouton transparent posé dessus ; le N° et le lien
+   « Annonce ↗ » restent au-dessus. */
+@layer vrm-net {
+  .vrm-chat-paire.vrm-chat-paire-touche { position: relative; }
+  html:root:root:root:root:root:root:root body .vrm-chat-paire > .vrm-chat-paire-ouvrir { position: absolute !important; inset: 0 !important; z-index: 0 !important; width: 100% !important; height: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: inherit !important; background: transparent !important; box-shadow: none !important; cursor: pointer; }
+  .vrm-chat-paire > .vrm-chat-paire-ouvrir:focus-visible { outline: 2px solid var(--n-accent, #3D4B5B); outline-offset: -2px; }
+  .vrm-chat-paire.vrm-chat-paire-touche > :not(.vrm-chat-paire-ouvrir) { position: relative; z-index: 1; pointer-events: none; }
+  .vrm-chat-paire.vrm-chat-paire-touche :is(a, button:not(.vrm-chat-paire-ouvrir)) { pointer-events: auto; }
+}
+@layer vrm-net {
+  /* La pastille de l'extension, à droite de la barre du haut, contre la cloche. */
+  html:root:root:root:root:root:root body .vrm-barre-haut-droite:has(> .n-msg-statut-pastille) { flex: 1 1 auto !important; display: flex !important; justify-content: flex-end !important; margin-left: 0 !important; margin-right: 8px !important; }
+}
+/* (5 déc.) Messages : la rangée Plateformes · Comptes ne défile pas de côté — ses puces passent à la ligne (au téléphone, trois
+   sites et « Comptes » ne tiennent pas sur une ligne : aucune ne doit être rognée, banc messages-etat-frais). */
+@layer vrm-net {
+  html:root:root:root:root:root:root body [data-fils-tous] .vrm-ms-fsc .n-fsc { align-items: flex-start; }
+  html:root:root:root:root:root:root body [data-fils-tous] .vrm-ms-fsc .n-fsc-defile { flex-wrap: wrap !important; overflow: visible !important; row-gap: 0 !important; min-width: 0; }
 }

@@ -119,6 +119,8 @@ import { normaliserAvis, aDemander, debutPaye, lireAvis, ecrireAvis, lirePublies
 import { recevoirRapportExt, listerRapportsExt } from './_lib/rapport-extension.js';   // (12 nov., ext. 5.371) « Envoyer un rapport »
 import { routeAlertes } from './_lib/alertes-production.js';
 import { routePilotage, lireTout as lireToutPilotage } from './_lib/pilotage.js';
+import { routeAdmin } from './_lib/admin-comptes.js';
+import { recevoirVisite } from './_lib/visites-accueil.js';   // (5 déc.) Administration lot 2   // (5 déc.) Administration, lot 1
 import { recevoirMesures, listerMesures } from './_lib/mesures-terrain.js';
 import { etatPublic } from './_lib/etat-public.js';
 // (9 nov.) L'état rangé par les sondes automatiques (projection publique, api/_lib/statut-sondes.js).
@@ -2681,10 +2683,21 @@ export default async function handler(req, res) {
     if (!utilisateur) return;
     res.setHeader('Cache-Control', 'no-store');
     // (15 nov.) `&quoi=parcours` : Réglages → Nouveaux comptes (api/_lib/parcours-comptes.js), même garde.
-    const r = req.query && req.query.quoi === 'parcours' ? await routeParcoursComptes({ utilisateur }) : await routePilotage({ utilisateur, prix: { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV.centimes } });
+    // (5 déc., lot 1 Administration) `&quoi=admin` : la liste des comptes et la santé (api/_lib/admin-comptes.js), même garde.
+    const quoi = req.query && req.query.quoi;
+    const r = quoi === 'parcours' ? await routeParcoursComptes({ utilisateur }) : quoi === 'admin' ? await routeAdmin({ utilisateur }) : await routePilotage({ utilisateur, prix: { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV.centimes } });
     return repondre(res, r.code, r.corps);
   }
   if (mode === 'mesures') return (m === 'GET' || m === 'POST') ? mesures(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
+  // (5 déc., Administration lot 2) Les visites de l'accueil public : SANS session, listes fermées,
+  // aucun identifiant ni IP rangé (api/_lib/visites-accueil.js, src/visitesAccueil.js).
+  if (mode === 'visite') {
+    if (m !== 'POST') return repondre(res, 405, { erreur: 'POST seulement' });
+    res.setHeader('Cache-Control', 'no-store');
+    const brut = await corpsBrut(req);
+    const r = await recevoirVisite({ corps: brut || (req.body && typeof req.body === 'object' ? req.body : null) });
+    return repondre(res, r.code, r.corps);
+  }
   // (11 nov.) Les alertes de production (api/_lib/alertes-production.js) : PROPRIÉTAIRE
   // seul (403 sinon). GET : les dernières et les interrupteurs ; POST { type, actif }.
   if (mode === 'alertes') {

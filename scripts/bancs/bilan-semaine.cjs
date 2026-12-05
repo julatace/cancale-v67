@@ -119,7 +119,7 @@ const filtreId = (id, q) => {
   // ⚠️ `%` et `*` en UNE passe : convertir `%` en `.*` PUIS `*` en `.*` faisait
   // `..*` (« au moins un caractère »), et `ebay_orders%` ne rendait pas la
   // ligne `ebay_orders` elle-même — ce que PostgREST rend (§6.3).
-  if (like) { const re = new RegExp('^' + like[1].replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[%*]/g, '\u0000').replace(/_/g, '.').replace(/\u0000/g, '.*') + '$'); return re.test(id); }
+  if (like) { const re = require('../_like.cjs').likeRegex(like[1]); return re.test(id); }
   return true;
 };
 global.fetch = async (url, opts = {}) => {

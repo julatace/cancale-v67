@@ -32,6 +32,32 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (5 déc., A2) La même rangée Plateformes · Comptes, tout en haut d'Achats (choix multiples).
   { id: 'achats-rangee-plateformes', date: '2026-12-05', titre: 'Achats : plateformes et comptes en haut', phrase: 'Coche un ou plusieurs sites, un ou plusieurs comptes.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (5 déc., lot extension-affichage, ext. 5.551) L'écran plein pendant une action et la carte « en cours » du panneau : le gris
+  // de l'app, la progression en segments, l'état de chaque ligne (en attente, en cours, envoyé, à vérifier), sans bouton noir.
+  { id: 'extension-ecran-gris', date: '2026-12-05', titre: 'L’extension au travail, plus lisible', phrase: 'Chaque article et son état, la progression en segments.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (5 déc., ext. 5.550) un message aux favoris parti et relu dans la conversation se dit « envoyé » (relecture tolérante :
+  // id rendu par Vinted, texte normalisé, jamais un autre auteur) ; après une offre faite, jamais « rien n'est parti ».
+  { id: 'favoris-envoye-relu-5550', date: '2026-12-05', titre: 'Favoris : « envoyé » quand c’est parti', phrase: 'Extension 5.550.0 : le message relu dans la conversation compte comme envoyé.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  // (5 déc., Administration lot 2) api/_lib/visites-accueil.js + src/accueil/visite.js + la section « Usage » d'AdminComptes :
+  // le trafic de l'accueil et les boutons touchés, comptes anonymes en listes fermées (propriétaire seul).
+  { id: 'admin-usage', date: '2026-12-05', titre: 'Administration : le trafic et l’usage', phrase: 'Visites de l’accueil, inscriptions et boutons les plus touchés.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
+  // (5 déc., ext. 5.549, Julien : « fais comme Vintex ») les messages aux favoris repartent par les requêtes de la page vinted.fr
+  // (le chemin 5.455–5.475, liste blanche de 3 écritures) ; jeton de la page, « envoyé » seulement relu (audit-favoris-requetes-vintex).
+  { id: 'favoris-envoi-direct-5549', date: '2026-12-05', titre: 'Favoris : envoi direct, sans clic', phrase: 'Extension 5.549.0 : message et offre partent depuis l’onglet vinted.fr.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  // (5 déc., Administration lot 1) api/_lib/admin-comptes.js + src/composants/AdminComptes.jsx : la liste des comptes et la santé,
+  // dans « Administration » (ex-« Ton entreprise »), propriétaire seul (porte serveur).
+  { id: 'admin-comptes', date: '2026-12-05', titre: 'Administration : tes comptes et leur santé', phrase: 'Chaque compte, ses sites, son extension, et les e-mails du jour.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
+  // (5 déc., lot statut-commandes, ext. 5.547) docs/passation/2026-12-04-statut-commandes.md : Vestiaire / Leboncoin — la preuve
+  // du transporteur (son n° exact) passe avant « à expédier » ; « Livrée », « À vérifier · date limite passée » ; prix et photo.
+  { id: 'statut-commandes-vc', date: '2026-12-05', titre: 'Commandes Vestiaire : livrée, plus « à expédier »', phrase: 'Le suivi du transporteur fait foi ; prix et photo affichés.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (5 déc., Julien : « Messages […] mal agencé […] vraiment pas ouf ») À l'ordinateur, Messages devient une messagerie : la
+  // liste pleine hauteur à gauche sans carte autour, rangées à filets, la conversation à droite. Banc messages-messagerie.
+  // (5 déc., suite de #1720) Messages : la rangée Plateformes · Comptes de Ventes tout en haut (logos, « Comptes » à droite). Banc messages-messagerie P1.
+  { id: 'messages-sites-comptes', date: '2026-12-05', titre: 'Messages : sites et comptes en haut', phrase: 'Les logos des sites et « Comptes », comme dans Ventes.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  { id: 'messages-messagerie', date: '2026-12-05', titre: 'Messages, rangés comme une messagerie', phrase: 'Répondre et faire une offre en bas, comme une messagerie.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (5 déc., lot films-exemple) Les vidéos du « ? » retournées dans l'app d'aujourd'hui, en sombre, avec les seules photos libres
+  // de public/exemple et des pseudos inventés (registre et audit : scripts/audit-aide-videos.cjs, audit-accueil-images I6).
+  { id: 'videos-aide-actuelles', date: '2026-12-05', titre: 'Les vidéos d’aide montrent l’app actuelle', phrase: 'Touche « ? » puis « Regarder » sur chaque écran.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (5 déc., graphiques) Statistiques · Aperçu : CA et bénéfice mois par mois en colonnes, rythme du mois, part de chaque compte.
   { id: 'stats-graphiques', date: '2026-12-05', titre: 'Statistiques : CA et bénéfice en graphiques', phrase: 'Le rythme du mois et la part de chaque compte.', tab: 'stats', pour: 'tous', mode: 'tous' },
   // (5 déc., Argent lisible, 3e passe) Statistiques sans « Mois ▾ » : ventes, panier, marge sur la période choisie ; l'objectif dans Mois.
@@ -81,6 +107,9 @@ export const NOUVEAUTES = Object.freeze([
   // (5 déc., lot reprise-ecrans-natif) Ventes et Annonces redessinés retiennent de nouveau, pour le compte : tri et recherche
   // d'Annonces (tableau et téléphone), filtre Statut de Ventes · Toutes (un choix au téléphone), site choisi. Banc reprise-ecrans.
   { id: 'reprise-ecrans-natif', date: '2026-12-05', titre: 'Tes tris et filtres te suivent partout', phrase: 'Annonces et Ventes se rouvrent comme tu les as laissées.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (4 déc., R9 correctifs-restes) docs/passation/2026-12-04-correctifs-restes.md : un `_` de filtre LIKE ne mélange plus les
+  // bordereaux de retour avec ceux des ventes ; le petit titre ne passe plus sous les boutons ; un QR illisible n'est plus une image cassée.
+  { id: 'correctifs-restes', date: '2026-12-04', titre: 'Bordereaux, titre et codes plus justes', phrase: 'Retours séparés des ventes, titre lisible, QR cassé masqué.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (4 déc., chantier A4, demande de Julien) Paramètres : Abonnement, E-mails, Automatismes et offres ont leur catégorie, la même
   // au téléphone et à l'ordinateur (src/parametres/categories.js) ; rien n'est retiré, un lien suit sa rangée.
   { id: 'parametres-13-categories', date: '2026-12-04', titre: 'Paramètres mieux rangés', phrase: 'Abonnement, e-mails, automatismes : chacun sa place.', tab: 'settings', pour: 'tous', mode: 'tous' },

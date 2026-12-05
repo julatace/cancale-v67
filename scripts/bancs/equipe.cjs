@@ -131,7 +131,7 @@ const lire = (row, chemin) => {
   if (texte && v != null) return String(v);
   return v === undefined ? null : v;
 };
-const motif = (s) => new RegExp('^' + s.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$');
+const motif = (s) => require('../_like.cjs').likeRegex(s);
 const filtre = (row, cle, val) => {
   const x = lire(row, cle);
   if (val.startsWith('eq.')) return x != null && String(x) === val.slice(3);

@@ -60,7 +60,7 @@ function filtre(row, k, v) {
   const texte = /->>/.test(k) ? (champ == null ? null : typeof champ === 'object' ? JSON.stringify(champ) : String(champ)) : champ;
   if (v.startsWith('eq.')) return String(texte) === v.slice(3);
   if (v.startsWith('in.(')) return v.slice(4, -1).split(',').includes(String(texte));
-  if (v.startsWith('like.')) { const re = new RegExp('^' + v.slice(5).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/%/g, '.*') + '$'); return re.test(String(texte)); }
+  if (v.startsWith('like.')) { const re = require('./_like.cjs').likeRegex(v.slice(5)); return re.test(String(texte)); }
   if (v.startsWith('cs.')) return contient(champ, JSON.parse(v.slice(3)));
   if (v === 'is.null') return champ == null;
   throw new Error('filtre inconnu ' + k + '=' + v);

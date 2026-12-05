@@ -39,6 +39,13 @@
 //   5  sombre : l'écran de chargement en bleu-nuit, la barre d'état assortie.
 //   6  réseau lent (> 8 s) : une phrase utile et UN geste « Recharger ».
 //   7  `prefers-reduced-motion` : rien ne bouge, la sortie est immédiate.
+//  12  (5 déc.) LES N° SOUS RÉSEAU LENT : ventes récentes et annonces neuves sans N° numérotées dans la même fenêtre — aucun
+//      N° porté deux fois, aucune renumérotation, tout N° donné au pool, aucun N° posé changé (forme réelle des données).
+//  11  (5 déc.) LA VITESSE de Ventes (`BANC_ECRAN` pour un autre écran), 390 tactile, CPU ×4, 4G lente (150 ms, 1,6 Mbit/s) :
+//      à froid, puis deux fois à chaud (service worker et copie d'écran rangés) — premier rendu, copie datée à l'écran, écran
+//      PRÊT avec ses vraies données, JS reçu, lectures, octets servis par la base, tâches longues. `SEUILS_11` : les cibles (CI
+//      « Vitesse d'ouverture »). Sans sonde par image ni film (ils coûtaient le processeur mesuré). DEBUG=1 : ce que l'écran
+//      attend, ses lectures, la taille du DOM ; PROFIL=<f> / TRACE=<f> : profil processeur / trace Chrome de la 2e ouverture (TRACE_CAT=<cat,…> : catégories en plus, ex. le coût par sélecteur).
 //  Données inventées ; rien ne sort de la machine (garde réseau des bancs).
 // ════════════════════════════════════════════════════════════════════════════
 require('./_porte-banc.cjs');
@@ -55,7 +62,7 @@ const SEUL = process.env.SEUL ? String(process.env.SEUL).split(',') : null;
 const DEBUG = !!process.env.DEBUG;
 try { fs.mkdirSync(SHOTS, { recursive: true }); } catch (_) {}
 
-const base = fabriquer({ comptes: 4, volumeReel: true, annonces: 1000 });
+let base = fabriquer({ comptes: 4, volumeReel: true, annonces: 1000, ...(process.env.BASE_FORME_REELLE ? { formeReelle: true, annoncesNeuves: Number(process.env.BASE_FORME_REELLE) || 6 } : {}) });   // BASE_FORME_REELLE=<n> : N° sous les noms que l'app lit, n annonces neuves par compte
 
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d != null && d !== '' ? ' — ' + d : '')); };
@@ -66,7 +73,7 @@ const veut = (n) => !SEUL || SEUL.includes(String(n));
 // ── Le serveur « Vercel » : le dossier de la mise en ligne COURANTE ─────────────
 const site = { dist: DIST_A, lent: 0, coupe: false, refuse: null, journal: [] };
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
-const servi = (r, statut, entetes, corps) => { try { r.writeHead(statut, entetes); r.end(corps); } catch (_) {} };
+const servi = (r, statut, entetes, corps) => { try { r.writeHead(statut, entetes); r.end(corps); } catch (e) { if (process.env.LOG_BASE) console.log('SERVI KO', statut, e.message, JSON.stringify(entetes).slice(0, 300)); } };
 const srv = http.createServer((q, r) => {
   if (site.coupe) { r.destroy(); return; }
   let f = decodeURIComponent(q.url.split('?')[0]);
@@ -106,19 +113,35 @@ function certificat() {
   try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {}
   return x;
 }
-const srvBase = require('https').createServer(certificat(), (q, r) => {
+// (5 déc.) HTTP/2 comme Supabase en ligne (multiplexé) : en HTTP/1.1, Chromium n'ouvre que 6 connexions par hôte et les ~100
+// lectures de l'ouverture faisaient la queue — un goulot que la production n'a pas. `BANC_H1=1` : l'ancien serveur.
+const srvBase = (process.env.BANC_H1 ? require('https').createServer : (o, f) => require('http2').createSecureServer({ ...o, allowHTTP1: true }, f))(certificat(), (q, r) => {
   if (site.coupe) { r.destroy(); return; }
+  if (process.env.LOG_BASE && /label/.test(q.url)) console.log('BASE', q.method, q.url.slice(0, 160), JSON.stringify(q.headers).slice(0, 300));
   if (q.method === 'OPTIONS') return servi(r, 204, CORS, '');
   if (/\/auth\/v1\//.test(q.url)) { q.resume(); return servi(r, 200, { ...CORS, 'content-type': 'application/json' }, '{}'); }
   if (!/\/rest\/v1\//.test(q.url)) { q.resume(); return servi(r, 404, CORS, ''); }
   let recu = ''; q.on('data', (d) => { recu += d; });
-  q.on('end', () => {
+  q.on('end', async () => {
     if (q.method !== 'GET' && q.method !== 'HEAD') {
       let d = []; try { const x = JSON.parse(recu || '[]'); d = Array.isArray(x) ? x : [x]; } catch (_) {}
       return servi(r, 201, { ...CORS, 'content-type': 'application/json' }, JSON.stringify(d));
     }
+    // (5 déc., scénario 12) Les ventes et les dressings TENUS, rendus ENSEMBLE quand les deux familles ont été demandées :
+    // l'ordre d'arrivée ne dépend plus de la vitesse du réseau (une requête tenue, jamais un délai fixe).
+    if (site.tenir && /_orders_sold|_listings/.test(q.url) && !site.tenir.lache) {
+      const f = /_orders_sold/.test(q.url) ? 'ventes' : 'dressings';
+      await new Promise((ok) => { site.tenir.attente.push(ok); site.tenir.vues.add(f); if (site.tenir.vues.size === 2) setTimeout(() => { site.tenir.lache = true; for (const x of site.tenir.attente.splice(0)) x(); }, 200); });
+    }
     const rep = repondre('https://' + HOTE_BASE + q.url, q.headers.range, base);
-    servi(r, rep.status, { ...CORS, ...(rep.headers || {}), 'content-type': 'application/json', 'content-encoding': 'gzip' }, zlib.gzipSync(JSON.stringify(rep.body)));
+    if (process.env.LOG_LIGNES) { const off = /[?&]offset=(\d+)/.exec(q.url); const de = off ? off[1] : (/^(\d+)-/.exec(q.headers.range || '') || [0, '0'])[1]; console.log('LIGNES', rep.status, Array.isArray(rep.body) ? rep.body.length : 'x', 'de=' + de, require('crypto').createHash('md5').update(JSON.stringify(rep.body)).digest('hex').slice(0, 10), q.url.replace(/&limit=\d+&offset=\d+/, '').slice(0, 230)); }
+    // (5 déc.) Chrome demande `Accept-Encoding: identity` pour une requête qui porte `Range` (lireTout) : la vraie base
+    // répond alors en clair. Compresser quand même faisait échouer CHAQUE lecture paginée (net::ERR_CONTENT_DECODING_FAILED)
+    // — les étiquettes de Ventes restaient « pas su » et l'écran attendait son plafond. On compresse si on nous le demande.
+    const gz = /gzip/.test(String(q.headers['accept-encoding'] || ''));
+    const z = gz ? zlib.gzipSync(JSON.stringify(rep.body)) : Buffer.from(JSON.stringify(rep.body)); site.octetsBase = (site.octetsBase || 0) + z.length; site.lecturesBase = (site.lecturesBase || 0) + 1;
+    (site.parLecture = site.parLecture || []).push([z.length, q.url.slice(0, 90)]);
+    servi(r, rep.status, { ...CORS, ...(rep.headers || {}), 'content-type': 'application/json', ...(gz ? { 'content-encoding': 'gzip' } : {}) }, z);
   });
 });
 
@@ -179,11 +202,13 @@ async function nouvellePage(ctx, quoi = {}) {
   // Un CHARGEMENT de document (pas un `pushState` de l'app) : l'événement `load` de la page.
   pg.on('load', () => { vu.navs++; versionDe(pg).then((v) => vu.versions.push(v)); });
   if (quoi.cpu) { const cdp = await ctx.newCDPSession(pg); await cdp.send('Emulation.setCPUThrottlingRate', { rate: quoi.cpu }); }
-  await pg.addInitScript(SONDE);
+  // `mesure` (scénario 11, la vitesse) : ni la sonde par image (elementsFromPoint, getComputedStyle À CHAQUE image) ni le
+  // film (un evaluate toutes les 100 ms) — ils coûtaient au processeur bridé ×4 ce qu'on prétend mesurer.
+  if (!quoi.mesure) await pg.addInitScript(SONDE);
   // Le film de l'ouverture, vu de dehors : chaque changement de (version chargée, écran de démarrage, Ma
   // journée prête, écran sur lequel on est) avec son heure — ce que Julien VOIT, chargement après chargement.
   vu.film = []; const t0 = Date.now(); let dernier = '';
-  vu.arret = setInterval(async () => {
+  if (!quoi.mesure) vu.arret = setInterval(async () => {
     const x = await pg.evaluate(() => { const s = document.querySelector('script[src*="/assets/index-"]'); const d = document.getElementById('vrm-demarrage');
       return (s ? s.getAttribute('src').slice(14, 22) : '?') + (d && !d.hasAttribute('data-sortie') ? ' démarrage' : ' app') + (window.__ouv && window.__ouv.pret != null ? ' journée' : '') + (document.querySelector('[data-garde-ecran],[data-garde-feuille]') ? ' TOMBÉ' : '') + (document.querySelector('[data-maj-dispo]') ? ' pilule' : ''); }).catch(() => null);
     if (x && x !== dernier) { dernier = x; vu.film.push((Date.now() - t0) + 'ms ' + x); }
@@ -513,18 +538,50 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
     const ecran = process.env.BANC_ECRAN || 'ventes';
     const url = `http://localhost:${PORT}/?tab=${ecran}`;
     const ctx = await contexte({ sombre: true });
-    const { pg } = await nouvellePage(ctx, { cpu: 4 });
+    // SANS_FREIN_11=1 : ni processeur bridé ni 4G lente (comparer deux builds sans dépendre de l'ordre d'arrivée des lectures).
+    const { pg } = await nouvellePage(ctx, { cpu: process.env.SANS_FREIN_11 ? 0 : 4, mesure: true });
     const cdp = await ctx.newCDPSession(pg);
     await cdp.send('Network.enable');
-    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8 });
+    if (process.env.LOG_BASE) { const urls = {}; cdp.on('Network.requestWillBeSent', (e) => { urls[e.requestId] = e.request.url; }); cdp.on('Network.loadingFailed', (e) => { if (/label/.test(urls[e.requestId] || '')) console.log('ECHEC', e.errorText, e.blockedReason || '', e.corsErrorStatus ? JSON.stringify(e.corsErrorStatus) : '', (urls[e.requestId] || '').slice(60, 160)); }); cdp.on('Network.responseReceived', (e) => { if (/label/.test(e.response.url)) console.log('REP', e.response.status, e.response.url.slice(60, 140)); }); }
+    if (!process.env.SANS_FREIN_11) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8 });
+    await pg.addInitScript(() => { window.__lec = []; const t0 = performance.now(); window.__vrmSuiviLectures = (n, v) => { window.__lec.push(Math.round(performance.now() - t0) + ' ' + (v ? '+' : '-') + n); }; });
+    // DEBUG seulement : l'observateur du document entier (une mesure de mise en page à chaque mutation) fausse la vitesse.
+    if (DEBUG) await pg.addInitScript((e) => { window.__jm = []; const t0 = performance.now(); let prec = ''; const voir = () => { const a = document.querySelector(`[data-attente-ecran="${e}"]`); let briques = ''; try { const H = innerHeight; const v = a ? [...a.querySelectorAll('.n-os, .vrm-sq-barre')].filter((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.top < H && r.bottom > 0; }) : []; briques = v.slice(0, 4).map((b) => { let p = b; for (let i = 0; i < 4 && p && !(p.getAttribute && [...p.attributes].some((x) => x.name.startsWith('data-'))); i++) p = p.parentElement; return (p ? [...p.attributes].filter((x) => x.name.startsWith('data-')).map((x) => x.name).slice(0, 2).join(',') : '?'); }).join(' ; '); } catch (_) {} const x = (a ? a.getAttribute('data-attente') + ' ' + (a.getAttribute('data-attente-manque') || '') : '-') + ' | ' + (document.documentElement.getAttribute('data-vrm-preparations') || '') + (briques ? ' | briques: ' + briques : ''); if (x !== prec) { prec = x; window.__jm.push(Math.round(performance.now() - t0) + ' ' + x); } }; new MutationObserver(voir).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-attente', 'data-attente-manque', 'data-vrm-preparations'] }); setInterval(voir, 500); }, process.env.BANC_ECRAN || 'ventes');
+    await pg.addInitScript(() => { window.__lt = 0; window.__ltN = 0; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { window.__lt += e.duration; window.__ltN++; } }).observe({ type: 'longtask', buffered: true }); } catch (_) {} });
     const mesurer = async (quoi) => {
+      site.octetsBase = 0; site.lecturesBase = 0; site.parLecture = [];
       const t0 = Date.now();
+      // PROFIL=<fichier> : profil processeur (CDP) de la 2e ouverture à chaud, jusqu'à l'écran prêt — diagnostic seulement.
+      const profil = process.env.PROFIL && quoi === 'cache chaud (2e)';
+      // TRACE=<fichier> : la trace de Chrome (style, mise en page, scripts) de la 2e ouverture à chaud — diagnostic seulement.
+      const trace = process.env.TRACE && quoi === 'cache chaud (2e)';
+      if (trace) await pg.context().browser().startTracing(pg, { path: process.env.TRACE, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.invalidationTracking', 'v8', 'blink', ...String(process.env.TRACE_CAT || '').split(',').filter(Boolean)] });
+      if (profil) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); }
       await pg.goto(url, { waitUntil: 'commit' }).catch(() => {});
       let pret = null;
       for (let i = 0; i < 300 && pret == null; i++) { await attendre(200); pret = await pg.evaluate((e) => { const a = document.querySelector(`[data-attente-ecran="${e}"][data-attente="pret"], [data-attente-ecran="${e}"][data-attente="plafond"]`); const d = document.getElementById('vrm-demarrage'); return a && (!d || d.hasAttribute('data-sortie')) ? Math.round(performance.now()) : null; }, ecran).catch(() => null); }
-      const m = await pg.evaluate((tp) => { const p = performance.getEntriesByType('paint').find((x) => x.name === 'first-contentful-paint'); const js = performance.getEntriesByType('resource').filter((r) => /\.js(\?|$)/.test(r.name) && (tp == null || r.responseEnd <= tp)).reduce((t, r) => t + (r.transferSize || 0), 0); const nav = performance.getEntriesByType('navigation')[0]; return { fcp: p ? Math.round(p.startTime) : null, jsKo: Math.round(js / 1024), navKo: nav ? Math.round((nav.transferSize || 0) / 1024) : null }; }, pret).catch(() => ({}));
-      console.log(`   11 ${quoi} : premier rendu ${m.fcp} ms · ${ecran} prêt ${pret} ms · JS reçu avant ${m.jsKo} Ko · page ${m.navKo} Ko`);
+      if (trace) await pg.context().browser().stopTracing();
+      if (profil) { const { profile } = await cdp.send('Profiler.stop'); fs.writeFileSync(process.env.PROFIL, JSON.stringify(profile)); }
+      const m = await pg.evaluate((tp) => { const p = performance.getEntriesByType('paint').find((x) => x.name === 'first-contentful-paint'); const js = performance.getEntriesByType('resource').filter((r) => /\.js(\?|$)/.test(r.name) && (tp == null || r.responseEnd <= tp)).reduce((t, r) => t + (r.transferSize || 0), 0); const nav = performance.getEntriesByType('navigation')[0]; return { fcp: p ? Math.round(p.startTime) : null, jsKo: Math.round(js / 1024), navKo: nav ? Math.round((nav.transferSize || 0) / 1024) : null, copie: window.__vrmApercuCopie || '', copieT: window.__vrmApercuEcran ? Math.round(window.__vrmApercuEcran.t) : null, restKo: Math.round(performance.getEntriesByType('resource').filter((r) => /\/rest\/v1\/|\/api\//.test(r.name) && (tp == null || r.responseEnd <= tp)).reduce((t, r) => t + (r.encodedBodySize || r.transferSize || 0), 0) / 1024), restN: performance.getEntriesByType('resource').filter((r) => /\/rest\/v1\/|\/api\//.test(r.name) && (tp == null || r.responseEnd <= tp)).length, lt: Math.round(window.__lt || 0), ltN: window.__ltN || 0 }; }, pret).catch(() => ({}));
+      console.log(`   11 ${quoi} : premier rendu ${m.fcp} ms · copie ${m.copie} ${m.copieT == null ? '' : m.copieT + ' ms'} · ${ecran} prêt ${pret} ms · JS reçu avant ${m.jsKo} Ko · page ${m.navKo} Ko · données ${m.restN} lectures ${m.restKo} Ko · calcul ${m.lt} ms en ${m.ltN} tâches longues · base servie ${Math.round((site.octetsBase || 0) / 1024)} Ko compressés en ${site.lecturesBase} réponses`);
+      if (DEBUG) console.log('   attente : ' + (await pg.evaluate(() => window.__jm || []).catch(() => [])).join('\n     '));
+      if (DEBUG) console.log('   essai étiquettes : ' + JSON.stringify(await pg.evaluate(async () => { try { const r = await fetch('https://lgonxzrzjcqthjtbdpzo.supabase.co/rest/v1/app_data?id=like.harvest_3150000000_label_%25&select=id,tx:meta-%3E%3Etx&order=id.asc', { headers: { Range: '0-999', 'Range-Unit': 'items', apikey: 'x' } }); const t = await r.text(); return { s: r.status, cr: r.headers.get('content-range'), n: t.length, debut: t.slice(0, 120) }; } catch (e) { return { err: String(e) }; } }).catch((e) => String(e))));
+      // TEXTE_11=<fichier> : le texte de l'écran PRÊT (2e ouverture à chaud), pour comparer deux builds (« les chiffres ne
+      // changent pas ») — diagnostic seulement.
+      if (process.env.TEXTE_11 && quoi === 'cache chaud (2e)' && Number(process.env.TEXTE_11_MS) > 0) await attendre(Number(process.env.TEXTE_11_MS));   // le texte un peu APRÈS « prêt »
+      if (process.env.CLES_11 && quoi === 'cache chaud (2e)') fs.writeFileSync(process.env.CLES_11, await pg.evaluate((re) => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (new RegExp(re).test(k)) o[k] = localStorage.getItem(k) || ''; } return JSON.stringify(o, null, 1); }, process.env.CLES_11_RE || 'numero|nums').catch(() => '{}'));   // diagnostic : des clés de l'appareil
+      if (process.env.TEXTE_11 && quoi === 'cache chaud (2e)') fs.writeFileSync(process.env.TEXTE_11, await pg.evaluate((e) => { const a = document.querySelector(`[data-attente-ecran="${e}"]`); return a ? a.innerText : ''; }, ecran).catch(() => ''));
+      if (DEBUG) console.log('   DOM : ' + JSON.stringify(await pg.evaluate(() => { const n = document.querySelectorAll('*').length; const main = document.querySelector('.vrm-main'); const ventes = document.querySelectorAll('[data-attente-ecran] .n-rangee, [data-attente-ecran] [data-vente], [data-attente-ecran] li').length; const copies = document.querySelectorAll('[data-copie-ecran] *').length; const caches = [...document.querySelectorAll('.vrm-attente-cache *')].length; return { n, main: main ? main.querySelectorAll('*').length : null, lignes: ventes, copie: copies, cache: caches }; }).catch((e) => String(e))));
+      if (DEBUG) console.log('   lectures : ' + (await pg.evaluate(() => window.__lec || []).catch(() => [])).join(' · '));
+      if (DEBUG) console.log('   plus lourdes : ' + (site.parLecture || []).sort((a, b) => b[0] - a[0]).slice(0, 12).map(([n, u]) => Math.round(n / 1024) + ' Ko ' + u).join('\n     '));
       dit(pret != null, `11 ${quoi} : ${ecran} prêt en ${pret} ms (premier rendu ${m.fcp} ms, JS ${m.jsKo} Ko)`);
+      // (5 déc.) SEUILS_11="copie=1000,chaud=3000,froid=3000" : les cibles de vitesse (CI « Vitesse d'ouverture »). Sans la
+      // variable, le scénario mesure et dit (aucun seuil). `copie` = la copie datée à l'écran (chaud), `chaud`/`froid` = l'écran
+      // prêt avec ses vraies données.
+      const seuils = Object.fromEntries(String(process.env.SEUILS_11 || '').split(',').map((x) => x.split('=')).filter((x) => x.length === 2 && Number(x[1]) > 0).map(([k, v]) => [k.trim(), Number(v)]));
+      const chaud = /chaud/.test(quoi);
+      if (chaud && seuils.copie) dit(m.copieT != null && m.copieT <= seuils.copie, `11 ${quoi} : la copie à l'écran en ≤ ${seuils.copie} ms (${m.copieT} ms)`);
+      if (seuils[chaud ? 'chaud' : 'froid']) dit(pret != null && pret <= seuils[chaud ? 'chaud' : 'froid'], `11 ${quoi} : ${ecran} prêt en ≤ ${seuils[chaud ? 'chaud' : 'froid']} ms (${pret} ms)`);
     };
     await mesurer('à froid');
     await coquilleRangee(pg);
@@ -532,6 +589,61 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
     await mesurer('cache chaud');
     await mesurer('cache chaud (2e)');
     await ctx.close();
+  });
+
+  // ── 12. (5 déc., numeros-ordre-lectures) LES N° SOUS RÉSEAU LENT : la base dans la forme que l'app lit (fiches à `numero`,
+  //    `vinted_used_numeros`), 6 annonces neuves par compte (sans fiche) et des ventes récentes sans N° (vendues avant
+  //    l'ouverture), ouverture à froid de Ventes, CPU ×4 + 4G lente. Les deux passes de numérotation (ventes, annonces) arrivent
+  //    dans la même fenêtre : avant la correction, le même N° allait à une vente et à une annonce, puis « Doublon réglé par
+  //    VRM » renumérotait des annonces et le pool perdait les N° des ventes. Jugé sur ce que l'app a RANGÉ (§5) :
+  //    N0 les deux passes ont donné des N° neufs · N1 aucun N° porté par deux articles · N2 aucune annonce renumérotée ·
+  //    N3 chaque N° donné est au pool · N4 aucun N° déjà posé n'a changé.
+  if (veut(12)) await essaie('12 numéros sous réseau lent', async () => {
+    site.dist = DIST_A;
+    const garde = base;
+    base = fabriquer({ comptes: 4, volumeReel: true, annonces: 1000, formeReelle: true, annoncesNeuves: 6 });
+    const avant = JSON.parse(JSON.stringify(base.main[0].data.vinted_annonce_numeros));
+    site.tenir = { attente: [], vues: new Set(), lache: false };
+    const filet = setTimeout(() => { if (site.tenir && !site.tenir.lache) { site.tenir.lache = true; for (const x of site.tenir.attente.splice(0)) x(); } }, 30000);
+    try {
+      const ctx = await contexte({ sombre: true });
+      const { pg } = await nouvellePage(ctx, { cpu: Number(process.env.CPU_12) || 4, mesure: true });
+      const cdp = await ctx.newCDPSession(pg);
+      await cdp.send('Network.enable');
+      await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8 });
+      // DEBUG : chaque écriture des trois clés de numérotation, son heure et ce qu'elle porte (l'ordre des passes).
+      if (DEBUG) await pg.addInitScript(() => { window.__ecr = []; const t0 = performance.now(); const orig = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (k, v) { try { if (/^(vinted_sale_overrides|vinted_annonce_numeros|vinted_used_numeros)$/.test(k)) { const j = JSON.parse(v); const n = Array.isArray(j) ? j.length + ' max ' + Math.max(0, ...j.map(Number).filter((x) => x === x)) : Object.values(j || {}).filter((x) => x && x.numero).length + ' N°'; window.__ecr.push(Math.round(performance.now() - t0) + ' ' + k + ' ' + n); } } catch (_) {} return orig.call(this, k, v); }; });
+      await pg.goto(`http://localhost:${PORT}/?tab=ventes`, { waitUntil: 'commit' }).catch(() => {});
+      for (let i = 0; i < 300; i++) {
+        const p = await pg.evaluate(() => !!document.querySelector('[data-attente-ecran="ventes"][data-attente="pret"], [data-attente-ecran="ventes"][data-attente="plafond"]')).catch(() => false);
+        if (p) break; await attendre(200);
+      }
+      await attendre(15000);   // les passes de numérotation (et leur relecture) ont eu le temps de tourner
+      if (DEBUG) console.log('   écritures : ' + (await pg.evaluate(() => window.__ecr || []).catch(() => [])).join('\n     '));
+      if (DEBUG) console.log('   N° neufs des annonces (ms depuis l\'ouverture) : ' + JSON.stringify(await pg.evaluate((av) => { const f = JSON.parse(localStorage.getItem('vinted_annonce_numeros') || '{}'); return Object.entries(f).filter(([id, x]) => x && x.numero && !av.includes(id)).map(([id, x]) => [x.numero, Math.round(Date.parse(x.numberedAt) - performance.timeOrigin), x.auto]).sort((a, b) => a[1] - b[1]).slice(0, 30); }, Object.keys(avant)).catch((e) => String(e))));
+      const r = await pg.evaluate(() => {
+        const lire = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (_) { return d; } };
+        return { fiches: lire('vinted_annonce_numeros', {}), ventes: lire('vinted_sale_overrides', {}), pool: lire('vinted_used_numeros', []) };
+      });
+      const cle = (v) => String(v == null ? '' : v).trim().toUpperCase().replace(/^([A-Z]*)0+(\d)/, '$1$2');
+      const porteurs = new Map();
+      const porter = (n, qui) => { const k = cle(n); if (!k) return; if (!porteurs.has(k)) porteurs.set(k, []); porteurs.get(k).push(qui); };
+      let neufsA = 0, neufsV = 0;
+      for (const [id, f] of Object.entries(r.fiches)) { if (!f || !f.numero) continue; porter(f.numero, 'annonce ' + id); if (!avant[id]) neufsA++; }
+      for (const [tx, v] of Object.entries(r.ventes)) { if (!v || !v.numero) continue; porter(v.numero, 'vente ' + tx); if (v.autoAssigned) neufsV++; }
+      dit(neufsA > 0 && neufsV > 0, '12 N0 les deux passes ont donné des N° neufs', `annonces ${neufsA} · ventes ${neufsV}`);
+      const doubles = [...porteurs].filter(([, l]) => l.length > 1);
+      dit(!doubles.length, `12 N1 aucun N° porté par deux articles (${porteurs.size} N°)`, doubles.slice(0, 6).map(([k, l]) => `N°${k} : ${l.join(' + ')}`).join(' · '));
+      const renum = Object.entries(r.fiches).filter(([, f]) => f && f.reattribue);
+      dit(!renum.length, '12 N2 aucune annonce renumérotée (« Doublon réglé par VRM »)', renum.slice(0, 6).map(([id, f]) => `${id} : ${f.reattribue.de}→${f.reattribue.vers}`).join(' · '));
+      const pool = new Set((r.pool || []).map(cle));
+      const horsPool = [...porteurs.keys()].filter((k) => !pool.has(k));
+      dit(!horsPool.length, `12 N3 chaque N° donné est au pool (pool ${pool.size})`, horsPool.length ? `${horsPool.length} hors pool : ${horsPool.slice(0, 12).join(',')}` : '');
+      const changes = Object.entries(avant).filter(([id, f]) => r.fiches[id] && cle(r.fiches[id].numero) !== cle(f.numero));
+      dit(!changes.length, '12 N4 aucun N° déjà posé n\'a changé', changes.slice(0, 6).map(([id, f]) => `${id} : ${f.numero}→${r.fiches[id].numero}`).join(' · '));
+      await ctx.close();
+    } finally { base = garde; site.tenir = null; clearTimeout(filet); }
   });
 
   // ── 8. La transition, ralentie dix fois (CDP Animation.setPlaybackRate) : une capture AU MILIEU du fondu ──

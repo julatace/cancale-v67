@@ -263,6 +263,32 @@ function formesDuSource(F) {
     ok(egal(r2, [{ liens: { 11: '7', 13: '9' } }]) && egal(magasin.lire('vc_listings').etat.data.liens, { 11: '7', 13: '9' }), `la lecture lente arrivée après ne remplace pas la plus neuve : ${JSON.stringify(magasin.lire('vc_listings').etat.data.liens)}`);
   }
 
+  // ── E2 · (5 déc., échelle — banc charge-navigateur) périmé PENDANT une lecture large en vol : la relecture part APRÈS
+  //    elle (jamais deux lectures larges identiques en vol), une seule pour tous les lecteurs de la nouvelle génération,
+  //    et elle voit l'écriture.
+  console.log('E2 · périmé pendant le vol : la relecture part après la lecture en vol, une seule');
+  {
+    const b = fausseBase(lignesBanc()); const { lire, perimer } = creer(b);
+    let enVol = 0, maxEnVol = 0;
+    const lacher = [];
+    b.lent = () => { enVol++; maxEnVol = Math.max(maxEnVol, enVol); return new Promise((r) => lacher.push(() => { enVol--; r(); })); };
+    const p1 = lire('id=eq.vc_listings&select=liens:data->liens');
+    await new Promise((r) => setTimeout(r, 0));
+    b.lignes[0].data.liens = { 11: 'NEUF' };
+    perimer();
+    const p2 = lire('id=eq.vc_listings&select=liens:data->liens'), p3 = lire('id=eq.vc_listings&select=items:data->items');
+    await new Promise((r) => setTimeout(r, 50));
+    const avantLacher = b.requetes.filter((x) => x.methode === 'GET').length;
+    lacher.shift()();
+    await new Promise((r) => setTimeout(r, 50));
+    while (lacher.length) lacher.shift()();
+    const [r1, r2] = await Promise.all([p1, p2, p3]);
+    const j2 = await r2.json(); void r1;
+    ok(avantLacher === 1 && maxEnVol === 1, `aucune seconde lecture large tant que la première est en vol (${avantLacher} partie(s), ${maxEnVol} en vol au plus)`);
+    ok(b.requetes.filter((x) => x.methode === 'GET').length === 2, `une seule relecture pour les deux lecteurs de la nouvelle génération (${b.requetes.filter((x) => x.methode === 'GET').length} lectures)`);
+    ok(egal(j2, [{ liens: { 11: 'NEUF' } }]), `la relecture voit l'écriture : ${JSON.stringify(j2)}`);
+  }
+
   // ── F · fenêtre et péremption ──
   console.log('F · fenêtre (15 s) et péremption');
   {
@@ -289,6 +315,8 @@ function formesDuSource(F) {
       ['clé lourde hors liste', 'id=eq.vc_messages&select=conversations:data->conversations', null],
       ['autre page', 'id=eq.vc_listings&select=liens:data->liens', { headers: Object.assign({ Range: '1000-1999', 'Range-Unit': 'items' }, H) }],
       ['order', 'id=eq.vc_listings&select=liens:data->liens&order=items', null],
+      // (5 déc.) La page dans l'adresse (lireTout) : une AUTRE page que la première part telle quelle.
+      ['autre page (offset)', 'id=eq.vc_listings&select=liens:data->liens&order=id.asc&limit=1000&offset=1000', null],
       ['signal', 'id=eq.vc_listings&select=liens:data->liens', { headers: H, signal: new AbortController().signal }],
       ['sans session', 'id=eq.vc_listings&select=liens:data->liens', { headers: { apikey: 'k' } }],
     ];
@@ -363,6 +391,22 @@ function formesDuSource(F) {
     ok(egal(r2, []), 'filtre owner appliqué');
     const r3 = await lire('id=in.(vc_listings,vc_ventes)&select=id&order=id.desc', { headers: Object.assign({ Range: '0-0' }, H) });
     ok(s.stats.servies === 2 && b.requetes.length === 2, `une page trop petite pour la réponse ⇒ part telle quelle (${b.requetes.length})`);
+  }
+  // ── K2 · (5 déc., vitesse) la même première page, la page dans l'ADRESSE (`limit=` / `offset=0`, sans `Range`) ──
+  console.log('K2 · la première page de `lireTout` par l\'adresse (limit/offset)');
+  {
+    const b = fausseBase(lignesBanc()); const { lire, s } = creer(b);
+    const q = 'owner=eq.u1&id=in.(vc_listings,vc_ventes)&select=id,owner,items:data->items,liens:data->liens,capturedAt:data->>capturedAt,ventes:data->ventes&order=id.asc';
+    const r = await lire(q + '&limit=1000&offset=0', { headers: H });
+    const j = await r.json();
+    ok(r.ok && s.stats.servies === 1 && egal(j.map((x) => x.id), ['vc_listings', 'vc_ventes']), `servie, triée par id (${s.stats.servies} servie)`);
+    ok(egal(j, await corps(await fausseBase(lignesBanc()).fetch(`${BASE}/rest/v1/app_data?${q}`))), 'identique à la base');
+    await lire(q + '&limit=1000', { headers: H });
+    ok(s.stats.servies === 2 && b.requetes.length === 1, `sans offset : la même première page, servie (${s.stats.servies} servies, ${b.requetes.length} requête)`);
+    await lire('id=in.(vc_listings,vc_ventes)&select=id&order=id.desc&limit=1&offset=0', { headers: H });
+    ok(s.stats.servies === 2 && b.requetes.length === 2, `une page trop petite pour la réponse ⇒ part telle quelle (${b.requetes.length})`);
+    await lire(q + '&limit=1000&offset=1000', { headers: H });
+    ok(s.stats.servies === 2 && b.requetes.length === 3, `la page suivante ⇒ part telle quelle (${b.requetes.length})`);
   }
 
   // ── L · branché sur le VRAI partage des lectures : qui périme quoi ──

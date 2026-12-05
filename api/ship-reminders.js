@@ -139,6 +139,7 @@ import { controleVendeur, controleInstallation, notifierControle } from './_lib/
 import { notifierAlertesChiffres } from './_lib/veille-chiffres.js';
 import { CAT_VEILLE } from '../src/veilleChiffres.js';
 import { stripeApi, stripePret } from './_lib/stripe.js';
+import { prefixeLike } from '../src/motifLike.js';
 // (7 nov.) Les e-mails de l'essai passent AVANT les vendeurs : après 60 s, aucun
 // ne COMMENCE (le reste part le lendemain ; les vendeurs gardent leur temps).
 const RELANCES_JUSQUA_MS = 60000;
@@ -562,7 +563,7 @@ async function retraitsDuJour(maintenant = Date.now(), jourCible = 0) {
   const [lignes, m, bords, transp0] = await Promise.all([
     fetchPaginated(scoped(`app_data?id=like.email_track_*&meta->>status=in.(available,delivered,retour,info)&select=${SELECT_SUIVI_META}`)),
     getRowProjete('main', MAIN_RETRAIT),
-    fetchPaginated(scoped('app_data?id=like.email_bord_*&select=suivi:meta->>suivi')),
+    fetchPaginated(scoped(`app_data?id=like.${prefixeLike('email_bord_')}&select=suivi:meta->>suivi`)),
     fetchPaginated(scoped(`app_data?id=like.transp_*&select=${SELECT_TRANSP_META}`)),
   ]);
   if (!Array.isArray(lignes) || m === undefined || !Array.isArray(bords) || !Array.isArray(transp0)) return 'lecture ratée — rien envoyé';
@@ -1348,7 +1349,7 @@ const MAIN_COLIS = ['vinted_ship_done', 'vinted_bords_shipped', 'vinted_bords_hi
 // le bordereau n'a rien : la même fusion que le widget et l'app. Ligne illisible ⇒ rien fusionné.
 async function lireBordsAvecRelus(select) {
   const [b, relus] = await Promise.all([
-    fetchPaginated(scoped(`app_data?id=like.email_bord_*&select=${select}`)),
+    fetchPaginated(scoped(`app_data?id=like.${prefixeLike('email_bord_')}&select=${select}`)),
     fetchPaginated(scoped(REQ_RELUS)).catch(() => null),
   ]);
   return avecRelus(b, relus);
@@ -1850,7 +1851,7 @@ async function veilleDesPlantages(maintenant = Date.now()) {
   return contexteVendeur.run({ owner: proprietaire }, () => passageVeillePlantages({
     proprietaire, maintenant,
     lireMemo: () => getRow(ID_MEMO_VEILLE),
-    lireLignes: (depuisIso) => fetchPaginated(`app_data?id=like.plantage_*&meta->>at=gte.${encodeURIComponent(depuisIso)}&select=${SELECT_VEILLE}`),
+    lireLignes: (depuisIso) => fetchPaginated(`app_data?id=like.${prefixeLike('plantage_')}&meta->>at=gte.${encodeURIComponent(depuisIso)}&select=${SELECT_VEILLE}`),
     ecrireMemo: (memo) => ecrireDedup(ID_MEMO_VEILLE, memo),
     // (8 nov.) Au propriétaire seul ; une catégorie (`signalement`) : rangée dans sa
     // cloche et soumise à ses heures calmes (la veille tourne vers 6 h — elle attend 8 h).
