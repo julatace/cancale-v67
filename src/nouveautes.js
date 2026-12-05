@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., lot vc-numeros, docs/passation/2026-12-05-vc-numeros.md) la numérotation Vestiaire lancée quel que soit l'écran.
+  { id: 'vc-numeros-partout', date: '2026-12-05', titre: 'Vestiaire : chaque annonce a son N°', phrase: 'Même en ouvrant l’app sur le Stock.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (5 déc., lot reprise-ecrans-natif) Ventes et Annonces redessinés retiennent de nouveau, pour le compte : tri et recherche
   // d'Annonces (tableau et téléphone), filtre Statut de Ventes · Toutes (un choix au téléphone), site choisi. Banc reprise-ecrans.
   { id: 'reprise-ecrans-natif', date: '2026-12-05', titre: 'Tes tris et filtres te suivent partout', phrase: 'Annonces et Ventes se rouvrent comme tu les as laissées.', tab: 'ventes', pour: 'tous', mode: 'tous' },
