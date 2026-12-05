@@ -8488,6 +8488,8 @@ function useVentesCoque() {
 // partagée par la coque (Vendu, « Tous ») et l'écran Ventes (la liste, Vendu) —
 // gardée 60 s, une seule requête en vol. `null` = pas su ⇒ aucune ligne ajoutée
 // (la liste Vinted reste ce qu'elle est : rien n'est retiré).
+// (5 déc., échelle) La file des publications de `widget_stats` (une à la fois, la plus neuve gagne).
+let _widgetFile = Promise.resolve();
 const _ventesEmailLu = { at: 0, rows: undefined, vol: null };
 const lireVentesEmail = (garde = 60000) => {
   if (_ventesEmailLu.rows !== undefined && Date.now() - _ventesEmailLu.at < garde) return Promise.resolve(_ventesEmailLu.rows);
@@ -22355,7 +22357,12 @@ function SourceAgir({ comptesVinted }) {
     lire(); lireApp();
     // (5 déc., échelle) présences et appareils : relus onglet VISIBLE seulement (`relireSiVisible`), tout de suite au retour.
     const m1 = relireSiVisible(lire, 45000, { signal: 'presence' }), m2 = relireSiVisible(lireApp, 120000, { signal: 'appareil' }), m3 = setInterval(() => setTic((t) => t + 1), 20000);
-    const off = onVmrExt(() => { lire(); });
+    // (5 déc., échelle — banc charge-navigateur) L'empreinte de l'extension porte la MINUTE en cours (`signatureExt`) : la
+    // revérification de Messages (toutes les 30 s) prévenait donc chaque minute, et les présences étaient relues chaque
+    // minute pour rien. Ici, seul un changement de ce que l'extension a DIT relit (la minute retirée de l'empreinte) ; une
+    // présence écrite ailleurs arrive par le signal `presence` de la veille.
+    let sigVue;
+    const off = onVmrExt(() => { let sg = null; try { sg = String(signatureExt()).replace(/,\d+\]$/, ']'); } catch (_) { sg = null; } if (sg !== null && sg === sigVue) return; sigVue = sg; lire(); });
     const fe = () => { setTimeout(lire, 4000); };
     window.addEventListener('vrm:agir-envoye', fe);
     // Un geste refusé par la porte (le panneau, le pont) : la raison et le geste, dits — rien n'est parti.
@@ -34673,15 +34680,18 @@ function AppCoeur() {
     const cle = JSON.stringify(data);
     if (cle === widgetEcrit.current) return;
     widgetEcrit.current = cle;
-    (async () => {
+    // (5 déc., échelle — banc charge-navigateur) Les passages se suivent (lecture du nombre publié, puis écriture) : deux
+    // passages rapprochés lisaient `widget_stats` en même temps et pouvaient écrire dans le désordre.
+    _widgetFile = _widgetFile.then(async () => {
+      if (widgetEcrit.current !== cle) return;   // un passage plus neuf attend derrière : il publiera
       try {
         if (onlinePasSu) {
           // Les annonces n'ont pas pu être lues : le nombre DÉJÀ publié reste
           // (relu, scalaire) ; s'il ne se relit pas, on n'écrit rien du tout.
           const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.widget_stats&select=o:data->online,oa:data->>onlineAt`, { headers: sbAuth(), cache: 'no-store' });
-          if (!r.ok) { widgetEcrit.current = ''; return; }
+          if (!r.ok) { if (widgetEcrit.current === cle) widgetEcrit.current = ''; return; }
           const j = await r.json();
-          if (!Array.isArray(j)) { widgetEcrit.current = ''; return; }
+          if (!Array.isArray(j)) { if (widgetEcrit.current === cle) widgetEcrit.current = ''; return; }
           const prec = j[0] && typeof j[0].o === 'number' && Number.isFinite(j[0].o) ? j[0].o : null;
           data.online = prec;
           if (prec != null && j[0].oa) data.onlineAt = j[0].oa;
@@ -34693,9 +34703,9 @@ function AppCoeur() {
         });
         // (11 nov., robustesse des données, point 41) Écriture refusée ⇒ l'empreinte
         // tombe : le prochain passage réessaie (le widget ne garde plus un CA périmé).
-        if (!rw || !rw.ok) widgetEcrit.current = '';
-      } catch (_) { widgetEcrit.current = ''; }
-    })();
+        if (!rw || !rw.ok) { if (widgetEcrit.current === cle) widgetEcrit.current = ''; }
+      } catch (_) { if (widgetEcrit.current === cle) widgetEcrit.current = ''; }
+    });
   }, [widgetBase, liveStatsVus, colisCarte]);
 
   const vintedNotifChecked = React.useRef(false);

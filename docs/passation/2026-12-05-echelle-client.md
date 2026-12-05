@@ -95,6 +95,38 @@ Coquille de démarrage `index-*.js` : **106 Ko (35 Ko gzip)**. Le gros morceau `
 5. **Favoris de Ma journée** (décision 6) : relus entiers seulement si leur version a changé (`versionsFavoris`) — une
    projection ne gagnait rien (la liste des notifications EST la ligne).
 
+## 2 ter. Banc `charge-navigateur` remis au vert PAR LE CODE (décision 7 du coordinateur)
+
+Deux scénarios dans le banc (`BANC_SCENARIOS=prouve,coupe`) : « temps réel prouvé » (Realtime simulé par
+`routeWebSocket`, plafonds d'origine 3/min visible et 1/min sans geste, inchangés) et « temps réel coupé » (la veille
+sonde seule : plafond « veille + 1/min » visible et sans geste). Aucun plafond baissé, aucun banc affaibli.
+
+Ce qui a été corrigé (chacun mesuré au banc avant/après) :
+- **E-mails de vente** (`useMailsVente`, `useVentesEmailFraiches`, 2 min) : signal `ventesmail` (`email_sale_*`, le serveur
+  estampille `updated_at`) ; minuteur seulement veille muette.
+- **Ligne de fraîcheur** (`LigneFraicheur`, ~7 requêtes toutes les 5 min) : relue sur les signaux de ce qu'elle lit
+  (ventes, achats, annonces, appareil, état des comptes, diagnostic, transporteurs, comptes), 4 s après, au plus une
+  fois par minute ; minuteur seulement veille muette (`relireSiVisible` accepte une LISTE de familles).
+- **Comptes bloqués** (`compteBloqueEtat`, 5 min, `setInterval` qui tournait même sans geste) et **liste des comptes**
+  (5 min) : signaux `etatcompte` et `comptes`. La veille lit désormais `meta->>majAt` (seule date de
+  `panel_comptes_etat` et `panel_diag_capture`) ; une ligne sans `majAt` garde EXACTEMENT sa version d'avant (aucun signal
+  rejoué au déploiement). Le profil d'un compte déjà connu ne relit rien (l'extension le recapte à chaque passage).
+- **Veille vivante avec temps réel** : la sonde ralentit à 2 min × 5 sans geste (10 min) ; la veille restait « vivante »
+  5 min seulement ⇒ les sondes couvertes reprenaient. Prise jointe et prouvée ⇒ vivante 15 min (`noterRealtimeVivant`) ;
+  prise coupée ⇒ 5 min, aussitôt.
+- **Onglet caché** : le minuteur de 15 min des prix des ventes récentes (preuves de vente, 3 lectures) tournait caché ⇒
+  `relireSiVisible`. Caché : 0 lecture sur les 4 écrans.
+- **Doublons à l'ouverture** : (1) le magasin de lignes relançait une lecture large identique quand une écriture
+  périmait le groupe pendant le vol (`lbc_accounts`, `lbc_listings…`) ⇒ la relecture part APRÈS celle en vol (au plus
+  1,5 s d'attente, une vieille lecture lente ne retient jamais la neuve), une seule pour tous (`audit-magasin` E2,
+  mutation prouvée) ; (2) la publication de `widget_stats` : passages en file, le plus neuf gagne.
+- **Présences sur Messages** : l'empreinte de l'extension porte la minute (`signatureExt`) ⇒ la revérification de
+  Messages (30 s) relisait les présences chaque minute. La porte « Agir » compare l'empreinte sans la minute.
+
+⚠️ Constaté, PAS corrigé ici (rouge aussi sur `origin/main` 16d5c131d, donc antérieur) : `scripts/bancs/deux-appareils.cjs`
+(hors CI) — « B : son mode sombre est en base — false » après un PATCH en conflit puis un PATCH réussi. À instruire à
+part (le mode sombre par défaut du 25 nov. contre la fixture `vinted_dark: false` ? ou une vraie perte à la fusion).
+
 ## 3. Ce qui casse en premier à 1 000 / 5 000 vendeurs (projection, à revoir avec R8/R6)
 
 Hypothèse : chaque vendeur a l'extension ouverte 24 h/24 et un onglet de l'app visible 8 h/jour

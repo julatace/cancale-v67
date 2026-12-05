@@ -44,7 +44,10 @@ const PLAFOND_REPOS = Number(process.env.BANC_PLAFOND_REPOS) || 3;
 //   · `coupe` — le temps réel est tombé (le repli réel) : la veille sonde seule ; plafond « veille + 1/min » (tout ce qui
 //     n'est pas la veille ≤ 1 lecture/min), visible et sans geste.
 // `BANC_SCENARIOS` (défaut `prouve,coupe`).
-const SCENARIOS = (process.env.BANC_SCENARIOS || 'prouve,coupe').split(',').filter(Boolean);
+// (CI) Coupé en morceaux par `SCENARIOS` (scripts/lancer-bancs.cjs `banc@SCENARIOS=…`, couverture vérifiée par
+// scripts/ci-controles.py) ; `BANC_SCENARIOS` reste accepté.
+const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
+const SCENARIOS = process.env.BANC_SCENARIOS ? process.env.BANC_SCENARIOS.split(',').filter(Boolean) : liste('SCENARIOS', 'prouve,coupe');
 const estVeille = (cle) => /^GET \/rest\/v1\/app_data\?owner=eq\.<uid>&or=\(updated_at\.gt\./.test(cle);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.onnx': 'application/octet-stream' };
 
