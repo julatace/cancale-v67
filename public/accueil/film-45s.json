@@ -1,0 +1,40 @@
+{
+ "monde": "scripts/films/_monde.cjs (inventé)",
+ "duree": 38.2,
+ "images": [
+  "/brands/ebay.svg",
+  "/brands/leboncoin.svg",
+  "/brands/vestiaire.svg",
+  "/brands/vinted.svg",
+  "/exemple/adidas-campus-00s-marron-400.webp",
+  "/exemple/adidas-nmd-r1-bleu-marine-400.webp",
+  "/exemple/adidas-samba-og-blanche-400.webp",
+  "/exemple/adidas-sl-72-og-rouge-400.webp",
+  "/exemple/adidas-superstar-blanche-400.webp",
+  "/exemple/new-balance-1906r-argent-400.webp",
+  "/exemple/new-balance-574-grise-400.webp",
+  "/exemple/new-balance-numeric-480-marron-400.webp",
+  "/exemple/nike-air-force-1-blanche-400.webp",
+  "/exemple/nike-air-max-90-blanche-400.webp",
+  "/exemple/nike-air-max-ltd-2-grise-400.webp",
+  "/exemple/nike-cortez-blanche-rouge-400.webp",
+  "/exemple/nike-dunk-low-noire-blanche-400.webp",
+  "/exemple/nike-terminator-low-rose-grise-400.webp",
+  "/exemple/nike-zoom-vomero-5-argent-400.webp",
+  "/exemple/puma-suede-noire-400.webp",
+  "/vrm-icon-v5-192.png",
+  "/vrm-logo-v4-192.png",
+  "/vrm-logo-v5-192.png"
+ ],
+ "fichiers": {
+  "film-45s.mp4": "8d5d3452289bd0fdb5f1d762cfc52aa8fe9e1e9974ccc9a2c71bdf89bd8c1647",
+  "film-45s.webm": "00358871aac1205c08e362e955470a0128608e90f081874b8abc77ea7cb3fdad",
+  "film-45s.jpg": "a2c5c4db1dc66f251b9eaa95ab5a2e5c859564cc3e1ee6df8d2229b85f36fa4c",
+  "film-45s-affiche.webp": "73ab910d91928bc9d7f161b7e3ee799eee66a31a8ac1f452aa43149b3ed04ef9",
+  "film-45s.fr.vtt": "1129f70617a6b6d5cf533e84de6568d4c3b141c11bd5fea6362e2bfe06dc25f9",
+  "film-45s.en.vtt": "a95e24ad8a8aeacd2eaf0292fb373863b2cc907f4c53d67ed84b4bf5ff1e75c2",
+  "film-45s.es.vtt": "77536f0fd12c3cfd36159e7f102d8427f117ab09df7f3b3f5767b2964a566db6",
+  "film-45s.it.vtt": "28a44c3808dcd60008b120a3941cfe6737949a9528f37bc282006793883eb645",
+  "film-45s.de.vtt": "5750d408d1937ac297c58721d01c2ad90f2a7bcb0f26c71f60edcca51342f526"
+ }
+}

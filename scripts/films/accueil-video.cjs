@@ -120,19 +120,20 @@ async function tournerPlan(i) {
     catch (e) { try { f.ff.kill('SIGKILL'); } catch (_) {} try { await f.ctx.close(); } catch (_) {} throw e; }
     const r = await f.finir();
     if (i === 0) { const cles = fs.readdirSync(dossier).filter((x) => x.startsWith('plan-0-cle') && x.endsWith('.png')).sort(); if (cles.length) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', path.join(dossier, cles[0]), '-vf', 'scale=360:640', '-q:v', '6', path.join(dossier, 'film-45s.jpg')]); }
-    fs.writeFileSync(path.join(dossier, `plan-${i}.json`), JSON.stringify({ duree: r.duree, cues, erreurs: r.erreurs }));
+    fs.writeFileSync(path.join(dossier, `plan-${i}.json`), JSON.stringify({ duree: r.duree, cues, erreurs: r.erreurs, images: [...(f.images || [])].sort() }));
   } finally { await nav.close(); fermerServeur(); }
 }
 
 async function tourner() {
   const dossier = sortie('accueil');
   const fichier = path.join(dossier, 'film-45s.mp4');
-  const cues = []; const morceaux = []; let decalage = 0; const erreurs = [];
+  const cues = []; const morceaux = []; let decalage = 0; const erreurs = []; const images = new Set();
   for (let i = 0; i < PLANS.length; i++) {
     execFileSync(process.execPath, [__filename], { env: { ...process.env, PLAN_SEUL: String(i) }, stdio: 'inherit' });
     const j = JSON.parse(fs.readFileSync(path.join(dossier, `plan-${i}.json`), 'utf8'));
     for (const c of j.cues) cues.push({ cle: c.cle, t: decalage + c.t });
     decalage += j.duree; erreurs.push(...j.erreurs); morceaux.push(path.join(dossier, `plan-${i}.mp4`));
+    for (const u of j.images || []) images.add(u);
   }
   const liste = path.join(dossier, 'plans.txt');
   fs.writeFileSync(liste, morceaux.map((m) => `file '${m.replace(/'/g, "'\\''")}'`).join('\n') + '\n');
@@ -145,9 +146,18 @@ async function tourner() {
   try { audio = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0', fichier]).toString().trim(); } catch (_) { audio = '?'; }
   const ok = poids <= POIDS_MAX && duree <= DUREE_MAX + 0.05 && duree >= 30 && audio === '';
   console.log(`${ok ? '✅' : '❌'} film-45s : ${duree.toFixed(1)} s, ${(poids / 1048576).toFixed(2)} Mo, son : ${audio === '' ? 'aucun' : audio}${erreurs.length ? ' — erreurs de page : ' + erreurs.join(' | ') : ''}`);
+  // (5 déc., films-exemple) Le WebM (VP9) et l'affiche WebP (720 × 1280, une image du film) sortent d'ICI, du même fichier :
+  // plus rien de fait à la main. Puis le REGISTRE du film : l'empreinte de chaque fichier publié et la liste des images que la
+  // page a chargées pendant le tournage (seulement public/exemple et les fichiers de l'app : scripts/audit-accueil-images.cjs).
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', fichier, '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '40', '-row-mt', '1', '-an', path.join(dossier, 'film-45s.webm')]);
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', '3', '-i', fichier, '-frames:v', '1', '-vf', 'scale=720:1280', '-c:v', 'libwebp', '-quality', '70', path.join(dossier, 'film-45s-affiche.webp')]);
+  const PUBLIES = ['film-45s.mp4', 'film-45s.webm', 'film-45s.jpg', 'film-45s-affiche.webp', ...LANGUES.map((l) => `film-45s.${l}.vtt`)];
+  const sha = (f) => require('crypto').createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+  fs.writeFileSync(path.join(dossier, 'film-45s.json'), JSON.stringify({ monde: 'scripts/films/_monde.cjs (inventé)', duree: Math.round(duree * 10) / 10,
+    images: [...images].sort(), fichiers: Object.fromEntries(PUBLIES.map((x) => [x, sha(path.join(dossier, x))])) }, null, 1) + '\n');
   if (ok && process.env.PUBLIER) {
     fs.mkdirSync(PUBLIC, { recursive: true });
-    for (const x of ['mp4', 'jpg', ...LANGUES.map((l) => `${l}.vtt`)]) fs.copyFileSync(path.join(dossier, `film-45s.${x}`), path.join(PUBLIC, `film-45s.${x}`));
+    for (const x of [...PUBLIES, 'film-45s.json']) fs.copyFileSync(path.join(dossier, x), path.join(PUBLIC, x));
   }
   return ok;
 }

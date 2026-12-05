@@ -11,11 +11,12 @@
 //   I3 l'image de partage (og-vrm.jpg) : son empreinte au registre og-vrm.json, faite d'une capture du registre ;
 //   I4 le code de la page (src/Accueil.jsx, src/accueil/) ne nomme aucune adresse d'image Vinted ;
 //   I5 chaque photo de public/exemple/ est créditée dans public/exemple/CREDITS.md.
-//  Le film de 45 s (film-45s.*) est tourné par scripts/films/ (monde dessiné, sans photo) : il n'est PAS au registre. Il n'est
-//  toléré que tant que la page ne le montre pas (`VIDEO_ACCUEIL === false`, src/accueil-reglages.js) ; allumé, l'audit est
-//  rouge tant qu'il n'est pas refait depuis le mode exemple.
+//   I6 le film de 45 s (film-45s.*, tourné par scripts/films/accueil-video.cjs dans le monde INVENTÉ des films, avec les photos
+//      de public/exemple) a SON registre (public/accueil/film-45s.json) : chaque fichier publié y a son empreinte, et la liste
+//      des images que la page a chargées pendant le tournage passe la même règle `imageAdmise` (5 déc. : la tolérance « tant
+//      que la page ne le montre pas » est retirée — le film est refait).
 //  Mutations (chacune doit rendre rouge) : une image hors registre, une image Vinted dans la liste, une empreinte fausse,
-//  le film allumé, une adresse Vinted dans le code de la page.
+//  un fichier du film hors de son registre, une image Vinted dans le film, une adresse Vinted dans le code de la page.
 //  `ACCUEIL_DIR=<dossier>` : juger un autre dossier d'images (celui de main : rouge voulu).
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -29,14 +30,13 @@ const lireJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); }
 
 // L'état à juger, lu sur le disque (les mutations en font une copie modifiée).
 function etatReel() {
-  const fichiers = fs.readdirSync(ACC).filter((f) => /\.(webp|jpe?g|png|gif|avif)$/i.test(f)).map((f) => ({ nom: f, sha: sha(fs.readFileSync(path.join(ACC, f))) }));
+  const fichiers = fs.readdirSync(ACC).filter((f) => /\.(webp|jpe?g|png|gif|avif|mp4|webm)$/i.test(f)).map((f) => ({ nom: f, sha: sha(fs.readFileSync(path.join(ACC, f))) }));
   const og = fs.existsSync(path.join(OG_DIR, 'og-vrm.jpg')) ? sha(fs.readFileSync(path.join(OG_DIR, 'og-vrm.jpg'))) : null;
-  const reglages = fs.readFileSync(path.join(RACINE, 'src', 'accueil-reglages.js'), 'utf8');
-  const videoAllumee = !/export const VIDEO_ACCUEIL\s*=\s*false\b/.test(reglages);
+  const film = lireJson(path.join(ACC, 'film-45s.json'));
   const code = [path.join(RACINE, 'src', 'Accueil.jsx'), ...fs.readdirSync(path.join(RACINE, 'src', 'accueil')).map((f) => path.join(RACINE, 'src', 'accueil', f))]
     .filter((f) => fs.statSync(f).isFile()).map((f) => ({ f: path.relative(RACINE, f), t: fs.readFileSync(f, 'utf8') }));
   const exemple = path.join(RACINE, 'public', 'exemple');
-  return { fichiers, registre: lireJson(path.join(ACC, 'captures.json')), og, ogReg: lireJson(path.join(OG_DIR, 'og-vrm.json')), videoAllumee, code,
+  return { fichiers, registre: lireJson(path.join(ACC, 'captures.json')), og, ogReg: lireJson(path.join(OG_DIR, 'og-vrm.json')), film, code,
     photosExemple: fs.readdirSync(exemple).filter((f) => /\.webp$/.test(f)), credits: fs.readFileSync(path.join(exemple, 'CREDITS.md'), 'utf8') };
 }
 
@@ -57,8 +57,13 @@ function juger(E) {
   const ogSource = E.ogReg && reg[String(E.ogReg.source || '').replace(/^accueil\//, '')];
   dit(!!E.og && !!E.ogReg && E.ogReg.sha256 === E.og && E.ogReg.modeExemple === true && !!ogSource && ogSource.sha256 === E.ogReg.sourceSha256,
     'I3 l’image de partage est celle de scripts/accueil-og.cjs, faite d’une capture du registre', JSON.stringify({ og: !!E.og, reg: E.ogReg && E.ogReg.source }));
-  const filmVu = E.fichiers.filter((x) => film(x.nom)).map((x) => x.nom);
-  dit(!E.videoAllumee || !filmVu.length, `film de 45 s : toléré seulement tant que la page ne le montre pas (VIDEO_ACCUEIL ${E.videoAllumee ? 'ALLUMÉ' : 'éteint'})`, E.videoAllumee ? 'à refaire depuis le mode exemple : ' + filmVu.join(', ') : '');
+  const filmFichiers = E.fichiers.filter((x) => film(x.nom));
+  const regF = (E.film && E.film.fichiers) || {};
+  const filmHors = filmFichiers.filter((x) => regF[x.nom] !== x.sha).map((x) => x.nom);
+  dit(!!E.film && filmFichiers.length > 0 && !filmHors.length, `I6 chaque image du film est celle que le tournage a produite (registre film-45s.json, ${filmFichiers.length} images)`, E.film ? filmHors.join(', ') : 'registre film-45s.json absent');
+  const imgFilm = (E.film && Array.isArray(E.film.images)) ? E.film.images : [];
+  const filmRefusees = imgFilm.filter((u) => !imageAdmise(u));
+  dit(imgFilm.some((u) => /^\/exemple\//.test(u)) && !filmRefusees.length, `I6 le film ne montre que des photos de public/exemple et les fichiers de l’app (${imgFilm.filter((u) => /^\/exemple\//.test(u)).length} photos)`, filmRefusees.slice(0, 6).join(' ¦ '));
   const vinted = E.code.filter((x) => /images\d*\.vinted\.net|vinted\.(fr|com|net)\/[^\s'"`]*\.(jpe?g|png|webp)/i.test(x.t)).map((x) => x.f);
   dit(!vinted.length, 'I4 le code de la page ne nomme aucune adresse d’image Vinted', vinted.join(', '));
   const nonCreditees = [...new Set(E.photosExemple.map((f) => f.replace(/-(120|400)\.webp$/, '')))].filter((b) => !E.credits.includes(b));
@@ -80,7 +85,9 @@ if (!process.env.ACCUEIL_DIR) {
     'une photo Vinted chargée pendant une capture': (x) => { const k = Object.keys(x.registre)[0]; x.registre[k].images.push('https://images1.vinted.net/t/01_abc/f800/123.jpeg'); },
     'un fichier hors de public/exemple': (x) => { const k = Object.keys(x.registre)[0]; x.registre[k].images.push('/photos-julien/paire.webp'); },
     'une empreinte qui ne correspond plus': (x) => { x.fichiers[0].sha = '00'.repeat(32); },
-    'le film allumé sans être refait': (x) => { x.videoAllumee = true; x.fichiers.push({ nom: 'film-45s-affiche.webp', sha: 'cd'.repeat(32) }); },
+    'une affiche du film faite à la main': (x) => { const f = x.fichiers.find((y) => /^film-45s/.test(y.nom)); f.sha = 'cd'.repeat(32); },
+    'une photo Vinted dans le film': (x) => { x.film.images.push('https://images1.vinted.net/t/x/f800/1.jpeg'); },
+    'le registre du film absent': (x) => { x.film = null; },
     'une adresse d’image Vinted dans la page': (x) => { x.code.push({ f: 'src/Accueil.jsx', t: '<img src="https://images1.vinted.net/t/x.jpg">' }); },
     'une image de partage faite à la main': (x) => { x.og = 'ef'.repeat(32); },
   };

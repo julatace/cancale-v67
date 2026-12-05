@@ -295,6 +295,11 @@ class Film {
     await demarrerServeur();
     const { w, h } = this.F;
     this.ctx = await nav.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-FR', timezoneId: 'Europe/Paris', colorScheme: this.sombre ? 'dark' : 'light', serviceWorkers: 'block', permissions: ['clipboard-read', 'clipboard-write'] });
+    // (5 déc., films-exemple) Les images que la page charge pendant le tournage (chemin pour le serveur local, adresse sinon) :
+    // le film de l'accueil les écrit à son registre (public/accueil/film-45s.json), scripts/audit-accueil-images.cjs les relit.
+    this.images = new Set();
+    this.ctx.on('request', (q) => { if (q.resourceType() !== 'image') return; const u = q.url(); if (/^data:/i.test(u)) return;
+      try { const x = new URL(u); this.images.add(/^(127\.0\.0\.1|localhost)$/.test(x.hostname) ? x.pathname : u); } catch (_) { this.images.add(u); } });
     await this.ctx.clock.install({ time: new Date(this.monde.maintenant) });
     await servirBase(this.ctx, this.monde);
     const session = { access_token: this.monde.jeton, refresh_token: 'r', expires_at: Date.parse(this.monde.maintenant) + 864e5, user: { id: this.monde.uid, email: this.monde.email } };
