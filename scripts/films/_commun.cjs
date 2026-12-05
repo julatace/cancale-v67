@@ -30,7 +30,6 @@ const RACINE = path.join(__dirname, '..', '..');
 const { chromium } = require(path.join(RACINE, 'node_modules', 'playwright'));
 const { servir } = require(path.join(RACINE, 'scripts', 'bancs', '_minipgrest.cjs'));
 const { metaVersData, fichesDePage } = require(path.join(RACINE, 'scripts', 'bancs', '_meta.cjs'));
-const { photoSvg } = require('./_photos.cjs');
 
 const DIST = process.env.FILMS_DIST || path.join(RACINE, 'dist');
 const PORT = Number(process.env.FILMS_PORT) || 9811;
@@ -212,7 +211,7 @@ const POSE_WORKER = ";(function(){var G=window.pdfjsLib&&window.pdfjsLib.GlobalW
 async function servirBase(ctx, monde) {
   const UID = monde.uid;
   const lignes = () => monde.lignes.map((r) => ({ id: r.id, data: r.data, owner: UID, updated_at: r.updated_at || monde.maintenant }));
-  // Rien ne sort vers Internet : seules les photos (servies ici, dessinées) passent.
+  // Rien ne sort vers Internet.
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/i, (route) => {
     const u = route.request().url();
     const pj = /cdn\.jsdelivr\.net\/npm\/pdfjs-dist@3\.11\.174\/build\/(pdf(?:\.worker)?\.min\.js)$/.exec(u);
@@ -226,8 +225,8 @@ async function servirBase(ctx, monde) {
         return route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: corps });
       }
     }
-    const ph = /images1\.vinted\.net\/t\/(?:[^?#]*\/)?([^/?#]+)$/.exec(u.split(/[?#]/)[0]);
-    if (ph) return route.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*', 'cache-control': 'max-age=3600' }, body: photoSvg(ph[1]) });
+    // (5 déc., lot films-exemple) Plus de photo dessinée sous une adresse images1.vinted.net : le monde sert les photos de
+    // public/exemple/ depuis le tournage lui-même (même origine) ; toute autre image extérieure est coupée ci-dessous.
     if (/\/auth\/v1\//.test(u)) {
       const user = { id: UID, email: monde.email, aud: 'authenticated', role: 'authenticated', factors: [] };
       return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(/\/auth\/v1\/user/.test(u) ? user : { access_token: monde.jeton, refresh_token: 'r', expires_in: 86400, token_type: 'bearer', user }) });

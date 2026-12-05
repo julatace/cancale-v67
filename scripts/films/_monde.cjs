@@ -63,8 +63,20 @@ const CATALOGUE = [
   ['Salomon Speedcross noire', 'Salomon', 42, 79, 'course_noir'],
   ['Puma Palermo verte', 'Puma', 41, 60, 'basse_vert'],
 ];
-// Une adresse PAR ANNONCE (deux fiches au même fichier seraient la même paire, §5).
-const PHOTO = (cle, vue = 1, id = 'x') => `https://images1.vinted.net/t/${id}/${cle}_${vue}.jpg`;
+// (5 déc., lot films-exemple) Les PHOTOS : uniquement celles de public/exemple/ (CC0 / domaine public, CREDITS.md), servies
+// par le tournage lui-même (dist/exemple/, même origine que l'app) — plus aucune adresse images1.vinted.net, même factice.
+// Une photo = UNE paire (deux fiches au même fichier seraient la même paire, §5) : 21 photos pour les paires les plus vues
+// (achats, ventes à expédier et en route, premières annonces) ; les autres gardent la vignette neutre de l'app, comme le mode
+// exemple (src/exempleDonnees.js). Le titre d'une paire photographiée dit ce que montre SA photo.
+const { PHOTOS_EXEMPLE } = require('../../src/exemplePhotos.js');
+const ORIGINE = `http://127.0.0.1:${Number(process.env.FILMS_PORT) || 9811}`;
+const PHOTO = (k) => (Number.isInteger(k) && k >= 0 && k < PHOTOS_EXEMPLE.length ? `${ORIGINE}/exemple/${PHOTOS_EXEMPLE[k].fichier}-400.webp` : null);
+const VU = (k) => (PHOTO(k) ? PHOTOS_EXEMPLE[k] : null);
+const titreVu = (k, avant) => { const d = VU(k); return d ? `${d.marque} ${d.modele} ${d.couleur}` : avant; };
+// Qui a quelle photo : achats 0-3, ventes à expédier 4-5, en route 6-8, annonces en ligne N° 1 à 12 : 9-20.
+const K_ACHAT = { a1: 0, a2: 1, a3: 2, a4: 3 };
+const K_VENTE = { 81001: 4, 81002: 5, 81003: 6, 81004: 7, 81005: 8 };
+const K_ANNONCE = (i) => (i < 12 ? 9 + i : null);
 const achatDe = (prix) => Math.round(prix * 0.52 / 5) * 5;
 
 // `partis` : des ventes à expédier dont le colis est parti (le temps a passé).
@@ -75,12 +87,13 @@ function monde({ partis = [] } = {}) {
   const parCompte = { [U[0]]: [], [U[1]]: [], [U[2]]: [] };
   // Les annonces EN LIGNE : N° 1 à 22 (les autres sont vendues, plus bas).
   const annonce = (i, id, compte, n) => {
-    const [titre, marque, taille, prix, ph] = CATALOGUE[i];
-    const t = `${titre} T${taille}`;
-    num[id] = { numero: String(n), title: t, price: prix, buyPrice: achatDe(prix), photo: PHOTO(ph, 1, id), numberedAt: ilYaJ(1 + i * 0.75), accountId: compte };
-    details[id] = { description: 'Très bon état, portées quelques fois. Envoi soigné sous 24 h.', photos: [PHOTO(ph, 1, id), PHOTO(ph, 2, id), PHOTO(ph, 3, id)] };
+    const [titre, marqueCat, taille, prix] = CATALOGUE[i];
+    const k = K_ANNONCE(i), ph = PHOTO(k), marque = VU(k) ? VU(k).marque : marqueCat;
+    const t = `${titreVu(k, titre)} T${taille}`;
+    num[id] = { numero: String(n), title: t, price: prix, buyPrice: achatDe(prix), photo: ph, numberedAt: ilYaJ(1 + i * 0.75), accountId: compte };
+    details[id] = { description: 'Très bon état, portées quelques fois. Envoi soigné sous 24 h.', photos: ph ? [ph] : [] };
     return { id: Number(id), title: t, price: { amount: prix.toFixed(1), currency_code: 'EUR' }, brand_title: marque, size_title: String(taille), status: i % 3 ? 'Très bon état' : 'Neuf sans étiquette',
-      is_closed: false, is_hidden: false, is_draft: false, photo: { url: PHOTO(ph, 1, id), thumbnails: [{ type: 'thumb310x430', url: PHOTO(ph, 1, id) }] }, photos: [{ url: PHOTO(ph, 1, id) }],
+      is_closed: false, is_hidden: false, is_draft: false, photo: ph ? { url: ph, thumbnails: [{ type: 'thumb310x430', url: ph }] } : null, photos: ph ? [{ url: ph }] : [],
       view_count: 30 + ((i * 37) % 160), favourite_count: (i * 7) % 13, created_at_ts: ts(2 + i * 1.5) };
   };
   const enLigne = [];
@@ -94,10 +107,11 @@ function monde({ partis = [] } = {}) {
   const ventes = { [U[0]]: [], [U[1]]: [], [U[2]]: [] };
   const txns = [];
   const vente = ({ tx, i, compte, statut, tus, jours, n, item, code = 230, verse = null }) => {
-    const [titre, , taille, prix, ph] = CATALOGUE[i];
-    const t = `${titre} T${taille}`;
-    if (item && !num[item]) { num[item] = { numero: String(n), title: t, price: prix, buyPrice: achatDe(prix), photo: PHOTO(ph, 1, item), numberedAt: ilYaJ(Math.min(jours + 1.5, 18.2)), accountId: compte }; }
-    const o = { transaction_id: tx, id: tx, title: t, price: { amount: prix.toFixed(2), currency_code: 'EUR' }, status: statut, date: ilYaJ(jours), photo: { url: PHOTO(ph, 1, item) } };
+    const [titre, , taille, prix] = CATALOGUE[i];
+    const k = K_VENTE[tx], ph = PHOTO(k);
+    const t = `${titreVu(k, titre)} T${taille}`;
+    if (item && !num[item]) { num[item] = { numero: String(n), title: t, price: prix, buyPrice: achatDe(prix), photo: ph, numberedAt: ilYaJ(Math.min(jours + 1.5, 18.2)), accountId: compte }; }
+    const o = { transaction_id: tx, id: tx, title: t, price: { amount: prix.toFixed(2), currency_code: 'EUR' }, status: statut, date: ilYaJ(jours), photo: ph ? { url: ph } : null };
     // La transaction lue (preuve de vente et identité : son item_id).
     txns.push({ id: `harvest_${compte}_txn_${tx}`, data: { capturedAt: ilYaH(1), payload: { transaction: { id: tx, item_id: Number(item), status: verse != null ? 450 : code, status_title: statut, status_updated_at: ilYaJ(verse != null ? verse : jours) } } } });
     if (tus) o.transaction_user_status = tus;
@@ -130,10 +144,10 @@ function monde({ partis = [] } = {}) {
   });
   // Les achats : deux au point relais (codes lus), deux en route.
   const achats = [
-    { transaction_id: 92001, conversation_id: 93001, title: 'Nike Air Max 1 blanche T42', price: { amount: '38.00', currency_code: 'EUR' }, status: STATUT_RELAIS, transaction_user_status: 'needs_action', date: ilYaJ(4), photo: { url: PHOTO('course_blanc', 2, 'a1') } },
-    { transaction_id: 92002, conversation_id: 93002, title: 'Adidas Handball Spezial T41', price: { amount: '41.00', currency_code: 'EUR' }, status: STATUT_RELAIS, transaction_user_status: 'needs_action', date: ilYaJ(3), photo: { url: PHOTO('basse_vert', 2, 'a2') } },
-    { transaction_id: 92003, conversation_id: 93003, title: 'New Balance 1906R argent T43', price: { amount: '55.00', currency_code: 'EUR' }, status: 'Le vendeur a expédié la commande', transaction_user_status: 'waiting', date: ilYaJ(2), photo: { url: PHOTO('course_argent', 2, 'a3') } },
-    { transaction_id: 92004, conversation_id: 93004, title: 'Asics GT-2160 grise T42', price: { amount: '47.00', currency_code: 'EUR' }, status: 'Le vendeur a expédié la commande', transaction_user_status: 'waiting', date: ilYaJ(1), photo: { url: PHOTO('course_gris', 2, 'a4') } },
+    { transaction_id: 92001, conversation_id: 93001, title: `${titreVu(K_ACHAT.a1, 'Nike Air Max 1 blanche')} T42`, price: { amount: '38.00', currency_code: 'EUR' }, status: STATUT_RELAIS, transaction_user_status: 'needs_action', date: ilYaJ(4), photo: { url: PHOTO(K_ACHAT.a1) } },
+    { transaction_id: 92002, conversation_id: 93002, title: `${titreVu(K_ACHAT.a2, 'Adidas Handball Spezial')} T41`, price: { amount: '41.00', currency_code: 'EUR' }, status: STATUT_RELAIS, transaction_user_status: 'needs_action', date: ilYaJ(3), photo: { url: PHOTO(K_ACHAT.a2) } },
+    { transaction_id: 92003, conversation_id: 93003, title: `${titreVu(K_ACHAT.a3, 'New Balance 1906R argent')} T43`, price: { amount: '55.00', currency_code: 'EUR' }, status: 'Le vendeur a expédié la commande', transaction_user_status: 'waiting', date: ilYaJ(2), photo: { url: PHOTO(K_ACHAT.a3) } },
+    { transaction_id: 92004, conversation_id: 93004, title: `${titreVu(K_ACHAT.a4, 'Asics GT-2160 grise')} T42`, price: { amount: '47.00', currency_code: 'EUR' }, status: 'Le vendeur a expédié la commande', transaction_user_status: 'waiting', date: ilYaJ(1), photo: { url: PHOTO(K_ACHAT.a4) } },
   ];
   const dateLimite = (j) => new Date(T0 + j * J).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' }) + ' 23 h 59';
   // Les meubles du Stock (2D) et les cases : N°1 à 12 rangés.
