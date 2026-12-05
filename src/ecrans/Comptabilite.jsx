@@ -168,7 +168,7 @@ import { attrCible } from '../cibleNotif.js';
 import { NOM_BENEFICE_BRUT, NOM_APRES_FRAIS, chiffreBrut } from '../beneficeNoms.js';
 import { achatParIdentite, propositionPrixAchat, propositionsUniques, listeConfirmation, ecritureProposition, texteProposition } from '../prixAchatPropose.js';
 import { carteNumerosVc } from '../numerosVestiaire.js';
-import { CLE_VENTES_IMPORTEES } from '../importStock.js';
+import { CLE_VENTES_IMPORTEES } from '../importStockCles.js';
 import { fichesAPublier, texteAColler } from '../dupliquerFiche.js';
 import { ficheAPhoto, lireStudiosAvecPhoto, avecSansPhoto } from '../idees29/photosFiches.js';   // (29 nov., idees-29) « sans photo » dans Compléter
 // (29 nov., lot en-attente) les articles « En attente de publication » : lien, référence, marque, proposition.
@@ -5363,9 +5363,13 @@ const retirerPileDuPlan = (plan, itemId, idx) => {
 };
 const STOCK_SORTIS_JOURS = 60;
 // ⟦← App.jsx #234⟧
-let _sortieStock = { enCours: false, derniere: '' };
+// (4 déc., sortis-remettre) Des candidats qui arrivent PENDANT une sortie (les ventes Leboncoin lues après celles de
+// Vinted) étaient JETÉS : la case d'un article parti restait prise jusqu'au changement suivant (mesuré au banc
+// stock-partis, 1 fois sur 3). Ils attendent (`attente`, la dernière liste — elle contient tout) et passent juste après.
+let _sortieStock = { enCours: false, derniere: '', attente: null };
 const sortirPartisDuStock = async (candidats) => {
-  if (_sortieStock.enCours || !isCloudReady()) return;
+  if (!isCloudReady()) return;
+  if (_sortieStock.enCours) { _sortieStock.attente = candidats; return; }
   const garder = load('vrm_stock_garder', {}) || {};
   const liste = (candidats || []).filter(c => c && c.cle && !garder[c.cle]);
   const cleRun = liste.map(c => c.cle).sort().join(',');
@@ -5417,7 +5421,11 @@ const sortirPartisDuStock = async (candidats) => {
     saveTout('vrm_stock_sortis', j);
     try { window.dispatchEvent(new CustomEvent('vrm:stock-plan', { detail: plan })); } catch (_) {}
     toast(sortis.length === 1 ? `N°${sortis[0].num} est partie : sa place dans « ${sortis[0].itemName} » est libérée (le numéro reste).` : `${sortis.length} articles partis : leurs places dans le stock sont libérées (les numéros restent).`);
-  } catch (_) { _sortieStock.derniere = ''; } finally { _sortieStock.enCours = false; }
+  } catch (_) { _sortieStock.derniere = ''; } finally {
+    _sortieStock.enCours = false;
+    const suite = _sortieStock.attente; _sortieStock.attente = null;
+    if (suite) sortirPartisDuStock(suite);
+  }
 };
 // ⟦← App.jsx #235⟧
 // (1er nov.) « Emballer » demandé d'ailleurs (Ma journée, la fiche d'une paire) :
@@ -8428,6 +8436,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (el !== slotTeteA) setSlotTeteA(el && el.isConnected ? el : null);
   });
   const rondsDansTete = !!slotTeteA;
+  // (4 déc. soir, A2) À l'ordinateur, « Calculette » et « Relier achats et ventes » vont dans la place de la tête d'Achats
+  // (src/App.jsx `data-achats-tete-ordi`, à droite du titre) ; pas de place ⇒ à leur place d'avant.
+  const [slotTeteOrdi, setSlotTeteOrdi] = useState(null);
+  useEffect(() => {
+    if (only !== 'achats' || modeRetraits) { if (slotTeteOrdi) setSlotTeteOrdi(null); return; }
+    const el = document.querySelector('[data-achats-tete-ordi]');
+    if (el !== slotTeteOrdi) setSlotTeteOrdi(el && el.isConnected ? el : null);
+  });
   const modeListeAchats = vueAchats === 'achats';
   const aFilter = modeRetraits ? 'attente' : (modeListeAchats && aFilterBrut === 'attente') ? 'all' : aFilterBrut;
   // ⚠️ UNE IMAGE MORTE (QR OU PHOTO) DOIT LAISSER SA PLACE — et le repli doit vivre dans
@@ -22583,7 +22599,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               </div>; })()}
             {openConv.refreshing&&<div className="vrm-chat-note vrm-chat-read" role="status" data-fil-actualisation style={{color:C.muted}}>Actualisation de la conversation…</div>}
             {openConv.refreshError&&<div className="vrm-chat-note vrm-chat-read" role="alert" data-fil-actualisation-erreur style={{color:C.text}}><span>{openConv.refreshError} <a href={`https://www.vinted.fr/inbox/${openConv.convId}`} target="_blank" rel="noreferrer">Ouvrir sur Vinted ↗</a></span></div>}
-            {!openConv.loading&&!openConv.error&&(()=>{const suivi0=suiviNegociationVinted(openConv.conversation,openConv.acc?.vinted_user_id,etatOffreVinted);const suivi=suivi0&&suivi0.libelle==='Offre reçue'&&offrePartieDuFil(openConv)?{libelle:'Annonce plus en vente',detail:'Elle n’est plus dans ton dressing : cette offre ne peut plus être acceptée.'}:suivi0;if(carteOffre&&suivi&&suivi.libelle==='Offre reçue') return null; /* (3 déc., messages-beaux 2) la carte d'offre du fil le dit déjà */ return suivi?<div className="vrm-chat-negociation-etat" role="status" title={suivi.detail}><b>{suivi.libelle}</b>{suivi.libelle==='Prix accepté'&&<small>Paiement pas encore confirmé.</small>}</div>:null;})()}
+            {!openConv.loading&&!openConv.error&&(()=>{const suiviPaire=paireDeConv(String(openConv.acc?.vinted_user_id||''),openConv.convId,openConv.conversation);const vS=suiviPaire&&suiviPaire.tx!=null&&openConv.conversation?.transaction?.current_user_side!=='buyer'?venteParTx.get(String(suiviPaire.tx)):null;const venteFraiche=vS&&String(vS.status||'').trim()?{libelle:String(vS.status).trim()}:null; /* (4 déc.) le statut de la VENTE dans la liste des ventes (la plus fraîche), par SON n° de transaction, gagne sur une offre plus ancienne */ const suivi0=suiviNegociationVinted(openConv.conversation,openConv.acc?.vinted_user_id,etatOffreVinted,venteFraiche);const suivi=suivi0&&suivi0.libelle==='Offre reçue'&&offrePartieDuFil(openConv)?{libelle:'Annonce plus en vente',detail:'Elle n’est plus dans ton dressing : cette offre ne peut plus être acceptée.'}:suivi0;if(carteOffre&&suivi&&suivi.libelle==='Offre reçue') return null; /* (3 déc., messages-beaux 2) la carte d'offre du fil le dit déjà */ return suivi?<div className="vrm-chat-negociation-etat" role="status" title={suivi.detail} data-fil-etat-source={suivi.source||'offre'}><b>{suivi.libelle}</b>{suivi.libelle==='Prix accepté'?<small>Paiement pas encore confirmé.</small>:suivi.source==='vinted'&&suivi.detail?<small>{suivi.detail}</small>:null}</div>:null;})()}
             {!openConv.loading && !openConv.error && openConv.messages.some(m=>m.kind==='event' && /code|retrait|pickup|pin|suivi|tracking|colis|r[ée]cup[ée]rer|point relais/i.test(m.body)) && <div className="vrm-chat-shortcuts" style={{borderBottom:`1px solid ${C.border}`}}><button type="button" style={{color:C.accentTexte}} onClick={()=>chatScroll.current?.querySelector('.vrm-chat-event-colis')?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}>Retrait et suivi ↓</button></div>}
             {/* (31 oct.) Hors du défilement : la carte reste en tête du fil (maquette téléphone). */}
               {/* (19 oct.) LA PAIRE DE CE FIL, en tête — par la transaction de la
@@ -26557,7 +26573,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {/* (11 nov., lot DJ3) « Scanner » au point relais vit dans la barre de la section « À retirer », en tête
             d'Achats (une fois) : ici, la calculette seule. */}
         {/* (14 nov., refonte Achats) La calculette vit dans la barre de recherche quand la liste a des achats (une barre d'outils). */}
-        {dansPlateforme && !modeRetraits && !achatsVidePur ? <div className="vrm-achats-scan" data-achats-scan="" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>{ordiAchats ? <>{boutonCalculette}{boutonGlisser}</> : null}</div> : null}
+        {dansPlateforme && !modeRetraits && !achatsVidePur ? (ordiAchats && slotTeteOrdi
+          ? createPortal(<span className="vrm-achats-scan" data-achats-scan="tete">{boutonCalculette}{boutonGlisser}</span>, slotTeteOrdi)
+          : <div className="vrm-achats-scan" data-achats-scan="" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>{ordiAchats ? <>{boutonCalculette}{boutonGlisser}</> : null}</div>) : null}
         {/* (3 nov.) LA carte d'Achats parle d'ACHATS (jamais « Vendu · mois ») : Dépensé du mois (la règle de la
             case « Dépensé » plus bas — hors annulés, `montantCommande` — sur le mois en cours), En route et Reçus
             (les nombres des onglets, `phaseReception`), À retirer (`vrm_colis_retirer`). Aucun nombre recalculé. */}
@@ -28236,7 +28254,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {/* ⚠️ MÊME RÈGLE QUE LES VENTES : on dessine une tranche, le bouton
             porte le TOTAL, rien n'est caché. Mesuré : l'onglet « Tous »
             faisait 72 880 px sur iPhone — quatre-vingt-six écrans. */}
-        {achatsGroupees ? (achatsGroupees.nets > achatsGroupees.netsDessinees && (
+        {/* (4 déc. soir, A2) Sous la vitrine d'Achats, ce « Voir plus » paginait une liste qui n'est pas montrée (la vitrine a le sien). */}
+        {vitrineAchats ? null : achatsGroupees ? (achatsGroupees.nets > achatsGroupees.netsDessinees && (
           <Bouton variante="secondaire" plein data-groupe-suite-nettes={achatsGroupees.nets - achatsGroupees.netsDessinees} onClick={()=>setAchatsMax(n=>n+120)} style={{marginTop:10}}>
             {achatsGroupees.nets - achatsGroupees.netsDessinees <= 120 ? tr('achats.voirDerniers', { x: String(achatsGroupees.nets - achatsGroupees.netsDessinees) }) : tr('achats.voirPlus')} — {achatsGroupees.netsDessinees} {tr('achats.affiches')} {achatsGroupees.nets.toLocaleString('fr-FR')}
           </Bouton>)) : <>

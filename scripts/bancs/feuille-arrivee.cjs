@@ -6,12 +6,10 @@
 //  `lire(query)` (lignes `capte_journal_*` à la forme réelle : `{ id, e }`), le nuage par un `load`/`save` en mémoire.
 //  390 tactile et 1512, clair et sombre (`data-theme="dark"` comme l'app). Il juge :
 //   · premier passage (aucun marqueur) : RIEN ne s'affiche, le point de départ est posé ;
-//   · du neuf : UNE feuille, un groupe par sorte avec son nombre, deux Chrome qui ont rangé la même vente ⇒ une ligne ;
-//   · toucher une ligne : `vrm:aller` vers SON élément (identité), la feuille se ferme, le marqueur est posé (ici ET
-//     synchronisé) ; au retour rien n'est redit ;
+//   · du neuf : (4 déc., Julien : « J'avais demandé d'arrêter les pop-up ») AUCUNE feuille ; le marqueur avance en
+//     silence (ici ET synchronisé) — la feuille est retirée, banc `sans-feuille-seule` sur l'app entière ;
 //   · vu sur un autre appareil (marqueur synchronisé plus récent) ⇒ rien ; réglage coupé ⇒ rien ;
-//   · une autre feuille ouverte ⇒ elle attend, puis s'affiche ; cibles ≥ 44 px ; rien ne déborde.
-//  `BANC_MUTANT=doublon|marqueur` : la règle affaiblie ⇒ rouge. Captures : `SHOTS`.
+//  `BANC_MUTANT=marqueur|vu` : la règle affaiblie ⇒ rouge. Captures : `SHOTS`.
 // ════════════════════════════════════════════════════════════════════════
 const path = require('path'), fs = require('fs'), os = require('os'), http = require('http');
 const RACINE = path.join(__dirname, '..', '..');
@@ -27,8 +25,8 @@ fs.mkdirSync(SHOTS, { recursive: true });
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d != null && d !== '' ? '  → ' + String(d).slice(0, 300) : '')); } };
 const MUTATIONS = {
-  doublon: ['capteNotif/arrivee.js', '      if (!a || e.t < a.t) m.set(k, e);', '      m.set(k + Math.random(), e);'],
   marqueur: ['capteNotif/arrivee.js', '  return entrees.filter((e) => e.t > Number(vu)', '  return entrees.filter((e) => e.t > 0'],
+  vu: ['capteNotif/FeuilleArrivee.jsx', '      poserVu(vuJusqua(toutes, Date.now()));\n    } finally', '      void 0;\n    } finally'],
 };
 
 async function construire() {
@@ -109,19 +107,12 @@ const lire = (pg) => pg.evaluate(() => {
       let a = await lire(t.pg);
       dit(!a.vis && a.saves.some(([k, v]) => k === 'vrm_capte_vu' && v && v.at > 0), `${T} : premier passage : rien ne s’affiche, le point de départ est posé`, JSON.stringify(a));
       await t.ctx.close();
-      // 2. Du neuf depuis le marqueur.
+      // 2. Du neuf depuis le marqueur : (4 déc., Julien : « arrêter les pop-up ») RIEN ne s'ouvre ; le marqueur avance en
+      //    silence jusqu'à la plus récente nouveauté (ici ET synchronisé) : le toast en direct ne redira jamais le passé.
       t = await ouvrir(W, Hh, mobile, scheme, { rows: LIGNES, nuage: { vrm_capte_vu: { at: T0 - 10 * H } }, sombre });
       a = await lire(t.pg);
-      await t.pg.screenshot({ path: path.join(SHOTS, `feuille-${W}-${scheme}.png`) });
-      dit(a.vis && a.groupes.join(',') === 'refus:1,ventes:2,codes:1,messages:1', `${T} : UNE feuille, un groupe par sorte (refus de Vinted d’abord), 2 ventes (Vinted et Leboncoin)`, JSON.stringify(a.groupes));
-      dit(a.lignes.filter((l) => /tx=91000000001/.test(l)).length === 1, `${T} : deux Chrome qui ont rangé la même vente ⇒ une seule ligne`, JSON.stringify(a.lignes));
-      dit(!a.lignes.some((l) => /91000000000/.test(l)), `${T} : rien d’avant le marqueur`, JSON.stringify(a.lignes));
-      dit(a.lignes.some((l) => /cible=retrait&tx=91000000002/.test(l)) && a.lignes.some((l) => /cible=conv&conv=60000/.test(l)), `${T} : chaque ligne mène à SON élément (code de retrait, conversation)`, JSON.stringify(a.lignes));
-      dit(a.petits.length === 0 && !a.debord, `${T} : cibles ≥ 44 px, rien ne déborde`, JSON.stringify(a.petits));
-      await t.pg.click('[data-capte-ligne="codes"]');
-      await t.pg.waitForTimeout(500);
-      a = await lire(t.pg);
-      dit(!a.vis && a.allers.some((x) => /cible=retrait&tx=91000000002/.test(x)) && Number(a.ici) === T0 - H && a.saves.some(([k, v]) => k === 'vrm_capte_vu' && v.at === T0 - H), `${T} : toucher la ligne mène au code, la feuille se ferme, le marqueur est posé (ici et synchronisé)`, JSON.stringify({ v: a.vis, al: a.allers, ici: a.ici, s: a.saves.slice(-1) }));
+      dit(!a.vis, `${T} : du neuf depuis la dernière visite ⇒ AUCUNE feuille ne s’ouvre seule`, JSON.stringify(a));
+      dit(Number(a.ici) >= T0 - H && a.saves.some(([k, v]) => k === 'vrm_capte_vu' && v.at >= T0 - H), `${T} : le marqueur « vu » avance en silence au-delà de la plus récente nouveauté (ici ET synchronisé)`, JSON.stringify({ ici: a.ici, saves: a.saves }));
       await t.ctx.close();
       // 3. Vu sur un autre appareil.
       t = await ouvrir(W, Hh, mobile, scheme, { rows: LIGNES, nuage: { vrm_capte_vu: { at: T0 } }, ici: T0 - 10 * H, sombre });
@@ -135,19 +126,6 @@ const lire = (pg) => pg.evaluate(() => {
       await t.ctx.close();
       dit(t.erreurs.length === 0, `${T} : aucune erreur de page`, JSON.stringify(t.erreurs));
     }
-    // La feuille attend une autre feuille ouverte AVANT son arrivée.
-    const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-    const pg = await ctx.newPage();
-    await pg.addInitScript((o) => { window.__rows = o.rows; window.__nuageInit = o.nuage; }, { rows: LIGNES, nuage: { vrm_capte_vu: { at: T0 - 10 * H } } });
-    await pg.goto(`http://127.0.0.1:${PORT}/`);
-    await pg.evaluate(() => window.__poserFeuille(true));
-    await pg.waitForTimeout(1800);
-    let a = await lire(pg);
-    const attendait = !a.vis;
-    await pg.evaluate(() => window.__poserFeuille(false)); await pg.waitForTimeout(600);
-    a = await lire(pg);
-    dit(attendait && a.vis, 'une autre feuille ouverte ⇒ la feuille d’arrivée attend, puis s’affiche quand elle se ferme', JSON.stringify({ attendait, vis: a.vis }));
-    await ctx.close();
   } finally { await nav.close(); srv.close(); }
   console.log(ko ? `\n❌ feuille-arrivee : ${ko} rouge(s) sur ${ok + ko}` : `\n✅ feuille-arrivee : ${ok} contrôles`);
   process.exit(ko ? 1 : 0);

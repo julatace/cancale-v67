@@ -25,7 +25,9 @@ import {useBrouillonCommande} from './brouillonsCommandesEbay.js';
 import {useConversationFocus} from './conversationFocus.js';
 import {createPortal} from 'react-dom';
 import React,{useEffect,useState,useRef} from 'react';
-import { publierAchatsSite } from './achats/nombresAchatsSites.js';   // (25 nov.) le nombre d'achats eBay montrés (filtre par plateforme d'Achats)
+import { publierAchatsSite } from './achats/nombresAchatsSites.js';
+import { publierTuilesSite } from './achats/tuilesAchatsSites.js';   // (4 déc. soir, A2) les achats eBay dans la grille de la vitrine d'Achats
+import { useVueAchatsVitrine } from './achats/vitrineRetraits.js';   // (25 nov.) le nombre d'achats eBay montrés (filtre par plateforme d'Achats)
 // (5 nov., chantier G) Messages · eBay : « Actualiser » est le bouton commun (jetons), plus un bouton aux couleurs écrites en dur.
 import {BoutonBase} from './composants/Bouton.jsx';
 // (28 nov., lot ebay-crm) La fiche acheteur (ouverte par l'hôte d'App.jsx) et les modèles de réponse du CRM.
@@ -415,12 +417,21 @@ export function EbayAchats({compte='principal',headers,theme:C,sansTitre=false})
  // (25 nov., filtre par plateforme d'Achats) Le nombre d'achats de CE compte eBay, publié (lu seulement : pas su ⇒ rien).
  useEffect(()=>{ publierAchatsSite('ebay','compte:'+compte,Array.isArray(rows)?rows.length:null,{pasLu:rows===null}); },[rows,compte]);   // (3 déc.) lecture ratée ⇒ « — pas lu »
  useEffect(()=>()=>publierAchatsSite('ebay','compte:'+compte,null),[compte]);
+ // (4 déc. soir, A2 — règle 11) Les MÊMES achats en tuiles pour la grille de la vitrine (clé = SON itemId, jamais rapprochée
+ // d'une autre ; l'étape ne dit que ce qu'eBay rend : expédié, payé, à payer). Sous la vitrine, la liste ci-dessous se tait.
+ const vitrine=useVueAchatsVitrine();
+ const sigEb=Array.isArray(rows)?rows.map(a=>a.itemId+'~'+(a.expedieLe?'e':a.payeLe?'p':'')+'~'+a.prix).join('|'):(rows===null?'null':'');
+ useEffect(()=>{ publierTuilesSite('ebay','compte:'+compte,Array.isArray(rows)?rows.map((a,i)=>{ const pn=Number(a.prix); const eur=!a.devise || a.devise==='EUR';
+   return { cle:String(a.itemId)+(rows.findIndex(b=>b.itemId===a.itemId)!==i?':'+i:''), titre:a.titre || '', photo:a.photo || '', prix:a.prix && Number.isFinite(pn)?euros({value:pn.toFixed(2),currency:a.devise || 'EUR'}):'',
+     prixN:eur && Number.isFinite(pn) && pn>0?pn:null, etat:a.expedieLe?trEbt('av.etat.expedie'):(a.payeLe || /^complete$/i.test(a.statut || ''))?trEbt('av.etat.paye'):/incomplete|pending/i.test(a.statut || '')?trEbt('av.etat.aPayer'):'',
+     cat:a.expedieLe?'route':'autre', t:Date.parse(a.date || '') || 0, href:`https://www.ebay.fr/itm/${encodeURIComponent(a.itemId)}`, flou:false }; }):null); },[sigEb,compte]);   // eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>()=>publierTuilesSite('ebay','compte:'+compte,null),[compte]);
  return <section data-ebay-achats={rows===undefined?'en-cours':rows===null?'pas-su':rows.length}>
   <div style={{display:'flex',alignItems:'center',gap:8,margin:'0 0 10px'}}>{!sansTitre && <h3 className="vrm-ebay-titre-onglet" style={{margin:0,fontSize:15,color:C.text}}>Achats eBay · 60 derniers jours</h3>}<button type="button" onClick={charger} disabled={busy} style={{...S.button,marginLeft:'auto'}}>Actualiser</button></div>
   {rows===undefined && <p style={{fontSize:12,color:C.muted}}>Lecture de tes achats…</p>}
   {rows===null && <p style={{fontSize:12,color:C.muted}} data-pas-su="achats">{raison || 'Je n’ai pas pu lire tes achats eBay.'}</p>}
   {Array.isArray(rows) && !rows.length && <p style={{fontSize:12,color:C.muted}}>Aucun achat eBay sur les 60 derniers jours.</p>}
-  {Array.isArray(rows) && rows.length>0 && <div className="vrm-buy-list" style={{background:C.card,border:`1px solid ${C.border}`}}>{rows.map((a,i)=>{
+  {Array.isArray(rows) && rows.length>0 && !vitrine && <div className="vrm-buy-list" style={{background:C.card,border:`1px solid ${C.border}`}}>{rows.map((a,i)=>{
    // La même ligne que les achats Vinted (`vrm-buy-row`). L'étape ne dit que
    // ce qu'eBay rend : expédié (ShippedTime), payé, ou à payer. « Reçu » n'est
    // jamais affiché : eBay ne le dit pas à l'acheteur dans cette réponse.

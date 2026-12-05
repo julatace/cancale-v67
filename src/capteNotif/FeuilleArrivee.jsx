@@ -42,19 +42,9 @@
 //   · l'en-tête dit depuis quand (« 3 nouveautés depuis 09:12 » : l'heure du marqueur « vu »).
 // Les règles : ./arrivee.js et ./details.js (pures). Les textes : `tr()` (capte.arrivee.*).
 import React from 'react';
-import { tr } from '../i18n/index.js';
-import { useLangue } from '../i18n/react.js';
-import { Feuille, Bouton } from '../natif/index.js';
-import { Glyphe } from '../natif/icones.jsx';
-import { mouvementReduit } from '../natif/Jeu.jsx';
-import { SELECT_JOURNAL_CAPTE, CLE_VU_NUAGE, CLE_VU_ICI, PAR_GROUPE, fusionner, marqueur, depuis, groupes, lienDe, lienGroupe, vuJusqua, cleEntree } from './arrivee.js';
-import { detailPropre, detailsDepuis, regrouper } from './details.js';
+import { SELECT_JOURNAL_CAPTE, CLE_VU_NUAGE, CLE_VU_ICI, fusionner, marqueur, depuis, vuJusqua } from './arrivee.js';
 import { capteCoupe, SORTES_CAPTE } from './regle.js';
-import { abonnerIle, ileMontree, bloquerIle } from '../natif/ile.js';
-import { ContenuCarte, origineDe } from './CarteCapte.jsx';
-import './capte.css';
 
-const RETOUR_MIN_MS = 2 * 60000;
 const DIRECT_APRES_MS = 3000;   // le toast de l'extension (même navigateur) pose « vu » 2 s après son lot : il passe d'abord
 // L'heure du marqueur, dans la langue de l'app : « 09:12 » le jour même, « 2 déc. » avant.
 export function depuisQuand(vu, maintenant = Date.now()) {
@@ -82,33 +72,26 @@ export function lotsDirect(neuves, nomCompte = () => '') {
 const rien = () => () => {};
 const lireIci = () => { try { const v = Number(localStorage.getItem(CLE_VU_ICI)); return Number.isFinite(v) && v > 0 ? v : null; } catch (_) { return null; } };
 const ecrireIci = (t) => { try { localStorage.setItem(CLE_VU_ICI, String(Math.round(t))); } catch (_) {} };
-const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: String(q).replace(/^\//, '') })); } catch (_) {} };
 
-const DETAILS_MAX_MS = 1500;   // ce qui n'est pas lu à temps reste nu (jamais plus d'attente devant la feuille)
-const ECLAT_MS = 380;          // « Tout vu » : l'éclat, puis la feuille se ferme
-const vibrer = () => { try { if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(10); } catch (_) {} };
 
+// (4 déc., Julien, mot pour mot : « J'avais demandé d'arrêter les pop-up de merde comme ça. ») LA FEUILLE EST RETIRÉE :
+// plus rien ne s'ouvre seul à l'ouverture de VRM ni au retour sur l'onglet (banc `sans-feuille-seule`). Ce que l'extension
+// a rangé est à sa place dans chaque écran (Ventes, Messages, Achats…). Reste, VRM visible et au premier plan, le toast
+// d'une ligne de ce qui vient d'être capté À L'INSTANT (`vrm:capte-direct`, CapteNotif) — jamais à l'arrivée : à
+// l'ouverture et au retour, le marqueur « vu » est avancé EN SILENCE, pour que le toast ne redise jamais le passé.
 // Props (toutes données par App.jsx — ce module n'importe pas App.jsx) :
 //   lire(query) → Promise<rows|null> · load(k, d) · save(k, v) · onCloudReady(f) → off
 //   pret : la session est là · nomCompte(p, c) → '' | nom · exclu(p, c) → vrai si compte retiré
 //   feuilleOuverte(), abonnerFeuilles(f) : les autres feuilles de l'app
 //   lireCopie(compte, ou) → Promise<liste | null> : les copies DÉJÀ captées d’un compte Vinted (`ou` = 'inbox' : ses conversations ;
 //     'sold' / 'purchased' : ses commandes) ⇒ `detailsDepuis` (./details.js), par identité ; absent, lent (> 1,5 s) ou raté ⇒ lignes nues.
-export default function FeuilleArrivee({ pret = false, lire, load, save, onCloudReady = rien, nomCompte = () => '', exclu = () => false, feuilleOuverte = () => false, abonnerFeuilles = rien, lireCopie = null }) {
+export default function FeuilleArrivee({ pret = false, lire, load, save, onCloudReady = rien, nomCompte = () => '', exclu = () => false }) {
   const neufCache = React.useRef(false);   // la veille a vu le journal changer pendant que VRM était caché
   const directT = React.useRef(0);
-  useLangue();
-  const autre = React.useSyncExternalStore(abonnerFeuilles, feuilleOuverte, () => false);
-  const [montre, setMontre] = React.useState(null);     // { groupes, entrees, details, at }
-  const [eclat, setEclat] = React.useState(false);
   const enCours = React.useRef(false);
-  const cache = React.useRef(0);
   // Les fonctions de l'app changent à chaque rendu de la coque : lues par référence (l'effet ne repart pas).
   const ref = React.useRef({});
-  ref.current = { lire, load, save, onCloudReady, exclu, feuilleOuverte, lireCopie, nomCompte };
-  const attente = React.useRef(null);
-  const montreRef = React.useRef(null);
-  montreRef.current = montre;
+  ref.current = { lire, load, save, onCloudReady, exclu, nomCompte };
   const vuLu = React.useCallback(() => { const l = ref.current.load; return marqueur(lireIci(), l ? l(CLE_VU_NUAGE, null) : null); }, []);
   const poserVu = React.useCallback((t) => {
     if (!(t > 0)) return;
@@ -118,45 +101,28 @@ export default function FeuilleArrivee({ pret = false, lire, load, save, onCloud
     try { const sv = ref.current.save; if (sv) sv(CLE_VU_NUAGE, { at: Math.round(t) }); } catch (_) {}
   }, [vuLu]);
 
-  const verifier = React.useCallback(async () => {
+  // À l'ouverture et au retour : ce qui a été capté pendant l'absence est DÉJÀ dans les écrans ; rien ne s'affiche,
+  // le marqueur avance en silence (lecture ratée ⇒ rien, le marqueur ne bouge pas).
+  const enSilence = React.useCallback(async () => {
     const lireF = ref.current.lire;
-    if (!pret || !lireF || enCours.current || montreRef.current) return;
-    if (capteCoupe()) return;
+    if (!pret || !lireF || enCours.current) return;
     enCours.current = true;
     try {
       let rows = null; try { rows = await lireF(SELECT_JOURNAL_CAPTE); } catch (_) { rows = null; }
       const toutes = fusionner(rows);
-      if (!toutes) return;                                   // pas su : rien n'est dit
-      const vu = vuLu();
-      if (!vu) { poserVu(vuJusqua(toutes, Date.now())); return; }   // premier passage : point de départ, en silence
-      const ex = ref.current.exclu || (() => false);
-      const neuves = depuis(toutes, vu).filter((e) => !ex(e.p, e.c));
-      if (!neuves.length) return;
-      // Ce que VRM sait déjà de chaque nouveauté (pseudo, photo, extrait…) — 1,5 s au plus, sinon les lignes restent nues.
-      let brut = null; const lc = ref.current.lireCopie;
-      if (typeof lc === 'function') {
-        let minuteur = 0;
-        try { brut = await Promise.race([Promise.resolve().then(() => detailsDepuis(neuves, lc)), new Promise((r) => { minuteur = setTimeout(() => r(null), DETAILS_MAX_MS); })]); } catch (_) { brut = null; }
-        clearTimeout(minuteur);
-      }
-      const details = {};
-      for (const e of neuves) { const d = detailPropre(brut && brut[cleEntree(e)]); if (d) details[cleEntree(e)] = d; }
-      const m = { groupes: groupes(neuves), entrees: neuves, details, at: Date.now(), depuis: vu };
-      // Une autre feuille est ouverte : elle attend qu'elle se ferme (jamais par-dessus).
-      // (4 déc., « jamais deux pop-ups en même temps ») une autre feuille OU une île à l'écran : la feuille attend son tour.
-      if ((ref.current.feuilleOuverte && ref.current.feuilleOuverte()) || ileMontree()) attente.current = m; else setMontre(m);
+      if (!toutes) return;
+      poserVu(vuJusqua(toutes, Date.now()));
     } finally { enCours.current = false; }
-  }, [pret, vuLu, poserVu]);
+  }, [pret, poserVu]);
 
-  // (3 déc.) EN DIRECT, VRM visible : le journal vient de changer (`vrm:neuf`, famille `capte`). Ce qui est né depuis le
-  // marqueur est dit par le toast d'une ligne, par compte ; le marqueur avance. Lecture ratée, rien de neuf, marqueur
-  // inconnu, réglage coupé ⇒ rien. Une sorte que le toast ne sait pas dire ⇒ tout attend la feuille (au retour).
+  // EN DIRECT, VRM visible : le journal vient de changer (`vrm:neuf`, famille `capte`). Ce qui est né depuis le marqueur
+  // et que le toast sait dire est dit par lui, par compte ; le marqueur avance. Lecture ratée, rien de neuf, marqueur
+  // inconnu, réglage coupé ⇒ rien. VRM caché ⇒ rien (au retour : en silence).
   const verifierDirect = React.useCallback(async () => {
     const lireF = ref.current.lire;
-    if (!pret || !lireF || enCours.current || montreRef.current || capteCoupe()) return;
+    if (!pret || !lireF || enCours.current || capteCoupe()) return;
     try { if (document.visibilityState === 'hidden') { neufCache.current = true; return; } } catch (_) {}
     enCours.current = true;
-    let feuille = false;
     try {
       let rows = null; try { rows = await lireF(SELECT_JOURNAL_CAPTE); } catch (_) { rows = null; }
       const toutes = fusionner(rows);
@@ -166,16 +132,16 @@ export default function FeuilleArrivee({ pret = false, lire, load, save, onCloud
       const ex = ref.current.exclu || (() => false);
       const neuves = depuis(toutes, vu).filter((e) => !ex(e.p, e.c));
       if (!neuves.length) return;
-      // Un refus de Vinted (pause, vérification…) ou un numéro posé : le toast ne sait pas le dire ⇒ la feuille, tout de suite.
-      if (!neuves.every((e) => SORTES_CAPTE.includes(e.s))) { feuille = true; return; }
-      const nc = ref.current.nomCompte || (() => '');
-      const lots = lotsDirect(neuves, nc);
-      // (3 déc., popups-beaux) Les entrées elles-mêmes (identités) : le toast en fait une carte chacune (photo, titre, prix).
-      const entrees = neuves.slice().sort((a, b) => b.t - a.t).slice(0, 20).map((e) => Object.assign({}, e, { nom: nc(e.p, e.c) || '' }));
-      try { window.dispatchEvent(new CustomEvent('vrm:capte-direct', { detail: { lots, entrees } })); } catch (_) {}
+      const ditesParToast = neuves.filter((e) => SORTES_CAPTE.includes(e.s));
+      if (ditesParToast.length) {
+        const nc = ref.current.nomCompte || (() => '');
+        const lots = lotsDirect(ditesParToast, nc);
+        const entrees = ditesParToast.slice().sort((a, b) => b.t - a.t).slice(0, 20).map((e) => Object.assign({}, e, { nom: nc(e.p, e.c) || '' }));
+        try { window.dispatchEvent(new CustomEvent('vrm:capte-direct', { detail: { lots, entrees } })); } catch (_) {}
+      }
       poserVu(vuJusqua(neuves, 0));
-    } finally { enCours.current = false; if (feuille) verifier(); }
-  }, [pret, vuLu, poserVu, verifier]);
+    } finally { enCours.current = false; }
+  }, [pret, vuLu, poserVu]);
 
   React.useEffect(() => {
     if (!pret) return undefined;
@@ -191,106 +157,19 @@ export default function FeuilleArrivee({ pret = false, lire, load, save, onCloud
     return () => { window.removeEventListener('vrm:neuf', surNeuf); clearTimeout(directT.current); };
   }, [pret, verifierDirect]);
 
-  // À l'ouverture (session prête, nuage chargé), puis à chaque retour sur l'app après 2 min — ou plus tôt si la veille
-  // a vu le journal changer pendant son absence (3 déc.).
   React.useEffect(() => {
     if (!pret) return undefined;
     let mort = false;
-    const t = setTimeout(() => { if (!mort) verifier(); }, 1200);
+    const t = setTimeout(() => { if (!mort) enSilence(); }, 1200);
     const ocr = ref.current.onCloudReady || rien;
-    const off = ocr(() => { if (!mort) verifier(); });
-    const auRetour = () => {
-      if (document.visibilityState === 'hidden') { cache.current = Date.now(); return; }
-      if ((cache.current && Date.now() - cache.current >= RETOUR_MIN_MS) || neufCache.current) { neufCache.current = false; verifier(); }
-      cache.current = 0;
-    };
+    const off = ocr(() => { if (!mort) enSilence(); });
+    const auRetour = () => { if (document.visibilityState === 'visible' && neufCache.current) { neufCache.current = false; enSilence(); } };
     document.addEventListener('visibilitychange', auRetour);
-    // Un lot dit EN DIRECT par le toast (app au premier plan) : déjà vu, pas redit à l'arrivée.
+    // Un lot dit EN DIRECT par le toast de l'extension (app au premier plan) : déjà vu.
     const surExt = (e) => { const d = e && e.detail; if (d && d.type === 'capte' && document.visibilityState === 'visible' && !capteCoupe()) setTimeout(() => poserVu(Date.now()), 2000); };
     window.addEventListener('vrm:ext', surExt);
     return () => { mort = true; clearTimeout(t); if (typeof off === 'function') off(); document.removeEventListener('visibilitychange', auRetour); window.removeEventListener('vrm:ext', surExt); };
-  }, [pret, verifier, poserVu]);
+  }, [pret, enSilence, poserVu]);
 
-  const fermer = React.useCallback(() => { setEclat(false); setMontre((m) => { if (m) poserVu(vuJusqua(m.entrees, 0)); return null; }); }, [poserVu]);
-  const ouvrir = (q) => { fermer(); setTimeout(() => aller(q), 0); };
-  // « Tout vu » : le marqueur est posé au toucher, un petit éclat, puis la feuille se ferme ; mouvement réduit ⇒ fermée aussitôt.
-  const eclatRef = React.useRef(0);
-  React.useEffect(() => () => clearTimeout(eclatRef.current), []);
-  const toutVu = () => {
-    if (eclatRef.current) return;
-    if (mouvementReduit()) { fermer(); return; }
-    const m = montreRef.current; if (m) poserVu(vuJusqua(m.entrees, 0));
-    vibrer(); setEclat(true);
-    eclatRef.current = setTimeout(() => { eclatRef.current = 0; fermer(); }, ECLAT_MS);
-  };
-
-  const libere = React.useCallback(() => {
-    if (!attente.current || montreRef.current || ileMontree() || (ref.current.feuilleOuverte && ref.current.feuilleOuverte())) return;
-    const m = attente.current; attente.current = null; setMontre(m);
-  }, []);
-  React.useEffect(() => { if (!autre) libere(); }, [autre, libere]);
-  // L'île se marque « montrée » sans prévenir : on relit l'état à chaque mouvement de sa file (elle part ⇒ la feuille passe).
-  React.useEffect(() => abonnerIle(() => setTimeout(libere, 0)), [libere]);
-  // Ouverte : l'île attend derrière elle (rien par-dessus), puis repart à la fermeture.
-  const ouverteLa = !!montre;
-  React.useEffect(() => (ouverteLa ? bloquerIle() : undefined), [ouverteLa]);
-  // (Notre propre feuille entre dans la pile des feuilles ouvertes : une fois montrée, on ne se cache plus.)
-  if (!montre) return null;
-  const n = montre.entrees.length;
-  // (3 déc., popups-beaux) Chaque nouveauté est la carte du toast (./CarteCapte.jsx) : miniature, titre de la paire,
-  // « Vendu · 80 € » en gros, compte · site · heure en petit. La cascade : 15 ms d'une carte à l'autre, 4 au plus (src/CLAUDE.md).
-  const origine = (e) => origineDe(e.p, nomCompte(e.p, e.c) || '');
-  const libelle = (g, e) => tr(g.s === 'refus' ? `capte.arrivee.refus.${e.q || 'pause'}` : `capte.arrivee.un.${g.s}`);
-  let rang = 0;
-  const cascade = () => ({ '--vrm-arr-i': Math.min(4, rang++) });
-  const carte = (g, e, d) => (
-    <button key={e.p + e.c + e.id} type="button" className="vrm-arr-carte vrm-capte-carte" style={cascade()} onClick={() => ouvrir(lienDe(e))}
-      data-capte-ligne={g.s} data-capte-lien={lienDe(e)} data-capte-carte="" data-capte-pseudo={d.nom || undefined}
-      data-capte-photo={d.photo ? '1' : '0'} data-capte-extrait={d.extrait ? '1' : '0'}>
-      <ContenuCarte s={g.s} d={d} tr={tr} origine={origine(e)} t={e.t} maintenant={montre.at} nature={libelle(g, e)}/>
-    </button>
-  );
-  const ligne = (g, e) => (
-    <button key={e.p + e.c + e.id} type="button" className="vrm-arr-carte vrm-capte-carte" data-nue="" style={cascade()} onClick={() => ouvrir(lienDe(e))}
-      data-capte-ligne={g.s} data-capte-lien={lienDe(e)} data-capte-photo="0">
-      <ContenuCarte s={g.s} tr={tr} origine={origine(e)} t={e.t} maintenant={montre.at} nature={libelle(g, e)}/>
-    </button>
-  );
-  // Plusieurs nouveautés dont VRM ne sait rien de plus, même site, même compte : UNE carte (« 3 messages »), jamais N cartes identiques.
-  const lot = (g, x) => {
-    const q = lienGroupe({ s: g.s, entrees: x.entrees });
-    return (
-      <button key={'lot' + x.p + x.c} type="button" className="vrm-arr-carte vrm-capte-carte" data-nue="" style={cascade()} onClick={() => ouvrir(q)}
-        data-capte-lot={g.s} data-n={String(x.entrees.length)} data-capte-lien={q} data-capte-photo="0">
-        <ContenuCarte s={g.s} tr={tr} origine={origine(x.entrees[0])} t={x.entrees[0].t} maintenant={montre.at} pile={x.entrees.length}
-          titre={tr(`capte.arrivee.g.${g.s}`, { n: x.entrees.length })} fort={null}/>
-      </button>
-    );
-  };
-  return (
-    <Feuille ouverte onFermer={fermer} titre={tr('capte.arrivee.titre')} detentes={['moitie', 'pleine']} detente={n > 3 ? 'pleine' : 'moitie'} className="vrm-arr-feuille"
-      attrs={{ 'data-capte-arrivee': String(n) }}
-      pied={<span className="vrm-arr-pied" data-eclat={eclat ? '1' : undefined}>
-        <Bouton variante="teinte" large onClick={toutVu} icone={eclat ? <span className="vrm-arr-coche"><Glyphe nom="check" taille={20}/></span> : null} attrs={{ 'data-capte-arrivee-vu': '' }}>{tr('capte.arrivee.toutVu')}</Bouton>
-      </span>}>
-      <p className="vrm-arr-entete" role="status" aria-label={tr('capte.arrivee.nouveautes', { n })} data-capte-compteur={n}>{montre.depuis && depuisQuand(montre.depuis, montre.at) ? tr('capte.arrivee.enteteDepuis', { n, h: depuisQuand(montre.depuis, montre.at) }) : tr('capte.arrivee.entete', { n })}</p>
-      {montre.groupes.map((g) => {
-        const lignes = regrouper(g, montre.details);
-        const reste = lignes.slice(PAR_GROUPE).reduce((k, x) => k + (x.type === 'lot' ? x.entrees.length : 1), 0);
-        return (
-          <section key={g.s} className="vrm-arr-groupe" data-capte-groupe={g.s} data-n={String(g.n)}>
-            <h3 className="vrm-arr-groupe-t">{tr(`capte.arrivee.g.${g.s}`, { n: g.n })}</h3>
-            <div className="vrm-arr-liste">
-              {lignes.slice(0, PAR_GROUPE).map((x) => (x.type === 'carte' ? carte(g, x.e, x.d) : x.type === 'lot' ? lot(g, x) : ligne(g, x.e)))}
-              {reste > 0 ? (
-                <button type="button" className="vrm-arr-autres" onClick={() => ouvrir(lienGroupe(g))} data-capte-autres={g.s}>
-                  <span>{tr('capte.arrivee.autres', { n: reste })}</span><Glyphe nom="chevron" taille={16}/>
-                </button>
-              ) : null}
-            </div>
-          </section>
-        );
-      })}
-    </Feuille>
-  );
+  return null;
 }

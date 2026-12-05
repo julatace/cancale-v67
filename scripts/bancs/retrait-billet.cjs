@@ -95,7 +95,7 @@ const releve = () => {
       console.log(`\n── Billet de retrait · ${W} · ${th}`);
       const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: th === 'sombre', b, url: '/?tab=achats', dsf: 2 });
       try { await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: `http://localhost:${PORT}` }); } catch (_) {}
-      await pg.addInitScript((v) => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.setItem('vrm_banc_retrait_variante', v === 'a' ? 'a' : 'b'); } catch (_) {} }, VARIANTE);
+      await pg.addInitScript((v) => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.setItem('vrm_banc_retrait_variante', v === 'a' ? 'a' : 'b'); localStorage.setItem('vrm_achats_vue', 'tableau'); /* (4 déc. soir, A2) la liste des points vit dans « Tableau détaillé » */ } catch (_) {} }, VARIANTE);
       await pg.reload({ waitUntil: 'domcontentloaded' });
       await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
       const vu = await attendre(pg, () => document.querySelectorAll('[data-rp-point] [data-rp-colis]').length >= 3);

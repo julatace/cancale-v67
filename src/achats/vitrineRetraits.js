@@ -6,6 +6,7 @@
 // propriétaire (§5 « Les chiffres »). Rien n'est écrit en base : une mémoire de la page, vidée au changement de compte.
 // `etat` : undefined (pas encore publié — lecture) · { points, aides, Photo, Logo, at }.
 
+import { useState, useEffect } from 'react';
 import { designV2Actif } from '../designV2/reglage.js';
 
 const ecouteurs = new Set();
@@ -33,4 +34,12 @@ export const vueAchatsVitrine = () => { if (!designV2Actif()) return false; try 
 export function poserVueAchats(v) {
   try { if (v === 'tableau') localStorage.setItem(CLE_VUE_ACHATS, 'tableau'); else localStorage.removeItem(CLE_VUE_ACHATS); } catch (_) {}
   try { window.dispatchEvent(new Event('vrm:achats-vue')); } catch (_) {}
+}
+
+// (4 déc. soir, A2) Le choix de vue, suivi : vrai ⇒ la vitrine est l'écran d'Achats (les listes des autres sites publient leurs
+// tuiles dans la grille et ne montrent plus leur propre liste — src/achats/tuilesAchatsSites.js).
+export function useVueAchatsVitrine() {
+  const [v, setV] = useState(vueAchatsVitrine);
+  useEffect(() => { const f = () => setV(vueAchatsVitrine()); window.addEventListener('vrm:achats-vue', f); return () => window.removeEventListener('vrm:achats-vue', f); }, []);
+  return v;
 }
