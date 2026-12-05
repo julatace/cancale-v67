@@ -128,4 +128,6 @@ export default {
   "tampons.apx.manque": {"one": "{n} bordereau manque", "other": "{n} bordereaux manquent"},
   "tampons.apx.reessayer": "Réessayer",
   "tampons.apx.sansNum": "Sans N°",
+  "tampons.apx.attenteVintedNote": "Attente Vinted : le N° viendra avec la lecture de Vinted. Le tampon le dit, jamais le titre seul.",
+  "tampons.apx.sansNumNote": "Pas de N° : relie l’annonce. Le tampon dit « Sans N° », jamais le titre seul.",
 };

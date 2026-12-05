@@ -183,9 +183,14 @@ export const placesDeForme = (reg, cle) => { const f = reg && reg.formes && reg.
 
 // Ce que le cartouche écrit, d'après les cases. `taille` : lue sur la vente (jamais
 // devinée) ; pas répétée si le titre la porte déjà.
-export function texteDuCartouche(c, { numero = '', titre = '', taille = '' } = {}) {
+// (5 déc., Julien : « reconnaissance par le numéro d'identifiant de l'annonce, jamais par le titre, j'ai plusieurs fois le même
+// article ») SANS N° PROUVÉ, le cartouche n'écrit JAMAIS le titre seul — un titre seul se lit comme une paire reconnue par son
+// titre. Il écrit l'ÉTAT (`sansNum` : « Attente Vinted » pour une vente Vinted, « Sans N° » ailleurs), donné par l'appelant ;
+// sans `sansNum`, rien du titre non plus. Le titre ne paraît qu'À CÔTÉ d'un N° (et seulement si sa case est cochée).
+export function texteDuCartouche(c, { numero = '', titre = '', taille = '', sansNum = '' } = {}) {
   const n = String(numero == null ? '' : numero).trim(), t = String(titre == null ? '' : titre).trim(), tl = String(taille == null ? '' : taille).trim();
   const cc = c || C_A4;
+  if (!n) return { numero: '', titre: String(sansNum == null ? '' : sansNum).trim(), sansNum: true };
   const tt = cc.titre ? t : '';
   let titreOut = tt;
   if (cc.taille && tl) {

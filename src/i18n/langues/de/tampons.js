@@ -128,4 +128,6 @@ export default {
   "tampons.apx.manque": {"one": "{n} Etikett fehlt", "other": "{n} Etiketten fehlen"},
   "tampons.apx.reessayer": "Erneut versuchen",
   "tampons.apx.sansNum": "Ohne Nr.",
+  "tampons.apx.attenteVintedNote": "Wartet auf Vinted: die Nr. kommt mit dem Vinted-Abruf. Der Stempel sagt es, nie nur der Titel.",
+  "tampons.apx.sansNumNote": "Ohne Nr.: verknüpfe die Anzeige. Der Stempel sagt „Ohne Nr.“, nie nur der Titel.",
 };

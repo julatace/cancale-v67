@@ -8,8 +8,17 @@
 .vrm-tampons-el-m{outline-style:dashed;}
 .vrm-tampons-el:focus-visible{outline-width:3px;}
 .vrm-tampons-el-refus{outline-color:var(--n-ambre);background:var(--n-ambre-fond);}
-.vrm-tampons-el .vrm-tampon-poignee{position:absolute;right:-22px;bottom:-22px;width:44px;height:44px;display:grid;place-items:center;cursor:nwse-resize;}
-.vrm-tampons-el-compact .vrm-tampon-poignee{right:-16px;bottom:-16px;width:32px;height:32px;}
+/* (5 déc., capture de Julien : le rond cachait la fin du N° et débordait du cadre) La poignée est HORS du tampon, collée à son
+   coin (la cible de 44 px dehors, le rond contre le coin) : elle ne cache aucun texte ; contre le bord de la page, elle passe
+   du côté gauche ou haut (SceneTampons `pg`) et reste dans le cadre. */
+.vrm-tampons-el .vrm-tampon-poignee{position:absolute;right:-44px;bottom:-44px;width:44px;height:44px;display:grid;place-items:start;cursor:nwse-resize;}
+.vrm-tampons-el .vrm-tampon-poignee i{margin:2px;}
+.vrm-tampons-el-compact .vrm-tampon-poignee{right:-32px;bottom:-32px;width:32px;height:32px;}
+.vrm-tampons-el .vrm-tampon-poignee-g{right:auto;left:-44px;justify-items:end;cursor:nesw-resize;}
+.vrm-tampons-el .vrm-tampon-poignee-h{bottom:auto;top:-44px;align-items:end;}
+.vrm-tampons-el .vrm-tampon-poignee-g.vrm-tampon-poignee-h{cursor:nwse-resize;}
+.vrm-tampons-el-compact .vrm-tampon-poignee-g{left:-32px;}
+.vrm-tampons-el-compact .vrm-tampon-poignee-h{top:-32px;}
 /* Les zones interdites : hachurées PENDANT le geste (codes, QR et leur zone de silence, adresse). */
 .vrm-tampons-interdit{position:absolute;pointer-events:none;opacity:0;transition:opacity .12s;background:repeating-linear-gradient(45deg,var(--n-ambre-fond) 0 4px,transparent 4px 9px);outline:1px solid var(--n-ambre-bord);}
 .vrm-tampons-interdit-vu{opacity:1;}

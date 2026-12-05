@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc.) Le tampon d'un bordereau sans N° dit l'état (« Attente Vinted », « Sans N° »), jamais le titre seul.
+  { id: 'tampon-sans-num', date: '2026-12-05', titre: 'Bordereau sans N° : jamais le titre seul', phrase: 'Le tampon dit « Attente Vinted » ou « Sans N° ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (5 déc., audit-site-3) Plus de noir avant le gris à l'ouverture : copies et coquille d'une ancienne version refusées.
   { id: 'ouverture-grise', date: '2026-12-05', titre: 'Gris dès l’ouverture, plus de noir', phrase: 'Une ancienne version ne se montre plus avant la nouvelle.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (5 déc., audit-site-3) L'app revenue au premier plan passe seule sur la dernière version ; la version de l'appareil dans Aide.

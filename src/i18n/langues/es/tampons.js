@@ -128,4 +128,6 @@ export default {
   "tampons.apx.manque": {"one": "Falta {n} etiqueta", "other": "Faltan {n} etiquetas"},
   "tampons.apx.reessayer": "Reintentar",
   "tampons.apx.sansNum": "Sin N°",
+  "tampons.apx.attenteVintedNote": "Esperando a Vinted: el n.º llegará con la lectura de Vinted. El sello lo dice, nunca el título solo.",
+  "tampons.apx.sansNumNote": "Sin n.º: vincula el anuncio. El sello dice «Sin n.º», nunca el título solo.",
 };

@@ -258,6 +258,8 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
             </div>
             {poseCourante ? <button type="button" className="sb-lien vrm-apx-origine" data-impr-apercu-origine={`${plageCourante.cle}:n`} disabled={occupe} onClick={() => onOrigine(plageCourante.cle, 'n', poseCourante)}>{tr('tampons.apercu.origine.n')}</button> : null}
           </div>
+          {/* (5 déc., Julien : « jamais par le titre ») Sans N° prouvé : l'aperçu le DIT (le tampon écrit l'état, jamais le titre seul). */}
+          {!itCourant.retour && !String(itCourant.numero || '').trim() ? <p className="vrm-apx-note" data-impr-apercu-sans-num={itCourant.site || ''}>{tr(attenteVinted(itCourant) ? 'tampons.apx.attenteVintedNote' : 'tampons.apx.sansNumNote')}</p> : null}
           {poseCourante && (poseCourante.mode === 'marge' || poseCourante.mode === 'fiche') ? <p className="vrm-apx-note" data-impr-apercu-signal={poseCourante.mode}>{tr(`tampons.apx.${poseCourante.mode}`)}</p> : null}
           {plages.length > 1 ? (
             <div className="vrm-apx-ruban" role="tablist" aria-label={tr('tampons.apx.ruban')}

@@ -13425,6 +13425,14 @@ const couperLignes = (font, taille, s, l, n) => {
 // Julien : « bien préciser que c'est un retour et pas une vente ». Le mot RETOUR d'abord, EN GRAND (plus grand
 // que le N° d'une vente), cerné d'un cadre noir ; le N° dessous ; le titre ; « Achat renvoyé · pas une vente ».
 // Jamais le cartouche d'une vente (le N° seul en tête) sur un retour. Mots : `motsTamponRetour` (src/impression/retoursLot.js).
+const TITRE_MIN_K = 0.7;
+const lignesTitreCartouche = (font, taille, t, l) => {
+  for (const k of [1, 0.9, 0.8, TITRE_MIN_K]) {
+    const tt = taille * k, toutes = couperLignes(font, tt, t, l, 99);
+    if (toutes.length <= 2) return { lignes: toutes, taille: tt, coupe: false };
+  }
+  return { lignes: couperLignes(font, taille * TITRE_MIN_K, t, l, 2), taille: taille * TITRE_MIN_K, coupe: true };
+};
 const cartoucheTampon = (bold, reg, numero, titre, v, retour = false) => {
   const pad = 3, n = texteEcrivable(bold, numero), t = texteEcrivable(reg, titre);
   const lignes = []; let h = pad, w = 0;
@@ -13444,9 +13452,10 @@ const cartoucheTampon = (bold, reg, numero, titre, v, retour = false) => {
     if (lw > v.l - 2 * pad) return null;
     h += v.tn * 0.78; lignes.push({ texte: txt, font: bold, taille: v.tn, y: h }); h += v.tn * 0.3; w = Math.max(w, lw);
   }
-  if (t) for (const l of couperLignes(reg, v.tt, t, v.l - 2 * pad, 2)) {
-    h += v.tt * 1.05; lignes.push({ texte: l, font: reg, taille: v.tt, y: h }); w = Math.max(w, reg.widthOfTextAtSize(l, v.tt));
-  }
+  // (5 déc., Julien : le titre « Adidas Handball Spezial marron taille 3… » coupé) Le titre À CÔTÉ d'un N° n'est pas coupé :
+  // deux lignes, puis la police réduite (jusqu'à `TITRE_MIN_K` de sa taille) ; « … » seulement s'il ne tient toujours pas.
+  if (t) { const { lignes: lt, taille: tt } = lignesTitreCartouche(reg, v.tt, t, v.l - 2 * pad);
+    for (const l of lt) { h += tt * 1.05; lignes.push({ texte: l, font: reg, taille: tt, y: h }); w = Math.max(w, reg.widthOfTextAtSize(l, tt)); } }
   if (!lignes.length) return null;
   return { w: Math.ceil(w + 2 * pad), h: Math.ceil(h + pad + 1), pad, lignes };
 };
@@ -14732,7 +14741,7 @@ const poserEtiquettesThermiques = async (PL, out, page, z, numero, bold, titre =
   const ts = (imp && imp.ts) || resoudreTampon(reglageTamponsChoisi(), { famille: (imp && imp.famille) || 'autre', thermique: true });
   for (const e of etiquettes) {
     // (16 nov.) Un RETOUR : son N° et son titre tels quels (le réglage du tampon de VENTE ne s'y applique pas).
-    const contenu = imp && imp.retour ? { numero: n, titre } : texteDuCartouche(ts.contenu, { numero: n, titre, taille: imp && imp.taille });
+    const contenu = imp && imp.retour ? { numero: n, titre } : texteDuCartouche(ts.contenu, { numero: n, titre, taille: imp && imp.taille, sansNum: sansNumTampon(imp && imp.site) });
     const bande = papier.continu && (contenu.numero || contenu.titre || (imp && imp.retour)) ? BANDE_CONTINU_MM * MM_PT : 0;
     let { d, pl } = await composerEtiquette(PL, page, e, e.sens, papier, bande);
     let rendu = null, noir = false;
@@ -14871,6 +14880,8 @@ const imprimanteChoisie = () => imprMode(load('vrm_imprimante', 'normale'));
 // pour la page 1 de `doc` (aperçu ou position mémorisée de sa forme), sinon null.
 // `impression` (facultatif) : { reg, taille, photo, emplacement } — sans `reg`, le réglage
 // synchronisé (`vrm_impression`) ; c'est lui qui dit ce que le tampon écrit (A4 et thermique).
+// (5 déc.) Sans N° prouvé, ce que le cartouche écrit à la place du titre : l'ÉTAT (src/impression/tampons.js `texteDuCartouche`).
+const sansNumTampon = (site) => (site === 'vinted' ? tr('vl.attenteVinted') : tr('tampons.apx.sansNum'));
 const poserBordereau = async (PL, out, src, { numero, title, pos, thermique, choisir = null, impression = null }) => {
   const { StandardFonts } = PL;
   const reg = (impression && impression.reg) || reglageImpressionChoisi(), imp = { ...(impression || {}), reg };
@@ -14900,7 +14911,7 @@ const poserBordereau = async (PL, out, src, { numero, title, pos, thermique, cho
     if (reste.length) (await out.copyPages(src, reste)).forEach((p) => out.addPage(p));
     return { isole: true, etiquettes: n, raison: '', tampons: modes, details, poses, famille: imp.famille };
   }
-  const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille });
+  const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille, sansNum: sansNumTampon(imp.site) });
   // (2 déc., lot bordereau-format) IMPRIMANTE CLASSIQUE + une page au format étiquette : l'étiquette sur une feuille A4,
   // à sa taille réelle (`poserEtiquetteSurA4`), le N° lisible (12 mm) sur elle ou à côté d'elle.
   if (!thermique && estPageEtiquette(first)) {
@@ -14958,7 +14969,7 @@ const choisirTampon = ({ PL, src, numero, titre, apercu = true, deja = {}, therm
     const forme = formeTampon(famille, doc.getPages()[0], !!info.isole);
     if (forme.cle in deja) return deja[forme.cle];
     let choix = positionTampon(forme.cle);
-    const ts = resoudreTampon(reglageTamponsChoisi(), { famille, thermique }), ct = texteDuCartouche(ts.contenu, { numero, titre });
+    const ts = resoudreTampon(reglageTamponsChoisi(), { famille, thermique }), ct = texteDuCartouche(ts.contenu, { numero, titre, sansNum: sansNumTampon(site) });
     const n = String(ct.numero == null ? '' : ct.numero).trim(), t = String(ct.titre == null ? '' : ct.titre).trim();
     if ((n || t) && (apercu === 'force' || (apercu && !choix)) && _placeurTampon) {
       libererOngletPdf();

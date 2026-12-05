@@ -128,4 +128,6 @@ export default {
   "tampons.apx.manque": {"one": "Manca {n} etichetta", "other": "Mancano {n} etichette"},
   "tampons.apx.reessayer": "Riprova",
   "tampons.apx.sansNum": "Senza N°",
+  "tampons.apx.attenteVintedNote": "In attesa di Vinted: il n. arriverà con la lettura di Vinted. Il timbro lo dice, mai il solo titolo.",
+  "tampons.apx.sansNumNote": "Senza n.: collega l’annuncio. Il timbro dice «Senza n.», mai il solo titolo.",
 };
