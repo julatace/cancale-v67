@@ -302,7 +302,7 @@ function repondre(url, rangeHeader, { rows, main, accounts }) {
   if (params.some(([k, v]) => k === 'select' && v === 'owner')) return { status: 400, body: { message: 'column app_data.owner does not exist' } };
   if (!/\/rest\/v1\/app_data/.test(u)) return { status: 200, body: [] };
   let L = [...main, ...rows];
-  let select = null, limit = null;
+  let select = null, limit = null, offset = null;
   for (const [k, v] of params) {
     if (k === 'select') select = v;
     else if (k === 'id') { const f = filtreId(v); L = L.filter((r) => f(r.id)); }
@@ -310,12 +310,14 @@ function repondre(url, rangeHeader, { rows, main, accounts }) {
     else if (k === 'and') { const corps = v.replace(/^\(|\)$/g, ''); for (const p of corps.split(/,(?=id\.)/)) { const m = /^id\.(.*)$/.exec(p); if (m) { const f = filtreId(m[1]); L = L.filter((r) => f(r.id)); } } }
     else if (/^data(->|->>)/.test(k)) { const f = filtreData(k, v); L = L.filter(f); }
     else if (k === 'limit') limit = Number(v);
+    else if (k === 'offset') offset = Number(v) || 0;   // (5 déc.) la page dans l'adresse (lireTout)
   }
   L.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const total = L.length;
   let from = 0, to = Math.min(total, 1000) - 1;
   const mr = /^(\d+)-(\d+)$/.exec(rangeHeader || '');
   if (mr) { from = Number(mr[1]); to = Math.min(Number(mr[2]), from + 999, total - 1); }
+  if (offset != null) { from = offset; to = Math.min(from + 999, total - 1); }
   let page = L.slice(from, to + 1);
   if (limit != null) page = page.slice(0, limit);
   return { status: 200, body: page.map((r) => projette(r, select)), headers: { 'content-range': `${page.length ? from + '-' + (from + page.length - 1) : '*'}/${total}`, 'access-control-expose-headers': 'Content-Range' } };   // (11 nov.) Supabase expose `Content-Range` au navigateur (CORS)

@@ -143,6 +143,8 @@ function brancher(page, base, { faute = null, nom = '' } = {}) {
         if (from > 0 && from >= total) return json(route, 416, { message: 'Requested range not satisfiable' }, { 'content-range': `*/${total}` });
         to = Math.min(Number(mr[2]), from + 999, total - 1);
       }
+      // (5 déc.) La page dans l'adresse (`offset=`, lireTout de l'app) : comme PostgREST, au-delà de la fin ⇒ une page vide.
+      const off = params.find(([k]) => k === 'offset'); if (off) { from = Number(off[1]) || 0; to = Math.min(from + 999, total - 1); }
       let page = L.slice(from, to + 1);
       const lim = params.find(([k]) => k === 'limit'); if (lim) page = page.slice(0, Number(lim[1]));
       base.lectures.push({ at: Date.now(), url: u, range, n: page.length, page: nom });

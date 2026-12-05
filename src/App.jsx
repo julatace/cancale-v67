@@ -7602,10 +7602,17 @@ const lireTout = async (query, opts = {}) => {
     // ⚠️ (11 nov., robustesse des données, point 57) Une coupure réseau (`fetch`
     //    rejeté) ou un corps illisible (HTML d'une page d'erreur) LEVAIT : un
     //    appelant sans `catch` restait « en cours » pour toujours. Pas su ⇒ `null`.
+    // ⚠️ (5 déc., vitesse) LA PAGE DANS L'ADRESSE (`limit=` / `offset=`), PAS DANS L'EN-TÊTE `Range`. Chromium (mesuré au banc ;
+    //    WebKit pas mesuré) n'annonce JAMAIS la compression sur une requête qui porte `Range` (`Accept-Encoding: identity`) :
+    //    chaque page lue ici voyageait en clair (banc ouverture.cjs scénario 11 : le JSON compressé pèse 5 à 10 fois moins).
+    //    Mêmes lignes, même ordre stable (`order=` ci-dessus, unique par `id`), même fin (une page incomplète), une page ratée
+    //    = `null`. Une requête qui porte déjà `limit=`/`offset=` garde l'en-tête (on ne double pas la pagination).
+    const parAdresse = !/(^|&)(limit|offset)=/.test(String(requete));
+    const adresse = parAdresse ? `${SUPABASE_URL}/rest/v1/app_data?${requete}&limit=${PAGE_SB}&offset=${from}` : `${SUPABASE_URL}/rest/v1/app_data?${requete}`;
     let r;
     try {
-      r = await (opts.memo ? fetchMemo : fetch)(`${SUPABASE_URL}/rest/v1/app_data?${requete}`, Object.assign({
-        headers: sbAuth({ Range: `${from}-${from + PAGE_SB - 1}`, 'Range-Unit': 'items' }),
+      r = await (opts.memo ? fetchMemo : fetch)(adresse, Object.assign({
+        headers: parAdresse ? sbAuth() : sbAuth({ Range: `${from}-${from + PAGE_SB - 1}`, 'Range-Unit': 'items' }),
       }, opts.voirSupprimes ? { vrmVoirSupprimes: true } : {}, opts.signal ? { signal: opts.signal } : {}));   // (4 déc.) `signal` : une relecture DEMANDÉE passe le partage des lectures (src/lecturesPartagees.js)
     } catch (_) { return null; }
     // ⚠️⚠️ (1er nov., audit « conditions difficiles ») UNE PAGE RATÉE = « PAS SU »,
