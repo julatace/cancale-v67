@@ -31,7 +31,9 @@ if (process.argv.includes('--prouve')) {
     ['l’interrupteur ignoré', 'api/_lib/alertes-production.js', '  if (!typeActif(d.reglages, a.type)) { a.coupe = true; return null; }\n', ''],
     ['gardées 30 jours ⇒ pour toujours', 'api/_lib/alertes-production.js', 'maintenant - (ms(a.dernier) || 0) > GARDE_MS) delete d.alertes[k];', 'false) delete d.alertes[k];'],
     ['une sonde muette alerte dès la 1re fois', 'api/_lib/statut-sondes.js', 'export const MUETTES_POUR_ALERTE = 3;', 'export const MUETTES_POUR_ALERTE = 1;'],
-    ['les 503 des e-mails ne sont plus notés', 'api/email-inbound.js', '  if (code === 503 || (code < 400 && ecritureRatee())) await noter503();\n', ''],
+    ['les 503 des e-mails ne sont plus notés', 'api/email-inbound.js', '  else if (code === 503 || (code < 400 && ecritureRatee())) await noter503();\n', ''],
+    ['l’ancien script compté comme une panne (avant le 5 déc.)', 'api/email-inbound.js', "  if (code === 503 && corps && corps.erreur === 'authentification-absente') await noterScriptCollectif();\n  else ", '  '],
+    ['le geste de l’ancien script n’est jamais dit', 'api/email-inbound.js', "  if (code === 503 && corps && corps.erreur === 'authentification-absente') await noterScriptCollectif();\n  else ", "  if (code === 503 && corps && corps.erreur === 'authentification-absente') {}\n  else "],
     ['la route colis ne prévient plus', 'api/ship-reminders.js', '    const alerte = await alerterColis(r);', '    const alerte = null;'],
     ['la route rend les alertes à tout le monde', 'api/_lib/alertes-production.js', "if (!utilisateur || String(utilisateur.id).toLowerCase() !== String(proprio).toLowerCase())", 'if (!utilisateur)'],
     ['la purge efface aussi le récent', 'api/_lib/alertes-production.js', "id=like.${prefixeLike('plantage_')}&meta->>at=lt.", "id=like.${prefixeLike('plantage_')}&meta->>at=gte.2000-01-01&x=lt."],
@@ -253,6 +255,21 @@ function fausseBase() {
     dit(apres3 && apres3.alertes && apres3.alertes['emails:503'] && apres3.alertes['emails:503'].notifieA, 'E1 3 refus en une heure ⇒ UNE alerte « E-mails refusés en série », marquée avant l’envoi', apres3 && apres3.alertes);
     dit(!JSON.stringify(apres3 || {}).match(/no-reply@vinted|vinted\.fr|Bonjour/), 'E2 l’alerte ne porte rien de l’e-mail');
     fi.panne(null);
+    // (5 déc., incident des 503) L'ANCIEN script de la boîte collective (pas d'en-tête Authentication-Results),
+    // rejoué chaque minute : 503 « authentification-absente » (rien rangé, l'e-mail reste dans Gmail) — mais
+    // c'est un GESTE, pas une base qui ne range pas : jamais compté dans emails:503, dit UNE fois.
+    fi.vider();
+    const COLLECTIVE = 'vrm.vinted35@gmail.com';
+    const ancien = { from: 'Vinted <no-reply@vinted.fr>', deliveredTo: COLLECTIVE, headers: { 'delivered-to': COLLECTIVE }, source: 'gmail-shared',
+      subject: "Ton article s'est vendu", text: 'acheteur_banc a acheté Paire de banc 45,00 €' };
+    const codesAnciens = [];
+    for (let i = 0; i < 6; i++) { const r = await fi.recoit({ ...ancien, messageId: `<ancien-script-${i}@banc>` }); codesAnciens.push(`${r.code}:${r.corps && r.corps.erreur}`); }
+    const l = ligne() || {};
+    const geste = (l.alertes || {})['emails:script-collectif'];
+    dit(codesAnciens.every((c) => c === '503:authentification-absente'), 'E3 ancien script de la boîte collective : 503 « authentification-absente » (rien rangé, rejoué depuis Gmail)', codesAnciens);
+    dit(!(l.suites || {})['emails:503'] && !(l.alertes || {})['emails:503'], 'E3 jamais compté dans la série emails:503 (aucune alerte « E-mails refusés en série »)', l.suites);
+    dit(geste && geste.dites === 1 && geste.n === 6 && /Recolle le script/.test(geste.titre), 'E3 UN geste « Recolle le script de la boîte collective », dit une fois pour 6 rejeux', geste);
+    dit(!JSON.stringify(l).match(/no-reply@vinted|vinted35|acheteur_banc|45,00/), 'E3 le geste ne porte rien de l’e-mail');
   });
 
   // ── G. la purge à 30 jours ────────────────────────────────────────────────

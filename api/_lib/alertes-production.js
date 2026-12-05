@@ -280,6 +280,10 @@ export async function routeAlertes({ methode, utilisateur, corps, proprio, env =
 // ── LES TEXTES (fixes, sans aucune donnée) ──────────────────────────────────
 export const SIGNAUX = Object.freeze({
   emails503: { type: 'emails', cle: 'emails:503', titre: 'E-mails refusés en série', corps: 'La réception répond « réessaie » (503) : la base n’a pas rangé 3 e-mails en une heure.' },
+  // (5 déc.) Un GESTE, pas une panne : l'ancien script de la boîte collective n'envoie pas la signature de
+  // l'expéditeur (api/email-inbound.js, « authentification-absente »). Rien n'est perdu (les e-mails restent dans
+  // Gmail, rejoués chaque minute) ; dit UNE fois, jamais compté dans les 503 « la base n'a pas rangé ».
+  scriptCollectif: { type: 'emails', cle: 'emails:script-collectif', titre: 'Recolle le script de la boîte collective', corps: 'Des e-mails attendent dans Gmail (rien n’est perdu) : le script en service n’envoie pas la signature de l’expéditeur. Recolle gmail-forwarder.gs.', compteur: false },
   colisPassage: { type: 'colis', cle: 'colis:passage', titre: 'Vérification des colis en panne', corps: 'Le passage des colis a échoué 2 fois de suite : les statuts ne sont plus relus.' },
   colisTransporteur: { type: 'colis', cle: 'colis:transporteur', titre: 'Transporteur refusé en série', corps: 'La moitié des lectures de suivi échoue, 2 passages de suite.' },
 });

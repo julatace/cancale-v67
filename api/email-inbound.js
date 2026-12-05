@@ -27,7 +27,7 @@ import { ligneHtml, idHtml } from "./_lib/email-html.js";
 import crypto from 'crypto';
 import { empreinte, ancienneEmpreinte, cleCompatible } from './_lib/empreinte.js';   // (11 nov.) clés de ligne 64 bits, anciennes relues
 import { sendPushToAll, pushCategorieActive } from './_lib/push.js';
-import { suiteProduction, SIGNAUX as SIGNAUX_PROD, SERIE_503, FENETRE_503_MS } from './_lib/alertes-production.js';
+import { suiteProduction, signalerProduction, SIGNAUX as SIGNAUX_PROD, SERIE_503, FENETRE_503_MS } from './_lib/alertes-production.js';
 import { proprietaireInstallation } from './_lib/signalement.js';
 import { texteArrivee } from './_lib/notif-textes.js';
 import { colisPerdu, normaliserSuivi, sujetHorsColis } from './_lib/etat-colis-email.js';
@@ -201,6 +201,20 @@ async function noter503() {
     ]);
   } catch (_) {}
 }
+// (5 déc., incident des 503) L'ancien script de la boîte collective n'envoie pas la signature : c'est un
+// GESTE à faire (recoller le script), pas une base qui ne range pas. Dit UNE fois au propriétaire (signal
+// `scriptCollectif`, une notification par incident), jamais compté dans la série `emails:503`.
+async function noterScriptCollectif() {
+  try {
+    const proprio = await proprietaireInstallation();
+    if (!proprio) return;
+    await Promise.race([
+      signalerProduction({ proprio, signal: SIGNAUX_PROD.scriptCollectif,
+        pousser: (n) => contexteVendeur.run({ owner: proprio }, () => sendPushToAll(n)) }),
+      new Promise((ok) => setTimeout(ok, 3000)),
+    ]);
+  } catch (_) {}
+}
 async function repondre(res, code, corps) {
   const contexte = contexteVendeur.getStore() || {};
   // Une ligne par Message-ID : les reprises mettent à jour le même suivi.
@@ -233,7 +247,8 @@ async function repondre(res, code, corps) {
     // sur le texte remis en forme.
     if (range && !incident) await garderHtmlOrigine(cle, String(corps.type || 'information'), resume, contexte.html);
   }
-  if (code === 503 || (code < 400 && ecritureRatee())) await noter503();
+  if (code === 503 && corps && corps.erreur === 'authentification-absente') await noterScriptCollectif();
+  else if (code === 503 || (code < 400 && ecritureRatee())) await noter503();
   if (code < 400 && ecritureRatee()) {
     res.status(503).json({
       ok: false, erreur: 'base-injoignable',
