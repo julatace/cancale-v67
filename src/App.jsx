@@ -1866,7 +1866,7 @@ import './designV2/design-v2.css'; // (8 nov.) style de ./designV2/LigneAnnonce.
 import './designV2/signature.css'; // (8 nov.) style de ./designV2/LigneAnnonce.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/signature.css'; // (8 nov.) style de ./designV2/Signature.jsx, gardé à sa place (son écran est chargé à la demande)
 import * as Natif from "./natif/index.js";
-import { FiltrePlateformes, useFiltrePlateforme, useFiltreCompte, filtreTableau, poserPasLus, usePasLus, poserSynchroFiltrePlateforme, useFiltreSites, useFiltreComptes, BarreSitesComptes, CachesParFiltre, texteFiltre } from "./natif/FiltrePlateformes.jsx";   // (25 nov.) le filtre par plateforme des onglets
+import { FiltrePlateformes, useFiltrePlateforme, useFiltreCompte, filtreTableau, poserPasLus, usePasLus, poserSynchroFiltrePlateforme, useFiltreSites, useFiltreComptes, BarreSitesComptes, CachesParFiltre, texteFiltre, ouvrirFiltreSitesComptes } from "./natif/FiltrePlateformes.jsx";   // (25 nov.) le filtre par plateforme des onglets
 import { TOUTES as TOUTES_PLATEFORMES, nombresPlateformes, optionsPlateformes, choixEffectif as choixPlateformeEffectif, filtrerPlateforme, sitesPasLus, comptesDeLignes, choixCompteEffectif, filtrerCompte, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from "./filtrePlateforme.js";
 import { publierNombresListeVentes } from "./ventes/nombresListeVentes.js";   // (5 déc.) « Toutes » et « Annulées » : leurs nombres, pour le segmenté
 import { FiltreAchats, MorceauSite, useEffAchats } from "./achats/FiltreAchats.jsx";   // (25 nov.) le filtre par plateforme d'Achats
@@ -31555,10 +31555,13 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   const [choixS, poserSites] = useFiltreSites('ventes');
   const [choixCs, poserComptes] = useFiltreComptes('ventes', AUTH.user?.id || '');
   const pasLusP = usePasLus('ventes');   // (3 déc.) les sites pas lus : « — pas lu », jamais 0
-  const optionsS = React.useMemo(() => optionsSites(lignesTous, { pasLus: pasLusP }), [lignesTous, pasLusP]);
+  const estAnnulee = (l) => !!(l && l.annul && l.annul.sorte === 'annulee');
+  // Les nombres de la barre : ceux de la liste MONTRÉE (sous « Annulées », les annulées seulement).
+  const baseSC = React.useMemo(() => (seulesAnnulees ? lignesTous.filter(estAnnulee) : lignesTous), [lignesTous, seulesAnnulees]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const optionsS = React.useMemo(() => optionsSites(baseSC, { pasLus: pasLusP }), [baseSC, pasLusP]);
   const sitesP = sitesEffectifs(choixS.join(','), optionsS);
   const lignesP = React.useMemo(() => filtrerSites(lignesTous, sitesP), [lignesTous, sitesP.join(',')]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const optionsC = React.useMemo(() => optionsComptes(lignesP), [lignesP]);
+  const optionsC = React.useMemo(() => optionsComptes(seulesAnnulees ? lignesP.filter(estAnnulee) : lignesP), [lignesP, seulesAnnulees]);   // eslint-disable-line react-hooks/exhaustive-deps
   const tousComptesT = React.useMemo(() => optionsComptes(lignesTous), [lignesTous]);
   const comptesP = comptesEffectifs(choixCs, tousComptesT);
   const filtreSC = sitesP.length > 0 || comptesP.length > 0;
@@ -31575,11 +31578,10 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
     const ok = l.site === 'vinted' ? (proF.comptes.has(String(l.compteCle || '').replace(/^vinted:/, '')) || proF.tx.has(String(l.id))) : proF.siret;
     return ok ? <CelluleFactureVente ligne={l} deps={DEPS_FACTURE} forme={forme}/> : (forme === 'cellule' ? <span data-fa-vide=""/> : null);
   } : null;
-  const estAnnulee = (l) => !!(l && l.annul && l.annul.sorte === 'annulee');
   const lignesF = React.useMemo(() => filtrerComptes(lignesP, comptesP), [lignesP, comptesP.join('|')]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (5 déc.) « Annulées » : la MÊME liste réduite aux commandes annulées (règle src/ventesAnnulees.js, jamais une absence).
   const lignes = React.useMemo(() => (seulesAnnulees ? lignesF.filter(estAnnulee) : lignesF), [lignesF, seulesAnnulees]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const barreSC = <BarreSitesComptes ecran="ventes" sites={optionsS} choixSites={sitesP} onSites={poserSites} comptes={optionsC} choixComptes={comptesP} onComptes={poserComptes}/>;
+  const barreSC = <BarreSitesComptes ecran="ventes" total={baseSC.length} sites={optionsS} choixSites={sitesP} onSites={poserSites} comptes={optionsC} choixComptes={comptesP} onComptes={poserComptes}/>;
   // Au téléphone : la liste d'abord (sans les annulées), puis le groupe « Annulées » (les annulations, pas les retours :
   // un retour a déjà son groupe « Retours et litiges »).
   // (4 déc., lot reprise-ecrans-natif — banc reprise-ecrans) LE FILTRE DE VENTES REVIENT, sur n'importe quel appareil (11 nov.) :
@@ -31735,7 +31737,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
         <div className="vrm-ventes-toutes-barre" style={{ padding: '0 16px' }} data-ventes-vue={seulesAnnulees ? 'annulees' : 'toutes'}>{barreSC}</div>
         {repliJamais ? <div style={{ padding: '0 16px' }}>{repliJamais}</div> : null}
         <VentesTableau achatDe={achatToutes} netDe={(l) => (NET_VENTES.de ? NET_VENTES.de(l) : null)} euros={(c) => montant(c / 100)} lignes={lignesT} pied={etatsT} majLe={majLeT} onRafraichir={() => { setMajLeT(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }}
-          compte={null} filtres={filtresT} prix={prix} motEtat={motEtatVente} nomSite={(x) => NOM[x] || x} logoSite={(x) => <LogoSite site={x}/>}
+          compte={comptesP.length ? texteFiltre([], comptesP, tousComptesT) : ''} onCompte={() => ouvrirFiltreSitesComptes('ventes', 'comptes')} filtres={filtresT} prix={prix} motEtat={motEtatVente} nomSite={(x) => NOM[x] || x} logoSite={(x) => <LogoSite site={x}/>}
           logoTransporteur={(t) => (t && t.cle ? <LogoTransporteur cle={t.cle} taille={24}/> : null)} Icon={Icon}
           factureDe={factureDe} statutsVue={seulesAnnulees ? [] : statutsV} onStatutsVue={(liste) => setVFiltre(statutsVersFiltreVentes(liste))}
           imprimable={(l) => l.site === 'vinted' && motEtatVente(l.etat) === L.aEnvoyer}

@@ -167,10 +167,21 @@ export function texteFiltre(choixSites, choixComptes, comptes) {
   return [s, c].filter(Boolean).join(' · ');
 }
 
+// (5 déc.) Ouvrir la feuille « Plateformes » ou « Comptes » de la barre MONTRÉE de cet écran, depuis un autre bouton (le
+// « Tous les comptes » de la tête du tableau). Une barre montée mais cachée (Ventes garde sa liste montée) ne répond pas.
+const EVT_O = 'vrm:fsc-ouvrir';
+export function ouvrirFiltreSitesComptes(ecran, quoi) { try { window.dispatchEvent(new CustomEvent(EVT_O, { detail: { ecran, quoi } })); } catch (_) { /* rien */ } }
+
 const basculer = (liste, cle) => (liste.includes(cle) ? liste.filter((x) => x !== cle) : [...liste, cle]);
 
-export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, className = '' }) {
+export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, total = null, className = '' }) {
   const [ouverte, setOuverte] = React.useState(null);   // 'sites' · 'comptes' · null
+  const ref = React.useRef(null);
+  React.useEffect(() => {
+    const f = (e) => { const d = e && e.detail; const el = ref.current; if (d && d.ecran === ecran && el && el.getClientRects().length) setOuverte(d.quoi === 'sites' ? 'sites' : 'comptes'); };
+    window.addEventListener(EVT_O, f);
+    return () => window.removeEventListener(EVT_O, f);
+  }, [ecran]);
   const filtre = choixSites.length > 0 || choixComptes.length > 0;
   const valSites = !choixSites.length ? tr('fsc.toutes') : choixSites.map((x) => nomPlateforme(x)).join(', ');
   const valComptes = !choixComptes.length ? tr('fsc.tous') : choixComptes.length === 1 ? (((comptes || []).find((x) => x.cle === choixComptes[0]) || {}).libelle || tr('fsc.nComptes', { n: 1 })) : tr('fsc.nComptes', { n: choixComptes.length });
@@ -186,7 +197,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   );
   return (
     <>
-      <div className={'n-ad-puces n-fp n-fsc' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('fsc.libelle')} data-fsc={ecran}
+      <div ref={ref} className={'n-ad-puces n-fp n-fsc' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('fsc.libelle')} data-fsc={ecran} data-fp={ecran} data-fp-choix={choixDesSites(choixSites)}
         data-fsc-sites={choixSites.join(',')} data-fsc-comptes={choixComptes.join(',')}>
         {bouton('sites', tr('fsc.plateformes'), valSites, choixSites.length > 0)}
         {bouton('comptes', tr('fsc.comptes'), valComptes, choixComptes.length > 0)}
@@ -195,7 +206,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
       </div>
       <Feuille ouverte={ouverte === 'sites'} onFermer={() => setOuverte(null)} titre={tr('fsc.plateformes')} detente="moitie" attrs={{ 'data-fsc-feuille': 'sites' }}>
         <Groupe>
-          <Rangee titre={tr('fsc.toutesPlateformes')} fin={!choixSites.length ? 'coche' : null} onClick={() => onSites([])} attrs={{ 'data-fsc-choix': 'toutes', 'aria-pressed': !choixSites.length ? 'true' : 'false' }}/>
+          <Rangee titre={tr('fsc.toutesPlateformes')} valeur={Number.isFinite(total) ? String(total) : null} fin={!choixSites.length ? 'coche' : null} onClick={() => onSites([])} attrs={{ 'data-fsc-choix': 'toutes', 'data-fsc-n': Number.isFinite(total) ? String(total) : undefined, 'aria-pressed': !choixSites.length ? 'true' : 'false' }}/>
           {sites.map((o) => o.pasLu
             ? <Rangee key={o.cle} icone={<LogoSite site={o.cle} taille={22}/>} titre={nomPlateforme(o.cle)} valeur={tr('fp.pasLu')} indisponible attrs={{ 'data-fsc-site': o.cle, 'data-fsc-paslu': '1' }}/>
             : <Rangee key={o.cle} icone={<LogoSite site={o.cle} taille={22}/>} titre={nomPlateforme(o.cle)} valeur={String(o.n)} fin={choixSites.includes(o.cle) ? 'coche' : null}
