@@ -182,10 +182,12 @@ const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.
         // hauteur et la place d'un bandeau (enfant de `.vrm-main`, avant l'écran), puis il repart.
         const tardif = await pg.evaluate(async () => {
           const m = document.querySelector('.vrm-main'); if (!m) return null;
+          const h0 = (() => { const e = document.querySelector('.vrm-message-workspace'); return e ? getComputedStyle(e).getPropertyValue('--vrm-msg-h').trim() : null; })();
           const b = document.createElement('div'); b.setAttribute('data-banc-bandeau-tardif', ''); b.style.cssText = 'height:50px;flex:none';
           m.insertBefore(b, m.querySelector(':scope > .vrm-attente') || m.lastElementChild);
           await new Promise((ok) => setTimeout(ok, 900));
-          const r = { sh: m.scrollHeight, ch: m.clientHeight };
+          // Diagnostic (rapporté seulement, le verdict ne lit que sh/ch) : la hauteur des volets avant/après et les enfants de `.vrm-main`.
+          const r = { sh: m.scrollHeight, ch: m.clientHeight, h0, h: (() => { const e = document.querySelector('.vrm-message-workspace'); return e ? getComputedStyle(e).getPropertyValue('--vrm-msg-h').trim() : null; })(), enfants: [...m.children].map((c) => String(c.className || c.tagName).slice(0, 40) + ':' + Math.round(c.getBoundingClientRect().height)) };
           b.remove(); await new Promise((ok) => setTimeout(ok, 400));
           return r;
         });

@@ -408,43 +408,51 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   // désormais la place QUI RESTE sous leur haut (mesurée, revue quand ce qui est au-dessus change), 360 px au moins.
   const refEspace = React.useRef(null);
   React.useLayoutEffect(() => {
-    const el = refEspace.current; if (!el || typeof window === 'undefined') return undefined;
-    const main = el.closest('.vrm-main');
-    let raf = 0;
-    const caler = () => {
+    if (!refEspace.current || typeof window === 'undefined') return undefined;
+    // (5 déc., R1 — CI rouge « 950 / 900 » propre à une PR, vert en local) Le nœud et `.vrm-main` étaient pris UNE fois au
+    // montage : un écran monté avant d'être rangé dans `.vrm-main` (rendu différé, plus lent en CI), ou dont le nœud est
+    // remplacé, ne se calait plus jamais et rien n'était surveillé — un bandeau tardif faisait déborder la page. Ils sont
+    // relus à chaque calage, et les surveillances se branchent sur le `.vrm-main` trouvé (rebranchées s'il change).
+    let raf = 0, main = null, ro = null, mo = null, surEl = null;
+    const brancher = (el, m) => {
+      if (m === main && el === surEl) return;
+      if (ro) ro.disconnect(); if (mo) mo.disconnect(); ro = null; mo = null; main = m; surEl = el;
+      if (!m) return;
+      // Ce qui arrive APRÈS (bandeau de lecture, lignes sous la liste) : chaque bloc autour des volets est surveillé, et le calage
+      // se refait encore à 0,5 s, 1,5 s et 4 s (en CI, le bandeau arrivait après la première mesure : page 950 / 900).
+      try {
+        ro = new ResizeObserver(caler); ro.observe(m);
+        for (let x = el; x && x !== m; x = x.parentElement) { if (x !== el) ro.observe(x); for (const f of [x.previousElementSibling, x.nextElementSibling]) if (f) ro.observe(f); }
+      } catch (_) {}
+      // (5 déc., CI rouge « page 950 / 900 » après le 4 s) Un bandeau de la coque qui arrive TARD (bandeau d'abonnement, de statut,
+      // compte bloqué…) est un NOUVEL enfant de `.vrm-main` : aucune taille surveillée ne change. Toute pose ou tout retrait d'un
+      // bloc HORS des volets (dans `.vrm-main`) refait le calage (une fois par image au plus) ; ce qui change DANS les volets est ignoré.
+      try {
+        if (typeof MutationObserver === 'function') {
+          mo = new MutationObserver((recs) => { const e = refEspace.current; if (recs.some((r) => r.target === m || !e || !e.contains(r.target))) caler(); });
+          mo.observe(m, { childList: true, subtree: true });
+        }
+      } catch (_) {}
+    };
+    function caler() {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        if (!el.isConnected) return;
-        if (window.innerWidth < 1000 || !main) { el.style.removeProperty('--vrm-msg-h'); return; }
-        const haut = el.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
-        const bas = parseFloat(getComputedStyle(main).paddingBottom) || 0;
-        const h = Math.max(360, Math.floor(main.clientHeight - haut - bas - 16));
+        const el = refEspace.current;
+        if (!el || !el.isConnected) return;
+        const m = el.closest('.vrm-main');
+        brancher(el, m);
+        if (window.innerWidth < 1000 || !m) { el.style.removeProperty('--vrm-msg-h'); return; }
+        const haut = el.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop;
+        const bas = parseFloat(getComputedStyle(m).paddingBottom) || 0;
+        const h = Math.max(360, Math.floor(m.clientHeight - haut - bas - 16));
         el.style.setProperty('--vrm-msg-h', h + 'px');
         // Ce qui est posé SOUS les volets (marges des cadres de l'écran) : le dépassement mesuré est retiré une fois.
-        const trop = main.scrollHeight - main.clientHeight;
+        const trop = m.scrollHeight - m.clientHeight;
         if (trop > 0 && h > 360) el.style.setProperty('--vrm-msg-h', Math.max(360, h - trop) + 'px');
       });
-    };
+    }
     caler();
     window.addEventListener('resize', caler);
-    // Ce qui arrive APRÈS (bandeau de lecture, lignes sous la liste) : chaque bloc autour des volets est surveillé, et le calage
-    // se refait encore à 0,5 s, 1,5 s et 4 s (en CI, le bandeau arrivait après la première mesure : page 950 / 900).
-    let ro = null;
-    try {
-      ro = new ResizeObserver(caler); if (main) ro.observe(main);
-      for (let x = el; x && x !== main; x = x.parentElement) { if (x !== el) ro.observe(x); for (const f of [x.previousElementSibling, x.nextElementSibling]) if (f) ro.observe(f); }
-    } catch (_) {}
-    // (5 déc., CI rouge « page 950 / 900 » après le 4 s) Un bandeau de la coque qui arrive TARD (bandeau d'abonnement, de statut,
-    // compte bloqué…) est un NOUVEL enfant de `.vrm-main` : aucune taille surveillée ne change, le calage ne se refaisait pas et la
-    // page débordait de sa hauteur. Toute pose ou tout retrait d'un bloc HORS des volets (dans `.vrm-main`) refait le calage
-    // (une fois par image au plus) ; ce qui change DANS les volets (la liste) est ignoré.
-    let mo = null;
-    try {
-      if (main && typeof MutationObserver === 'function') {
-        mo = new MutationObserver((recs) => { if (recs.some((r) => r.target === main || !el.contains(r.target))) caler(); });
-        mo.observe(main, { childList: true, subtree: true });
-      }
-    } catch (_) {}
     const tard = [500, 1500, 4000].map((ms) => setTimeout(caler, ms));
     return () => { cancelAnimationFrame(raf); tard.forEach(clearTimeout); window.removeEventListener('resize', caler); if (ro) ro.disconnect(); if (mo) mo.disconnect(); };
   }, []);
