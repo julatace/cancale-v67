@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., ext. 5.550) un message aux favoris parti et relu dans la conversation se dit « envoyé » (relecture tolérante :
+  // id rendu par Vinted, texte normalisé, jamais un autre auteur) ; après une offre faite, jamais « rien n'est parti ».
+  { id: 'favoris-envoye-relu-5550', date: '2026-12-05', titre: 'Favoris : « envoyé » quand c’est parti', phrase: 'Extension 5.550.0 : le message relu dans la conversation compte comme envoyé.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (5 déc., Administration lot 2) api/_lib/visites-accueil.js + src/accueil/visite.js + la section « Usage » d'AdminComptes :
   // le trafic de l'accueil et les boutons touchés, comptes anonymes en listes fermées (propriétaire seul).
   { id: 'admin-usage', date: '2026-12-05', titre: 'Administration : le trafic et l’usage', phrase: 'Visites de l’accueil, inscriptions et boutons les plus touchés.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
