@@ -23,6 +23,7 @@
 //  4. Le MODÈLE CIBLE bâti à côté (tables `ventes`, `annonces`, `transactions`, `conversations`, `emails`, `colis`
 //     sans PDF — le PDF part dans le stockage de fichiers), mêmes RLS, index des requêtes réelles ; mêmes mesures.
 //  5. Le coût de la RLS : `owner = auth.uid()` nu contre `owner = (select auth.uid())`.
+//  7. Le coût d'un déclencheur `updated_at = now()` sur une grosse et une petite écriture (lot 0-M).
 //  6. Le DÉBIT en parallèle (pgbench, 16 clients, 30 s) : ouvertures de l'app par seconde et latence p95, avant / après.
 //  Rien n'est comparé à une valeur fixe : le banc RAPPORTE (§6). Il échoue seulement s'il ne peut pas mesurer, ou si
 //  le modèle cible ne rend pas EXACTEMENT les mêmes identités que app_data (contrôle d'égalité, la base du plan).
@@ -334,6 +335,36 @@ function debit(cote) {
   return { clients: CLIENTS, secondes: DUREE, ouvertures_s: Math.round(tps), lectures_s: Math.round(tps * OUVERTURE[cote].length), p50_ms: q(0.5), p95_ms: q(0.95), p99_ms: q(0.99) };
 }
 
+// ── 7. Le coût d'un déclencheur AVANT écriture qui pose `updated_at = now()` (demande R6/F8, lot 0-M) : la même
+//    écriture mesurée N fois sans puis avec le déclencheur, sur une GROSSE ligne (une vente de plus dans la liste) et
+//    sur une PETITE ligne (un état de quelques octets). Chaque écriture est annulée (sous-transaction).
+function coutMaj() {
+  const N = Number(process.env.MAJ_N || 300);
+  const mesure = () => JSON.parse(run(`
+do $$ declare v record; t timestamptz; g float8[]; p float8[]; e float8; begin
+  for v in select owner, uid from vendeurs where taille = 'gros' order by random() limit ${N} loop
+    begin
+      t := clock_timestamp();
+      update app_data set data = jsonb_set(data, '{payload,my_orders}', (data->'payload'->'my_orders') || '[{"transaction_id":1}]'::jsonb) where owner = v.owner and id = 'harvest_' || v.uid || '_orders_sold';
+      e := extract(epoch from clock_timestamp() - t) * 1000; g := g || e;
+      t := clock_timestamp();
+      insert into app_data (owner, id, data) values (v.owner, 'presence_banc', '{"at":1}') on conflict (owner, id) do update set data = excluded.data;
+      e := extract(epoch from clock_timestamp() - t) * 1000; p := p || e;
+      raise exception using errcode = 'P0001', message = 'annule';
+    exception when sqlstate 'P0001' then null; end;
+  end loop;
+  create temp table if not exists cm (sorte text, ms float8); delete from cm; insert into cm select 'grosse', unnest(g); insert into cm select 'petite', unnest(p);
+end $$;
+select json_object_agg(sorte, json_build_object('p50', p50, 'p95', p95)) from (select sorte, round(percentile_cont(0.5) within group (order by ms)::numeric, 3) p50,
+  round(percentile_cont(0.95) within group (order by ms)::numeric, 3) p95 from cm group by sorte) x;`));
+  const sans = mesure();
+  run(`create function public.vrm_maj_now() returns trigger language plpgsql as $f$ begin new.updated_at := now(); return new; end $f$;
+       create trigger vrm_maj_now before insert or update on public.app_data for each row execute function public.vrm_maj_now();`);
+  const avec = mesure();
+  run(`drop trigger vrm_maj_now on public.app_data;`);
+  return { sans, avec };
+}
+
 function tailles() {
   return JSON.parse(run(`select json_object_agg(t, mo) from (select c.relname t, round(pg_total_relation_size(c.oid) / 1e6, 1) mo from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind = 'r' and c.relname in ('app_data','ventes','annonces','transactions','conversations','emails','colis')) x`));
@@ -352,6 +383,7 @@ try {
   const apres = mesurer('apres'); dit('mesures modèle cible faites');
   const rls = coutRls(); dit('coût de la RLS mesuré');
   const deb = { avant: debit('avant'), apres: debit('apres') }; dit('débit mesuré (pgbench)');
+  const maj = coutMaj(); dit('coût du déclencheur updated_at = now() mesuré');
   console.log(`\n══ ${VENDEURS} vendeurs · ${lignes} lignes app_data · ${ECH} ouvertures par côté (gros vendeurs ×10) ══`);
   console.log('Tailles (Mo, index compris) :', JSON.stringify(tApres));
   console.log('Égalité ancien / nouveau :', JSON.stringify(eg));
@@ -363,9 +395,10 @@ try {
     console.log(`| ${a.nom} | ${a.p50} / ${a.p95} | ${ko(a.octets_moy)} (${ko(a.octets_max)}) | ${b.p50} / ${b.p95} | ${ko(b.octets_moy)} (${ko(b.octets_max)}) |`);
   }
   console.log('\nRLS (e-mails 30 j, p50 / p95 ms) :', JSON.stringify(rls));
+  console.log('\nDéclencheur updated_at = now() (ms, écriture annulée) : sans', JSON.stringify(maj.sans), '· avec', JSON.stringify(maj.avec));
   console.log(`\nDébit (${deb.avant.clients} clients, ${deb.avant.secondes} s, une « ouverture » = 5 lectures) :`);
   for (const c of ['avant', 'apres']) console.log(`  ${c === 'avant' ? 'app_data   ' : 'modèle cible'} : ${deb[c].ouvertures_s} ouvertures/s = ${deb[c].lectures_s} lectures/s · ouverture p50 ${deb[c].p50_ms} ms · p95 ${deb[c].p95_ms} ms · p99 ${deb[c].p99_ms} ms`);
-  if (process.env.JSON) fs.writeFileSync(process.env.JSON, JSON.stringify({ vendeurs: VENDEURS, echantillons: ECH, lignes: Number(lignes), tailles: tApres, egalite: eg, avant, apres, rls, debit: deb }, null, 1));
+  if (process.env.JSON) fs.writeFileSync(process.env.JSON, JSON.stringify({ vendeurs: VENDEURS, echantillons: ECH, lignes: Number(lignes), tailles: tApres, egalite: eg, avant, apres, rls, debit: deb, declencheur_maj: maj }, null, 1));
   const faux = Object.entries(eg).filter(([, v]) => v !== 't');
   if (faux.length) { console.log('\n❌ le modèle cible ne rend pas les mêmes identités :', faux.map(([k]) => k).join(', ')); process.exitCode = 1; }
   else console.log('\n✅ modèle cible : mêmes identités, mêmes sommes au centime que app_data');

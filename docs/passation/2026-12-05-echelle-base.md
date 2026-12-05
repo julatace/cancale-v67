@@ -186,21 +186,33 @@ Le temps réel ne change pas (040 : un signal de ~200 octets par écriture, jama
 
 ### 3.8 Ce que la base fournit au client pour relire « seulement ce qui a changé » (demande F8, échelle client)
 
-**a. Un ordre d'écriture posé par la base, pas une heure.** On ne change PAS le sens d'`updated_at` : la loi §4.3
-dit qu'il garde la date de création chez certains lecteurs (`harvestTs` lit `data.capturedAt`), et le code le
-nomme ~190 fois (beaucoup sont les `updated_at` de Vinted, pas la colonne — trop risqué à trier). À la place, une
-colonne NEUVE `ecrit_seq bigint` sur `app_data` (et sur chaque table typée), posée par un déclencheur AVANT
-écriture depuis une séquence (`nextval`) : strictement croissante, indépendante de toute horloge (ni navigateur ni
-serveur), index `(owner, ecrit_seq)`. Le client garde le plus grand `ecrit_seq` vu et relit
-`app_data?ecrit_seq=gt.N&select=id,ecrit_seq,…` : seulement les lignes écrites depuis. Les suppressions restent
-signalées comme aujourd'hui (`meta.supprime`, `purgedAt`). Une écriture ratée ne consomme qu'un numéro (trou sans
-conséquence : on lit `> N`, jamais `= N + 1`). Coût : 8 octets par ligne, un index ; posé au lot 1 (même migration que
-les déclencheurs de recopie).
+**a. `updated_at` posé par la BASE à chaque écriture (lot 0-M, prioritaire : il débloque R6 — sauvegarde
+incrémentale — et F8 — veille incrémentale).** Déclencheur AVANT `insert or update` sur `app_data` :
+`new.updated_at := now()` ; index `(owner, updated_at)` ; marqueur `app_data_maj_fiable` (propriétaire neutre,
+`data = { depuis }`) écrit APRÈS la pose du déclencheur. Les consommateurs ne lisent « depuis » que si le marqueur est
+là ; sans lui, comportement d'aujourd'hui. (J'avais d'abord proposé une colonne neuve `ecrit_seq` pour ne pas toucher
+au sens d'`updated_at` ; le recensement ci-dessous montre que poser `updated_at` le rend plus juste pour tous ses
+lecteurs, sauf un à corriger avant : une seule colonne vaut mieux que deux.)
+
+Recensement des lecteurs de la COLONNE `app_data.updated_at` (5 déc., 28 lectures ; `status_updated_at` est un
+champ de Vinted, hors sujet) :
+
+| lecteur | ce qu'il en fait | avec la date posée par la base |
+|---|---|---|
+| `harvestTs` (`src/App.jsx`), Réglages 6175, Compta 7964, extension 4460 (listes) | **secours** quand `data.capturedAt` / `meta->>capturedAt` manque | `capturedAt` reste prioritaire (inchangé) ; le secours devient « dernière écriture » au lieu de « création » : plus juste. ⚠️ À vérifier au lot 0 (agrégat en lecture seule) : le nombre de lignes `harvest_*` SANS `capturedAt` — une écriture qui n'est pas une capture (purge, `supprime`) les ferait paraître fraîches |
+| sonde de `main` (`src/App.jsx` 5732) et chargement (5039, 5225 → `_majChargee`, `nuagePlusRecent`) | version de `main` : relit `main` si `updated_at` a changé ; « le nuage est-il plus récent que mon changement en attente ? » | **casse sans perte** : après une écriture, l'app garde l'heure qu'ELLE a posée (`withOwner`, horloge du navigateur) ; la base en posera une autre ⇒ la sonde relit `main` entière (≈ 470 Ko chez Julien) après CHAQUE écriture. **À corriger AVANT** (F8) : l'écriture de `main` demande `Prefer: return=representation` + `select=updated_at` et garde la valeur rendue par la base. `nuagePlusRecent` compare désormais l'heure du serveur à celle du navigateur (comme aujourd'hui entre deux appareils) : inchangé en pratique |
+| sauvegarde (`src/sauvegardeDonnees.js`, `api/_lib/sauvegarde-quotidienne.js`), export RGPD (`api/_lib/export-rgpd.js`) | recopié tel quel dans le fichier | aucune règle n'en dépend ; plus juste |
+| avis clients (`api/_lib/avis-clients.js`) | `order=updated_at.desc&limit=1000` | les plus récemment écrits d'abord : ce qui est voulu |
+
+Lire « depuis » sans rien rater : `now()` est l'heure du DÉBUT de la transaction ; une écriture longue peut être
+validée après une plus courte portant une heure plus récente. La lecture incrémentale relit donc avec un
+**chevauchement** (`updated_at=gte.<dernière vue − 10 s>`) et dédoublonne par (`id`, `updated_at`). Coût du
+déclencheur mesuré au banc (§2, « Déclencheur updated_at »).
 
 **b. `main` : savoir QUELLES clés ont changé.** `main` reste une ligne (≈ 60 clés de réglages, petites sauf
 `vinted_annonce_numeros` et `vinted_buyprice_by_num` qui partent dans `numeros_fiches` au lot 4). En attendant, la
 base tient un **registre de versions par clé** : un déclencheur AVANT écriture de `main` compare chaque clé
-(`old.data->k is distinct from new.data->k`) et pose `meta.v_{clé} = ecrit_seq` pour celles qui ont changé (la
+(`old.data->k is distinct from new.data->k`) et pose `meta.v_{clé} = extract(epoch from now())` (ou un compteur par clé) pour celles qui ont changé (la
 colonne `meta` existe déjà, 004 : elle est petite et lue sans `data`). Le client lit `select=meta` (quelques Ko),
 compare à ses versions et ne relit en projection (`k:data->k`) que les clés changées. Coût mesuré à faire au lot 1 sur
 le banc (comparaison de ~60 clés à chaque écriture de `main` : de l'ordre de la dizaine de µs).
@@ -229,11 +241,11 @@ Ce qu'on change (côté client, F8 ; la base ne change pas) :
    verrou. Dans un navigateur où l'extension tourne, l'app reçoit déjà les signaux par le pont de l'extension
    (`vrm:ext`) : elle n'ouvre pas de socket du tout.
 2. **Socket fermée quand personne ne regarde** : onglet caché depuis 2 min ⇒ fermeture ; au retour, rattrapage par
-   UNE lecture `ecrit_seq=gt.N` (§3.8 a) puis réouverture. L'extension garde sa socket (elle agit sans écran) mais
+   UNE lecture `updated_at=gte.<vue − 10 s>` (§3.8 a) puis réouverture. L'extension garde sa socket (elle agit sans écran) mais
    une seule par navigateur.
 3. **Un canal par vendeur** (déjà : `vrm-lignes:{uid}`) : jamais un canal global, la base n'envoie à chacun que SES
    signaux (~200 octets).
-4. **Repli sans socket** : connexion refusée (quota, plafond de dépense) ⇒ relecture espacée `ecrit_seq=gt.N`
+4. **Repli sans socket** : connexion refusée (quota, plafond de dépense) ⇒ relecture espacée `updated_at=gte.<vue − 10 s>`
    (30 s onglet visible, jamais caché), déjà le « sondage en filet » de `tempsReel.js`. Une socket refusée ne casse
    rien : elle retarde de quelques secondes.
 Estimation après changement : ≈ 1,2 socket par vendeur en ligne ⇒ 2 000 vendeurs × 30 % × 1,2 ≈ **720** au pire
@@ -338,8 +350,9 @@ par un drapeau `localStorage`** : le serveur fait la recopie UNE fois, avec un p
 | lot | quoi | qui | retour arrière | contrôle d'égalité |
 |---|---|---|---|---|
 | **0** | Appliquer la **048** (index preuve d'adresse, purge du journal) ; activer `pg_stat_statements` en lecture ; relevé de référence (temps, octets, taille par famille) ; colonne `famille` + index `(famille, owner)` et index `meta` chauds (§3.12) ; copie de préproduction pour choisir la taille de serveur (§3.10) | Julien (éditeur SQL) + code (R6 : routes `email-inbound`, `ship-reminders`) | `drop index`, `drop column famille` | les routes rendent les mêmes lignes par `famille=eq.` que par `id=like.` (banc sur copie) |
+| **0-M** | **`updated_at` posé par la base** (§3.8 a) : AVANT tout, F8 corrige la sonde de `main` (garder l'heure rendue par la base) ; puis déclencheur + index `(owner, updated_at)` + marqueur `app_data_maj_fiable` | code (base : R8 ; app : F8) ; Julien colle le SQL | effacer le marqueur, `drop trigger` (la colonne reste, comme aujourd'hui) | lignes `harvest_*` sans `capturedAt` comptées avant ; après pose, une écriture de `main` n'entraîne plus de relecture (banc F8) |
 | **0-E** | **`email_adresses`** (§3.11) : table + déclencheurs + banc d'équivalence de la normalisation, remplissage avec sauvegarde, marqueur posé après ; R6 bascule la route derrière le marqueur | code (base : R8 ; route : R6) ; Julien colle le SQL | effacer le marqueur, puis désactiver les déclencheurs (la route relit l'ancien registre) | mêmes propriétaires par adresse, ancien registre vs table |
-| **1** | **Tables + recopie** : 038 renumérotée (053), élargie à Leboncoin, Vestiaire, eBay, `achats`, `conversations` ; colonne `ecrit_seq`, versions par clé de `main`, table `signaux_travail` (§3.8) ; déclencheurs APRÈS écriture sur `app_data` (une erreur de recopie n'empêche JAMAIS l'écriture) ; **remplissage serveur une fois**, par lots, avec point de restauration avant ; `vrm_tables_couverture()` | code ; Julien colle le SQL (essai annulé d'abord, comme le 11 nov. §6) | désactiver les 4 déclencheurs ; `drop` des tables (rien d'autre n'est touché) | couverture par famille ; identités et sommes au centime égales (la requête du banc, `egalite()`) ; 7 jours sans écart |
+| **1** | **Tables + recopie** : 038 renumérotée (053), élargie à Leboncoin, Vestiaire, eBay, `achats`, `conversations` ; versions par clé de `main`, table `signaux_travail` (§3.8) ; déclencheurs APRÈS écriture sur `app_data` (une erreur de recopie n'empêche JAMAIS l'écriture) ; **remplissage serveur une fois**, par lots, avec point de restauration avant ; `vrm_tables_couverture()` | code ; Julien colle le SQL (essai annulé d'abord, comme le 11 nov. §6) | désactiver les 4 déclencheurs ; `drop` des tables (rien d'autre n'est touché) | couverture par famille ; identités et sommes au centime égales (la requête du banc, `egalite()`) ; 7 jours sans écart |
 | **2** | **PDF vers le stockage de fichiers** : double écriture (email-inbound et l'extension écrivent le PDF ET le fichier), recopie serveur des anciens, l'impression lit le fichier puis le PDF en base si absent | code (+ version d'extension) | lire seulement `pdfB64` (toujours là) | taille et empreinte SHA-256 identiques fichier / base, pour 100 % des bordereaux |
 | **3** | **Lectures en ombre** : drapeau serveur `vrm_lecture_tables` (ligne écrite par le serveur seul, par vendeur : `off` · `ombre` · `on`) ; en `ombre`, le serveur d'abord (`widget`, `ship-reminders`, bilan) puis chaque écran lit les DEUX et compare, affiche toujours l'ancien, note les écarts (`vrm_ombre_{date}`) | code | `off` | 7 jours d'ombre sans écart chez Julien par famille |
 | **4** | **Bascule des lectures, famille par famille** : Ventes → Achats → Transactions → Colis → Annonces → Conversations → E-mails ; `on` par vendeur (Julien d'abord, puis 10 %, puis tous) | code + décision de Julien par famille | `off` en un geste, par vendeur | l'ombre continue une semaine après chaque `on` |
