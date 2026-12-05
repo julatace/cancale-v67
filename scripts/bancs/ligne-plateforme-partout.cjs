@@ -18,7 +18,7 @@
 //    S5 le choix est retenu (rechargement) ; rien ne déborde ; aucune erreur de page.
 //   COLIS (Ventes · À envoyer, En route) et COMMANDES (Ventes · Toutes)
 //    V1 la MÊME rangée en haut, avec les quatre sites de la base ;
-//    V2 Leboncoin coché ⇒ chaque rangée montrée est de Leboncoin ;
+//    V2 un autre site que Vinted coché (Leboncoin ; eBay sous En route) ⇒ chaque rangée montrée est de ce site ;
 //    V3 un compte Vinted coché par SON identité ⇒ chaque rangée montrée est de Vinted ; rien ne déborde.
 //  Captures : SORTIE (défaut /tmp/banc-ligne-plateforme-partout) `<ecran>-<fen>-<theme>-<étape>.png`.
 //  `FENETRES=390,1512` `ECRANS=stock,colis,commandes` ; `BANC_DIST=…` juge un autre build.
@@ -132,8 +132,12 @@ async function stock(nav, fen) {
     if (tel) dit(!!b && b.boutons.every((x) => x.h >= 44), `S1 ${ou} : cibles ≥ 44 au doigt`, b && b.boutons);
     let e = await etatStock(o);
     const tout0 = e.n.tout;
-    const ap = e.lignes.find((l) => l.cle === '8995');
-    dit(!!ap && !ap.sites && !ap.comptes && e.n.aposter >= 1, `S4 ${ou} : la fiche « à poster » est sous « Toutes », SANS site ni compte (rien de deviné)`, { ap, n: e.n });
+    // La fiche « à poster » : le statut « À poster » la montre (la liste « À ranger » n'en montre que les 5 premiers).
+    await toucher(o.pg, tel, '[data-et-statut-filtre="aposter"]');
+    const eap = await etatStock(o);
+    const ap = eap.lignes.find((l) => l.cle === '8995');
+    dit(!!ap && !ap.sites && !ap.comptes && eap.n.aposter === 1, `S4 ${ou} : la fiche « à poster » est sous « Toutes », SANS site ni compte (rien de deviné)`, { ap, n: eap.n, lignes: eap.lignes.slice(0, 3) });
+    await toucher(o.pg, tel, '[data-et-statut-filtre="tout"]');
     dit(!!b && Number(b.boutons[0].n) === e.n.enligne, `S1 ${ou} : « Toutes » de la rangée = « En ligne » du Stock (${e.n.enligne})`, { barre: b && b.boutons[0], n: e.n });
     // ── S2 : un site à la fois ──
     const pu = (await FSC.puces(o.pg, 'stock')) || [];
@@ -199,11 +203,15 @@ async function ventes(nav, fen, ecran) {
       await segment(o, tel, sg);
       const b = await lireBarre(o, 'ventes', '[data-colis-onglet-choix]');
       await capture(o, `${ecran}-${fen}-${th}-${sg}-1-toutes`);
-      dit(barreOk(b, ['vinted', 'leboncoin', 'vestiaire', 'ebay']), `V1 ${ou} · ${sg} : la rangée en haut — Toutes, les logos des quatre sites, « Comptes »`, b);
-      await FSC.choisirSite(o.pg, tel, 'ventes', 'leboncoin');
+      // Les sites de la base PRÉSENTS dans cette liste (En route n'a pas de Leboncoin ni de Vestiaire dans la base) : chacun son logo.
+      const voulus = sg === 'envoyes' ? ['vinted', 'ebay'] : ['vinted', 'leboncoin', 'vestiaire', 'ebay'];
+      dit(barreOk(b, voulus) && b.sites.join(',') === voulus.slice().sort((x, y) => ['vinted', 'leboncoin', 'vestiaire', 'ebay'].indexOf(x) - ['vinted', 'leboncoin', 'vestiaire', 'ebay'].indexOf(y)).join(','),
+        `V1 ${ou} · ${sg} : la rangée en haut — Toutes, les logos des sites de la liste (${voulus.join(', ')}), « Comptes »`, b);
+      const autre = sg === 'envoyes' ? 'ebay' : 'leboncoin';
+      await FSC.choisirSite(o.pg, tel, 'ventes', autre);
       let L = await lignesVentes(o);
-      await capture(o, `${ecran}-${fen}-${th}-${sg}-2-leboncoin`);
-      dit(L.length > 0 && L.every((l) => l.site === 'leboncoin'), `V2 ${ou} · ${sg} : Leboncoin coché ⇒ ${L.length} rangée(s), toutes de Leboncoin`, L.slice(0, 5));
+      await capture(o, `${ecran}-${fen}-${th}-${sg}-2-${autre}`);
+      dit(L.length > 0 && L.every((l) => l.site === autre), `V2 ${ou} · ${sg} : ${autre} coché ⇒ ${L.length} rangée(s), toutes de ${autre}`, L.slice(0, 5));
       await FSC.choisirSite(o.pg, tel, 'ventes', 'toutes');
       const cs = await feuilleComptes(o, tel, 'ventes', null);
       const cv = (cs || []).find((c) => c.cle && /^vinted:\d+$/.test(c.cle));
