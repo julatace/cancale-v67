@@ -60,7 +60,7 @@ Coquille de démarrage `index-*.js` : **106 Ko (35 Ko gzip)**. Le gros morceau `
    de cache. **−90 % d'octets** pour une extension au repos.
    Preuve : `scripts/audit-reglages-auto-cache.cjs` 10/10 ; sur `origin/main` 2 rouges ; mutations
    (comparaison `rev`, compte VRM, sonde ratée, garde « sans rev » à l'écriture) toutes rouges.
-   ⚠️ **Touche l'extension : numéro de version à attribuer par le coordinateur** (pas monté ici).
+   Extension **5.547.0** (numéro attribué par le coordinateur).
 2. **Les relectures toujours montées dorment onglet caché** (`relireSiVisible`,
    `src/rythmeLectures.js`) : présences et appareils de la porte « Agir » (App.jsx, `SourceAgir`),
    la ligne de l'ordinateur (Ma journée), les comptes en vérification, les nouveaux favoris, la
