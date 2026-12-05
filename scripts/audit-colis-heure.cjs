@@ -166,6 +166,29 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     dit(matinDe().length === 1 && p.url === '/?tab=ventes&cible=colonne&colonne=prets', 'UNE notification, qui ouvre Ventes · À expédier (colonne « Prêts », 31 oct. ; Ventes depuis le 11 nov.)', `${matinDe().length} · ${p.url}`);
   });
 
+  // (5 déc., lot 1 « milliers de vendeurs ») LES RELANCES DE GITHUB (`?relance=1`) : seulement les vendeurs
+  // (aucune tâche globale), seulement dans leur fenêtre (heure de Paris), et le rappel du matin ne part
+  // plus après 9 h (noté dans le bilan, jamais tu).
+  console.log('\n── 1b. Les relances du matin et du soir (5 déc.)');
+  await essaie('relances', async () => {
+    reset();
+    let r = await lancer(MATIN, { relance: '1' });
+    dit(matinDe().length === 1 && r.corps && r.corps.relances == null && r.corps.veille == null && r.corps.sondes == null, 'relance à 7 h 10 : le rappel part, AUCUNE tâche globale refaite (e-mails de l’essai, veille, sondes)', JSON.stringify({ envois: matinDe().length, relances: r.corps && r.corps.relances, veille: r.corps && r.corps.veille }));
+    reset();
+    r = await lancer(MATIN + (2 * 60 + 20) * 60000, { relance: '1' });
+    const b = bilanA(r);
+    dit(matinDe().length === 0 && b.tardif === true && /après 9 h/.test(b.skipped || ''), 'relance à 9 h 30 : le rappel du matin ne part plus, et c’est NOTÉ dans le bilan', JSON.stringify({ envois: matinDe().length, corps: r.corps }).slice(0, 700));
+    reset();
+    r = await lancer(MATIN + (4 * 60 + 50) * 60000, { relance: '1' });
+    dit(r.code === 200 && r.corps && r.corps.saute === 'hors-fenetre' && matinDe().length === 0 && !r.corps.lot, 'relance à midi : hors de la fenêtre du matin, rien fait, dit', JSON.stringify(r.corps));
+    reset();
+    r = await lancer(MATIN + (14 * 60 + 50) * 60000, { moment: 'soir', relance: '1' });
+    dit(r.code === 200 && r.corps && r.corps.saute === 'hors-fenetre', 'relance du soir à 22 h : hors de sa fenêtre (18 h-21 h 30), rien fait', JSON.stringify(r.corps));
+    reset();
+    r = await lancer(MATIN + (2 * 60 + 20) * 60000);
+    dit(matinDe().length === 1, 'le cron de Vercel (sans `relance`) n’est pas concerné par la limite de 9 h', String(matinDe().length));
+  });
+
   console.log('\n── 2. Le widget : les mêmes échéances, à la même heure');
   await essaie('widget', async () => {
     reset();

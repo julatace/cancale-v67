@@ -162,6 +162,23 @@ const VENDEURS_EN_PARALLELE = 8;
 // laisser leur part aux trois autres.
 export const GROUPE_ECHEANCE_MS = 240000;
 export const GROUPE_BUDGET_MS = 120000;
+// (5 déc., lot 1 « milliers de vendeurs ») LES RELANCES DU MATIN ET DU SOIR. Un passage ne sert
+// que ~100-400 vendeurs (10 s chacun, 240 s) : GitHub relance `?relance=1` toutes les 30 min
+// (.github/workflows/relances-matin.yml, relances-soir.yml). Le curseur du jour et le bail font
+// qu'aucun vendeur n'est refait et que deux passages ne se chevauchent pas. Une relance ne refait
+// AUCUNE tâche globale (e-mails de l'essai, Stripe, purges, sondes) : seulement les vendeurs.
+// Hors de sa fenêtre (heure de Paris ; les crons GitHub glissent de 10-20 min), elle ne fait rien
+// et le dit. Après 9 h (Paris), le rappel « du matin » ne part plus ce jour-là : il est noté.
+// Le matin jusqu'à 10 h : une relance qui a glissé après 9 h fait encore le reste du travail du vendeur
+// (eBay, transporteurs, contrôles) ; seul le rappel du matin est sauté (et noté).
+export const FENETRES_RELANCE = Object.freeze({ matin: [5 * 60, 10 * 60], soir: [18 * 60, 21 * 60 + 30] });
+export const HEURE_LIMITE_MATIN_MIN = 9 * 60;
+export function heureParisMinutes(t = Date.now()) {
+  const p = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(t));
+  const v = (k) => Number((p.find((x) => x.type === k) || {}).value);
+  return v('hour') * 60 + v('minute');
+}
+export const dansFenetreRelance = (moment, t = Date.now()) => { const f = FENETRES_RELANCE[moment]; const m = heureParisMinutes(t); return !!f && m >= f[0] && m < f[1]; };
 
 // Date du jour (et de demain) dans le fuseau de Paris, en 'YYYY-MM-DD'.
 function parisDate(offsetDays = 0) {
@@ -1256,6 +1273,10 @@ async function traiterVendeurApresRelecture() {
     const memeJour = (d) => !!d && d.date === today && d.total === total && (d.nePasPoster || 0) === nePasPoster;
     if (memeJour(dedupLu)) return { urssaf, bilan, retrait, offremini, relecture, capture, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: 'déjà notifié', total };
 
+    // (5 déc., lot 1) Une RELANCE après 9 h (heure de Paris — un cron GitHub qui a glissé) : le rappel
+    // « du matin » ne part plus ce jour-là ; il est NOTÉ dans le bilan, jamais tu ; rien n'est réservé.
+    // (Le cron de Vercel passe à 6 h ou 7 h à Paris : il n'est pas concerné.)
+    if ((total > 0 || nePasPoster > 0) && (contexteVendeur.getStore() || {}).relance === true && heureParisMinutes(Date.now()) >= HEURE_LIMITE_MATIN_MIN) return { urssaf, bilan, retrait, offremini, relecture, capture, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: 'après 9 h (heure de Paris) : le rappel du matin ne part plus aujourd’hui', tardif: true, total };
     if ((total > 0 || nePasPoster > 0) && await pushCategorieActive('expedier')) {
       // (11 nov., B130) réservé AVANT l'envoi : deux passages ⇒ une seule notification.
       const res = await reserverDedup('ship_reminder_dedup', memeJour, () => ({ date: today, total, nePasPoster }));
@@ -2165,6 +2186,12 @@ async function passageDuCron(req, res, moment, bailEtat) {
   // (11 nov., décision C8) `?moment=soir&passage=heure` : le passage horaire du résumé du soir.
   const horaire = soir && String((req.query && req.query.passage) || '') === 'heure';
   const debutCron = Date.now();
+  const relance = !reveil && !horaire && String((req.query && req.query.relance) || '') === '1';
+  if (relance && !dansFenetreRelance(soir ? 'soir' : 'matin', debutCron)) {
+    res.status(200).json({ ok: true, moment: soir ? 'soir' : 'matin', relance: true, saute: 'hors-fenetre', heureParis: heureParisMinutes(debutCron) });
+    return;
+  }
+  const globales = !relance;
   const traiter = reveil ? traiterVendeurReveil : horaire ? traiterVendeurSoirHeure : soir ? traiterVendeurSoir : traiterVendeur;
   try {
     const cl = await cloisonnee();
@@ -2189,29 +2216,29 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // envoi configuré elle ne fait rien (et le dit dans la réponse).
     // (9 nov.) Les sondes de /statut, aussi au matin et au soir (si GitHub ne passe pas).
     let sondes = null;
-    if (!reveil && !horaire) { try { sondes = await sondesStatut(debutCron); } catch (e) { sondes = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !reveil && !horaire) { try { sondes = await sondesStatut(debutCron); } catch (e) { sondes = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (1er déc.) La sonde des captures, au matin et au soir (une alerte par jour et par problème au plus).
     let sondeCaptures = null;
-    if (!reveil && !horaire) { try { sondeCaptures = await sondeDesCaptures(debutCron); } catch (e) { sondeCaptures = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !reveil && !horaire) { try { sondeCaptures = await sondeDesCaptures(debutCron); } catch (e) { sondeCaptures = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (5 déc., lot 2 « milliers de vendeurs ») L'export du jour n'est PLUS au cron du soir : il y mangeait
     // 90 s des 240 du passage des vendeurs. Il a SON créneau (GitHub, `?moment=sauvegarde`, 02:23 puis
     // reprise à 03:23 : .github/workflows/sauvegarde.yml), incrémental (api/_lib/sauvegarde-quotidienne.js).
     const sauvegarde = null;
     let relances = null;
-    if (!soir && !reveil) { try { relances = await passageRelances({ jusqua: debutCron + RELANCES_JUSQUA_MS }); } catch (e) { relances = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !soir && !reveil) { try { relances = await passageRelances({ jusqua: debutCron + RELANCES_JUSQUA_MS }); } catch (e) { relances = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (16 nov., lot abonnement-clair) Le rappel 3 jours avant chaque prélèvement (renouvellement, fin d'essai) :
     // date et montant LUS chez Stripe (api/_lib/rappel-prelevement.js) ; sans STRIPE_SECRET_KEY rien ne part (dit).
     let rappelsPrelevement = null;
-    if (!soir && !reveil) { try { rappelsPrelevement = await passageRappelsPrelevement({ jusqua: debutCron + RELANCES_JUSQUA_MS + 30000, pousser: (owner, n) => contexteVendeur.run({ owner }, () => sendPushToAll(n)), chiffres: chiffresEssai }); } catch (e) { rappelsPrelevement = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !soir && !reveil) { try { rappelsPrelevement = await passageRappelsPrelevement({ jusqua: debutCron + RELANCES_JUSQUA_MS + 30000, pousser: (owner, n) => contexteVendeur.run({ owner }, () => sendPushToAll(n)), chiffres: chiffresEssai }); } catch (e) { rappelsPrelevement = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (api/_lib/cycle-mails.js) : essai J-3 résilié et
     // J-1, essai fini J0/J+3/J+10, paiement en attente J+3/J+7, accès en aperçu, carte qui expire, « toujours là ».
     // Sans STRIPE_SECRET_KEY ni envoi configuré : rien ne part, et la réponse du cron le dit.
     let cycleMails = null;
-    if (!soir && !reveil) { try { cycleMails = await passageCycle({ jusqua: debutCron + RELANCES_JUSQUA_MS + 60000, chiffres: chiffresEssai, semaineDe: semaineEssai }); } catch (e) { cycleMails = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !soir && !reveil) { try { cycleMails = await passageCycle({ jusqua: debutCron + RELANCES_JUSQUA_MS + 60000, chiffres: chiffresEssai, semaineDe: semaineEssai }); } catch (e) { cycleMails = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (1er déc., lot mails-neuf) « Inscrit sans abonnement » (api/_lib/inscrits-mails.js) : un compte créé qui n'a
     // jamais démarré d'essai. ÉTEINT tant que RELANCES_INSCRITS=1 n'est pas posé (choix de Julien).
     let inscritsMails = null;
-    if (!soir && !reveil && process.env.RELANCES_INSCRITS === '1') { try { inscritsMails = await passageInscrits({ jusqua: debutCron + RELANCES_JUSQUA_MS + 90000, semaineDe: semaineEssai }); } catch (e) { inscritsMails = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !soir && !reveil && process.env.RELANCES_INSCRITS === '1') { try { inscritsMails = await passageInscrits({ jusqua: debutCron + RELANCES_JUSQUA_MS + 90000, semaineDe: semaineEssai }); } catch (e) { inscritsMails = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (8 nov.) La part du plafond d'e-mails laissée au bilan du mois : 300 par jour
     // pour tout VRM (Brevo gratuit, `VRM_EMAILS_PAR_JOUR`), moins les e-mails de
     // l'essai déjà partis, 150 au plus (api/_lib/bilan-mois.js `partBilan`).
@@ -2220,43 +2247,43 @@ async function passageDuCron(req, res, moment, bailEtat) {
     if (compteurBilan.reste > 0) { try { await lireMentions(); } catch (_) {} }
     // (6 nov., filet 4) La veille des plantages.
     let veille = null;
-    if (!soir && !reveil) { try { veille = await veilleDesPlantages(debutCron); } catch (e) { veille = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !soir && !reveil) { try { veille = await veilleDesPlantages(debutCron); } catch (e) { veille = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (8 nov.) Les alertes de plantage groupées encore en attente (api/_lib/alertes-plantages.js).
     let alertesPlantages = null;
-    if (!soir && !reveil && process.env.VRM_OWNER_UID) {
+    if (globales && !soir && !reveil && process.env.VRM_OWNER_UID) {
       const proprio = String(process.env.VRM_OWNER_UID).trim().toLowerCase();
       try { alertesPlantages = await vidangerAlertesPlantages({ proprio, maintenant: debutCron, pousser: (n) => contexteVendeur.run({ owner: proprio }, () => sendPushToAll(n)) }); } catch (e) { alertesPlantages = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; }
     }
     // (11 nov.) Les erreurs (plantages) gardées 30 jours au plus.
     let purgeErreurs = null;
-    if (!soir && !reveil) { try { purgeErreurs = await purgerErreursAnciennes({ url: SUPABASE_URL, headers: HEADERS, proprio: await proprietaireInstallation(), maintenant: debutCron }); } catch (e) { purgeErreurs = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !soir && !reveil) { try { purgeErreurs = await purgerErreursAnciennes({ url: SUPABASE_URL, headers: HEADERS, proprio: await proprietaireInstallation(), maintenant: debutCron }); } catch (e) { purgeErreurs = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (9 nov.) Un point par jour pour les courbes du tableau du propriétaire (api/_lib/pilotage.js).
     let pilotage = null;
-    if (!soir && !reveil) { try { pilotage = await noterPilotageDuJour({ maintenant: debutCron }); } catch (e) { pilotage = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !soir && !reveil) { try { pilotage = await noterPilotageDuJour({ maintenant: debutCron }); } catch (e) { pilotage = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (6 nov.) Le HTML d'origine des e-mails (30 jours) : une purge ratée ne fait
     // échouer rien (elle est dite dans la réponse).
     let purgeHtml = null;
-    if (!soir && !reveil) purgeHtml = await purgerHtml({ url: SUPABASE_URL, headers: HEADERS, maintenant: debutCron });
+    if (globales && !soir && !reveil) purgeHtml = await purgerHtml({ url: SUPABASE_URL, headers: HEADERS, maintenant: debutCron });
     // (6 nov., v36) Les lenteurs.
     let lenteurs = null;
-    if (!soir && !reveil) { try { lenteurs = await veilleDesLenteurs(debutCron); } catch (e) { lenteurs = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !soir && !reveil) { try { lenteurs = await veilleDesLenteurs(debutCron); } catch (e) { lenteurs = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (7 nov.) Les temps réels de plus de 90 jours (`mesures_jour_*` du propriétaire,
     // éclats compris) : lecture projetée, une lecture ratée ne supprime rien.
     let purgeMesures = null;
-    if (!soir && !reveil) { try { purgeMesures = await purgerMesuresAnciennes({ url: SUPABASE_URL, headers: HEADERS, proprietaire: await proprietaireInstallation(), maintenant: debutCron }); } catch (e) { purgeMesures = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !soir && !reveil) { try { purgeMesures = await purgerMesuresAnciennes({ url: SUPABASE_URL, headers: HEADERS, proprietaire: await proprietaireInstallation(), maintenant: debutCron }); } catch (e) { purgeMesures = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (9 nov.) Les clients partis (api/_lib/clients-partis.js) : avis à 11 mois après
     // la fin de l'abonnement, suppression à 12 (la fonction de « Supprimer mon compte »),
     // bornés par passage ; une lecture ratée ne fait rien (dit dans la réponse).
     let clientsPartis = null;
-    if (!soir && !reveil) { try { clientsPartis = await passageClientsPartis({ maintenant: debutCron }); } catch (e) { clientsPartis = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !soir && !reveil) { try { clientsPartis = await passageClientsPartis({ maintenant: debutCron }); } catch (e) { clientsPartis = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (13 nov., lot 51) Les suppressions DEMANDÉES il y a 30 jours (api/_lib/suppression-differee.js) :
     // relues une à une (une annulation gagne), la même fonction d'effacement, bornées par passage.
     let suppressionsPrevues = null;
-    if (!soir && !reveil) { try { suppressionsPrevues = await passageSuppressionsPrevues({ maintenant: debutCron }); } catch (e) { suppressionsPrevues = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !soir && !reveil) { try { suppressionsPrevues = await passageSuppressionsPrevues({ maintenant: debutCron }); } catch (e) { suppressionsPrevues = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (11 nov., lot agent2-veille) Le contrôle de nuit de l'INSTALLATION (lecture seule) : e-mails en
     // quarantaine sans vendeur, abonnements Stripe incohérents — rangé chez le propriétaire seul.
     let controleInst = null;
-    if (!soir && !reveil) {
+    if (globales && !soir && !reveil) {
       try {
         controleInst = await controleInstallation({
           lire: fetchPaginated, proprio: await proprietaireInstallation(), maintenant: debutCron,
@@ -2288,7 +2315,7 @@ async function passageDuCron(req, res, moment, bailEtat) {
     const lot = await passerVendeurs({
       owners, moment: momentCurseur, jour: parisDate(0), debut: debutCron, budgetMs: budget, parallele: VENDEURS_EN_PARALLELE,
       tempsVendeurMs: Number(process.env.VRM_CRON_VENDEUR_MS) > 0 ? Number(process.env.VRM_CRON_VENDEUR_MS) : TEMPS_VENDEUR_MS,   // (11 nov.) un vendeur énorme ne garde pas sa place
-      traiter: (o) => contexteVendeur.run({ owner: o, compteurBilan }, () => traiter()),
+      traiter: (o) => contexteVendeur.run({ owner: o, compteurBilan, relance }, () => traiter()),
       lireCurseur: lireNeutre, ecrireCurseur: ecrireNeutre, retirerCurseur: retirerNeutre,
     });
     const { bilans, echecs } = lot;
