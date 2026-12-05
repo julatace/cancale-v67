@@ -30727,7 +30727,7 @@ async function santeComptes() {
     const etatCb = cb && cb.etats && cb.etats[uid] && (cb.etats[uid].etat === 'banni' || cb.etats[uid].etat === 'actif') ? cb.etats[uid].etat : null;
     const faits = { h: jg ? jg.h : null, maxH, j: jg ? jg.j : null, maxJ: jg && jg.maxJ != null ? jg.maxJ : null, complet: jg ? !!jg.complet : null,
       refus, pauseJusqua: pause ? Number(pause.jusqua) || null : null, prudenceJusqua: jg && jg.prudence ? jg.prudence : null, arret, bloque: etatCb,
-      restriction: cb && cb.etats ? (() => { const e = crEtat(cb.etats[uid]); return e && e.sorte !== 'banni' ? { sorte: e.sorte, jusqua: e.jusqua } : null; })() : null };
+      restriction: cb && cb.etats ? (() => { const e = crEtat(cb.etats[uid]); return e && e.sorte !== 'banni' ? { sorte: e.sorte, jusqua: e.jusqua } : null; })() : undefined };
     const verdict = santeCompte(faits, t);
     comptes.push(Object.assign({ uid, nom: String((a && a.login) || '').slice(0, 60), favH, favJour, favMaxH: cad && Number(cad.favorisHeure) > 0 ? Number(cad.favorisHeure) : null,
       dernierCaptcha, pauseStatut: pause ? Number(pause.statut) || null : null }, faits, { arret: arret ? { quoi: arret.quoi, depuis: arret.depuis } : null }, { sante: verdict },

@@ -6446,7 +6446,7 @@ function vrmVerifVisible(sel) {
         ${ligne('derniere', quand(c.dernierCaptcha))}
         ${ligne('pause', Number(c.pauseJusqua) > Date.now() ? TU('sa_jusqua', { h: hh(c.pauseJusqua) }) : Number(c.prudenceJusqua) > Date.now() ? TU('sa_prudence', { h: hh(c.prudenceJusqua) }) : TU('sa_non'))}
         ${ligne('bloque', c.bloque === 'banni' ? TU('sa_oui') : c.bloque === 'actif' ? TU('sa_non') : '—')}
-        ${ligne('restreint', c.restriction ? (c.restriction.sorte === 'suspendu' ? TU('sa_r_suspendu') : c.restriction.jusqua ? TU('sa_r_restreint', { d: jjmm(c.restriction.jusqua) }) : TU('sa_r_restreint_sans')) : TU('sa_non'), ` data-sante-restreint="${esc(c.restriction ? c.restriction.sorte : '')}" data-sante-restreint-jusqua="${esc(c.restriction && c.restriction.jusqua ? c.restriction.jusqua : '')}"`)}
+        ${ligne('restreint', c.restriction ? TU('sa_oui') : c.restriction === null ? TU('sa_non') : '—', ` data-sante-restreint="${esc(c.restriction ? c.restriction.sorte : '')}" data-sante-restreint-jusqua="${esc(c.restriction && c.restriction.jusqua ? c.restriction.jusqua : '')}"`)}
         ${noteSanteHtml(c)}
       </section>`; }).join('')}<p class="note5" data-sante-note>${esc(TU('sa_note'))}</p><p class="note5" data-sante-remonte>${esc(TU('sn_remonte'))}</p></div>`;
   }

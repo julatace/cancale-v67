@@ -186,8 +186,10 @@ export function peutAgir(f, { site, compte, geste, par = '' } = {}) {
   if (s === 'vinted' && !joker && F.restrictions && typeof F.restrictions === 'object') {
     const rs = F.restrictions[id];
     if (rs && crGesteAppInterdit(rs.sorte, geste)) {
-      const code = rs.sorte === 'restreint' ? (rs.date ? 'compte-restreint' : 'compte-restreint-sans-date') : rs.sorte === 'suspendu' ? 'compte-suspendu' : 'compte-banni';
-      return non(code, { ...base, date: str(rs.date) }, null);
+      const v = { ...base, date: str(rs.date) };
+      if (rs.sorte === 'restreint') return rs.date ? non('compte-restreint', v, null) : non('compte-restreint-sans-date', v, null);
+      if (rs.sorte === 'suspendu') return non('compte-suspendu', v, null);
+      return non('compte-banni', v, null);
     }
   }
 
