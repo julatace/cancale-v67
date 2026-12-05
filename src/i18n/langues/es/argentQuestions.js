@@ -26,7 +26,7 @@ export default {
   "sa.vide.detail": "Vincula una cuenta y abre Vinted con la extensión.",
   "sa.vide.geste": "Vincular una cuenta",
   "sa.journal.vide": "La extensión aún no ha anotado nada.",
-  "sa.journal.geste": "Instálala y abre Vinted: sus acciones aparecerán aquí.",
+  "sa.journal.geste": "Instálala y abre Vinted.",
   "pa.rien.lire": "Abre «Mis anuncios» en {site} para ver tus plazos.",
   "pa.rien.aucune": "Ninguna venta en {site} en este periodo.",
   "pa.rien.dates": "Tus ventas de {site} aún no tienen fecha.",

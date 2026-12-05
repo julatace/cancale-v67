@@ -26,7 +26,7 @@ export default {
   "sa.vide.detail": "Link an account, then open Vinted with the extension.",
   "sa.vide.geste": "Link an account",
   "sa.journal.vide": "The extension hasn’t logged anything yet.",
-  "sa.journal.geste": "Install it and open Vinted: its actions will show here.",
+  "sa.journal.geste": "Install it, then open Vinted.",
   "pa.rien.lire": "Open “My listings” on {site} to see your selling times.",
   "pa.rien.aucune": "No sales on {site} in this period.",
   "pa.rien.dates": "Your {site} sales aren’t dated yet.",

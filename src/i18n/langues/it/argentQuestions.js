@@ -26,7 +26,7 @@ export default {
   "sa.vide.detail": "Collega un account, poi apri Vinted con l’estensione.",
   "sa.vide.geste": "Collega un account",
   "sa.journal.vide": "L’estensione non ha ancora registrato nulla.",
-  "sa.journal.geste": "Installala e apri Vinted: le sue azioni appariranno qui.",
+  "sa.journal.geste": "Installala, poi apri Vinted.",
   "pa.rien.lire": "Apri «I miei annunci» su {site} per vedere i tuoi tempi.",
   "pa.rien.aucune": "Nessuna vendita su {site} in questo periodo.",
   "pa.rien.dates": "Le tue vendite {site} non sono ancora datate.",

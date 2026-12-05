@@ -187,9 +187,14 @@ const ongletVentes = async (pg, n) => {
           const lignes = await s.locator('[data-fa-ligne]').count();
           const rc = s.locator(`[data-fp-a-envoyer-tx="${TC}"]`);
           const txt = await rc.innerText();
-          dit(lignes >= 3 && /52,00/.test(txt) && /Pas prouvée/.test(txt) && /Pro/.test(txt) && !/Vinted n’a encore rien transmis/.test(txt) && await rc.locator('[data-fa-ligne-geste="pourquoi"]').count() === 1,
-            'C3 chaque rangée : titre, prix, pastille d’état, Pro, compte · acheteur · date, UN geste — la raison n’y est pas répétée', txt);
-          dit(await s.locator(`[data-fp-a-envoyer-tx="${TB}"] [data-fa-ligne-geste="envoyer"]`).count() === 1, 'C4 la prête par la transaction : « Envoyer »');
+          // (5 déc., Argent lisible) Les rangées sont RANGÉES PAR ÉTAT : l'état est le titre du groupe (plus une pastille par rangée),
+          // la rangée entière se touche (UN geste), le nom de l'acheteur n'est plus écrit (la feuille le montre).
+          const grpC = await rc.evaluate((e) => { const g = e.closest('[data-fa-groupe]'); return g ? g.getAttribute('data-fa-groupe') : ''; });
+          dit(lignes >= 3 && /52,00/.test(txt) && !/Pas prouvée/.test(txt) && !/Vinted n’a encore rien transmis/.test(txt) && !/Noa Exemple/.test(txt) && /^attente-/.test(grpC)
+            && await rc.locator('[data-fa-ligne-geste]').count() === 1,
+            'C3 chaque rangée : titre, prix, compte · date, dans le groupe de SON état, UN geste (la rangée) — ni la raison, ni le nom de l’acheteur', { txt, grpC });
+          const grpB = await s.locator(`[data-fp-a-envoyer-tx="${TB}"]`).evaluate((e) => { const g = e.closest('[data-fa-groupe]'); return g ? g.getAttribute('data-fa-groupe') : ''; });
+          dit(grpB === 'pretes' && await s.locator('[data-fa-groupe="pretes"] [data-fp-tout-envoyer]').count() === 1, 'C4 la prête par la transaction : dans « Prêtes à envoyer », sous LE geste du groupe', grpB);
           const m = await mesure(o.pg); dit(m.deb <= 1 && !m.hors.length, 'K4 Factures : rien ne déborde', m);
           if (tel) { const h = await s.locator('[data-fa-ligne-geste]').first().evaluate((x) => x.getBoundingClientRect().height); dit(h >= 43.5, 'K5 le geste de rangée : 44 px au doigt', h); }
           await s.scrollIntoViewIfNeeded();

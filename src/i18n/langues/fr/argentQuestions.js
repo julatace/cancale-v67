@@ -26,7 +26,7 @@ export default {
   "sa.vide.detail": "Relie un compte, puis ouvre Vinted avec l’extension.",
   "sa.vide.geste": "Relier un compte",
   "sa.journal.vide": "L’extension n’a encore rien noté.",
-  "sa.journal.geste": "Installe-la et ouvre Vinted : ses gestes s’afficheront ici.",
+  "sa.journal.geste": "Installe-la, puis ouvre Vinted.",
   "pa.rien.lire": "Ouvre « Mes annonces » sur {site} pour voir tes délais.",
   "pa.rien.aucune": "Aucune vente sur {site} sur cette période.",
   "pa.rien.dates": "Tes ventes {site} ne sont pas encore datées.",

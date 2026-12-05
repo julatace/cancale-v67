@@ -26,7 +26,7 @@ export default {
   "sa.vide.detail": "Verknüpfe ein Konto und öffne Vinted mit der Erweiterung.",
   "sa.vide.geste": "Konto verknüpfen",
   "sa.journal.vide": "Die Erweiterung hat noch nichts notiert.",
-  "sa.journal.geste": "Installiere sie und öffne Vinted: ihre Aktionen erscheinen hier.",
+  "sa.journal.geste": "Installiere sie, öffne dann Vinted.",
   "pa.rien.lire": "Öffne „Meine Anzeigen“ auf {site}, um deine Verkaufszeiten zu sehen.",
   "pa.rien.aucune": "Keine Verkäufe auf {site} in diesem Zeitraum.",
   "pa.rien.dates": "Deine {site}-Verkäufe sind noch nicht datiert.",
