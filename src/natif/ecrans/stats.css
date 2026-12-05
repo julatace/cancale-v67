@@ -182,11 +182,14 @@
   @media (max-width: 380px) { .n-sa-repart { flex-direction: column; align-items: stretch; } .n-sa-anneau { align-self: center; } }
 }
 @layer vrm-natif {
-  /* (5 déc.) Cinq rubriques (« Aperçu » en tête) : au téléphone elles prennent toute la ligne (plus de « Finan… » coupé) et le menu
-     de la période passe dessous, à droite — un menu, pas une 2e rangée de segments. */
+  /* (5 déc.) Cinq rubriques (« Aperçu » en tête) sur UNE ligne avec la période (la règle du 1er déc., banc argent-simple) : au
+     téléphone, moins d'air entre eux et autour du menu, pour que « Finances » tienne entier. */
   @media (max-width: 520px) {
-    .n-ps-barre { flex-wrap: wrap; justify-content: flex-end; }
-    .n-ps-barre > .n-segmente { flex: 1 1 100%; max-width: none; }
+    .n-ps-barre { gap: 4px; }
+    .n-ps-barre .n-segmente[data-n-seg-n="5"] { padding-inline: 2px; }
+    .n-ps-barre .n-segmente[data-n-seg-n="5"] .n-segmente-choix { padding: 0; letter-spacing: -.35px; }
+    .n-ps-fenetre select { padding: 0 16px 0 6px; }
+    .n-ps-fenetre-fleche { right: 4px; }
   }
 }
 @layer vrm-natif {
