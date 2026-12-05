@@ -190,7 +190,7 @@ const sousOnglet = async (pg, nom) => {
 const VENTES_NATIF = async (pg) => {
   await pg.goto(`http://localhost:${PORT}/?tab=ventes`, { waitUntil: 'domcontentloaded' });
   // Les ventes d'ici sont payées et pas encore « à envoyer » : elles sont dans « Toutes ».
-  const t = pg.locator('button, [role="radio"], [role="tab"]').filter({ hasText: /^Toutes/ }).filter({ visible: true }).first();
+  const t = pg.locator('[data-colis-onglet-choix="toutes"]').filter({ visible: true }).first()   /* (5 déc.) le SEGMENT « Toutes » (la rangée du haut a aussi sa puce « Toutes ») */;
   await t.waitFor({ timeout: 25000 }); await t.click({ timeout: 8000 });
   await pg.waitForSelector('[data-toutes-vente="ebay"]', { timeout: 25000 });
   await pg.waitForTimeout(1200);
