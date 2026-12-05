@@ -29,6 +29,7 @@ const P = require('./design-passe.cjs');
 const B = require('./_base-messages-stock.cjs');
 const E = require('./ecrans-verre-2.cjs');
 const { baseSite } = require('./minimaliste.cjs');
+const FSC = require('./_fsc.cjs');
 
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'banc-ventes-annulees-filtres');
@@ -60,6 +61,9 @@ function base() {
 let rouges = 0, verts = 0;
 const dit = (ok, quoi, d) => { if (ok) verts++; else rouges++; console.log((ok ? '  ✅ ' : '  ❌ ') + quoi + (ok || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 700))); return ok; };
 
+// La rangée : « Toutes », au moins deux sites (des BOUTONS avec leur logo), « Comptes » ; tout en haut (au-dessus du segmenté), sur une ligne.
+const barreOk = (b) => !!b && b.boutons.some((x) => x.q === 'toutes') && b.boutons.filter((x) => x.q !== 'toutes' && x.q !== 'comptes').length >= 2
+  && b.boutons.filter((x) => x.q !== 'toutes' && x.q !== 'comptes').every((x) => x.logo && x.tag === 'BUTTON') && b.boutons.some((x) => x.q === 'comptes') && b.enHaut && b.uneLigne;
 const vis = (pg, sel) => pg.locator(sel).filter({ visible: true }).first();
 async function toucher(pg, tel, sel) {
   const l = vis(pg, sel);
@@ -81,14 +85,18 @@ const etat = (o) => o.pg.evaluate(() => {
   const v = (e) => e && e.getClientRects().length && !e.closest('[hidden], [inert]');
   const seg = {}; for (const b of document.querySelectorAll('[data-colis-onglet-choix]')) if (v(b)) seg[b.getAttribute('data-colis-onglet-choix')] = b.getAttribute('data-colis-onglet-n');
   const barre = [...document.querySelectorAll('[data-fsc="ventes"]')].find(v);
-  const bs = barre ? [...barre.querySelectorAll('[data-fsc-ouvrir]')].map((b) => ({ q: b.getAttribute('data-fsc-ouvrir'), h: Math.round(b.getBoundingClientRect().height), tag: b.tagName })) : [];
+  const bs = barre ? [...barre.querySelectorAll('[data-fsc-ouvrir], [data-fsc-choix="toutes"], button[data-fsc-site]')].map((b) => ({ q: b.getAttribute('data-fsc-ouvrir') || b.getAttribute('data-fsc-site') || 'toutes', h: Math.round(b.getBoundingClientRect().height), tag: b.tagName, logo: !!b.querySelector('.n-logo-site') })) : [];
+  const segEl = [...document.querySelectorAll('[data-colis-onglet-choix]')].find(v);
   const site = (e) => { const l = e.querySelector('.n-logo-site[data-site]'); return e.getAttribute('data-vt-site') || e.getAttribute('data-toutes-vente') || (l ? l.getAttribute('data-site') : ''); };
   const sel = '[data-tt-ligne], [data-vn-rang], [data-vn-route], [data-toutes-vente]';
   const L = [...document.querySelectorAll(sel)].filter(v).filter((e) => !e.parentElement.closest(sel));
   const ann = document.querySelector('[data-toutes-annulees]');
   return { onglet: (document.querySelector('[data-colis-onglet]') || {}).getAttribute ? document.querySelector('[data-colis-onglet]').getAttribute('data-colis-onglet') : '',
     liste: (([...document.querySelectorAll('[data-ventes-liste]')].find(v) || { getAttribute: () => '' }).getAttribute('data-ventes-liste')),
-    seg, barre: barre ? { sites: barre.getAttribute('data-fsc-sites'), comptes: barre.getAttribute('data-fsc-comptes'), boutons: bs } : null,
+    seg, barre: barre ? { sites: barre.getAttribute('data-fsc-sites'), comptes: barre.getAttribute('data-fsc-comptes'), boutons: bs,
+      // (5 déc., Julien : « en haut de la page à chaque fois ») la rangée est AU-DESSUS du segmenté, sur UNE ligne
+      enHaut: !!segEl && barre.getBoundingClientRect().bottom <= segEl.getBoundingClientRect().top + 1,
+      uneLigne: (() => { const t = [...barre.querySelectorAll('[data-fsc-ouvrir], [data-fsc-choix="toutes"], button[data-fsc-site]')].map((b) => Math.round(b.getBoundingClientRect().top)); return t.length > 0 && Math.max(...t) - Math.min(...t) <= 2; })() } : null,
     lignes: L.map((e) => ({ site: site(e), motif: e.getAttribute('data-annul-motif') || (e.querySelector('[data-annul-motif]') ? e.querySelector('[data-annul-motif]').getAttribute('data-annul-motif') : ''), statut: e.getAttribute('data-vt-statut') || '', compte: e.getAttribute('data-toutes-compte') || '', titre: (e.textContent || '').slice(0, 60) })),
     annulGroupe: ann ? Number(ann.getAttribute('data-toutes-annulees')) : null,
     caches: (() => { const c = [...document.querySelectorAll('[data-fsc-caches]')].find(v); return c ? Number(c.getAttribute('data-fsc-caches')) : null; })(),
@@ -144,7 +152,7 @@ async function principal() {
         dit(N >= 2, `A3 ${ou} : « Toutes » montre les annulées, marquées (${N})`, { N, lignes: e.lignes.length });
         dit(e.lignes.some((l) => /annulée Vinted/.test(l.titre)) || tel, `A3 ${ou} : l'annulée Vinted inventée est dans « Toutes »`);
         if (!tel) dit(e.nTableau === Number(e.seg.toutes), `A3 ${ou} : « Toutes » du segmenté = N du tableau (${e.seg.toutes})`, { seg: e.seg.toutes, n: e.nTableau });
-        dit(!!e.barre && e.barre.boutons.length === 2, `B1 ${ou} · Toutes : la barre est là`, e.barre);
+        dit(barreOk(e.barre), `B1 ${ou} · Toutes : la barre est là`, e.barre);
         // ── A1 ──
         dit('annulees' in e.seg, `A1 ${ou} : le segmenté a « Annulées »`, e.seg);
         dit(e.seg.annulees === String(N), `A1 ${ou} : « Annulées » compte ${N} commandes`, e.seg);
@@ -155,24 +163,26 @@ async function principal() {
         dit(e.liste === 'annulees', `A2 ${ou} : la liste « Annulées » est montrée`, e.liste);
         dit(e.lignes.length === N && e.lignes.every((l) => l.motif), `A2 ${ou} : seulement les ${N} commandes annulées, chacune avec son motif`, e.lignes.slice(0, 4));
         dit(e.lignes.some((l) => /annulée Vinted/.test(l.titre)) && e.lignes.some((l) => /annulée Leboncoin/.test(l.titre)), `A2 ${ou} : l'annulée Vinted ET l'annulée Leboncoin y sont`, e.lignes.map((l) => l.titre).slice(0, 4));
-        dit(!!e.barre && e.barre.boutons.length === 2, `B1 ${ou} · Annulées : la barre est là`, e.barre);
-        const fa = await feuille(o, tel, 'sites', async () => { await cocher(o, tel, 'data-fsc-site', 'leboncoin'); });
+        dit(barreOk(e.barre), `B1 ${ou} · Annulées : la barre est là`, e.barre);
+        const pa = await FSC.puces(o.pg, 'ventes'); await FSC.cocherSite(o.pg, tel, 'ventes', 'leboncoin'); await o.pg.waitForTimeout(700);
         e = await etat(o);
         await capture(o, fen, '2-annulees-leboncoin');
-        const nLbcA = fa ? Number((fa.avant.find((x) => x.site === 'leboncoin') || {}).n) : -1;
+        const nLbcA = pa ? Number((pa.find((x) => x.cle === 'leboncoin') || {}).n) : -1;
         dit(nLbcA === 1 && e.lignes.length === 1 && e.lignes[0].site === 'leboncoin' && e.seg.annulees === '1', `B2 ${ou} · Annulées : Leboncoin seul ⇒ 1 ligne, « Annulées 1 »`, { nLbcA, lignes: e.lignes.map((l) => l.site), seg: e.seg });
         await toucher(o.pg, tel, '[data-fsc="ventes"] [data-fsc-tout]');
         // ── À envoyer ──
         await segment(o, tel, 'envoyer');
         e = await etat(o);
         await capture(o, fen, '3-a-envoyer');
-        dit(!!e.barre && e.barre.boutons.length === 2 && e.barre.boutons.every((b) => b.tag === 'BUTTON'), `B1 ${ou} · À envoyer : la barre Plateformes · Comptes est là, deux boutons`, e.barre);
+        dit(barreOk(e.barre), `B1 ${ou} · À envoyer : la rangée Plateformes · Comptes est là — Toutes, les logos des sites, Comptes`, e.barre);
         if (tel && e.barre) dit(e.barre.boutons.every((b) => b.h >= 44), `B1 ${ou} : cibles ≥ 44 au doigt`, e.barre.boutons);
         const nEnv0 = Number(e.seg.envoyer);
         // ── B2 : deux plateformes cochées ──
-        const fs1 = await feuille(o, tel, 'sites', async () => { await cocher(o, tel, 'data-fsc-site', 'vinted'); await cocher(o, tel, 'data-fsc-site', 'leboncoin'); });
+        const p1 = await FSC.puces(o.pg, 'ventes');
+        await FSC.cocherSite(o.pg, tel, 'ventes', 'vinted'); await FSC.cocherSite(o.pg, tel, 'ventes', 'leboncoin'); await o.pg.waitForTimeout(700);
+        const fs1 = p1 ? { avant: p1.map((x) => ({ ...x, site: x.cle === 'toutes' ? null : x.cle, choix: x.cle === 'toutes' ? 'toutes' : null })) } : null;
         dit(!!fs1 && fs1.avant.some((x) => x.choix === 'toutes' && Number(x.n) === nEnv0) && fs1.avant.filter((x) => x.site).length >= 2 && fs1.avant.filter((x) => x.site).every((x) => x.logo && x.h >= 44 && (x.pasLu ? x.n == null : Number(x.n) > 0)),
-          `B1 ${ou} : la feuille Plateformes — « Toutes » (${nEnv0}), puis chaque site avec son logo et son nombre (« — pas lu » jamais 0)`, fs1 && fs1.avant);
+          `B1 ${ou} : la rangée — « Toutes » (${nEnv0}), puis chaque site avec son logo et son nombre (« — pas lu » jamais 0)`, fs1 && fs1.avant);
         e = await etat(o);
         await capture(o, fen, '4-deux-plateformes');
         const nAttendu = fs1 ? fs1.avant.filter((x) => x.site === 'vinted' || x.site === 'leboncoin').reduce((a, x) => a + Number(x.n || 0), 0) : -1;
@@ -214,7 +224,7 @@ async function principal() {
         // ── B1 : En route ──
         await segment(o, tel, 'envoyes');
         e = await etat(o);
-        dit(!!e.barre && e.barre.boutons.length === 2, `B1 ${ou} · En route : la barre est là`, e.barre);
+        dit(barreOk(e.barre), `B1 ${ou} · En route : la barre est là`, e.barre);
         // ── A4 : l'entrée « Commandes annulées · N » ──
         await segment(o, tel, 'envoyer');
         if (tel) await toucher(o.pg, tel, '[data-vn-acces-ouvrir]');

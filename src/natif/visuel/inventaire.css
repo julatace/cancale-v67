@@ -142,6 +142,10 @@
   /* (5 déc.) La barre Plateformes · Comptes (src/natif/FiltrePlateformes.jsx `BarreSitesComptes`) : deux puces-menus VISIBLES,
      le nom gris, le choix en encre, un chevron ; un filtre posé = la pilule pleine (comme une puce allumée). */
   .n-fsc { align-items: center; }
+  .n-fsc .n-fsc-espace { flex: 1 0 8px; }
+  /* (5 déc.) La rangée tout en haut de l'écran, collée au défilement (sous la barre de titre). */
+  .n-fsc-colle { position: sticky; top: calc(var(--n-h-barre, 0px) + var(--n-haut-sur, 0px)); z-index: 26; background: var(--n-fond); padding: 2px 0 4px; }
+  .n-fsc-colle > .n-ad-puces { margin: 0; }
   .n-fsc-b .n-fsc-l { color: var(--n-encre-2); }
   .n-fsc-b .n-fsc-v { font-weight: 600; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-fsc-b .n-fsc-chevron { flex: none; opacity: .7; }

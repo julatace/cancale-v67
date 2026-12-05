@@ -82,19 +82,11 @@ async function aller(o, ecran) {
 const FSC = require('./_fsc.cjs');
 const estFsc = (ecran) => /^ventes/.test(ecran);
 async function entreesFsc(o, tel) {
-  await o.pg.locator('[data-fsc="ventes"] [data-fsc-ouvrir="sites"]').filter({ visible: true }).first().waitFor({ timeout: 10000 }).catch(() => {});
-  const b = o.pg.locator('[data-fsc="ventes"] [data-fsc-ouvrir="sites"]').filter({ visible: true }).first();
-  if (!(await b.count())) return null;
-  const choix = ((await FSC.lire(o.pg, 'ventes')) || {}).choix;
-  await (tel ? b.tap() : b.click()); await o.pg.waitForTimeout(500);
-  const options = await o.pg.evaluate(() => {
-    const f = [...document.querySelectorAll('[data-fsc-feuille="sites"]')].find((e) => e.getClientRects().length);
-    if (!f) return [];
-    return [...f.querySelectorAll('[data-fsc-choix="toutes"], [data-fsc-site]')].map((e) => { const cle = e.getAttribute('data-fsc-site') || 'toutes'; const n = e.getAttribute('data-fsc-n');
-      return { cle, n: n == null ? null : Number(n), logo: cle === 'toutes' || !!e.querySelector('.n-logo-site[data-site="' + cle + '"]'), presse: e.getAttribute('aria-pressed') === 'true', h: Math.round(e.getBoundingClientRect().height) }; });
-  });
-  await o.pg.keyboard.press('Escape').catch(() => {}); await o.pg.waitForTimeout(450);
-  return { choix, options };
+  // (5 déc.) Les sites sont des PUCES de la rangée du haut (logo, nombre) — plus de feuille.
+  await o.pg.locator('[data-fsc="ventes"] [data-fsc-choix="toutes"]').filter({ visible: true }).first().waitFor({ timeout: 10000 }).catch(() => {});
+  const p = await FSC.puces(o.pg, 'ventes');
+  if (!p) return null;
+  return { choix: ((await FSC.lire(o.pg, 'ventes')) || {}).choix, options: p.filter((x) => !x.pasLu).map((x) => ({ cle: x.cle, n: x.n, logo: x.logo, presse: x.presse, h: x.h })) };
 }
 async function entrees(o, tel, ecran = '') {
   if (estFsc(ecran)) return entreesFsc(o, tel);

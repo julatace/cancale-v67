@@ -175,45 +175,50 @@ export function ouvrirFiltreSitesComptes(ecran, quoi) { try { window.dispatchEve
 const basculer = (liste, cle) => (liste.includes(cle) ? liste.filter((x) => x !== cle) : [...liste, cle]);
 
 export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, total = null, className = '' }) {
-  const [ouverte, setOuverte] = React.useState(null);   // 'sites' · 'comptes' · null
+  // (5 déc., Julien : « je veux que ça soit en haut de la page à chaque fois, vu qu'on voit bien le logo de chaque plate-forme »)
+  // UNE rangée de puces : « Toutes », puis le LOGO de chaque site (son nombre ; plusieurs se cochent), puis « Comptes » à droite
+  // (un menu à cases). Elle défile de côté si elle déborde ; l'écran la pose tout en haut, collée au défilement.
+  const [ouverte, setOuverte] = React.useState(null);   // 'comptes' · null
   const ref = React.useRef(null);
   React.useEffect(() => {
-    const f = (e) => { const d = e && e.detail; const el = ref.current; if (d && d.ecran === ecran && el && el.getClientRects().length) setOuverte(d.quoi === 'sites' ? 'sites' : 'comptes'); };
+    const f = (e) => { const d = e && e.detail; const el = ref.current; if (d && d.ecran === ecran && d.quoi === 'comptes' && el && el.getClientRects().length) setOuverte('comptes'); };
     window.addEventListener(EVT_O, f);
     return () => window.removeEventListener(EVT_O, f);
   }, [ecran]);
-  const filtre = choixSites.length > 0 || choixComptes.length > 0;
-  const valSites = !choixSites.length ? tr('fsc.toutes') : choixSites.map((x) => nomPlateforme(x)).join(', ');
   const valComptes = !choixComptes.length ? tr('fsc.tous') : choixComptes.length === 1 ? (((comptes || []).find((x) => x.cle === choixComptes[0]) || {}).libelle || tr('fsc.nComptes', { n: 1 })) : tr('fsc.nComptes', { n: choixComptes.length });
-  const bouton = (quoi, libelle, valeur, actif) => (
-    <Puce className={'n-ad-puce n-fsc-b' + (actif ? ' is-actif' : '')} onClick={() => setOuverte(quoi)}
-      attrs={{ 'data-fsc-ouvrir': quoi, 'data-fsc-actif': actif ? '1' : '0', 'aria-haspopup': 'dialog', 'aria-label': libelle + ' : ' + valeur }}>
-      <span className="n-ad-puce-pilule">
-        {quoi === 'sites' && choixSites.length ? choixSites.map((x) => <LogoSite key={x} site={x} taille={16}/>) : null}
-        <span className="n-fsc-l">{libelle}</span>{' '}<span className="n-fsc-v">{valeur}</span>
-        <svg className="n-fsc-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
-      </span>
-    </Puce>
-  );
+  const nT = Number.isFinite(total) ? total : null;
   return (
     <>
-      <div ref={ref} className={'n-ad-puces n-fp n-fsc' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('fsc.libelle')} data-fsc={ecran} data-fp={ecran} data-fp-choix={choixDesSites(choixSites)}
-        data-fsc-options={['toutes:' + (Number.isFinite(total) ? total : ''), ...sites.map((o) => o.cle + ':' + (o.pasLu ? '—' : o.n))].join('|')}
+      <div ref={ref} className={'n-ad-puces n-fsc' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('fsc.libelle')} data-fsc={ecran} data-fp={ecran} data-fp-choix={choixDesSites(choixSites)}
+        data-fsc-options={['toutes:' + (nT == null ? '' : nT), ...sites.map((o) => o.cle + ':' + (o.pasLu ? '—' : o.n))].join('|')}
         data-fsc-sites={choixSites.join(',')} data-fsc-comptes={choixComptes.join(',')}>
-        {bouton('sites', tr('fsc.plateformes'), valSites, choixSites.length > 0)}
-        {bouton('comptes', tr('fsc.comptes'), valComptes, choixComptes.length > 0)}
-        {filtre ? <Puce className="n-ad-puce n-fsc-tout" onClick={() => { onSites([]); onComptes([]); }} attrs={{ 'data-fsc-tout': '' }}>
-          <span className="n-ad-puce-pilule">{tr('fsc.toutVoir')}</span></Puce> : null}
+        <Puce className="n-ad-puce" presse={!choixSites.length} onClick={() => { if (choixSites.length) onSites([]); }}
+          attrs={{ 'data-fsc-choix': 'toutes', 'data-fsc-n': nT == null ? undefined : String(nT), 'aria-label': nT == null ? tr('fsc.toutes') : tr('fsc.toutes') + ' · ' + nT }}>
+          <span className="n-ad-puce-pilule">{tr('fsc.toutes')}{nT != null ? <>{' '}<span className="n-ad-puce-n">{nT}</span></> : null}</span>
+        </Puce>
+        {sites.map((o) => {
+          if (o.pasLu) return (
+            <span key={o.cle} className="n-ad-puce n-fp-paslu" data-fsc-site={o.cle} data-fsc-paslu="1" role="note" aria-label={nomPlateforme(o.cle) + ' ' + tr('fp.pasLu')}>
+              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/>{o.cle === 'ebay' ? null : nomPlateforme(o.cle)}{' '}<span className="n-ad-puce-n">{tr('fp.pasLu')}</span></span>
+            </span>
+          );
+          const on = choixSites.includes(o.cle);
+          return (
+            <Puce key={o.cle} className="n-ad-puce" presse={on} onClick={() => onSites(basculer(choixSites, o.cle))}
+              attrs={{ 'data-fsc-site': o.cle, 'data-fsc-n': String(o.n), 'aria-label': nomPlateforme(o.cle) + ' · ' + o.n }}>
+              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/>{o.cle === 'ebay' ? null : nomPlateforme(o.cle)}{' '}<span className="n-ad-puce-n">{o.n}</span></span>
+            </Puce>
+          );
+        })}
+        <span className="n-fsc-espace" aria-hidden="true"/>
+        <Puce className={'n-ad-puce n-fsc-b' + (choixComptes.length ? ' is-actif' : '')} onClick={() => setOuverte('comptes')}
+          attrs={{ 'data-fsc-ouvrir': 'comptes', 'data-fsc-actif': choixComptes.length ? '1' : '0', 'aria-haspopup': 'dialog', 'aria-label': tr('fsc.comptes') + ' : ' + valComptes }}>
+          <span className="n-ad-puce-pilule">
+            <span className="n-fsc-l">{tr('fsc.comptes')}</span>{' '}<span className="n-fsc-v">{valComptes}</span>
+            <svg className="n-fsc-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
+          </span>
+        </Puce>
       </div>
-      <Feuille ouverte={ouverte === 'sites'} onFermer={() => setOuverte(null)} titre={tr('fsc.plateformes')} detente="moitie" attrs={{ 'data-fsc-feuille': 'sites' }}>
-        <Groupe>
-          <Rangee titre={tr('fsc.toutesPlateformes')} valeur={Number.isFinite(total) ? String(total) : null} fin={!choixSites.length ? 'coche' : null} onClick={() => onSites([])} attrs={{ 'data-fsc-choix': 'toutes', 'data-fsc-n': Number.isFinite(total) ? String(total) : undefined, 'aria-pressed': !choixSites.length ? 'true' : 'false' }}/>
-          {sites.map((o) => o.pasLu
-            ? <Rangee key={o.cle} icone={<LogoSite site={o.cle} taille={22}/>} titre={nomPlateforme(o.cle)} valeur={tr('fp.pasLu')} indisponible attrs={{ 'data-fsc-site': o.cle, 'data-fsc-paslu': '1' }}/>
-            : <Rangee key={o.cle} icone={<LogoSite site={o.cle} taille={22}/>} titre={nomPlateforme(o.cle)} valeur={String(o.n)} fin={choixSites.includes(o.cle) ? 'coche' : null}
-                onClick={() => onSites(basculer(choixSites, o.cle))} attrs={{ 'data-fsc-site': o.cle, 'data-fsc-n': String(o.n), 'aria-pressed': choixSites.includes(o.cle) ? 'true' : 'false' }}/>)}
-        </Groupe>
-      </Feuille>
       <Feuille ouverte={ouverte === 'comptes'} onFermer={() => setOuverte(null)} titre={tr('fsc.comptes')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-fsc-feuille': 'comptes' }}>
         <Groupe>
           <Rangee titre={tr('fsc.tousComptes')} fin={!choixComptes.length ? 'coche' : null} onClick={() => onComptes([])} attrs={{ 'data-fsc-choix': 'tous', 'aria-pressed': !choixComptes.length ? 'true' : 'false' }}/>
