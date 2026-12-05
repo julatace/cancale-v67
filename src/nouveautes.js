@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., audit-site-3) La carte des chiffres n'attend que les cases qu'elle montre (réglage du vendeur compris) ; banc attente-levee.
+  { id: 'carte-attend-ce-quelle-montre', date: '2026-12-05', titre: 'Les écrans s’ouvrent sans attente inutile', phrase: 'Chaque carte attend seulement les chiffres qu’elle montre.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (5 déc., audit-site-3) Ventes attendait 1,7 s de trop à l'ouverture sur un nouvel appareil (préparation `vrm_colis_retirer`
   // annoncée sans être publiée ⇒ plafond d'attente) ; banc attente-levee.
   { id: 'ventes-ouverture-rapide', date: '2026-12-05', titre: 'Ventes s’ouvre plus vite', phrase: 'Dès que tes ventes sont lues, sans attente en plus.', tab: 'ventes', pour: 'tous', mode: 'tous' },
