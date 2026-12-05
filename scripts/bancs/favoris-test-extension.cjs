@@ -13,6 +13,7 @@
 //  Aucune donnée réelle. Lancer : node scripts/bancs/favoris-test-extension.cjs
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
+require('./_porte-banc.cjs');   // la garde réseau (audit-garde-bancs G1) : aucun banc ne joint un vrai serveur
 const path = require('path'), fs = require('fs'), os = require('os');
 const { chromium } = require('playwright');
 const EXT = path.join(__dirname, '..', '..', 'vrm-favoris-test');
