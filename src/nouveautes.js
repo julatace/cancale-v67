@@ -53,6 +53,9 @@ export const NOUVEAUTES = Object.freeze([
   // (4 déc., lot audit-vitesse, docs/passation/2026-12-04-audit-vitesse.md) moins de lectures en double à chaque ouverture
   // (relais du téléphone, compteurs du parcours, lectures « neuves » simultanées) et −10 Ko au démarrage.
   { id: 'audit-vitesse', date: '2026-12-04', titre: 'Ouverture un peu plus légère', phrase: 'Moins de lectures en double, démarrage allégé.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (5 déc., lot reprise-ecrans-natif) Ventes et Annonces redessinés retiennent de nouveau, pour le compte : tri et recherche
+  // d'Annonces (tableau et téléphone), filtre Statut de Ventes · Toutes (un choix au téléphone), site choisi. Banc reprise-ecrans.
+  { id: 'reprise-ecrans-natif', date: '2026-12-05', titre: 'Tes tris et filtres te suivent partout', phrase: 'Annonces et Ventes se rouvrent comme tu les as laissées.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (4 déc., F3 bordereau-ebay, ext. 5.538) Le bordereau eBay DÉJÀ PAYÉ par l'acheteur, récupéré par l'extension sur SON toucher
   // (« Récupérer le bordereau »), part avec les bordereaux Vinted. VRM n'en achète jamais (§2.8).
   { id: 'bordereau-ebay-extension', date: '2026-12-04', titre: 'Bordereau eBay récupéré sans ouvrir eBay', phrase: 'Il s’imprime avec tes bordereaux Vinted, déjà payé par l’acheteur.', tab: 'ventes', pour: 'tous', mode: 'tous' },
