@@ -5,7 +5,7 @@
   color: var(--cm-encre); padding: 16px; max-width: 1080px; margin: 0 auto; box-sizing: border-box;
 }
 .vrm-communaute[data-dark="true"] {
-  --cm-fond: #000000; --cm-carte: #1C1C1E; --cm-encre: #E5E5EA; --cm-doux: #AEAEB2;
+  --cm-fond: #22262B; --cm-carte: #2E3339; --cm-encre: #E5E5EA; --cm-doux: #AEAEB2;
   --cm-bord: #1D1D1F; --cm-accent: #B5BDCA; --cm-accent-fond: rgba(52,190,137,.16); 
 }
 .vrm-communaute * { box-sizing: border-box; }
