@@ -1584,7 +1584,7 @@ import './ui/ui.css'; // (8 nov.) style de ./design/CarteMois.jsx, gardé à sa 
 import CarteStats from "./design/CarteStats.jsx";
 // ⟦→ ecrans/Stats.jsx #5⟧
 import { poserPastilleIcone } from "./pastilleIcone.js";
-import { CLE_CARTE_STATS, raisonCourte, recuPublieEntre, valeurObjectif, reglageDePage, publicationColisFraiche, valeurChiffre, sansCompteSur } from "./design/carteChiffres.js";
+import { CLE_CARTE_STATS, raisonCourte, recuPublieEntre, valeurObjectif, reglageDePage, publicationColisFraiche, valeurChiffre, sansCompteSur, valeursCarte } from "./design/carteChiffres.js";
 const CLE_CARTES_AUJOURDHUI = 'vrm_aujourdhui_cartes';   // (19 nov.) les cartes d'Aujourd'hui, cochées et ordonnées par lui (synchronisé)
 import { aExpedierPourCarte } from "./resumeCarte.js";
 // ⟦→ ecrans/Comptabilite.jsx #77⟧
@@ -28588,23 +28588,46 @@ const REGLES_CARTE = { bilanLignes, rythmeVendu, chiffreBenefice, chiffreBrut, c
 // `page` : une clé de PAGES_CARTE ; `sel` : { site, compte: {uid, login, nom} | null, periode } ;
 // `locaux` : les cases propres de la page ({ id → { nom, court, type, valeur, partiel, onClick, attrs, affiche } }) ;
 // `ici` : l'onglet où l'on est (une case n'y renvoie pas).
+// (5 déc.) Ce que chaque case de la carte lit (src/design/carteChiffres.js `valeurChiffre`) : la carte n'attend que les cases montrées.
+const SEL_CARTE_DEFAUT = Object.freeze({ site: 'toutes', compte: null, periode: null });
+const CASES_URSSAF_CARTE = new Set(['benefice', 'declarer', 'urssaf', 'recu', 'urssafapayer']);
+const CASES_BENEF_CARTE = new Set(['benefice', 'declarer', 'urssaf', 'brut', 'finalisees']);
 function CarteStatsApp({ page, liveStats, sel = null, locaux = null, ici = null, attrs = null, pile = null, tete = null, bande = false, ...rest }) {
   const [reglage, poser] = useReglageCarte();
   const [objectif, poserObjectif, objectifBrut] = useObjectifMois();
   const liveCoque = React.useContext(LiveStatsCarte);
   const base = useSourcesCarte(liveStats || liveCoque);
-  // (6 nov.) La carte attend ses chiffres avec l'écran (src/AttenteEcran.jsx) : « vendu » pas encore
-  // là, un bénéfice ou une publication que l'écran ouvert prépare encore — jamais « pas lu » puis la valeur.
-  useEssentiel('carte', (base.vendu === undefined || base.etatBenef === 'encours'
-    || (base.enPreparation.dorment && !base.dorment) || (base.enPreparation.retirer && !base.colisARetirer)
-    || (base.enPreparation.urssaf && !base.ligneUrssaf)
-    || Object.values(locaux || {}).some((x) => x && x.enCours)) ? undefined : true);
   // (11 nov., lot stats-plus) La valeur du stock publiée par Annonces (`vrm_valeur_stock`) et
   // l'objectif du mois : deux cases de plus, lues telles quelles (aucun calcul ici).
   const valeurStock = useValeurStockCarte(AUTH.user?.id || '');
   const avecPlus = React.useMemo(() => ({ ...base, valeurStock, objectif: objectif || null }), [base, valeurStock, objectif]);
   const sources = locaux ? { ...avecPlus, locaux } : avecPlus;
-  return <CarteStats owner={AUTH.user?.id||''} page={page} sel={sel || { site: 'toutes', compte: null, periode: null }} sources={sources} regles={REGLES_CARTE} reglage={reglage} poser={poser} objectif={objectif} objectifBrut={objectifBrut} poserObjectif={poserObjectif} FermeAuRetour={FermeAuRetour} extra={{ ici, attrs, pile, tete, bande }} {...rest}/>;
+  // (6 nov.) La carte attend ses chiffres avec l'écran (src/AttenteEcran.jsx) — jamais « pas lu » puis la valeur.
+  // (5 déc., audit-site-3) Elle n'attend que ce qu'elle MONTRE : les cases de SA page (`valeursCarte`, le réglage du vendeur
+  // compris), « en cours » ou dont la publication est encore préparée par l'écran ouvert. Avant, toutes les cartes attendaient
+  // les articles qui dorment, les colis à retirer et l'URSSAF, même sans les afficher : Ventes (vendu, ventes, bénéfice, à
+  // envoyer) restait ~0,8 s derrière « vrm_paires_dorment » (banc attente-levee). Le bénéfice, le CA à déclarer, l'URSSAF et le
+  // reçu se lisent avec la publication URSSAF : leur case l'attend toujours (jamais un bénéfice sans ses cotisations).
+  const vueCarte = React.useMemo(() => { try { return valeursCarte(page, reglage, sources, sel || SEL_CARTE_DEFAUT, REGLES_CARTE); } catch (_) { return null; } }, [page, reglage, sources, sel]);
+  const montre = vueCarte ? [vueCarte.g, ...vueCarte.c].filter(Boolean) : [];
+  // Ce que la carte attend, nommé (des noms de case et de publication, aucune donnée) : posé sur la carte
+  // (`data-carte-attend`) — le banc attente-levee juge la règle par lui, quelle que soit la charge.
+  const attend = [];
+  if (base.vendu === undefined) attend.push('vendu');
+  if (!vueCarte) attend.push('carte');
+  for (const x of montre) {
+    const id = x.place && x.place.id;
+    if (x.raison === 'encours') attend.push('encours:' + id);
+    if (id === 'dorment' && base.enPreparation.dorment && !base.dorment) attend.push('vrm_paires_dorment');
+    if (id === 'retirer' && base.enPreparation.retirer && !base.colisARetirer) attend.push('vrm_colis_retirer');
+    if (CASES_URSSAF_CARTE.has(id) && base.enPreparation.urssaf && !base.ligneUrssaf) attend.push('vinted_urssaf_mois');
+    if (CASES_BENEF_CARTE.has(id) && base.etatBenef === 'encours') attend.push('vrm_benefice_jours');
+  }
+  if (Object.values(locaux || {}).some((x) => x && x.enCours)) attend.push('locaux');
+  const attendNoms = [...new Set(attend)].join(' ');
+  useEssentiel('carte', attendNoms ? undefined : true);
+  const attrsCarte = React.useMemo(() => ({ ...(attrs || {}), 'data-carte-attend': attendNoms || undefined }), [attrs, attendNoms]);
+  return <CarteStats owner={AUTH.user?.id||''} page={page} sel={sel || { site: 'toutes', compte: null, periode: null }} sources={sources} regles={REGLES_CARTE} reglage={reglage} poser={poser} objectif={objectif} objectifBrut={objectifBrut} poserObjectif={poserObjectif} FermeAuRetour={FermeAuRetour} extra={{ ici, attrs: attrsCarte, pile, tete, bande }} {...rest}/>;
 }
 // (15 nov., maquette « Verre dépoli ») Le N° de chaque vente Vinted à venir : PAR IDENTITÉ seulement (transaction →
 // item_id → la fiche de cet identifiant d'annonce), jamais par le titre (§5) ; pas su ⇒ aucun N° (un blanc).
