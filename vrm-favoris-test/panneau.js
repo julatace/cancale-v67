@@ -48,8 +48,13 @@ async function requete(methode, url, corps) {
     target: { tabId: onglet.id }, world: 'MAIN',
     args: [methode, url, corps === undefined ? null : corps],
     func: async (m, u, c) => {
-      let csrf = ''; try { const mt = document.querySelector('meta[name="csrf-token"]'); csrf = (mt && mt.getAttribute('content')) || ''; } catch (_) {}
-      let anon = ''; try { const mm = /(?:^|;\s*)anon_id=([^;]+)/.exec(document.cookie || ''); anon = mm ? decodeURIComponent(mm[1]) : ''; } catch (_) {}
+      // 0.1.1 : le jeton RELEVÉ dans les requêtes de la page (capte-csrf.js), sinon une balise meta ; jamais inventé.
+      let csrf = typeof window.__vrmTestCsrf === 'string' ? window.__vrmTestCsrf : '';
+      if (!csrf) try { const mt = document.querySelector('meta[name="csrf-token"]'); csrf = (mt && mt.getAttribute('content')) || ''; } catch (_) {}
+      let anon = typeof window.__vrmTestAnon === 'string' ? window.__vrmTestAnon : '';
+      if (!anon) try { const mm = /(?:^|;\s*)anon_id=([^;]+)/.exec(document.cookie || ''); anon = mm ? decodeURIComponent(mm[1]) : ''; } catch (_) {}
+      // Une ÉCRITURE sans jeton n'est jamais envoyée (Vinted la refuse : HTTP 400 mesuré le 5 déc.).
+      if (m !== 'GET' && !csrf) return { status: 0, ok: false, json: null, pasDeJeton: true, csrf: false, anon: !!anon, page: location.hostname };
       const h = { accept: 'application/json, text/plain, */*' };
       if (c != null) h['content-type'] = 'application/json';
       if (csrf) h['x-csrf-token'] = csrf;
@@ -64,6 +69,17 @@ async function requete(methode, url, corps) {
   });
   return (res && res[0] && res[0].result) || { status: 0, ok: false, erreur: 'pas de réponse de la page' };
 }
+// 0.1.1 : ce que Vinted DIT d'un refus (son code et son message : des messages d'erreur, pas des données personnelles).
+function erreurVinted(r) {
+  const j = r && r.json; if (!j || typeof j !== 'object' || (r.ok)) return '';
+  const morceaux = [];
+  if (j.code != null) morceaux.push(`code ${String(j.code).slice(0, 40)}`);
+  if (j.message) morceaux.push(`« ${String(j.message).slice(0, 160)} »`);
+  if (j.message_code) morceaux.push(String(j.message_code).slice(0, 60));
+  if (Array.isArray(j.errors)) morceaux.push(j.errors.slice(0, 3).map((e) => typeof e === 'string' ? e : [e && e.field, e && e.value, e && e.message].filter(Boolean).join(' ')).join(' ; ').slice(0, 200));
+  return morceaux.length ? ' · Vinted : ' + morceaux.join(' · ') : '';
+}
+const SANS_JETON = 'Le jeton de la page vinted.fr n’est pas encore relevé : RECHARGE l’onglet vinted.fr (F5), ouvre ta messagerie ou un article, puis réessaie. Rien n’est parti.';
 // Vinted freine ou vérifie : on s'arrête net, rien d'autre ne part.
 function frein(r) {
   if (r.status === 429) return 'Vinted demande de ralentir (429). Attends 15 min avant de réessayer.';
@@ -110,6 +126,7 @@ async function lireFavoris() {
   const url = `https://api.${onglet.domaine}/inbox-notifications/v1/notifications?page=1&per_page=40`;
   const r = await requete('GET', url);
   noter(`cloche : HTTP ${r.status} · jeton csrf ${r.csrf ? 'oui' : 'NON'} · anon_id ${r.anon ? 'oui' : 'NON'} · forme ${formeJson(r.json).slice(0, 220)}`, r.ok ? 'ok' : 'ko');
+  if (!r.csrf) noter('⚠️ ' + SANS_JETON.replace(' Rien n’est parti.', ''), 'ko');
   const f = frein(r); if (f) { noter('⛔ ' + f, 'ko'); return; }
   if (!r.ok) { noter('❌ La cloche n’a pas pu être lue. Copie le rapport et envoie-le.', 'ko'); return; }
   const l = (r.json && (r.json.notifications || r.json.items || r.json.data)) || [];
@@ -156,7 +173,8 @@ async function envoyer() {
     noter(`── ENVOI · article ${choisi.item} · personne ${choisi.user}`);
     // 1. La conversation.
     const r1 = await requete('POST', `https://api.${p.d}/messaging/main/inquiries`, { item_ids: [Number(choisi.item)], receiver_id: Number(choisi.user) });
-    noter(`1. conversation : HTTP ${r1.status} · forme ${formeJson(r1.json).slice(0, 240)}${r1.texte ? ' · ' + r1.texte.slice(0, 120) : ''}`, r1.ok ? 'ok' : 'ko');
+    if (r1.pasDeJeton) { noter('⛔ ' + SANS_JETON, 'ko'); return; }
+    noter(`1. conversation : HTTP ${r1.status} · forme ${formeJson(r1.json).slice(0, 240)}${erreurVinted(r1)}${r1.texte ? ' · ' + r1.texte.slice(0, 120) : ''}`, r1.ok ? 'ok' : 'ko');
     let f = frein(r1); if (f) { noter('⛔ ' + f, 'ko'); return; }
     const conv = chercher(r1.json, (k, v) => typeof v === 'string' && UUID.test(v) && /^(id|uuid|conversation_id|conversation_uuid)$/.test(k));
     if (!r1.ok || !conv) { noter('❌ Pas de conversation créée : rien d’autre n’est parti. Copie le rapport.', 'ko'); return; }
@@ -173,14 +191,16 @@ async function envoyer() {
       if (!txId) { noter('❌ Offre voulue mais aucune transaction dans la conversation : rien d’autre ne part.', 'ko'); return; }
       await pause(1500, 3500);
       const r3 = await requete('POST', `https://www.${p.d}/api/v2/transactions/${txId}/offers`, { offer: { currency: 'EUR', price: p.prix } });
-      noter(`3. offre ${p.prix} € : HTTP ${r3.status} · forme ${formeJson(r3.json).slice(0, 200)}${r3.texte ? ' · ' + r3.texte.slice(0, 120) : ''}`, r3.ok ? 'ok' : 'ko');
+      if (r3.pasDeJeton) { noter('⛔ ' + SANS_JETON, 'ko'); return; }
+      noter(`3. offre ${p.prix} € : HTTP ${r3.status} · forme ${formeJson(r3.json).slice(0, 200)}${erreurVinted(r3)}${r3.texte ? ' · ' + r3.texte.slice(0, 120) : ''}`, r3.ok ? 'ok' : 'ko');
       f = frein(r3); if (f) { noter('⛔ ' + f, 'ko'); return; }
       if (r3.ok) await noterEnvoye(choisi.cle, { offre: p.prix });
       await pause(2000, 4000);
     } else noter(`3. pas d’offre (transaction ${txId ? 'trouvée' : 'absente'})`);
     // 4. Le message.
     const r4 = await requete('POST', `https://api.${p.d}/messaging/main/conversations/${conv}/replies`, { content: p.texte, is_personal_data_sharing_check_skipped: false, photo_temp_uuids: null });
-    noter(`4. message : HTTP ${r4.status} · forme ${formeJson(r4.json).slice(0, 200)}${r4.texte ? ' · ' + r4.texte.slice(0, 120) : ''}`, r4.ok ? 'ok' : 'ko');
+    if (r4.pasDeJeton) { noter('⛔ ' + SANS_JETON, 'ko'); return; }
+    noter(`4. message : HTTP ${r4.status} · forme ${formeJson(r4.json).slice(0, 200)}${erreurVinted(r4)}${r4.texte ? ' · ' + r4.texte.slice(0, 120) : ''}`, r4.ok ? 'ok' : 'ko');
     f = frein(r4); if (f) { noter('⛔ ' + f, 'ko'); return; }
     if (r4.ok) await noterEnvoye(choisi.cle, { message: true });
     await pause(1500, 3000);
@@ -196,4 +216,4 @@ async function envoyer() {
 $('lire').addEventListener('click', () => lireFavoris().catch((e) => noter('❌ ' + (e && e.message || e), 'ko')));
 $('tester').addEventListener('click', () => tester().catch((e) => noter('❌ ' + (e && e.message || e), 'ko')));
 $('envoyer').addEventListener('click', () => envoyer().catch((e) => noter('❌ ' + (e && e.message || e), 'ko')));
-$('copier').addEventListener('click', async () => { try { await navigator.clipboard.writeText(['VRM Favoris Test 0.1.0', ...journal].join('\n')); noter('Rapport copié : colle-le dans ta conversation avec Claude.', 'ok'); } catch (_) { noter('Copie impossible : sélectionne le texte à la main.', 'ko'); } });
+$('copier').addEventListener('click', async () => { try { await navigator.clipboard.writeText(['VRM Favoris Test ' + chrome.runtime.getManifest().version, ...journal].join('\n')); noter('Rapport copié : colle-le dans ta conversation avec Claude.', 'ok'); } catch (_) { noter('Copie impossible : sélectionne le texte à la main.', 'ko'); } });
