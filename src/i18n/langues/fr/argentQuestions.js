@@ -51,7 +51,7 @@ export default {
   "sa.hero": "Vendu · {sur}",
   "sa.precFenetre": "les {n} jours d’avant",
   "sg.enCours": "en cours",
-  "sg.ventesN": {"one": "{v} vente", "other": "{v} ventes"},
+  "sg.ventesN": {"one": "{n} vente", "other": "{n} ventes"},
   "sg.ca.titre": "Chiffre d’affaires",
   "sg.benef.titre": "Bénéfice",
   "sg.benef.couv": "prix d’achat connu {k}/{n}",

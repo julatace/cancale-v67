@@ -51,7 +51,7 @@ export default {
   "sa.hero": "Sold · {sur}",
   "sa.precFenetre": "the {n} days before",
   "sg.enCours": "in progress",
-  "sg.ventesN": {"one": "{v} sale", "other": "{v} sales"},
+  "sg.ventesN": {"one": "{n} sale", "other": "{n} sales"},
   "sg.ca.titre": "Revenue",
   "sg.benef.titre": "Profit",
   "sg.benef.couv": "purchase price known {k}/{n}",
