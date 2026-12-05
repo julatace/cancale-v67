@@ -21,9 +21,11 @@ async function capturer(dossier) {
   fs.mkdirSync(dossier, { recursive: true });
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader'] });
-  const b = P.base();
   let n = 0;
   for (const e of ECRANS) for (const W of LARGEURS) for (const t of THEMES) {
+    // Une base NEUVE par capture : ce qu'une ouverture écrit (le thème, le pool des N°) ne doit pas déteindre sur la
+    // suivante — mesuré après l'écriture de `main` par return=representation : « clair » rendu sombre, N° décalés.
+    const b = P.base();
     const { ctx, pg } = await P.ouvrir(nav, { W, sombre: t === 'sombre', b, url: '/?tab=' + e });
     await pg.emulateMedia({ reducedMotion: 'reduce' });
     await pg.waitForTimeout(6000);
