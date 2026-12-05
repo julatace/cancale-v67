@@ -21,6 +21,7 @@ import { PhotoVide } from './composants/PhotoVide.jsx';
 import { AccAvant, AccPendant } from './ui/Accompagne.jsx';
 import { SITE_MARQUE, LIEN_SITE } from './aRetirerAilleurs.js';
 import { BoutonExtension } from './BoutonExtension.jsx';
+import { motsNavigateur } from './navigateurExtension.js';
 import './a-retirer-ailleurs.css';
 
 const jour = (t) => (Number.isFinite(t) ? date(t, { day: 'numeric', month: 'short' }) : '');
@@ -55,7 +56,7 @@ export function texteSite(s) {
 function SupprimerVc({ s, vcAppris, occupe }) {
   if (vcAppris !== true) {
     return (<span className="rx-vc" data-rx-vc-pas-appris={vcAppris === false ? 'non' : 'pas-su'}>
-      <button type="button" className="sb-touche rx-geste" aria-disabled="true" disabled title={tr('rlv.vc.pasApprisLong')}>{tr('rlv.vc.supprimer')}</button>
+      <button type="button" className="sb-touche rx-geste" aria-disabled="true" disabled title={tr('rlv.vc.pasApprisLong', { nav: motsNavigateur().nom })}>{tr('rlv.vc.supprimer')}</button>
       <small className="rx-note" data-rx-vc-raison="">{tr(vcAppris === false ? 'rlv.vc.pasAppris' : 'rlv.vc.pasSu')}</small>
     </span>);
   }

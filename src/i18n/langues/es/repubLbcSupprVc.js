@@ -9,5 +9,5 @@ export default {
   "rlv.vc.phrase": "Aún en línea en Vestiaire: elimínalo con un toque.",
   "rlv.vc.pasAppris": "Elimina tú un anuncio en Vestiaire, una vez.",
   "rlv.vc.pasSu": "No se sabe si la extensión conoce este gesto.",
-  "rlv.vc.pasApprisLong": "VRM aprende el gesto de Vestiaire de tu propia eliminación: elimina TÚ UN anuncio en vestiairecollective.com, desde la página del anuncio, en el Chrome donde está la extensión. Después este botón se activa. Nunca se elimina nada sin tu confirmación.",
+  "rlv.vc.pasApprisLong": "VRM aprende el gesto de Vestiaire de tu propia eliminación: elimina TÚ UN anuncio en vestiairecollective.com, desde la página del anuncio, en {nav}, donde está la extensión. Después este botón se activa. Nunca se elimina nada sin tu confirmación.",
 };

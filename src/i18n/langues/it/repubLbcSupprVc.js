@@ -9,5 +9,5 @@ export default {
   "rlv.vc.phrase": "Ancora online su Vestiaire: eliminalo con un tocco.",
   "rlv.vc.pasAppris": "Elimina tu un annuncio su Vestiaire, una volta.",
   "rlv.vc.pasSu": "Non si sa se l’estensione conosce questo gesto.",
-  "rlv.vc.pasApprisLong": "VRM impara il gesto di Vestiaire dalla tua eliminazione: elimina TU UN annuncio su vestiairecollective.com, dalla pagina dell’annuncio, nel Chrome dove c’è l’estensione. Poi questo pulsante si accende. Nulla viene mai eliminato senza la tua conferma.",
+  "rlv.vc.pasApprisLong": "VRM impara il gesto di Vestiaire dalla tua eliminazione: elimina TU UN annuncio su vestiairecollective.com, dalla pagina dell’annuncio, in {nav}, dove c’è l’estensione. Poi questo pulsante si accende. Nulla viene mai eliminato senza la tua conferma.",
 };

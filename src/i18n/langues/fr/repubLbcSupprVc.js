@@ -9,5 +9,5 @@ export default {
   "rlv.vc.phrase": "Encore en ligne sur Vestiaire : supprime-la d’un toucher.",
   "rlv.vc.pasAppris": "Supprime une annonce toi-même sur Vestiaire, une fois.",
   "rlv.vc.pasSu": "Pas su si l’extension connaît ce geste.",
-  "rlv.vc.pasApprisLong": "VRM apprend le geste de Vestiaire de ta propre suppression : supprime UNE annonce toi-même sur vestiairecollective.com, depuis la page de l’annonce, dans le Chrome où est l’extension. Ensuite ce bouton s’allume. Rien n’est jamais supprimé sans ta confirmation.",
+  "rlv.vc.pasApprisLong": "VRM apprend le geste de Vestiaire de ta propre suppression : supprime UNE annonce toi-même sur vestiairecollective.com, depuis la page de l’annonce, dans {nav}, où est l’extension. Ensuite ce bouton s’allume. Rien n’est jamais supprimé sans ta confirmation.",
 };

@@ -9,5 +9,5 @@ export default {
   "rlv.vc.phrase": "Noch online auf Vestiaire: mit einem Tipp löschen.",
   "rlv.vc.pasAppris": "Lösche einmal selbst eine Anzeige auf Vestiaire.",
   "rlv.vc.pasSu": "Unklar, ob die Erweiterung diese Geste kennt.",
-  "rlv.vc.pasApprisLong": "VRM lernt die Geste von Vestiaire aus deiner eigenen Löschung: Lösche selbst EINE Anzeige auf vestiairecollective.com, auf der Seite der Anzeige, in dem Chrome mit der Erweiterung. Danach wird dieser Knopf aktiv. Nichts wird je ohne deine Bestätigung gelöscht.",
+  "rlv.vc.pasApprisLong": "VRM lernt die Geste von Vestiaire aus deiner eigenen Löschung: Lösche selbst EINE Anzeige auf vestiairecollective.com, auf der Seite der Anzeige, in {nav} mit der Erweiterung. Danach wird dieser Knopf aktiv. Nichts wird je ohne deine Bestätigung gelöscht.",
 };
