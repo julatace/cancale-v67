@@ -154,21 +154,28 @@ async function controlesRendu(nav, nom, opt, S) {
     const h1 = await pg.evaluate(() => { const l = document.querySelectorAll('[data-accueil] h1'); if (l.length !== 1) return { n: l.length }; const r = l[0].getBoundingClientRect(); return { n: 1, top: r.top, bottom: r.bottom, t: l[0].innerText }; });
     // (15 nov., lot site-public) La promesse : « Tes ventes Vinted, Leboncoin, eBay et Vestiaire au même endroit » (h1),
     // ce qu'elle couvre juste dessous (numéros, colis, retraits, compta).
-    dit(h1.n === 1 && h1.bottom <= H && /ventes/i.test(h1.t) && /Vinted/.test(h1.t), `${nom} : un seul h1, dans le premier écran, la promesse (tes ventes Vinted…)`, JSON.stringify(h1));
+    // (1er déc., Julien : « un accueil incroyable », titre court) Un seul h1, dans le premier écran, de 6 mots au plus ;
+    // les plateformes (Vinted…) sont nommées juste dessous, dans le premier écran (la phrase).
+    const mots = (h1.t || '').trim().split(/\s+/).filter((m) => /[\p{L}\d]/u.test(m)).length;
+    dit(h1.n === 1 && h1.bottom <= H && mots >= 2 && mots <= 6, `${nom} : un seul h1, dans le premier écran, court (≤ 6 mots)`, JSON.stringify({ ...h1, mots }));
     const hautTexte = await pg.evaluate(() => { const s = document.querySelector('[data-section="hero"] .av-sous'); const r = s && s.getBoundingClientRect(); return s ? { t: s.innerText, bas: r.bottom } : null; });
-    dit(!!hautTexte && hautTexte.bas <= H && /colis/i.test(hautTexte.t) && /compta/i.test(hautTexte.t), `${nom} : sous le titre, dans le premier écran, ce qu'elle couvre (colis, compta…)`, JSON.stringify(hautTexte));
+    dit(!!hautTexte && hautTexte.bas <= H && /colis/i.test(hautTexte.t) && /compta/i.test(hautTexte.t) && /Vinted/.test(hautTexte.t) && /Leboncoin/.test(hautTexte.t), `${nom} : sous le titre, dans le premier écran, les plateformes et ce qu'elle couvre (Vinted, Leboncoin, colis, compta…)`, JSON.stringify(hautTexte));
     const prix = await pg.evaluate((p) => {
-      const re = new RegExp(`${p.replace(',', '\\,')}\\s*€\\s*par mois`);
+      // (1er déc., Julien : « 7 jours gratuits, puis 16,99 €/mois ») « par mois » ou « /mois ».
+      const re = new RegExp(`${p.replace(',', '\\,')}\\s*€\\s*(?:par mois|\\/\\s*mois)`);
       const tous = [...document.querySelectorAll('[data-section="hero"] *')].filter((e) => re.test(e.innerText || ''));
       const el = tous.find((e) => ![...e.children].some((c) => re.test(c.innerText || '')));
       if (!el) return null; const r = el.getBoundingClientRect(); return { bottom: r.bottom, texte: el.closest('[data-prix-ligne]') ? el.closest('[data-prix-ligne]').innerText : el.innerText };
     }, S.prixCgv || '?');
     dit(!!prix && prix.bottom <= H, `${nom} : le prix des CGV (${S.prixCgv} € par mois) est dans le premier écran`, prix ? `bas à ${Math.round(prix.bottom)} px` : 'absent du haut de page');
-    dit(!!prix && new RegExp(`${S.essaiCgv}\\s*jours d.essai gratuit`).test(prix.texte), `${nom} : l'essai (${S.essaiCgv} jours, celui des CGV) est dit à côté du prix`, prix && prix.texte);
+    dit(!!prix && new RegExp(`${S.essaiCgv}\\s*jours (?:d.essai gratuit|gratuits)`).test(prix.texte), `${nom} : l'essai (${S.essaiCgv} jours, celui des CGV) est dit à côté du prix`, prix && prix.texte);
     const pour = await visibleDansEcran(pg, '[data-pour-qui]');
     dit(pour && pour.bottom <= H && pour.op > 0.5 && /revendeur/i.test(pour.texte), `${nom} : « pour qui » (les revendeurs) est dans le premier écran`, pour ? `${pour.texte} · bas à ${Math.round(pour.bottom)} px` : 'absent');
+    // (1er déc., Julien : « moins de texte sous les boutons du haut… la phrase sur l'extension descend dans les étapes »)
+    // Le prérequis n'est plus exigé dans le premier écran : il est DIT dans la page, dans les étapes.
     const pre = await visibleDansEcran(pg, '[data-prerequis]');
-    dit(pre && pre.bottom <= H && /ordinateur/i.test(pre.texte), `${nom} : le prérequis (un ordinateur) est dans le premier écran`, pre ? `bas à ${Math.round(pre.bottom)} px` : 'absent');
+    const preEtapes = await pg.evaluate(() => !!document.querySelector('[data-section="comment"] [data-prerequis]'));
+    dit(pre && preEtapes && /ordinateur/i.test(pre.texte), `${nom} : le prérequis (un ordinateur) est dit dans les étapes`, pre ? pre.texte.slice(0, 80) : 'absent');
     const variante = await pg.evaluate(() => { const e = document.querySelector('[data-prerequis]'); return e && e.getAttribute('data-variante'); });
     dit(variante === (opt.mobile ? 'tactile' : 'souris'), `${nom} : le prérequis parle à ${opt.mobile ? 'un téléphone' : 'un ordinateur'}`, `variante ${variante}`);
     const cta = await visibleDansEcran(pg, '[data-section="hero"] [data-cta="inscription"]');
@@ -261,7 +268,11 @@ async function controlesRendu(nav, nom, opt, S) {
     dit(couleurs.violets.length === 0, `${nom} : aucun violet (refusé)`, couleurs.violets.slice(0, 4).join(', '));
     dit(!scripts.some((s) => /^App-/.test(s)), `${nom} : le visiteur ne télécharge PAS l'application`, scripts.join(', '));
     dit(!scripts.some((s) => /^AccueilFilm-/.test(s)), `${nom} : le visiteur ne télécharge PAS le film`, scripts.filter((s) => /Film/.test(s)).join(', '));
-    dit(lectures.length === 0, `${nom} : la page publique ne lit rien en base`, lectures.slice(0, 3).join(' · '));
+    // (1er déc., accueil-public) UNE lecture publique permise, et une seule : les VRAIS avis choisis par Julien
+    // (`/api/compte?mode=avis&vue=publics`, sans session, demandés à l'approche des offres). Rien d'autre.
+    const autres = lectures.filter((u) => !/\/api\/compte\?mode=avis&vue=publics$/.test(u));
+    dit(autres.length === 0, `${nom} : la page publique ne lit rien en base (seule lecture permise : les avis publics)`, autres.slice(0, 3).join(' · '));
+    dit(lectures.length - autres.length <= 1, `${nom} : les avis publics sont demandés une fois au plus`, `${lectures.length - autres.length} demande(s)`);
     dit(erreurs.length === 0, `${nom} : aucune erreur de page`, erreurs.join(' | '));
     // Un seul bouton principal à la fois ; « Se connecter » reste joignable.
     await pg.evaluate(() => window.scrollTo(0, 0)); await pg.waitForTimeout(400);
@@ -293,7 +304,7 @@ async function controlesRendu(nav, nom, opt, S) {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log('❌ dist/ absent — lance npm run build'); process.exit(1); }
   // Les sources de vérité : les réglages, les CGV, le serveur, le registre des captures.
   const srcReglages = lire('src/accueil-reglages.js') || '';
-  const reglages = { ACCES_OFFERT: constante(srcReglages, 'ACCES_OFFERT'), VESTIAIRE_BRANCHE: constante(srcReglages, 'VESTIAIRE_BRANCHE'), DETOURAGE_POUR_TOUS: constante(srcReglages, 'DETOURAGE_POUR_TOUS'), PRIX_MOIS: (constante(srcReglages, 'PRIX_MOIS') || '').replace(/['"]/g, ''), PRIX_PRO_MOIS: (constante(srcReglages, 'PRIX_PRO_MOIS') || '').replace(/['"]/g, ''), ESSAI_JOURS: (constante(srcReglages, 'ESSAI_JOURS') || '').replace(/['"]/g, '') };
+  const reglages = { ACCES_OFFERT: constante(srcReglages, 'ACCES_OFFERT'), VESTIAIRE_BRANCHE: constante(srcReglages, 'VESTIAIRE_BRANCHE'), DETOURAGE_POUR_TOUS: constante(srcReglages, 'DETOURAGE_POUR_TOUS'), PRIX_MOIS: (constante(srcReglages, 'PRIX_MOIS') || '').replace(/['"]/g, ''), PRIX_PRO_MOIS: (constante(srcReglages, 'PRIX_PRO_MOIS') || '').replace(/['"]/g, ''), ESSAI_JOURS: (constante(srcReglages, 'ESSAI_JOURS') || '').replace(/['"]/g, ''), VIDEO_ACCUEIL: constante(srcReglages, 'VIDEO_ACCUEIL'), SIMULATIONS_ACCUEIL: constante(srcReglages, 'SIMULATIONS_ACCUEIL'), MOUVEMENT_ACCUEIL: constante(srcReglages, 'MOUVEMENT_ACCUEIL') };
   const cgv = lire('public/legal/cgv.html') || '';
   const prixCgv = (/abonnement à (\d+,\d{2})\s€ par mois/i.exec(cgv) || [])[1] || null;
   const prixProCgv = (/Offre Pro : (\d+,\d{2}) € par mois/.exec(cgv) || [])[1] || null;
@@ -353,7 +364,7 @@ async function controlesRendu(nav, nom, opt, S) {
         dit(reglages.PRIX_PRO_MOIS === prixProCgv, 'PRIX_PRO_MOIS (src/accueil-reglages.js) = CGV (offre Pro)', `${reglages.PRIX_PRO_MOIS} / ${prixProCgv}`);
         dit(reglages.PRIX_MOIS === prixCgv, 'PRIX_MOIS (src/accueil-reglages.js) = CGV', `${reglages.PRIX_MOIS} / ${prixCgv}`);
         dit(!!essaiCgv && reglages.ESSAI_JOURS === essaiCgv && essaiStripe === essaiCgv && essaiRelances === essaiCgv, `l'essai : ESSAI_JOURS = CGV = Stripe (trial_period_days) = relances (DUREE_ESSAI_JOURS)`, `page ${reglages.ESSAI_JOURS} · CGV ${essaiCgv} · Stripe ${essaiStripe} · relances ${essaiRelances}`);
-        const essais = [...t.matchAll(/(\d+)\s*jours d.essai/g)].map((m) => m[1]);
+        const essais = [...t.matchAll(/(\d+)\s*jours (?:d.essai|gratuits)/g)].map((m) => m[1]);   // (1er déc.) « 7 jours gratuits » (ligne du haut)
         dit(essais.length >= 2 && essais.every((d) => d === essaiCgv), 'chaque « N jours d’essai » rendu dit la durée des CGV', essais.join(', '));
         dit(/sans engagement/i.test(t) && /résili/i.test(t), 'elle dit « sans engagement » et comment résilier (comme les CGV)');
         const invente = t.match(/\d[\d\s.,]*\s*(\+|k|K)?\s*(vendeurs|revendeurs|utilisateurs|clients|avis|étoiles|\/\s*5|%\s*de\s*(ventes|chiffre|temps))/i);
@@ -460,6 +471,156 @@ async function controlesRendu(nav, nom, opt, S) {
       });
     }
 
+    if (veut('avis')) {
+      console.log('\n── LES AVIS : SEULEMENT CEUX DE L’API, SINON RIEN (1er déc.)');
+      await essaie('avis', async () => {
+        // Le même banc, mais l'API répond : des avis valides (rendus, sans étoile), puis une erreur (rien).
+        const servir = async (corps, statut) => {
+          const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'fr-FR', serviceWorkers: 'block' });
+          const vues = [];
+          await ctx.route(/supabase\.co|\/api\//, (rt) => { const u = rt.request().url(); vues.push(u); rt.fulfill({ status: /mode=avis&vue=publics/.test(u) ? statut : 200, contentType: 'application/json', body: /mode=avis&vue=publics/.test(u) ? JSON.stringify(corps) : '[]' }); });
+          await ctx.route(/^https?:\/\/(?!localhost)/, (rt) => rt.abort());
+          const pg = await ctx.newPage();
+          await pg.goto(`http://localhost:${PORT}/`, { waitUntil: 'domcontentloaded' });
+          await pg.waitForSelector('[data-accueil]', { timeout: 15000 }).catch(() => {});
+          const avantDefile = vues.filter((u) => /mode=avis/.test(u)).length;
+          await pg.evaluate(() => { const p = document.getElementById('prix'); if (p) p.scrollIntoView(); });
+          await pg.waitForTimeout(1200);
+          const r = await pg.evaluate(() => { const s = document.querySelector('[data-section="avis"]'); return s ? { n: s.querySelectorAll('[data-avis-carte]').length, t: s.innerText } : null; });
+          await ctx.close();
+          return { r, avantDefile };
+        };
+        const bon = await servir({ ok: true, avis: [{ prenom: 'Camille', note: 5, texte: 'Je retrouve mes colis en deux secondes.', mois: '2026-11' }, { prenom: '', note: 4, texte: 'sans prénom' }, { prenom: 'Léo', note: 5, texte: '   ' }] }, 200);
+        dit(bon.avantDefile === 0, 'les avis ne sont pas demandés au premier affichage', `${bon.avantDefile} demande(s) avant le défilement`);
+        dit(!!bon.r && bon.r.n === 1 && /Camille/.test(bon.r.t) && /colis en deux secondes/.test(bon.r.t), 'l’API répond : seuls les avis complets (prénom + texte) sont montrés, mot pour mot', JSON.stringify(bon.r));
+        dit(!!bon.r && !/★|⭐|\/\s*5/.test(bon.r.t), 'aucune note en étoiles à côté d’un avis');
+        const ko = await servir({ ok: false }, 503);
+        dit(ko.r === null, 'l’API refuse (503) : aucune section d’avis', JSON.stringify(ko.r));
+        const vide = await servir({ ok: true, avis: [] }, 200);
+        dit(vide.r === null, 'l’API répond une liste vide : aucune section d’avis', JSON.stringify(vide.r));
+      });
+    }
+    // (1er déc., Julien : « les vidéos, c'est nul, on les fera plus tard ») VIDEO_ACCUEIL / SIMULATIONS_ACCUEIL éteints ⇒ on juge
+    // l'état « caché proprement » : ni section, ni morceau, ni fichier demandé, en descendant TOUTE la page ; et, à la place des
+    // simulations, les trois grandes idées en captures fixes (chargées, alternées, aucun titre collé au bord).
+    if (veut('video') && reglages.VIDEO_ACCUEIL !== 'true') {
+      console.log('\n── VIDÉO ET SIMULATIONS ÉTEINTES : RIEN DE RENDU, RIEN DE TÉLÉCHARGÉ (1er déc.)');
+      await essaie('video', async () => {
+        for (const opt of [TEL, ORDI]) {
+          const nom = opt.mobile ? '390' : '1512';
+          const { ctx, pg } = await page(nav, opt);
+          const demandes = []; pg.on('request', (rq) => { const u = rq.url().split('?')[0].split('/').pop(); if (/^(AccueilVideo|Simulations)-|film-45s|\.(mp4|webm|vtt)$/.test(u)) demandes.push(u); });
+          const H = await pg.evaluate(() => document.documentElement.scrollHeight);
+          for (let y = 0; y <= H; y += 600) { await pg.evaluate((v) => window.scrollTo(0, v), y); await pg.waitForTimeout(120); }
+          await pg.waitForTimeout(600);
+          const r = await pg.evaluate(() => ({ video: !!document.querySelector('#video, [data-section="video"], [data-accueil-video], dialog.av-video-fenetre, video'), sims: !!document.querySelector('[data-sim], .av-simulations, .av-simulations-zone') }));
+          dit(!r.video, `${nom} : aucune section vidéo, aucun lecteur dans la page`, JSON.stringify(r));
+          if (reglages.SIMULATIONS_ACCUEIL !== 'true') dit(!r.sims, `${nom} : aucune simulation dans la page`, JSON.stringify(r));
+          dit(demandes.length === 0, `${nom} : ni le morceau vidéo, ni celui des simulations, ni un fichier du film n'est téléchargé (page entière descendue)`, demandes.join(', '));
+          if (reglages.SIMULATIONS_ACCUEIL !== 'true') {
+            await pg.evaluate(() => document.querySelector('[data-idee]') && document.querySelector('[data-idee]').scrollIntoView({ block: 'center' })); await pg.waitForTimeout(900);
+            const id = await pg.evaluate(() => [...document.querySelectorAll('[data-idee]')].map((a) => {
+              const img = a.querySelector('img'), h = a.querySelector('h3'), ra = a.getBoundingClientRect(), rh = h ? h.getBoundingClientRect() : null, ri = img ? img.getBoundingClientRect() : null;
+              return { id: a.dataset.idee, image: !!(img && img.complete && img.naturalWidth >= 1000), capture: img ? img.closest('[data-capture]').dataset.capture : null, marge: rh ? Math.round(Math.min(rh.left - ra.left, ra.right - rh.right)) : -1, cote: ri ? Math.sign((ri.left + ri.width / 2) - (ra.left + ra.width / 2)) : 0, texte: (h && h.innerText.trim().length > 3) && (a.querySelector('p') || {}).innerText.trim().length > 10 };
+            }));
+            dit(id.length === 3 && id.map((x) => x.id).join() === 'expedier,numeros,compta', `${nom} : trois grandes idées (bordereau tamponné, N° qui relie, compta datée au versement)`, JSON.stringify(id.map((x) => x.id)));
+            dit(id.length === 3 && id.every((x) => x.image && x.capture === x.id), `${nom} : chaque idée montre SA capture de l'app, chargée, en 3× (≥ 1 000 px de large)`, JSON.stringify(id.map((x) => [x.id, x.image])));
+            dit(id.every((x) => x.texte && x.marge >= 20), `${nom} : un titre et une phrase par idée, aucun titre à moins de 20 px du bord`, JSON.stringify(id.map((x) => x.marge)));
+            if (!opt.mobile) dit(id.length === 3 && id[0].cote !== 0 && id[1].cote === -id[0].cote && id[2].cote === id[0].cote, '1512 : l’image alterne de côté d’une idée à l’autre', JSON.stringify(id.map((x) => x.cote)));
+            const vides = await pg.evaluate(() => { document.querySelector('[data-section="app"]').scrollIntoView({ block: 'start' }); return null; });
+            await pg.waitForTimeout(900);
+            const t = await pg.evaluate(() => [...document.querySelectorAll('.av-tuile')].map((x) => !!x.querySelector('[data-capture] img') && !x.querySelector('.av-fenetre-vide')));
+            dit(t.length >= 2 && t.every(Boolean), `${nom} : aucune tuile vide à l'arrivée`, JSON.stringify(t) + (vides || ''));
+          }
+          if (CAPT) await pg.screenshot({ path: path.join(CAPT, `accueil-idees-${opt.largeur}.png`) });
+          await ctx.close();
+        }
+      });
+    }
+    if (veut('video') && reglages.VIDEO_ACCUEIL === 'true') {
+      console.log('\n── LA VIDÉO : RIEN AVANT LE TOUCHER, UNE FENÊTRE, LUE EN LIGNE (1er déc.)');
+      await essaie('video', async () => {
+        for (const opt of [TEL, ORDI]) {
+          const { ctx, pg } = await page(nav, opt);
+          const medias = []; pg.on('request', (rq) => { if (/\.(mp4|webm|vtt)(\?|$)/.test(rq.url())) medias.push(rq.url().split('/').pop()); });
+          await pg.evaluate(() => document.getElementById('video').scrollIntoView({ block: 'center' })); await pg.waitForTimeout(900);
+          const avant = await pg.evaluate(() => { const b = document.querySelector('[data-accueil-video]'); const i = b && b.querySelector('img'); return { bouton: !!b, h: b ? Math.round(b.getBoundingClientRect().height) : 0, affiche: !!(i && i.complete && i.naturalWidth), titre: (document.querySelector('#video h2') || {}).innerText || '' }; });
+          dit(avant.bouton && avant.affiche && avant.h >= 44 && /\d+\s*(s|min)/.test(avant.titre), `${opt.mobile ? '390' : '1512'} : l’affiche est là, la durée est dite`, JSON.stringify(avant));
+          dit(medias.length === 0, `${opt.mobile ? '390' : '1512'} : aucune vidéo ni sous-titre chargé avant le toucher`, medias.join(', '));
+          await pg.click('[data-accueil-video]'); await pg.waitForTimeout(1200);
+          const apres = await pg.evaluate(() => { const d = document.querySelector('dialog.av-video-fenetre'); const v = d && d.querySelector('video'); return { ouverte: !!(d && d.open), preload: v && v.getAttribute('preload'), inline: !!(v && v.playsInline), pistes: v ? v.querySelectorAll('track').length : 0, montrees: v ? [...v.textTracks].filter((t) => t.mode === 'showing').map((t) => t.language) : [], sources: v ? [...v.querySelectorAll('source')].map((x) => x.type) : [] }; });
+          dit(apres.ouverte && apres.preload === 'none' && apres.inline && apres.pistes === 5 && apres.montrees.join() === 'fr' && apres.sources.join() === 'video/webm,video/mp4', `${opt.mobile ? '390' : '1512'} : au toucher, une fenêtre, la vidéo en ligne (WebM puis MP4), cinq pistes, UNE montrée (celle de la page)`, JSON.stringify(apres));
+          if (CAPT) await pg.screenshot({ path: path.join(CAPT, `accueil-video-ouverte-${opt.largeur}.png`) });
+          await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
+          dit(await pg.evaluate(() => !document.querySelector('dialog.av-video-fenetre').open), `${opt.mobile ? '390' : '1512'} : Échap ferme la fenêtre`);
+          await ctx.close();
+        }
+      });
+    }
+    if (veut('collant')) {
+      console.log('\n── IPHONE : LE BOUTON PRINCIPAL RESTE SOUS LE POUCE, JAMAIS DEUX (1er déc.)');
+      await essaie('collant', async () => {
+        const { ctx, pg } = await page(nav, TEL);
+        const etat = () => pg.evaluate(() => {
+          const c = document.querySelector('[data-cta-collant]'); const b = c && c.querySelector('a');
+          const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.bottom > 0 && r.top < innerHeight && r.width > 0 && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.5; };
+          const pleins = [...document.querySelectorAll('[data-accueil] .av-btn:not(.av-btn-exemple)')].filter((e) => vis(e) && !e.closest('[aria-hidden="true"]')).length;
+          return { collant: !!b && vis(b) && !c.closest('[aria-hidden="true"]') && c.getAttribute('aria-hidden') !== 'true', tab: b ? b.tabIndex : null, h: b ? Math.round(b.getBoundingClientRect().height) : 0, pleins };
+        });
+        const haut = await etat();
+        dit(!haut.collant && haut.tab === -1 && haut.pleins === 1, 'en haut : un seul plein (celui du premier écran), pas de bouton collant', JSON.stringify(haut));
+        await pg.evaluate(() => window.scrollTo(0, 2200)); await pg.waitForTimeout(700);
+        const milieu = await etat();
+        dit(milieu.collant && milieu.tab === 0 && milieu.h >= 44 && milieu.pleins === 1, 'au milieu : « Essayer gratuitement » collant en bas, 44 px au moins, seul plein à l’écran', JSON.stringify(milieu));
+        await pg.evaluate(() => document.querySelector('[data-section="fin"]').scrollIntoView({ block: 'center' })); await pg.waitForTimeout(700);
+        const fin = await etat();
+        dit(!fin.collant && fin.pleins === 1, 'à la fin : le bouton de la fin seul, le collant s’efface', JSON.stringify(fin));
+        await ctx.close();
+      });
+    }
+    // (1er déc., Julien : « les motion design, c'est nul ») MOUVEMENT_ACCUEIL éteint ⇒ sans « Réduire les animations », RIEN ne
+    // bouge : aucune animation en cours (en haut, puis toute la page descendue), aucun texte transparent, aucune apparition,
+    // l'iPhone ne pivote pas au défilement, le curseur avant/après ne glisse pas seul — mais suit encore la main (clavier).
+    if (veut('immobile') && reglages.MOUVEMENT_ACCUEIL !== 'true') {
+      console.log('\n── MOUVEMENT ÉTEINT : RIEN NE BOUGE, MÊME SANS « RÉDUIRE LES ANIMATIONS » (1er déc.)');
+      await essaie('immobile', async () => {
+        for (const opt of [TEL, ORDI]) {
+          const nom = opt.mobile ? '390' : '1512';
+          const { ctx, pg } = await page(nav, opt);
+          await pg.waitForTimeout(400);
+          const lire = () => pg.evaluate(() => ({
+            anim: document.getAnimations ? document.getAnimations().filter((a) => a.playState === 'running').length : 0,
+            caches: [...document.querySelectorAll('[data-accueil] h1, [data-accueil] h2, [data-accueil] h3, [data-accueil] p')].filter((e) => Number(getComputedStyle(e).opacity) < 0.99).length,
+            reveils: document.querySelectorAll('.av-reveil').length,
+            tel: (() => { const t = document.querySelector('.av-tel-haut'); return t ? getComputedStyle(t).transform : ''; })(),
+            plateau: (() => { const t = document.querySelector('.av-scene-plateau'); return t ? getComputedStyle(t).transform : ''; })(),
+          }));
+          const haut = await lire();
+          dit(haut.anim === 0 && haut.caches === 0 && haut.reveils === 0, `${nom} : au premier écran, aucune animation, aucun texte transparent, aucune apparition`, JSON.stringify(haut));
+          await pg.evaluate(() => window.scrollTo(0, 420)); await pg.waitForTimeout(500);
+          const bas = await lire();
+          dit(bas.tel === haut.tel && bas.plateau === haut.plateau, `${nom} : l’iPhone ne pivote ni ne flotte au défilement`, `${haut.tel} → ${bas.tel}`);
+          // (l'ancienne invitation revenait à 50 % au bout de 1,9 s : on relève TOUTES les positions prises, pas la dernière)
+          await pg.evaluate(() => document.querySelector('.av-cmp') && document.querySelector('.av-cmp').scrollIntoView({ block: 'center' }));
+          await pg.waitForFunction(() => !!document.querySelector('.av-cmp-curseur'), null, { timeout: 8000 }).catch(() => {});
+          await pg.evaluate(() => { const c = document.querySelector('.av-cmp'); window.__positions = [c.style.getPropertyValue('--x')]; new MutationObserver(() => window.__positions.push(c.style.getPropertyValue('--x'))).observe(c, { attributes: true, attributeFilter: ['style'] }); });
+          await pg.waitForTimeout(2600);
+          const x0 = await pg.evaluate(() => [...new Set(window.__positions || [])]);
+          dit(x0.length === 1 && x0[0] === '50%', `${nom} : le curseur avant/après ne glisse pas tout seul`, JSON.stringify(x0));
+          await pg.focus('.av-cmp-curseur').catch(() => {}); await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(200);
+          const x1 = await pg.evaluate(() => { const c = document.querySelector('.av-cmp'); return c ? c.style.getPropertyValue('--x') : null; });
+          dit(x1 && x1 !== '50%', `${nom} : il suit encore la main (flèches du clavier)`, String(x1));
+          const H = await pg.evaluate(() => document.documentElement.scrollHeight);
+          let pire = { anim: 0, caches: 0, reveils: 0 };
+          for (let y = 0; y <= H; y += 700) {
+            await pg.evaluate((v) => window.scrollTo(0, v), y); await pg.waitForTimeout(150);
+            const r = await lire(); if (r.anim + r.caches + r.reveils > pire.anim + pire.caches + pire.reveils) pire = { y, ...r };
+          }
+          dit(pire.anim === 0 && pire.caches === 0 && pire.reveils === 0, `${nom} : page entière descendue, rien n’apparaît ni ne bouge`, JSON.stringify(pire));
+          await ctx.close();
+        }
+      });
+    }
     if (veut('reduit')) {
       console.log('\n── « RÉDUIRE LES ANIMATIONS » : RIEN NE BOUGE, TOUT EST LÀ');
       await essaie('réduit', async () => {

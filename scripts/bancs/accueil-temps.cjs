@@ -54,10 +54,16 @@ async function principal() {
       await pg.waitForSelector('[data-accueil]', { timeout: 15000 });
       await pg.waitForTimeout(700);
       dit(!scripts.some((s) => /^TempsGagne-/.test(s)) && !(await pg.$('[data-temps-gagne]')), `${nom} : au premier écran, le calculateur n'est pas téléchargé`, scripts.filter((s) => /TempsGagne/.test(s)).join(','));
+      // (1er déc.) Le calculateur est replié sous les offres (un <details>) : approcher ne suffit plus, il arrive à l'OUVERTURE
+      // — au CLAVIER (focus sur le résumé, Entrée), ce qui prouve aussi qu'il s'atteint sans souris.
       await pg.evaluate(() => document.getElementById('temps').scrollIntoView({ block: 'start' }));
+      await pg.waitForTimeout(500);
+      dit(!scripts.some((s) => /^TempsGagne-/.test(s)), `${nom} : replié, le calculateur n'est toujours pas téléchargé`, scripts.filter((s) => /TempsGagne/.test(s)).join(','));
+      await pg.focus('#temps > summary');
+      await pg.keyboard.press('Enter');
       await pg.waitForSelector('[data-temps-gagne] [data-total-minutes]', { timeout: 10000 });
       await pg.waitForTimeout(300);
-      dit(scripts.some((s) => /^TempsGagne-/.test(s)), `${nom} : il arrive à l'approche de sa section (un morceau à part)`, scripts.join(','));
+      dit(scripts.some((s) => /^TempsGagne-/.test(s)), `${nom} : il arrive à l'ouverture de son repli, au clavier (un morceau à part)`, scripts.join(','));
       const lu = async () => pg.evaluate(() => { const t = document.querySelector('[data-total-minutes]'); return { sem: Number(t.getAttribute('data-total-minutes')), mois: Number(t.getAttribute('data-mois-minutes')), texte: t.innerText, gestes: [...document.querySelectorAll('[data-geste]')].map((g) => [g.getAttribute('data-geste'), Number(g.getAttribute('data-secondes'))]) }; });
       const a = await lu();
       const att = R.tempsGagne(R.valeursDepart());
