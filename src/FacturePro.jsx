@@ -1364,14 +1364,14 @@ export function FacturesAEnvoyer({ deps }) {
     const photo = (m && /^https:\/\//.test(String(m.photo || '')) ? m.photo : '') || (ts.find((x) => x.photo) || {}).photo || (cs[0] && cs[0].photo) || '';
     const puce = PUCE_ETAT[it.etat === 'a-envoyer' && it.emise ? 'emise' : it.etat] || 'autre';
     const sous = [it.compte || (cs[0] && cs[0].compte) || '', it.venteLe ? jourParis(it.venteLe) : ''].filter(Boolean).join(' · ');
-    return <div role="listitem" key={it.tx} className="vrm-fa-ligne" data-fp-a-envoyer-tx={it.tx} data-fp-a-envoyer-etat={it.etat} data-fa-puce={puce} data-fp-preuve={it.code || (it.etat === 'a-envoyer' ? 'ok' : '')}>
+    return <div role="listitem" key={it.tx} className="vrm-fa-ligne" data-fa-ligne={it.tx} data-fp-a-envoyer-tx={it.tx} data-fp-a-envoyer-etat={it.etat} data-fa-puce={puce} data-fp-preuve={it.code || (it.etat === 'a-envoyer' ? 'ok' : '')}>
       <Rangee vignette={<Vignette src={photo} alt="" taille={48}/>} titre={it.designation || tr('fa.venteN', { tx: it.tx })} lignes={2}
         valeur={centimes != null ? euros(centimes) : null} valeurForte
         plaque={num ? <Plaque numero={num}/> : null}
         sousTitre={sous}
         fin={it.etat === 'a-annuler' ? <BoutonBase variante="secondaire" taille="petit" data-fp-proposer-avoir={it.tx} onClick={() => faireAvoir(it)}>{tr('fa.ligne.avoir')}</BoutonBase> : 'chevron'}
         onClick={it.etat === 'a-annuler' ? null : () => ouvrirLigne(it)}
-        attrs={{ 'data-fa-ligne': it.tx, 'data-fa-ligne-geste': it.etat === 'a-annuler' ? 'avoir' : 'ouvrir' }}/>
+        attrs={{ 'data-fa-ligne-geste': it.etat === 'a-annuler' ? 'avoir' : 'ouvrir' }}/>
     </div>;
   };
   const pretesL = liste.filter((x) => x.etat === 'a-envoyer');
