@@ -33,6 +33,9 @@ export const NOUVEAUTES = Object.freeze([
   // (5 déc., audit-site-3) Ventes attendait 1,7 s de trop à l'ouverture sur un nouvel appareil (préparation `vrm_colis_retirer`
   // annoncée sans être publiée ⇒ plafond d'attente) ; banc attente-levee.
   { id: 'ventes-ouverture-rapide', date: '2026-12-05', titre: 'Ventes s’ouvre plus vite', phrase: 'Dès que tes ventes sont lues, sans attente en plus.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (5 déc., emails-retours) Le sujet d'abord : un e-mail de vente qui annonce l'argent « pour plus tard » reste une vente,
+  // jamais un versement ; « Ajoute-le à tes favoris » ne sonne plus « Nouveau favori » (api/_lib/versement-email.js).
+  { id: 'emails-sujet-dabord', date: '2026-12-05', titre: 'Ventes et versements lus sans se tromper', phrase: 'Un argent annoncé pour plus tard n’est plus compté reçu.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (5 déc., lot reprise-ecrans-natif) Ventes et Annonces redessinés retiennent de nouveau, pour le compte : tri et recherche
   // d'Annonces (tableau et téléphone), filtre Statut de Ventes · Toutes (un choix au téléphone), site choisi. Banc reprise-ecrans.
   { id: 'reprise-ecrans-natif', date: '2026-12-05', titre: 'Tes tris et filtres te suivent partout', phrase: 'Annonces et Ventes se rouvrent comme tu les as laissées.', tab: 'ventes', pour: 'tous', mode: 'tous' },
