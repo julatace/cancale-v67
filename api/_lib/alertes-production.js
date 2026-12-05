@@ -21,7 +21,9 @@
 //     (e-mails, jetons, n° de suivi, prix, pseudos `@x`, suites de chiffres) ;
 //   · UNE notification PAR INCIDENT (5 déc., incident des 503 : 24 rappels en
 //     23 h pour la même panne, Julien ne comprenait plus) : une clé déjà dite ne
-//     sonne plus tant que l'incident dure ; le panneau garde le compteur. Un
+//     sonne plus tant que l'incident dure ; le panneau garde le compteur. Seul un
+//     émetteur qui ne signale QUE des faits nouveaux (`chaqueFait`, les plantages :
+//     « 3 personnes » puis « ne s'ouvre plus ») garde une notification par heure. Un
 //     incident est fini après `FIN_INCIDENT_MS` sans aucune occurrence : la
 //     suivante ouvre un NOUVEL incident, dit une fois. Ce qui arrive pendant un
 //     type coupé attend (`vidangerProduction`) et part UNE fois au rallumage ;
@@ -87,7 +89,7 @@ function normaliserSignal(s) {
   if (!TYPES.includes(x.type)) return null;
   const cle = String(x.cle || x.type).replace(/[^\w:.-]/g, '').slice(0, 60);
   if (!cle) return null;
-  return { type: x.type, cle, titre: propre(x.titre, 60) || NOMS_TYPES[x.type], corps: propre(x.corps, 200), nature: x.nature === 'muette' ? 'muette' : 'panne', tag: /^vrm-[\w-]{1,50}$/.test(String(x.tag || '')) ? x.tag : '', compteur: x.compteur !== false, n: Math.max(1, Math.min(10000, Math.round(Number(x.n) || 1))) };
+  return { type: x.type, cle, titre: propre(x.titre, 60) || NOMS_TYPES[x.type], corps: propre(x.corps, 200), nature: x.nature === 'muette' ? 'muette' : 'panne', tag: /^vrm-[\w-]{1,50}$/.test(String(x.tag || '')) ? x.tag : '', compteur: x.compteur !== false, chaqueFait: x.chaqueFait === true, n: Math.max(1, Math.min(10000, Math.round(Number(x.n) || 1))) };
 }
 
 const heure = (t) => { try { return new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
@@ -103,8 +105,11 @@ export function notifPour(a, maintenant) {
 function direSiDue(a, d, maintenant) {
   if (!a || (Number(a.n) || 0) <= (Number(a.notifieN) || 0)) return null;
   if (!typeActif(d.reglages, a.type)) { a.coupe = true; return null; }
-  // Déjà dite pour CET incident : silence (le panneau montre le compteur).
-  if (a.notifieA) return null;
+  // Déjà dite pour CET incident : silence (le panneau montre le compteur). Sauf un émetteur qui ne signale
+  // QUE des faits nouveaux (`chaqueFait` : les plantages, qui trient eux-mêmes ce qui est neuf à dire) :
+  // pour lui, une notification par heure au plus, comme avant.
+  if (a.notifieA && !a.chaqueFait) return null;
+  if (a.notifieA && maintenant - (ms(a.notifieA) || 0) < GROUPE_MS) return null;
   const notif = notifPour(a, maintenant);
   a.notifieA = new Date(maintenant).toISOString();
   a.notifieN = a.n;
@@ -130,6 +135,7 @@ export function apresSignal(precedent, signal, maintenant = Date.now()) {
   a.dernier = iso; a.titre = s.titre; a.corps = s.corps; a.nature = s.nature;
   if (s.tag) a.tag = s.tag; else delete a.tag;
   if (!s.compteur) a.compteur = false; else delete a.compteur;
+  if (s.chaqueFait) a.chaqueFait = true; else delete a.chaqueFait;
   d.alertes[s.cle] = a;
   const notif = direSiDue(a, d, maintenant);
   purger(d, maintenant);

@@ -25,7 +25,9 @@ const PG = require(path.join(__dirname, 'bancs', '_minipgrest.cjs'));
 
 if (process.argv.includes('--prouve')) {
   const MUTS = [
-    ['une alerte déjà dite sonne encore (rappel à l’heure, avant le 5 déc.)', 'api/_lib/alertes-production.js', '  if (a.notifieA) return null;', '  if (a.notifieA && maintenant - (ms(a.notifieA) || 0) < GROUPE_MS) return null;'],
+    ['une alerte déjà dite sonne encore (rappel à l’heure, avant le 5 déc.)', 'api/_lib/alertes-production.js', '  if (a.notifieA && !a.chaqueFait) return null;\n', ''],
+    ['les faits nouveaux (plantages) tus comme une panne qui dure', 'api/_lib/alertes-production.js', '  if (a.notifieA && !a.chaqueFait) return null;', '  if (a.notifieA) return null;'],
+    ['les plantages ne se déclarent plus « faits nouveaux »', 'api/_lib/alertes-plantages.js', 'compteur: false, chaqueFait: true } });', 'compteur: false } });'],
     ['un incident ne finit jamais (jamais redit)', 'api/_lib/alertes-production.js', '  if (a.dernier && maintenant - (ms(a.dernier) || 0) > FIN_INCIDENT_MS) {', '  if (false) {'],
     ['le filtre des données personnelles retiré', 'api/_lib/alertes-production.js', "  return nettoyer(String(texte || ''))\n    .replace(/@[\\w.-]{2,}/g, '{pseudo}')", "  return (String(texte || ''))"],
     ['l’interrupteur ignoré', 'api/_lib/alertes-production.js', '  if (!typeActif(d.reglages, a.type)) { a.coupe = true; return null; }\n', ''],
@@ -127,6 +129,15 @@ function fausseBase() {
       let e2 = e, envois2 = 0; const reprise = T0 + 23 * H + AP.FIN_INCIDENT_MS + 60e3;
       for (let i = 0; i < 5; i++) { const r = AP.apresGroupe(e2, { suites: [{ cle: 'emails:503', echec: true, seuil: AP.SERIE_503, fenetreMs: AP.FENETRE_503_MS, signal: AP.SIGNAUX.emails503 }] }, reprise + i * 60e3); e2 = r.data; envois2 += r.dues.length; }
       dit(envois2 === 1 && e2.alertes['emails:503'].dites === 2, 'P7 après 6 h de silence, la panne qui revient est un nouvel incident : dit UNE fois', { envois2, dites: e2.alertes['emails:503'].dites }); }
+    // (5 déc.) Un émetteur qui ne signale QUE des faits nouveaux (`chaqueFait` : les plantages) garde le regroupement
+    // à l'heure : « 3 personnes », puis « ne s'ouvre plus » 40 min après ⇒ dit à la vidange d'après l'heure.
+    { const pl = (titre) => ({ type: 'plantage', cle: 'plantage', titre, corps: 'Un écran.', compteur: false, chaqueFait: true });
+      let e = AP.apresSignal(AP.etatVide(), pl('Un plantage touche 3 personnes'), T0).data;
+      const r2 = AP.apresSignal(e, pl('L’app ne s’ouvre plus chez 1 personne'), T0 + 40 * 60e3); e = r2.data;
+      const v = AP.apresVidange(e, T0 + 61 * 60e3);
+      dit(r2.dues.length === 0 && v.dues.length === 1 && /ne s’ouvre plus/.test(v.dues[0].title), 'P8 plantages (faits nouveaux) : le second fait attend l’heure puis est dit', { r2: r2.dues.length, v: v.dues.map((x) => x.title) }); }
+    { const src = fs.readFileSync(path.join(R, 'api/_lib/alertes-plantages.js'), 'utf8');
+      dit(/chaqueFait: true/.test(src.replace(/\/\/.*$/gm, '')), 'P8 les plantages se déclarent « faits nouveaux » (sinon le 2e plantage serait tu jusqu’au lendemain)'); }
     dit(derniere && derniere.cat === 'signalement' && derniere.url === '/?tab=settings', 'P1 la notification va dans la cloche (signalement) et ouvre Paramètres');
     // Interrupteur.
     const coupe = AP.apresReglage(AP.etatVide(), 'colis', false);
