@@ -242,7 +242,7 @@ async function filmer(pg) {
       const img = PNG.sync.read(buf);
       images.push({ t: Math.round((f.metadata.timestamp || 0) * 1000), haut: moyenne(img, .3, .015, .7, .05), centre: moyenne(img, .3, .45, .7, .55), marge: moyenne(img, .005, .15, .03, .85) });
       garder.push({ t: Math.round((f.metadata.timestamp || 0) * 1000), buf });
-      if (garder.length > 120) garder = garder.slice(-120);
+      if (garder.length > (Number(process.env.BANC_FILM_MAX) || 120)) garder = garder.slice(-(Number(process.env.BANC_FILM_MAX) || 120));
     } catch (_) {}
   });
   await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1, maxWidth: 390, maxHeight: 844 });
@@ -500,8 +500,37 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
     dit(film.images.length > 5, `10 le film a des images (${film.images.length})`);
     dit(noires.length === 0, `10 aucune image plus sombre que #22262B de la réouverture à l'écran prêt (${vues.length} images regardées)`, noires.slice(0, 3).map((x) => JSON.stringify(x)).join(' ¦ '));
     if (noires.length) { const g = film.garder().find((x) => x.t === noires[0].t + tRouvre); if (g) try { fs.writeFileSync(path.join(SHOTS, '10-premiere-noire.png'), g.buf); } catch (_) {} }
-    for (const [i, g] of film.garder().filter((_, k, a) => k % Math.max(1, Math.floor(a.length / 8)) === 0).slice(0, 8).entries()) try { fs.writeFileSync(path.join(SHOTS, `10-rafale-${String(i).padStart(2, '0')}.png`), g.buf); } catch (_) {}
+    { const apres = film.garder().filter((g) => g.t >= tRouvre); const pas = Math.max(1, Math.floor(apres.length / 8)); for (const [i, g] of apres.filter((_, k) => k % pas === 0).slice(0, 8).entries()) try { fs.writeFileSync(path.join(SHOTS, `10-rafale-${String(i).padStart(2, '0')}-${g.t - tRouvre}ms.png`), g.buf); } catch (_) {} }
     juger(10, vu, await etatPage(pg));
+    await ctx.close();
+  });
+
+  // ── 11. (5 déc.) LA VITESSE, mesurée (rien n'est jugé : des chiffres) — iPhone 390, CPU ×4, 4G lente (150 ms, 1,6 Mb/s) :
+  //    à froid (aucune réserve) puis cache chaud (la même version rouverte). Premier rendu (FCP), écran Ventes prêt, octets JS
+  //    reçus avant qu'il soit prêt. `BANC_ECRAN` (défaut ventes).
+  if (veut(11)) await essaie('11 vitesse', async () => {
+    site.dist = DIST_A;
+    const ecran = process.env.BANC_ECRAN || 'ventes';
+    const url = `http://localhost:${PORT}/?tab=${ecran}`;
+    const ctx = await contexte({ sombre: true });
+    const { pg } = await nouvellePage(ctx, { cpu: 4 });
+    const cdp = await ctx.newCDPSession(pg);
+    await cdp.send('Network.enable');
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8 });
+    const mesurer = async (quoi) => {
+      const t0 = Date.now();
+      await pg.goto(url, { waitUntil: 'commit' }).catch(() => {});
+      let pret = null;
+      for (let i = 0; i < 300 && pret == null; i++) { await attendre(200); pret = await pg.evaluate((e) => { const a = document.querySelector(`[data-attente-ecran="${e}"][data-attente="pret"], [data-attente-ecran="${e}"][data-attente="plafond"]`); const d = document.getElementById('vrm-demarrage'); return a && (!d || d.hasAttribute('data-sortie')) ? Math.round(performance.now()) : null; }, ecran).catch(() => null); }
+      const m = await pg.evaluate((tp) => { const p = performance.getEntriesByType('paint').find((x) => x.name === 'first-contentful-paint'); const js = performance.getEntriesByType('resource').filter((r) => /\.js(\?|$)/.test(r.name) && (tp == null || r.responseEnd <= tp)).reduce((t, r) => t + (r.transferSize || 0), 0); const nav = performance.getEntriesByType('navigation')[0]; return { fcp: p ? Math.round(p.startTime) : null, jsKo: Math.round(js / 1024), navKo: nav ? Math.round((nav.transferSize || 0) / 1024) : null }; }, pret).catch(() => ({}));
+      console.log(`   11 ${quoi} : premier rendu ${m.fcp} ms · ${ecran} prêt ${pret} ms · JS reçu avant ${m.jsKo} Ko · page ${m.navKo} Ko`);
+      dit(pret != null, `11 ${quoi} : ${ecran} prêt en ${pret} ms (premier rendu ${m.fcp} ms, JS ${m.jsKo} Ko)`);
+    };
+    await mesurer('à froid');
+    await coquilleRangee(pg);
+    await attendre(16000);   // la réserve du service worker se remplit (morceaux de l'écran)
+    await mesurer('cache chaud');
+    await mesurer('cache chaud (2e)');
     await ctx.close();
   });
 
