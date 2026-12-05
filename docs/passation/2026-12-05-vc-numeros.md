@@ -31,3 +31,20 @@ Enquête (traces temporaires, jamais commitées) :
   `audit-conflits-numeros`, `audit-garde-numeros-rapide`, `audit-numeros-clenum`). `audit-coherence` rouge à l'identique
   sur main (historique git absent de cette copie).
 - `budget-vitesse` (Ma journée, Stock) : 28 contrôles dans le budget, aucune lecture en double de plus.
+
+## Double appel (demande de la coordination avant fusion)
+
+La numérotation est maintenant montée par la coque ET par Aujourd'hui / les écrans Vestiaire. Banc
+`scripts/bancs/vc-numeros-double.cjs` : 50 annonces Vestiaire sans référence + 2 déjà numérotées (20, 21), l'app ouverte
+sur Aujourd'hui puis Annonces → Vestiaire (tous les montages), 10 rafales de 3 signaux « Vestiaire relu » dans le même
+tour de boucle, ×3. Exige : un N° par annonce, 20 et 21 inchangés, 50 N° neufs tous différents et jamais déjà servis,
+le pool a pris exactement 50 N°, le nuage = l'appareil. **Vert à 390 et 1512, 9/9 à 3 bancs à la fois.**
+
+Pourquoi c'est tenu dans un onglet : la section critique de `numeroterVestiaire` (lire la carte et le pool → attribuer →
+écrire) est entièrement SYNCHRONE après les lectures ; deux appels ne partent jamais du même état pour diverger. Deux
+gardes en plus : l'appel en vol est partagé, et une écriture de numéros en cours fait repasser après. (Mesuré : retirer
+les deux gardes ne fait pas rougir le banc — la synchronie suffit.)
+
+Le banc sait échouer : mutation « même N° pour toutes » (`prochainLibre` sans mémoire) ⇒ 4 rouges (D3, D4b) ; mutation
+« pool oublié » ⇒ 4 rouges (D4, D4b). Les montages par écran sont donc gardés (inoffensifs) ; deux onglets ou deux
+appareils restent tenus par la base (comparer-échanger sur `rev`, fusion des numéros au chargement), hors de ce banc.
