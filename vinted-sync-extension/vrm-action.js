@@ -216,6 +216,7 @@
   .segs i[data-s="fait"] { background: var(--n-encre, #F1F4F2); }
   .segs i[data-s="cours"] { background: linear-gradient(90deg, var(--n-encre, #F1F4F2) 0 40%, var(--n-carte-2, #383E45) 40%); background-size: 250% 100%; animation: vu-seg 1.4s linear infinite; }
   @keyframes vu-seg { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  .droite .vu-segs { width: 100%; justify-self: stretch; }
   .segs ~ .vu-barre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; }
   .droite, .fav-prog { position: relative; }
   .file { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
@@ -351,7 +352,7 @@
   const vinted = (u) => u && /^https:\/\/[\w.-]*vinted\.net\//.test(String(u));
   const photoHtml = (it, n) => `${vinted(it.photo) ? `<img src="${esc(it.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="ph" aria-hidden="true"></span>'}${n ? `<div class="etq">${n}</div>` : ''}`;
   // 5.551 : la progression en segments (un par article, ≤ 30), le fait plein, celui en cours animé — rendu seulement.
-  const segsHtml = (a) => { const t = Number(a.total) || 0, f = Math.min(t, Number(a.fait) || 0); if (t < 2 || t > 30) return ''; return `<div class="segs" aria-hidden="true" data-segs="${f}/${t}">${Array.from({ length: t }, (_, i) => `<i${i < f ? ' data-s="fait"' : i === f ? ' data-s="cours"' : ''}></i>`).join('')}</div>`; };
+  const segsHtml = (a) => (U.segs ? U.segs(a.fait, a.total) : '');   // 5.551 : la progression en segments (vrm-ui.js)
   const suiteHtml = (a) => {
     const prochain = Number(a.prochain) > Date.now() ? Number(a.prochain) : 0;
     return a.enCours ? esc(T('a_en_cours')) : prochain ? `<b data-action-dans="${prochain}">${esc(T('a_ensuite', { dans: U.duree(prochain - Date.now()) }))}</b>${QUOI[a.quoi] ? ' · ' + esc(T(QUOI[a.quoi])) : ''}` : esc(T('a_en_cours'));
@@ -424,7 +425,7 @@
     if (c) { const t = compte(a); if (c.textContent !== t) c.textContent = t; c.setAttribute('data-action-fait', String(Number(a.fait) || 0)); c.setAttribute('data-action-total', String(Number(a.total) || 0)); }
     const br = racine.querySelector('.droite .vu-barre');
     if (br) { const pc = a.total > 0 ? Math.max(0, Math.min(100, 100 * (Number(a.fait) || 0) / Number(a.total))) : 0; br.setAttribute('aria-valuenow', String(Math.round(pc))); const i = br.querySelector('i'); if (i) i.style.width = pc + '%'; }
-    { const sg = racine.querySelector('.droite .segs'), h = segsHtml(a); if (sg && h && sg.outerHTML !== h) { const d = new DOMParser().parseFromString('<body>' + h + '</body>', 'text/html'); sg.replaceWith(d.body.firstElementChild); } }
+    { const sg = racine.querySelector('.droite .vu-segs'), h = segsHtml(a); if (sg && h && sg.outerHTML !== h) { const d = new DOMParser().parseFromString('<body>' + h + '</body>', 'text/html'); sg.replaceWith(d.body.firstElementChild); } }
     const ph = racine.querySelector('[data-action-item]');
     const cleItem = String(it.id || '') + '|' + (numDe(it) ? 'n' : '');
     if (ph && ph.getAttribute('data-cle') !== cleItem) { const d = new DOMParser().parseFromString('<body>' + photoHtml(it, numDe(it)) + '</body>', 'text/html'); ph.replaceChildren(...Array.from(d.body.childNodes)); ph.setAttribute('data-action-item', String(it.id || '')); ph.setAttribute('data-cle', cleItem); }
