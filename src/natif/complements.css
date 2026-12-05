@@ -259,8 +259,6 @@
     .n-carte-action { margin-inline-start: auto; }
   }
   /* (20 nov.) Le sélecteur de plateforme commun (src/natif/SelecteurSite.jsx) : un segmenté, sans marge à lui. */
-  .n-selecteur-site { min-width: 0; }
-  .n-selecteur-site > .n-segmente { margin: 0; }
 }
 
 /* (23 nov., Julien : « un design simple, minimaliste et premium » sur iPhone) LE TÉLÉPHONE, STYLE RÉGLAGES D'IOS.

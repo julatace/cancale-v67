@@ -20,9 +20,6 @@
   .n-arg-affiche .n-affiche { padding: 16px 16px 8px; }
   /* Les six mois : six colonnes (la règle des barres en pose sept). */
   .n-arg .n-barres[data-arg-mois="6"] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .n-arg-tuiles .n-tuiles-tete { margin-bottom: 8px; }
-  .n-arg-tuiles .n-tuiles-action { flex: 1 1 100%; }
-  .n-arg-tuiles .n-tuiles-action .n-bouton-bloc { display: flex; }
   /* Un tableau compact dans une carte : chiffres alignés à droite, en colonnes tabulaires. */
   .n-arg .n-rangee-valeur { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
@@ -164,7 +161,6 @@
   @media (min-width: 1024px) {
     /* À l'ordinateur : une grille de cartes (le chiffre et les tuiles à gauche, les versements à droite). */
     .n-arg-mois { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
-    .n-arg-tuiles .n-tuiles-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 }
 
