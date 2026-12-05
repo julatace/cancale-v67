@@ -33,6 +33,9 @@ export const NOUVEAUTES = Object.freeze([
   // (5 déc., lot reprise-ecrans-natif) Ventes et Annonces redessinés retiennent de nouveau, pour le compte : tri et recherche
   // d'Annonces (tableau et téléphone), filtre Statut de Ventes · Toutes (un choix au téléphone), site choisi. Banc reprise-ecrans.
   { id: 'reprise-ecrans-natif', date: '2026-12-05', titre: 'Tes tris et filtres te suivent partout', phrase: 'Annonces et Ventes se rouvrent comme tu les as laissées.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (4 déc., F3 bordereau-ebay, ext. 5.538) Le bordereau eBay DÉJÀ PAYÉ par l'acheteur, récupéré par l'extension sur SON toucher
+  // (« Récupérer le bordereau »), part avec les bordereaux Vinted. VRM n'en achète jamais (§2.8).
+  { id: 'bordereau-ebay-extension', date: '2026-12-04', titre: 'Bordereau eBay récupéré sans ouvrir eBay', phrase: 'Il s’imprime avec tes bordereaux Vinted, déjà payé par l’acheteur.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (4 déc., lot parite-extension, ext. 5.537) docs/passation/2026-12-04-parite-extension.md : la veille « ordinateur allumé »
   // relit aussi Leboncoin et Vestiaire ; note de l'acheteur Leboncoin lue comme sur Vinted.
   { id: 'parite-extension', date: '2026-12-04', titre: 'Leboncoin et Vestiaire veillés aussi', phrase: 'Ordinateur allumé : leurs nouveaux messages arrivent en notification.', tab: 'messages', pour: 'tous', mode: 'tous' },
