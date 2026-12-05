@@ -192,6 +192,7 @@ import ecran_parcours_recherche from './de/parcoursRecherche.js';   // (29 nov.,
 import ecran_baisse_prop from './de/baisseProp.js';   // (1er déc., lot baisse-notif)
 import ecran_avis_recus from './de/avisRecus.js';   // (1er déc., lot avis-recus)
 import ecran_parite_app from './de/parite.js';   // (4 déc.) Leboncoin et Vestiaire comme Vinted
+import ecran_espace_demo from './de/espaceDemo.js';   // (5 déc.) l'espace démo du propriétaire
 export default {
   ...ecran_achats_vitrine,
   ...ecran_achats_outils_aox,
@@ -2613,4 +2614,5 @@ export default {
   ...ecran_etat_lecture,
   ...ecran_numeros_debutant,
   ...ecran_parite_app,
+  ...ecran_espace_demo,
 };

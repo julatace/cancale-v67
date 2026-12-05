@@ -119,7 +119,7 @@ export function AccEchec({ geste, erreur, onReessayer = null, onFermer = null, l
 //   après   : « ✓ 8 bordereaux dans le PDF », « Ensuite : … » en bouton (7 s) ;
 //   échec   : « Pas fait : raison », « Réessayer » ou le geste qui répare (12 s).
 // Les data-acc-* restent posés (sur l'île et ses boutons) : les bancs jugent la donnée, jamais le libellé.
-function entreeIle(g) {
+export function entreeIle(g) {
   if (g.phase === 'pendant') {
     const n = Math.max(0, Number(g.fait) || 0), m = Math.max(0, Number(g.total) || 0);
     const titre = g.texte || t2(`acc.${g.geste}.pendant`, { n, m }) || tr('acc.pendant');
