@@ -87,14 +87,18 @@ const STATUTS = ['enligne', 'masquee', 'pause', 'aconfirmer', 'bloque', 'brouill
       dit(!faux.length, `${T} : chaque statut coché seul ⇒ autant de rangées que son nombre`, faux);
       await fermer();
       // F — Site
-      const barre = await pg.evaluate(() => { const o = [...document.querySelectorAll('[data-tt-outils] [data-tt-ouvre]')].map((b) => b.getAttribute('data-tt-ouvre')); return o; });
-      const iS = barre.indexOf('statut'), iF = barre.indexOf('filtre:site');
-      dit(iF >= 0 && iF === iS + 1, `${T} : le filtre « Site » est dans la barre, juste après Statut`, barre);
-      await menu('filtre:site');
-      const parSite = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-tt-filtre-choix^="site:"]')].map((e) => [e.getAttribute('data-tt-filtre-choix').slice(5), Number(((e.textContent.match(/\d+/g) || []).pop()))])));
+      // (5 déc., Julien : « en haut de la page à chaque fois […] le logo de chaque plate-forme ») Le site se choisit dans la RANGÉE
+      // Plateformes · Comptes du haut (src/natif/FiltrePlateformes.jsx), plus dans le menu du tableau : chaque puce dit le nombre de
+      // RANGÉES de son site (tous statuts, la règle du 22 nov.), et toucher Leboncoin ne garde que lui.
+      const rangee = await pg.evaluate(() => { const r = [...document.querySelectorAll('[data-fsc="annonces"]')].find((x) => x.getClientRects().length);
+        return r ? { avantTableau: !!document.querySelector('[data-tt-outils]') && r.getBoundingClientRect().bottom <= document.querySelector('[data-tt-outils]').getBoundingClientRect().top + 1,
+          menuSite: !!document.querySelector('[data-tt-outils] [data-tt-ouvre="filtre:site"]') } : null; });
+      dit(!!rangee && rangee.avantTableau && !rangee.menuSite, `${T} : le filtre « Site » est la rangée du haut (plus une entrée du menu du tableau)`, rangee);
+      const parSite = await pg.evaluate(() => { const r = [...document.querySelectorAll('[data-fsc="annonces"]')].find((x) => x.getClientRects().length); if (!r) return {};
+        return Object.fromEntries([...r.querySelectorAll('button[data-fsc-site], [data-fsc-choix="toutes"]')].map((e) => [e.getAttribute('data-fsc-site') || 'tous', Number(e.getAttribute('data-fsc-n'))])); });
       await pg.screenshot({ path: path.join(SHOTS, `site-menu-${w}-${theme}.png`) });
       dit(Object.keys(attendu.parSite).every((s) => parSite[s] === attendu.parSite[s]), `${T} : chaque site dit son nombre de rangées`, { parSite, attendu: attendu.parSite });
-      await pg.click('[data-tt-filtre-choix="site:leboncoin"]'); await pg.waitForTimeout(150);
+      await pg.locator('[data-fsc="annonces"] button[data-fsc-site="leboncoin"]').filter({ visible: true }).first().click({ timeout: 8000 }); await pg.waitForTimeout(300);
       await menu('statut'); await pg.evaluate(() => { const b = document.querySelector('[data-tt-statuts-tous]'); if (b) b.click(); }); await pg.waitForTimeout(80);
       const NL = await nombres();
       await pg.evaluate(() => { for (const e of document.querySelectorAll('[data-tt-statut]')) { const i = e.querySelector('input'); const veut = e.getAttribute('data-tt-statut') === 'vendue'; if (i.checked !== veut) i.click(); } }); await pg.waitForTimeout(100);

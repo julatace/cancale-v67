@@ -231,6 +231,7 @@ function projette(row, select) {
     const alias = m[1] || src.split(/->>|->/).pop();
     if (src === 'id' || src === 'updated_at' || src === 'owner') { out[alias] = src === 'updated_at' ? (row.updated_at || null) : row[src]; continue; }
     if (src === 'data') { out[alias] = row.data; continue; }
+    if (src === PDF_COLONNE) { out[m[1] || 'pdf'] = row.data && row.data.pdfB64 ? 'true' : null; continue; }
     // (8 nov.) La colonne `meta` ENTIÈRE, calculée comme `public.vrm_meta` (004) :
     // les champs scalaires de premier niveau dont le texte JSON fait ≤ 600 octets.
     if (src === 'meta') { out[alias] = metaDe(row); continue; }
@@ -285,15 +286,23 @@ function filtreData(cle, expr) {
 }
 
 // Répond à une requête GET `app_data` : rend { status, body, headers }.
+// (5 déc.) Une page VIDE porte `content-range: */0`, comme PostgREST : « 0--1/0 » faisait échouer Chrome
+// (net::ERR_CONTENT_DECODING_FAILED, réponse compressée) — chaque liste vide devenait « pas su » dans ouverture.cjs.
+// (5 déc.) `meta->>_pdf` dans un `select=` rend ce que rend la colonne SQL `meta` (004) : le TEXTE « true » quand la ligne
+// porte un PDF, sinon rien — jamais le PDF. Le traducteur commun (_meta.cjs) le rendait en `data->>pdfB64` (juste comme
+// FILTRE `=eq.true`, faux comme colonne) : chaque lecture « a-t-il un PDF ? » recevait les PDF entiers (1,5 Mo mesurés).
+const PDF_COLONNE = '__meta_pdf__';
 function repondre(url, rangeHeader, { rows, main, accounts }) {
-  const u = metaVersData(url);
+  let brut = String(url), avantPdf;
+  do { avantPdf = brut; brut = brut.replace(/(select=[^&]*?)meta(?:->>|-%3E%3E)_pdf(?![=\w])/, (m, avant) => avant + PDF_COLONNE); } while (brut !== avantPdf);
+  const u = metaVersData(brut);
   const q = u.split('?')[1] || '';
   const params = q.split('&').map((kv) => { const i = kv.indexOf('='); return [decodeURIComponent(kv.slice(0, i)), decodeURIComponent(kv.slice(i + 1))]; });
   if (/\/rest\/v1\/vinted_accounts/.test(u)) return { status: 200, body: accounts };
   if (params.some(([k, v]) => k === 'select' && v === 'owner')) return { status: 400, body: { message: 'column app_data.owner does not exist' } };
   if (!/\/rest\/v1\/app_data/.test(u)) return { status: 200, body: [] };
   let L = [...main, ...rows];
-  let select = null, limit = null;
+  let select = null, limit = null, offset = null;
   for (const [k, v] of params) {
     if (k === 'select') select = v;
     else if (k === 'id') { const f = filtreId(v); L = L.filter((r) => f(r.id)); }
@@ -301,15 +310,17 @@ function repondre(url, rangeHeader, { rows, main, accounts }) {
     else if (k === 'and') { const corps = v.replace(/^\(|\)$/g, ''); for (const p of corps.split(/,(?=id\.)/)) { const m = /^id\.(.*)$/.exec(p); if (m) { const f = filtreId(m[1]); L = L.filter((r) => f(r.id)); } } }
     else if (/^data(->|->>)/.test(k)) { const f = filtreData(k, v); L = L.filter(f); }
     else if (k === 'limit') limit = Number(v);
+    else if (k === 'offset') offset = Number(v) || 0;   // (5 déc.) la page dans l'adresse (lireTout)
   }
   L.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const total = L.length;
   let from = 0, to = Math.min(total, 1000) - 1;
   const mr = /^(\d+)-(\d+)$/.exec(rangeHeader || '');
   if (mr) { from = Number(mr[1]); to = Math.min(Number(mr[2]), from + 999, total - 1); }
+  if (offset != null) { from = offset; to = Math.min(from + 999, total - 1); }
   let page = L.slice(from, to + 1);
   if (limit != null) page = page.slice(0, limit);
-  return { status: 200, body: page.map((r) => projette(r, select)), headers: { 'content-range': `${from}-${from + page.length - 1}/${total}`, 'access-control-expose-headers': 'Content-Range' } };   // (11 nov.) Supabase expose `Content-Range` au navigateur (CORS)
+  return { status: 200, body: page.map((r) => projette(r, select)), headers: { 'content-range': `${page.length ? from + '-' + (from + page.length - 1) : '*'}/${total}`, 'access-control-expose-headers': 'Content-Range' } };   // (11 nov.) Supabase expose `Content-Range` au navigateur (CORS)
 }
 
 module.exports = { fabriquer, repondre, projette };

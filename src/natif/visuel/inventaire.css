@@ -139,6 +139,29 @@
   .n-ad-puce-pilule .n-inv-avatar { margin-left: -6px; box-shadow: none; }
   .n-ad-puce-n { font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
   .n-ad-puce[aria-pressed="true"] .n-ad-puce-pilule { background: var(--n-plein); color: var(--n-sur-plein); box-shadow: none; }
+  /* (5 déc.) La barre Plateformes · Comptes (src/natif/FiltrePlateformes.jsx `BarreSitesComptes`) : deux puces-menus VISIBLES,
+     le nom gris, le choix en encre, un chevron ; un filtre posé = la pilule pleine (comme une puce allumée). */
+  .n-fsc { display: flex; align-items: center; gap: 8px; padding: 0 var(--n-marge); margin: 2px 0 6px; }
+  .n-fsc > .n-fsc-defile { flex: 1 1 auto; padding: 0; margin: 0; }
+  .n-fsc > .n-fsc-b { flex: none; }
+  .n-fsc-b .n-fsc-ic { flex: none; }
+  /* eBay : un logo-mot ; à la hauteur des autres, il lui faut sa largeur (sinon « ebay » de 4 px). */
+  .n-fsc .n-logo-site[data-site="ebay"] { width: 40px; height: 18px; -webkit-mask-size: 40px 40px; mask-size: 40px 40px; }   /* le logo-mot occupe le milieu d'un carré 24 × 24 : agrandi à la largeur */
+  /* Ventes au téléphone : la rangée est collée en haut, le segmenté se colle SOUS elle. */
+  [data-vn-fsc] .n-vn-colle { top: calc(var(--n-h-barre) + var(--n-haut-sur) + var(--n-fsc-h, 50px)); }
+  /* (5 déc.) La rangée tout en haut de l'écran, collée au défilement (sous la barre de titre). */
+  .n-fsc-colle { position: sticky; top: calc(var(--n-h-barre, 0px) + var(--n-haut-sur, 0px)); z-index: 26; background: var(--n-fond); padding: 2px 0 4px; }
+  .n-fsc-colle > .n-fsc { margin: 0; }
+  .n-fsc-b .n-fsc-l { color: var(--n-encre-2); }
+  .n-fsc-b .n-fsc-v { font-weight: 600; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-fsc-b .n-fsc-chevron { flex: none; opacity: .7; }
+  /* Une puce cochée de la rangée : à l'ENCRE (pilule claire la nuit, foncée le jour) — jamais le vert du « plein » de la nuit
+     (le vert est pour l'argent) ; la même sur chaque écran. */
+  .n-fsc .n-ad-puce[aria-pressed="true"] .n-ad-puce-pilule, .n-fsc .n-fsc-b.is-actif .n-ad-puce-pilule { background: var(--n-encre); color: var(--n-fond); box-shadow: none; }
+  .n-fsc .n-ad-puce[aria-pressed="true"] .n-ad-puce-n { color: inherit; opacity: .75; }
+  .n-fsc-b.is-actif .n-fsc-l { color: inherit; opacity: .8; }
+  @media (max-width: 599px) { .n-fsc-b:not(.is-actif) .n-fsc-l, .n-fsc-b:not(.is-actif) .n-fsc-v { display: none; } .n-fsc-b.is-actif .n-fsc-l { display: none; } }
+  .n-ad-puce:focus-visible .n-ad-puce-pilule { outline: 2px solid var(--n-accent, currentColor); outline-offset: 2px; }
   .n-ad-puce[aria-pressed="true"] .n-ad-puce-n { color: inherit; }
   .n-ad-puce:focus-visible { outline: none; } .n-ad-puce:focus-visible .n-ad-puce-pilule { outline: 2px solid var(--n-accent); outline-offset: 2px; }
   /* Le squelette d'une rangée : la même géométrie (photo 60 à la marge, deux lignes). */

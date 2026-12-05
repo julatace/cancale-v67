@@ -12,6 +12,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { useNombresListeVentes } from './nombresListeVentes.js';   // (5 déc.) « Toutes » et « Annulées » : leurs nombres
 
 const TRAITS = {
   pin: <><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="9.8" r="2.3"/></>,
@@ -38,10 +39,12 @@ export function IconeV({ nom, taille = 18, trait = 2, className = '' }) {
 // LE SEGMENT (verre fumé, l'actif en porcelaine) : À expédier · En route · Toutes. `valeur` : 'envoyer' · 'envoyes' · 'toutes'.
 // Les data-* d'avant (`data-colis-onglet-choix`) restent sur les deux premiers : les bancs et la coque les touchent.
 export function SegmentVentes({ valeur, nEnv, envAmbre = false, nRoute, onChoix }) {
+  const NL = useNombresListeVentes();
   const opts = [
     { v: 'envoyer', l: tr('vv.seg.expedier'), n: nEnv, ambre: envAmbre && nEnv > 0, data: { 'data-colis-onglet-choix': 'envoyer', 'data-colis-onglet-n': nEnv != null ? String(nEnv) : '' } },
     { v: 'envoyes', l: tr('vv.seg.route'), n: nRoute, data: { 'data-colis-onglet-choix': 'envoyes', 'data-colis-onglet-n': nRoute != null ? String(nRoute) : '' } },
-    { v: 'toutes', l: tr('vv.seg.toutes'), n: null, data: {} },
+    { v: 'toutes', l: tr('vv.seg.toutes'), n: NL.toutes, data: {} },
+    { v: 'annulees', l: tr('vv.seg.annulees'), n: NL.annulees, data: { 'data-colis-onglet-choix': 'annulees', 'data-colis-onglet-n': NL.annulees != null ? String(NL.annulees) : '' } },   // (5 déc.) « Annulées »
   ];
   return (
     <div className="vv-seg" role="group" aria-label={tr('vv.seg.label')} data-ventes-seg={valeur}>

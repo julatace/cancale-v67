@@ -25,7 +25,7 @@ async function main() {
       await essaie(`${T} Ventes › Toutes`, async () => {
         const { pg, ctx, errs } = await A.ouvrir(b, { largeur, sombre, tab: 'ventes', attente: 6000 });
         try {
-          const t = pg.locator('button, [role="radio"], [role="tab"]').filter({ hasText: /^Toutes/ }).filter({ visible: true }).first();
+          const t = pg.locator('[data-colis-onglet-choix="toutes"]').filter({ visible: true }).first()   /* (5 déc.) le SEGMENT « Toutes » (la rangée du haut a aussi sa puce « Toutes ») */;
           await t.waitFor({ timeout: 60000 }); if (tel) await t.tap(); else await t.click();
           await pg.waitForSelector('[data-toutes-vente]', { timeout: 20000 });
           await pg.waitForTimeout(800);
