@@ -59,7 +59,7 @@ const cleNum = v => { if (v == null || typeof v === 'object') return null; let s
 const PDF = 'JVBERi0xLjQK' + 'A'.repeat(3000);
 function generer(nOwners, taille) {
   const rnd = prng(42), rows = [], comptes = [];
-  const att = { annonces: 0, ventes: 0, achats: 0, transactions: 0, colis: 0, emails: 0, numeros: 0, numeros_fiches: 0, comptes: 0 };
+  const att = { annonces: 0, ventes: 0, achats: 0, transactions: 0, colis: 0, emails: 0, numeros: 0, numeros_fiches: 0, comptes: 0, conversations: 0, litiges: 0 };
   const parOwner = {}; // owner → { table: n }
   const ecarts = { forme: 0, meta_absente: 0, sans_identite: 0 };
   let seqItem = 9000000000, seqTx = 7000000000, seqUid = 10000000;
@@ -67,7 +67,7 @@ function generer(nOwners, taille) {
   for (let i = owners.length; i < nOwners; i++) owners.push(`${(0x50000000 + i).toString(16)}-0000-4000-8000-${String(i).padStart(12, '0')}`);
   const T = taille;
   for (const o of owners) {
-    const po = parOwner[o] = { annonces: 0, ventes: 0, achats: 0, transactions: 0, colis: 0, emails: 0, numeros: 0, numeros_fiches: 0, comptes: 0 };
+    const po = parOwner[o] = { annonces: 0, ventes: 0, achats: 0, transactions: 0, colis: 0, emails: 0, numeros: 0, numeros_fiches: 0, comptes: 0, conversations: 0, litiges: 0 };
     const add = (t, n = 1) => { att[t] += n; po[t] += n; };
     const itemIds = [];
     for (let c = 0; c < 2; c++) {
@@ -123,8 +123,19 @@ function generer(nOwners, taille) {
         if (faux) ecarts.forme++; else add('colis');
       }
       rows.push({ owner: o, id: `harvest_${uid}_label_latest`, data: { uid, url: 'x', capturedAt: cap, pdfB64: PDF } });
-      // Hors périmètre (conversations, profil) : jamais recopiés.
-      for (let k = 0; k < T.conv; k++) rows.push({ owner: o, id: `harvest_${uid}_conv_${seqTx + k}`, data: { type: 'conversation', uid, capturedAt: cap, payload: { conversation: { id: k, messages: [{ entity_type: 'message', entity: { body: 'Bonjour' } }] } } } });
+      // (053) Conversations : une ligne par conversation (identité = son n°, égal au suffixe de la ligne). Pièges : une
+      // conversation sans n° (sans identité) et une dont le n° ne correspond pas à la ligne (forme).
+      for (let k = 0; k < T.conv; k++) {
+        const cid = 600000000 + k + c * 1000 + owners.indexOf(o) * 10000;
+        rows.push({ owner: o, id: `harvest_${uid}_conv_${cid}`, data: { type: 'conversation', uid, capturedAt: cap, payload: { conversation: { id: cid, updated_at: cap,
+          opposite_user: { id: 900 + k, login: `acheteur_${k}` }, transaction: { item_id: itemIds[k % itemIds.length] },
+          messages: [{ entity_type: 'message', entity: { body: 'Bonjour' } }, { entity_type: 'message', entity: { body: `Dernier ${k}` } }] } } } });
+        add('conversations');
+      }
+      if (o === B && c === 0) {
+        rows.push({ owner: o, id: `harvest_${uid}_conv_1`, data: { type: 'conversation', uid, capturedAt: cap, payload: { conversation: { messages: [] } } } }); ecarts.forme++;
+        rows.push({ owner: o, id: `harvest_${uid}_conv_2`, data: { type: 'conversation', uid, capturedAt: cap, payload: { conversation: { id: 3, messages: [] } } } }); ecarts.forme++;
+      }
       rows.push({ owner: o, id: `harvest_${uid}_profile`, data: { type: 'profile', uid, capturedAt: cap, payload: { id: Number(uid), login: `shop_${uid}` } } });
     }
     // E-mails : bordereaux (PDF), suivis, ventes ; un journal (hors périmètre).
@@ -138,6 +149,12 @@ function generer(nOwners, taille) {
       rows.push({ owner: o, id: `email_sale_${tx}`, data: { type: 'vente', subject: 'Ça y est, vendu !', transaction: String(tx), receivedAt: '2026-11-10T08:00:00.000Z' } });
       add('emails');
     }
+    // (053) E-mails de litige (règle de src/litiges.js) : deux qui en ouvrent un, deux qui n'en ouvrent pas.
+    rows.push({ owner: o, id: `email_inconnu_l${owners.indexOf(o)}a`, data: { type: 'inconnu', subject: 'Action requise : problème avec la commande « Nike »', receivedAt: '2026-11-20T08:00:00.000Z' } });
+    rows.push({ owner: o, id: `email_retourdemande_l${owners.indexOf(o)}b`, data: { type: 'retour', subject: 'Retourne ta commande d’ici le 30 novembre', receivedAt: '2026-11-21T08:00:00.000Z' } });
+    rows.push({ owner: o, id: `email_inconnu_l${owners.indexOf(o)}c`, data: { type: 'inconnu', subject: 'Tu as un nouveau message', receivedAt: '2026-11-22T08:00:00.000Z' } });
+    rows.push({ owner: o, id: `email_sale_l${owners.indexOf(o)}d`, data: { type: 'vente', subject: 'Action requise : problème signalé', receivedAt: '2026-11-22T08:00:00.000Z' } });   // mauvaise famille : pas un litige
+    add('emails', 4); add('litiges', 2);
     rows.push({ owner: o, id: 'email_journal', data: { lignes: [] } });
     rows.push({ owner: o, id: 'lbc_listings', data: { annonces: [] } });
     // main : le pool (nombres, « 007 », « B125 », doublons d'écriture) et les fiches.
@@ -185,7 +202,7 @@ function batir() {
 }
 const comme = a => a === 'anon' ? `set local role anon;` : a === 'vide' ? `set local role authenticated;` : `set local role authenticated;set local "request.jwt.claim.sub"='${a}';`;
 const op = (a, sql) => { const r = run(`begin;${comme(a)}${sql};rollback;`); return r.ok ? (r.out.split('\n').pop() || '∅') : 'REFUS'; };
-const TABLES = ['annonces', 'ventes', 'achats', 'transactions', 'colis', 'emails', 'numeros', 'numeros_fiches', 'comptes'];
+const TABLES = ['annonces', 'ventes', 'achats', 'transactions', 'colis', 'emails', 'numeros', 'numeros_fiches', 'comptes', 'conversations'];
 const SANS_HORODATAGE = `- 'projete_le' - 'vu_le'`;
 const empreinteTables = () => TABLES.concat(['vrm_projection_sources', 'vrm_projection_ecarts']).map(t =>
   t + ':' + Q(`select count(*)||':'||coalesce(md5(string_agg(j, '|' order by j)),'') from (select (to_jsonb(x) ${SANS_HORODATAGE})::text j from public.${t} x) z`)).join(' ');
@@ -226,11 +243,22 @@ function suite(sql038, { taille, nOwners, mesurer }) {
   dit(empreinteSource() === avant, `app_data et vinted_accounts identiques avant / après (${nLignes} lignes, empreinte data+meta+updated_at)`);
   // 2. Chaque ligne de forme connue a sa ligne typée, comptes exacts.
   for (const t of TABLES) { const n = +Q(`select count(*) from public.${t}`); dit(n === gen.att[t] && n > 0, `${t} : ${n} lignes typées (attendu ${gen.att[t]})`); }
+  // (053, étape 1b) Les litiges : la règle de la base = celle du code, et le compte exact.
+  { const js = fs.readFileSync(path.join(RACINE, 'src', 'litiges.js'), 'utf8');
+    const motif = (/export const SUJETS_LITIGES = '([^']+)';/.exec(js) || [])[1];
+    const sqlMotif = (/p_sujet ~ '([^']+)'/.exec(sql038) || [])[1];
+    dit(motif && motif === sqlMotif, `litiges : le motif de vrm_t_litige est EXACTEMENT SUJETS_LITIGES de src/litiges.js`);
+    const n = +Q(`select count(*) from public.emails where litige`);
+    dit(n === gen.att.litiges, `litiges : ${n} e-mails marqués (attendu ${gen.att.litiges} ; une famille hors IDS_LITIGES n'en ouvre pas)`);
+    const plan = Q(`explain (costs off) select source from public.emails where owner = '${A}' and litige order by recu_le desc limit 80`);
+    dit(/emails_owner_litiges/.test(plan), 'litiges : lus par l’index partiel (owner, recu_le) where litige'); }
+  { const c = Q(`select acheteur || '|' || coalesce(apercu, '') || '|' || (maj is not null)::text from public.conversations where owner = '${A}' order by conversation_id limit 1`);
+    dit(/^acheteur_\d+\|Dernier \d+\|true$/.test(c), `conversations : acheteur, aperçu (dernier message) et date lus (${c})`); }
   const pasSource = Q(`select count(*) from public.app_data a where public.vrm_t_famille(a.id) is not null
      and not exists (select 1 from public.vrm_projection_sources s where s.owner=a.owner and s.source=a.id)
      and not exists (select 1 from public.vrm_projection_ecarts e where e.owner=a.owner and e.source=a.id and e.raison in ('forme','meta_absente','erreur'))`);
   dit(pasSource === '0', `chaque ligne d’une famille recopiée est soit recopiée, soit en écart nommé (${pasSource} sans trace)`);
-  dit(Q(`select count(*) from public.vrm_projection_sources where source like 'harvest_%_label_latest' or source in ('email_journal','lbc_listings') or source like 'harvest_%_conv_%' or source like 'harvest_%_profile'`) === '0', 'hors périmètre (conversations, profil, « dernier bordereau », journal, Leboncoin) : rien recopié');
+  dit(Q(`select count(*) from public.vrm_projection_sources where source like 'harvest_%_label_latest' or source in ('email_journal','lbc_listings') or source like 'harvest_%_profile'`) === '0', 'hors périmètre (profil, « dernier bordereau », journal, Leboncoin) : rien recopié');
   // Champs lus à la bonne forme (prix objet, identités, pas de jeton).
   dit(Q(`select string_agg(prix::text, ',' order by annonce_id) from (select prix, annonce_id from public.annonces where owner='${A}' order by annonce_id limit 2) z`) === '25.5,25.50', 'prix lu dans l’OBJET {amount} (« 25.5 », « 25,50 » ⇒ 25,50)');
   dit(Q(`select count(*)||'/'||count(distinct annonce_id) from public.annonces where owner='${A}' and titre='Nike Air Max 90 · 42'`) === '50/50', '50 paires identiques (titre, marque, taille) = 50 lignes, 50 identités — jamais fondues');

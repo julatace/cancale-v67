@@ -147,13 +147,22 @@ language sql immutable set search_path = '' as $$
     when p_id ~ '^harvest_[0-9]+_label_.+$' then 'bordereaux_vinted'
     when p_id ~ '^email_bord_.+$' then 'email_bordereau'
     when p_id ~ '^email_track_[a-z0-9]+_.+$' then 'email_suivi'
-    when p_id ~ '^email_(invoice|achat|texte|sale|reception|offer|inconnu|final)_.+$' then 'email'
+    when p_id ~ '^email_(invoice|achat|texte|sale|reception|offer|inconnu|final|retourdemande)_.+$' then 'email'
+    when p_id ~ '^harvest_[0-9]+_conv_.+$' then 'conversations_vinted'   -- (053, étape 1b)
   end
+$$;
+-- (053, étape 1b) « Cet e-mail ouvre-t-il un litige ? » — la règle de src/litiges.js, recopiée telle quelle :
+-- familles `IDS_LITIGES` (inconnu, achat, retourdemande) et sujet qui répond à `SUJETS_LITIGES` (le filtre `match` que
+-- la route applique aujourd'hui sur meta->>subject). L'audit vérifie que le motif est IDENTIQUE à celui du code.
+create or replace function public.vrm_t_litige(p_id text, p_sujet text) returns boolean
+language sql immutable set search_path = '' as $$
+  select coalesce(p_id ~ '^email_(inconnu|achat|retourdemande)_'
+     and p_sujet ~ '(Action requise.{1,4}probl|a signal. un probl|souhaite annuler son achat|Retourne ta commande|Bordereau de retour)', false)
 $$;
 -- Les familles dont la recopie lit `data` (les autres lisent `meta`, jamais le PDF : §4.4).
 create or replace function public.vrm_t_lit_data(p_famille text) returns boolean
 language sql immutable set search_path = '' as $$
-  select p_famille in ('main', 'annonces_vinted', 'ventes_vinted', 'achats_vinted')
+  select p_famille in ('main', 'annonces_vinted', 'ventes_vinted', 'achats_vinted', 'conversations_vinted')
 $$;
 
 -- ── 3. Les tables ──
@@ -225,11 +234,30 @@ create table if not exists public.emails (
   type text, transaction_id text, suivi text, transporteur text,
   sujet text, a_pdf boolean not null default false,
   recu_le timestamptz,
+  litige boolean not null default false,   -- (053, étape 1b) posé à la recopie par vrm_t_litige (règle de src/litiges.js)
   empreinte text not null,
   projete_le timestamptz not null default now(),
   primary key (owner, source));
 create index if not exists emails_owner_recu on public.emails (owner, recu_le desc);
 create index if not exists emails_owner_tx on public.emails (owner, transaction_id) where transaction_id is not null;
+-- (053, étape 1b) Les litiges d'un vendeur, du plus récent : un index partiel (mesuré au banc : le filtre sur le texte du
+-- sujet était la seule lecture plus lente dans la cible).
+create index if not exists emails_owner_litiges on public.emails (owner, recu_le desc) where litige;
+
+-- (053, étape 1b) LES CONVERSATIONS : une ligne par conversation, identité = son n° Vinted (jamais le pseudo).
+create table if not exists public.conversations (
+  owner uuid not null,
+  plateforme text not null default 'vinted' check (plateforme in ('vinted')),
+  compte text not null,
+  conversation_id text not null,
+  acheteur_id text, acheteur text,
+  maj timestamptz, lu_le timestamptz,
+  apercu text,
+  article_id text,
+  empreinte text not null,
+  projete_le timestamptz not null default now(),
+  primary key (owner, plateforme, compte, conversation_id));
+create index if not exists conversations_owner_maj on public.conversations (owner, maj desc);
 
 create table if not exists public.numeros (
   owner uuid not null,
@@ -287,7 +315,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['annonces', 'ventes', 'achats', 'transactions', 'colis', 'emails', 'numeros',
-                           'numeros_fiches', 'comptes', 'vrm_projection_sources', 'vrm_projection_ecarts'] loop
+                           'numeros_fiches', 'comptes', 'conversations', 'vrm_projection_sources', 'vrm_projection_ecarts'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public, anon, authenticated', t);
     execute format('grant select on public.%I to authenticated', t);
@@ -414,6 +442,9 @@ begin
       delete from public.colis where owner = p_owner and source = p_id;
       delete from public.emails where owner = p_owner and source = p_id;
     elsif fam = 'main' then delete from public.numeros_fiches where owner = p_owner;
+    elsif fam = 'conversations_vinted' then
+      delete from public.conversations where owner = p_owner and plateforme = 'vinted' and compte = v_compte
+         and conversation_id = substring(p_id from '^harvest_[0-9]+_conv_(.+)$');
     end if;
     delete from public.vrm_projection_sources where owner = p_owner and source = p_id;
     delete from public.vrm_projection_ecarts where owner = p_owner and source = p_id;
@@ -542,16 +573,17 @@ begin
 
   -- E-MAILS (email_*) : un e-mail rangé = une ligne ; bordereau et suivi sont aussi des colis.
   if fam in ('email_bordereau', 'email_suivi', 'email') then
-    insert into public.emails as m (owner, source, famille, type, transaction_id, suivi, transporteur, sujet, a_pdf, recu_le, empreinte)
+    insert into public.emails as m (owner, source, famille, type, transaction_id, suivi, transporteur, sujet, a_pdf, recu_le, litige, empreinte)
     values (p_owner, p_id, substring(p_id from '^email_([a-z]+)_'), public.vrm_t_texte(p_meta -> 'type'),
             public.vrm_t_texte(p_meta -> 'transaction'), public.vrm_t_texte(p_meta -> 'suivi'),
             coalesce(public.vrm_t_texte(p_meta -> 'carrier'), public.vrm_t_texte(p_meta -> 'transporteur')),
             left(public.vrm_t_texte(p_meta -> 'subject'), 300), coalesce(public.vrm_t_bool(p_meta -> '_pdf'), false),
-            coalesce(public.vrm_t_date(p_meta -> 'emailAt'), public.vrm_t_date(p_meta -> 'receivedAt')), md5(p_meta::text))
+            coalesce(public.vrm_t_date(p_meta -> 'emailAt'), public.vrm_t_date(p_meta -> 'receivedAt')),
+            public.vrm_t_litige(p_id, public.vrm_t_texte(p_meta -> 'subject')), md5(p_meta::text))
     on conflict (owner, source) do update set
       famille = excluded.famille, type = excluded.type, transaction_id = excluded.transaction_id, suivi = excluded.suivi,
       transporteur = excluded.transporteur, sujet = excluded.sujet, a_pdf = excluded.a_pdf, recu_le = excluded.recu_le,
-      empreinte = excluded.empreinte, projete_le = now()
+      litige = excluded.litige, empreinte = excluded.empreinte, projete_le = now()
      where m.empreinte is distinct from excluded.empreinte;
     if fam = 'email_bordereau' then
       if public.vrm_t_texte(p_meta -> 'transaction') is null then
@@ -598,6 +630,40 @@ begin
       delete from public.colis where owner = p_owner and source = p_id;
       perform public.vrm_t_ecart(p_owner, p_id, fam, 'sans_identite', 1, v_mal);
     end if;
+    return 'ok';
+  end if;
+
+  -- (053, étape 1b) CONVERSATIONS (harvest_{uid}_conv_{n°}) : une ligne par conversation. L'identité est le n° que
+  -- Vinted donne à la conversation (payload.conversation.id) ; il doit être CELUI de l'identifiant de la ligne, sinon
+  -- rien n'est rangé (forme inconnue, comptée). Jamais par le pseudo de l'acheteur.
+  if fam = 'conversations_vinted' then
+    v_cle := public.vrm_t_texte(p_data -> 'payload' -> 'conversation' -> 'id');
+    if v_cle is null then
+      delete from public.conversations where owner = p_owner and plateforme = 'vinted' and compte = v_compte
+         and conversation_id = substring(p_id from '^harvest_[0-9]+_conv_(.+)$');
+      perform public.vrm_t_ecart(p_owner, p_id, fam, 'forme', 1, 'payload.conversation.id absent');
+      return 'forme';
+    end if;
+    if v_cle <> substring(p_id from '^harvest_[0-9]+_conv_(.+)$') then
+      perform public.vrm_t_ecart(p_owner, p_id, fam, 'forme', 1, 'n° de conversation différent de celui de la ligne');
+      return 'forme';
+    end if;
+    insert into public.conversations as v (owner, plateforme, compte, conversation_id, acheteur_id, acheteur, maj, lu_le, apercu, article_id, empreinte)
+    values (p_owner, 'vinted', v_compte, v_cle,
+            public.vrm_t_texte(p_data -> 'payload' -> 'conversation' -> 'opposite_user' -> 'id'),
+            left(public.vrm_t_texte(p_data -> 'payload' -> 'conversation' -> 'opposite_user' -> 'login'), 120),
+            public.vrm_t_date(p_data -> 'payload' -> 'conversation' -> 'updated_at'),
+            public.vrm_t_date(p_data -> 'capturedAt'),
+            left(coalesce(public.vrm_t_texte(p_data -> 'payload' -> 'conversation' -> 'messages' -> -1 -> 'entity' -> 'body'),
+                          public.vrm_t_texte(p_data -> 'payload' -> 'conversation' -> 'messages' -> -1 -> 'body')), 200),
+            coalesce(public.vrm_t_texte(p_data -> 'payload' -> 'conversation' -> 'transaction' -> 'item_id'),
+                     public.vrm_t_texte(p_data -> 'payload' -> 'conversation' -> 'item' -> 'id')),
+            md5(p_data::text))
+    on conflict (owner, plateforme, compte, conversation_id) do update set
+      acheteur_id = excluded.acheteur_id, acheteur = excluded.acheteur, maj = excluded.maj, lu_le = excluded.lu_le,
+      apercu = excluded.apercu, article_id = excluded.article_id, empreinte = excluded.empreinte, projete_le = now()
+     where v.empreinte is distinct from excluded.empreinte;
+    perform public.vrm_t_lue(p_owner, p_id, fam, public.vrm_t_date(p_data -> 'capturedAt'), 1, null);
     return 'ok';
   end if;
 
@@ -810,6 +876,7 @@ begin
   delete from public.transactions where owner = p_owner;
   delete from public.colis where owner = p_owner;
   delete from public.emails where owner = p_owner;
+  delete from public.conversations where owner = p_owner;
   delete from public.numeros where owner = p_owner;
   delete from public.numeros_fiches where owner = p_owner;
   delete from public.comptes where owner = p_owner;
