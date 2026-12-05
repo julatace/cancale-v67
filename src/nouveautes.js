@@ -33,6 +33,8 @@ export const NOUVEAUTES = Object.freeze([
   // (5 déc., chantier accueil-gris) La page d'accueil publique : la refonte du 1er déc. (#1593) au gris de Ma journée, questions
   // repliées, images refaites depuis l'app actuelle en mode exemple (audit-accueil-images, banc accueil-actuel).
   { id: 'accueil-gris', date: '2026-12-05', titre: 'La page d’accueil montre le VRM actuel', phrase: 'Gris foncé, questions repliées, images de l’app d’aujourd’hui.', tab: 'journee', pour: 'proprietaire', mode: 'tous' },
+  // (5 déc., lot style-ile) docs/passation/2026-12-03-style-ile.md §15 : l'écran plein de l'extension sans flou ni bleu (5.542.0).
+  { id: 'ecran-plein-net', date: '2026-12-05', titre: 'Écran de l’extension net, sans flou', phrase: 'Pendant une série : un voile sombre, plus de flou.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (5 déc., audit-site-3) Plus de noir avant le gris à l'ouverture : copies et coquille d'une ancienne version refusées.
   { id: 'ouverture-grise', date: '2026-12-05', titre: 'Gris dès l’ouverture, plus de noir', phrase: 'Une ancienne version ne se montre plus avant la nouvelle.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (5 déc., audit-site-3) L'app revenue au premier plan passe seule sur la dernière version ; la version de l'appareil dans Aide.
