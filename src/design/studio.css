@@ -188,9 +188,7 @@ html[data-theme="light"] body, html[data-theme="dark"] body { background: var(--
 .sb-affiche, .sb-chiffre-affiche, .sb-ecran-titre { font-family: var(--sb-police-affiche); font-feature-settings: var(--sb-chiffres); }
 /* Le grand chiffre d'un écran : fin et énorme ; l'euro petit, léger, remonté. */
 .sb-chiffre-affiche { font-weight: 500; font-size: 96px; line-height: .8; letter-spacing: -.035em; white-space: nowrap; color: var(--sb-encre); }
-.sb-chiffre-affiche--tuile { font-size: 68px; letter-spacing: -.03em; }
 .sb-chiffre-affiche--moyen { font-weight: 500; font-size: 38px; letter-spacing: -.03em; }
-.sb-chiffre-affiche--bande { font-weight: 500; font-size: 27px; line-height: 1; letter-spacing: -.03em; }
 .sb-eur { display: inline-block; font-size: .44em; font-weight: 500; line-height: 1; letter-spacing: 0; margin-left: .08em; vertical-align: baseline; transform: translateY(-.92em); }
 .sb-prix { font-family: var(--sb-police-affiche); font-weight: 600; font-size: 21px; line-height: 1; letter-spacing: -.02em; font-feature-settings: var(--sb-chiffres); white-space: nowrap; }
 .sb-prix .sb-eur { font-size: .68em; transform: translateY(-.2em); margin-left: .16em; font-weight: 400; }
@@ -245,7 +243,6 @@ html[data-theme="light"] body, html[data-theme="dark"] body { background: var(--
 .sb-touche:is([aria-pressed="true"], [aria-current="page"], [aria-selected="true"], .is-actif, .is-en-cours, [aria-busy="true"])::after { content: ""; position: absolute; top: 6px; right: 7px; }
 .sb-touche:is(:disabled, [aria-disabled="true"]) { background: transparent; box-shadow: inset 0 0 0 .5px rgb(var(--sb-o) / .18); color: color-mix(in oklab, var(--sb-encre-2) 55%, transparent); cursor: default; transform: none; }
 :root[data-theme="dark"] .sb-touche:is(:disabled, [aria-disabled="true"]) { box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .12); }
-.sb-touche--feuille { min-height: 44px; }
 @media (pointer: coarse) { .sb-touche { min-height: 44px; } }
 
 /* (c) LE ROND — une icône seule qui se comprend sans mot (toujours un aria-label). */
@@ -279,8 +276,6 @@ html[data-theme="light"] body, html[data-theme="dark"] body { background: var(--
   animation: sb-diode 120ms ease-out both;
 }
 .sb-diode { display: inline-block; flex: none; }
-.sb-douille { position: absolute; top: 12px; right: 12px; width: 6px; height: 6px; border-radius: 50%; background: var(--sb-creux); box-shadow: inset 0 .5px 1px rgb(var(--sb-o) / .4), 0 .5px 0 rgb(255 255 255 / .8); }
-:root[data-theme="dark"] .sb-douille { box-shadow: inset 0 1px 1.5px rgb(0 0 0 / .8), 0 .5px 0 rgb(255 255 255 / .07); }
 @keyframes sb-diode { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
 
 /* ══ 5. LES COMPOSANTS ═══════════════════════════════════════════════════════ */
@@ -292,8 +287,6 @@ html[data-theme="light"] body, html[data-theme="dark"] body { background: var(--
 }
 .sb-plaque small, .sb-plaque .sb-plaque-n { font-size: 9.5px; font-weight: 600; color: var(--sb-encre-2); margin-right: 1.5px; letter-spacing: .02em; }
 .sb-plaque.is-double { color: var(--sb-doublon); box-shadow: var(--sb-grave), inset 0 0 0 1px var(--sb-doublon); }
-.sb-plaque--ouverte { height: 28px; line-height: 28px; padding: 0 9px; border-radius: 8px; font-size: 16px; min-width: 0; }
-.sb-plaque--ouverte small { font-size: 11px; }
 /* Le code de retrait : la grande plaque. */
 .sb-plaque--grande { height: 30px; line-height: 30px; padding: 0 9px; border-radius: 8px; min-width: 0; font-size: 17px; font-weight: 600; letter-spacing: .07em; }
 
@@ -303,8 +296,6 @@ html[data-theme="light"] body, html[data-theme="dark"] body { background: var(--
   -webkit-mask-image: radial-gradient(78% 78% at 50% 54%, #000 58%, transparent 100%); mask-image: radial-gradient(78% 78% at 50% 54%, #000 58%, transparent 100%); }
 .sb-vignette::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 .5px rgb(var(--sb-o) / .10), inset 0 1px 0 rgb(255 255 255 / .7); }
 :root[data-theme="dark"] .sb-vignette::after { box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .07); }
-.sb-vignette--tuile { width: 40px; height: 40px; }
-.sb-vignette--ouverte { width: 75px; height: 105px; border-radius: 14px; }
 
 /* La tuile en porcelaine (Bento). Toute la tuile se touche ; le « + » n'est qu'un signe. */
 .sb-tuile {
@@ -319,10 +310,7 @@ button.sb-tuile, a.sb-tuile { cursor: pointer; width: 100%; }
 .sb-tuile[data-taille="2x1"] { grid-column: span 2; grid-row: span 1; }
 .sb-tuile[data-taille="2x2"] { grid-column: span 2; grid-row: span 2; }
 .sb-tuile[data-taille="3x1"] { grid-column: span 3; grid-row: span 1; }
-.sb-tuile-libelle { display: flex; align-items: center; gap: 6px; font: 600 13px/1.2 var(--sb-police-texte); color: var(--sb-encre-2); }
 .sb-tuile-plus { position: absolute; top: 14px; right: 14px; width: 15px; height: 15px; color: var(--sb-encre-2); pointer-events: none; }
-.sb-bento { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 96px; gap: 10px; }
-@media (min-width: 1024px) { .sb-bento { grid-template-columns: 3fr 1fr 1fr 1fr 1fr; grid-auto-rows: 128px; gap: 14px; } }
 
 /* La rangée de liste : N° · vignette · titre/méta · chiffre. Aucun bouton dedans : la rangée est le geste.
    1 000 rangées : ni ombre ni flou ici ; hors écran, pas dessinée. */
@@ -335,8 +323,6 @@ button.sb-tuile, a.sb-tuile { cursor: pointer; width: 100%; }
 button.sb-rangee { cursor: pointer; }
 .sb-rangee-titre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 15px/1.2 var(--sb-police-texte); letter-spacing: -.008em; }
 .sb-rangee-meta { display: flex; align-items: center; gap: 5px; min-width: 0; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 12.5px/1.1 var(--sb-police-texte); color: var(--sb-encre-2); }
-.sb-rangee-chiffre { text-align: right; }
-.sb-rangee-echeance { font: 600 13px/1.25 var(--sb-police-texte); text-align: right; white-space: nowrap; }
 .sb-rangee-echeance.is-ambre, .sb-ambre { color: var(--sb-ambre); }
 .sb-point-ambre { display: inline-block; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--sb-ambre-point); }
 .sb-recul > .sb-rangee:not(.sb-avant) { opacity: .38; }
@@ -376,17 +362,8 @@ button.sb-rangee { cursor: pointer; }
 @media (min-width: 768px) { .sb-feuille { border-radius: var(--sb-r-plan); } }
 
 /* Le fond d'écran : la lumière du studio (à poser sur un conteneur plein écran). */
-.sb-fond {
-  background-color: var(--sb-aplat);
-  background-image: radial-gradient(90% 40% at 18% 0%, var(--sb-halo), transparent 70%), linear-gradient(180deg, var(--sb-haut) 0%, var(--sb-aplat) 40%, var(--sb-bas) 100%);
-}
 
 /* ══ 6. LA BARRE DU BAS, LE DISQUE, L'ÉVENTAIL, L'ONDULATION (classes de la coque) ══ */
-.sb-barre {
-  background: var(--sb-verre); -webkit-backdrop-filter: var(--sb-verre-flou); backdrop-filter: var(--sb-verre-flou);
-  border-radius: var(--sb-r-barre); box-shadow: var(--sb-verre-bord), 0 18px 34px -18px rgb(var(--sb-o) / .45);
-}
-:root[data-theme="dark"] .sb-barre { box-shadow: var(--sb-verre-bord), 0 18px 34px -14px rgb(0 0 0 / .9); }
 /* Le disque : un rond de 60 monté au-dessus de la barre ; « + » tourne en « × » quand l'éventail est ouvert. */
 .sb-disque { position: relative; z-index: 2; align-self: flex-start; margin: -16px auto 0; box-shadow: none, 0 10px 22px -10px rgb(var(--sb-o) / .55); }
 .sb-disque > svg { transition: transform 260ms var(--sb-courbe); }
