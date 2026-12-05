@@ -14473,7 +14473,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // (5 déc., numeros-ordre-lectures) Les N° NEUFS des ventes entrent au pool, comme ceux des annonces : ajout seul, jamais
       // de retrait (§5). Avant, ils n'étaient protégés que tant que la vente les portait.
       if (nouveauxVente.length) {
-        const pool = (load('vinted_used_numeros', []) || []).slice();
+        const pool = (chargerPublie('vinted_used_numeros', []) || []).slice();   // la valeur en attente d'abord
         for (const x of nouveauxVente) { const ep = entreePool(x); if (ep != null && !pool.some((y) => cleNum(y) === cleNum(ep))) pool.push(ep); }
         save('vinted_used_numeros', pool.sort(triPool)); emettreClesRelues(['vinted_used_numeros']);
       }

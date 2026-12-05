@@ -122,10 +122,16 @@ const srvBase = (process.env.BANC_H1 ? require('https').createServer : (o, f) =>
   if (/\/auth\/v1\//.test(q.url)) { q.resume(); return servi(r, 200, { ...CORS, 'content-type': 'application/json' }, '{}'); }
   if (!/\/rest\/v1\//.test(q.url)) { q.resume(); return servi(r, 404, CORS, ''); }
   let recu = ''; q.on('data', (d) => { recu += d; });
-  q.on('end', () => {
+  q.on('end', async () => {
     if (q.method !== 'GET' && q.method !== 'HEAD') {
       let d = []; try { const x = JSON.parse(recu || '[]'); d = Array.isArray(x) ? x : [x]; } catch (_) {}
       return servi(r, 201, { ...CORS, 'content-type': 'application/json' }, JSON.stringify(d));
+    }
+    // (5 déc., scénario 12) Les ventes et les dressings TENUS, rendus ENSEMBLE quand les deux familles ont été demandées :
+    // l'ordre d'arrivée ne dépend plus de la vitesse du réseau (une requête tenue, jamais un délai fixe).
+    if (site.tenir && /_orders_sold|_listings/.test(q.url) && !site.tenir.lache) {
+      const f = /_orders_sold/.test(q.url) ? 'ventes' : 'dressings';
+      await new Promise((ok) => { site.tenir.attente.push(ok); site.tenir.vues.add(f); if (site.tenir.vues.size === 2) setTimeout(() => { site.tenir.lache = true; for (const x of site.tenir.attente.splice(0)) x(); }, 200); });
     }
     const rep = repondre('https://' + HOTE_BASE + q.url, q.headers.range, base);
     if (process.env.LOG_LIGNES) { const off = /[?&]offset=(\d+)/.exec(q.url); const de = off ? off[1] : (/^(\d+)-/.exec(q.headers.range || '') || [0, '0'])[1]; console.log('LIGNES', rep.status, Array.isArray(rep.body) ? rep.body.length : 'x', 'de=' + de, require('crypto').createHash('md5').update(JSON.stringify(rep.body)).digest('hex').slice(0, 10), q.url.replace(/&limit=\d+&offset=\d+/, '').slice(0, 230)); }
@@ -597,18 +603,25 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
     const garde = base;
     base = fabriquer({ comptes: 4, volumeReel: true, annonces: 1000, formeReelle: true, annoncesNeuves: 6 });
     const avant = JSON.parse(JSON.stringify(base.main[0].data.vinted_annonce_numeros));
+    site.tenir = { attente: [], vues: new Set(), lache: false };
+    const filet = setTimeout(() => { if (site.tenir && !site.tenir.lache) { site.tenir.lache = true; for (const x of site.tenir.attente.splice(0)) x(); } }, 30000);
     try {
       const ctx = await contexte({ sombre: true });
-      const { pg } = await nouvellePage(ctx, { cpu: 4, mesure: true });
+      const { pg } = await nouvellePage(ctx, { cpu: Number(process.env.CPU_12) || 4, mesure: true });
       const cdp = await ctx.newCDPSession(pg);
       await cdp.send('Network.enable');
       await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8 });
+      // DEBUG : chaque écriture des trois clés de numérotation, son heure et ce qu'elle porte (l'ordre des passes).
+      if (DEBUG) await pg.addInitScript(() => { window.__ecr = []; const t0 = performance.now(); const orig = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (k, v) { try { if (/^(vinted_sale_overrides|vinted_annonce_numeros|vinted_used_numeros)$/.test(k)) { const j = JSON.parse(v); const n = Array.isArray(j) ? j.length + ' max ' + Math.max(0, ...j.map(Number).filter((x) => x === x)) : Object.values(j || {}).filter((x) => x && x.numero).length + ' N°'; window.__ecr.push(Math.round(performance.now() - t0) + ' ' + k + ' ' + n); } } catch (_) {} return orig.call(this, k, v); }; });
       await pg.goto(`http://localhost:${PORT}/?tab=ventes`, { waitUntil: 'commit' }).catch(() => {});
       for (let i = 0; i < 300; i++) {
         const p = await pg.evaluate(() => !!document.querySelector('[data-attente-ecran="ventes"][data-attente="pret"], [data-attente-ecran="ventes"][data-attente="plafond"]')).catch(() => false);
         if (p) break; await attendre(200);
       }
       await attendre(15000);   // les passes de numérotation (et leur relecture) ont eu le temps de tourner
+      if (DEBUG) console.log('   écritures : ' + (await pg.evaluate(() => window.__ecr || []).catch(() => [])).join('\n     '));
+      if (DEBUG) console.log('   N° neufs des annonces (ms depuis l\'ouverture) : ' + JSON.stringify(await pg.evaluate((av) => { const f = JSON.parse(localStorage.getItem('vinted_annonce_numeros') || '{}'); return Object.entries(f).filter(([id, x]) => x && x.numero && !av.includes(id)).map(([id, x]) => [x.numero, Math.round(Date.parse(x.numberedAt) - performance.timeOrigin), x.auto]).sort((a, b) => a[1] - b[1]).slice(0, 30); }, Object.keys(avant)).catch((e) => String(e))));
       const r = await pg.evaluate(() => {
         const lire = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (_) { return d; } };
         return { fiches: lire('vinted_annonce_numeros', {}), ventes: lire('vinted_sale_overrides', {}), pool: lire('vinted_used_numeros', []) };
@@ -630,7 +643,7 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
       const changes = Object.entries(avant).filter(([id, f]) => r.fiches[id] && cle(r.fiches[id].numero) !== cle(f.numero));
       dit(!changes.length, '12 N4 aucun N° déjà posé n\'a changé', changes.slice(0, 6).map(([id, f]) => `${id} : ${f.numero}→${r.fiches[id].numero}`).join(' · '));
       await ctx.close();
-    } finally { base = garde; }
+    } finally { base = garde; site.tenir = null; clearTimeout(filet); }
   });
 
   // ── 8. La transition, ralentie dix fois (CDP Animation.setPlaybackRate) : une capture AU MILIEU du fondu ──
