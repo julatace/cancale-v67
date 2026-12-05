@@ -83,6 +83,11 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
   delete store.__commeBleamDefaut;
   // 5.476 (`favorispage`) : les favoris passent par la PAGE seulement (le chemin des requêtes de la 5.455 est retiré) ;
   // `vrmFavorisChemin` n'est plus lu. `__favorisVintex` (ancien drapeau des audits) est simplement ôté.
+  // 5.549 (Julien, 5 déc. : « fais comme Vintex ») : les favoris repartent par défaut par les requêtes de la page ; les audits de la
+  // 5.476–5.548 jugent le chemin par la PAGE (gardé en réserve, `vrmFavorisChemin: 'interface'`) — sauf ceux qui demandent le
+  // défaut (`__favorisRequetes`, ex. audit-favoris-requetes-vintex).
+  if (store.vrmFavorisChemin === undefined && !store.__favorisRequetes) store.vrmFavorisChemin = 'interface';
+  delete store.__favorisRequetes;
   const messagerieNouvelle = !!store.__favorisVintex;   // ces audits servent la NOUVELLE messagerie (inquiries, uuid) : la fausse page l'emploie
   delete store.__favorisVintex;
   if (store.vrmSession === undefined && !store.__sansSession) store.vrmSession = { access_token: 'jeton.banc.defaut', refresh_token: 'r', user_id: 'owner-banc', email: 'banc@vrm.test', expires_at: Date.now() + 365*864e5 };
