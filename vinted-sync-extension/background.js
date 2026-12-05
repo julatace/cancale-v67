@@ -18387,13 +18387,15 @@ async function prixFavoriVivant(acc, uid, itemId, reponseDemande) {
   const b = prixDansObjet(reponseDemande); if (b) return Object.assign(b, { source: 'demande' });
   // 5.549 (« fais comme Vintex ») : les LECTURES de la 5.475, depuis la page (GET, jamais une écriture) — l'article, puis la page
   //    publique de l'annonce ; ensuite SON dressing frais, puis la page de l'annonce montrée dans l'onglet de travail.
-  try {
+  //    Le chemin par la page (réserve, `vrmFavorisChemin = 'interface'`) garde sa règle : aucune requête de VRM.
+  const parRequetes = (await cheminFavoris()) === 'requetes';
+  if (parRequetes) try {
     const r = await vintedPage(acc, 'GET', `/api/v2/items/${itemId}`, null, { timeoutMs: 12000 });
     const it = r && r.ok && r.json ? (r.json.item || r.json) : null;
     if (it && typeof it === 'object' && String(it.id || itemId) === String(itemId)) { const c = prixDansObjet(it); if (c) return Object.assign(c, { source: 'article', item: it }); }
     if (r && freinFavoriAuto(r)) return { frein: freinFavoriAuto(r), status: r.status };
   } catch (_) {}
-  try {
+  if (parRequetes) try {
     const h = await vintedGetHtml(acc, `/items/${encodeURIComponent(itemId)}`);
     const det = h && h.ok && h.text ? extraireDetailPage(h.text, itemId) : null;
     const px = det && det.codes ? Number(det.codes.price) : NaN;
