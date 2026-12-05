@@ -211,6 +211,26 @@ const NEUTRE = '00000000-0000-0000-0000-000000000000';
   vrai(rL5a.res.corps && rL5a.res.corps.lot && rL5a.res.corps.lot.budgetAtteint === true && oubliesL5.length > 0, `L5 le créneau de 7 h 07 est coupé par son budget (${oubliesL5.length} vendeurs pas atteints)`);
   vrai(oubliesL5.length > 0 && teteL5.length === oubliesL5.length && teteL5.every((o) => oubliesL5.includes(o)) && (rL5b.res.corps.lot || {}).prioritaires === oubliesL5.length, `L5 le créneau de 7 h 37 les sert EN PREMIER (${(rL5b.res.corps.lot || {}).prioritaires} prioritaires)`, JSON.stringify({ oubliesL5: oubliesL5.length, prio: (rL5b.res.corps.lot || {}).prioritaires }));
 
+  // ── L6 (5 déc., lot 5 « milliers de vendeurs ») : la concurrence RÉELLE ne dépasse jamais 8 ─────────
+  //    Chaque vendeur est abandonné à 30 ms (`VRM_CRON_VENDEUR_MS`) alors que ses lectures durent 25 ms
+  //    chacune : avant, chaque abandon libérait la place et un NOUVEAU vendeur démarrait pendant que l'ancien
+  //    tournait encore (en vol : bien plus que 8). On compte les vendeurs qui ont une requête en vol.
+  for (const k of [...lignes.keys()]) if (/cron_curseur_|cron_bail_/.test(k)) lignes.delete(k);
+  process.env.VRM_CRON_BUDGET_MS = '600000'; process.env.VRM_CRON_VENDEUR_MS = '30';
+  const avantFetch = global.fetch; const enVol = new Map(); let maxEnVol = 0;
+  global.fetch = async (url, o = {}) => {
+    const own = (/[?&]owner=eq\.([0-9a-f-]{36})/.exec(decodeURIComponent(String(url))) || [])[1] || null;
+    const suivi = own && OWNERS.includes(own);
+    if (suivi) { enVol.set(own, (enVol.get(own) || 0) + 1); maxEnVol = Math.max(maxEnVol, enVol.size); }
+    try { return await avantFetch(url, o); } finally { if (suivi) { const n = enVol.get(own) - 1; if (n) enVol.set(own, n); else enVol.delete(own); } }
+  };
+  const rL6 = await appel();
+  global.fetch = avantFetch; delete process.env.VRM_CRON_VENDEUR_MS;
+  const lotL6 = (rL6.res.corps || {}).lot || {};
+  vrai(lotL6.reportes > 0, `L6 des vendeurs sont bien abandonnés à 30 ms (${lotL6.reportes} reportés)`);
+  vrai(maxEnVol <= 8, `L6 jamais plus de 8 vendeurs en vol à la fois, abandonnés compris (max mesuré : ${maxEnVol})`);
+  vrai(!(rL6.res.corps.bilans || []).some((b) => b.reporte && (lignes.get(`${NEUTRE}|cron_curseur_matin_${jour}`) || { faits: [] }).faits.includes(b.owner)), 'L6 un vendeur abandonné n’est jamais noté « fait » (il est repris ensuite)');
+
   console.log(`\n${ko ? '❌' : '✅'} ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ audit planté : ' + (e && e.stack || e)); process.exit(1); });

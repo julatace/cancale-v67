@@ -94,13 +94,25 @@ export async function passerVendeurs({ owners, traiter, moment, jour, precedent 
   // (5 déc., lot 4) `repris` : ce vendeur vient du créneau d'avant (le curseur l'y a laissé) — son
   // retard est DÛ AU SERVEUR ; le passage le sait (un rappel trop en retard est sauté et noté).
   const repris = new Set(aFaire.slice(0, prioritaires));
+  // (5 déc., lot 5 « milliers de vendeurs ») Le travail abandonné n'est PAS annulé (une annulation tombée
+  // entre un mémo réservé et son envoi perdrait la notification pour de bon), mais sa place n'est pas
+  // rendue tant qu'il tourne : l'ouvrier attend qu'il finisse avant de commencer un autre vendeur (dans
+  // la limite du budget). La concurrence RÉELLE ne dépasse jamais `parallele` (avant : un vendeur lent
+  // abandonné + un nouveau ⇒ 9, 10… appels en vol contre la base et les transporteurs).
   const borne = (o) => {
     let minuteur = null;
     const travail = Promise.resolve().then(() => traiter(o, { tempsMs: tempsVendeurMs, repris: precedent ? repris.has(o) : false }));
     travail.catch(() => {});   // un vendeur reporté qui plante plus tard ne fait rien tomber
-    if (!(tempsVendeurMs > 0) || !Number.isFinite(tempsVendeurMs)) return travail;
+    if (!(tempsVendeurMs > 0) || !Number.isFinite(tempsVendeurMs)) return { course: travail, travail };
     const delai = new Promise((ok) => { minuteur = setTimeout(() => ok(REPORTE), tempsVendeurMs); });
-    return Promise.race([travail, delai]).finally(() => clearTimeout(minuteur));
+    return { course: Promise.race([travail, delai]).finally(() => clearTimeout(minuteur)), travail };
+  };
+  const attendreAbandonne = async (travail) => {
+    const reste = budgetMs - (maintenant() - debut);
+    if (!(reste > 0)) return;
+    let m = null;
+    await Promise.race([travail.then(() => {}, () => {}), new Promise((ok) => { m = setTimeout(ok, Math.min(reste, 2 ** 31 - 1)); })]);
+    clearTimeout(m);
   };
   // Les écritures du curseur passent l'une après l'autre (jamais une vieille
   // liste écrite après une plus récente) ; seule la DERNIÈRE dit l'état final.
@@ -122,9 +134,10 @@ export async function passerVendeurs({ owners, traiter, moment, jour, precedent 
       // (11 nov., limites-client) Et un vendeur trop long est REPORTÉ (pas fait non plus).
       const t0 = maintenant();
       let r, reussi = false;
-      try { r = await borne(o); }
+      let travail = null;
+      try { const b = borne(o); travail = b.travail; r = await b.course; }
       catch (e) { echecs++; bilans.push({ owner: o, erreur: String((e && e.message) || e).slice(0, 200), ms: maintenant() - t0 }); enEchec.push(o); continue; }
-      if (r === REPORTE) { reportes.push(o); bilans.push({ owner: o, reporte: true, raison: 'temps-vendeur', ms: maintenant() - t0 }); continue; }
+      if (r === REPORTE) { reportes.push(o); bilans.push({ owner: o, reporte: true, raison: 'temps-vendeur', ms: maintenant() - t0 }); if (travail) await attendreAbandonne(travail); continue; }
       bilans.push({ owner: o, ...r, ms: maintenant() - t0 }); reussi = true;
       if (reussi) faits.push(o);
       // Rangé et ATTENDU (une coupure nette ne perd plus les vendeurs faits depuis le dernier rangement).
