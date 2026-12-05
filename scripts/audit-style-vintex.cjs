@@ -46,6 +46,9 @@ const estOrange = (rgb) => { const { h, s, l } = hsl(rgb); return h >= 18 && h <
 const MARQUES_COULEURS = new Set(['#5865f2', '#4285f4']);
 const hex6 = (h) => { h = h.replace('#', ''); if (h.length === 3 || h.length === 4) h = h.slice(0, 3).split('').map((c) => c + c).join(''); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); };
 const hsl = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, s = 0; const l = (mx + mn) / 2; if (mx !== mn) { const d = mx - mn; s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); if (mx === r) h = (g - b) / d + (g < b ? 6 : 0); else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; } return { h, s, l }; };
+// (5 déc., « passe en ardoise ») un vert : teinte 85°–175°, saturé — l'accent de la nuit n'en est plus un.
+const estVert = (rgb) => { const { h, s, l } = hsl(rgb); return h >= 85 && h < 175 && s >= 0.3 && l > 0.12 && l < 0.95; };
+const couleurDe = (v) => { if (!v) return null; const m = /#([0-9a-fA-F]{6})\b/.exec(v) || null; if (m) return hex6(m[1]); const r = /rgba?\(\s*(\d+)\s*[, ]\s*(\d+)\s*[, ]\s*(\d+)/.exec(v); return r ? [+r[1], +r[2], +r[3]] : null; };
 const estBleuVif = (rgb) => { const { h, s, l } = hsl(rgb); return h >= 195 && h <= 250 && s >= 0.55 && l >= 0.3 && l <= 0.72; };
 const estViolet = (rgb) => { const { h, s, l } = hsl(rgb); return h > 255 && h <= 320 && s >= 0.25 && l >= 0.12 && l <= 0.92; };
 const COULEUR = /#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9a-zA-Z_-])|rgba?\(\s*(\d+)\s*[, ]\s*(\d+)\s*[, ]\s*(\d+)/g;
@@ -128,13 +131,16 @@ function juger(depot = {}, { sousAudits = true } = {}) {
   const val = (bloc, nom) => { const m = new RegExp('--n-' + nom + '\\s*:\\s*([^;]+);').exec(bloc); return m ? m[1].trim().toLowerCase() : null; };
   const attendus = [
     [blocClair, 'clair', { accent: '#000000', fond: '#ffffff', carte: '#f3f3f3', bord: '#d6d6d6' }],   // (26 nov., Julien : « 14 en sombre, 15 en clair ») clair = monochrome   // (25 nov., Julien : « gris moyen c'est d'accord ») ; avant (23 nov.) gris clair #dfe1e5, accent ardoise #3d4b5b
-    [blocSombre, 'sombre', { accent: '#5bd68f', fond: '#22262b', carte: '#2e3339' }],   // (26 nov.) sombre = graphite et vert   // (23 nov., Julien) la nuit = le gris de vrm.center
+    [blocSombre, 'sombre', { accent: '#c9d6e3', fond: '#22262b', carte: '#2e3339', 'sur-plein': '#16181d' }],   // (5 déc., Julien : « passe en ardoise ») sombre = graphite et ARDOISE   // (26 nov.) graphite et vert   // (23 nov., Julien) la nuit = le gris de vrm.center
   ];
   for (const [bloc, nom, att] of attendus) {
     for (const [k, v] of Object.entries(att)) dit(val(bloc, k) === v, `S2 --n-${k} (${nom}) vaut ${v}`, val(bloc, k));
     // (23 nov.) Le plein : à l'ARDOISE (l'accent) en clair — plus jamais un aplat noir ; à l'encre la nuit.
     if (nom === 'clair') dit(val(bloc, 'plein') === val(bloc, 'accent'), `S2 le bouton plein (${nom}) est à l'ardoise (--n-plein = --n-accent, jamais noir)`, `${val(bloc, 'plein')} / ${val(bloc, 'accent')}`);
-    else dit(val(bloc, 'plein') === val(bloc, 'accent'), `S2 le bouton plein (${nom}) est à l'accent vert (--n-plein = --n-accent, 26 nov.)`, `${val(bloc, 'plein')} / ${val(bloc, 'accent')}`);
+    else dit(val(bloc, 'plein') === val(bloc, 'accent'), `S2 le bouton plein (${nom}) est à l'accent ardoise (--n-plein = --n-accent, 5 déc.)`, `${val(bloc, 'plein')} / ${val(bloc, 'accent')}`);
+    // (5 déc., « passe en ardoise ») l'ACCENT n'est jamais vert, ni le jour ni la nuit : accent, plein, teinte. Le vert reste aux
+    // jetons --n-vert* (fait / prêt / en ligne) et à l'écart positif (--n-heros-hausse, --n-graphe-ligne), qui ne sont pas l'accent.
+    for (const k of ['accent', 'plein', 'teinte']) { const c = couleurDe(val(bloc, k)); dit(!!c && !estVert(c), `S2 --n-${k} (${nom}) n'est pas vert`, val(bloc, k)); }
     // (23 nov., « j'aime pas le orange ») « à faire » n'est plus orange : l'ambre du clair EST l'accent.
     if (nom === 'clair') dit(val(bloc, 'ambre') === val(bloc, 'accent'), `S2 plus d'orange (${nom}) : --n-ambre = --n-accent`, val(bloc, 'ambre'));
     COULEUR.lastIndex = 0; let m;
@@ -142,14 +148,26 @@ function juger(depot = {}, { sousAudits = true } = {}) {
   }
   // S2 bis — themeMineral (les couleurs que lit le code d'avant) suit les jetons.
   const th = lire('src/themeMineral.js');
-  for (const [nomTheme, acc] of [['MINERAL', '#000000'], ['MINERAL_DARK', '#5bd68f']]) {
+  for (const [nomTheme, acc] of [['MINERAL', '#000000'], ['MINERAL_DARK', '#c9d6e3']]) {
     const m = new RegExp('export const ' + nomTheme + '\\s*=\\s*Object\\.freeze\\(\\{([\\s\\S]*?)\\}\\);').exec(th);
     if (!dit(!!m, `S2 ${nomTheme} lisible dans themeMineral.js`)) continue;
     const a = (/\baccent\s*:\s*'(#[0-9a-fA-F]{6})'/.exec(m[1]) || [])[1];
     dit(a && a.toLowerCase() === acc, `S2 ${nomTheme}.accent vaut ${acc}`, a);
+    for (const k of ['accent', 'accentTexte', 'accentSoft', 'onAccent', 's2']) { const v = (new RegExp('\\b' + k + "\\s*:\\s*'(#[0-9a-fA-F]{6})'").exec(m[1]) || [])[1]; dit(!!v && !estVert(hex6(v)), `S2 ${nomTheme}.${k} n'est pas vert (5 déc.)`, v); }
     COULEUR.lastIndex = 0; let c;
     while ((c = COULEUR.exec(m[1]))) { const rgb = c[1] ? hex6(c[1]) : [+c[2], +c[3], +c[4]]; dit(!estBleuVif(rgb), `S2 ${nomTheme} sans bleu vif`, c[0]); }
   }
+
+  // S2 ter — (5 déc., « passe en ardoise ») les conversations : SA bulle et le bouton plein (Accepter, Envoyer) de la nuit ne sont
+  // pas verts ; SA bulle tient 4,5:1 avec son texte. Le vert --mb-vert reste « envoyé ✓ » / « offre acceptée » (un état fait).
+  { const mp = sansCommentaires(lire('src/messages/messages-parfaits.css'), true);
+    const i0 = mp.indexOf(':root .vrm-chat-panel, :root .vrm-mb {'), bloc = i0 >= 0 ? mp.slice(i0, mp.indexOf('}', i0)) : '';
+    const v = (n) => (new RegExp('--mb-' + n + '\\s*:\\s*([^;]+);').exec(bloc) || [])[1];
+    for (const n of ['moi', 'plein']) { const c = couleurDe(v(n)); dit(!!c && !estVert(c), `S2 messages : --mb-${n} (sombre) n'est pas vert`, v(n)); }
+    const lum = (c) => { const k = c.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * k[0] + 0.7152 * k[1] + 0.0722 * k[2]; };
+    const ctr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    for (const [f, t] of [['moi', 'sur-moi'], ['plein', 'sur-plein']]) { const a = couleurDe(v(f)), b = couleurDe(v(t)); const r = a && b ? Math.round(ctr(a, b) * 100) / 100 : 0; dit(r >= 4.5, `S2 messages : --mb-${t} sur --mb-${f} ≥ 4,5:1 (${r})`); }
+    const vf = mp.match(/\.vrm-mp-accepter \{ background: var\(--mb-([a-z-]+)\)/); dit(!!vf && vf[1] === 'plein', "S2 messages : « Accepter » est le plein (--mb-plein), pas SA bulle", vf && vf[1]); }
 
   // S3 — l'onglet actif : l'accent, sur son voile.
   const nat = sansCommentaires(lire('src/natif/natif.css'), true);
