@@ -76,9 +76,12 @@ export function planDuPassage({ owners, jour, curseurJour, curseurVeille }) {
 // comptée en échec, le suivant passe). `lireCurseur(id)` rend objet · null ·
 // undefined ; `ecrireCurseur(id, data)` rend vrai si la base a confirmé ;
 // `retirerCurseur(id)` (facultatif) efface un vieux curseur.
-export async function passerVendeurs({ owners, traiter, moment, jour, lireCurseur, ecrireCurseur, retirerCurseur, debut = Date.now(), budgetMs = BUDGET_VENDEURS_MS, parallele = 8, maintenant = () => Date.now(), tempsVendeurMs = TEMPS_VENDEUR_MS }) {
+// (5 déc., lot 4 « milliers de vendeurs ») `precedent` : le moment du CRÉNEAU d'avant (passages par
+// heure ou demi-heure : `reveil-h7a` → `reveil-h6b`). Son curseur tient le rôle de « la veille » : les
+// vendeurs que le créneau d'avant n'a pas atteints passent EN TÊTE de celui-ci (avant : perdus).
+export async function passerVendeurs({ owners, traiter, moment, jour, precedent = null, lireCurseur, ecrireCurseur, retirerCurseur, debut = Date.now(), budgetMs = BUDGET_VENDEURS_MS, parallele = 8, maintenant = () => Date.now(), tempsVendeurMs = TEMPS_VENDEUR_MS }) {
   const id = idCurseur(moment, jour);
-  const [curseurJour, curseurVeille] = await Promise.all([lireCurseur(id), lireCurseur(idCurseur(moment, jourAvant(jour, 1)))]);
+  const [curseurJour, curseurVeille] = await Promise.all([lireCurseur(id), lireCurseur(precedent ? idCurseur(precedent, jour) : idCurseur(moment, jourAvant(jour, 1)))]);
   const { aFaire, deja, prioritaires } = planDuPassage({ owners, jour, curseurJour, curseurVeille });
   const peutEcrire = curseurJour !== undefined;      // « pas su » : on n'écrit rien
   const faits = [...deja];
@@ -88,13 +91,28 @@ export async function passerVendeurs({ owners, traiter, moment, jour, lireCurseu
   const reportes = [];
   // Le travail d'un vendeur, borné : au-delà, `{ reporte: true }` (le travail
   // lancé n'est pas annulé — il finit seul, idempotent — mais on ne l'attend plus).
+  // (5 déc., lot 4) `repris` : ce vendeur vient du créneau d'avant (le curseur l'y a laissé) — son
+  // retard est DÛ AU SERVEUR ; le passage le sait (un rappel trop en retard est sauté et noté).
+  const repris = new Set(aFaire.slice(0, prioritaires));
+  // (5 déc., lot 5 « milliers de vendeurs ») Le travail abandonné n'est PAS annulé (une annulation tombée
+  // entre un mémo réservé et son envoi perdrait la notification pour de bon), mais sa place n'est pas
+  // rendue tant qu'il tourne : l'ouvrier attend qu'il finisse avant de commencer un autre vendeur (dans
+  // la limite du budget). La concurrence RÉELLE ne dépasse jamais `parallele` (avant : un vendeur lent
+  // abandonné + un nouveau ⇒ 9, 10… appels en vol contre la base et les transporteurs).
   const borne = (o) => {
     let minuteur = null;
-    const travail = Promise.resolve().then(() => traiter(o, { tempsMs: tempsVendeurMs }));
+    const travail = Promise.resolve().then(() => traiter(o, { tempsMs: tempsVendeurMs, repris: precedent ? repris.has(o) : false }));
     travail.catch(() => {});   // un vendeur reporté qui plante plus tard ne fait rien tomber
-    if (!(tempsVendeurMs > 0) || !Number.isFinite(tempsVendeurMs)) return travail;
+    if (!(tempsVendeurMs > 0) || !Number.isFinite(tempsVendeurMs)) return { course: travail, travail };
     const delai = new Promise((ok) => { minuteur = setTimeout(() => ok(REPORTE), tempsVendeurMs); });
-    return Promise.race([travail, delai]).finally(() => clearTimeout(minuteur));
+    return { course: Promise.race([travail, delai]).finally(() => clearTimeout(minuteur)), travail };
+  };
+  const attendreAbandonne = async (travail) => {
+    const reste = budgetMs - (maintenant() - debut);
+    if (!(reste > 0)) return;
+    let m = null;
+    await Promise.race([travail.then(() => {}, () => {}), new Promise((ok) => { m = setTimeout(ok, Math.min(reste, 2 ** 31 - 1)); })]);
+    clearTimeout(m);
   };
   // Les écritures du curseur passent l'une après l'autre (jamais une vieille
   // liste écrite après une plus récente) ; seule la DERNIÈRE dit l'état final.
@@ -116,9 +134,10 @@ export async function passerVendeurs({ owners, traiter, moment, jour, lireCurseu
       // (11 nov., limites-client) Et un vendeur trop long est REPORTÉ (pas fait non plus).
       const t0 = maintenant();
       let r, reussi = false;
-      try { r = await borne(o); }
+      let travail = null;
+      try { const b = borne(o); travail = b.travail; r = await b.course; }
       catch (e) { echecs++; bilans.push({ owner: o, erreur: String((e && e.message) || e).slice(0, 200), ms: maintenant() - t0 }); enEchec.push(o); continue; }
-      if (r === REPORTE) { reportes.push(o); bilans.push({ owner: o, reporte: true, raison: 'temps-vendeur', ms: maintenant() - t0 }); continue; }
+      if (r === REPORTE) { reportes.push(o); bilans.push({ owner: o, reporte: true, raison: 'temps-vendeur', ms: maintenant() - t0 }); if (travail) await attendreAbandonne(travail); continue; }
       bilans.push({ owner: o, ...r, ms: maintenant() - t0 }); reussi = true;
       if (reussi) faits.push(o);
       // Rangé et ATTENDU (une coupure nette ne perd plus les vendeurs faits depuis le dernier rangement).
@@ -170,3 +189,38 @@ export async function prendreBail({ moment, jeton, modifier, maintenant = Date.n
 export async function rendreBail({ moment, jeton, modifier, maintenant = Date.now() }) {
   try { const r = await modifier(idBail(moment), (d) => deciderRendre(d, { jeton, maintenant })); return !!(r && r.valeur); } catch (_) { return false; }
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// (5 déc., chantier « milliers de vendeurs ») LES PASSAGES FRÉQUENTS SANS CURSEUR
+// ═══════════════════════════════════════════════════════════════════════════
+// Les passages de 15 min (résumés groupés, veille eBay, « Vendu ! » des sites,
+// remises en main propre, republication programmée) parcouraient les vendeurs
+// dans l'ordre de la base, par paquets de 8 attendus en entier, et s'arrêtaient
+// au budget de temps : (1) à grande échelle, c'étaient TOUJOURS les mêmes
+// derniers vendeurs qui n'étaient jamais servis ; (2) un vendeur lent tenait
+// les 7 autres de son paquet.
+// Ici : l'ordre TOURNE à chaque passage (empreinte de `cle` — un passage par
+// créneau — et du vendeur, comme `ordreDuJour`), et une FILE de `parallele`
+// ouvriers prend le vendeur suivant dès qu'une place se libère. Le budget est
+// le même : passé `budgetMs`, plus aucun vendeur ne COMMENCE. Aucune écriture,
+// aucune règle métier : chaque `traiter` garde ses mémos (pas de doublon).
+// `traiter(owner)` rend le bilan du vendeur ; une exception rend `surErreur`.
+// Rend { resultats: [bilan par vendeur commencé], budgetAtteint, commences }.
+export async function passerTour({ owners, cle, traiter, budgetMs, parallele = 8, debut = Date.now(), maintenant = () => Date.now(), surErreur = () => ({ etat: 'echec' }) }) {
+  const ordre = ordreDuJour(owners, String(cle));
+  const resultats = [];
+  let suivant = 0, budgetAtteint = false;
+  const ouvrier = async () => {
+    while (suivant < ordre.length) {
+      if (maintenant() - debut > budgetMs) { budgetAtteint = true; return; }
+      const o = ordre[suivant++];
+      let r;
+      try { r = await traiter(o); } catch (e) { r = surErreur(e, o); }
+      resultats.push(r);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(parallele, ordre.length)) }, ouvrier));
+  return { resultats, budgetAtteint, commences: suivant };
+}
+// Le créneau d'un passage : il change à chaque passage de `periodeMs` (15 min par défaut).
+export const creneauPassage = (maintenant = Date.now(), periodeMs = 15 * 60000) => Math.floor(maintenant / periodeMs);

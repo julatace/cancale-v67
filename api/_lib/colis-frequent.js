@@ -45,8 +45,30 @@ export const MAX_DEPARTS_VENDEUR = 2;
 export const BUDGET_VENDEUR_MS = 15000;
 
 const iso = (ms) => new Date(ms).toISOString();
+// (5 déc., lot 7 « milliers de vendeurs », avec R8 : migration 054) LA FAMILLE D'UNE LIGNE, INDEXÉE.
+// `id=like.email_bord_*` ne sert l'index des ids que jusqu'au premier `_` (un joker) : « email » — toutes
+// les lignes e-mail de tous les vendeurs, à chaque passage. La base expose `famille` (colonne calculée,
+// `vrm_famille(id)`, index `(famille, owner)`). On AJOUTE `famille=like.<préfixe échappé>*` au filtre
+// d'origine, qu'on GARDE : les lignes rendues sont exactement les mêmes (le préfixe de famille contient
+// toute ligne que l'ancien filtre trouvait — banc `audit-colis-famille`), seul le chemin de la base change.
+// La colonne ne répond pas (054 pas posée) ⇒ l'ancien filtre seul.
+export const SONDE_FAMILLE = 'app_data?famille=eq.main&select=id&limit=1';
+export function prefixeFamille(motif) {
+  const m = /^harvest_\*_([a-z]+)/.exec(motif);
+  if (m) return 'harvest_' + m[1];
+  return String(motif).split('*')[0].replace(/_+$/, '');
+}
+const echapperLike = (t) => String(t).replace(/[\\_%]/g, (c) => '\\' + c);
+export function avecFamille(requete) {
+  const m = /[?&]id=like\.([^&]+)/.exec(requete);
+  if (!m) return requete;
+  return requete.replace(m[0], `${m[0]}&famille=like.${encodeURIComponent(echapperLike(prefixeFamille(m[1])))}*`);
+}
 // Les requêtes de sélection (projetées sur `owner`, filtrées par la base sur `meta`).
-export function requetesColisDus(maintenant = Date.now()) {
+export function requetesColisDus(maintenant = Date.now(), { famille = false } = {}) {
+  return requetesColisBrutes(maintenant).map((q) => (famille ? avecFamille(q) : q));
+}
+function requetesColisBrutes(maintenant) {
   const pasFini = 'or=(meta->>fini.is.null,meta->>fini.eq.false)';
   const avant = (ms) => encodeURIComponent(iso(maintenant - ms + MARGE_RYTHME_MS));
   return [
@@ -100,7 +122,10 @@ export function ordreDuCreneau(owners, maintenant = Date.now()) {
 // Le passage. `lire(chemin)` rend un tableau ou null ; `traiter(owner)` rend le bilan d'un vendeur.
 export async function passageColisFrequent({ lire, traiter, exclus = [], maintenant = Date.now(), budgetMs = BUDGET_PASSAGE_MS, parallele = PARALLELE, max = MAX_VENDEURS_PASSAGE, horloge = () => Date.now() }) {
   const debut = horloge();
-  const reponses = await Promise.all(requetesColisDus(maintenant).map((q) => Promise.resolve().then(() => lire(q)).catch(() => null)));
+  // La colonne `famille` répond-elle ? (une lecture d'une ligne ; pas su ⇒ l'ancien filtre, jamais rien de moins)
+  let famille = false;
+  try { const t = await lire(SONDE_FAMILLE); famille = Array.isArray(t); } catch (_) { famille = false; }
+  const reponses = await Promise.all(requetesColisDus(maintenant, { famille }).map((q) => Promise.resolve().then(() => lire(q)).catch(() => null)));
   const owners = vendeursDus(reponses, { exclus });
   if (owners === null) return { fait: false, raison: 'pas-su' };
   const aFaire = ordreDuCreneau(owners, maintenant).slice(0, max);
