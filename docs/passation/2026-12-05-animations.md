@@ -7,7 +7,7 @@ la coordination ; réalisée SANS bibliothèque (Web Animations du navigateur), 
 
 | quoi | où | règle |
 |---|---|---|
-| révélation au lancement (disque depuis le coin + voile qui s'efface dès le départ) | `revelerLancement`, src/natif/useMouvement.js ; style `.vrm-revele-*`, src/natif/mouvements.css | une fois par chargement, 450 ms, ne capte aucun toucher, contenu transparent dès la 1re image |
+| révélation au lancement (disque teinte des cartes depuis le coin + voile couleur de PAGE, jamais de noir, qui s’efface dès le départ) | `revelerLancement`, src/natif/useMouvement.js ; style `.vrm-revele-*`, src/natif/mouvements.css | une fois par chargement, 450 ms, ne capte aucun toucher, contenu transparent dès la 1re image |
 | cascade d'entrée des blocs d'un écran | `useEntreeEcran(tab)` (coque `AppCoeur`), règles `blocsDeLEcran` / `animerEntree`, src/natif/mouvement.js | transform seul (10 px, 0,985 → 1), 15 ms par bloc, 8 max, 220 ms ; les blocs arrivés dans les 400 premières ms seulement |
 | chiffres d'Argent qui comptent | `useValeurQuiCompte` dans `Grand` (src/natif/ecrans/ArgentMois.jsx) | 320 ms, depuis la VRAIE valeur précédente de la session ; « pas su » jamais compté ; data-* = vraie valeur |
 | barres et anneau d'Argent | src/natif/ecrans/argent-visuel.css | 160 → 320 ms |

@@ -30,11 +30,12 @@
     .n-segmente-choix { transition: color var(--n-fondu-duree) ease-out; }
     [data-n-fondu] { animation: n-fondu-court var(--n-fondu-duree) ease-out both; }
   }
-  /* (5 déc., lot animations — src/natif/mouvement.js) LA RÉVÉLATION AU LANCEMENT : un voile noir (la matière de l'île)
-     où grandit un disque du fond de l'app depuis le coin haut-gauche, puis le voile s'efface — 500 ms, une fois. Il ne
+  /* (5 déc., lot animations — src/natif/mouvement.js) LA RÉVÉLATION AU LANCEMENT : un voile de la couleur de la PAGE (jamais
+     de noir : Julien n'en veut nulle part hors pop-ups) où grandit un disque de la couleur des cartes depuis le coin
+     haut-gauche, et le voile s'efface dès le départ — 450 ms, une fois. Il ne
      capte aucun toucher ; le contenu dessous est déjà là. Mouvement coupé ⇒ jamais posé (et caché s'il l'était). */
-  .vrm-revele-voile { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; background: #000; overflow: hidden; }
-  .vrm-revele-disque { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--n-fond); transform: translate(-50%, -50%) scale(0); }
+  .vrm-revele-voile { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; background: var(--n-fond); overflow: hidden; }
+  .vrm-revele-disque { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--n-carte); transform: translate(-50%, -50%) scale(0); }
   @media (prefers-reduced-motion: reduce) { .vrm-revele-voile { display: none; } }
   /* LE SURVOL (ordinateur) : une carte se soulève de 2 px — transform seulement, 150 ms ; ni Ma journée ni le tactile. */
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
