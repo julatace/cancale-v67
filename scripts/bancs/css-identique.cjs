@@ -36,7 +36,13 @@ async function capturer(dossier) {
     // MÊME build (mesuré : 36 pixels, verre de l'en-tête) — masqués, sinon le banc ne pourrait rien prouver.
     // De même la pastille « en direct » (« Mis à jour à l'instant » / « il y a 1 min ») : son texte, donc sa largeur, suit l'horloge.
     const heures = pg.getByText(/\b\d{1,2}[:h]\d{2}\b/);
-    await pg.screenshot({ path: path.join(dossier, nom), fullPage: false, animations: 'disabled', mask: [heures, pg.locator('.n-direct-puce'), pg.locator('.n-tb-droite .n-tb-rond')], maskColor: '#FF00FF' });
+    // L'écran doit être AU REPOS : une pastille qui arrive tard (le « 30 » des ventes dans la barre latérale de Messages, mesuré)
+    // ferait différer deux ouvertures du même build. On capture jusqu'à deux images de suite identiques (20 s au plus).
+    const opts = { fullPage: false, animations: 'disabled', mask: [heures, pg.locator('.n-direct-puce'), pg.locator('.n-tb-droite .n-tb-rond')], maskColor: '#FF00FF' };
+    let img = await pg.screenshot(opts), stable = false;
+    for (let k = 0; k < 20 && !stable; k++) { await pg.waitForTimeout(1000); const n2 = await pg.screenshot(opts); stable = n2.equals(img); img = n2; }
+    if (!stable) console.log(`⚠️ ${nom} : l'écran bouge encore après 20 s`);
+    fs.writeFileSync(path.join(dossier, nom), img);
     n++;
     await ctx.close();
   }
