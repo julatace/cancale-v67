@@ -458,15 +458,18 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
     : <BarreSitesComptes ecran="ventes" total={Array.isArray(baseP) ? baseP.length : null} sites={optionsS} choixSites={sitesP} onSites={poserSites} comptes={optionsC} choixComptes={comptesP} onComptes={poserComptes}/>;
   // La rangée est collée en haut ; le segmenté se colle SOUS elle, à SA hauteur mesurée (texte « très grand », autre moteur :
   // une hauteur fixe le faisait passer dessous — banc ventes-ligne-propre sous WebKit, 5 déc.).
-  const refHaut = React.useRef(null);
+  // (5 déc., vitesse-ouverture) Mesurée quand l'élément CHANGE (ref par état), puis par le ResizeObserver : l'effet sans liste
+  // de dépendances relisait la hauteur (mise en page forcée) et recréait l'observateur à CHAQUE rendu de Ventes — ~0,8 s de
+  // processeur à l'ouverture au banc ouverture.cjs 11 (CPU ×4). La hauteur suit toujours la barre (l'observateur la voit changer).
+  const [elHaut, setElHaut] = React.useState(null);
   React.useLayoutEffect(() => {
-    const el = refHaut.current; if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const el = elHaut; if (!el || typeof ResizeObserver === 'undefined') return undefined;
     const page = el.closest('[data-vn-fsc]') || el.parentElement;
     const poser = () => { try { if (page) page.style.setProperty('--n-fsc-h', Math.ceil(el.getBoundingClientRect().height) + 'px'); } catch (_) { /* rien */ } };
     poser(); const ro = new ResizeObserver(poser); ro.observe(el);
     return () => ro.disconnect();
-  });
-  const barreHaut = barre ? <div ref={refHaut} className="n-fsc-colle" data-fsc-haut="">{barre}</div> : null;
+  }, [elHaut]);
+  const barreHaut = barre ? <div ref={setElHaut} className="n-fsc-colle" data-fsc-haut="">{barre}</div> : null;
   const toutVoir = () => { poserSites([]); poserComptes([]); };
   const nCaches = filtreP && surEnvoyer ? E.rangs.length - eRangsP.length : 0;
   const caches = <CachesParFiltre n={nCaches} cle="envoyer" onToutVoir={toutVoir}/>;
