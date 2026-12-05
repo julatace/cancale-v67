@@ -84,8 +84,12 @@ const releve = () => {
     }
     points = [...parPoint.values()];
   }
+  // (5 déc.) L'étiquette d'une rangée longue (« Date limite dépassée · à vérifier ») reste dans SA colonne : jamais sous la pastille du
+  // code ni coupée (bord droit de l'étiquette ≤ bord gauche du code ; sa largeur rendue = sa largeur de contenu).
+  const etiquettes = longues.map((li) => { const m = li.querySelector('[data-rp-verif-mention]'); const c = li.querySelector('[data-rp-longue-code], [data-rp-sans-code]'); if (!m || !c) return null;
+    const rm = m.getBoundingClientRect(), rc = c.getBoundingClientRect(); return { code: li.getAttribute('data-rp-code') || '', droite: Math.round(rm.right), codeGauche: Math.round(rc.left), coupee: m.scrollWidth > m.clientWidth + 1 }; }).filter(Boolean);
   let pub = null; try { pub = JSON.parse(localStorage.getItem('vrm_colis_retirer') || 'null'); } catch (_) {}
-  return { points, pub, variante: (document.querySelector('[data-rp-variante]') || { getAttribute: () => '' }).getAttribute('data-rp-variante') };
+  return { points, pub, etiquettes, variante: (document.querySelector('[data-rp-variante]') || { getAttribute: () => '' }).getAttribute('data-rp-variante') };
 };
 
 (async () => {
@@ -107,6 +111,7 @@ const releve = () => {
       await pg.waitForTimeout(2000);
       const r = await pg.evaluate(releve);
       dit(r.variante === variante, `${nom} : la présentation servie est bien « ${variante} »`, r.variante);
+      if (variante === 'liste') dit(r.etiquettes.length >= 1 && r.etiquettes.every((e) => e.droite <= e.codeGauche && !e.coupee), `${nom} : l'étiquette « à vérifier » reste dans sa colonne, entière, sans passer sous le code`, r.etiquettes);
       const tous = r.points.flatMap((p) => p.colis.map((c) => ({ ...c, pointNom: p.nom })));
       const ceColis = tous.filter((c) => c.code === '978216');
       dit(ceColis.length === 1, `${nom} : (1) le colis 978 216 (e-mail Vinted Go + moitié Vinted) = UNE rangée`, r.points.map((p) => [p.nom, p.colis.map((c) => c.code + ':' + c.verif)]));

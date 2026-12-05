@@ -162,11 +162,18 @@ const guichet = () => !!document.querySelector('.vrm-qr-view, [data-qr-view], [d
       if (doigt) {
         // (23 nov., revue UX #7) Au téléphone, « Tout le détail des retraits » se demande par « ⋯ » : le banc fait le geste de Julien
         // (« ⋯ » puis la rangée), le lien n'est plus posé d'office sous la liste.
+        // (5 déc., décision de la coordination) Une rangée qui n'ouvre rien ne s'affiche pas : quand le détail n'existe pas, « ⋯ » ne
+        // propose PAS « Tout le détail des retraits » (K12a) ; quand il la propose, la toucher l'ouvre (K12b) et K12 le juge en bas.
+        let rangeeSansDetail = false;
         if (!(await pg.$('[data-v2-detail-retraits]'))) {
           await pg.locator('[data-achats-plus]:visible').first().click().catch(() => {});
           await pg.waitForTimeout(600);
-          await pg.locator('[data-achats-detail-retraits]').first().click().catch(() => {});
-          await pg.waitForTimeout(900);
+          const propose = (await pg.locator('[data-achats-detail-retraits]').count()) > 0;
+          if (propose) { await pg.locator('[data-achats-detail-retraits]').first().click().catch(() => {}); await pg.waitForTimeout(900); }
+          const ouvert = !!(await pg.$('[data-v2-detail-retraits]'));
+          dit(!propose || ouvert, `K12a « ⋯ » ne propose « Tout le détail des retraits » que s'il s'ouvre (proposée : ${propose}, ouvert : ${ouvert})`);
+          rangeeSansDetail = !propose;
+          if (!propose) { await pg.locator('[data-achats-plus]:visible').first().click().catch(() => {}); await pg.waitForTimeout(400); }
         }
         const bas = await pg.evaluate(async (d) => {
           const sc = (0, eval)(d);
@@ -179,7 +186,7 @@ const guichet = () => !!document.querySelector('.vrm-qr-view, [data-qr-view], [d
           const b = s.getBoundingClientRect();
           return { bas: Math.round(b.bottom), haut: haut == null ? null : Math.round(haut), defileur: String(sc.className || sc.tagName).slice(0, 40) };
         }, DEFILEUR);
-        dit(!bas.absent && bas.haut != null && bas.bas <= bas.haut, `K12 « Tout le détail des retraits » amené en bas de l’écran, entier au-dessus de la barre du bas (${bas.bas} ≤ ${bas.haut})`, bas);
+        if (!rangeeSansDetail) dit(!bas.absent && bas.haut != null && bas.bas <= bas.haut, `K12 « Tout le détail des retraits » amené en bas de l’écran, entier au-dessus de la barre du bas (${bas.bas} ≤ ${bas.haut})`, bas);
         await pg.screenshot({ path: path.join(SHOTS, `point-c-bas-${W}-${th}.png`), fullPage: false });
         await pg.evaluate((d) => { (0, eval)(d).scrollTop = 0; }, DEFILEUR);
       }
