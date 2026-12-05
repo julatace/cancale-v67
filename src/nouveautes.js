@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., lot a-trancher-visible, docs/passation/2026-12-05-a-trancher-visible.md) « supprimé de Vinted » de nouveau dit.
+  { id: 'a-trancher-visible', date: '2026-12-05', titre: 'Supprimée de Vinted : la question revient', phrase: 'Dans « Tout va bien ? », avec ses trois réponses.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (5 déc., audit-site-3) Ventes attendait 1,7 s de trop à l'ouverture sur un nouvel appareil (préparation `vrm_colis_retirer`
   // annoncée sans être publiée ⇒ plafond d'attente) ; banc attente-levee.
   { id: 'ventes-ouverture-rapide', date: '2026-12-05', titre: 'Ventes s’ouvre plus vite', phrase: 'Dès que tes ventes sont lues, sans attente en plus.', tab: 'ventes', pour: 'tous', mode: 'tous' },
