@@ -41,6 +41,14 @@ export const NOUVEAUTES = Object.freeze([
   // (5 déc., chantier accueil-gris) La page d'accueil publique : la refonte du 1er déc. (#1593) au gris de Ma journée, questions
   // repliées, images refaites depuis l'app actuelle en mode exemple (audit-accueil-images, banc accueil-actuel).
   { id: 'accueil-gris', date: '2026-12-05', titre: 'La page d’accueil montre le VRM actuel', phrase: 'Gris foncé, questions repliées, images de l’app d’aujourd’hui.', tab: 'journee', pour: 'proprietaire', mode: 'tous' },
+  // (5 déc.) Le tampon d'un bordereau sans N° dit l'état (« Attente Vinted », « Sans N° »), jamais le titre seul.
+  { id: 'tampon-sans-num', date: '2026-12-05', titre: 'Bordereau sans N° : jamais le titre seul', phrase: 'Le tampon dit « Attente Vinted » ou « Sans N° ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (5 déc., D1) Une vente Leboncoin, Vestiaire ou eBay sans N° ne dit plus « Attente Vinted ».
+  { id: 'ventes-sans-num-autres-sites', date: '2026-12-05', titre: 'Ventes : « Sans N° » sur les autres sites', phrase: 'Plus de « Attente Vinted » sur une vente Leboncoin ou eBay.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (5 déc., Annonces) La même rangée Plateformes · Comptes, tout en haut d'Annonces.
+  { id: 'annonces-rangee-plateformes', date: '2026-12-05', titre: 'Annonces : plateformes et comptes en haut', phrase: 'Touche les logos pour choisir un ou plusieurs sites.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (5 déc., Ventes) Le segment « Annulées » et la barre Plateformes · Comptes (choix multiples) sur chaque onglet de Ventes.
+  { id: 'ventes-annulees-filtres', date: '2026-12-05', titre: 'Ventes : Annulées, plateformes et comptes', phrase: 'Coche plusieurs plateformes ou comptes ; les commandes annulées ont leur onglet.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (5 déc., lot style-ile) docs/passation/2026-12-03-style-ile.md §15 : l'écran plein de l'extension sans flou ni bleu (5.542.0).
   { id: 'ecran-plein-net', date: '2026-12-05', titre: 'Écran de l’extension net, sans flou', phrase: 'Pendant une série : un voile sombre, plus de flou.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (5 déc., audit-site-3) Plus de noir avant le gris à l'ouverture : copies et coquille d'une ancienne version refusées.

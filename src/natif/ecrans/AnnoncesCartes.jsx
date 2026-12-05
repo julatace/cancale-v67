@@ -96,7 +96,7 @@ export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, e
   const comptes = comptesDe(a);
   return (
     <div {...(revele || {})} className={cx('n-ad-carte n-inv', revele && revele.className)} style={revele ? revele.style : undefined} role="button" tabIndex={0} aria-pressed={selection ? (selection.cochee ? 'true' : 'false') : undefined}
-      aria-disabled={grise ? 'true' : undefined} data-ad-carte="" data-carte-annonce={idCarteAnnonce(a)} data-ad-etat={a.etat} data-ad-grise={grise ? '1' : undefined} data-inv-photo={a.photo || ''} data-inv-trace={trace ? '1' : undefined}
+      aria-disabled={grise ? 'true' : undefined} data-ad-carte="" data-ad-sites={Array.isArray(a.sites) ? a.sites.join(',') : undefined} data-carte-annonce={idCarteAnnonce(a)} data-ad-etat={a.etat} data-ad-grise={grise ? '1' : undefined} data-inv-photo={a.photo || ''} data-inv-trace={trace ? '1' : undefined}
       onClick={clic} onKeyDown={(e) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clic(); } }} {...(attrs || {})}>
       <span className="n-ad-photo n-inv-photo">
         <PontPhoto.Provider value={Photo}><TaillePhoto.Provider value={taillePhoto}>

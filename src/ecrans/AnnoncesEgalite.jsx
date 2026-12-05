@@ -68,8 +68,9 @@ import { REGLE_CLE as CLE_REGLE_BAISSE } from '../reglesAuto.js';
 import { BaissesProposees } from '../natif/ecrans/BaissesProposees.jsx';
 import { courbesParCompte, jourParis } from '../essoufflement.js';   // (28 nov.) « S'essouffle » : LA règle (courbes plates, gain estimé)
 import { lireCourbesEssoufflement } from '../essoufflementLecture.js';
-import { useFiltrePlateforme, optionTableau } from '../natif/FiltrePlateformes.jsx';   // (25 nov.) le filtre par plateforme de l'onglet
-import { TOUTES, nombresPlateformes, optionsPlateformes, choixEffectif } from '../filtrePlateforme.js';
+import { useFiltreSites, useFiltreComptes, BarreSitesComptes } from '../natif/FiltrePlateformes.jsx';
+import { useOrdinateur as useOrdiAE } from '../natif/Coque.jsx';   // (25 nov.) le filtre par plateforme de l'onglet
+import { optionsSites, sitesEffectifs, comptesEffectifs } from '../filtrePlateforme.js';
 import { lireSupprimes } from '../comptesSupprimes.js';   // (21 nov.) un compte supprimé pour de bon n'est jamais relu   // (20 nov.) la pause Leboncoin : dans l'extension
 
 const JOUR = 24 * 3600 * 1000;
@@ -274,7 +275,9 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const [relit, setRelit] = React.useState(false);
   // (25 nov., Julien : « un filtre avec toutes les plateformes et par plateforme dans les onglets ») LE site de l'écran est le
   // filtre de l'onglet (src/filtrePlateforme.js, retenu sur cet appareil) : le même pour la liste du téléphone et le tableau.
-  const [choixP, choisirP] = useFiltrePlateforme('annonces');
+  // (5 déc., Julien : « On ne peut sélectionner par plate-forme nulle part ») la rangée Plateformes · Comptes, choix multiples.
+  const [choixS, poserSites] = useFiltreSites('annonces');
+  const [choixCs, poserComptes] = useFiltreComptes('annonces', (AUTH.user && AUTH.user.id) || '');
   const profilPlateformes = useProfilVendeur().plateformes;   // (3 déc.) les sites qu'il utilise : seul un de ceux-là se dit « — pas lu »
   const [filtreT0, setFiltreT] = React.useState({ compte: '', dort: 'toutes' });
   const [filtreE, setFiltre] = React.useState({ etat: 'enligne' });
@@ -383,21 +386,55 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // seuil, le filtre et la recherche sont les mêmes ; l'heure de la règle « Dorment » (`opts.maintenant`) est reprise à la
   // minute (la même règle : une paire qui passe le seuil y entre à la minute suivante, comme à un rendu suivant).
   const minuteRendu = Math.floor(opts.maintenant / 60000);
-  const comptes = React.useMemo(() => (modele ? compterArticles(modele.articles, opts) : null),
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-    [modele, seuil, minuteRendu]);
-  // (25 nov.) Les entrées du filtre de l'onglet : les sites PRÉSENTS (la règle commune, src/filtrePlateforme.js, sur les annonces
-  // de chaque article), chacune avec le nombre de SON segment (`compterArticles`, la règle des segments) au téléphone ; le tableau
-  // de l'ordinateur compte ses rangées (`nRangeesSite`, plus bas). Un choix retenu sans entrée ⇒ « Toutes » (jamais un filtre vide).
-  // (3 déc., lot gestes-partout) Un site dont les annonces n'ont pas pu être lues (`lu.manque`), parmi ceux qu'il utilise : « — pas lu ».
+  // (5 déc.) LA RANGÉE PLATEFORMES · COMPTES (src/natif/FiltrePlateformes.jsx `BarreSitesComptes`, choix multiples), tout en haut de
+  // l'écran. Elle restreint les ANNONCES de chaque article aux sites et aux comptes cochés (un article n'est montré que s'il en garde
+  // une) : la liste, les segments et le tableau lisent `modeleF` ; ce que l'écran PUBLIE pour les autres (vues et favoris, valeur
+  // du stock, À republier en priorité, Sneakers) lit toujours `modele` entier. Un site dont les annonces n'ont pas pu être lues
+  // (`lu.manque`), parmi ceux qu'il utilise : « — pas lu », jamais 0. Un compte = son site et son identifiant (`site:compte`).
   const plUtil = Array.isArray(profilPlateformes) ? profilPlateformes : null;
   const pasLusP = lu && Array.isArray(lu.manque) && plUtil ? lu.manque.filter((s) => plUtil.includes(s)) : [];
-  const presenceP = modele ? optionsPlateformes(nombresPlateformes(modele.articles), { pasLus: pasLusP }) : [];
-  const effP = choixEffectif(choixP, presenceP);
-  const siteP = effP === TOUTES ? 'tous' : effP;
+  const optionsSitesA = React.useMemo(() => (modele ? optionsSites(modele.articles, { pasLus: pasLusP }) : []), [modele, pasLusP.join(',')]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const sitesP = sitesEffectifs(choixS.join(','), optionsSitesA);
+  const comptesA = React.useMemo(() => (modele ? comptesDesArticles(modele.articles) : []), [modele]);
+  const comptesP = comptesEffectifs(choixCs, comptesA);
+  const filtreSC = sitesP.length > 0 || comptesP.length > 0;
+  const modeleF = React.useMemo(() => {
+    if (!modele || !filtreSC) return modele;
+    const S = new Set(sitesP), K = new Set(comptesP);
+    const garde = (x) => (!S.size || S.has(x.site)) && (!K.size || K.has(x.site + ':' + String(x.compte || '')));
+    const articles = [];
+    for (const a of modele.articles) { const ann = a.annonces.filter(garde); if (!ann.length) continue; articles.push(ann.length === a.annonces.length ? a : { ...a, annonces: ann, sites: [...new Set(ann.map((x) => x.site))] }); }
+    return { ...modele, articles };
+  }, [modele, filtreSC, sitesP.join(','), comptesP.join('|')]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const comptes = React.useMemo(() => (modeleF ? compterArticles(modeleF.articles, opts) : null),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+    [modeleF, seuil, minuteRendu]);
+  const siteP = sitesP.length === 1 ? sitesP[0] : 'tous';   // les annonces sont déjà restreintes : le site seul n'est qu'un repère (`data-eg-site`)
   const filtre = { ...filtreE, site: siteP };
   const filtreT = { ...filtreT0, site: siteP };
-  const optionsTelP = presenceP.map((o) => { if (o.pasLu) return o; const c = comptes && comptes[o.cle === TOUTES ? 'tous' : o.cle]; return { ...o, n: c && Number.isFinite(c[filtre.etat]) ? c[filtre.etat] : null }; });
+  // Les nombres de la rangée : ceux du SEGMENT montré (`compterArticles`), comptes compris (au site coché).
+  const comptesTous = React.useMemo(() => (modele ? compterArticles(modele.articles, opts) : null), [modele, seuil, minuteRendu]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const nSeg = (c) => (c && Number.isFinite(c[filtre.etat]) ? c[filtre.etat] : null);
+  // À l'ordinateur, le tableau montre TOUS les statuts : chaque site dit son nombre de RANGÉES (une par article et par compte,
+  // `groupesParCompte`, Ancienneté appliquée — la règle du 22 nov.) ; au téléphone, le nombre du segment montré.
+  const ordiAE = useOrdiAE();
+  const nRangeesSite = (s) => {
+    if (!modele) return null;
+    const dort = filtreT0.dort === 'dorment' ? new Set(filtrerArticles(modele.articles, { ...opts, site: s, etat: 'dorment' }).map((a) => a.cle)) : null;
+    const arts = modele.articles.filter((a) => statutTableau(a, { site: s }) && (!dort || dort.has(a.cle)));
+    return groupesParCompte(arts, s).reduce((n, g) => n + g.articles.length, 0);
+  };
+  const sitesBarre = optionsSitesA.map((o) => (o.pasLu ? o : { ...o, n: (ordiAE ? nRangeesSite(o.cle) : nSeg(comptesTous && comptesTous[o.cle])) ?? o.n }));
+  const optionsComptesA = React.useMemo(() => {
+    if (!modele) return [];
+    const parNom = new Map(); for (const c of comptesA) { const n = (c.pseudo || '#' + c.compte).toLocaleLowerCase('fr'); parNom.set(n, (parNom.get(n) || 0) + 1); }
+    return comptesA.filter((c) => !sitesP.length || sitesP.includes(c.site)).map((c) => {
+      const nom = c.pseudo || ('#' + c.compte);
+      return { cle: c.cle, site: c.site, libelle: parNom.get(nom.toLocaleLowerCase('fr')) > 1 ? nom + ' · ' + (NOM_SITE[c.site] || c.site) : nom,
+        n: filtrerArticles(modele.articles, { ...opts, site: c.site, compte: c.compte, etat: filtre.etat }).length };
+    });
+  }, [modele, comptesA, sitesP.join(','), filtre.etat, seuil, minuteRendu]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const barreSC = modele ? <BarreSitesComptes ecran="annonces" total={ordiAE ? nRangeesSite('tous') : nSeg(comptesTous && comptesTous.tous)} sites={sitesBarre} choixSites={sitesP} onSites={poserSites} comptes={optionsComptesA} choixComptes={comptesP} onComptes={poserComptes}/> : null;
   // ── (21 nov., prio-recherche) « À REPUBLIER EN PRIORITÉ » ── LA règle « Dorment » au site Vinted, ses exclusions (vendue,
   // masquée, litige ou retour en cours, compte bloqué ou en pause, compte personnel ou d'achats), son classement. Lecture en
   // cours ⇒ undefined ; ratée ⇒ null (jamais « rien à republier »). Publié pour Aujourd'hui (cet appareil), jamais sur un doute.
@@ -546,9 +583,9 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     contenu: <PhotoEnDouble res={photoRes} euros={(n) => fmt(n)} Icon={Icon} onPasDoublon={pasDoublon}
       onAnnonce={(a) => { if (a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(a.numero) })); } catch (_) {} } else if (a.url) { try { window.open(a.url, '_blank', 'noopener'); } catch (_) {} } }}/>,
   };
-  const liste = React.useMemo(() => (modele ? trierArticles(filtrerArticles(modele.articles, { ...opts, site: filtre.site, etat: filtre.etat, recherche: qListe })) : modele),
+  const liste = React.useMemo(() => (modeleF ? trierArticles(filtrerArticles(modeleF.articles, { ...opts, site: filtre.site, etat: filtre.etat, recherche: qListe })) : modeleF),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-    [modele, seuil, minuteRendu, filtre.site, filtre.etat, qListe]);
+    [modeleF, seuil, minuteRendu, filtre.site, filtre.etat, qListe]);
   const nomSite = (s) => NOM_SITE[s] || s;
   const limites = limitesDe(sites).map((l) => tr('egalite.limite.' + l.quoi, { site: nomSite(l.site) }));
   const manque = lu && lu.manque && lu.manque.length && lu.manque.some((s) => sites.includes(s) || s === 'vinted') ? tr('egalite.pasSu') : '';
@@ -624,38 +661,25 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   };
   // (19 nov. soir) Le TABLEAU de l'ordinateur : les articles au site et au compte choisis, chacun avec SON état (`statutTableau`) ;
   // « Dorment » = la règle du segment (`filtrerArticles` etat 'dorment'), au même site et au même compte.
-  const cpts = modele ? comptesDesArticles(modele.articles, filtreT.site) : [];
-  const cptChoisi = filtreT.compte ? cpts.find((c) => c.cle === filtreT.compte) || null : null;
-  const siteT = cptChoisi ? cptChoisi.site : filtreT.site, compteT = cptChoisi ? cptChoisi.compte : '';
+  // (5 déc.) Le site et le compte : la rangée du haut (`modeleF` porte déjà les seules annonces cochées).
+  const siteT = filtreT.site, compteT = '';
   const lignesT = React.useMemo(() => {
-    if (!modele) return modele;
-    const dort = filtreT.dort === 'dorment' ? new Set(filtrerArticles(modele.articles, { ...opts, site: siteT, compte: compteT, etat: 'dorment' }).map((a) => a.cle)) : null;
+    if (!modeleF) return modeleF;
+    const dort = filtreT.dort === 'dorment' ? new Set(filtrerArticles(modeleF.articles, { ...opts, site: siteT, compte: compteT, etat: 'dorment' }).map((a) => a.cle)) : null;
     const out = [];
-    for (const a of trierArticles(modele.articles)) { if (dort && !dort.has(a.cle)) continue; const st = statutTableau(a, { site: siteT, compte: compteT }); if (st) out.push({ a, statut: st }); }
+    for (const a of trierArticles(modeleF.articles)) { if (dort && !dort.has(a.cle)) continue; const st = statutTableau(a, { site: siteT, compte: compteT }); if (st) out.push({ a, statut: st }); }
     return out;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modele, siteT, compteT, filtreT.dort, seuil]);
-  // (22 nov.) Le nombre de RANGÉES d'un site (une rangée par article et par compte, `groupesParCompte`, comme le tableau).
-  const nRangeesSite = (s) => {
-    if (!modele) return null;
-    const dort = filtreT.dort === 'dorment' ? new Set(filtrerArticles(modele.articles, { ...opts, site: s, etat: 'dorment' }).map((a) => a.cle)) : null;
-    const arts = modele.articles.filter((a) => statutTableau(a, { site: s }) && (!dort || dort.has(a.cle)));
-    return groupesParCompte(arts, s).reduce((n, g) => n + g.articles.length, 0);
-  };
-  const nomCompte = (c) => (c.pseudo || ('#' + c.compte)) + (filtreT.site === 'tous' && sites.length > 1 ? ' · ' + nomSite(c.site) : '');
+  }, [modeleF, siteT, compteT, filtreT.dort, seuil]);
   const tableau = {
     site: siteT,   // (20 nov.) le site du tableau : les intertitres par compte s'y rangent
     articles: lignesT, majLe, rafraichit: relit, onRafraichir: () => { setRelit(true); setTic((t) => t + 1); },
-    compte: cptChoisi ? nomCompte(cptChoisi) : '',
+    compte: null,   // (5 déc.) un seul contrôle des comptes : « Comptes » de la rangée du haut
     // (20 nov., précision de Julien) Plus d'entrée « Automatisations » dans Annonces : elles vivent dans l'extension.
     filtres: [
       // (22 nov., Julien : « applique un filtre par plateforme, les filtres ne sont pas précis ») « Site », nommé, à côté de
       // Statut, chaque site avec SON nombre de rangées (tous statuts, Ancienneté appliquée) — la même règle que le tableau.
       // (25 nov.) Les entrées sont celles du filtre de l'onglet (sites PRÉSENTS, src/filtrePlateforme.js), chacune avec son logo.
-      ...(presenceP.length ? [{ cle: 'site', libelle: tr('tableau.col.site'), valeur: effP, onChange: (v) => { choisirP(v); setFiltreT((f) => ({ ...f, compte: '' })); },
-        options: presenceP.map((o) => { const s = o.cle === TOUTES ? 'tous' : o.cle; return { ...optionTableau(o.cle), n: nRangeesSite(s) }; }) }] : []),
-      ...(cpts.length > 1 ? [{ cle: 'compte', libelle: tr('tableau.filtre.compte'), valeur: filtreT.compte || 'tous', onChange: (v) => setFiltreT((f) => ({ ...f, compte: v === 'tous' ? '' : v })),
-        options: [{ cle: 'tous', libelle: tr('tableau.tousComptes') }, ...cpts.map((c) => ({ cle: c.cle, libelle: nomCompte(c) }))] }] : []),
       { cle: 'dort', libelle: tr('tableau.filtre.anciennete'), valeur: filtreT.dort, onChange: (v) => { if (v === 'arepublier') { setFiltre((f) => ({ ...f, etat: 'arepublier' })); return; } setFiltreT((f) => ({ ...f, dort: v })); },
         options: [{ cle: 'toutes', libelle: tr('tableau.filtre.toutes') }, { cle: 'dorment', libelle: tr('tableau.filtre.dorment', { n: seuil }) }, { cle: 'arepublier', libelle: tr('egalite.etat.arepublier') }] },
       // (22 nov., choix n° 35) « Photo » : Toutes · Photo en double (le nombre de groupes que la règle signale).
@@ -671,11 +695,11 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const [courbesPlan, setCourbesPlan] = React.useState(undefined);   // undefined lecture · null pas su · { rows, alias }
   const [saisiePlan, setSaisiePlan] = React.useState(null);
   const planBase = React.useMemo(() => {
-    if (!modele) return modele;
+    if (!modeleF) return modeleF;
     const roles = load(CLE_ROLES_COMPTES, {}) || {};
-    const arts = siteP === 'tous' ? modele.articles : modele.articles.map((a) => ({ ...a, annonces: a.annonces.filter((x) => x.site === siteP) }));
+    const arts = modeleF.articles;   // (5 déc.) les annonces des sites et comptes cochés (la rangée du haut)
     return { arts, exclus: new Set(Object.keys(roles).filter((u) => roles[u] === 'achats')) };
-  }, [modele, siteP]);
+  }, [modeleF]);
   const plan = React.useMemo(() => (planBase ? planPairesDorment(planBase.arts, { comptesExclus: planBase.exclus, courbes: courbesPlan || undefined }) : planBase), [planBase, courbesPlan]);
   const sigCourbes = plan ? plan.lignes.filter((l) => l.site === 'vinted').map((l) => l.id).join(',') : '';
   React.useEffect(() => {
@@ -723,7 +747,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   return (
     <>
     <VueAnnonces dorment={entreeDorment ? { entree: entreeDorment } : null} parMail={modele && Array.isArray(modele.articles) ? modele.articles.filter((a) => a && a.venteMail) : null} priorite={priorite} photoDouble={photoDouble} plusVueDe={plusVueDe} videAction={!accounts.length ? <BoutonNatifAE variante="teinte" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('uxr.vide.relier')}</BoutonNatifAE> : null} filtreSite={false} Logo={logoDuSite} dortDe={dortDe} Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}
-      onCompleter={(sujet) => { try { window.dispatchEvent(new CustomEvent('vrm:completer', { detail: { sujet, num: '', lot: false, at: Date.now() } })); } catch (_) {} }} liaison={liaison} travail={tableau} articles={liste} comptes={comptes} filtre={filtre} onFiltre={setFiltre} fp={{ options: optionsTelP, valeur: effP, onChange: choisirP }} sites={sites} recherche={q} onRecherche={setQ}
+      onCompleter={(sujet) => { try { window.dispatchEvent(new CustomEvent('vrm:completer', { detail: { sujet, num: '', lot: false, at: Date.now() } })); } catch (_) {} }} liaison={liaison} travail={tableau} articles={liste} comptes={comptes} filtre={filtre} onFiltre={setFiltre} barreSites={barreSC} sites={sites} recherche={q} onRecherche={setQ}
       triTel={triAnnoncesVersTel(triVue)} onTriTel={(t) => setTriVue(triTelVersAnnonces(t))} triTableau={triAnnoncesVersColonne(triVue)} onTriTableau={(t) => setTriVue(triColonneVersAnnonces(t))}
       actions={actions} onAction={onAction} onFait={onFait}
       onPrix={(a) => { if (a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:prix-partout', { detail: String(a.numero) })); } catch (_) {} } }}

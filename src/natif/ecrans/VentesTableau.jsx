@@ -30,7 +30,7 @@ const joint = (...x) => x.filter(Boolean).join(' · ');
 const marqueTaille = (l) => joint(...morceauxMarqueTaille(l, (t) => tr('vv.taille', { t })));
 const dateCourte = (ms) => { try { return new Date(ms).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (_) { return ''; } };
 
-export default function VentesTableau({ lignes, haut = null, pied = '', majLe, onRafraichir = null, rafraichit = false, compte = '', filtres = [],
+export default function VentesTableau({ lignes, haut = null, pied = '', majLe, onRafraichir = null, rafraichit = false, compte = '', onCompte = null, filtres = [],
   prix = (l) => (l.prix == null ? '' : String(l.prix) + ' €'), motEtat = (e) => e, nomSite = (s) => s, logoSite = () => null, logoTransporteur = () => null,
   onOuvrir = null, onImprimer = null, imprimable = () => false, Icon = null, achatDe = null, netDe = null, euros = null, factureDe = null,
   statutsVue = undefined, onStatutsVue = null }) {   // (4 déc., lot reprise-ecrans-natif) le filtre Statut retenu de l'écran (`ventes-filtre`)
@@ -39,7 +39,7 @@ export default function VentesTableau({ lignes, haut = null, pied = '', majLe, o
     return { ...l, v: l, titre: l.titre, photo: typeof l.photo === 'string' ? l.photo : '', statut: categorieVente(mot), statutLibelle: mot,
       sous: joint(marqueTaille(l), nomSite(l.site), l.compte),
       texte: [l.titre, l.num ? 'n' + l.num + ' n°' + l.num + ' ' + l.num : '', l.compte, nomSite(l.site), l.tr && l.tr.nom, l.id].filter(Boolean).join(' '),
-      prixGrille: prix(l), attrs: { 'data-vt-site': l.site, 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-toutes-compte': l.compte || '', 'data-ordre-t': l.t != null ? String(l.t) : '' } };
+      prixGrille: prix(l), attrs: { 'data-vt-site': l.site, 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-toutes-compte': l.compte || '', 'data-annul-motif': l.annul ? l.annul.motif : undefined, 'data-ordre-t': l.t != null ? String(l.t) : '' } };
   }) : lignes), [lignes, motEtat, nomSite, prix]);
   const colonnes = [
     // (20 nov.) « Achat » : relier CETTE vente à son achat (son toucher), ou voir l'achat relié — src/natif/ecrans/celluleAchat.jsx.
@@ -62,7 +62,7 @@ export default function VentesTableau({ lignes, haut = null, pied = '', majLe, o
   const statuts = CATEGORIES_VENTE.map((c) => ({ cle: c, libelle: tr('tableau.vente.' + c), ton: TON[c] }));
   const actions = onImprimer ? [{ cle: 'imprimer', libelle: tr('tableau.action.imprimer'), aucune: tr('tableau.action.imprimerAucune'), pour: (l) => imprimable(l.v) }] : [];
   return (
-    <TableauTravail id="ventes" titre={tr('tableau.ventes.titre')} compte={compte} majLe={majLe} onRafraichir={onRafraichir} rafraichit={rafraichit}
+    <TableauTravail id="ventes" titre={tr('tableau.ventes.titre')} compte={compte} onCompte={onCompte} majLe={majLe} onRafraichir={onRafraichir} rafraichit={rafraichit}
       lignes={rangees} statuts={statuts} filtres={filtres} colonnes={colonnes} actions={actions}
       onAction={(cle, ls) => { if (cle === 'imprimer' && onImprimer) onImprimer(ls.map((l) => l.v)); }}
       menuLigne={onOuvrir ? (l) => [{ cle: 'ouvrir', libelle: tr('tableau.ouvrirVente'), onClick: () => onOuvrir(l.v) }] : null}
