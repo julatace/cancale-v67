@@ -32,6 +32,8 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (5 déc., lot style-ile) docs/passation/2026-12-03-style-ile.md §15 : l'écran plein de l'extension sans flou ni bleu (5.542.0).
   { id: 'ecran-plein-net', date: '2026-12-05', titre: 'Écran de l’extension net, sans flou', phrase: 'Pendant une série : un voile sombre, plus de flou.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (5 déc., audit-site-3) La carte des chiffres n'attend que les cases qu'elle montre (réglage du vendeur compris) ; banc attente-levee.
+  { id: 'carte-attend-ce-quelle-montre', date: '2026-12-05', titre: 'Les écrans s’ouvrent sans attente inutile', phrase: 'Chaque carte attend seulement les chiffres qu’elle montre.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (5 déc., ext. 5.541, F8 recettes-a-distance) L'extension s'adapte sans retéléchargement : recettes de lecture SIGNÉES
   // servies par vrm.center (données seulement, garde-fous dans le code) ; « Mes commandes » déplacée par Vinted ⇒ relue.
   { id: 'recettes-a-distance', date: '2026-12-05', titre: 'L’extension suit Vinted sans réinstaller', phrase: 'Quand Vinted change ses adresses, tes commandes restent lues.', tab: 'extension', pour: 'tous', mode: 'tous' },

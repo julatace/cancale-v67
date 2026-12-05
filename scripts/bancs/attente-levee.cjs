@@ -8,6 +8,8 @@
 //  vendeur, nouvel appareil). 390 tactile et 1512. Pour Ventes et Argent (qui porte la même carte) :
 //   L1 Ventes n'annonce jamais préparer `vrm_colis_retirer` (qu'il ne publie pas) — la cause ; vrai quelle que soit la charge ;
 //   L2 il se montre au plus 1 000 ms après la dernière lecture de la base qui l'a précédé.
+//   D  (5 déc.) dates de mise en ligne TENUES : la carte de Ventes n'attend jamais vrm_paires_dorment quand elle ne le montre
+//      pas ; quand le vendeur y a posé la case « qui dorment », elle l'attend — `data-carte-attend`.
 //  `BANC_DIST=<dist d'avant>` : rouge sur origin/main (plafond, ~1,7 s).
 // ═════════════════════════════════════════════════════════════════════════════
 const path = require('path'), fs = require('fs'), os = require('os');
@@ -66,6 +68,39 @@ async function main() {
         dit(vue, `${ecran} : L2 il se montre au plus ${ECART_MAX} ms après la dernière lecture`, ecart != null && ecart <= ECART_MAX, JSON.stringify({ ecart, lectures: avant.length }));
         const err = J.erreurs.filter((x) => !/Service Worker registration blocked/.test(x));
         dit(vue, `${ecran} : aucune erreur de page`, err.length === 0, err.join(' ¦ '));
+      } finally { await ctx.close().catch(() => {}); }
+    }
+    // ── D (5 déc.) LA CARTE N'ATTEND QUE CE QU'ELLE MONTRE ──
+    // La lecture des dates de mise en ligne (`vinted_listing_dates`) est TENUE (jamais servie) : `vrm_paires_dorment` ne peut pas
+    // être publié, sa préparation reste ouverte. La carte de Ventes (vendu, ventes, bénéfice, à envoyer) ne doit JAMAIS l'attendre ;
+    // la même carte, quand le vendeur y a posé « qui dorment », DOIT l'attendre (jamais un chiffre montré qu'elle n'a pas).
+    // Jugé sur `data-carte-attend` (ce que la carte attend, nommé), relevé pendant tout le chargement.
+    for (const vue of VUES) for (const [ecran, page, doit] of [['ventes', null, false], ['ventes', 'ventes-toutes', true]]) {
+      const base = B.fabriquer();
+      for (const r of base.main) if (r && r.data) { delete r.data.vrm_paires_dorment; delete r.data.vrm_colis_retirer; }
+      // Avec : le vendeur a posé la case « qui dorment » sur la carte de Ventes (son réglage, `vrm_carte_stats`) — elle la MONTRE.
+      if (doit) for (const r of base.main) if (r && r.id === 'main' && r.data) r.data.vrm_carte_stats = { v: 1, pages: { 'ventes-toutes': { g: { id: 'vendu', p: 'mois' }, c: [{ id: 'ventes', p: 'mois' }, { id: 'dorment' }, { id: 'aposter' }] } } };
+      const { ctx, pg, J } = await B.ouvrir(nav, vue, base);
+      try {
+        await pg.route(/vinted_listing_dates/, () => {});   // tenue : jamais servie (la dernière route posée passe d'abord)
+        await pg.addInitScript(() => {
+          window.__attend = {}; window.__prepsD = new Set();
+          const voir = () => { const pv = document.documentElement && document.documentElement.getAttribute('data-vrm-preparations'); if (pv) for (const k of pv.split(' ')) window.__prepsD.add(k); for (const c of document.querySelectorAll('[data-carte-stats]')) { const p = c.getAttribute('data-carte-stats'); const a = c.getAttribute('data-carte-attend') || ''; const s = (window.__attend[p] = window.__attend[p] || new Set()); for (const k of a.split(' ').filter(Boolean)) s.add(k); } };
+          new MutationObserver(voir).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-carte-attend', 'data-carte-stats', 'data-vrm-preparations'] });
+        });
+        await B.demarrer(pg, ICI, ecran);
+        await pg.waitForTimeout(4000);
+        const vus = await pg.evaluate(() => Object.fromEntries(Object.entries(window.__attend || {}).map(([k, v]) => [k, [...v]])));
+        const preps = await pg.evaluate(() => [...(window.__prepsD || [])].join(' '));
+        dit(vue, `D ${ecran} : la préparation de vrm_paires_dorment est bien tenue ouverte (le banc sert la bonne situation)`, /vrm_paires_dorment/.test(preps), preps);
+        if (!doit) {
+          const fautifs = Object.entries(vus).filter(([, v]) => v.includes('vrm_paires_dorment')).map(([k]) => k);
+          dit(vue, `D ${ecran} : aucune carte de l'écran n'attend « vrm_paires_dorment », qu'elle ne montre pas`, Object.keys(vus).length > 0 && fautifs.length === 0, JSON.stringify(vus));
+        } else {
+          dit(vue, `D ${ecran} (case « qui dorment » posée par le vendeur) : la carte « ${page} » l'attend bien`, (vus[page] || []).includes('vrm_paires_dorment'), JSON.stringify(vus));
+        }
+        const err = J.erreurs.filter((x) => !/Service Worker registration blocked|Failed to load resource/.test(x));
+        dit(vue, `D ${ecran} : aucune erreur de page`, err.length === 0, err.join(' ¦ '));
       } finally { await ctx.close().catch(() => {}); }
     }
   } finally { await nav.close().catch(() => {}); srv.close(); }
