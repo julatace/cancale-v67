@@ -123,7 +123,7 @@ import { histosDesJours, purgerMesuresAnciennes } from './_lib/mesures-terrain.j
 import { proprietaireInstallation } from './_lib/signalement.js';
 import { PROPRIETAIRE_NEUTRE } from './_lib/proprietaire-email.js';
 import { reserverMemo } from './_lib/cas.js';   // (11 nov.) mémos par comparer-et-échanger
-import { passerVendeurs, BUDGET_VENDEURS_MS, TEMPS_VENDEUR_MS, prendreBail, rendreBail } from './_lib/cron-lots.js';
+import { passerVendeurs, passerTour, creneauPassage, BUDGET_VENDEURS_MS, TEMPS_VENDEUR_MS, prendreBail, rendreBail } from './_lib/cron-lots.js';
 import { modifierNeutre } from './_lib/neutre-cas.js';   // (11 nov., H14) le bail du passage
 import { passageColisFrequent, MAX_LECTURES_VENDEUR, MAX_DEPARTS_VENDEUR, BUDGET_VENDEUR_MS, passageEtiquettes, MAX_PDF_VENDEUR_FREQUENT, BUDGET_ETIQUETTES_MS } from './_lib/colis-frequent.js';
 // (9 nov.) Les sondes de vrm.center/statut et leurs incidents automatiques (api/_lib/statut-sondes.js).
@@ -1613,13 +1613,11 @@ async function passageGroupe(maintenant = Date.now()) {
   let echecs = 0, envoyes = 0, budgetAtteint = false;
   const bilans = [];
   const tache = async (o, f) => { try { return await contexteVendeur.run({ owner: o }, f); } catch (e) { echecs += 1; return { erreur: String((e && e.message) || e).slice(0, 120) }; } };
-  const files = aVider;
-  for (let i = 0; i < files.length; i += VENDEURS_EN_PARALLELE) {
-    if (Date.now() - debut > 240000) { budgetAtteint = true; break; }
-    const lot = files.slice(i, i + VENDEURS_EN_PARALLELE);
-    const out = await Promise.all(lot.map((o) => tache(o, () => vidangerResume())));
-    out.forEach((r) => { if (r && r.vidange === 'envoye') envoyes += 1; bilans.push(r && typeof r === 'object' ? r : {}); });
-  }
+  // (5 déc.) L'ordre tourne à chaque passage, une file plutôt que des paquets (api/_lib/cron-lots.js, `passerTour`).
+  const tour = await passerTour({ owners: aVider, cle: 'groupe|' + creneauPassage(maintenant), budgetMs: 240000, parallele: VENDEURS_EN_PARALLELE, debut,
+    traiter: (o) => tache(o, () => vidangerResume()) });
+  budgetAtteint = tour.budgetAtteint;
+  tour.resultats.forEach((r) => { if (r && r.vidange === 'envoye') envoyes += 1; bilans.push(r && typeof r === 'object' ? r : {}); });
   return { fait: true, fenetres: aVider.length, resumes: envoyes, echecs, budgetAtteint, bilans: bilans.slice(0, 50) };
 }
 // (16 nov., lot plateformes-restes) « VENDU ! » LEBONCOIN, eBAY, VESTIAIRE — api/_lib/ventes-sites-notif.js.
@@ -1669,13 +1667,15 @@ async function passageVeilleEbay({ rapide = false } = {}) {
   const owners = vendeursAvecEbay(lignes, [PROPRIETAIRE_NEUTRE]);
   if (!owners) return { fait: false, raison: 'pas su' };
   let comptes = 0, lus = 0, aReconnecter = 0, poussees = 0, echecs = 0, budgetAtteint = false, enDirect = 0, enAttente = 0;
-  for (let i = 0; i < owners.length; i += VENDEURS_EN_PARALLELE) {
-    if (Date.now() - debut > 80000) { budgetAtteint = true; break; }
-    const out = await Promise.all(owners.slice(i, i + VENDEURS_EN_PARALLELE).map((o) => contexteVendeur.run({ owner: o }, async () => {
+  const tour = await passerTour({ owners, cle: 'ebay|' + (rapide ? 'r' : 'p') + '|' + creneauPassage(), budgetMs: 80000, parallele: VENDEURS_EN_PARALLELE, debut,
+    surErreur: () => ({ fait: false, raison: 'erreur' }),
+    traiter: (o) => contexteVendeur.run({ owner: o }, async () => {
       if ((await accesVendeur(o)) === false) return { fait: false, raison: 'abonnement' };
       return veilleEbayVendeur(o, { pousser: (n) => sendPushToAll(n), budgetMs: 40000, rapide, quota });
-    }).catch(() => ({ fait: false, raison: 'erreur' }))));
-    for (const r of out) {
+    }) });
+  budgetAtteint = tour.budgetAtteint;
+  {
+    for (const r of tour.resultats) {
       if (!r || !r.fait) { if (r && r.raison !== 'abonnement') echecs++; continue; }
       for (const c of r.comptes || []) { if (c && c.saute) { if (c.raison === 'direct') enDirect++; else enAttente++; continue; } comptes++; if (c.commandes) lus++; if (['reconnecter', 'refuse-ebay', 'refresh-failed'].includes(c.raison)) aReconnecter++; poussees += c.poussees || 0; }
     }
@@ -1688,11 +1688,10 @@ async function passageVentesSites(maintenant = Date.now()) {
   if (!lignes) return { fait: false, raison: 'pas su' };
   const owners = [...new Set(lignes.map((x) => x && x.owner && String(x.owner)).filter((o) => o && o !== PROPRIETAIRE_NEUTRE))];
   let envoyees = 0, echecs = 0, budgetAtteint = false;
-  for (let i = 0; i < owners.length; i += VENDEURS_EN_PARALLELE) {
-    if (Date.now() - debut > 90000) { budgetAtteint = true; break; }
-    const out = await Promise.all(owners.slice(i, i + VENDEURS_EN_PARALLELE).map((o) => contexteVendeur.run({ owner: o }, () => notifsVentesSites(maintenant)).catch(() => ({ etat: 'echec' }))));
-    out.forEach((r) => { if (r && r.envoyees) envoyees += r.envoyees; if (r && r.etat === 'echec') echecs += 1; });
-  }
+  const tour = await passerTour({ owners, cle: 'ventes-sites|' + creneauPassage(maintenant), budgetMs: 90000, parallele: VENDEURS_EN_PARALLELE, debut,
+    traiter: (o) => contexteVendeur.run({ owner: o }, () => notifsVentesSites(maintenant)) });
+  budgetAtteint = tour.budgetAtteint;
+  tour.resultats.forEach((r) => { if (r && r.envoyees) envoyees += r.envoyees; if (r && r.etat === 'echec') echecs += 1; });
   return { fait: true, vendeurs: owners.length, envoyees, echecs, budgetAtteint };
 }
 // (11 nov., lot lbc-plus) LES REMISES EN MAIN PROPRE (api/_lib/remises-main-propre.js) :
@@ -1731,11 +1730,10 @@ async function passageRemises(maintenant = instantNotif()) {
   if (!lignes) return { fait: false, raison: 'pas su' };
   const owners = [...new Set(lignes.map((x) => x && x.owner && String(x.owner)).filter(Boolean))];
   let envoyees = 0, echecs = 0, budgetAtteint = false;
-  for (let i = 0; i < owners.length; i += VENDEURS_EN_PARALLELE) {
-    if (Date.now() - debut > 120000) { budgetAtteint = true; break; }
-    const out = await Promise.all(owners.slice(i, i + VENDEURS_EN_PARALLELE).map((o) => contexteVendeur.run({ owner: o }, () => rappelsRemisesSur(maintenant)).catch(() => ({ etat: 'echec' }))));
-    out.forEach((r) => { if (r && r.etat === 'envoye') envoyees += 1; if (r && r.etat === 'echec') echecs += 1; });
-  }
+  const tour = await passerTour({ owners, cle: 'remises|' + creneauPassage(maintenant), budgetMs: 120000, parallele: VENDEURS_EN_PARALLELE, debut,
+    traiter: (o) => contexteVendeur.run({ owner: o }, () => rappelsRemisesSur(maintenant)) });
+  budgetAtteint = tour.budgetAtteint;
+  tour.resultats.forEach((r) => { if (r && r.etat === 'envoye') envoyees += 1; if (r && r.etat === 'echec') echecs += 1; });
   return { fait: true, vendeurs: owners.length, envoyees, echecs, budgetAtteint };
 }
 // (16 nov., lot extension-restes) LA REPUBLICATION PROGRAMMÉE QU'AUCUN APPAREIL N'A LANCÉE
@@ -1768,11 +1766,10 @@ async function passageRepubProgramme(maintenant = instantNotif()) {
   if (!lignes) return { fait: false, raison: 'pas su' };
   const owners = [...new Set(lignes.map((x) => x && x.owner && String(x.owner)).filter(Boolean))];
   let envoyees = 0, echecs = 0, budgetAtteint = false;
-  for (let i = 0; i < owners.length; i += VENDEURS_EN_PARALLELE) {
-    if (Date.now() - debut > 60000) { budgetAtteint = true; break; }
-    const out = await Promise.all(owners.slice(i, i + VENDEURS_EN_PARALLELE).map((o) => contexteVendeur.run({ owner: o }, () => repubProgrammeSur(maintenant)).catch(() => ({ etat: 'echec' }))));
-    out.forEach((r) => { if (r && r.etat === 'envoye') envoyees += 1; if (r && r.etat === 'echec') echecs += 1; });
-  }
+  const tour = await passerTour({ owners, cle: 'repub|' + creneauPassage(maintenant), budgetMs: 60000, parallele: VENDEURS_EN_PARALLELE, debut,
+    traiter: (o) => contexteVendeur.run({ owner: o }, () => repubProgrammeSur(maintenant)) });
+  budgetAtteint = tour.budgetAtteint;
+  tour.resultats.forEach((r) => { if (r && r.etat === 'envoye') envoyees += 1; if (r && r.etat === 'echec') echecs += 1; });
   return { fait: true, vendeurs: owners.length, envoyees, echecs, budgetAtteint };
 }
 // (11 nov., décision C8) Le passage horaire : le résumé seul (ni eBay relu, ni bilan de la semaine).

@@ -170,3 +170,38 @@ export async function prendreBail({ moment, jeton, modifier, maintenant = Date.n
 export async function rendreBail({ moment, jeton, modifier, maintenant = Date.now() }) {
   try { const r = await modifier(idBail(moment), (d) => deciderRendre(d, { jeton, maintenant })); return !!(r && r.valeur); } catch (_) { return false; }
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// (5 déc., chantier « milliers de vendeurs ») LES PASSAGES FRÉQUENTS SANS CURSEUR
+// ═══════════════════════════════════════════════════════════════════════════
+// Les passages de 15 min (résumés groupés, veille eBay, « Vendu ! » des sites,
+// remises en main propre, republication programmée) parcouraient les vendeurs
+// dans l'ordre de la base, par paquets de 8 attendus en entier, et s'arrêtaient
+// au budget de temps : (1) à grande échelle, c'étaient TOUJOURS les mêmes
+// derniers vendeurs qui n'étaient jamais servis ; (2) un vendeur lent tenait
+// les 7 autres de son paquet.
+// Ici : l'ordre TOURNE à chaque passage (empreinte de `cle` — un passage par
+// créneau — et du vendeur, comme `ordreDuJour`), et une FILE de `parallele`
+// ouvriers prend le vendeur suivant dès qu'une place se libère. Le budget est
+// le même : passé `budgetMs`, plus aucun vendeur ne COMMENCE. Aucune écriture,
+// aucune règle métier : chaque `traiter` garde ses mémos (pas de doublon).
+// `traiter(owner)` rend le bilan du vendeur ; une exception rend `surErreur`.
+// Rend { resultats: [bilan par vendeur commencé], budgetAtteint, commences }.
+export async function passerTour({ owners, cle, traiter, budgetMs, parallele = 8, debut = Date.now(), maintenant = () => Date.now(), surErreur = () => ({ etat: 'echec' }) }) {
+  const ordre = ordreDuJour(owners, String(cle));
+  const resultats = [];
+  let suivant = 0, budgetAtteint = false;
+  const ouvrier = async () => {
+    while (suivant < ordre.length) {
+      if (maintenant() - debut > budgetMs) { budgetAtteint = true; return; }
+      const o = ordre[suivant++];
+      let r;
+      try { r = await traiter(o); } catch (e) { r = surErreur(e, o); }
+      resultats.push(r);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(parallele, ordre.length)) }, ouvrier));
+  return { resultats, budgetAtteint, commences: suivant };
+}
+// Le créneau d'un passage : il change à chaque passage de `periodeMs` (15 min par défaut).
+export const creneauPassage = (maintenant = Date.now(), periodeMs = 15 * 60000) => Math.floor(maintenant / periodeMs);
