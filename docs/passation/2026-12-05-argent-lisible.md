@@ -1,0 +1,43 @@
+# Argent lisible en 3 secondes (5 déc.)
+
+Julien (5 déc., captures iPhone de Argent → Factures et Statistiques) : « dans Factures, Argent en règle générale, toujours
+des statistiques de merde et incompréhensibles visuellement… je veux que tu améliores ça ». Aucune règle de calcul ne change :
+chaque chiffre vient de la source d'hier ; ce lot range, dessine et dit quoi faire.
+
+## Ce qui change
+
+**Mois (onglet Vendu)** — sous le grand chiffre : « −15 % sur la même période en novembre ». Comparaison au MÊME MOMENT du mois
+d'avant (du 1er au même jour, même heure : `memeMomentMoisAvant`, src/argentComparaison.js), par la règle du vendu
+(`valeurChiffre('vendu')` sur une plage). Pas comparable (mois d'avant pas su, à 0, partiel, ou historique qui ne le couvre pas)
+⇒ rien ; mois en cours partiel ⇒ « au moins ». C'est le même nombre que la vitrine de Statistiques (« par rapport à novembre »),
+vérifié par le banc.
+
+**Statistiques** — un 5e segment « Aperçu », ouvert par défaut (`vrm_stats_seg`, src/aujourdhui/pilotage.js `SEGMENTS_STATS`) :
+- « Vendu, mois par mois » : six barres (src/natif/Barres.jsx), un mois touché dit son montant ; les MÊMES nombres que
+  Argent · Mois · Vendu (`valeurSel('vendu')` mois par mois, la même couverture) ;
+- « D'où vient l'argent » : un anneau par site (dès deux sites) et sa légende (montant, %), le modèle `statsFenetre` de la période ;
+- « Quel compte vend » : une barre par compte.
+- Rien lu ⇒ UNE phrase et « Relier un compte ».
+Ailleurs dans Statistiques, plus de murs de « — » :
+- Pilotage : journal de l'extension pas lu (ou vide) ⇒ « Le dernier geste », « Ce que VRM fait pour toi », « Messages aux favoris »
+  laissent place à UNE carte « L'extension n'a encore rien noté. Installe-la, puis ouvre Vinted. » ;
+- Finances · Stock : rien lu ⇒ une phrase ; « Ce que tu vends le mieux » : le tri choisi sans aucune valeur passe au nombre de
+  ventes (une phrase le dit) ; classé par marge, les lignes sans prix d'achat sont repliées sous « N autres, sans prix d'achat »
+  (elles restent dans la page, le banc rentabilite les recompte) ;
+- Leboncoin / Vestiaire (« Temps pour vendre », « Taux de vente », « Ce qui part vite ») : aucun des trois connu ⇒ UNE phrase
+  (`pa.rien.*`).
+Le chiffre du mois n'est pas redit dans l'Aperçu (§7 : le mois en cours ne montre son montant que si on touche un autre mois).
+
+**Factures · À envoyer** (src/FacturePro.jsx `FacturesAEnvoyer`) — une ligne dit ce que c'est (« Factures pour tes acheteurs
+pro, à leur envoyer. » + Pourquoi) ; les ventes sont RANGÉES PAR ÉTAT : « Prêtes à envoyer » (son seul geste « Envoyer les N
+prêtes »), « En attente » par raison (la raison dite une fois, ce qui MANQUE, jamais « Pas prouvée »), « Ventes annulées »
+(avoir), « À vérifier ». La rangée entière ouvre la facture ; le nom de l'acheteur n'est plus écrit (la feuille le montre).
+
+Textes : `src/i18n/langues/*/argentQuestions.js` (`sa.*`, `pa.rien.*`, `fa.grp.*`, `fa.explique*`, `arq.vsMois*`).
+
+## Preuves
+- `scripts/bancs/argent-lisible.cjs` (390/1512, clair/sombre, base `volume` + base où rien n'est lu) : 88 verts. Sur `origin/main` :
+  12 rouges (pas d'Aperçu, murs de « — » en Finances/Leboncoin/Vestiaire, pas d'écart sur Mois). Mutations : six mois de l'Aperçu
+  décalés d'un euro ⇒ C rouge ; journal vide jamais replié ⇒ T rouge.
+- `scripts/bancs/facture-acheteur-pro-bouton.cjs` C3/C4 réécrits pour les groupes (rouges sur main) : 30 verts.
+- Captures : `scripts/bancs/_argent-captures.cjs` (Mois, Statistiques, Factures).
