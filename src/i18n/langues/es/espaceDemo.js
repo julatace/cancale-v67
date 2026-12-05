@@ -45,4 +45,9 @@ export default {
   "demo.conf.titre": "Demo: ¿eliminar el anuncio?",
   "demo.conf.desc": "Solo un ejemplo: no se elimina nada, respondas lo que respondas.",
   "demo.conf.ok": "Eliminar (demo)",
+  "version.lib": "Versión de la app",
+  "version.desc": "{date} · {code}",
+  "version.inconnue": "Versión no verificada",
+  "version.phrase": "Compara este código con el de tu otro dispositivo: si difiere, recarga.",
+  "version.recharger": "Recargar la última versión"
 };
