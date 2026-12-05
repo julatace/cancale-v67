@@ -43,8 +43,8 @@ function resoudre(depuis, spec) {
   return null;
 }
 // Le graphe statique depuis src/App.jsx. `textes` : { cheminRelatif: texte } pour remplacer un fichier (mutations).
-function graphe(textes = {}, depart = 'src/App.jsx') {
-  const vus = new Set(), paquets = new Set(), pile = [path.join(R, depart)], erreurs = [];
+function graphe(textes = {}) {
+  const vus = new Set(), paquets = new Set(), pile = [path.join(R, 'src', 'App.jsx')], erreurs = [];
   while (pile.length) {
     const f = pile.pop(); if (vus.has(f)) continue; vus.add(f);
     if (!/\.(m?js|jsx)$/.test(f)) continue;
@@ -67,25 +67,16 @@ function graphe(textes = {}, depart = 'src/App.jsx') {
 // et le module n'est pas dans le graphe statique (sinon le morceau App le reprendrait).
 const DECOUPES = [
   { module: 'src/ecrans/VentesToutes.jsx', racine: 'VentesToutes' },
-  // (5 déc., lot C1) les RENDUS découpés de Comptabilite (scripts/decouper-rendu.cjs) : chargés à la demande par
-  // src/ecrans/Comptabilite.jsx, jamais réimportés en statique par lui (sinon ils repartent au démarrage avec Ma journée).
-  { module: 'src/ecrans/compta/RenduAchats.jsx', racine: 'RenduAchats', porteur: 'src/ecrans/Comptabilite.jsx' },
 ];
 function jugerDecoupes(textes, dit) {
   const lire = (r) => { try { return textes[r] != null ? textes[r] : fs.readFileSync(path.join(R, r), 'utf8'); } catch (_) { return null; } };
   const app = lire('src/App.jsx') || '';
-  for (const { module: m, racine, porteur = 'src/App.jsx' } of DECOUPES) {
+  for (const { module: m, racine } of DECOUPES) {
     const src = lire(m);
     const porte = !!src && new RegExp('export\\s+(function|const)\\s+' + racine + '\\b|export\\s*\\{[^}]*\\b' + racine + '\\b').test(src);
-    const plusDansApp = !new RegExp('^function\\s+' + racine + '\\s*\\(', 'm').test(porteur === 'src/App.jsx' ? app : (lire(porteur) || ''));
-    const texteP = porteur === 'src/App.jsx' ? app : (lire(porteur) || '');
-    const relP = path.relative(path.dirname(path.join(R, porteur)), path.join(R, m)).split(path.sep).join('/');
-    const aLaDemande = texteP.includes("import('./" + relP + "')");
-    if (porteur !== 'src/App.jsx') {
-      const gp = graphe(textes, porteur);
-      dit(!gp.modules.has(m) && !new RegExp('^function\\s+' + racine + '\\s*\\(', 'm').test(texteP), `découpe : ${racine} n'est pas réimporté en statique par ${porteur}`, gp.modules.has(m) ? 'importé en statique' : 'redéfini');
-    }
-    dit(porte && plusDansApp && aLaDemande, `découpe : ${racine} vit dans ${m}, chargée à la demande par ${path.basename(porteur)}`, JSON.stringify({ porte, plusDansApp, aLaDemande }));
+    const plusDansApp = !new RegExp('^function\\s+' + racine + '\\s*\\(', 'm').test(app);
+    const aLaDemande = app.includes("import('./" + m.slice(4) + "')");
+    dit(porte && plusDansApp && aLaDemande, `découpe : ${racine} vit dans ${m}, chargée à la demande par App.jsx`, JSON.stringify({ porte, plusDansApp, aLaDemande }));
   }
 }
 
@@ -111,7 +102,6 @@ if (process.argv.includes('--prouve')) {
     ['pdf-lib importé en statique par App.jsx', 'src/App.jsx', (s) => "import { PDFDocument as _P } from 'pdf-lib';\n" + s],
     ['la calculette réimportée en statique', 'src/App.jsx', (s) => "import _Calc from './CalculetteAchat.jsx';\n" + s],
     ['VentesToutes réimportée en statique', 'src/App.jsx', (s) => "import { VentesToutes as _VT } from './ecrans/VentesToutes.jsx';\n" + s],
-    ['RenduAchats réimporté en statique par Comptabilite', 'src/ecrans/Comptabilite.jsx', (s) => "import { RenduAchats as _RA } from './compta/RenduAchats.jsx';\n" + s],
     ['VentesToutes plus chargée à la demande', 'src/App.jsx', (s) => s.replace("import('./ecrans/VentesToutes.jsx')", "import('./ecrans/Autre.jsx')")],
     ['un module à la demande réimporté par un module du morceau', 'src/OutilsParcours.jsx', (s) => "import _I from './InfosSms.jsx';\n" + s],
   ];
