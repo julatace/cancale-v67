@@ -12975,11 +12975,15 @@ const avecNumerosVc = (d) => (d && typeof d === 'object') ? { ...d, auto: numero
 const ajouterNumerosHorsEcran = (taken, takenK) => {
   const add = (v) => { const c = cleNum(v); if (!c) return; if (takenK) takenK.add(c); if (/^\d+$/.test(c)) taken.add(Number(c)); };
   try { Object.values(carteNumerosVc(vcCarte('vrm_vc_numeros'))).forEach(add); } catch (_) {}
-  try { (load('vinted_used_numeros', []) || []).forEach(add); } catch (_) {}
+  try { (chargerPublie('vinted_used_numeros', []) || []).forEach(add); } catch (_) {}
   // (11 nov.) Le stock importé (Paramètres → Importer) : ses N° sont écrits sur des cartons.
   try { lireStockImporte().forEach((x) => add(x && x.numero)); } catch (_) {}
   // (11 nov., lot rangement-guide) Les fiches à publier (dupliquées, rangées à l'arrivée) : leurs N° sont servis.
   try { Object.values(load('vrm_fiches_neuves', {}) || {}).forEach((x) => add(x && x.numero)); } catch (_) {}
+  // ⚠️ (5 déc.) Les fiches et les ventes RANGÉES, en attente comprises (`chargerPublie` : `save` attend 500 ms) — sinon deux passes
+  //    donnaient le même N° (docs/passation/historique-numeros.md, 5 déc. ; banc ouverture.cjs 12, audit-numeros-deja-pris).
+  try { Object.values(chargerPublie('vinted_annonce_numeros', {}) || {}).forEach((e) => add(e && e.numero)); } catch (_) {}
+  try { Object.values(chargerPublie('vinted_sale_overrides', {}) || {}).forEach((e) => add(e && e.numero)); } catch (_) {}
 };
 const CLES_ECRITURE_NUMEROS = ['vinted_used_numeros', 'vinted_annonce_numeros', 'vinted_sale_overrides', 'vrm_vc_numeros'];
 let _numVcEnVol = null, _numVcRelance = null;

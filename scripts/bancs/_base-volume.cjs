@@ -63,7 +63,11 @@ const STATUTS_A = ['Commande finalisée', 'Colis déposé en bureau de Poste ou 
 // `achats` / `annonces` (14 nov., ouverture instantanée) : le NOMBRE total d'achats et d'annonces voulu
 //    (ex. 2 500 et 1 000) — en plus, de vieux achats finalisés et des annonces (60 % fermées), réparties par
 //    compte. Défaut : la base d'avant.
-function fabriquer({ comptes = 7, volumeReel = false, qr = false, ventes = 0, achats: achatsVoulus = 0, annonces = 0 } = {}) {
+// `formeReelle` (5 déc., numeros-ordre-lectures) : les N° de la ligne `main` sous les noms que l'APP lit (`vinted_annonce_numeros`
+// avec `numero`, `vinted_used_numeros`) ; `annoncesNeuves` : les N plus RÉCENTES annonces en ligne de chaque compte n'ont pas encore
+// de fiche (mises en ligne depuis la dernière ouverture). Sans lui : la forme d'avant (`num`, `vinted_used_nums`), que l'app ne lit plus — les
+// fiches y arrivent SANS N° (les bancs d'avant restent tels qu'ils ont été mesurés).
+function fabriquer({ comptes = 7, volumeReel = false, qr = false, ventes = 0, achats: achatsVoulus = 0, annonces = 0, formeReelle = false, annoncesNeuves = 0 } = {}) {
   graine = 42;
   const accounts = [], rows = [], detailsReels = [];
   const numeros = {};
@@ -83,7 +87,7 @@ function fabriquer({ comptes = 7, volumeReel = false, qr = false, ventes = 0, ac
         favourite_count: i % 5, view_count: 10 + i, created_at_ts: iso((i + 1) * 2 * J),
         photo: { url: `https://images1.vinted.net/t/${id}/f800/p.jpeg?s=abc`, high_resolution: { timestamp: Math.floor((NOW - (i + 1) * 2 * J) / 1000) } },
         _pad: pad(300) });
-      if (i < 12) numeros[id] = { num: String(num++), numberedAt: iso((i + 1) * 2 * J) };
+      if (i < 12 && !(formeReelle && i < annoncesNeuves)) numeros[id] = { num: String(num++), numberedAt: iso((i + 1) * 2 * J) };
     }
     const annoncesEnPlus = annonces > 0 ? Math.max(0, Math.ceil(annonces / comptes) - items.length) : 0;
     for (let i = 0; i < annoncesEnPlus; i++) {
@@ -200,7 +204,9 @@ function fabriquer({ comptes = 7, volumeReel = false, qr = false, ventes = 0, ac
     }
   }
   // La ligne main : ~100 Ko, dont les numéros.
-  const main = [{ id: 'main', data: { vinted_annonce_numeros: numeros, vinted_used_nums: Object.values(numeros).map((x) => Number(x.num)),
+  const numerosMain = formeReelle ? Object.fromEntries(Object.entries(numeros).map(([k, x]) => [k, { numero: x.num, numberedAt: x.numberedAt }])) : numeros;
+  const poolMain = formeReelle ? { vinted_used_numeros: Object.values(numeros).map((x) => Number(x.num)) } : { vinted_used_nums: Object.values(numeros).map((x) => Number(x.num)) };
+  const main = [{ id: 'main', data: { vinted_annonce_numeros: numerosMain, ...poolMain,
     vinted_sale_overrides: Object.fromEntries(Array.from({ length: 200 }, (_, i) => [String(22000000000 + i), { note: pad(80) }])), vinted_accounts_hidden: [], vinted_prenom: '', _pad: pad(40000) } }];
   return { accounts, rows, main };
 }
