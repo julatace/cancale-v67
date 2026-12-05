@@ -69,7 +69,7 @@ import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov.) le nouveau 
 import ArgentMoisV2Vue from '../natif/ecrans/ArgentMois.jsx';
 import { JaugesSeuils, AVenirCartes } from '../natif/ecrans/ArgentVisuel.jsx';   // (24 nov., visuel-argent) seuils en jauges, à venir en cartes
 import { useObjectifMois } from '../App.jsx';
-import { ObjectifFeuille } from '../design/CarteStats.jsx';   // (5 déc.) l'objectif du mois se règle dans Mois (plus dans Statistiques)
+import ObjectifDuMois from './ObjectifDuMois.jsx';   // (5 déc.) l'objectif du mois se règle dans Mois (plus dans Statistiques)
 import { progressionObjectif } from '../objectifMois.js';
 import { valeurObjectif, valeurObjectifMois } from '../design/carteChiffres.js';
 import { memeMomentMoisAvant } from '../argentComparaison.js';   // (5 déc.) le même moment du mois d'avant
@@ -4273,7 +4273,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   };
   // (24 nov., visuel-argent) L'OBJECTIF DU MOIS : la règle de la carte des chiffres (`valeurObjectif` puis
   // `progressionObjectif`, src/objectifMois.js) — la même que Statistiques. Pas d'objectif ⇒ rien.
-  const [objM, poserObjM, objBrutM] = useObjectifMois();
+  const [objM] = useObjectifMois();
   const progO = objM ? progressionObjectif(objM, valeurObjectif(objM, S, REGLES_CARTE)) : null;
   const objectif = !objM ? { etat: 'aucun' } : !progO || progO.pct == null ? { etat: 'passu', type: objM.type, cible: objM.valeur }
     : { etat: 'lu', type: objM.type, cible: objM.valeur, valeur: progO.valeur, pct: progO.pct, partiel: !!progO.partiel, atteint: !!progO.atteint };
@@ -4315,7 +4315,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   const qD = Q.find((x) => x.id === 'declarer') || null;
   const declarer = qD ? { valeur: qD.valeur, partiel: !!qD.partiel, texte: qD.texte || null, note: qD.note || '', raison: qD.raison || '', periode: qD.periode || '', mois: P && Array.isArray(P.mois) ? P.mois.slice() : [] } : null;
   return <ArgentMoisV2Vue poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} venduAvant={venduAvant}
-    reglageObjectif={<ObjectifFeuille page="argent" objectif={objM} objectifBrut={objBrutM} poserObjectif={poserObjM} sources={S} regles={REGLES_CARTE}/>} declarer={declarer} depenses={depenses}
+    reglageObjectif={<div className="vrm-objectif-argent" data-objectif-argent=""><ObjectifDuMois liveStats={liveStats}/></div>} declarer={declarer} depenses={depenses}
     allerDeclarer={() => { if (onNav) onNav('argent_declarer'); }} allerStats={() => { if (onNav) onNav('stats'); }} phrase={phrase} moisLong={moisLong} barres={barres} faits={faits} geste={geste} versements={vers} montant={somme} note={qR.note || ''} comptes={comptesV} onPasSu={() => { if (onNav) onNav('ventes'); }}
     objectif={objectif} seuils={seuils} avenir={avenir}
     vendu={qV ? { valeur: qV.valeur, partiel: qV.partiel, note: qV.note, onClick: () => { if (onNav) onNav('stats'); } } : null}/>;
