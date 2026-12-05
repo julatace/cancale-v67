@@ -31,6 +31,8 @@
 //   4  un morceau à la demande qui rate pour de vrai (même version en ligne) :
 //      l'écran « Mettre à jour VRM » avec UN bouton, aucun rechargement tout seul
 //      — jamais `undefined … default` ni « Cet écran a un souci ».
+//  10  (5 déc.) première image grise : une version noire laisse sa copie d'écran, B en ligne, réouverture ×4 CPU :
+//      aucune image plus sombre que #22262B jusqu'à l'écran prêt (film CDP). BANC_MUTANT=boot-noir ⇒ rouge.
 //   9  (5 déc.) l'app ouverte sur A, B mis en ligne, elle part au second plan et revient : B sans geste (9a) ;
 //      un champ en cours de saisie ⇒ pas de rechargement, « Mettre à jour » proposé (9b).
 //   8  la transition ralentie dix fois : une capture au milieu du fondu.
@@ -238,7 +240,7 @@ async function filmer(pg) {
     try {
       const buf = Buffer.from(f.data, 'base64');
       const img = PNG.sync.read(buf);
-      images.push({ t: Math.round((f.metadata.timestamp || 0) * 1000), haut: moyenne(img, .3, .015, .7, .05), centre: moyenne(img, .3, .45, .7, .55) });
+      images.push({ t: Math.round((f.metadata.timestamp || 0) * 1000), haut: moyenne(img, .3, .015, .7, .05), centre: moyenne(img, .3, .45, .7, .55), marge: moyenne(img, .005, .15, .03, .85) });
       garder.push({ t: Math.round((f.metadata.timestamp || 0) * 1000), buf });
       if (garder.length > 120) garder = garder.slice(-120);
     } catch (_) {}
@@ -441,6 +443,67 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
       await ctx.close();
     });
   }
+
+  // ── 10. (5 déc., audit-site-3 — Julien, iPhone : « l'écran s'affiche d'abord en NOIR, puis passe en gris ») LA PREMIÈRE IMAGE
+  //    GRISE. Une version A « noire » (la même, fond sombre #000 : la palette d'hier) ouvre l'app en sombre et y laisse sa copie
+  //    d'écran ; B est mise en ligne ; l'app est rouverte, processeur ×4. Chaque image PEINTE (film CDP) de la réouverture jusqu'à
+  //    l'écran prêt sur B : la marge gauche de la page (16 px : toujours le fond, jamais une photo) et la bande du haut ne sont
+  //    JAMAIS plus sombres que #22262B (±2). `BANC_MUTANT=boot-noir` : l'écran de démarrage de B remis à #000 ⇒ rouge.
+  if (veut(10)) await essaie('10 première image grise après une mise en ligne', async () => {
+    const NOIR = fs.mkdtempSync(path.join(os.tmpdir(), 'banc-ouv-noir-'));
+    fs.cpSync(DIST_A, NOIR, { recursive: true });
+    // Une VRAIE autre version : chaque feuille changée prend un autre nom (comme l'empreinte de Vite), et chaque fichier qui la
+    // nomme est réécrit — sinon la nouvelle version, qui a la même feuille sous le même nom, la recevrait noire du cache.
+    const renomme = new Map();
+    for (const f of fs.readdirSync(path.join(NOIR, 'assets'))) if (/\.css$/.test(f)) {
+      const q = path.join(NOIR, 'assets', f); const t = fs.readFileSync(q, 'utf8'); const n = t.replace(/#22262b/gi, '#000000').replace(/#2e3339/gi, '#000000');
+      if (n !== t) { const nom = f.replace(/\.css$/, 'N.css'); fs.writeFileSync(path.join(NOIR, 'assets', nom), n); fs.unlinkSync(q); renomme.set(f, nom); }
+    }
+    const reecrire = (q) => { let t = fs.readFileSync(q, 'utf8'); let c = false; for (const [a, b] of renomme) if (t.includes(a)) { t = t.split(a).join(b); c = true; } if (c) fs.writeFileSync(q, t); };
+    for (const f of fs.readdirSync(path.join(NOIR, 'assets'))) if (/\.(js|css)$/.test(f)) reecrire(path.join(NOIR, 'assets', f));
+    for (const f of fs.readdirSync(NOIR)) if (/\.(html|json|js)$/.test(f)) reecrire(path.join(NOIR, f));
+    let distB = DIST_B;
+    if (process.env.BANC_MUTANT === 'boot-noir') {
+      distB = fs.mkdtempSync(path.join(os.tmpdir(), 'banc-ouv-bnoir-'));
+      fs.cpSync(DIST_B, distB, { recursive: true });
+      const ih = path.join(distB, 'index.html'); fs.writeFileSync(ih, fs.readFileSync(ih, 'utf8').replace(/--vrm-verre-uni-nuit:#22262B/i, '--vrm-verre-uni-nuit:#000000'));
+    }
+    site.dist = NOIR;
+    const ctx = await contexte({ sombre: true });
+    const { pg, vu } = await nouvellePage(ctx);
+    await pg.goto(URL0, { waitUntil: 'commit' });
+    await attendrePret(pg);
+    await coquilleRangee(pg);
+    // La copie de l'écran prise par la version noire (src/copieEcran.js, index dans localStorage).
+    let copie = false;
+    for (let i = 0; i < 80 && !copie; i++) { await attendre(500); copie = await pg.evaluate(() => Object.keys(localStorage).some((k) => { if (!k.startsWith('vrm_copie_index:')) return false; try { const e = JSON.parse(localStorage.getItem(k)).ecrans || {}; return Object.values(e).some((x) => x && x.coque); } catch (_) { return false; } })).catch(() => false); }
+    dit(copie, '10 la version noire a laissé sa copie d\'écran (le banc sert la bonne situation)');
+    site.dist = distB;
+    const cdp = await ctx.newCDPSession(pg); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    const film = await filmer(pg);
+    await pg.goto(URL0, { waitUntil: 'commit' }).catch(() => {});
+    const tRouvre = Date.now();   // le nouveau document est engagé : les images d'avant sont l'ancienne page (A), pas la réouverture
+    const fin = Date.now() + 60000;
+    while (Date.now() < fin) { const v = await versionDe(pg); const pret = await pg.evaluate(() => window.__ouv && window.__ouv.pret != null).catch(() => false); if (v === vB && pret) break; await attendre(300); }
+    await attendre(1200);
+    await film.arreter();
+    const vFin = await versionDe(pg);
+    dit(vFin === vB, '10 l\'app finit sur la nouvelle version', vFin);
+    if (DEBUG) console.log('   chargements ' + vu.navs + ' ' + vu.versions.join(' > ') + '\n   film : ' + vu.film.join(' | '));
+    if (DEBUG) console.log('   page : ' + JSON.stringify(await pg.evaluate(() => ({ feuilles: [...document.querySelectorAll('link[rel=stylesheet]')].map((l) => l.getAttribute('href')), html: getComputedStyle(document.documentElement).backgroundColor, body: getComputedStyle(document.body).backgroundColor, nfond: getComputedStyle(document.documentElement).getPropertyValue('--n-fond'), el: (() => { const e = document.elementFromPoint(4, 400); let x = e; while (x) { const c = getComputedStyle(x).backgroundColor; if (c && !/rgba\([^)]*,\s*0\)$/.test(c)) return c + '@' + String(x.className || x.tagName).slice(0, 40); x = x.parentElement; } return '-'; })() }))));
+    // Les deux zones de chaque image : la marge gauche (x 0,5–3 %, y 15–85 %) et la bande du haut (y 1,5–5 %).
+    const SEUIL = [0x22 - 2, 0x26 - 2, 0x2B - 2];
+    const sombre = (c) => c[0] < SEUIL[0] && c[1] < SEUIL[1] && c[2] < SEUIL[2];
+    const noires = [];
+    const vues = film.images.filter((im) => im.t >= tRouvre);
+    for (const im of vues) if (sombre(im.marge) || sombre(im.haut)) noires.push({ t: im.t - tRouvre, marge: im.marge, haut: im.haut });
+    dit(film.images.length > 5, `10 le film a des images (${film.images.length})`);
+    dit(noires.length === 0, `10 aucune image plus sombre que #22262B de la réouverture à l'écran prêt (${vues.length} images regardées)`, noires.slice(0, 3).map((x) => JSON.stringify(x)).join(' ¦ '));
+    if (noires.length) { const g = film.garder().find((x) => x.t === noires[0].t + tRouvre); if (g) try { fs.writeFileSync(path.join(SHOTS, '10-premiere-noire.png'), g.buf); } catch (_) {} }
+    for (const [i, g] of film.garder().filter((_, k, a) => k % Math.max(1, Math.floor(a.length / 8)) === 0).slice(0, 8).entries()) try { fs.writeFileSync(path.join(SHOTS, `10-rafale-${String(i).padStart(2, '0')}.png`), g.buf); } catch (_) {}
+    juger(10, vu, await etatPage(pg));
+    await ctx.close();
+  });
 
   // ── 8. La transition, ralentie dix fois (CDP Animation.setPlaybackRate) : une capture AU MILIEU du fondu ──
   for (const sombre of [false, true]) {
