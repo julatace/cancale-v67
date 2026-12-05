@@ -20,7 +20,8 @@ const { chromium } = require(path.join(__dirname, '..', 'node_modules', 'playwri
 
 const RACINE = path.join(__dirname, '..');
 const ACC = path.join(RACINE, 'public', 'accueil');
-const SOURCE = 'journee-clair.webp';
+// (5 déc., accueil-gris) la capture SOMBRE : l'image de partage a le gris foncé de la page (#22262B), jamais le blanc ni le noir.
+const SOURCE = 'journee-sombre.webp';
 const SORTIE = process.env.SORTIE || path.join(RACINE, 'public');
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 
@@ -37,19 +38,19 @@ const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
     @font-face{font-family:'Inter VRM';font-weight:100 900;src:url(data:font/woff2;base64,${inter}) format('woff2')}
     *{box-sizing:border-box;margin:0}
     html,body{width:1200px;height:630px;overflow:hidden}
-    /* (1er déc., accueil-public) L'identité EN SERVICE (src/natif/jetons.css) : blanc pur, encre noire, cartes #F3F3F3. */
-    body{font-family:'Inter VRM',sans-serif;color:#000000;-webkit-font-smoothing:antialiased;position:relative;background:#FFFFFF}
+    /* (5 déc., accueil-gris) Le gris de Ma journée, comme la page : fond #22262B, plaque #2E3339, filet #474E56, le plein vert de l'app. */
+    body{font-family:'Inter VRM',sans-serif;color:#F1F4F2;-webkit-font-smoothing:antialiased;position:relative;background:#22262B}
     .t{position:absolute;left:76px;top:0;bottom:0;width:640px;display:flex;flex-direction:column;justify-content:center}
     .m{display:flex;align-items:center;gap:14px;margin-bottom:34px}
-    .m img{width:52px;height:52px;border-radius:14px;background:#000000;padding:3px}
+    .m img{width:52px;height:52px;border-radius:14px;background:#2E3339;padding:3px}
     .m b{font-size:32px;font-weight:700;letter-spacing:-.02em}
     h1{font-size:58px;line-height:1.04;letter-spacing:-.045em;font-weight:700;text-wrap:balance}
-    p{margin-top:24px;font-size:25px;line-height:1.35;color:#555555;letter-spacing:-.015em;max-width:22em}
+    p{margin-top:24px;font-size:25px;line-height:1.35;color:#A8B1AC;letter-spacing:-.015em;max-width:22em}
     .u{margin-top:34px;display:flex;align-items:center;gap:14px}
-    .u b{display:inline-flex;align-items:center;height:48px;padding:0 24px;border-radius:999px;background:#000000;color:#FFFFFF;font-size:21px;font-weight:600}
-    .u span{font-size:16px;color:#555555}
-    .lum{position:absolute;right:0;top:0;width:520px;height:630px;background:#F3F3F3}
-    .tel{position:absolute;right:92px;top:58px;width:336px;background:#0B0B0C;padding:8px;border-radius:52px;box-shadow:0 40px 70px -24px rgba(26,26,30,.45)}
+    .u b{display:inline-flex;align-items:center;height:48px;padding:0 24px;border-radius:999px;background:#5BD68F;color:#0D1F15;font-size:21px;font-weight:600}
+    .u span{font-size:16px;color:#A8B1AC}
+    .lum{position:absolute;right:0;top:0;width:520px;height:630px;background:#2E3339}
+    .tel{position:absolute;right:92px;top:58px;width:336px;background:#1A1D21;padding:8px;border-radius:52px;box-shadow:0 40px 70px -24px rgba(0,0,0,.55),0 0 0 1px #474E56}
     .tel img{display:block;width:100%;border-radius:44px}
   </style></head><body>
     <div class="lum"></div>
