@@ -188,6 +188,9 @@ const VENDU={
   mois:'5500,0,0,0,10000,0,0,0,0,0,12500,29000',          // nov. 2025 → oct. 2026
   jour:jour.join(','),
 };
+// Ventes par semaine (12 lundis, 10/8 → 26/10) : 93007 (14/9), 93008 (28/9), 93004 (5/10), 93003 (19/10), puis 93001, 93002,
+// 93005 et Leboncoin T77 (26/10) — 93006 annulée, nulle part.
+const VENTES_SEMAINE='0,0,0,0,0,1,0,1,1,0,1,4';
 const VENDU_SANS_LBC={ semaine:'0,0,0,0,0,8000,0,4500,4000,0,7000,14000' };
 // Bénéfice brut (vente − achat saisi, ventes FINALISÉES) : 93001 +40 (27/10) · 93003 +40 (21/10) · 93004 +30 (5/10) ·
 // 93007 +30 (15/9) · 93009 +60 (10/3) ; 93002, 93008, 93010, 93011 sans prix ⇒ une barre qui n'a QUE celles-là = « — ».
@@ -376,6 +379,11 @@ const captureP=async(pg,nom)=>{
         dit(String(som)===v['data-sv-eur'],'la somme des sites = la tuile (partielle elle aussi)',`${som} · ${v['data-sv-eur']}`);
         dit(!/\d %/.test(r.texteRep.replace(/[  ]/g,' ')),'aucune part en % sur un total incomplet',r.texteRep);
         dit(r.vendu && r.vendu.split(',').pop()==='13000','évolution : la semaine en cours ne compte que ce qui est lu (60 + 30 + 40 Leboncoin)',r.vendu);
+        // (5 déc., stats sans doublon) Ce que disait « Vendu par semaine » (Santé) : un compte pas lu ⇒ chaque barre est un minimum.
+        const pp=await pg.evaluate(()=>({ partiel:document.querySelector('.vrm-pano-evo')?.getAttribute('data-pano-partiel'), note:(document.querySelector('[data-pano-carte="evolution"] [data-pano-notes]')||{}).textContent||'',
+          cellules:[...document.querySelectorAll('[data-pano-tableau] tbody tr')].map((tr)=>tr.children[1].textContent.trim()) }));
+        dit(pp.partiel==='1' && /paris_kicks/.test(pp.note) && /au moins/.test(pp.note),'évolution : « Sans paris_kicks : vendu au moins » — le manquant nommé',JSON.stringify({p:pp.partiel,n:pp.note}));
+        dit(pp.cellules.length===12 && pp.cellules.every((c)=>/^au moins /.test(c)),'évolution : chaque vendu du tableau est « au moins » (un minimum ne se présente pas comme complet)',JSON.stringify(pp.cellules.slice(-3)));
         dit(errs.length===0,'aucune erreur d’app',errs.join(' | ').slice(0,200));
         await ctx.close();
       });
@@ -416,6 +424,36 @@ const captureP=async(pg,nom)=>{
         dit(n.anciennes===0 && n.titres.length===0,'natif : plus de « Vendu par semaine » ni de « Vendu et reçu » — le vendu par semaine dessiné une fois',JSON.stringify({n:n.anciennes,t:n.titres}));
         dit(n.deb<=1,'natif : aucun débordement horizontal',`${n.deb}px`);
         dit(errs.length===0,'natif : aucune erreur d’app',errs.join(' | ').slice(0,200));
+        await ctx.close();
+      });
+
+      // (5 déc., stats sans doublon) D. Ce que disait « Vendu et reçu » : une vente finalisée SANS date de versement (transaction
+      // relue à l'état 300) n'est dans aucune barre « reçu », et c'est DIT ; et l'écart d'une semaine finie avec la précédente
+      // (« Vendu par semaine » façon Santé) : 5 oct. 40 € contre 28 sept. 45 € ⇒ −11 % ; rien sur la semaine en cours.
+      console.log('── D. Vente à dater, écart à la semaine d’avant');
+      await essaie('D'+T.nom,async()=>{
+        const ROWS_D=rows.map((r)=>r.id==='harvest_111_txn_93001' ? { id:r.id, data:{ capturedAt:iso(MAINTENANT), payload:{ transaction:{ id:93001, item_id:593001, status:300, status_title:'Commande finalisée', status_updated_at:iso(D(2026,10,27,10)) } } } } : r);
+        const { ctx, pg, errs }=await page(b,T,{ main:{ vinted_sale_overrides:OV, vinted_annonce_numeros:FICHES }, rows:ROWS_D });
+        await pg.addInitScript(()=>{ try{ localStorage.setItem('vrm_pano_grain','semaine'); }catch(_){} });
+        await publier(pg);
+        await aller(pg,'dashboard','[data-pano-carte="evolution"][data-pano-etat="lu"]',3500);
+        const d=await pg.evaluate(()=>{ let pub=null; try{ pub=JSON.parse(localStorage.getItem('vinted_urssaf_mois')||'null'); }catch(_){}
+          return { aDater:document.querySelector('.vrm-pano-evo')?.getAttribute('data-pano-a-dater'), pub:pub&&pub.aDater?Number(pub.aDater.n)||0:null, note:(document.querySelector('[data-pano-carte="evolution"] [data-pano-notes]')||{}).textContent||'' }; });
+        dit(d.pub===1 && d.aDater==='1' && /1 vente sans date de versement/.test(d.note),'1 vente finalisée sans date de versement (la ligne publiée par Ventes) : dite sous l’évolution, « dans aucune barre »',JSON.stringify(d));
+        await pg.locator('.vrm-pano-plot').focus(); await pg.keyboard.press('Home');
+        for(let i=0;i<8;i++) await pg.keyboard.press('ArrowRight');
+        await pg.waitForTimeout(150);
+        const e8=await pg.evaluate(()=>({ c:document.querySelector('[data-pano-choisi]').getAttribute('data-pano-choisi'), e:(document.querySelector('[data-pano-lu-ecart]')||{getAttribute:()=>null}).getAttribute('data-pano-lu-ecart'), t:(document.querySelector('[data-pano-lu="vendu"]')||{}).textContent||'' }));
+        dit(e8.c==='8' && e8.e==='-11' && /−11 %/.test(e8.t) && /semaine d’avant/.test(e8.t),'semaine du 5 oct. (40 €) : « −11 % par rapport à la semaine d’avant » (45 €)',JSON.stringify(e8));
+        await pg.keyboard.press('End'); await pg.waitForTimeout(150);
+        const e11=await pg.evaluate(()=>({ c:document.querySelector('[data-pano-choisi]').getAttribute('data-pano-choisi'), e:document.querySelectorAll('[data-pano-lu-ecart]').length }));
+        dit(e11.c==='11' && e11.e===0,'semaine en cours : aucun écart (elle n’est pas finie ; la tuile compare « au même jour »)',JSON.stringify(e11));
+        await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(150);
+        const e10=await pg.evaluate(()=>({ c:document.querySelector('[data-pano-choisi]').getAttribute('data-pano-choisi'), e:document.querySelectorAll('[data-pano-lu-ecart]').length }));
+        dit(e10.c==='10' && e10.e===0,'semaine du 19 oct. (70 €) après une semaine à 0 € : aucun % inventé',JSON.stringify(e10));
+        const ventes=await pg.evaluate(()=>[...document.querySelectorAll('[data-pano-ventes-ligne]')].map((e)=>e.getAttribute('data-pano-ventes-ligne')).join(','));
+        dit(ventes===VENTES_SEMAINE,'le tableau dit les ventes de chaque semaine (la colonne du tableau de « Vendu par semaine »)',ventes);
+        dit(errs.length===0,'aucune erreur d’app',errs.join(' | ').slice(0,200));
         await ctx.close();
       });
 
