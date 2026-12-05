@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.547.0';
+const CODE_VERSION = '5.548.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -6222,7 +6222,9 @@ async function modifierLigneCas(id, modifier, essais = 6) {
       if (!w || !w.ok) return null;
       const out = await w.json().catch(() => null);
       if (!Array.isArray(out)) return null;
-      if (out.length >= 1) return true;
+      // (5 déc., échelle) Une ligne du signal de travail vient d'être écrite ICI : la lecture des versions partagée par
+      // ce réveil est oubliée — la relecture qui suit voit la nouvelle version (jamais sa propre écriture ignorée).
+      if (out.length >= 1) { try { if (LIGNES_TRAVAIL.includes(id)) _versionsMemo = null; } catch (_) {} return true; }
     } catch (_) { return null; }
     noterDiag('cas_devance_' + id.replace(/[^a-z_]/gi, '').slice(0, 30));
     await new Promise((ok) => setTimeout(ok, 25 * (n + 1) + Math.floor(Math.random() * 40)));
@@ -28569,7 +28571,7 @@ async function veilleRepubTick(maintenant = Date.now()) {
     // L'index léger d'abord (§4.4 : jamais `select=data` pour rien) : une programmation due, sinon rien.
     // 5.437 : une programmation EN PAUSE (une annonce en vérification chez Vinted) est relue, et reprend seule si démasquée.
     const pv0 = await progVerifTick(maintenant).catch(() => null);
-    const idx = await sbGet(`app_data?id=eq.${GARDES_APP.LIGNE_PROGRAMME}&select=a:data->attentes`);
+    const idx = await avecVersionLigne(GARDES_APP.LIGNE_PROGRAMME, 'attentes', () => sbGet(`app_data?id=eq.${GARDES_APP.LIGNE_PROGRAMME}&select=a:data->attentes`));   // (5 déc., échelle) relu si SA version a bougé ; l'heure due se juge ici, à chaque tic
     if (!Array.isArray(idx)) return { etat: 'lecture', verif: pv0 };
     const att = idx[0] && Array.isArray(idx[0].a) ? idx[0].a : [];
     if (!att.some((x) => Date.parse(x && x.at) <= maintenant)) return { etat: 'rien' };
@@ -43174,16 +43176,82 @@ ${desc}`);
 const GARDES_APP = __gardesApp;
 GARDES_APP.poserSourceVend(() => (motsExt() === MOTS_ARTICLE.autre ? 'autre' : 'sneakers'));
 // </gardes-app>
+// (5 déc., chantier « échelle client ») LE SIGNAL DE TRAVAIL : UNE SEULE LECTURE DE VERSIONS PAR TIC.
+// Mesuré (scripts/mesure-charge-extension.cjs, extension au repos) : chaque tic de 30 s relisait trois lignes pour savoir
+// s'il y avait du travail — l'index des republications programmées (`vrm_repub_programme.attentes`, 120/h), un réglage
+// de `main` (`vinted_bleam`, 62/h) et la ligne des réglages (`vrm_reglages_auto`, 70/h, entière avant ce lot : 98 % des
+// octets). Les trois portent DÉJÀ une version : toute écriture passe par comparer-et-échanger et monte `data.rev` (app :
+// `cloudPush`, `ecrireReglageAuto*`, `atelierProgrammer` ; extension : `modifierLigneCas`) ; `updated_at` et `data.at`
+// s'y ajoutent. ⇒ UNE lecture scalaire des trois versions (`versionsLignesTravail`, partagée par les tâches d'un même
+// réveil, 3 s au plus — jamais au-delà : loi §4.9) ; une ligne n'est relue que si SA version a bougé, sinon sa projection
+// rangée (`chrome.storage.local`, par compte VRM, 10 min au plus). Règles :
+//   · lecture des versions ratée ⇒ la lecture d'avant, comme avant (« pas su » ne vaut jamais « rien n'a changé ») ;
+//   · une ligne sans `rev` ⇒ jamais de cache (sa version ne dirait pas tout) ; une ligne absente se range « absente » ;
+//   · la version est lue AVANT la ligne : une écriture entre les deux se verra au tic suivant ;
+//   · une projection de plus de 2 Mo n’est pas rangée (elle est relue, comme avant).
+const LIGNES_TRAVAIL = Object.freeze(['main', 'vrm_repub_programme', 'vrm_reglages_auto']);
+const CACHE_LIGNES = 'vrmCacheLignesTravail', CACHE_LIGNES_MS = 10 * 60000, CACHE_LIGNES_MAX = 2 * 1024 * 1024, VERSIONS_MEMO_MS = 3000;
+let _versionsMemo = null;   // { at, p } — seulement pour les tâches d'UN réveil (3 s), jamais un tampon
+async function versionsLignesTravail() {
+  const t = Date.now();
+  if (_versionsMemo && t >= _versionsMemo.at && t - _versionsMemo.at < VERSIONS_MEMO_MS) return _versionsMemo.p;
+  const p = (async () => {
+    const rows = await sbGet(`app_data?id=in.(${LIGNES_TRAVAIL.join(',')})&select=id,r:data->>rev,u:updated_at,a:data->>at`);
+    if (!Array.isArray(rows)) return null;
+    const out = {};
+    for (const id of LIGNES_TRAVAIL) {
+      const l = rows.filter((x) => x && x.id === id);
+      if (l.length > 1) return null;   // deux lignes pour un id : pas su
+      const x = l[0];
+      out[id] = !x ? 'absente' : (x.r == null || x.r === '' ? null : JSON.stringify([String(x.r), x.u == null ? null : String(x.u), x.a == null ? null : String(x.a)]));
+    }
+    return out;
+  })().catch(() => null);
+  _versionsMemo = { at: t, p };
+  return p;
+}
+// `lire()` rend la projection (tableau de lignes) ou null (« pas su ») ; rendue telle quelle, ou rangée si la version le permet.
+async function avecVersionLigne(id, cle, lire) {
+  let moi = ''; try { const s = await authToken(); moi = s && s.user_id ? String(s.user_id) : ''; } catch (_) { moi = ''; }
+  const v = LIGNES_TRAVAIL.includes(id) ? await versionsLignesTravail() : null;
+  // (5 déc.) Une ligne ABSENTE n'est jamais rangée : sa création (par l'app, sans `rev` — ex. le choix « pause » d'un compte
+  // bloqué posé dans `main`) dans le même réveil ne doit jamais être masquée par « absente » (audit-compte-bloque E4).
+  const ver = v && typeof v[id] === 'string' && v[id] !== 'absente' ? v[id] : null;
+  const k = id + '|' + String(cle || '').slice(0, 400);
+  let tout = null; try { tout = (await chrome.storage.local.get(CACHE_LIGNES))[CACHE_LIGNES] || null; } catch (_) { tout = null; }
+  const c = tout && tout.owner === moi && tout.l ? tout.l[k] : null;
+  const t = Date.now();
+  if (moi && ver && c && c.ver === ver && Number(c.lu) <= t && t - Number(c.lu) < CACHE_LIGNES_MS) { noterDiag('ligne_travail_cache'); return c.val; }
+  const val = await lire();
+  if (val === null) return null;
+  try {
+    if (moi && ver && JSON.stringify(val).length <= CACHE_LIGNES_MAX) {
+      const n = tout && tout.owner === moi && tout.l ? tout.l : {};
+      n[k] = { ver, lu: Date.now(), val };
+      for (const x of Object.keys(n)) if (Date.now() - Number(n[x].lu) >= CACHE_LIGNES_MS) delete n[x];
+      await chrome.storage.local.set({ [CACHE_LIGNES]: { owner: moi, l: n } });
+    }
+  } catch (_) {}
+  return val;
+}
+// La ligne des réglages : ses `cles` par le signal (rendues comme avant : `[{ cles }]`, `[]` si absente, null pas su).
+async function lireClesReglagesAuto() {
+  return avecVersionLigne(REGLAGES_AUTO_ID, 'cles', async () => {
+    const l = await sbGet(`app_data?id=eq.${REGLAGES_AUTO_ID}&select=cles:data->cles`);
+    if (l === null) return null;
+    return Array.isArray(l) && l[0] ? [{ cles: l[0].cles }] : [];
+  });
+}
 // 5.410 — LA LECTURE DE `main` PASSE PAR LA LIGNE DES RÉGLAGES quand elle en demande un (une seule règle :
 // `superposerReglagesAuto`, la même que l'app). Ligne illisible ⇒ null : le moteur ne fait rien (« pas su »).
 async function lireMain(cles) {
-  const rows = await sbGet(qMain(cles));
+  const rows = await avecVersionLigne('main', cles.join(','), () => sbGet(qMain(cles)));   // (5 déc., échelle) le signal de travail
   if (rows === null) return null;
   const m = (rows && rows[0]) || {};
   const avecPm = cles.includes('vinted_annonce_numeros');
   if (!cles.some((k) => REGLAGES_AUTO_CLES.includes(k)) && !avecPm) return m;
   // 5.437 : la projection de la ligne — ses réglages si demandés, et le prix mini posé à la publication (`vrm_prix_mini`).
-  const l = await sbGet(cles.some((k) => REGLAGES_AUTO_CLES.includes(k)) ? `app_data?id=eq.${REGLAGES_AUTO_ID}&select=cles:data->cles` : `app_data?id=eq.${REGLAGES_AUTO_ID}&select=pm:data->cles->${PM_CLE}`);
+  const l = cles.some((k) => REGLAGES_AUTO_CLES.includes(k)) ? await lireClesReglagesAuto() : await sbGet(`app_data?id=eq.${REGLAGES_AUTO_ID}&select=pm:data->cles->${PM_CLE}`);
   if (l === null) return null;
   const out = cles.some((k) => REGLAGES_AUTO_CLES.includes(k)) ? superposerReglagesAuto(m, l && l[0] ? { cles: l[0].cles } : null) : m;
   if (avecPm) { const pm = l && l[0] ? (l[0].pm !== undefined ? l[0].pm : l[0].cles && l[0].cles[PM_CLE]) : null; if (pm) out.vinted_annonce_numeros = pmSuperposer(out.vinted_annonce_numeros, pm, cleNum); }

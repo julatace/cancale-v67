@@ -123,13 +123,14 @@ jobs:
           # (30 nov., robustesse-ouverture) + morceau-rate-message : une pilule ratée ne fait plus tomber l'app, « nouvelle version » seulement si vrai (docs/passation/2026-11-30-robustesse-ouverture.md).
           # (30 nov., structure-s2a) + rendus-coque : la coque ne se rend pas pour rien (même passation).
           # (30 nov., structure-s2b) + rendus-moteur : le moteur ne recalcule pas pour rien (docs/passation/2026-11-30-structure-s2b.md).
+          # (5 déc., échelle-client) + charge-navigateur (lectures de fond au repos, caché, sans geste ; deux morceaux : temps réel prouvé / coupé — docs/passation/2026-12-05-echelle-client.md).
           # (4 déc., audit-site-3) + sans-feuille-seule (aucune feuille ne s'ouvre seule), cloture-portes (les « Voir » de la clôture), messages-etat-frais (l'état le plus frais d'une vente), facture-numero (N° à lettres, date du jour).
           - part: 1
             lot: cloture-portes facture-numero budget-vitesse@ECRANS=journee,ventes,annonces,achats budget-vitesse@ECRANS=garage,messages,compta,emails accessibilite@BANC_LARGEUR=390 defilement-navigation imprimer-compte-exact annonces-actions barre-achats journee-coherence retraits-suivi ecran-pret-une-fois declare-urssaf dac7-comptes urssaf export-donnees
           - part: 2
-            lot: attente-levee espace-demo messages-etat-frais accessibilite@BANC_LARGEUR=1512 lectures-locales rendus-moteur ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire morceau-rate-message
+            lot: charge-navigateur@SCENARIOS=prouve attente-levee espace-demo messages-etat-frais accessibilite@BANC_LARGEUR=1512 lectures-locales rendus-moteur ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire morceau-rate-message
           - part: 3
-            lot: sans-feuille-seule navigation-tache rendus-coque ventes-e2@SCENARIOS=jeu,exclu argent-mois nouveau-vendeur iphone-reprise titre-sous-icones morceau-perime statut-colis colis-retirer-propre achats-annules ce-matin retrait-contenu-code aujourdhui-portes-27nov registres seuils-prevision statut-fiscal tout-va-bien-sondes vrai-benefice compta-finitions
+            lot: charge-navigateur@SCENARIOS=coupe sans-feuille-seule navigation-tache rendus-coque ventes-e2@SCENARIOS=jeu,exclu argent-mois nouveau-vendeur iphone-reprise titre-sous-icones morceau-perime statut-colis colis-retirer-propre achats-annules ce-matin retrait-contenu-code aujourdhui-portes-27nov registres seuils-prevision statut-fiscal tout-va-bien-sondes vrai-benefice compta-finitions
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -1094,9 +1094,9 @@ import { lireAvecCopie, lireFamilleAvecCopie, SEL_VERSION, stockageApp, effacerC
 import MentionCopie from "./MentionCopie.jsx";
 import { publierNotifsNonLues, suivreNotifsNonLues, notifsNonLues } from "./notifsCompte.js";   // (22 nov. soir) la cloche ronde de l'en-tête d'Aujourd'hui
 import VeilleTempsReel from "./VeilleTempsReel.jsx";   // (11 nov., temps réel) ce que l'extension capte arrive sans recharger
-import { requeteVeille } from "./tempsReel.js";
+import { requeteVeille, veilleVivante } from "./tempsReel.js";
 import { lireSuivisSansQr, lireQrDeLigne } from "./suivisSansQr.js";
-import { rythme } from "./rythmeLectures.js";
+import { rythme, relireSiVisible } from "./rythmeLectures.js";
 import { comptesARelire } from "./sondeVentes.js";
 import { installerFiltreSupprimes, sansComptesSupprimes, lireSupprimes, CLE_SUPPRIMES } from "./comptesSupprimes.js";
 import { etatAbonnement, rappelEssai, publierAbonnement, abonnementPublie, suivreAbonnement, installerGardeEcriture, CLE_PARRAIN, CODE_PARRAIN_RE, codeParrainDe, codeParrainDuChemin } from "./abonnement/etatAbonnement.js";
@@ -1956,7 +1956,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.547.0';
+const EXT_ATTENDUE = '5.548.0';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -5205,6 +5205,9 @@ let _prefixeRetente = false;
 // synchronisées) · `_snapNuage` : la dernière ligne lue ou écrite.
 let _baseNuage = null;
 let _snapNuage = null;
+// (5 déc., lot 0-M de R8) L'heure `updated_at` rendue par la base pour la ligne écrite (une seule ligne `main`) ; null si
+// la réponse ne la porte pas (forme inattendue) — on garde alors l'heure envoyée, comme avant.
+const majRendue = (out) => { const l = Array.isArray(out) ? out.filter((x) => x && x.id === SUPABASE_ROW) : []; const t = l.length === 1 ? l[0].updated_at : null; return typeof t === 'string' && Number.isFinite(Date.parse(t)) ? t : null; };
 const revDe = (d) => (d && Number.isSafeInteger(d.rev) && d.rev >= 0 ? d.rev : null);
 const _cloneJson = (o) => { try { return JSON.parse(JSON.stringify(o == null ? {} : o)); } catch (_) { return {}; } };
 const noterBaseNuage = (cloud, existe, maj = null) => {
@@ -5623,12 +5626,14 @@ const cloudPush = () => {
         if (!_snapNuage.existe) {
           // Premier jour : la ligne n'existe pas. Une INSERTION sans fusion —
           // 409 ⇒ un autre appareil l'a créée entre-temps : on relit.
-          res = await fetchBorne(fetch, `${SUPABASE_URL}/rest/v1/app_data`, {
+          // (5 déc., échelle — lot 0-M de R8) La base rend l'heure qu'ELLE a posée (`updated_at`) : c'est elle qu'on garde.
+          res = await fetchBorne(fetch, `${SUPABASE_URL}/rest/v1/app_data?select=id,updated_at`, {
             method: 'POST',
-            headers: sbAuth({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
+            headers: sbAuth({ 'Content-Type': 'application/json', Prefer: 'return=representation' }),
             body: JSON.stringify([withOwner({ id: SUPABASE_ROW, data, updated_at: maj })]),
           }, DELAI_ECRITURE_MS);
           if (res.status === 409) res = { ok: true, devance: true };
+          else if (res.ok) { let out = null; try { out = await res.json(); } catch (_) { out = null; } res = { ok: true, majBase: majRendue(out) }; }
         } else {
           const cond = rev0 == null ? 'data->>rev=is.null' : `data->>rev=eq.${rev0}`;
           // (11 nov., réseau instable) Bornée : une écriture qui pend laissait
@@ -5636,14 +5641,14 @@ const cloudPush = () => {
           // elle vaut « pas su » ; si la base l'avait écrite, le rejeu est
           // devancé (`rev`) puis relu et fusionné — rien en double.
           const corps = JSON.stringify({ data, updated_at: maj });
-          const r = await fetchBorne(fetch, `${SUPABASE_URL}/rest/v1/app_data?id=eq.${SUPABASE_ROW}&owner=eq.${encodeURIComponent(owner)}&${cond}&select=id`, {
+          const r = await fetchBorne(fetch, `${SUPABASE_URL}/rest/v1/app_data?id=eq.${SUPABASE_ROW}&owner=eq.${encodeURIComponent(owner)}&${cond}&select=id,updated_at`, {
             method: 'PATCH',
             headers: sbAuth({ 'Content-Type': 'application/json', Prefer: 'return=representation' }),
             body: corps,
             // L'app se ferme : la requête survit à la page (le navigateur borne `keepalive` à 64 Ko).
             ...(_enSortie && corps.length < 60000 ? { keepalive: true } : {}),
           }, DELAI_ECRITURE_MS);
-          if (r.ok) { let out = null; try { out = await r.json(); } catch (_) { out = null; } res = Array.isArray(out) ? (out.length >= 1 ? { ok: true } : { ok: true, devance: true }) : { ok: false, status: 0 }; }
+          if (r.ok) { let out = null; try { out = await r.json(); } catch (_) { out = null; } res = Array.isArray(out) ? (out.length >= 1 ? { ok: true, majBase: majRendue(out) } : { ok: true, devance: true }) : { ok: false, status: 0 }; }
           else res = r;
         }
         if (res.ok && !res.devance) {
@@ -5652,7 +5657,9 @@ const cloudPush = () => {
           // appareil avait changé arrive ici, et les écrans sont réveillés).
           const { changees, gardees } = poserFusionLocale(f.data, brut, L);
           const base = {}; for (const k of SYNC_KEYS) { const v = (k === 'vinted_accounts' || gardees.has(k)) ? L[k] : f.data[k]; if (v !== undefined) base[k] = v; }
-          _baseNuage = base; _snapNuage = { data: { ...data, ...(N.vrm_numerotation !== undefined ? { vrm_numerotation: N.vrm_numerotation } : {}) }, rev: data.rev, existe: true, maj };
+          // (5 déc., lot 0-M de R8) Le témoin est l'heure POSÉE PAR LA BASE quand elle la rend (déclencheur `updated_at = now()`) ;
+          // sinon l'heure envoyée (la base l'a gardée telle quelle). Sans ça, chaque écriture faisait relire `main` entière.
+          _baseNuage = base; _snapNuage = { data: { ...data, ...(N.vrm_numerotation !== undefined ? { vrm_numerotation: N.vrm_numerotation } : {}) }, rev: data.rev, existe: true, maj: res.majBase || maj };
           if (changees.length) emettreClesRelues(changees);
           fini = true;
           acquitterFile();
@@ -5769,7 +5776,10 @@ if (typeof window !== 'undefined') {
   window.addEventListener('pageshow', (e) => { if (e && e.persisted) relireNuage({ force: true }); });
   // (6 nov., charge) Au rythme commun (src/rythmeLectures.js) : rien pour un
   // onglet caché, plus lentement quand personne n'y touche, tout de suite au réveil.
-  setInterval(() => { if (rythme().doitLire('nuage', 60 * 1000)) relireNuage(); }, 60 * 1000);
+  // (5 déc., échelle — « une seule sonde ») Veille vivante ⇒ ce minuteur se tait : la veille voit `main` changer (quoi
+  // `nuage`) et c'est SON signal qui relit (ci-dessous). Veille muette ⇒ la sonde de 60 s reprend seule.
+  setInterval(() => { if (!veilleVivante() && rythme().doitLire('nuage', 60 * 1000)) relireNuage(); }, 60 * 1000);
+  window.addEventListener('vrm:neuf', (e) => { const d = e && e.detail; if (d && Array.isArray(d.quoi) && d.quoi.some((q) => q && q.quoi === 'nuage')) { rythme().noter('nuage'); relireNuage(); } });
   rythme().surReveil(() => { rythme().noter('nuage'); relireNuage(); });
   // Un AUTRE onglet de ce navigateur a écrit une clé synchronisée : le
   // navigateur la porte déjà, les écrans de cet onglet se réveillent.
@@ -8488,6 +8498,8 @@ function useVentesCoque() {
 // partagée par la coque (Vendu, « Tous ») et l'écran Ventes (la liste, Vendu) —
 // gardée 60 s, une seule requête en vol. `null` = pas su ⇒ aucune ligne ajoutée
 // (la liste Vinted reste ce qu'elle est : rien n'est retiré).
+// (5 déc., échelle) La file des publications de `widget_stats` (une à la fois, la plus neuve gagne).
+let _widgetFile = Promise.resolve();
 const _ventesEmailLu = { at: 0, rows: undefined, vol: null };
 const lireVentesEmail = (garde = 60000) => {
   if (_ventesEmailLu.rows !== undefined && Date.now() - _ventesEmailLu.at < garde) return Promise.resolve(_ventesEmailLu.rows);
@@ -8521,10 +8533,12 @@ function useMailsVente() {
     let mort = false;
     const relire = (garde) => { if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return; lireVentesEmail(garde).then((r) => { if (mort) return; setMails((av) => (Array.isArray(av) && Array.isArray(r) && JSON.stringify(av) === JSON.stringify(r) ? av : (Array.isArray(r) ? r : (Array.isArray(av) ? av : null)))); }); };
     relire(60000);
-    const t = setInterval(() => relire(60000), 120000);
+    // (5 déc., échelle) Plus de relecture fixe toutes les 2 min tant que la veille est vivante : un e-mail de vente rangé
+    // (`email_sale_*`) fait signe (`ventesmail`) et se relit aussitôt (garde 0 : la nouvelle ligne, pas la lecture rangée).
+    const stop = relireSiVisible(() => relire(0), 120000, { signal: 'ventesmail' });
     const auRetour = () => relire(15000);
     window.addEventListener('focus', auRetour); document.addEventListener('visibilitychange', auRetour);
-    return () => { mort = true; clearInterval(t); window.removeEventListener('focus', auRetour); document.removeEventListener('visibilitychange', auRetour); };
+    return () => { mort = true; stop(); window.removeEventListener('focus', auRetour); document.removeEventListener('visibilitychange', auRetour); };
   }, []);
   return mails;
 }
@@ -8545,10 +8559,11 @@ function useVentesEmailFraiches(ventes, ko, comptes, ecarte, cleEcarte) {
     if (!Array.isArray(ventes)) return undefined;
     let mort = false;
     const relire = (garde) => { if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return; lireVentesEmail(garde).then((r) => { if (mort || !Array.isArray(r)) return; setMails((av) => (Array.isArray(av) && JSON.stringify(av) === JSON.stringify(r) ? av : r)); }); };
-    const t = setInterval(() => relire(60000), 120000);
+    // (5 déc., échelle) Comme `useMailsVente` : sur le signal `ventesmail` de la veille ; le minuteur de 2 min seulement veille muette.
+    const stop = relireSiVisible(() => relire(0), 120000, { signal: 'ventesmail' });
     const auRetour = () => relire(15000);
     window.addEventListener('focus', auRetour); document.addEventListener('visibilitychange', auRetour);
-    return () => { mort = true; clearInterval(t); window.removeEventListener('focus', auRetour); document.removeEventListener('visibilitychange', auRetour); };
+    return () => { mort = true; stop(); window.removeEventListener('focus', auRetour); document.removeEventListener('visibilitychange', auRetour); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [Array.isArray(ventes)]);
   const cleKo = (Array.isArray(ko) ? ko : []).map(String).sort().join(',');
@@ -22383,8 +22398,14 @@ function SourceAgir({ comptesVinted }) {
       if (!mort) setAppareils((x) => (Array.isArray(rows) ? rows : Array.isArray(x) ? x : null));
     };
     lire(); lireApp();
-    const m1 = setInterval(lire, 45000), m2 = setInterval(lireApp, 120000), m3 = setInterval(() => setTic((t) => t + 1), 20000);
-    const off = onVmrExt(() => { lire(); });
+    // (5 déc., échelle) présences et appareils : relus onglet VISIBLE seulement (`relireSiVisible`), tout de suite au retour.
+    const m1 = relireSiVisible(lire, 45000, { signal: 'presence' }), m2 = relireSiVisible(lireApp, 120000, { signal: 'appareil' }), m3 = setInterval(() => setTic((t) => t + 1), 20000);
+    // (5 déc., échelle — banc charge-navigateur) L'empreinte de l'extension porte la MINUTE en cours (`signatureExt`) : la
+    // revérification de Messages (toutes les 30 s) prévenait donc chaque minute, et les présences étaient relues chaque
+    // minute pour rien. Ici, seul un changement de ce que l'extension a DIT relit (la minute retirée de l'empreinte) ; une
+    // présence écrite ailleurs arrive par le signal `presence` de la veille.
+    let sigVue;
+    const off = onVmrExt(() => { let sg = null; try { sg = String(signatureExt()).replace(/,\d+\]$/, ']'); } catch (_) { sg = null; } if (sg !== null && sg === sigVue) return; sigVue = sg; lire(); });
     const fe = () => { setTimeout(lire, 4000); };
     window.addEventListener('vrm:agir-envoye', fe);
     // Un geste refusé par la porte (le panneau, le pont) : la raison et le geste, dits — rien n'est parti.
@@ -22392,7 +22413,7 @@ function SourceAgir({ comptesVinted }) {
     window.addEventListener('vrm:agir-refus', fr);
     const fd = (e) => { const t = e && e.detail && e.detail.texte; if (t) { try { toast(String(t)); } catch (_) {} } };
     window.addEventListener('vrm:agir-dire', fd);
-    return () => { mort = true; clearInterval(m1); clearInterval(m2); clearInterval(m3); if (typeof off === 'function') off(); window.removeEventListener('vrm:agir-envoye', fe); window.removeEventListener('vrm:agir-refus', fr); window.removeEventListener('vrm:agir-dire', fd); };
+    return () => { mort = true; m1(); m2(); clearInterval(m3); if (typeof off === 'function') off(); window.removeEventListener('vrm:agir-envoye', fe); window.removeEventListener('vrm:agir-refus', fr); window.removeEventListener('vrm:agir-dire', fd); };
   }, []);
   useEffect(() => {
     const noms = { vinted: {}, leboncoin: {}, vestiaire: {}, ebay: { ...nomsEbayAgir } };
@@ -33777,10 +33798,18 @@ function AppCoeur() {
     };
     const visible=()=>typeof document==='undefined'||document.visibilityState!=='hidden';
     const surVue=()=>{ if(visible()) relire(RELIRE_COMPTES_RETOUR_MS); };
-    const t=setInterval(()=>{ if(visible() && rythme().doitLire('comptes-vinted',RELIRE_COMPTES_PERIODE_MS)) relire(RELIRE_COMPTES_PERIODE_MS); },60000);
+    // (5 déc., échelle) Le minuteur de 5 min se tait tant que la veille est vivante : la liste des comptes bloqués
+    // (`vrm_blocked_accounts`) ou le profil d'un compte INCONNU capté ailleurs (`harvest_{uid}_profile`) font signe
+    // (`comptes`) ; le profil d'un compte déjà connu ne relit rien (l'extension le recapte à chaque passage).
+    const stopT=relireSiVisible(()=>relire(RELIRE_COMPTES_PERIODE_MS),RELIRE_COMPTES_PERIODE_MS,{ cle:'comptes-vinted', signal:'comptes', ecouter:false });
+    const surNeuf=(e)=>{ const d=e&&e.detail; if(!d||!Array.isArray(d.quoi)||!visible()) return;
+      for(const q of d.quoi){ if(!q||q.quoi!=='comptes') continue;
+        if(q.uid==null||q.uid==='') return relire(0);
+        if(!(comptesVintedRef.current||[]).some(a=>String(a&&a.vinted_user_id)===String(q.uid))) return relire(RELIRE_COMPTES_INCONNU_MS); } };
     window.addEventListener('vrm:ext',surExt);
+    window.addEventListener('vrm:neuf',surNeuf);
     document.addEventListener('visibilitychange',surVue);
-    return ()=>{ stop=true; clearInterval(t); window.removeEventListener('vrm:ext',surExt); document.removeEventListener('visibilitychange',surVue); };
+    return ()=>{ stop=true; stopT(); window.removeEventListener('vrm:ext',surExt); window.removeEventListener('vrm:neuf',surNeuf); document.removeEventListener('visibilitychange',surVue); };
   },[]);
 
   // Au démarrage : charger depuis le cloud Supabase (synchro Mac <-> iPhone)
@@ -33934,7 +33963,8 @@ function AppCoeur() {
     // minute, jour et nuit) ; une version relue depuis moins d'une période + 50 s
     // (par la relecture du nuage, qui la porte à chaque passage) n'est pas relue. Numéroter ou imprimer
     // relisent toujours d'abord ce qui a vieilli (`numerotationPermise`).
-    const t = setInterval(() => { if (Date.now() - (etatVersionNumerotation().at || 0) < rythme().periodeEffective(60 * 1000) + 50 * 1000) return; if (rythme().doitLire('version-num', 60 * 1000)) verifierVersionNumerotation(); }, 60 * 1000);
+    // (5 déc., échelle) Veille vivante ⇒ la version vient avec la relecture du nuage, sur SON signal (`main` ⇒ `nuage`).
+    const t = setInterval(() => { if (veilleVivante()) return; if (Date.now() - (etatVersionNumerotation().at || 0) < rythme().periodeEffective(60 * 1000) + 50 * 1000) return; if (rythme().doitLire('version-num', 60 * 1000)) verifierVersionNumerotation(); }, 60 * 1000);
     const vis = () => { if (document.visibilityState === 'visible') verifierVersionNumerotation(); };
     document.addEventListener('visibilitychange', vis);
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', vis); };
@@ -34541,9 +34571,17 @@ function AppCoeur() {
         for (const uid of comptesARelire(rows, capVentesCoque.current, (vintedAccounts || []).map(a => String(a.vinted_user_id)))) await relireVentesCompte(uid);
       } catch (_) {}
     };
-    const t = setInterval(() => { if (rythme().doitLire('sonde-ventes-coque', 60000)) sonde(); }, 60000);
+    // (5 déc., échelle — « une seule sonde ») Veille vivante ⇒ le minuteur se tait : la veille voit la ligne
+    // `harvest_{uid}_orders_sold` changer et CE compte est relu sur son signal. Veille muette ⇒ la sonde reprend.
+    const t = setInterval(() => { if (!veilleVivante() && rythme().doitLire('sonde-ventes-coque', 60000)) sonde(); }, 60000);
+    const neufVentes = (e) => {
+      const d = e && e.detail; if (!d || !Array.isArray(d.ids) || document.hidden) return;
+      const connus = new Set((vintedAccounts || []).map(a => String(a.vinted_user_id)));
+      for (const id of d.ids) { const m = /^harvest_(\d{1,20})_orders_sold$/.exec(String(id || '')); if (m && connus.has(m[1]) && capVentesCoque.current[m[1]] !== undefined) relireVentesCompte(m[1]); }
+    };
+    window.addEventListener('vrm:neuf', neufVentes);
     const reveil = rythme().surReveil(() => { rythme().noter('sonde-ventes-coque'); sonde(); });
-    return () => { vivant = false; window.removeEventListener('vrm:ext', f); clearInterval(t); reveil(); };
+    return () => { vivant = false; window.removeEventListener('vrm:ext', f); window.removeEventListener('vrm:neuf', neufVentes); clearInterval(t); reveil(); };
   }, [vintedAccounts]);
   // ⚠️⚠️ « RIEN LU » NE VAUT PAS « RIEN » (revue du 5 octobre). Quand AUCUNE
   //    lecture de ventes n'a abouti, la boucle d'au-dessus a quand même posé
@@ -34717,15 +34755,18 @@ function AppCoeur() {
     const cle = JSON.stringify(data);
     if (cle === widgetEcrit.current) return;
     widgetEcrit.current = cle;
-    (async () => {
+    // (5 déc., échelle — banc charge-navigateur) Les passages se suivent (lecture du nombre publié, puis écriture) : deux
+    // passages rapprochés lisaient `widget_stats` en même temps et pouvaient écrire dans le désordre.
+    _widgetFile = _widgetFile.then(async () => {
+      if (widgetEcrit.current !== cle) return;   // un passage plus neuf attend derrière : il publiera
       try {
         if (onlinePasSu) {
           // Les annonces n'ont pas pu être lues : le nombre DÉJÀ publié reste
           // (relu, scalaire) ; s'il ne se relit pas, on n'écrit rien du tout.
           const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.widget_stats&select=o:data->online,oa:data->>onlineAt`, { headers: sbAuth(), cache: 'no-store' });
-          if (!r.ok) { widgetEcrit.current = ''; return; }
+          if (!r.ok) { if (widgetEcrit.current === cle) widgetEcrit.current = ''; return; }
           const j = await r.json();
-          if (!Array.isArray(j)) { widgetEcrit.current = ''; return; }
+          if (!Array.isArray(j)) { if (widgetEcrit.current === cle) widgetEcrit.current = ''; return; }
           const prec = j[0] && typeof j[0].o === 'number' && Number.isFinite(j[0].o) ? j[0].o : null;
           data.online = prec;
           if (prec != null && j[0].oa) data.onlineAt = j[0].oa;
@@ -34737,9 +34778,9 @@ function AppCoeur() {
         });
         // (11 nov., robustesse des données, point 41) Écriture refusée ⇒ l'empreinte
         // tombe : le prochain passage réessaie (le widget ne garde plus un CA périmé).
-        if (!rw || !rw.ok) widgetEcrit.current = '';
-      } catch (_) { widgetEcrit.current = ''; }
-    })();
+        if (!rw || !rw.ok) { if (widgetEcrit.current === cle) widgetEcrit.current = ''; }
+      } catch (_) { if (widgetEcrit.current === cle) widgetEcrit.current = ''; }
+    });
   }, [widgetBase, liveStatsVus, colisCarte]);
 
   const vintedNotifChecked = React.useRef(false);
@@ -35437,10 +35478,10 @@ function AppCoeur() {
     const f=(e)=>{ const k=e&&e.detail&&e.detail.k; if(k==='vinted_annonce_numeros'||k==='vinted_buyprice_by_num') setPrixTick(t=>t+1); };
     const g=(e)=>{ const t=e&&e.detail; setPrixFeuille(Array.isArray(t)?t:[]); };
     const h=(e)=>{ if(e&&e.data&&e.data.type==='open-url'&&e.data.url){ try{ const t=txsDuLien(new URL(e.data.url,window.location.origin).search); if(t) setPrixFeuille(t); }catch(_){} } };
-    const quart=setInterval(()=>setPrixQuart(t=>t+1),15*60000);
+    const stopQuart=relireSiVisible(()=>setPrixQuart(t=>t+1),15*60000);   // (5 déc., échelle) rien onglet caché ; au retour, s'il a vieilli
     window.addEventListener('vrm:save',f); window.addEventListener('vrm:prix-achat-ouvrir',g);
     try{ if(navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',h); }catch(_){}
-    return ()=>{ clearInterval(quart); window.removeEventListener('vrm:save',f); window.removeEventListener('vrm:prix-achat-ouvrir',g); try{ if(navigator.serviceWorker) navigator.serviceWorker.removeEventListener('message',h); }catch(_){} };
+    return ()=>{ stopQuart(); window.removeEventListener('vrm:save',f); window.removeEventListener('vrm:prix-achat-ouvrir',g); try{ if(navigator.serviceWorker) navigator.serviceWorker.removeEventListener('message',h); }catch(_){} };
   },[]);
   // Les preuves : relues quand les ventes changent, et tous les quarts d'heure — jamais à
   // chaque fiche touchée (la lecture des transactions est la plus lourde).
