@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc.) Le tampon d'un bordereau sans N° dit l'état (« Attente Vinted », « Sans N° »), jamais le titre seul.
+  { id: 'tampon-sans-num', date: '2026-12-05', titre: 'Bordereau sans N° : jamais le titre seul', phrase: 'Le tampon dit « Attente Vinted » ou « Sans N° ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (5 déc., D1) Une vente Leboncoin, Vestiaire ou eBay sans N° ne dit plus « Attente Vinted ».
   { id: 'ventes-sans-num-autres-sites', date: '2026-12-05', titre: 'Ventes : « Sans N° » sur les autres sites', phrase: 'Plus de « Attente Vinted » sur une vente Leboncoin ou eBay.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (5 déc., Annonces) La même rangée Plateformes · Comptes, tout en haut d'Annonces.
