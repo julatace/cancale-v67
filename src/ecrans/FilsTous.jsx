@@ -413,7 +413,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
     // montage : un écran monté avant d'être rangé dans `.vrm-main` (rendu différé, plus lent en CI), ou dont le nœud est
     // remplacé, ne se calait plus jamais et rien n'était surveillé — un bandeau tardif faisait déborder la page. Ils sont
     // relus à chaque calage, et les surveillances se branchent sur le `.vrm-main` trouvé (rebranchées s'il change).
-    let raf = 0, main = null, ro = null, mo = null, surEl = null;
+    let raf = 0, raf2 = 0, main = null, ro = null, mo = null, surEl = null;
     const brancher = (el, m) => {
       if (m === main && el === surEl) return;
       if (ro) ro.disconnect(); if (mo) mo.disconnect(); ro = null; mo = null; main = m; surEl = el;
@@ -446,15 +446,27 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
         const bas = parseFloat(getComputedStyle(m).paddingBottom) || 0;
         const h = Math.max(360, Math.floor(m.clientHeight - haut - bas - 16));
         el.style.setProperty('--vrm-msg-h', h + 'px');
-        // Ce qui est posé SOUS les volets (marges des cadres de l'écran) : le dépassement mesuré est retiré une fois.
-        const trop = m.scrollHeight - m.clientHeight;
-        if (trop > 0 && h > 360) el.style.setProperty('--vrm-msg-h', Math.max(360, h - trop) + 'px');
+        // Ce qui est posé SOUS les volets (marges des cadres de l'écran) : le dépassement mesuré est retiré.
+        // (5 déc., audit-site-3 — CI rouge répété « 950 / 900 ») Et VÉRIFIÉ aux images suivantes (3 au plus) : un bloc au-dessus
+        // qui finit de se poser entre-temps (une 2e ligne, une police) ne laisse plus la page déborder ; le calage se corrige.
+        let essais = 0;
+        const ajuster = () => {
+          const e = refEspace.current; if (!e || !e.isConnected || window.innerWidth < 1000) return;
+          const mm = e.closest('.vrm-main'); if (!mm) return;
+          const trop = mm.scrollHeight - mm.clientHeight;
+          const hc = parseFloat(e.style.getPropertyValue('--vrm-msg-h')) || h;
+          if (trop > 0 && hc > 360) e.style.setProperty('--vrm-msg-h', Math.max(360, Math.floor(hc - trop)) + 'px');
+          if (trop > 0 && ++essais < 3) raf2 = requestAnimationFrame(ajuster);
+        };
+        cancelAnimationFrame(raf2);
+        ajuster();
+        if (essais === 0) raf2 = requestAnimationFrame(ajuster);
       });
     }
     caler();
     window.addEventListener('resize', caler);
     const tard = [500, 1500, 4000].map((ms) => setTimeout(caler, ms));
-    return () => { cancelAnimationFrame(raf); tard.forEach(clearTimeout); window.removeEventListener('resize', caler); if (ro) ro.disconnect(); if (mo) mo.disconnect(); };
+    return () => { cancelAnimationFrame(raf); cancelAnimationFrame(raf2); tard.forEach(clearTimeout); window.removeEventListener('resize', caler); if (ro) ro.disconnect(); if (mo) mo.disconnect(); };
   }, []);
   const muted = { fontSize: 13, color: C.muted, lineHeight: 1.5 };
   return (

@@ -175,23 +175,28 @@ const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.
       if (!mobile) {
         pgCourante = pg; await pg.setViewportSize({ width: 1440, height: 900 }); await attendre(900);
         if (process.env.BANC_MUTANT === 'defile') await pg.evaluate(() => { const c = document.querySelector('.vrm-ms-colonne'); if (c) c.classList.remove('vrm-ms-colonne'); });
-        const page = await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return m ? { sh: m.scrollHeight, ch: m.clientHeight } : null; });
+        // (5 déc.) L'ÉTAT, compté en images (≤ 10 après le changement de taille), pas un délai fixe : sous un processeur saturé (CI),
+        // le recalage arrive plus tard en millisecondes, jamais en images. Une page qui ne se cale jamais reste rouge.
+        const page = await pg.evaluate(async () => { const m = document.querySelector('.vrm-main'); if (!m) return null; let images = 0; while (m.scrollHeight > m.clientHeight + 2 && images < 10) { await new Promise((ok) => requestAnimationFrame(ok)); images++; } return { sh: m.scrollHeight, ch: m.clientHeight, images, msgh: (document.querySelector('.vrm-message-workspace') || { style: { getPropertyValue: () => '' } }).style.getPropertyValue('--vrm-msg-h') }; });
         dit(page && page.sh <= page.ch + 2, `${nom} 1440×900 : la page Messages tient dans l'écran (rien ne glisse sous la barre du haut)`, JSON.stringify(page) + ' ' + await enfantsMain());
         // (5 déc., CI rouge « 950 / 900 » sur main, la même valeur sur deux PR) Un bandeau de la coque qui arrive TARD — après les
         // recalages à 0,5 / 1,5 / 4 s — est un NOUVEL enfant de `.vrm-main` : la page doit se recaler quand même. Le bloc posé ici a la
         // hauteur et la place d'un bandeau (enfant de `.vrm-main`, avant l'écran), puis il repart.
         const tardif = await pg.evaluate(async () => {
           const m = document.querySelector('.vrm-main'); if (!m) return null;
-          const h0 = (() => { const e = document.querySelector('.vrm-message-workspace'); return e ? getComputedStyle(e).getPropertyValue('--vrm-msg-h').trim() : null; })();
           const b = document.createElement('div'); b.setAttribute('data-banc-bandeau-tardif', ''); b.style.cssText = 'height:50px;flex:none';
           m.insertBefore(b, m.querySelector(':scope > .vrm-attente') || m.lastElementChild);
-          await new Promise((ok) => setTimeout(ok, 900));
-          // Diagnostic (rapporté seulement, le verdict ne lit que sh/ch) : la hauteur des volets avant/après et les enfants de `.vrm-main`.
-          const r = { sh: m.scrollHeight, ch: m.clientHeight, h0, h: (() => { const e = document.querySelector('.vrm-message-workspace'); return e ? getComputedStyle(e).getPropertyValue('--vrm-msg-h').trim() : null; })(), enfants: [...m.children].map((c) => String(c.className || c.tagName).slice(0, 40) + ':' + Math.round(c.getBoundingClientRect().height)) };
+          // (5 déc., CI sous charge) L'ÉTAT, pas un délai fixe (règle de preuve n° 5) : la page doit se recaler, 5 s au plus. Sans
+          // recalage (le code d'avant), elle reste à 950 / 900 pour toujours : le contrôle reste rouge.
+          // Compté en IMAGES (requestAnimationFrame), pas en millisecondes : un processeur saturé ralentit les images, pas leur nombre.
+          // Mesuré : recalé en 2 à 3 images ; le code d'avant le 5 déc. attendait ses minuteries (≈ 80 images, 1,3 s).
+          const t0 = performance.now(); let images = 0;
+          while (m.scrollHeight > m.clientHeight + 2 && performance.now() - t0 < 8000) { await new Promise((ok) => requestAnimationFrame(ok)); images++; }
+          const r = { sh: m.scrollHeight, ch: m.clientHeight, images, ms: Math.round(performance.now() - t0) };
           b.remove(); await new Promise((ok) => setTimeout(ok, 400));
           return r;
         });
-        dit(tardif && tardif.sh <= tardif.ch + 2, `${nom} 1440×900 : un bandeau arrivé tard au-dessus de l'écran ⇒ la page tient toujours dans l'écran`, JSON.stringify(tardif));
+        dit(tardif && tardif.sh <= tardif.ch + 2 && tardif.images <= 10, `${nom} 1440×900 : un bandeau arrivé tard au-dessus de l'écran ⇒ la page se recale aussitôt (10 images au plus) et tient dans l'écran`, JSON.stringify(tardif));
         const apres = await pg.evaluate(() => {
           const vol = document.querySelector('.vrm-message-workspace .vrm-inbox-column'); if (!vol) return null;
           // Ce qui défile VRAIMENT dans le volet (le volet lui-même avant le 4 déc., sa liste depuis).

@@ -375,7 +375,9 @@
   .n-rp-longue-titre { font: var(--n-t-corps); font-weight: 600; color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-rp-longue-num { margin-right: 6px; vertical-align: middle; }
   .n-rp-longue-sous { font: var(--n-t-second); color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .n-rp-longue-mention { align-self: flex-start; }
+  /* (5 déc., audit-site-3 — capture à 390 : « Date limite dépassée · à vérifier » coupée sous la pastille du code) L'étiquette reste dans
+     SA colonne : elle passe à la ligne au lieu de déborder sur le code (la colonne du texte a `min-width: 0`). */
+  .n-rp-longue-mention { align-self: flex-start; max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; box-sizing: border-box; }
   .n-rp-longue-code { appearance: none; display: flex; gap: 4px; align-items: center; min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--n-appui); color: var(--n-encre); cursor: pointer; font-variant-numeric: tabular-nums; }
   .n-rp-longue-code { min-width: 132px; justify-content: center; }
   .n-rp-longue-code code { font-size: 20px; font-weight: 700; line-height: 1; letter-spacing: .04em; }

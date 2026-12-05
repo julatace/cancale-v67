@@ -230,7 +230,7 @@ function LigneLongue({ x, p, aides, Photo, Icon, Logo = null, nouveaux, guichet 
   const titreLu = c && (c.etat === 'relie' || c.etat === 'autre-site' || c.etat === 'retour') ? (c.titre || '') : (rg && rg.titreDe === 'email' ? rg.titre : '');
   const titre = titreLu || (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : (aides.titre ? aides.titre(x) : ''));
   return (
-    <li className={'n-rp-longue-ligne' + (neuf ? ' is-nouveau' : '') + (mention ? ' is-verif' : '')} data-rp-longue-ligne={x.cle || x.id} data-rp-colis={x.cle || x.id} data-rp-code={code} data-rp-verif={mention || undefined}>
+    <li className={'n-rp-longue-ligne' + (neuf ? ' is-nouveau' : '') + (mention ? ' is-verif' : '')} data-rp-longue-ligne={x.cle || x.id} data-rp-longue-point={(p && (p.cle || p.numero)) || ''} data-rp-colis={x.cle || x.id} data-rp-code={code} data-rp-verif={mention || undefined}>
       <span className="n-rp-longue-photo" aria-hidden="true" data-rp-photo={srcPhoto ? '1' : '0'} data-rp-photo-src={(relie || autre || retour) && srcPhoto ? srcPhoto : undefined}>{srcPhoto && Photo ? Photo(srcPhoto) : (transp && Logo ? <Logo cle={transp} taille={30}/> : (Icon ? <Icon name="box" size={20}/> : null))}</span>
       <span className="n-rp-longue-txt" data-rp-contenu={c0 ? c0.etat : ''} data-rp-contenu-tx={relie || retour ? c0.tx : undefined}>
         <span className="n-rp-longue-titre" data-rp-titre="" data-rp-pas-lu={pasLu ? '' : undefined} data-v2-contenu-raison={pasLu ? c0.raison : undefined}>{x.num ? <span className="n-rp-longue-num"><Plaque numero={x.num}/></span> : null}{titre}</span>
