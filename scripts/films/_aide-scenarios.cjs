@@ -82,8 +82,8 @@ const SCENARIOS = {
   // Colis à retirer (Achats) : un point relais = une carte → le code → copier → en grand.
   async colis(f) {
     await debut(f, 'Tes colis à retirer, par point relais.', 'Le code de chacun, sans fouiller tes messages.', 3.6);
-    await f.defilerVers('texte:Relais du Marché', { marge: 60, dur: 1.0 });
-    await f.viser('texte:Relais du Marché', { zoom: 1.3, dur: 1.0, dy: 130 });
+    await f.defilerVers('texte:Relais Exemple', { marge: 60, dur: 1.0 });
+    await f.viser('texte:Relais Exemple', { zoom: 1.3, dur: 1.0, dy: 130 });
     await f.jouer(1.8); f.cle('plan');
     f.titre('Touche un colis : tout s’affiche.', { duree: 3.2 });
     await f.toucher('1@[data-rp-comptoir]', { apres: 0.5 });
@@ -195,10 +195,10 @@ const SCENARIOS = {
   // Messages : la liste, un fil ouvert, la paire (N°, rangement), l'offre et ce qu'elle laisse.
   async messages(f) {
     await debut(f, 'Tes messages, de tous tes sites.', 'Les non lus portent un point bleu.');
-    await f.viser('[aria-label="Ouvrir le fil lucie_r"]', { zoom: 1.3, dur: 1.0, dy: 60 });
+    await f.viser('[aria-label="Ouvrir le fil mme.martin"]', { zoom: 1.3, dur: 1.0, dy: 60 });
     await f.jouer(1.4); f.cle('plan');
     f.titre('Ouvre une conversation.', { duree: 2.6 });
-    await f.toucher('[aria-label="Ouvrir le fil lucie_r"]', { apres: 0.8 });
+    await f.toucher('[aria-label="Ouvrir le fil mme.martin"]', { apres: 0.8 });
     f.repos_(0.6);
     f.titre('La paire, son N°, où elle est rangée.', { duree: 3.8 });
     await f.jouer(0.4);

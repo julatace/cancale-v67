@@ -61,39 +61,38 @@ const PLANS = [
     dire('journee');
     await f.jouer(0.3); await f.entree(1.0); await f.jouer(0.4);
     f.cle('apercu');
-    await f.viser('[data-tuile="envoyer"]', { zoom: 1.38, dur: 1.0 });
+    // (5 déc., films-exemple) Les sélecteurs de l'app d'AUJOURD'HUI (le film d'avant visait les écrans du 14 nov.).
+    await f.viser('texte:Imprimer 2 bordereaux', { zoom: 1.38, dur: 1.0 });
     await f.jouer(3.4);
     dire('chiffres');
-    await f.defilerVers('[data-fu-case="vendu-mois"]', { marge: 300, dur: 0.9 });
-    await f.viser('[data-fu-case="vendu-mois"]', { zoom: 1.38, dur: 0.9 });
+    await f.defilerVers('texte:Vendu', { marge: 300, dur: 0.9 });
+    await f.viser('texte:Vendu', { zoom: 1.38, dur: 0.9, dy: 80 });
     await f.jouer(3.4); f.cle('chiffres');
     f.repos_(0.8); await f.jouer(1.2);
   } },
   { tab: 'ventes', async jouer(f, dire) {
     dire('ventes');
     await f.jouer(0.4);
-    await f.viser('[data-lot-ouvrir]', { zoom: 1.38, dur: 1.0, dy: 140 });
+    await f.viser('[data-vn-plein]', { zoom: 1.3, dur: 1.0, dy: -160 });
     await f.jouer(1.2);
-    await f.toucher('[data-lot-ouvrir]', { apres: 0.6 });
+    await f.toucher('[data-vn-plein]', { apres: 0.6 });
     await f.jouer(3.4); f.cle('ventes');
     f.repos_(0.8); await f.jouer(2.4);
   } },
   { tab: 'achats', async jouer(f, dire) {
     dire('retrait');
     await f.jouer(0.4);
-    await f.defilerVers('texte:Relais du Marché', { marge: 60, dur: 1.0 });
-    await f.viser('texte:Relais du Marché', { zoom: 1.3, dur: 1.0, dy: 130 });
+    await f.defilerVers('texte:Relais Exemple', { marge: 60, dur: 1.0 });
+    await f.viser('texte:Relais Exemple', { zoom: 1.3, dur: 1.0, dy: 130 });
     await f.jouer(2.2);
-    await f.toucher('1@[data-rp-comptoir]', { apres: 0.5 });
-    await f.viser('[aria-label^="Copier code de retrait"]', { zoom: 1.38, dur: 0.9, dy: 60 });
     await f.jouer(3.2); f.cle('retrait');
     f.repos_(0.8); await f.jouer(2.0);
   } },
   { tab: 'annonces', async jouer(f, dire) {
     dire('numero');
     await f.jouer(0.4);
-    await f.defilerVers('[data-carte-annonce="7115"]', { marge: 120, dur: 1.2 });
-    await f.viser('[data-carte-annonce="7115"]', { zoom: 1.38, dur: 1.0 });
+    await f.defilerVers('texte:N°6', { marge: 160, dur: 1.2 });
+    await f.viser('texte:N°6', { zoom: 1.38, dur: 1.0, dy: -20 });
     await f.jouer(4.0); f.cle('numero');
     f.repos_(0.8); await f.jouer(1.6);
     dire('fin');
@@ -108,7 +107,9 @@ async function tournerPlan(i) {
   const p = PLANS[i]; const cues = [];
   const nav = await lancerNavigateur();
   try {
-    const f = new Film({ nom: 'accueil-45s-' + i, format: 'portrait', monde: monde(), tab: p.tab });
+    // (5 déc., films-exemple) En SOMBRE, comme la page d'accueil (le gris de Ma journée) ; l'imprimante déjà choisie (A4
+    // classique) : le toucher « Imprimer » imprime, sans la feuille du premier choix.
+    const f = new Film({ nom: 'accueil-45s-' + i, format: 'portrait', monde: monde(), tab: p.tab, sombre: true, local: { vrm_imprimante: JSON.stringify('normale') } });
     await f.demarrer(nav);
     await f.app.evaluate(() => { window.print = () => {}; });
     // L'horloge du cadre peut avoir pris de l'avance pendant le chargement : on fige un peu plus loin.

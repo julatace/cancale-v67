@@ -26,9 +26,9 @@ const STATUT_ROUTE = "Colis en cours d'acheminement";
 const STATUT_FINAL = 'Commande finalisée';
 
 const COMPTES = [
-  { id: 1, vinted_user_id: '4101', login: 'atelier.basket', domain: 'www.vinted.fr' },
-  { id: 2, vinted_user_id: '4102', login: 'paires_du_dimanche', domain: 'www.vinted.fr' },
-  { id: 3, vinted_user_id: '4103', login: 'semelle.club', domain: 'www.vinted.fr' },
+  { id: 1, vinted_user_id: '4101', login: 'vendeur_1', domain: 'www.vinted.fr' },
+  { id: 2, vinted_user_id: '4102', login: 'vendeur_2', domain: 'www.vinted.fr' },
+  { id: 3, vinted_user_id: '4103', login: 'vendeur_3', domain: 'www.vinted.fr' },
 ].map((c, i) => ({ ...c, updated_at: ilYaH(0.2 + i * 0.1), created_at: ilYaJ(200 - i * 40) }));
 const U = COMPTES.map((c) => c.vinted_user_id);
 
@@ -174,35 +174,37 @@ function monde({ partis = [] } = {}) {
     lignes.push({ id: `harvest_${u}_orders_sold`, data: { capturedAt: partis.length ? iso(T0) : ilYaH(0.15), payload: { my_orders: ventes[u] } } });
   }
   lignes.push({ id: `harvest_${U[0]}_orders_purchased`, data: { capturedAt: ilYaH(0.15), payload: { my_orders: achats } } });
+  // (5 déc.) Les deux autres comptes n'ont rien acheté, et c'est LU (sinon Achats dit « en cours de lecture : ouvre Vinted »).
+  for (const u of [U[1], U[2]]) lignes.push({ id: `harvest_${u}_orders_purchased`, data: { capturedAt: ilYaH(0.2), payload: { my_orders: [] } } });
   lignes.push(...txns);
   lignes.push({ id: 'vinted_item_details', data: details });
   // Les bordereaux reçus par e-mail (prêts à imprimer).
-  for (const [tx, compte, titre, j] of [[81001, 'atelier.basket', 'Asics Japan S blanche T40', 2], [81002, 'paires_du_dimanche', 'New Balance 530 argent T41', 3]]) {
+  for (const [tx, compte, titre, j] of [[81001, 'vendeur_1', 'Asics Japan S blanche T40', 2], [81002, 'vendeur_2', 'New Balance 530 argent T41', 3]]) {
     lignes.push({ id: `email_bord_${tx}`, data: { transaction: String(tx), filename: `bordereau-${tx}.pdf`, pdfB64: BORDEREAU_PDF, suivi: String(61840000 + tx % 1000 * 7), modele: titre, account: compte, receivedAt: ilYaH(6), dateLimite: dateLimite(j), type: 'vinted', transporteur: 'mondialrelay' } });
   }
   // Les codes de retrait (lus dans les conversations par l'extension).
   lignes.push({ id: 'panel_colis_relais', data: {
-    92001: { code: '480215', lieu: 'Relais du Marché, 14 rue des Glycines, 35000 Rennes', transporteur: 'mondialrelay', at: ilYaH(20), url: 'https://www.vinted.fr/inbox/93001' },
-    92002: { code: '731904', lieu: 'Presse du Canal, 9 quai des Mariniers, 35000 Rennes', transporteur: 'relaiscolis', at: ilYaH(30), url: 'https://www.vinted.fr/inbox/93002' },
+    92001: { code: '480215', lieu: 'Relais Exemple, 14 rue des Glycines, 99999 Villexemple', transporteur: 'mondialrelay', at: ilYaH(20), url: 'https://www.vinted.fr/inbox/93001' },
+    92002: { code: '731904', lieu: 'Point Fictif, 9 quai des Mariniers, 99999 Villexemple', transporteur: 'relaiscolis', at: ilYaH(30), url: 'https://www.vinted.fr/inbox/93002' },
   } });
   // Un colis Mondial Relay hors Vinted (e-mail du transporteur), au même point.
-  lignes.push({ id: 'email_track_mondialrelay_57203318', data: { carrier: 'mondialrelay', status: 'disponible', suivi: '57203318', code: '259036', lieu: 'Relais du Marché\n14 rue des Glycines\n35000 Rennes', subject: 'Votre colis est disponible', receivedAt: ilYaH(26), arriveLe: ilYaH(26), dateLimite: iso(T0 + 6 * J) } });
+  lignes.push({ id: 'email_track_mondialrelay_57203318', data: { carrier: 'mondialrelay', status: 'disponible', suivi: '57203318', code: '259036', lieu: 'Relais Exemple\n14 rue des Glycines\n99999 Villexemple', subject: 'Votre colis est disponible', receivedAt: ilYaH(26), arriveLe: ilYaH(26), dateLimite: iso(T0 + 6 * J) } });
   // Le porte-monnaie.
   lignes.push({ id: `harvest_${U[0]}_billing`, data: { capturedAt: ilYaH(0.15), payload: { user_balance: { available_amount: { amount: '186.40' }, escrow_amount: { amount: '233.00' } } } } });
   // Messages.
   const conv = (id, login, desc, unread, h) => ({ id, unread, updated_at: ilYaH(h), description: desc, opposite_user: { id: 6000 + id, login } });
-  lignes.push({ id: `harvest_${U[0]}_inbox`, data: { capturedAt: ilYaH(0.15), payload: { conversations: [conv(501, 'lucie_r', 'Bonjour, vous feriez 70 € ?', true, 0.6), conv(502, 'tom.vintage', 'Super, bien reçues, merci !', false, 20)] } } });
-  // (13 nov., lot 49) Le fil de lucie_r, lu par l'extension (forme `harvest_{uid}_conv_{id}`) : une question, une offre.
+  lignes.push({ id: `harvest_${U[0]}_inbox`, data: { capturedAt: ilYaH(0.15), payload: { conversations: [conv(501, 'mme.martin', 'Bonjour, vous feriez 70 € ?', true, 0.6), conv(502, 'tom.vintage', 'Super, bien reçues, merci !', false, 20)] } } });
+  // (13 nov., lot 49) Le fil de mme.martin, lu par l'extension (forme `harvest_{uid}_conv_{id}`) : une question, une offre.
   const msg = (uid, body, h, id) => ({ id, entity_type: 'message', created_at_ts: ilYaH(h), entity: { id, user_id: uid, body, created_at_ts: ilYaH(h) } });
   lignes.push({ id: `harvest_${U[0]}_conv_501`, data: { capturedAt: ilYaH(0.15), payload: { conversation: {
-    id: 501, opposite_user: { id: 6501, login: 'lucie_r' }, transaction: { id: 94501, item_id: 7100, item_title: 'Nike Air Max 90 blanche T42' }, description: 'Nike Air Max 90 blanche T42', allow_reply: true,
+    id: 501, opposite_user: { id: 6501, login: 'mme.martin' }, transaction: { id: 94501, item_id: 7100, item_title: 'Nike Air Max 90 blanche T42' }, description: 'Nike Air Max 90 blanche T42', allow_reply: true,
     messages: [
       msg(6501, 'Bonjour ! Elles taillent normalement ?', 2.2, 1),
       msg(Number(U[0]), 'Bonjour, oui, taille normale. Portées deux fois.', 2.0, 2),
       msg(6501, 'Bonjour, vous feriez 70 € ?', 0.6, 3),
       { id: 4, entity_type: 'offer_request_message', created_at_ts: ilYaH(0.6), entity: { id: 4, user_id: 6501, current: true, status: 10, status_title: '', price: { amount: '70.0', currency_code: 'EUR' }, transaction_id: 94501, offer_request_id: 501 } },
     ] } } } });
-  lignes.push({ id: `harvest_${U[1]}_inbox`, data: { capturedAt: ilYaH(0.2), payload: { conversations: [conv(601, 'maxime_44', 'Elle taille normalement ?', true, 1.4)] } } });
+  lignes.push({ id: `harvest_${U[1]}_inbox`, data: { capturedAt: ilYaH(0.2), payload: { conversations: [conv(601, 'm.dupont', 'Elle taille normalement ?', true, 1.4)] } } });
   // Leboncoin.
   const LBC = '6b1c0a00-0000-4000-8000-0000000001bc';
   lignes.push({ id: 'lbc_accounts', data: { accounts: { ['lbc-account:' + LBC]: { id: 'lbc-account:' + LBC, name: 'Atelier Basket', type: 'particulier', sessionAt: ilYaH(3) } }, updatedAt: ilYaH(1) } });
@@ -218,7 +220,7 @@ function monde({ partis = [] } = {}) {
   const K1 = 'e1b2c3d4e5f60001';
   const cmd = (orderId, titre, total, frais, j) => ({ orderId, orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'FULFILLED', creationDate: ilYaJ(j), cancelStatus: { cancelState: 'NONE_REQUESTED' }, lineItems: [{ sku: '', title: titre }],
     pricingSummary: { total: { value: (total + 6.5).toFixed(2), currency: 'EUR' }, priceSubtotal: { value: total.toFixed(2), currency: 'EUR' } }, paymentSummary: { totalDueSeller: { value: total.toFixed(2), currency: 'EUR' }, payments: [{ paymentStatus: 'PAID' }] }, totalMarketplaceFee: { value: frais.toFixed(2), currency: 'EUR' } });
-  lignes.push({ id: 'ebay_comptes', data: { comptes: [{ cle: K1, pseudo: 'atelier-basket-fr', principal: true, ajouteLe: 1 }] } });
+  lignes.push({ id: 'ebay_comptes', data: { comptes: [{ cle: K1, pseudo: 'vendeur-1-fr', principal: true, ajouteLe: 1 }] } });
   lignes.push({ id: 'ebay_listings', data: { items: [], capturedAt: T0 - H } });
   lignes.push({ id: 'ebay_orders', data: { capturedAt: T0 - H, orders: [cmd('14-0381-22017', 'Nike Air Max Plus noire T42', 120, 11.4, 9), cmd('14-0381-22988', 'Asics Gel-Lyte III crème T41', 84, 8.1, 16)] } });
   // Vestiaire Collective.
