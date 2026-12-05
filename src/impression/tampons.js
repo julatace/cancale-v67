@@ -190,7 +190,8 @@ export const placesDeForme = (reg, cle) => { const f = reg && reg.formes && reg.
 export function texteDuCartouche(c, { numero = '', titre = '', taille = '', sansNum = '' } = {}) {
   const n = String(numero == null ? '' : numero).trim(), t = String(titre == null ? '' : titre).trim(), tl = String(taille == null ? '' : taille).trim();
   const cc = c || C_A4;
-  if (!n) return { numero: '', titre: String(sansNum == null ? '' : sansNum).trim(), sansNum: true };
+  // (5 déc.) L'état tient la place du N° : la case N° éteinte, rien ne s'imprime (jamais le titre seul).
+  if (!n) return { numero: '', titre: cc.num ? String(sansNum == null ? '' : sansNum).trim() : '', sansNum: true };
   const tt = cc.titre ? t : '';
   let titreOut = tt;
   if (cc.taille && tl) {

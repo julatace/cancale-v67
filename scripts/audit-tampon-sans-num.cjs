@@ -21,7 +21,8 @@ const sans = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[
 const lire = (f) => { try { return fs.readFileSync(path.join(SRC, f), 'utf8'); } catch (_) { return ''; } };
 
 const MUTATIONS = [
-  ['src/impression/tampons.js', "  if (!n) return { numero: '', titre: String(sansNum == null ? '' : sansNum).trim(), sansNum: true };", '', 'S1 titre seul remis'],
+  ['src/impression/tampons.js', "  if (!n) return { numero: '', titre: cc.num ? String(sansNum == null ? '' : sansNum).trim() : '', sansNum: true };", '', 'S1 titre seul remis'],
+  ['src/impression/tampons.js', "titre: cc.num ? String(sansNum == null ? '' : sansNum).trim() : '', sansNum: true }", "titre: String(sansNum == null ? '' : sansNum).trim(), sansNum: true }", 'S1b état imprimé case N° éteinte'],
   ['src/lotSelection.js', "      annonceId: String((x.x && x.x.itemId) || o.itemId || '') };", "      annonceId: '' };", 'S3 Leboncoin sans identité'],
   ['src/impression/ApercuAvantImpression.jsx', "{!attenteVinted(itCourant) && NOM_SITE_APX[itCourant.site] ? (", "{NOM_SITE_APX[itCourant.site] || itCourant.site === 'vinted' ? (", 'S4 « Relier » sur Vinted'],
   ['src/App.jsx', "const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille, sansNum: sansNumTampon(imp.site) });", "const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille });", 'S5 chemin A4 sans état'],
@@ -37,6 +38,8 @@ async function principal() {
   const a = T.texteDuCartouche(tout, { numero: '', titre: 'Adidas Handball Spezial marron', taille: '38', sansNum: 'Attente Vinted' });
   const b = T.texteDuCartouche(tout, { numero: ' ', titre: 'Adidas Handball Spezial marron', taille: '38' });
   dit(a.numero === '' && a.titre === 'Attente Vinted' && b.titre === '' && !/Adidas/.test(a.titre + b.titre), 'S1 sans N° : l’état, jamais le titre', { a, b });
+  const eteint = T.texteDuCartouche({ num: false, titre: true, taille: true }, { numero: '', titre: 'Adidas Handball Spezial marron', taille: '38', sansNum: 'Attente Vinted' });
+  dit(eteint.numero === '' && eteint.titre === '', 'S1b case N° éteinte : ni l’état ni le titre (le bordereau reste tel quel)', eteint);
   const c = T.texteDuCartouche(tout, { numero: '261', titre: 'Adidas Handball Spezial marron', taille: '38' });
   dit(c.numero === '261' && /Adidas Handball Spezial marron/.test(c.titre), 'S2 avec un N° : le titre à côté de lui', c);
   const lbc = L.ligneLotAutre({ __autre: 'lbc', key: 'k1', x: { itemId: 3200000001, titre: 'Air Max' }, o: {} }, 0, {});
