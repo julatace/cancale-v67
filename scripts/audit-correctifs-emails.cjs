@@ -57,7 +57,11 @@ const COLLECTIVE = 'vrm.vinted35@gmail.com';
       nom, `code ${r.code} · ventes ${ventes().length} · quarantaines ${quarantaines().length} · lignes A ${lignesA().join(',')}`);
     if (quar && quarantaines().length) {
       const q = F.base.get(quarantaines()[0]);
-      dit(q && Array.isArray(q.adresses) && q.adresses.length === 0, nom.slice(0, 2) + ' · quarantaine SANS adresse (personne ne peut la réclamer)', JSON.stringify(q && q.adresses));
+      // (5 déc., décision de la coordinatrice après l'incident iCloud) Les adresses candidates sont GARDÉES avec la
+      // marque `nonAuthentifie` : réclamable par le seul vendeur qui a prouvé l'adresse, sur SON clic confirmé
+      // (scripts/audit-email-rattacher.cjs « non signé »), jamais la boîte collective elle-même.
+      dit(q && q.nonAuthentifie === true && Array.isArray(q.adresses) && q.adresses.length > 0 && !q.adresses.some((x) => /vrm\.?vinted35/.test(x)),
+        nom.slice(0, 2) + ' · quarantaine marquée « non authentifiée », adresses candidates gardées (jamais la boîte collective)', JSON.stringify(q && { n: q.nonAuthentifie, a: q.adresses }));
       // (5 déc., incident) Ce que Gmail a dit est gardé — domaines seuls, jamais une adresse ni une IP.
       const au = q && q.authentification;
       const auJ = JSON.stringify(au || {});

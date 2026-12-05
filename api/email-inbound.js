@@ -2686,8 +2686,10 @@ export async function traiterEmail(req, res) {
   // que si Gmail a authentifié l'expéditeur (DKIM ou DMARC « pass » d'une
   // plateforme ou d'un transporteur connu : api/_lib/expediteur-authentifie.js).
   //   en-tête absent (ancien script) ⇒ 503 : rien rangé, le script le renvoie ;
-  //   signature absente ou d'un autre domaine ⇒ quarantaine NEUTRE sans adresse
-  //   (personne ne peut la réclamer, jamais chez un vendeur, jamais jetée).
+  //   signature absente ou d'un autre domaine ⇒ quarantaine NEUTRE, jamais chez un vendeur, jamais jetée.
+  //   (5 déc., incident) Ses adresses candidates sont GARDÉES avec la marque `nonAuthentifie` : seul le
+  //   vendeur qui a PROUVÉ l'adresse peut la réclamer, après un avertissement, sur SON clic confirmé
+  //   (api/email-rattacher.js refuse sans `confirmeNonAuthentifie`) ; le rattrapage automatique la saute.
   if (!unique && !req.__ownerForce && proprio.owner) {
     const env = enveloppeDeLivraison(corpsBrut);
     const collective = env.length ? env.every(estAdresseCollectrice) : ['gmail-shared', 'gmail-v2'].includes(corpsBrut && corpsBrut.source);
@@ -2700,8 +2702,8 @@ export async function traiterEmail(req, res) {
       if (verdict !== 'ok') {
         // (5 déc.) Ce que Gmail a dit (domaines seuls, aucune adresse) : sans ça, une quarantaine à tort
         // ne se comprenait pas (incident du 5 déc. : 3 e-mails, aucun verdict lisible).
-        await mettreEnQuarantaine(mail, [], 'expéditeur non authentifié par Gmail (boîte collective)',
-          { authentification: resumeAuthentification(enteteAuthentification(corpsBrut)), domaineExpediteur: domaineDe(mail.from) });
+        await mettreEnQuarantaine(mail, adressesUtiles.filter((a) => !estAdresseCollectrice(a)), 'expéditeur non authentifié par Gmail (boîte collective)',
+          { nonAuthentifie: true, authentification: resumeAuthentification(enteteAuthentification(corpsBrut)), domaineExpediteur: domaineDe(mail.from) });
         await repondre(res, 200, { ok: true, quarantaine: true, raison: 'expediteur-non-authentifie' });
         return;
       }

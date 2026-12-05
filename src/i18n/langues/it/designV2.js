@@ -206,6 +206,8 @@ export default {
   "v2.mail.q.passu": "Non ho potuto verificare se ce ne sono per te. Non si perde nulla.",
   "v2.mail.q.phrase": "Arrivate su un indirizzo non collegato a nessun account: tocca «È mia» sulle tue.",
   "v2.mail.q.amoi": "È mia",
+  "v2.mail.q.nonsigne": "Non firmata dal mittente: controlla prima di accettare.",
+  "v2.mail.q.confirmer": "Controllata, è mia",
   "v2.mail.q.suite": "Mostra altre {n}",
   "v2.mail.q.reseau": "Rete non disponibile: riprova.",
   "v2.mail.q.ok": "Email collegata: ora appare nelle tue schermate.",

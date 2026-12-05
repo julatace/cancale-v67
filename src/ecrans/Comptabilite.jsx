@@ -14940,7 +14940,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       //    pas « rien à rattraper »).
       const lu = await lireEmailsMisDeCote();
       if (lu === null) { _rattrapageLance = false; return; }
-      const lignes = lu.filter(x => x && x.id);
+      // (5 déc.) Un e-mail « pas signé par l'expéditeur » ne se rejoue JAMAIS seul : SON clic confirmé (Boîte).
+      const lignes = lu.filter(x => x && x.id && String(x.nonAuthentifie) !== 'true');
       if (!lignes.length || mort) return;
       // Les colis passent devant : c'est ce qu'on attend à l'écran.
       lignes.sort((a, b) => (SUJET_COLIS.test(b.sujet || '') ? 1 : 0) - (SUJET_COLIS.test(a.sujet || '') ? 1 : 0));
