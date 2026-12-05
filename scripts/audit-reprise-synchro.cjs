@@ -169,7 +169,12 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     const vue = (app.match(/function useVueSession[\s\S]*?\n\}/) || [''])[0];
     dit(/vueReprise\(carteReprise\(\),nom,initial\)/.test(vue) && /noterReprise\(\{vues:/.test(vue), 'useVueSession lit et range filtre, tri, recherche pour le compte');
     dit(/const adopter=\(\)=>\{ if\(touche\.current\) return;/.test(vue) && /onCloudReady\(adopter\)/.test(vue), 'le nuage arrivé après coup ne remplace pas un réglage touché ici');
-    dit(/if\(!repriseMontee\.current\)\{ repriseMontee\.current=true; return; \}/.test(app), 'l’écran de départ n’est jamais écrit au montage (il effacerait celui de l’autre appareil)');
+    // (4 déc.) Au montage, la branche ne SYNCHRONISE jamais (`noterReprise` : l'écran de l'autre appareil reste intact) ; seul un
+    // écran ouvert par un LIEN (`?tab=`, son geste, l'adresse nettoyée ensuite) est rangé, sur CET appareil (`garderReprise`), pour
+    // qu'un rechargement y revienne (banc rechargement-identique R0).
+    const montage = (app.match(/if\(!repriseMontee\.current\)\{ repriseMontee\.current=true;([\s\S]*?)return; \}/) || [null, null])[1];
+    dit(montage !== null && !/noterReprise/.test(montage), 'l’écran de départ n’est jamais synchronisé au montage (il effacerait celui de l’autre appareil)', String(montage).slice(0, 200));
+    dit(montage !== null && (montage.trim() === '' || /^if\(lienRecu\(search0\)\)\{ try\{ garderReprise\(stockageParcours\(\), [^;]+\); \}catch\(_\)\{\} \}$/.test(montage.trim())), 'au montage, seul l’écran d’un LIEN reçu est rangé, et sur cet appareil seulement', String(montage).slice(0, 200));
     dit(/if\(aNavigue\.current\) return;/.test(app) && /search:search0/.test(app), 'l’écran venu du nuage ne s’impose ni après un geste, ni contre un lien reçu');
     dit(/<RepriseRetenue tab=\{tab\}/.test(app) && /retenusAffiches\(\[\.\.\._vuesMontees\.values\(\)\], tab\)/.test(app) && /data-effacer-vue=/.test(app) && /data-reinitialiser-ecran=/.test(app), 'un filtre retenu est dit à l’écran, avec « Effacer » et « Réinitialiser l’écran »');
     const def = (app.match(/function MemoireDefilement[\s\S]*?\n\}/) || [''])[0];

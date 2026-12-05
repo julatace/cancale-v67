@@ -159,7 +159,7 @@ const UI_CONTRE = { ouvrir: [{ sig: { tag: 'button', ce: false, attrs: {}, mot: 
 const LOFFRE = (o = {}) => Object.assign({ id: OID, at: '2026-11-30T09:00:00Z', deMoi: false, c: 4000, s: 'PENDING' }, o);
 function mondeLbc({ offres = [LOFFRE()], pageOffres = null, compteOnglet = LMON, compteTravail = LMON, mini = null, aRetirer = [], aRetirerAt = new Date().toISOString(), ui = { 'offre-contrer': UI_CONTRE }, page = {} } = {}) {
   const lignes = {
-    main: { vrm_lbc_liens: { [AD]: '12' }, vinted_annonce_numeros: { 5001: Object.assign({ numero: '12' }, mini != null ? { min: mini } : {}) } },
+    main: { vrm_lbc_liens: { [AD]: '12' }, vinted_annonce_numeros: { 5001: Object.assign({ numero: '12' }, mini != null ? { min: mini } : {}) }, vrm_retirer_partout: { v: 1, at: Date.now(), items: [], complet: true } },   // 5.529 : la liste multi-sites, fraîche et complète
     lbc_listings: { items: { [AD]: { id: AD, subject: 'Paire synthétique', account: LMON, status: 'active', price: [50] } } },
     lbc_accounts: { accounts: { ['lbc-account:' + LMON]: { id: LMON, name: 'CompteA' } } },
     ['lbc_fil_' + LCONV]: { v: 1, conv: LCONV, compte: LMON, annonce: AD, messages: [{ id: 'm1', t: 'Bonjour', deMoi: false, at: '2026-11-30T08:59:00Z' }], n: 1, offres },

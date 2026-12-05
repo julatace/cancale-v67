@@ -238,7 +238,9 @@ if (arg.includes('--prouve')) {
 
   essaie('lecture projetée', () => {
     const q = L.requeteEmailsLitiges(now);
-    dit(!/select=data(&|$)/.test(q) && /select=id,subject:data->>subject,receivedAt:data->>receivedAt,brut:data->>brut/.test(q), 'les e-mails sont lus en PROJECTION (§4.4)', q);
+    // (4 déc.) Trois passes (scripts/audit-litiges-lecture.cjs) : le tri sur `meta`, `brut` relu par `id=in.(…)`.
+    const qb = L.requeteEmailsLitigesBruts ? L.requeteEmailsLitigesBruts(['email_inconnu_x']) : '';
+    dit(!/select=data(&|$)/.test(q) && !/select=data(&|$)/.test(qb) && /select=id,subject:data->>subject,receivedAt:data->>receivedAt,brut:data->>brut/.test(qb), 'les e-mails sont lus en PROJECTION (§4.4)', qb);
     dit(/limit=\d+/.test(q) && /email_inconnu_\*/.test(q) && /receivedAt=gte\./.test(q), 'bornés (90 jours, limite) et seulement les e-mails gardés', q);
     dit(L.litigeDeVente(L.litigesEnCours(base), ventes[0]).cle === 'v:7001' && L.litigeDeVente(L.litigesEnCours(base), ventes[1]) === null, 'le tiroir d’une vente trouve SON litige (transaction), pas celui de sa jumelle de titre');
   });

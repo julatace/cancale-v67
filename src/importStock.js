@@ -40,9 +40,8 @@ export { LIGNES_MAX };
 // (« LBC-77 » = « lbc 77 »). Jamais un titre, un prix ou une date.
 export const refVente = (v) => { const s = String(v == null ? '' : v).toUpperCase().normalize('NFKD').replace(/[^0-9A-Z]/g, ''); return s.length >= 3 && s.length <= 40 ? s : ''; };
 export const SOURCE_IMPORT = 'importe';
-export const CLE_STOCK_IMPORTE = 'vrm_stock_importe';
-export const CLE_VENTES_IMPORTEES = 'vrm_ventes_importees';
-export const CLE_IMPORTS = 'vrm_imports';
+import { CLE_STOCK_IMPORTE, CLE_VENTES_IMPORTEES, CLE_IMPORTS } from './importStockCles.js';
+export { CLE_STOCK_IMPORTE, CLE_VENTES_IMPORTEES, CLE_IMPORTS };
 export const TRANCHE = 250;   // lignes par passage (l'écran respire entre deux)
 
 // (1er déc., lot import-autre-outil-2) + marque, taille, identifiant et lien de l'annonce (ses annonces d'un autre outil).

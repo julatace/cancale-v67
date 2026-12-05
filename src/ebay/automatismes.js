@@ -42,13 +42,14 @@ export const MASSE_MAX = 25;                 // lignes par modification en masse
 export const PLANCHERS_AGE_MAX_MS = 72 * 3600000;
 export const MAJORATION_CLE = 'vrm_ebay_majoration';
 export const PLANCHERS_CLE = 'vrm_planchers_ebay';
-export const MOTEURS = Object.freeze(['baisse', 'offres', 'paliers', 'relance']);
+export const MOTEURS = Object.freeze(['baisse', 'offres', 'paliers', 'relance', 'seuil']);
 
 export const DEFAUT = Object.freeze({
   baisse: Object.freeze({ actif: false, pct: 5, jours: 14 }),
   offres: Object.freeze({ actif: false, pct: 10, heures: 48, periode: 7 }),
   paliers: Object.freeze({ actif: false, preset: 'standard' }),
   relance: Object.freeze({ actif: false, parJour: 3, gratuitSeul: true }),
+  seuil: Object.freeze({ actif: false }),
 });
 
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
@@ -57,12 +58,13 @@ const dans = (liste, v, d) => (liste.includes(Number(v)) ? Number(v) : d);
 // Les réglages d'UN compte, toujours complets (éteints par défaut ; une valeur hors des choix ⇒ le défaut).
 export function reglagesCompte(brut) {
   const b = obj(brut) || {};
-  const ba = obj(b.baisse) || {}, of = obj(b.offres) || {}, pa = obj(b.paliers) || {}, re = obj(b.relance) || {};
+  const ba = obj(b.baisse) || {}, of = obj(b.offres) || {}, pa = obj(b.paliers) || {}, re = obj(b.relance) || {}, se = obj(b.seuil) || {};
   return {
     baisse: { actif: ba.actif === true, pct: dans(BAISSE_PCT, ba.pct, DEFAUT.baisse.pct), jours: dans(BAISSE_JOURS, ba.jours, DEFAUT.baisse.jours) },
     offres: { actif: of.actif === true, pct: dans(OFFRE_PCT, of.pct, DEFAUT.offres.pct), heures: dans(OFFRE_HEURES, of.heures, DEFAUT.offres.heures), periode: dans(OFFRE_PERIODE_JOURS, of.periode, DEFAUT.offres.periode) },
     paliers: { actif: pa.actif === true, preset: Object.prototype.hasOwnProperty.call(PALIERS_PRESETS, pa.preset) ? pa.preset : DEFAUT.paliers.preset },
     relance: { actif: re.actif === true, parJour: dans(RELANCE_PAR_JOUR, re.parJour, DEFAUT.relance.parJour), gratuitSeul: re.gratuitSeul !== false },
+    seuil: { actif: se.actif === true },
   };
 }
 // Les réglages après SON geste (`maj` : { moteur: { champ: valeur } }) : seules les clés connues passent.
@@ -202,3 +204,35 @@ export function ligneMasse({ op, prixC, valeur, plancher }) {
 // ── LE JOURNAL (ce qui a été fait en son nom, lu sur la page) ──────────────
 export const JOURNAL_MAX = 300;
 export const ETATS_JOURNAL = Object.freeze(['fait', 'incertain', 'refuse', 'saute']);
+
+// ── E7 (4 déc., chantier F1 « offres acceptées seules ») : LE SEUIL NATIF D'eBAY = SON PRIX MINI ──────────────────
+// Allumé (Réglages → Offres acceptées seules, SA confirmation « une offre acceptée vend la paire »), le passage pose
+// `BestOfferAutoAcceptPrice` = le prix mini du N° (SKU `VRM-{n°}`), remonté de la majoration eBay comme le plancher :
+// c'est eBAY qui accepte (§3), VRM n'appelle aucune route d'acceptation. PAS DE PRIX MINI ⇒ RIEN (l'achat + 10 % ne
+// fait jamais accepter). Une règle posée par SON clic (autre montant, pas posée par VRM) n'est JAMAIS remplacée.
+// Éteint (ou le prix mini retiré) : la règle que VRM a posée est RETIRÉE, seulement si eBay montre encore SON montant.
+// Le seuil voulu d'un N° (centimes) : null sans prix mini.
+export function seuilMiniEbay(pub, num, majPct = 0) {
+  const p = obj(pub);
+  const e = p && obj(p.parNum) ? p.parNum[cleNum(num)] : null;
+  if (!Array.isArray(e) || !(Number.isInteger(e[0]) && e[0] > 0)) return null;
+  const k = dans(MAJORATION_PCT, majPct, 0);
+  return k ? Math.ceil(e[0] * (100 + k) / 100) : e[0];
+}
+// LA DÉCISION sur UNE annonce RELUE chez eBay. `lu` : { prixC, accepteC (null = aucune), refuseC (null = aucun) } ;
+// `voulu` : centimes ou null (éteint / sans mini) ; `notre` : le dernier montant que VRM a posé (centimes) ou null.
+// Rend { quoi: 'poser'|'retirer'|null, raison }.
+export function jugerSeuil({ lu, voulu, notre }) {
+  if (!lu || !(Number.isInteger(lu.prixC) && lu.prixC > 0)) return { quoi: null, raison: 'pas-relue' };
+  const a = Number.isInteger(lu.accepteC) ? lu.accepteC : null;
+  const n = Number.isInteger(notre) ? notre : null;
+  const aNous = a != null && n != null && a === n;
+  if (voulu == null) return aNous ? { quoi: 'retirer', raison: 'eteint' } : { quoi: null, raison: a == null ? 'rien-pose' : 'regle-a-toi' };
+  if (a === voulu) return { quoi: null, raison: 'deja' };
+  if (a != null && !aNous) return { quoi: null, raison: 'regle-a-toi' };
+  if (voulu >= lu.prixC) return { quoi: aNous ? 'retirer' : null, raison: 'mini-au-prix' };
+  if (Number.isInteger(lu.refuseC) && lu.refuseC >= voulu) return { quoi: null, raison: 'refus-au-dessus' };
+  return { quoi: 'poser', raison: a == null ? 'nouvelle' : 'mini-change' };
+}
+// Des règles posées par VRM restent-elles à retirer (moteur éteint) ? Le passage doit alors visiter le compte.
+export const seuilsARetirer = (c) => !!c && !reglagesCompte(c.reglages).seuil.actif && Object.values(obj(c.seuils) || {}).some((x) => obj(x) && Number.isInteger(x.c) && ['fait', 'incertain', 'en-cours'].includes(x.etat));

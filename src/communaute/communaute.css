@@ -126,7 +126,6 @@
 .vrm-cm-saisie { display: flex; gap: 8px; align-items: flex-end; }
 .vrm-cm-saisie textarea { resize: vertical; }
 .vrm-cm-moderation { display: flex; justify-content: flex-end; gap: 4px; margin-top: 8px; }
-.vrm-cm-toast { position: fixed; left: 50%; top: calc(16px + env(safe-area-inset-top)); transform: translateX(-50%); background: var(--cm-encre); color: var(--cm-carte); padding: 10px 16px; border-radius: 12px; font-size: 15px; font-weight: 700; z-index: 10010; max-width: calc(100vw - 32px); }
 
 /* ── 019 : onglets Carte / Classement, Discord, classement ── */
 .vrm-cm-onglets { display: flex; gap: 4px; padding: 4px; margin: 0 0 12px; background: var(--cm-carte); border: 1px solid var(--cm-bord); border-radius: 12px; overflow-x: auto; }
