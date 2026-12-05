@@ -58,6 +58,11 @@ const COLLECTIVE = 'vrm.vinted35@gmail.com';
     if (quar && quarantaines().length) {
       const q = F.base.get(quarantaines()[0]);
       dit(q && Array.isArray(q.adresses) && q.adresses.length === 0, nom.slice(0, 2) + ' · quarantaine SANS adresse (personne ne peut la réclamer)', JSON.stringify(q && q.adresses));
+      // (5 déc., incident) Ce que Gmail a dit est gardé — domaines seuls, jamais une adresse ni une IP.
+      const au = q && q.authentification;
+      const auJ = JSON.stringify(au || {});
+      dit(au && au.lu === true && au.authserv && Array.isArray(au.resultats) && au.resultats.length > 0 && !/@|\d+\.\d+\.\d+\.\d+/.test(auJ) && q.domaineExpediteur === 'vinted.fr',
+        nom.slice(0, 3).trim() + ' · le verdict de Gmail est gardé (domaines seuls) pour comprendre la quarantaine', auJ + ' ' + (q && q.domaineExpediteur));
     }
   }
   // A8 : le vrai e-mail de Vinted, transféré, signé par vinted.fr ⇒ rangé chez son vendeur.

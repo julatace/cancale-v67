@@ -79,7 +79,7 @@ import { lireEmailVcAutre, fusionAnnonceVc, fusionOffreVc } from './_lib/vestiai
 import { lireArriveeAchat, cleArrivee, ligneArrivee, conversationVinted } from './_lib/achat-arrive-relais.js';
 import { lireLitigeVinted, FAMILLE_LITIGE } from './_lib/litige-email.js';   // (1er déc.) un litige ouvert par l'acheteur
 import { lireEmailAchat, fusionAchatEmail, idAchatEmail, PREFIXE_A_VERIFIER } from './_lib/achats-email.js';
-import { verdictExpediteur, enteteAuthentification } from './_lib/expediteur-authentifie.js';
+import { verdictExpediteur, enteteAuthentification, resumeAuthentification } from './_lib/expediteur-authentifie.js';
 import { estConfirmationTransfert, lireConfirmationTransfert, authentifieGoogle, sansLienConfirmation, idCodeGmail } from './_lib/transfert-gmail.js';
 import { ordreStable, finALaFrontiere } from './_lib/ordre-stable.js';
 import { repondreSansCleService } from './_lib/cle-service.js';
@@ -2034,7 +2034,9 @@ async function bordereauADejaUnPdf(id) {
     return Array.isArray(j) ? j.length > 0 : null;
   } catch (_) { return null; }
 }
-async function mettreEnQuarantaine(mail, adresses, raison) {
+// Le domaine seul d'une adresse « Nom <x@domaine> » (jamais la partie locale).
+const domaineDe = (from) => { const m = /@([a-z0-9.-]+)/i.exec(String(from || '')); return m ? m[1].toLowerCase().slice(0, 80) : ''; };
+async function mettreEnQuarantaine(mail, adresses, raison, extra = null) {
   try {
     const mid = String((mail && mail.messageId) || '').trim();
     const id = 'email_quarantaine_' + (mid
@@ -2092,6 +2094,7 @@ async function mettreEnQuarantaine(mail, adresses, raison) {
         html: String(mail.html || '').slice(0, 40000),
         pieces,
         ...(mid ? { messageId: mid.slice(0, 300) } : {}),
+        ...(extra && typeof extra === 'object' ? extra : {}),
       },
     };
     const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?on_conflict=owner,id`, {
@@ -2695,7 +2698,10 @@ export async function traiterEmail(req, res) {
         return;
       }
       if (verdict !== 'ok') {
-        await mettreEnQuarantaine(mail, [], 'expéditeur non authentifié par Gmail (boîte collective)');
+        // (5 déc.) Ce que Gmail a dit (domaines seuls, aucune adresse) : sans ça, une quarantaine à tort
+        // ne se comprenait pas (incident du 5 déc. : 3 e-mails, aucun verdict lisible).
+        await mettreEnQuarantaine(mail, [], 'expéditeur non authentifié par Gmail (boîte collective)',
+          { authentification: resumeAuthentification(enteteAuthentification(corpsBrut)), domaineExpediteur: domaineDe(mail.from) });
         await repondre(res, 200, { ok: true, quarantaine: true, raison: 'expediteur-non-authentifie' });
         return;
       }
