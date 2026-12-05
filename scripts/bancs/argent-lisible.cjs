@@ -33,7 +33,7 @@ const baseNonLue = () => { const b = baseVide(); b.rows = b.rows.filter((r) => {
 const attendre = async (pg, ms = 6000) => { let avant = '', egaux = 0; for (let k = 0; k < 14 && egaux < 2; k++) { await pg.waitForTimeout(ms / 6); const s = await pg.evaluate(() => (document.querySelector('.vrm-main') || document.body).innerText); if (s === avant) egaux++; else egaux = 0; avant = s; } };
 
 const LIRE_STATS = () => {
-  const vu = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); if (!r.width || !r.height) return false; for (let x = e; x; x = x.parentElement) { const cs = getComputedStyle(x); if (cs.display === 'none' || cs.visibility === 'hidden' || x.hidden) return false; } return true; };
+  const vu = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); if (!r.width || !r.height) return false; for (let x = e; x; x = x.parentElement) { const cs = getComputedStyle(x); if (cs.display === 'none' || cs.visibility === 'hidden' || x.hidden) return false; if (x !== e && x.tagName === 'DETAILS' && !x.open && !e.closest('summary')) return false; } return true; };
   const ps = document.querySelector('[data-ps]');
   const at = (s, a) => { const e = document.querySelector(s); return e ? e.getAttribute(a) : null; };
   const blocs = [...document.querySelectorAll('[data-sa-bloc]')].filter(vu).map((e) => e.getAttribute('data-sa-bloc'));
@@ -48,7 +48,7 @@ const LIRE_STATS = () => {
 };
 // Les cartes à 2 valeurs « — » ou plus (Pilotage : `.n-carte` du bloc ; Leboncoin/Vestiaire : `[data-pa-site]`).
 const MURS = () => {
-  const vu = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); if (!r.width || !r.height) return false; for (let x = e; x; x = x.parentElement) { const cs = getComputedStyle(x); if (cs.display === 'none' || cs.visibility === 'hidden' || x.hidden) return false; } return true; };
+  const vu = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); if (!r.width || !r.height) return false; for (let x = e; x; x = x.parentElement) { const cs = getComputedStyle(x); if (cs.display === 'none' || cs.visibility === 'hidden' || x.hidden) return false; if (x !== e && x.tagName === 'DETAILS' && !x.open && !e.closest('summary')) return false; } return true; };
   const tirets = (c) => [...c.querySelectorAll('.n-rangee-valeur, .vrm-pa-val, [data-pa-chiffre] .vrm-display')].filter((e) => vu(e) && e.textContent.trim() === '—').length;
   const out = [];
   for (const c of document.querySelectorAll('[data-ps] [data-ps-bloc], [data-pa-site]')) if (vu(c)) { const n = tirets(c); if (n >= 2) out.push((c.getAttribute('data-ps-bloc') || c.getAttribute('data-pa-site')) + ':' + n); }
