@@ -70,3 +70,17 @@ ligne de registre d'e-mails ; 0,3 à 1 Mo par vendeur pour la sauvegarde.
   (deux exécutions ne se chevauchent pas), temps borné par vendeur, ordre tournant chaque jour.
 - Envois : mémos réservés par comparer-et-échanger AVANT l'envoi (`reserverDedup`), une écriture ratée
   ⇒ rien n'est envoyé.
+
+## 5. Les décisions du 5 déc. (Julien, par la coordinatrice) — ce qui est livré
+
+| lot | décision | livré | preuve |
+|---|---|---|---|
+| 3 | registre e-mail par adresse, table `email_adresses` remplie par la base (R8, contrat validé §3.11 de `2026-12-05-echelle-base.md`) | route : UNE lecture indexée quand le marqueur `email_adresses_pret` (version 1) est posé ; sinon l'ancienne lecture ; lecture ratée ⇒ 503 | `scripts/audit-registre-indexe.cjs` : 5 000 vendeurs inventés, équivalence exacte sur 906 adresses, une lecture < 2 Ko par e-mail, replis (marqueur absent, autre version, 404, 503) |
+| 2 | sauvegarde sortie du soir, incrémentale, photo complète hebdomadaire répartie | `api/_lib/sauvegarde-quotidienne.js` : incrément = lignes `updated_at >` dernière lecture − 10 min + liste des ids ; seulement si le marqueur `app_data_maj_fiable` (déclencheur de R8) est posé, sinon photo complète ; `restaurerVendeur` ; GitHub 02:23 + reprise 03:23 | `scripts/audit-sauvegarde-incrementale.cjs` : 12 jours × 21 vendeurs, restauration = état réel (modifs, suppressions, créations, transaction validée en retard) |
+| 1 | relances GitHub matin 05:00-08:30 et soir 18:00-20:30, rappel du matin sauté et noté après 9 h | `?relance=1` (aucune tâche globale, fenêtre à l'heure de Paris : matin 5 h-10 h, soir 18 h-21 h 30), `relances-matin.yml`, `relances-soir.yml` | `audit-colis-heure` §1b |
+| 4 | curseur qui survit au créneau ; rappel perso > 30 min de retard DÛ AU SERVEUR sauté et noté | `passerVendeurs({ precedent })` : les oubliés du créneau d'avant en tête ; `partagerRetardServeur` (heures calmes et rattrapage après panne : règle d'avant) | `audit-cron-lots` L5, `audit-rappels-perso` B20-B24 |
+
+Restent : lot 5 (`AbortSignal` jusqu'à `fetchAvecDelai`), lot 7 (avec R8 : colonne `famille`, résumés par vendeur) ;
+côté base (R8) : la table `email_adresses` + son marqueur, le déclencheur `updated_at` + le marqueur `app_data_maj_fiable`.
+Tant qu'ils ne sont pas posés, la route et la sauvegarde font exactement comme avant.
+⚠️ Constaté, pas de ce chantier : la mutation « échec noté fait » d'`audit-cron-lots --prouve` a une ancre périmée (déjà sur `main`).
