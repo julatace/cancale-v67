@@ -85,6 +85,31 @@ Durée : 5 minutes. Rien n'est à copier depuis un chat : la clé ne quitte jama
 Après ça : plus aucun 503 « authentification-absente ». L'alerte « Recolle le script » se tait d'elle-même
 (incident fini après 6 h sans rejeu) et ne revient pas.
 
+## Suite (18:31 UTC) : 3 e-mails du relais iCloud en quarantaine « non authentifié »
+
+- Julien a recollé le script à 18:31 : plus aucun 503. Mais 3 e-mails sont partis en quarantaine NEUTRE
+  « expéditeur non authentifié par Gmail (boîte collective) ». Mesuré (forme seulement) : domaine `icloud.com` ×3,
+  partie locale de la forme du relais Apple `aa-aaaaa_at_aaaaaa_aa_<jeton>_<jeton>` (45 caractères), pas un
+  transfert manuel.
+- **La forme n'est pas en cause** : passées telles quelles dans `relaisAppleAutorise`, les deux formes mesurées
+  sont acceptées (banc A17, A18). Ce qui a manqué, c'est la **signature d'Apple vue par Gmail** (DKIM/DMARC
+  `icloud.com` « pass » dans l'en-tête que le script transmet). La quarantaine ne gardait pas cet en-tête : on ne
+  peut pas savoir lequel des cas suivants a joué. Ou bien la signature d'Apple n'a pas survécu au chemin (relais
+  Apple, puis la boîte du vendeur, puis le transfert vers la boîte collective). Ou bien l'en-tête transmis n'est
+  pas celui de Gmail (`getHeader` peut rendre un autre `Authentication-Results` de la chaîne).
+  **La règle n'est pas assouplie à l'aveugle.**
+- Corrigé dans #1772 :
+  - la quarantaine garde désormais ce que Gmail a dit (`authentification` : le serveur qui a jugé, chaque résultat
+    dkim/dmarc/spf/arc avec le domaine seul), plus `domaineExpediteur` : la prochaine quarantaine dira lequel des
+    deux cas joue ;
+  - un e-mail non signé garde ses **adresses candidates** avec la marque `nonAuthentifie` ; seul le vendeur qui a
+    PROUVÉ l'adresse le voit (« Pas signé par l'expéditeur : vérifie avant d'accepter ») et le récupère sur SON
+    second toucher (« Vérifié, c'est à moi ») ; `api/email-rattacher.js` répond 409 sans `confirmeNonAuthentifie` ;
+    le rattrapage automatique le saute ;
+  - les 3 d'avant n'ont aucune adresse : `supabase/essais/2026-12-05-quarantaines-non-signees.sql` (essai annulé ;
+    `commit;` pour appliquer, APRÈS le déploiement de #1772) leur rend les adresses de leur `To` (jamais la boîte
+    collective) et la marque ; banc `scripts/audit-quarantaines-non-signees.cjs`.
+
 ## Ce qui reste
 
 - La sonde « emails » (« silence anormal ») en panne depuis le 5 déc. 17:08 est une conséquence : la boîte

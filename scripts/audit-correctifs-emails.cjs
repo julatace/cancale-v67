@@ -85,6 +85,10 @@ const COLLECTIVE = 'vrm.vinted35@gmail.com';
     ['A14 adresse iCloud CHOISIE (≤ 20 caractères) qui imite le relais ⇒ quarantaine', 'Vinted <x_at_vinted_fr_ab_cd@icloud.com>', 'quarantaine'],
     ['A15 relais d\'un domaine piégé (vinted.fr.io) ⇒ quarantaine', 'Vinted <no-reply_at_vinted_fr_io_a1b2c3d4e5f6g7_exem0001@icloud.com>', 'quarantaine'],
     ['A16 forme du relais sans signature d\'Apple ⇒ quarantaine', 'Vinted <no-reply_at_vinted_fr_a1b2c3d4e5f6g7_exem0001@icloud.com>', 'quarantaine-sans'],
+    // (5 déc., incident) Les DEUX formes exactes des 3 quarantaines de 18:31 (forme masquée mesurée en prod :
+    // « aa-aaaaa_at_aaaaaa_aa_<jeton>_<jeton> », 45 caractères), inventées à l'identique : signées par Apple ⇒ rangées.
+    ['A17 relais Apple, forme mesurée le 5 déc. (jeton lettres/chiffres mêlés) ⇒ rangé', 'Vinted <no-reply_at_vinted_fr_ab12cd34efghij_1abc2345@icloud.com>', 'range'],
+    ['A18 relais Apple, 2e forme mesurée le 5 déc. ⇒ rangé', 'Vinted <no-reply_at_vinted_fr_abcd1234abc123_1ab12345@icloud.com>', 'range'],
   ]) {
     F.vider(); i++;
     r = await F.recoit({ ...fausseVente, from, messageId: `<a${i}@banc>`, authentification: attendu === 'quarantaine-sans' ? 'mx.google.com; dkim=pass header.d=evil.tld; dmarc=fail header.from=icloud.com' : APPLE });
