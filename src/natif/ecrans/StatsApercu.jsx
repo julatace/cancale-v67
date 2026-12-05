@@ -58,10 +58,11 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
       <Colonne pleine>
         <Carte titre={tr('sa.mois.titre')} attrs={{ 'data-sa-bloc': 'mois', 'aria-busy': lecture ? 'true' : undefined, 'data-sa-mois6': M6.map((x) => cents(x.v)).join(',') }}>
           {M6.some((x) => x.v != null) ? <>
-            <p className="n-sa-lu" data-sa-mois-choisi={mc ? mc.cle : ''} data-sa-mois-v={mc ? cents(mc.v) : ''}>
-              <span className="n-sa-lu-quand">{mc ? nomMois(mc.de) : ''}</span>
-              <span className="n-sa-lu-v">{mc && mc.v != null ? auMoins(mc) + montant(mc.v) : '—'}</span>
-            </p>
+            {/* Le mois en cours EST le chiffre du mois écrit en tête : son montant n'est pas redit (§7) ; toucher un autre mois le dit. */}
+            {mc && !mc.courant ? <p className="n-sa-lu" data-sa-mois-choisi={mc.cle} data-sa-mois-v={cents(mc.v)}>
+              <span className="n-sa-lu-quand">{nomMois(mc.de)}</span>
+              <span className="n-sa-lu-v">{mc.v != null ? auMoins(mc) + montant(mc.v) : '—'}</span>
+            </p> : <p className="n-sa-lu n-sa-lu-aide" data-sa-mois-choisi={mc ? mc.cle : ''}>{tr('sa.mois.toucher')}</p>}
             <Barres libelle={tr('sa.mois.titre')} choisie={k} onChoisir={setChoisi} className="n-sa-barres"
               barres={M6.map((x) => ({ cle: x.cle, lettre: nomMois(x.de, 'short').replace('.', ''), valeur: x.v, libelle: `${nomMois(x.de)} · ${x.v == null ? '—' : auMoins(x) + montant(x.v)}` }))}/>
             <p className="n-sa-note">{tr('sa.mois.note')}</p>
@@ -73,7 +74,7 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
         <Colonne>
           <Carte titre={tr('sa.sites.titre')} sousTitre={sur} attrs={{ 'data-sa-bloc': 'sites', 'data-sa-sites': S.map((x) => `${x.cle}:${cents(x.v)}:${x.pct}`).join(',') }}>
             <div className="n-sa-repart">
-              <Anneau parts={S} libelle={S.map((x) => `${x.nom} ${x.pct} %`).join(', ')} centre={tete ? `${tete.pct} %` : ''}/>
+              {S.length > 1 ? <Anneau parts={S} libelle={S.map((x) => `${x.nom} ${x.pct} %`).join(', ')} centre={tete ? `${tete.pct} %` : ''}/> : null}
               <ul className="n-sa-legende">
                 {S.map((x) => (
                   <li key={x.cle} className="n-sa-legende-ligne" data-sa-site={x.cle} data-sa-v={cents(x.v)} data-sa-pct={String(x.pct)}>

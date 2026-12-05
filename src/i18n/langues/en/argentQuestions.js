@@ -38,5 +38,6 @@ export default {
   "fa.grp.annuler": "Cancelled sales",
   "fa.grp.annulerPhrase": "Cancel their invoice with a credit note.",
   "fa.grp.verifier": "To check",
-  "fa.grp.verifierPhrase": "Tap a sale to see what’s missing."
+  "fa.grp.verifierPhrase": "Tap a sale to see what’s missing.",
+  "sa.mois.toucher": "Tap a month to see its amount."
 };

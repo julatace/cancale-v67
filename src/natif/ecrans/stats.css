@@ -147,6 +147,7 @@
 @layer vrm-natif {
   .n-ps-mois-cmp { margin: 2px 0 0; font: var(--n-t-second-fort); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
   .n-sa-lu { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; padding: 12px 16px 0; }
+  .n-sa-lu-aide { font: var(--n-t-second); color: var(--n-encre-2); }
   .n-sa-lu-quand { font: var(--n-t-second); color: var(--n-encre-2); text-transform: capitalize; }
   .n-sa-lu-v { font: var(--n-t-section); color: var(--n-encre); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .n-sa-barres { padding: 8px 16px 0; }
@@ -179,4 +180,12 @@
   .n-sa-plein { display: block; height: 100%; border-radius: inherit; background: var(--n-accent); }
   .n-sa-sous { font: var(--n-t-legende); color: var(--n-encre-2); }
   @media (max-width: 380px) { .n-sa-repart { flex-direction: column; align-items: stretch; } .n-sa-anneau { align-self: center; } }
+}
+@layer vrm-natif {
+  /* (5 déc.) Cinq rubriques (« Aperçu » en tête) : au téléphone elles prennent toute la ligne (plus de « Finan… » coupé) et le menu
+     de la période passe dessous, à droite — un menu, pas une 2e rangée de segments. */
+  @media (max-width: 520px) {
+    .n-ps-barre { flex-wrap: wrap; justify-content: flex-end; }
+    .n-ps-barre > .n-segmente { flex: 1 1 100%; max-width: none; }
+  }
 }

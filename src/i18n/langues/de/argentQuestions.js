@@ -38,5 +38,6 @@ export default {
   "fa.grp.annuler": "Stornierte Verkäufe",
   "fa.grp.annulerPhrase": "Storniere ihre Rechnung mit einer Gutschrift.",
   "fa.grp.verifier": "Zu prüfen",
-  "fa.grp.verifierPhrase": "Tippe auf einen Verkauf, um zu sehen, was fehlt."
+  "fa.grp.verifierPhrase": "Tippe auf einen Verkauf, um zu sehen, was fehlt.",
+  "sa.mois.toucher": "Tippe auf einen Monat für seinen Betrag."
 };

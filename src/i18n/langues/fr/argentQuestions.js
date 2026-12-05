@@ -38,5 +38,6 @@ export default {
   "fa.grp.annuler": "Ventes annulées",
   "fa.grp.annulerPhrase": "Annule leur facture par un avoir.",
   "fa.grp.verifier": "À vérifier",
-  "fa.grp.verifierPhrase": "Touche une vente pour voir ce qui manque."
+  "fa.grp.verifierPhrase": "Touche une vente pour voir ce qui manque.",
+  "sa.mois.toucher": "Touche un mois pour son montant."
 };

@@ -38,5 +38,6 @@ export default {
   "fa.grp.annuler": "Ventas anuladas",
   "fa.grp.annulerPhrase": "Anula su factura con una factura rectificativa.",
   "fa.grp.verifier": "Por revisar",
-  "fa.grp.verifierPhrase": "Toca una venta para ver qué falta."
+  "fa.grp.verifierPhrase": "Toca una venta para ver qué falta.",
+  "sa.mois.toucher": "Toca un mes para ver su importe."
 };

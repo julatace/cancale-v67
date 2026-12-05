@@ -38,5 +38,6 @@ export default {
   "fa.grp.annuler": "Vendite annullate",
   "fa.grp.annulerPhrase": "Annulla la fattura con una nota di credito.",
   "fa.grp.verifier": "Da verificare",
-  "fa.grp.verifierPhrase": "Tocca una vendita per vedere cosa manca."
+  "fa.grp.verifierPhrase": "Tocca una vendita per vedere cosa manca.",
+  "sa.mois.toucher": "Tocca un mese per vederne l’importo."
 };
