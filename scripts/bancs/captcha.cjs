@@ -27,6 +27,7 @@
 //  Le build « clé posée » est fait par le banc lui-même (vite build --outDir
 //  dans le dossier temporaire), à partir des sources de l'arbre où il est.
 // ════════════════════════════════════════════════════════════════════════════
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const { chromium } = require('playwright');
 const { cspBanc, bilanCsp } = require('./_vercel.cjs');   // CSP de vercel.json servie et observée (21 oct.)
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');

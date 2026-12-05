@@ -30,11 +30,17 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., emails-retours) Le sujet d'abord : un e-mail de vente qui annonce l'argent « pour plus tard » reste une vente,
+  // jamais un versement ; « Ajoute-le à tes favoris » ne sonne plus « Nouveau favori » (api/_lib/versement-email.js).
+  { id: 'emails-sujet-dabord', date: '2026-12-05', titre: 'Ventes et versements lus sans se tromper', phrase: 'Un argent annoncé pour plus tard n’est plus compté reçu.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (5 déc., lot vc-numeros, docs/passation/2026-12-05-vc-numeros.md) la numérotation Vestiaire lancée quel que soit l'écran.
   { id: 'vc-numeros-partout', date: '2026-12-05', titre: 'Vestiaire : chaque annonce a son N°', phrase: 'Même en ouvrant l’app sur le Stock.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (5 déc., lot reprise-ecrans-natif) Ventes et Annonces redessinés retiennent de nouveau, pour le compte : tri et recherche
   // d'Annonces (tableau et téléphone), filtre Statut de Ventes · Toutes (un choix au téléphone), site choisi. Banc reprise-ecrans.
   { id: 'reprise-ecrans-natif', date: '2026-12-05', titre: 'Tes tris et filtres te suivent partout', phrase: 'Annonces et Ventes se rouvrent comme tu les as laissées.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (4 déc., ext. 5.539) Republier sur Leboncoin depuis le panneau (copie gardée avant la suppression, même N°, sans booster) ;
+  // « Supprimer de Vestiaire » d'un toucher, appris de SA suppression à la main (éteint tant que pas appris).
+  { id: 'repub-lbc-suppr-vc', date: '2026-12-04', titre: 'Republier sur Leboncoin, supprimer sur Vestiaire', phrase: 'Même N°, copie gardée avant ; Vestiaire apprend de ton geste.', tab: 'leboncoin', pour: 'tous', mode: 'tous' },
   // (4 déc. soir, A2) Achats : les achats Leboncoin, eBay et Vestiaire dans la même grille ; feuille des codes au gris.
   { id: 'achats-tous-sites', date: '2026-12-04', titre: 'Achats de tous tes sites, une seule grille', phrase: 'Leboncoin, eBay, Vestiaire avec Vinted ; codes de retrait au gris.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (4 déc., audit-site-3) Argent → Factures → Nouvelle facture : le N° accepte « B125 », « 12,50 » ne devient plus 1 250 €, la date du
@@ -84,6 +90,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'retraits-rangees-longues', date: '2026-12-04', titre: 'À retirer : une ligne par colis', phrase: 'Code, QR et « Retiré » sur la même ligne.', tab: 'achats', pour: 'tous', mode: 'tous' },
   { id: 'gris-fonce-partout', date: '2026-12-04', titre: 'Plus de noir : gris foncé partout', phrase: 'Fiches, île et écrans passent au gris foncé.', tab: 'journee', pour: 'tous', mode: 'tous' },
   { id: 'studio-traduit', date: '2026-12-04', titre: 'Studio, fiche et outils d’Achats traduits', phrase: 'Leurs boutons et messages existent maintenant en cinq langues.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  { id: 'popups-ile-gestes', date: '2026-12-04', titre: 'Gestes et nouveautés dans l’île noire', phrase: 'En cours, fait ou raté : Réessayer, sans fenêtre à part.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (4 déc., lot correctifs-favoris, ext. 5.534) le message envoyé depuis VRM est TAPÉ (l'éditeur de Vinted ne gardait rien) ;
   // rien vu partir ⇒ « pas parti » avec le geste (audit-message-page).
   { id: 'message-vraiment-envoye', date: '2026-12-04', titre: 'Messages depuis VRM : vraiment envoyés', phrase: '« Envoyé » vu dans le fil, sinon « pas parti » et quoi faire.', tab: 'messages', pour: 'tous', mode: 'tous' },

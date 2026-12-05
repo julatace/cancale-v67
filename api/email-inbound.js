@@ -87,6 +87,7 @@ import { transporteurDeTexteBordereau, suiviMondialRelayDuTexte } from './_lib/t
 import { estBordereauRetour, lireBordereauRetour, estRemboursementAchat, lireRemboursementAchat, estDemandeRetourAchat, lireDemandeRetourAchat, PREFIXE_DEMANDE_RETOUR } from './_lib/retour-email.js';
 import { domaineReception, enveloppeDe, jetonsDesAdresses, vendeurDeJeton, adresseDeJeton, lireCodeTransfert, RAISON_QUARANTAINE, ID_CODE, ID_VU, ID_ESSAI, codeEssaiDe } from './_lib/adresse-reception.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { versementConstate } from './_lib/versement-email.js';   // (5 déc.) un versement se constate, le sujet d'abord
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 // ⚠️ CLÉ DE SERVICE QUAND ELLE EXISTE. Ces routes tournent sur le serveur, sans
@@ -833,6 +834,8 @@ async function pushOnce(payload, categorie, alias = [], aussi = []) {
 // ⚠️ « Commande mise à jour » est volontairement SANS ACTION : les statuts de
 //    commande viennent de la moisson Vinted, jamais des emails (§33 — c'était la
 //    source des faux achats). On l'étiquette pour ne pas le redécouvrir.
+// (5 déc.) Le corps CONSTATE un favori : « <pseudo> a ajouté ton article « … » dans ses favoris ».
+const FAVORI_AJOUTE = /a\s+ajout[ée]\s+(?:ton|votre)\s+article[\s\S]{0,160}?favoris/i;
 function familleConnue(subject, from) {
   const s = String(subject || '');
   const f = String(from || '');
@@ -3223,9 +3226,17 @@ export async function traiterEmail(req, res) {
     // achat et vente ne lisent plus le corps : il continue jusqu'aux branches offre
     // et message. Un vrai e-mail de vente, de versement ou d'achat ne porte pas ce sujet.
     const sujetConversation = /nouveau message|message de|t['’]a envoy[ée] un message|vous avez re[çc]u un message|offre/i.test(subject);
-    const corpsMetier = sujetConversation ? '' : corpsTexte;
+    // (5 déc., revue des familles) UNE FAMILLE CONNUE PAR SON SUJET (`familleConnue` : transfert bancaire,
+    // nouvel article d'un membre suivi, évaluation…) n'est plus décidée par un mot de son CORPS : ni versement
+    // (« Montant viré sur ton compte bancaire » comptait l'argent deux fois), ni achat, ni vente, ni offre,
+    // ni message, ni favori (« Ajoute-le à tes favoris » sonnait « Nouveau favori »). Elle va à sa famille.
+    const familleDuSujet = familleConnue(subject, mail.from);
+    const corpsMetier = (sujetConversation || familleDuSujet) ? '' : corpsTexte;
     const finText = `${subject}\n${corpsMetier.slice(0, 1500)}`;
-    if (/transaction\s+(?:est\s+)?finalis/i.test(finText) || /vir[ée]\s+sur\s+ton\s+compte/i.test(finText) || /ajout[ée]s?\s+(?:à|dans)\s+ton\s+porte-monnaie/i.test(finText) || /disponibles?\s+(?:dans|sur)\s+ton\s+porte-monnaie/i.test(finText)) {
+    // (5 déc.) Le versement se CONSTATE : le sujet, ou une phrase du corps au présent / passé, jamais une
+    // condition ni un futur (« l'argent sera disponible dans ton porte-monnaie une fois que… » d'une VENTE en
+    // faisait un versement — api/_lib/versement-email.js).
+    if (versementConstate(subject, corpsMetier.slice(0, 1500))) {
       // (11 nov., robustesse) LA CLÉ D'UN VERSEMENT EST SON IDENTITÉ. Avant :
       // `shortHash(sujet + 400 caractères)` — deux finalisations identiques (même
       // titre, même montant) donnaient la MÊME ligne, la seconde écrasait la
@@ -3394,6 +3405,9 @@ export async function traiterEmail(req, res) {
     // 4) OFFRE reçue → notif immédiate. ⚠️ (5 nov., Julien) Une offre Vinted
     //    n'expire PAS : aucune notification ne doit le dire.
     const textAll = `${subject}\n${corpsTexte}`;
+    // (5 déc.) Ce qui DÉCIDE une famille : le sujet, et le corps seulement si le sujet ne désigne pas déjà
+    // une famille connue (`familleDuSujet`). `textAll` reste la lecture des champs (montant, pseudo…).
+    const textDecision = familleDuSujet ? subject : textAll;
     // Extrait le contenu utile qui suit une phrase d'annonce (le texte du
     // message reçu, l'éventuel mot accompagnant une offre...). On coupe au
     // premier élément d'habillage (boutons, pied de page, liens).
@@ -3411,7 +3425,7 @@ export async function traiterEmail(req, res) {
       return useful.join(' ').slice(0, maxLen);
     };
 
-    if (/offre/i.test(subject) || /t['']a (?:fait|envoyé) une offre|nouvelle offre/i.test(textAll)) {
+    if (/offre/i.test(subject) || /t['']a (?:fait|envoyé) une offre|nouvelle offre/i.test(textDecision)) {
       // ⚠️ LE MONTANT DE L'OFFRE, PAS LE PREMIER € DU MESSAGE.
       // L'ancienne règle prenait le premier montant rencontré dans tout le texte
       // — donc le prix affiché de l'article quand il apparaissait avant l'offre.
@@ -3438,7 +3452,9 @@ export async function traiterEmail(req, res) {
       const texteCleOffre = subject + corpsTexte.slice(0, 200);
       const idOffre = await cleLigneEmail('email_offer_', texteCleOffre, mail.messageId ? 'm' + empreinte(String(mail.messageId)) : empreinte(texteCleOffre), 'q:data->>qui,m:data->>montant',
         (lu) => String(lu.q || '') === String(qui || '') && String(lu.m || '') === String(montant || ''));
-      const key = idOffre ? idOffre.slice('email_offer_'.length) : (mail.messageId ? 'm' + empreinte(String(mail.messageId)) : empreinte(texteCleOffre));
+      // (5 déc.) Lecture de SA ligne ratée : rien n'est rangé ⇒ 503 (le collecteur rejoue), jamais 200 (§5).
+      if (idOffre === undefined) { marquerEcritureRatee(); await repondre(res, 503, { ok: false, erreur: 'base-injoignable', message: "Je n'ai pas pu ranger cette offre : renvoie l'e-mail." }); return; }
+      const key = idOffre.slice('email_offer_'.length);
       // ── COPILOTE D'OFFRES : conseil chiffré instantané ─────────────────────
       // On retrouve le prix d'achat de la paire → on dit s'il faut accepter et
       // combien il reste net, ou refuser (offre sous le coût).
@@ -3461,7 +3477,7 @@ export async function traiterEmail(req, res) {
         _cat: 'offre',
       }); } catch (_) {}
       // Archive l'offre + le conseil pour le panneau « Copilote d'offres » de l'app.
-      if (idOffre !== undefined) try { await supabaseUpsert([{ id: `email_offer_${key}`, data: {
+      try { await supabaseUpsert([{ id: `email_offer_${key}`, data: {
         type: 'offre', qui, article, montant, buy, net, ...(buy != null ? { buySur: 'titre' } : {}),
         // ⚠️ Quand l'extraction échoue, on garde un ÉCHANTILLON du texte (300
         // caractères) au lieu de deviner une nouvelle regex à l'aveugle — c'est
@@ -3476,7 +3492,7 @@ export async function traiterEmail(req, res) {
     }
 
     // 5) NOUVEAU MESSAGE → notif immédiate avec le TEXTE du message.
-    if (/nouveau message|message de|t['']a envoyé un message|vous avez re[çc]u un message/i.test(textAll)) {
+    if (/nouveau message|message de|t['']a envoyé un message|vous avez re[çc]u un message/i.test(textDecision)) {
       const qui = (textAll.match(/(?:message de|de la part de)\s+(\S+)/i) || textAll.match(/(\S+)\s+t['']a envoyé/i) || [])[1] || '';
       const extrait = extractAfter(/envoy[ée] un message|nouveau message|message de/i);
       // ⚠️ LA PAIRE EST DANS LE SUJET, ET LA NOTIFICATION NE LA DISAIT PAS
@@ -3524,7 +3540,11 @@ export async function traiterEmail(req, res) {
     }
 
     // 6) FAVORI → signal d'achat imminent : bon moment pour faire une offre.
-    if (/favoris?\b/i.test(textAll)) {
+    // (5 déc.) Un favori se CONSTATE : le sujet en parle, ou le corps dit « a ajouté ton article … favoris ».
+    // Le mot « favoris » d'un lien (« Retrouve tes favoris ») ou d'une invitation (« Ajoute-le à tes
+    // favoris ») ne sonne plus « Nouveau favori », et une famille connue par son sujet reste la sienne.
+    const favoriConstate = !familleDuSujet && (/favoris?\b/i.test(subject) || FAVORI_AJOUTE.test(corpsTexte));
+    if (favoriConstate) {
       const m = textAll.match(/(\S+)\s+a ajouté ton article\s*[«"“']?\s*(.+?)\s*[»"”']?\s+dans ses favoris/i);
       const qui = (m && m[1]) || '';
       const article = (m && m[2]) || '';

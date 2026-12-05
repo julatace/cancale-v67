@@ -22,6 +22,7 @@
 //  Lancer : node -r ./scripts/bancs/_porte-banc.cjs scripts/bancs/photos-comptes-seuil.cjs
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const RACINE = (() => { const i = process.argv.indexOf('--src'); return i > 0 ? path.resolve(process.argv[i + 1]) : path.join(__dirname, '..', '..'); })();
