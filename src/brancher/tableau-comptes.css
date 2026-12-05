@@ -1,0 +1,54 @@
+/* (5 déc., lot sante-comptes) « État des comptes » — src/brancher/TableauComptes.jsx.
+   Une carte par compte ; jetons --n-* seulement. Aucune teinte d'accent (ni vert, ni orange, ni bleu) : « à faire » =
+   l'encre pleine et le gras, « OK » = gris, « pas su » = « — » et sa raison, en gris. Le rouge reste au doublon de N°. */
+@layer vrm-natif {
+  .n-tc { margin: 0 var(--n-marge, 16px) 24px; }
+  .n-tc-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 4px 10px; }
+  .n-tc-titre { margin: 0; font-size: 17px; line-height: 22px; font-weight: 700; color: var(--n-encre); }
+  .n-tc-resume { font-size: 13px; line-height: 18px; color: var(--n-encre-2); }
+  .n-tc[data-tc-code="geste"] .n-tc-resume { color: var(--n-encre); font-weight: 700; }
+
+  .n-tc-pause { margin: 0 0 12px; padding: 14px 16px; background: var(--n-carte); border: 1px solid var(--n-bord-controle);
+    border-inline-start: 4px solid var(--n-encre); border-radius: var(--n-r-carte, 14px); box-shadow: var(--n-ombre-carte); }
+  .n-tc-pause-titre { margin: 0 0 8px; font-size: 15px; line-height: 20px; font-weight: 700; color: var(--n-encre); font-variant-numeric: tabular-nums; }
+  .n-tc-pause-faits { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px 16px; margin: 0; }
+  .n-tc-pause-faits div { min-width: 0; }
+  .n-tc-pause-faits dt { font-size: 12px; line-height: 16px; color: var(--n-encre-2); }
+  .n-tc-pause-faits dd { margin: 0; font-size: 14px; line-height: 19px; font-weight: 600; color: var(--n-encre); overflow-wrap: anywhere; }
+  .n-tc-req { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+
+  .n-tc-grille { display: grid; grid-template-columns: 1fr; gap: 12px; list-style: none; margin: 0; padding: 0; }
+  @media (min-width: 700px) { .n-tc-grille { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); } }
+  .n-tc-carte { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px 16px; background: var(--n-carte);
+    border: 1px solid var(--n-bord); border-radius: var(--n-r-carte, 14px); box-shadow: var(--n-ombre-carte); }
+  .n-tc-carte[data-tc-ton="geste"] { border-color: var(--n-encre); }
+  .n-tc-carte-tete { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .n-tc-nom { flex: 1 1 auto; min-width: 0; font-size: 15px; line-height: 20px; font-weight: 700; color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-tc-etiq { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    white-space: nowrap; background: var(--n-gris-fond); color: var(--n-encre-2); box-shadow: inset 0 0 0 1px var(--n-gris-bord); }
+  .n-tc-etiq[data-tc-etiq="geste"] { background: var(--n-encre); color: var(--n-carte); box-shadow: none; font-weight: 700; }
+  .n-tc-etiq[data-tc-etiq="attente"] { background: var(--n-carte); color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-bord-controle); }
+  .n-tc-etiq[data-tc-etiq="passu"] { background: transparent; box-shadow: none; border: 1px dashed var(--n-bord-controle); }
+
+  .n-tc-faits { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
+  .n-tc-faits > div { display: contents; }
+  .n-tc-faits dt { font-size: 13px; line-height: 19px; color: var(--n-encre-2); }
+  .n-tc-faits dd { margin: 0; min-width: 0; font-size: 14px; line-height: 19px; color: var(--n-encre); text-align: end; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .n-tc-faits dd[data-tc-fort="1"] { font-weight: 700; }
+  .n-tc-passu, .n-tc-faits dd[data-tc-passu="1"] { color: var(--n-encre-2); font-weight: 400; }
+
+  .n-tc-jauges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding-top: 10px; border-top: 1px solid var(--n-trait, var(--n-bord)); }
+  .n-tc-jauge { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .n-tc-jauge-nom { font-size: 12px; line-height: 15px; color: var(--n-encre-2); }
+  .n-tc-jauge-val { font-size: 17px; line-height: 22px; font-weight: 700; color: var(--n-encre); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .n-tc-jauge-val.n-tc-passu { font-size: 12px; line-height: 15px; font-weight: 400; }
+  .n-tc-jauge-max { font-size: 13px; font-weight: 400; color: var(--n-encre-2); }
+  .n-tc-barre { display: block; height: 4px; border-radius: 2px; background: var(--n-gris-bord); overflow: hidden; }
+  .n-tc-barre > i { display: block; height: 100%; border-radius: 2px; background: var(--n-encre-2); }
+  .n-tc-jauge[data-tc-plein="1"] .n-tc-barre > i { background: var(--n-encre); }
+
+  .n-tc-geste { display: flex; }
+  .n-tc-geste .n-bouton { min-height: 44px; }
+  .n-tc-site-passu { margin: 0; font-size: 13px; }
+  .n-tc-pq { margin-top: 8px; padding: 0 4px; }
+}
