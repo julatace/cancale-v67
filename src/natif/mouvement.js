@@ -2,7 +2,7 @@
 // Une vidéo « Dashboard Animation UI » : l'app se révèle au lancement, les cartes d'un écran arrivent une par une, les
 // chiffres comptent, les barres poussent. Ici, ce qui le fait, SANS bibliothèque (Web Animations du navigateur) et dans
 // les règles écrites de Julien (src/CLAUDE.md, src/natif/mouvements.css) :
-//   · transform seulement — JAMAIS d'opacité de départ (26 nov. : le contenu est lisible et à son contraste dès la
+//   · transform seulement (une montée, jamais une échelle : une cible garde ses 44 px) — JAMAIS d'opacité de départ (26 nov. : le contenu est lisible et à son contraste dès la
 //     première image) ; aucune taille, aucune mise en page ne bouge ;
 //   · un contenu déjà connu n'attend pas : 15 ms de décalage par bloc, 8 blocs au plus (120 ms en tout), 220 ms d'entrée ;
 //   · `prefers-reduced-motion` ⇒ rien ne bouge (aucune animation créée) ;
@@ -16,7 +16,9 @@ export const COMPTE_MS = 320;
 export const REVELATION_MS = 500;
 // Les écrans qui n'en ont PAS : Ma journée (décision de Julien) et Messages (sa propre entrée de liste, chantier R9).
 export const ECRANS_SANS_ENTREE = Object.freeze(['journee', 'messages', 'cat_msg']);
-const ENTREE_IMAGES = [{ transform: 'translateY(10px) scale(0.985)' }, { transform: 'none' }];
+// Une montée de 10 px, SANS échelle : une cible ne rétrécit jamais sous le doigt pendant l'entrée (44 px tenus ; banc
+// navigation-tache « entrées ≥ 44 px », rouge en CI avec l'échelle 0,985 d'avant).
+const ENTREE_IMAGES = [{ transform: 'translateY(10px)' }, { transform: 'none' }];
 const COURBE = 'cubic-bezier(.2, .7, .3, 1)';
 
 export const mouvementCoupe = (win = typeof window !== 'undefined' ? window : null) => {

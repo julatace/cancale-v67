@@ -13,7 +13,9 @@ const MUTATIONS = {
   'compte-depuis-rien': ["export const doitCompter = (avant, apres) => Number.isFinite(avant) && Number.isFinite(apres) && avant !== apres;", "export const doitCompter = (avant, apres) => Number.isFinite(apres) && avant !== apres;"],
   'sans-plafond': ["return [...hote.children].filter((el) => vis(el) && fen(el)).slice(0, max);", "return [...hote.children].filter((el) => vis(el) && fen(el));"],
   'coupe-ignoree': ["  if (coupe || !Array.isArray(blocs)) return 0;", "  if (!Array.isArray(blocs)) return 0;"],
-  'opacite': ["const ENTREE_IMAGES = [{ transform: 'translateY(10px) scale(0.985)' }, { transform: 'none' }];", "const ENTREE_IMAGES = [{ transform: 'translateY(10px) scale(0.985)', opacity: 0 }, { transform: 'none', opacity: 1 }];"],
+  'opacite': ["const ENTREE_IMAGES = [{ transform: 'translateY(10px)' }, { transform: 'none' }];", "const ENTREE_IMAGES = [{ transform: 'translateY(10px)', opacity: 0 }, { transform: 'none', opacity: 1 }];"],
+  // Une échelle pendant l'entrée : une cible de 44 px mesurée à 43 (banc navigation-tache).
+  'echelle': ["const ENTREE_IMAGES = [{ transform: 'translateY(10px)' }, { transform: 'none' }];", "const ENTREE_IMAGES = [{ transform: 'translateY(10px) scale(0.985)' }, { transform: 'none' }];"],
   'journee-animee': ["export const ECRANS_SANS_ENTREE = Object.freeze(['journee', 'messages', 'cat_msg']);", "export const ECRANS_SANS_ENTREE = Object.freeze(['messages', 'cat_msg']);"],
 };
 const arg = process.argv.slice(2);
@@ -56,6 +58,7 @@ const mut = (arg.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] |
   const nb = M.animerEntree([faux('a'), faux('b'), faux('c')], { coupe: false });
   dit(nb === 3 && anim.every((x) => x.k.every((f) => Object.keys(f).every((p) => p === 'transform'))), 'M4 · transform seulement (aucune opacité)', anim.map((x) => Object.keys(x.k[0])));
   dit(anim.map((x) => x.o.delay).join() === '0,15,30' && anim.every((x) => x.o.duration === 220), 'M4 · 15 ms par rang, 220 ms', anim.map((x) => x.o.delay));
+  dit(anim.every((x) => x.k.every((f) => !/scale/.test(String(f.transform || '')))), 'M4 · jamais d’échelle : une cible garde ses 44 px pendant l’entrée', anim.map((x) => x.k[0].transform));
   // M5
   dit(M.ECRANS_SANS_ENTREE.includes('journee') && M.ECRANS_SANS_ENTREE.includes('cat_msg'), 'M5 · ni Ma journée ni Messages');
   dit(M.DECALAGE_MS * M.BLOCS_MAX <= 120, 'M5 · décalage total ≤ 120 ms (src/CLAUDE.md)');
