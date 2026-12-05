@@ -132,7 +132,7 @@ end $$;`);
        from (select g, case when g % 20 = 0 then 'gros' when g % 4 = 0 then 'moyen' else 'petit' end t from generate_series(1, ${VENDEURS}) g) s;`);
   const PAQ = 50;
   for (let i = 0; i < VENDEURS; i += PAQ) {
-    run(`select gen_vendeur(owner, uid, case taille when 'gros' then 1 when 'moyen' then 0.25 else 0.05 end) from vendeurs order by uid offset ${i} limit ${PAQ};`);
+    run(`select gen_vendeur(owner, uid, case taille when 'gros' then 1 when 'moyen' then 0.25 else 0.05 end) from vendeurs where uid > 3000000000 + ${i} and uid <= 3000000000 + ${i + PAQ};`);   // jamais OFFSET : il évaluerait aussi les lignes sautées
     if ((i / PAQ) % 10 === 0) dit(`vendeurs ${Math.min(i + PAQ, VENDEURS)} / ${VENDEURS}`);
   }
   run('vacuum analyze app_data; vacuum analyze vendeurs;');
