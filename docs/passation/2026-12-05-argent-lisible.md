@@ -49,3 +49,10 @@ la facture, envoi confirmé comme hier), en attente / à vérifier = disque att�
 cerclé (l'avoir, confirmé). La couleur est sur un `span` dans le bouton : des règles globales `!important` rendent transparent
 tout bouton d'une rangée. Banc facture-acheteur-pro-bouton C6 (une icône par ligne, son état, aucun bouton texte) et C7 (pleine ≠
 atténuée) : rouges sur main, rouges si on remet les boutons texte (mutation). Captures : `docs/design/avant-apres/argent-5dec/`.
+
+## Aperçu, 2e passe (5 déc., retour de la coordination)
+UN héros qui suit la période (« Vendu · ces 30 derniers jours », `valeurSel('vendu')` sur la fenêtre = le CA de « Finances ») ;
+barres des six mois hautes (96 px téléphone, 140 px ordinateur), montant écrit au-dessus, mois en cours à l'accent ; « D'où vient
+l'argent » dès deux sites (un seul site redisait le héros) ; titres espacés et « 30 j » collé aux rubriques à l'ordinateur ; le
+panorama du mois (Vendu / Bénéfice / Temps pour vendre…) n'est plus sous l'Aperçu (`sansPanorama`, l'écran d'avant le garde).
+Reste sous « Mois ▾ » : objectif du mois, ventes, panier, marge, « Plus de chiffres » (non demandé). Banc argent-lisible : 92 verts.

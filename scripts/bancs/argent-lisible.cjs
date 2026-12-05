@@ -37,13 +37,15 @@ const LIRE_STATS = () => {
   const ps = document.querySelector('[data-ps]');
   const at = (s, a) => { const e = document.querySelector(s); return e ? e.getAttribute(a) : null; };
   const blocs = [...document.querySelectorAll('[data-sa-bloc]')].filter(vu).map((e) => e.getAttribute('data-sa-bloc'));
-  const barres = [...document.querySelectorAll('[data-sa-bloc="mois"] .n-barres-jour')].filter(vu).length;
+  const cols = [...document.querySelectorAll('[data-sa-bloc="mois"] [data-sa-m6]')].filter(vu);
+  const barres = cols.length;
+  const m6 = cols.map((c) => { const p = c.querySelector('.n-sa-m6-piste'); const v = c.querySelector('.n-sa-m6-v'); return { h: p ? Math.round(p.getBoundingClientRect().height) : 0, t: v ? v.textContent.trim() : '', courant: c.hasAttribute('data-courant'), vv: c.getAttribute('data-sa-m6-v') }; });
   const sites = [...document.querySelectorAll('[data-sa-site]')].filter(vu).map((e) => ({ cle: e.getAttribute('data-sa-site'), v: e.getAttribute('data-sa-v'), pct: Number(e.getAttribute('data-sa-pct')) }));
   const comptes = [...document.querySelectorAll('[data-sa-compte]')].filter(vu).length;
   const vide = [...document.querySelectorAll('[data-sa-vide]')].filter(vu).length;
   const zeros = [...document.querySelectorAll('[data-sa-bloc], [data-sa-vide]')].filter(vu).flatMap((c) => [...c.querySelectorAll('*')].filter((e) => vu(e) && e.children.length === 0)).map((e) => e.textContent.replace(/[\s  ]/g, ' ').trim()).filter((t) => /^(au moins )?0([,.]0+)? ?€$/.test(t));
   const cibles = [...document.querySelectorAll('[data-ps] button, [data-ps] [role="radio"], [data-ps] select')].filter(vu).filter((b) => { const r = b.getBoundingClientRect(); return r.height < 43.5; }).map((b) => (b.innerText || b.getAttribute('aria-label') || '').trim().slice(0, 24) + ' ' + Math.round(b.getBoundingClientRect().height));
-  return { seg: ps ? ps.getAttribute('data-ps-seg') : null, mois6: at('[data-sa-bloc="mois"]', 'data-sa-mois6'), blocs, barres, sites, comptes, vide, zeros, cibles,
+  return { m6, seg: ps ? ps.getAttribute('data-ps-seg') : null, mois6: at('[data-sa-bloc="mois"]', 'data-sa-mois6'), blocs, barres, sites, comptes, vide, zeros, cibles,
     pano: at('[data-pano-ecart]', 'data-pano-ecart'), hero: at('[data-ps-mois]', 'data-ps-mois'), nSitesModele: Number(at('[data-sa-bloc="mois"]', 'data-sa-n-sites') || 0), deborde: document.documentElement.scrollWidth > window.innerWidth + 1 };
 };
 // Les cartes à 2 valeurs « — » ou plus (Pilotage : `.n-carte` du bloc ; Leboncoin/Vestiaire : `[data-pa-site]`).
@@ -82,6 +84,9 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
       dit(!s.zeros.length, `Z ${ou} : aucun « 0 € » dans l'Aperçu`, s.zeros);
     } else {
       dit(s.barres === 6 && s.blocs.includes('mois'), `A ${ou} : le vendu mois par mois en six barres`, { barres: s.barres, blocs: s.blocs });
+      const hMin = W < 600 ? 96 : 120;
+      dit(s.m6.length === 6 && s.m6.every((x) => x.h >= hMin && (x.vv === '' ? /^—$/.test(x.t) : /\d/.test(x.t) && /€/.test(x.t))) && s.m6.filter((x) => x.courant).length === 1 && s.m6[5].courant,
+        `A ${ou} : barres hautes (≥ ${hMin} px), chaque montant écrit au-dessus (« — » si pas su), le mois en cours marqué`, s.m6);
       // Un seul site : pas de carte (elle redirait le héros) ; deux sites ou plus : l'anneau, qui ferme à 100 %.
       dit(s.nSitesModele <= 1 ? !s.blocs.includes('sites') : (s.sites.length === s.nSitesModele && s.sites.reduce((t, x) => t + x.pct, 0) === 100), `A ${ou} : la répartition par site (dès deux sites) ferme à 100 %`, { sites: s.sites, n: s.nSitesModele });
       dit(s.comptes >= 1 && s.blocs.includes('comptes'), `A ${ou} : une barre par compte`, { comptes: s.comptes });
