@@ -83,6 +83,8 @@ const base = () => ({
 });
 
 let V, memos, ecrits, pannes;
+// (5 déc., lot 5) Lenteur et lecture coincée du vendeur A (le travail abandonné par le cron).
+let lenteur = 0, coince = false;
 const reset = () => { V = base(); memos = {}; ecrits = []; pannes = new Set(); pushes.length = 0; };
 const rep = (o, status = 200) => new Response(typeof o === 'string' ? o : JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
 const chemin = (obj, p) => p.reduce((o, k) => (o == null ? undefined : o[k]), obj);
@@ -136,6 +138,8 @@ global.fetch = async (url, opts = {}) => {
   if (table === 'app_data' && /select=owner&limit=1/.test(q)) return rep([{ owner: 'A' }]);
   if (table === 'app_data' && /id=eq\.main/.test(q) && !own) return rep(Object.keys(V).map((o) => projette({ owner: o, id: 'main', data: V[o].main }, select)));
   if (!own) return rep({ message: 'lecture sans vendeur' }, 400);
+  if (own === 'A' && coince && m === 'GET') return new Promise((_, ko) => { const s = opts.signal; if (s) s.addEventListener('abort', () => ko(Object.assign(new Error('coupée par son délai'), { name: 'AbortError' }))); });
+  if (own === 'A' && lenteur && m === 'GET') await new Promise((ok) => setTimeout(ok, lenteur));
   for (const p of pannes) { const [o, motif] = p.split(':'); if (o === own && (table + '?' + q).includes(motif)) return rep('<html>522</html>', 522); }
   if (table === 'vinted_accounts') return rep((V[own] ? V[own].comptes : []).map((c) => projette(c, select)));
   if (table !== 'app_data') return rep([]);
@@ -187,6 +191,27 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     reset();
     r = await lancer(MATIN + (2 * 60 + 20) * 60000);
     dit(matinDe().length === 1, 'le cron de Vercel (sans `relance`) n’est pas concerné par la limite de 9 h', String(matinDe().length));
+  });
+
+  // (5 déc., lot 5 « milliers de vendeurs ») LE TRAVAIL ABANDONNÉ n'est pas annulé : il finit seul, et le
+  // vendeur repris ensuite n'envoie rien deux fois (le mémo réservé fait foi) ; une lecture COINCÉE finit par
+  // son délai (`fetchAvecDelai`) et libère l'ouvrier — le passage se termine.
+  console.log('\n── 1c. Le vendeur abandonné (5 déc.)');
+  await essaie('abandon', async () => {
+    reset(); lenteur = 15; process.env.VRM_CRON_VENDEUR_MS = '40';
+    let r = await lancer(MATIN);
+    const b1 = bilanA(r);
+    lenteur = 0; delete process.env.VRM_CRON_VENDEUR_MS;
+    dit(b1.reporte === true && matinDe().length === 1, 'abandonné à 40 ms, son travail a FINI quand même : le rappel est parti une fois', JSON.stringify({ b1, envois: matinDe().length }));
+    r = await lancer(MATIN + 30 * 60000, { relance: '1' });
+    const b2 = bilanA(r);
+    dit(matinDe().length === 1 && /déjà notifié/.test(b2.skipped || ''), 'repris par la relance : RIEN deux fois (le mémo réservé fait foi)', JSON.stringify({ skipped: b2.skipped, envois: matinDe().length }));
+    reset(); coince = true; process.env.VRM_CRON_VENDEUR_MS = '50'; process.env.VRM_DELAI_SORTANT_MAX_MS = '300';
+    const t0 = vraiNow();
+    r = await Promise.race([lancer(MATIN), new Promise((ok) => setTimeout(() => ok('BLOQUÉ'), 60000))]);
+    const duree = vraiNow() - t0;
+    coince = false; delete process.env.VRM_CRON_VENDEUR_MS; delete process.env.VRM_DELAI_SORTANT_MAX_MS;
+    dit(r !== 'BLOQUÉ' && bilanA(r).reporte === true && duree < 45000, `une lecture coincée finit par son délai : l’ouvrier est libéré, le passage se termine (${duree} ms)`, r === 'BLOQUÉ' ? 'bloqué 60 s' : JSON.stringify(bilanA(r)));
   });
 
   console.log('\n── 2. Le widget : les mêmes échéances, à la même heure');
