@@ -17,11 +17,13 @@
   /* (1er déc., choix de Julien : « on reste sur le THÈME GRIS », direction 1) le graphite de l'app est la BASE de la page,
      quel que soit le réglage du système ; le vert #5BD68F est rare (le bouton plein, quelques repères). */
   --fond:#22262B;--fond2:#2E3339;--carte:#2E3339;--carte2:#383E45;
-  --encre:#F1F4F2;--texte:#E7ECE9;--gris:#A8B1AC;--filet:rgb(255 255 255 / .09);--bord:rgb(255 255 255 / .12);--bord-controle:#7D8781;
+  --encre:#F1F4F2;--texte:#E7ECE9;--gris:#A8B1AC;--filet:#474E56;--bord:#474E56;--bord-controle:#7D8781;
+  /* (5 déc.) les gris de Ma journée : page #22262B, plaques #2E3339, boutons #383E45, filets #474E56 ; ni noir ni violet ni orange. */
+  --bouton:#383E45;
   --accent:#5BD68F;--accent-texte:#F1F4F2;--diode:#5BD68F;
   --plein:#5BD68F;--sur-plein:#0D1F15;
   --vert:#7BE8BE;--vert-fond:rgb(63 212 154 / .14);
-  --cadre:#0B0C0E;
+  --cadre:#1A1D21;
   --ombre:0 1px 0 rgb(255 255 255 / .04) inset,0 40px 80px -36px rgb(0 0 0 / .85);
   --ombre-douce:0 14px 34px -18px rgb(0 0 0 / .75);
   --halo:radial-gradient(closest-side,rgb(91 214 143 / .16),transparent);
@@ -70,7 +72,7 @@
   border:1px solid transparent;transition:transform 160ms var(--courbe),box-shadow 200ms ease,background-color 200ms ease}
 .av .av-btn:active{transform:scale(.97);transition-duration:90ms}
 @media (hover:hover) and (pointer:fine){.av .av-btn:hover{transform:translateY(-1px);box-shadow:0 12px 26px -12px rgb(0 0 0 / .45)}.av .av-btn:hover:active{transform:scale(.97)}}
-.av .av-btn.av-btn-exemple{background:transparent;color:var(--encre);border-color:var(--bord-controle)}
+.av .av-btn.av-btn-exemple{background:var(--bouton);color:var(--encre);border-color:var(--bouton)}
 @media (hover:hover) and (pointer:fine){.av .av-btn.av-btn-exemple:hover{background:var(--carte);box-shadow:none}}
 .av-lien{display:inline-flex;align-items:center;gap:4px;min-height:44px;color:var(--encre);font-weight:600;text-decoration:none}
 .av-lien span{transition:transform 150ms var(--courbe)}

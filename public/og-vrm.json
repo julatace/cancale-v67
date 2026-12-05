@@ -1,16 +1,8 @@
 {
-<<<<<<< HEAD
  "sha256": "51e8b5008f617a4f4819f43d8b1730e244df803321c6b43bcef1e709b35fe006",
  "largeur": 1200,
  "hauteur": 630,
  "source": "accueil/journee-clair.webp",
  "sourceSha256": "fda9fcab3ab2cb7fa64703e4dbe50dad296025b288c81c1e72b1cd2020e976d5",
-=======
- "sha256": "2b29bec4669344d6d4adef72b8b6e2bad6f2a1c159cc163362ef66982f83f3d4",
- "largeur": 1200,
- "hauteur": 630,
- "source": "accueil/journee-clair.webp",
- "sourceSha256": "591ffa96a246e7389647d416313ec21438d4beb8a4f517c8812f6ba0f4939a08",
->>>>>>> 759cb8ac (Page d'accueil : noire la nuit, images de l'app d'aujourd'hui, questions repliées, plus courte au téléphone)
  "modeExemple": true
 }
