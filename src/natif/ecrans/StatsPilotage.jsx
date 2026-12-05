@@ -15,6 +15,8 @@ import { ilYaCourt } from './Aujourdhui.jsx';
 import StatsTransporteurs from './StatsTransporteurs.jsx';
 import StatsVendsMieux from './StatsVendsMieux.jsx';
 import StatsGains from './StatsGains.jsx';
+import StatsApercu from './StatsApercu.jsx';
+import { comparerMois, textePct } from '../../argentComparaison.js';   // (5 déc., Argent lisible) l'aperçu en graphiques
 import StatsRetours from './StatsRetours.jsx';   // (29 nov., lot parcours-recherche) retours et litiges par compte   // (24 nov., lot gains-reels)
 import './stats.css';
 import { localeCourante } from '../../i18n/index.js';
@@ -24,7 +26,7 @@ const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Mat
 
 // `M` : le modèle de `statsFenetre` (ou null tant que rien n'est calculé) ; `etats` : { ventes, journal, releve } ∈
 // 'encours' | 'passu' | 'lu' ; `montant(x)` : « 1 284 € » ; `seg`/`setSeg`, `f`/`setF` : le segment et la fenêtre.
-export default function StatsPilotage({ chiffreMois = undefined, retours = undefined, M = null, etats = {}, montant = (x) => String(x), seg = 'pilotage', setSeg, f = '30', setF, Icon, onNav = null, onJournal = null, onDorment = null, automatisations = null, onAutomatisations = null, transporteurs = null, etatsTransp = {}, nonRetires = null, sources = undefined, gains = undefined, vraiBenefice = undefined }) {
+export default function StatsPilotage({ apercu = undefined, chiffreMois = undefined, retours = undefined, M = null, etats = {}, montant = (x) => String(x), seg = 'pilotage', setSeg, f = '30', setF, Icon, onNav = null, onJournal = null, onDorment = null, automatisations = null, onAutomatisations = null, transporteurs = null, etatsTransp = {}, nonRetires = null, sources = undefined, gains = undefined, vraiBenefice = undefined }) {
   const [jour, setJour] = React.useState(null);
   const lecture = (k) => (etats[k] || 'encours') === 'encours';
   // (22 nov., chasse P1-5) Le « pas su » dit CE qui n'est pas lu : « ventes pas encore lues » se lisait sur le journal de
@@ -54,16 +56,27 @@ export default function StatsPilotage({ chiffreMois = undefined, retours = undef
     </div>
   );
   const nomGeste = (t) => tr('v2.ps.geste.' + (['favori', 'favori_offre', 'republication', 'bordereau', 'baisse_prix', 'offre_acceptee', 'offre_faite', 'message_envoye'].includes(t) ? t : 'autre'));
+  // (5 déc., Argent lisible — Julien : « que des tirets ») Rien du journal de l'extension (pas lu, ou lu sans aucun geste) : les cartes
+  // « Le dernier geste », « Ce que VRM fait pour toi » et « Messages aux favoris » (des « — » partout) laissent place à UNE phrase
+  // qui dit quoi faire. En lecture, elles gardent leur place. Une donnée arrivée ⇒ les cartes reviennent.
+  const favorisRien = !Fv && !(FvR && FvR.total && (FvR.total.relues || FvR.total.offresAcceptees || (FvR.attribuees && FvR.attribuees.n)));
+  const journalRien = !lecture('journal') && !D && !T && !Se && !G;
   const pilotage = (
     <>
-      <Colonne pleine>
+      {journalRien ? <Colonne pleine>
+        <Carte attrs={{ 'data-ps-bloc': 'journal-vide', 'data-ps-journal': etats.journal || '' }}>
+          <Rangee icone={<Icon name="spark" size={22}/>} titre={tr('sa.journal.vide')} sousTitre={tr('sa.journal.geste')} lignes={2}
+            fin={onJournal ? 'chevron' : null} onClick={onJournal}/>
+        </Carte>
+      </Colonne> : null}
+      {journalRien ? null : <Colonne pleine>
         <Carte titre={tr('v2.ps.dernier.titre')} attrs={{ 'data-ps-bloc': 'dernier', 'data-ps-dernier': D ? String(D.t) : '' }}>
           <Rangee icone={<Icon name="check" size={22}/>} titre={D ? nomGeste(D.type) : '—'}
             sousTitre={D ? [ilYaCourt(D.t), D.auto ? tr('v2.ps.auto') : tr('v2.ps.surTonClic')].filter(Boolean).join(' · ') : raison('journal', tr('v2.ps.dernier.aucun'))}
             fin="chevron" onClick={onJournal}/>
         </Carte>
-      </Colonne>
-      <Colonne>
+      </Colonne>}
+      {journalRien ? null : <Colonne>
         <Carte titre={tr('v2.ps.fait.titre')} sousTitre={sur} attrs={{ 'data-ps-bloc': 'fait', 'aria-busy': lecture('journal') ? 'true' : undefined }}>
           <Rangee icone={<Icon name="clock" size={22}/>} titre={tr('v2.ps.temps')} valeur={T ? tr('v2.ps.minutes', { n: T.minutes, m: nombre(T.minutes) }) : '—'} valeurForte
             sousTitre={T ? tr('v2.ps.temps.detail', { k: nombre(T.nCompte), n: nombre(T.n) }) : raison('journal')} attrs={{ 'data-ps-temps': T ? String(T.minutes) : '' }}/>
@@ -75,8 +88,8 @@ export default function StatsPilotage({ chiffreMois = undefined, retours = undef
           {automatisations && Number.isFinite(automatisations.n) ? <Rangee icone={<Icon name="spark" size={22}/>} titre={tr('v2.ps.auto.titre')} valeur={tr('v2.ps.auto.sur', { n: nombre(automatisations.n), m: nombre(automatisations.sur) })} valeurForte
             sousTitre={tr('v2.ps.auto.sous')} fin={onAutomatisations ? 'chevron' : null} onClick={onAutomatisations} attrs={{ 'data-ps-auto': String(automatisations.n), 'data-ps-auto-sur': String(automatisations.sur) }}/> : null}
         </Carte>
-      </Colonne>
-      <Colonne>
+      </Colonne>}
+      {journalRien && favorisRien ? null : <Colonne>
         <Carte titre={tr('v2.ps.favoris.titre')} sousTitre={sur} attrs={{ 'data-ps-bloc': 'favoris' }}>
           <Rangee icone={<Icon name="heart" size={22}/>} titre={tr('v2.ps.favoris.envoyes')} valeur={Fv ? nombre(Fv.envoyes) : '—'} valeurForte
             sousTitre={Fv ? tr('v2.ps.favoris.offre', { n: nombre(Fv.avecOffre) }) : raison('journal')} attrs={{ 'data-ps-fav-envoyes': Fv ? String(Fv.envoyes) : '' }}/>
@@ -102,7 +115,7 @@ export default function StatsPilotage({ chiffreMois = undefined, retours = undef
             attrs={{ 'data-ps-fav-delai': !At || At.delaiMoyenJours == null ? '' : String(At.delaiMoyenJours), 'data-ps-fav-remise': !At || At.remiseMoyennePct == null ? '' : String(At.remiseMoyennePct) }}/>
           </>; })()}
         </Carte>
-      </Colonne>
+      </Colonne>}
       <Colonne pleine>
         <Carte titre={tr('v2.ps.activite.titre')} sousTitre={tr('v2.ps.activite.sous')} attrs={{ 'data-ps-bloc': 'activite' }}>
           {serie('ventes', tr('v2.stats.ventes'), (x) => nombre(x))}
@@ -179,6 +192,14 @@ export default function StatsPilotage({ chiffreMois = undefined, retours = undef
             <p className="n-ps-mois-lib">{tr('ars.st.vendu', { mois: moisLong() })}</p>
             <p className="n-ps-mois-v" data-chiffre-attente={chiffreMois.enCours ? 'valeur' : undefined}>{chiffreMois.auMoins ? <span className="n-ps-mois-moins">{tr('journee.moins')} </span> : null}{chiffreMois.v == null ? '—' : montant(chiffreMois.v)}</p>
             {chiffreMois.raison ? <p className="n-ps-mois-raison">{chiffreMois.raison}</p> : null}
+            {(() => {
+              // (5 déc., Argent lisible) L'écart au même moment du mois d'avant : LA règle d'Argent · Mois (src/argentComparaison.js).
+              const cmp = apercu && apercu.avant ? comparerMois({ v: chiffreMois.v, partiel: chiffreMois.auMoins }, apercu.avant) : null;
+              if (!cmp) return null;
+              let mois = ''; try { mois = new Date(apercu.avant.de).toLocaleDateString(localeCourante(), { month: 'long' }); } catch (_) { mois = ''; }
+              return <p className="n-ps-mois-cmp" data-ps-comparaison={String(cmp.pct)} data-ps-comparaison-avant={String(Math.round(Number(apercu.avant.v) * 100))} data-sens={cmp.hausse ? 'hausse' : cmp.baisse ? 'baisse' : 'egal'}>
+                {tr(cmp.auMoins ? 'arq.vsMoisMoins' : 'arq.vsMois', { pct: textePct(cmp.pct), mois })}</p>;
+            })()}
           </div> : null}
           <div className="n-ps-barre" data-ps-barre="">
             <Segmente libelle={tr('v2.ps.segments')} valeur={seg} onChange={setSeg} options={SEGMENTS_STATS.map((x) => ({ cle: x, libelle: tr('v2.ps.seg.' + x) }))}/>
@@ -189,7 +210,7 @@ export default function StatsPilotage({ chiffreMois = undefined, retours = undef
               <span className="n-ps-fenetre-fleche" aria-hidden="true">⌄</span></label>
           </div>
         </Colonne>
-        {seg === 'finances' ? finances : seg === 'gains' ? <StatsGains G={gains} VB={vraiBenefice} sur={sur} montant={montant} Icon={Icon}/> : seg === 'transporteurs' ? <StatsTransporteurs T={transporteurs} etats={etatsTransp} NR={nonRetires} f={f}/> : pilotage}
+        {seg === 'apercu' ? <StatsApercu apercu={apercu} M={M} etats={etats} montant={montant} sur={sur} onNav={onNav} Icon={Icon}/> : seg === 'finances' ? finances : seg === 'gains' ? <StatsGains G={gains} VB={vraiBenefice} sur={sur} montant={montant} Icon={Icon}/> : seg === 'transporteurs' ? <StatsTransporteurs T={transporteurs} etats={etatsTransp} NR={nonRetires} f={f}/> : pilotage}
       </Colonnes>
     </section>
   );

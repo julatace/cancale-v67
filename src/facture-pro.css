@@ -323,3 +323,15 @@ li[data-fp-a-envoyer-etat="a-annuler"] .vrm-fp-rangee-txt > span { color: var(--
 .vrm-fp-a-bas { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .vrm-fp-a-tampon { flex: none; border: 1.5px solid var(--fp-accent); color: var(--fp-accent); border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 11px; letter-spacing: .03em; }
 .vrm-fp-a-bas .vrm-fp-a-totaux { margin-left: 0; }
+
+/* (5 déc., Argent lisible) « À envoyer » rangé par état : une ligne d'explication, puis un groupe par état (titre + nombre, sa
+   phrase, au plus UN geste), les rangées dedans. Les groupes « en attente » vivent dans la liste des raisons : leur fond gris
+   d'hier est retiré (un groupe = un bloc, pas une carte dans une carte). */
+.vrm-fa-explique { margin: 4px 0 0; font-size: 15px; line-height: 1.35; color: var(--n-encre-2); }
+.vrm-fa-groupe { margin: 16px 0 0; }
+.vrm-fa-groupe-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.vrm-fa-groupe-tete h4 { margin: 0; font-size: 17px; font-weight: 600; color: var(--n-encre); }
+.vrm-fa-groupe-phrase { margin: 4px 0 0; font-size: 14px; line-height: 1.35; color: var(--n-encre-2); }
+.vrm-fa-groupe .vrm-fa-liste { margin-top: 8px; }
+.vrm-fa-raisons > li:has(> .vrm-fa-groupe) { display: block; padding: 0; background: transparent; border-radius: 0; }
+.vrm-fa-raisons > li > .vrm-fa-groupe { margin: 8px 0 0; }

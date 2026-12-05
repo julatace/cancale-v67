@@ -71,6 +71,7 @@ import { JaugesSeuils, AVenirCartes } from '../natif/ecrans/ArgentVisuel.jsx';  
 import { useObjectifMois } from '../App.jsx';
 import { progressionObjectif } from '../objectifMois.js';
 import { valeurObjectif, valeurObjectifMois } from '../design/carteChiffres.js';
+import { memeMomentMoisAvant } from '../argentComparaison.js';   // (5 déc.) le même moment du mois d'avant
 import { useOrdinateur, Carte as NCarte, Rangee as NRangee, Bouton as NBouton, Feuille as NFeuille } from '../natif/index.js';
 import { Reforme } from '../facturx/FacturesRecuesCarte.jsx';   // (2 déc., lot argent-v2) « En savoir plus » de la feuille Facturation électronique
 import '../natif/ecrans/argent.css';   // (20 nov., lot argent-natif) Mois au style natif §2 bis
@@ -4301,10 +4302,18 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     }
     return out;
   })();
+  // (5 déc., Argent lisible) LE MÊME MOMENT du mois d'avant (du 1er à aujourd'hui, même heure) : `valeurChiffre('vendu')` sur
+  // cette plage (src/argentComparaison.js `memeMomentMoisAvant`) ; l'historique lu doit couvrir ce mois (sinon « pas comparable »).
+  const venduAvant = (() => {
+    const B = memeMomentMoisAvant();
+    const x = valeurChiffre('vendu', { id: 'vendu', p: { de: B.de, a: B.a, label: '' } }, S, { ...sel, periode: { de: B.de, a: B.a, label: '' } }, REGLES_CARTE);
+    const couvert = !!(S.vendu && Array.isArray(S.vendu.lignes) && S.vendu.lignes.some((l) => Number(l.ts) < B.de));
+    return { cle: B.ym, v: x && x.valeur != null && couvert ? x.valeur : null, partiel: !!(x && x.partiel), long: new Date(B.de).toLocaleDateString(localeCourante(), { month: 'long' }) };
+  })();
   // « Combien je déclare ? » : la prochaine déclaration, la réponse « À déclarer » de `questionsArgent` (`declarerDe`).
   const qD = Q.find((x) => x.id === 'declarer') || null;
   const declarer = qD ? { valeur: qD.valeur, partiel: !!qD.partiel, texte: qD.texte || null, note: qD.note || '', raison: qD.raison || '', periode: qD.periode || '', mois: P && Array.isArray(P.mois) ? P.mois.slice() : [] } : null;
-  return <ArgentMoisV2Vue poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} declarer={declarer} depenses={depenses}
+  return <ArgentMoisV2Vue poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} venduAvant={venduAvant} declarer={declarer} depenses={depenses}
     allerDeclarer={() => { if (onNav) onNav('argent_declarer'); }} allerStats={() => { if (onNav) onNav('stats'); }} phrase={phrase} moisLong={moisLong} barres={barres} faits={faits} geste={geste} versements={vers} montant={somme} note={qR.note || ''} comptes={comptesV} onPasSu={() => { if (onNav) onNav('ventes'); }}
     objectif={objectif} seuils={seuils} avenir={avenir}
     vendu={qV ? { valeur: qV.valeur, partiel: qV.partiel, note: qV.note, onClick: () => { if (onNav) onNav('stats'); } } : null}/>;

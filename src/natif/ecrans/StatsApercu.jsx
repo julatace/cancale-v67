@@ -1,0 +1,110 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  STATISTIQUES · APERÇU (5 déc., Argent lisible). Julien (5 déc., capture iPhone) : « toujours des statistiques de merde et
+//  incompréhensibles visuellement ». Ici, d'un coup d'œil : le vendu mois par mois (barres), d'où vient l'argent (anneau par
+//  site) et quel compte vend (barres par compte). Trois graphiques, une phrase chacun ; rien d'autre.
+//  AUCUNE règle ici : les six mois arrivent de src/aujourdhui/StatsBranche.jsx (`valeurSel('vendu')`, la règle et la couverture
+//  d'Argent · Mois) ; les sites et les comptes du modèle `statsFenetre` (`M.plateformes`, `M.comptes`, la période choisie).
+//  Pas su ⇒ « — » et UNE phrase qui dit quoi faire ; une carte sans aucune donnée n'est pas montrée ; un minimum dit « au moins ».
+//  Chaque nombre porte un data-sa-* (centimes, '' = pas su) : les bancs lisent les nombres, jamais un libellé.
+// ════════════════════════════════════════════════════════════════════════════
+import React from 'react';
+import { tr, nombre, localeCourante } from '../../i18n/index.js';
+import { Colonne, Carte, Barres, Vide, Bouton } from '../index.js';
+
+const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
+const nomMois = (t, forme = 'long') => { try { return new Date(t).toLocaleDateString(localeCourante(), { month: forme }); } catch (_) { return ''; } };
+
+// L'anneau : chaque part est un arc (stroke-dasharray) de la même couleur que sa pastille (graphe.css, `data-n-ton`).
+function Anneau({ parts, libelle, centre }) {
+  const total = parts.reduce((t, p) => t + p.v, 0);
+  const R = 42, C = 2 * Math.PI * R;
+  let debut = 0;
+  return (
+    <svg className="n-sa-anneau" viewBox="0 0 100 100" role="img" aria-label={libelle} focusable="false">
+      <circle className="n-sa-anneau-piste" cx="50" cy="50" r={R}/>
+      {total > 0 ? parts.map((p) => {
+        const l = (p.v / total) * C; const ecart = parts.length > 1 ? Math.min(1.2, l / 3) : 0;
+        const arc = <circle key={p.cle} className="n-sa-arc" data-n-ton={String(p.ton)} cx="50" cy="50" r={R} strokeDasharray={`${Math.max(0, l - ecart)} ${C}`} strokeDashoffset={-debut} transform="rotate(-90 50 50)"/>;
+        debut += l; return arc;
+      }) : null}
+      {centre ? <text className="n-sa-anneau-centre" x="50" y="50" textAnchor="middle" dominantBaseline="central">{centre}</text> : null}
+    </svg>
+  );
+}
+
+// Les parts arrondies ferment à 100 % (la dernière prend le reste), comme `Repartition`.
+const enPct = (parts) => { const t = parts.reduce((s, p) => s + p.v, 0); let c = 0; return parts.map((p, k) => { const x = t > 0 ? (k === parts.length - 1 ? Math.max(0, 100 - c) : Math.round((p.v / t) * 100)) : 0; c += x; return { ...p, pct: x }; }); };
+
+export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x) => String(x), sur = '', onNav = null, Icon = null }) {
+  const [choisi, setChoisi] = React.useState(-1);
+  const lecture = (etats.ventes || 'encours') === 'encours' || apercu === undefined;
+  // Rien de lu : UNE phrase et le geste qui l'obtient (jamais trois cartes de « — »).
+  if (!lecture && (etats.ventes === 'passu' || apercu === null)) {
+    return <Colonne pleine><div className="n-sa-vide" data-sa-vide="ventes"><Vide phrase={tr('sa.vide.phrase')} detail={tr('sa.vide.detail')}
+      action={onNav ? <Bouton variante="teinte" icone={Icon ? <Icon name="link" size={20}/> : null} attrs={{ 'data-sa-geste': 'relier' }} onClick={() => onNav('vintedaccounts')}>{tr('sa.vide.geste')}</Bouton> : null}/></div></Colonne>;
+  }
+  const M6 = apercu && Array.isArray(apercu.mois6) ? apercu.mois6 : [];
+  const k = choisi >= 0 && choisi < M6.length ? choisi : M6.length - 1;
+  const mc = M6[k] || null;
+  const auMoins = (x) => (x.partiel ? tr('journee.moins') + ' ' : '');
+  const sites = M && Array.isArray(M.plateformes) ? M.plateformes.filter((x) => x && x.v != null && x.v > 0).map((x, i) => ({ cle: x.cle, nom: x.nom, v: Number(x.v), vp: !!x.vp, n: x.n, ton: Math.min(5, i + 1) })) : null;
+  const comptes = M && Array.isArray(M.comptes) ? M.comptes.filter((x) => x && x.v != null && x.v > 0).slice(0, 6) : null;
+  const maxC = comptes && comptes.length ? Math.max(...comptes.map((x) => Number(x.v))) : 0;
+  const S = sites ? enPct(sites) : [];
+  const tete = S.length ? S[0] : null;
+  return (
+    <>
+      {/* 1. Le vendu mois par mois : six barres ; toucher une barre dit son mois et son montant. */}
+      <Colonne pleine>
+        <Carte titre={tr('sa.mois.titre')} attrs={{ 'data-sa-bloc': 'mois', 'aria-busy': lecture ? 'true' : undefined, 'data-sa-mois6': M6.map((x) => cents(x.v)).join(',') }}>
+          {M6.some((x) => x.v != null) ? <>
+            <p className="n-sa-lu" data-sa-mois-choisi={mc ? mc.cle : ''} data-sa-mois-v={mc ? cents(mc.v) : ''}>
+              <span className="n-sa-lu-quand">{mc ? nomMois(mc.de) : ''}</span>
+              <span className="n-sa-lu-v">{mc && mc.v != null ? auMoins(mc) + montant(mc.v) : '—'}</span>
+            </p>
+            <Barres libelle={tr('sa.mois.titre')} choisie={k} onChoisir={setChoisi} className="n-sa-barres"
+              barres={M6.map((x) => ({ cle: x.cle, lettre: nomMois(x.de, 'short').replace('.', ''), valeur: x.v, libelle: `${nomMois(x.de)} · ${x.v == null ? '—' : auMoins(x) + montant(x.v)}` }))}/>
+            <p className="n-sa-note">{tr('sa.mois.note')}</p>
+          </> : <p className="n-sa-note" data-sa-raison="mois">{lecture ? tr('v2.jour.lecture') : tr('sa.mois.vide')}</p>}
+        </Carte>
+      </Colonne>
+      {/* 2. D'où vient l'argent : l'anneau par site (la période choisie). Une seule plateforme ⇒ la phrase, pas d'anneau. */}
+      {sites && sites.length ? (
+        <Colonne>
+          <Carte titre={tr('sa.sites.titre')} sousTitre={sur} attrs={{ 'data-sa-bloc': 'sites', 'data-sa-sites': S.map((x) => `${x.cle}:${cents(x.v)}:${x.pct}`).join(',') }}>
+            <div className="n-sa-repart">
+              <Anneau parts={S} libelle={S.map((x) => `${x.nom} ${x.pct} %`).join(', ')} centre={tete ? `${tete.pct} %` : ''}/>
+              <ul className="n-sa-legende">
+                {S.map((x) => (
+                  <li key={x.cle} className="n-sa-legende-ligne" data-sa-site={x.cle} data-sa-v={cents(x.v)} data-sa-pct={String(x.pct)}>
+                    <span className="n-sa-pastille" data-n-ton={String(x.ton)} aria-hidden="true"/>
+                    <span className="n-sa-nom">{x.nom}</span>
+                    <span className="n-sa-v">{(x.vp ? tr('journee.moins') + ' ' : '') + montant(x.v)}</span>
+                    <span className="n-sa-pct">{x.pct} %</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Carte>
+        </Colonne>
+      ) : null}
+      {/* 3. Quel compte vend : une barre par compte, à l'échelle du meilleur. */}
+      {comptes && comptes.length ? (
+        <Colonne>
+          <Carte titre={tr('sa.comptes.titre')} sousTitre={sur} attrs={{ 'data-sa-bloc': 'comptes', 'data-sa-comptes': comptes.map((x) => `${x.cle}:${cents(x.v)}`).join(',') }}>
+            <ul className="n-sa-comptes">
+              {comptes.map((x) => (
+                <li key={x.cle} className="n-sa-compte" data-sa-compte={x.cle} data-sa-v={cents(x.v)}>
+                  <span className="n-sa-compte-tete"><span className="n-sa-nom">{x.nom}</span>
+                    <span className="n-sa-v">{(x.vp ? tr('journee.moins') + ' ' : '') + montant(x.v)}</span></span>
+                  <span className="n-sa-piste" aria-hidden="true"><span className="n-sa-plein" style={{ width: (maxC > 0 ? Math.max(2, (Number(x.v) / maxC) * 100) : 0).toFixed(1) + '%' }}/></span>
+                  {x.n != null ? <span className="n-sa-sous">{tr('v2.comptes.ventes', { n: x.n, v: nombre(x.n) })}</span> : null}
+                </li>
+              ))}
+            </ul>
+          </Carte>
+        </Colonne>
+      ) : null}
+    </>
+  );
+}

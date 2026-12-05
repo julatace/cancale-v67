@@ -1941,6 +1941,12 @@ function BlocPariteSite({ B, jours }) {
     : B.taux == null ? ligne('taux', tr('pa.taux'), '—', tr('pa.rienEnLigne'), { 'data-sv-etat': 'lu', 'data-pa-taux': '' })
       : ligne('taux', tr('pa.taux'), `${B.taux} %`, tr('pa.tauxSous', { v: B.n, t: B.n + B.enLigne }), { 'data-sv-etat': 'lu', 'data-pa-taux': String(B.taux), 'data-pa-en-ligne': String(B.enLigne) });
   const V = B.vite;
+  // (5 déc., Argent lisible — Julien : « que des tirets et des phrases techniques ») AUCUN des trois chiffres connu : plus trois
+  // rangées de « — », UNE phrase qui dit quoi faire pour les avoir (ou qu'il n'y a rien à mesurer). Les règles ne changent pas.
+  if ((!D || B.n === 0 || D.nDelai === 0) && B.taux == null && !(V && V.classes.length)) {
+    const cle = !D || B.enLigne == null ? 'pa.rien.lire' : B.n === 0 ? 'pa.rien.aucune' : 'pa.rien.dates';
+    return <div className="vrm-sv-lignes vrm-pa" data-sv-etat={D ? 'lu' : 'passu'} data-pa-n={B.n} data-pa-rien={cle.slice(8)}><p className="vrm-sv-note vrm-pa-rien">{tr(cle, { site: B.site })}</p></div>;
+  }
   const maxR = V && V.classes.length ? Math.max(...V.classes.map((g) => g.mediane), 1) : 1;
   const maj = (k) => k.replace(/(^|\s)(\p{Ll})/gu, (m, e, c) => e + c.toUpperCase());
   return (
