@@ -48,5 +48,6 @@ export default {
   "fa.icone.envoyer": "Send the invoice",
   "fa.icone.pourquoi": "Why no invoice?",
   "fa.icone.avoir": "Cancel the invoice with a credit note",
-  "sa.hero": "Sold · {sur}"
+  "sa.hero": "Sold · {sur}",
+  "sa.precFenetre": "the {n} days before"
 };

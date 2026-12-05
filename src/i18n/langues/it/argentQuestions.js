@@ -48,5 +48,6 @@ export default {
   "fa.icone.envoyer": "Invia la fattura",
   "fa.icone.pourquoi": "Perché nessuna fattura?",
   "fa.icone.avoir": "Annulla la fattura con una nota di credito",
-  "sa.hero": "Venduto · {sur}"
+  "sa.hero": "Venduto · {sur}",
+  "sa.precFenetre": "i {n} giorni precedenti"
 };

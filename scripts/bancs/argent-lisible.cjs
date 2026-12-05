@@ -48,7 +48,8 @@ const LIRE_STATS = () => {
   const tuiles = Object.fromEntries([...document.querySelectorAll('[data-sa-tuile]')].filter(vu).map((e) => [e.getAttribute('data-sa-tuile'), { v: e.getAttribute('data-sa-tuile-v'), f: e.getAttribute('data-sa-fenetre') }]));
   const selMois = [...document.querySelectorAll('select[data-v2-stats-periode], [data-sv-sous-titre], [data-objectif-argent], [data-sp-en-bref]')].filter(vu).map((e) => e.getAttribute('data-v2-stats-periode') != null ? 'select' : e.hasAttribute('data-sv-sous-titre') ? 'sous-titre' : e.hasAttribute('data-objectif-argent') ? 'objectif' : 'en-bref');
   const fenetre = (document.querySelector('[data-ps]') || { getAttribute: () => null }).getAttribute('data-ps-fenetre');
-  return { tuiles, selMois, fenetre, m6, seg: ps ? ps.getAttribute('data-ps-seg') : null, mois6: at('[data-sa-bloc="mois"]', 'data-sa-mois6'), blocs, barres, sites, comptes, vide, zeros, cibles,
+  const svPer = [...document.querySelectorAll('[data-sv-periode]')].map((e) => e.getAttribute('data-sv-periode')).join(',');
+  return { svPer, tuiles, selMois, fenetre, m6, seg: ps ? ps.getAttribute('data-ps-seg') : null, mois6: at('[data-sa-bloc="mois"]', 'data-sa-mois6'), blocs, barres, sites, comptes, vide, zeros, cibles,
     pano: at('[data-pano-ecart]', 'data-pano-ecart'), hero: at('[data-ps-mois]', 'data-ps-mois'), nSitesModele: Number(at('[data-sa-bloc="mois"]', 'data-sa-n-sites') || 0), deborde: document.documentElement.scrollWidth > window.innerWidth + 1 };
 };
 // Les cartes à 2 valeurs « — » ou plus (Pilotage : `.n-carte` du bloc ; Leboncoin/Vestiaire : `[data-pa-site]`).
@@ -75,7 +76,7 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
     await toucherQuestion(pg, 'vendu');
     const mois = await pg.evaluate(() => ({ v6: (document.querySelector('[data-arg-v6]') || { getAttribute: () => null }).getAttribute('data-arg-v6'),
       cmp: (document.querySelector('[data-arg-comparaison]') || { getAttribute: () => null }).getAttribute('data-arg-comparaison'),
-      objectif: !!document.querySelector('[data-arg-objectif-reglage] [data-carte-objectif-ouvrir]') }));
+      objectif: !!document.querySelector('[data-arg-objectif-reglage] [data-objectif-bloc]') }));
     dit(mois.objectif, `O ${ou} : l'objectif du mois se règle dans Mois · Vendu`, mois);
     // Statistiques : l'Aperçu s'ouvre seul.
     await pg.evaluate(() => { try { localStorage.removeItem('vrm_stats_seg'); } catch (_) {} });
@@ -112,6 +113,7 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
       await pg.selectOption('[data-ps-fenetre-choix]', '7'); await pg.waitForTimeout(800); await seg(pg, 'apercu', 0);
       const s7 = await pg.evaluate(LIRE_STATS);
       dit(s7.fenetre === '7' && Object.values(s7.tuiles).length === 3 && Object.values(s7.tuiles).every((x) => x.f === '7'), `P ${ou} : à 7 j, les trois tuiles suivent la fenêtre`, { f: s7.fenetre, t: s7.tuiles });
+      dit(s.svPer === 'j' + s.fenetre && s7.svPer === 'j7', `P ${ou} : les cartes sous les rubriques suivent la MÊME fenêtre (plus de mois civil)`, { a30: s.svPer, a7: s7.svPer });
       await pg.selectOption('[data-ps-fenetre-choix]', '30'); await pg.waitForTimeout(600); await seg(pg, 'finances', 2);
       dit(s.hero != null && s.hero !== '' && s.hero === caFin, `A ${ou} : UN héros, celui de la période choisie (= le vendu de « Finances », même fenêtre)`, { hero: s.hero, finances: caFin });
       const deFin = String(fin || '').split(',').filter(Boolean).map((x) => x.split(':')).filter((x) => x[1] && Number(x[1]) > 0).map((x) => x[0] + ':' + x[1]).sort().join(',');

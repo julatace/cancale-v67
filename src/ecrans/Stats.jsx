@@ -356,6 +356,12 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
   const [caLabel,setCaLabel]=useState('');
   // (31 oct., maquette) La période de la page : Semaine · Mois · Année — une règle (`bornesPeriode`) pour tout le bloc du haut.
   const [periodeStats,setPeriodeStats]=useState('mois');
+  // (5 déc., Argent lisible) Statistiques natif : plus de « Mois ▾ ». Les cartes sous les rubriques suivent la MÊME fenêtre que
+  // l'Aperçu (« 7 · 30 · 90 j », `vrm_stats_fenetre`, src/aujourdhui/StatsBranche.jsx) : `bornesPeriode('j30')` = les bornes de `fenetre`.
+  const lireFen = () => { try { const v = localStorage.getItem('vrm_stats_fenetre'); return ['7', '30', '90'].includes(v) ? v : '30'; } catch (_) { return '30'; } };
+  const [fenStats, setFenStats] = useState(lireFen);
+  React.useEffect(() => { const f = (e) => setFenStats(['7', '30', '90'].includes(e && e.detail) ? e.detail : lireFen()); window.addEventListener('vrm:stats-fenetre', f); return () => window.removeEventListener('vrm:stats-fenetre', f); }, []);
+  const periodeVue = pilotage ? 'j' + fenStats : periodeStats;
   const valeurStk = useValeurStock((AUTH.user && AUTH.user.id) || '');   // (10 nov., lot BF) lue, jamais recalculée
 
 
@@ -705,7 +711,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
       {/* 🎯 OBJECTIF DU MOIS (4 nov.) — le MÊME réglage et la MÊME règle que la barre de la carte sombre.
           (11 nov., lot objectifs-mois) Sorti du volet replié : c'est LE détail de l'objectif dans Argent.
           (14 nov., lot argent-choix) Remonté sous les tuiles de la vitrine (trouvable sans défiler). */}
-      <StatsVitrine liveStats={liveStats} panelOff={panelOff} periode={periodeStats} onSaisirPrix={versSaisiePrix} onGo={onGo} autresAnnul={autresAnnul} sansPanorama={!!pilotage}
+      <StatsVitrine liveStats={liveStats} panelOff={panelOff} periode={periodeVue} onSaisirPrix={versSaisiePrix} onGo={onGo} autresAnnul={autresAnnul} sansPanorama={!!pilotage}
         apresTuiles={designV2 ? null : <div className="vrm-objectif-argent" data-objectif-argent=""><Card><ObjectifDuMois liveStats={liveStats}/></Card></div>}/>
       {/* (11 nov., agent2-argent-parrainage) « Fin de novembre, à ce rythme » : le vendu prouvé du mois prolongé (src/previsionMois.js). */}
       <PrevisionMoisCarte liveStats={liveStats} onSaisirPrix={versSaisiePrix}/>
@@ -716,7 +722,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
       {onGo ? <button type="button" className="vrm-lien-action" data-ouvre-ma-semaine="" onClick={() => onGo('semaine')} style={{alignSelf:'flex-start',minHeight:44,padding:'0 4px',border:0,background:'transparent',font:'inherit',fontSize:15,fontWeight:600,color:C.accentTexte||C.text,cursor:'pointer'}}>{tr('ecran.semaine')} <span aria-hidden="true">›</span></button> : null}
       <ComparerMoisCarte liveStats={liveStats} panelOff={panelOff}/>
       {/* (11 nov., agent2-argent-parrainage) « Frais par site » sur la période OU mois par mois, une vue à la fois (src/ArgentPlus.jsx). */}
-      <CoutSitesCarte periode={periodeStats} ebayCommandes={ebayCommandes} parPeriode={<FraisParSiteCarte periode={periodeStats} ebayCommandes={ebayCommandes} ventesVc={ventesVc}/>}/>
+      <CoutSitesCarte periode={periodeVue} ebayCommandes={ebayCommandes} parPeriode={<FraisParSiteCarte periode={periodeVue} ebayCommandes={ebayCommandes} ventesVc={ventesVc}/>}/>
       {/* (14 nov., frais-carte) « Frais de l'année » et « Carte de tes ventes » (src/FraisPlateformes.jsx, src/CarteVentes.jsx). */}
       <FraisAnneeArgent ebayCommandes={ebayCommandes} ventesVc={ventesVc}/>
       <CarteVentesArgent liveStats={liveStats} ebayCommandes={ebayCommandes}/>
@@ -2161,7 +2167,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   const jours = (j) => (j == null ? '—' : j < 1 ? '< 1 j' : `${jTxt(j)} j`);
   const joursLong = (j) => (j == null ? '—' : j < 1 ? 'moins d’un jour' : `${jTxt(j)} jour${j10(j) >= 2 ? 's' : ''}`);
   const cents = (v) => (v == null ? '' : String(Math.round(v * 100)));
-  const nomPrec = b.type === 'semaine' ? 'la semaine d’avant' : b.type === 'annee' ? String(new Date(b.prevDe).getFullYear()) : new Date(b.prevDe).toLocaleDateString('fr-FR', { month: 'long' });
+  const nomPrec = b.jours ? tr('sa.precFenetre', { n: b.jours }) : b.type === 'semaine' ? 'la semaine d’avant' : b.type === 'annee' ? String(new Date(b.prevDe).getFullYear()) : new Date(b.prevDe).toLocaleDateString('fr-FR', { month: 'long' });
   const auMemePoint = b.prevCoupe < b.prevA;
 
   // ── Les 4 tuiles ──

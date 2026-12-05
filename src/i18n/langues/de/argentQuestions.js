@@ -48,5 +48,6 @@ export default {
   "fa.icone.envoyer": "Rechnung senden",
   "fa.icone.pourquoi": "Warum keine Rechnung?",
   "fa.icone.avoir": "Rechnung mit einer Gutschrift stornieren",
-  "sa.hero": "Verkauft · {sur}"
+  "sa.hero": "Verkauft · {sur}",
+  "sa.precFenetre": "den {n} Tagen davor"
 };

@@ -48,5 +48,6 @@ export default {
   "fa.icone.envoyer": "Enviar la factura",
   "fa.icone.pourquoi": "¿Por qué no hay factura?",
   "fa.icone.avoir": "Anular la factura con una rectificativa",
-  "sa.hero": "Vendido · {sur}"
+  "sa.hero": "Vendido · {sur}",
+  "sa.precFenetre": "los {n} días anteriores"
 };

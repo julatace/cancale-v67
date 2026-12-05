@@ -48,5 +48,6 @@ export default {
   "fa.icone.envoyer": "Envoyer la facture",
   "fa.icone.pourquoi": "Pourquoi pas de facture ?",
   "fa.icone.avoir": "Annuler la facture par un avoir",
-  "sa.hero": "Vendu · {sur}"
+  "sa.hero": "Vendu · {sur}",
+  "sa.precFenetre": "les {n} jours d’avant"
 };
