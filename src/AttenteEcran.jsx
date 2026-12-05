@@ -120,11 +120,12 @@ export function useEssentiel(nom, valeur) {
 // (29 nov., vitesse-4) L'écran dit qu'il est EN LECTURE (rien encore à montrer à la place de ce qu'il aura : Ma journée
 // avant ses premières listes). Derrière une copie seulement, l'écran vrai n'est pas « peint » tant qu'il l'est : la copie
 // reste au lieu d'un écran qui se remplit (borné par `PLAFOND_PEINT_COPIE_MS`). Sans copie : sans effet.
-export function useLectureEcran(enCours) {
+// `nom` (5 déc.) : ce qui est lu, pour le diagnostic des bancs seulement (`window.__vrmSuiviLectures`, posé par un banc ; rien sinon).
+export function useLectureEcran(enCours, nom = '') {
   const ctx = React.useContext(Ctx);
   const id = React.useId();
   const v = !!enCours;
-  React.useLayoutEffect(() => { if (ctx) ctx.signalerLecture(id, v); }, [ctx, id, v]);
+  React.useLayoutEffect(() => { if (ctx) ctx.signalerLecture(id, v); try { if (ctx && typeof window !== 'undefined' && typeof window.__vrmSuiviLectures === 'function') window.__vrmSuiviLectures(nom || id, v); } catch (_) {} }, [ctx, id, v, nom]);
   React.useLayoutEffect(() => () => { if (ctx) ctx.signalerLecture(id, false); }, [ctx, id]);
 }
 // Le plafond est passé et l'écran s'est ouvert sans toutes ses données.

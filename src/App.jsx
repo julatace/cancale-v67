@@ -566,7 +566,7 @@ const gesteRecent = () => Date.now() - _dernierGesteMs < 3000;
 function MorceauAttente({ feuille = false }) {
   // (29 nov., vitesse-4) Un morceau d'écran encore en route : l'écran est EN LECTURE — derrière sa copie, il ne prend pas
   // sa place avec ce squelette (src/AttenteEcran.jsx, `useLectureEcran` ; sans copie : sans effet).
-  useLectureEcran(!feuille);
+  useLectureEcran(!feuille, 'morceau');
   const [avecGeste] = React.useState(() => !feuille || gesteRecent());
   if (feuille && !avecGeste) return null;
   return feuille

@@ -285,6 +285,8 @@ function filtreData(cle, expr) {
 }
 
 // Répond à une requête GET `app_data` : rend { status, body, headers }.
+// (5 déc.) Une page VIDE porte `content-range: */0`, comme PostgREST : « 0--1/0 » faisait échouer Chrome
+// (net::ERR_CONTENT_DECODING_FAILED, réponse compressée) — chaque liste vide devenait « pas su » dans ouverture.cjs.
 function repondre(url, rangeHeader, { rows, main, accounts }) {
   const u = metaVersData(url);
   const q = u.split('?')[1] || '';
@@ -309,7 +311,7 @@ function repondre(url, rangeHeader, { rows, main, accounts }) {
   if (mr) { from = Number(mr[1]); to = Math.min(Number(mr[2]), from + 999, total - 1); }
   let page = L.slice(from, to + 1);
   if (limit != null) page = page.slice(0, limit);
-  return { status: 200, body: page.map((r) => projette(r, select)), headers: { 'content-range': `${from}-${from + page.length - 1}/${total}`, 'access-control-expose-headers': 'Content-Range' } };   // (11 nov.) Supabase expose `Content-Range` au navigateur (CORS)
+  return { status: 200, body: page.map((r) => projette(r, select)), headers: { 'content-range': `${page.length ? from + '-' + (from + page.length - 1) : '*'}/${total}`, 'access-control-expose-headers': 'Content-Range' } };   // (11 nov.) Supabase expose `Content-Range` au navigateur (CORS)
 }
 
 module.exports = { fabriquer, repondre, projette };

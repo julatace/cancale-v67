@@ -14638,8 +14638,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // +68 px) et les alertes se posaient en tête 1 à 3 s plus tard, poussant tout l'écran de 74 à 88 px. Sans copie : sans
   // effet (src/AttenteEcran.jsx `useLectureEcran`) ; borné par `PLAFOND_PEINT_COPIE_MS`.
   const tetesJourneeEnLecture = curSub==='journee' && accounts.length>0 && !baseKO && (!alertesLues || (tracking===null && !trackingKO) || !labelsPrets || (emailBords===null && !emailBordsKO));
-  useLectureEcran(chargementJournee);
-  useLectureEcran(tetesJourneeEnLecture);
+  useLectureEcran(chargementJournee, 'journee');
+  useLectureEcran(tetesJourneeEnLecture, 'journee-tetes');
   // Colis : les bordereaux (captés et reçus par e-mail) lus, ou leur lecture ratée.
   // (30 nov., bugs-iphone — « ça vibre de partout ») Derrière sa copie, Ventes ne prend sa place qu'avec ses BORDEREAUX lus
   // (sinon : 70 rangées « sans bordereau », sans case, puis chacune rétrécissait de 11 px et prenait « Imprimer »), Achats
@@ -14648,7 +14648,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // `PLAFOND_PEINT_COPIE_MS` (une donnée essentielle retenait la copie inerte jusqu'à 20 s) ; sans copie, sans effet.
   useLectureEcran(curSub==='bordereaux' && accounts.length>0 && !baseKO && (
     (colisDans==='ventes' && !(labelsPrets && (emailBords !== null || emailBordsKO)))
-    || (colisDans==='achats' && tracking === null && !trackingKO)));
+    || (colisDans==='achats' && tracking === null && !trackingKO)), 'bordereaux:' + (!labelsPrets ? 'etiquettes ' : '') + (emailBords === null && !emailBordsKO ? 'emails ' : '') + (colisDans==='achats' && tracking === null && !trackingKO ? 'suivis' : ''));
   useEssentiel(curSub==='bordereaux' ? 'bordereaux' : null, ((labelsPrets && (emailBords !== null || emailBordsKO)) || (accountsReady && !accounts.length) || baseKO) ? true : undefined);
   // (6 nov.) Les chiffres que CET écran publie (§11) : tant qu'il les prépare, une carte
   // qui ne les a jamais reçus dit « lecture… », jamais « pas lu » (src/preparations.js).
