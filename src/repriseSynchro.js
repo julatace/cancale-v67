@@ -98,6 +98,64 @@ export function vueReprise(carte, nom, initial, now = Date.now()) {
   return r.ok ? r.valeur : initial;
 }
 
+// ── (4 déc., lot reprise-ecrans-natif) LE FILTRE PAR PLATEFORME D'UN ÉCRAN NATIF (src/natif/FiltrePlateformes.jsx) ──
+// Le choix « Toutes · Vinted · Leboncoin… » d'Annonces, Ventes, Achats, Messages : retenu pour le COMPTE VRM comme l'était
+// le site de la tâche (11 nov.) — sous SA clé (`filtre_<écran>`), jamais celle du site de la tâche (`sites[tab]`, qui change
+// la section ouverte). `null` = rien de retenu (le choix de cet appareil reste).
+export const TOUTES_FILTRE = 'toutes';
+export const cleFiltreSite = (ecran) => 'filtre_' + String(ecran || '');
+const estCleFiltre = (k) => /^filtre_[a-z]{2,20}$/.test(String(k || ''));
+export function filtreSiteReprise(carte, ecran) {
+  const e = carte && carte.sites ? carte.sites[cleFiltreSite(ecran)] : null;
+  return e && typeof e.valeur === 'string' && (SITES.includes(e.valeur) || e.valeur === TOUTES_FILTRE) ? e.valeur : null;
+}
+
+// ── (4 déc., lot reprise-ecrans-natif) LES CONTRÔLES DES ÉCRANS NATIFS, SUR LES VUES D'AVANT ──
+// Annonces et Ventes ont été redessinés (tableau de travail à l'ordinateur, puces au téléphone) : leurs contrôles reprennent
+// les MÊMES vues synchronisées qu'avant (`annonces-tri`, `ventes-filtre`), avec les mêmes mots là où le sens est le même.
+// · `annonces-tri` : 'oldest' est le DÉFAUT de la vue (le moteur d'avant le monte avec ce défaut) ⇒ l'ordre par défaut de
+//   chaque écran (« Ordre de l'écran » au tableau, « Plus récentes » au téléphone). Les tris d'avant gardent leur mot ; un
+//   tri de colonne sans mot d'avant s'écrit « colonne:sens » (le tableau seul sait le montrer, le téléphone garde son défaut).
+const TRI_COLONNE = { recent: ['date', 'desc'], price_desc: ['prix', 'desc'], price_asc: ['prix', 'asc'], favs: ['favoris', 'desc'], views: ['vues', 'desc'] };
+const TRI_TEL = { recent: 'recent', price_desc: 'prixHaut', price_asc: 'prixBas', views: 'vues', favs: 'favoris', 'date:asc': 'anciennes' };
+const COL_TRI_OK = /^([a-zA-Z]{1,20}):(asc|desc)$/;
+export const TRI_ANNONCES_DEFAUT = 'oldest';
+export function triAnnoncesVersColonne(v) {
+  if (typeof v !== 'string') return null;
+  if (TRI_COLONNE[v]) return { cle: TRI_COLONNE[v][0], sens: TRI_COLONNE[v][1] };
+  const m = COL_TRI_OK.exec(v);
+  return m ? { cle: m[1], sens: m[2] } : null;
+}
+export function triColonneVersAnnonces(t) {
+  if (!t || typeof t.cle !== 'string' || (t.sens !== 'asc' && t.sens !== 'desc') || !/^[a-zA-Z]{1,20}$/.test(t.cle)) return TRI_ANNONCES_DEFAUT;
+  for (const [mot, [cle, sens]] of Object.entries(TRI_COLONNE)) if (cle === t.cle && sens === t.sens) return mot;
+  return t.cle + ':' + t.sens;
+}
+// Le tri du téléphone : 'recent' (son défaut) ⇔ le défaut de la vue.
+export const triAnnoncesVersTel = (v) => (typeof v === 'string' && TRI_TEL[v]) || 'recent';
+export function triTelVersAnnonces(t) {
+  if (t === 'recent') return TRI_ANNONCES_DEFAUT;
+  for (const [mot, x] of Object.entries(TRI_TEL)) if (x === t) return mot;
+  return TRI_ANNONCES_DEFAUT;
+}
+// · `ventes-filtre` : les filtres d'avant (À envoyer · En transit · Finalisées · Annulées · Tout) sont les cases du filtre
+//   « Statut » de Ventes (src/ventesEcran.js `CATEGORIES_VENTE`) ; plusieurs cases cochées s'écrivent « statut:a,b ».
+const FILTRE_STATUT = { aexpedier: 'envoyer', transit: 'route', finalisees: 'terminee', annulees: 'annulee' };
+const STATUTS_VENTE = ['envoyer', 'route', 'terminee', 'annulee', 'litige', 'encours'];
+export const FILTRE_VENTES_DEFAUT = 'all';
+export function filtreVentesVersStatuts(v) {
+  if (typeof v !== 'string') return [];
+  if (FILTRE_STATUT[v]) return [FILTRE_STATUT[v]];
+  const m = /^statut:([a-z,]{1,80})$/.exec(v);
+  return m ? [...new Set(m[1].split(',').filter((x) => STATUTS_VENTE.includes(x)))] : [];
+}
+export function statutsVersFiltreVentes(liste) {
+  const l = [...new Set((Array.isArray(liste) ? liste : [...(liste || [])]).filter((x) => STATUTS_VENTE.includes(x)))];
+  if (!l.length) return FILTRE_VENTES_DEFAUT;
+  if (l.length === 1) { for (const [mot, c] of Object.entries(FILTRE_STATUT)) if (c === l[0]) return mot; }
+  return 'statut:' + STATUTS_VENTE.filter((x) => l.includes(x)).join(',');
+}
+
 export function compteReprise(carte, site) {
   const e = carte && carte.comptes ? carte.comptes[site] : null;
   return e && typeof e.valeur === 'string' ? e.valeur : null;
@@ -153,7 +211,9 @@ export function poserCarte(carte, patch, owner, ongletsOk) {
   }
   for (const [tab, e] of Object.entries(p.sites || {})) {
     if (!e || !e.valeur) { delete out.sites[tab]; continue; }
-    if (SITES.includes(e.valeur)) out.sites[tab] = { valeur: e.valeur, at: e.at };
+    // (4 déc.) « Toutes » n'est un choix que pour le filtre par plateforme d'un écran (`filtre_<écran>`) : un site de tâche
+    // reste un site (siteReprise ne rend jamais « toutes »).
+    if (SITES.includes(e.valeur) || (e.valeur === TOUTES_FILTRE && estCleFiltre(tab))) out.sites[tab] = { valeur: e.valeur, at: e.at };
   }
   if (p.ecran) { const f = formeReprise(p.ecran, ongletsOk); if (f && Number.isFinite(p.ecran.at)) out.ecran = { ...f, at: p.ecran.at }; }
   // Bornée : les vues les plus anciennes partent d'abord.
@@ -193,6 +253,8 @@ const TRI_ANNONCES = {
   oldest: 'Les plus anciennes', recent: 'Ordre Vinted', price_desc: 'Prix décroissant', price_asc: 'Prix croissant', favs: 'Plus de favoris',
   views: 'Plus de vues', boost: 'Vues sans favoris', sleeping: 'En ligne depuis longtemps', nonum: 'Sans numéro',
 };
+const COLONNES_TRI = { date: 'Date', prix: 'Prix', prixMini: 'Prix mini', achat: 'Achat', benefice: 'Bénéfice', numero: 'N°', vues: 'Vues', favoris: 'Favoris', place: 'Place', liaison: 'Liaison', statut: 'Statut', site: 'Site' };
+const STATUTS_MOTS = { envoyer: 'À envoyer', route: 'En route', terminee: 'Terminées', annulee: 'Annulées', litige: 'Litiges', encours: 'En cours' };
 export const nomVue = (nom) => NOMS_VUE[nom] || 'Filtre';
 // (12 nov., finitions) Les pastilles d'Annonces (« Republier », « Sélection »…) passent par la même vue
 // que le tri (`annonces-tri`), mais ce sont des FILTRES : le bandeau les nomme ainsi.
@@ -205,6 +267,9 @@ export function texteValeur(nom, v) {
     return `${f(v.from)} → ${f(v.to)}`;
   }
   if (nom === 'annonces-tri' && typeof v === 'string' && TRI_ANNONCES[v]) return TRI_ANNONCES[v];
+  // (4 déc.) Un tri de colonne du tableau, une sélection de plusieurs statuts : dits avec les mots de l'écran.
+  if (nom === 'annonces-tri' && typeof v === 'string' && COL_TRI_OK.test(v)) { const [c, s] = v.split(':'); return (COLONNES_TRI[c] || c) + (s === 'asc' ? ' ↑' : ' ↓'); }
+  if (nom === 'ventes-filtre' && typeof v === 'string' && v.startsWith('statut:')) return filtreVentesVersStatuts(v).map((c) => STATUTS_MOTS[c] || c).join(', ');
   return typeof v === 'string' ? (NOMS_VALEUR[v] || NOMS_VALEUR[v.split(':')[0]] || '') : '';
 }
 const memeValeur = (a, b) => { try { return JSON.stringify(a) === JSON.stringify(b); } catch (_) { return a === b; } };

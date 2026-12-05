@@ -139,7 +139,8 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
   actions = [], onAction = null, menuLigne = null, onOuvrir = null, ligneTel = null,
   unite = (n) => tr('tableau.articles', { n }), uniteSur = null, placeholder = '', plein = null, haut = null, pied = '',
   vide = '', videRecherche = '', pasSu = '', grille = true, Icon = null, attrs = null, enfants = null, outilsPlus = null, groupe = null, avantOutils = null, ligneChoisie = '', cases = true, coches = null, onCocher = null, iconeVide = 'search', actionPasSu = null, carteGrille = null, carteCorps = 0,
-  menusPlus = [], directesMax = 3, directesPossibles = false, videVisibles = false, menuTri = false, apresOutils = null, carteTel = null, menuStatut = true }) {
+  menusPlus = [], directesMax = 3, directesPossibles = false, videVisibles = false, menuTri = false, apresOutils = null, carteTel = null, menuStatut = true,
+  recherche: rechercheVue = undefined, onRecherche = null, triVue = undefined, onTriVue = null, statutsVue = undefined, onStatutsVue = null }) {
   // (2 déc., lot achats-kops) `apresOutils` : un nœud posé sous la barre d'outils, dans la tête collante (les onglets de statut d'Achats) ;
   // `carteTel(l, { coche, selection, ouvrir, vignette })` : au téléphone, l'écran dessine SA carte à la place de la rangée ;
   // `menuStatut={false}` : les statuts servent aux étiquettes, sans menu « Statut » (l'écran a ses onglets).
@@ -158,11 +159,23 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
   // `ligneChoisie` : la clé de la ligne dont le détail est ouvert à côté (teintée, `aria-current`).
   // `groupe(l)` (20 nov., « divise par comptes ») ⇒ { cle, titre } : sans tri choisi, un INTERTITRE à chaque nouveau groupe
   // (les lignes arrivent déjà rangées par groupe). Un tri par colonne mélange les groupes : plus d'intertitre.
+  // (4 déc., lot reprise-ecrans-natif) `recherche`/`onRecherche`, `triVue`/`onTriVue` ({ cle, sens } | null), `statutsVue`/`onStatutsVue`
+  // ([cle]) : la recherche, le tri, le filtre Statut TENUS PAR L'ÉCRAN (ses vues retenues pour le compte, `useVueSession` —
+  // « chaque écran se rouvre comme on l'a laissé, sur n'importe quel appareil », 11 nov.). Sans eux, le tableau les tient seul.
   const ordinateur = useOrdinateur();
   const memo0 = React.useMemo(() => lireMemo(id), [id]);
-  const [q, setQ] = React.useState('');
-  const [statutsSel, setStatutsSel] = React.useState(() => new Set(statutsDefaut || []));
-  const [tri, setTri] = React.useState(() => (memo0.tri && memo0.tri.cle && colonnes.some((c) => c.cle === memo0.tri.cle) ? memo0.tri : triDefaut));
+  const [qPropre, setQPropre] = React.useState('');
+  const q = onRecherche ? (typeof rechercheVue === 'string' ? rechercheVue : '') : qPropre;
+  const setQ = onRecherche || setQPropre;
+  const [statutsPropres, setStatutsPropres] = React.useState(() => new Set(statutsDefaut || []));
+  const cleStatutsVue = onStatutsVue && Array.isArray(statutsVue) ? statutsVue.join(',') : null;
+  const statutsPilotes = React.useMemo(() => (cleStatutsVue != null ? new Set(cleStatutsVue ? cleStatutsVue.split(',') : []) : null), [cleStatutsVue]);
+  const statutsSel = statutsPilotes || statutsPropres;
+  const setStatutsSel = statutsPilotes ? (next) => onStatutsVue([...(typeof next === 'function' ? next(statutsPilotes) : next)]) : setStatutsPropres;
+  const [triPropre, setTriPropre] = React.useState(() => (memo0.tri && memo0.tri.cle && colonnes.some((c) => c.cle === memo0.tri.cle) ? memo0.tri : triDefaut));
+  const triPilote = !!onTriVue;
+  const tri = triPilote ? (triVue && triVue.cle && colonnes.some((c) => c.cle === triVue.cle) ? triVue : null) : triPropre;
+  const setTri = triPilote ? (next) => onTriVue(typeof next === 'function' ? next(tri) : next) : setTriPropre;
   const [cachees, setCachees] = React.useState(() => {
     if (Array.isArray(memo0.cachees)) return new Set(memo0.cachees.map(String));
     return new Set(colonnes.filter((c) => c.defaut === false).map((c) => c.cle));
