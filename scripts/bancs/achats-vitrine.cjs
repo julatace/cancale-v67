@@ -159,6 +159,30 @@ function base(cas) {
       }
       const pager = await pg.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.getClientRects().length && /affichés sur/.test(b.textContent) && !b.closest('[data-av]')).length);
       J.dit(nom, 'V11 sous la vitrine, aucun « Voir plus — N affichés sur M » de l’ancienne liste', pager === 0, String(pager));
+      if (cas === 'un') {
+        // V12 (5 déc.) Calculette et Relier : au téléphone dans le « ⋯ » (un toucher ouvre CHACUN), à l'ordinateur sur la ligne du
+        // titre et PAS en double dans le « ⋯ ».
+        const ouvrirMenu = async () => { await pg.locator('[data-ach-plus]').first().click(); await pg.waitForSelector('[data-ach-plus-feuille]', { timeout: 8000 }); await pg.waitForTimeout(300); };
+        const visibles = () => pg.evaluate(() => ['calculette', 'relier'].filter((k) => { const r = document.querySelector(`[data-ach-plus-feuille] [data-ach-geste="${k}"]`); return r && r.getClientRects().length > 0; }));
+        if (/tel/.test(vue)) {
+          await ouvrirMenu();
+          J.dit(nom, 'V12 au téléphone, Calculette et Relier sont dans le « ⋯ »', JSON.stringify(await visibles()) === '["calculette","relier"]', JSON.stringify(await visibles()));
+          await pg.locator('[data-ach-plus-feuille] [data-ach-geste="calculette"]').first().click();
+          const calc = await pg.waitForSelector('[data-calculette-feuille], [data-calculette]', { timeout: 8000 }).then(() => true).catch(() => false);
+          J.dit(nom, 'V12b « Calculette » du « ⋯ » ouvre la calculette', calc);
+          await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600);
+          await pg.waitForFunction(() => !document.querySelector('[data-calculette-feuille]'), null, { timeout: 5000 }).catch(() => {});
+          await ouvrirMenu();
+          await pg.locator('[data-ach-plus-feuille] [data-ach-geste="relier"]').first().click();
+          const rel = await pg.waitForSelector('[data-relier-glisser]', { timeout: 10000 }).then(() => true).catch(() => false);
+          J.dit(nom, 'V12c « Relier achats et ventes » du « ⋯ » ouvre la feuille Relier', rel);
+          await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600);
+        } else {
+          await ouvrirMenu();
+          J.dit(nom, 'V12 à l’ordinateur, Calculette et Relier ne sont PAS en double dans le « ⋯ » (ils sont sur la ligne du titre)', (await visibles()).length === 0, JSON.stringify(await visibles()));
+          await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500);
+        }
+      }
       J.dit(nom, 'V7 aucune clé de traduction brute à l’écran', !m.cleBrute, m.cleBrute);
       J.dit(nom, 'V7 aucune erreur JS', !Jp.erreurs.filter((e) => /pageerror/.test(e)).length, Jp.erreurs.slice(0, 2).join(' | '));
       if (SHOTS) { await pg.evaluate(() => window.scrollTo(0, 0)); await pg.screenshot({ path: path.join(SHOTS, `achats-vitrine-${vue}-${cas}.png`) }); }
