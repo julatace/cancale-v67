@@ -52,6 +52,7 @@ export default {
   "messages.encoreLuLeboncoin": "Pas encore lu. Leboncoin donne le nombre, jamais le texte.",
   "messages.choisisConversation": "Choisis une conversation",
   "messages.apercuPasLu": "Dernier message pas encore lu",
+  "messages.ouvrirFiche": "Ouvrir la fiche du N°{n}",
   "messages.choisisCompte": "Choisis un compte",
   "messages.leboncoinDonne": "Leboncoin donne le",
   "messages.nombre": "nombre",

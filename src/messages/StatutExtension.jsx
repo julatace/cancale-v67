@@ -49,7 +49,7 @@ const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', {
 // (1er déc., debutant-2 — Julien : « simple mais belle ») UNE ligne d'état discrète (plus de carte en tête qui écrase la liste) :
 // le point, le titre court (et le compte de l'onglet quand c'est bon), le geste qui débloque, « Revérifier » en icône. La phrase
 // entière de la règle passe sous « Pourquoi ? » (toucher le titre) — rien n'est retiré, tout est rangé.
-export function StatutExtensionMessages() {
+export function StatutExtensionMessages({ pastille = false } = {}) {
   const s = useStatutExtension({ verifier: true });
   const [ouvert, setOuvert] = React.useState(false);
   const vars = { compte: '—', version: '', attendue: '', email: '', garder: '', ou: '', autre: '', s: 0, ...(s.vars || {}) };
@@ -59,7 +59,7 @@ export function StatutExtensionMessages() {
   const geste = gesteStatut(s.code);
   const idPhrase = 'n-msg-statut-pourquoi';
   return (
-    <div className="n-msg-statut" role="status" aria-live="polite" data-msg-statut={s.etat} data-msg-statut-code={s.code} data-msg-statut-compte={s.compte || undefined} data-msg-statut-at={s.at ? String(s.at) : ''} data-msg-statut-ouvert={ouvert ? '1' : '0'}>
+    <div className={'n-msg-statut' + (pastille ? ' n-msg-statut-pastille' : '')} data-msg-statut-pastille={pastille ? '' : undefined} role="status" aria-live="polite" data-msg-statut={s.etat} data-msg-statut-code={s.code} data-msg-statut-compte={s.compte || undefined} data-msg-statut-at={s.at ? String(s.at) : ''} data-msg-statut-ouvert={ouvert ? '1' : '0'}>
       <div className="n-msg-statut-l">
         <span className="n-msg-statut-point" aria-hidden="true"/>
         <button type="button" className="n-msg-statut-t" aria-expanded={ouvert ? 'true' : 'false'} aria-controls={idPhrase} onClick={() => setOuvert((x) => !x)} data-msg-statut-pourquoi="">

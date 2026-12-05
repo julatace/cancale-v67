@@ -15,7 +15,7 @@
 // demande (« Peut-être la même paire ? »), SON clic relie, « Délier » défait.
 import React from 'react';
 import { motsVendeur } from '../profilVendeur.js';
-import { AUTH, C, Icon, PhotoVinted, LigneConv, CadreFil, TeteFil, BulleConv, PiedSansEnvoi, Bouton, SUPABASE_URL, lireBaseRelue, load, save, onCloudReady, cleNum, urlPhotoVc, appelEbay, corpsCompteEbay, lireComptesEbay, lireEbayTous, numEbayLu, askConfirm, verifierMessageAvantEnvoi, useCompteVcOuvert } from '../App.jsx';
+import { BarreHautSlot, AUTH, C, Icon, PhotoVinted, LigneConv, CadreFil, TeteFil, BulleConv, PiedSansEnvoi, Bouton, SUPABASE_URL, lireBaseRelue, load, save, onCloudReady, cleNum, urlPhotoVc, appelEbay, corpsCompteEbay, lireComptesEbay, lireEbayTous, numEbayLu, askConfirm, verifierMessageAvantEnvoi, useCompteVcOuvert } from '../App.jsx';
 import { risquesMessage, phraseRisqueMessage } from '../messageSur.js';
 import { tr } from '../i18n/index.js';
 import { attrCible } from '../cibleNotif.js';   // (22 nov., ext. 5.435) la loupe mène à CE fil (Vinted, Leboncoin, Vestiaire)
@@ -44,6 +44,8 @@ import { FiltrePlateformes, useFiltrePlateforme, useFiltreCompte } from '../nati
 import { FiltreSeul } from '../natif/TableauTravail.jsx';
 import { optionsPlateformes, choixEffectif as choixSiteEffectif } from '../filtrePlateforme.js';
 import { StatutExtensionMessages, useStatutExtension } from '../messages/StatutExtension.jsx';
+import { createPortal } from 'react-dom';
+import { useEcranGardeMontre } from '../ecransGardes.jsx';
 import '../messages/messages-parfaits.css';   // (14 nov., refonte) les briques communes des écrans de liste
 
 const initialeCompte = (t) => String(t || '').trim().replace(/^[^\p{L}\p{N}]+/u, '').charAt(0).toUpperCase() || '·';
@@ -448,6 +450,8 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
     const tard = [500, 1500, 4000].map((ms) => setTimeout(caler, ms));
     return () => { cancelAnimationFrame(raf); tard.forEach(clearTimeout); window.removeEventListener('resize', caler); if (ro) ro.disconnect(); if (mo) mo.disconnect(); };
   }, []);
+  const slotBarre = React.useContext(BarreHautSlot);
+  const montreEcran = useEcranGardeMontre();
   const muted = { fontSize: 13, color: C.muted, lineHeight: 1.5 };
   return (
     <div data-fils-tous={chargement ? 'charge' : String(fils.length)} data-fils-sources={sources.map(([p, s]) => p + ':' + s).join(',')}>
@@ -464,7 +468,9 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
               recherche, « À faire ») est UN bloc : à l'ordinateur il reste en haut du volet, seule la liste défile dessous —
               avant, tout le volet défilait et la rangée des sites était coupée à moitié par son bord (banc messages-etat-frais). */}
           <div className="vrm-ms-tete-liste" data-msg-tete-liste="">
-            <StatutExtensionMessages/>
+            {/* (5 déc., Messages en deux volets) À l'ordinateur, l'état de l'extension est UNE pastille dans la barre du haut de
+                l'écran (à côté de la cloche) — plus une ligne en tête de la liste. Au téléphone, il reste ici. */}
+            {slotBarre ? (montreEcran ? createPortal(<StatutExtensionMessages pastille/>, slotBarre) : null) : <StatutExtensionMessages/>}
             {fils.length ? <div className="n-msg-filtres" data-msg-filtres="" data-msg-site={siteF} data-msg-compte={compteF || 'tous'}>
               <FiltrePlateformes ecran="messages" options={optionsSites} valeur={siteF === 'tous' ? 'toutes' : siteF} onChange={choisirSite} className="n-fp-nu"/>
               {filtreCompte || sitesFils.includes('ebay') ? <div className="n-msg-filtres-l">

@@ -52,6 +52,7 @@ export default {
   "messages.encoreLuLeboncoin": "Noch nicht gelesen. Leboncoin nennt die Zahl, nie den Text.",
   "messages.choisisConversation": "Wähle eine Unterhaltung",
   "messages.apercuPasLu": "Letzte Nachricht noch nicht gelesen",
+  "messages.ouvrirFiche": "Karte von Nr. {n} öffnen",
   "messages.choisisCompte": "Wähle ein Konto",
   "messages.leboncoinDonne": "Leboncoin nennt die",
   "messages.nombre": "Anzahl",
