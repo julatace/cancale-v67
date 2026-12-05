@@ -408,6 +408,7 @@
 @layer vrm-natif {
   .n-rp-longue-pourquoi { display: inline-flex; margin-left: 8px; vertical-align: middle; }
   @media (max-width: 600px) { .n-rp-longue-pourquoi { display: none; } }
+}
 
 /* (3 déc., Julien : « une barre de progression, c'est plus beau que du gros texte », « plus petit et plus carré ») LES TUILES :
    une petite tuile presque carrée par point, noire (style « pilules »), deux par rangée au téléphone, quatre à cinq à
