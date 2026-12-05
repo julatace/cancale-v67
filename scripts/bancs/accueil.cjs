@@ -90,8 +90,10 @@ async function page(nav, { largeur = 1512, hauteur = 900, mobile = false, sessio
     // (11 nov., lot traduction) La page suit la langue du navigateur : ce banc juge la page FRANÇAISE
     // (les autres langues : scripts/bancs/traduction.cjs).
     locale: 'fr-FR' });
-  const lectures = [];
-  await ctx.route(/supabase\.co|\/api\//, (rt) => { lectures.push(rt.request().url()); rt.fulfill({ status: 200, contentType: 'application/json', body: '[]' }); });
+  const lectures = [], visites = [];
+  // (5 déc., Administration lot 2) Le trafic : UN POST anonyme vers `/api/compte?mode=visite` est permis, rangé à part
+  // et jugé sur son corps (trois clés aux valeurs des listes fermées). Tout le reste — un GET compris — est une lecture.
+  await ctx.route(/supabase\.co|\/api\//, (rt) => { const q = rt.request(); if (q.method() === 'POST' && /\/api\/compte\?mode=visite$/.test(q.url())) visites.push(q.postData() || ''); else lectures.push(q.url()); rt.fulfill({ status: 200, contentType: 'application/json', body: '[]' }); });
   await ctx.route(/^https?:\/\/(?!localhost)/, (rt) => rt.abort());
   if (session) await ctx.addInitScript((s) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); } catch (_) {} }, SESSION);
   await ctx.addInitScript(() => {
@@ -109,7 +111,7 @@ async function page(nav, { largeur = 1512, hauteur = 900, mobile = false, sessio
   await pg.goto(`http://localhost:${PORT}${url}`, { waitUntil: 'domcontentloaded' });
   await pg.waitForFunction(() => { const r = document.getElementById('root'); return r && r.children.length && r.innerText.trim().length > 3; }, null, { timeout: 15000 }).catch(() => {});
   await pg.waitForTimeout(300);
-  return { ctx, pg, scripts, images, erreurs, lectures };
+  return { ctx, pg, scripts, images, erreurs, lectures, visites };
 }
 const visibleDansEcran = (pg, sel) => pg.evaluate((s) => {
   const e = document.querySelector(s); if (!e) return null;
@@ -144,7 +146,7 @@ function decodePng(buf) {
 
 // Les contrôles de rendu, à chaque taille et dans chaque thème.
 async function controlesRendu(nav, nom, opt, S) {
-  const { ctx, pg, scripts, images, erreurs, lectures } = await page(nav, opt);
+  const { ctx, pg, scripts, images, erreurs, lectures, visites } = await page(nav, opt);
   const H = opt.hauteur;
   try {
     dit(await pg.evaluate(() => !!document.querySelector('[data-accueil]')), `${nom} : la page d'accueil s'affiche`);
@@ -272,6 +274,12 @@ async function controlesRendu(nav, nom, opt, S) {
     // (`/api/compte?mode=avis&vue=publics`, sans session, demandés à l'approche des offres). Rien d'autre.
     const autres = lectures.filter((u) => !/\/api\/compte\?mode=avis&vue=publics$/.test(u));
     dit(autres.length === 0, `${nom} : la page publique ne lit rien en base (seule lecture permise : les avis publics)`, autres.slice(0, 3).join(' · '));
+    {
+      const LISTES = { e: ['vue', 'essayer', 'connexion'], p: ['accueil', 'tarifs'], d: ['direct', 'google', 'bing', 'duckduckgo', 'ecosia', 'qwant', 'yahoo', 'facebook', 'instagram', 'tiktok', 'youtube', 'x', 'reddit', 'pinterest', 'linkedin', 'discord', 'whatsapp', 'vinted', 'leboncoin', 'autre'] };
+      const propre = (t) => { try { const o = JSON.parse(t); const k = Object.keys(o); return k.length === 3 && k.every((c) => LISTES[c] && LISTES[c].includes(o[c])); } catch (_) { return false; } };
+      dit(visites.every(propre), `${nom} : le trafic n'envoie que trois mots des listes fermées (aucune adresse, aucun identifiant)`, visites.filter((t) => !propre(t)).slice(0, 2).join(' · '));
+      dit(visites.filter((t) => /"e":"vue"/.test(t)).length === 1, `${nom} : une vue comptée, une seule, par chargement`, visites.length);
+    }
     dit(lectures.length - autres.length <= 1, `${nom} : les avis publics sont demandés une fois au plus`, `${lectures.length - autres.length} demande(s)`);
     dit(erreurs.length === 0, `${nom} : aucune erreur de page`, erreurs.join(' | '));
     // Un seul bouton principal à la fois ; « Se connecter » reste joignable.

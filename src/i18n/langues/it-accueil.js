@@ -112,6 +112,7 @@ export default {
   "accueil.offres.paiement": "Nessun pagamento senza che tu abbia visto il prezzo e accettato le ",
   "accueil.offres.titre": "Due piani. Tutto VRM.",
   "accueil.pied.affiliation": "Vinted, Leboncoin, eBay e Vestiaire Collective sono marchi dei rispettivi proprietari; VRM non è affiliato.",
+  "accueil.pied.audience": "Visite contate senza cookie né identificatori.",
   "accueil.pied.contact": "Contatti",
   "accueil.pied.informations": "Informazioni",
   "accueil.pied.statut": "Stato del servizio",
