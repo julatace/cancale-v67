@@ -257,29 +257,49 @@ modèle cible change :
 - Le banc mesure le débit réel en parallèle (pgbench, 16 clients, §2) avant/après ; la taille définitive se choisit
   sur une **copie de préproduction** (jamais vrm.center) au lot 0, avec les vrais temps de Supabase.
 
-### 3.11 Les adresses e-mail : UNE lecture indexée par e-mail reçu (demande R6, serveur)
+### 3.11 Les adresses e-mail : UNE lecture indexée par e-mail reçu (lot 0-E, contrat R6 validé avec corrections)
 
 Aujourd'hui `email-inbound` relit, pour un e-mail qui n'arrive pas sur l'adresse unique, **toutes** les preuves
 d'adresse (`vrm_email_preuve_*` sous le propriétaire neutre, pages de 500) puis **tout** le registre
 (`vrm_email_owners`, une ligne par vendeur) : un coût qui grandit avec le nombre de vendeurs, payé à chaque e-mail
 (`capacite-3000.md` §3, n° 2 : le seul poste qui grandit au carré).
 
-Cible : une table **tenue par la base**, jamais écrite par un navigateur :
-`email_adresses (adresse text, owner uuid, prouvee boolean, source text, preuve_id text, maj timestamptz,
-primary key (adresse, owner))`.
-- Remplie par un déclencheur APRÈS écriture sur `app_data` pour deux familles seulement : les preuves
-  (`vrm_email_preuve_*`, ligne du propriétaire NEUTRE écrite par le serveur avec la clé de service : `owner` =
-  `data->>owner`, `prouvee` = `data->>etat = 'prouvee'`) et le registre (`vrm_email_owners` : `owner` = la COLONNE
-  `owner` de la ligne, jamais un champ de `data`). L'adresse est normalisée par la MÊME règle que le serveur
-  (fonction SQL recopiée de `api/_lib/preuve-adresse.js` par script, avec un audit d'égalité, comme les autres
-  copies refabriquées).
-- **Clé (adresse, owner), pas (adresse)** : deux vendeurs qui réclament la même adresse donnent DEUX lignes ; la route
-  lit `adresse=in.(…)` et applique la règle d'aujourd'hui (plusieurs propriétaires prouvés ⇒ **quarantaine au
-  propriétaire neutre**, jamais au hasard). La base ne tranche rien : elle range.
-- **RLS fermée** : ni `anon` ni `authenticated` ne lisent ni n'écrivent (seule la clé de service, côté `api/`).
-- Lecture : `email_adresses?adresse=in.(a,b)&select=owner,prouvee,source` — une lecture par clé primaire, ≈ 1 ms,
-  quel que soit le nombre de vendeurs. R6 code la route ; une lecture ratée ⇒ 503 (le service de réception rejoue),
-  comme aujourd'hui. Remplace l'index de la 048 (qui reste utile tant que la table n'est pas remplie).
+**Contrat (proposé par R6, validé ici)** : `public.email_adresses (adresse text, owner uuid, prouvee boolean default
+false, maj timestamptz default now(), primary key (adresse, owner))`, **RLS activée sans aucune politique** (clé de
+service seule, côté `api/`). Remplie par déclencheurs APRÈS écriture sur `app_data` :
+- registre `vrm_email_owners` : `owner` = la **colonne** `owner` de la ligne (jamais le JSON) ; une ligne par adresse
+  de `data->'adresses'` (ou `data`), normalisée comme `normAdresse` (`api/_lib/proprietaire-email.js` : `lower(btrim)`,
+  « Nom <x> » ⇒ x, `mailto:` retiré) ; à chaque écriture le déclencheur recalcule l'ensemble du vendeur dans la même
+  transaction (adresse retirée ⇒ ligne supprimée) ;
+- preuves (`PREFIXE_PREUVE` de `api/_lib/preuve-adresse.js`) : `prouvee = (etat = 'prouvee')` pour (adresse
+  normalisée, `data->>owner`) ; une preuve retirée ou repassée « en attente » remet `prouvee = false`.
+- Clé (adresse, owner) : deux vendeurs sur la même adresse = deux lignes ; la route garde la règle d'aujourd'hui
+  (plusieurs propriétaires prouvés ⇒ **quarantaine au propriétaire neutre**). La base range, elle ne tranche rien.
+
+**Corrections apportées au contrat** (à respecter dans le SQL) :
+1. **Une preuve ne compte que sous le propriétaire NEUTRE** : le déclencheur des preuves exige
+   `new.owner = '00000000-0000-0000-0000-000000000000'`. Sans cette condition, un vendeur pourrait écrire chez lui
+   (la RLS le permet) une ligne `vrm_email_preuve_…` avec `etat = 'prouvee'` et s'attribuer l'adresse d'un autre.
+2. **Le `_` de `LIKE` est un joker** (chantier R9) : la clause `WHEN` du déclencheur s'écrit
+   `new.id = 'vrm_email_owners' or new.id like 'vrm\_email\_preuve\_%'` (échappé), plus la même chose sur `old` pour
+   les suppressions et les renommages d'`id`. Le déclencheur ne s'exécute pour AUCUNE autre ligne (coût nul ailleurs).
+3. **L'exception « installation »** (le propriétaire de l'installation garde ses adresses déclarées sans preuve,
+   variable `VRM_OWNER_UID`) reste **dans la route** : la base ne connaît pas cette variable ; elle donne `prouvee` vrai
+   ou faux, la route applique la même règle `retenue` qu'aujourd'hui.
+4. **Le marqueur `email_adresses_pret`** (propriétaire neutre) est écrit APRÈS le remplissage initial et porte une
+   `version` ; le **retour arrière commence par l'effacer** (puis désactive les déclencheurs) : une table qui n'est
+   plus tenue à jour n'est jamais lue. Le remplissage tourne avec les déclencheurs déjà actifs et s'écrit
+   `on conflict do update` : une écriture concurrente n'est jamais perdue.
+5. **Normalisation identique** SQL/JS : la fonction SQL est accompagnée d'un banc d'équivalence (corpus d'adresses
+   piégeuses : majuscules, espaces, « Nom <x> », `mailto:`, `+étiquette`, caractères accentués, point final) qui
+   exécute `normAdresse` (JS) et la fonction SQL (Postgres jetable) et exige les mêmes sorties ; une mutation de l'une
+   rend le banc rouge.
+6. Sauvegarde (point de restauration 033) avant le remplissage ; contrôle d'égalité après : pour chaque adresse, les
+   propriétaires retenus par l'ancienne lecture (registre + preuves) = ceux de la table.
+
+Lecture côté route (R6) : marqueur présent et à la bonne version ⇒ `email_adresses?adresse=in.(…)&select=owner,prouvee`
+(une lecture par clé primaire, ≈ 1 ms quel que soit le nombre de vendeurs) ; sinon l'ancienne lecture ; lecture ratée
+⇒ 503 (le service de réception rejoue). L'index de la 048 reste utile tant que le marqueur n'est pas posé.
 
 ### 3.12 Les balayages de colis et le travail du matin (demande R6)
 
@@ -317,7 +337,8 @@ par un drapeau `localStorage`** : le serveur fait la recopie UNE fois, avec un p
 
 | lot | quoi | qui | retour arrière | contrôle d'égalité |
 |---|---|---|---|---|
-| **0** | Appliquer la **048** (index preuve d'adresse, purge du journal) ; activer `pg_stat_statements` en lecture ; relevé de référence (temps, octets, taille par famille) ; colonne `famille` + index `(famille, owner)` et index `meta` chauds (§3.12) ; table `email_adresses` remplie par déclencheur (§3.11) ; copie de préproduction pour choisir la taille de serveur (§3.10) | Julien (éditeur SQL) + code (R6 : routes `email-inbound`, `ship-reminders`) | `drop index`, `drop column famille`, désactiver le déclencheur | `email_adresses` = registre + preuves recalculés (mêmes propriétaires par adresse) |
+| **0** | Appliquer la **048** (index preuve d'adresse, purge du journal) ; activer `pg_stat_statements` en lecture ; relevé de référence (temps, octets, taille par famille) ; colonne `famille` + index `(famille, owner)` et index `meta` chauds (§3.12) ; copie de préproduction pour choisir la taille de serveur (§3.10) | Julien (éditeur SQL) + code (R6 : routes `email-inbound`, `ship-reminders`) | `drop index`, `drop column famille`, désactiver le déclencheur | `email_adresses` = registre + preuves recalculés (mêmes propriétaires par adresse) |
+| **0-E** | **`email_adresses`** (§3.11) : table + déclencheurs + banc d'équivalence de la normalisation, remplissage avec sauvegarde, marqueur posé après ; R6 bascule la route derrière le marqueur | code (base : R8 ; route : R6) ; Julien colle le SQL | effacer le marqueur, puis désactiver les déclencheurs (la route relit l'ancien registre) | mêmes propriétaires par adresse, ancien registre vs table |
 | **1** | **Tables + recopie** : 038 renumérotée (053), élargie à Leboncoin, Vestiaire, eBay, `achats`, `conversations` ; colonne `ecrit_seq`, versions par clé de `main`, table `signaux_travail` (§3.8) ; déclencheurs APRÈS écriture sur `app_data` (une erreur de recopie n'empêche JAMAIS l'écriture) ; **remplissage serveur une fois**, par lots, avec point de restauration avant ; `vrm_tables_couverture()` | code ; Julien colle le SQL (essai annulé d'abord, comme le 11 nov. §6) | désactiver les 4 déclencheurs ; `drop` des tables (rien d'autre n'est touché) | couverture par famille ; identités et sommes au centime égales (la requête du banc, `egalite()`) ; 7 jours sans écart |
 | **2** | **PDF vers le stockage de fichiers** : double écriture (email-inbound et l'extension écrivent le PDF ET le fichier), recopie serveur des anciens, l'impression lit le fichier puis le PDF en base si absent | code (+ version d'extension) | lire seulement `pdfB64` (toujours là) | taille et empreinte SHA-256 identiques fichier / base, pour 100 % des bordereaux |
 | **3** | **Lectures en ombre** : drapeau serveur `vrm_lecture_tables` (ligne écrite par le serveur seul, par vendeur : `off` · `ombre` · `on`) ; en `ombre`, le serveur d'abord (`widget`, `ship-reminders`, bilan) puis chaque écran lit les DEUX et compare, affiche toujours l'ancien, note les écarts (`vrm_ombre_{date}`) | code | `off` | 7 jours d'ombre sans écart chez Julien par famille |
