@@ -45,4 +45,9 @@ export default {
   "demo.conf.titre": "Demo: delete the listing?",
   "demo.conf.desc": "Example only: nothing is deleted, whatever you answer.",
   "demo.conf.ok": "Delete (demo)",
+  "version.lib": "App version",
+  "version.desc": "{date} · {code}",
+  "version.inconnue": "Version not verified",
+  "version.phrase": "Compare this code with your other device: if different, reload.",
+  "version.recharger": "Reload the latest version"
 };

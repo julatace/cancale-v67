@@ -1,5 +1,7 @@
 import { PlateformesSetting } from '../App.jsx';
-import { lazySur } from '../chargementSur.js';
+import { lazySur, versionChargee } from '../chargementSur.js';
+// (5 déc.) La version de CET appareil : date de compilation · code court du fichier principal (`/assets/index-<code>.js`).
+const texteVersionApp = () => { const m = /index-([\w-]+)\.js/.exec(versionChargee() || ''); const code = m ? m[1].slice(0, 8) : ''; return BUILD_ID === 'inconnue' ? tr('version.inconnue') : code ? tr('version.desc', { date: BUILD_ID, code }) : BUILD_ID; };
 const EspaceDemoParesseux = lazySur(() => import('../natif/EspaceDemo.jsx'));   // (5 déc., audit-site-3) l'espace démo du propriétaire
 const OffresAutoUnEcran = lazySur(() => import('../offres/OffresAutoUnEcran.jsx'));   // (4 déc., chantier F1) « Offres acceptées seules »
 import { VacancesAgir } from '../agir/Agir.jsx';   // (24 nov., lot agir-tout)
@@ -2488,6 +2490,11 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (8 nov.) Le centre d'aide (vrm.center/aide, public/aide/) : des articles courts, une recherche.
       { id:'centre-aide', type:'action', ic:'search', lib:tr('reglages.centre-aide.lib'), desc:tr('reglages.centre-aide.desc'), onClick:()=>{ try { window.open('/aide', '_blank', 'noopener'); } catch (_) {} }, data:{ 'data-reglage-centre-aide':'' } },
       // (8 nov., confiance) La page publique de l'état de VRM (vrm.center/statut), dans un nouvel onglet.
+      // (5 déc., audit-site-3 — l'iPhone de Julien tournait sur la version de la veille) LA VERSION DE CET APPAREIL : la date de
+      // compilation et le code court du fichier principal (`/assets/index-<code>.js`), à comparer d'un appareil à l'autre ; un geste
+      // qui recharge la dernière version en ligne.
+      { id:'version', type:'panneau', nu:true, ic:'volet', lib:tr('version.lib'), desc:texteVersionApp(), data:{ 'data-reglage-version':'' },
+        el:<div style={{padding:'8px 16px 12px'}} data-version-app={(/index-([\w-]+)\.js/.exec(versionChargee() || '') || [])[1] || ''}><p style={{margin:'0 0 6px',fontSize:20,lineHeight:'26px',fontWeight:700,fontVariantNumeric:'tabular-nums'}} data-version-texte="">{texteVersionApp()}</p><p style={{margin:'0 0 10px',fontSize:13,lineHeight:'18px',color:C.muted}}>{tr('version.phrase')}</p><Bouton variante="secondaire" onClick={()=>{ if(window.__vrmForceUpdate) window.__vrmForceUpdate(); else window.location.reload(); }} data-version-recharger="">{tr('version.recharger')}</Bouton></div> },
       { id:'statut', type:'nav', ic:'cloud', lib:tr('reglages.statut.lib'), desc:tr('reglages.statut.desc'), onClick:()=>{ try { window.open('/statut', '_blank', 'noopener'); } catch (_) {} }, data:{ 'data-reglage-statut':'' } },
       // (13 nov., lot 55) La question au support : le texte et cinq faits techniques, rien d'autre (src/demandeAide.js).
       { id:'support', type:'action', ic:'chat', lib:tr('reglages.support.lib'), desc:tr('reglages.support.desc'), onClick:()=>setSupport(true), data:{ 'data-reglage-support':'' } },
