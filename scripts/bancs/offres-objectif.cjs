@@ -299,7 +299,9 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
             ligne: l ? { r: l.getAttribute('data-recues'), a: l.getAttribute('data-acceptees'), f: l.getAttribute('data-refusees'), c: l.getAttribute('data-contre'), cout: l.getAttribute('data-cout'), p: l.getAttribute('data-partiel-offres'), t: l.innerText.replace(/\n/g, ' · ') } : null,
             moteur: (c.querySelector('[data-of-moteur]') || {}).innerText || '' };
         });
-        dit(of.couv === '3/3' && of.cout === '2500' && of.remise === '1250' && of.paroffre === '2/3', 'novembre : 3 ventes lues sur 3, 2 par offre, 25 € de remises, 12,50 € en moyenne', JSON.stringify(of));
+        // (5 déc.) Statistiques suit la fenêtre de l'Aperçu (30 j par défaut, plus de « Mois ▾ ») : du 4 oct. au 2 nov., 5 ventes
+        // (8003 le 30 oct. et 8005 le 24 oct. en plus) dont 3 aux offres lues ⇒ « 3/5 » dit ; les chiffres des 3 lues ne changent pas.
+        dit(of.couv === '3/5' && of.cout === '2500' && of.remise === '1250' && of.paroffre === '2/3', '30 derniers jours : 3 ventes lues sur 5 (le manque dit), 2 par offre, 25 € de remises, 12,50 € en moyenne', JSON.stringify(of));
         dit(of.ligne && of.ligne.r === '3' && of.ligne.a === '1' && of.ligne.f === '0' && of.ligne.c === '1' && of.ligne.cout === '2500' && !of.ligne.p, 'le compte : 3 reçues · 1 acceptée · 0 refusée · 1 contre-offre · 25 €', JSON.stringify(of.ligne));
         dit(/moteur : —/.test(of.moteur), '« Acceptées par le moteur : — » (aucun journal en base)');
         await shot('[data-stats-carte="sv-offres"]', 'stats-offres');

@@ -202,3 +202,8 @@
   /* (5 déc., Argent lisible) L'écart au même moment du mois d'avant, sous le grand chiffre de « Vendu ». */
   .n-arg-compare-mois { margin: 0; padding: 0 16px 8px; font: var(--n-t-second-fort); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
 }
+
+/* (5 déc.) L'objectif du mois, réglé dans Mois · Vendu (le bloc `ObjectifDuMois`, déplacé de Statistiques) : la marge
+   intérieure d'une rangée, pour que « Objectif du mois » et « Fixer » ne touchent pas le bord de la carte. */
+.n-arg-objectif-reglage { padding: 10px 16px; }
+.n-arg-objectif-reglage .vrm-objectif-argent { margin: 0; }

@@ -55,4 +55,14 @@ UN héros qui suit la période (« Vendu · ces 30 derniers jours », `valeurSel
 barres des six mois hautes (96 px téléphone, 140 px ordinateur), montant écrit au-dessus, mois en cours à l'accent ; « D'où vient
 l'argent » dès deux sites (un seul site redisait le héros) ; titres espacés et « 30 j » collé aux rubriques à l'ordinateur ; le
 panorama du mois (Vendu / Bénéfice / Temps pour vendre…) n'est plus sous l'Aperçu (`sansPanorama`, l'écran d'avant le garde).
-Reste sous « Mois ▾ » : objectif du mois, ventes, panier, marge, « Plus de chiffres » (non demandé). Banc argent-lisible : 92 verts.
+
+## Plus de « Mois ▾ » dans Statistiques (5 déc., 3e passe, coordination)
+- Ventes, panier moyen, marge connue : une rangée de 3 tuiles dans l'Aperçu, sous le héros, sur la MÊME fenêtre (`statsFenetre`,
+  les nombres de « Finances » ; `data-sa-tuile`, `data-sa-fenetre`).
+- L'objectif du mois se règle dans Argent · Mois · Vendu : le bloc complet `ObjectifDuMois` (rythme, 3 derniers mois, bilan) est
+  DÉPLACÉ tel quel dans src/ecrans/ObjectifDuMois.jsx ; Statistiques n'en montre plus.
+- Plus de sélecteur de période du mois ; « Plus de chiffres » reste replié en bas, sans « En bref ».
+- Les cartes restées sous les rubriques (Annulations, Offres, frais par site…) suivent la fenêtre : `bornesPeriode('j7'|'j30'|'j90')`
+  (src/statsVentes.js) = les bornes de `fenetre` (pilotage.js), la période d'avant = les n jours juste avant. Aucune somme ne change.
+- Bancs : argent-lisible O/P (aucun sélecteur de mois, tuiles = Finances, à 7 j tout suit ; rouges sur main), offres-objectif (le
+  réglage dans Mois, Statistiques sans objectif ; rouge sur main), ventes-e2 (Annulations sur la fenêtre de 30 j).
