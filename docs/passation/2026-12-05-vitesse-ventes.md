@@ -38,6 +38,24 @@ Le magasin local (`src/magasin/`) servait la première page de `lireTout` par l'
 maintenant aussi `limit=N` avec `offset` absent ou 0 (bornée à N lignes) ; une autre page part telle quelle
 (F8 a relu ; `audit-magasin` K2 et G, rouges sur l'ancien code).
 
+## Un vrai bug attrapé par la comparaison « mêmes chiffres » (corrigé avant la PR)
+
+`creerFiltreSupprimes` (src/comptesSupprimes.js, retire les lignes des comptes supprimés) ne filtre pas une PAGE — reconnue
+jusqu'ici par l'en-tête `Range` — car une page raccourcie fait croire à `lireTout` que la liste est finie. Avec la page
+dans l'adresse, il raccourcissait les pages de 1 000 lignes ⇒ listes incomplètes prises pour complètes ⇒ au banc, les
+annonces numérotées autrement. Trouvé par bissection, corrigé (`offset=` dans l'adresse = une page, passe intacte ;
+un `limit=` seul reste filtré), `audit-comptes-supprimes` rouge sur l'ancien filtre.
+
+## La preuve « identique à main » (même base, `ouverture.cjs` 11, `SANS_FREIN_11=1`, `TEXTE_11`, `LOG_LIGNES`, `CLES_11`)
+
+- texte de Ventes prêt (8 s après) : identique, 96 lignes ;
+- lignes servies par liste : identiques, 101 lectures distinctes (hors les lectures de bordereaux regroupées) ;
+- numérotation : `vinted_annonce_numeros` (empreinte de chaque annonce → N°), `vinted_used_numeros`, `vrm_numeros_a_ecrire`
+  identiques (pool 213, 48 fiches), deux passages chacun ;
+- sous CPU ×4 + 4G lente, la branche garde ce même état ; **`main`, lui, finit ailleurs** (pool 56, N° max 173, autre
+  empreinte), deux fois sur deux. ⚠️ Défaut PRÉEXISTANT de `main`, pas touché ici : le résultat de la numérotation au
+  premier passage dépend de l'ordre d'arrivée des lectures (lectures lentes ⇒ autre état). À instruire à part (§5).
+
 ## Ce qui tient vraiment Ventes (profil et trace, chaud, CPU ×4)
 
 - Le fil principal est occupé presque sans arrêt de 0 à ~7,5 s.
