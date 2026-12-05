@@ -961,9 +961,9 @@ const ParcoursArrivee = aLaDemandeFeuille(() => import('./ParcoursArrivee.jsx').
 const CarteParcours = aLaDemandeDiscret(() => import('./ParcoursArrivee.jsx').then((m) => ({ default: m.CarteParcours })));
 // (14 nov.) L'accueil des nouveaux : bilan, premier colis, « Nouveau », langue, notifications (src/accueilNouveaux/).
 import { CLE_ECRANS_VUS, poserStockageEcransVus, ecranNouveau, badgeAvecNouveau, abonnerEcransVus } from "./ecransVus.js";
-import { CLE_BILAN_MINUTE } from "./bilanMinute.js";
+import { CLE_BILAN_MINUTE } from "./clesDemarrage.js";
 import { CLE_PREMIER_COLIS, EVT_BORDEREAU_IMPRIME, bordereauxDejaImprimes } from "./premierColis.js";
-import { CLE_NOTIFS_DEMANDE } from "./notifsBonMoment.js";
+import { CLE_NOTIFS_DEMANDE } from "./clesDemarrage.js";
 import { lireImportDepart } from "./importDepart.js";
 import { CLE_PARCOURS, etatParcours, preuveCompte as preuveCompteParcours, preuveExtension as preuveExtensionParcours, preuveVinted, lireParcours as lirePositionParcours, ecritureParcours, etapeAMontrer, suivanteApres, carteParcours, routeParcours, preuveSite as preuveSiteParcours, preuveEbay as preuveEbayParcours, lignesDuSite as lignesDuSiteParcours, REQUETE_SITES_PARCOURS, LIENS_SITE as LIENS_SITE_PARCOURS } from "./parcoursArrivee.js";
 import { etatGuide, preuveCompte, preuveExtension, preuveListe, preuveNombre, compterNumeros, compterVentes, CLE_PLUS_TARD, CHOIX_NUMEROTATION, choixNumerotation, numerotationAChoisir, reglageDuChoix, reporteeActive, verifierInstallation } from "./guideDemarrage.js";
@@ -1664,7 +1664,7 @@ import { achatParIdentite, propositionPrixAchat, propositionsUniques, listeConfi
 // ⟦→ ecrans/Comptabilite.jsx #89⟧
 // ⟦→ ecrans/Compta.jsx #8⟧
 import { produitsANumeroter, attribuerNumerosVc, carteNumerosVc } from "./numerosVestiaire.js";
-import { CLE_STOCK_IMPORTE, CLE_VENTES_IMPORTEES, CLE_IMPORTS, annulerImport, refVente } from "./importStock.js";
+import { CLE_STOCK_IMPORTE, CLE_VENTES_IMPORTEES } from "./importStockCles.js";   // (4 déc., audit-vitesse) les clés seules : src/importStock.js reste hors du démarrage
 import { importeesPourRecherche, importeeDuNumero } from "./stockImporteVue.js";
 // ⟦→ ecrans/ReglagesPanneaux.jsx #2⟧
 import { sitesDuNumero, appliquerPrix, noterJournalPrix, envoisPrix, prixParSite } from "./prixPartout.js";
@@ -1914,7 +1914,7 @@ import { useComptesBloques, uidsEnPauseConnus, uidsBloquesConnus } from "./compt
 import { CLE_AIDES as CLE_AIDES_PN, noterVisiteVue as noterVisiteVuePN } from "./accueilReste/aides.js";
 import { ACCES_OFFERT as ACCES_OFFERT_PN, PRIX_MOIS as PRIX_MOIS_PN, PRIX_PRO_MOIS as PRIX_PRO_MOIS_PN, PRO_OUVERT as PRO_OUVERT_PN } from "./accueil-reglages.js";
 import { poserForfaitEmballage, coutsVente as coutsVenteFiche } from './beneficePaire.js';
-import { CLE_MARGE as CLE_MARGE_MINI } from './idees29/prixMiniCalcul.js';   // (29 nov., idees-29) SA marge de la calculette du prix mini   // (22 nov., intégration finale)
+import { CLE_MARGE as CLE_MARGE_MINI } from './clesDemarrage.js';   // (29 nov., idees-29) SA marge de la calculette du prix mini   // (22 nov., intégration finale)
 import ForfaitEmballage from "./ForfaitEmballage.jsx";   // (21 nov., lot rentabilite ; 22 nov., intégration finale) le forfait de la fiche
 import RetraitsFiche from './RetraitsFiche.jsx';   // (21 nov., ext. 5.426) une paire vendue est retirée partout
 import { BoutonTraduire } from './TraduireLocal.jsx';   // (22 nov., intégration finale)
@@ -11248,7 +11248,9 @@ function demarrerRelais() {
   try { document.addEventListener('visibilitychange', tour); } catch (_) {}
   tour();
   // La session peut arriver après le premier rendu : on relit dès qu'elle est là.
-  setTimeout(tour, 1500);
+  // (4 déc., audit-vitesse) Seulement si rien n'a encore été LU (`undefined`) ou si la lecture a raté (`null`, pas su) :
+  // mesuré au banc budget-vitesse, `relais_ext` partait deux fois à chaque ouverture au téléphone (8 écrans sur 8).
+  setTimeout(() => { if (__relais === undefined || __relais === null) tour(); }, 1500);
 }
 const dureeRelais = (ms) => { const m = Math.round(ms / 60000); return m < 60 ? `${Math.max(1, m)} min` : m < 48 * 60 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} j`; };
 function etatRelais() {
@@ -20914,9 +20916,12 @@ function lienInstallerIci(sansSouris) {
 // 10 s (page visible) et au retour sur l'onglet : la réussite se CONSTATE, rien à cocher.
 // La position (`vrm_parcours`) et « Plus tard » (`vrm_parcours_plus_tard`) sont dans
 // SYNC_KEYS : on reprend là où on s'est arrêté, sur n'importe quel appareil.
+// (4 déc., audit-vitesse) Sans `cache: 'no-store'` : la carte de Ma journée et l'écran plein (deux montages de
+// `useParcoursArrivee`) lisaient les mêmes compteurs à 0,3 s d'écart, deux fois. La lecture partagée (2 s, vidée par
+// toute écriture et par chaque signal de l'extension `vrm:ext`) les réunit ; la relecture toutes les 10 s reste neuve.
 async function lireLignesParcours(q) {
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?${q}`, { headers: sbAuth(), cache: 'no-store' });
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?${q}`, { headers: sbAuth() });
     if (!r.ok) return null;
     const j = await r.json();
     return Array.isArray(j) ? j : null;

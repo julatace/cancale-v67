@@ -44,6 +44,15 @@ export const NOUVEAUTES = Object.freeze([
   // (4 déc., lot audit-site-3) Julien : « J'avais demandé d'arrêter les pop-up de merde comme ça. » La feuille « Depuis ta
   // dernière visite » ne s'ouvre plus seule ; aucune feuille ne s'ouvre à l'arrivée sur un écran (banc sans-feuille-seule).
   { id: 'sans-feuille-seule', date: '2026-12-04', titre: 'Plus aucune fenêtre qui s’ouvre seule', phrase: 'Les nouveautés restent à leur place, dans chaque écran.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot sortis-remettre, docs/passation/2026-12-04-sortis-remettre.md) « Sortis car partis » dans toutes les vues.
+  { id: 'sortis-remettre', date: '2026-12-04', titre: 'Stock : sortis car partis, partout', phrase: 'Remettre en case, jamais un article vendu.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot stock-simple, docs/passation/2026-12-04-stock-simple.md) le Stock tout personnalisable et accompagné.
+  { id: 'stock-simple', date: '2026-12-04', titre: 'Stock : pièces, portants, tout réglable', phrase: 'Plusieurs articles par case, vendues à sortir, aide pas à pas.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot vendue-jamais-a-ranger) Julien : « ne me propose plus comme articles à ranger des articles que j'ai vendus ».
+  { id: 'vendue-jamais-a-ranger', date: '2026-12-04', titre: 'Plus de vendues à ranger', phrase: 'Une paire vendue n’est plus proposée à ranger.', phraseArt: 'Un article vendu n’est plus proposé à ranger.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot audit-vitesse, docs/passation/2026-12-04-audit-vitesse.md) moins de lectures en double à chaque ouverture
+  // (relais du téléphone, compteurs du parcours, lectures « neuves » simultanées) et −10 Ko au démarrage.
+  { id: 'audit-vitesse', date: '2026-12-04', titre: 'Ouverture un peu plus légère', phrase: 'Moins de lectures en double, démarrage allégé.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (4 déc., F3 bordereau-ebay, ext. 5.538) Le bordereau eBay DÉJÀ PAYÉ par l'acheteur, récupéré par l'extension sur SON toucher
   // (« Récupérer le bordereau »), part avec les bordereaux Vinted. VRM n'en achète jamais (§2.8).
   { id: 'bordereau-ebay-extension', date: '2026-12-04', titre: 'Bordereau eBay récupéré sans ouvrir eBay', phrase: 'Il s’imprime avec tes bordereaux Vinted, déjà payé par l’acheteur.', tab: 'ventes', pour: 'tous', mode: 'tous' },

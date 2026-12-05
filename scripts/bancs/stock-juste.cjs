@@ -115,11 +115,15 @@ async function contexte(b, vp, theme) {
     if (/select=owner/.test(u)) return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"m":1}' }).catch(() => {});
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCOUNTS);
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
+    // (4 déc., portage) Les lectures GROUPÉES de `main` (`src/lectureGroupee.js` : `id=in.(a,b,…)`) — la forme d'aujourd'hui.
+    const inn = /[?&]id=in\.\(([^)]*)\)/.exec(u);
+    if (inn) { const ids = inn[1].split(',').map((x) => x.replace(/^"|"$/g, '')); return j([{ id: 'main', data: MAIN }, ...rows].filter((r) => ids.includes(r.id)).map((r) => projette(r, sel))); }
     const eq = /id=eq\.([^&]*)/.exec(u);
     if (eq && eq[1] === 'main') return j([projette({ id: 'main', data: MAIN }, sel)]);
     if (eq) return j(rows.filter((r) => r.id === eq[1]).map((r) => projette(r, sel)));
     const lk = /id=like\.([^&]*)/.exec(u);
     if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(rows.filter((r) => re.test(r.id)).map((r) => projette(r, sel))); }
+    if (process.env.SJ_TRACE) console.log('NONSERVI', u.slice(0, 200));
     return j([]);
   };
   await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
@@ -133,11 +137,16 @@ const aller = (pg, tab) => pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { wai
 const CARTE = '[data-a-trancher-carte="supprimes-vinted"][data-a-trancher-id="7002"]';
 // (16 nov., bancs-rouges-a) « À trancher » a quitté la liste de Ma journée (15 nov., refonte-journee : ce qui ne demande pas
 // de geste aujourd'hui) pour la feuille « Tout va bien ? » (`data-tvb-ligne`) — les MÊMES cartes. Le banc l'ouvre comme lui.
+// (4 déc., portage) Depuis le 30 nov. (« apparition fluide », src/aujourdhui/AlertesGroupees.jsx) les alertes d'Aujourd'hui
+// vivent dans UNE ligne « N choses à régler » (`data-alertes-ouvrir`) qui ouvre leur feuille : la carte « à trancher » y est.
+// Les MÊMES cartes, le même geste ; l'ancienne feuille « Tout va bien ? » reste essayée si la ligne n'est pas là.
 const voirTrancher = async (pg) => {
   if (await pg.locator('[data-job="a-trancher"]').first().isVisible().catch(() => false)) return;
-  await pg.waitForSelector('[data-tvb-ligne]', { timeout: 40000 });
-  await pg.click('[data-tvb-ligne]');
-  await pg.waitForSelector('[data-job="a-trancher"]', { timeout: 20000 });
+  await pg.waitForSelector('[data-alertes-ouvrir], [data-tvb-ligne]', { timeout: 40000 });
+  await pg.waitForFunction(() => document.querySelector('[data-job="a-trancher"]'), null, { timeout: 20000 }).catch(() => {});
+  if (await pg.$('[data-alertes-ouvrir]')) await pg.click('[data-alertes-ouvrir]'); else await pg.click('[data-tvb-ligne]');
+  if (process.env.SJ_TRACE) { await pg.waitForTimeout(1500); console.log('SONDE', await pg.evaluate(() => JSON.stringify({ n: (document.querySelector('[data-alertes-ligne]') || { getAttribute: () => null }).getAttribute('data-alertes-ligne'), job: [...document.querySelectorAll('[data-job]')].map((e) => e.getAttribute('data-job')), feuille: ((document.querySelector('[data-alertes-feuille-corps]') || {}).innerText || '').slice(0, 300), at: !!document.querySelector('[data-at-journee]'), pub: JSON.stringify((JSON.parse(localStorage.getItem('vrm_a_trancher') || '{}').s || {})['supprimes-vinted'] || null), vus: (JSON.parse(localStorage.getItem('vrm_vus_en_ligne') || '{}') || {})['7002'] || null, dec: localStorage.getItem('vrm_cycle_decisions'), slots: localStorage.getItem('vrm_slots') }))); await pg.screenshot({ path: path.join(SHOTS, 'sonde.png') }); }
+  await pg.waitForSelector('[data-job="a-trancher"]', { state: 'visible', timeout: 20000 });
 };
 const ouvrirTrancher = async (pg) => {
   await voirTrancher(pg);

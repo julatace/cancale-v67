@@ -22,17 +22,37 @@
 // ⚠️ UNE CASE PLEINE DEMANDE (la règle du 1er nov., audit X7) ; une case qui a encore de la place reçoit l'article À CÔTÉ,
 //    sans question (aucun conflit, aucune occupante renvoyée dans « À ranger »).
 
-export const PLACES_MAX = 12;
+// (4 déc., Julien : « plusieurs articles dans la même case, 1 à 20 — ex. une pile de pulls sur une étagère ») 12 → 20.
+export const PLACES_MAX = 20;
 const estObjet = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
 const dims = (m) => ({ cols: Math.max(1, Math.floor(Number(m && m.cols)) || 1), rows: Math.max(1, Math.floor(Number(m && m.rows)) || 1) });
 const cleRC = (m, i) => { const { cols } = dims(m); return `${Math.floor(i / cols) + 1}:${(i % cols) + 1}`; };
 const cleCase = (mid, i) => String(mid) + ':' + Number(i);
 
 // Combien d'articles la case i du meuble m tient (1 par défaut ; borné 1..PLACES_MAX ; une valeur abîmée se lit 1).
+// (4 déc., stock-simple) Une case HORS SERVICE (`hors`) ou ABSORBÉE par une grande case (`fusions` : la case de gauche
+// prend celle de droite) ne tient RIEN (0) ; une case DIVISÉE en 2 ou 3 (`divisions`) tient au moins 2 ou 3 (un article
+// par compartiment). Champs absents ⇒ la case d'hier, inchangée.
+const dansListe = (l, k) => Array.isArray(l) && l.map(String).includes(k);
+export const caseHors = (m, i) => !!m && dansListe(m.hors, cleRC(m, Number(i)));
+export function caseAbsorbee(m, i) {
+  if (!m) return false;
+  const { cols } = dims(m); const ii = Number(i);
+  if (ii % cols === 0) return false;
+  return dansListe(m.fusions, cleRC(m, ii - 1));
+}
+export const caseFusionnee = (m, i) => !!m && dansListe(m.fusions, cleRC(m, Number(i))) && (Number(i) % dims(m).cols) < dims(m).cols - 1;
+export function divisionsCase(m, i) {
+  if (!m || !estObjet(m.divisions)) return 1;
+  const n = Math.floor(Number(m.divisions[cleRC(m, Number(i))]));
+  return n === 2 || n === 3 ? n : 1;
+}
 export function placesCase(m, i) {
-  if (!m || !estObjet(m.places)) return 1;
+  if (caseHors(m, i) || caseAbsorbee(m, i)) return 0;
+  const d = divisionsCase(m, i);
+  if (!m || !estObjet(m.places)) return d;
   const n = Math.floor(Number(m.places[cleRC(m, Number(i))]));
-  return Number.isFinite(n) && n >= 1 ? Math.min(PLACES_MAX, n) : 1;
+  return Math.max(d, Number.isFinite(n) && n >= 1 ? Math.min(PLACES_MAX, n) : 1);
 }
 
 // Les N° de chaque case : Map 'm:i' → [clés], dans l'ordre de `vrm_slots` (l'ordre côte à côte). Toute entrée compte,
