@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "VRM Favoris Test",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Test des messages aux favoris Vinted, étape par étape, sur ton clic. Ne touche pas à l'extension VRM.",
   "permissions": [
     "scripting",
