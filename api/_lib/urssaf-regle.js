@@ -88,7 +88,11 @@ export const montantPeriodeUrssaf = (due, ligne, taux) => {
   // (1er nov., audits A2/A10) + des ventes dont l'argent ne se lit pas (prix
   // Vinted pas lu, montant Vestiaire pas sûr), publiées à part (`nonComptees`) :
   // le montant de l'échéance est alors un MINIMUM, jamais présenté complet (§5).
-  const partiel = !!(ligne.aDater && Number(ligne.aDater.n) > 0) || !!(ligne.nonComptees && Number(ligne.nonComptees.n) > 0) || !(atPub >= finPeriode);
+  // (4 déc., chasse chiffres) + une plateforme pas lue quand la ligne a été publiée
+  // (`sources.X === 'pasSu'` : Leboncoin, eBay, Vestiaire) : ses ventes manquent aux
+  // mois ⇒ un minimum, comme le widget (api/widget.js) le dit déjà (§5).
+  const sourcePasSu = !!(ligne.sources && typeof ligne.sources === 'object' && Object.values(ligne.sources).some((e) => e === 'pasSu'));
+  const partiel = !!(ligne.aDater && Number(ligne.aDater.n) > 0) || !!(ligne.nonComptees && Number(ligne.nonComptees.n) > 0) || sourcePasSu || !(atPub >= finPeriode);
   // (22 oct., revue) Une ligne publiée AVANT le début de la période ne dit rien
   // d'elle ; une ligne qui n'en porte AUCUN mois et dont le total n'est qu'un
   // minimum (publiée avant la fin, date illisible, ventes sans date de

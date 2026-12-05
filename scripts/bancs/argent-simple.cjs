@@ -93,7 +93,9 @@ const MESURE = (ecran) => {
   const r = { deborde: document.documentElement.scrollWidth > W + 1, interdits: [...new Set(interdits)].slice(0, 10), verts: [...new Set(verts)].slice(0, 10) };
   const top = (e) => (e ? Math.round(e.getBoundingClientRect().top + (window.scrollY || 0)) : null);
   if (ecran === 'resume') {
-    const recu = document.querySelector('[data-v2-argent-recu]');
+    // (4 déc., F9) Un onglet = une question : le chiffre du mois est le GRAND chiffre de l'onglet ouvert (`data-arg-grand`) ;
+    // un build d'avant n'a que le reçu (`data-v2-argent-recu`).
+    const recu = [...document.querySelectorAll('[data-v2-argent-mois] [data-arg-grand]')].find(vu) || document.querySelector('[data-v2-argent-recu]');
     const seuils = [...document.querySelectorAll('[data-argent-vue="resume"] [data-alerte-seuil], [data-argent-vue="resume"] [data-alertes-seuils]')].find(vu) || null;
     r.recu = top(recu); r.seuils = top(seuils);
     const det = document.querySelector('#compta-detail > .vrm-compta-replis');

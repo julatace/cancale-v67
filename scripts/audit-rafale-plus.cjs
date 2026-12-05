@@ -5,7 +5,7 @@
 //   J1 Ma journée ne porte plus « Publier » (+) : ni l'élément `publier`, ni `data-v2-publier`, ni la prop `onPublier` (écran et appelant) ;
 //   J2 AUCUNE action perdue : (gestes de Ma journée) ∪ (feuille du « + ») ⊇ les gestes de Ma journée d'avant
 //      (imprimer, scanner, publier, relier, messages) ; Publier dans la feuille ouvre LE même parcours (`vrm:publier-ailleurs`) ;
-//   P1 le « + » de la barre du bas ET « Nouveau » de la barre latérale ouvrent la feuille (`ouvrirNouveau`), montée une fois (`HoteNouveau`) ;
+//   P1 le « + » (en haut au téléphone, à côté du Scan — 4 déc.) ET « Nouveau » de la barre latérale ouvrent la feuille (`ouvrirNouveau`), montée une fois (`HoteNouveau`) ;
 //   P2 la feuille : Photos (l'appareil, en premier, en grand), Préparer, Publier, Scanner, Relier ;
 //   R1 PHOTOS_MAX_PAR_PAIRE = 20, la SEULE constante (taille d'une page studio) ; le dossier garde toutes ses photos en pages ;
 //   R2 l'appareil ARRÊTE son flux à la fermeture ; ses textes passent par tr().
@@ -40,7 +40,12 @@ function verifier(src) {
   // (4 déc., bouton + « île du milieu », choix A de Julien) Le « + » BASCULE : fermé ⇒ `ouvrirNouveau`, ouvert ⇒ il referme.
   const prep = sansCommentaires(lire('src/enAttente/preparer.js'));
   const bascule = /export function basculerNouveau\(\)\s*\{\s*if \(_nouveauOuvert\) fermerNouveau\(\); else ouvrirNouveau\(\);\s*\}/.test(prep);
-  dit(/centre=\{\{[^\n]{0,300}?onClick: ouvrirNouveau\b/.test(barre) || (/centre=\{\{[^\n]{0,300}?onClick: basculerNouveau\b/.test(barre) && bascule), 'P1 le « + » de la barre du bas ouvre la feuille d\'actions (fermé ⇒ ouvrirNouveau)');
+  // (4 déc. soir, Julien : « mets le + en haut de la page à côté du Scan ») Le « + » n'est PLUS dans la barre du bas : il est en HAUT
+  // (`BoutonNouveauHaut`, rendu dans la barre du haut juste après le Scan), même geste `basculerNouveau` ; la barre du bas n'a plus de centre.
+  const tete = app.slice(app.indexOf('function TeteNative('), app.indexOf('function TeteNative(') + 6000);
+  const haut = app.slice(app.indexOf('function BoutonNouveauHaut('), app.indexOf('function TeteNative('));
+  const plusHaut = /onClick=\{basculerNouveau\}/.test(haut) && /data-nav-plus=""/.test(haut) && /data-n-tete-scanner[\s\S]{0,400}<BoutonNouveauHaut\/>/.test(tete) && !/centre=\{\{/.test(barre) && bascule;
+  dit(plusHaut, 'P1 le « + » (en haut, à côté du Scan) ouvre la feuille d\'actions (fermé ⇒ ouvrirNouveau) ; la barre du bas n\'en porte plus');
   dit(/className="n-laterale-plus"[^\n]*onClick=\{ouvrirNouveau\}/.test(app), 'P1 « Nouveau » de la barre latérale ouvre la même feuille');
   dit((app.match(/<HoteNouveau\/>/g) || []).length === 1, 'P1 la feuille est montée une fois dans la coque');
   // P2

@@ -369,7 +369,10 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const [phase, setPhase] = React.useState('photos');
   const [etapes, setEtapes] = React.useState(null);  // { numero, dossier, marque: { fait, total } | 'impossible' | 'sans' | null, enreg }
   const [attendMarque, setAttendMarque] = React.useState(false);
-  const marquer = marquerActif(M);
+  // (4 déc., audit-site-2, robot chaque-bouton) Le choix touché est gardé ICI : `M.save` écrit en différé, relire la mémoire
+  // tout de suite rendait l'ANCIEN état — l'interrupteur affichait l'inverse du réglage rangé (un toucher de retard).
+  const [marquerIci, setMarquerIci] = React.useState(null);
+  const marquer = marquerIci != null ? marquerIci : marquerActif(M);
   const refFichier = React.useRef(null);
   const refPrise = React.useRef(null);
   const refCarte = React.useRef(null);
@@ -540,7 +543,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     const { sortirPhotos } = await import('./photos.js'); const x = await sortirPhotos(imgs, 'N' + f.numero);
     setSortie(x === 'partage' || x === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) : x === 'annule' ? '' : tr('ea.photosPasSorties')); return '';
   };
-  const basculerMarque = (actif) => { M.save(CLE_MARQUER, { actif: !!actif, at: new Date().toISOString() }); M.emettreClesRelues([CLE_MARQUER]); setV((o) => ({ ...o })); };
+  const basculerMarque = (actif) => { setMarquerIci(!!actif); M.save(CLE_MARQUER, { actif: !!actif, at: new Date().toISOString() }); M.emettreClesRelues([CLE_MARQUER]); };
   if (fait) {
     const premiere = photos.find((p) => p.img);
     return (<>

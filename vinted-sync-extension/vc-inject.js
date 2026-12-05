@@ -2194,6 +2194,68 @@
     else fin({ etape: 'invalide', statut: 0, erreur: 'invalide' });
   }); } catch (_) {}
 
+  // ══ 5.537 (4 déc., parité Vestiaire) — LA VEILLE DES MESSAGES ET LA SANTÉ DE TON COMPTE, PAR LA PAGE ══════════════
+  // L'ordre `vclecture` (du fond seulement) : UNE lecture que la page fait comme le site, au nom du compte de CETTE page
+  // (`moiId`), avec ses en-têtes (`entetesFav`), une vérification visible ⇒ rien ne part (`requeteFav`). Deux adresses
+  // ÉCRITES ICI, jamais une adresse reçue :
+  //   · `messages` : le fil des notifications « messages » (`notification-feed/v2?category=messages`, forme MESURÉE le
+  //     3 nov. : `data[]`, `productLink.meta.{type:'chat', data.id}`, `date`, `senderId`, `lastChatMessage`, `productTitle`) ;
+  //   · `moi` : TON profil (`users/{id}`, forme MESURÉE le 28 oct. : `data.sellerRating.badge`, `.goals.{conformity,cx,
+  //     shipping,volume}`, `data.statistics.{passRate,productsSold}`, `data.vacation.{active,hasOngoingOrUpcomingVacation}`).
+  // Jamais un nom, un pseudo, un avatar, une adresse ni un e-mail : des nombres, des mots de Vestiaire, le texte du message
+  // (Julien, 28 nov. : la notification montre la vraie question) et le titre de l'article.
+  const nbVc = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  function santeVcDeJson(o) {
+    const d = o && o.data && typeof o.data === 'object' ? o.data : null;
+    if (!d || String(d.id == null ? '' : d.id) !== moiId) return null;
+    const sr = d.sellerRating && typeof d.sellerRating === 'object' ? d.sellerRating : {};
+    const g = sr.goals && typeof sr.goals === 'object' ? sr.goals : {};
+    const st = d.statistics && typeof d.statistics === 'object' ? d.statistics : {};
+    const va = d.vacation && typeof d.vacation === 'object' ? d.vacation : {};
+    return { badge: typeof sr.badge === 'string' && /^[\w -]{1,40}$/.test(sr.badge) ? sr.badge : '', objectifs: { conformite: nbVc(g.conformity), cx: nbVc(g.cx), expedition: nbVc(g.shipping), volume: nbVc(g.volume) },
+      passRate: nbVc(st.passRate), vendus: nbVc(st.productsSold), vacances: typeof va.active === 'boolean' ? va.active : null, vacancesPrevues: typeof va.hasOngoingOrUpcomingVacation === 'boolean' ? va.hasOngoingOrUpcomingVacation : null };
+  }
+  function messagesVcDeJson(o) {
+    if (!o || !Array.isArray(o.data)) return null;
+    const par = new Map();
+    for (const e of o.data.slice(0, 120)) {
+      const lien = e && e.productLink && e.productLink.meta;
+      if (!lien || lien.type !== 'chat' || !lien.data) continue;
+      if (e.eventType && e.eventType !== 'chat_message_new') continue;
+      const conv = String(lien.data.id == null ? '' : lien.data.id);
+      if (!ID_CONV.test(conv)) continue;
+      const at = Date.parse(dateMsg({ date: e.date }) || '');
+      if (!Number.isFinite(at)) continue;
+      const prec = par.get(conv); if (prec && prec.at >= at) continue;
+      const auteur = typeof e.senderId === 'string' || typeof e.senderId === 'number' ? String(e.senderId) : '';
+      par.set(conv, { conv, at, deMoi: moiId && auteur ? auteur === moiId : null, apercu: typeof e.lastChatMessage === 'string' ? propreTexte(e.lastChatMessage, 600) : '',
+        titre: typeof e.productTitle === 'string' ? coupe(e.productTitle.replace(/\s+/g, ' ').trim(), 90) : '', lu: e.status === 'read' });
+    }
+    return [...par.values()];
+  }
+  let lectureVcEnCours = false;
+  try { window.addEventListener('message', async (event) => {
+    const d = event && event.data;
+    if (event.source !== window || !d || d.__tag !== 'CANCALE_VC_ORDRE' || d.kind !== 'vclecture') return;
+    const jeton = String(d.jeton || '');
+    if (!/^[a-z0-9-]{8,64}$/i.test(jeton)) return;
+    const fin = (o) => post(Object.assign({ kind: 'vclectureresultat', jeton }, o));
+    if (window.top !== window || !/(^|\.)vestiairecollective\.com$/i.test(location.hostname)) return fin({ statut: 0, erreur: 'pas-vestiaire' });
+    if (!moiId || String(d.compte || '') !== moiId) return fin({ statut: 0, erreur: moiId ? 'autre-compte' : 'compte-pas-su' });
+    if (!(d.quoi === 'messages' || d.quoi === 'moi')) return fin({ statut: 0, erreur: 'invalide' });
+    const h = entetesFav(); if (!h) return fin({ statut: 0, erreur: 'entetes' });
+    if (lectureVcEnCours) return fin({ statut: 0, erreur: 'en-cours' });
+    lectureVcEnCours = true;
+    try {
+      const adresse = d.quoi === 'messages' ? `${API_FAV}/notification-feed/v2?offset=0&limit=60&category=messages&${Q_FAV}` : `${API_FAV}/users/${moiId}?${Q_FAV}`;
+      const r = await requeteFav(adresse, 'GET', null, h);
+      if (!reussie(r)) return fin({ statut: r.statut, erreur: r.erreur || 'refus', defi: r.defi === true });
+      if (d.quoi === 'moi') { const sv = santeVcDeJson(r.json); return fin(sv ? { statut: r.statut, quoi: 'moi', sante: sv, moi: moiId } : { statut: r.statut, quoi: 'moi', erreur: 'forme', moi: moiId }); }
+      const l = messagesVcDeJson(r.json);
+      return fin(l ? { statut: r.statut, quoi: 'messages', convs: l, moi: moiId } : { statut: r.statut, quoi: 'messages', erreur: 'forme', moi: moiId });
+    } finally { lectureVcEnCours = false; }
+  }); } catch (_) {}
+
   // ⛔ 5.323 (6 nov., Julien : « coupe la capture Vestiaire ») — LA CAPTURE BRUTE
   //    DE LA 5.315 EST RETIRÉE. Elle envoyait au fond la réponse JSON ENTIÈRE de
   //    chaque appel Vestiaire, les données de page (`__NEXT_DATA__`) et tout PDF
