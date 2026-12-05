@@ -81,7 +81,8 @@ async function executer() {
     dit(strict === '0' && chev === '1', 'M4 la lecture stricte `> vu` rate la transaction longue ; avec chevauchement de 10 s elle la trouve (règle de lecture prouvée)', `strict ${strict} · chevauchement ${chev}`);
 
     // M5
-    dit(Q(`select indisvalid::text from pg_index i join pg_class c on c.oid = i.indexrelid where c.relname = 'app_data_owner_maj'`) === 'true', 'M5 index (owner, updated_at) valide');
+    dit(Q(`select indisvalid::text || ' ' || pg_get_indexdef(i.indexrelid) from pg_index i join pg_class c on c.oid = i.indexrelid where c.relname = 'app_data_owner_maj'`)
+      === 'true CREATE INDEX app_data_owner_maj ON public.app_data USING btree (owner, updated_at)', 'M5 index valide, exactement (owner, updated_at) — le vendeur d’abord');
     const plan = Q(`explain (costs off) select id from app_data where owner = '00000000-0000-4000-8000-000000000007' and updated_at >= now() - interval '30 minutes'`);
     dit(/app_data_owner_maj/.test(plan), 'M5 l’index est choisi pour « les lignes d’un vendeur depuis »', plan);
 
