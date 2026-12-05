@@ -31,6 +31,11 @@ const MUTATIONS = {
   'verif': ["if (VERIFS[code]) frein = { code: VERIFS[code]", "if (false) frein = { code: VERIFS[code]"],
   'ebay-delie': ["geste: delie ? 'relier-ebay' : null", 'geste: null'],
   'req-inventee': ["if (!r || typeof r !== 'object' || typeof r.c !== 'string' || !r.c) return null;", "if (!r || typeof r !== 'object') return { m: 'GET', h: 'www', c: '/api' };"],
+  'lus-en-cours': ["const lu = !at && f.lusVinted === undefined ?", "const lu = false ?"],
+  'restreint-oublie': ["if (/^(restreint|restriction|limite|limité|restricted)$/.test(etat)) {", "if (false) {"],
+  'absent-vaut-actif': ["statutCompte(etatsC[c.id] === undefined ? null : etatsC[c.id], maintenant)", "statutCompte(etatsC[c.id] === undefined ? { etat: 'actif' } : etatsC[c.id], maintenant)"],
+  'restreint-echu': ["if (fin && fin <= maintenant) return { code: 'passu'", "if (false) return { code: 'passu'"],
+  'date-fr': ["const fr = s.match(", "const fr = null && s.match("],
   'favoris-zero': ["const favoris = sante && nb(sante.favH) != null ? paire(sante.favH, sante.favMaxH) :", "const favoris = sante && nb(sante.favH) != null ? paire(sante.favH, sante.favMaxH) : true ? paire(0, 15) :"],
 };
 
@@ -104,11 +109,11 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
       ebay: [{ plateforme: 'ebay', id: 'principal', ref: 'principal', principal: true, nom: 'ebay_pro', delie: true, lu: T0 - 5 * H }] };
     return (fn && fn(f)) || f;
   };
-  const tableau = (fn, diag) => {
+  const tableau = (fn, diag, lusVinted, etatsComptes = {}) => {
     const f = base(fn);
     const vm = P.pageExtension(f);
     const etat = R.etatBrancher(vm, f);
-    return T.tableauComptes({ vm, etat, faits: f, listes: f.listes, ebay: f.listes.ebay, diag, maintenant: T0 });
+    return T.tableauComptes({ vm, etat, faits: f, listes: f.listes, ebay: f.listes.ebay, diag, lusVinted: lusVinted === undefined ? f.lus.vinted : lusVinted === 'enCours' ? undefined : lusVinted, etatsComptes: etatsComptes === 'enCours' ? undefined : etatsComptes, maintenant: T0 });
   };
   const L = (t, cle) => t.lignes.find((l) => l.cle === cle) || {};
   const js = (x) => JSON.stringify(x);
@@ -156,6 +161,24 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
   const tl = tableau((f) => { f.listes.vestiaire = null; });
   dit(tl.sitesPasSu.includes('vestiaire'), 'B5 une liste de comptes pas lue (Vestiaire) est dite, jamais « aucun compte »', js(tl.sitesPasSu));
 
+  const tlu = tableau((f) => { f.lus.vinted = {}; }, null, 'enCours');
+  dit(L(tlu, 'vinted:' + D).lu.lecture === true && L(tlu, 'vinted:' + D).lu.su === false, 'B6 dates de lecture pas encore arrivées : « … », jamais « jamais lu »', js(L(tlu, 'vinted:' + D).lu));
+  const tlk = tableau((f) => { f.lus.vinted = {}; }, null, null);
+  dit(L(tlk, 'vinted:' + D).lu.su === false && !L(tlk, 'vinted:' + D).lu.lecture, 'B7 dates de lecture ratées : « pas su », jamais « jamais lu »', js(L(tlk, 'vinted:' + D).lu));
+  // ── R. Restreint · suspendu · pas su (Julien, 5 déc. : « Compte restreint jusqu'au 09 12 2026 ») ──
+  const FIN = Date.UTC(2026, 11, 9, 23, 59);
+  for (const [forme, e] of [['« 09 12 2026 »', { etat: 'restreint', jusqua: '09 12 2026' }], ['ISO « 2026-12-09 »', { etat: 'restreint', fin: '2026-12-09' }], ['ms', { etat: 'restreint', jusqua: FIN }], ['secondes', { etat: 'restreint', jusqua: Math.floor(FIN / 1000) }]]) {
+    const r = L(tableau(null, null, undefined, { [A]: e, [B]: { etat: 'actif' } }), 'vinted:' + A);
+    dit(r.statut && r.statut.code === 'restreint' && r.statut.jusqua === FIN && r.geste === 'voir-vinted' && r.ton === 'geste', `R1 restreint (${forme}) : « Restreint jusqu’au 9 déc. 2026 », geste « Voir sur Vinted »`, js(r.statut) + ' ' + r.geste);
+  }
+  const rs = tableau(null, null, undefined, { [A]: { etat: 'banni', at: T0 }, [B]: { etat: 'suspendu' }, [C]: { etat: 'actif' } });
+  dit(L(rs, 'vinted:' + A).statut.code === 'suspendu' && L(rs, 'vinted:' + B).statut.code === 'suspendu' && L(rs, 'vinted:' + A).geste === 'voir-vinted', 'R2 banni / suspendu : « Compte suspendu », « Voir sur Vinted »', js([L(rs, 'vinted:' + A).statut, L(rs, 'vinted:' + B).statut]));
+  dit(L(rs, 'vinted:' + C).statut.code === 'actif' && L(rs, 'vinted:' + D).statut.code === 'passu', 'R3 « actif » lu ⇒ aucune restriction ; compte absent de la ligne ⇒ « pas su », jamais « actif »', js([L(rs, 'vinted:' + C).statut, L(rs, 'vinted:' + D).statut]));
+  const ri = tableau(null, null, undefined, { [A]: { etat: 'restreint', jusqua: T0 - H }, [B]: { etat: 'nouveau_mot' }, [C]: 'restreint' });
+  dit(L(ri, 'vinted:' + A).statut.code === 'passu' && L(ri, 'vinted:' + B).statut.code === 'passu' && L(ri, 'vinted:' + C).statut.code === 'passu', 'R4 restriction échue, forme inconnue, valeur non objet ⇒ « pas su »', js([L(ri, 'vinted:' + A).statut, L(ri, 'vinted:' + B).statut, L(ri, 'vinted:' + C).statut]));
+  const rsd = L(tableau(null, null, undefined, { [A]: { etat: 'restreint' } }), 'vinted:' + A);
+  dit(rsd.statut.code === 'restreint' && rsd.statut.jusqua === null, 'R5 restreint sans date ⇒ restreint, fin « — » (jamais une date inventée)', js(rsd.statut));
+  dit(L(tableau(null, null, undefined, null), 'vinted:' + A).statut.code === 'passu' && L(tableau(null, null, undefined, 'enCours'), 'vinted:' + A).statut === undefined, 'R6 ligne pas lue ⇒ « pas su » ; en lecture ⇒ undefined', '');
   // ── C. Les textes, la page, la feuille de style ──
   const cles = new Set((srcT + (lire('src/brancher/TableauComptes.jsx') || '')).match(/edc\.[a-zA-Z.-]+/g) || []);
   for (const lg of ['fr', 'en', 'es', 'it', 'de']) {

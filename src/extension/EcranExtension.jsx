@@ -188,6 +188,7 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
   const gesteTableau = (g, l) => {
     if (g === 'relier-ebay') { if (onNav) onNav('plat_ebay'); return; }
     if (g === 'reprendre') { if (l && l.id) reprendre(l.id); return; }
+    if (g === 'voir-vinted') { try { window.open('https://www.vinted.fr/member/' + encodeURIComponent(String((l && l.id) || '')), '_blank', 'noopener'); } catch (_) {} return; }
     geste(g, l);
   };
   const consigne = nav.geste === 'extensions' ? tr(nav.code === 'plusieurs' ? 'ext.geste.extensionsDeux' : 'ext.geste.extensions', { page: pageExtensionsIci() }) : '';

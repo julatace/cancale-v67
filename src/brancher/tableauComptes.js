@@ -53,6 +53,37 @@ export function pauseVinted({ faits, diag, maintenant }) {
   return { jusqua, statut: nb(diag.statut), famille: String(diag.quoi || '') || null, req: formeReq(diag.req), source: 'base' };
 }
 
+// L'ÉTAT DU COMPTE CHEZ VINTED (5 déc., Julien : « Compte restreint jusqu'au 09 12 2026 » — ni nouvel article, ni
+// modification, ni vente jusqu'à cette date). La preuve est celle que l'extension range dans `panel_comptes_etat.comptes[uid]`
+// (src/compteBloque.js : `etat: 'banni' | 'actif'` lu sur le profil ; le lot `claude/compte-restreint` y ajoute RESTREINT
+// avec sa date de fin, et BANNI / SUSPENDU). Lecture DÉFENSIVE : une forme inconnue ou absente ⇒ « pas su » (« — »),
+// jamais « actif » ; une restriction dont la date est passée n'est plus redite (pas encore relue) ⇒ « pas su ».
+//   undefined on lit · null pas su · { code: 'restreint' (jusqua ms|null) | 'suspendu' | 'actif' | 'passu' }
+const CLES_FIN = ['jusqua', 'jusquAu', 'fin', 'finAt', 'restreintJusqua', 'restrictionJusqua', 'until', 'ends_at', 'end'];
+export function dateFin(v) {
+  if (v == null || v === '') return null;
+  if (typeof v === 'number' || /^\d{10,13}$/.test(String(v))) { const n = Number(v); const ms = n < 1e12 ? n * 1000 : n; return Number.isFinite(ms) && ms > 0 ? ms : null; }
+  const s = String(v).trim();
+  const fr = s.match(/^(\d{1,2})[\s./-](\d{1,2})[\s./-](\d{4})$/);   // « 09 12 2026 », « 09/12/2026 »
+  if (fr) { const ms = Date.UTC(Number(fr[3]), Number(fr[2]) - 1, Number(fr[1]), 23, 59); return Number.isFinite(ms) ? ms : null; }
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);   // « 2026-12-09 » : jusqu'au bout de ce jour
+  if (iso) return Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]), 23, 59);
+  const t = Date.parse(s); return Number.isFinite(t) ? t : null;
+}
+export function statutCompte(e, maintenant) {
+  if (e === undefined) return undefined;
+  if (!e || typeof e !== 'object') return { code: 'passu', jusqua: null };
+  const etat = String(e.etat || e.statut || '').toLowerCase();
+  if (/^(banni|suspendu|bloque|bloqué|ferme|fermé|banned|suspended)$/.test(etat)) return { code: 'suspendu', jusqua: null };
+  if (/^(restreint|restriction|limite|limité|restricted)$/.test(etat)) {
+    let fin = null; for (const k of CLES_FIN) { if (e[k] != null) { fin = dateFin(e[k]); if (fin) break; } }
+    if (fin && fin <= maintenant) return { code: 'passu', jusqua: null, raison: 'echue' };
+    return { code: 'restreint', jusqua: fin };
+  }
+  if (etat === 'actif') return { code: 'actif', jusqua: null };
+  return { code: 'passu', jusqua: null };
+}
+
 // La dernière lecture : { at, vieux } · { at: null, su: true } (jamais lu) · { at: null, su: false } (pas su).
 function lecture(at, maintenant, su = true) {
   const t = nb(at) || (typeof at === 'string' ? nb(Date.parse(at)) : null);
@@ -84,7 +115,9 @@ function ligneVinted(c, ec, f, pause, maintenant) {
   else connexion = { code: 'ferme', ou: '' };
   // Lu quand ?
   const at = Math.max(nb(ec && ec.lu) || 0, nb(c.lu && c.lu.at) || 0) || null;
-  const lu = lecture(at, maintenant, !(ec && ec.etat === 'passu'));
+  // Les dates de lecture pas encore arrivées (`lusVinted` undefined) : « … », jamais « jamais lu » ; ratées (null) : pas su.
+  const lu = !at && f.lusVinted === undefined ? { at: null, su: false, vieux: false, lecture: true }
+    : lecture(at, maintenant, !(ec && ec.etat === 'passu') && f.lusVinted !== null);
   // Les freins de Vinted : vérification (jauge, reprise comprise), pause 403/429 (navigateur), prudence 24 h (jauge).
   const j = c.jauge;   // undefined on lit · null pas su · objet
   let frein;
@@ -100,11 +133,15 @@ function ligneVinted(c, ec, f, pause, maintenant) {
   const heure = j ? paire(j.n, j.max) : sante && nb(sante.h) != null ? paire(sante.h, sante.maxH) : j === undefined && et === undefined ? undefined : null;
   const jour = j && nb(j.nJour) != null ? paire(j.nJour, j.maxJour) : sante && nb(sante.j) != null ? paire(sante.j, sante.maxJ) : j === undefined && et === undefined ? undefined : null;
   const favoris = sante && nb(sante.favH) != null ? paire(sante.favH, sante.favMaxH) : et === undefined && !f.telephone ? undefined : null;
-  // LE geste : celui de « Brancher VRM » (ouvrir le site, reprendre, revoir) ; une pause repart seule (aucun bouton).
-  let geste = ec && ec.etat !== 'branche' && ec.geste ? ec.geste : null;
+  // L'état du compte chez Vinted (restreint, suspendu) — `f.etatsComptes` : undefined · null · { uid: … }.
+  const etatsC = f.etatsComptes;
+  const statut = etatsC === undefined ? undefined : etatsC === null ? { code: 'passu', jusqua: null } : statutCompte(etatsC[c.id] === undefined ? null : etatsC[c.id], maintenant);
+  // LE geste : un compte restreint ou suspendu se VOIT sur Vinted d'abord ; sinon celui de « Brancher VRM » (ouvrir le
+  // site, reprendre, revoir) ; une pause repart seule (aucun bouton).
+  let geste = statut && (statut.code === 'restreint' || statut.code === 'suspendu') ? 'voir-vinted' : ec && ec.etat !== 'branche' && ec.geste ? ec.geste : null;
   if (!geste && VERIFS[frein.code]) geste = 'reprendre';
   if (!geste && lu.vieux) geste = 'ouvrir-vinted';
-  return { connexion, lu, frein, envois: { heure, jour, favoris }, geste };
+  return { connexion, lu, frein, envois: { heure, jour, favoris }, geste, statut };
 }
 
 // UN compte Leboncoin ou Vestiaire : branché (session de l'onglet), lu quand ; ni pause ni plafond Vinted.
@@ -126,6 +163,7 @@ function ligneEbay(ec, lie, maintenant) {
 
 // Le ton d'une ligne : 'geste' (un toucher la répare) · 'attente' (Vinted fait attendre, ça repart seul) · 'passu' · 'ok'.
 function ton(l) {
+  if (l.statut && (l.statut.code === 'restreint' || l.statut.code === 'suspendu')) return 'geste';
   if (l.geste) return 'geste';
   if (l.frein.code === 'pause' || l.frein.code === 'prudence') return 'attente';
   if (l.connexion.code === 'passu' || l.connexion.code === 'lecture' || l.frein.code === 'passu' || l.frein.code === 'lecture' || !l.lu.su) return 'passu';
@@ -133,14 +171,16 @@ function ton(l) {
 }
 
 // LE TABLEAU. `ebay` : la liste lue (undefined · null · [...]) ; `ecarte(site, id)` déjà appliqué par `etat`.
-export function tableauComptes({ vm, etat, faits = {}, listes = {}, ebay, diag, maintenant = Date.now() }) {
+// `lusVinted` : les dates des lectures Vinted (`harvest_*`) — undefined on lit · null pas su · { uid: ms }.
+// `etatsComptes` : `panel_comptes_etat.comptes` (src/compteBloqueEtat.js) — undefined · null · { uid: { etat, … } }.
+export function tableauComptes({ vm, etat, faits = {}, listes = {}, ebay, diag, lusVinted, etatsComptes, maintenant = Date.now() }) {
   const pause = pauseVinted({ faits, diag, maintenant });
   const parCle = new Map(((etat && etat.comptes) || []).map((c) => [c.site + ':' + c.id, c]));
   const lignes = [];
   for (const s of (vm && vm.sites) || []) for (const c of s.comptes) {
     const ec = parCle.get(s.site + ':' + c.id);
     if (!ec) continue;   // retiré de ses totaux (`ecarte`) : ni montré ni compté
-    const l = s.site === 'vinted' ? ligneVinted(c, ec, faits, pause, maintenant) : ligneAutreSite({ ...c, site: s.site }, ec, maintenant);
+    const l = s.site === 'vinted' ? ligneVinted(c, ec, { ...faits, lusVinted, etatsComptes }, pause, maintenant) : ligneAutreSite({ ...c, site: s.site }, ec, maintenant);
     lignes.push({ cle: s.site + ':' + c.id, site: s.site, id: c.id, nom: c.nom || '', ...l });
   }
   const lus = new Map((Array.isArray(ebay) ? ebay : []).map((c) => [String(c.ref || c.id || ''), c]));

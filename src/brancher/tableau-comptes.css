@@ -47,6 +47,9 @@
   .n-tc-barre > i { display: block; height: 100%; border-radius: 2px; background: var(--n-encre-2); }
   .n-tc-jauge[data-tc-plein="1"] .n-tc-barre > i { background: var(--n-encre); }
 
+  /* Restreint · suspendu : la bande pleine d'encre en tête de la carte (le plus grave d'abord). */
+  .n-tc-statut-bande { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--n-encre); color: var(--n-carte);
+    font-size: 15px; line-height: 20px; font-weight: 700; overflow-wrap: anywhere; }
   .n-tc-geste { display: flex; }
   .n-tc-geste .n-bouton { min-height: 44px; }
   .n-tc-site-passu { margin: 0; font-size: 13px; }

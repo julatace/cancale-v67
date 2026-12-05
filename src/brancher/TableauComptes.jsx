@@ -9,12 +9,13 @@
 // et UNE projection du diagnostic (`panel_diag_capture.rates.vinted_pause`, quatre scalaires) ; aucune écriture.
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { tr, heure as heureLoc, nombre } from '../i18n/index.js';
+import { tr, heure as heureLoc, nombre, date as dateLoc } from '../i18n/index.js';
 import { Bouton, LogoSite } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { tableauComptes } from './tableauComptes.js';
 import { NOMS_SITES, ilYa } from './Brancher.jsx';
 import { SUPABASE_URL, sbAuth } from '../App.jsx';
+import { useComptesBloques } from '../compteBloqueEtat.js';   // `panel_comptes_etat` : restreint · suspendu · actif (une lecture partagée)
 import './tableau-comptes.css';
 
 // La dernière pause posée par une extension de ce compte VRM : `undefined` on lit · `null` pas su / aucune · objet.
@@ -58,6 +59,7 @@ function texteConnexion(cx) {
 }
 function texteLu(lu, maintenant) {
   if (lu.at) return ilYa(lu.at, maintenant);
+  if (lu.lecture) return '…';
   return tr(lu.su ? 'edc.lu.jamais' : 'edc.lu.passu');
 }
 function texteFrein(f) {
@@ -65,18 +67,30 @@ function texteFrein(f) {
   return tr('edc.fr.' + f.code);
 }
 
+// L'état du compte chez Vinted, en clair (« Restreint jusqu'au 9 décembre 2026 », « Compte suspendu », « — · … »).
+function texteStatut(st) {
+  if (st === undefined) return tr('edc.st.lecture');
+  if (st.code === 'restreint') return st.jusqua ? tr('edc.st.restreint', { date: dateLoc(st.jusqua, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }) }) : tr('edc.st.restreintSansDate');
+  if (st.code === 'passu') return tr(st.raison === 'echue' ? 'edc.st.echue' : 'edc.st.passu');
+  return tr('edc.st.' + st.code);
+}
+
 function Carte({ l, maintenant, onGeste, telephone }) {
   const passuExt = telephone ? 'edc.j.passuExt' : 'edc.j.passu';
+  const grave = !!(l.statut && (l.statut.code === 'restreint' || l.statut.code === 'suspendu'));
   return (
     <li className="n-tc-carte" data-tc-ligne={l.cle} data-tc-site={l.site} data-tc-ton={l.ton} data-tc-connexion={l.connexion.code}
-      data-tc-lu={l.lu.at ? String(l.lu.at) : (l.lu.su ? 'jamais' : 'passu')} data-tc-lu-vieux={l.lu.vieux ? '1' : '0'}
-      data-tc-frein={l.frein.code} data-tc-frein-jusqua={l.frein.jusqua ? String(l.frein.jusqua) : ''} data-tc-geste={l.geste || ''}>
+      data-tc-lu={l.lu.at ? String(l.lu.at) : l.lu.lecture ? 'lecture' : (l.lu.su ? 'jamais' : 'passu')} data-tc-lu-vieux={l.lu.vieux ? '1' : '0'}
+      data-tc-frein={l.frein.code} data-tc-frein-jusqua={l.frein.jusqua ? String(l.frein.jusqua) : ''} data-tc-geste={l.geste || ''}
+      data-tc-statut={l.statut === undefined ? (l.site === 'vinted' ? 'lecture' : '') : l.statut ? l.statut.code : ''} data-tc-statut-jusqua={l.statut && l.statut.jusqua ? String(l.statut.jusqua) : ''}>
       <div className="n-tc-carte-tete">
         <LogoSite site={l.site} taille={20} nom={NOMS_SITES[l.site]}/>
         <span className="n-tc-nom">{l.nom || l.id}</span>
         <span className="n-tc-etiq" data-tc-etiq={l.ton}>{tr('edc.ton.' + l.ton)}</span>
       </div>
+      {grave ? <p className="n-tc-statut-bande" role="status" data-tc-statut-bande={l.statut.code}>{texteStatut(l.statut)}</p> : null}
       <dl className="n-tc-faits">
+        {l.site === 'vinted' && !grave ? <div data-tc-fait="statut"><dt>{tr('edc.f.statut')}</dt><dd data-tc-passu={!l.statut || l.statut.code === 'passu' ? '1' : undefined}>{texteStatut(l.statut)}</dd></div> : null}
         <div data-tc-fait="connexion"><dt>{tr('edc.f.connexion')}</dt><dd data-tc-passu={l.connexion.code === 'passu' ? '1' : undefined}>{texteConnexion(l.connexion)}</dd></div>
         <div data-tc-fait="lu"><dt>{tr('edc.f.lu')}</dt><dd data-tc-fort={l.lu.vieux ? '1' : undefined}>{texteLu(l.lu, maintenant)}</dd></div>
         {l.frein.code !== 'sansObjet' ? <div data-tc-fait="frein"><dt>{tr('edc.f.frein')}</dt>
@@ -114,8 +128,9 @@ function BandePause({ p }) {
 // `br` : ce que rend useBrancher (faits, vm, etat, listes, autresSites, maintenant).
 export default function TableauComptes({ br, onGeste }) {
   const diag = useDiagPause(true);
+  const cb = useComptesBloques();
   const maintenant = br.maintenant || Date.now();
-  const t = tableauComptes({ vm: br.vm, etat: br.etat, faits: br.faits, listes: br.listes, ebay: br.autresSites ? br.autresSites.ebay : undefined, diag, maintenant });
+  const t = tableauComptes({ vm: br.vm, etat: br.etat, faits: br.faits, listes: br.listes, ebay: br.autresSites ? br.autresSites.ebay : undefined, diag, lusVinted: br.lus, etatsComptes: cb.etats, maintenant });
   const entete = t.code === 'geste' ? tr('edc.code.geste', { n: t.aFaire }) : tr('edc.code.' + t.code);
   return (
     <section className="n-tc" aria-labelledby="n-tc-titre" data-tableau-comptes="" data-tc-code={t.code} data-tc-n={String(t.lignes.length)}>
@@ -135,7 +150,7 @@ export default function TableauComptes({ br, onGeste }) {
         ))}
       </ul>
       <div className="n-tc-pq"><Pourquoi attrs={{ 'data-tc-pourquoi': '' }}>
-        {[1, 2, 3, 4, 5].map((i) => <p key={i}>{tr('edc.pq.' + i)}</p>)}
+        {[1, 2, 3, 4, 5, 6].map((i) => <p key={i}>{tr('edc.pq.' + i)}</p>)}
       </Pourquoi></div>
     </section>
   );
