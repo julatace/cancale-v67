@@ -45,6 +45,8 @@
    (src/natif/ile.css, comme « Depuis ta dernière visite ») : noir #000 jour comme nuit, liste en carte #1C1C1E, texte blanc,
    petites lignes grises, point blanc pour le neuf ; « Tout vu » en pilule pleine (blanc à 14 %), jamais un contour.
    Hors couche et ciblée par la feuille : rien d'autre ne change. */
+/* Dans la PREMIÈRE couche (index.html : vrm-net) : un !important en couche gagne sur tout !important hors couche ou plus tardif. */
+@layer vrm-net {
 html body .vrm-fs.vrm-qdn-feuille, html body [data-quoi-de-neuf-feuille] { background: #000 !important; background-image: none !important; color: #fff !important;
   color-scheme: dark; border: 0 !important; box-shadow: 0 24px 60px -18px rgb(0 0 0 / .7), 0 0 0 .5px rgb(255 255 255 / .08) !important; }
 html body [data-quoi-de-neuf-feuille] :is(h1, h2, h3, .vrm-fs-titre) { color: #fff !important; }
@@ -61,3 +63,4 @@ html body [data-quoi-de-neuf-feuille] [data-quoi-de-neuf-vu] { background: rgb(2
   box-shadow: none !important; background-image: none !important; min-height: 48px; font-weight: 600; }
 html body [data-quoi-de-neuf-feuille] [data-quoi-de-neuf-vu]:active { background: rgb(255 255 255 / .22) !important; }
 html body [data-quoi-de-neuf-feuille] :is(button, a):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+}
