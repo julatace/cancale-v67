@@ -59,6 +59,31 @@ const charge = (f) => import('file://' + path.join(R, f));
     dit(v.resultats.length === 0 && !v.budgetAtteint, 'P7 aucun vendeur : rien, sans erreur');
   }
 
+  // ══ T. automatismes eBay, alertes eBay, factures : un vendeur à la fois, l'ordre tourne ══
+  {
+    const OW = Array.from({ length: 30 }, (_, i) => 'w' + String(i).padStart(2, '0'));
+    const derniers = OW.slice(-5);
+    const AU = await charge('api/_lib/ebay-automatismes.js');
+    const AL = await charge('api/_lib/ebay-alertes.js');
+    const uAu = new Set(), uAl = new Set();
+    for (let h = 0; h < 24; h++) {   // une journée de passages horaires
+      const maintenant = Date.parse('2026-12-05T08:00:00Z') + h * 3600000;
+      let t = 0;
+      const vusAu = [];
+      await AU.passageAutomatismesEbay({ lire: async () => OW.map((o) => ({ owner: o })), maintenant, budgetMs: 100, horloge: () => t,
+        acces: async (o) => { t += 10; vusAu.push(o); return false; }, lireComptes: async () => ({}), comptesActifs: () => [], lireDonnee: async () => null, modifierDonnee: async () => null, lireReglageVendeur: async () => null, accessToken: async () => null });
+      vusAu.forEach((o) => uAu.add(o));
+      t = 0;
+      await AL.passageAlertesEbay({ lire: async () => OW.map((o) => ({ owner: o, veilles: [] })), maintenant, budgetMs: 100, horloge: () => t,
+        lireDonnee: async (id, o) => { t += 10; uAl.add(o); return {}; }, modifierDonnee: async () => null, jetonApplication: async () => null });
+    }
+    dit(uAu.size === OW.length && derniers.every((o) => uAu.has(o)), 'T1 automatismes eBay : en une journée de passages coupés, TOUS les vendeurs servis (les 5 derniers compris)', `${uAu.size}/30`);
+    dit(uAl.size === OW.length && derniers.every((o) => uAl.has(o)), 'T2 alertes eBay : en une journée de passages coupés, TOUS les vendeurs servis (les 5 derniers compris)', `${uAl.size}/30`);
+    const fa = fs.readFileSync(path.join(R, 'api', '_lib', 'factures-auto.js'), 'utf8');
+    const corpsFa = fa.slice(fa.indexOf('export async function passageFacturesAuto'));
+    dit(/ordreDuJour\(/.test(corpsFa.slice(0, 900)), 'T3 factures automatiques : l’ordre tourne à chaque passage');
+  }
+
   // ══ S. les cinq passages passent par passerTour ══
   const corps = (nom) => { const i = src.indexOf('async function ' + nom + '('); if (i < 0) return ''; const j = src.indexOf('\nasync function ', i + 10); return src.slice(i, j < 0 ? undefined : j); };
   for (const nom of ['passageGroupe', 'passageVeilleEbay', 'passageVentesSites', 'passageRemises', 'passageRepubProgramme']) {
