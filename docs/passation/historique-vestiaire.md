@@ -902,3 +902,62 @@ preuve) et gestes : `docs/passation/2026-11-11-vestiaire-plus.md`. En bref : `sr
 (cinq étapes LUES dans `etapesVc`, « shipmentInProgress » ne prouve pas l'envoi), `src/photosVestiaire.js`
 (ce que VRM sait manquer ; le reste « à vérifier »), `baisserPrixVestiaire` (recette apprise de SON
 changement de prix, relu avant d'être « apprise »), `offresJourneeVc` (Ma journée → Messages · Vestiaire).
+
+## 1er décembre 2026 — « Vestiaire parfait, nickel » : mesure, l'argent versé, le tout des ventes (branche `claude/vestiaire-nickel`)
+
+Julien demande si Vestiaire est prêt : messages aux « j'aime », réponses depuis VRM, tout lire (comptes, annonces, ventes
+annulées / en cours / finalisées), vrais bénéfices, total vendu, argent à venir.
+
+### Mesuré sur sa base (1er déc., lecture seule, formes et nombres seulement)
+- **Un** compte Vestiaire (`vc_session.comptes`, lu par la page). Les lignes Vestiaire sont UNIQUES (`vc_listings`,
+  `vc_ventes`, `vc_messages`, `vc_offres`, `vc_aimes`…), chaque élément porte son `compte`.
+- **Dernière capture Vestiaire : 28 nov. vers 18 h**, extension 5.455.5 (session 17 h 32, annonces et ventes 17 h 34,
+  offres 17 h 40, messages 18 h 00, « j'aime » 14 h 16, fils 14 h–17 h 40). Rien depuis : aucune version ≥ 5.459 n'a
+  encore ouvert Vestiaire (plusieurs Chrome, dont un en 5.474.0).
+- Annonces : 5 (4 lues le 28 nov., **1 sans compte**, lue le 2 nov. — l'autre agent la traite, `claude/fiabilite-julien-1dec`) ;
+  lecture **pas complète** (`complet: false`, total pas dit).
+- Ventes : 3 — **1 en cours** (IN_PROGRESS, frise : contrôle en cours, paiement à venir), **1 finalisée** (COMPLETED,
+  paiement fait), **1 annulée** (CANCELLED). Les trois ont `prixVente` (`sellerPrice`) et `montant` (`sellerEarning`) en
+  EUR ⇒ frais lus ; `paiementEstime` écrit en toutes lettres (« JJ novembre AAAA ») ; **aucune `verseLe`** (date de
+  versement) : l'extension ne la capte pas.
+- Achats Vestiaire : **aucune ligne `vc_achats`** (jamais rien capté). Modération : aucun compteur en base.
+- Messages : 112 conversations, 10 fils ; offres : 2 ; « j'aime » : 5 articles.
+- Recettes : `vc_envoi.appris = true` (mode interface, geste « Entrée ») ⇒ répondre peut partir ;
+  `vc_offres_recette.favori.appris = true` (ancienne recette 5.392) ; **`vc_offres_ui` absent** ⇒ Accepter / Refuser /
+  Contre-offre par la page (5.467 / 5.472) jamais appris.
+- La frise du vendeur (`contents/timeline/seller`, relevé `vc_recon`) porte `steps.sellerPayment.displayDate`,
+  `estimatedDisplayDate`, `payoutDetails` : la date de versement EXISTE chez Vestiaire, l'extension ne la garde pas.
+
+### Trouvé et corrigé (app et serveur)
+- **T1** : une vente payée selon la FRISE (`etapesVc.sellerPayment = done`) mais dont la liste n'avait pas été relue (mot
+  encore IN_PROGRESS) sortait de « l'argent à venir » sans entrer dans le reçu ni dans « à dater », et restait « en
+  cours » dans le bénéfice. Une règle : `vcArgentVerse` (api/_lib/vestiaire-regle.js) = mot versée/terminée OU frise
+  « paiement fait » OU date de versement lue, jamais une annulée ; utilisée par `ventesDeclarables` (App.jsx + miroir
+  refabriqué) et `ventesAutresBenefice` (finalisées / en cours).
+- **T2** : `dateVersementVc` lisait `verseLe` par `Date.parse` : « 1er déc. 2026 » illisible, « jui 2026 » lu le 1er
+  janvier. `dateEcriteVc` : toutes lettres, abrégé, « 1er », ISO ; ambigu ⇒ pas su. Frise et parcours passent par elle.
+- **Le tout des ventes** en tête de « Tes ventes Vestiaire » (`src/resumeVentesVc.js`, `ResumeVentesVc`) : en cours ·
+  finalisées · annulées ; vendu (versé, annulées exclues, « au moins » si un montant n'est pas sûr) ; bénéfice des
+  finalisées (versé − achat de SA fiche, « N sur M » si un achat manque, « — » si aucun) ; à venir (versé attendu, date
+  estimée par Vestiaire si chaque vente l'a). Textes `vcventes.res.*` en 5 langues, Quoi de neuf `vestiaire-ventes-tout`.
+- **Le net de chaque vente Vestiaire** dans Ventes → Toutes (colonne « Net », `NET_VENTES.de`, Comptabilite.jsx) : il
+  attendait que Leboncoin ET eBay soient lus (`autresBenefice` null ⇒ « — » partout) et une vente en cours n'avait jamais de
+  net. Il est rangé par la même règle (`ventesAutresBenefice`, finalisée ou en cours selon `vcArgentVerse`), pour CETTE vente.
+  Constat du banc avant le correctif : les cinq ventes Vestiaire à « — » (capture `vc-tout-1512-clair-KO.png`).
+- **Où Julien le voit** : la carte « Tes ventes Vestiaire » n'est plus rendue depuis le 20 nov. (« une tâche montre toujours
+  tous ses sites ») : le tout (`ResumeVentesVc`) est posé en tête de **Ventes → Toutes quand le filtre de plateforme est sur
+  Vestiaire** (puce au téléphone, menu de filtres à l'ordinateur) ; il reste aussi dans la carte d'avant.
+- Preuves : `scripts/audit-vestiaire-argent.cjs` (reçu, à dater, à venir, bénéfice, frais, résumé : chaque vente vivante
+  dans UN seul de reçu / à dater / à venir) — 11 rouges sur `origin/main`, `--prouve` 9/9 ; banc
+  `scripts/bancs/vestiaire-ventes-tout.cjs` (390 / 1512, clair / sombre). Audits voisins (bilan-semaine, vestiaire-partout,
+  frais-vestiaire, benefices-jours, benefice, une-regle, parite-plateformes, ce-qui-rapporte, saisie-rapide,
+  vente-main-propre…) verts ; cinq bouchons d'audits reçoivent `vcArgentVerse`.
+
+### Ce que l'extension doit faire (pas touchée ici)
+1. **Date de versement** : dans `vc-inject.js:noteTimeline`, quand `data.steps.sellerPayment.status === 'done'`, envoyer
+   `verseLe: steps.sellerPayment.displayDate` (texte tel quel, ≤ 40 car. ; `dateEcriteVc` le lit) ; `vc.js` le relaie
+   (liste blanche) ; `background.js` (rangement de la frise, `paiementEstime` à côté) l'écrit sur la vente et le garde
+   d'une lecture à l'autre (`prev.verseLe`), jamais écrasé par un vide. Sans elle, une vente finalisée reste « à dater »
+   dans le CA déclaré (dite, jamais perdue).
+2. **Annonce sans compte** : traitée par l'autre agent.
+3. **Achats Vestiaire** : `vc_achats` n'a jamais été écrit chez lui — à mesurer (Observateur) s'il achète sur Vestiaire.
