@@ -24,10 +24,7 @@
   .n-article-etat[data-n-ton="doublon"] { color: var(--n-doublon); font: var(--n-t-second-fort); }
 
   /* La ligne qui situe le bouton principal, sous l'état (« Bordereau prêt · 7 j pour poster ») ; ambre s'il y a un geste. */
-  .n-article-suite { max-width: 100%; font: var(--n-t-second); color: var(--n-encre-2); overflow-wrap: anywhere; }
-  .n-article-suite[data-n-ton="ambre"] { color: var(--n-ambre); font: var(--n-t-second-fort); }
   /* Le compte d'un site, à la suite de son nom, sur la même ligne. */
-  .n-site-compte { color: var(--n-encre-2); }
 
   /* ── Fait : « — » et sa raison sur UNE ligne ───────────────────────────── */
   .n-fait-ligne { display: flex; align-items: baseline; gap: 8px; max-width: 100%; min-width: 0; }
@@ -52,9 +49,6 @@
   .n-gestes[data-n-colonnes="3"] > .n-groupe-carte > .n-rangee:not(:nth-child(3n+1)) { box-shadow: inset .5px 0 0 var(--n-trait); }
   .n-gestes .n-rangee-corps { padding-inline: 12px; gap: 10px; }
   /* « Vendu ailleurs » (une rangée ; ouvert : son prix et sa date) : toute la largeur, sous les gestes. */
-  .n-gestes > .n-groupe-carte > .n-gestes-case { grid-column: 1 / -1; }
-  .n-gestes > .n-groupe-carte > .n-gestes-case:nth-child(n+2)::after { content: ""; display: block; position: absolute; z-index: 2; top: 0; left: 0; right: 0; border-top: .5px solid var(--n-trait); pointer-events: none; }
-  .n-gestes-case > :is(form, [data-vendu-ailleurs-fait]) { box-sizing: border-box; margin: 0; padding: 12px 16px; }
 
   /* ── Photos : en grand, une par page, défilement natif ─────────────────── */
   .n-photos { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none; margin: 0 0 16px; }

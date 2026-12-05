@@ -73,7 +73,6 @@
 :root:root:root:root:root:root body .vrm-chat-empty.n-msg-vide { gap: 10px; padding: 24px; text-align: center; border: 0; background: transparent; }
 :root:root:root:root:root:root body .n-msg-vide-ill { color: var(--n-encre-3, #A1A1AA); margin-bottom: 6px; }
 :root:root:root:root:root:root body .n-msg-vide-t { font: 600 17px/1.3 var(--n-police, system-ui); color: var(--n-encre, #1D1D1F); }
-:root:root:root:root:root:root body .n-msg-vide-s { font-size: 14px; color: var(--n-encre-2, #3C3C43); max-width: 32ch; }
 
 /* ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
    MESSAGES BEAUX ET CLAIRS (3 déc. 2026)

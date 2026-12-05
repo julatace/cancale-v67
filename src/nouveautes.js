@@ -30,6 +30,18 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., lot extension-affichage, ext. 5.551) L'écran plein pendant une action et la carte « en cours » du panneau : le gris
+  // de l'app, la progression en segments, l'état de chaque ligne (en attente, en cours, envoyé, à vérifier), sans bouton noir.
+  { id: 'extension-ecran-gris', date: '2026-12-05', titre: 'L’extension au travail, plus lisible', phrase: 'Chaque article et son état, la progression en segments.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (5 déc., ext. 5.550) un message aux favoris parti et relu dans la conversation se dit « envoyé » (relecture tolérante :
+  // id rendu par Vinted, texte normalisé, jamais un autre auteur) ; après une offre faite, jamais « rien n'est parti ».
+  { id: 'favoris-envoye-relu-5550', date: '2026-12-05', titre: 'Favoris : « envoyé » quand c’est parti', phrase: 'Extension 5.550.0 : le message relu dans la conversation compte comme envoyé.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  // (5 déc., Administration lot 2) api/_lib/visites-accueil.js + src/accueil/visite.js + la section « Usage » d'AdminComptes :
+  // le trafic de l'accueil et les boutons touchés, comptes anonymes en listes fermées (propriétaire seul).
+  { id: 'admin-usage', date: '2026-12-05', titre: 'Administration : le trafic et l’usage', phrase: 'Visites de l’accueil, inscriptions et boutons les plus touchés.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
+  // (5 déc., ext. 5.549, Julien : « fais comme Vintex ») les messages aux favoris repartent par les requêtes de la page vinted.fr
+  // (le chemin 5.455–5.475, liste blanche de 3 écritures) ; jeton de la page, « envoyé » seulement relu (audit-favoris-requetes-vintex).
+  { id: 'favoris-envoi-direct-5549', date: '2026-12-05', titre: 'Favoris : envoi direct, sans clic', phrase: 'Extension 5.549.0 : message et offre partent depuis l’onglet vinted.fr.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (5 déc., Administration lot 1) api/_lib/admin-comptes.js + src/composants/AdminComptes.jsx : la liste des comptes et la santé,
   // dans « Administration » (ex-« Ton entreprise »), propriétaire seul (porte serveur).
   { id: 'admin-comptes', date: '2026-12-05', titre: 'Administration : tes comptes et leur santé', phrase: 'Chaque compte, ses sites, son extension, et les e-mails du jour.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },

@@ -276,7 +276,6 @@
   .n-rangee[data-n-balayage] .n-rangee-corps { touch-action: pan-y; }
   .n-rangee-corps::after { content: ""; position: absolute; inset: 0; background: var(--n-appui); opacity: 0; transition: opacity var(--n-duree-appui) ease-out; pointer-events: none; }
   .n-rangee[data-n-touche] .n-rangee-corps:active::after, .n-rangee[data-n-force="appui"] > .n-rangee-corps::after { opacity: 1; }
-  .n-rangee[data-n-force="focus"] > .n-rangee-corps { outline: 2px solid var(--n-accent); outline-offset: -2px; }
   /* Enfoncée, la rangée s'assombrit : ses gris passent à l'encre (ils ne tiendraient pas 4,5:1 sur le voile). */
   .n-rangee[data-n-touche] .n-rangee-corps:active .n-rangee-sous, .n-rangee[data-n-touche] .n-rangee-corps:active .n-rangee-valeur, .n-rangee[data-n-touche] .n-rangee-corps:active .n-rangee-detail,
   .n-rangee[data-n-force="appui"] .n-rangee-sous, .n-rangee[data-n-force="appui"] .n-rangee-valeur, .n-rangee[data-n-force="appui"] .n-rangee-detail { color: var(--n-encre); }
@@ -541,15 +540,6 @@
     border-radius: var(--n-r-carte); background: var(--n-inverse); color: var(--n-sur-inverse);
     font: var(--n-t-second); font-variant-numeric: tabular-nums; animation: n-monte var(--n-duree) var(--n-courbe);
   }
-  .n-toast-message { flex: 1 1 auto; min-width: 0; padding: 8px 12px 8px 0; overflow-wrap: anywhere; }
-  .n-toast-action {
-    appearance: none; -webkit-appearance: none; flex: 0 0 auto; min-width: var(--n-cible); min-height: var(--n-cible); margin: 0; padding: 0 12px; border: 0;
-    border-radius: var(--n-r-bouton); background: var(--n-voile-touche); color: var(--n-sur-inverse);   /* (22 nov.) une touche, plus un lien souligné */
-    font: var(--n-t-second-fort); letter-spacing: normal; text-decoration: none; cursor: pointer;
-    touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
-  }
-  .n-toast-action:focus-visible { outline-color: var(--n-sur-inverse); outline-offset: -2px; }
-  .n-toast-action:active { opacity: .7; }
 
   /* (19 nov., intégration) Le toast des N° neufs vit dans l'écran (qui remet --n-bas à 0) : il se pose quand même AU-DESSUS
      de la barre d'onglets au téléphone ; à l'ordinateur, il n'y a pas de barre en bas. */

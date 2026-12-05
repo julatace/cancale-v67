@@ -82,3 +82,56 @@ les nombres sont dans le journal à chaque passage. Le rendre bloquant : retirer
   (F8 la note pour une prochaine version).
 - `api/` : Node garde la compression avec `Range`, rien à faire.
 - WebKit (Safari, l'iPhone) : le comportement `Range`/compression n'est pas mesuré ici.
+
+## La feuille de style, lot A : les règles mortes (5 déc.)
+
+**Ce qui a été retiré** : 562 règles CSS mortes dans 45 fichiers (`App-*.css` 2 853 474 → 2 817 154 octets ; toutes
+les feuilles construites 4 042 845 → 3 984 930 octets, −58 Ko). Une règle est morte quand un jeton qu'elle EXIGE
+(classe, id, `data-*`, hors parenthèses) n'est **ni dans le code** (`src/`, `index.html`, `public/`, nom construit
+`'x-' + …` / `` `x-${…}` `` gardé) **ni dans le JS construit** (`dist/assets/*.js`, bibliothèques comprises : MapLibre),
+et n'est pas un drapeau de racine `data-vrm-<m>` (`src/drapeauxRacine.table.js`). Outil : `scripts/css-regles-mortes.cjs`
+(rapport ; `--retirer <fichier>` par postcss, un commit par fichier). Les classes d'un contrat de design (`audit-studio`,
+`.sb-barre`) restent. Gardés exprès : les feuilles de l'accueil public (`styles-accueil-*`, `accueil/accueil.css`, 213
+règles « mortes » au rapport) — leur page n'est pas dans le banc de captures, rien n'y a été retiré sans preuve.
+
+**Preuve** : `scripts/bancs/css-identique.cjs` — 8 écrans (journée, ventes, annonces, achats, messages, stats, garage,
+réglages) × 390 / 1512 × clair / sombre, mouvement réduit, écran AU REPOS (deux images de suite identiques), comparés au
+pixel. Masqués, parce qu'ils changent d'une ouverture à l'autre du MÊME build : les heures affichées, la pastille « en
+direct », les ronds de l'en-tête (liseré de 1 à 4 niveaux). Chaque capture a sa base neuve, l'heure des lignes FIXE
+(la base du banc la refabriquait à chaque lecture : depuis la veille de `main`, l'écran se relisait pendant la capture —
+« clair » rendu sombre, N° décalés). Après la fusion de `main` du 5 déc. : `main` deux fois ⇒ 30/32 identiques, Réglages
+1512 diffère de 3–4 pixels (écart max 2 niveaux, 416,116) d'une ouverture à l'autre ; lot A contre la 2e ouverture de
+`main` : **32/32 identiques au pixel**. Contre-épreuve : la règle vivante `.n-groupe` retirée de la feuille construite ⇒
+Ventes rouge aux 4 vues (93 000 à 161 000 pixels, écart jusqu'à 255). Avant la fusion : `main` 32/32 contre lui-même et
+contre lot A. Et sur le code fusionné, les 562 règles retirées sont toujours mortes (775 mortes avec les feuilles de
+`main`, 213 après = 562).
+
+**Mesure (scénario 11, Ventes, 390 tactile, CPU ×4, 4G lente ; médianes de 5)** : à froid 17,0 → 16,8 s ; chaud
+11,2 → 11,2 s ; recalcul de style (trace de la 2e ouverture à chaud) 5,9 → 5,4 s. **Dans le bruit** : 562 règles sur
+~28 900 (2 %) ne changent pas le coût du recalcul. Le levier est le lot B (ne charger que la feuille de l'écran : mesuré
+au plafond −35 % de style sur Ventes).
+
+## La feuille de style, lot B / B' : ce qui a été mesuré, et pourquoi c'est arrêté (5 déc.)
+
+**B (une feuille par écran) — pas fait, mesuré** : sonde « chaque sélecteur de chaque fichier source contre le DOM au repos
+des 8 écrans » — Ventes se sert de 84 fichiers sur 366 ; les fichiers propres à UN écran sont peu nombreux (Ventes 3,
+Réglages 39…). Sur 221 feuilles du morceau App, 39 seulement sont importées uniquement depuis des morceaux à la demande ;
+les 182 autres le sont par des composants DU morceau App (les sortir = rendre ces composants paresseux). Et surtout :
+**le coût n'est pas le nombre de règles de classe**. Expérience (copies de la dist, Ventes chaud, trace, médiane de 3) :
+retirer les 13 449 règles non servies à clé de CLASSE ⇒ style −8 %, écran prêt inchangé ; retirer les 4 418 règles non
+servies à clé LARGE (balise, attribut, `*`, pseudo seul) ⇒ style −27 %, prêt −7 %.
+
+**B' (les règles à clé large, une famille par PR)** : le relevé « coût par sélecteur » de Chrome (`TRACE_CAT=
+disabled-by-default-blink.debug,disabled-by-default-devtools.timeline.selector-stats`, banc `ouverture`, scénario 11)
+montre un coût **étalé** : les 50 sélecteurs les plus chers = 41 % du temps de correspondance, 500 = 81 %. Par famille :
+sujet universel (`*`, `:where(*)`) 32 %, balise en fin 25 %, `::selection` 11 %, `> :not()/:nth` 11 %, `:has(…)` nu 6 %,
+`[class*=]/[style*=]` 3 %. Une règle à sujet universel est essayée sur CHAQUE élément (~18 000 par ouverture de Ventes) ;
+la rendre bon marché demande la classe de l'élément visé (souvent dans le JSX), règle par règle.
+B'1 (#1781, `::selection` : 4 règles → 2, résultat identique) : essais −33 %, recalcul total dans le bruit (le style tire
+de 2,9 à 4,7 s d'une ouverture à l'autre du même build). **Arrêté sur décision du coordinateur** : chaque famille gagne
+moins que le bruit de mesure. Si on y revient : prendre le compteur d'essais de selector-stats comme mesure
+déterministe, et viser les centaines de sujets universels ensemble (le −27 % ne vient que de leur somme).
+
+**Outils laissés** : `scripts/css-regles-mortes.cjs` (rapport, `--retirer`), banc `css-identique` (pixels ; `STYLES=1` :
+style calculé de chaque élément, `::selection`/`::before`/`::after` compris ; base neuve et heure fixe par capture ; écran
+au repos), banc `ouverture` (`TRACE`, `TRACE_CAT`).

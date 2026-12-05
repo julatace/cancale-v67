@@ -145,13 +145,6 @@
 /* (5 déc., Argent lisible) Statistiques · Aperçu (src/natif/ecrans/StatsApercu.jsx) et l'écart au mois d'avant. Jetons --n-* et les
    tons du graphe (graphe.css, `data-n-ton`) : lisible clair et sombre. */
 @layer vrm-natif {
-  .n-ps-mois-cmp { margin: 2px 0 0; font: var(--n-t-second-fort); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
-  .n-sa-lu { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; padding: 12px 16px 0; }
-  .n-sa-lu-aide { font: var(--n-t-second); color: var(--n-encre-2); }
-  .n-sa-lu-quand { font: var(--n-t-second); color: var(--n-encre-2); text-transform: capitalize; }
-  .n-sa-lu-v { font: var(--n-t-section); color: var(--n-encre); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .n-sa-barres { padding: 8px 16px 0; }
-  .n-sa-barres .n-barres-lettre { text-transform: capitalize; }
   .n-sa-note { margin: 0; padding: 8px 16px 12px; font: var(--n-t-legende); color: var(--n-encre-2); }
   .n-sa-repart { display: flex; align-items: center; gap: 16px; padding: 12px 16px; }
   .n-sa-anneau { flex: 0 0 auto; width: 112px; height: 112px; }
@@ -173,12 +166,6 @@
   .n-sa-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-sa-v { font: var(--n-t-second-fort); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .n-sa-pct { color: var(--n-encre-2); font-variant-numeric: tabular-nums; min-width: 40px; text-align: end; }
-  .n-sa-comptes { list-style: none; margin: 0; padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; }
-  .n-sa-compte { display: flex; flex-direction: column; gap: 4px; }
-  .n-sa-compte-tete { display: flex; justify-content: space-between; gap: 12px; font: var(--n-t-second); color: var(--n-encre); }
-  .n-sa-piste { height: 8px; border-radius: var(--n-r-rond); background: var(--n-squelette); overflow: hidden; }
-  .n-sa-plein { display: block; height: 100%; border-radius: inherit; background: var(--n-accent); }
-  .n-sa-sous { font: var(--n-t-legende); color: var(--n-encre-2); }
   @media (max-width: 380px) { .n-sa-repart { flex-direction: column; align-items: stretch; } .n-sa-anneau { align-self: center; } }
 }
 @layer vrm-natif {
@@ -203,19 +190,7 @@
 @layer vrm-natif {
   /* (5 déc., 2e passe) Les six mois : des barres hautes (≥ 96 px au téléphone, ≥ 120 px à l'ordinateur), le montant écrit au-dessus,
      le mois en cours à l'accent, le nom dessous. */
-  .n-sa-m6 { list-style: none; margin: 0; padding: 16px 12px 4px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; align-items: end; }
-  .n-sa-m6-col { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
-  .n-sa-m6-v { font: var(--n-t-legende-fort); color: var(--n-encre); font-variant-numeric: tabular-nums; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: clip; text-align: center; }
-  .n-sa-m6-col[data-partiel] .n-sa-m6-v { font-weight: 400; color: var(--n-encre-2); }
-  .n-sa-m6-piste { position: relative; display: block; width: 100%; max-width: 56px; height: 96px; border-radius: 8px; background: var(--n-squelette); overflow: hidden; }
-  .n-sa-m6-plein { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 8px; background: var(--n-graphe-barre-fort); }
-  .n-sa-m6-col[data-courant] .n-sa-m6-plein { background: var(--n-accent); }
-  .n-sa-m6-nom { font: var(--n-t-legende); color: var(--n-encre-2); text-transform: capitalize; }
-  .n-sa-m6-col[data-courant] .n-sa-m6-nom { color: var(--n-encre); font: var(--n-t-legende-fort); }
   @media (min-width: 1024px) {
-    .n-sa-m6 { gap: 16px; padding: 20px 20px 4px; }
-    .n-sa-m6-piste { height: 140px; }
-    .n-sa-m6-v { font: var(--n-t-second-fort); }
     /* Les cartes de l'Aperçu (et de chaque rubrique) respirent comme la première : plus de titre collé au bloc du dessus. */
     .n-ps .n-colonnes { row-gap: 24px; }
     /* « 30 j » juste après les rubriques, sur la même ligne (plus isolé à droite). */

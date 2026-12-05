@@ -270,8 +270,6 @@
   }
   .vrm-app-header [data-etat-actions][data-etat-ton="attention"] > span.vrm-etat-point[aria-hidden] { box-shadow: 0 0 0 5px color-mix(in srgb, var(--etat-ton) 26%, transparent) !important; }
   .vrm-app-header [data-etat-actions]:active > span.vrm-etat-point[aria-hidden] { transform: scale(.9); }
-  .vrm-app-header [data-stream-pastille] { font-size: 0 !important; gap: 0 !important; }
-  .vrm-app-header [data-stream-pastille] > span { width: 10px !important; height: 10px !important; }
 
   /* ── BARRE D'ONGLETS (téléphone) ────────────────────────────────────────
      Dans le flux (frère de <main>), jamais `fixed` : voir BottomBar. */
