@@ -24,7 +24,8 @@ import { tr } from '../../i18n/index.js';
 import { Carte, Plaque, Attente, useOrdinateur, TIRET, Segmente } from '../index.js';
 import { attenteDe, attrsAttente, estLecture } from '../outils.js';
 import { AideArgent } from './AideArgent.jsx';
-import { AnneauObjectif, BarreChiffre, CouvertureBarre } from './ArgentVisuel.jsx';   // (24 nov., visuel-argent) l'anneau, les barres
+import { AnneauObjectif, BarreChiffre, CouvertureBarre } from './ArgentVisuel.jsx';
+import { useValeurQuiCompte } from '../useMouvement.js';   // (5 déc., lot animations) le chiffre qui compte   // (24 nov., visuel-argent) l'anneau, les barres
 import { useArrive, REVELE_PAS, REVELE_MAX } from '../Jeu.jsx';   // (24 nov.) « sans latence » : l'aide partagée (rien ne bouge si c'est déjà connu)
 const retard = (i) => Math.min(Math.max(0, i | 0), REVELE_MAX) * REVELE_PAS;
 import './argent.css';
@@ -105,8 +106,11 @@ function SixMois({ barres, quoi, valeurAffichee, montant, neuf, moisAffiche = nu
 }
 
 // Le grand chiffre d'une question : « au moins » posé devant un minimum, « — » + la raison quand on ne sait pas.
-function Grand({ valeur, partiel, montant, raison, texte = null, attrs = null, onClick = null, nomTouche = '' }) {
-  const [n, u] = valeur == null ? [null, ''] : coupe(montant(valeur));
+function Grand({ valeur, partiel, montant, raison, texte = null, attrs = null, onClick = null, nomTouche = '', compte = '' }) {
+  // (5 déc., lot animations) Le chiffre COMPTE de sa vraie valeur précédente (même `compte`, cette session) vers la nouvelle,
+  // 320 ms ; « pas su » (`null`) n'est jamais compté. Les data-* gardent la VRAIE valeur (`valeur`), jamais l'intermédiaire.
+  const vue = useValeurQuiCompte(compte ? 'arg:' + compte : '', valeur);
+  const [n, u] = vue == null ? [null, ''] : coupe(montant(vue));
   const corps = (<>
     {partiel && valeur != null ? <span className="n-arg-recu-moins">{tr('journee.moins')}</span> : null}
     <span className="n-arg-recu-n" {...attrsAttente(attenteDe(null, n != null || !!texte, raison), 'valeur')}>{n == null ? (texte || TIRET) : milliers(n)}</span>{u ? <span className="n-arg-recu-u">{u}</span> : null}
@@ -174,7 +178,7 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
         <div className="n-arg-recu">
           {tete('vendu')}
           <div className="n-arg-recu-ligne">
-            <Grand valeur={vv} partiel={!!(vendu && vendu.partiel)} montant={montant} raison={vendu ? vendu.note : ''}/>
+            <Grand compte="vendu" valeur={vv} partiel={!!(vendu && vendu.partiel)} montant={montant} raison={vendu ? vendu.note : ''}/>
             {anneau('vendu', vv != null)}
           </div>
           <p className="n-arg-recu-note" data-arg-grand-note="">{vv == null ? (vendu && vendu.note) || tr('v2.ar.pasSu') : tr('arq.venduEn', { mois: moisLong }) + (vendu && vendu.note && !vendu.partiel ? ' · ' + vendu.note : '')}</p>
@@ -195,7 +199,7 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
       <div className="n-arg-recu" {...(B ? { 'data-v2-argent-fait': 'benefice', 'data-v2-argent-valeur': B.cents, 'data-v2-avant-depenses': B.avantDepenses ? '' : undefined, 'data-v2-pas-su': B.pasSu ? '' : undefined, 'data-benef-notion': B.connu ? 'connu' : B.brut ? 'brut' : 'benefice', 'data-arg-net-connu': B.connu ? `${B.nCout}/${B.n}` : undefined } : {})}>
         {tete('gagne')}
         <div className="n-arg-recu-ligne">
-          {B ? <Grand valeur={bV} partiel={!!B.auMoins} montant={montant} raison={B.sous || ''} onClick={B.onClick} nomTouche={B.pasSu ? '' : `${B.l} : ${B.v}`}
+          {B ? <Grand compte="benefice" valeur={bV} partiel={!!B.auMoins} montant={montant} raison={B.sous || ''} onClick={B.onClick} nomTouche={B.pasSu ? '' : `${B.l} : ${B.v}`}
 /> : <Grand valeur={null} montant={montant}/>}
           {anneau('gagne', bV != null)}
         </div>
@@ -237,7 +241,7 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
             </AideArgent>
           </div>
           <div className="n-arg-recu-ligne">
-            <Grand valeur={D ? D.valeur : null} partiel={!!(D && D.partiel)} texte={D && D.valeur == null ? D.texte : null} montant={montant} raison={D ? D.note : ''}
+            <Grand compte="declarer" valeur={D ? D.valeur : null} partiel={!!(D && D.partiel)} texte={D && D.valeur == null ? D.texte : null} montant={montant} raison={D ? D.note : ''}
               attrs={{ 'data-arg-prochaine': D && D.valeur != null ? cents(D.valeur) : '', 'data-arg-prochaine-raison': D && D.valeur == null ? (D.raison || '') : undefined, 'data-arg-prochaine-mois': moisD.join(',') || undefined }}/>
             {anneau('declare', !!(D && D.valeur != null))}
           </div>
@@ -314,7 +318,7 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
         <div className="n-arg-recu">
           {tete('attends')}
           <div className="n-arg-recu-ligne">
-            <Grand valeur={aV} partiel={!!(A && A.auMoins)} montant={montant} raison={A ? A.sous : ''} onClick={A ? A.onClick : null} nomTouche={A && !A.pasSu ? `${A.l} : ${A.v}` : ''}
+            <Grand compte="avenir" valeur={aV} partiel={!!(A && A.auMoins)} montant={montant} raison={A ? A.sous : ''} onClick={A ? A.onClick : null} nomTouche={A && !A.pasSu ? `${A.l} : ${A.v}` : ''}
               attrs={A ? { 'data-v2-argent-fait': 'attente', 'data-v2-argent-valeur': A.cents, 'data-v2-pas-su': A.pasSu ? '' : undefined, 'data-v2-argent-source': A.source || undefined } : null}/>
           </div>
           {/* Le NOM de ce chiffre : l'argent à venir des ventes, ou le porte-monnaie LU chez Vinted (jamais confondus). */}
