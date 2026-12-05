@@ -233,6 +233,10 @@
   .fav-e[data-e="envoye"]::before { display: none; }
   .fav-e[data-e="verifier"], .fav-e[data-e="pas"], .fav-e[data-e="saute"], .fav-e[data-e="pause"] { background: rgb(244 244 245 / .10); color: var(--n-encre, #F1F4F2); box-shadow: inset 0 0 0 1px rgb(244 244 245 / .24); }
   .fav-e[data-e="verifier"]::before, .fav-e[data-e="pas"]::before, .fav-e[data-e="saute"]::before { content: '!'; box-shadow: none; width: auto; height: auto; font: 800 12px/1 var(--vu-police); }
+  /* 5.554 (Julien, 5 déc. : « ! Sauté » pour un acheteur déjà contacté) : « Déjà contacté » est un fait calme, pas une alerte —
+     la pastille neutre (contour fin, une bulle de conversation), jamais le « ! » ni le fond d'alerte. */
+  .fav-e[data-e="deja"] { background: transparent; color: var(--n-encre-2, #A8B1AC); box-shadow: inset 0 0 0 1px var(--n-bord, #474E56); font-weight: 500; }
+  .fav-e[data-e="deja"]::before { content: ''; width: 11px; height: 9px; border-radius: 3px 3px 3px 1px; box-shadow: inset 0 0 0 1.5px currentColor; }
   .fav-e[data-e="annule"]::before { content: '×'; box-shadow: none; width: auto; height: auto; font: 700 13px/1 var(--vu-police); }
   .fav-l[data-e="cours"] { background: var(--n-carte, #2E3339); border-radius: 12px; padding-inline: 8px; }
   @media (prefers-reduced-motion: reduce) { .segs i[data-s="cours"], .fav-e[data-e="cours"]::before, .etat[data-e="cours"]::before { animation: none; } }
@@ -454,10 +458,15 @@
   const favLignes = (a) => (a && a.sorte === 'favoris' && Array.isArray(a.lignes) && a.lignes.length ? a.lignes.slice(0, 15) : null);
   const ETAPES_FAV = { autorisation: 'fa_e_preparation', cloche: 'fa_e_cloche', conversation: 'fa_e_conversation', verification: 'fa_e_verification', historique: 'fa_e_verification', attente_offre: 'fa_e_offre', offre: 'fa_e_offre', ecriture: 'fa_e_ecriture', envoi: 'fa_e_envoi', confirmation: 'fa_e_envoye' };
   const RAISONS_FAV = ['annonce_indisponible', 'article_vendu', 'favori_trop_ancien', 'notification_pas_trouvee', 'conversation_deja_contactee', 'conversation_existante', 'offre_sous_plancher', 'conversation_refusee', 'filtre', 'element_introuvable', 'identite_non_confirmee', 'fil_non_relu', 'destinataire_different', 'article_different', 'variable_manquante', 'onglet_vinted', 'compte_vinted_different', 'compte_vinted_absent', 'pause_vinted', 'vinted_robot', 'texte_refuse', 'telephone_a_verifier', 'texte_interdit', 'offre_refusee', 'offre_prix_inconnu', 'quota_extension', 'tout_arrete', 'autorisation_expiree', 'creation_non_confirmee', 'reponse_inconnue', 'offre_incertaine', 'offre_apres_message', 'historique_non_verifie'];
+  // 5.554 (Julien, 5 déc.) : un favori SAUTÉ parce que la conversation avec CET acheteur existait déjà (raison posée par le
+  //    fond, lue de la conversation ou du registre « jamais deux fois » — jamais du titre) se dit « Déjà contacté » : un fait,
+  //    pas un saut. Compté à part (« 1 déjà contacté »), jamais dans « sauté ».
+  const RAISONS_DEJA_FAV = ['conversation_deja_contactee', 'conversation_existante'];
+  const dejaFav = (x) => !!x && (x.etat === 'saute' || x.etat === 'pas') && RAISONS_DEJA_FAV.includes(String(x.r || ''));
   const pl = (n, un, plusieurs) => T(Number(n) === 1 ? un : plusieurs, { n: Number(n) || 0 });
   function favCompte(l) {
-    const c = { envoye: 0, saute: 0, pas: 0, verifier: 0, annule: 0, reste: 0 };
-    for (const x of l) { if (x.etat === 'envoye') c.envoye++; else if (x.etat === 'saute') c.saute++; else if (x.etat === 'pas') c.pas++; else if (x.etat === 'verifier') c.verifier++; else if (x.etat === 'annule') c.annule++; else c.reste++; }
+    const c = { envoye: 0, deja: 0, saute: 0, pas: 0, verifier: 0, annule: 0, reste: 0 };
+    for (const x of l) { if (x.etat === 'envoye') c.envoye++; else if (dejaFav(x)) c.deja++; else if (x.etat === 'saute') c.saute++; else if (x.etat === 'pas') c.pas++; else if (x.etat === 'verifier') c.verifier++; else if (x.etat === 'annule') c.annule++; else c.reste++; }
     return c;
   }
   const ATTENTES_FAV = { tout_arrete: 'fa_e_att_tout_arrete', reseau: 'fa_e_att_reseau', autre_compte: 'fa_e_att_autre_compte', onglet: 'fa_e_att_onglet', vrm: 'fa_e_att_vrm', garde: 'fa_e_att_garde' };
@@ -516,7 +525,7 @@
   function favGroupes(l, enPause) {
     const out = [], par = new Map();
     for (const x of l) {
-      let e = ['envoye', 'saute', 'pas', 'verifier', 'cours', 'attente', 'annule'].includes(x.etat) ? x.etat : 'attente';
+      let e = dejaFav(x) ? 'deja' : ['envoye', 'saute', 'pas', 'verifier', 'cours', 'attente', 'annule'].includes(x.etat) ? x.etat : 'attente';
       if (enPause && e === 'attente') e = 'pause';
       const k = String(x.id || '') + '|' + e + '|' + String(x.r || '');
       const g = par.get(k);
@@ -527,7 +536,7 @@
   }
   function favLigneHtml(g) {
     const x = g.x, e = g.e;
-    const raison = x.r && RAISONS_FAV.includes(x.r) && !['envoye', 'cours', 'attente', 'pause'].includes(e) ? T('fa_r_' + x.r) : '';
+    const raison = x.r && RAISONS_FAV.includes(x.r) && !['envoye', 'cours', 'attente', 'pause', 'deja'].includes(e) ? T('fa_r_' + x.r) : '';
     const sous = [g.n > 1 ? T('fp_personnes', { n: g.n }) : '', g.offre ? T(g.offre === g.n ? 'fp_avec_offre' : 'fp_avec_offre_n', { n: g.offre }) : '', raison].filter(Boolean).join(' · ');
     return `<li class="fav-l" data-e="${e}" data-fav-ligne="${esc(x.id || '')}" data-fav-n="${g.n}">${vinted(x.photo) ? `<img src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async" loading="lazy">` : '<span class="ph" aria-hidden="true"></span>'}`
       + `<span class="lw"><span class="lt"><span class="ltt">${esc(x.titre || T('fa_article'))}</span>${g.n > 1 ? ` <span class="fx" data-fav-fois="${g.n}">×${g.n}</span>` : ''}</span>${sous ? `<span class="lr"${raison ? ` data-fav-raison="${esc(x.r)}"` : ''}>${esc(sous)}</span>` : ''}</span>`
@@ -546,14 +555,14 @@
   const finTitreFav = (a) => { const r = String((a.fin && a.fin.raison) || 'fini'); return r === 'fini' ? 'fa_fin' : r === 'arret' || r === 'tout_arrete' ? 'fa_fin_arret' : r === 'travail_ferme' ? 'fa_fin_onglet' : 'fa_fin_interrompu'; };
   function favHtml(a, fin) {
     const l = favLignes(a), c = favCompte(l), it = favArticle(a, l), total = l.length, enPause = !fin && !!pauseDe(a);
-    const faits = c.envoye + c.saute + c.pas + c.verifier, pc = total ? 100 * faits / total : 0;
+    const faits = c.envoye + c.deja + c.saute + c.pas + c.verifier, pc = total ? 100 * faits / total : 0;
     const arret = fin && a.fin && a.fin.raison !== 'fini';
     // 5.440.1 (Julien, 23 nov. : « 1 sauté » ici, « 1 refusé » / « 1 pas envoyé » au panneau pour le MÊME favori, « 2 non envoyés »
     //    pour deux favoris qui attendent) : UN mot par état, le même partout — envoyé · pas envoyé · sauté · à vérifier · en attente.
     const nb = (n, un, plus) => `<span><b>${n}</b>${esc(pl(n, un, plus).replace(/^\d+\s*/, ''))}</span>`;
     // 5.473 : « 3 sur 6 envoyés » (une fois), puis seulement ce qui n'est pas zéro — jamais « 0 pas envoyés », jamais « en attente »
     //    (c'est le reste de « sur 6 »). Les marques `data-fav-*` gardent tous les nombres.
-    const chiffres = `<div class="fav-chiffres" data-fav-envoyes="${c.envoye}" data-fav-pas="${c.pas}" data-fav-sautes="${c.saute}" data-fav-restants="${c.reste}" data-fav-annules="${c.annule}" data-fav-verifier="${c.verifier}"><span class="fc-p"><b>${c.envoye}</b> ${esc(T('fp_sur_envoyes', { t: total }))}</span>${c.pas ? nb(c.pas, 'fa_pas_1', 'fa_pas_n') : ''}${c.saute ? nb(c.saute, 'fa_saute_1', 'fa_saute_n') : ''}${c.verifier ? nb(c.verifier, 'fa_verif_1', 'fa_verif_n') : ''}${c.annule ? nb(c.annule, 'fa_annule_1', 'fa_annule_n') : ''}</div>`;
+    const chiffres = `<div class="fav-chiffres" data-fav-envoyes="${c.envoye}" data-fav-pas="${c.pas}" data-fav-sautes="${c.saute}" data-fav-deja="${c.deja}" data-fav-restants="${c.reste}" data-fav-annules="${c.annule}" data-fav-verifier="${c.verifier}"><span class="fc-p"><b>${c.envoye}</b> ${esc(T('fp_sur_envoyes', { t: total }))}</span>${c.pas ? nb(c.pas, 'fa_pas_1', 'fa_pas_n') : ''}${c.deja ? `<span class="fc-deja" data-fav-deja-n="${c.deja}">${nb(c.deja, 'fa_deja_1', 'fa_deja_n').replace(/^<span>|<\/span>$/g, '')}</span>` : ''}${c.saute ? nb(c.saute, 'fa_saute_1', 'fa_saute_n') : ''}${c.verifier ? nb(c.verifier, 'fa_verif_1', 'fa_verif_n') : ''}${c.annule ? nb(c.annule, 'fa_annule_1', 'fa_annule_n') : ''}</div>`;
     const tete = `<div class="fav-h"><span class="vu-point"${fin ? (arret ? ' data-k="arrete"' : '') : ''}></span><span class="t">${esc(T('f_titre'))}</span>${fin ? '' : `<button class="vu-lien" data-reduire>${esc(T('a_reduire'))}</button>`}</div>`;
     const liste = `<ol class="fav-liste" aria-label="${esc(T('fa_liste'))}" data-fav-lignes="${total}">${favGroupes(l, enPause).map(favLigneHtml).join('')}</ol>`;
     if (fin) {

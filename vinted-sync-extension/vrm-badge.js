@@ -1086,6 +1086,27 @@ function vrmVerifVisible(sel) {
   .th6r .cels6 > [data-fav6-tri="acheteur"], .th6r .cels6 > [data-fav6-tri="etat"], .th6r .cels6 > [data-fav6-tri="date"] { justify-content: flex-start; }
   .cel6 .of6, .cel6 .rs6 { display: block; margin-top: 2px; font: 400 12px/16px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); white-space: normal; }
   .cel6[data-col="etat"] { white-space: normal; }
+  /* ══ 5.554 (Julien, 5 déc. : « fais quelque chose d'un peu mieux en termes de design ») — LA RANGÉE D'UN FAVORI CONTACTÉ ══
+     Le prix porte l'offre faite (« 49 € → 26,60 € », la réduction en petite plaque), l'état une pastille à icône (✓ envoyé ·
+     bulle « déjà contacté », contour seul : un fait calme), puis UNE ligne (« 09:57 · version 2 », l'heure à l'encre). Gris de
+     l'app, aucun vert ni orange ; chiffres tabulaires, alignés à droite au prix comme les autres rangées. */
+  .po6 { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 3px; max-width: 100%; vertical-align: middle; }
+  .po6-l { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .po6-a { font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); text-decoration: line-through; text-decoration-thickness: 1px; text-decoration-color: var(--n-encre-3, currentColor); }
+  .po6-f { display: inline-flex; align-self: center; color: var(--n-encre-3, var(--n-encre-2)); }
+  .po6-o { font: 650 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); letter-spacing: -.005em; }
+  .po6-p { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 6px; background: var(--n-carte-2); color: var(--n-encre); font: 600 11.5px/18px -apple-system, Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+  .et6.et6i { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 11px 0 9px; border-radius: 999px; font: 600 13px/1 -apple-system, Inter, system-ui, sans-serif; vertical-align: middle; }
+  .et6.et6i svg { flex: none; }
+  .et6.et6i[data-statut="envoye"], .et6.et6i[data-statut="offre"] { background: var(--n-carte-2); color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-bord, var(--n-trait)); }
+  .et6.et6i[data-statut="deja"] { background: transparent; color: var(--n-encre-2); font-weight: 500; box-shadow: inset 0 0 0 1px var(--n-bord, var(--n-trait)); }
+  .cel6 .ev6l { display: block; margin: 5px 0 0 2px; font: 400 12px/16px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cel6 .ev6l .ev6h { color: var(--n-encre); font-weight: 600; }
+  .fav6-table li[data-fav-etat6="deja"] .art6 .vig { opacity: .78; }
+  @media (max-width: 760px) {
+    .fav6-table .cel6 .po6 { flex-direction: row; align-items: center; gap: 8px; }
+    .fav6-table .cel6 .ev6l { margin: 0 0 0 8px; }
+  }
   .fav6-envoi { margin: 12px 16px 0; }
   .fav6-file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 12px 16px 0; padding: 10px 12px 10px 16px; border-radius: 14px; background: var(--n-ambre-fond, #FFF4DD); color: var(--n-ambre, #8A4B00); }
   .fav6-file > span { flex: 1 1 220px; display: flex; flex-direction: column; font: 600 15px/20px -apple-system, Inter, system-ui, sans-serif; }
@@ -2412,14 +2433,18 @@ function vrmVerifVisible(sel) {
   //    les nombres du serveur (`pasEnvoyes`, `sautes` : la règle du bilan) et UN mot par état — pas envoyé · sauté · en attente.
   // 5.473 (§7 : une phrase visible ≤ 8 mots, le reste sous « Pourquoi ? ») : les ventes des autres sites pas revérifiées.
   const ailleursHtml = () => `<details class="pq5" data-fav-ailleurs><summary><b>${esc(TU('fa_ailleurs_court'))}</b><span>${esc(TU('f6_pourquoi'))}</span></summary><p>${esc(TU('fa_ailleurs_pq'))}</p></details>`;
-  function comptesFav(fi) {
+  // 5.554 : les favoris sautés parce que la conversation existait déjà (raison lue dans la file, `jobs` : [n°, état, raison])
+  //    sont « déjà contactés », retirés de « sautés » (jamais comptés deux fois, jamais plus que le serveur n'en compte).
+  const DEJA_FILE6 = ['conversation_deja_contactee', 'conversation_existante'];
+  function comptesFav(fi, st) {
     const n = (v) => Number(v) || 0;
-    const pas = fi.pasEnvoyes != null ? n(fi.pasEnvoyes) : n(fi.refuses), sautes = fi.sautes != null ? n(fi.sautes) : n(fi.ignores);
-    return { pas, sautes, verifier: n(fi.incertains), attente: n(fi.attente), annules: n(fi.annules) };
+    const pas = fi.pasEnvoyes != null ? n(fi.pasEnvoyes) : n(fi.refuses), sautes0 = fi.sautes != null ? n(fi.sautes) : n(fi.ignores);
+    const deja = Math.min(sautes0, st && Array.isArray(st.jobs) ? st.jobs.filter((j) => j && (j[1] === 'ignore' || j[1] === 'refuse') && DEJA_FILE6.includes(String(j[2] || ''))).length : 0);
+    return { pas, sautes: sautes0 - deja, deja, verifier: n(fi.incertains), attente: n(fi.attente), annules: n(fi.annules) };
   }
   function motsComptesFav(cf, fin) {
     const p = (n, a, b) => TU(n === 1 ? a : b, { n });
-    return [cf.pas ? p(cf.pas, 'fa_pas_1', 'fa_pas_n') : '', cf.sautes ? p(cf.sautes, 'fa_saute_1', 'fa_saute_n') : '', !fin && cf.verifier ? p(cf.verifier, 'fa_verif_1', 'fa_verif_n') : '', fin && cf.annules ? p(cf.annules, 'fa_annule_1', 'fa_annule_n') : '', fin && cf.attente ? p(cf.attente, 'fa_attente_1', 'fa_attente_n') : ''].filter(Boolean).join(' · ');
+    return [cf.deja ? p(cf.deja, 'fa_deja_1', 'fa_deja_n') : '', cf.pas ? p(cf.pas, 'fa_pas_1', 'fa_pas_n') : '', cf.sautes ? p(cf.sautes, 'fa_saute_1', 'fa_saute_n') : '', !fin && cf.verifier ? p(cf.verifier, 'fa_verif_1', 'fa_verif_n') : '', fin && cf.annules ? p(cf.annules, 'fa_annule_1', 'fa_annule_n') : '', fin && cf.attente ? p(cf.attente, 'fa_attente_1', 'fa_attente_n') : ''].filter(Boolean).join(' · ');
   }
   const FIN7_MS = 15000;
   const finVuA = {}; let finMinuteur = null;
@@ -2428,7 +2453,7 @@ function vrmVerifVisible(sel) {
     const st = e.site.favoris.file;
     if (st && st.actif) {
       const fi = st.file || {}, total = Number(fi.total) || Number(st.total) || 0, faits = Number(fi.envoyes) || 0;
-      const cf = comptesFav(fi), pas = cf.pas + cf.sautes + cf.verifier;
+      const cf = comptesFav(fi, st), pas = cf.deja + cf.pas + cf.sautes + cf.verifier;
       const dans = !st.enCours && Number(st.prochain) > Date.now() ? dansFav(st.prochain) : '';
       const att = st.attente && ATTENTES_FAV[st.attente];
       const pour = QUOI_FAV[st.quoi] ? TU(QUOI_FAV[st.quoi]) : '';
@@ -2451,7 +2476,7 @@ function vrmVerifVisible(sel) {
       //    jamais « comme tu l'as demandé »), et les favoris pas partis se RELANCENT d'ici (« Relancer les 3 » : ils sont
       //    cochés dans Favoris, le récapitulatif s'ouvre ; rien ne part avant SA confirmation).
       const fi = st.file || {}, env = Number(fi.envoyes) || 0, inc = Number(fi.incertains) || 0;
-      const cf = comptesFav(fi), pas = cf.pas + cf.sautes + cf.attente + cf.annules;
+      const cf = comptesFav(fi, st), pas = cf.deja + cf.pas + cf.sautes + cf.attente + cf.annules;
       const r = String(st.fin.raison || '');
       const quoi = r === 'robot' ? TU('f_fin_robot')
         : r === 'arret' ? TU(st.fin.pendantPause ? 'f_fin_arret_pause' : 'f_fin_arret_toi')
@@ -2581,7 +2606,12 @@ function vrmVerifVisible(sel) {
   let filtreAnnonce = '', filtreNouveaux = false, selTimer = null, lotFav = null, vusFl = PAGE_FL;
   const favTous = (a) => (a && Array.isArray(a.tous) ? triFav(a.tous) : []);
   const favMax = (a) => (Number(a && a.max) > 0 ? Math.min(50, Number(a.max)) : 15);
-  const favCochables = (a) => favTous(a).filter((x) => x.cochable === true);
+  // 5.554 (Julien, 5 déc. : « ne propose pas Envoyer à quelqu'un déjà contacté ») : un favori dont la conversation avec CET
+  //    acheteur existe déjà n'est jamais envoyable — marqué par le fond par IDENTITÉ (`deja` : registre « jamais deux fois »,
+  //    article + acheteur ; ou le saut « conversation déjà commencée » noté sur CE favori, `faits[id].deja`), jamais par le titre.
+  const dejaMarque6 = (x) => { const f = x && favFaits6 && favFaits6[x.id]; return !!x && (x.deja === true || typeof x.deja === 'string' || !!(f && Number(f.deja) > 0 && !(Number(f.m) > 0))); };
+  const cochable6 = (x) => !!x && x.cochable === true && !dejaMarque6(x);
+  const favCochables = (a) => favTous(a).filter(cochable6);
   const avecListe = (a) => !!(a && Array.isArray(a.tous) && a.tous.length && (a.etat === 'pret' || a.etat === 'rien'));
   function etatFl(x) {
     if (x.cochable) return '';
@@ -2596,7 +2626,7 @@ function vrmVerifVisible(sel) {
   }
   const visibleFl = (x) => (!filtreAnnonce || String(x.itemId) === filtreAnnonce) && (!filtreNouveaux || x.envoi === 'a_envoyer');
   function ligneFl(x) {
-    const on = x.cochable === true, coche = on && selFav.has(x.id), etat = etatFl(x);
+    const on = cochable6(x), coche = on && selFav.has(x.id), etat = etatFl(x);
     const qui = x.pseudo || TU('fl_acheteur'), quand = x.date ? depuis(Date.parse(x.date)) : '';
     const px = on && x.offre != null && Number(x.offre) !== Number(x.prix) ? `<s>${esc(eurosFav(x.prix))}</s>${esc(eurosFav(x.offre))}` : esc(eurosFav(x.prix));
     return `<li class="fl-l" data-fav-qui="${esc(x.id)}" data-fav-item="${esc(x.itemId)}" data-fav-envoi="${esc(x.envoi || '')}"${x.date ? ` data-fav-date="${esc(x.date)}"` : ''}${on ? '' : ' data-fav-off'}>`
@@ -2709,7 +2739,7 @@ function vrmVerifVisible(sel) {
   // Ceux qui seront SAUTÉS (non cochables de la liste), comptés par raison — jamais cachés.
   function sautesHtml(a) {
     const st = null, par = new Map();
-    for (const x of favTous(a)) { if (x.cochable === true) continue; const et = etatFav6(x, st); if (et.k === 'nouveau') continue; const r = et.raison || et.t; par.set(r, (par.get(r) || 0) + 1); }
+    for (const x of favTous(a)) { if (cochable6(x)) continue; const et = etatFav6(x, st); if (et.k === 'nouveau') continue; const r = et.raison || et.t; par.set(r, (par.get(r) || 0) + 1); }
     if (!par.size) return '';
     return `<details class="et10-sautes" data-fav-sautes="${[...par.values()].reduce((s2, v) => s2 + v, 0)}"><summary>${esc(TU('e10_sautes', { n: [...par.values()].reduce((s2, v) => s2 + v, 0) }))}</summary><ul>${[...par.entries()].map(([r, n]) => `<li><b>${n}</b> ${esc(r)}</li>`).join('')}</ul></details>`;
   }
@@ -2966,8 +2996,10 @@ function vrmVerifVisible(sel) {
   function details6(id) {
     const f = favFaits6 && favFaits6[id]; if (!f || typeof f !== 'object') return [];
     const l = [];
-    if (Number(f.o) > 0) l.push(Number(f.px) > 0 ? TU('f6_d_offre', { p: eurosFav(Number(f.px)), h: heure6(f.o) }) : TU('f6_d_offre_sans', { h: heure6(f.o) }));
-    if (Number(f.m) > 0) l.push(Number.isInteger(f.v) && f.v > 0 ? TU('f6_d_message_v', { h: heure6(f.m), v: f.v }) : TU('f6_d_message', { h: heure6(f.m) }));
+    // 5.554 (Julien, 5 déc. : « Message envoyé · Offre faite 26,60 € · 09:56 · Message envoyé · 09:57 · version 2 ») : l'offre se lit
+    //    À CÔTÉ DU PRIX (« 49 € → 26,60 € · −46 % », `prixOffre6`) et le message en UNE ligne sous l'étiquette (`ligneEnvoi6`) ;
+    //    l'offre faite SANS montant connu garde sa ligne. Ici : ce qui reste, le refus de Vinted.
+    if (Number(f.o) > 0 && !(Number(f.px) > 0)) l.push(TU('f6_d_offre_sans', { h: heure6(f.o) }));
     // 5.459.1 : le refus de Vinted, SA phrase, tant que le favori n'est pas parti depuis.
     if (typeof f.refus === 'string' && f.refus && !(Number(f.m) > Number(f.refusAt))) l.push(TU('f6_d_refus', { t: f.refus, h: heure6(f.refusAt) }));
     // 5.459.1 (revue 2) : Vinted n'a rien dit (404…) ⇒ la raison quand même, avec SON code : jamais une raison vide.
@@ -2977,7 +3009,9 @@ function vrmVerifVisible(sel) {
   function etatRaison6(raison, base) {
     const r = String(raison || '');
     if (r === 'acheteur_a_repondu') return { k: 'repondu', t: TU('f6_e_repondu'), raison: TU('f6_r_repondu_geste') };   // 5.459.1 : l'offre faite, l'acheteur a répondu
-    if (R6_DEJA.has(r)) return { k: 'envoye', t: TU('f6_e_envoye'), raison: TU('f6_r_deja_avant') };
+    // 5.554 (Julien, 5 déc.) : « Déjà contacté · Conversation déjà commencée » — un fait calme, jamais « Message envoyé » (VRM n'a
+    //    rien écrit), jamais « Envoyer ».
+    if (R6_DEJA.has(r)) return { k: 'deja', t: TU('f6_e_deja'), raison: TU('f6_r_deja_conv') };
     if (R6_VENDU.has(r)) return { k: 'vendu', t: TU('f6_e_vendu') };
     if (R6_VINTED.has(r)) return { k: 'vinted', t: TU('f6_e_vinted'), ton: 'ambre', raison: raison6(r) };
     if (R6_ATTENTE.has(r)) return { k: 'attente', t: TU('f6_e_attente'), raison: raison6(r) };
@@ -2985,7 +3019,7 @@ function vrmVerifVisible(sel) {
   }
   function etatFav6(x, st) {
     // 5.459.1 : un envoi refusé se dit sur SA rangée (la raison exacte, de Vinted ou de VRM) ; la rangée reste envoyable (« Envoyer »).
-    if (favRefus && favRefus.ids.has(x.id) && !(st && Array.isArray(st.jobs) && st.jobs.some((r) => r && r[0] === x.id))) return x.cochable === true ? { k: 'nouveau', t: TU('f6_e_nouveau'), ton: 'ambre', raison: favRefus.raison, refus: true } : { k: 'attente', t: TU('f6_e_attente'), raison: favRefus.raison };
+    if (favRefus && favRefus.ids.has(x.id) && !dejaMarque6(x) && !(st && Array.isArray(st.jobs) && st.jobs.some((r) => r && r[0] === x.id))) return cochable6(x) ? { k: 'nouveau', t: TU('f6_e_nouveau'), ton: 'ambre', raison: favRefus.raison, refus: true } : { k: 'attente', t: TU('f6_e_attente'), raison: favRefus.raison };
     const j = st && Array.isArray(st.jobs) ? st.jobs.find((r) => r && r[0] === x.id) : null;
     const f = favFaits6 && favFaits6[x.id];
     if (j) {
@@ -3001,20 +3035,21 @@ function vrmVerifVisible(sel) {
       if (et === 'annule') return { k: 'nouveau', t: TU('f6_e_nouveau') };
       // 5.459.1 (revue 2, défaut 4) : ni offre ni message partis (VRM le garde envoyable, `cochable`) ⇒ « Pas envoyé · la raison »,
       //    « Envoyer » sur la rangée. Une offre ou un message réellement partis ne reviennent jamais ici (le serveur les tient « connus »).
-      if (et === 'refuse' && x.cochable === true && !(f && (Number(f.m) > 0 || Number(f.o) > 0))) return { k: 'nouveau', t: TU('f6_e_pas'), ton: 'ambre', raison: raison6(j[2] || x.pasEnvoye), refus: true };
+      if (et === 'refuse' && cochable6(x) && !(f && (Number(f.m) > 0 || Number(f.o) > 0))) return { k: 'nouveau', t: TU('f6_e_pas'), ton: 'ambre', raison: raison6(j[2] || x.pasEnvoye), refus: true };
       if (f && Number(f.m) > 0) return { k: f.o ? 'offre' : 'envoye', t: TU('f6_e_envoye') };
       return etatRaison6(j[2], et);
     }
     if (f && Number(f.m) > 0) return { k: f.o ? 'offre' : 'envoye', t: TU('f6_e_envoye') };
-    if (x.cochable === true && x.pasEnvoye && !(f && Number(f.o) > 0)) return { k: 'nouveau', t: TU('f6_e_pas'), ton: 'ambre', raison: raison6(x.pasEnvoye), refus: true };
-    if (x.cochable === true) return { k: 'nouveau', t: TU('f6_e_nouveau') };
+    if (dejaMarque6(x)) return etatRaison6('conversation_deja_contactee');
+    if (cochable6(x) && x.pasEnvoye && !(f && Number(f.o) > 0)) return { k: 'nouveau', t: TU('f6_e_pas'), ton: 'ambre', raison: raison6(x.pasEnvoye), refus: true };
+    if (cochable6(x)) return { k: 'nouveau', t: TU('f6_e_nouveau') };
     if (x.envoi === 'envoye') return { k: x.offreFaite ? 'offre' : 'envoye', t: TU('f6_e_envoye') };
     if (x.envoi === 'en_cours') return { k: 'attente', t: TU('f6_e_attente') };
     if (x.envoi === 'a_verifier') return { k: 'verifier', t: TU('f6_e_verifier'), ton: 'ambre' };
     if (x.raisonFiltre) return { k: 'nouveau', t: TU('f6_e_nouveau'), raison: TU('f6_r_filtre') };
     return etatRaison6(x.raison || x.raisonEnvoi || '', x.envoi === 'pas_envoye' ? 'pas_envoye' : '');
   }
-  const GROUPE_F6 = { repondu: 'envoyes', nouveau: 'nouveaux', attente: 'envoyes', encours: 'envoyes', envoye: 'envoyes', offre: 'envoyes', vendu: 'ignores', verifier: 'ignores', vinted: 'ignores' };
+  const GROUPE_F6 = { deja: 'envoyes', repondu: 'envoyes', nouveau: 'nouveaux', attente: 'envoyes', encours: 'envoyes', envoye: 'envoyes', offre: 'envoyes', vendu: 'ignores', verifier: 'ignores', vinted: 'ignores' };
   // L'offre prévue : seulement si une offre est réglée ; jamais sous le plancher (prix mini, sinon achat + 10 % — la règle
   // que le fond revérifie à l'envoi, `plancherFavori`) ; sans plancher, pas d'offre. Le plancher pas su ici est DIT.
   function offreFav6(x, a) {
@@ -3032,8 +3067,32 @@ function vrmVerifVisible(sel) {
   }
   const valeurF6 = (x, c, st) => (c === 'prix' ? Number(x.prix) || 0 : c === 'date' ? Date.parse(x.date || '') || 0 : c === 'acheteur' ? String(x.pseudo || '').toLowerCase() : c === 'etat' ? etatFav6(x, st).k : String(x.titre || '').toLowerCase());
   const enTeteF6 = (c, lib) => `<button type="button" class="th6" data-fav6-tri="${c}" aria-sort="${favTri.col === c ? (favTri.sens > 0 ? 'ascending' : 'descending') : 'none'}">${esc(lib)}<i aria-hidden="true">${favTri.col === c ? (favTri.sens > 0 ? '↑' : '↓') : '↕'}</i></button>`;
+  // 5.554 : l'offre FAITE (registre écrit au geste : `faits[id].px`, jamais devinée) se lit d'un coup d'œil à côté du prix —
+  //    « 49 € → 26,60 € » puis la réduction réelle « −46 % » (calculée sur le prix montré) ; l'heure de l'offre au survol.
+  function prixOffre6(x) {
+    const f = favFaits6 && favFaits6[x.id];
+    if (!f || !(Number(f.o) > 0) || !(Number(f.px) > 0) || !(Number(x.prix) > 0)) return '';
+    const px = Number(x.prix), of = Number(f.px), pc = Math.round(100 * (1 - of / px));
+    const lib = TU('f6_po_aria', { p: eurosFav(px), o: eurosFav(of), c: pc });
+    return `<span class="po6" data-fav6-prix-offre data-prix="${px}" data-offre="${of}" data-pct="${pc}" role="img" aria-label="${esc(lib)}" title="${esc(TU('f6_l_offre', { h: heure6(f.o) }))}">`
+      + `<span class="po6-l"><s class="po6-a">${esc(eurosFav(px))}</s><i class="po6-f" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9.5 4.5 13 8l-3.5 3.5"/></svg></i><b class="po6-o">${esc(eurosFav(of))}</b></span>`
+      + (pc > 0 ? `<small class="po6-p" aria-hidden="true">−${pc} %</small>` : '') + '</span>';
+  }
+  // 5.554 : le message parti, en UNE ligne sous l'étiquette « ✓ Message envoyé » : l'heure, puis la version (si connue).
+  function ligneEnvoi6(x) {
+    const f = favFaits6 && favFaits6[x.id];
+    if (!f || !(Number(f.m) > 0)) return '';
+    const v = Number.isInteger(f.v) && f.v > 0 ? f.v : null;
+    // Le texte se lit d'un trait (« 09:57 · version 2 ») ; l'heure et la version restent deux pièces pour la mise en page.
+    const t = v ? TU('f6_l_envoi', { h: '\u0000', v }) : '\u0000';
+    return `<small class="ev6l" data-fav6-envoi-ligne>${esc(t).replace('\u0000', `<time class="ev6h">${esc(heure6(f.m))}</time>`)}</small>`;
+  }
   function celluleF6(x, c, a, st, et) {
     if (c === 'prix') {
+      const po = prixOffre6(x);
+      if (po) return po;
+      // 5.554 : un déjà contacté ne recevra rien ⇒ aucune offre « prévue » à côté de son prix.
+      if (et && et.k === 'deja') return `<b>${esc(eurosFav(x.prix) || '—')}</b>`;
       const o = offreFav6(x, a);
       // 5.465 (Julien : « améliore le visuel des favoris ») : l'offre se lit d'un coup d'œil — le % RÉEL de la réduction (calculé sur
       //    le prix montré, jamais deviné) puis le prix qui partira ; remontée au plancher ⇒ « prix mini » à côté. La règle est la même.
@@ -3050,6 +3109,10 @@ function vrmVerifVisible(sel) {
     const detOffre = et.k === 'offre' && !(favFaits6[x.id] && favFaits6[x.id].o) ? `<small class="rs6 det6" data-fav-fait6="offre">${esc(TU('f6_e_offre'))}</small>` : '';
     // « Envoyer » sur CHAQUE favori pas encore contacté (Julien : « pour chaque favori ») : la même feuille de confirmation, pour
     //    lui seul — le même chemin, les mêmes gardes ; rien ne part sans « Confirmer l'envoi ».
+    if (et.k === 'envoye' || et.k === 'offre' || et.k === 'deja') {
+      const ic = et.k === 'deja' ? IC6F.bulle : IC6F.cocheP;
+      return `<span class="et6 et6i" data-statut="${esc(et.k)}">${ic}<span>${esc(et.t)}</span></span>${et.k === 'deja' ? `<small class="ev6l" data-fav-raison6="deja">${esc(et.raison || TU('f6_r_deja_conv'))}</small>` : ligneEnvoi6(x)}${det}${detOffre}`;
+    }
     return `${etiquette5(et.k, et.t, et.ton === 'ambre' ? 'ambre' : et.ton === 'accent' ? 'accent' : '')}${det}${detOffre}${et.dans ? ` <small class="rs6" data-fav-prochain6>${esc(TU('f_prochain', { dans: '\u0000' })).replace('\u0000', `<span data-fav-dans="${Number(et.dans)}">${esc(dansFav(et.dans))}</span>`)}</small>` : ''}${et.raison ? `<small class="rs6${et.refus ? ' ambre6' : ''}" data-fav-raison6="${esc(et.k)}"${et.refus ? ' data-fav-refus6 role="alert"' : ''}>${esc(et.raison)}</small>` : ''}${tranche}`;
   }
   // 5.465 (Julien : « les boutons sont nuls », « rien de plus simple ») : UNE action par rangée, dans SA colonne, à droite —
@@ -3058,14 +3121,16 @@ function vrmVerifVisible(sel) {
   //    Les conditions sont celles d'avant (5.459.3) : seule la PLACE du bouton change.
   function actionF6(x, et) {
     const arret6 = !!(favRefus && favRefus.code === 'tout-arrete' && favRefus.ids.has(x.id));
-    if (et.k === 'nouveau' && x.cochable === true && arret6) return `<button type="button" class="vu-btn vu-plein un6" data-fav6-reprendre="${esc(x.id)}">${esc(TU('f6_reprendre_envoyer'))}</button>`;
-    if (et.k === 'nouveau' && x.cochable === true) return `<button type="button" class="vu-btn un6" data-fav6-un="${esc(x.id)}" aria-label="${esc(TU('f6_envoyer_un', { qui: x.pseudo || TU('fl_acheteur') }))}">${IC6F.envoyer}<span>${esc(TU('f6_envoyer'))}</span></button>`;
+    if (et.k === 'nouveau' && cochable6(x) && arret6) return `<button type="button" class="vu-btn vu-plein un6" data-fav6-reprendre="${esc(x.id)}">${esc(TU('f6_reprendre_envoyer'))}</button>`;
+    if (et.k === 'nouveau' && cochable6(x)) return `<button type="button" class="vu-btn un6" data-fav6-un="${esc(x.id)}" aria-label="${esc(TU('f6_envoyer_un', { qui: x.pseudo || TU('fl_acheteur') }))}">${IC6F.envoyer}<span>${esc(TU('f6_envoyer'))}</span></button>`;
     if (et.k === 'envoye' || et.k === 'offre') return `<span class="ok6" data-fav6-fait aria-hidden="true">${IC6F.coche}</span>`;
     return '';
   }
   const IC6F = {
     envoyer: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10 14"/><path d="M21 3 14.5 21l-4.5-7-7-4.5Z"/></svg>',
     coche: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+    cocheP: '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.5 3 3 6-7"/></svg>',
+    bulle: '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2.5 4.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v4.5a2 2 0 0 1-2 2H7l-3 2.5v-2.5h0a1.5 1.5 0 0 1-1.5-1.5Z"/></svg>',
     stats: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>',
     reglages: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
   };
@@ -3149,7 +3214,7 @@ function vrmVerifVisible(sel) {
     rendre(); envDemander(a, true);
   }
   // L'exemple des étapes « automatique » : les favoris de la liste (cochables d'abord) — jamais un envoi.
-  const exemplesAuto = (a) => { const t = favTous(a); return t.filter((x) => x.cochable === true).concat(t.filter((x) => x.cochable !== true)).slice(0, 5); };
+  const exemplesAuto = (a) => { const t = favTous(a); return t.filter((x) => cochable6(x)).concat(t.filter((x) => x.cochable !== true)).slice(0, 5); };
   function enregistrerAuto(a) {
     const r = autoFavResume(); if (!r || !favEnv || favEnv.enVol) return;
     const textes = r.textes.slice();
@@ -3269,7 +3334,7 @@ function vrmVerifVisible(sel) {
       && (!q || String(x.titre || '').toLowerCase().includes(q) || String(x.pseudo || '').toLowerCase().includes(q) || String(x.num || '').toLowerCase() === q))
       .sort((y, z) => { const va = valeurF6(y, favTri.col, st), vb = valeurF6(z, favTri.col, st); return (va > vb ? 1 : va < vb ? -1 : 0) * favTri.sens; });
     const montres = vus.slice(0, Math.max(PAGE_FL, vusFl)), suite = Math.min(PAGE_FL, vus.length - montres.length);
-    const cochablesVus = actif ? [] : vus.filter((x) => x.cochable === true);
+    const cochablesVus = actif ? [] : vus.filter((x) => cochable6(x));
     const tout = cochablesVus.length > 0 && cochablesVus.every((x) => selFav.has(x.id));
     const p = piedFl(a);
     const fi = a.file || null, restes = !actif && fi && (fi.active || Number(fi.attente) > 0) ? Number(fi.attente) || 0 : 0;
@@ -3301,7 +3366,7 @@ function vrmVerifVisible(sel) {
     const g6 = COLS_F6.map((c) => W6F[c]).join(' ');
     const enTete = `<div class="tr6 th6r" style="--n6:${COLS_F6.length};--g6:${g6}">${cochablesVus.length ? `<label class="case5"><input type="checkbox" data-fav-tout="${tout ? 'aucun' : 'tous'}"${tout ? ' checked' : ''} aria-label="${esc(TU('f6_tout'))}" title="${esc(TU('f6_tout'))}"></label>` : '<span></span>'}${enTeteF6('titre', TU('c5_article'))}<span class="cels6">${COLS_F6.map((c) => enTeteF6(c, TU('f6_c_' + c))).join('')}</span><span class="act6" aria-hidden="true"></span></div>`;
     const ligne = (x) => {
-      const et = etats.get(x.id), on = !actif && x.cochable === true && !(favRefus && favRefus.ids.has(x.id)), coche = on && selFav.has(x.id), qui = x.pseudo || TU('fl_acheteur');
+      const et = etats.get(x.id), on = !actif && cochable6(x) && !(favRefus && favRefus.ids.has(x.id)), coche = on && selFav.has(x.id), qui = x.pseudo || TU('fl_acheteur');
       return `<li data-fav-qui="${esc(x.id)}" data-fav-item="${esc(x.itemId)}" data-fav-etat6="${esc(et.k)}"${x.date ? ` data-fav-date="${esc(x.date)}"` : ''}${coche ? ' data-coche' : ''}${on ? '' : ' data-fav-off'}><div class="tr6" style="--n6:${COLS_F6.length};--g6:${g6}">`
         + (on ? `<label class="case5"><input type="checkbox" data-fav-coche="${esc(x.id)}"${coche ? ' checked' : ''} aria-label="${esc(TU('fl_cocher', { qui }))}"></label>` : '<span class="case5" aria-hidden="true"></span>')
         + `<span class="art6">${vignette(x.photo)}<span class="ti">${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre || TU('fl_article'))}</span></span>`
