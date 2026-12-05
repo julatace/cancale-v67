@@ -7,7 +7,8 @@
 //  Vrai `dist/`, vendeur inventé (`_base-volume.cjs`), sur un appareil où `vrm_colis_retirer` n'a JAMAIS été publié (nouveau
 //  vendeur, nouvel appareil). 390 tactile et 1512. Pour Ventes et Argent (qui porte la même carte) :
 //   L1 Ventes n'annonce jamais préparer `vrm_colis_retirer` (qu'il ne publie pas) — la cause ; vrai quelle que soit la charge ;
-//   L2 il se montre au plus 1 000 ms après la dernière lecture de la base qui l'a précédé.
+//   L2 il se montre au plus 1 000 ms après la dernière lecture de la base qui l'a précédé — en ATTENTE à vide : le temps où la
+//      page calcule (tâches longues, processeur saturé en CI) est retiré, l'attente du plafond (1,7 s sans rien faire) ne l'est pas.
 //   D  (5 déc.) dates de mise en ligne TENUES : la carte de Ventes n'attend jamais vrm_paires_dorment quand elle ne le montre
 //      pas ; quand le vendeur y a posé la case « qui dorment », elle l'attend — `data-carte-attend`.
 //  `BANC_DIST=<dist d'avant>` : rouge sur origin/main (plafond, ~1,7 s).
@@ -24,6 +25,10 @@ const { dit, fin } = B.journal('attente-levee');
 // La levée de l'attente, notée DANS la page (horloge du navigateur, la même que celle des réponses).
 const NOTER_LEVEE = () => {
   window.__levee = null;
+  // (5 déc., CI sous charge : écart 1 271 ms) Les TÂCHES LONGUES de la page (calcul, rendu) : le temps où elle TRAVAILLE n'est pas
+  // une attente. L2 juge l'attente à vide (le plafond d'avant attendait 1,7 s sans rien faire), pas la vitesse du processeur.
+  window.__longues = [];
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__longues.push([performance.timeOrigin + e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true }); } catch (_) {}
   // Toutes les clés annoncées « en préparation » pendant le chargement (src/preparations.js, `data-vrm-preparations`).
   window.__preps = new Set();
   const preps = () => { const v = document.documentElement && document.documentElement.getAttribute('data-vrm-preparations'); if (v) for (const k of v.split(' ')) window.__preps.add(k); };
@@ -59,13 +64,17 @@ async function main() {
         const avant = lectures.filter((t) => t <= lev.t);
         const derniere = avant.length ? Math.max(...avant) : null;
         const ecart = derniere == null ? null : Math.round(lev.t - derniere);
+        // Le temps de travail (tâches longues) pendant l'écart, retiré : reste l'attente à vide.
+        const longues = await pg.evaluate(() => window.__longues || []);
+        const occupe = derniere == null ? 0 : Math.round(longues.reduce((t, [d, du]) => t + Math.max(0, Math.min(d + du, lev.t) - Math.max(d, derniere)), 0));
+        const attente = ecart == null ? null : ecart - occupe;
         // L1 (5 déc., CI sous charge) : la RÈGLE, pas l'horloge — un écran n'annonce jamais préparer une publication qu'il ne
         // publie pas. Ventes ne publie pas `vrm_colis_retirer` (seul l'écran qui lit les colis à retirer le fait) : l'annoncer
         // retenait la carte jusqu'à la borne de 8 s, et l'écran jusqu'au plafond. Vrai ou faux quelle que soit la charge.
         // (« pret » ou « plafond » est dit, pas jugé : sous un processeur saturé, le plafond est le comportement prévu.)
         const preps = await pg.evaluate(() => [...(window.__preps || [])]);
         dit(vue, `${ecran} : L1 l'écran n'annonce jamais préparer un chiffre qu'il ne publie pas (vrm_colis_retirer) — ouvert « ${lev.etat} »`, ecran !== 'ventes' || !preps.includes('vrm_colis_retirer'), JSON.stringify({ preps, etat: lev.etat }));
-        dit(vue, `${ecran} : L2 il se montre au plus ${ECART_MAX} ms après la dernière lecture`, ecart != null && ecart <= ECART_MAX, JSON.stringify({ ecart, lectures: avant.length }));
+        dit(vue, `${ecran} : L2 il se montre au plus ${ECART_MAX} ms d'ATTENTE après la dernière lecture (le calcul de la page retiré)`, attente != null && attente <= ECART_MAX, JSON.stringify({ ecart, occupe, attente, lectures: avant.length }));
         const err = J.erreurs.filter((x) => !/Service Worker registration blocked/.test(x));
         dit(vue, `${ecran} : aucune erreur de page`, err.length === 0, err.join(' ¦ '));
       } finally { await ctx.close().catch(() => {}); }

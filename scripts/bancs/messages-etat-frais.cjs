@@ -184,12 +184,17 @@ const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.
           const m = document.querySelector('.vrm-main'); if (!m) return null;
           const b = document.createElement('div'); b.setAttribute('data-banc-bandeau-tardif', ''); b.style.cssText = 'height:50px;flex:none';
           m.insertBefore(b, m.querySelector(':scope > .vrm-attente') || m.lastElementChild);
-          await new Promise((ok) => setTimeout(ok, 900));
-          const r = { sh: m.scrollHeight, ch: m.clientHeight };
+          // (5 déc., CI sous charge) L'ÉTAT, pas un délai fixe (règle de preuve n° 5) : la page doit se recaler, 5 s au plus. Sans
+          // recalage (le code d'avant), elle reste à 950 / 900 pour toujours : le contrôle reste rouge.
+          // Compté en IMAGES (requestAnimationFrame), pas en millisecondes : un processeur saturé ralentit les images, pas leur nombre.
+          // Mesuré : recalé en 2 à 3 images ; le code d'avant le 5 déc. attendait ses minuteries (≈ 80 images, 1,3 s).
+          const t0 = performance.now(); let images = 0;
+          while (m.scrollHeight > m.clientHeight + 2 && performance.now() - t0 < 8000) { await new Promise((ok) => requestAnimationFrame(ok)); images++; }
+          const r = { sh: m.scrollHeight, ch: m.clientHeight, images, ms: Math.round(performance.now() - t0) };
           b.remove(); await new Promise((ok) => setTimeout(ok, 400));
           return r;
         });
-        dit(tardif && tardif.sh <= tardif.ch + 2, `${nom} 1440×900 : un bandeau arrivé tard au-dessus de l'écran ⇒ la page tient toujours dans l'écran`, JSON.stringify(tardif));
+        dit(tardif && tardif.sh <= tardif.ch + 2 && tardif.images <= 10, `${nom} 1440×900 : un bandeau arrivé tard au-dessus de l'écran ⇒ la page se recale aussitôt (10 images au plus) et tient dans l'écran`, JSON.stringify(tardif));
         const apres = await pg.evaluate(() => {
           const vol = document.querySelector('.vrm-message-workspace .vrm-inbox-column'); if (!vol) return null;
           // Ce qui défile VRAIMENT dans le volet (le volet lui-même avant le 4 déc., sa liste depuis).
