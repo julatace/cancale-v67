@@ -51,9 +51,9 @@
   --w-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='14' viewBox='0 0 8 14'%3E%3Cpath d='M1.2 1.2 6.8 7l-5.6 5.8' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 :root[data-theme="dark"] {
-  --w-fond: #000000;
-  --w-carte: #1C1C1E;
-  --w-carte-2: #2C2C2E;
+  --w-fond: #22262B;
+  --w-carte: #2E3339;
+  --w-carte-2: #383E45;
   --w-remplir: rgba(118,118,128,.24);
   --w-remplir-fort: rgba(118,118,128,.32);
   --w-encre: #F5F5F7;

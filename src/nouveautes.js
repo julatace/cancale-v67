@@ -30,11 +30,17 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., audit-site-3) Plus de noir avant le gris à l'ouverture : copies et coquille d'une ancienne version refusées.
+  { id: 'ouverture-grise', date: '2026-12-05', titre: 'Gris dès l’ouverture, plus de noir', phrase: 'Une ancienne version ne se montre plus avant la nouvelle.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (5 déc., audit-site-3) L'app revenue au premier plan passe seule sur la dernière version ; la version de l'appareil dans Aide.
+  { id: 'maj-premier-plan', date: '2026-12-05', titre: 'Toujours la dernière version', phrase: 'En revenant sur VRM, la nouvelle version s’ouvre seule.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (5 déc., lot animations, docs/passation/2026-12-05-animations.md) l'app se révèle, les écrans arrivent en cascade.
   { id: 'animations-ecrans', date: '2026-12-05', titre: 'Des écrans qui arrivent en douceur', phrase: 'Les cartes entrent une à une, les chiffres comptent.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (5 déc., audit-site-3) L'espace démo du propriétaire (Réglages → Aide → Propriétaire) : rejouer animations et pop-ups, données fictives.
   { id: 'espace-demo', date: '2026-12-05', titre: 'Espace démo : rejouer les animations', phrase: 'Chaque pop-up et animation, avec des données fictives.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
   // (5 déc., audit-site-3) La carte des chiffres n'attend que les cases qu'elle montre (réglage du vendeur compris) ; banc attente-levee.
+  // (5 déc.) La nuit est gris foncé quel que soit le style choisi (studio, encre… posaient du noir). Banc nuit-gris-styles.
+  { id: 'nuit-gris-tous-styles', date: '2026-12-05', titre: 'Plus aucun noir, quel que soit le style', phrase: 'Le mode sombre reste gris foncé partout.', tab: 'journee', pour: 'tous', mode: 'tous' },
   { id: 'carte-attend-ce-quelle-montre', date: '2026-12-05', titre: 'Les écrans s’ouvrent sans attente inutile', phrase: 'Chaque carte attend seulement les chiffres qu’elle montre.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (5 déc., ext. 5.541, F8 recettes-a-distance) L'extension s'adapte sans retéléchargement : recettes de lecture SIGNÉES
   // servies par vrm.center (données seulement, garde-fous dans le code) ; « Mes commandes » déplacée par Vinted ⇒ relue.
