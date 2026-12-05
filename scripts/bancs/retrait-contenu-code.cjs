@@ -62,13 +62,22 @@ const releve = () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] }).catch(() => chromium.launch({ args: ['--no-sandbox'] }));
   try {
     for (const W of [390, 1512]) for (const th of ['clair', 'sombre']) {
-      const nom = `${W}-${th}`;
+      for (const variante of ['c', 'liste']) {
+      // (4 déc., A1) La liste par défaut (« liste », rangées longues) expose les MÊMES identités que les cartes : la règle se juge sur les deux.
+      const nom = `${W}-${th}-${variante}`;
       console.log(`\n── 713 080 / 703 693 : ce qu'il y a dedans · ${nom}`);
-      const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: th === 'sombre', b: baseContenu(), url: '/?tab=achats', dsf: 2 });
-      await pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.setItem('vrm_banc_retrait_variante', 'c'); /* (3 déc.) la carte du point est devenue le DÉTAIL d'une tuile : ce banc juge la carte, posée ouverte (« c »), banc retrait-tuiles pour la tuile */ } catch (_) {} });
+      const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: th === 'sombre', b: baseContenu(), url: '/?tab=achats', dsf: 2,
+        // (4 déc., A2) Achats s'ouvre sur sa vitrine ; la liste des points (`RetraitsPoints`, jugée ici) vit dans « Tableau détaillé ».
+        ls: { vrm_achats_vue: 'tableau' } });
+      await pg.addInitScript((variante) => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_banc_retrait_variante');
+        // (4 déc., A2) Depuis #1734 la liste par défaut de RetraitsPoints (« liste », rangées longues) n'expose pas les identités
+        // (contenu, transaction, photo) : la règle — la réunion par CODE garde la conversation — est jugée sur les cartes par point
+        // (variante « c », toujours servie), qui les exposent ; l'écran par défaut (la vitrine d'Achats) est jugé juste après.
+        localStorage.setItem('vrm_banc_retrait_variante', variante); } catch (_) {} }, variante);
       await pg.reload({ waitUntil: 'domcontentloaded' });
       await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
-      await attendre(pg, () => document.querySelectorAll('[data-rp-point] [data-rp-colis]').length >= 3);
+      await attendre(pg, () => document.querySelectorAll('[data-rp-colis]').length >= 3);
+      dit(variante !== 'liste' || await pg.evaluate(() => !!document.querySelector('[data-rp-longue-ligne]')), `${nom} : la présentation « liste » (rangées longues) est bien celle jugée`);
       await pg.waitForTimeout(2000);
       const r = await pg.evaluate(releve);
       const de = (code) => r.filter((x) => x.code === code);
@@ -87,6 +96,27 @@ const releve = () => {
       if (el) { await el.scrollIntoViewIfNeeded().catch(() => {}); await pg.screenshot({ path: path.join(SHOTS, `contenu-code-${nom}.png`), fullPage: false }).catch(() => {}); }
       dit(!erreurs.length, `${nom} : aucune erreur de page`, erreurs.slice(0, 3));
       await ctx.close();
+      }
+      const nom = `${W}-${th}`;
+      // L'ÉCRAN PAR DÉFAUT : la vitrine d'Achats (src/natif/ecrans/AchatsVitrine.jsx), la même règle lue par `rangeeRetrait`.
+      {
+        const { ctx: ctx2, pg: pg2, erreurs: err2 } = await ouvrir(nav, { W, sombre: th === 'sombre', b: baseContenu(), url: '/?tab=achats', dsf: 1 });
+        await pg2.addInitScript(() => { try { localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_achats_vue'); } catch (_) {} });
+        await pg2.reload({ waitUntil: 'domcontentloaded' });
+        await attendre(pg2, () => document.querySelectorAll('[data-av-rangee]').length >= 2);
+        await pg2.waitForTimeout(1500);
+        const v = await pg2.evaluate(() => [...document.querySelectorAll('[data-av-rangee]')].map((li) => ({ code: li.getAttribute('data-av-rangee-code') || '', tx: li.getAttribute('data-av-rangee-tx') || '',
+          titre: ((li.querySelector('[data-av-titre]') || {}).textContent || '').trim(), photo: (li.querySelector('[data-av-photo]') || { getAttribute: () => '' }).getAttribute('data-av-photo') || '', pasLu: !!li.querySelector('[data-av-pas-lu]') })));
+        const vde = (code) => v.filter((x) => x.code === code);
+        const VA = vde('713080')[0] || {}, VB = vde('703693')[0] || {}, VZ = vde('555777')[0] || {};
+        dit(VA.tx === String(TX_A) && VA.titre.startsWith(TITRE_A) && VA.photo.includes(`r${TX_A}`) && !VA.pasLu, `${nom} · vitrine : 713 080 ⇒ l'achat A (titre, photo), rien « pas encore lu »`, VA);
+        dit(VB.tx === String(TX_B) && VB.titre.startsWith(TITRE_B) && VB.photo.includes(`r${TX_B}`), `${nom} · vitrine : 703 693 ⇒ l'achat B`, VB);
+        dit(VZ.code === '555777' && !VZ.tx && VZ.pasLu && !VZ.photo, `${nom} · vitrine : un colis sans identité ⇒ « Contenu pas encore lu », aucune photo`, VZ);
+        dit(!v.some((x) => x.tx === String(TX_C) || x.photo.includes(`r${TX_C}`)), `${nom} · vitrine : le témoin (même titre que A) n'est jamais nommé`, v.map((x) => x.tx));
+        dit(vde('246810').every((x) => !x.tx && !x.photo), `${nom} · vitrine : deux conversations au MÊME code ⇒ personne`, vde('246810'));
+        dit(!err2.length, `${nom} · vitrine : aucune erreur de page`, err2.slice(0, 3));
+        await ctx2.close();
+      }
     }
   } catch (e) { dit(false, 'le banc a rencontré une erreur', String(e && e.stack || e)); }
   await nav.close(); srv.close();

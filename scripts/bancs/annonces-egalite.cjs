@@ -23,6 +23,7 @@
 //  cellule vidée, une colonne retirée), doit rougir. SHOTS : le dossier des captures.
 // ═══════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path'), fs = require('fs'), os = require('os'), http = require('http');
 const RACINE = path.join(__dirname, '..', '..');
 const NM = [path.join(RACINE, 'node_modules')].find((p) => fs.existsSync(path.join(p, 'esbuild')));

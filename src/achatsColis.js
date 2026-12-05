@@ -57,12 +57,14 @@ export function pointsDesAchats(entrees) {
 }
 
 // L'ordre de l'écran. lignes : [{ cle, statut ('retirer' · 'route' · …), t (ms), limite 'AAAA-MM-JJ', point? { cle, nom } }].
-// Rend les MÊMES lignes, rangées, chacune avec `groupe` : { cle, sorte: 'point' | 'renvoyer' | 'route' | 'histo', point? }.
+// Rend les MÊMES lignes, rangées, chacune avec `groupe` : { cle, sorte: 'point' | 'renvoyer' | 'retourne' | 'route' | 'histo', point? }.
 const SORTES_RETIRER = new Set(['retirer']);
 export function rangerAchats(lignes) {
   const L = Array.isArray(lignes) ? lignes : [];
-  const retirer = [], renvoyer = [], route = [], histo = [];
-  for (const l of L) (SORTES_RETIRER.has(l.statut) ? retirer : l.statut === 'renvoyer' || l.statut === 'retourne' ? renvoyer : l.statut === 'route' ? route : histo).push(l);
+  // (4 déc., Julien : « il est marqué à renvoyer alors qu'il a simplement été retourné ») « À renvoyer » = un retour que TU
+  // postes ; un colis pas retiré, reparti chez l'expéditeur, a SON groupe (« Renvoyé à l'expéditeur ») — jamais mêlés.
+  const retirer = [], renvoyer = [], retourne = [], route = [], histo = [];
+  for (const l of L) (SORTES_RETIRER.has(l.statut) ? retirer : l.statut === 'renvoyer' ? renvoyer : l.statut === 'retourne' ? retourne : l.statut === 'route' ? route : histo).push(l);
   // À retirer : par point. Un colis sans point lu va sous « Point pas encore lu » (jamais caché), à la fin du bloc.
   const parPoint = new Map();
   for (const l of retirer) { const k = l.point && l.point.cle && l.point.cle !== CLE_INCONNU ? l.point.cle : CLE_INCONNU; if (!parPoint.has(k)) parPoint.set(k, []); parPoint.get(k).push(l); }
@@ -76,6 +78,7 @@ export function rangerAchats(lignes) {
     for (const l of g) out.push({ ...l, groupe: { cle: 'p:' + k, sorte: 'point', inconnu: k === CLE_INCONNU, point: k === CLE_INCONNU ? null : l.point, n: g.length, limite: lim(g) === '9999-99-99' ? '' : lim(g) } });
   }
   for (const l of renvoyer.sort(recent)) out.push({ ...l, groupe: { cle: 'renvoyer', sorte: 'renvoyer', n: renvoyer.length } });
+  for (const l of retourne.sort(recent)) out.push({ ...l, groupe: { cle: 'retourne', sorte: 'retourne', n: retourne.length } });
   for (const l of route.sort(recent)) out.push({ ...l, groupe: { cle: 'route', sorte: 'route', n: route.length } });
   for (const l of histo.sort(recent)) out.push({ ...l, groupe: { cle: 'histo', sorte: 'histo', n: histo.length } });
   return out;

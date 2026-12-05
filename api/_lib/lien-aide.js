@@ -71,7 +71,10 @@ const resume = (row, maintenant, cle = '') => {
 //             (`siActif` : seulement si la ligne n'est PAS révoquée — condition dans la requête),
 //           pdf(owner, rowId) → base64 | null (absent) | undefined (pas su) }
 // auth  : { utilisateur(jeton) → { id } | null | undefined }
-export async function routeLienAide({ methode = 'GET', query = {}, corps = {}, jeton = '', ua = '', cle, depot, auth, maintenant = Date.now(), alea = randomBytes } = {}) {
+// `acces(owner)` (4 déc., R7 bug 5) : la porte d'abonnement (`accesVendeur`) — `false` ⇒ ni lien servi (même ouvert
+//   la veille), ni lien créé ou rafraîchi (CLAUDE.md §3 « sans abonnement : aucune action ni export ») ; « pas su »
+//   (null/undefined) ne coupe pas, comme le lien comptable et l'agenda. La liste et « Couper le lien » restent permis.
+export async function routeLienAide({ methode = 'GET', query = {}, corps = {}, jeton = '', ua = '', cle, depot, auth, acces = null, maintenant = Date.now(), alea = randomBytes } = {}) {
   if (!cle) return { status: 503, body: { erreur: 'non-configure' } };
   // ── PUBLIC : l'aide ouvre son lien (lecture seule) ──
   if (methode === 'GET' && query.t != null) {
@@ -80,6 +83,7 @@ export async function routeLienAide({ methode = 'GET', query = {}, corps = {}, j
     const ligne = await depot.lire(PREFIXE_LIEN + j.id);
     if (ligne === undefined) return { status: 503, body: { erreur: 'pas-su' } };
     if (!lienValide(ligne, j, { cle, maintenant })) return NON_TROUVE;
+    if (typeof acces === 'function' && (await acces(ligne.owner)) === false) return NON_TROUVE;   // abonnement coupé : plus rien de servi
     const proj = projectionLienAide(ligne.data.projection || {}, maintenant);   // refiltrée à la lecture aussi
     const bord = query.bord != null ? String(query.bord) : '';
     // ⚠️ Écrit SOUS CONDITION « pas révoqué » : un journal relu avant « Couper le lien »
@@ -105,6 +109,7 @@ export async function routeLienAide({ methode = 'GET', query = {}, corps = {}, j
   if (liste === undefined) return { status: 503, body: { erreur: 'pas-su' } };
   if (methode === 'GET') return { status: 200, body: { ok: true, liens: liste.filter((r) => r && r.owner === u.id).map((r) => resume(r, maintenant, cle)).sort((a, b) => b.cree - a.cree) } };
   const action = String((corps && corps.action) || '');
+  if ((action === 'creer' || action === 'maj') && typeof acces === 'function' && (await acces(u.id)) === false) return { status: 402, body: { erreur: 'abonnement' } };
   if (action === 'creer') {
     if (liste.filter((r) => resume(r, maintenant).actif).length >= LIENS_ACTIFS_MAX) return { status: 409, body: { erreur: 'trop' } };
     const id = b64u(alea(16));

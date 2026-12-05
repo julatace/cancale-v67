@@ -405,9 +405,7 @@
   .n-page { position: relative; display: flex; flex-direction: column; min-height: 100%; background: var(--n-fond); color: var(--n-encre); }
   .n-barre-titre {
     position: sticky; top: 0; z-index: 30; box-sizing: border-box;
-    /* (4 déc., capture iPhone de Julien : « Aujourd'h[scanner]i ») La colonne de droite fait AU MOINS ses boutons : quatre ronds
-       débordaient à gauche, SUR le petit titre (banc titre-sous-icones). Quand ils tiennent, rien ne bouge. */
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr);   /* (4 déc., audit-site-1) les gestes de droite gardent leur place : le petit titre passait SOUS le scanner à 390 px ; il se coupe au lieu de chevaucher */ align-items: center;
     min-height: calc(var(--n-h-barre) + var(--n-haut-sur)); padding: var(--n-haut-sur) calc(var(--n-marge) - 8px) 0;
     color: var(--n-encre); font: var(--n-t-barre);
   }
@@ -512,15 +510,17 @@
   .n-feuille-poignee:focus-visible { outline-offset: -2px; }
   .n-feuille-poignee-trait { width: 36px; height: 5px; border-radius: var(--n-r-rond); background: var(--n-bord); }
   .n-feuille-barre {
-    position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); align-items: center;
+    position: relative; z-index: 1; display: grid; grid-template-columns: minmax(var(--n-cible), 1fr) minmax(0, auto) minmax(var(--n-cible), 1fr); align-items: center;
     min-height: var(--n-cible); padding: 14px 4px 2px; pointer-events: none;
   }
   .n-feuille-gauche { display: flex; justify-content: flex-start; min-width: 0; }
   .n-feuille-droite { display: flex; justify-content: flex-end; min-width: 0; }
   .n-feuille-gauche > *, .n-feuille-droite > * { pointer-events: auto; }
   .n-feuille-titre { margin: 0; padding: 0 8px; min-width: 0; font: var(--n-t-barre); letter-spacing: normal; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* (4 déc., audit-site-2, robot) Colonnes latérales à 44 px au moins : un titre long (« N°303 · New Balance … ») écrasait le « × »
+     à 35 px de large. Le titre, lui, se coupe (ellipsis). */
   .n-feuille-croix {
-    appearance: none; -webkit-appearance: none; position: relative; display: flex; align-items: center; justify-content: center;
+    flex: 0 0 auto; appearance: none; -webkit-appearance: none; position: relative; display: flex; align-items: center; justify-content: center;
     width: var(--n-cible); height: var(--n-cible); margin: 0; padding: 0; border: 0; border-radius: var(--n-r-rond); background: transparent;
     color: var(--n-encre); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   }
@@ -730,7 +730,6 @@
   .n-laterale-compte-textes { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
   .n-laterale-compte-nom { font: var(--n-t-second-fort); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-laterale-compte-sous { font: var(--n-t-legende); color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .n-laterale-compte[aria-current="page"] .n-laterale-compte-sous { color: var(--n-texte); }   /* sur la teinte, l'encre-2 tombait à 3,8:1 */
   .n-laterale-compte-fin { display: flex; flex: 0 0 auto; color: var(--n-encre-2); line-height: 0; }
   .n-laterale-compte[aria-current="page"] .n-laterale-compte-fin { color: var(--n-accent); }
   /* Les outils (Montants, Présentation, Scanner…) : chacun une case de même largeur, l'icône ET son mot (plus d'icônes muettes). */

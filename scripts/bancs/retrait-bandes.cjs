@@ -128,7 +128,7 @@ const releve = () => {
     for (const W of LARG) for (const th of THEMES) {
       console.log(`\n── À retirer en bandes · ${W} · ${th}`);
       const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: th === 'sombre', b, url: '/?tab=achats', dsf: 2 });
-      await pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_banc_retrait_variante'); } catch (_) {} });
+      await pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.setItem('vrm_banc_retrait_variante', 'bandes'); localStorage.setItem('vrm_achats_vue', 'tableau'); /* (5 déc.) le défaut est la « liste » de main (4 déc., Julien) ; Achats s'ouvre sur sa vitrine : les bandes vivent sous « Tableau détaillé » */ } catch (_) {} });
       if (MUT === 'css-code') await pg.addInitScript(() => { const f = () => { const s = document.createElement('style'); s.textContent = 'html body .n-rp-bd-code.n-rp-bd-code{font-size:30px!important;white-space:nowrap!important;overflow:visible!important}'; document.head.appendChild(s); }; if (document.head) f(); else document.addEventListener('DOMContentLoaded', f); });
       await pg.reload({ waitUntil: 'domcontentloaded' });
       await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});

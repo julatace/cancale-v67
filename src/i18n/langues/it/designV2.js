@@ -438,6 +438,7 @@ export default {
   "retraits.g.precedent": "Pacco precedente",
   "retraits.g.suivant": "Pacco successivo",
   "retraits.g.retire": "Ritirato",
+  "retraits.longue.colisDe": "Pacco {t}",
   "retraits.g.retireFait": "Ritirato",
   "retraits.g.annuler": "Annulla",
   "retraits.g.lumiere": "Luminosità al massimo",

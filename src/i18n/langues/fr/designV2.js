@@ -438,6 +438,7 @@ export default {
   "retraits.g.precedent": "Colis précédent",
   "retraits.g.suivant": "Colis suivant",
   "retraits.g.retire": "Retiré",
+  "retraits.longue.colisDe": "Colis {t}",
   "retraits.g.retireFait": "Retiré",
   "retraits.g.annuler": "Annuler",
   "retraits.g.lumiere": "Luminosité au maximum",

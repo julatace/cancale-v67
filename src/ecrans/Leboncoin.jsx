@@ -1510,10 +1510,10 @@ function LeboncoinScreen() {
       {porteRepubLbc ? (
         <div data-repub-lbc-porte={data.repub === null ? 'pas-su' : String(data.repub.length)} style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', border: `1px solid ${C.border}`, background: C.card, borderRadius: 12, padding: '12px 16px', marginBottom: 14 }}>
           <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>Republier sur Leboncoin</div>
-            <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.45 }}>{data.repub === null ? "Pas vérifié (lecture ratée) : touche « ↻ Actualiser »." : <>{`${data.repub.length} annonce${data.repub.length > 1 ? 's' : ''} peu${data.repub.length > 1 ? 'vent' : 't'} l'être`}{' '}<Pourquoi titre="Republier sur Leboncoin">Supprimer puis remettre une annonce comme neuve, une à la fois.</Pourquoi></>}</div>
+            <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{tr('rlv.porte.titre')}</div>
+            <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.45 }}>{data.repub === null ? tr('rlv.porte.pasVerifie') : <>{tr('rlv.porte.n', { n: data.repub.length })}{' '}<Pourquoi titre={tr('rlv.porte.titre')}>{tr('rlv.porte.pourquoi')}</Pourquoi></>}</div>
           </div>
-          {data.repub !== null && <button type="button" data-repub-lbc-ouvrir="" data-afaire-ferme="" onClick={() => setRepubOuvert(true)} style={{ minHeight: 44, padding: '0 16px', borderRadius: 12, border: `1px solid ${C.border}`, background: 'transparent', color: C.text, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Choisir les annonces…</button>}
+          {data.repub !== null && <button type="button" data-repub-lbc-ouvrir="" data-afaire-ferme="" onClick={() => setRepubOuvert(true)} style={{ minHeight: 44, padding: '0 16px', borderRadius: 12, border: `1px solid ${C.border}`, background: 'transparent', color: C.text, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{tr('rlv.porte.choisir')}</button>}
         </div>
       ) : null}
       {/* (20 nov., décision de Julien) Baisser les prix Leboncoin : dans le panneau de l'extension. */}
@@ -1574,7 +1574,7 @@ function LeboncoinScreen() {
         </Card>
       )}
       {/* (20 nov., décision de Julien) Republier sur Leboncoin : dans le panneau de l'extension (l'ancien atelier est retiré). */}
-      {repubOuvert && data && Array.isArray(data.repub) && <FeuilleExtension action="republier" site="leboncoin" ids={data.repub.map((x) => String(x.id))} onFermer={() => setRepubOuvert(false)}>
+      {repubOuvert && data && Array.isArray(data.repub) && <FeuilleExtension action="republier" site="leboncoin" ids={data.repub.map((x) => String(x.lbc && x.lbc.id)).filter((x) => /^\d{6,12}$/.test(x))} onFermer={() => setRepubOuvert(false)}>
         <NGroupe>{data.repub.slice(0, 40).map((x) => <NRangee key={x.id} titre={x.titre || x.subject || x.title || '—'} plaque={x.numero ? <NPlaque numero={x.numero}/> : null}/>)}</NGroupe>
       </FeuilleExtension>}
       {data && <AnnoncesLeboncoin outils={<>

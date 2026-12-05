@@ -165,8 +165,44 @@ export function creerVeilleEbay({ accessToken, relireCommandes, lireDonnee, modi
   return { passerCompte };
 }
 
+// ── (4 déc., lot ebay-temps-reel) LA RELECTURE RAPPROCHÉE, À DÉFAUT DU DIRECT ────────────────────────────
+// Un compte « en direct » (eBay PRÉVIENT lui-même : api/_lib/ebay-temps-reel.js, abonnement relu chez eBay et noté
+// `ebay_direct.abonnements[ref].actif`) garde la veille de chaque heure comme filet. Tous les AUTRES (pas abonnés,
+// clés de signature absentes sur le serveur, abonnement coupé, ou état PAS LU) sont relus toutes les 15 min
+// (`?moment=ebayveille`, .github/workflows/ebay-veille-rapide.yml) : « pas su » ne vaut pas « en direct ».
+// Au plus `RAPIDE_COMPTES_MAX` comptes par passage (les appels Trading d'eBay sont comptés par jour) : le reste
+// attend la veille de l'heure, rien n'est perdu.
+export const RAPIDE_COMPTES_MAX = 60;
+export const refCompteDirect = (compte) => (compte && compte.principal ? 'principal' : String((compte && compte.cle) || ''));
+export function compteEnDirect(direct, compte) {
+  if (!direct || typeof direct !== 'object' || !direct.abonnements || typeof direct.abonnements !== 'object') return false;
+  const ref = refCompteDirect(compte);
+  const a = ref ? direct.abonnements[ref] : null;
+  return !!(a && typeof a === 'object' && a.actif === true);
+}
+
+// Les comptes d'UN vendeur, l'un après l'autre, dans un budget (exécuté par scripts/audit-ebay-temps-reel.cjs §R).
+export async function passerComptes({ comptes: liste, passer, budgetMs = 40000, rapide = false, direct = null, quota = () => true }) {
+  const fin = Date.now() + budgetMs, comptes = [];
+  for (const c of liste || []) {
+    if (rapide && compteEnDirect(direct, c)) { comptes.push({ commandes: false, raison: 'direct', saute: true }); continue; }
+    if (rapide && !quota()) { comptes.push({ commandes: false, raison: 'quota', saute: true }); continue; }
+    if (Date.now() > fin) { comptes.push({ commandes: false, raison: 'delai' }); continue; }
+    let tm;
+    try {
+      const r = await Promise.race([passer(c), new Promise((ok) => { tm = setTimeout(() => ok({ commandes: false, raison: 'delai' }), Math.max(1000, fin - Date.now())); })]);
+      // Un principal sous-entendu sans jeton : aucun compte eBay relié — pas un échec.
+      if (r && r.raison === 'not-connected') continue;
+      comptes.push(r);
+    } catch (_) { comptes.push({ commandes: false, raison: 'erreur' }); } finally { clearTimeout(tm); }
+  }
+  return comptes;
+}
+
 // ── LE VENDEUR (le cron) : ses comptes ACTIFS, l'un après l'autre, dans un budget ─────────────────────
-export async function veilleEbayVendeur(owner, { pousser, budgetMs = 40000 } = {}) {
+// `rapide` : la relecture rapprochée — seuls les comptes PAS en direct, au plus `quota()` comptes (le passage tient
+// le compte de tous les vendeurs).
+export async function veilleEbayVendeur(owner, { pousser, budgetMs = 40000, rapide = false, quota = () => true } = {}) {
   const E = await import('./ebay.js');
   const { avecMarche, marcheDuCompte, MARCHE_DEFAUT } = await import('./ebay-marches.js');
   const { relireCommandesCompte } = await import('./ebay-relecture.js');
@@ -175,17 +211,9 @@ export async function veilleEbayVendeur(owner, { pousser, budgetMs = 40000 } = {
   if (reg === undefined) return { fait: false, raison: 'registre' };
   const v = creerVeilleEbay({ accessToken: E.accessToken, relireCommandes: relireCommandesCompte, lireDonnee: E.lireDonnee, modifierDonnee: E.modifierDonnee, storeData: E.storeData,
     pousser, avecMarche, marcheDe: (c) => marcheDuCompte(c) || MARCHE_DEFAUT });
-  const fin = Date.now() + budgetMs, comptes = [];
-  for (const c of E.comptesActifs(reg)) {
-    if (Date.now() > fin) { comptes.push({ commandes: false, raison: 'delai' }); continue; }
-    let tm;
-    try {
-      const r = await Promise.race([v.passerCompte({ owner, compte: c }), new Promise((ok) => { tm = setTimeout(() => ok({ commandes: false, raison: 'delai' }), Math.max(1000, fin - Date.now())); })]);
-      // Un principal sous-entendu sans jeton : aucun compte eBay relié — pas un échec.
-      if (r && r.raison === 'not-connected') continue;
-      comptes.push(r);
-    } catch (_) { comptes.push({ commandes: false, raison: 'erreur' }); } finally { clearTimeout(tm); }
-  }
+  let direct = null;
+  if (rapide) { try { direct = await E.lireDonnee('ebay_direct', owner); } catch (_) { direct = undefined; } }
+  const comptes = await passerComptes({ comptes: E.comptesActifs(reg), passer: (c) => v.passerCompte({ owner, compte: c }), budgetMs, rapide, direct, quota });
   return { fait: true, comptes };
 }
 

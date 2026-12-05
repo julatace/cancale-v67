@@ -30,20 +30,124 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., lot style-ile) docs/passation/2026-12-03-style-ile.md §15 : l'écran plein de l'extension sans flou ni bleu (5.542.0).
+  { id: 'ecran-plein-net', date: '2026-12-05', titre: 'Écran de l’extension net, sans flou', phrase: 'Pendant une série : un voile sombre, plus de flou.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (5 déc., ext. 5.541, F8 recettes-a-distance) L'extension s'adapte sans retéléchargement : recettes de lecture SIGNÉES
+  // servies par vrm.center (données seulement, garde-fous dans le code) ; « Mes commandes » déplacée par Vinted ⇒ relue.
+  { id: 'recettes-a-distance', date: '2026-12-05', titre: 'L’extension suit Vinted sans réinstaller', phrase: 'Quand Vinted change ses adresses, tes commandes restent lues.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (5 déc., audit-site-3) Ventes attendait 1,7 s de trop à l'ouverture sur un nouvel appareil (préparation `vrm_colis_retirer`
+  // annoncée sans être publiée ⇒ plafond d'attente) ; banc attente-levee.
+  { id: 'ventes-ouverture-rapide', date: '2026-12-05', titre: 'Ventes s’ouvre plus vite', phrase: 'Dès que tes ventes sont lues, sans attente en plus.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (5 déc., emails-retours) Le sujet d'abord : un e-mail de vente qui annonce l'argent « pour plus tard » reste une vente,
+  // jamais un versement ; « Ajoute-le à tes favoris » ne sonne plus « Nouveau favori » (api/_lib/versement-email.js).
+  { id: 'emails-sujet-dabord', date: '2026-12-05', titre: 'Ventes et versements lus sans se tromper', phrase: 'Un argent annoncé pour plus tard n’est plus compté reçu.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (5 déc., lot vc-numeros, docs/passation/2026-12-05-vc-numeros.md) la numérotation Vestiaire lancée quel que soit l'écran.
+  { id: 'vc-numeros-partout', date: '2026-12-05', titre: 'Vestiaire : chaque annonce a son N°', phrase: 'Même en ouvrant l’app sur le Stock.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  // (5 déc., lot reprise-ecrans-natif) Ventes et Annonces redessinés retiennent de nouveau, pour le compte : tri et recherche
+  // d'Annonces (tableau et téléphone), filtre Statut de Ventes · Toutes (un choix au téléphone), site choisi. Banc reprise-ecrans.
+  { id: 'reprise-ecrans-natif', date: '2026-12-05', titre: 'Tes tris et filtres te suivent partout', phrase: 'Annonces et Ventes se rouvrent comme tu les as laissées.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (4 déc., ext. 5.539) Republier sur Leboncoin depuis le panneau (copie gardée avant la suppression, même N°, sans booster) ;
+  // « Supprimer de Vestiaire » d'un toucher, appris de SA suppression à la main (éteint tant que pas appris).
+  { id: 'repub-lbc-suppr-vc', date: '2026-12-04', titre: 'Republier sur Leboncoin, supprimer sur Vestiaire', phrase: 'Même N°, copie gardée avant ; Vestiaire apprend de ton geste.', tab: 'leboncoin', pour: 'tous', mode: 'tous' },
+  // (4 déc. soir, A2) Achats : les achats Leboncoin, eBay et Vestiaire dans la même grille ; feuille des codes au gris.
+  { id: 'achats-tous-sites', date: '2026-12-04', titre: 'Achats de tous tes sites, une seule grille', phrase: 'Leboncoin, eBay, Vestiaire avec Vinted ; codes de retrait au gris.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (4 déc., audit-site-3) Argent → Factures → Nouvelle facture : le N° accepte « B125 », « 12,50 » ne devient plus 1 250 €, la date du
+  // jour est pré-remplie (banc facture-numero).
+  { id: 'facture-numero', date: '2026-12-04', titre: 'Nouvelle facture : N°, prix, date justes', phrase: 'N° à lettres, prix avec virgule, date du jour remplie.', tab: 'argent', pour: 'pro', mode: 'tous' },
+  // (4 déc., audit-site-3) Julien : « Prix accepté · Paiement pas encore confirmé » sur une vente livrée. L'en-tête d'une
+  // conversation dit l'état le plus frais de la VENTE (src/suiviMessagerieVinted.js ; banc messages-etat-frais).
+  { id: 'messages-etat-frais', date: '2026-12-04', titre: 'Messages : l’état de la vente à jour', phrase: 'Plus de « prix accepté » sur une paire déjà livrée.', phraseArt: 'Plus de « prix accepté » sur un article déjà livré.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (4 déc., audit-site-3) Argent → Déclarer, « Clôturer l'année » : « Impôt sur le revenu » et « Seuils et DAC7 » ne menaient
+  // nulle part hors micro-entreprise ; la carte visée n'est plus cachée sous la barre (banc cloture-portes).
+  { id: 'cloture-portes', date: '2026-12-04', titre: 'Clôturer l’année : chaque « Voir » répond', phrase: 'Impôt et seuils mènent à la bonne carte.', tab: 'argent_declarer', pour: 'pro', mode: 'tous' },
+  // (4 déc., lot audit-site-3) Julien : « J'avais demandé d'arrêter les pop-up de merde comme ça. » La feuille « Depuis ta
+  // dernière visite » ne s'ouvre plus seule ; aucune feuille ne s'ouvre à l'arrivée sur un écran (banc sans-feuille-seule).
+  { id: 'sans-feuille-seule', date: '2026-12-04', titre: 'Plus aucune fenêtre qui s’ouvre seule', phrase: 'Les nouveautés restent à leur place, dans chaque écran.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot sortis-remettre, docs/passation/2026-12-04-sortis-remettre.md) « Sortis car partis » dans toutes les vues.
+  { id: 'sortis-remettre', date: '2026-12-04', titre: 'Stock : sortis car partis, partout', phrase: 'Remettre en case, jamais un article vendu.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot stock-simple, docs/passation/2026-12-04-stock-simple.md) le Stock tout personnalisable et accompagné.
+  { id: 'stock-simple', date: '2026-12-04', titre: 'Stock : pièces, portants, tout réglable', phrase: 'Plusieurs articles par case, vendues à sortir, aide pas à pas.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot vendue-jamais-a-ranger) Julien : « ne me propose plus comme articles à ranger des articles que j'ai vendus ».
+  { id: 'vendue-jamais-a-ranger', date: '2026-12-04', titre: 'Plus de vendues à ranger', phrase: 'Une paire vendue n’est plus proposée à ranger.', phraseArt: 'Un article vendu n’est plus proposé à ranger.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot audit-vitesse, docs/passation/2026-12-04-audit-vitesse.md) moins de lectures en double à chaque ouverture
+  // (relais du téléphone, compteurs du parcours, lectures « neuves » simultanées) et −10 Ko au démarrage.
+  { id: 'audit-vitesse', date: '2026-12-04', titre: 'Ouverture un peu plus légère', phrase: 'Moins de lectures en double, démarrage allégé.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (4 déc., F3 bordereau-ebay, ext. 5.538) Le bordereau eBay DÉJÀ PAYÉ par l'acheteur, récupéré par l'extension sur SON toucher
+  // (« Récupérer le bordereau »), part avec les bordereaux Vinted. VRM n'en achète jamais (§2.8).
+  { id: 'bordereau-ebay-extension', date: '2026-12-04', titre: 'Bordereau eBay récupéré sans ouvrir eBay', phrase: 'Il s’imprime avec tes bordereaux Vinted, déjà payé par l’acheteur.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot parite-extension, ext. 5.537) docs/passation/2026-12-04-parite-extension.md : la veille « ordinateur allumé »
+  // relit aussi Leboncoin et Vestiaire ; note de l'acheteur Leboncoin lue comme sur Vinted.
+  { id: 'parite-extension', date: '2026-12-04', titre: 'Leboncoin et Vestiaire veillés aussi', phrase: 'Ordinateur allumé : leurs nouveaux messages arrivent en notification.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot correctifs-gardes-ext, ext. 5.536) docs/passation/2026-12-04-gardes-ext-5529.md : une offre n'est plus acceptée
+  // sur une paire vendue ailleurs (Leboncoin, Agent VRM) ; le prix mini Vestiaire tient ; un geste pas parti rend sa place.
+  { id: 'gardes-ext-5529', date: '2026-12-04', titre: 'Offres : jamais une paire vendue deux fois', titreArt: 'Offres : jamais un article vendu deux fois', phrase: 'Vendue ailleurs : l’offre attend ton choix. Extension 5.536.', tab: 'trancher', pour: 'tous', mode: 'tous' },
+  // (4 déc. soir, lot disposition) src/natif/premium-ecrans.css + finitions.css (couche vrm-net) : le gris d'Aujourd'hui sur tous les
+  // écrans (plus de noir pur), Messages en deux cartes nettes, tableau des ventes réaligné. Banc une-famille-fond, style-pistes.
+  // (4 déc. nuit) Un écran ouvert par une notification ou un lien est retenu sur l'appareil : recharger y revient (banc rechargement-identique).
+  { id: 'recharger-meme-ecran', date: '2026-12-04', titre: 'Recharger garde l’écran ouvert', phrase: 'Même ouvert depuis une notification.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  { id: 'gris-partout-disposition', date: '2026-12-04', titre: 'Le même gris partout, Messages plus lisible', phrase: 'Conversations bien séparées, ventes datées « 29 nov. », menu entier.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (4 déc., audit-site-2) Achats en photos : le mois, les pastilles, les colis à retirer et leurs codes en haut.
+  { id: 'achats-vitrine', date: '2026-12-04', titre: 'Achats en photos, codes de retrait en haut', phrase: 'Le mois, les colis à retirer, puis tes paires en grille.', titreArt: 'Achats en photos, codes de retrait en haut', phraseArt: 'Le mois, les colis à retirer, puis tes articles en grille.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (4 déc., chantier suivi-mr-acheteur) Mondial Relay se lit avec le code postal de l'ACHETEUR (e-mail de vente, sinon facture) :
+  // les ventes parties ne restent plus « à imprimer » (api/_lib/depart-colis.js ; audit audit-mr-cp-acheteur).
+  { id: 'mr-cp-acheteur', date: '2026-12-04', titre: 'Colis Mondial Relay suivis sans Vinted', phrase: 'Une vente partie ne reste plus à imprimer.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (4 déc., audit-site-2) Studio photo, fiche d'un article, outils d'Achats : leurs textes étaient restés en français en dur.
+  // (4 déc. nuit) E-mails : une enquête (« Partagez votre expérience… »), une réponse au support, un bug signalé ne sont plus un colis (audit-email-hors-colis).
+  { id: 'email-hors-colis', date: '2026-12-04', titre: 'Les enquêtes ne sont plus des colis', phrase: 'Plus de faux « à retirer » venus d’un e-mail d’avis.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (4 déc. soir) Achats : « à retirer » en rangées longues (une ligne par colis, code, QR, Retiré) ; plus aucun noir, gris foncé partout.
+  { id: 'retraits-rangees-longues', date: '2026-12-04', titre: 'À retirer : une ligne par colis', phrase: 'Code, QR et « Retiré » sur la même ligne.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  { id: 'gris-fonce-partout', date: '2026-12-04', titre: 'Plus de noir : gris foncé partout', phrase: 'Fiches, île et écrans passent au gris foncé.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  { id: 'studio-traduit', date: '2026-12-04', titre: 'Studio, fiche et outils d’Achats traduits', phrase: 'Leurs boutons et messages existent maintenant en cinq langues.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  { id: 'popups-ile-gestes', date: '2026-12-04', titre: 'Gestes et nouveautés dans l’île noire', phrase: 'En cours, fait ou raté : Réessayer, sans fenêtre à part.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot correctifs-favoris, ext. 5.534) le message envoyé depuis VRM est TAPÉ (l'éditeur de Vinted ne gardait rien) ;
+  // rien vu partir ⇒ « pas parti » avec le geste (audit-message-page).
+  { id: 'message-vraiment-envoye', date: '2026-12-04', titre: 'Messages depuis VRM : vraiment envoyés', phrase: '« Envoyé » vu dans le fil, sinon « pas parti » et quoi faire.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot correctifs-favoris, ext. 5.534) la conversation montrée par la page n'est plus « Page Vinted pas reconnue »
+  // (garde perdue en 5.501) ; {prix_offre} et {remise} remplis ; une offre qui ne suit pas le message est dite ; « à vérifier » relu.
+  { id: 'favoris-demande-correctifs', date: '2026-12-04', titre: 'Favoris : l’offre et le message partent', phrase: 'Extension 5.534.0 : la conversation ouverte ne bloque plus l’envoi.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  // (4 déc., chasse chiffres R2) docs/lancement/bugs-chiffres.md : URSSAF « au moins » si un site n'est pas lu, « Finalisé » au
+  // jour de la vente, couverture du bénéfice par site, « vendu ailleurs » jamais compté deux fois. Rien d'autre ne change.
+  { id: 'chiffres-justes-r2', date: '2026-12-04', titre: 'Chiffres d’argent encore plus justes', phrase: 'URSSAF, bénéfice et ventes ailleurs : jamais comptés deux fois.', tab: 'argent', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot parite-app) « Tout sur le N° » (la loupe) montre aussi les ventes Vestiaire et les annonces Leboncoin et
+  // Vestiaire de CE N°, par identité (src/rechercheNumero.js) ; « pas lu » dit, jamais « jamais servi ».
+  { id: 'loupe-tous-sites', date: '2026-12-04', titre: 'La loupe montre aussi Leboncoin et Vestiaire', phrase: 'Ventes Vestiaire et annonces des deux sites, par leur N°.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot parite-app) Leboncoin et Vestiaire comme Vinted : temps pour vendre, taux, « ce qui part vite » dans
+  // Stats ; réponses rapides et « Traduire » dans leurs messages ; douchette Vestiaire par identité ; vues de la fiche dites.
+  { id: 'parite-leboncoin-vestiaire', date: '2026-12-04', titre: 'Leboncoin et Vestiaire comme Vinted', phrase: 'Temps pour vendre, réponses rapides, douchette et vues sur ces sites.', tab: 'dashboard', pour: 'tous', mode: 'tous' },
+  // (4 déc., chantier audit-site-1) Aujourd'hui : les choix « 7 j / 30 j » à 44 px au doigt ; le petit titre de la barre ne passe
+  // plus sous le scanner (src/natif/graphe.css, src/natif/natif.css ; banc scripts/bancs/aujourdhui-cibles-barre.cjs).
+  // (4 déc., chantier audit-site-1) Échap ne ferme plus que la feuille du dessus : la vente ouverte et l'atelier « Relier » restent
+  // (src/natif/ecrans/Ventes.jsx, src/RelierGlisser.jsx ; banc scripts/bancs/ventes-echap-couches.cjs).
+  { id: 'ventes-echap-couches', date: '2026-12-04', titre: 'Échap ne referme que la feuille ouverte', phrase: 'La vente et l’atelier « Relier » restent ouverts derrière.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  { id: 'aujourdhui-cibles-barre', date: '2026-12-04', titre: 'Aujourd’hui : boutons plus faciles à toucher', phrase: 'Choix de période plus larges, titre du haut toujours lisible.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (4 déc., R7 correctifs-ebay-abo) Remise en vente automatique eBay : jamais une annonce déjà en ligne (tous comptes, toutes
+  // pages, programmées), jamais après une vente apprise depuis, jamais une référence d'avant la remise à zéro des N°.
+  { id: 'ebay-relance-sure', date: '2026-12-04', titre: 'eBay : remise en vente auto plus sûre', phrase: 'Jamais en double, jamais après une vente arrivée depuis.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot ebay-temps-reel) Réglages → eBay → « eBay en direct » : eBay prévient VRM lui-même (notifications signées) ;
+  // éteint ou pas prêt : relu toutes les 15 min (au lieu de chaque heure).
+  { id: 'ebay-en-direct', date: '2026-12-04', titre: 'eBay en direct', phrase: 'Ventes, offres, questions eBay : prévenu tout de suite.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot ebay-complet F2) src/ebay/PhotosAnnonce.jsx : les photos d'une annonce eBay en ligne, changées depuis sa fiche.
+  // (4 déc., F2) src/natif/ecrans/Annonces.jsx `ecransMenu` : l'écran eBay d'un compte relié, même sans annonce eBay lue.
+  { id: 'ebay-ecran-toujours', date: '2026-12-04', titre: 'eBay relié : son écran toujours joignable', phrase: 'Annonces › ⋯ › Avancé › Tout l’écran eBay, même sans annonce.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  { id: 'ebay-photos-annonce', date: '2026-12-04', titre: 'eBay : changer les photos d’une annonce', phrase: 'Retirer, mettre en premier, ajouter — relu chez eBay.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (4 déc., R6 correctifs-emails) docs/passation/2026-12-04-correctifs-emails.md : boîte collective authentifiée, bordereau
+  // illisible gardé entier « à vérifier », un message n'est plus pris pour une vente, compte Vinted par adresse entière.
+  { id: 'emails-surs', date: '2026-12-04', titre: 'E-mails : les faux expéditeurs mis de côté', phrase: 'Un bordereau illisible est gardé entier, à vérifier.', tab: 'emails', pour: 'tous', mode: 'tous' },
   // (4 déc., C1 capture-fiable, ext. 5.533) l'extension rejoue la requête EXACTE de sa page « Mes commandes » (jamais
   // devinée) : ventes et achats relus de nouveau ; sans elle, la ligne dit d'ouvrir « Mes commandes » sur Vinted.
   { id: 'commandes-relues', date: '2026-12-04', titre: 'Ventes et achats relus de nouveau', phrase: 'Ouvre « Mes commandes » sur Vinted une fois : VRM reprend seul.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (4 déc., lot correctifs-registres-ext, ext. 5.530) docs/passation/2026-12-04-registres-ext.md : réactivation Leboncoin ratée
   // gardée et réessayée, baisse par règle jamais avant son délai ni règle éteinte, 50 republications par jour (pas 25).
   { id: 'registres-ext-5530', date: '2026-12-04', titre: 'Baisses et retraits automatiques plus sûrs', phrase: 'Jamais avant ton délai ; règle éteinte, rien ne part.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (4 déc., F9 argent-visuel) Argent : un onglet = une question (vendu, gagné, à déclarer, à venir), un grand chiffre, un graphique.
+  { id: 'argent-questions', date: '2026-12-04', titre: 'Argent : une question par onglet', phrase: 'Vendu, gagné, à déclarer, à venir : un chiffre, un graphique.', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (4 déc., lot audit-premium v2) src/natif/premium-ecrans.css : Ventes, Achats, Argent, Messages et la fiche N° dans le style
   // approuvé pour Aujourd'hui — page noire la nuit, grandes cartes cerclées, rangées en pilules, gros chiffres. Rien d'autre ne change.
+  { id: 'offres-acceptees-seules', date: '2026-12-04', titre: 'Offres acceptées seules, site par site', phrase: 'Au-dessus de ton prix mini : Vinted, Leboncoin, Vestiaire, eBay.', tab: 'settings', pour: 'tous', mode: 'tous' },
   { id: 'premium-ecrans', date: '2026-12-04', titre: 'Ventes, Achats, Argent : plus soignés', phrase: 'Grandes cartes, rangées en pilules, chiffres plus lisibles.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (4 déc., lot bouton-plus) Julien choisit « A · Île du milieu » : le « + » du téléphone ouvre une île au-dessus de la barre
   // (Photos, Mes photos, Publier, Scanner, Relier, En attente) ; il devient « × ». À l'ordinateur, la feuille reste.
   { id: 'bouton-plus-ile', date: '2026-12-04', titre: 'Le « + » ouvre une île', phrase: 'Six gestes au-dessus de la barre ; « × » referme.', tab: 'journee', pour: 'tous', mode: 'tous' },
-  // (3 déc. soir, lot style-ile) docs/passation/2026-12-03-style-ile.md §10 : « À retirer » en bandes, le choix B de Julien.
-  { id: 'a-retirer-bandes', date: '2026-12-03', titre: 'À retirer : une bande par colis', phrase: 'Rangés par transporteur et point, le QR au milieu.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (3 déc., lot gestes-partout) docs/passation/2026-12-03-gestes-partout.md : un geste sur la fiche, chaque site le fait à sa façon.
   { id: 'gestes-partout', date: '2026-12-03', titre: 'Un geste, chaque site à sa façon', phrase: 'Sur la fiche : prix, écrire, retirer, republier, site par site.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (3 déc., lot animations-voyage) docs/passation/2026-12-03-animations-voyage.md : l'île dit « en ligne sur … » (prouvé
