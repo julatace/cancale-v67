@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., fin-1595 — reprend l'ancienne #1595) docs/passation/2026-12-01-achats-suivi-complet.md.
+  { id: 'achats-points-relais', date: '2026-12-05', titre: 'Achats : points relais et argent à revenir', phrase: 'Chaque achat dit son transporteur ; un colis pas retiré, son remboursement.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (5 déc., lot extension-affichage, ext. 5.551) L'écran plein pendant une action et la carte « en cours » du panneau : le gris
   // de l'app, la progression en segments, l'état de chaque ligne (en attente, en cours, envoyé, à vérifier), sans bouton noir.
   { id: 'extension-ecran-gris', date: '2026-12-05', titre: 'L’extension au travail, plus lisible', phrase: 'Chaque article et son état, la progression en segments.', tab: 'extension', pour: 'tous', mode: 'tous' },
@@ -330,8 +332,6 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'litige-notifie', date: '2026-12-01', titre: 'Litige ouvert : une notification tout de suite', phrase: 'Vinted suspend la vente : l’échéance et la conversation, au toucher.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.482.0 `marquecle`) docs/passation/2026-12-01-marque-cle-extension.md : l'extension lit la marque À CLÉ des photos d'un dossier.
   { id: 'marque-cle-extension', date: '2026-12-01', titre: 'Dossiers reconnus une fois publiés', phrase: 'Extension 5.489.0 : ta marque invisible relie l’annonce à son dossier.', tab: 'extension', pour: 'tous', mode: 'tous' },
-  // (1er déc., lot achats-suivi-complet) docs/passation/2026-12-01-achats-suivi-complet.md : tous les transporteurs, l'argent à revenir, les points relais.
-  { id: 'achats-points-relais', date: '2026-12-01', titre: 'Achats : points relais et argent à revenir', phrase: 'Chaque achat dit son transporteur ; un colis pas retiré, son remboursement.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.476.0 `favorispage`) docs/passation/historique-favoris-messages.md (« Favoris par la page ») : aucune requête directe à Vinted.
   { id: 'favoris-par-page', date: '2026-12-01', titre: 'Favoris envoyés par la page Vinted', phrase: 'Extension 5.476.0 : clics et frappe, aucune requête directe.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.475.0) docs/passation/historique-favoris-messages.md (« 1er déc. ») : la pause des favoris en clair, le panneau aux couleurs de l'app.
