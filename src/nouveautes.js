@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., ext. 5.541, F8 recettes-a-distance) L'extension s'adapte sans retéléchargement : recettes de lecture SIGNÉES
+  // servies par vrm.center (données seulement, garde-fous dans le code) ; « Mes commandes » déplacée par Vinted ⇒ relue.
+  { id: 'recettes-a-distance', date: '2026-12-05', titre: 'L’extension suit Vinted sans réinstaller', phrase: 'Quand Vinted change ses adresses, tes commandes restent lues.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (5 déc., audit-site-3) Ventes attendait 1,7 s de trop à l'ouverture sur un nouvel appareil (préparation `vrm_colis_retirer`
   // annoncée sans être publiée ⇒ plafond d'attente) ; banc attente-levee.
   { id: 'ventes-ouverture-rapide', date: '2026-12-05', titre: 'Ventes s’ouvre plus vite', phrase: 'Dès que tes ventes sont lues, sans attente en plus.', tab: 'ventes', pour: 'tous', mode: 'tous' },
