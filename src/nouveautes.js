@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., emails-retours) Le sujet d'abord : un e-mail de vente qui annonce l'argent « pour plus tard » reste une vente,
+  // jamais un versement ; « Ajoute-le à tes favoris » ne sonne plus « Nouveau favori » (api/_lib/versement-email.js).
+  { id: 'emails-sujet-dabord', date: '2026-12-05', titre: 'Ventes et versements lus sans se tromper', phrase: 'Un argent annoncé pour plus tard n’est plus compté reçu.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (4 déc. soir, A2) Achats : les achats Leboncoin, eBay et Vestiaire dans la même grille ; feuille des codes au gris.
   { id: 'achats-tous-sites', date: '2026-12-04', titre: 'Achats de tous tes sites, une seule grille', phrase: 'Leboncoin, eBay, Vestiaire avec Vinted ; codes de retrait au gris.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (4 déc., F3 bordereau-ebay, ext. 5.538) Le bordereau eBay DÉJÀ PAYÉ par l'acheteur, récupéré par l'extension sur SON toucher
