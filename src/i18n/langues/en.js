@@ -4,6 +4,7 @@ import ecran_achats_vitrine from './en/achatsVitrine.js';   // (4 déc., chantie
 import ecran_achats_outils_aox from './en/achatsOutils.js';   // (4 déc., audit-site-2) les outils d'Achats
 import ecran_fiche_textes from './en/ficheTextes.js';   // (4 déc., audit-site-2) la fiche, textes restés en dur
 import ecran_studio_photo from './en/studioPhoto.js';   // (4 déc., audit-site-2) le studio photo
+import ecran_accueil_points from './en/accueilPoints.js';   // (1er déc.) points de l'ancienne page d'accueil
 import ecran_recherche_voix from './en/rechercheVoix.js';   // (1er déc.) la recherche à la voix
 import ecran_repub_lbc_suppr_vc from './en/repubLbcSupprVc.js';   // (4 déc., ext. 5.539) Republier sur Leboncoin, supprimer sur Vestiaire
 import ecran_gestes_partout from './en/gestesPartout.js';   // (3 déc., lot gestes-partout) « Partout » sur la fiche
@@ -2606,6 +2607,7 @@ export default {
   ...ecran_contre_offre,
   ...ecran_offres_partout,
   ...ecran_stats_panorama,
+  ...ecran_accueil_points,
   ...ecran_baisse_prop,
   ...ecran_avis_recus,
   ...ecran_tableau_entreprise,

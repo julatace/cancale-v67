@@ -54,7 +54,7 @@ async function audit(fichiers, bavard) {
 
   // ── 2. La règle des photos ────────────────────────────────────────────────
   const PROG = { marques: ['Nike', 'New Balance'], prefixes: ['Sal'], contient: ['Asics'] };
-  const JET = { comptes: ['vendeuse_a'], acheteurs_vinted: ['marc.b'] };
+  const JET = { comptes: ['vendeuse_a'], acheteurs_vinted: ['m.dupont'] };
   const Rg = S.compilerRegle(PROG, JET);
   const cas = [
     ['Nike Air Max 90 · taille 42', true, 'marque cachée ⇒ floue'],
@@ -65,7 +65,7 @@ async function audit(fichiers, bavard) {
     ['Salomon XT-6', true, '« commence par Sal » ⇒ floue'],
     ['ma paire Asics-Kayano', true, '« annonce entière qui contient Asics » ⇒ floue'],
     ['Basics blanche', false, '« Basics » ne contient pas le MOT « Asics »'],
-    ['Vendue sur vendeuse_a à marc.b', false, 'un nom de compte ou un pseudo seul ne floute pas la photo (décision : la catégorie « comptes » est cochée par défaut, toutes les photos le seraient)'],
+    ['Vendue sur vendeuse_a à m.dupont', false, 'un nom de compte ou un pseudo seul ne floute pas la photo (décision : la catégorie « comptes » est cochée par défaut, toutes les photos le seraient)'],
     ['', false, 'article vide ⇒ nette'],
   ];
   for (const [a, attendu, quoi] of cas) dit(S.photoACacherSelon(a, Rg) === attendu, `2. « ${a} » ⇒ ${attendu ? 'floue' : 'nette'} (${quoi})`, S.photoACacherSelon(a, Rg));

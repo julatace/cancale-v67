@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., chantier accueil-gris) La page d'accueil publique : la refonte du 1er déc. (#1593) au gris de Ma journée, questions
+  // repliées, images refaites depuis l'app actuelle en mode exemple (audit-accueil-images, banc accueil-actuel).
+  { id: 'accueil-gris', date: '2026-12-05', titre: 'La page d’accueil montre le VRM actuel', phrase: 'Gris foncé, questions repliées, images de l’app d’aujourd’hui.', tab: 'journee', pour: 'proprietaire', mode: 'tous' },
   // (5 déc.) Le tampon d'un bordereau sans N° dit l'état (« Attente Vinted », « Sans N° »), jamais le titre seul.
   { id: 'tampon-sans-num', date: '2026-12-05', titre: 'Bordereau sans N° : jamais le titre seul', phrase: 'Le tampon dit « Attente Vinted » ou « Sans N° ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (5 déc., D1) Une vente Leboncoin, Vestiaire ou eBay sans N° ne dit plus « Attente Vinted ».
