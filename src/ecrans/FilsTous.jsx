@@ -40,9 +40,8 @@ import { BarreOutils, LigneAFaire } from '../ui/index.js';
 // (28 nov., messages-parfaits) La photo de profil de la personne ; le filtre Site + Compte des autres onglets ; le statut de
 // l'extension, vrai et daté (src/messages/).
 import { AvatarPersonne } from '../messages/AvatarPersonne.jsx';
-import { FiltrePlateformes, useFiltrePlateforme, useFiltreCompte } from '../natif/FiltrePlateformes.jsx';
-import { FiltreSeul } from '../natif/TableauTravail.jsx';
-import { optionsPlateformes, choixEffectif as choixSiteEffectif } from '../filtrePlateforme.js';
+import { BarreSitesComptes, useFiltreSites, useFiltreComptes } from '../natif/FiltrePlateformes.jsx';
+import { ORDRE_FILTRE, sitesEffectifs } from '../filtrePlateforme.js';
 import { StatutExtensionMessages, useStatutExtension } from '../messages/StatutExtension.jsx';
 import { createPortal } from 'react-dom';
 import { useEcranGardeMontre } from '../ecransGardes.jsx';
@@ -279,11 +278,12 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   // MÊME filtre que Ventes, Annonces, Achats : la rangée de puces « Toutes · Vinted · Leboncoin… » (src/natif/FiltrePlateformes.jsx,
   // règle src/filtrePlateforme.js, choix retenu sur cet appareil) et le bouton « Compte » (`FiltreSeul`, retenu PAR VENDEUR).
   // Un fil est d'un site s'il porte une conversation de ce site ; un fil est du compte de son DERNIER message (la règle des groupes).
-  const [choixSite, choisirSite] = useFiltrePlateforme('messages');
-  const nombresSites = React.useMemo(() => { const n = { toutes: fils.length }; for (const f of fils) for (const p of f.plateformes) n[p] = (n[p] || 0) + 1; return n; }, [fils]);
-  const optionsSites = React.useMemo(() => optionsPlateformes(nombresSites), [nombresSites]);
-  const siteF = (() => { const c = choixSiteEffectif(choixSite, optionsSites); return c === 'toutes' ? 'tous' : c; })();
-  const [choixCompte, choisirCompte] = useFiltreCompte('messages', (AUTH.user && AUTH.user.id) || '');
+  // (5 déc., Messages v2 — Julien : « en haut de la page à chaque fois ») La MÊME rangée que Ventes (`BarreSitesComptes`) :
+  // « Toutes », le logo de chaque site (plusieurs se cochent), « Comptes » à droite (cases) — tout en haut de l'écran.
+  const [choixSites, poserSites] = useFiltreSites('messages');
+  const [choixComptes, poserComptes] = useFiltreComptes('messages', (AUTH.user && AUTH.user.id) || '');
+  const optionsSites = React.useMemo(() => { const n = {}; for (const f of fils) for (const p of f.plateformes) n[p] = (n[p] || 0) + 1; return ORDRE_FILTRE.filter((s) => n[s] > 0).map((s) => ({ cle: s, n: n[s] })); }, [fils]);
+  const sitesF = sitesEffectifs(choixSites.join(','), optionsSites);
   const offreDe = (f) => { const o = f.convs.filter((c) => c.offre).map((c) => c.offre); return o.length ? o[o.length - 1] : null; };
   // (28 nov.) Les nombres des vues suivent le filtre Site + Compte (un total partiel ne se présente pas comme complet, §5).
   const nOffresDe = (l) => l.filter((f) => offreDe(f)).length;
@@ -294,7 +294,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
     const t = [f.num ? 'n°' + f.num : '', f.num || '', ...f.convs.map((c) => [c.nom, c.titre, c.compteNom].join(' ')), d ? d.apercu : ''].join(' ').toLowerCase();
     return t.includes(motCherche);
   }) : fils;
-  const filsSite = siteF === 'tous' ? filsVus : filsVus.filter((f) => f.plateformes.includes(siteF));
+  const filsSite = !sitesF.length ? filsVus : filsVus.filter((f) => f.plateformes.some((p) => sitesF.includes(p)));
   const sitesFils = [...new Set(fils.flatMap((f) => f.plateformes))];
   // Le compte d'un fil = celui de son DERNIER message (la clé des groupes plus bas : `plateforme:compte`), par IDENTITÉ.
   const cleCompteFil = (f) => { const d = f.dernier || f.convs[f.convs.length - 1] || {}; return `${d.plateforme || ''}:${d.compte == null ? '' : d.compte}`; };
@@ -305,10 +305,8 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
     const L = [...m.values()].map((x) => ({ ...x, libelle: (x.nom || NOM_SITE[x.site] || tr('avenir.compteSans')) + (x.site && x.site !== 'vinted' ? ' · ' + (NOM_SITE[x.site] || x.site) : '') }));
     return L.sort((a, b) => a.libelle.localeCompare(b.libelle, 'fr') || a.cle.localeCompare(b.cle));
   })();
-  const compteF = comptesFils.length > 1 && comptesFils.some((x) => x.cle === choixCompte) ? choixCompte : '';
-  const filtreCompte = comptesFils.length > 1 ? { cle: 'compte', libelle: tr('tableau.filtre.compte'), valeur: compteF || 'tous', onChange: (v) => choisirCompte(v === 'tous' ? '' : v),
-    options: [{ cle: 'tous', libelle: tr('tableau.tousComptes') }, ...comptesFils.map((x) => ({ cle: x.cle, libelle: x.libelle, n: x.n }))] } : null;
-  const filsCompte = compteF ? filsSite.filter((f) => cleCompteFil(f) === compteF) : filsSite;
+  const comptesF = choixComptes.filter((k) => comptesFils.some((x) => x.cle === k));
+  const filsCompte = comptesF.length ? filsSite.filter((f) => comptesF.includes(cleCompteFil(f))) : filsSite;
   const filsMontres = vue === 'offres' ? filsCompte.filter((f) => offreDe(f)) : vue === 'nonlues' ? filsCompte.filter((f) => f.nonLu === true) : filsCompte;
   // Le prix mini d'un fil : celui posé à côté de SON N° (la fiche de ce N°, une seule — sinon rien), jamais deviné.
   const miniDuNum = (num) => { if (!num) return null; try { const F = load('vinted_annonce_numeros', {}) || {}; const k = cleNum(num);
@@ -475,6 +473,10 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   const muted = { fontSize: 13, color: C.muted, lineHeight: 1.5 };
   return (
     <div data-fils-tous={chargement ? 'charge' : String(fils.length)} data-fils-sources={sources.map(([p, s]) => p + ':' + s).join(',')}>
+      {fils.length ? <div className="n-fsc-colle vrm-ms-fsc" data-fsc-haut="" data-msg-site={sitesF.join(',') || 'tous'} data-msg-compte={comptesF.join(',') || 'tous'}>
+        <BarreSitesComptes ecran="messages" total={fils.length} sites={optionsSites} choixSites={sitesF} onSites={poserSites}
+          comptes={comptesFils.map((x) => ({ cle: x.cle, libelle: x.libelle, site: x.site, n: x.n }))} choixComptes={comptesF} onComptes={poserComptes}/>
+      </div> : null}
       <div className="vrm-message-workspace" ref={refEspace}>
         <div className="vrm-inbox-column vrm-ms-colonne">
           {/* (14 nov., refonte — AJOUT 3) Les questions « Peut-être la même paire ? » passent dans UNE ligne
@@ -491,12 +493,9 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
             {/* (5 déc., Messages en deux volets) À l'ordinateur, l'état de l'extension est UNE pastille dans la barre du haut de
                 l'écran (à côté de la cloche) — plus une ligne en tête de la liste. Au téléphone, il reste ici. */}
             {slotBarre ? (montreEcran ? createPortal(<StatutExtensionMessages pastille/>, slotBarre) : null) : <StatutExtensionMessages/>}
-            {fils.length ? <div className="n-msg-filtres" data-msg-filtres="" data-msg-site={siteF} data-msg-compte={compteF || 'tous'}>
-              <FiltrePlateformes ecran="messages" options={optionsSites} valeur={siteF === 'tous' ? 'toutes' : siteF} onChange={choisirSite} className="n-fp-nu"/>
-              {filtreCompte || sitesFils.includes('ebay') ? <div className="n-msg-filtres-l">
-                {filtreCompte ? <FiltreSeul filtre={filtreCompte} attrs={{ 'data-msg-filtre-compte': compteF || 'tous' }}/> : null}
-                {sitesFils.includes('ebay') ? <BoutonNatif variante="texte" icone={<Icon name="sync" size={16}/>} onClick={() => relireEbay()} attrs={{ 'data-msg-relire-ebay': '' }}>{tr('tableau.msg.relireEbay')}</BoutonNatif> : null}
-              </div> : null}
+            {/* (5 déc.) Le site et le compte sont la rangée du haut de l'écran (`BarreSitesComptes`, plus haut) ; ici, « Relire eBay ». */}
+            {sitesFils.includes('ebay') ? <div className="n-msg-filtres" data-msg-filtres="" data-msg-site={sitesF.join(',') || 'tous'} data-msg-compte={comptesF.join(',') || 'tous'}>
+              <BoutonNatif variante="texte" icone={<Icon name="sync" size={16}/>} onClick={() => relireEbay()} attrs={{ 'data-msg-relire-ebay': '' }}>{tr('tableau.msg.relireEbay')}</BoutonNatif>
             </div> : null}
             {fils.length || chargement ? <BarreOutils className="vrm-ms-msg-outils" valeur={cherche} onChange={setCherche} placeholder={tr('ms.msg.chercher')} label={tr('ms.msg.chercher')}
               data-msg-recherche="" champAttrs={{ 'data-msg-recherche': '', autoComplete: 'off', spellCheck: false, name: 'recherche-messages' }}/> : null}

@@ -196,3 +196,9 @@
   /* La pastille de l'extension, à droite de la barre du haut, contre la cloche. */
   html:root:root:root:root:root:root body .vrm-barre-haut-droite:has(> .n-msg-statut-pastille) { flex: 1 1 auto !important; display: flex !important; justify-content: flex-end !important; margin-left: 0 !important; margin-right: 8px !important; }
 }
+/* (5 déc.) Messages : la rangée Plateformes · Comptes ne défile pas de côté — ses puces passent à la ligne (au téléphone, trois
+   sites et « Comptes » ne tiennent pas sur une ligne : aucune ne doit être rognée, banc messages-etat-frais). */
+@layer vrm-net {
+  html:root:root:root:root:root:root body [data-fils-tous] .vrm-ms-fsc .n-fsc { align-items: flex-start; }
+  html:root:root:root:root:root:root body [data-fils-tous] .vrm-ms-fsc .n-fsc-defile { flex-wrap: wrap !important; overflow: visible !important; row-gap: 0 !important; min-width: 0; }
+}

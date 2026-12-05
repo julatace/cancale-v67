@@ -136,7 +136,7 @@ function lireListe() {
       img: !!b.querySelector('.vrm-av img'), ini: ((b.querySelector('.vrm-av-ini') || {}).textContent || '').trim(), bulle: !!b.querySelector('[data-n-glyphe="chat"], .n-tuile-paire') })),
     selects: document.querySelectorAll('select[data-msg-action], select[data-msg-site], [data-fils-tous] select').length,
     puces: [...document.querySelectorAll('[data-fp="messages"] [data-fp-site]')].map((x) => x.getAttribute('data-fp-site')),
-    compte: !!document.querySelector('[data-msg-filtre-compte] button[data-tt-ouvre="filtre:compte"]'),
+    compte: !!document.querySelector('[data-fsc="messages"] [data-fsc-ouvrir="comptes"]'),   // (5 déc.) « Comptes » de la rangée du haut
     statut: (() => { const s = document.querySelector('[data-msg-statut]'); return s ? { etat: s.getAttribute('data-msg-statut'), code: s.getAttribute('data-msg-statut-code'), compte: s.getAttribute('data-msg-statut-compte'), at: s.getAttribute('data-msg-statut-at'), texte: s.innerText } : null; })(),
     onglet: [...document.querySelectorAll('[data-msg-groupe-onglet="1"]')].map((g) => g.getAttribute('data-msg-groupe')),
     groupes: [...document.querySelectorAll('[data-msg-groupe]')].map((g) => g.getAttribute('data-msg-groupe')),
@@ -207,16 +207,21 @@ async function ouvrirFil(pg, conv) {
         dit(fl.length === 1 && fl[0] === 'leboncoin', `${nom} ${ext} : la puce Leboncoin ne montre que le fil Leboncoin`, JSON.stringify(fl));
         await pg.click('[data-fp="messages"] [data-fp-site="toutes"]').catch(() => {});
         await attendre(300);
-        await pg.click('[data-msg-filtre-compte] button[data-tt-ouvre="filtre:compte"]').catch(() => {});
+        // (5 déc.) « Comptes » est la puce de la rangée du haut (`BarreSitesComptes`) : sa feuille à cases.
+        await pg.click('[data-fsc="messages"] [data-fsc-ouvrir="comptes"]').catch(() => {});
         await attendre(500);
-        await pg.click(`[data-tt-filtre-choix="compte:vinted:${B}"]`).catch(() => {});
+        await pg.click(`[data-fsc-feuille="comptes"] [data-fsc-compte="vinted:${B}"]`).catch(() => {});
         await attendre(500);
+        await pg.keyboard.press('Escape').catch(() => {});
+        await attendre(400);
         const fc = await pg.evaluate(() => [...document.querySelectorAll('[data-fils-tous] [data-msg-groupe]')].map((g) => g.getAttribute('data-msg-groupe')));
         dit(fc.join() === `vinted:${B}`, `${nom} ${ext} : « Compte » atelier_b ne montre que ses fils`, JSON.stringify(fc));
-        await pg.click('[data-msg-filtre-compte] button[data-tt-ouvre="filtre:compte"]').catch(() => {});
+        await pg.click('[data-fsc="messages"] [data-fsc-ouvrir="comptes"]').catch(() => {});
         await attendre(400);
-        await pg.click('[data-tt-filtre-choix="compte:tous"]').catch(() => {});
+        await pg.click('[data-fsc-feuille="comptes"] [data-fsc-choix="tous"]').catch(() => {});
         await attendre(500);
+        await pg.keyboard.press('Escape').catch(() => {});
+        await attendre(400);
 
         // 2. Le fil : l'aperçu tout de suite, puis lisible ; l'en-tête porte la photo.
         const lu = await ouvrirFil(pg, C1);

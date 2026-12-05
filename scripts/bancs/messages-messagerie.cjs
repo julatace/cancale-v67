@@ -19,6 +19,9 @@
 //   V5 la liste : la tuile fait 40 px, la diode « non lu » est à GAUCHE de la tuile ;
 //   V6 l'état de l'extension est UNE pastille dans la barre du haut, à droite contre la cloche, plus une ligne en tête de la liste ;
 //   V7 le carton de l'article (photo 48 px) s'ouvre d'un toucher sur SA fiche (« Tout sur le N° »).
+//   P1 (aux 4 largeurs, téléphone compris) la rangée Plateformes · Comptes de Ventes (`BarreSitesComptes`) est EN HAUT de
+//      l'écran, au-dessus de la messagerie : « Toutes », les logos des sites, « Comptes » à droite ; l'ancien filtre du volet
+//      (puces dans la liste, bouton « Tous les comptes ») n'existe plus.
 //  Rapporte, ne meurt pas ; code de sortie 1 au premier rouge.   node scripts/bancs/messages-messagerie.cjs  (BANC_DIST=…)
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -64,6 +67,17 @@ const dit = (ok, m, d = '') => { if (!ok) ko++; console.log(`${ok ? '✅' : '❌
         dit(r.R.length > 0 && r.R.every((x) => x.ap > 0), `M4 ${T} · chaque rangée a sa ligne d'aperçu`, JSON.stringify(r.R.map((x) => x.ap)));
         dit(r.bas <= r.H, `M5 ${T} · la messagerie tient dans l'écran`, `${r.bas} / ${r.H}`);
       }
+      const p = await o.pg.evaluate(() => {
+        const vis = (e) => !!(e && e.getClientRects().length && e.getBoundingClientRect().width > 4);
+        const barre = document.querySelector('[data-fils-tous] [data-fsc="messages"]');
+        const ws = document.querySelector('[data-fils-tous] > .vrm-message-workspace');
+        const comptes = barre && barre.querySelector('[data-fsc-ouvrir="comptes"]');
+        const logos = barre ? [...barre.querySelectorAll('[data-fsc-site]')].filter(vis).length : 0;
+        const bb = barre && vis(barre) ? barre.getBoundingClientRect() : null, wb = ws ? ws.getBoundingClientRect() : null, cb = comptes && vis(comptes) ? comptes.getBoundingClientRect() : null;
+        return { barre: !!bb, dessus: !!(bb && wb && bb.bottom <= wb.top + 1), logos, comptesDroite: !!(cb && bb && cb.right >= bb.right - 24),
+          anciens: document.querySelectorAll('[data-msg-filtre-compte], .vrm-inbox-column [data-fp="messages"]').length };
+      });
+      dit(p.barre && p.dessus && p.logos >= 1 && p.comptesDroite && p.anciens === 0, `P1 ${T} · la rangée Plateformes · Comptes en haut de l'écran, « Comptes » à droite`, JSON.stringify(p));
       // ── v2 : une conversation ouverte ──
       await o.pg.click('[data-fils-tous] [data-fil]').catch(() => {});
       await o.pg.waitForSelector('.vrm-chat-panel .vrm-chat-history .vrm-bulle', { timeout: 15000 }).catch(() => {});

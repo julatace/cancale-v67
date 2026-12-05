@@ -203,12 +203,16 @@ const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.
           const col = [vol, ...vol.querySelectorAll('*')].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 4) || vol;
           col.scrollTop = 200;
           return new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => {
-            const cb = vol.getBoundingClientRect(); const defile = col.scrollTop;
+            // (5 déc.) La rangée est passée AU-DESSUS du volet (`BarreSitesComptes`, en haut de l'écran) : après le défilement de la
+            // liste, elle doit rester entière DANS LA FENÊTRE, sous la barre du haut (et non plus dans le volet).
+            const zone = (() => { const m = document.querySelector('.vrm-main'); const b = document.querySelector('.vrm-barre-haut'); const r = m ? m.getBoundingClientRect() : { top: 0, bottom: innerHeight }; return { top: Math.max(r.top, b ? b.getBoundingClientRect().bottom : 0), bottom: Math.min(r.bottom, innerHeight) }; })();
+            const dedans = !!document.querySelector('.vrm-inbox-column [data-fp="messages"]');
+            const cb = dedans ? vol.getBoundingClientRect() : zone; const defile = col.scrollTop;
             const puces = [...document.querySelectorAll('[data-fp="messages"] [data-fp-site]')].map((pu) => { const r = pu.getBoundingClientRect(); return { site: pu.getAttribute('data-fp-site'), haut: Math.round(r.top - cb.top), bas: Math.round(cb.bottom - r.bottom) }; });
             ok({ defile, puces, coupees: puces.filter((x) => x.haut < 0 || x.bas < 0).map((x) => x.site) });
           })));
         });
-        dit(apres && apres.defile >= 30 && apres.puces.length >= 2 && apres.coupees.length === 0, `${nom} 1440×900 : volet liste défilé (200 px) ⇒ la rangée des sites reste entière en haut du volet`, JSON.stringify(apres));
+        dit(apres && apres.defile >= 30 && apres.puces.length >= 2 && apres.coupees.length === 0, `${nom} 1440×900 : volet liste défilé (200 px) ⇒ la rangée des sites reste entière en haut (du volet, ou de l'écran au-dessus)`, JSON.stringify(apres));
         await photo(pg, `defile-${nom}`);
         await pg.evaluate(() => { const v = document.querySelector('.vrm-message-workspace .vrm-inbox-column'); if (v) for (const e of [v, ...v.querySelectorAll('*')]) if (e.scrollTop) e.scrollTop = 0; });
       }
