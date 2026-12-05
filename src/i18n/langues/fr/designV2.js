@@ -206,6 +206,8 @@ export default {
   "v2.mail.q.passu": "Je n’ai pas pu vérifier s’il y en a pour toi. Rien n’est perdu.",
   "v2.mail.q.phrase": "Arrivés sur une adresse qui n’est reliée à aucun compte : touche « C’est à moi » sur les tiens.",
   "v2.mail.q.amoi": "C’est à moi",
+  "v2.mail.q.nonsigne": "Pas signé par l’expéditeur : vérifie avant d’accepter.",
+  "v2.mail.q.confirmer": "Vérifié, c’est à moi",
   "v2.mail.q.suite": "Afficher {n} de plus",
   "v2.mail.q.reseau": "Réseau indisponible : réessaie.",
   "v2.mail.q.ok": "E-mail rattaché : il apparaît maintenant dans tes écrans.",

@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.549.0';
+const CODE_VERSION = '5.551.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -18262,17 +18262,71 @@ async function telephoneAVerifierVinted(acc) {
   } catch (_) {}
   return null;
 }
-// 5.549 : « envoyé » seulement RELU — la conversation relue comme la page la relit (GET, sans paramètre) ; SON message (lui, ce
-//    texte) dedans ⇒ true ; pas vu ⇒ false ; une pause de Vinted ⇒ false (rien n'est conclu « envoyé »).
-async function messageFavoriRelu(acc, uid, uuid, texte) {
-  const deb = String(texte || '').replace(/\s+/g, ' ').trim().slice(0, 40);
-  if (!deb || !RE_UUID_CONV.test(String(uuid || ''))) return false;
-  for (let k = 0; k < 2; k++) {
+// 5.549 : « envoyé » seulement RELU — la conversation relue comme la page la relit (GET, sans paramètre).
+// ⚠️ 5.550 (Julien, 5 déc. : « les envois aux favoris ont marché, mais ça met que rien n'a été envoyé » ; `favori_req_pas_relu` 2,
+//    `favori_offre_ok` +2) : la 5.549 exigeait un auteur LU égal à lui et le texte EXACT (espaces seulement) sous les clés connues
+//    de `conversation.messages`. La forme réelle de la nouvelle messagerie n'est pas mesurée : la relecture ne devine aucun champ,
+//    elle TOLÈRE ce qui ne change pas la preuve —
+//      · l'id du message RENDU par Vinted à la réponse de `replies` (`idMessageReponse`), retrouvé n'importe où dans la conversation ⇒ relu ;
+//      · sinon SON texte, normalisé (entités HTML, balises, apostrophes et guillemets typographiques, espaces insécables, caractères
+//        de largeur nulle, casse), retrouvé dans un objet de la conversation dont l'auteur est LUI ou n'est porté par aucun champ
+//        connu — jamais un objet d'un AUTRE auteur (le message de l'acheteur qui citerait le nôtre ne prouve rien) ;
+//      · lecture après une pause (1,5–3 s), 3 essais ; une pause de Vinted ⇒ false (rien n'est conclu « envoyé »).
+function normTexteFavori(t) {
+  return String(t || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&#(\d+);/g, (_, n) => { try { return String.fromCodePoint(Number(n)); } catch (_) { return ' '; } })
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => { try { return String.fromCodePoint(parseInt(n, 16)); } catch (_) { return ' '; } })
+    .replace(/&(amp|lt|gt|quot|apos|nbsp);/g, (_, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' })[k])
+    .normalize('NFC')
+    .replace(/[​-‍⁠﻿]/g, '')
+    .replace(/[‘’‚′´`]/g, "'").replace(/[“”„«»]/g, '"')
+    .replace(/[\s   ]+/g, ' ')
+    .trim().toLowerCase();
+}
+// L'id du message que Vinted rend à la réponse de `replies` (formes plausibles seulement ; rien ⇒ '').
+function idMessageReponse(j) {
+  if (!j || typeof j !== 'object') return '';
+  const c = [j.message && j.message.id, j.data && j.data.id, j.message_id, j.reply && j.reply.id, j.entity && j.entity.id, j.id];
+  for (const v of c) if ((typeof v === 'string' && /^[\w-]{4,80}$/.test(v)) || (typeof v === 'number' && Number.isSafeInteger(v) && v > 0)) { const x = String(v); if (!RE_UUID_FAV.test(x) || x !== String(j.conversation_id || '')) return x; }
+  return '';
+}
+// Les objets d'une conversation reçue (profondeur bornée) : chaque objet qui porte un texte ou un id.
+function objetsConversationFavori(racine) {
+  const out = [], vus = new Set();
+  const marcher = (o, d) => { if (!o || typeof o !== 'object' || d > 7 || vus.has(o) || out.length > 2000) return; vus.add(o); if (!Array.isArray(o)) out.push(o); for (const v of Array.isArray(o) ? o : Object.values(o)) if (v && typeof v === 'object') marcher(v, d + 1); };
+  marcher(racine, 0);
+  return out;
+}
+function texteObjetFavori(o) {
+  const e = o && o.entity && typeof o.entity === 'object' ? o.entity : {};
+  for (const v of [o.content, o.body, o.text, o.message, e.content, e.body, e.text]) if (typeof v === 'string' && v.trim()) return v;
+  if (o.content && typeof o.content === 'object' && typeof o.content.text === 'string') return o.content.text;
+  return '';
+}
+function messageFavoriDans(json, uid, texte, idMsg) {
+  const cible = normTexteFavori(texte).slice(0, 60);
+  for (const o of objetsConversationFavori(json)) {
+    if (idMsg && [o.id, o.message_id, o.uuid].some((v) => v != null && String(v) === String(idMsg)) && o !== json && !(json && o === json.conversation)) return 'id';
+    const t = texteObjetFavori(o);
+    if (!t || !cible) continue;
+    const a = auteurMessageFavori(o);
+    if (a && a !== String(uid)) continue;
+    const n = normTexteFavori(t);
+    if (n.startsWith(cible) || (n.length >= 20 && cible.startsWith(n.slice(0, 60)))) return a ? 'texte' : 'texte_sans_auteur';
+  }
+  return '';
+}
+async function messageFavoriRelu(acc, uid, uuid, texte, idMsg = '') {
+  if (!normTexteFavori(texte) || !RE_UUID_CONV.test(String(uuid || ''))) return false;
+  for (let k = 0; k < 3; k++) {
     await pauseFavori('relire', uid);
     const l2 = await vintedPage(acc, 'GET', adresseMessagerieVinted(acc.domain, uuid), null, { timeoutMs: 12000 });
     if (freinFavoriAuto(l2)) return false;
     const c2 = l2 && l2.ok ? convMessagerieLue(l2.json, uuid) : null;
-    if (c2 && Array.isArray(c2.messages) && c2.messages.some((m) => m && typeof m === 'object' && auteurMessageFavori(m) === String(uid) && texteMessageFavori(m).replace(/\s+/g, ' ').trim().startsWith(deb))) return true;
+    const par = c2 ? messageFavoriDans(c2, uid, texte, idMsg) : '';
+    if (par) { noterDiag('favori_relu_' + par); return true; }
+    if (c2) { await noterFormeFavori('relecture', 'pas_trouve', formeCles(c2)).catch(() => {}); const ms = Array.isArray(c2.messages) ? c2.messages : null; if (ms && ms.length) await noterFormeFavori('relecture', 'message', formeCles(ms[ms.length - 1])).catch(() => {}); }
   }
   return false;
 }
@@ -25457,7 +25511,9 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     //  conversation, le prix du dressing. Gardés : son clic + l'autorisation du serveur, les plafonds réservés, la pause
     //  403/429/captcha, une requête à la fois, le compte de l'onglet, la liste blanche `ECRITURES_FAVORI`, le plancher.
     const garde=async()=>{const g=await gardeStricte(uid,acc,{lecture:true});if(!g)return null;const c=g.code;return rep('refuse',0,c==='vinted-pause'?'pause_vinted':c==='vinted-autre'?'compte_vinted_different':c==='vinted-absent'?'compte_vinted_absent':c==='verification'?'vinted_robot':'vinted_refus','garde');};
-    const fin=(x)=>{if(x&&!x.rienParti&&partie(x)&&ecritureFavoriPartie(x))ecrits++;if(x&&x.bailPerdu)return rep(ecrits>0?'incertain':'refuse',0,'autorisation_expiree','autorisation');if(x&&x.rienParti){if(x.sansPage==='jeton')logActivity('⚠️ Favoris : '+RAISON_JETON_FAVORI);return rep('refuse',0,'onglet_vinted',x.sansPage==='jeton'?'onglet:jeton':'onglet');}if(frein)return rep('refuse',x.status);return null;};
+    // 5.550 : l'offre faite (2xx) ⇒ toute issue d'après est au pire « à vérifier », jamais « rien n'est parti ».
+    let offreFaiteIci=false;
+    const fin=(x)=>{if(x&&!x.rienParti&&partie(x)&&ecritureFavoriPartie(x))ecrits++;if(x&&x.bailPerdu)return rep(ecrits>0?'incertain':'refuse',0,'autorisation_expiree','autorisation');if(x&&x.rienParti){if(x.sansPage==='jeton')logActivity('⚠️ Favoris : '+RAISON_JETON_FAVORI);if(offreFaiteIci){noterDiag('favori_req_message_apres_offre_rien');return rep('incertain',0,'reponse_inconnue',x.sansPage==='jeton'?'onglet:jeton':'onglet');}return rep('refuse',0,'onglet_vinted',x.sansPage==='jeton'?'onglet:jeton':'onglet');}if(frein)return rep('refuse',x.status);return null;};
     const telephone=async(x)=>x.status===400&&(await telephoneAVerifierVinted(acc))===true?(noterDiag('favori_telephone_a_verifier'),rep('refuse',x.status,'telephone_a_verifier')):null;
     etape('verification');
     try{
@@ -25604,7 +25660,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
       const faite=!!(o.ok&&(o.json==null||o.json.code==null||Number(o.json.code)===0));
       noterDiag(faite?'favori_offre_ok':'favori_offre_refusee_'+o.status);
       if(faite||o.status>=500)await noterRegistreFavori(uid,body.itemId,body.recipientId,'o');   // 6b. faite (ou peut-être) : jamais une 2ᵉ
-      if(faite)await noterFaitFavori(uid,body.notificationId,{o:Date.now(),px:Number(op.prix)});
+      if(faite){offreFaiteIci=true;await noterFaitFavori(uid,body.notificationId,{o:Date.now(),px:Number(op.prix)});}
       // 5.459.1 : SA phrase de Vinted, sur la rangée — et TOUJOURS une raison, même sans phrase (404) : « l'offre n'a pas pu être faite (Vinted 404) ».
       if(!faite&&(o.status>=400&&o.status<500||o.ok))await noterFaitFavori(uid,body.notificationId,{refus:messageRefusVinted(o.json)||'',refusStatut:Number(o.status)||0,refusAt:Date.now()});
       if(!faite)return o.status>=400&&o.status<500||o.ok?repRien(o.status,'offre_refusee'):rep('incertain',o.status,'offre_incertaine');
@@ -25627,7 +25683,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     if(r.ok){
       // 5.549 (« envoyé » seulement RELU dans la conversation) : la conversation relue comme la page la relit ; SON message (lui,
       //    ce texte) dedans ⇒ « envoyé » ; pas vu ⇒ « à vérifier » (jamais renvoyé : le registre `m` est posé).
-      const vuR=await messageFavoriRelu(acc,uid,uuid,texteV);
+      const vuR=await messageFavoriRelu(acc,uid,uuid,texteV,idMessageReponse(r.json));
       await noterTexteRecent(uid,texteV);
       if(!vuR){noterDiag('favori_req_pas_relu');return rep('incertain',r.status,'reponse_inconnue');}
       noterDiag('favori_req_envoye');variante=Number.isInteger(versionV.n)&&versionV.n>0?versionV.n:null;await noterFaitFavori(uid,body.notificationId,{m:Date.now(),...(variante?{v:variante}:{}),t:String(texteV||'').slice(0,160)});await noterVarianteDerniere(uid,'favori',variante);await noterChoixFavori(uid,body,uuid,versionV,!!op);etape('confirmation');return rep('envoye',r.status);}
@@ -29425,7 +29481,7 @@ async function reprendreMessagesFavoris() {
             if (rq && (rq.rienParti || (rq.status >= 400 && rq.status < 500))) await effacerRegistreFavori(e.uid, e.itemId, e.recipientId, 'm');
             if (rq && rq.bailPerdu) { await finir('incertain', 'autorisation_expiree'); return; }
             // « envoyé » seulement RELU dans la conversation ; une réponse 2xx pas relue ⇒ « à vérifier ».
-            const okR = !!(rq && rq.ok) && (await messageFavoriRelu(acc, e.uid, String(e.convId).toLowerCase(), e.texte));
+            const okR = !!(rq && rq.ok) && (await messageFavoriRelu(acc, e.uid, String(e.convId).toLowerCase(), e.texte, idMessageReponse(rq.json)));
             if (rq && rq.ok) await noterTexteRecent(e.uid, e.texte);
             if (okR) { noterDiag('favori_req_reprise_envoye'); if (Number.isInteger(e.variante)) await noterVarianteDerniere(e.uid, 'favori', e.variante); n++; }
             else if (rq && rq.ok) noterDiag('favori_req_reprise_pas_relu');

@@ -1951,7 +1951,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.549.0';
+const EXT_ATTENDUE = '5.551.0';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -31294,9 +31294,9 @@ function EcranEmails({ comptes, ...props }) {
   const misDeCote = useMisDeCote();
   useEffect(() => { if (designV2 && _misDeCote === undefined) lireMisDeCote(); }, [designV2]);
   const quarantaine = designV2 ? { emails: misDeCote === undefined ? undefined : misDeCote ? misDeCote.emails : null, relire: () => lireMisDeCote(),
-    rattacher: async (id) => {
+    rattacher: async (id, opts) => {
       let ok = false;
-      try { const r = await fetch('/api/email-rattacher', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ id, silencieux: false }) }); const j = await r.json().catch(() => ({})); ok = !!(j && j.ok); }
+      try { const r = await fetch('/api/email-rattacher', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ id, silencieux: false, ...(opts && opts.confirme ? { confirmeNonAuthentifie: true } : {}) }) }); const j = await r.json().catch(() => ({})); ok = !!(j && j.ok); }
       catch (_) { toast(tr('v2.mail.q.reseau')); return; }
       toast(ok ? tr('v2.mail.q.ok') : tr('v2.mail.q.ko'));
       lireMisDeCote();

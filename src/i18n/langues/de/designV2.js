@@ -206,6 +206,8 @@ export default {
   "v2.mail.q.passu": "Ich konnte nicht prüfen, ob welche für dich da sind. Nichts geht verloren.",
   "v2.mail.q.phrase": "Auf einer Adresse ohne verknüpftes Konto eingegangen: tippe bei deinen auf „Gehört mir“.",
   "v2.mail.q.amoi": "Gehört mir",
+  "v2.mail.q.nonsigne": "Nicht vom Absender signiert: vor dem Annehmen prüfen.",
+  "v2.mail.q.confirmer": "Geprüft, gehört mir",
   "v2.mail.q.suite": "{n} weitere anzeigen",
   "v2.mail.q.reseau": "Netzwerk nicht verfügbar: versuch es erneut.",
   "v2.mail.q.ok": "E-Mail zugeordnet: Sie erscheint jetzt in deinen Ansichten.",

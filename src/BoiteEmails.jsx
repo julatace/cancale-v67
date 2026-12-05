@@ -444,6 +444,7 @@ function ARelier({ comptes, onRelier }) {
 // geste « C'est à moi » (le rejeu de la route, avec SA session).
 function Quarantaine({ q }) {
   const [occupe, setOccupe] = useState('');
+  const [confirmer, setConfirmer] = useState('');
   const [max, setMax] = useState(5);
   if (q.emails === undefined) return null;
   if (q.emails === null) return <section className="n-mail-quarantaine n-mail-etat" data-v2-mail-quarantaine="pas-su"><Vide phrase={tr('mail.passu', { quoi: tr('v2.mail.q.titre') })} detail={tr('v2.mail.q.passu')} action={<Bouton onClick={q.relire}>{tr('commun.reessayer')}</Bouton>}/></section>;
@@ -451,10 +452,17 @@ function Quarantaine({ q }) {
   return (
     <section className="n-mail-quarantaine" data-v2-mail-quarantaine={q.emails.length} aria-label={tr('v2.mail.q.titre')}>
       <Groupe titre={`${tr('v2.mail.q.titre')} · ${q.emails.length}`} pied={tr('v2.mail.q.phrase')}>
-        {q.emails.slice(0, max).map((x) => <div key={x.id} className="n-mail-q-ligne" data-v2-mail-q={x.id}>
-          <span className="n-mail-q-txt"><span className="n-mail-q-sujet">{x.sujet || tr('emails.eMailSans')}</span>{x.raison ? <span className="n-mail-q-raison">{x.raison}</span> : null}</span>
-          <Bouton variante="teinte" chargement={occupe === x.id} attrs={{ 'data-v2-mail-amoi': x.id }} onClick={async () => { setOccupe(x.id); try { await q.rattacher(x.id); } finally { setOccupe(''); } }}>{tr('v2.mail.q.amoi')}</Bouton>
-        </div>)}
+        {q.emails.slice(0, max).map((x) => {
+          // (5 déc.) Pas signé par l'expéditeur (boîte collective) : l'avertissement d'abord, puis SON clic
+          // confirmé — la route refuse le rejeu sans cette confirmation (api/email-rattacher.js).
+          const nonSigne = String(x.nonAuthentifie) === 'true';
+          const aConfirmer = nonSigne && confirmer === x.id;
+          return <div key={x.id} className="n-mail-q-ligne" data-v2-mail-q={x.id} data-v2-mail-nonsigne={nonSigne ? '1' : undefined}>
+            <span className="n-mail-q-txt"><span className="n-mail-q-sujet">{x.sujet || tr('emails.eMailSans')}</span>{nonSigne ? <span className="n-mail-q-raison">{tr('v2.mail.q.nonsigne')}</span> : x.raison ? <span className="n-mail-q-raison">{x.raison}</span> : null}</span>
+            <Bouton variante="teinte" chargement={occupe === x.id} attrs={{ 'data-v2-mail-amoi': x.id, ...(aConfirmer ? { 'data-v2-mail-confirmer': x.id } : {}) }}
+              onClick={async () => { if (nonSigne && !aConfirmer) { setConfirmer(x.id); return; } setOccupe(x.id); try { await q.rattacher(x.id, nonSigne ? { confirme: true } : undefined); } finally { setOccupe(''); setConfirmer(''); } }}>{tr(aConfirmer ? 'v2.mail.q.confirmer' : 'v2.mail.q.amoi')}</Bouton>
+          </div>;
+        })}
       </Groupe>
       {q.emails.length > max ? <Bouton variante="texte" onClick={() => setMax((m) => m + 10)}>{tr('v2.mail.q.suite', { n: q.emails.length - max })}</Bouton> : null}
     </section>

@@ -82,7 +82,13 @@ const ADMIN = () => ({
     crons: [{ moment: 'matin', jour: jour(0), complet: false, total: 3, at: iso(0.2), enCours: true }, { moment: 'soir', jour: jour(1), complet: true, total: 3, at: iso(1) }],
     parrainage: { filleuls: 1, payes: 0, parrains: 1 }, base: { lignes: 200, octets: 2950000, vendeurs: 2 },
   },
-  raisons: { lbc: 'base' },
+  // (lot 2) l'usage anonyme : l'accueil (14 jours, provenances), les gestes, les écrans. `ecrans: null` ⇒ « — » avec la raison.
+  usage: {
+    accueil: { jours: Array.from({ length: 14 }, (_, k) => ({ jour: jour(13 - k), vues: k === 13 ? 40 : 10, essayer: k === 13 ? 6 : 1, connexion: 2, inscriptions: k === 13 ? 2 : 0 })), provenances: [{ d: 'google', n: 90 }, { d: 'direct', n: 50 }, { d: 'instagram', n: 30 }], totaux: { vues: 170, essayer: 19, inscriptions: 2 } },
+    boutons: [{ geste: 'imprime', n: 42 }, { geste: 'relier', n: 7 }],
+    ecrans: null,
+  },
+  raisons: { lbc: 'base', usage: 'base' },
 });
 
 async function ouvrir(nav, { W, sombre, base, tab, proprio, stripe = false, creeIlYa = 30, statut = null }) {
@@ -188,7 +194,10 @@ async function proprietaire(nav, W, theme, stripe) {
       admin: (() => { const a = p.querySelector('[data-admin="lu"]'); if (!a) return null; const cartes = [...a.querySelectorAll('[data-admin-compte]')];
         return { n: cartes.length, mails: cartes.map((x) => (x.querySelector('p') || {}).textContent || ''), ext: cartes.map((x) => x.querySelector('[data-admin-extension]').getAttribute('data-admin-extension')), nonConf: cartes.filter((x) => x.getAttribute('data-admin-confirme') === '0').length,
           sites: cartes.map((x) => x.querySelector('[data-admin-sites]').textContent), jours: a.querySelectorAll('[data-admin-jour]').length, crons: a.querySelectorAll('[data-admin-cron]').length,
-          debordeCarte: cartes.some((x) => x.scrollWidth > x.clientWidth + 1), txt: a.textContent }; })() };
+          debordeCarte: cartes.some((x) => x.scrollWidth > x.clientWidth + 1), txt: a.textContent,
+          visites: a.querySelectorAll('[data-admin-visites]').length, provs: [...a.querySelectorAll('[data-admin-prov]')].map((x) => x.textContent), gestes: [...a.querySelectorAll('[data-admin-geste]')].map((x) => x.getAttribute('data-admin-geste') + '=' + x.getAttribute('data-n')),
+          ecransPasSu: (a.querySelector('[data-admin-ecrans]') || {}).textContent || '', conv: (a.querySelector('[data-admin-conversion]') || {}).textContent || '',
+          deborde: [...a.querySelectorAll('[data-admin-accueil], [data-admin-provenances], [data-admin-gestes]')].some((x) => x.scrollWidth > x.clientWidth + 1) }; })() };
   });
   dit(!!t, `${T} P1 le tableau est rendu`);
   if (t) {
@@ -216,6 +225,8 @@ async function proprietaire(nav, W, theme, stripe) {
     dit(!!a && /Leboncoin —/.test(a.sites[2]) && /Vinted 2 · Leboncoin 2 · eBay 3 · Vestiaire 0/.test(a.sites[1]), `${T} A3 comptes reliés par site ; Leboncoin pas lu ⇒ « — », jamais 0`, JSON.stringify(a && a.sites));
     dit(!!a && a.jours === 14 && a.crons === 2 && /1 filleuls · 0 payés · 1 parrains/.test(a.txt) && /200 lignes/.test(a.txt), `${T} A4 santé : 14 jours d'e-mails, passages planifiés, parrainage, base`, a && JSON.stringify({ jours: a.jours, crons: a.crons }));
     dit(!!a && !a.debordeCarte, `${T} A5 une adresse très longue ne déborde pas de sa carte`);
+    dit(!!a && a.visites === 14 && /2 inscrits pour 170 vues · 1,2/.test(a.conv) && a.provs.length === 3 && /Google/.test(a.provs[0]) && /Accès direct/.test(a.provs[1]), `${T} A7 usage : l'accueil sur 14 jours, la conversion, les provenances nommées`, a && JSON.stringify({ v: a.visites, conv: a.conv, provs: a.provs }));
+    dit(!!a && a.gestes.join(',') === 'imprime=42,relier=7' && /Imprimer/.test(a.txt) && /^Écrans les plus ouverts— /.test(a.ecransPasSu) && !a.deborde, `${T} A8 boutons touchés nommés ; écrans pas lus ⇒ « — », jamais 0 ; rien ne déborde`, a && JSON.stringify({ g: a.gestes, e: a.ecransPasSu }));
     dit(!!a && /Abonnement solo · actif · s’arrête le/.test(a.txt) && /Pas d’abonnement/.test(a.txt) && /Abonnement : pas su/.test(a.txt) && /Vinted : pseudo_banc_1, pseudo_banc_2/.test(a.txt), `${T} A6 l'abonnement (actif, aucun ≠ pas su) et les pseudos Vinted`, a && a.txt.slice(0, 300));
     dit(t.courbe && t.courbe.points === '90' && t.courbe.choisi === '89', `${T} P1 la courbe des inscrits : 90 jours, le dernier choisi`, JSON.stringify(t.courbe));
     dit(/Un point par jour depuis/.test(t.actifsCourbe), `${T} P1 une courbe à un point dit depuis quand`, t.actifsCourbe.slice(0, 160));
@@ -232,6 +243,7 @@ async function proprietaire(nav, W, theme, stripe) {
   await o.pg.evaluate(() => { const e = [...document.querySelectorAll('[data-pilotage="lu"]')].find((x) => x.getBoundingClientRect().height > 0); if (e) e.scrollIntoView({ block: 'start' }); });
   await capture(o.pg, `tp-${W}-${theme}-${stripe ? 'stripe' : 'sans-stripe'}`, true);
   // (5 déc.) La section Administration elle-même (le panneau défile dans son conteneur : la page entière ne la montre pas).
+  if (SHOTS) { const u = await o.pg.$('[data-admin-usage]'); if (u) { await u.scrollIntoViewIfNeeded().catch(() => {}); await u.screenshot({ path: path.join(SHOTS, `adm-usage-${W}-${theme}-${stripe ? 'stripe' : 'sans-stripe'}.png`) }).catch(() => {}); } }
   if (SHOTS) { const el = await o.pg.$('[data-admin="lu"]'); if (el) await el.screenshot({ path: path.join(SHOTS, `adm-${W}-${theme}-${stripe ? 'stripe' : 'sans-stripe'}.png`) }).catch(() => {}); }
   // P3 : Ma journée, pas de question au propriétaire.
   if (!stripe) {

@@ -75,7 +75,12 @@ const MUTATIONS = {
   'chemin-ignore': ["if((await cheminFavoris())==='requetes'){", "if(true){"],
   'sans-jeton-part-quand-meme': ["if (!csrf) return { status: 0, ok: false, json: null, sansJeton: true, origine };", ""],
   'jeton-config-ignore': ["for (const s of typeof document !== 'undefined' ? document.scripts : [])", "for (const s of [])"],
-  'envoye-sans-relecture': ["const vuR=await messageFavoriRelu(acc,uid,uuid,texteV);", "const vuR=true;"],
+  'relu-sans-tolerance': ["if (n.startsWith(cible) || (n.length >= 20 && cible.startsWith(n.slice(0, 60)))) return a ? 'texte' : 'texte_sans_auteur';", "if (a && t.trim() === String(texte).trim()) return 'texte';"],
+  'relu-sans-id': ["if (idMsg && [o.id, o.message_id, o.uuid]", "if (false && [o.id, o.message_id, o.uuid]"],
+  'relu-autre-auteur': ["if (a && a !== String(uid)) continue;", ""],
+  'relu-un-essai': ["for (let k = 0; k < 3; k++) {\n    await pauseFavori('relire', uid);", "for (let k = 0; k < 1; k++) {\n    await pauseFavori('relire', uid);"],
+  'rien-apres-offre': ["if(offreFaiteIci){noterDiag('favori_req_message_apres_offre_rien');", "if(false){"],
+  'envoye-sans-relecture': ["const vuR=await messageFavoriRelu(acc,uid,uuid,texteV,idMessageReponse(r.json));", "const vuR=true;"],
   'chemin-interface-par-defaut': ["return v === 'interface' ? 'interface' : 'requetes'; } catch (_) { return 'requetes'; } }", "return v === 'requetes' ? 'requetes' : 'interface'; } catch (_) { return 'interface'; } }"],
 };
 const argMut = (() => { const a = process.argv.find((x) => x.startsWith('--mutation=')); return a ? a.slice(11) : ''; })();
@@ -102,19 +107,19 @@ const ACC = { vinted_user_id: UID, domain: 'www.vinted.fr', access_token: 'jeton
 function monter(o = {}) {
   const conv = o.convBrute || Object.assign({ id: UUID, core_id_deprecated: 301, allow_reply: true, opposite_users: [{ id: 201, login: 'pseudo_banc' }], data: { transaction_id: 5001, items: [{ id: 101 }] }, messages: [] }, o.conv || {});
   const lignes = { main: { vinted_annonce_numeros: { '101': { numero: '41', min: '40' } } }, ...(o.dressing ? { [`harvest_${UID}_listings`]: { capturedAt: new Date(Date.now() - (o.dressingAncien ? 3600000 : 0)).toISOString(), payload: { items: o.dressing } } } : {}) };
-  let lectures = 0; const envoyes = [];
+  let lectures = 0, lecturesApres = 0; const envoyes = [], etat = { sansJeton: !!o.sansJeton };
   const store = { __commeBleamDefaut: true, ...(o.chemin ? { vrmFavorisChemin: o.chemin } : { __favorisVintex: true, __favorisRequetes: true }) };
   const f = faireFond({ src: BG, connecte: UID, comptes: [ACC], lignes, store,
     vinted: (e) => {
       if (e.methode === 'POST' && e.chemin === '/messaging/main/inquiries') return o.inquiry || { status: 201, body: { id: UUID, conversation_id: UUID, transaction_id: 5001 } };
-      if (e.methode === 'GET' && e.chemin.split('?')[0] === `/messaging/main/conversations/${UUID}`) { if (o.refuseParametre && e.chemin.includes('?')) return { status: 403, body: { code: 403 } }; lectures++; if (o.convJamais || lectures <= (o.conv404 || 0)) return { status: 404, body: { code: 404 } }; const cv2 = o.pasRelu || !envoyes.length ? conv : Object.assign({}, conv, { messages: (conv.messages || []).concat(envoyes) }); return { status: 200, body: o.convPlate ? cv2 : { conversation: cv2 } }; }
+      if (e.methode === 'GET' && e.chemin.split('?')[0] === `/messaging/main/conversations/${UUID}`) { if (o.refuseParametre && e.chemin.includes('?')) return { status: 403, body: { code: 403 } }; lectures++; if (o.convJamais || lectures <= (o.conv404 || 0)) return { status: 404, body: { code: 404 } }; if (envoyes.length) lecturesApres++; const cv2 = o.pasRelu || !envoyes.length || lecturesApres <= (o.retardRelu || 0) ? conv : Object.assign({}, conv, { messages: (conv.messages || []).concat(envoyes) }); return { status: 200, body: o.convPlate ? cv2 : { conversation: cv2 } }; }
       if (e.methode === 'GET' && e.chemin === '/api/v2/conversations/301') return o.ancienne404 ? { status: 404, body: { code: 404 } } : { status: 200, body: { conversation: { id: 301, opposite_user: { id: 201 }, transaction: { id: 5001, item_id: 101 } } } };
       if (e.methode === 'GET' && /^\/api\/v2\/transactions\/\d+$/.test(e.chemin)) { if (o.tx404) return { status: 404, body: { code: 404 } }; return { status: 200, body: { transaction: o.txBrute || Object.assign({ id: 5001, item_id: 101, buyer_id: 201, item_title: 'Baskets banc', item: { id: 101, price: { amount: '50.0', currency_code: 'EUR' } } }, o.tx || {}) } }; }
-      if (e.methode === 'POST' && /^\/api\/v2\/transactions\/\d+\/offers$/.test(e.chemin)) return o.offre || { status: 200, body: { code: 0 } };
+      if (e.methode === 'POST' && /^\/api\/v2\/transactions\/\d+\/offers$/.test(e.chemin)) { if (o.jetonPerduApresOffre) etat.sansJeton = true; return o.offre || { status: 200, body: { code: 0 } }; }
       if (e.methode === 'GET' && e.chemin === '/api/v2/items/101') return o.article || { status: 404, body: { code: 404 } };
       if (e.methode === 'GET' && e.chemin === '/items/101') return o.page ? { status: 200, body: o.page, texte: true } : { status: 404, body: '' };
       if (e.methode === 'GET' && e.chemin === '/api/v2/authorization/check/phone_verification') return o.tel || { status: 200, body: { code: 0 } };
-      if (e.methode === 'POST' && e.chemin === `/messaging/main/conversations/${UUID}/replies`) { const rr = o.reponse || { status: 201, body: { conversation_id: UUID, data: { content: 'x' } } }; if (rr.status >= 200 && rr.status < 300) { let c = ''; try { c = JSON.parse(e.corps || e.body || '{}').content || ''; } catch (_) { c = (e.json && e.json.content) || ''; } envoyes.push({ id: 'm' + envoyes.length, entity_type: 'message', user_id: Number(UID), content: c }); } return rr; }
+      if (e.methode === 'POST' && e.chemin === `/messaging/main/conversations/${UUID}/replies`) { const rr = o.reponse || { status: 201, body: { conversation_id: UUID, data: { content: 'x' } } }; if (rr.status >= 200 && rr.status < 300) { let c = ''; try { c = JSON.parse(e.corps || e.body || '{}').content || ''; } catch (_) { c = (e.json && e.json.content) || ''; } envoyes.push(o.formeMessage ? o.formeMessage(c) : { id: 'm' + envoyes.length, entity_type: 'message', user_id: Number(UID), content: c }); } return rr; }
       return { status: 404, body: {} };
     } });
   const fetchFond = f.ctx.fetch;
@@ -132,7 +137,7 @@ function monter(o = {}) {
   f.ctx.notifierApp = async () => {};
   // 5.549 : le jeton est là où la PAGE le tient — la balise meta (défaut), la config de l'app web (`jetonConfig`), ou nulle part (`sansJeton`).
   const JETON_PAGE = 'jeton-de-la-page-0123456789abcdef';
-  f.ctx.document = { cookie: 'anon_id=anon-banc', querySelector: (q) => (!o.sansJeton && !o.jetonConfig && q === 'meta[name="csrf-token"]' ? { getAttribute: () => JETON_PAGE } : null),
+  f.ctx.document = { cookie: 'anon_id=anon-banc', querySelector: (q) => (!etat.sansJeton && !o.jetonConfig && q === 'meta[name="csrf-token"]' ? { getAttribute: () => JETON_PAGE } : null),
     scripts: o.jetonConfig ? [{ textContent: 'self.__next_f.push([1,"{\\"CSRF_TOKEN\\":\\"' + JETON_PAGE + '\\",\\"X\\":1}"])' }] : [] };
   f.JETON_PAGE = JETON_PAGE;
   if (o.sansOnglet) f.ctx.pageVintedPour = async () => ({ refus: 'onglet' });
@@ -319,6 +324,22 @@ const court = (f, r) => JSON.stringify({ r: r && (r.json || r.erreur), v: f.j.vi
     dit(res(r).resultat === 'refuse' && res(r).raison === 'onglet_vinted' && res(r).cause === 'onglet:jeton' && !ecr(f).length && (res(r).ecrits || 0) === 0, 'V52 aucun jeton dans la page ⇒ RIEN ne part (ni demande, ni offre, ni message), la cause dite « onglet:jeton »', court(f, r)); }
   { const f = monter(Object.assign({}, MESUREE, { pasRelu: true })); const r = await jouer(f);
     dit(res(r).resultat === 'incertain' && res(r).raison === 'reponse_inconnue' && ecr(f).filter((x) => /replies$/.test(x.chemin)).length === 1, 'V53 réponse 201 mais SON message pas relu dans la conversation ⇒ « à vérifier », jamais « envoyé », jamais renvoyé', court(f, r)); }
+  // ── 5.550 (Julien, 5 déc. : « ça a marché mais ça met que rien n'a été envoyé ») : la relecture tolère la forme, jamais un autre auteur ──
+  const MSG_AUTEUR_ABSENT = (c) => ({ id: 'x1', type: 'text', body: c.replace(/'/g, '&#39;').replace(/,/g, ',&nbsp;').replace(/plaît/g, 'pla&icirc;t'.replace('&icirc;', '&#238;')) });
+  { const f = monter(Object.assign({}, MESUREE, { message: "Bonjour, l'article te plaît toujours ?", formeMessage: MSG_AUTEUR_ABSENT })); const r = await jouer(f);
+    dit(res(r).resultat === 'envoye', 'V54 message relu sans champ d’auteur, texte échappé en HTML (&#39;, &nbsp;, &#238;) ⇒ « envoyé »', court(f, r)); }
+  { const f = monter(Object.assign({}, MESUREE, { message: 'Bonjour, il te plaît toujours ?', reponse: { status: 201, body: { conversation_id: UUID, message: { id: 'msg-98765' } } }, formeMessage: () => ({ uuid: 'msg-98765', kind: 'bubble', payload: { lignes: ['…'] } }) })); const r = await jouer(f);
+    dit(res(r).resultat === 'envoye', 'V55 le texte illisible, mais l’id rendu par `replies` retrouvé dans la conversation ⇒ « envoyé »', court(f, r)); }
+  { const f = monter(Object.assign({}, MESUREE, { message: 'Bonjour, il te plaît toujours ?', formeMessage: (c) => ({ id: 'x2', entity_type: 'message', user_id: 201, content: c }) })); const r = await jouer(f);
+    dit(res(r).resultat === 'incertain' && res(r).raison === 'reponse_inconnue', 'V56 le même texte porté par un AUTRE auteur (l’acheteur) ⇒ pas une preuve : « à vérifier », jamais « envoyé »', court(f, r)); }
+  { const f = monter(Object.assign({}, MESUREE, { retardRelu: 2 })); const r = await jouer(f);
+    dit(res(r).resultat === 'envoye', 'V57 le message servi seulement à la 3ᵉ relecture ⇒ « envoyé » (3 essais espacés)', court(f, r)); }
+  { const f = monter(Object.assign({}, MESUREE, { jetonPerduApresOffre: true })); const r = await jouer(f);
+    dit(res(r).resultat === 'incertain' && ecr(f).some((x) => /\/offers$/.test(x.chemin)) && !ecr(f).some((x) => /replies$/.test(x.chemin)), 'V58 l’offre faite (2xx) puis le message empêché (jeton perdu) ⇒ « à vérifier », jamais « rien n’est parti »', court(f, r)); }
+  { const f = monter(Object.assign({}, MESUREE, { message: "Bonjour, l'article te plaît toujours ?", formeMessage: MSG_AUTEUR_ABSENT }));
+    f.store.vrmFavoriAttente = { 'dddddddd-dddd-4ddd-8ddd-dddddddddddd': { uid: UID, convId: UUID, texte: "Bonjour, l'article te plaît toujours ?", itemId: '101', recipientId: '201', requetes: true, jusqua: Date.now() - 1000, suivi: 's' } };
+    const nEnv = await f.ctx.reprendreMessagesFavoris();
+    dit(ecr(f).filter((x) => /replies$/.test(x.chemin)).length === 1 && nEnv === 1, 'V59 la reprise après un worker tué relit avec la même tolérance ⇒ « envoyé »', JSON.stringify({ nEnv, appels: f.appels })); }
   { const src = fs.readFileSync(BG, 'utf8'); const tc = src.slice(src.indexOf('async function tickFavorisCarte'), src.indexOf('async function favorisPourCarte')); const pi = src.slice(src.indexOf('async function piloteFavorisTick'), src.indexOf('// ══ 5.410 — LA VEILLE DES REPUBLICATIONS'));
     dit(/avecBailFavori\(st\.uid, t\.jeton, \(\) => executerPourAppCoeur/.test(tc) && /avecBailFavori\(uid, tr\.jeton, \(\) => executerPourAppCoeur/.test(pi), 'V43 la carte et le mode auto tiennent le bail de bout en bout'); }
   console.log(ko ? `❌ favoris par requêtes comme Vintex : ${ko} rouge(s), ${ok} vert(s)` : `✅ favoris par requêtes comme Vintex : ${ok} vert(s)`);

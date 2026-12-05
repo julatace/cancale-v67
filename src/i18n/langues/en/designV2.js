@@ -206,6 +206,8 @@ export default {
   "v2.mail.q.passu": "I couldn’t check whether there are any for you. Nothing is lost.",
   "v2.mail.q.phrase": "Received on an address linked to no account: tap “It’s mine” on yours.",
   "v2.mail.q.amoi": "It’s mine",
+  "v2.mail.q.nonsigne": "Not signed by the sender: check it before accepting.",
+  "v2.mail.q.confirmer": "Checked, it’s mine",
   "v2.mail.q.suite": "Show {n} more",
   "v2.mail.q.reseau": "Network unavailable: try again.",
   "v2.mail.q.ok": "Email claimed: it now shows on your screens.",
