@@ -46,6 +46,7 @@ import { optionsPlateformes, choixEffectif as choixSiteEffectif } from '../filtr
 import { StatutExtensionMessages, useStatutExtension } from '../messages/StatutExtension.jsx';
 import '../messages/messages-parfaits.css';   // (14 nov., refonte) les briques communes des écrans de liste
 
+const initialeCompte = (t) => String(t || '').trim().replace(/^[^\p{L}\p{N}]+/u, '').charAt(0).toUpperCase() || '·';
 const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
 const lireRelies = () => { try { const v = load(CLE_FILS_RELIES, {}); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
 
@@ -239,7 +240,6 @@ function FilEbay({ x, onFerme, onEnvoye }) {
 }
 
 // L'initiale d'un compte (sans le « @ » ni la ponctuation de tête).
-const initialeCompte = (t) => String(t || '').trim().replace(/^[^\p{L}\p{N}]+/u, '').charAt(0).toUpperCase() || '·';
 export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, rendreVinted, lireVinted, compteOnglet = '', pairesLues = true }) {
   const autres = useAutresSites();
   const [ebayTous, relireEbay] = useEbayTous();
@@ -537,6 +537,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                         const photo = (f.convs.find((c) => c.photo) || {}).photo || null;
                         const avatar = (f.convs.find((c) => c.avatar) || {}).avatar || null;
                         const nomF = nomDe(f);
+                        const inconnu = !f.convs.some((c) => c.nom);
                         const sensible = f.convs.some((c) => c.plateforme === 'vinted');
                         const motif = d ? motifDeLApercu(d.apercu, d.deMoi) : null;
                         return (
@@ -551,11 +552,17 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                             {/* (28 nov., messages-parfaits — Julien) LA PHOTO DE PROFIL de la personne (la boîte Vinted la donne,
                                 `opposite_user.photo` ⇒ `avatar`), sinon son INITIALE — plus la bulle générique. La PAIRE, quand sa
                                 photo est connue PAR IDENTITÉ, passe sur le coin (sinon l'initiale du compte, comme avant). Tailles fixes. */}
-                            <span className="vg-fil-tuile vg-fil-avatar" aria-hidden="true" data-fil-tuile={avatar ? 'avatar' : 'initiale'}>
+                            {/* (5 déc., Julien : « un avatar A et une pastille qui se chevauchent mal ») Quand la personne n'est PAS
+                                nommée (Vestiaire, Leboncoin : « Acheteur Vestiaire »), plus d'initiale « A » couverte d'une pastille : la
+                                PAIRE en grand si sa photo est connue PAR IDENTITÉ. Une personne nommée garde sa photo de profil ou son
+                                initiale, la paire sur le coin (décision du 28 nov.). */}
+                            {inconnu && photo ? <span className="vg-fil-tuile vg-fil-avatar" aria-hidden="true" data-fil-tuile="paire">
+                              <span className="vg-fil-paire" data-fil-paire=""><PhotoVinted src={photo} alt="" loading="lazy" width={52} height={52} style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 12, display: 'block' }}/></span>
+                            </span> : <span className="vg-fil-tuile vg-fil-avatar" aria-hidden="true" data-fil-tuile={avatar ? 'avatar' : 'initiale'}>
                               <AvatarPersonne photo={avatar} nom={nomF} taille={52} Photo={PhotoVinted} sensible={sensible}/>
                               {photo ? <span className="vg-fil-paire-coin" data-fil-paire-coin=""><PhotoVinted src={photo} alt="" loading="lazy" width={24} height={24} style={{ width: 24, height: 24, objectFit: 'cover', borderRadius: 6, display: 'block' }}/></span>
-                                : (g.nom || NOM_SITE[g.plateforme]) ? <span className={'vg-fil-compte-av' + (g.plateforme === 'vinted' ? ' vrm-sensible' : '')} data-fil-compte-av="" data-stream-type="compte">{initialeCompte(g.nom || NOM_SITE[g.plateforme])}</span> : null}
-                            </span>
+                                : !inconnu && (g.nom || NOM_SITE[g.plateforme]) ? <span className={'vg-fil-compte-av' + (g.plateforme === 'vinted' ? ' vrm-sensible' : '')} data-fil-compte-av="" data-stream-type="compte">{initialeCompte(g.nom || NOM_SITE[g.plateforme])}</span> : null}
+                            </span>}
                             <span className="vg-fil-mid">
                               <span className="vg-fil-1">
                                 <b className={sensible ? 'vrm-sensible' : undefined} data-stream-type={sensible ? 'acheteur' : undefined}>{nomF}</b>
@@ -565,7 +572,8 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                               <span className="vg-fil-2">
                                 {/* (3 déc., messages-beaux 2) L'APERÇU du dernier message toujours (une ligne), l'offre en badge calme à droite (texte,
                                     sans puce) ; le N° est passé sur la ligne du nom. */}
-                                <span className="vg-fil-extrait vg-fil-apercu">{d && d.apercu ? <>{d.deMoi === true ? <span className="vg-fil-toi">{tr('messages.toi')} </span> : null}{d.apercu}</> : offre ? tr('verre2.msg.offreDe', { m: montantCourt(offre.prix) }) : ''}</span>
+                                <span className="vg-fil-extrait vg-fil-apercu" data-fil-apercu={d && d.apercu ? 'lu' : 'pas-lu'}>{d && d.apercu ? <>{d.deMoi === true ? <span className="vg-fil-toi">{tr('messages.toi')} </span> : null}{d.apercu}</> : offre ? tr('verre2.msg.offreDe', { m: montantCourt(offre.prix) })
+                                  : (() => { const ti = (f.convs.find((c) => c.titre) || {}).titre || ''; return ti && ti !== nomF ? ti : tr('messages.apercuPasLu'); })()}</span>
                                 {offre ? <span className="vg-fil-badge-offre" data-fil-badge-offre="" data-fil-offre-puce="">{tr('verre2.msg.offreDe', { m: montantCourt(offre.prix) })}</span> : null}
                                 {attenteARepondre(f) != null ? <span className="vg-fil-etat vg-fil-a-repondre" data-fil-a-repondre="">{tr('verre2.msg.aRepondre')}</span> : null}
                                 {f.convs.length > 1 ? <span className="vrm-msg-etat vg-fil-etat" data-fil-relie="">{trj('messages.conv', { x: f.convs.length })}</span> : null}

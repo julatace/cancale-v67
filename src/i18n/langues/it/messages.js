@@ -51,6 +51,7 @@ export default {
   "messages.leboncoinDonneNombre": "Leboncoin dà il numero di non letti, mai il testo: rispondi lì.",
   "messages.encoreLuLeboncoin": "Non ancora letto. Leboncoin dà il numero, mai il testo.",
   "messages.choisisConversation": "Scegli una conversazione",
+  "messages.apercuPasLu": "Ultimo messaggio non ancora letto",
   "messages.choisisCompte": "Scegli un account",
   "messages.leboncoinDonne": "Leboncoin dà il",
   "messages.nombre": "numero",

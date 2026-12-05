@@ -51,6 +51,7 @@ export default {
   "messages.leboncoinDonneNombre": "Leboncoin gives the number of unread, never the text: reply there.",
   "messages.encoreLuLeboncoin": "Not read yet. Leboncoin gives the number, never the text.",
   "messages.choisisConversation": "Choose a conversation",
+  "messages.apercuPasLu": "Last message not read yet",
   "messages.choisisCompte": "Choose an account",
   "messages.leboncoinDonne": "Leboncoin gives the",
   "messages.nombre": "number",

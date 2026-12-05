@@ -28,3 +28,79 @@
   :root:root:root:root:root:root body .vrm-message-workspace .vrm-inbox-column > .vrm-ms-liste-defile { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
     margin: 0 -16px -16px; padding: 0 16px 16px; }
 }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   (5 déc., Julien, photo de Messages à l'ordinateur : « Regarde comment c'est mal agencé, je veux que ce soit beaucoup
+   mieux, beaucoup plus beau… là c'est vraiment pas ouf ») MESSAGES À L'ORDINATEUR = UNE MESSAGERIE : la liste pleine
+   hauteur à gauche (400 px), SANS carte autour (plus de carte dans la carte : la page, un filet, la conversation) ; les
+   rangées sans bord ni fond propre, séparées par un filet fin, la choisie sur le gris de carte 2 ; la conversation à
+   droite sur une seule surface. Gris décidés par Julien (4 déc., 17 h 20) : page #22262B, carte #2E3339, carte 2 #383E45,
+   filet #474E56 (la nuit) ; le jour, les jetons --n-* de l'app. Banc messages-messagerie.
+   ════════════════════════════════════════════════════════════════════════════ */
+/* Dans la couche `vrm-net` (src/natif/finitions.css) : un !important hors couche y perd toujours. */
+@layer vrm-net {
+@media (min-width: 1000px) {
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] > .vrm-message-workspace {
+    --mm-filet: var(--n-bord, #E4E4E7); --mm-carte: var(--n-carte, #FFFFFF); --mm-choisi: var(--n-appui, #EEF0F3);
+    display: grid !important; grid-template-columns: 400px minmax(0, 1fr) !important; gap: 0 !important; align-items: stretch !important;
+    height: var(--vrm-msg-h, calc(100dvh - 220px)) !important; min-height: 360px !important; max-height: none !important;
+    border: 1px solid var(--mm-filet) !important; border-radius: 16px !important; overflow: hidden !important;
+    background: var(--mm-carte) !important; box-shadow: none !important; padding: 0 !important;
+  }
+  html:root[data-theme="dark"]:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] > .vrm-message-workspace {
+    --mm-filet: #474E56; --mm-carte: #2E3339; --mm-choisi: #383E45;
+  }
+  /* La liste : pas de carte — le fond de la messagerie, un filet à droite, pleine hauteur. */
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-inbox-column.vrm-ms-colonne {
+    height: auto !important; max-height: none !important; min-height: 0 !important; margin: 0 !important;
+    padding: 12px 0 0 !important; border: 0 !important; border-right: 1px solid var(--mm-filet) !important; border-radius: 0 !important;
+    background: transparent !important; box-shadow: none !important;
+  }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-inbox-column > .vrm-ms-tete-liste {
+    padding: 0 14px 8px !important; border-bottom: 1px solid var(--mm-filet) !important;
+  }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-inbox-column > .vrm-ms-liste-defile {
+    margin: 0 !important; padding: 0 0 12px !important; scroll-padding-top: 0;
+  }
+  /* L'en-tête du volet, ramassé : le statut de l'extension en petit sur une ligne. */
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-ms-tete-liste .n-msg-statut-l { min-height: 32px !important; font-size: 12px !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-ms-tete-liste .n-msg-statut-t { min-height: 32px !important; font-size: 12px !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-ms-vues { padding: 10px 14px 4px !important; margin: 0 !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-ms-groupe-h { padding: 12px 14px 6px !important; margin: 0 !important; }
+  /* La barre du volet, ramassée : le statut en petit, les sites et le compte sur UNE rangée, la recherche entière dessous. */
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-inbox-column > .vrm-ms-tete-liste {
+    display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px !important;
+  }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-ms-tete-liste > :not(.n-msg-filtres):not(.vrm-ms-msg-outils) { flex: 1 0 100% !important; min-width: 0 !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-ms-tete-liste > .n-msg-filtres { flex: 0 1 auto !important; margin: 0 !important; flex-direction: row !important; align-items: center !important; flex-wrap: wrap !important; min-width: 0 !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-ms-tete-liste > .vrm-ms-msg-outils { flex: 1 0 100% !important; min-width: 0 !important; margin: 0 !important; }
+  /* Les rangées : aucune carte par rangée — un filet fin, indenté après la vignette ; la choisie sur le gris de carte 2. */
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-msg-list.vg-ms-liste { display: block !important; gap: 0 !important; padding: 0 !important; margin: 0 !important; background: none !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-msg-list.vg-ms-liste > .vg-fil {
+    width: 100% !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+    background: transparent !important; padding: 10px 14px !important; min-height: 72px !important; position: relative !important;
+  }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-msg-list.vg-ms-liste > .vg-fil + .vg-fil::before {
+    content: "" !important; position: absolute !important; top: 0 !important; left: 80px !important; right: 0 !important; height: 1px !important;
+    background: var(--mm-filet) !important; border: 0 !important; inset: 0 0 auto 80px !important; width: auto !important; transform: none !important;
+  }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-msg-list.vg-ms-liste > .vg-fil.is-current { background: var(--mm-choisi) !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-msg-list.vg-ms-liste > .vg-fil.is-current::before,
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-msg-list.vg-ms-liste > .vg-fil.is-current + .vg-fil::before { opacity: 0 !important; }
+  @media (hover: hover) and (pointer: fine) {
+    html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-msg-list.vg-ms-liste > .vg-fil:not(.is-current):hover { background: color-mix(in srgb, var(--mm-choisi) 55%, transparent) !important; }
+  }
+  /* Non lu : le nom en gras et la diode (l'aperçu en gras reste la règle commune). */
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil[data-nonlu="1"] .vg-fil-1 > b { font-weight: 700 !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil:not([data-nonlu="1"]) .vg-fil-1 > b { font-weight: 500 !important; }
+  /* La conversation : la même surface, sans seconde carte ; l'attente « Choisis une conversation » centrée, discrète. */
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-column {
+    position: relative !important; top: auto !important; height: auto !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important;
+    border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; overflow: hidden !important; display: flex !important; flex-direction: column !important;
+  }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-column > :is(.vrm-chat-panel, .vrm-chat-empty) {
+    flex: 1 1 auto !important; height: auto !important; min-height: 0 !important; max-height: none !important; margin: 0 !important;
+    border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important;
+  }
+}
+}
