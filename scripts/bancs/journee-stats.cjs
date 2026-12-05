@@ -122,6 +122,8 @@ async function stats(nav, port, W, sombre) {
   console.log(`\n── ${ou}`);
   const A = await ouvrir(nav, port, { W, sombre, base: 'lu', vue: 'stats' });
   try {
+    // (5 déc., Argent lisible) Statistiques s'ouvre sur « Aperçu » (5e rubrique, en tête) : Pilotage se touche (banc argent-lisible juge l'Aperçu).
+    { const b = A.pg.locator('[data-ps-seg-choix="pilotage"]'); if (await b.count()) { await b.first().click(); await A.pg.waitForTimeout(400); } }
     await A.pg.screenshot({ path: path.join(SHOTS, `stats-pilotage-${W}-${th}.png`), fullPage: true });
     const w = await A.pg.evaluate(() => {
       const blocs = [...document.querySelectorAll('[data-ps-bloc]')].map((x) => x.getAttribute('data-ps-bloc'));
@@ -133,7 +135,7 @@ async function stats(nav, port, W, sombre) {
     });
     // (1er déc., lot argent-simple) Périmé sur main avant ce lot : « Retours et litiges » (29 nov.) s'ajoute aux blocs, et les
     // rubriques sont quatre (Pilotage · Finances · Gains · Livreurs). On juge la règle : ces blocs dans cet ordre, 4 rubriques, 3 périodes.
-    dit(w.blocs.join() === 'dernier,fait,favoris,activite,comptes,retours' && w.segs.join() === '4,3', `S1 ${ou} : Pilotage — dernier geste, ce que VRM fait, messages aux favoris, activité quotidienne, comptes, retours ; 4 rubriques et 3 périodes`, { blocs: w.blocs, segs: w.segs });
+    dit(w.blocs.join() === 'dernier,fait,favoris,activite,comptes,retours' && w.segs.join() === '5,3', `S1 ${ou} : Pilotage — dernier geste, ce que VRM fait, messages aux favoris, activité quotidienne, comptes, retours ; 5 rubriques (Aperçu en tête) et 3 périodes`, { blocs: w.blocs, segs: w.segs });
     dit(w.autoN === '1' && w.autoSur === '3', `S1c ${ou} : « Automatisations actives · 1 sur 3 » (la valeur passée, dite telle quelle)`, [w.autoN, w.autoSur]);
     // S2 : recompté ICI depuis le journal et les ventes inventés (30 jours, aujourd'hui compris).
     const { deMs, finMs } = await A.pg.evaluate(() => { const fin = new Date(window.__MAINTENANT); fin.setHours(0, 0, 0, 0); fin.setDate(fin.getDate() + 1); const de = new Date(fin); de.setDate(de.getDate() - 30); return { deMs: de.getTime(), finMs: fin.getTime() }; });

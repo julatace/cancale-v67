@@ -29,6 +29,7 @@ import { useValeurQuiCompte } from '../useMouvement.js';   // (5 déc., lot anim
 import { useArrive, REVELE_PAS, REVELE_MAX } from '../Jeu.jsx';   // (24 nov.) « sans latence » : l'aide partagée (rien ne bouge si c'est déjà connu)
 const retard = (i) => Math.min(Math.max(0, i | 0), REVELE_MAX) * REVELE_PAS;
 import './argent.css';
+import { comparerMois, textePct } from '../../argentComparaison.js';   // (5 déc.) l'écart au mois d'avant, une règle
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
 // « 1 107 € » ⇒ [« 1 107 », « € »] : l'unité est posée à côté du chiffre.
@@ -124,7 +125,7 @@ function Grand({ valeur, partiel, montant, raison, texte = null, attrs = null, o
 }
 
 export default function ArgentMois({ poster, phrase, note = '', moisLong, barres, faits, geste, versements, montant, vendu = null, comptes = null, sansBarres = false, objectif = null, avenir = null, seuils = null, nombre = undefined, onPasSu = null,
-  vendu6 = null, declarer = null, depenses = null, allerDeclarer = null, allerStats = null, question: questionImposee = null }) {
+  vendu6 = null, venduAvant = null, reglageObjectif = null, declarer = null, depenses = null, allerDeclarer = null, allerStats = null, question: questionImposee = null }) {
   const ordi = useOrdinateur();
   const [qChoisie, setQ] = React.useState(lireQuestion);
   const q = QUESTIONS_ARGENT.includes(questionImposee) ? questionImposee : qChoisie;
@@ -183,9 +184,19 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
           </div>
           <p className="n-arg-recu-note" data-arg-grand-note="">{vv == null ? (vendu && vendu.note) || tr('v2.ar.pasSu') : tr('arq.venduEn', { mois: moisLong }) + (vendu && vendu.note && !vendu.partiel ? ' · ' + vendu.note : '')}</p>
         </div>
+        {(() => {
+          // (5 déc., Argent lisible) L'écart au MÊME MOMENT du mois d'avant (src/argentComparaison.js) ; pas comparable ⇒ rien.
+          const cmp = venduAvant ? comparerMois({ v: vv, partiel: !!(vendu && vendu.partiel) }, venduAvant) : null;
+          if (!cmp) return null;
+          const moisAvant = venduAvant.long || '';
+          return <p className="n-arg-compare-mois" data-arg-comparaison={String(cmp.pct)} data-arg-comparaison-mois={cmp.cle} data-arg-comparaison-avant={String(Math.round(Number(venduAvant.v) * 100))} data-arg-comparaison-moins={cmp.auMoins ? '1' : undefined} data-sens={cmp.hausse ? 'hausse' : cmp.baisse ? 'baisse' : 'egal'}>
+            {tr(cmp.auMoins ? 'arq.vsMoisMoins' : 'arq.vsMois', { pct: textePct(cmp.pct), mois: moisAvant })}</p>;
+        })()}
         <SixMois barres={vendu6} quoi="vendu" valeurAffichee={vv} montant={montant} neuf={neuf6}/>
       </Carte>
       <Carte className="n-arg-lignes">
+        {/* (5 déc.) L'objectif du mois se règle ICI (il n'est plus dans Statistiques) ; son anneau est à côté du grand chiffre. */}
+        {reglageObjectif ? <div className="n-arg-objectif-reglage" data-arg-objectif-reglage="">{reglageObjectif}</div> : null}
         {allerStats ? <Ligne libelle={tr('arq.versStats')} valeur="" onClick={allerStats} attrs={{ 'data-arg-vers-stats': '' }}/> : null}
         {comptesRangee}
       </Carte>
