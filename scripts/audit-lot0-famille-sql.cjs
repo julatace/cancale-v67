@@ -61,7 +61,7 @@ const BALAYAGES = [
 
 function executer() {
   for (const f of [M054, M048, ESSAI]) if (!fs.existsSync(f)) { dit(false, `${path.relative(RACINE, f)} existe`); return; }
-  const pg = demarrer('vrm-lot0-'); const { Q, run } = pg;
+  const pg = demarrer('vrm-lot0-', { collation: 'icu' }); const { Q, run } = pg;
   try {
     schemaProd(Q);
     // Les formes, chez deux vendeurs, + 20 000 lignes de volume (familles mêlées, 50 vendeurs).
@@ -69,7 +69,7 @@ function executer() {
     Q(`insert into app_data (owner, id, data) values ${vals.join(',')};`);
     Q(`insert into app_data (owner, id, data)
        select ('00000000-0000-4000-8000-' || lpad((g % 50)::text, 12, '0'))::uuid,
-              (array['harvest_31757_txn_','harvest_31757_conv_','email_inconnu_','email_track_colissimo_','harvest_31757_label_','cmd_dist_'])[1 + g % 6] || g,
+              (array['harvest_31757_txn_','harvest_31757_conv_','email_inconnu_','email_track_colissimo_','harvest_31757_label_','cmd_dist_','email_bord_','email_bordereau_'])[1 + g % 8] || g,
               jsonb_build_object('payload', jsonb_build_object('transaction', jsonb_build_object('id', g, 'status', 230 + g % 3)), 'status', (array['available','delivered','info'])[1 + g % 3])
          from generate_series(1, 20000) g;
        analyze app_data;`);
@@ -111,6 +111,14 @@ function executer() {
     dit(/app_data_famille_meta_status/.test(p3), 'F5 famille + meta->>status (suivis à tel état) : index meta_status', p3);
     const p4 = plan(`select id from app_data where public.vrm_famille(id) = 'cmd_dist' and owner = '${A}'`);
     dit(/app_data_famille_owner|app_data_pkey|app_data_owner/.test(p4) && !/Seq Scan/.test(p4), 'F5 famille + owner : pas de lecture de toute la table', p4);
+    // Demande de R6 (#1753, lot 7) : ses balayages ajoutent `famille=like.<préfixe>*` à l'`id=like.` d'origine. Base en
+    // collation ICU (pas C, comme la prod) : sans `text_pattern_ops` sur l'expression, ce LIKE ne prend plus l'index.
+    dit(Q(`select datlocprovider from pg_database where datname = current_database()`) === 'i', 'F5 la base du banc ne trie pas en C (ICU), comme la prod : le LIKE y est jugé pour de vrai');
+    const p5 = plan(`select id from app_data where public.vrm_famille(id) like 'email\\_bord%' and id like 'email_bord_%'`);
+    dit(/Index Cond: \(\(vrm_famille\(id\) ~>=~ 'email_bord'::text\) AND \(vrm_famille\(id\) ~<~ 'email_bore'::text\)\)/.test(p5) && /app_data_famille_owner/.test(p5),
+      'F5 R6 : `vrm_famille(id) LIKE \'email\\_bord%\' AND id LIKE \'email_bord_%\'` borné par app_data_famille_owner sur « email_bord »', p5);
+    const p6 = plan(`select id from app_data a where public.famille(a) like 'email_bord%' and id like 'email_bord_%'`);
+    dit(/app_data_famille_owner/.test(p6) && !/Seq Scan/.test(p6), 'F5 R6 : la forme de PostgREST (`famille=like.email_bord*`, `_` non échappé) prend aussi l’index (bornée sur « email » seulement)', p6);
 
     // F6 — égalité ancien filtre / famille, pour chaque balayage.
     const ecarts = [];
@@ -155,13 +163,18 @@ function prouver() {
     ['email_track par transporteur', 'supabase/migrations/054-famille-index.sql', "if r[1] = 'email' and r[2] = 'track' then return 'email_track'; end if;", ''],
     ['index sur une autre expression', 'supabase/migrations/054-famille-index.sql', 'on public.app_data (public.vrm_famille(id), (meta->>\'id\'));', 'on public.app_data (lower(id), (meta->>\'id\'));'],
     ['migration pas rejouable', 'supabase/migrations/054-famille-index.sql', 'create index concurrently if not exists app_data_famille_owner', 'create index concurrently app_data_famille_owner'],
+    ['index famille sans text_pattern_ops (LIKE de R6)', 'supabase/migrations/054-famille-index.sql', 'public.vrm_famille(id) text_pattern_ops', 'public.vrm_famille(id)'],
     ['essai modifié à la main', 'supabase/essais/054-essai-annule.sql', 'rollback;', 'commit;'],
   ];
   for (const [nom, fic, de, vers] of MUT) {
     const t = copie(); const f = path.join(t, fic); const s = fs.readFileSync(f, 'utf8');
     if (!s.includes(de)) { console.log(`⚠️ mutation « ${nom} » : motif introuvable`); rate++; continue; }
     fs.writeFileSync(f, s.split(de).join(vers));
+    // L'essai annulé est refabriqué depuis la migration mutée : la mutation doit rougir pour SA raison, pas parce que
+    // l'essai ne correspond plus (sauf la mutation qui vise l'essai lui-même).
+    if (/migrations/.test(fic)) cp.execFileSync(process.execPath, [path.join(t, 'scripts', 'essai-annule.cjs'), f]);
     const r = lancer(t);
+    if (r && process.env.LOT0_DETAIL) { try { cp.execFileSync(process.execPath, [path.join(t, 'scripts', 'audit-lot0-famille-sql.cjs')], { env: Object.assign({}, process.env, { LOT0_RACINE: t }), encoding: 'utf8' }); } catch (e) { console.log(String(e.stdout).split('\n').filter(l => l.includes('❌')).join('\n')); } }
     console.log(r ? `🔴 mutation « ${nom} » : rouge (attendu)` : `⚠️ mutation « ${nom} » : VERTE`);
     if (!r) rate++;
     fs.rmSync(t, { recursive: true, force: true });

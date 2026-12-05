@@ -13,7 +13,9 @@ const fs = require('fs'), os = require('os'), path = require('path');
 const { spawnSync, execFileSync } = require('child_process');
 const RACINE = path.join(__dirname, '..');
 
-function demarrer(prefixe = 'vrm-pg-') {
+// `opts.collation` : 'c' (défaut) ou 'icu' — une base qui ne trie PAS en C, comme la prod (en_US.UTF-8) : un index
+// sans `text_pattern_ops` n'y sert plus un `LIKE 'préfixe%'` (en C, il le sert toujours : un banc en C ne le verrait pas).
+function demarrer(prefixe = 'vrm-pg-', opts = {}) {
   const candidats = [process.env.PG_BIN];
   try { for (const v of fs.readdirSync('/usr/lib/postgresql').sort().reverse()) candidats.push(`/usr/lib/postgresql/${v}/bin`); } catch (_) {}
   const BIN = candidats.find((d) => d && ['initdb', 'pg_ctl', 'postgres', 'psql'].every((n) => fs.existsSync(path.join(d, n))));
@@ -27,7 +29,8 @@ function demarrer(prefixe = 'vrm-pg-') {
   let demarre = false;
   const arreter = () => { if (demarre) { serveur('pg_ctl', ['-D', DIR + '/data', '-m', 'immediate', 'stop']); demarre = false; } fs.rmSync(DIR, { recursive: true, force: true }); };
   process.on('exit', arreter);
-  let r = serveur('initdb', ['-D', DIR + '/data', '-U', 'postgres', '--auth=trust', '-E', 'UTF8', '--locale=C', '--no-sync']);
+  let r = serveur('initdb', ['-D', DIR + '/data', '-U', 'postgres', '--auth=trust', '-E', 'UTF8', '--no-sync'].concat(opts.collation === 'icu'
+    ? ['--locale-provider=icu', '--icu-locale=und', '--locale=C.UTF-8'] : ['--locale=C']));
   if (r.status !== 0) throw new Error(r.stderr);
   r = serveur('pg_ctl', ['-D', DIR + '/data', '-o', `-p ${PORT} -k ${DIR} -c listen_addresses='' -c fsync=off -c synchronous_commit=off -c shared_buffers=128MB -c jit=off`, '-l', DIR + '/journal', '-w', 'start']);
   if (r.status !== 0) throw new Error(r.stderr);
