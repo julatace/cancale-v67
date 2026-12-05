@@ -118,7 +118,7 @@ import { envoyerDemandeAide, listerDemandesAide, marquerDemandeTraitee, configAi
 import { normaliserAvis, aDemander, debutPaye, lireAvis, ecrireAvis, lirePublies, ecrirePublies, tousLesAvis, avisPublics } from './_lib/avis-clients.js';   // (1er déc., lot avis-clients)
 import { recevoirRapportExt, listerRapportsExt } from './_lib/rapport-extension.js';   // (12 nov., ext. 5.371) « Envoyer un rapport »
 import { routeAlertes } from './_lib/alertes-production.js';
-import { routePilotage } from './_lib/pilotage.js';
+import { routePilotage, lireTout as lireToutPilotage } from './_lib/pilotage.js';
 import { recevoirMesures, listerMesures } from './_lib/mesures-terrain.js';
 import { etatPublic } from './_lib/etat-public.js';
 // (9 nov.) L'état rangé par les sondes automatiques (projection publique, api/_lib/statut-sondes.js).
@@ -1937,9 +1937,11 @@ async function discordDeja(req, res) {
     const did = String((ident.identity_data && (ident.identity_data.provider_id || ident.identity_data.sub)) || ident.id || '');
     const pseudo = String((ident.identity_data && (ident.identity_data.name || ident.identity_data.full_name)) || '').replace(/#0$/, '').toLowerCase();
     const h = sbCle(SERVICE);
-    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vrm_discord&data->>verifie=eq.true&select=owner,discord:data->>discord,avatar:data->>avatar,pid:data->>pid,signatureAvatar:data->>signatureAvatar&limit=1000`, { headers: h, signal: AbortSignal.timeout(8000) });
-    if (!r.ok) return repondre(res, 200, { trouve: null });
-    const rows = await r.json();
+    // (5 déc., chantier « milliers de vendeurs ») TOUTES les pages : une ligne par vendeur vérifié,
+    // et Supabase coupe à 1 000 sans le dire (§4.5) — au-delà, le doublon d'un compte Discord passait.
+    // Une page ratée ⇒ « pas su » (jamais « pas trouvé »).
+    const rows = await lireToutPilotage({ SUPABASE_URL, SUPABASE_SERVICE_KEY: SERVICE }, (u, o) => fetchAvecDelai(u, { ...o, signal: AbortSignal.timeout(8000) }),
+      'app_data?id=eq.vrm_discord&data->>verifie=eq.true&select=owner,discord:data->>discord,avatar:data->>avatar,pid:data->>pid,signatureAvatar:data->>signatureAvatar');
     if (!Array.isArray(rows)) return repondre(res, 200, { trouve: null });
     // (11 nov., revue de sécurité) La ligne `vrm_discord` peut être écrite par le
     // navigateur (RLS) : seule une ligne SIGNÉE par le serveur (signature de
