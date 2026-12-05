@@ -31294,9 +31294,9 @@ function EcranEmails({ comptes, ...props }) {
   const misDeCote = useMisDeCote();
   useEffect(() => { if (designV2 && _misDeCote === undefined) lireMisDeCote(); }, [designV2]);
   const quarantaine = designV2 ? { emails: misDeCote === undefined ? undefined : misDeCote ? misDeCote.emails : null, relire: () => lireMisDeCote(),
-    rattacher: async (id) => {
+    rattacher: async (id, opts) => {
       let ok = false;
-      try { const r = await fetch('/api/email-rattacher', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ id, silencieux: false }) }); const j = await r.json().catch(() => ({})); ok = !!(j && j.ok); }
+      try { const r = await fetch('/api/email-rattacher', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ id, silencieux: false, ...(opts && opts.confirme ? { confirmeNonAuthentifie: true } : {}) }) }); const j = await r.json().catch(() => ({})); ok = !!(j && j.ok); }
       catch (_) { toast(tr('v2.mail.q.reseau')); return; }
       toast(ok ? tr('v2.mail.q.ok') : tr('v2.mail.q.ko'));
       lireMisDeCote();

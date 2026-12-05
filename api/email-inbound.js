@@ -27,7 +27,7 @@ import { ligneHtml, idHtml } from "./_lib/email-html.js";
 import crypto from 'crypto';
 import { empreinte, ancienneEmpreinte, cleCompatible } from './_lib/empreinte.js';   // (11 nov.) clés de ligne 64 bits, anciennes relues
 import { sendPushToAll, pushCategorieActive } from './_lib/push.js';
-import { suiteProduction, SIGNAUX as SIGNAUX_PROD, SERIE_503, FENETRE_503_MS } from './_lib/alertes-production.js';
+import { suiteProduction, signalerProduction, SIGNAUX as SIGNAUX_PROD, SERIE_503, FENETRE_503_MS } from './_lib/alertes-production.js';
 import { proprietaireInstallation } from './_lib/signalement.js';
 import { texteArrivee } from './_lib/notif-textes.js';
 import { colisPerdu, normaliserSuivi, sujetHorsColis } from './_lib/etat-colis-email.js';
@@ -79,7 +79,7 @@ import { lireEmailVcAutre, fusionAnnonceVc, fusionOffreVc } from './_lib/vestiai
 import { lireArriveeAchat, cleArrivee, ligneArrivee, conversationVinted } from './_lib/achat-arrive-relais.js';
 import { lireLitigeVinted, FAMILLE_LITIGE } from './_lib/litige-email.js';   // (1er déc.) un litige ouvert par l'acheteur
 import { lireEmailAchat, fusionAchatEmail, idAchatEmail, PREFIXE_A_VERIFIER } from './_lib/achats-email.js';
-import { verdictExpediteur, enteteAuthentification } from './_lib/expediteur-authentifie.js';
+import { verdictExpediteur, enteteAuthentification, resumeAuthentification } from './_lib/expediteur-authentifie.js';
 import { estConfirmationTransfert, lireConfirmationTransfert, authentifieGoogle, sansLienConfirmation, idCodeGmail } from './_lib/transfert-gmail.js';
 import { ordreStable, finALaFrontiere } from './_lib/ordre-stable.js';
 import { repondreSansCleService } from './_lib/cle-service.js';
@@ -201,6 +201,20 @@ async function noter503() {
     ]);
   } catch (_) {}
 }
+// (5 déc., incident des 503) L'ancien script de la boîte collective n'envoie pas la signature : c'est un
+// GESTE à faire (recoller le script), pas une base qui ne range pas. Dit UNE fois au propriétaire (signal
+// `scriptCollectif`, une notification par incident), jamais compté dans la série `emails:503`.
+async function noterScriptCollectif() {
+  try {
+    const proprio = await proprietaireInstallation();
+    if (!proprio) return;
+    await Promise.race([
+      signalerProduction({ proprio, signal: SIGNAUX_PROD.scriptCollectif,
+        pousser: (n) => contexteVendeur.run({ owner: proprio }, () => sendPushToAll(n)) }),
+      new Promise((ok) => setTimeout(ok, 3000)),
+    ]);
+  } catch (_) {}
+}
 async function repondre(res, code, corps) {
   const contexte = contexteVendeur.getStore() || {};
   // Une ligne par Message-ID : les reprises mettent à jour le même suivi.
@@ -233,7 +247,8 @@ async function repondre(res, code, corps) {
     // sur le texte remis en forme.
     if (range && !incident) await garderHtmlOrigine(cle, String(corps.type || 'information'), resume, contexte.html);
   }
-  if (code === 503 || (code < 400 && ecritureRatee())) await noter503();
+  if (code === 503 && corps && corps.erreur === 'authentification-absente') await noterScriptCollectif();
+  else if (code === 503 || (code < 400 && ecritureRatee())) await noter503();
   if (code < 400 && ecritureRatee()) {
     res.status(503).json({
       ok: false, erreur: 'base-injoignable',
@@ -2019,7 +2034,9 @@ async function bordereauADejaUnPdf(id) {
     return Array.isArray(j) ? j.length > 0 : null;
   } catch (_) { return null; }
 }
-async function mettreEnQuarantaine(mail, adresses, raison) {
+// Le domaine seul d'une adresse « Nom <x@domaine> » (jamais la partie locale).
+const domaineDe = (from) => { const m = /@([a-z0-9.-]+)/i.exec(String(from || '')); return m ? m[1].toLowerCase().slice(0, 80) : ''; };
+async function mettreEnQuarantaine(mail, adresses, raison, extra = null) {
   try {
     const mid = String((mail && mail.messageId) || '').trim();
     const id = 'email_quarantaine_' + (mid
@@ -2077,6 +2094,7 @@ async function mettreEnQuarantaine(mail, adresses, raison) {
         html: String(mail.html || '').slice(0, 40000),
         pieces,
         ...(mid ? { messageId: mid.slice(0, 300) } : {}),
+        ...(extra && typeof extra === 'object' ? extra : {}),
       },
     };
     const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?on_conflict=owner,id`, {
@@ -2668,8 +2686,10 @@ export async function traiterEmail(req, res) {
   // que si Gmail a authentifié l'expéditeur (DKIM ou DMARC « pass » d'une
   // plateforme ou d'un transporteur connu : api/_lib/expediteur-authentifie.js).
   //   en-tête absent (ancien script) ⇒ 503 : rien rangé, le script le renvoie ;
-  //   signature absente ou d'un autre domaine ⇒ quarantaine NEUTRE sans adresse
-  //   (personne ne peut la réclamer, jamais chez un vendeur, jamais jetée).
+  //   signature absente ou d'un autre domaine ⇒ quarantaine NEUTRE, jamais chez un vendeur, jamais jetée.
+  //   (5 déc., incident) Ses adresses candidates sont GARDÉES avec la marque `nonAuthentifie` : seul le
+  //   vendeur qui a PROUVÉ l'adresse peut la réclamer, après un avertissement, sur SON clic confirmé
+  //   (api/email-rattacher.js refuse sans `confirmeNonAuthentifie`) ; le rattrapage automatique la saute.
   if (!unique && !req.__ownerForce && proprio.owner) {
     const env = enveloppeDeLivraison(corpsBrut);
     const collective = env.length ? env.every(estAdresseCollectrice) : ['gmail-shared', 'gmail-v2'].includes(corpsBrut && corpsBrut.source);
@@ -2680,7 +2700,10 @@ export async function traiterEmail(req, res) {
         return;
       }
       if (verdict !== 'ok') {
-        await mettreEnQuarantaine(mail, [], 'expéditeur non authentifié par Gmail (boîte collective)');
+        // (5 déc.) Ce que Gmail a dit (domaines seuls, aucune adresse) : sans ça, une quarantaine à tort
+        // ne se comprenait pas (incident du 5 déc. : 3 e-mails, aucun verdict lisible).
+        await mettreEnQuarantaine(mail, adressesUtiles.filter((a) => !estAdresseCollectrice(a)), 'expéditeur non authentifié par Gmail (boîte collective)',
+          { nonAuthentifie: true, authentification: resumeAuthentification(enteteAuthentification(corpsBrut)), domaineExpediteur: domaineDe(mail.from) });
         await repondre(res, 200, { ok: true, quarantaine: true, raison: 'expediteur-non-authentifie' });
         return;
       }
