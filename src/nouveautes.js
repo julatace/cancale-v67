@@ -30,8 +30,19 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (4 déc., F3 bordereau-ebay, ext. 5.538) Le bordereau eBay DÉJÀ PAYÉ par l'acheteur, récupéré par l'extension sur SON toucher
+  // (« Récupérer le bordereau »), part avec les bordereaux Vinted. VRM n'en achète jamais (§2.8).
+  { id: 'bordereau-ebay-extension', date: '2026-12-04', titre: 'Bordereau eBay récupéré sans ouvrir eBay', phrase: 'Il s’imprime avec tes bordereaux Vinted, déjà payé par l’acheteur.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot parite-extension, ext. 5.537) docs/passation/2026-12-04-parite-extension.md : la veille « ordinateur allumé »
+  // relit aussi Leboncoin et Vestiaire ; note de l'acheteur Leboncoin lue comme sur Vinted.
+  { id: 'parite-extension', date: '2026-12-04', titre: 'Leboncoin et Vestiaire veillés aussi', phrase: 'Ordinateur allumé : leurs nouveaux messages arrivent en notification.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (4 déc., lot correctifs-gardes-ext, ext. 5.536) docs/passation/2026-12-04-gardes-ext-5529.md : une offre n'est plus acceptée
+  // sur une paire vendue ailleurs (Leboncoin, Agent VRM) ; le prix mini Vestiaire tient ; un geste pas parti rend sa place.
+  { id: 'gardes-ext-5529', date: '2026-12-04', titre: 'Offres : jamais une paire vendue deux fois', titreArt: 'Offres : jamais un article vendu deux fois', phrase: 'Vendue ailleurs : l’offre attend ton choix. Extension 5.536.', tab: 'trancher', pour: 'tous', mode: 'tous' },
   // (4 déc. soir, lot disposition) src/natif/premium-ecrans.css + finitions.css (couche vrm-net) : le gris d'Aujourd'hui sur tous les
   // écrans (plus de noir pur), Messages en deux cartes nettes, tableau des ventes réaligné. Banc une-famille-fond, style-pistes.
+  // (4 déc. nuit) Un écran ouvert par une notification ou un lien est retenu sur l'appareil : recharger y revient (banc rechargement-identique).
+  { id: 'recharger-meme-ecran', date: '2026-12-04', titre: 'Recharger garde l’écran ouvert', phrase: 'Même ouvert depuis une notification.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   { id: 'gris-partout-disposition', date: '2026-12-04', titre: 'Le même gris partout, Messages plus lisible', phrase: 'Conversations bien séparées, ventes datées « 29 nov. », menu entier.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (4 déc., audit-site-2) Achats en photos : le mois, les pastilles, les colis à retirer et leurs codes en haut.
   { id: 'achats-vitrine', date: '2026-12-04', titre: 'Achats en photos, codes de retrait en haut', phrase: 'Le mois, les colis à retirer, puis tes paires en grille.', titreArt: 'Achats en photos, codes de retrait en haut', phraseArt: 'Le mois, les colis à retirer, puis tes articles en grille.', tab: 'achats', pour: 'tous', mode: 'tous' },
@@ -90,6 +101,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'argent-questions', date: '2026-12-04', titre: 'Argent : une question par onglet', phrase: 'Vendu, gagné, à déclarer, à venir : un chiffre, un graphique.', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (4 déc., lot audit-premium v2) src/natif/premium-ecrans.css : Ventes, Achats, Argent, Messages et la fiche N° dans le style
   // approuvé pour Aujourd'hui — page noire la nuit, grandes cartes cerclées, rangées en pilules, gros chiffres. Rien d'autre ne change.
+  { id: 'offres-acceptees-seules', date: '2026-12-04', titre: 'Offres acceptées seules, site par site', phrase: 'Au-dessus de ton prix mini : Vinted, Leboncoin, Vestiaire, eBay.', tab: 'settings', pour: 'tous', mode: 'tous' },
   { id: 'premium-ecrans', date: '2026-12-04', titre: 'Ventes, Achats, Argent : plus soignés', phrase: 'Grandes cartes, rangées en pilules, chiffres plus lisibles.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (4 déc., lot bouton-plus) Julien choisit « A · Île du milieu » : le « + » du téléphone ouvre une île au-dessus de la barre
   // (Photos, Mes photos, Publier, Scanner, Relier, En attente) ; il devient « × ». À l'ordinateur, la feuille reste.
