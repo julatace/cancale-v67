@@ -130,6 +130,6 @@ export default {
   "tampons.apx.sansNum": "Sans N°",
   "tampons.apx.attenteVintedNote": "Le N° viendra avec la lecture de Vinted.",
   "tampons.apx.sansNumNote": "Pas de N° : relie l’annonce.",
-  "tampons.apx.sansNumPourquoi": "Le tampon dit « Attente Vinted » ou « Sans N° », jamais le titre seul : une paire se reconnaît par l’identifiant de son annonce, jamais par son titre.",
+  "tampons.apx.sansNumPourquoi": "Le tampon dit « Attente Vinted » ou « Sans N° », jamais le titre seul : un article se reconnaît par l’identifiant de son annonce, jamais par son titre.",
   "tampons.apx.relier": "Relier",
 };
