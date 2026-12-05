@@ -42,7 +42,7 @@
 @media (min-width: 1000px) {
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] > .vrm-message-workspace {
     --mm-filet: var(--n-bord, #E4E4E7); --mm-carte: var(--n-carte, #FFFFFF); --mm-choisi: var(--n-appui, #EEF0F3);
-    display: grid !important; grid-template-columns: 400px minmax(0, 1fr) !important; gap: 0 !important; align-items: stretch !important;
+    display: grid !important; grid-template-columns: minmax(300px, 400px) minmax(400px, 1fr) !important; gap: 0 !important; align-items: stretch !important;
     height: var(--vrm-msg-h, calc(100dvh - 220px)) !important; min-height: 360px !important; max-height: none !important;
     border: 1px solid var(--mm-filet) !important; border-radius: 16px !important; overflow: hidden !important;
     background: var(--mm-carte) !important; box-shadow: none !important; padding: 0 !important;
@@ -119,7 +119,7 @@
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-paire .vrm-chat-paire-l { font-size: 13px !important; }
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-paire .vrm-chat-paire-prix { font-weight: 600 !important; color: var(--n-encre, inherit) !important; }
   @media (hover: hover) and (pointer: fine) {
-    html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-paire:has(> .vrm-chat-paire-ouvrir):hover { background: color-mix(in srgb, var(--mm-choisi) 55%, transparent) !important; }
+    html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-paire.vrm-chat-paire-touche:hover { background: color-mix(in srgb, var(--mm-choisi) 55%, transparent) !important; }
   }
   /* Le fil : de l'air, les bulles des deux côtés — l'autre sur le gris de carte 2, moi à l'encre ; l'heure dedans. */
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-history { padding: 16px 24px 20px !important; gap: 6px !important; background: transparent !important; }
@@ -156,7 +156,7 @@
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil .vg-fil-tuile { width: 40px !important; height: 40px !important; flex: none !important; position: relative !important; }
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil .vg-fil-tuile :is(.vrm-av, img) { width: 40px !important; height: 40px !important; }
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil .vg-fil-tuile[data-fil-tuile="paire"] img { border-radius: 10px !important; }
-  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil .vg-fil-tuile:has(> .vg-fil-paire-coin) > :not(.vg-fil-paire-coin) { display: none !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil .vg-fil-tuile[data-fil-coin] > :not(.vg-fil-paire-coin) { display: none !important; }
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil .vg-fil-tuile > .vg-fil-paire-coin { position: static !important; inset: auto !important; width: 40px !important; height: 40px !important; border: 0 !important; box-shadow: none !important; transform: none !important; }
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil .vg-fil-tuile > .vg-fil-paire-coin img { width: 40px !important; height: 40px !important; border-radius: 10px !important; }
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-msg-list.vg-ms-liste > .vg-fil + .vg-fil::before { left: 76px !important; inset: 0 0 auto 76px !important; }
@@ -186,14 +186,13 @@
 /* (5 déc., Messages v2) Le carton de l'article se touche en entier : un bouton transparent posé dessus ; le N° et le lien
    « Annonce ↗ » restent au-dessus. */
 @layer vrm-net {
-  .vrm-chat-paire:has(> .vrm-chat-paire-ouvrir) { position: relative; }
+  .vrm-chat-paire.vrm-chat-paire-touche { position: relative; }
   html:root:root:root:root:root:root:root body .vrm-chat-paire > .vrm-chat-paire-ouvrir { position: absolute !important; inset: 0 !important; z-index: 0 !important; width: 100% !important; height: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: inherit !important; background: transparent !important; box-shadow: none !important; cursor: pointer; }
   .vrm-chat-paire > .vrm-chat-paire-ouvrir:focus-visible { outline: 2px solid var(--n-accent, #3D4B5B); outline-offset: -2px; }
-  .vrm-chat-paire:has(> .vrm-chat-paire-ouvrir) > :not(.vrm-chat-paire-ouvrir) { position: relative; z-index: 1; pointer-events: none; }
-  .vrm-chat-paire:has(> .vrm-chat-paire-ouvrir) :is(a, button:not(.vrm-chat-paire-ouvrir)) { pointer-events: auto; }
+  .vrm-chat-paire.vrm-chat-paire-touche > :not(.vrm-chat-paire-ouvrir) { position: relative; z-index: 1; pointer-events: none; }
+  .vrm-chat-paire.vrm-chat-paire-touche :is(a, button:not(.vrm-chat-paire-ouvrir)) { pointer-events: auto; }
 }
 @layer vrm-net {
   /* La pastille de l'extension, à droite de la barre du haut, contre la cloche. */
-  html:root:root:root:root:root:root body .vrm-barre-haut-droite:has(> .n-msg-statut-pastille) { margin-left: auto !important; margin-right: 8px !important; justify-self: end !important; }
-  html:root:root:root:root:root:root body .vrm-barre-haut:has(> .vrm-barre-haut-droite > .n-msg-statut-pastille) > .vrm-barre-haut-ronds { margin-left: 0 !important; }
+  html:root:root:root:root:root:root body .vrm-barre-haut-droite:has(> .n-msg-statut-pastille) { flex: 1 1 auto !important; display: flex !important; justify-content: flex-end !important; margin-left: 0 !important; margin-right: 8px !important; }
 }
