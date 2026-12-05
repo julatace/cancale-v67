@@ -54,7 +54,8 @@ const LOT = ['nouveau-vendeur', 'navigation-tache', 'ventes-e2', 'colis-retirer-
   'barre-achats',   // (16 nov.) la barre du bas : Achats dedans, aucun glisser entre onglets
   'design-v2-chargement',
   'calculs-ecran-montre',   // (24 nov.) chaque gros calcul n'est fait que par l'écran qui le lit ; publications posées
-  'ventes-annulees-filtres',   // (5 déc.) Ventes : « Annulées », la barre Plateformes · Comptes (choix multiples, garde-fou « N cachés »)
+  'ventes-annulees-filtres',
+  'annonces-filtres',   // (5 déc.) Annonces : la rangée Plateformes · Comptes en haut (choix multiples, un seul contrôle des comptes)   // (5 déc.) Ventes : « Annulées », la barre Plateformes · Comptes (choix multiples, garde-fou « N cachés »)
   'barre-onglets'];   // (17 nov.) les cinq styles de la barre d'onglets : onglet allumé, cibles, coupes, place gardée, contraste, réglage   // (17 nov.) nouveau design : chargement immobile (CLS ≤ 0,02) et l'AIR (marges, rangées, sections)
 const noms = process.argv.slice(2).length ? process.argv.slice(2) : LOT;
 const BASE = Number(process.env.BANCS_PORT_BASE) || 10000;

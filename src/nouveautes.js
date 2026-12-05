@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., Annonces) La même rangée Plateformes · Comptes, tout en haut d'Annonces.
+  { id: 'annonces-rangee-plateformes', date: '2026-12-05', titre: 'Annonces : plateformes et comptes en haut', phrase: 'Touche les logos pour choisir un ou plusieurs sites.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (5 déc., Ventes) Le segment « Annulées » et la barre Plateformes · Comptes (choix multiples) sur chaque onglet de Ventes.
   { id: 'ventes-annulees-filtres', date: '2026-12-05', titre: 'Ventes : Annulées, plateformes et comptes', phrase: 'Coche plusieurs plateformes ou comptes ; les commandes annulées ont leur onglet.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (5 déc., audit-site-3) L'espace démo du propriétaire (Réglages → Aide → Propriétaire) : rejouer animations et pop-ups, données fictives.
