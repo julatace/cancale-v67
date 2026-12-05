@@ -55,7 +55,6 @@
 .ia-rangee-txt b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ia-rangee-txt small { color: var(--ia-encre-2); font-size: 12.5px; }
 .ia-rangee-prix { font: 500 16px/1 var(--ia-affiche); flex: none; }
-.ia-ligne2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ia-fait { display: grid; gap: 4px; padding: 14px; border-radius: 22px; background: var(--ia-porcelaine); box-shadow: 0 1px 2px rgb(var(--ia-o) / .1); }
 .ia-fait b { font: 600 17px/1.3 var(--ia-affiche); }
 .ia-gestes { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; }

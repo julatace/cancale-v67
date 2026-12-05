@@ -82,3 +82,31 @@ les nombres sont dans le journal à chaque passage. Le rendre bloquant : retirer
   (F8 la note pour une prochaine version).
 - `api/` : Node garde la compression avec `Range`, rien à faire.
 - WebKit (Safari, l'iPhone) : le comportement `Range`/compression n'est pas mesuré ici.
+
+## La feuille de style, lot A : les règles mortes (5 déc.)
+
+**Ce qui a été retiré** : 562 règles CSS mortes dans 45 fichiers (`App-*.css` 2 853 474 → 2 817 154 octets ; toutes
+les feuilles construites 4 042 845 → 3 984 930 octets, −58 Ko). Une règle est morte quand un jeton qu'elle EXIGE
+(classe, id, `data-*`, hors parenthèses) n'est **ni dans le code** (`src/`, `index.html`, `public/`, nom construit
+`'x-' + …` / `` `x-${…}` `` gardé) **ni dans le JS construit** (`dist/assets/*.js`, bibliothèques comprises : MapLibre),
+et n'est pas un drapeau de racine `data-vrm-<m>` (`src/drapeauxRacine.table.js`). Outil : `scripts/css-regles-mortes.cjs`
+(rapport ; `--retirer <fichier>` par postcss, un commit par fichier). Les classes d'un contrat de design (`audit-studio`,
+`.sb-barre`) restent. Gardés exprès : les feuilles de l'accueil public (`styles-accueil-*`, `accueil/accueil.css`, 213
+règles « mortes » au rapport) — leur page n'est pas dans le banc de captures, rien n'y a été retiré sans preuve.
+
+**Preuve** : `scripts/bancs/css-identique.cjs` — 8 écrans (journée, ventes, annonces, achats, messages, stats, garage,
+réglages) × 390 / 1512 × clair / sombre, mouvement réduit, écran AU REPOS (deux images de suite identiques), comparés au
+pixel. Masqués, parce qu'ils changent d'une ouverture à l'autre du MÊME build : les heures affichées, la pastille « en
+direct », les ronds de l'en-tête (liseré de 1 à 4 niveaux). Chaque capture a sa base neuve, l'heure des lignes FIXE
+(la base du banc la refabriquait à chaque lecture : depuis la veille de `main`, l'écran se relisait pendant la capture —
+« clair » rendu sombre, N° décalés). Après la fusion de `main` du 5 déc. : `main` deux fois ⇒ 30/32 identiques, Réglages
+1512 diffère de 3–4 pixels (écart max 2 niveaux, 416,116) d'une ouverture à l'autre ; lot A contre la 2e ouverture de
+`main` : **32/32 identiques au pixel**. Contre-épreuve : la règle vivante `.n-groupe` retirée de la feuille construite ⇒
+Ventes rouge aux 4 vues (93 000 à 161 000 pixels, écart jusqu'à 255). Avant la fusion : `main` 32/32 contre lui-même et
+contre lot A. Et sur le code fusionné, les 562 règles retirées sont toujours mortes (775 mortes avec les feuilles de
+`main`, 213 après = 562).
+
+**Mesure (scénario 11, Ventes, 390 tactile, CPU ×4, 4G lente ; médianes de 5)** : à froid 17,0 → 16,8 s ; chaud
+11,2 → 11,2 s ; recalcul de style (trace de la 2e ouverture à chaud) 5,9 → 5,4 s. **Dans le bruit** : 562 règles sur
+~28 900 (2 %) ne changent pas le coût du recalcul. Le levier est le lot B (ne charger que la feuille de l'écran : mesuré
+au plafond −35 % de style sur Ventes).
