@@ -687,11 +687,11 @@ function PublierVestiaire({ comptes }) {
 // est `aExpedierVc` (l'état le plus frais gagne), les mots viennent des étapes LUES, jamais le code de
 // Vestiaire (« IN_PROGRESS » s'écrivait tel quel). `v` est déjà passée par `venteVcFraiche`.
 function etapeVenteVc(v, depart = null, fait = null) {
-  const ev = etatVenteVc(v, { fait, depart: v && v.aExpedier === true ? depart : null });
-  return { etape: ev.cle, rang: RANG_ETAT_VC[ev.cle] == null ? null : RANG_ETAT_VC[ev.cle], etatVc: ev, departLu: ev.cle === 'envoyeeTransporteur' ? depart : null };
+  const ev = etatVenteVc(v, { fait, depart });   // (4 déc.) la preuve du transporteur vaut pour toute vente (la règle du panneau)
+  return { etape: ev.cle, rang: RANG_ETAT_VC[ev.cle] == null ? null : RANG_ETAT_VC[ev.cle], etatVc: ev, departLu: depart || null   /* (4 déc.) gardée pour toute vente : `etatLigneVc` rend le même statut */ };
 }
 // Les clés d'une vente qui attend SON geste d'envoi : la tête « N à expédier » les compte, la ligne les dit.
-const CLES_A_EXPEDIER_VC = new Set(['aExpedier', 'aExpedierSansDate', 'aExpedierPassee', 'aExpedierAujourdhui', 'aExpedierDemain']);
+const CLES_A_EXPEDIER_VC = new Set(['aExpedier', 'aExpedierSansDate', 'aExpedierPassee', 'aVerifierPassee', 'aExpedierAujourdhui', 'aExpedierDemain']);
 // ⟦← App.jsx #11⟧
 // Le prix d'achat d'une vente Vestiaire : celui SAISI pour son N°
 // (`vinted_buyprice_by_num`, la source de Vinted et Leboncoin, §11) — seulement
@@ -893,7 +893,7 @@ function VentesVestiaire({ comptes }) {
   else {
     // (15 nov.) Chaque vente passe par `venteVcFraiche` : `aExpedier` = l'état le plus FRAIS (une frise
     // « envoi fait » lue après la liste « à expédier » l'emporte), la même règle que Colis et Ma journée.
-    const partisFrais = departsVc({ ...d, departs: vcLoc.departs });
+    const partisFrais = departsVc({ ...d, departs: vcLoc.departs }, null, { toutes: true });
     const liste = ordreRecent(Object.entries(d.ventes).filter(([, v]) => v && typeof v === 'object').map(([id, v0]) => {
       const v = venteVcFraiche(v0, d.lectures);
       const num = numVcVente(v, d.liens, vcLoc.auto);

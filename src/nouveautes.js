@@ -33,6 +33,9 @@ export const NOUVEAUTES = Object.freeze([
   // (5 déc., Administration lot 1) api/_lib/admin-comptes.js + src/composants/AdminComptes.jsx : la liste des comptes et la santé,
   // dans « Administration » (ex-« Ton entreprise »), propriétaire seul (porte serveur).
   { id: 'admin-comptes', date: '2026-12-05', titre: 'Administration : tes comptes et leur santé', phrase: 'Chaque compte, ses sites, son extension, et les e-mails du jour.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
+  // (5 déc., lot statut-commandes, ext. 5.547) docs/passation/2026-12-04-statut-commandes.md : Vestiaire / Leboncoin — la preuve
+  // du transporteur (son n° exact) passe avant « à expédier » ; « Livrée », « À vérifier · date limite passée » ; prix et photo.
+  { id: 'statut-commandes-vc', date: '2026-12-05', titre: 'Commandes Vestiaire : livrée, plus « à expédier »', phrase: 'Le suivi du transporteur fait foi ; prix et photo affichés.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (5 déc., Julien : « Messages […] mal agencé […] vraiment pas ouf ») À l'ordinateur, Messages devient une messagerie : la
   // liste pleine hauteur à gauche sans carte autour, rangées à filets, la conversation à droite. Banc messages-messagerie.
   { id: 'messages-messagerie', date: '2026-12-05', titre: 'Messages, rangés comme une messagerie', phrase: 'Répondre et faire une offre en bas, comme une messagerie.', tab: 'messages', pour: 'tous', mode: 'tous' },
