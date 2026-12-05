@@ -19,10 +19,13 @@ function fabriquer(cheminMigration) {
   const num = (/^(\d{3})/.exec(nom) || [])[1];
   if (!num) throw new Error('nom de migration sans numéro : ' + nom);
   const sql = fs.readFileSync(cheminMigration, 'utf8');
-  if (/^\s*(begin|commit|rollback)\s*;/im.test(sql)) throw new Error(nom + ' : la migration porte déjà begin/commit — l\'essai ne peut pas l\'envelopper');
+  // Un `begin;` / `commit;` de PREMIER niveau (seul sur sa ligne) est retiré : l'essai enveloppe déjà tout dans SA
+  // transaction. Un `rollback;` dans la migration n'a pas de sens : refusé.
+  if (/^\s*rollback\s*;\s*$/im.test(sql)) throw new Error(nom + ' : la migration porte un rollback');
+  const sansTx = sql.replace(/^\s*(begin|commit)\s*;\s*$/gim, '-- ($1 de la migration : l\'essai a sa propre transaction)');
   // Hors commentaires : `concurrently` retiré des seules instructions ; seul un `set …;` de PREMIER niveau (en début de
   // ligne et terminé par `;`) devient `set local` — jamais le `set search_path` d'une définition de fonction.
-  const corps = sql.split('\n').map((l) => (/^\s*--/.test(l) ? l : l
+  const corps = sansTx.split('\n').map((l) => (/^\s*--/.test(l) ? l : l
     .replace(/\bconcurrently\s+/gi, '')
     .replace(/^set\s+(?!local\b)(.*;)\s*$/i, 'set local $1'))).join('\n');
   const ctrl = path.join(RACINE, 'supabase', 'essais', `${num}-controles.sql`);

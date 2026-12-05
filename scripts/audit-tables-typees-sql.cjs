@@ -42,7 +42,7 @@ const Q = (sql, db) => { const r = run(sql, db); if (!r.ok) throw Error(r.err.sl
 
 const A = '11111111-1111-4111-8111-111111111111', B = '22222222-2222-4222-8222-222222222222', C = '33333333-3333-4333-8333-333333333333', D = '44444444-4444-4444-8444-444444444444';
 const lire = f => fs.readFileSync(path.join(RACINE, 'supabase/migrations', f), 'utf8');
-const M038 = lire('038-tables-typees.sql');
+const M038 = lire('053-tables-typees.sql');   // (5 déc.) la 053 remplace la 038 : même socle, élargi (lot 1)
 const M004 = lire('004-meta-et-rls-rapide.sql');
 const M013 = lire('013-anciens-numeros-en-b.sql');
 const M017 = lire('017-garde-numeros-rapide.sql');
@@ -203,6 +203,18 @@ function suite(sql038, { taille, nOwners, mesurer }) {
   const gen = generer(nOwners, taille); verser(gen);
   const avant = empreinteSource();
   const nLignes = +Q(`select count(*) from public.app_data`);
+  // (5 déc., lot 1) L'ESSAI ANNULÉ de la 053, sur la même base, AVANT la vraie : il passe (remplissage d'un lot et
+  // couverture compris) et ne laisse RIEN — ni table, ni fonction, ni déclencheur ; app_data inchangée.
+  if (!process.env.SANS_ESSAI) {
+    const { fabriquer } = require(path.join(RACINE, 'scripts', 'essai-annule.cjs'));
+    const cheminEssai = path.join(RACINE, 'supabase', 'essais', '053-essai-annule.sql');
+    const essai = fs.existsSync(cheminEssai) ? fs.readFileSync(cheminEssai, 'utf8') : '';
+    dit(essai && essai === fabriquer(path.join(RACINE, 'supabase', 'migrations', '053-tables-typees.sql')).contenu, 'essai annulé de la 053 = celui que fabrique scripts/essai-annule.cjs');
+    const ea = run(essai);
+    dit(ea.ok, 'essai annulé de la 053 : passe jusqu’au bout (un lot de remplissage et la couverture compris)' + (ea.ok ? '' : ' — ' + ea.err.slice(0, 300)));
+    dit(Q(`select (to_regclass('public.annonces') is null and to_regclass('public.vrm_projection_sources') is null)::text || (select count(*) from pg_trigger where tgname like 'vrm\\_projection%' or tgname = 'vrm_comptes_projection')::text`) === 'true0'
+      && empreinteSource() === avant, 'essai annulé de la 053 : rien gardé (ni table, ni déclencheur) et app_data identique');
+  }
   let t0 = Date.now(); const ap = run(sql038);
   dit(ap.ok, `la 038 s’applique (${Date.now() - t0} ms)` + (ap.ok ? '' : ' — ' + ap.err.slice(0, 300)));
   if (!ap.ok) return res;
