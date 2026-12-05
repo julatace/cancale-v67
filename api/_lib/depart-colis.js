@@ -335,8 +335,14 @@ export function departProuve(suivi, departs, { venteMs = null, ambigus = null } 
   if (at == null) return null;
   const v = msDe(venteMs);
   if (v != null && at < v - TOLERANCE_AVANT_VENTE_MS) return null;
-  return { suivi: k, carrier: t.carrier, nom: nomTransporteur(t.carrier), at, phrase: phraseDepart(t.carrier, at) };
+  // (4 déc., lot statut-commandes) LIVRÉ à l'acheteur (livré, ou retiré au point) d'après la MÊME ligne : « Livrée »,
+  //    jamais « à expédier » (capture de Julien : une vente Vestiaire livrée le 18 nov. restait « À expédier »).
+  const livre = t.etat === 'livre' || t.etat === 'retire';
+  const livreAt = livre ? (msDe(t.arriveeAt) != null ? msDe(t.arriveeAt) : msDe(t.etatAt)) : null;
+  return { suivi: k, carrier: t.carrier, nom: nomTransporteur(t.carrier), at, phrase: phraseDepart(t.carrier, at), livre, livreAt, phraseLivre: livre ? phraseLivre(t.carrier, livreAt) : '' };
 }
+// « Chronopost l’a livré le 18 nov. » (date pas lue ⇒ sans date).
+export const phraseLivre = (carrier, at) => (Number.isFinite(at) ? `${nomTransporteur(carrier)} l’a livré le ${jourCourtParis(at)}` : `${nomTransporteur(carrier)} l’a livré`);
 const _fmtJour = (() => { try { return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'short' }); } catch (_) { return null; } })();
 export function jourCourtParis(ms) {
   if (!Number.isFinite(ms)) return '';

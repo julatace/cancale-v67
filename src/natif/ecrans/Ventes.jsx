@@ -64,7 +64,9 @@ const texteBordereau = (b) => (b === 'imprime' ? tr('vv.bord.imprime') : b === '
 // et son nom ; pas su ⇒ rien (le tableau écrit « — »), jamais une marque devinée.
 const logoTr = (r, taille = 24) => (r && r.transporteurCle ? <LogoTransporteur cle={r.transporteurCle} taille={taille}/> : null);
 // L'ÉTIQUETTE d'état (« À expédier » ambre ; « En route », « Livrée », « Terminée » neutres) — `statutRangee`, aucune règle neuve.
-const MOT_STATUT = { envoyer: 'vt.expedier', route: 'tableau.vente.route', livree: 'vt.livree', terminee: 'tableau.vente.terminee' };
+// (4 déc.) LES MOTS DE LA RÈGLE (`commande.statut.*`, api/_lib/statut-commande.js) : les mêmes que la ligne « Toutes » et que le
+// panneau de l'extension (avant : « À expédier » ici, « À envoyer » sur l'onglet et dans le panneau — audit-statut-commandes X4).
+const MOT_STATUT = { envoyer: 'commande.statut.a_expedier', verifier: 'commande.statut.a_verifier', route: 'commande.statut.en_route', livree: 'commande.statut.livree', terminee: 'commande.statut.finalisee' };
 const motStatut = (r) => tr(MOT_STATUT[statutRangee(r)] || 'tableau.vente.route');
 // (20 nov., « corrige le défaut visuel ») Un colis SANS bordereau n'a pas de rond (rien ne se coche) : sa raison est dite à la
 // dans la méta (« N° 40 · sans bordereau · vers le 23 nov. », qui passe à la ligne plutôt que d'être coupée).
