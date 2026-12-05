@@ -27,6 +27,9 @@ import { sbCle } from './cle.js';
 import { lireTout } from './pilotage.js';
 import { proprietaireInstallation } from './signalement.js';
 import { fetchAvecDelai } from './fetch-delai.js';
+import { agregerJours } from './mesures-terrain.js';
+import { resumerVisites, PREFIXE_VISITES } from './visites-accueil.js';
+import { lireCle, percentile, bornesDe, fusionnerBoutons } from '../../src/mesuresTerrain.js';
 
 export const NEUTRE = '00000000-0000-0000-0000-000000000000';
 export const JOURS_SANTE = 14;
@@ -170,6 +173,48 @@ export function assemblerSante(lu, { maintenant = Date.now(), jours = JOURS_SANT
   return { jours: liste, emails, crons, parrainage, base, raisons };
 }
 
+// ── L'USAGE (lot 2, fonction PURE) ─────────────────────────────────────────
+// Des agrégats anonymes seulement : les écrans ouverts et leur temps médian (mesures de
+// terrain), les gestes touchés (clés fermées), les visites de l'accueil, les inscriptions
+// du jour (pour la conversion visite → inscription). `null` = pas su.
+export function assemblerUsage({ mesures, visites, utilisateurs }, { maintenant = Date.now(), jours = JOURS_SANTE } = {}) {
+  const raisons = {};
+  let ecrans = null, boutons = null;
+  if (Array.isArray(mesures)) {
+    const parJour = agregerJours(mesures);
+    const histos = {}; let b = {};
+    for (const a of Object.values(parJour)) {
+      b = fusionnerBoutons(b, a.b);
+      for (const [k, l] of Object.entries(a.h || {})) {
+        const c = lireCle(k); if (!c || c.metrique !== 'peu' || !Array.isArray(l)) continue;
+        const cur = histos[c.ecran] || new Array(l.length).fill(0);
+        histos[c.ecran] = cur.map((x, i) => x + (Number(l[i]) || 0));
+      }
+    }
+    ecrans = Object.entries(histos).map(([ecran, l]) => { const n = l.reduce((s, x) => s + x, 0); const p = percentile(l, bornesDe('peu'), 0.5); return { ecran, ouvertures: n, medianeMs: p == null ? null : Math.round(p) }; })
+      .filter((x) => x.ouvertures > 0).sort((a, b2) => b2.ouvertures - a.ouvertures);
+    boutons = Object.entries(b).map(([geste, n]) => ({ geste, n })).sort((a, b2) => b2.n - a.n);
+  } else raisons.usage = 'base';
+  const liste = [];
+  for (let k = jours - 1; k >= 0; k--) liste.push(jourParis(maintenant - k * JOUR_MS));
+  let accueil = null;
+  const v = resumerVisites(visites);
+  if (v && Array.isArray(utilisateurs)) {
+    const inscrits = {};
+    for (const u of utilisateurs) if (u && u.cree && u.id !== NEUTRE) { const j = jourParis(u.cree); inscrits[j] = (inscrits[j] || 0) + 1; }
+    const parJour = Object.fromEntries(v.map((x) => [x.jour, x]));
+    const provenances = {};
+    for (const x of v) for (const [d, n] of Object.entries(x.provenances)) provenances[d] = (provenances[d] || 0) + n;
+    accueil = {
+      jours: liste.map((j) => ({ jour: j, vues: (parJour[j] || {}).vue || 0, essayer: (parJour[j] || {}).essayer || 0, connexion: (parJour[j] || {}).connexion || 0, inscriptions: inscrits[j] || 0 })),
+      provenances: Object.entries(provenances).map(([d, n]) => ({ d, n })).sort((a, b2) => b2.n - a.n),
+    };
+    const t = accueil.jours.reduce((s, x) => ({ vues: s.vues + x.vues, essayer: s.essayer + x.essayer, inscriptions: s.inscriptions + x.inscriptions }), { vues: 0, essayer: 0, inscriptions: 0 });
+    accueil.totaux = t;
+  } else raisons.accueil = 'base';
+  return { ecrans, boutons, accueil, raisons };
+}
+
 // ── LES LECTURES (toutes à la fois) ────────────────────────────────────────
 async function lireUsageParOwner(env, fetcher) {
   const { url, service } = cfg(env);
@@ -187,16 +232,21 @@ export async function calculerAdmin({ proprio, env = process.env, fetcher = fetc
   const depuis = new Date(maintenant - JOURS_SANTE * JOUR_MS).toISOString();
   const L = (q) => lireTout(env, fetcher, q);
   const lireParrains = async () => { const { url, service } = cfg(env); try { const r = await fetcher(`${url}/rest/v1/parrainages?select=parrain&limit=1`, { headers: sbCle(service) }); if (r && r.status === 404) return { absente: true }; } catch (_) { return null; } return L(REQUETES_ADMIN.parrains); };
-  const [utilisateurs, vinted, abonnements, lbc, ebay, vc, presences, vus, parrainsLu, curseurs, receptions, quarantaine, usage] = await Promise.all([
+  const depuisJour = jourParis(maintenant - (JOURS_SANTE - 1) * JOUR_MS);
+  const [utilisateurs, vinted, abonnements, lbc, ebay, vc, presences, vus, parrainsLu, curseurs, receptions, quarantaine, usage, mesures, visites] = await Promise.all([
     lireUtilisateurs(env, fetcher), L(REQUETES_ADMIN.vinted), L(REQUETES_ADMIN.abonnements), L(REQUETES_ADMIN.lbc), L(REQUETES_ADMIN.ebay), L(REQUETES_ADMIN.vc),
     L(REQUETES_ADMIN.presences), L(REQUETES_ADMIN.vus), lireParrains(), L(REQUETES_ADMIN.curseurs),
     L(requeteReceptions(depuis)), L(requeteQuarantaine(depuis)), lireUsageParOwner(env, fetcher),
+    // (lot 2) les agrégats anonymes du propriétaire : mesures de terrain (gestes compris) et visites de l'accueil.
+    L(`app_data?owner=eq.${proprio}&id=like.mesures_jour_*&id=gte.mesures_jour_${depuisJour}&select=id,data`),
+    L(`app_data?owner=eq.${proprio}&id=like.${PREFIXE_VISITES}*&id=gte.${PREFIXE_VISITES}${depuisJour}&select=id,data`),
   ]);
   const parrains = parrainsLu && parrainsLu.absente ? null : parrainsLu;
   const lu = { utilisateurs, vinted, abonnements, lbc, ebay, vc, presences, vus, parrains, parrainsAbsents: !!(parrainsLu && parrainsLu.absente), curseurs, receptions, quarantaine, usage };
   const c = assemblerComptes(lu, { proprio });
   const s = assemblerSante(lu, { maintenant });
-  return { ok: true, at: new Date(maintenant).toISOString(), comptes: c.comptes, sante: { jours: s.jours, emails: s.emails, crons: s.crons, parrainage: s.parrainage, base: s.base }, raisons: { ...c.raisons, ...s.raisons } };
+  const u = assemblerUsage({ mesures, visites, utilisateurs }, { maintenant });
+  return { ok: true, at: new Date(maintenant).toISOString(), comptes: c.comptes, sante: { jours: s.jours, emails: s.emails, crons: s.crons, parrainage: s.parrainage, base: s.base }, usage: { ecrans: u.ecrans, boutons: u.boutons, accueil: u.accueil }, raisons: { ...c.raisons, ...s.raisons, ...u.raisons } };
 }
 
 // ── LA ROUTE (la porte d'abord) ────────────────────────────────────────────
