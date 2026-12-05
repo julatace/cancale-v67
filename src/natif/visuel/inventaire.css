@@ -155,7 +155,10 @@
   .n-fsc-b .n-fsc-l { color: var(--n-encre-2); }
   .n-fsc-b .n-fsc-v { font-weight: 600; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-fsc-b .n-fsc-chevron { flex: none; opacity: .7; }
-  .n-fsc-b.is-actif .n-ad-puce-pilule { background: var(--n-plein); color: var(--n-sur-plein); box-shadow: none; }
+  /* Une puce cochée de la rangée : à l'ENCRE (pilule claire la nuit, foncée le jour) — jamais le vert du « plein » de la nuit
+     (le vert est pour l'argent) ; la même sur chaque écran. */
+  .n-fsc .n-ad-puce[aria-pressed="true"] .n-ad-puce-pilule, .n-fsc .n-fsc-b.is-actif .n-ad-puce-pilule { background: var(--n-encre); color: var(--n-fond); box-shadow: none; }
+  .n-fsc .n-ad-puce[aria-pressed="true"] .n-ad-puce-n { color: inherit; opacity: .75; }
   .n-fsc-b.is-actif .n-fsc-l { color: inherit; opacity: .8; }
   @media (max-width: 599px) { .n-fsc-b:not(.is-actif) .n-fsc-l, .n-fsc-b:not(.is-actif) .n-fsc-v { display: none; } .n-fsc-b.is-actif .n-fsc-l { display: none; } }
   .n-ad-puce:focus-visible .n-ad-puce-pilule { outline: 2px solid var(--n-accent, currentColor); outline-offset: 2px; }
