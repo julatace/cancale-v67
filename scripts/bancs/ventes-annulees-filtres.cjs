@@ -259,6 +259,19 @@ async function principal() {
         e = await etat(o);
         dit(e.onglet === 'annulees' && e.lignes.length === N, `A4 ${ou} : le toucher ouvre le segment « Annulées »`, { onglet: e.onglet, n: e.lignes.length });
         dit(!e.debord, `B6 ${ou} : rien ne déborde`);
+        // B8 (téléphone, texte « très grand ») : défilé, la rangée et le segmenté restent collés en haut SANS se chevaucher.
+        if (tel) {
+          await o.pg.evaluate(() => { try { localStorage.setItem('vrm_taille_texte', 'tresGrand'); } catch (_) {} });
+          await o.pg.reload({ waitUntil: 'domcontentloaded' }); await P.pret(o.pg); await o.pg.waitForTimeout(ATTENTE * 2);
+          await segment(o, tel, 'envoyer');
+          await o.pg.evaluate(() => { window.scrollBy(0, 1500); document.querySelectorAll('.n-page, .vrm-main, main').forEach((x) => { x.scrollTop += 1500; }); });
+          await o.pg.waitForTimeout(600);
+          const b8 = await o.pg.evaluate(() => { const v = (x) => x && x.getClientRects().length; const r = [...document.querySelectorAll('[data-fsc-haut]')].find(v); const g = [...document.querySelectorAll('[data-vn-colle]')].find(v);
+            if (!r || !g) return null; const a = r.getBoundingClientRect(), b = g.getBoundingClientRect(); return { barreBas: Math.round(a.bottom), segHaut: Math.round(b.top), barreHaut: Math.round(a.top) }; });
+          await capture(o, fen, '9-tres-grand-defile');
+          dit(!!b8 && b8.segHaut >= b8.barreBas - 1 && b8.barreHaut >= 0, `B8 ${ou} : texte très grand, défilé : le segmenté est sous la rangée, sans chevauchement`, b8);
+          await o.pg.evaluate(() => { try { localStorage.removeItem('vrm_taille_texte'); } catch (_) {} });
+        }
       } catch (err) { rouges++; console.log(`  ❌ ${ou} : ${String(err.message || err).slice(0, 300)}`); }
       dit(!o.erreurs.length, `B6 ${ou} : aucune erreur de page`, o.erreurs.slice(0, 3));
       await o.ctx.close();

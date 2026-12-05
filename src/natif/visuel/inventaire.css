@@ -148,7 +148,7 @@
   /* eBay : un logo-mot ; à la hauteur des autres, il lui faut sa largeur (sinon « ebay » de 4 px). */
   .n-fsc .n-logo-site[data-site="ebay"] { width: 40px; height: 18px; -webkit-mask-size: 40px 40px; mask-size: 40px 40px; }   /* le logo-mot occupe le milieu d'un carré 24 × 24 : agrandi à la largeur */
   /* Ventes au téléphone : la rangée est collée en haut, le segmenté se colle SOUS elle. */
-  [data-vn-fsc] .n-vn-colle { top: calc(var(--n-h-barre) + var(--n-haut-sur) + 50px); }
+  [data-vn-fsc] .n-vn-colle { top: calc(var(--n-h-barre) + var(--n-haut-sur) + var(--n-fsc-h, 50px)); }
   /* (5 déc.) La rangée tout en haut de l'écran, collée au défilement (sous la barre de titre). */
   .n-fsc-colle { position: sticky; top: calc(var(--n-h-barre, 0px) + var(--n-haut-sur, 0px)); z-index: 26; background: var(--n-fond); padding: 2px 0 4px; }
   .n-fsc-colle > .n-fsc { margin: 0; }

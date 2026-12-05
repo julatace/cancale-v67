@@ -448,7 +448,17 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const barre = surListe
     ? (BL ? <BarreSitesComptes ecran="ventes" total={BL.total} sites={BL.sites || []} choixSites={sitesL} onSites={poserSites} comptes={BL.comptes || []} choixComptes={comptesL} onComptes={poserComptes}/> : null)
     : <BarreSitesComptes ecran="ventes" total={Array.isArray(baseP) ? baseP.length : null} sites={optionsS} choixSites={sitesP} onSites={poserSites} comptes={optionsC} choixComptes={comptesP} onComptes={poserComptes}/>;
-  const barreHaut = barre ? <div className="n-fsc-colle" data-fsc-haut="">{barre}</div> : null;
+  // La rangée est collée en haut ; le segmenté se colle SOUS elle, à SA hauteur mesurée (texte « très grand », autre moteur :
+  // une hauteur fixe le faisait passer dessous — banc ventes-ligne-propre sous WebKit, 5 déc.).
+  const refHaut = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const el = refHaut.current; if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const page = el.closest('[data-vn-fsc]') || el.parentElement;
+    const poser = () => { try { if (page) page.style.setProperty('--n-fsc-h', Math.ceil(el.getBoundingClientRect().height) + 'px'); } catch (_) { /* rien */ } };
+    poser(); const ro = new ResizeObserver(poser); ro.observe(el);
+    return () => ro.disconnect();
+  });
+  const barreHaut = barre ? <div ref={refHaut} className="n-fsc-colle" data-fsc-haut="">{barre}</div> : null;
   const toutVoir = () => { poserSites([]); poserComptes([]); };
   const nCaches = filtreP && surEnvoyer ? E.rangs.length - eRangsP.length : 0;
   const caches = <CachesParFiltre n={nCaches} cle="envoyer" onToutVoir={toutVoir}/>;
