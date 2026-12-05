@@ -37,7 +37,16 @@ const MUTATIONS = {
   // L'identité de numéro remplacée par une sous-chaîne (« 12 » ⇒ N°128).
   'sous-chaine': ['sortie', "    const s = out[k]; if (!s) continue;", "    const kk = Object.keys(out).find((x) => x.includes(k)); const s = kk ? out[kk] : null; if (!s) continue; if (kk !== k) { if (out === slots) out = { ...slots }; delete out[kk]; }"],
   // « Remettre » pose par-dessus une case prise.
-  'remettre-ecrase': ['sortie', "  if (Object.keys(slots).some((c) => slots[c] && slots[c].m === m.id && slots[c].i === i)) return { slots, remise: false, raison: 'sa case est prise' };\n", ''],
+  'remettre-ecrase': ['sortie', "  if (n >= placesCase(m, i)) return { slots, remise: false, raison: placesCase(m, i) ? 'sa case est prise' : 'sa case est hors service' };\n", ''],
+  // (4 déc., sortis-remettre) « Remettre » un article VENDU et pas annulé (parti chez son acheteur).
+  'remettre-vendu': ['sortie', "  if (!peutRemettre(sorti, { vendus, cle })) return { slots, remise: false, vendu: true, raison: 'vendu, parti chez son acheteur' };\n", ''],
+  'peut-remettre-vendu': ['sortie', "  return !!k && !(vendus && vendus.has(k));", "  return !!k;"],
+  // « Libre » jugé sur « personne d'autre » (une case de 3 places avec 1 article dite prise).
+  // (4 déc.) Des candidats arrivés PENDANT une sortie sont jetés (la case d'un parti reste prise).
+  'sortie-jette': ['app', "if (_sortieStock.enCours) { _sortieStock.attente = candidats; return; }", "if (_sortieStock.enCours) { return; }"],
+  // (4 déc.) L'écran remet un vendu non annulé (la garde de l'écran retirée).
+  'ecran-remet-vendu': ['app', "if (!peutRemettre(x, { vendus, cle: cleNum })) return false;", ""],
+  'remettre-une-place': ['sortie', "  if (n >= placesCase(m, i))", "  if (n >= 1 || !placesCase(m, i))"],
   // Un vendu parti revient « à ranger ».
   'parti-revient': ['sortie', "  if (vendus && vendus.has(k) && !physiques.has(k)) return false;", ''],
   // « Pas su » (aucune liste des présents) cache les vendus.
@@ -80,15 +89,15 @@ if (arg.includes('--prouve')) {
   let srcS = fs.readFileSync(SORTIE, 'utf8'), srcE = fs.readFileSync(ETAT, 'utf8');
   if (mut) {
     const m = MUTATIONS[mut]; if (!m) { console.log('mutation inconnue : ' + mut); process.exit(2); }
-    const src = m[0] === 'sortie' ? srcS : srcE;
+    const src = m[0] === 'sortie' ? srcS : m[0] === 'app' ? require('fs').readFileSync(APP, 'utf8') : srcE;
     if (!src.includes(m[1])) { console.log('❌ ancre de mutation introuvable : ' + mut); process.exit(1); }
-    if (m[0] === 'sortie') srcS = srcS.replace(m[1], m[2]); else srcE = srcE.replace(m[1], m[2]);
+    if (m[0] === 'sortie') srcS = srcS.replace(m[1], m[2]); else if (m[0] === 'etat') srcE = srcE.replace(m[1], m[2]);
   }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stock2d-'));
   const fS = path.join(dir, 'stockSortie.mjs'); fs.writeFileSync(fS, srcS);
   fs.copyFileSync(path.join(__dirname, '..', 'src', 'profilVendeur.js'), path.join(dir, 'profilVendeur.js'));
   // (15 nov., étagères) la sortie tasse les piles : la règle des étagères et ses planches, copiées à côté.
-  for (const n of ['stockEtageres.js', 'stockRegles.js']) fs.copyFileSync(path.join(__dirname, '..', 'src', n), path.join(dir, n));   // (lot vocabulaire-article) le mot du vendeur, importé par la règle
+  for (const n of ['stockEtageres.js', 'stockRegles.js', 'caseCapacite.js']) fs.copyFileSync(path.join(__dirname, '..', 'src', n), path.join(dir, n));   // (lot vocabulaire-article) le mot du vendeur, importé par la règle
   const fE = path.join(dir, 'etatArticle.mjs'); fs.writeFileSync(fE, srcE);
   let S, E;
   try { S = await import(pathToFileURL(fS).href); E = await import(pathToFileURL(fE).href); } catch (e) { console.log('❌ une règle ne se charge pas : ' + e.message); process.exit(1); }
@@ -127,6 +136,19 @@ if (arg.includes('--prouve')) {
     dit(!b.remise && !b.slots['12'] && b.slots['7'].i === 4, 'sa case est prise : rien n’est posé (il choisit)', b);
     const c = S.remettreCase({ slots: {}, meubles: [], sorti });
     dit(!c.remise && /meuble/.test(c.raison), 'le meuble n’existe plus : dit', c);
+    // (4 déc., sortis-remettre) Jamais un article VENDU et pas annulé ; une vente annulée sort de `vendus` : il revient.
+    const v = S.remettreCase({ slots: {}, meubles, sorti, vendus: new Set(['12']) });
+    dit(!v.remise && v.vendu === true && !v.slots['12'], 'vendu, pas annulé : jamais remis (rien ne change)', v);
+    dit(S.peutRemettre(sorti, { vendus: new Set(['12']) }) === false && S.peutRemettre(sorti, { vendus: new Set(['13']) }) === true, '« Remettre » proposé seulement hors des vendus');
+    const an = S.remettreCase({ slots: {}, meubles, sorti, vendus: new Set(['13']) });
+    dit(an.remise && an.slots['12'] && an.slots['12'].i === 4, 'vente annulée (plus dans les vendus) : remis dans SA case', an);
+    // La PLACE de la case : 3 places, 1 article ⇒ libre ; hors service ⇒ jamais.
+    const m3 = [{ id: 'mA', name: 'E', cols: 3, rows: 2, places: { '2:2': 3 } }];
+    const p3 = S.remettreCase({ slots: { '7': { m: 'mA', i: 4 } }, meubles: m3, sorti });
+    dit(p3.remise && p3.slots['12'] && p3.slots['7'].i === 4, 'case de 3 places avec un article : remis à côté', p3);
+    const mh = [{ id: 'mA', name: 'E', cols: 3, rows: 2, hors: ['2:2'] }];
+    const h = S.remettreCase({ slots: {}, meubles: mh, sorti });
+    dit(!h.remise && !h.slots['12'] && /hors service/.test(h.raison), 'case hors service : rien n’est posé, dit', h);
   });
 
   // ── 3. CE QUE LE STOCK MONTRE ─────────────────────────────────────────────
@@ -220,13 +242,20 @@ if (arg.includes('--prouve')) {
 
   // ── 5. L'ÉCRAN PASSE PAR CES RÈGLES ───────────────────────────────────────
   essaie('App.jsx', () => {
-    const app = fs.readFileSync(APP, 'utf8').replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+    let brut = fs.readFileSync(APP, 'utf8'); const mm = mut && MUTATIONS[mut];
+    if (mm && mm[0] === 'app') brut = brut.replace(mm[1], mm[2]);
+    const app = brut.replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
     const garage = app.slice(app.indexOf('function Garage('), app.indexOf('function BackupModal('));
     dit(/<StockMeubles\b[^>]*\/>/.test(garage) && !/<RoomPlan\b/.test(garage) && !/<StockPhotos\b/.test(garage) && !/data-stock-vue=/.test(garage), 'le Stock n’a qu’une vue : les étagères 2D (ni pièce 3D, ni cases de la pièce, ni photos)');
     const sortie = app.slice(app.indexOf('const sortirPartisDuStock'), app.indexOf('function SortisDuStock('));
     dit(/libererCasesPartis\(/.test(sortie) && sortie.indexOf('libererCasesPartis(') < sortie.indexOf('loadRoomPlan('), 'la sortie automatique libère les cases des meubles (avant, et sans dépendre, de la pièce 3D)');
     const meubles = app.slice(app.indexOf('function StockMeubles('), app.indexOf('function ChoixPlanches('));
     dit(/resteAuStock\(/.test(meubles) && /etatCase\(/.test(meubles) && /remettreCase\(/.test(meubles), 'l’écran Stock filtre, allume et remet par les règles partagées');
+    // (4 déc., sortis-remettre) Les candidats arrivés pendant une sortie passent juste après (jamais jetés) ;
+    // l'écran ne remet jamais un vendu non annulé (la garde AVANT toute écriture de `garder`).
+    dit(/if \(_sortieStock\.enCours\) \{ _sortieStock\.attente = candidats; return; \}/.test(sortie) && /if \(suite\) sortirPartisDuStock\(suite\)/.test(sortie), 'une sortie en cours garde les candidats arrivés entre-temps et les passe juste après');
+    const rem = meubles.slice(meubles.indexOf('const remettre = (x) =>'), meubles.indexOf('const remettre = (x) =>') + 900);
+    dit(/if \(!peutRemettre\(x, \{ vendus, cle: cleNum \}\)\) return false;/.test(rem) && rem.indexOf('peutRemettre(') < rem.indexOf("saveTout('vrm_stock_garder'"), 'l’écran ne remet jamais un vendu non annulé (garde avant toute écriture)');
     dit(/vrm:stock-slots/.test(meubles) && /vrm:stock-slots/.test(sortie), 'l’écran relit les cases quand la sortie automatique les a libérées');
     dit(/etatArticle\(/.test(app) && /data-fiche-voir-etat/.test(meubles), '« Voir l’état » ouvre la fiche, qui calcule `etatArticle`');
     dit(!/saveRoomPlan\(/.test(meubles), 'l’écran Stock ne réécrit jamais l’ancienne pièce 3D');

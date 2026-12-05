@@ -438,6 +438,7 @@ export default {
   "retraits.g.precedent": "Vorheriges Paket",
   "retraits.g.suivant": "Nächstes Paket",
   "retraits.g.retire": "Abgeholt",
+  "retraits.longue.colisDe": "{t}-Paket",
   "retraits.g.retireFait": "Abgeholt",
   "retraits.g.annuler": "Rückgängig",
   "retraits.g.lumiere": "Helligkeit auf Maximum",

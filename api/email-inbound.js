@@ -30,7 +30,7 @@ import { sendPushToAll, pushCategorieActive } from './_lib/push.js';
 import { suiteProduction, SIGNAUX as SIGNAUX_PROD, SERIE_503, FENETRE_503_MS } from './_lib/alertes-production.js';
 import { proprietaireInstallation } from './_lib/signalement.js';
 import { texteArrivee } from './_lib/notif-textes.js';
-import { colisPerdu, normaliserSuivi } from './_lib/etat-colis-email.js';
+import { colisPerdu, normaliserSuivi, sujetHorsColis } from './_lib/etat-colis-email.js';
 import { DESTINATIONS, conversationDeLEmail } from './_lib/lien-notif.js';
 import { serveurDejaSonne } from './_lib/push-serveur.js';   // (28 nov., ext. 5.469) l'ordinateur allumé a déjà sonné CETTE conversation
 import { estSuppressionLbc, lireSuppressionLbc, texteSuppressionLbc, jourParis, CAT_LBC_SUPPRESSION, FAMILLE_LBC_SUPPRESSION } from './_lib/lbc-suppression.js';
@@ -40,7 +40,7 @@ import { retourDuSuivi, etapeRetourDuSuivi, ID_RETOURS_DEPOSES_CHAMP } from './_
 import { stampBordereau } from './_lib/stamp.js';
 // (9 nov., transporteurs inconnus) Le transporteur NOMMÉ dans le PDF du bordereau (sans IA, api/_lib/transporteur-pdf.js).
 import { transporteurDuPdf, champsPdf } from './_lib/transporteur-pdf.js';
-import { estEtiquetteEbay, lireEtiquetteEbay, idEtiquetteEbay } from './_lib/ebay-livraison.js';
+import { estEtiquetteEbay, lireEtiquetteEbay, idEtiquetteEbay, estEmailEbayAApprendre, formeEmailEbay, fusionFormesEbay, ID_FORMES_EMAIL_EBAY, indexSuivisEbay } from './_lib/ebay-livraison.js';
 
 import { contexteVendeur, proprietaireCourant, duVendeur as duVendeurLib } from './_lib/owner.js';
 import { motsServeur } from './_lib/mots-vendeur.js';
@@ -48,7 +48,7 @@ import { motsArticle } from '../src/profilVendeur.js';
 import { modifierLigneCas } from './_lib/cas.js';   // (11 nov.) le journal par comparer-et-échanger
 // (9 nov.) Solo : la vente d'un compte hors offre ne sonne pas (api/_lib/plan-regle.js).
 import { venteHorsPlanServeur } from './_lib/plan-vendeur.js';
-import { adressesDeLivraison, resoudreProprietaire, fusionnerRegistres as fusionnerRegistresLib, PROPRIETAIRE_NEUTRE } from './_lib/proprietaire-email.js';
+import { adressesDeLivraison, enveloppeDeLivraison, estAdresseCollectrice, resoudreProprietaire, fusionnerRegistres as fusionnerRegistresLib, PROPRIETAIRE_NEUTRE } from './_lib/proprietaire-email.js';
 import { retenue, cleLiens, jetonLien, lienConfirmation, emailConfirmation, retirerLiensPreuve, PREFIXE_PREUVE, ID_LIENS_JOUR, reserverEnvois, MAX_ECHECS_ENVOI } from './_lib/preuve-adresse.js';
 import { modifierNeutre } from './_lib/neutre-cas.js';
 import { normaliserEntrant, formeRecue, demasquerRelais } from './_lib/lire-email.js';
@@ -59,6 +59,7 @@ import { numVcVente, numerosVcAvecLiens } from './_lib/vestiaire-regle.js';
 import { normaliserRegistre, comptesActifs, lireReglageVendeur as lireReglageEbay, lireComptes as lireComptesEbay, accessToken as jetonEbayVendeur, modifierDonnee as modifierDonneeEbay } from './_lib/ebay.js';
 // (30 nov., ebay-publication-complete) Vendue sur Vinted / Vestiaire ⇒ retirée d'eBay PAR LE SERVEUR, app fermée (réglage allumé).
 import { retirerEbayServeur, numeroVenteVinted } from './_lib/ebay-retrait-serveur.js';
+import { ID_VENTES_SERVEUR, ajouterVenteServeur } from './_lib/ventes-serveur.js';
 import { clientEbay } from './_lib/ebay-automatismes.js';
 import { marcheDuCompte } from './_lib/ebay-marches.js';
 import { arriveLeAuRangement } from './_lib/arrivee-colis.js';
@@ -78,6 +79,7 @@ import { lireEmailVcAutre, fusionAnnonceVc, fusionOffreVc } from './_lib/vestiai
 import { lireArriveeAchat, cleArrivee, ligneArrivee, conversationVinted } from './_lib/achat-arrive-relais.js';
 import { lireLitigeVinted, FAMILLE_LITIGE } from './_lib/litige-email.js';   // (1er déc.) un litige ouvert par l'acheteur
 import { lireEmailAchat, fusionAchatEmail, idAchatEmail, PREFIXE_A_VERIFIER } from './_lib/achats-email.js';
+import { verdictExpediteur, enteteAuthentification } from './_lib/expediteur-authentifie.js';
 import { estConfirmationTransfert, lireConfirmationTransfert, authentifieGoogle, sansLienConfirmation, idCodeGmail } from './_lib/transfert-gmail.js';
 import { ordreStable, finALaFrontiere } from './_lib/ordre-stable.js';
 import { repondreSansCleService } from './_lib/cle-service.js';
@@ -258,6 +260,27 @@ async function garderHtmlOrigine(cle, type, resume, html) {
   } catch (_) { return false; }
 }
 
+// (4 déc., bordereau-ebay) LE LECTEUR DE FORME des e-mails d'eBay (api/_lib/ebay-livraison.js `formeEmailEbay`) : la
+// FORME seule (clés, types, pièces, mots d'étiquette du sujet, combien de n°), jamais un contenu. Lire-fusionner-réécrire
+// sur la ligne `ebay_email_formes` ; une lecture ratée n'écrit RIEN ; une écriture ratée ne marque jamais l'e-mail « pas
+// rangé » (pas de 503 pour un relevé) ; le lecteur se tait (aucune notification, aucun classement changé).
+async function noterFormeEmailEbay(forme, issue) {
+  try {
+    const owner = proprietaireCourant();
+    if (!owner || !forme) return false;
+    const lu = await supabaseLireRow(ID_FORMES_EMAIL_EBAY);
+    if (!lu || !lu.lu) return false;
+    const data = fusionFormesEbay(lu.data, forme, issue);
+    if (!data) return false;
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?on_conflict=owner,id`, {
+      method: 'POST',
+      headers: { ...sbCle(SUPABASE_KEY), 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify([{ owner, id: ID_FORMES_EMAIL_EBAY, data, updated_at: new Date().toISOString() }]),
+    }).catch(() => null);
+    return !!(r && r.ok);
+  } catch (_) { return false; }
+}
+
 async function supabaseUpsert(rows) {
   const owner = proprietaireCourant();
   if (!owner) { marquerEcritureRatee(); return false; }
@@ -314,7 +337,10 @@ export function compteDeLEmail(raw, accts, emails) {
   }
   const viaAdresse = new Set();
   for (const [em, uids] of parAdresse) {
-    if (!low.includes(em)) continue;
+    // (4 déc., R6 bug 4) L'adresse ENTIÈRE, jamais une sous-chaîne : « myshop@gmail.com »
+    // contient « shop@gmail.com » et désignait le compte de cette autre adresse. La
+    // borne de gauche exclut les caractères permis dans la partie locale d'une adresse.
+    if (!new RegExp('(^|[^a-z0-9_.+-])' + echapperRe(em) + '($|[^a-z0-9_.-])').test(low)) continue;
     if (uids.length === 1) viaAdresse.add(uids[0]); else uids.forEach((u) => viaAdresse.add('ambigu:' + u));
   }
   const nets = [...viaAdresse].filter((u) => !u.startsWith('ambigu:'));
@@ -857,7 +883,14 @@ export function prevoirRetour(corpsBrut, recuLe) {
 export const idDemandeRetour = ({ messageId, subject, from, texte } = {}) =>
   PREFIXE_DEMANDE_RETOUR + empreinte(String(messageId || '').trim() ? 'mid|' + String(messageId).trim() : [String(subject || ''), String(from || ''), String(texte || '').slice(0, 600)].join('|'));
 
-async function garderInconnu(corpsBrut, mail, raison, famille) {
+// (4 déc., R6 bug 2) `aVerifier` : une famille RECONNUE dont l'analyse a échoué
+// (bordereau, vente). Gardée ENTIÈRE et « à vérifier » — avant, elle était coupée à
+// 2 000 caractères et classée « Information » : le PDF du bordereau était perdu.
+// Et quand le corps dépasse son plafond, chaque pièce jointe est d'abord rangée
+// dans SA ligne sœur (`email_ipj_{clé}_{i}`, comme la quarantaine) : couper le JSON
+// ne coupe plus jamais un PDF. Une pièce pas rangée ⇒ rien n'est rangé (503, rejeu).
+export const PREFIXE_PJ_INCONNU = 'email_ipj_';
+async function garderInconnu(corpsBrut, mail, raison, famille, aVerifier = false) {
   try {
     let brut = '';
     try { brut = typeof corpsBrut === 'string' ? corpsBrut : JSON.stringify(corpsBrut); } catch (_) { brut = String(corpsBrut); }
@@ -866,13 +899,31 @@ async function garderInconnu(corpsBrut, mail, raison, famille) {
     brut = retirerLiensPreuve(brut);
     // Une famille reconnue n'a pas besoin d'être conservée en entier : on garde
     // de quoi l'identifier, pas de quoi peser (§34).
-    const plafond = famille ? 2000 : 200000;
-    if (brut && brut.length > plafond) brut = brut.slice(0, plafond);
+    const sansAction = !!famille && !aVerifier;
+    const plafond = sansAction ? 2000 : 200000;
     // (11 nov., M60) une clé STABLE : un rejeu du collecteur réécrit la même ligne
     // (avant : `Date.now()` dans la clé ⇒ une ligne de 200 Ko de plus à chaque rejeu).
     const cle = empreinte([String((mail && mail.messageId) || ''), (mail && mail.subject ? mail.subject : ''), String((mail && mail.from) || ''), String(brut).slice(0, 2000)].join('|'));
+    const pieces = [];
+    if (!sansAction && brut && brut.length > plafond) {
+      const toutes = ((mail && mail.attachments) || []).slice(0, MAX_PJ_QUARANTAINE);
+      for (let i = 0; i < toutes.length; i++) {
+        const a = toutes[i] || {};
+        const b64 = typeof a.contentB64 === 'string' ? a.contentB64 : '';
+        const p = { filename: a.filename || '', contentType: a.contentType || '' };
+        if (b64 && b64.length <= MAX_OCTETS_PJ_B64) {
+          const idPj = `${PREFIXE_PJ_INCONNU}${cle}_${i}`;
+          const okPj = await supabaseUpsert([{ id: idPj, data: { inconnu: `email_inconnu_${cle}`, i, filename: p.filename, contentType: p.contentType, contentB64: b64 } }]);
+          if (!okPj) { marquerEcritureRatee(); return; }
+          p.ligne = idPj; p.taille = b64.length;
+        } else if (b64) p.omise = 'trop lourde';
+        pieces.push(p);
+      }
+    }
+    if (brut && brut.length > plafond) brut = brut.slice(0, plafond);
     await supabaseUpsert([{ id: `email_inconnu_${cle}`, data: {
-      type: famille ? 'connu-sans-action' : 'inconnu', famille: famille || '', raison,
+      type: sansAction ? 'connu-sans-action' : 'inconnu', famille: famille || '', raison,
+      ...(pieces.length ? { pieces } : {}),
       forme: formeRecue(corpsBrut),
       subject: (mail && mail.subject) || '', from: (mail && mail.from) || '', to: (mail && mail.to) || '',
       receivedAt: new Date().toISOString(),
@@ -1106,17 +1157,22 @@ export async function retirerDEbayServeur(v, deps = {}) {
     const owner = proprietaireCourant();
     if (!owner || owner === PROPRIETAIRE_NEUTRE) return null;   // quarantaine : jamais au nom de personne
     const nums = numerosDeVente(v.numeroLu);
-    if (v.site !== 'vinted' && !nums.length) return null;
     const lu = await lireAnnoncesAilleurs();
-    if (!lu.ebay) return null;                                   // eBay pas lu (ou rien) : l'app reprendra à l'ouverture
-    let numeros = nums, raisonAvant = null;
+    let numeros = v.site === 'vinted' ? [] : nums, raisonAvant = null, pasSu = false;
     if (v.site === 'vinted') {
-      if (lu.fiches === undefined) return null;
-      const txn = await lireTxnVinted(v.uid, v.tx);
-      if (txn === undefined) return null;
-      const r = numeroVenteVinted({ txn, fiches: lu.fiches || {}, numeroLu: v.numeroLu || '' });
-      if (r.numero) numeros = [r.numero]; else raisonAvant = r.raison;
+      const txn = lu.fiches === undefined ? undefined : await lireTxnVinted(v.uid, v.tx);
+      if (txn === undefined) pasSu = true;
+      else {
+        const r = numeroVenteVinted({ txn, fiches: lu.fiches || {}, numeroLu: v.numeroLu || '' });
+        if (r.numero) numeros = [r.numero]; else raisonAvant = r.raison;
+      }
     }
+    // (4 déc., R7 bug 3) La vente est notée AVANT tout le reste (eBay lu ou non) : la remise en vente automatique
+    // (E4) la relit. N° pas prouvé ⇒ une vente sans N° (E4 attend que l'app republie sa liste).
+    await (deps.modifierDonnee || modifierDonneeEbay)(ID_VENTES_SERVEUR, owner, (d) => ajouterVenteServeur(d, { numeros: pasSu || raisonAvant ? [] : numeros, venteMs: Number(v.venteMs) || Date.now(), at: Date.now() })).catch(() => null);
+    if (pasSu || !lu.ebay) return null;                          // eBay pas lu (ou rien) : l'app reprendra à l'ouverture
+    if (!numeros.length && !raisonAvant) return null;
+    if (raisonAvant) numeros = nums;
     if (!numeros.length) return null;
     return await retirerEbayServeur({
       owner, lireReglageVendeur: lireReglageEbay, lireComptes: lireComptesEbay, comptesActifs, marcheDuCompte, accessToken: jetonEbayVendeur,
@@ -2551,6 +2607,30 @@ export async function traiterEmail(req, res) {
   const proprio = unique ? { owner: unique.owner, via: 'adresse-unique' } : req.__ownerForce
     ? { owner: String(req.__ownerForce), via: 'rattachement' }
     : resoudreProprietaire(adresses, registre, process.env.VRM_OWNER_UID || '', (lu && lu.conflits) || []);
+  // (4 déc., R6 bug 1) LA BOÎTE COLLECTIVE : l'enveloppe n'y nomme que la boîte
+  // elle-même, le vendeur vient alors des en-têtes To/Cc — écrits par
+  // l'EXPÉDITEUR. Sur ce chemin seulement, l'e-mail n'est rangé chez un vendeur
+  // que si Gmail a authentifié l'expéditeur (DKIM ou DMARC « pass » d'une
+  // plateforme ou d'un transporteur connu : api/_lib/expediteur-authentifie.js).
+  //   en-tête absent (ancien script) ⇒ 503 : rien rangé, le script le renvoie ;
+  //   signature absente ou d'un autre domaine ⇒ quarantaine NEUTRE sans adresse
+  //   (personne ne peut la réclamer, jamais chez un vendeur, jamais jetée).
+  if (!unique && !req.__ownerForce && proprio.owner) {
+    const env = enveloppeDeLivraison(corpsBrut);
+    const collective = env.length ? env.every(estAdresseCollectrice) : ['gmail-shared', 'gmail-v2'].includes(corpsBrut && corpsBrut.source);
+    if (collective) {
+      const verdict = verdictExpediteur(enteteAuthentification(corpsBrut), mail.from);
+      if (verdict === 'absent') {
+        await repondre(res, 503, { ok: false, erreur: 'authentification-absente', message: "Le script de la boîte collective n'envoie pas la signature de l'expéditeur : recolle scripts/gmail-forwarder.gs. Rien n'est rangé, l'e-mail reste dans Gmail et sera renvoyé." });
+        return;
+      }
+      if (verdict !== 'ok') {
+        await mettreEnQuarantaine(mail, [], 'expéditeur non authentifié par Gmail (boîte collective)');
+        await repondre(res, 200, { ok: true, quarantaine: true, raison: 'expediteur-non-authentifie' });
+        return;
+      }
+    }
+  }
   { const st = contexteVendeur.getStore(); if (st) st.owner = proprio.owner || ''; }
   // Le destinataire inconnu est conservé sous le propriétaire neutre.
   // Aucune écriture métier ni notification avant résolution de son vendeur.
@@ -2609,23 +2689,32 @@ export async function traiterEmail(req, res) {
     // d'étiquette (api/_lib/ebay-livraison.js). Rangée par SON n° de commande eBay (`email_bordebay_{n°}`, jamais le
     // titre) : « Imprimer N bordereaux » l'imprime avec ceux de Vinted. Sans n° unique ⇒ gardé entier « à vérifier »,
     // jamais jeté ni deviné ; écriture ratée ⇒ 503 (rejeu). ⚠️ NON MESURÉ : aucun e-mail d'étiquette eBay en base.
+    // (4 déc., bordereau-ebay) Le n° de SUIVI est une identité aussi : sans n° de commande, UN n° de suivi lu chez eBay
+    // (`ebay_suivis{suffixe}`, rangé par la relecture) désigne SA commande ; lecture ratée ⇒ on ne cherche pas (null).
+    // Chaque e-mail d'eBay qui porte un PDF ou parle d'étiquette laisse sa FORME (`noterFormeEmailEbay`), sans rien dire.
+    const formeEbay = estEmailEbayAApprendre({ from: mail.from, subject, attachments: mail.attachments }) ? formeEmailEbay(mail, { subject, text: corpsTexte }) : null;
     if (estEtiquetteEbay({ from: mail.from, subject, attachments: mail.attachments })) {
-      const lu = lireEtiquetteEbay({ subject, text: corpsTexte, attachments: mail.attachments });
+      let suivisConnus = null;
+      try { suivisConnus = indexSuivisEbay(await lireLignes('id=like.ebay_suivis%25&select=id,p:data->parCommande')); } catch (_) { suivisConnus = null; }
+      const lu = lireEtiquetteEbay({ subject, text: corpsTexte, attachments: mail.attachments, suivisConnus });
       if (!lu.ok) {
         await garderInconnu(corpsBrut, mail, 'étiquette eBay : ' + lu.raison, '');
+        await noterFormeEmailEbay(formeEbay, lu.raison);
         await repondre(res, 200, { ok: false, type: 'etiquette-ebay', garde: true, raison: lu.raison });
         return;
       }
       let luPdf = null;
       try { luPdf = await transporteurDuPdf(lu.pdf.contentB64); } catch (_) { luPdf = null; }
       const ok = await supabaseUpsert([{ id: idEtiquetteEbay(lu.orderId), data: {
-        type: 'etiquette-ebay', orderId: lu.orderId, ...(luPdf ? champsPdf(luPdf) : {}),
+        type: 'etiquette-ebay', orderId: lu.orderId, par: lu.par, ...(luPdf ? champsPdf(luPdf) : {}),
         pdfB64: lu.pdf.contentB64, filename: lu.pdf.filename || `Etiquette-eBay-${lu.orderId}.pdf`, receivedAt: now } }]);
       if (!ok) { await repondre(res, 503, { ok: false, erreur: 'ecriture', message: "L'étiquette eBay n'a pas pu être rangée : renvoie-la." }); return; }
+      await noterFormeEmailEbay(formeEbay, 'rangee');
       await logEmail({ type: 'etiquette-ebay', subject, from: mail.from, orderId: lu.orderId });
-      await repondre(res, 200, { ok: true, type: 'etiquette-ebay', orderId: lu.orderId, pdf: true });
+      await repondre(res, 200, { ok: true, type: 'etiquette-ebay', orderId: lu.orderId, par: lu.par, pdf: true });
       return;
     }
+    if (formeEbay) await noterFormeEmailEbay(formeEbay, 'autre');
     // 000) (11 nov., lot retours-litiges) LE BORDEREAU DE RETOUR D'UN ACHAT — par le SUJET
     // d'abord (api/_lib/retour-email.js). Avant : « aucune règle ne le reconnaît », gardé
     // TRONQUÉ ⇒ le PDF était perdu. Rangé par SON n° de transaction (`email_bordretour_{tx}`),
@@ -2844,6 +2933,9 @@ export async function traiterEmail(req, res) {
       // QR / code-barres de retrait : cherché dans les pièces jointes ET dans le
       // HTML embarqué (là où Vinted / Mondial Relay le mettent le plus souvent).
       const qr = extractPickupQr(mail, track.status);
+      // (4 déc.) Une enquête (« Partagez votre expérience avec Vinted Go »), une réponse au support, un bug signalé :
+      // jamais « disponible » ni « livré » — ni notification « colis disponible », ni retrait (etat-colis-email.js).
+      if (track.status !== 'info' && sujetHorsColis(mail.subject || '')) { track.status = 'info'; track.label = 'Pas une étape du colis'; }
       // (revue du 23 oct., n° 1) Le n° lu dans le SEUL sujet ne prouve pas que le
       // colis est arrivé : sans code, ni QR, ni lieu, l'e-mail reste « info »
       // (comme avant que ce n° soit lu) — le n° reste rangé, pour l'identité.
@@ -3063,7 +3155,7 @@ export async function traiterEmail(req, res) {
       //    change une tournure, les bordereaux partent à la poubelle une par une,
       //    en silence. On le garde entier — l'écran des emails non reconnus le
       //    montre, et il sert à recaler l'analyse.
-      if (!data) { await garderInconnu(corpsBrut, mail, 'reconnu bordereau, analyse impossible', 'bordereau');
+      if (!data) { await garderInconnu(corpsBrut, mail, 'reconnu bordereau, analyse impossible', 'bordereau', true);
         await repondre(res, 200, { ok: false, type: 'bordereau', error: 'parse échec', garde: true }); return; }
       const pdf = (mail.attachments || []).find(a => /application\/pdf/i.test(a.contentType || '') || /\.pdf$/i.test(a.filename || ''));
       // N° absent du titre de l'annonce ? On le retrouve dans les annonces
@@ -3125,7 +3217,14 @@ export async function traiterEmail(req, res) {
     // 2) FINALISATION (argent reçu).
     // Formes réelles : « Transaction finalisée », « La transaction est
     // finalisée », corps « Viré sur ton compte Vinted : 41,00 € ».
-    const finText = `${subject}\n${corpsTexte.slice(0, 1500)}`;
+    // (4 déc., R6 bug 3) LE SUJET D'ABORD : le sujet d'un message ou d'une offre
+    // annonce un texte écrit par l'ACHETEUR (« ma sœur a acheté la même à 45,00 € »,
+    // « je t'ai viré sur ton compte »). Pour ces e-mails, les branches versement,
+    // achat et vente ne lisent plus le corps : il continue jusqu'aux branches offre
+    // et message. Un vrai e-mail de vente, de versement ou d'achat ne porte pas ce sujet.
+    const sujetConversation = /nouveau message|message de|t['’]a envoy[ée] un message|vous avez re[çc]u un message|offre/i.test(subject);
+    const corpsMetier = sujetConversation ? '' : corpsTexte;
+    const finText = `${subject}\n${corpsMetier.slice(0, 1500)}`;
     if (/transaction\s+(?:est\s+)?finalis/i.test(finText) || /vir[ée]\s+sur\s+ton\s+compte/i.test(finText) || /ajout[ée]s?\s+(?:à|dans)\s+ton\s+porte-monnaie/i.test(finText) || /disponibles?\s+(?:dans|sur)\s+ton\s+porte-monnaie/i.test(finText)) {
       // (11 nov., robustesse) LA CLÉ D'UN VERSEMENT EST SON IDENTITÉ. Avant :
       // `shortHash(sujet + 400 caractères)` — deux finalisations identiques (même
@@ -3166,7 +3265,7 @@ export async function traiterEmail(req, res) {
     // « tu as acheté » matcherait sinon le détecteur de ventes (« X a
     // acheté ton article »). On archive l'email comme justificatif d'achat
     // (texte + PDF joint éventuel) pour le registre d'achats.
-    const achText = `${subject}\n${corpsTexte.slice(0, 2000)}`;
+    const achText = `${subject}\n${corpsMetier.slice(0, 2000)}`;
     // ⚠️ GARDE-FOU vente↔achat (bug signalé par Julien : une VENTE tombait en
     // achat). Les emails côté VENDEUR contiennent aussi « ta commande »
     // (« Prépare ta commande », « ta commande est à expédier ») → l'ancien motif
@@ -3243,14 +3342,14 @@ export async function traiterEmail(req, res) {
     }
 
     // 3) VENTE ("Ton article s'est vendu") → facture.
-    if (/vendu/i.test(subject) || /a\s+achet/i.test(corpsTexte)) {
+    if (/vendu/i.test(subject) || /a\s+achet/i.test(corpsMetier)) {
       const data = parseSaleEmail(mail);
       // ⚠️ §5 « ON NE JETTE AUCUN EMAIL ». Un email RECONNU dont l'analyse
       //    échoue tombait ici sans être conservé nulle part : le jour où Vinted
       //    change une tournure, les ventes partent à la poubelle une par une,
       //    en silence. On le garde entier — l'écran des emails non reconnus le
       //    montre, et il sert à recaler l'analyse.
-      if (!data) { await garderInconnu(corpsBrut, mail, 'reconnu vente, analyse impossible', 'vente');
+      if (!data) { await garderInconnu(corpsBrut, mail, 'reconnu vente, analyse impossible', 'vente', true);
         await repondre(res, 200, { ok: false, type: 'vente', error: 'parse échec', garde: true }); return; }
       // (11 nov., H7/H8) La clé d'une vente : SA transaction quand elle est lue, sinon le
       // Message-ID, sinon l'empreinte (64 bits) du texte. Avant : pseudo|prix|titre en

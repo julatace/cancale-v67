@@ -20,6 +20,10 @@
 //  Mutations (`--mutation=`) : `plancher` (le plancher n'est plus lu), `prix` (le prix relu n'est plus comparé),
 //  `periode` (l'offre n'est plus bornée à une par période), `presence` (la présence n'est plus exigée),
 //  `confirmation` (allumer sans confirmer passe), `sku` (la relance ne relit plus le SKU).
+//  (4 déc., F1) K. E7 — le seuil natif d'eBay (`BestOfferAutoAcceptPrice`) = SON prix mini : éteint par défaut, allumé sur
+//  SA confirmation, posé seulement avec un PRIX MINI (jamais l'achat + 10 %), jamais au-dessus du prix, jamais à la place
+//  d'une règle de SON clic, une fois ; suit le prix mini ; éteint ⇒ retiré là où eBay montre encore le montant de VRM.
+//  Mutations `seuilmini`, `seuilatoi`, `seuilretrait`, `seuilconfirme`.
 // ════════════════════════════════════════════════════════════════════════════
 const path = require('path'), fs = require('fs'), os = require('os');
 let RACINE = path.join(__dirname, '..');
@@ -39,6 +43,11 @@ if (MUT) {
   if (MUT === 'periode') { const p = path.join(tmp, L); const s0 = fs.readFileSync(p, 'utf8'); if (!s0.includes('R.offres.periode * 864e5')) { console.log('mutation introuvable'); process.exit(2); } fs.writeFileSync(p, s0.split('R.offres.periode * 864e5').join('0')); }
   if (MUT === 'presence') remplace(L, "if (pr !== true) { await saute('relance', a.itemId, num, pr === null ? 'presence-pas-sue' : 'pas-prouvee'); continue; }", '');
   if (MUT === 'confirmation') remplace(L, "if (neufs.length && b.confirme !== true) return", 'if (false) return');
+  // (4 déc., F1) E7 : le seuil natif = SON prix mini.
+  if (MUT === 'seuilmini') remplace('src/ebay/automatismes.js', "if (!Array.isArray(e) || !(Number.isInteger(e[0]) && e[0] > 0)) return null;", "if (!Array.isArray(e)) return null; if (!(Number.isInteger(e[0]) && e[0] > 0)) e = [Math.ceil(e[1] * 1.1), e[1]];");
+  if (MUT === 'seuilatoi') remplace('src/ebay/automatismes.js', "if (a != null && !aNous) return { quoi: null, raison: 'regle-a-toi' };", '');
+  if (MUT === 'seuilretrait') remplace(L, 'export const aTravail = (c) => !!c && (unAllume(c.reglages) || seuilsARetirer(c));', 'export const aTravail = (c) => !!c && unAllume(c.reglages);');
+  if (MUT === 'seuilconfirme') remplace('src/ebay/automatismes.js', "export const MOTEURS = Object.freeze(['baisse', 'offres', 'paliers', 'relance', 'seuil']);", "export const MOTEURS = Object.freeze(['baisse', 'offres', 'paliers', 'relance']);");
   if (MUT === 'sku') remplace(L, "etat = l2 && l2.itemId === neuf && l2.sku === j.sku &&", 'etat = l2 && l2.itemId === neuf &&');
   RACINE = tmp;
 }
@@ -100,7 +109,8 @@ const ITEM = (id, a, plein = true) => `<Item><ItemID>${id}</ItemID><Title>Paire 
   + `<ListingType>FixedPriceItem</ListingType><Quantity>1</Quantity>`
   + `${plein ? `<PrimaryCategory><CategoryID>15709</CategoryID><CategoryName>Baskets</CategoryName></PrimaryCategory><ConditionID>3000</ConditionID><Description>Une paire inventée pour le banc.</Description><PictureDetails><PictureURL>https://i.ebayimg.com/images/g/x/s-l1600.jpg</PictureURL></PictureDetails><ItemSpecifics><NameValueList><Name>Marque</Name><Value>Nike</Value></NameValueList><NameValueList><Name>Pointure</Name><Value>42</Value></NameValueList></ItemSpecifics>` : ''}`
   + `<SellingStatus><CurrentPrice currencyID="EUR">${a.prix}</CurrentPrice><QuantitySold>0</QuantitySold><ListingStatus>${a.statut}</ListingStatus></SellingStatus>`
-  + `<ListingDetails><StartTime>${a.debut}</StartTime></ListingDetails>${a.obs != null ? `<WatchCount>${a.obs}</WatchCount>` : ''}</Item>`;
+  + `<ListingDetails><StartTime>${a.debut}</StartTime>${a.accepte ? `<BestOfferAutoAcceptPrice currencyID="EUR">${a.accepte}</BestOfferAutoAcceptPrice>` : ''}${a.refuse ? `<MinimumBestOfferPrice currencyID="EUR">${a.refuse}</MinimumBestOfferPrice>` : ''}</ListingDetails>`
+  + `${a.offresOn ? '<BestOfferDetails><BestOfferEnabled>true</BestOfferEnabled></BestOfferDetails>' : ''}${a.obs != null ? `<WatchCount>${a.obs}</WatchCount>` : ''}</Item>`;
 const rep = (corps, status = 200) => new Response(corps == null ? null : (typeof corps === 'string' ? corps : JSON.stringify(corps)), { status, headers: { 'content-type': 'application/json' } });
 const xmlRep = (s) => new Response(s, { status: 200, headers: { 'content-type': 'text/xml' } });
 const balise = (s, t) => (new RegExp('<' + t + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + t + '>').exec(s || '') || [])[1] || '';
@@ -123,6 +133,11 @@ global.fetch = async (url, opts = {}) => {
     }
     if (appel === 'GetItem') { const a = items[id]; return xmlRep(XML_OK('GetItem', a ? ITEM(id, a.vuParGetItem ? { ...a, prix: a.vuParGetItem } : a) : '')); }
     if (appel === 'ReviseInventoryStatus') { const p = balise(corps, 'StartPrice'); if (items[id]) items[id].prix = Number(p).toFixed(2); return xmlRep(XML_OK('ReviseInventoryStatus', `<InventoryStatus><ItemID>${id}</ItemID></InventoryStatus>`)); }
+    if (appel === 'ReviseFixedPriceItem' && items[id] && /BestOfferAutoAcceptPrice/.test(corps)) {
+      if (/<DeletedField>Item\.ListingDetails\.BestOfferAutoAcceptPrice<\/DeletedField>/.test(corps)) delete items[id].accepte;
+      else { items[id].accepte = Number(balise(corps, 'BestOfferAutoAcceptPrice')).toFixed(2); if (/<BestOfferEnabled>true/.test(corps)) items[id].offresOn = true; }
+      return xmlRep(XML_OK('ReviseFixedPriceItem', `<ItemID>${id}</ItemID><Fees></Fees>`));
+    }
     if (appel === 'VerifyRelistFixedPriceItem') return xmlRep(XML_OK('VerifyRelistFixedPriceItem', `<ItemID>0</ItemID><Fees><Fee><Name>InsertionFee</Name><Fee currencyID="EUR">${frais}</Fee></Fee><Fee><Name>ListingFee</Name><Fee currencyID="EUR">${frais}</Fee></Fee></Fees>`));
     if (appel === 'RelistFixedPriceItem') { const a = items[id]; const neuf = '1200000009' + (compteurNeuf++); items[neuf] = { ...a, statut: 'Active', invendu: false, debut: new Date().toISOString(), sku: MUT === 'sku' ? 'AUTRE' : a.sku }; a.relanceeEn = neuf; a.invendu = false; return xmlRep(XML_OK('RelistFixedPriceItem', `<ItemID>${neuf}</ItemID><Fees></Fees>`)); }
     if (appel === 'GetBestOffers') {
@@ -349,6 +364,35 @@ const tousLesCorps = [];
     dit(r.code === 200 && r.j.bilan && r.j.bilan.baisse === 2, '« Lancer maintenant » passe les moteurs allumés de CE compte', JSON.stringify(r.j.bilan));
     const l = await app({ action: 'autolire' });
     dit(l.j.journal.some((e) => e.moteur === 'baisse' && e.etat === 'fait') && l.j.dernier && l.j.dernier.gestes === 2, 'la page relit le journal et le dernier passage', JSON.stringify(l.j.dernier));
+  });
+  await essaie('K. E7 seuil natif = prix mini (F1)', async () => {
+    remettreBase(); remettreEbay();
+    items['120000000007'] = { sku: 'VRM-42', prix: '90.00', statut: 'Active', debut: debut(5), obs: 0 };                 // achat seul : jamais
+    items['120000000008'] = { sku: 'VRM-54', prix: '90.00', statut: 'Active', debut: debut(5), obs: 0, accepte: '70.00', offresOn: true };   // SA règle
+    const revisions = () => journal.filter((x) => x.appel === 'ReviseFixedPriceItem');
+    const r0 = await app({ action: 'autolire' });
+    dit(r0.j.reglages && r0.j.reglages.seuil && r0.j.reglages.seuil.actif === false, 'K1 le seuil eBay = prix mini est ÉTEINT par défaut', JSON.stringify(r0.j.reglages && r0.j.reglages.seuil));
+    const r1 = await app({ action: 'autoregler', reglages: { seuil: { actif: true } } });
+    dit(r1.code === 400 && r1.j.reason === 'confirmation' && !donnee(mod.ID_AUTO), 'K1b l’allumer sans SA confirmation ⇒ 400, rien écrit', JSON.stringify(r1.j));
+    await allumer({ seuil: { actif: true } });
+    const p1 = await passer(T0);
+    dit(items['120000000001'].accepte === '80.00' && items['120000000002'].accepte === '80.00' && items['120000000001'].offresOn === true, 'K2 allumé : eBay accepte dès le PRIX MINI (80 €) sur les deux annonces au N° avec prix mini, offres activées', JSON.stringify({ a: items['120000000001'], b: items['120000000002'], bilan: p1.b }));
+    dit(!items['120000000003'].accepte && !items['120000000004'].accepte && !items['120000000007'].accepte, 'K2b sans SKU, sans plancher, ou ACHAT SEUL (pas de prix mini) ⇒ aucun seuil posé', JSON.stringify([items['120000000003'].accepte, items['120000000004'].accepte, items['120000000007'].accepte]));
+    dit(items['120000000008'].accepte === '70.00', 'K2c une règle posée par SON clic (70 €) n’est JAMAIS remplacée', items['120000000008'].accepte);
+    dit(p1.b.seuil === 2 && etatAuto().journal.filter((e) => e.moteur === 'seuil' && e.etat === 'fait').length === 2 && !revisions().some((x) => /<Action>|Accept<|Shipping/i.test(x.corps)), 'K2d deux gestes au journal ; le corps ne porte que l’annonce et le montant (aucune Action, aucune livraison)', JSON.stringify(revisions().map((x) => x.corps)));
+    await passer(T0 + 3600000);
+    dit(revisions().length === 0, 'K3 passage suivant : rien n’est réécrit (une fois)', JSON.stringify(revisions().map((x) => x.corps)));
+    poser('main', { ...donnee('main'), vrm_planchers_ebay: planchers({ 41: [7500, null], 42: [null, 5000], 43: [9000, null], 52: [6000, null], 53: [6000, null], 54: [6000, null] }, { at: T0 }) });
+    await passer(T0 + 2 * 3600000);
+    dit(items['120000000001'].accepte === '75.00', 'K4 il baisse son prix mini à 75 € ⇒ le seuil suit', items['120000000001'].accepte);
+    dit(!items['120000000002'].accepte && etatAuto().journal.some((e) => e.moteur === 'seuilretire' && e.itemId === '120000000002' && e.raison === 'mini-au-prix' && e.etat === 'fait'), 'K4b prix mini 90 € au-dessus du prix (85 €) : jamais posé ; l’ancien seuil de VRM (80 €, sous le nouveau mini) est RETIRÉ', JSON.stringify({ a: items['120000000002'].accepte, j: etatAuto().journal.filter((e) => e.moteur === 'seuil').slice(0, 4) }));
+    items['120000000002'].accepte = '82.00';                       // il change la règle lui-même chez eBay
+    const r2 = await app({ action: 'autoregler', reglages: { seuil: { actif: false } } });
+    dit(r2.code === 200 && etatAuto().actif === true, 'K5 éteindre ne demande rien ; la ligne reste à visiter (des seuils de VRM à retirer)', JSON.stringify({ c: r2.code, actif: etatAuto().actif }));
+    await passer(T0 + 3 * 3600000);
+    dit(!items['120000000001'].accepte, 'K5b éteint ⇒ le seuil posé par VRM est RETIRÉ chez eBay', JSON.stringify(items['120000000001']));
+    dit(items['120000000002'].accepte === '82.00' && items['120000000008'].accepte === '70.00', 'K5c ce qu’IL a posé (82 €, 70 €) reste tel quel', JSON.stringify([items['120000000002'].accepte, items['120000000008'].accepte]));
+    dit(etatAuto().actif === false, 'K5d plus rien à retirer ⇒ la ligne n’est plus visitée', JSON.stringify(etatAuto().comptes.principal.seuils));
   });
   await essaie('J. un compte qui n’est pas en euros', async () => {
     remettreBase(); remettreEbay();

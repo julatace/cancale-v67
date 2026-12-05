@@ -2,11 +2,16 @@
    LA PASSE « PREMIUM » DE CINQ ÉCRANS (4 déc. 2026) — Ventes, Achats, Argent, Messages et la fiche N°.
    Julien, sur la planche de l'audit premium (docs/design/maquettes/audit-premium/) : « j'aime bien, l'effet un peu plus
    premium avec un meilleur design, mais c'est pas mal » ⇒ la même direction, un cran plus loin :
-   • la nuit, une page NOIRE pure et de grandes cartes presque noires (#0E0E10) cerclées d'un filet de 1 px à peine — le
+   • (4 déc. soir, Julien : « arrête de mettre du noir partout, je veux que du gris foncé ») la nuit = le GRIS FONCÉ de VRM :
+     page #22262B et cartes #2E3339 (src/natif/jetons.css), jamais de noir pur ; cerclées d'un filet de 1 px à peine — le
      dessin qu'il a validé pour Aujourd'hui (branche claude/style-ile, mêmes valeurs : quand elle arrive, rien ne se contredit) ;
    • une hiérarchie serrée : le grand titre, LE chiffre en gras et grand, le secondaire en gris calme ;
    • des espacements sur une grille de 4/8 ; chaque rangée d'une liste est sa propre pilule ; profondeur discrète ;
    • aucun bouton vert : le plein est perle (l'encre claire) ; le vert ne dit que l'argent gagné ; rouge = doublon de N°.
+   ⚠️⚠️ (4 déc. 2026, soir — Julien, capture à l'appui : « le style qu'il aime est celui d'AUJOURD'HUI », « soit noir soit gris, mais
+   pas les deux », « remets-le dans toute l'app ») LA NUIT DE CES ÉCRANS EST LE GRIS D'AUJOURD'HUI, plus le noir pur : page #22262B,
+   cartes #2E3339, carte-2 #383E45, filet #474E56 (les valeurs de jetons.css, nuit). Les FORMES de la passe restent. Banc :
+   scripts/bancs/une-famille-fond.cjs (rouge sur le noir d'avant).
    CE QUI NE CHANGE PAS : le contenu, les gestes, les textes (rien n'est ajouté ni retiré), les cibles de 44 px.
    Aujourd'hui et À retirer n'y sont PAS (la branche claude/style-ile les porte). Le jour (thème clair) garde ses couleurs :
    seules les formes (rayons, filets, espacements, typographie) le suivent.
@@ -25,56 +30,57 @@ html :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="achats"], .vrm-ma
   --pr-ombre: 0 1px 2px rgb(16 18 22 / .04), 0 12px 28px -20px rgb(16 18 22 / .22);
 }
 html[data-theme="dark"] :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="achats"], .vrm-main[data-ecran="compta"], .vrm-main[data-ecran="argent"], .vrm-main[data-ecran="messages"], .n-fiche[data-fiche-paire]) {
-  /* la nuit de l'île : page noire, cartes presque noires, un filet de 1 px à peine */
-  --n-fond: #000000;
+  /* la nuit : le gris foncé de VRM (page #22262B, cartes #2E3339), un filet de 1 px à peine — jamais de noir pur */
+  --n-fond: #22262B;
   --n-fond-degrade: none;
-  --n-carte: #0E0E10;
-  --n-carte-2: #16181B;
-  --n-bord: #26292E;
+  --n-carte: #2E3339;
+  --n-carte-2: #383E45;
+  --n-bord: #474E56;
   --n-trait: rgb(255 255 255 / .07);
-  --n-appui: #16181B;
-  --n-inactif: #1C1E22;
+  --n-appui: #383E45;
+  --n-inactif: #383E45;
   --n-curseur: rgb(255 255 255 / .14);
   --n-ombre-carte: 0 0 0 1px rgb(255 255 255 / .08);
   --n-ombre-xs: none;
-  --n-barre: rgb(0 0 0 / .92);
+  --n-barre: rgb(34 38 43 / .94);
   /* le plein et l'accent : l'encre claire (perle), plus jamais le vert */
   --n-accent: var(--n-encre);
   --n-plein: var(--n-encre);
-  --n-sur-plein: #000000;
+  --n-sur-plein: #22262B;
   --n-teinte: rgb(255 255 255 / .12);
   /* « fait / en route » : neutres (le vert ne dit que l'argent gagné) */
   --n-vert: var(--n-encre); --n-vert-fond: rgb(255 255 255 / .08); --n-vert-bord: rgb(255 255 255 / .14);
   --n-teal: var(--n-encre-2); --n-teal-fond: rgb(255 255 255 / .08); --n-teal-bord: rgb(255 255 255 / .14);
-  --n-gris-fond: #16181B; --n-gris-bord: #26292E;
-  --n-ic-tuile: #16181B; --n-ic-filet: rgb(255 255 255 / .08);
-  --n-heros: #0E0E10; --n-heros-2: #0E0E10; --n-heros-trait: rgb(255 255 255 / .10);
+  --n-gris-fond: #383E45; --n-gris-bord: #474E56;
+  --n-ic-tuile: #383E45; --n-ic-filet: rgb(255 255 255 / .08);
+  --n-heros: #2E3339; --n-heros-2: #2E3339; --n-heros-trait: rgb(255 255 255 / .10);
   --n-graphe-barre: #2A2D31;
   /* les familles d'hier (--ap-*, --vrm-*, --d-*, --fu-*, --w-*, --sb-*, --v2-*) : résolues sur <html>, reposées ici pour l'écran */
-  --ap-fond: #000000; --ap-carte: #0E0E10; --ap-carte-2: #16181B; --ap-filet: rgb(255 255 255 / .07);
-  --ap-plein: var(--n-encre); --ap-sur-plein: #000000; --ap-bleu: var(--n-encre); --ap-bleu-vif: var(--n-encre); --ap-teinte: rgb(255 255 255 / .12);
-  --d-fond: #000000; --d-fond-atelier: #000000; --vrm-bg: #000000; --fu-fond: #000000; --w-fond: #000000; --bx-sol: #000000; --sb-haut: #000000;
-  --d-carte: #0E0E10; --fu-carte: #0E0E10; --w-carte: #0E0E10; --vrm-surface: #0E0E10; --sb-touche-fond: #0E0E10;
+  --ap-fond: #22262B; --ap-carte: #2E3339; --ap-carte-2: #383E45; --ap-filet: rgb(255 255 255 / .07);
+  --ap-plein: var(--n-encre); --ap-sur-plein: #22262B; --ap-bleu: var(--n-encre); --ap-bleu-vif: var(--n-encre); --ap-teinte: rgb(255 255 255 / .12);
+  --d-fond: #22262B; --d-fond-atelier: #22262B; --vrm-bg: #22262B; --fu-fond: #22262B; --w-fond: #22262B; --bx-sol: #22262B; --sb-haut: #22262B;
+  --d-carte: #2E3339; --fu-carte: #2E3339; --w-carte: #2E3339; --vrm-surface: #2E3339; --sb-touche-fond: #2E3339;
   --vrm-line: rgb(255 255 255 / .08);
-  --sv-haut: #000000; --sv-milieu: #000000; --sv-bas: #000000; --sv-colle: #000000; --sv-brume: #000000; --sv-feuille: #000000; --sb-aplat: #000000; --sb-bas: #000000; --sb-socle: #000000;
-  --sv-verre: #0E0E10; --sv-verre-2: #0E0E10; --sv-porcelaine: #0E0E10; --sv-porcelaine-2: #0E0E10; --sb-porcelaine: #0E0E10; --sb-porcelaine-2: #0E0E10;
+  --sv-haut: #22262B; --sv-milieu: #22262B; --sv-bas: #22262B; --sv-colle: #22262B; --sv-brume: #22262B; --sv-feuille: #22262B; --sb-aplat: #22262B; --sb-bas: #22262B; --sb-socle: #22262B;
+  --sv-verre: #2E3339; --sv-verre-2: #2E3339; --sv-porcelaine: #2E3339; --sv-porcelaine-2: #2E3339; --sb-porcelaine: #2E3339; --sb-porcelaine-2: #2E3339;
   --d-accent: var(--n-encre); --vrm-accent: var(--n-encre); --d-accent-texte: var(--n-encre);
-  --sb-plein-fond: var(--n-encre); --sb-plein-encre: #000000; --v2-plein-fond: var(--n-encre); --v2-plein-texte: #000000;
-  --pr-surface: #0E0E10;
+  --sb-plein-fond: var(--n-encre); --sb-plein-encre: #22262B; --v2-plein-fond: var(--n-encre); --v2-plein-texte: #22262B;
+  --pr-surface: #2E3339;
   --pr-filet: 0 0 0 1px rgb(255 255 255 / .08);
   --pr-ombre: inset 0 1px 0 rgb(255 255 255 / .03), 0 18px 40px -24px rgb(0 0 0 / .9);
-  background-color: #000000;
+  background-color: #22262B;
   color-scheme: dark;
 }
+
 /* la barre d'onglets et le volet de détail de ces écrans : le même noir (la barre est la sœur suivante de l'écran) */
 html[data-theme="dark"] :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="achats"], .vrm-main[data-ecran="compta"], .vrm-main[data-ecran="argent"], .vrm-main[data-ecran="messages"]) ~ .n-onglets {
   --n-accent: var(--n-encre); --n-teinte: rgb(255 255 255 / .10);   /* l'onglet actif : neutre (le vert ne dit que l'argent gagné) */
-  background-color: rgb(0 0 0 / .92); box-shadow: inset 0 1px 0 rgb(255 255 255 / .07);
+  background-color: rgb(34 38 43 / .94); box-shadow: inset 0 1px 0 rgb(255 255 255 / .07);
 }
 html[data-theme="dark"] :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="achats"], .vrm-main[data-ecran="compta"], .vrm-main[data-ecran="argent"], .vrm-main[data-ecran="messages"]) ~ .n-coque-detail {
-  --n-fond: #000000; --n-carte: #0E0E10; --n-carte-2: #16181B; --n-trait: rgb(255 255 255 / .07);
-  --n-accent: var(--n-encre); --n-plein: var(--n-encre); --n-sur-plein: #000000;
-  background-color: #000000;
+  --n-fond: #22262B; --n-carte: #2E3339; --n-carte-2: #383E45; --n-trait: rgb(255 255 255 / .07);
+  --n-accent: var(--n-encre); --n-plein: var(--n-encre); --n-sur-plein: #22262B;
+  background-color: #22262B;
 }
 
 /* ── 2. La typographie : le grand titre, les titres de section calmes, les chiffres en gras ── */
@@ -182,8 +188,8 @@ html :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="achats"], .vrm-ma
 
 /* ── 9. Les anciennes cartes (fond et rayon posés en `!important` dans une couche) : reprises une fois, ici ── */
 @layer vrm-vintex {
-  /* la page de ces écrans : noire la nuit (la coque pose `.vrm-main` transparent en `!important`, design/studio.css) */
-  html:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-app-shell > .vrm-main:is([data-ecran="ventes"], [data-ecran="achats"], [data-ecran="compta"], [data-ecran="argent"], [data-ecran="messages"]) { background-color: #000000 !important; background-image: none !important; }
+  /* la page de ces écrans : gris foncé la nuit (la coque pose `.vrm-main` transparent en `!important`, design/studio.css) */
+  html:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-app-shell > .vrm-main:is([data-ecran="ventes"], [data-ecran="achats"], [data-ecran="compta"], [data-ecran="argent"], [data-ecran="messages"]) { background-color: #22262B !important; background-image: none !important; }
   /* Argent · « À venir » : les vignettes NEUTRES (elles étaient ardoise et sarcelle) */
   html:root:root:root:root:root:root:root body .vrm-main:is([data-ecran="compta"], [data-ecran="argent"]) .n-agv-av-carte .n-tuile-vide { background: var(--n-ic-tuile) !important; color: var(--n-ic-encre) !important; box-shadow: inset 0 0 0 1px var(--n-ic-filet, transparent) !important; border-radius: 50% !important; }
   /* les menus, filtres, comptes et la recherche : des pilules, un filet de 1 px (plus de bord gris) */
@@ -227,7 +233,7 @@ html :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="achats"], .vrm-ma
   html:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] label.vrm-ui-outils-champ { border-radius: 999px !important; background: var(--pr-surface) !important; box-shadow: var(--pr-filet) !important; padding-left: 16px !important; }
   @media (max-width: 1023.98px) {
     html:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] .vrm-inbox-column { padding-left: 16px !important; padding-right: 16px !important; box-sizing: border-box !important; }
-    html:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] .vrm-inbox-column > .vrm-ms-msg-outils { padding-left: 0 !important; padding-right: 0 !important; }
+    html:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] .vrm-inbox-column > .vrm-ms-tete-liste > .vrm-ms-msg-outils, html:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] .vrm-inbox-column > .vrm-ms-msg-outils { padding-left: 0 !important; padding-right: 0 !important; }
     html:root:root:root:root:root:root:root body .vrm-main[data-ecran="achats"] .vrm-achats > :is(.vrm-achats-serie, .vrm-achats-apres-liste, .vrm-achats-sources, .vrm-pour-acheter-bloc, .vrm-achats-recus-bas) { margin-left: 16px !important; margin-right: 16px !important; width: auto !important; max-width: none !important; box-sizing: border-box !important; }
   }
 }

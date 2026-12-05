@@ -1,0 +1,35 @@
+name: Relecture eBay rapprochée (toutes les 15 min)
+# (4 déc., lot ebay-temps-reel) Une vente, une offre ou une question eBay arrive TOUT DE SUITE quand le compte eBay est
+# « en direct » (eBay prévient VRM lui-même : api/_lib/ebay-temps-reel.js). À DÉFAUT (pas abonné, ou abonnement pas
+# lu), le compte est relu toutes les 15 min : la minute 23 est la veille de chaque heure (ebay-automatismes.yml), ce
+# workflow fait les minutes 8, 38 et 53. La route ne relit que les comptes PAS en direct (api/_lib/ebay-veille.js
+# `compteEnDirect`), au plus 60 comptes par passage. Sans le secret `CRON_SECRET` dans GitHub (le même que
+# colis-frais.yml), rien n'est appelé et le journal le dit.
+on:
+  schedule:
+    - cron: '8,38,53 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ebay-veille-rapide
+  cancel-in-progress: false
+jobs:
+  ebayveille:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Appeler la relecture eBay rapprochée
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET absent des secrets GitHub : aucune relecture eBay rapprochée."
+            exit 0
+          fi
+          code=$(curl -sS -o reponse.json -w '%{http_code}' -m 280 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://vrm.center/api/ship-reminders?moment=ebayveille")
+          echo "HTTP $code"
+          node -e "const r=require('./reponse.json'); console.log(JSON.stringify({ok:r.ok,vendeurs:r.vendeurs,comptes:r.comptes,lus:r.lus,enDirect:r.enDirect,enAttente:r.enAttente,poussees:r.poussees,echecs:r.echecs,raison:r.raison}))" || true
+          test "$code" = "200"

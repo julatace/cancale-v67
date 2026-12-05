@@ -25,7 +25,7 @@
 //     votre colis » (ses propres envois), c'est la RELÈVE par le transporteur.
 //     Il ne vaut jamais « retiré » (api/_lib/etat-colis-email.js).
 // ─────────────────────────────────────────────────────────────────────────────
-import { normaliserSuivi, etatColisDepuisTexte, changementDeRelais, colisPerdu } from './etat-colis-email.js';
+import { normaliserSuivi, etatColisDepuisTexte, changementDeRelais, colisPerdu, sujetHorsColis } from './etat-colis-email.js';
 import { listeDeLigne, listesParAchat, lienContredit } from './suivis-multiples.js';
 import { arriveeColisEmail } from './arrivee-colis.js';
 import { codeDeForme } from './forme-code-retrait.js';
@@ -76,6 +76,8 @@ export function relireLigneSuivi(d) {
   if (codeLu(d.code2) && codeImpossible(d.code2, d)) d = { ...d, code2: null };
   if (!d.limite && (d.extraitCode || d.extraitLieu)) { const lim = limiteRetraitDepuisTexte(`${d.extraitCode || ''}\n${d.extraitLieu || ''}`.replace(/\s*\|\s*/g, '\n'), d.receivedAt); if (lim) d = { ...d, limite: lim, limiteLueDansExtrait: true }; }
   const preuve = !!(codeLu(d.code) || aUnQr(d));
+  // (4 déc.) Une enquête, une réponse au support, un bug signalé : jamais « disponible » ni « livré » (etat-colis-email.js).
+  if (d.status !== 'info' && sujetHorsColis(d.subject || d.sujet || '')) return { ...d, status: 'info', statusLabel: 'Pas une étape du colis', horsColis: true, retireLe: null };
   if (d.status === 'available' && d.lieu && LIEU_AU_FUTUR.test(d.lieu) && !preuve) return { ...d, status: 'transit', statusLabel: 'En transit', lieu: null };
   const etat = etatColisDepuisTexte(d.subject || d.sujet || '', d.statusLabel || '');
   // (10 nov.) « Votre colis a changé de plan » rangé AVANT la règle « arrivé » ou « livré »

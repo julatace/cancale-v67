@@ -144,8 +144,9 @@ function FicheArticle({ a, ouverte, onRetour, euros, depuisTexte, nomSite, onSai
 
 export default function VueAnnonces({ articles, comptes = null, filtre = { site: 'tous', etat: 'enligne' }, onFiltre, sites = [], recherche = '', onRecherche,
   aRegler = [], actions: actionsEcran = [], onAction: onActionEcran, onFait, onNumero = null, onPlace = null, onPrix = null, onRelier = null, onRelierAchat = null, onFiche = null, limites = [], manque = '', liaison = null,
-  euros = (n) => String(n) + ' €', depuisTexte = () => '', nomSite = (s) => s, Icon = null, onPublier = null, onEcranSite = null, travail = null,
-  filtreSite = true, Logo = null, onCompleter = null, dortDe = null, plusVueDe = null, Photo = null, formeRangee = 'a', videAction = null, priorite = null, photoDouble = null, parMail = null, fp = null, dorment = null, enAttente = null }) {   // (29 nov., lot en-attente) enAttente : le dossier « En attente de publication » (src/enAttente/EnAttente.jsx)
+  euros = (n) => String(n) + ' €', depuisTexte = () => '', nomSite = (s) => s, Icon = null, onPublier = null, onEcranSite = null, ecransRelies = [], travail = null,
+  filtreSite = true, Logo = null, onCompleter = null, dortDe = null, plusVueDe = null, Photo = null, formeRangee = 'a', videAction = null, priorite = null, photoDouble = null, parMail = null, fp = null, dorment = null, enAttente = null,
+  triTel = undefined, onTriTel = null, triTableau = undefined, onTriTableau = null }) {   // (4 déc., lot reprise-ecrans-natif) le tri retenu de l'écran (`annonces-tri`)   // (29 nov., lot en-attente) enAttente : le dossier « En attente de publication » (src/enAttente/EnAttente.jsx)
    // (27 nov.) dorment : { entree } — « Paires qui dorment », l'entrée du plan (src/natif/ecrans/PairesDorment.jsx), posée sur le segment « Dorment »   // (22 nov., choix 27) plusVueDe(a) → jours ou null   // (22 nov., choix n° 35) photoDouble : { n, contenu } — le segment « Photo en double »   // (21 nov., prio-recherche) priorite : { n, contenu, plein } — le segment « À republier »   // (21 nov., ux-reglages) videAction : LE geste de l'état vide (« Relier un compte »)   // (21 nov., 2e passe) formeRangee : 'a' | 'b'   // (21 nov.) dortDe(a) → jours (règle « Dorment ») ou null   // Logo(site) : le logo d'un site ; onCompleter(sujet) : ouvre « Compléter »   // (20 nov.) faux ⇒ le site vient du sélecteur global de l'app : pas de menu des sites ici
   const ordinateur = useOrdinateur();
   // (20 nov.) RELIER DEPUIS LA LISTE : l'état du lien et LA proposition de chaque annonce (`liaison.de(a)`, lu dans
@@ -176,7 +177,9 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   // (24 nov., lot visuel-annonces — « la praticité ») Au pouce, sous les segments : un tri et des puces (Sans N°, À confirmer, un
   // compte). Elles filtrent ce que l'écran a DÉJÀ donné (aucune lecture, aucune règle) ; « Dorment » reste un segment.
   const [puce, setPuce] = React.useState('');
-  const [tri, setTri] = React.useState('recent');
+  const [triPropre, setTriPropre] = React.useState('recent');
+  const tri = onTriTel ? (triTel || 'recent') : triPropre;
+  const setTri = onTriTel || setTriPropre;
   const [menuTri, setMenuTri] = React.useState(false);
   const groupesTous = React.useMemo(() => groupesParCompte(liste, filtre.site), [liste, filtre.site]);
   const listeVue = React.useMemo(() => {
@@ -225,6 +228,10 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   // (29 nov., finitions-29) L'écran d'un SITE (mesure, publication, brouillons…) : celui du filtre ; et quand UN SEUL site a des
   // annonces (le vendeur Vestiaire seul n'a ni pastilles ni filtre à poser : il n'avait AUCUNE porte vers son écran), ce site.
   const siteEcran = filtre.site !== 'tous' ? filtre.site : (Array.isArray(sites) && sites.length === 1 && sites[0] !== 'vinted' ? sites[0] : null);
+  // (4 déc., lot ebay-complet F2) Un site RELIÉ (eBay connecté) a son écran dans « ⋯ » même sans annonce lue ni filtre posé :
+  // un vendeur qui vient de relier eBay n'a pas encore de puce eBay (aucune annonce), et n'avait AUCUNE porte vers ses outils
+  // eBay (publier, inactives, réglages, retrait automatique). Le site du filtre d'abord, puis les sites reliés, sans doublon.
+  const ecransMenu = [...new Set([siteEcran, ...(Array.isArray(ecransRelies) ? ecransRelies : [])].filter((x) => x && x !== 'vinted'))];
   const ETATS_BASE = [...ETATS, ...(priorite ? ['arepublier'] : []), ...(avecPhoto ? ['photodouble'] : [])];
   const ETATS_VUS = nBloque || filtre.etat === 'bloque' ? [...ETATS_BASE, 'bloque'] : ETATS_BASE;
   const enPhoto = !!photoDouble && filtre.etat === 'photodouble';
@@ -247,8 +254,8 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     onCompleter && !A ? <Rangee key="serie" icone={icone('link')} titre={tr('la.serie.entreeAnnonces')} fin="chevron"
       onClick={() => { setMenuAvance(false); onCompleter('relier-serie'); }} attrs={{ 'data-eg-serie-relier': '' }}/> : null,
     // (20 nov., « téléphone bâclé ») Les outils propres d'un site.
-    onEcranSite && siteEcran ? <Rangee key="site" titre={tr('egalite.ecranSite', { site: nomSite(siteEcran) })} sousTitre={tr('egalite.ecranSite.sous')} fin="chevron"
-      onClick={() => { setMenuAvance(false); onEcranSite(siteEcran); }} attrs={{ 'data-eg-ecran-site': siteEcran }}/> : null,
+    ...(onEcranSite ? ecransMenu : []).map((sx) => <Rangee key={'site-' + sx} titre={tr('egalite.ecranSite', { site: nomSite(sx) })} sousTitre={tr('egalite.ecranSite.sous')} fin="chevron"
+      onClick={() => { setMenuAvance(false); onEcranSite(sx); }} attrs={{ 'data-eg-ecran-site': sx }}/>),
   ].filter(Boolean);
   const [gestesDe, setGestesDe] = React.useState('');
   const [reglerTel, setReglerTel] = React.useState(false);      // la clé de l'article dont la feuille des gestes est ouverte
@@ -336,8 +343,9 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
       <>
         <AnnoncesTableau site={travail.site || 'tous'} Logo={Logo} dortDe={dortDe} plusVueDe={plusVueDe} Photo={Photo} liaison={liaison} articles={listeTableau} filtres={travail.filtres || []} compte={travail.compte || ''} majLe={travail.majLe} onRafraichir={travail.onRafraichir} rafraichit={!!travail.rafraichit}
           actions={actionsTableau} onAction={onAction} onOuvrir={(a) => { if (onFiche && a.numero) onFiche(a); else setOuvert(a.cle); }} saisir={saisir} onNumero={onNumero} onPrix={onPrix} onRelier={onRelier} onRelierAchat={onRelierAchat} onFiche={onFiche}
-          onPublier={onPublier || null} onEcranSite={onEcranSite}
-          haut={<>{parMailHaut}{aReglerHaut}{enAttente && !A ? enAttente : null}{dorment && dorment.entree && !A ? dorment.entree : null}</>} pied={manque || ''} onAutomatisations={travail.onAutomatisations || null} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} Icon={Icon} sites={sites}/>
+          onPublier={onPublier || null} onEcranSite={onEcranSite} ecransRelies={ecransRelies}
+          haut={<>{parMailHaut}{aReglerHaut}{enAttente && !A ? enAttente : null}{dorment && dorment.entree && !A ? dorment.entree : null}</>} pied={manque || ''} onAutomatisations={travail.onAutomatisations || null} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} Icon={Icon} sites={sites}
+          recherche={onRecherche ? recherche : undefined} onRecherche={onRecherche || null} triVue={triTableau} onTriVue={onTriTableau}/>
         <FeuilleFait cible={saisie} euros={euros} onFait={onFait} onFermer={(ok) => { const s = saisie; setSaisie(null); if (ok && s) setDit({ id: Date.now(), message: tr('egalite.enregistre', { quoi: tr('egalite.col.' + (s.champ === 'min' ? 'prixMini' : 'achat')) }) }); }}/>
         <FicheArticle liaison={liaison} a={articleOuvertT} ouverte={!!articleOuvertT} cote onRetour={() => setOuvert('')} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} onSaisir={saisir}
           onNumero={onNumero} onPlace={onPlace} onPrix={onPrix} onRelier={onRelier} onFiche={onFiche} Icon={Icon}/>
@@ -449,7 +457,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const barreHaut = (
     <div className="n-eg-recherche">
       <ChampRecherche valeur={recherche} onChange={onRecherche} placeholder={tr('egalite.chercher')} libelle={tr('egalite.chercherNom')}/>
-      {(actions.length || onPublier || (onEcranSite && siteEcran)) && !A && articles !== undefined ? <BoutonIcone libelle={tr('egalite.actions')} icone={<Glyphe nom="more" taille={22}/>} onClick={() => setMenuActions(true)} attrs={{ 'data-eg-actions': '' }}/> : null}
+      {(actions.length || onPublier || (onEcranSite && ecransMenu.length)) && !A && articles !== undefined ? <BoutonIcone libelle={tr('egalite.actions')} icone={<Glyphe nom="more" taille={22}/>} onClick={() => setMenuActions(true)} attrs={{ 'data-eg-actions': '' }}/> : null}
     </div>
   );
   // (24 nov., lot visuel-annonces) Le squelette a la FORME finale : l'intertitre d'un compte, puis la grille aux mêmes cases.

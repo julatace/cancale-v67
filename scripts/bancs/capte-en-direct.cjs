@@ -11,9 +11,10 @@
 //   D1 VRM visible, le journal change ⇒ le toast d'une ligne dit ce qui vient d'être capté (par compte), aucune
 //      feuille ; le marqueur « vu » avance (rien n'est redit à l'arrivée suivante) ;
 //   D2 un signal d'une autre famille (ventes…) ne lit pas le journal ;
-//   D3 VRM caché pendant la capture ⇒ rien ; au RETOUR (même 10 s après), la feuille s'ouvre, l'en-tête dit depuis
-//      quand (« … depuis 09:12 ») ;
-//   D4 un refus de Vinted (pause) que le toast ne sait pas dire ⇒ la feuille, tout de suite ;
+//   D3 VRM caché pendant la capture ⇒ rien ; au RETOUR : (4 déc., Julien : « arrêter les pop-up ») AUCUNE feuille ni
+//      toast, le marqueur « vu » avance en silence (la feuille « Depuis ta dernière visite » est retirée ; banc
+//      `sans-feuille-seule` sur l'app entière) ;
+//   D4 un refus de Vinted (pause) que le toast ne sait pas dire ⇒ rien ne s'ouvre, le marqueur avance ;
 //   D5 rien de neuf ⇒ rien ; réglage coupé ⇒ rien ; aucune erreur ; cibles ≥ 44 px, rien ne déborde.
 //  `BANC_MUTANT=direct|retour|depuis` : la règle affaiblie ⇒ rouge. Captures : `SHOTS`.
 // ════════════════════════════════════════════════════════════════════════
@@ -33,8 +34,7 @@ let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d != null && d !== '' ? '  → ' + String(d).slice(0, 300) : '')); } };
 const MUTATIONS = {
   direct: ['capteNotif/FeuilleArrivee.jsx', "window.addEventListener('vrm:neuf', surNeuf);", "window.addEventListener('vrm:neuf-coupe', surNeuf);"],
-  retour: ['capteNotif/FeuilleArrivee.jsx', '|| neufCache.current) {', '|| false) {'],
-  depuis: ['capteNotif/FeuilleArrivee.jsx', "tr('capte.arrivee.enteteDepuis',", "tr('capte.arrivee.entete',"],
+  retour: ['capteNotif/FeuilleArrivee.jsx', "if (document.visibilityState === 'visible' && neufCache.current)", 'if (false)'],
 };
 
 async function construire() {
@@ -166,10 +166,11 @@ const etat = (pg) => pg.evaluate(() => {
       dit(!a.toast && !a.vus && !a.feuille, `${T} D1 : une fois vu, il disparaît et ne revient pas`, JSON.stringify(a));
       dit(t.erreurs.length === 0, `${T} D5 : aucune erreur de page`, JSON.stringify(t.erreurs));
       await t.ctx.close();
-      // D3 — VRM caché (il est sur vinted.fr) : rien ; au retour 10 s plus tard, la feuille.
+      // D3 — VRM caché (il est sur vinted.fr) : rien ; au retour 10 s plus tard, rien non plus (marqueur avancé).
       t = await ouvrir(W, Hh, mobile, scheme, { rows: [ANCIEN], nuage: { vrm_capte_vu: { at: VU } }, sombre });
       await t.pg.evaluate(() => window.__poserCache(true));
-      await poserRows(t.pg, NEUF(Date.now()));
+      const tCache = Date.now();
+      await poserRows(t.pg, NEUF(tCache));
       await t.pg.evaluate(() => window.__signal('capte'));
       await t.pg.waitForTimeout(3800);
       a = await etat(t.pg);
@@ -179,18 +180,18 @@ const etat = (pg) => pg.evaluate(() => {
       await t.pg.waitForTimeout(1500);
       a = await etat(t.pg);
       await t.pg.screenshot({ path: path.join(SHOTS, `retour-${W}-${scheme}.png`) });
-      dit(a.feuille && a.n === 3, `${T} D3 : au retour (10 s après), « Depuis ta dernière visite » s’ouvre : 3 nouveautés`, JSON.stringify(a));
-      dit(/depuis \d{2}:\d{2}/.test(a.entete), `${T} D3 : l’en-tête dit depuis quand`, a.entete);
+      dit(!a.feuille && !a.toast, `${T} D3 : au retour (10 s après), aucune feuille ni toast ne s’ouvre seul`, JSON.stringify(a));
+      dit(Number(a.vu) >= tCache, `${T} D3 : au retour, le marqueur « vu » avance en silence jusqu’à ce qui a été capté (rien ne sera redit)`, JSON.stringify({ vu: a.vu, tCache }));
       dit(a.petits.length === 0 && !a.debord, `${T} D5 : cibles ≥ 44 px, rien ne déborde`, JSON.stringify(a.petits));
       await t.ctx.close();
-      // D4 — un refus de Vinted pendant qu'il regarde VRM ⇒ la feuille tout de suite.
+      // D4 — un refus de Vinted pendant qu'il regarde VRM ⇒ rien ne s'ouvre (le toast ne sait pas le dire).
       t = await ouvrir(W, Hh, mobile, scheme, { rows: [ANCIEN], nuage: { vrm_capte_vu: { at: VU } }, sombre });
       await poserRows(t.pg, [{ id: ANCIEN.id, e: [...ANCIEN.e, { p: 'vinted', c: '111', s: 'refus', id: 'pause@1', q: 'pause', t: Date.now() }] }]);
       await t.pg.evaluate(() => window.__signal('capte'));
       await t.pg.waitForTimeout(4500);
       a = await etat(t.pg);
       if (W === 390 && scheme === 'light') await t.pg.screenshot({ path: path.join(SHOTS, `refus-${W}-${scheme}.png`) });
-      dit(a.feuille && !a.toast, `${T} D4 : un refus de Vinted ⇒ la feuille (le toast ne sait pas le dire)`, JSON.stringify(a));
+      dit(!a.feuille && !a.toast && Number(a.vu) > VU, `${T} D4 : un refus de Vinted ⇒ aucune feuille ni toast, le marqueur avance`, JSON.stringify(a));
       await t.ctx.close();
       // D5 — réglage coupé.
       t = await ouvrir(W, Hh, mobile, scheme, { rows: [ANCIEN], nuage: { vrm_capte_vu: { at: VU } }, coupe: true, sombre });
