@@ -85,9 +85,9 @@
 /* La nuit d'iOS : noir pur, cartes #1C1C1E, cases #2C2C2E ; une ombre ne se voit
    pas sur du noir — la carte se détache par un liseré à peine plus clair. */
 :root[data-theme="dark"] {
-  --d-fond: #000000;
-  --d-carte: #1C1C1E;
-  --d-case: #2C2C2E;
+  --d-fond: #22262B;
+  --d-carte: #2E3339;
+  --d-case: #383E45;
   --d-remplir: rgba(118,118,128,.24);
   --d-remplir-fort: rgba(118,118,128,.32);
   --d-filet: rgba(84,84,88,.6);
