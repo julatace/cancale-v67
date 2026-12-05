@@ -23,6 +23,7 @@
 //  4. Le MODÈLE CIBLE bâti à côté (tables `ventes`, `annonces`, `transactions`, `conversations`, `emails`, `colis`
 //     sans PDF — le PDF part dans le stockage de fichiers), mêmes RLS, index des requêtes réelles ; mêmes mesures.
 //  5. Le coût de la RLS : `owner = auth.uid()` nu contre `owner = (select auth.uid())`.
+//  6. Le DÉBIT en parallèle (pgbench, 16 clients, 30 s) : ouvertures de l'app par seconde et latence p95, avant / après.
 //  Rien n'est comparé à une valeur fixe : le banc RAPPORTE (§6). Il échoue seulement s'il ne peut pas mesurer, ou si
 //  le modèle cible ne rend pas EXACTEMENT les mêmes identités que app_data (contrôle d'égalité, la base du plan).
 // ════════════════════════════════════════════════════════════════════════════
@@ -304,6 +305,35 @@ select json_build_object('p50', round(percentile_cont(0.5) within group (order b
   return { 'owner = auth.uid()': nu, 'owner = (select auth.uid())': sel };
 }
 
+// ── 6. Le DÉBIT : 16 clients en parallèle, chacun rejoue une « ouverture de l'app » (5 lectures) pour un vendeur tiré
+//    au hasard, sous le rôle authenticated et la RLS ; pgbench, 30 s par côté. Rend les ouvertures/s, les lectures/s et
+//    la latence p50/p95 d'une ouverture (journal par transaction de pgbench).
+const OUVERTURE = {
+  avant: [REQUETES.avant[0][1], REQUETES.avant[1][1], REQUETES.avant[4][1], REQUETES.avant[5][1], REQUETES.avant[6][1]],
+  apres: [REQUETES.apres[0][1], REQUETES.apres[1][1], REQUETES.apres[4][1], REQUETES.apres[5][1], REQUETES.apres[6][1]],
+};
+function debit(cote) {
+  const DUREE = Number(process.env.DEBIT_S || 30), CLIENTS = Number(process.env.DEBIT_CLIENTS || 16);
+  const enSql = (q) => q.replace(/\b([a-z_]+):((?:data|meta)(?:->>?'[^']*'|->-?\d+)+)/g, '$2 as $1');
+  const script = [`\\set k random(1, ${VENDEURS})`,
+    `select set_config('request.jwt.claim.sub', (select owner::text from vendeurs where uid = 3000000000 + :k), false);`,
+    'set role authenticated;', ...OUVERTURE[cote].map((q) => enSql(q) + ';'), 'reset role;'].join('\n');
+  const f = path.join(DIR, `ouverture-${cote}.sql`); fs.writeFileSync(f, script);
+  const journal = path.join(DIR, `journal-${cote}`);
+  if (identite) { fs.chownSync(f, identite.uid, identite.gid); }
+  const r = spawnSync(path.join(BIN, 'pgbench'), ['-h', DIR, '-p', PORT, '-U', 'postgres', '-n', '-c', String(CLIENTS), '-j', '4', '-T', String(DUREE),
+    '-f', f, '-l', '--log-prefix', journal, 'postgres'], { encoding: 'utf8', cwd: DIR, maxBuffer: 1 << 26, ...(identite || {}) });
+  if (r.status !== 0) throw new Error('pgbench : ' + (r.stderr || '').slice(0, 1500));
+  const tps = Number((/tps = ([\d.]+)/.exec(r.stdout) || [])[1]);
+  const lat = [];
+  for (const nom of fs.readdirSync(DIR)) if (nom.startsWith(path.basename(journal))) {
+    for (const l of fs.readFileSync(path.join(DIR, nom), 'utf8').split('\n')) { const c = l.split(' '); if (c.length > 3) lat.push(Number(c[2]) / 1000); }
+  }
+  lat.sort((x, y) => x - y);
+  const q = (p) => (lat.length ? Math.round(lat[Math.min(lat.length - 1, Math.floor(p * lat.length))] * 100) / 100 : null);
+  return { clients: CLIENTS, secondes: DUREE, ouvertures_s: Math.round(tps), lectures_s: Math.round(tps * OUVERTURE[cote].length), p50_ms: q(0.5), p95_ms: q(0.95), p99_ms: q(0.99) };
+}
+
 function tailles() {
   return JSON.parse(run(`select json_object_agg(t, mo) from (select c.relname t, round(pg_total_relation_size(c.oid) / 1e6, 1) mo from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind = 'r' and c.relname in ('app_data','ventes','annonces','transactions','conversations','emails','colis')) x`));
@@ -321,6 +351,7 @@ try {
   const eg = egalite();
   const apres = mesurer('apres'); dit('mesures modèle cible faites');
   const rls = coutRls(); dit('coût de la RLS mesuré');
+  const deb = { avant: debit('avant'), apres: debit('apres') }; dit('débit mesuré (pgbench)');
   console.log(`\n══ ${VENDEURS} vendeurs · ${lignes} lignes app_data · ${ECH} ouvertures par côté (gros vendeurs ×10) ══`);
   console.log('Tailles (Mo, index compris) :', JSON.stringify(tApres));
   console.log('Égalité ancien / nouveau :', JSON.stringify(eg));
@@ -332,7 +363,9 @@ try {
     console.log(`| ${a.nom} | ${a.p50} / ${a.p95} | ${ko(a.octets_moy)} (${ko(a.octets_max)}) | ${b.p50} / ${b.p95} | ${ko(b.octets_moy)} (${ko(b.octets_max)}) |`);
   }
   console.log('\nRLS (e-mails 30 j, p50 / p95 ms) :', JSON.stringify(rls));
-  if (process.env.JSON) fs.writeFileSync(process.env.JSON, JSON.stringify({ vendeurs: VENDEURS, echantillons: ECH, lignes: Number(lignes), tailles: tApres, egalite: eg, avant, apres, rls }, null, 1));
+  console.log(`\nDébit (${deb.avant.clients} clients, ${deb.avant.secondes} s, une « ouverture » = 5 lectures) :`);
+  for (const c of ['avant', 'apres']) console.log(`  ${c === 'avant' ? 'app_data   ' : 'modèle cible'} : ${deb[c].ouvertures_s} ouvertures/s = ${deb[c].lectures_s} lectures/s · ouverture p50 ${deb[c].p50_ms} ms · p95 ${deb[c].p95_ms} ms · p99 ${deb[c].p99_ms} ms`);
+  if (process.env.JSON) fs.writeFileSync(process.env.JSON, JSON.stringify({ vendeurs: VENDEURS, echantillons: ECH, lignes: Number(lignes), tailles: tApres, egalite: eg, avant, apres, rls, debit: deb }, null, 1));
   const faux = Object.entries(eg).filter(([, v]) => v !== 't');
   if (faux.length) { console.log('\n❌ le modèle cible ne rend pas les mêmes identités :', faux.map(([k]) => k).join(', ')); process.exitCode = 1; }
   else console.log('\n✅ modèle cible : mêmes identités, mêmes sommes au centime que app_data');

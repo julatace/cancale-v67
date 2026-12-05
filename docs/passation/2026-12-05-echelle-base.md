@@ -215,6 +215,48 @@ fermée comme celles de la 038). L'extension lit `signaux_travail?select=file,re
 relit une file que si sa `rev` a bougé ; le temps réel (040) peut porter le même signal. F8 code la lecture ; la base
 pose la table et le déclencheur au lot 1.
 
+### 3.9 Les connexions « temps réel » : rester sous le quota
+
+Aujourd'hui (`src/tempsReel.js`, `background.js` : `distCanal`) : **une socket par onglet de l'app** ouvert, plus une
+par extension (service worker), chacune sur le canal privé `vrm-lignes:{uid}` (040). Un vendeur actif ouvre 2 à 4
+sockets (téléphone, ordinateur, une extension par profil Chrome). Supabase Pro en compte ≈ **500 simultanées**
+incluses ; au-delà, facturé par tranche, ou **refusé** si le plafond de dépense est allumé. 2 000 vendeurs dont 30 %
+en ligne au même moment × 3 sockets ≈ 1 800 : au-dessus.
+
+Ce qu'on change (côté client, F8 ; la base ne change pas) :
+1. **Une socket par APPAREIL, pas par onglet** : un seul onglet « meneur » (verrou `navigator.locks`) ouvre la
+   socket et relaie les signaux aux autres onglets par `BroadcastChannel` ; si le meneur se ferme, un autre prend le
+   verrou. Dans un navigateur où l'extension tourne, l'app reçoit déjà les signaux par le pont de l'extension
+   (`vrm:ext`) : elle n'ouvre pas de socket du tout.
+2. **Socket fermée quand personne ne regarde** : onglet caché depuis 2 min ⇒ fermeture ; au retour, rattrapage par
+   UNE lecture `ecrit_seq=gt.N` (§3.8 a) puis réouverture. L'extension garde sa socket (elle agit sans écran) mais
+   une seule par navigateur.
+3. **Un canal par vendeur** (déjà : `vrm-lignes:{uid}`) : jamais un canal global, la base n'envoie à chacun que SES
+   signaux (~200 octets).
+4. **Repli sans socket** : connexion refusée (quota, plafond de dépense) ⇒ relecture espacée `ecrit_seq=gt.N`
+   (30 s onglet visible, jamais caché), déjà le « sondage en filet » de `tempsReel.js`. Une socket refusée ne casse
+   rien : elle retarde de quelques secondes.
+Estimation après changement : ≈ 1,2 socket par vendeur en ligne ⇒ 2 000 vendeurs × 30 % × 1,2 ≈ **720** au pire
+moment ; 5 000 ⇒ ≈ 1 800. Décision de Julien : laisser le plafond de dépense allumé (le repli prend le relais au-delà
+de 500) ou acheter la tranche suivante (coût faible, `capacite-3000.md` §4).
+
+### 3.10 La taille du serveur de base et le pool de connexions pour ~800 requêtes/s
+
+Calcul (loi de Little) : connexions occupées en moyenne = débit × temps de service. Le temps de service est ce que le
+modèle cible change :
+- **aujourd'hui** : ≈ 5 ms en moyenne par requête en prod (19 nov.), et des requêtes longues qui tiennent une
+  connexion (listes entières : p95 20–40 ms au banc ; comparer-échanger de `main` : 1,25 s p95 en prod). À 800 req/s :
+  ≈ 4 connexions occupées en moyenne, des pointes à plusieurs dizaines quand les écritures longues s'empilent, et ≈ 4
+  cœurs de calcul occupés en continu ⇒ instance **XL (4 cœurs)** au minimum, sans marge.
+- **cible** : < 1 ms de service par lecture paginée et < 0,2 ms par écriture d'une ligne (banc §2) ⇒ < 1 connexion
+  occupée en moyenne, ≈ 1 cœur ⇒ **Large** suffit à 800 req/s avec marge ; Medium tient jusqu'à ≈ 300 req/s.
+- **Pool** : PostgREST passe par le pooler de Supabase (mode transaction). Régler le pool de l'API à **20–30
+  connexions** (cible) : assez pour absorber une pointe ×20, loin des 90–200 connexions directes des tailles
+  Medium/Large. Les tâches planifiées et `api/` passent par le MÊME pooler (jamais de connexion directe), en lots
+  bornés (`capacite-3000.md` §6.7).
+- Le banc mesure le débit réel en parallèle (pgbench, 16 clients, §2) avant/après ; la taille définitive se choisit
+  sur une **copie de préproduction** (jamais vrm.center) au lot 0, avec les vrais temps de Supabase.
+
 ---
 
 ## 4. Le plan de migration — sans perte, sans arrêt, réversible
