@@ -118,7 +118,9 @@ const srvBase = require('https').createServer(certificat(), (q, r) => {
       return servi(r, 201, { ...CORS, 'content-type': 'application/json' }, JSON.stringify(d));
     }
     const rep = repondre('https://' + HOTE_BASE + q.url, q.headers.range, base);
-    servi(r, rep.status, { ...CORS, ...(rep.headers || {}), 'content-type': 'application/json', 'content-encoding': 'gzip' }, zlib.gzipSync(JSON.stringify(rep.body)));
+    const z = zlib.gzipSync(JSON.stringify(rep.body)); site.octetsBase = (site.octetsBase || 0) + z.length; site.lecturesBase = (site.lecturesBase || 0) + 1;
+    (site.parLecture = site.parLecture || []).push([z.length, q.url.slice(0, 90)]);
+    servi(r, rep.status, { ...CORS, ...(rep.headers || {}), 'content-type': 'application/json', 'content-encoding': 'gzip' }, z);
   });
 });
 
@@ -517,13 +519,18 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
     const cdp = await ctx.newCDPSession(pg);
     await cdp.send('Network.enable');
     await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8 });
+    await pg.addInitScript((e) => { window.__jm = []; const t0 = performance.now(); let prec = ''; const voir = () => { const a = document.querySelector(`[data-attente-ecran="${e}"]`); let briques = ''; try { const H = innerHeight; const v = a ? [...a.querySelectorAll('.n-os, .vrm-sq-barre')].filter((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.top < H && r.bottom > 0; }) : []; briques = v.slice(0, 4).map((b) => { let p = b; for (let i = 0; i < 4 && p && !(p.getAttribute && [...p.attributes].some((x) => x.name.startsWith('data-'))); i++) p = p.parentElement; return (p ? [...p.attributes].filter((x) => x.name.startsWith('data-')).map((x) => x.name).slice(0, 2).join(',') : '?'); }).join(' ; '); } catch (_) {} const x = (a ? a.getAttribute('data-attente') + ' ' + (a.getAttribute('data-attente-manque') || '') : '-') + ' | ' + (document.documentElement.getAttribute('data-vrm-preparations') || '') + (briques ? ' | briques: ' + briques : ''); if (x !== prec) { prec = x; window.__jm.push(Math.round(performance.now() - t0) + ' ' + x); } }; new MutationObserver(voir).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-attente', 'data-attente-manque', 'data-vrm-preparations'] }); setInterval(voir, 500); }, process.env.BANC_ECRAN || 'ventes');
+    await pg.addInitScript(() => { window.__lt = 0; window.__ltN = 0; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { window.__lt += e.duration; window.__ltN++; } }).observe({ type: 'longtask', buffered: true }); } catch (_) {} });
     const mesurer = async (quoi) => {
+      site.octetsBase = 0; site.lecturesBase = 0; site.parLecture = [];
       const t0 = Date.now();
       await pg.goto(url, { waitUntil: 'commit' }).catch(() => {});
       let pret = null;
       for (let i = 0; i < 300 && pret == null; i++) { await attendre(200); pret = await pg.evaluate((e) => { const a = document.querySelector(`[data-attente-ecran="${e}"][data-attente="pret"], [data-attente-ecran="${e}"][data-attente="plafond"]`); const d = document.getElementById('vrm-demarrage'); return a && (!d || d.hasAttribute('data-sortie')) ? Math.round(performance.now()) : null; }, ecran).catch(() => null); }
-      const m = await pg.evaluate((tp) => { const p = performance.getEntriesByType('paint').find((x) => x.name === 'first-contentful-paint'); const js = performance.getEntriesByType('resource').filter((r) => /\.js(\?|$)/.test(r.name) && (tp == null || r.responseEnd <= tp)).reduce((t, r) => t + (r.transferSize || 0), 0); const nav = performance.getEntriesByType('navigation')[0]; return { fcp: p ? Math.round(p.startTime) : null, jsKo: Math.round(js / 1024), navKo: nav ? Math.round((nav.transferSize || 0) / 1024) : null }; }, pret).catch(() => ({}));
-      console.log(`   11 ${quoi} : premier rendu ${m.fcp} ms · ${ecran} prêt ${pret} ms · JS reçu avant ${m.jsKo} Ko · page ${m.navKo} Ko`);
+      const m = await pg.evaluate((tp) => { const p = performance.getEntriesByType('paint').find((x) => x.name === 'first-contentful-paint'); const js = performance.getEntriesByType('resource').filter((r) => /\.js(\?|$)/.test(r.name) && (tp == null || r.responseEnd <= tp)).reduce((t, r) => t + (r.transferSize || 0), 0); const nav = performance.getEntriesByType('navigation')[0]; return { fcp: p ? Math.round(p.startTime) : null, jsKo: Math.round(js / 1024), navKo: nav ? Math.round((nav.transferSize || 0) / 1024) : null, copie: window.__vrmApercuCopie || '', copieT: window.__vrmApercuEcran ? Math.round(window.__vrmApercuEcran.t) : null, restKo: Math.round(performance.getEntriesByType('resource').filter((r) => /\/rest\/v1\/|\/api\//.test(r.name) && (tp == null || r.responseEnd <= tp)).reduce((t, r) => t + (r.encodedBodySize || r.transferSize || 0), 0) / 1024), restN: performance.getEntriesByType('resource').filter((r) => /\/rest\/v1\/|\/api\//.test(r.name) && (tp == null || r.responseEnd <= tp)).length, lt: Math.round(window.__lt || 0), ltN: window.__ltN || 0 }; }, pret).catch(() => ({}));
+      console.log(`   11 ${quoi} : premier rendu ${m.fcp} ms · copie ${m.copie} ${m.copieT == null ? '' : m.copieT + ' ms'} · ${ecran} prêt ${pret} ms · JS reçu avant ${m.jsKo} Ko · page ${m.navKo} Ko · données ${m.restN} lectures ${m.restKo} Ko · calcul ${m.lt} ms en ${m.ltN} tâches longues · base servie ${Math.round((site.octetsBase || 0) / 1024)} Ko compressés en ${site.lecturesBase} réponses`);
+      if (DEBUG) console.log('   attente : ' + (await pg.evaluate(() => window.__jm || []).catch(() => [])).join('\n     '));
+      if (DEBUG) console.log('   plus lourdes : ' + (site.parLecture || []).sort((a, b) => b[0] - a[0]).slice(0, 12).map(([n, u]) => Math.round(n / 1024) + ' Ko ' + u).join('\n     '));
       dit(pret != null, `11 ${quoi} : ${ecran} prêt en ${pret} ms (premier rendu ${m.fcp} ms, JS ${m.jsKo} Ko)`);
     };
     await mesurer('à froid');
