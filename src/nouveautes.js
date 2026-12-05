@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (4 déc., lot parite-extension, ext. 5.537) docs/passation/2026-12-04-parite-extension.md : la veille « ordinateur allumé »
+  // relit aussi Leboncoin et Vestiaire ; note de l'acheteur Leboncoin lue comme sur Vinted.
+  { id: 'parite-extension', date: '2026-12-04', titre: 'Leboncoin et Vestiaire veillés aussi', phrase: 'Ordinateur allumé : leurs nouveaux messages arrivent en notification.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (4 déc., lot correctifs-gardes-ext, ext. 5.536) docs/passation/2026-12-04-gardes-ext-5529.md : une offre n'est plus acceptée
   // sur une paire vendue ailleurs (Leboncoin, Agent VRM) ; le prix mini Vestiaire tient ; un geste pas parti rend sa place.
   { id: 'gardes-ext-5529', date: '2026-12-04', titre: 'Offres : jamais une paire vendue deux fois', titreArt: 'Offres : jamais un article vendu deux fois', phrase: 'Vendue ailleurs : l’offre attend ton choix. Extension 5.536.', tab: 'trancher', pour: 'tous', mode: 'tous' },
