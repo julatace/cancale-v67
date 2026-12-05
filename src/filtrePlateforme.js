@@ -72,13 +72,60 @@ export function filtrerPlateforme(lignes, choix) {
   return lignes.filter((x) => sitesDeLigne(x).includes(choix));
 }
 
+// ── (5 déc., Julien : « On ne peut sélectionner par plate-forme nulle part » — « qu'on puisse choisir plusieurs ») ─────────────
+// LES CHOIX MULTIPLES. Un choix de sites s'écrit « toutes » ou la liste des sites cochés, dans l'ordre du filtre
+// (« vinted,ebay ») : la MÊME valeur retenue qu'avant (un site seul s'écrit comme avant), lue par les mêmes hooks. Un écran qui
+// ne connaît que le choix simple (`choixEffectif`) retombe sur « toutes » devant une liste — jamais un filtre caché.
+//   · sitesDuChoix(choix) : les sites cochés ([] = toutes) ; choixDesSites(sites) : la valeur à retenir ;
+//   · sitesEffectifs(choix, options) : les sites cochés QUI ONT une entrée qui se choisit (un site disparu ou « — pas lu » sort) ;
+//   · filtrerSites(lignes, sites) : les lignes d'un des sites cochés ([] ⇒ toutes) ;
+//   · optionsSites(lignes, { pasLus }) : CHAQUE site présent (même seul : le filtre se voit toujours), puis les sites pas lus ;
+//   · comptesEffectifs / filtrerComptes / optionsComptes : la même chose pour les comptes (identité `cleCompteLigne`, §5).
+export const sitesDuChoix = (choix) => (typeof choix === 'string' && choix && choix !== TOUTES ? ORDRE_FILTRE.filter((s) => choix.split(',').includes(s)) : []);
+export const choixDesSites = (sites) => { const l = ORDRE_FILTRE.filter((s) => Array.isArray(sites) && sites.includes(s)); return l.length ? l.join(',') : TOUTES; };
+function choixValide(v) {
+  if (v === TOUTES || connu(v)) return true;
+  if (typeof v !== 'string' || !v) return false;
+  const p = v.split(',');
+  return p.length > 0 && p.every(connu) && new Set(p).size === p.length;
+}
+export { choixValide as choixPlateformeValide };
+export function optionsSites(lignes, o = {}) {
+  const n = nombresPlateformes(lignes);
+  const pasLus = new Set((o && Array.isArray(o.pasLus) ? o.pasLus : []).filter(connu));
+  return ORDRE_FILTRE.filter((s) => n[s] > 0 || pasLus.has(s)).map((s) => (n[s] > 0 ? { cle: s, n: n[s] } : { cle: s, n: null, pasLu: true }));
+}
+export function sitesEffectifs(choix, options) {
+  const ok = new Set((Array.isArray(options) ? options : []).filter((o) => o && !o.pasLu).map((o) => o.cle));
+  return sitesDuChoix(choix).filter((s) => ok.has(s));
+}
+export function filtrerSites(lignes, sites) {
+  if (!Array.isArray(lignes) || !Array.isArray(sites) || !sites.length) return lignes;
+  const S = new Set(sites);
+  return lignes.filter((x) => sitesDeLigne(x).some((s) => S.has(s)));
+}
+export function optionsComptes(lignes) {
+  const n = new Map();
+  for (const x of Array.isArray(lignes) ? lignes : []) { const k = cleCompteLigne(x); if (k) n.set(k, (n.get(k) || 0) + 1); }
+  return comptesDeLignes(lignes).map((c) => ({ ...c, n: n.get(c.cle) || 0 }));
+}
+export function comptesEffectifs(choix, comptes) {
+  const ok = new Set((Array.isArray(comptes) ? comptes : []).map((c) => c && c.cle));
+  return (Array.isArray(choix) ? choix : []).filter((k) => typeof k === 'string' && k && ok.has(k));
+}
+export function filtrerComptes(lignes, cles) {
+  if (!Array.isArray(lignes) || !Array.isArray(cles) || !cles.length) return lignes;
+  const K = new Set(cles);
+  return lignes.filter((x) => x && K.has(cleCompteLigne(x)));
+}
+
 const tous = () => { const v = lireJSON(lireLocal(CLE_FILTRE_PLATEFORMES, null), null); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
 export function lireChoixPlateforme(ecran) {
   const v = tous()[ecran];
-  return v === TOUTES || connu(v) ? v : TOUTES;
+  return choixValide(v) ? v : TOUTES;
 }
 export function ecrireChoixPlateforme(ecran, choix) {
-  if (!ECRANS_FILTRE.includes(ecran) || !(choix === TOUTES || connu(choix))) return false;
+  if (!ECRANS_FILTRE.includes(ecran) || !choixValide(choix)) return false;
   return ecrireLocal(CLE_FILTRE_PLATEFORMES, { ...tous(), [ecran]: choix });
 }
 
@@ -138,4 +185,16 @@ export function lireChoixCompte(ecran, vendeur) {
 export function ecrireChoixCompte(ecran, vendeur, compte) {
   if (!ECRANS_FILTRE.includes(ecran) || !vendeur || typeof compte !== 'string') return false;
   return ecrireLocal(CLE_FILTRE_PLATEFORMES, { ...tous(), [cleCompte(ecran)]: { vendeur: String(vendeur), compte } });
+}
+
+// (5 déc.) Les comptes COCHÉS d'un écran (choix multiples), retenus par vendeur sur cet appareil, à côté du choix simple.
+const cleComptes = (ecran) => 'comptes:' + ecran;
+export function lireChoixComptes(ecran, vendeur) {
+  const v = tous()[cleComptes(ecran)];
+  if (!v || typeof v !== 'object' || !vendeur || v.vendeur !== String(vendeur) || !Array.isArray(v.comptes)) return [];
+  return v.comptes.filter((k) => typeof k === 'string' && k);
+}
+export function ecrireChoixComptes(ecran, vendeur, comptes) {
+  if (!ECRANS_FILTRE.includes(ecran) || !vendeur || !Array.isArray(comptes)) return false;
+  return ecrireLocal(CLE_FILTRE_PLATEFORMES, { ...tous(), [cleComptes(ecran)]: { vendeur: String(vendeur), comptes: comptes.filter((k) => typeof k === 'string' && k) } });
 }

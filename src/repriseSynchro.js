@@ -72,7 +72,7 @@ export function lireCarte(brut, owner) {
   const out = { ...vide };
   if (estObjet(o.vues)) for (const [k, e] of Object.entries(o.vues)) if (vueSynchronisee(k) && estObjet(e) && Number.isFinite(e.at)) out.vues[k] = { valeur: e.valeur, at: e.at };
   if (estObjet(o.comptes)) for (const [k, e] of Object.entries(o.comptes)) if (SITES.includes(k) && estObjet(e) && Number.isFinite(e.at) && typeof e.valeur === 'string' && VAL_COURTE.test(e.valeur)) out.comptes[k] = { valeur: e.valeur, at: e.at };
-  if (estObjet(o.sites)) for (const [k, e] of Object.entries(o.sites)) if (NOM_OK.test(k.replace(/_/g, '-')) && estObjet(e) && Number.isFinite(e.at) && typeof e.valeur === 'string' && VAL_COURTE.test(e.valeur)) out.sites[k] = { valeur: e.valeur, at: e.at };
+  if (estObjet(o.sites)) for (const [k, e] of Object.entries(o.sites)) if (NOM_OK.test(k.replace(/_/g, '-')) && estObjet(e) && Number.isFinite(e.at) && typeof e.valeur === 'string' && (VAL_COURTE.test(e.valeur) || (estCleFiltre(k) && /^[a-z]+(,[a-z]+){1,3}$/.test(e.valeur)))) out.sites[k] = { valeur: e.valeur, at: e.at };
   if (estObjet(o.ecran) && Number.isFinite(o.ecran.at)) out.ecran = { ...o.ecran };
   return out;
 }
@@ -107,7 +107,7 @@ export const cleFiltreSite = (ecran) => 'filtre_' + String(ecran || '');
 const estCleFiltre = (k) => /^filtre_[a-z]{2,20}$/.test(String(k || ''));
 export function filtreSiteReprise(carte, ecran) {
   const e = carte && carte.sites ? carte.sites[cleFiltreSite(ecran)] : null;
-  return e && typeof e.valeur === 'string' && (SITES.includes(e.valeur) || e.valeur === TOUTES_FILTRE) ? e.valeur : null;
+  return e && typeof e.valeur === 'string' && (e.valeur === TOUTES_FILTRE || (e.valeur.split(',').every((x) => SITES.includes(x)) && new Set(e.valeur.split(',')).size === e.valeur.split(',').length)) ? e.valeur : null;   // (5 déc.) « vinted,ebay » : choix multiples
 }
 
 // ── (4 déc., lot reprise-ecrans-natif) LES CONTRÔLES DES ÉCRANS NATIFS, SUR LES VUES D'AVANT ──
@@ -213,7 +213,7 @@ export function poserCarte(carte, patch, owner, ongletsOk) {
     if (!e || !e.valeur) { delete out.sites[tab]; continue; }
     // (4 déc.) « Toutes » n'est un choix que pour le filtre par plateforme d'un écran (`filtre_<écran>`) : un site de tâche
     // reste un site (siteReprise ne rend jamais « toutes »).
-    if (SITES.includes(e.valeur) || (e.valeur === TOUTES_FILTRE && estCleFiltre(tab))) out.sites[tab] = { valeur: e.valeur, at: e.at };
+    if (SITES.includes(e.valeur) || (estCleFiltre(tab) && (e.valeur === TOUTES_FILTRE || (/^[a-z]+(,[a-z]+){1,3}$/.test(e.valeur) && e.valeur.split(',').every((x) => SITES.includes(x)))))) out.sites[tab] = { valeur: e.valeur, at: e.at };
   }
   if (p.ecran) { const f = formeReprise(p.ecran, ongletsOk); if (f && Number.isFinite(p.ecran.at)) out.ecran = { ...f, at: p.ecran.at }; }
   // Bornée : les vues les plus anciennes partent d'abord.

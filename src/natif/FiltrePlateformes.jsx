@@ -12,7 +12,10 @@ import { tr } from '../i18n/index.js';
 import { Puce } from './Puce.jsx';
 import { LogoSite } from './LogoSite.jsx';
 import { nomPlateforme } from '../plateformes.js';
-import { TOUTES, lireChoixPlateforme, ecrireChoixPlateforme, lireChoixCompte, ecrireChoixCompte } from '../filtrePlateforme.js';
+import { TOUTES, lireChoixPlateforme, ecrireChoixPlateforme, lireChoixCompte, ecrireChoixCompte, lireChoixComptes, ecrireChoixComptes, sitesDuChoix, choixDesSites } from '../filtrePlateforme.js';
+import { Feuille } from './Feuille.jsx';
+import { Groupe } from './Groupe.jsx';
+import { Rangee } from './Rangee.jsx';
 import './visuel/inventaire.css';
 
 const EVT = 'vrm:filtre-plateforme';
@@ -123,5 +126,103 @@ export function filtreTableau(options, valeur, onChange) {
 
 // « Leboncoin seulement » : la phrase d'un nombre filtré (un total partiel ne se présente jamais comme complet, §5).
 export const phraseFiltre = (choix) => (choix && choix !== TOUTES ? tr('fp.seulement', { site: nomPlateforme(choix) }) : '');
+
+// ── (5 déc., Julien : « On ne peut sélectionner par plate-forme nulle part » ; « on ne voit pas en fonction du compte ou de la
+// plateforme ») LA BARRE PLATEFORMES · COMPTES, partagée par les listes d'articles. Deux boutons VISIBLES (jamais une étiquette)
+// qui ouvrent chacun une feuille à cases : plusieurs plateformes, plusieurs comptes. Chaque entrée dit SON nombre (celui de la
+// liste montrée) ; un site dont la lecture a manqué dit « — pas lu » (jamais 0) et ne se coche pas. Un compte exclu du bilan
+// n'a aucune ligne (l'écran l'écarte avant) : il n'apparaît jamais. « Tout voir » rend tout d'un toucher.
+// La règle (quelle ligne, quel site, quel compte, l'identité du compte) : src/filtrePlateforme.js — une seule.
+//   · `sites` : optionsSites(…) ; `choixSites` : les sites cochés ([] = toutes) ; `onSites(liste)`.
+//   · `comptes` : optionsComptes(…) ; `choixComptes` : les comptes cochés ([] = tous) ; `onComptes(liste)`.
+// Les choix sont retenus comme avant (le site : `useFiltrePlateforme`, sur cet appareil et pour le compte VRM ; les comptes :
+// `useFiltreComptes`, par vendeur, sur cet appareil).
+export function useFiltreSites(ecran) {
+  const [choix, choisir] = useFiltrePlateforme(ecran);
+  const sites = React.useMemo(() => sitesDuChoix(choix), [choix]);
+  const poser = React.useCallback((liste) => choisir(choixDesSites(liste)), [choisir]);
+  return [sites, poser];
+}
+const EVT_C = 'vrm:filtre-comptes';
+export function useFiltreComptes(ecran, vendeur) {
+  const [choix, setChoix] = React.useState(() => lireChoixComptes(ecran, vendeur));
+  React.useEffect(() => {
+    setChoix(lireChoixComptes(ecran, vendeur));
+    const f = (e) => { const d = e && e.detail; if (d && d.ecran === ecran) setChoix(lireChoixComptes(ecran, vendeur)); };
+    window.addEventListener(EVT_C, f);
+    return () => window.removeEventListener(EVT_C, f);
+  }, [ecran, vendeur]);
+  const choisir = React.useCallback((liste) => {
+    const l = (Array.isArray(liste) ? liste : []).filter((k) => typeof k === 'string' && k);
+    setChoix(l); ecrireChoixComptes(ecran, vendeur, l);
+    try { window.dispatchEvent(new CustomEvent(EVT_C, { detail: { ecran } })); } catch (_) { /* rien : le choix reste posé ici */ }
+  }, [ecran, vendeur]);
+  return [choix, choisir];
+}
+
+// Le texte court d'un filtre posé (« Vinted, eBay · julie_s ») : pour le bouton d'impression et les phrases d'un nombre filtré.
+export function texteFiltre(choixSites, choixComptes, comptes) {
+  const s = (choixSites || []).map((x) => nomPlateforme(x)).join(', ');
+  const c = !choixComptes || !choixComptes.length ? '' : choixComptes.length === 1 ? (((comptes || []).find((x) => x.cle === choixComptes[0]) || {}).libelle || '') : tr('fsc.nComptes', { n: choixComptes.length });
+  return [s, c].filter(Boolean).join(' · ');
+}
+
+const basculer = (liste, cle) => (liste.includes(cle) ? liste.filter((x) => x !== cle) : [...liste, cle]);
+
+export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, className = '' }) {
+  const [ouverte, setOuverte] = React.useState(null);   // 'sites' · 'comptes' · null
+  const filtre = choixSites.length > 0 || choixComptes.length > 0;
+  const valSites = !choixSites.length ? tr('fsc.toutes') : choixSites.map((x) => nomPlateforme(x)).join(', ');
+  const valComptes = !choixComptes.length ? tr('fsc.tous') : choixComptes.length === 1 ? (((comptes || []).find((x) => x.cle === choixComptes[0]) || {}).libelle || tr('fsc.nComptes', { n: 1 })) : tr('fsc.nComptes', { n: choixComptes.length });
+  const bouton = (quoi, libelle, valeur, actif) => (
+    <Puce className={'n-ad-puce n-fsc-b' + (actif ? ' is-actif' : '')} onClick={() => setOuverte(quoi)}
+      attrs={{ 'data-fsc-ouvrir': quoi, 'data-fsc-actif': actif ? '1' : '0', 'aria-haspopup': 'dialog', 'aria-label': libelle + ' : ' + valeur }}>
+      <span className="n-ad-puce-pilule">
+        {quoi === 'sites' && choixSites.length ? choixSites.map((x) => <LogoSite key={x} site={x} taille={16}/>) : null}
+        <span className="n-fsc-l">{libelle}</span>{' '}<span className="n-fsc-v">{valeur}</span>
+        <svg className="n-fsc-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
+      </span>
+    </Puce>
+  );
+  return (
+    <>
+      <div className={'n-ad-puces n-fp n-fsc' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('fsc.libelle')} data-fsc={ecran}
+        data-fsc-sites={choixSites.join(',')} data-fsc-comptes={choixComptes.join(',')}>
+        {bouton('sites', tr('fsc.plateformes'), valSites, choixSites.length > 0)}
+        {bouton('comptes', tr('fsc.comptes'), valComptes, choixComptes.length > 0)}
+        {filtre ? <Puce className="n-ad-puce n-fsc-tout" onClick={() => { onSites([]); onComptes([]); }} attrs={{ 'data-fsc-tout': '' }}>
+          <span className="n-ad-puce-pilule">{tr('fsc.toutVoir')}</span></Puce> : null}
+      </div>
+      <Feuille ouverte={ouverte === 'sites'} onFermer={() => setOuverte(null)} titre={tr('fsc.plateformes')} detente="moitie" attrs={{ 'data-fsc-feuille': 'sites' }}>
+        <Groupe>
+          <Rangee titre={tr('fsc.toutesPlateformes')} fin={!choixSites.length ? 'coche' : null} onClick={() => onSites([])} attrs={{ 'data-fsc-choix': 'toutes', 'aria-pressed': !choixSites.length ? 'true' : 'false' }}/>
+          {sites.map((o) => o.pasLu
+            ? <Rangee key={o.cle} icone={<LogoSite site={o.cle} taille={22}/>} titre={nomPlateforme(o.cle)} valeur={tr('fp.pasLu')} indisponible attrs={{ 'data-fsc-site': o.cle, 'data-fsc-paslu': '1' }}/>
+            : <Rangee key={o.cle} icone={<LogoSite site={o.cle} taille={22}/>} titre={nomPlateforme(o.cle)} valeur={String(o.n)} fin={choixSites.includes(o.cle) ? 'coche' : null}
+                onClick={() => onSites(basculer(choixSites, o.cle))} attrs={{ 'data-fsc-site': o.cle, 'data-fsc-n': String(o.n), 'aria-pressed': choixSites.includes(o.cle) ? 'true' : 'false' }}/>)}
+        </Groupe>
+      </Feuille>
+      <Feuille ouverte={ouverte === 'comptes'} onFermer={() => setOuverte(null)} titre={tr('fsc.comptes')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-fsc-feuille': 'comptes' }}>
+        <Groupe>
+          <Rangee titre={tr('fsc.tousComptes')} fin={!choixComptes.length ? 'coche' : null} onClick={() => onComptes([])} attrs={{ 'data-fsc-choix': 'tous', 'aria-pressed': !choixComptes.length ? 'true' : 'false' }}/>
+          {comptes.map((c) => <Rangee key={c.cle} icone={c.site ? <LogoSite site={c.site} taille={22}/> : null} titre={c.libelle} valeur={String(c.n)} fin={choixComptes.includes(c.cle) ? 'coche' : null}
+            onClick={() => onComptes(basculer(choixComptes, c.cle))} attrs={{ 'data-fsc-compte': c.cle, 'data-fsc-n': String(c.n), 'aria-pressed': choixComptes.includes(c.cle) ? 'true' : 'false' }}/>)}
+          {!comptes.length ? <Rangee titre={tr('fsc.aucunCompte')} indisponible attrs={{ 'data-fsc-aucun': '' }}/> : null}
+        </Groupe>
+      </Feuille>
+    </>
+  );
+}
+
+// LE GARDE-FOU (coordination, 5 déc.) : quand un filtre CACHE des gestes à faire, une ligne neutre sous la liste le dit, avec
+// « Tout voir » — un oubli de filtre ne fait jamais rater un envoi. `n` : combien la liste ENTIÈRE en a de plus ; 0 ⇒ rien.
+export function CachesParFiltre({ n, cle = 'envoyer', onToutVoir }) {
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return (
+    <Groupe attrs={{ 'data-fsc-caches': String(n), 'data-fsc-caches-quoi': cle }}>
+      <Rangee titre={tr('fsc.caches.' + cle, { n })} fin="chevron" onClick={onToutVoir} attrs={{ 'data-fsc-caches-tout': '' }} valeur={tr('fsc.toutVoir')}/>
+    </Groupe>
+  );
+}
 
 export default FiltrePlateformes;
