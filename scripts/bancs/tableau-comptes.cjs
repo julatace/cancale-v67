@@ -124,10 +124,12 @@ const lireTableau = (pg) => pg.evaluate(() => {
     replie: !!(details && details.contains(r)), deborde: de.scrollWidth - de.clientWidth, petites: cibles.filter((c) => c.h < 44), couleurs: couleurs.slice(0, 6),
     carteDeborde: [...r.querySelectorAll('.n-tc-carte, .n-tc-pause')].filter((c) => [...c.querySelectorAll('*')].some((k) => { const a = k.getBoundingClientRect(), b = c.getBoundingClientRect(); return vis(k) && (a.right > b.right + 1 || a.left < b.left - 1); })).length };
 }).catch(() => null);
-// La capture : le tableau seul à l'ordinateur ; au téléphone, la page entière (une capture d'élément y passerait sous les barres fixes).
+// La capture : le tableau seul à l'ordinateur ; au téléphone, la fenêtre est d'abord agrandie (sinon les barres fixes passent sur la capture).
 const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, { recursive: true });
-  if (/-390-/.test(nom)) { await pg.screenshot({ path: path.join(CAPT, nom + '.png'), fullPage: true }); return; }
-  const el = await pg.$('[data-tableau-comptes]'); if (el) await el.screenshot({ path: path.join(CAPT, nom + '.png') }); } catch (_) {} };
+  const vp = pg.viewportSize();
+  if (/-390-/.test(nom)) { await pg.setViewportSize({ width: 390, height: 2800 }); await attendre(500); }
+  const el = await pg.$('[data-tableau-comptes]'); if (el) await el.screenshot({ path: path.join(CAPT, nom + '.png') });
+  if (/-390-/.test(nom)) { await pg.setViewportSize(vp); await attendre(300); } } catch (_) {} };
 
 (async () => {
   if (!pw) { console.log('❌ Playwright introuvable'); process.exit(1); }
@@ -146,7 +148,7 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
       const errs = []; pg.on('pageerror', (e) => errs.push(String(e && e.message || e)));
       await pg.goto('https://vrm.center/?tab=extension', { waitUntil: 'domcontentloaded' });
       let e = null; const t0 = Date.now();
-      while (Date.now() - t0 < 45000) { e = await lireTableau(pg); if (e && e.lignes.length >= 7 && !e.lignes.some((l) => l.statut === 'lecture') && !e.lignes.some((l) => l.cx === 'lecture' || l.frein === 'lecture' || l.lu === 'lecture') && (sc !== 'pause' || (e.pause && e.pause.famille)) && (sc === 'inconnu' || e.lignes.some((l) => /Chrome/.test(l.texte) && l.cx === 'ici'))) break; await attendre(400); }
+      while (Date.now() - t0 < 45000) { e = await lireTableau(pg); if (e && e.lignes.length >= 7 && e.lignes.every((l) => l.texte) && !e.lignes.some((l) => l.statut === 'lecture') && !e.lignes.some((l) => l.cx === 'lecture' || l.frein === 'lecture' || l.lu === 'lecture') && (sc !== 'pause' || (e.pause && e.pause.famille)) && (sc === 'inconnu' || e.lignes.some((l) => /Chrome/.test(l.texte) && l.cx === 'ici'))) break; await attendre(400); }
       await attendre(600); await photo(pg, nom);
       const L = (k) => (e && e.lignes.find((l) => l.cle === k)) || {};
       dit(!!e && !e.replie, `${nom} : « État des comptes » est sur la page « Brancher VRM », hors de « Détails »`, JSON.stringify(e && { n: e.lignes.length, replie: e.replie }));
@@ -194,8 +196,7 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
           dit(o2.includes(`https://www.vinted.fr/member/${E}`), `${nom} : « Voir sur Vinted » ouvre le profil du compte restreint en un toucher`, JSON.stringify(o2));
         }
         await pg.click('[data-tc-ligne="ebay:principal"] [data-tc-bouton]').catch(() => {});
-        await attendre(2500);
-        const parti = await pg.evaluate(() => !document.querySelector('[data-tableau-comptes]') && [...document.querySelectorAll('main *, [role="main"] *, body *')].some((x) => x.tagName !== 'SCRIPT' && x.tagName !== 'LINK' && x.tagName !== 'META' && [...x.attributes].some((a) => /^data-.*ebay|ebay/i.test(a.name)))).catch(() => false);
+        const parti = await pg.waitForFunction(() => !document.querySelector('[data-tableau-comptes]') && [...document.querySelectorAll('body *')].some((x) => !/SCRIPT|LINK|META/.test(x.tagName) && !x.hasAttribute('data-fraicheur-unique') && [...x.attributes].some((a) => /ebay/i.test(a.name + '=' + a.value))), null, { timeout: 20000 }).then(() => true).catch(() => false);
         const ou = await pg.evaluate(() => ({ url: location.search, etat: history.state && history.state.vrmTab, tableau: !!document.querySelector('[data-tableau-comptes]'), marques: [...document.querySelectorAll('body *')].filter((x) => !/SCRIPT|LINK|META/.test(x.tagName) && [...x.attributes].some((a) => /ebay/i.test(a.name + '=' + a.value))).map((x) => x.outerHTML.slice(0, 90)).slice(0, 6), ecrans: [...document.querySelectorAll('[data-ecran]')].map((x) => x.getAttribute('data-ecran')).slice(0, 5), titre: (document.querySelector('h1') || {}).innerText })).catch(() => null);
         dit(parti, `${nom} : « Relier eBay » mène à l’espace eBay (où « Reconnecter » se trouve)`, JSON.stringify(ou));
       }
