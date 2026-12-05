@@ -4,6 +4,7 @@ import ecran_achats_outils_aox from './it/achatsOutils.js';   // (4 déc., audit
 import ecran_fiche_textes from './it/ficheTextes.js';   // (4 déc., audit-site-2) la fiche, textes restés en dur
 import ecran_studio_photo from './it/studioPhoto.js';   // (4 déc., audit-site-2) le studio photo
 import ecran_recherche_voix from './it/rechercheVoix.js';   // (1er déc.) la recherche à la voix
+import ecran_repub_lbc_suppr_vc from './it/repubLbcSupprVc.js';   // (4 déc., ext. 5.539) Republier sur Leboncoin, supprimer sur Vestiaire
 import ecran_gestes_partout from './it/gestesPartout.js';   // (3 déc., lot gestes-partout) « Partout » sur la fiche
 import ecran_etat_lecture from './it/etatLecture.js';   // (1er déc., lot sonde-captures) l’état d’une lecture
 import ecran_numeros_debutant from './it/numerosDebutant.js';   // (1er déc., lot debutant-5) Numéros de rangement : schéma, deux choix
@@ -2608,6 +2609,7 @@ export default {
   ...ecran_import_autre_outil,
   ...ecran_installer,
   ...ecran_gestes_partout,
+  ...ecran_repub_lbc_suppr_vc,
   ...ecran_etat_lecture,
   ...ecran_numeros_debutant,
   ...ecran_parite_app,

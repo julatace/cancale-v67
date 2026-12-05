@@ -59,6 +59,8 @@ nommément (un autre ajout reste refusé) :
     déjà payée) — aucun bloc de content_scripts.
   · 5.467.0 (30 nov., vc-accepter-offre) : `vrm-appris.js` (déjà membre) puis `vc-offre-ui.js` (accepter / refuser une
     offre par la page) dans le bloc Vestiaire, APRÈS vc-ecrire.js et AVANT vrm-depot-aussi.js — rien d'autre.
+  · 5.539.0 (4 déc., F7) : `vc-suppr-ui.js` (supprimer une annonce Vestiaire par la page, sur SON clic) dans le bloc
+    Vestiaire, APRÈS vc-offre-ui.js et AVANT vrm-depot-aussi.js — rien d'autre.
 """
 from pathlib import Path
 import zipfile
@@ -72,7 +74,7 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
         ['vrm-regles-achat.js', 'vinted-infos.js'],
         ['lbc-ecrire.js', 'vrm-depot-aussi.js'],  # 5.418 / 5.424 (24 nov., main-rouges-24nov)
     ]
-    membres_attendus = set(ancien.namelist()) | {'oauth-retour.js'} | {n for b in AJOUTS_COMMUNS for n in b} | {'vrm-mots.js'} | {'vrm-ui.js', 'vrm-action.js'} | {'vrm-dressing.js', 'vrm-formulaire.js'} | {'pdf-lib.min.js', 'pdf-lib.LICENSE.txt', 'vrm-pdf.js'} | {'vc-ecrire.js', 'vrm-depot.js', 'vrm-appris.js', 'vrm-trouver.js'} | {'inter-vrm.woff2', 'LICENCE-Inter-OFL.txt'} | {'vc-favoris-panneau.js'} | {'vc-offre-ui.js'} | {'ebay-etiquette.js'}
+    membres_attendus = set(ancien.namelist()) | {'oauth-retour.js'} | {n for b in AJOUTS_COMMUNS for n in b} | {'vrm-mots.js'} | {'vrm-ui.js', 'vrm-action.js'} | {'vrm-dressing.js', 'vrm-formulaire.js'} | {'pdf-lib.min.js', 'pdf-lib.LICENSE.txt', 'vrm-pdf.js'} | {'vc-ecrire.js', 'vrm-depot.js', 'vrm-appris.js', 'vrm-trouver.js'} | {'inter-vrm.woff2', 'LICENCE-Inter-OFL.txt'} | {'vc-favoris-panneau.js'} | {'vc-offre-ui.js'} | {'ebay-etiquette.js'} | {'vc-suppr-ui.js'}
     assert membres_attendus == noms, f'Membres ajoutés ou retirés : {sorted(membres_attendus ^ noms)}'
     version = json.loads(nouveau.read('manifest.json'))['version']
     attendue = json.loads((ext/'manifest.json').read_text('utf8'))['version']
@@ -127,7 +129,7 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
         c['js'] = sans_mots(c['js'])
     # 5.412–5.429, 5.459 (vc-favoris-panneau.js) : fichiers insérés dans un bloc EXISTANT de la base commune — le même bloc, à la même place, dans
     # la base commune et dans le paquet Orion (une fois chacun), retirés ici avant la comparaison à la référence.
-    for avant, ajout, apres in ((['vc-depot.js'], ['vc-ecrire.js', 'vrm-appris.js', 'vc-offre-ui.js', 'vrm-depot-aussi.js', 'vc-favoris-panneau.js'], []),
+    for avant, ajout, apres in ((['vc-depot.js'], ['vc-ecrire.js', 'vrm-appris.js', 'vc-offre-ui.js', 'vc-suppr-ui.js', 'vrm-depot-aussi.js', 'vc-favoris-panneau.js'], []),
                                 ([], ['vrm-depot.js'], ['vrm-badge.js'])):
         for blocs, pre in ((commun['content_scripts'], []), (m_nouveau['content_scripts'], ['compat-orion.js'])):
             avec = [c for c in blocs if c['js'] == [*pre, *avant, *ajout, *apres]]

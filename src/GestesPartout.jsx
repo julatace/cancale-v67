@@ -51,6 +51,8 @@ export function faireGeste(geste, a, { num = '', onPrix } = {}) {
     if (site === 'vinted') return envoyerSerie('masquer', 'masquer', [{ site: 'vinted', compte: a.compte, id: a.id, args: { id: String(a.id) }, num }])
       .then((r) => toast(r.n ? tr('gp.masquer.fait') : issueTexte({ ok: false, raison: r.deja ? 'deja' : 'base', verdict: r.verdict }), r.n ? undefined : 'err'));
     if (site === 'leboncoin') return pauseLbcAgir({ id: a.id, compte: a.compte, numero: num }, {});
+    // Vestiaire : SUPPRIMER (sans retour) — le panneau de l'extension sur CETTE annonce ; SA confirmation là-bas, jamais d'ici.
+    if (site === 'vestiaire') { ouvrirPanneau({ site, page: 'annonces', action: 'supprimer', compte: a.compte, ids: [String(a.id)] }); return Promise.resolve(); }
     if (site === 'ebay') return (async () => {
       const ok = await askConfirm({ title: tr('gp.ebay.retirerTitre'), desc: tr('gp.ebay.retirerDesc'), ok: tr('gp.ebay.retirerOui'), cancel: tr('gp.annuler'), danger: true });
       if (!ok) return;
@@ -58,6 +60,8 @@ export function faireGeste(geste, a, { num = '', onPrix } = {}) {
       toast(r.j && r.j.ok ? tr('gp.ebay.retireFait') : ((r.j && r.j.error) || tr('gp.ebay.pasDeReponse')), r.j && r.j.ok ? undefined : 'err');
     })();
   }
+  // Leboncoin : le panneau de l'extension sur CETTE annonce ; SA confirmation « sans retour » là-bas (copie gardée avant).
+  if (geste === 'republier' && site === 'leboncoin') { ouvrirPanneau({ site, page: 'annonces', action: 'republier', compte: a.compte, ids: [String(a.id)] }); return Promise.resolve(); }
   if (geste === 'republier' && site === 'vinted') {
     return republierDansApp([{ compte: a.compte, id: a.id, num }], () => askConfirm({ title: tr('gp.republier.titre', { num }), desc: tr('agir.republier.confirmer'), ok: tr('agir.republier.oui'), cancel: tr('gp.annuler') }))
       .then((r) => { if (r && !r.annule) toast(r.ok ? tr('gp.republier.fait') : issueTexte({ ok: false, verdict: r.verdict }), r.ok ? undefined : 'err'); });
