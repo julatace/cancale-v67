@@ -45,7 +45,7 @@ const envoisEbay = []; let avertir = false;
     if(/\/vinted_accounts/.test(u)) return j(ACCOUNTS);
     if(/id=eq\.vinted_item_details/.test(u)) return j(fichesDePage(u, DETAILS));
     if(/id=eq\.harvest_u1_listings/.test(u)) return j([LISTINGS]);
-    if(/id=like\.coffre_/.test(u)) return j(COFFRE);
+    if(/id=like\.coffre\\?_/.test(u)) return j(COFFRE);
     // (11 nov., ebay-rouges) LE REGISTRE DES COMPTES eBAY, dans sa forme réelle
     // (`select=comptes:data->comptes`) : depuis le 8 nov. (plateformes affichées), eBay
     // n'est montré qu'à un vendeur dont le registre PROUVE un compte relié (le compte

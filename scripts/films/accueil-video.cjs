@@ -61,34 +61,30 @@ const PLANS = [
     dire('journee');
     await f.jouer(0.3); await f.entree(1.0); await f.jouer(0.4);
     f.cle('apercu');
-    await f.viser('[data-tuile="envoyer"]', { zoom: 1.38, dur: 1.0 });
+    // (5 déc., films-exemple) Les sélecteurs de l'app d'AUJOURD'HUI (le film d'avant visait les écrans du 14 nov.).
+    await f.viser('texte:Imprimer 2 bordereaux', { zoom: 1.38, dur: 1.0 });
     await f.jouer(3.4);
     dire('chiffres');
-    await f.defilerVers('[data-fu-case="vendu-mois"]', { marge: 300, dur: 0.9 });
-    await f.viser('[data-fu-case="vendu-mois"]', { zoom: 1.38, dur: 0.9 });
+    await f.defilerVers('texte:Vendu', { marge: 300, dur: 0.9 });
+    await f.viser('texte:Vendu', { zoom: 1.38, dur: 0.9, dy: 80 });
     await f.jouer(3.4); f.cle('chiffres');
     f.repos_(0.8); await f.jouer(1.2);
   } },
   { tab: 'ventes', async jouer(f, dire) {
     dire('ventes');
     await f.jouer(0.4);
-    // (24 nov., repris le 1er déc. de la PR #1320) « Choisir les bordereaux » est rangé derrière « ⋯ » de Ventes :
-    // on ouvre le menu, puis le choix — la même feuille qu'avant.
-    await f.viser('[data-vn-plus]', { zoom: 1.38, dur: 1.0, dy: 140 });
-    await f.jouer(0.8);
-    await f.toucher('[data-vn-plus]', { apres: 0.6 });
-    await f.toucher('[data-lot-ouvrir]', { apres: 0.6 });
+    await f.viser('[data-vn-plein]', { zoom: 1.3, dur: 1.0, dy: -160 });
+    await f.jouer(1.2);
+    await f.toucher('[data-vn-plein]', { apres: 0.6 });
     await f.jouer(3.4); f.cle('ventes');
     f.repos_(0.8); await f.jouer(2.4);
   } },
   { tab: 'achats', async jouer(f, dire) {
     dire('retrait');
     await f.jouer(0.4);
-    await f.defilerVers('texte:Relais du Marché', { marge: 60, dur: 1.0 });
-    await f.viser('texte:Relais du Marché', { zoom: 1.3, dur: 1.0, dy: 130 });
+    await f.defilerVers('texte:Relais Exemple', { marge: 60, dur: 1.0 });
+    await f.viser('texte:Relais Exemple', { zoom: 1.3, dur: 1.0, dy: 130 });
     await f.jouer(2.2);
-    await f.toucher('1@[data-rp-comptoir]', { apres: 0.5 });
-    await f.viser('[aria-label^="Copier code de retrait"]', { zoom: 1.38, dur: 0.9, dy: 60 });
     await f.jouer(3.2); f.cle('retrait');
     f.repos_(0.8); await f.jouer(2.0);
   } },
@@ -112,7 +108,9 @@ async function tournerPlan(i) {
   const p = PLANS[i]; const cues = [];
   const nav = await lancerNavigateur();
   try {
-    const f = new Film({ nom: 'accueil-45s-' + i, format: 'portrait', monde: monde(), tab: p.tab });
+    // (5 déc., films-exemple) En SOMBRE, comme la page d'accueil (le gris de Ma journée) ; l'imprimante déjà choisie (A4
+    // classique) : le toucher « Imprimer » imprime, sans la feuille du premier choix.
+    const f = new Film({ nom: 'accueil-45s-' + i, format: 'portrait', monde: monde(), tab: p.tab, sombre: true, local: { vrm_imprimante: JSON.stringify('normale') } });
     await f.demarrer(nav);
     await f.app.evaluate(() => { window.print = () => {}; });
     // L'horloge du cadre peut avoir pris de l'avance pendant le chargement : on fige un peu plus loin.
@@ -122,19 +120,20 @@ async function tournerPlan(i) {
     catch (e) { try { f.ff.kill('SIGKILL'); } catch (_) {} try { await f.ctx.close(); } catch (_) {} throw e; }
     const r = await f.finir();
     if (i === 0) { const cles = fs.readdirSync(dossier).filter((x) => x.startsWith('plan-0-cle') && x.endsWith('.png')).sort(); if (cles.length) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', path.join(dossier, cles[0]), '-vf', 'scale=360:640', '-q:v', '6', path.join(dossier, 'film-45s.jpg')]); }
-    fs.writeFileSync(path.join(dossier, `plan-${i}.json`), JSON.stringify({ duree: r.duree, cues, erreurs: r.erreurs }));
+    fs.writeFileSync(path.join(dossier, `plan-${i}.json`), JSON.stringify({ duree: r.duree, cues, erreurs: r.erreurs, images: [...(f.images || [])].sort() }));
   } finally { await nav.close(); fermerServeur(); }
 }
 
 async function tourner() {
   const dossier = sortie('accueil');
   const fichier = path.join(dossier, 'film-45s.mp4');
-  const cues = []; const morceaux = []; let decalage = 0; const erreurs = [];
+  const cues = []; const morceaux = []; let decalage = 0; const erreurs = []; const images = new Set();
   for (let i = 0; i < PLANS.length; i++) {
     execFileSync(process.execPath, [__filename], { env: { ...process.env, PLAN_SEUL: String(i) }, stdio: 'inherit' });
     const j = JSON.parse(fs.readFileSync(path.join(dossier, `plan-${i}.json`), 'utf8'));
     for (const c of j.cues) cues.push({ cle: c.cle, t: decalage + c.t });
     decalage += j.duree; erreurs.push(...j.erreurs); morceaux.push(path.join(dossier, `plan-${i}.mp4`));
+    for (const u of j.images || []) images.add(u);
   }
   const liste = path.join(dossier, 'plans.txt');
   fs.writeFileSync(liste, morceaux.map((m) => `file '${m.replace(/'/g, "'\\''")}'`).join('\n') + '\n');
@@ -147,9 +146,18 @@ async function tourner() {
   try { audio = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0', fichier]).toString().trim(); } catch (_) { audio = '?'; }
   const ok = poids <= POIDS_MAX && duree <= DUREE_MAX + 0.05 && duree >= 30 && audio === '';
   console.log(`${ok ? '✅' : '❌'} film-45s : ${duree.toFixed(1)} s, ${(poids / 1048576).toFixed(2)} Mo, son : ${audio === '' ? 'aucun' : audio}${erreurs.length ? ' — erreurs de page : ' + erreurs.join(' | ') : ''}`);
+  // (5 déc., films-exemple) Le WebM (VP9) et l'affiche WebP (720 × 1280, une image du film) sortent d'ICI, du même fichier :
+  // plus rien de fait à la main. Puis le REGISTRE du film : l'empreinte de chaque fichier publié et la liste des images que la
+  // page a chargées pendant le tournage (seulement public/exemple et les fichiers de l'app : scripts/audit-accueil-images.cjs).
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', fichier, '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '40', '-row-mt', '1', '-an', path.join(dossier, 'film-45s.webm')]);
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', '3', '-i', fichier, '-frames:v', '1', '-vf', 'scale=720:1280', '-c:v', 'libwebp', '-quality', '70', path.join(dossier, 'film-45s-affiche.webp')]);
+  const PUBLIES = ['film-45s.mp4', 'film-45s.webm', 'film-45s.jpg', 'film-45s-affiche.webp', ...LANGUES.map((l) => `film-45s.${l}.vtt`)];
+  const sha = (f) => require('crypto').createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+  fs.writeFileSync(path.join(dossier, 'film-45s.json'), JSON.stringify({ monde: 'scripts/films/_monde.cjs (inventé)', duree: Math.round(duree * 10) / 10,
+    images: [...images].sort(), fichiers: Object.fromEntries(PUBLIES.map((x) => [x, sha(path.join(dossier, x))])) }, null, 1) + '\n');
   if (ok && process.env.PUBLIER) {
     fs.mkdirSync(PUBLIC, { recursive: true });
-    for (const x of ['mp4', 'jpg', ...LANGUES.map((l) => `${l}.vtt`)]) fs.copyFileSync(path.join(dossier, `film-45s.${x}`), path.join(PUBLIC, `film-45s.${x}`));
+    for (const x of [...PUBLIES, 'film-45s.json']) fs.copyFileSync(path.join(dossier, x), path.join(PUBLIC, x));
   }
   return ok;
 }

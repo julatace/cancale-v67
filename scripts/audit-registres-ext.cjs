@@ -50,7 +50,7 @@ function servirCmds(f) {
         const v = txt(r.data[k]);
         if (/^eq\./.test(c)) return v === c.slice(3);
         if (/^gte\./.test(c)) return v != null && v >= c.slice(4);   // texte contre texte, comme Postgres sur `->>`
-        if (/^like\./.test(c)) { const rx = new RegExp('^' + c.slice(5).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$'); return v != null && rx.test(v); }
+        if (/^like\./.test(c)) { const rx = require('./_like.cjs').likeRegex(c.slice(5)); return v != null && rx.test(v); }
         if (/^in\.\(/.test(c)) return v != null && c.slice(4, -1).split(',').includes(v);
         throw new Error('filtre non servi par le banc : ' + c);
       });

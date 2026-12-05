@@ -135,7 +135,7 @@ const lignesDe = (o) => {
 const filtreId = (id, q) => {
   const eq = /(?:^|&)id=eq\.([^&]+)/.exec(q), like = /(?:^|&)id=like\.([^&]+)/.exec(q);
   if (eq) return id === eq[1];
-  if (like) return new RegExp('^' + like[1].replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[%*]/g, '\u0000').replace(/_/g, '.').replace(/\u0000/g, '.*') + '$').test(id);
+  if (like) return require('../_like.cjs').likeRegex(like[1]).test(id);
   return true;
 };
 global.fetch = async (url, opts = {}) => {

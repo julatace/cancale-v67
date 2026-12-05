@@ -502,6 +502,7 @@ const Communaute = lazySur(() => import("./communaute/Communaute.jsx"));
 // (30 nov., marque-lue) « Préparer mes photos » d'un geste (le « + » de la barre, la barre latérale, le Menu) — chargé au 1er toucher.
 const PreparerPhotos = lazySur(() => import("./enAttente/PreparerPhotos.jsx"));
 import { ouvrirPreparerPhotos, EVT_PREPARER, ouvrirNouveau, EVT_NOUVEAU, ouvrirEnAttente, EVT_EN_ATTENTE, EVT_NOUVEAU_ETAT, EVT_NOUVEAU_FERMER, basculerNouveau, nouveauOuvert } from "./enAttente/preparer.js";
+import { prefixeLike } from './motifLike.js';
 function HotePreparerPhotos() {
   const [etat, setEtat] = React.useState({ monte: false, ouverte: false, appareil: false, fichiers: null });
   React.useEffect(() => { const f = (e) => { const d = (e && e.detail) || {}; setEtat({ monte: true, ouverte: true, appareil: !!d.appareil, fichiers: Array.isArray(d.fichiers) ? d.fichiers : null }); }; window.addEventListener(EVT_PREPARER, f); return () => window.removeEventListener(EVT_PREPARER, f); }, []);
@@ -1867,8 +1868,9 @@ import './designV2/signature.css'; // (8 nov.) style de ./designV2/LigneAnnonce.
 import './designV2/signature.css'; // (8 nov.) style de ./designV2/Signature.jsx, gardé à sa place (son écran est chargé à la demande)
 import * as Natif from "./natif/index.js";
 import { useEntreeEcran, revelerLancement } from "./natif/useMouvement.js";   // (5 déc., lot animations)
-import { FiltrePlateformes, useFiltrePlateforme, useFiltreCompte, filtreTableau, poserPasLus, usePasLus, poserSynchroFiltrePlateforme } from "./natif/FiltrePlateformes.jsx";   // (25 nov.) le filtre par plateforme des onglets
-import { TOUTES as TOUTES_PLATEFORMES, nombresPlateformes, optionsPlateformes, choixEffectif as choixPlateformeEffectif, filtrerPlateforme, sitesPasLus, comptesDeLignes, choixCompteEffectif, filtrerCompte } from "./filtrePlateforme.js";
+import { FiltrePlateformes, useFiltrePlateforme, useFiltreCompte, filtreTableau, poserPasLus, usePasLus, poserSynchroFiltrePlateforme, useFiltreSites, useFiltreComptes, BarreSitesComptes, CachesParFiltre, texteFiltre } from "./natif/FiltrePlateformes.jsx";   // (25 nov.) le filtre par plateforme des onglets
+import { TOUTES as TOUTES_PLATEFORMES, nombresPlateformes, optionsPlateformes, choixEffectif as choixPlateformeEffectif, filtrerPlateforme, sitesPasLus, comptesDeLignes, choixCompteEffectif, filtrerCompte, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from "./filtrePlateforme.js";
+import { publierNombresListeVentes } from "./ventes/nombresListeVentes.js";   // (5 déc.) « Toutes » et « Annulées » : leurs nombres, pour le segmenté
 import { FiltreAchats, MorceauSite, useEffAchats } from "./achats/FiltreAchats.jsx";   // (25 nov.) le filtre par plateforme d'Achats
 // (19 nov.) « VRM natif » : la coque (docs/design/NATIF.md)
 // (19 nov., « VRM natif ») `designV2/barre.jsx` n'est plus importé au démarrage (barre native) : seul Réglages le charge encore.
@@ -7603,10 +7605,17 @@ const lireTout = async (query, opts = {}) => {
     // ⚠️ (11 nov., robustesse des données, point 57) Une coupure réseau (`fetch`
     //    rejeté) ou un corps illisible (HTML d'une page d'erreur) LEVAIT : un
     //    appelant sans `catch` restait « en cours » pour toujours. Pas su ⇒ `null`.
+    // ⚠️ (5 déc., vitesse) LA PAGE DANS L'ADRESSE (`limit=` / `offset=`), PAS DANS L'EN-TÊTE `Range`. Chromium (mesuré au banc ;
+    //    WebKit pas mesuré) n'annonce JAMAIS la compression sur une requête qui porte `Range` (`Accept-Encoding: identity`) :
+    //    chaque page lue ici voyageait en clair (banc ouverture.cjs scénario 11 : le JSON compressé pèse 5 à 10 fois moins).
+    //    Mêmes lignes, même ordre stable (`order=` ci-dessus, unique par `id`), même fin (une page incomplète), une page ratée
+    //    = `null`. Une requête qui porte déjà `limit=`/`offset=` garde l'en-tête (on ne double pas la pagination).
+    const parAdresse = !/(^|&)(limit|offset)=/.test(String(requete));
+    const adresse = parAdresse ? `${SUPABASE_URL}/rest/v1/app_data?${requete}&limit=${PAGE_SB}&offset=${from}` : `${SUPABASE_URL}/rest/v1/app_data?${requete}`;
     let r;
     try {
-      r = await (opts.memo ? fetchMemo : fetch)(`${SUPABASE_URL}/rest/v1/app_data?${requete}`, Object.assign({
-        headers: sbAuth({ Range: `${from}-${from + PAGE_SB - 1}`, 'Range-Unit': 'items' }),
+      r = await (opts.memo ? fetchMemo : fetch)(adresse, Object.assign({
+        headers: parAdresse ? sbAuth() : sbAuth({ Range: `${from}-${from + PAGE_SB - 1}`, 'Range-Unit': 'items' }),
       }, opts.voirSupprimes ? { vrmVoirSupprimes: true } : {}, opts.signal ? { signal: opts.signal } : {}));   // (4 déc.) `signal` : une relecture DEMANDÉE passe le partage des lectures (src/lecturesPartagees.js)
     } catch (_) { return null; }
     // ⚠️⚠️ (1er nov., audit « conditions difficiles ») UNE PAGE RATÉE = « PAS SU »,
@@ -8191,7 +8200,7 @@ const fetchEmailBordereauxBase = async () => {
     // (api/_lib/transporteur-anciens.js, cron du matin) : une ligne légère à part ;
     // il ne remplace JAMAIS un transporteur rangé. Illisible ⇒ rien de fusionné.
     const [rows, relus] = await Promise.all([
-      lireTout(`id=like.email_bord_*&select=id,${champs}`, { strict: true }),
+      lireTout(`id=like.${prefixeLike('email_bord_')}&select=id,${champs}`, { strict: true }),
       lireTout(`id=eq.${ID_BORD_TRANSPORTEURS}&select=parTx:data->parTx,pdf:data->pdf,pdfVus:data->pdfVus`, { strict: true }).catch(() => null),
     ]);
     if (!Array.isArray(rows)) return null;
@@ -9235,7 +9244,7 @@ try {
   if (lp && typeof lp.abonner === 'function') {
     lp.abonner('app_data?id=like.harvest_*', () => _memoCaptures.oublier());
     lp.abonner('app_data?id=like.photo_emprunte_*', () => _memoEmpreintesPhotos.oublier());
-    lp.abonner('app_data?id=like.email_bord_*', () => _memoEmailBords.oublier());
+    lp.abonner(`app_data?id=like.${prefixeLike('email_bord_')}`, () => _memoEmailBords.oublier());
     lp.abonner('app_data?id=like.email_achat_*', () => _memoRecusAchat.oublier());
     lp.abonner(`app_data?id=eq.${ID_BORD_TRANSPORTEURS}`, () => _memoEmailBords.oublier());
     // (et la mémoire de 60 s des transactions, `_txnMeta` : une écriture qui peut les toucher la fait oublier)
@@ -13426,6 +13435,14 @@ const couperLignes = (font, taille, s, l, n) => {
 // Julien : « bien préciser que c'est un retour et pas une vente ». Le mot RETOUR d'abord, EN GRAND (plus grand
 // que le N° d'une vente), cerné d'un cadre noir ; le N° dessous ; le titre ; « Achat renvoyé · pas une vente ».
 // Jamais le cartouche d'une vente (le N° seul en tête) sur un retour. Mots : `motsTamponRetour` (src/impression/retoursLot.js).
+const TITRE_MIN_K = 0.7;
+const lignesTitreCartouche = (font, taille, t, l) => {
+  for (const k of [1, 0.9, 0.8, TITRE_MIN_K]) {
+    const tt = taille * k, toutes = couperLignes(font, tt, t, l, 99);
+    if (toutes.length <= 2) return { lignes: toutes, taille: tt, coupe: false };
+  }
+  return { lignes: couperLignes(font, taille * TITRE_MIN_K, t, l, 2), taille: taille * TITRE_MIN_K, coupe: true };
+};
 const cartoucheTampon = (bold, reg, numero, titre, v, retour = false) => {
   const pad = 3, n = texteEcrivable(bold, numero), t = texteEcrivable(reg, titre);
   const lignes = []; let h = pad, w = 0;
@@ -13445,9 +13462,10 @@ const cartoucheTampon = (bold, reg, numero, titre, v, retour = false) => {
     if (lw > v.l - 2 * pad) return null;
     h += v.tn * 0.78; lignes.push({ texte: txt, font: bold, taille: v.tn, y: h }); h += v.tn * 0.3; w = Math.max(w, lw);
   }
-  if (t) for (const l of couperLignes(reg, v.tt, t, v.l - 2 * pad, 2)) {
-    h += v.tt * 1.05; lignes.push({ texte: l, font: reg, taille: v.tt, y: h }); w = Math.max(w, reg.widthOfTextAtSize(l, v.tt));
-  }
+  // (5 déc., Julien : le titre « Adidas Handball Spezial marron taille 3… » coupé) Le titre À CÔTÉ d'un N° n'est pas coupé :
+  // deux lignes, puis la police réduite (jusqu'à `TITRE_MIN_K` de sa taille) ; « … » seulement s'il ne tient toujours pas.
+  if (t) { const { lignes: lt, taille: tt } = lignesTitreCartouche(reg, v.tt, t, v.l - 2 * pad);
+    for (const l of lt) { h += tt * 1.05; lignes.push({ texte: l, font: reg, taille: tt, y: h }); w = Math.max(w, reg.widthOfTextAtSize(l, tt)); } }
   if (!lignes.length) return null;
   return { w: Math.ceil(w + 2 * pad), h: Math.ceil(h + pad + 1), pad, lignes };
 };
@@ -14733,7 +14751,7 @@ const poserEtiquettesThermiques = async (PL, out, page, z, numero, bold, titre =
   const ts = (imp && imp.ts) || resoudreTampon(reglageTamponsChoisi(), { famille: (imp && imp.famille) || 'autre', thermique: true });
   for (const e of etiquettes) {
     // (16 nov.) Un RETOUR : son N° et son titre tels quels (le réglage du tampon de VENTE ne s'y applique pas).
-    const contenu = imp && imp.retour ? { numero: n, titre } : texteDuCartouche(ts.contenu, { numero: n, titre, taille: imp && imp.taille });
+    const contenu = imp && imp.retour ? { numero: n, titre } : texteDuCartouche(ts.contenu, { numero: n, titre, taille: imp && imp.taille, sansNum: sansNumTampon(imp && imp.site) });
     const bande = papier.continu && (contenu.numero || contenu.titre || (imp && imp.retour)) ? BANDE_CONTINU_MM * MM_PT : 0;
     let { d, pl } = await composerEtiquette(PL, page, e, e.sens, papier, bande);
     let rendu = null, noir = false;
@@ -14872,6 +14890,8 @@ const imprimanteChoisie = () => imprMode(load('vrm_imprimante', 'normale'));
 // pour la page 1 de `doc` (aperçu ou position mémorisée de sa forme), sinon null.
 // `impression` (facultatif) : { reg, taille, photo, emplacement } — sans `reg`, le réglage
 // synchronisé (`vrm_impression`) ; c'est lui qui dit ce que le tampon écrit (A4 et thermique).
+// (5 déc.) Sans N° prouvé, ce que le cartouche écrit à la place du titre : l'ÉTAT (src/impression/tampons.js `texteDuCartouche`).
+const sansNumTampon = (site) => (site === 'vinted' ? tr('vl.attenteVinted') : tr('tampons.apx.sansNum'));
 const poserBordereau = async (PL, out, src, { numero, title, pos, thermique, choisir = null, impression = null }) => {
   const { StandardFonts } = PL;
   const reg = (impression && impression.reg) || reglageImpressionChoisi(), imp = { ...(impression || {}), reg };
@@ -14901,7 +14921,7 @@ const poserBordereau = async (PL, out, src, { numero, title, pos, thermique, cho
     if (reste.length) (await out.copyPages(src, reste)).forEach((p) => out.addPage(p));
     return { isole: true, etiquettes: n, raison: '', tampons: modes, details, poses, famille: imp.famille };
   }
-  const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille });
+  const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille, sansNum: sansNumTampon(imp.site) });
   // (2 déc., lot bordereau-format) IMPRIMANTE CLASSIQUE + une page au format étiquette : l'étiquette sur une feuille A4,
   // à sa taille réelle (`poserEtiquetteSurA4`), le N° lisible (12 mm) sur elle ou à côté d'elle.
   if (!thermique && estPageEtiquette(first)) {
@@ -14959,7 +14979,7 @@ const choisirTampon = ({ PL, src, numero, titre, apercu = true, deja = {}, therm
     const forme = formeTampon(famille, doc.getPages()[0], !!info.isole);
     if (forme.cle in deja) return deja[forme.cle];
     let choix = positionTampon(forme.cle);
-    const ts = resoudreTampon(reglageTamponsChoisi(), { famille, thermique }), ct = texteDuCartouche(ts.contenu, { numero, titre });
+    const ts = resoudreTampon(reglageTamponsChoisi(), { famille, thermique }), ct = texteDuCartouche(ts.contenu, { numero, titre, sansNum: sansNumTampon(site) });
     const n = String(ct.numero == null ? '' : ct.numero).trim(), t = String(ct.titre == null ? '' : ct.titre).trim();
     if ((n || t) && (apercu === 'force' || (apercu && !choix)) && _placeurTampon) {
       libererOngletPdf();
@@ -17388,7 +17408,7 @@ async function lireExtraFiche(rn) {
 async function lireColisDesVentes(rn) {
   const txs = [...new Set((((rn && rn.ventes) || {}).vinted || []).map((v) => String((v && v._tx) || '')).filter((x) => /^\d{4,20}$/.test(x)))].slice(0, 10);
   if (!txs.length) return {};
-  const bords = await lireTout(`id=like.email_bord_*&meta->>transaction=in.(${txs.join(',')})&select=tx:meta->>transaction,suivi:meta->>suivi,at:meta->>receivedAt`, { strict: true }).catch(() => null);
+  const bords = await lireTout(`id=like.${prefixeLike('email_bord_')}&meta->>transaction=in.(${txs.join(',')})&select=tx:meta->>transaction,suivi:meta->>suivi,at:meta->>receivedAt`, { strict: true }).catch(() => null);
   if (bords === null) return null;
   const k = (v) => String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9]/g, '');
   const parTx = {};
@@ -18667,6 +18687,8 @@ const lireColisPretsBarre = () => { try { const v = load('vrm_colis_prets', null
 // ⟦→ ecrans/Comptabilite.jsx #210⟧
 // (19 nov., « VRM natif », docs/design/NATIF.md) Ventes est l'écran natif (src/natif/ecrans/Ventes.jsx) pour tout le monde.
 const VENTES_NATIF = true;
+// (5 déc.) « Toutes » et « Annulées » de Ventes sont LA liste de VentesToutes (Annulées : réduite aux commandes annulées).
+const estListeVentes = (o) => o === 'toutes' || o === 'annulees';
 // ⟦→ ecrans/Comptabilite.jsx #211⟧
 // (20 nov., chasse-bugs-2 — décision « 4 oui ») « Colis fait » sur Leboncoin et Vestiaire aussi : le départ est constaté par l'état lu du site / le suivi ;
 // les coches notées avant (`vrm_lbc_colis_done`, `vrm_vc_colis_done`) restent lues.
@@ -27055,6 +27077,13 @@ function ventesParCompteDe(lignes, uids) {
   return out;
 }
 // ⟦→ ecrans/Ebay.jsx #26⟧
+// (5 déc., vitesse — Ventes) LES BORDEREAUX CAPTÉS DE TOUS LES COMPTES, UNE LECTURE. Ventes en faisait 4 + 4 (une par compte
+// pour l'index par transaction, puis une par compte pour `label_latest`, l'une APRÈS l'autre), la preuve de vente une de plus :
+// trois fois les mêmes lignes. Scalaires de `meta` seulement (§4.4 : jamais le PDF), toutes les pages (§4.5), une page
+// ratée = `null` (pas su). Partagée 60 s (`fetchMemo`, vidée à chaque signal de l'extension et au retour sur l'app) ;
+// `force` : relue. Chaque lecteur garde SES lignes par identité (`harvest_{uid}_label_…`) — un compte retiré n'est jamais servi.
+const SEL_BORDEREAUX_CAPTES = 'id,tx:meta->>tx,it:meta->>item,capturedAt:meta->>capturedAt,pdf:meta->>_pdf';
+const lireBordereauxCaptes = (opts = {}) => lireTout(`id=like.harvest_%25_label_%25&select=${SEL_BORDEREAUX_CAPTES}`, { strict: true, memo: !opts.force }).catch(() => null);
 const lirePreuvesVenteVinted = async (opts = {}) => {
   try {
     // (20 nov., lectures-legeres) `lireTxnPreuves` : la famille gardée des transactions, sous les noms d'ici.
@@ -27064,7 +27093,7 @@ const lirePreuvesVenteVinted = async (opts = {}) => {
     // transactions. Mesuré à la 1re visite d'Annonces (banc vitesse-iphone, LECTURES=1) : ils partaient après les trois pages
     // des transactions (+1,6 → +2,9 s), et les ventes à juger encore après (+3,8 s). Mêmes lectures, même règle : l'une
     // « pas su » ⇒ « pas su ».
-    const [rows, bords] = await Promise.all([lireTxnPreuves(opts), lireTout('id=like.harvest_%25_label_%25&select=id,tx:meta->>tx,it:meta->>item', { strict: true }).catch(() => null)]);
+    const [rows, bords] = await Promise.all([lireTxnPreuves(opts), lireBordereauxCaptes({ force: !!opts.force })]);
     if (rows === null) return null;
     if (bords === null) return null;
     const comptes = Array.isArray(opts.comptes) ? [...new Set(opts.comptes.map(String).filter((u) => /^\d+$/.test(u)))] : null;
@@ -31426,7 +31455,7 @@ function LigneSansDate({ n }) {
   if (!n) return null;
   return <div role="presentation" data-sans-date={n} style={{ fontSize: 12, color: C.muted, padding: '12px 2px 4px', lineHeight: 1.4 }}>{PHRASE_SANS_DATE(n)}</div>;
 }
-function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro }) {
+function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false }) {
   const [, majRelier] = React.useReducer((n) => n + 1, 0);
   React.useEffect(() => { window.addEventListener('vrm:relier-ventes', majRelier); return () => window.removeEventListener('vrm:relier-ventes', majRelier); }, []);
   // (19 nov., Ventes « comme avant ») La liste d'avant pour tout le monde (les rangées A du 17 nov. sont retirées).
@@ -31563,11 +31592,24 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   // (25 nov., « un filtre avec toutes les plateformes et par plateforme dans les onglets ») « Terminées » suit LE filtre de
   // l'onglet Ventes (le même choix qu'« À envoyer » et « En route », retenu sur cet appareil) : chaque site PRÉSENT, son logo,
   // son nombre ; la règle : src/filtrePlateforme.js (la ligne porte SON site, posé par SA lecture).
-  const [choixP, choisirP] = useFiltrePlateforme('ventes');
+  // (5 déc., Julien : « On ne peut sélectionner par plate-forme nulle part » — « on ne voit pas en fonction du compte ou de la
+  // plateforme ») LA BARRE PLATEFORMES · COMPTES (src/natif/FiltrePlateformes.jsx `BarreSitesComptes`), choix multiples, la MÊME
+  // qu'« À envoyer » et « En route » (le même choix retenu), au téléphone ET à l'ordinateur. Un compte exclu n'a aucune ligne
+  // (`compteEcarte` plus haut) : il n'apparaît jamais ; un site pas lu dit « — pas lu », jamais 0.
+  const [choixS, poserSites] = useFiltreSites('ventes');
+  const [choixCs, poserComptes] = useFiltreComptes('ventes', AUTH.user?.id || '');
   const pasLusP = usePasLus('ventes');   // (3 déc.) les sites pas lus : « — pas lu », jamais 0
-  const optionsP = React.useMemo(() => optionsPlateformes(nombresPlateformes(lignesTous), { pasLus: pasLusP }), [lignesTous, pasLusP]);
-  const effP = choixPlateformeEffectif(choixP, optionsP);
-  const lignesP = React.useMemo(() => filtrerPlateforme(lignesTous, effP), [lignesTous, effP]);
+  const estAnnulee = (l) => !!(l && l.annul && l.annul.sorte === 'annulee');
+  // Les nombres de la barre : ceux de la liste MONTRÉE (sous « Annulées », les annulées seulement).
+  const baseSC = React.useMemo(() => (seulesAnnulees ? lignesTous.filter(estAnnulee) : lignesTous), [lignesTous, seulesAnnulees]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const optionsS = React.useMemo(() => optionsSites(baseSC, { pasLus: pasLusP }), [baseSC, pasLusP]);
+  const sitesP = sitesEffectifs(choixS.join(','), optionsS);
+  const lignesP = React.useMemo(() => filtrerSites(lignesTous, sitesP), [lignesTous, sitesP.join(',')]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const optionsC = React.useMemo(() => optionsComptes(seulesAnnulees ? lignesP.filter(estAnnulee) : lignesP), [lignesP, seulesAnnulees]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const tousComptesT = React.useMemo(() => optionsComptes(lignesTous), [lignesTous]);
+  const comptesP = comptesEffectifs(choixCs, tousComptesT);
+  const filtreSC = sitesP.length > 0 || comptesP.length > 0;
+  const effP = sitesP.length === 1 ? sitesP[0] : TOUTES_PLATEFORMES;
   // (27 nov., Julien : rendre au téléphone le filtre « Compte » du tableau) UNE règle avec l'ordinateur (src/filtrePlateforme.js :
   // le compte que SA lecture a posé sur la ligne, jamais le titre) ; « Tous les comptes » par défaut ; retenu PAR VENDEUR sur cet
   // appareil, comme le site. À l'ordinateur, le tableau garde SON filtre (état de l'écran, inchangé) : ce choix ne s'applique pas.
@@ -31580,12 +31622,11 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
     const ok = l.site === 'vinted' ? (proF.comptes.has(String(l.compteCle || '').replace(/^vinted:/, '')) || proF.tx.has(String(l.id))) : proF.siret;
     return ok ? <CelluleFactureVente ligne={l} deps={DEPS_FACTURE} forme={forme}/> : (forme === 'cellule' ? <span data-fa-vide=""/> : null);
   } : null;
-  const [choixC, choisirC] = useFiltreCompte('ventes', AUTH.user?.id || '');
-  const comptesC = React.useMemo(() => comptesDeLignes(lignesP), [lignesP]);
-  const effC = ordiT || comptesC.length < 2 ? '' : choixCompteEffectif(choixC, comptesC);
-  const lignes = React.useMemo(() => filtrerCompte(lignesP, effC), [lignesP, effC]);
-  const filtreCompteTel = !ordiT && comptesC.length > 1 ? { cle: 'compte', libelle: tr('tableau.filtre.compte'), valeur: effC || 'tous', onChange: (v) => choisirC(v === 'tous' ? '' : v),
-    options: [{ cle: 'tous', libelle: tr('tableau.tousComptes') }, ...comptesC.map((x) => ({ cle: x.cle, libelle: x.libelle, n: filtrerCompte(lignesP, x.cle).length }))] } : null;
+  const lignesF = React.useMemo(() => filtrerComptes(lignesP, comptesP), [lignesP, comptesP.join('|')]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (5 déc.) « Annulées » : la MÊME liste réduite aux commandes annulées (règle src/ventesAnnulees.js, jamais une absence).
+  const lignes = React.useMemo(() => (seulesAnnulees ? lignesF.filter(estAnnulee) : lignesF), [lignesF, seulesAnnulees]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (5 déc.) La barre Plateformes · Comptes n'est plus posée ici : Ventes (src/natif/ecrans/Ventes.jsx) la pose TOUT EN HAUT de l'écran,
+  // avec les entrées que cette liste publie (src/ventes/nombresListeVentes.js).
   // Au téléphone : la liste d'abord (sans les annulées), puis le groupe « Annulées » (les annulations, pas les retours :
   // un retour a déjà son groupe « Retours et litiges »).
   // (4 déc., lot reprise-ecrans-natif — banc reprise-ecrans) LE FILTRE DE VENTES REVIENT, sur n'importe quel appareil (11 nov.) :
@@ -31596,8 +31637,8 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   const statutsV = filtreVentesVersStatuts(vFiltre);
   const catDe = (l) => (l.annul && l.annul.sorte === 'annulee' ? 'annulee' : categorieVente(l.etat ? motEtatVente(l.etat) : ''));
   const garderStatut = (l) => !statutsV.length || statutsV.includes(catDe(l));
-  const lignesTel = React.useMemo(() => lignes.filter((l) => !(l.annul && l.annul.sorte === 'annulee') && garderStatut(l)), [lignes, vFiltre]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const lignesAnnul = React.useMemo(() => lignes.filter((l) => l.annul && l.annul.sorte === 'annulee' && garderStatut(l)), [lignes, vFiltre]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const lignesTel = React.useMemo(() => (seulesAnnulees ? lignes : lignes.filter((l) => !estAnnulee(l) && garderStatut(l))), [lignes, vFiltre, seulesAnnulees]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const lignesAnnul = React.useMemo(() => (seulesAnnulees ? [] : lignes.filter((l) => estAnnulee(l) && garderStatut(l))), [lignes, vFiltre, seulesAnnulees]);   // eslint-disable-line react-hooks/exhaustive-deps
   const optionsStatutTel = [{ cle: FILTRE_VENTES_DEFAUT, libelle: tr('tableau.tousStatuts') },
     ...[['aexpedier', 'envoyer'], ['transit', 'route'], ['finalisees', 'terminee'], ['annulees', 'annulee']].map(([cle, c]) => ({ cle, libelle: tr('tableau.vente.' + c) }))];
   // Plusieurs statuts cochés à l'ordinateur : le téléphone le DIT (une entrée de plus), jamais un filtre caché.
@@ -31654,13 +31695,19 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   // Une devise étrangère est DITE (« 12,50 GBP »), jamais convertie ; l'euro par `montant()`.
   const prix = (l) => l.prix == null ? '' : montant(l.prix, { devise: l.devise || 'EUR' });
   const enCours = etats.some((e) => e[1] === 'lecture');
+  // (5 déc.) Les nombres du segmenté (« Toutes », « Annulées ») : ceux de la liste filtrée ; une lecture en cours ⇒ pas su (null).
+  const nToutesSC = enCours ? null : lignesF.length, nAnnulSC = enCours ? null : lignesF.filter(estAnnulee).length;
+  React.useEffect(() => { publierNombresListeVentes({ toutes: nToutesSC, annulees: nAnnulSC, barre: { sites: optionsS, comptes: optionsC, tousComptes: tousComptesT, total: baseSC.length } }); }, [nToutesSC, nAnnulSC, optionsS, optionsC, tousComptesT, baseSC.length]);
+  // Le garde-fou : les ventes À ENVOYER que le filtre cache (un oubli de filtre ne fait jamais rater un envoi).
+  const nCachesSC = filtreSC && !seulesAnnulees ? lignesTous.filter((l) => !estAnnulee(l) && (l.etat === L.aEnvoyer || motEtatVente(l.etat) === L.aEnvoyer)).length - lignesF.filter((l) => !estAnnulee(l) && (l.etat === L.aEnvoyer || motEtatVente(l.etat) === L.aEnvoyer)).length : 0;
+  const cachesSC = <CachesParFiltre n={nCachesSC} cle="envoyer" onToutVoir={() => { poserSites([]); poserComptes([]); }}/>;
   // (5 nov., revue 2.14) Ce qui n'appelle aucun geste aujourd'hui ne s'écrit plus en
   // phrases permanentes : « jamais lu » (un site pas encore ouvert avec l'extension)
   // se replie en UNE ligne, le geste dedans ; « lu il y a… » ne se redit plus (la
   // fraîcheur vit dans la coque, revue 2.30). Une lecture en cours, ratée ou partielle
   // reste écrite, en clair : elle change ce que la liste veut dire.
   // (25 nov.) Sous un site choisi (filtre par plateforme), seul l'état de lecture de CE site est dit.
-  const etatsF = effP === TOUTES_PLATEFORMES ? etats : etats.filter((e) => e[0] === effP);
+  const etatsF = !sitesP.length ? etats : etats.filter((e) => sitesP.includes(e[0]));
   const visibles = etatsF.filter((e) => e[1] === 'lecture' || e[1] === 'pas-su' || e[1] === 'partiel');
   const sansCompteVinted = etats.some((e) => e[0] === 'vinted' && e[1] === 'jamais');
   // Aucun compte Vinted et aucune vente : l'état vide dit déjà ce geste — le repli ne le redit pas.
@@ -31721,41 +31768,35 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   // lignes, la même étiquette d'état, le même ordre ; ce qui change : Statut à compteurs, colonnes, tri, sélection, et
   // « Imprimer les bordereaux » des ventes cochées (le chemin `imprimerLot` des colis, `vrm:imprimer-choix`).
   if (ordiT) {
-    const cptsT = comptesDeLignes(lignes.filter((l) => filtreT.site === 'tous' || l.site === filtreT.site));
     const depuisT = { tout: null, j7: 7, j30: 30 }[filtreT.periode];
     const lignesT = enCours && !lignes.length ? undefined : (visibles.some((e) => e[1] === 'pas-su') && !lignes.length ? null
-      : filtrerCompte(lignes, filtreT.compte).filter((l) => (filtreT.site === 'tous' || l.site === filtreT.site)
-        && (depuisT == null || (l.t != null && Date.now() - l.t <= depuisT * 86400000))));
-    const filtreSiteT = filtreTableau(optionsP, effP, (v) => { choisirP(v); setFiltreT((f) => ({ ...f, compte: '' })); });
+      : lignes.filter((l) => depuisT == null || (l.t != null && Date.now() - l.t <= depuisT * 86400000)));
+    // (5 déc.) Le site et le compte : la barre Plateformes · Comptes au-dessus du tableau (plus une entrée cachée du menu).
     const filtresT = [
-      ...(filtreSiteT ? [filtreSiteT] : []),
-      ...(cptsT.length > 1 ? [{ cle: 'compte', libelle: tr('tableau.filtre.compte'), valeur: filtreT.compte || 'tous', onChange: (v) => setFiltreT((f) => ({ ...f, compte: v === 'tous' ? '' : v })),
-        options: [{ cle: 'tous', libelle: tr('tableau.tousComptes') }, ...cptsT.map((x) => ({ cle: x.cle, libelle: x.libelle }))] }] : []),
       { cle: 'periode', libelle: tr('tableau.filtre.periode'), valeur: filtreT.periode, onChange: (v) => setFiltreT((f) => ({ ...f, periode: v })),
         options: [{ cle: 'tout', libelle: tr('tableau.filtre.toutePeriode') }, { cle: 'j7', libelle: tr('tableau.filtre.jours', { n: 7 }) }, { cle: 'j30', libelle: tr('tableau.filtre.jours', { n: 30 }) }] },
     ];
     const etatsT = visibles.length ? visibles.map(([, , txt]) => txt).join(' ') : '';
     return (
-      <div className="vrm-ventes-toutes" data-ventes-toutes={enCours ? 'lecture' : 'lu'} data-n={String(lignes.length)}>
+      <div className="vrm-ventes-toutes" data-ventes-toutes={enCours ? 'lecture' : 'lu'} data-n={String(lignes.length)} data-ventes-liste={seulesAnnulees ? 'annulees' : 'toutes'}>
         {repliJamais ? <div style={{ padding: '0 16px' }}>{repliJamais}</div> : null}
         <VentesTableau achatDe={achatToutes} netDe={(l) => (NET_VENTES.de ? NET_VENTES.de(l) : null)} euros={(c) => montant(c / 100)} lignes={lignesT} pied={etatsT} majLe={majLeT} onRafraichir={() => { setMajLeT(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }}
-          compte={filtreT.compte ? ((cptsT.find((x) => x.cle === filtreT.compte) || {}).libelle || '') : ''} filtres={filtresT} prix={prix} motEtat={motEtatVente} nomSite={(x) => NOM[x] || x} logoSite={(x) => <LogoSite site={x}/>}
+          compte={null} filtres={filtresT} prix={prix} motEtat={motEtatVente} nomSite={(x) => NOM[x] || x} logoSite={(x) => <LogoSite site={x}/>}
           logoTransporteur={(t) => (t && t.cle ? <LogoTransporteur cle={t.cle} taille={24}/> : null)} Icon={Icon}
-          factureDe={factureDe} statutsVue={statutsV} onStatutsVue={(liste) => setVFiltre(statutsVersFiltreVentes(liste))}
+          factureDe={factureDe} statutsVue={seulesAnnulees ? [] : statutsV} onStatutsVue={(liste) => setVFiltre(statutsVersFiltreVentes(liste))}
           imprimable={(l) => l.site === 'vinted' && motEtatVente(l.etat) === L.aEnvoyer}
           onImprimer={(ls) => { try { window.dispatchEvent(new CustomEvent('vrm:imprimer-choix', { detail: { tx: ls.filter((l) => l.site === 'vinted').map((l) => String(l.id)) } })); } catch (_) {} }}
           onOuvrir={ouvrirToutes}/>
+        {cachesSC}
         <VentesAutresHorsPlan lignes={lignesHorsPlan.map((l) => ({ cle: l.cle, site: l.site, compteId: l.hp, compte: l.compte, titre: l.titre, prix: prix(l), aEnvoyer: geste(l) }))} onPro={onPro}/>
         {feuilleEbay}
       </div>
     );
   }
   return (
-    <div className="vrm-ventes-toutes" data-ventes-toutes={enCours ? 'lecture' : 'lu'} data-n={String(lignes.length)} style={{ padding: '4px 16px 16px' }}>
-      <FiltrePlateformes ecran="ventes" options={optionsP} valeur={effP} onChange={choisirP} className="n-fp-nu"/>
-      {/* (5 déc.) « Statut » à côté de « Compte », sur la même ligne. */}
-      <div className="n-vt-compte-tel" data-ventes-compte-tel={filtreCompteTel ? (effC || 'tous') : undefined} data-ventes-statut-tel={vFiltre}>
-        {filtreCompteTel ? <FiltreSeulVentes filtre={filtreCompteTel}/> : null}<FiltreSeulVentes filtre={filtreStatutTel}/></div>
+    <div className="vrm-ventes-toutes" data-ventes-toutes={enCours ? 'lecture' : 'lu'} data-n={String(lignes.length)} data-ventes-liste={seulesAnnulees ? 'annulees' : 'toutes'} style={{ padding: '4px 16px 16px' }}>
+      {/* (5 déc.) « Statut » sous la barre Plateformes · Comptes (rien sous « Annulées » : la liste n'a qu'un statut). */}
+      {seulesAnnulees ? null : <div className="n-vt-compte-tel" data-ventes-statut-tel={vFiltre}><FiltreSeulVentes filtre={filtreStatutTel}/></div>}
       {visibles.length > 0 && (
         <div className="vrm-toutes-etats" style={{ display: 'flex', flexDirection: 'column', gap: 2, margin: '4px 0 10px', fontSize: 13, color: C.muted, lineHeight: 1.45 }}>
           {visibles.map(([s, k, txt]) => <div key={s} data-toutes-etat-site={s} data-etat={k} style={{ color: (k === 'pas-su' || k === 'partiel') ? C.warn : C.muted }}>{txt}</div>)}
@@ -31765,6 +31806,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
       {lignesTel.length === 0 && lignesAnnul.length > 0 ? null : lignes.length === 0
         ? <div data-toutes-vide="" className="vrm-toutes-vide" data-acc-vide="ventes">
             {enCours ? <p>{PAS_SU.enCours}</p>
+              : seulesAnnulees && lignesF.length ? <p className="vrm-toutes-vide-titre" data-toutes-vide-annulees="">{tr('fsc.annulees.vide')}</p>
               : visibles.some((e) => e[1] === 'pas-su' || e[1] === 'partiel') ? <p>Aucune vente lue : une lecture a échoué (ci-dessus). Rien n’est perdu.</p>
               : sansCompteVinted ? <><p className="vrm-toutes-vide-titre">Tes ventes arriveront ici</p><p data-toutes-etat-site="vinted" data-etat="jamais" data-acc-vide-pourquoi="">Vinted : aucun compte relié. Installe l’extension VRM {ouExtensionIci()}, puis ouvre vinted.fr.</p><AccVide cle="ventes" lien="?tab=settings&reglage=verifier" sansPourquoi/></>
               : <><p className="vrm-toutes-vide-titre">Aucune vente pour l’instant</p><p data-acc-vide-pourquoi="">Dès qu’un article part, il apparaît ici, sur tous tes sites.</p><AccVide cle="ventes" lien="?tab=settings&reglage=verifier" sansPourquoi/></>}
@@ -31779,7 +31821,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
                 Les mêmes lignes, le même ordre, le même toucher (SA fiche, `ficheToutes`). */}
             <VentesListeTel lignes={lignesTel.slice(0, n)} avant={(il) => (il === sansDateT.i ? <LigneSansDate n={sansDateT.n}/> : null)} prix={prix} motEtat={motEtatVente} jour={jour}
               nomSite={(x) => NOM[x] || x} logoTransporteur={(t) => (t && t.cle ? <LogoTransporteur cle={t.cle} taille={22}/> : null)} Plaque={Natif.Plaque} Photo={PhotoVinted} Icon={Icon}
-              achatDe={achatToutes} factureDe={factureDe ? (l) => factureDe(l, 'rangee') : null} onOuvrir={ouvrirToutes} attrsDe={(l) => ficheToutes(l)}/>
+              achatDe={achatToutes} factureDe={factureDe ? (l) => factureDe(l, 'rangee') : null} onOuvrir={ouvrirToutes} attrsDe={(l) => ({ ...ficheToutes(l), 'data-annul-motif': l.annul ? l.annul.motif : undefined })}/>
             {lignesTel.slice(0, n).map((l) => (ficheToutes(l)['data-fiche-ligne'] ? <DansFiche key={'df:' + l.cle} cle={ficheToutes(l)['data-fiche-ligne']} place="actions" seulementFiche>
                 <Bouton variante="secondaire" data-toutes-gestes={l.id} onClick={() => { fermerLigne(); onOuvrir(l); }}>{tr('ventes.gestesVinted')}</Bouton>
               </DansFiche> : null))}
@@ -31788,6 +31830,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
         )}
       {/* (22 nov.) « Annulées · N » : UN groupe replié, tous sites mélangés (logo du site sur la rangée), le motif quand la
           plateforme le dit. Comptées ici et dans Statistiques, jamais dans le Vendu ni le Reçu. */}
+      {cachesSC}
       {lignesAnnul.length > 0 && (
         <details className="vrm-toutes-repli vrm-toutes-annulees" data-toutes-annulees={String(lignesAnnul.length)}>
           <summary className="vrm-toutes-repli-tete"><span className="vrm-toutes-repli-txt">{tr('annul.groupeN', { n: lignesAnnul.length })}</span><span className="vrm-toutes-repli-chevron" aria-hidden="true">›</span></summary>
@@ -32801,7 +32844,7 @@ function AppCoeur() {
     // manque (rien d'inventé).
     const [pseudos,bordereaux,colis]=await Promise.all([
       lireTout('id=like.email_sale_*&select=tx:meta->>transaction,pseudo:meta->>pseudo').catch(()=>null),
-      lireTout('id=like.email_bord_*&select=tx:meta->>transaction,suivi:meta->>suivi').catch(()=>null),
+      lireTout(`id=like.${prefixeLike('email_bord_')}&select=tx:meta->>transaction,suivi:meta->>suivi`).catch(()=>null),
       lireTout('id=like.email_track_*&select=id,suivi:meta->>suivi,code:meta->>code,code2:meta->>code2,lieu:meta->>lieu,status:meta->>status,sens:meta->>sens,art:meta->>artTitle,carrier:meta->>carrier,at:meta->>receivedAt').catch(()=>null),
     ]);
     // (6 nov., v36) Les factures Pro (`email_invoice_*`), en scalaires — la lecture de l'écran Factures.
@@ -32975,7 +33018,7 @@ function AppCoeur() {
         // de `fetchVersementsVinted`, lue dans la MÊME réponse (aucune requête de plus).
         const ver={}; for(const r of rows){ if(r&&r.tx&&String(r.s)==='450'&&r.su&&!isNaN(Date.parse(r.su))) ver[String(r.tx)]=r.su; } versementsLus=ver; return m; }catch(_){ return null; } })(),
       // (16 nov.) + la date limite lue dans l'e-mail (scalaire de `meta`, §4.4 : jamais le PDF) — la fiche la dit.
-      lireTout('id=like.email_bord_*&select=id,tx:meta->>transaction,pdf:meta->>_pdf,dateLimite:meta->>dateLimite',{strict:true}).catch(()=>null),
+      lireTout(`id=like.${prefixeLike('email_bord_')}&select=id,tx:meta->>transaction,pdf:meta->>_pdf,dateLimite:meta->>dateLimite`,{strict:true}).catch(()=>null),
       lireTout('id=like.harvest_*_label_*&select=id,tx:meta->>tx,pdf:meta->>_pdf',{strict:true}).catch(()=>null),
       sb('app_data?id=eq.lbc_ventes&select=ventes:data->ventes'),
       lireComptesEbay().catch(()=>null),
@@ -33123,7 +33166,7 @@ function AppCoeur() {
   const [lateraleReduite, setLateraleReduite] = React.useState(() => { try { return localStorage.getItem('vrm_laterale_reduite') === '1'; } catch (_) { return false; } });
   const poserLateraleReduite = (v) => { setLateraleReduite(!!v); try { localStorage.setItem('vrm_laterale_reduite', v ? '1' : '0'); } catch (_) {} };
   // Ventes · Terminées garde la liste d'avant (sa fiche s'ouvre ailleurs) : deux volets, pas de détail vide à droite.
-  const troisVolets = !!(ordi && ECRANS_NATIFS.has(tab) && !ECRANS_TABLEAU.has(tab) && !(tab === 'ventes' && ongletColis === 'toutes'));
+  const troisVolets = !!(ordi && ECRANS_NATIFS.has(tab) && !ECRANS_TABLEAU.has(tab) && !(tab === 'ventes' && estListeVentes(ongletColis)));
   // (1er déc., lot debutant-1) À l'ordinateur, la coque ne pose pas de tête native hors ECRANS_NATIFS : un écran dont la coque
   // dessine le grand titre au téléphone (Extension, Mes comptes, Ordinateur serveur, Connexions) écrivait ALORS un écran sans
   // aucun h1. Sa `<Page>` pose son titre elle-même (`titreOrdi`, src/natif/Page.jsx ; banc ordinateur-serveur).
@@ -35639,7 +35682,7 @@ function AppCoeur() {
       </section>);
     const commun={accounts:vintedAccounts,liveStats:liveStatsVus,accountsReady:accountsLoaded,baseKO,onNav:setTab,garageGrid,onLocate:(n)=>{setGarageLocate(String(n));setTab('garage');},onStore:(n)=>{setGaragePlace(String(n));setTab('garage');},onFreeNum:freeGarageNum};
     if(t==='ventes') return (
-      <section className="vrm-colis-section" data-colis-hote="ventes" data-colis-site={site} data-vv-toutes={ongletColis==='toutes' ? '1' : undefined} aria-label={L.aEnvoyer}>
+      <section className="vrm-colis-section" data-colis-hote="ventes" data-colis-site={site} data-vv-toutes={estListeVentes(ongletColis) ? '1' : undefined} aria-label={L.aEnvoyer}>
         <AFaireHote><GardeEcran nom="ventes:colis"><Comptabilite key="colis_ventes" {...commun} only="bordereaux" colisDans="ventes"
           /* (21 nov., ventes-lisibles — capture iPhone de Julien : un groupe « EBAY · Tableau · À traiter · Offres » au milieu de Ventes)
              Ce qu'eBay a EN PLUS est rangé dans le menu « ⋯ » de Ventes (rien n'est perdu, chacune ouvre sa section). */
@@ -35803,20 +35846,20 @@ function AppCoeur() {
         {/* (21 nov., ventes-lisibles) Le groupe « eBay » (tableau, à traiter, offres…) n'est plus sous la liste : il est dans le menu « ⋯ » de Ventes (`sectionsAutres`). */}
         {/* (19 nov., Ventes « comme avant ») La bande du mois est de nouveau à l'écran, en tête de « Toutes » ; sous « À envoyer »
             et « En route » elle reste MONTÉE, cachée (ce qu'elle publie), jamais posée sous les colis. */}
-        {site==='toutes' && t==='ventes' && !baseKO && <CacheSiV2 si={natifV || (designV2App && v2VentesColis && ongletColis !== 'toutes')}><div className="vrm-heros-hote" data-heros-hote="ventes" style={{padding:'12px 16px 0'}}><CarteStatsApp page="ventes-toutes" aide bande className="vrm-fu-ecran" ici="cat_ventes" onNav={setTab} sel={{ site: 'toutes', compte: null, periode: null }}/></div></CacheSiV2>}
+        {site==='toutes' && t==='ventes' && !baseKO && <CacheSiV2 si={natifV || (designV2App && v2VentesColis && !estListeVentes(ongletColis))}><div className="vrm-heros-hote" data-heros-hote="ventes" style={{padding:'12px 16px 0'}}><CarteStatsApp page="ventes-toutes" aide bande className="vrm-fu-ecran" ici="cat_ventes" onNav={setTab} sel={{ site: 'toutes', compte: null, periode: null }}/></div></CacheSiV2>}
         {/* (10 nov., lot BB) L'entrée de « Litiges en cours » : sur Ventes, quel que soit le site. */}
-        {t==='ventes' && !baseKO && !((natifV || lbcNatif) && ongletColis !== 'toutes') && !(designV2App && v2VentesColis && ongletColis !== 'toutes' && ongletColisMontre !== 'envoyes') && <div className="vrm-entree-litiges-hote" style={{padding:'12px 16px 0'}}><EntreeLitiges ligne={aTrancherEtat && Array.isArray(aTrancherEtat.lignes) ? aTrancherEtat.lignes.find((l)=>l.cle==='litiges-en-cours') : null} onOuvrir={()=>setTab('litiges')}/></div>}
-        {site==='toutes' && t==='ventes' && !baseKO && <CacheSiV2 si={natifV || (designV2App && v2VentesColis && ongletColis !== 'toutes')}><div className="vrm-a-venir-hote" style={{padding:'12px 16px 0'}}><ArgentAVenirCarte A={liveStatsVus && liveStatsVus.aVenir} reserve/></div></CacheSiV2>}
+        {t==='ventes' && !baseKO && !((natifV || lbcNatif) && !estListeVentes(ongletColis)) && !(designV2App && v2VentesColis && !estListeVentes(ongletColis) && ongletColisMontre !== 'envoyes') && <div className="vrm-entree-litiges-hote" style={{padding:'12px 16px 0'}}><EntreeLitiges ligne={aTrancherEtat && Array.isArray(aTrancherEtat.lignes) ? aTrancherEtat.lignes.find((l)=>l.cle==='litiges-en-cours') : null} onOuvrir={()=>setTab('litiges')}/></div>}
+        {site==='toutes' && t==='ventes' && !baseKO && <CacheSiV2 si={natifV || (designV2App && v2VentesColis && !estListeVentes(ongletColis))}><div className="vrm-a-venir-hote" style={{padding:'12px 16px 0'}}><ArgentAVenirCarte A={liveStatsVus && liveStatsVus.aVenir} reserve/></div></CacheSiV2>}
         {/* (6 nov., filet 2) La section d'un site tombe seule : le titre et le filtre des sites restent, on change de site. */}
         {/* (17 nov., nouveau design) Ventes : la liste des ventes est la vue « Toutes » du segmenté ; sur « À envoyer » et
             « En route », elle reste MONTÉE mais cachée (ses nombres publiés), jamais posée sous les colis. */}
-        <CacheSiV2 si={(natifV || lbcNatif || (designV2App && t === 'ventes' && v2VentesColis)) && ongletColis !== 'toutes'}>
+        <CacheSiV2 si={(natifV || lbcNatif || (designV2App && t === 'ventes' && v2VentesColis)) && !estListeVentes(ongletColis)}>
         <GardeEcran nom={t+':'+site} resetKey={platSub}>
         {/* (10 nov., lot AB) Messages · Tous : un fil par acheteur et par paire (src/filUnique.js). */}
         {site==='toutes' && t==='messages' ? <>{!baseKO ? <OffresVestiaireMessages/> : null}{rendreVinted('messages', true)}</>
           : site==='toutes'
           ? (baseKO ? <div style={{padding:16}}><LignePanne>Je n'ai pas pu lire tes données — rien n'est perdu, c'est la lecture qui a échoué.</LignePanne></div>
-            : <><VentesToutes sites={sitesPresents} ventesVinted={ventesCoqueEmail} ventesKO={ventesKO} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={lbcVentes} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)}
+            : <><VentesToutes sites={sitesPresents} ventesVinted={ventesCoqueEmail} ventesKO={ventesKO} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={lbcVentes} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} seulesAnnulees={t==='ventes' && ongletColis==='annulees'}
                 onOuvrir={(l)=>{ if(l.site==='ebay'){ DEMANDE_EBAY_CIBLE.compte=l.compteRef||null; DEMANDE_EBAY_CIBLE.id=l.id; DEMANDE_EBAY_CIBLE.at=Date.now(); setTab('ebay_ventes'); return; } setPlatSub(l.site); }}/>
           {/* (9 nov.) Solo : les ventes des comptes d'achat, en aperçu sous la liste (jamais supprimées). */}
           {t==='ventes' && <div style={{padding:'0 16px'}}><VentesHorsPlan ventes={Array.isArray(ventesCoque) ? ventesCoque.filter(o => o && classifyOrderStatus(o.status) !== 'cancelled') : null}
@@ -36582,7 +36625,7 @@ function AppCoeur() {
         <Natif.ContexteCoque.Provider value={contexteCoque}>
         {/* (19 nov.) Ventes (À envoyer, En route) porte SA recherche — N°, titre, acheteur, scanner dans le champ — : une seule à l'écran. */}
         {/* (23 nov.) À l'ordinateur, Aujourd'hui a SON en-tête (titre, date, « Mis à jour », relire, loupe, cloche : src/natif/ecrans/Aujourdhui.jsx) : la coque n'en pose pas un second. */}
-        {(!ordi || ECRANS_NATIFS.has(tab)) && <TeteNative tab={tab} setTab={setTab} ordi={ordi} titre={titreCourant} sansRecherche={(tab === 'ventes' && ongletColis !== 'toutes') || ECRANS_AVEC_RECHERCHE.has(tab) || (tab === 'compta' && platSub === 'factures')} nonLus={nMessagesPastille}
+        {(!ordi || ECRANS_NATIFS.has(tab)) && <TeteNative tab={tab} setTab={setTab} ordi={ordi} titre={titreCourant} sansRecherche={(tab === 'ventes' && !estListeVentes(ongletColis)) || ECRANS_AVEC_RECHERCHE.has(tab) || (tab === 'compta' && platSub === 'factures')} nonLus={nMessagesPastille}
           rechercheOuverte={gsOpen} ouvrirRecherche={ouvrirRecherche}
           // (11 nov., gardé le 19 nov.) L'APPUI LONG sur le champ de recherche ouvre la loupe ET écoute (dictée, sans clé) ;
           // le relâcher ne la referme pas. Mêmes gestes que l'ancienne loupe de l'en-tête, posés sur le champ natif.
@@ -36810,7 +36853,7 @@ function AppCoeur() {
             const EXCLUS = ['harvest_*_txn_*','harvest_*_label_*','email_bord_*','email_html_*','lbc_catalogue','lbc_recon','backup_*','harvest_*_seen_urls','harvest_*_wreq_*','harvest_*_pickup_points','ebay_tokens*','push_subs','vrm_photoroom_cle','photoroom_cle'];
             const [lignes, legeres, comptes] = await Promise.all([
               toutLire(`app_data?select=id,data&and=(${EXCLUS.map(x=>`id.not.like.${x}`).join(',')})&order=id`),
-              toutLire(`app_data?select=id,meta&or=(id.like.harvest_*_txn_*,id.like.harvest_*_label_*,id.like.email_bord_*)&order=id`),
+              toutLire(`app_data?select=id,meta&or=(id.like.harvest_*_txn_*,id.like.harvest_*_label_*,id.like.${prefixeLike('email_bord_')})&order=id`),
               (async()=>{ try{ const r=await fetch(`${SUPABASE_URL}/rest/v1/vinted_accounts?select=vinted_user_id,login,domain`,{headers:sbAuth()}); if(!r.ok) return null; const j=await r.json(); return Array.isArray(j)?j:null; }catch(_){ return null; } })(),
             ]);
             const manques=[]; if(!lignes) manques.push('tes données captées (ventes, achats, messages, annonces, e-mails)'); if(!legeres) manques.push('le résumé des transactions et des bordereaux'); if(!comptes) manques.push('la liste de tes comptes Vinted');
@@ -37133,7 +37176,7 @@ function AppCoeur() {
   );
 }
 // ⟦démarrage léger⟧ emprunts des écrans à la demande
-export { cleMarqueVendeur, poserPrixMiniLigne, creerArticleEnAttente, modifierArticleEnAttente, reprendreAnnoncesEnAttente, ACHATS_MASQUES, ACTIONS_REPUB, ARegler, AUTH, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTINGS_ETAT, AchatsTableau, AideEcran, ApercuAvantImpression, Avancement, BENEF_CHAMPS, BarreHautSlot, BlocARetirerAilleurs, BlocBarrerVc, BlocCodesHorsLigne, BlocComptesMuets, BlocInventaireHorsLigne, Bouton, BoutonBordereau, BoutonImprimerVc, BoutonToutGenerer, BulleConv, C, CARRIERS, CARTOUCHES, CLES_PREPAREES, CLE_ACCT_OUBLIS, CLE_A_ECRIRE, CLE_INDEX_ARRIVEE, CLOISONNE, COLIS_DEJA_BOUGE, CYCLE_DECISIONS, CacheSiV2, CarteColisVc, CarteNumerosAEcrire, CarteStatsApp, CompteVente, CoutAchatVente, DEFAULT_QUICK_REPLIES, DEMANDE_ACTION_ANNONCES, DEMANDE_DECLARATION, DEMANDE_EBAY_CIBLE, DEMANDE_EBAY_MSG, DEMANDE_EBAY_PAIRE, DEMANDE_LBC_FICHE, DEMANDE_PERIODE_VENTES, DEMANDE_REPUB_MAIN, DEMANDE_SAISIE_PRIX, DEMANDE_SEMAINE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, DEMANDE_VC_PAIRE, DEMANDE_VUE, DEPS_FACTURE, ENLIGNE_FRAIS_MS, ENTREPRISE_VIDE, EQUIPE_NON_INSTALLE_AIDE, EQUIPE_NON_INSTALLE_GESTE_AIDE, ETAPES_REPUB, EXT_ATTENDUE, EXT_CAPACITES, EbayAchats, EbayActionCompte, EbayMessages, FURN_TYPES, FermeAuRetour, FeuilleCreerVinted, FeuilleFusionLazy, FeuilleRecuAchat, FicheConvVolet, FilsTous, FraicheurAnnonces, GESTES_RAPPEL, GardeEcranAllume, GuideDemarrageApp, INV_STATUS, Icon, InfosPaireFeuilleP, JOURNAL_REPUB, JourneePersoSetting, LBC_ORANGE, LBC_VC_COLIS_FAIT_RETIRE, LigneConv, LignePanne, LigneRelais, LigneSansDate, LigneVenteCompacte, LiveStatsCarte, MAG_FUSIONS, MAIL_QUOTA, MP_PLACES, MULTI_USER, MicDictee, Montant, NAV, NOM_RECU_ACHAT, NUMEROS_PERIMES_IMPRESSION, NUM_A_VERIFIER_ANNULE, NUM_OK, NotePaireCoque, ONGLETS_COLIS_HL, ONGLETS_DEPLACES, OUTILS_AUJOURDHUI, OngletManque, Operations, PARRAIN_DU_LIEN, PARTENAIRE_DU_LIEN, PROFIL_VENDEUR, PeriodePicker, PhotoArticleAgrandissable, PhotoVente, PhotoVinted, PhraseEcran, Pourquoi, PuceProposition, QrColis, RA, RECOVERY_PENDING, REGLES_CARTE, REGLES_JOURNAL, RELIER_VENTES, REPERE_MIN, RETOURS_ACHAT_CACHE, RepartitionsVentes, RetoursVentes, RetraitsPoints, RienARetirer, SB_CONFLICT, SCHEMA_MESURE, SEL_EBAY_COMMANDES, SERIE_DECLARATION, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, SheetShellSurFiche, Skeleton, StatBox, StudioPhoto, THEMES, TXN_ETATS, TXN_ETATS_LU, TamponPose, TeteEquipe, TeteFil, VENTES_MASQUEES_AUCUNE, VENTES_NATIF, VUS_EN_LIGNE, VentesNatif, VrmLogo, VuesVentes, Z_CONFIRMATION, _CACHE_TTL, __lier, __lierConnexion, __lierRetourPerime, __prixSuivis, __relais, __repubVivant, __vmrEtat, __vmrJobs, __vmrPlusieurs, _acctCache, _apercuEcrit, _ecoutesApercuEcrit, _ecrivainVrm, _genLectures, _gestes, _gestesHL, _harvestSeen, _lecturesEcrit, _nnListener, _pdfEtiquettes, _pdfVus, _pendingBordPrint, _persistAcctCache, _persistAcctCacheBientot, _poserVisionneuse, _rowCache, _rtListener, _verNum, _visionneuse, aExpedier, aLaDemande, aLaDemandeDiscret, aLaDemandeFeuille, aPayerUrssaf, achatDuNumeroLu, achatsMasques, ajouterNumerosHorsEcran, alerteLocale, annonceDeclareePartie, annonceLbcEnVente, annoncesLbcVendues, annotateAndDownloadBordereau, appelEbay, archiveNumeros, articlesTeteRA, askChoix, askConfirm, askText, assurerVersionNumerotation, authCall, authRefresh, authValid, autresPresents, avecDatesLbc, avecNumerosVc, b64ToBytes, beneficeVide, bilanLignes, bilanThermique, boiteEquipe, bordereauFormatKey, boutonLierExt, buildFacturXBytes, caDeclarableParMois, cachedRow, cadreEquipe, cadrePhoto, carrierKey, carrierName, cartoucheLibre, chargerPhotoBoite, chargerPublie, chercherPlaceTampon, choisirTampon, choixTamponValide, classifyOrderStatus, clavierNum, cleComptesVinted, cleDeclarationPartie, cleJourLocal, cleNum, cleanLieu, cmpVersion, codePerime, codeRetrait, colisKey, commandeEbayEngagee, composerBordereaux, compressImage, comptaChargesAnnee, compteCarte, compteEcarteChoix, compteEffectif, compteVenteLbc, comptesLbcProuves, comptesLbcSession, confirmerNumerosAVerifier, conflitsDeNumeros, connexionExtensionVrm, corpsCompteEbay, coupureNumerotation, couvertureBenefice, dateCourteFr, dateFr, dateJourFr, dateLocaleISO, dateMiseEnLigneMs, deconnecterExtensionAncienne, defaireVc, deleteVintedAccount, demanderDeclaration, demanderVue, depPrixAttente, depuisFr, dessinerPdf, detailsAchatScan, doublesVenteLbc, doublonsAReattribuer, echelleMiniTampon, ecrireCartouche, ecrireInfosPaire, ecrireJournalRepub, ecrireLocalJson, ecrireReglageTampons, emettreClesRelues, enFile, enTeteSession, entForInvoice, entreePool, estIOS, estOctetsPdf, estTamponAnnule, etapeAchat, etapeVente, etatCibleRappel, etatColisEmail, etatMfa, etatRegleOffre, etatRelais, etatTxn, exemplesActuels, extEstEnRetard, extSait, extSaitLireCodes, extractBrand, extractColors, extractModel, extractSize, extrasImpression, familleArticle, fenetreAncienne, fetchBillingRows, fetchEmailAchats, fetchEmailBordereaux, fetchEmailTracking, fetchHarvest, fetchMemo, fetchRetoursAchat, fetchTranspLignes, fetchTxnItemIds, fetchVersementsVinted, fetchVintedConversations, fetchVintedListings, fetchVintedOrders, fetchWalletEscrow, ficheAVerifier, ficheUniqueDuNumero, filtreInventaire, finsColis, fmt, generateAchatJustificatif, gesteMorceaux, gesteRA, gesteVrm, groupesGestesHL, harvestTs, horsLigneMaintenant, iconeApp, idCompteLbcApp, imprMode, isAtRelayStatus, isCloudReady, isColisActive, isColisEnAttente, isColisRetirable, jourClef, joursAvant, joursAvantVc, lbcAnnoncesSession, lbcAnnulee, lbcExpediee, lbcFinalisee, lbcListingsSession, lbcPostesEncoreEnVente, lecturePrixPro, lecturesVentesVinted, libelleRegime, libelleRelais, libelleSourceAchat, libererNumeroDuPlan, libererOngletPdf, lienItemEbay, ligneDeSaSession, limiteVcTexte, lireArriveesANumeroter, lireBaseRelue, lireBeneficeJours, lireDatesLbc, lireDeclarations, lireEbayEnLigne, lireEbayParCompte, lireEbayTous, lireEmpreintesPhotos, lireExtrasRepartition, lireFichesPage, lireFreinsVus, lireLbcDone, lireLbcEnVente, lireLocalJson, lireMisDeCote, lireMontantSaisi, lireNumeroEcrit, lireObjet, lirePairesDorment, lirePdfLigne, lireReglageCarte, lireReglesEbay, lireRelais, lireReleveVentes, lireShipDone, lireSupprimeesTous, lireTout, lireVcDone, lireVentesEmail, load, loadAuthSettings, loadCollected, loadRoomPlan, majRA, marcheEbayDeRef, marquerVc, marqueurNumerotation, masqueesPresentes, messagePdfManquant, messagesRetires, minutesAvantReessai, modifierCle, moisDeclare, montantCommande, montantCommandeLu, montantRecuEbay, moyennesParModele, mpChoisi, needsBordereau, nomCompteEbay, nonCompteesDe, nonLusVestiaire, normTitle, normalizePlan, noterArrivees, numDeSkuEbay, numEbayLu, numLigneEbay, numeroEcritActif, numeroExterne, numeroLbcIdentite, numeroReprenable, numeroVcIdentite, numerosLbcSortis, numerosReserves, numerosServisLus, numerosVcEffectifs, numerotationPermise, numsCase, onCleRelue, onCloudReady, onVersionNumerotation, onVmrExt, optsNumeroVerif, orderPhoto, ouDansMeubles, ouEstNumero, ouNumeroEcrit, ouStockNumero, oublierCommandesCompte, oublierDressing, oublierLbcSession, oublierLierConnexion, ouvrirAtelier, ouvrirAtelierArrivee, ouvrirEmailsRelier, ouvrirPdfOnglet, ouvrirPorteDressings, paireIdentifiable, pairesAFinirIci, payeDe, pctFr, phaseAchat, photoKey, phraseNonComptees, phrasePersonne, placeLibreTampon, placesAnnonces, posePrefsImpression, poserAchatsMasques, poserBordereau, poserCible, poserDureeProchainGeste, poserGroupesDeuxFois, poserLocalHL, poserPendingBordPrint, poserToastNumeros, prefixeNumeros, prixAchatDe, prixAchatHorsNombre, prixCompatibleRegle, prixCourt, prixLigneExt, prochainLibre, profilFiscalLu, proposerFusion, publierATrancher, qrImage, rafraichirGestesHL, raisonExtGlobale, rangementDuNum, readPdfFirstPageSize, reattribueAEcrire, reclassifyTrack, recusAchatDe, refusHorsLigne, regimeFiscal, reglageImpressionChoisi, reglageTamponsChoisi, regrouperSignaux, rejouerGestesBientot, relaisVivant, relierBoiteDe, rendrePremierePage, reserverOngletPdf, resultatReviseEbay, resumeBenefice, sansFonctions, save, saveRoomPlan, saveTout, sbAuth, sensColis, sessionFrom, signalerBordereauImprime, sitesPrixDe, sitesRA, sonderPonts, stockGestes, tailleAffichee, tailleEnFin, taillePicto, tamponPourPage, tamponnerBordereau, tauxUrssaf, telechargerFichier, texteDelaiEmail, texteSansBalises, toast, totpNoms, triNum, triPool, tsCommande, txRecuAchat, txnAnnuleeAvantEnvoi, urlPhotoVc, urssafConcerne, useAnnuaireLbc, useBeneficeJournee, useComptesARelier, useEstProprietaire, useEtapePont, useEtatEmailsComptes, useExcluAutre, useExtVivante, useHorsLigne, useInfosPaire, useJourneePerso, useLigneSynchro, useLigneUrssaf, useMailsVente, useMisDeCote, useNumerotationVestiaire, useObjectifMois, useOrdinateur, useParcoursArrivee, useProfilFiscal, useProfilVendeur, useRA, useSansSouris, useSourcesCarte, useStateCle, useVcLocal, useVentesEmailFraiches, useVentesVestiaireBrut, useVoixExt, useVueSession, vcCarte, vcPoser, vendActuel, venduEtat, venteFinalisee, ventesAilleursDe, useTxnItemVer, ventesDeclarables, ventesFaites, ventesVcDeMemo, ventilationRecuAchat, verifierVersionNumerotation, versExtension, viaOrdinateur, viderCacheLignes, viderLecturesMemo, viderMemoLignes, vintedAgissant, vintedApiCall, vintedDeChrome, vmrCmd, vmrExec, vmrExtPresent, vmrExtVersion, vmrPdfLbc, voieConnexionExt, voirAbonnement, withOwner, ymDeTs, zonesCodesTampon, CLES_ECRITURE_NUMEROS, _pointsAbonnes, casesDe, comptesRecherche, dimsMeuble, ecrireCleCorbeille, ecrirePointServeur, emettrePoints, filtreProprio, graviteCases, lienInstallerIci, lireCleRestauration, lireListeCle, listerPointsServeur, meubleACases, nomCase, noterJournalNumeros, poserPoint, purgerCorbeille, versionNumerotation };
+export { cleMarqueVendeur, poserPrixMiniLigne, creerArticleEnAttente, modifierArticleEnAttente, reprendreAnnoncesEnAttente, ACHATS_MASQUES, ACTIONS_REPUB, ARegler, AUTH, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTINGS_ETAT, AchatsTableau, AideEcran, ApercuAvantImpression, Avancement, BENEF_CHAMPS, BarreHautSlot, BlocARetirerAilleurs, BlocBarrerVc, BlocCodesHorsLigne, BlocComptesMuets, BlocInventaireHorsLigne, Bouton, BoutonBordereau, BoutonImprimerVc, BoutonToutGenerer, BulleConv, C, CARRIERS, CARTOUCHES, CLES_PREPAREES, CLE_ACCT_OUBLIS, CLE_A_ECRIRE, CLE_INDEX_ARRIVEE, CLOISONNE, COLIS_DEJA_BOUGE, CYCLE_DECISIONS, CacheSiV2, CarteColisVc, CarteNumerosAEcrire, CarteStatsApp, CompteVente, CoutAchatVente, DEFAULT_QUICK_REPLIES, DEMANDE_ACTION_ANNONCES, DEMANDE_DECLARATION, DEMANDE_EBAY_CIBLE, DEMANDE_EBAY_MSG, DEMANDE_EBAY_PAIRE, DEMANDE_LBC_FICHE, DEMANDE_PERIODE_VENTES, DEMANDE_REPUB_MAIN, DEMANDE_SAISIE_PRIX, DEMANDE_SEMAINE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, DEMANDE_VC_PAIRE, DEMANDE_VUE, DEPS_FACTURE, ENLIGNE_FRAIS_MS, ENTREPRISE_VIDE, EQUIPE_NON_INSTALLE_AIDE, EQUIPE_NON_INSTALLE_GESTE_AIDE, ETAPES_REPUB, EXT_ATTENDUE, EXT_CAPACITES, EbayAchats, EbayActionCompte, EbayMessages, FURN_TYPES, FermeAuRetour, FeuilleCreerVinted, FeuilleFusionLazy, FeuilleRecuAchat, FicheConvVolet, FilsTous, FraicheurAnnonces, GESTES_RAPPEL, GardeEcranAllume, GuideDemarrageApp, INV_STATUS, Icon, InfosPaireFeuilleP, JOURNAL_REPUB, JourneePersoSetting, LBC_ORANGE, LBC_VC_COLIS_FAIT_RETIRE, LigneConv, LignePanne, LigneRelais, LigneSansDate, LigneVenteCompacte, LiveStatsCarte, MAG_FUSIONS, MAIL_QUOTA, MP_PLACES, MULTI_USER, MicDictee, Montant, NAV, NOM_RECU_ACHAT, NUMEROS_PERIMES_IMPRESSION, NUM_A_VERIFIER_ANNULE, NUM_OK, NotePaireCoque, ONGLETS_COLIS_HL, ONGLETS_DEPLACES, OUTILS_AUJOURDHUI, OngletManque, Operations, PARRAIN_DU_LIEN, PARTENAIRE_DU_LIEN, PROFIL_VENDEUR, PeriodePicker, PhotoArticleAgrandissable, PhotoVente, PhotoVinted, PhraseEcran, Pourquoi, PuceProposition, QrColis, RA, RECOVERY_PENDING, REGLES_CARTE, REGLES_JOURNAL, RELIER_VENTES, REPERE_MIN, RETOURS_ACHAT_CACHE, RepartitionsVentes, RetoursVentes, RetraitsPoints, RienARetirer, SB_CONFLICT, SCHEMA_MESURE, SEL_EBAY_COMMANDES, SERIE_DECLARATION, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, SheetShellSurFiche, Skeleton, StatBox, StudioPhoto, THEMES, TXN_ETATS, TXN_ETATS_LU, TamponPose, TeteEquipe, TeteFil, VENTES_MASQUEES_AUCUNE, VENTES_NATIF, VUS_EN_LIGNE, VentesNatif, VrmLogo, VuesVentes, Z_CONFIRMATION, _CACHE_TTL, __lier, __lierConnexion, __lierRetourPerime, __prixSuivis, __relais, __repubVivant, __vmrEtat, __vmrJobs, __vmrPlusieurs, _acctCache, _apercuEcrit, _ecoutesApercuEcrit, _ecrivainVrm, _genLectures, _gestes, _gestesHL, _harvestSeen, _lecturesEcrit, _nnListener, _pdfEtiquettes, _pdfVus, _pendingBordPrint, _persistAcctCache, _persistAcctCacheBientot, _poserVisionneuse, _rowCache, _rtListener, _verNum, _visionneuse, aExpedier, aLaDemande, aLaDemandeDiscret, aLaDemandeFeuille, aPayerUrssaf, achatDuNumeroLu, achatsMasques, ajouterNumerosHorsEcran, alerteLocale, annonceDeclareePartie, annonceLbcEnVente, annoncesLbcVendues, annotateAndDownloadBordereau, appelEbay, archiveNumeros, articlesTeteRA, askChoix, askConfirm, askText, assurerVersionNumerotation, authCall, authRefresh, authValid, autresPresents, avecDatesLbc, avecNumerosVc, b64ToBytes, beneficeVide, bilanLignes, bilanThermique, boiteEquipe, bordereauFormatKey, boutonLierExt, buildFacturXBytes, caDeclarableParMois, cachedRow, cadreEquipe, cadrePhoto, carrierKey, carrierName, cartoucheLibre, chargerPhotoBoite, chargerPublie, chercherPlaceTampon, choisirTampon, choixTamponValide, classifyOrderStatus, clavierNum, cleComptesVinted, cleDeclarationPartie, cleJourLocal, cleNum, cleanLieu, cmpVersion, codePerime, codeRetrait, colisKey, commandeEbayEngagee, composerBordereaux, compressImage, comptaChargesAnnee, compteCarte, compteEcarteChoix, compteEffectif, compteVenteLbc, comptesLbcProuves, comptesLbcSession, confirmerNumerosAVerifier, conflitsDeNumeros, connexionExtensionVrm, corpsCompteEbay, coupureNumerotation, couvertureBenefice, dateCourteFr, dateFr, dateJourFr, dateLocaleISO, dateMiseEnLigneMs, deconnecterExtensionAncienne, defaireVc, deleteVintedAccount, demanderDeclaration, demanderVue, depPrixAttente, depuisFr, dessinerPdf, detailsAchatScan, doublesVenteLbc, doublonsAReattribuer, echelleMiniTampon, ecrireCartouche, ecrireInfosPaire, ecrireJournalRepub, ecrireLocalJson, ecrireReglageTampons, emettreClesRelues, enFile, enTeteSession, entForInvoice, entreePool, estIOS, estOctetsPdf, estTamponAnnule, etapeAchat, etapeVente, etatCibleRappel, etatColisEmail, etatMfa, etatRegleOffre, etatRelais, etatTxn, exemplesActuels, extEstEnRetard, extSait, extSaitLireCodes, extractBrand, extractColors, extractModel, extractSize, extrasImpression, familleArticle, fenetreAncienne, fetchBillingRows, fetchEmailAchats, fetchEmailBordereaux, fetchEmailTracking, fetchHarvest, fetchMemo, fetchRetoursAchat, fetchTranspLignes, fetchTxnItemIds, fetchVersementsVinted, fetchVintedConversations, fetchVintedListings, fetchVintedOrders, fetchWalletEscrow, ficheAVerifier, ficheUniqueDuNumero, filtreInventaire, finsColis, fmt, generateAchatJustificatif, gesteMorceaux, gesteRA, gesteVrm, groupesGestesHL, harvestTs, horsLigneMaintenant, iconeApp, idCompteLbcApp, imprMode, isAtRelayStatus, isCloudReady, isColisActive, isColisEnAttente, isColisRetirable, jourClef, joursAvant, joursAvantVc, lbcAnnoncesSession, lbcAnnulee, lbcExpediee, lbcFinalisee, lbcListingsSession, lbcPostesEncoreEnVente, lecturePrixPro, lecturesVentesVinted, libelleRegime, libelleRelais, libelleSourceAchat, libererNumeroDuPlan, libererOngletPdf, lienItemEbay, ligneDeSaSession, limiteVcTexte, lireArriveesANumeroter, lireBaseRelue, lireBeneficeJours, lireDatesLbc, lireDeclarations, lireEbayEnLigne, lireEbayParCompte, lireEbayTous, lireEmpreintesPhotos, lireExtrasRepartition, lireFichesPage, lireFreinsVus, lireLbcDone, lireLbcEnVente, lireLocalJson, lireMisDeCote, lireMontantSaisi, lireNumeroEcrit, lireObjet, lirePairesDorment, lirePdfLigne, lireReglageCarte, lireReglesEbay, lireRelais, lireReleveVentes, lireShipDone, lireSupprimeesTous, lireTout, lireVcDone, lireVentesEmail, load, loadAuthSettings, loadCollected, loadRoomPlan, majRA, marcheEbayDeRef, marquerVc, marqueurNumerotation, masqueesPresentes, messagePdfManquant, messagesRetires, minutesAvantReessai, modifierCle, moisDeclare, montantCommande, montantCommandeLu, montantRecuEbay, moyennesParModele, mpChoisi, needsBordereau, nomCompteEbay, nonCompteesDe, nonLusVestiaire, normTitle, normalizePlan, noterArrivees, numDeSkuEbay, numEbayLu, numLigneEbay, numeroEcritActif, numeroExterne, numeroLbcIdentite, numeroReprenable, numeroVcIdentite, numerosLbcSortis, numerosReserves, numerosServisLus, numerosVcEffectifs, numerotationPermise, numsCase, onCleRelue, onCloudReady, onVersionNumerotation, onVmrExt, optsNumeroVerif, orderPhoto, ouDansMeubles, ouEstNumero, ouNumeroEcrit, ouStockNumero, oublierCommandesCompte, oublierDressing, oublierLbcSession, oublierLierConnexion, ouvrirAtelier, ouvrirAtelierArrivee, ouvrirEmailsRelier, ouvrirPdfOnglet, ouvrirPorteDressings, paireIdentifiable, pairesAFinirIci, payeDe, pctFr, phaseAchat, photoKey, phraseNonComptees, phrasePersonne, placeLibreTampon, placesAnnonces, posePrefsImpression, poserAchatsMasques, poserBordereau, poserCible, poserDureeProchainGeste, poserGroupesDeuxFois, poserLocalHL, poserPendingBordPrint, poserToastNumeros, prefixeNumeros, prixAchatDe, prixAchatHorsNombre, prixCompatibleRegle, prixCourt, prixLigneExt, prochainLibre, profilFiscalLu, proposerFusion, publierATrancher, qrImage, rafraichirGestesHL, raisonExtGlobale, rangementDuNum, readPdfFirstPageSize, reattribueAEcrire, reclassifyTrack, recusAchatDe, refusHorsLigne, regimeFiscal, reglageImpressionChoisi, reglageTamponsChoisi, regrouperSignaux, rejouerGestesBientot, relaisVivant, relierBoiteDe, rendrePremierePage, reserverOngletPdf, resultatReviseEbay, resumeBenefice, sansFonctions, save, saveRoomPlan, saveTout, sbAuth, sensColis, sessionFrom, signalerBordereauImprime, sitesPrixDe, sitesRA, sonderPonts, stockGestes, tailleAffichee, tailleEnFin, taillePicto, tamponPourPage, tamponnerBordereau, tauxUrssaf, telechargerFichier, texteDelaiEmail, texteSansBalises, toast, totpNoms, triNum, triPool, tsCommande, txRecuAchat, txnAnnuleeAvantEnvoi, urlPhotoVc, urssafConcerne, useAnnuaireLbc, useBeneficeJournee, useComptesARelier, useEstProprietaire, useEtapePont, useEtatEmailsComptes, useExcluAutre, useExtVivante, useHorsLigne, useInfosPaire, useJourneePerso, useLigneSynchro, useLigneUrssaf, useMailsVente, useMisDeCote, useNumerotationVestiaire, useObjectifMois, useOrdinateur, useParcoursArrivee, useProfilFiscal, useProfilVendeur, useRA, useSansSouris, useSourcesCarte, useStateCle, useVcLocal, useVentesEmailFraiches, useVentesVestiaireBrut, useVoixExt, useVueSession, vcCarte, vcPoser, vendActuel, venduEtat, venteFinalisee, ventesAilleursDe, useTxnItemVer, ventesDeclarables, ventesFaites, ventesVcDeMemo, ventilationRecuAchat, verifierVersionNumerotation, versExtension, viaOrdinateur, viderCacheLignes, viderLecturesMemo, viderMemoLignes, vintedAgissant, vintedApiCall, vintedDeChrome, vmrCmd, vmrExec, vmrExtPresent, vmrExtVersion, vmrPdfLbc, voieConnexionExt, voirAbonnement, withOwner, ymDeTs, zonesCodesTampon, CLES_ECRITURE_NUMEROS, _pointsAbonnes, casesDe, comptesRecherche, dimsMeuble, ecrireCleCorbeille, ecrirePointServeur, emettrePoints, filtreProprio, graviteCases, lienInstallerIci, lireCleRestauration, lireListeCle, listerPointsServeur, meubleACases, nomCase, noterJournalNumeros, poserPoint, purgerCorbeille, versionNumerotation, lireBordereauxCaptes };
 // (21 nov., ext. 5.428 `endirect`) « En direct » : relire l'état de l'extension TOUT DE SUITE quand elle dit que son action a bougé
 // (au plus une fois par 1,5 s ; le battement de 20 s reste le filet).
 let __relireDirectAt = 0, __relireDirectMin = null;

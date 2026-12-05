@@ -60,7 +60,7 @@ function baseRangee() {
   }
   // Plusieurs transporteurs, LUS sur l'étiquette (`transporteurPdf`, comme la passe des PDF) : Mondial Relay, Relais Colis, Colissimo, Chronopost.
   const TR = ['Mondial Relay', 'Relais Colis', 'Colissimo', 'Chronopost'];
-  let k = 0; for (const r of b.rows) if (/^email_bord_/.test(r.id) && r.data) r.data.transporteurPdf = TR[k++ % TR.length];
+  let k = 0; for (const r of b.rows) if (/^email\\?_bord\\?_/.test(r.id) && r.data) r.data.transporteurPdf = TR[k++ % TR.length];
   return b;
 }
 

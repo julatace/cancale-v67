@@ -91,6 +91,7 @@ export function rangeeEnvoyer(f = {}) {
     //    `limiteDepasseeSc`, la règle du panneau) ; jamais déduit ici.
     aVerifier: f.aVerifier === true,
     cle: str(f.cle), site: str(f.site) || 'vinted', tx: str(f.tx), compte: str(f.compte), acheteur: str(f.acheteur),
+    compteCle: str(f.compteCle),   // (5 déc.) l'IDENTITÉ du compte (« vinted:{uid} »…, src/filtrePlateforme.js `cleCompteLigne`) : le filtre Comptes
     // (1er déc., fiabilité — « des paires vendues n'ont pas de numéro ») « N° en attente » sur TOUS les sites : une vente
     // Leboncoin, Vestiaire ou eBay sans N° le dit aussi (avant, elle se taisait). Jamais un N° deviné.
     num: str(f.num), numDouble: !!f.numDouble, numAttendu: !str(f.num),
@@ -117,7 +118,7 @@ export function rangeeEnvoyer(f = {}) {
 // UNE RANGÉE « EN ROUTE » : le colis parti et ses QUATRE étapes, cochées sur preuve (`lues`, src/ventesVerre.js).
 export function rangeeRoute(f = {}) {
   return {
-    cle: str(f.cle), site: str(f.site) || 'vinted', tx: str(f.tx), compte: str(f.compte), acheteur: str(f.acheteur),
+    cle: str(f.cle), site: str(f.site) || 'vinted', tx: str(f.tx), compte: str(f.compte), acheteur: str(f.acheteur), compteCle: str(f.compteCle),   // (5 déc.)
     num: str(f.num), titre: str(f.titre), taille: str(f.taille), marque: str(f.marque), photo: typeof f.photo === 'string' && f.photo ? f.photo : null,
     prix: str(f.prix), pourToi: !!f.pourToi && !!str(f.prix),
     etapes: etapesRoute(f.lues || {}),

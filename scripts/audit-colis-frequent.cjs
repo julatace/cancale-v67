@@ -80,7 +80,7 @@ const teste = (x, op) => {
   if (o === 'lte') return x != null && x <= v;
   if (o === 'gt') return x != null && x > v;
   if (o === 'gte') return x != null && x >= v;
-  if (o === 'like' || o === 'ilike') { const re = new RegExp('^' + v.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*') + '$', o === 'ilike' ? 'i' : ''); return x != null && re.test(x); }
+  if (o === 'like' || o === 'ilike') { const re = require('./_like.cjs').likeRegex(v, o === 'ilike' ? 'i' : ''); return x != null && re.test(x); }
   if (o === 'in') return v.replace(/^\(|\)$/g, '').split(',').map((y) => y.replace(/^"|"$/g, '')).includes(x);
   if (o === 'is') return v === 'null' ? x == null : true;
   if (o === 'not') return !teste(x, v);

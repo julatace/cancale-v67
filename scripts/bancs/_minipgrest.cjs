@@ -13,7 +13,7 @@ function getPath(row, path){
   if(txt && v!=null) return String(v);
   return v===undefined?null:v;
 }
-function likeRe(p,ci){ return new RegExp('^'+p.replace(/[.+?^${}()|[\]\\]/g,'\\$&').replace(/[*%]/g,'.*')+'$', ci?'i':''); }
+function likeRe(p,ci){ return require(require('path').join(__dirname, '..', '_like.cjs')).likeRegex(p, ci?'i':''); }   // (4 déc., R9) vraie règle de LIKE, `\_` compris
 function contient(a,b){ if(b===null||typeof b!=='object') return a===b || (a!=null && typeof b!=='object' && String(a)===String(b));
   if(Array.isArray(b)){ if(!Array.isArray(a)) return false; return b.every(x=>a.some(y=>contient(y,x))); }
   if(a==null||typeof a!=='object') return false; return Object.keys(b).every(k=>contient(a[k],b[k])); }

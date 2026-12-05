@@ -100,12 +100,16 @@
 
   /* ── Messages (« les cases sont mal séparées et fondues avec le fond ») : liste et conversation = deux cartes nettes ;
      chaque conversation sa carte (un cran plus claire, filet, 6 px) ; l'ouverte cerclée ── */
+  /* (5 déc., Julien : « mal agencé […] vraiment pas ouf ») Au TÉLÉPHONE seulement : à l'ordinateur, Messages est une
+     messagerie (liste pleine hauteur sans carte, rangées à filets — src/natif/ecrans/messages-visuel.css, même couche). */
+  @media (max-width: 999px) {
   .vrm-message-workspace :is(.vrm-inbox-column, .vrm-chat-column) { background: var(--n-carte) !important; box-shadow: inset 0 0 0 1px var(--n-bord) !important; border-radius: 16px !important; }
-  .vrm-message-workspace .vrm-chat-column :is(.vrm-chat-overlay.vrm-chat-inline, .vrm-chat-panel) { background: transparent !important; box-shadow: none !important; }
-  .vrm-message-workspace .vrm-chat-column :is(.vrm-chat-paire, .vrm-mp-autre-prix) { background: var(--n-carte-2) !important; box-shadow: inset 0 0 0 1px var(--n-bord) !important; }
   .vrm-message-workspace .vg-ms-liste { display: flex !important; flex-direction: column; gap: 6px !important; }
   .vrm-message-workspace .vg-fil { background: var(--n-carte-2) !important; box-shadow: none !important; border: 1px solid var(--n-bord) !important; border-radius: 12px !important; }
   .vrm-message-workspace .vg-fil.is-current { border: 1.5px solid var(--n-encre) !important; }
+  }
+  .vrm-message-workspace .vrm-chat-column :is(.vrm-chat-overlay.vrm-chat-inline, .vrm-chat-panel) { background: transparent !important; box-shadow: none !important; }
+  .vrm-message-workspace .vrm-chat-column :is(.vrm-chat-paire, .vrm-mp-autre-prix) { background: var(--n-carte-2) !important; box-shadow: inset 0 0 0 1px var(--n-bord) !important; }
 
   /* ── « NET ET PLAT » : coins 8, aucune ombre, aucun dégradé, 44 px (36 dans une rangée), graisse 600 ; principal clair (jamais
      vert), secondaire d'un cran, discret = le texte, icône carrée, supprimer NEUTRE ; segmentés, plaque N° ── */

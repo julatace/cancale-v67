@@ -33,6 +33,12 @@ export const NOUVEAUTES = Object.freeze([
   // (5 déc., lot statut-commandes, ext. 5.547) docs/passation/2026-12-04-statut-commandes.md : Vestiaire / Leboncoin — la preuve
   // du transporteur (son n° exact) passe avant « à expédier » ; « Livrée », « À vérifier · date limite passée » ; prix et photo.
   { id: 'statut-commandes-vc', date: '2026-12-05', titre: 'Commandes Vestiaire : livrée, plus « à expédier »', phrase: 'Le suivi du transporteur fait foi ; prix et photo affichés.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (5 déc., Julien : « Messages […] mal agencé […] vraiment pas ouf ») À l'ordinateur, Messages devient une messagerie : la
+  // liste pleine hauteur à gauche sans carte autour, rangées à filets, la conversation à droite. Banc messages-messagerie.
+  { id: 'messages-messagerie', date: '2026-12-05', titre: 'Messages, rangés comme une messagerie', phrase: 'Répondre et faire une offre en bas, comme une messagerie.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (5 déc., lot films-exemple) Les vidéos du « ? » retournées dans l'app d'aujourd'hui, en sombre, avec les seules photos libres
+  // de public/exemple et des pseudos inventés (registre et audit : scripts/audit-aide-videos.cjs, audit-accueil-images I6).
+  { id: 'videos-aide-actuelles', date: '2026-12-05', titre: 'Les vidéos d’aide montrent l’app actuelle', phrase: 'Touche « ? » puis « Regarder » sur chaque écran.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (5 déc., graphiques) Statistiques · Aperçu : CA et bénéfice mois par mois en colonnes, rythme du mois, part de chaque compte.
   { id: 'stats-graphiques', date: '2026-12-05', titre: 'Statistiques : CA et bénéfice en graphiques', phrase: 'Le rythme du mois et la part de chaque compte.', tab: 'stats', pour: 'tous', mode: 'tous' },
   // (5 déc., Argent lisible, 3e passe) Statistiques sans « Mois ▾ » : ventes, panier, marge sur la période choisie ; l'objectif dans Mois.
@@ -44,6 +50,14 @@ export const NOUVEAUTES = Object.freeze([
   // (5 déc., chantier accueil-gris) La page d'accueil publique : la refonte du 1er déc. (#1593) au gris de Ma journée, questions
   // repliées, images refaites depuis l'app actuelle en mode exemple (audit-accueil-images, banc accueil-actuel).
   { id: 'accueil-gris', date: '2026-12-05', titre: 'La page d’accueil montre le VRM actuel', phrase: 'Gris foncé, questions repliées, images de l’app d’aujourd’hui.', tab: 'journee', pour: 'proprietaire', mode: 'tous' },
+  // (5 déc.) Le tampon d'un bordereau sans N° dit l'état (« Attente Vinted », « Sans N° »), jamais le titre seul.
+  { id: 'tampon-sans-num', date: '2026-12-05', titre: 'Bordereau sans N° : jamais le titre seul', phrase: 'Le tampon dit « Attente Vinted » ou « Sans N° ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (5 déc., D1) Une vente Leboncoin, Vestiaire ou eBay sans N° ne dit plus « Attente Vinted ».
+  { id: 'ventes-sans-num-autres-sites', date: '2026-12-05', titre: 'Ventes : « Sans N° » sur les autres sites', phrase: 'Plus de « Attente Vinted » sur une vente Leboncoin ou eBay.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (5 déc., Annonces) La même rangée Plateformes · Comptes, tout en haut d'Annonces.
+  { id: 'annonces-rangee-plateformes', date: '2026-12-05', titre: 'Annonces : plateformes et comptes en haut', phrase: 'Touche les logos pour choisir un ou plusieurs sites.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (5 déc., Ventes) Le segment « Annulées » et la barre Plateformes · Comptes (choix multiples) sur chaque onglet de Ventes.
+  { id: 'ventes-annulees-filtres', date: '2026-12-05', titre: 'Ventes : Annulées, plateformes et comptes', phrase: 'Coche plusieurs plateformes ou comptes ; les commandes annulées ont leur onglet.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (5 déc., lot style-ile) docs/passation/2026-12-03-style-ile.md §15 : l'écran plein de l'extension sans flou ni bleu (5.542.0).
   { id: 'ecran-plein-net', date: '2026-12-05', titre: 'Écran de l’extension net, sans flou', phrase: 'Pendant une série : un voile sombre, plus de flou.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (5 déc., audit-site-3) Plus de noir avant le gris à l'ouverture : copies et coquille d'une ancienne version refusées.
@@ -74,6 +88,9 @@ export const NOUVEAUTES = Object.freeze([
   // (5 déc., lot reprise-ecrans-natif) Ventes et Annonces redessinés retiennent de nouveau, pour le compte : tri et recherche
   // d'Annonces (tableau et téléphone), filtre Statut de Ventes · Toutes (un choix au téléphone), site choisi. Banc reprise-ecrans.
   { id: 'reprise-ecrans-natif', date: '2026-12-05', titre: 'Tes tris et filtres te suivent partout', phrase: 'Annonces et Ventes se rouvrent comme tu les as laissées.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (4 déc., R9 correctifs-restes) docs/passation/2026-12-04-correctifs-restes.md : un `_` de filtre LIKE ne mélange plus les
+  // bordereaux de retour avec ceux des ventes ; le petit titre ne passe plus sous les boutons ; un QR illisible n'est plus une image cassée.
+  { id: 'correctifs-restes', date: '2026-12-04', titre: 'Bordereaux, titre et codes plus justes', phrase: 'Retours séparés des ventes, titre lisible, QR cassé masqué.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (4 déc., chantier A4, demande de Julien) Paramètres : Abonnement, E-mails, Automatismes et offres ont leur catégorie, la même
   // au téléphone et à l'ordinateur (src/parametres/categories.js) ; rien n'est retiré, un lien suit sa rangée.
   { id: 'parametres-13-categories', date: '2026-12-04', titre: 'Paramètres mieux rangés', phrase: 'Abonnement, e-mails, automatismes : chacun sa place.', tab: 'settings', pour: 'tous', mode: 'tous' },

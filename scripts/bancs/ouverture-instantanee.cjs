@@ -257,7 +257,7 @@ async function calme(journal, max = 40000) {
   let n = journal.length, t = Date.now(); const fin = Date.now() + max;
   while (Date.now() - t < 2500 && Date.now() < fin) { await attendre(250); if (journal.length !== n) { n = journal.length; t = Date.now(); } }
 }
-const lourde = (u) => /select=data(&|$)/.test(u) && !/id=eq\.(vinted_|vrm_|ext_|import_|journal_)/.test(u) && /(id=eq\.main|harvest_|email_bord|_label_|_txn_)/.test(u);
+const lourde = (u) => /select=data(&|$)/.test(u) && !/id=eq\.(vinted_|vrm_|ext_|import_|journal_)/.test(u) && /(id=eq\.main|harvest_|email\\?_bord|_label_|_txn_)/.test(u);
 
 (async () => {
   await new Promise((r) => srv.listen(PORT, r));

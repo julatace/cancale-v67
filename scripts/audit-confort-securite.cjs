@@ -211,7 +211,7 @@ const jwt = (o) => `${b64u({ alg: 'HS256' })}.${b64u(o)}.signature`;
       async listerDe(owner) { await null; return [...rows.values()].filter((r) => r.owner === owner).map((r) => JSON.parse(JSON.stringify(r))); },
       async inserer(row) { await null; rows.set(row.id, JSON.parse(JSON.stringify(row))); ecritures++; return true; },
       async modifier(id, owner, data, { siActif = false } = {}) { await null; const r = rows.get(id); if (!r || r.owner !== owner) return true; if (siActif && r.data.revoque) return true; r.data = JSON.parse(JSON.stringify(data)); ecritures++; return true; },
-      async pdf(owner, id) { await null; return /^email_bord_(4001|5555)$/.test(id) && owner === 'u-julien' ? 'JVBERi0xLjQK' + 'A'.repeat(200) : null; },
+      async pdf(owner, id) { await null; return /^email\\?_bord\\?_(4001|5555)$/.test(id) && owner === 'u-julien' ? 'JVBERi0xLjQK' + 'A'.repeat(200) : null; },
     };
     const users = { 'jeton-julien': { id: 'u-julien' }, 'jeton-autre': { id: 'u-autre' } };
     const auth = { async utilisateur(j) { return users[j] || null; } };

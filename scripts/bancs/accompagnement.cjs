@@ -218,7 +218,7 @@ const action = (geste, jouer) => ACTIONS.push({ geste, jouer });
 // 1. TOUT IMPRIMER (Colis) — PDF réels ; PENDANT sur la lecture des PDF tenue ; ÉCHEC : PDF coupés (réseau).
 action('colis.imprimer', async (nav) => {
   let tenue = null; let couper = false;
-  const panne = (u, m) => (m === 'GET' && /(label_|email_bord_)/.test(u) && /pdf/i.test(u)
+  const panne = (u, m) => (m === 'GET' && /(label_|email\\?_bord\\?_)/.test(u) && /pdf/i.test(u)
     ? (couper ? (r) => r.abort('internetdisconnected') : tenue ? (r) => tenue.then(() => r.fallback()) : null) : null);
   const o = await ouvrir(nav, { url: '/?tab=cat_bord', panne });
   try {

@@ -430,7 +430,8 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
           await toucher(pg, '[data-colis-onglet-choix="toutes"]');
           await pg.waitForFunction(() => [...document.querySelectorAll('[data-vn-onglet="toutes"]')].some((x) => x.getClientRects().length), null, { timeout: 3000 }).catch(() => {});
         }
-        await toucher(pg, '[data-fp="ventes"] [data-fp-site="leboncoin"]');
+        // (5 déc.) La barre Plateformes · Comptes de Ventes (choix multiples) : la feuille « Plateformes », Leboncoin seul.
+        await require('./_fsc.cjs').choisirSite(pg, true, 'ventes', 'leboncoin');
         const r1avant = await ecran(pg);
         await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(3000);
         // Le filtre retenu ne s'affiche qu'une fois ses sites LUS (une entrée sans ligne n'existe pas, src/filtrePlateforme.js

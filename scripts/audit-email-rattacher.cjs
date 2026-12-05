@@ -73,7 +73,7 @@ const parseOu = (v) => {
   }
   return termes;
 };
-const motifRe = (m) => new RegExp('^' + m.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*').replace(/_/g, '.') + '$', 'is');
+const motifRe = (m) => require('./_like.cjs').likeRegex(m, 'is');
 const fetchPartie1 = async (url, opts = {}) => {
   const u = decodeURIComponent(String(url));
   const m = (opts.method || 'GET').toUpperCase();
@@ -148,7 +148,7 @@ const fetchPartie2 = async (url, opts = {}) => {
     if (k === 'on_conflict' || k === 'limit') continue;
     const val = v || '';
     if (k === 'id' && val.startsWith('eq.')) rows = rows.filter((r) => r.id === val.slice(3));
-    else if (k === 'id' && val.startsWith('like.')) { const re = new RegExp('^' + val.slice(5).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$'); rows = rows.filter((r) => re.test(r.id)); }
+    else if (k === 'id' && val.startsWith('like.')) { const re = require('./_like.cjs').likeRegex(val.slice(5)); rows = rows.filter((r) => re.test(r.id)); }
     else if (k === 'id' && val.startsWith('in.(')) { const l = val.slice(4, -1).split(','); rows = rows.filter((r) => l.includes(r.id)); }
     else if (k === 'owner' && val.startsWith('eq.')) rows = rows.filter((r) => r.owner === val.slice(3));
     else if (/^meta->>/.test(k) && val === 'is.null') rows = rows.filter((r) => champ(r, k) == null);
@@ -438,7 +438,7 @@ const BASE_TROIS = () => [
       if (k === 'on_conflict' || k === 'limit') continue;
       const val = v || '';
       if (k === 'id' && val.startsWith('eq.')) rows = rows.filter((r) => r.id === val.slice(3));
-      else if (k === 'id' && val.startsWith('like.')) { const re = new RegExp('^' + val.slice(5).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$'); rows = rows.filter((r) => re.test(r.id)); }
+      else if (k === 'id' && val.startsWith('like.')) { const re = require('./_like.cjs').likeRegex(val.slice(5)); rows = rows.filter((r) => re.test(r.id)); }
       else if (k === 'id' && val.startsWith('in.(')) { const l = val.slice(4, -1).split(','); rows = rows.filter((r) => l.includes(r.id)); }
       else if (k === 'owner' && val.startsWith('eq.')) rows = rows.filter((r) => r.owner === val.slice(3));
       else if (/^(meta|data)->>/.test(k) && val === 'is.null') rows = rows.filter((r) => champ(r, k) == null);

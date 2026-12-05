@@ -120,12 +120,11 @@ const bandeau = (pg) => pg.evaluate(() => (document.querySelector('[data-reprise
   // Le site choisi au doigt (le filtre « Site » du tableau) — il est lui aussi retenu pour le compte ; puis « Toutes »
   // et, dans son menu « Statut », « Terminées » (le filtre « Finalisées » d'avant).
   await segmentToutes(pA.pg);
-  await H.attendre(async () => (await pA.pg.locator('[data-tt-filtre="site"]:visible').count()) > 0, 10000);
-  const site = pA.pg.locator('[data-tt-filtre="site"]:visible').first();
-  if (await site.count()) await site.click().catch(() => {});
-  const vinted = pA.pg.locator('[data-tt-filtre-choix="site:vinted"]:visible').first();
-  dit((await vinted.count()) > 0, 'P1 : le choix du site « Vinted » est à l’écran');
-  await vinted.click().catch(() => {});
+  // (5 déc.) Le site : la barre Plateformes · Comptes au-dessus du tableau (scripts/bancs/_fsc.cjs), plus le menu « Site ».
+  const FSC = require('./_fsc.cjs');
+  await H.attendre(async () => (await pA.pg.locator('[data-fsc="ventes"] [data-fsc-ouvrir="sites"]:visible').count()) > 0, 10000);
+  const vinted = await FSC.choisirSite(pA.pg, false, 'ventes', 'vinted');
+  dit(vinted && ((await FSC.lire(pA.pg, 'ventes')) || {}).choix === 'vinted', 'P1 : le choix du site « Vinted » est à l’écran');
   await H.attendre(async () => (await pA.pg.locator('[data-ventes-tableau] [data-tt-ouvre="statut"]:visible').count()) > 0, 10000);
   await pA.pg.locator('[data-ventes-tableau] [data-tt-ouvre="statut"]:visible').first().click().catch(() => {});
   const fin = pA.pg.locator('[data-tt-statut="terminee"]:visible').first();
