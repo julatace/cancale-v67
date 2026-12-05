@@ -54,6 +54,8 @@ function base() {
   sold.data.payload.my_orders.push({ transaction_id: 64000000991, title: 'Basket banc annulée Vinted', price: { amount: '70.0', currency_code: 'EUR' }, status: 'Commande annulée', date: iso(2), item_id: 7699990991, transaction_user_status: 'completed' });
   sold.data.nItems = sold.data.payload.my_orders.length;
   const lbc = b.rows.find((r) => r.id === 'lbc_ventes');
+  // (5 déc., D1) Une vente Leboncoin À ENVOYER sans N° (son annonce n'est reliée à aucune fiche) : elle ne dit jamais « Attente Vinted ».
+  lbc.data.ventes.LZ = { txId: 'LZ', itemId: '3299999999', isSeller: true, price: 5000, stepStatus: 'to_ship', dateVente: iso(1), title: 'Basket banc Leboncoin sans numéro' };
   lbc.data.ventes.LX = { txId: 'LX', itemId: '3200000099', isSeller: true, price: 6500, stepStatus: 'cancelled', dateVente: iso(3), title: 'Basket banc annulée Leboncoin' };
   return b;
 }
@@ -198,6 +200,20 @@ async function principal() {
         dit(b7.avantRecherche, `B7 ${ou} : la rangée est sous le titre, avant la recherche`, b7);
         dit(b7.comptesVu, `B7 ${ou} : « Comptes » se voit sans faire défiler la rangée`, b7);
         dit(b7.ebayNom === true && b7.ebayLogoL >= 30, `B7 ${ou} : la puce eBay dit « eBay », logo lisible (${b7.ebayLogoL} px)`, b7);
+        // B9 (D1) Une vente d'un AUTRE site sans N° ne dit jamais « Attente Vinted » : « Sans N° » (au téléphone, la liste montrée
+        // en entier ; à l'ordinateur, la colonne N°).
+        if (tel) { for (let i = 0; i < 12; i++) { const fin = await o.pg.evaluate(() => { const a = scrollY; window.scrollBy(0, 3000); document.querySelectorAll('.n-page, .vrm-main, main').forEach((x) => { x.scrollTop += 3000; }); return scrollY === a; }); await o.pg.waitForTimeout(250); if (fin && i > 3) break; } }
+        const b9 = await o.pg.evaluate(() => {
+          const v = (x) => x && x.getClientRects().length;
+          const rangs = [...document.querySelectorAll('[data-vn-rang], [data-tt-ligne]')].filter(v);
+          const siteDe = (x) => x.getAttribute('data-vt-site') || ((x.querySelector('.n-logo-site[data-site]') || { getAttribute: () => '' }).getAttribute('data-site'));
+          const autres = rangs.filter((x) => siteDe(x) && siteDe(x) !== 'vinted');
+          return { autres: autres.length, fauxVinted: autres.filter((x) => x.querySelector('[data-vl-attente-vinted]')).length, sansNum: autres.filter((x) => x.querySelector('[data-vl-sans-num]')).length,
+            lz: rangs.filter((x) => /sans numéro/.test(x.textContent || '')).map((x) => ({ site: siteDe(x), vinted: !!x.querySelector('[data-vl-attente-vinted]'), sans: !!x.querySelector('[data-vl-sans-num]') })) };
+        });
+        dit(b9.lz.length > 0 && b9.lz.every((x) => x.site === 'leboncoin' && !x.vinted && x.sans), `B9 ${ou} : la vente Leboncoin sans N° dit « Sans N° », jamais « Attente Vinted »`, b9);
+        dit(b9.autres > 0 && b9.fauxVinted === 0, `B9 ${ou} : aucune vente d'un autre site ne dit « Attente Vinted » (${b9.autres} rangées)`, b9);
+        await o.pg.evaluate(() => { window.scrollTo(0, 0); document.querySelectorAll('.n-page, .vrm-main, main').forEach((x) => { x.scrollTop = 0; }); });
         const nEnv0 = Number(e.seg.envoyer);
         // ── B2 : deux plateformes cochées ──
         const p1 = await FSC.puces(o.pg, 'ventes');
