@@ -3103,3 +3103,8 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 - **3 déc. · Tous les pop-up en île dynamique, ext. 5.519.0** (Julien : « applique à tout ») : une file, une pilule noire en haut (`src/natif/Ile.jsx`, `ile.js`) ; extension `VRM_UI.ile`. `2026-12-03-popups-beaux.md` §Île. Geste : installer 5.519.0.
 ### Ligne déplacée telle quelle de CLAUDE.md §9 (3 déc., fusion #1593, pour rester sous 60 Ko)
 - **2 déc. · Bordereaux : classique = la vraie A4 (PR)** : une étiquette 10×15 d'origine posée à taille réelle sur une A4 (pointillé), N° ≥ 12 mm sur elle ou à côté ; l'aperçu montre la feuille entière + pastille du papier ; « Attente Vinted ». `2026-12-02-bordereau-format.md`.
+### Lignes déplacées telles quelles de CLAUDE.md §9 (5 déc., stats sans doublon, pour rester sous 60 Ko)
+- **5 déc. · Favoris « comme Vintex »** (Julien : « fais comme Vintex ») : envoi par les requêtes de la page vinted.fr (ext. 5.549.0), clics en réserve ; banc `audit-favoris-requetes-vintex`. PR #1774. Geste : installer 5.549.0, relancer « Envoyer ».
+- **3 déc. · Un geste, chaque site à sa façon** : fiche → « Partout » (prix, écrire, retirer, republier ; identité seule, table `src/gestesSites.js`, raison de `peutAgir`) ; filtre par site « — pas lu », jamais 0. `2026-12-03-gestes-partout.md`. Geste : aucun.
+- **3 déc. · Mise en ligne et lien dans l'île** : « En ligne sur … » seulement PROUVÉ ; « Reliés » APRÈS l'écriture — banc `animations-voyage`. `2026-12-03-animations-voyage.md`. Geste : aucun.
+Et, de la ligne « Extension servie » de §9, tel quel : avant, mise en ligne : 5.488 commandes, 5.489 republier à la main, 5.490 favoris lus, 5.491 pagination, 5.492 « B007 » = « B7 », 5.495 achats Kops ; 5.493–5.494 jamais servies
