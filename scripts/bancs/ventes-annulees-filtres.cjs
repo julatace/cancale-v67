@@ -191,7 +191,9 @@ async function principal() {
           const c = r && r.querySelector('[data-fsc-ouvrir="comptes"]'); const cr = c && c.getBoundingClientRect();
           const eb = r && r.querySelector('button[data-fsc-site="ebay"]'); const lg = eb && eb.querySelector('.n-logo-site');
           return { avantRecherche: !!r && (!rech || r.getBoundingClientRect().bottom <= rech.getBoundingClientRect().top + 1),
-            comptesVu: !!cr && cr.left >= 0 && cr.right <= innerWidth + 1, ebayNom: eb ? /eBay/.test(eb.textContent) : null, ebayLogoL: lg ? Math.round(lg.getBoundingClientRect().width) : null };
+            comptesVu: !!cr && cr.left >= 0 && cr.right <= innerWidth + 1, ebayNom: eb ? /eBay/.test(eb.textContent) : null, ebayLogoL: lg ? (() => { const cs = getComputedStyle(lg); const m = String(cs.webkitMaskSize || cs.maskSize || ''); const w = parseFloat(m); const r = lg.getBoundingClientRect();
+            // le DESSIN du logo-mot : la taille du masque (« contain » = la plus petite des deux côtés de la boîte), bornée par la boîte
+            return Math.round(Number.isFinite(w) ? Math.min(w, r.width) : Math.min(r.width, r.height)); })() : null };
         });
         dit(b7.avantRecherche, `B7 ${ou} : la rangée est sous le titre, avant la recherche`, b7);
         dit(b7.comptesVu, `B7 ${ou} : « Comptes » se voit sans faire défiler la rangée`, b7);
