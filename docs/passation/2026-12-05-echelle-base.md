@@ -93,7 +93,68 @@ ouvrent l'app 10 fois plus que les petits (tirage pondéré). Machine : 4 cœurs
 (≈ instance Supabase « Small ») ; le cache disque du conteneur n'est pas bridé — les temps absolus sont donc
 optimistes, **les rapports avant/après comptent, pas l'absolu**.
 
-RESULTATS_BANC
+### 2.1 Ce que le banc a rendu (5 déc.)
+
+| | 1 000 vendeurs | 5 000 vendeurs |
+|---|---|---|
+| `app_data` | 1 510 000 lignes, 4,5 Go | 7 550 000 lignes, 21,9 Go |
+| modèle cible (tables, index compris) | ventes 118 Mo, annonces 82 Mo, transactions 848 Mo, conversations 618 Mo, e-mails 1,6 Go, colis 8 Mo (PDF sortis) | ventes 588 Mo, annonces 412 Mo, transactions 4,2 Go, conversations 3,1 Go, e-mails 7,9 Go, colis 40 Mo |
+| contrôle d'égalité ancien / nouveau | ✅ mêmes identités (ventes, annonces, transactions), mêmes sommes au centime | ✅ idem |
+
+**Une requête, un vendeur** (300 ouvertures tirées au hasard, gros vendeurs ×10 ; sous le rôle `authenticated`,
+RLS active ; « octets » = la réponse avant compression) :
+
+| requête de l'app | app_data · 1 000 | cible · 1 000 | app_data · 5 000 | cible · 5 000 | octets app_data → cible |
+|---|---|---|---|---|---|
+| ouverture · `main` projetée | 0,27 / 0,58 ms | 0,36 / 1,73 ms | 0,67 / 1,57 ms | 0,64 / 1,49 ms | 24 Ko → 25 Ko (inchangé : `main` reste) |
+| Ventes · la liste | 4,1 / **19,1** ms | 0,21 / 0,45 ms | 10,8 / **110,9** ms | 0,43 / 0,74 ms | **572 Ko** (max 1,7 Mo) → **8,7 Ko** (page de 50) |
+| Ventes · une vente par son n° | 0,74 / 2,71 ms | 0,11 / 0,26 ms | 0,88 / 3,45 ms | 0,32 / 0,55 ms | 0,8 → 0,2 Ko |
+| Ventes · combien ce mois | 1,76 / 6,4 ms | 0,09 / 0,22 ms | 1,69 / 6,71 ms | 0,14 / 0,31 ms | (calculé par la base dans les deux cas) |
+| Annonces · la liste | 1,58 / 6,19 ms | 0,25 / 0,83 ms | 1,77 / 6,68 ms | 0,95 / 4,61 ms | **187 Ko** (max 543 Ko) → **5,7 Ko** |
+| À expédier (transactions) | 0,9 / 3,42 ms | 0,1 / 0,27 ms | 0,87 / 3,38 ms | 0,31 / 0,47 ms | 0,9 → 0,6 Ko |
+| Messages · 40 conversations | 2,82 / 10,69 ms | 0,12 / 0,29 ms | 3,15 / 12,77 ms | 0,28 / 0,52 ms | 31 → 8,5 Ko |
+| Litiges · e-mails 90 j | 1,59 / 5,52 ms | 0,85 / 1,61 ms | 1,54 / 5,55 ms | **3,92 / 6,72 ms** | ≈ 10 Ko des deux côtés |
+| Colis · bordereaux prêts | 0,62 / 2,33 ms | 0,19 / 0,4 ms | 0,57 / 2,28 ms | 0,36 / 0,74 ms | 3,6 → 7,9 Ko (chemin du fichier en plus) |
+| **Écrire · une vente de plus** | 8,78 / **36,85** ms | 0,13 / 0,25 ms | 9,16 / **44,4** ms | 0,33 / 0,47 ms | (une liste réécrite → une ligne insérée) |
+
+(p50 / p95.) DEBIT_5000
+
+**Le débit en parallèle** (pgbench, 16 clients, 30 s ; une « ouverture » = `main` + ventes + annonces + à expédier
++ 40 conversations, pour un vendeur tiré au hasard, RLS active) :
+
+| | ouvertures / s | lectures / s | ouverture p50 | p95 | p99 |
+|---|---|---|---|---|---|
+| app_data · 1 000 vendeurs | 525 | 2 625 | 16,5 ms | 89,6 ms | 229 ms |
+| **cible · 1 000 vendeurs** | **5 520** | **27 602** | **2,7 ms** | **5,1 ms** | **6,9 ms** |
+DEBIT_LIGNES_5000
+
+**Le déclencheur `updated_at = now()`** (lot 0-M, 1 000 vendeurs, écriture mesurée puis annulée) : petite ligne
+0,102 → 0,117 ms (p50) ; grosse ligne (une vente de plus dans une liste de 2 000) 33,6 → 36,7 ms (p50) — le coût du
+déclencheur est négligeable devant celui de réécrire la liste, qui est le vrai problème.
+
+**La RLS** : avec un index qui commence par `owner`, `owner = auth.uid()` et `owner = (select auth.uid())` ne se
+distinguent pas au banc (p50 ≈ 0,9–1,1 ms des deux côtés, p95 bruités) : `auth.uid()` est évalué une fois pour
+chercher dans l'index. La forme `(select …)` reste la règle (036) : elle protège les requêtes qui ne passent pas par
+l'index (balayages), où la forme nue coûterait un appel par ligne.
+
+### 2.2 Ce que ça dit
+
+1. **Le nombre de vendeurs ne fait presque rien ; la taille de CHAQUE ligne fait tout.** Entre 1 000 et 5 000 vendeurs,
+   les requêtes de la cible bougent de quelques dixièmes de ms. Côté `app_data`, ce qui explose est la liste entière
+   (p95 19 → 111 ms : à 22 Go, les grosses listes ne tiennent plus en mémoire et se relisent du disque).
+2. **Le gain est sur les octets et les écritures** : une ouverture de Ventes passe de ≈ 570 Ko (1,7 Mo pour un gros
+   vendeur) à 9 Ko ; une écriture de vente de 37–44 ms (p95) à 0,25–0,5 ms. C'est ce qui décide du coût d'égress, du
+   nombre de connexions occupées et de la taille de serveur (§3.10).
+3. **Un débit ×10 à machine égale** : 525 → 5 520 ouvertures/s. Les ~800 requêtes/s visées sont atteintes avec
+   la cible sur une petite machine ; avec `app_data`, 2 625 lectures/s au mieux, et une queue (p99 229 ms) qui
+   s'allonge dès qu'un gros vendeur ouvre l'app.
+4. **Une exception, les litiges** (e-mails, 5 000 vendeurs : 3,9 ms contre 1,5) : le filtre sur le texte du sujet
+   (`~ 'probl'`) parcourt les e-mails de 90 jours du vendeur. Correction dans la cible : une colonne `litige boolean`
+   posée à la réception par `email-inbound` (la règle « sujet d'abord » existe déjà côté serveur) et un index partiel
+   `(owner, recu_le desc) where litige`. Ajouté au lot 1.
+5. **Les PDF pèsent** : sortis de la base, la table `colis` fait 8 Mo pour 1 000 vendeurs au lieu de ≈ 600 Mo de PDF
+   dans `app_data` (lot 2).
+
 
 ---
 
@@ -352,7 +413,7 @@ par un drapeau `localStorage`** : le serveur fait la recopie UNE fois, avec un p
 | **0** | Appliquer la **048** (index preuve d'adresse, purge du journal) ; activer `pg_stat_statements` en lecture ; relevé de référence (temps, octets, taille par famille) ; colonne `famille` + index `(famille, owner)` et index `meta` chauds (§3.12) ; copie de préproduction pour choisir la taille de serveur (§3.10) | Julien (éditeur SQL) + code (R6 : routes `email-inbound`, `ship-reminders`) | `drop index`, `drop column famille` | les routes rendent les mêmes lignes par `famille=eq.` que par `id=like.` (banc sur copie) |
 | **0-M** | **`updated_at` posé par la base** (§3.8 a) : AVANT tout, F8 corrige la sonde de `main` (garder l'heure rendue par la base) ; puis déclencheur + index `(owner, updated_at)` + marqueur `app_data_maj_fiable` | code (base : R8 ; app : F8) ; Julien colle le SQL | effacer le marqueur, `drop trigger` (la colonne reste, comme aujourd'hui) | lignes `harvest_*` sans `capturedAt` comptées avant ; après pose, une écriture de `main` n'entraîne plus de relecture (banc F8) |
 | **0-E** | **`email_adresses`** (§3.11) : table + déclencheurs + banc d'équivalence de la normalisation, remplissage avec sauvegarde, marqueur posé après ; R6 bascule la route derrière le marqueur | code (base : R8 ; route : R6) ; Julien colle le SQL | effacer le marqueur, puis désactiver les déclencheurs (la route relit l'ancien registre) | mêmes propriétaires par adresse, ancien registre vs table |
-| **1** | **Tables + recopie** : 038 renumérotée (053), élargie à Leboncoin, Vestiaire, eBay, `achats`, `conversations` ; versions par clé de `main`, table `signaux_travail` (§3.8) ; déclencheurs APRÈS écriture sur `app_data` (une erreur de recopie n'empêche JAMAIS l'écriture) ; **remplissage serveur une fois**, par lots, avec point de restauration avant ; `vrm_tables_couverture()` | code ; Julien colle le SQL (essai annulé d'abord, comme le 11 nov. §6) | désactiver les 4 déclencheurs ; `drop` des tables (rien d'autre n'est touché) | couverture par famille ; identités et sommes au centime égales (la requête du banc, `egalite()`) ; 7 jours sans écart |
+| **1** | **Tables + recopie** : 038 renumérotée (053), élargie à Leboncoin, Vestiaire, eBay, `achats`, `conversations` ; colonne `emails.litige` + index partiel (§2.2, n° 4) ; versions par clé de `main`, table `signaux_travail` (§3.8) ; déclencheurs APRÈS écriture sur `app_data` (une erreur de recopie n'empêche JAMAIS l'écriture) ; **remplissage serveur une fois**, par lots, avec point de restauration avant ; `vrm_tables_couverture()` | code ; Julien colle le SQL (essai annulé d'abord, comme le 11 nov. §6) | désactiver les 4 déclencheurs ; `drop` des tables (rien d'autre n'est touché) | couverture par famille ; identités et sommes au centime égales (la requête du banc, `egalite()`) ; 7 jours sans écart |
 | **2** | **PDF vers le stockage de fichiers** : double écriture (email-inbound et l'extension écrivent le PDF ET le fichier), recopie serveur des anciens, l'impression lit le fichier puis le PDF en base si absent | code (+ version d'extension) | lire seulement `pdfB64` (toujours là) | taille et empreinte SHA-256 identiques fichier / base, pour 100 % des bordereaux |
 | **3** | **Lectures en ombre** : drapeau serveur `vrm_lecture_tables` (ligne écrite par le serveur seul, par vendeur : `off` · `ombre` · `on`) ; en `ombre`, le serveur d'abord (`widget`, `ship-reminders`, bilan) puis chaque écran lit les DEUX et compare, affiche toujours l'ancien, note les écarts (`vrm_ombre_{date}`) | code | `off` | 7 jours d'ombre sans écart chez Julien par famille |
 | **4** | **Bascule des lectures, famille par famille** : Ventes → Achats → Transactions → Colis → Annonces → Conversations → E-mails ; `on` par vendeur (Julien d'abord, puis 10 %, puis tous) | code + décision de Julien par famille | `off` en un geste, par vendeur | l'ombre continue une semaine après chaque `on` |
