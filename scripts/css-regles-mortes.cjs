@@ -22,6 +22,8 @@ const parcourir = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: tr
 parcourir(path.join(R, 'src'));
 if (fs.existsSync(path.join(R, 'index.html'))) code.push(fs.readFileSync(path.join(R, 'index.html'), 'utf8'));
 { const pd = path.join(R, 'public'); if (fs.existsSync(pd)) for (const e of fs.readdirSync(pd)) if (/\.(js|html)$/.test(e)) code.push(fs.readFileSync(path.join(pd, e), 'utf8')); }
+// Les classes d'un CONTRAT de design (audit-studio : « la classe .sb-barre est définie ») vivent même sans usage.
+{ const c = path.join(R, 'scripts', 'audit-studio.cjs'); if (fs.existsSync(c)) code.push(fs.readFileSync(c, 'utf8')); }
 const CODE = code.join('\n');
 const dossierDist = path.join(R, 'dist', 'assets');
 if (!fs.existsSync(dossierDist)) { console.error('❌ dist/ absent : `npm run build` d\'abord (deuxième confirmation sur le JS construit).'); process.exit(2); }
