@@ -21,7 +21,7 @@ let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? ' — ' + String(typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 600) : '')); } };
 const CONV = '0000aaaa-0000-4000-8000-000000000001', TX = '99700001', ITEM = '88800001', USER = '77700001';
 
-async function scenario(nom, { refusCreation = false, messageVu = true } = {}) {
+async function scenario(nom, { refusCreation = false, messageVu = true, jeton = true, refus400 = false } = {}) {
   console.log(`\n── ${nom}`);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-fav-test-'));
   const ctx = await chromium.launchPersistentContext(dir, { headless: true, executablePath: '/opt/pw-browsers/chromium',
@@ -33,7 +33,10 @@ async function scenario(nom, { refusCreation = false, messageVu = true } = {}) {
     const r = route.request(), u = new URL(r.url()), m = r.method();
     if (m === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': 'https://www.vinted.fr', 'access-control-allow-credentials': 'true', 'access-control-allow-headers': 'content-type,x-csrf-token,x-anon-id,accept', 'access-control-allow-methods': 'GET,POST' } });
     const h = r.headers();
-    if (u.hostname === 'www.vinted.fr' && (u.pathname === '/' || u.pathname === '/inbox')) return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html><head><meta name="csrf-token" content="jeton-banc"></head><body>faux vinted</body></html>' });
+    // (0.1.1) Comme le vrai vinted.fr mesuré le 5 déc. : AUCUNE balise meta ; le jeton n'existe que dans les en-têtes des requêtes de la page.
+    if (u.hostname === 'www.vinted.fr' && (u.pathname === '/' || u.pathname === '/inbox')) return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html><head></head><body>faux vinted' + (jeton ? '<script>fetch("/api/v2/ping",{headers:{"x-csrf-token":"jeton-banc","x-anon-id":"anon-banc"}})</script>' : '') + '</body></html>' });
+    if (u.pathname === '/api/v2/ping') return repondre(route, 200, {});
+    if (u.pathname === '/api/v2/ping') return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://www.vinted.fr' }, body: '{}' });
     req.push({ m, p: u.hostname.split('.')[0] + ' ' + u.pathname, corps: r.postData() ? JSON.parse(r.postData()) : null, csrf: h['x-csrf-token'] || '', auth: !!h['authorization'] });
     if (/inbox-notifications\/v1\/notifications$/.test(u.pathname)) return repondre(route, 200, { notifications: [
       { id: 1, body: 'acheteur_a a ajouté ton article à ses favoris', link: `https://www.vinted.fr/items/${ITEM}-air-max/want_it/new?offering_id=${USER}` },
@@ -41,13 +44,13 @@ async function scenario(nom, { refusCreation = false, messageVu = true } = {}) {
       { id: 3, body: 'Ta commande est arrivée', link: 'https://www.vinted.fr/inbox/123' },
     ], pagination: { current_page: 1, total_pages: 1 } });
     if (/\/api\/v2\/items\/\d+$/.test(u.pathname)) return repondre(route, 200, { item: { id: Number(ITEM), is_closed: false } });
-    if (u.pathname === '/messaging/main/inquiries') return refusCreation ? repondre(route, 429, { message: 'trop' }) : repondre(route, 201, { conversation: { id: CONV } });
+    if (u.pathname === '/messaging/main/inquiries') return refusCreation ? repondre(route, 429, { message: 'trop' }) : refus400 ? repondre(route, 400, { code: 'banc_refus', message: 'Message de refus du banc' }) : repondre(route, 201, { conversation: { id: CONV } });
     if (u.pathname === `/messaging/main/conversations/${CONV}`) return repondre(route, 200, { conversation: { id: CONV, transaction: { id: Number(TX) }, messages: messageVu && messageEnvoye ? [{ entity: { body: messageEnvoye } }] : [] } });
     if (u.pathname === `/api/v2/transactions/${TX}/offers`) return repondre(route, 200, { offer: { id: 5 } });
     if (u.pathname === `/messaging/main/conversations/${CONV}/replies`) { messageEnvoye = (JSON.parse(r.postData() || '{}').content) || ''; return repondre(route, 201, { message: { id: 9 } }); }
     return repondre(route, 404, {});
   });
-  const vinted = await ctx.newPage(); await vinted.goto('https://www.vinted.fr/');
+  const vinted = await ctx.newPage(); await vinted.goto('https://www.vinted.fr/'); await vinted.waitForTimeout(500);
   let sw = ctx.serviceWorkers()[0]; if (!sw) sw = await ctx.waitForEvent('serviceworker', { timeout: 15000 });
   const extId = sw.url().split('/')[2];
   const pan = await ctx.newPage(); await pan.goto(`chrome-extension://${extId}/panneau.html`);
@@ -88,6 +91,23 @@ async function scenario(nom, { refusCreation = false, messageVu = true } = {}) {
       await pan.waitForFunction(() => /ENVOYÉ|PAS vu/.test(document.getElementById('journal').innerText), null, { timeout: 30000 }).catch(() => {});
       const l = await log();
       dit(/PAS vu/.test(l) && !/✅ ENVOYÉ/.test(l), 'F4 « PAS vu », jamais « envoyé »', l.slice(-300));
+      await ctx.close();
+    }
+    // F6 (0.1.1) : la page n'a encore envoyé aucun jeton ⇒ aucune écriture ne part, la phrase dit de recharger.
+    {
+      const { ctx, pan, req, log } = await scenario('F6 · aucun jeton relevé dans la page', { jeton: false });
+      await pan.click('#liste li'); const avant = req.length; await pan.click('#envoyer');
+      await pan.waitForFunction(() => /⛔|❌|ENVOYÉ/.test(document.getElementById('journal').innerText), null, { timeout: 20000 }).catch(() => {});
+      const ecr = req.slice(avant).filter((x) => x.m !== 'GET').map((x) => x.p);
+      dit(!ecr.length && /RECHARGE l’onglet vinted\.fr/.test(await log()), 'F6 sans jeton : aucune écriture ne part, « recharge l’onglet vinted.fr »', ecr);
+      await ctx.close();
+    }
+    // F7 (0.1.1) : un refus 400 dit le code et le message de Vinted.
+    {
+      const { ctx, pan, log } = await scenario('F7 · Vinted refuse la création (400)', { refus400: true });
+      await pan.click('#liste li'); await pan.click('#envoyer');
+      await pan.waitForFunction(() => /❌|⛔/.test(document.getElementById('journal').innerText), null, { timeout: 20000 }).catch(() => {});
+      dit(/HTTP 400 .*code banc_refus .*« Message de refus du banc »/.test(await log()), 'F7 le 400 dit le code et le message de Vinted', (await log()).slice(-300));
       await ctx.close();
     }
     // F5
