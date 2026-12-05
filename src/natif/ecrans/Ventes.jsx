@@ -103,6 +103,8 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir }) {
     ...achat.actions,
     r.gestes.depose ? { cle: 'depose', libelle: tr('vn.b.depose'), ton: 'neutre', icone: <Icon name="check" size={20}/>, onClick: r.gestes.depose } : null,
     r.gestes.imprimer ? { cle: 'imprimer', libelle: tr('vn.b.imprimer'), icone: <Icon name="printer" size={20}/>, onClick: () => r.gestes.imprimer(), franc: true } : null,
+    // (4 déc., F3 bordereau-ebay) Le bordereau eBay DÉJÀ PAYÉ, récupéré par l'extension (jamais acheté, §2.8).
+    r.gestes.recupererEbay ? { cle: 'recuperer-ebay', libelle: tr('eb9.bouton'), icone: <Icon name="printer" size={20}/>, onClick: (ev) => r.gestes.recupererEbay(ev), franc: true } : null,
     // (1er déc., lot ou-est-la-paire) Balayer ⇒ « Où est-elle ? » : le N° (trouvé par identité) et sa place, en très grand.
     r.num ? { cle: 'ou-est', libelle: tr('oe.bouton'), ton: 'neutre', icone: <Icon name="pin" size={20}/>, onClick: () => demanderOuEst(r.num, { titre: r.titre, photo: r.photo || '' }) } : null,
   ].filter(Boolean);
@@ -208,6 +210,7 @@ function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
         {r.achat && r.achat.saisir && !r.achat.relie && !r.achat.prix ? <Rangee icone={<Icon name="tag" size={22}/>} titre={tr('vt.prixAchatChamp')}
           fin={<GestesAchat a={{ ...r.achat, ouvrir: null, titre: r.achat.titre || r.titre }} Icon={Icon} court/>} attrs={{ 'data-vn-geste': 'prix-achat' }}/> : null}
         {G.imprimer ? <Rangee icone={<Icon name="printer" size={22}/>} titre={tr(G.facture ? 'vn.g.imprimerFacture' : 'vn.g.imprimer')} onClick={(ev) => G.imprimer(ev)} attrs={{ 'data-vn-geste': 'imprimer' }}/> : null}
+        {G.recupererEbay ? <Rangee icone={<Icon name="printer" size={22}/>} titre={tr('eb9.bouton')} onClick={(ev) => G.recupererEbay(ev)} attrs={{ 'data-vn-geste': 'recuperer-ebay' }}/> : null}
         {G.lien ? <Rangee icone={<Icon name="printer" size={22}/>} titre={tr('vn.g.lien.' + G.lien.sorte)} href={G.lien.url} fin="chevron" attrs={{ 'data-vn-geste': 'lien' }}/> : null}
         {G.commandeEbay ? <Rangee icone={<Icon name="doc" size={22}/>} titre={tr('ebayLiv.commande')} href={G.commandeEbay} fin="chevron" attrs={{ 'data-vn-geste': 'commande-ebay' }}/> : null}
         {G.depose ? <Rangee icone={<Icon name="check" size={22}/>} titre={tr(r.depose ? 'vv.volet.pasDepose' : 'vn.g.depose')} onClick={G.depose} attrs={{ 'data-vn-geste': 'depose' }}/> : null}
