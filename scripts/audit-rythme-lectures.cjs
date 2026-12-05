@@ -101,6 +101,23 @@ async function verifier(mod) {
     dit(r.doitLire('a', MIN) === false, '6. une relecture faite ailleurs (`noter`) il y a 40 s repousse le tic');
     dit(r.doitLire('b', MIN) === true, '7. une autre clé n\'est pas gênée');
   });
+  // (5 déc., échelle) `relireSiVisible` : le minuteur des relectures toujours montées.
+  await essaie('8', async () => {
+    if (typeof mod.relireSiVisible !== 'function') { dit(false, '8. `relireSiVisible` existe'); return; }
+    const F = faux(); const h = { t: 1e9 };
+    const r = mod.creerRythme({ doc: F.doc, win: F.win, maintenant: () => h.t });
+    let tic = null, lus = 0;
+    const arret = mod.relireSiVisible(() => { lus++; }, MIN, { r, doc: F.doc, poser: (f) => { tic = f; return 1; }, lever: () => { tic = null; } });
+    for (let i = 0; i < 5; i++) { h.t += MIN; F.lancer('win', 'pointerdown'); tic(); }
+    dit(lus === 5, '8. visible : une relecture par période (5 en 5 min)', lus);
+    F.doc.hidden = true; F.doc.visibilityState = 'hidden'; F.lancer('doc', 'visibilitychange');
+    for (let i = 0; i < 120; i++) { h.t += MIN; tic(); }
+    dit(lus === 5, '9. onglet caché 2 h : AUCUNE relecture', lus);
+    F.doc.hidden = false; F.doc.visibilityState = 'visible'; F.lancer('doc', 'visibilitychange');
+    dit(lus === 6, '10. retour sur l’onglet : relu TOUT DE SUITE, une fois', lus);
+    arret();
+    dit(tic === null, '11. l’arrêt lève le minuteur');
+  });
   return ko;
 }
 
@@ -114,6 +131,7 @@ async function verifier(mod) {
       ['onglet caché ignoré', 'if (cache()) return false;\n    const t = maintenant();', 'const t = maintenant();'],
       ['pas de ralenti sans geste', '(inactif(t) ? Math.max(periodeMs * facteur, minInactif) : periodeMs)', 'periodeMs'],
       ['pas de réveil', 'if (dormait && !cache()) for', 'if (false) for'],
+      ['minuteur visible qui lit caché', 'const tic = () => { if (ry.doitLire(k, periodeMs))', 'const tic = () => { if (true)'],
       ['réveil même caché', 'if (dormait && !cache()) for', 'if (dormait) for'],
     ];
     for (const [nom, a, b] of mutations) {
