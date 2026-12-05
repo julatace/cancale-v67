@@ -31,7 +31,7 @@
 | quoi | où | avant | après |
 |---|---|---|---|
 | l'ancien script n'est plus une « panne » | `api/email-inbound.js` (`repondre`, `noterScriptCollectif`) | chaque 503 « authentification-absente » comptait dans `emails:503` | il ne compte plus ; il pose le signal `scriptCollectif` : « Recolle le script de la boîte collective — des e-mails attendent dans Gmail (rien n'est perdu) » |
-| une alerte par INCIDENT | `api/_lib/alertes-production.js` (`direSiDue`, `apresSignal`, `FIN_INCIDENT_MS`) | une même clé re-sonnait chaque heure avec « ×N depuis … » | une clé déjà dite se tait tant que l'incident dure (le panneau garde le compteur) ; après **6 h sans occurrence**, la suivante ouvre un nouvel incident, dit une fois |
+| une alerte par INCIDENT | `api/_lib/alertes-production.js` (`direSiDue`, `apresSignal`, `FIN_INCIDENT_MS`) | une même clé re-sonnait chaque heure avec « ×N depuis … » | une clé déjà dite se tait tant que l'incident dure (le panneau garde le compteur) ; après **6 h sans occurrence**, la suivante ouvre un nouvel incident, dit une fois. Exception : les **plantages** (`chaqueFait`), qui ne signalent que des faits nouveaux, gardent une notification par heure au plus (sinon « l'app ne s'ouvre plus » serait tu après « 3 personnes » — `audit-aide-signalement`) |
 
 La réponse à l'ancien script reste un **503 « authentification-absente »** : c'est ce qui garde l'e-mail dans Gmail
 pour qu'il soit rejoué, signé, dès que le script est recollé. La mise en quarantaine avec un 200 (option B) a été
