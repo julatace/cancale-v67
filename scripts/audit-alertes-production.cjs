@@ -3,8 +3,8 @@
 //  AUDIT — LES ALERTES DE PRODUCTION (11 nov.)
 //          node scripts/audit-alertes-production.cjs [--prouve]
 // ════════════════════════════════════════════════════════════════════════════
-//   P  la règle pure (api/_lib/alertes-production.js) : regroupement à l'heure +
-//      compteur, interrupteur, filtre des données personnelles, 30 jours ;
+//   P  la règle pure (api/_lib/alertes-production.js) : UNE notification par
+//      incident (5 déc. : plus de rappel à l'heure), compteur, interrupteur, filtre des données personnelles, 30 jours ;
 //   R  la VRAIE route api/compte.js?mode=alertes : propriétaire seul, 403
 //      sinon, interrupteur écrit sur son clic ;
 //   S  la VRAIE route api/ship-reminders.js?moment=sondes : une sonde dégradée
@@ -25,12 +25,17 @@ const PG = require(path.join(__dirname, 'bancs', '_minipgrest.cjs'));
 
 if (process.argv.includes('--prouve')) {
   const MUTS = [
-    ['plus de regroupement à l’heure', 'api/_lib/alertes-production.js', '  if (a.notifieA && maintenant - (ms(a.notifieA) || 0) < GROUPE_MS) return null;\n', ''],
+    ['une alerte déjà dite sonne encore (rappel à l’heure, avant le 5 déc.)', 'api/_lib/alertes-production.js', '  if (a.notifieA && !a.chaqueFait) return null;\n', ''],
+    ['les faits nouveaux (plantages) tus comme une panne qui dure', 'api/_lib/alertes-production.js', '  if (a.notifieA && !a.chaqueFait) return null;', '  if (a.notifieA) return null;'],
+    ['les plantages ne se déclarent plus « faits nouveaux »', 'api/_lib/alertes-plantages.js', 'compteur: false, chaqueFait: true } });', 'compteur: false } });'],
+    ['un incident ne finit jamais (jamais redit)', 'api/_lib/alertes-production.js', '  if (a.dernier && maintenant - (ms(a.dernier) || 0) > FIN_INCIDENT_MS) {', '  if (false) {'],
     ['le filtre des données personnelles retiré', 'api/_lib/alertes-production.js', "  return nettoyer(String(texte || ''))\n    .replace(/@[\\w.-]{2,}/g, '{pseudo}')", "  return (String(texte || ''))"],
     ['l’interrupteur ignoré', 'api/_lib/alertes-production.js', '  if (!typeActif(d.reglages, a.type)) { a.coupe = true; return null; }\n', ''],
     ['gardées 30 jours ⇒ pour toujours', 'api/_lib/alertes-production.js', 'maintenant - (ms(a.dernier) || 0) > GARDE_MS) delete d.alertes[k];', 'false) delete d.alertes[k];'],
     ['une sonde muette alerte dès la 1re fois', 'api/_lib/statut-sondes.js', 'export const MUETTES_POUR_ALERTE = 3;', 'export const MUETTES_POUR_ALERTE = 1;'],
-    ['les 503 des e-mails ne sont plus notés', 'api/email-inbound.js', '  if (code === 503 || (code < 400 && ecritureRatee())) await noter503();\n', ''],
+    ['les 503 des e-mails ne sont plus notés', 'api/email-inbound.js', '  else if (code === 503 || (code < 400 && ecritureRatee())) await noter503();\n', ''],
+    ['l’ancien script compté comme une panne (avant le 5 déc.)', 'api/email-inbound.js', "  if (code === 503 && corps && corps.erreur === 'authentification-absente') await noterScriptCollectif();\n  else ", '  '],
+    ['le geste de l’ancien script n’est jamais dit', 'api/email-inbound.js', "  if (code === 503 && corps && corps.erreur === 'authentification-absente') await noterScriptCollectif();\n  else ", "  if (code === 503 && corps && corps.erreur === 'authentification-absente') {}\n  else "],
     ['la route colis ne prévient plus', 'api/ship-reminders.js', '    const alerte = await alerterColis(r);', '    const alerte = null;'],
     ['la route rend les alertes à tout le monde', 'api/_lib/alertes-production.js', "if (!utilisateur || String(utilisateur.id).toLowerCase() !== String(proprio).toLowerCase())", 'if (!utilisateur)'],
     ['la purge efface aussi le récent', 'api/_lib/alertes-production.js', "id=like.${prefixeLike('plantage_')}&meta->>at=lt.", "id=like.${prefixeLike('plantage_')}&meta->>at=gte.2000-01-01&x=lt."],
@@ -113,8 +118,26 @@ function fausseBase() {
     const v0 = AP.apresVidange(d, T0 + 50 * 60e3);
     dit(v0.dues.length === 0, 'P1 avant l’heure, la vidange n’envoie rien');
     const v1 = AP.apresVidange(d, T0 + 61 * 60e3);
-    dit(v1.dues.length === 1 && /×4 depuis/.test(v1.dues[0].body), 'P1 après l’heure : UNE notification « ×4 depuis … » (ce qui attendait)', v1.dues[0] && v1.dues[0].body);
+    // (5 déc.) Plus de rappel « ×4 depuis … » : l'incident a été dit, le panneau garde le compteur.
+    dit(v1.dues.length === 0 && AP.alertesPourPanneau(v1.data, T0 + 61 * 60e3).alertes[0].attente === 4, 'P1 après l’heure : AUCUN rappel (l’incident est déjà dit) ; le panneau compte les 4 suivants', v1.dues[0] && v1.dues[0].body);
     dit(AP.apresVidange(v1.data, T0 + 62 * 60e3).dues.length === 0, 'P1 rien de neuf ⇒ rien ne repart');
+    // (5 déc.) L'INCIDENT RÉEL : 503 des e-mails ~1,5 par minute pendant 23 h ⇒ UNE notification (il y en a eu 24).
+    { let e = AP.etatVide(), envois = 0;
+      for (let t = 0; t < 23 * H; t += 40e3) { const r = AP.apresGroupe(e, { suites: [{ cle: 'emails:503', echec: true, seuil: AP.SERIE_503, fenetreMs: AP.FENETRE_503_MS, signal: AP.SIGNAUX.emails503 }] }, T0 + t); e = r.data; envois += r.dues.length; }
+      dit(envois === 1 && e.alertes['emails:503'].dites === 1, 'P7 503 en continu pendant 23 h (une toutes les 40 s) ⇒ UNE notification, pas 24', { envois, dites: e.alertes['emails:503'].dites });
+      // Fini (6 h sans occurrence), puis ça recommence : un NOUVEL incident, dit une fois.
+      let e2 = e, envois2 = 0; const reprise = T0 + 23 * H + AP.FIN_INCIDENT_MS + 60e3;
+      for (let i = 0; i < 5; i++) { const r = AP.apresGroupe(e2, { suites: [{ cle: 'emails:503', echec: true, seuil: AP.SERIE_503, fenetreMs: AP.FENETRE_503_MS, signal: AP.SIGNAUX.emails503 }] }, reprise + i * 60e3); e2 = r.data; envois2 += r.dues.length; }
+      dit(envois2 === 1 && e2.alertes['emails:503'].dites === 2, 'P7 après 6 h de silence, la panne qui revient est un nouvel incident : dit UNE fois', { envois2, dites: e2.alertes['emails:503'].dites }); }
+    // (5 déc.) Un émetteur qui ne signale QUE des faits nouveaux (`chaqueFait` : les plantages) garde le regroupement
+    // à l'heure : « 3 personnes », puis « ne s'ouvre plus » 40 min après ⇒ dit à la vidange d'après l'heure.
+    { const pl = (titre) => ({ type: 'plantage', cle: 'plantage', titre, corps: 'Un écran.', compteur: false, chaqueFait: true });
+      let e = AP.apresSignal(AP.etatVide(), pl('Un plantage touche 3 personnes'), T0).data;
+      const r2 = AP.apresSignal(e, pl('L’app ne s’ouvre plus chez 1 personne'), T0 + 40 * 60e3); e = r2.data;
+      const v = AP.apresVidange(e, T0 + 61 * 60e3);
+      dit(r2.dues.length === 0 && v.dues.length === 1 && /ne s’ouvre plus/.test(v.dues[0].title), 'P8 plantages (faits nouveaux) : le second fait attend l’heure puis est dit', { r2: r2.dues.length, v: v.dues.map((x) => x.title) }); }
+    { const src = fs.readFileSync(path.join(R, 'api/_lib/alertes-plantages.js'), 'utf8');
+      dit(/chaqueFait: true/.test(src.replace(/\/\/.*$/gm, '')), 'P8 les plantages se déclarent « faits nouveaux » (sinon le 2e plantage serait tu jusqu’au lendemain)'); }
     dit(derniere && derniere.cat === 'signalement' && derniere.url === '/?tab=settings', 'P1 la notification va dans la cloche (signalement) et ouvre Paramètres');
     // Interrupteur.
     const coupe = AP.apresReglage(AP.etatVide(), 'colis', false);
@@ -243,6 +266,21 @@ function fausseBase() {
     dit(apres3 && apres3.alertes && apres3.alertes['emails:503'] && apres3.alertes['emails:503'].notifieA, 'E1 3 refus en une heure ⇒ UNE alerte « E-mails refusés en série », marquée avant l’envoi', apres3 && apres3.alertes);
     dit(!JSON.stringify(apres3 || {}).match(/no-reply@vinted|vinted\.fr|Bonjour/), 'E2 l’alerte ne porte rien de l’e-mail');
     fi.panne(null);
+    // (5 déc., incident des 503) L'ANCIEN script de la boîte collective (pas d'en-tête Authentication-Results),
+    // rejoué chaque minute : 503 « authentification-absente » (rien rangé, l'e-mail reste dans Gmail) — mais
+    // c'est un GESTE, pas une base qui ne range pas : jamais compté dans emails:503, dit UNE fois.
+    fi.vider();
+    const COLLECTIVE = 'vrm.vinted35@gmail.com';
+    const ancien = { from: 'Vinted <no-reply@vinted.fr>', deliveredTo: COLLECTIVE, headers: { 'delivered-to': COLLECTIVE }, source: 'gmail-shared',
+      subject: "Ton article s'est vendu", text: 'acheteur_banc a acheté Paire de banc 45,00 €' };
+    const codesAnciens = [];
+    for (let i = 0; i < 6; i++) { const r = await fi.recoit({ ...ancien, messageId: `<ancien-script-${i}@banc>` }); codesAnciens.push(`${r.code}:${r.corps && r.corps.erreur}`); }
+    const l = ligne() || {};
+    const geste = (l.alertes || {})['emails:script-collectif'];
+    dit(codesAnciens.every((c) => c === '503:authentification-absente'), 'E3 ancien script de la boîte collective : 503 « authentification-absente » (rien rangé, rejoué depuis Gmail)', codesAnciens);
+    dit(!(l.suites || {})['emails:503'] && !(l.alertes || {})['emails:503'], 'E3 jamais compté dans la série emails:503 (aucune alerte « E-mails refusés en série »)', l.suites);
+    dit(geste && geste.dites === 1 && geste.n === 6 && /Recolle le script/.test(geste.titre), 'E3 UN geste « Recolle le script de la boîte collective », dit une fois pour 6 rejeux', geste);
+    dit(!JSON.stringify(l).match(/no-reply@vinted|vinted35|acheteur_banc|45,00/), 'E3 le geste ne porte rien de l’e-mail');
   });
 
   // ── G. la purge à 30 jours ────────────────────────────────────────────────

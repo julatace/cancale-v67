@@ -105,6 +105,27 @@ export function verdictExpediteur(entete, from) {
   return a.domaines.some(signeParApple) && relaisAppleAutorise(from) ? 'ok' : 'refuse';
 }
 
+// (5 déc., incident) CE QUE GMAIL A DIT, pour comprendre une quarantaine sans jamais garder d'adresse :
+// le serveur qui a jugé, puis chaque résultat dkim / dmarc / spf avec le DOMAINE seul (jamais la partie
+// locale ni l'IP). Commentaires et guillemets retirés comme pour la règle. Au plus 6 résultats.
+export function resumeAuthentification(entete) {
+  const brut = Array.isArray(entete) ? entete[0] : entete;
+  if (typeof brut !== 'string' || !brut.trim()) return { lu: false };
+  const parts = sansCommentaires(brut).replace(/\s+/g, ' ').split(';').map((x) => x.trim());
+  const dom = (v) => String(v || '').toLowerCase().replace(/^.*@/, '').replace(/[^a-z0-9.-]/g, '').slice(0, 80);
+  const resultats = [];
+  for (const p of parts.slice(1)) {
+    const m = /^(dkim|dmarc|spf|arc)\s*=\s*([a-z]+)\b(.*)$/i.exec(p);
+    if (!m) continue;
+    const reste = m[3];
+    const d = (/\bheader\.d\s*=\s*([^\s;]+)/i.exec(reste) || /\bheader\.i\s*=\s*([^\s;]+)/i.exec(reste)
+      || /\bheader\.from\s*=\s*([^\s;]+)/i.exec(reste) || /\bsmtp\.mailfrom\s*=\s*([^\s;]+)/i.exec(reste) || [])[1];
+    resultats.push({ m: m[1].toLowerCase(), r: m[2].toLowerCase(), d: dom(d) });
+    if (resultats.length >= 6) break;
+  }
+  return { lu: true, authserv: dom(String(parts[0] || '').split(' ')[0]), resultats };
+}
+
 // L'en-tête, où que le collecteur l'ait mis.
 export function enteteAuthentification(corpsBrut) {
   const b = corpsBrut || {};
