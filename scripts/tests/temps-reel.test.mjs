@@ -32,7 +32,11 @@ test('quoiDe : chaque famille utile, rien pour le bruit', () => {
   assert.deepEqual(quoiDe('import_vinted_42'), { quoi: 'import', uid: '42' });
   assert.equal(quoiDe('harvest_42_wreq_api_v2_x'), null);
   assert.equal(quoiDe('harvest_42_seen_urls'), null);
-  assert.equal(quoiDe('main'), null);
+  // (5 déc., échelle — « une seule sonde ») `main` est signalée (`nuage`, une ligne par vendeur, sans compte Vinted) : son
+  // seul lecteur sur signal, `relireNuage`, compare d'abord la VERSION scalaire — une écriture de cet appareil ne relit rien.
+  assert.deepEqual(quoiDe('main'), { quoi: 'nuage', uid: null });
+  assert.equal(quoiDe('main_x'), null);
+  assert.equal(quoiDe('xmain'), null);
 });
 
 test('1er sondage : ce qui était là avant l’ouverture n’est pas « neuf » ; ce qui change ensuite l’est', async () => {

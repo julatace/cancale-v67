@@ -26,7 +26,7 @@ export default function LigneOrdinateur({ onNav, Icon = null, base = `${SUPABASE
     fetch(`${base}/app_data?id=like.cmd_dist_*&meta->>etat=in.(attente,pris)&select=id,expire:meta->>expire`, { headers: entetes(), cache: 'no-store', signal: signalFrais() })
       .then((r) => (r.ok ? r.json() : null)).then((x) => setAttente(Array.isArray(x) ? x.filter((l) => Number(l.expire) > Date.now()).length : null)).catch(() => setAttente(null));
   }, [base, entetes]);
-  React.useEffect(() => { lire(); return relireSiVisible(lire, 60000); }, [lire]);   // (5 déc., échelle) rien onglet caché
+  React.useEffect(() => { lire(); return relireSiVisible(lire, 60000, { signal: 'presence' }); }, [lire]);   // (5 déc., échelle) rien onglet caché
   React.useEffect(() => {
     let t = null;
     const f = (e) => { const id = String((e && e.detail && e.detail.id) || ''); if ((id.startsWith('presence_') || id.startsWith('cmd_dist_')) && !t) t = setTimeout(() => { t = null; lire(); }, 300); };

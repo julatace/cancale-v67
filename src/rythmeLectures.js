@@ -27,6 +27,8 @@
 //  Elle ne fait que dire à un minuteur « pas maintenant ».
 // ════════════════════════════════════════════════════════════════════════════
 
+import { veilleVivante } from './tempsReel.js';
+
 export const INACTIF_MS = 10 * 60 * 1000;
 export const FACTEUR_INACTIF = 5;
 export const PERIODE_INACTIF_MIN_MS = 5 * 60 * 1000;
@@ -75,7 +77,7 @@ export function creerRythme({ doc, win, maintenant = () => Date.now(), inactifMs
   if (doc && typeof doc.addEventListener === 'function') {
     try { doc.addEventListener('visibilitychange', () => { if (!cache()) activite(); }); } catch (_) {}
   }
-  return { doitLire, noter, surReveil, cache, inactif: () => inactif(), periodeEffective: (p) => periodeEffective(p), activite };
+  return { doitLire, noter, surReveil, cache, inactif: () => inactif(), periodeEffective: (p) => periodeEffective(p), activite, depuisGeste: () => maintenant() - derniereActivite };
 }
 
 // L'instance de l'app, une fois.
@@ -102,14 +104,31 @@ export function rythme() {
 //     message de l'extension, geste) restent celles de l'appelant.
 //  Rend la fonction qui arrête le minuteur (pour le nettoyage d'un effet).
 let _nMinuteurs = 0;
-export function relireSiVisible(fn, periodeMs, { r = null, cle = '', poser = (f, ms) => setInterval(f, ms), lever = (id) => clearInterval(id), doc = typeof document !== 'undefined' ? document : null } = {}) {
+// `signal` (5 déc., « une seule sonde ») : la famille que la veille (src/tempsReel.js, `quoiDe`) annonce pour ces lignes
+// (`presence`, `jauge`, `nuage`…). Tant que la veille est VIVANTE (`veilleVivante`), le tic se tait et c'est SON signal
+// `vrm:neuf` qui relit (onglet caché : une fois, au retour) ; veille muette ⇒ le tic reprend seul.
+export function relireSiVisible(fn, periodeMs, { r = null, cle = '', poser = (f, ms) => setInterval(f, ms), lever = (id) => clearInterval(id), doc = typeof document !== 'undefined' ? document : null, win = typeof window !== 'undefined' ? window : null, signal = '', ecouter = true, vivante = veilleVivante } = {}) {
   const ry = r || rythme();
   const k = cle || `visible-${++_nMinuteurs}`;
   ry.noter(k);                                     // l'appelant vient de lire (montage)
-  const tic = () => { if (ry.doitLire(k, periodeMs)) { try { fn(); } catch (_) {} } };
+  const lancer = () => { ry.noter(k); try { fn(); } catch (_) {} };
+  const tic = () => { if (signal && vivante()) return; if (ry.doitLire(k, periodeMs)) { try { fn(); } catch (_) {} } };
   const id = poser(tic, periodeMs);
-  const vis = () => { if (!ry.cache()) tic(); };    // retour sur l'onglet : relu si un tic a été sauté
+  let attente = false;
+  const vis = () => { if (ry.cache()) return; if (attente) { attente = false; lancer(); return; } tic(); };    // retour sur l'onglet
+  const neuf = (e) => {
+    const d = e && e.detail;
+    if (!signal || !d || !Array.isArray(d.quoi) || !d.quoi.some((q) => q && q.quoi === signal)) return;
+    if (ry.cache()) { attente = true; return; }
+    lancer();
+  };
   try { if (doc && typeof doc.addEventListener === 'function') doc.addEventListener('visibilitychange', vis); } catch (_) {}
-  const off = ry.surReveil(tic);                   // la main revient après 10 min sans geste
-  return () => { lever(id); try { off(); } catch (_) {} try { if (doc && typeof doc.removeEventListener === 'function') doc.removeEventListener('visibilitychange', vis); } catch (_) {} };
+  // `ecouter: false` : l'appelant écoute déjà le signal lui-même (filtré à sa façon) — le minuteur ne fait que se taire.
+  try { if (signal && ecouter && win && typeof win.addEventListener === 'function') win.addEventListener('vrm:neuf', neuf); } catch (_) {}
+  const off = ry.surReveil(() => { if (attente) { attente = false; lancer(); return; } if (ry.doitLire(k, periodeMs)) { try { fn(); } catch (_) {} } });   // la main revient après 10 min sans geste
+  return () => {
+    lever(id); try { off(); } catch (_) {}
+    try { if (doc && typeof doc.removeEventListener === 'function') doc.removeEventListener('visibilitychange', vis); } catch (_) {}
+    try { if (signal && win && typeof win.removeEventListener === 'function') win.removeEventListener('vrm:neuf', neuf); } catch (_) {}
+  };
 }

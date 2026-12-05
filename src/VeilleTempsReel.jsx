@@ -4,7 +4,7 @@
 // Neutre (ni ambre ni rouge : aucun geste à faire) ; elle s'efface seule.
 import React from 'react';
 import './styles-temps-reel.css';
-import { creerVeille, ouvrirCanal, noterNeuf, noterLue, ecouterNeuf, oublierNeuf, EVENEMENT, PERIODE_MS, PERIODE_REALTIME_MS, REPRISE_FORCEE_MS, REVEIL_MIN_MS } from './tempsReel.js';
+import { creerVeille, ouvrirCanal, noterNeuf, noterLue, ecouterNeuf, oublierNeuf, EVENEMENT, PERIODE_MS, PERIODE_REALTIME_MS, REPRISE_FORCEE_MS, REVEIL_MIN_MS, periodeVeille } from './tempsReel.js';
 import { rythme } from './rythmeLectures.js';
 import { heureVu } from './copieLignes.js';
 import { trj } from './i18n/react.js';
@@ -61,7 +61,7 @@ export default function VeilleTempsReel({ uid, lireDepuis, urlBase, cleApi, jeto
     // arrière-plan, réseau changé) remet la sonde à 15 s.
     const tic = () => {
       if (estCache.current && estCache.current()) return;
-      const periode = veille.realtimeProuve() && canal.etat() === 'joint' ? PERIODE_REALTIME_MS : PERIODE_MS;
+      const periode = periodeVeille({ realtime: veille.realtimeProuve() && canal.etat() === 'joint', depuisGeste: R.depuisGeste ? R.depuisGeste() : 0 });
       if (R.doitLire('veille-temps-reel', periode)) veille.sonder();
     };
     // La première lecture laisse d'abord les écrans faire la leur (rien à comparer avant).

@@ -1093,7 +1093,7 @@ import { lireAvecCopie, lireFamilleAvecCopie, SEL_VERSION, stockageApp, effacerC
 import MentionCopie from "./MentionCopie.jsx";
 import { publierNotifsNonLues, suivreNotifsNonLues, notifsNonLues } from "./notifsCompte.js";   // (22 nov. soir) la cloche ronde de l'en-tête d'Aujourd'hui
 import VeilleTempsReel from "./VeilleTempsReel.jsx";   // (11 nov., temps réel) ce que l'extension capte arrive sans recharger
-import { requeteVeille } from "./tempsReel.js";
+import { requeteVeille, veilleVivante } from "./tempsReel.js";
 import { lireSuivisSansQr, lireQrDeLigne } from "./suivisSansQr.js";
 import { rythme, relireSiVisible } from "./rythmeLectures.js";
 import { comptesARelire } from "./sondeVentes.js";
@@ -5766,7 +5766,10 @@ if (typeof window !== 'undefined') {
   window.addEventListener('pageshow', (e) => { if (e && e.persisted) relireNuage({ force: true }); });
   // (6 nov., charge) Au rythme commun (src/rythmeLectures.js) : rien pour un
   // onglet caché, plus lentement quand personne n'y touche, tout de suite au réveil.
-  setInterval(() => { if (rythme().doitLire('nuage', 60 * 1000)) relireNuage(); }, 60 * 1000);
+  // (5 déc., échelle — « une seule sonde ») Veille vivante ⇒ ce minuteur se tait : la veille voit `main` changer (quoi
+  // `nuage`) et c'est SON signal qui relit (ci-dessous). Veille muette ⇒ la sonde de 60 s reprend seule.
+  setInterval(() => { if (!veilleVivante() && rythme().doitLire('nuage', 60 * 1000)) relireNuage(); }, 60 * 1000);
+  window.addEventListener('vrm:neuf', (e) => { const d = e && e.detail; if (d && Array.isArray(d.quoi) && d.quoi.some((q) => q && q.quoi === 'nuage')) { rythme().noter('nuage'); relireNuage(); } });
   rythme().surReveil(() => { rythme().noter('nuage'); relireNuage(); });
   // Un AUTRE onglet de ce navigateur a écrit une clé synchronisée : le
   // navigateur la porte déjà, les écrans de cet onglet se réveillent.
@@ -22341,7 +22344,7 @@ function SourceAgir({ comptesVinted }) {
     };
     lire(); lireApp();
     // (5 déc., échelle) présences et appareils : relus onglet VISIBLE seulement (`relireSiVisible`), tout de suite au retour.
-    const m1 = relireSiVisible(lire, 45000), m2 = relireSiVisible(lireApp, 120000), m3 = setInterval(() => setTic((t) => t + 1), 20000);
+    const m1 = relireSiVisible(lire, 45000, { signal: 'presence' }), m2 = relireSiVisible(lireApp, 120000, { signal: 'appareil' }), m3 = setInterval(() => setTic((t) => t + 1), 20000);
     const off = onVmrExt(() => { lire(); });
     const fe = () => { setTimeout(lire, 4000); };
     window.addEventListener('vrm:agir-envoye', fe);
@@ -33860,7 +33863,8 @@ function AppCoeur() {
     // minute, jour et nuit) ; une version relue depuis moins d'une période + 50 s
     // (par la relecture du nuage, qui la porte à chaque passage) n'est pas relue. Numéroter ou imprimer
     // relisent toujours d'abord ce qui a vieilli (`numerotationPermise`).
-    const t = setInterval(() => { if (Date.now() - (etatVersionNumerotation().at || 0) < rythme().periodeEffective(60 * 1000) + 50 * 1000) return; if (rythme().doitLire('version-num', 60 * 1000)) verifierVersionNumerotation(); }, 60 * 1000);
+    // (5 déc., échelle) Veille vivante ⇒ la version vient avec la relecture du nuage, sur SON signal (`main` ⇒ `nuage`).
+    const t = setInterval(() => { if (veilleVivante()) return; if (Date.now() - (etatVersionNumerotation().at || 0) < rythme().periodeEffective(60 * 1000) + 50 * 1000) return; if (rythme().doitLire('version-num', 60 * 1000)) verifierVersionNumerotation(); }, 60 * 1000);
     const vis = () => { if (document.visibilityState === 'visible') verifierVersionNumerotation(); };
     document.addEventListener('visibilitychange', vis);
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', vis); };
@@ -34467,9 +34471,17 @@ function AppCoeur() {
         for (const uid of comptesARelire(rows, capVentesCoque.current, (vintedAccounts || []).map(a => String(a.vinted_user_id)))) await relireVentesCompte(uid);
       } catch (_) {}
     };
-    const t = setInterval(() => { if (rythme().doitLire('sonde-ventes-coque', 60000)) sonde(); }, 60000);
+    // (5 déc., échelle — « une seule sonde ») Veille vivante ⇒ le minuteur se tait : la veille voit la ligne
+    // `harvest_{uid}_orders_sold` changer et CE compte est relu sur son signal. Veille muette ⇒ la sonde reprend.
+    const t = setInterval(() => { if (!veilleVivante() && rythme().doitLire('sonde-ventes-coque', 60000)) sonde(); }, 60000);
+    const neufVentes = (e) => {
+      const d = e && e.detail; if (!d || !Array.isArray(d.ids) || document.hidden) return;
+      const connus = new Set((vintedAccounts || []).map(a => String(a.vinted_user_id)));
+      for (const id of d.ids) { const m = /^harvest_(\d{1,20})_orders_sold$/.exec(String(id || '')); if (m && connus.has(m[1]) && capVentesCoque.current[m[1]] !== undefined) relireVentesCompte(m[1]); }
+    };
+    window.addEventListener('vrm:neuf', neufVentes);
     const reveil = rythme().surReveil(() => { rythme().noter('sonde-ventes-coque'); sonde(); });
-    return () => { vivant = false; window.removeEventListener('vrm:ext', f); clearInterval(t); reveil(); };
+    return () => { vivant = false; window.removeEventListener('vrm:ext', f); window.removeEventListener('vrm:neuf', neufVentes); clearInterval(t); reveil(); };
   }, [vintedAccounts]);
   // ⚠️⚠️ « RIEN LU » NE VAUT PAS « RIEN » (revue du 5 octobre). Quand AUCUNE
   //    lecture de ventes n'a abouti, la boucle d'au-dessus a quand même posé

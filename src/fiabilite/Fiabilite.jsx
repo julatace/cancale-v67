@@ -241,7 +241,7 @@ export function useComptesEnVerification(uids, actif = true) {
     let mort = false;
     const lire = () => lireLignesActions('').then((r) => { if (!mort) setRows(Array.isArray(r) ? r : null); }, () => { if (!mort) setRows(null); });
     lire();
-    const arret = relireSiVisible(lire, 5 * 60000);   // (5 déc., échelle) rien onglet caché
+    const arret = relireSiVisible(lire, 5 * 60000, { signal: 'jauge' });   // (5 déc., échelle) rien onglet caché
     return () => { mort = true; arret(); };
   }, [actif]);
   const cle = (Array.isArray(uids) ? uids : []).join(',');

@@ -45,7 +45,7 @@ export function useLignesActions(uid, actif = true) {
     let mort = false;
     const lire = (frais = false) => lireLignesActions(uid, { frais }).then((r) => { if (!mort) { setRows(r); setMaintenant(Date.now()); } });
     lire();
-    const minuteur = relireSiVisible(() => lire(), 60000);   // (5 déc., échelle) rien onglet caché ; le retour relit (ci-dessous)
+    const minuteur = relireSiVisible(() => lire(), 60000, { signal: 'jauge', ecouter: false });   // son écoute `vrm:neuf` (ci-dessous) relit   // (5 déc., échelle) rien onglet caché ; le retour relit (ci-dessous)
     const auRetour = () => { if (document.visibilityState === 'visible') lire(); };
     document.addEventListener('visibilitychange', auRetour);
     // (11 nov., temps réel) La veille a vu la ligne de jauge de ce compte changer (src/tempsReel.js).
