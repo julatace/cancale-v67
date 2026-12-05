@@ -13,7 +13,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
 const { spawnSync, execFileSync } = require('child_process');
 const RACINE = path.join(__dirname, '..');
 
-// `opts.collation` : 'c' (défaut) ou 'icu' — une base qui ne trie PAS en C, comme la prod (en_US.UTF-8) : un index
+// `opts.collation` : 'c' (défaut) ou 'icu' — une base qui ne trie PAS en C, comme la prod (ICU en-US, mesuré le 5 déc. : datlocprovider = i) : un index
 // sans `text_pattern_ops` n'y sert plus un `LIKE 'préfixe%'` (en C, il le sert toujours : un banc en C ne le verrait pas).
 function demarrer(prefixe = 'vrm-pg-', opts = {}) {
   const candidats = [process.env.PG_BIN];
@@ -30,7 +30,7 @@ function demarrer(prefixe = 'vrm-pg-', opts = {}) {
   const arreter = () => { if (demarre) { serveur('pg_ctl', ['-D', DIR + '/data', '-m', 'immediate', 'stop']); demarre = false; } fs.rmSync(DIR, { recursive: true, force: true }); };
   process.on('exit', arreter);
   let r = serveur('initdb', ['-D', DIR + '/data', '-U', 'postgres', '--auth=trust', '-E', 'UTF8', '--no-sync'].concat(opts.collation === 'icu'
-    ? ['--locale-provider=icu', '--icu-locale=und', '--locale=C.UTF-8'] : ['--locale=C']));
+    ? ['--locale-provider=icu', '--icu-locale=en-US', '--locale=C.UTF-8'] : ['--locale=C']));
   if (r.status !== 0) throw new Error(r.stderr);
   r = serveur('pg_ctl', ['-D', DIR + '/data', '-o', `-p ${PORT} -k ${DIR} -c listen_addresses='' -c fsync=off -c synchronous_commit=off -c shared_buffers=128MB -c jit=off`, '-l', DIR + '/journal', '-w', 'start']);
   if (r.status !== 0) throw new Error(r.stderr);
@@ -42,7 +42,7 @@ function demarrer(prefixe = 'vrm-pg-', opts = {}) {
     return { ok: res.status === 0, out: (res.stdout || '').trim(), err: res.stderr || '' };
   };
   const Q = (sql) => { const x = run(sql); if (!x.ok) throw new Error(x.err.slice(0, 2500)); return x.out; };
-  return { BIN, DIR, PORT, run, Q, arreter };
+  return { BIN, DIR, PORT, run, Q, arreter, icu: opts.collation === 'icu' };
 }
 
 const lireMigration = (f) => fs.readFileSync(path.join(RACINE, 'supabase', 'migrations', f), 'utf8');

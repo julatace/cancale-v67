@@ -63,6 +63,7 @@ function executer() {
   for (const f of [M054, M048, ESSAI]) if (!fs.existsSync(f)) { dit(false, `${path.relative(RACINE, f)} existe`); return; }
   const pg = demarrer('vrm-lot0-', { collation: 'icu' }); const { Q, run } = pg;
   try {
+    if (pg.icu) dit(Q(`select datlocprovider::text || ' ' || daticulocale || ' ' || pg_encoding_to_char(encoding) from pg_database where datname = current_database()`) === 'i en-US UTF8', 'base ICU en-US UTF8, la forme de la vraie base');
     schemaProd(Q);
     // Les formes, chez deux vendeurs, + 20 000 lignes de volume (familles mêlées, 50 vendeurs).
     const vals = FORMES.flatMap(([id]) => [`('${A}','${id}','{"capturedAt":"2026-12-05"}')`, `('${B}','${id}','{"capturedAt":"2026-12-05"}')`]);

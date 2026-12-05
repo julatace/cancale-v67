@@ -50,13 +50,14 @@ function fuzz(n, seed) {
   return Array.from({ length: n }, () => Array.from({ length: 1 + Math.floor(r() * 14) }, () => ALPHA[Math.floor(r() * ALPHA.length)]).join(''));
 }
 
-async function executer() {
+async function executer(collation) {
   for (const f of [M055, ESSAI]) if (!fs.existsSync(f)) { dit(false, `${path.relative(RACINE, f)} existe`); return; }
   const prop = await import(pathToFileURL(path.join(RACINE, 'api', '_lib', 'proprietaire-email.js')).href);
   const preuve = await import(pathToFileURL(path.join(RACINE, 'api', '_lib', 'preuve-adresse.js')).href);
   const { normAdresse, fusionnerRegistres } = prop;
-  const pg = demarrer('vrm-lot0e-'); const { Q, run } = pg;
+  const pg = demarrer('vrm-lot0e-', { collation }); const { Q, run } = pg;
   try {
+    if (pg.icu) dit(Q(`select datlocprovider::text || ' ' || daticulocale || ' ' || pg_encoding_to_char(encoding) from pg_database where datname = current_database()`) === 'i en-US UTF8', 'base ICU en-US UTF8, la forme de la vraie base');
     schemaProd(Q);
     // Les lignes de départ (inventées) : registres (deux formes : `adresses` et plat), preuves, pièges.
     const idP = (o, a) => preuve.idPreuve(o, a);
@@ -152,7 +153,11 @@ async function executer() {
 
 (async () => {
   console.log('Lot 0-E — 055 email_adresses, PostgreSQL jetable');
-  try { await executer(); } catch (e) { dit(false, 'a levé', e.stack || e.message); }
+  // Deux passes : en C, et en ICU en-US UTF8 comme la vraie base (mesuré le 5 déc. : datlocprovider = i, en_US.UTF-8).
+  for (const collation of ['c', 'icu']) {
+    console.log(`\n── base en ${collation === 'icu' ? 'ICU en-US (comme la prod)' : 'C'}`);
+    try { await executer(collation); } catch (e) { dit(false, `a levé (${collation})`, e.stack || e.message); }
+  }
   console.log(`\n${ok} ✅  ${ko} ❌`);
   if (process.argv.includes('--prouve')) prouver();
   process.exit(ko ? 1 : 0);

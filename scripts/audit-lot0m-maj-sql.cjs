@@ -28,10 +28,11 @@ let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d ? '  → ' + String(d).slice(0, 500) : '')); } };
 const A = '11111111-1111-4111-8111-111111111111';
 
-async function executer() {
+async function executer(collation) {
   for (const f of [M056, ESSAI]) if (!fs.existsSync(f)) { dit(false, `${path.relative(RACINE, f)} existe`); return; }
-  const pg = demarrer('vrm-lot0m-'); const { Q, run } = pg;
+  const pg = demarrer('vrm-lot0m-', { collation }); const { Q, run } = pg;
   try {
+    if (pg.icu) dit(Q(`select datlocprovider::text || ' ' || daticulocale || ' ' || pg_encoding_to_char(encoding) from pg_database where datname = current_database()`) === 'i en-US UTF8', 'base ICU en-US UTF8, la forme de la vraie base');
     schemaProd(Q);
     Q(`insert into app_data (owner, id, data, updated_at) select '${A}', 'ancienne_' || g, '{"capturedAt":"2026-01-01"}', '2026-01-01' from generate_series(1, 2000) g;
        insert into app_data (owner, id, data, updated_at) select ('00000000-0000-4000-8000-' || lpad((g % 40)::text, 12, '0'))::uuid, 'v_' || g, '{}', now() - (g || ' minutes')::interval from generate_series(1, 20000) g;
@@ -98,7 +99,11 @@ async function executer() {
 
 (async () => {
   console.log('Lot 0-M — 056 updated_at posé par la base, PostgreSQL jetable');
-  try { await executer(); } catch (e) { dit(false, 'a levé', e.stack || e.message); }
+  // Deux passes : en C, et en ICU en-US UTF8 comme la vraie base (mesuré le 5 déc. : datlocprovider = i, en_US.UTF-8).
+  for (const collation of ['c', 'icu']) {
+    console.log(`\n── base en ${collation === 'icu' ? 'ICU en-US (comme la prod)' : 'C'}`);
+    try { await executer(collation); } catch (e) { dit(false, `a levé (${collation})`, e.stack || e.message); }
+  }
   console.log(`\n${ok} ✅  ${ko} ❌`);
   if (process.argv.includes('--prouve')) prouver();
   process.exit(ko ? 1 : 0);
