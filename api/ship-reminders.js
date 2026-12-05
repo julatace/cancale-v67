@@ -1938,8 +1938,8 @@ async function alerterColis(r) {
 
 // ── (12 nov., agent2-fiabilite-prod) L'EXPORT QUOTIDIEN DES LIGNES DE CHAQUE VENDEUR ──
 // api/_lib/sauvegarde-quotidienne.js : un fichier chiffré par vendeur et par jour,
-// seau Storage PRIVÉ `sauvegardes`, 14 jours. Au cron du SOIR (avant les vendeurs,
-// borné) et `?moment=sauvegarde` (GitHub, .github/workflows/sauvegarde.yml) ; une
+// seau Storage PRIVÉ `sauvegardes`, 14 jours. (5 déc.) Plus au cron du soir :
+// seulement `?moment=sauvegarde` (GitHub, .github/workflows/sauvegarde.yml) ; une
 // relance le même jour ne refait que ce qui manque. Vendeurs pas sus ⇒ rien.
 async function sauvegardeDuJour(budgetMs) {
   const cle = sourceCle(process.env);
@@ -2193,9 +2193,10 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // (1er déc.) La sonde des captures, au matin et au soir (une alerte par jour et par problème au plus).
     let sondeCaptures = null;
     if (!reveil && !horaire) { try { sondeCaptures = await sondeDesCaptures(debutCron); } catch (e) { sondeCaptures = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
-    // (12 nov., agent2-fiabilite-prod) L'export du jour, au cron du SOIR seulement (le matin est chargé), borné à 90 s.
-    let sauvegarde = null;
-    if (soir && !horaire) { try { sauvegarde = await sauvegardeDuJour(90000); } catch (e) { sauvegarde = { fait: false, raison: String((e && e.message) || e).slice(0, 200) }; } }
+    // (5 déc., lot 2 « milliers de vendeurs ») L'export du jour n'est PLUS au cron du soir : il y mangeait
+    // 90 s des 240 du passage des vendeurs. Il a SON créneau (GitHub, `?moment=sauvegarde`, 02:23 puis
+    // reprise à 03:23 : .github/workflows/sauvegarde.yml), incrémental (api/_lib/sauvegarde-quotidienne.js).
+    const sauvegarde = null;
     let relances = null;
     if (!soir && !reveil) { try { relances = await passageRelances({ jusqua: debutCron + RELANCES_JUSQUA_MS }); } catch (e) { relances = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (16 nov., lot abonnement-clair) Le rappel 3 jours avant chaque prélèvement (renouvellement, fin d'essai) :
