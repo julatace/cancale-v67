@@ -37,6 +37,26 @@ function fichiersApp(racine) {
   return liste;
 }
 
+// (5 déc., lot C0) Les RENDUS découpés d'un écran (scripts/decouper-rendu.cjs) : src/ecrans/compta/*.jsx. Ils ne
+// sont pas des morceaux de tête : seul l'enfant JSX qu'ils portent est recollé à sa place (`recollerRendus`).
+function fichiersRendu(racine) {
+  const dossier = path.join(racine || RACINE, 'src', 'ecrans', 'compta');
+  try { return fs.readdirSync(dossier).filter((f) => /\.jsx?$/.test(f)).sort().map((f) => path.join(dossier, f)); } catch (_) { return []; }
+}
+// L'appel `{/* ⟦→ rendu #ID⟧ */curSub==='r' && <RenduX c={{ … }}/>}` redevient l'enfant d'origine, octet pour octet ;
+// la racine paresseuse `const RenduX = aLaDemande(() => import('./compta/RenduX.jsx')…` part.
+function recollerRendus(texte, racine) {
+  const enfants = {};
+  for (const f of fichiersRendu(racine)) {
+    const t = lireOrig.call(fs, f, 'utf8');
+    for (const m of t.matchAll(/\{\/\* ⟦← rendu #([\w-]+) début⟧ \*\/\}\n([\s\S]*?)\n\{\/\* ⟦← rendu #\1 fin⟧ \*\/\}/g)) enfants[m[1]] = m[2];
+  }
+  if (!Object.keys(enfants).length) return texte;
+  return texte
+    .replace(/\{\/\* ⟦→ rendu #([\w-]+)⟧ \*\/[^\n]*?\/>\}/g, (b, id) => (enfants[id] != null ? enfants[id] : b))
+    .replace(/^const Rendu\w+ = aLaDemande\(\(\) => import\('\.\/compta\/[^\n]*\n/gm, '');
+}
+
 // Les imports d'un écran découpé, recollés comme s'il était resté dans App.jsx : l'import
 // d'App.jsx lui-même disparaît (ses noms sont déclarés plus haut), un nom déjà importé
 // n'est pas importé deux fois, et le chemin redevient celui vu de src/ (`../x` → `./x`).
@@ -210,7 +230,7 @@ function sourceAppCode(racine) {
   // le mot `export` part aussi (sinon « X has already been exported »).
   for (const t of sansBalises) restes.push(recoller(t.replace(/^export default (?=(?:async\s+)?function\b|class\b)/gm, '').replace(/^export (?=(?:async\s+)?function\b|class\b|const\b)/gm, '').replace(/^const \w+ = (?:React\.lazy|aLaDemande|lazySur)\(\(\) => import\('\.\/[^'\n]+\.jsx'\)\);?\n/gm, ''), deja));
   const tout = restes.length ? out + '\n' + restes.join('\n') : out;
-  return sansDoublonsImport(tout);
+  return sansDoublonsImport(recollerRendus(tout, racine));
 }
 // (8 nov.) Un morceau recollé porte parfois ses propres lignes d'import (elles étaient à
 // cette place dans App.jsx). Si App.jsx importe aussi ce nom, le texte recollé le
@@ -247,7 +267,7 @@ function sourceAppDe(cheminAppJsx) {
 
 // Le fichier (App.jsx ou un écran découpé) qui contient `morceau` — null si aucun.
 function fichierQuiPorte(morceau, racine) {
-  for (const f of fichiersApp(racine)) if (lireOrig.call(fs, f, 'utf8').includes(morceau)) return f;
+  for (const f of [...fichiersApp(racine), ...fichiersRendu(racine)]) if (lireOrig.call(fs, f, 'utf8').includes(morceau)) return f;
   return null;
 }
 
@@ -270,4 +290,4 @@ function brancher() {
   try { require('module').syncBuiltinESMExports(); } catch (_) {}
 }
 
-module.exports = { sourceApp, sourceAppCode, enFrancais, sourceAppDe, fichiersApp, fichierQuiPorte, brancher, RACINE };
+module.exports = { sourceApp, sourceAppCode, enFrancais, sourceAppDe, fichiersApp, fichiersRendu, recollerRendus, fichierQuiPorte, brancher, RACINE };
