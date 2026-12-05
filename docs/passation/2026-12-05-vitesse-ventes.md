@@ -1,0 +1,84 @@
+# 5 déc. — Vitesse d'ouverture de Ventes (chantier A3, branche `claude/audit-site-3`)
+
+Demande de la coordination : Ventes prêt avec ses VRAIES données ≤ 3 s à chaud et à froid, copie datée ≤ 1 s
+(iPhone 390 tactile, CPU ×4, 4G lente). Moins de lectures en chaîne, mesurer chaque levier à part, prouver
+avant/après par le banc, mettre `ouverture.cjs` scénario 11 en CI.
+
+## Ce qu'on mesure, et comment
+
+`scripts/bancs/ouverture.cjs` scénario 11 (vrais serveurs, service worker actif, base `_base-volume` : 4 comptes,
+1 000 annonces). Une ouverture à froid puis deux à chaud. Médianes sur 3 passages : `mesure.sh <A> <B> 3`
+(scénario 11 répété). Options de diagnostic, toutes facultatives :
+`DEBUG=1` (ce que l'écran attend, ses lectures, taille du DOM), `PROFIL=<f>` (profil processeur), `TRACE=<f>` (trace
+Chrome avec le suivi des invalidations de style), `TEXTE_11=<f>` (le texte de l'écran prêt, pour comparer deux builds),
+`SEUILS_11="copie=1000,chaud=3000,froid=3000"` (les cibles, jugées).
+
+## Le banc mentait : trois défauts corrigés d'abord
+
+1. **Gzip forcé sur les lectures paginées.** Chrome envoie `Accept-Encoding: identity` sur toute requête qui porte
+   `Range` ; la base factice compressait quand même ⇒ `net::ERR_CONTENT_DECODING_FAILED` sur chaque page de `lireTout`
+   ⇒ étiquettes « pas su » ⇒ l'écran attendait son plafond (les 18–20 s « mesurés » au début). Elle compresse
+   maintenant seulement si on le lui demande ; une page vide porte `*/0` comme PostgREST.
+2. **La sonde par image et le film** (`elementsFromPoint`, `getComputedStyle` à chaque image ; un `evaluate` toutes les
+   100 ms) coûtaient le processeur bridé qu'on mesurait : retirés du scénario 11.
+3. **`meta->>_pdf` en colonne** rendait le PDF entier (le traducteur commun `_meta.cjs` le traduit en `data->>pdfB64`,
+   juste comme filtre `=eq.true`, faux comme colonne) : 1,5 Mo pour « a-t-il un PDF ? ». Corrigé dans `_base-volume.cjs`
+   (la base des bancs de vitesse) : la colonne rend « true » comme la colonne SQL `meta`. ⚠️ Les ~50 autres bancs qui
+   ont leur propre projecteur restent pessimistes en volume (aucune règle faussée).
+
+## Les leviers, mesurés un par un
+
+| levier | effet mesuré |
+|---|---|
+| Bordereaux captés en UNE lecture projetée (`lireBordereauxCaptes`, App.jsx) partagée par Ventes, la preuve de vente et le préchargement ; `label_latest` et l'index par transaction ne s'attendent plus | 8 lectures (deux tours) → 1 ; **temps inchangé** (chaud 7,48 s contre 7,54 s) |
+| `lireTout` met la page dans l'adresse (`limit=`/`offset=`) au lieu de l'en-tête `Range` : Chromium refuse la compression sur une requête `Range` | **base servie à chaud 172 Ko → 17 Ko, à froid 1 249 Ko → 79 Ko** ; temps dans le bruit au banc (la 4G du banc n'était pas le goulot à chaud) |
+| Lectures de mise en page différées après l'image (appareil, clavier, titre, ombre de la barre, largeur de la copie) | **aucun gain** (7,8 s contre 7,5 s) : la mise en page était due, pas doublée ⇒ **retiré** (83b0dc9aa) |
+
+Le magasin local (`src/magasin/`) servait la première page de `lireTout` par l'en-tête `Range` seulement : il sert
+maintenant aussi `limit=N` avec `offset` absent ou 0 (bornée à N lignes) ; une autre page part telle quelle
+(F8 a relu ; `audit-magasin` K2 et G, rouges sur l'ancien code).
+
+## Un vrai bug attrapé par la comparaison « mêmes chiffres » (corrigé avant la PR)
+
+`creerFiltreSupprimes` (src/comptesSupprimes.js, retire les lignes des comptes supprimés) ne filtre pas une PAGE — reconnue
+jusqu'ici par l'en-tête `Range` — car une page raccourcie fait croire à `lireTout` que la liste est finie. Avec la page
+dans l'adresse, il raccourcissait les pages de 1 000 lignes ⇒ listes incomplètes prises pour complètes ⇒ au banc, les
+annonces numérotées autrement. Trouvé par bissection, corrigé (`offset=` dans l'adresse = une page, passe intacte ;
+un `limit=` seul reste filtré), `audit-comptes-supprimes` rouge sur l'ancien filtre.
+
+## La preuve « identique à main » (même base, `ouverture.cjs` 11, `SANS_FREIN_11=1`, `TEXTE_11`, `LOG_LIGNES`, `CLES_11`)
+
+- texte de Ventes prêt (8 s après) : identique, 96 lignes ;
+- lignes servies par liste : identiques, 101 lectures distinctes (hors les lectures de bordereaux regroupées) ;
+- numérotation : `vinted_annonce_numeros` (empreinte de chaque annonce → N°), `vinted_used_numeros`, `vrm_numeros_a_ecrire`
+  identiques (pool 213, 48 fiches), deux passages chacun ;
+- sous CPU ×4 + 4G lente, la branche garde ce même état ; **`main`, lui, finit ailleurs** (pool 56, N° max 173, autre
+  empreinte), deux fois sur deux. ⚠️ Défaut PRÉEXISTANT de `main`, pas touché ici : le résultat de la numérotation au
+  premier passage dépend de l'ordre d'arrivée des lectures (lectures lentes ⇒ autre état). À instruire à part (§5).
+
+## Ce qui tient vraiment Ventes (profil et trace, chaud, CPU ×4)
+
+- Le fil principal est occupé presque sans arrêt de 0 à ~7,5 s.
+- **Recalcul de style : 2,5 s** sur 7,3 s de travail (66 recalculs ; ceux du document entier : 200 à 370 ms pour
+  ~2 260 éléments). La mise en page elle-même : 85 ms. Le DOM est petit (~2 000 nœuds).
+- La feuille de l'app : **`App-*.css` = 2,8 Mo, ~20 600 règles**, chargée d'un bloc. Expériences (copies de la dist,
+  mesure seulement) : neutraliser les 55 ancres de `:has()` non restreintes ⇒ aucun gain ; neutraliser TOUS les
+  `:has()` ⇒ aucun gain. Le coût est le NOMBRE de règles appliquées à chaque recalcul, pas `:has()`.
+- À froid : 1,6 Mo de JS avant l'écran sur la 4G du banc (~8 s de transfert) : chantier de la découpe (R7).
+
+**Les cibles (≤ 3 s) ne sont pas tenues.** Les deux leviers qui restent sont structurels : alléger / découper la
+feuille de style par écran, et le JS du démarrage (découpe, R7). Rien n'a été tenté ici sur la feuille (elle touche
+tous les écrans et les chantiers de style en cours).
+
+## CI
+
+Job « Vitesse d'ouverture (Ventes, non bloquant) » (`.github/workflows/verifier.yml`) : un second build, puis le
+scénario 11 avec `SEUILS_11="copie=1000,chaud=3000,froid=3000"`. Non bloquant tant que les cibles ne sont pas tenues ;
+les nombres sont dans le journal à chaque passage. Le rendre bloquant : retirer `continue-on-error` après trois verts.
+
+## Restes nommés
+
+- L'extension (`background.js`, lecture paginée ~l. 43390) a le même défaut `Range` ⇒ non compressé : pas touchée
+  (F8 la note pour une prochaine version).
+- `api/` : Node garde la compression avec `Range`, rien à faire.
+- WebKit (Safari, l'iPhone) : le comportement `Range`/compression n'est pas mesuré ici.
