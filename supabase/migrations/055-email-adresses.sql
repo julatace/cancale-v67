@@ -54,10 +54,10 @@ as $$
   select btrim(
     regexp_replace(
       regexp_replace(
-        lower(btrim(coalesce(p, ''), E'\t\n\u000B\f\r                  　﻿') collate "und-x-icu"),
-        E'^[^\n\r  ]*<([^>]+)>[^\n\r  ]*$', E'\\1'),
+        lower(btrim(coalesce(p, ''), E'\t\n\u000B\f\r \u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF') collate "und-x-icu"),
+        E'^[^\n\r\u2028\u2029]*<([^>]+)>[^\n\r\u2028\u2029]*$', E'\\1'),
       '^mailto:', ''),
-    E'\t\n\u000B\f\r                  　﻿')
+    E'\t\n\u000B\f\r \u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF')
 $$;
 
 -- 2. La table.
