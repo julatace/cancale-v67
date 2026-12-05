@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>VRM Favoris Test</title>
+<style>
+  :root { --fond: #22262B; --carte: #2E3339; --carte2: #383E45; --bord: #474E56; --texte: #F1F4F2; --gris: #B8BEC6; --vert: #7BE8BE; --rouge: #FF8A80; }
+  * { box-sizing: border-box; }
+  html { background: #22262B; }
+  body { margin: 0 auto; max-width: 560px; min-height: 100vh; background: var(--fond); color: var(--texte); font: 14px/1.4 -apple-system, system-ui, sans-serif; }
+  header { padding: 12px 14px 6px; }
+  h1 { font-size: 16px; margin: 0; }
+  .sous { color: var(--gris); font-size: 12px; margin-top: 2px; }
+  section { padding: 8px 14px; }
+  button { font: inherit; font-weight: 600; color: var(--fond); background: var(--texte); border: 0; border-radius: 10px; min-height: 36px; padding: 0 12px; cursor: pointer; }
+  button.second { background: var(--carte2); color: var(--texte); }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--vert); outline-offset: 2px; }
+  .rangee { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  textarea, input { width: 100%; font: inherit; color: var(--texte); background: var(--carte); border: 1px solid var(--bord); border-radius: 8px; padding: 6px 8px; }
+  textarea { min-height: 54px; resize: vertical; }
+  label { display: block; color: var(--gris); font-size: 12px; margin: 6px 0 2px; }
+  ul { list-style: none; margin: 6px 0 0; padding: 0; max-height: 170px; overflow: auto; }
+  li { display: flex; gap: 8px; align-items: center; padding: 6px 8px; background: var(--carte); border-radius: 8px; margin-bottom: 4px; cursor: pointer; }
+  li[aria-selected="true"] { outline: 2px solid var(--vert); }
+  li .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li .q { color: var(--gris); font-size: 12px; }
+  #journal { background: #1B1E22; border-radius: 8px; padding: 8px; font: 12px/1.45 ui-monospace, Menlo, monospace; max-height: 190px; overflow: auto; white-space: pre-wrap; }
+  .ok { color: var(--vert); } .ko { color: var(--rouge); }
+</style>
+</head>
+<body>
+<header>
+  <h1>VRM Favoris Test</h1>
+  <div class="sous">À côté de l'extension VRM, sans y toucher. Rien ne part sans ton clic « Envoyer ».</div>
+</header>
+<section>
+  <div class="rangee">
+    <button id="lire">1. Lire mes favoris</button>
+    <span id="compte" class="sous"></span>
+  </div>
+  <ul id="liste" role="listbox" aria-label="Favoris"></ul>
+</section>
+<section>
+  <label for="message">Message</label>
+  <textarea id="message">Bonjour, merci pour le favori ! Si l'article t'intéresse toujours, je peux te faire un petit prix.</textarea>
+  <label for="prix">Offre en € (vide = message seul)</label>
+  <input id="prix" inputmode="decimal" placeholder="ex. 45">
+  <div class="rangee" style="margin-top:8px">
+    <button id="tester" class="second" disabled>2. Tester sans envoyer</button>
+    <button id="envoyer" disabled>3. Envoyer à ce favori</button>
+  </div>
+</section>
+<section>
+  <div class="rangee" style="justify-content:space-between">
+    <strong>Ce qui se passe</strong>
+    <button id="copier" class="second">Copier le rapport</button>
+  </div>
+  <div id="journal" aria-live="polite"></div>
+</section>
+<script src="panneau.js"></script>
+</body>
+</html>
