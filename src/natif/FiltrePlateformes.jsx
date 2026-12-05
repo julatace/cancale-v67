@@ -189,9 +189,11 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   const nT = Number.isFinite(total) ? total : null;
   return (
     <>
-      <div ref={ref} className={'n-ad-puces n-fsc' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('fsc.libelle')} data-fsc={ecran} data-fp={ecran} data-fp-choix={choixDesSites(choixSites)}
+      <div ref={ref} className={'n-fsc' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('fsc.libelle')} data-fsc={ecran} data-fp={ecran} data-fp-choix={choixDesSites(choixSites)}
         data-fsc-options={['toutes:' + (nT == null ? '' : nT), ...sites.map((o) => o.cle + ':' + (o.pasLu ? '—' : o.n))].join('|')}
         data-fsc-sites={choixSites.join(',')} data-fsc-comptes={choixComptes.join(',')}>
+        {/* Les sites défilent de côté ; « Comptes » reste FIXE à droite (jamais caché derrière un défilement). */}
+        <div className="n-ad-puces n-fsc-defile">
         <Puce className="n-ad-puce" presse={!choixSites.length} onClick={() => { if (choixSites.length) onSites([]); }}
           attrs={{ 'data-fsc-choix': 'toutes', 'data-fsc-n': nT == null ? undefined : String(nT), 'aria-label': nT == null ? tr('fsc.toutes') : tr('fsc.toutes') + ' · ' + nT }}>
           <span className="n-ad-puce-pilule">{tr('fsc.toutes')}{nT != null ? <>{' '}<span className="n-ad-puce-n">{nT}</span></> : null}</span>
@@ -199,21 +201,22 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
         {sites.map((o) => {
           if (o.pasLu) return (
             <span key={o.cle} className="n-ad-puce n-fp-paslu" data-fsc-site={o.cle} data-fsc-paslu="1" role="note" aria-label={nomPlateforme(o.cle) + ' ' + tr('fp.pasLu')}>
-              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/>{o.cle === 'ebay' ? null : nomPlateforme(o.cle)}{' '}<span className="n-ad-puce-n">{tr('fp.pasLu')}</span></span>
+              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/>{nomPlateforme(o.cle)}{' '}<span className="n-ad-puce-n">{tr('fp.pasLu')}</span></span>
             </span>
           );
           const on = choixSites.includes(o.cle);
           return (
             <Puce key={o.cle} className="n-ad-puce" presse={on} onClick={() => onSites(basculer(choixSites, o.cle))}
               attrs={{ 'data-fsc-site': o.cle, 'data-fsc-n': String(o.n), 'aria-label': nomPlateforme(o.cle) + ' · ' + o.n }}>
-              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/>{o.cle === 'ebay' ? null : nomPlateforme(o.cle)}{' '}<span className="n-ad-puce-n">{o.n}</span></span>
+              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/>{nomPlateforme(o.cle)}{' '}<span className="n-ad-puce-n">{o.n}</span></span>
             </Puce>
           );
         })}
-        <span className="n-fsc-espace" aria-hidden="true"/>
+        </div>
         <Puce className={'n-ad-puce n-fsc-b' + (choixComptes.length ? ' is-actif' : '')} onClick={() => setOuverte('comptes')}
           attrs={{ 'data-fsc-ouvrir': 'comptes', 'data-fsc-actif': choixComptes.length ? '1' : '0', 'aria-haspopup': 'dialog', 'aria-label': tr('fsc.comptes') + ' : ' + valComptes }}>
           <span className="n-ad-puce-pilule">
+            <svg className="n-fsc-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.8 14.2c2.4-.2 4.2 1.4 4.7 4.3"/></svg>
             <span className="n-fsc-l">{tr('fsc.comptes')}</span>{' '}<span className="n-fsc-v">{valComptes}</span>
             <svg className="n-fsc-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
           </span>

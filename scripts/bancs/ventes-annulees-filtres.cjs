@@ -183,6 +183,19 @@ async function principal() {
         await capture(o, fen, '3-a-envoyer');
         dit(barreOk(e.barre), `B1 ${ou} · À envoyer : la rangée Plateformes · Comptes est là — Toutes, les logos des sites, Comptes`, e.barre);
         if (tel && e.barre) dit(e.barre.boutons.every((b) => b.h >= 44), `B1 ${ou} : cibles ≥ 44 au doigt`, e.barre.boutons);
+        // B7 : la rangée juste sous le titre, AVANT la recherche ; « Comptes » visible sans défiler ; eBay porte son nom et un logo lisible.
+        const b7 = await o.pg.evaluate(() => {
+          const v = (x) => x && x.getClientRects().length;
+          const r = [...document.querySelectorAll('[data-fsc="ventes"]')].find(v);
+          const rech = [...document.querySelectorAll('.n-page-recherche, [data-vn-champ], .n-tt-recherche, input[type="search"]')].find(v);
+          const c = r && r.querySelector('[data-fsc-ouvrir="comptes"]'); const cr = c && c.getBoundingClientRect();
+          const eb = r && r.querySelector('button[data-fsc-site="ebay"]'); const lg = eb && eb.querySelector('.n-logo-site');
+          return { avantRecherche: !!r && (!rech || r.getBoundingClientRect().bottom <= rech.getBoundingClientRect().top + 1),
+            comptesVu: !!cr && cr.left >= 0 && cr.right <= innerWidth + 1, ebayNom: eb ? /eBay/.test(eb.textContent) : null, ebayLogoL: lg ? Math.round(lg.getBoundingClientRect().width) : null };
+        });
+        dit(b7.avantRecherche, `B7 ${ou} : la rangée est sous le titre, avant la recherche`, b7);
+        dit(b7.comptesVu, `B7 ${ou} : « Comptes » se voit sans faire défiler la rangée`, b7);
+        dit(b7.ebayNom === true && b7.ebayLogoL >= 30, `B7 ${ou} : la puce eBay dit « eBay », logo lisible (${b7.ebayLogoL} px)`, b7);
         const nEnv0 = Number(e.seg.envoyer);
         // ── B2 : deux plateformes cochées ──
         const p1 = await FSC.puces(o.pg, 'ventes');
@@ -213,12 +226,13 @@ async function principal() {
         const nToutes1 = Number(e.seg.toutes);
         dit(Number.isFinite(nToutes1) && nToutes1 > 0 && e.seg.toutes !== null, `B3 ${ou} : « Toutes » du segmenté suit le compte (${e.seg.toutes})`, e.seg);
         if (!tel) {
-          // B5 : le compte de la tête du tableau est un bouton qui ouvre le filtre Comptes.
-          const b5 = await o.pg.evaluate(() => { const b = [...document.querySelectorAll('[data-tt-compte]')].find((x) => x.getClientRects().length); return b ? { tag: b.tagName, txt: b.textContent.trim() } : null; });
-          dit(!!b5 && b5.tag === 'BUTTON', `B5 ${ou} : le compte de la tête du tableau (« ${b5 && b5.txt} ») est un bouton`, b5);
-          await toucher(o.pg, tel, '[data-tt-compte-ouvrir]');
+          // B5 : UN seul contrôle des comptes — « Comptes » de la rangée du haut ; plus d'étiquette « Tous les comptes » au tableau.
+          const b5 = await o.pg.evaluate(() => ({ tete: [...document.querySelectorAll('[data-tt-compte]')].filter((x) => x.getClientRects().length).length,
+            rangee: [...document.querySelectorAll('[data-fsc="ventes"] [data-fsc-ouvrir="comptes"]')].filter((x) => x.getClientRects().length).length }));
+          dit(b5.tete === 0 && b5.rangee === 1, `B5 ${ou} : un seul contrôle des comptes (celui de la rangée du haut)`, b5);
+          await toucher(o.pg, tel, '[data-fsc="ventes"] [data-fsc-ouvrir="comptes"]');
           const ouverte = await o.pg.evaluate(() => [...document.querySelectorAll('[data-fsc-feuille="comptes"]')].some((x) => x.getClientRects().length));
-          dit(ouverte, `B5 ${ou} : le toucher ouvre la feuille Comptes`);
+          dit(ouverte, `B5 ${ou} : « Comptes » ouvre la feuille des comptes`);
           await capture(o, fen, '7-feuille-comptes');
           await o.pg.keyboard.press('Escape').catch(() => {}); await o.pg.waitForTimeout(500);
         }

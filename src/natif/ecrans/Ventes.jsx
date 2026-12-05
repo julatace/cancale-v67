@@ -30,7 +30,7 @@ import { AchatRangee, LiensVente } from './liensVente.jsx';   // (2 déc.) « Re
 import { MetaVente, useAchatRange } from './rangeeVente.jsx';   // (25 nov., ventes-rangee) la rangée compacte
 import { demanderOuEst } from '../../ouEstLaPaire.js';
 import { nombreAChercher, allerChercher } from '../../allerChercher.js';   // (4 déc., stock-simple) « Aller chercher N » après « Imprimer »   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » en très grand
-import { FiltrePlateformes, useFiltrePlateforme, filtreTableau, phraseFiltre, usePasLus, useFiltreSites, useFiltreComptes, BarreSitesComptes, CachesParFiltre, texteFiltre, ouvrirFiltreSitesComptes } from '../FiltrePlateformes.jsx';   // (25 nov.) « Toutes · Vinted · Leboncoin… » de l'onglet
+import { FiltrePlateformes, useFiltrePlateforme, filtreTableau, phraseFiltre, usePasLus, useFiltreSites, useFiltreComptes, BarreSitesComptes, CachesParFiltre, texteFiltre } from '../FiltrePlateformes.jsx';   // (25 nov.) « Toutes · Vinted · Leboncoin… » de l'onglet
 import { TOUTES, nombresPlateformes, optionsPlateformes, choixEffectif, filtrerPlateforme, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from '../../filtrePlateforme.js';
 
 const joint = (...x) => x.filter(Boolean).join(' · ');
@@ -367,7 +367,7 @@ function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantR
   </Groupe> : null;
   return (
     <div className="n-vt" data-vt={m.onglet} data-vt-detail={ouverte ? '1' : '0'}>
-      <TableauTravail key={m.onglet} id={'ventes-' + m.onglet} titre={tr('vn.titre')} compte={fp.texteComptes} onCompte={() => ouvrirFiltreSitesComptes('ventes', 'comptes')} cases={surEnvoyer} coches={surEnvoyer ? coches : null} onCocher={surEnvoyer ? cocher : null} majLe={majLe} onRafraichir={() => { setMajLe(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }} lignes={lignes} filtres={filtresSite} statuts={statuts} colonnes={colonnes}
+      <TableauTravail key={m.onglet} id={'ventes-' + m.onglet} titre={tr('vn.titre')} compte={null} cases={surEnvoyer} coches={surEnvoyer ? coches : null} onCocher={surEnvoyer ? cocher : null} majLe={majLe} onRafraichir={() => { setMajLe(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }} lignes={lignes} filtres={filtresSite} statuts={statuts} colonnes={colonnes}
         onOuvrir={(l) => setChoisie((c) => (c === l.cle ? null : l.cle))} ligneChoisie={ouverte ? ouverte.cle : ''}
         menuLigne={(l) => [{ cle: 'ouvrir', libelle: tr('tableau.ouvrirVente'), onClick: () => setChoisie(l.cle) },
           ...(l.r.lienSuivi ? [{ cle: 'suivre', libelle: tr('vv.volet.suivre'), onClick: () => { try { window.open(l.r.lienSuivi, '_blank', 'noopener'); } catch (_) {} } }] : [])]}
@@ -543,10 +543,10 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   if (surListe) return <><div className="vv-tete">{barreHaut}<div className={ordinateur ? 'n-vt-segment n-vt-segment-seul' : 'n-vt-segment n-vt-segment-tel'} data-vn="ventes" data-vn-onglet={m.onglet}>{segment}{ordinateur ? filtre : null}</div></div>{children}{feuilles}</>;
   return (
     <>
-      <Page titre={tr('vn.titre')} plein={plein} attrs={{ 'data-vn': 'ventes', 'data-vn-onglet': m.onglet }}
+      <Page titre={tr('vn.titre')} plein={plein} avantRecherche={barreHaut} attrs={{ 'data-vn': 'ventes', 'data-vn-onglet': m.onglet, 'data-vn-fsc': barreHaut ? '' : undefined }}
         recherche={!surListe ? <ChampRecherche valeur={q} onChange={setQ} placeholder={tr('v2v.rechercher')} libelle={tr('v2v.rechercher')} onScanner={g.retrouver} attrs={{ 'data-vn-champ': '' }}/> : null}>
         {/* (20 nov.) Le segmenté reste collé sous la barre de titre, sur un fond opaque : jamais caché, rien ne passe dessus. */}
-        <div className="n-vn-colle" data-vn-colle="">{barre}{segment}</div>
+        <div className="n-vn-colle" data-vn-colle="">{segment}</div>
         {/* (21 nov., capture iPhone de Julien : « À RÉGLER · 2 », « RETOURS ET LITIGES · 10 », « RETOURS À IMPRIMER » en titres empilés)
             Au téléphone : UNE ligne d'accès discrète, qui ouvre une feuille avec « À régler » et « Retours et litiges » (les mêmes blocs,
             les mêmes gestes, ouverts). Les retours à IMPRIMER rejoignent la liste des colis (ils partent avec le même plein). */}
