@@ -11415,6 +11415,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (labelsCaptes[tx]) return true;
     return (emailBords || []).some(b => String(b.transaction || '') === tx);
   };
+  // (5 déc., « vois-tu encore des N° en rouge dans Stock ? ») L'annonce que porte le BORDEREAU capté de
+  // CETTE transaction (`labelsCaptes[tx].item`, lu dans la transaction par l'extension) : une identité (§5).
+  // C'est déjà elle qui donne son N° à une vente vue par e-mail (`numeroVenteEmail`, source « annonce ») ; sans
+  // elle ici, une vente à poster dont la transaction n'est pas captée (et sans photo exacte) portait le N° de SON
+  // annonce encore lue en ligne, sans identité ⇒ « deux paires » ⇒ rouge dans le Stock, et rien ne le réglait
+  // (`doublonsAReattribuer` ne devine pas sans identité). Banc : scripts/audit-rouge-stock-vrai.cjs (F3).
+  const itemDuBordereau = (o) => {
+    const cap = labelsCaptes[String((o && o.transaction_id) || '')];
+    return cap && cap.item != null && String(cap.item) !== '' ? String(cap.item) : null;
+  };
 
   const porteursNum = useMemo(() => {
     const m = {};
@@ -11457,7 +11467,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // `item` : l'IDENTITÉ de l'annonce vendue (transaction → item_id, sinon photo
       // exacte, `identiteAnnonce`) — la seule chose qui dispense une vente et son
       // annonce encore ouverte du rouge (`conflitsDeNumeros`), jamais le titre.
-      if (n != null) add(n, { type: revenue ? 'annulee' : 'vente', titre: o.title, id: String(o.transaction_id || ''), item: identiteAnnonce(o) || null });
+      if (n != null) add(n, { type: revenue ? 'annulee' : 'vente', titre: o.title, id: String(o.transaction_id || ''), item: identiteAnnonce(o) || itemDuBordereau(o) || null });
     }
     for (const cell in (garageGrid || {})) {
       const vals = Array.isArray(garageGrid[cell]) ? garageGrid[cell] : [];
