@@ -450,6 +450,7 @@ déploient pas (`vercel.json`) ; ne jamais « promouvoir » une prévisualisatio
 ## 8. Ce que sait faire l'extension dépend de SA version — `EXT_CAPACITES`
 
 ⚠️ **La vérité est `EXT_CAPACITES` dans `src/App.jsx`** (vérifiée par `audit-coherence`) ; cette table la recopie.
+⚠️⚠️ **5 déc. (Julien : « fais comme Vintex ») : les messages aux favoris repartent par les REQUÊTES DE LA PAGE vinted.fr (5.549.0, le chemin 5.455–5.475 remis par défaut ; liste blanche de 3 écritures `ECRITURES_FAVORI`, jeton de la page sinon rien ne part, « envoyé » seulement relu ; les clics restent en réserve `vrmFavorisChemin='interface'`) — remplace « aucune requête » de `favorispage` pour les favoris seulement ; banc `audit-favoris-requetes-vintex`.**
 L'app tient **une table**, chaque capacité portant **la version où elle est arrivée**
 (jamais la dernière publiée). `extSait(quoi)` rend **trois états** : `absente` ·
 `retard` · `ok` ; une extension muette compte comme `retard`. **« Pas su » ne vaut pas
