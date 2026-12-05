@@ -64,13 +64,15 @@ const jeu = () => {
   return l;
 };
 
-async function ouvrir(nav, { W, theme, tenir = null, sansJournal = false, tab = 'ventes' }) {
+async function ouvrir(nav, { W, theme, tenir = null, sansJournal = false, tab = 'ventes', ancienDom = false }) {
   const base = { lignes: jeu(), comptes: NV.JEU_COMPTES, ecritures: 0 };
   if (sansJournal) base.lignes = base.lignes.filter((x) => !/^capte_journal_/.test(x.id));
   const o = await NV.ouvrir(nav, { W, sombre: theme === 'sombre', base, tab });
   await o.pg.route(/^https:\/\/images1\.vinted\.net\//, (route) => { const f = path.join(__dirname, '..', '..', 'public', 'exemple', route.request().url().split('/').pop());
     return fs.existsSync(f) ? route.fulfill({ status: 200, contentType: 'image/webp', body: fs.readFileSync(f) }) : route.fulfill({ status: 404, body: '' }); });
   // X3 : la lecture du journal TENUE jusqu'à ce que le banc la lâche (jamais un délai fixe).
+  // « Quoi de neuf » (la carte de Ma journée et sa feuille) ne vit plus que dans le DOM d'avant le 17 nov. (clé d'échafaudage).
+  if (ancienDom) await o.pg.addInitScript(() => { try { localStorage.setItem('vrm_banc_dom_ancien', '1'); } catch (_) {} });
   if (tenir) await o.pg.route(/\/rest\/v1\/app_data\?.*capte_journal/, async (route) => { await tenir; route.fallback(); });
   await o.pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
   await o.pg.waitForSelector('.vrm-main', { timeout: 20000 }).catch(() => {});
@@ -143,11 +145,11 @@ async function cas(nav, { W, theme }) {
 // Q1 · « Quoi de neuf » (src/QuoiDeNeuf.jsx) : la même matière, et une croix qui se voit (≥ 3:1).
 async function casQdn(nav, { W, theme }) {
   const T = `[${W} ${theme}]`;
-  const o = await ouvrir(nav, { W, theme, sansJournal: true, tab: 'journee' });
+  const o = await ouvrir(nav, { W, theme, sansJournal: true, tab: 'journee', ancienDom: true });
   const { pg } = o;
-  const carte = pg.locator('[data-quoi-de-neuf-carte]').first();
-  await carte.waitFor({ timeout: 15000 }).catch(() => {});
-  await carte.click().catch(() => {});
+  const entree = pg.locator('[data-quoi-de-neuf-carte]').first();
+  await entree.waitFor({ timeout: 15000 }).catch(() => {});
+  await entree.click().catch(() => {});
   await pg.waitForSelector('[data-quoi-de-neuf-feuille]', { timeout: 10000 }).catch(() => {});
   await attendre(900);
   const m = await pg.evaluate(() => { const f = document.querySelector('[data-quoi-de-neuf-feuille]'); if (!f) return null; const c = getComputedStyle(f).backgroundColor; return { fond: c }; });
