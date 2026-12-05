@@ -124,7 +124,8 @@ import { casesEnSerie, caseHabitude, achatsARanger, CLE_FICHES as CLE_FICHES_RAN
 import { CLE_ATELIER } from '../atelierArrivee.js';
 import { lienCommande as lienCommandeMarche, lienEtiquette as lienEtiquetteMarche } from '../../api/_lib/ebay-marches-table.js';
 // (28 nov., ebay-livraison) La livraison eBay : limite lue, transporteur lu, suivis lus chez eBay, port de l'acheteur (pour info).
-import { limiteEbay, transporteurEbay, etatEnvoiEbay, portAcheteurEbay, idEtiquetteEbay, PREFIXE_ETIQUETTE_EBAY } from '../../api/_lib/ebay-livraison.js';
+import { limiteEbay, transporteurEbay, etatEnvoiEbay, portAcheteurEbay, idEtiquetteEbay } from '../../api/_lib/ebay-livraison.js';
+import { REQUETE_ETIQUETTES_EBAY, etiquettesEbayDesLignes, peutRecupererEtiquetteEbay, recupererEtiquetteEbay } from '../etiquetteEbay.js';
 import { finDeLigne as finDeLigneSuivi, finDeLigneTransporteur as finDeTranspSuivi } from '../../api/_lib/suivi-colis.js';
 import { arriveeColisEmail, arriveeColisVinted, jourLocal, texteArrivee } from '../../api/_lib/arrivee-colis.js';
 import { indexRecusParTransaction, recuDeLAchat, bilanRecusAchat } from '../../api/_lib/recu-achat.js';
@@ -6991,9 +6992,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       try { const rs = await lireEbayParCompte('ebay_suivis', 'p:data->parCommande', r.comptes);
         for (const { compte, ligne } of ((rs && rs.lignes) || [])) { const pc = ligne && ligne.p && typeof ligne.p === 'object' ? ligne.p : null; if (pc) for (const [k, v] of Object.entries(pc)) if (v && Array.isArray(v.suivis)) suivisE[compte.ref + ':' + k] = v.suivis; }
       } catch (_) { suivisE = {}; }
-      try { const le = await lireTout(`id=like.${PREFIXE_ETIQUETTE_EBAY}*&select=id,pdf:meta->>_pdf,suivi:meta->>suiviPdf,transporteur:meta->>transporteurPdf`, { strict: true });
-        for (const x of (Array.isArray(le) ? le : [])) { const k = String(x.id || '').slice(PREFIXE_ETIQUETTE_EBAY.length); if (k && x.pdf) etiqE[k] = { suivi: x.suivi || '', transporteur: x.transporteur || '' }; }
-      } catch (_) { etiqE = {}; }
+      // (4 déc., F3 bordereau-ebay) Les DEUX sources : l'e-mail (`email_bordebay_`) puis l'extension (`ebay_label_`, ext. 5.538),
+      // par le seul n° de commande ; l'e-mail gagne (src/etiquetteEbay.js).
+      try { const le = await lireTout(REQUETE_ETIQUETTES_EBAY, { strict: true }); etiqE = etiquettesEbayDesLignes(le) || {}; } catch (_) { etiqE = {}; }
     }
     setEbayCmd((!r || r.illisibles.length) ? null : r.items.map((o) => {
       if (!o || !o.orderId) return o;
@@ -21132,7 +21133,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       else { const lu = await lirePdfLigne(`email_bordretour_${l.tx}`); if (lu === null) raison = 'pasLu'; else if (!lu.octets) raison = 'retourSansPdf'; else buf = lu.octets; }
     } else if (l.site === 'ebay' && l.pdf && l.orderId) {
       // (28 nov., ebay-livraison) L'étiquette eBay reçue par e-mail, par SON n° de commande (`email_bordebay_{n°}`).
-      const lu = await lirePdfLigne(idEtiquetteEbay(l.orderId)); if (lu === null) raison = 'pasLu'; else if (!lu.octets) raison = 'sansPdf'; else buf = lu.octets;
+      const lu = await lirePdfLigne(l.etiquetteId || idEtiquetteEbay(l.orderId)); if (lu === null) raison = 'pasLu'; else if (!lu.octets) raison = 'sansPdf'; else buf = lu.octets;
     } else if (l.site === 'leboncoin' && !l.pdf) {
       raison = 'sansPdf';
     } else if (l.site === 'leboncoin') {
@@ -21623,7 +21624,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // « à envoyer » ne change pas (`colisEbay`) : chaque commande y est une fois.
       ...((voitSite('ebay') && colisEb && colisEb.aPoster) || []).map((x) => { const o = x.ordre || {}; const et = o._etiquetteEbay || null;
         const tr = transporteurDuColis({ declare: transporteurEbay(o, o._suivisEbay) || (et && et.transporteur) || '', suivi: (et && et.suivi) || '' });
-        return { __autre: 'eb', key: 'e:' + x.compte + ':' + x.orderId, x, tr, trNom: nomEnvoye(tr), dl: x.jours, lim: limiteEbay(o), etiquette: !!et }; }),
+        return { __autre: 'eb', key: 'e:' + x.compte + ':' + x.orderId, x, tr, trNom: nomEnvoye(tr), dl: x.jours, lim: limiteEbay(o), etiquette: !!et, etiquetteId: (et && et.id) || '' }; }),
       ...((siteColis === 'toutes' && colisAutres.leboncoin) || []).map((x) => { const o = lbcParTx.get(String(x.txId)) || {}; const tr = transporteurDuColis({ declare: o.deliveryMethod || o.deliveryLabel || '' }); return { __autre: 'lbc', key: 'l:' + x.txId, x, o, tr, trNom: nomEnvoye(tr), dl: null }; }),
     ];
     return { vintedLu, exTout, autresColis };
@@ -21953,11 +21954,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return { vendu: rv, pourToi: rv, portAcheteur: pv, etapes: null }; };
   // (28 nov., ebay-livraison) Imprimer L'ÉTIQUETTE eBAY reçue par e-mail (`email_bordebay_{n° de commande}`), tamponnée de SON N° —
   // la voie des bordereaux Vinted (`processBordereau`). Le PDF est lu au toucher seulement (§4.4).
-  const imprimerEtiquetteEbay = async (orderId, num, titre) => {
-    const lu = await lirePdfLigne(idEtiquetteEbay(orderId));
+  const imprimerEtiquetteEbay = async (orderId, num, titre, idLigne) => {
+    const lu = await lirePdfLigne(idLigne || idEtiquetteEbay(orderId));
     if (!lu || !lu.octets) { libererOngletPdf(); toast(messagePdfManquant(lu)); return; }
     await processBordereau(num, titre, lu.octets);
   };
+  // (4 déc., F3 bordereau-ebay) « Récupérer le bordereau » : l'extension de CE navigateur (5.538, `etiquetteebay`) lit la page
+  // d'expédition de CETTE commande et range l'étiquette DÉJÀ PAYÉE (`ebay_label_{n°}`) ; rien n'est jamais acheté (§2.8).
+  const attendreJobExt = (jobId, ms) => new Promise((res) => { const t0 = Date.now(); const tic = () => { const j = __vmrJobs[jobId];
+    if (j && (j.etape === 'fait' || j.etape === 'echec')) return res(j); if (Date.now() - t0 > ms) return res(j || null); setTimeout(tic, 800); }; tic(); });
+  const recupererBordereauEbay = (orderId, compte) => recupererEtiquetteEbay({ orderId, domaine: (marcheEbayDeRef(compte) || {}).domaine || 'www.ebay.fr',
+    envoyer: (m, ms) => vmrCmd(m, ms), attendreFin: attendreJobExt, dire: (t) => toast(t),
+    relire: () => { try { window.dispatchEvent(new Event('vrm:ebay-maj')); } catch (_) {} } });
   const rangsEnvoyerNatif = (Ltous, coches) => {
     const lotPar = new Map((Ltous || []).map((l) => [String(l.cle), l]));
     // (30 nov., apparition fluide — vidéos de Julien : une case en POINTILLÉS « sans bordereau » puis pleine) Tant que les
@@ -21985,7 +21993,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           fiche: attrsFicheLigne({ contexte: 'colis', site, cle: 'c' + cle, nums: num ? [num] : [], photo: typeof photo === 'string' ? photo : '', titre }),
           gestes: {
             lien: e.__autre === 'eb' ? { sorte: 'etiquette-ebay', url: lienEtiquetteEbay(x.orderId, x.compte) } : e.__autre === 'lbc' && !(o.label && o.label.voucherUrl) && x.txId ? { sorte: 'generer-lbc', url: `https://www.leboncoin.fr/compte/part/transaction/${encodeURIComponent(x.txId)}` } : null,
-            imprimer: e.__autre === 'lbc' && o.label && o.label.voucherUrl ? () => onColisLeboncoin && onColisLeboncoin() : e.__autre === 'eb' && e.etiquette ? (ev) => occuperPendant(ev && ev.currentTarget, () => imprimerEtiquetteEbay(x.orderId, num, titre)) : null,
+            imprimer: e.__autre === 'lbc' && o.label && o.label.voucherUrl ? () => onColisLeboncoin && onColisLeboncoin() : e.__autre === 'eb' && e.etiquette ? (ev) => occuperPendant(ev && ev.currentTarget, () => imprimerEtiquetteEbay(x.orderId, num, titre, e.etiquetteId)) : null,
+            recupererEbay: e.__autre === 'eb' && peutRecupererEtiquetteEbay({ sait: extSait('etiquetteebay'), orderId: x.orderId, aDeja: !!e.etiquette }) ? (ev) => occuperPendant(ev && ev.currentTarget, () => recupererBordereauEbay(x.orderId, x.compte)) : null,
             commandeEbay: e.__autre === 'eb' ? lienCommandeEbay(x.orderId, x.compte) : null,
           } });
       }

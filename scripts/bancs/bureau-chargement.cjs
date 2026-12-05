@@ -76,7 +76,8 @@ const TB = require('./tous-boutons.cjs');
         assert.match(await pg.locator('[data-demarrage-vrm] [role=status]').innerText(),/Ouverture de VRM/);   // (30 nov., chargements) le même mot que l’écran d’index.html (tr « demarrage.ouverture »)
         const animation=await pg.locator('.vrm-demarrage-rail > span').evaluate(e=>getComputedStyle(e).animationName);
         assert.equal(animation==='none',reducedMotion==='reduce','respect de la réduction des animations');
-        assert.ok(await pg.locator('[data-demarrage-vrm] img').evaluate(e=>e.complete&&e.naturalWidth>0),'logo chargé');
+        // (4 déc.) Le logo doit SE CHARGER : on lui laisse 10 s (machine de CI chargée), jamais « pas chargé = vert ».
+        assert.ok(await pg.waitForFunction(()=>{const e=document.querySelector('[data-demarrage-vrm] img');return !!e&&e.complete&&e.naturalWidth>0;},null,{timeout:10000}).then(()=>true,()=>false),'logo chargé');
       } finally {release()}
       await TB.attendreCoque(pg);
       await pg.locator('[data-demarrage-vrm]').waitFor({state:'detached'});
