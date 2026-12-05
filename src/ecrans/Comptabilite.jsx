@@ -14656,7 +14656,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // « lecture… » sans fin (banc etats-vides, « Bénéfice · mois : pas su, lecture… » à 1512 base en panne).
   const repondue = (x) => !!(x && (Array.isArray(x.items) || x.error));
   usePreparation('vrm_paires_dorment', litAnnonces && accounts.length > 0, (Array.isArray(listings.items) && !listings.loading) || !!listings.error);
-  usePreparation('vrm_colis_retirer', litAchats && accounts.length > 0, repondue(buys));
+  // (5 déc., audit-site-3) Préparé seulement là où il est PUBLIÉ (`litRetraits`, l'effet qui écrit `vrm_colis_retirer`) : sur Ventes
+  // (qui lit les achats sans publier les colis à retirer), la préparation annoncée ne finissait qu'à sa borne de 8 s — la carte
+  // des chiffres restait « en lecture » et l'écran ne s'ouvrait qu'au PLAFOND de 2,5 s, 1,7 s après ses données. Banc attente-levee.
+  usePreparation('vrm_colis_retirer', litRetraits && accounts.length > 0, repondue(buys));
   usePreparation('vrm_benefice_jours', accounts.length > 0, repondue(sales));
   usePreparation('vinted_urssaf_mois', accounts.length > 0, repondue(sales));
   const prepCompta = useEnPreparation(CLES_PREPAREES);

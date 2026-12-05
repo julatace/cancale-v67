@@ -50,6 +50,12 @@ const TB = require('./tous-boutons.cjs');
           // rangée `tr[data-tt-ligne]`, ses informations des cellules `td[data-tt-col]` ; le choix du site vit dans le filtre du
           // tableau (plus de bouton « Vinted » dans la barre du haut). Mêmes règles : des colonnes, le vrai titre visible, aucune
           // cellule sur une autre.
+          // (5 déc., audit-site-3) Mesuré : 450 ms après la coque, Ventes est encore DERRIÈRE son attente (src/AttenteEcran.jsx :
+          // l'écran est monté, caché en `visibility:hidden` sous son squelette) — la cellule « article » existe, son texte n'est pas
+          // encore visible ({"width":240.9,"texte":0}). On attend l'ÉTAT, jamais un délai : l'attente de Ventes levée ET la cellule
+          // visible avec son texte. 15 s sans ⇒ c'est l'app qui est en cause, dit tel quel.
+          const leve=await pg.waitForFunction(()=>{const a=document.querySelector('[data-attente-ecran="ventes"]');if(a&&a.getAttribute('data-attente')==='attente')return false;const c=document.querySelector('tr[data-tt-ligne] td[data-tt-col="article"]');return !!c&&getComputedStyle(c).visibility!=='hidden'&&(c.innerText||'').trim().length>0;},null,{timeout:15000}).then(()=>true,()=>false);
+          assert.ok(leve,`${width} ventes : en 15 s, l'attente de Ventes ne s'est pas levée ou le titre de la vente ne s'est pas affiché (l'app, pas le banc)`);
           const colonnes=await pg.locator('tr[data-tt-ligne]').first().evaluate(e=>[...e.querySelectorAll('td[data-tt-col]')].filter(c=>c.getBoundingClientRect().width>0).length);
           assert.ok(colonnes>=3,'les informations des ventes ont leurs colonnes ('+colonnes+')');
           const titre=await pg.locator('tr[data-tt-ligne] td[data-tt-col="article"]').first().evaluate(e=>({width:e.getBoundingClientRect().width,height:e.getBoundingClientRect().height,clip:getComputedStyle(e).clip,texte:(e.innerText||'').trim().length}));
