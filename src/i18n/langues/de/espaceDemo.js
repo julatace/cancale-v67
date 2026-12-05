@@ -45,4 +45,9 @@ export default {
   "demo.conf.titre": "Demo: Angebot löschen?",
   "demo.conf.desc": "Nur ein Beispiel: nichts wird gelöscht, egal was du antwortest.",
   "demo.conf.ok": "Löschen (Demo)",
+  "version.lib": "App-Version",
+  "version.desc": "{date} · {code}",
+  "version.inconnue": "Version nicht geprüft",
+  "version.phrase": "Vergleiche diesen Code mit deinem anderen Gerät: anders, dann neu laden.",
+  "version.recharger": "Neueste Version laden"
 };
