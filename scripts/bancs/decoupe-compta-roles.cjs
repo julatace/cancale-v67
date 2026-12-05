@@ -56,7 +56,9 @@ async function main() {
             const zone = document.querySelector('main, .vrm-main') || document.body;
             const visibles = [...zone.querySelectorAll('*')].filter((x) => x.getClientRects().length);
             const data = [];
-            for (const x of visibles) for (const at of x.attributes) if (at.name.startsWith('data-') && !/^data-(v-|vrm-d\d)/.test(at.name)) data.push(at.name + '=' + at.value);
+            // Par élément, ses data-* TRIÉS (l'ordre des attributs d'un même élément suit l'ordre des rendus : mesuré, il varie
+            // d'un passage à l'autre sur le même code) ; l'ordre des éléments, lui, est gardé.
+            for (const x of visibles) { const l = [...x.attributes].filter((at) => at.name.startsWith('data-') && !/^data-(v-|vrm-d\d)/.test(at.name)).map((at) => at.name + '=' + at.value).sort(); if (l.length) data.push(l.join(' ')); }
             const titre = [...document.querySelectorAll('h1, [data-n-grand-titre], .n-grand-titre')].some((x) => x.getClientRects().length);
             return { titre, texte: (zone.innerText || '').replace(/\s+/g, ' ').trim(), data };
           });
