@@ -55,6 +55,8 @@ nommément (un autre ajout reste refusé) :
   · 5.455.2 (27 nov., police du panneau) : `inter-vrm.woff2` (Inter, la police de l'app) et
     `LICENCE-Inter-OFL.txt` (sa licence) membres du paquet, chargés par `vrm-ui.js` (FontFace) — rien d'autre.
   · 5.459.0 (28 nov., Vestiaire · J'aime) : `vc-favoris-panneau.js`, À LA FIN du bloc Vestiaire (après vrm-depot-aussi.js).
+  · 5.538.0 (4 déc., bordereau-ebay) : `ebay-etiquette.js`, injecté À LA DEMANDE par background.js (étiquette eBay
+    déjà payée) — aucun bloc de content_scripts.
   · 5.467.0 (30 nov., vc-accepter-offre) : `vrm-appris.js` (déjà membre) puis `vc-offre-ui.js` (accepter / refuser une
     offre par la page) dans le bloc Vestiaire, APRÈS vc-ecrire.js et AVANT vrm-depot-aussi.js — rien d'autre.
 """
@@ -70,7 +72,7 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
         ['vrm-regles-achat.js', 'vinted-infos.js'],
         ['lbc-ecrire.js', 'vrm-depot-aussi.js'],  # 5.418 / 5.424 (24 nov., main-rouges-24nov)
     ]
-    membres_attendus = set(ancien.namelist()) | {'oauth-retour.js'} | {n for b in AJOUTS_COMMUNS for n in b} | {'vrm-mots.js'} | {'vrm-ui.js', 'vrm-action.js'} | {'vrm-dressing.js', 'vrm-formulaire.js'} | {'pdf-lib.min.js', 'pdf-lib.LICENSE.txt', 'vrm-pdf.js'} | {'vc-ecrire.js', 'vrm-depot.js', 'vrm-appris.js', 'vrm-trouver.js'} | {'inter-vrm.woff2', 'LICENCE-Inter-OFL.txt'} | {'vc-favoris-panneau.js'} | {'vc-offre-ui.js'}
+    membres_attendus = set(ancien.namelist()) | {'oauth-retour.js'} | {n for b in AJOUTS_COMMUNS for n in b} | {'vrm-mots.js'} | {'vrm-ui.js', 'vrm-action.js'} | {'vrm-dressing.js', 'vrm-formulaire.js'} | {'pdf-lib.min.js', 'pdf-lib.LICENSE.txt', 'vrm-pdf.js'} | {'vc-ecrire.js', 'vrm-depot.js', 'vrm-appris.js', 'vrm-trouver.js'} | {'inter-vrm.woff2', 'LICENCE-Inter-OFL.txt'} | {'vc-favoris-panneau.js'} | {'vc-offre-ui.js'} | {'ebay-etiquette.js'}
     assert membres_attendus == noms, f'Membres ajoutés ou retirés : {sorted(membres_attendus ^ noms)}'
     version = json.loads(nouveau.read('manifest.json'))['version']
     attendue = json.loads((ext/'manifest.json').read_text('utf8'))['version']
