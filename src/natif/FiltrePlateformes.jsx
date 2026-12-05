@@ -195,19 +195,19 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
         {/* Les sites défilent de côté ; « Comptes » reste FIXE à droite (jamais caché derrière un défilement). */}
         <div className="n-ad-puces n-fsc-defile">
         <Puce className="n-ad-puce" presse={!choixSites.length} onClick={() => { if (choixSites.length) onSites([]); }}
-          attrs={{ 'data-fsc-choix': 'toutes', 'data-fsc-n': nT == null ? undefined : String(nT), 'aria-label': nT == null ? tr('fsc.toutes') : tr('fsc.toutes') + ' · ' + nT }}>
+          attrs={{ 'data-fsc-choix': 'toutes', 'data-fp-site': 'toutes', 'data-fsc-n': nT == null ? undefined : String(nT), 'data-fp-n': nT == null ? undefined : String(nT), 'aria-label': nT == null ? tr('fsc.toutes') : tr('fsc.toutes') + ' · ' + nT }}>
           <span className="n-ad-puce-pilule">{tr('fsc.toutes')}{nT != null ? <>{' '}<span className="n-ad-puce-n">{nT}</span></> : null}</span>
         </Puce>
         {sites.map((o) => {
           if (o.pasLu) return (
-            <span key={o.cle} className="n-ad-puce n-fp-paslu" data-fsc-site={o.cle} data-fsc-paslu="1" role="note" aria-label={nomPlateforme(o.cle) + ' ' + tr('fp.pasLu')}>
+            <span key={o.cle} className="n-ad-puce n-fp-paslu" data-fsc-site={o.cle} data-fsc-paslu="1" data-fp-site={o.cle} data-fp-paslu="1" role="note" aria-label={nomPlateforme(o.cle) + ' ' + tr('fp.pasLu')}>
               <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/>{nomPlateforme(o.cle)}{' '}<span className="n-ad-puce-n">{tr('fp.pasLu')}</span></span>
             </span>
           );
           const on = choixSites.includes(o.cle);
           return (
             <Puce key={o.cle} className="n-ad-puce" presse={on} onClick={() => onSites(basculer(choixSites, o.cle))}
-              attrs={{ 'data-fsc-site': o.cle, 'data-fsc-n': String(o.n), 'aria-label': nomPlateforme(o.cle) + ' · ' + o.n }}>
+              attrs={{ 'data-fsc-site': o.cle, 'data-fp-site': o.cle, 'data-fsc-n': String(o.n), 'data-fp-n': String(o.n), 'aria-label': nomPlateforme(o.cle) + ' · ' + o.n }}>
               <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/>{nomPlateforme(o.cle)}{' '}<span className="n-ad-puce-n">{o.n}</span></span>
             </Puce>
           );

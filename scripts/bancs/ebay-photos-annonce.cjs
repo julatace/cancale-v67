@@ -202,6 +202,7 @@ async function versEcranEbay(pg) {
   // Sans annonce eBay lue, il n'y a pas de puce eBay : « ⋯ » propose quand même l'écran eBay d'un compte RELIÉ (4 déc.).
   await pg.waitForTimeout(1500);
   if (tel) { if (await pg.$('[data-fp-site="ebay"]:not([data-fp-paslu])')) await vu('[data-fp-site="ebay"]').click({ timeout: 15000 }); await vu('[data-eg-actions]').click({ timeout: 15000 }); await vu('[data-eg-avance]').click({ timeout: 5000 }).catch(() => {}); }
+  else if (await pg.$('[data-fsc="annonces"] button[data-fp-site="ebay"]')) await vu('[data-fsc="annonces"] button[data-fp-site="ebay"]').click({ timeout: 15000 });   // (5 déc.) la rangée du haut
   else if (await pg.$('[data-tt-filtre="site"]')) { await vu('[data-tt-filtre="site"]').click({ timeout: 15000 }); await vu('[data-tt-filtre-choix="site:ebay"]').click({ timeout: 5000 }).catch(() => pg.keyboard.press('Escape')); }
   await vu('[data-eg-ecran-site="ebay"]').click({ timeout: 15000 });
 }

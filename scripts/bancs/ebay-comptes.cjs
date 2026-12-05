@@ -165,7 +165,8 @@ const ECRAN_EBAY = async (pg) => {
   const tel = (pg.viewportSize() || { width: 1512 }).width < 700;
   const vu = (q) => pg.locator(q).filter({ visible: true }).first();
   if (tel) { await vu('[data-fp-site="ebay"]').click({ timeout: 15000 }); await vu('[data-eg-actions]').click({ timeout: 15000 }); await vu('[data-eg-avance]').click({ timeout: 5000 }).catch(() => {}); }
-  else { await vu('[data-tt-filtre="site"]').click({ timeout: 15000 }); await vu('[data-tt-filtre-choix="site:ebay"]').click({ timeout: 15000 }); }
+  // (5 déc.) À l'ordinateur aussi, le site se choisit dans la rangée Plateformes · Comptes du haut (src/natif/FiltrePlateformes.jsx).
+  else { await vu('[data-fsc="annonces"] button[data-fp-site="ebay"]').click({ timeout: 15000 }); }
   await vu('[data-eg-ecran-site="ebay"]').click({ timeout: 15000 });
   await pg.waitForSelector('[data-poster="ebay"]', { timeout: 25000 });
   await pg.waitForTimeout(900);

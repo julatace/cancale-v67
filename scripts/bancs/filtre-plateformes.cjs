@@ -80,16 +80,17 @@ async function aller(o, ecran) {
 // (5 déc.) Ventes : la barre Plateformes · Comptes (src/natif/FiltrePlateformes.jsx `BarreSitesComptes`, choix multiples), la
 // même au téléphone et à l'ordinateur — ses entrées se lisent dans SA feuille « Plateformes » (logo, nombre, hauteur, coché).
 const FSC = require('./_fsc.cjs');
-const estFsc = (ecran) => /^ventes/.test(ecran);
-async function entreesFsc(o, tel) {
+const estFsc = (ecran) => /^(ventes|annonces)/.test(ecran);   // (5 déc.) Annonces aussi
+const ecranFsc = (ecran) => (/^ventes/.test(ecran) ? 'ventes' : ecran);
+async function entreesFsc(o, tel, E = 'ventes') {
   // (5 déc.) Les sites sont des PUCES de la rangée du haut (logo, nombre) — plus de feuille.
-  await o.pg.locator('[data-fsc="ventes"] [data-fsc-choix="toutes"]').filter({ visible: true }).first().waitFor({ timeout: 10000 }).catch(() => {});
-  const p = await FSC.puces(o.pg, 'ventes');
+  await o.pg.locator(`[data-fsc="${E}"] [data-fsc-choix="toutes"]`).filter({ visible: true }).first().waitFor({ timeout: 10000 }).catch(() => {});
+  const p = await FSC.puces(o.pg, E);
   if (!p) return null;
-  return { choix: ((await FSC.lire(o.pg, 'ventes')) || {}).choix, options: p.filter((x) => !x.pasLu).map((x) => ({ cle: x.cle, n: x.n, logo: x.logo, presse: x.presse, h: x.h })) };
+  return { choix: ((await FSC.lire(o.pg, E)) || {}).choix, options: p.filter((x) => !x.pasLu).map((x) => ({ cle: x.cle, n: x.n, logo: x.logo, presse: x.presse, h: x.h })) };
 }
 async function entrees(o, tel, ecran = '') {
-  if (estFsc(ecran)) return entreesFsc(o, tel);
+  if (estFsc(ecran)) return entreesFsc(o, tel, ecranFsc(ecran));
   // Le filtre n'a d'entrées qu'une fois les lignes lues : on l'attend (au plus 10 s ; absent ⇒ null, l'appelant juge).
   await o.pg.locator(tel ? '[data-fp]' : '[data-tt-filtre="site"]').filter({ visible: true }).first().waitFor({ timeout: 10000 }).catch(() => {});
   if (tel) {
@@ -113,7 +114,7 @@ async function entrees(o, tel, ecran = '') {
   return r;
 }
 async function choisir(o, tel, cle, ecran = '', telVrai = tel) {
-  if (estFsc(ecran)) { await FSC.choisirSite(o.pg, telVrai, 'ventes', cle); await o.pg.waitForTimeout(900); return; }
+  if (estFsc(ecran)) { await FSC.choisirSite(o.pg, telVrai, ecranFsc(ecran), cle); await o.pg.waitForTimeout(900); return; }
   if (tel) { await o.pg.locator(`[data-fp] [data-fp-site="${cle}"]`).filter({ visible: true }).first().click(); }
   else {
     const ouvert = await o.pg.locator('[data-tt-filtre-choix^="site:"]').filter({ visible: true }).count();
