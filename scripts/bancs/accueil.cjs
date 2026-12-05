@@ -352,6 +352,10 @@ async function controlesRendu(nav, nom, opt, S) {
       console.log('\n── HONNÊTETÉ : PRIX ET ESSAI = CGV = SERVEUR, AUCUNE PREUVE INVENTÉE');
       await essaie('honnêteté', async () => {
         const { ctx, pg } = await page(nav, ORDI);
+        // (5 déc.) Les questions sont repliées (<details>) : comme un doigt, le banc les ouvre avant de lire le texte de la page
+        // (la confiance, « favoris et republication ne partent que lancés », vit dans la réponse d'une question).
+        for (const q of await pg.$$('[data-faq] [data-question] > summary')) await q.click().catch(() => {});
+        await pg.waitForTimeout(300);
         const t = await pg.evaluate(() => document.querySelector('[data-accueil]').innerText);
         const montants = [...t.matchAll(/(\d+,\d{2})\s*€\s*(?:\/\s*mois|par mois)/gi)].map((m) => m[1]);
         const montantsCarte = await pg.evaluate(() => [...document.querySelectorAll('[data-prix]')].map((e) => e.innerText.replace(/\s+/g, ' ')));

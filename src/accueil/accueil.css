@@ -407,10 +407,10 @@
 .av-cmp{position:relative;margin-top:48px;height:560px;border-radius:32px;overflow:hidden;--x:50%;touch-action:pan-y}
 .av-cmp-cote{position:absolute;inset:0;margin:0;display:flex;align-items:center;justify-content:center}
 .av-cmp-avant{background:var(--carte);padding-right:42%}
-.av-cmp-avec{background:#F3F3F3;clip-path:inset(0 0 0 var(--x));justify-content:flex-end;padding-right:9%}
+.av-cmp-avec{background:var(--bouton,#383E45);clip-path:inset(0 0 0 var(--x));justify-content:flex-end;padding-right:9%}
 .av-cmp:not(.av-cmp-libre) .av-cmp-avec{transition:clip-path 700ms var(--courbe)}
 .av-cmp:not(.av-cmp-libre) .av-cmp-poignee{transition:left 700ms var(--courbe)}
-.av-cmp-avec .av-avant-etiquette{left:auto;right:24px;background:#FFFFFF;color:#000000;border-color:#D6D6D6}
+.av-cmp-avec .av-avant-etiquette{left:auto;right:24px;background:var(--fond);color:var(--encre);border-color:var(--bord)}
 .av-cmp-poignee{position:absolute;top:0;bottom:0;left:var(--x);width:2px;margin-left:-1px;background:#5BD68F;pointer-events:none;z-index:2}
 .av-cmp-poignee:after{content:"";position:absolute;top:50%;left:-22px;width:44px;height:44px;margin-top:-22px;border-radius:50%;background:#5BD68F;
   box-shadow:0 8px 20px -6px rgb(0 0 0 / .6);background-image:linear-gradient(90deg,transparent 15px,#0D1F15 15px 17px,transparent 17px 27px,#0D1F15 27px 29px,transparent 29px);background-size:100% 14px;background-position:center;background-repeat:no-repeat}
