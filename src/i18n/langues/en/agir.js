@@ -113,5 +113,12 @@ export default {
   "beau.offre.acceptation": "Accepting…",
   "beau.offre.refus": "Declining…",
   "beau.offre.miniOk": "minimum reached",
-  "beau.envoi.aria": "Your message, {etat}"
+  "beau.envoi.aria": "Your message, {etat}",
+  // (1er déc., agir-connecte-partout) LA ligne courte sous un bouton éteint par la porte (src/agir/court.js)
+  "agir.court.connexion": "Extension not connected to this account",
+  "agir.court.maj": "Extension needs an update",
+  "agir.court.pause": "Extension paused on this account",
+  "agir.court.arret": "Actions stopped: resume them",
+  "agir.court.lecture": "Checking the extension…",
+  "agir.court.ebay": "eBay not connected to this account"
 };

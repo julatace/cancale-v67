@@ -113,5 +113,12 @@ export default {
   "beau.offre.acceptation": "Acceptation en cours…",
   "beau.offre.refus": "Refus en cours…",
   "beau.offre.miniOk": "mini atteint",
-  "beau.envoi.aria": "Ton message, {etat}"
+  "beau.envoi.aria": "Ton message, {etat}",
+  // (1er déc., agir-connecte-partout) LA ligne courte sous un bouton éteint par la porte (src/agir/court.js)
+  "agir.court.connexion": "Extension pas connectée sur ce compte",
+  "agir.court.maj": "Extension à mettre à jour",
+  "agir.court.pause": "Extension en pause sur ce compte",
+  "agir.court.arret": "Actions arrêtées : reprends-les",
+  "agir.court.lecture": "Vérification de l’extension…",
+  "agir.court.ebay": "eBay pas connecté sur ce compte"
 };

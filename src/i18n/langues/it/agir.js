@@ -113,5 +113,12 @@ export default {
   "beau.offre.acceptation": "Accettazione…",
   "beau.offre.refus": "Rifiuto…",
   "beau.offre.miniOk": "minimo raggiunto",
-  "beau.envoi.aria": "Il tuo messaggio, {etat}"
+  "beau.envoi.aria": "Il tuo messaggio, {etat}",
+  // (1er déc., agir-connecte-partout) LA ligne courte sous un bouton éteint par la porte (src/agir/court.js)
+  "agir.court.connexion": "Estensione non collegata a questo account",
+  "agir.court.maj": "Estensione da aggiornare",
+  "agir.court.pause": "Estensione in pausa su questo account",
+  "agir.court.arret": "Azioni fermate: riprendile",
+  "agir.court.lecture": "Verifica dell’estensione…",
+  "agir.court.ebay": "eBay non collegato a questo account"
 };
