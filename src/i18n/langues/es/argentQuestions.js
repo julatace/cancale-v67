@@ -44,5 +44,9 @@ export default {
   "sa.stock.geste": "Abre tu armario de Vinted con la extensión.",
   "sa.mieux.sansPrix": "Ningún precio de compra: ordenado por número de ventas.",
   "sa.mieux.sansDates": "Ninguna venta con fecha: ordenado por número de ventas.",
-  "sa.mieux.sansPrixN": {"one": "{n} más, sin precio de compra", "other": "{n} más, sin precio de compra"}
+  "sa.mieux.sansPrixN": {"one": "{n} más, sin precio de compra", "other": "{n} más, sin precio de compra"},
+  "fa.titreAcheteurs": "Facturas de compradores",
+  "fa.icone.envoyer": "Enviar la factura",
+  "fa.icone.pourquoi": "¿Por qué no hay factura?",
+  "fa.icone.avoir": "Anular la factura con una rectificativa"
 };

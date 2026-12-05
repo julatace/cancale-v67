@@ -44,5 +44,9 @@ export default {
   "sa.stock.geste": "Open your Vinted wardrobe with the extension.",
   "sa.mieux.sansPrix": "No purchase price entered: ranked by number of sales.",
   "sa.mieux.sansDates": "No dated sale: ranked by number of sales.",
-  "sa.mieux.sansPrixN": {"one": "{n} more, no purchase price", "other": "{n} more, no purchase price"}
+  "sa.mieux.sansPrixN": {"one": "{n} more, no purchase price", "other": "{n} more, no purchase price"},
+  "fa.titreAcheteurs": "Buyer invoices",
+  "fa.icone.envoyer": "Send the invoice",
+  "fa.icone.pourquoi": "Why no invoice?",
+  "fa.icone.avoir": "Cancel the invoice with a credit note"
 };

@@ -44,5 +44,9 @@ export default {
   "sa.stock.geste": "Öffne deinen Vinted-Kleiderschrank mit der Erweiterung.",
   "sa.mieux.sansPrix": "Kein Einkaufspreis erfasst: nach Anzahl der Verkäufe sortiert.",
   "sa.mieux.sansDates": "Kein datierter Verkauf: nach Anzahl der Verkäufe sortiert.",
-  "sa.mieux.sansPrixN": {"one": "{n} weiterer, ohne Einkaufspreis", "other": "{n} weitere, ohne Einkaufspreis"}
+  "sa.mieux.sansPrixN": {"one": "{n} weiterer, ohne Einkaufspreis", "other": "{n} weitere, ohne Einkaufspreis"},
+  "fa.titreAcheteurs": "Käuferrechnungen",
+  "fa.icone.envoyer": "Rechnung senden",
+  "fa.icone.pourquoi": "Warum keine Rechnung?",
+  "fa.icone.avoir": "Rechnung mit einer Gutschrift stornieren"
 };

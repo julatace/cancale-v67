@@ -44,5 +44,9 @@ export default {
   "sa.stock.geste": "Ouvre ton dressing sur Vinted avec l’extension.",
   "sa.mieux.sansPrix": "Aucun prix d’achat saisi : classé par nombre de ventes.",
   "sa.mieux.sansDates": "Aucune vente datée : classé par nombre de ventes.",
-  "sa.mieux.sansPrixN": {"one": "{n} autre, sans prix d’achat", "other": "{n} autres, sans prix d’achat"}
+  "sa.mieux.sansPrixN": {"one": "{n} autre, sans prix d’achat", "other": "{n} autres, sans prix d’achat"},
+  "fa.titreAcheteurs": "Factures acheteurs",
+  "fa.icone.envoyer": "Envoyer la facture",
+  "fa.icone.pourquoi": "Pourquoi pas de facture ?",
+  "fa.icone.avoir": "Annuler la facture par un avoir"
 };

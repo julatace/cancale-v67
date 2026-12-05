@@ -46,7 +46,7 @@ import { etatEnvoiFacture, boutonFactureVente, champsManquantsFacture, resumeAEn
 
 const ID_CFG = 'vrm_pro_facture';
 import { BoutonBase } from './composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
-import { Rangee, Vignette, Plaque, Pastille, Pourquoi } from './natif/index.js';   // (30 nov., lot facture-acheteur-pro-bouton) les rangées natives de « À envoyer »
+import { Rangee, Vignette, Plaque, Pastille, Pourquoi, BoutonIcone, Glyphe } from './natif/index.js';   // (30 nov., lot facture-acheteur-pro-bouton) les rangées natives de « À envoyer »
 const VIDE = { nom: '', forme: '', siret: '', adresse: '', codePostal: '', ville: '', tva_regime: '', tva_taux: '', tva: '', rcs: '', capital: '', email: '', telephone: '', prefixe: 'FA', couleur: COULEURS[0], logo: '', note: '', message: '', mentionPaiement: '', envoiPar: 'vrm', copie: true, envoiAuto: false, messageConv: '', messageConvLangue: '', convAuto: false };
 
 // ── Une seule lecture de la fiche pour tout l'écran (trois états) ────────────
@@ -1369,10 +1369,20 @@ export function FacturesAEnvoyer({ deps }) {
         valeur={centimes != null ? euros(centimes) : null} valeurForte
         plaque={num ? <Plaque numero={num}/> : null}
         sousTitre={sous}
-        fin={it.etat === 'a-annuler' ? <BoutonBase variante="secondaire" taille="petit" data-fp-proposer-avoir={it.tx} onClick={() => faireAvoir(it)}>{tr('fa.ligne.avoir')}</BoutonBase> : 'chevron'}
-        onClick={it.etat === 'a-annuler' ? null : () => ouvrirLigne(it)}
-        attrs={{ 'data-fa-ligne-geste': it.etat === 'a-annuler' ? 'avoir' : 'ouvrir' }}/>
+        fin={iconeFacture(it)}
+        attrs={{ 'data-fa-ligne-rangee': it.tx }}/>
     </div>;
+  };
+  // (5 déc., Julien : « on ne comprend pas que c'est les factures, je veux un logo facture à la place de Pourquoi et Envoyer »)
+  // UN bouton icône facture par ligne (rond, 44 px) : prête ⇒ plein, il ouvre la facture pour l'envoyer (le même envoi confirmé
+  // qu'hier) ; en attente / à vérifier ⇒ atténué, il dit la raison (la même feuille qu'hier) ; vente annulée ⇒ l'avoir (confirmé).
+  // Le nom et le title disent le geste ; l'état est porté par `data-fa-icone-etat`. Aucune règle de preuve ne change.
+  const iconeFacture = (it) => {
+    const etatI = it.etat === 'a-envoyer' ? 'prete' : it.etat === 'a-annuler' ? 'avoir' : it.etat === 'pas-prouvee' ? 'attente' : 'verifier';
+    const libelle = etatI === 'prete' ? tr('fa.icone.envoyer') : etatI === 'avoir' ? tr('fa.icone.avoir') : tr('fa.icone.pourquoi');
+    return <BoutonIcone className={`sb-rond vrm-fa-icone is-${etatI}`} libelle={libelle} icone={<span className="vrm-fa-icone-disque" aria-hidden="true"><Glyphe nom="receipt" taille={20}/></span>}
+      onClick={etatI === 'avoir' ? () => faireAvoir(it) : () => ouvrirLigne(it)}
+      attrs={{ 'data-fa-ligne-geste': etatI === 'prete' ? 'envoyer' : etatI === 'avoir' ? 'avoir' : 'pourquoi', 'data-fa-icone-etat': etatI, ...(etatI === 'avoir' ? { 'data-fp-proposer-avoir': it.tx } : {}) }}/>;
   };
   const pretesL = liste.filter((x) => x.etat === 'a-envoyer');
   const verifierL = liste.filter((x) => x.etat === 'a-verifier' || x.etat === 'sans-preuve' || x.etat === 'pas-su' || x.etat === 'lecture');
@@ -1389,7 +1399,7 @@ export function FacturesAEnvoyer({ deps }) {
   );
   return (
     <section className="vrm-fp-section vrm-fp-a-envoyer" data-fp-a-envoyer={liste.length} data-fp-prets={prets.length} data-fp-prouvees={nPrets}>
-      <div className="vrm-fp-tete-ligne"><h3>{tr('fa.aEnvoyer.titre')} <span className="vrm-fa-n">{liste.length}</span></h3></div>
+      <div className="vrm-fp-tete-ligne"><h3 data-fa-titre-acheteurs="">{tr('fa.titreAcheteurs')} <span className="vrm-fa-n">{liste.length}</span></h3></div>
       {/* Ce que c'est, en une ligne ; le détail sous « Pourquoi ? ». */}
       <p className="vrm-fa-explique" data-fa-explique="">{tr('fa.explique')} <Pourquoi>{tr('fa.explique.pourquoi')}</Pourquoi></p>
       {pretesL.length ? groupe('pretes', tr('fa.grp.pretes'), pretesL.length, prets.length ? '' : tr('fa.grp.pretesBloquees'), null, pretesL, geste, <>

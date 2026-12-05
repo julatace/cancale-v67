@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc.) Julien : « un logo facture à la place de Pourquoi et Envoyer » — Argent → Factures, chaque ligne.
+  { id: 'factures-icone', date: '2026-12-05', titre: 'Factures acheteurs : une icône par vente', phrase: 'Pleine : prête à envoyer. Pâle : touche pour savoir pourquoi.', tab: 'invoices', pour: 'tous', mode: 'tous' },
   // (5 déc., Argent lisible) Statistiques : « Aperçu » en graphiques (mois, sites, comptes) ; Factures rangées par état ; l'écart au mois d'avant.
   { id: 'argent-trois-secondes', date: '2026-12-05', titre: 'Argent : des graphiques, des factures rangées', phrase: 'Mois, sites et comptes en un coup d’œil ; factures par état.', tab: 'stats', pour: 'tous', mode: 'tous' },
   // (5 déc., audit-site-3) L'espace démo du propriétaire (Réglages → Aide → Propriétaire) : rejouer animations et pop-ups, données fictives.

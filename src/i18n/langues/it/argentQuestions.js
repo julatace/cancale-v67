@@ -44,5 +44,9 @@ export default {
   "sa.stock.geste": "Apri il tuo guardaroba Vinted con l’estensione.",
   "sa.mieux.sansPrix": "Nessun prezzo d’acquisto: ordinato per numero di vendite.",
   "sa.mieux.sansDates": "Nessuna vendita datata: ordinato per numero di vendite.",
-  "sa.mieux.sansPrixN": {"one": "Altri {n}, senza prezzo d’acquisto", "other": "Altri {n}, senza prezzo d’acquisto"}
+  "sa.mieux.sansPrixN": {"one": "Altri {n}, senza prezzo d’acquisto", "other": "Altri {n}, senza prezzo d’acquisto"},
+  "fa.titreAcheteurs": "Fatture acquirenti",
+  "fa.icone.envoyer": "Invia la fattura",
+  "fa.icone.pourquoi": "Perché nessuna fattura?",
+  "fa.icone.avoir": "Annulla la fattura con una nota di credito"
 };
