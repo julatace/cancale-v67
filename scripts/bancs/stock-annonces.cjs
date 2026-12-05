@@ -283,11 +283,15 @@ const dansPop = async (pg, sel, f, arg) => { const o = await ouvrirPop(pg, sel);
       });
       await essaie(t + ' vc-sans-num', async () => {
         const { ctx, pg, errs } = await rendre(b, { tel, sombre, scenario: 'vc-sans-num' });
+        // (5 déc.) Le N° que VRM DONNE à l'annonce Vestiaire (`vrm_vc_numeros`) arrive APRÈS la première lecture de l'écran :
+        // sous charge (3 bancs à la fois, comme la CI), le banc jugeait avant (n=5, « au moins »). On attend l'état FINI
+        // (plus de lecture manquante), 15 s au plus — s'il n'arrive jamais, le contrôle ci-dessous reste rouge.
+        await pg.waitForFunction(() => { const el = document.querySelector('[data-stock-actuelles]'); return el && el.getAttribute('data-stock-au-moins') === '0'; }, null, { timeout: 15000 }).catch(() => {});
         const tete = await dansPop(pg, '[data-stock-actuelles]', () => { const el = document.querySelector('[data-stock-actuelles]'); const pop = document.querySelector('[data-popup-corps]'); return el ? { n: el.getAttribute('data-stock-actuelles'), am: el.getAttribute('data-stock-au-moins'), txt: (el.innerText + ' ' + (pop ? pop.innerText : '')).replace(/\s+/g, ' '), sn: ((pop || el).querySelector('[data-stock-vc-sans-numero]') || {}).textContent || '' } : null; });
         // (11 nov., DJ4) Depuis la numérotation Vestiaire (`vrm_vc_numeros`, App.jsx), VRM DONNE un N°
         // neuf à l'annonce sans référence : une paire de plus, jamais réunie à N°1 par le titre.
         const vcs = await pg.evaluate(() => [...document.querySelectorAll('[data-stock-annonce]')].filter((el) => el.getAttribute('data-stock-annonce-plats') === 'vestiaire').map((el) => el.getAttribute('data-stock-annonce')).sort());
-        dit(!!tete && tete.n === '6' && tete.am === '0', `${t} : V2 — annonce Vestiaire sans référence : son N° donné par VRM, comptée une fois (6)`, JSON.stringify(tete && { n: tete.n, am: tete.am }));
+        dit(!!tete && tete.n === '6' && tete.am === '0', `${t} : V2 — annonce Vestiaire sans référence : son N° donné par VRM, comptée une fois (6)`, JSON.stringify(tete && { n: tete.n, am: tete.am, txt: String(tete.txt).slice(0, 700) }));
         dit(vcs.length === 2 && vcs.includes('41') && !vcs.includes('1'), `${t} : V2 — elle a SON N° (jamais N°1)`, JSON.stringify(vcs));
         const l1 = await attr(pg, '[data-stock-annonce="1"]', 'data-stock-annonce-plats');
         dit(l1 === 'vinted', `${t} : V2 — même titre que la Vinted N°1 : N°1 reste « vinted » seule (jamais rapprochée par le titre)`, String(l1));
