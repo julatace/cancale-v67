@@ -15752,14 +15752,9 @@ function TitreDocument({ tab }) {
     const origine = document.title;
     const poser = () => { try { const zone = document.getElementById('vrm-contenu') || document; const h = [...zone.querySelectorAll('h1')].find((x) => x.getClientRects().length && x.textContent.trim());
       const nom = h ? h.textContent.trim().replace(/\s+/g, ' ').slice(0, 60) : ''; if (nom && document.title !== `${nom} · VRM`) document.title = `${nom} · VRM`; } catch (_) {} };
-    // (5 déc., vitesse) Chaque lecture APRÈS une image (`apresImage`) : lu pendant que l'écran se monte, `getClientRects` forçait
-    // une mise en page complète à chaque passage (≈ 300 ms au processeur bridé ×4, banc ouverture.cjs 11). Le même titre, les
-    // mêmes rendez-vous.
-    const ts = [], rs = [];
-    const apresImage = () => { rs.push(requestAnimationFrame(() => ts.push(setTimeout(poser, 0)))); };
-    apresImage();
-    for (const d of [150, 600, 1500, 4000]) ts.push(setTimeout(apresImage, d));
-    return () => { ts.forEach(clearTimeout); rs.forEach(cancelAnimationFrame); document.title = origine; };
+    poser();
+    const ts = [150, 600, 1500, 4000].map((d) => setTimeout(poser, d));
+    return () => { ts.forEach(clearTimeout); document.title = origine; };
   }, [tab]);
   return null;
 }
@@ -18306,12 +18301,8 @@ function Toaster() {
       const h = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
       document.documentElement.style.setProperty('--vrm-clavier', (h > 80 ? h : 0) + 'px');
     };
-    // (5 déc., vitesse) La première lecture APRÈS l'image (le clavier n'est jamais ouvert au montage) : lue pendant que l'app
-    // se monte, `visualViewport` forçait une mise en page complète (≈ 290 ms au processeur bridé ×4, banc ouverture.cjs 11).
-    let premiere = 0;
-    if (vv) { vv.addEventListener('resize', clavier); vv.addEventListener('scroll', clavier); premiere = requestAnimationFrame(() => { premiere = setTimeout(clavier, 0); }); }
+    if (vv) { vv.addEventListener('resize', clavier); vv.addEventListener('scroll', clavier); clavier(); }
     return () => {
-      cancelAnimationFrame(premiere); clearTimeout(premiere);
       if (vv) { vv.removeEventListener('resize', clavier); vv.removeEventListener('scroll', clavier); }
     };
   }, []);
@@ -32013,13 +32004,9 @@ function CaptureCopie({ uid, ecran }) {
     const racine = () => { try { const a = document.querySelector(`[data-attente-ecran="${ecran}"][data-attente="pret"]`); const r = a && a.lastElementChild; return r && !r.classList.contains('vrm-attente-cache') && !r.closest('[data-copie-ecran]') ? r : null; } catch (_) { return null; } };
     // La largeur de la fenêtre quand l'écran s'est ouvert : une page qui se ferme (ou cachée) peut annoncer une fenêtre
     // de 0 px — rien n'est alors relu (une copie mesurée dans une fenêtre fausse serait coupée n'importe où).
-    // (5 déc., vitesse) Lue à l'image suivante, pas dans l'effet : `innerWidth` lu pendant que l'écran se monte forçait une mise
-    // en page complète (≈ 320 ms au processeur bridé ×4, banc ouverture.cjs 11). Une prise avant cette image la lit alors.
-    let largeur0 = null;
-    const rLargeur = requestAnimationFrame(() => { if (largeur0 == null) largeur0 = window.innerWidth || 0; });
+    const largeur0 = window.innerWidth || 0;
     const prendre = () => {
       t = null; if (mort) return;
-      if (largeur0 == null) largeur0 = window.innerWidth || 0;
       const r = racine(); if (!r) return;
       // Sans abonnement (aperçu flouté) : rien n'est rangé, et ce qui l'était part.
       if (r.closest('[data-apercu]')) { effacerCopiesEcrans(); return; }
@@ -32042,7 +32029,7 @@ function CaptureCopie({ uid, ecran }) {
     try { const r = racine(); if (r) { obs = new MutationObserver(() => bientot()); obs.observe(r, { subtree: true, childList: true, characterData: true }); } } catch (_) {}
     const cache = () => { if (document.visibilityState === 'hidden') prendre(); };
     window.addEventListener('pagehide', prendre); document.addEventListener('visibilitychange', cache);
-    return () => { mort = true; cancelAnimationFrame(rLargeur); if (t) clearTimeout(t); try { if (obs) obs.disconnect(); } catch (_) {} window.removeEventListener('pagehide', prendre); document.removeEventListener('visibilitychange', cache); };
+    return () => { mort = true; if (t) clearTimeout(t); try { if (obs) obs.disconnect(); } catch (_) {} window.removeEventListener('pagehide', prendre); document.removeEventListener('visibilitychange', cache); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [complet, montre, uid, ecran]);
   return null;
@@ -33198,8 +33185,7 @@ function AppCoeur() {
     let raf = 0;
     const lire = () => { raf = 0; setDefile(main.scrollTop > 44); };
     const surDefilement = () => { if (!raf) raf = requestAnimationFrame(lire); };
-    // (5 déc., vitesse) La première lecture à l'image suivante, pas au montage (une mise en page forcée en moins).
-    surDefilement();
+    lire();
     main.addEventListener('scroll', surDefilement, { passive: true });
     return () => { main.removeEventListener('scroll', surDefilement); if (raf) cancelAnimationFrame(raf); };
   }, [tab]);

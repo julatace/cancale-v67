@@ -46,15 +46,12 @@ brancherAlertes((e) => { ecrireJson(CLE_ALERTES, compterErreur(lireJson(CLE_ALER
 const appareil = () => {
   try { return typeAppareil({ largeur: window.innerWidth, tactile: window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 }); } catch (_) { return 'ordinateur'; }
 };
-// (5 déc., vitesse) Lu à la PREMIÈRE mesure, plus au démarrage : `innerWidth` lu pendant que l'app se monte forçait une mise en
-// page complète (≈ 300 ms au processeur bridé ×4, banc ouverture.cjs scénario 11, profil). La même valeur, lue une fois.
-const appareilDe = (e) => { if (e.appareil == null) e.appareil = appareil(); return e.appareil; };
 const sait = (type) => { try { return typeof PerformanceObserver !== 'undefined' && (PerformanceObserver.supportedEntryTypes || []).includes(type); } catch (_) { return false; } };
 
 function noter(ecran, metrique, valeur) {
   if (!E || !ecranValide(ecran)) return;
   const lot = lireJson(CLE_LOT, null) || lotVide();
-  ajouterMesure(lot, ecran, appareilDe(E), metrique, valeur);
+  ajouterMesure(lot, ecran, E.appareil, metrique, valeur);
   ecrireJson(CLE_LOT, normaliserLot(lot) || null);
 }
 
@@ -140,7 +137,7 @@ export function envoyerMesures() {
 // taper son mot de passe, et il n'est pas mesuré.
 export function demarrerMesures({ jeton, url = ROUTE_MESURES, ouverture = true } = {}) {
   if (E || typeof window === 'undefined' || typeof performance === 'undefined') return;
-  E = { jeton: typeof jeton === 'function' ? jeton : () => '', url, appareil: null, saitInp: sait('event'), saitCls: sait('layout-shift'), visite: null, dernierToucher: 0 };
+  E = { jeton: typeof jeton === 'function' ? jeton : () => '', url, appareil: appareil(), saitInp: sait('event'), saitCls: sait('layout-shift'), visite: null, dernierToucher: 0 };
   try { window.addEventListener('pointerdown', (e) => { E.dernierToucher = e.timeStamp || performance.now(); }, { capture: true, passive: true }); } catch (_) {}
   if (E.saitInp) {
     try {
@@ -178,4 +175,4 @@ export function demarrerMesures({ jeton, url = ROUTE_MESURES, ouverture = true }
   if (tab) nouvelleVisite(tab, 0, !!ouverture && document.visibilityState !== 'hidden' && performance.now() < PEU_MAX_MS);
 }
 // Pour les bancs : l'état de la collecte, sans rien envoyer.
-export const etatMesures = () => (E ? { appareil: appareilDe(E), saitInp: E.saitInp, saitCls: E.saitCls, ecran: E.visite && E.visite.ecran } : null);
+export const etatMesures = () => (E ? { appareil: E.appareil, saitInp: E.saitInp, saitCls: E.saitCls, ecran: E.visite && E.visite.ecran } : null);
