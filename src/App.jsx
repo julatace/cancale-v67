@@ -31879,6 +31879,10 @@ function AppCoeur() {
   // (`redirigerOnglet`, src/navigationTache.js). Même onglet ⇒ seule la section
   // (ou le filtre) change.
   const tabCourant=React.useRef(tab); tabCourant.current=tab;
+  // (5 déc., webkit-vert) Où le DERNIER `setTab` mène vraiment (après « Paires », Colis, vues déplacées et redirection) :
+  // `goto` le range pour la reprise dès qu'il nettoie l'adresse (voir plus bas) — jamais l'identifiant brut du lien
+  // (`cat_ventes` rouvert tel quel par la reprise montrait l'ancien écran de Comptabilité, pas Ventes).
+  const cibleOngletRef=React.useRef(null);
   const setTab=React.useCallback((v)=>{
     if(typeof v==='function'){ setTabBrut(v); return; }
     // (14 nov., n° 61) « Paires » n'est pas un écran : l'alias ouvre le dernier de ses trois écrans (src/navPaires.js).
@@ -31893,6 +31897,7 @@ function AppCoeur() {
     // (9 nov., lot AL) « Republier » / « Favoris & offres » : l'écran qui les porte, sur leur vue.
     if(typeof v==='string'&&VUES_DEPLACEES[v]){ const [o,vue]=VUES_DEPLACEES[v]; demanderVue(vue); try{ window.dispatchEvent(new CustomEvent('vrm:vue',{detail:vue})); }catch(_){} v=o; }
     const r=redirigerOnglet(v, subVoulue.current, ONGLETS_DEPLACES);
+    cibleOngletRef.current={ tab:r.tab, sub:r.sub!=null?r.sub:undefined };
     if(r.sub!=null){
       if(r.tab===tabCourant.current){ const sub=r.sub; subVoulue.current=null; setTimeout(()=>setPlatSub(sub),0); }
       else subVoulue.current=r.sub;
@@ -32247,7 +32252,15 @@ function AppCoeur() {
       // (17 nov.) Une notification de coucou (`?tab=communaute&vue=groupes`) ouvre l'onglet Groupes.
       if(tt==='communaute'&&p.get('vue')==='groupes'){ try{ sessionStorage.setItem('vrm_cm_vue', 'groupes'); }catch(_){} }
       if(tt==='communaute'&&p.get('formateur')&&p.get('g')){ try{ sessionStorage.setItem('vrm_form_lien', JSON.stringify({ a: String(p.get('formateur')).slice(0,30), g: String(p.get('g')).slice(0,36) })); }catch(_){} }
-      setTab(tt); window.history.replaceState(window.history.state,'',window.location.pathname); } }catch(_){}};
+      // (5 déc., webkit-vert) L'écran du LIEN est rangé pour la reprise AU MOMENT où l'adresse est nettoyée — pas seulement quand
+      // l'écran a fini de s'afficher. Avant : la reprise montée gardait l'écran de DÉPART (Ma journée, `tab` pas encore changé),
+      // l'adresse perdait déjà son `?tab=`, et l'écran du lien arrivait plus tard (transition, morceau chargé à la demande) : un
+      // rechargement dans cet intervalle (iPhone lent, WebKit en CI : 1 à 3 s) rouvrait Ma journée et perdait le lien
+      // (banc ventes-ligne-propre, « 0 ligne de vente », 9 rouges du 4 au 5 déc.). Même règle que la reprise montée (4 déc.) ; ce
+      // qui est rangé est la place où `setTab` mène (`cibleOngletRef` : `cat_ventes` ⇒ Ventes), jamais l'identifiant brut du lien.
+      cibleOngletRef.current=null; setTab(tt);
+      try{ const c=cibleOngletRef.current; if(c) garderReprise(stockageParcours(), AUTH.user?.id||readSession()?.user?.id||'', c, ONGLETS_LIENS); }catch(_){}
+      window.history.replaceState(window.history.state,'',window.location.pathname); } }catch(_){}};
     goto(window.location.search);
     const onMsg=(e)=>{ if(e.data&&e.data.type==='open-url'&&e.data.url){ try{ goto(new URL(e.data.url,window.location.origin).search); }catch(_){}} };
     if(navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',onMsg);

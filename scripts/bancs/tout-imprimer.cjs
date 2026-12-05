@@ -175,17 +175,22 @@ async function scenario(b, nom, vue, LIGNES) {
   await pg.waitForSelector('[data-impr-papier-choix="normale"]', { timeout: 3000 }).then(() => pg.click('[data-impr-papier-choix="normale"]')).catch(() => {});
   // C : le N° à vérifier DEMANDE.
   // (Si une case « Contrôlé » n'a pas pris, la question « Vérifier les articles » passe d'abord : on la franchit.)
-  let q = false;
-  for (let i = 0; i < 60 && !q; i++) {
+  // (5 déc., webkit-vert) On attend jusqu'à ce que la question SOIT LÀ, ou qu'un PDF soit parti SANS elle (la vraie faute) —
+  // plus un nombre fixe de tours : 60 × 250 ms (15 s) ne suffisaient pas sous WebKit en CI à 3 bancs (la question est venue
+  // après : « J'ai vérifié, imprimer » touché par la boucle suivante, PDF complet ; rouge du 5 déc., run 47501670582).
+  // 90 s au plus, au pire (aucune des deux) rouge.
+  let q = false, pdfSansQuestion = false;
+  for (const fin = Date.now() + 90000; Date.now() < fin && !q && !pdfSansQuestion;) {
     const t = await pg.evaluate(() => document.body.innerText);
     if (/N°23 n.est pas encore vérifié/.test(t)) q = true;
+    else if (await pg.evaluate(() => !!(window.__pdfs && window.__pdfs.length))) pdfSansQuestion = true;
     // (16 nov., lot tampons-parametres) La sélection ouvre l'APERÇU AVANT IMPRESSION : son « Imprimer » lance le PDF.
     else if (await pg.evaluate(() => { const b = document.querySelector('[data-impr-apercu="pret"] [data-impr-apercu-imprimer]:not([disabled])'); if (b) { b.click(); return true; } return false; })) { /* aperçu franchi */ }
     else if (/Préparer quand même les PDF/.test(t)) await pg.evaluate(() => { const bs = [...document.querySelectorAll('button')].filter((x) => x.innerText.trim() === 'Préparer quand même les PDF'); if (bs.length) bs[bs.length - 1].click(); });
     if (!q) await pg.waitForTimeout(250);
   }
   if (!q && SHOTS) await pg.screenshot({ path: path.join(SHOTS, `tout-imprimer-${nom}-sans-question.png`) });
-  dit(q, `${nom} : C le N° « à vérifier » (23) DEMANDE avant le PDF`, JSON.stringify(ap.map((x) => x.cle + "=" + x.num)));
+  dit(q, `${nom} : C le N° « à vérifier » (23) DEMANDE avant le PDF`, (pdfSansQuestion ? 'PDF parti SANS la question · ' : '') + JSON.stringify(ap.map((x) => x.cle + "=" + x.num)));
   if (q) await pg.evaluate(() => { const bs = [...document.querySelectorAll('button')].filter((x) => /J'ai vérifié, imprimer/.test(x.innerText)); bs[bs.length - 1].click(); });
   // Jusqu'au PDF : une confirmation encore ouverte (animation, clic tombé à côté) est retouchée.
   for (let i = 0; i < 180; i++) {
