@@ -1773,3 +1773,23 @@
   --g-point: #A9BCD3;
   --g-sur-point: #121316;
 }
+
+/* (5 déc., Julien, captures d'Argent et de Ventes en noir : « je croyais t'avoir demandé de tout mettre en gris ») LA NUIT EST GRIS
+   FONCÉ, QUEL QUE SOIT LE STYLE. Plusieurs styles au choix posaient une nuit noire (« studio » #000000, « encre » #0A0A0B,
+   « monochrome » #0B0B0C, « c3doux » #121316…) : un style choisi sur l'appareil gardait le noir que le gris foncé par défaut avait
+   retiré (#1734). Les SURFACES neutres (fond, latérale, cartes, bords) reprennent le gris foncé de VRM (src/natif/jetons.css) ;
+   chaque style garde ses accents. Banc nuit-gris-styles. */
+:root[data-theme="dark"][data-style]:not([data-style=""]),
+:root[data-theme="dark"] [data-style]:not([data-style=""]) {
+  --n-fond: #22262B;
+  --n-fond-degrade: none;
+  --n-laterale: #2E3339;
+  --n-carte: #2E3339;
+  --n-carte-2: #383E45;
+  --n-bord: #474E56;
+  --n-trait: #3B4148;
+  --n-barre: rgb(34 38 43 / .94);
+  --g-champ-fond: #383E45;
+  --n-curseur: #474E56;
+  --c3-capsule: rgb(46 51 57 / .94);
+}
