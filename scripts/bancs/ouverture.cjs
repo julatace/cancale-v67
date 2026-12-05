@@ -126,7 +126,7 @@ const srvBase = (process.env.BANC_H1 ? require('https').createServer : (o, f) =>
       return servi(r, 201, { ...CORS, 'content-type': 'application/json' }, JSON.stringify(d));
     }
     const rep = repondre('https://' + HOTE_BASE + q.url, q.headers.range, base);
-    if (process.env.LOG_LIGNES) console.log('LIGNES', rep.status, Array.isArray(rep.body) ? rep.body.length : 'x', (q.headers.range || '-'), q.url.replace(/&limit=\d+&offset=\d+/, '').slice(0, 230));
+    if (process.env.LOG_LIGNES) { const off = /[?&]offset=(\d+)/.exec(q.url); const de = off ? off[1] : (/^(\d+)-/.exec(q.headers.range || '') || [0, '0'])[1]; console.log('LIGNES', rep.status, Array.isArray(rep.body) ? rep.body.length : 'x', 'de=' + de, require('crypto').createHash('md5').update(JSON.stringify(rep.body)).digest('hex').slice(0, 10), q.url.replace(/&limit=\d+&offset=\d+/, '').slice(0, 230)); }
     // (5 déc.) Chrome demande `Accept-Encoding: identity` pour une requête qui porte `Range` (lireTout) : la vraie base
     // répond alors en clair. Compresser quand même faisait échouer CHAQUE lecture paginée (net::ERR_CONTENT_DECODING_FAILED)
     // — les étiquettes de Ventes restaient « pas su » et l'écran attendait son plafond. On compresse si on nous le demande.
@@ -560,6 +560,7 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
       // TEXTE_11=<fichier> : le texte de l'écran PRÊT (2e ouverture à chaud), pour comparer deux builds (« les chiffres ne
       // changent pas ») — diagnostic seulement.
       if (process.env.TEXTE_11 && quoi === 'cache chaud (2e)' && Number(process.env.TEXTE_11_MS) > 0) await attendre(Number(process.env.TEXTE_11_MS));   // le texte un peu APRÈS « prêt »
+      if (process.env.CLES_11 && quoi === 'cache chaud (2e)') fs.writeFileSync(process.env.CLES_11, await pg.evaluate((re) => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (new RegExp(re).test(k)) o[k] = (localStorage.getItem(k) || '').slice(0, 400); } return JSON.stringify(o, null, 1); }, process.env.CLES_11_RE || 'numero|nums').catch(() => '{}'));   // diagnostic : des clés de l'appareil
       if (process.env.TEXTE_11 && quoi === 'cache chaud (2e)') fs.writeFileSync(process.env.TEXTE_11, await pg.evaluate((e) => { const a = document.querySelector(`[data-attente-ecran="${e}"]`); return a ? a.innerText : ''; }, ecran).catch(() => ''));
       if (DEBUG) console.log('   DOM : ' + JSON.stringify(await pg.evaluate(() => { const n = document.querySelectorAll('*').length; const main = document.querySelector('.vrm-main'); const ventes = document.querySelectorAll('[data-attente-ecran] .n-rangee, [data-attente-ecran] [data-vente], [data-attente-ecran] li').length; const copies = document.querySelectorAll('[data-copie-ecran] *').length; const caches = [...document.querySelectorAll('.vrm-attente-cache *')].length; return { n, main: main ? main.querySelectorAll('*').length : null, lignes: ventes, copie: copies, cache: caches }; }).catch((e) => String(e))));
       if (DEBUG) console.log('   lectures : ' + (await pg.evaluate(() => window.__lec || []).catch(() => [])).join(' · '));
