@@ -16,6 +16,8 @@ export default {
   "av.etat.annule": "annulé",
   "av.etat.renvoyer": "en retour",
   "av.etat.paye": "payé",
+  "av.etat.expedie": "expédié",
+  "av.etat.aPayer": "à payer",
   "av.code": "code {code}",
   "av.sansTitre": "Sans titre",
   "av.voirCode": "Voir le code de retrait",

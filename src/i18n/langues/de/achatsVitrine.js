@@ -16,6 +16,8 @@ export default {
   "av.etat.annule": "storniert",
   "av.etat.renvoyer": "in Rücksendung",
   "av.etat.paye": "bezahlt",
+  "av.etat.expedie": "versendet",
+  "av.etat.aPayer": "zu bezahlen",
   "av.code": "Code {code}",
   "av.sansTitre": "Ohne Titel",
   "av.voirCode": "Abholcode anzeigen",

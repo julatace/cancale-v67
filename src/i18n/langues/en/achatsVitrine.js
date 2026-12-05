@@ -16,6 +16,8 @@ export default {
   "av.etat.annule": "cancelled",
   "av.etat.renvoyer": "being returned",
   "av.etat.paye": "paid",
+  "av.etat.expedie": "shipped",
+  "av.etat.aPayer": "to pay",
   "av.code": "code {code}",
   "av.sansTitre": "Untitled",
   "av.voirCode": "See the pickup code",
