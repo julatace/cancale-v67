@@ -55,6 +55,7 @@ const REGLES = new Set(['src/actionsExtension.js', 'src/prixAttente.js', 'src/pr
 // Les commandes de l'extension qui N'AGISSENT PAS sur une plateforme (une raison chacune).
 const NON_GESTES = {
   bordereau: 'générer un bordereau et lire son PDF : autorisé et automatique (CLAUDE.md §3)',
+  etiquetteEbay: 'récupérer le PDF d\'une étiquette eBay DÉJÀ payée par l\'acheteur : page lue, PDF existant en GET, aucun clic ni achat (§2.8, §3 « récupérer son PDF » ; audit-etiquette-ebay-ext)',
   ebayMarque: 'une marque dans SA base (eBay)', lbcMarque: 'une marque dans SA base', vcMarque: 'une marque dans SA base',
   etatBaisses: 'lecture', exec: 'canal brut : les écritures sont refusées par vmrExec', fileReseauAnnuler: 'annule un geste en attente (rien ne part)',
   importSiteTout: 'lecture (import)', importTout: 'lecture (import)', lbcQuota: 'lecture', lbcRelire: 'lecture', listesVinted: 'lecture',
@@ -194,7 +195,7 @@ function juger(t) {
 
   // A. les automatisations : plus d'écran dans l'app, UNE rangée dans Paramètres qui ouvre le panneau, l'état lu à droite
   const regl = sansCommentaires(t.src['src/ecrans/Reglages.jsx'] || '');
-  verif(/'data-vrm-panneau': 'automatisations'/.test(regl) && /ouvrirPanneau\(\{ site: 'vinted', page: 'automatisations' \}\)/.test(regl) && /automatisationsActives\(load\)/.test(regl),
+  verif(/'data-vrm-panneau'\s*:\s*'automatisations'/.test(regl) && /ouvrirPanneau\(\{\s*site:\s*'vinted',\s*page:\s*'automatisations'\s*\}\)/.test(regl)   /* (5 déc., A4) la règle, pas l'espacement : la rangée vit dans « Automatismes et offres » */ && /automatisationsActives\(load\)/.test(regl),
     'A1 Paramètres : « Automatisations · dans l\'extension » ouvre le panneau (page automatisations), l\'état lu à droite');
   verif(!/automatisations\/Branchement|AutomatisationsLazy/.test(sansCommentaires(app)) && !/\?tab=automatisations/.test(sansCommentaires(t.src['src/ecrans/AnnoncesEgalite.jsx'] || '')),
     'A2 aucun écran Automatisations dans l\'app (ni Paramètres, ni Annonces)');

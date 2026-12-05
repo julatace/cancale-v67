@@ -60,6 +60,7 @@ export default {
   "confort.aide.partager": "Condividi il link",
   "confort.aide.partageTitre": "Pacchi da preparare",
   "confort.aide.copie": "Link copiato",
+  "confort.aide.abonnement": "Abbonamento interrotto: il link per il tuo aiutante è in pausa.",
   "confort.aide.trop": "Già 3 link attivi: interrompine uno prima.",
   "confort.aide.actif": "Attivo fino a {quand}",
   "confort.aide.coupe": "Interrotto",

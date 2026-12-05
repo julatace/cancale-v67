@@ -47,14 +47,14 @@
   --fu-chiffres: tabular-nums;
 }
 :root[data-theme="dark"] {
-  --fu-fond: #000000;
-  --fu-carte: #1c1c1e;
+  --fu-fond: #22262B;
+  --fu-carte: #2E3339;
   --fu-encre: #f5f5f7;
   --fu-gris: #98989d;
   --fu-gris2: #8e8e93;
   --fu-gris3: #636366;
   --fu-piste: #38383a;
-  --fu-case: #2c2c2e;
+  --fu-case: #383E45;
   --fu-ambre: var(--n-ambre);
   --fu-ambre-txt: var(--n-ambre);
   --fu-ambre-fond: var(--n-ambre-fond);

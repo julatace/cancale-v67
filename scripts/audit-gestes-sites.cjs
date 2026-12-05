@@ -92,9 +92,15 @@ async function lancer(R) {
   dit(!fautes.length, 'T chaque geste de la table part par une fonction qui EXISTE (extension, porte, à distance, route eBay, app)', fautes);
   const app = (() => { try { return require(path.join(RACINE, 'scripts/_source-app.cjs')).sourceApp(R); } catch (_) { return lire(R, 'src/App.jsx'); } })();
   dit(/prixpartout\s*:/.test(app) && T.vinted.prix.cap === 'prixpartout', 'T « prix partout » : la capacité `prixpartout` est dans EXT_CAPACITES');
-  const tout = JSON.stringify(T).toLowerCase();
-  dit(!/supprim|delete|deleteitem/.test(tout) && T.vinted.retirer && T.vinted.retirer.reversible === true && T.vinted.retirer.dist === 'masquer',
-    'T aucun geste ne supprime une annonce (Vinted « Retirer » = masquer, réversible)', T.vinted.retirer);
+  // 4 déc. (ext. 5.539) : Vestiaire « Retirer » SUPPRIME (sans retour) — permis par le panneau seulement, SA confirmation,
+  //    le geste appris de SA suppression ; Leboncoin « Republier » supprime puis remet (copie gardée avant), confirmé.
+  //    Vinted : JAMAIS une suppression ici (§3) ; aucun autre geste ne supprime.
+  const tout = JSON.stringify(T.vinted).toLowerCase() + JSON.stringify(T.ebay).toLowerCase() + JSON.stringify({ ...T.leboncoin, republier: null }).toLowerCase() + JSON.stringify({ ...T.vestiaire, retirer: null }).toLowerCase();
+  const vcR = T.vestiaire.retirer, lbcR = T.leboncoin.republier;
+  dit(!/supprim|delete|deleteitem/.test(tout) && T.vinted.retirer && T.vinted.retirer.reversible === true && T.vinted.retirer.dist === 'masquer'
+    && vcR && vcR.par === 'panneau' && vcR.confirme === true && !vcR.dist && vcR.ext === 'supprimerVcCarte'
+    && lbcR && lbcR.par === 'panneau' && lbcR.confirme === true && !lbcR.dist && lbcR.ext === 'republierLbcCarte',
+    'T aucun geste ne supprime une annonce Vinted (« Retirer » = masquer) ; Vestiaire « Retirer » et Leboncoin « Republier » : panneau + SA confirmation, jamais la file', { vinted: T.vinted.retirer, vcR, lbcR });
   dit(!/etiquette|label|shipping|livraison/.test(tout), 'T eBay : aucune étiquette, aucune livraison dans la table');
   // « Écrire aux intéressés » de CETTE paire : jamais la file « à distance » qui écrit à TOUS les favoris du compte.
   dit(T.vinted.ecrire && T.vinted.ecrire.par === 'panneau' && !T.vinted.ecrire.dist, 'T Vinted « écrire » vise les favoris de CETTE annonce (panneau filtré), jamais tout le compte', T.vinted.ecrire);
@@ -154,8 +160,9 @@ async function lancer(R) {
   const ok = { ok: true }, non = { ok: false, raison: 'pas-connecte', cle: 'agir.raison.pasConnecte', vars: {} };
   const a = (site, etat = 'en-ligne', prixC = 8000) => ({ site, id: '1', compte: 'c', etat, prixC });
   const c = (site, geste, an, v) => GS.celluleGeste(site, geste, an, v).sorte;
-  dit(c('vestiaire', 'retirer', a('vestiaire'), ok) === 'pas-sur' && c('vestiaire', 'republier', a('vestiaire'), ok) === 'pas-sur' && c('leboncoin', 'republier', a('leboncoin'), ok) === 'pas-sur',
-    'C un geste que le site n’a pas : « pas sur {site} » (jamais un bouton mort)');
+  dit(c('vestiaire', 'republier', a('vestiaire'), ok) === 'pas-sur' && c('vestiaire', 'retirer', a('vestiaire'), ok) === 'action' && c('leboncoin', 'republier', a('leboncoin'), ok) === 'action'
+    && c('leboncoin', 'republier', a('leboncoin', 'en-pause'), ok) === 'eteint',
+    'C un geste que le site n’a pas : « pas sur {site} » (jamais un bouton mort) ; Leboncoin republie une annonce EN LIGNE seulement');
   const e = GS.celluleGeste('vinted', 'retirer', a('vinted'), non);
   dit(e.sorte === 'eteint' && e.porte === true && e.cle === 'agir.raison.pasConnecte', 'C la porte `peutAgir` dit non ⇒ éteinte avec SA raison', e);
   dit(c('vinted', 'prix', a('vinted'), ok) === 'action' && c('ebay', 'ecrire', a('ebay'), ok) === 'action' && c('leboncoin', 'retirer', a('leboncoin'), ok) === 'action',
@@ -163,7 +170,7 @@ async function lancer(R) {
   dit(c('ebay', 'republier', a('ebay', 'en-ligne'), ok) === 'eteint' && c('vinted', 'retirer', a('vinted', 'masquee'), ok) === 'eteint' && c('leboncoin', 'retirer', a('leboncoin', 'en-pause'), ok) === 'eteint',
     'C l’état de l’annonce : eBay encore en ligne ne se « remet » pas ; déjà masquée / en pause ne se retire pas deux fois');
   dit(c('vinted', 'prix', a('vinted', 'en-ligne', null), ok) === 'eteint', 'C prix pas lu ⇒ éteint (jamais un prix deviné)');
-  dit(JSON.stringify(GS.porteDe('leboncoin', 'ecrire')) === '{"geste":"favoris","par":"panneau"}' && GS.porteDe('vestiaire', 'retirer') === null, 'C la porte jugée est celle du chemin (panneau / file)');
+  dit(JSON.stringify(GS.porteDe('leboncoin', 'ecrire')) === '{"geste":"favoris","par":"panneau"}' && JSON.stringify(GS.porteDe('vestiaire', 'retirer')) === '{"geste":"supprimer","par":"panneau"}' && JSON.stringify(GS.porteDe('leboncoin', 'republier')) === '{"geste":"republier","par":"panneau"}' && GS.porteDe('vestiaire', 'republier') === null, 'C la porte jugée est celle du chemin (panneau / file)');
 
   // Les bandeaux : ≥ 2 cases éteintes par la porte pour la MÊME raison sur un site ⇒ un bandeau ; une seule ⇒ aucun.
   {

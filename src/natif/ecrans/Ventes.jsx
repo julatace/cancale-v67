@@ -27,7 +27,8 @@ import { groupesDe, atelierCompleter } from '../../designV2/aRegler.js';   // (2
 import { ParPaquets } from '../../composants/ParPaquets.jsx';
 import { AchatRangee, LiensVente } from './liensVente.jsx';   // (2 déc.) « Relier un achat » / « Relié » sur la rangée ; l'annonce reliée seule (identité)
 import { MetaVente, useAchatRange } from './rangeeVente.jsx';   // (25 nov., ventes-rangee) la rangée compacte
-import { demanderOuEst } from '../../ouEstLaPaire.js';   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » en très grand
+import { demanderOuEst } from '../../ouEstLaPaire.js';
+import { nombreAChercher, allerChercher } from '../../allerChercher.js';   // (4 déc., stock-simple) « Aller chercher N » après « Imprimer »   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » en très grand
 import { FiltrePlateformes, useFiltrePlateforme, filtreTableau, phraseFiltre, usePasLus } from '../FiltrePlateformes.jsx';   // (25 nov.) « Toutes · Vinted · Leboncoin… » de l'onglet
 import { TOUTES, nombresPlateformes, optionsPlateformes, choixEffectif, filtrerPlateforme } from '../../filtrePlateforme.js';
 
@@ -105,6 +106,8 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir }) {
     ...achat.actions,
     r.gestes.depose ? { cle: 'depose', libelle: tr('vn.b.depose'), ton: 'neutre', icone: <Icon name="check" size={20}/>, onClick: r.gestes.depose } : null,
     r.gestes.imprimer ? { cle: 'imprimer', libelle: tr('vn.b.imprimer'), icone: <Icon name="printer" size={20}/>, onClick: () => r.gestes.imprimer(), franc: true } : null,
+    // (4 déc., F3 bordereau-ebay) Le bordereau eBay DÉJÀ PAYÉ, récupéré par l'extension (jamais acheté, §2.8).
+    r.gestes.recupererEbay ? { cle: 'recuperer-ebay', libelle: tr('eb9.bouton'), icone: <Icon name="printer" size={20}/>, onClick: (ev) => r.gestes.recupererEbay(ev), franc: true } : null,
     // (1er déc., lot ou-est-la-paire) Balayer ⇒ « Où est-elle ? » : le N° (trouvé par identité) et sa place, en très grand.
     r.num ? { cle: 'ou-est', libelle: tr('oe.bouton'), ton: 'neutre', icone: <Icon name="pin" size={20}/>, onClick: () => demanderOuEst(r.num, { titre: r.titre, photo: r.photo || '' }) } : null,
   ].filter(Boolean);
@@ -210,6 +213,7 @@ function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
         {r.achat && r.achat.saisir && !r.achat.relie && !r.achat.prix ? <Rangee icone={<Icon name="tag" size={22}/>} titre={tr('vt.prixAchatChamp')}
           fin={<GestesAchat a={{ ...r.achat, ouvrir: null, titre: r.achat.titre || r.titre }} Icon={Icon} court/>} attrs={{ 'data-vn-geste': 'prix-achat' }}/> : null}
         {G.imprimer ? <Rangee icone={<Icon name="printer" size={22}/>} titre={tr(G.facture ? 'vn.g.imprimerFacture' : 'vn.g.imprimer')} onClick={(ev) => G.imprimer(ev)} attrs={{ 'data-vn-geste': 'imprimer' }}/> : null}
+        {G.recupererEbay ? <Rangee icone={<Icon name="printer" size={22}/>} titre={tr('eb9.bouton')} onClick={(ev) => G.recupererEbay(ev)} attrs={{ 'data-vn-geste': 'recuperer-ebay' }}/> : null}
         {G.lien ? <Rangee icone={<Icon name="printer" size={22}/>} titre={tr('vn.g.lien.' + G.lien.sorte)} href={G.lien.url} fin="chevron" attrs={{ 'data-vn-geste': 'lien' }}/> : null}
         {G.commandeEbay ? <Rangee icone={<Icon name="doc" size={22}/>} titre={tr('ebayLiv.commande')} href={G.commandeEbay} fin="chevron" attrs={{ 'data-vn-geste': 'commande-ebay' }}/> : null}
         {G.depose ? <Rangee icone={<Icon name="check" size={22}/>} titre={tr(r.depose ? 'vv.volet.pasDepose' : 'vn.g.depose')} onClick={G.depose} attrs={{ 'data-vn-geste': 'depose' }}/> : null}
@@ -239,7 +243,8 @@ function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
 // les mêmes gestes (`g`) : aucun chiffre ne change, c'est la disposition. Le détail ne s'ouvre à droite QUE sur le toucher d'une
 // vente (plus de volet vide permanent). Plus de phrase-en-tête : les compteurs sont dans « Statut ▾ » et en tête de colonne.
 // « Imprimer N bordereaux » vit dans la barre d'outils, montré seulement quand des bordereaux partent. Jamais « à déposer ».
-const dateCourte = (ms) => { if (ms == null) return null; try { return new Date(ms).toLocaleDateString(undefined, { day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (_) { return null; } };
+// (4 déc., disposition — « date avec l'année complète ») « 29 nov. », l'année seulement si ce n'est pas celle-ci.
+const datePiste = (ms) => { if (ms == null) return null; try { const d = new Date(ms); const o = { day: 'numeric', month: 'short' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString(undefined, o); } catch (_) { return null; } };
 const STATUTS_ENVOYER = ['pret', 'attente', 'imprime', 'site'];
 const statutEnvoyer = (r) => (r.bordereau === 'pret' || r.bordereau === 'attente' || r.bordereau === 'imprime' ? r.bordereau : 'site');
 const rangLimite = (e) => (!e ? null : e.ambre ? 0 : e.sorte === 'lue' ? 1 : 2);
@@ -279,7 +284,11 @@ function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantR
     // (audit a11y P9) Un texte coupé (« Bordereau… ») se lit en entier au survol et au lecteur : son `title`.
     const titres = () => { if (!a) return; for (const x of a.querySelectorAll('*')) { if (x.children.length || x.title || x.scrollWidth <= x.clientWidth + 1) continue; const cs = getComputedStyle(x); if (cs.textOverflow === 'ellipsis' || cs.overflow === 'hidden') x.title = (x.textContent || '').trim(); } };
     const tt = setTimeout(titres, 250);
-    const f = (e) => { if (e.key === 'Escape' && (!e.defaultPrevented || (a && a.contains(e.target)))) fermerVolet(); };
+    // (4 déc., audit-site-1, robot chaque-bouton) Une feuille posée PAR-DESSUS (« Où est le N° », « Relier un achat »…) prend Échap
+    // pour elle seule : écouté en capture, le volet se fermait AVANT elle — on perdait la vente ouverte en refermant la feuille.
+    const couche = () => [...document.querySelectorAll('.n-feuille, [role="dialog"], [role="alertdialog"], [aria-modal="true"]')]
+      .some((x) => !(a && a.contains(x)) && !x.contains(a) && !x.closest('[hidden],[inert]') && x.getClientRects().length && x.getBoundingClientRect().height > 40 && getComputedStyle(x).visibility !== 'hidden');
+    const f = (e) => { if (e.key === 'Escape' && (!e.defaultPrevented || (a && a.contains(e.target))) && !couche()) fermerVolet(); };
     window.addEventListener('keydown', f, true); return () => { clearTimeout(tt); window.removeEventListener('keydown', f, true); };
   }, [cleOuverte, fermerVolet]);
   // UNE vérité : une lecture ratée sans rien de lu ⇒ « pas su » (jamais « Mis à jour à l'instant » + « Rien à envoyer »).
@@ -292,10 +301,14 @@ function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantR
   // seules les rangées qui en diffèrent gardent le leur — on lit l'exception, pas la règle répétée.
   const compteSous = new Map(); for (const r of rangsVus) { const x = sousDe(r); if (x) compteSous.set(x, (compteSous.get(x) || 0) + 1); }
   const [sousCommun, nCommun] = [...compteSous.entries()].sort((a, b) => b[1] - a[1])[0] || ['', 0];
+  // (4 déc., disposition — « 39 ventes · 6 : livré · vendue il y a 25 j », incompréhensible) L'état ne se dit UNE fois en tête
+  // que s'il vaut pour TOUTES les rangées montrées (§7 : une même phrase sur chaque ligne est UNE phrase) ; sinon chaque rangée
+  // garde le sien (rien de perdu). Banc : scripts/bancs/style-pistes.cjs P8.
+  const factorise = sousCommun && nCommun >= 2 && nCommun === rangsVus.length;
   const lignes = erreur ? null : !lu ? undefined : rangsVus.map((r) => {
     const st = surEnvoyer ? statutEnvoyer(r) : statutRangee(r);
     const sousR = sousDe(r);
-    const sous = sousCommun && nCommun >= 2 && sousR === sousCommun ? '' : sousR;
+    const sous = factorise && sousR === sousCommun ? '' : sousR;
     return { cle: r.cle, r, titre: r.titre, photo: r.photo || '', image: r.photo && Photo ? <Photo src={r.photo} alt="" loading="lazy" decoding="async"/> : null,
       sous: joint(marqueTaille(r), sous), statut: st, statutLibelle: motStatut(r), nonCochable: !(r.coche && r.coche.possible), num: r.num, prix: r.prix, t: r.t, prixGrille: r.prix,
       texte: [r.titre, r.num ? 'n' + r.num + ' n°' + r.num + ' ' + r.num : '', r.taille, r.acheteur, r.compte, r.transporteur, r.suivi, sousR].filter(Boolean).join(' '),
@@ -308,7 +321,7 @@ function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantR
   const aVerifierPartout = nAVerifier >= 2;
   const colonnes = [
     // (20 nov. soir) Tout est mélangé : une colonne « Site » ÉTROITE, le logo seul (le nom au survol).
-    { cle: 'site', libelle: tr('tableau.col.site'), titreCourt: true, tri: (l) => l.r.site || null, rendu: (l) => (l.r.site ? <LogoSite site={l.r.site} taille={18} nom={Logo && Logo.nom ? Logo.nom(l.r.site) : l.r.site}/> : null) },
+    { cle: 'site', libelle: tr('tableau.col.site'), titreCourt: false,   /* (4 déc.) « Site » écrit : une colonne au titre vide (« ↕ » seul) ne se lit pas */ tri: (l) => l.r.site || null, rendu: (l) => (l.r.site ? <LogoSite site={l.r.site} taille={18} nom={Logo && Logo.nom ? Logo.nom(l.r.site) : l.r.site}/> : null) },
     // (20 nov., Julien : « il y a la place pour mettre le bouton relier ») L'ACHAT : le bouton-icône « Relier » (les deux maillons) ouvre
     // l'atelier sur CETTE vente ; reliée : les maillons en gris et le prix d'achat. Hors Vinted : « — ». Jamais relié tout seul (§5).
     { cle: 'achat', libelle: tr('vt.col.achat'), tri: (l) => (l.r.achat ? (l.r.achat.relie ? 1 : 0) : null), rendu: (l) => celluleAchat(l.r.achat ? { ...l.r.achat, titre: l.r.achat.titre || l.r.titre } : null, Icon) },
@@ -316,7 +329,7 @@ function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantR
     { cle: 'prix', libelle: tr('egalite.col.prix'), num: true, tri: (l) => { const n = parseFloat(String(l.prix || '').replace(/[^\d,.-]/g, '').replace(',', '.')); return Number.isFinite(n) ? n : null; }, rendu: (l) => l.prix || null },
     // (20 nov.) Tableau étroit (1280 px, Site + Achat en plus) : la date de vente se replie (src/natif/tableau.css, requête de conteneur)
     // pour que le titre garde ≥ 200 px ; la date LIMITE reste.
-    { cle: 'date', libelle: tr('tableau.col.date'), num: true, tri: (l) => l.t, rendu: (l) => dateCourte(l.t) },
+    { cle: 'date', libelle: tr('tableau.col.date'), num: true, tri: (l) => l.t, rendu: (l) => datePiste(l.t) },
     // (23 nov.) Une colonne vide sur TOUTES les rangées montrées (aucun transporteur lu) ne se montre pas (`replieVide`).
     { cle: 'transporteur', libelle: tr('tableau.col.transporteur'), replieVide: true, tri: (l) => l.r.transporteur || null,
       rendu: (l) => (l.r.transporteur ? <span className="n-tt-transporteur" data-transporteur={l.r.transporteurCle || ''} title={l.r.transporteur}>{logoTr(l.r)}<span className="n-tt-transporteur-nom">{l.r.transporteur}</span></span> : null) },
@@ -334,6 +347,7 @@ function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantR
     ? STATUTS_ENVOYER.map((c) => ({ cle: c, libelle: tr('vt.st.' + c), ton: 'ambre' }))
     : ['route', 'livree', 'terminee'].map((c) => ({ cle: c, libelle: tr(MOT_STATUT[c]), ton: 'neutre' }));
   const P = fp.plein || E.plein;
+  const nChercher = surEnvoyer ? nombreAChercher() : 0;
   // LES CASES = LE LOT D'IMPRESSION (la règle d'avant : `cochesEffectives`, cochées d'office là où le bordereau est prêt, jamais
   // sans bordereau) ; « Imprimer N bordereaux » de la barre d'outils imprime CES cases (N = le plein d'avant, `pleinImprimer`).
   const coches = React.useMemo(() => new Set(rangs.filter((r) => r.coche && r.coche.on).map((r) => r.cle)), [rangs]);
@@ -341,11 +355,12 @@ function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantR
   const outilsPlus = surEnvoyer ? <>
     {P.n > 0 || P.occupe ? <Bouton variante="plein" ajuste icone={<Icon name="printer" size={18}/>} chargement={P.occupe} onClick={fp.imprimer || g.imprimer}
       attrs={{ 'data-vn-plein': String(P.n), 'data-colis-barre-btn': 'imprimer', 'data-imprimer-prets': P.nVentes, 'data-impr-lot': P.nVentes, 'data-impr-retours-coches': P.nRetours }}>{tr('vt.imprimerN', { n: P.n })}</Bouton> : null}
+    {nChercher > 0 ? <Bouton variante="teinte" ajuste icone={<Icon name="box" size={18}/>} onClick={allerChercher} attrs={{ 'data-stp-vers-chercher': String(nChercher) }}>{tr('stp.allerChercherN', { n: nChercher })}</Bouton> : null}
     {filtre}
     <BoutonIcone libelle={tr('vt.outils')} icone={<Icon name="more" size={20}/>} onClick={onOutils} attrs={{ 'data-vn-plus': '' }}/>
   </> : filtre;
   const unite = (n) => [m.auMoins && surEnvoyer && n === rangs.length ? tr('vt.auMoins', { n }) : tr('tableau.ventes', { n }),
-    sousCommun && nCommun >= 2 && rangsVus.length === n ? (nCommun === n ? tr('vt.tous', { etat: sousCommun.toLowerCase() }) : tr('vt.nEtat', { n: nCommun, etat: sousCommun.toLowerCase() })) : '',
+    factorise && rangsVus.length === n ? (nCommun === n ? tr('vt.tous', { etat: sousCommun.toLowerCase() }) : tr('vt.nEtat', { n: nCommun, etat: sousCommun.toLowerCase() })) : '',
     aVerifierPartout ? tr('vt.limitesAVerifier', { n: nAVerifier }) : '', phraseFiltre(siteF)].filter(Boolean).join(' · ');
   const retours = surEnvoyer && E.retours.length && fp.retours ? <Groupe titre={tr('vn.retours')} attrs={{ 'data-vn-retours': String(E.retours.length) }}>
     {E.retours.map((l) => <Rangee key={l.cle} titre={l.titre || tr('retours.article')} plaque={l.num ? <Plaque numero={l.num}/> : null} sousTitre={l.vendeur ? tr('impr.retour.vendeur', { qui: l.vendeur }) : ''}

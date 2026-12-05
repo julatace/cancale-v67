@@ -17,6 +17,7 @@
 //  sinon `vrm_articles_sites` sous l'identifiant de l'annonce de SON site), relus juste avant : carte pas lue ⇒ rien.
 //  Les actions passent par l'écran Annonces Vinted d'hier (monté, caché) : `demanderActionAnnonces`.
 // ══════════════════════════════════════════════════════════════════════════
+import { TRI_ANNONCES_DEFAUT, triAnnoncesVersTel, triTelVersAnnonces, triAnnoncesVersColonne, triColonneVersAnnonces } from '../repriseSynchro.js';   // (4 déc.) le tri retenu
 import { vendCourant } from '../profilVendeur.js';   // (28 nov., main-vert) Sneakers seulement
 import { agirMaintenant, envoyerSerie, envoyerGeste, dire, republierDansApp, useFaitsAgir, agirOuPanneau } from '../agir/porte.js';   // (24 nov., lot agir-tout)
 import { texteRaison } from '../agir/Agir.jsx';
@@ -254,7 +255,7 @@ const logoDuSite = (s) => <LogoSite site={s} taille={20}/>;
 // session ; rendue par PhotoVinted (la règle des photos du CDN de Vinted).
 const PhotoProfil = (p) => <PhotoVinted {...p}/>;
 poserSourcePhotosComptes({ lire: (q) => lireTout(q), qui: () => (AUTH.user && AUTH.user.id) || '', Photo: PhotoProfil });
-export default function AnnoncesEgalite({ accounts: accountsTous = [], siteInitial = 'tous', onEcranSite = null }) {
+export default function AnnoncesEgalite({ accounts: accountsTous = [], siteInitial = 'tous', onEcranSite = null, ecransRelies = [] }) {
   useFaitsAgir();   // (25 nov.) les gestes du tableau se rejugent quand la porte change (extension connectée ou non)
   // (19 nov., intégration — lot compte-bloque) Un compte que Vinted a bloqué et que le vendeur a mis EN PAUSE (son choix) :
   // ses annonces sortent de la liste, comme dans l'écran d'avant (`annBase`) ; la ligne « N annonces en pause » les dit.
@@ -281,6 +282,10 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // dans le même état ») : le même rangement que la recherche d'Annonces d'avant (`useVueSession('annonces-recherche')`, synchronisé
   // par compte VRM, rendu seulement s'il a été quitté il y a moins de 10 min) — l'écran natif la tenait en simple état local.
   const [q, setQ] = useVueSession('annonces-recherche', '');
+  // (4 déc., lot reprise-ecrans-natif — banc reprise-ecrans) LE TRI REVIENT AUSSI, sur n'importe quel appareil : la vue d'avant
+  // (`annonces-tri`, défaut 'oldest' = l'ordre par défaut de l'écran) porte le tri des colonnes du tableau (ordinateur) et la puce
+  // « Plus récentes · Prix… » du téléphone (src/repriseSynchro.js) ; l'écran natif les tenait en simple état local.
+  const [triVue, setTriVue] = useVueSession('annonces-tri', TRI_ANNONCES_DEFAUT);
   React.useEffect(() => {
     const prendre = () => { try { if (prendreVue('arepublier')) setFiltre((f) => ({ ...f, etat: 'arepublier' })); else if (prendreVue('photodouble')) setFiltre((f) => ({ ...f, etat: 'photodouble' })); else if (prendreVue('dorment')) setFiltre((f) => ({ ...f, etat: 'dorment' })); } catch (_) {} };
     prendre(); window.addEventListener('vrm:vue', prendre);
@@ -719,6 +724,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     <>
     <VueAnnonces dorment={entreeDorment ? { entree: entreeDorment } : null} parMail={modele && Array.isArray(modele.articles) ? modele.articles.filter((a) => a && a.venteMail) : null} priorite={priorite} photoDouble={photoDouble} plusVueDe={plusVueDe} videAction={!accounts.length ? <BoutonNatifAE variante="teinte" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('uxr.vide.relier')}</BoutonNatifAE> : null} filtreSite={false} Logo={logoDuSite} dortDe={dortDe} Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}
       onCompleter={(sujet) => { try { window.dispatchEvent(new CustomEvent('vrm:completer', { detail: { sujet, num: '', lot: false, at: Date.now() } })); } catch (_) {} }} liaison={liaison} travail={tableau} articles={liste} comptes={comptes} filtre={filtre} onFiltre={setFiltre} fp={{ options: optionsTelP, valeur: effP, onChange: choisirP }} sites={sites} recherche={q} onRecherche={setQ}
+      triTel={triAnnoncesVersTel(triVue)} onTriTel={(t) => setTriVue(triTelVersAnnonces(t))} triTableau={triAnnoncesVersColonne(triVue)} onTriTableau={(t) => setTriVue(triColonneVersAnnonces(t))}
       actions={actions} onAction={onAction} onFait={onFait}
       onPrix={(a) => { if (a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:prix-partout', { detail: String(a.numero) })); } catch (_) {} } }}
       onRelier={(a) => { const x = a.annonces.find((y) => y.site !== 'vinted'); if (x) { try { window.dispatchEvent(new CustomEvent('vrm:liaison-ouvrir', { detail: { site: NOM_SITE[x.site], id: String(x.id), vue: null } })); } catch (_) {} } }}
@@ -742,7 +748,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       // (19 nov., fiche directe) Un toucher sur un article numéroté ouvre SA fiche complète (par son N°, l'identité de l'article).
       onFiche={(a) => { if (a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(a.numero) })); } catch (_) {} } }}
       enAttente={<>{carteBaisses}<React.Suspense fallback={null}><DossierEnAttente/></React.Suspense></>}
-      onEcranSite={onEcranSite} limites={limites} manque={manque}
+      onEcranSite={onEcranSite} ecransRelies={ecransRelies} limites={limites} manque={manque}
       euros={(n) => fmt(n)} depuisTexte={(ms) => tr('egalite.jours', { n: Math.max(0, Math.floor((Date.now() - ms) / JOUR)) })} nomSite={nomSite} Icon={Icon}/>
     <FeuillePairesDorment ouverte={planOuvert} onFermer={() => setPlanOuvert(false)} plan={plan} juger={jugerPlan} euros={(n) => fmt(n)} texteRaison={texteRaison}
       Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}

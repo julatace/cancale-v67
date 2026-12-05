@@ -8,6 +8,7 @@
 //  Il RAPPORTE : score, FCP, LCP, TBT, CLS, SI, et les occasions (octets gagnables, JS inutilisé…).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path'), fs = require('fs'), http = require('http'), zlib = require('zlib');
 const RACINE = path.join(__dirname, '..', '..');
 const LH = process.env.LH_MODULES;

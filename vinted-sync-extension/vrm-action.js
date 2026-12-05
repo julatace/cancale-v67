@@ -35,14 +35,14 @@
   const ombre = hote.attachShadow({ mode: 'closed' });
   ombre.innerHTML = `<style>
   .voile { position: fixed; inset: 0; pointer-events: auto; display: grid; place-items: center; padding: 16px;
-    background: var(--vu-voile); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1);
+    /* 5.542 (Julien, 4 déc. : « le flou moche », « le panneau bleu horrible autour ») : un voile NOIR net, aucun flou, aucun bleu */
+    background: rgb(0 0 0 / .86); -webkit-backdrop-filter: none; backdrop-filter: none;
     overscroll-behavior: contain; }
   /* 5.407 : l'entrée calme se joue UNE fois par action (classe .anim posée au premier dessin du lot) ;
      chaque pas suivant change le texte et la barre SUR PLACE — jamais un fondu rejoué. */
   .anim .voile { animation: vu-in .22s cubic-bezier(.32,.72,0,1); }
   .anim .boite { animation: vu-boite .2s cubic-bezier(.32,.72,0,1); }
-  @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) { .voile { background: rgb(8 20 38/.92); } }
-  @media (prefers-reduced-transparency: reduce) { .voile { background: rgb(8 20 38/.92); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+  @media (prefers-reduced-transparency: reduce) { .voile { background: #000000; } }
   .boite { width: min(620px, 100%); max-height: calc(100vh - 32px); overflow: auto; overscroll-behavior: contain; padding: 24px; display: grid; gap: 18px; border-radius: 28px; }
   @keyframes vu-boite { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: none; } }
   .h { display: flex; align-items: center; gap: 10px; font: 600 14px/1.3 var(--vu-police); color: var(--vu-sur-2); }
@@ -413,7 +413,7 @@
   // ══ 5.440 — LA FENÊTRE DES MESSAGES AUX FAVORIS (lignes de la file + étape en mots simples) ═════════════════════════
   const favLignes = (a) => (a && a.sorte === 'favoris' && Array.isArray(a.lignes) && a.lignes.length ? a.lignes.slice(0, 15) : null);
   const ETAPES_FAV = { autorisation: 'fa_e_preparation', cloche: 'fa_e_cloche', conversation: 'fa_e_conversation', verification: 'fa_e_verification', historique: 'fa_e_verification', attente_offre: 'fa_e_offre', offre: 'fa_e_offre', ecriture: 'fa_e_ecriture', envoi: 'fa_e_envoi', confirmation: 'fa_e_envoye' };
-  const RAISONS_FAV = ['annonce_indisponible', 'article_vendu', 'favori_trop_ancien', 'notification_pas_trouvee', 'conversation_deja_contactee', 'conversation_existante', 'offre_sous_plancher', 'conversation_refusee', 'filtre', 'element_introuvable', 'identite_non_confirmee', 'fil_non_relu', 'destinataire_different', 'article_different', 'variable_manquante', 'onglet_vinted', 'compte_vinted_different', 'compte_vinted_absent', 'pause_vinted', 'vinted_robot', 'texte_refuse', 'telephone_a_verifier', 'texte_interdit', 'offre_refusee', 'offre_prix_inconnu', 'quota_extension', 'tout_arrete', 'autorisation_expiree', 'creation_non_confirmee', 'reponse_inconnue', 'offre_incertaine', 'historique_non_verifie'];
+  const RAISONS_FAV = ['annonce_indisponible', 'article_vendu', 'favori_trop_ancien', 'notification_pas_trouvee', 'conversation_deja_contactee', 'conversation_existante', 'offre_sous_plancher', 'conversation_refusee', 'filtre', 'element_introuvable', 'identite_non_confirmee', 'fil_non_relu', 'destinataire_different', 'article_different', 'variable_manquante', 'onglet_vinted', 'compte_vinted_different', 'compte_vinted_absent', 'pause_vinted', 'vinted_robot', 'texte_refuse', 'telephone_a_verifier', 'texte_interdit', 'offre_refusee', 'offre_prix_inconnu', 'quota_extension', 'tout_arrete', 'autorisation_expiree', 'creation_non_confirmee', 'reponse_inconnue', 'offre_incertaine', 'offre_apres_message', 'historique_non_verifie'];
   const pl = (n, un, plusieurs) => T(Number(n) === 1 ? un : plusieurs, { n: Number(n) || 0 });
   function favCompte(l) {
     const c = { envoye: 0, saute: 0, pas: 0, verifier: 0, annule: 0, reste: 0 };

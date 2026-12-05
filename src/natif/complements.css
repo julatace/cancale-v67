@@ -214,6 +214,11 @@
   .n-ordre[data-n-reduit] .n-ordre-element { transition: none; }
   .n-ordre-rond { appearance: none; position: relative; flex: 0 0 auto; width: var(--n-cible); height: var(--n-cible); margin: 0; padding: 0; border: 0; border-radius: var(--n-r-rond, 999px); background: transparent; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .n-ordre-rond:focus-visible, .n-ordre-poignee:focus-visible { outline: 2px solid var(--n-accent); outline-offset: -2px; }
+  /* (4 déc., audit-site-1, robot chaque-bouton) « Monter · X » / « Descendre · X » sont lus par le lecteur d'écran ; atteints au
+     CLAVIER (Tab), ils se MONTRENT (pilule ≥ 44 px sur la rangée) : un focus invisible ne dit pas où l'on est (WCAG 2.4.7). */
+  .n-ordre-element > button.n-lu-seul:focus-visible { width: auto; height: auto; min-height: var(--n-cible); margin: 0; padding: 0 14px; clip-path: none; overflow: visible;
+    right: 52px; top: 50%; transform: translateY(-50%); z-index: 3; border: 0; border-radius: var(--n-r-bouton); background: var(--n-carte); color: var(--n-encre);
+    font: var(--n-t-second-fort); box-shadow: var(--n-ombre-xs), inset 0 0 0 1px var(--n-bord); outline: 2px solid var(--n-accent); outline-offset: 2px; cursor: pointer; }
   .n-ordre-signe { position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: var(--n-r-rond, 999px); background: var(--n-encre-2); }
   .n-ordre-rond[data-n-mode="ajout"] .n-ordre-signe { background: var(--n-accent); }
   .n-ordre-signe::before, .n-ordre-signe::after { content: ""; position: absolute; left: 6px; right: 6px; top: 11px; height: 2px; border-radius: var(--n-r-rond, 999px); background: var(--n-carte); }

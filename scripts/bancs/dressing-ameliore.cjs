@@ -9,6 +9,7 @@
 //  390 px tactile et 1512 px ; captures dans `captures/dressing-ameliore`.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const RACINE = path.join(__dirname, '..', '..');

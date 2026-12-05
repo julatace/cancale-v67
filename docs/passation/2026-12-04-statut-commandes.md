@@ -1,4 +1,4 @@
-# 4 déc. 2026 · Statut des commandes Vestiaire / Leboncoin (extension 5.545.0)
+# 4 déc. 2026 · Statut des commandes Vestiaire / Leboncoin (extension 5.547.0)
 
 Branche `claude/correctifs-registres-ext` (chantier R5, suite). Capture de Julien : panneau de l'extension sur
 vestiairecollective.com → « Commandes ». Une vente du 2 nov., prise en charge par Chronopost le 7 nov. et LIVRÉE
@@ -45,4 +45,4 @@ n'est fusionné.)
 
 ## Geste de Julien
 
-Installer l'extension **5.545.0**.
+Installer l'extension **5.547.0**.

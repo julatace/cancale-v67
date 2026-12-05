@@ -17,16 +17,29 @@ import './visuel/inventaire.css';
 
 const EVT = 'vrm:filtre-plateforme';
 
+// (4 déc., lot reprise-ecrans-natif) LE CHOIX SUIT AUSSI LE COMPTE VRM (Julien, 11 nov. : « chaque écran se rouvre comme on
+// l'a laissé, sur n'importe quel appareil ») : la coque (src/App.jsx) pose ici comment lire et noter le choix retenu pour le
+// compte (`vrm_reprise_ecrans`, `filtre_<écran>`, src/repriseSynchro.js). Celui du compte d'abord, sinon celui de cet appareil ;
+// le nuage relu (ou l'autre appareil) ne remplace qu'un choix pas touché ici depuis l'ouverture.
+let synchro = null;
+const touches = new Set();
+export function poserSynchroFiltrePlateforme(s) { synchro = s && typeof s.lire === 'function' ? s : null; }
+const choixRetenu = (ecran) => { try { const v = synchro ? synchro.lire(ecran) : null; return v === TOUTES || (typeof v === 'string' && v) ? v : null; } catch (_) { return null; } };
+
 export function useFiltrePlateforme(ecran) {
-  const [choix, setChoix] = React.useState(() => lireChoixPlateforme(ecran));
+  const [choix, setChoix] = React.useState(() => choixRetenu(ecran) || lireChoixPlateforme(ecran));
   React.useEffect(() => {
     const f = (e) => { const d = e && e.detail; if (d && d.ecran === ecran) setChoix(d.choix); };
     window.addEventListener(EVT, f);
-    return () => window.removeEventListener(EVT, f);
+    const adopter = () => { if (touches.has(ecran)) return; const v = choixRetenu(ecran); if (v) setChoix(v); };
+    const off = synchro && typeof synchro.ecouter === 'function' ? synchro.ecouter(adopter) : null;
+    return () => { window.removeEventListener(EVT, f); if (typeof off === 'function') off(); };
   }, [ecran]);
   const choisir = React.useCallback((c) => {
     setChoix(c);
+    touches.add(ecran);
     ecrireChoixPlateforme(ecran, c);
+    try { if (synchro && typeof synchro.noter === 'function') synchro.noter(ecran, c); } catch (_) { /* rien : le choix reste posé sur cet appareil */ }
     try { window.dispatchEvent(new CustomEvent(EVT, { detail: { ecran, choix: c } })); } catch (_) { /* rien : le choix reste posé ici */ }
   }, [ecran]);
   return [choix, choisir];

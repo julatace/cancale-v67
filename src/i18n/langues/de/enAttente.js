@@ -230,6 +230,7 @@ export default {
   "ea.raf.declencher": "Foto aufnehmen",
   "ea.raf.terminer": "Fertig",
   "ea.raf.terminerN": "Fertig ({n})",
+  "ea.raf.terminerVide": "Mach mindestens ein Foto",
   "ea.grille.couverture": "Titelbild",
   "ea.grille.couvertureN": "Foto {n}, das Titelbild",
   "ea.grille.mettreCouverture": "Foto {n} als Titelbild",

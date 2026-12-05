@@ -15,7 +15,9 @@ import { classerSansConclureTropVite, compteQuiVendLeMieux, brutParCompte, cleBr
 import { rythmeVendu, ecartPct, quandTuVends, margesPar, delaisPar, tranchePrix, TRANCHES_PRIX, SEUILS_DORT, rotationStock, tauxVenteMois, tauxAnnulation, PERIODES, bornesPeriode, dansBornes, venduPeriode, barresPeriode, ventesPar } from '../statsVentes.js';
 import React, { useState, useMemo } from 'react';
 import { L } from '../libelles.js';
-import { etapeMotVc, vcVenteAnnulee, montantRecuVc, dateVenteVc, fraisVc } from '../../api/_lib/vestiaire-regle.js';
+import { etapeMotVc, vcVenteAnnulee, montantRecuVc, dateVenteVc, fraisVc, etatAnnonceVcBrut } from '../../api/_lib/vestiaire-regle.js';
+import { datesMiseAutres, enLigneAutres, bilanSite, SITES_PARITE } from '../delaisSites.js';   // (4 déc., lot parite-app) Leboncoin et Vestiaire : délai, taux, ce qui part vite
+import { lbcListingsSession, lireBaseRelue, annonceLbcEnVente, annoncesLbcVendues } from '../App.jsx';
 import { caAutresParJour, sommePlage, resumeFinaliseVestiaire } from '../caAutresParJour.js';   // (11 nov., parité) le finalisé des autres plateformes par jour
 import { phrasePlage } from '../periodeCalendrier.js';
 import { lireSupprimes, CLE_SUPPRIMES } from '../comptesSupprimes.js';
@@ -69,6 +71,7 @@ import { ecrireLocal } from '../stockageSur.js';   // (11 nov.) Safari privé / 
 import { tr, nombre as nombreI18n } from '../i18n/index.js';
 import { useLectureBornee } from '../attenteBornee.js';
 import { trj } from '../i18n/react.js';
+import ObjectifDuMois from './ObjectifDuMois.jsx';   // (5 déc.) rendu dans Argent · Mois ; ici seulement l'écran d'avant le natif
 import ComptesVinted from '../ComptesVinted.jsx';
 import { EcartPuce, JaugeCouverture, EvolutionCarte, RepartitionCarte } from '../natif/ecrans/StatsPanorama.jsx';   // (1er déc.) « plus visuel »
 import { serieEvolution, repartitionSites, ecartSur, GRAINS } from '../statsPanorama.js';   // (13 nov., lot 36-27) « Tes comptes Vinted » sur 30 j / 90 j / année
@@ -353,6 +356,12 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
   const [caLabel,setCaLabel]=useState('');
   // (31 oct., maquette) La période de la page : Semaine · Mois · Année — une règle (`bornesPeriode`) pour tout le bloc du haut.
   const [periodeStats,setPeriodeStats]=useState('mois');
+  // (5 déc., Argent lisible) Statistiques natif : plus de « Mois ▾ ». Les cartes sous les rubriques suivent la MÊME fenêtre que
+  // l'Aperçu (« 7 · 30 · 90 j », `vrm_stats_fenetre`, src/aujourdhui/StatsBranche.jsx) : `bornesPeriode('j30')` = les bornes de `fenetre`.
+  const lireFen = () => { try { const v = localStorage.getItem('vrm_stats_fenetre'); return ['7', '30', '90'].includes(v) ? v : '30'; } catch (_) { return '30'; } };
+  const [fenStats, setFenStats] = useState(lireFen);
+  React.useEffect(() => { const f = (e) => setFenStats(['7', '30', '90'].includes(e && e.detail) ? e.detail : lireFen()); window.addEventListener('vrm:stats-fenetre', f); return () => window.removeEventListener('vrm:stats-fenetre', f); }, []);
+  const periodeVue = pilotage ? 'j' + fenStats : periodeStats;
   const valeurStk = useValeurStock((AUTH.user && AUTH.user.id) || '');   // (10 nov., lot BF) lue, jamais recalculée
 
 
@@ -691,9 +700,10 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
           grille de l'écran, il tombait sous toutes les anciennes cartes (390 : `order` 7 ; 1512 : la vitrine rangée en 2ᵉ rangée) —
           ~4 900 px plus bas. Banc stats-pilotage-place. */}
         {pilotage ? <div className="vrm-stats-pilotage" data-stats-pilotage="">{pilotage}</div> : null}{designV2 ? <div className="v2-stats-ligne" data-v2-stats-ligne="">
-        <label className="v2-stats-periode"><span className="vg-sr">{tr('stats.periode')}</span>
+        {/* (5 déc., Argent lisible) Plus de sélecteur de mois dans Statistiques natif : la période est « 7 · 30 · 90 j » de l'Aperçu. */}
+        {designV2 ? null : <label className="v2-stats-periode"><span className="vg-sr">{tr('stats.periode')}</span>
           <select value={periodeStats} onChange={(e) => setPeriodeStats(e.target.value)} data-v2-stats-periode={periodeStats}>{Object.entries(PERIODES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-          <Icon name="chevron" size={14}/></label>
+          <Icon name="chevron" size={14}/></label>}
         {versPrix ? <BoutonV2 role="texte" onClick={versPrix} attrs={{ 'data-v2-stats-prix': '' }}>{tr('v2.st.prix')}</BoutonV2> : null}
       </div> : null}</div> : null} right={designV2 ? null : <Segmente label={tr('stats.periode')} className="vrm-sv-periode" value={periodeStats} onChange={setPeriodeStats} options={Object.entries(PERIODES).map(([v,l])=>({v,l,data:{'data-sv-choix':v}}))}/>}/>
 
@@ -701,8 +711,8 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
       {/* 🎯 OBJECTIF DU MOIS (4 nov.) — le MÊME réglage et la MÊME règle que la barre de la carte sombre.
           (11 nov., lot objectifs-mois) Sorti du volet replié : c'est LE détail de l'objectif dans Argent.
           (14 nov., lot argent-choix) Remonté sous les tuiles de la vitrine (trouvable sans défiler). */}
-      <StatsVitrine liveStats={liveStats} panelOff={panelOff} periode={periodeStats} onSaisirPrix={versSaisiePrix} onGo={onGo} autresAnnul={autresAnnul}
-        apresTuiles={<div className="vrm-objectif-argent" data-objectif-argent=""><Card><ObjectifDuMois liveStats={liveStats}/></Card></div>}/>
+      <StatsVitrine liveStats={liveStats} panelOff={panelOff} periode={periodeVue} onSaisirPrix={versSaisiePrix} onGo={onGo} autresAnnul={autresAnnul} sansPanorama={!!pilotage}
+        apresTuiles={designV2 ? null : <div className="vrm-objectif-argent" data-objectif-argent=""><Card><ObjectifDuMois liveStats={liveStats}/></Card></div>}/>
       {/* (11 nov., agent2-argent-parrainage) « Fin de novembre, à ce rythme » : le vendu prouvé du mois prolongé (src/previsionMois.js). */}
       <PrevisionMoisCarte liveStats={liveStats} onSaisirPrix={versSaisiePrix}/>
       {/* (8 nov., « beauté ») Le vendu par semaine façon Santé : les 12 semaines de `rythmeVendu`
@@ -712,7 +722,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
       {onGo ? <button type="button" className="vrm-lien-action" data-ouvre-ma-semaine="" onClick={() => onGo('semaine')} style={{alignSelf:'flex-start',minHeight:44,padding:'0 4px',border:0,background:'transparent',font:'inherit',fontSize:15,fontWeight:600,color:C.accentTexte||C.text,cursor:'pointer'}}>{tr('ecran.semaine')} <span aria-hidden="true">›</span></button> : null}
       <ComparerMoisCarte liveStats={liveStats} panelOff={panelOff}/>
       {/* (11 nov., agent2-argent-parrainage) « Frais par site » sur la période OU mois par mois, une vue à la fois (src/ArgentPlus.jsx). */}
-      <CoutSitesCarte periode={periodeStats} ebayCommandes={ebayCommandes} parPeriode={<FraisParSiteCarte periode={periodeStats} ebayCommandes={ebayCommandes} ventesVc={ventesVc}/>}/>
+      <CoutSitesCarte periode={periodeVue} ebayCommandes={ebayCommandes} parPeriode={<FraisParSiteCarte periode={periodeVue} ebayCommandes={ebayCommandes} ventesVc={ventesVc}/>}/>
       {/* (14 nov., frais-carte) « Frais de l'année » et « Carte de tes ventes » (src/FraisPlateformes.jsx, src/CarteVentes.jsx). */}
       <FraisAnneeArgent ebayCommandes={ebayCommandes} ventesVc={ventesVc}/>
       <CarteVentesArgent liveStats={liveStats} ebayCommandes={ebayCommandes}/>
@@ -1248,6 +1258,29 @@ function LegendeBarres({ libelles }) {
 //   · Boost : `boostRentable` (src/boostRentable.js), annonces mises en ligne dans la période.
 // « Pas su » s'écrit « — » avec la raison ; une seule couleur d'accent : la
 // barre en cours et la taille la plus vendue (§7). Banc : stats-vitrine.
+// (4 déc., lot parite-app) LEBONCOIN ET VESTIAIRE : les lectures des dates de mise en ligne et du nombre en ligne.
+// Projetées (§4.4) ; une lecture ratée ⇒ `null` pour CE site (pas su), jamais une liste vide.
+async function lireAutresSitesStats() {
+  const ligne = (u) => lireBaseRelue(u).then((r) => (Array.isArray(r) ? (r[0] || {}) : null), () => null);
+  const [ls, lv, vl, vv] = await Promise.all([
+    lbcListingsSession().catch(() => null),
+    ligne(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_ventes&select=ventes:data->ventes`),
+    ligne(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_listings&select=items:data->items,cap:data->>capturedAt`),
+    ligne(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_ventes&select=ventes:data->ventes`),
+  ]);
+  const lbcItems = ls && ls.items ? ls.items : null;
+  const lbcVentes = lv ? (lv.ventes || {}) : null;
+  const vcItems = vl ? (vl.items || {}) : null;
+  const vcVentes = vv ? (vv.ventes || {}) : null;
+  const dates = datesMiseAutres({ lbcVentes, lbcItems, vcVentes, vcItems });
+  const vendusLbc = lbcVentes ? annoncesLbcVendues(lbcVentes) : null;
+  const vendusVc = vcVentes ? new Set(Object.values(vcVentes).filter((v) => v && v.productId && !vcVenteAnnulee(v)).map((v) => String(v.productId))) : null;
+  const enLigne = enLigneAutres({
+    lbc: lbcItems && vendusLbc ? { items: lbcItems, lectures: ls.lectures || null, enVente: (ad) => annonceLbcEnVente(ad, vendusLbc) } : null,
+    vc: vl && vendusVc ? { lst: { items: vcItems, capturedAt: vl.cap || '' }, vendus: vendusVc, etat: etatAnnonceVcBrut } : null,
+  });
+  return { dates, enLigne };
+}
 function useReleveStats() {
   const [releve, setReleve] = React.useState(lireReleveVentes);
   const [stock, setStock] = React.useState(lireStatsStock);
@@ -1258,9 +1291,14 @@ function useReleveStats() {
   }, []);
   const [extras, setExtras] = React.useState(undefined);
   React.useEffect(() => { let mort = false; lireExtrasRepartition().then((x) => { if (!mort) setExtras(x); }).catch(() => { if (!mort) setExtras({ txn: null, items: null, dates: null }); }); return () => { mort = true; }; }, []);
+  // (4 déc., lot parite-app) Les dates de mise en ligne de Leboncoin et Vestiaire (par l'identifiant que la vente porte,
+  // src/delaisSites.js) et le nombre d'annonces en ligne prouvé de chaque site. `undefined` en cours · objet lu.
+  const [autres, setAutres] = React.useState(undefined);
+  React.useEffect(() => { let mort = false; lireAutresSitesStats().then((x) => { if (!mort) setAutres(x); }, () => { if (!mort) setAutres({ dates: { lbc: null, vc: null }, enLigne: { Leboncoin: null, Vestiaire: null } }); }); return () => { mort = true; }; }, []);
   const lignes = React.useMemo(() => {
     if (!releve) return null;
     const x = extras || {};
+    const da = autres && autres.dates ? autres.dates : { lbc: null, vc: null };
     // (11 nov., lot ventes-lot) Une vente en lot : une ligne par article, à SA part du prix et avec
     // SON annonce (src/ceQuiRapporte.js `eclaterReleveLots`).
     return eclaterReleveLots(releve.l).map((r) => {
@@ -1268,10 +1306,16 @@ function useReleveStats() {
       const itemLot = typeof r[10] === 'string' && r[10] ? r[10] : null;
       const t = plateforme === 'Vinted' && x.txn && id ? x.txn[String(id)] : null;
       const it = itemLot ? (x.items ? x.items[itemLot] || null : null) : (t && t.item && x.items ? x.items[t.item] : null);
+      if (plateforme === 'Leboncoin' || plateforme === 'Vestiaire') {
+        const src = plateforme === 'Leboncoin' ? da.lbc : da.vc;
+        const k = String(id || '');
+        const t2 = titre || (src && src.titres[k]) || '';
+        return { plateforme, compte, id, ts, eur, achat, frais, titre: t2, ...clesVenteStats(t2, null), marqueLue: '', modeleSur: modeleSur('', t2), enLigne: src && Number.isFinite(src.dates[k]) ? src.dates[k] : null };
+      }
       return { plateforme, compte, id, ts, eur, achat, frais, titre, ...clesVenteStats(titre, it), marqueLue: String((it && it.brand) || '').trim(), modeleSur: modeleSur((it && it.brand) || '', titre), enLigne: it ? dateMiseEnLigneMs(it, x.dates || null) : null };
     });
-  }, [releve, extras]);
-  return { releve, stock, benef, extras, lignes };
+  }, [releve, extras, autres]);
+  return { releve, stock, benef, extras, lignes, autres };
 }
 const SITE_COURT = { Leboncoin: 'Leboncoin', eBay: 'eBay', Vestiaire: 'Vestiaire' };
 // (9 nov.) Les axes de « Ce qui part vite » et la clé de groupe de chacun.
@@ -1762,8 +1806,8 @@ function ComparerComptes({ comptes, brutComptes, enLigneDe }) {
     ['vendu', 'Vendu', (x) => fmt(x.eur)],
     ['benef', 'Bénéfice connu', (x) => (x.brut == null ? (x.nFin ? `— · prix d’achat 0 sur ${x.nFin}` : '—') : `${fmt(x.brut)}${x.nCout < x.nFin ? ` · ${x.nCout} sur ${x.nFin}` : ''}`)],
     ['panier', 'Panier moyen', (x) => (x.panier == null ? '— · pas assez' : fmt(x.panier))],
-    ['delai', 'Temps pour vendre', (x) => (x.delai === undefined ? '— · pas sur ce site' : x.delai == null ? '— · aucune date' : jr(x.delai))],
-    ['taux', 'Taux de vente', (x) => (x.taux === undefined ? '— · pas sur ce site' : x.taux == null ? '— · en ligne pas lu' : pct(x.taux))],
+    ['delai', 'Temps pour vendre', (x) => (x.delai === undefined ? '— · pas sur ce site' : x.delai == null ? (x.delaiRaison === 'multi' ? tr('pa.multi') : x.delaiRaison === 'pasLu' ? tr('pa.cmpPasLu') : '— · aucune date') : `${jr(x.delai)}${x.delaiRaison !== undefined && x.nDelai < x.n ? tr('pa.cmpCouv', { k: x.nDelai, n: x.n }) : ''}`)],
+    ['taux', 'Taux de vente', (x) => (x.taux === undefined ? '— · pas sur ce site' : x.taux == null ? (x.tauxRaison === 'multi' ? tr('pa.multi') : '— · en ligne pas lu') : pct(x.taux))],
   ];
   return (
     <div className="vrm-sp-cmp" data-sv-etat="lu" data-sp-cmp={`${a}~${b}`}>
@@ -1774,8 +1818,8 @@ function ComparerComptes({ comptes, brutComptes, enLigneDe }) {
           {L.map(([k, lib, f]) => (
             <tr key={k} data-sp-cmp-ligne={k}>
               <th scope="row">{lib}</th>
-              <td data-sp-cmp-a="">{f(A)}</td>
-              <td data-sp-cmp-b="">{f(B)}</td>
+              <td data-sp-cmp-a="" data-sp-cmp-plat={A.plat}>{f(A)}</td>
+              <td data-sp-cmp-b="" data-sp-cmp-plat={B.plat}>{f(B)}</td>
             </tr>
           ))}
         </tbody>
@@ -1784,7 +1828,7 @@ function ComparerComptes({ comptes, brutComptes, enLigneDe }) {
     </div>
   );
 }
-function StatsPlus({ b, V, partielVendu, lp, stock, barres, ligneUrssaf, lib, nomPrec, auMemePoint, titreBarres, noteBarres, venduTout, releveTout, partielTout, comptes, brutComptes, enLigneDe, onGo }) {
+function StatsPlus({ natif = false, b, V, partielVendu, lp, stock, barres, ligneUrssaf, lib, nomPrec, auMemePoint, titreBarres, noteBarres, venduTout, releveTout, partielTout, comptes, brutComptes, enLigneDe, onGo }) {
   const R = React.useMemo(() => resumePeriode(V === undefined ? undefined : V, partielVendu), [V, partielVendu]);
   const M = React.useMemo(() => margeConnue(lp === null ? null : lp), [lp]);
   const T = React.useMemo(() => meilleuresVentes(lp === null ? null : lp, 10), [lp]);
@@ -1866,8 +1910,10 @@ function StatsPlus({ b, V, partielVendu, lp, stock, barres, ligneUrssaf, lib, no
         );
   return (
     <>
-      <div className="vrm-sv-tuiles vrm-sp-tuiles" data-sp-en-bref="">{tVentes}{tPanier}{tMarge}</div>
-      <RepliStats id="plus" titre={tr('stats.plusChiffres')} ouvertDefaut>
+      {/* (5 déc.) Sous l'Aperçu natif, « En bref » (ventes, panier, marge) est DANS l'Aperçu, sur la fenêtre choisie ; « Plus de
+          chiffres » reste, replié, en bas (id « plus-natif » : son état ne reprend pas celui de l'écran d'avant). */}
+      {natif ? null : <div className="vrm-sv-tuiles vrm-sp-tuiles" data-sp-en-bref="">{tVentes}{tPanier}{tMarge}</div>}
+      <RepliStats id={natif ? 'plus-natif' : 'plus'} titre={tr('stats.plusChiffres')} ouvertDefaut={!natif}>
         <div className="vrm-sp-corps">
           <div className="vrm-sv-rangee vrm-sv-rangee-2">
             {carte('sp-vr', tr('stats.venduRecu2'), `${titreBarres.replace('Vendu par ', 'par ')} · ${noteBarres}`, corpsVR, { 'data-sv-carte': 'vendu-recu' }, 'vrm-sv-large')}
@@ -1883,11 +1929,57 @@ function StatsPlus({ b, V, partielVendu, lp, stock, barres, ligneUrssaf, lib, no
     </>
   );
 }
-function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo = null, apresTuiles = null, autresAnnul = null }) {
+// (4 déc., lot parite-app) UN site (Leboncoin ou Vestiaire) : les trois chiffres de Vinted. `B` = `bilanSite` (src/delaisSites.js).
+// « Pas su » ⇒ « — » et la raison ; une couverture partielle se dit (« N ventes datées sur M ») ; un modèle à moins de
+// SEUIL_CONCLUSION ventes datées n'est jamais classé.
+function BlocPariteSite({ B, jours }) {
+  if (!B) return <div className="vrm-sv-vide">—</div>;
+  const ligne = (k, lib, val, sous, attrs) => (
+    <div className="vrm-sv-ligne-compte vrm-pa-ligne" data-pa-chiffre={k} {...(attrs || {})}>
+      <span className="vrm-sv-nom">{lib}<span className="vrm-pa-sous">{sous}</span></span>
+      <span className="vrm-sv-n"/>
+      <span className="vrm-display vrm-pa-val" data-vide={val === '—' ? '1' : undefined}>{val}</span>
+    </div>
+  );
+  const D = B.delai;
+  const lDelai = !D ? ligne('delai', tr('pa.delai'), '—', tr('pa.datesPasLues', { site: B.site }), { 'data-sv-etat': 'passu', 'data-pa-mediane': '' })
+    : B.n === 0 ? ligne('delai', tr('pa.delai'), '—', tr('pa.aucuneVente'), { 'data-sv-etat': 'lu', 'data-pa-mediane': '', 'data-pa-couv': '0/0' })
+      : D.nDelai === 0 ? ligne('delai', tr('pa.delai'), '—', tr('pa.aucuneDate', { n: D.n }), { 'data-sv-etat': 'lu', 'data-pa-mediane': '', 'data-pa-couv': `0/${D.n}` })
+        : ligne('delai', tr('pa.delai'), jours(D.mediane), D.nDelai < D.n ? tr('pa.couv', { k: D.nDelai, n: D.n }) : tr('pa.moitie'),
+          { 'data-sv-etat': 'lu', 'data-pa-mediane': String(D.mediane), 'data-pa-couv': `${D.nDelai}/${D.n}` });
+  const lTaux = B.enLigne == null ? ligne('taux', tr('pa.taux'), '—', tr('pa.enLignePasSu', { site: B.site }), { 'data-sv-etat': 'passu', 'data-pa-taux': '' })
+    : B.taux == null ? ligne('taux', tr('pa.taux'), '—', tr('pa.rienEnLigne'), { 'data-sv-etat': 'lu', 'data-pa-taux': '' })
+      : ligne('taux', tr('pa.taux'), `${B.taux} %`, tr('pa.tauxSous', { v: B.n, t: B.n + B.enLigne }), { 'data-sv-etat': 'lu', 'data-pa-taux': String(B.taux), 'data-pa-en-ligne': String(B.enLigne) });
+  const V = B.vite;
+  // (5 déc., Argent lisible — Julien : « que des tirets et des phrases techniques ») AUCUN des trois chiffres connu : plus trois
+  // rangées de « — », UNE phrase qui dit quoi faire pour les avoir (ou qu'il n'y a rien à mesurer). Les règles ne changent pas.
+  if ((!D || B.n === 0 || D.nDelai === 0) && B.taux == null && !(V && V.classes.length)) {
+    const cle = !D || B.enLigne == null ? 'pa.rien.lire' : B.n === 0 ? 'pa.rien.aucune' : 'pa.rien.dates';
+    return <div className="vrm-sv-lignes vrm-pa" data-sv-etat={D ? 'lu' : 'passu'} data-pa-n={B.n} data-pa-rien={cle.slice(8)}><p className="vrm-sv-note vrm-pa-rien">{tr(cle, { site: B.site })}</p></div>;
+  }
+  const maxR = V && V.classes.length ? Math.max(...V.classes.map((g) => g.mediane), 1) : 1;
+  const maj = (k) => k.replace(/(^|\s)(\p{Ll})/gu, (m, e, c) => e + c.toUpperCase());
+  return (
+    <div className="vrm-sv-lignes vrm-pa" data-sv-etat={D ? 'lu' : 'passu'} data-pa-n={B.n}>
+      {lDelai}
+      {lTaux}
+      <p className="vrm-pa-vite-titre">{tr('pa.vite')}</p>
+      {!V ? <p className="vrm-sv-note" data-pa-vite="passu">{tr('pa.datesPasLues', { site: B.site })}</p>
+        : V.classes.length ? V.classes.map((g) => (
+          <div key={g.k} className="vrm-sv-ligne-rapide" data-pa-rapide={g.k} data-mediane={g.mediane} data-ndelai={g.nDelai}>
+            <span className="vrm-sv-nom">{maj(g.k)}</span>
+            <span className="vrm-sv-piste"><span style={{ width: `${Math.max(4, (1 - g.mediane / (maxR * 1.15)) * 100)}%` }}/></span>
+            <span className="vrm-sv-chiffre">{jours(g.mediane)}</span>
+          </div>))
+          : <p className="vrm-sv-note" data-pa-vite="pas-assez" data-pa-n-peu={V.nPeu}>{tr('pa.pasAssez', { min: V.min })}</p>}
+    </div>
+  );
+}
+function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo = null, apresTuiles = null, autresAnnul = null, sansPanorama = false }) {
   const sansCompteStats = useSansCompte();   // (11 nov., états vides) aucun compte relié, prouvé par la coque
   const maintenant = React.useMemo(() => Date.now(), [periode, liveStats]); // eslint-disable-line react-hooks/exhaustive-deps
   const b = React.useMemo(() => bornesPeriode(periode, maintenant), [periode, maintenant]);
-  const { releve, stock, benef, extras: extrasLu, lignes } = useReleveStats();
+  const { releve, stock, benef, extras: extrasLu, lignes, autres } = useReleveStats();
   // (22 nov., chasse P2-5) « Je lis les dates de mise en ligne… » finit : sans réponse après 10 s ⇒ pas su (« n'ont pas pu être lues »).
   const extras = useLectureBornee(extrasLu);
   const { ventes: ventesCoque } = useVentesCoque();
@@ -1943,6 +2035,10 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   const lp = React.useMemo(() => (lignes ? lignes.filter(dansP) : null), [lignes, b]); // eslint-disable-line react-hooks/exhaustive-deps
   const datesPasSu = extras !== undefined && (!extras || extras.items == null || extras.txn == null);
   const lv = lp && !datesPasSu && extras !== undefined ? lp.filter((l) => l.plateforme === 'Vinted') : null;
+  // (4 déc., lot parite-app) Leboncoin et Vestiaire : temps pour vendre, taux de vente, ce qui part vite (src/delaisSites.js).
+  // `undefined` en cours · `null` relevé pas calculé · [{ site, n, delai, taux, vite }].
+  const sitesAutres = React.useMemo(() => (lp === null ? null : !lp || autres === undefined ? undefined
+    : SITES_PARITE.map((site) => bilanSite(lp, site, { datesLues: !!(site === 'Leboncoin' ? autres.dates.lbc : autres.dates.vc), enLigne: autres.enLigne[site] }))), [lp, autres]);
   const Dl = React.useMemo(() => (lv ? delaisPar(lv, () => '') : null), [lv]);
   // (9 nov., « vendre plus ») Ce qui part vite, par Modèle · Marque (LUE sur l'annonce,
   // jamais devinée du titre) · Taille · Compte. Un groupe à moins de 5 ventes datées est
@@ -1968,9 +2064,17 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       const [plat, compte] = g.k.split('|');
       const d = plat === 'Vinted' && dl ? dl.groupes.find((x) => x.k === compte) : null;
       const nom = plat === 'Vinted' ? (compte || 'Vinted') : plat === 'Leboncoin' ? (nbLbc > 1 && compte ? `Leboncoin ${compte.slice(-4)}` : 'Leboncoin') : (compte || plat);
+      // (4 déc., lot parite-app) Leboncoin et Vestiaire : le délai du SITE, seulement quand le site n'a qu'UN compte vendeur
+      // sur la période (le relevé ne dit pas le compte d'une vente Leboncoin ou Vestiaire : jamais attribué au hasard).
+      if (SITES_PARITE.includes(plat)) {
+        const seul = P.groupes.filter((x) => x.k.startsWith(plat + '|')).length === 1;
+        const bs = seul && Array.isArray(sitesAutres) ? sitesAutres.find((x) => x && x.site === plat) : null;
+        return { k: g.k, plat, nom, site: SITE_COURT[plat] || plat, n: g.n, eur: g.eur, parite: true, multi: !seul,
+          mediane: bs && bs.delai && bs.delai.nDelai > 0 ? bs.delai.mediane : null, nDelai: bs && bs.delai ? bs.delai.nDelai : 0, datesLues: !!(bs && bs.delai) };
+      }
       return { k: g.k, plat, nom, site: plat === 'Vinted' ? '' : (SITE_COURT[plat] || plat), n: g.n, eur: g.eur, mediane: d ? d.mediane : null, nDelai: d ? d.nDelai : 0 };
     });
-  }, [vendu, b, lp, lv]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [vendu, b, lp, lv, sitesAutres]); // eslint-disable-line react-hooks/exhaustive-deps
   // (9 nov.) Le bénéfice brut par compte : LA règle du « Bénéfice brut » de Statistiques
   // (`classementRapporte`, axe Compte), sur les ventes FINALISÉES de la période ; la
   // couverture (prix d'achat connus) dite à côté. Rien n'est recalculé ici.
@@ -2063,7 +2167,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   const jours = (j) => (j == null ? '—' : j < 1 ? '< 1 j' : `${jTxt(j)} j`);
   const joursLong = (j) => (j == null ? '—' : j < 1 ? 'moins d’un jour' : `${jTxt(j)} jour${j10(j) >= 2 ? 's' : ''}`);
   const cents = (v) => (v == null ? '' : String(Math.round(v * 100)));
-  const nomPrec = b.type === 'semaine' ? 'la semaine d’avant' : b.type === 'annee' ? String(new Date(b.prevDe).getFullYear()) : new Date(b.prevDe).toLocaleDateString('fr-FR', { month: 'long' });
+  const nomPrec = b.jours ? tr('sa.precFenetre', { n: b.jours }) : b.type === 'semaine' ? 'la semaine d’avant' : b.type === 'annee' ? String(new Date(b.prevDe).getFullYear()) : new Date(b.prevDe).toLocaleDateString('fr-FR', { month: 'long' });
   const auMemePoint = b.prevCoupe < b.prevA;
 
   // ── Les 4 tuiles ──
@@ -2132,7 +2236,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       : datesPasSu ? tuile('delai', tr('stats.tempsVendre'), '—', 'annonces pas pu être lues', { 'data-sv-etat': 'passu' })
         : !Dl || Dl.nDelai === 0 ? tuile('delai', tr('stats.tempsVendre'), '—', Dl && Dl.n ? (Dl.n === 1 ? 'ta vente Vinted n’a pas de date de mise en ligne' : `aucune de tes ${Dl.n} ventes Vinted n’a de date de mise en ligne`) : 'aucune vente Vinted finalisée', { 'data-sv-etat': 'lu', 'data-sv-mediane': '', 'data-sv-couv': Dl ? `0/${Dl.n}` : '0/0' })
           : tuile('delai', tr('stats.tempsVendre'), joursLong(Dl.mediane), `la moitié de tes articles partent plus vite${Dl.nDelai < Dl.n ? ` · ${Dl.nDelai} ventes datées sur ${Dl.n}` : ''}`,
-            { 'data-sv-etat': 'lu', 'data-sv-mediane': Dl.mediane, 'data-sv-couv': `${Dl.nDelai}/${Dl.n}` }, tr('stats.vintedSeulementLeboncoin'));
+            { 'data-sv-etat': 'lu', 'data-sv-mediane': Dl.mediane, 'data-sv-couv': `${Dl.nDelai}/${Dl.n}` }, tr('pa.tuileDelai'));
   const enLigneTxt = texteEnLigne(liveStats);
   const dort = stock && stock.dort && stock.dort.seuils ? (stock.dort.seuils[30] || { n: 0 }).n : null;
   const tEnLigne = tuile('enligne', tr('stock.ligne'),
@@ -2169,25 +2273,27 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
 
   return (
     <div className="vrm-stats-vitrine" data-sv-periode={b.type} data-sv-de={b.de} data-sv-a={b.a}>
-      <div className="vrm-sv-sous-titre" data-sv-sous-titre="">{titrePeriodeStats(b)}{auMemePoint ? <span className="vrm-sv-note"> {tr('stats.memeJour')}</span> : null}</div>
+      {sansPanorama ? null : <div className="vrm-sv-sous-titre" data-sv-sous-titre="">{titrePeriodeStats(b)}{auMemePoint ? <span className="vrm-sv-note"> {tr('stats.memeJour')}</span> : null}</div>}
       {/* (1er déc., Julien : « fais de meilleures stats, je veux que tout soit plus visuel ») LE PANORAMA : les deux
           chiffres de la période en grand (écart en puce, couverture en jauge), l'évolution, puis les trois autres tuiles
           et la répartition. Les tuiles sont LES MÊMES (mêmes data-sv-*) : rien n'est recalculé (src/statsPanorama.js). */}
-      <section className="vrm-pano" data-pano="" aria-label={tr('pano.titre')}>
+      {/* (5 déc., Argent lisible) Sous l'Aperçu de Statistiques (VRM natif), le panorama du mois redisait l'onglet Mois : il n'y est plus
+          (`sansPanorama`). L'écran d'avant le garde. */}
+      {sansPanorama ? null : <section className="vrm-pano" data-pano="" aria-label={tr('pano.titre')}>
         {tVendu}{tBenef}
         <EvolutionCarte S={evolution} grain={grainPano} setGrain={setGrainPano} fmt={fmt} Segmente={Segmente} Carte={CarteFn} vide={vide}/>
         {tDelai}{tEnLigne}{tTotal}
         <RepartitionCarte R={repartition} comptes={comptes} partiel={partielVendu} fmt={fmt} Carte={CarteFn} vide={vide} droite={titrePeriodeStats(b).split(' · ')[0]}/>
-      </section>
+      </section>}
       {/* (14 nov., lot argent-choix — 81) L'objectif du mois juste sous les tuiles : il était à ~6 écrans de défilement. */}
       {apresTuiles}
       {/* (11 nov., lot stats-plus) En bref (ventes, panier moyen, marge connue), puis « Plus de chiffres ». */}
-      <StatsPlus b={b} V={vendu === undefined ? undefined : V} partielVendu={partielVendu} lp={lignes === null ? null : lp} stock={stockPlus} barres={barres} ligneUrssaf={ligneUrssafPlus}
+      <StatsPlus natif={sansPanorama} b={b} V={vendu === undefined ? undefined : V} partielVendu={partielVendu} lp={lignes === null ? null : lp} stock={stockPlus} barres={barres} ligneUrssaf={ligneUrssafPlus}
         lib={libBarre} nomPrec={nomPrec} auMemePoint={auMemePoint} titreBarres={titreBarres} noteBarres={noteBarres}
         venduTout={vendu} releveTout={!lignes ? (releve ? undefined : null) : extras === undefined ? undefined : datesPasSu ? lignes.map((l) => ({ ...l, enLigne: null })) : lignes}
         partielTout={manque.length > 0 || nonCompteesDe(liveStats && liveStats.venduNonComptees, 0, Infinity).length > 0}
         comptes={vendu === undefined ? undefined : comptes} brutComptes={brutComptes} onGo={onGo}
-        enLigneDe={(c) => { if (c.plat !== 'Vinted') return null; const l = Array.isArray(vendu) ? vendu.find((x) => x && x.plateforme === 'Vinted' && String(x.compte || '') === c.k.split('|').slice(1).join('|') && x.uid) : null; const E = liveStats && liveStats.annEnLigne; return l && E && Object.prototype.hasOwnProperty.call(E, l.uid) && Number.isFinite(E[l.uid]) ? E[l.uid] : null; }}/>
+        enLigneDe={(c) => { if (c.parite) return c.multi || !autres ? null : autres.enLigne[c.plat]; if (c.plat !== 'Vinted') return null; const l = Array.isArray(vendu) ? vendu.find((x) => x && x.plateforme === 'Vinted' && String(x.compte || '') === c.k.split('|').slice(1).join('|') && x.uid) : null; const E = liveStats && liveStats.annEnLigne; return l && E && Object.prototype.hasOwnProperty.call(E, l.uid) && Number.isFinite(E[l.uid]) ? E[l.uid] : null; }}/>
       <div className="vrm-sv-rangee vrm-sv-rangee-3">
         {carte('sv-barres', titreBarres, noteBarres, !barres
           ? vide(vendu === null ? 'Tes ventes n’ont pas pu être lues : aucune barre.' : 'Je lis tes ventes…')
@@ -2249,6 +2355,14 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
                 {comptes.length > 6 && <div className="vrm-sv-note">+ {pl(comptes.length - 6, 'autre compte', 'autres comptes')}</div>}
               </div>
             ), { 'data-sv-carte': 'comptes' })}
+      </div>
+      {/* (4 déc., lot parite-app) LEBONCOIN ET VESTIAIRE, comme Vinted : temps pour vendre, taux de vente, ce qui part vite. */}
+      <div className="vrm-sv-rangee vrm-sv-rangee-2" data-pa-sites="">
+        {SITES_PARITE.map((site) => <React.Fragment key={site}>{carte('sv-pa-' + site.toLowerCase(), site, Array.isArray(sitesAutres) ? tr('pa.droite') : null,
+          sitesAutres === null ? vide(tr('stats.encoreCalcule'), { 'data-sv-etat': 'passu' })
+            : sitesAutres === undefined ? vide(tr('pa.encours'), { 'data-sv-etat': 'encours' })
+              : <BlocPariteSite B={sitesAutres.find((x) => x && x.site === site)} jours={jours}/>,
+          { 'data-sv-carte': 'pa-' + site.toLowerCase(), 'data-pa-site': site })}</React.Fragment>)}
       </div>
       {/* (13 nov., lot 36-27) « Tes comptes Vinted » : un compte = une ligne, sur 30 j / 90 j / année (src/comptesVinted.js). */}
       <ComptesVinted refCarte={refComptesV} vendu={vendu} manque={manque} nonComptees={(liveStats && liveStats.venduNonComptees) || []}
@@ -2825,100 +2939,5 @@ function AnalysesStatistiques({panelOff}) {
  </section>;
 }
 // ⟦← App.jsx #19⟧
-// Le bloc « Objectif du mois » de Statistiques (4 nov.) : le MÊME réglage
-// (`useObjectifMois`) et la MÊME valeur que la barre de la carte sombre
-// (`valeurObjectif` sur les sources de la carte) — aucune seconde somme.
-// (11 nov., lot objectifs-mois) LE DÉTAIL, dans Argent : où il en est, ce qui
-// reste et le rythme, ses 3 derniers mois (même règle, `valeurObjectifMois`,
-// contre l'objectif qu'il avait alors), le bilan du mois passé, et le réglage
-// (Vendu · Bénéfice · Ventes, « Viser … » = sa moyenne sur 3 mois).
-const NOMS_MOIS_OBJ = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-function ObjectifDuMois({ liveStats }) {
-  const [obj, poser, brut] = useObjectifMois();
-  const liveCoque = React.useContext(LiveStatsCarte);
-  const sources = useSourcesCarte(liveStats || liveCoque);
-  const [edit, setEdit] = React.useState(false);
-  const [type, setType] = React.useState(obj ? obj.type : 'ca');
-  const [saisie, setSaisie] = React.useState('');
-  const prog = obj ? progressionObjectif(obj, valeurObjectif(obj, sources, REGLES_CARTE)) : null;
-  const lu = lireSaisieObjectif(type, saisie);
-  const eur = prog && estEuros(prog.type);
-  const montre = (v) => (eur ? fmt(v) : `${v} vente${v > 1 ? 's' : ''}`);
-  const montreCourt = (v) => (eur ? fmt(v) : String(v));
-  const ry = prog ? rythmeObjectif(prog) : null;
-  const bilan = obj || brut ? bilanObjectif(brut, sources, REGLES_CARTE) : null;
-  const poserValeur = (v) => { const n = objectifAEnregistrer(brut, { type, valeur: v }); if (n) { poser(n); setEdit(false); } };
-  const eurT = estEuros(type);
-  // Ses 3 derniers mois, contre l'objectif EN VIGUEUR chaque mois (aucun ⇒ la valeur seule).
-  const passes = obj ? moisPleinsAvant(Date.now(), 3).map((b) => {
-    const x = valeurObjectifMois(obj.type, sources, REGLES_CARTE, b);
-    const o = objectifDuMoisYm(brut, b.ym);
-    const visait = o && o.type === obj.type ? o.valeur : null;
-    return { ...b, x, visait, atteint: visait != null && x && x.valeur != null && x.valeur >= visait };
-  }) : [];
-  const tete = prog ? `${eur ? fmt(prog.objectif) : `${prog.objectif} ventes`} ${tr('ac.obj.ceMois.' + (TYPES_OBJECTIF[prog.type] ? prog.type : 'ca'))}` : '';
-  return (
-    <div data-objectif-bloc={obj ? obj.type : ''}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: prog && !edit ? 8 : 2 }}>
-        <div style={{ fontSize: 13, fontWeight: 600, color: C.text }}>{prog && !edit ? tete : tr('reglages.objectif-mois.lib')}</div>
-        <Bouton variante={edit ? 'discret' : 'secondaire'} className="vrm-b-petit" data-objectif-modifier="" onClick={() => { setType(obj ? obj.type : 'ca'); setSaisie(obj ? String(obj.valeur).replace('.', ',') : ''); setEdit((e) => !e); }}>{edit ? tr('achats.annuler') : (obj ? tr('stats.modifier') : tr('stats.fixer'))}</Bouton>
-      </div>
-      {edit ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
-          <Segmente label={tr('stats.typeObjectif')} value={type} onChange={setType} options={Object.keys(TYPES_OBJECTIF).map((v) => ({ v, l: tr('ac.obj.type.' + v), data: { 'data-objectif-type': v } }))}/>
-          <PropositionObjectif type={type} sources={sources} regles={REGLES_CARTE} onViser={poserValeur}/>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <input aria-label={eurT ? tr('stats.objectifEuros') : tr('stats.objectifNombreVentes')} type="text" inputMode={eurT ? 'decimal' : 'numeric'} value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder={eurT ? '2 000' : '40'} data-objectif-saisie=""
-              style={{ flex: 1, minWidth: 0, minHeight: 44, boxSizing: 'border-box', border: `1px solid ${C.border}`, background: C.card, color: C.text, borderRadius: 12, padding: '11px 12px', fontSize: 15, fontFamily: 'inherit', outline: 'none' }}/>
-            <span style={{ fontSize: 13, color: C.muted }}>{eurT ? '€' : 'ventes'}</span>
-            <Bouton variante="primaire" disabled={lu == null} data-objectif-ok="" onClick={() => { if (lu != null) poserValeur(lu); }}>OK</Bouton>
-          </div>
-          {type === 'benefice' ? <div style={{ fontSize: 13, color: C.muted }}>{tr('stats.seulesVentesPrix')}</div> : null}
-          {obj ? <Bouton variante="discret" data-objectif-retirer="" onClick={() => { poser(objectifAEnregistrer(brut, null)); setEdit(false); }} style={{ alignSelf: 'flex-start' }}>{tr('achats.retirer')}</Bouton> : null}
-        </div>
-      ) : prog ? (
-        <div data-objectif-valeur={prog.valeur == null ? '' : (eur ? String(Math.round(prog.valeur * 100)) : String(prog.valeur))} data-objectif-pct={prog.pct == null ? '' : prog.pct} data-objectif-partiel={prog.partiel ? '1' : undefined} data-objectif-rythme={ry ? ry.etat : undefined}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-            <span style={{ fontSize: 13, color: C.muted }}>{prog.partiel ? tr('stats.moins2') : tr('stats.es')}</span>
-            <span className="vrm-display" style={{ fontSize: 28, fontWeight: 700, color: C.text }} title={prog.partiel ? (prog.couverture ? tr('stats.prixAchatConnu', { couverture: String(prog.couverture) }) : tr('stats.lu3', { x: String(prog.manque.join(', ')) })) : undefined}>{prog.valeur == null ? '—' : montreCourt(prog.valeur)}</span>
-          </div>
-          <div role="progressbar" aria-label={tr('reglages.objectif-mois.lib')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={prog.pct == null ? undefined : prog.pct} style={{ height: 4, background: C.card2 || C.bg, borderRadius: 999, overflow: 'hidden', marginTop: 8 }}>
-            {prog.pct ? <div style={{ width: `${prog.pct}%`, height: '100%', background: C.accent, borderRadius: 999, transition: 'width .3s ease' }}/> : null}
-          </div>
-          {/* (14 nov., lot argent-choix — proposition 81) « Il te faut X € par jour d'ici le 30 » : trois tuiles
-              lues de `resteObjectif` (la règle de la barre), à la place de la phrase qui disait les mêmes
-              nombres (§7 : un nombre s'écrit une fois). Atteint, pas su ou dernier jour : la phrase reste. */}
-          {(() => { const r = resteObjectif(prog); return r && !r.atteint && r.parJour != null && r.jours > 1 ? (
-            <div className="vrm-ac-tuiles vrm-ac-objectif-tuiles" data-objectif-detail-reste="" data-objectif-par-jour={eur ? String(Math.round(r.parJour * 100)) : String(r.parJour)} data-objectif-jours={r.jours} data-objectif-reste={eur ? String(Math.round(r.reste * 100)) : String(r.reste)} data-objectif-au-plus={r.auPlus ? '1' : undefined}>
-              <div className="vrm-ac-tuile"><b className="vrm-ac-chiffre">{r.auPlus ? '≤ ' : ''}{montreCourt(r.parJour)}</b><span className="vrm-ac-libelle">{tr('ac.obj.parJour', { jour: String(r.dernier) })}</span></div>
-              <div className="vrm-ac-tuile"><b className="vrm-ac-chiffre">{r.auPlus ? '≤ ' : ''}{montreCourt(r.reste)}</b><span className="vrm-ac-libelle">{tr('ac.obj.reste')}</span></div>
-              <div className="vrm-ac-tuile"><b className="vrm-ac-chiffre">{r.jours}</b><span className="vrm-ac-libelle">{tr('ac.obj.jours', { n: r.jours })}</span></div>
-            </div>) : (
-            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '2px 12px', marginTop: 8, fontSize: 13, color: C.muted, fontVariantNumeric: 'tabular-nums' }}>
-              <span data-objectif-detail-reste="">{phraseResteObjectif(prog, montreCourt)}</span>
-            </div>); })()}
-          {ry ? <div data-objectif-detail-rythme={ry.etat} style={{ marginTop: 8, fontSize: 13, color: ry.etat === 'avance' ? C.text : C.muted }}>{phraseRythme(ry, prog.type, montreCourt)}</div> : null}
-          <p className="vrm-ac-objectif-mesure" data-objectif-mesure={prog.type}>{tr('ac.obj.mesure.' + (TYPES_OBJECTIF[prog.type] ? prog.type : 'ca'))}</p>
-          {prog.type === 'recu' && prog.aDater > 0 ? <p className="vrm-ac-objectif-mesure" data-objectif-a-dater={prog.aDater}>{tr('ac.obj.aDater', { n: prog.aDater })}</p> : null}
-          {prog.couverture ? <div style={{ fontSize: 13, color: C.muted, marginTop: 4 }} data-objectif-couverture={prog.couverture}>{trj('stats.prixAchatConnu2', { couverture: prog.couverture })}</div> : null}
-          {passes.length ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginTop: 14, paddingTop: 12, borderTop: `1px solid ${C.border}` }} data-objectif-passes="">
-              {passes.map((m) => {
-                const v = m.x && m.x.valeur != null && m.x.couvert ? m.x.valeur : null;
-                return (
-                  <div key={m.ym} data-objectif-passe={m.ym} data-objectif-passe-valeur={v == null ? '' : (eur ? String(Math.round(v * 100)) : String(v))} data-objectif-passe-atteint={m.atteint ? '1' : undefined} style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 13, color: C.muted }}>{NOMS_MOIS_OBJ[Number(m.ym.slice(5)) - 1]}</div>
-                    <div style={{ fontSize: 15, fontWeight: 600, color: v == null ? C.muted : C.text, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{v == null ? '—' : <>{m.x.partiel ? <span style={{ fontSize: 11, fontWeight: 400, color: C.muted }}>≥ </span> : null}{montreCourt(v)}</>}{m.atteint ? ' ✓' : ''}</div>
-                    <div style={{ fontSize: 11, color: C.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v == null ? (m.x && !m.x.couvert ? tr('stats.avantHistorique') : tr('stats.su')) : m.visait != null ? tr('stats.vise', { montreCourt: String(montreCourt(m.visait)) }) : tr('stats.sansObjectif')}</div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-      {bilan && !edit ? <div className="vrm-objectif-bilan-clair" style={{ marginTop: 12, fontSize: 13, color: C.text }}><BilanObjectif bilan={bilan} fmt={fmt} onVu={() => { const n = objectifAEnregistrer(brut, { bilanVu: bilan.ym }); if (n) poser(n); }}/></div> : null}
-    </div>
-  );
-}
+// (5 déc.) Le bloc « Objectif du mois » vit dans src/ecrans/ObjectifDuMois.jsx : il se règle dans Argent · Mois (plus dans Statistiques).
 export { Dashboard };

@@ -29,6 +29,7 @@
 //   node scripts/bancs/emails-envoyes.cjs --mutations chaque règle réaffaiblie ⇒ rouge
 //   RACINE_BANC=<arbre>                              juger un autre arbre (git archive)
 'use strict';
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
