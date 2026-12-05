@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., lot films-exemple) Les vidéos du « ? » retournées dans l'app d'aujourd'hui, en sombre, avec les seules photos libres
+  // de public/exemple et des pseudos inventés (registre et audit : scripts/audit-aide-videos.cjs, audit-accueil-images I6).
+  { id: 'videos-aide-actuelles', date: '2026-12-05', titre: 'Les vidéos d’aide montrent l’app actuelle', phrase: 'Touche « ? » puis « Regarder » sur chaque écran.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (5 déc., graphiques) Statistiques · Aperçu : CA et bénéfice mois par mois en colonnes, rythme du mois, part de chaque compte.
   { id: 'stats-graphiques', date: '2026-12-05', titre: 'Statistiques : CA et bénéfice en graphiques', phrase: 'Le rythme du mois et la part de chaque compte.', tab: 'stats', pour: 'tous', mode: 'tous' },
   // (5 déc., Argent lisible, 3e passe) Statistiques sans « Mois ▾ » : ventes, panier, marge sur la période choisie ; l'objectif dans Mois.

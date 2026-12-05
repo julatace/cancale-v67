@@ -15,7 +15,7 @@ export const VIDEO = Object.freeze({
   affiche: '/accueil/film-45s-affiche.webp',  // une vraie image du film (l'app en mode exemple)
   largeur: 720,
   hauteur: 1280,
-  duree: 39.6,                           // secondes, celle du fichier (l'audit la relit)
+  duree: 38.2,                           // secondes, celle du fichier (l'audit la relit)
   son: false,                            // `true` dès que la vidéo a une piste audio (voix OU musique) : lue avec le son
   voix: false,                           // `true` seulement pour le chemin (a) : une voix humaine dit le texte
   sousTitres: Object.freeze({
