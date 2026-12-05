@@ -68,6 +68,23 @@ const PILOTAGE = (stripe) => ({
   raisons: stripe ? {} : { mouvements: 'stripe-absent' },
 });
 
+// (5 déc., Administration lot 1) La forme de `mode=pilotage&quoi=admin` (api/_lib/admin-comptes.js) — adresses INVENTÉES.
+const ADMIN = () => ({
+  ok: true, at: iso(0),
+  comptes: [
+    { id: 'c1', email: 'une.adresse.vraiment.tres.longue.pour.le.banc@exemple-de-domaine.test', proprietaire: false, cree: iso(1), connecte: null, confirme: false, pseudos: [], abonnement: false, vinted: 0, lbc: 0, ebay: 0, vc: 0, extension: false, derniereVisite: '', filleuls: 0, parraine: true, taille: null },
+    { id: 'c2', email: 'vendeuse.a@exemple.test', proprietaire: false, cree: iso(40), connecte: iso(2), confirme: true, pseudos: ['pseudo_banc_1', 'pseudo_banc_2'], abonnement: { statut: 'active', plan: 'solo', test: false, finProgrammee: true, fin: iso(-20) }, vinted: 2, lbc: 2, ebay: 3, vc: 0, extension: { version: '5.521.0', vu: iso(0.04) }, derniereVisite: jour(1), filleuls: 1, parraine: false, taille: { lignes: 120, octets: 450000 } },
+    { id: 'c3', email: 'proprio@exemple.test', proprietaire: true, cree: iso(120), connecte: iso(0), confirme: true, pseudos: null, abonnement: null, vinted: 1, lbc: null, ebay: 0, vc: 1, extension: null, derniereVisite: jour(0), filleuls: 0, parraine: false, taille: { lignes: 80, octets: 2500000 } },
+  ],
+  sante: {
+    jours: Array.from({ length: 14 }, (_, k) => jour(13 - k)),
+    emails: Array.from({ length: 14 }, (_, k) => ({ jour: jour(13 - k), recus: 10 + k, ranges: 8 + k, aVerifier: 1, erreurs: k === 13 ? 1 : 0, misDeCote: k % 5 === 0 ? 2 : 0 })),
+    crons: [{ moment: 'matin', jour: jour(0), complet: false, total: 3, at: iso(0.2), enCours: true }, { moment: 'soir', jour: jour(1), complet: true, total: 3, at: iso(1) }],
+    parrainage: { filleuls: 1, payes: 0, parrains: 1 }, base: { lignes: 200, octets: 2950000, vendeurs: 2 },
+  },
+  raisons: { lbc: 'base' },
+});
+
 async function ouvrir(nav, { W, sombre, base, tab, proprio, stripe = false, creeIlYa = 30, statut = null }) {
   const tel = W < 600;
   const user = { id: UID, email: 'vendeur.banc@exemple.test', created_at: iso(creeIlYa), totp: [] };
@@ -120,6 +137,7 @@ async function ouvrir(nav, { W, sombre, base, tab, proprio, stripe = false, cree
   await pg.route('**/api/**', (r) => {
     const u = r.request().url();
     if (/mode=abonnement/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, proprietaire: proprio, actif: proprio || statut === 'active', acces: true, configure: stripe, statut, finPeriode: null }) });
+    if (/mode=pilotage/.test(u) && /quoi=admin/.test(u)) return proprio ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'cache-control': 'no-store' }, body: JSON.stringify(ADMIN()) }) : r.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ ok: false, raison: 'proprietaire' }) });
     if (/mode=pilotage/.test(u)) return proprio ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(PILOTAGE(stripe)) }) : r.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ ok: false, raison: 'proprietaire' }) });
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
   });
@@ -150,6 +168,7 @@ async function proprietaire(nav, W, theme, stripe) {
   dit(await visible(o.pg, '[data-reglage-pilotage]'), `${T} P1 Réglages porte « Ton entreprise »`);
   await cliquerVisible(o.pg, '[data-reglage-pilotage]');
   await attendre(o.pg, () => visible(o.pg, '[data-pilotage="lu"]'), 10000);
+  await attendre(o.pg, () => visible(o.pg, '[data-admin="lu"], [data-admin="pas-su"]'), 10000);   // (5 déc.) sa propre lecture
   const t = await o.pg.evaluate(() => {
     const p = [...document.querySelectorAll('[data-pilotage="lu"]')].find((e) => e.getBoundingClientRect().height > 0);
     if (!p) return null;
@@ -164,7 +183,12 @@ async function proprietaire(nav, W, theme, stripe) {
       plans: p.querySelector('[data-pilotage-plans]') ? p.querySelector('[data-pilotage-plans]').getAttribute('data-pilotage-plans') : null,
       sat: p.querySelector('[data-pilotage-satisfaction]') ? p.querySelector('[data-pilotage-satisfaction]').getAttribute('data-moyenne') : null,
       coms: p.querySelectorAll('[data-pilotage-commentaires] li').length,
-      arobase: /@/.test(p.textContent), texte: p.textContent.length };
+      // (5 déc.) Les adresses ne vivent QUE dans les cartes de la liste des comptes (Administration).
+      arobase: (() => { const c = p.cloneNode(true); c.querySelectorAll('[data-admin-compte]').forEach((x) => x.remove()); return /@/.test(c.textContent); })(), texte: p.textContent.length,
+      admin: (() => { const a = p.querySelector('[data-admin="lu"]'); if (!a) return null; const cartes = [...a.querySelectorAll('[data-admin-compte]')];
+        return { n: cartes.length, mails: cartes.map((x) => (x.querySelector('p') || {}).textContent || ''), ext: cartes.map((x) => x.querySelector('[data-admin-extension]').getAttribute('data-admin-extension')), nonConf: cartes.filter((x) => x.getAttribute('data-admin-confirme') === '0').length,
+          sites: cartes.map((x) => x.querySelector('[data-admin-sites]').textContent), jours: a.querySelectorAll('[data-admin-jour]').length, crons: a.querySelectorAll('[data-admin-cron]').length,
+          debordeCarte: cartes.some((x) => x.scrollWidth > x.clientWidth + 1), txt: a.textContent }; })() };
   });
   dit(!!t, `${T} P1 le tableau est rendu`);
   if (t) {
@@ -184,7 +208,15 @@ async function proprietaire(nav, W, theme, stripe) {
     dit(t.incidents && t.incidents.v === '0' && /2 fermés en 30 jours/.test(t.incidents.txt), `${T} P1 incidents (statut_sondes)`, JSON.stringify(t.incidents));
     dit(t.plantages && t.plantages.v === '5', `${T} P1 plantages sur 7 jours`, JSON.stringify(t.plantages));
     dit(t.sat === '4.2' && t.coms === 2, `${T} P1 satisfaction : moyenne et mots sans identité`, JSON.stringify({ sat: t.sat, coms: t.coms }));
-    dit(!t.arobase, `${T} P1 aucune adresse e-mail à l'écran`);
+    dit(!t.arobase, `${T} P1 aucune adresse e-mail à l'écran HORS de la liste des comptes`);
+    // (5 déc., Administration lot 1) la liste des comptes et la santé.
+    const a = t.admin;
+    dit(!!a && a.n === 3 && /vendeuse\.a@exemple\.test/.test(a.mails.join('|')) && /proprio@exemple\.test · toi/.test(a.mails.join('|')), `${T} A1 Administration : trois comptes avec leur adresse, le propriétaire marqué « toi »`, JSON.stringify(a && a.mails));
+    dit(!!a && a.ext.includes('5.521.0') && a.nonConf === 1 && /Adresse pas confirmée/.test(a.txt) && /jamais connecté/.test(a.txt) && /Extension jamais vue/.test(a.txt) && /Extension : pas su/.test(a.txt), `${T} A2 version d'extension vue, adresse pas confirmée, jamais connecté, extension jamais vue ≠ pas su`, a && a.txt.slice(0, 200));
+    dit(!!a && /Leboncoin —/.test(a.sites[2]) && /Vinted 2 · Leboncoin 2 · eBay 3 · Vestiaire 0/.test(a.sites[1]), `${T} A3 comptes reliés par site ; Leboncoin pas lu ⇒ « — », jamais 0`, JSON.stringify(a && a.sites));
+    dit(!!a && a.jours === 14 && a.crons === 2 && /1 filleuls · 0 payés · 1 parrains/.test(a.txt) && /200 lignes/.test(a.txt), `${T} A4 santé : 14 jours d'e-mails, passages planifiés, parrainage, base`, a && JSON.stringify({ jours: a.jours, crons: a.crons }));
+    dit(!!a && !a.debordeCarte, `${T} A5 une adresse très longue ne déborde pas de sa carte`);
+    dit(!!a && /Abonnement solo · actif · s’arrête le/.test(a.txt) && /Pas d’abonnement/.test(a.txt) && /Abonnement : pas su/.test(a.txt) && /Vinted : pseudo_banc_1, pseudo_banc_2/.test(a.txt), `${T} A6 l'abonnement (actif, aucun ≠ pas su) et les pseudos Vinted`, a && a.txt.slice(0, 300));
     dit(t.courbe && t.courbe.points === '90' && t.courbe.choisi === '89', `${T} P1 la courbe des inscrits : 90 jours, le dernier choisi`, JSON.stringify(t.courbe));
     dit(/Un point par jour depuis/.test(t.actifsCourbe), `${T} P1 une courbe à un point dit depuis quand`, t.actifsCourbe.slice(0, 160));
   }
@@ -199,6 +231,8 @@ async function proprietaire(nav, W, theme, stripe) {
   dit(!(await deborde(o.pg)), `${T} P1 rien ne déborde`);
   await o.pg.evaluate(() => { const e = [...document.querySelectorAll('[data-pilotage="lu"]')].find((x) => x.getBoundingClientRect().height > 0); if (e) e.scrollIntoView({ block: 'start' }); });
   await capture(o.pg, `tp-${W}-${theme}-${stripe ? 'stripe' : 'sans-stripe'}`, true);
+  // (5 déc.) La section Administration elle-même (le panneau défile dans son conteneur : la page entière ne la montre pas).
+  if (SHOTS) { const el = await o.pg.$('[data-admin="lu"]'); if (el) await el.screenshot({ path: path.join(SHOTS, `adm-${W}-${theme}-${stripe ? 'stripe' : 'sans-stripe'}.png`) }).catch(() => {}); }
   // P3 : Ma journée, pas de question au propriétaire.
   if (!stripe) {
     await o.pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });
