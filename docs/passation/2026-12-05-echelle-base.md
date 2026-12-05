@@ -6,6 +6,16 @@ suite ». **Rien n'est appliqué, rien n'est écrit en prod** : ce document est 
 Il prolonge — sans le refaire — le travail du 11 nov. (`docs/passation/2026-11-11-base-tables.md`, migration
 **038** livrée, pas appliquée) et du 19 nov. (`docs/capacite-3000.md`, migration **048**, pas appliquée).
 
+### État d'application (le plus récent d'abord)
+
+- **5 déc. · 054 appliquée** sur la vraie base par la coordinatrice (#1756 fusionnée) : essai annulé d'abord
+  (`seulement_ancien = 0`, `seulement_famille = 0`, `sans_famille = 1`, plan `harvest_txn` par
+  `app_data_famille_meta_status`), puis les fonctions et les 3 index `concurrently`, un par un, tous `indisvalid`.
+  Une ligne a une famille vide (id qui commence par un chiffre ou une majuscule) : sa forme est à regarder (requête
+  de forme ci-dessous, §3.12), rien n'est deviné. La 048 était déjà posée. Suite : R6 passe ses routes à
+  `famille=eq.`, une par une, avec le contrôle d'égalité. 055 (après #1753) et 056 (après #1754) : prêtes, pas
+  appliquées. 053 : brouillon (`supabase/brouillons/`).
+
 Outils livrés avec ce document :
 
 | outil | quoi |
@@ -401,6 +411,19 @@ Les **résumés par vendeur** posés par l'extension pour le travail du matin (v
 petite ligne `app_data` par vendeur (`vrm_resume_travail`, quelques Ko, projetée), lue par `famille=eq.vrm_resume`
 (index ci-dessus) ; le passage ne relit plus `harvest_%_orders_sold` ni `listings.items` entiers. Une fois le lot 4
 fait, les passages lisent les tables (`ventes where a_expedier`, index partiel) et le résumé devient inutile.
+
+
+**Les lignes sans famille (après la 054).** `vrm_famille(id)` rend `''` pour un id qui commence par un chiffre, une
+majuscule ou un mot de 16 caractères ou plus : jamais une famille inventée. Pour décider s'il faut une règle, on
+regarde leur FORME seulement (lecture seule, aucun contenu : lettres → `a`/`A`, chiffres → `9`) :
+
+```sql
+select length(id) as longueur,
+       case when id ~ '^[0-9]' then 'chiffre' when id ~ '^[A-Z]' then 'majuscule' else 'autre' end as debut,
+       regexp_replace(regexp_replace(regexp_replace(id, '[a-z]', 'a', 'g'), '[A-Z]', 'A', 'g'), '[0-9]', '9', 'g') as forme,
+       owner = '00000000-0000-0000-0000-000000000000' as neutre
+  from public.app_data where public.vrm_famille(id) = '';
+```
 
 ---
 
