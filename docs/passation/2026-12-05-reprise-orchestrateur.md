@@ -36,8 +36,8 @@ Fusion : `gh api -X PUT repos/julatace/cancale-v67/pulls/N/merge -f merge_method
 - Suite e-mail à faire plus tard : à la prochaine quarantaine iCloud, lire `data->'authentification'` (forme seulement) pour trancher la cause (cas a : quel en-tête Authentication-Results ; cas b : signature Apple cassée) et le transmettre à R8.
 
 ## 3. Ce qui RESTE, dans l'ordre
-1. **#1777 (5.550.0) FUSIONNÉE le 5 déc. 20 h 00 UTC** ; D1 prévenu. Reste → vérifier `https://vrm.center/extension-version.json` par `mcp__Vercel__web_fetch_vercel_url` (vrm.center est bloqué par le proxy) → `git show origin/main:public/VRM-extension.zip > …/VRM-extension.zip`, vérifier un seul dossier et la version du manifeste → **SendUserFile à Julien** avec le geste : remplacer le dossier, ⟳ dans chaque Chrome. Les 2 favoris restés « à vérifier » avec 5.549 ne sont pas renvoyés (voulu).
-2. **Prévenir D1** → 5.551.0 (#1778) → fusionner quand c'est vert → livrer le zip pareil.
+1. FAIT : #1777 (5.550.0), #1778 (5.551.0, nouvel affichage) et #1779 (retrait outil C0) fusionnées ; 5.550 et 5.551 servies et livrées à Julien le 5 déc. ~20 h 35 UTC.
+2. FAIT (voir 1).
 3. Après que Julien a essayé 5.550 : lire en base (agrégats seulement) les compteurs `favori_*` de `panel_diag_capture` (`favori_forme_relecture_pas_trouve*`, `favori_req_pas_relu`, `favori_offre_ok`) ; s'il reste des « à vérifier », transmettre à A1.
 4. R7 : fusionner sa PR de retrait de l’outil C0 (série C close).
 5. A3 : lot B', une PR par famille.
