@@ -325,8 +325,13 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
         { const v0 = await lireV(t.pg);
           dit(!v0.envoyesJour, `${T} : V4 — rien envoyé aujourd'hui (le registre date du 27) ⇒ pas de liste « Envoyés aujourd'hui »`, JSON.stringify(v0.envoyesJour));
           // Près de minuit, « il y a 9 min » tombe hier : les deux envois restent AUJOURD'HUI (minuit local du navigateur, la règle du panneau), f10 le plus récent.
-          const minuitBanc = await t.pg.evaluate(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); });
-          const avant = Math.max(minuitBanc + 1000, Date.now() - 9 * MIN), auj = Math.max(avant + 1000, Date.now() - 2 * MIN);
+          // (5 déc.) Mesuré en CI à 00:0x : dans les deux minutes après minuit, f10 (`avant + 1 s`) tombait sur le DERNIER geste de f4
+          // (`avant + 1 s` aussi) — égalité, l'ordre « le plus récent d'abord » n'était plus défini (f4 avant f10). « Maintenant » est
+          // celui de la PAGE (l'horloge du panneau), et f10 est STRICTEMENT après f4. BANC_V4_MINUIT=1 fige la page à minuit + 30 s
+          // (la PREUVE de V4 seule : l'horloge figée arrête ensuite les comptes à rebours du « en direct », rouges dans ce mode-là).
+          if (process.env.BANC_V4_MINUIT) await t.pg.evaluate(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }).then((m) => t.pg.clock.setFixedTime(m + 30000));
+          const [minuitBanc, maintenantPage] = await t.pg.evaluate(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return [d.getTime(), Date.now()]; });
+          const avant = Math.max(minuitBanc + 1000, maintenantPage - 9 * MIN), auj = Math.max(avant + 2000, maintenantPage - 2 * MIN);
           await t.pg.evaluate(({ auj, avant, tO, tM }) => { const e = JSON.parse(JSON.stringify(window.__etat || window.__etatBase)); e.site.favoris.faits = { f7: { o: tO, px: 49.5, m: tM, v: 2 }, f4: { o: avant, px: 63, m: avant + 1000 }, f10: { m: auj } }; window.__etatBase.site.favoris.faits = e.site.favoris.faits; window.__etat = e; for (const l of window.__ecoutes || []) try { l({ vrmFavorisCarte: { newValue: e.site.favoris.file || null } }, 'local'); } catch (_) {} }, { auj, avant, tO, tM });
           await t.pg.waitForTimeout(450); const v = await lireV(t.pg);
           dit(v.envoyesJour && v.envoyesJour.n === '2' && v.envoyesJour.ids.join(',') === 'f10,f4' && /acheteur_10.*message/.test(v.envoyesJour.textes[0]) && /acheteur_4.*offre 63 €/.test(v.envoyesJour.textes[1]) && /^\d\d[:h]\d\d/.test(v.envoyesJour.textes[0]),
