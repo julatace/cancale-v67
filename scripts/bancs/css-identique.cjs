@@ -1,0 +1,65 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  BANC « CSS IDENTIQUE » (5 déc., allègement de la feuille de style)
+//  Une règle CSS retirée ou déplacée ne doit RIEN changer à l'écran. Ce banc capture les écrans principaux d'un build,
+//  aux deux largeurs (390 tactile, 1512) et aux deux thèmes (clair, sombre), mouvement réduit, données inventées
+//  (design-passe.cjs) — puis compare deux séries de captures AU PIXEL.
+//    BANC_DIST=<build> CAPTURES=<dossier> node scripts/bancs/css-identique.cjs           → capture
+//    COMPARER=<dossierA>,<dossierB> node scripts/bancs/css-identique.cjs                  → compare (rouge au 1er pixel)
+//  ECRANS=journee,ventes,… pour un sous-ensemble ; FEUILLES=1 ajoute les feuilles et confirmations (portails) de
+//  l'écran quand le banc sait les ouvrir. Rien ne sort de la machine (garde réseau des bancs).
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+const path = require('path'), fs = require('fs');
+const ECRANS = (process.env.ECRANS || 'journee,ventes,annonces,achats,messages,stats,garage,settings').split(',').filter(Boolean);
+const LARGEURS = [390, 1512];
+const THEMES = ['clair', 'sombre'];
+
+async function capturer(dossier) {
+  process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
+  require('./_porte-banc.cjs');
+  const P = require('./design-passe.cjs');
+  fs.mkdirSync(dossier, { recursive: true });
+  await new Promise((r) => P.srv.listen(P.PORT, r));
+  const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader'] });
+  const b = P.base();
+  let n = 0;
+  for (const e of ECRANS) for (const W of LARGEURS) for (const t of THEMES) {
+    const { ctx, pg } = await P.ouvrir(nav, { W, sombre: t === 'sombre', b, url: '/?tab=' + e });
+    await pg.emulateMedia({ reducedMotion: 'reduce' });
+    await pg.waitForTimeout(6000);
+    // Ce qui change d'une ouverture à l'autre sans rapport avec le style (l'heure de la dernière lecture, un curseur) : masqué.
+    await pg.addStyleTag({ content: '*{caret-color:transparent!important}' }).catch(() => {});
+    const nom = `${e}-${W}-${t}.png`;
+    // Une heure affichée (« Mis à jour à 16:56 ») change d'une ouverture à l'autre : son élément est masqué (le même cache des
+    // deux côtés ; le style comparé reste celui de la page).
+    const heures = pg.getByText(/\b\d{1,2}[:h]\d{2}\b/);
+    await pg.screenshot({ path: path.join(dossier, nom), fullPage: false, animations: 'disabled', mask: [heures], maskColor: '#FF00FF' });
+    n++;
+    await ctx.close();
+  }
+  await nav.close(); P.srv.close();
+  console.log(`✅ ${n} captures dans ${dossier}`);
+}
+
+function comparer(a, b) {
+  const { PNG } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright-core', 'lib', 'utilsBundle.js'));
+  const noms = fs.readdirSync(a).filter((f) => /\.png$/.test(f)).sort();
+  let ko = 0;
+  for (const f of noms) {
+    if (!fs.existsSync(path.join(b, f))) { console.log(`❌ ${f} : absente de ${b}`); ko++; continue; }
+    const x = PNG.sync.read(fs.readFileSync(path.join(a, f))), y = PNG.sync.read(fs.readFileSync(path.join(b, f)));
+    if (x.width !== y.width || x.height !== y.height) { console.log(`❌ ${f} : tailles ${x.width}×${x.height} / ${y.width}×${y.height}`); ko++; continue; }
+    let diff = 0, premier = null;
+    for (let i = 0; i < x.data.length; i += 4) if (x.data[i] !== y.data[i] || x.data[i + 1] !== y.data[i + 1] || x.data[i + 2] !== y.data[i + 2] || x.data[i + 3] !== y.data[i + 3]) { diff++; if (!premier) { const p = i / 4; premier = `${p % x.width},${Math.floor(p / x.width)}`; } }
+    console.log(`${diff ? '❌' : '✅'} ${f}${diff ? ` : ${diff} pixels différents (premier en ${premier})` : ' : identique au pixel'}`);
+    if (diff) ko++;
+  }
+  console.log(ko ? `\n❌ css-identique : ${ko} capture(s) différente(s) sur ${noms.length}` : `\n✅ css-identique : ${noms.length} captures identiques au pixel`);
+  return ko;
+}
+
+(async () => {
+  if (process.env.COMPARER) { const [a, b] = process.env.COMPARER.split(','); process.exit(comparer(a, b) ? 1 : 0); }
+  const dossier = process.env.CAPTURES || path.join(__dirname, '..', '..', 'tmp-css-identique');
+  await capturer(dossier);
+})().catch((e) => { console.error(e); process.exit(1); });
