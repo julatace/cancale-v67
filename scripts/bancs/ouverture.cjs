@@ -39,6 +39,11 @@
 //   5  sombre : l'écran de chargement en bleu-nuit, la barre d'état assortie.
 //   6  réseau lent (> 8 s) : une phrase utile et UN geste « Recharger ».
 //   7  `prefers-reduced-motion` : rien ne bouge, la sortie est immédiate.
+//  11  (5 déc.) LA VITESSE de Ventes (`BANC_ECRAN` pour un autre écran), 390 tactile, CPU ×4, 4G lente (150 ms, 1,6 Mbit/s) :
+//      à froid, puis deux fois à chaud (service worker et copie d'écran rangés) — premier rendu, copie datée à l'écran, écran
+//      PRÊT avec ses vraies données, JS reçu, lectures, octets servis par la base, tâches longues. `SEUILS_11` : les cibles (CI
+//      « Vitesse d'ouverture »). Sans sonde par image ni film (ils coûtaient le processeur mesuré). DEBUG=1 : ce que l'écran
+//      attend, ses lectures, la taille du DOM ; PROFIL=<f> / TRACE=<f> : profil processeur / trace Chrome de la 2e ouverture.
 //  Données inventées ; rien ne sort de la machine (garde réseau des bancs).
 // ════════════════════════════════════════════════════════════════════════════
 require('./_porte-banc.cjs');
@@ -555,6 +560,13 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
       if (DEBUG) console.log('   lectures : ' + (await pg.evaluate(() => window.__lec || []).catch(() => [])).join(' · '));
       if (DEBUG) console.log('   plus lourdes : ' + (site.parLecture || []).sort((a, b) => b[0] - a[0]).slice(0, 12).map(([n, u]) => Math.round(n / 1024) + ' Ko ' + u).join('\n     '));
       dit(pret != null, `11 ${quoi} : ${ecran} prêt en ${pret} ms (premier rendu ${m.fcp} ms, JS ${m.jsKo} Ko)`);
+      // (5 déc.) SEUILS_11="copie=1000,chaud=3000,froid=3000" : les cibles de vitesse (CI « Vitesse d'ouverture »). Sans la
+      // variable, le scénario mesure et dit (aucun seuil). `copie` = la copie datée à l'écran (chaud), `chaud`/`froid` = l'écran
+      // prêt avec ses vraies données.
+      const seuils = Object.fromEntries(String(process.env.SEUILS_11 || '').split(',').map((x) => x.split('=')).filter((x) => x.length === 2 && Number(x[1]) > 0).map(([k, v]) => [k.trim(), Number(v)]));
+      const chaud = /chaud/.test(quoi);
+      if (chaud && seuils.copie) dit(m.copieT != null && m.copieT <= seuils.copie, `11 ${quoi} : la copie à l'écran en ≤ ${seuils.copie} ms (${m.copieT} ms)`);
+      if (seuils[chaud ? 'chaud' : 'froid']) dit(pret != null && pret <= seuils[chaud ? 'chaud' : 'froid'], `11 ${quoi} : ${ecran} prêt en ≤ ${seuils[chaud ? 'chaud' : 'froid']} ms (${pret} ms)`);
     };
     await mesurer('à froid');
     await coquilleRangee(pg);
