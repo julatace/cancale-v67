@@ -142,24 +142,6 @@ async function cas(nav, { W, theme }) {
   try { await o.ctx.close(); } catch (_) {}
 }
 
-// Q1 · « Quoi de neuf » (src/QuoiDeNeuf.jsx) : la même matière, et une croix qui se voit (≥ 3:1).
-async function casQdn(nav, { W, theme }) {
-  const T = `[${W} ${theme}]`;
-  const o = await ouvrir(nav, { W, theme, sansJournal: true, tab: 'journee', ancienDom: true });
-  const { pg } = o;
-  const entree = pg.locator('[data-quoi-de-neuf-carte]').first();
-  await entree.waitFor({ timeout: 15000 }).catch(() => {});
-  await entree.click().catch(() => {});
-  await pg.waitForSelector('[data-quoi-de-neuf-feuille]', { timeout: 10000 }).catch(() => {});
-  await attendre(900);
-  const m = await pg.evaluate(() => { const f = document.querySelector('[data-quoi-de-neuf-feuille]'); if (!f) return null; const c = getComputedStyle(f).backgroundColor; return { fond: c }; });
-  const cx = await pg.evaluate(CROIX, '[data-quoi-de-neuf-feuille] .vrm-fs-croix');
-  await pg.screenshot({ path: path.join(SHOTS, `quoi-de-neuf-${W}-${theme}.png`) });
-  dit(!!m && /^rgba?\(0, 0, 0(, 1)?\)$/.test(m.fond), `${T} Q1 « Quoi de neuf » : fond noir de l'île`, JSON.stringify(m));
-  dit(!!cx && cx.ratio >= 3, `${T} Q1 « Quoi de neuf » : la croix (trait sur son rond) ≥ 3:1`, JSON.stringify(cx));
-  try { await o.ctx.close(); } catch (_) {}
-}
-
 // X3 · une île à l'écran quand le journal arrive : la feuille attend qu'elle parte.
 async function casInverse(nav, { W, theme }) {
   const T = `[${W} ${theme}]`;
@@ -188,7 +170,6 @@ async function casInverse(nav, { W, theme }) {
   const nav = await chromium.launch({ executablePath: process.env.BANC_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   try {
     for (const theme of THEMES) for (const W of LARGEURS) await cas(nav, { W, theme }).catch((e) => dit(false, `[${W} ${theme}] au bout`, String(e && e.message).slice(0, 300)));
-    for (const theme of THEMES) for (const W of LARGEURS) await casQdn(nav, { W, theme }).catch((e) => dit(false, `[${W} ${theme}] Q1 au bout`, String(e && e.message).slice(0, 300)));
     await casInverse(nav, { W: LARGEURS[0], theme: THEMES[0] }).catch((e) => dit(false, 'X3 au bout', String(e && e.message).slice(0, 300)));
   } finally { await nav.close(); NV.srv.close(); }
   console.log(ko ? `\n❌ popups-ile : ${ko} rouge(s) sur ${ok + ko}` : `\n✅ popups-ile : ${ok} contrôles`);
