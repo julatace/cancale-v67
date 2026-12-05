@@ -123,6 +123,20 @@ Ce qui a été corrigé (chacun mesuré au banc avant/après) :
 - **Présences sur Messages** : l'empreinte de l'extension porte la minute (`signatureExt`) ⇒ la revérification de
   Messages (30 s) relisait les présences chaque minute. La porte « Agir » compare l'empreinte sans la minute.
 
+Résultat (4 écrans, lectures/min, somme) — `origin/main` 16d5c131d → ce lot :
+
+| | temps réel prouvé | temps réel coupé (dont veille) |
+|---|---|---|
+| visible au repos | Ma journée 8,2 → **1,3** ; Ventes, Bordereaux, Messages **0,9** | Ma journée 11,4 → **2,7** (veille 2,2) ; chacun **2,7** |
+| sans geste depuis 10 min | Ma journée 5,9 → **0,2** ; les autres **0,2–0,3** | Ma journée 6,0 → **0,3** ; les autres **0,3–0,4** |
+| onglet caché 10 min | Ma journée 31 lectures → **0** ; les autres **0** | **0** |
+| doublons en vol à l'ouverture | — | `lbc_accounts` → **aucun** |
+
+Preuves : rouge sur `origin/main` (les deux scénarios, Ma journée : 7 contrôles rouges) ; rouge par MUTATION
+(`veilleVivante` rendue toujours fausse : prouvé 7,3/min visible, coupé « autres » 6,7/min) ; vert sur ce lot (4 écrans × 2
+scénarios, 254 s). En CI : `charge-navigateur@SCENARIOS=prouve` (part 2) et `@SCENARIOS=coupe` (part 3) —
+`ci-controles.py --diff origin/main` : trois ajouts, rien de retiré.
+
 ⚠️ Constaté, PAS corrigé ici (rouge aussi sur `origin/main` 16d5c131d, donc antérieur) : `scripts/bancs/deux-appareils.cjs`
 (hors CI) — « B : son mode sombre est en base — false » après un PATCH en conflit puis un PATCH réussi. À instruire à
 part (le mode sombre par défaut du 25 nov. contre la fixture `vinted_dark: false` ? ou une vraie perte à la fusion).
