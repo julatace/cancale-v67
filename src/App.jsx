@@ -5975,18 +5975,6 @@ const noterReprise = (patch) => {
   clearTimeout(_repriseMinuteur);
   _repriseMinuteur = setTimeout(ecrireRepriseMaintenant, DELAI_REPRISE);
 };
-// (4 déc., lot reprise-ecrans-natif) Le filtre par plateforme des écrans natifs (src/natif/FiltrePlateformes.jsx) retenu pour le
-// compte, comme le site d'une tâche : SA clé (`filtre_<écran>`), le même écrivain différé, le nuage relu à l'ouverture.
-poserSynchroFiltrePlateforme({
-  lire: (ecran) => filtreSiteReprise(carteReprise(), ecran),
-  noter: (ecran, choix) => noterReprise({ sites: { [cleFiltreSite(ecran)]: { valeur: choix, at: Date.now() } } }),
-  ecouter: (fn) => {
-    const h = (e) => { const d = e && e.detail; if (d && d.k === CLE_REPRISE_ECRANS && d.distant) fn(); };
-    window.addEventListener('vrm:save', h);
-    const off = onCloudReady(fn);
-    return () => { window.removeEventListener('vrm:save', h); if (typeof off === 'function') off(); };
-  },
-});
 // Les vues montées (filtre, tri, recherche de chaque écran) : ce que le bandeau
 // « repris comme tu l'as laissé » dit, et ce que « Effacer » remet au défaut.
 const _vuesMontees = new Map();   // cle -> { nom, initial, valeur, touche, poser }
@@ -6084,6 +6072,21 @@ function PiluleAnnulerCoque() {
   const enHaut = React.useSyncExternalStore(abonnerFeuilles, uneFeuilleOuverte);
   return <PiluleAnnuler gestes={_gestes} enHaut={enHaut}/>;
 }
+
+// (5 déc.) Posé HORS du bloc des sauvegardes différées (`let _saveTimers` → « ANNULER » PARTOUT), que le test
+// scripts/tests/isolation-comptes.test.mjs extrait et exécute seul : ce branchement n'appartient pas à ce bloc.
+// (4 déc., lot reprise-ecrans-natif) Le filtre par plateforme des écrans natifs (src/natif/FiltrePlateformes.jsx) retenu pour le
+// compte, comme le site d'une tâche : SA clé (`filtre_<écran>`), le même écrivain différé, le nuage relu à l'ouverture.
+poserSynchroFiltrePlateforme({
+  lire: (ecran) => filtreSiteReprise(carteReprise(), ecran),
+  noter: (ecran, choix) => noterReprise({ sites: { [cleFiltreSite(ecran)]: { valeur: choix, at: Date.now() } } }),
+  ecouter: (fn) => {
+    const h = (e) => { const d = e && e.detail; if (d && d.k === CLE_REPRISE_ECRANS && d.distant) fn(); };
+    window.addEventListener('vrm:save', h);
+    const off = onCloudReady(fn);
+    return () => { window.removeEventListener('vrm:save', h); if (typeof off === 'function') off(); };
+  },
+});
 
 // ── (10 nov., lot Y) LA CORBEILLE 30 JOURS (src/corbeille.js) ─────────────────
 // Supprimer DANS VRM = un geste annulable 5 s (la pilule du lot B) qui range une
