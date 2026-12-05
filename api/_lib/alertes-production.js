@@ -19,9 +19,12 @@
 //     `alertes_production` ; jamais à un vendeur ;
 //   · aucune donnée personnelle : tout titre/corps repasse par `propre`
 //     (e-mails, jetons, n° de suivi, prix, pseudos `@x`, suites de chiffres) ;
-//   · regroupement : une même clé = UNE notification par heure au plus, le
-//     compteur dit combien depuis la précédente ; ce qui arrive pendant l'heure
-//     ATTEND (`vidangerProduction`, à chaque passage des sondes) ;
+//   · UNE notification PAR INCIDENT (5 déc., incident des 503 : 24 rappels en
+//     23 h pour la même panne, Julien ne comprenait plus) : une clé déjà dite ne
+//     sonne plus tant que l'incident dure ; le panneau garde le compteur. Un
+//     incident est fini après `FIN_INCIDENT_MS` sans aucune occurrence : la
+//     suivante ouvre un NOUVEL incident, dit une fois. Ce qui arrive pendant un
+//     type coupé attend (`vidangerProduction`) et part UNE fois au rallumage ;
 //   · la ligne est écrite AVANT d'envoyer (comparer-et-échanger sur `rev`,
 //     4 essais) ; une lecture ratée n'écrit rien et n'envoie rien ;
 //   · un interrupteur par type (`reglages`, écrit sur SON clic) : coupé, l'alerte
@@ -39,6 +42,7 @@ export const ID_ALERTES = 'alertes_production';
 export const TYPES = Object.freeze(['plantage', 'emails', 'colis', 'sante', 'captures']);
 export const NOMS_TYPES = Object.freeze({ plantage: 'Un écran plante', emails: 'Réception des e-mails', colis: 'Vérification des colis', sante: 'Santé de VRM', captures: 'Lectures de Vinted' });
 export const GROUPE_MS = 3600e3;
+export const FIN_INCIDENT_MS = 6 * 3600e3;   // 6 h sans occurrence = l'incident est fini
 export const GARDE_MS = 30 * 864e5;
 export const ALERTES_MAX = 80;
 export const MUETTES_POUR_ALERTE = 3;
@@ -99,7 +103,8 @@ export function notifPour(a, maintenant) {
 function direSiDue(a, d, maintenant) {
   if (!a || (Number(a.n) || 0) <= (Number(a.notifieN) || 0)) return null;
   if (!typeActif(d.reglages, a.type)) { a.coupe = true; return null; }
-  if (a.notifieA && maintenant - (ms(a.notifieA) || 0) < GROUPE_MS) return null;
+  // Déjà dite pour CET incident : silence (le panneau montre le compteur).
+  if (a.notifieA) return null;
   const notif = notifPour(a, maintenant);
   a.notifieA = new Date(maintenant).toISOString();
   a.notifieN = a.n;
@@ -116,6 +121,11 @@ export function apresSignal(precedent, signal, maintenant = Date.now()) {
   if (!s) return { data: d, dues: [] };
   const iso = new Date(maintenant).toISOString();
   const a = { ...(objet(d.alertes[s.cle]).type === s.type ? d.alertes[s.cle] : { type: s.type, cle: s.cle, premier: iso, n: 0, notifieN: 0, notifieA: null, dites: 0 }) };
+  // Un NOUVEL incident : la dernière occurrence date de plus de FIN_INCIDENT_MS.
+  // Il sera dit (une fois) ; le compteur repart de ce qui est neuf.
+  if (a.dernier && maintenant - (ms(a.dernier) || 0) > FIN_INCIDENT_MS) {
+    a.premier = iso; a.notifieA = null; a.notifieN = Number(a.n) || 0;
+  }
   a.n = (Number(a.n) || 0) + s.n;
   a.dernier = iso; a.titre = s.titre; a.corps = s.corps; a.nature = s.nature;
   if (s.tag) a.tag = s.tag; else delete a.tag;

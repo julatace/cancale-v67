@@ -3,8 +3,8 @@
 //  AUDIT — LES ALERTES DE PRODUCTION (11 nov.)
 //          node scripts/audit-alertes-production.cjs [--prouve]
 // ════════════════════════════════════════════════════════════════════════════
-//   P  la règle pure (api/_lib/alertes-production.js) : regroupement à l'heure +
-//      compteur, interrupteur, filtre des données personnelles, 30 jours ;
+//   P  la règle pure (api/_lib/alertes-production.js) : UNE notification par
+//      incident (5 déc. : plus de rappel à l'heure), compteur, interrupteur, filtre des données personnelles, 30 jours ;
 //   R  la VRAIE route api/compte.js?mode=alertes : propriétaire seul, 403
 //      sinon, interrupteur écrit sur son clic ;
 //   S  la VRAIE route api/ship-reminders.js?moment=sondes : une sonde dégradée
@@ -25,7 +25,8 @@ const PG = require(path.join(__dirname, 'bancs', '_minipgrest.cjs'));
 
 if (process.argv.includes('--prouve')) {
   const MUTS = [
-    ['plus de regroupement à l’heure', 'api/_lib/alertes-production.js', '  if (a.notifieA && maintenant - (ms(a.notifieA) || 0) < GROUPE_MS) return null;\n', ''],
+    ['une alerte déjà dite sonne encore (rappel à l’heure, avant le 5 déc.)', 'api/_lib/alertes-production.js', '  if (a.notifieA) return null;', '  if (a.notifieA && maintenant - (ms(a.notifieA) || 0) < GROUPE_MS) return null;'],
+    ['un incident ne finit jamais (jamais redit)', 'api/_lib/alertes-production.js', '  if (a.dernier && maintenant - (ms(a.dernier) || 0) > FIN_INCIDENT_MS) {', '  if (false) {'],
     ['le filtre des données personnelles retiré', 'api/_lib/alertes-production.js', "  return nettoyer(String(texte || ''))\n    .replace(/@[\\w.-]{2,}/g, '{pseudo}')", "  return (String(texte || ''))"],
     ['l’interrupteur ignoré', 'api/_lib/alertes-production.js', '  if (!typeActif(d.reglages, a.type)) { a.coupe = true; return null; }\n', ''],
     ['gardées 30 jours ⇒ pour toujours', 'api/_lib/alertes-production.js', 'maintenant - (ms(a.dernier) || 0) > GARDE_MS) delete d.alertes[k];', 'false) delete d.alertes[k];'],
@@ -113,8 +114,17 @@ function fausseBase() {
     const v0 = AP.apresVidange(d, T0 + 50 * 60e3);
     dit(v0.dues.length === 0, 'P1 avant l’heure, la vidange n’envoie rien');
     const v1 = AP.apresVidange(d, T0 + 61 * 60e3);
-    dit(v1.dues.length === 1 && /×4 depuis/.test(v1.dues[0].body), 'P1 après l’heure : UNE notification « ×4 depuis … » (ce qui attendait)', v1.dues[0] && v1.dues[0].body);
+    // (5 déc.) Plus de rappel « ×4 depuis … » : l'incident a été dit, le panneau garde le compteur.
+    dit(v1.dues.length === 0 && AP.alertesPourPanneau(v1.data, T0 + 61 * 60e3).alertes[0].attente === 4, 'P1 après l’heure : AUCUN rappel (l’incident est déjà dit) ; le panneau compte les 4 suivants', v1.dues[0] && v1.dues[0].body);
     dit(AP.apresVidange(v1.data, T0 + 62 * 60e3).dues.length === 0, 'P1 rien de neuf ⇒ rien ne repart');
+    // (5 déc.) L'INCIDENT RÉEL : 503 des e-mails ~1,5 par minute pendant 23 h ⇒ UNE notification (il y en a eu 24).
+    { let e = AP.etatVide(), envois = 0;
+      for (let t = 0; t < 23 * H; t += 40e3) { const r = AP.apresGroupe(e, { suites: [{ cle: 'emails:503', echec: true, seuil: AP.SERIE_503, fenetreMs: AP.FENETRE_503_MS, signal: AP.SIGNAUX.emails503 }] }, T0 + t); e = r.data; envois += r.dues.length; }
+      dit(envois === 1 && e.alertes['emails:503'].dites === 1, 'P7 503 en continu pendant 23 h (une toutes les 40 s) ⇒ UNE notification, pas 24', { envois, dites: e.alertes['emails:503'].dites });
+      // Fini (6 h sans occurrence), puis ça recommence : un NOUVEL incident, dit une fois.
+      let e2 = e, envois2 = 0; const reprise = T0 + 23 * H + AP.FIN_INCIDENT_MS + 60e3;
+      for (let i = 0; i < 5; i++) { const r = AP.apresGroupe(e2, { suites: [{ cle: 'emails:503', echec: true, seuil: AP.SERIE_503, fenetreMs: AP.FENETRE_503_MS, signal: AP.SIGNAUX.emails503 }] }, reprise + i * 60e3); e2 = r.data; envois2 += r.dues.length; }
+      dit(envois2 === 1 && e2.alertes['emails:503'].dites === 2, 'P7 après 6 h de silence, la panne qui revient est un nouvel incident : dit UNE fois', { envois2, dites: e2.alertes['emails:503'].dites }); }
     dit(derniere && derniere.cat === 'signalement' && derniere.url === '/?tab=settings', 'P1 la notification va dans la cloche (signalement) et ouvre Paramètres');
     // Interrupteur.
     const coupe = AP.apresReglage(AP.etatVide(), 'colis', false);
