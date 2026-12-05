@@ -1,0 +1,65 @@
+// ═════════════════════════════════════════════════════════════════════════════
+//  BANC « L'ÉCRAN SE MONTRE DÈS QUE SES DONNÉES SONT LÀ » (5 déc., audit-site-3 — coordinatrice : « les données sont toutes
+//  lues vers 1,5 s, mais le squelette ne se lève que vers 3,2 s : 1,7 s où Julien attend pour rien »).
+//  Mesuré : Ventes s'ouvrait au PLAFOND de src/AttenteEcran.jsx (2,5 s, `data-attente="plafond"`), la donnée essentielle
+//  `carte` manquante : la carte des chiffres attendait `vrm_colis_retirer`, annoncé « en préparation » par Ventes (qui lit
+//  les achats) alors que seul l'écran qui lit les colis à retirer le publie (src/ecrans/Comptabilite.jsx, `litRetraits`).
+//  Vrai `dist/`, vendeur inventé (`_base-volume.cjs`), sur un appareil où `vrm_colis_retirer` n'a JAMAIS été publié (nouveau
+//  vendeur, nouvel appareil). 390 tactile et 1512. Pour Ventes et Argent (qui porte la même carte) :
+//   L1 l'écran s'ouvre par SES DONNÉES (`data-attente="pret"`), jamais au plafond ;
+//   L2 il se montre au plus 1 000 ms après la dernière lecture de la base qui l'a précédé.
+//  `BANC_DIST=<dist d'avant>` : rouge sur origin/main (plafond, ~1,7 s).
+// ═════════════════════════════════════════════════════════════════════════════
+const path = require('path'), fs = require('fs'), os = require('os');
+const B = require('./_bt-commun.cjs');
+const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'attente-levee');
+fs.mkdirSync(SORTIE, { recursive: true });
+const VUES = String(process.env.VUES || 'tel,ordi').split(',').map((x) => x.trim()).filter(Boolean);
+const ECRANS = String(process.env.ECRANS || 'ventes,argent').split(',').map((x) => x.trim()).filter(Boolean);
+const ECART_MAX = 1000;
+const { dit, fin } = B.journal('attente-levee');
+
+// La levée de l'attente, notée DANS la page (horloge du navigateur, la même que celle des réponses).
+const NOTER_LEVEE = () => {
+  window.__levee = null;
+  const voir = () => {
+    if (window.__levee) return;
+    for (const a of document.querySelectorAll('[data-attente-ecran]')) {
+      const e = a.getAttribute('data-attente');
+      if (e === 'pret' || e === 'plafond') { window.__levee = { t: performance.timeOrigin + performance.now(), etat: e, ecran: a.getAttribute('data-attente-ecran'), manque: a.getAttribute('data-attente-manque') || '' }; return; }
+    }
+  };
+  new MutationObserver(voir).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-attente'] });
+};
+
+async function main() {
+  const { srv, ICI } = await B.serveur();
+  const nav = await B.navigateur();
+  try {
+    for (const vue of VUES) for (const ecran of ECRANS) {
+      const base = B.fabriquer();
+      for (const r of base.main) if (r && r.data) delete r.data.vrm_colis_retirer;   // jamais publié sur cet appareil
+      base.rows = base.rows.filter((r) => r.id !== 'vrm_colis_retirer');
+      const { ctx, pg, J } = await B.ouvrir(nav, vue, base);
+      try {
+        const lectures = [];
+        pg.on('requestfinished', (q) => { if (/\/rest\/v1\//.test(q.url()) && q.method() === 'GET') lectures.push(Date.now()); });
+        await pg.addInitScript(NOTER_LEVEE);
+        await B.demarrer(pg, ICI, ecran);
+        await pg.waitForFunction(() => !!window.__levee, null, { timeout: 15000 }).catch(() => {});
+        await pg.waitForTimeout(500);
+        const lev = await pg.evaluate(() => window.__levee);
+        if (!lev) { dit(vue, `${ecran} : l'écran finit par se montrer`, false, 'aucune levée en 15 s'); continue; }
+        const avant = lectures.filter((t) => t <= lev.t);
+        const derniere = avant.length ? Math.max(...avant) : null;
+        const ecart = derniere == null ? null : Math.round(lev.t - derniere);
+        dit(vue, `${ecran} : L1 l'écran s'ouvre par ses données, pas au plafond d'attente`, lev.etat === 'pret', JSON.stringify(lev));
+        dit(vue, `${ecran} : L2 il se montre au plus ${ECART_MAX} ms après la dernière lecture`, ecart != null && ecart <= ECART_MAX, JSON.stringify({ ecart, lectures: avant.length }));
+        const err = J.erreurs.filter((x) => !/Service Worker registration blocked/.test(x));
+        dit(vue, `${ecran} : aucune erreur de page`, err.length === 0, err.join(' ¦ '));
+      } finally { await ctx.close().catch(() => {}); }
+    }
+  } finally { await nav.close().catch(() => {}); srv.close(); }
+  process.exitCode = fin(SORTIE) ? 1 : 0;
+}
+main().catch((e) => { console.error('attente-levee : ' + (e && e.stack || e)); process.exitCode = 2; });
