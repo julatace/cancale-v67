@@ -96,8 +96,16 @@ export function jeuExemple(now = Date.now(), { catalogue = null, origine = '' } 
     { id: 'harvest_222_txn_62005', data: { capturedAt: iso(0.02), payload: { transaction: { id: 62005, item_id: 51095, status: 450, status_title: 'Commande finalisée', status_updated_at: iso(5) } } } },
     { id: 'harvest_111_billing', data: { capturedAt: iso(0.01), payload: { user_balance: { available_amount: { amount: '64.0' }, escrow_amount: { amount: '120.0' } } } } },
     { id: 'lbc_accounts', data: { accounts: { lbcA: { id: 'lbcA', name: 'Ma boutique', sessionAt: iso(1) } } } },
-    { id: 'lbc_listings', data: { items: { 3100000001: { id: '3100000001', ref: '2', customRef: 'VRM-2', subject: varie ? article(2).titre : titreVu(kAnnonce(1), 39, 'Adidas Samba OG noire taille 39').replace(/ taille (\d+)$/, ' T$1'), photo: photo(kAnnonce(1)),   /* le N° 2 = l'annonce 1 : la même paire, la même photo */ status: 'active', account: 'lbcA', seenAt: iso(0.5), price: 55 } } } },
-    { id: 'lbc_ventes', data: { ventes: {} } },
+    { id: 'lbc_listings', data: { items: { 3100000001: { id: '3100000001', ref: '2', customRef: 'VRM-2', subject: varie ? article(2).titre : titreVu(kAnnonce(1), 39, 'Adidas Samba OG noire taille 39').replace(/ taille (\d+)$/, ' T$1'), photo: photo(kAnnonce(1)),   /* le N° 2 = l'annonce 1 : la même paire, la même photo */ status: 'active', account: 'lbcA', seenAt: iso(0.5), price: 55 },
+      // (5 déc.) L'annonce de la vente Leboncoin à envoyer (LBCEX1, plus bas) : son N° 16 (src/etatAnnonceLeboncoin.js la dit vendue).
+      3100000002: { id: '3100000002', ref: '16', customRef: 'VRM-16', subject: varie ? article(3).titre : titreVu(19, 41, 'New Balance 550 blanche taille 41').replace(/ taille (\d+)$/, ' T$1'), photo: photo(19), status: 'active', account: 'lbcA', seenAt: iso(0.5), price: 65 } } } },
+    // (5 déc., accueil-gris : « Ventes avec la rangée des plateformes ») Une vente Leboncoin et une vente Vestiaire À ENVOYER,
+    // inventées (formes prouvées par scripts/bancs/selection-bordereaux.cjs) : Ventes montre « Toutes · Vinted · Leboncoin ·
+    // Vestiaire ». Paires n° 19 et 20 (leur photo de public/exemple), aucune adresse inventée d'un site (sans bordereau :
+    // la ligne propose de le générer).
+    { id: 'lbc_ventes', data: { ventes: { LBCEX1: { txId: 'LBCEX1', itemId: '3100000002', isSeller: true, account: 'lbcA', title: varie ? article(3).titre : titreVu(19, 41, 'New Balance 550 blanche taille 41'), price: 6500, images: photo(19) ? [photo(19).url] : [], deliveryMethod: 'mondial_relay', stepLabel: 'Colis à envoyer', stepStatus: 'validation', parcelColor: 'pending', parcelStatus: 'waiting', dateVente: iso(0.4), at: iso(0.4) } } } },
+    { id: 'vc_ventes', data: { lectures: { 'a-expedier': { at: iso(0.02), complet: true }, ventes: { at: iso(0.02) } }, ventes: { VCEX1: { productId: '71000020', ref: '15', aExpedier: true, limite: new Date(now + 4 * 86400000).toISOString(), date: iso(0.6), titre: varie ? article(5).titre : titreVu(20, 42, 'Nike Air Max 90 blanche taille 42'), photo: photo(20) ? photo(20).url : null, etat: 'ACTION_NEEDED', montant: { valeur: 85, devise: 'EUR', cle: 'sellerEarning' }, transporteur: 'Chronopost', etiquette: false } } } },
+    { id: 'vc_listings', data: { liens: {} } },
   ].map((l) => ({ ...l, owner: UID_EXEMPLE, updated_at: iso(0), created_at: iso(30) }));
   const comptes = [
     { id: 1, vinted_user_id: '111', login: 'vendeuse_a', domain: 'www.vinted.fr', owner: UID_EXEMPLE, updated_at: iso(0), created_at: iso(30) },
