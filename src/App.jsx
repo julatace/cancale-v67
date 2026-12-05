@@ -1095,7 +1095,7 @@ import { publierNotifsNonLues, suivreNotifsNonLues, notifsNonLues } from "./noti
 import VeilleTempsReel from "./VeilleTempsReel.jsx";   // (11 nov., temps réel) ce que l'extension capte arrive sans recharger
 import { requeteVeille } from "./tempsReel.js";
 import { lireSuivisSansQr, lireQrDeLigne } from "./suivisSansQr.js";
-import { rythme } from "./rythmeLectures.js";
+import { rythme, relireSiVisible } from "./rythmeLectures.js";
 import { comptesARelire } from "./sondeVentes.js";
 import { installerFiltreSupprimes, sansComptesSupprimes, lireSupprimes, CLE_SUPPRIMES } from "./comptesSupprimes.js";
 import { etatAbonnement, rappelEssai, publierAbonnement, abonnementPublie, suivreAbonnement, installerGardeEcriture, CLE_PARRAIN, CODE_PARRAIN_RE, codeParrainDe, codeParrainDuChemin } from "./abonnement/etatAbonnement.js";
@@ -22340,7 +22340,8 @@ function SourceAgir({ comptesVinted }) {
       if (!mort) setAppareils((x) => (Array.isArray(rows) ? rows : Array.isArray(x) ? x : null));
     };
     lire(); lireApp();
-    const m1 = setInterval(lire, 45000), m2 = setInterval(lireApp, 120000), m3 = setInterval(() => setTic((t) => t + 1), 20000);
+    // (5 déc., échelle) présences et appareils : relus onglet VISIBLE seulement (`relireSiVisible`), tout de suite au retour.
+    const m1 = relireSiVisible(lire, 45000), m2 = relireSiVisible(lireApp, 120000), m3 = setInterval(() => setTic((t) => t + 1), 20000);
     const off = onVmrExt(() => { lire(); });
     const fe = () => { setTimeout(lire, 4000); };
     window.addEventListener('vrm:agir-envoye', fe);
@@ -22349,7 +22350,7 @@ function SourceAgir({ comptesVinted }) {
     window.addEventListener('vrm:agir-refus', fr);
     const fd = (e) => { const t = e && e.detail && e.detail.texte; if (t) { try { toast(String(t)); } catch (_) {} } };
     window.addEventListener('vrm:agir-dire', fd);
-    return () => { mort = true; clearInterval(m1); clearInterval(m2); clearInterval(m3); if (typeof off === 'function') off(); window.removeEventListener('vrm:agir-envoye', fe); window.removeEventListener('vrm:agir-refus', fr); window.removeEventListener('vrm:agir-dire', fd); };
+    return () => { mort = true; m1(); m2(); clearInterval(m3); if (typeof off === 'function') off(); window.removeEventListener('vrm:agir-envoye', fe); window.removeEventListener('vrm:agir-refus', fr); window.removeEventListener('vrm:agir-dire', fd); };
   }, []);
   useEffect(() => {
     const noms = { vinted: {}, leboncoin: {}, vestiaire: {}, ebay: { ...nomsEbayAgir } };

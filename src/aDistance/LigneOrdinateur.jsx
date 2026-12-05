@@ -8,6 +8,7 @@
 import React from 'react';
 import { tr, heure as heureLoc } from '../i18n/index.js';
 import { Groupe, Rangee } from '../natif/index.js';
+import { relireSiVisible } from '../rythmeLectures.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { lirePresences, etatOrdinateurs, signalFrais } from '../aDistance.js';
 import { SUPABASE_URL, sbAuth } from '../App.jsx';
@@ -25,7 +26,7 @@ export default function LigneOrdinateur({ onNav, Icon = null, base = `${SUPABASE
     fetch(`${base}/app_data?id=like.cmd_dist_*&meta->>etat=in.(attente,pris)&select=id,expire:meta->>expire`, { headers: entetes(), cache: 'no-store', signal: signalFrais() })
       .then((r) => (r.ok ? r.json() : null)).then((x) => setAttente(Array.isArray(x) ? x.filter((l) => Number(l.expire) > Date.now()).length : null)).catch(() => setAttente(null));
   }, [base, entetes]);
-  React.useEffect(() => { lire(); const m = setInterval(lire, 60000); return () => clearInterval(m); }, [lire]);
+  React.useEffect(() => { lire(); return relireSiVisible(lire, 60000); }, [lire]);   // (5 déc., échelle) rien onglet caché
   React.useEffect(() => {
     let t = null;
     const f = (e) => { const id = String((e && e.detail && e.detail.id) || ''); if ((id.startsWith('presence_') || id.startsWith('cmd_dist_')) && !t) t = setTimeout(() => { t = null; lire(); }, 300); };

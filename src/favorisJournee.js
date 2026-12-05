@@ -11,6 +11,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { lireFavorisVinted } from './favorisVinted.js';
+import { relireSiVisible } from './rythmeLectures.js';
 
 export const CLE_PREPARE = 'vrm_favoris_prepare';
 const JOUR = 86400000;
@@ -42,8 +43,8 @@ export function useNouveauxFavoris({ uid, owner, ownerActuel, base, headers, act
       .then((d) => { if (!mort) setRes(d && Array.isArray(d.lignes) ? d.lignes : null); })
       .catch(() => { if (!mort) setRes(null); });
     lire();
-    const t = setInterval(lire, 30 * 60000);
-    return () => { mort = true; clearInterval(t); };
+    const arret = relireSiVisible(lire, 30 * 60000);   // (5 déc., échelle) rien onglet caché
+    return () => { mort = true; arret(); };
   }, [uid, owner, actif]);
   // (15 nov., vendre plus) + `lignes` : les favoris lus eux-mêmes (datés), pour « Relancer au bon moment »
   // (src/relanceFavoris.js) — la MÊME lecture, aucune requête de plus.

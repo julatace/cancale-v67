@@ -85,3 +85,31 @@ export function rythme() {
   _rythme = creerRythme({ doc: typeof document !== 'undefined' ? document : null, win: typeof window !== 'undefined' ? window : null });
   return _rythme;
 }
+
+// ════════════════════════════════════════════════════════════════════════════
+//  (5 déc., chantier « échelle client ») UN MINUTEUR QUI DORT QUAND L'ONGLET EST CACHÉ
+// ════════════════════════════════════════════════════════════════════════════
+//  L'inventaire du 5 déc. (`docs/passation/2026-12-05-echelle-client.md`) : des relectures
+//  TOUJOURS montées (présences et appareils de la porte « Agir », la ligne de l'ordinateur,
+//  les comptes en vérification, les nouveaux favoris, la jauge) tournaient onglet caché —
+//  un Mac laissé sur un onglet en arrière-plan payait ~200 lectures/h pour un écran que
+//  personne ne regarde. ⇒ `relireSiVisible(fn, periodeMs)` remplace `setInterval(fn, periodeMs)` :
+//   · onglet caché : le tic ne lit rien ; visible sans geste depuis 10 min : la règle commune
+//     (`doitLire` : période × 5, au moins 5 min) ;
+//   · retour sur l'onglet : si un tic a été sauté (la dernière lecture a plus de `periodeMs`),
+//     la relecture part TOUT DE SUITE (données fraîches au premier regard) ;
+//   · rien d'autre ne change : la lecture du montage, les lectures sur événement (temps réel,
+//     message de l'extension, geste) restent celles de l'appelant.
+//  Rend la fonction qui arrête le minuteur (pour le nettoyage d'un effet).
+let _nMinuteurs = 0;
+export function relireSiVisible(fn, periodeMs, { r = null, cle = '', poser = (f, ms) => setInterval(f, ms), lever = (id) => clearInterval(id), doc = typeof document !== 'undefined' ? document : null } = {}) {
+  const ry = r || rythme();
+  const k = cle || `visible-${++_nMinuteurs}`;
+  ry.noter(k);                                     // l'appelant vient de lire (montage)
+  const tic = () => { if (ry.doitLire(k, periodeMs)) { try { fn(); } catch (_) {} } };
+  const id = poser(tic, periodeMs);
+  const vis = () => { if (!ry.cache()) tic(); };    // retour sur l'onglet : relu si un tic a été sauté
+  try { if (doc && typeof doc.addEventListener === 'function') doc.addEventListener('visibilitychange', vis); } catch (_) {}
+  const off = ry.surReveil(tic);                   // la main revient après 10 min sans geste
+  return () => { lever(id); try { off(); } catch (_) {} try { if (doc && typeof doc.removeEventListener === 'function') doc.removeEventListener('visibilitychange', vis); } catch (_) {} };
+}

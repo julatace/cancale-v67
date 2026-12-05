@@ -17,6 +17,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { retardIci, santeDesComptes, pointsToutVaBien, comptesEnVerification } from './regles.js';
+import { relireSiVisible } from '../rythmeLectures.js';
 import { etatControle, CONTROLES } from '../controleNuit.js';
 import { lireControleNuit, lireControleInstallation } from '../veilleLigne.js';
 import { nomPlateforme } from '../plateformes.js';
@@ -240,8 +241,8 @@ export function useComptesEnVerification(uids, actif = true) {
     let mort = false;
     const lire = () => lireLignesActions('').then((r) => { if (!mort) setRows(Array.isArray(r) ? r : null); }, () => { if (!mort) setRows(null); });
     lire();
-    const m = setInterval(lire, 5 * 60000);
-    return () => { mort = true; clearInterval(m); };
+    const arret = relireSiVisible(lire, 5 * 60000);   // (5 déc., échelle) rien onglet caché
+    return () => { mort = true; arret(); };
   }, [actif]);
   const cle = (Array.isArray(uids) ? uids : []).join(',');
   return React.useMemo(() => (rows === undefined ? undefined : comptesEnVerification({ actions: rows, uids, reprises: reprises() })), [rows, cle]);   // eslint-disable-line react-hooks/exhaustive-deps
