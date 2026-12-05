@@ -124,7 +124,7 @@ export function EspaceDemo({ autorise = false, confirmer = null }) {
       <p className="vrm-espace-demo-tete" style={{ margin: '4px 16px 10px', fontSize: 13, lineHeight: '18px', color: 'var(--n-texte-2, inherit)' }}>{tr('demo.tete')}</p>
       <Groupe>
         {DEMOS.filter((d) => d.id !== 'confirmation' || typeof confirmer === 'function').map((d) => (
-          <Rangee key={d.id} titre={tr(`demo.${d.id}.lib`)} sousTitre={tr(`demo.${d.id}.desc`)} sousLignes={2}
+          <Rangee key={d.id} titre={tr(`demo.${d.id}.lib`)} lignes={2} sousTitre={tr(`demo.${d.id}.desc`)} sousLignes={2}
             fin={<span className="vrm-espace-demo-rejouer" aria-hidden="true" style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{tr('demo.rejouer')}</span>}
             onClick={() => rejouer(d.id)} attrs={{ 'data-demo-rejouer': d.id, 'aria-label': tr('demo.rejouerQuoi', { quoi: tr(`demo.${d.id}.lib`) }) }}/>
         ))}
