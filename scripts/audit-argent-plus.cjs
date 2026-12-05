@@ -255,7 +255,7 @@ async function verifier(mutation) {
     let l = ids;
     const inn = /^in\.\((.*)\)$/.exec(p.get('id') || ''); const like = /^like\.(.*)$/.exec(p.get('id') || '');
     if (inn) { const v = inn[1].split(',').map((x) => x.replace(/^"|"$/g, '')); l = ids.filter((i) => v.includes(i)); }
-    if (like) { const re = new RegExp('^' + like[1].split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$'); l = ids.filter((i) => re.test(i)); }
+    if (like) { const re = require('./_like.cjs').likeRegex(like[1]); l = ids.filter((i) => re.test(i)); }
     return l.map((id) => ({ id, updated_at: '2026-11-01', ...(sel.includes('data') ? { data: base[id] } : {}), ...(sel.includes('meta') ? { meta: { id } } : {}) }));
   };
   const lirePdf = SV.lecteurPdfBordereau({ fetcher: async (u) => { requetes.push(u); const id = decodeURIComponent(/id=eq\.([^&]+)/.exec(u)[1]); if (id === 'harvest_9_label_123456' && /panne/.test(process.env.AUDIT_PANNE || '')) return { ok: false }; return { ok: true, json: async () => [{ b: (base[id] || {}).pdfB64 || null }] }; }, url: 'https://base.invalid', auth: () => ({}), owner: 'u1' });

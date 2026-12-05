@@ -106,7 +106,7 @@ const appData = (u, m, opts) => {
     if (['select', 'order', 'on_conflict', 'limit', 'offset'].includes(k)) { if (k === 'select') select = v; continue; }
     const val = v || '';
     if (k === 'id' && val.startsWith('eq.')) rows = rows.filter((r) => r.id === val.slice(3));
-    else if (k === 'id' && val.startsWith('like.')) { const re = new RegExp('^' + val.slice(5).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$'); rows = rows.filter((r) => re.test(r.id)); }
+    else if (k === 'id' && val.startsWith('like.')) { const re = require('./_like.cjs').likeRegex(val.slice(5)); rows = rows.filter((r) => re.test(r.id)); }
     else if (k === 'id' && val.startsWith('in.(')) { const l = val.slice(4, -1).split(',').map((x) => x.replace(/^"|"$/g, '')); rows = rows.filter((r) => l.includes(r.id)); }
     else if (k === 'owner' && val.startsWith('eq.')) rows = rows.filter((r) => r.owner === val.slice(3));
     else if (/^(meta|data)->>/.test(k) && val === 'is.null') rows = rows.filter((r) => champ(r, k) == null);

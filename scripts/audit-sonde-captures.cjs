@@ -85,7 +85,7 @@ const valeur = (l, k) => {
 const teste = (x, op) => {
   const i = op.indexOf('.'); const o = op.slice(0, i), v = op.slice(i + 1);
   if (o === 'eq') return x === v;
-  if (o === 'like') return x != null && new RegExp('^' + v.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*').replace(/_/g, '.') + '$').test(x);
+  if (o === 'like') return x != null && require('./_like.cjs').likeRegex(v).test(x);
   if (o === 'is') return v === 'null' ? x == null : true;
   return true;
 };
