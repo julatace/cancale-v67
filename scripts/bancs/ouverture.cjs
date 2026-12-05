@@ -126,6 +126,7 @@ const srvBase = (process.env.BANC_H1 ? require('https').createServer : (o, f) =>
       return servi(r, 201, { ...CORS, 'content-type': 'application/json' }, JSON.stringify(d));
     }
     const rep = repondre('https://' + HOTE_BASE + q.url, q.headers.range, base);
+    if (process.env.LOG_LIGNES) console.log('LIGNES', rep.status, Array.isArray(rep.body) ? rep.body.length : 'x', (q.headers.range || '-'), q.url.replace(/&limit=\d+&offset=\d+/, '').slice(0, 230));
     // (5 déc.) Chrome demande `Accept-Encoding: identity` pour une requête qui porte `Range` (lireTout) : la vraie base
     // répond alors en clair. Compresser quand même faisait échouer CHAQUE lecture paginée (net::ERR_CONTENT_DECODING_FAILED)
     // — les étiquettes de Ventes restaient « pas su » et l'écran attendait son plafond. On compresse si on nous le demande.
@@ -558,6 +559,7 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
       if (DEBUG) console.log('   essai étiquettes : ' + JSON.stringify(await pg.evaluate(async () => { try { const r = await fetch('https://lgonxzrzjcqthjtbdpzo.supabase.co/rest/v1/app_data?id=like.harvest_3150000000_label_%25&select=id,tx:meta-%3E%3Etx&order=id.asc', { headers: { Range: '0-999', 'Range-Unit': 'items', apikey: 'x' } }); const t = await r.text(); return { s: r.status, cr: r.headers.get('content-range'), n: t.length, debut: t.slice(0, 120) }; } catch (e) { return { err: String(e) }; } }).catch((e) => String(e))));
       // TEXTE_11=<fichier> : le texte de l'écran PRÊT (2e ouverture à chaud), pour comparer deux builds (« les chiffres ne
       // changent pas ») — diagnostic seulement.
+      if (process.env.TEXTE_11 && quoi === 'cache chaud (2e)' && Number(process.env.TEXTE_11_MS) > 0) await attendre(Number(process.env.TEXTE_11_MS));   // le texte un peu APRÈS « prêt »
       if (process.env.TEXTE_11 && quoi === 'cache chaud (2e)') fs.writeFileSync(process.env.TEXTE_11, await pg.evaluate((e) => { const a = document.querySelector(`[data-attente-ecran="${e}"]`); return a ? a.innerText : ''; }, ecran).catch(() => ''));
       if (DEBUG) console.log('   DOM : ' + JSON.stringify(await pg.evaluate(() => { const n = document.querySelectorAll('*').length; const main = document.querySelector('.vrm-main'); const ventes = document.querySelectorAll('[data-attente-ecran] .n-rangee, [data-attente-ecran] [data-vente], [data-attente-ecran] li').length; const copies = document.querySelectorAll('[data-copie-ecran] *').length; const caches = [...document.querySelectorAll('.vrm-attente-cache *')].length; return { n, main: main ? main.querySelectorAll('*').length : null, lignes: ventes, copie: copies, cache: caches }; }).catch((e) => String(e))));
       if (DEBUG) console.log('   lectures : ' + (await pg.evaluate(() => window.__lec || []).catch(() => [])).join(' · '));
