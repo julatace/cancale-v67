@@ -32,18 +32,43 @@ export function nouveauxFavoris(lignes, { maintenant = Date.now(), depuis = main
   return { annonces: items.size, favoris };
 }
 
+// (5 déc., échelle) LA VERSION des deux lignes lues par `lireFavorisVinted` : quelques octets (`updated_at` et
+// `meta->>capturedAt`, colonne remplie par la base) — la relecture complète n'a lieu que si elle a bougé.
+// Lecture ratée ⇒ null : on relit tout, comme avant (jamais « rien n'a changé » par défaut).
+export async function versionsFavoris({ uid, owner, base, headers, fetcher = (typeof fetch === 'function' ? fetch : null) }) {
+  try {
+    if (!fetcher || !/^\d{1,20}$/.test(String(uid || '')) || !owner) return null;
+    const r = await fetcher(`${base}/rest/v1/app_data?id=in.(harvest_${uid}_notifications,harvest_${uid}_favoris_archive)&owner=eq.${encodeURIComponent(owner)}&select=id,updated_at,cap:meta->>capturedAt&order=id.asc`, { headers, cache: 'no-store' });
+    if (!r || !r.ok) return null;
+    const l = await r.json();
+    if (!Array.isArray(l)) return null;
+    return JSON.stringify(l.map((x) => [x && x.id, x && x.updated_at, x && x.cap]));
+  } catch (_) { return null; }
+}
+
 // Le lecteur : un compte (celui que Messages ouvrirait), relu toutes les 30 min
 // tant que Ma journée est à l'écran. undefined = on lit · null = pas su.
 export function useNouveauxFavoris({ uid, owner, ownerActuel, base, headers, actif = true, vendus }) {
   const [res, setRes] = React.useState(undefined);
   React.useEffect(() => {
     if (!actif || !uid || !owner) { setRes(undefined); return undefined; }
-    let mort = false;
+    let mort = false, versionLue = null;
+    // Rend vrai si la liste a été LUE (une lecture ratée ne fige jamais une version : la suivante relit tout).
     const lire = () => lireFavorisVinted({ uid, owner, ownerActuel, base, headers: headers() })
-      .then((d) => { if (!mort) setRes(d && Array.isArray(d.lignes) ? d.lignes : null); })
-      .catch(() => { if (!mort) setRes(null); });
-    lire();
-    const arret = relireSiVisible(lire, 30 * 60000);   // (5 déc., échelle) rien onglet caché
+      .then((d) => { const ok = !!(d && Array.isArray(d.lignes)); if (!mort) setRes(ok ? d.lignes : null); return ok; })
+      .catch(() => { if (!mort) setRes(null); return false; });
+    // (5 déc., échelle) La relecture périodique ne retélécharge les deux lignes (notifications + historique, des
+    // centaines de Ko) que si leur VERSION a changé ; mêmes versions ⇒ la même liste, recalculée (« depuis hier » glisse).
+    const relire = async () => {
+      const v = await versionsFavoris({ uid, owner, base, headers: headers() });
+      if (mort) return;
+      if (v !== null && versionLue !== null && v === versionLue) { setRes((x) => (Array.isArray(x) ? x.slice() : x)); return; }
+      versionLue = null;
+      if (await lire() && !mort) versionLue = v;
+    };
+    // La version est lue AVANT la liste : une écriture entre les deux se verra au tic suivant (jamais l'inverse).
+    (async () => { const v = await versionsFavoris({ uid, owner, base, headers: headers() }); if (mort) return; if (await lire() && !mort) versionLue = v; })();
+    const arret = relireSiVisible(relire, 30 * 60000);   // (5 déc., échelle) rien onglet caché
     return () => { mort = true; arret(); };
   }, [uid, owner, actif]);
   // (15 nov., vendre plus) + `lignes` : les favoris lus eux-mêmes (datés), pour « Relancer au bon moment »
