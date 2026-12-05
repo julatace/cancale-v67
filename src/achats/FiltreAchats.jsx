@@ -31,8 +31,9 @@ export function useEffAchats() {
 }
 
 // Un morceau d'Achats : montré sous « Toutes » et sous SON site, caché (monté) sinon.
-export function MorceauSite({ site, eff, children }) {
-  const vu = eff === 'toutes' || eff === site;
+// (4 déc. soir, A2) `toujours` : le morceau Vinted porte la VITRINE d'Achats, qui filtre elle-même ses tuiles par site — il reste montré.
+export function MorceauSite({ site, eff, children, toujours = false }) {
+  const vu = toujours || eff === 'toutes' || eff === site;
   return <div hidden={!vu} data-achats-morceau={site} data-achats-morceau-vu={vu ? '1' : '0'}>{children}</div>;
 }
 

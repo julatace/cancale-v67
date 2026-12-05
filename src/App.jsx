@@ -19,6 +19,7 @@ import {lireBordereauVestiaire} from './bordereauVestiaire.js';
 import {lireParcours,garderParcours,noterChangements,viderParcours,motifRecherche,restaurerVue} from './parcoursQuotidien.js';
 import {stockageParcours,garderReprise,lienRecu} from './repriseEcran.js';
 // (11 nov., reprise-ecrans) La reprise SYNCHRONISÉE, par compte VRM (src/repriseSynchro.js).
+import { filtreSiteReprise, cleFiltreSite, filtreVentesVersStatuts, statutsVersFiltreVentes, FILTRE_VENTES_DEFAUT } from './repriseSynchro.js';   // (4 déc.) les vues des écrans natifs
 import { CLE_REPRISE_ECRANS, DELAI_ECRITURE as DELAI_REPRISE, DUREE_RECHERCHE as DUREE_RECHERCHE_REPRISE, lireCarte as lireCarteReprise, poserCarte as poserCarteReprise, cumulerPatch as cumulerPatchReprise, vueReprise, compteReprise, siteReprise, repriseLocale, ecranAOuvrir, vueSynchronisee, estRecherche as estRechercheVue, ecransDeVue, retenusAffiches, positionReprise } from './repriseSynchro.js';
 import {RecapSelection,CompteurListe,HistoriqueModifications} from './OutilsParcours.jsx';
 // ⟦→ ecrans/Comptabilite.jsx #2⟧
@@ -429,7 +430,7 @@ import {cibleEbay, bilanCommandeEbay} from "./ebayParcours.js";
 import {argentAVenir,aVenirPour,texteDatePrevue} from './argentAVenir.js';
 import { parcoursVenteVc } from './parcoursVestiaire.js';   // (15 nov.) l'étape d'une vente Vestiaire à venir (une règle)
 import { ArgentAVenirEcran, resumeEtapes, couvertureAVenir, ouvrirArgentAVenir } from './ArgentAVenirEcran.jsx';   // (15 nov.) l'écran « Argent à venir »
-import { motEtatVente, lignesAVenir, comptesQuiAnnulent, fenetreAnnulations, bandeauPrixAchat } from './ventesEcran.js';
+import { motEtatVente, lignesAVenir, comptesQuiAnnulent, fenetreAnnulations, bandeauPrixAchat, categorieVente } from './ventesEcran.js';
 import './ventes-e2.css';
 // ⟦→ ecrans/Stats.jsx #2⟧
 import {journalSemaine,repliePourSemaine} from './journalSemaine.js';
@@ -961,9 +962,9 @@ const ParcoursArrivee = aLaDemandeFeuille(() => import('./ParcoursArrivee.jsx').
 const CarteParcours = aLaDemandeDiscret(() => import('./ParcoursArrivee.jsx').then((m) => ({ default: m.CarteParcours })));
 // (14 nov.) L'accueil des nouveaux : bilan, premier colis, « Nouveau », langue, notifications (src/accueilNouveaux/).
 import { CLE_ECRANS_VUS, poserStockageEcransVus, ecranNouveau, badgeAvecNouveau, abonnerEcransVus } from "./ecransVus.js";
-import { CLE_BILAN_MINUTE } from "./bilanMinute.js";
+import { CLE_BILAN_MINUTE } from "./clesDemarrage.js";
 import { CLE_PREMIER_COLIS, EVT_BORDEREAU_IMPRIME, bordereauxDejaImprimes } from "./premierColis.js";
-import { CLE_NOTIFS_DEMANDE } from "./notifsBonMoment.js";
+import { CLE_NOTIFS_DEMANDE } from "./clesDemarrage.js";
 import { lireImportDepart } from "./importDepart.js";
 import { CLE_PARCOURS, etatParcours, preuveCompte as preuveCompteParcours, preuveExtension as preuveExtensionParcours, preuveVinted, lireParcours as lirePositionParcours, ecritureParcours, etapeAMontrer, suivanteApres, carteParcours, routeParcours, preuveSite as preuveSiteParcours, preuveEbay as preuveEbayParcours, lignesDuSite as lignesDuSiteParcours, REQUETE_SITES_PARCOURS, LIENS_SITE as LIENS_SITE_PARCOURS } from "./parcoursArrivee.js";
 import { etatGuide, preuveCompte, preuveExtension, preuveListe, preuveNombre, compterNumeros, compterVentes, CLE_PLUS_TARD, CHOIX_NUMEROTATION, choixNumerotation, numerotationAChoisir, reglageDuChoix, reporteeActive, verifierInstallation } from "./guideDemarrage.js";
@@ -1664,7 +1665,7 @@ import { achatParIdentite, propositionPrixAchat, propositionsUniques, listeConfi
 // ⟦→ ecrans/Comptabilite.jsx #89⟧
 // ⟦→ ecrans/Compta.jsx #8⟧
 import { produitsANumeroter, attribuerNumerosVc, carteNumerosVc } from "./numerosVestiaire.js";
-import { CLE_STOCK_IMPORTE, CLE_VENTES_IMPORTEES, CLE_IMPORTS, annulerImport, refVente } from "./importStock.js";
+import { CLE_STOCK_IMPORTE, CLE_VENTES_IMPORTEES } from "./importStockCles.js";   // (4 déc., audit-vitesse) les clés seules : src/importStock.js reste hors du démarrage
 import { importeesPourRecherche, importeeDuNumero } from "./stockImporteVue.js";
 // ⟦→ ecrans/ReglagesPanneaux.jsx #2⟧
 import { sitesDuNumero, appliquerPrix, noterJournalPrix, envoisPrix, prixParSite } from "./prixPartout.js";
@@ -1865,7 +1866,7 @@ import './designV2/design-v2.css'; // (8 nov.) style de ./designV2/LigneAnnonce.
 import './designV2/signature.css'; // (8 nov.) style de ./designV2/LigneAnnonce.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/signature.css'; // (8 nov.) style de ./designV2/Signature.jsx, gardé à sa place (son écran est chargé à la demande)
 import * as Natif from "./natif/index.js";
-import { FiltrePlateformes, useFiltrePlateforme, useFiltreCompte, filtreTableau, poserPasLus, usePasLus } from "./natif/FiltrePlateformes.jsx";   // (25 nov.) le filtre par plateforme des onglets
+import { FiltrePlateformes, useFiltrePlateforme, useFiltreCompte, filtreTableau, poserPasLus, usePasLus, poserSynchroFiltrePlateforme } from "./natif/FiltrePlateformes.jsx";   // (25 nov.) le filtre par plateforme des onglets
 import { TOUTES as TOUTES_PLATEFORMES, nombresPlateformes, optionsPlateformes, choixEffectif as choixPlateformeEffectif, filtrerPlateforme, sitesPasLus, comptesDeLignes, choixCompteEffectif, filtrerCompte } from "./filtrePlateforme.js";
 import { FiltreAchats, MorceauSite, useEffAchats } from "./achats/FiltreAchats.jsx";   // (25 nov.) le filtre par plateforme d'Achats
 // (19 nov.) « VRM natif » : la coque (docs/design/NATIF.md)
@@ -1914,7 +1915,7 @@ import { useComptesBloques, uidsEnPauseConnus, uidsBloquesConnus } from "./compt
 import { CLE_AIDES as CLE_AIDES_PN, noterVisiteVue as noterVisiteVuePN } from "./accueilReste/aides.js";
 import { ACCES_OFFERT as ACCES_OFFERT_PN, PRIX_MOIS as PRIX_MOIS_PN, PRIX_PRO_MOIS as PRIX_PRO_MOIS_PN, PRO_OUVERT as PRO_OUVERT_PN } from "./accueil-reglages.js";
 import { poserForfaitEmballage, coutsVente as coutsVenteFiche } from './beneficePaire.js';
-import { CLE_MARGE as CLE_MARGE_MINI } from './idees29/prixMiniCalcul.js';   // (29 nov., idees-29) SA marge de la calculette du prix mini   // (22 nov., intégration finale)
+import { CLE_MARGE as CLE_MARGE_MINI } from './clesDemarrage.js';   // (29 nov., idees-29) SA marge de la calculette du prix mini   // (22 nov., intégration finale)
 import ForfaitEmballage from "./ForfaitEmballage.jsx";   // (21 nov., lot rentabilite ; 22 nov., intégration finale) le forfait de la fiche
 import RetraitsFiche from './RetraitsFiche.jsx';   // (21 nov., ext. 5.426) une paire vendue est retirée partout
 import { BoutonTraduire } from './TraduireLocal.jsx';   // (22 nov., intégration finale)
@@ -6071,6 +6072,21 @@ function PiluleAnnulerCoque() {
   const enHaut = React.useSyncExternalStore(abonnerFeuilles, uneFeuilleOuverte);
   return <PiluleAnnuler gestes={_gestes} enHaut={enHaut}/>;
 }
+
+// (5 déc.) Posé HORS du bloc des sauvegardes différées (`let _saveTimers` → « ANNULER » PARTOUT), que le test
+// scripts/tests/isolation-comptes.test.mjs extrait et exécute seul : ce branchement n'appartient pas à ce bloc.
+// (4 déc., lot reprise-ecrans-natif) Le filtre par plateforme des écrans natifs (src/natif/FiltrePlateformes.jsx) retenu pour le
+// compte, comme le site d'une tâche : SA clé (`filtre_<écran>`), le même écrivain différé, le nuage relu à l'ouverture.
+poserSynchroFiltrePlateforme({
+  lire: (ecran) => filtreSiteReprise(carteReprise(), ecran),
+  noter: (ecran, choix) => noterReprise({ sites: { [cleFiltreSite(ecran)]: { valeur: choix, at: Date.now() } } }),
+  ecouter: (fn) => {
+    const h = (e) => { const d = e && e.detail; if (d && d.k === CLE_REPRISE_ECRANS && d.distant) fn(); };
+    window.addEventListener('vrm:save', h);
+    const off = onCloudReady(fn);
+    return () => { window.removeEventListener('vrm:save', h); if (typeof off === 'function') off(); };
+  },
+});
 
 // ── (10 nov., lot Y) LA CORBEILLE 30 JOURS (src/corbeille.js) ─────────────────
 // Supprimer DANS VRM = un geste annulable 5 s (la pilule du lot B) qui range une
@@ -11248,7 +11264,9 @@ function demarrerRelais() {
   try { document.addEventListener('visibilitychange', tour); } catch (_) {}
   tour();
   // La session peut arriver après le premier rendu : on relit dès qu'elle est là.
-  setTimeout(tour, 1500);
+  // (4 déc., audit-vitesse) Seulement si rien n'a encore été LU (`undefined`) ou si la lecture a raté (`null`, pas su) :
+  // mesuré au banc budget-vitesse, `relais_ext` partait deux fois à chaque ouverture au téléphone (8 écrans sur 8).
+  setTimeout(() => { if (__relais === undefined || __relais === null) tour(); }, 1500);
 }
 const dureeRelais = (ms) => { const m = Math.round(ms / 60000); return m < 60 ? `${Math.max(1, m)} min` : m < 48 * 60 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} j`; };
 function etatRelais() {
@@ -20914,9 +20932,12 @@ function lienInstallerIci(sansSouris) {
 // 10 s (page visible) et au retour sur l'onglet : la réussite se CONSTATE, rien à cocher.
 // La position (`vrm_parcours`) et « Plus tard » (`vrm_parcours_plus_tard`) sont dans
 // SYNC_KEYS : on reprend là où on s'est arrêté, sur n'importe quel appareil.
+// (4 déc., audit-vitesse) Sans `cache: 'no-store'` : la carte de Ma journée et l'écran plein (deux montages de
+// `useParcoursArrivee`) lisaient les mêmes compteurs à 0,3 s d'écart, deux fois. La lecture partagée (2 s, vidée par
+// toute écriture et par chaque signal de l'extension `vrm:ext`) les réunit ; la relecture toutes les 10 s reste neuve.
 async function lireLignesParcours(q) {
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?${q}`, { headers: sbAuth(), cache: 'no-store' });
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?${q}`, { headers: sbAuth() });
     if (!r.ok) return null;
     const j = await r.json();
     return Array.isArray(j) ? j : null;
@@ -31526,8 +31547,21 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
     options: [{ cle: 'tous', libelle: tr('tableau.tousComptes') }, ...comptesC.map((x) => ({ cle: x.cle, libelle: x.libelle, n: filtrerCompte(lignesP, x.cle).length }))] } : null;
   // Au téléphone : la liste d'abord (sans les annulées), puis le groupe « Annulées » (les annulations, pas les retours :
   // un retour a déjà son groupe « Retours et litiges »).
-  const lignesTel = React.useMemo(() => lignes.filter((l) => !(l.annul && l.annul.sorte === 'annulee')), [lignes]);
-  const lignesAnnul = React.useMemo(() => lignes.filter((l) => l.annul && l.annul.sorte === 'annulee'), [lignes]);
+  // (4 déc., lot reprise-ecrans-natif — banc reprise-ecrans) LE FILTRE DE VENTES REVIENT, sur n'importe quel appareil (11 nov.) :
+  // « À envoyer · En transit · Finalisées · Annulées » d'avant (`ventes-filtre`, synchronisé pour le compte, dit par le bandeau
+  // avec « Effacer ») est le filtre « Statut » de « Toutes » — les cases du tableau (ordinateur), un choix au téléphone. La
+  // catégorie d'une vente est celle de son étiquette (`categorieVente`, src/ventesEcran.js), la même que le tableau.
+  const [vFiltre, setVFiltre] = useVueSession('ventes-filtre', FILTRE_VENTES_DEFAUT);
+  const statutsV = filtreVentesVersStatuts(vFiltre);
+  const catDe = (l) => (l.annul && l.annul.sorte === 'annulee' ? 'annulee' : categorieVente(l.etat ? motEtatVente(l.etat) : ''));
+  const garderStatut = (l) => !statutsV.length || statutsV.includes(catDe(l));
+  const lignesTel = React.useMemo(() => lignes.filter((l) => !(l.annul && l.annul.sorte === 'annulee') && garderStatut(l)), [lignes, vFiltre]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const lignesAnnul = React.useMemo(() => lignes.filter((l) => l.annul && l.annul.sorte === 'annulee' && garderStatut(l)), [lignes, vFiltre]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const optionsStatutTel = [{ cle: FILTRE_VENTES_DEFAUT, libelle: tr('tableau.tousStatuts') },
+    ...[['aexpedier', 'envoyer'], ['transit', 'route'], ['finalisees', 'terminee'], ['annulees', 'annulee']].map(([cle, c]) => ({ cle, libelle: tr('tableau.vente.' + c) }))];
+  // Plusieurs statuts cochés à l'ordinateur : le téléphone le DIT (une entrée de plus), jamais un filtre caché.
+  if (!optionsStatutTel.some((o) => o.cle === vFiltre) && statutsV.length) optionsStatutTel.push({ cle: vFiltre, libelle: statutsV.map((c) => tr('tableau.vente.' + c)).join(', ') });
+  const filtreStatutTel = { cle: 'statut', libelle: tr('tableau.statut'), valeur: optionsStatutTel.some((o) => o.cle === vFiltre) ? vFiltre : FILTRE_VENTES_DEFAUT, onChange: setVFiltre, options: optionsStatutTel };
   const [nAnnul, setNAnnul] = React.useState(30);
   const lignesHorsPlan = React.useMemo(() => toutesLignes.filter((l) => l.hp), [toutesLignes]);
   // (lot AJ) Où commencent les ventes sans date lue (en bas), et combien : dit une fois.
@@ -31666,7 +31700,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
         <VentesTableau achatDe={achatToutes} netDe={(l) => (NET_VENTES.de ? NET_VENTES.de(l) : null)} euros={(c) => montant(c / 100)} lignes={lignesT} pied={etatsT} majLe={majLeT} onRafraichir={() => { setMajLeT(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }}
           compte={filtreT.compte ? ((cptsT.find((x) => x.cle === filtreT.compte) || {}).libelle || '') : ''} filtres={filtresT} prix={prix} motEtat={motEtatVente} nomSite={(x) => NOM[x] || x} logoSite={(x) => <LogoSite site={x}/>}
           logoTransporteur={(t) => (t && t.cle ? <LogoTransporteur cle={t.cle} taille={24}/> : null)} Icon={Icon}
-          factureDe={factureDe}
+          factureDe={factureDe} statutsVue={statutsV} onStatutsVue={(liste) => setVFiltre(statutsVersFiltreVentes(liste))}
           imprimable={(l) => l.site === 'vinted' && motEtatVente(l.etat) === L.aEnvoyer}
           onImprimer={(ls) => { try { window.dispatchEvent(new CustomEvent('vrm:imprimer-choix', { detail: { tx: ls.filter((l) => l.site === 'vinted').map((l) => String(l.id)) } })); } catch (_) {} }}
           onOuvrir={ouvrirToutes}/>
@@ -31678,7 +31712,9 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   return (
     <div className="vrm-ventes-toutes" data-ventes-toutes={enCours ? 'lecture' : 'lu'} data-n={String(lignes.length)} style={{ padding: '4px 16px 16px' }}>
       <FiltrePlateformes ecran="ventes" options={optionsP} valeur={effP} onChange={choisirP} className="n-fp-nu"/>
-      {filtreCompteTel ? <div className="n-vt-compte-tel" data-ventes-compte-tel={effC || 'tous'}><FiltreSeulVentes filtre={filtreCompteTel}/></div> : null}
+      {/* (5 déc.) « Statut » à côté de « Compte », sur la même ligne. */}
+      <div className="n-vt-compte-tel" data-ventes-compte-tel={filtreCompteTel ? (effC || 'tous') : undefined} data-ventes-statut-tel={vFiltre}>
+        {filtreCompteTel ? <FiltreSeulVentes filtre={filtreCompteTel}/> : null}<FiltreSeulVentes filtre={filtreStatutTel}/></div>
       {visibles.length > 0 && (
         <div className="vrm-toutes-etats" style={{ display: 'flex', flexDirection: 'column', gap: 2, margin: '4px 0 10px', fontSize: 13, color: C.muted, lineHeight: 1.45 }}>
           {visibles.map(([s, k, txt]) => <div key={s} data-toutes-etat-site={s} data-etat={k} style={{ color: (k === 'pas-su' || k === 'partiel') ? C.warn : C.muted }}>{txt}</div>)}
@@ -35611,6 +35647,9 @@ function AppCoeur() {
             ? (() => { const nCptA = site === 'vinted' ? (comptesChoisissables || []).length : 0;
                 const gesteA = (cle, icone, titre, faire, attrs) => <Natif.Rangee key={cle} icone={<Icon name={icone} size={22}/>} titre={titre} onClick={faire} attrs={{ 'data-ach-geste': cle, ...attrs }}/>;
                 return <div className="v2-titre-ligne" data-ach-titre="" style={{ paddingRight: 0 }}><h1>{TITRES_TACHE[t]}</h1>
+                  {/* (4 déc. soir, A2) LA PLACE des actions d'Achats à l'ordinateur (Calculette, Relier achats et ventes), rendues par
+                      l'écran par portail, à droite du titre avant le « ⋯ » : avant, une ligne à part qui débordait de la colonne. */}
+                  <span className="vrm-achats-tete-ordi" data-achats-tete-ordi=""/>
                   <MenuPlateformeV2 id="achats-plus" Icon={Icon} Retour={FermeAuRetour} titre={TITRES_TACHE[t]} libelle=""
                     declencheur={(ouvrir, ouvert) => <Rond icone="more" label={tr('ach.plus.bouton')} titre={tr('ach.plus.bouton')} onClick={ouvrir} attrs={{ 'data-ach-plus': '', 'aria-haspopup': 'dialog', 'aria-expanded': ouvert ? 'true' : 'false' }}/>}>
                     <div data-ach-plus-feuille="">
@@ -35618,6 +35657,10 @@ function AppCoeur() {
                         {gesteA('ajouter', 'plus', tr('ach.plus.ajouter'), () => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }, { 'data-v2-principal': 'ajouter-achat' })}
                         {gesteA('retrouver', 'scan', tr('scan.r.bouton'), () => ouvrirRetrouver(t), { 'data-scan-retrouver-bouton': t })}
                         {gesteA('arrivee', 'box', tr('ach.plus.arrivee'), () => ouvrirRetrouver('achats', '', 'arrivee'), { 'data-arv-bouton': 'achats' })}
+                        {/* (5 déc., A2) Au téléphone, « Calculette » et « Relier achats et ventes » vivent ICI (à l'ordinateur : sur la ligne du
+                            titre, src/designV2/design-v2.css les masque dans ce menu — jamais deux fois). Les mêmes gestes que leurs boutons. */}
+                        {gesteA('calculette', 'euro', tr('achats.calculette'), () => { try { window.dispatchEvent(new Event('vrm:calculette')); } catch (_) {} }, { 'data-achats-calculette': 'menu' })}
+                        {gesteA('relier', 'link', tr('glisser.entree'), () => { try { window.__vrmRelierCible = { at: Date.now(), cible: '', retour: '' }; window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, { 'data-glisser-ouvrir': 'menu' })}
                       </Natif.Groupe>
                       {site==='vinted' && nCptA > 1 ? <div data-ach-compte=""><SelecteurCompte accounts={comptesChoisissables} sel={compteSel} setSel={setCompteSel} connecte={compteConnecte}/></div> : null}
                       <div className="v2-aide" data-ach-aide=""><PhraseEcran cle={t}/></div>
@@ -35723,7 +35766,7 @@ function AppCoeur() {
             aEnvoyer={(o) => aExpedier(o) && !(load('vinted_ship_done', {}) || {})[String(o.transaction_id)]} prix={(o) => (o.price && o.price.amount != null ? fmt(Number(o.price.amount)) : '')}
             onPro={() => voirAbonnement(setTab)}/></div>}</>)
           : (sitesPresents && !sitesPresents.has(site)) ? <OngletManque site={site} onglet={t} onNav={setTab}/>
-          : site==='vinted' ? (t==='achats' && !libre ? <MorceauSite site="vinted" eff={effAchats}>{rendreVinted(sec)}</MorceauSite> : rendreVinted(sec))
+          : site==='vinted' ? (t==='achats' && !libre ? <MorceauSite site="vinted" eff={effAchats} toujours={vitrineAchatsCoque}>{rendreVinted(sec)}</MorceauSite> : rendreVinted(sec))
           : site==='leboncoin' ? rendreLeboncoin(sec)
           : site==='ebay' ? rendreEbay(sec)
           : rendreVestiaire(t)}

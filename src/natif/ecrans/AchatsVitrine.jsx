@@ -17,10 +17,14 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { motsVendeur } from '../../profilVendeur.js';
-import { colisDuPoint, trierPoints } from '../../retraitsVue.js';
+import { colisDuPoint, trierPoints, mentionVerif } from '../../retraitsVue.js';
 import { rangeeRetrait } from '../../contenuColis.js';
 import { Guichet } from '../Guichet.jsx';
 import { lireRetraitsVitrine, abonnerRetraitsVitrine, poserVueAchats } from '../../achats/vitrineRetraits.js';
+import { useTuilesSites } from '../../achats/tuilesAchatsSites.js';
+import { useEffAchats } from '../../achats/FiltreAchats.jsx';
+import { nomPlateforme } from '../../plateformes.js';
+import { STYLE_FLOU } from '../../flouCompte.js';
 import { useEssentiel } from '../../AttenteEcran.jsx';
 import './achats-vitrine.css';
 
@@ -44,6 +48,9 @@ function colisVitrine(p, aides) {
   };
   return [...d.comptes.map((x) => vers(x, true)), ...d.verif.map((x) => vers(x, false))];
 }
+
+// La raison d'un colis « à vérifier », les MÊMES mots que la liste des points (src/natif/RetraitsPoints.jsx `MENTION`).
+const MENTION_VERIF = { depasse: 'retraits.m.depasse', 'trop-long': 'retraits.m.tropLong', 'sans-code': 'retraits.m.sansCode', transporteur: 'retraits.m.transporteur', doute: 'retraits.m.doute', autre: 'retraits.m.autre' };
 
 // L'état d'une ligne d'achat en mots (gris), sans rien deviner.
 function etatLigne(l, cat) {
@@ -98,19 +105,29 @@ function RangeeRetrait({ c, l, aides, Photo, Icon, Logo, lieu, onOuvrir }) {
   );
 }
 
-function Tuile({ t, Photo, onToucher }) {
+function Tuile({ t, Photo, onToucher, marque = false }) {
+  const label = [t.titre || tr('av.sansTitre'), t.etat, t.prix, marque ? nomPlateforme(t.site || 'vinted') : ''].filter(Boolean).join(' · ');
+  const dedans = (
+    <>
+      <span className="achv-tuile-photo" aria-hidden="true">
+        {t.photo && Photo ? Photo(t.photo) : <span className="achv-tuile-vide"/>}
+        {t.code ? <span className="achv-tuile-code" data-av-code={t.code}>{tr('av.code', { code: t.code })}</span> : null}
+        {marque ? <span className="achv-tuile-site" data-av-site={t.site || 'vinted'}>{nomPlateforme(t.site || 'vinted')}</span> : null}
+      </span>
+      <span className="achv-tuile-texte" aria-hidden="true">
+        <span className="achv-tuile-titre">{[t.titre || tr('av.sansTitre'), t.taille].filter(Boolean).join(' · ')}</span>
+        <span className="achv-tuile-pied"><span className="achv-tuile-etat">{t.etat}</span>{t.prix ? <b className="achv-tuile-prix">{t.prix}</b> : null}</span>
+      </span>
+    </>
+  );
+  // (4 déc. soir, A2) Une tuile d'un autre site : son lien (suivi Leboncoin, annonce eBay) s'ouvre ; sans lien, elle se lit sans
+  // se toucher (jamais un bouton qui ne fait rien). Un achat d'un AUTRE compte que celui ouvert : estompé, inerte (comme avant).
+  const attrsFlou = t.flou ? { 'data-flou': '1', inert: '', 'aria-hidden': 'true', style: STYLE_FLOU } : {};
   return (
-    <li className="achv-tuile" data-av-tuile={t.cle} data-av-cat={t.cat}>
-      <button type="button" className="achv-tuile-btn" onClick={onToucher} aria-label={[t.titre || tr('av.sansTitre'), t.etat, t.prix].filter(Boolean).join(' · ')}>
-        <span className="achv-tuile-photo" aria-hidden="true">
-          {t.photo && Photo ? Photo(t.photo) : <span className="achv-tuile-vide"/>}
-          {t.code ? <span className="achv-tuile-code" data-av-code={t.code}>{tr('av.code', { code: t.code })}</span> : null}
-        </span>
-        <span className="achv-tuile-texte" aria-hidden="true">
-          <span className="achv-tuile-titre">{[t.titre || tr('av.sansTitre'), t.taille].filter(Boolean).join(' · ')}</span>
-          <span className="achv-tuile-pied"><span className="achv-tuile-etat">{t.etat}</span>{t.prix ? <b className="achv-tuile-prix">{t.prix}</b> : null}</span>
-        </span>
-      </button>
+    <li className="achv-tuile" data-av-tuile={t.cle} data-av-cat={t.cat} data-av-tuile-site={t.site || 'vinted'} {...attrsFlou}>
+      {onToucher ? <button type="button" className="achv-tuile-btn" onClick={onToucher} aria-label={label}>{dedans}</button>
+        : t.href ? <a className="achv-tuile-btn" href={t.href} target="_blank" rel="noreferrer" aria-label={label}>{dedans}</a>
+          : <div className="achv-tuile-btn achv-tuile-lue" role="group" aria-label={label}>{dedans}</div>}
     </li>
   );
 }
@@ -130,6 +147,12 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   const [guichet, setGuichet] = React.useState(null);   // { p, depart }
 
   const aides = ret && ret.aides;
+  // (4 déc. soir, A2 — règle 11) Les achats Leboncoin, eBay, Vestiaire : publiés par leurs morceaux (src/achats/tuilesAchatsSites.js).
+  const autresSites = useTuilesSites();
+  // Le filtre par site de l'onglet (Toutes · Vinted · Leboncoin…) : la vitrine l'applique à ses tuiles. Les colis à retirer et la
+  // ligne du mois sont ceux de Vinted (les mêmes règles qu'avant) : sous un autre site, ils se taisent (avant : la section entière).
+  const effSite = useEffAchats();
+  const vintedVu = effSite === 'toutes' || effSite === 'vinted';
   const points = ret && ret.lu ? trierPoints((ret.points || []).filter((p) => { const d = colisDuPoint(p); return d.comptes.length + d.verif.length > 0; })) : null;
   const aRetirer = points ? points.flatMap((p) => colisVitrine(p, aides)) : [];
   const nRetirer = points ? aRetirer.filter((c) => c.compte).length : null;
@@ -149,13 +172,15 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
       const cat = l.statut === 'route' ? 'route' : l.statut === 'retirer' ? 'confirmer' : aRelier && aRelier.has(tx) ? 'relier' : 'autre';
       out.push({ cle: tx, cat, titre: l.titre, taille: l.champs ? l.champs.taille : '', photo: l.photo, prix: l.prix, code: '', etat: etatLigne(l, cat), num: l.num || '', ligne: l, t: l.t || 0, prixN: l.prixNombre });
     }
+    for (const t of autresSites || []) out.push({ ...t, ligne: null, taille: '' });
     return out;
-  }, [aRetirer.map((c) => c.cle + c.code).join(','), lignes, aRelier]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [aRetirer.map((c) => c.cle + c.code).join(','), lignes, aRelier, autresSites]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const nRoute = tuiles.filter((t) => t.cat === 'route' || t.cat === 'confirmer').length;
-  const nRelier = tuiles.filter((t) => t.cat === 'relier').length;
+  const duSite = (t) => effSite === 'toutes' || (t.site || 'vinted') === effSite;
+  const nRoute = tuiles.filter((t) => duSite(t) && (t.cat === 'route' || t.cat === 'confirmer')).length;
+  const nRelier = tuiles.filter((t) => duSite(t) && t.cat === 'relier').length;
   const pastilles = [
-    { cle: 'retirer', n: nRetirer || 0, lib: tr('av.p.retirer') },
+    { cle: 'retirer', n: vintedVu ? (nRetirer || 0) : 0, lib: tr('av.p.retirer') },
     { cle: 'route', n: nRoute, lib: tr('av.p.route') },
     { cle: 'relier', n: nRelier, lib: tr('av.p.relier') },
   ].filter((p) => p.n > 0);
@@ -164,8 +189,8 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
 
   const mots = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const ordre = { retirer: 0, route: 1, confirmer: 1, relier: 2, autre: 3 };
-  const garder = (t) => (!filtreEff || (filtreEff === 'route' ? (t.cat === 'route' || t.cat === 'confirmer') : t.cat === filtreEff))
-    && (!mots.length || mots.every((m) => [t.titre, t.taille, t.num ? 'n°' + t.num : '', t.code].join(' ').toLowerCase().includes(m)));
+  const garder = (t) => duSite(t) && (!filtreEff || (filtreEff === 'route' ? (t.cat === 'route' || t.cat === 'confirmer') : t.cat === filtreEff))
+    && (!mots.length || mots.every((m) => [t.titre, t.taille, t.num ? 'n°' + t.num : '', t.code, nomPlateforme(t.site || 'vinted')].join(' ').toLowerCase().includes(m)));
   const liste = tuiles.filter(garder).sort((a, b) => {
     if (tri === 'prix-haut') return (b.prixN ?? -1) - (a.prixN ?? -1);
     if (tri === 'prix-bas') return (a.prixN ?? Infinity) - (b.prixN ?? Infinity);
@@ -174,7 +199,9 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   const montres = liste.slice(0, voir);
 
   const ouvrirGuichet = (c) => setGuichet({ p: c.p, depart: c.cle });
-  const toucher = (t) => () => { if (t.colis) ouvrirGuichet(t.colis); else if (t.ligne && onOuvrir) onOuvrir(t.ligne); };
+  const toucher = (t) => (t.colis || (t.ligne && onOuvrir) ? () => { if (t.colis) ouvrirGuichet(t.colis); else onOuvrir(t.ligne); } : null);
+  // La marque du site sur chaque tuile dès que la grille mêle plusieurs sites (sinon elle ne dit rien).
+  const marque = new Set(tuiles.map((t) => t.site || 'vinted')).size > 1;
 
   const ouverture = (p) => { try { const o = aides && aides.ouvertureDe ? aides.ouvertureDe(p) : null; return o && o.phrase ? o.phrase : ''; } catch (_) { return ''; } };
   const nomPoint = (p) => p.nom || tr('av.pointRelais');
@@ -185,10 +212,10 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
 
   return (
     <section className={'achv' + (ordi ? ' achv-ordi' : '')} data-av="" data-av-retirer={nRetirer == null ? '' : String(nRetirer)} data-av-route={String(nRoute)} data-av-relier={String(nRelier)}>
-      <p className="achv-mois" data-av-mois={mois && mois.montant != null ? 'lu' : 'pas-su'}>
+      {vintedVu ? <p className="achv-mois" data-av-mois={mois && mois.montant != null ? 'lu' : 'pas-su'}>
         <span>{mois ? mois.libelle : ''}</span>
         {mois && mois.montant != null ? <> · <b data-av-montant="">{mois.auMoins ? tr('av.auMoins', { montant: mois.montant }) : mois.montant}</b>{mois.n != null ? ' ' + tv('av.pour', { n: mois.n }) : ''}</> : <> · —</>}
-      </p>
+      </p> : null}
 
       <div className="achv-barre">
         {avecPastilles ? (
@@ -204,7 +231,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
         {ordi ? <Outils q={q} setQ={setQ} tri={tri} setTri={setTri} Icon={Icon} ordi/> : null}
       </div>
 
-      {aProposer.length && (!filtreEff || filtreEff === 'retirer') ? (
+      {vintedVu && aProposer.length && (!filtreEff || filtreEff === 'retirer') ? (
         <ul className="achv-rangees" data-av-rangees={String(aProposer.length)} aria-label={tr('av.p.retirer')}>
           {aProposer.filter((c) => !mots.length || mots.every((m) => [c.titre, c.code, c.p && c.p.nom].join(' ').toLowerCase().includes(m))).map((c) => (
             <RangeeRetrait key={c.cle} c={c} l={c.tx ? (lignes || []).find((x) => String(x.cle) === c.tx) : null} aides={aides} Photo={Photo} Icon={Icon} Logo={ret && ret.Logo}
@@ -212,15 +239,32 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
               onOuvrir={() => ouvrirGuichet(c)}/>))}
         </ul>
       ) : null}
-      {nVerif > 0 && (!filtreEff || filtreEff === 'retirer') ? (
-        <button type="button" className="achv-verif" data-av-verif={String(nVerif)} onClick={() => poserVueAchats('tableau')}>{tv('av.aVerifier', { n: nVerif })}</button>
+      {/* (4 déc. soir, coordinateur) « N colis à vérifier » se déplie : chaque colis, SA raison en une ligne (la même règle et les mêmes
+          mots que la liste des points : `mentionVerif`). Jamais proposé au retrait ; toucher ouvre le comptoir (son code reste visible). */}
+      {vintedVu && nVerif > 0 && (!filtreEff || filtreEff === 'retirer') ? (
+        <details className="achv-verif" data-av-verif={String(nVerif)}>
+          <summary className="achv-verif-tete">{tv('av.aVerifier', { n: nVerif })}</summary>
+          <ul className="achv-verif-liste">
+            {aRetirer.filter((c) => !c.compte).map((c) => { const raison = mentionVerif(c.x) || 'autre';
+              const nomT = c.p && (c.p.transporteurs || [])[0] && aides && aides.nomTransporteur ? aides.nomTransporteur(c.p.transporteurs[0]) : '';
+              const titre = c.titre || (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('av.sansTitre'));
+              return (
+                <li key={c.cle} data-av-verif-colis={c.cle} data-av-verif-raison={raison}>
+                  <button type="button" className="achv-verif-ligne" onClick={() => ouvrirGuichet(c)}>
+                    <span className="achv-verif-titre">{[titre, c.code, nomPoint(c.p)].filter(Boolean).join(' · ')}</span>
+                    <span className="achv-verif-raison">{tr(MENTION_VERIF[raison] || MENTION_VERIF.autre)}</span>
+                  </button>
+                </li>
+              ); })}
+          </ul>
+        </details>
       ) : null}
 
       {!ordi ? <Outils q={q} setQ={setQ} tri={tri} setTri={setTri} Icon={Icon}/> : null}
 
       {filtreEff === 'retirer' ? null : montres.length ? (
         <ul className="achv-grille" data-av-grille={String(liste.length)}>
-          {montres.map((t) => <Tuile key={t.cle} t={t} Photo={Photo} onToucher={toucher(t)}/>)}
+          {montres.map((t) => <Tuile key={t.cle} t={t} Photo={Photo} onToucher={toucher(t)} marque={marque}/>)}
         </ul>
       ) : <p className="achv-vide" data-av-vide="">{mots.length || filtreEff ? tr('av.rienIci') : tr('av.aucunAchat')}</p>}
       {liste.length > voir ? <button type="button" className="achv-plus" data-av-plus="" onClick={() => setVoir((v) => v + PAR_PAGE)}>{tr('av.voirPlus', { n: Math.min(PAR_PAGE, liste.length - voir) })}</button> : null}
