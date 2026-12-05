@@ -397,6 +397,8 @@ try {
     ['forme inconnue qui efface la copie d’avant', s => s.replace("perform public.vrm_t_ecart(p_owner, p_id, fam, 'forme', 1, 'payload.items absent');", "delete from public.annonces where owner = p_owner and compte = v_compte; perform public.vrm_t_ecart(p_owner, p_id, fam, 'forme', 1, 'payload.items absent');")],
     ['N° réécrits (do update au lieu de do nothing)', s => s.replace('on conflict (owner, cle_num) do nothing', 'on conflict (owner, cle_num) do update set valeur = excluded.valeur')],
     ['jetons recopiés dans comptes', s => s.replace("login text, domaine text,\n  empreinte", "login text, domaine text, access_token text,\n  empreinte").replace("insert into public.comptes as c (owner, plateforme, compte_id, login, domaine, empreinte)\n  select p_owner, 'vinted', public.vrm_t_texte(j -> 'vinted_user_id'), public.vrm_t_texte(j -> 'login'),", "insert into public.comptes as c (owner, plateforme, compte_id, login, domaine, access_token, empreinte)\n  select p_owner, 'vinted', public.vrm_t_texte(j -> 'vinted_user_id'), public.vrm_t_texte(j -> 'login'), j ->> 'access_token',")],
+    ['litige jugé sur le sujet seul (toute famille d’e-mail)', s => s.replace(/p_id ~ '\^email_\(inconnu\|achat\|retourdemande\)_'\s+and p_sujet ~/, 'p_sujet ~')],
+    ['conversation rangée sous un n° qui n’est pas celui de la ligne', s => s.replace("if v_cle <> substring(p_id from '^harvest_[0-9]+_conv_(.+)$') then", "if false then")],
   ];
   console.log('\n── mutations (petite base) : chacune doit rougir');
   for (const [nom, f] of MUT) {
