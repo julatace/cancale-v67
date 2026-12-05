@@ -2420,6 +2420,16 @@
   .vu-plein:active:not(:disabled) { background: var(--vu-plein-appui); }
   .vu-plaque .vu-plein { background: var(--vu-plein-sur-plaque); color: var(--vu-plein-sur-plaque-encre); }
   .vu-sec { background: var(--vu-teinte); color: var(--vu-teinte-encre); }
+  /* 5.551 : « Tout arrêter » et les gestes de l'écran d'action — une touche GRISE bien marquée, jamais un plein (ni noir, ni crème). */
+  .vu-btn.vu-arret { background: var(--n-carte-2, #383E45); color: var(--n-encre, #F1F4F2); box-shadow: inset 0 0 0 1px var(--n-bord, #474E56); font-weight: 650; }
+  .vu-btn.vu-arret:active:not(:disabled) { background: var(--n-bord, #474E56); }
+  .vu-segs { position: relative; display: flex; gap: 3px; height: 8px; margin: 4px 0; }
+  .vu-segs i { flex: 1; min-width: 2px; border-radius: 999px; background: var(--n-carte-2, #383E45); }
+  .vu-segs i[data-s="fait"] { background: var(--n-encre, #F1F4F2); }
+  .vu-segs i[data-s="cours"] { background: linear-gradient(90deg, var(--n-encre, #F1F4F2) 0 40%, var(--n-carte-2, #383E45) 40%); background-size: 250% 100%; animation: vu-seg 1.4s linear infinite; }
+  @keyframes vu-seg { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  .vu-segs ~ .vu-barre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; }
+  @media (prefers-reduced-motion: reduce) { .vu-segs i[data-s="cours"] { animation: none; } }
   .vu-sec:active:not(:disabled) { background: var(--vu-teinte-appui); }
   .vu-coque > .vu-sec, .vu-sur-coque .vu-sec { background: var(--vu-teinte); color: var(--vu-sur); }
   /* 22 nov. (audit, banc « tout toucher ») : un lien court (« Aucun », 37 px) reste une cible de 44 px. */
@@ -2591,6 +2601,9 @@
   :host([data-theme="clair"]), :host([data-theme="clair"]) .carte[data-grand], .vu-racine.vu-racine.vu-racine[data-theme="clair"] { ${CLAIR_APP} }
   .vu-point { background: var(--vu-sur-2); box-shadow: none; }
   .vu-point[data-k="geste"] { background: var(--vu-sur); box-shadow: none; }
+  /* 5.551 (Julien, 5 déc.) La carte « en cours » du panneau : « Tout arrêter » sur toute la largeur, la touche grise (jamais un
+     plein crème). */
+  .carte[data-grand] .principal[data-fav="encours"] [data-fav-arreter].vu-arret { width: 100%; min-height: 48px; margin-top: 10px; border-radius: 12px; background: var(--n-carte-2, #383E45); color: var(--n-encre, #F1F4F2); border: 1px solid var(--n-bord, #474E56); box-shadow: none; font-weight: 650; }
   `;
   function couleursApp(racine) {
     try {
@@ -2678,6 +2691,9 @@
   }
   // Les pièces, en HTML (valeurs déjà échappées par l'appelant, ou passées par `esc`).
   const etiquette = (n, grand) => (n ? `<span class="vu-n${grand ? ' vu-grand' : ''}" data-num="${esc(n)}"><small>N°</small>${esc(n)}</span>` : '');
+  // 5.551 : la progression en SEGMENTS (un par article, de 2 à 30) — dessin seulement, posé AVANT la barre (qui reste pour
+  // les lecteurs d'écran, `role="progressbar"`, et se masque visuellement derrière les segments : CSS `.vu-segs ~ .vu-barre`).
+  const segs = (fait, total) => { const t = Number(total) || 0, f = Math.max(0, Math.min(t, Number(fait) || 0)); if (t < 2 || t > 30) return ''; return `<div class="vu-segs segs" aria-hidden="true" data-segs="${f}/${t}">${Array.from({ length: t }, (_, i) => `<i${i < f ? ' data-s="fait"' : i === f ? ' data-s="cours"' : ''}></i>`).join('')}</div>`; };
   const barre = (pc, attrs) => `<div class="vu-barre" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pc)}"${attrs || ''}><i style="width:${Math.max(0, Math.min(100, Number(pc) || 0))}%"></i></div>`;
   // 5.410 : le logo d'un transporteur (la tuile de l'app, copie refabriquée) ; clé inconnue ⇒ '' (jamais une marque devinée).
   const logoTransp = (cle, taille) => { const m = LOGOS_TRANSP[cle]; const t = Number(taille) || 20; return m ? `<span class="vu-transp" aria-hidden="true" style="width:${t}px;height:${t}px"><svg viewBox="0 0 32 32" width="100%" height="100%" focusable="false"><rect width="32" height="32" fill="${m.fond}"/>${m.svg}${LISERE_TRANSP}</svg></span>` : ''; };
@@ -3052,5 +3068,5 @@
     } catch (_) {}
   }
   const PRIX_MINI = Object.freeze({ html: prixMiniHtml, lier: prixMiniLier, reponses: prixMiniReponses, cle: pmCle });
-  globalThis.VRM_UI = Object.freeze({ ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
+  globalThis.VRM_UI = Object.freeze({ segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
 })();
