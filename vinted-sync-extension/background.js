@@ -42995,7 +42995,9 @@ async function versionsLignesTravail() {
 async function avecVersionLigne(id, cle, lire) {
   let moi = ''; try { const s = await authToken(); moi = s && s.user_id ? String(s.user_id) : ''; } catch (_) { moi = ''; }
   const v = LIGNES_TRAVAIL.includes(id) ? await versionsLignesTravail() : null;
-  const ver = v && typeof v[id] === 'string' ? v[id] : null;
+  // (5 déc.) Une ligne ABSENTE n'est jamais rangée : sa création (par l'app, sans `rev` — ex. le choix « pause » d'un compte
+  // bloqué posé dans `main`) dans le même réveil ne doit jamais être masquée par « absente » (audit-compte-bloque E4).
+  const ver = v && typeof v[id] === 'string' && v[id] !== 'absente' ? v[id] : null;
   const k = id + '|' + String(cle || '').slice(0, 400);
   let tout = null; try { tout = (await chrome.storage.local.get(CACHE_LIGNES))[CACHE_LIGNES] || null; } catch (_) { tout = null; }
   const c = tout && tout.owner === moi && tout.l ? tout.l[k] : null;

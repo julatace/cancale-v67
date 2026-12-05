@@ -137,6 +137,13 @@ Preuves : rouge sur `origin/main` (les deux scénarios, Ma journée : 7 contrôl
 scénarios, 254 s). En CI : `charge-navigateur@SCENARIOS=prouve` (part 2) et `@SCENARIOS=coupe` (part 3) —
 `ci-controles.py --diff origin/main` : trois ajouts, rien de retiré.
 
+**Correctif du 5 déc. (CI rouge sur `audit-compte-bloque` E4)** : le signal de travail rangeait une ligne ABSENTE
+(version « absente ») ; l'app crée `main` sans `rev` (le choix « pause » d'un compte bloqué) et, dans le même réveil
+(mémo des versions, 3 s), l'extension relisait la valeur « absente » rangée : SA pause n'était pas vue et l'arrêt
+« modération » répondait à sa place. Une ligne absente n'est plus jamais rangée (`avecVersionLigne`) ;
+`audit-signal-travail` 10 (rouge sur l'ancien fond). Zips régénérés (5.547.0 jamais servie).
+⚠️ J'avais classé à tort `audit-compte-bloque` « rouge aussi sur main » : il était vert sur `main`.
+
 ⚠️ Constaté, PAS corrigé ici (rouge aussi sur `origin/main` 16d5c131d, donc antérieur) : `scripts/bancs/deux-appareils.cjs`
 (hors CI) — « B : son mode sombre est en base — false » après un PATCH en conflit puis un PATCH réussi. À instruire à
 part (le mode sombre par défaut du 25 nov. contre la fixture `vinted_dark: false` ? ou une vraie perte à la fusion).

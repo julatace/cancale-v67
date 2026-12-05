@@ -86,6 +86,17 @@ const IDX = /id=eq\.vrm_repub_programme&select=a:data->attentes/, FULL = /id=eq\
     F.lignes.main = { rev: 6, vinted_bleam: { comptes: { 1: { favMessages: 'b' } } } };
     dit(await b() === 'b' && F.compte(BLEAM) === 2, '5 `main` change de `rev` (l’app a écrit) ⇒ relu, la nouvelle valeur');
   }
+  {
+    // 10. `main` ABSENTE, puis créée par l'app (sans `rev`) dans le même réveil : jamais la valeur « absente » rangée.
+    const F = monter();
+    delete F.lignes.main;
+    F.reveil();
+    const m1 = await F.ctx.lireMain(['vinted_bleam']);
+    F.lignes.main = { vinted_bleam: { comptes: { 1: { favMessages: 'neuf' } } } };
+    const m2 = await F.ctx.lireMain(['vinted_bleam']);   // même réveil : le mémo des versions dit encore « absente »
+    const v = m2 && m2.vinted_bleam && m2.vinted_bleam.comptes ? m2.vinted_bleam.comptes[1].favMessages : null;
+    dit(v === 'neuf', '10 ligne absente puis créée dans le même réveil ⇒ relue (« absente » n’est jamais rangée)', { m1, v });
+  }
   console.log(`\n${ok} ✅ · ${ko} ❌`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log(e && e.stack); process.exit(1); });
