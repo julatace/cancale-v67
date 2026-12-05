@@ -566,11 +566,11 @@
     const p0 = pauseDe(a), parAutre = !!p0 && p0.k !== 'toi';
     // ⚠️ 5.520 (Julien, 3 déc. : « pas de bouton redémarrer ») : plus jamais d'attente « Tout arrêter » — le fond FINIT l'envoi,
     //    et son « Envoyer » suivant part toujours. Plus de « Reprendre l’envoi » (5.517).
-    const gestes = filePause === 'oui' ? `<button class="vu-btn vu-arret" data-fav-reprendre>${esc(T('a_reprendre'))}</button>`
+    const gestes = filePause === 'oui' ? `<button class="vu-btn vu-plein" data-fav-reprendre>${esc(T('a_reprendre'))}</button>`
       : parAutre ? '' : `<button class="vu-btn vu-sec" data-pause-apres${pauseEnVol || filePause === 'apres' ? ' disabled' : ''}><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg>${esc(filePause === 'apres' ? T('fa_pause_apres') : T('fp_mettre_pause'))}</button>`;
     return `<div class="voile fav" data-action-plein data-action-fav data-lot="${esc(lotDe(a))}" role="dialog" aria-modal="true" aria-label="${esc(T('f_titre'))}"><div class="boite vu-coque vu-sur-coque fav">${tete}`
       + favCoursHtml(a, it)
-      + `${favPauseHtml(a)}<div class="fav-prog">${chiffres}${total ? U.barre(pc) : ''}</div>${liste}`
+      + `${favPauseHtml(a)}<div class="fav-prog">${chiffres}${total && U.segs ? U.segs(total - (Number(c.reste) || 0), total) : ''}${total ? U.barre(pc) : ''}</div>${liste}`
       + `<div data-essai-zone>${essaiHtml(a)}</div>`
       + `<div class="gestes${gestes ? '' : ' seul'}">${gestes}<button class="vu-btn vu-sec" data-arreter>${esc(arretDemande ? T('c_arret_en_cours') : T('c_tout_arreter'))}</button></div>`
       + `<div class="dit">${esc(T('fa_verrou'))}</div></div></div>`;
