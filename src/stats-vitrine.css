@@ -30,13 +30,6 @@
 .vrm-stats-vitrine .vrm-sv-carte-tete .vrm-sv-note { white-space: nowrap; }
 .vrm-stats-vitrine .vrm-sv-vide { font-size: 13px; color: var(--vrm-muted); line-height: 1.5; }
 
-/* Vendu par semaine : barres grises, celle en cours en cobalt. */
-.vrm-stats-vitrine .vrm-sv-barres { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; align-items: end; padding: 0 2px; }
-.vrm-stats-vitrine .vrm-sv-barre-col { display: flex; flex-direction: column; align-items: center; min-width: 0; }
-.vrm-stats-vitrine .vrm-sv-barre-zone { width: 100%; display: flex; align-items: flex-end; justify-content: center; }
-.vrm-stats-vitrine .vrm-sv-barre { width: min(32px, 72%); border-radius: 2px 2px 0 0; background: color-mix(in srgb, var(--vrm-muted) 24%, var(--vrm-bg)); }
-.vrm-stats-vitrine .vrm-sv-barre[data-en-cours] { background: var(--vrm-accent); }
-.vrm-stats-vitrine .vrm-sv-barre-lib { font-size: 11px; color: var(--vrm-muted); margin-top: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Lignes : nom · piste · chiffre. */
 .vrm-stats-vitrine .vrm-sv-lignes { display: flex; flex-direction: column; }
@@ -92,7 +85,6 @@
   .vrm-stats-vitrine .vrm-sv-boost { gap: 8px; }
   .vrm-stats-vitrine .vrm-sv-boost-case { padding: 12px 10px; }
   .vrm-stats-vitrine .vrm-sv-boost-case .vrm-sv-tuile-val { font-size: 15px; }
-  .vrm-stats-vitrine .vrm-sv-barre-zone { height: 140px !important; }
 }
 
 /* (2 nov.) « Quel compte vend le mieux » : une phrase, sans chiffre (les lignes les portent). */
