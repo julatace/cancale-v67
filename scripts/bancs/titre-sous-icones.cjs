@@ -48,7 +48,12 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
           for (let n = it.nextNode(); n; n = it.nextNode()) {
             if (!/\S/.test(n.nodeValue)) continue;
             const rg = document.createRange(); rg.selectNodeContents(n);
-            for (const q of rg.getClientRects()) {
+            // (5 déc.) Le texte ABRÉGÉ (« Aujou… », overflow + ellipse) : seule la part VISIBLE compte — la boîte du texte rognée par
+            // chaque ancêtre (jusqu'à la barre) qui coupe ce qui déborde. Avant, le texte entier (caché compris) était jugé.
+            const clip = (() => { let c = { left: -1e9, right: 1e9, top: -1e9, bottom: 1e9 }; for (let e = n.parentElement; e && e !== barre.parentElement; e = e.parentElement) { const st = getComputedStyle(e); if (st.overflowX !== 'visible' || st.textOverflow === 'ellipsis') { const r = e.getBoundingClientRect(); c = { left: Math.max(c.left, r.left), right: Math.min(c.right, r.right), top: Math.max(c.top, r.top), bottom: Math.min(c.bottom, r.bottom) }; } } return c; })();
+            for (const q0 of rg.getClientRects()) {
+              const q = { left: Math.max(q0.left, clip.left), right: Math.min(q0.right, clip.right), top: Math.max(q0.top, clip.top), bottom: Math.min(q0.bottom, clip.bottom) };
+              q.width = q.right - q.left;
               if (q.width < 1) continue;
               for (const k of icones) if (coupe(q, k.getBoundingClientRect())) fautes.push(`« ${n.nodeValue.trim()} » ${Math.round(q.left)}–${Math.round(q.right)} sous ${k.getAttribute('aria-label') || k.tagName} ${Math.round(k.getBoundingClientRect().left)}–${Math.round(k.getBoundingClientRect().right)}`);
               if (q.left < -0.5 || q.right > innerWidth + 0.5) dehors.push(`${Math.round(q.left)}–${Math.round(q.right)}`);
