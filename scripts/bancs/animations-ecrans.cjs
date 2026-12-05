@@ -10,6 +10,7 @@
 //   RM  `prefers-reduced-motion: reduce` : ni révélation, ni cascade (aucune animation créée) ;
 //   E1  aucune erreur de page.
 // Rouge sur main (rien de tout cela n'existe), vert après.
+require('./_porte-banc.cjs');   // la garde réseau du banc (audit-garde-bancs G1)
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const fs = require('fs'), http = require('http'), path = require('path');
 const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
