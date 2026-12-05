@@ -23,7 +23,7 @@
 @layer vrm-natif {
   :root {
     /* ⚠️⚠️ (26 nov., décision de Julien : « j'aime bien le 14 et 15 » → « 14 en sombre, 15 en clair ») CLAIR = MONOCHROME : blanc pur,
-       cartes #F3F3F3, encre noire, accent noir. SOMBRE = GRAPHITE ET VERT : #22262B, cartes #2E3339, accent vert #5BD68F. */
+       cartes #F3F3F3, encre noire, accent noir. SOMBRE = GRAPHITE ET ARDOISE : #22262B, cartes #2E3339, accent ardoise #C9D6E3 (5 déc. ; vert #5BD68F avant). */
     /* ── couleurs du contrat ── */
     --n-fond: #FFFFFF;   /* (25 nov., Julien : « gris moyen c'est d'accord » — entre le clair #DFE1E5 et la nuit #1C1C20 ; avant, 23 nov. : « gris clair ») */
     --n-laterale: #F5F5F5;            /* la barre latérale (25 nov.) : un cran plus CLAIR que la page grise (secondaire 5,9:1, entrée active 4,9:1) */
@@ -154,10 +154,14 @@
     --n-texte: #E9EDEA;
     --n-encre-2: #A8B1AC;
     --n-encre-3: #8C958F;
-    --n-accent: #5BD68F;
-    --n-plein: #5BD68F;   /* le plein = l'encre (texte blanc pur la nuit) */
-    --n-sur-plein: #13241A;
-    --n-teinte: rgb(91 214 143 / .14);
+    /* ⚠️ (5 déc., Julien : « passe en ardoise ») l'accent de la nuit est l'ARDOISE, plus le vert #5BD68F : onglet actif,
+       lien, sélection, LE plein (« Oui, proposer 82 € ») ; SA bulle en ardoise foncée. Le vert ne reste qu'aux jetons
+       --n-vert* (fait / prêt / en ligne) et à l'écart positif (--n-heros-hausse, --n-graphe-ligne).
+       Mesuré : plein #C9D6E3 / #16181D 12,0:1 ; accent sur le fond 10,3:1, sur la carte 8,6:1 ; bulle #474E56 / blanc 8,4:1. */
+    --n-accent: #C9D6E3;
+    --n-plein: #C9D6E3;
+    --n-sur-plein: #16181D;
+    --n-teinte: rgb(201 214 227 / .14);   /* SA bulle (#474E56) : src/messages/messages-parfaits.css, --mb-moi */
     --n-ambre: #F1F4F2;   /* (24 nov., #1320, Julien : « pas d'orange ») la nuit aussi : « à faire » = l'accent clair + le gras */
     --n-ambre-fond: rgb(244 244 245 / .10);
     --n-ambre-bord: rgb(244 244 245 / .24);
