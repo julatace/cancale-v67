@@ -26,6 +26,9 @@ async function capturer(dossier) {
     // Une base NEUVE par capture : ce qu'une ouverture écrit (le thème, le pool des N°) ne doit pas déteindre sur la
     // suivante — mesuré après l'écriture de `main` par return=representation : « clair » rendu sombre, N° décalés.
     const b = P.base();
+    // L'heure d'une ligne ne bouge pas sans écriture (comme la vraie base) : la base du banc la refabrique à chaque lecture,
+    // et la veille de `main` (5 déc.) relit alors tout à chaque tour — l'écran changeait pendant la capture.
+    { const fixe = new Date().toISOString(); for (const l of [...b.main, ...b.rows]) if (!l.updated_at) l.updated_at = fixe; }
     const { ctx, pg } = await P.ouvrir(nav, { W, sombre: t === 'sombre', b, url: '/?tab=' + e });
     await pg.emulateMedia({ reducedMotion: 'reduce' });
     await pg.waitForTimeout(6000);
@@ -60,9 +63,11 @@ function comparer(a, b) {
     if (!fs.existsSync(path.join(b, f))) { console.log(`❌ ${f} : absente de ${b}`); ko++; continue; }
     const x = PNG.sync.read(fs.readFileSync(path.join(a, f))), y = PNG.sync.read(fs.readFileSync(path.join(b, f)));
     if (x.width !== y.width || x.height !== y.height) { console.log(`❌ ${f} : tailles ${x.width}×${x.height} / ${y.width}×${y.height}`); ko++; continue; }
-    let diff = 0, premier = null;
-    for (let i = 0; i < x.data.length; i += 4) if (x.data[i] !== y.data[i] || x.data[i + 1] !== y.data[i + 1] || x.data[i + 2] !== y.data[i + 2] || x.data[i + 3] !== y.data[i + 3]) { diff++; if (!premier) { const p = i / 4; premier = `${p % x.width},${Math.floor(p / x.width)}`; } }
-    console.log(`${diff ? '❌' : '✅'} ${f}${diff ? ` : ${diff} pixels différents (premier en ${premier})` : ' : identique au pixel'}`);
+    let diff = 0, premier = null, ecart = 0;
+    for (let i = 0; i < x.data.length; i += 4) if (x.data[i] !== y.data[i] || x.data[i + 1] !== y.data[i + 1] || x.data[i + 2] !== y.data[i + 2] || x.data[i + 3] !== y.data[i + 3]) { diff++; for (let c = 0; c < 4; c++) ecart = Math.max(ecart, Math.abs(x.data[i + c] - y.data[i + c])); if (!premier) { const p = i / 4; premier = `${p % x.width},${Math.floor(p / x.width)}`; } }
+    // L'écart le plus grand d'un canal est DIT (1 niveau = le lissage du rendu logiciel, mesuré sur le même build) ; le
+    // verdict reste au pixel exact.
+    console.log(`${diff ? '❌' : '✅'} ${f}${diff ? ` : ${diff} pixels différents (premier en ${premier}, écart max ${ecart} niveau${ecart > 1 ? 'x' : ''})` : ' : identique au pixel'}`);
     if (diff) ko++;
   }
   console.log(ko ? `\n❌ css-identique : ${ko} capture(s) différente(s) sur ${noms.length}` : `\n✅ css-identique : ${noms.length} captures identiques au pixel`);
