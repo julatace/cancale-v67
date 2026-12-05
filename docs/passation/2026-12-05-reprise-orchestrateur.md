@@ -17,7 +17,7 @@
 |---|---|---|
 | A1 | session_01VW8hY7TAt242Y5nERYxjJo | **#1777 extension 5.550.0** (favoris : « rien n'a été envoyé » alors que c'est parti). Conflit réglé, CI relancée. À FUSIONNER dès vert. |
 | D1 | session_01VW8hYBk21ZdM5akgff6UsN | **#1778 (brouillon) extension 5.551.0** : nouvel affichage panneau / écran plein / fenêtre favoris (gris de l'app, segments, plus de noir ni de crème). Attend la fusion de #1777 pour : merge main, poser 5.551.0, régénérer le zip, sortir du brouillon. Avant/après : https://claude.ai/artifact/RFRcuQPQoWLyjGRnbX4CNK (images corrigées). **Prévenir D1 dès que #1777 est fusionnée.** |
-| R7 | session_01VW8hY8uEKnLLaM5Ajh7ZxP | Découpage de l'app (Julien a dit « oui ») : C0 fusionné (#1776). En cours : **C1 Achats**, puis C2 Annonces, C3 Ventes, C4 Messages, C5 composants de tête ; Colis en dernier. C7 (déplacer la logique) = NON sauf décision. Plan : `docs/passation/2026-12-05-decoupe-comptabilite.md`. |
+| R7 | session_01VW8hY8uEKnLLaM5Ajh7ZxP | Série C CLOSE (mesure : le build découpe déjà les rendus depuis le 27 nov., `_sections-differees.cjs` ; C1 rendait plus lourd). Petite PR : retrait de l’outil C0, banc `decoupe-compta-roles` gardé. Fusionner quand c’est vert. |
 | A3 | session_01VW8hYBfZ8gcXX6Y9ige9Dp | App plus rapide, feuille de style **lot B'** (validé) : règles CSS à clé large (balise, attribut, `*`), une famille par PR, preuve au pixel + cascade, mesure sur Ventes (style 4,7 s → 3,4 s visé), Ma journée intouchée. |
 | A2 | session_01VW8hYAFQ3VRsRhWLYruoJn | Ligne « plateforme » sur Achats : montrer les captures à Julien AVANT de fusionner. |
 | R6 | session_01VW8hY91iz92UoYQeh2Ycdm | repos (Admin lot 2 fusionné, #1771). |
@@ -39,7 +39,7 @@ Fusion : `gh api -X PUT repos/julatace/cancale-v67/pulls/N/merge -f merge_method
 1. **Fusionner #1777 (5.550.0)** dès que la CI est verte → vérifier `https://vrm.center/extension-version.json` par `mcp__Vercel__web_fetch_vercel_url` (vrm.center est bloqué par le proxy) → `git show origin/main:public/VRM-extension.zip > …/VRM-extension.zip`, vérifier un seul dossier et la version du manifeste → **SendUserFile à Julien** avec le geste : remplacer le dossier, ⟳ dans chaque Chrome. Les 2 favoris restés « à vérifier » avec 5.549 ne sont pas renvoyés (voulu).
 2. **Prévenir D1** → 5.551.0 (#1778) → fusionner quand c'est vert → livrer le zip pareil.
 3. Après que Julien a essayé 5.550 : lire en base (agrégats seulement) les compteurs `favori_*` de `panel_diag_capture` (`favori_forme_relecture_pas_trouve*`, `favori_req_pas_relu`, `favori_offre_ok`) ; s'il reste des « à vérifier », transmettre à A1.
-4. R7 : C1 → C5, une PR chacun, fusionner quand c'est vert.
+4. R7 : fusionner sa PR de retrait de l’outil C0 (série C close).
 5. A3 : lot B', une PR par famille.
 6. A2 : montrer les captures Achats à Julien, puis fusionner.
 7. Fin de chantier : une ligne chacune dans `CLAUDE.md` §9 (054 et 055 appliquées, correctif numérotation, admin lots 1-2, incident e-mails + rattrapage des 3 quarantaines, extension 5.549-5.551) ; CLAUDE.md < 60 Ko.
