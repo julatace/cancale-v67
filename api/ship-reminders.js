@@ -154,6 +154,14 @@ const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.s
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxnb254enJ6amNxdGhqdGJkcHpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk1ODIyMjYsImV4cCI6MjA5NTE1ODIyNn0.QJQSKILJLEpbDvBP4w7xD-olxoUjX1H2rxrYdo63GWQ';
 const HEADERS = { ...sbCle(SUPABASE_KEY) };
 const VENDEURS_EN_PARALLELE = 8;
+// (5 déc., chantier « milliers de vendeurs ») `?moment=groupe` enchaîne quatre passages (résumés,
+// remises, republication programmée, « Vendu ! » des sites). Leurs budgets (240 + 120 + 60 + 90 s)
+// dépassaient la durée de la fonction (300 s) : coupée net, la fin ne tournait jamais un jour de
+// charge. Une ÉCHÉANCE COMMUNE : aucun vendeur ne commence après `GROUPE_ECHEANCE_MS` depuis le début
+// de l'appel (la marge finit ceux en cours) ; les résumés gardent au plus `GROUPE_BUDGET_MS` pour
+// laisser leur part aux trois autres.
+export const GROUPE_ECHEANCE_MS = 240000;
+export const GROUPE_BUDGET_MS = 120000;
 
 // Date du jour (et de demain) dans le fuseau de Paris, en 'YYYY-MM-DD'.
 function parisDate(offsetDays = 0) {
@@ -1603,7 +1611,7 @@ async function recapReveil(maintenant = instantNotif()) {
 // horaire, décision C8 : `traiterVendeurSoirHeure`.) Une
 // lecture ratée ⇒ rien (503, on repassera). Un vendeur qui plante n'arrête pas
 // les autres. Budget : 240 s.
-async function passageGroupe(maintenant = Date.now()) {
+async function passageGroupe(maintenant = Date.now(), { jusqua = Infinity } = {}) {
   const debut = Date.now();
   const iso = new Date(maintenant).toISOString();
   const dus = await fetchPaginated(`app_data?id=eq.push_journal&data->>attenteJusqua=lte.${encodeURIComponent(iso)}&select=owner`);
@@ -1614,7 +1622,7 @@ async function passageGroupe(maintenant = Date.now()) {
   const bilans = [];
   const tache = async (o, f) => { try { return await contexteVendeur.run({ owner: o }, f); } catch (e) { echecs += 1; return { erreur: String((e && e.message) || e).slice(0, 120) }; } };
   // (5 déc.) L'ordre tourne à chaque passage, une file plutôt que des paquets (api/_lib/cron-lots.js, `passerTour`).
-  const tour = await passerTour({ owners: aVider, cle: 'groupe|' + creneauPassage(maintenant), budgetMs: 240000, parallele: VENDEURS_EN_PARALLELE, debut,
+  const tour = await passerTour({ owners: aVider, cle: 'groupe|' + creneauPassage(maintenant), budgetMs: Math.min(GROUPE_BUDGET_MS, jusqua - debut), parallele: VENDEURS_EN_PARALLELE, debut,
     traiter: (o) => tache(o, () => vidangerResume()) });
   budgetAtteint = tour.budgetAtteint;
   tour.resultats.forEach((r) => { if (r && r.vidange === 'envoye') envoyes += 1; bilans.push(r && typeof r === 'object' ? r : {}); });
@@ -1682,13 +1690,13 @@ async function passageVeilleEbay({ rapide = false } = {}) {
   }
   return { fait: true, vendeurs: owners.length, comptes, lus, aReconnecter, poussees, echecs, budgetAtteint, ...(rapide ? { rapide: true, enDirect, enAttente } : {}) };
 }
-async function passageVentesSites(maintenant = Date.now()) {
+async function passageVentesSites(maintenant = Date.now(), { jusqua = Infinity } = {}) {
   const debut = Date.now();
   const lignes = await fetchPaginated('app_data?or=(id.eq.lbc_ventes,id.eq.vc_ventes,id.like.ebay_orders*)&select=owner');
   if (!lignes) return { fait: false, raison: 'pas su' };
   const owners = [...new Set(lignes.map((x) => x && x.owner && String(x.owner)).filter((o) => o && o !== PROPRIETAIRE_NEUTRE))];
   let envoyees = 0, echecs = 0, budgetAtteint = false;
-  const tour = await passerTour({ owners, cle: 'ventes-sites|' + creneauPassage(maintenant), budgetMs: 90000, parallele: VENDEURS_EN_PARALLELE, debut,
+  const tour = await passerTour({ owners, cle: 'ventes-sites|' + creneauPassage(maintenant), budgetMs: Math.min(90000, jusqua - debut), parallele: VENDEURS_EN_PARALLELE, debut,
     traiter: (o) => contexteVendeur.run({ owner: o }, () => notifsVentesSites(maintenant)) });
   budgetAtteint = tour.budgetAtteint;
   tour.resultats.forEach((r) => { if (r && r.envoyees) envoyees += r.envoyees; if (r && r.etat === 'echec') echecs += 1; });
@@ -1723,14 +1731,14 @@ async function rappelsRemisesSur(maintenant = instantNotif()) {
     return { etat: 'envoye', n: dus.length, envoi: envoi && (envoi.coupe || envoi.erreur || envoi.sent) };
   } catch (e) { return { etat: 'echec' }; }
 }
-async function passageRemises(maintenant = instantNotif()) {
+async function passageRemises(maintenant = instantNotif(), { jusqua = Infinity } = {}) {
   const debut = Date.now();
   const iso = new Date(maintenant).toISOString();
   const lignes = await fetchPaginated(`app_data?id=eq.main&data->>vrm_remise_fin=gte.${encodeURIComponent(iso)}&select=owner`);
   if (!lignes) return { fait: false, raison: 'pas su' };
   const owners = [...new Set(lignes.map((x) => x && x.owner && String(x.owner)).filter(Boolean))];
   let envoyees = 0, echecs = 0, budgetAtteint = false;
-  const tour = await passerTour({ owners, cle: 'remises|' + creneauPassage(maintenant), budgetMs: 120000, parallele: VENDEURS_EN_PARALLELE, debut,
+  const tour = await passerTour({ owners, cle: 'remises|' + creneauPassage(maintenant), budgetMs: Math.min(120000, jusqua - debut), parallele: VENDEURS_EN_PARALLELE, debut,
     traiter: (o) => contexteVendeur.run({ owner: o }, () => rappelsRemisesSur(maintenant)) });
   budgetAtteint = tour.budgetAtteint;
   tour.resultats.forEach((r) => { if (r && r.etat === 'envoye') envoyees += 1; if (r && r.etat === 'echec') echecs += 1; });
@@ -1759,14 +1767,14 @@ async function repubProgrammeSur(maintenant = instantNotif()) {
     return { etat: 'envoye', n: dus.length, envoi: envoi && (envoi.coupe || envoi.erreur || envoi.sent) };
   } catch (e) { return { etat: 'echec' }; }
 }
-async function passageRepubProgramme(maintenant = instantNotif()) {
+async function passageRepubProgramme(maintenant = instantNotif(), { jusqua = Infinity } = {}) {
   const debut = Date.now();
   const avant = new Date(maintenant - MARGE_REPUB_MS).toISOString(), apres = new Date(maintenant - AGE_REPUB_MS + FENETRE_REPUB_MS).toISOString();
   const lignes = await fetchPaginated(`app_data?id=eq.${LIGNE_REPUB_PROG}&and=(data->>prochaineFin.lt.${encodeURIComponent(avant)},data->>prochaineFin.gt.${encodeURIComponent(apres)})&select=owner`);
   if (!lignes) return { fait: false, raison: 'pas su' };
   const owners = [...new Set(lignes.map((x) => x && x.owner && String(x.owner)).filter(Boolean))];
   let envoyees = 0, echecs = 0, budgetAtteint = false;
-  const tour = await passerTour({ owners, cle: 'repub|' + creneauPassage(maintenant), budgetMs: 60000, parallele: VENDEURS_EN_PARALLELE, debut,
+  const tour = await passerTour({ owners, cle: 'repub|' + creneauPassage(maintenant), budgetMs: Math.min(60000, jusqua - debut), parallele: VENDEURS_EN_PARALLELE, debut,
     traiter: (o) => contexteVendeur.run({ owner: o }, () => repubProgrammeSur(maintenant)) });
   budgetAtteint = tour.budgetAtteint;
   tour.resultats.forEach((r) => { if (r && r.etat === 'envoye') envoyees += 1; if (r && r.etat === 'echec') echecs += 1; });
@@ -2076,22 +2084,23 @@ async function passageDuCron(req, res, moment, bailEtat) {
   // (.github/workflows/notifs-groupees.yml). Le résumé des fenêtres échues, et
   // le résumé du soir de ceux qui ont choisi leur heure. RIEN d'autre.
   if (moment === 'groupe') {
+    const finGroupe = Date.now() + GROUPE_ECHEANCE_MS;
     let r = null;
     try {
       const cl = await cloisonnee();
       if (!cl) { res.status(503).json({ ok: false, moment: 'groupe', raison: cl === null ? 'base injoignable' : 'cloisonnement-requis' }); return; }
-      r = await passageGroupe(instantNotif());
+      r = await passageGroupe(instantNotif(), { jusqua: finGroupe });
     } catch (e) { r = { fait: false, raison: String((e && e.message) || e).slice(0, 200) }; }
     // (11 nov., lot lbc-plus) Le même passage de 15 min sert le rappel « une heure avant »
     // des remises en main propre. Un échec de l'un n'empêche pas l'autre.
     let remises = null;
-    try { remises = await passageRemises(instantNotif()); } catch (e) { remises = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
+    try { remises = await passageRemises(instantNotif(), { jusqua: finGroupe }); } catch (e) { remises = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
     // (16 nov.) Et la republication programmée qu'aucun appareil n'a lancée (un échec n'empêche rien d'autre).
     let repubProg = null;
-    try { repubProg = await passageRepubProgramme(instantNotif()); } catch (e) { repubProg = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
+    try { repubProg = await passageRepubProgramme(instantNotif(), { jusqua: finGroupe }); } catch (e) { repubProg = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
     // (16 nov., lot plateformes-restes) « Vendu ! » Leboncoin, eBay, Vestiaire : le même passage de 15 min.
     let ventesSites = null;
-    try { ventesSites = await passageVentesSites(Date.now()); } catch (e) { ventesSites = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
+    try { ventesSites = await passageVentesSites(Date.now(), { jusqua: finGroupe }); } catch (e) { ventesSites = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
     res.status(r && r.fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!(r && r.fait) && !r.echecs, moment: 'groupe', ...r, remises, repubProg, ventesSites });
     return;
   }

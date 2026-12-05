@@ -75,7 +75,7 @@ const charge = (f) => import('file://' + path.join(R, f));
   const mainDe = { rev: 1, vrm_remises: remises, vrm_remise_fin: M.finRemises(remises) };
   const vrai = Date.now; let decalage = 0;
   Date.now = () => vrai() + decalage;
-  let servis = [];
+  let servis = []; let chargeGroupe = false; const debuts = new Map();
   const rep = (c, st = 200) => new Response(typeof c === 'string' ? c : JSON.stringify(c), { status: st, headers: { 'content-type': 'application/json' } });
   global.fetch = async (url, o = {}) => {
     const u = new URL(String(url)); const q = u.searchParams; const m = (o.method || 'GET').toUpperCase();
@@ -85,6 +85,9 @@ const charge = (f) => import('file://' + path.join(R, f));
     if (m !== 'GET') return rep([], 201);
     if (sel === 'owner' && q.get('limit') === '1') return rep([{ owner: OWNERS[0] }]);
     if (id === 'main' && sel === 'owner' && [...q.keys()].some((k) => /vrm_remise_fin/.test(k))) return rep(OWNERS.map((x) => ({ owner: x })));
+    if (chargeGroupe && id === 'push_journal' && sel === 'owner') return rep(OWNERS.map((x) => ({ owner: x })));
+    if (chargeGroupe && owner) { const cleD = (/vrm_remises/.test(sel) ? 'r|' : 'g|') + owner; if (!debuts.has(cleD)) debuts.set(cleD, decalage); }
+    if (chargeGroupe && owner && !/vrm_remises/.test(sel)) { decalage += 2000; }   // chaque lecture d'un résumé « coûte » 2 s
     if (id === 'main' && owner && /vrm_remises/.test(sel)) {
       servis.push(owner); decalage += 4000;       // chaque vendeur « coûte » 4 s
       const out = {}; for (const part of sel.split(',')) { const mm = /^([a-zA-Z0-9_]+):data->>?(.+)$/.exec(part); if (mm) out[mm[1]] = mainDe[mm[2]] === undefined ? null : mainDe[mm[2]]; }
@@ -108,7 +111,15 @@ const charge = (f) => import('file://' + path.join(R, f));
     parPassage.push({ n: new Set(servis).size, budget: r.corps && r.corps.remises && r.corps.remises.budgetAtteint, code: r.code });
     servis.forEach((o) => union.add(o));
   }
+  // R3 : l'appel entier reste dans la durée de la fonction, et les remises gardent leur part
+  //      même quand les résumés groupés ont du travail pour tout le monde.
+  chargeGroupe = true; servis = []; decalage = 0; process.env.VRM_NOTIF_HORLOGE = '2026-11-12T13:20:00Z';
+  const rG = await appel();
+  const dureeSimulee = decalage;
+  chargeGroupe = false;
   Date.now = vrai;
+  const dernierDebut = Math.max(...debuts.values());
+  dit(dernierDebut <= 240000 && rG.corps && rG.corps.remises && new Set(servis).size > 0, 'R3 route : aucun vendeur ne COMMENCE après l’échéance commune de 240 s (résumés puis remises), et les remises gardent leur part', `dernier début ${dernierDebut / 1000} s · durée simulée ${dureeSimulee / 1000} s · remises servies ${new Set(servis).size}`);
   dit(parPassage.every((p) => p.budget === true && p.n < OWNERS.length), 'R1 route : chaque passage est coupé par son budget (la charge est réelle)', JSON.stringify(parPassage));
   const derniers = OWNERS.slice(-10);
   dit(derniers.every((o) => union.has(o)), 'R2 route : les 10 DERNIERS vendeurs de la base sont servis en 4 passages', `${derniers.filter((o) => union.has(o)).length}/10 · total ${union.size}/40`);
