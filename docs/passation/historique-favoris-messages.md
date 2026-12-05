@@ -2494,3 +2494,33 @@ sur la page de la demande, ils ne partiraient plus — d'où le repli ci-dessous
 textes par défaut rangés) ⇒ une version par défaut SANS offre (`defautsFavorisSansOffre`, src/favorisDefauts.js, tirée de la
 graine de son compte VRM, 5 langues, relue par `ANNONCE_OFFRE` = `annonceOffreFavori`) part, puis l'offre ; dit une fois au
 journal. `offre_annonce_demande` ne reste que si même ce repli est impossible. audit-favoris-demande A9, A10.
+
+## 5 déc. 2026 — L'onglet de travail tenu, refait sur main (extension 5.555.0, `travailtenu`, PR remplaçant #1596)
+
+**Ce que Julien avait vu** (1er déc., 14:41, jujuf38, ext. 5.476) : « Envoi arrêté : l'onglet de travail de VRM a été fermé »,
+« 0 sur 1 envoyés · 1 annulé » — il n'avait rien fermé. Le correctif (#1596, 5.479.0, récit `2026-12-01-onglet-travail-tenu.md`
+sur sa branche) n'a jamais été fusionné ; le tri du 5 déc. (`2026-12-05-tri-pr.md`, #1596 / #1675) l'a trouvé encore utile.
+
+**Toujours sur main 5.551** : `tabs.onRemoved` posait `fermeAt` sur TOUTE disparition du n° de l'onglet de travail, et la file
+de la carte lit `fermeAt > debut` comme « il l'a fermé » ⇒ arrêt (`travail_ferme`). `tabs.onReplaced` n'était pas écouté
+(renuméroté ⇒ mémo périmé, un DEUXIÈME onglet de travail épinglé), un onglet déchargé n'était ni tenu ni rechargé (un 2ᵉ
+onglet, ou un geste « élément introuvable »), une page partie hors de Vinted finissait « identité non confirmée ».
+Depuis la 5.549 (« comme Vintex ») les favoris partent par les requêtes de la page, mais « Lancer » ouvre toujours l'onglet de
+travail et la file s'arrête toujours sur son `fermeAt` : le défaut touche les deux chemins.
+
+**Le correctif** (celui de #1596, posé tel quel : le bloc `ongletTravailVinted` de main était identique à sa base) :
+`majOngletTravail` (une écriture du mémo à la fois), `occuperOngletTravail` autour de chaque geste de `interfaceVinted`,
+`tenirOngletTravail` (`autoDiscardable: false`, rendu à la fin de la série par `poserEtatFavorisCarte`), déchargé ⇒ rechargé,
+en chargement ⇒ attendu, parti ⇒ ramené sur `/inbox`, page morte ⇒ `remplacerOngletTravail` (le nouveau d'abord, jamais
+compté comme fermé), `onReplaced` suivi, disparu pendant un geste (`perduAt`) ⇒ rouvert UNE fois, le geste refait seulement si
+rien n'est parti (ou une lecture), une 2ᵉ perte ⇒ arrêt ; fermé par lui ⇒ arrêt calme, « Tu as fermé l'onglet de travail :
+rien de plus n'est parti. » et un seul « Reprendre ».
+
+**#1622 (pause sur 429/403 vu par la page) : pas repris.** Il ne touche que `vrm-formulaire.js` (le chemin par les clics, en
+réserve depuis la 5.549) ; le chemin par défaut passe par `vintedPageFavori` ⇒ `secuObserver`, qui pose déjà la pause sur
+429/403 (`audit-favoris-requetes-vintex` V6, V23).
+
+**Preuves** : `audit-onglet-travail-tenu.cjs` (vrai background.js, `_fond-vm` avec `ongletsVrais` : injection refusée sur un
+onglet fermé ou déchargé, `discard`, `reload`, `remove`, `onReplaced`, n° jamais redonnés) — T0–T6 chemin par les clics,
+R1–R4 chemin par défaut : 22 verts ; sur main (`--racine`) 16 rouges ; `--prouve` : 10 mutations, toutes rouges.
+`audit-comme-bleam` : ancre `ferme-ignore` portée. Geste de Julien : installer 5.555.0.
