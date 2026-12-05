@@ -47,6 +47,7 @@ import { palierSuivant } from '../../src/negociationPaliers.js';
 import { seuilMiniEbay, jugerSeuil, seuilsARetirer } from '../../src/ebay/automatismes.js';   // (4 déc., F1) E7 : le seuil natif = SON prix mini
 import { reglagesCompte, avecReglages, allumes, unAllume, regleBaissePour, reglagesPaliersPour, planchersDit, plancherEbay, presente, majorationDe,
   ligneMasse, MASSE_MAX, JOURNAL_MAX, PLANCHERS_CLE, MAJORATION_CLE } from '../../src/ebay/automatismes.js';
+import { ordreDuJour, creneauPassage } from './cron-lots.js';
 
 export const ID_AUTO = 'ebay_tokens_automatismes';
 export const JOURNAL_OFFRES = 'ebay_offres_envoyees';
@@ -566,7 +567,9 @@ export async function passageAutomatismesEbay({ lire, lireDonnee, modifierDonnee
   const debut = horloge();
   const rows = await lire(`app_data?id=eq.${ID_AUTO}&data->>actif=eq.true&select=owner`);
   if (!Array.isArray(rows)) return { fait: false, raison: 'pas-su' };
-  const vendeurs = [...new Set(rows.map((r) => r && r.owner).filter((o) => typeof o === 'string' && !exclus.includes(o)))];
+  // (5 déc., chantier « milliers de vendeurs ») L'ordre TOURNE à chaque passage : jamais les mêmes vendeurs
+  // en dernier, coupés par le budget à chaque fois (api/_lib/cron-lots.js, `ordreDuJour`).
+  const vendeurs = ordreDuJour(rows.map((r) => r && r.owner).filter((o) => typeof o === 'string' && !exclus.includes(o)), 'ebayauto|' + creneauPassage(maintenant, 3600000));
   const b = { fait: true, vendeurs: vendeurs.length, traites: 0, comptes: 0, gestes: 0, baisse: 0, offres: 0, paliers: 0, relance: 0, seuil: 0, incertains: 0, refus: 0, echecs: 0, budgetAtteint: false };
   for (const owner of vendeurs) {
     if (horloge() - debut > budgetMs) { b.budgetAtteint = true; break; }

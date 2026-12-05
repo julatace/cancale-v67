@@ -39,7 +39,7 @@ if (process.argv.includes('--prouve')) {
     ['envoi sans mémo confirmé', LIB, "  if (!(await ecrireMemo(suite))) return { fait: false, raison: 'mémo pas écrit : rien envoyé (sinon chaque matin)', nouveaux: nouveaux.length };\n", '  await ecrireMemo(suite);\n'],
     ['envoi au vendeur au lieu du propriétaire', CRON, "  const proprietaire = process.env.VRM_OWNER_UID || '';\n  return contexteVendeur.run", "  const proprietaire = ((await ownersActifs()) || []).slice(-1)[0] || '';\n  return contexteVendeur.run"],
     ['lecture complète (select=data)', CRON, "&select=${SELECT_VEILLE}", '&select=owner,id,data'],
-    ['le soir aussi', CRON, 'if (!soir && !reveil) { try { veille = await', 'if (true) { try { veille = await'],
+    ['le soir aussi', CRON, 'if (globales && !soir && !reveil) { try { veille = await', 'if (true) { try { veille = await'],
     ['BRUIT vidé dans l’app', PL, 'export const BRUIT = /ResizeObserver loop|', 'export const BRUIT = /^$/; const BRUIT_ANCIEN = /ResizeObserver loop|'],
   ];
   let rouges = 0;
