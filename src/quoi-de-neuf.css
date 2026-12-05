@@ -62,5 +62,8 @@ html body [data-quoi-de-neuf-feuille] .vrm-qdn-voir { color: #fff !important; ba
 html body [data-quoi-de-neuf-feuille] [data-quoi-de-neuf-vu] { background: rgb(255 255 255 / .14) !important; color: #fff !important; border: 0 !important; border-radius: 22px !important;
   box-shadow: none !important; background-image: none !important; min-height: 48px; font-weight: 600; }
 html body [data-quoi-de-neuf-feuille] [data-quoi-de-neuf-vu]:active { background: rgb(255 255 255 / .22) !important; }
+/* La croix : celle de l'île (« Depuis ta dernière visite ») — rond #2C2C30, croix blanche (contraste ≥ 3:1, banc popups-ile Q1). */
+html body [data-quoi-de-neuf-feuille] .vrm-fs-croix-rond { background: #2C2C30 !important; background-image: none !important; border: 0 !important; box-shadow: none !important; color: #fff !important; }
+html body [data-quoi-de-neuf-feuille] .vrm-fs-croix { color: #fff !important; }
 html body [data-quoi-de-neuf-feuille] :is(button, a):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 }

@@ -64,14 +64,15 @@ const jeu = () => {
   return l;
 };
 
-async function ouvrir(nav, { W, theme, tenir = null }) {
+async function ouvrir(nav, { W, theme, tenir = null, sansJournal = false, tab = 'ventes' }) {
   const base = { lignes: jeu(), comptes: NV.JEU_COMPTES, ecritures: 0 };
-  const o = await NV.ouvrir(nav, { W, sombre: theme === 'sombre', base, tab: 'ventes' });
+  if (sansJournal) base.lignes = base.lignes.filter((x) => !/^capte_journal_/.test(x.id));
+  const o = await NV.ouvrir(nav, { W, sombre: theme === 'sombre', base, tab });
   await o.pg.route(/^https:\/\/images1\.vinted\.net\//, (route) => { const f = path.join(__dirname, '..', '..', 'public', 'exemple', route.request().url().split('/').pop());
     return fs.existsSync(f) ? route.fulfill({ status: 200, contentType: 'image/webp', body: fs.readFileSync(f) }) : route.fulfill({ status: 404, body: '' }); });
   // X3 : la lecture du journal TENUE jusqu'à ce que le banc la lâche (jamais un délai fixe).
   if (tenir) await o.pg.route(/\/rest\/v1\/app_data\?.*capte_journal/, async (route) => { await tenir; route.fallback(); });
-  await o.pg.goto(`http://localhost:${PORT}/?tab=ventes`, { waitUntil: 'domcontentloaded' });
+  await o.pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
   await o.pg.waitForSelector('.vrm-main', { timeout: 20000 }).catch(() => {});
   return o;
 }
@@ -89,6 +90,20 @@ const MESURE = () => {
     vu: vu ? { bord: parseFloat(vcs.borderTopWidth) || 0, bg: rgb(vcs.backgroundColor), h: Math.round(vu.getBoundingClientRect().height) } : null };
 };
 const ileLa = () => !!document.querySelector('.n-ile');
+// La croix d'une feuille-île : contraste du trait (couleur) sur son rond (fond, ou ::before quand le rond est dessiné dessous).
+const CROIX = (sel) => {
+  const b = document.querySelector(sel); if (!b) return null;
+  const rgb = (t) => { const m = String(t || '').match(/[\d.]+/g); if (!m) return null; const v = m.map(Number); const f = /^color\(/.test(t) ? 255 : 1; return [v[0] * f, v[1] * f, v[2] * f, v.length > 3 ? v[3] : 1]; };
+  const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const L = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+  const rond = b.querySelector('.vrm-fs-croix-rond') || b;
+  let fond = rgb(getComputedStyle(rond).backgroundColor);
+  if (!fond || fond[3] < 0.5) fond = rgb(getComputedStyle(b, '::before').backgroundColor);
+  const trait = rgb(getComputedStyle(b.querySelector('svg') || rond).color);
+  if (!fond || !trait || fond[3] < 0.5) return { fond: fond && fond.join(','), trait: trait && trait.join(','), ratio: 0 };
+  const a = L(trait), c = L(fond.slice(0, 3));
+  return { fond: fond.slice(0, 3).join(','), trait: trait.slice(0, 3).join(','), ratio: Math.round(((Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05)) * 10) / 10 };
+};
 
 async function cas(nav, { W, theme }) {
   const T = `[${W} ${theme}]`;
@@ -110,6 +125,8 @@ async function cas(nav, { W, theme }) {
     dit(noir && cartesIle, `${T} A3 la matière de l'île : fond noir, cartes #1C1C1E`, JSON.stringify({ fond: m.fond, cartes: [...new Set(m.cartes.map((c) => c.bg.join(',')))] }));
     dit(!!m.vu && m.vu.bord === 0 && (m.vu.bg[3] == null || m.vu.bg[3] > 0.05) && m.vu.h >= 44, `${T} A3 « Tout vu » en pilule pleine, ≥ 44 px, jamais un contour`, JSON.stringify(m.vu));
   }
+  const cx = await pg.evaluate(CROIX, '.vrm-arr-feuille .n-feuille-croix');
+  dit(!!cx && cx.ratio >= 3, `${T} A4 la croix de la feuille : trait sur son rond ≥ 3:1`, JSON.stringify(cx));
   // X1 · la feuille ouverte, un toast est demandé : il attend derrière elle.
   await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:toast', { detail: { texte: 'Banc : une île demandée pendant la feuille', ton: 'info' } })));
   await attendre(1800);
@@ -120,6 +137,24 @@ async function cas(nav, { W, theme }) {
   const x2 = await pg.waitForSelector('.n-ile', { timeout: 6000 }).then(() => true).catch(() => false);
   dit(x2, `${T} X2 la feuille fermée ⇒ l'île qui attendait s'ouvre`);
   dit(!o.journal.erreurs.length, `${T} aucune erreur de page`, o.journal.erreurs.join(' ¦ '));
+  try { await o.ctx.close(); } catch (_) {}
+}
+
+// Q1 · « Quoi de neuf » (src/QuoiDeNeuf.jsx) : la même matière, et une croix qui se voit (≥ 3:1).
+async function casQdn(nav, { W, theme }) {
+  const T = `[${W} ${theme}]`;
+  const o = await ouvrir(nav, { W, theme, sansJournal: true, tab: 'journee' });
+  const { pg } = o;
+  const carte = pg.locator('[data-quoi-de-neuf-carte]').first();
+  await carte.waitFor({ timeout: 15000 }).catch(() => {});
+  await carte.click().catch(() => {});
+  await pg.waitForSelector('[data-quoi-de-neuf-feuille]', { timeout: 10000 }).catch(() => {});
+  await attendre(900);
+  const m = await pg.evaluate(() => { const f = document.querySelector('[data-quoi-de-neuf-feuille]'); if (!f) return null; const c = getComputedStyle(f).backgroundColor; return { fond: c }; });
+  const cx = await pg.evaluate(CROIX, '[data-quoi-de-neuf-feuille] .vrm-fs-croix');
+  await pg.screenshot({ path: path.join(SHOTS, `quoi-de-neuf-${W}-${theme}.png`) });
+  dit(!!m && /^rgba?\(0, 0, 0(, 1)?\)$/.test(m.fond), `${T} Q1 « Quoi de neuf » : fond noir de l'île`, JSON.stringify(m));
+  dit(!!cx && cx.ratio >= 3, `${T} Q1 « Quoi de neuf » : la croix (trait sur son rond) ≥ 3:1`, JSON.stringify(cx));
   try { await o.ctx.close(); } catch (_) {}
 }
 
@@ -151,6 +186,7 @@ async function casInverse(nav, { W, theme }) {
   const nav = await chromium.launch({ executablePath: process.env.BANC_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   try {
     for (const theme of THEMES) for (const W of LARGEURS) await cas(nav, { W, theme }).catch((e) => dit(false, `[${W} ${theme}] au bout`, String(e && e.message).slice(0, 300)));
+    for (const theme of THEMES) for (const W of LARGEURS) await casQdn(nav, { W, theme }).catch((e) => dit(false, `[${W} ${theme}] Q1 au bout`, String(e && e.message).slice(0, 300)));
     await casInverse(nav, { W: LARGEURS[0], theme: THEMES[0] }).catch((e) => dit(false, 'X3 au bout', String(e && e.message).slice(0, 300)));
   } finally { await nav.close(); NV.srv.close(); }
   console.log(ko ? `\n❌ popups-ile : ${ko} rouge(s) sur ${ok + ko}` : `\n✅ popups-ile : ${ok} contrôles`);
