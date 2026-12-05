@@ -80,7 +80,10 @@ ligne de registre d'e-mails ; 0,3 à 1 Mo par vendeur pour la sauvegarde.
 | 1 | relances GitHub matin 05:00-08:30 et soir 18:00-20:30, rappel du matin sauté et noté après 9 h | `?relance=1` (aucune tâche globale, fenêtre à l'heure de Paris : matin 5 h-10 h, soir 18 h-21 h 30), `relances-matin.yml`, `relances-soir.yml` | `audit-colis-heure` §1b |
 | 4 | curseur qui survit au créneau ; rappel perso > 30 min de retard DÛ AU SERVEUR sauté et noté | `passerVendeurs({ precedent })` : les oubliés du créneau d'avant en tête ; `partagerRetardServeur` (heures calmes et rattrapage après panne : règle d'avant) | `audit-cron-lots` L5, `audit-rappels-perso` B20-B24 |
 
-Restent : lot 5 (`AbortSignal` jusqu'à `fetchAvecDelai`), lot 7 (avec R8 : colonne `famille`, résumés par vendeur) ;
+| 5 | concurrence réelle ≤ 8, sans annulation dure (variante validée) | `passerVendeurs` : un ouvrier dont le vendeur est abandonné ne prend pas le suivant tant que ce travail n'a pas fini (dans le budget) | `audit-cron-lots` L6 (50 en vol avant, ≤ 8 après) ; `audit-colis-heure` §1c (rien deux fois, lecture coincée libérée par son délai) |
+| 7 (balayages) | `famille` de la 054 (R8) derrière une garde | `colis-frequent.js` : `famille=like.<préfixe échappé>*` AJOUTÉ à l'`id=like.` d'origine, seulement si la colonne répond | `audit-colis-famille` : mêmes lignes sur 67 formes d'identifiants ; seule différence possible = un artefact du joker `_` qu'aucun code n'écrit |
+
+Restent : lot 7 (résumés par vendeur posés par l'extension, après R8) ;
 côté base (R8) : la table `email_adresses` + son marqueur, le déclencheur `updated_at` + le marqueur `app_data_maj_fiable`.
 Tant qu'ils ne sont pas posés, la route et la sauvegarde font exactement comme avant.
 ⚠️ Constaté, pas de ce chantier : la mutation « échec noté fait » d'`audit-cron-lots --prouve` a une ancre périmée (déjà sur `main`).
