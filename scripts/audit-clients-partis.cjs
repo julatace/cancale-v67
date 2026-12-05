@@ -73,7 +73,7 @@ const envoyer = async (m) => { mails.push(m); return { issue: 'envoye' }; };
 
   await essaie('le cron l’appelle', async () => {
     const sr = fs.readFileSync(path.join(RACINE, 'api', 'ship-reminders.js'), 'utf8').replace(/\/\/[^\n]*/g, '');
-    dit(/import \{ passageClientsPartis \} from '\.\/_lib\/clients-partis\.js'/.test(sr) && /if \(!soir && !reveil\) \{ try \{ clientsPartis = await passageClientsPartis\(/.test(sr), 'le cron du matin (api/ship-reminders.js) lance le passage, une fois par jour');
+    dit(/import \{ passageClientsPartis \} from '\.\/_lib\/clients-partis\.js'/.test(sr) && /if \(globales && !soir && !reveil\) \{ try \{ clientsPartis = await passageClientsPartis\(/.test(sr), 'le cron du matin (api/ship-reminders.js) lance le passage, une fois par jour');
   });
 
   console.log('── L’horloge avance');

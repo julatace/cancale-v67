@@ -48,7 +48,7 @@ import { motsArticle } from '../src/profilVendeur.js';
 import { modifierLigneCas } from './_lib/cas.js';   // (11 nov.) le journal par comparer-et-échanger
 // (9 nov.) Solo : la vente d'un compte hors offre ne sonne pas (api/_lib/plan-regle.js).
 import { venteHorsPlanServeur } from './_lib/plan-vendeur.js';
-import { adressesDeLivraison, enveloppeDeLivraison, estAdresseCollectrice, resoudreProprietaire, fusionnerRegistres as fusionnerRegistresLib, PROPRIETAIRE_NEUTRE } from './_lib/proprietaire-email.js';
+import { adressesDeLivraison, enveloppeDeLivraison, estAdresseCollectrice, normAdresse, sansEtiquette, resoudreProprietaire, fusionnerRegistres as fusionnerRegistresLib, PROPRIETAIRE_NEUTRE } from './_lib/proprietaire-email.js';
 import { retenue, cleLiens, jetonLien, lienConfirmation, emailConfirmation, retirerLiensPreuve, PREFIXE_PREUVE, ID_LIENS_JOUR, reserverEnvois, MAX_ECHECS_ENVOI } from './_lib/preuve-adresse.js';
 import { modifierNeutre } from './_lib/neutre-cas.js';
 import { normaliserEntrant, formeRecue, demasquerRelais } from './_lib/lire-email.js';
@@ -1812,8 +1812,56 @@ async function lirePreuvesProuvees(signal) {
   }
   return null;
 }
-export async function lireRegistreEmails(cloisonnee) {
+// (5 déc., chantier « milliers de vendeurs », lot 3) LE REGISTRE PAR ADRESSE.
+// Avant : CHAQUE e-mail relisait le registre de TOUS les vendeurs (5 000 vendeurs ≈
+// 5-10 Mo par e-mail). La base tient une table `email_adresses` (adresse, owner,
+// prouvee), remplie par SES déclencheurs depuis `vrm_email_owners` et les preuves
+// (migration de R8) ; un marqueur `email_adresses_pret` (propriétaire neutre) dit
+// qu'elle est remplie. Alors UNE lecture indexée : les adresses de CET e-mail et
+// leur base sans « +étiquette » — la même garde (prouvée, ou déclarée par le
+// propriétaire de l'installation), la même fusion (conflits), la même résolution.
+// Marqueur absent, table absente, adresse illisible ⇒ l'ancienne lecture complète
+// (aucune régression le temps du déploiement) ; lecture ratée ⇒ `null` (503, rejeu).
+export const ID_ADRESSES_PRET = 'email_adresses_pret';
+// (5 déc., contrat validé par R8, docs/passation/2026-12-05-echelle-base.md §3.11) Le marqueur porte une
+// VERSION : la route ne lit la table qu'à SA version (une table d'une autre forme n'est jamais lue) ; le
+// retour arrière de la base commence par effacer le marqueur. Les preuves ne comptent que sous le
+// propriétaire neutre (tenu par le déclencheur) ; l'exception « installation » reste ici.
+export const VERSION_ADRESSES = 1;
+const ADRESSE_LISIBLE = /^[^\s"\\,()<>]+@[^\s"\\,()<>]+$/;
+export async function lireRegistrePourAdresses(adresses) {
+  const voulues = [...new Set((adresses || []).map(normAdresse).filter(Boolean).flatMap((a) => [a, sansEtiquette(a)]))];
+  if (!voulues.length || voulues.length > 40 || !voulues.every((a) => ADRESSE_LISIBLE.test(a))) return undefined;
+  try {
+    const signal = AbortSignal.timeout(10000);
+    const rp = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?owner=eq.${PROPRIETAIRE_NEUTRE}&id=eq.${ID_ADRESSES_PRET}&select=pret:data->>pret,version:data->>version`, { headers: sbCle(SUPABASE_KEY), signal });
+    if (!rp.ok) return null;
+    const jp = await rp.json();
+    if (!Array.isArray(jp)) return null;
+    if (!(jp[0] && String(jp[0].pret) === 'true' && Number(jp[0].version) === VERSION_ADRESSES)) return undefined;   // pas remplie, ou d'une autre version : l'ancienne lecture
+    const liste = voulues.map((a) => '"' + a + '"').join(',');
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/email_adresses?adresse=in.(${encodeURIComponent(liste)})&select=adresse,owner,prouvee&order=adresse.asc,owner.asc`, { headers: sbCle(SUPABASE_KEY), signal });
+    if (r.status === 404) return undefined;                                   // table absente : l'ancienne lecture
+    if (!r.ok) return null;
+    const j = await r.json();
+    if (!Array.isArray(j) || j.length >= 1000) return null;
+    const installation = process.env.VRM_OWNER_UID || '';
+    const lignes = new Map();
+    const prouvees = new Set();
+    for (const l of j) {
+      const owner = String((l && l.owner) || ''), adresse = normAdresse(l && l.adresse);
+      if (!owner || !adresse) continue;
+      if (!lignes.has(owner)) lignes.set(owner, { owner, data: { adresses: {} } });
+      lignes.get(owner).data.adresses[adresse] = { owner };
+      if (l.prouvee === true) prouvees.add(owner + '|' + adresse);
+    }
+    const garde = { retenue: (adresse, owner) => prouvees.has(owner + '|' + normAdresse(adresse)) || (!!installation && owner === installation) };
+    return fusionnerRegistresLib([...lignes.values()], true, garde);
+  } catch (_) { return null; }
+}
+export async function lireRegistreEmails(cloisonnee, adresses) {
   if(cloisonnee!==true)return null;
+  if (Array.isArray(adresses)) { const indexe = await lireRegistrePourAdresses(adresses); if (indexe !== undefined) return indexe; }
   // Uniquement les lectures simultanées : aucun cache durable d'attribution.
   if(registreEmailsEnVol)return registreEmailsEnVol;
   const lecture=chargerRegistreEmails();registreEmailsEnVol=lecture;
@@ -2595,7 +2643,10 @@ export async function traiterEmail(req, res) {
   // lecture ratée ⇒ 503 (rejeu).
   const unique = req.__ownerForce ? null : await adresseUniqueDe(corpsBrut, mail);
   if (unique && unique.repondu) { await repondre(res, unique.code, unique.corps); return; }
-  const lu = (unique || req.__ownerForce) ? { registre: {}, conflits: [] } : await lireRegistreEmails(cloisonnee);
+  // (5 déc., lot 3) Les adresses dont CET e-mail a besoin : celles de livraison, ou l'adresse
+  // SOURCE d'un code de transfert Gmail (seules elles sont lues dans le registre indexé).
+  const adressesUtiles = unique || req.__ownerForce ? [] : estConfirmationTransfert(mail) ? [((lireConfirmationTransfert(mail) || {}).source || '')].filter(Boolean) : adressesDeLivraison(corpsBrut, mail);
+  const lu = (unique || req.__ownerForce) ? { registre: {}, conflits: [] } : await lireRegistreEmails(cloisonnee, adressesUtiles.length ? adressesUtiles : undefined);
   if (lu === null && cloisonnee) {
     console.log('[email-inbound] registre des adresses illisible — email à renvoyer');
     await repondre(res, 503, { ok: false, erreur: 'base-injoignable', message: "Je n'ai pas pu lire à qui appartient cette adresse de réception : le serveur de données ne répond pas. Ne le supprime pas, renvoie-le." });
