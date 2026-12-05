@@ -199,6 +199,15 @@ create trigger vrm_email_adresses_preuve_d after delete on public.app_data for e
 select public.vrm_email_adresses_recalculer(owner) from public.app_data where id = 'vrm_email_owners';
 
 -- 7. Le marqueur, EN DERNIER : la route ne lit la table que s'il est là, à cette version.
-insert into public.app_data (owner, id, data)
-values ('00000000-0000-0000-0000-000000000000'::uuid, 'email_adresses_pret', jsonb_build_object('version', 1, 'depuis', now()))
-on conflict (owner, id) do update set data = excluded.data;
+-- Sur la vraie base, app_data.owner n'a AUCUNE clé étrangère (mesuré le 6 nov., historique-compta) ; la base d'essai
+-- rejoue la 001 qui en pose une vers auth.users, où le propriétaire neutre n'existe pas. Le marqueur y est alors SAUTÉ
+-- (avis) : sans lui, la route garde l'ancien chemin (le sûr).
+do $marqueur$
+begin
+  insert into public.app_data (owner, id, data)
+  values ('00000000-0000-0000-0000-000000000000'::uuid, 'email_adresses_pret', jsonb_build_object('version', 1, 'depuis', now()))
+  on conflict (owner, id) do update set data = excluded.data;
+exception when foreign_key_violation then
+  raise notice 'marqueur non posé (propriétaire neutre absent d''auth.users, base d''essai) : %', sqlerrm;
+end
+$marqueur$;

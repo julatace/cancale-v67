@@ -7,7 +7,7 @@ begin;
 
 -- ════════════════════════════════════════════════════════════════════════════
 -- 053 — LOT 1 de l'échelle de la base : DE VRAIES TABLES, REMPLIES À CÔTÉ D'app_data (5 déc. 2026).
---       PAS APPLIQUÉE. Remplace la 038 (11 nov., jamais appliquée) : même socle, élargi par étapes (plan :
+--       BROUILLON (supabase/brouillons/, hors de migrations/ jusqu'au lot 1). PAS APPLIQUÉE. Remplace la 038 (11 nov., jamais appliquée) : même socle, élargi par étapes (plan :
 --       docs/passation/2026-12-05-echelle-base.md §3.1 et §4, lot 1). Ne s'applique qu'APRÈS le lot 0 (054).
 --       Étape 1a : la 038 telle quelle, renumérotée. Les étapes suivantes (conversations, e-mails « litige »,
 --       Leboncoin / Vestiaire / eBay) s'ajoutent dans CE fichier, chacune prouvée par
@@ -242,6 +242,9 @@ create index if not exists emails_owner_recu on public.emails (owner, recu_le de
 create index if not exists emails_owner_tx on public.emails (owner, transaction_id) where transaction_id is not null;
 -- (053, étape 1b) Les litiges d'un vendeur, du plus récent : un index partiel (mesuré au banc : le filtre sur le texte du
 -- sujet était la seule lecture plus lente dans la cible).
+-- La 038 (jamais appliquée, mais rejouée dans l'ordre par audit-base-essai) crée `emails` SANS `litige` : la 053 l'ajoute
+-- elle-même, pour passer qu'elle vienne après la 038 ou seule.
+alter table public.emails add column if not exists litige boolean not null default false;
 create index if not exists emails_owner_litiges on public.emails (owner, recu_le desc) where litige;
 
 -- (053, étape 1b) LES CONVERSATIONS : une ligne par conversation, identité = son n° Vinted (jamais le pseudo).

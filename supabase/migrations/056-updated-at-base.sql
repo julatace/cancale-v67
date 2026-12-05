@@ -52,6 +52,15 @@ create trigger vrm_maj_par_la_base
 
 create index concurrently if not exists app_data_owner_maj on public.app_data (owner, updated_at);
 
-insert into public.app_data (owner, id, data)
-values ('00000000-0000-0000-0000-000000000000'::uuid, 'app_data_maj_fiable', jsonb_build_object('version', 1, 'depuis', now()))
-on conflict (owner, id) do nothing;
+-- Sur la vraie base, app_data.owner n'a AUCUNE clé étrangère (mesuré le 6 nov., historique-compta) ; la base d'essai
+-- rejoue la 001 qui en pose une vers auth.users, où le propriétaire neutre n'existe pas. Le marqueur y est alors SAUTÉ
+-- (avis) : sans lui, les lecteurs relisent tout (le sûr).
+do $marqueur$
+begin
+  insert into public.app_data (owner, id, data)
+  values ('00000000-0000-0000-0000-000000000000'::uuid, 'app_data_maj_fiable', jsonb_build_object('version', 1, 'depuis', now()))
+  on conflict (owner, id) do nothing;
+exception when foreign_key_violation then
+  raise notice 'marqueur non posé (propriétaire neutre absent d''auth.users, base d''essai) : %', sqlerrm;
+end
+$marqueur$;
