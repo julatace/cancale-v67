@@ -5,7 +5,8 @@
 //  (design-passe.cjs) — puis compare deux séries de captures AU PIXEL.
 //    BANC_DIST=<build> CAPTURES=<dossier> node scripts/bancs/css-identique.cjs           → capture
 //    COMPARER=<dossierA>,<dossierB> node scripts/bancs/css-identique.cjs                  → compare (rouge au 1er pixel)
-//  ECRANS=journee,ventes,… pour un sous-ensemble ; FEUILLES=1 ajoute les feuilles et confirmations (portails) de
+//  ECRANS=journee,ventes,… pour un sous-ensemble ; STYLES=1 relève aussi le style calculé de chaque élément (::selection,
+//  ::before, ::after compris) — comparé élément par élément ; FEUILLES=1 ajoute les feuilles et confirmations (portails) de
 //  l'écran quand le banc sait les ouvrir. Rien ne sort de la machine (garde réseau des bancs).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -48,6 +49,20 @@ async function capturer(dossier) {
     for (let k = 0; k < 20 && !stable; k++) { await pg.waitForTimeout(1000); const n2 = await pg.screenshot(opts); stable = n2.equals(img); img = n2; }
     if (!stable) console.log(`⚠️ ${nom} : l'écran bouge encore après 20 s`);
     fs.writeFileSync(path.join(dossier, nom), img);
+    // STYLES=1 : le style CALCULÉ de chaque élément (toutes les propriétés, plus ::selection, ::before, ::after), pour ce
+    // que les pixels ne montrent pas (une sélection de texte, un état). Comparé élément par élément.
+    if (process.env.STYLES) {
+      const styles = await pg.evaluate(() => {
+        // Triées : l'ordre des propriétés personnalisées change d'une ouverture à l'autre (mesuré), pas leurs valeurs.
+        const props = (cs) => { const t = []; for (let i = 0; i < cs.length; i++) t.push(cs[i] + ':' + cs.getPropertyValue(cs[i])); return t.sort().join('\n'); };
+        return [...document.querySelectorAll('*')].map((el) => {
+          const sel = getComputedStyle(el, '::selection'), av = getComputedStyle(el, '::before'), ap = getComputedStyle(el, '::after');
+          return { el: el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).slice(0, 3).join('.') : ''),
+            s: props(getComputedStyle(el)), sel: sel.backgroundColor + '|' + sel.color, av: av.content === 'none' ? '' : props(av), ap: ap.content === 'none' ? '' : props(ap) };
+        });
+      });
+      fs.writeFileSync(path.join(dossier, nom.replace(/\.png$/, '.styles.json')), JSON.stringify(styles));
+    }
     n++;
     await ctx.close();
   }
@@ -70,7 +85,29 @@ function comparer(a, b) {
     console.log(`${diff ? '❌' : '✅'} ${f}${diff ? ` : ${diff} pixels différents (premier en ${premier}, écart max ${ecart} niveau${ecart > 1 ? 'x' : ''})` : ' : identique au pixel'}`);
     if (diff) ko++;
   }
-  console.log(ko ? `\n❌ css-identique : ${ko} capture(s) différente(s) sur ${noms.length}` : `\n✅ css-identique : ${noms.length} captures identiques au pixel`);
+  // Les styles calculés (STYLES=1 à la capture), élément par élément.
+  const js = fs.readdirSync(a).filter((f) => /\.styles\.json$/.test(f)).sort();
+  for (const f of js) {
+    if (!fs.existsSync(path.join(b, f))) { console.log(`❌ ${f} : absente de ${b}`); ko++; continue; }
+    // Le port du serveur de banc (tiré au hasard) apparaît dans les adresses des images : retiré.
+    // Les identifiants que React fabrique (`:r1:`) et les compteurs de dégradés (`…-2`) changent d'une ouverture à l'autre.
+    const lire = (d) => JSON.parse(fs.readFileSync(path.join(d, f), 'utf8').replace(/localhost:\d+/g, 'localhost')).map((e) => { const n = (t) => t.replace(/#:[\w]+:[\w-]*/g, '#:r:').replace(/(#[\w-]+?)-\d+\b/g, '$1-n'); return { el: n(e.el), s: n(e.s), sel: e.sel, av: n(e.av), ap: n(e.ap) }; });
+    const x = lire(a), y = lire(b);
+    if (x.length !== y.length) { console.log(`❌ ${f} : ${x.length} / ${y.length} éléments (le DOM diffère)`); ko++; continue; }
+    const diff = [];
+    if (x.every((e, i) => e.el === y[i].el)) {
+      for (let i = 0; i < x.length; i++) for (const k of ['s', 'sel', 'av', 'ap']) if (x[i][k] !== y[i][k]) { diff.push(`${x[i].el} (${k}${k === 'sel' ? ' ' + x[i].sel + ' → ' + y[i].sel : ''})`); break; }
+    } else {
+      // Deux éléments de même rang échangés d'une ouverture à l'autre (une notification, un portail) : comparé comme un
+      // ensemble — chaque relevé (élément + style) de A doit se retrouver dans B.
+      const cle = (e) => JSON.stringify(e), sac = new Map();
+      for (const e of y) sac.set(cle(e), (sac.get(cle(e)) || 0) + 1);
+      for (const e of x) { const k = cle(e), n = sac.get(k) || 0; if (n) sac.set(k, n - 1); else diff.push(`${e.el} (ordre différent, style absent de B)`); }
+    }
+    console.log(`${diff.length ? '❌' : '✅'} ${f}${diff.length ? ` : ${diff.length} élément(s) au style différent, ex. ${diff.slice(0, 3).join(' · ')}` : ` : ${x.length} éléments au même style calculé`}`);
+    if (diff.length) ko++;
+  }
+  console.log(ko ? `\n❌ css-identique : ${ko} capture(s) différente(s) sur ${noms.length + js.length}` : `\n✅ css-identique : ${noms.length} captures identiques au pixel${js.length ? `, ${js.length} relevés de style identiques` : ''}`);
   return ko;
 }
 
