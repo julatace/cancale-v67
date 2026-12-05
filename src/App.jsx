@@ -1866,6 +1866,7 @@ import './designV2/design-v2.css'; // (8 nov.) style de ./designV2/LigneAnnonce.
 import './designV2/signature.css'; // (8 nov.) style de ./designV2/LigneAnnonce.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/signature.css'; // (8 nov.) style de ./designV2/Signature.jsx, gardé à sa place (son écran est chargé à la demande)
 import * as Natif from "./natif/index.js";
+import { useEntreeEcran, revelerLancement } from "./natif/useMouvement.js";   // (5 déc., lot animations)
 import { FiltrePlateformes, useFiltrePlateforme, useFiltreCompte, filtreTableau, poserPasLus, usePasLus, poserSynchroFiltrePlateforme } from "./natif/FiltrePlateformes.jsx";   // (25 nov.) le filtre par plateforme des onglets
 import { TOUTES as TOUTES_PLATEFORMES, nombresPlateformes, optionsPlateformes, choixEffectif as choixPlateformeEffectif, filtrerPlateforme, sitesPasLus, comptesDeLignes, choixCompteEffectif, filtrerCompte } from "./filtrePlateforme.js";
 import { FiltreAchats, MorceauSite, useEffAchats } from "./achats/FiltreAchats.jsx";   // (25 nov.) le filtre par plateforme d'Achats
@@ -1953,7 +1954,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.541.0';
+const EXT_ATTENDUE = '5.542.0';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -33203,6 +33204,11 @@ function AppCoeur() {
   // version relue, nuage prêt, « je numérote moi-même », pool append-only, aucun N° existant changé) ; un appel en vol
   // est partagé, les écrans qui l'appellent aussi ne lancent rien de plus.
   useNumerotationVestiaire();
+  // (5 déc., lot animations) LE MOUVEMENT DES ÉCRANS (src/natif/mouvement.js) : la révélation au lancement (une fois),
+  // puis à chaque changement d'onglet les blocs de l'écran entrent en cascade (15 ms, 8 au plus, transform seulement) —
+  // sauf Ma journée et Messages ; `prefers-reduced-motion` ⇒ rien ne bouge.
+  React.useEffect(() => { revelerLancement(); }, []);
+  useEntreeEcran(tab);
   // (19 nov., Annonces à égalité) L'écran d'un site en propre (ses outils : Leboncoin « à publier », eBay trafic…), ouvert
   // depuis le bas de la liste unique ; null = la liste unique (src/ecrans/AnnoncesEgalite.jsx).
   const [annoncesAncien,setAnnoncesAncien]=useState(null);
