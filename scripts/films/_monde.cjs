@@ -160,8 +160,10 @@ function monde({ partis = [] } = {}) {
   [13, 14, 15, 23].forEach((n, k) => { slots[String(n)] = { m: 'm2', i: k }; });
   slots['24'] = { m: 'm1', i: 11 }; delete slots['12'];
 
+  // (5 déc.) Plus de `vinted_dark` dans `main` : relu du nuage au premier chargement, il repassait en clair le
+  // 2e écran d'un plateau (Stock, Argent) tourné en sombre. Le film choisit seul (`sombre` de Film).
   lignes.push({ id: 'main', data: {
-    vinted_dark: false, vinted_accounts_hidden: [], vinted_pickup_done: {}, vinted_ship_done: {},
+    vinted_accounts_hidden: [], vinted_pickup_done: {}, vinted_ship_done: {},
     vrm_colis_collected: [], vrm_colis_collected_at: {},
     vinted_annonce_numeros: num, vinted_used_numeros: Array.from({ length: 44 }, (_, k) => k + 1),
     vrm_meubles: meubles, vrm_slots: slots,
@@ -193,11 +195,12 @@ function monde({ partis = [] } = {}) {
   lignes.push({ id: `harvest_${U[0]}_billing`, data: { capturedAt: ilYaH(0.15), payload: { user_balance: { available_amount: { amount: '186.40' }, escrow_amount: { amount: '233.00' } } } } });
   // Messages.
   const conv = (id, login, desc, unread, h) => ({ id, unread, updated_at: ilYaH(h), description: desc, opposite_user: { id: 6000 + id, login } });
-  lignes.push({ id: `harvest_${U[0]}_inbox`, data: { capturedAt: ilYaH(0.15), payload: { conversations: [conv(501, 'mme.martin', 'Bonjour, vous feriez 70 € ?', true, 0.6), conv(502, 'tom.vintage', 'Super, bien reçues, merci !', false, 20)] } } });
+  lignes.push({ id: `harvest_${U[0]}_inbox`, data: { capturedAt: ilYaH(0.15), payload: { conversations: [conv(501, 'mme.martin', 'Bonjour, vous feriez 70 € ?', true, 0.6), conv(502, 'acheteur_2', 'Super, bien reçues, merci !', false, 20)] } } });
   // (13 nov., lot 49) Le fil de mme.martin, lu par l'extension (forme `harvest_{uid}_conv_{id}`) : une question, une offre.
+  // (5 déc.) Son titre est celui de l'annonce 7100 (N°1, titre tiré de sa photo) : la fiche et le fil disent la même paire.
   const msg = (uid, body, h, id) => ({ id, entity_type: 'message', created_at_ts: ilYaH(h), entity: { id, user_id: uid, body, created_at_ts: ilYaH(h) } });
   lignes.push({ id: `harvest_${U[0]}_conv_501`, data: { capturedAt: ilYaH(0.15), payload: { conversation: {
-    id: 501, opposite_user: { id: 6501, login: 'mme.martin' }, transaction: { id: 94501, item_id: 7100, item_title: 'Nike Air Max 90 blanche T42' }, description: 'Nike Air Max 90 blanche T42', allow_reply: true,
+    id: 501, opposite_user: { id: 6501, login: 'mme.martin' }, transaction: { id: 94501, item_id: 7100, item_title: enLigne[0].title }, description: enLigne[0].title, allow_reply: true,
     messages: [
       msg(6501, 'Bonjour ! Elles taillent normalement ?', 2.2, 1),
       msg(Number(U[0]), 'Bonjour, oui, taille normale. Portées deux fois.', 2.0, 2),

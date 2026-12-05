@@ -330,7 +330,9 @@ class Film {
     await this.pg.goto(`http://127.0.0.1:${PORT}/__film/scene-${this.format}.html`, { waitUntil: 'load' });
     await this.pg.evaluate(() => document.fonts.ready);
     // (5 déc., films-exemple) Un film en sombre se tourne sur le gris de Ma journée (#22262B), pas sur le plateau blanc.
-    if (this.sombre) await this.pg.evaluate(() => { const r = document.documentElement.style; r.setProperty('--fond', '#22262B'); r.setProperty('--encre', '#F1F4F2'); r.setProperty('--gris', '#A8B1AC'); const f = document.getElementById('fond'); if (f) f.style.background = 'radial-gradient(120% 70% at 50% 100%,#2E3339 0%,#22262B 60%,#22262B 100%)'; });
+    if (this.sombre) await this.pg.evaluate(() => { const r = document.documentElement.style; r.setProperty('--fond', '#22262B'); r.setProperty('--encre', '#F1F4F2'); r.setProperty('--gris', '#A8B1AC'); const f = document.getElementById('fond'); if (f) f.style.background = 'radial-gradient(120% 70% at 50% 100%,#2E3339 0%,#22262B 60%,#22262B 100%)';
+      // Le voile sous les titres prend le même gris (clair, il blanchissait le haut de l'écran et noyait le titre blanc).
+      const v = document.getElementById('voile'); if (v) v.style.background = 'linear-gradient(to bottom,rgba(34,38,43,.98) 0%,rgba(34,38,43,.96) 62%,rgba(34,38,43,0) 100%)'; });
     // `tab` peut être une liste : les premiers écrans s'ouvrent avant le tournage
     // (ils publient ce que lit le dernier, comme dans la vraie vie).
     const tabs = Array.isArray(this.tab) ? this.tab : [this.tab];
