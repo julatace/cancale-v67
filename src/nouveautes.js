@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., lot animations, docs/passation/2026-12-05-animations.md) l'app se révèle, les écrans arrivent en cascade.
+  { id: 'animations-ecrans', date: '2026-12-05', titre: 'Des écrans qui arrivent en douceur', phrase: 'Les cartes entrent une à une, les chiffres comptent.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (5 déc., audit-site-3) L'espace démo du propriétaire (Réglages → Aide → Propriétaire) : rejouer animations et pop-ups, données fictives.
   { id: 'espace-demo', date: '2026-12-05', titre: 'Espace démo : rejouer les animations', phrase: 'Chaque pop-up et animation, avec des données fictives.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
   // (5 déc., audit-site-3) La carte des chiffres n'attend que les cases qu'elle montre (réglage du vendeur compris) ; banc attente-levee.
