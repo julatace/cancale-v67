@@ -198,7 +198,7 @@ async function lancer(R) {
   const filt = sansCommentaires(lire(R, 'src/natif/FiltrePlateformes.jsx'));
   dit(/o\.pasLu/.test(filt) && /tr\('fp\.pasLu'\)/.test(filt), 'B la rangée de puces dit « — pas lu » pour un site pas lu');
   const ventes = sansCommentaires(lire(R, 'src/natif/ecrans/Ventes.jsx')), egal = sansCommentaires(lire(R, 'src/ecrans/AnnoncesEgalite.jsx')), ach = sansCommentaires(lire(R, 'src/achats/FiltreAchats.jsx'));
-  dit(/pasLus: pasLusP/.test(ventes) && /pasLus: pasLusP/.test(egal) && /optionsPlateformes\(nombres, \{ pasLus \}\)/.test(ach) && /usePasLus\('ventes'\)/.test(app) && /poserPasLus\('ventes'/.test(app),
+  dit(/pasLus: pasLusP/.test(ventes) && /pasLus: pasLusP/.test(egal) && /optionsSitesAchats\(nombres, pasLus\)/.test(ach) && /usePasLusAchats\(\)/.test(ach) && /usePasLus\('ventes'\)/.test(app) && /poserPasLus\('ventes'/.test(app),
     'B Ventes, Annonces, Achats : le filtre reçoit les sites pas lus');
 
   console.log(`\n${n - ko}/${n} vert(s)${ko ? `, ${ko} rouge(s)` : ''}`);
