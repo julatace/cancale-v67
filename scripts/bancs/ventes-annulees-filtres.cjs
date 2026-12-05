@@ -123,6 +123,13 @@ async function feuille(o, tel, quoi, faire = null) {
   return { avant, apres };
 }
 const cocher = (o, tel, attr, cle) => toucher(o.pg, tel, `[data-fsc-feuille] [${attr}="${cle}"]`);
+// Rendre tout : la puce « Toutes » de la rangée, puis « Tous les comptes » de la feuille Comptes (si un compte est coché).
+async function toutVoir(o, tel) {
+  await FSC.choisirSite(o.pg, tel, 'ventes', 'toutes');
+  const l = await FSC.lire(o.pg, 'ventes');
+  if (l && l.comptes) await FSC.choisirCompte(o.pg, tel, 'ventes', '');
+  await o.pg.waitForTimeout(500);
+}
 const capture = (o, fen, quoi) => o.pg.screenshot({ path: path.join(SORTIE, `${fen}-${quoi}.png`) }).catch(() => {});
 
 async function principal() {
@@ -169,7 +176,7 @@ async function principal() {
         await capture(o, fen, '2-annulees-leboncoin');
         const nLbcA = pa ? Number((pa.find((x) => x.cle === 'leboncoin') || {}).n) : -1;
         dit(nLbcA === 1 && e.lignes.length === 1 && e.lignes[0].site === 'leboncoin' && e.seg.annulees === '1', `B2 ${ou} · Annulées : Leboncoin seul ⇒ 1 ligne, « Annulées 1 »`, { nLbcA, lignes: e.lignes.map((l) => l.site), seg: e.seg });
-        await toucher(o.pg, tel, '[data-fsc="ventes"] [data-fsc-tout]');
+        await toutVoir(o, tel);
         // ── À envoyer ──
         await segment(o, tel, 'envoyer');
         e = await etat(o);
@@ -218,7 +225,7 @@ async function principal() {
         await segment(o, tel, 'toutes');
         e = await etat(o);
         dit(e.lignes.length > 0 && new Set(e.lignes.map((l) => l.compte)).size === 1 && !!e.lignes[0].compte && Number(e.seg.toutes) === nToutes1, `B3 ${ou} : sous « Toutes », le même compte (${e.seg.toutes})`, e.seg);
-        await toucher(o.pg, tel, '[data-fsc="ventes"] [data-fsc-tout]');
+        await toutVoir(o, tel);
         e = await etat(o);
         dit(Number(e.seg.toutes) > nToutes1, `B3 ${ou} : « Tout voir » rend toutes les ventes (${e.seg.toutes} > ${nToutes1})`, e.seg);
         // ── B1 : En route ──
