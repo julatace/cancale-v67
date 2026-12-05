@@ -385,7 +385,7 @@ import {appelerEbay} from "../ebayRequetes.js";
 import { retoursEnCours, retoursPourSite, remiseEnStock, retourAReceptionner, numsRemisEnStock, retoursPourStock, LIBELLE_ETAPE, ETAPES_RETOUR, numeroDuRetourVinted, etapeRetourVinted } from "../retoursStock.js";
 // ⟦← App.jsx #65⟧
 import VoirEmailColis from "../VoirEmailColis.jsx";
-import { litigesEnCours, litigeDeVente, requeteEmailsLitiges, texteLimite as texteLimiteLitige, LIBELLE_GENRE as LIBELLE_LITIGE, raisonSansDelai } from "../litiges.js";
+import { litigesEnCours, litigeDeVente, lireEmailsLitigesPartage, texteLimite as texteLimiteLitige, LIBELLE_GENRE as LIBELLE_LITIGE, raisonSansDelai } from "../litiges.js";
 import { ordreDesGroupes, ordonnerLot } from "../lotTransporteurs.js";
 import { trouverParScan, candidatsRetrait } from "../scanColis.js";
 import { suiteAchatScan, numerosDeLAchat, numerosVendus } from '../scanAchatSuite.js';
@@ -1484,7 +1484,9 @@ const lireLecturesAilleurs = (owner, lire) => {
   return p;
 };
 // (3 nov.) Les e-mails de litige (src/litiges.js) : une lecture par 10 min, partagée par les écrans.
-const EMAILS_LITIGES_CACHE = { v: undefined, at: 0 };
+// (4 déc., erreurs de prod) + `p` : la lecture EN COURS, partagée (trois écrans montés à 20 ms d'écart lançaient
+// chacun la même requête). Un échec (`null`) n'est gardé que LITIGES_ECHEC_MS (30 s), jamais 10 min.
+const EMAILS_LITIGES_CACHE = { v: undefined, at: 0, p: null };
 // ⟦← App.jsx #152⟧
 // ── (11 nov., lot ventes-lot) LES ARTICLES DES VENTES EN LOT ──────────────────
 // Vinted titre la commande d'un lot « Lot 3 articles » (aucun champ de nombre sur la liste
@@ -13123,10 +13125,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (only !== 'journee' && only !== 'ventes' && only !== 'bordereaux' && only !== 'litiges' && only !== 'achats') return undefined;
     let vivant = true;
     (async () => {
-      const c = EMAILS_LITIGES_CACHE;
-      if (c.v !== undefined && Date.now() - c.at < 10 * 60 * 1000) { if (vivant) setEmailsLitiges(c.v); return; }
-      let v; try { const rows = await lireTout(requeteEmailsLitiges(), { maxPages: 1 }); v = Array.isArray(rows) ? rows : null; } catch (_) { v = null; }
-      c.v = v; c.at = Date.now();
+      const v = await lireEmailsLitigesPartage((q) => lireTout(q), EMAILS_LITIGES_CACHE);
       if (vivant) setEmailsLitiges(v);
     })();
     return () => { vivant = false; };
@@ -13154,7 +13153,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // (15 nov., lot retour-parfait) + un transporteur lu sur l'étiquette d'un bordereau de retour d'avant : relu.
         if (vivant && j && ((Array.isArray(j.faits) && j.faits.length) || (Array.isArray(j.transporteurs) && j.transporteurs.length))) {
           try { const lp = window.__vrmLecturesPartagees; if (lp && typeof lp.invalider === 'function') lp.invalider(); viderLecturesMemo(); } catch (_) {}
-          RETOURS_ACHAT_CACHE.v = undefined; RETOURS_ACHAT_CACHE.at = 0; EMAILS_LITIGES_CACHE.v = undefined; EMAILS_LITIGES_CACHE.at = 0;
+          RETOURS_ACHAT_CACHE.v = undefined; RETOURS_ACHAT_CACHE.at = 0; EMAILS_LITIGES_CACHE.v = undefined; EMAILS_LITIGES_CACHE.at = 0; EMAILS_LITIGES_CACHE.p = null;
           setRetoursVersion((n) => n + 1);
         }
       } catch (_) {}

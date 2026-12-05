@@ -29,6 +29,7 @@
 //   H. l'étiquette occupe le papier (recadrée sur sa zone utile).
 // `BANC_MUTATION=sansDecoupe|deforme|rogne|gris|titre|sansBloques|sansRecadrage` : la
 // règle réaffaiblie, le banc doit virer au rouge (§6.1). `CAPTURES=dossier` : PNG.
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 require('../_source-app.cjs').brancher();
 const path = require('path'), fs = require('fs'), http = require('http');
 const CI = require('./_code-impression.cjs');

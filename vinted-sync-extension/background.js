@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.539.0';
+const CODE_VERSION = '5.540.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -15629,8 +15629,10 @@ async function noteDecisionAuto(uid, acc, opp, brut, opts) {
   return { decision: naDecision(note, R), note, reglage: R };
 }
 // Ce que le panneau affiche : { k, etoiles, n, ambre } (jamais de requête : seulement ce qui est déjà su).
-async function noteEtiquetteSue(uid, opp, brut) {
-  const R = (await noteReglageCompte(uid)) || naReglage(null);
+// 5.527 (4 déc., erreurs de la prod) : `R0` = SON réglage déjà lu par l'appelant — le panneau le lit UNE fois par
+// rafraîchissement (`carteListes`), jamais une fois par ligne (mesuré : 88 lectures par rafraîchissement, 16 000/h).
+async function noteEtiquetteSue(uid, opp, brut, R0) {
+  const R = R0 || (await noteReglageCompte(uid)) || naReglage(null);
   const note = await noteAcheteurLue(uid, null, opp, brut, { lireProfil: false });
   return naEtiquette(note, R);
 }
@@ -31596,6 +31598,10 @@ async function carteListes(msg, sender) {
   // ── 5.409 : les messages du compte de l'onglet (la boîte RANGÉE `harvest_{uid}_inbox`, ses 40 plus récentes
   //    conversations ; jamais un autre compte). Pas su ⇒ `null` (« — », dit) ; aucune requête Vinted pour ça.
   let messages = null;
+  // 5.527 : SON réglage de note des acheteurs, lu UNE fois pour tout le panneau (à la première ligne qui en a besoin) ;
+  //    illisible ⇒ le réglage par défaut, comme avant — jamais relu ligne par ligne.
+  let rnoteP = null;
+  const rnote = () => (rnoteP = rnoteP || noteReglageCompte(u).catch(() => null).then((x) => x || naReglage(null)));
   const lm = await sbGet(`app_data?id=eq.harvest_${u}_inbox&select=cap:data->>capturedAt,${idxCarte('c', 'data->payload->conversations', CARTE_LISTE_MAX)}`);
   if (lm !== null) {
     const r0 = (lm && lm[0]) || null;
@@ -31611,7 +31617,7 @@ async function carteListes(msg, sender) {
         const rs = await sbGet(`app_data?id=in.(${ids.slice(k, k + 40).map((c) => `harvest_${u}_conv_${c}`).join(',')})&select=cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count,cap:data->>capturedAt`);
         for (const r of Array.isArray(rs) ? rs : []) if (r && r.cid) { brutes[String(r.cid)] = { rep: r.rep, rc: r.rc, cap: r.cap }; if (!opps.get(String(r.cid)) && /^\d{1,20}$/.test(String(r.opp || ''))) opps.set(String(r.cid), String(r.opp)); }
       }
-      for (const x of messages.liste) { const o = opps.get(x.conv); if (o) { x.acheteur = o; x.note = await noteEtiquetteSue(u, o, brutes[x.conv] || null).catch(() => null); } }
+      for (const x of messages.liste) { const o = opps.get(x.conv); if (o) { x.acheteur = o; x.note = await noteEtiquetteSue(u, o, brutes[x.conv] || null, await rnote()).catch(() => null); } }
     } catch (_) {}
   }
   // ── les autres comptes (lecture seule)
@@ -31640,7 +31646,7 @@ async function carteListes(msg, sender) {
     // 5.463 (`accepteroffre`) : le prix de l'annonce (dressing capté, par l'item) et SON prix mini — pour « −N % » et le plancher.
     ...(await offreCarteChiffres(u, x.item, numsOffres).catch(() => ({}))),
     // 5.430 : la note de l'acheteur (ce qui est déjà su : mémo ou conversation rangée ; aucune requête ici).
-    note: await noteEtiquetteSue(u, x.acheteur, x.noteBrute).catch(() => null) })))).catch(() => null);
+    note: await noteEtiquetteSue(u, x.acheteur, x.noteBrute, await rnote()).catch(() => null) })))).catch(() => null);
   // ── 5.410 : l'atelier Republier en cours (état local).
   const atelier = await atelierEtat().catch(() => null);
   const atelierProg = await atelierProgPour(u).catch(() => null);   // 5.422 : la republication programmée de CE compte
