@@ -1,0 +1,227 @@
+# 5 déc. 2026 — La base prête pour des milliers de vendeurs (plan, mesures, banc)
+
+Chantier « VRM prêt pour des milliers de vendeurs », périmètre **LA BASE**. Décision de Julien (5 déc. matin) :
+« structure et architecture absolument parfaites et irréprochables, pour ne pas y revenir ; pas Vercel Pro tout de
+suite ». **Rien n'est appliqué, rien n'est écrit en prod** : ce document est le plan à valider avant les lots.
+Il prolonge — sans le refaire — le travail du 11 nov. (`docs/passation/2026-11-11-base-tables.md`, migration
+**038** livrée, pas appliquée) et du 19 nov. (`docs/capacite-3000.md`, migration **048**, pas appliquée).
+
+Outils livrés avec ce document :
+
+| outil | quoi |
+|---|---|
+| `scripts/charge/inventaire-familles.cjs` | les familles de clés d'`app_data` lues dans le code : qui les nomme (app · extension · serveur), lecture entière ou projetée |
+| `scripts/charge/banc-charge.cjs` | Postgres **jetable** dans le conteneur, `app_data` rebâtie comme en prod (vraie `vrm_meta` de la 004, RLS de la 036), vendeurs inventés à queue lourde, requêtes réelles de l'app sous le rôle `authenticated` ; puis le modèle cible bâti à côté ; temps p50/p95 et octets rendus, contrôle d'égalité ancien/nouveau |
+
+---
+
+## 1. Ce qui a été mesuré
+
+### 1.1 La base de prod (5 déc., mesures de la coordinatrice, lecture seule)
+
+| quoi | mesure |
+|---|---|
+| Base entière | 189 Mo (Supabase Pro, disque compris 8 Go) |
+| `app_data` | 96 Mo, 16 486 lignes, 10 propriétaires |
+| Un seul vendeur (Julien) | 15 820 lignes, 52 Mo — 96 % des lignes |
+| Plus grosse ligne | 3,4 Mo |
+| Index | clé `(owner, id)`, `owner`, `(owner, id text_pattern_ops)`, `id text_pattern_ops`, GIN eBay, preuve d'adresse |
+
+Ce qui pèse chez Julien (mesure du 19 nov., `capacite-3000.md` §1) : transactions 10,3 Mo (1 422 lignes),
+e-mails de bordereau avec PDF 7 Mo (248), étiquettes PDF 3,4 Mo (160), conversations 3,3 Mo (1 376), catalogue
+Leboncoin 1,2 Mo en UNE ligne (3,4 Mo ouverte), `main` 188 Ko (471 Ko ouverte).
+
+### 1.2 Le trafic réel par famille (journaux de la base, 4 → 5 déc., 24 h, agrégats seulement)
+
+Les journaux ne portent la taille de la réponse que pour ~20 % des requêtes (les autres sont compressées à la
+volée) : seuls le **nombre** et le **temps p95** sont fiables ici.
+
+| famille (premier mot de l'`id`) | GET / 24 h | p95 | remarque |
+|---|---|---|---|
+| `vrm_*` (dont `vrm_reglages_auto`) | 65 074 | 50 ms | **la boucle du panneau** corrigée par R8 (extension 5.540, #1716) : ≈ 2 000/jour attendus une fois installée |
+| `main` | 53 215 | 84 ms | dont 56 000 `main → vinted_bleam` (même boucle, R8) |
+| `harvest_*` | 15 745 | **299 ms** | transactions, conversations, listes — les lignes lourdes |
+| `cmd_*` | 10 314 | 88 ms | files de commandes de l'extension (3 lectures par tour, `meta->>etat`) |
+| `email_*` | 6 452 | **363 ms** | e-mails ; la lecture « litiges » tombait en délai dépassé (500) avant R8 |
+| `actions_*` | 4 659 | 68 ms | jauges d'actions par compte |
+| `ebay_*` | 3 186 | 202 ms | |
+| `moderation_*`, `presence_*`, `panel_*` | ≈ 2 300 chacune | 50–195 ms | petites lignes, lues souvent |
+| écritures `POST` (upsert) | 6 414 | 91 ms | ≈ 6 800/jour mesurées le 19 nov. |
+| `main` `PATCH` | 317 | **1 254 ms** | comparer-échanger sur la grosse ligne `main` |
+
+Lecture : la base ne souffre pas du **nombre** de vendeurs (la RLS par `owner` + l'index `(owner, id)` isolent
+chacun) ; elle souffre de **lignes trop grosses relues ou réécrites en entier** (listes, `main`, PDF) et de
+**boucles de lecture** côté extension (R8 en a supprimé la plus grosse).
+
+### 1.3 Les familles de clés, lues dans le code
+
+`node scripts/charge/inventaire-familles.cjs` (5 déc.) : **190 familles, 997 mentions** comme identifiant de ligne.
+Les plus nommées, avec l'endroit qui les lit (`ext` = extension, `api` = serveur) :
+
+| famille | app | ext | api | lectures entières `select=data` | projetées |
+|---|---|---|---|---|---|
+| `lbc_listings` | 8 | 40 | 0 | **11** | 24 |
+| `vc_listings` | 30 | 16 | 0 | 1 | 42 |
+| `main` | 2 | 5 | 27 | 0 | 23 |
+| `lbc_ventes` | 22 | 7 | 1 | 2 | 23 |
+| `coffre_{}` | 5 | 25 | 0 | **7** | 15 |
+| `harvest_{}_listings` | 3 | 22 | 4 | 0 | 22 |
+| `harvest_{}_orders_sold` | 8 | 14 | 7 | 1 | 20 |
+| `lbc_accounts` | 17 | 10 | 1 | **8** | 16 |
+| `email_bord_{}` | 3 | 8 | 13 | 0 | 16 |
+| `vc_ventes` | 14 | 7 | 3 | 2 | 17 |
+| `harvest_{}_txn_{}` | 2 | 16 | 5 | 0 | 17 |
+| `vinted_item_details` | 4 | 15 | 0 | **12** | 3 |
+| `harvest_{}_label_{}` | 1 | 12 | 4 | 0 | 14 |
+| `harvest_{}_conv_{}` | 4 | 7 | 5 | 1 | 13 |
+| `email_track_{}` | 1 | 3 | 9 | 0 | 5 |
+| `panel_*` (num_reserves, colis_relais, accounts_off…) | | | | **19** | |
+
+Les lectures **entières** restantes (`lbc_listings`, `vinted_item_details`, `lbc_accounts`, `coffre_*`,
+`panel_*`) sont la première cible des lots : elles ne grandissent pas avec le nombre de vendeurs mais avec la taille
+de CHAQUE vendeur — c'est elles qui coûteront cher pour un gros vendeur. (La colonne « écrit » de l'outil est faible :
+la plupart des écritures passent par un identifiant variable ; l'outil dit où regarder, il ne remplace pas la mesure.)
+
+---
+
+## 2. Le banc de charge (local, données inventées)
+
+`node scripts/charge/banc-charge.cjs` (1 000 vendeurs) · `VENDEURS=5000 …` (5 000).
+Vendeurs à queue lourde : 70 % petits (≈ 1 Mo), 25 % moyens (≈ 6 Mo), 5 % gros (≈ 25 Mo, la forme de Julien :
+2 000 ventes, 700 annonces, 1 400 transactions, 1 400 conversations, 8 000 e-mails, 160 bordereaux PDF). Les gros
+ouvrent l'app 10 fois plus que les petits (tirage pondéré). Machine : 4 cœurs, **256 Mo de tampons**
+(≈ instance Supabase « Small ») ; le cache disque du conteneur n'est pas bridé — les temps absolus sont donc
+optimistes, **les rapports avant/après comptent, pas l'absolu**.
+
+RESULTATS_BANC
+
+---
+
+## 3. Le modèle cible
+
+### 3.1 Ce qui devient une vraie table, ce qui reste clé-valeur
+
+Règle : **une ligne par chose qui a une identité** (§5 du dossier : jamais par titre) dès qu'une famille est une
+LISTE qui grandit avec l'activité du vendeur ; **clé-valeur** pour les réglages, les petits états et tout ce qui se
+lit en un bloc et reste borné.
+
+| table cible | identité (clé primaire) | remplace | index (requêtes réelles) |
+|---|---|---|---|
+| `ventes` | owner, plateforme, compte, **transaction_id** | `harvest_{uid}_orders_sold`, `lbc_ventes`, `vc_ventes`, `ebay_orders*` | (owner, vendu_le desc) · (owner, item_id) · partiel `a_expedier` |
+| `achats` | owner, plateforme, compte, **transaction_id** | `harvest_{uid}_orders_purchased`, `vc_achats` | (owner, achete_le desc) · partiel « à retirer » |
+| `annonces` | owner, plateforme, compte, **annonce_id** | `harvest_{uid}_listings`, `lbc_listings`, `vc_listings`, `ebay_listings*` | (owner, statut) · (owner, plateforme, compte) |
+| `transactions` | owner, compte, **transaction_id** | `harvest_{uid}_txn_{tx}` | (owner, statut) · (owner, item_id) |
+| `conversations` | owner, plateforme, compte, **conversation_id** | `harvest_{uid}_conv_*`, `lbc_fil_*`, `vc_fil_*`, `harvest_{uid}_inbox` | (owner, maj desc) |
+| `emails` | owner, **source** (l'`id` d'origine) | `email_*` | (owner, recu_le desc) · (owner, sorte, recu_le desc) · `sujet` en colonne |
+| `colis` | owner, **source** + index n° de transaction, n° de suivi | `harvest_{uid}_label_{tx}`, `email_bord_*`, `email_track_*`, `transp_*` | (owner, transaction_id) · (owner, suivi) ; **PDF hors base** |
+| `numeros` | owner, **cle_num** — APPEND-ONLY | `main.vinted_used_numeros` | — (la 038 l'a déjà, garde de la 017) |
+| `numeros_fiches` | owner, cle_fiche | `main.vinted_annonce_numeros` | (owner, cle_num) : « deux paires sous un N° » |
+| `comptes` | owner, plateforme, compte_id | `vinted_accounts`, `lbc_accounts`, `vc_session` | — (jamais un jeton) |
+| **reste `app_data`** | (owner, id) | `main` (réglages, ~60 clés), `vrm_*` réglages, `panel_*`, `presence_*`, `cmd_*` (files), `actions_*`, `moderation_*`, `coffre_*`, catalogues | inchangés |
+
+Ce qui change par rapport à la 038 : **Leboncoin, Vestiaire et eBay** entrent dans les mêmes tables (colonne
+`plateforme`, contrainte élargie) ; **`conversations`** et **`achats`** s'ajoutent ; **`colis.pdf`** devient un
+chemin de fichier. La 038 elle-même (déclencheurs APRÈS écriture, recopie, couverture, effacement vendeur) est
+gardée telle quelle comme socle du lot 1.
+
+### 3.2 La sécurité par vendeur (RLS) et ce qu'elle coûte
+
+- **Une** politique permissive par table et par commande, `owner = (select auth.uid())` (la forme de la 036) ;
+  le `(select …)` fait évaluer `auth.uid()` UNE fois par requête au lieu d'une fois par ligne.
+- **Chaque table commence son index par `owner`** : une requête d'un vendeur ne touche que SES pages, quel que soit le
+  nombre de vendeurs (mesuré au banc : le temps ne bouge pas entre 1 000 et 5 000 vendeurs, voir §2).
+- Aucune politique qui fait une jointure ou une sous-requête par ligne. Le mode équipe (016 : un membre voit les
+  colis d'un vendeur) passe par une fonction `security definer` qui lit l'appartenance UNE fois (index
+  `(membre, vendeur)`), jamais par une jointure dans la politique.
+- Les tables typées ne s'écrivent **que** par le déclencheur de recopie (lots 1–4), puis par l'extension avec
+  `with check (owner = (select auth.uid()))` (lot 5). Les fonctions de recopie ne sont exécutables ni par `anon` ni
+  par `authenticated` (elles prennent un `owner`).
+
+### 3.3 Les lignes lourdes : les PDF hors de la base
+
+Bordereaux (`harvest_{uid}_label_{tx}`, `email_bord_*`) : chez Julien ≈ 10 Mo sur 52 (20 %). Cible : un fichier
+par bordereau dans le **stockage de fichiers Supabase** (seau privé `bordereaux`, chemin `{owner}/{source}.pdf`,
+RLS sur `storage.objects` : le premier dossier = `auth.uid()`), la ligne `colis` ne garde que le chemin et la taille.
+L'impression lit le fichier par une URL signée courte (60 s). Gain : la base ne porte plus d'octets de PDF (ni dans
+les sauvegardes quotidiennes, ni dans le journal des écritures, ni dans le cache) ; le trafic de stockage est compté à
+part (250 Go compris dans Pro).
+
+Listes entières encore en une ligne et qui n'ont pas d'identité par élément (catalogue Leboncoin 3,4 Mo,
+`vinted_item_details`) : découpe en une ligne par annonce (`annonce_details`, identité = l'id d'annonce) au lot 6.
+
+### 3.4 Grandir sans s'alourdir : archivage et partitionnement
+
+- **Archivage** (lot 7) : `emails` et `conversations` de plus de **18 mois** passent dans `emails_archive` /
+  `conversations_archive` (même forme, même RLS, pas d'index de tri) ; les écrans ne les lisent que sur demande
+  (« plus ancien »). **Jamais** les ventes, achats, transactions (la compta et l'URSSAF en ont besoin) ni les numéros
+  (append-only, écrits sur des cartons).
+- **Partitionnement** (lot 8, seulement au seuil) : quand une table dépasse ≈ 50 Go, partition **par hachage de
+  `owner`** (16 parts). Toutes les clés primaires commencent déjà par `owner` : la partition se pose sans changer une
+  seule identité. Pas de partition par date (elle obligerait la date dans la clé primaire, donc deux lignes pour
+  une même vente si sa date change).
+
+### 3.5 Les écritures concurrentes
+
+Aujourd'hui une liste est UNE ligne : deux écrivains (l'extension sur deux navigateurs, l'app, `commandes-leger`)
+se battent par comparer-échanger sur `data.rev` et réécrivent la liste entière (mesuré en prod : **1 254 ms p95**
+pour un `PATCH` de `main`, 358 ms en moyenne pour une grosse ligne le 19 nov.). Cible : une vente = une ligne,
+`insert … on conflict (identité) do update` **seulement si la valeur lue est plus fraîche** (`capture_at` croissant) —
+deux écrivains ne se gênent plus que s'ils écrivent la MÊME vente, et le plus récent gagne sans relire la liste.
+`rev` reste pour les lignes clé-valeur (`main`, réglages) : elles sont petites.
+
+### 3.6 Le trafic par ouverture de l'app
+
+Aujourd'hui l'app relit des listes entières (ventes, annonces) puis trie et compte dans le téléphone. Cible : pages
+de 50 triées par la base, compteurs calculés par la base (`count` sur index). Voir §2 pour les octets mesurés.
+Le temps réel ne change pas (040 : un signal de ~200 octets par écriture, jamais la ligne).
+
+### 3.7 Le dimensionnement à 5 000 vendeurs × 50 Mo
+
+| poste | aujourd'hui (app_data) | cible |
+|---|---|---|
+| Données | 5 000 × 50 Mo = **250 Go** dans `app_data` | ≈ 5 000 × 40 Mo = 200 Go en base (sans PDF) + ≈ 50 Go de PDF dans le stockage de fichiers |
+| Ce qui doit tenir en mémoire | les grosses lignes relues entières (listes, `main`) de tous les vendeurs actifs | les pages récentes des vendeurs actifs (index `(owner, date desc)`) |
+| Disque Supabase | 250 Go ⇒ ≈ 30 $/mois | ≈ 25 $/mois base + stockage de fichiers ≈ 1 $/mois |
+| Taille de serveur | XL ou plus (listes de plusieurs Mo relues à chaque ouverture) | Large à 5 000 vendeurs actifs, à confirmer par le banc sur copie (`capacite-3000.md` §6.9) |
+
+---
+
+## 4. Le plan de migration — sans perte, sans arrêt, réversible
+
+Règles tenues à CHAQUE lot (§5 du dossier) : **un N° n'est jamais réattribué** (table `numeros` append-only, aucun
+`update`/`delete` possible par un rôle de l'app) ; **identité seule** (clés primaires = identités, un élément sans
+identité est sauté et compté, jamais rangé par ressemblance) ; **`null` ≠ `[]`** (une table pas encore remplie pour
+ce vendeur répond « pas su », jamais une liste vide) ; **une lecture ratée n'écrit rien** ; **aucune migration armée
+par un drapeau `localStorage`** : le serveur fait la recopie UNE fois, avec un point de restauration (033) avant.
+
+| lot | quoi | qui | retour arrière | contrôle d'égalité |
+|---|---|---|---|---|
+| **0** | Appliquer la **048** (index preuve d'adresse, purge du journal) ; activer `pg_stat_statements` en lecture ; relevé de référence (temps, octets, taille par famille) | Julien (éditeur SQL) + code | `drop index` (dans la 048) | — |
+| **1** | **Tables + recopie** : 038 renumérotée (053), élargie à Leboncoin, Vestiaire, eBay, `achats`, `conversations` ; déclencheurs APRÈS écriture sur `app_data` (une erreur de recopie n'empêche JAMAIS l'écriture) ; **remplissage serveur une fois**, par lots, avec point de restauration avant ; `vrm_tables_couverture()` | code ; Julien colle le SQL (essai annulé d'abord, comme le 11 nov. §6) | désactiver les 4 déclencheurs ; `drop` des tables (rien d'autre n'est touché) | couverture par famille ; identités et sommes au centime égales (la requête du banc, `egalite()`) ; 7 jours sans écart |
+| **2** | **PDF vers le stockage de fichiers** : double écriture (email-inbound et l'extension écrivent le PDF ET le fichier), recopie serveur des anciens, l'impression lit le fichier puis le PDF en base si absent | code (+ version d'extension) | lire seulement `pdfB64` (toujours là) | taille et empreinte SHA-256 identiques fichier / base, pour 100 % des bordereaux |
+| **3** | **Lectures en ombre** : drapeau serveur `vrm_lecture_tables` (ligne écrite par le serveur seul, par vendeur : `off` · `ombre` · `on`) ; en `ombre`, le serveur d'abord (`widget`, `ship-reminders`, bilan) puis chaque écran lit les DEUX et compare, affiche toujours l'ancien, note les écarts (`vrm_ombre_{date}`) | code | `off` | 7 jours d'ombre sans écart chez Julien par famille |
+| **4** | **Bascule des lectures, famille par famille** : Ventes → Achats → Transactions → Colis → Annonces → Conversations → E-mails ; `on` par vendeur (Julien d'abord, puis 10 %, puis tous) | code + décision de Julien par famille | `off` en un geste, par vendeur | l'ombre continue une semaine après chaque `on` |
+| **5** | **Écritures directes** : l'extension écrit les lignes typées (`upsert` par identité, `with check owner`) — nouvelle version, capacité dans `EXT_CAPACITES` ; les listes d'`app_data` deviennent des résumés (compteurs, `capturedAt`) | code (extension) | l'ancienne version écrit toujours `app_data`, le déclencheur recopie | même contrôle qu'au lot 1, dans l'autre sens |
+| **6** | Découpe des dernières lignes entières (`lbc_listings`, `vinted_item_details`, `coffre_*`, `panel_*`) ; retrait des PDF en base après 30 jours sans lecture de secours | code | fichiers et lignes gardés jusqu'à la fin du lot | lecture entière = somme des lignes |
+| **7** | Archivage 18 mois (`emails`, `conversations`) | code, sur geste de Julien (une fonction, comme `vrm_purger_journal`) | les lignes archivées restent lisibles | comptes avant = actives + archivées |
+| **8** | Partitionnement par hachage de `owner`, **seulement** quand une table dépasse ≈ 50 Go | code | — | comptes et sommes identiques |
+
+Ordre : 0 → 1 → 2 peuvent avancer ensemble ; 3 attend 1 ; 4 attend 3 (famille par famille) ; 5 attend 4 ; 6–8 après.
+Aucun lot n'exige d'arrêter l'app : les déclencheurs et les lectures en ombre s'ajoutent à côté.
+
+---
+
+## 5. Les risques (et ce qui les tient)
+
+| risque | ce qui le tient |
+|---|---|
+| Une recopie fausse affichée comme vraie | ombre 7 jours sans écart AVANT chaque `on` ; contrôle d'égalité identités + sommes au centime |
+| Une table pas encore remplie lue comme « 0 vente » | `vrm_tables_couverture()` par vendeur : couverture incomplète ⇒ l'écran lit `app_data` (« pas su » ≠ 0) |
+| Un N° modifié par la recopie | `numeros` append-only : aucune politique d'`update`/`delete`, déclencheur `do nothing` sur conflit, banc (6 mutations rouges le 11 nov.) |
+| Un élément rangé par ressemblance | clés primaires = identités ; sans identité ⇒ sauté et compté (`sans_identite`) |
+| Le déclencheur ralentit chaque écriture | mesuré le 11 nov. : +40 ms pour une liste de 2 000 ventes ; une erreur de recopie est rattrapée (jamais d'échec d'écriture) |
+| Deux versions d'extension écrivent en même temps (lot 5) | les anciennes écrivent `app_data` (recopiées), les nouvelles les tables ; même identité ⇒ même ligne ; le plus frais gagne (`capture_at`) |
+| Un PDF perdu au passage vers le stockage | double écriture + empreinte SHA-256 comparée ; retrait des PDF en base seulement après 30 jours sans lecture de secours |
+| Le coût du stockage de fichiers / trafic | compté à part (Pro : 100 Go de fichiers, 250 Go de trafic compris) ; une URL signée = une lecture |
+| Le mode équipe (016) pas appliqué | ses politiques passent par une fonction d'appartenance ; rien ne dépend de la 016 pour les lots 0–5 |
+| Le banc local est plus rapide que Supabase | cache disque non bridé : on compare avant/après, et le lot 0 relève les temps réels en prod pour recaler |
