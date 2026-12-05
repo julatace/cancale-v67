@@ -9,7 +9,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, nombre, localeCourante } from '../../i18n/index.js';
-import { Colonne, Carte, Vide, Bouton } from '../index.js';
+import { Colonne, Carte, Vide, Bouton, Faits, Fait } from '../index.js';
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
 const nomMois = (t, forme = 'long') => { try { return new Date(t).toLocaleDateString(localeCourante(), { month: forme }); } catch (_) { return ''; } };
@@ -35,7 +35,7 @@ function Anneau({ parts, libelle, centre }) {
 // Les parts arrondies ferment à 100 % (la dernière prend le reste), comme `Repartition`.
 const enPct = (parts) => { const t = parts.reduce((s, p) => s + p.v, 0); let c = 0; return parts.map((p, k) => { const x = t > 0 ? (k === parts.length - 1 ? Math.max(0, 100 - c) : Math.round((p.v / t) * 100)) : 0; c += x; return { ...p, pct: x }; }); };
 
-export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x) => String(x), sur = '', onNav = null, Icon = null }) {
+export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x) => String(x), sur = '', f = '30', onNav = null, Icon = null }) {
   const lecture = (etats.ventes || 'encours') === 'encours' || apercu === undefined;
   // Rien de lu : UNE phrase et le geste qui l'obtient (jamais trois cartes de « — »).
   if (!lecture && (etats.ventes === 'passu' || apercu === null)) {
@@ -54,6 +54,26 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
   const tete = S.length ? S[0] : null;
   return (
     <>
+      {/* 0. (5 déc.) « En bref », sur la FENÊTRE choisie (la même que le héros) : ventes, panier moyen, marge connue — les chiffres du
+          modèle `statsFenetre` (les mêmes que « Finances »). Pas su ⇒ « — » et sa raison ; la marge dit sa couverture (« k sur n »). */}
+      {(() => {
+        const C = M ? M.chiffres : null, Mg = M && M.releve ? M.releve.marge : null;
+        const tuile = (k, lib, v, detail, attr) => <Fait libelle={lib} valeur={v} detail={detail} attrs={{ 'data-sa-tuile': k, 'data-sa-tuile-v': attr, 'data-sa-fenetre': f }}/>;
+        return (
+          <Colonne pleine>
+            <Carte attrs={{ 'data-sa-bloc': 'bref', 'aria-busy': lecture ? 'true' : undefined }}>
+              <Faits colonnes={3}>
+                {tuile('ventes', tr('v2.stats.ventes'), C && C.ventes.valeur != null ? (C.ventes.partiel ? tr('journee.moins') + ' ' : '') + nombre(C.ventes.valeur) : null,
+                  C && C.ventes.valeur == null ? (C.ventes.note || tr('v2.jour.pasSu')) : '', C && C.ventes.valeur != null ? String(C.ventes.valeur) : '')}
+                {tuile('panier', tr('v2.stats.panier'), C && C.panier.valeur != null ? montant(C.panier.valeur) : null,
+                  !C ? '' : C.panier.valeur != null ? '' : C.panier.note === 'aucune' ? tr('v2.stats.aucune') : C.panier.note === 'partiel' ? tr('v2.stats.pasTout') : (C.panier.note || ''), C ? cents(C.panier.valeur) : '')}
+                {tuile('marge', tr('v2.st.marge.pct'), Mg && Mg.pct != null ? nombre(Mg.pct) + ' %' : null,
+                  Mg && Mg.pct != null ? tr('v2.st.marge.sur', { k: nombre(Mg.nCout), n: nombre(Mg.n) }) : tr('v2.st.raison.achats'), Mg && Mg.pct != null ? String(Mg.pct) : '')}
+              </Faits>
+            </Carte>
+          </Colonne>
+        );
+      })()}
       {/* 1. Le vendu mois par mois : six barres ; toucher une barre dit son mois et son montant. */}
       <Colonne pleine>
         <Carte titre={tr('sa.mois.titre')} attrs={{ 'data-sa-bloc': 'mois', 'aria-busy': lecture ? 'true' : undefined, 'data-sa-mois6': M6.map((x) => cents(x.v)).join(','), 'data-sa-n-sites': sites ? String(sites.length) : '' }}>

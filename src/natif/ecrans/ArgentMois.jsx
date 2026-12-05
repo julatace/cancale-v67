@@ -121,7 +121,7 @@ function Grand({ valeur, partiel, montant, raison, texte = null, attrs = null, o
 }
 
 export default function ArgentMois({ poster, phrase, note = '', moisLong, barres, faits, geste, versements, montant, vendu = null, comptes = null, sansBarres = false, objectif = null, avenir = null, seuils = null, nombre = undefined, onPasSu = null,
-  vendu6 = null, venduAvant = null, declarer = null, depenses = null, allerDeclarer = null, allerStats = null, question: questionImposee = null }) {
+  vendu6 = null, venduAvant = null, reglageObjectif = null, declarer = null, depenses = null, allerDeclarer = null, allerStats = null, question: questionImposee = null }) {
   const ordi = useOrdinateur();
   const [qChoisie, setQ] = React.useState(lireQuestion);
   const q = QUESTIONS_ARGENT.includes(questionImposee) ? questionImposee : qChoisie;
@@ -191,6 +191,8 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
         <SixMois barres={vendu6} quoi="vendu" valeurAffichee={vv} montant={montant} neuf={neuf6}/>
       </Carte>
       <Carte className="n-arg-lignes">
+        {/* (5 déc.) L'objectif du mois se règle ICI (il n'est plus dans Statistiques) ; son anneau est à côté du grand chiffre. */}
+        {reglageObjectif ? <div className="n-arg-objectif-reglage" data-arg-objectif-reglage="">{reglageObjectif}</div> : null}
         {allerStats ? <Ligne libelle={tr('arq.versStats')} valeur="" onClick={allerStats} attrs={{ 'data-arg-vers-stats': '' }}/> : null}
         {comptesRangee}
       </Carte>

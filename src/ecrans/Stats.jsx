@@ -693,9 +693,10 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
           grille de l'écran, il tombait sous toutes les anciennes cartes (390 : `order` 7 ; 1512 : la vitrine rangée en 2ᵉ rangée) —
           ~4 900 px plus bas. Banc stats-pilotage-place. */}
         {pilotage ? <div className="vrm-stats-pilotage" data-stats-pilotage="">{pilotage}</div> : null}{designV2 ? <div className="v2-stats-ligne" data-v2-stats-ligne="">
-        <label className="v2-stats-periode"><span className="vg-sr">{tr('stats.periode')}</span>
+        {/* (5 déc., Argent lisible) Plus de sélecteur de mois dans Statistiques natif : la période est « 7 · 30 · 90 j » de l'Aperçu. */}
+        {pilotage ? null : <label className="v2-stats-periode"><span className="vg-sr">{tr('stats.periode')}</span>
           <select value={periodeStats} onChange={(e) => setPeriodeStats(e.target.value)} data-v2-stats-periode={periodeStats}>{Object.entries(PERIODES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-          <Icon name="chevron" size={14}/></label>
+          <Icon name="chevron" size={14}/></label>}
         {versPrix ? <BoutonV2 role="texte" onClick={versPrix} attrs={{ 'data-v2-stats-prix': '' }}>{tr('v2.st.prix')}</BoutonV2> : null}
       </div> : null}</div> : null} right={designV2 ? null : <Segmente label={tr('stats.periode')} className="vrm-sv-periode" value={periodeStats} onChange={setPeriodeStats} options={Object.entries(PERIODES).map(([v,l])=>({v,l,data:{'data-sv-choix':v}}))}/>}/>
 
@@ -704,7 +705,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
           (11 nov., lot objectifs-mois) Sorti du volet replié : c'est LE détail de l'objectif dans Argent.
           (14 nov., lot argent-choix) Remonté sous les tuiles de la vitrine (trouvable sans défiler). */}
       <StatsVitrine liveStats={liveStats} panelOff={panelOff} periode={periodeStats} onSaisirPrix={versSaisiePrix} onGo={onGo} autresAnnul={autresAnnul} sansPanorama={!!pilotage}
-        apresTuiles={<div className="vrm-objectif-argent" data-objectif-argent=""><Card><ObjectifDuMois liveStats={liveStats}/></Card></div>}/>
+        apresTuiles={pilotage ? null : <div className="vrm-objectif-argent" data-objectif-argent=""><Card><ObjectifDuMois liveStats={liveStats}/></Card></div>}/>
       {/* (11 nov., agent2-argent-parrainage) « Fin de novembre, à ce rythme » : le vendu prouvé du mois prolongé (src/previsionMois.js). */}
       <PrevisionMoisCarte liveStats={liveStats} onSaisirPrix={versSaisiePrix}/>
       {/* (8 nov., « beauté ») Le vendu par semaine façon Santé : les 12 semaines de `rythmeVendu`
@@ -1820,7 +1821,7 @@ function ComparerComptes({ comptes, brutComptes, enLigneDe }) {
     </div>
   );
 }
-function StatsPlus({ b, V, partielVendu, lp, stock, barres, ligneUrssaf, lib, nomPrec, auMemePoint, titreBarres, noteBarres, venduTout, releveTout, partielTout, comptes, brutComptes, enLigneDe, onGo }) {
+function StatsPlus({ natif = false, b, V, partielVendu, lp, stock, barres, ligneUrssaf, lib, nomPrec, auMemePoint, titreBarres, noteBarres, venduTout, releveTout, partielTout, comptes, brutComptes, enLigneDe, onGo }) {
   const R = React.useMemo(() => resumePeriode(V === undefined ? undefined : V, partielVendu), [V, partielVendu]);
   const M = React.useMemo(() => margeConnue(lp === null ? null : lp), [lp]);
   const T = React.useMemo(() => meilleuresVentes(lp === null ? null : lp, 10), [lp]);
@@ -1902,8 +1903,10 @@ function StatsPlus({ b, V, partielVendu, lp, stock, barres, ligneUrssaf, lib, no
         );
   return (
     <>
-      <div className="vrm-sv-tuiles vrm-sp-tuiles" data-sp-en-bref="">{tVentes}{tPanier}{tMarge}</div>
-      <RepliStats id="plus" titre={tr('stats.plusChiffres')} ouvertDefaut>
+      {/* (5 déc.) Sous l'Aperçu natif, « En bref » (ventes, panier, marge) est DANS l'Aperçu, sur la fenêtre choisie ; « Plus de
+          chiffres » reste, replié, en bas (id « plus-natif » : son état ne reprend pas celui de l'écran d'avant). */}
+      {natif ? null : <div className="vrm-sv-tuiles vrm-sp-tuiles" data-sp-en-bref="">{tVentes}{tPanier}{tMarge}</div>}
+      <RepliStats id={natif ? 'plus-natif' : 'plus'} titre={tr('stats.plusChiffres')} ouvertDefaut={!natif}>
         <div className="vrm-sp-corps">
           <div className="vrm-sv-rangee vrm-sv-rangee-2">
             {carte('sp-vr', tr('stats.venduRecu2'), `${titreBarres.replace('Vendu par ', 'par ')} · ${noteBarres}`, corpsVR, { 'data-sv-carte': 'vendu-recu' }, 'vrm-sv-large')}
@@ -2263,7 +2266,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
 
   return (
     <div className="vrm-stats-vitrine" data-sv-periode={b.type} data-sv-de={b.de} data-sv-a={b.a}>
-      <div className="vrm-sv-sous-titre" data-sv-sous-titre="">{titrePeriodeStats(b)}{auMemePoint ? <span className="vrm-sv-note"> {tr('stats.memeJour')}</span> : null}</div>
+      {sansPanorama ? null : <div className="vrm-sv-sous-titre" data-sv-sous-titre="">{titrePeriodeStats(b)}{auMemePoint ? <span className="vrm-sv-note"> {tr('stats.memeJour')}</span> : null}</div>}
       {/* (1er déc., Julien : « fais de meilleures stats, je veux que tout soit plus visuel ») LE PANORAMA : les deux
           chiffres de la période en grand (écart en puce, couverture en jauge), l'évolution, puis les trois autres tuiles
           et la répartition. Les tuiles sont LES MÊMES (mêmes data-sv-*) : rien n'est recalculé (src/statsPanorama.js). */}
@@ -2278,7 +2281,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       {/* (14 nov., lot argent-choix — 81) L'objectif du mois juste sous les tuiles : il était à ~6 écrans de défilement. */}
       {apresTuiles}
       {/* (11 nov., lot stats-plus) En bref (ventes, panier moyen, marge connue), puis « Plus de chiffres ». */}
-      <StatsPlus b={b} V={vendu === undefined ? undefined : V} partielVendu={partielVendu} lp={lignes === null ? null : lp} stock={stockPlus} barres={barres} ligneUrssaf={ligneUrssafPlus}
+      <StatsPlus natif={sansPanorama} b={b} V={vendu === undefined ? undefined : V} partielVendu={partielVendu} lp={lignes === null ? null : lp} stock={stockPlus} barres={barres} ligneUrssaf={ligneUrssafPlus}
         lib={libBarre} nomPrec={nomPrec} auMemePoint={auMemePoint} titreBarres={titreBarres} noteBarres={noteBarres}
         venduTout={vendu} releveTout={!lignes ? (releve ? undefined : null) : extras === undefined ? undefined : datesPasSu ? lignes.map((l) => ({ ...l, enLigne: null })) : lignes}
         partielTout={manque.length > 0 || nonCompteesDe(liveStats && liveStats.venduNonComptees, 0, Infinity).length > 0}

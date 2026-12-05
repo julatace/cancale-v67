@@ -45,7 +45,10 @@ const LIRE_STATS = () => {
   const vide = [...document.querySelectorAll('[data-sa-vide]')].filter(vu).length;
   const zeros = [...document.querySelectorAll('[data-sa-bloc], [data-sa-vide]')].filter(vu).flatMap((c) => [...c.querySelectorAll('*')].filter((e) => vu(e) && e.children.length === 0)).map((e) => e.textContent.replace(/[\s  ]/g, ' ').trim()).filter((t) => /^(au moins )?0([,.]0+)? ?€$/.test(t));
   const cibles = [...document.querySelectorAll('[data-ps] button, [data-ps] [role="radio"], [data-ps] select')].filter(vu).filter((b) => { const r = b.getBoundingClientRect(); return r.height < 43.5; }).map((b) => (b.innerText || b.getAttribute('aria-label') || '').trim().slice(0, 24) + ' ' + Math.round(b.getBoundingClientRect().height));
-  return { m6, seg: ps ? ps.getAttribute('data-ps-seg') : null, mois6: at('[data-sa-bloc="mois"]', 'data-sa-mois6'), blocs, barres, sites, comptes, vide, zeros, cibles,
+  const tuiles = Object.fromEntries([...document.querySelectorAll('[data-sa-tuile]')].filter(vu).map((e) => [e.getAttribute('data-sa-tuile'), { v: e.getAttribute('data-sa-tuile-v'), f: e.getAttribute('data-sa-fenetre') }]));
+  const selMois = [...document.querySelectorAll('select[data-v2-stats-periode], [data-sv-sous-titre], [data-objectif-argent], [data-sp-en-bref]')].filter(vu).map((e) => e.getAttribute('data-v2-stats-periode') != null ? 'select' : e.hasAttribute('data-sv-sous-titre') ? 'sous-titre' : e.hasAttribute('data-objectif-argent') ? 'objectif' : 'en-bref');
+  const fenetre = (document.querySelector('[data-ps]') || { getAttribute: () => null }).getAttribute('data-ps-fenetre');
+  return { tuiles, selMois, fenetre, m6, seg: ps ? ps.getAttribute('data-ps-seg') : null, mois6: at('[data-sa-bloc="mois"]', 'data-sa-mois6'), blocs, barres, sites, comptes, vide, zeros, cibles,
     pano: at('[data-pano-ecart]', 'data-pano-ecart'), hero: at('[data-ps-mois]', 'data-ps-mois'), nSitesModele: Number(at('[data-sa-bloc="mois"]', 'data-sa-n-sites') || 0), deborde: document.documentElement.scrollWidth > window.innerWidth + 1 };
 };
 // Les cartes à 2 valeurs « — » ou plus (Pilotage : `.n-carte` du bloc ; Leboncoin/Vestiaire : `[data-pa-site]`).
@@ -71,7 +74,9 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
     await pg.waitForSelector('[data-v2-argent-mois]', { timeout: 40000 }).catch(() => {}); await attendre(pg);
     await toucherQuestion(pg, 'vendu');
     const mois = await pg.evaluate(() => ({ v6: (document.querySelector('[data-arg-v6]') || { getAttribute: () => null }).getAttribute('data-arg-v6'),
-      cmp: (document.querySelector('[data-arg-comparaison]') || { getAttribute: () => null }).getAttribute('data-arg-comparaison') }));
+      cmp: (document.querySelector('[data-arg-comparaison]') || { getAttribute: () => null }).getAttribute('data-arg-comparaison'),
+      objectif: !!document.querySelector('[data-arg-objectif-reglage] [data-carte-objectif-ouvrir]') }));
+    dit(mois.objectif, `O ${ou} : l'objectif du mois se règle dans Mois · Vendu`, mois);
     // Statistiques : l'Aperçu s'ouvre seul.
     await pg.evaluate(() => { try { localStorage.removeItem('vrm_stats_seg'); } catch (_) {} });
     await pg.goto(`http://localhost:${P.PORT}/?tab=stats`, { waitUntil: 'domcontentloaded' });
@@ -79,6 +84,7 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
     const s = await pg.evaluate(LIRE_STATS);
     await pg.screenshot({ path: path.join(SHOTS, `${nomBase}-${W}-${sombre ? 'sombre' : 'clair'}-apercu.png`) });
     dit(s.seg === 'apercu', `A ${ou} : Statistiques s'ouvre sur « Aperçu »`, s.seg);
+    dit(!s.selMois.length, `P ${ou} : aucun sélecteur de mois dans Statistiques (ni sous-titre du mois, ni objectif, ni « En bref » du mois)`, s.selMois);
     if (nomBase === 'nonlu') {
       dit(s.vide === 1 && !s.blocs.length, `Z ${ou} : rien lu ⇒ UNE phrase et UN geste, aucun graphique vide`, s);
       dit(!s.zeros.length, `Z ${ou} : aucun « 0 € » dans l'Aperçu`, s.zeros);
@@ -98,6 +104,15 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
       await seg(pg, 'finances', 2);
       const fin = await pg.evaluate(() => (document.querySelector('[data-ps-bloc="sites"]') || { getAttribute: () => '' }).getAttribute('data-ps-sites'));
       const caFin = await pg.evaluate(() => { const e = document.querySelector('[data-ps-vendu]'); return e ? e.getAttribute('data-ps-vendu') : null; });
+      const fz = await pg.evaluate(() => { const a = (k) => { const e = document.querySelector(`[data-ps-${k}]`); return e ? e.getAttribute(`data-ps-${k}`) : null; }; return { ventes: a('ventes'), panier: a('panier'), marge: a('marge') }; });
+      const T = s.tuiles;
+      dit(T.ventes && T.panier && T.marge && [T.ventes, T.panier, T.marge].every((x) => x.f === s.fenetre) && T.ventes.v === (fz.ventes || '') && T.panier.v === (fz.panier || '') && (T.marge.v === (fz.marge || '')),
+        `P ${ou} : ventes, panier, marge de l'Aperçu sur la fenêtre choisie (${s.fenetre} j) = ceux de « Finances »`, { apercu: T, finances: fz });
+      // La fenêtre change ⇒ les tuiles et le héros la suivent.
+      await pg.selectOption('[data-ps-fenetre-choix]', '7'); await pg.waitForTimeout(800); await seg(pg, 'apercu', 0);
+      const s7 = await pg.evaluate(LIRE_STATS);
+      dit(s7.fenetre === '7' && Object.values(s7.tuiles).length === 3 && Object.values(s7.tuiles).every((x) => x.f === '7'), `P ${ou} : à 7 j, les trois tuiles suivent la fenêtre`, { f: s7.fenetre, t: s7.tuiles });
+      await pg.selectOption('[data-ps-fenetre-choix]', '30'); await pg.waitForTimeout(600); await seg(pg, 'finances', 2);
       dit(s.hero != null && s.hero !== '' && s.hero === caFin, `A ${ou} : UN héros, celui de la période choisie (= le vendu de « Finances », même fenêtre)`, { hero: s.hero, finances: caFin });
       const deFin = String(fin || '').split(',').filter(Boolean).map((x) => x.split(':')).filter((x) => x[1] && Number(x[1]) > 0).map((x) => x[0] + ':' + x[1]).sort().join(',');
       const deAp = s.sites.map((x) => x.cle + ':' + x.v).sort().join(',');

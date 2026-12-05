@@ -207,7 +207,7 @@ export default function StatsPilotage({ apercu = undefined, chiffreMois = undefi
               <span className="n-ps-fenetre-fleche" aria-hidden="true">⌄</span></label>
           </div>
         </Colonne>
-        {seg === 'apercu' ? <StatsApercu apercu={apercu} M={M} etats={etats} montant={montant} sur={sur} onNav={onNav} Icon={Icon}/> : seg === 'finances' ? finances : seg === 'gains' ? <StatsGains G={gains} VB={vraiBenefice} sur={sur} montant={montant} Icon={Icon}/> : seg === 'transporteurs' ? <StatsTransporteurs T={transporteurs} etats={etatsTransp} NR={nonRetires} f={f}/> : pilotage}
+        {seg === 'apercu' ? <StatsApercu apercu={apercu} M={M} etats={etats} montant={montant} sur={sur} f={f} onNav={onNav} Icon={Icon}/> : seg === 'finances' ? finances : seg === 'gains' ? <StatsGains G={gains} VB={vraiBenefice} sur={sur} montant={montant} Icon={Icon}/> : seg === 'transporteurs' ? <StatsTransporteurs T={transporteurs} etats={etatsTransp} NR={nonRetires} f={f}/> : pilotage}
       </Colonnes>
     </section>
   );
