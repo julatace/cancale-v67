@@ -63,7 +63,7 @@ export const CATEGORIES = [
     { id: 'gardes', items: ['securite-comptes', 'discretion', 'vacances', 'santecomptes', 'copieannonces'] },
   ] },
   { id: 'aide', ic: 'help', groupes: [
-    { id: 'etat', items: ['toutvabien', 'sante', 'statut', 'depannage'] },
+    { id: 'etat', items: ['toutvabien', 'sante', 'statut', 'version', 'depannage'] },
     { id: 'aide', titre: 'reglages.groupe.aide', items: ['centre-aide', 'support', 'signaler', 'mes-signalements', 'mon-avis', 'quoi-de-neuf'] },
     { id: 'revoir', titre: 'parametres.g.revoir', items: ['bien-demarrer', 'visite', 'bilan-minute', 'premier-colis', 'aides-accueil', 'conseils', 'conseils-revoir'] },
     { id: 'proprietaire', titre: 'parametres.g.proprietaire', items: ['pilotage', 'nouveaux-comptes', 'paiements', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops', 'demo'] },

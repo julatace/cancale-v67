@@ -148,6 +148,18 @@ async function coquilleComplete(cache) {
   for (const n of new Set(requis)) if (!(await cache.match(n))) return null;
   return res;
 }
+// (5 déc.) Le script principal d'une coquille (`/assets/index-<empreinte>.js`) ; '' si illisible.
+async function principalDe(res) {
+  try { const t = await res.clone().text(); const m = t.match(/\/assets\/index-[A-Za-z0-9_-]+\.js/); return m ? m[0] : ''; } catch (_) { return ''; }
+}
+// (5 déc.) La version EN LIGNE (le script principal servi maintenant), ou null : pas de réponse en `ms`, hors ligne, illisible.
+async function versionEnLigne(ms) {
+  try {
+    const lire = fetch('/version-app.json?_v=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
+      .then((r) => (r && r.ok ? r.json() : null)).then((j) => (j && typeof j.index === 'string' && /^\/assets\/index-[A-Za-z0-9_-]+\.js$/.test(j.index) ? j.index : null)).catch(() => null);
+    return await Promise.race([lire, new Promise((r) => setTimeout(() => r(null), ms))]);
+  } catch (_) { return null; }
+}
 // Relit la coquille au réseau, sans rien servir : rangée pour la prochaine ouverture.
 // Ses fichiers (`/assets/`, immuables) sont rangés AVANT elle : la prochaine
 // ouverture est instantanée ET à jour. Un fichier qui manque ⇒ coquille pas rangée.
@@ -592,7 +604,15 @@ self.addEventListener('fetch', event => {
       // jamais par ici (Supabase, /api/ : réseau), elles sont relues par l'app.
       // Un rechargement demandé (`location.reload`, « Mettre à jour ») va au réseau.
       const voulueFraiche = req.cache === 'reload' || req.cache === 'no-cache' || req.cache === 'no-store';
-      const gardee = voulueFraiche ? null : await coquilleComplete(cache);
+      let gardee = voulueFraiche ? null : await coquilleComplete(cache);
+      // (5 déc., audit-site-3 — iPhone de Julien : « l'écran s'affiche d'abord en NOIR, puis passe en gris ») Une coquille gardée
+      // d'une version DÉPASSÉE n'est plus servie : elle peignait l'ancienne app (ses couleurs d'hier), puis la page voyait la
+      // nouvelle version et se rechargeait. La version en ligne (`/version-app.json`, ≈ 60 octets) est lue d'abord, 600 ms au plus :
+      // différente ⇒ la coquille du réseau ; pas de réponse à temps (hors ligne, réseau lent) ⇒ la gardée, comme avant.
+      if (gardee) {
+        const enLigne = await versionEnLigne(600);
+        if (enLigne && enLigne !== (await principalDe(gardee))) gardee = null;
+      }
       const servie = gardee ? await copieSure(gardee.clone()) : null;
       if (servie) {
         event.waitUntil(relireCoquille(req, cache).then(() => rechaufferPlusTard(cache)).catch(() => {}));
