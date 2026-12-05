@@ -36,6 +36,8 @@ export const NOUVEAUTES = Object.freeze([
   // (5 déc., emails-retours) Le sujet d'abord : un e-mail de vente qui annonce l'argent « pour plus tard » reste une vente,
   // jamais un versement ; « Ajoute-le à tes favoris » ne sonne plus « Nouveau favori » (api/_lib/versement-email.js).
   { id: 'emails-sujet-dabord', date: '2026-12-05', titre: 'Ventes et versements lus sans se tromper', phrase: 'Un argent annoncé pour plus tard n’est plus compté reçu.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (5 déc., lot vc-numeros, docs/passation/2026-12-05-vc-numeros.md) la numérotation Vestiaire lancée quel que soit l'écran.
+  { id: 'vc-numeros-partout', date: '2026-12-05', titre: 'Vestiaire : chaque annonce a son N°', phrase: 'Même en ouvrant l’app sur le Stock.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (5 déc., lot reprise-ecrans-natif) Ventes et Annonces redessinés retiennent de nouveau, pour le compte : tri et recherche
   // d'Annonces (tableau et téléphone), filtre Statut de Ventes · Toutes (un choix au téléphone), site choisi. Banc reprise-ecrans.
   { id: 'reprise-ecrans-natif', date: '2026-12-05', titre: 'Tes tris et filtres te suivent partout', phrase: 'Annonces et Ventes se rouvrent comme tu les as laissées.', tab: 'ventes', pour: 'tous', mode: 'tous' },

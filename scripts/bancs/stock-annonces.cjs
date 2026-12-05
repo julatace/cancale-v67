@@ -130,6 +130,10 @@ async function rendre(b, { tel, sombre, scenario }) {
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
   const rows = [{ id: 'main', data: MAIN }, ...Object.values(LIGNES).filter((r) => !(scenario === 'partiel' && r.id === 'harvest_222_listings')), ...Object.values(lignesVc(scenario))];
+  // (5 déc., vc-numeros) V2 = l'app ouverte DIRECTEMENT sur le Stock : Aujourd'hui (le morceau `Comptabilite`, qui lançait
+  // la numérotation Vestiaire) n'arrive que 8 s plus tard. Avant le correctif, l'annonce Vestiaire sans référence restait
+  // « sans N° » dans ce cas (1 passage sur 6 sous charge) ; ici, à chaque passage. La numérotation ne dépend d'aucun écran.
+  if (scenario === 'vc-sans-num') await pg.route(/\/assets\/Comptabilite-[^/]*\.js$/, async (r) => { await new Promise((ok) => setTimeout(ok, 8000)); try { await r.continue(); } catch (_) {} });
   await pg.route('**/rest/v1/**', (route) => {
     const u = decodeURIComponent(metaVersData(route.request().url()));
     const j = (d, st = 200) => route.fulfill({ status: st, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(d) });
