@@ -24,7 +24,8 @@ const dateCourte = (ms) => { try { const d = new Date(ms); const o = { day: 'num
 
 export default function AnnoncesTableau({ articles, filtres = [], compte = '', majLe, onRafraichir = null, rafraichit = false, actions = [], onAction, onOuvrir,
   saisir, onNumero = null, onPrix = null, onRelier = null, onRelierAchat = null, onFiche = null, plein = null, haut = null, pied = '', euros = (n) => String(n) + ' €',
-  depuisTexte = () => '', nomSite = (s) => s, Icon = null, sites = [], onAutomatisations = null, onPublier = null, onEcranSite = null, ecransRelies = [], liaison = null, site = 'tous', Logo = null, dortDe = null, plusVueDe = null, Photo = null }) {
+  depuisTexte = () => '', nomSite = (s) => s, Icon = null, sites = [], onAutomatisations = null, onPublier = null, onEcranSite = null, ecransRelies = [], liaison = null, site = 'tous', Logo = null, dortDe = null, plusVueDe = null, Photo = null,
+  recherche = undefined, onRecherche = null, triVue = undefined, onTriVue = null }) {
   // (20 nov.) La colonne et le filtre « Liaison » : l'état du lien de chaque article (Reliée · À relier · Que sur ce site), lu
   // dans src/liaisonEtat.js par l'écran (`liaison.de`). Un article seulement sur Vinted n'a rien à relier : « — ».
   const [filtreLien, setFiltreLien] = React.useState('tous');
@@ -136,6 +137,8 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
       actions={acts} onAction={(cle, ls) => onAction(cle, unParArticle(ls))} menuLigne={menuLigne} onOuvrir={(l) => onOuvrir(l.a)} groupe={(l) => l.groupe}
       unite={(n) => tr('egalite.groupe.n', { n })} placeholder={tr('tableau.chercherArticle')} plein={plein} haut={haut} pied={pied}
       outilsPlus={onPublier || onAutomatisations || ecranSite ? <>{ecranSite}{onPublier ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-eg-publier="" onClick={onPublier}>{Icon ? <Icon name="plus" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('egalite.publier')}</span></button> : null}{onAutomatisations ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-tt-automatisations="" onClick={onAutomatisations}>{Icon ? <Icon name="spark" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('auto.titre')}</span></button> : null}</> : null}
-      vide={tr('tableau.videAnnonces')} pasSu={tr('egalite.pasSu')} Icon={Icon} attrs={{ 'data-eg-ecran': '', 'data-eg-vue': 'tableau' }}/>
+      vide={tr('tableau.videAnnonces')} pasSu={tr('egalite.pasSu')} Icon={Icon} attrs={{ 'data-eg-ecran': '', 'data-eg-vue': 'tableau' }}
+      // (4 déc., lot reprise-ecrans-natif) La recherche et le tri sont ceux de l'écran (`annonces-recherche`, `annonces-tri`, retenus pour le compte).
+      recherche={recherche} onRecherche={onRecherche} triVue={triVue} onTriVue={onTriVue}/>
   );
 }
