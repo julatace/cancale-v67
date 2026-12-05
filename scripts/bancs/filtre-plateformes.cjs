@@ -35,7 +35,7 @@ const FENETRES = liste('FENETRES', '390,1512');
 const THEMES = liste('THEMES', 'clair,sombre');
 const ECRANS = liste('ECRANS', 'annonces,ventes,ventes-route,ventes-terminees,achats');
 const ATTENTE = Number(process.env.ATTENTE || 2200);
-const SITES = ['vinted', 'leboncoin', 'ebay', 'vestiaire'];
+const SITES = ['vinted', 'leboncoin', 'vestiaire', 'ebay'];   // (5 déc.) l'ordre du filtre depuis le 3 déc. (ORDRE_FILTRE, src/filtrePlateforme.js)
 
 function ajouterSite(b, site) {
   const x = baseSite(site);
