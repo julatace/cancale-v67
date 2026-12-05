@@ -71,6 +71,16 @@ export const NOUVEAUTES = Object.freeze([
   // (5 déc., lot reprise-ecrans-natif) Ventes et Annonces redessinés retiennent de nouveau, pour le compte : tri et recherche
   // d'Annonces (tableau et téléphone), filtre Statut de Ventes · Toutes (un choix au téléphone), site choisi. Banc reprise-ecrans.
   { id: 'reprise-ecrans-natif', date: '2026-12-05', titre: 'Tes tris et filtres te suivent partout', phrase: 'Annonces et Ventes se rouvrent comme tu les as laissées.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (4 déc., chantier A4, demande de Julien) Paramètres : Abonnement, E-mails, Automatismes et offres ont leur catégorie, la même
+  // au téléphone et à l'ordinateur (src/parametres/categories.js) ; rien n'est retiré, un lien suit sa rangée.
+  { id: 'parametres-13-categories', date: '2026-12-04', titre: 'Paramètres mieux rangés', phrase: 'Abonnement, e-mails, automatismes : chacun sa place.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (4 déc., chantier A4, demande de Julien relayée par le coordinateur) Paramètres → « Mon adresse VRM » en UN écran : l'adresse,
+  // « Copier », « Faire l'essai », l'état (« Reçu », « En attente », « Pas reçu : quoi faire ») ; pas prête ⇒ LA chose qui manque.
+  { id: 'adresse-vrm-un-ecran', date: '2026-12-04', titre: 'Mon adresse VRM, en un écran', phrase: 'Copier, faire l’essai, et voir si c’est reçu.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (4 déc., chantier A4 audit-site-4) Robot « chaque bouton » sur Menu, Paramètres et leurs pages : le scanner refermé sans
+  // rien trouver ramène à l'écran d'où il a été ouvert (il laissait sur Ventes) — banc scanner-retour ; Menu → « Langue » : un
+  // retour ramène au Menu (il en fallait trois) — banc reglages-lien-retour ; « Marquer mes photos » répond au 1er toucher.
+  { id: 'audit-site-4', date: '2026-12-04', titre: 'Menu et Paramètres : chaque bouton revu', phrase: 'Scanner, Langue, « Marquer mes photos » : le bon geste, du premier coup.', tab: 'menu', pour: 'tous', mode: 'tous' },
   // (4 déc., ext. 5.539) Republier sur Leboncoin depuis le panneau (copie gardée avant la suppression, même N°, sans booster) ;
   // « Supprimer de Vestiaire » d'un toucher, appris de SA suppression à la main (éteint tant que pas appris).
   { id: 'repub-lbc-suppr-vc', date: '2026-12-04', titre: 'Republier sur Leboncoin, supprimer sur Vestiaire', phrase: 'Même N°, copie gardée avant ; Vestiaire apprend de ton geste.', tab: 'leboncoin', pour: 'tous', mode: 'tous' },

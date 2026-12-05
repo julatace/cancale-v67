@@ -1954,7 +1954,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.542.0';
+const EXT_ATTENDUE = '5.545.0';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -16604,6 +16604,8 @@ const ICON_PATHS = {
   spark:  <><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></>,
   // (28 nov., main-vert) eBay › Automatismes (Paramètres) : un éclair — chaque icône de Paramètres est unique sur la page (« spark » est aux aides d'accueil).
   eclair: <><path d="M13.5 2.5 5 13.5h6l-1 8 8.5-11h-6l1-8Z"/></>,
+  // (4 déc., A4) « Automatisations · dans l'extension » : la boucle (ça tourne seul) et un petit éclair au centre.
+  automatique: <><path d="M20.5 12a8.5 8.5 0 0 1-14.6 6"/><path d="M3.5 12a8.5 8.5 0 0 1 14.6-6"/><path d="M18.5 2.5V6H15M5.5 21.5V18H9"/><path d="m12.6 8.5-2.6 4h3.2l-1.6 3.5"/></>,
   // (5 nov., chantier H — revue 2.31/2.32) Une icône par chose : Achats n'est plus
   // le sac des Ventes, l'état des connexions n'est plus la flèche de Republier, la
   // sécurité n'est plus la clé du mot de passe.
@@ -17970,28 +17972,32 @@ async function detailsAchatScan(uid, tx) {
 const CLE_INDEX_ARRIVEE = 'vrm_arrivee_index';
 // ⟦→ ecrans/Comptabilite.jsx #208⟧
 const lireIndexArrivee = () => { try { const v = JSON.parse(localStorage.getItem(CLE_INDEX_ARRIVEE) || 'null'); return v && Array.isArray(v.l) ? v.l : []; } catch (_) { return []; } };
-function HoteRetrouver({ onAttendreSources, onChercher }) {
+function HoteRetrouver({ onAttendreSources, onChercher, onOuvert = null, onAbandonner = null, onFerme = null }) {
   const [ouvert, setOuvert] = useState(false);
   const [code0, setCode0] = useState('');
   const [arrivee, setArrivee] = useState(false);   // (20 nov., lot arrivee-scan) le scanner de l'arrivée (achats seulement)
   const [depuis, setDepuis] = useState('');        // (24 nov., lot scanner-universel) d'où il est ouvert (entrée universelle ⇒ ouverture directe)
-  const ref = useRef({}); ref.current = { onAttendreSources, onChercher };
+  const ref = useRef({}); ref.current = { onAttendreSources, onChercher, onOuvert, onAbandonner, onFerme };
   const attendre = React.useCallback(() => { try { if (ref.current.onAttendreSources) ref.current.onAttendreSources(); } catch (_) {} }, []);
   const chercher = React.useCallback((n) => { try { if (ref.current.onChercher) ref.current.onChercher(n); } catch (_) {} }, []);
   useEffect(() => {
     // (16 nov., lot scan-achat) Un code DÉJÀ lu (la douchette) : le scanner s'ouvre sur son résultat ; déjà ouvert ⇒ il le résout.
-    const o = (ev) => { const c = (ev && ev.detail && ev.detail.code) || ''; setArrivee(!!(ev && ev.detail && ev.detail.mode === 'arrivee')); setDepuis(String((ev && ev.detail && ev.detail.depuis) || '')); if (c && scannerRetrouverOuvert()) { try { window.dispatchEvent(new CustomEvent(EV_RETROUVER_CODE, { detail: { code: c } })); } catch (_) {} return; } setCode0(c); setOuvert(true); if (!sourcePrincipalePresente()) attendre(); };
+    const o = (ev) => { const c = (ev && ev.detail && ev.detail.code) || ''; setArrivee(!!(ev && ev.detail && ev.detail.mode === 'arrivee')); setDepuis(String((ev && ev.detail && ev.detail.depuis) || '')); if (c && scannerRetrouverOuvert()) { try { window.dispatchEvent(new CustomEvent(EV_RETROUVER_CODE, { detail: { code: c } })); } catch (_) {} return; } setCode0(c); setOuvert(true); try { if (ref.current.onOuvert) ref.current.onOuvert(); } catch (_) {} if (!sourcePrincipalePresente()) attendre(); };
     window.addEventListener(EV_RETROUVER, o); return () => window.removeEventListener(EV_RETROUVER, o);
   }, [attendre]);
+  // Fermé APRÈS un résultat (la vente trouvée, « Chercher »…) : on reste sur Ventes, qui reprend sa place dans l'historique.
+  useEffect(() => { if (!ouvert) { try { if (ref.current.onFerme) ref.current.onFerme(); } catch (_) {} } }, [ouvert]);
   if (!ouvert) return null;
   const fermer = () => { setOuvert(false); setCode0(''); setArrivee(false); };
+  // (4 déc., A4) Refermé SANS résultat (croix, Échap, « retour ») : la coque revient où il était (`onAbandonner`).
+  const abandonner = () => { try { if (ref.current.onAbandonner) ref.current.onAbandonner(); } catch (_) {} fermer(); };
   // L'achat trouvé par SON n° de suivi : le scanner se ferme, l'écran d'arrivée de CET achat s'ouvre (`e.entree`, l'achat
   // tel que l'écran Achats le connaît : prix payé du reçu, et les opérations du retrait si le colis n'est pas noté retiré).
   const versArrivee = (e) => { let en = null; try { en = e && typeof e.entree === 'function' ? e.entree() : (e && e.entree && typeof e.entree === 'object' ? e.entree : null); } catch (_) { en = null; } if (!en) return; fermer(); setTimeout(() => { ouvrirAtelierArrivee([en], { scan: true }); }, 60); };
   // (19 nov., Julien redemande : « c'est à toi de le faire avec le code de retrait ») Plus de « Relier à un achat » depuis le
   // scanner : un colis inconnu se dit (transporteur, n°, « Chercher »), il ne se relie plus à la main. Le lien vient de
   // l'identité (n° de suivi lu par l'extension, conversation, code), docs/passation/2026-11-19-colis-achat-auto.md.
-  return <ScannerRetrouver key={arrivee ? 'arrivee' : 'retrouver'} Photo={PhotoVinted} onFermer={fermer} onChercher={chercher} onAttendreSources={attendre} codeInitial={code0} zIndex={Z_CONFIRMATION - 2} arrivee={arrivee} onArrivee={versArrivee} indexHorsLigne={lireIndexArrivee} depuis={depuis}><FermeAuRetour fermer={fermer}/></ScannerRetrouver>;
+  return <ScannerRetrouver key={arrivee ? 'arrivee' : 'retrouver'} Photo={PhotoVinted} onFermer={fermer} onChercher={chercher} onAttendreSources={attendre} codeInitial={code0} zIndex={Z_CONFIRMATION - 2} arrivee={arrivee} onArrivee={versArrivee} indexHorsLigne={lireIndexArrivee} depuis={depuis} onAbandon={abandonner}><FermeAuRetour fermer={abandonner}/></ScannerRetrouver>;
 }
 const poserCible = (c, tab) => {
   // (11 nov., lot DJ3) Une cible de colis À RETIRER vit dans Achats (src/colisPlace.js).
@@ -19318,10 +19324,20 @@ function BandeauConfirmationAdresse({ onVoir }) {
 // (11 nov.) UNE clé par seuil, qui garde le JOUR de Paris où il l'a fermée (avant : une clé par jour UTC,
 //    jamais nettoyée, et le bandeau revenait à 0 h 30).
 const cleRappelEssai = (uid, seuil) => `vrm_rappel_essai_${uid}_${seuil}`;
+// (4 déc., A4) « Gérer » (bandeau d'essai) : `vrm_reglages_vue` n'est plus lu depuis les catégories (15 nov.) et
+// `vrm:voir-abonnement` n'est entendu que par un Paramètres DÉJÀ ouvert — depuis un autre écran, on arrivait sur
+// Paramètres, pas sur l'abonnement. La demande de rubrique (`DEMANDE_REGLAGE_SOUS`) est servie au montage comme après.
 function voirAbonnement(setTab) {
-  try { localStorage.setItem('vrm_reglages_vue', 'abonnement'); } catch (_) {}
-  try { window.dispatchEvent(new CustomEvent('vrm:voir-abonnement')); } catch (_) {}
+  DEMANDE_REGLAGE_SOUS.id = 'abonnement';
+  try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {}
   if (setTab) setTab('settings');
+}
+// (4 déc., A4) La phrase du bandeau de fin d'essai, dans la langue choisie (elle était écrite en français seulement).
+function texteRappelEssai(r) {
+  const quand = r.jours === 0 ? tr('abo.rappel.aujourdhui') : r.jours === 1 ? tr('abo.rappel.demain') : tr('abo.rappel.dans', { n: r.jours });
+  if (r.resilie) return tr('abo.rappel.resilie', { quand });
+  const fin = r.finLe ? tr('abo.rappel.le', { date: r.finLe }) : '';
+  return r.prix ? tr('abo.rappel.prix', { quand, fin, prix: r.prix }) : tr('abo.rappel.sansPrix', { quand, fin });
 }
 function BandeauAbonnement({ setTab }) {
   const [x, setX] = React.useState(() => abonnementPublie());
@@ -19369,9 +19385,9 @@ function BandeauAbonnement({ setTab }) {
   if (vu || ferme) return null;
   return (
     <div data-bandeau-abonnement="essai" data-essai-jours={r.jours} data-seuil={r.seuil} role="status" className="vrm-bandeau-abo">
-      <span className="vrm-bandeau-abo-texte">{r.texte}</span>
-      <Natif.Bouton variante="texte" taille="compact" className="vrm-bandeau-abo-geste" onClick={() => voirAbonnement(setTab)}>Gérer</Natif.Bouton>
-      <button type="button" className="vrm-bandeau-abo-fermer" aria-label="Masquer pour aujourd'hui" onClick={() => { try { localStorage.setItem(cleRappelEssai(uid, r.seuil), jourParis()); } catch (_) {} setFerme(1); }}>
+      <span className="vrm-bandeau-abo-texte">{texteRappelEssai(r)}</span>
+      <Natif.Bouton variante="texte" taille="compact" className="vrm-bandeau-abo-geste" onClick={() => voirAbonnement(setTab)}>{tr('abo.rappel.gerer')}</Natif.Bouton>
+      <button type="button" className="vrm-bandeau-abo-fermer" aria-label={tr('abo.rappel.masquer')} onClick={() => { try { localStorage.setItem(cleRappelEssai(uid, r.seuil), jourParis()); } catch (_) {} setFerme(1); }}>
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m2.5 2.5 7 7m0-7-7 7"/></svg>
       </button>
     </div>
@@ -32308,6 +32324,7 @@ function AppCoeur() {
   // changement d'onglet met aussi à jour la section (effet ci-dessus) — UNE
   // entrée, pas deux.
   const histoRef=React.useRef({ tab, sub:platSub, depuisRetour:false, minuteur:0, init:false });
+  const retourScanRef=React.useRef(null);   // (4 déc., A4) l'écran d'où le scanner a été ouvert, quand il a passé la coque à Ventes
   histoRef.current.tab=tab; histoRef.current.sub=platSub; _histoOnglet.tab=tab; _histoOnglet.sub=platSub;
   React.useEffect(()=>{
     const h=histoRef.current;
@@ -32319,6 +32336,10 @@ function AppCoeur() {
       try{ window.history.replaceState({ ...(window.history.state||{}), vrmTab:tab, vrmSub:platSub }, ''); }catch(_){}
       return;
     }
+    // (4 déc., A4) Le scanner ouvert depuis un écran sans colis passe la coque à Ventes DERRIÈRE lui (les colis y sont lus) :
+    // ce n'est pas un geste, rien n'est empilé tant qu'il est ouvert (sa feuille a son entrée). Refermé sans rien trouver, il
+    // ramène l'écran d'origine, sans rien empiler non plus, jusqu'à ce que cet écran soit posé (`retourScanRef`).
+    { const rs=retourScanRef.current; if(rs){ if(rs.fin && tab!=='ventes') retourScanRef.current=null; h.depuisRetour=false; return; } }
     if(h.depuisRetour){ h.depuisRetour=false; return; }
     // (24 nov., robot chaque-bouton, 2ᵉ passe) « Relier eBay » (Ventes · eBay) mène à Paramètres → Comptes eBay : la page
     // poussée a SON entrée, puis la section revenait à « reglages » en EMPILANT une entrée AU-DESSUS d'elle — le retour
@@ -36590,7 +36611,12 @@ function AppCoeur() {
         <DouchetteGlobale ouvrirVentes={()=>setTab('ventes')}/>
         {/* (15 nov.) Scanner pour retrouver : le disque « + » ⇒ Scanner, et le bouton de Ventes et d'Achats. Sans écran
             Ventes / Achats monté (les données y vivent), la coque y mène derrière le scanner, qui attend la lecture. */}
-        <HoteRetrouver onAttendreSources={()=>{ if (sourcePrincipalePresente()) return; setPlatSub(null); setTab('ventes'); }}
+        {/* (4 déc., A4, robot chaque-bouton) Refermé SANS rien trouver (croix, Échap, « retour »), il ramène à l'écran d'où il a
+            été ouvert : depuis Menu ou Paramètres, on restait sur Ventes (banc scanner-retour). */}
+        <HoteRetrouver onOuvert={()=>{ if(retourScanRef.current && !retourScanRef.current.fin) retourScanRef.current=null; }}
+          onAttendreSources={()=>{ if (sourcePrincipalePresente() || tabCourant.current==='ventes') return; retourScanRef.current={ tab:tabCourant.current, sub:histoRef.current.sub, fin:false }; setPlatSub(null); setTab('ventes'); }}
+          onFerme={()=>{ const r=retourScanRef.current; if(r && !r.fin) retourScanRef.current=null; }}
+          onAbandonner={()=>{ const r=retourScanRef.current; if(!r||r.fin) return; if(tabCourant.current!=='ventes'){ retourScanRef.current=null; return; } retourScanRef.current={ ...r, fin:true }; subVoulue.current=r.sub; setTab(r.tab); }}
           onChercher={(n)=>{ try{ window.dispatchEvent(new CustomEvent('vrm:fiche-article',{detail:String(n)})); }catch(_){} }}/>
         {rpOuvert && <React.Suspense fallback={null}>
           <RecherchePhoto C={C} Feuille={SheetShell} Bouton={Bouton} PhotoVinted={PhotoVinted}

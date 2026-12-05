@@ -265,3 +265,18 @@ html body .vrm-pv-compte[aria-checked="true"] { background: var(--w-encre, #1D1D
 .vrm-ar-feuille .vrm-pv { margin: 0; }
 :root[data-theme="dark"] .vrm-pv-carte, :root[data-theme="dark"] .vrm-pv-barre, :root[data-theme="dark"] .vrm-pv-reglages { box-shadow: 0 0 0 .5px rgba(255,255,255,.06); }
 @media (prefers-contrast: more) { .vrm-pv-carte, .vrm-pv-barre, .vrm-pv-reglages { box-shadow: none; border: 1px solid var(--w-encre, #1D1D1F); } }
+/* (4 déc., A4) « Mon adresse VRM » en un écran : adresse · Copier · Faire l'essai · état. Jetons --n-* (src/natif). */
+.vrm-ar-simple { display: grid; gap: 14px; }
+.vrm-ar-simple-carte { display: grid; gap: 10px; padding: 16px; border-radius: 18px; background: var(--n-carte); border: .5px solid var(--n-trait); }
+.vrm-ar-simple-sur { margin: 0; font-size: 13px; color: var(--n-encre-2); }
+.vrm-ar-simple-adresse { margin: 0; font: 600 17px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--n-encre); overflow-wrap: anywhere; }
+.vrm-ar-simple-gestes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vrm-ar-simple-gestes > * { min-height: 44px; }
+.vrm-ar-simple-etat { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.vrm-ar-simple-txt { display: grid; gap: 2px; flex: 1; font-size: 15px; color: var(--n-encre); }
+.vrm-ar-simple-txt span { font-size: 13px; color: var(--n-encre-2); }
+.vrm-ar-simple-ic { display: inline-flex; color: var(--n-encre-2); }
+.vrm-ar-simple-ic[data-ton="ok"] { color: var(--n-vert, var(--n-encre)); }
+.vrm-ar-simple-ic[data-ton="geste"] { color: var(--n-encre); }
+.vrm-ar-simple-note { margin: 0; font-size: 13px; line-height: 1.45; color: var(--n-encre-2); }
+@media (max-width: 380px) { .vrm-ar-simple-gestes { grid-template-columns: 1fr; } }

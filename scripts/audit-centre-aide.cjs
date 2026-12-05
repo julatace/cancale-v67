@@ -148,7 +148,9 @@ const dit = (c, m) => { if (c) { verts++; console.log('  ✓ ' + m); } else { ro
   const cats = lire('src/parametres/categories.js');
   dit(/const rg=p\.get\('reglage'\); if\(t==='settings'&&rg&&\(REGLAGES_AIDE\.includes\(rg\)\|\|LIENS_REGLAGES\.includes\(rg\)\)\)\{ DEMANDE_REGLAGE_SOUS\.id=rg;/.test(app) && /export const LIENS_PROFONDS = \[/.test(cats), 'la coque ouvre le panneau `reglage=` (liste fermée)');
   const compteCat = (/\{ id: 'compte', ic: '[a-zA-Z0-9]+', groupes: \[([\s\S]*?)\n  \] \},/.exec(cats) || [])[1] || '';
-  dit(/const r=allerAuReglage\(id\);/.test(reg) && ['abonnement', 'appareils', 'double', 'equipe', 'fermer'].every((x) => compteCat.includes(`'${x}'`)), 'Réglages sert l’abonnement et les panneaux de « Compte »');
+  // (5 déc., A4 — Julien : Paramètres « mal foutus ») L'abonnement a SA catégorie (« Abonnement ») ; les autres panneaux restent dans « Compte ».
+  const aboCat = (/\{ id: 'abonnement', ic: '[a-zA-Z0-9]+', groupes: \[([\s\S]*?)\n  \] \},/.exec(cats) || [])[1] || '';
+  dit(/const r=allerAuReglage\(id\);/.test(reg) && aboCat.includes(`'abonnement'`) && ['appareils', 'double', 'equipe', 'fermer'].every((x) => compteCat.includes(`'${x}'`)), 'Réglages sert l’abonnement (sa catégorie) et les panneaux de « Compte »');
   const envois = []; const ok = emmener(FICHES_AIDE.find((f) => f.aller.feuille), { envoyer: (n, d) => envois.push([n, d]), plusTard: (fn) => fn() });
   dit(ok && envois.length === 2 && envois[0][0] === 'vrm:aller' && envois[0][1].startsWith('?tab=') && FEUILLES_AIDE.includes(envois[1][0]), 'emmener : le chemin des liens, puis la feuille');
   dit(emmener({ aller: { lien: 'https://exemple.fr' } }, { envoyer: () => envois.push(1) }) === false, 'emmener refuse un lien qui n’est pas `?tab=`');
