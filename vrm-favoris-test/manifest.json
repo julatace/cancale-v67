@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "VRM Favoris Test",
+  "version": "0.1.0",
+  "description": "Test des messages aux favoris Vinted, étape par étape, sur ton clic. Ne touche pas à l'extension VRM.",
+  "permissions": [
+    "scripting",
+    "tabs",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://www.vinted.fr/*",
+    "https://api.vinted.fr/*",
+    "https://www.vinted.com/*",
+    "https://api.vinted.com/*",
+    "https://www.vinted.it/*",
+    "https://api.vinted.it/*",
+    "https://www.vinted.de/*",
+    "https://api.vinted.de/*"
+  ],
+  "action": {
+    "default_title": "VRM Favoris Test"
+  },
+  "background": {
+    "service_worker": "fond.js"
+  }
+}
