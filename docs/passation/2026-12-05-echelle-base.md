@@ -152,8 +152,8 @@ l'index (balayages), où la forme nue coûterait un appel par ligne.
    (`~ 'probl'`) parcourt les e-mails de 90 jours du vendeur. Correction dans la cible : une colonne `litige boolean`
    posée à la réception par `email-inbound` (la règle « sujet d'abord » existe déjà côté serveur) et un index partiel
    `(owner, recu_le desc) where litige`. Ajouté au lot 1.
-5. **Les PDF pèsent** : sortis de la base, la table `colis` fait 8 Mo pour 1 000 vendeurs au lieu de ≈ 600 Mo de PDF
-   dans `app_data` (lot 2).
+5. **Les PDF pèsent** : sortis de la base, la table `colis` fait 8 Mo pour 1 000 vendeurs, pour ≈ 23 600 bordereaux
+   dont le texte PDF (base64, 20 Ko chacun) pèse ≈ 470 Mo avant compression dans `app_data` (lot 2).
 
 
 ---
