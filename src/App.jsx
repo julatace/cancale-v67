@@ -7643,11 +7643,8 @@ const lireTout = async (query, opts = {}) => {
   // (29 oct.) Les lignes d'un compte supprimé pour de bon sortent APRÈS la
   // pagination (une page raccourcie l'aurait arrêtée trop tôt). Une lecture
   // faite POUR purger un compte supprimé (`voirSupprimes`) les garde.
-  // (5 déc.) Diagnostic des bancs seulement (`window.__vrmJournalLireTout`, posé par un banc ; rien sinon) : la requête et le
-  // nombre de lignes rendues.
-  const rendu = opts.voirSupprimes ? out : sansComptesSupprimes(out);
-  try { if (typeof window !== 'undefined' && typeof window.__vrmJournalLireTout === 'function') window.__vrmJournalLireTout(String(query), rendu.length); } catch (_) {}
-  return rendu;
+  if (opts.voirSupprimes) return out;
+  return sansComptesSupprimes(out);
 };
 
 // ── (11 nov., ouverture-legere-2) UNE FAMILLE GARDÉE SUR L'APPAREIL, REVALIDÉE PAR SA VERSION ──
