@@ -1489,6 +1489,9 @@ Vestiaire (aucun N° neuf). Audit : `audit-lien-vc` L3 (le suivant reçoit le pl
 Mesuré au banc `ouverture.cjs` (scénario 12, CPU ×4 + 4G, données à la forme que l'app lit) : des ventes récentes et des
 annonces neuves sans N° numérotées dans la même fenêtre recevaient les MÊMES N° (passe ventes et passe annonces de
 Comptabilite partaient chacune de l'état React de leur rendu), puis « Doublon réglé par VRM » renumérotait des annonces et le
-pool perdait les N° des ventes. Correction : `ajouterNumerosHorsEcran` (la règle « déjà pris » commune) relit aussi les fiches
-et `vinted_sale_overrides` RANGÉS ; la passe ventes ajoute ses N° neufs au pool (ajout seul). Aucun N° existant touché,
-`doublonsAReattribuer` inchangé. Rouge sur main, vert après, mutation rouge. Détail : `docs/passation/2026-12-05-vitesse-ventes.md`.
+pool perdait les N° des ventes. Cause mesurée (horodatages des fiches) : `save` attend 500 ms — les N° des annonces donnés à
+23,1 s n'étaient dans le navigateur qu'à 24,7 s ; la passe ventes, à 23,9 s, ne les voyait ni dans son état ni dans le
+navigateur. Correction : `ajouterNumerosHorsEcran` (la règle « déjà pris » commune) lit le pool, les fiches et
+`vinted_sale_overrides` EN ATTENTE COMPRIS (`chargerPublie`) ; la passe ventes ajoute ses N° neufs au pool (ajout seul).
+Aucun N° existant touché, `doublonsAReattribuer` inchangé. Banc rouge sur main (2/2), vert après (2/2) ; la même correction
+lue par `load` (sans l'attente) reste rouge. `audit-numeros-deja-pris` (règle exécutée, 5 mutations) rouge sur main. Détail : `docs/passation/2026-12-05-vitesse-ventes.md`.
