@@ -39,6 +39,8 @@
 //   5  sombre : l'écran de chargement en bleu-nuit, la barre d'état assortie.
 //   6  réseau lent (> 8 s) : une phrase utile et UN geste « Recharger ».
 //   7  `prefers-reduced-motion` : rien ne bouge, la sortie est immédiate.
+//  12  (5 déc.) LES N° SOUS RÉSEAU LENT : ventes récentes et annonces neuves sans N° numérotées dans la même fenêtre — aucun
+//      N° porté deux fois, aucune renumérotation, tout N° donné au pool, aucun N° posé changé (forme réelle des données).
 //  11  (5 déc.) LA VITESSE de Ventes (`BANC_ECRAN` pour un autre écran), 390 tactile, CPU ×4, 4G lente (150 ms, 1,6 Mbit/s) :
 //      à froid, puis deux fois à chaud (service worker et copie d'écran rangés) — premier rendu, copie datée à l'écran, écran
 //      PRÊT avec ses vraies données, JS reçu, lectures, octets servis par la base, tâches longues. `SEUILS_11` : les cibles (CI
@@ -60,7 +62,7 @@ const SEUL = process.env.SEUL ? String(process.env.SEUL).split(',') : null;
 const DEBUG = !!process.env.DEBUG;
 try { fs.mkdirSync(SHOTS, { recursive: true }); } catch (_) {}
 
-const base = fabriquer({ comptes: 4, volumeReel: true, annonces: 1000 });
+let base = fabriquer({ comptes: 4, volumeReel: true, annonces: 1000, ...(process.env.BASE_FORME_REELLE ? { formeReelle: true, annoncesNeuves: Number(process.env.BASE_FORME_REELLE) || 6 } : {}) });   // BASE_FORME_REELLE=<n> : N° sous les noms que l'app lit, n annonces neuves par compte
 
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d != null && d !== '' ? ' — ' + d : '')); };
@@ -581,6 +583,54 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
     await mesurer('cache chaud');
     await mesurer('cache chaud (2e)');
     await ctx.close();
+  });
+
+  // ── 12. (5 déc., numeros-ordre-lectures) LES N° SOUS RÉSEAU LENT : la base dans la forme que l'app lit (fiches à `numero`,
+  //    `vinted_used_numeros`), 6 annonces neuves par compte (sans fiche) et des ventes récentes sans N° (vendues avant
+  //    l'ouverture), ouverture à froid de Ventes, CPU ×4 + 4G lente. Les deux passes de numérotation (ventes, annonces) arrivent
+  //    dans la même fenêtre : avant la correction, le même N° allait à une vente et à une annonce, puis « Doublon réglé par
+  //    VRM » renumérotait des annonces et le pool perdait les N° des ventes. Jugé sur ce que l'app a RANGÉ (§5) :
+  //    N0 les deux passes ont donné des N° neufs · N1 aucun N° porté par deux articles · N2 aucune annonce renumérotée ·
+  //    N3 chaque N° donné est au pool · N4 aucun N° déjà posé n'a changé.
+  if (veut(12)) await essaie('12 numéros sous réseau lent', async () => {
+    site.dist = DIST_A;
+    const garde = base;
+    base = fabriquer({ comptes: 4, volumeReel: true, annonces: 1000, formeReelle: true, annoncesNeuves: 6 });
+    const avant = JSON.parse(JSON.stringify(base.main[0].data.vinted_annonce_numeros));
+    try {
+      const ctx = await contexte({ sombre: true });
+      const { pg } = await nouvellePage(ctx, { cpu: 4, mesure: true });
+      const cdp = await ctx.newCDPSession(pg);
+      await cdp.send('Network.enable');
+      await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8 });
+      await pg.goto(`http://localhost:${PORT}/?tab=ventes`, { waitUntil: 'commit' }).catch(() => {});
+      for (let i = 0; i < 300; i++) {
+        const p = await pg.evaluate(() => !!document.querySelector('[data-attente-ecran="ventes"][data-attente="pret"], [data-attente-ecran="ventes"][data-attente="plafond"]')).catch(() => false);
+        if (p) break; await attendre(200);
+      }
+      await attendre(15000);   // les passes de numérotation (et leur relecture) ont eu le temps de tourner
+      const r = await pg.evaluate(() => {
+        const lire = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (_) { return d; } };
+        return { fiches: lire('vinted_annonce_numeros', {}), ventes: lire('vinted_sale_overrides', {}), pool: lire('vinted_used_numeros', []) };
+      });
+      const cle = (v) => String(v == null ? '' : v).trim().toUpperCase().replace(/^([A-Z]*)0+(\d)/, '$1$2');
+      const porteurs = new Map();
+      const porter = (n, qui) => { const k = cle(n); if (!k) return; if (!porteurs.has(k)) porteurs.set(k, []); porteurs.get(k).push(qui); };
+      let neufsA = 0, neufsV = 0;
+      for (const [id, f] of Object.entries(r.fiches)) { if (!f || !f.numero) continue; porter(f.numero, 'annonce ' + id); if (!avant[id]) neufsA++; }
+      for (const [tx, v] of Object.entries(r.ventes)) { if (!v || !v.numero) continue; porter(v.numero, 'vente ' + tx); if (v.autoAssigned) neufsV++; }
+      dit(neufsA > 0 && neufsV > 0, '12 N0 les deux passes ont donné des N° neufs', `annonces ${neufsA} · ventes ${neufsV}`);
+      const doubles = [...porteurs].filter(([, l]) => l.length > 1);
+      dit(!doubles.length, `12 N1 aucun N° porté par deux articles (${porteurs.size} N°)`, doubles.slice(0, 6).map(([k, l]) => `N°${k} : ${l.join(' + ')}`).join(' · '));
+      const renum = Object.entries(r.fiches).filter(([, f]) => f && f.reattribue);
+      dit(!renum.length, '12 N2 aucune annonce renumérotée (« Doublon réglé par VRM »)', renum.slice(0, 6).map(([id, f]) => `${id} : ${f.reattribue.de}→${f.reattribue.vers}`).join(' · '));
+      const pool = new Set((r.pool || []).map(cle));
+      const horsPool = [...porteurs.keys()].filter((k) => !pool.has(k));
+      dit(!horsPool.length, `12 N3 chaque N° donné est au pool (pool ${pool.size})`, horsPool.length ? `${horsPool.length} hors pool : ${horsPool.slice(0, 12).join(',')}` : '');
+      const changes = Object.entries(avant).filter(([id, f]) => r.fiches[id] && cle(r.fiches[id].numero) !== cle(f.numero));
+      dit(!changes.length, '12 N4 aucun N° déjà posé n\'a changé', changes.slice(0, 6).map(([id, f]) => `${id} : ${f.numero}→${r.fiches[id].numero}`).join(' · '));
+      await ctx.close();
+    } finally { base = garde; }
   });
 
   // ── 8. La transition, ralentie dix fois (CDP Animation.setPlaybackRate) : une capture AU MILIEU du fondu ──

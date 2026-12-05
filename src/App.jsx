@@ -12974,6 +12974,12 @@ const ajouterNumerosHorsEcran = (taken, takenK) => {
   const add = (v) => { const c = cleNum(v); if (!c) return; if (takenK) takenK.add(c); if (/^\d+$/.test(c)) taken.add(Number(c)); };
   try { Object.values(carteNumerosVc(vcCarte('vrm_vc_numeros'))).forEach(add); } catch (_) {}
   try { (load('vinted_used_numeros', []) || []).forEach(add); } catch (_) {}
+  // ⚠️ (5 déc., numeros-ordre-lectures) Les N° RANGÉS des fiches d'annonce et des ventes, relus AU MOMENT D'ATTRIBUER. Les deux
+  //    passes de Comptabilite (ventes, annonces) partaient chacune de l'état React de SON rendu (`takenNums`) : arrivées dans la
+  //    même fenêtre (réseau lent, banc numeros-ordre-lectures), chacune ignorait les N° que l'autre venait de donner — le même
+  //    N° à une vente et à une annonce, puis « Doublon réglé par VRM » renumérotait des annonces (§5). Ce qui est rangé fait foi.
+  try { Object.values(load('vinted_annonce_numeros', {}) || {}).forEach((e) => add(e && e.numero)); } catch (_) {}
+  try { Object.values(load('vinted_sale_overrides', {}) || {}).forEach((e) => add(e && e.numero)); } catch (_) {}
   // (11 nov.) Le stock importé (Paramètres → Importer) : ses N° sont écrits sur des cartons.
   try { lireStockImporte().forEach((x) => add(x && x.numero)); } catch (_) {}
   // (11 nov., lot rangement-guide) Les fiches à publier (dupliquées, rangées à l'arrivée) : leurs N° sont servis.

@@ -1484,3 +1484,11 @@ compté par `ajouterNumerosHorsEcran` et par `numeroterVestiaire`) ; il apparaî
 « C'est écrit » — le même geste que `doublonsAReattribuer`/`reattribueAEcrire`, mais rangé dans la liaison
 (`de`, `ecrit`) puisque la fiche Vinted, elle, ne change pas. Défaire la liaison rend l'ancien N° à l'annonce
 Vestiaire (aucun N° neuf). Audit : `audit-lien-vc` L3 (le suivant reçoit le plus haut + 1, jamais 61).
+
+### 5 déc. — Deux passes, le même N° (numeros-ordre-lectures)
+Mesuré au banc `ouverture.cjs` (scénario 12, CPU ×4 + 4G, données à la forme que l'app lit) : des ventes récentes et des
+annonces neuves sans N° numérotées dans la même fenêtre recevaient les MÊMES N° (passe ventes et passe annonces de
+Comptabilite partaient chacune de l'état React de leur rendu), puis « Doublon réglé par VRM » renumérotait des annonces et le
+pool perdait les N° des ventes. Correction : `ajouterNumerosHorsEcran` (la règle « déjà pris » commune) relit aussi les fiches
+et `vinted_sale_overrides` RANGÉS ; la passe ventes ajoute ses N° neufs au pool (ajout seul). Aucun N° existant touché,
+`doublonsAReattribuer` inchangé. Rouge sur main, vert après, mutation rouge. Détail : `docs/passation/2026-12-05-vitesse-ventes.md`.
