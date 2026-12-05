@@ -32,6 +32,8 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (5 déc., Julien : « Messages […] mal agencé […] vraiment pas ouf ») À l'ordinateur, Messages devient une messagerie : la
   // liste pleine hauteur à gauche sans carte autour, rangées à filets, la conversation à droite. Banc messages-messagerie.
+  // (5 déc., suite de #1720) Messages : la rangée Plateformes · Comptes de Ventes tout en haut (logos, « Comptes » à droite). Banc messages-messagerie P1.
+  { id: 'messages-sites-comptes', date: '2026-12-05', titre: 'Messages : sites et comptes en haut', phrase: 'Les logos des sites et « Comptes », comme dans Ventes.', tab: 'messages', pour: 'tous', mode: 'tous' },
   { id: 'messages-messagerie', date: '2026-12-05', titre: 'Messages, rangés comme une messagerie', phrase: 'Répondre et faire une offre en bas, comme une messagerie.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (5 déc., lot films-exemple) Les vidéos du « ? » retournées dans l'app d'aujourd'hui, en sombre, avec les seules photos libres
   // de public/exemple et des pseudos inventés (registre et audit : scripts/audit-aide-videos.cjs, audit-accueil-images I6).
