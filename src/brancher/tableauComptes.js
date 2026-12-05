@@ -20,6 +20,8 @@
 import { LECTURE_FRAICHE_MS } from './etatBrancher.js';
 
 export const SITES_TABLEAU = ['vinted', 'leboncoin', 'vestiaire', 'ebay'];
+// Les gestes qu'une carte peut proposer (un bouton chacun, `edc.b.{geste}`) — ceux d'etatBrancher et « Voir sur Vinted ».
+export const GESTES_TABLEAU = ['ouvrir-vinted', 'ouvrir-leboncoin', 'ouvrir-vestiaire', 'relier-ebay', 'reprendre', 'revoir', 'voir-vinted'];
 const VERIFS = { verification: 'captcha', captcha: 'captcha', moderation: 'moderation', deconnecte: 'deconnecte' };
 
 const nb = (v) => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
@@ -102,6 +104,8 @@ function nomIci(faits) {
 // UN compte Vinted.
 function ligneVinted(c, ec, f, pause, maintenant) {
   const et = f.ext ? f.ext.etat : undefined;
+  // L'extension de ce navigateur n'a pas encore répondu (et on l'attend) ⇒ « … » ; absente ou muette ⇒ pas su.
+  const extEnLecture = et === undefined && !f.telephone && !(f.ext && f.ext.appelsFinis);
   const sante = et && et.sante && Array.isArray(et.sante.comptes) ? et.sante.comptes.find((x) => x && String(x.uid) === c.id) || null : null;
   const code = c.etat && c.etat.code;
   // Branché où ?
@@ -110,7 +114,7 @@ function ligneVinted(c, ec, f, pause, maintenant) {
   else if (c.ouverture === 'relais') connexion = { code: 'relais', ou: '' };
   else if (code === 'ailleurs') connexion = { code: 'ailleurs', ou: (c.lu && c.lu.ou) || '' };
   else if (c.ouverture === 'passu') connexion = { code: 'passu', ou: '' };
-  else if (c.ouverture === 'ext' && !f.telephone && et === undefined) connexion = { code: 'lecture', ou: '' };
+  else if (c.ouverture === 'ext' && extEnLecture) connexion = { code: 'lecture', ou: '' };
   else if (c.ouverture === 'ext' && !(c.lu && c.lu.at)) connexion = { code: 'passu', ou: '' };
   else connexion = { code: 'ferme', ou: '' };
   // Lu quand ?
@@ -130,9 +134,9 @@ function ligneVinted(c, ec, f, pause, maintenant) {
   else frein = { code: 'aucun', jusqua: null };
   // Les envois face aux plafonds : la jauge (tous navigateurs du compte) d'abord, sinon la santé de CE navigateur.
   // Favoris : seule l'extension de ce navigateur les compte (5.420) ; pas d'extension qui répond ⇒ pas su.
-  const heure = j ? paire(j.n, j.max) : sante && nb(sante.h) != null ? paire(sante.h, sante.maxH) : j === undefined && et === undefined ? undefined : null;
-  const jour = j && nb(j.nJour) != null ? paire(j.nJour, j.maxJour) : sante && nb(sante.j) != null ? paire(sante.j, sante.maxJ) : j === undefined && et === undefined ? undefined : null;
-  const favoris = sante && nb(sante.favH) != null ? paire(sante.favH, sante.favMaxH) : et === undefined && !f.telephone ? undefined : null;
+  const heure = j ? paire(j.n, j.max) : sante && nb(sante.h) != null ? paire(sante.h, sante.maxH) : j === undefined && extEnLecture ? undefined : null;
+  const jour = j && nb(j.nJour) != null ? paire(j.nJour, j.maxJour) : sante && nb(sante.j) != null ? paire(sante.j, sante.maxJ) : j === undefined && extEnLecture ? undefined : null;
+  const favoris = sante && nb(sante.favH) != null ? paire(sante.favH, sante.favMaxH) : extEnLecture ? undefined : null;
   // L'état du compte chez Vinted (restreint, suspendu) — `f.etatsComptes` : undefined · null · { uid: … }.
   const etatsC = f.etatsComptes;
   const statut = etatsC === undefined ? undefined : etatsC === null ? { code: 'passu', jusqua: null } : statutCompte(etatsC[c.id] === undefined ? null : etatsC[c.id], maintenant);

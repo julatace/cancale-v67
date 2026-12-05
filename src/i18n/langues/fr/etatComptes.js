@@ -68,4 +68,5 @@ export default {
   "edc.st.lecture": "…",
   "edc.b.voir-vinted": "Voir sur Vinted",
   "edc.pq.6": "Restreint : ni nouvel article, ni modification, ni vente jusqu’à la date dite par Vinted. Suspendu : Vinted a fermé l’accès au compte.",
+  "edc.pause.ou": "Où",
 };

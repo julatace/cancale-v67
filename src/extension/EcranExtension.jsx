@@ -186,7 +186,8 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
   };
   // Le geste d'une carte d'« État des comptes » : le même chemin que la page, eBay mène à SON espace (« Reconnecter »).
   const gesteTableau = (g, l) => {
-    if (g === 'relier-ebay') { if (onNav) onNav('plat_ebay'); return; }
+    // Le compte eBay se relie dans Paramètres → eBay (lien profond `reglage=ebay`, src/parametres/categories.js), où est « Reconnecter ».
+    if (g === 'relier-ebay') { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=settings&reglage=ebay' })); } catch (_) {} return; }
     if (g === 'reprendre') { if (l && l.id) reprendre(l.id); return; }
     if (g === 'voir-vinted') { try { window.open('https://www.vinted.fr/member/' + encodeURIComponent(String((l && l.id) || '')), '_blank', 'noopener'); } catch (_) {} return; }
     geste(g, l);

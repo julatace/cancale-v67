@@ -119,7 +119,7 @@ function BandePause({ p }) {
         <div><dt>{tr('edc.pause.statut')}</dt><dd>{p.statut == null ? '—' : String(p.statut)}</dd></div>
         <div><dt>{tr('edc.pause.famille')}</dt><dd>{p.famille || '—'}</dd></div>
         <div><dt>{tr('edc.pause.req')}</dt><dd className={req ? 'n-tc-req' : 'n-tc-passu'}>{req || tr('edc.pause.reqPasSu')}</dd></div>
-        <div><dt>{tr('edc.f.connexion')}</dt><dd>{tr('edc.pause.source.' + p.source)}</dd></div>
+        <div><dt>{tr('edc.pause.ou')}</dt><dd>{tr('edc.pause.source.' + p.source)}</dd></div>
       </dl>
     </div>
   );
@@ -140,7 +140,7 @@ export default function TableauComptes({ br, onGeste }) {
       </div>
       <BandePause p={t.pause}/>
       <ul className="n-tc-grille">
-        {t.lignes.map((l) => <Carte key={l.cle} l={l} maintenant={maintenant} onGeste={onGeste} telephone={!!(br.faits && br.faits.telephone)}/>)}
+        {t.lignes.map((l) => <Carte key={l.cle} l={l} maintenant={maintenant} onGeste={onGeste} telephone={!(br.faits && br.faits.ext && br.faits.ext.present)}/>)}
         {t.sitesPasSu.map((s) => (
           <li key={'passu:' + s} className="n-tc-carte" data-tc-ligne={'passu:' + s} data-tc-site={s} data-tc-ton="passu">
             <div className="n-tc-carte-tete"><LogoSite site={s} taille={20} nom={NOMS_SITES[s]}/><span className="n-tc-nom">{NOMS_SITES[s]}</span>

@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., lot sante-comptes) src/brancher/TableauComptes.jsx : « État des comptes » dans Brancher VRM — chaque compte (Vinted,
+  // Leboncoin, Vestiaire, eBay), branché où, lu quand, pause / vérification / restriction Vinted, envois face aux plafonds, le geste.
+  { id: 'etat-des-comptes', date: '2026-12-05', titre: 'L’état de chaque compte, d’un coup d’œil', phrase: 'Branché, lu, pause ou restriction Vinted, envois du jour, le geste.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (5 déc., lot extension-affichage, ext. 5.551) L'écran plein pendant une action et la carte « en cours » du panneau : le gris
   // de l'app, la progression en segments, l'état de chaque ligne (en attente, en cours, envoyé, à vérifier), sans bouton noir.
   { id: 'extension-ecran-gris', date: '2026-12-05', titre: 'L’extension au travail, plus lisible', phrase: 'Chaque article et son état, la progression en segments.', tab: 'extension', pour: 'tous', mode: 'tous' },

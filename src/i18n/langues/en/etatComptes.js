@@ -68,4 +68,5 @@ export default {
   "edc.st.lecture": "…",
   "edc.b.voir-vinted": "View on Vinted",
   "edc.pq.6": "Restricted: no new item, no edit, no sale until the date Vinted gives. Suspended: Vinted has closed access to the account.",
+  "edc.pause.ou": "Where",
 };

@@ -3840,3 +3840,48 @@ emails-stats-clairs, benefice-*, vendu-recu, outils-stats, stats-pilotage-place)
 Captures : `livraison/stats-*.png` (hors dépôt).
 À faire plus tard (pas fait, bancs d'avant liés) : « Vendu par semaine » et « Vendu et reçu », plus bas, redisent une partie de
 l'évolution ; les replier demanderait de réécrire stats-vitrine et vendu-recu.
+
+## 5 déc. · « État des comptes » : la santé de chaque compte, sur tous les sites (lot sante-comptes, branche `claude/sante-comptes`)
+
+**Demande** : UN endroit visuel qui dit, par compte (Vinted, Leboncoin, Vestiaire, eBay) : branché ou non et dans quel
+navigateur ; lu quand ; pause ou vérification Vinted en cours (heure de reprise, requête refusée si connue) ; les envois du
+jour face aux plafonds ; le geste évident qui répare. Ajout du coordinateur (même jour, capture de Julien « Compte restreint
+jusqu'au 09 12 2026 ») : l'état du compte chez Vinted — « Restreint jusqu'au … », « Suspendu », « pas su » — et « Voir sur Vinted ».
+
+**Ce qui existait, et ce qui a été étendu (rien reconstruit)** :
+- la santé du panneau (ext. 5.420 `santecomptes`, `sante.comptes` de `etatPourApp` : actions h/j, favoris, pause, arrêt) était
+  déjà montrée dans « Brancher VRM » (`?tab=extension`), mais repliée sous « Détails » et pour Vinted seul : **c'est elle qui
+  est étendue** en « État des comptes », montée en clair sous la progression, et le groupe replié est retiré (même source) ;
+- `useBrancher` / `etatBrancher` (1er déc.) donnent déjà branché · à ouvrir · vérification · délié · pas su et LE geste, pour
+  les quatre sites : le tableau les range, il ne recalcule rien ; `pageExtension` donne l'ouverture et la dernière lecture ;
+  la jauge `actions_compte_*` (tous navigateurs) donne actions/h, jour, prudence, vérification ;
+- « Tout va bien ? » (sondes de la base et des envois) et « Ordinateur serveur » (profils) parlent d'autre chose : non touchés ;
+  « En direct » reste sous « Détails ». `peutAgir` n'est pas modifié (le tableau ne fait que lire).
+
+**Règle** : `src/brancher/tableauComptes.js` (pure). Sources, toutes déjà là : l'extension de CE navigateur (`pause`,
+`sante.comptes`), `actions_compte_*`, `harvest_*` (dates), `ext_appareil_*` (nom du navigateur), `ebay_comptes` /
+`ebay_orders*`, `panel_comptes_etat` (état du compte chez Vinted, lu par `useComptesBloques`), et une seule projection
+nouvelle d'une ligne déjà écrite : `panel_diag_capture` → `rates.vinted_pause` (code, famille, minutes, heure) — elle sert
+la pause quand l'appareil n'a pas d'extension (téléphone). Aucune requête vers Vinted.
+- Trois états partout : `undefined` « … », `null` « — · la raison » (compteur pas publié, pas d'extension ici, dates pas
+  lues, liste pas lue, requête pas publiée), valeur. Un compte sans jauge n'est JAMAIS « 0/50 ».
+- **Requête refusée** : l'extension (5.475) range `req` {m, h, c} dans `vrmPauseVinted`, mais ne la transmet pas à l'app
+  (`etatPourApp.pause` = `{ jusqua }`, `sante.comptes[].pauseStatut` seulement, diagnostic sans `req`). Le tableau lit `req`
+  s'il arrive un jour sous cette forme (exigé par l'audit), sinon « — · pas publiée par l'extension ». Pour l'avoir : une
+  ligne dans l'extension (`pause: { jusqua, req }` dans `etatPourApp`) — **pas faite ici** (l'extension appartient à
+  d'autres sessions).
+- **Restreint / suspendu** : lecture défensive de `panel_comptes_etat.comptes[uid]` — `etat` « restreint » (date de fin
+  sous `jusqua`, `fin`, `jusquAu`, … ; « 09 12 2026 », ISO, ms ou secondes ; fin de journée), « banni » / « suspendu » ⇒
+  « Compte suspendu » ; absent, forme inconnue ou restriction échue (pas relue) ⇒ « — » (pas su), jamais « actif ».
+  La forme exacte que publiera `claude/compte-restreint` n'était pas poussée au moment du lot : à revérifier à sa fusion.
+- **Gestes** (un toucher) : Ouvrir Vinted / Leboncoin / Vestiaire (lu il y a plus de 24 h, pas ouvert), Reprendre
+  (vérification), Relier eBay (mène à l'espace eBay, où est « Reconnecter »), Voir sur Vinted (restreint, suspendu :
+  `vinted.fr/member/{id}`), Relire (pas su). Une pause ou une prudence repart seule : aucun bouton, l'heure.
+- Visuel : une carte par compte (logo, nom, étiquette OK · À faire · En pause · Pas su), une bande d'encre pour restreint /
+  suspendu, trois faits courts, trois jauges ; aucune teinte (ni vert, ni orange, ni accent) ; « Pourquoi ? » unique.
+
+**Preuves** : `scripts/audit-tableau-comptes.cjs` (38 contrôles sur les vraies règles, `--prouve` 15/15 mutations) ;
+`scripts/bancs/tableau-comptes.cjs` (trois scènes `tableau`, `pause`, `inconnu` × 390 tactile / 1512 × clair / sombre,
+données inventées, pont d'extension simulé ; data-*, débordements, 44 px, aucune teinte, gestes en un toucher) — rouge sur
+`origin/main` (aucun tableau). Captures : `livraison/sante-comptes/` (hors dépôt).
+Geste de Julien : aucun.
