@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "VRM Enregistreur",
+  "version": "0.1.0",
+  "description": "Enregistre, sur ton clic, la FORME de tes gestes et des requêtes de vinted.fr (jamais une valeur). N'envoie rien.",
+  "permissions": ["storage", "tabs"],
+  "host_permissions": ["https://www.vinted.fr/*", "https://www.vinted.com/*", "https://www.vinted.it/*", "https://www.vinted.de/*"],
+  "action": { "default_title": "VRM Enregistreur" },
+  "background": { "service_worker": "fond.js" },
+  "content_scripts": [
+    { "matches": ["https://www.vinted.fr/*", "https://www.vinted.com/*", "https://www.vinted.it/*", "https://www.vinted.de/*"], "js": ["page.js"], "run_at": "document_start", "world": "MAIN", "all_frames": false },
+    { "matches": ["https://www.vinted.fr/*", "https://www.vinted.com/*", "https://www.vinted.it/*", "https://www.vinted.de/*"], "js": ["pont.js"], "run_at": "document_start", "all_frames": false }
+  ]
+}

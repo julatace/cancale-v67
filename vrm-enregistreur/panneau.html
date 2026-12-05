@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>VRM Enregistreur</title>
+<style>
+  :root { --fond: #22262B; --carte: #2E3339; --carte2: #383E45; --texte: #F1F4F2; --gris: #B8BEC6; --vert: #7BE8BE; --rouge: #FF8A80; }
+  html { background: var(--fond); }
+  body { margin: 0 auto; max-width: 640px; min-height: 100vh; background: var(--fond); color: var(--texte); font: 14px/1.45 -apple-system, system-ui, sans-serif; padding: 14px; box-sizing: border-box; }
+  h1 { font-size: 17px; margin: 0 0 2px; }
+  .sous { color: var(--gris); font-size: 12.5px; }
+  .rangee { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
+  button { font: inherit; font-weight: 600; color: var(--fond); background: var(--texte); border: 0; border-radius: 10px; min-height: 40px; padding: 0 14px; cursor: pointer; }
+  button.second { background: var(--carte2); color: var(--texte); }
+  button:disabled { opacity: .45; cursor: default; }
+  button:focus-visible { outline: 2px solid var(--vert); outline-offset: 2px; }
+  #etat { font-weight: 600; }
+  #etat[data-actif="1"] { color: var(--vert); }
+  ol { margin: 0; padding: 0 0 0 22px; }
+  #apercu { background: #1B1E22; border-radius: 10px; padding: 10px; font: 12px/1.5 ui-monospace, Menlo, monospace; max-height: 60vh; overflow: auto; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>VRM Enregistreur</h1>
+<div class="sous">Observe seulement : n'envoie rien, ne clique sur rien. Note la FORME de tes gestes et des requêtes de vinted.fr — jamais un texte, un jeton, un cookie, un pseudo ou un prix.</div>
+<ol class="sous" style="margin-top:10px">
+  <li>Ouvre vinted.fr dans un autre onglet (recharge-le s'il était déjà ouvert).</li>
+  <li>Clique « Démarrer », puis fais ton envoi aux favoris à la main, comme d'habitude.</li>
+  <li>Clique « Arrêter », puis « Copier le rapport », et colle-le dans ta conversation avec Claude.</li>
+</ol>
+<div class="rangee">
+  <button id="demarrer">Démarrer</button>
+  <button id="arreter" class="second" disabled>Arrêter</button>
+  <button id="copier" class="second">Copier le rapport</button>
+  <button id="effacer" class="second">Effacer</button>
+</div>
+<div class="rangee"><span id="etat">Arrêté</span><span class="sous" id="compte">0 événement</span></div>
+<div id="apercu" aria-live="polite"></div>
+<script src="panneau.js"></script>
+</body>
+</html>
