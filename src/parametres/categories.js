@@ -51,7 +51,7 @@ export const CATEGORIES = [
   { id: 'ventes', ic: 'truck', groupes: [
     { id: 'impression', titre: 'reglages.groupe.impression', items: ['imprimante'] },
     { id: 'colis', titre: 'parametres.g.colis', items: ['sms-colis', 'carte-merci'] },
-    { id: 'annonces', titre: 'reglages.groupe.annonces-reglages', items: ['modeles'] },
+    { id: 'annonces', titre: 'reglages.groupe.annonces-reglages', items: ['offres-auto-sites', 'modeles'] },
   ] },
   { id: 'stock', ic: 'tag', groupes: [
     // « Stock et rangement » : le titre d'avant, et le lien « Organisation » dessous (CLAUDE.md §3).
@@ -73,10 +73,10 @@ export const CATEGORIES = [
     { id: 'gardes', items: ['securite-comptes', 'discretion', 'vacances', 'santecomptes', 'copieannonces'] },
   ] },
   { id: 'aide', ic: 'help', groupes: [
-    { id: 'etat', items: ['toutvabien', 'sante', 'statut', 'depannage'] },
+    { id: 'etat', items: ['toutvabien', 'sante', 'statut', 'version', 'depannage'] },
     { id: 'aide', titre: 'reglages.groupe.aide', items: ['centre-aide', 'support', 'signaler', 'mes-signalements', 'mon-avis', 'quoi-de-neuf'] },
     { id: 'revoir', titre: 'parametres.g.revoir', items: ['bien-demarrer', 'visite', 'bilan-minute', 'premier-colis', 'aides-accueil', 'conseils', 'conseils-revoir'] },
-    { id: 'proprietaire', titre: 'parametres.g.proprietaire', items: ['pilotage', 'nouveaux-comptes', 'paiements', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops'] },
+    { id: 'proprietaire', titre: 'parametres.g.proprietaire', items: ['pilotage', 'nouveaux-comptes', 'paiements', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops', 'demo'] },
   ] },
   // « Sécurité des données » : le panneau expert (§5, vocabulaire technique assumé) TEL QUEL,
   // et ce qui touche aux données elles-mêmes (sauvegarde, retour en arrière, corbeille, confidentialité).

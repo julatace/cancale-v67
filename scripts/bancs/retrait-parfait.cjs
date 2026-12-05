@@ -15,7 +15,7 @@ require('./_porte-banc.cjs');
 //    P6 « à vérifier » : visible dans son point, la raison dite, UN geste (« Retiré ») ;
 //  le COMPTOIR (src/natif/Guichet.jsx) :
 //    G1 toucher un code ouvre la feuille du POINT sur CE colis ; tous les colis du point y sont (glisser / ‹ ›) ;
-//    G2 le code ENTIER en très grand (≥ 44 px), chasse fixe, sur BLANC (même en sombre) ; le QR ≥ 260 px au téléphone, sur blanc ;
+//    G2 le code ENTIER en très grand (≥ 44 px), chasse fixe, contraste ≥ 7:1 sur la carte grise de l'app (4 déc.) ; le QR ≥ 260 px au téléphone, sur blanc ;
 //    G3 l'écran reste allumé : Wake Lock DEMANDÉ (et relâché à la fermeture) ;
 //    G4 « Retiré » sur son toucher : la rangée sort de la carte du point AUSSITÔT, la feuille dit « Retiré ✓ » ; « Annuler » la remet ;
 //    G5 le geste RETOUR ferme la feuille (l'écran Achats reste) ; aucun orange dans la feuille ; rien ne déborde ;
@@ -103,14 +103,16 @@ const guichet = () => { const g = document.querySelector('[data-gc]'); if (!g) r
     bandeHL: !!g.querySelector('[data-gc-bande-hors-ligne]'), nom: ((g.querySelector('[data-gc-nom]') || {}).textContent || '').trim(), codes: diapos.map((d) => d.getAttribute('data-gc-code')),
     ici: ici ? { cle: ici.getAttribute('data-gc-diapo'), code: ici.getAttribute('data-gc-code'), limite: ici.getAttribute('data-gc-limite'), etat: ici.getAttribute('data-gc-etat'), photo: (ici.querySelector('[data-gc-photo]') || { getAttribute: () => '' }).getAttribute('data-gc-photo'),
       texteCode: code ? code.textContent.replace(/\s+/g, '') : '', taille: code ? parseFloat(getComputedStyle(code).fontSize) : 0, police: code ? getComputedStyle(code).fontFamily : '', encre: code ? getComputedStyle(code).color : '',
-      fond: blanc ? getComputedStyle(blanc).backgroundColor : '', qr: qr ? { w: Math.round(R(qr).width), charge: qr.complete && qr.naturalWidth > 0, etat: qr.parentElement.getAttribute('data-gc-qr') } : null,
+      fond: blanc ? getComputedStyle(blanc).backgroundColor : '', qr: qr ? { w: Math.round(R(qr).width), charge: qr.complete && qr.naturalWidth > 0, etat: qr.parentElement.getAttribute('data-gc-qr'), fond: getComputedStyle(qr.parentElement).backgroundColor } : null,
       qrKo: !!ici.querySelector('[data-gc-qr-ko]'), retirer: !!ici.querySelector('[data-gc-retirer]'), annuler: !!ici.querySelector('[data-gc-annuler]'), fait: !!ici.querySelector('[data-gc-retire-fait]') } : null,
     deb: g.scrollWidth - g.clientWidth, debPage: document.documentElement.scrollWidth - innerWidth };
 };
 const PREP = () => {
   // Le Wake Lock compté (Chromium sans écran le refuserait) : demandé ⇒ +1, relâché ⇒ +1.
   try { Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async (t) => { window.__wl = (window.__wl || 0) + 1; window.__wlType = t; return { release: async () => { window.__wlRel = (window.__wlRel || 0) + 1; }, addEventListener() {} }; } } }); } catch (_) {}
-  try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_banc_retrait_variante'); } catch (_) {}
+  // (4 déc. soir, A2) Achats s'ouvre sur sa VITRINE (#1735) et RetraitsPoints présente par défaut la « liste » (#1734) : ce banc juge
+  // les CARTES par point (variante « c », toujours servie) — il ouvre « Tableau détaillé » et demande « c » (rouge sur main avant).
+  try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.setItem('vrm_banc_retrait_variante', 'c'); localStorage.setItem('vrm_achats_vue', 'tableau'); } catch (_) {}
 };
 async function monter(nav, W, th, b, quand) {
   const o = await ouvrir(nav, { W, sombre: th === 'sombre', b, url: '/?tab=achats', dsf: 2 });
@@ -251,8 +253,12 @@ const toucher = (pg, sel) => pg.evaluate((s) => { const e = document.querySelect
       g = await pg.evaluate(guichet);
       dit(!!g && g.position === '1/2' && g.ici && g.ici.code === '551234', `G1 ${doigt ? 'glisser' : '‹'} ⇒ le colis d'à côté (${g && g.position})`, g && g.ici);
       // G2
-      dit(!!g && g.ici && g.ici.texteCode === '551234' && g.ici.taille >= 44 && /mono|menlo|consolas/i.test(g.ici.police) && /255, 255, 255/.test(g.ici.fond) && /^rgb\(0, 0, 0/.test(g.ici.encre),
-        `G2 le code entier ${g && g.ici && g.ici.taille} px, chasse fixe, noir sur blanc`, g && g.ici);
+      // (4 déc. soir, A2 — revue d'Achats) La carte du code prend le GRIS de l'app (le code clair sur #2E3339 la nuit, encre sur la
+      // carte le jour) ; le QR garde SON carré blanc (le lecteur du comptoir). On juge le CONTRASTE du code (≥ 7:1) et le blanc du QR.
+      const lum = (c) => { const v = (String(c).match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return v.length === 3 ? 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] : null; };
+      const contraste = g && g.ici ? (() => { const a = lum(g.ici.encre), b = lum(g.ici.fond); return a == null || b == null ? 0 : (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); })() : 0;
+      dit(!!g && g.ici && g.ici.texteCode === '551234' && g.ici.taille >= 44 && /mono|menlo|consolas/i.test(g.ici.police) && contraste >= 7 && (!g.ici.qr || /255, 255, 255/.test(g.ici.qr.fond)),
+        `G2 le code entier ${g && g.ici && g.ici.taille} px, chasse fixe, contraste ${contraste.toFixed(1)}:1, le QR sur blanc`, g && g.ici);
       dit(!!g && g.ici && g.ici.qr && g.ici.qr.charge && g.ici.qr.w >= (doigt ? 260 : 300), `G2 le QR à ${g && g.ici && g.ici.qr && g.ici.qr.w} px, chargé`, g && g.ici && g.ici.qr);
       dit(!!g && g.ici && g.ici.photo === '1', 'G2 la photo de la paire (achat relié par identité)');
       // G3

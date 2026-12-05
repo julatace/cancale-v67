@@ -151,6 +151,19 @@ async function scenario(nav, nom, W, theme) {
     dit(voirH >= 44, `${T} « Voir » ≥ 44 px (${voirH})`);
     dit(await o.pg.evaluate(() => !!document.querySelector('body > * [data-quoi-de-neuf-feuille], body > [data-quoi-de-neuf-feuille]') && !document.querySelector('.vrm-main [data-quoi-de-neuf-feuille]')), `${T} la feuille est un portail (hors de l’écran)`);
     await capture(o.pg, pref + '-feuille');
+    // (4 déc., pop-ups en île) La feuille prend la matière de l'île : fond noir, et une croix qui SE VOIT (trait sur son rond ≥ 3:1).
+    const ile = await o.pg.evaluate(() => {
+      const f = document.querySelector('[data-quoi-de-neuf-feuille]'); const b = f && f.querySelector('.vrm-fs-croix'); if (!f || !b) return null;
+      const rgb = (t) => { const m = String(t || '').match(/[\d.]+/g); if (!m) return null; const v = m.map(Number); const k = /^color\(/.test(t) ? 255 : 1; return [v[0] * k, v[1] * k, v[2] * k, v.length > 3 ? v[3] : 1]; };
+      const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+      const L = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+      const rond = b.querySelector('.vrm-fs-croix-rond') || b;
+      const fond = rgb(getComputedStyle(rond).backgroundColor), trait = rgb(getComputedStyle(b.querySelector('svg') || rond).color);
+      const a = trait ? L(trait) : 0, c = fond && fond[3] >= 0.5 ? L(fond) : 0;
+      return { feuille: getComputedStyle(f).backgroundColor, rond: fond && fond.join(','), trait: trait && trait.join(','), ratio: fond && fond[3] >= 0.5 ? Math.round(((Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05)) * 10) / 10 : 0 };
+    });
+    dit(!!ile && /^rgba?\(0, 0, 0(, 1)?\)$/.test(ile.feuille), `${T} la feuille a le fond noir de l'île`, JSON.stringify(ile));
+    dit(!!ile && ile.ratio >= 3, `${T} la croix se voit : trait sur son rond ≥ 3:1`, JSON.stringify(ile));
     const cible = await o.pg.$eval('[data-quoi-de-neuf-feuille] [data-nouveaute="messages-tous"] [data-nouveaute-voir]', (a) => a.getAttribute('data-nouveaute-voir')).catch(() => null);
     await o.pg.click('[data-quoi-de-neuf-feuille] [data-nouveaute="messages-tous"] [data-nouveaute-voir]').catch(() => {});
     const parti = await attendre(o.pg, async () => !(await o.pg.$('[data-quoi-de-neuf-feuille]')) && !(await o.pg.$('[data-quoi-de-neuf-carte]')));
@@ -209,6 +222,19 @@ async function scenario(nav, nom, W, theme) {
       dit(!ids.some((i) => PRO.includes(i)), `${T} statut pas choisi : aucune nouveauté « pro »`, ids.join(','));
       dit(ids.includes('ebay-sans-pointure') && ids.includes('tu-vends-quoi'), `${T} Lunettes : « pas que des sneakers » oui`, ids.join(','));
       await capture(o.pg, pref + '-feuille');
+      // (4 déc., pop-ups en île) La feuille prend la matière de l'île : fond noir, et une croix qui SE VOIT (trait sur son rond ≥ 3:1).
+      const ile = await o.pg.evaluate(() => {
+        const f = document.querySelector('[data-quoi-de-neuf-feuille]'); const b = f && f.querySelector('.vrm-fs-croix'); if (!f || !b) return null;
+        const rgb = (t) => { const m = String(t || '').match(/[\d.]+/g); if (!m) return null; const v = m.map(Number); const k = /^color\(/.test(t) ? 255 : 1; return [v[0] * k, v[1] * k, v[2] * k, v.length > 3 ? v[3] : 1]; };
+        const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        const L = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+        const rond = b.querySelector('.vrm-fs-croix-rond') || b;
+        const fond = rgb(getComputedStyle(rond).backgroundColor), trait = rgb(getComputedStyle(b.querySelector('svg') || rond).color);
+        const a = trait ? L(trait) : 0, c = fond && fond[3] >= 0.5 ? L(fond) : 0;
+        return { feuille: getComputedStyle(f).backgroundColor, rond: fond && fond.join(','), trait: trait && trait.join(','), ratio: fond && fond[3] >= 0.5 ? Math.round(((Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05)) * 10) / 10 : 0 };
+      });
+      dit(!!ile && /^rgba?\(0, 0, 0(, 1)?\)$/.test(ile.feuille), `${T} la feuille a le fond noir de l'île`, JSON.stringify(ile));
+      dit(!!ile && ile.ratio >= 3, `${T} la croix se voit : trait sur son rond ≥ 3:1`, JSON.stringify(ile));
       await o.pg.keyboard.press('Escape');
       dit(await attendre(o.pg, async () => !(await o.pg.$('[data-quoi-de-neuf-feuille]'))), `${T} Échap ferme la feuille (FermeAuRetour)`);
       dit((await nCarte(o.pg)) === ids.length, `${T} fermer n’est pas « vu »`);

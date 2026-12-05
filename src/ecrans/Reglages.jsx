@@ -1,4 +1,9 @@
 import { PlateformesSetting } from '../App.jsx';
+import { lazySur, versionChargee } from '../chargementSur.js';
+// (5 déc.) La version de CET appareil : date de compilation · code court du fichier principal (`/assets/index-<code>.js`).
+const texteVersionApp = () => { const m = /index-([\w-]+)\.js/.exec(versionChargee() || ''); const code = m ? m[1].slice(0, 8) : ''; return BUILD_ID === 'inconnue' ? tr('version.inconnue') : code ? tr('version.desc', { date: BUILD_ID, code }) : BUILD_ID; };
+const EspaceDemoParesseux = lazySur(() => import('../natif/EspaceDemo.jsx'));   // (5 déc., audit-site-3) l'espace démo du propriétaire
+const OffresAutoUnEcran = lazySur(() => import('../offres/OffresAutoUnEcran.jsx'));   // (4 déc., chantier F1) « Offres acceptées seules »
 import { VacancesAgir } from '../agir/Agir.jsx';   // (24 nov., lot agir-tout)
 import '../natif/ecrans/parametres-visuel.css';   // (24 nov., visuel-argent) médaillons des sections, interrupteurs clairs
 import { fusion3 } from '../fusionNuage.js';
@@ -2375,6 +2380,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     ], pied: <button type="button" className="vrm-lien-action vrm-set-lien" data-reglage-organisation="" onClick={()=>setTab('organisation')}>{tr('ecran.organisation')}<Icon name="chevron" size={13}/></button>},
     // (3 nov.) Les textes types insérés en un tap dans une description.
     { id:'annonces-reglages', titre:tr('reglages.groupe.annonces-reglages'), items:[
+      // (4 déc., chantier F1) « Offres acceptées seules » : UN écran, un interrupteur par site et par compte, éteints par défaut.
+      { id:'offres-auto-sites', type:'panneau', nu:true, ic:'prixmarche', lib:tr('oas.lib'), desc:tr('oas.desc'), data:{ 'data-reglage-offres-auto':'' },
+        el:<React.Suspense fallback={null}><OffresAutoUnEcran load={load} save={(k, v) => { ecrireCopieLocale(k, v); save(k, v); }} confirm={askConfirm} headers={enTeteSession} toast={toast}
+          useComptes={useComptesAutresSites} extOk={extSait('offresautosites') === 'ok' ? true : extSait('offresautosites') === 'absente' ? null : false}/></React.Suspense> },
       { id:'modeles', type:'panneau', nu:true, ic:'gabarit', lib:tr('reglages.modeles.lib'), desc:tr('reglages.modeles.desc'), val:String(lireModelesRanges().length || ''), data:{ 'data-reglage-modeles':'' }, el:<ModelesSetting/> },
     ]},
     { id:'impression', titre:tr('reglages.groupe.impression'), items:[
@@ -2483,6 +2492,11 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (8 nov.) Le centre d'aide (vrm.center/aide, public/aide/) : des articles courts, une recherche.
       { id:'centre-aide', type:'action', ic:'search', lib:tr('reglages.centre-aide.lib'), desc:tr('reglages.centre-aide.desc'), onClick:()=>{ try { window.open('/aide', '_blank', 'noopener'); } catch (_) {} }, data:{ 'data-reglage-centre-aide':'' } },
       // (8 nov., confiance) La page publique de l'état de VRM (vrm.center/statut), dans un nouvel onglet.
+      // (5 déc., audit-site-3 — l'iPhone de Julien tournait sur la version de la veille) LA VERSION DE CET APPAREIL : la date de
+      // compilation et le code court du fichier principal (`/assets/index-<code>.js`), à comparer d'un appareil à l'autre ; un geste
+      // qui recharge la dernière version en ligne.
+      { id:'version', type:'panneau', nu:true, ic:'volet', lib:tr('version.lib'), desc:texteVersionApp(), data:{ 'data-reglage-version':'' },
+        el:<div style={{padding:'8px 16px 12px'}} data-version-app={(/index-([\w-]+)\.js/.exec(versionChargee() || '') || [])[1] || ''}><p style={{margin:'0 0 6px',fontSize:20,lineHeight:'26px',fontWeight:700,fontVariantNumeric:'tabular-nums'}} data-version-texte="">{texteVersionApp()}</p><p style={{margin:'0 0 10px',fontSize:13,lineHeight:'18px',color:C.muted}}>{tr('version.phrase')}</p><Bouton variante="secondaire" onClick={()=>{ if(window.__vrmForceUpdate) window.__vrmForceUpdate(); else window.location.reload(); }} data-version-recharger="">{tr('version.recharger')}</Bouton></div> },
       { id:'statut', type:'nav', ic:'cloud', lib:tr('reglages.statut.lib'), desc:tr('reglages.statut.desc'), onClick:()=>{ try { window.open('/statut', '_blank', 'noopener'); } catch (_) {} }, data:{ 'data-reglage-statut':'' } },
       // (13 nov., lot 55) La question au support : le texte et cinq faits techniques, rien d'autre (src/demandeAide.js).
       { id:'support', type:'action', ic:'chat', lib:tr('reglages.support.lib'), desc:tr('reglages.support.desc'), onClick:()=>setSupport(true), data:{ 'data-reglage-support':'' } },
@@ -2507,6 +2521,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       proprioInst && { id:'nouveaux-comptes', type:'panneau', nu:true, ic:'nouveauCompte', lib:tr('nc.lib'), desc:tr('nc.desc'), data:{ 'data-reglage-nouveaux-comptes':'' }, el:<NouveauxComptes entetes={enTeteSession}/> },
       // (23 nov., Julien) « Voir tous les pop-ups » : chaque carte d'événement du registre des notifications, en exemple (src/natif/GaleriePops.jsx).
       proprioInst && { id:'galerie-pops', type:'panneau', nu:true, ic:'pile', lib:tr('gal.lib'), desc:tr('gal.desc'), data:{ 'data-reglage-galerie-pops':'' }, el:<div className="vrm-galerie-ouvrir" style={{padding:'8px 16px 12px'}}><Bouton variant="secondary" onClick={()=>{ try{ window.dispatchEvent(new Event('vrm:galerie-pops')); }catch(_){} }} data-galerie-ouvrir="">{tr('gal.ouvrir')}</Bouton></div> },
+      // (5 déc., audit-site-3) L'ESPACE DÉMO : rejouer chaque animation et pop-up, données fictives, rien écrit (src/natif/EspaceDemo.jsx).
+      proprioInst && { id:'demo', type:'panneau', nu:true, ic:'palette', lib:tr('demo.lib'), desc:tr('demo.desc'), data:{ 'data-reglage-demo':'' }, el:<EspaceDemoParesseux autorise={proprioInst === true} confirmer={askConfirm}/> },
       proprioInst && { id:'simulation-compte', type:'panneau', nu:true, ic:'home', lib:tr('reglages.simulation.lib'), desc:tr('reglages.simulation.desc'), data:{ 'data-reglage-simulation-compte':'' }, el:<SimulationCompte/> },
       {id:'depannage',type:'panneau',nu:true,ic:'help',lib:tr('reglages.depannage.lib'),desc:tr('reglages.depannage.desc'),el:<div className="vrm-settings-help">
       <details data-aide-statut=""><summary>{tr('reglages.depannage.statut.q')}</summary><p>{tr('reglages.depannage.statut.r')}</p><Bouton variante="secondaire" onClick={()=>{ try { window.open('/statut', '_blank', 'noopener'); } catch (_) {} }}>{tr('reglages.depannage.statut.bouton')}</Bouton></details>

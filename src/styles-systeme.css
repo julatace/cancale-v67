@@ -141,9 +141,9 @@
   --n2-b-reflet: none;             /* plus de reflet en dégradé sur un bouton */
 }
 :root:root[data-theme="dark"] {
-  --d-fond: #000000;
-  --d-carte: #1C1C1E;
-  --d-case: #2C2C2E;
+  --d-fond: #22262B;
+  --d-carte: #2E3339;
+  --d-case: #383E45;
   --d-remplir: rgba(118,118,128,.24);
   --d-remplir-fort: rgba(118,118,128,.32);
   --d-filet: rgba(84,84,88,.6);
@@ -883,9 +883,9 @@
   --d-pastille-ambre-fond: var(--n-ambre-fond);    --d-pastille-ambre: var(--n-ambre);
 }
 :root:root[data-theme="dark"] {
-  --d-fond-atelier: #000000;
-  --d-surface-atelier: #1C1C1E;             /* la nuit : la surface plus claire que le fond, sans ombre */
-  --d-surface-atelier-2: #2C2C2E;
+  --d-fond-atelier: #22262B;
+  --d-surface-atelier: #2E3339;             /* la nuit : la surface plus claire que le fond, sans ombre */
+  --d-surface-atelier-2: #383E45;
   --d-ombre-douce: none;
   --d-ombre-douce-haute: none;
   --d-ombre-heros: 0 0 0 .5px rgb(255 255 255 / .08);

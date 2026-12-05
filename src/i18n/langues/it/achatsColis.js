@@ -36,6 +36,7 @@ export default {
   "ac.pointId": "Punto n. {id}",
   "ac.deuxAdresses": "Due indirizzi letti: controlla l’e-mail",
   "ac.section.renvoyer": "Da rispedire",
+  "ac.section.retourne": "Rispedito al mittente",
   "ac.section.route": "In arrivo",
   "ac.section.histo": "Storico",
   "ac.pointInconnu": "Punto non ancora letto",

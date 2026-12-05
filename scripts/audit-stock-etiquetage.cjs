@@ -88,9 +88,19 @@ async function juger(racine) {
     const effets = [...t.matchAll(/React\.useEffect\(\(\) => \{[^]*?\}, \[[^\]]*\]\)/g)].some((m) => /setStatut\(/.test(m[0]));
     return ecr <= 1 && (ecr === 0 || dansSet) && appels === surClic && !effets;
   };
-  dit(!/\bsave\s*\(/.test(sv + md + er) && ecritsLs.every((k) => k === 'vrm_stock_v2_vue' || k === 'vrm_stock_taille' || k === 'vrm_stock_statut') && statutSurToucher(sv) && !INTERDITES.test(sv + md + er), 'S1 · le Stock, le meuble dessiné et le réglage n’écrivent rien eux-mêmes (sauf la vue, la taille et le filtre de statut choisis de l’appareil — commodités d’affichage, le filtre sur SON toucher seulement)', ecritsLs);
+  // (4 déc., lot stock-simple) la PIÈCE regardée (`vrm_stock_piece`) : la même commodité d'affichage de l'appareil — écrite par
+  // `setPieceChoisie` seulement, et `setPieceChoisie` SEULEMENT appelé d'un toucher (onClick), jamais au montage ni dans un effet.
+  const pieceSurToucher = (t) => {
+    const ecr = [...t.matchAll(/localStorage\.setItem\(\s*['"]vrm_stock_piece['"]/g)].length;
+    const dansSet = /const setPieceChoisie = \(v\) => \{ setPieceChoisieEtat\(v\); try \{ if \(v == null\) localStorage\.removeItem\('vrm_stock_piece'\); else localStorage\.setItem\('vrm_stock_piece', v\); \} catch \(_\) \{\} \};/.test(t);
+    const appels = [...t.matchAll(/setPieceChoisie\(/g)].length, surClic = [...t.matchAll(/onClick=\{\(\) => setPieceChoisie\(/g)].length;
+    const effets = [...t.matchAll(/React\.useEffect\(\(\) => \{[^]*?\}, \[[^\]]*\]\)/g)].some((m) => /setPieceChoisie\(/.test(m[0]));
+    return ecr <= 1 && (ecr === 0 || dansSet) && appels === surClic && !effets;
+  };
+  dit(!/\bsave\s*\(/.test(sv + md + er) && ecritsLs.every((k) => k === 'vrm_stock_v2_vue' || k === 'vrm_stock_taille' || k === 'vrm_stock_statut' || k === 'vrm_stock_piece') && statutSurToucher(sv) && pieceSurToucher(sv) && !INTERDITES.test(sv + md + er), 'S1 · le Stock, le meuble dessiné et le réglage n’écrivent rien eux-mêmes (sauf la vue, la taille et le filtre de statut choisis de l’appareil — commodités d’affichage, le filtre sur SON toucher seulement)', ecritsLs);
   // Mutation embarquée : le filtre réécrit au montage par un effet ⇒ S1 doit le refuser.
   dit(!statutSurToucher(sv + "\nReact.useEffect(() => { setStatut('aposter'); }, [])"), 'S1m · (mutation) un filtre de statut posé par un effet au montage est refusé');
+  dit(!pieceSurToucher(sv + "\nReact.useEffect(() => { setPieceChoisie('Garage'); }, [])"), 'S1m · (mutation) une pièce posée par un effet au montage est refusée');
   dit(/await s\.poser\(cle, mid, i, \{ muet: true \}\)/.test(sv) && !/s\.setSlots|ecrireSlots/.test(sv), 'S2 · une pose passe par `s.poser` (le chemin existant : lire-fusionner-réécrire, case prise ⇒ il demande)');
   const rg = sansCommentaires(lire('src/ecrans/Reglages.jsx'));
   const m = /const ecrireMethode = \(ecritures\) => Promise\.all\(\(ecritures \|\| \[\]\)\.filter\(\(w\) => CLES_METHODE\.includes\(w\.cle\)\)/.exec(rg);

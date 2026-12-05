@@ -43,7 +43,7 @@
   .n-tt-tel .n-tt-recherche { flex-basis: 100%; max-width: none; order: -1; }
   .n-tt-ancre { position: relative; display: inline-flex; min-width: 0; }
   /* (27 nov.) Un filtre du tableau posé seul (FiltreSeul : « Compte » de Ventes · Terminées au téléphone) : discret, à droite. */
-  .n-vt-compte-tel { display: flex; justify-content: flex-end; margin: 0 0 6px; min-width: 0; }
+  .n-vt-compte-tel { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; min-width: 0; }
   .n-tt-filtre-seul .n-tt-bouton { max-width: min(100%, 280px); }
 
   /* Les menus : une carte posée sous le bouton. */
@@ -75,6 +75,8 @@
     background: transparent; color: var(--n-accent); font: var(--n-t-second); cursor: pointer;
   }
   .n-tt-tel .n-tt-lien { min-height: var(--n-cible); }
+  /* (4 déc., audit-site-2) Le déroulant « Filtres » s'ouvre en portail, hors de `.n-tt-tel` : au doigt, 44 px partout (robot : 36 px). */
+  @media (pointer: coarse) { .n-tt-lien { min-height: var(--n-cible); } }
   .n-tt-lien:hover, .n-tt-lien:focus-visible { background: var(--n-teinte); color: var(--n-sur-teinte); outline: none; }
 
   /* « 54 articles » · liste ⇄ grille · Colonnes ▾ */

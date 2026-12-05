@@ -360,6 +360,16 @@ html[data-design="v2"] body .vrm-app-header.v2-entete-cloche [data-titre-ecran] 
   .et-statut-l { font: 500 12.5px/1.2 var(--n-police); color: var(--n-encre-2); }
   .et-statut[aria-pressed="true"] .et-statut-l { color: var(--n-encre); font-weight: 600; }
   .et-statut-l[data-ton="aposter"] { text-decoration: underline dashed; text-underline-offset: 3px; }
+  /* (4 déc., audit-vitesse / stock) Texte « Très grand » sur un petit téléphone (la page zoomée : la rangée fait moins de 330 px CSS) : les
+     quatre tuiles passaient sur 3 lignes chacune (240 px) et repoussaient « À ranger » sous la moitié de l'écran (banc
+     stock-rangement, 375 × 667). Là seulement : une rangée qui défile, chaque tuile sur UNE ligne (nombre puis mot), 48 px. */
+  .et-statuts-c { container-type: inline-size; }
+  @container (max-width: 330px) {
+    .et-statuts { display: flex; overflow-x: auto; scrollbar-width: none; gap: 8px; padding-bottom: 2px; }
+    .et-statuts::-webkit-scrollbar { display: none; }
+    .et-statut { flex: none; flex-direction: row; align-items: baseline; gap: 6px; min-height: 48px; padding: 6px 12px; white-space: nowrap; }
+    .et-statut-n { font-size: 18px; }
+  }
 
   /* Un meuble : une carte, son nom, puis ses étages ; chaque étage repose sur sa planche. */
   .et-etagere { display: grid; gap: 14px; margin-top: 4px; }

@@ -11,6 +11,7 @@
 // Captures : $SHOTS (défaut /tmp/banc-actions-extension). `BANC_PORT` libre.
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path'), fs = require('fs'), os = require('os'), http = require('http');
 const RACINE = path.join(__dirname, '..', '..');
 const NM = path.join(RACINE, 'node_modules');

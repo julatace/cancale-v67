@@ -1838,6 +1838,7 @@ async function lienAide(req, res) {
     cle: cleSignature('LIEN_AIDE_SECRET'),
     depot: depotLienAide({ url: SUPABASE_URL, entetes: sbCle(SERVICE), fetcher: fetchAvecDelai }),
     auth: { utilisateur: async (j) => (j ? utilisateurAvecFacteurs(j) : null) },
+    acces: accesVendeur,   // (4 déc., R7) abonnement coupé ⇒ ni servi, ni créé, ni rafraîchi
   });
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');

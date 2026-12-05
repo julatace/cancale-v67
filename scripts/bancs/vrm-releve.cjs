@@ -18,6 +18,7 @@
 //      (5 lignes) ; le zip de pack.sh n'a qu'un dossier à la racine ;
 //   G. nom « VRM Relevé — test » ; permissions : `storage` et les trois sites seulement.
 // Données INVENTÉES (dépôt public).
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path'), fs = require('fs'), os = require('os'), { execFileSync } = require('child_process');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const RACINE = path.join(__dirname, '..', '..');

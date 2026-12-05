@@ -171,3 +171,30 @@
 /* (20 nov., fusion minimaliste) Déclarer : « Oui · Non » du versement libératoire, posé dans une ligne étroite — depuis que
    le segmenté d'avant dessine le natif (boutons-natifs), ses choix tombaient à 41 px (banc argent-natif T). */
 @layer n-anciens { html body :is([data-taux-option="liberatoire"], [data-micro-vl-choix]) { min-width: 56px !important; } }
+
+/* ── (4 déc., F9 argent-visuel) UN ONGLET = UNE QUESTION : le segmenté des quatre questions, puis UNE colonne (téléphone)
+   ou deux (ordinateur : le grand chiffre et son graphique à gauche, le reste à droite). ── */
+@layer vrm-natif {
+  .n-arg-quest.n-arg-mois { display: flex; flex-direction: column; gap: 16px; }
+  .n-arg-question { margin: 0; }
+  .n-arg-compare { border-top: 1px solid var(--n-trait); }
+  .n-arg-compare .n-arg-l { min-height: 48px; }
+  @media (min-width: 1024px) {
+    .n-arg-quest.n-arg-mois { display: flex; }
+    .n-arg-quest .n-arg-panneau { display: grid; grid-template-columns: minmax(320px, 440px) minmax(0, 1fr); align-items: start; gap: 16px; }
+    .n-arg-quest .n-arg-panneau > .n-arg-affiche { grid-row: span 3; }
+    .n-arg-quest .n-arg-questions { max-width: 560px; }
+  }
+}
+@layer vrm-natif {
+  /* Les mois de la prochaine déclaration : leur barre à l'accent, leur nom en gras. */
+  .n-arg-quest .n-arg-m6[data-arg-m6-declare] { color: var(--n-encre); font: var(--n-t-second-fort); }
+  .n-arg-quest .n-arg-m6[data-arg-m6-declare] .n-arg-m6-plein { background: var(--n-accent); }
+}
+@layer vrm-natif {
+  /* Le grand chiffre qui ouvre son détail : toute la ligne se touche (≥ 44 px), un chevron discret au bout. */
+  .n-arg-grand-touche { appearance: none; width: 100%; min-height: var(--n-cible); margin: 0; padding: 0; border: 0; background: transparent; font: inherit; text-align: start; cursor: pointer; touch-action: manipulation; border-radius: var(--n-r-plaque); }
+  .n-arg-grand-touche:active { background: var(--n-appui); }
+  .n-arg-grand-touche:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .n-arg-grand-chev { align-self: center; margin-inline-start: auto; }
+}

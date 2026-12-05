@@ -21,6 +21,8 @@
 //   H  deux sessions ne se mélangent pas (changement de compte ⇒ magasin vidé) ;
 //   I  la copie de l'appareil : gardée après une lecture réussie, rechargée en `source:'appareil'`, jamais un « pas de
 //      ligne », jamais d'un autre compte VRM.
+//   M  panne (4 déc.) : après une lecture large RATÉE, pendant 5 s, chaque lecteur part avec SA lecture — jamais une large
+//      par lecteur ; une péremption ou la fin du délai la relance.
 //  Rouge = code 1.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -411,6 +413,31 @@ function formesDuSource(F) {
     const ps = c3.lire(`id=eq.${id}&select=capturedAt:data->>capturedAt`);
     lacher3(); await pl; const rs3 = await corps(await ps);
     ok(b3.requetes.length === 1 && egal(rs3, [{ capturedAt: '2026-11-30T06:00:00.000Z' }]), `scalaires pendant une lecture large en vol : attendue, servie (${b3.requetes.length} requête)`);
+  }
+
+  // ── M · panne : une lecture large ratée n'est pas relancée par chaque lecteur (4 déc., R8 erreurs de la prod) ──
+  console.log('M · panne : après une lecture large ratée, chaque lecteur part avec SA lecture (5 s), pas une nouvelle large');
+  {
+    const b = fausseBase(lignesBanc()); b.panne = 503; const { lire, horloge, perimer } = creer(b);
+    const large = familles.leboncoin ? P.cheminLarge(familles.leboncoin) : null;
+    const nLarges = () => b.requetes.filter((r) => r.url.endsWith('/rest/v1/' + large)).length;
+    const lecteurs = ['id=eq.lbc_listings&select=items:data->items', 'id=eq.lbc_ventes&select=ventes:data->ventes', 'id=in.(lbc_listings,lbc_publiees)&select=id,items:data->items,lectures:data->lectures,publiees:data->publiees',
+      'id=eq.lbc_listings&select=lectures:data->lectures', 'id=eq.lbc_ventes&select=updatedAt:data->updatedAt', 'id=eq.lbc_listings&select=items:data->items'];
+    const sts = [];
+    for (const q of lecteurs) sts.push((await lire(q)).status);
+    ok(large && nLarges() === 1, `six lecteurs pendant la panne ⇒ UNE lecture large (vu ${nLarges()})`);
+    ok(sts.every((x) => x === 503), `chacun reçoit l'échec tel quel, « pas su » (${sts.join(',')})`);
+    ok(b.requetes.length === 1 + lecteurs.length - 1, `les autres sont partis avec LEUR lecture (${b.requetes.length} requêtes)`);
+    horloge.avancer(6000); await lire(lecteurs[0]);
+    ok(nLarges() === 2, `passé 5 s : la lecture large repart (vu ${nLarges()})`);
+    perimer(); await lire(lecteurs[1]);
+    ok(nLarges() === 3, `une péremption (écriture, signal de l'extension) efface l'échec : la large repart aussitôt (vu ${nLarges()})`);
+    b.panne = null; const r = await lire(lecteurs[0]);
+    ok(r.ok && egal(await r.json(), [{ items: { 5: { titre: 'L' } } }]), 'la panne finie : la lecture suivante lit la vraie valeur');
+    horloge.avancer(6000); const n0 = nLarges(); const r2 = await lire(lecteurs[1]);
+    ok(r2.ok && nLarges() === n0 + 1 && egal(await r2.json(), [{ ventes: [{ id: 'v1' }] }]), 'puis la famille se sert de nouveau par la lecture large');
+    const n1 = b.requetes.length; await lire(lecteurs[3]); await lire(lecteurs[4]);
+    ok(b.requetes.length === n1, `et les suivants sont servis par le magasin (${b.requetes.length - n1} requête)`);
   }
 
   fini = true;

@@ -178,7 +178,7 @@ const APERCU_SR = { ok: true, jeton: 'j-banc', extension: '5.420.0', cree: new D
         const env = async (q) => (await t.pg.evaluate(() => window.__envoyes)).filter((m) => m.action === 'sauvegardeReglages' && (!q || m.quoi === q));
         { const parti = await t.pg.evaluate(() => window.__tele || []);   // (4 déc., A4) le fichier part par le service worker (5.450)
           dit((await env('exporter')).length === 1 && e1 && e1.d.srEtat === 'ok' && /vrm-reglages-2026-11-22-1030\.json/.test(e1.t) && (tele.includes('vrm-reglages-2026-11-22-1030.json') || parti.includes('vrm-reglages-2026-11-22-1030.json')), `${T} : « Sauvegarder mes réglages » ⇒ le fichier daté est téléchargé, c’est dit`, JSON.stringify({ e1, tele, parti })); }
-        // (4 déc., A4) Le téléchargement REFUSÉ : jamais « Fichier enregistré » (avant 5.544 : dit quoi qu'il arrive).
+        // (4 déc., A4) Le téléchargement REFUSÉ : jamais « Fichier enregistré » (avant 5.545 : dit quoi qu'il arrive).
         await t.pg.evaluate(() => { window.__teleRefus = true; });
         await clic(t.pg, '[data-sr-sauver]'); await t.pg.waitForTimeout(500);
         { const e1r = await q6(t.pg, '[data-sr-etat]');
