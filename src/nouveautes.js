@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., audit-site-3) L'espace démo du propriétaire (Réglages → Aide → Propriétaire) : rejouer animations et pop-ups, données fictives.
+  { id: 'espace-demo', date: '2026-12-05', titre: 'Espace démo : rejouer les animations', phrase: 'Chaque pop-up et animation, avec des données fictives.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
   // (5 déc., audit-site-3) La carte des chiffres n'attend que les cases qu'elle montre (réglage du vendeur compris) ; banc attente-levee.
   // (5 déc.) La nuit est gris foncé quel que soit le style choisi (studio, encre… posaient du noir). Banc nuit-gris-styles.
   { id: 'nuit-gris-tous-styles', date: '2026-12-05', titre: 'Plus aucun noir, quel que soit le style', phrase: 'Le mode sombre reste gris foncé partout.', tab: 'journee', pour: 'tous', mode: 'tous' },

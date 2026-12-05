@@ -26,6 +26,9 @@ const COURT = process.argv.includes('--court');
 process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 let ok = 0, ko = 0;
+// Le détail d'un échec « la page déborde » : chaque enfant de `.vrm-main` et sa hauteur (nommer le bloc qui pousse).
+let pgCourante = null;
+const enfantsMain = () => (pgCourante ? pgCourante.evaluate(() => { const m = document.querySelector('.vrm-main'); return m ? [...m.children].map((e) => String(e.className || e.tagName).split(' ')[0] + ':' + Math.round(e.getBoundingClientRect().height)).join(',') : ''; }).catch(() => '') : Promise.resolve(''));
 const dit = (bon, quoi, det) => { if (bon) { ok++; console.log(`  ✅ ${quoi}`); } else { ko++; console.log(`  ❌ ${quoi}${det ? ' — ' + String(det).slice(0, 600) : ''}`); } };
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-etatfrais-'));
@@ -170,10 +173,23 @@ const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.
       dit(haut.titre && haut.vides.length === 0, `${nom} : aucune barre vide au-dessus du titre « Messages »`, JSON.stringify(haut.vides));
       // (4 déc., capture de Julien : Safari ≈1440 × 900, sombre, beaucoup de conversations, volet liste défilé) — ordinateur seulement.
       if (!mobile) {
-        await pg.setViewportSize({ width: 1440, height: 900 }); await attendre(900);
+        pgCourante = pg; await pg.setViewportSize({ width: 1440, height: 900 }); await attendre(900);
         if (process.env.BANC_MUTANT === 'defile') await pg.evaluate(() => { const c = document.querySelector('.vrm-ms-colonne'); if (c) c.classList.remove('vrm-ms-colonne'); });
         const page = await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return m ? { sh: m.scrollHeight, ch: m.clientHeight } : null; });
-        dit(page && page.sh <= page.ch + 2, `${nom} 1440×900 : la page Messages tient dans l'écran (rien ne glisse sous la barre du haut)`, JSON.stringify(page));
+        dit(page && page.sh <= page.ch + 2, `${nom} 1440×900 : la page Messages tient dans l'écran (rien ne glisse sous la barre du haut)`, JSON.stringify(page) + ' ' + await enfantsMain());
+        // (5 déc., CI rouge « 950 / 900 » sur main, la même valeur sur deux PR) Un bandeau de la coque qui arrive TARD — après les
+        // recalages à 0,5 / 1,5 / 4 s — est un NOUVEL enfant de `.vrm-main` : la page doit se recaler quand même. Le bloc posé ici a la
+        // hauteur et la place d'un bandeau (enfant de `.vrm-main`, avant l'écran), puis il repart.
+        const tardif = await pg.evaluate(async () => {
+          const m = document.querySelector('.vrm-main'); if (!m) return null;
+          const b = document.createElement('div'); b.setAttribute('data-banc-bandeau-tardif', ''); b.style.cssText = 'height:50px;flex:none';
+          m.insertBefore(b, m.querySelector(':scope > .vrm-attente') || m.lastElementChild);
+          await new Promise((ok) => setTimeout(ok, 900));
+          const r = { sh: m.scrollHeight, ch: m.clientHeight };
+          b.remove(); await new Promise((ok) => setTimeout(ok, 400));
+          return r;
+        });
+        dit(tardif && tardif.sh <= tardif.ch + 2, `${nom} 1440×900 : un bandeau arrivé tard au-dessus de l'écran ⇒ la page tient toujours dans l'écran`, JSON.stringify(tardif));
         const apres = await pg.evaluate(() => {
           const vol = document.querySelector('.vrm-message-workspace .vrm-inbox-column'); if (!vol) return null;
           // Ce qui défile VRAIMENT dans le volet (le volet lui-même avant le 4 déc., sa liste depuis).

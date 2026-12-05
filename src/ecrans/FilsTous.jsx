@@ -434,8 +434,19 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
       ro = new ResizeObserver(caler); if (main) ro.observe(main);
       for (let x = el; x && x !== main; x = x.parentElement) { if (x !== el) ro.observe(x); for (const f of [x.previousElementSibling, x.nextElementSibling]) if (f) ro.observe(f); }
     } catch (_) {}
+    // (5 déc., CI rouge « page 950 / 900 » après le 4 s) Un bandeau de la coque qui arrive TARD (bandeau d'abonnement, de statut,
+    // compte bloqué…) est un NOUVEL enfant de `.vrm-main` : aucune taille surveillée ne change, le calage ne se refaisait pas et la
+    // page débordait de sa hauteur. Toute pose ou tout retrait d'un bloc HORS des volets (dans `.vrm-main`) refait le calage
+    // (une fois par image au plus) ; ce qui change DANS les volets (la liste) est ignoré.
+    let mo = null;
+    try {
+      if (main && typeof MutationObserver === 'function') {
+        mo = new MutationObserver((recs) => { if (recs.some((r) => r.target === main || !el.contains(r.target))) caler(); });
+        mo.observe(main, { childList: true, subtree: true });
+      }
+    } catch (_) {}
     const tard = [500, 1500, 4000].map((ms) => setTimeout(caler, ms));
-    return () => { cancelAnimationFrame(raf); tard.forEach(clearTimeout); window.removeEventListener('resize', caler); if (ro) ro.disconnect(); };
+    return () => { cancelAnimationFrame(raf); tard.forEach(clearTimeout); window.removeEventListener('resize', caler); if (ro) ro.disconnect(); if (mo) mo.disconnect(); };
   }, []);
   const muted = { fontSize: 13, color: C.muted, lineHeight: 1.5 };
   return (
