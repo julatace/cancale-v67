@@ -36,6 +36,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ouverture-grise', date: '2026-12-05', titre: 'Gris dès l’ouverture, plus de noir', phrase: 'Une ancienne version ne se montre plus avant la nouvelle.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (5 déc., audit-site-3) L'app revenue au premier plan passe seule sur la dernière version ; la version de l'appareil dans Aide.
   { id: 'maj-premier-plan', date: '2026-12-05', titre: 'Toujours la dernière version', phrase: 'En revenant sur VRM, la nouvelle version s’ouvre seule.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (5 déc., lot animations, docs/passation/2026-12-05-animations.md) l'app se révèle, les écrans arrivent en cascade.
+  { id: 'animations-ecrans', date: '2026-12-05', titre: 'Des écrans qui arrivent en douceur', phrase: 'Les cartes entrent une à une, les chiffres comptent.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (5 déc., audit-site-3) L'espace démo du propriétaire (Réglages → Aide → Propriétaire) : rejouer animations et pop-ups, données fictives.
   { id: 'espace-demo', date: '2026-12-05', titre: 'Espace démo : rejouer les animations', phrase: 'Chaque pop-up et animation, avec des données fictives.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
   // (5 déc., audit-site-3) La carte des chiffres n'attend que les cases qu'elle montre (réglage du vendeur compris) ; banc attente-levee.
@@ -45,6 +47,8 @@ export const NOUVEAUTES = Object.freeze([
   // (5 déc., ext. 5.541, F8 recettes-a-distance) L'extension s'adapte sans retéléchargement : recettes de lecture SIGNÉES
   // servies par vrm.center (données seulement, garde-fous dans le code) ; « Mes commandes » déplacée par Vinted ⇒ relue.
   { id: 'recettes-a-distance', date: '2026-12-05', titre: 'L’extension suit Vinted sans réinstaller', phrase: 'Quand Vinted change ses adresses, tes commandes restent lues.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (5 déc., lot a-trancher-visible, docs/passation/2026-12-05-a-trancher-visible.md) « supprimé de Vinted » de nouveau dit.
+  { id: 'a-trancher-visible', date: '2026-12-05', titre: 'Supprimée de Vinted : la question revient', phrase: 'Dans « Tout va bien ? », avec ses trois réponses.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (5 déc., audit-site-3) Ventes attendait 1,7 s de trop à l'ouverture sur un nouvel appareil (préparation `vrm_colis_retirer`
   // annoncée sans être publiée ⇒ plafond d'attente) ; banc attente-levee.
   { id: 'ventes-ouverture-rapide', date: '2026-12-05', titre: 'Ventes s’ouvre plus vite', phrase: 'Dès que tes ventes sont lues, sans attente en plus.', tab: 'ventes', pour: 'tous', mode: 'tous' },
