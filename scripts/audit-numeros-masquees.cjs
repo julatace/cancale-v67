@@ -44,8 +44,13 @@ if (MUT) {
     const m = MUTATIONS[nom]; if (!m) { console.log(`❌ mutation inconnue : ${nom}`); continue; }
     const t = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-nm-'));
     for (const d of ['src', 'api/_lib']) fs.cpSync(path.join(RACINE, d), path.join(t, d), { recursive: true, filter: (f) => !/node_modules|\.zip$|\.png$|\.woff2?$|\.jpg$/.test(f) });
-    const p = path.join(t, m[0]); const src = fs.readFileSync(p, 'utf8');
-    if (!src.includes(m[1])) { console.log(`❌ mutation ${nom} : ancre introuvable dans ${m[0]}`); fs.rmSync(t, { recursive: true, force: true }); continue; }
+    // ⚠️ (4 déc., R9) La lecture TEXTE de src/App.jsx est branchée (`_source-app`) : elle rend App.jsx + TOUS les écrans.
+    //    Muter ce texte-là et le réécrire dans App.jsx laissait l'ORIGINAL intact dans src/ecrans/ (Comptabilite.jsx) :
+    //    les contrôles qui cherchent la règle « quelque part » la trouvaient encore ⇒ mutations « ligne » et « demande »
+    //    VERTES. On mute le VRAI fichier qui porte l'ancre (lu en octets, hors branchement), et l'ancre doit y être une fois.
+    const p = m[0] === 'src/App.jsx' ? (require('./_source-app.cjs').fichierQuiPorte(m[1], t) || path.join(t, m[0])) : path.join(t, m[0]);
+    const src = fs.readFileSync(p).toString('utf8');
+    if (src.split(m[1]).length !== 2) { console.log(`❌ mutation ${nom} : ancre introuvable (ou en double) dans ${path.relative(t, p)}`); fs.rmSync(t, { recursive: true, force: true }); continue; }
     fs.writeFileSync(p, src.replace(m[1], m[2]));
     const r = spawnSync(process.execPath, [__filename, '--src', t], { encoding: 'utf8', timeout: 180000 });
     const rouges = ((r.stdout || '').match(/^❌/gm) || []).length;

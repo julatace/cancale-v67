@@ -90,7 +90,15 @@ async function principal() {
   dit(/compteCle: uid \? 'vinted:' \+ uid : ''/.test(app), 'B1 · la ligne Vinted porte son identité (uid)');
   dit(/compteCle: identiteCompteVente\('leboncoin', v\)/.test(app), 'B2 · la ligne Leboncoin porte son identité (compte de la transaction)');
   dit(/compteCle: identiteCompteVente\('ebay', c\)/.test(app), 'B3 · la ligne eBay porte son identité (référence du compte)');
-  dit(/comptesC\.map\(\(x\) => \(\{ cle: x\.cle, libelle: x\.libelle/.test(app) && /cptsT\.map\(\(x\) => \(\{ cle: x\.cle, libelle: x\.libelle/.test(app), 'B4 · téléphone et ordinateur : le menu prend la clé et le libellé');
+  // (5 déc.) Le filtre Comptes de Ventes est la barre Plateformes · Comptes (src/natif/FiltrePlateformes.jsx), la même au téléphone
+  // et à l'ordinateur : ses entrées viennent de `optionsComptes` (les comptes de `comptesDeLignes`, PAR IDENTITÉ), chaque case
+  // coche la CLÉ du compte et montre son LIBELLÉ.
+  const fpj = sansCommentaires(lire('src/natif/FiltrePlateformes.jsx'));
+  // La liste (App.jsx) PUBLIE ses comptes (`barre: { comptes: optionsC }`, src/ventes/nombresListeVentes.js) ; Ventes
+  // (src/natif/ecrans/Ventes.jsx) pose la rangée tout en haut avec ces entrées (`comptes={BL.comptes …}`).
+  const ventesJ = sansCommentaires(lire('src/natif/ecrans/Ventes.jsx'));
+  dit(/const optionsC = React\.useMemo\(\(\) => optionsComptes\(/.test(app) && /barre: \{[^}]*comptes: optionsC/.test(app) && /comptes=\{BL\.comptes \|\| \[\]\}/.test(ventesJ)
+    && /onComptes\(basculer\(choixComptes, c\.cle\)\)/.test(fpj) && /titre=\{c\.libelle\}/.test(fpj) && /'data-fsc-compte': c\.cle/.test(fpj), 'B4 · téléphone et ordinateur : le menu prend la clé et le libellé');
 }
 
 function prouver() {

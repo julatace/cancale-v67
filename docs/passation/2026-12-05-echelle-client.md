@@ -60,7 +60,7 @@ Coquille de démarrage `index-*.js` : **106 Ko (35 Ko gzip)**. Le gros morceau `
    de cache. **−90 % d'octets** pour une extension au repos.
    Preuve : `scripts/audit-reglages-auto-cache.cjs` 10/10 ; sur `origin/main` 2 rouges ; mutations
    (comparaison `rev`, compte VRM, sonde ratée, garde « sans rev » à l'écriture) toutes rouges.
-   Extension **5.547.0** (numéro attribué par le coordinateur).
+   Extension **5.548.0** (numéro attribué par le coordinateur ; 5.547.0 est partie à #1731).
 2. **Les relectures toujours montées dorment onglet caché** (`relireSiVisible`,
    `src/rythmeLectures.js`) : présences et appareils de la porte « Agir » (App.jsx, `SourceAgir`),
    la ligne de l'ordinateur (Ma journée), les comptes en vérification, les nouveaux favoris, la
@@ -141,7 +141,7 @@ scénarios, 254 s). En CI : `charge-navigateur@SCENARIOS=prouve` (part 2) et `@S
 (version « absente ») ; l'app crée `main` sans `rev` (le choix « pause » d'un compte bloqué) et, dans le même réveil
 (mémo des versions, 3 s), l'extension relisait la valeur « absente » rangée : SA pause n'était pas vue et l'arrêt
 « modération » répondait à sa place. Une ligne absente n'est plus jamais rangée (`avecVersionLigne`) ;
-`audit-signal-travail` 10 (rouge sur l'ancien fond). Zips régénérés (5.547.0 jamais servie).
+`audit-signal-travail` 10 (rouge sur l'ancien fond). Zips régénérés (5.548.0).
 ⚠️ J'avais classé à tort `audit-compte-bloque` « rouge aussi sur main » : il était vert sur `main`.
 
 ⚠️ Constaté, PAS corrigé ici (rouge aussi sur `origin/main` 16d5c131d, donc antérieur) : `scripts/bancs/deux-appareils.cjs`

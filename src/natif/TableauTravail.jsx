@@ -134,7 +134,7 @@ function Etiquette({ ton = 'neutre', titre = '', children }) {
   return <span className="n-tt-etiquette" data-tt-ton={ton} title={titre || undefined} aria-label={titre || undefined}>{children}</span>;
 }
 
-export function TableauTravail({ id, titre = '', compte = '', majLe = undefined, onRafraichir = null, rafraichit = false,
+export function TableauTravail({ id, titre = '', compte = '', onCompte = null, majLe = undefined, onRafraichir = null, rafraichit = false,
   lignes, statuts = [], statutsDefaut = null, filtres = [], colonnes = [], triDefaut = null,
   actions = [], onAction = null, menuLigne = null, onOuvrir = null, ligneTel = null,
   unite = (n) => tr('tableau.articles', { n }), uniteSur = null, placeholder = '', plein = null, haut = null, pied = '',
@@ -333,7 +333,14 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
   // ── la barre de titre (sous le titre que porte la coque) ───────────────────────────────────────────────────────────
   const tete = (
     <div className="n-tt-tete" data-tt-tete="">
-      <span className="n-tt-compte" data-tt-compte={compte || ''}><span className="n-tt-compte-point" aria-hidden="true"/>{compte || tr('tableau.tousComptes')}</span>
+      {/* (5 déc., Julien ne voyait pas ce « Tous les comptes » comme un filtre : c'était une étiquette) `compte === null` : l'écran
+          pose la barre Plateformes · Comptes (src/natif/FiltrePlateformes.jsx), qui se touche — l'étiquette se tait. */}
+      {compte === null ? null : onCompte
+        ? <button type="button" className="n-tt-compte n-tt-compte-b" data-tt-compte={compte || ''} data-tt-compte-ouvrir="" aria-haspopup="dialog" aria-label={tr('fsc.comptes') + ' : ' + (compte || tr('tableau.tousComptes'))} onClick={onCompte}>
+            <span className="n-tt-compte-point" aria-hidden="true"/>{compte || tr('tableau.tousComptes')}
+            <svg className="n-fsc-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        : <span className="n-tt-compte" data-tt-compte={compte || ''}><span className="n-tt-compte-point" aria-hidden="true"/>{compte || tr('tableau.tousComptes')}</span>}
       <span className="n-tt-espace"/>
       <span className="n-tt-maj" data-copie-vide="" data-tt-maj={majLe === undefined ? 'lecture' : majLe == null ? 'passu' : 'lu'}>{depuisMaj(majLe, maintenant)}</span>
       {onRafraichir ? <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" data-tt-rafraichir="" aria-label={tr('tableau.rafraichir')} title={tr('tableau.rafraichir')}

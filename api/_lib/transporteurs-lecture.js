@@ -68,6 +68,7 @@ import { envoyerNotifTransp, notifEncoreValable } from './transporteurs-notif.js
 import { PROPRIETAIRE_NEUTRE } from './proprietaire-email.js';
 import { ordreStable, finALaFrontiere } from './ordre-stable.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { prefixeLike } from '../../src/motifLike.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || '';
@@ -173,7 +174,7 @@ export async function lireBaseTransp({ avecRelais = true } = {}) {
     lireTout(`app_data?id=like.transp_*&select=${T.SELECT_TRANSP_META},notifEnAttente:meta->>notifEnAttente`),
     lireTout('app_data?id=like.colis_suivi_*&select=id,suivi:meta->>suivi,transporteur:meta->>transporteur,cp:meta->>codePostal,tx:meta->>tx,uid:meta->>uid,at:meta->>at'),
     lireTout('app_data?id=like.harvest_*_suivi_*&select=id,tx:meta->>tx,suivi:meta->>suivi,transporteur:meta->>transporteur,cap:meta->>capturedAt,sv:meta->>suivisVinted,sl:meta->>suivisLusAt'),
-    lireTout('app_data?id=like.email_bord_*&select=suivi:meta->>suivi'),
+    lireTout(`app_data?id=like.${prefixeLike('email_bord_')}&select=suivi:meta->>suivi`),
     lirePauseServeur(),
     lireTout('app_data?id=eq.main&select=points:data->vrm_points_relais'),
     avecRelais ? lireTout('app_data?id=eq.panel_colis_relais&select=data') : Promise.resolve([]),
@@ -560,7 +561,7 @@ async function lireBaseDeparts() {
     // (30 nov., « ventes à imprimer juste ») + le n° lu sur SON étiquette (`suiviPdf`) : l'e-mail n'en porte souvent aucun.
     // (4 déc.) + `id` : en SQL LIKE le `_` vaut n'importe quel caractère, `email_bord_*` attrape AUSSI `email_bordretour_*`
     // (relu juste en dessous comme retour) : le même n° sous deux clés devenait « ambigu », le retour n'était jamais lu.
-    lireTout('app_data?id=like.email_bord_*&select=id,suivi:meta->>suivi,suiviPdf:meta->>suiviPdf,transaction:meta->>transaction,receivedAt:meta->>receivedAt,transporteur:meta->>transporteur,transporteurPdf:meta->>transporteurPdf'),
+    lireTout(`app_data?id=like.${prefixeLike('email_bord_')}&select=id,suivi:meta->>suivi,suiviPdf:meta->>suiviPdf,transaction:meta->>transaction,receivedAt:meta->>receivedAt,transporteur:meta->>transporteur,transporteurPdf:meta->>transporteurPdf`),
     lireTout('app_data?id=like.email_bordretour_*&select=suivi:meta->>suivi,transaction:meta->>transaction,receivedAt:meta->>receivedAt,transporteurPdf:meta->>transporteurPdf'),
     lireTout(REQ_RELUS),
   ]);

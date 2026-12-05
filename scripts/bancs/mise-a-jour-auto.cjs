@@ -49,7 +49,7 @@ function nouvelleVente(titre, tx) {
   return r;
 }
 function bordereauEmail(tx) {
-  const modele = V.base.rows.find((r) => /^email_bord_/.test(r.id));
+  const modele = V.base.rows.find((r) => /^email\\?_bord\\?_/.test(r.id));
   const r = { id: `email_bord_${tx}`, updated_at: new Date().toISOString(), data: { ...modele.data, transaction: String(tx), filename: `bordereau-${tx}.pdf`, receivedAt: new Date().toISOString(), suivi: 'XW' + tx, numero: String(tx).slice(-3) } };
   V.base.rows.push(r);
   return r;

@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.547.0';
+const CODE_VERSION = '5.548.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4729,8 +4729,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     //    `chrome.downloads` depuis le service worker — plus jamais par un clic simulé (`a.click()`) dans la page de Vinted.
     if (msg && msg.from === 'vrm-badge' && msg.action === 'telecharger') {
       const url = String(msg.url || ''), nom = String(msg.nom || '').replace(/[^\w.-]/g, '_').slice(0, 80);
-      if (!/^data:application\/(?:pdf|json);base64,[A-Za-z0-9+/=]+$/.test(url) || url.length > 40e6 || !/^[\w-][\w.-]{0,79}\.(?:pdf|json)$/.test(nom)) { sendResponse({ ok: false }); return true; }
-      new Promise((fini) => { try { chrome.downloads.download({ url, filename: nom, saveAs: false, conflictAction: 'uniquify' }, (id) => { void chrome.runtime.lastError; fini({ ok: Number.isInteger(id) }); }); } catch (_) { fini({ ok: false }); } }).then(sendResponse);
+      // 5.545 (4 déc., A4) : un refus dit son code (le panneau ne dit « enregistré » qu'après un `ok` du téléchargement).
+      if (!/^data:application\/(?:pdf|json);base64,[A-Za-z0-9+/=]+$/.test(url) || url.length > 40e6 || !/^[\w-][\w.-]{0,79}\.(?:pdf|json)$/.test(nom)) { sendResponse({ ok: false, code: 'invalide' }); return true; }
+      new Promise((fini) => { try { chrome.downloads.download({ url, filename: nom, saveAs: false, conflictAction: 'uniquify' }, (id) => { void chrome.runtime.lastError; fini(Number.isInteger(id) ? { ok: true } : { ok: false, code: 'telechargement' }); }); } catch (_) { fini({ ok: false, code: 'telechargement' }); } }).then(sendResponse);
       return true;
     }
     // 5.435 (`sauvegardereglages`) : sauvegarder ses réglages dans un fichier ; restaurer = aperçu, puis SON « Oui ».
@@ -15006,7 +15007,7 @@ async function ventesARelireParDetail(uid) {
   const u = String(uid);
   if (!/^\d{1,20}$/.test(u)) return [];
   const lim = new Date(Date.now() - VENTES_DETAIL_FENETRE_J * 86400000).toISOString();
-  const bords = await sbGetTout(`app_data?id=like.email_bord_*&meta->>uid=eq.${u}&meta->>receivedAt=gte.${encodeURIComponent(lim)}&select=tx:meta->>transaction`);
+  const bords = await sbGetTout(`app_data?id=like.${prefixeLike('email_bord_')}&meta->>uid=eq.${u}&meta->>receivedAt=gte.${encodeURIComponent(lim)}&select=tx:meta->>transaction`);
   if (bords === null || !Array.isArray(bords)) return null;
   const txs = [...new Set(bords.map((r) => String((r && r.tx) || '')).filter((t) => /^\d{6,20}$/.test(t)))];
   if (!txs.length) return [];
@@ -18494,7 +18495,7 @@ async function noterRepubJour(uid) {
 const QUOTA_BASE_PAS_LU = 'quota-base';
 async function republieesEnBase(uid) {
   const depuis = new Date(Date.now() - 86400000).toISOString();
-  let rows; try { rows = await sbGet(`app_data?id=like.coffre_${uid}_*&data->versBrouillon->>supprimeLe=gte.${encodeURIComponent(depuis)}&select=s:data->versBrouillon->>supprimeLe`); } catch (_) { rows = null; }
+  let rows; try { rows = await sbGet(`app_data?id=like.${prefixeLike(`coffre_${uid}_`)}&data->versBrouillon->>supprimeLe=gte.${encodeURIComponent(depuis)}&select=s:data->versBrouillon->>supprimeLe`); } catch (_) { rows = null; }
   if (!Array.isArray(rows)) return null;
   const t = Date.now();
   return rows.map((r) => Date.parse((r && r.s) || '')).filter((x) => Number.isFinite(x) && t - x < 86400000);
@@ -19096,7 +19097,7 @@ const REPUB_A_FINIR_ETATS = new Set(['enregistre', 'brouillon-range', 'a-publier
 async function repubsAFinir(uid) {
   if (!/^\d{1,20}$/.test(String(uid || ''))) return null;
   const sel = 'id,e:data->versBrouillon->>etat,d:data->versBrouillon->>draftId,s:data->versBrouillon->>supprime,p:data->versBrouillon->>publier,n:data->versBrouillon->>nouvelId,v:data->versBrouillon->>envoi,i:data->versBrouillon->>intacte,su:data->versBrouillon->>suivi,du:data->versBrouillon->>dupliquee,c:data->versBrouillon->>cause,t:data->versBrouillon->>titre,num:data->versBrouillon->>num,at:data->versBrouillon->>at,maj:data->versBrouillon->>majAt';
-  let rows; try { rows = await sbGet(`app_data?id=like.coffre_${uid}_*&data->versBrouillon->>etat=not.is.null&select=${sel}&limit=200`); } catch (_) { rows = null; }
+  let rows; try { rows = await sbGet(`app_data?id=like.${prefixeLike(`coffre_${uid}_`)}&data->versBrouillon->>etat=not.is.null&select=${sel}&limit=200`); } catch (_) { rows = null; }
   if (rows === null) return null;
   const out = [];
   for (const x of Array.isArray(rows) ? rows : []) {
@@ -31300,13 +31301,217 @@ async function aimesVcCarte(msg, sender) {
 // ligne. Messages : les fils restent sur le site (la carte ne les recopie pas encore) — dit une fois.
 const STATUT_LBC = { active: 'en_vente', inactive: 'masque', paused: 'masque', deleted: 'supprime', sold: 'vendu' };
 const STATUT_VC = { published: 'en_vente', on_sale: 'en_vente', draft: 'brouillon', pending: 'a_confirmer', sold: 'vendu', reserved: 'reserve', hidden: 'masque' };
+// <statut-commande-regle> — COPIE de api/_lib/statut-commande.js et des règles de site qu’il lit (scripts/audit-statut-commandes.cjs --recopie). Ne pas modifier ici.
+const STATUT_COMMANDE = (() => {
+// — de api/_lib/vestiaire-regle.js
+const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+const VC_VENTE_ETAPES = [
+  ['annulee', /cancel|annul|refund|rembours|return|retour|litige|dispute/i, 'Annulée ou retournée'],
+  ['versee', /payout|paid.?out|vers[ée]|virement|transferred|credited|cr[ée]dit/i, 'Argent versé'],
+  ['terminee', /complet|finali|termin|closed|done|clotur/i, 'Terminée'],
+  // (11 nov.) « Paiement reçu » (payée par l'acheteur) n'est PAS « livrée » ; « checkout » n'est pas un contrôle.
+  ['livree', /deliver|livr[ée]|^(?!.*(?:paiement |payment |paid )(?:received|re[cç]u)\b)(?=.*\b(?:received|re[cç]u)\b(?!.*paiement))/i, 'Livrée à l’acheteur'],   // (12 nov.) sans lookbehind : Safari < 16.4 refusait tout le fichier (audit-safari)
+  ['controle', /authenti|control|inspect|verif|expertis|quality|\bcheck(?!out)/i, 'Contrôle par Vestiaire'],
+  ['en-route', /ship|sent|transit|exp[ée]di|envoy|on.?the.?way|in.?delivery|dispatch/i, 'Envoyée'],
+];
+function etapeMotVc(v) {
+  const brut = String((v && v.etat) || '').trim();
+  if (!brut) return '';
+  const f = VC_VENTE_ETAPES.find(([, re]) => re.test(brut));
+  return f ? f[0] : '';
+}
+const vcVenteAnnulee = (v) => !!v && !aExpedierVc(v) && etapeMotVc(v) === 'annulee';
+const ETAPES_APRES_ENVOI = ['sellerShipment', 'sellerDelivery', 'sellerConformity', 'sellerPayment'];
+const STATUT_EN_LIVRAISON = /^deliveryInProgress$/i;
+const msVc = (x) => { const t = Date.parse(x || ''); return Number.isFinite(t) && t > 0 ? t : 0; };
+function expeditionVc(v) {
+  if (!objet(v)) return { prouvee: false, t: 0, preuve: '' };
+  const e = objet(v.etapesVc);
+  const etape = e ? ETAPES_APRES_ENVOI.find((k) => String(e[k] == null ? '' : e[k]).trim().toLowerCase() === 'done') : '';
+  const statut = STATUT_EN_LIVRAISON.test(String(v.statutVc || '').trim());
+  if (!etape && !statut) return { prouvee: false, t: 0, preuve: '' };
+  return { prouvee: true, t: msVc(v.etapesAt), preuve: etape || 'statut' };
+}
+function heureAExpedierVc(v, lectures = null) {
+  const propre = msVc(v && v.aExpedierAt);
+  if (propre) return propre;
+  const l = objet(lectures) && objet(lectures['a-expedier']);
+  return l ? Math.max(msVc(l.at), msVc(l.partielleAt)) : 0;
+}
+function aExpedierVc(v, lectures = null) {
+  if (!objet(v) || v.aExpedier !== true) return false;
+  const p = expeditionVc(v);
+  if (!p.prouvee) return true;
+  const ae = heureAExpedierVc(v, lectures);
+  return !!(p.t && ae && ae > p.t);
+}
+// — de api/_lib/ventes-regle.js
+const lbcAnnulee = (o) => o.stepStatus === 'cancelled' || /annul|cancel|refund|rembours/i.test((o.parcelStatus || '') + ' ' + (o.stepStatus || '') + ' ' + (o.stepLabel || ''));
+const lbcFinalisee = (o) => {
+  if (o.parcelColor) return o.parcelColor === 'finished';           // ce que dit le colis
+  // ⚠️ `delivered`/`livr[ée]` STRICT, pas `deliver`/`livr` : « out_for_delivery »
+  //    et « en cours de livraison » sont EN TRANSIT, pas livrés — les compter
+  //    gonflerait le CA d'une vente non finalisée (risque de litige). Même soin
+  //    que le repli libellé plus bas.
+  if (o.parcelStatus) return /delivered|livr[ée]/i.test(o.parcelStatus);
+  if (o.stepStatus === 'done') return true;                         // liste v3
+  if (o.stepStatus === 'cancelled') return false;
+  // repli (lignes déjà captées, sans colis) : UNIQUEMENT les libellés TERMINAUX
+  // mesurés — « Paiement effectué » (vendeur payé), « Terminé » (acheteur a reçu),
+  // « livré/livrée », « colis reçu », « finalisé/clôturé/clos ». ⚠️ `livr[ée]`
+  // et pas `livr` : « en cours de livraison » = EN TRANSIT, pas livré. Et pas de
+  // « reçu » seul (ambigu : « paiement reçu » peut être un palier amont).
+  return /paiement effectu|termin[ée]|finalis|cl[oô]tur|livr[ée]|colis re[çc]u|\bclos/i.test((o.stepLabel || '') + ' ' + (o.stepStatus || ''));
+};
+const lbcExpediee = o => {
+  const t=[o.parcelStatus,o.stepStatus,o.stepLabel].filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  if(/(?:a|avant) (?:envoyer|expedier)|attente (?:de |du )?(?:depot|expedition|prise en charge)/.test(t))return false;
+  return /in[_ -]?transit|out[_ -]?for[_ -]?delivery|shipped|dispatched|collected|en cours de livraison|colis (?:envoye|depose|remis)|expedie(?:e|s)?\b|pris en charge|collecte par/.test(t);
+};
+// — api/_lib/statut-commande.js
+// ════════════════════════════════════════════════════════════════════════════
+//  LE STATUT D'UNE COMMANDE VESTIAIRE OU LEBONCOIN — UNE RÈGLE, L'APP ET LE PANNEAU (4 déc.)
+// ════════════════════════════════════════════════════════════════════════════
+// Capture de Julien (panneau de l'extension sur vestiairecollective.com → « Commandes ») : une vente
+// Vestiaire du 2 nov., prise en charge par Chronopost le 7 nov. et LIVRÉE le 18 nov., restait « À expédier »
+// (« à expédier et annulée c'est la même, tu dois pas faire d'erreur comme ça »). Le panneau lisait le drapeau
+// `aExpedier` (posé par la liste « à expédier » du 2 nov., jamais relue en entier) AVANT tout le reste, sans la
+// preuve du transporteur ni les étapes lues.
+//
+// LA RÈGLE (dans cet ordre) :
+//   annulee   — la plateforme le dit (règles du site : `vcVenteAnnulee`, `lbcAnnulee`) ;
+//   finalisee — terminée / versée (étapes lues, mot du site) ;
+//   livree    — le TRANSPORTEUR l'a livrée ou l'acheteur l'a retirée, par SON n° de suivi EXACT (ligne
+//               `depart_*`, api/_lib/depart-colis.js) ; ou les étapes lues le disent ;
+//   en_route  — le transporteur l'a prise en charge (même ligne), ou les étapes lues le disent ;
+//   a_verifier— encore « à expédier » d'après le site, la date limite est PASSÉE et rien ne prouve l'envoi ;
+//   a_expedier— encore « à expédier », date limite pas passée (ou pas dite) ;
+//   pas_su    — rien de tout ça n'est su. Jamais deviné, jamais par le titre (§5).
+// La preuve du transporteur passe AVANT le drapeau « à expédier » : c'est le fait le plus sûr. Un n° porté par
+// deux ventes (ou deux transporteurs) ne prouve rien.
+//
+// ⚠️ Fichier PUR, importé par l'app (src/etatVenteVc.js) et RECOPIÉ tel quel dans l'extension
+//    (bloc <statut-commande-regle> de background.js, `node scripts/audit-statut-commandes.cjs --recopie`) avec les
+//    règles de site qu'il lit. Ne pas modifier la copie : modifier ici, puis recopier.
+// ════════════════════════════════════════════════════════════════════════════
+
+const STATUTS_COMMANDE = Object.freeze(['a_expedier', 'a_verifier', 'en_route', 'livree', 'finalisee', 'annulee', 'pas_su']);
+const objSc = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+const msSc = (x) => { if (Number.isFinite(x)) return x; const t = Date.parse(String(x == null ? '' : x)); return Number.isFinite(t) && t > 0 ? t : null; };
+const normSuiviSc = (v) => String(v == null ? '' : v).toUpperCase().replace(/[\s -]+/g, '').trim();
+const TOLERANCE_DEPART_SC_MS = 24 * 3600000;
+
+// La date limite est-elle PASSÉE ? Jours CALENDAIRES à l'heure de Paris : la règle de `joursAvant` (< 0), celle de l'app
+// (api/_lib/ebay-a-expedier.js) — le même jour bascule au même instant dans l'app et dans le panneau. Pas dite ⇒ non.
+const jourParisSc = (ms) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+function limiteDepasseeSc(limite, maintenant) {
+  const s = String(limite == null ? '' : limite).trim();
+  if (!s) return false;
+  const t = Date.parse(s);
+  if (!Number.isFinite(t)) return false;
+  return jourParisSc(maintenant) > jourParisSc(t);
+}
+
+// La preuve du transporteur pour UN n° : `lignes` = les lignes `depart_*` lues en scalaires
+// ({ suivi, priseAt, etat, arriveeAt, etatAt }), en tableau, Map ou objet. Rend { at, livre, livreAt } ou null.
+// Deux lignes pour le même n° (deux transporteurs) ⇒ ambigu ⇒ null. Prise en charge datée de plus d'un jour avant
+// la vente ⇒ l'identité est contredite ⇒ null. `ambigus` : les n° portés par plusieurs ventes.
+function preuveDepartSc(suivi, lignes, { venteMs = null, ambigus = null } = {}) {
+  const k = normSuiviSc(suivi);
+  if (!k || !lignes) return null;
+  if (ambigus && typeof ambigus.has === 'function' && ambigus.has(k)) return null;
+  const toutes = Array.isArray(lignes) ? lignes : lignes instanceof Map ? [...lignes.values()] : Object.values(objSc(lignes) || {});
+  const miennes = toutes.filter((l) => l && normSuiviSc(l.suivi) === k);
+  if (miennes.length !== 1) return null;
+  const l = miennes[0];
+  const at = msSc(l.priseAt);
+  if (at == null) return null;
+  const v = msSc(venteMs);
+  if (v != null && at < v - TOLERANCE_DEPART_SC_MS) return null;
+  const livre = l.etat === 'livre' || l.etat === 'retire';
+  return { at, livre, livreAt: livre ? (msSc(l.arriveeAt) != null ? msSc(l.arriveeAt) : msSc(l.etatAt)) : null };
+}
+
+// LE VERDICT, à partir des faits d'un site (voir l'en-tête).
+function statutCommande(f, maintenant = Date.now()) {
+  if (!objSc(f)) return 'pas_su';
+  if (f.annulee) return 'annulee';
+  if (f.finalisee) return 'finalisee';
+  const d = objSc(f.depart);
+  if ((d && d.livre) || f.livreeLue) return 'livree';
+  if ((d && d.at != null) || f.partieLue) return 'en_route';
+  if (f.aExpedier) return limiteDepasseeSc(f.limite, maintenant) ? 'a_verifier' : 'a_expedier';
+  return 'pas_su';
+}
+
+// ── VESTIAIRE ── `v` : une vente de `vc_ventes.ventes` ; `departs` : lignes `depart_*` ; `ambigus` : Set de n°.
+// Les étapes lues ne comptent que si la vente n'est plus « à expédier » d'après la règle la plus fraîche
+// (`aExpedierVc` : une liste « à expédier » relue APRÈS la frise gagne). La preuve du transporteur compte toujours.
+// `preuve` : la preuve DÉJÀ établie par l'appelant ({ at, livre }, `departProuve` de l'app) — elle remplace la lecture
+// des lignes ; `null` = aucune.
+function faitsVenteVc(v, { departs = null, ambigus = null, lectures = null, preuve } = {}) {
+  if (!objSc(v)) return null;
+  const aExp = aExpedierVc(v, lectures);
+  const e = objSc(v.etapesVc);
+  const mot = (k) => (e && e[k] != null ? String(e[k]).trim().toLowerCase() : '');
+  const m = etapeMotVc(v);
+  const lu = !aExp;
+  return {
+    annulee: vcVenteAnnulee(v),
+    finalisee: lu && (mot('sellerPayment') === 'done' || m === 'versee' || m === 'terminee'),
+    livreeLue: lu && (mot('sellerDelivery') === 'done' || mot('sellerConformity') === 'done' || ['pending', 'ongoing'].includes(mot('sellerConformity')) || m === 'livree'),
+    partieLue: lu && (expeditionVc(v).prouvee || m === 'en-route' || m === 'controle'),
+    aExpedier: aExp,
+    limite: v.limite || '',
+    depart: preuve !== undefined ? (objSc(preuve) && preuve.at != null ? { at: preuve.at, livre: preuve.livre === true } : null)
+      : v.suivi ? preuveDepartSc(v.suivi, departs, { venteMs: msSc(v.date), ambigus }) : null,
+  };
+}
+const statutVenteVc = (v, opts = {}, maintenant = Date.now()) => statutCommande(faitsVenteVc(v, opts), maintenant);
+
+// ── LEBONCOIN ── `o` : une vente de `lbc_ventes.ventes` (les règles du site : `lbcAnnulee`, `lbcFinalisee`,
+// `lbcExpediee`, api/_lib/ventes-regle.js). « À expédier » : l'étape `validation` seulement si rien ne dit qu'elle
+// est partie, finie ou annulée.
+function faitsVenteLbc(o, { departs = null, ambigus = null } = {}) {
+  if (!objSc(o)) return null;
+  const annulee = lbcAnnulee(o), finalisee = !annulee && lbcFinalisee(o), partie = !annulee && !finalisee && lbcExpediee(o);
+  const suivi = o.suivi || o.trackingNumber || '';
+  return {
+    annulee, finalisee, livreeLue: false, partieLue: partie,
+    aExpedier: !annulee && !finalisee && !partie && o.stepStatus === 'validation',
+    limite: '',
+    depart: suivi ? preuveDepartSc(suivi, departs, { venteMs: msSc(o.dateVente || o.at), ambigus }) : null,
+  };
+}
+const statutVenteLbc = (o, opts = {}, maintenant = Date.now()) => statutCommande(faitsVenteLbc(o, opts), maintenant);
+
+return { statutVenteVc, statutVenteLbc, normSuiviSc, STATUTS_COMMANDE };
+})();
+// </statut-commande-regle>
 async function carteListesSite(plateforme, o, sender) {
   const s = await loadSession().catch(() => null);
   if (!(s && s.user_id && !s.mort)) return { ok: true, plateforme, connecte: false };
   const oc = await compteOngletCapte(o.url, sender && sender.tab ? sender.tab.id : null);
   const moi = oc && oc.id ? cleCompteCapte(oc.id) : '';
   if (!moi) return { ok: true, plateforme, compte: null };
-  const euro = (v) => { const n = Number(String(v == null ? '' : (typeof v === 'object' ? (v.amount != null ? v.amount : v.value) : v)).replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null; };
+  // 5.545 : + `valeur` — la forme des montants de `vc_ventes` (`montant`, `prixVente` : { valeur, devise }) ; avant, le prix
+  //    d'une commande Vestiaire s'écrivait toujours « — ». Une autre devise que l'euro ⇒ pas su (jamais convertie).
+  const euro = (v) => { if (v && typeof v === 'object' && v.devise != null && String(v.devise).toUpperCase() !== 'EUR') return null; const n = Number(String(v == null ? '' : (typeof v === 'object' ? (v.amount != null ? v.amount : v.value != null ? v.value : v.valeur) : v)).replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null; };
+  // 5.545 : la preuve du TRANSPORTEUR pour ces ventes — les lignes `depart_*` de LEURS n° (scalaires, §4.4), par paquets.
+  //    Un n° porté par deux ventes ⇒ ambigu, rien. Lecture ratée ⇒ `lignes: null` ⇒ aucune preuve (pas su ≠ pas parti).
+  const departsDe = async (vs) => {
+    const parN = new Map();
+    for (const x of vs) { const k = STATUT_COMMANDE.normSuiviSc(x.suivi || x.trackingNumber || ''); if (k && /^[A-Z0-9]{6,40}$/.test(k)) parN.set(k, (parN.get(k) || 0) + 1); }
+    const ambigus = new Set([...parN].filter(([, n]) => n > 1).map(([k]) => k));
+    const ks = [...parN.keys()].filter((k) => !ambigus.has(k));
+    let lignes = [];
+    for (let i = 0; i < ks.length; i += 60) {
+      const r = await sbGet(`app_data?id=like.depart_*&meta->>suivi=in.(${ks.slice(i, i + 60).join(',')})&select=suivi:meta->>suivi,priseAt:meta->>priseAt,etat:meta->>etat,arriveeAt:meta->>arriveeAt,etatAt:meta->>etatAt`).catch(() => null);
+      if (!Array.isArray(r)) return { lignes: null, ambigus };
+      lignes = lignes.concat(r);
+    }
+    return { lignes, ambigus };
+  };
   const photoSure = (u) => (/^https:\/\/[\w.-]+\//.test(String(u || '')) ? String(u) : '');
   const statuts = { en_vente: 0, brouillon: 0, masque: 0, reserve: 0, vendu: 0, a_confirmer: 0 };
   let annonces = null, ventes = null, sansCompte = 0;
@@ -31331,7 +31536,10 @@ async function carteListesSite(plateforme, o, sender) {
     const lv = await sbGet('app_data?id=eq.lbc_ventes&select=v:data->ventes');
     if (Array.isArray(lv)) {
       const vs = Object.values((lv[0] && lv[0].v) || {}).filter((x) => x && cleCompteCapte(x.account || '') === moi);
-      const etat = (x) => (x.stepStatus === 'cancelled' ? 'annulee' : x.stepStatus === 'done' ? 'finalisee' : x.stepStatus === 'validation' ? 'a_expedier' : 'pas_su');
+      // 5.545 : LA règle partagée (<statut-commande-regle>, la même que l'app) — annulée, terminée, partie (règles du site)
+      //    ou prouvée par le transporteur passent AVANT l'étape « validation » ; avant, `validation` seul disait « à expédier ».
+      const dLbc = await departsDe(vs);
+      const etat = (x) => STATUT_COMMANDE.statutVenteLbc(x, { departs: dLbc.lignes, ambigus: dLbc.ambigus });
       ventes = { lu: null, total: vs.length, liste: vs.map((x) => ({ tx: String(x.txId || ''), titre: String(x.title || '').slice(0, 120), prix: euro(x.price), date: Date.parse(x.dateVente || x.at || '') || null, etat: etat(x), vendue: etat(x) !== 'annulee', num: '' })).sort((a, b) => (b.date || 0) - (a.date || 0)).slice(0, CARTE_LISTE_MAX) };
     }
   } else {
@@ -31349,11 +31557,17 @@ async function carteListesSite(plateforme, o, sender) {
       }
       annonces = { lu: Date.parse((la[0] && la[0].at) || '') || null, aConfirmer: false, total: a.length, liste: a.filter((x) => x.statut === 'en_vente').slice(0, CARTE_LISTE_MAX), toutes: a.slice(0, CARTE_TOUTES_MAX), nTous: a.length, statuts, sansCompte };
     }
-    const lv = await sbGet('app_data?id=eq.vc_ventes&select=v:data->ventes');
+    const lv = await sbGet('app_data?id=eq.vc_ventes&select=v:data->ventes,l:data->lectures');
     if (Array.isArray(lv)) {
       const vs = Object.values((lv[0] && lv[0].v) || {}).filter((x) => x && String(x.compte || '') === moi);
-      const etat = (x) => (x.aExpedier === true || x.etat === 'ACTION_NEEDED' ? 'a_expedier' : x.etat === 'IN_PROGRESS' ? 'en_route' : x.etat === 'COMPLETED' || x.etat === 'DONE' ? 'finalisee' : x.etat === 'CANCELLED' ? 'annulee' : 'pas_su');
-      ventes = { lu: null, total: vs.length, liste: vs.map((x) => ({ tx: String(x.productId || x.ref || ''), titre: String(x.titre || '').slice(0, 120), prix: euro(x.prixVente != null ? x.prixVente : x.montant), photo: photoSure(x.photo), date: Date.parse(x.date || x.premiereVue || '') || null, etat: etat(x), vendue: etat(x) !== 'annulee', num: '', bordereau: etat(x) === 'a_expedier' ? !!(x.bordereau || x.etiquette) : null, transporteur: x.transporteur ? String(x.transporteur).slice(0, 30) : undefined })).sort((a, b) => (b.date || 0) - (a.date || 0)).slice(0, CARTE_LISTE_MAX) };
+      // 5.545 (capture de Julien : une vente LIVRÉE le 18 nov. disait « À expédier ») : LA règle partagée
+      //    (<statut-commande-regle>, la même que l'app) — la preuve du transporteur par SON n° exact, puis les étapes
+      //    lues (l'état le plus frais gagne, `aExpedierVc`), puis « à expédier » (date limite passée sans preuve ⇒
+      //    « à vérifier »). Avant : le drapeau `aExpedier`, jamais relu, passait avant tout.
+      const dVc = await departsDe(vs);
+      const lectVc = (lv[0] && lv[0].l && typeof lv[0].l === 'object') ? lv[0].l : null;
+      const etat = (x) => STATUT_COMMANDE.statutVenteVc(x, { departs: dVc.lignes, ambigus: dVc.ambigus, lectures: lectVc });
+      ventes = { lu: null, total: vs.length, liste: vs.map((x) => ({ tx: String(x.productId || x.ref || ''), titre: String(x.titre || '').slice(0, 120), prix: euro(x.prixVente != null ? x.prixVente : x.montant), photo: photoSure(x.photo), date: Date.parse(x.date || x.premiereVue || '') || null, etat: etat(x), vendue: etat(x) !== 'annulee', num: '', bordereau: etat(x) === 'a_expedier' || etat(x) === 'a_verifier' ? !!(x.bordereau || x.etiquette) : null, transporteur: x.transporteur ? String(x.transporteur).slice(0, 30) : undefined })).sort((a, b) => (b.date || 0) - (a.date || 0)).slice(0, CARTE_LISTE_MAX) };
     }
   }
   // Messages : Vestiaire — les conversations RANGÉES (`vc_messages`, celles de CE compte) ; Leboncoin — le nombre de
@@ -31765,7 +31979,7 @@ async function carteListes(msg, sender) {
     try {
       const txs = lignes.map((x) => x.tx).filter((x) => /^\d{1,20}$/.test(x));
       if (txs.length) {
-        const bs = await sbGetTout(`app_data?id=like.email_bord_*&meta->>transaction=in.(${txs.join(',')})&select=tx:meta->>transaction,suivi:meta->>suivi,lim:data->>dateLimite,uid:data->>uid`);
+        const bs = await sbGetTout(`app_data?id=like.${prefixeLike('email_bord_')}&meta->>transaction=in.(${txs.join(',')})&select=tx:meta->>transaction,suivi:meta->>suivi,lim:data->>dateLimite,uid:data->>uid`);
         // 5.410.2 (Julien : « quand j'ai fait une vente, on doit pouvoir imprimer le bordereau, avoir le livreur ») :
         // le n° de suivi et la date limite LUS dans l'e-mail du bordereau de CETTE vente (par son n° de transaction,
         // et du compte de l'onglet quand l'e-mail le dit) ; jamais devinés. Le PDF : `bordereauCarte`.
@@ -31775,7 +31989,7 @@ async function carteListes(msg, sender) {
           const sv = String(b.suivi || '').replace(/[^\w-]/g, '').slice(0, 40); if (sv && !x.suivi) x.suivi = sv;
           const lim = String(b.lim || '').trim().slice(0, 40); if (lim && !x.limite) x.limite = lim;
         }
-        const avecPdfMail = await sbGet(`app_data?id=like.email_bord_*&meta->>transaction=in.(${txs.join(',')})&data->>pdfB64=not.is.null&select=tx:meta->>transaction,uid:data->>uid`);
+        const avecPdfMail = await sbGet(`app_data?id=like.${prefixeLike('email_bord_')}&meta->>transaction=in.(${txs.join(',')})&data->>pdfB64=not.is.null&select=tx:meta->>transaction,uid:data->>uid`);
         for (const b of Array.isArray(avecPdfMail) ? avecPdfMail : []) { const x = b && parTxB.get(String(b.tx || '')); if (x && !(b.uid && String(b.uid) !== u) && x.etat === 'a_expedier') x.bordereau = true; }
         const parSuivi = new Map();
         for (const b of Array.isArray(bs) ? bs : []) { const sv = String((b && b.suivi) || '').replace(/[^\w-]/g, ''); if (sv && b.tx) parSuivi.set(sv, String(b.tx)); }
@@ -35381,7 +35595,7 @@ async function archiverLotMaintenant(uid, items, tous) {
   //    silence). ET LECTURE RATÉE ≠ COFFRE VIDE (§5.53) : `null` (pas su) ne
   //    doit pas faire réécrire par-dessus des fiches riches — ce lot tourne à
   //    CHAQUE visite Vinted (lignes 849, 2348), c'est le chemin le plus fréquent.
-  const rows = await sbGetTout(`app_data?id=like.coffre_${uid}_*&select=id,data`);
+  const rows = await sbGetTout(`app_data?id=like.${prefixeLike(`coffre_${uid}_`)}&select=id,data`);
   if (rows === null) return false;
   const anciens = {};
   for (const r of rows) { const d = r && r.data; if (d && d.id) anciens[String(d.id)] = d; }
@@ -37823,7 +38037,7 @@ async function purgeBordereaux() {
     if (!finalisees.size) { await chrome.storage.local.set({ vrmPurgeBord: Date.now() }); return 0; }
     // Candidats : bordereaux qui PORTENT ENCORE un PDF (témoin `filename`), pas
     // déjà purgés, d'une vente finalisée, et vieux d'au moins 7 jours.
-    const bords = await sbGetTout('app_data?id=like.email_bord_*&select=id,fn:meta->>filename,pg:meta->>pdfPurged,rc:meta->>receivedAt');
+    const bords = await sbGetTout(`app_data?id=like.${prefixeLike('email_bord_')}&select=id,fn:meta->>filename,pg:meta->>pdfPurged,rc:meta->>receivedAt`);
     if (bords === null) return 0;                                 // pas su
     const limite = Date.now() - PURGE_MIN_AGE_MS;
     const candidats = bords.filter(r => {
@@ -37933,7 +38147,7 @@ async function purgeBordereauxAnnules() {
       annulees.set(m[2], m[1]);
     }
     if (!annulees.size) { await chrome.storage.local.set({ vrmPurgeAnnul: Date.now() }); return 0; }
-    const bords = await sbGetTout('app_data?id=like.email_bord_*&select=id,fn:meta->>filename,pg:meta->>pdfPurged');
+    const bords = await sbGetTout(`app_data?id=like.${prefixeLike('email_bord_')}&select=id,fn:meta->>filename,pg:meta->>pdfPurged`);
     if (bords === null) return 0;
     const labels = await sbGetTout('app_data?id=like.harvest_*_label_*&meta->>_pdf=eq.true&select=id,tx:meta->>tx');
     if (labels === null) return 0;
@@ -38272,7 +38486,7 @@ async function genererBordereauxEnAttente(uid, opts = {}) {
     // Un bordereau reçu par email prouve qu'il existe déjà : on ne regénère pas.
     const dejaMail = new Set();
     try {
-      const mails = await sbGetTout('app_data?id=like.email_bord_*&select=tx:meta->>transaction'); // §4.5 : les bordereaux s'accumulent au-delà de 1000 — sbGet tronquait en silence
+      const mails = await sbGetTout(`app_data?id=like.${prefixeLike('email_bord_')}&select=tx:meta->>transaction`); // §4.5 : les bordereaux s'accumulent au-delà de 1000 — sbGet tronquait en silence
       for (const m of (mails || [])) if (m && m.tx) dejaMail.add(String(m.tx));
     } catch (_) { /* sans cette lecture on retombe sur le statut Vinted, qui suffit */ }
     const memo = (await chrome.storage.local.get('vrmBordFaits')).vrmBordFaits || {};
@@ -38391,6 +38605,11 @@ async function genererBordereauxEnAttente(uid, opts = {}) {
   } catch (_) { return 0; }
 }
 
+// (5.533, 4 déc., R9) MOTIF `like` EXACT : le `_` de LIKE est un joker — `email_bord_*` lisait aussi
+// `email_bordretour_*` et `email_bordebay_*`, `coffre_35_*` le coffre du compte 352. Un préfixe s'envoie échappé
+// (`\_` brut dans l'URL). COPIE de src/motifLike.js, tenue identique par scripts/audit-like-joker.cjs.
+const echapperLike = (t) => String(t).replace(/[\\%_]/g, (c) => '\\' + c);
+const prefixeLike = (prefixe) => echapperLike(prefixe).replace(/%/g, '%25') + '*';
 const VRM_APP_API = 'https://vrm.center';
 
 async function sbGet(query) {
@@ -51490,7 +51709,7 @@ async function dressingPlus(msg, sender) {
   if (!R.dressing || R.dressing.actif !== true) return { ok: true, actif: false, raison: 'eteint' };
   const m = await lireMain(['vinted_annonce_numeros']);
   const dr = await dressingLu(uid);
-  const cf = await sbGet(`app_data?id=like.coffre_${uid}_*&select=id`);
+  const cf = await sbGet(`app_data?id=like.${prefixeLike(`coffre_${uid}_`)}&select=id`);
   const nums = {}, stats = {};
   for (const [id, f] of Object.entries((m && m.vinted_annonce_numeros) || {})) if (f && f.numero != null && (f.accountId == null || String(f.accountId) === String(uid))) nums[id] = String(f.numero).slice(0, 12);
   for (const it of (dr && Array.isArray(dr.items) ? dr.items : [])) {
@@ -51778,7 +51997,7 @@ const relEnvoisDe = (env, tx, motif) => { const e = env && typeof env === 'objec
 async function transporteursVentes(uid, txs) {
   const out = new Map();
   const l = (txs || []).filter((x) => /^\d{1,20}$/.test(x)); if (!l.length) return out;
-  const bs = await sbGetTout(`app_data?id=like.email_bord_*&meta->>transaction=in.(${l.join(',')})&select=tx:meta->>transaction,suivi:meta->>suivi,uid:data->>uid`);
+  const bs = await sbGetTout(`app_data?id=like.${prefixeLike('email_bord_')}&meta->>transaction=in.(${l.join(',')})&select=tx:meta->>transaction,suivi:meta->>suivi,uid:data->>uid`);
   if (!Array.isArray(bs)) return out;
   const parSuivi = new Map();
   for (const b of bs) { if (b && b.uid && String(b.uid) !== String(uid)) continue; const sv = String((b && b.suivi) || '').replace(/[^\w-]/g, ''); if (sv && b.tx) parSuivi.set(sv, String(b.tx)); }

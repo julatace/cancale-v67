@@ -205,6 +205,8 @@ export function creerServeurMagasin(suivant, base, opts = {}) {
       const corps = projeter(lignes, dem);
       if (!corps) return null;
       if (mPlage && corps.length > Number(mPlage[1]) + 1) return null;
+      // (5 déc.) La même borne quand la page est dans l'adresse (`limit=N`, `offset` absent ou 0 : `analyser`).
+      if (dem.limite != null && corps.length > dem.limite) return null;
       stats.servies++;
       const entetes = { 'content-type': 'application/json; charset=utf-8' };
       if (mPlage) entetes['content-range'] = corps.length ? `0-${corps.length - 1}/*` : '*/*';

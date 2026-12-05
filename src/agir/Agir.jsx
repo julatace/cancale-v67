@@ -228,7 +228,7 @@ export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = nul
         {/* (2 déc., Julien : « je ne veux plus de texte ») Visible : le cadenas, le geste, « ? ». La phrase (quoi faire) est dite
             au lecteur d'écran et la raison entière sous « ? ». */}
         <span className="vrm-mp-compose-ro-ic" aria-hidden="true"><Glyphe nom="lock" taille={18}/></span>
-        <span className="vrm-mp-compose-ro-t vrm-sr" data-mp-compose-ro="raison" data-mp-raison="">{phraseCourteRo(v, site)}</span>
+        <span className="vrm-mp-compose-ro-t vrm-sr" data-mp-compose-ro="raison" data-mp-raison="" title={phraseCourteRo(v, site)}>{phraseCourteRo(v, site)}</span>
         <span className="vrm-mp-compose-ro-vide" aria-hidden="true"/>
         <button type="button" className="vrm-mp-compose-ro-q" aria-expanded={pourquoi ? 'true' : 'false'} aria-label={tr('natif.pourquoi')} data-mp-ro-pourquoi="" onClick={() => setPourquoi((x) => !x)}><span className="vrm-mp-q" aria-hidden="true">?</span></button>
         {v.geste === 'ouvrir-site' && lien ? <a className="vrm-mp-compose-ro-a" href={lien} target="_blank" rel="noreferrer" data-mp-ouvrir={site}>{tr('mpro.ouvrir', { site: nom })}</a>

@@ -82,7 +82,9 @@ const imp = async (f) => { try { return await import('file://' + path.join(R, f)
   dit(/annoncesVintedVendues\(\{/.test(eg) && /fetchTxnItemIds\(\)/.test(eg) && /lirePreuvesVenteVinted\(\)/.test(eg), 'V5 Annonces branche « Vendue » sur les preuves et le n° de transaction');
   dit(/retirees: bl \? \[\] : \(r\.autres \|\| \[\]\)/.test(eg), 'V5 les annonces Vinted retirées (fermées sans vente) sont montrées « Retirée »');
   dit(!/pied=\{\[manque, \.\.\.limites\]/.test(an) && !/plein=\{onPublier \? <Bouton variante="plein"/.test(an) && /onPublier=\{onPublier \|\| null\}/.test(an), 'V5 plus de note des limites en pied, plus de bouton plein « Publier un article » sous le tableau');
-  dit(/cle: 'site', libelle: tr\('tableau\.col\.site'\)/.test(eg) && /n: nRangeesSite\(s\)/.test(eg), 'V5 le filtre s’appelle « Site » et dit le nombre de rangées de chaque site');
+  // (5 déc.) Le filtre de site est la rangée Plateformes · Comptes du haut (src/natif/FiltrePlateformes.jsx) : à l'ordinateur, chaque
+  // puce dit le nombre de RANGÉES de son site (tous statuts, la même règle `nRangeesSite`).
+  dit(/<BarreSitesComptes ecran="annonces"/.test(eg) && /ordiAE \? nRangeesSite\(o\.cle\)/.test(eg) && /total=\{ordiAE \? nRangeesSite\('tous'\)/.test(eg), 'V5 le filtre de site (la rangée du haut) dit le nombre de rangées de chaque site');
   dit(/statutTableau\(a, \{ site: g\.site, compte: g\.compte \}\)/.test(at), 'V5 la rangée d’un compte porte l’état de SON annonce');
   console.log(`\n${ko ? '❌' : '✅'} audit-annonces-vendues : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

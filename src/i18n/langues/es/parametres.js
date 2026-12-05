@@ -54,5 +54,23 @@ export default {
   "parametres.appExt.jamais": "fecha no leída",
   "parametres.appExt.active": "Activa",
   "parametres.appExt.pourquoi": "¿Por qué?",
-  "parametres.appExt.pourquoi.texte": "Cada navegador donde funciona la extensión VRM para esta cuenta, su versión y su última lectura. «Cerrar sesión en todas partes» también cierra la extensión."
+  "parametres.appExt.pourquoi.texte": "Cada navegador donde funciona la extensión VRM para esta cuenta, su versión y su última lectura. «Cerrar sesión en todas partes» también cierra la extensión.",
+  // (4 déc., A4) le bandeau de fin d’essai (coque) : son texte, « Gérer », « Masquer pour aujourd’hui ».
+  "abo.rappel.aujourdhui": "hoy",
+  "abo.rappel.demain": "mañana",
+  "abo.rappel.dans": "dentro de {n} días",
+  "abo.rappel.le": " (el {date})",
+  "abo.rappel.resilie": "Tu prueba gratuita termina {quand}. No se cobrará nada: la cancelaste.",
+  "abo.rappel.prix": "Tu prueba gratuita termina {quand}{fin}: después {prix}, salvo si cancelas antes.",
+  "abo.rappel.sansPrix": "Tu prueba gratuita termina {quand}{fin}: después empieza la suscripción, salvo si cancelas antes.",
+  "abo.rappel.gerer": "Gestionar",
+  "abo.rappel.masquer": "Ocultar por hoy",
+  // (4 déc., A4) trois catégories de Paramètres : Abonnement, E-mails, Automatismes et offres.
+  "parametres.cat.abonnement": "Suscripción",
+  "parametres.cat.abonnement.desc": "Tu plan, tu tarjeta, tus facturas",
+  "parametres.cat.emails": "Correos",
+  "parametres.cat.emails.desc": "Tu dirección VRM, tu buzón",
+  "parametres.cat.automatismes": "Automatismos y ofertas",
+  "parametres.cat.automatismes.desc": "Ofertas, bajadas de precio, eBay",
+  "auto.ext.desc": "Vinted, Leboncoin, Vestiaire: se ajustan en la extensión",
 };

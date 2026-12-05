@@ -87,6 +87,7 @@ import { transporteurDeTexteBordereau, suiviMondialRelayDuTexte } from './_lib/t
 import { estBordereauRetour, lireBordereauRetour, estRemboursementAchat, lireRemboursementAchat, estDemandeRetourAchat, lireDemandeRetourAchat, PREFIXE_DEMANDE_RETOUR } from './_lib/retour-email.js';
 import { domaineReception, enveloppeDe, jetonsDesAdresses, vendeurDeJeton, adresseDeJeton, lireCodeTransfert, RAISON_QUARANTAINE, ID_CODE, ID_VU, ID_ESSAI, codeEssaiDe } from './_lib/adresse-reception.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { prefixeLike } from '../src/motifLike.js';
 import { versementConstate } from './_lib/versement-email.js';   // (5 déc.) un versement se constate, le sujet d'abord
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -3062,7 +3063,7 @@ export async function traiterEmail(req, res) {
         const k = String(track.suivi).toUpperCase().replace(/[\s\u00a0-]+/g, '');
         if (/^[A-Z0-9]{6,30}$/.test(k)) {
           const [bordsK, sortantsK] = await Promise.all([
-            lireLignes(`id=like.email_bord_*&meta->>suivi=eq.${k}&select=id`),
+            lireLignes(`id=like.${prefixeLike('email_bord_')}&meta->>suivi=eq.${k}&select=id`),
             lireLignes(`id=like.email_track_*&or=(id.like.*_${k},meta->>suivi.eq.${k})&meta->>sens=eq.sortant&id=neq.${encodeURIComponent(rowId)}&select=id`),
           ]);
           if ((Array.isArray(bordsK) && bordsK.length) || (Array.isArray(sortantsK) && sortantsK.length)) sensLigne = 'sortant';

@@ -118,7 +118,7 @@ const filtreId = (id, q) => {
   const eq = /(?:^|&)id=eq\.([^&]+)/.exec(q), like = /(?:^|&)id=like\.([^&]+)/.exec(q), dans = /(?:^|&)id=in\.\(([^)]*)\)/.exec(q);
   if (eq) return id === eq[1];
   if (dans) return dans[1].split(',').map((x) => x.replace(/^"|"$/g, '')).includes(id);
-  if (like) { const re = new RegExp('^' + like[1].replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[%*]/g, '\u0000').replace(/_/g, '.').replace(/\u0000/g, '.*') + '$'); return re.test(id); }
+  if (like) { const re = require('./_like.cjs').likeRegex(like[1]); return re.test(id); }
   return true;
 };
 global.fetch = async (url, opts = {}) => {
@@ -140,7 +140,7 @@ global.fetch = async (url, opts = {}) => {
   if (!own) return rep({ message: 'lecture sans vendeur' }, 400);
   if (own === 'A' && coince && m === 'GET') return new Promise((_, ko) => { const s = opts.signal; if (s) s.addEventListener('abort', () => ko(Object.assign(new Error('coupée par son délai'), { name: 'AbortError' }))); });
   if (own === 'A' && lenteur && m === 'GET') await new Promise((ok) => setTimeout(ok, lenteur));
-  for (const p of pannes) { const [o, motif] = p.split(':'); if (o === own && (table + '?' + q).includes(motif)) return rep('<html>522</html>', 522); }
+  for (const p of pannes) { const [o, motif] = p.split(':'); if (o === own && (table + '?' + q).replace(/\\/g, '').includes(motif)) return rep('<html>522</html>', 522); }
   if (table === 'vinted_accounts') return rep((V[own] ? V[own].comptes : []).map((c) => projette(c, select)));
   if (table !== 'app_data') return rep([]);
   return rep(lignesDe(own).filter((l) => filtreId(l.id, q)).map((l) => projette({ ...l, owner: own }, select)));

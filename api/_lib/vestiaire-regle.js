@@ -265,7 +265,9 @@ export function colisVcAPoster(d, maintenant = Date.now()) {
 // Map id de vente → preuve ({ suivi, carrier, nom, at, phrase }). Identité : le
 // n° de suivi exact ; un n° porté par deux ventes (ou par un achat Vestiaire,
 // `d.achats`) est ambigu ⇒ rien.
-export function departsVc(d, ventesObj = null) {
+// (4 déc.) `toutes` : aussi les ventes qui ne sont plus « à expédier » (le statut de la ligne, `etatVenteVc`, la même
+// règle que le panneau) ; par défaut, celles « à expédier » seulement (Colis, Ma journée, le widget).
+export function departsVc(d, ventesObj = null, { toutes = false } = {}) {
   const out = new Map();
   const ventes = ventesObj || objet(d && d.ventes);
   if (!ventes || !d || !d.departs) return out;
@@ -273,7 +275,7 @@ export function departsVc(d, ventesObj = null) {
   const entrants = new Set(Object.values(objet(d.achats) || {}).map((a) => normaliserSuivi(a && a.suivi)).filter(Boolean));
   const ambigus = suivisAmbigus(liste, entrants);
   for (const [id, v] of Object.entries(ventes)) {
-    if (!objet(v) || !aExpedierVc(v, d.lectures) || !v.suivi) continue;
+    if (!objet(v) || (!toutes && !aExpedierVc(v, d.lectures)) || !v.suivi) continue;
     const p = departProuve(v.suivi, d.departs, { venteMs: Date.parse(v.date || '') || null, ambigus });
     if (p) out.set(String(id), p);
   }

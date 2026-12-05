@@ -50,6 +50,7 @@ import crypto from 'crypto';
 import { sbCle } from './cle.js';
 import { stripeApi, stripePret } from './stripe.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { prefixeLike } from '../../src/motifLike.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -253,7 +254,7 @@ export async function verdictVinted(filleul, parrain, ids) {
   if (!essais) return null;
   if (essais.some((x) => x && x.owner && String(x.owner) !== String(filleul))) return 'vinted-deja-vu';
   for (const v of mes) {
-    const vu = await lireJson(`${SUPABASE_URL}/rest/v1/app_data?id=like.harvest_${v}_*&owner=neq.${encodeURIComponent(filleul)}&select=owner&limit=1`);
+    const vu = await lireJson(`${SUPABASE_URL}/rest/v1/app_data?id=like.${prefixeLike(`harvest_${v}_`)}&owner=neq.${encodeURIComponent(filleul)}&select=owner&limit=1`);
     if (!vu) return null;
     if (vu.length) return 'vinted-deja-vu';
   }

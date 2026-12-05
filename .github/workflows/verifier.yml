@@ -203,6 +203,46 @@ jobs:
           BANCS_PARALLELE: '3'
         run: node scripts/lancer-bancs.cjs connexion-claire journee-coherence ventes-e2@SCENARIOS=jeu,exclu ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide colis-retirer-propre retraits-suivi tout-imprimer iphone-reprise nouveau-vendeur defilement-navigation ventes-ligne-propre barre-depuis-journee toucher-webkit garde-sortie-webkit
 
+  vitesse-ouverture:
+    # (5 déc., vitesse) LA VITESSE D'OUVERTURE DE VENTES — scripts/bancs/ouverture.cjs scénario 11 : iPhone 390 tactile, CPU ×4,
+    # 4G lente, base de volume (4 comptes, 1 000 annonces), vrais serveurs (service worker actif). Deux builds du même arbre
+    # (A = la mise en ligne d'avant, B = la nouvelle : le banc l'exige). Les CIBLES de la coordination : copie datée ≤ 1 s,
+    # vraies données ≤ 3 s à chaud et à froid. NON BLOQUANT tant qu'elles ne sont pas tenues (mesuré le 5 déc. : chaud ≈ 7,5 s,
+    # froid ≈ 16 s ; la part restante est le style de la page et le JS du démarrage, chantier de la découpe) : retirer
+    # `continue-on-error` quand ce job est vert trois fois de suite. Les nombres sont dans le journal, à chaque passage.
+    name: Vitesse d'ouverture (Ventes, non bloquant)
+    needs: construire
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist-a
+      - name: Second build (B)
+        run: npx vite build --outDir dist-b --emptyOutDir
+      - name: Installer Chromium
+        run: |
+          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-vrm-retries >/dev/null
+          bash scripts/ci-installer-navigateurs.sh chromium   # sans la source apt de Microsoft, 4 essais (scripts/ci-installer-navigateurs.sh)
+          sudo mkdir -p /opt/pw-browsers
+          sudo ln -sf "$(node -e 'console.log(require("playwright").chromium.executablePath())')" /opt/pw-browsers/chromium
+          echo "VRM_CHROMIUM_PATH=/opt/pw-browsers/chromium" >> "$GITHUB_ENV"
+      - name: Scénario 11 avec les cibles
+        env:
+          # 12 (5 déc.) : les N° sous réseau lent (forme réelle des données) — la logique est gardée, bloquante, par
+          # audit-numeros-deja-pris ; ce scénario dit si la course revient dans des conditions réelles.
+          SEUL: '11,12'
+          SEUILS_11: 'copie=1000,chaud=3000,froid=3000'
+        run: node scripts/bancs/ouverture.cjs dist-a dist-b
+
   e2e-extension:
     # (11 nov.) L'APP ET LA VRAIE EXTENSION ENSEMBLE : un vrai Chromium (nouveau
     # headless, le binaire COMPLET — le « headless shell » ne charge pas

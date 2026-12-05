@@ -32,6 +32,7 @@ import { venteHorsPlan } from './_lib/plan-regle.js';
 import { comptesHorsTotaux } from '../src/rolesComptes.js';   // (21 nov.) compte personnel hors des totaux, la règle de l'app
 import { fetchAvecDelai } from './_lib/fetch-delai.js';
 import { moisPhotoWidget, moisVenteEmail } from './_lib/mois-widget.js';   // (30 nov., lot benefices-jours) le mois de PARIS   // (11 nov.) chaque appel sortant a un délai
+import { prefixeLike } from '../src/motifLike.js';
 // api/widget.js
 // ────────────────────────────────────────────────────────────────────────────
 // DONNÉES DU WIDGET écran d'accueil (app Scriptable sur iPhone).
@@ -260,7 +261,7 @@ async function colisAutresSites(fait, m, departs = null) {
 // où le bordereau n'a rien. Ligne légère illisible ⇒ rien de fusionné (pas su).
 async function bordRows() {
   const [b, relus] = await Promise.all([
-    fetchPaginated(scoped(`app_data?id=like.email_bord_*&select=${BORD_SELECT}`)),
+    fetchPaginated(scoped(`app_data?id=like.${prefixeLike('email_bord_')}&select=${BORD_SELECT}`)),
     fetchPaginated(scoped(REQ_RELUS)),   // (12 nov., B138) ne lève jamais : null = pas su, traité par avecRelus
   ]);
   return avecRelus(b, relus);

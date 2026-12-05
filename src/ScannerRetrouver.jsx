@@ -268,7 +268,7 @@ function FicheAchat({ e, lu, Photo, onOuvrir, onRanger, onPasCa, onRelierVente }
 // (20 nov., lot arrivee-scan) `arrivee` : le scanner de l'ARRIVÉE (« j'ai un colis en main, lequel est-ce ? ») — seuls les
 // ACHATS répondent (`achatDuScan`, src/arriveeAchat.js : n° de suivi exact) ; un seul ⇒ `onArrivee(achat, lu)` (l'écran
 // d'arrivée s'ouvre), plusieurs ⇒ la liste (SON toucher choisit), aucun ⇒ dit. Les étiquettes de VENTES ne sont pas fouillées.
-export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = null, onAttendreSources = null, onRelier = null, codeInitial = '', zIndex = 18000, children = null, arrivee = false, onArrivee = null, indexHorsLigne = null, depuis = '' }) {
+export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = null, onAttendreSources = null, onRelier = null, codeInitial = '', zIndex = 18000, children = null, arrivee = false, onArrivee = null, indexHorsLigne = null, depuis = '', onAbandon = null }) {
   useLangue();
   const video = React.useRef(null);
   const saisieRef = React.useRef(null);
@@ -474,9 +474,9 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
       if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(rendre, 0)); else rendre(); };
   }, []);
   React.useEffect(() => {
-    const f = (e) => { if (e.key === 'Escape') { if (resRef.current) { setRes(null); setChoisi(null); } else if (onFermer) onFermer(); } };
+    const f = (e) => { if (e.key === 'Escape') { if (resRef.current) { setRes(null); setChoisi(null); } else if (onAbandon || onFermer) (onAbandon || onFermer)(); } };
     window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f);
-  }, [onFermer]);
+  }, [onFermer, onAbandon]);
   // Sans caméra (ordinateur sans webcam, refus) : la saisie prend la main.
   React.useEffect(() => { if (camera === 'sans') { setClavier(true); setTimeout(() => { try { saisieRef.current && saisieRef.current.focus({ preventScroll: true }); } catch (_) {} }, 50); } }, [camera]);
   // Un indice (« ce code n'est pas un n° de suivi ») s'efface seul.
@@ -576,7 +576,7 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
       </div>
       <header className="vrm-rtv-tete">
         <h2 className="vrm-rtv-h">{arrivee ? tr('arv.scan.titre') : auto ? tr('scan.u.bouton') : tr('scan.r.titre')}</h2>
-        <button type="button" className="vrm-rtv-rond" data-scan-r-fermer="" aria-label={tr('scan.r.fermer')} onClick={onFermer}><Icone d={I_FERMER} taille={20}/></button>
+        <button type="button" className="vrm-rtv-rond" data-scan-r-fermer="" aria-label={tr('scan.r.fermer')} onClick={onAbandon || onFermer}><Icone d={I_FERMER} taille={20}/></button>
       </header>
       {!sansCam ? (
         <div className={'vrm-rtv-viseur' + (res && (res.etat === 'un' || res.etat === 'plusieurs') ? ' is-trouve' : '') + (luAt || (res && res.etat === 'attente') ? ' is-lu' : '')} aria-hidden="true" data-scan-r-lu-vu={luAt ? '1' : ''}>
