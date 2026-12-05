@@ -112,23 +112,25 @@ export function relireSiVisible(fn, periodeMs, { r = null, cle = '', poser = (f,
   const k = cle || `visible-${++_nMinuteurs}`;
   ry.noter(k);                                     // l'appelant vient de lire (montage)
   const lancer = () => { ry.noter(k); try { fn(); } catch (_) {} };
-  const tic = () => { if (signal && vivante()) return; if (ry.doitLire(k, periodeMs)) { try { fn(); } catch (_) {} } };
+  // `signal` : une famille, ou une liste de familles (la ligne de fraîcheur dépend de plusieurs).
+  const signaux = (Array.isArray(signal) ? signal : [signal]).filter(Boolean);
+  const tic = () => { if (signaux.length && vivante()) return; if (ry.doitLire(k, periodeMs)) { try { fn(); } catch (_) {} } };
   const id = poser(tic, periodeMs);
   let attente = false;
   const vis = () => { if (ry.cache()) return; if (attente) { attente = false; lancer(); return; } tic(); };    // retour sur l'onglet
   const neuf = (e) => {
     const d = e && e.detail;
-    if (!signal || !d || !Array.isArray(d.quoi) || !d.quoi.some((q) => q && q.quoi === signal)) return;
+    if (!signaux.length || !d || !Array.isArray(d.quoi) || !d.quoi.some((q) => q && signaux.includes(q.quoi))) return;
     if (ry.cache()) { attente = true; return; }
     lancer();
   };
   try { if (doc && typeof doc.addEventListener === 'function') doc.addEventListener('visibilitychange', vis); } catch (_) {}
   // `ecouter: false` : l'appelant écoute déjà le signal lui-même (filtré à sa façon) — le minuteur ne fait que se taire.
-  try { if (signal && ecouter && win && typeof win.addEventListener === 'function') win.addEventListener('vrm:neuf', neuf); } catch (_) {}
+  try { if (signaux.length && ecouter && win && typeof win.addEventListener === 'function') win.addEventListener('vrm:neuf', neuf); } catch (_) {}
   const off = ry.surReveil(() => { if (attente) { attente = false; lancer(); return; } if (ry.doitLire(k, periodeMs)) { try { fn(); } catch (_) {} } });   // la main revient après 10 min sans geste
   return () => {
     lever(id); try { off(); } catch (_) {}
     try { if (doc && typeof doc.removeEventListener === 'function') doc.removeEventListener('visibilitychange', vis); } catch (_) {}
-    try { if (signal && win && typeof win.removeEventListener === 'function') win.removeEventListener('vrm:neuf', neuf); } catch (_) {}
+    try { if (signaux.length && win && typeof win.removeEventListener === 'function') win.removeEventListener('vrm:neuf', neuf); } catch (_) {}
   };
 }

@@ -8521,10 +8521,12 @@ function useMailsVente() {
     let mort = false;
     const relire = (garde) => { if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return; lireVentesEmail(garde).then((r) => { if (mort) return; setMails((av) => (Array.isArray(av) && Array.isArray(r) && JSON.stringify(av) === JSON.stringify(r) ? av : (Array.isArray(r) ? r : (Array.isArray(av) ? av : null)))); }); };
     relire(60000);
-    const t = setInterval(() => relire(60000), 120000);
+    // (5 déc., échelle) Plus de relecture fixe toutes les 2 min tant que la veille est vivante : un e-mail de vente rangé
+    // (`email_sale_*`) fait signe (`ventesmail`) et se relit aussitôt (garde 0 : la nouvelle ligne, pas la lecture rangée).
+    const stop = relireSiVisible(() => relire(0), 120000, { signal: 'ventesmail' });
     const auRetour = () => relire(15000);
     window.addEventListener('focus', auRetour); document.addEventListener('visibilitychange', auRetour);
-    return () => { mort = true; clearInterval(t); window.removeEventListener('focus', auRetour); document.removeEventListener('visibilitychange', auRetour); };
+    return () => { mort = true; stop(); window.removeEventListener('focus', auRetour); document.removeEventListener('visibilitychange', auRetour); };
   }, []);
   return mails;
 }
@@ -8545,10 +8547,11 @@ function useVentesEmailFraiches(ventes, ko, comptes, ecarte, cleEcarte) {
     if (!Array.isArray(ventes)) return undefined;
     let mort = false;
     const relire = (garde) => { if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return; lireVentesEmail(garde).then((r) => { if (mort || !Array.isArray(r)) return; setMails((av) => (Array.isArray(av) && JSON.stringify(av) === JSON.stringify(r) ? av : r)); }); };
-    const t = setInterval(() => relire(60000), 120000);
+    // (5 déc., échelle) Comme `useMailsVente` : sur le signal `ventesmail` de la veille ; le minuteur de 2 min seulement veille muette.
+    const stop = relireSiVisible(() => relire(0), 120000, { signal: 'ventesmail' });
     const auRetour = () => relire(15000);
     window.addEventListener('focus', auRetour); document.addEventListener('visibilitychange', auRetour);
-    return () => { mort = true; clearInterval(t); window.removeEventListener('focus', auRetour); document.removeEventListener('visibilitychange', auRetour); };
+    return () => { mort = true; stop(); window.removeEventListener('focus', auRetour); document.removeEventListener('visibilitychange', auRetour); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [Array.isArray(ventes)]);
   const cleKo = (Array.isArray(ko) ? ko : []).map(String).sort().join(',');
@@ -33713,10 +33716,18 @@ function AppCoeur() {
     };
     const visible=()=>typeof document==='undefined'||document.visibilityState!=='hidden';
     const surVue=()=>{ if(visible()) relire(RELIRE_COMPTES_RETOUR_MS); };
-    const t=setInterval(()=>{ if(visible() && rythme().doitLire('comptes-vinted',RELIRE_COMPTES_PERIODE_MS)) relire(RELIRE_COMPTES_PERIODE_MS); },60000);
+    // (5 déc., échelle) Le minuteur de 5 min se tait tant que la veille est vivante : la liste des comptes bloqués
+    // (`vrm_blocked_accounts`) ou le profil d'un compte INCONNU capté ailleurs (`harvest_{uid}_profile`) font signe
+    // (`comptes`) ; le profil d'un compte déjà connu ne relit rien (l'extension le recapte à chaque passage).
+    const stopT=relireSiVisible(()=>relire(RELIRE_COMPTES_PERIODE_MS),RELIRE_COMPTES_PERIODE_MS,{ cle:'comptes-vinted', signal:'comptes', ecouter:false });
+    const surNeuf=(e)=>{ const d=e&&e.detail; if(!d||!Array.isArray(d.quoi)||!visible()) return;
+      for(const q of d.quoi){ if(!q||q.quoi!=='comptes') continue;
+        if(q.uid==null||q.uid==='') return relire(0);
+        if(!(comptesVintedRef.current||[]).some(a=>String(a&&a.vinted_user_id)===String(q.uid))) return relire(RELIRE_COMPTES_INCONNU_MS); } };
     window.addEventListener('vrm:ext',surExt);
+    window.addEventListener('vrm:neuf',surNeuf);
     document.addEventListener('visibilitychange',surVue);
-    return ()=>{ stop=true; clearInterval(t); window.removeEventListener('vrm:ext',surExt); document.removeEventListener('visibilitychange',surVue); };
+    return ()=>{ stop=true; stopT(); window.removeEventListener('vrm:ext',surExt); window.removeEventListener('vrm:neuf',surNeuf); document.removeEventListener('visibilitychange',surVue); };
   },[]);
 
   // Au démarrage : charger depuis le cloud Supabase (synchro Mac <-> iPhone)
@@ -35382,10 +35393,10 @@ function AppCoeur() {
     const f=(e)=>{ const k=e&&e.detail&&e.detail.k; if(k==='vinted_annonce_numeros'||k==='vinted_buyprice_by_num') setPrixTick(t=>t+1); };
     const g=(e)=>{ const t=e&&e.detail; setPrixFeuille(Array.isArray(t)?t:[]); };
     const h=(e)=>{ if(e&&e.data&&e.data.type==='open-url'&&e.data.url){ try{ const t=txsDuLien(new URL(e.data.url,window.location.origin).search); if(t) setPrixFeuille(t); }catch(_){} } };
-    const quart=setInterval(()=>setPrixQuart(t=>t+1),15*60000);
+    const stopQuart=relireSiVisible(()=>setPrixQuart(t=>t+1),15*60000);   // (5 déc., échelle) rien onglet caché ; au retour, s'il a vieilli
     window.addEventListener('vrm:save',f); window.addEventListener('vrm:prix-achat-ouvrir',g);
     try{ if(navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',h); }catch(_){}
-    return ()=>{ clearInterval(quart); window.removeEventListener('vrm:save',f); window.removeEventListener('vrm:prix-achat-ouvrir',g); try{ if(navigator.serviceWorker) navigator.serviceWorker.removeEventListener('message',h); }catch(_){} };
+    return ()=>{ stopQuart(); window.removeEventListener('vrm:save',f); window.removeEventListener('vrm:prix-achat-ouvrir',g); try{ if(navigator.serviceWorker) navigator.serviceWorker.removeEventListener('message',h); }catch(_){} };
   },[]);
   // Les preuves : relues quand les ventes changent, et tous les quarts d'heure — jamais à
   // chaque fiche touchée (la lecture des transactions est la plus lourde).

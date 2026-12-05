@@ -122,6 +122,23 @@ export function creerServeurMagasin(suivant, base, opts = {}) {
     return p;
   };
 
+  // (5 déc., échelle — banc charge-navigateur) Une écriture a PÉRIMÉ le groupe pendant que sa lecture large était en vol :
+  // la réponse attendue peut précéder l'écriture, il faut relire — mais APRÈS elle, jamais en même temps (mesuré : deux
+  // lectures larges identiques en vol à l'ouverture, `lbc_accounts`, `lbc_listings…`). Les lecteurs suivants de la même
+  // génération attendent cette relecture (une seule).
+  const ATTENTE_PERIMEE_MS = 1500;
+  const volOuLire = (g, h) => {
+    const e = etatDe(g);
+    if (e.vol && e.vol.gen === e.gen) return e.vol.p;
+    if (!e.vol) return lireLarge(g, h);
+    const avant = e.vol.p, monGen = e.gen;
+    // Au plus `ATTENTE_PERIMEE_MS` : une vieille lecture lente ne retient jamais la neuve (audit-magasin E).
+    const attendre = new Promise((r) => { const t = setTimeout(r, ATTENTE_PERIMEE_MS); Promise.resolve(avant).then(() => { clearTimeout(t); r(); }, () => { clearTimeout(t); r(); }); });
+    const p = attendre.then(() => (e.vol && e.vol.p !== p && e.vol.gen === e.gen ? e.vol.p : lireLarge(g, h)));
+    e.vol = { p, gen: monGen };
+    p.then(() => { if (e.vol && e.vol.p === p) e.vol = null; }, () => { if (e.vol && e.vol.p === p) e.vol = null; });
+    return p;
+  };
   const fraisDe = (g) => { const e = etatDe(g); return !!(e.lu && e.lu.gen === e.gen && maintenant() - e.lu.at < fenetre); };
   const enVol = (g) => { const e = etatDe(g); return !!(e.vol && e.vol.gen === e.gen); };
   const rateRecemment = (g) => { const e = etatDe(g); return !!(e.echec && e.echec.gen === e.gen && maintenant() - e.echec.at < ECHEC_LARGE_MS); };
@@ -199,7 +216,7 @@ export function creerServeurMagasin(suivant, base, opts = {}) {
     if (dem.scalaires && !dem.groupes.every((g) => fraisDe(g) || enVol(g))) { stats.passees++; return suivant(input, init); }
     // Un groupe dont la lecture large vient de rater (et rien en vol) : la lecture part telle quelle, sans relancer la large.
     if (dem.groupes.some((g) => !fraisDe(g) && !enVol(g) && rateRecemment(g))) { stats.passees++; return suivant(input, init); }
-    const vols = dem.groupes.map((g) => { const e = etatDe(g); return fraisDe(g) ? Promise.resolve({ ok: true }) : (e.vol && e.vol.gen === e.gen ? e.vol.p : lireLarge(g, h)); });
+    const vols = dem.groupes.map((g) => (fraisDe(g) ? Promise.resolve({ ok: true }) : volOuLire(g, h)));
     return Promise.all(vols).then((xs) => {
       const rate = xs.find((x) => !x.ok);
       if (!rate) { const rep = servir(); if (rep) return rep; stats.passees++; return suivant(input, init); }

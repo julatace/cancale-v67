@@ -58,13 +58,15 @@ export const FENETRE_MS = 10 * 60000;
 // message Realtime d'une ligne SANS version (ni capturedAt, ni rev, ni purgedAt) compte comme une écriture (voir `recu`).
 // (5 déc., échelle — « une seule sonde ») + `ms:meta->>atMs` : les lignes de PRÉSENCE (`presence_*`, `ext_appareil_*`)
 // ne portent que `atMs` (millisecondes, 13 chiffres — comparées en texte, le même nombre de chiffres jusqu'en 2286).
-export const SEL_VEILLE = 'id,updated_at,cap:meta->>capturedAt,rev:meta->>rev,sup:meta->>supprime,pg:meta->>purgedAt,up:meta->>updatedAt,at:meta->>at,ms:meta->>atMs';
+// (5 déc., échelle) + `mj:meta->>majAt` : l'état des comptes (`panel_comptes_etat`) et le diagnostic (`panel_diag_capture`),
+// écrits par l'extension, ne portent que `majAt` — la ligne de fraîcheur et les comptes bloqués relisent sur leur signal.
+export const SEL_VEILLE = 'id,updated_at,cap:meta->>capturedAt,rev:meta->>rev,sup:meta->>supprime,pg:meta->>purgedAt,up:meta->>updatedAt,at:meta->>at,ms:meta->>atMs,mj:meta->>majAt';
 // La requête de la sonde (lignes de CE vendeur écrites depuis X), la même dans l'app et dans les bancs.
 export function requeteVeille(uid, x) {
   const q = `%22${encodeURIComponent(x)}%22`;
   const t = Date.parse(x);
   const ms = Number.isFinite(t) && t > 0 ? `,meta->>atMs.gt.%22${String(Math.floor(t)).padStart(13, '0')}%22` : '';
-  return `owner=eq.${uid}&or=(updated_at.gt.${q},meta->>capturedAt.gt.${q},meta->>purgedAt.gt.${q},meta->>updatedAt.gt.${q},meta->>at.gt.${q}${ms})&select=${SEL_VEILLE}`;
+  return `owner=eq.${uid}&or=(updated_at.gt.${q},meta->>capturedAt.gt.${q},meta->>purgedAt.gt.${q},meta->>updatedAt.gt.${q},meta->>at.gt.${q},meta->>majAt.gt.${q}${ms})&select=${SEL_VEILLE}`;
 }
 // Un message Realtime ne porte que `cap`, `rev`, `sup`, `pg` (migration 040) : sans aucun des trois premiers, la ligne
 // n'a pas de version qu'il sache lire.
@@ -128,8 +130,19 @@ const REGLES = [
   // écrit jamais (aucune boucle).
   [/^presence_[A-Za-z0-9_-]{1,80}$/, 'presence'],
   [/^ext_appareil_[A-Za-z0-9_-]{1,80}$/, 'appareil'],
+  // (5 déc., échelle) Un e-mail de VENTE rangé par le serveur (`email_sale_*`, `updated_at` estampillé par
+  // api/email-inbound.js) : `useMailsVente` relit sur ce signal au lieu de toutes les 2 min. L'app ne l'écrit jamais.
+  [/^email_sale_[A-Za-z0-9_-]{4,120}$/, 'ventesmail'],
+  // (5 déc., échelle) L'état des comptes Vinted et le diagnostic des lectures (extension, `majAt`) ; la liste des comptes
+  // bloqués (`vrm_blocked_accounts`, écrite par l'app — relire n'écrit rien) et le profil d'un compte capté par
+  // l'extension (`harvest_{uid}_profile`, un compte branché) : la ligne de fraîcheur, les comptes bloqués et la liste des
+  // comptes relisent sur ces signaux au lieu de toutes les 5 min.
+  [/^panel_comptes_etat$/, 'etatcompte'],
+  [/^panel_diag_capture$/, 'diag'],
+  [/^vrm_blocked_accounts$/, 'comptes'],
+  [/^harvest_(\d{1,20})_profile$/, 'comptes'],
 ];
-const SANS_COMPTE = new Set(['transp', 'lbc', 'vestiaire', 'emails', 'colis', 'retrait', 'retours', 'bordereaux', 'capte', 'nuage', 'presence', 'appareil']);
+const SANS_COMPTE = new Set(['transp', 'lbc', 'vestiaire', 'emails', 'colis', 'retrait', 'retours', 'bordereaux', 'capte', 'nuage', 'presence', 'appareil', 'ventesmail', 'etatcompte', 'diag']);
 export function quoiDe(id) {
   const s = String(id == null ? '' : id);
   for (const [re, quoi] of REGLES) { const m = re.exec(s); if (m) return { quoi, uid: SANS_COMPTE.has(quoi) ? null : m[1] }; }
@@ -139,10 +152,10 @@ export function quoiDe(id) {
 const n = (x) => (x === undefined || x === '' ? null : x);
 // `updatedAt`/`at` n'entrent dans la version que d'une ligne SANS version lisible : une ligne qui porte capturedAt/rev se
 // compare comme avant (le message Realtime, qui ne porte pas `up`/`at`, garde la même version que la sonde).
-export const versionVeille = (r) => JSON.stringify(sansVersion(r) ? [n(r.updated_at), n(r.cap), n(r.rev), n(r.sup), n(r.pg), n(r.up), n(r.at), ...(n(r.ms) == null ? [] : [n(r.ms)])] : [n(r.updated_at), n(r.cap), n(r.rev), n(r.sup), n(r.pg)]);
+export const versionVeille = (r) => JSON.stringify(sansVersion(r) ? [n(r.updated_at), n(r.cap), n(r.rev), n(r.sup), n(r.pg), n(r.up), n(r.at), ...(n(r.ms) == null ? [] : [n(r.ms)]), ...(n(r.mj) == null ? [] : [n(r.mj)])] : [n(r.updated_at), n(r.cap), n(r.rev), n(r.sup), n(r.pg)]);
 const tsDe = (x) => { const t = Date.parse(x == null ? '' : String(x)); return Number.isFinite(t) ? t : null; };
 const msDe = (x) => { const v = Number(x); return Number.isFinite(v) && v > 0 ? v : null; };
-const plusRecente = (r) => { let m = null; for (const t of [tsDe(r.updated_at), tsDe(r.cap), tsDe(r.pg), tsDe(r.up), tsDe(r.at), msDe(r.ms)]) if (t != null && (m == null || t > m)) m = t; return m; };
+const plusRecente = (r) => { let m = null; for (const t of [tsDe(r.updated_at), tsDe(r.cap), tsDe(r.pg), tsDe(r.up), tsDe(r.at), msDe(r.ms), tsDe(r.mj)]) if (t != null && (m == null || t > m)) m = t; return m; };
 
 // ── La veille ───────────────────────────────────────────────────────────────
 // `lireDepuis(isoX)` → lignes `SEL_VEILLE` écrites depuis X (de CE vendeur) ou `null` (pas su).
@@ -332,7 +345,13 @@ export const derniereLue = () => _derniereLue;
 // signaux (`vrm:neuf`). Veille muette (base injoignable, déconnexion, banc sans veille) ⇒ elles reprennent seules.
 // Les relectures « au réveil » (retour sur l'onglet, la main qui revient) ne passent jamais par cette règle.
 export const VEILLE_VIVANTE_MS = 5 * 60000;
-export function veilleVivante(t = Date.now()) { const a = Number(_derniereLue); return Number.isFinite(a) && a > 0 && t >= a && t - a < VEILLE_VIVANTE_MS; }
+// Temps réel PROUVÉ et prise JOINTE (posé par VeilleTempsReel à chaque tic) : les signaux arrivent en direct et la sonde
+// ralentit à 2 min (× 5 sans geste depuis 10 min) — la veille reste vivante jusqu'à `VEILLE_VIVANTE_RT_MS` sans réponse.
+// Prise coupée ⇒ la règle des 5 min, aussitôt.
+export const VEILLE_VIVANTE_RT_MS = 15 * 60000;
+let _rtVivant = false;
+export function noterRealtimeVivant(b) { _rtVivant = !!b; }
+export function veilleVivante(t = Date.now()) { const a = Number(_derniereLue); return Number.isFinite(a) && a > 0 && t >= a && t - a < (_rtVivant ? VEILLE_VIVANTE_RT_MS : VEILLE_VIVANTE_MS); }
 // (5 déc., échelle) La sonde à 15 s quand quelqu'un se sert de l'écran (Julien, 25 nov. : « je dois fermer l'app et la
 // rouvrir pour avoir les nouvelles infos ») ; 30 s quand personne n'y a touché depuis 2 min (le rythme commun ralentit
 // encore au-delà de 10 min). Temps réel prouvé et prise jointe : 2 min, comme avant.

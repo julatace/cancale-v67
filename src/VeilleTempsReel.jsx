@@ -4,7 +4,7 @@
 // Neutre (ni ambre ni rouge : aucun geste à faire) ; elle s'efface seule.
 import React from 'react';
 import './styles-temps-reel.css';
-import { creerVeille, ouvrirCanal, noterNeuf, noterLue, ecouterNeuf, oublierNeuf, EVENEMENT, PERIODE_MS, PERIODE_REALTIME_MS, REPRISE_FORCEE_MS, REVEIL_MIN_MS, periodeVeille } from './tempsReel.js';
+import { creerVeille, ouvrirCanal, noterNeuf, noterLue, ecouterNeuf, oublierNeuf, EVENEMENT, PERIODE_MS, PERIODE_REALTIME_MS, REPRISE_FORCEE_MS, REVEIL_MIN_MS, periodeVeille, noterRealtimeVivant } from './tempsReel.js';
 import { rythme } from './rythmeLectures.js';
 import { heureVu } from './copieLignes.js';
 import { trj } from './i18n/react.js';
@@ -51,7 +51,7 @@ export default function VeilleTempsReel({ uid, lireDepuis, urlBase, cleApi, jeto
           surEtat: (e) => {
             try { document.documentElement.setAttribute('data-temps-reel', e); } catch (_) {}
             // (25 nov.) Une prise qui se RE-joint (coupée, rouverte) n'a rien reçu pendant la coupure : une sonde rattrape.
-            if (e === 'joint') { if (dejaJoint) reveil(); dejaJoint = true; }
+            if (e === 'joint') { if (dejaJoint) reveil(); dejaJoint = true; } else noterRealtimeVivant(false);
           } });
       } catch (_) {}
     }).catch(() => {});
@@ -61,7 +61,9 @@ export default function VeilleTempsReel({ uid, lireDepuis, urlBase, cleApi, jeto
     // arrière-plan, réseau changé) remet la sonde à 15 s.
     const tic = () => {
       if (estCache.current && estCache.current()) return;
-      const periode = periodeVeille({ realtime: veille.realtimeProuve() && canal.etat() === 'joint', depuisGeste: R.depuisGeste ? R.depuisGeste() : 0 });
+      const rt = !!(veille.realtimeProuve() && canal && canal.etat() === 'joint');
+      noterRealtimeVivant(rt);
+      const periode = periodeVeille({ realtime: rt, depuisGeste: R.depuisGeste ? R.depuisGeste() : 0 });
       if (R.doitLire('veille-temps-reel', periode)) veille.sonder();
     };
     // La première lecture laisse d'abord les écrans faire la leur (rien à comparer avant).
@@ -98,7 +100,7 @@ export default function VeilleTempsReel({ uid, lireDepuis, urlBase, cleApi, jeto
       if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) navigator.serviceWorker.addEventListener('message', sw);
     } catch (_) {}
     const offReveil = R.surReveil(() => { R.noter('veille-temps-reel'); veille.sonder(); });
-    return () => {
+    return () => { noterRealtimeVivant(false);
       mort = true; try { offPasserelle(); } catch (_) {} clearTimeout(premier); clearInterval(t); offReveil(); veille.arreter(); try { canal.fermer(); } catch (_) {} oublierNeuf(); try { if (window.__vrmVeille === veille) delete window.__vrmVeille; } catch (_) {}
       try {
         document.removeEventListener('visibilitychange', vis); window.removeEventListener('pageshow', pageshow);
