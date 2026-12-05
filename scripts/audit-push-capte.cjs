@@ -158,7 +158,7 @@ function prepare({ prefs = null } = {}) {
   const offre = (oid, prix, user) => ({ entity_type: 'offer_request_message', created_at_ts: '2026-11-21T10:00:00+01:00', entity: { offer_request_id: oid, transaction_id: 5001, user_id: user, status: 10, status_title: 'En attente', current: true, price: { amount: String(prix) } } });
   base.set(kk(J, 'harvest_111_conv_7001'), { type: 'conversation', payload: { conversation: { id: 7001, description: 'Bonjour, mon adresse est 3 rue du Banc', opposite_user: { id: 4242, login: 'julie_92', real_name: 'Julie Inventée' }, transaction: { item_title: 'Adidas Samba', item_id: 6001 }, messages: [offre(8001, 45, 4242)] } } });
   base.set(kk(K, 'harvest_222_conv_9001'), { type: 'conversation', payload: { conversation: { id: 9001, opposite_user: { id: 4646, login: 'acheteur_k' }, transaction: { item_title: 'Puma Suede' }, messages: [offre(9101, 20, 4646)] } } });
-  base.set(kk(J, 'harvest_111_conv_7002'), { type: 'conversation', payload: { conversation: { id: 7002, opposite_user: { id: 4343, login: 'marc.b' }, transaction: { item_title: 'Nike Dunk' }, messages: [offre(8002, 38.5, 4343)] } } });
+  base.set(kk(J, 'harvest_111_conv_7002'), { type: 'conversation', payload: { conversation: { id: 7002, opposite_user: { id: 4343, login: 'm.dupont' }, transaction: { item_title: 'Nike Dunk' }, messages: [offre(8002, 38.5, 4343)] } } });
   base.set(kk(J, 'harvest_111_inbox'), { type: 'inbox', payload: { conversations: [
     { id: 7003, description: 'Mon numéro : 06 00 00 00 00', unread: true, updated_at: '2026-11-21T10:05:00+01:00', opposite_user: { id: 4444, login: 'leo_x' } },
     { id: 7004, unread: false, updated_at: '2026-11-21T09:00:00+01:00', opposite_user: { id: 4545, login: 'lu_deja' } },
