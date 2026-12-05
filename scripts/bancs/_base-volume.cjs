@@ -231,6 +231,7 @@ function projette(row, select) {
     const alias = m[1] || src.split(/->>|->/).pop();
     if (src === 'id' || src === 'updated_at' || src === 'owner') { out[alias] = src === 'updated_at' ? (row.updated_at || null) : row[src]; continue; }
     if (src === 'data') { out[alias] = row.data; continue; }
+    if (src === PDF_COLONNE) { out[m[1] || 'pdf'] = row.data && row.data.pdfB64 ? 'true' : null; continue; }
     // (8 nov.) La colonne `meta` ENTIÈRE, calculée comme `public.vrm_meta` (004) :
     // les champs scalaires de premier niveau dont le texte JSON fait ≤ 600 octets.
     if (src === 'meta') { out[alias] = metaDe(row); continue; }
@@ -287,8 +288,14 @@ function filtreData(cle, expr) {
 // Répond à une requête GET `app_data` : rend { status, body, headers }.
 // (5 déc.) Une page VIDE porte `content-range: */0`, comme PostgREST : « 0--1/0 » faisait échouer Chrome
 // (net::ERR_CONTENT_DECODING_FAILED, réponse compressée) — chaque liste vide devenait « pas su » dans ouverture.cjs.
+// (5 déc.) `meta->>_pdf` dans un `select=` rend ce que rend la colonne SQL `meta` (004) : le TEXTE « true » quand la ligne
+// porte un PDF, sinon rien — jamais le PDF. Le traducteur commun (_meta.cjs) le rendait en `data->>pdfB64` (juste comme
+// FILTRE `=eq.true`, faux comme colonne) : chaque lecture « a-t-il un PDF ? » recevait les PDF entiers (1,5 Mo mesurés).
+const PDF_COLONNE = '__meta_pdf__';
 function repondre(url, rangeHeader, { rows, main, accounts }) {
-  const u = metaVersData(url);
+  let brut = String(url), avantPdf;
+  do { avantPdf = brut; brut = brut.replace(/(select=[^&]*?)meta(?:->>|-%3E%3E)_pdf(?![=\w])/, (m, avant) => avant + PDF_COLONNE); } while (brut !== avantPdf);
+  const u = metaVersData(brut);
   const q = u.split('?')[1] || '';
   const params = q.split('&').map((kv) => { const i = kv.indexOf('='); return [decodeURIComponent(kv.slice(0, i)), decodeURIComponent(kv.slice(i + 1))]; });
   if (/\/rest\/v1\/vinted_accounts/.test(u)) return { status: 200, body: accounts };
