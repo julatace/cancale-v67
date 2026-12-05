@@ -32,9 +32,11 @@ async function capturer(dossier) {
     const nom = `${e}-${W}-${t}.png`;
     // Une heure affichée (« Mis à jour à 16:56 ») change d'une ouverture à l'autre : son élément est masqué (le même cache des
     // deux côtés ; le style comparé reste celui de la page).
+    // Les ronds d'en-tête (↻, loupe, cloche) : le liseré haut de leur anneau varie de 1 à 4 niveaux d'une ouverture à l'autre du
+    // MÊME build (mesuré : 36 pixels, verre de l'en-tête) — masqués, sinon le banc ne pourrait rien prouver.
     // De même la pastille « en direct » (« Mis à jour à l'instant » / « il y a 1 min ») : son texte, donc sa largeur, suit l'horloge.
     const heures = pg.getByText(/\b\d{1,2}[:h]\d{2}\b/);
-    await pg.screenshot({ path: path.join(dossier, nom), fullPage: false, animations: 'disabled', mask: [heures, pg.locator('.n-direct-puce')], maskColor: '#FF00FF' });
+    await pg.screenshot({ path: path.join(dossier, nom), fullPage: false, animations: 'disabled', mask: [heures, pg.locator('.n-direct-puce'), pg.locator('.n-tb-droite .n-tb-rond')], maskColor: '#FF00FF' });
     n++;
     await ctx.close();
   }
