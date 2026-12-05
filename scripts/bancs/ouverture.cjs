@@ -530,11 +530,12 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
     const ecran = process.env.BANC_ECRAN || 'ventes';
     const url = `http://localhost:${PORT}/?tab=${ecran}`;
     const ctx = await contexte({ sombre: true });
-    const { pg } = await nouvellePage(ctx, { cpu: 4, mesure: true });
+    // SANS_FREIN_11=1 : ni processeur bridé ni 4G lente (comparer deux builds sans dépendre de l'ordre d'arrivée des lectures).
+    const { pg } = await nouvellePage(ctx, { cpu: process.env.SANS_FREIN_11 ? 0 : 4, mesure: true });
     const cdp = await ctx.newCDPSession(pg);
     await cdp.send('Network.enable');
     if (process.env.LOG_BASE) { const urls = {}; cdp.on('Network.requestWillBeSent', (e) => { urls[e.requestId] = e.request.url; }); cdp.on('Network.loadingFailed', (e) => { if (/label/.test(urls[e.requestId] || '')) console.log('ECHEC', e.errorText, e.blockedReason || '', e.corsErrorStatus ? JSON.stringify(e.corsErrorStatus) : '', (urls[e.requestId] || '').slice(60, 160)); }); cdp.on('Network.responseReceived', (e) => { if (/label/.test(e.response.url)) console.log('REP', e.response.status, e.response.url.slice(60, 140)); }); }
-    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8 });
+    if (!process.env.SANS_FREIN_11) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8 });
     if (process.env.LIRETOUT_11) await pg.addInitScript(() => { window.__lt11 = []; window.__vrmJournalLireTout = (q, n) => { window.__lt11.push([q, n]); }; });
     await pg.addInitScript(() => { window.__lec = []; const t0 = performance.now(); window.__vrmSuiviLectures = (n, v) => { window.__lec.push(Math.round(performance.now() - t0) + ' ' + (v ? '+' : '-') + n); }; });
     // DEBUG seulement : l'observateur du document entier (une mesure de mise en page à chaque mutation) fausse la vitesse.
