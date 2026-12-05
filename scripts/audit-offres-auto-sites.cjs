@@ -65,7 +65,8 @@ function mondeLbc({ reglage = REG({ accepter: { actif: true, pct: 10 } }), offre
     ['lbc_fil_' + CONV]: { v: 1, conv: CONV, compte: MON, annonce: AD, messages: [{ id: 'm1', t: 'Bonjour', deMoi: false, at: '2026-11-30T08:59:00Z' }], n: 1, offres },
     lbc_a_retirer: { v: 1, at: new Date().toISOString(), liste: aRetirer.map((id) => ({ numero: '12', lbcId: id, lu: Date.now() })) },
   };
-  if (!sansMain) lignes.main = Object.assign({ vrm_lbc_liens: { [AD]: '12' }, vinted_annonce_numeros: { 5001: fiche } }, reglage ? { vrm_offres_auto_sites: reglage } : {});
+  // (R4, ext. 5.536) la garde « vendue ailleurs » de Leboncoin lit d'abord la liste MULTI-SITES : servie fraîche et complète.
+  if (!sansMain) lignes.main = Object.assign({ vrm_lbc_liens: { [AD]: '12' }, vinted_annonce_numeros: { 5001: fiche }, vrm_retirer_partout: { v: 1, at: Date.now(), items: [], complet: true } }, reglage ? { vrm_offres_auto_sites: reglage } : {});
   const st = { vrmLbcUi: ui, vrmLbcTransport: { 1: { source: 'prive', compte: 'lbc-account:' + compteOnglet, at: Date.now() } } };
   const f = faireFond({ src: SRC, lignes, store: st, onglets: [{ id: 1, url: 'https://www.leboncoin.fr/messages', status: 'complete' }] });
   const T = f.ctx.chrome.tabs, journal = { crees: [], fermes: [], ordres: [], clics: [] };
