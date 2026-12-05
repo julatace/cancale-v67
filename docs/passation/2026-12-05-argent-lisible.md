@@ -36,7 +36,7 @@ prêtes »), « En attente » par raison (la raison dite une fois, ce qui MANQUE
 Textes : `src/i18n/langues/*/argentQuestions.js` (`sa.*`, `pa.rien.*`, `fa.grp.*`, `fa.explique*`, `arq.vsMois*`).
 
 ## Preuves
-- `scripts/bancs/argent-lisible.cjs` (390/1512, clair/sombre, base `volume` + base où rien n'est lu) : 88 verts. Sur `origin/main` :
+- `scripts/bancs/argent-lisible.cjs` (390/1512, clair/sombre, base `volume` + base où rien n'est lu) : 89 verts (Pilotage ET Finances jugés). Sur `origin/main` :
   12 rouges (pas d'Aperçu, murs de « — » en Finances/Leboncoin/Vestiaire, pas d'écart sur Mois). Mutations : six mois de l'Aperçu
   décalés d'un euro ⇒ C rouge ; journal vide jamais replié ⇒ T rouge.
 - `scripts/bancs/facture-acheteur-pro-bouton.cjs` C3/C4 réécrits pour les groupes (rouges sur main) : 30 verts.
