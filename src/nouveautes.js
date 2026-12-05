@@ -33,6 +33,9 @@ export const NOUVEAUTES = Object.freeze([
   // (5 déc., Julien : « Messages […] mal agencé […] vraiment pas ouf ») À l'ordinateur, Messages devient une messagerie : la
   // liste pleine hauteur à gauche sans carte autour, rangées à filets, la conversation à droite. Banc messages-messagerie.
   { id: 'messages-messagerie', date: '2026-12-05', titre: 'Messages, rangés comme une messagerie', phrase: 'Répondre et faire une offre en bas, comme une messagerie.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (5 déc., chantier accueil-gris) La page d'accueil publique : la refonte du 1er déc. (#1593) au gris de Ma journée, questions
+  // repliées, images refaites depuis l'app actuelle en mode exemple (audit-accueil-images, banc accueil-actuel).
+  { id: 'accueil-gris', date: '2026-12-05', titre: 'La page d’accueil montre le VRM actuel', phrase: 'Gris foncé, questions repliées, images de l’app d’aujourd’hui.', tab: 'journee', pour: 'proprietaire', mode: 'tous' },
   // (5 déc., lot style-ile) docs/passation/2026-12-03-style-ile.md §15 : l'écran plein de l'extension sans flou ni bleu (5.542.0).
   { id: 'ecran-plein-net', date: '2026-12-05', titre: 'Écran de l’extension net, sans flou', phrase: 'Pendant une série : un voile sombre, plus de flou.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (5 déc., audit-site-3) Plus de noir avant le gris à l'ouverture : copies et coquille d'une ancienne version refusées.
@@ -63,9 +66,6 @@ export const NOUVEAUTES = Object.freeze([
   // (5 déc., lot reprise-ecrans-natif) Ventes et Annonces redessinés retiennent de nouveau, pour le compte : tri et recherche
   // d'Annonces (tableau et téléphone), filtre Statut de Ventes · Toutes (un choix au téléphone), site choisi. Banc reprise-ecrans.
   { id: 'reprise-ecrans-natif', date: '2026-12-05', titre: 'Tes tris et filtres te suivent partout', phrase: 'Annonces et Ventes se rouvrent comme tu les as laissées.', tab: 'ventes', pour: 'tous', mode: 'tous' },
-  // (4 déc., Julien : « l'écran d'accueil n'est pas bien du tout ») La page d'accueil publique : le gris foncé de Ma journée (décision du 4 déc. 17 h 20), les images de
-  // l'app d'AUJOURD'HUI (refaites en mode exemple), les questions repliées, plus courte au téléphone. Banc accueil-noir.
-  { id: 'accueil-noir', date: '2026-12-04', titre: 'La page d’accueil fait peau neuve', phrase: 'Gris foncé, plus courte, avec l’app d’aujourd’hui.', tab: 'journee', pour: 'proprietaire', mode: 'tous' },
   // (4 déc., R9 correctifs-restes) docs/passation/2026-12-04-correctifs-restes.md : un `_` de filtre LIKE ne mélange plus les
   // bordereaux de retour avec ceux des ventes ; le petit titre ne passe plus sous les boutons ; un QR illisible n'est plus une image cassée.
   { id: 'correctifs-restes', date: '2026-12-04', titre: 'Bordereaux, titre et codes plus justes', phrase: 'Retours séparés des ventes, titre lisible, QR cassé masqué.', tab: 'achats', pour: 'tous', mode: 'tous' },

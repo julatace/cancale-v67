@@ -1,8 +1,8 @@
 {
- "sha256": "2b29bec4669344d6d4adef72b8b6e2bad6f2a1c159cc163362ef66982f83f3d4",
+ "sha256": "762b819a7cea6288634c511d97ee7067ee0eb4f86be0d65a04a970ade5340f2e",
  "largeur": 1200,
  "hauteur": 630,
- "source": "accueil/journee-clair.webp",
- "sourceSha256": "591ffa96a246e7389647d416313ec21438d4beb8a4f517c8812f6ba0f4939a08",
+ "source": "accueil/journee-sombre.webp",
+ "sourceSha256": "f86bcf604c958ff053eba51e71cbe4e28e287e314ce01a7861c1cd43cff4a47f",
  "modeExemple": true
 }

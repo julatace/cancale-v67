@@ -72,8 +72,11 @@ const PLANS = [
   { tab: 'ventes', async jouer(f, dire) {
     dire('ventes');
     await f.jouer(0.4);
-    await f.viser('[data-lot-ouvrir]', { zoom: 1.38, dur: 1.0, dy: 140 });
-    await f.jouer(1.2);
+    // (24 nov., repris le 1er déc. de la PR #1320) « Choisir les bordereaux » est rangé derrière « ⋯ » de Ventes :
+    // on ouvre le menu, puis le choix — la même feuille qu'avant.
+    await f.viser('[data-vn-plus]', { zoom: 1.38, dur: 1.0, dy: 140 });
+    await f.jouer(0.8);
+    await f.toucher('[data-vn-plus]', { apres: 0.6 });
     await f.toucher('[data-lot-ouvrir]', { apres: 0.6 });
     await f.jouer(3.4); f.cle('ventes');
     f.repos_(0.8); await f.jouer(2.4);
@@ -92,8 +95,9 @@ const PLANS = [
   { tab: 'annonces', async jouer(f, dire) {
     dire('numero');
     await f.jouer(0.4);
-    await f.defilerVers('[data-carte-annonce="7115"]', { marge: 120, dur: 1.2 });
-    await f.viser('[data-carte-annonce="7115"]', { zoom: 1.38, dur: 1.0 });
+    // (24 nov., repris le 1er déc.) Les listes arrivent par paquets et la rangée d'annonce est `data-eg-article` : le N°4.
+    await f.defilerVers('[data-eg-article="vinted#7103"]', { marge: 120, dur: 1.2 });
+    await f.viser('[data-eg-article="vinted#7103"]', { zoom: 1.38, dur: 1.0 });
     await f.jouer(4.0); f.cle('numero');
     f.repos_(0.8); await f.jouer(1.6);
     dire('fin');

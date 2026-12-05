@@ -44,3 +44,31 @@ export const PRO_OUVERT = false;
 // `DUREE_ESSAI_JOURS`) et que disent les CGV (« essai gratuit de 7 jours »).
 // Le banc compare les trois : la page ne peut pas promettre une autre durée.
 export const ESSAI_JOURS = '7';
+
+// (1er déc., accueil-public) `true` tant que le programme de parrainage est OUVERT
+// (`vrm_reglages.parrainage` = '1' — MESURÉ le 1er déc. 2026 en lecture seule : '1').
+// La page publique ne lit rien en base : le jour où Julien le ferme, mettre `false` ici
+// et la ligne « Invité par un vendeur ? » disparaît. Ce que la ligne dit vient de la règle
+// (api/_lib/parrainage-regle.js : REMISE_FILLEUL_POURCENT, −10 % sur le 1er mois payé).
+export const PARRAINAGE_PUBLIC = true;
+
+// (1er déc., passe conversion) « Sans carte bancaire », sous le bouton du haut. VRAI tant que l'abonnement n'est pas
+// exigé (`vrm_reglages.abonnement_obligatoire` = '0', MESURÉ le 1er déc.) : l'inscription ne passe alors par aucun
+// paiement. Le jour où l'abonnement est exigé, l'essai passe par Stripe, qui demande une carte : la phrase disparaît
+// avec ACCES_OFFERT. Une seule source (dérivée, elle ne peut pas diverger) ; scripts/audit-sans-carte.cjs relie la
+// phrase à la règle de la base (vrm_acces) et au paiement Stripe.
+export const SANS_CARTE_BANCAIRE = ACCES_OFFERT;
+
+// ── (1er déc., Julien : « les vidéos, c'est nul, on les fera plus tard » ; « les motion design, c'est nul ») ──────────
+// Trois interrupteurs ÉTEINTS. Le code reste (rien n'est supprimé) ; éteint, rien n'est rendu ni téléchargé.
+// Le banc (scripts/bancs/accueil.cjs, blocs `video` et `immobile`) et scripts/audit-accueil-video.cjs lisent ces valeurs
+// et jugent l'état qui va avec : éteint ⇒ aucune section, aucun morceau, aucun fichier demandé ; allumé ⇒ les anciens contrôles.
+// Pour rallumer : passer la valeur à `true`, relancer le banc (récit : docs/passation/2026-12-01-accueil-public.md).
+// La section vidéo (src/accueil/AccueilVideo.jsx, src/accueil/video.js, public/accueil/film-45s.*).
+export const VIDEO_ACCUEIL = false;
+// Les quatre simulations animées (src/accueil/Simulations.jsx). Éteintes : les trois grandes idées en captures fixes.
+export const SIMULATIONS_ACCUEIL = false;
+// Le mouvement de la page : apparitions au défilement, titre mot par mot, iPhone qui flotte et pivote au défilement,
+// glissement automatique du curseur avant/après, entrée du bouton de la barre, tracé des étapes, défilement doux.
+// Éteint, seuls restent les états de survol / d'appui des boutons et l'ouverture des repliés (fonctionnels).
+export const MOUVEMENT_ACCUEIL = false;

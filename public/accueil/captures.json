@@ -1,86 +1,219 @@
 {
  "bureau-clair.webp": {
-  "sha256": "7a5298c7505e445e4193f3abfa4aa5332fd14fdd40bac0704bb47d497d55b963",
+  "sha256": "84add9f361bcb12062e32a56ab0481f77f0c20a22945a98bda97921b02ac28aa",
   "ecran": "journee",
   "largeur": 1440,
-  "modeExemple": true
+  "modeExemple": true,
+  "images": [
+   "/brands/leboncoin.svg",
+   "/brands/vestiaire.svg",
+   "/brands/vinted.svg",
+   "/exemple/adidas-handball-spezial-noire-400.webp",
+   "/exemple/new-balance-1906r-argent-400.webp",
+   "/exemple/nike-cortez-blanche-rouge-400.webp",
+   "/vrm-icon-v5-192.png",
+   "/vrm-logo-v5-192.png",
+   "/vrm-logo-v5-96.png"
+  ]
  },
  "bureau-sombre.webp": {
-  "sha256": "82a1598fe29cac9e4d40dc659bba283007c3366df62e4324e7779bb591f35ba3",
+  "sha256": "69a2e785d81abd174bf721fbd11b63d64493b740ce28a50c709ffd79760ba80e",
   "ecran": "journee",
   "largeur": 1440,
-  "modeExemple": true
+  "modeExemple": true,
+  "images": [
+   "/brands/leboncoin.svg",
+   "/brands/vestiaire.svg",
+   "/brands/vinted.svg",
+   "/exemple/adidas-handball-spezial-noire-400.webp",
+   "/exemple/new-balance-1906r-argent-400.webp",
+   "/exemple/nike-air-max-90-blanche-400.webp",
+   "/exemple/nike-cortez-blanche-rouge-400.webp",
+   "/vrm-icon-v5-192.png",
+   "/vrm-logo-v5-192.png",
+   "/vrm-logo-v5-96.png"
+  ]
  },
  "compta-clair.webp": {
-  "sha256": "3fdc93cb3ef07465c922d0ec5d19d839ddecb0d421ca0bde3b570260d3eafa4f",
+  "sha256": "6b5292a51b0a9099e4f203ecaab02d5efe3c8950513eab3b68e0920ed5f8f78a",
   "ecran": "ventes",
   "largeur": 390,
-  "modeExemple": true
+  "modeExemple": true,
+  "images": [
+   "/brands/leboncoin.svg",
+   "/brands/vestiaire.svg",
+   "/brands/vinted.svg",
+   "/exemple/adidas-campus-00s-marron-400.webp",
+   "/exemple/nike-air-max-ltd-2-grise-400.webp",
+   "/exemple/nike-cortez-blanche-rouge-400.webp",
+   "/vrm-icon-v5-192.png"
+  ]
  },
  "compta-sombre.webp": {
-  "sha256": "8ca3c32e0334574fb7645adb13bcb46cabd3903bec5cd653043812aeb07e270d",
+  "sha256": "5a940937ede90b55f8ba84757dd6bd452f70774d8f1ccb69b370211ff53c2aba",
   "ecran": "ventes",
   "largeur": 390,
-  "modeExemple": true
+  "modeExemple": true,
+  "images": [
+   "/brands/leboncoin.svg",
+   "/brands/vestiaire.svg",
+   "/brands/vinted.svg",
+   "/exemple/adidas-campus-00s-marron-400.webp",
+   "/exemple/nike-air-max-ltd-2-grise-400.webp",
+   "/exemple/nike-cortez-blanche-rouge-400.webp",
+   "/vrm-icon-v5-192.png"
+  ]
+ },
+ "comptes-clair.webp": {
+  "sha256": "2509453cf00011fc810a4a3ff1918d7cf151428e26ea22f018b98c2c07652828",
+  "ecran": "annonces",
+  "largeur": 390,
+  "modeExemple": true,
+  "images": [
+   "/brands/leboncoin.svg",
+   "/brands/vinted.svg",
+   "/exemple/adidas-samba-og-blanche-400.webp",
+   "/exemple/adidas-sl-72-og-rouge-400.webp",
+   "/exemple/adidas-sl-72-rs-bleue-400.webp",
+   "/exemple/new-balance-550-blanche-bordeaux-400.webp",
+   "/exemple/new-balance-574-grise-400.webp",
+   "/exemple/nike-air-force-1-blanche-400.webp",
+   "/exemple/nike-air-tailwind-grise-bleue-400.webp",
+   "/exemple/nike-dunk-low-noire-blanche-400.webp",
+   "/exemple/puma-suede-noire-400.webp",
+   "/vrm-icon-v5-192.png"
+  ]
+ },
+ "comptes-sombre.webp": {
+  "sha256": "ec7a04cd230bfd5cdc8582997192a119ce539b0ba5777279bcac343ca4b91e32",
+  "ecran": "annonces",
+  "largeur": 390,
+  "modeExemple": true,
+  "images": [
+   "/brands/leboncoin.svg",
+   "/brands/vinted.svg",
+   "/exemple/adidas-samba-og-blanche-400.webp",
+   "/exemple/adidas-sl-72-og-rouge-400.webp",
+   "/exemple/adidas-sl-72-rs-bleue-400.webp",
+   "/exemple/new-balance-550-blanche-bordeaux-400.webp",
+   "/exemple/new-balance-574-grise-400.webp",
+   "/exemple/nike-air-force-1-blanche-400.webp",
+   "/exemple/nike-air-tailwind-grise-bleue-400.webp",
+   "/exemple/nike-dunk-low-noire-blanche-400.webp",
+   "/exemple/puma-suede-noire-400.webp",
+   "/vrm-icon-v5-192.png"
+  ]
  },
  "expedier-clair.webp": {
-  "sha256": "c5c693931d914feae543258105f6b7bafe5503ea5411b2205e23fa5ded6dc8cd",
+  "sha256": "0b345a45509e8fb9039888174c9880b1ae2957d08cbc50d0c4d89fa25ee8caaa",
   "ecran": "ventes",
   "largeur": 390,
-  "modeExemple": true
+  "modeExemple": true,
+  "images": [
+   "/brands/leboncoin.svg",
+   "/brands/vestiaire.svg",
+   "/brands/vinted.svg",
+   "/exemple/adidas-campus-00s-marron-400.webp",
+   "/exemple/nike-air-max-ltd-2-grise-400.webp",
+   "/exemple/nike-cortez-blanche-rouge-400.webp",
+   "/vrm-icon-v5-192.png"
+  ]
  },
  "expedier-sombre.webp": {
-  "sha256": "913558d4def7065281dab852dc6e8e221667fcfc82feec6412e16d7caa953177",
+  "sha256": "6ac7c871566e341dd3d10bb805b922692dd2885f70073fce5dd340300d87888c",
   "ecran": "ventes",
   "largeur": 390,
-  "modeExemple": true
+  "modeExemple": true,
+  "images": [
+   "/brands/leboncoin.svg",
+   "/brands/vestiaire.svg",
+   "/brands/vinted.svg",
+   "/exemple/adidas-campus-00s-marron-400.webp",
+   "/exemple/nike-air-max-ltd-2-grise-400.webp",
+   "/exemple/nike-cortez-blanche-rouge-400.webp",
+   "/vrm-icon-v5-192.png"
+  ]
  },
  "journee-clair.webp": {
-  "sha256": "591ffa96a246e7389647d416313ec21438d4beb8a4f517c8812f6ba0f4939a08",
+  "sha256": "7ef6098d6a8aad6db5b7733f31e64566748f54dd52b67670d233f40e34091450",
   "ecran": "journee",
   "largeur": 390,
-  "modeExemple": true
+  "modeExemple": true,
+  "images": [
+   "/brands/leboncoin.svg",
+   "/brands/vestiaire.svg",
+   "/brands/vinted.svg",
+   "/exemple/adidas-handball-spezial-noire-400.webp",
+   "/exemple/new-balance-1906r-argent-400.webp",
+   "/exemple/nike-cortez-blanche-rouge-400.webp",
+   "/vrm-icon-v5-192.png"
+  ]
  },
  "journee-sombre.webp": {
-  "sha256": "e2de640b6eb24a8f759ac9e18e7954c02d0838d6a24fcb7fa02d5ced5823b644",
+  "sha256": "f86bcf604c958ff053eba51e71cbe4e28e287e314ce01a7861c1cd43cff4a47f",
   "ecran": "journee",
   "largeur": 390,
-  "modeExemple": true
- },
- "messages-clair.webp": {
-  "sha256": "0262be3815b03e3ab32c0253cc798e70a45bc708c8fa1274cb5cbddbed9b73b5",
-  "ecran": "messages",
-  "largeur": 390,
-  "modeExemple": true
- },
- "messages-sombre.webp": {
-  "sha256": "8b265079b8119dd262e14f91437e3e361ad2fcf30dc2e1bb3bec8f6ecb4c73be",
-  "ecran": "messages",
-  "largeur": 390,
-  "modeExemple": true
+  "modeExemple": true,
+  "images": [
+   "/brands/leboncoin.svg",
+   "/brands/vestiaire.svg",
+   "/brands/vinted.svg",
+   "/exemple/adidas-handball-spezial-noire-400.webp",
+   "/exemple/new-balance-1906r-argent-400.webp",
+   "/exemple/nike-cortez-blanche-rouge-400.webp",
+   "/vrm-icon-v5-192.png"
+  ]
  },
  "numeros-clair.webp": {
-  "sha256": "d655dcee9417a228c80648040dd0fe916c16203a633ac35cee99e34ab2b21327",
-  "ecran": "annonces",
+  "sha256": "c47228cd4714f41f3c4090f749a36354f57d6be650ba34c96938f37fe3b517e3",
+  "ecran": "garage",
   "largeur": 390,
-  "modeExemple": true
+  "modeExemple": true,
+  "images": [
+   "/exemple/adidas-samba-og-blanche-400.webp",
+   "/exemple/adidas-sl-72-og-rouge-400.webp",
+   "/exemple/new-balance-574-grise-400.webp",
+   "/exemple/nike-air-force-1-blanche-400.webp",
+   "/exemple/nike-dunk-low-noire-blanche-400.webp",
+   "/vrm-icon-v5-192.png"
+  ]
  },
  "numeros-sombre.webp": {
-  "sha256": "7247657a02dc426fb9b0fbda5b85ade746dca7289c5da1b202e22e3ab7044a73",
-  "ecran": "annonces",
+  "sha256": "0ca5bbf95770b6ef988577e1f3a9cf8641b1b6f754b6e73e35eec03ecbd2cfb3",
+  "ecran": "garage",
   "largeur": 390,
-  "modeExemple": true
+  "modeExemple": true,
+  "images": [
+   "/exemple/adidas-samba-og-blanche-400.webp",
+   "/exemple/adidas-sl-72-og-rouge-400.webp",
+   "/exemple/new-balance-574-grise-400.webp",
+   "/exemple/nike-air-force-1-blanche-400.webp",
+   "/exemple/nike-dunk-low-noire-blanche-400.webp",
+   "/vrm-icon-v5-192.png"
+  ]
  },
  "retirer-clair.webp": {
-  "sha256": "3d41d7f968e769265c2c6cf1fab813fe1b92c67b69df2dd62c251993d39b2e39",
+  "sha256": "bbe4b4aa8e2cac637c8511b95582219fd0bd694897a1143722ab4a73a475e7cc",
   "ecran": "achats",
   "largeur": 390,
-  "modeExemple": true
+  "modeExemple": true,
+  "images": [
+   "/exemple/adidas-forum-low-blanche-400.webp",
+   "/exemple/adidas-nmd-r1-bleu-marine-400.webp",
+   "/exemple/nike-terminator-low-rose-grise-400.webp",
+   "/vrm-icon-v5-192.png"
+  ]
  },
  "retirer-sombre.webp": {
-  "sha256": "9a049e861fe5436949ac11cca1c96e072b0eb4931a5b3f6bdd3f3651d535138e",
+  "sha256": "155ff0a6decacd72ea49ca20ff6b00594a9094127e4fa34f28843fc0fbc5c071",
   "ecran": "achats",
   "largeur": 390,
-  "modeExemple": true
+  "modeExemple": true,
+  "images": [
+   "/exemple/adidas-forum-low-blanche-400.webp",
+   "/exemple/adidas-nmd-r1-bleu-marine-400.webp",
+   "/exemple/nike-terminator-low-rose-grise-400.webp",
+   "/vrm-icon-v5-192.png"
+  ]
  }
 }
