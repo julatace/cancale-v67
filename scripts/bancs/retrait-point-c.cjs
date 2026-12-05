@@ -115,8 +115,13 @@ const guichet = () => !!document.querySelector('.vrm-qr-view, [data-qr-view], [d
     for (const W of LARG) for (const th of THEMES) {
       console.log(`\n── À retirer · proposition C · ${W} · ${th}`);
       const doigt = W < 600;
-      const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: th === 'sombre', b, url: '/?tab=achats', dsf: 2 });
-      await pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_banc_retrait_variante'); } catch (_) {} });
+      const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: th === 'sombre', b, url: '/?tab=achats', dsf: 2,
+        // (5 déc.) Achats s'ouvre sur sa vitrine (#1734) ; les points vivent dans « Tableau détaillé » (`vrm_achats_vue`).
+        ls: { vrm_achats_vue: 'tableau' } });
+      await pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_banc_retrait_variante');
+        // (5 déc.) Depuis le 4 déc. (Julien) la présentation par défaut est la « liste » (rangées longues) ; CE banc juge la
+        // proposition C (cartes par point), qui reste servie pour les bancs : il la demande. La liste est jugée par retrait-double-code.
+        localStorage.setItem('vrm_banc_retrait_variante', 'c'); } catch (_) {} });
       await pg.reload({ waitUntil: 'domcontentloaded' });
       await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
       const vu = await attendre(pg, () => document.querySelectorAll('[data-rp-point] [data-rp-colis]').length >= 6);
@@ -155,6 +160,14 @@ const guichet = () => !!document.querySelector('.vrm-qr-view, [data-qr-view], [d
       dit(lignesTitres.length >= 6 && lignesTitres.every((n) => n >= 1 && n <= 2), `K11 chaque titre de colis sur 1–2 lignes (${lignesTitres.join(',')})`, lignesTitres);
       dit(r.sansPoint == null || /^\d+ en route$/.test(r.sansPoint), `K11 la rangée sans point dit « N en route » (« ${r.sansPoint} »)`);
       if (doigt) {
+        // (23 nov., revue UX #7) Au téléphone, « Tout le détail des retraits » se demande par « ⋯ » : le banc fait le geste de Julien
+        // (« ⋯ » puis la rangée), le lien n'est plus posé d'office sous la liste.
+        if (!(await pg.$('[data-v2-detail-retraits]'))) {
+          await pg.locator('[data-achats-plus]:visible').first().click().catch(() => {});
+          await pg.waitForTimeout(600);
+          await pg.locator('[data-achats-detail-retraits]').first().click().catch(() => {});
+          await pg.waitForTimeout(900);
+        }
         const bas = await pg.evaluate(async (d) => {
           const sc = (0, eval)(d);
           const s = document.querySelector('[data-v2-detail-retraits] > summary, [data-v2-detail-retraits]');
@@ -182,9 +195,14 @@ const guichet = () => !!document.querySelector('.vrm-qr-view, [data-qr-view], [d
       const ouvre2 = await toucher('[data-rp-code-plein]');
       dit(ouvre2 === 'ouvert', `K4 « Code » ouvre le guichet (${ouvre2})`);
       // Le guichet ouvert garde l'écran : un contexte NEUF (mêmes données, mêmes réglages) pour toucher la rangée.
-      const o2 = await ouvrir(nav, { W, sombre: th === 'sombre', b, url: '/?tab=achats', dsf: 2 });
+      const o2 = await ouvrir(nav, { W, sombre: th === 'sombre', b, url: '/?tab=achats', dsf: 2,
+        // (5 déc.) Achats s'ouvre sur sa vitrine (#1734) ; les points vivent dans « Tableau détaillé » (`vrm_achats_vue`).
+        ls: { vrm_achats_vue: 'tableau' } });
       const pg2 = o2.pg;
-      await pg2.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_banc_retrait_variante'); } catch (_) {} });
+      await pg2.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_banc_retrait_variante');
+        // (5 déc.) Depuis le 4 déc. (Julien) la présentation par défaut est la « liste » (rangées longues) ; CE banc juge la
+        // proposition C (cartes par point), qui reste servie pour les bancs : il la demande. La liste est jugée par retrait-double-code.
+        localStorage.setItem('vrm_banc_retrait_variante', 'c'); } catch (_) {} });
       await pg2.reload({ waitUntil: 'domcontentloaded' });
       await attendre(pg2, () => document.querySelectorAll('[data-rp-point] [data-rp-colis]').length >= 4, 40000);
       await pg2.waitForTimeout(800);
