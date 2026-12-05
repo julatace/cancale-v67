@@ -157,6 +157,8 @@ function base(cas) {
           await pg.locator('[data-fp="achats"] [data-fp-site="toutes"]').first().click().catch(() => {}); await pg.waitForTimeout(400);
         } else J.dit(nom, 'V10e le filtre par site est là (Toutes · Vinted · Leboncoin)', false, 'pas de puce Leboncoin');
       }
+      const pager = await pg.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.getClientRects().length && /affichés sur/.test(b.textContent) && !b.closest('[data-av]')).length);
+      J.dit(nom, 'V11 sous la vitrine, aucun « Voir plus — N affichés sur M » de l’ancienne liste', pager === 0, String(pager));
       J.dit(nom, 'V7 aucune clé de traduction brute à l’écran', !m.cleBrute, m.cleBrute);
       J.dit(nom, 'V7 aucune erreur JS', !Jp.erreurs.filter((e) => /pageerror/.test(e)).length, Jp.erreurs.slice(0, 2).join(' | '));
       if (SHOTS) { await pg.evaluate(() => window.scrollTo(0, 0)); await pg.screenshot({ path: path.join(SHOTS, `achats-vitrine-${vue}-${cas}.png`) }); }
