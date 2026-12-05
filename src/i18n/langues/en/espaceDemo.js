@@ -3,7 +3,7 @@ export default {
   "demo.lib": "Demo space",
   "demo.desc": "Replay every animation and pop-up. Fictional data.",
   "demo.tete": "Fictional data, marked “demo”. Nothing is saved or sent.",
-  "demo.article": "Demo pair",
+  "demo.article": "Demo item",
   "demo.rejouer": "Replay",
   "demo.rejouerQuoi": "Replay: {quoi}",
   "demo.ile.lib": "Dynamic island",

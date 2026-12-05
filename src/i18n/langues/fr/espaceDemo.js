@@ -3,7 +3,7 @@ export default {
   "demo.lib": "Espace démo",
   "demo.desc": "Rejouer chaque animation et pop-up. Données fictives.",
   "demo.tete": "Données fictives, marquées « démo ». Rien n’est enregistré ni envoyé.",
-  "demo.article": "Paire de démo",
+  "demo.article": "Article de démo",
   "demo.rejouer": "Rejouer",
   "demo.rejouerQuoi": "Rejouer : {quoi}",
   "demo.ile.lib": "Île dynamique",

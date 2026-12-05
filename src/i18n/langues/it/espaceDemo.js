@@ -3,7 +3,7 @@ export default {
   "demo.lib": "Spazio demo",
   "demo.desc": "Rivedi ogni animazione e pop-up. Dati fittizi.",
   "demo.tete": "Dati fittizi, segnati «demo». Niente viene salvato o inviato.",
-  "demo.article": "Paio demo",
+  "demo.article": "Articolo demo",
   "demo.rejouer": "Rivedi",
   "demo.rejouerQuoi": "Rivedi: {quoi}",
   "demo.ile.lib": "Isola dinamica",

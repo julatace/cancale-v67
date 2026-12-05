@@ -3,7 +3,7 @@ export default {
   "demo.lib": "Demo-Bereich",
   "demo.desc": "Jede Animation und jedes Pop-up erneut abspielen. Erfundene Daten.",
   "demo.tete": "Erfundene Daten, als „Demo“ markiert. Nichts wird gespeichert oder gesendet.",
-  "demo.article": "Demo-Paar",
+  "demo.article": "Demo-Artikel",
   "demo.rejouer": "Abspielen",
   "demo.rejouerQuoi": "Abspielen: {quoi}",
   "demo.ile.lib": "Dynamische Insel",

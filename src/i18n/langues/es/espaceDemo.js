@@ -3,7 +3,7 @@ export default {
   "demo.lib": "Espacio demo",
   "demo.desc": "Repite cada animación y ventana. Datos ficticios.",
   "demo.tete": "Datos ficticios, marcados «demo». No se guarda ni se envía nada.",
-  "demo.article": "Par de demo",
+  "demo.article": "Artículo de demo",
   "demo.rejouer": "Repetir",
   "demo.rejouerQuoi": "Repetir: {quoi}",
   "demo.ile.lib": "Isla dinámica",
