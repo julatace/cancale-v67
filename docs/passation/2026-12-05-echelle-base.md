@@ -385,15 +385,17 @@ Le passage `colis` (toutes les 15 min) fait 13 requêtes **globales** sur `app_d
 demain).
 
 Cible (lot 0, index seulement — aucune donnée changée) :
-- une colonne **`famille`** calculée par la base (`generated always as (vrm_famille(id)) stored`, fonction immuable
-  qui rend `harvest_txn`, `harvest_label`, `email_track`, `email_bord`, `colis_suivi`… à partir de l'`id`), et l'index
-  **`(famille, owner)`** : « toutes les transactions de tous les vendeurs » devient une lecture d'index exacte ;
-- des index partiels sur les clés `meta` que ces passages filtrent : `(famille, (meta->>'status'))` pour les suivis,
-  `(famille, (meta->>'capturedAt'))` pour les captures récentes, `(famille, (meta->>'at'))` pour les plantages —
-  seulement ceux que `pg_stat_statements` montre chauds au lot 0 (un index inutile ralentit chaque écriture) ;
+- la **famille** d'une ligne calculée par la base, **sans colonne ni réécriture de la table** : une fonction pure
+  `vrm_famille(id)` (`harvest_123_txn_456` → `harvest_txn`, `email_track_colissimo_X` → `email_track`…), exposée à
+  PostgREST comme colonne calculée `famille(app_data)` (une route filtre `famille=eq.harvest_txn`), et l'index
+  **`(vrm_famille(id), owner)`** posé `concurrently` (aucune écriture bloquée) — livré : migration **054**, essai annulé
+  `supabase/essais/054-essai-annule.sql`, audit `scripts/audit-lot0-famille-sql.cjs` ;
+- deux index `meta` pour les balayages chauds de `api/ship-reminders.js` : `(famille, meta->>'id')` (transactions par
+  leur n°) et `(famille, meta->>'status')` (suivis à tel état) ; les autres seulement si `pg_stat_statements` les montre
+  chauds (un index inutile ralentit chaque écriture) ;
 - R6 remplace `id=like.harvest_%25_txn_%25` par `famille=eq.harvest_txn` dans ses routes.
-Ajouter une colonne calculée réécrit la table : à faire **tôt** (96 Mo aujourd'hui : quelques secondes ; 250 Go
-demain : impossible sans arrêt).
+(Une colonne `generated … stored` aurait réécrit toute la table sous verrou ; l'index sur expression l'évite, et se
+pose sans arrêt même à 250 Go.)
 
 Les **résumés par vendeur** posés par l'extension pour le travail du matin (ventes à envoyer, colis à retirer) : une
 petite ligne `app_data` par vendeur (`vrm_resume_travail`, quelques Ko, projetée), lue par `famille=eq.vrm_resume`
@@ -412,7 +414,7 @@ par un drapeau `localStorage`** : le serveur fait la recopie UNE fois, avec un p
 
 | lot | quoi | qui | retour arrière | contrôle d'égalité |
 |---|---|---|---|---|
-| **0** | Appliquer la **048** (index preuve d'adresse, purge du journal) ; activer `pg_stat_statements` en lecture ; relevé de référence (temps, octets, taille par famille) ; colonne `famille` + index `(famille, owner)` et index `meta` chauds (§3.12) ; copie de préproduction pour choisir la taille de serveur (§3.10) | Julien (éditeur SQL) + code (R6 : routes `email-inbound`, `ship-reminders`) | `drop index`, `drop column famille` | les routes rendent les mêmes lignes par `famille=eq.` que par `id=like.` (banc sur copie) |
+| **0** | Appliquer la **048** (index preuve d'adresse, purge du journal) ; activer `pg_stat_statements` en lecture ; relevé de référence (temps, octets, taille par famille) ; famille calculée (054 : fonction + index `(famille, owner)`, `(famille, meta->>id)`, `(famille, meta->>status)`, §3.12) ; copie de préproduction pour choisir la taille de serveur (§3.10) | Julien (éditeur SQL) + code (R6 : routes `email-inbound`, `ship-reminders`) | `drop index concurrently` ×3, `drop function` ×2 (bloc « ANNULER » de la 054) | les routes rendent les mêmes lignes par `famille=eq.` que par `id=like.` (banc sur copie) |
 | **0-M** | **`updated_at` posé par la base** (§3.8 a) : AVANT tout, F8 corrige la sonde de `main` (garder l'heure rendue par la base) ; puis déclencheur + index `(owner, updated_at)` + marqueur `app_data_maj_fiable` | code (base : R8 ; app : F8) ; Julien colle le SQL | effacer le marqueur, `drop trigger` (la colonne reste, comme aujourd'hui) | lignes `harvest_*` sans `capturedAt` comptées avant ; après pose, une écriture de `main` n'entraîne plus de relecture (banc F8) |
 | **0-E** | **`email_adresses`** (§3.11) : table + déclencheurs + banc d'équivalence de la normalisation, remplissage avec sauvegarde, marqueur posé après ; R6 bascule la route derrière le marqueur | code (base : R8 ; route : R6) ; Julien colle le SQL | effacer le marqueur, puis désactiver les déclencheurs (la route relit l'ancien registre) | mêmes propriétaires par adresse, ancien registre vs table |
 | **1** | **Tables + recopie** : 038 renumérotée (053), élargie à Leboncoin, Vestiaire, eBay, `achats`, `conversations` ; colonne `emails.litige` + index partiel (§2.2, n° 4) ; versions par clé de `main`, table `signaux_travail` (§3.8) ; déclencheurs APRÈS écriture sur `app_data` (une erreur de recopie n'empêche JAMAIS l'écriture) ; **remplissage serveur une fois**, par lots, avec point de restauration avant ; `vrm_tables_couverture()` | code ; Julien colle le SQL (essai annulé d'abord, comme le 11 nov. §6) | désactiver les 4 déclencheurs ; `drop` des tables (rien d'autre n'est touché) | couverture par famille ; identités et sommes au centime égales (la requête du banc, `egalite()`) ; 7 jours sans écart |
