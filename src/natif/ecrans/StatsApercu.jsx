@@ -9,7 +9,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, nombre, localeCourante } from '../../i18n/index.js';
-import { Colonne, Carte, Barres, Vide, Bouton } from '../index.js';
+import { Colonne, Carte, Vide, Bouton } from '../index.js';
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
 const nomMois = (t, forme = 'long') => { try { return new Date(t).toLocaleDateString(localeCourante(), { month: forme }); } catch (_) { return ''; } };
@@ -36,7 +36,6 @@ function Anneau({ parts, libelle, centre }) {
 const enPct = (parts) => { const t = parts.reduce((s, p) => s + p.v, 0); let c = 0; return parts.map((p, k) => { const x = t > 0 ? (k === parts.length - 1 ? Math.max(0, 100 - c) : Math.round((p.v / t) * 100)) : 0; c += x; return { ...p, pct: x }; }); };
 
 export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x) => String(x), sur = '', onNav = null, Icon = null }) {
-  const [choisi, setChoisi] = React.useState(-1);
   const lecture = (etats.ventes || 'encours') === 'encours' || apercu === undefined;
   // Rien de lu : UNE phrase et le geste qui l'obtient (jamais trois cartes de « — »).
   if (!lecture && (etats.ventes === 'passu' || apercu === null)) {
@@ -44,8 +43,9 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
       action={onNav ? <Bouton variante="teinte" icone={Icon ? <Icon name="link" size={20}/> : null} attrs={{ 'data-sa-geste': 'relier' }} onClick={() => onNav('vintedaccounts')}>{tr('sa.vide.geste')}</Bouton> : null}/></div></Colonne>;
   }
   const M6 = apercu && Array.isArray(apercu.mois6) ? apercu.mois6 : [];
-  const k = choisi >= 0 && choisi < M6.length ? choisi : M6.length - 1;
-  const mc = M6[k] || null;
+  const max6 = Math.max(0, ...M6.map((x) => (x.v > 0 ? x.v : 0)));
+  // Au-dessus d'une barre : le montant entier, sans centimes (« 3 864 € », la même mise en forme que le reste d'Argent).
+  const montantCourt = (v) => montant(Math.round(v));
   const auMoins = (x) => (x.partiel ? tr('journee.moins') + ' ' : '');
   const sites = M && Array.isArray(M.plateformes) ? M.plateformes.filter((x) => x && x.v != null && x.v > 0).map((x, i) => ({ cle: x.cle, nom: x.nom, v: Number(x.v), vp: !!x.vp, n: x.n, ton: Math.min(5, i + 1) })) : null;
   const comptes = M && Array.isArray(M.comptes) ? M.comptes.filter((x) => x && x.v != null && x.v > 0).slice(0, 6) : null;
@@ -56,25 +56,31 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
     <>
       {/* 1. Le vendu mois par mois : six barres ; toucher une barre dit son mois et son montant. */}
       <Colonne pleine>
-        <Carte titre={tr('sa.mois.titre')} attrs={{ 'data-sa-bloc': 'mois', 'aria-busy': lecture ? 'true' : undefined, 'data-sa-mois6': M6.map((x) => cents(x.v)).join(',') }}>
+        <Carte titre={tr('sa.mois.titre')} attrs={{ 'data-sa-bloc': 'mois', 'aria-busy': lecture ? 'true' : undefined, 'data-sa-mois6': M6.map((x) => cents(x.v)).join(','), 'data-sa-n-sites': sites ? String(sites.length) : '' }}>
           {M6.some((x) => x.v != null) ? <>
-            {/* Le mois en cours EST le chiffre du mois écrit en tête : son montant n'est pas redit (§7) ; toucher un autre mois le dit. */}
-            {mc && !mc.courant ? <p className="n-sa-lu" data-sa-mois-choisi={mc.cle} data-sa-mois-v={cents(mc.v)}>
-              <span className="n-sa-lu-quand">{nomMois(mc.de)}</span>
-              <span className="n-sa-lu-v">{mc.v != null ? auMoins(mc) + montant(mc.v) : '—'}</span>
-            </p> : <p className="n-sa-lu n-sa-lu-aide" data-sa-mois-choisi={mc ? mc.cle : ''}>{tr('sa.mois.toucher')}</p>}
-            <Barres libelle={tr('sa.mois.titre')} choisie={k} onChoisir={setChoisi} className="n-sa-barres"
-              barres={M6.map((x) => ({ cle: x.cle, lettre: nomMois(x.de, 'short').replace('.', ''), valeur: x.v, libelle: `${nomMois(x.de)} · ${x.v == null ? '—' : auMoins(x) + montant(x.v)}` }))}/>
+            {/* Six barres hautes, chaque montant ÉCRIT au-dessus de sa barre (plus de « touche pour lire ») ; le mois en cours à
+                l'accent ; un mois pas su = « — » et une piste vide, jamais une barre à zéro inventée. */}
+            <ol className="n-sa-m6" aria-label={tr('sa.mois.titre')}>
+              {M6.map((x) => { const h = x.v > 0 && max6 > 0 ? Math.max(4, Math.round((x.v / max6) * 100)) : 0;
+                return (
+                  <li key={x.cle} className="n-sa-m6-col" data-sa-m6={x.cle} data-sa-m6-v={cents(x.v)} data-courant={x.courant ? '1' : undefined} data-partiel={x.partiel ? '1' : undefined}>
+                    <span className="n-sa-m6-v">{x.v == null ? '—' : auMoins(x) + montantCourt(x.v)}</span>
+                    <span className="n-sa-m6-piste" aria-hidden="true"><span className="n-sa-m6-plein" style={{ height: h + '%' }}/></span>
+                    <span className="n-sa-m6-nom">{nomMois(x.de, 'short').replace('.', '')}</span>
+                  </li>
+                ); })}
+            </ol>
             <p className="n-sa-note">{tr('sa.mois.note')}</p>
           </> : <p className="n-sa-note" data-sa-raison="mois">{lecture ? tr('v2.jour.lecture') : tr('sa.mois.vide')}</p>}
         </Carte>
       </Colonne>
       {/* 2. D'où vient l'argent : l'anneau par site (la période choisie). Une seule plateforme ⇒ la phrase, pas d'anneau. */}
-      {sites && sites.length ? (
+      {/* Un seul site : la carte redirait le héros (« 100 % ») — elle ne se montre qu'à partir de deux sites. */}
+      {sites && sites.length > 1 ? (
         <Colonne>
           <Carte titre={tr('sa.sites.titre')} sousTitre={sur} attrs={{ 'data-sa-bloc': 'sites', 'data-sa-sites': S.map((x) => `${x.cle}:${cents(x.v)}:${x.pct}`).join(',') }}>
             <div className="n-sa-repart">
-              {S.length > 1 ? <Anneau parts={S} libelle={S.map((x) => `${x.nom} ${x.pct} %`).join(', ')} centre={tete ? `${tete.pct} %` : ''}/> : null}
+              {<Anneau parts={S} libelle={S.map((x) => `${x.nom} ${x.pct} %`).join(', ')} centre={tete ? `${tete.pct} %` : ''}/>}
               <ul className="n-sa-legende">
                 {S.map((x) => (
                   <li key={x.cle} className="n-sa-legende-ligne" data-sa-site={x.cle} data-sa-v={cents(x.v)} data-sa-pct={String(x.pct)}>

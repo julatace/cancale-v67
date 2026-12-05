@@ -703,7 +703,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
       {/* 🎯 OBJECTIF DU MOIS (4 nov.) — le MÊME réglage et la MÊME règle que la barre de la carte sombre.
           (11 nov., lot objectifs-mois) Sorti du volet replié : c'est LE détail de l'objectif dans Argent.
           (14 nov., lot argent-choix) Remonté sous les tuiles de la vitrine (trouvable sans défiler). */}
-      <StatsVitrine liveStats={liveStats} panelOff={panelOff} periode={periodeStats} onSaisirPrix={versSaisiePrix} onGo={onGo} autresAnnul={autresAnnul}
+      <StatsVitrine liveStats={liveStats} panelOff={panelOff} periode={periodeStats} onSaisirPrix={versSaisiePrix} onGo={onGo} autresAnnul={autresAnnul} sansPanorama={!!pilotage}
         apresTuiles={<div className="vrm-objectif-argent" data-objectif-argent=""><Card><ObjectifDuMois liveStats={liveStats}/></Card></div>}/>
       {/* (11 nov., agent2-argent-parrainage) « Fin de novembre, à ce rythme » : le vendu prouvé du mois prolongé (src/previsionMois.js). */}
       <PrevisionMoisCarte liveStats={liveStats} onSaisirPrix={versSaisiePrix}/>
@@ -1965,7 +1965,7 @@ function BlocPariteSite({ B, jours }) {
     </div>
   );
 }
-function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo = null, apresTuiles = null, autresAnnul = null }) {
+function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo = null, apresTuiles = null, autresAnnul = null, sansPanorama = false }) {
   const sansCompteStats = useSansCompte();   // (11 nov., états vides) aucun compte relié, prouvé par la coque
   const maintenant = React.useMemo(() => Date.now(), [periode, liveStats]); // eslint-disable-line react-hooks/exhaustive-deps
   const b = React.useMemo(() => bornesPeriode(periode, maintenant), [periode, maintenant]);
@@ -2267,12 +2267,14 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       {/* (1er déc., Julien : « fais de meilleures stats, je veux que tout soit plus visuel ») LE PANORAMA : les deux
           chiffres de la période en grand (écart en puce, couverture en jauge), l'évolution, puis les trois autres tuiles
           et la répartition. Les tuiles sont LES MÊMES (mêmes data-sv-*) : rien n'est recalculé (src/statsPanorama.js). */}
-      <section className="vrm-pano" data-pano="" aria-label={tr('pano.titre')}>
+      {/* (5 déc., Argent lisible) Sous l'Aperçu de Statistiques (VRM natif), le panorama du mois redisait l'onglet Mois : il n'y est plus
+          (`sansPanorama`). L'écran d'avant le garde. */}
+      {sansPanorama ? null : <section className="vrm-pano" data-pano="" aria-label={tr('pano.titre')}>
         {tVendu}{tBenef}
         <EvolutionCarte S={evolution} grain={grainPano} setGrain={setGrainPano} fmt={fmt} Segmente={Segmente} Carte={CarteFn} vide={vide}/>
         {tDelai}{tEnLigne}{tTotal}
         <RepartitionCarte R={repartition} comptes={comptes} partiel={partielVendu} fmt={fmt} Carte={CarteFn} vide={vide} droite={titrePeriodeStats(b).split(' · ')[0]}/>
-      </section>
+      </section>}
       {/* (14 nov., lot argent-choix — 81) L'objectif du mois juste sous les tuiles : il était à ~6 écrans de défilement. */}
       {apresTuiles}
       {/* (11 nov., lot stats-plus) En bref (ventes, panier moyen, marge connue), puis « Plus de chiffres ». */}

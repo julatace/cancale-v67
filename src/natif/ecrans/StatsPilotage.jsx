@@ -20,7 +20,6 @@ import StatsApercu from './StatsApercu.jsx';
 import StatsRetours from './StatsRetours.jsx';   // (29 nov., lot parcours-recherche) retours et litiges par compte   // (24 nov., lot gains-reels)
 import './stats.css';
 import { localeCourante } from '../../i18n/index.js';
-const moisLong = () => { try { return new Date().toLocaleDateString(localeCourante(), { month: 'long' }); } catch (_) { return ''; } };
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
 
@@ -195,10 +194,9 @@ export default function StatsPilotage({ apercu = undefined, chiffreMois = undefi
           {/* (1er déc., lot argent-simple — Julien : « simple mais beau ») LE chiffre du mois d'abord, puis UN seul niveau de choix :
               les quatre rubriques en segments, la période en menu compact sur la MÊME ligne (plus deux rangées empilées). */}
           {chiffreMois ? <div className="n-ps-mois" data-ps-mois={chiffreMois.v == null ? '' : String(Math.round(chiffreMois.v * 100))} data-ps-mois-partiel={chiffreMois.auMoins ? '1' : undefined}>
-            <p className="n-ps-mois-lib">{tr('ars.st.vendu', { mois: moisLong() })}</p>
+            <p className="n-ps-mois-lib" data-ps-mois-periode={f}>{tr('sa.hero', { sur })}</p>
             <p className="n-ps-mois-v" data-chiffre-attente={chiffreMois.enCours ? 'valeur' : undefined}>{chiffreMois.auMoins ? <span className="n-ps-mois-moins">{tr('journee.moins')} </span> : null}{chiffreMois.v == null ? '—' : montant(chiffreMois.v)}</p>
             {chiffreMois.raison ? <p className="n-ps-mois-raison">{chiffreMois.raison}</p> : null}
-            {/* (5 déc.) L'écart au mois d'avant est déjà dit plus bas (« Mois » de la vitrine, la même règle) : pas redit ici (§7). */}
           </div> : null}
           <div className="n-ps-barre" data-ps-barre="">
             <Segmente libelle={tr('v2.ps.segments')} valeur={seg} onChange={setSeg} options={SEGMENTS_STATS.map((x) => ({ cle: x, libelle: tr('v2.ps.seg.' + x), attrs: { 'data-ps-seg-choix': x } }))}/>

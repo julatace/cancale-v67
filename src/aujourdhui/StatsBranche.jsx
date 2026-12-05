@@ -124,11 +124,14 @@ export default function StatsBranche({ valeurSel, live, outils, montant, Icon, o
   const chiffreMois = React.useMemo(() => {
     if (etats.ventes === 'encours') return { enCours: true, v: null, auMoins: false, raison: '' };
     try {
-      const x = valeurSel('vendu', 'mois', SEL_TOUT) || {};
+      // (5 déc., Argent lisible — UN héros, qui suit la période choisie) le vendu de la FENÊTRE (7 · 30 · 90 j), la règle du vendu
+      // sur la plage (`valeurSel('vendu', { de, a })`) — la même que les sites et les comptes de l'Aperçu ; le mois civil vit dans Mois.
+      const F = fenetre(f);
+      const x = valeurSel('vendu', { de: F.de, a: F.a, label: '' }, SEL_TOUT) || {};
       const v = x.valeur == null ? null : Number(x.valeur);
       return { enCours: false, v: Number.isFinite(v) ? v : null, auMoins: !!x.partiel && Number.isFinite(v), raison: Number.isFinite(v) ? '' : raisonCourte(x) };
     } catch (_) { return { enCours: false, v: null, auMoins: false, raison: '' }; }
-  }, [valeurSel, etats.ventes]);
+  }, [valeurSel, etats.ventes, f]);
   // (5 déc., Argent lisible) L'APERÇU : les six mois du vendu et le même moment du mois d'avant, par la MÊME lecture que le chiffre
   // du mois (`valeurSel('vendu')`, mois plein ou plage) et la MÊME couverture qu'Argent · Mois (une vente lue AVANT le mois, sinon un
   // 0 ne prouve rien ⇒ « — ») : les barres de Statistiques et celles d'Argent · Mois sont les mêmes nombres.

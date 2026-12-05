@@ -44,7 +44,7 @@ const LIRE_STATS = () => {
   const zeros = [...document.querySelectorAll('[data-sa-bloc], [data-sa-vide]')].filter(vu).flatMap((c) => [...c.querySelectorAll('*')].filter((e) => vu(e) && e.children.length === 0)).map((e) => e.textContent.replace(/[\s  ]/g, ' ').trim()).filter((t) => /^(au moins )?0([,.]0+)? ?€$/.test(t));
   const cibles = [...document.querySelectorAll('[data-ps] button, [data-ps] [role="radio"], [data-ps] select')].filter(vu).filter((b) => { const r = b.getBoundingClientRect(); return r.height < 43.5; }).map((b) => (b.innerText || b.getAttribute('aria-label') || '').trim().slice(0, 24) + ' ' + Math.round(b.getBoundingClientRect().height));
   return { seg: ps ? ps.getAttribute('data-ps-seg') : null, mois6: at('[data-sa-bloc="mois"]', 'data-sa-mois6'), blocs, barres, sites, comptes, vide, zeros, cibles,
-    pano: at('[data-pano-ecart]', 'data-pano-ecart'), deborde: document.documentElement.scrollWidth > window.innerWidth + 1 };
+    pano: at('[data-pano-ecart]', 'data-pano-ecart'), hero: at('[data-ps-mois]', 'data-ps-mois'), nSitesModele: Number(at('[data-sa-bloc="mois"]', 'data-sa-n-sites') || 0), deborde: document.documentElement.scrollWidth > window.innerWidth + 1 };
 };
 // Les cartes à 2 valeurs « — » ou plus (Pilotage : `.n-carte` du bloc ; Leboncoin/Vestiaire : `[data-pa-site]`).
 const MURS = () => {
@@ -82,7 +82,8 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
       dit(!s.zeros.length, `Z ${ou} : aucun « 0 € » dans l'Aperçu`, s.zeros);
     } else {
       dit(s.barres === 6 && s.blocs.includes('mois'), `A ${ou} : le vendu mois par mois en six barres`, { barres: s.barres, blocs: s.blocs });
-      dit(s.sites.length >= 1 && s.sites.reduce((t, x) => t + x.pct, 0) === 100, `A ${ou} : la répartition par site ferme à 100 %`, s.sites);
+      // Un seul site : pas de carte (elle redirait le héros) ; deux sites ou plus : l'anneau, qui ferme à 100 %.
+      dit(s.nSitesModele <= 1 ? !s.blocs.includes('sites') : (s.sites.length === s.nSitesModele && s.sites.reduce((t, x) => t + x.pct, 0) === 100), `A ${ou} : la répartition par site (dès deux sites) ferme à 100 %`, { sites: s.sites, n: s.nSitesModele });
       dit(s.comptes >= 1 && s.blocs.includes('comptes'), `A ${ou} : une barre par compte`, { comptes: s.comptes });
       dit(s.mois6 != null && s.mois6 === mois.v6, `C ${ou} : les six mois de l'Aperçu = ceux d'Argent · Mois · Vendu`, { stats: s.mois6, mois: mois.v6 });
       if (s.pano != null && mois.cmp != null) dit(String(s.pano).replace(/^\+/, '') === String(mois.cmp), `C ${ou} : l'écart au mois d'avant d'Argent · Mois = celui de la vitrine`, { pano: s.pano, mois: mois.cmp });
@@ -91,9 +92,11 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
       // Les sites de l'Aperçu = ceux de « Finances » (le même modèle `statsFenetre`).
       await seg(pg, 'finances', 2);
       const fin = await pg.evaluate(() => (document.querySelector('[data-ps-bloc="sites"]') || { getAttribute: () => '' }).getAttribute('data-ps-sites'));
+      const caFin = await pg.evaluate(() => { const e = document.querySelector('[data-ps-vendu]'); return e ? e.getAttribute('data-ps-vendu') : null; });
+      dit(s.hero != null && s.hero !== '' && s.hero === caFin, `A ${ou} : UN héros, celui de la période choisie (= le vendu de « Finances », même fenêtre)`, { hero: s.hero, finances: caFin });
       const deFin = String(fin || '').split(',').filter(Boolean).map((x) => x.split(':')).filter((x) => x[1] && Number(x[1]) > 0).map((x) => x[0] + ':' + x[1]).sort().join(',');
       const deAp = s.sites.map((x) => x.cle + ':' + x.v).sort().join(',');
-      dit(deAp === deFin, `C ${ou} : les sites de l'Aperçu = ceux de « Finances »`, { apercu: deAp, finances: deFin });
+      if (s.nSitesModele > 1) dit(deAp === deFin, `C ${ou} : les sites de l'Aperçu = ceux de « Finances »`, { apercu: deAp, finances: deFin });
     }
     dit(!s.deborde, `X ${ou} : la page ne déborde pas`);
     if (W < 600) dit(!s.cibles.length, `X ${ou} : cibles ≥ 44 au doigt`, s.cibles);

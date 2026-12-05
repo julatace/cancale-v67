@@ -39,7 +39,6 @@ export default {
   "fa.grp.annulerPhrase": "Annule leur facture par un avoir.",
   "fa.grp.verifier": "À vérifier",
   "fa.grp.verifierPhrase": "Touche une vente pour voir ce qui manque.",
-  "sa.mois.toucher": "Touche un mois pour son montant.",
   "sa.stock.vide": "Ton stock n’est pas encore lu.",
   "sa.stock.geste": "Ouvre ton dressing sur Vinted avec l’extension.",
   "sa.mieux.sansPrix": "Aucun prix d’achat saisi : classé par nombre de ventes.",
@@ -48,5 +47,6 @@ export default {
   "fa.titreAcheteurs": "Factures acheteurs",
   "fa.icone.envoyer": "Envoyer la facture",
   "fa.icone.pourquoi": "Pourquoi pas de facture ?",
-  "fa.icone.avoir": "Annuler la facture par un avoir"
+  "fa.icone.avoir": "Annuler la facture par un avoir",
+  "sa.hero": "Vendu · {sur}"
 };

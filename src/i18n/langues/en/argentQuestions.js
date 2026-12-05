@@ -39,7 +39,6 @@ export default {
   "fa.grp.annulerPhrase": "Cancel their invoice with a credit note.",
   "fa.grp.verifier": "To check",
   "fa.grp.verifierPhrase": "Tap a sale to see what’s missing.",
-  "sa.mois.toucher": "Tap a month to see its amount.",
   "sa.stock.vide": "Your stock hasn’t been read yet.",
   "sa.stock.geste": "Open your Vinted wardrobe with the extension.",
   "sa.mieux.sansPrix": "No purchase price entered: ranked by number of sales.",
@@ -48,5 +47,6 @@ export default {
   "fa.titreAcheteurs": "Buyer invoices",
   "fa.icone.envoyer": "Send the invoice",
   "fa.icone.pourquoi": "Why no invoice?",
-  "fa.icone.avoir": "Cancel the invoice with a credit note"
+  "fa.icone.avoir": "Cancel the invoice with a credit note",
+  "sa.hero": "Sold · {sur}"
 };
