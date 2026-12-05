@@ -168,7 +168,7 @@ import { attrCible } from '../cibleNotif.js';
 import { NOM_BENEFICE_BRUT, NOM_APRES_FRAIS, chiffreBrut } from '../beneficeNoms.js';
 import { achatParIdentite, propositionPrixAchat, propositionsUniques, listeConfirmation, ecritureProposition, texteProposition } from '../prixAchatPropose.js';
 import { carteNumerosVc } from '../numerosVestiaire.js';
-import { CLE_VENTES_IMPORTEES } from '../importStock.js';
+import { CLE_VENTES_IMPORTEES } from '../importStockCles.js';
 import { fichesAPublier, texteAColler } from '../dupliquerFiche.js';
 import { ficheAPhoto, lireStudiosAvecPhoto, avecSansPhoto } from '../idees29/photosFiches.js';   // (29 nov., idees-29) « sans photo » dans Compléter
 // (29 nov., lot en-attente) les articles « En attente de publication » : lien, référence, marque, proposition.
@@ -5363,9 +5363,13 @@ const retirerPileDuPlan = (plan, itemId, idx) => {
 };
 const STOCK_SORTIS_JOURS = 60;
 // ⟦← App.jsx #234⟧
-let _sortieStock = { enCours: false, derniere: '' };
+// (4 déc., sortis-remettre) Des candidats qui arrivent PENDANT une sortie (les ventes Leboncoin lues après celles de
+// Vinted) étaient JETÉS : la case d'un article parti restait prise jusqu'au changement suivant (mesuré au banc
+// stock-partis, 1 fois sur 3). Ils attendent (`attente`, la dernière liste — elle contient tout) et passent juste après.
+let _sortieStock = { enCours: false, derniere: '', attente: null };
 const sortirPartisDuStock = async (candidats) => {
-  if (_sortieStock.enCours || !isCloudReady()) return;
+  if (!isCloudReady()) return;
+  if (_sortieStock.enCours) { _sortieStock.attente = candidats; return; }
   const garder = load('vrm_stock_garder', {}) || {};
   const liste = (candidats || []).filter(c => c && c.cle && !garder[c.cle]);
   const cleRun = liste.map(c => c.cle).sort().join(',');
@@ -5417,7 +5421,11 @@ const sortirPartisDuStock = async (candidats) => {
     saveTout('vrm_stock_sortis', j);
     try { window.dispatchEvent(new CustomEvent('vrm:stock-plan', { detail: plan })); } catch (_) {}
     toast(sortis.length === 1 ? `N°${sortis[0].num} est partie : sa place dans « ${sortis[0].itemName} » est libérée (le numéro reste).` : `${sortis.length} articles partis : leurs places dans le stock sont libérées (les numéros restent).`);
-  } catch (_) { _sortieStock.derniere = ''; } finally { _sortieStock.enCours = false; }
+  } catch (_) { _sortieStock.derniere = ''; } finally {
+    _sortieStock.enCours = false;
+    const suite = _sortieStock.attente; _sortieStock.attente = null;
+    if (suite) sortirPartisDuStock(suite);
+  }
 };
 // ⟦← App.jsx #235⟧
 // (1er nov.) « Emballer » demandé d'ailleurs (Ma journée, la fiche d'une paire) :
@@ -22591,7 +22599,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               </div>; })()}
             {openConv.refreshing&&<div className="vrm-chat-note vrm-chat-read" role="status" data-fil-actualisation style={{color:C.muted}}>Actualisation de la conversation…</div>}
             {openConv.refreshError&&<div className="vrm-chat-note vrm-chat-read" role="alert" data-fil-actualisation-erreur style={{color:C.text}}><span>{openConv.refreshError} <a href={`https://www.vinted.fr/inbox/${openConv.convId}`} target="_blank" rel="noreferrer">Ouvrir sur Vinted ↗</a></span></div>}
-            {!openConv.loading&&!openConv.error&&(()=>{const suivi0=suiviNegociationVinted(openConv.conversation,openConv.acc?.vinted_user_id,etatOffreVinted);const suivi=suivi0&&suivi0.libelle==='Offre reçue'&&offrePartieDuFil(openConv)?{libelle:'Annonce plus en vente',detail:'Elle n’est plus dans ton dressing : cette offre ne peut plus être acceptée.'}:suivi0;if(carteOffre&&suivi&&suivi.libelle==='Offre reçue') return null; /* (3 déc., messages-beaux 2) la carte d'offre du fil le dit déjà */ return suivi?<div className="vrm-chat-negociation-etat" role="status" title={suivi.detail}><b>{suivi.libelle}</b>{suivi.libelle==='Prix accepté'&&<small>Paiement pas encore confirmé.</small>}</div>:null;})()}
+            {!openConv.loading&&!openConv.error&&(()=>{const suiviPaire=paireDeConv(String(openConv.acc?.vinted_user_id||''),openConv.convId,openConv.conversation);const vS=suiviPaire&&suiviPaire.tx!=null&&openConv.conversation?.transaction?.current_user_side!=='buyer'?venteParTx.get(String(suiviPaire.tx)):null;const venteFraiche=vS&&String(vS.status||'').trim()?{libelle:String(vS.status).trim()}:null; /* (4 déc.) le statut de la VENTE dans la liste des ventes (la plus fraîche), par SON n° de transaction, gagne sur une offre plus ancienne */ const suivi0=suiviNegociationVinted(openConv.conversation,openConv.acc?.vinted_user_id,etatOffreVinted,venteFraiche);const suivi=suivi0&&suivi0.libelle==='Offre reçue'&&offrePartieDuFil(openConv)?{libelle:'Annonce plus en vente',detail:'Elle n’est plus dans ton dressing : cette offre ne peut plus être acceptée.'}:suivi0;if(carteOffre&&suivi&&suivi.libelle==='Offre reçue') return null; /* (3 déc., messages-beaux 2) la carte d'offre du fil le dit déjà */ return suivi?<div className="vrm-chat-negociation-etat" role="status" title={suivi.detail} data-fil-etat-source={suivi.source||'offre'}><b>{suivi.libelle}</b>{suivi.libelle==='Prix accepté'?<small>Paiement pas encore confirmé.</small>:suivi.source==='vinted'&&suivi.detail?<small>{suivi.detail}</small>:null}</div>:null;})()}
             {!openConv.loading && !openConv.error && openConv.messages.some(m=>m.kind==='event' && /code|retrait|pickup|pin|suivi|tracking|colis|r[ée]cup[ée]rer|point relais/i.test(m.body)) && <div className="vrm-chat-shortcuts" style={{borderBottom:`1px solid ${C.border}`}}><button type="button" style={{color:C.accentTexte}} onClick={()=>chatScroll.current?.querySelector('.vrm-chat-event-colis')?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}>Retrait et suivi ↓</button></div>}
             {/* (31 oct.) Hors du défilement : la carte reste en tête du fil (maquette téléphone). */}
               {/* (19 oct.) LA PAIRE DE CE FIL, en tête — par la transaction de la

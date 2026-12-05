@@ -14,7 +14,7 @@
 // la ligne `main` : la fusion à trois voies et le comparer-et-échanger sur `data.rev` de
 // `cloudPush`). Un meuble est l'objet d'hier, AUGMENTÉ de champs facultatifs :
 //   { id, name, cols, rows, planches?, gravite?,          ← la forme d'hier, lue telle quelle
-//     type?:    'etagere'|'armoire'|'casier'|'pile'|'bac' (absent ⇒ « étagère »)
+//     type?:    'etagere'|'armoire'|'casier'|'pile'|'bac'|'portant'|'carton'|'commode' (absent ⇒ « étagère »)
 //     couleur?: un nom de la palette (le meuble entier)
 //     couleurs?: { 'rangée:colonne': nom }                (une case ; 1 = en haut / à gauche)
 //     piles?:   [colonne, …]                              (colonnes empilées ; 1 = la gauche)
@@ -60,6 +60,11 @@ export const TYPES = {
   casier: { cols: 6, rows: 4, pile: false },
   pile: { cols: 1, rows: 5, pile: true },
   bac: { cols: 4, rows: 1, pile: false },
+  // (4 déc., stock-simple) les formes du Stock « tout personnalisable » (src/stockPlaces.js) : un portant = ses barres
+  // (rangées, 1 à 3) × ses cintres ; un carton en vrac = une seule place qui tient beaucoup ; une commode = ses tiroirs.
+  portant: { cols: 8, rows: 1, pile: false },
+  carton: { cols: 1, rows: 1, pile: false },
+  commode: { cols: 1, rows: 4, pile: false },
 };
 export const TYPES_ORDRE = ['etagere', 'armoire', 'casier', 'pile', 'bac'];
 

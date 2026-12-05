@@ -397,3 +397,6 @@ html[data-design="v2"] body .v2-pm-val { white-space: nowrap; max-width: none; }
 .vrm-stva .vrm-stva-pourquoi summary { min-height: 36px; }
 .vrm-stva { padding-bottom: 8px; }
 .ars-fe-savoir-p { margin: 0; font: var(--n-t-second, 400 13px/18px system-ui); color: var(--n-encre-2, #555); }
+/* (4 déc., audit-site-3) Un renvoi (« Voir » de la clôture, « dater dans… ») amène la carte EN HAUT de l'écran : son titre
+   ne passe plus sous la barre du haut (iPhone : 50 px de barre). Banc cloture-portes. */
+.vrm-argent :is(.vrm-repli, [data-statut-carte], .vrm-compta-q) { scroll-margin-top: 72px; }
