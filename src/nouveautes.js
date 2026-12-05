@@ -32,12 +32,17 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (5 déc., audit-site-3) La carte des chiffres n'attend que les cases qu'elle montre (réglage du vendeur compris) ; banc attente-levee.
   { id: 'carte-attend-ce-quelle-montre', date: '2026-12-05', titre: 'Les écrans s’ouvrent sans attente inutile', phrase: 'Chaque carte attend seulement les chiffres qu’elle montre.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (5 déc., ext. 5.541, F8 recettes-a-distance) L'extension s'adapte sans retéléchargement : recettes de lecture SIGNÉES
+  // servies par vrm.center (données seulement, garde-fous dans le code) ; « Mes commandes » déplacée par Vinted ⇒ relue.
+  { id: 'recettes-a-distance', date: '2026-12-05', titre: 'L’extension suit Vinted sans réinstaller', phrase: 'Quand Vinted change ses adresses, tes commandes restent lues.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (5 déc., audit-site-3) Ventes attendait 1,7 s de trop à l'ouverture sur un nouvel appareil (préparation `vrm_colis_retirer`
   // annoncée sans être publiée ⇒ plafond d'attente) ; banc attente-levee.
   { id: 'ventes-ouverture-rapide', date: '2026-12-05', titre: 'Ventes s’ouvre plus vite', phrase: 'Dès que tes ventes sont lues, sans attente en plus.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (5 déc., emails-retours) Le sujet d'abord : un e-mail de vente qui annonce l'argent « pour plus tard » reste une vente,
   // jamais un versement ; « Ajoute-le à tes favoris » ne sonne plus « Nouveau favori » (api/_lib/versement-email.js).
   { id: 'emails-sujet-dabord', date: '2026-12-05', titre: 'Ventes et versements lus sans se tromper', phrase: 'Un argent annoncé pour plus tard n’est plus compté reçu.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (5 déc., lot vc-numeros, docs/passation/2026-12-05-vc-numeros.md) la numérotation Vestiaire lancée quel que soit l'écran.
+  { id: 'vc-numeros-partout', date: '2026-12-05', titre: 'Vestiaire : chaque annonce a son N°', phrase: 'Même en ouvrant l’app sur le Stock.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (5 déc., lot reprise-ecrans-natif) Ventes et Annonces redessinés retiennent de nouveau, pour le compte : tri et recherche
   // d'Annonces (tableau et téléphone), filtre Statut de Ventes · Toutes (un choix au téléphone), site choisi. Banc reprise-ecrans.
   { id: 'reprise-ecrans-natif', date: '2026-12-05', titre: 'Tes tris et filtres te suivent partout', phrase: 'Annonces et Ventes se rouvrent comme tu les as laissées.', tab: 'ventes', pour: 'tous', mode: 'tous' },

@@ -1953,7 +1953,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.540.0';
+const EXT_ATTENDUE = '5.541.0';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -33195,6 +33195,13 @@ function AppCoeur() {
   // (19 nov.) Leboncoin et eBay numérotés seuls (src/articles/numerosSites.js) : « a-t-il AUSSI Vinted ? » se lit sur
   // ses comptes Vinted une fois chargés (pas encore chargés ⇒ pas su ⇒ rien n'est donné).
   useNumerotationSites(accountsLoaded ? (Array.isArray(vintedAccounts) && vintedAccounts.length > 0) : null);
+  // (5 déc., vc-numeros) VESTIAIRE AUSSI, ICI, quel que soit l'écran ouvert. Avant, seuls Aujourd'hui (`Comptabilite
+  // only="journee"`) et les écrans Vestiaire la lançaient : l'app ouverte DIRECTEMENT sur le Stock (lien, dernier onglet)
+  // laissait une annonce Vestiaire sans référence « sans N° » pour toujours (mesuré au banc stock-annonces V2 : 1 passage
+  // sur 6 à 3 bancs à la fois — Aujourd'hui n'avait pas le temps de monter). Les mêmes gardes (`numeroterVestiaire` :
+  // version relue, nuage prêt, « je numérote moi-même », pool append-only, aucun N° existant changé) ; un appel en vol
+  // est partagé, les écrans qui l'appellent aussi ne lancent rien de plus.
+  useNumerotationVestiaire();
   // (19 nov., Annonces à égalité) L'écran d'un site en propre (ses outils : Leboncoin « à publier », eBay trafic…), ouvert
   // depuis le bas de la liste unique ; null = la liste unique (src/ecrans/AnnoncesEgalite.jsx).
   const [annoncesAncien,setAnnoncesAncien]=useState(null);
