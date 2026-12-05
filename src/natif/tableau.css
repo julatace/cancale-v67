@@ -205,10 +205,6 @@
   .n-fil-article-sous { font: var(--n-t-legende); color: var(--n-encre-2); }
 }
 /* (19 nov. soir) Messages · Tous : l'avatar rond de la personne et la vignette de l'article, à l'ordinateur. */
-@layer vrm-natif {
-  .n-fil-vignette { flex: 0 0 auto; display: inline-flex; width: 44px; height: 44px; border-radius: var(--n-r-vignette); overflow: hidden; background: var(--n-carte-2); align-self: center; }
-  .n-fil-vignette img { width: 100%; height: 100%; object-fit: cover; }
-}
 
 /* (20 nov.) VENTES À L'ORDINATEUR EN TABLEAU (src/natif/ecrans/Ventes.jsx, VentesBureau) : le tableau pleine largeur ; le détail
    d'une vente touchée se pose à DROITE (jamais un volet vide permanent) ; le transporteur en logo ; la date limite proche en ambre. */
@@ -233,8 +229,6 @@
   /* Le détail ouvert : le tableau garde ses colonnes utiles (la date et le nom du transporteur se replient, le logo reste). */
   .n-vt[data-vt-detail="1"] [data-tt-col="date"], .n-vt[data-vt-detail="1"] [data-tt-th="date"] { display: none; }
   .n-vt[data-vt-detail="1"] .n-tt-transporteur > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .n-vt-valeur { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-  .n-vt-valeur .n-pastille { height: 20px; padding: 0 6px; font: var(--n-t-legende-fort); }
   /* Écran d'ordinateur plus étroit (< 1440) : le tableau ne tiendrait pas à côté ⇒ le détail se POSE par-dessus, au bord droit
      (comme la fiche d'Annonces), le tableau garde toutes ses colonnes dessous ; ✕ ou Échap le referme. */
   @media (max-width: 1439px) {
@@ -245,8 +239,6 @@
   }
   /* (20 nov.) Un colis sans bordereau : pas de rond (ni pointillé ni vide) — la place reste, la raison est sous le prix. */
   .n-vt-sans-case .n-case-dessin { visibility: hidden; }
-  .n-vt-morceau { white-space: nowrap; }
-  .n-vt-logo { display: inline-flex; align-items: center; flex: 0 0 auto; margin-left: 6px; }
 }
 
 /* (20 nov.) « Retours et litiges » (src/natif/ecrans/RetoursVentes.jsx) : le même tableau que Ventes, UNE action en texte. */
