@@ -148,6 +148,8 @@ const MUTATIONS = [
   { nom: 'prix brut si frais inconnus', fichier: 'src/ebayPariteVentes.js', de: "return { prix: null, devise: 'EUR', vendu, deviseVendu, raison:", vers: "return { prix: vendu, devise: 'EUR', vendu, deviseVendu, raison:" },
   { nom: 'terminer sans confirmation', fichier: 'src/ebayParite.js', de: "  if (!oui) return { etat: 'annule' };\n  const r = await appel({ action: 'terminerannonce'", vers: "  const r = await appel({ action: 'terminerannonce'" },
   { nom: 'remettre vendue ailleurs', fichier: 'src/ebayParite.js', de: "const vendue = a.annonces.some((x) => x && x.etat === 'vendue');", vers: 'const vendue = false;' },
+  { nom: 'déjà en ligne eBay par Date.parse', fichier: 'src/App.jsx', de: "const t = c0 ? (Number(c0) || Date.parse(c0)) : NaN;", vers: "const t = Date.parse((ligne && ligne.capturedAt) || '');" },
+  { nom: 'étagères eBay par Date.parse', fichier: 'src/App.jsx', de: "[compte && compte.ref, ligne && ligne.capturedAt ? (Number(ligne.capturedAt) || Date.parse(ligne.capturedAt)) : NaN]", vers: "[compte && compte.ref, ligne && ligne.capturedAt ? Date.parse(ligne.capturedAt) : NaN]" },
   { nom: 'Annonces sans terminées', fichier: 'src/ebayAnnonces.js', de: "lireEbayTous('ebay_inactives',", vers: "lireEbayTous('ebay_rien'," },
 ];
 
