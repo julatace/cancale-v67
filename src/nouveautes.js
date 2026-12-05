@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., Julien : « passe en ardoise ») en sombre, l'accent vert devient l'ardoise : boutons de confirmation, SES bulles,
+  // l'onglet actif ; le vert reste pour un écart positif et « fait » (banc sombre-ardoise).
+  { id: 'sombre-accent-ardoise', date: '2026-12-05', titre: 'Mode sombre : accent gris-bleu', phrase: 'Boutons, tes bulles et l’onglet actif passent du vert au gris-bleu.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (5 déc., ext. 5.550) un message aux favoris parti et relu dans la conversation se dit « envoyé » (relecture tolérante :
   // id rendu par Vinted, texte normalisé, jamais un autre auteur) ; après une offre faite, jamais « rien n'est parti ».
   { id: 'favoris-envoye-relu-5550', date: '2026-12-05', titre: 'Favoris : « envoyé » quand c’est parti', phrase: 'Extension 5.550.0 : le message relu dans la conversation compte comme envoyé.', tab: 'favoris', pour: 'tous', mode: 'tous' },
