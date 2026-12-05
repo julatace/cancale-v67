@@ -11,7 +11,8 @@ Outils livrés avec ce document :
 | outil | quoi |
 |---|---|
 | `scripts/charge/inventaire-familles.cjs` | les familles de clés d'`app_data` lues dans le code : qui les nomme (app · extension · serveur), lecture entière ou projetée |
-| `scripts/charge/banc-charge.cjs` | Postgres **jetable** dans le conteneur, `app_data` rebâtie comme en prod (vraie `vrm_meta` de la 004, RLS de la 036), vendeurs inventés à queue lourde, requêtes réelles de l'app sous le rôle `authenticated` ; puis le modèle cible bâti à côté ; temps p50/p95 et octets rendus, contrôle d'égalité ancien/nouveau |
+| `scripts/charge/banc-charge.cjs` (9 nov., existant, inchangé) | le banc des ROUTES `api/` (cron, widget, e-mails, démarrage de l'app) sur un faux PostgREST : complémentaire de `banc-base.cjs`, qui mesure la BASE elle-même |
+| `scripts/charge/banc-base.cjs` | Postgres **jetable** dans le conteneur, `app_data` rebâtie comme en prod (vraie `vrm_meta` de la 004, RLS de la 036), vendeurs inventés à queue lourde, requêtes réelles de l'app sous le rôle `authenticated` ; puis le modèle cible bâti à côté ; temps p50/p95 et octets rendus, contrôle d'égalité ancien/nouveau |
 
 ---
 
@@ -86,7 +87,7 @@ la plupart des écritures passent par un identifiant variable ; l'outil dit où 
 
 ## 2. Le banc de charge (local, données inventées)
 
-`node scripts/charge/banc-charge.cjs` (1 000 vendeurs) · `VENDEURS=5000 …` (5 000).
+`node scripts/charge/banc-base.cjs` (1 000 vendeurs) · `VENDEURS=5000 …` (5 000).
 Vendeurs à queue lourde : 70 % petits (≈ 1 Mo), 25 % moyens (≈ 6 Mo), 5 % gros (≈ 25 Mo, la forme de Julien :
 2 000 ventes, 700 annonces, 1 400 transactions, 1 400 conversations, 8 000 e-mails, 160 bordereaux PDF). Les gros
 ouvrent l'app 10 fois plus que les petits (tirage pondéré). Machine : 4 cœurs, **256 Mo de tampons**
