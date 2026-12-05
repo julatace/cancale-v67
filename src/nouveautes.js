@@ -33,6 +33,9 @@ export const NOUVEAUTES = Object.freeze([
   // (5 déc., lot reprise-ecrans-natif) Ventes et Annonces redessinés retiennent de nouveau, pour le compte : tri et recherche
   // d'Annonces (tableau et téléphone), filtre Statut de Ventes · Toutes (un choix au téléphone), site choisi. Banc reprise-ecrans.
   { id: 'reprise-ecrans-natif', date: '2026-12-05', titre: 'Tes tris et filtres te suivent partout', phrase: 'Annonces et Ventes se rouvrent comme tu les as laissées.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (4 déc., ext. 5.539) Republier sur Leboncoin depuis le panneau (copie gardée avant la suppression, même N°, sans booster) ;
+  // « Supprimer de Vestiaire » d'un toucher, appris de SA suppression à la main (éteint tant que pas appris).
+  { id: 'repub-lbc-suppr-vc', date: '2026-12-04', titre: 'Republier sur Leboncoin, supprimer sur Vestiaire', phrase: 'Même N°, copie gardée avant ; Vestiaire apprend de ton geste.', tab: 'leboncoin', pour: 'tous', mode: 'tous' },
   // (4 déc. soir, A2) Achats : les achats Leboncoin, eBay et Vestiaire dans la même grille ; feuille des codes au gris.
   { id: 'achats-tous-sites', date: '2026-12-04', titre: 'Achats de tous tes sites, une seule grille', phrase: 'Leboncoin, eBay, Vestiaire avec Vinted ; codes de retrait au gris.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (4 déc., audit-site-3) Argent → Factures → Nouvelle facture : le N° accepte « B125 », « 12,50 » ne devient plus 1 250 €, la date du
