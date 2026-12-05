@@ -448,7 +448,11 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(3000);
         // Le filtre retenu ne s'affiche qu'une fois ses sites LUS (une entrée sans ligne n'existe pas, src/filtrePlateforme.js
         // `choixEffectif`) : on attend la rangée montrée sur le site retenu, 10 s au plus (§6.5) — un choix perdu reste « toutes ».
-        await pg.waitForFunction(() => [...document.querySelectorAll('[data-fp="ventes"][data-fp-choix="leboncoin"]')].some((x) => x.getClientRects().length), null, { timeout: 10000 }).catch(() => {});
+        // (5 déc., webkit-vert) … ET le segmenté de Ventes montré : sous WebKit en CI, la rangée du filtre était déjà là quand le
+        // segmenté ne l'était pas encore (« segment: "" » relu, 5 rouges du 5 déc.) — l'écran n'avait pas fini de se monter, rien
+        // n'était perdu. On attend les DEUX (15 s au plus) ; un segment repris sur « À envoyer » reste rouge ci-dessous.
+        await pg.waitForFunction(() => [...document.querySelectorAll('[data-fp="ventes"][data-fp-choix="leboncoin"]')].some((x) => x.getClientRects().length)
+          && [...document.querySelectorAll('[data-vn-onglet]')].some((x) => x.getClientRects().length), null, { timeout: 15000 }).catch(() => {});
         const r1 = await ecran(pg);
         dit(r1avant.site === 'leboncoin' && r1.ecran === 'ventes' && r1.segment === 'toutes' && r1.site === 'leboncoin', `R1 ${qui} : rechargé, même écran (Ventes · Terminées) et même filtre (Leboncoin)`, JSON.stringify({ avant: r1avant, apres: r1 }));
         // R1 · compte choisi (Achats, compte 222)
@@ -553,7 +557,18 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
           // morceau de texte du chiffre (montant, « vendu aujourd'hui · … ») ne croise aucune barre ni lettre de la semaine.
           const croise = await pg.evaluate(() => {
             const a = [...document.querySelectorAll('.sj-journee[data-sj-ordi="1"] .vrm-jv2-argent')].find((x) => x.getClientRects().length); if (!a) return null;
-            const boites = (sel) => [...a.querySelectorAll(sel)].flatMap((e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()]; }).filter((q) => q.width > 0.5 && q.height > 0.5);
+            // (5 déc., webkit-vert) Ce qui est PEINT : une boîte de texte est coupée par chaque ancêtre qui cache ce qui dépasse
+            // (overflow ≠ visible), et un texte rangé pour les lecteurs d'écran (`clip: rect(0 0 0 0)`, `clip-path: inset(50%)`)
+            // ne se voit pas. Avant, la boîte du TEXTE entier était jugée : pendant une lecture, « versé : lecture… » et
+            // « colis : lecture… » (src/ecrans/Comptabilite.jsx, rangés hors écran par studio-journee.css, boîte de 32 px,
+            // overflow caché) « passaient » sous la semaine sans qu'un pixel ne s'y peigne — sous WebKit en CI, où la lecture
+            // dure plus longtemps qu'à Chromium (rouge du 4–5 déc., x [474,580] ; capture : rien sur la semaine). Un texte qui
+            // déborde VRAIMENT (aucun ancêtre qui cache) reste jugé entier.
+            const cache = (e) => { for (let q = e; q && q !== document.body; q = q.parentElement) { const c = getComputedStyle(q); if (/^rect\(0(px)?,? 0(px)?,? 0(px)?,? 0(px)?\)$/.test(c.clip) || c.clipPath === 'inset(50%)') return true; } return false; };
+            const coupe = (e, q0) => { let q = { left: q0.left, right: q0.right, top: q0.top, bottom: q0.bottom };
+              for (let p = e; p && p !== document.body; p = p.parentElement) { const c = getComputedStyle(p); if (c.overflowX !== 'visible' || c.overflowY !== 'visible') { const b = p.getBoundingClientRect(); q = { left: Math.max(q.left, b.left), right: Math.min(q.right, b.right), top: Math.max(q.top, b.top), bottom: Math.min(q.bottom, b.bottom) }; } }
+              return { left: q.left, right: q.right, top: q.top, bottom: q.bottom, width: q.right - q.left, height: q.bottom - q.top }; };
+            const boites = (sel) => [...a.querySelectorAll(sel)].filter((e) => !cache(e)).flatMap((e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].map((q) => coupe(e, q)); }).filter((q) => q.width > 0.5 && q.height > 0.5);
             const chiffre = boites('.vrm-jv2-corps .vrm-jv2-grand, .vrm-jv2-corps .vrm-jv2-faits > span');
             const semaine = boites('.vrm-jv2-frise .vrm-jv2-jour');
             const x = [];
