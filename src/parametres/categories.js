@@ -27,16 +27,26 @@
 export const CATEGORIES = [
   { id: 'compte', ic: 'compte', groupes: [
     { id: 'profil', items: ['prenom'], pied: 'profil' },
-    { id: 'offre', titre: 'parametres.g.abonnement', items: ['abonnement', 'abonnement-ouvrir'] },
     { id: 'connexion', titre: 'reglages.groupe.connexion', items: ['email', 'motdepasse', 'google', 'double', 'appareils', 'code-local', 'connexion-qr'] },
     { id: 'equipe', titre: 'parametres.g.equipe', items: ['equipe', 'lien-aide'] },
     { id: 'sortir', items: ['deconnexion'], pied: 'sortir' },
     { id: 'supprimer', items: ['fermer'] },
   ] },
   { id: 'plateformes', ic: 'grid', groupes: [
-    { id: 'comptes', items: ['adistance', 'connexionsext', 'liens', 'connexions', 'verifier', 'ebay', 'ebay-automatismes', 'ebay-recherches'] },
+    { id: 'comptes', items: ['adistance', 'connexionsext', 'liens', 'connexions', 'verifier', 'ebay', 'ebay-recherches'] },
     { id: 'onglets', titre: 'parametres.g.onglets', items: ['mes-plateformes', 'historique'] },
-    { id: 'emails', titre: 'reglages.groupe.emails-reglages', items: ['adresses', 'adresse-vrm', 'import'] },
+  ] },
+  // (4 déc., A4 — Julien : « sur ordi ils sont mal foutus ») Trois catégories à elles : l'abonnement (sorti de « Mon compte »),
+  // les e-mails (sortis de « Mes plateformes »), les automatismes et offres (ceux de l'extension, ceux d'eBay). Les MÊMES
+  // rangées, les mêmes panneaux ; un lien profond suit sa rangée (la catégorie se déduit d'elle) — rien n'est perdu.
+  { id: 'abonnement', ic: 'wallet', groupes: [
+    { id: 'offre', items: ['abonnement', 'abonnement-ouvrir'] },
+  ] },
+  { id: 'emails', ic: 'mail', groupes: [
+    { id: 'emails', items: ['adresse-vrm', 'adresses', 'import'] },
+  ] },
+  { id: 'automatismes', ic: 'spark', groupes: [
+    { id: 'auto', items: ['automatisations-ext', 'ebay-automatismes'] },
   ] },
   { id: 'ventes', ic: 'truck', groupes: [
     { id: 'impression', titre: 'reglages.groupe.impression', items: ['imprimante'] },
@@ -79,11 +89,11 @@ export const CATEGORIES = [
 
 // Le groupe d'AVANT ⇒ sa catégorie (le filet des réglages ajoutés sans être nommés ci-dessus).
 export const CATEGORIE_DU_GROUPE = {
-  comptes: 'plateformes', 'emails-reglages': 'plateformes', notifications: 'notifications', 'abonnement-lien': 'compte',
+  comptes: 'plateformes', 'emails-reglages': 'emails', notifications: 'notifications', 'abonnement-lien': 'abonnement',
   stock: 'stock', 'annonces-reglages': 'ventes', impression: 'ventes', compta: 'argent', affichage: 'apparence',
   sauvegarde: 'donnees', confort: 'compte', aide: 'aide',
   profil: 'compte', 'connexions-rapides': 'compte', boutique: 'compte', connexion: 'compte', sortir: 'compte', supprimer: 'compte', donnees: 'donnees',
-  abonnement: 'compte',
+  abonnement: 'abonnement',
 };
 export const CATEGORIE_PAR_DEFAUT = 'aide';
 

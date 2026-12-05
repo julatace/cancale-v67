@@ -1,16 +1,18 @@
 // ═════════════════════════════════════════════════════════════════════════════
-//  BANC « VRM FAVORIS TEST » (5 déc. 2026 — Julien : « fais une autre extension à côté qui fait des tests »).
-//  Charge la VRAIE extension vrm-favoris-test/ dans Chromium, sert un FAUX vinted.fr (formes inventées, celles mesurées sur
-//  Vintex et utilisées par VRM jusqu'à la 5.475 : cloche `inbox-notifications/v1/notifications`, `messaging/main/inquiries`,
-//  `messaging/main/conversations/{uuid}`, `api/v2/transactions/{tx}/offers`, `…/replies`), et touche le panneau comme lui.
-//   F1 « Lire mes favoris » : les favoris reconnus par leur lien (web want_it et application vintedfr://messaging) ; une
-//      notification sans lien de favori n'est pas proposée ;
-//   F2 « Envoyer » (offre + message) : les 5 requêtes dans l'ordre, depuis la page (cookies inclus, jeton csrf de la page,
-//      jamais Authorization), corps exacts ; « ✅ ENVOYÉ » seulement quand le message est relu dans la conversation ;
-//   F3 un second « Envoyer » au même favori : rien ne repart ;
-//   F4 le message pas relu ⇒ « ❌ … PAS vu », jamais « envoyé » ;
-//   F5 Vinted répond 429 à la création ⇒ arrêt net, aucune autre requête d'écriture.
-//  Aucune donnée réelle. Lancer : node scripts/bancs/favoris-test-extension.cjs
+//  BANC « VRM FAVORIS TEST » 0.2.0 (5 déc. 2026 — l'envoi PAR LA PAGE, comme une personne).
+//  Charge la VRAIE extension vrm-favoris-test/ dans Chromium et sert un FAUX vinted.fr (formes inventées, aucune donnée
+//  réelle) : la cloche `inbox-notifications/v1/notifications`, et la page d'un favori `/items/{id}/want_it/new?offering_id=`
+//  avec SON formulaire (champ du message, bouton « Envoyer »). C'est LA PAGE qui envoie : son propre écouteur poste la
+//  requête (en-tête `x-page-propre`, son jeton), ajoute la bulle au fil et vide le champ — comme Vinted.
+//   P1 « Lire mes favoris » : favoris reconnus par leur lien (web want_it et application vintedfr://messaging), une
+//      notification sans lien de favori écartée ;
+//   P2 « Envoyer » : l'onglet va sur la page du favori, le message est TAPÉ, « Envoyer » CLIQUÉ ; la seule écriture est
+//      celle de la page (aucune requête d'écriture de l'extension) ; « ✅ ENVOYÉ » quand le message est VU dans le fil ;
+//   P3 un second envoi au même favori : rien ne repart ;
+//   P4 la page n'affiche pas le message ⇒ « Pas envoyé … preuve », jamais « envoyé » ;
+//   P5 la page montre une vérification (captcha) ⇒ arrêt, rien n'est tapé ni cliqué ;
+//   P6 MUTATION : la même extension sans le clic sur « Envoyer » ⇒ jamais « envoyé » (le banc sait voir un clic cassé).
+//  Lancer : node scripts/bancs/favoris-test-extension.cjs
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
 require('./_porte-banc.cjs');   // la garde réseau (audit-garde-bancs G1) : aucun banc ne joint un vrai serveur
@@ -19,107 +21,117 @@ const { chromium } = require('playwright');
 const EXT = path.join(__dirname, '..', '..', 'vrm-favoris-test');
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? ' — ' + String(typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 600) : '')); } };
-const CONV = '0000aaaa-0000-4000-8000-000000000001', TX = '99700001', ITEM = '88800001', USER = '77700001';
+const ITEM = '88800001', USER = '77700001';
+const MESSAGE = 'Bonjour du banc, petit prix possible si tu veux';
 
-async function scenario(nom, { refusCreation = false, messageVu = true, jeton = true, refus400 = false } = {}) {
+// La page d'un favori, telle que la page de Vinted la construit : un fil, un formulaire, SON écouteur d'envoi.
+const pageFavori = ({ fil = true, captcha = false } = {}) => `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>faux vinted</title></head><body>
+<header style="height:60px">faux vinted</header>
+<main style="padding-top:80px">
+${captcha ? '<iframe src="https://geo.captcha-delivery.com/captcha/?banc=1" width="300" height="200"></iframe>' : ''}
+<div id="fil" data-testid="conversation-thread"><div class="bulle">Article : Air Max (banc)</div></div>
+<form id="f" data-testid="conversation-form">
+  <textarea data-testid="conversation-message-input" aria-label="Écrire un message" rows="3" cols="40"></textarea>
+  <button type="submit" data-testid="conversation-send-button" aria-label="Envoyer">Envoyer</button>
+</form></main>
+<script>
+  document.getElementById('f').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const t = document.querySelector('textarea'); const v = t.value.trim(); if (!v) return;
+    await fetch('/api/v2/conversations/banc/replies', { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json', 'x-csrf-token': 'jeton-de-la-page', 'x-page-propre': '1' }, body: JSON.stringify({ content: v }) });
+    ${fil ? "const b = document.createElement('div'); b.className = 'bulle moi'; b.textContent = v; document.getElementById('fil').appendChild(b); t.value = '';" : ''}
+  });
+</script></body></html>`;
+
+async function scenario(nom, { ext = EXT, fil = true, captcha = false } = {}) {
   console.log(`\n── ${nom}`);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-fav-test-'));
   const ctx = await chromium.launchPersistentContext(dir, { headless: true, executablePath: '/opt/pw-browsers/chromium',
-    args: ['--no-sandbox', `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--headless=new'] });
+    args: ['--no-sandbox', `--disable-extensions-except=${ext}`, `--load-extension=${ext}`, '--headless=new'] });
   const req = [];
-  const repondre = (route, status, json) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://www.vinted.fr', 'access-control-allow-credentials': 'true' }, body: JSON.stringify(json) });
-  let messageEnvoye = '';
-  await ctx.route(/^https:\/\/(www|api)\.vinted\.fr\//, async (route) => {
+  const json = (route, status, j) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://www.vinted.fr', 'access-control-allow-credentials': 'true' }, body: JSON.stringify(j) });
+  await ctx.route(/^https:\/\/(www|api|geo)\.(vinted\.fr|captcha-delivery\.com)\//, async (route) => {
     const r = route.request(), u = new URL(r.url()), m = r.method();
-    if (m === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': 'https://www.vinted.fr', 'access-control-allow-credentials': 'true', 'access-control-allow-headers': 'content-type,x-csrf-token,x-anon-id,accept', 'access-control-allow-methods': 'GET,POST' } });
+    if (m === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': 'https://www.vinted.fr', 'access-control-allow-credentials': 'true', 'access-control-allow-headers': 'content-type,x-csrf-token,x-page-propre,accept', 'access-control-allow-methods': 'GET,POST' } });
+    if (u.hostname.includes('captcha')) return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<p>vérification</p>' });
     const h = r.headers();
-    // (0.1.1) Comme le vrai vinted.fr mesuré le 5 déc. : AUCUNE balise meta ; le jeton n'existe que dans les en-têtes des requêtes de la page.
-    if (u.hostname === 'www.vinted.fr' && (u.pathname === '/' || u.pathname === '/inbox')) return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html><head></head><body>faux vinted' + (jeton ? '<script>fetch("/api/v2/ping",{headers:{"x-csrf-token":"jeton-banc","x-anon-id":"anon-banc"}})</script>' : '') + '</body></html>' });
-    if (u.pathname === '/api/v2/ping') return repondre(route, 200, {});
-    if (u.pathname === '/api/v2/ping') return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://www.vinted.fr' }, body: '{}' });
-    req.push({ m, p: u.hostname.split('.')[0] + ' ' + u.pathname, corps: r.postData() ? JSON.parse(r.postData()) : null, csrf: h['x-csrf-token'] || '', auth: !!h['authorization'] });
-    if (/inbox-notifications\/v1\/notifications$/.test(u.pathname)) return repondre(route, 200, { notifications: [
+    if (r.resourceType() === 'fetch' || r.resourceType() === 'xhr') req.push({ m, p: u.hostname.split('.')[0] + ' ' + u.pathname, page: h['x-page-propre'] === '1', corps: r.postData() || '' });
+    if (u.hostname === 'www.vinted.fr' && u.pathname === '/') return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html><html><head><meta charset="utf-8"></head><body>faux vinted</body></html>' });
+    if (/^\/items\/\d+(-[^/]*)?\/want_it\/new$/.test(u.pathname)) return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: pageFavori({ fil, captcha }) });
+    if (/inbox-notifications\/v1\/notifications$/.test(u.pathname)) return json(route, 200, { notifications: [
       { id: 1, body: 'acheteur_a a ajouté ton article à ses favoris', link: `https://www.vinted.fr/items/${ITEM}-air-max/want_it/new?offering_id=${USER}` },
       { id: 2, body: 'acheteur_b a ajouté ton article à ses favoris', link: 'vintedfr://messaging?item_id=88800002&user_id=77700002' },
       { id: 3, body: 'Ta commande est arrivée', link: 'https://www.vinted.fr/inbox/123' },
-    ], pagination: { current_page: 1, total_pages: 1 } });
-    if (/\/api\/v2\/items\/\d+$/.test(u.pathname)) return repondre(route, 200, { item: { id: Number(ITEM), is_closed: false } });
-    if (u.pathname === '/messaging/main/inquiries') return refusCreation ? repondre(route, 429, { message: 'trop' }) : refus400 ? repondre(route, 400, { code: 'banc_refus', message: 'Message de refus du banc' }) : repondre(route, 201, { conversation: { id: CONV } });
-    if (u.pathname === `/messaging/main/conversations/${CONV}`) return repondre(route, 200, { conversation: { id: CONV, transaction: { id: Number(TX) }, messages: messageVu && messageEnvoye ? [{ entity: { body: messageEnvoye } }] : [] } });
-    if (u.pathname === `/api/v2/transactions/${TX}/offers`) return repondre(route, 200, { offer: { id: 5 } });
-    if (u.pathname === `/messaging/main/conversations/${CONV}/replies`) { messageEnvoye = (JSON.parse(r.postData() || '{}').content) || ''; return repondre(route, 201, { message: { id: 9 } }); }
-    return repondre(route, 404, {});
+    ] });
+    if (u.pathname === '/api/v2/conversations/banc/replies') return json(route, 201, { message: { id: 9 } });
+    return json(route, 404, {});
   });
-  const vinted = await ctx.newPage(); await vinted.goto('https://www.vinted.fr/'); await vinted.waitForTimeout(500);
+  const vinted = await ctx.newPage(); await vinted.goto('https://www.vinted.fr/'); await vinted.waitForTimeout(400);
   let sw = ctx.serviceWorkers()[0]; if (!sw) sw = await ctx.waitForEvent('serviceworker', { timeout: 15000 });
   const extId = sw.url().split('/')[2];
   const pan = await ctx.newPage(); await pan.goto(`chrome-extension://${extId}/panneau.html`);
   pan.on('dialog', (d) => d.accept());
+  await vinted.bringToFront();   // l'onglet vinted.fr est l'onglet actif de sa fenêtre
   await pan.click('#lire'); await pan.waitForTimeout(1500);
   const liste = await pan.$$eval('#liste li', (l) => l.map((x) => x.textContent));
   const log = () => pan.$eval('#journal', (j) => j.innerText);
-  return { ctx, pan, req, liste, log };
+  const envoyer = async () => {
+    await pan.click('#liste li'); await pan.fill('#message', MESSAGE); await pan.click('#envoyer');
+    await pan.waitForFunction(() => /✅ ENVOYÉ|❌|⛔/.test(document.getElementById('journal').innerText), null, { timeout: 60000 }).catch(() => {});
+  };
+  return { ctx, pan, vinted, req, liste, log, envoyer };
 }
 
 (async () => {
+  let mutDir = null;
   try {
-    // F1–F3
     {
-      const { ctx, pan, req, liste, log } = await scenario('F1–F3 · lire, envoyer offre + message, pas de second envoi');
-      dit(liste.length === 2 && /acheteur_a/.test(liste[0]) && /acheteur_b/.test(liste[1]), 'F1 deux favoris reconnus (lien web et lien d’application), la commande écartée', liste);
-      await pan.click('#liste li'); await pan.fill('#prix', '45'); await pan.fill('#message', 'Bonjour du banc, petit prix possible');
+      const { ctx, vinted, req, liste, log, envoyer, pan } = await scenario('P1–P3 · lire, envoyer par la page, pas de second envoi');
+      dit(liste.length === 2 && /acheteur_a/.test(liste[0]) && /acheteur_b/.test(liste[1]), 'P1 deux favoris reconnus (lien web et lien d’application), la commande écartée', liste);
       const avant = req.length;
-      await pan.click('#envoyer');
-      await pan.waitForFunction(() => /ENVOYÉ|PAS vu|❌/.test(document.getElementById('journal').innerText), null, { timeout: 30000 }).catch(() => {});
-      const faites = req.slice(avant).map((x) => `${x.m} ${x.p}`);
-      const attendu = ['POST api /messaging/main/inquiries', `GET api /messaging/main/conversations/${CONV}`, `POST www /api/v2/transactions/${TX}/offers`, `POST api /messaging/main/conversations/${CONV}/replies`, `GET api /messaging/main/conversations/${CONV}`];
-      dit(JSON.stringify(faites) === JSON.stringify(attendu), 'F2 les 5 requêtes, dans l’ordre', faites);
-      const c = req.slice(avant);
-      dit(c[0] && JSON.stringify(c[0].corps) === JSON.stringify({ item_ids: [Number(ITEM)], receiver_id: Number(USER) }), 'F2 la conversation : {item_ids:[article], receiver_id:personne}', c[0] && c[0].corps);
-      dit(c[2] && JSON.stringify(c[2].corps) === JSON.stringify({ offer: { currency: 'EUR', price: '45.00' } }), 'F2 l’offre : {offer:{currency:"EUR", price:"45.00"}}', c[2] && c[2].corps);
-      dit(c[3] && c[3].corps && c[3].corps.content === 'Bonjour du banc, petit prix possible' && c[3].corps.is_personal_data_sharing_check_skipped === false, 'F2 le message : {content, is_personal_data_sharing_check_skipped:false, …}', c[3] && c[3].corps);
-      dit(c.every((x) => x.csrf === 'jeton-banc' && !x.auth), 'F2 depuis la page : jeton csrf de la page, jamais un Authorization', c.map((x) => [x.csrf, x.auth]));
-      dit(/✅ ENVOYÉ/.test(await log()), 'F2 « ✅ ENVOYÉ » quand le message est relu dans la conversation');
-      const n = req.length; await pan.click('#liste li'); await pan.evaluate(() => document.getElementById('envoyer').click()); await pan.waitForTimeout(1200);
-      dit(req.length === n && /Déjà envoyé|déjà envoyé/.test(await log() + (await pan.$eval('#liste', (l) => l.innerText))), 'F3 un second envoi au même favori : rien ne repart', req.slice(n).map((x) => x.p));
-      await ctx.close();
-    }
-    // F4
-    {
-      const { ctx, pan, log } = await scenario('F4 · le message n’est pas relu', { messageVu: false });
-      await pan.click('#liste li'); await pan.fill('#prix', ''); await pan.click('#envoyer');
-      await pan.waitForFunction(() => /ENVOYÉ|PAS vu/.test(document.getElementById('journal').innerText), null, { timeout: 30000 }).catch(() => {});
+      await envoyer();
       const l = await log();
-      dit(/PAS vu/.test(l) && !/✅ ENVOYÉ/.test(l), 'F4 « PAS vu », jamais « envoyé »', l.slice(-300));
+      dit(/want_it\/new/.test(vinted.url()) && vinted.url().includes(`offering_id=${USER}`), 'P2 l’onglet est allé sur la page du favori', vinted.url());
+      const ecr = req.slice(avant).filter((x) => x.m !== 'GET');
+      dit(ecr.length === 1 && ecr[0].page && /"content":"Bonjour du banc/.test(ecr[0].corps), 'P2 une seule écriture, celle de LA PAGE (son écouteur, après le clic), avec le texte tapé', ecr);
+      dit(req.slice(avant).every((x) => x.m === 'GET' || x.page), 'P2 aucune requête d’écriture de l’extension', req.slice(avant).filter((x) => x.m !== 'GET' && !x.page));
+      dit(/✅ ENVOYÉ/.test(l), 'P2 « ✅ ENVOYÉ » : le message est VU dans le fil', l.slice(-400));
+      const filTexte = await vinted.$eval('#fil', (f) => f.innerText);
+      dit(filTexte.includes(MESSAGE), 'P2 le message est bien dans le fil de la page', filTexte);
+      const n = req.length; await pan.click('#liste li'); await pan.evaluate(() => document.getElementById('envoyer').click()); await pan.waitForTimeout(1500);
+      dit(req.slice(n).every((x) => x.m === 'GET') && /déjà envoyé/i.test(await log() + (await pan.$eval('#liste', (x) => x.innerText))), 'P3 un second envoi au même favori : rien ne repart', req.slice(n).map((x) => x.p));
       await ctx.close();
     }
-    // F6 (0.1.1) : la page n'a encore envoyé aucun jeton ⇒ aucune écriture ne part, la phrase dit de recharger.
     {
-      const { ctx, pan, req, log } = await scenario('F6 · aucun jeton relevé dans la page', { jeton: false });
-      await pan.click('#liste li'); const avant = req.length; await pan.click('#envoyer');
-      await pan.waitForFunction(() => /⛔|❌|ENVOYÉ/.test(document.getElementById('journal').innerText), null, { timeout: 20000 }).catch(() => {});
-      const ecr = req.slice(avant).filter((x) => x.m !== 'GET').map((x) => x.p);
-      dit(!ecr.length && /RECHARGE l’onglet vinted\.fr/.test(await log()), 'F6 sans jeton : aucune écriture ne part, « recharge l’onglet vinted.fr »', ecr);
+      const { ctx, log, envoyer } = await scenario('P4 · la page n’affiche pas le message', { fil: false });
+      await envoyer();
+      const l = await log();
+      dit(/Pas envoyé — étape « preuve »/.test(l) && !/✅ ENVOYÉ/.test(l), 'P4 « Pas envoyé … preuve », jamais « envoyé »', l.slice(-400));
       await ctx.close();
     }
-    // F7 (0.1.1) : un refus 400 dit le code et le message de Vinted.
     {
-      const { ctx, pan, log } = await scenario('F7 · Vinted refuse la création (400)', { refus400: true });
-      await pan.click('#liste li'); await pan.click('#envoyer');
-      await pan.waitForFunction(() => /❌|⛔/.test(document.getElementById('journal').innerText), null, { timeout: 20000 }).catch(() => {});
-      dit(/HTTP 400 .*code banc_refus .*« Message de refus du banc »/.test(await log()), 'F7 le 400 dit le code et le message de Vinted', (await log()).slice(-300));
+      const { ctx, req, log, envoyer, vinted } = await scenario('P5 · la page demande une vérification', { captcha: true });
+      const avant = req.length; await envoyer();
+      const l = await log();
+      const val = await vinted.$eval('textarea', (t) => t.value).catch(() => '?');
+      dit(/⛔ Vinted demande une vérification/.test(l) && !req.slice(avant).some((x) => x.m !== 'GET') && val === '', 'P5 captcha : arrêt, rien tapé, rien envoyé', [l.slice(-300), val]);
       await ctx.close();
     }
-    // F5
     {
-      const { ctx, pan, req, log } = await scenario('F5 · Vinted répond 429', { refusCreation: true });
-      await pan.click('#liste li'); const avant = req.length; await pan.click('#envoyer');
-      await pan.waitForFunction(() => /⛔|❌/.test(document.getElementById('journal').innerText), null, { timeout: 20000 }).catch(() => {});
-      const apres = req.slice(avant).map((x) => `${x.m} ${x.p}`);
-      dit(apres.length === 1 && /429/.test(await log()), 'F5 arrêt net au 429 : une seule requête partie', apres);
+      // P6 — MUTATION : on retire le clic sur « Envoyer » d'une COPIE de l'extension ; le banc doit le voir.
+      mutDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-fav-mut-'));
+      fs.cpSync(EXT, mutDir, { recursive: true });
+      const p = path.join(mutDir, 'panneau.js'); const src = fs.readFileSync(p, 'utf8');
+      dit(src.includes('b.el.click();'), 'P6 la mutation trouve le clic à casser');
+      fs.writeFileSync(p, src.replace('b.el.click();', '/* clic retiré par la mutation */'));
+      const { ctx, req, log, envoyer } = await scenario('P6 · mutation : sans le clic sur « Envoyer »', { ext: mutDir });
+      const avant = req.length; await envoyer();
+      const l = await log();
+      dit(!/✅ ENVOYÉ/.test(l) && !req.slice(avant).some((x) => x.m !== 'GET'), 'P6 sans clic : rien ne part et jamais « envoyé » (la mutation est prise)', l.slice(-300));
       await ctx.close();
     }
   } catch (e) { dit(false, 'le banc a pu s’exécuter', String(e && e.stack || e).slice(0, 500)); }
+  finally { if (mutDir) try { fs.rmSync(mutDir, { recursive: true, force: true }); } catch (_) {} }
   console.log(`\nfavoris-test-extension : ${ok} ✅ · ${ko} ❌`);
   process.exit(ko ? 1 : 0);
 })();

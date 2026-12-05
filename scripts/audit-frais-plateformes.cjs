@@ -86,7 +86,10 @@ const charger = async (texte, nom) => {
     dit(G.sites.every((x) => x.passu && x.frais == null), 'rien de publié ni lu ⇒ « pas lu », jamais 0 €');
   }
   const A0 = sansCommentaires(APP);
-  dit(/<FraisParSiteCarte periode=\{periodeStats\} ebayCommandes=\{ebayCommandes\}( ventesVc=\{ventesVc\})?\/>/.test(A0), 'Statistiques monte « Frais par site » sur la période choisie');
+  // (5 déc., Argent lisible) La période choisie de Statistiques natif est la FENÊTRE de l'Aperçu (7 · 30 · 90 j, `periodeVue`) ;
+  // l'écran d'avant garde son choix (`periodeStats`). Les deux sont exigés : la carte reçoit la période de l'écran, jamais une autre.
+  dit(/<FraisParSiteCarte periode=\{periodeVue\} ebayCommandes=\{ebayCommandes\}( ventesVc=\{ventesVc\})?\/>/.test(A0)
+    && /const periodeVue = pilotage \? 'j' \+ fenStats : periodeStats;/.test(A0), 'Statistiques monte « Frais par site » sur la période choisie');
   dit(/fraisParPlateforme\(\{ releve: releve \? releve\.l : null, ebay: Array\.isArray\(ebayCommandes\) \? ebayCommandes : null, packs: compta && compta\.packs/.test(A0), 'avec le relevé de Ventes, les commandes eBay et les packs de Comptabilité');
   console.log(`\n${ko ? '❌' : '✅'} audit-frais-plateformes : ${ok} vert(s), ${ko} rouge(s)${MUT ? ' [mutation ' + MUT + ']' : ''}`);
   process.exit(ko ? 1 : 0);

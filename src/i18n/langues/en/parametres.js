@@ -54,5 +54,23 @@ export default {
   "parametres.appExt.jamais": "date not read",
   "parametres.appExt.active": "Active",
   "parametres.appExt.pourquoi": "Why?",
-  "parametres.appExt.pourquoi.texte": "Each browser where the VRM extension runs for this account, its version and last read. “Log out everywhere” also closes the extension."
+  "parametres.appExt.pourquoi.texte": "Each browser where the VRM extension runs for this account, its version and last read. “Log out everywhere” also closes the extension.",
+  // (4 déc., A4) le bandeau de fin d’essai (coque) : son texte, « Gérer », « Masquer pour aujourd’hui ».
+  "abo.rappel.aujourdhui": "today",
+  "abo.rappel.demain": "tomorrow",
+  "abo.rappel.dans": "in {n} days",
+  "abo.rappel.le": " (on {date})",
+  "abo.rappel.resilie": "Your free trial ends {quand}. Nothing will be charged: you cancelled it.",
+  "abo.rappel.prix": "Your free trial ends {quand}{fin}: then {prix}, unless you cancel before.",
+  "abo.rappel.sansPrix": "Your free trial ends {quand}{fin}: then the subscription starts, unless you cancel before.",
+  "abo.rappel.gerer": "Manage",
+  "abo.rappel.masquer": "Hide for today",
+  // (4 déc., A4) trois catégories de Paramètres : Abonnement, E-mails, Automatismes et offres.
+  "parametres.cat.abonnement": "Subscription",
+  "parametres.cat.abonnement.desc": "Your plan, your card, your invoices",
+  "parametres.cat.emails": "Emails",
+  "parametres.cat.emails.desc": "Your VRM address, your mailbox",
+  "parametres.cat.automatismes": "Automations and offers",
+  "parametres.cat.automatismes.desc": "Offers, price drops, eBay",
+  "auto.ext.desc": "Vinted, Leboncoin, Vestiaire: set in the extension",
 };

@@ -142,7 +142,8 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
   await ctx.close();
 }
 
-(async () => {
+module.exports = { micro };
+if (require.main === module) (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {

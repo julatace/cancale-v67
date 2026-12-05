@@ -33,6 +33,14 @@ export const NOUVEAUTES = Object.freeze([
   // (5 déc., Julien : « Messages […] mal agencé […] vraiment pas ouf ») À l'ordinateur, Messages devient une messagerie : la
   // liste pleine hauteur à gauche sans carte autour, rangées à filets, la conversation à droite. Banc messages-messagerie.
   { id: 'messages-messagerie', date: '2026-12-05', titre: 'Messages, rangés comme une messagerie', phrase: 'Répondre et faire une offre en bas, comme une messagerie.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (5 déc., graphiques) Statistiques · Aperçu : CA et bénéfice mois par mois en colonnes, rythme du mois, part de chaque compte.
+  { id: 'stats-graphiques', date: '2026-12-05', titre: 'Statistiques : CA et bénéfice en graphiques', phrase: 'Le rythme du mois et la part de chaque compte.', tab: 'stats', pour: 'tous', mode: 'tous' },
+  // (5 déc., Argent lisible, 3e passe) Statistiques sans « Mois ▾ » : ventes, panier, marge sur la période choisie ; l'objectif dans Mois.
+  { id: 'objectif-dans-mois', date: '2026-12-05', titre: 'L’objectif du mois se règle dans Mois', phrase: 'Statistiques suit une seule période : 7, 30 ou 90 jours.', tab: 'argent', pour: 'tous', mode: 'tous' },
+  // (5 déc.) Julien : « un logo facture à la place de Pourquoi et Envoyer » — Argent → Factures, chaque ligne.
+  { id: 'factures-icone', date: '2026-12-05', titre: 'Factures acheteurs : une icône par vente', phrase: 'Pleine : prête à envoyer. Pâle : touche pour savoir pourquoi.', tab: 'invoices', pour: 'tous', mode: 'tous' },
+  // (5 déc., Argent lisible) Statistiques : « Aperçu » en graphiques (mois, sites, comptes) ; Factures rangées par état ; l'écart au mois d'avant.
+  { id: 'argent-trois-secondes', date: '2026-12-05', titre: 'Argent : des graphiques, des factures rangées', phrase: 'Mois, sites et comptes en un coup d’œil ; factures par état.', tab: 'stats', pour: 'tous', mode: 'tous' },
   // (5 déc., chantier accueil-gris) La page d'accueil publique : la refonte du 1er déc. (#1593) au gris de Ma journée, questions
   // repliées, images refaites depuis l'app actuelle en mode exemple (audit-accueil-images, banc accueil-actuel).
   { id: 'accueil-gris', date: '2026-12-05', titre: 'La page d’accueil montre le VRM actuel', phrase: 'Gris foncé, questions repliées, images de l’app d’aujourd’hui.', tab: 'journee', pour: 'proprietaire', mode: 'tous' },
@@ -69,6 +77,16 @@ export const NOUVEAUTES = Object.freeze([
   // (4 déc., R9 correctifs-restes) docs/passation/2026-12-04-correctifs-restes.md : un `_` de filtre LIKE ne mélange plus les
   // bordereaux de retour avec ceux des ventes ; le petit titre ne passe plus sous les boutons ; un QR illisible n'est plus une image cassée.
   { id: 'correctifs-restes', date: '2026-12-04', titre: 'Bordereaux, titre et codes plus justes', phrase: 'Retours séparés des ventes, titre lisible, QR cassé masqué.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (4 déc., chantier A4, demande de Julien) Paramètres : Abonnement, E-mails, Automatismes et offres ont leur catégorie, la même
+  // au téléphone et à l'ordinateur (src/parametres/categories.js) ; rien n'est retiré, un lien suit sa rangée.
+  { id: 'parametres-13-categories', date: '2026-12-04', titre: 'Paramètres mieux rangés', phrase: 'Abonnement, e-mails, automatismes : chacun sa place.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (4 déc., chantier A4, demande de Julien relayée par le coordinateur) Paramètres → « Mon adresse VRM » en UN écran : l'adresse,
+  // « Copier », « Faire l'essai », l'état (« Reçu », « En attente », « Pas reçu : quoi faire ») ; pas prête ⇒ LA chose qui manque.
+  { id: 'adresse-vrm-un-ecran', date: '2026-12-04', titre: 'Mon adresse VRM, en un écran', phrase: 'Copier, faire l’essai, et voir si c’est reçu.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (4 déc., chantier A4 audit-site-4) Robot « chaque bouton » sur Menu, Paramètres et leurs pages : le scanner refermé sans
+  // rien trouver ramène à l'écran d'où il a été ouvert (il laissait sur Ventes) — banc scanner-retour ; Menu → « Langue » : un
+  // retour ramène au Menu (il en fallait trois) — banc reglages-lien-retour ; « Marquer mes photos » répond au 1er toucher.
+  { id: 'audit-site-4', date: '2026-12-04', titre: 'Menu et Paramètres : chaque bouton revu', phrase: 'Scanner, Langue, « Marquer mes photos » : le bon geste, du premier coup.', tab: 'menu', pour: 'tous', mode: 'tous' },
   // (4 déc., ext. 5.539) Republier sur Leboncoin depuis le panneau (copie gardée avant la suppression, même N°, sans booster) ;
   // « Supprimer de Vestiaire » d'un toucher, appris de SA suppression à la main (éteint tant que pas appris).
   { id: 'repub-lbc-suppr-vc', date: '2026-12-04', titre: 'Republier sur Leboncoin, supprimer sur Vestiaire', phrase: 'Même N°, copie gardée avant ; Vestiaire apprend de ton geste.', tab: 'leboncoin', pour: 'tous', mode: 'tous' },
