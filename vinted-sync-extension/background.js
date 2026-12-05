@@ -29415,6 +29415,19 @@ function issueRelectureFavori(c, uid, texte, idMsg) {
   if (monMessageFavori(ms, uid) === true) return { pourquoi: 'autre_texte' };
   return false;
 }
+// 5.552 : CHEMIN DES REQUÊTES seulement (un envoi `req: 1`) — la conversation relue comme la relecture d'après l'envoi
+//    (`messageFavoriRelu`) : GET depuis l'onglet vinted.fr, sans paramètre, une requête, aucune écriture. Rend l'issue
+//    (`issueRelectureFavori`), ou { pause } (refusée, rien n'est parti), { sansPage }, { frein } (403/429/vérification : la pause posée).
+async function relireFavoriParRequetes(acc, uid, e) {
+  const uuid = String((e && e.conv) || '').toLowerCase();
+  if (!(e && e.req) || !RE_UUID_CONV.test(uuid)) return { pourquoi: 'illisible' };
+  const l = await vintedPage(acc, 'GET', adresseMessagerieVinted(acc.domain, uuid), null, { timeoutMs: 12000 });
+  if (l && l.pause && !l.robot) return { pause: true };
+  if (freinFavoriAuto(l)) return { frein: true };
+  if (l && l.sansPage) return { sansPage: true };
+  const c = l && l.ok ? convMessagerieLue(l.json, uuid) : null;
+  return issueRelectureFavori(c, uid, String(e.t || ''), String(e.idm || ''));
+}
 let _aVerifierEnVol = false;
 async function verifierFavorisAVerifier() {
   if (_aVerifierEnVol || _favorisCarteEnVol) return null;
@@ -29453,13 +29466,12 @@ async function verifierFavorisAVerifier() {
     let parti = null;
     if (parReq(e)) {
       // 5.552 : la conversation relue comme après l'envoi — la page la relit (GET, sans paramètre), une requête, aucune écriture.
-      const uuid = String(e.conv).toLowerCase();
-      const l = await vintedPage(acc, 'GET', adresseMessagerieVinted(acc.domain, uuid), null, { timeoutMs: 12000 });
-      if (l && l.pause && !l.robot) { await poserMemo(avant); noterDiag('favori_a_verifier_pause'); return { nid, verdict: null, pourquoi: 'pause' }; }   // rien n'est parti : pas compté
-      if (freinFavoriAuto(l)) { noterDiag('favori_a_verifier_frein'); return pasSu('frein'); }
-      if (l && l.sansPage) { await poserMemo(avant); return { nid, verdict: null, pourquoi: 'onglet' }; }   // pas d'onglet vinted.fr : rien n'est parti
-      const c = l && l.ok ? convMessagerieLue(l.json, uuid) : null;
-      const iss = issueRelectureFavori(c, st.uid, String(e.t || ''), String(e.idm || ''));
+      //    La lecture elle-même vit dans le chemin des REQUÊTES (`relireFavoriParRequetes`) : le chemin de la PAGE (ici, branche
+      //    `else`) reste sans aucune requête de VRM (audit-favoris-discretion D5b).
+      const iss = await relireFavoriParRequetes(acc, st.uid, e);
+      if (iss && iss.pause) { await poserMemo(avant); noterDiag('favori_a_verifier_pause'); return { nid, verdict: null, pourquoi: 'pause' }; }   // rien n'est parti : pas compté
+      if (iss && iss.sansPage) { await poserMemo(avant); return { nid, verdict: null, pourquoi: 'onglet' }; }   // pas d'onglet vinted.fr : rien n'est parti
+      if (iss && iss.frein) { noterDiag('favori_a_verifier_frein'); return pasSu('frein'); }
       if (iss === true || iss === false) parti = iss;
       else return pasSu(iss.pourquoi);
     } else {

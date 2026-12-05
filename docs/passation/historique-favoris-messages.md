@@ -2515,7 +2515,9 @@ ne touche que l'affichage.
   vérification, « Tout arrêter », un envoi en cours, un autre compte ; dans le budget de LECTURE (`gardeLecture`, classe
   `enligne`) ; la conversation relue par la MÊME lecture que la relecture d'après l'envoi (`vintedPage` GET de
   `messaging/main/conversations/{uuid}`, sans paramètre : une requête à la fois, refusée pendant une pause, pause posée sur
-  tout 403/429) ; aucune écriture ;
+  tout 403/429) ; aucune écriture. Cette lecture vit dans le chemin des REQUÊTES (`relireFavoriParRequetes`), jamais dans
+  `verifierFavorisAVerifier` : le chemin de la PAGE reste sans aucune requête de VRM (`audit-favoris-discretion` D5b, rouge
+  dans la 1re version de la PR parce que le GET était écrit dans `verifierFavorisAVerifier`, vert depuis) ;
 - l'issue (`issueRelectureFavori`) : SON texte ou l'id rendu retrouvé (`messageFavoriDans`, la règle de la 5.550) ⇒
   `trancher` parti (« Envoyé ») ; la conversation lue EN ENTIER (une page, chaque message écrit porte un auteur lu), aucun
   message de lui ⇒ `trancher` pas parti (« Pas envoyé · relu sur Vinted : rien n'est parti ») et le registre « jamais deux
