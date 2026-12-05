@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., ext. 5.550) un message aux favoris parti et relu dans la conversation se dit « envoyé » (relecture tolérante :
+  // id rendu par Vinted, texte normalisé, jamais un autre auteur) ; après une offre faite, jamais « rien n'est parti ».
+  { id: 'favoris-envoye-relu-5550', date: '2026-12-05', titre: 'Favoris : « envoyé » quand c’est parti', phrase: 'Extension 5.550.0 : le message relu dans la conversation compte comme envoyé.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (5 déc., ext. 5.549, Julien : « fais comme Vintex ») les messages aux favoris repartent par les requêtes de la page vinted.fr
   // (le chemin 5.455–5.475, liste blanche de 3 écritures) ; jeton de la page, « envoyé » seulement relu (audit-favoris-requetes-vintex).
   { id: 'favoris-envoi-direct-5549', date: '2026-12-05', titre: 'Favoris : envoi direct, sans clic', phrase: 'Extension 5.549.0 : message et offre partent depuis l’onglet vinted.fr.', tab: 'favoris', pour: 'tous', mode: 'tous' },
