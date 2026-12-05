@@ -49,5 +49,18 @@ export default {
   "fa.icone.pourquoi": "Warum keine Rechnung?",
   "fa.icone.avoir": "Rechnung mit einer Gutschrift stornieren",
   "sa.hero": "Verkauft · {sur}",
-  "sa.precFenetre": "den {n} Tagen davor"
+  "sa.precFenetre": "den {n} Tagen davor",
+  "sg.enCours": "läuft",
+  "sg.ventesN": {"one": "{v} Verkauf", "other": "{v} Verkäufe"},
+  "sg.ca.titre": "Umsatz",
+  "sg.benef.titre": "Gewinn",
+  "sg.benef.couv": "Einkaufspreis bekannt {k}/{n}",
+  "sg.benef.aucun": "Kein bekannter Einkaufspreis in diesen Monaten.",
+  "sg.benef.note": "Verkäufe mit bekanntem Einkaufspreis, nach Auszahlungsmonat.",
+  "sg.benef.completer": "Einkaufspreise ergänzen",
+  "sg.rythme.titre": "Tempo des Monats",
+  "sg.rythme.memesJours": "{mois}, gleiche Tage",
+  "sg.rythme.avantPasSu": "{mois}: unbekannt",
+  "sg.rythme.avantJour": "{mois}: {v}",
+  "sg.rythme.aria": "Diesen Monat verkauft: {v}, {ecart} gegenüber dem Vormonat am gleichen Tag"
 };

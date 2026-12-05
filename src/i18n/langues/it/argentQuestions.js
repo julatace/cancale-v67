@@ -49,5 +49,18 @@ export default {
   "fa.icone.pourquoi": "Perché nessuna fattura?",
   "fa.icone.avoir": "Annulla la fattura con una nota di credito",
   "sa.hero": "Venduto · {sur}",
-  "sa.precFenetre": "i {n} giorni precedenti"
+  "sa.precFenetre": "i {n} giorni precedenti",
+  "sg.enCours": "in corso",
+  "sg.ventesN": {"one": "{v} vendita", "other": "{v} vendite"},
+  "sg.ca.titre": "Fatturato",
+  "sg.benef.titre": "Utile",
+  "sg.benef.couv": "prezzo d’acquisto noto {k}/{n}",
+  "sg.benef.aucun": "Nessun prezzo d’acquisto noto in questi mesi.",
+  "sg.benef.note": "Vendite con prezzo d’acquisto noto, per mese del pagamento.",
+  "sg.benef.completer": "Completa i prezzi d’acquisto",
+  "sg.rythme.titre": "Ritmo del mese",
+  "sg.rythme.memesJours": "{mois}, stessi giorni",
+  "sg.rythme.avantPasSu": "{mois}: non noto",
+  "sg.rythme.avantJour": "{mois}: {v}",
+  "sg.rythme.aria": "Venduto questo mese: {v}, {ecart} rispetto al mese prima nello stesso giorno"
 };

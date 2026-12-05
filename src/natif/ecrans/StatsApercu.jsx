@@ -10,6 +10,7 @@
 import React from 'react';
 import { tr, nombre, localeCourante } from '../../i18n/index.js';
 import { Colonne, Carte, Vide, Bouton, Faits, Fait } from '../index.js';
+import { ColonnesMois, CourbeRythme, ComptesPart, bulleCa, useLarge } from './StatsGraphes.jsx';
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
 const nomMois = (t, forme = 'long') => { try { return new Date(t).toLocaleDateString(localeCourante(), { month: forme }); } catch (_) { return ''; } };
@@ -35,7 +36,8 @@ function Anneau({ parts, libelle, centre }) {
 // Les parts arrondies ferment à 100 % (la dernière prend le reste), comme `Repartition`.
 const enPct = (parts) => { const t = parts.reduce((s, p) => s + p.v, 0); let c = 0; return parts.map((p, k) => { const x = t > 0 ? (k === parts.length - 1 ? Math.max(0, 100 - c) : Math.round((p.v / t) * 100)) : 0; c += x; return { ...p, pct: x }; }); };
 
-export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x) => String(x), sur = '', f = '30', onNav = null, Icon = null }) {
+export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x) => String(x), sur = '', f = '30', onNav = null, onSaisirPrix = null, Icon = null }) {
+  const large = useLarge();
   const lecture = (etats.ventes || 'encours') === 'encours' || apercu === undefined;
   // Rien de lu : UNE phrase et le geste qui l'obtient (jamais trois cartes de « — »).
   if (!lecture && (etats.ventes === 'passu' || apercu === null)) {
@@ -43,13 +45,16 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
       action={onNav ? <Bouton variante="teinte" icone={Icon ? <Icon name="link" size={20}/> : null} attrs={{ 'data-sa-geste': 'relier' }} onClick={() => onNav('vintedaccounts')}>{tr('sa.vide.geste')}</Bouton> : null}/></div></Colonne>;
   }
   const M6 = apercu && Array.isArray(apercu.mois6) ? apercu.mois6 : [];
-  const max6 = Math.max(0, ...M6.map((x) => (x.v > 0 ? x.v : 0)));
   // Au-dessus d'une barre : le montant entier, sans centimes (« 3 864 € », la même mise en forme que le reste d'Argent).
   const montantCourt = (v) => montant(Math.round(v));
-  const auMoins = (x) => (x.partiel ? tr('journee.moins') + ' ' : '');
   const sites = M && Array.isArray(M.plateformes) ? M.plateformes.filter((x) => x && x.v != null && x.v > 0).map((x, i) => ({ cle: x.cle, nom: x.nom, v: Number(x.v), vp: !!x.vp, n: x.n, ton: Math.min(5, i + 1) })) : null;
-  const comptes = M && Array.isArray(M.comptes) ? M.comptes.filter((x) => x && x.v != null && x.v > 0).slice(0, 6) : null;
-  const maxC = comptes && comptes.length ? Math.max(...comptes.map((x) => Number(x.v))) : 0;
+  const comptesTous = M && Array.isArray(M.comptes) ? M.comptes.filter((x) => x && x.v != null && x.v > 0) : null;
+  const comptes = comptesTous ? comptesTous.slice(0, 6) : null;
+  // L'axe et les colonnes nombreuses : le montant entier, ou « 3,7 k€ » au-delà de six colonnes (la place d'un mois).
+  const montantAxe = (v) => montant(Math.round(v));
+  const montantK = (v) => (v == null ? '—' : Math.abs(v) >= 1000 ? (v < 0 ? '−' : '') + nombre(Math.round(Math.abs(v) / 100) / 10) + ' k€' : (v < 0 ? '−' : '') + montant(Math.round(Math.abs(v))));
+  const majuscule = (x) => (x ? x.charAt(0).toUpperCase() + x.slice(1) : x);
+  const moisAnnee = (t) => { try { return new Date(t).toLocaleDateString(localeCourante(), { month: 'short', year: 'numeric' }); } catch (_) { return ''; } };
   const S = sites ? enPct(sites) : [];
   const tete = S.length ? S[0] : null;
   return (
@@ -74,28 +79,59 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
           </Colonne>
         );
       })()}
-      {/* 1. Le vendu mois par mois : six barres ; toucher une barre dit son mois et son montant. */}
-      <Colonne pleine>
-        <Carte titre={tr('sa.mois.titre')} attrs={{ 'data-sa-bloc': 'mois', 'aria-busy': lecture ? 'true' : undefined, 'data-sa-mois6': M6.map((x) => cents(x.v)).join(','), 'data-sa-n-sites': sites ? String(sites.length) : '' }}>
-          {M6.some((x) => x.v != null) ? <>
-            {/* Six barres hautes, chaque montant ÉCRIT au-dessus de sa barre (plus de « touche pour lire ») ; le mois en cours à
-                l'accent ; un mois pas su = « — » et une piste vide, jamais une barre à zéro inventée. */}
-            <ol className="n-sa-m6" aria-label={tr('sa.mois.titre')}>
-              {M6.map((x) => { const h = x.v > 0 && max6 > 0 ? Math.max(4, Math.round((x.v / max6) * 100)) : 0;
-                return (
-                  <li key={x.cle} className="n-sa-m6-col" data-sa-m6={x.cle} data-sa-m6-v={cents(x.v)} data-courant={x.courant ? '1' : undefined} data-partiel={x.partiel ? '1' : undefined}>
-                    <span className="n-sa-m6-v">{x.v == null ? '—' : auMoins(x) + montantCourt(x.v)}</span>
-                    <span className="n-sa-m6-piste" aria-hidden="true"><span className="n-sa-m6-plein" style={{ height: h + '%' }}/></span>
-                    <span className="n-sa-m6-nom">{nomMois(x.de, 'short').replace('.', '')}</span>
-                  </li>
-                ); })}
-            </ol>
-            <p className="n-sa-note">{tr('sa.mois.note')}</p>
-          </> : <p className="n-sa-note" data-sa-raison="mois">{lecture ? tr('v2.jour.lecture') : tr('sa.mois.vide')}</p>}
-        </Carte>
-      </Colonne>
-      {/* 2. D'où vient l'argent : l'anneau par site (la période choisie). Une seule plateforme ⇒ la phrase, pas d'anneau. */}
-      {/* Un seul site : la carte redirait le héros (« 100 % ») — elle ne se montre qu'à partir de deux sites. */}
+      {/* 1. LE CHIFFRE D'AFFAIRES, mois par mois (5 déc., Julien : « on peut faire un CA et un bénef ») : des colonnes sur une ligne de
+          base, 12 mois à l'ordinateur, 6 au téléphone, la série commence au 1er mois qui a des données ; le mois en cours en contour. */}
+      {(() => {
+        const M12 = apercu && Array.isArray(apercu.mois12) ? apercu.mois12 : M6;
+        const premier = M12.findIndex((x) => x.v != null);
+        const vus = (premier < 0 ? [] : M12.slice(premier)).slice(large ? -12 : -6);
+        const etiq = (p) => (vus.length > 6 ? montantK(p.v) : (p.partiel ? tr('journee.moins') + ' ' : '') + montantCourt(p.v));
+        const B = apercu && apercu.benef;
+        const ptsB = B && vus.length ? vus.map((m) => { const g = B.find((x) => x.cle === m.cle) || {}; return { cle: m.cle, de: m.de, courant: m.courant, v: g.net != null && g.nNet > 0 ? g.net : null, n: g.n, nNet: g.nNet, plafond: !!g.plafond }; }) : null;
+        const aCompleter = ptsB ? ptsB.some((x) => x.n > 0 && x.nNet < x.n) : false;
+        const etiqB = (p) => (p.plafond ? tr('vb.auPlusMot') + ' ' : '') + (vus.length > 6 ? montantK(p.v) : (p.v < 0 ? '−' : '') + montantCourt(Math.abs(p.v)));
+        const bulleB = (p) => [majuscule(moisAnnee(p.de)), p.v == null ? '—' : etiqB(p), p.n > 0 ? tr('sg.benef.couv', { k: p.nNet, n: p.n }) : tr('vb.aucune')].join(' · ');
+        return (<>
+          <Colonne pleine={!(ptsB && large)}>
+            <Carte titre={tr('sg.ca.titre')} attrs={{ 'data-sa-bloc': 'mois', 'aria-busy': lecture ? 'true' : undefined, 'data-sa-mois6': M6.map((x) => cents(x.v)).join(','), 'data-sa-mois-vus': vus.map((x) => x.cle).join(','), 'data-sa-n-sites': sites ? String(sites.length) : '' }}>
+              {vus.length ? <>
+                <ColonnesMois points={vus} montant={montantAxe} etiquette={etiq} texteBulle={bulleCa(montant)} nomSerie={tr('sg.ca.titre')} attrs={{ 'data-sa-ca': '' }}/>
+                <p className="n-sa-note">{tr('sa.mois.note')}</p>
+              </> : <p className="n-sa-note" data-sa-raison="mois">{lecture ? tr('v2.jour.lecture') : tr('sa.mois.vide')}</p>}
+            </Carte>
+          </Colonne>
+          {/* 2. LE BÉNÉFICE, mois par mois (la règle de Gains et de l'export, src/vraiBenefice.js) : JAMAIS deviné — la somme des ventes au
+              prix d'achat connu, la couverture sous chaque mois ; aucune vente au prix connu ⇒ pas de colonne, « — ». */}
+          {ptsB ? (
+            <Colonne pleine={!large}>
+              <Carte titre={tr('sg.benef.titre')} attrs={{ 'data-sa-bloc': 'benefice' }}>
+                {ptsB.some((x) => x.v != null) ? <ColonnesMois points={ptsB} montant={montantAxe} etiquette={etiqB} texteBulle={bulleB} nomSerie={tr('sg.benef.titre')} attrs={{ 'data-sa-benef': '' }}
+                  sousEtiquette={(p) => (p.n > 0 ? <span className="n-sg-sous" data-sa-benef-couv={`${p.nNet}/${p.n}`}>{`${nombre(p.nNet)}/${nombre(p.n)}`}</span> : <span className="n-sg-sous" data-sa-benef-couv="">—</span>)}/>
+                  : <p className="n-sa-note" data-sa-raison="benefice">{tr('sg.benef.aucun')}</p>}
+                <p className="n-sa-note">{tr('sg.benef.note')}</p>
+                {aCompleter && onSaisirPrix ? <div className="n-sa-geste"><Bouton variante="teinte" icone={Icon ? <Icon name="tag" size={18}/> : null} attrs={{ 'data-sa-geste': 'prix-achat' }} onClick={onSaisirPrix}>{tr('sg.benef.completer')}</Bouton></div> : null}
+              </Carte>
+            </Colonne>
+          ) : null}
+        </>);
+      })()}
+      {/* 3. LE RYTHME DU MOIS : le cumul jour par jour, le mois d'avant aux mêmes jours en pointillé, l'écart en bout de courbe. */}
+      {apercu && apercu.rythme && apercu.rythme.cur.some((x) => x && x.v != null) ? (
+        <Colonne pleine>
+          <Carte titre={tr('sg.rythme.titre')} attrs={{ 'data-sa-bloc': 'rythme' }}>
+            <CourbeRythme R={apercu.rythme} courant={apercu.mois12 ? apercu.mois12[apercu.mois12.length - 1] : null} avant={apercu.avant} montant={montantAxe} attrs={{ 'data-sa-rythme': '' }}/>
+          </Carte>
+        </Colonne>
+      ) : null}
+      {/* 4. Quel compte vend : une barre FINE par compte, sa PART du total (3 comptes égaux = 3 tiers, jamais 3 barres pleines). */}
+      {comptes && comptes.length ? (
+        <Colonne>
+          <Carte titre={tr('sa.comptes.titre')} sousTitre={sur} attrs={{ 'data-sa-bloc': 'comptes', 'data-sa-comptes': comptes.map((x) => `${x.cle}:${cents(x.v)}`).join(',') }}>
+            <ComptesPart comptes={comptesTous} montant={montant}/>
+          </Carte>
+        </Colonne>
+      ) : null}
+      {/* 5. D'où vient l'argent : l'anneau par site, dès deux sites (un seul site redirait le héros). */}
       {sites && sites.length > 1 ? (
         <Colonne>
           <Carte titre={tr('sa.sites.titre')} sousTitre={sur} attrs={{ 'data-sa-bloc': 'sites', 'data-sa-sites': S.map((x) => `${x.cle}:${cents(x.v)}:${x.pct}`).join(',') }}>
@@ -112,23 +148,6 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
                 ))}
               </ul>
             </div>
-          </Carte>
-        </Colonne>
-      ) : null}
-      {/* 3. Quel compte vend : une barre par compte, à l'échelle du meilleur. */}
-      {comptes && comptes.length ? (
-        <Colonne>
-          <Carte titre={tr('sa.comptes.titre')} sousTitre={sur} attrs={{ 'data-sa-bloc': 'comptes', 'data-sa-comptes': comptes.map((x) => `${x.cle}:${cents(x.v)}`).join(',') }}>
-            <ul className="n-sa-comptes">
-              {comptes.map((x) => (
-                <li key={x.cle} className="n-sa-compte" data-sa-compte={x.cle} data-sa-v={cents(x.v)}>
-                  <span className="n-sa-compte-tete"><span className="n-sa-nom">{x.nom}</span>
-                    <span className="n-sa-v">{(x.vp ? tr('journee.moins') + ' ' : '') + montant(x.v)}</span></span>
-                  <span className="n-sa-piste" aria-hidden="true"><span className="n-sa-plein" style={{ width: (maxC > 0 ? Math.max(2, (Number(x.v) / maxC) * 100) : 0).toFixed(1) + '%' }}/></span>
-                  {x.n != null ? <span className="n-sa-sous">{tr('v2.comptes.ventes', { n: x.n, v: nombre(x.n) })}</span> : null}
-                </li>
-              ))}
-            </ul>
           </Carte>
         </Colonne>
       ) : null}

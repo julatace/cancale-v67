@@ -49,5 +49,18 @@ export default {
   "fa.icone.pourquoi": "¿Por qué no hay factura?",
   "fa.icone.avoir": "Anular la factura con una rectificativa",
   "sa.hero": "Vendido · {sur}",
-  "sa.precFenetre": "los {n} días anteriores"
+  "sa.precFenetre": "los {n} días anteriores",
+  "sg.enCours": "en curso",
+  "sg.ventesN": {"one": "{v} venta", "other": "{v} ventas"},
+  "sg.ca.titre": "Facturación",
+  "sg.benef.titre": "Beneficio",
+  "sg.benef.couv": "precio de compra conocido {k}/{n}",
+  "sg.benef.aucun": "Ningún precio de compra conocido en estos meses.",
+  "sg.benef.note": "Ventas con precio de compra conocido, por mes del pago.",
+  "sg.benef.completer": "Completar precios de compra",
+  "sg.rythme.titre": "Ritmo del mes",
+  "sg.rythme.memesJours": "{mois}, mismos días",
+  "sg.rythme.avantPasSu": "{mois}: desconocido",
+  "sg.rythme.avantJour": "{mois}: {v}",
+  "sg.rythme.aria": "Vendido este mes: {v}, {ecart} respecto al mes anterior el mismo día"
 };

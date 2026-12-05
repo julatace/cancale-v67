@@ -49,5 +49,18 @@ export default {
   "fa.icone.pourquoi": "Why no invoice?",
   "fa.icone.avoir": "Cancel the invoice with a credit note",
   "sa.hero": "Sold · {sur}",
-  "sa.precFenetre": "the {n} days before"
+  "sa.precFenetre": "the {n} days before",
+  "sg.enCours": "in progress",
+  "sg.ventesN": {"one": "{v} sale", "other": "{v} sales"},
+  "sg.ca.titre": "Revenue",
+  "sg.benef.titre": "Profit",
+  "sg.benef.couv": "purchase price known {k}/{n}",
+  "sg.benef.aucun": "No known purchase price in these months.",
+  "sg.benef.note": "Sales with a known purchase price, by payout month.",
+  "sg.benef.completer": "Add purchase prices",
+  "sg.rythme.titre": "This month’s pace",
+  "sg.rythme.memesJours": "{mois}, same days",
+  "sg.rythme.avantPasSu": "{mois}: unknown",
+  "sg.rythme.avantJour": "{mois}: {v}",
+  "sg.rythme.aria": "Sold this month: {v}, {ecart} compared with last month on the same day"
 };

@@ -33,7 +33,7 @@ const garder = (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* ri
 // CE compte VRM). Jamais publiés ⇒ null (« ouvre Ventes »), jamais une liste vide.
 const lirePubRetours = (owner) => { try { const v = JSON.parse(localStorage.getItem(CLE_PUB_RETOURS) || 'null'); return v && owner && v.owner === owner && v.etat === 'lu' && Array.isArray(v.L) ? v : null; } catch (_) { return null; } };
 
-export default function StatsBranche({ valeurSel, live, outils, montant, Icon, onNav = null, onDorment = null, automatisations = null, onAutomatisations = null }) {
+export default function StatsBranche({ valeurSel, live, outils, montant, Icon, onNav = null, onSaisirPrix = null, onDorment = null, automatisations = null, onAutomatisations = null }) {
   if (Icon && !iconePosee()) poserIcone(Icon);
   const [seg, setSeg] = React.useState(() => lire('vrm_stats_seg', SEGMENTS_STATS, 'apercu'));   // (5 déc.) l'aperçu en graphiques d'abord
   const [f, setF] = React.useState(() => lire('vrm_stats_fenetre', FENETRES, '30'));
@@ -139,21 +139,41 @@ export default function StatsBranche({ valeurSel, live, outils, montant, Icon, o
     if (etats.ventes === 'encours') return undefined;
     try {
       const couvreAvant = (t) => Array.isArray(lignes) && lignes.some((l) => Number(l && l.ts) < t);
-      const d = new Date(); const mois6 = [];
-      for (let k = 5; k >= 0; k--) {
+      const d = new Date(); const mois12 = [];
+      for (let k = 11; k >= 0; k--) {
         const de = new Date(d.getFullYear(), d.getMonth() - k, 1), a = new Date(d.getFullYear(), d.getMonth() - k + 1, 1);
-        const x = k === 0 ? (valeurSel('vendu', 'mois', SEL_TOUT) || {}) : (valeurSel('vendu', { de: de.getTime(), a: a.getTime(), label: '' }, SEL_TOUT) || {});
+        const plage = { de: de.getTime(), a: a.getTime(), label: '' };
+        const x = k === 0 ? (valeurSel('vendu', 'mois', SEL_TOUT) || {}) : (valeurSel('vendu', plage, SEL_TOUT) || {});
+        const xn = k === 0 ? (valeurSel('ventes', 'mois', SEL_TOUT) || {}) : (valeurSel('ventes', plage, SEL_TOUT) || {});
         const couvert = k === 0 || couvreAvant(de.getTime());
         const v = x.valeur == null || (x.valeur === 0 && !couvert) ? null : Number(x.valeur);
-        mois6.push({ cle: `${de.getFullYear()}-${String(de.getMonth() + 1).padStart(2, '0')}`, de: de.getTime(), v, partiel: !!x.partiel && v != null, courant: k === 0 });
+        const n = v == null || xn.valeur == null ? null : Number(xn.valeur);
+        mois12.push({ cle: `${de.getFullYear()}-${String(de.getMonth() + 1).padStart(2, '0')}`, de: de.getTime(), v, n, partiel: !!x.partiel && v != null, courant: k === 0 });
       }
       const B = memeMomentMoisAvant();
       const xa = valeurSel('vendu', { de: B.de, a: B.a, label: '' }, SEL_TOUT) || {};
       const avant = { cle: B.ym, v: xa.valeur != null && couvreAvant(B.de) ? Number(xa.valeur) : null, partiel: !!xa.partiel, de: B.de };
-      return { mois6, avant };
+      // (5 déc., graphiques) LE RYTHME DU MOIS : le cumul du vendu du 1er à la fin de CHAQUE jour, par la MÊME lecture sur une plage
+      // (`valeurSel('vendu', { de, a })`) — ce mois-ci jusqu'à aujourd'hui, et le mois d'avant aux mêmes jours (borné à sa fin, comme
+      // `memeMomentMoisAvant`). Le dernier point du mois d'avant = `avant` (le même moment) : la pastille d'écart est celle de Mois.
+      const now = Date.now(), d0 = new Date(d.getFullYear(), d.getMonth(), 1), dA = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+      const nj = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), auj = d.getDate();
+      const cumul = (base, fin) => { const x = valeurSel('vendu', { de: base, a: fin, label: '' }, SEL_TOUT) || {}; return x.valeur == null ? null : { v: Number(x.valeur), partiel: !!x.partiel }; };
+      const cur = [], prev = [];
+      for (let j = 1; j <= auj; j++) {
+        const fin = j === auj ? now : new Date(d.getFullYear(), d.getMonth(), j + 1).getTime();
+        cur.push(cumul(d0.getTime(), fin));
+        prev.push(avant.v == null ? null : cumul(dA.getTime(), j === auj ? B.a : Math.min(new Date(dA.getFullYear(), dA.getMonth(), j + 1).getTime(), d0.getTime())));
+      }
+      const rythme = { nj, auj, cur, prev: avant.v == null ? null : prev, cle: mois12[11].cle, cleAvant: B.ym };
+      // LE BÉNÉFICE, mois par mois : `vraiBenefice` (la règle de l'export et de Gains, src/vraiBenefice.js), mois du versement.
+      const parYm = VB && Array.isArray(VB.mois) ? new Map(VB.mois.map((g) => [g.ym, g])) : null;
+      const benef = VB === undefined ? undefined : !parYm ? null : mois12.map((m) => { const g = parYm.get(m.cle);
+        return g ? { cle: m.cle, de: m.de, net: g.net == null ? null : g.net / 100, n: g.n, nNet: g.nNet, plafond: !!g.plafond, courant: m.courant } : { cle: m.cle, de: m.de, net: null, n: null, nNet: null, plafond: false, courant: m.courant }; });
+      return { mois12, mois6: mois12.slice(6), avant, rythme, benef };
     } catch (_) { return null; }
-  }, [valeurSel, etats.ventes, lignes]);
-  return <StatsPilotage apercu={apercu} chiffreMois={chiffreMois} retours={RL} M={M} etats={etats} montant={montant} Icon={Icon} onNav={onNav} onDorment={onDorment} automatisations={automatisations} onAutomatisations={onAutomatisations}
+  }, [valeurSel, etats.ventes, lignes, VB]);
+  return <StatsPilotage onSaisirPrix={onSaisirPrix} apercu={apercu} chiffreMois={chiffreMois} retours={RL} M={M} etats={etats} montant={montant} Icon={Icon} onNav={onNav} onDorment={onDorment} automatisations={automatisations} onAutomatisations={onAutomatisations}
     sources={sources} gains={gains} vraiBenefice={VB} transporteurs={T} etatsTransp={{ ventes: pubT.ventes ? 'lu' : 'passu', achats: pubT.achats ? 'lu' : 'passu', nonRetires: pubT.nonRetires ? 'lu' : 'passu', pasLus: { ventes: pubR.ventes.pasLus, achats: pubR.achats.pasLus },
       site: siteT, setSite: (x) => { setSiteT(x); garder('vrm_stats_transp_site', x); } }} nonRetires={NR}
     seg={seg} setSeg={(x) => { setSeg(x); garder('vrm_stats_seg', x); }} f={f} setF={(x) => { setF(x); garder('vrm_stats_fenetre', x); try { window.dispatchEvent(new CustomEvent('vrm:stats-fenetre', { detail: x })); } catch (_) { /* rien */ } }}

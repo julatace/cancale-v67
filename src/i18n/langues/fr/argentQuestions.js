@@ -49,5 +49,18 @@ export default {
   "fa.icone.pourquoi": "Pourquoi pas de facture ?",
   "fa.icone.avoir": "Annuler la facture par un avoir",
   "sa.hero": "Vendu · {sur}",
-  "sa.precFenetre": "les {n} jours d’avant"
+  "sa.precFenetre": "les {n} jours d’avant",
+  "sg.enCours": "en cours",
+  "sg.ventesN": {"one": "{v} vente", "other": "{v} ventes"},
+  "sg.ca.titre": "Chiffre d’affaires",
+  "sg.benef.titre": "Bénéfice",
+  "sg.benef.couv": "prix d’achat connu {k}/{n}",
+  "sg.benef.aucun": "Aucun prix d’achat connu sur ces mois.",
+  "sg.benef.note": "Ventes au prix d’achat connu, au mois du versement.",
+  "sg.benef.completer": "Compléter les prix d’achat",
+  "sg.rythme.titre": "Rythme du mois",
+  "sg.rythme.memesJours": "{mois}, aux mêmes jours",
+  "sg.rythme.avantPasSu": "{mois} : pas su",
+  "sg.rythme.avantJour": "{mois} : {v}",
+  "sg.rythme.aria": "Vendu ce mois-ci : {v}, {ecart} par rapport au mois d’avant au même jour"
 };

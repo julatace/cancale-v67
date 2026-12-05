@@ -37,9 +37,22 @@ const LIRE_STATS = () => {
   const ps = document.querySelector('[data-ps]');
   const at = (s, a) => { const e = document.querySelector(s); return e ? e.getAttribute(a) : null; };
   const blocs = [...document.querySelectorAll('[data-sa-bloc]')].filter(vu).map((e) => e.getAttribute('data-sa-bloc'));
-  const cols = [...document.querySelectorAll('[data-sa-bloc="mois"] [data-sa-m6]')].filter(vu);
-  const barres = cols.length;
-  const m6 = cols.map((c) => { const p = c.querySelector('.n-sa-m6-piste'); const v = c.querySelector('.n-sa-m6-v'); return { h: p ? Math.round(p.getBoundingClientRect().height) : 0, t: v ? v.textContent.trim() : '', courant: c.hasAttribute('data-courant'), vv: c.getAttribute('data-sa-m6-v') }; });
+  // (5 déc., graphiques) Les colonnes : leur valeur (centimes), la hauteur et le bas de la barre MESURÉS, le fond de la colonne.
+  const transparent = (e) => { const c = getComputedStyle(e).backgroundColor; return c === 'rgba(0, 0, 0, 0)' || c === 'transparent'; };
+  const colonnes = (sel) => [...document.querySelectorAll(`${sel} [data-sg-mois]`)].filter(vu).map((c) => { const b = c.querySelector('[data-sg-barre]'); const r = b ? b.getBoundingClientRect() : null; const t = c.querySelector('[data-sg-val]');
+    const cs = b ? getComputedStyle(b) : null;
+    return { mois: c.getAttribute('data-sg-mois'), vv: c.getAttribute('data-sg-v'), h: r ? r.height : 0, bas: r ? r.bottom : null, haut: r ? r.top : null, t: t ? t.textContent.trim() : '', courant: c.hasAttribute('data-courant'),
+      fondCol: transparent(c), plein: cs ? !transparent(b) : null, contour: cs ? cs.boxShadow !== 'none' : null, encours: !!c.querySelector('[data-sg-encours]'),
+      couv: (c.querySelector('[data-sa-benef-couv]') || { getAttribute: () => null }).getAttribute('data-sa-benef-couv'), couvTxt: ((c.querySelector('[data-sa-benef-couv]') || {}).textContent || '').trim() }; });
+  const ca = colonnes('[data-sa-ca]'), benef = colonnes('[data-sa-benef]');
+  const barres = ca.length, m6 = ca;
+  const rails = [...document.querySelectorAll('[data-sa-bloc="mois"] *, [data-sa-bloc="benefice"] *')].filter((e) => /piste|rail/.test(String(e.className || ''))).length;
+  const ry = document.querySelector('[data-sa-rythme]');
+  const longueur = (q) => { const e = ry && ry.querySelector(q); try { return e ? e.getTotalLength() : 0; } catch (_) { return 0; } };
+  const rythme = ry ? { cur: ry.getAttribute('data-sg-cur'), prev: ry.getAttribute('data-sg-prev'), ecart: ry.getAttribute('data-sg-ecart'), lCur: longueur('[data-sa-serie="courant"]'), lPrev: longueur('[data-sa-serie="avant"]'),
+    pastille: (ry.querySelector('[data-sg-pastille]') || { getAttribute: () => null }).getAttribute('data-sg-pastille'), legendes: ry.querySelectorAll('[data-sg-legende]').length } : null;
+  const cpt = [...document.querySelectorAll('[data-sa-compte]')].filter(vu).map((e) => { const b = e.querySelector('[data-sa-largeur]'); return { v: Number(e.getAttribute('data-sa-v')), part: Number(e.getAttribute('data-sa-part')), w: b ? b.getBoundingClientRect().width : 0, W: e.getBoundingClientRect().width, h: b ? b.getBoundingClientRect().height : 0 }; });
+  const totalComptes = Number((document.querySelector('[data-sa-comptes-total]') || { getAttribute: () => 0 }).getAttribute('data-sa-comptes-total'));
   const sites = [...document.querySelectorAll('[data-sa-site]')].filter(vu).map((e) => ({ cle: e.getAttribute('data-sa-site'), v: e.getAttribute('data-sa-v'), pct: Number(e.getAttribute('data-sa-pct')) }));
   const comptes = [...document.querySelectorAll('[data-sa-compte]')].filter(vu).length;
   const vide = [...document.querySelectorAll('[data-sa-vide]')].filter(vu).length;
@@ -49,7 +62,7 @@ const LIRE_STATS = () => {
   const selMois = [...document.querySelectorAll('select[data-v2-stats-periode], [data-sv-sous-titre], [data-objectif-argent], [data-sp-en-bref]')].filter(vu).map((e) => e.getAttribute('data-v2-stats-periode') != null ? 'select' : e.hasAttribute('data-sv-sous-titre') ? 'sous-titre' : e.hasAttribute('data-objectif-argent') ? 'objectif' : 'en-bref');
   const fenetre = (document.querySelector('[data-ps]') || { getAttribute: () => null }).getAttribute('data-ps-fenetre');
   const svPer = [...document.querySelectorAll('[data-sv-periode]')].map((e) => e.getAttribute('data-sv-periode')).join(',');
-  return { svPer, tuiles, selMois, fenetre, m6, seg: ps ? ps.getAttribute('data-ps-seg') : null, mois6: at('[data-sa-bloc="mois"]', 'data-sa-mois6'), blocs, barres, sites, comptes, vide, zeros, cibles,
+  return { ca, benef, rails, rythme, cpt, totalComptes, svPer, tuiles, selMois, fenetre, m6, seg: ps ? ps.getAttribute('data-ps-seg') : null, mois6: at('[data-sa-bloc="mois"]', 'data-sa-mois6'), blocs, barres, sites, comptes, vide, zeros, cibles,
     pano: at('[data-pano-ecart]', 'data-pano-ecart'), hero: at('[data-ps-mois]', 'data-ps-mois'), nSitesModele: Number(at('[data-sa-bloc="mois"]', 'data-sa-n-sites') || 0), deborde: document.documentElement.scrollWidth > window.innerWidth + 1 };
 };
 // Les cartes à 2 valeurs « — » ou plus (Pilotage : `.n-carte` du bloc ; Leboncoin/Vestiaire : `[data-pa-site]`).
@@ -90,10 +103,29 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
       dit(s.vide === 1 && !s.blocs.length, `Z ${ou} : rien lu ⇒ UNE phrase et UN geste, aucun graphique vide`, s);
       dit(!s.zeros.length, `Z ${ou} : aucun « 0 € » dans l'Aperçu`, s.zeros);
     } else {
-      dit(s.barres === 6 && s.blocs.includes('mois'), `A ${ou} : le vendu mois par mois en six barres`, { barres: s.barres, blocs: s.blocs });
-      const hMin = W < 600 ? 96 : 120;
-      dit(s.m6.length === 6 && s.m6.every((x) => x.h >= hMin && (x.vv === '' ? /^—$/.test(x.t) : /\d/.test(x.t) && /€/.test(x.t))) && s.m6.filter((x) => x.courant).length === 1 && s.m6[5].courant,
-        `A ${ou} : barres hautes (≥ ${hMin} px), chaque montant écrit au-dessus (« — » si pas su), le mois en cours marqué`, s.m6);
+      // G. LES GRAPHIQUES (5 déc., « les graphiques sont pas ouf ») : jugés sur les MESURES, jamais sur un libellé.
+      const nAttendu = W < 1024 ? 6 : 12;
+      const C0 = s.ca;
+      dit(C0.length >= 1 && C0.length <= nAttendu && C0[0].vv !== '' && C0[C0.length - 1].courant && C0.filter((x) => x.courant).length === 1,
+        `G ${ou} : chiffre d'affaires en colonnes, ${nAttendu} mois au plus, la série commence au 1er mois qui a des données, le mois en cours en dernier`, C0.map((x) => x.mois + ':' + x.vv));
+      dit(!s.rails && C0.every((x) => x.fondCol), `G ${ou} : aucune colonne sur un rail ni une capsule de fond`, { rails: s.rails });
+      const pos = C0.filter((x) => x.vv !== '' && Number(x.vv) > 0);
+      const kMax = Math.max(...pos.map((x) => Number(x.vv))), hMax = Math.max(...pos.map((x) => x.h));
+      const ecartsH = pos.map((x) => Math.abs(x.h - (Number(x.vv) / kMax) * hMax));
+      dit(pos.length >= 2 && ecartsH.every((e) => e <= 1.5), `G ${ou} : la hauteur de chaque colonne est PROPORTIONNELLE à son montant (à 1,5 px près)`, pos.map((x, k) => `${x.mois} ${x.vv} → ${x.h.toFixed(1)} (écart ${ecartsH[k].toFixed(2)})`));
+      dit(pos.every((x) => Math.abs(x.bas - pos[0].bas) <= 0.5), `G ${ou} : toutes posées sur la même ligne de base`, pos.map((x) => x.bas));
+      dit(C0.every((x) => (x.vv === '' ? x.t === '—' && x.h === 0 : /\d/.test(x.t))), `G ${ou} : un montant au-dessus de chaque colonne ; pas su ⇒ « — » et aucune colonne`, C0.map((x) => x.mois + ':' + x.t));
+      const cour = C0.find((x) => x.courant);
+      dit(!!cour && cour.encours && (cour.vv === '' || (cour.plein === false && cour.contour)), `G ${ou} : le mois en cours en contour seul, « en cours »`, cour);
+      dit(C0.filter((x) => !x.courant && x.vv !== '').every((x) => x.plein), `G ${ou} : les mois finis pleins, d'une seule encre`, C0);
+      // Le rythme du mois : deux séries (ce mois, le mois d'avant aux mêmes jours), la pastille = l'écart d'Argent · Mois.
+      const R = s.rythme;
+      dit(!!R && R.lCur > 0 && (R.prev ? R.lPrev > 0 : true) && R.legendes === 2, `G ${ou} : « Rythme du mois », la courbe de ce mois et celle du mois d'avant (légende des deux)`, R);
+      if (R && mois.cmp != null) dit(R.pastille === String(mois.cmp) && R.ecart === String(mois.cmp), `G ${ou} : la pastille d'écart = celle d'Argent · Mois (${mois.cmp} %)`, { pastille: R.pastille, mois: mois.cmp });
+      // Quel compte vend : la PART du total, triée.
+      const Cp = s.cpt;
+      dit(Cp.length >= 1 && Cp.every((x, k) => k === 0 || Cp[k - 1].v >= x.v) && Cp.reduce((t, x) => t + x.part, 0) === 100 && Cp.every((x) => Math.abs(x.w / x.W - x.v / s.totalComptes) <= 0.01) && Cp.every((x) => Math.round(x.h) === 8),
+        `G ${ou} : comptes — barres fines (8 px) à la PART du total, triées, 100 % en tout`, { Cp, total: s.totalComptes });
       // Un seul site : pas de carte (elle redirait le héros) ; deux sites ou plus : l'anneau, qui ferme à 100 %.
       dit(s.nSitesModele <= 1 ? !s.blocs.includes('sites') : (s.sites.length === s.nSitesModele && s.sites.reduce((t, x) => t + x.pct, 0) === 100), `A ${ou} : la répartition par site (dès deux sites) ferme à 100 %`, { sites: s.sites, n: s.nSitesModele });
       dit(s.comptes >= 1 && s.blocs.includes('comptes'), `A ${ou} : une barre par compte`, { comptes: s.comptes });
@@ -119,6 +151,19 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
       const deFin = String(fin || '').split(',').filter(Boolean).map((x) => x.split(':')).filter((x) => x[1] && Number(x[1]) > 0).map((x) => x[0] + ':' + x[1]).sort().join(',');
       const deAp = s.sites.map((x) => x.cle + ':' + x.v).sort().join(',');
       if (s.nSitesModele > 1) dit(deAp === deFin, `C ${ou} : les sites de l'Aperçu = ceux de « Finances »`, { apercu: deAp, finances: deFin });
+      // G. LE BÉNÉFICE de l'Aperçu = celui de Gains · Par mois (`vraiBenefice`, la règle de l'export), au centime ; la couverture
+      // (« k/n ») dite sous chaque mois ; aucune vente au prix d'achat connu ⇒ « — » et aucune colonne (jamais 0 €).
+      if (s.benef.length) {
+        await seg(pg, 'gains', 3);
+        if (!(await pg.locator('[data-vb-mois]').count())) { const r = pg.locator('[data-ps-bloc="gains"] [role="radio"]', { hasText: 'Par mois' }).first(); if (await r.count()) await r.click(); }
+        await pg.waitForSelector('[data-vb-mois]', { timeout: 15000 }).catch(() => {});
+        const vb = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-vb-mois]')].map((e) => [e.getAttribute('data-vb-mois'), { net: e.getAttribute('data-vb-net'), n: Number(e.getAttribute('data-vb-n')), nNet: Number(e.getAttribute('data-vb-nnet')) }])));
+        const juge = s.benef.map((x) => { const g = vb[x.mois] || { net: '', n: 0, nNet: 0 };
+          const ok = g.n > 0 && g.nNet > 0 ? x.vv === g.net && x.couv === `${g.nNet}/${g.n}` && x.couvTxt.replace(/\s/g, '') === `${g.nNet}/${g.n}` : x.vv === '' && x.t === '—' && x.h === 0 && (g.n > 0 ? x.couv === `0/${g.n}` : true);
+          return { mois: x.mois, ok, ecran: x.vv, couv: x.couv, gains: g }; });
+        dit(juge.length && juge.every((x) => x.ok) && Object.keys(vb).length > 0, `G ${ou} : le bénéfice mois par mois = Gains · Par mois au centime, la couverture sous chaque mois, 0 % ⇒ « — »`, juge);
+        dit(s.benef.map((x) => x.mois).join(',') === s.ca.map((x) => x.mois).join(','), `G ${ou} : bénéfice et chiffre d'affaires sur les MÊMES mois`, { ca: s.ca.map((x) => x.mois), benef: s.benef.map((x) => x.mois) });
+      } else dit(false, `G ${ou} : le graphique du bénéfice est montré (relevé lu)`, s.blocs);
     }
     dit(!s.deborde, `X ${ou} : la page ne déborde pas`);
     if (W < 600) dit(!s.cibles.length, `X ${ou} : cibles ≥ 44 au doigt`, s.cibles);
