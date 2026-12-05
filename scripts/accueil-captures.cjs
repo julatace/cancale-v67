@@ -45,7 +45,7 @@ const ECRANS = [
   // le chiffre d'affaires du mois DATÉ AU VERSEMENT, les cotisations URSSAF calculées (12,4 %), « Ce qui manque : rien ».
   // L'horloge au 3 décembre : novembre est alors le mois à déclarer (les ventes d'exemple, datées depuis « maintenant »,
   // sont versées fin novembre). Les dates de versement et le statut micro sont dans les données d'exemple (src/exempleDonnees.js).
-  { nom: 'compta', tab: 'ventes', w: 390, h: 844, attente: 6000, horloge: '2026-12-03T10:30:00+01:00', gestes: [/^\s*Argent\s*$/, /^\s*Déclarer\s*$/], vers: '[data-urssaf-parcours]', versBas: 100, dsf: 3, qualite: 28 },
+  { nom: 'compta', tab: 'ventes', w: 390, h: 844, attente: 6000, horloge: '2026-12-03T10:30:00+01:00', gestes: [/^\s*Argent\s*$/, /^\s*Déclarer\s*$/], vers: '[data-urssaf-parcours]', versHaut: 64, dsf: 3, qualite: 28 },
   // (15 nov., lot site-public) « Imprimer en un toucher » : Ventes, « À expédier » en tête avec le plein « Imprimer N ».
   { nom: 'expedier', tab: 'ventes', w: 390, h: 844, dsf: 3, qualite: 28 },
   { nom: 'bureau', tab: 'journee', w: 1440, h: 900 },
@@ -53,6 +53,14 @@ const ECRANS = [
   // Leboncoin, le compte, les N°). Les numéros, eux, se montrent par le Stock (« À ranger », chaque plaque N°).
   { nom: 'comptes', tab: 'annonces', w: 390, h: 844 },
 ];
+// Une image admise dans une capture publique : une photo de public/exemple/, un fichier de l'app (dist/assets, icônes
+// et logos à la racine), jamais une adresse qui contient « vinted ». Exportée : l'audit applique la MÊME règle.
+function imageAdmise(ch) {
+  if (/^https?:/i.test(ch)) return false;                                 // aucune image d'un autre site (images1.vinted…)
+  if (/^\/brands\/[a-z0-9-]+\.svg$/i.test(ch)) return true;              // les logos des plateformes, dessinés (pas une photo)
+  if (/vinted/i.test(ch)) return false;
+  return /^\/exemple\/[a-z0-9-]+\.webp$/i.test(ch) || /^\/assets\//.test(ch) || /^\/[a-z0-9._-]+\.(svg|png|ico|webp)$/i.test(ch) || /^\/(logos|icones|icons)\//i.test(ch);
+}
 const CATALOGUE_VARIE = [
   ['Veste en jean bleue', "Levi's", 'M'], ['Air Max 90 blanche', 'Nike', '42'], ['Sac cabas en cuir camel', 'Sézane', ''],
   ['Pull en laine écru', 'Maje', 'S'], ['Robe longue fleurie', 'Sandro', '38'], ['Manteau en laine gris', 'COS', 'L'],
@@ -79,6 +87,18 @@ async function capturer(nav, e, theme) {
   const ctx = await nav.newContext({ viewport: { width: e.w, height: e.h }, isMobile: tel, hasTouch: tel, deviceScaleFactor: e.dsf || 2, colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris', reducedMotion: 'reduce', serviceWorkers: 'block' });
   const sorties = [];
   await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => { sorties.push(r.request().url().slice(0, 80)); return r.abort(); });
+  // (5 déc., accueil-gris) Les PHOTOS d'une image publique : UNIQUEMENT celles de public/exemple/ (CC0 / domaine public,
+  // public/exemple/CREDITS.md) et les fichiers de l'app (dist/assets, icônes). Jamais une photo d'un vendeur, jamais une
+  // photo d'annonce Vinted (Google Lens retrouverait le compte) : une image servie d'ailleurs, ou une adresse qui contient
+  // « vinted », REFUSE la capture. La liste est écrite au registre ; scripts/audit-accueil-images.cjs la relit.
+  const images = new Set(), refusees = [];
+  ctx.on('request', (q) => {
+    if (q.resourceType() !== 'image') return;
+    const u = q.url(); if (/^data:/i.test(u)) return;
+    let ch = u; try { const x = new URL(u); ch = /^(localhost|127\.0\.0\.1)$/.test(x.hostname) ? x.pathname : u; } catch (_) {}
+    images.add(ch);
+    if (!imageAdmise(ch)) refusees.push(ch.slice(0, 120));
+  });
   // (11 nov.) Le catalogue MÉLANGÉ (src/exempleDonnees.js `catalogue`) : la page
   // parle à tout revendeur. Il vit ICI, pas dans l'app livrée (budget du fichier
   // d'entrée). CATALOGUE=baskets rend le jeu d'avant (pour comparer). Tout est inventé.
@@ -110,7 +130,7 @@ async function capturer(nav, e, theme) {
   }
   if (e.evenement) { await pg.evaluate((n) => window.dispatchEvent(new Event(n)), e.evenement); await pg.waitForTimeout(1500); }
   // `versBas` : l'élément posé au BAS de l'écran, juste au-dessus de la barre d'onglets (≈ 96 px), au lieu du haut.
-  if (e.vers) { await pg.evaluate(([sel, bas]) => { const x = document.querySelector(sel); if (!x) return; x.scrollIntoView({ block: 'start' }); if (bas) { const d = x.getBoundingClientRect().bottom - (innerHeight - bas); const m = document.querySelector('.vrm-main'); const avant = m ? m.scrollTop : 0; if (m) m.scrollTop += d; if (!m || m.scrollTop === avant) window.scrollBy(0, d); } }, [e.vers, e.versBas || 0]); await pg.waitForTimeout(800); }
+  if (e.vers) { await pg.evaluate(([sel, bas, haut]) => { const x = document.querySelector(sel); if (!x) return; x.scrollIntoView({ block: 'start' }); if (bas || haut) { const d = bas ? x.getBoundingClientRect().bottom - (innerHeight - bas) : x.getBoundingClientRect().top - haut; const m = document.querySelector('.vrm-main'); const avant = m ? m.scrollTop : 0; if (m) m.scrollTop += d; if (!m || m.scrollTop === avant) window.scrollBy(0, d); } }, [e.vers, e.versBas || 0, e.versHaut || 0]); await pg.waitForTimeout(800); }
   if (e.defile) { await pg.evaluate((y) => { const m = document.querySelector('.vrm-main'); window.scrollTo(0, y); if (m) m.scrollTop = y; }, e.defile); await pg.waitForTimeout(800); }
   // (4 déc., Julien : « l'écran d'accueil n'est pas bien du tout ») Les lignes d'ÉTAT DE L'EXTENSION (« Extension pas
   // joignable », « Favoris en cours de lecture : ouvre Vinted… », « Porte-monnaie en cours de lecture… », « Pas lu :
@@ -129,13 +149,15 @@ async function capturer(nav, e, theme) {
       while (x.parentElement && x.parentElement !== document.body && (x.parentElement.textContent || '').replace(/\s+/g, ' ').trim() === s) x = x.parentElement;
       x.style.setProperty('display', 'none', 'important');
     }
-  }, ['^Favoris en cours de lecture', '^Porte-monnaie en cours de lecture', '^Extension pas joignable', '^Extension pas ouverte', '^Pas lu ?: bordereaux', '^eBay ?: pas pu lire']);
+  }, ['^Favoris en cours de lecture', '^Porte-monnaie en cours de lecture', '^Extension pas joignable', '^Extension pas ouverte', '^Pas lu ?: bordereaux', '^eBay ?: pas pu lire', '^Achats en cours de lecture', '^Ventes en cours de lecture']);
   await pg.waitForTimeout(400);
   const exemple = await pg.evaluate(() => { try { return sessionStorage.getItem('vrm_mode_exemple') === '1'; } catch (_) { return false; } });
   const png = path.join(os.tmpdir(), `vrm-acc-${process.pid}-${e.nom}-${theme}.png`);
   await pg.screenshot({ path: png });
+  const vintedDansLaPage = await pg.evaluate(() => [...document.querySelectorAll('img, image, source, [style*="url("]')].map((x) => x.currentSrc || x.src || x.getAttribute('href') || x.getAttribute('srcset') || x.getAttribute('style') || '').filter((u) => /vinted\.(net|fr|com)|images\d*\.vinted/i.test(u)).slice(0, 5)).catch(() => ['(lecture ratée)']);
   await ctx.close();
   if (!exemple) throw new Error(`${e.nom} ${theme} : le mode exemple n'est pas actif — capture refusée`);
+  if (refusees.length || vintedDansLaPage.length) throw new Error(`${e.nom} ${theme} : image hors de public/exemple ou adresse Vinted — capture refusée : ${[...refusees, ...vintedDansLaPage].join(' ¦ ')}`);
   fs.mkdirSync(SORTIE, { recursive: true });
   const webp = path.join(SORTIE, `${e.nom}-${theme}.webp`);
   // Qualité 72, métadonnées retirées. Le bureau est réduit à 1 200 px de large (affiché ≤ 760 px).
@@ -149,12 +171,13 @@ async function capturer(nav, e, theme) {
   // d'une vraie base, ne passerait pas).
   const reg = path.join(SORTIE, 'captures.json');
   let r = {}; try { r = JSON.parse(fs.readFileSync(reg, 'utf8')); } catch (_) { r = {}; }
-  r[`${e.nom}-${theme}.webp`] = { sha256: crypto.createHash('sha256').update(fs.readFileSync(webp)).digest('hex'), ecran: e.tab, largeur: e.w, modeExemple: true };
+  r[`${e.nom}-${theme}.webp`] = { sha256: crypto.createHash('sha256').update(fs.readFileSync(webp)).digest('hex'), ecran: e.tab, largeur: e.w, modeExemple: true, images: [...images].sort() };
   fs.writeFileSync(reg, JSON.stringify(Object.fromEntries(Object.entries(r).sort()), null, 1) + '\n');
   console.log(`${e.nom}-${theme}.webp`, Math.round(fs.statSync(webp).size / 1024) + ' Ko', erreurs.length ? 'erreurs : ' + erreurs.join(' | ') : '', sorties.length ? `(${sorties.length} requête(s) externe(s) coupée(s))` : '');
 }
 
-(async () => {
+module.exports = { imageAdmise };
+if (require.main === module) (async () => {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log('dist/ absent — npm run build'); process.exit(1); }
   await new Promise((res) => srv.listen(PORT, res));
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
