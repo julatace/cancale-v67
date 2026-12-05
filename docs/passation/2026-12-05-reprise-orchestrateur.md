@@ -40,7 +40,7 @@ Fusion : `gh api -X PUT repos/julatace/cancale-v67/pulls/N/merge -f merge_method
 2. FAIT (voir 1).
 3. Après que Julien a essayé 5.550 : lire en base (agrégats seulement) les compteurs `favori_*` de `panel_diag_capture` (`favori_forme_relecture_pas_trouve*`, `favori_req_pas_relu`, `favori_offre_ok`) ; s'il reste des « à vérifier », transmettre à A1.
 4. R7 : fusionner sa PR de retrait de l’outil C0 (série C close).
-5. A3 : lot B', une PR par famille.
+5. A3 : fusionner #1781 (B'1, sélection de texte) quand elle est verte ; B' ARRÊTÉ ensuite (gains sous le bruit, coût étalé sur des centaines de règles).
 6. A2 : montrer les captures Achats à Julien, puis fusionner.
 7. Fin de chantier : une ligne chacune dans `CLAUDE.md` §9 (054 et 055 appliquées, correctif numérotation, admin lots 1-2, incident e-mails + rattrapage des 3 quarantaines, extension 5.549-5.551) ; CLAUDE.md < 60 Ko.
 
