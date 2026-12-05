@@ -77,7 +77,27 @@ async function aller(o, ecran) {
 }
 
 // Les entrées du filtre, telles qu'affichées. Téléphone : la rangée ; ordinateur : le menu « Site » ouvert.
-async function entrees(o, tel) {
+// (5 déc.) Ventes : la barre Plateformes · Comptes (src/natif/FiltrePlateformes.jsx `BarreSitesComptes`, choix multiples), la
+// même au téléphone et à l'ordinateur — ses entrées se lisent dans SA feuille « Plateformes » (logo, nombre, hauteur, coché).
+const FSC = require('./_fsc.cjs');
+const estFsc = (ecran) => /^ventes/.test(ecran);
+async function entreesFsc(o, tel) {
+  await o.pg.locator('[data-fsc="ventes"] [data-fsc-ouvrir="sites"]').filter({ visible: true }).first().waitFor({ timeout: 10000 }).catch(() => {});
+  const b = o.pg.locator('[data-fsc="ventes"] [data-fsc-ouvrir="sites"]').filter({ visible: true }).first();
+  if (!(await b.count())) return null;
+  const choix = ((await FSC.lire(o.pg, 'ventes')) || {}).choix;
+  await (tel ? b.tap() : b.click()); await o.pg.waitForTimeout(500);
+  const options = await o.pg.evaluate(() => {
+    const f = [...document.querySelectorAll('[data-fsc-feuille="sites"]')].find((e) => e.getClientRects().length);
+    if (!f) return [];
+    return [...f.querySelectorAll('[data-fsc-choix="toutes"], [data-fsc-site]')].map((e) => { const cle = e.getAttribute('data-fsc-site') || 'toutes'; const n = e.getAttribute('data-fsc-n');
+      return { cle, n: n == null ? null : Number(n), logo: cle === 'toutes' || !!e.querySelector('.n-logo-site[data-site="' + cle + '"]'), presse: e.getAttribute('aria-pressed') === 'true', h: Math.round(e.getBoundingClientRect().height) }; });
+  });
+  await o.pg.keyboard.press('Escape').catch(() => {}); await o.pg.waitForTimeout(450);
+  return { choix, options };
+}
+async function entrees(o, tel, ecran = '') {
+  if (estFsc(ecran)) return entreesFsc(o, tel);
   // Le filtre n'a d'entrées qu'une fois les lignes lues : on l'attend (au plus 10 s ; absent ⇒ null, l'appelant juge).
   await o.pg.locator(tel ? '[data-fp]' : '[data-tt-filtre="site"]').filter({ visible: true }).first().waitFor({ timeout: 10000 }).catch(() => {});
   if (tel) {
@@ -100,7 +120,8 @@ async function entrees(o, tel) {
   });
   return r;
 }
-async function choisir(o, tel, cle) {
+async function choisir(o, tel, cle, ecran = '', telVrai = tel) {
+  if (estFsc(ecran)) { await FSC.choisirSite(o.pg, telVrai, 'ventes', cle); await o.pg.waitForTimeout(900); return; }
   if (tel) { await o.pg.locator(`[data-fp] [data-fp-site="${cle}"]`).filter({ visible: true }).first().click(); }
   else {
     const ouvert = await o.pg.locator('[data-tt-filtre-choix^="site:"]').filter({ visible: true }).count();
@@ -158,8 +179,8 @@ async function principal() {
         try {
           await aller(o, ecran);
           // Le défaut : « Toutes ».
-          if (rangee) { const avant = await entrees(o, rangee); if (avant && avant.choix !== 'toutes') { await choisir(o, rangee, 'toutes'); } }
-          const E0 = await entrees(o, rangee);
+          if (rangee || estFsc(ecran)) { const avant = await entrees(o, rangee, ecran); if (avant && avant.choix !== 'toutes') { await choisir(o, rangee, 'toutes', ecran, tel); } }
+          const E0 = await entrees(o, rangee, ecran);
           if (!E0) {
             // Une liste d'UN seul site n'a pas de filtre (rien à filtrer) : on le vérifie sur ses lignes.
             const L = await lignes(o, ecran, tel);
@@ -168,7 +189,7 @@ async function principal() {
             continue;
           }
           dit(E0.options.length >= 3, `F1 ${ou} : le filtre est là (Toutes + au moins deux plateformes)`, E0);
-          if (!rangee) await o.pg.keyboard.press('Escape').catch(() => {});
+          if (!rangee && !estFsc(ecran)) await o.pg.keyboard.press('Escape').catch(() => {});
           const tout = E0.options.find((x) => x.cle === 'toutes');
           const sites = E0.options.filter((x) => x.cle !== 'toutes');
           dit(E0.options[0].cle === 'toutes' && sites.every((s) => SITES.includes(s.cle)) && sites.map((s) => s.cle).join() === SITES.filter((s) => sites.some((x) => x.cle === s)).join(),
@@ -181,13 +202,13 @@ async function principal() {
           else dit(tout && Number.isFinite(tout.n) && tout.n === somme, `F2 ${ou} : Toutes (${tout && tout.n}) = somme des plateformes (${somme})`, E0.options);
           await o.pg.screenshot({ path: path.join(SORTIE, `${ecran}-${fen}-${th}-toutes.png`) }).catch(() => {});
           for (const s of sites) {
-            await choisir(o, rangee, s.cle);
+            await choisir(o, rangee, s.cle, ecran, tel);
             // La capture : en haut de l'écran, la plateforme choisie (à l'ordinateur, le menu « Site » rouvert).
             if (s === sites[sites.length - 1] || s === sites[1]) {
               await o.pg.evaluate(() => { window.scrollTo(0, 0); document.querySelectorAll(".n-page, .vrm-main, main").forEach((e) => { e.scrollTop = 0; }); });
-              if (!rangee) { await o.pg.locator("[data-tt-filtre=\"site\"]").filter({ visible: true }).first().click().catch(() => {}); await o.pg.waitForTimeout(300); }
+              if (!rangee && !estFsc(ecran)) { await o.pg.locator("[data-tt-filtre=\"site\"]").filter({ visible: true }).first().click().catch(() => {}); await o.pg.waitForTimeout(300); }
               await o.pg.screenshot({ path: path.join(SORTIE, `${ecran}-${fen}-${th}-${s.cle}.png`) }).catch(() => {});
-              if (!rangee) await o.pg.keyboard.press("Escape").catch(() => {});
+              if (!rangee && !estFsc(ecran)) await o.pg.keyboard.press("Escape").catch(() => {});
             }
             const L = await lignes(o, ecran, tel);
             if (ecran === 'achats') {
@@ -208,12 +229,12 @@ async function principal() {
           }
           // F4 : retenu après rechargement.
           const dernier = sites[1] || sites[0];
-          await choisir(o, rangee, dernier.cle);
+          await choisir(o, rangee, dernier.cle, ecran, tel);
           await aller(o, ecran);
-          const E1 = await entrees(o, rangee);
+          const E1 = await entrees(o, rangee, ecran);
           dit(E1 && E1.choix === dernier.cle, `F4 ${ou} : « ${dernier.cle} » retenu après rechargement`, E1 && E1.choix);
-          if (!rangee) await o.pg.keyboard.press('Escape').catch(() => {});
-          await choisir(o, rangee, 'toutes');
+          if (!rangee && !estFsc(ecran)) await o.pg.keyboard.press('Escape').catch(() => {});
+          await choisir(o, rangee, 'toutes', ecran, tel);
           const debord = await o.pg.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
           dit(!debord, `F6 ${ou} : rien ne déborde`);
         } catch (e) { rouges++; console.log(`  ❌ ${ou} : ${String(e.message || e).slice(0, 200)}`); }
@@ -227,7 +248,7 @@ async function principal() {
       await o.pg.evaluate(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.setItem('vrm_filtre_plateformes', JSON.stringify({ ventes: 'vestiaire', annonces: 'vestiaire', achats: 'vestiaire' })); } catch (_) {} });
       for (const ecran of ['annonces', 'ventes', 'achats']) {
         await aller(o, ecran);
-        const E0 = await entrees(o, true);
+        const E0 = await entrees(o, true, ecran);
         dit(!!E0 && !E0.options.some((x) => x.cle === 'vestiaire') && E0.choix === 'toutes', `F5 390 ${ecran} : sans donnée Vestiaire, aucune entrée Vestiaire (choix rangé « vestiaire » ⇒ Toutes)`, E0);
       }
       await o.ctx.close();

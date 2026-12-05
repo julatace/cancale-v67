@@ -198,6 +198,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   return (
     <>
       <div ref={ref} className={'n-ad-puces n-fp n-fsc' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('fsc.libelle')} data-fsc={ecran} data-fp={ecran} data-fp-choix={choixDesSites(choixSites)}
+        data-fsc-options={['toutes:' + (Number.isFinite(total) ? total : ''), ...sites.map((o) => o.cle + ':' + (o.pasLu ? '—' : o.n))].join('|')}
         data-fsc-sites={choixSites.join(',')} data-fsc-comptes={choixComptes.join(',')}>
         {bouton('sites', tr('fsc.plateformes'), valSites, choixSites.length > 0)}
         {bouton('comptes', tr('fsc.comptes'), valComptes, choixComptes.length > 0)}

@@ -200,7 +200,10 @@ const etat = (pg) => pg.evaluate(() => {
 });
 // Le filtre de site d'un onglet (25 nov., src/natif/FiltrePlateformes.jsx) : au téléphone la rangée `[data-fp]` montrée,
 // à l'ordinateur l'entrée « Site » du menu de filtres du tableau (`[data-tt-filtre="site"]`).
-const filtre = (pg, ecran) => pg.evaluate((ecran) => {
+// (5 déc.) Ventes : la barre Plateformes · Comptes (choix multiples, scripts/bancs/_fsc.cjs) — lue d'abord ; sinon comme avant.
+const FSC = require('./_fsc.cjs');
+const filtre = async (pg, ecran) => (await FSC.lire(pg, ecran)) || filtreAvant(pg, ecran);
+const filtreAvant = (pg, ecran) => pg.evaluate((ecran) => {
   const r = [...document.querySelectorAll(`[data-fp="${ecran}"]`)].find((x) => x.getClientRects().length);
   if (r) return { choix: r.getAttribute('data-fp-choix'), sites: [...r.querySelectorAll('[data-fp-site]')].map((x) => x.getAttribute('data-fp-site')), n: Object.fromEntries([...r.querySelectorAll('[data-fp-site]')].map((x) => [x.getAttribute('data-fp-site'), x.getAttribute('data-fp-n')])) };
   const t = [...document.querySelectorAll('[data-tt-filtre="site"]')].find((x) => x.getClientRects().length);
@@ -356,7 +359,7 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         let fl = await filtre(pg, 'ventes');
         dit(!!fl && fl.choix === 'toutes' && (!tel || fl.sites.join('|') === 'toutes|vinted|leboncoin|vestiaire|ebay'), 'B. Ventes : Toutes · Vinted · Leboncoin · Vestiaire · eBay (ORDRE_FILTRE, 3 déc. gestes-partout), sur « Toutes » (rien de retenu)', JSON.stringify(fl));
         if (tel) {
-          await toucher(pg, tel, '[data-fp="ventes"] [data-fp-site="leboncoin"]');
+          await FSC.choisirSite(pg, tel, 'ventes', 'leboncoin');
           const rows = await lignesToutes(pg); fl = await filtre(pg, 'ventes');
           dit(fl && fl.choix === 'leboncoin' && rows.length === 2 && rows.every((r) => r.site === 'leboncoin'), 'C. « Leboncoin » ne montre QUE ses ventes', JSON.stringify(rows.map((r) => r.site + ':' + r.id)));
           await toucher(pg, tel, 'nav[data-n-onglets] [data-nav-entree="achats"]');
