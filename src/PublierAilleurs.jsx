@@ -98,7 +98,10 @@ export default function PublierAilleurs({ paire = null, paires, lecture = false,
   const ordre = siteDemande ? [...cartes].sort((a, b) => (a.site === siteDemande ? -1 : b.site === siteDemande ? 1 : 0)) : cartes;
   const liste = !paire && Array.isArray(paires) ? (chercher ? chercher(paires, q) : paires) : [];
   return createPortal(
-    <div className="vrm-ao-voile" data-publier-ailleurs={paire ? paire.num : 'choix'} onClick={(e) => { if (e.target === e.currentTarget) onFermer(); }}>
+    // (4 déc., audit-site-2, robot chaque-bouton) Au-dessus des pages poussées du natif (la fiche d'un article, 18000) : ouverte depuis
+    // la fiche (« Ailleurs », « Publier sur… »), la feuille restait DESSOUS (voile commun à 9100) — invisible, le geste semblait mort.
+    // Sous les feuilles natives (19000) et les confirmations (20000), qu'elle peut ouvrir.
+    <div className="vrm-ao-voile" style={{ zIndex: 18100 }} data-publier-ailleurs={paire ? paire.num : 'choix'} onClick={(e) => { if (e.target === e.currentTarget) onFermer(); }}>
       {Retour ? <Retour fermer={onFermer}/> : null}
       <div className="vrm-ao-feuille vrm-pa-feuille" role="dialog" aria-modal="true" aria-label="Publier ailleurs">
         <header className="vrm-ao-tete">

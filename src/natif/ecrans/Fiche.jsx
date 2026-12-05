@@ -270,6 +270,8 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
           {/* (21 nov., ext. 5.428, choix 58) la courbe vues / favoris de son annonce Vinted, jour après jour. */}
           {blocs.modele || null}
           {blocs.courbe ? <section className="nf-section" data-fd-courbe="">{blocs.courbe}</section> : null}
+          {/* (4 déc., lot parite-app) Leboncoin et Vestiaire : vues et favoris relevés (src/natif/CourbeAutreSite.jsx). */}
+          {blocs.courbeAutre ? <section className="nf-section" data-fd-courbe-autre="">{blocs.courbeAutre}</section> : null}
 
           {histoire ? <section className="nf-section" aria-label={T.histoire} data-fd-histoire={toutHist ? 'tout' : 'repliee'} data-fiche-hist={tous.length}>
             <h3 className="nf-section-titre">{T.histoire}</h3>

@@ -1,0 +1,36 @@
+// ── LA VITRINE D'ACHATS : CE QUE « À RETIRER » PUBLIE (4 déc., chantier A2 — Julien : « Le c est bien ») ─────────────────
+// L'écran Achats est fait de trois morceaux : la section des colis (src/ecrans/Comptabilite.jsx, `colisDans="achats"`, qui
+// porte « À retirer » : les points de `pointsARetirer` sur `pickupUnion`, et le comptoir des codes), ses outils, et la liste.
+// La vitrine (src/natif/ecrans/AchatsVitrine.jsx) est posée par la liste ; les colis à retirer, elle ne les calcule PAS : la
+// section des colis PUBLIE ici les mêmes points et les mêmes aides qu'elle passait à `RetraitsPoints` — une règle, un
+// propriétaire (§5 « Les chiffres »). Rien n'est écrit en base : une mémoire de la page, vidée au changement de compte.
+// `etat` : undefined (pas encore publié — lecture) · { points, aides, Photo, Logo, at }.
+
+import { designV2Actif } from '../designV2/reglage.js';
+
+const ecouteurs = new Set();
+let etat;
+
+export function poserRetraitsVitrine(v) {
+  const n = v ? { points: Array.isArray(v.points) ? v.points : [], aides: v.aides || null, Photo: v.Photo || null, Logo: v.Logo || null, lu: v.lu !== false, at: Date.now() } : undefined;
+  // Même liste (mêmes identités, mêmes codes) ⇒ rien ne bouge (évite une boucle de rendus).
+  const sig = (x) => (x ? (x.lu ? '1' : '0') + '|' + x.points.map((p) => (p.cle || p.numero || '') + ':' + (p.arrives || []).map((c) => (c && (c.cle || c.id)) + '=' + (c && c.code || '') + (c && c.aVerifier ? '?' : '')).join(',')).join(';') : '');
+  // Les aides (fonctions recréées à chaque rendu) sont mises à jour sans prévenir personne.
+  if (sig(n) === sig(etat)) { if (n && etat) etat = { ...etat, aides: n.aides, Photo: n.Photo, Logo: n.Logo }; return; }
+  etat = n;
+  // Publié pendant un rendu : les abonnés sont prévenus APRÈS (jamais un setState dans le rendu d'un autre composant).
+  setTimeout(() => { for (const f of [...ecouteurs]) { try { f(); } catch (_) {} } }, 0);
+}
+export const lireRetraitsVitrine = () => etat;
+export function abonnerRetraitsVitrine(f) { ecouteurs.add(f); return () => ecouteurs.delete(f); }
+
+// La vitrine est l'écran d'Achats par défaut ; « Tableau détaillé » (son lien en bas) ramène le tableau d'avant, rien n'est
+// retiré. Un choix de CET appareil (une préférence d'affichage, pas une donnée).
+export const CLE_VUE_ACHATS = 'vrm_achats_vue';
+// ⚠️ Seulement dans le design natif (le seul de l'app) : sous l'échafaudage de bancs `vrm_banc_dom_ancien` (src/designV2/reglage.js),
+// les bancs qui jugent des règles métier sur le DOM d'avant gardent le tableau et la section « À retirer » d'avant.
+export const vueAchatsVitrine = () => { if (!designV2Actif()) return false; try { return localStorage.getItem(CLE_VUE_ACHATS) !== 'tableau'; } catch (_) { return true; } };
+export function poserVueAchats(v) {
+  try { if (v === 'tableau') localStorage.setItem(CLE_VUE_ACHATS, 'tableau'); else localStorage.removeItem(CLE_VUE_ACHATS); } catch (_) {}
+  try { window.dispatchEvent(new Event('vrm:achats-vue')); } catch (_) {}
+}

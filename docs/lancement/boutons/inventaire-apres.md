@@ -1,0 +1,43 @@
+# Inventaire des boutons — « Net et plat »
+
+Build : `dist` · sombre · base inventée · 2026-12-04
+
+| écran | largeur | boutons | écarts | détail (règle · bouton · mesure) |
+|---|---|---|---|---|
+| annonces | 390 | 35 | 0 | — |
+| ventes | 390 | 25 | 0 | — |
+| achats | 390 | 26 | 0 | — |
+| compta | 390 | 24 | 0 | — |
+| messages | 390 | 21 | 0 | — |
+| cat_bord | 390 | 26 | 0 | — |
+| emails | 390 | 18 | 0 | — |
+| settings | 390 | 22 | 0 | — |
+| communaute | 390 | 14 | 0 | — |
+| litiges | 390 | 11 | 0 | — |
+| automatisations | 390 | 12 | 0 | — |
+| vintedaccounts | 390 | 26 | 0 | — |
+| annonces | 1512 | 54 | 0 | — |
+| ventes | 1512 | 61 | 0 | — |
+| achats | 1512 | 57 | 0 | — |
+| compta | 1512 | 40 | 0 | — |
+| messages | 1512 | 37 | 0 | — |
+| cat_bord | 1512 | 61 | 0 | — |
+| emails | 1512 | 31 | 0 | — |
+| settings | 1512 | 38 | 0 | — |
+| communaute | 1512 | 26 | 0 | — |
+| litiges | 1512 | 24 | 0 | — |
+| automatisations | 1512 | 24 | 0 | — |
+| vintedaccounts | 1512 | 38 | 0 | — |
+
+## Totaux
+
+751 boutons vus.
+
+- B1 ombre : **0** (bloquant)
+- B2 dégradé : **0** (bloquant)
+- B3 coins > 12 : **0**
+- B4 trop petit au doigt : **0**
+- B5 sans nom : **0** (bloquant)
+- B6 fond vert ou rouge : **0** (bloquant)
+- B7 plus d’un principal : **0** (bloquant)
+- B8 libellé rogné : **0**

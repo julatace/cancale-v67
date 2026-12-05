@@ -15,7 +15,9 @@ import { classerSansConclureTropVite, compteQuiVendLeMieux, brutParCompte, cleBr
 import { rythmeVendu, ecartPct, quandTuVends, margesPar, delaisPar, tranchePrix, TRANCHES_PRIX, SEUILS_DORT, rotationStock, tauxVenteMois, tauxAnnulation, PERIODES, bornesPeriode, dansBornes, venduPeriode, barresPeriode, ventesPar } from '../statsVentes.js';
 import React, { useState, useMemo } from 'react';
 import { L } from '../libelles.js';
-import { etapeMotVc, vcVenteAnnulee, montantRecuVc, dateVenteVc, fraisVc } from '../../api/_lib/vestiaire-regle.js';
+import { etapeMotVc, vcVenteAnnulee, montantRecuVc, dateVenteVc, fraisVc, etatAnnonceVcBrut } from '../../api/_lib/vestiaire-regle.js';
+import { datesMiseAutres, enLigneAutres, bilanSite, SITES_PARITE } from '../delaisSites.js';   // (4 déc., lot parite-app) Leboncoin et Vestiaire : délai, taux, ce qui part vite
+import { lbcListingsSession, lireBaseRelue, annonceLbcEnVente, annoncesLbcVendues } from '../App.jsx';
 import { caAutresParJour, sommePlage, resumeFinaliseVestiaire } from '../caAutresParJour.js';   // (11 nov., parité) le finalisé des autres plateformes par jour
 import { phrasePlage } from '../periodeCalendrier.js';
 import { lireSupprimes, CLE_SUPPRIMES } from '../comptesSupprimes.js';
@@ -1248,6 +1250,29 @@ function LegendeBarres({ libelles }) {
 //   · Boost : `boostRentable` (src/boostRentable.js), annonces mises en ligne dans la période.
 // « Pas su » s'écrit « — » avec la raison ; une seule couleur d'accent : la
 // barre en cours et la taille la plus vendue (§7). Banc : stats-vitrine.
+// (4 déc., lot parite-app) LEBONCOIN ET VESTIAIRE : les lectures des dates de mise en ligne et du nombre en ligne.
+// Projetées (§4.4) ; une lecture ratée ⇒ `null` pour CE site (pas su), jamais une liste vide.
+async function lireAutresSitesStats() {
+  const ligne = (u) => lireBaseRelue(u).then((r) => (Array.isArray(r) ? (r[0] || {}) : null), () => null);
+  const [ls, lv, vl, vv] = await Promise.all([
+    lbcListingsSession().catch(() => null),
+    ligne(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_ventes&select=ventes:data->ventes`),
+    ligne(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_listings&select=items:data->items,cap:data->>capturedAt`),
+    ligne(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_ventes&select=ventes:data->ventes`),
+  ]);
+  const lbcItems = ls && ls.items ? ls.items : null;
+  const lbcVentes = lv ? (lv.ventes || {}) : null;
+  const vcItems = vl ? (vl.items || {}) : null;
+  const vcVentes = vv ? (vv.ventes || {}) : null;
+  const dates = datesMiseAutres({ lbcVentes, lbcItems, vcVentes, vcItems });
+  const vendusLbc = lbcVentes ? annoncesLbcVendues(lbcVentes) : null;
+  const vendusVc = vcVentes ? new Set(Object.values(vcVentes).filter((v) => v && v.productId && !vcVenteAnnulee(v)).map((v) => String(v.productId))) : null;
+  const enLigne = enLigneAutres({
+    lbc: lbcItems && vendusLbc ? { items: lbcItems, lectures: ls.lectures || null, enVente: (ad) => annonceLbcEnVente(ad, vendusLbc) } : null,
+    vc: vl && vendusVc ? { lst: { items: vcItems, capturedAt: vl.cap || '' }, vendus: vendusVc, etat: etatAnnonceVcBrut } : null,
+  });
+  return { dates, enLigne };
+}
 function useReleveStats() {
   const [releve, setReleve] = React.useState(lireReleveVentes);
   const [stock, setStock] = React.useState(lireStatsStock);
@@ -1258,9 +1283,14 @@ function useReleveStats() {
   }, []);
   const [extras, setExtras] = React.useState(undefined);
   React.useEffect(() => { let mort = false; lireExtrasRepartition().then((x) => { if (!mort) setExtras(x); }).catch(() => { if (!mort) setExtras({ txn: null, items: null, dates: null }); }); return () => { mort = true; }; }, []);
+  // (4 déc., lot parite-app) Les dates de mise en ligne de Leboncoin et Vestiaire (par l'identifiant que la vente porte,
+  // src/delaisSites.js) et le nombre d'annonces en ligne prouvé de chaque site. `undefined` en cours · objet lu.
+  const [autres, setAutres] = React.useState(undefined);
+  React.useEffect(() => { let mort = false; lireAutresSitesStats().then((x) => { if (!mort) setAutres(x); }, () => { if (!mort) setAutres({ dates: { lbc: null, vc: null }, enLigne: { Leboncoin: null, Vestiaire: null } }); }); return () => { mort = true; }; }, []);
   const lignes = React.useMemo(() => {
     if (!releve) return null;
     const x = extras || {};
+    const da = autres && autres.dates ? autres.dates : { lbc: null, vc: null };
     // (11 nov., lot ventes-lot) Une vente en lot : une ligne par article, à SA part du prix et avec
     // SON annonce (src/ceQuiRapporte.js `eclaterReleveLots`).
     return eclaterReleveLots(releve.l).map((r) => {
@@ -1268,10 +1298,16 @@ function useReleveStats() {
       const itemLot = typeof r[10] === 'string' && r[10] ? r[10] : null;
       const t = plateforme === 'Vinted' && x.txn && id ? x.txn[String(id)] : null;
       const it = itemLot ? (x.items ? x.items[itemLot] || null : null) : (t && t.item && x.items ? x.items[t.item] : null);
+      if (plateforme === 'Leboncoin' || plateforme === 'Vestiaire') {
+        const src = plateforme === 'Leboncoin' ? da.lbc : da.vc;
+        const k = String(id || '');
+        const t2 = titre || (src && src.titres[k]) || '';
+        return { plateforme, compte, id, ts, eur, achat, frais, titre: t2, ...clesVenteStats(t2, null), marqueLue: '', modeleSur: modeleSur('', t2), enLigne: src && Number.isFinite(src.dates[k]) ? src.dates[k] : null };
+      }
       return { plateforme, compte, id, ts, eur, achat, frais, titre, ...clesVenteStats(titre, it), marqueLue: String((it && it.brand) || '').trim(), modeleSur: modeleSur((it && it.brand) || '', titre), enLigne: it ? dateMiseEnLigneMs(it, x.dates || null) : null };
     });
-  }, [releve, extras]);
-  return { releve, stock, benef, extras, lignes };
+  }, [releve, extras, autres]);
+  return { releve, stock, benef, extras, lignes, autres };
 }
 const SITE_COURT = { Leboncoin: 'Leboncoin', eBay: 'eBay', Vestiaire: 'Vestiaire' };
 // (9 nov.) Les axes de « Ce qui part vite » et la clé de groupe de chacun.
@@ -1762,8 +1798,8 @@ function ComparerComptes({ comptes, brutComptes, enLigneDe }) {
     ['vendu', 'Vendu', (x) => fmt(x.eur)],
     ['benef', 'Bénéfice connu', (x) => (x.brut == null ? (x.nFin ? `— · prix d’achat 0 sur ${x.nFin}` : '—') : `${fmt(x.brut)}${x.nCout < x.nFin ? ` · ${x.nCout} sur ${x.nFin}` : ''}`)],
     ['panier', 'Panier moyen', (x) => (x.panier == null ? '— · pas assez' : fmt(x.panier))],
-    ['delai', 'Temps pour vendre', (x) => (x.delai === undefined ? '— · pas sur ce site' : x.delai == null ? '— · aucune date' : jr(x.delai))],
-    ['taux', 'Taux de vente', (x) => (x.taux === undefined ? '— · pas sur ce site' : x.taux == null ? '— · en ligne pas lu' : pct(x.taux))],
+    ['delai', 'Temps pour vendre', (x) => (x.delai === undefined ? '— · pas sur ce site' : x.delai == null ? (x.delaiRaison === 'multi' ? tr('pa.multi') : x.delaiRaison === 'pasLu' ? tr('pa.cmpPasLu') : '— · aucune date') : `${jr(x.delai)}${x.delaiRaison !== undefined && x.nDelai < x.n ? tr('pa.cmpCouv', { k: x.nDelai, n: x.n }) : ''}`)],
+    ['taux', 'Taux de vente', (x) => (x.taux === undefined ? '— · pas sur ce site' : x.taux == null ? (x.tauxRaison === 'multi' ? tr('pa.multi') : '— · en ligne pas lu') : pct(x.taux))],
   ];
   return (
     <div className="vrm-sp-cmp" data-sv-etat="lu" data-sp-cmp={`${a}~${b}`}>
@@ -1774,8 +1810,8 @@ function ComparerComptes({ comptes, brutComptes, enLigneDe }) {
           {L.map(([k, lib, f]) => (
             <tr key={k} data-sp-cmp-ligne={k}>
               <th scope="row">{lib}</th>
-              <td data-sp-cmp-a="">{f(A)}</td>
-              <td data-sp-cmp-b="">{f(B)}</td>
+              <td data-sp-cmp-a="" data-sp-cmp-plat={A.plat}>{f(A)}</td>
+              <td data-sp-cmp-b="" data-sp-cmp-plat={B.plat}>{f(B)}</td>
             </tr>
           ))}
         </tbody>
@@ -1883,11 +1919,51 @@ function StatsPlus({ b, V, partielVendu, lp, stock, barres, ligneUrssaf, lib, no
     </>
   );
 }
+// (4 déc., lot parite-app) UN site (Leboncoin ou Vestiaire) : les trois chiffres de Vinted. `B` = `bilanSite` (src/delaisSites.js).
+// « Pas su » ⇒ « — » et la raison ; une couverture partielle se dit (« N ventes datées sur M ») ; un modèle à moins de
+// SEUIL_CONCLUSION ventes datées n'est jamais classé.
+function BlocPariteSite({ B, jours }) {
+  if (!B) return <div className="vrm-sv-vide">—</div>;
+  const ligne = (k, lib, val, sous, attrs) => (
+    <div className="vrm-sv-ligne-compte vrm-pa-ligne" data-pa-chiffre={k} {...(attrs || {})}>
+      <span className="vrm-sv-nom">{lib}<span className="vrm-pa-sous">{sous}</span></span>
+      <span className="vrm-sv-n"/>
+      <span className="vrm-display vrm-pa-val" data-vide={val === '—' ? '1' : undefined}>{val}</span>
+    </div>
+  );
+  const D = B.delai;
+  const lDelai = !D ? ligne('delai', tr('pa.delai'), '—', tr('pa.datesPasLues', { site: B.site }), { 'data-sv-etat': 'passu', 'data-pa-mediane': '' })
+    : B.n === 0 ? ligne('delai', tr('pa.delai'), '—', tr('pa.aucuneVente'), { 'data-sv-etat': 'lu', 'data-pa-mediane': '', 'data-pa-couv': '0/0' })
+      : D.nDelai === 0 ? ligne('delai', tr('pa.delai'), '—', tr('pa.aucuneDate', { n: D.n }), { 'data-sv-etat': 'lu', 'data-pa-mediane': '', 'data-pa-couv': `0/${D.n}` })
+        : ligne('delai', tr('pa.delai'), jours(D.mediane), D.nDelai < D.n ? tr('pa.couv', { k: D.nDelai, n: D.n }) : tr('pa.moitie'),
+          { 'data-sv-etat': 'lu', 'data-pa-mediane': String(D.mediane), 'data-pa-couv': `${D.nDelai}/${D.n}` });
+  const lTaux = B.enLigne == null ? ligne('taux', tr('pa.taux'), '—', tr('pa.enLignePasSu', { site: B.site }), { 'data-sv-etat': 'passu', 'data-pa-taux': '' })
+    : B.taux == null ? ligne('taux', tr('pa.taux'), '—', tr('pa.rienEnLigne'), { 'data-sv-etat': 'lu', 'data-pa-taux': '' })
+      : ligne('taux', tr('pa.taux'), `${B.taux} %`, tr('pa.tauxSous', { v: B.n, t: B.n + B.enLigne }), { 'data-sv-etat': 'lu', 'data-pa-taux': String(B.taux), 'data-pa-en-ligne': String(B.enLigne) });
+  const V = B.vite;
+  const maxR = V && V.classes.length ? Math.max(...V.classes.map((g) => g.mediane), 1) : 1;
+  const maj = (k) => k.replace(/(^|\s)(\p{Ll})/gu, (m, e, c) => e + c.toUpperCase());
+  return (
+    <div className="vrm-sv-lignes vrm-pa" data-sv-etat={D ? 'lu' : 'passu'} data-pa-n={B.n}>
+      {lDelai}
+      {lTaux}
+      <p className="vrm-pa-vite-titre">{tr('pa.vite')}</p>
+      {!V ? <p className="vrm-sv-note" data-pa-vite="passu">{tr('pa.datesPasLues', { site: B.site })}</p>
+        : V.classes.length ? V.classes.map((g) => (
+          <div key={g.k} className="vrm-sv-ligne-rapide" data-pa-rapide={g.k} data-mediane={g.mediane} data-ndelai={g.nDelai}>
+            <span className="vrm-sv-nom">{maj(g.k)}</span>
+            <span className="vrm-sv-piste"><span style={{ width: `${Math.max(4, (1 - g.mediane / (maxR * 1.15)) * 100)}%` }}/></span>
+            <span className="vrm-sv-chiffre">{jours(g.mediane)}</span>
+          </div>))
+          : <p className="vrm-sv-note" data-pa-vite="pas-assez" data-pa-n-peu={V.nPeu}>{tr('pa.pasAssez', { min: V.min })}</p>}
+    </div>
+  );
+}
 function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo = null, apresTuiles = null, autresAnnul = null }) {
   const sansCompteStats = useSansCompte();   // (11 nov., états vides) aucun compte relié, prouvé par la coque
   const maintenant = React.useMemo(() => Date.now(), [periode, liveStats]); // eslint-disable-line react-hooks/exhaustive-deps
   const b = React.useMemo(() => bornesPeriode(periode, maintenant), [periode, maintenant]);
-  const { releve, stock, benef, extras: extrasLu, lignes } = useReleveStats();
+  const { releve, stock, benef, extras: extrasLu, lignes, autres } = useReleveStats();
   // (22 nov., chasse P2-5) « Je lis les dates de mise en ligne… » finit : sans réponse après 10 s ⇒ pas su (« n'ont pas pu être lues »).
   const extras = useLectureBornee(extrasLu);
   const { ventes: ventesCoque } = useVentesCoque();
@@ -1943,6 +2019,10 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   const lp = React.useMemo(() => (lignes ? lignes.filter(dansP) : null), [lignes, b]); // eslint-disable-line react-hooks/exhaustive-deps
   const datesPasSu = extras !== undefined && (!extras || extras.items == null || extras.txn == null);
   const lv = lp && !datesPasSu && extras !== undefined ? lp.filter((l) => l.plateforme === 'Vinted') : null;
+  // (4 déc., lot parite-app) Leboncoin et Vestiaire : temps pour vendre, taux de vente, ce qui part vite (src/delaisSites.js).
+  // `undefined` en cours · `null` relevé pas calculé · [{ site, n, delai, taux, vite }].
+  const sitesAutres = React.useMemo(() => (lp === null ? null : !lp || autres === undefined ? undefined
+    : SITES_PARITE.map((site) => bilanSite(lp, site, { datesLues: !!(site === 'Leboncoin' ? autres.dates.lbc : autres.dates.vc), enLigne: autres.enLigne[site] }))), [lp, autres]);
   const Dl = React.useMemo(() => (lv ? delaisPar(lv, () => '') : null), [lv]);
   // (9 nov., « vendre plus ») Ce qui part vite, par Modèle · Marque (LUE sur l'annonce,
   // jamais devinée du titre) · Taille · Compte. Un groupe à moins de 5 ventes datées est
@@ -1968,9 +2048,17 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       const [plat, compte] = g.k.split('|');
       const d = plat === 'Vinted' && dl ? dl.groupes.find((x) => x.k === compte) : null;
       const nom = plat === 'Vinted' ? (compte || 'Vinted') : plat === 'Leboncoin' ? (nbLbc > 1 && compte ? `Leboncoin ${compte.slice(-4)}` : 'Leboncoin') : (compte || plat);
+      // (4 déc., lot parite-app) Leboncoin et Vestiaire : le délai du SITE, seulement quand le site n'a qu'UN compte vendeur
+      // sur la période (le relevé ne dit pas le compte d'une vente Leboncoin ou Vestiaire : jamais attribué au hasard).
+      if (SITES_PARITE.includes(plat)) {
+        const seul = P.groupes.filter((x) => x.k.startsWith(plat + '|')).length === 1;
+        const bs = seul && Array.isArray(sitesAutres) ? sitesAutres.find((x) => x && x.site === plat) : null;
+        return { k: g.k, plat, nom, site: SITE_COURT[plat] || plat, n: g.n, eur: g.eur, parite: true, multi: !seul,
+          mediane: bs && bs.delai && bs.delai.nDelai > 0 ? bs.delai.mediane : null, nDelai: bs && bs.delai ? bs.delai.nDelai : 0, datesLues: !!(bs && bs.delai) };
+      }
       return { k: g.k, plat, nom, site: plat === 'Vinted' ? '' : (SITE_COURT[plat] || plat), n: g.n, eur: g.eur, mediane: d ? d.mediane : null, nDelai: d ? d.nDelai : 0 };
     });
-  }, [vendu, b, lp, lv]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [vendu, b, lp, lv, sitesAutres]); // eslint-disable-line react-hooks/exhaustive-deps
   // (9 nov.) Le bénéfice brut par compte : LA règle du « Bénéfice brut » de Statistiques
   // (`classementRapporte`, axe Compte), sur les ventes FINALISÉES de la période ; la
   // couverture (prix d'achat connus) dite à côté. Rien n'est recalculé ici.
@@ -2132,7 +2220,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       : datesPasSu ? tuile('delai', tr('stats.tempsVendre'), '—', 'annonces pas pu être lues', { 'data-sv-etat': 'passu' })
         : !Dl || Dl.nDelai === 0 ? tuile('delai', tr('stats.tempsVendre'), '—', Dl && Dl.n ? (Dl.n === 1 ? 'ta vente Vinted n’a pas de date de mise en ligne' : `aucune de tes ${Dl.n} ventes Vinted n’a de date de mise en ligne`) : 'aucune vente Vinted finalisée', { 'data-sv-etat': 'lu', 'data-sv-mediane': '', 'data-sv-couv': Dl ? `0/${Dl.n}` : '0/0' })
           : tuile('delai', tr('stats.tempsVendre'), joursLong(Dl.mediane), `la moitié de tes articles partent plus vite${Dl.nDelai < Dl.n ? ` · ${Dl.nDelai} ventes datées sur ${Dl.n}` : ''}`,
-            { 'data-sv-etat': 'lu', 'data-sv-mediane': Dl.mediane, 'data-sv-couv': `${Dl.nDelai}/${Dl.n}` }, tr('stats.vintedSeulementLeboncoin'));
+            { 'data-sv-etat': 'lu', 'data-sv-mediane': Dl.mediane, 'data-sv-couv': `${Dl.nDelai}/${Dl.n}` }, tr('pa.tuileDelai'));
   const enLigneTxt = texteEnLigne(liveStats);
   const dort = stock && stock.dort && stock.dort.seuils ? (stock.dort.seuils[30] || { n: 0 }).n : null;
   const tEnLigne = tuile('enligne', tr('stock.ligne'),
@@ -2187,7 +2275,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
         venduTout={vendu} releveTout={!lignes ? (releve ? undefined : null) : extras === undefined ? undefined : datesPasSu ? lignes.map((l) => ({ ...l, enLigne: null })) : lignes}
         partielTout={manque.length > 0 || nonCompteesDe(liveStats && liveStats.venduNonComptees, 0, Infinity).length > 0}
         comptes={vendu === undefined ? undefined : comptes} brutComptes={brutComptes} onGo={onGo}
-        enLigneDe={(c) => { if (c.plat !== 'Vinted') return null; const l = Array.isArray(vendu) ? vendu.find((x) => x && x.plateforme === 'Vinted' && String(x.compte || '') === c.k.split('|').slice(1).join('|') && x.uid) : null; const E = liveStats && liveStats.annEnLigne; return l && E && Object.prototype.hasOwnProperty.call(E, l.uid) && Number.isFinite(E[l.uid]) ? E[l.uid] : null; }}/>
+        enLigneDe={(c) => { if (c.parite) return c.multi || !autres ? null : autres.enLigne[c.plat]; if (c.plat !== 'Vinted') return null; const l = Array.isArray(vendu) ? vendu.find((x) => x && x.plateforme === 'Vinted' && String(x.compte || '') === c.k.split('|').slice(1).join('|') && x.uid) : null; const E = liveStats && liveStats.annEnLigne; return l && E && Object.prototype.hasOwnProperty.call(E, l.uid) && Number.isFinite(E[l.uid]) ? E[l.uid] : null; }}/>
       <div className="vrm-sv-rangee vrm-sv-rangee-3">
         {carte('sv-barres', titreBarres, noteBarres, !barres
           ? vide(vendu === null ? 'Tes ventes n’ont pas pu être lues : aucune barre.' : 'Je lis tes ventes…')
@@ -2249,6 +2337,14 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
                 {comptes.length > 6 && <div className="vrm-sv-note">+ {pl(comptes.length - 6, 'autre compte', 'autres comptes')}</div>}
               </div>
             ), { 'data-sv-carte': 'comptes' })}
+      </div>
+      {/* (4 déc., lot parite-app) LEBONCOIN ET VESTIAIRE, comme Vinted : temps pour vendre, taux de vente, ce qui part vite. */}
+      <div className="vrm-sv-rangee vrm-sv-rangee-2" data-pa-sites="">
+        {SITES_PARITE.map((site) => <React.Fragment key={site}>{carte('sv-pa-' + site.toLowerCase(), site, Array.isArray(sitesAutres) ? tr('pa.droite') : null,
+          sitesAutres === null ? vide(tr('stats.encoreCalcule'), { 'data-sv-etat': 'passu' })
+            : sitesAutres === undefined ? vide(tr('pa.encours'), { 'data-sv-etat': 'encours' })
+              : <BlocPariteSite B={sitesAutres.find((x) => x && x.site === site)} jours={jours}/>,
+          { 'data-sv-carte': 'pa-' + site.toLowerCase(), 'data-pa-site': site })}</React.Fragment>)}
       </div>
       {/* (13 nov., lot 36-27) « Tes comptes Vinted » : un compte = une ligne, sur 30 j / 90 j / année (src/comptesVinted.js). */}
       <ComptesVinted refCarte={refComptesV} vendu={vendu} manque={manque} nonComptees={(liveStats && liveStats.venduNonComptees) || []}

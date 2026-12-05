@@ -1,0 +1,49 @@
+1. Remettre en vente une annonce eBay d'avant la coupure du 9 oct. fait passer son SKU sur la NOUVELLE paire du même numéro — api/_lib/ebay-relance.js:132
+   Scénario : Prenons une annonce eBay terminée sans vente, mise en ligne avant le 9 oct., avec le SKU « VRM-230 ». Elle est soit dans mk.ebayAnnonces ({ '230': 'B230' }), soit datée d'avant la coupure : elle désigne donc la paire B230. jugerRelance accepte de la remettre en vente avec numero B230 et rend sku « VRM-230 ». Cela vaut pour le clic (handleRelance, api/ebay.js:2036) comme pour le moteur E4 (api/_lib/ebay-automatismes.js:336). RelistFixedPriceItem recopie le SKU « VRM-230 » sur une annonce NEUVE : nouvel itemId, absent de la carte, et StartTime après la coupure. À partir de là, numeroExterne, numDeAnnonce et numEbayLu dans l'app (commande créée après la coupure) lisent « 230 », c'est-à-dire la nouvelle paire 230. Conséquences : la vente eBay est rangée sous la 230 (mauvaise paire à poster, mauvais prix d'achat dans le bénéfice), et une vente Vinted de la nouvelle 230 fait retirer d'eBay l'a
+   Correctif proposé : Dans api/_lib/ebay-relance.js, jugerRelance, juste après le calcul de `num` (ligne 126) et avant `if (num !== voulu)`, il faut refuser dès que la traduction 013 a changé le numéro du SKU. Une annonce relancée garde le SKU nu « VRM-230 », sous un nouvel ItemID absent de la carte, et désignerait alors la nouvelle paire :
+
+  if (num !== k) return refus(409, 'numero-ambigu', `Cette annonce eBay porte « VRM-${k} » d'avant la remise à zéro de tes numéros : elle désigne ${MV().ancienne} ${num}. La remettre en vente ferait passer cette référence sur ${MV().nouvelle} ${k} — termine-la et republie ${MV().le} — rien n'a été envoyé à eBay.`);
+
+Ce correctif tient pour le clic (handleRelance) comme pour le moteur E4, qui passent tous les deux par jugerRelance. Les textes passent par MV(), comme dans handleSku. Le banc existant de la relance devra ajouter le cas suivant : SKU VRM-230, StartTime avant l
+2. Remise en vente automatique (E4) : le contrôle « déjà en ligne » ne lit que la 1re page de 200 annonces, sur ce seul compte, sans les programmées — api/_lib/ebay-automatismes.js:323
+   Scénario : Le moteur E4 n'appelle GetMyeBaySelling que sur PageNumber 1 / 200 entrées (ligne 225), et annoncesDe ne lit pas PaginationResult. enLigne (ligne 323) ne contient donc que les N° des 200 premières annonces actives de CE compte. Prenons un vendeur avec 250 annonces actives : l'annonce active du N° 57 est en page 2, et une ancienne annonce VRM-57 invendue est dans UnsoldList. Comme N°57 est « présente » (en vente ailleurs), le moteur la remet en vente : deux annonces eBay pour la même paire, donc double vente possible. Même résultat si la paire est en ligne sur un AUTRE compte eBay du vendeur, ou programmée (ScheduledList jamais lue). La remise en vente sur son clic, elle, passe par dejaChezEbay : tous les comptes, actives et programmées, et refus « pas su » si la liste est incomplète.
+   Correctif proposé : Appliquer au moteur E4 la même garde qu'au clic, avec « pas su » qui ne fait rien partir.
+
+1) Dans creerAutomatismesEbay et passerUnCompte, injecter dans `k` une fonction `dejaAilleurs(sku)`. Elle réutilise la logique de dejaChezEbay (api/ebay.js:948), qu'on peut passer par `d` comme reviser et terminer : comptesAVerifier, puis listeVendeur sur le marché de chaque compte, programmées et actives, `L.complet` exigé. Elle rend `null` si le N° n'est nulle part, un objet si l'annonce est déjà en ligne ou programmée, et `undefined` si ce n'est pas su.
+
+2) Dans passageCompte, juste après `if (!j.ok) {...}` et avant `if (R.relance.gratuitSeul)` (vers la ligne 335), ajouter :
+
+```js
+if (typeof k.dejaAilleurs !== 'function') { await saute('relance', a.itemId, num, 'presence-ebay-pas-sue'); continue; }
+const da = await k.dejaAilleurs(j.sku);
+if (da === undefined) { await saute('relance', a.itemId, 
+3. Remise en vente automatique d'une paire déjà vendue sur Vinted : la « présence » vient d'une liste de l'app vieille de jusqu'à 48 h — src/ebay/automatismes.js:178
+   Scénario : E4 ne remet en vente que si presente(planchers, num) === true, et presents est la liste « en vente ailleurs » publiée par l'app, acceptée jusqu'à 48 h (presentsAt). Le moteur ne relit aucune vente. Scénario : l'app publie presents à 20 h avec le N°88 (en ligne sur Vinted). Le N°88 se vend sur Vinted à 9 h, et l'app n'est pas rouverte. Au passage horaire de 10 h, E4 remet en vente l'ancienne annonce eBay invendue du N°88. Le retrait serveur (e-mail de vente à 9 h) n'avait alors rien trouvé sur eBay. Plus tard, le retrait (serveur ou app) refuse cette annonce avec « ebay-apres-vente », puisqu'elle a été mise en ligne après la vente. La paire vendue reste en vente sur eBay : double vente.
+   Correctif proposé : Correctif minimal : dans E4, refuser la remise en vente si une vente de ce N° est connue après `presentsAt`, ou si on ne peut pas le savoir.
+
+1. Dans `passerUnCompteBrut`, lire l'index des ventes que le serveur range déjà par e-mail. C'est le même index que le retrait serveur utilise pour juger `numeroVenteVinted` et Vestiaire (transactions `harvest_*_txn_*` / `vc_ventes`). On peut aussi faire déposer au retrait serveur, à chaque vente prouvée, une ligne `{ numero: venteMs }` lisible par le moteur. Le moteur la reçoit dans `k.ventesRecentes`.
+2. Dans `passageCompte` E4, juste après la garde `presente` (l. 329-330), ajouter :
+   `const vMs = k.ventesRecentes === undefined ? undefined : Number(obj(k.ventesRecentes)?.[num]); if (vMs === undefined) { await saute('relance', a.itemId, num, 'ventes-pas-sues'); continue; } if (Number.isFinite(vMs) && vMs >= Number(obj(k.planchers)?.presentsAt)) 
+4. File des messages aux favoris (manuelle et auto) : elle tourne sans abonnement, aucune vérification d'accès côté serveur — api/_lib/favoris.js:236
+   Scénario : Un vendeur a été abonné et a enregistré ses réglages de favoris (vrm_favoris_reglages_{uid}), en laissant éventuellement l'envoi automatique allumé. Son abonnement se termine (résilié, essai fini ou impayé coupé). Dans l'app, l'écran Favoris est flouté et bloqué. Mais (1) le panneau de l'extension sur vinted.fr appelle toujours POST /api/compte?mode=favoris&uid=… : action 'apercu' puis 'lancer', puis 'suivant' et 'consommer' à chaque message. Le serveur répond 200, la file se remplit et l'extension envoie les messages et les offres Vinted. (2) Si l'agent auto était allumé, action 'auto' / tourAuto continue de réserver des envois aux nouveaux favoris sans aucun clic. Résultat : la fonction payante d'envoi de messages tourne sans abonnement, à rebours de §3 « Sans abonnement : aucune action ». Reproduction : mettre la ligne abonnements à statut 'canceled' (vrm_acces_pour faux), garder la s
+   Correctif proposé : Dans api/_lib/favoris.js, importer accesVendeur depuis './abonnement.js'. Dans routeFavoris, juste après `const u=await vendeurExige(req,res);if(!u)return;`, ajouter :
+
+`if(req.method==='POST'&&(await accesVendeur(u.id))===false)return res.status(402).json({ok:false,reason:'abonnement',message:'Ton abonnement est coupé : les messages aux favoris sont en pause.'});`
+
+C'est la même porte que detourage.js:197 : seul `false` bloque, et le GET de lecture reste permis.
+
+Avec cette porte, toutes les actions qui écrivent la file sont refusées : apercu, lancer, suivant, consommer, auto, auto_regler, reprendre. Si la file doit pouvoir être vidée ou annulée sans abonnement, laisser passer seulement les actions d'arrêt ou d'annulation.
+
+Il faut aussi un banc : abonnement false, puis 'lancer' doit rendre 402 et 'favoris_file_*' ne doit pas être écrit. Il doit échouer sur le code actuel.
+5. Lien temporaire pour l'aide : il se crée et se sert sans abonnement (export public des colis, codes de retrait et bordereaux PDF) — api/_lib/lien-aide.js:108
+   Scénario : Un vendeur sans abonnement actif (essai fini, résilié) ouvre Paramètres → Lien temporaire pour ton aide → Créer : le serveur répond 200 et range un lien. Il peut aussi rafraîchir un lien existant avec 'maj'. N'importe qui qui ouvre /…?t=<jeton> pendant 24 h voit la liste des colis à expédier et à retirer avec leurs codes de retrait, et télécharge chaque bordereau PDF (?bord=…), servis depuis la base par la clé de service. Résultat : une action et un export complets sans abonnement, alors que §3 exige « aucune action ni export, aucune écriture ». Même chose pour un lien créé la veille de la fin d'abonnement : il continue d'être servi après la coupure, à la différence du lien comptable et de l'agenda. Reproduction : vrm_acces_pour(owner)=false, POST /api/compte?mode=lien-aide {action:'creer', projection:{…}} ⇒ 200 avec un jeton, puis GET ?mode=lien-aide&t=<jeton> ⇒ 200 avec la projection, 
+   Correctif proposé : 1) Dans api/_lib/lien-aide.js, ajouter un paramètre `acces` à routeLienAide : `export async function routeLienAide({ ..., acces, ... })`.
+2) Chemin public, juste après `if (!lienValide(...)) return NON_TROUVE;` :
+   `if (acces && (await acces(ligne.owner)) === false) return NON_TROUVE;`
+   (couvre aussi &bord=).
+3) Chemin vendeur, juste après la vérification de session (`if (!u) return 401`), pour les écritures seulement (le GET de liste et 'revoquer' restent permis) :
+   `if ((action === 'creer' || action === 'maj') && acces && (await acces(u.id)) === false) return { status: 402, body: { erreur: 'abonnement' } };`
+   Il faut lire `action` avant ce test.
+4) Dans api/compte.js lienAide (l. 1836), passer `acces: accesVendeur` à routeLienAide.
+
+« Pas su » (undefined) ne coupe pas, pour rester cohérent avec comptable-lien et agenda. Ajouter le cas à scripts/audit-confort-securite.cjs : acces
