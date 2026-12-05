@@ -216,7 +216,12 @@ function LigneLongue({ x, p, aides, Photo, Icon, Logo = null, nouveaux, guichet 
   const voir = ouvrir ? () => { if (neuf) nouveaux.vu(x.cle || x.id); ouvrir(); } : null;
   const mention = mentionVerif(x);
   const rg = rangeeRetrait(x) || { limite: {} };
-  const srcPhoto = x.photo || (x.contenu && x.contenu.etat === 'retour' ? x.contenu.photo : null);
+  // (4 déc.) Les IDENTITÉS du colis, comme la carte (`Contenu`) : l'achat relié (SA transaction, SA photo), la vente retournée,
+  // ou « pas encore lu » et sa raison — la règle « un code ⇒ son achat » se juge aussi sur cette liste (banc retrait-contenu-code).
+  const c0 = x.contenu || null;
+  const relie = !!(c0 && c0.etat === 'relie'), autre = !!(c0 && c0.etat === 'autre-site'), retour = !!(c0 && c0.etat === 'retour'), pasLu = !!(c0 && c0.etat === 'pas-lu');
+  const srcPhoto = ((relie || autre || retour) && c0.photo) || x.photo || null;
+  const phrasePasLu = pasLu ? texteContenu(c0, tr) : '';
   const lieu = [p && p.nom ? p.nom : (nomT || tr('retraits.p.pointRelais')), p && p.ville && p.nom && !String(p.nom).includes(p.ville) ? p.ville : ''].filter(Boolean).join(' · ');
   const echeance = !mention && rg.limite && rg.limite.source === 'lue' && rg.limite.jour ? texteJourLimite(rg.limite.jour, loc) : '';
   // Le titre : celui de l'achat relié (ou de la vente retournée, ou de l'e-mail), comme la carte ; sans contenu lu, « Colis {transporteur} ».
@@ -225,10 +230,10 @@ function LigneLongue({ x, p, aides, Photo, Icon, Logo = null, nouveaux, guichet 
   const titre = titreLu || (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : (aides.titre ? aides.titre(x) : ''));
   return (
     <li className={'n-rp-longue-ligne' + (neuf ? ' is-nouveau' : '') + (mention ? ' is-verif' : '')} data-rp-longue-ligne={x.cle || x.id} data-rp-colis={x.cle || x.id} data-rp-code={code} data-rp-verif={mention || undefined}>
-      <span className="n-rp-longue-photo" aria-hidden="true" data-rp-photo={srcPhoto ? '1' : '0'}>{srcPhoto && Photo ? Photo(srcPhoto) : (transp && Logo ? <Logo cle={transp} taille={30}/> : (Icon ? <Icon name="box" size={20}/> : null))}</span>
-      <span className="n-rp-longue-txt">
-        <span className="n-rp-longue-titre" data-rp-titre="">{x.num ? <span className="n-rp-longue-num"><Plaque numero={x.num}/></span> : null}{titre}</span>
-        <span className="n-rp-longue-sous" data-rp-longue-lieu="">{lieu}{echeance ? <span className="n-rp-longue-ech" data-rp-longue-echeance={rg.limite.jour}>{' · ' + echeance}</span> : null}</span>
+      <span className="n-rp-longue-photo" aria-hidden="true" data-rp-photo={srcPhoto ? '1' : '0'} data-rp-photo-src={(relie || autre || retour) && srcPhoto ? srcPhoto : undefined}>{srcPhoto && Photo ? Photo(srcPhoto) : (transp && Logo ? <Logo cle={transp} taille={30}/> : (Icon ? <Icon name="box" size={20}/> : null))}</span>
+      <span className="n-rp-longue-txt" data-rp-contenu={c0 ? c0.etat : ''} data-rp-contenu-tx={relie || retour ? c0.tx : undefined}>
+        <span className="n-rp-longue-titre" data-rp-titre="" data-rp-pas-lu={pasLu ? '' : undefined} data-v2-contenu-raison={pasLu ? c0.raison : undefined}>{x.num ? <span className="n-rp-longue-num"><Plaque numero={x.num}/></span> : null}{titre}</span>
+        <span className="n-rp-longue-sous" data-rp-longue-lieu="">{lieu}{echeance ? <span className="n-rp-longue-ech" data-rp-longue-echeance={rg.limite.jour}>{' · ' + echeance}</span> : null}{phrasePasLu ? <span className="n-rp-longue-pourquoi" data-rp-pas-lu-pourquoi=""><Pourquoi>{phrasePasLu}</Pourquoi></span> : null}</span>
         {mention ? <span className="n-rp-etiquette n-rp-longue-mention" data-n-ton="ambre" data-rp-verif-mention={mention}>{tr(MENTION[mention] || MENTION.autre)}</span> : null}
       </span>
       {code ? <button type="button" className="n-rp-longue-code" data-rp-longue-code="" onClick={voir || undefined} aria-label={tr('retraits.g.montrer1') + ' · ' + code}>{grouperCode(code).map((m, i) => <code key={i + ':' + m}>{m}</code>)}</button>
