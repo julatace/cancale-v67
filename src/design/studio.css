@@ -364,6 +364,11 @@ button.sb-rangee { cursor: pointer; }
 /* Le fond d'écran : la lumière du studio (à poser sur un conteneur plein écran). */
 
 /* ══ 6. LA BARRE DU BAS, LE DISQUE, L'ÉVENTAIL, L'ONDULATION (classes de la coque) ══ */
+.sb-barre {
+  background: var(--sb-verre); -webkit-backdrop-filter: var(--sb-verre-flou); backdrop-filter: var(--sb-verre-flou);
+  border-radius: var(--sb-r-barre); box-shadow: var(--sb-verre-bord), 0 18px 34px -18px rgb(var(--sb-o) / .45);
+}
+:root[data-theme="dark"] .sb-barre { box-shadow: var(--sb-verre-bord), 0 18px 34px -14px rgb(0 0 0 / .9); }
 /* Le disque : un rond de 60 monté au-dessus de la barre ; « + » tourne en « × » quand l'éventail est ouvert. */
 .sb-disque { position: relative; z-index: 2; align-self: flex-start; margin: -16px auto 0; box-shadow: none, 0 10px 22px -10px rgb(var(--sb-o) / .55); }
 .sb-disque > svg { transition: transform 260ms var(--sb-courbe); }
