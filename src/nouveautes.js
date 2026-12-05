@@ -33,6 +33,14 @@ export const NOUVEAUTES = Object.freeze([
   // (5 déc., lot films-exemple) Les vidéos du « ? » retournées dans l'app d'aujourd'hui, en sombre, avec les seules photos libres
   // de public/exemple et des pseudos inventés (registre et audit : scripts/audit-aide-videos.cjs, audit-accueil-images I6).
   { id: 'videos-aide-actuelles', date: '2026-12-05', titre: 'Les vidéos d’aide montrent l’app actuelle', phrase: 'Touche « ? » puis « Regarder » sur chaque écran.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (5 déc., graphiques) Statistiques · Aperçu : CA et bénéfice mois par mois en colonnes, rythme du mois, part de chaque compte.
+  { id: 'stats-graphiques', date: '2026-12-05', titre: 'Statistiques : CA et bénéfice en graphiques', phrase: 'Le rythme du mois et la part de chaque compte.', tab: 'stats', pour: 'tous', mode: 'tous' },
+  // (5 déc., Argent lisible, 3e passe) Statistiques sans « Mois ▾ » : ventes, panier, marge sur la période choisie ; l'objectif dans Mois.
+  { id: 'objectif-dans-mois', date: '2026-12-05', titre: 'L’objectif du mois se règle dans Mois', phrase: 'Statistiques suit une seule période : 7, 30 ou 90 jours.', tab: 'argent', pour: 'tous', mode: 'tous' },
+  // (5 déc.) Julien : « un logo facture à la place de Pourquoi et Envoyer » — Argent → Factures, chaque ligne.
+  { id: 'factures-icone', date: '2026-12-05', titre: 'Factures acheteurs : une icône par vente', phrase: 'Pleine : prête à envoyer. Pâle : touche pour savoir pourquoi.', tab: 'invoices', pour: 'tous', mode: 'tous' },
+  // (5 déc., Argent lisible) Statistiques : « Aperçu » en graphiques (mois, sites, comptes) ; Factures rangées par état ; l'écart au mois d'avant.
+  { id: 'argent-trois-secondes', date: '2026-12-05', titre: 'Argent : des graphiques, des factures rangées', phrase: 'Mois, sites et comptes en un coup d’œil ; factures par état.', tab: 'stats', pour: 'tous', mode: 'tous' },
   // (5 déc., chantier accueil-gris) La page d'accueil publique : la refonte du 1er déc. (#1593) au gris de Ma journée, questions
   // repliées, images refaites depuis l'app actuelle en mode exemple (audit-accueil-images, banc accueil-actuel).
   { id: 'accueil-gris', date: '2026-12-05', titre: 'La page d’accueil montre le VRM actuel', phrase: 'Gris foncé, questions repliées, images de l’app d’aujourd’hui.', tab: 'journee', pour: 'proprietaire', mode: 'tous' },

@@ -6,57 +6,57 @@
 <style>
   :root { --fond: #22262B; --carte: #2E3339; --carte2: #383E45; --bord: #474E56; --texte: #F1F4F2; --gris: #B8BEC6; --vert: #7BE8BE; --rouge: #FF8A80; }
   * { box-sizing: border-box; }
-  html { background: #22262B; }
-  body { margin: 0 auto; max-width: 560px; min-height: 100vh; background: var(--fond); color: var(--texte); font: 14px/1.4 -apple-system, system-ui, sans-serif; }
-  header { padding: 12px 14px 6px; }
-  h1 { font-size: 16px; margin: 0; }
-  .sous { color: var(--gris); font-size: 12px; margin-top: 2px; }
-  section { padding: 8px 14px; }
-  button { font: inherit; font-weight: 600; color: var(--fond); background: var(--texte); border: 0; border-radius: 10px; min-height: 36px; padding: 0 12px; cursor: pointer; }
+  html { background: var(--fond); }
+  body { margin: 0 auto; max-width: 600px; min-height: 100vh; background: var(--fond); color: var(--texte); font: 14px/1.45 -apple-system, system-ui, sans-serif; }
+  header { padding: 14px 14px 4px; }
+  h1 { font-size: 17px; margin: 0; }
+  h2 { font-size: 15px; margin: 0 0 6px; }
+  .sous { color: var(--gris); font-size: 12.5px; margin-top: 2px; }
+  section { margin: 10px 14px; padding: 12px; background: var(--carte); border-radius: 12px; }
+  button { font: inherit; font-weight: 600; color: var(--fond); background: var(--texte); border: 0; border-radius: 10px; min-height: 40px; padding: 0 14px; cursor: pointer; }
   button.second { background: var(--carte2); color: var(--texte); }
-  button:disabled { opacity: .5; cursor: default; }
-  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--vert); outline-offset: 2px; }
-  .rangee { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  textarea, input { width: 100%; font: inherit; color: var(--texte); background: var(--carte); border: 1px solid var(--bord); border-radius: 8px; padding: 6px 8px; }
-  textarea { min-height: 54px; resize: vertical; }
-  label { display: block; color: var(--gris); font-size: 12px; margin: 6px 0 2px; }
-  ul { list-style: none; margin: 6px 0 0; padding: 0; max-height: 170px; overflow: auto; }
-  li { display: flex; gap: 8px; align-items: center; padding: 6px 8px; background: var(--carte); border-radius: 8px; margin-bottom: 4px; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  button:focus-visible, textarea:focus-visible, li:focus-visible { outline: 2px solid var(--vert); outline-offset: 2px; }
+  .rangee { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  textarea { width: 100%; font: inherit; color: var(--texte); background: var(--carte2); border: 1px solid var(--bord); border-radius: 8px; padding: 6px 8px; min-height: 60px; resize: vertical; }
+  label { display: block; color: var(--gris); font-size: 12.5px; margin: 8px 0 3px; }
+  ul { list-style: none; margin: 8px 0 0; padding: 0; max-height: 200px; overflow: auto; }
+  li { display: flex; gap: 8px; align-items: center; padding: 8px; background: var(--carte2); border-radius: 8px; margin-bottom: 4px; cursor: pointer; min-height: 40px; }
   li[aria-selected="true"] { outline: 2px solid var(--vert); }
   li .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   li .q { color: var(--gris); font-size: 12px; }
-  #journal { background: #1B1E22; border-radius: 8px; padding: 8px; font: 12px/1.45 ui-monospace, Menlo, monospace; max-height: 190px; overflow: auto; white-space: pre-wrap; }
+  .journal { background: #1B1E22; border-radius: 8px; padding: 8px; font: 12px/1.45 ui-monospace, Menlo, monospace; max-height: 240px; overflow: auto; white-space: pre-wrap; margin-top: 8px; }
   .ok { color: var(--vert); } .ko { color: var(--rouge); }
+  #recEtat[data-actif="1"] { color: var(--vert); font-weight: 600; }
 </style>
 </head>
 <body>
 <header>
   <h1>VRM Favoris Test</h1>
-  <div class="sous">À côté de l'extension VRM, sans y toucher. Rien ne part sans ton clic « Envoyer ».</div>
+  <div class="sous">À côté de l'extension VRM, sans y toucher. Garde un onglet vinted.fr ouvert et connecté.</div>
 </header>
-<section>
-  <div class="rangee">
-    <button id="lire">1. Lire mes favoris</button>
-    <span id="compte" class="sous"></span>
-  </div>
+
+<section aria-labelledby="t1">
+  <h2 id="t1">Envoyer à un favori, par la page</h2>
+  <div class="sous">L'extension ouvre la page du favori sur vinted.fr, tape ton message et clique « Envoyer » — comme toi. « Envoyé » seulement si le message apparaît dans la conversation.</div>
+  <div class="rangee"><button id="lire">1. Lire mes favoris</button><span id="compte" class="sous"></span></div>
   <ul id="liste" role="listbox" aria-label="Favoris"></ul>
-</section>
-<section>
   <label for="message">Message</label>
   <textarea id="message">Bonjour, merci pour le favori ! Si l'article t'intéresse toujours, je peux te faire un petit prix.</textarea>
-  <label for="prix">Offre en € (vide = message seul)</label>
-  <input id="prix" inputmode="decimal" placeholder="ex. 45">
-  <div class="rangee" style="margin-top:8px">
-    <button id="tester" class="second" disabled>2. Tester sans envoyer</button>
-    <button id="envoyer" disabled>3. Envoyer à ce favori</button>
-  </div>
+  <div class="rangee"><button id="envoyer" disabled>2. Envoyer à ce favori</button><button id="copier" class="second">Copier le rapport</button></div>
+  <div id="journal" class="journal" aria-live="polite"></div>
 </section>
-<section>
-  <div class="rangee" style="justify-content:space-between">
-    <strong>Ce qui se passe</strong>
-    <button id="copier" class="second">Copier le rapport</button>
+
+<section aria-labelledby="t2">
+  <h2 id="t2">Enregistrer mes gestes</h2>
+  <div class="sous">Si l'envoi ci-dessus rate : « Démarrer », fais ton envoi à la main sur vinted.fr, « Arrêter », puis « Copier ». Seulement la FORME de tes gestes et des requêtes — jamais un texte, un jeton, un cookie, un pseudo ou un prix.</div>
+  <div class="rangee">
+    <button id="recDemarrer">Démarrer</button>
+    <button id="recArreter" class="second" disabled>Arrêter</button>
+    <button id="recCopier" class="second">Copier l'enregistrement</button>
+    <span id="recEtat" class="sous">Arrêté</span>
   </div>
-  <div id="journal" aria-live="polite"></div>
+  <div id="recApercu" class="journal"></div>
 </section>
 <script src="panneau.js"></script>
 </body>
