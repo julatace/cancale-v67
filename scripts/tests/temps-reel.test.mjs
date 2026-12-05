@@ -2,7 +2,7 @@
 // Le banc scripts/bancs/temps-reel.cjs juge le vrai navigateur.
 // node --test scripts/tests/temps-reel.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { creerVeille, ouvrirCanal, quoiDe, SUJET_CANAL } from '../../src/tempsReel.js';
+import { creerVeille, ouvrirCanal, quoiDe, SUJET_CANAL, requeteVeille, SEL_VEILLE, versionVeille, veilleVivante, noterLue, noterRealtimeVivant, oublierNeuf } from '../../src/tempsReel.js';
 
 function horloge(t0 = Date.parse('2026-11-11T12:00:00Z')) {
   const h = { t: t0, timers: [] };
@@ -37,6 +37,34 @@ test('quoiDe : chaque famille utile, rien pour le bruit', () => {
   assert.deepEqual(quoiDe('main'), { quoi: 'nuage', uid: null });
   assert.equal(quoiDe('main_x'), null);
   assert.equal(quoiDe('xmain'), null);
+  // (5 déc., échelle) Les familles des relectures de fond passées sur signal.
+  assert.deepEqual(quoiDe('email_sale_tx123456789'), { quoi: 'ventesmail', uid: null });
+  assert.deepEqual(quoiDe('panel_comptes_etat'), { quoi: 'etatcompte', uid: null });
+  assert.deepEqual(quoiDe('panel_diag_capture'), { quoi: 'diag', uid: null });
+  assert.deepEqual(quoiDe('vrm_blocked_accounts'), { quoi: 'comptes', uid: undefined });
+  assert.deepEqual(quoiDe('harvest_424242_profile'), { quoi: 'comptes', uid: '424242' });
+  assert.equal(quoiDe('panel_comptes_etat_x'), null);
+});
+test('la sonde voit `majAt` (état des comptes, diagnostic) ; une ligne qui n\'a que `majAt` change de version quand il change', () => {
+  const q = requeteVeille('u1', '2026-12-05T10:00:00.000Z');
+  assert.match(q, /meta->>majAt\.gt\./);
+  assert.match(SEL_VEILLE, /mj:meta->>majAt/);
+  const a = versionVeille({ id: 'panel_comptes_etat', updated_at: '2026-01-01T00:00:00Z', mj: '2026-12-05T10:00:01Z' });
+  const b = versionVeille({ id: 'panel_comptes_etat', updated_at: '2026-01-01T00:00:00Z', mj: '2026-12-05T10:05:00Z' });
+  assert.notEqual(a, b);
+  // Une ligne sans `majAt` garde EXACTEMENT sa version d'avant (aucun signal rejoué au déploiement).
+  assert.equal(versionVeille({ id: 'x', updated_at: 'u', cap: 'c' }), JSON.stringify(['u', 'c', null, null, null]));
+});
+test('veille vivante : 5 min sans réponse ; 15 min tant que le temps réel est joint', () => {
+  noterLue(1000000);
+  noterRealtimeVivant(false);
+  assert.equal(veilleVivante(1000000 + 4 * 60000), true);
+  assert.equal(veilleVivante(1000000 + 6 * 60000), false);
+  noterRealtimeVivant(true);
+  assert.equal(veilleVivante(1000000 + 12 * 60000), true);
+  assert.equal(veilleVivante(1000000 + 16 * 60000), false);
+  noterRealtimeVivant(false);
+  oublierNeuf();
 });
 
 test('1er sondage : ce qui était là avant l’ouverture n’est pas « neuf » ; ce qui change ensuite l’est', async () => {

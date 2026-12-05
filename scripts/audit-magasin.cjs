@@ -263,6 +263,32 @@ function formesDuSource(F) {
     ok(egal(r2, [{ liens: { 11: '7', 13: '9' } }]) && egal(magasin.lire('vc_listings').etat.data.liens, { 11: '7', 13: '9' }), `la lecture lente arrivée après ne remplace pas la plus neuve : ${JSON.stringify(magasin.lire('vc_listings').etat.data.liens)}`);
   }
 
+  // ── E2 · (5 déc., échelle — banc charge-navigateur) périmé PENDANT une lecture large en vol : la relecture part APRÈS
+  //    elle (jamais deux lectures larges identiques en vol), une seule pour tous les lecteurs de la nouvelle génération,
+  //    et elle voit l'écriture.
+  console.log('E2 · périmé pendant le vol : la relecture part après la lecture en vol, une seule');
+  {
+    const b = fausseBase(lignesBanc()); const { lire, perimer } = creer(b);
+    let enVol = 0, maxEnVol = 0;
+    const lacher = [];
+    b.lent = () => { enVol++; maxEnVol = Math.max(maxEnVol, enVol); return new Promise((r) => lacher.push(() => { enVol--; r(); })); };
+    const p1 = lire('id=eq.vc_listings&select=liens:data->liens');
+    await new Promise((r) => setTimeout(r, 0));
+    b.lignes[0].data.liens = { 11: 'NEUF' };
+    perimer();
+    const p2 = lire('id=eq.vc_listings&select=liens:data->liens'), p3 = lire('id=eq.vc_listings&select=items:data->items');
+    await new Promise((r) => setTimeout(r, 50));
+    const avantLacher = b.requetes.filter((x) => x.methode === 'GET').length;
+    lacher.shift()();
+    await new Promise((r) => setTimeout(r, 50));
+    while (lacher.length) lacher.shift()();
+    const [r1, r2] = await Promise.all([p1, p2, p3]);
+    const j2 = await r2.json(); void r1;
+    ok(avantLacher === 1 && maxEnVol === 1, `aucune seconde lecture large tant que la première est en vol (${avantLacher} partie(s), ${maxEnVol} en vol au plus)`);
+    ok(b.requetes.filter((x) => x.methode === 'GET').length === 2, `une seule relecture pour les deux lecteurs de la nouvelle génération (${b.requetes.filter((x) => x.methode === 'GET').length} lectures)`);
+    ok(egal(j2, [{ liens: { 11: 'NEUF' } }]), `la relecture voit l'écriture : ${JSON.stringify(j2)}`);
+  }
+
   // ── F · fenêtre et péremption ──
   console.log('F · fenêtre (15 s) et péremption');
   {

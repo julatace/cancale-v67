@@ -140,6 +140,19 @@ async function verifier(mod) {
     arret();
     dit(!(ecoutesWin['vrm:neuf'] || []).length, '17. l’arrêt retire l’écoute du signal');
   });
+  await essaie('18', async () => {
+    // (5 déc., échelle) Une LISTE de familles (la ligne de fraîcheur) : chacune relit, une autre non.
+    const F = faux(); const h = { t: 1e9 };
+    const ecoutesWin = {};
+    const win = { addEventListener: (e, f) => { (ecoutesWin[e] = ecoutesWin[e] || []).push(f); }, removeEventListener: (e, f) => { ecoutesWin[e] = (ecoutesWin[e] || []).filter((x) => x !== f); } };
+    const signaler = (quoi) => { for (const f of (ecoutesWin['vrm:neuf'] || [])) f({ detail: { quoi: [{ quoi }] } }); };
+    const r = mod.creerRythme({ doc: F.doc, win: F.win, maintenant: () => h.t });
+    let tic = null, lus = 0;
+    mod.relireSiVisible(() => { lus++; }, MIN, { r, doc: F.doc, win, signal: ['ventes', 'etatcompte'], vivante: () => true, poser: (f) => { tic = f; return 1; }, lever: () => { tic = null; } });
+    h.t += 2 * MIN; tic();
+    signaler('autre'); signaler('ventes'); signaler('etatcompte');
+    dit(lus === 2, '18. une liste de familles : chacune relit, une autre non, le minuteur se tait', lus);
+  });
   return ko;
 }
 
@@ -153,8 +166,9 @@ async function verifier(mod) {
       ['onglet caché ignoré', 'if (cache()) return false;\n    const t = maintenant();', 'const t = maintenant();'],
       ['pas de ralenti sans geste', '(inactif(t) ? Math.max(periodeMs * facteur, minInactif) : periodeMs)', 'periodeMs'],
       ['pas de réveil', 'if (dormait && !cache()) for', 'if (false) for'],
-      ['minuteur visible qui lit caché', 'const tic = () => { if (signal && vivante()) return; if (ry.doitLire(k, periodeMs))', 'const tic = () => { if (signal && vivante()) return; if (true)'],
-      ['signal ignoré : le minuteur lit malgré la veille', 'const tic = () => { if (signal && vivante()) return;', 'const tic = () => {'],
+      ['minuteur visible qui lit caché', 'const tic = () => { if (signaux.length && vivante()) return; if (ry.doitLire(k, periodeMs))', 'const tic = () => { if (signaux.length && vivante()) return; if (true)'],
+      ['signal ignoré : le minuteur lit malgré la veille', 'const tic = () => { if (signaux.length && vivante()) return;', 'const tic = () => {'],
+      ['liste de signaux : seul le premier écouté', 'd.quoi.some((q) => q && signaux.includes(q.quoi))', 'd.quoi.some((q) => q && q.quoi === signaux[0])'],
       ['signal reçu caché lu tout de suite', 'if (ry.cache()) { attente = true; return; }', ''],
       ['réveil même caché', 'if (dormait && !cache()) for', 'if (dormait) for'],
     ];
