@@ -22,7 +22,7 @@ import { rangeeRetrait } from '../../contenuColis.js';
 import { Guichet } from '../Guichet.jsx';
 import { lireRetraitsVitrine, abonnerRetraitsVitrine, poserVueAchats } from '../../achats/vitrineRetraits.js';
 import { useTuilesSites } from '../../achats/tuilesAchatsSites.js';
-import { useEffAchats } from '../../achats/FiltreAchats.jsx';
+import { useChoixAchats, voitSite, voitCompte } from '../../achats/FiltreAchats.jsx';
 import { nomPlateforme } from '../../plateformes.js';
 import { STYLE_FLOU } from '../../flouCompte.js';
 import { useEssentiel } from '../../AttenteEcran.jsx';
@@ -151,8 +151,12 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   const autresSites = useTuilesSites();
   // Le filtre par site de l'onglet (Toutes · Vinted · Leboncoin…) : la vitrine l'applique à ses tuiles. Les colis à retirer et la
   // ligne du mois sont ceux de Vinted (les mêmes règles qu'avant) : sous un autre site, ils se taisent (avant : la section entière).
-  const effSite = useEffAchats();
-  const vintedVu = effSite === 'toutes' || effSite === 'vinted';
+  // (5 déc.) La rangée Plateformes · Comptes (src/achats/FiltreAchats.jsx) : plusieurs sites, plusieurs comptes. Un achat se montre si
+  // SON site est coché (ou aucun) et SON compte (l'identité posée par sa lecture, jamais le nom) est coché (ou aucun).
+  const { sites: sitesC, comptes: comptesC } = useChoixAchats();
+  // Les colis à retirer et la ligne du mois sont ceux de Vinted : ils se taisent si Vinted n'est pas coché, ou si des comptes
+  // sont cochés sans aucun compte Vinted parmi eux.
+  const vintedVu = voitSite(sitesC, 'vinted') && (!comptesC.length || comptesC.some((k) => String(k).startsWith('vinted:')));
   const points = ret && ret.lu ? trierPoints((ret.points || []).filter((p) => { const d = colisDuPoint(p); return d.comptes.length + d.verif.length > 0; })) : null;
   const aRetirer = points ? points.flatMap((p) => colisVitrine(p, aides)) : [];
   const nRetirer = points ? aRetirer.filter((c) => c.compte).length : null;
@@ -170,13 +174,14 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
       const tx = String(l.cle);
       if (txRetirer.has(tx)) continue;
       const cat = l.statut === 'route' ? 'route' : l.statut === 'retirer' ? 'confirmer' : aRelier && aRelier.has(tx) ? 'relier' : 'autre';
-      out.push({ cle: tx, cat, titre: l.titre, taille: l.champs ? l.champs.taille : '', photo: l.photo, prix: l.prix, code: '', etat: etatLigne(l, cat), num: l.num || '', ligne: l, t: l.t || 0, prixN: l.prixNombre });
+      out.push({ cle: tx, cat, titre: l.titre, taille: l.champs ? l.champs.taille : '', photo: l.photo, prix: l.prix, code: '', etat: etatLigne(l, cat), num: l.num || '', ligne: l, t: l.t || 0, prixN: l.prixNombre,
+        site: 'vinted', compte: l.compte || '', compteCle: l.compteCle || '' });
     }
     for (const t of autresSites || []) out.push({ ...t, ligne: null, taille: '' });
     return out;
   }, [aRetirer.map((c) => c.cle + c.code).join(','), lignes, aRelier, autresSites]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const duSite = (t) => effSite === 'toutes' || (t.site || 'vinted') === effSite;
+  const duSite = (t) => voitSite(sitesC, t.site || 'vinted') && voitCompte(comptesC, t);
   const nRoute = tuiles.filter((t) => duSite(t) && (t.cat === 'route' || t.cat === 'confirmer')).length;
   const nRelier = tuiles.filter((t) => duSite(t) && t.cat === 'relier').length;
   const pastilles = [

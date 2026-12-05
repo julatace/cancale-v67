@@ -5,14 +5,15 @@
 // src/ebayGestion.jsx `EbayAchats`) PUBLIE ici ses tuiles — rien n'est relu, rien n'est deviné, rien n'est écrit en base.
 // Une tuile n'est JAMAIS rapprochée d'une autre : sa clé est « site:identifiant » (n° de transaction Leboncoin, id Vestiaire,
 // itemId eBay) — deux achats au même titre restent deux tuiles (§5 « L'identité d'une paire »).
-// Tuile : { cle, site, titre, photo, prix (texte), prixN (nombre|null), etat (texte), cat ('route' | 'autre'), t (ms), href, flou }.
+// Tuile : { cle, site, titre, photo, prix (texte), prixN (nombre|null), etat (texte), cat ('route' | 'autre'), t (ms), href, flou,
+//   compte (le NOM lu du compte acheteur, '' sinon), compteCle (« site:identifiant » posé par SA lecture — le filtre Comptes, 5 déc.) }.
 import React from 'react';
 
 const parts = new Map();   // `${site}|${source}` → tuiles[]
 const abonnes = new Set();
 let version = 0;
 const prevenir = () => { version += 1; for (const f of [...abonnes]) { try { f(); } catch (_) { /* un abonné qui casse n'arrête pas les autres */ } } };
-const sig = (l) => (l || []).map((t) => [t.cle, t.etat, t.prix, t.photo, t.cat, t.flou ? 1 : 0].join('~')).join('|');
+const sig = (l) => (l || []).map((t) => [t.cle, t.etat, t.prix, t.photo, t.cat, t.flou ? 1 : 0, t.compteCle || '', t.compte || ''].join('~')).join('|');
 
 // `tuiles` null ⇒ ce morceau ne montre rien (pas lu, en cours, démonté) : ses tuiles s'en vont.
 export function publierTuilesSite(site, source, tuiles) {

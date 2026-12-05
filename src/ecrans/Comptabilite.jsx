@@ -606,7 +606,8 @@ import { bleamDe } from '../reglagesAutoLigne.js';   // (22 nov., intégration f
 import { BoutonTraduire, TraductionAbsente, NoteAcheteurApp, NoteAcheteurAvis } from '../TraduireLocal.jsx';   // (22 nov., intégration finale)
 import { etatChezMoi, publierChezMoi, etatAchatChezMoi } from '../achatChezMoi.js';   // (22 nov., intégration finale)
 import { avecRemboursements, coutAchatNet, enAttenteDe, publierRemboursements, coutFicheNet } from '../coutAchatNet.js';   // (22 nov., intégration finale)
-import { publierAchatsSite } from '../achats/nombresAchatsSites.js';
+import { publierAchatsSite, publierComptesAchats } from '../achats/nombresAchatsSites.js';
+import { useChoixAchats, voitCompte } from '../achats/FiltreAchats.jsx';   // (5 déc.) la rangée Plateformes · Comptes d'Achats
 import { publicationRetours, CLE_PUB_RETOURS, EVT_PUB_RETOURS } from '../retoursParCompte.js';   // (29 nov., lot parcours-recherche) retours et litiges par compte
 import { poseEgale, useMemoStable as useMemo } from '../poseEgale.js';   // (30 nov., lot S2b) une pose d'état au même contenu garde la valeur d'avant
 import { InputDiffere } from '../composants/saisieDifferee.jsx';   // (28 nov., vitesse-fluide) la lettre d'abord, l'écran ensuite   // (25 nov.) le nombre d'achats Vinted montrés, pour le filtre par plateforme d'Achats
@@ -6648,6 +6649,8 @@ function placeAlertesHaut() {
   const h = Number(lireAlertesHaut()[String(largeurAlertes())]) || 0;
   return h > 0 ? <section className="sj-alertes" aria-hidden="true" data-sj-alertes-place={h} style={{ height: h }}/> : null;
 }
+// (5 déc., A2) L'identité du compte d'un achat Vinted (« vinted:{uid} », celui sous lequel SA lecture l'a rangé) : la clé du filtre Comptes.
+const cleCompteAchatV = (o) => { const id = identiteCompteVente('vinted', o || {}); return id ? 'vinted:' + id : ''; };
 function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate, onStore, onNav, onFreeNum, liveStats, accountsReady, baseKO, premierJour: premierJourProp, compteSel = '', setCompteSel = null, compteConnecte = '', alertes = null, alertesLues = true, cycle = null, onCycle = null, panelOff = null, dansPlateforme = false, vueAchats, siteColisDemande = null, onColisLeboncoin = null, sitesPresents = null, ongletColis = null, onOngletColis = null, onOngletVu = null, retraitsOutils = false, aTrancher = null, onAllerTrancher = null, onTrancherAT = null, filTous = false, colisDans = null, completer = null, onCompleterFermer = null, sectionsAutres = null }) {
   // (20 nov., bugs-terrain) LES LECTURES ASYNCHRONES DU MOTEUR, RENDUES PAR VAGUES. Mesuré (12 comptes, processeur ×4) : ~40
   // rendus par moteur en 42 s, un par lecture qui arrive. Dans ce moteur, un `setState` appelé HORS d'un geste (réponse
@@ -8874,6 +8877,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const publieAchatsV = only === 'achats' && vueAchats === 'achats';
   useEffect(() => { if (publieAchatsV) publierAchatsSite('vinted', 'liste', Array.isArray(buys.items) && !buys.error ? buysBase.length : null, { pasLu: !!buys.error }); }, [publieAchatsV, buys.items, buys.error, buysBase]);
   useEffect(() => () => { if (publieAchatsV) publierAchatsSite('vinted', 'liste', null); }, [publieAchatsV]);
+  // (5 déc., A2) Les COMPTES des achats Vinted, publiés pour la rangée Plateformes · Comptes d'Achats (src/achats/FiltreAchats.jsx) :
+  // le compte de chaque achat est celui sous lequel SA lecture l'a rangé (`_acc`), son identité « vinted:{uid} » — jamais le nom.
+  const sigComptesV = publieAchatsV && Array.isArray(buys.items) && !buys.error ? buysBase.map((o) => cleCompteAchatV(o)).join('|') : '';
+  useEffect(() => { if (publieAchatsV) publierComptesAchats('vinted', 'liste', Array.isArray(buys.items) && !buys.error ? buysBase.map((o) => ({ compte: o._acc ? accNameOf(o._acc) : '', compteCle: cleCompteAchatV(o) })) : null); }, [publieAchatsV, sigComptesV]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { if (publieAchatsV) publierComptesAchats('vinted', 'liste', null); }, [publieAchatsV]);
+  const choixAchatsSC = useChoixAchats();
+  const compteAchatVu = (o) => voitCompte(choixAchatsSC.comptes, { compte: o && o._acc ? accNameOf(o._acc) : '', compteCle: cleCompteAchatV(o) });
   // (5 nov.) LES ACHATS, PUBLIÉS JOUR PAR JOUR (`vrm_achats_jours`, synchronisé) et
   // achat par achat (`vrm_achats_releve`, cet appareil) — la règle de « Dépensé »
   // (hors annulés, `achatAnnule`, `montantCommande`, date de l'achat), son
@@ -27888,7 +27898,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // à renvoyer, en route, l'historique (`rangerAchats`). Les filtres « Filtres » réduisent la liste avec la fonction même
             // qui compte leurs options.
             const detA = detailsAchats || null;
-            const lignesBrutes = buys.error && !buysBase.length ? null : !Array.isArray(buys.items) ? undefined : buysBase.filter((o) => (!filtreAchatsT.compte || (o._acc && accNameOf(o._acc) === filtreAchatsT.compte))
+            const lignesBrutes = buys.error && !buysBase.length ? null : !Array.isArray(buys.items) ? undefined : buysBase.filter((o) => (!filtreAchatsT.compte || (o._acc && accNameOf(o._acc) === filtreAchatsT.compte)) && compteAchatVu(o)
               && (depuis == null || ((quandCommandeVinted(o) || 0) >= Date.now() - depuis * 86400000))).map((o) => {
               const tx = String(o.transaction_id);
               const tk = trackForBuy(o); const st = achatStage(o, tk); const su = (tk && tk.suivi ? String(tk.suivi) : '') || suivisAchat(o, indexSuivisAchats)[0] || '';
@@ -27915,7 +27925,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const couleursT = (() => { try { const c = extractColors(titre); return Array.isArray(c) ? c.map((x) => (typeof x === 'string' ? x : (x && (x.nom || x.name || x.label)) || '')).filter(Boolean) : []; } catch (_) { return []; } })();
               return { cle: tx, o, tk, titre, photo: orderPhoto(o) || (photosTxAchats[tx] && photosTxAchats[tx].photo) || '',
                 prix: m != null ? montant(m, { devise: o.price?.currency_code || 'EUR', centimes: 'toujours' }) : '', prixNombre: m,
-                t: quandCommandeVinted(o), num: buyNumByTxn[tx] || '', compte: o._acc ? accNameOf(o._acc) : '', etape: st, statut: categorieAchat(st),
+                t: quandCommandeVinted(o), num: buyNumByTxn[tx] || '', compte: o._acc ? accNameOf(o._acc) : '', compteCle: cleCompteAchatV(o), site: 'vinted', etape: st, statut: categorieAchat(st),
                 transporteur: ls && ls.nom ? { cle: car, nom: ls.nom, logo: ls.logo } : trA && trA.cle && trA.nom ? { cle: trA.cle, nom: trA.nom, logo: <LogoTransporteur cle={trA.cle} taille={18}/> } : null,
                 // (2 déc., lot achats-kops) Le code de retrait : le colis relié (e-mail), sinon SA conversation lue (`panel_colis_relais`, même
                 // n° de transaction) ; le QR seulement s'il est FOURNI (lien lu, image vivante) — jamais fabriqué. L'onglet de statut, le délai.
@@ -28051,7 +28061,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             if (vitrineAchats && Array.isArray(lignesP)) {
               const m0v = new Date(); m0v.setDate(1);
               const luV = Array.isArray(buys.items);
-              const moisV = luV ? buysBase.filter((o) => !achatAnnule(o) && dansPeriode(o, { from: m0v, to: new Date() })) : [];
+              const moisV = luV ? buysBase.filter((o) => !achatAnnule(o) && compteAchatVu(o) && dansPeriode(o, { from: m0v, to: new Date() })) : [];   // (5 déc.) les comptes cochés seulement
               const depV = luV ? sommeConnue(moisV, (o) => coutAchatNet(o, montantCommandeLu)) : null;   // la règle de la case « Dépensé » d'avant
               const koV = luV ? (Array.isArray(buys.failedUids) ? buys.failedUids : []).map(String).filter((u) => !acctOff(u)).length : 0;
               const partielV = !!(depV && (depV.partiel || koV > 0));
