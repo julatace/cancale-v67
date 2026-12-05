@@ -69,7 +69,10 @@ const pub = (u) => path.join(R, 'public', u.replace(/^\//, ''));
   dit(decisionMaj({ ...V }) === 'proposer', 'nouvelle version en cours d\'usage ⇒ proposer');
   dit(decisionMaj({ ...V, demarrageVisible: true }) === 'recharger', 'nouvelle version, écran de démarrage ⇒ recharger');
   dit(decisionMaj({ ...V, demarrageVisible: true, saisieEnCours: true }) === 'proposer', 'saisie en cours ⇒ JAMAIS recharger');
-  dit(decisionMaj({ ...V, cacheeDepuisMs: 11 * 60000 }) === 'recharger' && decisionMaj({ ...V, cacheeDepuisMs: 60000 }) === 'proposer', 'revenue après 10 min cachée ⇒ recharger ; 1 min ⇒ proposer');
+  // (5 déc., audit-site-3 — l'iPhone de Julien gardait la version de la veille) Revenue au premier plan, même après 1 min ⇒ recharger
+  // (avant le 5 déc. : seulement après 10 min) ; une feuille ouverte ⇒ proposer ; en cours d'usage (jamais cachée) ⇒ proposer.
+  dit(decisionMaj({ ...V, cacheeDepuisMs: 11 * 60000 }) === 'recharger' && decisionMaj({ ...V, cacheeDepuisMs: 60000 }) === 'recharger' && decisionMaj({ ...V, cacheeDepuisMs: 2000 }) === 'recharger', 'revenue au premier plan (même après 2 s ou 1 min) ⇒ recharger');
+  dit(decisionMaj({ ...V, cacheeDepuisMs: 60000, feuilleOuverte: true }) === 'proposer', 'revenue avec une feuille ouverte ⇒ proposer (jamais fermée sous ses yeux)');
   dit(decisionMaj({ ...V, cacheeDepuisMs: 11 * 60000, saisieEnCours: true }) === 'proposer', 'revenue avec une saisie ⇒ proposer');
   dit(decisionMaj({ ...V, refusee: 'b.js' }) === 'rien' && decisionMaj({ ...V, refusee: 'a.js' }) === 'proposer', 'refusée ⇒ plus pour CETTE version, oui pour la suivante');
   dit(decisionMaj({ actuelle: 'a.js', serveur: 'a.js', demarrageVisible: true }) === 'rien' && decisionMaj({ actuelle: 'a.js', serveur: null }) === 'rien', 'même version ou pas su ⇒ rien');

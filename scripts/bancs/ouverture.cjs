@@ -31,6 +31,8 @@
 //   4  un morceau à la demande qui rate pour de vrai (même version en ligne) :
 //      l'écran « Mettre à jour VRM » avec UN bouton, aucun rechargement tout seul
 //      — jamais `undefined … default` ni « Cet écran a un souci ».
+//   9  (5 déc.) l'app ouverte sur A, B mis en ligne, elle part au second plan et revient : B sans geste (9a) ;
+//      un champ en cours de saisie ⇒ pas de rechargement, « Mettre à jour » proposé (9b).
 //   8  la transition ralentie dix fois : une capture au milieu du fondu.
 //   5  sombre : l'écran de chargement en bleu-nuit, la barre d'état assortie.
 //   6  réseau lent (> 8 s) : une phrase utile et UN geste « Recharger ».
@@ -403,6 +405,42 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
     await shot(pg, '3-apres');
     await ctx.close();
   });
+
+  // ── 9. (5 déc., audit-site-3 — l'iPhone de Julien gardait la version de la veille) L'app RESTÉE OUVERTE sur A pendant la mise
+  //    en ligne de B, sur un écran déjà ouvert (aucun morceau neuf demandé), part au second plan puis revient : elle passe sur B
+  //    SANS geste (9a) ; avec un champ en cours de saisie, elle ne recharge pas sous ses yeux et propose « Mettre à jour » (9b).
+  const cacheEtRevient = (pg, ms) => pg.evaluate(async (d) => {
+    const poser = (h) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') }); document.dispatchEvent(new Event('visibilitychange')); };
+    poser(true); await new Promise((r) => setTimeout(r, d)); poser(false);
+  }, ms).catch(() => {});
+  for (const saisie of [false, true]) {
+    if (veut(9)) await essaie('9 retour au premier plan' + (saisie ? ' (saisie en cours)' : ''), async () => {
+      site.dist = DIST_A;
+      const ctx = await contexte();
+      const { pg, vu } = await nouvellePage(ctx);
+      await pg.goto(URL0, { waitUntil: 'commit' });
+      await attendrePret(pg);
+      await coquilleRangee(pg);
+      await attendre(2500);
+      const vA = await versionDe(pg);
+      site.dist = DIST_B;
+      if (saisie) await pg.evaluate(() => { const i = document.createElement('input'); i.type = 'text'; i.setAttribute('data-banc-saisie', ''); i.style.cssText = 'position:fixed;top:0;left:0;width:10px;height:10px;opacity:.01'; document.body.appendChild(i); i.focus(); });
+      await cacheEtRevient(pg, 3000);
+      let v = vA;
+      for (let i = 0; i < 30 && v !== vB; i++) { await attendre(500); v = await versionDe(pg); }
+      if (!saisie) {
+        dit(v === vB, '9a revenue au premier plan après la mise en ligne ⇒ la nouvelle version, sans geste', `version ${v} (avant ${vA})`);
+        dit(vu.navs <= 2, '9a un seul rechargement', vu.navs + ' navigation(s)');
+        juger('9a', vu, await etatPage(pg));
+      } else {
+        const dispo = await pg.evaluate(() => window.__vrmMajDispo || null).catch(() => null);
+        const sans = (x) => String(x || '').replace(/^\//, '');
+        dit(v === vA && sans(dispo) === sans(vB), '9b une saisie en cours ⇒ pas de rechargement, « Mettre à jour » proposé pour la nouvelle version', `version ${v}, proposée ${dispo}`);
+      }
+      await shot(pg, '9-' + (saisie ? 'saisie' : 'retour'));
+      await ctx.close();
+    });
+  }
 
   // ── 8. La transition, ralentie dix fois (CDP Animation.setPlaybackRate) : une capture AU MILIEU du fondu ──
   for (const sombre of [false, true]) {
