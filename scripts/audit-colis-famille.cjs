@@ -108,7 +108,7 @@ function like(valeur, motif) {
   const prefixes = new Set();
   for (const f of sources) for (const m of fs.readFileSync(f, 'utf8').matchAll(/['`"](harvest|email|transp|depart)([A-Za-z0-9]+)_/g)) prefixes.add(m[1] + m[2] + '_');
   dit(new Set(diff).size >= 1 && [...prefixes].length === 0, 'E2 seule différence possible : un artefact du joker (`harvestx_…`), et AUCUN code n’écrit un id `harvest|email|transp|depart` suivi d’autre chose que `_`', JSON.stringify({ diff: [...new Set(diff)], prefixes: [...prefixes] }));
-  const bord = avec.find((q) => /id=like\.email_bord_/.test(q)) || '';
+  const bord = avec.find((q) => /id=like\.email\\?_bord\\?_/.test(q)) || '';   // (5 déc., R9) le motif `id=like.` est lui-même échappé (`email\_bord\_*`)
   dit(/famille=like\.email%5C_bord\*/.test(bord), 'E le préfixe est ÉCHAPPÉ (`email\\_bord*`) : l’index sert « email_bord », pas tout « email »', decodeURIComponent(bord).slice(0, 120));
 
   // ── G : la garde, en exécutant le passage ──

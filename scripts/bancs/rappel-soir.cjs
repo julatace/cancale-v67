@@ -133,7 +133,7 @@ const lignesDe = (o) => {
 const filtreId = (id, q) => {
   const eq = /(?:^|&)id=eq\.([^&]+)/.exec(q), like = /(?:^|&)id=like\.([^&]+)/.exec(q);
   if (eq) return id === eq[1];
-  if (like) { const re = new RegExp('^' + like[1].replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[%*]/g, '\u0000').replace(/_/g, '.').replace(/\u0000/g, '.*') + '$'); return re.test(id); }
+  if (like) { const re = require('../_like.cjs').likeRegex(like[1]); return re.test(id); }
   return true;
 };
 global.fetch = async (url, opts = {}) => {
@@ -182,7 +182,7 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     dit((p.title || '').length <= 40 && (p.body || '').length <= 170, 'la forme passe par api/_lib/push.js (titre ≤ 40, corps ≤ 170)');
     dit(p.url === '/?tab=ventes&cible=colonne&colonne=prets', 'le clic ouvre Ventes · À expédier, sur la colonne « Prêts à imprimer » (31 oct. ; 11 nov.)', p.url);
     dit(b.length === 0, 'B n’a rien à poster ⇒ rien pour B', `B=${b.length}`);
-    const lect = lus.filter((u) => /orders_sold|email_bord|ebay_orders|ebay_comptes|vinted_accounts|soir_reminder_dedup/.test(u));
+    const lect = lus.filter((u) => /orders_sold|email\\?_bord|ebay_orders|ebay_comptes|vinted_accounts|soir_reminder_dedup/.test(u));
     // (13 nov.) La liste des VENDEURS à traiter (`vinted_accounts?select=owner`, aucune donnée, seulement les owner)
     // n'est pas une lecture des données d'un vendeur : elle ne porte pas de filtre. Toute autre lecture en porte un.
     const enumVendeurs = (u) => /vinted_accounts\?select=owner(&|$)/.test(u);

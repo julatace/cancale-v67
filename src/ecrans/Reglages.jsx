@@ -191,6 +191,7 @@ import { TuileRadio as TuileRadioNatif } from '../natif/Segmente.jsx';   // (24 
 import { Groupe as GroupeNatif } from '../natif/Groupe.jsx';   // (21 nov., ux-reglages) Paramètres en liste groupée native
 import { Rangee as RangeeNatif } from '../natif/Rangee.jsx';
 import { STYLES as STYLES_CHOIX, styleLu, choisirStyle } from '../natif/styleChoix.js';   // (24 nov., style-graphite) les dix styles à essayer
+import { prefixeLike } from '../motifLike.js';
 // (21 nov., ux-reglages) « Comme l'iPhone » sur un iPhone, « Comme l'appareil » ailleurs (le même mode `auto`).
 const surIphone = () => { try { return /iP(hone|od)/.test(navigator.userAgent); } catch (_) { return false; } };
 const libelleApparence = (m) => (m === 'auto' ? tr(surIphone() ? 'uxr.apparence.autoIphone' : 'uxr.apparence.auto') : tr('uxr.apparence.' + m));
@@ -524,7 +525,7 @@ const ImprimanteSetting = ({ nu = false }) => {
   const chargerBrut = async () => {
     setAp({ etat: 'charge' });
     const [emails, captes] = await Promise.all([
-      lireTout('id=like.email_bord_*&meta->>_pdf=eq.true&select=id,at:meta->>receivedAt'),
+      lireTout(`id=like.${prefixeLike('email_bord_')}&meta->>_pdf=eq.true&select=id,at:meta->>receivedAt`),
       lireTout('id=like.harvest_*_label_*&meta->>_pdf=eq.true&select=id,at:meta->>capturedAt'),
     ]);
     if (emails === null && captes === null) { setAp({ etat: 'pasSu' }); return; }
@@ -6137,7 +6138,7 @@ function ConnexionsSetting({comptes=[],onComptes,onPlateforme}) {
       // Trié et filtré PAR LA BASE (la date est copiée dans `meta`) : sans
       // `order`, 60 lignes quelconques pouvaient laisser dehors celles de la semaine.
       const depuis7 = new Date(Date.now() - 7 * 864e5).toISOString();
-      const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.plantage_*&meta->>at=gte.${encodeURIComponent(depuis7)}&select=id,message:data->>message,at:data->>at,ecran:data->>ecran&order=meta->>at.desc&limit=60`, { headers: sbAuth() });
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.${prefixeLike('plantage_')}&meta->>at=gte.${encodeURIComponent(depuis7)}&select=id,message:data->>message,at:data->>at,ecran:data->>ecran&order=meta->>at.desc&limit=60`, { headers: sbAuth() });
       if (!r.ok) { setPlantages(null); return; }
       const rows = await r.json();
       if (!Array.isArray(rows)) { setPlantages(null); return; }

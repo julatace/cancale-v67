@@ -133,7 +133,7 @@ import { etatRetrait, estAVerifier, urgenceTri, GARDE_MAX_J, limiteEstimee } fro
 import { DELAI_EXPEDITION_J, limiteExpedition, lireDateLimite, echeanceLimite, texteLimiteEnvoi, bordsParTransaction, TEXTE_ESTIMEE_DEPASSEE, heureCourte as heureCourteJ } from '../../api/_lib/limite-envoi.js';
 import { photoArticle, photoCommande, demandesPhotosVentes, photosTransactionsLues, photosVenteVintedCandidates, choisirPhotoDisponible } from '../photosArticles.js';
 import { publierPhotosVentes, photoVentePubliee } from '../ventes/photosVentesPub.js';
-import { ResponsiveChatPortal, telFil } from '../ChatPortal.jsx';
+import { ResponsiveChatPortal, telFil, useDeuxVolets } from '../ChatPortal.jsx';
 import { installerExtensionIci, estAndroid, pageExtensionsIci } from '../navigateurExtension.js';
 import { enregistrerSourceColis, ouvrirRetrouver, EV_RELIER_COLIS } from '../retrouverColis.js';
 import { etatCopies } from '../copieLignes.js';
@@ -323,7 +323,7 @@ import { resumeVenteLot, titreDitLot } from "../venteLot.js";
 // ⟦← App.jsx #29⟧
 import CoutsVente from "../CoutsVente.jsx";
 // ⟦← App.jsx #30⟧
-import { SELECT_DETAILS_ACHATS, detailsDeLignes, sansTailleLue } from "../faitsAchat.js";
+import { idsDetailsAchats, lireDetailsAchats, detailsDeLignes, sansTailleLue } from "../faitsAchat.js";
 import { lireFamilleCopiee, VERSION_META } from '../App.jsx';   // (26 nov., vitesse-webkit) offres des conversations gardées sur l'appareil   // (17 nov., lot relier-taille)
 import { FaitsAchat, NoteTailleAchats } from "../FaitsAchat.jsx";
 // ⟦← App.jsx #31⟧   // (17 nov., lot relier-tout-achat) la feuille « Relier un achat »
@@ -10462,6 +10462,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [convRetirees, setConvRetirees] = useState(() => load(CONVERSATIONS_RETIREES, {}));
   useEffect(() => onCloudReady(() => setConvRetirees((v) => (Object.keys(v || {}).length ? v : load(CONVERSATIONS_RETIREES, {})))), []);
   const [openConv,setOpenConv]=useState(null);
+  const deuxVolets=useDeuxVolets();
   const conversationRequest=React.useRef(0),lectureConversationRequest=React.useRef(0);
   const conversationOrigin=React.useRef(null);
   const chatScroll=React.useRef(null);
@@ -17630,13 +17631,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const besoinDetailsAchats = !!(pickerFor || glisserOuvert || relierColis || only === 'completer' || curSub === 'achats');
   useEffect(() => {
     if (!besoinDetailsAchats || detailsAchats !== undefined) return undefined;
+    // (4 déc., R9) Les achats d'abord (identité : compte + n° de transaction) ; pas encore lus ⇒ on attend.
+    if (!Array.isArray(buys.items) || (pickerFor && purchasesPick.loading)) return undefined;
+    const ids = idsDetailsAchats([...(buys.items || []), ...(Array.isArray(purchasesPick.items) ? purchasesPick.items : [])]);
     let stop = false;
     (async () => {
-      const rows = await capturePartagee('details-achats', () => lireTout(SELECT_DETAILS_ACHATS, { strict: true }).catch(() => null));
+      const rows = await capturePartagee('details-achats:' + ids.length + ':' + (ids[ids.length - 1] || ''), () => lireDetailsAchats((q) => lireTout(q, { strict: true }), ids).catch(() => null));
       if (!stop) setDetailsAchats(detailsDeLignes(rows));
     })();
     return () => { stop = true; };
-  }, [besoinDetailsAchats, detailsAchats]);
+  }, [besoinDetailsAchats, detailsAchats, buys.items, pickerFor, purchasesPick]);
   // Relue à chaque nouvelle ouverture (une commande ouverte entre-temps sur vinted.fr a pu ranger sa taille).
   useEffect(() => { if (!besoinDetailsAchats) setDetailsAchats(undefined); }, [besoinDetailsAchats]);
   const nArticlesTx = useMemo(() => { const m = {}; for (const [tx, i] of Object.entries(infosAchatsLues || {})) if (i && i.nb != null) m[tx] = i.nb; return m; }, [infosAchatsLues]);
@@ -22625,7 +22629,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   conversation (identité, §5), jamais par le titre. Ce qu'on ne
                   sait pas n'est pas écrit. */}
               {!openConv.loading && !openConv.error && (()=>{ const pc = paireDeConv(String(openConv.acc?.vinted_user_id||''), openConv.convId, openConv.conversation); if (!pc || !(pc.titre || pc.prix!=null || pc.num || pc.etat)) return null; const fc = ficheDeConv(pc, openConv.acc); const ligne=[pc.prix!=null?prix(pc.prix,pc.devise):null,fc&&fc.mini!=null?tr('egalite.mini',{p:prix(fc.mini,'EUR')}):null,'Vinted',accName(openConv.acc)||null,fc&&fc.rangement].filter(Boolean); return (
-                <div className="vrm-chat-paire" data-fil-paire={pc.item!=null?String(pc.item):''} data-fil-num={pc.num||undefined} data-fil-prix={pc.prix!=null?String(pc.prix):undefined} data-fil-etat={pc.etat?pc.etat.k:undefined} style={{background:C.card,border:`1px solid ${C.border}`}}>
+                <div className={pc.num?'vrm-chat-paire vrm-chat-paire-touche':'vrm-chat-paire'} data-fil-paire={pc.item!=null?String(pc.item):''} data-fil-num={pc.num||undefined} data-fil-prix={pc.prix!=null?String(pc.prix):undefined} data-fil-etat={pc.etat?pc.etat.k:undefined} style={{background:C.card,border:`1px solid ${C.border}`}}>
                   <MiniatureArticle photo={pc.photo||(fc&&fc.photo)||null} Photo={PhotoVinted} className="vrm-chat-paire-ph"/>
                   <div className="vrm-chat-paire-t">
                     {pc.titre && <div className="vrm-chat-paire-n" style={{color:C.text}}>{pc.titre}{fc&&fc.taille&&!String(pc.titre||'').trim().endsWith(String(fc.taille))?<span data-fil-taille=""> · {fc.taille}</span>:null}</div>}
@@ -22636,6 +22640,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     </div>
                   </div>
                   {pc.num && <Numero n={pc.num} className="vrm-chat-paire-numero"/>}
+                  {/* (5 déc., Messages v2) Toucher le carton de l'article ouvre SA fiche (« Tout sur le N° », par le N° — identité). */}
+                  {pc.num && <button type="button" className="vrm-chat-paire-ouvrir" data-fil-paire-ouvrir={pc.num} aria-label={tr('messages.ouvrirFiche',{n:pc.num})} onClick={()=>{ try{ window.dispatchEvent(new CustomEvent('vrm:fiche-article',{detail:String(pc.num)})); }catch(_){} }}/>}
                 </div>
               ); })()}
             {/* (15 nov.) SA NOTE sur cet article, à côté de la conversation : la paire du fil par IDENTITÉ (N°, sinon
@@ -22718,7 +22724,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                       </>}/>
               )}</React.Fragment>; })}
               {carteOffre && !carteOffrePosee ? carteOffre.el : null}
-              {!carteOffre ? faireOffreDuFil() : null}
+              {!carteOffre && !deuxVolets ? faireOffreDuFil() : null}
               {/* (21 nov., ext. 5.430) Navigateur sans traducteur intégré : UNE ligne dit pourquoi il n'y a pas « Traduire ». */}
               {!openConv.loading && !openConv.error && <TraductionAbsente textes={(openConv.messages||[]).filter((m)=>m && !m.mine && m.kind!=='event' && m.kind!=='offer' && m.body).slice(-6).map((m)=>String(m.body))}/>}
               {/* (11 nov.) L'ENVOI SE VOIT DANS LE FIL : la bulle « Envoi… » pendant, « Envoyé ✓ » quand Vinted l'a
@@ -22779,6 +22785,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     par l'IDENTITÉ de l'annonce de la conversation ; elle attend son toucher « Envoyer » dans le panneau. */}
                 {/* (24 nov., lot messages-pro) Répondre DEPUIS VRM si l'extension a CE compte (l'uid du fil) dans un onglet : SES
                     réponses rapides en puces au-dessus d'une pilule ; sinon une barre fine (la raison est dans le bandeau du haut). */}
+                {/* (5 déc., Messages en deux volets) À l'ordinateur, « Proposer une offre » est une touche de la barre du bas, à côté du champ. */}
+                {!carteOffre && deuxVolets ? faireOffreDuFil() : null}
                 <div className="vrm-chat-foot-ext" data-vinted-repondre="app">{openConv.conversation?.allow_reply===false ? null : <ComposerReponse site="vinted" compte={String(openConv.acc?.vinted_user_id||'')} conv={String(openConv.convId||'')} decrit={idBandeau('vinted',openConv.convId)} lien={`https://www.vinted.fr/inbox/${openConv.convId}`} dejaDansFil={(t)=>(openConv.messages||[]).some((m)=>m&&m.mine&&String(m.body||'').trim()===String(t).trim())}
                   puces={(()=>{ const itR = openConv.conversation?.transaction?.item_id; const annR = itR!=null ? annonceParId.get(String(itR)) : null;
                   const pR = annR && annR.price!=null && annR.price!=='' ? Number(annR.price) : null;

@@ -209,7 +209,7 @@ function chargeApp(lignes, ko = () => false) {
     let rows = [];
     if (eq) rows = lignes[eq[1]] !== undefined ? [{ id: eq[1], data: lignes[eq[1]] }] : [];
     else if (dans) rows = dans[1].split(',').filter((k) => lignes[k] !== undefined).map((k) => ({ id: k, data: lignes[k] }));
-    else if (like) { const re = new RegExp('^' + like[1].replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*') + '$'); rows = Object.keys(lignes).filter((k) => re.test(k)).map((k) => ({ id: k, data: lignes[k] })); }
+    else if (like) { const re = require('./_like.cjs').likeRegex(like[1]); rows = Object.keys(lignes).filter((k) => re.test(k)).map((k) => ({ id: k, data: lignes[k] })); }
     return rep(200, rows.map((r) => projette(r, sel)));
   };
   const ctx = { console: { log() {}, warn() {}, error() {} }, Date, JSON, Set, Map, Array, Object, String, Number, isFinite, isNaN, Promise, RegExp,

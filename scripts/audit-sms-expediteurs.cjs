@@ -55,7 +55,7 @@ function fausseBase() {
     for (const [k, d] of lignes) {
       const [o2, id2] = k.split('|');
       if (idf.startsWith('eq.') && id2 !== idf.slice(3)) continue;
-      if (idf.startsWith('like.') && !new RegExp('^' + idf.slice(5).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$').test(id2)) continue;
+      if (idf.startsWith('like.') && !require('./_like.cjs').likeRegex(idf.slice(5)).test(id2)) continue;
       if (owner && o2 !== owner) continue;
       if (jeton != null && !(d && d.vrm_sms_token === jeton.replace(/^eq\./, ''))) continue;
       if (code != null && meta(d).code !== code.replace(/^eq\./, '')) continue;

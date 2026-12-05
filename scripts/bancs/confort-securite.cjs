@@ -122,7 +122,7 @@ const MESURE = (tel) => {
         await p.waitForSelector('[data-vue-lien-aide="ok"]', { timeout: 5000 }).catch(() => {});
         const v = await p.evaluate(() => ({ t: document.body.innerText, env: document.querySelectorAll('[data-aide-envoyer]').length, ret: document.querySelectorAll('[data-aide-retirer]').length, bord: [...document.querySelectorAll('[data-aide-bordereau]')].map((a) => a.getAttribute('data-aide-bordereau')), boutons: [...document.querySelectorAll('button')].filter((b) => !b.hasAttribute('data-aide-tout-imprimer')).length, champs: document.querySelectorAll('input, textarea, select').length }));
         dit(!/€|\beur\b|\beuros?\b/i.test(v.t) && !/boutique_au_nom|pseudo_acheteur|12 rue Inventée/.test(v.t), `${tag} 120 la page de l'aide : AUCUN montant, ni compte, ni acheteur`, v.t.slice(0, 300));
-        dit(v.env === 7 && v.ret === 3 && /AB12CD/.test(v.t) && v.bord.length === 5 && v.bord.every((h) => /mode=lien-aide&t=.+&bord=email_bord_\d+$/.test(h)), `${tag} 120 colis à envoyer, à retirer avec leurs codes, 5 bordereaux par la route du lien`, { env: v.env, ret: v.ret, bord: v.bord.length });
+        dit(v.env === 7 && v.ret === 3 && /AB12CD/.test(v.t) && v.bord.length === 5 && v.bord.every((h) => /mode=lien-aide&t=.+&bord=email\\?_bord\\?_\d+$/.test(h)), `${tag} 120 colis à envoyer, à retirer avec leurs codes, 5 bordereaux par la route du lien`, { env: v.env, ret: v.ret, bord: v.bord.length });
         dit(v.boutons === 0 && v.champs === 0 && /Lecture seule/.test(v.t), `${tag} 120 lecture seule : aucun bouton d'action (seulement « Imprimer tous les bordereaux », qui LIT), aucun champ`, v);
         await capture(p, 'aide'); await forme(p, '120 aide'); await p.close(); }
       { const p = await ouvrir('aide-fin');

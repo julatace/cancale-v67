@@ -24,12 +24,45 @@ import { tailleNorm, tailleDuTitre, normMots } from './suggestionsAchat.js';
 
 const NB_ITEMS = 4;   // mesuré : 4 articles au plus par achat
 // La projection de la lecture (scalaires seulement, §4.4) : les achats dont le détail est rangé (côté acheteur).
-export const SELECT_DETAILS_ACHATS = 'id=like.harvest_%25_txn_%25&data->payload->transaction->>user_side=eq.buyer&select=id,tx:meta->>id,'
+// ⚠️ (4 déc., R9) BORNÉE PAR IDENTITÉ : la lecture balayait TOUTES les transactions (`id=like.harvest_%_txn_%`) et
+//    filtrait sur `data->…->>user_side` — Postgres décompressait chaque détail (1 476 lignes de ~7 Ko pour 60 achats,
+//    mesuré le 4 déc. : 578 ms en moyenne, jusqu'à 5,9 s). On ne lit plus que les transactions des ACHATS connus
+//    (`harvest_{uid}_txn_{tx}`, clé primaire), par lots de 100 (`requetesDetailsAchats`) ; le filtre acheteur reste.
+export const LOT_DETAILS_ACHATS = 100;
+export const SELECT_DETAILS_ACHATS = 'data->payload->transaction->>user_side=eq.buyer&select=id,tx:meta->>id,'
   + 'vendeur:data->payload->transaction->seller->>login,nb:data->payload->transaction->>items_count,'
   + Array.from({ length: NB_ITEMS }, (_, i) => `t${i}:data->payload->transaction->order->items->${i}->>size_title,e${i}:data->payload->transaction->order->items->${i}->>status`).join(',')
   // (17 nov., lot relier-tout-achat) Un LOT (mesuré le 17 nov. : 2 des 43 détails côté acheteur ont `items_count` > 1, jusqu'à 8 ;
   // 41 sur 43 portent le titre et la 1re photo de chaque article) : le titre et la photo de chaque article, en scalaires.
   + ',' + Array.from({ length: NB_ITEMS }, (_, i) => `n${i}:data->payload->transaction->order->items->${i}->>title,p${i}:data->payload->transaction->order->items->${i}->photos->0->>url`).join(',');
+
+// Les identifiants des transactions des achats (`harvest_{uid}_txn_{tx}`, par identité, jamais un titre) ⇒ les lectures
+// à faire, par lots. Aucun achat ⇒ aucune lecture.
+export function idsDetailsAchats(achats) {
+  const ids = new Set();
+  for (const o of Array.isArray(achats) ? achats : []) {
+    const uid = o && o._acc != null ? String(typeof o._acc === 'object' ? o._acc.vinted_user_id ?? '' : o._acc) : '';
+    const tx = o && o.transaction_id != null ? String(o.transaction_id) : '';
+    if (/^\d+$/.test(uid) && /^\d+$/.test(tx)) ids.add(`harvest_${uid}_txn_${tx}`);
+  }
+  return [...ids].sort();
+}
+export function requetesDetailsAchats(ids) {
+  const l = [...new Set((Array.isArray(ids) ? ids : []).filter((x) => /^harvest_\d+_txn_\d+$/.test(String(x))))].sort();
+  const out = [];
+  for (let i = 0; i < l.length; i += LOT_DETAILS_ACHATS) out.push(`id=in.(${l.slice(i, i + LOT_DETAILS_ACHATS).join(',')})&${SELECT_DETAILS_ACHATS}`);
+  return out;
+}
+// Lit chaque lot ; UN lot raté ⇒ `null` (pas su), jamais une liste partielle présentée comme entière.
+export async function lireDetailsAchats(lire, ids) {
+  const rows = [];
+  for (const q of requetesDetailsAchats(ids)) {
+    let r; try { r = await lire(q); } catch (_) { r = null; }
+    if (!Array.isArray(r)) return null;
+    rows.push(...r);
+  }
+  return rows;
+}
 
 const court = (v, max) => (typeof v === 'string' && v.trim() && v.trim().length <= max ? v.trim() : '');
 
