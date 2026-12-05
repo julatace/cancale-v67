@@ -11,7 +11,10 @@ import { useFiltreSites, useFiltreComptes, BarreSitesComptes } from '../natif/Fi
 import { ORDRE_FILTRE, sitesEffectifs, optionsComptes, comptesEffectifs, filtrerSites, cleCompteLigne } from '../filtrePlateforme.js';
 import { useNombresAchats, usePasLusAchats, useLignesComptesAchats } from './nombresAchatsSites.js';
 import { useTuilesSites } from './tuilesAchatsSites.js';
-import { AUTH } from '../App.jsx';
+// (5 déc.) Le vendeur (sa session VRM) : donné par la coque (`poserVendeurAchats`), jamais un import d'App.jsx — la vitrine et ce
+// fichier s'empaquettent seuls dans les audits (audit-retraits-sans-photo), sans tirer toute l'app.
+let lireVendeur = () => '';
+export function poserVendeurAchats(f) { if (typeof f === 'function') lireVendeur = f; }
 
 // Les entrées « site » de la rangée, d'après les nombres publiés (un site pas lu : « — pas lu », jamais 0).
 export function optionsSitesAchats(nombres, pasLus = []) {
@@ -27,7 +30,7 @@ export const voitCompte = (comptes, x) => !Array.isArray(comptes) || !comptes.le
 
 // Le choix d'Achats, lu par la coque, la vitrine et chaque morceau (un seul choix, retenu sur cet appareil).
 export function useChoixAchats() {
-  const vendeur = (AUTH && AUTH.user && AUTH.user.id) || '';
+  let vendeur = ''; try { vendeur = String(lireVendeur() || ''); } catch (_) { vendeur = ''; }
   const [choixS, poserSites] = useFiltreSites('achats');
   const [choixC, poserComptes] = useFiltreComptes('achats', vendeur);
   const nombres = useNombresAchats();
