@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.546.0';
+const CODE_VERSION = '5.548.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -6222,7 +6222,9 @@ async function modifierLigneCas(id, modifier, essais = 6) {
       if (!w || !w.ok) return null;
       const out = await w.json().catch(() => null);
       if (!Array.isArray(out)) return null;
-      if (out.length >= 1) return true;
+      // (5 déc., échelle) Une ligne du signal de travail vient d'être écrite ICI : la lecture des versions partagée par
+      // ce réveil est oubliée — la relecture qui suit voit la nouvelle version (jamais sa propre écriture ignorée).
+      if (out.length >= 1) { try { if (LIGNES_TRAVAIL.includes(id)) _versionsMemo = null; } catch (_) {} return true; }
     } catch (_) { return null; }
     noterDiag('cas_devance_' + id.replace(/[^a-z_]/gi, '').slice(0, 30));
     await new Promise((ok) => setTimeout(ok, 25 * (n + 1) + Math.floor(Math.random() * 40)));
@@ -28569,7 +28571,7 @@ async function veilleRepubTick(maintenant = Date.now()) {
     // L'index léger d'abord (§4.4 : jamais `select=data` pour rien) : une programmation due, sinon rien.
     // 5.437 : une programmation EN PAUSE (une annonce en vérification chez Vinted) est relue, et reprend seule si démasquée.
     const pv0 = await progVerifTick(maintenant).catch(() => null);
-    const idx = await sbGet(`app_data?id=eq.${GARDES_APP.LIGNE_PROGRAMME}&select=a:data->attentes`);
+    const idx = await avecVersionLigne(GARDES_APP.LIGNE_PROGRAMME, 'attentes', () => sbGet(`app_data?id=eq.${GARDES_APP.LIGNE_PROGRAMME}&select=a:data->attentes`));   // (5 déc., échelle) relu si SA version a bougé ; l'heure due se juge ici, à chaque tic
     if (!Array.isArray(idx)) return { etat: 'lecture', verif: pv0 };
     const att = idx[0] && Array.isArray(idx[0].a) ? idx[0].a : [];
     if (!att.some((x) => Date.parse(x && x.at) <= maintenant)) return { etat: 'rien' };
@@ -31299,13 +31301,217 @@ async function aimesVcCarte(msg, sender) {
 // ligne. Messages : les fils restent sur le site (la carte ne les recopie pas encore) — dit une fois.
 const STATUT_LBC = { active: 'en_vente', inactive: 'masque', paused: 'masque', deleted: 'supprime', sold: 'vendu' };
 const STATUT_VC = { published: 'en_vente', on_sale: 'en_vente', draft: 'brouillon', pending: 'a_confirmer', sold: 'vendu', reserved: 'reserve', hidden: 'masque' };
+// <statut-commande-regle> — COPIE de api/_lib/statut-commande.js et des règles de site qu’il lit (scripts/audit-statut-commandes.cjs --recopie). Ne pas modifier ici.
+const STATUT_COMMANDE = (() => {
+// — de api/_lib/vestiaire-regle.js
+const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+const VC_VENTE_ETAPES = [
+  ['annulee', /cancel|annul|refund|rembours|return|retour|litige|dispute/i, 'Annulée ou retournée'],
+  ['versee', /payout|paid.?out|vers[ée]|virement|transferred|credited|cr[ée]dit/i, 'Argent versé'],
+  ['terminee', /complet|finali|termin|closed|done|clotur/i, 'Terminée'],
+  // (11 nov.) « Paiement reçu » (payée par l'acheteur) n'est PAS « livrée » ; « checkout » n'est pas un contrôle.
+  ['livree', /deliver|livr[ée]|^(?!.*(?:paiement |payment |paid )(?:received|re[cç]u)\b)(?=.*\b(?:received|re[cç]u)\b(?!.*paiement))/i, 'Livrée à l’acheteur'],   // (12 nov.) sans lookbehind : Safari < 16.4 refusait tout le fichier (audit-safari)
+  ['controle', /authenti|control|inspect|verif|expertis|quality|\bcheck(?!out)/i, 'Contrôle par Vestiaire'],
+  ['en-route', /ship|sent|transit|exp[ée]di|envoy|on.?the.?way|in.?delivery|dispatch/i, 'Envoyée'],
+];
+function etapeMotVc(v) {
+  const brut = String((v && v.etat) || '').trim();
+  if (!brut) return '';
+  const f = VC_VENTE_ETAPES.find(([, re]) => re.test(brut));
+  return f ? f[0] : '';
+}
+const vcVenteAnnulee = (v) => !!v && !aExpedierVc(v) && etapeMotVc(v) === 'annulee';
+const ETAPES_APRES_ENVOI = ['sellerShipment', 'sellerDelivery', 'sellerConformity', 'sellerPayment'];
+const STATUT_EN_LIVRAISON = /^deliveryInProgress$/i;
+const msVc = (x) => { const t = Date.parse(x || ''); return Number.isFinite(t) && t > 0 ? t : 0; };
+function expeditionVc(v) {
+  if (!objet(v)) return { prouvee: false, t: 0, preuve: '' };
+  const e = objet(v.etapesVc);
+  const etape = e ? ETAPES_APRES_ENVOI.find((k) => String(e[k] == null ? '' : e[k]).trim().toLowerCase() === 'done') : '';
+  const statut = STATUT_EN_LIVRAISON.test(String(v.statutVc || '').trim());
+  if (!etape && !statut) return { prouvee: false, t: 0, preuve: '' };
+  return { prouvee: true, t: msVc(v.etapesAt), preuve: etape || 'statut' };
+}
+function heureAExpedierVc(v, lectures = null) {
+  const propre = msVc(v && v.aExpedierAt);
+  if (propre) return propre;
+  const l = objet(lectures) && objet(lectures['a-expedier']);
+  return l ? Math.max(msVc(l.at), msVc(l.partielleAt)) : 0;
+}
+function aExpedierVc(v, lectures = null) {
+  if (!objet(v) || v.aExpedier !== true) return false;
+  const p = expeditionVc(v);
+  if (!p.prouvee) return true;
+  const ae = heureAExpedierVc(v, lectures);
+  return !!(p.t && ae && ae > p.t);
+}
+// — de api/_lib/ventes-regle.js
+const lbcAnnulee = (o) => o.stepStatus === 'cancelled' || /annul|cancel|refund|rembours/i.test((o.parcelStatus || '') + ' ' + (o.stepStatus || '') + ' ' + (o.stepLabel || ''));
+const lbcFinalisee = (o) => {
+  if (o.parcelColor) return o.parcelColor === 'finished';           // ce que dit le colis
+  // ⚠️ `delivered`/`livr[ée]` STRICT, pas `deliver`/`livr` : « out_for_delivery »
+  //    et « en cours de livraison » sont EN TRANSIT, pas livrés — les compter
+  //    gonflerait le CA d'une vente non finalisée (risque de litige). Même soin
+  //    que le repli libellé plus bas.
+  if (o.parcelStatus) return /delivered|livr[ée]/i.test(o.parcelStatus);
+  if (o.stepStatus === 'done') return true;                         // liste v3
+  if (o.stepStatus === 'cancelled') return false;
+  // repli (lignes déjà captées, sans colis) : UNIQUEMENT les libellés TERMINAUX
+  // mesurés — « Paiement effectué » (vendeur payé), « Terminé » (acheteur a reçu),
+  // « livré/livrée », « colis reçu », « finalisé/clôturé/clos ». ⚠️ `livr[ée]`
+  // et pas `livr` : « en cours de livraison » = EN TRANSIT, pas livré. Et pas de
+  // « reçu » seul (ambigu : « paiement reçu » peut être un palier amont).
+  return /paiement effectu|termin[ée]|finalis|cl[oô]tur|livr[ée]|colis re[çc]u|\bclos/i.test((o.stepLabel || '') + ' ' + (o.stepStatus || ''));
+};
+const lbcExpediee = o => {
+  const t=[o.parcelStatus,o.stepStatus,o.stepLabel].filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  if(/(?:a|avant) (?:envoyer|expedier)|attente (?:de |du )?(?:depot|expedition|prise en charge)/.test(t))return false;
+  return /in[_ -]?transit|out[_ -]?for[_ -]?delivery|shipped|dispatched|collected|en cours de livraison|colis (?:envoye|depose|remis)|expedie(?:e|s)?\b|pris en charge|collecte par/.test(t);
+};
+// — api/_lib/statut-commande.js
+// ════════════════════════════════════════════════════════════════════════════
+//  LE STATUT D'UNE COMMANDE VESTIAIRE OU LEBONCOIN — UNE RÈGLE, L'APP ET LE PANNEAU (4 déc.)
+// ════════════════════════════════════════════════════════════════════════════
+// Capture de Julien (panneau de l'extension sur vestiairecollective.com → « Commandes ») : une vente
+// Vestiaire du 2 nov., prise en charge par Chronopost le 7 nov. et LIVRÉE le 18 nov., restait « À expédier »
+// (« à expédier et annulée c'est la même, tu dois pas faire d'erreur comme ça »). Le panneau lisait le drapeau
+// `aExpedier` (posé par la liste « à expédier » du 2 nov., jamais relue en entier) AVANT tout le reste, sans la
+// preuve du transporteur ni les étapes lues.
+//
+// LA RÈGLE (dans cet ordre) :
+//   annulee   — la plateforme le dit (règles du site : `vcVenteAnnulee`, `lbcAnnulee`) ;
+//   finalisee — terminée / versée (étapes lues, mot du site) ;
+//   livree    — le TRANSPORTEUR l'a livrée ou l'acheteur l'a retirée, par SON n° de suivi EXACT (ligne
+//               `depart_*`, api/_lib/depart-colis.js) ; ou les étapes lues le disent ;
+//   en_route  — le transporteur l'a prise en charge (même ligne), ou les étapes lues le disent ;
+//   a_verifier— encore « à expédier » d'après le site, la date limite est PASSÉE et rien ne prouve l'envoi ;
+//   a_expedier— encore « à expédier », date limite pas passée (ou pas dite) ;
+//   pas_su    — rien de tout ça n'est su. Jamais deviné, jamais par le titre (§5).
+// La preuve du transporteur passe AVANT le drapeau « à expédier » : c'est le fait le plus sûr. Un n° porté par
+// deux ventes (ou deux transporteurs) ne prouve rien.
+//
+// ⚠️ Fichier PUR, importé par l'app (src/etatVenteVc.js) et RECOPIÉ tel quel dans l'extension
+//    (bloc <statut-commande-regle> de background.js, `node scripts/audit-statut-commandes.cjs --recopie`) avec les
+//    règles de site qu'il lit. Ne pas modifier la copie : modifier ici, puis recopier.
+// ════════════════════════════════════════════════════════════════════════════
+
+const STATUTS_COMMANDE = Object.freeze(['a_expedier', 'a_verifier', 'en_route', 'livree', 'finalisee', 'annulee', 'pas_su']);
+const objSc = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+const msSc = (x) => { if (Number.isFinite(x)) return x; const t = Date.parse(String(x == null ? '' : x)); return Number.isFinite(t) && t > 0 ? t : null; };
+const normSuiviSc = (v) => String(v == null ? '' : v).toUpperCase().replace(/[\s -]+/g, '').trim();
+const TOLERANCE_DEPART_SC_MS = 24 * 3600000;
+
+// La date limite est-elle PASSÉE ? Jours CALENDAIRES à l'heure de Paris : la règle de `joursAvant` (< 0), celle de l'app
+// (api/_lib/ebay-a-expedier.js) — le même jour bascule au même instant dans l'app et dans le panneau. Pas dite ⇒ non.
+const jourParisSc = (ms) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+function limiteDepasseeSc(limite, maintenant) {
+  const s = String(limite == null ? '' : limite).trim();
+  if (!s) return false;
+  const t = Date.parse(s);
+  if (!Number.isFinite(t)) return false;
+  return jourParisSc(maintenant) > jourParisSc(t);
+}
+
+// La preuve du transporteur pour UN n° : `lignes` = les lignes `depart_*` lues en scalaires
+// ({ suivi, priseAt, etat, arriveeAt, etatAt }), en tableau, Map ou objet. Rend { at, livre, livreAt } ou null.
+// Deux lignes pour le même n° (deux transporteurs) ⇒ ambigu ⇒ null. Prise en charge datée de plus d'un jour avant
+// la vente ⇒ l'identité est contredite ⇒ null. `ambigus` : les n° portés par plusieurs ventes.
+function preuveDepartSc(suivi, lignes, { venteMs = null, ambigus = null } = {}) {
+  const k = normSuiviSc(suivi);
+  if (!k || !lignes) return null;
+  if (ambigus && typeof ambigus.has === 'function' && ambigus.has(k)) return null;
+  const toutes = Array.isArray(lignes) ? lignes : lignes instanceof Map ? [...lignes.values()] : Object.values(objSc(lignes) || {});
+  const miennes = toutes.filter((l) => l && normSuiviSc(l.suivi) === k);
+  if (miennes.length !== 1) return null;
+  const l = miennes[0];
+  const at = msSc(l.priseAt);
+  if (at == null) return null;
+  const v = msSc(venteMs);
+  if (v != null && at < v - TOLERANCE_DEPART_SC_MS) return null;
+  const livre = l.etat === 'livre' || l.etat === 'retire';
+  return { at, livre, livreAt: livre ? (msSc(l.arriveeAt) != null ? msSc(l.arriveeAt) : msSc(l.etatAt)) : null };
+}
+
+// LE VERDICT, à partir des faits d'un site (voir l'en-tête).
+function statutCommande(f, maintenant = Date.now()) {
+  if (!objSc(f)) return 'pas_su';
+  if (f.annulee) return 'annulee';
+  if (f.finalisee) return 'finalisee';
+  const d = objSc(f.depart);
+  if ((d && d.livre) || f.livreeLue) return 'livree';
+  if ((d && d.at != null) || f.partieLue) return 'en_route';
+  if (f.aExpedier) return limiteDepasseeSc(f.limite, maintenant) ? 'a_verifier' : 'a_expedier';
+  return 'pas_su';
+}
+
+// ── VESTIAIRE ── `v` : une vente de `vc_ventes.ventes` ; `departs` : lignes `depart_*` ; `ambigus` : Set de n°.
+// Les étapes lues ne comptent que si la vente n'est plus « à expédier » d'après la règle la plus fraîche
+// (`aExpedierVc` : une liste « à expédier » relue APRÈS la frise gagne). La preuve du transporteur compte toujours.
+// `preuve` : la preuve DÉJÀ établie par l'appelant ({ at, livre }, `departProuve` de l'app) — elle remplace la lecture
+// des lignes ; `null` = aucune.
+function faitsVenteVc(v, { departs = null, ambigus = null, lectures = null, preuve } = {}) {
+  if (!objSc(v)) return null;
+  const aExp = aExpedierVc(v, lectures);
+  const e = objSc(v.etapesVc);
+  const mot = (k) => (e && e[k] != null ? String(e[k]).trim().toLowerCase() : '');
+  const m = etapeMotVc(v);
+  const lu = !aExp;
+  return {
+    annulee: vcVenteAnnulee(v),
+    finalisee: lu && (mot('sellerPayment') === 'done' || m === 'versee' || m === 'terminee'),
+    livreeLue: lu && (mot('sellerDelivery') === 'done' || mot('sellerConformity') === 'done' || ['pending', 'ongoing'].includes(mot('sellerConformity')) || m === 'livree'),
+    partieLue: lu && (expeditionVc(v).prouvee || m === 'en-route' || m === 'controle'),
+    aExpedier: aExp,
+    limite: v.limite || '',
+    depart: preuve !== undefined ? (objSc(preuve) && preuve.at != null ? { at: preuve.at, livre: preuve.livre === true } : null)
+      : v.suivi ? preuveDepartSc(v.suivi, departs, { venteMs: msSc(v.date), ambigus }) : null,
+  };
+}
+const statutVenteVc = (v, opts = {}, maintenant = Date.now()) => statutCommande(faitsVenteVc(v, opts), maintenant);
+
+// ── LEBONCOIN ── `o` : une vente de `lbc_ventes.ventes` (les règles du site : `lbcAnnulee`, `lbcFinalisee`,
+// `lbcExpediee`, api/_lib/ventes-regle.js). « À expédier » : l'étape `validation` seulement si rien ne dit qu'elle
+// est partie, finie ou annulée.
+function faitsVenteLbc(o, { departs = null, ambigus = null } = {}) {
+  if (!objSc(o)) return null;
+  const annulee = lbcAnnulee(o), finalisee = !annulee && lbcFinalisee(o), partie = !annulee && !finalisee && lbcExpediee(o);
+  const suivi = o.suivi || o.trackingNumber || '';
+  return {
+    annulee, finalisee, livreeLue: false, partieLue: partie,
+    aExpedier: !annulee && !finalisee && !partie && o.stepStatus === 'validation',
+    limite: '',
+    depart: suivi ? preuveDepartSc(suivi, departs, { venteMs: msSc(o.dateVente || o.at), ambigus }) : null,
+  };
+}
+const statutVenteLbc = (o, opts = {}, maintenant = Date.now()) => statutCommande(faitsVenteLbc(o, opts), maintenant);
+
+return { statutVenteVc, statutVenteLbc, normSuiviSc, STATUTS_COMMANDE };
+})();
+// </statut-commande-regle>
 async function carteListesSite(plateforme, o, sender) {
   const s = await loadSession().catch(() => null);
   if (!(s && s.user_id && !s.mort)) return { ok: true, plateforme, connecte: false };
   const oc = await compteOngletCapte(o.url, sender && sender.tab ? sender.tab.id : null);
   const moi = oc && oc.id ? cleCompteCapte(oc.id) : '';
   if (!moi) return { ok: true, plateforme, compte: null };
-  const euro = (v) => { const n = Number(String(v == null ? '' : (typeof v === 'object' ? (v.amount != null ? v.amount : v.value) : v)).replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null; };
+  // 5.545 : + `valeur` — la forme des montants de `vc_ventes` (`montant`, `prixVente` : { valeur, devise }) ; avant, le prix
+  //    d'une commande Vestiaire s'écrivait toujours « — ». Une autre devise que l'euro ⇒ pas su (jamais convertie).
+  const euro = (v) => { if (v && typeof v === 'object' && v.devise != null && String(v.devise).toUpperCase() !== 'EUR') return null; const n = Number(String(v == null ? '' : (typeof v === 'object' ? (v.amount != null ? v.amount : v.value != null ? v.value : v.valeur) : v)).replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null; };
+  // 5.545 : la preuve du TRANSPORTEUR pour ces ventes — les lignes `depart_*` de LEURS n° (scalaires, §4.4), par paquets.
+  //    Un n° porté par deux ventes ⇒ ambigu, rien. Lecture ratée ⇒ `lignes: null` ⇒ aucune preuve (pas su ≠ pas parti).
+  const departsDe = async (vs) => {
+    const parN = new Map();
+    for (const x of vs) { const k = STATUT_COMMANDE.normSuiviSc(x.suivi || x.trackingNumber || ''); if (k && /^[A-Z0-9]{6,40}$/.test(k)) parN.set(k, (parN.get(k) || 0) + 1); }
+    const ambigus = new Set([...parN].filter(([, n]) => n > 1).map(([k]) => k));
+    const ks = [...parN.keys()].filter((k) => !ambigus.has(k));
+    let lignes = [];
+    for (let i = 0; i < ks.length; i += 60) {
+      const r = await sbGet(`app_data?id=like.depart_*&meta->>suivi=in.(${ks.slice(i, i + 60).join(',')})&select=suivi:meta->>suivi,priseAt:meta->>priseAt,etat:meta->>etat,arriveeAt:meta->>arriveeAt,etatAt:meta->>etatAt`).catch(() => null);
+      if (!Array.isArray(r)) return { lignes: null, ambigus };
+      lignes = lignes.concat(r);
+    }
+    return { lignes, ambigus };
+  };
   const photoSure = (u) => (/^https:\/\/[\w.-]+\//.test(String(u || '')) ? String(u) : '');
   const statuts = { en_vente: 0, brouillon: 0, masque: 0, reserve: 0, vendu: 0, a_confirmer: 0 };
   let annonces = null, ventes = null, sansCompte = 0;
@@ -31330,7 +31536,10 @@ async function carteListesSite(plateforme, o, sender) {
     const lv = await sbGet('app_data?id=eq.lbc_ventes&select=v:data->ventes');
     if (Array.isArray(lv)) {
       const vs = Object.values((lv[0] && lv[0].v) || {}).filter((x) => x && cleCompteCapte(x.account || '') === moi);
-      const etat = (x) => (x.stepStatus === 'cancelled' ? 'annulee' : x.stepStatus === 'done' ? 'finalisee' : x.stepStatus === 'validation' ? 'a_expedier' : 'pas_su');
+      // 5.545 : LA règle partagée (<statut-commande-regle>, la même que l'app) — annulée, terminée, partie (règles du site)
+      //    ou prouvée par le transporteur passent AVANT l'étape « validation » ; avant, `validation` seul disait « à expédier ».
+      const dLbc = await departsDe(vs);
+      const etat = (x) => STATUT_COMMANDE.statutVenteLbc(x, { departs: dLbc.lignes, ambigus: dLbc.ambigus });
       ventes = { lu: null, total: vs.length, liste: vs.map((x) => ({ tx: String(x.txId || ''), titre: String(x.title || '').slice(0, 120), prix: euro(x.price), date: Date.parse(x.dateVente || x.at || '') || null, etat: etat(x), vendue: etat(x) !== 'annulee', num: '' })).sort((a, b) => (b.date || 0) - (a.date || 0)).slice(0, CARTE_LISTE_MAX) };
     }
   } else {
@@ -31348,11 +31557,17 @@ async function carteListesSite(plateforme, o, sender) {
       }
       annonces = { lu: Date.parse((la[0] && la[0].at) || '') || null, aConfirmer: false, total: a.length, liste: a.filter((x) => x.statut === 'en_vente').slice(0, CARTE_LISTE_MAX), toutes: a.slice(0, CARTE_TOUTES_MAX), nTous: a.length, statuts, sansCompte };
     }
-    const lv = await sbGet('app_data?id=eq.vc_ventes&select=v:data->ventes');
+    const lv = await sbGet('app_data?id=eq.vc_ventes&select=v:data->ventes,l:data->lectures');
     if (Array.isArray(lv)) {
       const vs = Object.values((lv[0] && lv[0].v) || {}).filter((x) => x && String(x.compte || '') === moi);
-      const etat = (x) => (x.aExpedier === true || x.etat === 'ACTION_NEEDED' ? 'a_expedier' : x.etat === 'IN_PROGRESS' ? 'en_route' : x.etat === 'COMPLETED' || x.etat === 'DONE' ? 'finalisee' : x.etat === 'CANCELLED' ? 'annulee' : 'pas_su');
-      ventes = { lu: null, total: vs.length, liste: vs.map((x) => ({ tx: String(x.productId || x.ref || ''), titre: String(x.titre || '').slice(0, 120), prix: euro(x.prixVente != null ? x.prixVente : x.montant), photo: photoSure(x.photo), date: Date.parse(x.date || x.premiereVue || '') || null, etat: etat(x), vendue: etat(x) !== 'annulee', num: '', bordereau: etat(x) === 'a_expedier' ? !!(x.bordereau || x.etiquette) : null, transporteur: x.transporteur ? String(x.transporteur).slice(0, 30) : undefined })).sort((a, b) => (b.date || 0) - (a.date || 0)).slice(0, CARTE_LISTE_MAX) };
+      // 5.545 (capture de Julien : une vente LIVRÉE le 18 nov. disait « À expédier ») : LA règle partagée
+      //    (<statut-commande-regle>, la même que l'app) — la preuve du transporteur par SON n° exact, puis les étapes
+      //    lues (l'état le plus frais gagne, `aExpedierVc`), puis « à expédier » (date limite passée sans preuve ⇒
+      //    « à vérifier »). Avant : le drapeau `aExpedier`, jamais relu, passait avant tout.
+      const dVc = await departsDe(vs);
+      const lectVc = (lv[0] && lv[0].l && typeof lv[0].l === 'object') ? lv[0].l : null;
+      const etat = (x) => STATUT_COMMANDE.statutVenteVc(x, { departs: dVc.lignes, ambigus: dVc.ambigus, lectures: lectVc });
+      ventes = { lu: null, total: vs.length, liste: vs.map((x) => ({ tx: String(x.productId || x.ref || ''), titre: String(x.titre || '').slice(0, 120), prix: euro(x.prixVente != null ? x.prixVente : x.montant), photo: photoSure(x.photo), date: Date.parse(x.date || x.premiereVue || '') || null, etat: etat(x), vendue: etat(x) !== 'annulee', num: '', bordereau: etat(x) === 'a_expedier' || etat(x) === 'a_verifier' ? !!(x.bordereau || x.etiquette) : null, transporteur: x.transporteur ? String(x.transporteur).slice(0, 30) : undefined })).sort((a, b) => (b.date || 0) - (a.date || 0)).slice(0, CARTE_LISTE_MAX) };
     }
   }
   // Messages : Vestiaire — les conversations RANGÉES (`vc_messages`, celles de CE compte) ; Leboncoin — le nombre de
@@ -42961,16 +43176,82 @@ ${desc}`);
 const GARDES_APP = __gardesApp;
 GARDES_APP.poserSourceVend(() => (motsExt() === MOTS_ARTICLE.autre ? 'autre' : 'sneakers'));
 // </gardes-app>
+// (5 déc., chantier « échelle client ») LE SIGNAL DE TRAVAIL : UNE SEULE LECTURE DE VERSIONS PAR TIC.
+// Mesuré (scripts/mesure-charge-extension.cjs, extension au repos) : chaque tic de 30 s relisait trois lignes pour savoir
+// s'il y avait du travail — l'index des republications programmées (`vrm_repub_programme.attentes`, 120/h), un réglage
+// de `main` (`vinted_bleam`, 62/h) et la ligne des réglages (`vrm_reglages_auto`, 70/h, entière avant ce lot : 98 % des
+// octets). Les trois portent DÉJÀ une version : toute écriture passe par comparer-et-échanger et monte `data.rev` (app :
+// `cloudPush`, `ecrireReglageAuto*`, `atelierProgrammer` ; extension : `modifierLigneCas`) ; `updated_at` et `data.at`
+// s'y ajoutent. ⇒ UNE lecture scalaire des trois versions (`versionsLignesTravail`, partagée par les tâches d'un même
+// réveil, 3 s au plus — jamais au-delà : loi §4.9) ; une ligne n'est relue que si SA version a bougé, sinon sa projection
+// rangée (`chrome.storage.local`, par compte VRM, 10 min au plus). Règles :
+//   · lecture des versions ratée ⇒ la lecture d'avant, comme avant (« pas su » ne vaut jamais « rien n'a changé ») ;
+//   · une ligne sans `rev` ⇒ jamais de cache (sa version ne dirait pas tout) ; une ligne absente se range « absente » ;
+//   · la version est lue AVANT la ligne : une écriture entre les deux se verra au tic suivant ;
+//   · une projection de plus de 2 Mo n’est pas rangée (elle est relue, comme avant).
+const LIGNES_TRAVAIL = Object.freeze(['main', 'vrm_repub_programme', 'vrm_reglages_auto']);
+const CACHE_LIGNES = 'vrmCacheLignesTravail', CACHE_LIGNES_MS = 10 * 60000, CACHE_LIGNES_MAX = 2 * 1024 * 1024, VERSIONS_MEMO_MS = 3000;
+let _versionsMemo = null;   // { at, p } — seulement pour les tâches d'UN réveil (3 s), jamais un tampon
+async function versionsLignesTravail() {
+  const t = Date.now();
+  if (_versionsMemo && t >= _versionsMemo.at && t - _versionsMemo.at < VERSIONS_MEMO_MS) return _versionsMemo.p;
+  const p = (async () => {
+    const rows = await sbGet(`app_data?id=in.(${LIGNES_TRAVAIL.join(',')})&select=id,r:data->>rev,u:updated_at,a:data->>at`);
+    if (!Array.isArray(rows)) return null;
+    const out = {};
+    for (const id of LIGNES_TRAVAIL) {
+      const l = rows.filter((x) => x && x.id === id);
+      if (l.length > 1) return null;   // deux lignes pour un id : pas su
+      const x = l[0];
+      out[id] = !x ? 'absente' : (x.r == null || x.r === '' ? null : JSON.stringify([String(x.r), x.u == null ? null : String(x.u), x.a == null ? null : String(x.a)]));
+    }
+    return out;
+  })().catch(() => null);
+  _versionsMemo = { at: t, p };
+  return p;
+}
+// `lire()` rend la projection (tableau de lignes) ou null (« pas su ») ; rendue telle quelle, ou rangée si la version le permet.
+async function avecVersionLigne(id, cle, lire) {
+  let moi = ''; try { const s = await authToken(); moi = s && s.user_id ? String(s.user_id) : ''; } catch (_) { moi = ''; }
+  const v = LIGNES_TRAVAIL.includes(id) ? await versionsLignesTravail() : null;
+  // (5 déc.) Une ligne ABSENTE n'est jamais rangée : sa création (par l'app, sans `rev` — ex. le choix « pause » d'un compte
+  // bloqué posé dans `main`) dans le même réveil ne doit jamais être masquée par « absente » (audit-compte-bloque E4).
+  const ver = v && typeof v[id] === 'string' && v[id] !== 'absente' ? v[id] : null;
+  const k = id + '|' + String(cle || '').slice(0, 400);
+  let tout = null; try { tout = (await chrome.storage.local.get(CACHE_LIGNES))[CACHE_LIGNES] || null; } catch (_) { tout = null; }
+  const c = tout && tout.owner === moi && tout.l ? tout.l[k] : null;
+  const t = Date.now();
+  if (moi && ver && c && c.ver === ver && Number(c.lu) <= t && t - Number(c.lu) < CACHE_LIGNES_MS) { noterDiag('ligne_travail_cache'); return c.val; }
+  const val = await lire();
+  if (val === null) return null;
+  try {
+    if (moi && ver && JSON.stringify(val).length <= CACHE_LIGNES_MAX) {
+      const n = tout && tout.owner === moi && tout.l ? tout.l : {};
+      n[k] = { ver, lu: Date.now(), val };
+      for (const x of Object.keys(n)) if (Date.now() - Number(n[x].lu) >= CACHE_LIGNES_MS) delete n[x];
+      await chrome.storage.local.set({ [CACHE_LIGNES]: { owner: moi, l: n } });
+    }
+  } catch (_) {}
+  return val;
+}
+// La ligne des réglages : ses `cles` par le signal (rendues comme avant : `[{ cles }]`, `[]` si absente, null pas su).
+async function lireClesReglagesAuto() {
+  return avecVersionLigne(REGLAGES_AUTO_ID, 'cles', async () => {
+    const l = await sbGet(`app_data?id=eq.${REGLAGES_AUTO_ID}&select=cles:data->cles`);
+    if (l === null) return null;
+    return Array.isArray(l) && l[0] ? [{ cles: l[0].cles }] : [];
+  });
+}
 // 5.410 — LA LECTURE DE `main` PASSE PAR LA LIGNE DES RÉGLAGES quand elle en demande un (une seule règle :
 // `superposerReglagesAuto`, la même que l'app). Ligne illisible ⇒ null : le moteur ne fait rien (« pas su »).
 async function lireMain(cles) {
-  const rows = await sbGet(qMain(cles));
+  const rows = await avecVersionLigne('main', cles.join(','), () => sbGet(qMain(cles)));   // (5 déc., échelle) le signal de travail
   if (rows === null) return null;
   const m = (rows && rows[0]) || {};
   const avecPm = cles.includes('vinted_annonce_numeros');
   if (!cles.some((k) => REGLAGES_AUTO_CLES.includes(k)) && !avecPm) return m;
   // 5.437 : la projection de la ligne — ses réglages si demandés, et le prix mini posé à la publication (`vrm_prix_mini`).
-  const l = await sbGet(cles.some((k) => REGLAGES_AUTO_CLES.includes(k)) ? `app_data?id=eq.${REGLAGES_AUTO_ID}&select=cles:data->cles` : `app_data?id=eq.${REGLAGES_AUTO_ID}&select=pm:data->cles->${PM_CLE}`);
+  const l = cles.some((k) => REGLAGES_AUTO_CLES.includes(k)) ? await lireClesReglagesAuto() : await sbGet(`app_data?id=eq.${REGLAGES_AUTO_ID}&select=pm:data->cles->${PM_CLE}`);
   if (l === null) return null;
   const out = cles.some((k) => REGLAGES_AUTO_CLES.includes(k)) ? superposerReglagesAuto(m, l && l[0] ? { cles: l[0].cles } : null) : m;
   if (avecPm) { const pm = l && l[0] ? (l[0].pm !== undefined ? l[0].pm : l[0].cles && l[0].cles[PM_CLE]) : null; if (pm) out.vinted_annonce_numeros = pmSuperposer(out.vinted_annonce_numeros, pm, cleNum); }
