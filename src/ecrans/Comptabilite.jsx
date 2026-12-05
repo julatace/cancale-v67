@@ -14348,6 +14348,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const dejaPris = new Set([...takenNums, ...numsOccupes]);
     const dejaPrisK = new Set([...takenCles, ...Object.keys(porteursNum)]);
     ajouterNumerosHorsEcran(dejaPris, dejaPrisK);
+    const nouveauxVente = [];   // (5 déc.) les N° neufs donnés ici, pour le pool
     let changed = false;
     // (29 nov., src/enAttente.js) Les articles en attente, pour une vente sans N° (voir <en-attente-vente>).
     const eaOuvertesV = fichesOuvertesEA(load(CLE_FICHES_EA, {}) || {}), eaReponsesV = lireObjet(CLE_REPONSES_EA);
@@ -14448,6 +14449,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // (11 nov.) Hors ligne : pas de N° neuf (serveur seul) — la vente le reçoit au retour du réseau.
           const cand = prochainLibre(dejaPris, dejaPrisK, prefNum);
           ovNext[tid] = { ...(cur||{}), numero: String(cand), autoAssigned: true, autoShip: true };
+          nouveauxVente.push(String(cand));
           changed = true;
           }
         }
@@ -14468,6 +14470,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         if (Object.keys(hv).length) { ovNext[tid] = { ...e, ...hv }; changed = true; } } }
     if (changed) {
       setSaleOv(ovNext); save('vinted_sale_overrides', ovNext);
+      // (5 déc., numeros-ordre-lectures) Les N° NEUFS des ventes entrent au pool, comme ceux des annonces : ajout seul, jamais
+      // de retrait (§5). Avant, ils n'étaient protégés que tant que la vente les portait.
+      if (nouveauxVente.length) {
+        const pool = (chargerPublie('vinted_used_numeros', []) || []).slice();   // la valeur en attente d'abord
+        for (const x of nouveauxVente) { const ep = entreePool(x); if (ep != null && !pool.some((y) => cleNum(y) === cleNum(ep))) pool.push(ep); }
+        save('vinted_used_numeros', pool.sort(triPool)); emettreClesRelues(['vinted_used_numeros']);
+      }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sales.items, numeros, autoNum, cloudReady, verNumTick, eaTick, eaMarques, listings.vendus]);

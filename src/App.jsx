@@ -12974,7 +12974,15 @@ const avecNumerosVc = (d) => (d && typeof d === 'object') ? { ...d, auto: numero
 const ajouterNumerosHorsEcran = (taken, takenK) => {
   const add = (v) => { const c = cleNum(v); if (!c) return; if (takenK) takenK.add(c); if (/^\d+$/.test(c)) taken.add(Number(c)); };
   try { Object.values(carteNumerosVc(vcCarte('vrm_vc_numeros'))).forEach(add); } catch (_) {}
-  try { (load('vinted_used_numeros', []) || []).forEach(add); } catch (_) {}
+  try { (chargerPublie('vinted_used_numeros', []) || []).forEach(add); } catch (_) {}
+  // ⚠️ (5 déc., numeros-ordre-lectures) Les N° RANGÉS des fiches d'annonce et des ventes, relus AU MOMENT D'ATTRIBUER. Les deux
+  //    passes de Comptabilite (ventes, annonces) partaient chacune de l'état React de SON rendu (`takenNums`) : arrivées dans la
+  //    même fenêtre (réseau lent, banc ouverture.cjs scénario 12), chacune ignorait les N° que l'autre venait de donner — le même
+  //    N° à une vente et à une annonce, puis « Doublon réglé par VRM » renumérotait des annonces (§5). Ce qui est rangé fait foi,
+  //    EN ATTENTE COMPRIS (`chargerPublie`) : `save` attend 500 ms (et chaque nouvelle sauvegarde repousse) — mesuré, les N° des
+  //    annonces donnés à 23,1 s n'étaient dans le navigateur qu'à 24,7 s, et la passe ventes, à 23,9 s, ne les voyait pas.
+  try { Object.values(chargerPublie('vinted_annonce_numeros', {}) || {}).forEach((e) => add(e && e.numero)); } catch (_) {}
+  try { Object.values(chargerPublie('vinted_sale_overrides', {}) || {}).forEach((e) => add(e && e.numero)); } catch (_) {}
   // (11 nov.) Le stock importé (Paramètres → Importer) : ses N° sont écrits sur des cartons.
   try { lireStockImporte().forEach((x) => add(x && x.numero)); } catch (_) {}
   // (11 nov., lot rangement-guide) Les fiches à publier (dupliquées, rangées à l'arrivée) : leurs N° sont servis.
