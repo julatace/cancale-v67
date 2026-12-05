@@ -3840,3 +3840,42 @@ emails-stats-clairs, benefice-*, vendu-recu, outils-stats, stats-pilotage-place)
 Captures : `livraison/stats-*.png` (hors dépôt).
 À faire plus tard (pas fait, bancs d'avant liés) : « Vendu par semaine » et « Vendu et reçu », plus bas, redisent une partie de
 l'évolution ; les replier demanderait de réécrire stats-vitrine et vendu-recu.
+
+### Statistiques sans doublon — un graphique pour le vendu et le reçu (5 déc. 2026, branche `claude/stats-sans-doublon`)
+Suite du panorama (#1564), §7 « un nombre s'écrit une fois ». **Ce qu'on a trouvé en regardant les deux écrans** : depuis le
+5 déc. (« Argent lisible », `sansPanorama`), l'écran que Julien voit (VRM natif, sous l'Aperçu) n'a PLUS le panorama ; le panorama
+ne vit que dans l'écran d'avant (celui des bancs). Sous l'Aperçu, « Vendu par semaine » était dessiné DEUX fois (la carte des barres
+de la période, 8 semaines, et la carte façon Santé, 12 semaines) en plus de « Vendu et reçu » (8 semaines, vendu + reçu) ; dans
+l'écran d'avant, les trois redisaient l'Évolution du panorama.
+
+**Ce qui part** (src/ecrans/Stats.jsx) : `VenduParSemaineSante` (src/GraphiqueSemaines.jsx et src/graphiqueSemaines.js supprimés),
+la carte `sv-barres` (« Vendu par jour / semaine / mois » de la période) et la carte `sp-vr` « Vendu et reçu »
+(`GraphiqueVenduRecu`), leurs styles et six clés `stats.*` devenues inutiles.
+
+**Ce qui n'existait QUE dans elles, et passe dans l'Évolution** (src/natif/ecrans/StatsPanorama.jsx, aucune règle de calcul neuve) :
+- un site pas lu ou des ventes non comptées ⇒ le vendu de chaque barre est un MINIMUM (« au moins » dans le détail et le tableau,
+  « Sans Leboncoin : vendu au moins » — la carte Santé le disait, l'Évolution l'ignorait) ;
+- les ventes finalisées sans date de versement, « dans aucune barre » (la note de « Vendu et reçu », `vinted_urssaf_mois.aDater`) ;
+- la RAISON d'un reçu pas lu (absent, trop ancien, illisible, en cours — `RAISON_RECU` d'avant, clés `pano.recuRaison.*`) ;
+- l'écart d'une barre FINIE avec la précédente (carte Santé ; même règle `ecartSur` que les puces : rien après une barre à 0 €,
+  rien sur un minimum, rien sur la barre en cours — elle n'est pas finie) ;
+- les ventes de chaque barre dans le tableau « Voir le tableau » (colonne Ventes, dernière : le tableau de la carte Santé l'avait).
+Les définitions Vendu (date de vente) / Reçu (date du versement) étaient déjà dans la légende ; le nombre de ventes de la barre
+choisie, déjà dans le détail. Rien d'autre n'était propre aux trois cartes (l'année calendaire de `sv-barres` = des mois que les
+12 derniers mois couvrent).
+
+**Sous l'Aperçu natif** l'Évolution prend la place de « Vendu et reçu » dans « Plus de chiffres » (`StatsPlus evolution=…`,
+enveloppe `.vrm-pano.vrm-pano-seul`), grains **Jour et Semaine seulement** : « Mois » redirait « Chiffre d'affaires » mois par
+mois de l'Aperçu (un « Mois » retenu sur l'appareil se lit « Semaine »). L'écran d'avant garde l'Évolution dans le panorama, les
+trois grains. Jamais les deux à la fois.
+
+**Bancs et audits réécrits sur l'Évolution (mêmes règles, chacune rouge par mutation)** : `audit-graphique-semaines` (réécrit :
+branchement `venduLignes`, « au moins » nommé, écart pas sur la barre en cours, ventes à dater, raison du reçu, tableau avec ventes,
+aucune autre carte, pas de « Mois » sous l'Aperçu — 8 mutations, 8 rouges) ; `audit-stats-plus` (le reçu de chaque barre =
+`recuPublieEntre` de la ligne de Ventes, lu dans `serieEvolution` ; rouge si on le remplace) ; banc `stats-vitrine` (barres de la
+période ⇒ Évolution au grain qui la couvre, calculé à la main, ventes par barre, la barre en cours seule marquée, semaines dites par
+leur lundi, aucune ancienne carte) ; `stats-plus` (B : une colonne par semaine, clavier vendu + reçu, 44 px, reçu pas su = « — »,
+ventes à dater = la ligne publiée) ; `beaute` (S : 12 semaines, cette semaine à la main, somme = 295 €, toucher / ← au clavier,
+« Vendu par semaine » plus redessiné) ; `studio-reste` (les colonnes `data-sante-semaine` / `data-sp-vr-col` sont devenues UN geste,
+le graphique). `vendu-recu` ne lisait aucune des deux cartes (il juge Ma journée, Ventes, Comptabilité, la tuile Vendu) : inchangé.
+Preuves chiffrées et captures : voir la PR et `livraison/stats-sans-doublon/` (hors dépôt).

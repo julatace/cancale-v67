@@ -393,6 +393,32 @@ const captureP=async(pg,nom)=>{
         await ctx.close();
       });
 
+      // (5 déc., stats sans doublon) N. L'ÉCRAN DE JULIEN (VRM natif, sous l'Aperçu) : pas de panorama ; l'Évolution vit dans
+      // « Plus de chiffres » à la place de « Vendu et reçu », jour et semaine seulement (« Mois » redirait « Chiffre d'affaires »),
+      // et AUCUNE autre carte ne redessine le vendu par semaine (« Vendu par semaine » ×2 et « Vendu et reçu » retirés).
+      console.log('── N. Sous l’Aperçu natif : une seule Évolution');
+      await essaie('N'+T.nom,async()=>{
+        const { ctx, pg, errs }=await page(b,T,{ main:{ vinted_sale_overrides:OV, vinted_annonce_numeros:FICHES } });
+        await pg.addInitScript(()=>{ try{ sessionStorage.setItem('banc_defaut_v2','1'); localStorage.setItem('vrm_design_v2','1'); localStorage.setItem('vrm_pano_grain','mois'); localStorage.setItem('vrm_stats_replis', JSON.stringify({ 'plus-natif': true })); }catch(_){} });
+        await pg.route(/openfreemap/i,(r)=>r.abort());
+        await publier(pg);
+        await aller(pg,'dashboard','[data-pano-carte="evolution"][data-pano-etat="lu"]',3500);
+        const n=await pg.evaluate(()=>({ natif:!document.querySelector('[data-pano]'), seul:document.querySelectorAll('[data-pano-seul] [data-pano-carte="evolution"]').length,
+          evo:document.querySelectorAll('[data-pano-carte="evolution"]').length, grain:(document.querySelector('.vrm-pano-evo')||{getAttribute:()=>null}).getAttribute('data-pano-grain'),
+          choix:[...document.querySelectorAll('[data-pano-grain-choix]')].map((e)=>e.getAttribute('data-pano-grain-choix')).join(','),
+          vendu:(document.querySelector('.vrm-pano-evo')||{getAttribute:()=>null}).getAttribute('data-pano-vendu'),
+          anciennes:document.querySelectorAll('[data-sv-carte="barres"],[data-sv-carte="vendu-recu"],[data-stats-carte="semaines-sante"],[data-sv-barres],[data-sp-vr],.vrm-sante').length,
+          titres:[...document.querySelectorAll('h2')].map((h)=>h.textContent.trim()).filter((t)=>/^Vendu (par|et reçu)/.test(t)),
+          deb:document.documentElement.scrollWidth-document.documentElement.clientWidth }));
+        dit(n.natif && n.evo===1 && n.seul===1,'natif : pas de panorama, UNE Évolution, dans « Plus de chiffres »',JSON.stringify({natif:n.natif,evo:n.evo,seul:n.seul}));
+        dit(n.choix==='jour,semaine' && n.grain==='semaine','natif : grains Jour et Semaine seulement (« Mois » retenu ⇒ Semaine)',`${n.choix} · ${n.grain}`);
+        dit(n.vendu===VENDU.semaine,'natif : le vendu par semaine = la main (la même règle que la tuile)',String(n.vendu));
+        dit(n.anciennes===0 && n.titres.length===0,'natif : plus de « Vendu par semaine » ni de « Vendu et reçu » — le vendu par semaine dessiné une fois',JSON.stringify({n:n.anciennes,t:n.titres}));
+        dit(n.deb<=1,'natif : aucun débordement horizontal',`${n.deb}px`);
+        dit(errs.length===0,'natif : aucune erreur d’app',errs.join(' | ').slice(0,200));
+        await ctx.close();
+      });
+
       console.log('── C. Ventes illisibles : « — » partout');
       await essaie('C'+T.nom,async()=>{
         const { ctx, pg, errs }=await page(b,T,{ ventesKO:true });
