@@ -23855,7 +23855,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // (la somme SUE des sources, src/aTrancher.js — « au moins » s'il en manque une).
         // (16 nov., captures de Julien) Sans ce que les cartes CI-DESSUS disent déjà (src/aTrancher.js `JOB_SOURCE`) :
         // le même nombre ne s'écrit pas deux fois sur Ma journée (§7). L'écran « À trancher » garde tout.
-        const aTrJ = aTrancher ? sansSourcesDitesTrancher(aTrancher, sourcesDitesParTrancher(jobs)) : null;
+        // (5 déc., a-trancher-visible) Une source n'est « déjà dite » que par une carte AFFICHÉE. Les cartes de cycle
+        // (« N°x supprimé de Vinted », `j.cycle`) ne le sont plus depuis le lot DJ4 (`cyclesJ` vide : ces articles vivent dans
+        // « À trancher ») ; comptées quand même, elles retiraient `supprimes-vinted` de « À trancher » — l'article n'était dit
+        // NULLE PART (banc stock-juste J/A/P/T, rouge sur main).
+        const aTrJ = aTrancher ? sansSourcesDitesTrancher(aTrancher, sourcesDitesParTrancher(jobs.filter((j) => !j.cycle))) : null;
         // (1er déc.) … et pas AVANT de savoir : une source comptée que l'entrée « N infos à compléter » dira peut-être (ses
         // compteurs encore `undefined`) ⇒ la ligne attend (rien d'affiché puis retiré : banc a-trancher-stable).
         const aTrAttend = aTrJ && nCplBorne === undefined && entreesCompleter !== null
