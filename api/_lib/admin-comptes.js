@@ -39,7 +39,8 @@ const jourParis = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Eu
 
 // Les lectures, toutes projetées (un nom ⇒ une requête : le banc les sert par leur forme).
 export const REQUETES_ADMIN = Object.freeze({
-  vinted: 'vinted_accounts?select=owner',
+  vinted: 'vinted_accounts?select=owner,login',
+  abonnements: 'abonnements?select=owner,statut,plan,mode_test,annule_fin_periode,fin_periode',
   lbc: 'app_data?id=eq.lbc_accounts&select=owner,comptes:data->accounts',
   ebay: 'app_data?or=(id.eq.ebay_tokens,id.eq.ebay_comptes)&select=owner,id,comptes:data->comptes',
   vc: 'app_data?id=eq.vc_session&select=owner,comptes:data->comptes',
@@ -88,6 +89,9 @@ export function assemblerComptes(lu, { proprio = '' } = {}) {
   const raisons = {};
   if (!Array.isArray(lu.utilisateurs)) return { comptes: null, raisons: { comptes: 'comptes-illisibles' } };
   const vinted = parOwner(lu.vinted);
+  // (5 déc.) Les PSEUDOS Vinted (« noms d'utilisateurs ») et l'ABONNEMENT de chaque compte.
+  const pseudos = (() => { if (!Array.isArray(lu.vinted)) return null; const m = new Map(); for (const l of lu.vinted) { const o = String((l && l.owner) || '').toLowerCase(), p = String((l && l.login) || '').trim(); if (o && p) m.set(o, [...(m.get(o) || []), p].slice(0, 10)); } return m; })();
+  const abos = (() => { if (!Array.isArray(lu.abonnements)) return null; const m = new Map(); for (const l of lu.abonnements) { const o = String((l && l.owner) || '').toLowerCase(); if (o) m.set(o, { statut: String(l.statut || '') || null, plan: l.plan || null, test: l.mode_test === true, finProgrammee: l.annule_fin_periode === true, fin: l.fin_periode || null }); } return m; })();
   const lbc = parOwner(lu.lbc, (l) => nb(l.comptes));
   const ebay = (() => {
     if (!Array.isArray(lu.ebay)) return null;
@@ -115,11 +119,13 @@ export function assemblerComptes(lu, { proprio = '' } = {}) {
   const filleuls = (() => { if (!Array.isArray(lu.parrains)) return null; const m = new Map(); for (const l of lu.parrains) { const o = String((l && l.parrain) || '').toLowerCase(); if (o) m.set(o, (m.get(o) || 0) + 1); } return m; })();
   const parraine = (() => { if (!Array.isArray(lu.parrains)) return null; const s = new Set(); for (const l of lu.parrains) { const o = String((l && l.filleul) || '').toLowerCase(); if (o) s.add(o); } return s; })();
   const taille = (() => { const L = lu.usage && Array.isArray(lu.usage.lignesOwner) ? lu.usage.lignesOwner : null; if (!L) return null; const m = new Map(); for (const x of L) m.set(String(x.owner).toLowerCase(), { lignes: x.lignes, octets: x.octets }); return m; })();
+  if (abos === null) raisons.abonnements = 'base';
   for (const [k, v] of Object.entries({ vinted, lbc, ebay, vc, extension: ext, visites: vus, parrainage: filleuls, taille })) if (v === null) raisons[k] = 'base';
   const lire = (m, o, defaut) => (m === null ? null : m.has(o) ? m.get(o) : defaut);
   const comptes = lu.utilisateurs.filter((u) => u.id !== NEUTRE).map((u) => ({
     id: u.id, email: u.email, proprietaire: u.id === String(proprio).toLowerCase(),
     cree: u.cree ? new Date(u.cree).toISOString() : null, connecte: u.connecte ? new Date(u.connecte).toISOString() : null, confirme: u.confirme,
+    pseudos: pseudos === null ? null : pseudos.get(u.id) || [], abonnement: abos === null ? null : abos.get(u.id) || false,
     vinted: lire(vinted, u.id, 0), lbc: lire(lbc, u.id, 0), ebay: lire(ebay, u.id, 0), vc: lire(vc, u.id, 0),
     extension: ext === null ? null : ext.has(u.id) ? { version: ext.get(u.id).version, vu: new Date(ext.get(u.id).vu).toISOString() } : false,
     derniereVisite: lire(vus, u.id, ''), filleuls: lire(filleuls, u.id, 0), parraine: parraine === null ? null : parraine.has(u.id),
@@ -181,13 +187,13 @@ export async function calculerAdmin({ proprio, env = process.env, fetcher = fetc
   const depuis = new Date(maintenant - JOURS_SANTE * JOUR_MS).toISOString();
   const L = (q) => lireTout(env, fetcher, q);
   const lireParrains = async () => { const { url, service } = cfg(env); try { const r = await fetcher(`${url}/rest/v1/parrainages?select=parrain&limit=1`, { headers: sbCle(service) }); if (r && r.status === 404) return { absente: true }; } catch (_) { return null; } return L(REQUETES_ADMIN.parrains); };
-  const [utilisateurs, vinted, lbc, ebay, vc, presences, vus, parrainsLu, curseurs, receptions, quarantaine, usage] = await Promise.all([
-    lireUtilisateurs(env, fetcher), L(REQUETES_ADMIN.vinted), L(REQUETES_ADMIN.lbc), L(REQUETES_ADMIN.ebay), L(REQUETES_ADMIN.vc),
+  const [utilisateurs, vinted, abonnements, lbc, ebay, vc, presences, vus, parrainsLu, curseurs, receptions, quarantaine, usage] = await Promise.all([
+    lireUtilisateurs(env, fetcher), L(REQUETES_ADMIN.vinted), L(REQUETES_ADMIN.abonnements), L(REQUETES_ADMIN.lbc), L(REQUETES_ADMIN.ebay), L(REQUETES_ADMIN.vc),
     L(REQUETES_ADMIN.presences), L(REQUETES_ADMIN.vus), lireParrains(), L(REQUETES_ADMIN.curseurs),
     L(requeteReceptions(depuis)), L(requeteQuarantaine(depuis)), lireUsageParOwner(env, fetcher),
   ]);
   const parrains = parrainsLu && parrainsLu.absente ? null : parrainsLu;
-  const lu = { utilisateurs, vinted, lbc, ebay, vc, presences, vus, parrains, parrainsAbsents: !!(parrainsLu && parrainsLu.absente), curseurs, receptions, quarantaine, usage };
+  const lu = { utilisateurs, vinted, abonnements, lbc, ebay, vc, presences, vus, parrains, parrainsAbsents: !!(parrainsLu && parrainsLu.absente), curseurs, receptions, quarantaine, usage };
   const c = assemblerComptes(lu, { proprio });
   const s = assemblerSante(lu, { maintenant });
   return { ok: true, at: new Date(maintenant).toISOString(), comptes: c.comptes, sante: { jours: s.jours, emails: s.emails, crons: s.crons, parrainage: s.parrainage, base: s.base }, raisons: { ...c.raisons, ...s.raisons } };

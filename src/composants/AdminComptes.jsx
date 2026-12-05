@@ -31,6 +31,13 @@ const dateHeure = (iso) => { try { return new Date(iso).toLocaleString(localeCou
 const jourCourt = (j) => { try { return new Date(j + 'T12:00:00Z').toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }).replace('.', ''); } catch (_) { return j; } };
 const n = (v) => (v == null ? '—' : nombre(v));
 
+const ETATS_ABO = ['active', 'trialing', 'past_due', 'canceled', 'incomplete', 'unpaid'];
+function ligneAbo(a) {
+  if (a == null) return tr('adm.abo.pasSu');
+  if (a === false) return tr('adm.abo.aucun');
+  const etat = tr(ETATS_ABO.includes(a.statut) ? 'adm.abo.etat.' + a.statut : 'adm.abo.etat.autre');
+  return [tr('adm.abo.ligne', { plan: a.plan || '—', etat }), a.finProgrammee && a.fin ? tr('adm.abo.fin', { d: date(a.fin) }) : '', a.test ? tr('adm.abo.test') : ''].filter(Boolean).join(' · ');
+}
 function CarteCompte({ c }) {
   const sites = tr('adm.compte.sites', { v: n(c.vinted), l: n(c.lbc), e: n(c.ebay), c: n(c.vc) });
   const ext = c.extension == null ? tr('adm.compte.extensionPasSu') : c.extension === false ? tr('adm.compte.extensionJamais') : tr('adm.compte.extension', { ver: c.extension.version || '—', quand: dateHeure(c.extension.vu) });
@@ -39,7 +46,9 @@ function CarteCompte({ c }) {
       <p style={S.email}>{c.email || '—'}{c.proprietaire ? <span style={{ fontWeight: 400, color: 'var(--vrm-muted)' }}> · {tr('adm.compte.toi')}</span> : null}</p>
       <p style={S.ligne}>{c.cree ? tr('adm.compte.inscrit', { d: date(c.cree) }) : '—'} · {c.connecte ? tr('adm.compte.connexion', { d: dateHeure(c.connecte) }) : tr('adm.compte.jamaisConnecte')}</p>
       <p style={S.ligne}>{c.confirme ? tr('adm.compte.confirme') : <strong style={{ color: 'var(--vrm-ink)' }}>{tr('adm.compte.nonConfirme')}</strong>}{c.derniereVisite ? ' · ' + tr('adm.compte.visite', { d: jourCourt(c.derniereVisite) }) : ''}</p>
+      <p style={{ ...S.ligne, color: c.abonnement && c.abonnement.statut === 'active' ? 'var(--vrm-ink)' : 'var(--vrm-muted)' }} data-admin-abo={c.abonnement ? c.abonnement.statut || '' : c.abonnement === false ? 'aucun' : ''}>{ligneAbo(c.abonnement)}</p>
       <p style={S.ligne} data-admin-sites="">{sites}</p>
+      {c.pseudos && c.pseudos.length ? <p style={S.ligne} data-admin-pseudos={c.pseudos.length}>{tr('adm.compte.pseudos', { p: c.pseudos.join(', ') })}</p> : null}
       <p style={S.ligne} data-admin-extension={c.extension && c.extension.version ? c.extension.version : ''}>{ext}</p>
       <p style={S.ligne}>{[c.filleuls ? tr('adm.compte.filleuls', { n: nombre(c.filleuls) }) : '', c.parraine ? tr('adm.compte.parraine') : '', c.taille ? tr('adm.compte.taille', { t: taille(c.taille.octets) }) : ''].filter(Boolean).join(' · ') || ' '}</p>
     </li>

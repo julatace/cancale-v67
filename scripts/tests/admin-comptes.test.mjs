@@ -29,7 +29,8 @@ function filtrer(rows, u) {
 function fauxMonde({ moi = PROPRIO, pannes = {} } = {}) {
   const appels = [];
   const t = {
-    vinted: [{ owner: A }, { owner: A }, { owner: PROPRIO }],
+    vinted: [{ owner: A, login: 'pseudo_a1' }, { owner: A, login: 'pseudo_a2' }, { owner: PROPRIO, login: 'pseudo_p' }],
+    abonnements: [{ owner: A, statut: 'active', plan: 'solo', mode_test: false, annule_fin_periode: true, fin_periode: jour(-20) }],
     lbc: [{ owner: A, comptes: { u1: {}, u2: {} } }],
     ebay: [{ owner: A, id: 'ebay_tokens', comptes: null }, { owner: A, id: 'ebay_comptes', comptes: [{}, {}, {}] }],
     vc: [{ owner: PROPRIO, comptes: null }],
@@ -55,6 +56,7 @@ function fauxMonde({ moi = PROPRIO, pannes = {} } = {}) {
     if (u.pathname === '/auth/v1/admin/users') return pannes.comptes ? new Response('x', { status: 500 }) : Response.json({ users: COMPTES });
     if (u.pathname === '/rest/v1/vrm_reglages') return Response.json([]);
     if (u.pathname === '/rest/v1/vinted_accounts') return pannes.vinted ? new Response('x', { status: 503 }) : Response.json(t.vinted);
+    if (u.pathname === '/rest/v1/abonnements') return pannes.abonnements ? new Response('x', { status: 503 }) : Response.json(t.abonnements);
     if (u.pathname === '/rest/v1/parrainages') return Response.json(t.parrains);
     if (u.pathname === '/rest/v1/rpc/vrm_usage_vendeurs') return Response.json(t.usage);
     if (u.pathname === '/rest/v1/app_data') {
@@ -105,6 +107,9 @@ test('le propriétaire : la liste des comptes (e-mail, dates, comptes reliés, e
   assert.deepEqual(a.extension, { version: '5.521.0', vu: new Date(MAINTENANT - 3600e3).toISOString() }, 'la version la plus récente vue');
   assert.equal(a.derniereVisite, '2026-12-04'); assert.equal(a.filleuls, 1); assert.equal(a.confirme, true);
   assert.deepEqual(a.taille, { lignes: 120, octets: 450000 });
+  assert.deepEqual(a.pseudos, ['pseudo_a1', 'pseudo_a2'], 'les noms d’utilisateur Vinted');
+  assert.equal(a.abonnement.statut, 'active'); assert.equal(a.abonnement.plan, 'solo'); assert.equal(a.abonnement.finProgrammee, true);
+  assert.equal(b.abonnement, false, 'pas d’abonnement ≠ pas su');
   assert.equal(b.confirme, false); assert.equal(b.connecte, null); assert.equal(b.extension, false, 'jamais vue ≠ pas su'); assert.equal(b.parraine, true);
   assert.equal(p.proprietaire, true); assert.equal(p.vc, 1);
   assert.ok(!m.appels.some((x) => /select=data(&|$)/.test(x)), 'aucune ligne entière lue (§4.4)');
@@ -129,6 +134,9 @@ test('pas su ⇒ null avec sa raison, jamais 0', async () => {
   assert.equal(r.status, 200);
   assert.ok(r.body.comptes.every((c) => c.vinted === null), 'comptes Vinted pas lus ⇒ null partout');
   assert.equal(r.body.raisons.vinted, 'base');
+  assert.ok(r.body.comptes.every((c) => c.pseudos === null), 'pseudos pas lus ⇒ null');
+  const r3 = await appeler(fauxMonde({ pannes: { abonnements: true } }));
+  assert.ok(r3.body.comptes.every((c) => c.abonnement === null) && r3.body.raisons.abonnements === 'base', 'abonnements pas lus ⇒ null, jamais « aucun »');
   const r2 = await appeler(fauxMonde({ pannes: { comptes: true } }));
   assert.equal(r2.body.comptes, null);
   assert.equal(r2.body.raisons.comptes, 'comptes-illisibles');

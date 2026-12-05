@@ -72,9 +72,9 @@ const PILOTAGE = (stripe) => ({
 const ADMIN = () => ({
   ok: true, at: iso(0),
   comptes: [
-    { id: 'c1', email: 'une.adresse.vraiment.tres.longue.pour.le.banc@exemple-de-domaine.test', proprietaire: false, cree: iso(1), connecte: null, confirme: false, vinted: 0, lbc: 0, ebay: 0, vc: 0, extension: false, derniereVisite: '', filleuls: 0, parraine: true, taille: null },
-    { id: 'c2', email: 'vendeuse.a@exemple.test', proprietaire: false, cree: iso(40), connecte: iso(2), confirme: true, vinted: 2, lbc: 2, ebay: 3, vc: 0, extension: { version: '5.521.0', vu: iso(0.04) }, derniereVisite: jour(1), filleuls: 1, parraine: false, taille: { lignes: 120, octets: 450000 } },
-    { id: 'c3', email: 'proprio@exemple.test', proprietaire: true, cree: iso(120), connecte: iso(0), confirme: true, vinted: 1, lbc: null, ebay: 0, vc: 1, extension: null, derniereVisite: jour(0), filleuls: 0, parraine: false, taille: { lignes: 80, octets: 2500000 } },
+    { id: 'c1', email: 'une.adresse.vraiment.tres.longue.pour.le.banc@exemple-de-domaine.test', proprietaire: false, cree: iso(1), connecte: null, confirme: false, pseudos: [], abonnement: false, vinted: 0, lbc: 0, ebay: 0, vc: 0, extension: false, derniereVisite: '', filleuls: 0, parraine: true, taille: null },
+    { id: 'c2', email: 'vendeuse.a@exemple.test', proprietaire: false, cree: iso(40), connecte: iso(2), confirme: true, pseudos: ['pseudo_banc_1', 'pseudo_banc_2'], abonnement: { statut: 'active', plan: 'solo', test: false, finProgrammee: true, fin: iso(-20) }, vinted: 2, lbc: 2, ebay: 3, vc: 0, extension: { version: '5.521.0', vu: iso(0.04) }, derniereVisite: jour(1), filleuls: 1, parraine: false, taille: { lignes: 120, octets: 450000 } },
+    { id: 'c3', email: 'proprio@exemple.test', proprietaire: true, cree: iso(120), connecte: iso(0), confirme: true, pseudos: null, abonnement: null, vinted: 1, lbc: null, ebay: 0, vc: 1, extension: null, derniereVisite: jour(0), filleuls: 0, parraine: false, taille: { lignes: 80, octets: 2500000 } },
   ],
   sante: {
     jours: Array.from({ length: 14 }, (_, k) => jour(13 - k)),
@@ -216,6 +216,7 @@ async function proprietaire(nav, W, theme, stripe) {
     dit(!!a && /Leboncoin —/.test(a.sites[2]) && /Vinted 2 · Leboncoin 2 · eBay 3 · Vestiaire 0/.test(a.sites[1]), `${T} A3 comptes reliés par site ; Leboncoin pas lu ⇒ « — », jamais 0`, JSON.stringify(a && a.sites));
     dit(!!a && a.jours === 14 && a.crons === 2 && /1 filleuls · 0 payés · 1 parrains/.test(a.txt) && /200 lignes/.test(a.txt), `${T} A4 santé : 14 jours d'e-mails, passages planifiés, parrainage, base`, a && JSON.stringify({ jours: a.jours, crons: a.crons }));
     dit(!!a && !a.debordeCarte, `${T} A5 une adresse très longue ne déborde pas de sa carte`);
+    dit(!!a && /Abonnement solo · actif · s’arrête le/.test(a.txt) && /Pas d’abonnement/.test(a.txt) && /Abonnement : pas su/.test(a.txt) && /Vinted : pseudo_banc_1, pseudo_banc_2/.test(a.txt), `${T} A6 l'abonnement (actif, aucun ≠ pas su) et les pseudos Vinted`, a && a.txt.slice(0, 300));
     dit(t.courbe && t.courbe.points === '90' && t.courbe.choisi === '89', `${T} P1 la courbe des inscrits : 90 jours, le dernier choisi`, JSON.stringify(t.courbe));
     dit(/Un point par jour depuis/.test(t.actifsCourbe), `${T} P1 une courbe à un point dit depuis quand`, t.actifsCourbe.slice(0, 160));
   }
