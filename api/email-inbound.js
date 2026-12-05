@@ -1822,17 +1822,22 @@ async function lirePreuvesProuvees(signal) {
 // Marqueur absent, table absente, adresse illisible ⇒ l'ancienne lecture complète
 // (aucune régression le temps du déploiement) ; lecture ratée ⇒ `null` (503, rejeu).
 export const ID_ADRESSES_PRET = 'email_adresses_pret';
+// (5 déc., contrat validé par R8, docs/passation/2026-12-05-echelle-base.md §3.11) Le marqueur porte une
+// VERSION : la route ne lit la table qu'à SA version (une table d'une autre forme n'est jamais lue) ; le
+// retour arrière de la base commence par effacer le marqueur. Les preuves ne comptent que sous le
+// propriétaire neutre (tenu par le déclencheur) ; l'exception « installation » reste ici.
+export const VERSION_ADRESSES = 1;
 const ADRESSE_LISIBLE = /^[^\s"\\,()<>]+@[^\s"\\,()<>]+$/;
 export async function lireRegistrePourAdresses(adresses) {
   const voulues = [...new Set((adresses || []).map(normAdresse).filter(Boolean).flatMap((a) => [a, sansEtiquette(a)]))];
   if (!voulues.length || voulues.length > 40 || !voulues.every((a) => ADRESSE_LISIBLE.test(a))) return undefined;
   try {
     const signal = AbortSignal.timeout(10000);
-    const rp = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?owner=eq.${PROPRIETAIRE_NEUTRE}&id=eq.${ID_ADRESSES_PRET}&select=pret:data->>pret`, { headers: sbCle(SUPABASE_KEY), signal });
+    const rp = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?owner=eq.${PROPRIETAIRE_NEUTRE}&id=eq.${ID_ADRESSES_PRET}&select=pret:data->>pret,version:data->>version`, { headers: sbCle(SUPABASE_KEY), signal });
     if (!rp.ok) return null;
     const jp = await rp.json();
     if (!Array.isArray(jp)) return null;
-    if (!(jp[0] && String(jp[0].pret) === 'true')) return undefined;          // pas encore remplie : l'ancienne lecture
+    if (!(jp[0] && String(jp[0].pret) === 'true' && Number(jp[0].version) === VERSION_ADRESSES)) return undefined;   // pas remplie, ou d'une autre version : l'ancienne lecture
     const liste = voulues.map((a) => '"' + a + '"').join(',');
     const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/email_adresses?adresse=in.(${encodeURIComponent(liste)})&select=adresse,owner,prouvee&order=adresse.asc,owner.asc`, { headers: sbCle(SUPABASE_KEY), signal });
     if (r.status === 404) return undefined;                                   // table absente : l'ancienne lecture

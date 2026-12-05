@@ -65,7 +65,7 @@ const NEUTRE = '00000000-0000-0000-0000-000000000000';
     return t;
   };
   let table = tableDepuis();
-  let marqueur = true, tablePresente = true, pannesTable = false;
+  let marqueur = true, tablePresente = true, pannesTable = false, versionMarqueur = 1;
   const compte = { table: 0, registre: 0, preuves: 0, octets: 0 };
   const base = F.fauxFetch;
   global.fetch = async (url, opts = {}) => {
@@ -80,7 +80,7 @@ const NEUTRE = '00000000-0000-0000-0000-000000000000';
       return new Response(corps, { status: 200 });
     }
     if (u.pathname === '/rest/v1/app_data' && (u.searchParams.get('id') || '') === 'eq.email_adresses_pret') {
-      return new Response(JSON.stringify(marqueur ? [{ pret: 'true' }] : []), { status: 200 });
+      return new Response(JSON.stringify(marqueur ? [{ pret: 'true', version: String(versionMarqueur) }] : []), { status: 200 });
     }
     const id = u.searchParams.get('id') || '';
     if (id === 'eq.vrm_email_owners') compte.registre++;
@@ -141,6 +141,11 @@ const NEUTRE = '00000000-0000-0000-0000-000000000000';
   marqueur = true; tablePresente = false; for (const k of Object.keys(compte)) compte[k] = 0;
   r = await recevoir({ to: 'vendeur4247@exemple.test', from: 'Vinted <no-reply@vinted.fr>', subject: "Ton article s'est vendu", text: 'acheteur_banc a acheté Paire de banc 32,00 €', messageId: '<reg-3@banc>' });
   dit(r.code === 200 && compte.registre > 0 && [...F.base.keys()].some((k) => k.startsWith(own(4247) + '|email_sale_')), 'F2 table absente (404) : l’ancienne lecture', JSON.stringify(compte));
+  // F2b : un marqueur d'une AUTRE version (table d'une autre forme) : jamais lue.
+  tablePresente = true; versionMarqueur = 2; for (const k of Object.keys(compte)) compte[k] = 0;
+  r = await recevoir({ to: 'vendeur4250@exemple.test', from: 'Vinted <no-reply@vinted.fr>', subject: "Ton article s'est vendu", text: 'acheteur_banc a acheté Paire de banc 34,00 €', messageId: '<reg-5@banc>' });
+  dit(r.code === 200 && compte.table === 0 && compte.registre > 0, 'F2b marqueur d’une autre version : la table n’est pas lue, l’ancienne lecture', JSON.stringify(compte));
+  versionMarqueur = 1;
   tablePresente = true; pannesTable = true;
   const avant = [...F.base.keys()].length;
   r = await recevoir({ to: 'vendeur4246@exemple.test', from: 'Vinted <no-reply@vinted.fr>', subject: "Ton article s'est vendu", text: 'acheteur_banc a acheté Paire de banc 33,00 €', messageId: '<reg-4@banc>' });
