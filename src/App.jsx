@@ -5202,6 +5202,9 @@ let _prefixeRetente = false;
 // synchronisées) · `_snapNuage` : la dernière ligne lue ou écrite.
 let _baseNuage = null;
 let _snapNuage = null;
+// (5 déc., lot 0-M de R8) L'heure `updated_at` rendue par la base pour la ligne écrite (une seule ligne `main`) ; null si
+// la réponse ne la porte pas (forme inattendue) — on garde alors l'heure envoyée, comme avant.
+const majRendue = (out) => { const l = Array.isArray(out) ? out.filter((x) => x && x.id === SUPABASE_ROW) : []; const t = l.length === 1 ? l[0].updated_at : null; return typeof t === 'string' && Number.isFinite(Date.parse(t)) ? t : null; };
 const revDe = (d) => (d && Number.isSafeInteger(d.rev) && d.rev >= 0 ? d.rev : null);
 const _cloneJson = (o) => { try { return JSON.parse(JSON.stringify(o == null ? {} : o)); } catch (_) { return {}; } };
 const noterBaseNuage = (cloud, existe, maj = null) => {
@@ -5620,12 +5623,14 @@ const cloudPush = () => {
         if (!_snapNuage.existe) {
           // Premier jour : la ligne n'existe pas. Une INSERTION sans fusion —
           // 409 ⇒ un autre appareil l'a créée entre-temps : on relit.
-          res = await fetchBorne(fetch, `${SUPABASE_URL}/rest/v1/app_data`, {
+          // (5 déc., échelle — lot 0-M de R8) La base rend l'heure qu'ELLE a posée (`updated_at`) : c'est elle qu'on garde.
+          res = await fetchBorne(fetch, `${SUPABASE_URL}/rest/v1/app_data?select=id,updated_at`, {
             method: 'POST',
-            headers: sbAuth({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
+            headers: sbAuth({ 'Content-Type': 'application/json', Prefer: 'return=representation' }),
             body: JSON.stringify([withOwner({ id: SUPABASE_ROW, data, updated_at: maj })]),
           }, DELAI_ECRITURE_MS);
           if (res.status === 409) res = { ok: true, devance: true };
+          else if (res.ok) { let out = null; try { out = await res.json(); } catch (_) { out = null; } res = { ok: true, majBase: majRendue(out) }; }
         } else {
           const cond = rev0 == null ? 'data->>rev=is.null' : `data->>rev=eq.${rev0}`;
           // (11 nov., réseau instable) Bornée : une écriture qui pend laissait
@@ -5633,14 +5638,14 @@ const cloudPush = () => {
           // elle vaut « pas su » ; si la base l'avait écrite, le rejeu est
           // devancé (`rev`) puis relu et fusionné — rien en double.
           const corps = JSON.stringify({ data, updated_at: maj });
-          const r = await fetchBorne(fetch, `${SUPABASE_URL}/rest/v1/app_data?id=eq.${SUPABASE_ROW}&owner=eq.${encodeURIComponent(owner)}&${cond}&select=id`, {
+          const r = await fetchBorne(fetch, `${SUPABASE_URL}/rest/v1/app_data?id=eq.${SUPABASE_ROW}&owner=eq.${encodeURIComponent(owner)}&${cond}&select=id,updated_at`, {
             method: 'PATCH',
             headers: sbAuth({ 'Content-Type': 'application/json', Prefer: 'return=representation' }),
             body: corps,
             // L'app se ferme : la requête survit à la page (le navigateur borne `keepalive` à 64 Ko).
             ...(_enSortie && corps.length < 60000 ? { keepalive: true } : {}),
           }, DELAI_ECRITURE_MS);
-          if (r.ok) { let out = null; try { out = await r.json(); } catch (_) { out = null; } res = Array.isArray(out) ? (out.length >= 1 ? { ok: true } : { ok: true, devance: true }) : { ok: false, status: 0 }; }
+          if (r.ok) { let out = null; try { out = await r.json(); } catch (_) { out = null; } res = Array.isArray(out) ? (out.length >= 1 ? { ok: true, majBase: majRendue(out) } : { ok: true, devance: true }) : { ok: false, status: 0 }; }
           else res = r;
         }
         if (res.ok && !res.devance) {
@@ -5649,7 +5654,9 @@ const cloudPush = () => {
           // appareil avait changé arrive ici, et les écrans sont réveillés).
           const { changees, gardees } = poserFusionLocale(f.data, brut, L);
           const base = {}; for (const k of SYNC_KEYS) { const v = (k === 'vinted_accounts' || gardees.has(k)) ? L[k] : f.data[k]; if (v !== undefined) base[k] = v; }
-          _baseNuage = base; _snapNuage = { data: { ...data, ...(N.vrm_numerotation !== undefined ? { vrm_numerotation: N.vrm_numerotation } : {}) }, rev: data.rev, existe: true, maj };
+          // (5 déc., lot 0-M de R8) Le témoin est l'heure POSÉE PAR LA BASE quand elle la rend (déclencheur `updated_at = now()`) ;
+          // sinon l'heure envoyée (la base l'a gardée telle quelle). Sans ça, chaque écriture faisait relire `main` entière.
+          _baseNuage = base; _snapNuage = { data: { ...data, ...(N.vrm_numerotation !== undefined ? { vrm_numerotation: N.vrm_numerotation } : {}) }, rev: data.rev, existe: true, maj: res.majBase || maj };
           if (changees.length) emettreClesRelues(changees);
           fini = true;
           acquitterFile();

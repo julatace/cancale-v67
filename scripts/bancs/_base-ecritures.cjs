@@ -153,6 +153,9 @@ function brancher(page, base, { faute = null, nom = '' } = {}) {
     const ecr = { at: Date.now(), meth, url: u, corps, page: nom, resultat: null };
     base.ecritures.push(ecr);
     const now = new Date().toISOString();
+    // (5 déc., échelle — lot 0-M de R8) `base.heureBase` : la base pose ELLE-MÊME `updated_at = now()` à chaque écriture
+    // (le déclencheur annoncé), quelle que soit l'heure que l'app envoie — décalée de `heureBaseEcartMs` (une autre horloge).
+    const heureDe = (envoyee) => (base.heureBase ? new Date(Date.now() + (base.heureBaseEcartMs == null ? 1234 : base.heureBaseEcartMs)).toISOString() : (envoyee || now));
     if (meth === 'POST') {
       const lot = [].concat(corps || []);
       const fusion = /resolution=merge-duplicates/.test(prefer);
@@ -161,15 +164,16 @@ function brancher(page, base, { faute = null, nom = '' } = {}) {
         if (!x || !x.id) continue;
         const ancien = base.lignes.get(x.id);
         if (x.id === 'main' && ancien) { const g = gardeMain(ancien.data, x.data); if (g) { ecr.resultat = g; return json(route, 400, { code: 'P0001', message: g }); } }
-        base.lignes.set(x.id, { id: x.id, data: x.data, updated_at: x.updated_at || now });
+        base.lignes.set(x.id, { id: x.id, data: x.data, updated_at: heureDe(x.updated_at) });
       }
       ecr.resultat = 201;
-      return json(route, 201, /return=representation/.test(prefer) ? lot : '');
+      const selP = (params.find(([k]) => k === 'select') || [])[1] || '';
+      return json(route, 201, /return=representation/.test(prefer) ? (selP ? lot.filter((x) => x && x.id).map((x) => projette(base.lignes.get(x.id), selP)) : lot) : '');
     }
     if (meth === 'PATCH') {
       const cibles = filtrer([...base.lignes.values()], params);
       for (const c of cibles) if (c.id === 'main' && corps && corps.data) { const g = gardeMain(c.data, corps.data); if (g) { ecr.resultat = g; return json(route, 400, { code: 'P0001', message: g }); } }
-      for (const c of cibles) { if (corps && corps.data !== undefined) c.data = corps.data; c.updated_at = (corps && corps.updated_at) || now; }
+      for (const c of cibles) { if (corps && corps.data !== undefined) c.data = corps.data; c.updated_at = heureDe(corps && corps.updated_at); }
       ecr.resultat = cibles.length;
       const sel = (params.find(([k]) => k === 'select') || [])[1] || '*';
       return json(route, 200, /return=representation/.test(prefer) ? cibles.map((r) => projette(r, sel)) : '');
