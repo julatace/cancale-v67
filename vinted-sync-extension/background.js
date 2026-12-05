@@ -42955,6 +42955,34 @@ ${desc}`);
 const GARDES_APP = __gardesApp;
 GARDES_APP.poserSourceVend(() => (motsExt() === MOTS_ARTICLE.autre ? 'autre' : 'sneakers'));
 // </gardes-app>
+// (5 déc., chantier « échelle client ») LA LIGNE DES RÉGLAGES N'EST PLUS RELUE ENTIÈRE ~70 FOIS PAR HEURE.
+// Mesuré (scripts/mesure-charge-extension.cjs, extension au repos) : `vrm_reglages_auto` en `select=data->cles` à chaque
+// tour des moteurs = 98 % des octets que l'extension tire de Supabase, alors qu'elle ne change que sur un toucher.
+// Toute écriture de cette ligne (app et extension) passe par comparer-et-échanger et MONTE `data.rev` ; `ligneAvecReglage`
+// date `data.at`. ⇒ Une sonde de quelques octets (`rev`, `at`) ; mêmes valeurs que la dernière lecture complète, pour CE
+// compte VRM, il y a moins de 10 min ⇒ les `cles` rangées (chrome.storage.local, jamais une variable de module) ; sinon la
+// lecture complète. Sonde ratée ⇒ null (« pas su » : le moteur ne fait rien, comme avant). Sans `rev` ⇒ jamais de cache.
+const RA_CACHE = 'vrmCacheReglagesAuto', RA_CACHE_MS = 10 * 60000;
+async function lireClesReglagesAuto() {
+  let moi = ''; try { const s = await authToken(); moi = s && s.user_id ? String(s.user_id) : ''; } catch (_) { moi = ''; }
+  let c = null; try { c = (await chrome.storage.local.get(RA_CACHE))[RA_CACHE] || null; } catch (_) { c = null; }
+  const t = Date.now();
+  if (moi && c && c.owner === moi && Number(c.lu) <= t && t - Number(c.lu) < RA_CACHE_MS && (c.absente === true || Number.isSafeInteger(c.rev))) {
+    const p = await sbGet(`app_data?id=eq.${REGLAGES_AUTO_ID}&select=r:data->rev,a:data->at`);
+    if (p === null) return null;
+    const r = Array.isArray(p) && p[0] ? p[0] : null;
+    if (!r && c.absente === true) return [];
+    if (r && c.absente !== true && r.r === c.rev && JSON.stringify(r.a === undefined ? null : r.a) === JSON.stringify(c.at === undefined ? null : c.at)) { noterDiag('reglages_auto_cache'); return [{ cles: c.cles }]; }
+  }
+  const l = await sbGet(`app_data?id=eq.${REGLAGES_AUTO_ID}&select=cles:data->cles,r:data->rev,a:data->at`);
+  if (l === null) return null;
+  const r = Array.isArray(l) && l[0] ? l[0] : null;
+  try {
+    if (moi && (!r || Number.isSafeInteger(r.r))) await chrome.storage.local.set({ [RA_CACHE]: { owner: moi, lu: Date.now(), absente: !r, rev: r ? r.r : null, at: r && r.a !== undefined ? r.a : null, cles: r ? r.cles : null } });
+    else await chrome.storage.local.remove(RA_CACHE);
+  } catch (_) {}
+  return r ? [{ cles: r.cles }] : [];
+}
 // 5.410 — LA LECTURE DE `main` PASSE PAR LA LIGNE DES RÉGLAGES quand elle en demande un (une seule règle :
 // `superposerReglagesAuto`, la même que l'app). Ligne illisible ⇒ null : le moteur ne fait rien (« pas su »).
 async function lireMain(cles) {
@@ -42964,7 +42992,7 @@ async function lireMain(cles) {
   const avecPm = cles.includes('vinted_annonce_numeros');
   if (!cles.some((k) => REGLAGES_AUTO_CLES.includes(k)) && !avecPm) return m;
   // 5.437 : la projection de la ligne — ses réglages si demandés, et le prix mini posé à la publication (`vrm_prix_mini`).
-  const l = await sbGet(cles.some((k) => REGLAGES_AUTO_CLES.includes(k)) ? `app_data?id=eq.${REGLAGES_AUTO_ID}&select=cles:data->cles` : `app_data?id=eq.${REGLAGES_AUTO_ID}&select=pm:data->cles->${PM_CLE}`);
+  const l = cles.some((k) => REGLAGES_AUTO_CLES.includes(k)) ? await lireClesReglagesAuto() : await sbGet(`app_data?id=eq.${REGLAGES_AUTO_ID}&select=pm:data->cles->${PM_CLE}`);
   if (l === null) return null;
   const out = cles.some((k) => REGLAGES_AUTO_CLES.includes(k)) ? superposerReglagesAuto(m, l && l[0] ? { cles: l[0].cles } : null) : m;
   if (avecPm) { const pm = l && l[0] ? (l[0].pm !== undefined ? l[0].pm : l[0].cles && l[0].cles[PM_CLE]) : null; if (pm) out.vinted_annonce_numeros = pmSuperposer(out.vinted_annonce_numeros, pm, cleNum); }
