@@ -261,7 +261,10 @@ const MUTATIONS = {
   'garde du panneau retirée (ouvrirPanneau)': (t) => { t.src['src/ouvrirPanneau.js'] = t.src['src/ouvrirPanneau.js'].replace("if (!v.ok) { try { window.dispatchEvent(new CustomEvent('vrm:agir-refus', { detail: v })); } catch (_) {} return null; }", ''); },
   // (28 nov., messages-parfaits) la messagerie depuis l'app
   'messagerie : un geste de plus (masquer)': (t) => { t.src['src/agir/Agir.jsx'] = t.src['src/agir/Agir.jsx'].replace("partir('refuser', ids)", "partir('masquer', ids)"); },
-  'messagerie : Accepter sans confirmation': (t) => { t.src['src/agir/Agir.jsx'] = t.src['src/agir/Agir.jsx'].replace("onClick={() => setConfirmer(true)} attrs={{ 'data-agir-accepter'", "onClick={() => partir('accepter', { ...ids, prix }, true)} attrs={{ 'data-agir-accepter'"); },
+  // (5 déc.) Le bouton s'écrit `onClick={enCours ? undefined : () => setConfirmer(true)}` depuis le 1er déc. : l'ancien texte ne se
+  // trouvait plus, la mutation ne mutait rien et restait VERTE. Elle vise le texte d'aujourd'hui (et le moteur refuse désormais
+  // une mutation qui ne change rien, ci-dessous).
+  'messagerie : Accepter sans confirmation': (t) => { t.src['src/agir/Agir.jsx'] = t.src['src/agir/Agir.jsx'].replace("onClick={enCours ? undefined : () => setConfirmer(true)} attrs={{ 'data-agir-accepter'", "onClick={enCours ? undefined : () => partir('accepter', { ...ids, prix }, true)} attrs={{ 'data-agir-accepter'"); },
   'messagerie : contre-offre sous le plancher sans forcer': (t) => { t.src['src/agir/ContreOffre.jsx'] = t.src['src/agir/ContreOffre.jsx'].replace("const bloque = !j || !j.ok || ((j.sous || j.sansPlancher) && !force);", 'const bloque = !j || !j.ok;'); },
   'messagerie : contre-offre rendue sans son module': (t) => { t.src['src/agir/Agir.jsx'] = t.src['src/agir/Agir.jsx'].replace("lazySur(() => import('./ContreOffre.jsx'))", "lazySur(() => import('./Autre.jsx'))"); },
   'messagerie : plus de panneau en repli': (t) => { t.src['src/agir/Agir.jsx'] = t.src['src/agir/Agir.jsx'].replace("{vp.ok && conv != null ? <BoutonPanneauConv", "{false ? <BoutonPanneauConv"); },
@@ -274,8 +277,13 @@ if (args.includes('--mutation')) {
   const base = juger(charger(null));
   if (base.ko.length) { console.log('❌ l\'arbre de départ n\'est pas vert :'); base.ko.forEach((x) => console.log('   ' + x)); process.exit(1); }
   let rate = 0;
+  const empreinte = (t) => JSON.stringify([t.src, t.fond, t.dico]);
+  const avant = empreinte(charger(null));
   for (const [nom, m] of Object.entries(MUTATIONS)) {
-    const r = juger(charger(m));
+    const tm = charger(m);
+    // (5 déc.) Une mutation dont le texte visé n'existe plus ne change RIEN : elle n'a rien prouvé. Elle compte comme ratée.
+    if (empreinte(tm) === avant) { console.log(`  ❌ ne mute rien (texte visé introuvable) — ${nom}`); rate++; continue; }
+    const r = juger(tm);
     if (r.ko.length) console.log(`  ✅ rouge — ${nom} (${r.ko[0].slice(0, 90)})`);
     else { console.log(`  ❌ reste VERT — ${nom}`); rate++; }
   }
