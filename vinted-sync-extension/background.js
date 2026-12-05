@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.537.0';
+const CODE_VERSION = '5.538.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -32142,6 +32142,8 @@ async function executerCommande(msg) {
   //    « en attente de réseau » (annuler un geste).
   // 5.440.3 : « Observer Vinted » depuis VRM (Paramètres → État des connexions).
   if (msg && msg.cmd === 'observation') { const r = await commandeObservation(msg); return r && r.ok ? Object.assign({ accepte: true, etape: 'fait' }, r) : { accepte: false, code: (r && r.code) || 'refus', raison: (r && r.raison) || 'pas fait' }; }
+  // 5.538 (`etiquetteebay`) : l'étiquette eBay DÉJÀ PAYÉE par l'acheteur, sur SON clic « Bordereau » (§2.8 : rien d'acheté).
+  if (msg && msg.cmd === 'etiquetteEbay') return etiquetteEbayCommande(msg);
   if (msg && msg.cmd === 'rapportExtension') { const r = await envoyerRapport(); return r.ok ? { accepte: true, etape: 'fait', at: r.at } : { accepte: false, code: r.code, raison: r.raison }; }
   if (msg && msg.cmd === 'fileReseauAnnuler') { const r = await annulerFileReseau(String(msg.id || '')); return r.ok ? { accepte: true, etape: 'fait' } : { accepte: false, code: r.code || 'inconnu', raison: 'ce geste n’est plus en attente' }; }
   // 11 nov. (5.366) : « Tout arrêter » / « Relancer » depuis VRM — tout de suite dans CE navigateur
@@ -35264,6 +35266,174 @@ async function pdfBordereauLbc(url) {
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
     return { ok: true, dataUrl: `data:application/pdf;base64,${btoa(bin)}` };
   } catch (e) { return { ok: false, error: String(e).slice(0, 80) }; }
+}
+
+// ══ 5.538 (`etiquetteebay`, 4 déc.) — L'ÉTIQUETTE eBAY DÉJÀ PAYÉE PAR L'ACHETEUR, SANS QUITTER VRM ═════════════════════
+// Julien n'ouvrait plus eBay que pour ça. Sur SON clic « Bordereau » d'une vente eBay dans VRM, l'extension ouvre la page
+// d'expédition de CETTE commande (`/ship/single/{n° de commande}`) dans SON navigateur, y LIT l'adresse du PDF de
+// l'étiquette (déjà payée par l'acheteur), la télécharge (GET, une fois) et la range `ebay_label_{n° de commande}` :
+// « Imprimer N bordereaux » l'imprime avec les bordereaux Vinted, tamponnée de son N°.
+// ⚠️⚠️ §2.8 (« pour ebay on est d'accord c'est l'acheteur qui paye le bordereau ») — VRM N'ACHÈTE JAMAIS :
+//   · aucun clic sur eBay, aucune saisie, aucun POST : la page est LUE (ebay-etiquette.js), le PDF est un GET ;
+//   · la GARDE D'ACHAT est écrite en dur, ici (`ETIQ_EBAY_URL_ACHAT`, `etiqEbayUrlPermise`) ET dans la page
+//     (`estAchatEtiquette`) : une page ou un bouton qui montre un prix à payer, un formulaire de paiement, « acheter /
+//     purchase / pay » ⇒ rien n'est fait, et la raison est dite ;
+//   · seule une étiquette EXISTANTE se récupère : la réponse doit être un PDF (« %PDF- »), sinon rien n'est rangé.
+// Identité (§5) : le n° de commande eBay — la page doit MONTRER ce n° (eBay ne sert la page d'expédition d'une commande
+// qu'à SON vendeur : le compte de l'onglet est donc celui de la commande) ; et si le pseudo eBay du compte était lisible
+// sur la page au premier toucher, il doit l'être encore (sinon : « pas sûr », rien). Jamais le titre.
+// Forme jamais mesurée chez lui ⇒ ÉTEINT tant qu'elle n'est pas apprise : le premier « Bordereau » ouvre la page au
+// premier plan et demande SON toucher sur le lien du PDF (retenu avant eBay : eBay ne reçoit rien de ce toucher) ; la
+// FORME de l'adresse (hôte, chemin, noms de paramètres) est gardée dans `vrmEtiqEbay.appris`, le PDF de CETTE commande
+// téléchargé et rangé. Ensuite : la page s'ouvre en arrière-plan, l'adresse de la même forme (UNE seule) est prise.
+// Bornes : une étiquette à la fois (verrou de 3 min), 6 par heure, jamais deux fois la même (déjà rangée ⇒ `deja`),
+// arrêt d'une heure au premier captcha, page de connexion ⇒ dit.
+const ETIQ_EBAY_CLE = 'vrmEtiqEbay';
+const ETIQ_EBAY_PAR_HEURE = 6;
+const ETIQ_EBAY_VERROU_MS = 3 * 60000;
+const ETIQ_EBAY_PAUSE_CAPTCHA_MS = 3600000;
+const ETIQ_EBAY_PDF_MAX = 5000000;
+const ETIQ_EBAY_DOMAINES = ['www.ebay.fr', 'www.ebay.com'];
+const ETIQ_EBAY_ORDRE = /^\d{2}-\d{5}-\d{5}$/;
+// LA GARDE D'ACHAT, EN DUR (les adresses de l'API Logistics qui ACHÈTE, de tout paiement) — jamais apprise, jamais réglée.
+const ETIQ_EBAY_URL_ACHAT = Object.freeze([/\/sell\/logistics\//i, /shipping_quote/i, /create_from_shipping_quote/i, /download_label_file/i, /createShippingLabel/i,
+  /\/ship\/label\/purchase/i, /\/purchase/i, /\/checkout/i, /\/pay(?:ment)?s?\b/i, /\/buy\b/i, /\/billing/i, /paypal\./i, /adyen\./i, /braintree/i, /stripe\./i, /[?&](?:action|op)=(?:buy|purchase|pay)\b/i]);
+function etiqEbayEstAchat(u) { const s = String(u || ''); return ETIQ_EBAY_URL_ACHAT.some((re) => re.test(s)); }
+// Une adresse qu'on a le droit de LIRE : https, un hôte eBay (.fr / .com, ceux du manifeste), jamais un achat.
+function etiqEbayUrlPermise(u) {
+  let x; try { x = new URL(String(u || '')); } catch (_) { return false; }
+  if (x.protocol !== 'https:' || !/^(?:[a-z0-9-]+\.)*ebay\.(?:fr|com)$/i.test(x.hostname)) return false;
+  return !etiqEbayEstAchat(x.href);
+}
+// La FORME d'une adresse : hôte, chemin (le n° de commande ⇒ « {commande} », une suite de 3 chiffres ou plus ⇒ « # »,
+// un identifiant hexadécimal ⇒ « * »), noms des paramètres (triés) et ceux qui portent le n° de commande. Jamais une valeur.
+function formeUrlEtiqEbay(u, orderId) {
+  let x; try { x = new URL(String(u || '')); } catch (_) { return null; }
+  const o = String(orderId || ''), o2 = o.replace(/-/g, '');
+  const morceau = (s) => { let t = String(s || ''); if (o) t = t.split(o).join('{commande}'); if (o2) t = t.split(o2).join('{commande}'); return t.replace(/[0-9a-f]{12,}/gi, (m) => (/\d/.test(m) && /[a-f]/i.test(m) ? '*' : m)).replace(/\d{3,}/g, '#'); };
+  let chemin = ''; try { chemin = morceau(decodeURIComponent(x.pathname)); } catch (_) { chemin = morceau(x.pathname); }
+  const params = [...new Set([...x.searchParams.keys()])].sort().slice(0, 20);
+  const avecCommande = params.filter((k) => { const v = x.searchParams.get(k) || ''; return o && (v === o || v === o2); });
+  return { hote: x.hostname.toLowerCase(), chemin: chemin.slice(0, 200), params, avecCommande };
+}
+const memeFormeEtiqEbay = (a, b) => !!a && !!b && a.hote === b.hote && a.chemin === b.chemin && JSON.stringify(a.params) === JSON.stringify(b.params) && JSON.stringify(a.avecCommande || []) === JSON.stringify(b.avecCommande || []);
+async function etatEtiqEbay() { try { const v = (await chrome.storage.local.get(ETIQ_EBAY_CLE))[ETIQ_EBAY_CLE]; return v && typeof v === 'object' ? v : {}; } catch (_) { return null; } }
+async function poserEtatEtiqEbay(fn) { const e = await etatEtiqEbay(); if (e === null) return null; const n = fn(Object.assign({}, e)) || e; try { await chrome.storage.local.set({ [ETIQ_EBAY_CLE]: n }); } catch (_) { return null; } return n; }
+// Le jugement de ce que la page a rendu (pur) : '' (on peut lire), ou le code du refus.
+function jugerPageEtiqEbay(lu, appris) {
+  if (!lu || typeof lu !== 'object') return 'page-muette';
+  if (lu.captcha) return 'captcha';
+  if (lu.connexion) return 'connexion';
+  if (lu.ok !== true) return 'page-muette';
+  if (lu.achat) return 'achat';
+  if (lu.commandeVue !== true) return 'commande';
+  // Le pseudo du compte était lisible au premier toucher ⇒ il doit l'être encore ; un pseudo qu'on attend et qui
+  // n'est pas là n'est pas « le bon compte ».
+  if (appris && appris.pseudoVisible === true && lu.pseudoVu !== true) return 'compte';
+  return '';
+}
+const RAISONS_ETIQ_EBAY = {
+  'page-muette': 'La page eBay n’a pas répondu : rien n’a été récupéré.',
+  captcha: 'eBay demande une vérification : VRM s’arrête une heure. Fais-la sur eBay.',
+  connexion: 'Connecte-toi à eBay dans ce navigateur, puis réessaie.',
+  achat: 'Cette page eBay demande un paiement : VRM n’achète jamais d’étiquette. Rien n’a été fait.',
+  commande: 'La page eBay ne montre pas cette commande : rien n’a été récupéré.',
+  compte: 'Ce navigateur n’est pas connecté au compte eBay de cette vente : rien n’a été récupéré.',
+  introuvable: 'eBay ne montre pas le lien de l’étiquette : imprime-la sur eBay.',
+  ambigu: 'Plusieurs liens possibles sur la page eBay : VRM ne devine pas. Imprime-la sur eBay.',
+  'pas-pdf': 'eBay n’a pas rendu un PDF d’étiquette : rien n’a été rangé.',
+  adresse: 'L’adresse n’est pas une étiquette eBay : rien n’a été récupéré.',
+  ecriture: 'L’étiquette n’a pas pu être rangée dans VRM : réessaie.',
+  annule: 'Rien n’a été appris.', delai: 'Rien n’a été touché à temps : rien n’a été appris.',
+  onglet: 'La page eBay ne s’est pas ouverte.',
+};
+async function etiquetteEbayCommande(msg) {
+  const orderId = String((msg && msg.orderId) || '');
+  if (!ETIQ_EBAY_ORDRE.test(orderId)) return { accepte: false, code: 'invalide', raison: 'Commande eBay inconnue.' };
+  const domaine = String((msg && msg.domaine) || 'www.ebay.fr').toLowerCase();
+  if (!ETIQ_EBAY_DOMAINES.includes(domaine)) return { accepte: false, code: 'marche', raison: 'Ce site eBay n’est pas encore pris en charge : imprime-la sur eBay.' };
+  const e = await etatEtiqEbay();
+  if (e === null) return { accepte: false, code: 'stockage', raison: 'L’extension n’a pas pu lire son état : rien n’est parti.' };
+  const t = Date.now();
+  if (Number(e.pause) > t) return { accepte: false, code: 'captcha', raison: RAISONS_ETIQ_EBAY.captcha };
+  if (e.enCours && t - Number(e.enCours.at || 0) < ETIQ_EBAY_VERROU_MS) return { accepte: false, code: 'en-cours', raison: 'Une étiquette eBay est déjà en cours : attends qu’elle finisse.' };
+  const heure = (Array.isArray(e.heure) ? e.heure : []).filter((x) => t - Number(x) >= 0 && t - Number(x) < 3600000);
+  if (heure.length >= ETIQ_EBAY_PAR_HEURE) return { accepte: false, code: 'plafond', raison: `Déjà ${ETIQ_EBAY_PAR_HEURE} étiquettes eBay cette heure-ci : réessaie plus tard.` };
+  // Jamais deux fois : l'étiquette de CETTE commande déjà rangée (e-mail ou extension) ⇒ rien ne part.
+  const lignes = await sbGet(`app_data?id=in.(email_bordebay_${orderId},ebay_label_${orderId})&select=id,pdf:meta->>_pdf`);
+  if (lignes === null) return { accepte: false, code: 'lecture', raison: 'VRM n’a pas relu tes étiquettes : rien n’est parti. Réessaie.' };
+  if (lignes.some((l) => l && l.pdf) || (e.faits && e.faits[orderId])) return { accepte: true, etape: 'deja', jobId: 'etiqebay:' + orderId };
+  const apprendre = !(e.appris && e.appris.forme) || msg.reapprendre === true;
+  const jobId = 'etiqebay:' + orderId;
+  if ((await poserEtatEtiqEbay((s) => Object.assign(s, { enCours: { orderId, at: t }, heure }))) === null) return { accepte: false, code: 'stockage', raison: 'L’extension n’a pas pu noter le travail : rien n’est parti.' };
+  await majCmd(jobId, { etape: apprendre ? 'apprendre' : 'file', raison: null });
+  travailEtiquetteEbay({ orderId, domaine, pseudo: String(msg.pseudo || '').slice(0, 64), apprendre, appris: apprendre ? null : e.appris, jobId }).catch(() => {});
+  return { accepte: true, jobId, etape: apprendre ? 'apprendre' : 'file', apprendre };
+}
+async function travailEtiquetteEbay({ orderId, domaine, pseudo, apprendre, appris, jobId }) {
+  let tabId = null, fini = null;
+  const finir = async (etape, code, extra) => { fini = { etape, code: code || null, raison: code ? (RAISONS_ETIQ_EBAY[code] || code) : null }; await majCmd(jobId, Object.assign({}, fini, extra || {})); };
+  try {
+    let tab = null;
+    try { tab = await chrome.tabs.create({ url: `https://${domaine}/ship/single/${encodeURIComponent(orderId)}`, active: !!apprendre }); } catch (_) { tab = null; }
+    if (!tab || !Number.isInteger(tab.id)) { await finir('echec', 'onglet'); return; }
+    tabId = tab.id;
+    const pret = await attendreOnglet(tabId, null, 45000);
+    if (!pret) { await finir('echec', 'page-muette'); return; }
+    try { await chrome.scripting.executeScript({ target: { tabId }, files: ['vrm-ui.js', 'ebay-etiquette.js'] }); } catch (_) { await finir('echec', 'page-muette'); return; }
+    let lu = null;
+    try { const r = await chrome.scripting.executeScript({ target: { tabId }, func: (o) => (globalThis.__vrmEbayEtiquette ? globalThis.__vrmEbayEtiquette.lirePage(o) : null), args: [{ orderId, pseudo }] }); lu = r && r[0] ? r[0].result : null; } catch (_) { lu = null; }
+    const refus = jugerPageEtiqEbay(lu, appris);
+    if (refus === 'captcha') await poserEtatEtiqEbay((s) => Object.assign(s, { pause: Date.now() + ETIQ_EBAY_PAUSE_CAPTCHA_MS }));
+    if (refus) { try { noterDiag('etiq_ebay_' + refus); } catch (_) {} await finir('echec', refus, refus === 'achat' ? { garde: String(lu && lu.achat || '').slice(0, 40) } : null); return; }
+    let url = '';
+    if (apprendre) {
+      await majCmd(jobId, { etape: 'apprendre' });
+      let a = null;
+      try { const r = await chrome.scripting.executeScript({ target: { tabId }, func: (o) => (globalThis.__vrmEbayEtiquette ? globalThis.__vrmEbayEtiquette.apprendre(o) : null), args: [{ orderId }] }); a = r && r[0] ? r[0].result : null; } catch (_) { a = null; }
+      if (!a || a.ok !== true) { const c = (a && a.code) || 'page-muette'; if (c === 'captcha') await poserEtatEtiqEbay((s) => Object.assign(s, { pause: Date.now() + ETIQ_EBAY_PAUSE_CAPTCHA_MS })); await finir('echec', RAISONS_ETIQ_EBAY[c] ? c : 'page-muette'); return; }
+      url = String(a.url || '');
+    } else {
+      const L = [...new Set((Array.isArray(lu.liens) ? lu.liens : []).filter((u) => etiqEbayUrlPermise(u) && memeFormeEtiqEbay(formeUrlEtiqEbay(u, orderId), appris.forme)))];
+      // Une forme qui porte le n° de commande : l'adresse doit porter CE n° (identité), jamais celui d'une autre.
+      const porte = appris.forme.chemin.includes('{commande}') || (appris.forme.avecCommande || []).length > 0;
+      const L2 = porte ? L.filter((u) => u.includes(orderId) || u.includes(orderId.replace(/-/g, ''))) : L;
+      if (!L2.length) { await finir('echec', 'introuvable'); return; }
+      if (L2.length > 1) { await finir('echec', 'ambigu'); return; }
+      url = L2[0];
+    }
+    if (!etiqEbayUrlPermise(url)) { await finir('echec', 'adresse'); return; }
+    await majCmd(jobId, { etape: 'pdf' });
+    let octets = null;
+    try {
+      const res = await fetch(url, { method: 'GET', credentials: 'include', redirect: 'follow' });
+      // Une redirection vers un paiement ou hors d'eBay : rien n'est lu.
+      if (res && res.url && !etiqEbayUrlPermise(res.url)) { await finir('echec', 'adresse'); return; }
+      if (res && res.ok) { const b = new Uint8Array(await res.arrayBuffer()); if (b.byteLength >= 5 && b.byteLength <= ETIQ_EBAY_PDF_MAX && b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46 && b[4] === 0x2d) octets = b; }
+    } catch (_) { octets = null; }
+    if (!octets) { await finir('echec', 'pas-pdf'); return; }
+    let bin = ''; for (let i = 0; i < octets.length; i += 0x8000) bin += String.fromCharCode.apply(null, octets.subarray(i, i + 0x8000));
+    let ok = false;
+    try { ok = (await supabaseUpsert('app_data', [{ id: 'ebay_label_' + orderId, data: { type: 'etiquette-ebay', source: 'extension', orderId, pdfB64: btoa(bin), filename: `Etiquette-eBay-${orderId}.pdf`, capturedAt: Date.now(), version: CODE_VERSION } }], 'id')) === true; } catch (_) { ok = false; }
+    if (!ok) { await finir('echec', 'ecriture'); return; }
+    await poserEtatEtiqEbay((s) => {
+      const t = Date.now();
+      const faits = Object.assign({}, s.faits || {}); faits[orderId] = t;
+      for (const k of Object.keys(faits)) if (t - Number(faits[k]) > 30 * 86400000) delete faits[k];
+      const n = Object.assign(s, { faits, heure: (Array.isArray(s.heure) ? s.heure : []).concat([t]).slice(-20) });
+      if (apprendre) n.appris = { forme: formeUrlEtiqEbay(url, orderId), pseudoVisible: lu.pseudoVu === true, at: t, version: CODE_VERSION };
+      return n;
+    });
+    try { noterDiag(apprendre ? 'etiq_ebay_appris' : 'etiq_ebay_fait'); } catch (_) {}
+    try { notifierApp({ type: 'maj', quoi: 'ebay' }); } catch (_) {}
+    await finir('fait', null, { appris: !!apprendre });
+  } catch (_) {
+    if (!fini) { try { await finir('echec', 'page-muette'); } catch (__) {} }
+  } finally {
+    await poserEtatEtiqEbay((s) => Object.assign(s, { enCours: null }));
+    // L'onglet ouvert en arrière-plan (forme connue) se referme ; celui de l'apprentissage reste devant lui.
+    if (Number.isInteger(tabId) && !apprendre && fini && fini.etape === 'fait') { try { await chrome.tabs.remove(tabId); } catch (_) {} }
+  }
 }
 
 async function photoBytes(url) {

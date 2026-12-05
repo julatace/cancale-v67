@@ -32,6 +32,9 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (4 déc. soir, A2) Achats : les achats Leboncoin, eBay et Vestiaire dans la même grille ; feuille des codes au gris.
   { id: 'achats-tous-sites', date: '2026-12-04', titre: 'Achats de tous tes sites, une seule grille', phrase: 'Leboncoin, eBay, Vestiaire avec Vinted ; codes de retrait au gris.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (4 déc., F3 bordereau-ebay, ext. 5.538) Le bordereau eBay DÉJÀ PAYÉ par l'acheteur, récupéré par l'extension sur SON toucher
+  // (« Récupérer le bordereau »), part avec les bordereaux Vinted. VRM n'en achète jamais (§2.8).
+  { id: 'bordereau-ebay-extension', date: '2026-12-04', titre: 'Bordereau eBay récupéré sans ouvrir eBay', phrase: 'Il s’imprime avec tes bordereaux Vinted, déjà payé par l’acheteur.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (4 déc., lot parite-extension, ext. 5.537) docs/passation/2026-12-04-parite-extension.md : la veille « ordinateur allumé »
   // relit aussi Leboncoin et Vestiaire ; note de l'acheteur Leboncoin lue comme sur Vinted.
   { id: 'parite-extension', date: '2026-12-04', titre: 'Leboncoin et Vestiaire veillés aussi', phrase: 'Ordinateur allumé : leurs nouveaux messages arrivent en notification.', tab: 'messages', pour: 'tous', mode: 'tous' },
