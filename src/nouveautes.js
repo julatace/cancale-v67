@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., fin-1729, reprend #1729 du 4 déc.) src/natif/ChoixCompte.jsx : UN choix de compte partout (E-mails, Ventes, Achats, Messages,
+  // Annonces, Stock, eBay) — groupé par site, chaque compte une fois sous son pseudo, adresses non reliées à part.
+  { id: 'selecteur-comptes', date: '2026-12-05', titre: 'Choix du compte rangé par site', phrase: 'Chaque compte une fois, sous son pseudo.', tab: 'emails', pour: 'tous', mode: 'tous' },
   // (5 déc., lot extension-affichage, ext. 5.551) L'écran plein pendant une action et la carte « en cours » du panneau : le gris
   // de l'app, la progression en segments, l'état de chaque ligne (en attente, en cours, envoyé, à vérifier), sans bouton noir.
   { id: 'extension-ecran-gris', date: '2026-12-05', titre: 'L’extension au travail, plus lisible', phrase: 'Chaque article et son état, la progression en segments.', tab: 'extension', pour: 'tous', mode: 'tous' },

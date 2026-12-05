@@ -33,6 +33,7 @@
 //   vide / videRecherche / pasSu   les phrases d'un tableau vide · grille (vrai ⇒ liste ⇄ grille) · Icon
 //   outilsPlus    nœud posé au bout de la barre d'outils (un lien vers un écran voisin : « Automatisations »)
 // Clavier : ↑ ↓ d'une ligne à l'autre, Entrée ouvre, Espace coche, Échap ferme le menu ou vide la sélection, ⌘K « / » cherche.
+import { ListeChoixCompte } from './ChoixCompte.jsx';   // (4 déc., lot selecteur-comptes)
 import GrilleInventaire from './visuel/GrilleInventaire.jsx';   // (24 nov., lot visuel-annonces)
 import React from 'react';
 import { tr } from '../i18n/index.js';
@@ -106,6 +107,14 @@ function ChoixMenu({ choisi, onClick, libelle, n = null, attrs = null, indisponi
   );
 }
 
+// (4 déc., lot selecteur-comptes) Les choix d'un filtre « Compte » (forme `filtres` : la 1re option = « Tous ») → des comptes
+// pour LA liste du choix de compte. Le site : `o.site`, sinon le préfixe d'identité de la clé (`vinted:123`, `leboncoin:…`,
+// `plateforme:compte` des fils) ; sans préfixe connu, Vinted (les achats d'Argent sont des achats Vinted).
+const SITES_CLE = /^(vinted|leboncoin|vestiaire|ebay):/;
+export const optionsEnComptes = (options) => (Array.isArray(options) ? options.slice(1) : []).map((o) => ({
+  id: String(o.cle), valeur: String(o.cle), nom: o.nom || o.libelle, n: o.n != null ? o.n : null, actif: o.actif,
+  site: o.site || (SITES_CLE.exec(String(o.cle)) || [])[1] || 'vinted' }));
+
 // (27 nov.) UN filtre du tableau, seul, hors du tableau (au téléphone, la liste de « Terminées » de Ventes n'est pas un
 // TableauTravail) : le MÊME bouton de la barre d'outils, les MÊMES choix, la MÊME feuille qu'au téléphone dans le tableau,
 // les MÊMES `data-tt-*`. `filtre` : { cle, libelle, valeur, onChange, options: [{ cle, libelle, n? }] } (la forme de `filtres`).
@@ -121,9 +130,13 @@ export function FiltreSeul({ filtre: f, attrs = null }) {
         <span className="n-tt-bouton-libelle">{actif ? o.libelle : (f.options[0] || {}).libelle || f.libelle}</span><span className="n-tt-chevron" aria-hidden="true"/>
       </button>
       <Feuille ouverte={ouvert} onFermer={() => setOuvert(false)} titre={f.libelle} attrs={{ 'data-tt-feuille': 'filtre:' + f.cle }}>
-        <div className="n-tt-pop-liste" role="menu" aria-label={f.libelle}>
+        {f.cle === 'compte' ? <div className="n-tt-pop-liste n-tt-pop-comptes" aria-label={f.libelle}>
+          <ListeChoixCompte comptes={optionsEnComptes(f.options)} valeur={f.valeur === (f.options[0] || {}).cle ? '' : f.valeur} libelleTous={(f.options[0] || {}).libelle}
+            onChoisir={(v) => { f.onChange(v === '' ? (f.options[0] || {}).cle : v); setOuvert(false); }}
+            attrsChoix={(c) => ({ 'data-tt-filtre-choix': f.cle + ':' + c.valeur })} attrsTous={{ 'data-tt-filtre-choix': f.cle + ':' + (f.options[0] || {}).cle }}/>
+        </div> : <div className="n-tt-pop-liste" role="menu" aria-label={f.libelle}>
           {f.options.map((x) => <ChoixMenu key={x.cle} choisi={f.valeur === x.cle} libelle={x.libelle} n={x.n != null ? x.n : null} onClick={() => { f.onChange(x.cle); setOuvert(false); }} attrs={{ 'data-tt-filtre-choix': f.cle + ':' + x.cle }}/>)}
-        </div>
+        </div>}
       </Feuille>
     </span>
   );
@@ -370,11 +383,16 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
         libelle={c.libelle + (autoVides.has(c.cle) ? ' · ' + tr('tableau.colVide') : serreesSet.has(c.cle) ? ' · ' + tr('tableau.colSerree') : '')} attrs={{ 'data-tt-colonne': c.cle, 'data-tt-colonne-repli': autoVides.has(c.cle) ? 'vide' : serreesSet.has(c.cle) ? 'place' : undefined }}/>)}
     </div>
   );
-  const corpsFiltre = (f) => (
+  // (4 déc., lot selecteur-comptes) Le filtre « Compte » : LA liste du choix de compte (src/natif/ChoixCompte.jsx) — groupée
+  // par site, un compte une fois sous son pseudo, triée, recherche dès 8 ; les MÊMES `data-tt-filtre-choix`.
+  const corpsFiltre = (f) => (f.cle === 'compte' ? <div className="n-tt-pop-liste n-tt-pop-comptes" aria-label={f.libelle}>
+    <ListeChoixCompte comptes={optionsEnComptes(f.options)} valeur={f.valeur === (f.options[0] || {}).cle ? '' : f.valeur} libelleTous={(f.options[0] || {}).libelle}
+      onChoisir={(v) => { f.onChange(v === '' ? (f.options[0] || {}).cle : v); setMenu(''); }}
+      attrsChoix={(c) => ({ 'data-tt-filtre-choix': f.cle + ':' + c.valeur })} attrsTous={{ 'data-tt-filtre-choix': f.cle + ':' + (f.options[0] || {}).cle }}/>
+  </div> :
     <div className="n-tt-pop-liste" role="menu" aria-label={f.libelle}>
       {f.options.map((o) => <ChoixMenu key={o.cle} choisi={f.valeur === o.cle} libelle={o.libelle} icone={o.icone || null} n={o.n != null ? o.n : null} onClick={() => { f.onChange(o.cle); setMenu(''); }} attrs={{ 'data-tt-filtre-choix': f.cle + ':' + o.cle }}/>)}
-    </div>
-  );
+    </div>);
   const colsTri = colonnes.filter((c) => c.trierMenu);
   const corpsTri = (
     <div className="n-tt-pop-liste" role="menu" aria-label={tr('tableau.trier')} data-tt-tris="">

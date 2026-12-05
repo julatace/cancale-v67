@@ -1800,6 +1800,7 @@ import "./styles-systeme.css";   // (13 nov., design-systeme) LE système : un j
 import "./styles-listes.css";
 import { AFaireHote, VersAFaire, AFaireLigne } from "./ui/AFaire.jsx";   // (14 nov., refonte des listes) les alertes d'un écran en « À faire · N »
 import { MenuCompte } from "./ui/MenuCompte.jsx";
+import { ChoixCompte } from "./natif/ChoixCompte.jsx";   // (4 déc., lot selecteur-comptes) LE choix de compte
 // ⟦→ ecrans/PanneauRecherche.jsx #5⟧
 import { CLE_EPINGLES, MAX_EPINGLES, epinglesPropres, basculerEpingles, epinglesPresentes, cleEpingle } from './epingles.js';
 // ⟦→ ecrans/PanneauRecherche.jsx #6⟧
@@ -28978,7 +28979,7 @@ function SelecteurCompte({ accounts, sel, setSel, connecte, messages = false, co
       {note ? <span className="vrm-compte-select-cache">{note}</span> : null}
     </div>);
   return <ListeComptes id="vrm-sel-compte" valeur={val} onChange={setSel}
-    options={tri.map(a => { const uid = String(a.vinted_user_id); return { val: uid, nom: (uid === co ? '📍 ' : '') + nom(a) }; })}
+    options={tri.map(a => { const uid = String(a.vinted_user_id); return { val: uid, nom: nom(a), connecte: uid === co }; })}
     note={note} />;
 }
 // ── LA LISTE « TOUS LES COMPTES / UN COMPTE » — UNE seule forme (§11) ────────
@@ -28995,14 +28996,18 @@ function ListeComptes({ id, valeur, options, onChange, note, skin, attrs }) {
   // liste native reste dessous, invisible et hors du parcours au clavier, pour
   // les lecteurs d'écran de secours et les bancs qui la choisissent.
   const puces = pucesComptes(options, valeur);
+  // (4 déc., lot selecteur-comptes — Julien : « Une liste comme ça n'est pas possible ») Plus de rangée de pilules : LE choix de
+  // compte de toute l'app (src/natif/ChoixCompte.jsx), groupé par site, un compte une fois sous son pseudo, trié, recherche
+  // dès 8. Le bouton porte le compte choisi (`data-compte-puce-choisi`), chaque ligne de la feuille son `data-compte-puce`
+  // (et `data-actif`) ; la MÊME valeur ('*' = tous), le même `onChange`.
+  const actifP = puces.find((p) => p.actif) || puces[0];
   if (puces.length) return (
     <div {...(attrs || {})} className="vrm-compte-choix vrm-compte-puces-hote" data-compte-puces={id} style={{ background: skin ? K.bg : 'transparent' }}>
-      <div className="vrm-compte-puces" role="radiogroup" aria-label="Compte">
-        {puces.map((p) => (
-          <button key={p.val} type="button" role="radio" aria-checked={p.actif} data-compte-puce={p.val} data-actif={p.actif ? '1' : '0'}
-            className={'vrm-compte-puce' + (p.actif ? ' is-actif' : '')} onClick={() => { if (!p.actif) onChange(p.val); }}>{p.nom}</button>
-        ))}
-      </div>
+      <ChoixCompte comptes={(options || []).map((o) => ({ id: String(o.val), nom: o.nom, site: o.site || 'vinted', connecte: !!o.connecte, sousTitre: o.sousTitre || '' }))}
+        valeur={actifP && actifP.val !== '*' ? String(actifP.val) : ''} onChange={(v) => onChange(v ? v : '*')}
+        data-compte-puce-choisi={actifP ? actifP.val : '*'}
+        attrsChoix={(c) => ({ 'data-compte-puce': c.id, 'data-actif': actifP && String(actifP.val) === c.id ? '1' : '0' })}
+        attrsTous={{ 'data-compte-puce': '*', 'data-actif': !actifP || actifP.val === '*' ? '1' : '0' }}/>
       <select id={id} className="vrm-compte-select-cache" tabIndex={-1} aria-hidden="true" value={puces.find((p) => p.actif).val} onChange={(e) => onChange(e.target.value)}>
         <option value="*">Tous les comptes</option>
         {(options || []).map((o) => <option key={o.val} value={o.val}>{o.nom}</option>)}
@@ -35643,7 +35648,7 @@ function AppCoeur() {
           {Array.isArray(comptesEbay) && comptesEbay.length >= 2 && (
             <ListeComptes id="vrm-sel-compte-ebay" skin={EBAY_SKIN} valeur={ebayVueEff} onChange={setEbayVue}
               attrs={{ 'data-ebay-vue': ebayVueEff }}
-              options={comptesEbay.map((c) => ({ val: c.ref, nom: nomCompteEbay(c) + (typeCompteEbayTexte(c) ? ` · ${typeCompteEbayTexte(c)}` : '') + (siteCompteEbayTexte(c) ? ` · ${siteCompteEbayTexte(c)}` : '') }))} />
+              options={comptesEbay.map((c) => ({ val: c.ref, site: 'ebay', nom: nomCompteEbay(c), sousTitre: [typeCompteEbayTexte(c), siteCompteEbayTexte(c)].filter(Boolean).join(' · ') }))} />
           )}
           {/* (24 nov., lot agir-tout) Jeton eBay expiré / compte pas relié : lecture seule, dit, « Reconnecter eBay ». */}
           <EbayLectureSeule compte={ebayVueEff || 'principal'} onReconnecter={allerComptesEbay}/>

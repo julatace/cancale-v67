@@ -196,7 +196,8 @@ const ecran = (pg) => pg.evaluate((CHAMP_ANNONCES) => {
     barre: actif ? (actif.getAttribute('data-nav-entree') || 'plus') : '',
     colis: (document.querySelector('[data-colis-onglet]') || { getAttribute: () => '' }).getAttribute('data-colis-onglet'),
     // (26 nov., bancs natifs) La puce choisie VISIBLE : un écran d'avant monté caché porte aussi une rangée de puces.
-    puce: ([...document.querySelectorAll('[data-compte-puce][data-actif="1"]')].find((x) => x.getClientRects().length) || { getAttribute: () => '' }).getAttribute('data-compte-puce'),
+    // (4 déc., lot selecteur-comptes) le compte choisi est porté par LE bouton du choix de compte (visible).
+    puce: ([...document.querySelectorAll('[data-compte-puce-choisi]')].find((x) => x.getClientRects().length) || { getAttribute: () => '' }).getAttribute('data-compte-puce-choisi'),
     // Le champ de recherche d'Annonces par son crochet `data-ann-recherche` (le libellé a changé
     // le 5 nov., chantier C : « Rechercher une annonce (titre, marque, N°) ») ; l'ancien libellé
     // reste pour juger un arbre d'avant.
@@ -443,15 +444,16 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         // (26 nov., bancs natifs) Ventes natif n'a plus de puces de compte (le compte est une colonne / un filtre du tableau) ;
         // la rangée des comptes `[data-compte-puce]` vit dans Achats : la reprise du compte choisi y est jugée.
         await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="achats"]');
-        await toucher(pg, '[data-compte-puce="222"]');
-        await pg.waitForFunction(() => [...document.querySelectorAll('[data-compte-puce="222"][data-actif="1"]')].some((x) => x.getClientRects().length), null, { timeout: 4000 }).catch(() => {});
+        // (4 déc., lot selecteur-comptes) la rangée de puces est devenue LE choix de compte : on l'ouvre, puis on touche la ligne.
+        await toucher(pg, '[data-compte-puce-choisi]'); await toucher(pg, '[data-cc-feuille] [data-compte-puce="222"] button');
+        await pg.waitForFunction(() => [...document.querySelectorAll('[data-compte-puce-choisi="222"]')].some((x) => x.getClientRects().length), null, { timeout: 4000 }).catch(() => {});
         const r1bavant = await ecran(pg);
         await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(3000);
         // (27 nov., WebKit) l'écran de démarrage parti, puis la rangée des comptes montrée (10 s au plus) — une puce perdue reste « * ».
-        await pg.waitForFunction(() => !document.getElementById('vrm-demarrage') && [...document.querySelectorAll('[data-compte-puce][data-actif="1"]')].some((x) => x.getClientRects().length), null, { timeout: 10000 }).catch(() => {});
+        await pg.waitForFunction(() => !document.getElementById('vrm-demarrage') && [...document.querySelectorAll('[data-compte-puce-choisi]')].some((x) => x.getClientRects().length), null, { timeout: 10000 }).catch(() => {});
         const r1b = await ecran(pg);
         dit(r1bavant.puce === '222' && r1b.ecran === 'achats' && r1b.puce === '222', `R1 ${qui} : rechargé, même compte choisi`, JSON.stringify({ avant: r1bavant, apres: r1b }));
-        await toucher(pg, '[data-compte-puce="*"]');
+        await toucher(pg, '[data-compte-puce-choisi]'); await toucher(pg, '[data-cc-feuille] [data-compte-puce="*"] button');
         // R2 · Colis · À retirer, app rouverte
         // (16 nov., barre-achats) Achats a son onglet dans la barre.
         await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="achats"]');
