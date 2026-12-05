@@ -70,6 +70,31 @@ Coquille de démarrage `index-*.js` : **106 Ko (35 Ko gzip)**. Le gros morceau `
    Preuve : `audit-rythme-lectures.cjs --prouve` (tests 8–11 + mutation « minuteur visible qui lit
    caché ») ; banc `charge-navigateur` : caché 9,4 → 1,2 lectures/min.
 
+## 2 bis. Suite du 5 déc. (décisions du coordinateur appliquées)
+
+3. **Signal de travail de l'extension** (décision 4) : les trois lignes que chaque tic de 30 s relisait pour savoir s'il
+   y a du travail (`main`, `vrm_repub_programme`, `vrm_reglages_auto`) portent déjà une version (`rev` monté par tout
+   comparer-échanger, `updated_at`, `at`). UNE lecture scalaire de leurs versions par réveil (`versionsLignesTravail`,
+   partagée 3 s, oubliée dès que l'extension écrit elle-même une de ces lignes) ; une ligne n'est relue que si SA version a
+   bougé (`avecVersionLigne`, rangement `chrome.storage.local` par compte VRM, 10 min, ≤ 2 Mo). Versions pas lues ⇒ la
+   lecture d'avant. Aucun déposant n'a eu à changer (pas de nouvelle ligne à tenir à jour).
+   Mesure : extension au repos **348 → 232 requêtes/h** ; index des republications 120 → 6/h ; `main` 74 → 16/h ;
+   réglages 70 → 6 lectures/h. Octets 28 → 42 Ko/h (la lecture des versions rend 3 petites lignes) — toujours loin des
+   254 Ko/h d'avant ce chantier. Preuve : `audit-signal-travail.cjs` (9 contrôles, rouge sur `origin/main`, mutations :
+   version ignorée, compte VRM ignoré, ligne sans `rev` rangée, mémo sans fin, « versions pas lues ⇒ rangement »,
+   écriture propre ignorée — toutes rouges) ; `audit-reglages-auto-cache.cjs` adapté (10/10).
+4. **« Une seule sonde » côté app** : la veille signale aussi `main` (`nuage`), `presence_*` (`presence`) et
+   `ext_appareil_*` (`appareil`) — `meta->>atMs` ajouté à sa lecture ; les sondes périodiques qu'elle couvre se taisent
+   tant qu'elle a répondu depuis moins de 5 min (`veilleVivante`) et relisent sur SON signal (`relireSiVisible(…, {
+   signal })`) : ventes (coque et écran), nuage, version de numérotation, présences et appareils de la porte Agir,
+   ligne de l'ordinateur, jauges. Veille muette ⇒ elles reprennent seules. Veille : 15 s quand on touche l'écran (Julien,
+   25 nov.), 30 s après 2 min sans geste, 2 min avec temps réel prouvé.
+   Banc `charge-navigateur` (4 écrans) : visible 43,5 → 21,5 lectures/min, inactif 21,8 → 11,9, caché 9,4 → 1,2.
+   Plafonds du banc (3 et 1 par écran) toujours dépassés (~5 et ~2,7) : tenables seulement avec le temps réel — choix
+   demandé au coordinateur (banc avec temps réel simulé, ou plafond « veille + 1/min »).
+5. **Favoris de Ma journée** (décision 6) : relus entiers seulement si leur version a changé (`versionsFavoris`) — une
+   projection ne gagnait rien (la liste des notifications EST la ligne).
+
 ## 3. Ce qui casse en premier à 1 000 / 5 000 vendeurs (projection, à revoir avec R8/R6)
 
 Hypothèse : chaque vendeur a l'extension ouverte 24 h/24 et un onglet de l'app visible 8 h/jour

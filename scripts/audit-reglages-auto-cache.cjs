@@ -34,9 +34,11 @@ function monter({ rev = 3, lectureKO = null } = {}) {
   const avant = F.ctx.fetch;
   F.ctx.fetch = async (u, o) => {
     const url = decodeURIComponent(String(u));
-    if (/rest\/v1\/app_data\?id=eq\.vrm_reglages_auto/.test(url) && String((o && o.method) || 'GET') === 'GET') {
+    const lectureReglages = /rest\/v1\/app_data\?id=eq\.vrm_reglages_auto/.test(url);
+    const sondeVersions = /rest\/v1\/app_data\?id=in\.\([^)]*vrm_reglages_auto[^)]*\)&select=id,r:data->>rev/.test(url);   // (5 déc.) le signal de travail : les versions groupées
+    if ((lectureReglages || sondeVersions) && String((o && o.method) || 'GET') === 'GET') {
       const r = await avant(u, o); let n = 0; try { n = String(await r.text()).length; } catch (_) {}
-      F.lectures.push({ complete: /select=cles:data->cles/.test(url), sonde: /select=r:data->rev,a:data->at/.test(url), octets: n });
+      F.lectures.push({ complete: lectureReglages && /select=cles:data->cles/.test(url), sonde: sondeVersions, octets: n });
       return r;
     }
     return avant(u, o);
@@ -44,7 +46,8 @@ function monter({ rev = 3, lectureKO = null } = {}) {
   F.poserKO = (f) => { ko0 = f; };
   return F;
 }
-const cadence = async (F) => { const m = await F.ctx.lireMain(['vinted_cadence']); return m === null ? null : (m.vinted_cadence || {}).actionsH; };
+// Chaque lecture est un AUTRE réveil (au-delà des 3 s où les tâches d'un même réveil partagent la lecture des versions).
+const cadence = async (F) => { F.decaler(4000); const m = await F.ctx.lireMain(['vinted_cadence']); return m === null ? null : (m.vinted_cadence || {}).actionsH; };
 
 (async () => {
   console.log('Ligne des réglages relue par sonde — ' + SRC);
@@ -53,9 +56,9 @@ const cadence = async (F) => { const m = await F.ctx.lireMain(['vinted_cadence']
     if (typeof F.ctx.lireMain !== 'function') { dit(false, '0 `lireMain` existe'); process.exit(1); }
     const v1 = await cadence(F), v2 = await cadence(F), v3 = await cadence(F);
     const c = F.lectures.filter((x) => x.complete).length, s = F.lectures.filter((x) => x.sonde).length;
-    const oc = F.lectures.map((x) => x.octets);
-    dit(c === 1 && s === 2, '1 trois lectures de suite : UNE complète, puis deux sondes', F.lectures);
-    dit(oc.length === 3 && oc[1] * 20 < oc[0] && oc[2] * 20 < oc[0], '1 une sonde coûte moins d’un vingtième de la lecture complète', oc);
+    const oc = F.lectures.filter((x) => x.complete).map((x) => x.octets), os = F.lectures.filter((x) => x.sonde).map((x) => x.octets);
+    dit(c === 1 && s === 3, '1 trois lectures de suite : UNE complète, trois sondes de versions (une par réveil)', F.lectures);
+    dit(oc.length === 1 && os.length && os.every((n) => n * 20 < oc[0]), '1 une sonde coûte moins d’un vingtième de la lecture complète', { oc, os });
     dit(v1 === 50 && v2 === 50 && v3 === 50, '2 la valeur rendue est celle de la ligne', [v1, v2, v3]);
     // 3. L'app change la cadence (comparer-et-échanger : rev monte).
     F.lignes.vrm_reglages_auto = ligne(4, 80);
@@ -69,7 +72,7 @@ const cadence = async (F) => { const m = await F.ctx.lireMain(['vinted_cadence']
     F.poserKO(null);
     // 6. Un autre compte VRM.
     const n0 = F.lectures.filter((x) => x.complete).length;
-    F.store.vrmCacheReglagesAuto = Object.assign({}, F.store.vrmCacheReglagesAuto, { owner: 'autre-compte-vrm' });   // rangé par un AUTRE compte VRM
+    F.store.vrmCacheLignesTravail = Object.assign({}, F.store.vrmCacheLignesTravail, { owner: 'autre-compte-vrm' });   // rangé par un AUTRE compte VRM
     await cadence(F);
     dit(F.lectures.filter((x) => x.complete).length === n0 + 1, '6 un autre compte VRM ⇒ lecture complète (jamais le cache de l’autre)');
     // 7. Plus de 10 min.
@@ -80,13 +83,14 @@ const cadence = async (F) => { const m = await F.ctx.lireMain(['vinted_cadence']
     dit(F.lectures.filter((x) => x.complete).length === n1 + 1, '7 plus de 10 min ⇒ relue entière');
     // 9. Ligne supprimée.
     delete F.lignes.vrm_reglages_auto;
+    F.decaler(4000);   // un autre réveil
     const m = await F.ctx.lireMain(['vinted_cadence']);
     dit(m && m.vinted_cadence && m.vinted_cadence.actionsH === 1, '9 ligne supprimée ⇒ plus de réglage rangé : la valeur de `main` (comme sans ligne)', m && m.vinted_cadence);
   }
   {
     const F = monter({ rev: null });
     await cadence(F); await cadence(F); await cadence(F);
-    dit(F.lectures.filter((x) => x.complete).length === 3 && !F.lectures.some((x) => x.sonde), '8 ligne sans `rev` ⇒ jamais de cache (relue entière à chaque fois)', F.lectures);
+    dit(F.lectures.filter((x) => x.complete).length === 3, '8 ligne sans `rev` ⇒ jamais de cache (relue entière à chaque fois)', F.lectures);
   }
   console.log(`\n${ok} ✅ · ${ko} ❌`);
   process.exit(ko ? 1 : 0);

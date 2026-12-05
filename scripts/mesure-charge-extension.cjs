@@ -24,7 +24,7 @@ function lignesVolume() {
   const ov = {}; for (let i = 0; i < 400; i++) ov['8' + String(100000000 + i)] = { statut: 'fini', note: 'x'.repeat(20) };
   const regl = { cles: {}, rev: 3 }; for (let i = 0; i < 60; i++) regl.cles['vrm_reglage_' + i] = { v: i % 2 === 0, at: '2026-11-20T10:00:00.000Z' };
   return {
-    main: { vinted_annonce_numeros: num, vinted_sale_overrides: ov, vinted_accounts: ['424242'], vinted_account_labels: { 424242: 'compte_banc' }, vrm_cle_marque: { cle: 'k' } },
+    main: { rev: 12, vinted_annonce_numeros: num, vinted_sale_overrides: ov, vinted_accounts: ['424242'], vinted_account_labels: { 424242: 'compte_banc' }, vrm_cle_marque: { cle: 'k' } },
     vrm_reglages_auto: regl,
     vrm_repub_programme: { rev: 1, programme: [] },
   };
@@ -48,6 +48,7 @@ async function mesurer(src) {
       if (o && o.body) compte.supabaseOctetsEnvoyes += Buffer.byteLength(String(o.body));
       const table = (/\/rest\/v1\/([a-z_]+)/.exec(url) || [])[1] || '?';
       const id = (/[?&]id=(?:eq|like|in)\.([^&]*)/.exec(url) || [])[1] || '';
+      if (process.env.MESURE_DETAIL) { const sel = (/[?&]select=([^&]*)/.exec(url) || [])[1] || ''; compte.detail = compte.detail || {}; const kk = m + ' ' + decodeURIComponent(id).replace(/\d{3,}/g, '#') + ' ' + decodeURIComponent(sel).slice(0, 90); compte.detail[kk] = (compte.detail[kk] || 0) + 1; }
       const forme = decodeURIComponent(id).replace(/\d{3,}/g, '#').replace(/\(.*\)/, '(…)').slice(0, 40);
       const k = `${m} ${table}${forme ? ' ' + forme : ''}`;
       compte.parCle[k] = (compte.parCle[k] || 0) + 1;
@@ -89,6 +90,7 @@ async function mesurer(src) {
   for (const [k, n] of Object.entries(r.vrmApiParMode).sort((a, b) => b[1] - a[1]).slice(0, 10)) console.log(`     ${String(parH(n)).padStart(5)}/h  ${k}`);
   console.log(`  Vinted : ${parH(r.vinted)} requêtes/h · autres : ${parH(r.autres)}`);
   for (const v of [1000, 5000]) console.log(`  × ${v} vendeurs : Supabase ${(parH(r.supabase) * v / 3600).toFixed(1)} req/s, ${(parH(r.supabaseOctetsRecus) * v * 24 * 30 / 1e9).toFixed(0)} Go/mois d'égress si ouvert 24 h/24 · vrm.center ${(parH(r.vrmApi) * v / 3600).toFixed(1)} req/s (≈ ${Math.round(parH(r.vrmApi) * v * 24 * 30 / 1e6)} M invocations/mois)`);
+  if (r.detail) for (const [k, n] of Object.entries(r.detail).sort((a, b) => b[1] - a[1]).slice(0, 20)) console.log(`   détail ${String(parH(n)).padStart(5)}/h  ${k}`);
   const j = val('--json', ''); if (j) fs.writeFileSync(j, JSON.stringify(r, null, 2));
   process.exit(0);
 })().catch((e) => { console.error(e && e.stack); process.exit(1); });
