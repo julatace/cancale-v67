@@ -236,7 +236,9 @@ jobs:
           echo "VRM_CHROMIUM_PATH=/opt/pw-browsers/chromium" >> "$GITHUB_ENV"
       - name: Scénario 11 avec les cibles
         env:
-          SEUL: '11'
+          # 12 (5 déc.) : les N° sous réseau lent (forme réelle des données) — la logique est gardée, bloquante, par
+          # audit-numeros-deja-pris ; ce scénario dit si la course revient dans des conditions réelles.
+          SEUL: '11,12'
           SEUILS_11: 'copie=1000,chaud=3000,froid=3000'
         run: node scripts/bancs/ouverture.cjs dist-a dist-b
 
