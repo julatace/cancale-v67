@@ -184,6 +184,37 @@ Le temps réel ne change pas (040 : un signal de ~200 octets par écriture, jama
 | Disque Supabase | 250 Go ⇒ ≈ 30 $/mois | ≈ 25 $/mois base + stockage de fichiers ≈ 1 $/mois |
 | Taille de serveur | XL ou plus (listes de plusieurs Mo relues à chaque ouverture) | Large à 5 000 vendeurs actifs, à confirmer par le banc sur copie (`capacite-3000.md` §6.9) |
 
+### 3.8 Ce que la base fournit au client pour relire « seulement ce qui a changé » (demande F8, échelle client)
+
+**a. Un ordre d'écriture posé par la base, pas une heure.** On ne change PAS le sens d'`updated_at` : la loi §4.3
+dit qu'il garde la date de création chez certains lecteurs (`harvestTs` lit `data.capturedAt`), et le code le
+nomme ~190 fois (beaucoup sont les `updated_at` de Vinted, pas la colonne — trop risqué à trier). À la place, une
+colonne NEUVE `ecrit_seq bigint` sur `app_data` (et sur chaque table typée), posée par un déclencheur AVANT
+écriture depuis une séquence (`nextval`) : strictement croissante, indépendante de toute horloge (ni navigateur ni
+serveur), index `(owner, ecrit_seq)`. Le client garde le plus grand `ecrit_seq` vu et relit
+`app_data?ecrit_seq=gt.N&select=id,ecrit_seq,…` : seulement les lignes écrites depuis. Les suppressions restent
+signalées comme aujourd'hui (`meta.supprime`, `purgedAt`). Une écriture ratée ne consomme qu'un numéro (trou sans
+conséquence : on lit `> N`, jamais `= N + 1`). Coût : 8 octets par ligne, un index ; posé au lot 1 (même migration que
+les déclencheurs de recopie).
+
+**b. `main` : savoir QUELLES clés ont changé.** `main` reste une ligne (≈ 60 clés de réglages, petites sauf
+`vinted_annonce_numeros` et `vinted_buyprice_by_num` qui partent dans `numeros_fiches` au lot 4). En attendant, la
+base tient un **registre de versions par clé** : un déclencheur AVANT écriture de `main` compare chaque clé
+(`old.data->k is distinct from new.data->k`) et pose `meta.v_{clé} = ecrit_seq` pour celles qui ont changé (la
+colonne `meta` existe déjà, 004 : elle est petite et lue sans `data`). Le client lit `select=meta` (quelques Ko),
+compare à ses versions et ne relit en projection (`k:data->k`) que les clés changées. Coût mesuré à faire au lot 1 sur
+le banc (comparaison de ~60 clés à chaque écriture de `main` : de l'ordre de la dizaine de µs).
+
+**c. Le signal de travail par vendeur (au lieu de ~30 files relues toutes les 30 s).** Une table à part,
+`signaux_travail (owner uuid, file text, rev bigint, maj timestamptz, primary key (owner, file))`, une ligne par
+file (`cmd_dist`, `cmd_prix`, `cmd_relais`, `vrm_aussi_file`, `vrm_repub_programme`…). Un déclencheur APRÈS
+écriture sur `app_data` incrémente `rev` de la file concernée (préfixe de l'`id`), une ligne par file : aucun point
+chaud (pas une seule ligne JSON pour tout le vendeur, qui ferait se battre les écritures). **RLS** : lecture seule,
+`owner = (select auth.uid())` ; aucune écriture par `anon`/`authenticated` (seul le déclencheur écrit, fonction
+fermée comme celles de la 038). L'extension lit `signaux_travail?select=file,rev` (≈ 30 lignes de 40 octets) et ne
+relit une file que si sa `rev` a bougé ; le temps réel (040) peut porter le même signal. F8 code la lecture ; la base
+pose la table et le déclencheur au lot 1.
+
 ---
 
 ## 4. Le plan de migration — sans perte, sans arrêt, réversible
@@ -197,7 +228,7 @@ par un drapeau `localStorage`** : le serveur fait la recopie UNE fois, avec un p
 | lot | quoi | qui | retour arrière | contrôle d'égalité |
 |---|---|---|---|---|
 | **0** | Appliquer la **048** (index preuve d'adresse, purge du journal) ; activer `pg_stat_statements` en lecture ; relevé de référence (temps, octets, taille par famille) | Julien (éditeur SQL) + code | `drop index` (dans la 048) | — |
-| **1** | **Tables + recopie** : 038 renumérotée (053), élargie à Leboncoin, Vestiaire, eBay, `achats`, `conversations` ; déclencheurs APRÈS écriture sur `app_data` (une erreur de recopie n'empêche JAMAIS l'écriture) ; **remplissage serveur une fois**, par lots, avec point de restauration avant ; `vrm_tables_couverture()` | code ; Julien colle le SQL (essai annulé d'abord, comme le 11 nov. §6) | désactiver les 4 déclencheurs ; `drop` des tables (rien d'autre n'est touché) | couverture par famille ; identités et sommes au centime égales (la requête du banc, `egalite()`) ; 7 jours sans écart |
+| **1** | **Tables + recopie** : 038 renumérotée (053), élargie à Leboncoin, Vestiaire, eBay, `achats`, `conversations` ; colonne `ecrit_seq`, versions par clé de `main`, table `signaux_travail` (§3.8) ; déclencheurs APRÈS écriture sur `app_data` (une erreur de recopie n'empêche JAMAIS l'écriture) ; **remplissage serveur une fois**, par lots, avec point de restauration avant ; `vrm_tables_couverture()` | code ; Julien colle le SQL (essai annulé d'abord, comme le 11 nov. §6) | désactiver les 4 déclencheurs ; `drop` des tables (rien d'autre n'est touché) | couverture par famille ; identités et sommes au centime égales (la requête du banc, `egalite()`) ; 7 jours sans écart |
 | **2** | **PDF vers le stockage de fichiers** : double écriture (email-inbound et l'extension écrivent le PDF ET le fichier), recopie serveur des anciens, l'impression lit le fichier puis le PDF en base si absent | code (+ version d'extension) | lire seulement `pdfB64` (toujours là) | taille et empreinte SHA-256 identiques fichier / base, pour 100 % des bordereaux |
 | **3** | **Lectures en ombre** : drapeau serveur `vrm_lecture_tables` (ligne écrite par le serveur seul, par vendeur : `off` · `ombre` · `on`) ; en `ombre`, le serveur d'abord (`widget`, `ship-reminders`, bilan) puis chaque écran lit les DEUX et compare, affiche toujours l'ancien, note les écarts (`vrm_ombre_{date}`) | code | `off` | 7 jours d'ombre sans écart chez Julien par famille |
 | **4** | **Bascule des lectures, famille par famille** : Ventes → Achats → Transactions → Colis → Annonces → Conversations → E-mails ; `on` par vendeur (Julien d'abord, puis 10 %, puis tous) | code + décision de Julien par famille | `off` en un geste, par vendeur | l'ombre continue une semaine après chaque `on` |
