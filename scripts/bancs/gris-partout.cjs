@@ -9,6 +9,8 @@ require('./_porte-banc.cjs');
 //        #22262B (luminance relative) ; exclus : Ma journée (laissée telle quelle, sa décision) et les pop-ups (feuilles,
 //        dialogues, l'île : « sauf les pop-up »). La colonne de gauche, la barre du bas, les en-têtes de tableau, les écrans
 //        vides et de chargement sont DEDANS ;
+//    S1  à 1512, la barre collée du haut APRÈS défilement (fond, bande ::before de 32 px, haut de la colonne) n'est pas plus
+//        sombre que #22262B (A2, 4 déc. : « une bande noire en haut » ; `--sv-haut` de design-v2.css) ;
 //    D1  à 390, aucun bloc ne dépasse la largeur de l'écran (la carte « achats arrivés sans vente » allait à 406 px, chevron
 //        coupé) ; un bloc dans une rangée qui défile en largeur n'est pas un débordement, la page qui défile en hauteur n'excuse rien.
 //  Le banc imprime la LISTE de ce qu'il trouve (écran · largeur · élément · couleur). `ECRANS=…`, `LARGEURS=…`, `BANC_DIST=…`
@@ -94,6 +96,28 @@ function mesurer(ref) {
           for (const s of m.sombres) trouve.push(`${W}\t${tab}\t${s.el}\t${s.c}${s.a < 1 ? ' @' + s.a : ''}\t${s.w}×${s.h}`);
           dit(m.nSombres === 0, `G1 ${W} ${tab} (${m.ecran || '?'}) : aucun fond plus sombre que ${REF}`, m.sombres.slice(0, 6).map((s) => `${s.el} ${s.c} ${s.w}×${s.h}`).join(' ¦ '));
           if (W < 600) dit(m.debord.length === 0, `D1 390 ${tab} : aucun bloc ne dépasse l'écran`, m.debord);
+          // S1 · à l'ordinateur, la barre collée du haut APRÈS défilement : son fond, la bande de 32 px posée au-dessus d'elle
+          //      (::before de design-v2.css, `--sv-haut`) et ce qui se voit en haut de la colonne — jamais plus sombre que la page.
+          if (W >= 1024) {
+            const s1 = await o.pg.evaluate(async (ref) => {
+              const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+              const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+              const seuil = lum([1, 3, 5].map((i) => parseInt(ref.slice(i, i + 2), 16))) - 1e-6;
+              const couleur = (t) => { const m = String(t || '').match(/[\d.]+/g); if (!m) return null; const v = m.map(Number); const f = /^color\(/.test(t) ? 255 : 1; return [v[0] * f, v[1] * f, v[2] * f, v.length > 3 ? v[3] : 1]; };
+              const sc = [...document.querySelectorAll('.vrm-main, .n-coque-ecran, body, html')].concat([document.scrollingElement]).find((x) => x && x.scrollHeight > x.clientHeight + 40);
+              if (sc) sc.scrollTop = 600;
+              await new Promise((r) => setTimeout(r, 500));
+              const vus = [];
+              const b = document.querySelector('.vrm-main > .vrm-barre-haut');
+              if (b) { vus.push(['barre', getComputedStyle(b).backgroundColor]); const p = getComputedStyle(b, '::before'); if (p.content && p.content !== 'none') vus.push(['barre::before', p.backgroundColor]); }
+              const m = document.querySelector('.vrm-main'); const r = m ? m.getBoundingClientRect() : { left: 0, right: innerWidth };
+              for (const y of [4, 24]) { const e = document.elementFromPoint((r.left + r.right) / 2, y); if (e) vus.push(['haut y=' + y + ' ' + (e.className || e.tagName).toString().slice(0, 40), getComputedStyle(e).backgroundColor]); }
+              const sombres = vus.filter(([, t]) => { const c = couleur(t); return c && c[3] >= 0.5 && lum(c) < seuil; });
+              return { defile: sc ? sc.scrollTop : 0, sombres, vus };
+            }, REF);
+            dit(s1.sombres.length === 0, `S1 ${W} ${tab} : la barre collée du haut, après défilement, n'est pas plus sombre que ${REF}`, s1);
+            for (const [q, c] of s1.sombres) trouve.push(`${W}\t${tab}\t${q} (collée, après défilement)\t${c}\t—`);
+          }
           if (m.nSombres || (W < 600 && m.debord.length)) await o.pg.screenshot({ path: path.join(SHOTS, `${tab}-${W}.png`) });
         } finally { await o.ctx.close(); }
       }

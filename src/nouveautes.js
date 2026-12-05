@@ -88,6 +88,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'retraits-rangees-longues', date: '2026-12-04', titre: 'À retirer : une ligne par colis', phrase: 'Code, QR et « Retiré » sur la même ligne.', tab: 'achats', pour: 'tous', mode: 'tous' },
   { id: 'gris-fonce-partout', date: '2026-12-04', titre: 'Plus de noir : gris foncé partout', phrase: 'Fiches, île et écrans passent au gris foncé.', tab: 'journee', pour: 'tous', mode: 'tous' },
   { id: 'studio-traduit', date: '2026-12-04', titre: 'Studio, fiche et outils d’Achats traduits', phrase: 'Leurs boutons et messages existent maintenant en cinq langues.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  { id: 'popups-ile-gestes', date: '2026-12-04', titre: 'Gestes et nouveautés dans l’île noire', phrase: 'En cours, fait ou raté : Réessayer, sans fenêtre à part.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (4 déc., lot correctifs-favoris, ext. 5.534) le message envoyé depuis VRM est TAPÉ (l'éditeur de Vinted ne gardait rien) ;
   // rien vu partir ⇒ « pas parti » avec le geste (audit-message-page).
   { id: 'message-vraiment-envoye', date: '2026-12-04', titre: 'Messages depuis VRM : vraiment envoyés', phrase: '« Envoyé » vu dans le fil, sinon « pas parti » et quoi faire.', tab: 'messages', pour: 'tous', mode: 'tous' },
