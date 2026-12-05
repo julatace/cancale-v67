@@ -91,9 +91,12 @@ export async function passerVendeurs({ owners, traiter, moment, jour, precedent 
   const reportes = [];
   // Le travail d'un vendeur, borné : au-delà, `{ reporte: true }` (le travail
   // lancé n'est pas annulé — il finit seul, idempotent — mais on ne l'attend plus).
+  // (5 déc., lot 4) `repris` : ce vendeur vient du créneau d'avant (le curseur l'y a laissé) — son
+  // retard est DÛ AU SERVEUR ; le passage le sait (un rappel trop en retard est sauté et noté).
+  const repris = new Set(aFaire.slice(0, prioritaires));
   const borne = (o) => {
     let minuteur = null;
-    const travail = Promise.resolve().then(() => traiter(o, { tempsMs: tempsVendeurMs }));
+    const travail = Promise.resolve().then(() => traiter(o, { tempsMs: tempsVendeurMs, repris: precedent ? repris.has(o) : false }));
     travail.catch(() => {});   // un vendeur reporté qui plante plus tard ne fait rien tomber
     if (!(tempsVendeurMs > 0) || !Number.isFinite(tempsVendeurMs)) return travail;
     const delai = new Promise((ok) => { minuteur = setTimeout(() => ok(REPORTE), tempsVendeurMs); });

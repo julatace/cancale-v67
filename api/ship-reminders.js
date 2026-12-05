@@ -23,7 +23,7 @@
 import './_lib/sans-bruit.js';
 import crypto from 'node:crypto';
 import { sendPushToAll, pushCategorieActive, prefsDuVendeur, vidangerResume, instantNotif, instantCalme } from './_lib/push.js';
-import { CLE_RAPPELS, MEMO_RAPPELS, lireRappels, rappelsDus, memoApres, texteRappel, texteRappels, lienRappel, TAG_RAPPEL } from './_lib/rappels-perso.js';
+import { CLE_RAPPELS, MEMO_RAPPELS, lireRappels, rappelsDus, partagerRetardServeur, memoApres, texteRappel, texteRappels, lienRappel, TAG_RAPPEL } from './_lib/rappels-perso.js';
 import { LIGNE_PROGRAMME as LIGNE_REPUB_PROG, MEMO_PROGRAMME as MEMO_REPUB_PROG, programmesManques, memoApres as memoRepubApres, texteManque as texteRepubManque, cleManque as cleRepubManque, URL_REPUBLIER, FENETRE_DEPART_MS as FENETRE_REPUB_MS, MARGE_APPAREIL_MS as MARGE_REPUB_MS, MAX_AGE_MS as AGE_REPUB_MS } from './_lib/repub-programme-notif.js';
 import { CLE_REMISES, MEMO_REMISES, lireRemises, remisesDues, memoRemisesApres, texteRappelRemise, texteRappelsRemise, TAG_REMISE, instantRemise } from './_lib/remises-main-propre.js';
 import { resumeReveil, ID_REVEIL } from './_lib/reveil-calme.js';
@@ -1591,9 +1591,24 @@ async function rappelsPersoSur() {
     if (!rappels.some((r) => r.etat === 'actif')) return { etat: 'aucun' };
     const memo = await getRow(MEMO_RAPPELS);
     if (memo === undefined) return { etat: 'memo-illisible' };
-    const envoyes = memo && memo.envoyes;
-    const dus = rappelsDus(rappels, envoyes, maintenant);
+    let envoyes = memo && memo.envoyes;
+    let dus = rappelsDus(rappels, envoyes, maintenant);
     if (!dus.length) return { etat: 'rien-de-du' };
+    // (5 déc., lot 4) Repris du créneau d'avant (retard du SERVEUR) : au-delà de 30 min, sauté et NOTÉ
+    // (le mémo le marque traité : il ne sonnera pas plus tard dans la journée). Sinon : la règle d'avant.
+    let sautes = 0;
+    if ((contexteVendeur.getStore() || {}).repris === true) {
+      const p = partagerRetardServeur(dus, maintenant);
+      if (p.sautes.length) {
+        if (!(await ecrireDedup(MEMO_RAPPELS, { envoyes: memoApres(envoyes, p.sautes, maintenant), at: new Date(maintenant).toISOString() }))) return { etat: 'memo-non-ecrit', n: dus.length };
+        sautes = p.sautes.length;
+        if (!p.garder.length) return { etat: 'saute-retard-serveur', sautes };
+        const memo2 = await getRow(MEMO_RAPPELS);
+        if (memo2 === undefined) return { etat: 'memo-illisible', sautes };
+        envoyes = memo2 && memo2.envoyes;
+      }
+      dus = p.garder;
+    }
     if (!(await pushCategorieActive('rappel'))) return { etat: 'coupe', n: dus.length };
     const prefs = await prefsDuVendeur();
     if (dansHeuresCalmes(prefs || {}, 'rappel', instantCalme())) return { etat: 'heures-calmes', n: dus.length };
@@ -1606,7 +1621,7 @@ async function rappelsPersoSur() {
       const t = texteRappels(dus);
       envoi = await sendPushToAll({ cat: 'rappel', title: t.title, body: t.body, tag: TAG_RAPPEL('jour-' + dus[0].jour), url: lienNotif('journee', { section: 'rappels' }) });
     }
-    return { etat: 'envoye', n: dus.length, envoi: envoi && (envoi.coupe || envoi.erreur || envoi.sent) };
+    return { etat: 'envoye', n: dus.length, ...(sautes ? { sautes } : {}), envoi: envoi && (envoi.coupe || envoi.erreur || envoi.sent) };
   } catch (e) { return { etat: 'echec' }; }
 }
 async function recapReveil(maintenant = instantNotif()) {
@@ -2320,7 +2335,7 @@ async function passageDuCron(req, res, moment, bailEtat) {
       precedent: momentPrecedent,
       owners, moment: momentCurseur, jour: parisDate(0), debut: debutCron, budgetMs: budget, parallele: VENDEURS_EN_PARALLELE,
       tempsVendeurMs: Number(process.env.VRM_CRON_VENDEUR_MS) > 0 ? Number(process.env.VRM_CRON_VENDEUR_MS) : TEMPS_VENDEUR_MS,   // (11 nov.) un vendeur énorme ne garde pas sa place
-      traiter: (o) => contexteVendeur.run({ owner: o, compteurBilan, relance }, () => traiter()),
+      traiter: (o, info = {}) => contexteVendeur.run({ owner: o, compteurBilan, relance, repris: info.repris === true }, () => traiter()),
       lireCurseur: lireNeutre, ecrireCurseur: ecrireNeutre, retirerCurseur: retirerNeutre,
     });
     const { bilans, echecs } = lot;
