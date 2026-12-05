@@ -2494,3 +2494,51 @@ sur la page de la demande, ils ne partiraient plus — d'où le repli ci-dessous
 textes par défaut rangés) ⇒ une version par défaut SANS offre (`defautsFavorisSansOffre`, src/favorisDefauts.js, tirée de la
 graine de son compte VRM, 5 langues, relue par `ANNONCE_OFFRE` = `annonceOffreFavori`) part, puis l'offre ; dit une fois au
 journal. `offre_annonce_demande` ne reste que si même ce repli est impossible. audit-favoris-demande A9, A10.
+
+## 5 déc. 2026 — « Déjà contacté » et la rangée envoyée (ext. 5.554.0 ; branche `claude/favoris-deja-contacte`)
+
+### La demande (Julien, 5 déc., ses mots)
+1. Fenêtre « Envoi terminé · 7 sur 8 envoyés · 1 sauté » : le favori sauté parce que l'acheteur était déjà contacté porte
+   « ! Sauté ». ⇒ « Déjà contacté », pastille neutre et calme (pas une alerte), compté « déjà contacté », pas « sauté ».
+2. Liste Favoris du panneau : un favori dont la conversation est déjà commencée ne doit PAS proposer « Envoyer » ;
+   « Déjà contacté » / « Conversation déjà commencée », et pas compté parmi ceux à envoyer. Par le registre « jamais deux
+   fois » ou l'identité de la conversation, jamais le titre.
+3. « Message envoyé · Offre faite 26,60 € · 09:56 · Message envoyé · 09:57 · version 2 » : « essayer de faire quelque chose
+   un peu mieux en termes de design, parce que là c'est assez simple et sobre, je pense que tu peux faire mieux ».
+
+### Pourquoi « Envoyer » était proposé (mesuré dans le code)
+Le serveur (`api/_lib/favoris-carte.js`) ne connaît un « déjà contacté » que par SA file (`connus`, article:acheteur) : une
+conversation commencée hors VRM, ou une nouvelle notification du MÊME acheteur pour le MÊME article, revient `a_envoyer`,
+`cochable`. Seul le registre de CE navigateur (`vrmFavorisFaits`, article:acheteur) le savait — et seulement au moment de
+l'envoi (⇒ `ignore` · `conversation_deja_contactee` ⇒ « ! Sauté »). Le panneau ne pouvait pas le lire : les rangées de
+l'aperçu ne portaient pas l'acheteur. Et une rangée que le serveur disait déjà contactée (`pas_envoye` · `conversation`)
+s'affichait « Message envoyé · déjà contacté avant » (R6_DEJA → `envoye`), alors que VRM n'avait rien écrit.
+
+### Ce qui est fait
+- **Serveur** : chaque favori de l'aperçu porte `acheteurId` (le n° de la notification, `identiteNotification`).
+- **Fond** (`background.js`) : `marquerDejaContactes(a, registre)` — registre `m` (message parti) ou `c` (conversation trouvée
+  déjà commencée) pour CET article + CET acheteur ⇒ `deja`, `cochable: false`, AVANT `cochablesApercu` (ce que `lancer`
+  accepte). Registre illisible ⇒ rien ne change (l'envoi relit et refuse). Offre seule (`o`) ⇒ la reprise reste possible.
+  Un saut `conversation_deja_contactee` / `conversation_existante` note le registre `c` (article + acheteur) et `faits.deja`
+  sur CE favori.
+- **Fenêtre** (`vrm-action.js`) : ces sauts ⇒ état `deja` : pastille « Déjà contacté » à contour seul (une bulle, jamais « ! »
+  ni fond d'alerte), chiffres « 7 sur 8 envoyés · 1 déjà contacté » (`data-fav-deja`), jamais « sauté ».
+- **Panneau** (`vrm-badge.js`) : `cochable6` (= cochable et pas `dejaMarque6`) remplace partout `cochable === true` (case,
+  « Envoyer », « Tout cocher », « Pas encore contactés », récapitulatif) ; R6_DEJA ⇒ `deja` « Déjà contacté · Conversation
+  déjà commencée » (groupe « Envoyés », aucune offre « prévue » à côté du prix) ; la carte « en cours » retire les déjà
+  contactés de « sautés » (raison lue dans `jobs`).
+- **La rangée envoyée** : le prix porte l'offre faite (« 49 € barré → 26,60 € », la réduction réelle « −46 % » en petite plaque,
+  l'heure de l'offre au survol) ; l'état : pastille à icône « ✓ Message envoyé », puis UNE ligne « 09:57 · version 2 » (l'heure
+  à l'encre). Gris de l'app, aucun vert ni orange ; au téléphone, prix et réduction sur une ligne, l'heure à côté de la pastille.
+
+### Preuves
+- `scripts/bancs/favoris-deja-contacte.cjs` (vrais vrm-badge/vrm-ui/vrm-action ; 1512 et 390, clair et sombre) : 48 verts ;
+  sur la 5.551 (`BANC_EXT`) 36 rouges ; `--prouve` : 5 mutations ⇒ rouge.
+- `scripts/audit-favoris-deja-contacte.cjs` (vraie règle serveur + vrai `marquerDejaContactes`) : 7 verts ; 5.551 : 4 rouges ;
+  `--prouve` : 5 mutations ⇒ rouge.
+- `audit-favoris-envoi-direct` E1 suit la nouvelle forme (« 55 € → 49,50 € −10 % », « hh:mm · version N ») ;
+  `panneau-favoris-tableau` aussi.
+- Captures avant / après : `livraison/favoris-design/{avant,apres}/` (hors dépôt).
+
+### Geste de Julien
+Installer l'extension 5.554.0 (remplacer le dossier, ⟳ dans chaque Chrome).
