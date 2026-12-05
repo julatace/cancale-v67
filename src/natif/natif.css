@@ -430,7 +430,10 @@
   .n-barre-titre[data-n-fond]::before { background: var(--n-fond); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .n-barre-titre[data-n-fond]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 64px; background: var(--n-fond); pointer-events: none; }
   .n-barre-gauche { display: flex; align-items: center; justify-content: flex-start; min-width: 0; }
-  .n-barre-droite { display: flex; align-items: center; justify-content: flex-end; min-width: 0; }
+  /* (5 déc., capture iPhone de Julien : « Menı » coupé SOUS le scanner) L'île d'actions ne peut pas être plus étroite que ses boutons :
+     calée à droite (`flex-end`), une île trop serrée déborderait vers la GAUCHE, sur le petit titre. Sa colonne garde toute sa largeur ;
+     c'est le petit titre qui se coupe. */
+  .n-barre-droite { display: flex; align-items: center; justify-content: flex-end; min-width: max-content; }
   .n-barre-centre {
     margin: 0; padding: 0 8px; min-width: 0; font: var(--n-t-barre); letter-spacing: normal; text-align: center;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0; transition: opacity var(--n-duree) ease-out;

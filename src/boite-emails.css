@@ -293,7 +293,7 @@
    image : la feuille n'anime jamais son opacité ; seul son contenu monte, avec un
    léger ressort (`linear()` — repli : la courbe des tiroirs d'iOS). */
 .vrm-boite-feuille{position:fixed;inset:0;z-index:20000;overflow:auto;overscroll-behavior:contain;isolation:isolate;opacity:1;background:#F2F2F7;background:var(--vrm-bg,#F2F2F7);padding:0 0 calc(24px + env(safe-area-inset-bottom));color:var(--bx-encre);font-size:15px;line-height:1.45}
-:root[data-theme="dark"] .vrm-boite-feuille{background:#000000;background:var(--vrm-bg,#000000)}
+:root[data-theme="dark"] .vrm-boite-feuille{background:#22262B;background:var(--vrm-bg,#22262B)}
 .vrm-boite-feuille .vrm-boite-lecture{background:transparent;border-radius:0;box-shadow:none;padding:0 16px 28px;animation:vrm-boite-ressort .52s var(--bx-tiroir);animation-timing-function:linear(0,.012 1%,.05 2.2%,.198 5.1%,.632 12.4%,.84 16.6%,.974 21.1%,1.03 25.2%,1.045 29.6%,1.035 34.6%,1.012 42.9%,.999 52.4%,1)}
 @keyframes vrm-boite-ressort{from{transform:translateY(28px)}to{transform:none}}
 .vrm-boite-feuille .vrm-boite-lecture-barre{position:sticky;top:0;z-index:4;margin:0 -16px 4px;padding:env(safe-area-inset-top) 6px 0;background:var(--bx-sol);background:color-mix(in srgb,var(--bx-sol) 80%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
