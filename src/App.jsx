@@ -32247,6 +32247,12 @@ function AppCoeur() {
       // (17 nov.) Une notification de coucou (`?tab=communaute&vue=groupes`) ouvre l'onglet Groupes.
       if(tt==='communaute'&&p.get('vue')==='groupes'){ try{ sessionStorage.setItem('vrm_cm_vue', 'groupes'); }catch(_){} }
       if(tt==='communaute'&&p.get('formateur')&&p.get('g')){ try{ sessionStorage.setItem('vrm_form_lien', JSON.stringify({ a: String(p.get('formateur')).slice(0,30), g: String(p.get('g')).slice(0,36) })); }catch(_){} }
+      // (5 déc., webkit-vert) L'écran du LIEN est rangé pour la reprise AU MOMENT où l'adresse est nettoyée — pas seulement quand
+      // l'écran a fini de s'afficher. Avant : la reprise montée gardait l'écran de DÉPART (Ma journée, `tab` pas encore changé),
+      // l'adresse perdait déjà son `?tab=`, et l'écran du lien arrivait plus tard (transition, morceau chargé à la demande) : un
+      // rechargement dans cet intervalle (iPhone lent, WebKit en CI : 1 à 3 s) rouvrait Ma journée et perdait le lien
+      // (banc ventes-ligne-propre, « 0 ligne de vente », 9 rouges du 4 au 5 déc.). Même règle que la reprise montée (4 déc.).
+      try{ garderReprise(stockageParcours(), AUTH.user?.id||readSession()?.user?.id||'', { tab:tt }, ONGLETS_LIENS); }catch(_){}
       setTab(tt); window.history.replaceState(window.history.state,'',window.location.pathname); } }catch(_){}};
     goto(window.location.search);
     const onMsg=(e)=>{ if(e.data&&e.data.type==='open-url'&&e.data.url){ try{ goto(new URL(e.data.url,window.location.origin).search); }catch(_){}} };

@@ -231,7 +231,19 @@ const balayer = async (ctx, pg, x0, x1, y) => {
 // (14 nov., choix n° 61) Annonces, Stock et Achats sont dans l'onglet « Paires » : l'onglet, puis le segment.
 // (26 nov., bancs natifs) La barre native : l'onglet « Annonces » (`paires`) ouvre Annonces ; le segment n'existe plus (le Stock
 // est dans le Menu) — touché seulement s'il est là, et l'écran visé est vérifié par ceux qui appellent.
-const allerPaire = async (pg, id) => { await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="paires"]'); if (await pg.locator(`[data-paires-segment="${id}"]`).count()) return toucher(pg, `[data-paires-segment="${id}"]`); return true; };
+// (5 déc., webkit-vert) UN ONGLET DE LA BARRE, JUSQU'À SON ÉCRAN. Le toucher allume l'onglet tout de suite, l'écran suit en tâche
+// interruptible (App.jsx `allerA` : image d'abord, puis `startTransition`, filet synchrone à 1,5 s) et un écran pas encore chargé
+// (src/ecrans/*.jsx, à la demande) arrive plus tard encore. `toucher` n'attend que 0,8 s et l'absence de `data-en-cours` — posé
+// seulement une fois la transition PARTIE : sous WebKit en CI (3 bancs à la fois), l'écran mesuré était encore l'ancien
+// (B7 « avant: journee », 9 rouges du 4 au 5 déc.). On attend donc la condition réelle : `.vrm-main[data-ecran]` = l'écran de
+// l'onglet (« paires » ouvre Annonces), 20 s au plus ; un onglet qui n'aboutit jamais reste rouge dans le contrôle qui suit.
+const ECRAN_ONGLET = { paires: 'annonces' };
+const allerOnglet = async (pg, id) => {
+  const ok = await toucher(pg, `nav[data-n-onglets] [data-nav-entree="${id}"]`);
+  await pg.waitForFunction((e) => { const m = document.querySelector('.vrm-main'); return !!m && m.getAttribute('data-ecran') === e; }, ECRAN_ONGLET[id] || id, { timeout: 20000 }).catch(() => {});
+  return ok;
+};
+const allerPaire = async (pg, id) => { await allerOnglet(pg, 'paires'); if (await pg.locator(`[data-paires-segment="${id}"]`).count()) return toucher(pg, `[data-paires-segment="${id}"]`); return true; };
 const toucher = async (pg, sel) => { const l = pg.locator(sel).first(); if (!(await l.count())) { console.log(`     (absent : ${sel})`); return false; } await l.tap({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(800);
   // (8 nov.) L'écran se calcule en tâche interruptible (startTransition) : on attend la fin du calcul
   // (`data-en-cours` de la barre, 4 s au plus), jamais un délai fixe seul (CLAUDE.md §6.5).
@@ -352,7 +364,7 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         // Les visites du menu ont empilé leurs écrans : B7–B9 repartent d'une page neuve (comme avant, où « Plus » n'empilait rien).
         await pg.close().catch(() => {}); ({ pg } = await ouvrirPage(ctx, '?tab=journee'));
         // B7 · balayages
-        await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="ventes"]');
+        await allerOnglet(pg, 'ventes');
         // Le milieu de l'écran, HORS d'une commande : un geste qui part d'un bouton, d'un lien,
         // d'un champ ou d'une rangée qui défile de côté appartient à ce qu'il touche (règle
         // `gesteHorsNavigation` d'App.jsx, 16 oct.). Le point fixe (200, 420) tombait depuis
@@ -397,10 +409,10 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         // d'un onglet de la barre à l'autre n'empile plus rien (src/navHistorique.js). Règle portée : le retour
         // depuis Argent ne montre AUCUN autre onglet de la barre ; il reste entier pour un écran du menu
         // (scripts/bancs/barre-achats.cjs A9) et pour les feuilles (B4).
-        await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="journee"]');
+        await allerOnglet(pg, 'journee');
         const h9 = await pg.evaluate(() => history.length);
-        await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="ventes"]');
-        await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="compta"]');
+        await allerOnglet(pg, 'ventes');
+        await allerOnglet(pg, 'compta');
         const h9b = await pg.evaluate(() => history.length);
         await pg.goBack().catch(() => {}); await pg.waitForTimeout(700);
         const r1 = await ecran(pg).catch(() => ({ ecran: '', url: 'perdu' }));
@@ -423,7 +435,7 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         // (26 nov., bancs natifs) Ventes natif (src/natif/ecrans/Ventes.jsx) : le filtre de site vit sous « Terminées » (les
         // listes « À envoyer » n'ont ici qu'un site : moins de deux sites ⇒ pas de filtre, src/filtrePlateforme.js). Même
         // exigence : rechargé, même écran, même liste, même site.
-        await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="ventes"]');
+        await allerOnglet(pg, 'ventes');
         await toucher(pg, '[data-colis-onglet-choix="toutes"]');
         // Le segmenté vient de se monter : un toucher pendant son calcul peut se perdre — on attend « Terminées » montré, un 2ᵉ toucher au plus (§6.5).
         if (!(await pg.waitForFunction(() => [...document.querySelectorAll('[data-vn-onglet="toutes"]')].some((x) => x.getClientRects().length), null, { timeout: 3000 }).then(() => true).catch(() => false))) {
@@ -442,7 +454,7 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         // R1 · compte choisi (Achats, compte 222)
         // (26 nov., bancs natifs) Ventes natif n'a plus de puces de compte (le compte est une colonne / un filtre du tableau) ;
         // la rangée des comptes `[data-compte-puce]` vit dans Achats : la reprise du compte choisi y est jugée.
-        await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="achats"]');
+        await allerOnglet(pg, 'achats');
         await toucher(pg, '[data-compte-puce="222"]');
         await pg.waitForFunction(() => [...document.querySelectorAll('[data-compte-puce="222"][data-actif="1"]')].some((x) => x.getClientRects().length), null, { timeout: 4000 }).catch(() => {});
         const r1bavant = await ecran(pg);
@@ -454,7 +466,7 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         await toucher(pg, '[data-compte-puce="*"]');
         // R2 · Colis · À retirer, app rouverte
         // (16 nov., barre-achats) Achats a son onglet dans la barre.
-        await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="achats"]');
+        await allerOnglet(pg, 'achats');
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=retraits' }))); /* (11 nov., lot DJ3) « À retirer » est en tête d'Achats */ await pg.locator('[data-colis-section="achats"]').first().waitFor({ timeout: 30000 });
         const r2avant = await ecran(pg);
         await pg.close();
