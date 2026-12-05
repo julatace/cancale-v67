@@ -117,7 +117,7 @@ RLS active ; « octets » = la réponse avant compression) :
 | Colis · bordereaux prêts | 0,62 / 2,33 ms | 0,19 / 0,4 ms | 0,57 / 2,28 ms | 0,36 / 0,74 ms | 3,6 → 7,9 Ko (chemin du fichier en plus) |
 | **Écrire · une vente de plus** | 8,78 / **36,85** ms | 0,13 / 0,25 ms | 9,16 / **44,4** ms | 0,33 / 0,47 ms | (une liste réécrite → une ligne insérée) |
 
-(p50 / p95.) DEBIT_5000
+(p50 / p95 ; 5 000 vendeurs : première série ; la seconde, lancée avec le débit, rend les mêmes ordres de grandeur — Ventes liste 11,8 / 104 ms → 0,36 / 0,59 ms, écrire 9,4 / 39 ms → 0,27 / 0,38 ms.)
 
 **Le débit en parallèle** (pgbench, 16 clients, 30 s ; une « ouverture » = `main` + ventes + annonces + à expédier
 + 40 conversations, pour un vendeur tiré au hasard, RLS active) :
@@ -126,7 +126,8 @@ RLS active ; « octets » = la réponse avant compression) :
 |---|---|---|---|---|---|
 | app_data · 1 000 vendeurs | 525 | 2 625 | 16,5 ms | 89,6 ms | 229 ms |
 | **cible · 1 000 vendeurs** | **5 520** | **27 602** | **2,7 ms** | **5,1 ms** | **6,9 ms** |
-DEBIT_LIGNES_5000
+| app_data · 5 000 vendeurs | 441 | 2 206 | 19,3 ms | 149,8 ms | 262 ms |
+| **cible · 5 000 vendeurs** | **3 889** | **19 447** | **3,7 ms** | **7,4 ms** | **10,9 ms** |
 
 **Le déclencheur `updated_at = now()`** (lot 0-M, 1 000 vendeurs, écriture mesurée puis annulée) : petite ligne
 0,102 → 0,117 ms (p50) ; grosse ligne (une vente de plus dans une liste de 2 000) 33,6 → 36,7 ms (p50) — le coût du
@@ -145,7 +146,7 @@ l'index (balayages), où la forme nue coûterait un appel par ligne.
 2. **Le gain est sur les octets et les écritures** : une ouverture de Ventes passe de ≈ 570 Ko (1,7 Mo pour un gros
    vendeur) à 9 Ko ; une écriture de vente de 37–44 ms (p95) à 0,25–0,5 ms. C'est ce qui décide du coût d'égress, du
    nombre de connexions occupées et de la taille de serveur (§3.10).
-3. **Un débit ×10 à machine égale** : 525 → 5 520 ouvertures/s. Les ~800 requêtes/s visées sont atteintes avec
+3. **Un débit ×9 à ×10 à machine égale** : 525 → 5 520 ouvertures/s (1 000 vendeurs), 441 → 3 889 (5 000). Les ~800 requêtes/s visées sont atteintes avec
    la cible sur une petite machine ; avec `app_data`, 2 625 lectures/s au mieux, et une queue (p99 229 ms) qui
    s'allonge dès qu'un gros vendeur ouvre l'app.
 4. **Une exception, les litiges** (e-mails, 5 000 vendeurs : 3,9 ms contre 1,5) : le filtre sur le texte du sujet
