@@ -257,6 +257,54 @@ modèle cible change :
 - Le banc mesure le débit réel en parallèle (pgbench, 16 clients, §2) avant/après ; la taille définitive se choisit
   sur une **copie de préproduction** (jamais vrm.center) au lot 0, avec les vrais temps de Supabase.
 
+### 3.11 Les adresses e-mail : UNE lecture indexée par e-mail reçu (demande R6, serveur)
+
+Aujourd'hui `email-inbound` relit, pour un e-mail qui n'arrive pas sur l'adresse unique, **toutes** les preuves
+d'adresse (`vrm_email_preuve_*` sous le propriétaire neutre, pages de 500) puis **tout** le registre
+(`vrm_email_owners`, une ligne par vendeur) : un coût qui grandit avec le nombre de vendeurs, payé à chaque e-mail
+(`capacite-3000.md` §3, n° 2 : le seul poste qui grandit au carré).
+
+Cible : une table **tenue par la base**, jamais écrite par un navigateur :
+`email_adresses (adresse text, owner uuid, prouvee boolean, source text, preuve_id text, maj timestamptz,
+primary key (adresse, owner))`.
+- Remplie par un déclencheur APRÈS écriture sur `app_data` pour deux familles seulement : les preuves
+  (`vrm_email_preuve_*`, ligne du propriétaire NEUTRE écrite par le serveur avec la clé de service : `owner` =
+  `data->>owner`, `prouvee` = `data->>etat = 'prouvee'`) et le registre (`vrm_email_owners` : `owner` = la COLONNE
+  `owner` de la ligne, jamais un champ de `data`). L'adresse est normalisée par la MÊME règle que le serveur
+  (fonction SQL recopiée de `api/_lib/preuve-adresse.js` par script, avec un audit d'égalité, comme les autres
+  copies refabriquées).
+- **Clé (adresse, owner), pas (adresse)** : deux vendeurs qui réclament la même adresse donnent DEUX lignes ; la route
+  lit `adresse=in.(…)` et applique la règle d'aujourd'hui (plusieurs propriétaires prouvés ⇒ **quarantaine au
+  propriétaire neutre**, jamais au hasard). La base ne tranche rien : elle range.
+- **RLS fermée** : ni `anon` ni `authenticated` ne lisent ni n'écrivent (seule la clé de service, côté `api/`).
+- Lecture : `email_adresses?adresse=in.(a,b)&select=owner,prouvee,source` — une lecture par clé primaire, ≈ 1 ms,
+  quel que soit le nombre de vendeurs. R6 code la route ; une lecture ratée ⇒ 503 (le service de réception rejoue),
+  comme aujourd'hui. Remplace l'index de la 048 (qui reste utile tant que la table n'est pas remplie).
+
+### 3.12 Les balayages de colis et le travail du matin (demande R6)
+
+Le passage `colis` (toutes les 15 min) fait 13 requêtes **globales** sur `app_data` filtrées par `id like
+'harvest_%_txn_%'`, `'email_track_%'`, `'email_bord_%'`, `'harvest_%_suivi_%'`, `'colis_suivi_%'`, `'harvest_%'`
+(captures), `'plantage_%'`… puis `meta->>…`. L'index `id text_pattern_ops` ne sert que le début de l'`id` : pour
+`harvest_%_txn_%` il lit TOUTES les lignes `harvest_` de tous les vendeurs (≈ 50 pages par requête aujourd'hui, ×N
+demain).
+
+Cible (lot 0, index seulement — aucune donnée changée) :
+- une colonne **`famille`** calculée par la base (`generated always as (vrm_famille(id)) stored`, fonction immuable
+  qui rend `harvest_txn`, `harvest_label`, `email_track`, `email_bord`, `colis_suivi`… à partir de l'`id`), et l'index
+  **`(famille, owner)`** : « toutes les transactions de tous les vendeurs » devient une lecture d'index exacte ;
+- des index partiels sur les clés `meta` que ces passages filtrent : `(famille, (meta->>'status'))` pour les suivis,
+  `(famille, (meta->>'capturedAt'))` pour les captures récentes, `(famille, (meta->>'at'))` pour les plantages —
+  seulement ceux que `pg_stat_statements` montre chauds au lot 0 (un index inutile ralentit chaque écriture) ;
+- R6 remplace `id=like.harvest_%25_txn_%25` par `famille=eq.harvest_txn` dans ses routes.
+Ajouter une colonne calculée réécrit la table : à faire **tôt** (96 Mo aujourd'hui : quelques secondes ; 250 Go
+demain : impossible sans arrêt).
+
+Les **résumés par vendeur** posés par l'extension pour le travail du matin (ventes à envoyer, colis à retirer) : une
+petite ligne `app_data` par vendeur (`vrm_resume_travail`, quelques Ko, projetée), lue par `famille=eq.vrm_resume`
+(index ci-dessus) ; le passage ne relit plus `harvest_%_orders_sold` ni `listings.items` entiers. Une fois le lot 4
+fait, les passages lisent les tables (`ventes where a_expedier`, index partiel) et le résumé devient inutile.
+
 ---
 
 ## 4. Le plan de migration — sans perte, sans arrêt, réversible
@@ -269,7 +317,7 @@ par un drapeau `localStorage`** : le serveur fait la recopie UNE fois, avec un p
 
 | lot | quoi | qui | retour arrière | contrôle d'égalité |
 |---|---|---|---|---|
-| **0** | Appliquer la **048** (index preuve d'adresse, purge du journal) ; activer `pg_stat_statements` en lecture ; relevé de référence (temps, octets, taille par famille) | Julien (éditeur SQL) + code | `drop index` (dans la 048) | — |
+| **0** | Appliquer la **048** (index preuve d'adresse, purge du journal) ; activer `pg_stat_statements` en lecture ; relevé de référence (temps, octets, taille par famille) ; colonne `famille` + index `(famille, owner)` et index `meta` chauds (§3.12) ; table `email_adresses` remplie par déclencheur (§3.11) ; copie de préproduction pour choisir la taille de serveur (§3.10) | Julien (éditeur SQL) + code (R6 : routes `email-inbound`, `ship-reminders`) | `drop index`, `drop column famille`, désactiver le déclencheur | `email_adresses` = registre + preuves recalculés (mêmes propriétaires par adresse) |
 | **1** | **Tables + recopie** : 038 renumérotée (053), élargie à Leboncoin, Vestiaire, eBay, `achats`, `conversations` ; colonne `ecrit_seq`, versions par clé de `main`, table `signaux_travail` (§3.8) ; déclencheurs APRÈS écriture sur `app_data` (une erreur de recopie n'empêche JAMAIS l'écriture) ; **remplissage serveur une fois**, par lots, avec point de restauration avant ; `vrm_tables_couverture()` | code ; Julien colle le SQL (essai annulé d'abord, comme le 11 nov. §6) | désactiver les 4 déclencheurs ; `drop` des tables (rien d'autre n'est touché) | couverture par famille ; identités et sommes au centime égales (la requête du banc, `egalite()`) ; 7 jours sans écart |
 | **2** | **PDF vers le stockage de fichiers** : double écriture (email-inbound et l'extension écrivent le PDF ET le fichier), recopie serveur des anciens, l'impression lit le fichier puis le PDF en base si absent | code (+ version d'extension) | lire seulement `pdfB64` (toujours là) | taille et empreinte SHA-256 identiques fichier / base, pour 100 % des bordereaux |
 | **3** | **Lectures en ombre** : drapeau serveur `vrm_lecture_tables` (ligne écrite par le serveur seul, par vendeur : `off` · `ombre` · `on`) ; en `ombre`, le serveur d'abord (`widget`, `ship-reminders`, bilan) puis chaque écran lit les DEUX et compare, affiche toujours l'ancien, note les écarts (`vrm_ombre_{date}`) | code | `off` | 7 jours d'ombre sans écart chez Julien par famille |
