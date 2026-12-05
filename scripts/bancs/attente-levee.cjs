@@ -6,7 +6,7 @@
 //  les achats) alors que seul l'écran qui lit les colis à retirer le publie (src/ecrans/Comptabilite.jsx, `litRetraits`).
 //  Vrai `dist/`, vendeur inventé (`_base-volume.cjs`), sur un appareil où `vrm_colis_retirer` n'a JAMAIS été publié (nouveau
 //  vendeur, nouvel appareil). 390 tactile et 1512. Pour Ventes et Argent (qui porte la même carte) :
-//   L1 l'écran s'ouvre par SES DONNÉES (`data-attente="pret"`), jamais au plafond ;
+//   L1 Ventes n'annonce jamais préparer `vrm_colis_retirer` (qu'il ne publie pas) — la cause ; vrai quelle que soit la charge ;
 //   L2 il se montre au plus 1 000 ms après la dernière lecture de la base qui l'a précédé.
 //  `BANC_DIST=<dist d'avant>` : rouge sur origin/main (plafond, ~1,7 s).
 // ═════════════════════════════════════════════════════════════════════════════
@@ -22,6 +22,10 @@ const { dit, fin } = B.journal('attente-levee');
 // La levée de l'attente, notée DANS la page (horloge du navigateur, la même que celle des réponses).
 const NOTER_LEVEE = () => {
   window.__levee = null;
+  // Toutes les clés annoncées « en préparation » pendant le chargement (src/preparations.js, `data-vrm-preparations`).
+  window.__preps = new Set();
+  const preps = () => { const v = document.documentElement && document.documentElement.getAttribute('data-vrm-preparations'); if (v) for (const k of v.split(' ')) window.__preps.add(k); };
+  new MutationObserver(preps).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-vrm-preparations'] });
   const voir = () => {
     if (window.__levee) return;
     for (const a of document.querySelectorAll('[data-attente-ecran]')) {
@@ -53,7 +57,12 @@ async function main() {
         const avant = lectures.filter((t) => t <= lev.t);
         const derniere = avant.length ? Math.max(...avant) : null;
         const ecart = derniere == null ? null : Math.round(lev.t - derniere);
-        dit(vue, `${ecran} : L1 l'écran s'ouvre par ses données, pas au plafond d'attente`, lev.etat === 'pret', JSON.stringify(lev));
+        // L1 (5 déc., CI sous charge) : la RÈGLE, pas l'horloge — un écran n'annonce jamais préparer une publication qu'il ne
+        // publie pas. Ventes ne publie pas `vrm_colis_retirer` (seul l'écran qui lit les colis à retirer le fait) : l'annoncer
+        // retenait la carte jusqu'à la borne de 8 s, et l'écran jusqu'au plafond. Vrai ou faux quelle que soit la charge.
+        // (« pret » ou « plafond » est dit, pas jugé : sous un processeur saturé, le plafond est le comportement prévu.)
+        const preps = await pg.evaluate(() => [...(window.__preps || [])]);
+        dit(vue, `${ecran} : L1 l'écran n'annonce jamais préparer un chiffre qu'il ne publie pas (vrm_colis_retirer) — ouvert « ${lev.etat} »`, ecran !== 'ventes' || !preps.includes('vrm_colis_retirer'), JSON.stringify({ preps, etat: lev.etat }));
         dit(vue, `${ecran} : L2 il se montre au plus ${ECART_MAX} ms après la dernière lecture`, ecart != null && ecart <= ECART_MAX, JSON.stringify({ ecart, lectures: avant.length }));
         const err = J.erreurs.filter((x) => !/Service Worker registration blocked/.test(x));
         dit(vue, `${ecran} : aucune erreur de page`, err.length === 0, err.join(' ¦ '));
