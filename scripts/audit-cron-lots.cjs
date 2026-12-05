@@ -194,6 +194,23 @@ const NEUTRE = '00000000-0000-0000-0000-000000000000';
   const q4 = await appel();
   vrai(q4.res.corps && q4.res.corps.lot, 'L4 un bail ÉCHU (passage coupé net) ne bloque pas : repris');
 
+  // ── L5 (5 déc., lot 4 « milliers de vendeurs ») : le curseur SURVIT au créneau ─────────────
+  //    Un passage « réveil » de 7 h 07 (UTC) coupé par son budget : les vendeurs qu'il n'a pas
+  //    atteints passent EN TÊTE du créneau de 7 h 37 (avant : son curseur était oublié).
+  for (const k of [...lignes.keys()]) if (/cron_curseur_|cron_bail_/.test(k)) lignes.delete(k);
+  const vraiNow = Date.now;
+  const T = Date.parse(new Date().toISOString().slice(0, 10) + 'T07:07:00Z');
+  const appelA = async (t, query) => { Date.now = () => t + (vraiNow() - depart); const depart = vraiNow(); try { const res = { code: 0, corps: null, setHeader() {}, status(c) { this.code = c; return this; }, json(x) { this.corps = x; return this; } }; const n0 = journal.length; await cron({ method: 'GET', query, headers: { authorization: 'Bearer secret-cron' } }, res); const j = journal.slice(n0); return { res, ordre: [...new Set(j.filter((x) => x.owner && OWNERS.includes(x.owner)).map((x) => x.owner))] }; } finally { Date.now = vraiNow; } };
+  process.env.VRM_CRON_BUDGET_MS = '400';
+  const rL5a = await appelA(T, { moment: 'reveil' });
+  const faitsL5 = new Set(((rL5a.res.corps || {}).bilans || []).filter((b) => !b.erreur && !b.reporte).map((b) => b.owner));
+  const oubliesL5 = OWNERS.filter((o) => !faitsL5.has(o));
+  process.env.VRM_CRON_BUDGET_MS = '600000';
+  const rL5b = await appelA(T + 30 * 60000, { moment: 'reveil' });
+  const teteL5 = rL5b.ordre.slice(0, oubliesL5.length);
+  vrai(rL5a.res.corps && rL5a.res.corps.lot && rL5a.res.corps.lot.budgetAtteint === true && oubliesL5.length > 0, `L5 le créneau de 7 h 07 est coupé par son budget (${oubliesL5.length} vendeurs pas atteints)`);
+  vrai(oubliesL5.length > 0 && teteL5.length === oubliesL5.length && teteL5.every((o) => oubliesL5.includes(o)) && (rL5b.res.corps.lot || {}).prioritaires === oubliesL5.length, `L5 le créneau de 7 h 37 les sert EN PREMIER (${(rL5b.res.corps.lot || {}).prioritaires} prioritaires)`, JSON.stringify({ oubliesL5: oubliesL5.length, prio: (rL5b.res.corps.lot || {}).prioritaires }));
+
   console.log(`\n${ko ? '❌' : '✅'} ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ audit planté : ' + (e && e.stack || e)); process.exit(1); });

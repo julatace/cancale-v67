@@ -2311,8 +2311,13 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // curseur par demi-heure (le mémo de chaque envoi évite les doublons).
     const dt = new Date(debutCron);
     const momentCurseur = reveil ? `reveil-h${dt.getUTCHours()}${dt.getUTCMinutes() < 30 ? 'a' : 'b'}` : horaire ? `soir-h${new Date(debutCron).getUTCHours()}` : soir ? 'soir' : 'matin';
+    // (5 déc., lot 4) Le créneau d'avant (même jour) : ses oubliés passent en tête de celui-ci.
+    const dtAvant = new Date(debutCron - (reveil ? 30 : 60) * 60000);
+    const momentPrecedent = dtAvant.toISOString().slice(0, 10) !== dt.toISOString().slice(0, 10) ? null
+      : reveil ? `reveil-h${dtAvant.getUTCHours()}${dtAvant.getUTCMinutes() < 30 ? 'a' : 'b'}` : horaire ? `soir-h${dtAvant.getUTCHours()}` : null;
     const budget = Number(process.env.VRM_CRON_BUDGET_MS) > 0 ? Number(process.env.VRM_CRON_BUDGET_MS) : BUDGET_VENDEURS_MS;
     const lot = await passerVendeurs({
+      precedent: momentPrecedent,
       owners, moment: momentCurseur, jour: parisDate(0), debut: debutCron, budgetMs: budget, parallele: VENDEURS_EN_PARALLELE,
       tempsVendeurMs: Number(process.env.VRM_CRON_VENDEUR_MS) > 0 ? Number(process.env.VRM_CRON_VENDEUR_MS) : TEMPS_VENDEUR_MS,   // (11 nov.) un vendeur énorme ne garde pas sa place
       traiter: (o) => contexteVendeur.run({ owner: o, compteurBilan, relance }, () => traiter()),

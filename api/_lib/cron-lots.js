@@ -76,9 +76,12 @@ export function planDuPassage({ owners, jour, curseurJour, curseurVeille }) {
 // comptée en échec, le suivant passe). `lireCurseur(id)` rend objet · null ·
 // undefined ; `ecrireCurseur(id, data)` rend vrai si la base a confirmé ;
 // `retirerCurseur(id)` (facultatif) efface un vieux curseur.
-export async function passerVendeurs({ owners, traiter, moment, jour, lireCurseur, ecrireCurseur, retirerCurseur, debut = Date.now(), budgetMs = BUDGET_VENDEURS_MS, parallele = 8, maintenant = () => Date.now(), tempsVendeurMs = TEMPS_VENDEUR_MS }) {
+// (5 déc., lot 4 « milliers de vendeurs ») `precedent` : le moment du CRÉNEAU d'avant (passages par
+// heure ou demi-heure : `reveil-h7a` → `reveil-h6b`). Son curseur tient le rôle de « la veille » : les
+// vendeurs que le créneau d'avant n'a pas atteints passent EN TÊTE de celui-ci (avant : perdus).
+export async function passerVendeurs({ owners, traiter, moment, jour, precedent = null, lireCurseur, ecrireCurseur, retirerCurseur, debut = Date.now(), budgetMs = BUDGET_VENDEURS_MS, parallele = 8, maintenant = () => Date.now(), tempsVendeurMs = TEMPS_VENDEUR_MS }) {
   const id = idCurseur(moment, jour);
-  const [curseurJour, curseurVeille] = await Promise.all([lireCurseur(id), lireCurseur(idCurseur(moment, jourAvant(jour, 1)))]);
+  const [curseurJour, curseurVeille] = await Promise.all([lireCurseur(id), lireCurseur(precedent ? idCurseur(precedent, jour) : idCurseur(moment, jourAvant(jour, 1)))]);
   const { aFaire, deja, prioritaires } = planDuPassage({ owners, jour, curseurJour, curseurVeille });
   const peutEcrire = curseurJour !== undefined;      // « pas su » : on n'écrit rien
   const faits = [...deja];
