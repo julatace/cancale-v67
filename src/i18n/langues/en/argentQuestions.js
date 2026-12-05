@@ -39,5 +39,10 @@ export default {
   "fa.grp.annulerPhrase": "Cancel their invoice with a credit note.",
   "fa.grp.verifier": "To check",
   "fa.grp.verifierPhrase": "Tap a sale to see what’s missing.",
-  "sa.mois.toucher": "Tap a month to see its amount."
+  "sa.mois.toucher": "Tap a month to see its amount.",
+  "sa.stock.vide": "Your stock hasn’t been read yet.",
+  "sa.stock.geste": "Open your Vinted wardrobe with the extension.",
+  "sa.mieux.sansPrix": "No purchase price entered: ranked by number of sales.",
+  "sa.mieux.sansDates": "No dated sale: ranked by number of sales.",
+  "sa.mieux.sansPrixN": {"one": "{n} more, no purchase price", "other": "{n} more, no purchase price"}
 };

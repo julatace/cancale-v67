@@ -39,5 +39,10 @@ export default {
   "fa.grp.annulerPhrase": "Storniere ihre Rechnung mit einer Gutschrift.",
   "fa.grp.verifier": "Zu prüfen",
   "fa.grp.verifierPhrase": "Tippe auf einen Verkauf, um zu sehen, was fehlt.",
-  "sa.mois.toucher": "Tippe auf einen Monat für seinen Betrag."
+  "sa.mois.toucher": "Tippe auf einen Monat für seinen Betrag.",
+  "sa.stock.vide": "Dein Bestand ist noch nicht gelesen.",
+  "sa.stock.geste": "Öffne deinen Vinted-Kleiderschrank mit der Erweiterung.",
+  "sa.mieux.sansPrix": "Kein Einkaufspreis erfasst: nach Anzahl der Verkäufe sortiert.",
+  "sa.mieux.sansDates": "Kein datierter Verkauf: nach Anzahl der Verkäufe sortiert.",
+  "sa.mieux.sansPrixN": {"one": "{n} weiterer, ohne Einkaufspreis", "other": "{n} weitere, ohne Einkaufspreis"}
 };

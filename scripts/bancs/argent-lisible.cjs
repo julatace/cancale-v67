@@ -9,7 +9,7 @@ require('./_porte-banc.cjs');
 //       répartition par site (parts qui ferment à 100 %), une barre par compte ;
 //    C  aucune contradiction : les six mois de l'Aperçu = ceux d'Argent · Mois · Vendu ; les sites de l'Aperçu = ceux de
 //       « Finances » (le même modèle) ; l'écart au mois d'avant d'Argent · Mois = celui de la vitrine (« par rapport à ») ;
-//    T  plus de mur de « — » : aucune carte de Pilotage ni de Leboncoin/Vestiaire avec 2 valeurs « — » ou plus visibles ;
+//    T  plus de mur de « — » : aucune carte de Pilotage, de Finances ni de Leboncoin/Vestiaire avec 2 valeurs « — » ou plus ;
 //       le journal pas lu se dit en UNE carte (`data-ps-bloc="journal-vide"`) ;
 //    Z  rien lu : l'Aperçu est UNE phrase et UN geste (`data-sa-vide`), aucun « 0 € » dans ses graphiques ;
 //    X  page sans débord, cibles ≥ 44 au doigt dans l'Aperçu, aucune erreur JS.
@@ -55,6 +55,9 @@ const MURS = () => {
   return { murs: out, journalVide: [...document.querySelectorAll('[data-ps-bloc="journal-vide"]')].filter(vu).length };
 };
 
+// Un segment de Statistiques, par son nom (`data-ps-seg-choix`) ; un build d'avant sans ce nom : par son rang.
+const seg = async (pg, cle, rang) => { const b = pg.locator(`[data-ps-seg-choix="${cle}"]`); if (await b.count()) await b.first().click(); else await pg.locator('[data-ps] [role="radio"]').nth(rang).click(); await pg.waitForTimeout(700); };
+
 async function unEcran(nav, nomBase, b, taille, sombre) {
   const ou = `${nomBase} ${taille} ${sombre ? 'sombre' : 'clair'}`;
   const W = Number(taille) < 600 ? 390 : 1512;
@@ -86,7 +89,7 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
       else dit(mois.cmp != null, `C ${ou} : l'écart au mois d'avant est dit sur Argent · Mois`, mois);
       dit(!s.zeros.length, `Z ${ou} : aucun « 0 € » posé dans l'Aperçu`, s.zeros);
       // Les sites de l'Aperçu = ceux de « Finances » (le même modèle `statsFenetre`).
-      await pg.locator('[data-ps] [role="radio"]').nth(2).click(); await pg.waitForTimeout(600);
+      await seg(pg, 'finances', 2);
       const fin = await pg.evaluate(() => (document.querySelector('[data-ps-bloc="sites"]') || { getAttribute: () => '' }).getAttribute('data-ps-sites'));
       const deFin = String(fin || '').split(',').filter(Boolean).map((x) => x.split(':')).filter((x) => x[1] && Number(x[1]) > 0).map((x) => x[0] + ':' + x[1]).sort().join(',');
       const deAp = s.sites.map((x) => x.cle + ':' + x.v).sort().join(',');
@@ -94,12 +97,14 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
     }
     dit(!s.deborde, `X ${ou} : la page ne déborde pas`);
     if (W < 600) dit(!s.cibles.length, `X ${ou} : cibles ≥ 44 au doigt`, s.cibles);
-    // Pilotage et le reste de l'écran : plus de mur de « — ».
-    await pg.locator('[data-ps] [role="radio"]').nth(1).click(); await pg.waitForTimeout(700);
-    const m = await pg.evaluate(MURS);
-    await pg.screenshot({ path: path.join(SHOTS, `${nomBase}-${W}-${sombre ? 'sombre' : 'clair'}-pilotage.png`) });
-    dit(!m.murs.length, `T ${ou} : aucune carte avec un mur de « — » (Pilotage, Leboncoin, Vestiaire)`, m.murs);
-    dit(m.journalVide === 1, `T ${ou} : le journal pas lu se dit en UNE carte`, m);
+    // Pilotage, Finances et le reste de l'écran : plus de mur de « — ».
+    for (const [cle, rang] of [['pilotage', 1], ['finances', 2]]) {
+      await seg(pg, cle, rang);
+      const m = await pg.evaluate(MURS);
+      await pg.screenshot({ path: path.join(SHOTS, `${nomBase}-${W}-${sombre ? 'sombre' : 'clair'}-${cle}.png`) });
+      dit(!m.murs.length, `T ${ou} ${cle} : aucune carte avec un mur de « — » (et Leboncoin, Vestiaire)`, m.murs);
+      if (cle === 'pilotage') dit(m.journalVide === 1, `T ${ou} : le journal pas lu se dit en UNE carte`, m);
+    }
     dit(!erreurs.length, `${ou} : aucune erreur JS`, erreurs);
   } catch (e) { dit(false, `${ou} : le contrôle est allé au bout`, String(e && e.stack || e).slice(0, 500)); }
   await ctx.close();

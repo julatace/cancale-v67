@@ -164,10 +164,16 @@ export default function StatsPilotage({ apercu = undefined, chiffreMois = undefi
       </Colonne>
       <Colonne pleine>
         <Carte titre={tr('v2.ps.stock.titre')} attrs={{ 'data-ps-bloc': 'stock' }}>
+          {/* (5 déc., Argent lisible) Rien de lu (ni l'écoulement ni les paires qui dorment) : UNE phrase qui dit quoi faire ; un chiffre
+              pas lu ne se montre pas en « — » à côté d'un chiffre lu. En lecture, les rangées gardent leur place. */}
+          {!E && !(Do && Do.valeur != null) && !lecture('ventes') ? <Rangee icone={<Icon name="box" size={22}/>} titre={tr('sa.stock.vide')} sousTitre={tr('sa.stock.geste')} lignes={2} attrs={{ 'data-ps-stock-vide': '' }}/> : <>
+          {E || lecture('ventes') ? <>
           <Rangee icone={<Icon name="box" size={22}/>} titre={tr('v2.st.stock.enLigne')} valeur={E ? nombre(E.enLigne) : '—'} valeurForte sousTitre={E ? '' : tr('v2.st.raison.ecoulement')} attrs={{ 'data-ps-enligne': E ? String(E.enLigne) : '' }}/>
           <Rangee icone={<Icon name="target" size={22}/>} titre={tr('v2.ps.taux')} valeur={E ? E.pct + ' %' : '—'} valeurForte sousTitre={E ? tr('v2.st.ecoulementSur', { v: nombre(E.ventes), n: nombre(E.enLigne) }) : tr('v2.st.raison.ecoulement')} attrs={{ 'data-ps-taux': E ? String(E.pct) : '' }}/>
+          </> : null}
           <Rangee icone={<Icon name="sleep" size={22}/>} titre={tr('v2.st.dorment.titre')} valeur={Do && Do.valeur != null ? (Do.partiel ? tr('journee.moins') + ' ' : '') + nombre(Do.valeur) : '—'} valeurForte
             sousTitre={Do && Do.valeur != null ? tr('v2.st.dorment.sous') : (Do && Do.raison) || tr('v2.jour.pasSu')} fin={onDorment ? 'chevron' : null} onClick={onDorment} attrs={{ 'data-ps-dorment': Do && Do.valeur != null ? String(Do.valeur) : '' }}/>
+          </>}
         </Carte>
       </Colonne>
       <Colonne pleine>
@@ -195,7 +201,7 @@ export default function StatsPilotage({ apercu = undefined, chiffreMois = undefi
             {/* (5 déc.) L'écart au mois d'avant est déjà dit plus bas (« Mois » de la vitrine, la même règle) : pas redit ici (§7). */}
           </div> : null}
           <div className="n-ps-barre" data-ps-barre="">
-            <Segmente libelle={tr('v2.ps.segments')} valeur={seg} onChange={setSeg} options={SEGMENTS_STATS.map((x) => ({ cle: x, libelle: tr('v2.ps.seg.' + x) }))}/>
+            <Segmente libelle={tr('v2.ps.segments')} valeur={seg} onChange={setSeg} options={SEGMENTS_STATS.map((x) => ({ cle: x, libelle: tr('v2.ps.seg.' + x), attrs: { 'data-ps-seg-choix': x } }))}/>
             <label className="n-ps-fenetre"><span className="n-ps-sr">{tr('v2.stats.periode')}</span>
               <select value={f} onChange={(e) => { setJour(null); setF(e.target.value); }} data-ps-fenetre-choix={f} aria-label={tr('v2.stats.periode')}>
                 {FENETRES.map((x) => <option key={x} value={x}>{tr('v2.ps.court.' + x)}</option>)}

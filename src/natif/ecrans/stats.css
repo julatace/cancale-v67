@@ -189,3 +189,11 @@
     .n-ps-barre > .n-segmente { flex: 1 1 100%; max-width: none; }
   }
 }
+@layer vrm-natif {
+  /* (5 déc.) « Ce que tu vends le mieux » : les lignes sans prix d'achat repliées sous UNE ligne qui se touche. */
+  .n-ps-mieux-sans-tete { display: flex; align-items: center; min-height: 44px; padding: 0 16px; font: var(--n-t-second-fort); color: var(--n-encre-2); cursor: pointer; list-style: none; }
+  .n-ps-mieux-sans-tete::-webkit-details-marker { display: none; }
+  .n-ps-mieux-sans-tete::after { content: ''; width: 8px; height: 8px; margin-inline-start: auto; border-right: 2px solid var(--n-encre-3); border-bottom: 2px solid var(--n-encre-3); transform: rotate(45deg); }
+  .n-ps-mieux-sans[open] > .n-ps-mieux-sans-tete::after { transform: rotate(-135deg); }
+  .n-ps-mieux-sans-tete:focus-visible { outline: 2px solid var(--n-accent); outline-offset: -2px; }
+}

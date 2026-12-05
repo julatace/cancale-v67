@@ -39,5 +39,10 @@ export default {
   "fa.grp.annulerPhrase": "Annulla la fattura con una nota di credito.",
   "fa.grp.verifier": "Da verificare",
   "fa.grp.verifierPhrase": "Tocca una vendita per vedere cosa manca.",
-  "sa.mois.toucher": "Tocca un mese per vederne l’importo."
+  "sa.mois.toucher": "Tocca un mese per vederne l’importo.",
+  "sa.stock.vide": "Il tuo stock non è ancora stato letto.",
+  "sa.stock.geste": "Apri il tuo guardaroba Vinted con l’estensione.",
+  "sa.mieux.sansPrix": "Nessun prezzo d’acquisto: ordinato per numero di vendite.",
+  "sa.mieux.sansDates": "Nessuna vendita datata: ordinato per numero di vendite.",
+  "sa.mieux.sansPrixN": {"one": "Altri {n}, senza prezzo d’acquisto", "other": "Altri {n}, senza prezzo d’acquisto"}
 };

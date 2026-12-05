@@ -39,5 +39,10 @@ export default {
   "fa.grp.annulerPhrase": "Annule leur facture par un avoir.",
   "fa.grp.verifier": "À vérifier",
   "fa.grp.verifierPhrase": "Touche une vente pour voir ce qui manque.",
-  "sa.mois.toucher": "Touche un mois pour son montant."
+  "sa.mois.toucher": "Touche un mois pour son montant.",
+  "sa.stock.vide": "Ton stock n’est pas encore lu.",
+  "sa.stock.geste": "Ouvre ton dressing sur Vinted avec l’extension.",
+  "sa.mieux.sansPrix": "Aucun prix d’achat saisi : classé par nombre de ventes.",
+  "sa.mieux.sansDates": "Aucune vente datée : classé par nombre de ventes.",
+  "sa.mieux.sansPrixN": {"one": "{n} autre, sans prix d’achat", "other": "{n} autres, sans prix d’achat"}
 };

@@ -39,5 +39,10 @@ export default {
   "fa.grp.annulerPhrase": "Anula su factura con una factura rectificativa.",
   "fa.grp.verifier": "Por revisar",
   "fa.grp.verifierPhrase": "Toca una venta para ver qué falta.",
-  "sa.mois.toucher": "Toca un mes para ver su importe."
+  "sa.mois.toucher": "Toca un mes para ver su importe.",
+  "sa.stock.vide": "Tu stock aún no se ha leído.",
+  "sa.stock.geste": "Abre tu armario de Vinted con la extensión.",
+  "sa.mieux.sansPrix": "Ningún precio de compra: ordenado por número de ventas.",
+  "sa.mieux.sansDates": "Ninguna venta con fecha: ordenado por número de ventas.",
+  "sa.mieux.sansPrixN": {"one": "{n} más, sin precio de compra", "other": "{n} más, sin precio de compra"}
 };
