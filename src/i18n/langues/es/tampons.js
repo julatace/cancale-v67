@@ -128,6 +128,8 @@ export default {
   "tampons.apx.manque": {"one": "Falta {n} etiqueta", "other": "Faltan {n} etiquetas"},
   "tampons.apx.reessayer": "Reintentar",
   "tampons.apx.sansNum": "Sin N°",
-  "tampons.apx.attenteVintedNote": "Esperando a Vinted: el n.º llegará con la lectura de Vinted. El sello lo dice, nunca el título solo.",
-  "tampons.apx.sansNumNote": "Sin n.º: vincula el anuncio. El sello dice «Sin n.º», nunca el título solo.",
+  "tampons.apx.attenteVintedNote": "El n.º llegará con la lectura de Vinted.",
+  "tampons.apx.sansNumNote": "Sin n.º: vincula el anuncio.",
+  "tampons.apx.sansNumPourquoi": "El sello dice «Esperando a Vinted» o «Sin n.º», nunca el título solo: un artículo se reconoce por el identificador de su anuncio, nunca por su título.",
+  "tampons.apx.relier": "Vincular",
 };

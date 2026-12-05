@@ -29,6 +29,8 @@ import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import SceneTampons from './SceneTampons.jsx';
+import { ouvrirLiaison } from '../liaisonEtat.js';   // (5 déc.) « Relier » d'un bordereau sans N° hors Vinted
+const NOM_SITE_APX = { leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
 import { absentsDuLot } from './lotSimple.js';
 import { Z_APERCU_IMPRESSION } from './couches.js';
 import '../styles-tampons.css';
@@ -259,7 +261,18 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
             {poseCourante ? <button type="button" className="sb-lien vrm-apx-origine" data-impr-apercu-origine={`${plageCourante.cle}:n`} disabled={occupe} onClick={() => onOrigine(plageCourante.cle, 'n', poseCourante)}>{tr('tampons.apercu.origine.n')}</button> : null}
           </div>
           {/* (5 déc., Julien : « jamais par le titre ») Sans N° prouvé : l'aperçu le DIT (le tampon écrit l'état, jamais le titre seul). */}
-          {!itCourant.retour && !String(itCourant.numero || '').trim() ? <p className="vrm-apx-note" data-impr-apercu-sans-num={itCourant.site || ''}>{tr(attenteVinted(itCourant) ? 'tampons.apx.attenteVintedNote' : 'tampons.apx.sansNumNote')}</p> : null}
+          {!itCourant.retour && !String(itCourant.numero || '').trim() ? (
+            <div className="vrm-apx-sans-num" data-impr-apercu-sans-num={itCourant.site || ''}>
+              <p className="vrm-apx-note">{attenteVinted(itCourant) ? <><b>{tr('vl.attenteVinted')}</b>{' · '}{tr('tampons.apx.attenteVintedNote')}</> : tr('tampons.apx.sansNumNote')}</p>
+              {/* Hors Vinted : « Relier » ouvre la liaison de CE site sur l'identité de SON annonce (le lien posé à la main, §5).
+                  Vinted : aucun bouton (décision du 2 déc. : le N° vient seul de l'identité, audit-ventes-relier-achat). */}
+              {!attenteVinted(itCourant) && NOM_SITE_APX[itCourant.site] ? (
+                <button type="button" className="sb-lien vrm-apx-relier" data-impr-apercu-relier={itCourant.site} disabled={occupe}
+                  onClick={() => { const id = itCourant.ligne && itCourant.ligne.annonceId; ouvrirLiaison(id ? { site: NOM_SITE_APX[itCourant.site], id } : { site: NOM_SITE_APX[itCourant.site] }); }}>{tr('tampons.apx.relier')}</button>
+              ) : null}
+              <details className="vrm-apx-pourquoi"><summary>{tr('acc.pourquoi')}</summary><p>{tr('tampons.apx.sansNumPourquoi')}</p></details>
+            </div>
+          ) : null}
           {poseCourante && (poseCourante.mode === 'marge' || poseCourante.mode === 'fiche') ? <p className="vrm-apx-note" data-impr-apercu-signal={poseCourante.mode}>{tr(`tampons.apx.${poseCourante.mode}`)}</p> : null}
           {plages.length > 1 ? (
             <div className="vrm-apx-ruban" role="tablist" aria-label={tr('tampons.apx.ruban')}

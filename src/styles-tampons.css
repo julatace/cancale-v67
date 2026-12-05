@@ -100,6 +100,13 @@
 .vrm-apx-papier:focus-visible{outline:2px solid var(--n-accent,#000);outline-offset:2px;border-radius:999px;}
 .vrm-apx-papier:disabled{cursor:default;}
 .vrm-apx-note{margin:0;font:var(--n-t-second,400 13px/18px system-ui);color:var(--n-encre-2,#555);}
+/* (5 déc.) Un bordereau sans N° : la phrase, « Relier » (hors Vinted), « Pourquoi ? » replié. */
+.vrm-apx-sans-num{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;}
+.vrm-apx-sans-num .vrm-apx-note{flex:1 1 220px;}
+.vrm-apx-relier{min-height:44px;}
+.vrm-apx-pourquoi{flex:1 0 100%;font:var(--n-t-second,400 13px/18px system-ui);color:var(--n-encre-2,#555);}
+.vrm-apx-pourquoi summary{cursor:pointer;min-height:32px;display:flex;align-items:center;}
+.vrm-apx-pourquoi p{margin:4px 0 0;}
 .vrm-apx-scene{position:relative;border-radius:14px;background:var(--n-carte-2,#E9E9E9);}
 .vrm-apx-piste.vrm-tampons-apercu-liste{display:flex;flex-direction:row;gap:0;margin:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;}
 .vrm-apx-piste::-webkit-scrollbar{display:none;}

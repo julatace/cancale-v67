@@ -128,6 +128,8 @@ export default {
   "tampons.apx.manque": {"one": "{n} label missing", "other": "{n} labels missing"},
   "tampons.apx.reessayer": "Try again",
   "tampons.apx.sansNum": "No number",
-  "tampons.apx.attenteVintedNote": "Waiting for Vinted: the number will come with the Vinted read. The stamp says so, never the title alone.",
-  "tampons.apx.sansNumNote": "No number: link the listing. The stamp says “No number”, never the title alone.",
+  "tampons.apx.attenteVintedNote": "The number will come with the Vinted read.",
+  "tampons.apx.sansNumNote": "No number: link the listing.",
+  "tampons.apx.sansNumPourquoi": "The stamp says “Waiting for Vinted” or “No number”, never the title alone: an item is recognised by its listing ID, never by its title.",
+  "tampons.apx.relier": "Link",
 };

@@ -330,8 +330,10 @@ async function scenarioD(b, vue) {
     await toucher(o, '[data-impr-apercu-vignette] >> nth=4');
     await attendre(pg, () => { const p = document.querySelector('.vrm-apx-piste'); const it = document.querySelectorAll('[data-impr-apercu-item]')[4]; return p && it && Math.abs(p.getBoundingClientRect().left - it.getBoundingClientRect().left) < 4; }, null, 40000);
     await pg.waitForTimeout(400);
-    const note = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-impr-apercu-sans-num]')].find((x) => x.getClientRects().length); return e ? e.textContent.trim() : null; });
+    const note = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-impr-apercu-sans-num] .vrm-apx-note')].find((x) => x.getClientRects().length); return e ? e.textContent.trim() : null; });
     dit(!!note && /^Attente Vinted/.test(note), `${nom} : D3 l'aperçu de la vente sans N° dit « Attente Vinted … » (jamais le titre seul)`, String(note));
+    // D3 (décision du 2 déc., gardée) : une vente VINTED sans N° n'a PAS de bouton « Relier » (le N° vient seul de son identité).
+    dit(!(await pg.$('[data-impr-apercu-relier]')), `${nom} : D3 Vinted sans N° : aucun bouton « Relier »`);
     await shot(pg, `${vue}-sans-num`);
     const poignees = await pg.evaluate(() => [...document.querySelectorAll('.vrm-apx-fenetre')].filter((f) => f.getClientRects().length).map((f) => { const F = f.getBoundingClientRect();
       return [...f.querySelectorAll('[data-tampon-poignee]')].map((h) => { const r = h.getBoundingClientRect(), d = (h.querySelector('i') || h).getBoundingClientRect(), B = h.closest('[data-tampon-el]').getBoundingClientRect();
