@@ -15,6 +15,12 @@ Il prolonge — sans le refaire — le travail du 11 nov. (`docs/passation/2026-
   de forme ci-dessous, §3.12), rien n'est deviné. La 048 était déjà posée. Suite : R6 passe ses routes à
   `famille=eq.`, une par une, avec le contrôle d'égalité. 055 (après #1753) et 056 (après #1754) : prêtes, pas
   appliquées. 053 : brouillon (`supabase/brouillons/`).
+- **5 déc. · la ligne sans famille : aucune règle à ajouter.** Sa forme (requête §3.12) : longueur 23, forme
+  `__aaaaa_aaaaaaa_aaaaa__`, propriétaire non neutre — un marqueur ou une sonde entre doubles soulignés. Aucun code
+  du dépôt ne fabrique cette forme (recherche dans `src/`, `api/`, l'extension, `scripts/`, les migrations ; la seule
+  sonde voisine, `__sonde_droits_ecriture__` de Réglages, est plus longue et n'est jamais écrite : refusée par
+  conception, 409/401). Aucun balayage ne vise un id qui commence par `__` (aucun `id=like.__`, aucun `like '__…'`) :
+  elle n'est dans aucune famille balayée, elle reste lisible par son id exact. La 054 ne change pas.
 
 Outils livrés avec ce document :
 
