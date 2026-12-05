@@ -15405,6 +15405,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     [achatsAffiches, selEff, modeRetraits, depComptes.deplies, depComptes.maxCompte, achatsMax]);
   const [achatsOutilsOuverts, setAchatsOutilsOuverts] = useState(false);
   const [detailRetraitsTel, setDetailRetraitsTel] = useState(false);   // (23 nov., revue UX #7) le détail des retraits demandé par « ⋯ » (téléphone)
+  // (5 déc., audit-site-3 — décision de la coordination : « une rangée qui n'ouvre rien ne s'affiche pas ») « ⋯ → Tout le détail
+  // des retraits » ne se montre que si le détail EXISTE : le bloc qui le rend (plus bas, `data-v2-detail-retraits`) le note pendant
+  // le rendu ; la rangée lit la note du rendu d'avant (le menu « ⋯ » s'ouvre par un toucher, donc après au moins un rendu).
+  const refDetailRetraits = React.useRef(false);
+  const detailRetraitsDispo = refDetailRetraits.current;
+  refDetailRetraits.current = false;
   // ── ACHATS · ACTIONS RAPIDES (note interne + menu « … ») ──────────────────
   // Note interne par achat (synchronisée, clé = transaction_id) + menu groupant
   // les actions (attestation d'achat / remboursement, étiquette SKU, masquer).
@@ -23846,7 +23852,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // (la somme SUE des sources, src/aTrancher.js — « au moins » s'il en manque une).
         // (16 nov., captures de Julien) Sans ce que les cartes CI-DESSUS disent déjà (src/aTrancher.js `JOB_SOURCE`) :
         // le même nombre ne s'écrit pas deux fois sur Ma journée (§7). L'écran « À trancher » garde tout.
-        const aTrJ = aTrancher ? sansSourcesDitesTrancher(aTrancher, sourcesDitesParTrancher(jobs)) : null;
+        // (5 déc., a-trancher-visible) Une source n'est « déjà dite » que par une carte AFFICHÉE. Les cartes de cycle
+        // (« N°x supprimé de Vinted », `j.cycle`) ne le sont plus depuis le lot DJ4 (`cyclesJ` vide : ces articles vivent dans
+        // « À trancher ») ; comptées quand même, elles retiraient `supprimes-vinted` de « À trancher » — l'article n'était dit
+        // NULLE PART (banc stock-juste J/A/P/T, rouge sur main).
+        const aTrJ = aTrancher ? sansSourcesDitesTrancher(aTrancher, sourcesDitesParTrancher(jobs.filter((j) => !j.cycle))) : null;
         // (1er déc.) … et pas AVANT de savoir : une source comptée que l'entrée « N infos à compléter » dira peut-être (ses
         // compteurs encore `undefined`) ⇒ la ligne attend (rien d'affiché puis retiré : banc a-trancher-stable).
         const aTrAttend = aTrJ && nCplBorne === undefined && entreesCompleter !== null
@@ -26626,7 +26636,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             et ventes, le détail des retraits, la calculette (mêmes gestes, mêmes chemins). */}
         {!modeRetraits && !baseKO && achatsOutilsOuverts && !ordiAchats && dansPlateforme ? <Natif.Groupe attrs={{ 'data-achats-plus-gestes': '' }}>
           <Natif.Rangee icone={<Icon name="link" size={20}/>} titre={tr('glisser.entree')} fin="chevron" onClick={() => ouvrirGlisser()} attrs={{ 'data-glisser-ouvrir': 'achats' }}/>
-          <Natif.Rangee icone={<Icon name="qr" size={20}/>} titre={tr('v2.passe.detail')} fin="chevron" onClick={() => { setDetailRetraitsTel(true); setTimeout(() => { try { const el = document.querySelector('[data-v2-detail-retraits]'); if (el) { el.style.scrollMarginTop = '96px'; el.scrollIntoView({ block: 'start' }); } } catch (_) {} }, 120); }} attrs={{ 'data-achats-detail-retraits': '' }}/>
+          {detailRetraitsDispo ? <Natif.Rangee icone={<Icon name="qr" size={20}/>} titre={tr('v2.passe.detail')} fin="chevron" onClick={() => { setDetailRetraitsTel(true); setTimeout(() => { try { const el = document.querySelector('[data-v2-detail-retraits]'); if (el) { el.style.scrollMarginTop = '96px'; el.scrollIntoView({ block: 'start' }); } } catch (_) {} }, 120); }} attrs={{ 'data-achats-detail-retraits': '' }}/> : null}
           <Natif.Rangee icone={<Icon name="euro" size={20}/>} titre={tr('achats.calculette')} fin="chevron" onClick={() => { try { window.dispatchEvent(new Event('vrm:calculette')); } catch (_) {} }} attrs={{ 'data-achats-calculette': '' }}/>
         </Natif.Groupe> : null}
         {!modeRetraits && !baseKO && achatsOutilsOuverts && <div className="vrm-achats-outils" id="vrm-achats-outils" data-achats-outils="ouverts">
@@ -30900,7 +30910,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     {/* (20 nov., bugs-terrain) Le détail replié n'est RENDU qu'ouvert : fermé, ses lignes (LigneRetraitF) se recalculaient à
                         chaque rendu d'Achats — 7,9 s de calcul sur 25 s au profil (volume de sa base, processeur ×4). */}
                     {/* (23 nov., revue UX #7) Au téléphone, le détail se demande par « ⋯ » (il n'est plus posé au-dessus de la liste). */}
-                    {ancienne && ancienne !== videSite && (ordiAchats || detailRetraitsTel) ? <DetailsRepliOuvert className="vrm-repli" attrs={{ 'data-v2-detail-retraits': '' }} resume={tr('v2.passe.detail')}>{ancienne}</DetailsRepliOuvert> : null}
+                    {(ancienne && ancienne !== videSite ? (refDetailRetraits.current = true) : false) && (ordiAchats || detailRetraitsTel) ? <DetailsRepliOuvert className="vrm-repli" attrs={{ 'data-v2-detail-retraits': '' }} resume={tr('v2.passe.detail')}>{ancienne}</DetailsRepliOuvert> : null}
                   </div></QuandLuV2>; })()}
                 {/* (8 nov., retraits) LES COLIS SORTIS DE « À RETIRER », AVEC LA RAISON LUE ET SA DATE (§5 : un colis
                     caché est un colis perdu). Le transporteur, l'e-mail ou la commande Vinted ont dit retiré, livré ou

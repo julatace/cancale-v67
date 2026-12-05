@@ -67,11 +67,12 @@ const TEL = { W: 414, H: 868, BORD: 12, EW: 390, EH: 844, BARRE: 47, BAS: 20 };
 const SCENE_HTML = (fmt) => `<!doctype html><html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=${FORMATS[fmt].w}">
 <style>
-:root{--encre:#1d1d1f;--fond:#f5f5f7;--bleu:#0071E3;--gris:#6e6e73}
+/* (1er déc., accueil-public) la scène prend l'identité EN SERVICE (src/natif/jetons.css) : blanc, encre noire, plus aucun bleu vif. */
+:root{--encre:#000000;--fond:#FFFFFF;--bleu:#000000;--gris:#555555}
 html,body{margin:0;width:${FORMATS[fmt].w}px;height:${FORMATS[fmt].h}px;overflow:hidden;background:var(--fond);
   font-family:'Inter Display','Inter',-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;color:var(--encre);
   -webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
-#fond{position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 100%,#e9e9ee 0%,#f5f5f7 55%,#fbfbfd 100%)}
+#fond{position:absolute;inset:0;background:linear-gradient(180deg,#FFFFFF 0%,#F3F3F3 100%)}
 #monde{position:absolute;left:0;top:0;width:${TEL.W}px;height:${TEL.H}px;transform-origin:0 0}
 .tel{position:absolute;inset:0;border-radius:68px;background:linear-gradient(145deg,#3a3a3c,#1c1c1e 40%,#2c2c2e);
   box-shadow:0 0 0 1.5px #0b0b0c inset,0 0 0 3px #48484a inset,0 40px 80px -30px rgba(0,0,0,.45),0 18px 36px -18px rgba(0,0,0,.35)}

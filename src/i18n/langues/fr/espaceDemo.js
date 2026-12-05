@@ -45,4 +45,9 @@ export default {
   "demo.conf.titre": "Démo : supprimer l’annonce ?",
   "demo.conf.desc": "Exemple seulement : rien n’est supprimé, quelle que soit ta réponse.",
   "demo.conf.ok": "Supprimer (démo)",
+  "version.lib": "Version de l’app",
+  "version.desc": "{date} · {code}",
+  "version.inconnue": "Version non vérifiée",
+  "version.phrase": "Compare ce code avec celui de ton autre appareil : différent, recharge.",
+  "version.recharger": "Recharger la dernière version"
 };
