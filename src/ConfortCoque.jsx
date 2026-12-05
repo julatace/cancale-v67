@@ -18,7 +18,10 @@ export default function ConfortCoque({ uid, entetes, onDeconnexion, ticketQr = '
   const [ticket, setTicket] = React.useState(ticketQr);
   const [atelier, setAtelier] = React.useState(atelierDansLAdresse);
   React.useEffect(() => {
-    const f = () => setAtelier(true);
+    // (4 déc., audit-site-2) `vrm:atelier` porte AUSSI les ateliers d'une paire (`ouvrirAtelier('studio'|'seance'|'couleur')`,
+    // src/App.jsx, avec `detail.quoi`) : l'écran d'atelier ne s'ouvre que sur SON évènement nu (Réglages → « Écran d'atelier »).
+    // Avant : ouvrir le studio photo d'une fiche ouvrait aussi ce plein écran PAR-DESSUS, et plus aucun bouton du studio ne répondait.
+    const f = (e) => { if (e && e.detail && e.detail.quoi) return; setAtelier(true); };
     window.addEventListener('vrm:atelier', f);
     return () => window.removeEventListener('vrm:atelier', f);
   }, []);

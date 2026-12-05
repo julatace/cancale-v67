@@ -63,6 +63,7 @@ export default {
   "confort.aide.partager": "Partager le lien",
   "confort.aide.partageTitre": "Colis à préparer",
   "confort.aide.copie": "Lien copié",
+  "confort.aide.abonnement": "Abonnement coupé : le lien pour ton aide est en pause.",
   "confort.aide.trop": "Déjà 3 liens actifs : coupe-en un d'abord.",
   "confort.aide.actif": "Actif jusqu'à {quand}",
   "confort.aide.coupe": "Coupé",

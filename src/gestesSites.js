@@ -49,14 +49,18 @@ export const GESTES_SITES = Object.freeze({
     ecrire: g({ porte: 'favoris', par: 'panneau', ext: 'ecrireInteressesLbc', app: 'src/ouvrirPanneau.js:ouvrirPanneau' }),
     // Mettre en pause (réversible) : le geste de l'interface Leboncoin, appris.
     retirer: g({ porte: 'pause', par: 'file', dist: 'pause', ext: 'gesteLbcInterface', app: 'src/agir/Agir.jsx:pauseLbcAgir', reversible: true }),
-    republier: null,
+    // 4 déc. (ext. 5.539, `lbcrepublier`) : republier = le panneau de l'extension sur leboncoin.fr — SA confirmation « sans
+    //    retour », puis une copie (photos, texte, prix, N°) gardée AVANT la suppression, et la remise sans booster, même N°.
+    republier: g({ porte: 'republier', par: 'panneau', ext: 'republierLbcCarte', app: 'src/ouvrirPanneau.js:ouvrirPanneau', confirme: true }),
   }),
   vestiaire: Object.freeze({
     prix: g({ porte: 'baisser', par: 'feuille', dist: 'prix', ext: 'baisserPrixVestiaire', app: 'src/PrixPartout.jsx:PrixPartout' }),
     // Message (et offre facultative) aux « j'aime » : le panneau de l'extension, sur SON clic (5.459).
     ecrire: g({ porte: 'favoris', par: 'panneau', ext: 'envoyerVcFav', app: 'src/ouvrirPanneau.js:ouvrirPanneau' }),
-    // Vestiaire : aucun chemin pour retirer ou republier une annonce — on ne l'invente pas.
-    retirer: null,
+    // 4 déc. (ext. 5.539, `vcsupprime`) : retirer = SUPPRIMER (sans retour), par le panneau de l'extension, le geste APPRIS
+    //    de SA suppression à la main (pas appris ⇒ le bouton du panneau est éteint et dit le geste), SA confirmation d'abord.
+    retirer: g({ porte: 'supprimer', par: 'panneau', ext: 'supprimerVcCarte', app: 'src/ouvrirPanneau.js:ouvrirPanneau', confirme: true }),
+    // Republier sur Vestiaire : aucun chemin — on ne l'invente pas.
     republier: null,
   }),
   ebay: Object.freeze({
@@ -121,7 +125,7 @@ export function celluleGeste(site, geste, annonce, verdict) {
   if (g.seulement === 'invendue' && a.etat !== 'invendue') return { sorte: 'eteint', raison: 'en-ligne', cle: 'gp.raison.enLigne', vars: {} };
   // Retirer une annonce déjà retirée (masquée, en pause) : rien à faire.
   if (geste === 'retirer' && (a.etat === 'masquee' || a.etat === 'en-pause' || a.etat === 'hors-ligne')) return { sorte: 'eteint', raison: 'deja', cle: 'gp.raison.deja', vars: {} };
-  if (geste === 'republier' && site === 'vinted' && a.etat !== 'en-ligne') return { sorte: 'eteint', raison: 'pas-en-ligne', cle: 'gp.raison.pasEnLigne', vars: {} };
+  if (geste === 'republier' && (site === 'vinted' || site === 'leboncoin') && a.etat !== 'en-ligne') return { sorte: 'eteint', raison: 'pas-en-ligne', cle: 'gp.raison.pasEnLigne', vars: {} };
   if ((geste === 'prix' || (site === 'ebay' && geste === 'ecrire')) && a.prixC == null) return { sorte: 'eteint', raison: 'prix-pas-lu', cle: 'gp.raison.prixPasLu', vars: {} };
   if (!verdict || verdict.ok !== true) return { sorte: 'eteint', raison: (verdict && verdict.raison) || 'passu', cle: (verdict && verdict.cle) || 'agir.raison.passu', vars: (verdict && verdict.vars) || {}, porte: true };
   return { sorte: 'action', g };

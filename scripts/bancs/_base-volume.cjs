@@ -158,7 +158,10 @@ function fabriquer({ comptes = 7, volumeReel = false, qr = false, ventes = 0, ac
   // (api/email-inbound.js la garde d'un e-mail à l'autre), et la forme d'aujourd'hui
   // (`suivi`, `status` available/delivered, code, lieu, `recuSur`).
   if (qr) {
-    const image = (i) => Buffer.from(Array.from({ length: 1800 }, (_, k) => (i * 31 + k * 7) % 251)).toString('base64');
+    // (4 déc., A2) Un VRAI QR (qrcode-generator) de SON code : avant, 1 800 octets au hasard — partout ailleurs l'image était
+    // cassée et la feuille des codes disait « QR pas gardé hors ligne ». Même poids qu'avant (~2,4 Ko en base64, case de 8).
+    const qrcode = require('qrcode-generator');
+    const qrDe = (code) => { const q = qrcode(0, 'M'); q.addData(String(code)); q.make(); const u = q.createDataURL(8, 16); return { qrB64: u.split(',')[1], qrType: u.slice(5, u.indexOf(';')) }; };
     for (let i = 0; i < 60; i++) {
       const enJeu = i < 8;
       rows.push({ id: `email_track_chronopost_XW${400000000 + i}FR`, data: { type: 'suivi', carrier: 'chronopost', suivi: `XW${400000000 + i}FR`,
@@ -166,7 +169,7 @@ function fabriquer({ comptes = 7, volumeReel = false, qr = false, ventes = 0, ac
         subject: enJeu ? `Votre colis XW${400000000 + i}FR est disponible` : `Votre colis XW${400000000 + i}FR a été retiré`,
         receivedAt: iso(i * J), emailAt: iso(i * J), arriveLe: iso(i * J + 3600000), code: String(100000 + i), code2: null, artTitle: `Paire ${i}`,
         lieu: `Relais ${i}\n12 rue des Lilas\n35000 Rennes`, limite: iso(-(7 - i) * J), consigne: false,
-        qrB64: image(i), qrType: 'image/png', qrUrl: null, account: 'compte' + (i % 7), ...(i % 5 === 0 ? { recuSur: ['ventes@exemple.fr'] } : {}) } });
+        ...qrDe(100000 + i), qrUrl: null, account: 'compte' + (i % 7), ...(i % 5 === 0 ? { recuSur: ['ventes@exemple.fr'] } : {}) } });
     }
   }
   rows.push({ id: 'email_journal', data: { entries: Array.from({ length: 80 }, (_, i) => ({ at: iso(i * 3600000), type: 'message', to: 'x@y.fr' })) } });

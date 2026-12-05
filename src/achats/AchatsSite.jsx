@@ -13,6 +13,8 @@ import { photoArticle } from '../photosArticles.js';
 import { ordreRecent, quandLeboncoin, quandVestiaire } from '../ordreRecent.js';
 import { STYLE_FLOU } from '../flouCompte.js';
 import { publierAchatsSite } from './nombresAchatsSites.js';
+import { publierTuilesSite } from './tuilesAchatsSites.js';
+import { useVueAchatsVitrine } from './vitrineRetraits.js';
 import { Icon, ilYaCourt, fmt, lbcEuro, lbcAnnulee, lbcFinalisee, lbcExpediee, dateCourteVc } from '../App.jsx';
 
 function Liste({ site, etat, maj = null, geste = '', enRoute = [], recus = [], annules = [] }) {
@@ -38,6 +40,26 @@ function Liste({ site, etat, maj = null, geste = '', enRoute = [], recus = [], a
 
 const date = (d) => (d && !isNaN(d) ? d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : '');
 
+// Les tuiles d'un site pour la vitrine (null : rien de lu). Mêmes règles d'état que la liste ci-dessous.
+const prixN = (v) => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null; };
+function tuilesDe(site, lbcVentes, d, floute) {
+  if (site === 'leboncoin') {
+    if (!lbcVentes || !Array.isArray(lbcVentes.achats)) return null;
+    return lbcVentes.achats.filter((o) => o && o.txId != null).map((o) => {
+      const annule = lbcAnnulee(o), recu = !annule && lbcFinalisee(o), route = !annule && !recu && lbcExpediee(o);
+      const etat = annule ? tr('av.etat.annule') : recu ? tr('av.etat.arrive') : route ? tr('av.etat.route') : (String(o.stepLabel || '').trim() || tr('av.etat.paye'));
+      const t = Date.parse(o.dateVente || '') || 0;
+      return { cle: String(o.txId), titre: o.title || '', photo: photoArticle(o) || '', prix: lbcEuro(o.price) || '', prixN: o.price != null && Number.isFinite(Number(o.price)) && Number(o.price) > 0 ? Number(o.price) / 100 : null,   // centimes (comme `lbcEuro`)
+        etat, cat: route ? 'route' : 'autre', t, href: o.label && /^https?:\/\//.test(String(o.label.trackingUrl || '')) ? o.label.trackingUrl : '', flou: !!floute(o) };
+    });
+  }
+  if (!d || !d.achats) return null;
+  const recuVc = (v) => /livr|reçu|recu|delivered|completed|termin/i.test(String(v.etat || ''));
+  return Object.entries(d.achats).filter(([, v]) => v && typeof v === 'object').map(([id, v]) => ({ cle: String(id), titre: v.nom || '', photo: v.photo || '',
+    prix: v.montant && isFinite(Number(v.montant.valeur)) ? fmt(v.montant.valeur) : '', prixN: v.montant ? prixN(v.montant.valeur) : null,
+    etat: v.etat || (recuVc(v) ? tr('av.etat.arrive') : tr('av.etat.route')), cat: recuVc(v) ? 'autre' : 'route', t: Date.parse(v.date || '') || 0, href: '', flou: !!floute(v) }));
+}
+
 // `floute(o)` : la ligne d'un AUTRE compte que celui ouvert (lbcFloute / vcFloute de l'écran) — estompée, inerte.
 export default function AchatsSite({ site, lbcVentes = null, d = undefined, floute = () => false }) {
   // (25 nov., filtre par plateforme d'Achats) Le nombre d'achats que CE site montre, publié (src/achats/nombresAchatsSites.js) ;
@@ -49,6 +71,15 @@ export default function AchatsSite({ site, lbcVentes = null, d = undefined, flou
   const pasLuPub = site !== 'leboncoin' && d === null;
   React.useEffect(() => { publierAchatsSite(site, 'liste', nPub, { pasLu: pasLuPub }); }, [site, nPub, pasLuPub]);
   React.useEffect(() => () => publierAchatsSite(site, 'liste', null), [site]);
+  // (4 déc. soir, A2 — règle 11) Les MÊMES achats, publiés en tuiles pour la grille de la vitrine d'Achats (une tuile par achat,
+  // clé = SON identifiant : n° de transaction Leboncoin, id Vestiaire ; jamais rapprochée d'une autre). Sous la vitrine, ce
+  // morceau ne montre plus sa propre liste (les mêmes achats seraient deux fois à l'écran).
+  const vitrine = useVueAchatsVitrine();
+  const tuiles = tuilesDe(site, lbcVentes, d, floute);
+  const sigT = tuiles ? tuiles.map((t) => t.cle + '~' + t.etat + '~' + t.prix).join('|') : '';
+  React.useEffect(() => { publierTuilesSite(site, 'liste', tuiles); }, [site, sigT]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => () => publierTuilesSite(site, 'liste', null), [site]);
+  if (vitrine) return null;
   if (site === 'leboncoin') {
     const achats = (lbcVentes && lbcVentes.achats) || [];
     const etape = (o) => (lbcAnnulee(o) ? '' : lbcFinalisee(o) ? tr('achats.site.recus') : lbcExpediee(o) ? tr('achats.site.enRoute') : String(o.stepLabel || '').trim());

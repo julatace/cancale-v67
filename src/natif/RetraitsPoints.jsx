@@ -205,6 +205,50 @@ function LigneColis({ x, aides, Photo, Icon, nouveaux, guichet = null, avecLimit
   );
 }
 
+// (4 déc., Julien : « enlève les grosses cases avec les colis à retirer en haut, laisse comme dans Toutes : […] à retirer en
+// longueur, tu as le QR code et tout ça sur la longueur ») LA RANGÉE LONGUE : un colis = une ligne — photo, titre, point
+// (nom · ville) et échéance LUE, le code (toucher ⇒ le comptoir), le QR s'il est FOURNI, « Retiré ». Les mêmes données et les
+// mêmes gestes que la carte du point (aucune règle neuve) ; un colis « à vérifier » garde sa mention, jamais caché (§5).
+function LigneLongue({ x, p, aides, Photo, Icon, Logo = null, nouveaux, guichet = null, loc = 'fr-FR', nomT = '', transp = '' }) {
+  const neuf = !!(nouveaux && estNouveau(nouveaux.etat, x.cle || x.id));
+  const conflit = x.codesDesaccord && x.codesDesaccord.length > 1;
+  const code = conflit ? '' : (x.code || '');
+  const qr = aides.qrSrc(x);
+  const [qrKo, setQrKo] = React.useState(false);   // un QR qui ne répond pas : rien plutôt qu'une image cassée (le code reste)
+  const aCode = !!(x.code || x.code2 || qr || conflit);
+  const ouvrir = guichet && aCode ? () => guichet(x) : (aCode ? aides.enGrand(x) : null);
+  const voir = ouvrir ? () => { if (neuf) nouveaux.vu(x.cle || x.id); ouvrir(); } : null;
+  const mention = mentionVerif(x);
+  const rg = rangeeRetrait(x) || { limite: {} };
+  // (4 déc.) Les IDENTITÉS du colis, comme la carte (`Contenu`) : l'achat relié (SA transaction, SA photo), la vente retournée,
+  // ou « pas encore lu » et sa raison — la règle « un code ⇒ son achat » se juge aussi sur cette liste (banc retrait-contenu-code).
+  const c0 = x.contenu || null;
+  const relie = !!(c0 && c0.etat === 'relie'), autre = !!(c0 && c0.etat === 'autre-site'), retour = !!(c0 && c0.etat === 'retour'), pasLu = !!(c0 && c0.etat === 'pas-lu');
+  const srcPhoto = ((relie || autre || retour) && c0.photo) || x.photo || null;
+  const phrasePasLu = pasLu ? texteContenu(c0, tr) : '';
+  const lieu = [p && p.nom ? p.nom : (nomT || tr('retraits.p.pointRelais')), p && p.ville && p.nom && !String(p.nom).includes(p.ville) ? p.ville : ''].filter(Boolean).join(' · ');
+  const echeance = !mention && rg.limite && rg.limite.source === 'lue' && rg.limite.jour ? texteJourLimite(rg.limite.jour, loc) : '';
+  // Le titre : celui de l'achat relié (ou de la vente retournée, ou de l'e-mail), comme la carte ; sans contenu lu, « Colis {transporteur} ».
+  const c = x.contenu || null;
+  const titreLu = c && (c.etat === 'relie' || c.etat === 'autre-site' || c.etat === 'retour') ? (c.titre || '') : (rg && rg.titreDe === 'email' ? rg.titre : '');
+  const titre = titreLu || (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : (aides.titre ? aides.titre(x) : ''));
+  return (
+    <li className={'n-rp-longue-ligne' + (neuf ? ' is-nouveau' : '') + (mention ? ' is-verif' : '')} data-rp-longue-ligne={x.cle || x.id} data-rp-colis={x.cle || x.id} data-rp-code={code} data-rp-verif={mention || undefined}>
+      <span className="n-rp-longue-photo" aria-hidden="true" data-rp-photo={srcPhoto ? '1' : '0'} data-rp-photo-src={(relie || autre || retour) && srcPhoto ? srcPhoto : undefined}>{srcPhoto && Photo ? Photo(srcPhoto) : (transp && Logo ? <Logo cle={transp} taille={30}/> : (Icon ? <Icon name="box" size={20}/> : null))}</span>
+      <span className="n-rp-longue-txt" data-rp-contenu={c0 ? c0.etat : ''} data-rp-contenu-tx={relie || retour ? c0.tx : undefined}>
+        <span className="n-rp-longue-titre" data-rp-titre="" data-rp-pas-lu={pasLu ? '' : undefined} data-v2-contenu-raison={pasLu ? c0.raison : undefined}>{x.num ? <span className="n-rp-longue-num"><Plaque numero={x.num}/></span> : null}{titre}</span>
+        <span className="n-rp-longue-sous" data-rp-longue-lieu="">{lieu}{echeance ? <span className="n-rp-longue-ech" data-rp-longue-echeance={rg.limite.jour}>{' · ' + echeance}</span> : null}{phrasePasLu ? <span className="n-rp-longue-pourquoi" data-rp-pas-lu-pourquoi=""><Pourquoi>{phrasePasLu}</Pourquoi></span> : null}</span>
+        {mention ? <span className="n-rp-etiquette n-rp-longue-mention" data-n-ton="ambre" data-rp-verif-mention={mention}>{tr(MENTION[mention] || MENTION.autre)}</span> : null}
+      </span>
+      {code ? <button type="button" className="n-rp-longue-code" data-rp-longue-code="" onClick={voir || undefined} aria-label={tr('retraits.g.montrer1') + ' · ' + code}>{grouperCode(code).map((m, i) => <code key={i + ':' + m}>{m}</code>)}</button>
+        : <span className="n-rp-longue-sans-code" data-rp-sans-code={conflit ? 'conflit' : 'pas-lu'}>{tr(conflit ? 'v2.passe.codesEnConflit' : 'retraits.v.codePasLu')}</span>}
+      {qr && !qrKo ? <button type="button" className="n-rp-longue-qr" data-rp-qr="" onClick={voir || undefined} aria-label={tr('retraits.v.qrEnGrand') + ' · ' + titre}><img src={qr} alt="" loading="lazy" decoding="async" onError={() => setQrKo(true)}/></button>
+        : <span className="n-rp-longue-qr-vide" aria-hidden="true" data-rp-qr-absent={qr ? 'ko' : 'aucun'}/>}
+      {aides.retirer ? <button type="button" className="sb-touche n-rp-longue-retire" data-rp-longue-retire="" aria-label={tr('retraits.g.retire') + ' · ' + titre} onClick={() => { try { aides.retirer(x); } catch (_) {} }}>{Icon ? <Icon name="check" size={16}/> : null}<span>{tr('retraits.g.retire')}</span></button> : null}
+    </li>
+  );
+}
+
 // QUAND un achat en route arrive (src/relaisPrevision.js) : une date LUE, le texte de Vinted, ou « pas encore dite ».
 function phraseArrivee(a, loc) {
   const ar = arriveePrevue(a);
@@ -358,7 +402,8 @@ export function RienARetirer({ phrase = '' }) {
 // (23 nov., lot retours-suivi) « c » (défaut) : la proposition C — une carte blanche par point, chaque colis en rangée compacte
 // (photo, titre, N° · avant le…, le CODE à droite, son QR en vignette ; toucher = plein écran), « Itinéraire » / « Code » en boutons
 // au pied. « a » et « b » restent pour les captures de comparaison (`vrm_banc_retrait_variante`).
-const varianteRetrait = () => { try { const v = localStorage.getItem('vrm_banc_retrait_variante'); return v === 'a' || v === 'b' ? v : 'c'; } catch (_) { return 'c'; } };
+// (4 déc., Julien) La présentation par défaut : les RANGÉES LONGUES (« liste ») ; les cartes par point (« c ») restent pour les bancs.
+const varianteRetrait = () => { try { const v = localStorage.getItem('vrm_banc_retrait_variante'); return v === 'a' || v === 'b' || v === 'c' ? v : 'liste'; } catch (_) { return 'liste'; } };
 export function RetraitsPoints({ points = [], aides, Photo, Icon, Logo, enRouteSansPoint = [], extRelais = 'ok', titre = '', scanner = null, variante = varianteRetrait(), compact = false }) {
   const propres = points.map((p) => ({ ...p, arrives: (p.arrives || []).filter((x) => x && !x.redirige) }));
   const avec = trierPoints(propres.filter((p) => { const d = colisDuPoint(p); return d.comptes.length + d.verif.length > 0; }));
@@ -372,7 +417,7 @@ export function RetraitsPoints({ points = [], aides, Photo, Icon, Logo, enRouteS
   const loc = localeCourante();
   // (24 nov., retrait-parfait) LE COMPTOIR : { p, depart } — ouvert sur le toucher d'un code, d'un QR ou de « Montrer ».
   const [guichet, setGuichet] = React.useState(null);
-  const avecGuichet = variante === 'c' && !!(aides && aides.retirer);
+  const avecGuichet = (variante === 'c' || variante === 'liste') && !!(aides && aides.retirer);
   const ouvrirGuichet = avecGuichet ? (p, x) => { if (nouveaux && x) nouveaux.vu(x.cle || x.id); setGuichet({ p, depart: (x && (x.cle || x.id)) || '' }); } : null;
   // Les QR hébergés de tous les points, mis en réserve tant que le réseau est là (hors ligne au comptoir, ils restent).
   const qrsHeberges = points.flatMap((p) => (p.arrives || []).map((x) => (aides && aides.qrSrc ? aides.qrSrc(x) : ''))).filter((u) => /^https:\/\//i.test(String(u || '')));
@@ -418,10 +463,18 @@ export function RetraitsPoints({ points = [], aides, Photo, Icon, Logo, enRouteS
       {/* Rien à retirer ni à prévoir sous un point, mais des achats en route sans point lu : « Rien à retirer » d'abord (jamais une
           liste vide sous un titre), la rangée repliée des achats sans point dessous. */}
       {!avec.length && !bientot.length ? <RienARetirer/> : null}
-      {avec.length ? <div className="n-rp-cartes" data-v2-bloc="passes">
+      {avec.length && variante === 'liste' ? <ul className="n-rp-longue" data-rp-longue={String(r.colis)} data-v2-bloc="passes">
+        {avec.flatMap((p) => { const d = colisDuPoint(p); const nomT = ((p.transporteurs || [])[0] && aides.nomTransporteur) ? aides.nomTransporteur(p.transporteurs[0]) : '';
+          return [...d.comptes, ...d.verif].map((x) => <LigneLongue key={x.cle || x.id} x={x} p={p} aides={aides} Photo={Photo} Icon={Icon} Logo={Logo} transp={(p.transporteurs || [])[0] || ''} nouveaux={nouveaux} loc={loc} nomT={nomT} guichet={ouvrirGuichet ? (c) => ouvrirGuichet(p, c) : null}/>); })}
+      </ul> : null}
+      {avec.length && variante !== 'liste' ? <div className="n-rp-cartes" data-v2-bloc="passes">
         {avec.map((p, i) => <CartePoint key={p.cle || p.numero} p={p} aides={aides} Photo={Photo} Icon={Icon} Logo={Logo} nouveaux={nouveaux} apple={apple} loc={loc} variante={variante} premier={i === 0} ouvrirGuichet={ouvrirGuichet}/>)}
       </div> : null}
-      {bientot.length ? <section className="n-rp-bientot" data-rp-bientot-liste={String(bientot.length)} aria-label={tr('retraits.p.bientot')}>
+      {bientot.length && variante === 'liste' ? <details className="n-rp-routes" data-rp-bientot-liste={String(bientot.length)}>
+        <summary className="n-rp-routes-tete"><span>{tr('ru.rp.bientot', { n: nRoute })}</span></summary>
+        <ul className="n-rp-liste">{bientot.flatMap((p) => (p.attendus || []).map((a) => <LigneEnRoute key={a.id} a={a} Photo={Photo} Icon={Icon} loc={loc}/>))}</ul>
+      </details> : null}
+      {bientot.length && variante !== 'liste' ? <section className="n-rp-bientot" data-rp-bientot-liste={String(bientot.length)} aria-label={tr('retraits.p.bientot')}>
         <h2 className="n-rp-section">{tr('retraits.p.bientot')}</h2>
         <div className="n-rp-cartes">
           {bientot.map((p) => <CartePoint key={p.cle || p.numero} p={p} aides={aides} Photo={Photo} Icon={Icon} Logo={Logo} nouveaux={nouveaux} apple={apple} loc={loc} variante={variante}/>)}

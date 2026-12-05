@@ -44,6 +44,8 @@ export const FENETRE_MS = 2000;
 // fait après une lecture pendue part sur le réseau au lieu de la rejoindre.
 export const VOL_MAX_MS = 8000;
 export const MAX_ENTREES = 256;
+// (4 déc., audit-vitesse) Une lecture `no-store` ne rejoint qu'une lecture identique partie il y a au plus ce délai.
+export const JOINT_STRICT_MS = 100;
 // (31 oct., banc vitesse) Un passage de FOND — la cloche, l'agent eBay — n'est
 // pas un geste : il recalcule ce qu'il y a à faire, une réponse de quelques
 // secondes lui va aussi bien qu'une neuve. Il le DÉCLARE (`vrmFond: true`) et
@@ -265,7 +267,13 @@ export function creerLecturesPartagees(fetchOrig, base, opts = {}) {
       return p;
     }
     // (22 nov.) Le signal posé par la borne des lectures (src/lectureBornee.js, `vrmBorne`) n'est pas celui d'un appelant : partagé.
-    if (requete || init && ((init.signal && init.vrmBorne !== true) || init.body != null || (init.cache && init.cache !== 'default'))) return fetchOrig(input, init);
+    // (4 déc., audit-vitesse) `cache: 'no-store'` veut dire « une réponse NEUVE, jamais une gardée » (relecture d'un
+    // comparer-et-échanger, preuve du parcours…) : elle ne reçoit JAMAIS une réponse finie. Mais deux lectures identiques
+    // parties au MÊME moment (deux montages du même crochet) lisent la même chose : la seconde rejoint la première tant
+    // qu'elle est EN COURS, partie depuis moins de `JOINT_STRICT_MS`, et sans écriture entre les deux (`gen`). Mesuré au
+    // banc budget-vitesse : les compteurs du parcours d'arrivée partaient deux fois, à la même milliseconde.
+    const strict = !!(init && init.cache === 'no-store');
+    if (requete || init && ((init.signal && init.vrmBorne !== true) || init.body != null || (init.cache && init.cache !== 'default' && !strict))) return fetchOrig(input, init);
     // Une requête pendue ne doit pas retenir sa réponse et ses en-têtes à vie.
     const date = maintenant();
     for (const [k, v] of cache)
@@ -274,7 +282,7 @@ export function creerLecturesPartagees(fetchOrig, base, opts = {}) {
     const cle = url + '\n' + ENTETES_CLE.map((n) => lireEntete(h, n)).join('\n');
     const e = cache.get(cle);
     const accepte = (init && init.vrmFond === true) || ligneDeSite(url.slice(prefixe.length)) ? fenetreFond : fenetre;
-    if (e && e.gen === gen && (e.fin == null ? maintenant() - e.debut < volMax : maintenant() - e.fin < accepte)) {
+    if (e && e.gen === gen && (strict ? e.fin == null && maintenant() - e.debut <= JOINT_STRICT_MS : e.fin == null ? maintenant() - e.debut < volMax : maintenant() - e.fin < accepte)) {
       stats.partagees++;
       return e.p.then((r) => r.clone());
     }

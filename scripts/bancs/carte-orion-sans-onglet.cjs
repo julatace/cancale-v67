@@ -29,6 +29,7 @@
 //  Le mot de passe reste proposé dans l'iframe de l'extension seulement.
 //  `--badge chemin --src chemin --retour chemin --ext dossier` : d'autres copies (preuve §6.1).
 // ════════════════════════════════════════════════════════════════════════════
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');

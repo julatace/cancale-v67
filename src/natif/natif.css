@@ -405,10 +405,7 @@
   .n-page { position: relative; display: flex; flex-direction: column; min-height: 100%; background: var(--n-fond); color: var(--n-encre); }
   .n-barre-titre {
     position: sticky; top: 0; z-index: 30; box-sizing: border-box;
-    /* (4 déc., R9 — capture 390 : « Aujourd'h[scanner]i ») Les colonnes de côté valent AU MOINS leur contenu : quatre boutons à
-       droite (scanner, loupe, bulle, profil ≈ 176 px) dépassaient de leur moitié et passaient SUR le petit titre centré. Le titre
-       prend la place qui reste (et se coupe en « … »), il reste centré quand elle suffit. */
-    display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr);   /* (4 déc., audit-site-1) les gestes de droite gardent leur place : le petit titre passait SOUS le scanner à 390 px ; il se coupe au lieu de chevaucher */ align-items: center;
     min-height: calc(var(--n-h-barre) + var(--n-haut-sur)); padding: var(--n-haut-sur) calc(var(--n-marge) - 8px) 0;
     color: var(--n-encre); font: var(--n-t-barre);
   }
@@ -513,15 +510,17 @@
   .n-feuille-poignee:focus-visible { outline-offset: -2px; }
   .n-feuille-poignee-trait { width: 36px; height: 5px; border-radius: var(--n-r-rond); background: var(--n-bord); }
   .n-feuille-barre {
-    position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); align-items: center;
+    position: relative; z-index: 1; display: grid; grid-template-columns: minmax(var(--n-cible), 1fr) minmax(0, auto) minmax(var(--n-cible), 1fr); align-items: center;
     min-height: var(--n-cible); padding: 14px 4px 2px; pointer-events: none;
   }
   .n-feuille-gauche { display: flex; justify-content: flex-start; min-width: 0; }
   .n-feuille-droite { display: flex; justify-content: flex-end; min-width: 0; }
   .n-feuille-gauche > *, .n-feuille-droite > * { pointer-events: auto; }
   .n-feuille-titre { margin: 0; padding: 0 8px; min-width: 0; font: var(--n-t-barre); letter-spacing: normal; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* (4 déc., audit-site-2, robot) Colonnes latérales à 44 px au moins : un titre long (« N°303 · New Balance … ») écrasait le « × »
+     à 35 px de large. Le titre, lui, se coupe (ellipsis). */
   .n-feuille-croix {
-    appearance: none; -webkit-appearance: none; position: relative; display: flex; align-items: center; justify-content: center;
+    flex: 0 0 auto; appearance: none; -webkit-appearance: none; position: relative; display: flex; align-items: center; justify-content: center;
     width: var(--n-cible); height: var(--n-cible); margin: 0; padding: 0; border: 0; border-radius: var(--n-r-rond); background: transparent;
     color: var(--n-encre); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   }

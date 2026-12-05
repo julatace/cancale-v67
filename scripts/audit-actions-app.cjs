@@ -55,6 +55,7 @@ const REGLES = new Set(['src/actionsExtension.js', 'src/prixAttente.js', 'src/pr
 // Les commandes de l'extension qui N'AGISSENT PAS sur une plateforme (une raison chacune).
 const NON_GESTES = {
   bordereau: 'générer un bordereau et lire son PDF : autorisé et automatique (CLAUDE.md §3)',
+  etiquetteEbay: 'récupérer le PDF d\'une étiquette eBay DÉJÀ payée par l\'acheteur : page lue, PDF existant en GET, aucun clic ni achat (§2.8, §3 « récupérer son PDF » ; audit-etiquette-ebay-ext)',
   ebayMarque: 'une marque dans SA base (eBay)', lbcMarque: 'une marque dans SA base', vcMarque: 'une marque dans SA base',
   etatBaisses: 'lecture', exec: 'canal brut : les écritures sont refusées par vmrExec', fileReseauAnnuler: 'annule un geste en attente (rien ne part)',
   importSiteTout: 'lecture (import)', importTout: 'lecture (import)', lbcQuota: 'lecture', lbcRelire: 'lecture', listesVinted: 'lecture',

@@ -60,6 +60,7 @@ export default {
   "confort.aide.partager": "Link teilen",
   "confort.aide.partageTitre": "Pakete vorzubereiten",
   "confort.aide.copie": "Link kopiert",
+  "confort.aide.abonnement": "Abo beendet: der Link für deine Hilfe ist pausiert.",
   "confort.aide.trop": "Schon 3 aktive Links: Sperre zuerst einen.",
   "confort.aide.actif": "Aktiv bis {quand}",
   "confort.aide.coupe": "Gesperrt",

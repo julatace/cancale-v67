@@ -130,6 +130,10 @@ async function rendre(b, { tel, sombre, scenario }) {
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
   const rows = [{ id: 'main', data: MAIN }, ...Object.values(LIGNES).filter((r) => !(scenario === 'partiel' && r.id === 'harvest_222_listings')), ...Object.values(lignesVc(scenario))];
+  // (5 déc., vc-numeros) V2 = l'app ouverte DIRECTEMENT sur le Stock : Aujourd'hui (le morceau `Comptabilite`, qui lançait
+  // la numérotation Vestiaire) n'arrive que 8 s plus tard. Avant le correctif, l'annonce Vestiaire sans référence restait
+  // « sans N° » dans ce cas (1 passage sur 6 sous charge) ; ici, à chaque passage. La numérotation ne dépend d'aucun écran.
+  if (scenario === 'vc-sans-num') await pg.route(/\/assets\/Comptabilite-[^/]*\.js$/, async (r) => { await new Promise((ok) => setTimeout(ok, 8000)); try { await r.continue(); } catch (_) {} });
   await pg.route('**/rest/v1/**', (route) => {
     const u = decodeURIComponent(metaVersData(route.request().url()));
     const j = (d, st = 200) => route.fulfill({ status: st, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(d) });
@@ -141,8 +145,14 @@ async function rendre(b, { tel, sombre, scenario }) {
     ]);
     // « rien » : les annonces de chaque plateforme ne répondent pas (la base, elle, oui).
     if (scenario === 'rien' && /id=eq\.(harvest_\d+_listings|lbc_listings|lbc_ventes|ebay_comptes|ebay_listings|vc_listings|vc_ventes)/.test(u)) return j({ message: 'panne inventée' }, 500);
+    // (4 déc., portage) La MÊME panne quand ces lignes sont demandées dans une lecture GROUPÉE (`id=in.(…)`) : sans elle,
+    // le scénario « rien » lisait tout par le lot et ne mesurait plus rien.
+    if (scenario === 'rien' && /[?&]id=in\.\([^)]*(harvest_\d+_listings|lbc_listings|lbc_ventes|ebay_comptes|ebay_listings|vc_listings|vc_ventes)/.test(u)) return j({ message: 'panne inventée' }, 500);
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
     const forme = (r) => (sel && !/^id,data$|^data$/.test(sel) ? projette(r, sel) : { ...r, updated_at: new Date(AUJ).toISOString() });
+    // (4 déc., portage) Les lectures GROUPÉES de `main` (`src/lectureGroupee.js` : `id=in.(a,b,…)`) — la forme d'aujourd'hui.
+    const inn = /[?&]id=in\.\(([^)]*)\)/.exec(u);
+    if (inn) { const ids = inn[1].split(',').map((x) => x.replace(/^"|"$/g, '')); return j(rows.filter((r) => ids.includes(r.id)).map(forme)); }
     const eq = /id=eq\.([^&]*)/.exec(u);
     if (eq) return j(rows.filter((r) => r.id === eq[1]).map(forme));
     const lk = /id=like\.([^&]*)/.exec(u);
@@ -191,6 +201,9 @@ const ouvrirPop = async (pg, sel) => {
   if (ok) await pg.locator('[data-popup-pourquoi] > summary').first().click().catch(() => {});
   return ok;
 };
+// (4 déc., portage) Un total PARTIEL se dit partiel à l'écran : « au moins N » d'hier, ou « N+ » depuis le 23 nov. (revue
+// UX P2 : « 36+ » plutôt que « ≥ 36 » que personne ne lisait). La règle, pas l'orthographe : le nombre ET sa marque.
+const AU_MOINS_VU = (txt, n) => new RegExp('au moins ' + n + '\\b|\\b' + n + '\\+').test(String(txt || ''));
 const fermerPop = async (pg) => { if (!(await pg.locator('[data-popup-corps]').count())) return; await pg.keyboard.press('Escape'); await pg.waitForSelector('[data-popup-corps]', { state: 'detached', timeout: 4000 }).catch(() => {}); };
 const dansPop = async (pg, sel, f, arg) => { const o = await ouvrirPop(pg, sel); const r = await pg.evaluate(f, arg); if (o) await fermerPop(pg); return r; };
 
@@ -209,7 +222,7 @@ const dansPop = async (pg, sel, f, arg) => { const o = await ouvrirPop(pg, sel);
         // A — les chiffres en tête.
         const tete = await dansPop(pg, '[data-stock-actuelles]', () => { const el = document.querySelector('[data-stock-actuelles]'); const pop = document.querySelector('[data-popup-corps]'); if (!el) return null; return { n: el.getAttribute('data-stock-actuelles'), am: el.getAttribute('data-stock-au-moins'), ac: el.getAttribute('data-stock-a-confirmer'), ma: el.getAttribute('data-stock-masquees'), txt: (el.innerText + ' ' + (pop ? pop.innerText : '')).replace(/\s+/g, ' ') }; });
         dit(!!tete && tete.n === '5' && tete.am === '0', `${t} : A/V1 — (DJ4) 5 paires EN LIGNE (N°2 sur deux sites, N°9 Vinted+Vestiaire : une fois chacune ; N°41 Vestiaire seul ; ni N°21 à confirmer ni N°5 masquée), pas « au moins »`, JSON.stringify(tete));
-        dit(!!tete && tete.ac === '1' && /compte_beta/.test(tete.txt) && /à confirmer/.test(tete.txt), `${t} : A — à part : 1 « à confirmer », le compte NOMMÉ`, tete && tete.txt);
+        dit(!!tete && tete.ac === '1' && /compte_beta/.test(tete.txt) && /à confirmer/i.test(tete.txt), `${t} : A — à part : 1 « à confirmer », le compte NOMMÉ`, tete && tete.txt);
         dit(!!tete && tete.ma === '1' && /masquée/.test(tete.txt), `${t} : A — à part : 1 masquée par Vinted (toujours chez toi)`, tete && tete.txt);
         // B — la liste.
         const liste = await pg.evaluate(() => [...document.querySelectorAll('[data-stock-annonce]')].map((el) => ({ k: el.getAttribute('data-stock-annonce'), e: el.getAttribute('data-stock-annonce-etat'), p: el.getAttribute('data-stock-annonce-plats'), o: el.getAttribute('data-stock-annonce-place') })));
@@ -264,7 +277,7 @@ const dansPop = async (pg, sel, f, arg) => { const o = await ouvrirPop(pg, sel);
       await essaie(t + ' partiel', async () => {
         const { ctx, pg, errs } = await rendre(b, { tel, sombre, scenario: 'partiel' });
         const tete = await dansPop(pg, '[data-stock-actuelles]', () => { const el = document.querySelector('[data-stock-actuelles]'); const pop = document.querySelector('[data-popup-corps]'); return el ? { n: el.getAttribute('data-stock-actuelles'), am: el.getAttribute('data-stock-au-moins'), txt: (el.innerText + ' ' + (pop ? pop.innerText : '')).replace(/\s+/g, ' ') } : null; });
-        dit(!!tete && tete.n === '5' && tete.am === '1' && /au moins/.test(tete.txt) && /compte_beta/.test(tete.txt), `${t} : G — compte_beta pas lu : « au moins 5 », le compte nommé`, JSON.stringify(tete));
+        dit(!!tete && tete.n === '5' && tete.am === '1' && AU_MOINS_VU(tete.txt, 5) && /compte_beta/.test(tete.txt), `${t} : G — compte_beta pas lu : « au moins 5 », le compte nommé`, JSON.stringify(tete));
         const e21 = await attr(pg, '[data-case-num="21"]', 'data-case-etat');
         dit(e21 !== 'plusenligne' && !(await pg.$('[data-stock-plus-en-ligne] [data-stock-rangee="21"]')) && !!(await pg.$('[data-stock-rangees-passu]')), `${t} : G — N°21 (de compte_beta) n'est PAS dite « plus en ligne » : « pas vérifiée »`, String(e21));
         dit(await attr(pg, '[data-case-num="8"]', 'data-case-etat') === 'plusenligne', `${t} : G — N°8 (de compte_alpha, bien lu) reste « plus en ligne »`);
@@ -274,11 +287,15 @@ const dansPop = async (pg, sel, f, arg) => { const o = await ouvrirPop(pg, sel);
       });
       await essaie(t + ' vc-sans-num', async () => {
         const { ctx, pg, errs } = await rendre(b, { tel, sombre, scenario: 'vc-sans-num' });
+        // (5 déc.) Le N° que VRM DONNE à l'annonce Vestiaire (`vrm_vc_numeros`) arrive APRÈS la première lecture de l'écran :
+        // sous charge (3 bancs à la fois, comme la CI), le banc jugeait avant (n=5, « au moins »). On attend l'état FINI
+        // (plus de lecture manquante), 15 s au plus — s'il n'arrive jamais, le contrôle ci-dessous reste rouge.
+        await pg.waitForFunction(() => { const el = document.querySelector('[data-stock-actuelles]'); return el && el.getAttribute('data-stock-au-moins') === '0'; }, null, { timeout: 15000 }).catch(() => {});
         const tete = await dansPop(pg, '[data-stock-actuelles]', () => { const el = document.querySelector('[data-stock-actuelles]'); const pop = document.querySelector('[data-popup-corps]'); return el ? { n: el.getAttribute('data-stock-actuelles'), am: el.getAttribute('data-stock-au-moins'), txt: (el.innerText + ' ' + (pop ? pop.innerText : '')).replace(/\s+/g, ' '), sn: ((pop || el).querySelector('[data-stock-vc-sans-numero]') || {}).textContent || '' } : null; });
         // (11 nov., DJ4) Depuis la numérotation Vestiaire (`vrm_vc_numeros`, App.jsx), VRM DONNE un N°
         // neuf à l'annonce sans référence : une paire de plus, jamais réunie à N°1 par le titre.
         const vcs = await pg.evaluate(() => [...document.querySelectorAll('[data-stock-annonce]')].filter((el) => el.getAttribute('data-stock-annonce-plats') === 'vestiaire').map((el) => el.getAttribute('data-stock-annonce')).sort());
-        dit(!!tete && tete.n === '6' && tete.am === '0', `${t} : V2 — annonce Vestiaire sans référence : son N° donné par VRM, comptée une fois (6)`, JSON.stringify(tete && { n: tete.n, am: tete.am }));
+        dit(!!tete && tete.n === '6' && tete.am === '0', `${t} : V2 — annonce Vestiaire sans référence : son N° donné par VRM, comptée une fois (6)`, JSON.stringify(tete && { n: tete.n, am: tete.am, txt: String(tete.txt).slice(0, 700) }));
         dit(vcs.length === 2 && vcs.includes('41') && !vcs.includes('1'), `${t} : V2 — elle a SON N° (jamais N°1)`, JSON.stringify(vcs));
         const l1 = await attr(pg, '[data-stock-annonce="1"]', 'data-stock-annonce-plats');
         dit(l1 === 'vinted', `${t} : V2 — même titre que la Vinted N°1 : N°1 reste « vinted » seule (jamais rapprochée par le titre)`, String(l1));
@@ -299,7 +316,7 @@ const dansPop = async (pg, sel, f, arg) => { const o = await ouvrirPop(pg, sel);
       await essaie(t + ' vc-absent', async () => {
         const { ctx, pg, errs } = await rendre(b, { tel, sombre, scenario: 'vc-absent' });
         const tete = await dansPop(pg, '[data-stock-actuelles]', () => { const el = document.querySelector('[data-stock-actuelles]'); const pop = document.querySelector('[data-popup-corps]'); return el ? { n: el.getAttribute('data-stock-actuelles'), am: el.getAttribute('data-stock-au-moins'), txt: (el.innerText + ' ' + (pop ? pop.innerText : '')).replace(/\s+/g, ' ') } : null; });
-        dit(!!tete && tete.n === '4' && tete.am === '1' && /au moins/.test(tete.txt) && /Vestiaire \(jamais lu/.test(tete.txt), `${t} : V4 — Vestiaire jamais lu : « au moins 4 », NOMMÉ avec le geste`, tete && tete.txt);
+        dit(!!tete && tete.n === '4' && tete.am === '1' && AU_MOINS_VU(tete.txt, 4) && /Vestiaire \(jamais lu/.test(tete.txt), `${t} : V4 — Vestiaire jamais lu : « au moins 4 », NOMMÉ avec le geste`, tete && tete.txt);
         const e8 = await attr(pg, '[data-case-num="8"]', 'data-case-etat');
         dit(e8 !== 'plusenligne' && !(await pg.$('[data-stock-plus-en-ligne]')) && !!(await pg.$('[data-stock-rangees-passu]')), `${t} : V4 — N°8 rangée n'est PAS dite « plus en ligne » (Vestiaire pourrait la porter) : « pas vérifiée »`, String(e8));
         await shot(pg, nomShot + '-vc-absent');
