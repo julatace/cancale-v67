@@ -1788,4 +1788,8 @@
   --n-carte-2: #383E45;
   --n-bord: #474E56;
   --n-trait: #3B4148;
+  --n-barre: rgb(34 38 43 / .94);
+  --g-champ-fond: #383E45;
+  --n-curseur: #474E56;
+  --c3-capsule: rgb(46 51 57 / .94);
 }

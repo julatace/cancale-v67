@@ -31,6 +31,8 @@ export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
   // (5 déc., audit-site-3) La carte des chiffres n'attend que les cases qu'elle montre (réglage du vendeur compris) ; banc attente-levee.
+  // (5 déc.) La nuit est gris foncé quel que soit le style choisi (studio, encre… posaient du noir). Banc nuit-gris-styles.
+  { id: 'nuit-gris-tous-styles', date: '2026-12-05', titre: 'Plus aucun noir, quel que soit le style', phrase: 'Le mode sombre reste gris foncé partout.', tab: 'journee', pour: 'tous', mode: 'tous' },
   { id: 'carte-attend-ce-quelle-montre', date: '2026-12-05', titre: 'Les écrans s’ouvrent sans attente inutile', phrase: 'Chaque carte attend seulement les chiffres qu’elle montre.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (5 déc., ext. 5.541, F8 recettes-a-distance) L'extension s'adapte sans retéléchargement : recettes de lecture SIGNÉES
   // servies par vrm.center (données seulement, garde-fous dans le code) ; « Mes commandes » déplacée par Vinted ⇒ relue.
