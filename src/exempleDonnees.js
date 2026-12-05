@@ -25,10 +25,11 @@ import { UID_EXEMPLE, EMAIL_EXEMPLE } from './exempleIdentite.js';
 export { UID_EXEMPLE, EMAIL_EXEMPLE };
 // Les marques qu'un banc cherche pour dire « ceci vient de l'exemple » : elles
 // ne doivent JAMAIS apparaître dans la vraie base ni dans le stockage réel.
-export const TRACES_EXEMPLE = ['vendeuse_a', 'vendeuse_b', 'acheteuse_lyon', EMAIL_EXEMPLE];
+export const TRACES_EXEMPLE = ['vendeuse_a', 'vendeuse_b', 'mme.martin', EMAIL_EXEMPLE];
 // (14 nov.) Le point relais d'exemple : un nom et une rue INVENTÉS (aucun commerce
-// réel), une ville réelle seulement pour que le code postal se lise comme un vrai.
-export const LIEU_EXEMPLE = ['Relais Exemple', '12 rue de l’Exemple', '35000 Rennes'];
+// réel) ; (5 déc.) la ville aussi est inventée (« Villexemple », code postal hors de toute commune) : rien de vrai sur une
+// image publique.
+export const LIEU_EXEMPLE = ['Relais Exemple', '12 rue de l’Exemple', '99999 Villexemple'];
 
 // (11 nov., page d'accueil publique) `catalogue` : une liste [titre, marque,
 // taille] MÉLANGÉE (vêtements, sacs, chaussures…) que scripts/accueil-captures.cjs
@@ -82,8 +83,8 @@ export function jeuExemple(now = Date.now(), { catalogue = null, origine = '' } 
     { id: 'harvest_111_orders_sold', data: { capturedAt: iso(0.01), payload: { my_orders: V1 } } },
     { id: 'harvest_222_orders_sold', data: { capturedAt: iso(0.02), payload: { my_orders: V2 } } },
     { id: 'harvest_111_orders_purchased', data: { capturedAt: iso(0.01), payload: { my_orders: B1 } } },
-    { id: 'harvest_111_inbox', data: { capturedAt: iso(0.01), payload: { conversations: [conv(301, 'acheteuse_lyon', 'Vous feriez 50\u00a0€ ?', true, 3), conv(302, 'marc.b', 'Merci, bien reçu !', false, 30)] } } },
-    { id: 'harvest_222_inbox', data: { capturedAt: iso(0.02), payload: { conversations: [varie ? conv(401, 'client_nantes', 'Toujours disponible en M ?', true, 6) : conv(401, 'sneaker_fan', 'Toujours disponible en 42 ?', true, 6)] } } },
+    { id: 'harvest_111_inbox', data: { capturedAt: iso(0.01), payload: { conversations: [conv(301, 'mme.martin', 'Vous feriez 50\u00a0€ ?', true, 3), conv(302, 'm.dupont', 'Merci, bien reçu !', false, 30)] } } },
+    { id: 'harvest_222_inbox', data: { capturedAt: iso(0.02), payload: { conversations: [varie ? conv(401, 'acheteur_3', 'Toujours disponible en M ?', true, 6) : conv(401, 'acheteur_2', 'Toujours disponible en 42 ?', true, 6)] } } },
     { id: 'email_bord_62000', data: { transaction: '62000', filename: 'bordereau-62000.pdf', pdfB64: 'JVBERi0x', modele: V1[0].title, account: 'vendeuse_a', receivedAt: iso(0.2), dateLimite: new Date(now + 3 * 86400000).toLocaleDateString('fr-FR') + ' 10 h 00', type: 'vinted' } },
     { id: 'panel_colis_relais', data: { 73000: { code: 'K48291', lieu: LIEU_EXEMPLE.join(', ') + ', France', at: iso(0.5) } } },
     { id: 'email_track_mondialrelay_40817263', data: { carrier: 'mondialrelay', status: 'disponible', suivi: '40817263', code: '582913', lieu: LIEU_EXEMPLE.join('\n'), subject: 'Votre colis est disponible', receivedAt: iso(1), arriveLe: iso(1), dateLimite: new Date(now + 5 * 86400000).toISOString() } },

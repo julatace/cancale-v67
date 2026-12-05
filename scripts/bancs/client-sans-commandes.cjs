@@ -49,8 +49,8 @@ const LIGNES = [
   { id: `harvest_${B}_profile`, data: { capturedAt: iso(0.01), payload: { user: { id: Number(B), login: 'compte_b' } } } },
   { id: `harvest_${A}_listings`, data: { capturedAt: iso(0.01), nItems: AA.length, payload: { items: AA, pagination: { current_page: 1, total_pages: 1, total_entries: AA.length, per_page: 96 } } } },
   { id: `harvest_${B}_listings`, data: { capturedAt: iso(0.012), nItems: AB.length, payload: { items: AB, pagination: { current_page: 1, total_pages: 1, total_entries: AB.length, per_page: 96 } } } },
-  { id: `harvest_${A}_inbox`, data: { capturedAt: iso(0.01), nItems: 2, payload: { conversations: [conv(301, 'acheteuse_lyon', 'Toujours dispo ?', 3), conv(302, 'marc.b', 'Merci !', 30)] } } },
-  { id: `harvest_${B}_inbox`, data: { capturedAt: iso(0.012), nItems: 1, payload: { conversations: [conv(401, 'sneaker_fan', 'Vous faites 18 € ?', 6)] } } },
+  { id: `harvest_${A}_inbox`, data: { capturedAt: iso(0.01), nItems: 2, payload: { conversations: [conv(301, 'mme.martin', 'Toujours dispo ?', 3), conv(302, 'm.dupont', 'Merci !', 30)] } } },
+  { id: `harvest_${B}_inbox`, data: { capturedAt: iso(0.012), nItems: 1, payload: { conversations: [conv(401, 'acheteur_2', 'Vous faites 18 € ?', 6)] } } },
   { id: `harvest_${A}_billing`, data: { uid: A, type: 'billing', domain: 'www.vinted.fr', capturedAt: iso(0.01), payload: billing('770.63', '4139.92') } },
   { id: `harvest_${B}_billing`, data: { uid: B, type: 'billing', domain: 'www.vinted.fr', capturedAt: iso(0.012), payload: billing('0.0', '312.3') } },
   { id: `harvest_${A}_notifications`, data: { uid: A, type: 'notifications', domain: 'www.vinted.fr', capturedAt: iso(0.01), payload: { code: 0, notifications: [...NOTIFS, { id: 'autre-1', body: 'un vendeur a mis en ligne de nouveaux articles', link: '/member/1', is_read: true, user_id: Number(A), updated_at: iso(0.2) }], pagination: { per_page: 5, total_pages: 295, current_page: 1, total_entries: 1475 } } } },
@@ -119,7 +119,7 @@ const shot = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recu
       await aller(o.pg, 'messages');
       await shot(o.pg, `csc-messages-${W}`);
       const me = await o.pg.evaluate(() => (document.querySelector('.vrm-main') || document.body).innerText);
-      dit(/acheteuse_lyon/.test(me) && /sneaker_fan/.test(me), `${T} Messages : les conversations des deux comptes`, me.slice(0, 300));
+      dit(/mme.martin/.test(me) && /acheteur_2/.test(me), `${T} Messages : les conversations des deux comptes`, me.slice(0, 300));
 
       // ── VENTES / ACHATS : « pas lues », jamais « aucune vente » ─────────────
       for (const [tab, nom] of [['ventes', 'Ventes'], ['achats', 'Achats']]) {
