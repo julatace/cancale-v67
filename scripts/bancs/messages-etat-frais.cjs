@@ -175,7 +175,9 @@ const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.
       if (!mobile) {
         pgCourante = pg; await pg.setViewportSize({ width: 1440, height: 900 }); await attendre(900);
         if (process.env.BANC_MUTANT === 'defile') await pg.evaluate(() => { const c = document.querySelector('.vrm-ms-colonne'); if (c) c.classList.remove('vrm-ms-colonne'); });
-        const page = await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return m ? { sh: m.scrollHeight, ch: m.clientHeight } : null; });
+        // (5 déc.) L'ÉTAT, compté en images (≤ 10 après le changement de taille), pas un délai fixe : sous un processeur saturé (CI),
+        // le recalage arrive plus tard en millisecondes, jamais en images. Une page qui ne se cale jamais reste rouge.
+        const page = await pg.evaluate(async () => { const m = document.querySelector('.vrm-main'); if (!m) return null; let images = 0; while (m.scrollHeight > m.clientHeight + 2 && images < 10) { await new Promise((ok) => requestAnimationFrame(ok)); images++; } return { sh: m.scrollHeight, ch: m.clientHeight, images, msgh: (document.querySelector('.vrm-message-workspace') || { style: { getPropertyValue: () => '' } }).style.getPropertyValue('--vrm-msg-h') }; });
         dit(page && page.sh <= page.ch + 2, `${nom} 1440×900 : la page Messages tient dans l'écran (rien ne glisse sous la barre du haut)`, JSON.stringify(page) + ' ' + await enfantsMain());
         // (5 déc., CI rouge « 950 / 900 » sur main, la même valeur sur deux PR) Un bandeau de la coque qui arrive TARD — après les
         // recalages à 0,5 / 1,5 / 4 s — est un NOUVEL enfant de `.vrm-main` : la page doit se recaler quand même. Le bloc posé ici a la
