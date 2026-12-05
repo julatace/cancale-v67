@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., graphiques) Statistiques · Aperçu : CA et bénéfice mois par mois en colonnes, rythme du mois, part de chaque compte.
+  { id: 'stats-graphiques', date: '2026-12-05', titre: 'Statistiques : CA et bénéfice en graphiques', phrase: 'Le rythme du mois et la part de chaque compte.', tab: 'stats', pour: 'tous', mode: 'tous' },
   // (5 déc., Argent lisible, 3e passe) Statistiques sans « Mois ▾ » : ventes, panier, marge sur la période choisie ; l'objectif dans Mois.
   { id: 'objectif-dans-mois', date: '2026-12-05', titre: 'L’objectif du mois se règle dans Mois', phrase: 'Statistiques suit une seule période : 7, 30 ou 90 jours.', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (5 déc.) Julien : « un logo facture à la place de Pourquoi et Envoyer » — Argent → Factures, chaque ligne.

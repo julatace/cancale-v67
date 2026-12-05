@@ -66,3 +66,22 @@ panorama du mois (Vendu / Bénéfice / Temps pour vendre…) n'est plus sous l'A
   (src/statsVentes.js) = les bornes de `fenetre` (pilotage.js), la période d'avant = les n jours juste avant. Aucune somme ne change.
 - Bancs : argent-lisible O/P (aucun sélecteur de mois, tuiles = Finances, à 7 j tout suit ; rouges sur main), offres-objectif (le
   réglage dans Mois, Statistiques sans objectif ; rouge sur main), ventes-e2 (Annulations sur la fenêtre de 30 j).
+
+## Les graphiques de l'Aperçu (5 déc., 4e passe — Julien : « les graphiques sont pas ouf », « on peut faire un CA et un bénef »)
+src/natif/ecrans/StatsGraphes.jsx (HTML + SVG, aucune bibliothèque) ; les nombres de src/aujourdhui/StatsBranche.jsx.
+- **Chiffre d'affaires** : colonnes sur une ligne de base, sans rail. 2 ou 3 repères discrets avec leur valeur sur l'axe. Une
+  seule encre pour les mois finis, le mois en cours en contour (« en cours »). 12 mois à l'ordinateur, 6 au téléphone, à partir
+  du 1er mois qui a des données. Montant au-dessus de chaque colonne ; toucher ou survoler ouvre une bulle « Nov. 2026 · 3 723 € · 104 ventes ».
+  `valeurSel('vendu')` et `valeurSel('ventes')` mois par mois, la couverture d'avant (`data-sa-mois6` = Argent · Mois).
+- **Bénéfice** : à côté à l'ordinateur, dessous au téléphone, sur les MÊMES mois. `vraiBenefice` (la règle de Gains et de l'export,
+  mois du versement). Sous chaque mois, la couverture « k/n ». Aucun prix d'achat connu ⇒ pas de colonne et « — ». « Au plus »
+  quand des frais ne sont pas confirmés : c'est la règle de src/vraiBenefice.js, pas « au moins », parce qu'un boost oublié ne
+  peut que baisser le bénéfice. Un négatif passe sous la base, en gris. « Compléter les prix d'achat » ouvre la saisie en série.
+- **Rythme du mois** : le cumul jour par jour de ce mois, et en pointillé le mois d'avant aux mêmes jours. Pastille d'écart en bout
+  de courbe = `comparerMois` d'Argent · Mois.
+- **Quel compte vend** : barres de 8 px à la PART du total, triées, « vendeur_1 · 1 213 € · 33 % · 19 ventes ».
+- Contrastes : marques ≥ 3:1, textes ≥ 4,5:1, clair et sombre ; les repères (#474E56 en sombre) restent discrets.
+- Bancs : argent-lisible G (pas de rail, hauteur proportionnelle à 1,5 px près, même ligne de base, contour du mois en cours,
+  deux séries et leur légende, pastille = Mois, comptes = part, bénéfice = Gains au centime, mêmes mois). Mutation (bénéfice
+  deviné à 0, hauteur minimale, rail, comptes à l'échelle du meilleur) ⇒ 6 rouges. vrai-benefice V7 : 54,50 « au plus » 2/4, le
+  mois sans prix d'achat connu ⇒ « — ». Captures : docs/design/avant-apres/argent-5dec/graphiques-*.
