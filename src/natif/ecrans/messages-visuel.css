@@ -195,4 +195,5 @@
 @layer vrm-net {
   /* La pastille de l'extension, à droite de la barre du haut, contre la cloche. */
   html:root:root:root:root:root:root body .vrm-barre-haut-droite:has(> .n-msg-statut-pastille) { margin-left: auto !important; margin-right: 8px !important; justify-self: end !important; }
+  html:root:root:root:root:root:root body .vrm-barre-haut:has(> .vrm-barre-haut-droite > .n-msg-statut-pastille) > .vrm-barre-haut-ronds { margin-left: 0 !important; }
 }

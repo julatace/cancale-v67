@@ -17,7 +17,7 @@
 //      plus une barre pleine largeur dans le fil ;
 //   V4 les bulles des deux côtés : l'autre à gauche sur un fond à elle (pas celui du volet), moi à droite ; l'heure dedans ;
 //   V5 la liste : la tuile fait 40 px, la diode « non lu » est à GAUCHE de la tuile ;
-//   V6 l'état de l'extension est UNE pastille dans la barre du haut, plus une ligne en tête de la liste ;
+//   V6 l'état de l'extension est UNE pastille dans la barre du haut, à droite contre la cloche, plus une ligne en tête de la liste ;
 //   V7 le carton de l'article (photo 48 px) s'ouvre d'un toucher sur SA fiche (« Tout sur le N° »).
 //  Rapporte, ne meurt pas ; code de sortie 1 au premier rouge.   node scripts/bancs/messages-messagerie.cjs  (BANC_DIST=…)
 // ════════════════════════════════════════════════════════════════════════════
@@ -92,7 +92,7 @@ const dit = (ok, m, d = '') => { if (!ok) ko++; console.log(`${ok ? '✅' : '❌
         const statuts = [...document.querySelectorAll('.n-msg-statut')].filter(vis);
         const paire = panel && panel.querySelector('.vrm-chat-paire'); const ph = paire && paire.querySelector('.vrm-chat-paire-ph');
         return { back, comp: !!(comp && vis(comp)), ro, rb, champ: !!(champ && vis(champ)), offreFoot: !!ob, ob, fb, offreFil: !!(offreFil && vis(offreFil)), mil, fondPanel, bulles,
-          tb, nb, statuts: statuts.length, statutDansListe: statuts.filter((s) => s.closest('.vrm-inbox-column')).length, statutBarre: statuts.filter((s) => s.closest('.vrm-barre-haut')).length,
+          tb, nb, statuts: statuts.length, statutDansListe: statuts.filter((s) => s.closest('.vrm-inbox-column')).length, statutBarre: statuts.filter((s) => s.closest('.vrm-barre-haut')).length, pastilleD: statuts[0] ? Math.round(statuts[0].getBoundingClientRect().right) : 0, cloche: (() => { const r = document.querySelector('.vrm-barre-haut .vrm-barre-haut-ronds'); return r ? Math.round(r.getBoundingClientRect().left) : 0; })(),
           paire: !!paire, ph: ph ? box(ph) : null, ouvrir: !!(paire && paire.querySelector('[data-fil-paire-ouvrir]')) };
       });
       if (W < 600) {
@@ -106,7 +106,7 @@ const dit = (ok, m, d = '') => { if (!ok) ko++; console.log(`${ok ? '✅' : '❌
         dit(autres.length && moi.length && autres.every((b) => b.r <= v.mil + 40 && !/rgba\(0, 0, 0, 0\)|transparent/.test(b.fond) && b.fond !== v.fondPanel) && moi.every((b) => b.l >= v.mil - 40) && v.bulles.every((b) => b.heureDedans),
           `V4 ${T} · bulles des deux côtés (l'autre à gauche sur son fond, moi à droite), l'heure dedans`, JSON.stringify({ mil: v.mil, fondPanel: v.fondPanel, bulles: v.bulles }));
         dit(!!(v.tb && v.nb && Math.abs(v.tb.w - 40) <= 1 && Math.abs(v.tb.h - 40) <= 1 && v.nb.r <= v.tb.l), `V5 ${T} · tuile de 40 px, diode « non lu » à gauche`, JSON.stringify({ tuile: v.tb, diode: v.nb }));
-        dit(v.statuts === 1 && v.statutDansListe === 0 && v.statutBarre === 1, `V6 ${T} · l'état de l'extension : une pastille dans la barre du haut`, JSON.stringify({ n: v.statuts, liste: v.statutDansListe, barre: v.statutBarre }));
+        dit(v.statuts === 1 && v.statutDansListe === 0 && v.statutBarre === 1 && v.cloche > 0 && v.cloche - v.pastilleD >= 0 && v.cloche - v.pastilleD <= 24, `V6 ${T} · l'état de l'extension : une pastille dans la barre du haut, contre la cloche`, JSON.stringify({ n: v.statuts, liste: v.statutDansListe, barre: v.statutBarre, pastilleD: v.pastilleD, cloche: v.cloche }));
         let fiche = false;
         if (v.ouvrir) { await o.pg.click('[data-fil-paire-ouvrir]').catch(() => {}); fiche = await o.pg.waitForSelector('[data-recherche-ouverte="1"]', { timeout: 5000 }).then(() => true).catch(() => false); }
         dit(v.paire && v.ph && Math.abs(v.ph.w - 48) <= 1 && fiche, `V7 ${T} · le carton de l'article (photo 48 px) ouvre sa fiche`, JSON.stringify({ ph: v.ph, ouvrir: v.ouvrir, fiche }));
