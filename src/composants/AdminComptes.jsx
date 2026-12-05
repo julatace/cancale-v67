@@ -11,6 +11,7 @@
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
+import { nomEcran } from '../../api/_lib/veille-plantages.js';
 
 const S = {
   muet: { color: 'var(--vrm-muted)', fontSize: 13, lineHeight: 1.45, margin: 0 },
@@ -52,6 +53,58 @@ function CarteCompte({ c }) {
       <p style={S.ligne} data-admin-extension={c.extension && c.extension.version ? c.extension.version : ''}>{ext}</p>
       <p style={S.ligne}>{[c.filleuls ? tr('adm.compte.filleuls', { n: nombre(c.filleuls) }) : '', c.parraine ? tr('adm.compte.parraine') : '', c.taille ? tr('adm.compte.taille', { t: taille(c.taille.octets) }) : ''].filter(Boolean).join(' · ') || ' '}</p>
     </li>
+  );
+}
+
+// (lot 2) L'USAGE — anonyme, additionné par jour (api/_lib/visites-accueil.js, mesures de terrain).
+// Les noms des sites d'origine sont des noms propres (aucune traduction) ; « direct » et « autre » se traduisent.
+const NOMS_PROV = { google: 'Google', bing: 'Bing', duckduckgo: 'DuckDuckGo', ecosia: 'Ecosia', qwant: 'Qwant', yahoo: 'Yahoo', facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', x: 'X', reddit: 'Reddit', pinterest: 'Pinterest', linkedin: 'LinkedIn', discord: 'Discord', whatsapp: 'WhatsApp', vinted: 'Vinted', leboncoin: 'Leboncoin' };
+const nomProv = (d) => (d === 'direct' || d === 'autre' ? tr('adm.usage.prov.' + d) : NOMS_PROV[d] || d);
+const duree = (ms) => (ms == null ? '—' : ms >= 1000 ? `${new Intl.NumberFormat(localeCourante(), { maximumFractionDigits: 1 }).format(ms / 1000)} s` : `${nombre(ms)} ms`);
+const pourcent = (x) => new Intl.NumberFormat(localeCourante(), { style: 'percent', maximumFractionDigits: 1 }).format(x);
+function Usage({ u, R }) {
+  const a = u.accueil, g = u.boutons, e = u.ecrans;
+  const tete = { ...S.muet, color: 'var(--vrm-ink)', fontWeight: 600 };
+  const liste = (items, cle, rendu) => (!items.length ? <p style={S.muet}>{tr('adm.usage.aucun')}</p> : (
+    <ul style={{ padding: 0, margin: '6px 0 0' }}>{items.slice(0, 12).map((x) => <li key={x[cle]} style={{ ...S.ligne, listStyle: 'none', display: 'flex', justifyContent: 'space-between', gap: 10, color: 'var(--vrm-ink)' }} {...rendu.attr(x)}><span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{rendu.nom(x)}</span><span style={{ color: 'var(--vrm-muted)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{rendu.val(x)}</span></li>)}</ul>
+  ));
+  return (
+    <div data-admin-usage="">
+      <h3 style={S.titre}>{tr('adm.usage.titre')}</h3>
+      <p style={{ ...S.muet, marginBottom: 8 }}>{tr('adm.usage.sous')}</p>
+      <div style={S.grille}>
+        <div style={S.carte} data-admin-accueil={a ? a.totaux.vues : ''}>
+          <p style={tete}>{tr('adm.usage.accueil', { n: a ? a.jours.length : 14 })}</p>
+          {!a ? <p style={S.muet}>— {pasSu(R, 'accueil')}</p> : (
+            <>
+              <p style={{ ...S.ligne, color: 'var(--vrm-ink)', fontSize: 15 }} data-admin-conversion={a.totaux.vues ? a.totaux.inscriptions / a.totaux.vues : ''}>{a.totaux.vues ? tr('adm.usage.conversion', { i: nombre(a.totaux.inscriptions), v: nombre(a.totaux.vues), p: pourcent(a.totaux.inscriptions / a.totaux.vues) }) : tr('adm.usage.conversionVide')}</p>
+              <div style={{ overflowX: 'auto', marginTop: 6 }}>
+                <table style={{ borderCollapse: 'collapse', fontSize: 13, width: '100%' }}>
+                  <thead><tr><th style={{ ...S.th, textAlign: 'left', paddingLeft: 0 }}>{tr('tp.jour')}</th>{['vues', 'essayer', 'connexion', 'inscriptions'].map((k) => <th key={k} style={S.th}>{tr('adm.usage.col.' + k)}</th>)}</tr></thead>
+                  <tbody>{a.jours.slice().reverse().map((j) => (
+                    <tr key={j.jour} data-admin-visites={j.jour} style={{ borderTop: '.5px solid var(--vrm-line)' }}>
+                      <td style={{ ...S.td, textAlign: 'left', paddingLeft: 0, color: 'var(--vrm-muted)' }}>{jourCourt(j.jour)}</td>
+                      {['vues', 'essayer', 'connexion', 'inscriptions'].map((k) => <td key={k} style={{ ...S.td, color: j[k] ? 'var(--vrm-ink)' : 'var(--vrm-muted)' }}>{nombre(j[k])}</td>)}
+                    </tr>))}</tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </div>
+        <div style={S.carte} data-admin-provenances={a ? a.provenances.length : ''}>
+          <p style={tete}>{tr('adm.usage.provenances')}</p>
+          {!a ? <p style={S.muet}>— {pasSu(R, 'accueil')}</p> : liste(a.provenances, 'd', { attr: (x) => ({ 'data-admin-prov': x.d }), nom: (x) => nomProv(x.d), val: (x) => nombre(x.n) })}
+        </div>
+        <div style={S.carte} data-admin-gestes={g ? g.length : ''}>
+          <p style={tete}>{tr('adm.usage.gestes')}</p>
+          {!g ? <p style={S.muet}>— {pasSu(R, 'usage')}</p> : liste(g, 'geste', { attr: (x) => ({ 'data-admin-geste': x.geste, 'data-n': x.n }), nom: (x) => tr('adm.geste.' + x.geste), val: (x) => nombre(x.n) })}
+        </div>
+        <div style={S.carte} data-admin-ecrans={e ? e.length : ''}>
+          <p style={tete}>{tr('adm.usage.ecrans')}</p>
+          {!e ? <p style={S.muet}>— {pasSu(R, 'usage')}</p> : liste(e, 'ecran', { attr: (x) => ({ 'data-admin-ecran': x.ecran }), nom: (x) => nomEcran(x.ecran), val: (x) => tr('adm.usage.ecranLigne', { n: nombre(x.ouvertures), m: duree(x.medianeMs) }) })}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -120,6 +173,7 @@ export function AdminComptes({ entetes, fetcher = (typeof fetch === 'function' ?
           <p style={{ ...S.ligne, color: 'var(--vrm-ink)', fontSize: 15 }}>{s.base ? tr('adm.sante.baseLigne', { l: n(s.base.lignes), t: taille(s.base.octets) }) : '— ' + pasSu(R, 'base')}</p>
         </div>
       </div>
+      {d.usage ? <Usage u={d.usage} R={R}/> : null}
     </div>
   );
 }

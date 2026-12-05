@@ -37,3 +37,35 @@ pour savoir le trafic, comment ça se comporte, comment tout fonctionne ».
 - Lot 2 : usage anonyme (`vrm_mesures` : jour, écran ou bouton, compte ; ni uid, ni IP, ni texte) par une
   fonction existante, et l'accueil public (pages vues, provenance par domaine, « Essayer », conversion).
 - Lot 3 : graphiques (courbes, entonnoir).
+
+## Lot 2 — le trafic et l'usage, anonymes (5 déc., sans migration)
+
+Décision du coordinateur : réutiliser `mode=mesures` (clés FERMÉES) + `mode=visite` sans session,
+lecture dans l'Administration, ligne de confidentialité, aucune migration.
+
+- **Accueil et Tarifs** (`src/accueil/visite.js`, chargé à part : le fichier d'entrée ne grossit pas) :
+  une vue par chargement, « Essayer » et « Se connecter » au toucher. Corps `{ e, p, d }` aux valeurs
+  des listes de `src/visitesAccueil.js` ; la provenance est le NOM d'un site connu (moteur, réseau,
+  plateforme), sinon « autre », « direct » sans provenance ; venu du site lui-même ⇒ la vue n'est pas
+  recomptée. Ni cookie, ni stockage, ni identifiant (`credentials: 'omit'`).
+- **Serveur** (`api/_lib/visites-accueil.js`, `POST /api/compte?mode=visite`) : repasse par la même
+  règle (hors liste ⇒ 400, rien rangé), anti-abus EN MÉMOIRE (300/min, rien écrit), un compte de
+  plus dans `visites_jour_AAAA-MM-JJ` du PROPRIÉTAIRE (comparer-échanger sur `rev`, lecture ratée ⇒ 503).
+  Aucune IP, aucun en-tête n'est lu ni rangé.
+- **Gestes** : `BOUTONS` (18 valeurs de `data-geste`, `src/mesuresTerrain.js`) comptés au clic par
+  `src/mesuresCollecte.js` dans le lot des mesures (`b`), plafonnés (50 par clé, 200 par lot), une clé
+  inconnue est jetée ; additionnés dans l'agrégat du jour.
+- **Administration** : section « Usage » — accueil sur 14 jours (vues, essayer, connexion, inscrits par
+  date de création des comptes), conversion inscrits/vues, provenances, boutons les plus touchés,
+  écrans les plus ouverts (médiane du premier affichage). « Pas su » ⇒ « — » et sa raison.
+- **Textes** : `cookies.html` (nouveau paragraphe), `confidentialite.html` (une ligne du tableau),
+  pied de l'accueil « Audience comptée sans cookie ni identifiant. » en 5 langues ; « Quoi de neuf »
+  `admin-usage` (propriétaire).
+
+Preuves : `node scripts/audit-visites-accueil.cjs` (V1–V5, dont `node --test scripts/tests/admin-usage.test.mjs`)
+rouge sur origin/main (modules absents) et par mutation (provenance non fermée, serveur sans
+normalisation, porte ouverte, adresse envoyée, écriture dans le stockage, clé de geste libre ⇒ rouge) ;
+banc `accueil` (le trafic n'envoie que trois mots des listes ; une vue par chargement ; mutation
+« adresse en plus » ⇒ rouge) ; banc `tableau-proprietaire` A7–A8 à 390/1512, clair/sombre, captures regardées.
+Rouges déjà présents sur origin/main, pas de ce lot : `accueil` « fichier d'entrée ≤ 26 Ko » (35,7 → 35,9 Ko)
+et « le film est une fonction pure du temps » ; `audit-coherence` (historique court du conteneur).

@@ -141,6 +141,13 @@ export default function Accueil({ onEntrer }) {
   // « Réduire les animations » : rien n'apparaît, ne glisse ni ne flotte (src/accueil-reglages.js).
   const moins = moinsSysteme || !MOUVEMENT_ACCUEIL;
   const sansSouris = useSansSouris();
+  // (5 déc.) Le trafic de l'accueil pour l'Administration : une vue, « Essayer », « Se connecter » — rien d'autre.
+  // Chargé à part (le fichier d'entrée ne grossit pas) ; un morceau qui rate ⇒ rien n'est compté, rien ne casse.
+  React.useEffect(() => {
+    let fin = () => {}, mort = false;
+    import('./accueil/visite.js').then((m) => { if (!mort) fin = m.suivreVisites('accueil'); }).catch(() => {});
+    return () => { mort = true; fin(); };
+  }, []);
   // Le fond du DOCUMENT suit la page (sinon iOS peint un autre fond au rebond).
   React.useEffect(() => {
     const avant = document.body.style.background, titre = document.title;
@@ -559,6 +566,7 @@ export default function Accueil({ onEntrer }) {
           <div>
             <span className="marque">VRM</span>
             <span className="av-affiliation" data-affiliation="">© {new Date().getFullYear()} VRM · {tr('accueil.pied.affiliation')}</span>
+            <span className="av-affiliation" data-audience="">{tr('accueil.pied.audience')}</span>
           </div>
           <nav aria-label={tr('accueil.pied.informations')}>
             <a href="/aide">{tr('accueil.nav.aide')}</a>
