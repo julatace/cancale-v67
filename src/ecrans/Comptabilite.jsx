@@ -665,6 +665,7 @@ import { idsMarquePris, peutSupprimer, demandeSuppression, liensParMarque, suivi
 // (2 déc., main-vert) filigraneCle.js (#1619) se charge au moment de tirer un identifiant (budget de vitesse : Ma journée et Ventes
 // le téléchargeaient à l'ouverture) — la même fonction, l'écriture partait déjà au tour suivant (setTimeout).
 import { deposerSuppressionDifferee } from '../agir/porte.js';
+import { lienVoulu } from '../App.jsx';   // (1er déc., relier-achats-enregistre) un lien changé EXPRÈS (src/gardeLiens.js)
 import { bleamDe as bleamDeAuto } from '../reglagesAutoLigne.js';
 import { relierFusion } from '../natif/relier-anim.js';   // (3 déc., animations-voyage) « C'est la même paire » : l'aimant, après l'écriture
 // (1er déc., garde-fraicheur) « données du 23 nov. » quand un flux est cassé — À LA DEMANDE (ce morceau part au démarrage).
@@ -8226,11 +8227,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
 
   // Numéros : édition depuis l'onglet Annonces.
   const updatePair = (item, patch) => {
+    // (1er déc.) Le lien de CETTE fiche change exprès (relier, délier, un prix tapé) : la garde des liens la laisse faire.
+    if (patch && ('buyFromId' in patch)) lienVoulu('vinted_annonce_numeros', item && item.id);
     setNumeros(prev => {
       const u = { ...prev }; const c = u[item.id] || {};
       const next = { ...c, ...patch, title:item.title, photo:item.photo||null, photoK: photoKey(item.photo) || c.photoK || null, price:item.price??null, size:item.size ?? c.size ?? null, accountId:item._acc?.vinted_user_id };
       const emptyNum = !String(next.numero||'').trim();
       const emptyBuy = next.buyPrice==null || String(next.buyPrice).trim()==='';
+      // (1er déc., relier-achats-enregistre) Un ACHAT RELIÉ compte comme une valeur : un lot relié « prix à saisir » (ou un
+      // achat au prix illisible) sur une annonce sans N° effaçait la fiche — donc le lien — à la ligne suivante, sans un mot.
+      const emptyLien = !(next.buyFromId != null && String(next.buyFromId).trim() !== '') && !(next.buyGros && next.buyGros.id);
       // ⚠️ `mp` compte comme une valeur : sans ça, cocher « aussi sur Leboncoin »
       //    sur une annonce sans numéro ni prix d'achat effaçait l'entrée entière
       //    — donc le choix — à la ligne suivante, sans un mot.
@@ -8252,7 +8258,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       //    appareil… »), et plus rien ne se synchronisait. On garde la fiche,
       //    son N° vide — elle compte exactement comme une fiche absente partout.
       const etaitNumerotee = !!String(c.numero || '').trim();
-      if (emptyNum && emptyBuy && emptyMp && emptyMin && emptyRefuse && emptyFees && !(etaitNumerotee && archiveNumeros())) delete u[item.id]; else u[item.id] = next;
+      if (emptyNum && emptyBuy && emptyMp && emptyLien && emptyMin && emptyRefuse && emptyFees && !(etaitNumerotee && archiveNumeros())) delete u[item.id]; else u[item.id] = next;
       save('vinted_annonce_numeros', u); return u;
     });
     // Miroir DURABLE du prix d'achat par NUMÉRO (survit à la vente/republication).
@@ -10960,6 +10966,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return s; }, [numeros, saleOv, divisionsAchats]);
   const setSaleOverride = (tid, patch) => {
     const k = String(tid);
+    if (patch && ('buyFromId' in patch)) lienVoulu('vinted_sale_overrides', k);   // (1er déc.) le lien de CETTE vente change exprès
     setSaleOv(prev => {
       const cur = { ...(prev[k] || {}), ...patch };
       // Nettoie les champs vides ; supprime l'entrée si plus rien.
@@ -11552,7 +11559,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (w.etat !== 'ok') return w;
     const k = String(cible && typeof cible === 'object' ? cible.id : cible);
     if (cible && typeof cible === 'object') updatePair(cible, w.patch);
-    else setNumeros(prev => { const u = { ...prev, [k]: { ...(prev[k] || {}), ...w.patch } }; save('vinted_annonce_numeros', u); return u; });
+    else { if ('buyFromId' in w.patch) lienVoulu('vinted_annonce_numeros', k); setNumeros(prev => { const u = { ...prev, [k]: { ...(prev[k] || {}), ...w.patch } }; save('vinted_annonce_numeros', u); return u; }); }
     const num = String((numero != null ? numero : (numeros[k] || {}).numero) || '').trim();
     if (num) setBuyByNum(prev => { const u = { ...prev, [num]: w.patch.buyPrice }; save('vinted_buyprice_by_num', u); return u; });
     return w;
@@ -11685,6 +11692,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         price: item.price ?? null, accountId: item._acc?.vinted_user_id,
         auto: false, repriseAt: new Date().toISOString(), manuelAt, repriseDe: String(autres[0]), ...changeAMain(item, avant, n, manuelAt, opts) };
       delete u[autres[0]];                       // l'ancienne fiche devient celle-ci (`repriseDe` le dit à la base)
+      lienVoulu('vinted_annonce_numeros', autres[0]);   // (1er déc.) son lien d'achat part AVEC elle (repris ci-dessus)
       save('vinted_annonce_numeros', u); return u;
     });
     recordUsed(n);
@@ -13499,6 +13507,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const u = { ...prev };
       u[r.item.id] = { ...(u[r.item.id] || {}), ...r.orphan.e, numero: oldNum, title: r.item.title, photo: r.item.photo || null, photoK: photoKey(r.item.photo) || null, price: r.item.price ?? null, accountId: r.item._acc?.vinted_user_id, auto: false, repriseAt: new Date().toISOString(), manuelAt: new Date().toISOString(), repriseDe: String(r.orphan.key) };
       delete u[r.orphan.key]; // l'ancienne fiche devient l'annonce actuelle
+      lienVoulu('vinted_annonce_numeros', r.orphan.key);   // (1er déc.) son lien d'achat part avec elle (repris ci-dessus)
       save('vinted_annonce_numeros', u);
       return u;
     });
@@ -17855,7 +17864,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const appliquerProposition = (cle, p) => {
     const w = ecritureProposition(p, { accNom: p.achat && p.achat._acc ? accNameOf(p.achat._acc) : '', photoDe: orderPhoto });
     if (cle.startsWith('v:')) setSaleOverride(cle.slice(2), w);
-    else setNumeros(prev => { const k = cle.slice(2); const u = { ...prev, [k]: { ...(prev[k] || {}), ...w } }; save('vinted_annonce_numeros', u); return u; });
+    else { lienVoulu('vinted_annonce_numeros', cle.slice(2)); setNumeros(prev => { const k = cle.slice(2); const u = { ...prev, [k]: { ...(prev[k] || {}), ...w } }; save('vinted_annonce_numeros', u); return u; }); }
   };
   const validerPropositions = async (cles) => {
     const choix = new Map([...propositionsPrix.m].filter(([c]) => !cles || cles.includes(c)));
@@ -17998,7 +18007,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (16 nov.) Un geste annulable qui dit le bénéfice et offre le reçu (`confirmerLiaison`) ; « Déplacer ici » dans le même geste.
     const o = cible._saleTx ? (sales.items || []).find((x) => String(x.transaction_id) === String(cible._saleTx)) || null : null;
     const ok = confirmerLiaison(a, cible._saleTx ? { genre: 'vente', tx: String(cible._saleTx), o } : { genre: 'annonce', id: String(cible.id), item: cible }, w, autres);
-    if (!ok) { for (const x of autres) { if (x.ou === 'vente') setSaleOverride(x.cle, x.patch); else setNumeros((prev) => { const u = { ...prev, [x.cle]: { ...(prev[x.cle] || {}), ...x.patch } }; save('vinted_annonce_numeros', u); return u; }); }
+    if (!ok) { for (const x of autres) { if (x.ou === 'vente') setSaleOverride(x.cle, x.patch); else { lienVoulu('vinted_annonce_numeros', x.cle); } if (x.ou !== 'vente') setNumeros((prev) => { const u = { ...prev, [x.cle]: { ...(prev[x.cle] || {}), ...x.patch } }; save('vinted_annonce_numeros', u); return u; }); }
       if (cible._saleTx) setSaleOverride(cible._saleTx, w); else updatePair(cible, w); }
     // (21 nov., lot relier-code) En SÉRIE : la vente (ou l'annonce) suivante tout de suite ; le geste reste annulable (sa pilule).
     if (cible._serie && serieRelRef.current) { const S = serieRelRef.current; ouvrirSerieA({ ...S, faits: S.faits + 1 }, S.i + 1); return; }
@@ -18460,6 +18469,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   const relierAchatCle = async (key, a) => {
     const w = await ecritureRelierAchat(a); if (!w) return;
+    lienVoulu('vinted_annonce_numeros', key);
     setNumeros(prev => { const u = { ...prev, [key]: { ...(prev[key] || {}), ...w } }; save('vinted_annonce_numeros', u); return u; });
   };
 
@@ -18810,7 +18820,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Les écritures — chacune sur SON clic.
   const poserPatchAchat = (cle, patch) => {
     if (cle.startsWith('v:')) setSaleOverride(cle.slice(2), patch);
-    else setNumeros((prev) => { const k = cle.slice(2); const u = { ...prev, [k]: { ...(prev[k] || {}), ...patch } }; save('vinted_annonce_numeros', u); return u; });
+    else { if (patch && ('buyFromId' in patch)) lienVoulu('vinted_annonce_numeros', cle.slice(2)); setNumeros((prev) => { const k = cle.slice(2); const u = { ...prev, [k]: { ...(prev[k] || {}), ...patch } }; save('vinted_annonce_numeros', u); return u; }); }
   };
   const asoRelier = (tx, f) => {
     const a = buysBase.find((o) => String(o.transaction_id) === String(tx)); if (!a || !f) return;
@@ -19176,6 +19186,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const lus = garder.map((w) => ({ w, e: ecriturePrixSaisi(w.prix) })).filter((x) => x.e.etat === 'ok');
     if (lus.length) {
       pointAvant('collage', `Collage de ${lus.length} prix d’achat`);   // revenir en arrière (Paramètres)
+      for (const { w } of lus) lienVoulu('vinted_annonce_numeros', w.key);   // (1er déc.) un prix collé remplace le lien, exprès
       setNumeros((prev) => { const u = { ...prev }; for (const { w, e } of lus) u[w.key] = { ...(u[w.key] || {}), ...e.patch }; save('vinted_annonce_numeros', u); return u; });
       setBuyByNum((prev) => { const u = { ...prev }; for (const { w, e } of lus) u[w.numero] = e.patch.buyPrice; save('vinted_buyprice_by_num', u); return u; });
     }

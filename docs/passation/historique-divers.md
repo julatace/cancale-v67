@@ -3152,3 +3152,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **5 déc. · Favoris : « Déjà contacté », données seules** (ext. 5.558.0) · `historique-favoris-messages.md` · geste : installer 5.558.0.
 ### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration)
 - **5 déc. · Stock : sites et comptes en haut** · `historique-interface-stock.md` · geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration)
+- **6 déc. · Relier un achat : le lien reste (reprend #1591)** : `src/gardeLiens.js`, `audit-garde-liens` · `2026-12-01-relier-achats-enregistre.md` · geste : aucun.
