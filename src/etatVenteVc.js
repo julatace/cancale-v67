@@ -16,7 +16,7 @@
 // reconnu »), jamais le mot lui-même.
 // Module PUR : scripts/audit-vestiaire-a-expedier.cjs l'exécute.
 // ════════════════════════════════════════════════════════════════════════════
-import { aExpedierVc, expeditionVc, etapeMotVc, vcVenteAnnulee } from '../api/_lib/vestiaire-regle.js';
+import { aExpedierVc, expeditionVc, etapeMotVc, vcVenteAnnulee, dateEcriteVc } from '../api/_lib/vestiaire-regle.js';
 import { joursAvant } from '../api/_lib/ebay-a-expedier.js';
 import { statutCommande, faitsVenteVc, limiteDepasseeSc } from '../api/_lib/statut-commande.js';
 
@@ -25,20 +25,15 @@ const mot = (e, k) => { const o = objet(e); return o && o[k] != null ? String(o[
 // Les mots MESURÉS d'une vente vendue que rien d'autre ne range (« IN_PROGRESS » :
 // commande en cours ; « ACTION_NEEDED » : une vente à envoyer, mesurée le 11 nov.).
 const MOTS_VENDUE = /^(in_progress|action_needed)$/i;
-const MOIS_FR = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-
 // « 23 novembre 2026 » (le texte de Vestiaire, tel quel) ⇒ une date à MIDI, heure de Paris
 // approchée (le jour seul compte) ; une autre forme ⇒ 0 (le texte est montré tel quel).
+// (2 déc.) UNE lecture des dates écrites par Vestiaire : `dateEcriteVc` (api/_lib/vestiaire-regle.js) — « jui » (juin ou
+// juillet) n'est plus lu juin. Un jour ISO garde sa lecture d'avant (midi UTC−1).
 export function datePaiementEstimeVc(texte) {
-  const s = String(texte == null ? '' : texte).trim().toLowerCase();
-  const m = /^(\d{1,2})\s+([a-zéû]+)\.?\s+(\d{4})$/.exec(s);
-  if (m) {
-    const i = MOIS_FR.findIndex((x) => x === m[2] || x.slice(0, 3) === m[2].slice(0, 3));
-    if (i >= 0) { const t = Date.UTC(+m[3], i, +m[1], 11); return Number.isFinite(t) ? t : 0; }
-  }
+  const s = String(texte == null ? '' : texte).trim();
   const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
   if (iso) { const t = Date.UTC(+iso[1], +iso[2] - 1, +iso[3], 11); return Number.isFinite(t) ? t : 0; }
-  return 0;
+  return dateEcriteVc(s);
 }
 
 // `v` : une vente de `vc_ventes.ventes` (brute ou passée par `venteVcFraiche`) ;
