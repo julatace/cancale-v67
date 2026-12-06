@@ -109,6 +109,8 @@ export const RAISONS_ECRAN={
   offre_refusee:{texte:'Vinted a refusé l’offre de prix'},
   offre_prix_inconnu:{texte:'prix de l’annonce illisible'},
   offre_incertaine:{texte:'Vinted n’a pas répondu clairement à l’offre',geste:'Regarde la conversation sur Vinted avant de renvoyer.'},
+  offre_pas_suivie:{texte:'message parti, l’offre n’a pas suivi',geste:'Fais l’offre à la main dans la conversation sur Vinted.'},
+  offre_annonce_demande:{texte:'ton message annonce l’offre, il partirait avant elle',geste:'Ajoute dans Réglages une version qui ne parle pas de l’offre.'},
   ouverture:{texte:'Vinted n’a pas confirmé l’ouverture de la conversation',geste:'Regarde la conversation sur Vinted avant de renvoyer.'},
   limite_heure:{texte:'limite d’actions de l’heure atteinte',geste:'Tu pourras les renvoyer dans une heure.'},
   vinted_frein:{texte:'Vinted a demandé de ralentir'},
@@ -116,6 +118,9 @@ export const RAISONS_ECRAN={
   tout_arrete:{texte:'« Tout arrêter » : offre faite, message pas parti'},
   vinted_refus:{texte:'Vinted a refusé l’envoi'},
   historique:{texte:'VRM n’a pas pu relire la conversation avant d’écrire'},
+  autre_personne:{texte:'Vinted montre une autre personne dans la conversation'},
+  autre_article:{texte:'Vinted montre un autre article dans la conversation'},
+  variable:{texte:'une variable du message est inconnue pour cet article'},
   ecran_quitte:{texte:'l’écran a été quitté avant l’envoi',geste:'Renvoie-les en gardant cet écran ouvert.'},
   onglet_vinted:{texte:'aucun onglet vinted.fr ouvert sur ce compte',geste:`Ouvre vinted.fr ${NAV.dansNu}, connecté sur ce compte, puis renvoie-les.`},
   compte_vinted_absent:{texte:`${NAV.Ce} n’était pas connecté à Vinted`,geste:`Connecte-toi à Vinted avec ce compte ${NAV.dansNu}, puis renvoie-les.`},
@@ -124,7 +129,8 @@ export const RAISONS_ECRAN={
   session_extension:{texte:'l’extension n’était pas reliée à ton compte VRM',geste:'Ouvre l’extension, puis Connecter.'},
   arrete:{texte:'envoi arrêté avant de partir'},
   annule:{texte:'retiré de l’envoi avant de partir'},
-  trop_ancien:{texte:'favori trop ancien pour Vinted (plus dans la cloche)'},
+  trop_ancien:{texte:'pas trouvé dans tes notifications Vinted (toute la liste lue)'},
+  notif_pas_trouvee:{texte:'notification en recherche : rien n’est parti, VRM réessaie seul'},
   verifie:{texte:'vérifié par toi sur Vinted, envoi non confirmé'},
   interrompu:{texte:'interrompu avant l’envoi'},
 };
@@ -133,10 +139,10 @@ const CODE_RAISON={
   ignore:'conversation',conversation_deja_contactee:'conversation',conversation_existante:'conversation',
   contacte_30j:'contacte_30j',deja_contacte:'deja_contacte',
   vendue:'vendue',article_vendu:'vendue',reservee:'reservee',en_pause:'en_pause',fermee:'fermee',annonce_absente:'annonce_absente',
-  destinataire_non_prouve:'destinataire',identite_non_confirmee:'destinataire',
-  expire:'expire',essais_epuises:'essais_epuises',offre_refusee:'offre_refusee',offre_prix_inconnu:'offre_prix_inconnu',offre_incertaine:'offre_incertaine',creation_non_confirmee:'ouverture',
+  destinataire_non_prouve:'destinataire',identite_non_confirmee:'destinataire',destinataire_different:'autre_personne',article_different:'autre_article',variable_manquante:'variable',fil_non_relu:'historique',
+  expire:'expire',essais_epuises:'essais_epuises',offre_refusee:'offre_refusee',offre_prix_inconnu:'offre_prix_inconnu',offre_incertaine:'offre_incertaine',offre_apres_message:'offre_pas_suivie',offre_annonce_demande:'offre_annonce_demande',creation_non_confirmee:'ouverture',
   quota_extension:'limite_heure',pause_vinted:'vinted_frein',tout_arrete:'tout_arrete',trop_tard:'interrompu',vinted_frein:'vinted_frein',vinted_robot:'vinted_robot',vinted_refus:'vinted_refus',
-  historique_non_verifie:'historique',favori_trop_ancien:'trop_ancien',ecran_inactif:'ecran_quitte',onglet_vinted:'onglet_vinted',
+  historique_non_verifie:'historique',favori_trop_ancien:'trop_ancien',notification_pas_trouvee:'notif_pas_trouvee',ecran_inactif:'ecran_quitte',onglet_vinted:'onglet_vinted',
   compte_vinted_absent:'compte_vinted_absent',compte_vinted_different:'compte_vinted_different',
   extension_indisponible:'extension',session_extension:'session_extension',autorisation_expiree:'arrete',
 };
@@ -151,7 +157,9 @@ const INCERTAINES=['reponse_inconnue','incertain'];
 // Un job de la file qui BLOQUE un nouvel envoi à ce favori. La file du serveur (`connus`, api/_lib/favoris-file.js) relance
 // un job ANNULÉ, et un job REFUSÉ par le faux anti-robot ou sans rien d'écrit ; ici, un refus dont on ne SAIT pas ce qui est
 // parti (`ecrits` absent, files d'avant la 5.309) reste « pas envoyé » à l'écran — pas su ne vaut pas « à envoyer ».
-export const jobBloqueFavori=x=>!!x&&x.etat!=='annule'&&!(x.etat==='refuse'&&(x.raison==='vinted_robot'||x.ecrits===0));
+// 5.459.1 (revue 2, défaut 4) : un refus où NI l'offre NI le message ne sont partis (`aucunEnvoi`, dit par l'extension, gardé par
+//    le serveur) ne bloque pas non plus : le favori est à nouveau envoyable, la raison de la dernière tentative dite (`dernier`).
+export const jobBloqueFavori=x=>!!x&&x.etat!=='annule'&&!(x.etat==='refuse'&&(x.raison==='vinted_robot'||x.ecrits===0||x.aucunEnvoi===true));
 export function etatFavori({job=null,journal=[],vendue=false}={}){
   const j0=Array.isArray(journal)?journal[0]||null:null;
   const envoiJournal=Array.isArray(journal)?journal.find(x=>x?.etat==='envoye'):null;
@@ -167,6 +175,7 @@ export function etatFavori({job=null,journal=[],vendue=false}={}){
   // (21 nov., ext. 5.410.8) LA MÊME règle que la file du serveur (`connus` de api/_lib/favoris-file.js, `jobBloqueFavori`) :
   // un job ANNULÉ (une ancienne file arrêtée avant son tour) ou REFUSÉ sans rien d'écrit chez Vinted (ou par le faux
   // anti-robot) ne bloque pas ce favori — il est à nouveau « à envoyer », comme le serveur l'accepte au lancement.
+  if(job&&job.etat==='refuse'&&job.aucunEnvoi===true)return {code:'a_envoyer',dernier:CODE_RAISON[job.raison]||String(job.raison||'interrompu')};
   if(job&&!jobBloqueFavori(job))job=null;
   if(job){
     if(job.etat==='ignore')return {code:'pas_envoye',raison:CODE_RAISON[job.raison]==='trop_ancien'?'trop_ancien':'conversation'};
@@ -280,18 +289,20 @@ export function initialePseudo(pseudo){
 
 // Les refus qui viennent de Vinted lui-même (une puce « Refusé par Vinted »).
 const REFUS_VINTED=new Set(['vinted_refus','offre_refusee','vinted_frein','vinted_robot']);
-// La puce d'un favori « pas envoyé », en deux ou trois mots.
+// 5.455.7 (Julien, 27 nov. 23:00 : « l'extension ne doit pas refuser d'elle-même ») — LES MÊMES SIX ÉTATS que le panneau de
+//    l'extension (vrm-badge.js `etatFav6`) : Pas encore contacté · En attente · Envoi en cours · Message envoyé (déjà contacté
+//    compris) · Vendu / réservé · Refusé par Vinted (seulement quand Vinted a refusé). Plus aucun « Pas envoyé » ni « Ignoré ».
 const PUCE_RAISON={
-  conversation:'Déjà en conversation',contacte_30j:'Déjà contacté',deja_contacte:'Déjà contacté',
-  vendue:'Vendu',reservee:'Réservé',en_pause:'En pause',fermee:'Plus en ligne',annonce_absente:'Plus en ligne',
-  destinataire:'À ouvrir',expire:'Trop ancien',limite_heure:'Limite de l’heure',
+  conversation:'Message envoyé',contacte_30j:'Message envoyé',deja_contacte:'Message envoyé',conversation_deja_contactee:'Message envoyé',conversation_existante:'Message envoyé',
+  vendue:'Vendu / réservé',reservee:'Vendu / réservé',en_pause:'Vendu / réservé',fermee:'Vendu / réservé',annonce_absente:'Vendu / réservé',annonce_indisponible:'Vendu / réservé',article_vendu:'Vendu / réservé',
+  limite_heure:'En attente',quota_extension:'En attente',notification_pas_trouvee:'En attente',fil_non_relu:'En attente',pause_vinted:'Refusé par Vinted',
 };
-export function puceRaison(raison){return REFUS_VINTED.has(raison)?'Refusé par Vinted':PUCE_RAISON[raison]||'Pas envoyé';}
+export function puceRaison(raison){return REFUS_VINTED.has(raison)?'Refusé par Vinted':PUCE_RAISON[raison]||'Pas encore contacté';}
 // L'état d'une PERSONNE, en mots (feuille de détail d'un article).
 export function texteEtatPersonne(p){
-  if(p.etat==='envoye')return p.offre?'Offre faite':'Envoyé';
-  if(p.etat==='a_envoyer')return 'À envoyer';
-  if(p.etat==='en_cours')return 'En cours';
+  if(p.etat==='envoye')return p.offre?'Message envoyé · offre faite':'Message envoyé';
+  if(p.etat==='a_envoyer')return 'Pas encore contacté';
+  if(p.etat==='en_cours')return 'Envoi en cours';
   if(p.etat==='a_verifier')return 'À vérifier';
   return puceRaison(p.raison);
 }
@@ -348,12 +359,12 @@ export function articlesFavoris({lignes=[],statut=()=>null,journal=[],vendue=()=
 // UNE puce et UN geste par article. `ton` : 'neutre' · 'geste' (ambre : à toi de jouer).
 export function puceArticle(c,n){
   if(n.a_verifier)return {puce:{code:'a_verifier',texte:'À vérifier',ton:'geste'},geste:'verifier'};
-  if(n.en_cours)return {puce:{code:'en_cours',texte:'En cours',ton:'neutre'},geste:null};
+  if(n.en_cours)return {puce:{code:'en_cours',texte:'Envoi en cours',ton:'neutre'},geste:null};
   if(n.a_envoyer&&!c.vendu)return {puce:{code:'a_envoyer',texte:n.a_envoyer>1?`${n.a_envoyer} à envoyer`:'1 à envoyer',ton:'neutre'},geste:'envoyer'};
-  if(c.vendu)return {puce:{code:'vendu',texte:'Vendu',ton:'neutre'},geste:null};
+  if(c.vendu)return {puce:{code:'vendu',texte:'Vendu / réservé',ton:'neutre'},geste:null};
   if(n.refus)return {puce:{code:'refus',texte:'Refusé par Vinted',ton:'neutre'},geste:null};
-  if(n.offre)return {puce:{code:'offre',texte:'Offre faite',ton:'neutre'},geste:null};
-  if(n.envoye)return {puce:{code:'envoye',texte:'Envoyé',ton:'neutre'},geste:null};
+  if(n.offre)return {puce:{code:'offre',texte:'Message envoyé · offre faite',ton:'neutre'},geste:null};
+  if(n.envoye)return {puce:{code:'envoye',texte:'Message envoyé',ton:'neutre'},geste:null};
   const ouvrir=c.personnes.find(p=>p.ouvrir);
   if(ouvrir)return {puce:{code:'ouvrir',texte:'À ouvrir',ton:'geste'},geste:'ouvrir'};
   const p0=c.personnes.find(p=>p.etat==='pas_envoye');

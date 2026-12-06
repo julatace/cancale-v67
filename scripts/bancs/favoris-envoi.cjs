@@ -138,7 +138,9 @@ let FP_CTX = null;
 try {
   const code = [blocBG('// <reglages-auto-ligne>', '// </reglages-auto-ligne>'), blocBG('// <message-sur-regle>', '// </message-sur-regle>'), blocBG('// <favoris-perso-regle>', '// </favoris-perso-regle>'),
     fonctionBG('prixTexteFavori'), fonctionBG('personnaliserMessageFavori'), fonctionBG('fpJugerTexte'), fonctionBG('fpApercu'), fonctionBG('favorisPersoCarte'),
-    fonctionBG('prixOffreFavori'), fonctionBG('offreFavoriDetail'), fonctionBG('plancherFavori'), fonctionBG('plancherBaisse'), fonctionBG('centimesPoses'), fonctionBG('favPersoCompte')].join('\n');
+    fonctionBG('prixOffreFavori'), fonctionBG('offreFavoriDetail'), fonctionBG('plancherFavori'), fonctionBG('plancherBaisse'), fonctionBG('centimesPoses'), fonctionBG('favPersoCompte'),
+    // 5.437 : `plancherFavori` superpose le prix mini posé à la publication (`pmSuperposer`, ligne des réglages) — le vrai bloc.
+    blocBG('// <prix-mini-pose-regle>', '// </prix-mini-pose-regle>'), fonctionBG('prixMiniPoseLu'), fonctionBG('cleNum')].join('\n');
   if (!/offreFavoriDetail/.test(code) || !/quoi === 'envoi'/.test(code)) throw new Error('la feuille d’envoi (favorisPerso · envoi) est absente du fond');
   const ctx = { Intl, Date, Math, Number, String, Array, Object, Set, Map, JSON, RegExp, isFinite, encodeURIComponent, FAVORIS_CARTE_MAX: 15, REGLE_MARGE_ACHAT: 110, noterDiag: () => {},
     ongletCarte: () => ({ url: 'https://www.vinted.fr/' }), compteConnecte: async () => '111', chrome: { storage: { local: { get: async () => ({}) } } },
@@ -239,6 +241,11 @@ const lireS = (pg) => pg.evaluate(() => {
       await clic(t.pg, '[data-fav-envoyer]');
       await t.pg.waitForTimeout(800);
       let e = await lireS(t.pg);
+      // 5.459.1 (Julien, 28 nov. : « tout prend du temps ») : « Envoyer » ouvre DIRECTEMENT le récapitulatif (étape 4, « Lancer ») ;
+      //    les étapes 1 à 3 restent atteignables par « Retour » (on y remonte pour les juger comme avant).
+      dit(e.f && e.etape === '4' && e.lancer !== null, `${T} E0 — « Envoyer » ouvre directement le récapitulatif et « Lancer »`, JSON.stringify({ et: e.etape, l: e.lancer }));
+      for (let k = 0; k < 3; k++) { await clic(t.pg, '[data-fav-etape-retour]'); await t.pg.waitForTimeout(400); }
+      e = await lireS(t.pg);
       // 5.420 — LE PARCOURS EN ÉTAPES : 1 Sélection · 2 Réduction · 3 Message · 4 Lancer.
       dit(e.f && e.etape === '1' && e.pas.length === 4 && e.nom && !e.taux && e.lancer === null && e.liste === 3, `${T} E1 — l’étape 1 « Sélection » s’ouvre : la barre des 4 étapes, les 3 favoris, ni taux ni « Lancer »`, JSON.stringify({ et: e.etape, pas: e.pas, nom: e.nom, taux: e.taux, l: e.lancer, n: e.liste }));
       await cap(t.pg, N('0-etape1-selection'));
@@ -325,7 +332,9 @@ const lireS = (pg) => pg.evaluate(() => {
       for (const id of ['f3', 'f5']) await clic(t.pg, `[data-fav-coche="${id}"]`);
       await clic(t.pg, '[data-fav-envoyer]'); await t.pg.waitForTimeout(800);
       e = await lireS(t.pg);
-      dit(e.etape === '1', `${T} E7 — un nouvel envoi recommence à l’étape 1`, e.etape);
+      dit(e.etape === '4', `${T} E7 — un nouvel envoi s’ouvre sur son récapitulatif (5.459.1)`, e.etape);
+      for (let k = 0; k < 3; k++) { await clic(t.pg, '[data-fav-etape-retour]'); await t.pg.waitForTimeout(400); }
+      e = await lireS(t.pg);
       await clic(t.pg, '[data-fav-etape-suivant]'); await t.pg.waitForTimeout(600);
       e = await lireS(t.pg);
       dit(e.taux === '7', `${T} E6 — la réduction s’ouvre sur le dernier choix (7 %)`, e.taux);
@@ -390,11 +399,11 @@ const lireS = (pg) => pg.evaluate(() => {
       await clic(t.pg, '[data-fav6-stats]'); await t.pg.waitForTimeout(900);
       const st = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const s0 = r.querySelector('[data-fav-stats]'); if (!s0) return null; const n = (k) => (r.querySelector(`[data-fav-st="${k}"] b`) || {}).textContent; const c = (k) => (r.querySelector(`[data-fav-st-cat="${k}"] .v6`) || {}).textContent;
         const vis = (el) => !!(el && el.getClientRects().length); const f = r.querySelector('.fav6-feuille');
-        return { etat: s0.getAttribute('data-fav-stats'), contactes: n('contactes'), reponses: n('reponses'), offres: n('offresAcceptees'), ventes: n('ventes'), seul: c('message_seul'), offre: c('message_offre'), acheteur: c('offre_acheteur'), sans: c('sans_contact'), incert: (r.querySelector('[data-fav-st-incertaines]') || { getAttribute: () => '' }).getAttribute('data-fav-st-incertaines'), comptes: r.querySelectorAll('[data-fav-st-ligne]').length,
+        return { etat: s0.getAttribute('data-fav-stats'), contactes: n('contactes'), reponses: n('reponses'), offres: n('offresAcceptees'), ventes: n('ventes'), seul: c('message_seul'), offre: c('message_offre'), acheteur: c('offre_acheteur'), sans: c('sans_contact'), incert: (r.querySelector('[data-fav-st-incertaines]') || { getAttribute: () => '' }).getAttribute('data-fav-st-incertaines'), comptes: r.querySelectorAll('[data-fav-st-ligne]').length, fcl: (r.querySelector('[data-fcl]') || { getAttribute: () => '' }).getAttribute('data-fcl'),
           petits: Array.from(f.querySelectorAll('button')).filter(vis).filter((b) => b.getBoundingClientRect().height < 43.5).map((b) => b.textContent.slice(0, 20)), debord: f.scrollWidth > f.clientWidth + 1 }; });
       const att = VENTES_FAV(30);
       dit(st && st.etat === 'lu' && st.contactes === String(att.total.contactes) && st.reponses === String(att.total.reponses) && st.ventes === String(att.total.ventes) && st.seul === String(att.repartition.message_seul) && st.offre === String(att.repartition.message_offre) && st.acheteur === String(att.repartition.offre_acheteur) && st.sans === '—', `${T} V1 — Statistiques : l’entonnoir et la répartition = la règle (src/favorisVentes.js), « sans contact » non lu ⇒ « — »`, JSON.stringify({ st, att: { t: att.total, r: att.repartition } }));
-      dit(st && st.incert === '1' && st.comptes >= 3, `${T} V2 — la vente à date incertaine est dite à part ; une ligne par compte et par version`, JSON.stringify(st));
+      dit(st && st.incert === '1' && st.comptes >= 2 && st.fcl === 'pas-su', `${T} V2 — la vente à date incertaine est dite à part ; une ligne par compte ; (5.472) les versions passent dans « Quel message vend le mieux » (sans classement du fond ⇒ « — ventes pas lues »)`, JSON.stringify(st));
       dit(st && !st.petits.length && !st.debord, `${T} G — Statistiques : cibles ≥ 44 px, rien ne déborde`, JSON.stringify(st && st.petits));
       await cap(t.pg, N('4-statistiques'));
       dit(!t.erreurs.length, `${T} G — aucune erreur de page`, t.erreurs.join(' | '));

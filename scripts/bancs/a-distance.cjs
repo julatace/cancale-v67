@@ -21,6 +21,7 @@
 //    node scripts/bancs/a-distance.cjs --prouve         (chaque mutation du build doit rougir)
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), path = require('path'), os = require('os');
+const { ouvrirAlertesJournee } = require('./_alertes-journee.cjs');   // (30 nov.) les alertes d'Aujourd'hui dans la feuille « N choses à régler »
 const { spawnSync } = require('child_process');
 const { pathToFileURL } = require('url');
 const { monde, certificat, HOTES } = require('./_e2e-monde.cjs');
@@ -206,7 +207,7 @@ const lireEcran = (pg) => pg.evaluate(() => {
     ordi: [...r.querySelectorAll('[data-adist-ordi]')].map((x) => ({ id: x.getAttribute('data-adist-ordi'), allume: x.getAttribute('data-adist-allume'), texte: (x.innerText || '').replace(/\s+/g, ' ') })),
     trt: (r.querySelector('[data-adist-temps-reel]') || { getAttribute: () => null }).getAttribute('data-adist-temps-reel'),
     cmds: [...r.querySelectorAll('[data-adist-cmd]')].map((x) => ({ id: x.getAttribute('data-adist-cmd'), etat: x.getAttribute('data-adist-etat'), geste: x.getAttribute('data-adist-geste'), texte: (x.innerText || '').replace(/\s+/g, ' ') })),
-    comptes: [...r.querySelectorAll('[data-adist-compte]')].map((x) => ({ id: x.getAttribute('data-adist-compte'), vieux: x.getAttribute('data-adist-vieux'), ouvert: x.getAttribute('data-adist-ouvert'), texte: (x.innerText || '').replace(/\s+/g, ' ') })),
+    comptes: [...r.querySelectorAll('[data-adist-compte]')].map((x) => ({ id: x.getAttribute('data-adist-compte'), vieux: x.getAttribute('data-adist-vieux'), ouvert: x.getAttribute('data-adist-ouvert'), etat: x.getAttribute('data-adist-etat-compte'), note: x.getAttribute('data-adist-note-rangee'), texte: (x.innerText || '').replace(/\s+/g, ' ') })),
     deborde: de.scrollWidth - de.clientWidth, petites: cibles.filter((c) => c.h < 44 || c.w < 44), texte: (r.innerText || '').replace(/\s+/g, ' ') };
 }).catch(() => null);
 const attendreEcran = async (pg, bon, ms = 30000, pas = 50) => { const t0 = Date.now(); let e = null; while (Date.now() - t0 < ms) { e = await lireEcran(pg); if (e && bon(e)) return e; await attendre(pas); } return e; };
@@ -228,9 +229,10 @@ async function parcours(nav, { mobile, sombre, nom }) {
     dit(!!e && (SANS_RT ? e.trt === 'sondage' : e.trt === 'joint'), SANS_RT ? 'temps réel refusé : c’est DIT (« toutes les 2 s »)' : 'temps réel joint : « Instantané »', JSON.stringify(e && { rt: e.rt, trt: e.trt }));
     const ca = e && e.comptes.find((c) => c.id === 'vinted:' + A), cb = e && e.comptes.find((c) => c.id === 'vinted:' + B);
     dit(!!ca && ca.ouvert === '1' && ca.vieux === '0', 'boutique_a : ouvert sur l’ordinateur, relu récemment', JSON.stringify(ca));
-    dit(!!cb && cb.vieux === '1' && /Pas relu/.test(cb.texte), 'atelier_b : « Pas relu · il y a 3 jours » en ambre', JSON.stringify(cb));
+    // (1er déc., brancher-vrm) Une rangée = logo, nom, UNE étiquette (la règle de « Brancher VRM ») ; le détail est dans la fiche.
+    dit(!!cb && cb.vieux === '1' && cb.etat === 'aouvrir' && /À ouvrir/.test(cb.texte), 'atelier_b (relu il y a 3 jours) : l’étiquette « À ouvrir »', JSON.stringify(cb));
     // 5.438 : la note de santé sur la rangée (la plus fraîche publiée par l'extension) ; atelier_b n'en a pas ⇒ rien d'inventé.
-    dit(!!ca && /Santé 70\/100/.test(ca.texte) && /cadence 30\/h/.test(ca.texte) && !!cb && !/Santé \d/.test(cb.texte), '5.438 : « Santé 70/100 · cadence 30/h » sur boutique_a ; atelier_b sans note publiée : rien d’inventé', JSON.stringify({ a: ca && ca.texte, b: cb && cb.texte }));
+    dit(!!ca && ca.note === '70' && !!cb && cb.note === '', '5.438 : la note 70 portée par la rangée de boutique_a (affichée dans sa fiche) ; atelier_b sans note publiée : rien d’inventé', JSON.stringify({ a: ca && ca.note, b: cb && cb.note }));
     dit(!!e && e.deborde <= 0 && (!mobile || !e.petites.length), 'aucun débordement ; cibles ≥ 44 px', JSON.stringify(e && { d: e.deborde, p: e.petites.slice(0, 4) }));
     dit(!!e && !TECHNIQUES.test(e.texte), 'aucun mot technique ni « undefined » dans le texte rendu', e && (e.texte.match(TECHNIQUES) || [])[0]);
     // ── un compte → sa boîte → le fil → répondre (UN toucher pour envoyer)
@@ -310,7 +312,9 @@ async function miroir(nav, { mobile, sombre, nom }) {
     // Aujourd'hui : « Ton ordinateur … » en UN toucher vers Mes comptes.
     await pg.goto('https://vrm.center/?tab=journee', { waitUntil: 'domcontentloaded' });
     if (process.env.DEBUG) { await attendre(12000); console.log('   DOM', JSON.stringify(await pg.evaluate(() => ({ v2: !!document.querySelector('[data-v2-ecran="aujourdhui"]'), jour: !!document.querySelector('[data-adist-jour]'), colonnes: document.querySelectorAll('[data-v2-ecran="aujourdhui"] .n-colonne, [data-v2-ecran="aujourdhui"] [class*=colonne]').length, inert: !!document.querySelector('[inert]'), html: [...new Set([...document.querySelectorAll('#vrm-contenu [data-v2-ecran], #vrm-contenu [data-jv2], #vrm-contenu [class*="jv2"], #vrm-contenu [data-espace]')].map((x) => x.tagName + '.' + String(x.className).slice(0, 40) + JSON.stringify(Object.keys(x.dataset).slice(0, 4))))].slice(0, 12), tab: location.search, anc: localStorage.getItem('vrm_banc_dom_ancien'), des: document.documentElement.getAttribute('data-design'), v2k: localStorage.getItem('vrm_design_v2') })))); }
-    const ok1 = await pg.waitForSelector('[data-adist-jour-rangee]', { timeout: 60000 }).then(() => true).catch(() => false);
+    await pg.waitForSelector('[data-adist-jour-rangee]', { state: 'attached', timeout: 60000 }).catch(() => {});
+    await ouvrirAlertesJournee(pg);
+    const ok1 = await pg.waitForSelector('[data-adist-jour-rangee]', { timeout: 10000 }).then(() => true).catch(() => false);
     const txt = ok1 ? (await pg.innerText('[data-adist-jour-rangee]').catch(() => '')).replace(/\s+/g, ' ') : '';
     await photo(pg, nom + '-0-aujourdhui');
     dit(ok1 && /Ton ordinateur \(Chrome · Mac\) est allumé · 2 comptes/.test(txt), 'Aujourd’hui : « Ton ordinateur (Chrome · Mac) est allumé · 2 comptes »', txt);
@@ -443,7 +447,7 @@ async function eteint(nav, { mobile, sombre, nom }) {
   if (!pw) { console.log('❌ Playwright introuvable'); process.exit(1); }
   if (!fs.existsSync(path.join(DIST0, 'index.html'))) { console.log(`❌ pas de build dans ${DIST0} — lance npm run build`); process.exit(1); }
   if (MUT && !MUTATIONS[MUT]) { console.log(`❌ mutation inconnue : ${MUT}`); process.exit(2); }
-  const dirR = fs.mkdtempSync(path.join(TMP, 'regle-')); fs.writeFileSync(path.join(dirR, 'package.json'), '{"type":"module"}'); fs.copyFileSync(path.join(RACINE, 'src', 'aDistance.js'), path.join(dirR, 'aDistance.js'));
+  const dirR = fs.mkdtempSync(path.join(TMP, 'regle-')); fs.writeFileSync(path.join(dirR, 'package.json'), '{"type":"module"}'); fs.copyFileSync(path.join(RACINE, 'src', 'aDistance.js'), path.join(dirR, 'aDistance.js')); fs.copyFileSync(path.join(RACINE, 'src', 'compatSafari.js'), path.join(dirR, 'compatSafari.js'));
   R = await import(pathToFileURL(path.join(dirR, 'aDistance.js')).href);
   const DIST = preparerDist();
   M = monde({ tls: certificat(TMP), port: PORT, dist: DIST, comptes: {}, journal: [] });

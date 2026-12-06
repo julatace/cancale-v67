@@ -32,4 +32,10 @@ export default {
   "plateformes.vc.chercher": "N.º, título…",
   "plateformes.vc.chercherLabel": "Buscar un anuncio de Vestiaire (n.º, título)",
   "plateformes.vendreEbay": "Vender en eBay",
+  "fp.libelle": "Filtrar por plataforma",
+  "fp.toutes": "Todas",
+  "fp.seulement": "Solo {site}",
+  "msgf.ebayPrincipal": "Cuenta principal",
+  "msgf.vcOnglet": "Cuenta de la pestaña",
+  "msgf.autreCompte": "Otra cuenta"
 };

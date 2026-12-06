@@ -21,7 +21,7 @@ try {
   var film = /[?&]film(=|&|$)/.test(q);
   if (s && !film && (session || lien)) {
     var poser = function (rel, href, as, basse) {
-      if (!href) return;
+      if (!href) return null;
       var l = document.createElement('link');
       l.rel = rel; l.href = href;
       if (as) l.as = as;
@@ -29,10 +29,37 @@ try {
       // même mode que le chargeur de Vite (crossOrigin = '') : sinon le navigateur retélécharge
       l.crossOrigin = '';
       document.head.appendChild(l);
+      return l;
     };
-    (s.getAttribute('data-js') || '').split(',').forEach(function (u) { poser('modulepreload', u); });
+    // (5 déc., vitesse-ouverture) LES PRÉCHARGEMENTS EN BASSE PRIORITÉ ATTENDENT LE MORCEAU App. Mesuré au banc ouverture.cjs 11
+    // (4G lente, à froid) : posés tout de suite, ~60 petits morceaux et Comptabilite (≈ 600 Ko) partageaient la bande avec le
+    // morceau App (≈ 970 Ko) — App arrivait à 11,1 s au lieu de ~6 s, et rien ne s'affiche sans lui. « Basse priorité » ne
+    // suffit pas (HTTP/1.1, ou un serveur qui ne l'honore pas). Ils partent maintenant quand les morceaux de `data-js` sont
+    // arrivés (ou en échec) : les mêmes fichiers, dans le même ordre, juste après. Un navigateur sans `modulepreload` : comme avant.
+    var ensuite = [];
+    var lancerEnsuite = function () { var l = ensuite; ensuite = null; if (l) l.forEach(function (f) { f(); }); };
+    var plusTard = function (f) { if (ensuite) ensuite.push(f); else f(); };
+    var attendus = 0;
+    var arrive = function () { attendus--; if (attendus <= 0) lancerEnsuite(); };
+    var sait = false;
+    try { var t = document.createElement('link'); sait = !!(t.relList && t.relList.supports && t.relList.supports('modulepreload')); } catch (e) { sait = false; }
+    (s.getAttribute('data-js') || '').split(',').forEach(function (u) {
+      var l = poser('modulepreload', u);
+      if (l && sait) { attendus++; l.addEventListener('load', arrive, { once: true }); l.addEventListener('error', arrive, { once: true }); }
+    });
+    if (attendus <= 0) lancerEnsuite();
     (s.getAttribute('data-css') || '').split(',').forEach(function (u) { poser('preload', u, 'style'); });
     // (21 nov.) Le morceau de Comptabilite (Aujourd'hui) : demandé aussi, en BASSE priorité, après le morceau App.
-    (s.getAttribute('data-js-ensuite') || '').split(',').forEach(function (u) { poser('modulepreload', u, null, true); });
+    (s.getAttribute('data-js-ensuite') || '').split(',').forEach(function (u) { plusTard(function () { poser('modulepreload', u, null, true); }); });
+    // (27 nov., budget-vitesse) Les sections de Comptabilite que montre l'écran d'ouverture (`?tab=…`, Aujourd'hui sans
+    // lien) : demandées avec lui, en basse priorité (vite.config.js, `data-js-ouverture` : « ecran=/a.js,/b.js;… »).
+    var ecran = (/[?&]tab=([^&#]*)/.exec(q) || [])[1] || 'journee';
+    // (28 nov.) les anciens noms qui ouvrent Ventes ou Achats (src/App.jsx, table des onglets déplacés : cat_bord, colis…)
+    var ALIAS = { cat_bord: 'ventes', colis: 'ventes', cat_expedition: 'ventes', cat_achats: 'achats', retraits: 'achats' };
+    if (ALIAS[ecran]) ecran = ALIAS[ecran];
+    (s.getAttribute('data-js-ouverture') || '').split(';').forEach(function (bloc) {
+      var i = bloc.indexOf('=');
+      if (i > 0 && bloc.slice(0, i) === ecran) bloc.slice(i + 1).split(',').forEach(function (u) { plusTard(function () { poser('modulepreload', u, null, true); }); });
+    });
   }
 } catch (e) { /* rien : main.jsx demandera le morceau comme avant */ }

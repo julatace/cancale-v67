@@ -113,7 +113,7 @@ async function partieRendu() {
         try { for (const l of JSON.parse(req.postData() || '[]')) if (l && /^plantage_/.test(l.id)) ecrits.push(l); } catch (_) {}
         return r.fulfill({ status: 201, contentType: 'application/json', body: '[]' });
       }
-      if (/id=like\.plantage_/.test(u)) {
+      if (/id=like\.plantage\\?_/.test(u)) {
         if (lignes === null) return r.fulfill({ status: 522, contentType: 'text/html', body: '<html>522</html>' });
         return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(lignes) });
       }

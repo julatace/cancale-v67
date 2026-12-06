@@ -71,6 +71,7 @@ const compterVisites = (f) => { const n = { v: 0 }; f.ctx.visiteVinted = async (
     const fetch0 = f.ctx.fetch;
     f.ctx.fetch = async (url, o) => /\/auth\/v1\/token\?grant_type=password/.test(String(url))
       ? { ok: true, status: 200, json: async () => ({ access_token: jwt(UID_VRM, 'inscrit@exemple.test'), refresh_token: 'r-mdp', expires_in: 3600, user: { id: UID_VRM, email: 'inscrit@exemple.test' } }) }
+      : /\/auth\/v1\/user$/.test(String(url)) ? { ok: true, status: 200, json: async () => ({ id: UID_VRM, email: 'inscrit@exemple.test', factors: [] }) }   // 5.460 : porteMfa, sans facteur
       : fetch0(url, o);
     const r = await f.ctx.authLogin('inscrit@exemple.test', 'mot-de-passe-d-essai');
     await attendre(40);

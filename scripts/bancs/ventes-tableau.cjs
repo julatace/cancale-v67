@@ -10,7 +10,7 @@ require('./_porte-banc.cjs');
 //    T  ordinateur : un TABLEAU pleine largeur (≥ 85 % de la zone de contenu) ; colonnes N° · Prix · Date · Transporteur ·
 //       Statut · Date limite ; UNE recherche ; aucune phrase-en-tête « À ENVOYER · … » ; aucun « à déposer » ;
 //    L  chaque transporteur connu est dessiné par SON logo (data-marque), « — » quand il n'est pas lu ; la base en montre ≥ 8 ;
-//    E  « À expédier » en étiquette AMBRE sur chaque ligne de « À envoyer » ; En route : étiquettes neutres ;
+//    E  « À envoyer » (le mot de la règle, 4 déc.) en étiquette AMBRE sur chaque ligne de « À envoyer » ; En route : étiquettes neutres ;
 //    C  les cases sont le lot d'impression : cochées d'office là où le bordereau est prêt, jamais sans bordereau ;
 //    P  « Imprimer N bordereaux » dans la barre d'outils, N = les cases cochées ; aucun bouton désactivé à sa place ;
 //    S  « Statut ▾ » : la somme de ses compteurs = le nombre de lignes ; cocher un statut ⇒ « N ventes » = son compteur ;
@@ -46,14 +46,14 @@ function baseVentes() {
   // Les ventes À ENVOYER d'abord (statut « needs_action »), chacune un transporteur à tour de rôle, puis les autres.
   const aEnv = new Set();
   for (const r of b.rows) if (/_orders_sold$/.test(r.id)) for (const o of ((r.data && r.data.payload && r.data.payload.my_orders) || [])) if (o.transaction_user_status === 'needs_action') aEnv.add(String(o.transaction_id));
-  const bords = b.rows.filter((r) => /^email_bord_/.test(r.id) && r.data);
+  const bords = b.rows.filter((r) => /^email\\?_bord\\?_/.test(r.id) && r.data);
   const ordre = [...bords.filter((r) => aEnv.has(String(r.data.transaction))), ...bords.filter((r) => !aEnv.has(String(r.data.transaction)))];
   ordre.forEach((r, i) => { const t = TRANSP[i % TRANSP.length]; if (t) r.data.transporteurPdf = t; });
   return b;
 }
 function baseVide() {
   const bv = base(); for (const k of Object.keys(bv.main[0].data)) if (/^vinted_(sales|orders|transactions)|^harvest|^colis|^label_/.test(k)) delete bv.main[0].data[k];
-  bv.rows = bv.rows.filter((x) => !/^(harvest_|label_|colis_|vinted_sales|tx_|email_bord_)/.test(x.id));
+  bv.rows = bv.rows.filter((x) => !/^(harvest_|label_|colis_|vinted_sales|tx_|email\\?_bord\\?_)/.test(x.id));
   return bv;
 }
 
@@ -84,9 +84,10 @@ function mesure(src) {
       coche: c ? (c.checked ? 1 : 0) : null, dispo: c ? !c.disabled : null, haut: Math.round(R(l).top), larg: Math.round(R(l).width), droite: Math.round(R(l).right) };
   });
   const rangsTel = [...document.querySelectorAll('[data-vn-liste] [data-vn-rang], [data-vn-liste] [data-vn-route]')].filter(vis).map((r) => ({
-    cle: r.getAttribute('data-vn-rang') || r.getAttribute('data-vn-route'), pied: r.hasAttribute('data-n-a-pied'), logo: !!r.querySelector('.n-vt-logo [data-transporteur-logo]'), trCle: (r.querySelector('[data-vt-transporteur]') || { getAttribute: () => '' }).getAttribute('data-vt-transporteur'),
-    etiquette: (r.querySelector('.n-vt-valeur .n-pastille') || { textContent: '' }).textContent.trim(), haut: Math.round(R(r).top), bas: Math.round(R(r).bottom),
-    prix: !!(r.querySelector('.n-vt-valeur > span:not(.n-pastille)') || { textContent: '' }).textContent.trim(),
+    cle: r.getAttribute('data-vn-rang') || r.getAttribute('data-vn-route'), pied: r.hasAttribute('data-n-a-pied'), logo: !!r.querySelector('.n-vt-logo [data-transporteur-logo], .n-vr-logo [data-transporteur-logo]'),   // (25 nov., ventes-rangee) la rangée compacte : `.n-vr-logo`
+    trCle: (r.querySelector('[data-vt-transporteur]') || { getAttribute: () => '' }).getAttribute('data-vt-transporteur'),
+    etiquette: (r.querySelector('.n-vt-valeur .n-pastille, .n-vr-etat .n-vr-mot') || { textContent: '' }).textContent.trim(), haut: Math.round(R(r).top), bas: Math.round(R(r).bottom),
+    prix: !!(r.querySelector('.n-vt-valeur > span:not(.n-pastille), [data-vt-prix]') || { textContent: '' }).textContent.trim(),
     meta: (r.querySelector('.n-rangee-sous') || { textContent: '' }).textContent.trim(), bord: r.getAttribute('data-vn-bordereau'), rond: (() => { const d = r.querySelector('.n-case-dessin'); return !!d && getComputedStyle(d).visibility !== 'hidden' && d.getBoundingClientRect().width > 0; })(),
     pointille: (() => { const d = r.querySelector('.n-case-dessin'); return !!d && getComputedStyle(d).visibility !== 'hidden' && getComputedStyle(d).borderStyle === 'dashed'; })(),
     // Un titre ne se coupe qu'APRÈS ses deux lignes entières (jamais « spezial taill… » sur une 2e ligne qui avait la place).
@@ -148,7 +149,8 @@ const segment = async (pg, i) => {
         dit(m.lignes.every((l) => (l.trCle ? l.logo === l.trCle : l.trTexte === '—')), 'chaque transporteur lu a SON logo, « — » sinon', m.lignes.filter((l) => !(l.trCle ? l.logo === l.trCle : l.trTexte === '—')).slice(0, 4));
         dit(marques.size >= 8, `chaque transporteur représenté (${marques.size} logos : ${[...marques].join(', ')})`);
         dit(m.lignes.some((l) => !l.trCle), 'au moins une ligne sans transporteur lu (« — »)');
-        dit(m.lignes.every((l) => /exp[ée]dier/i.test(l.etiquette) && l.ton === 'ambre'), '« À expédier » en étiquette ambre sur chaque ligne', m.lignes.slice(0, 3).map((l) => l.etiquette + ':' + l.ton));
+        // (4 déc.) le mot de la règle (`commande.statut.a_expedier`, celui de l'onglet et du panneau) : « À envoyer ».
+        dit(m.lignes.every((l) => /^À envoyer$/i.test(l.etiquette) && l.ton === 'ambre'), '« À envoyer » en étiquette ambre sur chaque ligne', m.lignes.slice(0, 3).map((l) => l.etiquette + ':' + l.ton));
         const r = m.lignes;
         dit(r.every((x) => x.coche !== null) && r.filter((x) => x.bord === 'attente').every((x) => !x.coche && !x.dispo) && r.some((x) => x.coche === 1), 'cases = le lot : cochées d’office là où le bordereau est prêt, jamais sans bordereau', r.filter((x) => x.bord === 'attente' && x.coche).map((x) => x.cle));
         const nC = r.filter((x) => x.coche === 1).length;
@@ -212,7 +214,9 @@ const segment = async (pg, i) => {
         dit(r.length > 0, `la liste du téléphone est rendue (${r.length})`);
         dit(r.filter((x) => x.trCle).length >= 4 && r.every((x) => !x.trCle || x.logo), `logo du transporteur sur chaque rangée qui en a un (${r.filter((x) => x.logo).length}/${r.length})`);
         const sansB = r.filter((x) => x.bord === 'attente'), avecB = r.filter((x) => x.bord !== 'attente');
-        dit(avecB.length && avecB.every((x) => /exp[ée]dier/i.test(x.etiquette) && x.rond) && sansB.every((x) => /exp[ée]dier/i.test(x.etiquette)), 'bordereau là : un rond ; « À expédier » sous le prix partout', avecB.slice(0, 3).map((x) => x.etiquette + ':' + x.rond));
+        // (25 nov., ventes-rangee — Julien : « c'est atroce ») « À expédier » est l'onglet lui-même : la rangée compacte ne le répète plus (il était
+        // déjà caché au téléphone, `complements.css`) ; aucune AUTRE étiquette d'état ne s'y pose.
+        dit(avecB.length && avecB.every((x) => (!x.etiquette || /^À envoyer$/i.test(x.etiquette)) && x.rond) && sansB.every((x) => !x.etiquette || /^À envoyer$/i.test(x.etiquette)), 'bordereau là : un rond ; aucune étiquette d’état autre que « À expédier »', avecB.slice(0, 3).map((x) => x.etiquette + ':' + x.rond));
         dit(sansB.length && sansB.every((x) => !x.rond && /sans bordereau/i.test(x.meta)), 'sans bordereau : AUCUN rond, la raison « sans bordereau » dans la méta', sansB.slice(0, 3).map((x) => x.meta + ':' + x.rond));
         dit(!r.some((x) => x.pointille), 'aucun rond pointillé');
         dit(r.every((x) => !x.titreCoupe) && r.every((x) => x.titreLarg >= 130), `chaque titre a ses deux lignes entières avant l’ellipse, ≥ 130 px (mini ${Math.min(...r.map((x) => x.titreLarg))})`, r.filter((x) => x.titreCoupe).map((x) => x.cle).slice(0, 4));

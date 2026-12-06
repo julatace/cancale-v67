@@ -62,7 +62,8 @@ const j = APP.search(/const rendus\s*=/);
 // transporteur, ou la commande liée par identité) : on le lit jusqu'à sa fin
 // (la fermeture de son IIFE), plus sur une fenêtre de taille fixe.
 const B = j < 0 ? '' : APP.slice(j, Math.max(j + 3200, APP.indexOf('})()}', j)));
-dit(/non r\[ée\]clam\/i\.test\(o\.status/.test(B),
+// (30 nov., lot colis-non-retire) la forme Vinted est lue par LA règle (api/_lib/colis-non-retire.js `statutRetourneExpediteur`).
+dit(/non r\[ée\]clam\/i\.test\(o\.status/.test(B) || /statutRetourneExpediteur\(o\.status/.test(B),
   'les commandes « non réclamées » sont repérées sur le statut Vinted',
   'mesuré : 3 achats, 84,94 €, qui ne sortaient sur AUCUN onglet');
 dit(/buysBase/.test(B), 'elles sont lues sur la liste d\'achats, pas recalculées ailleurs');

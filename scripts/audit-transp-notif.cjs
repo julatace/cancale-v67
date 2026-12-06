@@ -136,7 +136,7 @@ const teste = (x, op) => {
   const i = op.indexOf('.'); const o = op.slice(0, i), v = op.slice(i + 1);
   if (o === 'eq') return x === v;
   if (o === 'neq') return x !== v;
-  if (o === 'like' || o === 'ilike') { const re = new RegExp('^' + v.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*') + '$', o === 'ilike' ? 'i' : ''); return x != null && re.test(x); }
+  if (o === 'like' || o === 'ilike') { const re = require('./_like.cjs').likeRegex(v, o === 'ilike' ? 'i' : ''); return x != null && re.test(x); }
   if (o === 'in') return v.replace(/^\(|\)$/g, '').split(',').map((y) => y.replace(/^"|"$/g, '')).includes(x);
   if (o === 'is') return v === 'null' ? x == null : true;
   if (o === 'not') return !teste(x, v);

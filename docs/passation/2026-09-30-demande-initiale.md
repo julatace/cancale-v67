@@ -293,7 +293,7 @@ données de l'acheteur (dépôt public) :
 Mesuré : `app_data` avait RLS ACTIVÉ mais 3 règles « tout_select/insert/update »
 ouvertes à `public` (= grande ouverte, sans DELETE) ; `vinted_accounts` RLS
 DÉSACTIVÉ (jetons Vinted lisibles/écrits par la clé publique). 1 seul compte
-auth : shopcancale35@gmail.com = `74eea6e7-f060-46b6-b9c7-d500cedf4738`
+auth : vendeur@exemple.test = `74eea6e7-f060-46b6-b9c7-d500cedf4738`
 (dernière connexion le 30/09 — l'app tourne connectée). Extension installée :
 5.114. Vercel : ni `SUPABASE_SERVICE_KEY`, ni `CRON_SECRET`, ni `AI_API_KEY`.
 - ✅ Sauvegarde intégrale : schéma privé `sauvegarde` (app_data 5 916 lignes,

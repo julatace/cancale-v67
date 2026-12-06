@@ -77,7 +77,7 @@ async function juger({ borne, geste, app, fpro, fautres }) {
   const tranche = (debut, fin) => { const i = A.indexOf(debut); if (i < 0) return ''; const j = A.indexOf(fin, i + debut.length); return A.slice(i, j < 0 ? i + 20000 : j); };
   const push = tranche('const cloudPush = () => {', 'onCloudReady(() => { if (_pushPending)');
   dit(/fetchBorne\(fetch,\s*`\$\{SUPABASE_URL\}\/rest\/v1\/app_data\?id=eq\.\$\{SUPABASE_ROW\}[^`]*\$\{cond\}[^`]*`,\s*\{\s*method:\s*'PATCH'[\s\S]*?\},\s*DELAI_ECRITURE_MS\)/.test(push), 'B1 cloudPush : le PATCH conditionnel est borné');
-  dit(/fetchBorne\(fetch,\s*`\$\{SUPABASE_URL\}\/rest\/v1\/app_data`,\s*\{\s*method:\s*'POST'[\s\S]*?\},\s*DELAI_ECRITURE_MS\)/.test(push), 'B2 cloudPush : l’insertion est bornée');
+  dit(/fetchBorne\(fetch,\s*`\$\{SUPABASE_URL\}\/rest\/v1\/app_data(?:\?select=[a-z_,]+)?`,\s*\{\s*method:\s*'POST'[\s\S]*?\},\s*DELAI_ECRITURE_MS\)/.test(push), 'B2 cloudPush : l’insertion est bornée');
   dit(!/[^.\w]fetch\(`\$\{SUPABASE_URL\}/.test(push), 'B3 cloudPush : aucune requête nue');
   dit(/if \(st === 401 && !deja401\)[\s\S]{0,200}authRefresh\(\)[\s\S]{0,120}=== true[\s\S]{0,60}continue;/.test(push), 'B4 cloudPush : 401 ⇒ jeton renouvelé PUIS renvoyé (une fois)');
   dit(/_emitSync\('error',\s*raisonStatut\(st\)\)/.test(push), 'B5 cloudPush : la phrase d’échec vient de raisonStatut');

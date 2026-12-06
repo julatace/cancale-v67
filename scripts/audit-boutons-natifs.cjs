@@ -34,7 +34,14 @@ const PROPRES = [
   'src/PrixPartout.jsx', 'src/ecrans/PublierAgent.jsx', 'src/extension/EcranExtension.jsx',
 ];
 const EXCEPTIONS = [
+  // (2 déc., lot achats-kops) Un ONGLET de statut (role="tab", aria-selected, flèches) : une rangée d'onglets, pas un bouton d'action.
+  ['src/natif/ecrans/AchatsTableau.jsx', /role="tab" className="ak-onglet"/, 'un ONGLET de statut (role=tab) : la rangée d’onglets se touche comme une barre d’onglets, ce n’est pas un geste'],
   ['src/natif/ecrans/AchatsTableau.jsx', /className="n-eg-cellule n-tt-code"/, 'une CELLULE du tableau (le code de retrait) : la cellule entière se touche, comme une rangée'],
+  // (2 déc., main-vert) La CARTE d'un achat au téléphone : son titre est le bouton qui couvre toute la carte (::after) — la carte entière
+  // se touche, comme une rangée ; elle n'est plus un role="button" qui contient d'autres boutons (axe nested-interactive).
+  ['src/natif/ecrans/AchatsTableau.jsx', /className="n-ct-ouvrir ak-ct-titre ak-ct-ouvrir"/, 'la CARTE d\'un achat (téléphone) : son titre, étiré sur toute la carte, la fait se toucher entière, comme une rangée'],
+  // (24 nov., main-vert) Le n° de suivi d'un achat, VALEUR d'une cellule du tableau : le toucher le copie (comme la cellule du code).
+  ['src/natif/ecrans/AchatsTableau.jsx', /className="n-tt-suivi-n" data-suivi-copier=/, 'la VALEUR d\'une cellule du tableau (le n° de suivi) : la toucher la copie, comme la cellule du code de retrait'],
   ['src/natif/ecrans/Annonces.jsx', /className="n-eg-cellule"/, 'une CELLULE du tableau à égalité (prix mini, achat, N°) : elle se change en la touchant'],
   // (21 nov., Annonces « Dressing ») L'INTERTITRE d'un compte replie son groupe (comme l'en-tête d'un Groupe `repli`) ; « À régler »
   // est UNE RANGÉE entière (point ambre, chevron) posée sur le fond, au-dessus d'une grille de cartes (pas de carte dans une carte).
@@ -42,6 +49,8 @@ const EXCEPTIONS = [
   ['src/natif/ecrans/Annonces.jsx', /className="n-ad-afaire n-ad-aregler"/, '« À régler » : UNE RANGÉE entière qui se touche (point ambre, chevron)'],
   ['src/natif/ecrans/AnnoncesTableau.jsx', /className="n-eg-cellule"/, 'une CELLULE du tableau (prix mini, achat) : elle se change en la touchant'],
   ['src/natif/ecrans/AnnoncesTableau.jsx', /className="n-tt-bouton" data-tt-automatisations/, 'un outil de la barre du TABLEAU DE TRAVAIL : même dessin que ses voisins (.n-tt-bouton, src/natif/tableau.css)'],
+  // (29 nov., finitions-29) « Tout l'écran eBay » à l'ordinateur : le voisin de « Publier un article » dans la même barre.
+  ['src/natif/ecrans/AnnoncesTableau.jsx', /className="n-tt-bouton" data-eg-ecran-site=/, 'un outil de la barre du TABLEAU DE TRAVAIL (l\'écran du site filtré) : même dessin que ses voisins (.n-tt-bouton)'],
   ['src/natif/ecrans/Aujourdhui.jsx', /className="n-ajout-carte"/, 'la CARTE vide « + Ajouter une carte » (mode Modifier) : une carte, pas un bouton'],
   ['src/natif/ecrans/Fiche.jsx', /className="nf-(prix|pastille|val-touche)"/, 'un FAIT de la fiche (prix, pastille, valeur) : il se change en le touchant (NATIF.md §3, `Faits`)'],
   ['src/natif/ecrans/Fiche.jsx', /className="nf-(photo|point|miniature)"/, 'la PHOTO de la fiche, ses points et miniatures : on touche l\'image'],
@@ -140,7 +149,8 @@ async function executer(boutonSrc) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-boutons-'));
   fs.mkdirSync(path.join(d, 'natif'), { recursive: true });
   fs.writeFileSync(path.join(d, 'natif', 'Bouton.jsx'), boutonSrc);
-  fs.copyFileSync(path.join(RACINE, 'src', 'natif', 'outils.js'), path.join(d, 'natif', 'outils.js'));
+  // (25 nov.) outils.js importe `tr` (src/i18n) depuis le 24 nov. (`estLecture`) : la même traduction de banc que Bouton.jsx.
+  fs.writeFileSync(path.join(d, 'natif', 'outils.js'), fs.readFileSync(path.join(RACINE, 'src', 'natif', 'outils.js'), 'utf8').replace(/from '\.\.\/i18n\/index\.js'/, "from '../i18n.js'"));
   fs.writeFileSync(path.join(d, 'i18n.js'), "export const tr = (k) => ({ 'natif.bouton.echec': 'ECHEC_PAR_DEFAUT', 'natif.bouton.confirmer': 'CONFIRMER' }[k] || k);");
   const boutonPatch = fs.readFileSync(path.join(d, 'natif', 'Bouton.jsx'), 'utf8').replace(/from '\.\.\/i18n\/index\.js'/, "from '../i18n.js'");
   fs.writeFileSync(path.join(d, 'natif', 'Bouton.jsx'), boutonPatch);

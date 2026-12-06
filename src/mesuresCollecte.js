@@ -19,7 +19,7 @@
 // passe d'abord par `normaliserLot` (la règle du serveur) : ce qui n'est pas un
 // compte dans une case fermée ne part pas. Hors réseau, il attend (gardé sur
 // l'appareil, `vrm_mesures_lot`). Sans session, rien ne part.
-import { lotVide, ajouterMesure, normaliserLot, typeAppareil, ENVOI_MIN_MS, ecranValide } from './mesuresTerrain.js';
+import { lotVide, ajouterMesure, normaliserLot, typeAppareil, ENVOI_MIN_MS, ecranValide, BOUTONS } from './mesuresTerrain.js';
 import { estMorceauPerime, brancherAlertes } from './plantages.js';
 // (8 nov.) L'alerte de plantage pour le propriétaire (src/alertesPlantages.js) :
 // comptée ici, partie avec le lot (`p`), anonyme.
@@ -122,7 +122,7 @@ export function envoyerMesures() {
     if (Date.now() - dernier < ENVOI_MIN_MS) return false;
     // Seulement le lot normalisé, les alertes normalisées (écran, message nettoyé,
     // version, nombre — sans la clé locale) et le jeton de la session (vérifié, jamais rangé).
-    const corps = JSON.stringify({ v: (lot && lot.v) || 1, h: (lot && lot.h) || {}, ...(evts.length ? { p: evts.map(({ cle, ...ev }) => ev) } : {}), jeton });
+    const corps = JSON.stringify({ v: (lot && lot.v) || 1, h: (lot && lot.h) || {}, ...(lot && lot.b ? { b: lot.b } : {}), ...(evts.length ? { p: evts.map(({ cle, ...ev }) => ev) } : {}), jeton });
     let parti = false;
     if (navigator.sendBeacon) parti = navigator.sendBeacon(E.url, new Blob([corps], { type: 'text/plain;charset=UTF-8' }));
     else if (typeof fetch === 'function') { fetch(E.url, { method: 'POST', keepalive: true, credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: corps }).catch(() => {}); parti = true; }
@@ -139,6 +139,9 @@ export function demarrerMesures({ jeton, url = ROUTE_MESURES, ouverture = true }
   if (E || typeof window === 'undefined' || typeof performance === 'undefined') return;
   E = { jeton: typeof jeton === 'function' ? jeton : () => '', url, appareil: appareil(), saitInp: sait('event'), saitCls: sait('layout-shift'), visite: null, dernierToucher: 0 };
   try { window.addEventListener('pointerdown', (e) => { E.dernierToucher = e.timeStamp || performance.now(); }, { capture: true, passive: true }); } catch (_) {}
+  // (5 déc., Administration lot 2) Les gestes touchés : la clé `data-geste` si elle est dans la liste
+  // FERMÉE (`BOUTONS`), un compte de plus — rien d'autre n'est lu de l'élément.
+  try { document.addEventListener('click', (e) => { const el = e.target && e.target.closest ? e.target.closest('[data-geste]') : null; const g = el ? el.getAttribute('data-geste') : ''; if (!BOUTONS.includes(g)) return; const lot = lireJson(CLE_LOT, null) || lotVide(); lot.b = { ...(lot.b || {}), [g]: ((lot.b && lot.b[g]) || 0) + 1 }; ecrireJson(CLE_LOT, normaliserLot(lot) || null); }, { capture: true, passive: true }); } catch (_) {}
   if (E.saitInp) {
     try {
       new PerformanceObserver((liste) => {

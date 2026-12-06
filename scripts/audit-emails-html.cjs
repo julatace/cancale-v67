@@ -354,7 +354,7 @@ const iso = (jours) => new Date(MAINT - jours * 864e5).toISOString();
     const t = await H.purgerHtml({ url: 'http://base.test', headers: {}, maintenant: MAINT, fetcher: async () => { throw new Error('réseau coupé'); } });
     dit(k.fait === false && k.statut === 503 && t.fait === false && /réseau/.test(t.erreur || ''), 'H7 une purge ratée ne lève rien (et le dit)', JSON.stringify([k, t]));
     const cron = sansCommentaires(fs.readFileSync(path.join(R, 'api/ship-reminders.js'), 'utf8'));
-    dit(/import \{ purgerHtml \} from '\.\/_lib\/email-html\.js'/.test(cron) && /if \(!soir && !reveil\) purgeHtml = await purgerHtml\(/.test(cron) && /purgeHtml \? \{ purgeHtml \}/.test(cron), 'H7 branchée sur le cron du MATIN (pas de fonction de plus), dite dans sa réponse');
+    dit(/import \{ purgerHtml \} from '\.\/_lib\/email-html\.js'/.test(cron) && /if \(globales && !soir && !reveil\) purgeHtml = await purgerHtml\(/.test(cron) && /purgeHtml \? \{ purgeHtml \}/.test(cron), 'H7 branchée sur le cron du MATIN (pas de fonction de plus), dite dans sa réponse');
   });
 
   // ── H8. Le cadre et l'écran ─────────────────────────────────────────────

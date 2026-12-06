@@ -28,6 +28,7 @@ import { fabriquerBordereau } from '../impression/bordereauExemple.js';
 import { cleTransporteur } from '../transporteursVisuels.js';
 import { LogoTransporteur, LogoInconnu } from '../PastilleTransporteur.jsx';
 import SceneTampons from '../impression/SceneTampons.jsx';
+import { prefixeLike } from '../motifLike.js';
 import '../styles-tampons.css';
 
 const TITRE_EXEMPLE = 'Veste en jean bleue';
@@ -44,7 +45,7 @@ const LOGO_DE_FAMILLE = Object.freeze({ mondialrelay: 'mondialrelay', relaiscoli
 let _liste = null;
 export function vraisBordereaux() {
   if (!_liste) {
-    _liste = lireTout('id=like.email_bord_*&select=id,t:meta->>transporteurPdf,tr:meta->>transporteur,at:meta->>receivedAt,f:meta->>filename,purge:meta->>pdfPurged', { strict: true })
+    _liste = lireTout(`id=like.${prefixeLike('email_bord_')}&select=id,t:meta->>transporteurPdf,tr:meta->>transporteur,at:meta->>receivedAt,f:meta->>filename,purge:meta->>pdfPurged`, { strict: true })
       .then((rows) => {
         if (!Array.isArray(rows)) return null;
         const par = {};
@@ -129,7 +130,8 @@ function Vignette({ fam, support, tampons, ouvrir, nomSupport }) {
   return (
     <button type="button" ref={boite} className="vrm-tampons-vignette" data-tampons-vignette={fam.id} data-etat={st.etat} data-cle={p ? p.cle : ''}
       data-source={st.source || ''} data-n={p ? boiteTexte(p.place) : ''} data-m={p ? boiteTexte(p.mentionBoite) : ''}
-      aria-label={tr('tampons.vignette.aria', { nom, support: nomSupport })} onClick={() => ouvrir(fam)}>
+      onClick={() => ouvrir(fam)}>{/* (29 nov., finitions-29) Plus d'aria-label : il cachait le texte VU (« Placement automatique »)
+        au lecteur d'écran (WCAG 2.5.3, axe label-content-name-mismatch). Le nom = ce qui est écrit + la suite, rognée. */}
       <span className="vrm-tampons-vignette-tete"><Logo fam={fam}/><span className="vrm-tampons-vignette-nom">{nom}</span></span>
       <span ref={page} className="vrm-tampons-vignette-page">
         <canvas ref={cv} aria-hidden="true" data-stream-image="bordereau"/>
@@ -143,6 +145,7 @@ function Vignette({ fam, support, tampons, ouvrir, nomSupport }) {
         {st.etat === 'ok' && st.source === 'exemple' && <span className="vrm-tampons-exemple" data-tampons-exemple="" title={tr('tampons.exemple.phrase')}>{tr('tampons.exemple')}</span>}
         {main ? <>{tr('tampons.statut.main')} · <span style={{ color: C.accentTexte || C.accent }}>{tr('tampons.modifier')}</span></> : tr('tampons.statut.auto2')}
       </span>
+      <span className="vrm-sr">{tr('tampons.vignette.suite', { support: nomSupport })}</span>
     </button>
   );
 }

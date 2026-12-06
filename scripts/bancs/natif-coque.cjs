@@ -44,8 +44,14 @@ const pret = async (pg) => { await pg.waitForSelector('.vrm-main', { timeout: 40
 const ONGLETS = ['journee', 'annonces', 'ventes', 'achats', 'compta'];
 // La clé d'un onglet de la barre (data-n-onglet) : « Annonces » est l'entrée « paires » de l'app (ID_PAIRES), qui ouvre l'écran annonces.
 const CLE_BARRE = (id) => (id === 'annonces' ? 'paires' : id);
-const PLUS = ['garage', 'messages', 'emails', 'sante', 'notifications', 'settings', 'communaute', 'profil', 'montants'];
-const LATERALE = [...ONGLETS, 'garage', 'messages', 'emails', 'sante', 'notifications', 'settings', 'communaute'];
+// (28 nov., boutons-donnees-2) Le Menu du TÉLÉPHONE (« Plus ») ne répète plus ce qui est ailleurs — décision du 21 nov.
+// (onglets-menu, src/App.jsx `groupesMenu`/`EcranMenu`) : Messages est la bulle de la barre du haut, « Tout va bien ? » et
+// « Mon profil » sont dans Paramètres (la carte du compte en tête du Menu y mène). L'attente d'avant (9 entrées dont ces
+// trois) était périmée : le banc était rouge sur une décision, pas sur un défaut. Messages se juge par sa bulle (K4, K6).
+// (1er déc., nav-favoris) « Notifications » retirée du menu, « Favoris » à sa place (Julien : « ça doit être favoris »).
+const PLUS = ['garage', 'emails', 'favoris-ext', 'settings', 'communaute', 'montants'];
+// « Tout va bien ? » est dans Paramètres depuis le 21 nov. (même décision, `groupesMenu` sert aussi la barre latérale).
+const LATERALE = [...ONGLETS, 'garage', 'messages', 'emails', 'favoris-ext', 'settings', 'communaute'];
 
 const CSS_MUT = {
   dessous: 'html body .n-coque > .vrm-main.n-coque-ecran { margin-bottom: -60px !important; }',
@@ -126,22 +132,29 @@ async function telephone(nav, b, sombre, nomBase, erreursTout) {
   const k4a = await pg.evaluate(() => {
     const plus = document.querySelector('[data-n-coque-plus]'), msg = document.querySelector('[data-n-coque-messages]'), champ = document.querySelector('[data-n-recherche]');
     const r = (e) => e && e.getBoundingClientRect();
-    return { plus: !!plus && r(plus).width >= 44 && r(plus).height >= 44 && r(plus).right > innerWidth - 80, msg: !!msg && r(msg).width >= 44, champ: !!champ, scannerDedans: !!(champ && champ.querySelector('button')) };
+    // (28 nov., boutons-donnees-2) Le champ de recherche sous le grand titre est RETIRÉ (21 nov., onglets-menu : « pas de
+    // barres empilées sous le titre ») et le scanner est dans la barre du haut de chaque écran (24 nov., scanner-universel,
+    // `TeteNative` : [data-n-tete-scanner]) ; la loupe, quand l'écran n'a pas sa propre recherche, ouvre la recherche qui
+    // porte AUSSI le scanner ([data-recherche-scanner]). On juge donc : la photo, Messages, le scanner, chacun ≥ 44.
+    const scan = document.querySelector('[data-n-tete-scanner]');
+    return { plus: !!plus && r(plus).width >= 44 && r(plus).height >= 44 && r(plus).right > innerWidth - 80, msg: !!msg && r(msg).width >= 44, champ: !!champ, scanner: !!scan && r(scan).width >= 44 && r(scan).height >= 44 };
   });
-  dit(k4a.plus && k4a.msg && k4a.champ && k4a.scannerDedans, `K4 ${t} : en haut à droite Messages + la photo (« Plus ») ; le champ de recherche porte le scanner`, k4a);
+  dit(k4a.plus && k4a.msg && k4a.scanner, `K4 ${t} : en haut à droite le scanner, Messages et la photo (« Plus »), chacun ≥ 44`, k4a);
   await pg.locator('[data-n-coque-plus]').first().tap({ timeout: 60000 }).catch(() => {});
   await pg.waitForTimeout(900);
   const k4 = await pg.evaluate(() => { const f = document.querySelector('[data-n-feuille-plus]'); if (!f) return null;
     const e = [...f.querySelectorAll('[data-n-plus-entree]')]; return { cles: e.map((x) => x.getAttribute('data-n-plus-entree')), petites: e.filter((x) => x.getBoundingClientRect().height < 44).map((x) => x.getAttribute('data-n-plus-entree')) }; });
   const manque = k4 ? PLUS.filter((c) => !k4.cles.includes(c)) : PLUS;
+  dit(k4 && !k4.cles.includes('notifications') && k4.cles.filter((c) => c === 'favoris-ext').length === 1, `K4b ${t} : plus d’entrée « Notifications » au Menu, « Favoris » une seule fois`, k4 && k4.cles);
   dit(k4 && !manque.length && !k4.petites.length, `K4 ${t} : « Plus » complet (${k4 ? k4.cles.length : 0} entrées), rangées ≥ 44`, { manque, petites: k4 && k4.petites });
   if (!sombre && nomBase === 'volume') await pg.screenshot({ path: path.join(SHOTS, 'coque-390-plus.png') });
   // K6 (écrans de Plus) — chacun ouvert depuis « Plus », sans erreur.
   for (const id of ['garage', 'messages', 'emails', 'settings', 'communaute']) {
     const ouvert = await pg.evaluate(() => !!document.querySelector('[data-n-feuille-plus]'));
-    if (!ouvert) { await pg.locator('[data-n-coque-plus]').first().tap({ timeout: 60000 }).catch(() => {}); await pg.waitForTimeout(700); }
+    if (id !== 'messages' && !ouvert) { await pg.locator('[data-n-coque-plus]').first().tap({ timeout: 60000 }).catch(() => {}); await pg.waitForTimeout(700); }
     const n0 = erreurs.length;
-    await pg.locator(`[data-n-plus-entree="${id}"]`).first().tap({ timeout: 60000 }).catch(() => {});
+    // Messages : par SA bulle de la barre du haut (elle n'est plus répétée dans le Menu du téléphone, décision du 21 nov.).
+    await pg.locator(id === 'messages' ? '[data-n-coque-messages]' : `[data-n-plus-entree="${id}"]`).first().tap({ timeout: 60000 }).catch(() => {});
     await pg.waitForFunction((x) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === x; }, id, { timeout: 30000 }).catch(() => {});
     await pg.waitForTimeout(1200);
     const ecran = await pg.evaluate(() => document.querySelector('.vrm-main').getAttribute('data-ecran'));
@@ -202,6 +215,7 @@ async function ordinateur(nav, b, W, sombre, nomBase, erreursTout) {
       ile: visibles('header.vrm-app-header'), barreBas: visibles('[data-n-onglets], .vrm-tabbar'), deborde: document.documentElement.scrollWidth > innerWidth + 1, H: innerHeight };
   });
   const manque = k7 ? LATERALE.filter((c) => !k7.entrees.includes(c)) : LATERALE;
+  dit(k7 && !k7.entrees.includes('notifications') && k7.entrees.filter((c) => c === 'favoris-ext').length === 1, `K7b ${t} : barre latérale sans « Notifications », « Favoris » une seule fois`, k7 && k7.entrees);
   dit(k7 && k7.lat[0] === 0 && k7.lat[2] >= k7.H - 1 && k7.main >= k7.lat[1] - 0.5 && k7.ile === 0 && k7.barreBas === 0 && !k7.deborde,
     `K7 ${t} : barre latérale (${k7 && k7.lat[1]} px, pleine hauteur) + l’écran à côté (${k7 && k7.main}), sans île ni barre du bas, sans débordement`, k7);
   dit(k7 && !manque.length && k7.entrees.slice(0, 5).join(',') === ONGLETS.join(','), `K7 ${t} : les 5 onglets en tête puis tout « Plus »`, { manque, entrees: k7 && k7.entrees });

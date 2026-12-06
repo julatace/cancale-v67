@@ -1,6 +1,6 @@
 // (11 nov., famille « N° par cleNum ») l'identité d'un N° : la règle `cleNum` (api/_lib/numerotation.js),
 // recopiée ici car des audits chargent ce module SEUL ; scripts/audit-numeros-clenum.cjs vérifie qu'elle rend la même chose.
-const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 // ── UN SEUL FIL PAR ACHETEUR ET PAR PAIRE, TOUTES PLATEFORMES (10 nov., lot AB) ──
 // Julien a validé (propositions du 9 nov., n° 42) : « Messages des quatre
 // plateformes dans un seul fil par acheteur et par paire, avec la plateforme
@@ -24,6 +24,10 @@ const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().
 // l'écran ouvre alors CETTE conversation dans son propre fil, avec ses règles
 // d'envoi (extension, recette APPRISE, 50 actions/h) — ce module n'envoie rien.
 
+import { estQuestion, sansReponse } from './questionsEbay.js';
+import { avatarPersonne } from './messages/avatarPersonne.js';
+export { avatarPersonne };   // (27 nov.) « à répondre » : la règle des questions eBay
+
 export const CLE_FILS_RELIES = 'vrm_fils_relies';
 export const PLATEFORMES_FIL = ['vinted', 'leboncoin', 'vestiaire', 'ebay'];
 
@@ -32,7 +36,7 @@ const txt = (v) => (v == null ? '' : String(v).trim());
 // tiret, « 007 » = « 7 ») — recopiée ici, le banc `fil-unique` compare les deux.
 export const cleNumFil = (v) => {
   let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, '');
-  if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+  if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
   return s;
 };
 // Une date en millisecondes, ou `null` (jamais 0 sur un « pas su »).
@@ -46,7 +50,7 @@ export const instantFil = (v) => {
 
 // ── Les conversations, une forme pour toutes ─────────────────────────────────
 // { cle, plateforme, compte, conv, interlocuteur, annonce, tx, num, at, apercu,
-//   deMoi, nonLu, titre, photo, nom }
+//   deMoi, nonLu, titre, photo, nom, aRepondre }
 // `interlocuteur`, `annonce`, `tx` sont préfixés par la plateforme : un id Vinted
 // n'est jamais égal à un id Leboncoin.
 const entree = (o) => ({
@@ -59,6 +63,8 @@ const entree = (o) => ({
   at: instantFil(o.at), apercu: txt(o.apercu), deMoi: o.deMoi === true ? true : o.deMoi === false ? false : null,
   nonLu: o.nonLu === true ? true : o.nonLu === false ? false : null,
   titre: txt(o.titre), photo: o.photo || null, nom: txt(o.nom),
+  avatar: avatarPersonne(o.avatar),
+  aRepondre: o.aRepondre === true,
 });
 // Vinted : la conversation de la boîte (`opposite_user.id`) et sa paire PAR IDENTITÉ
 // (`paireDeConv` de l'app : transaction → annonce → N° posé sur CETTE annonce).
@@ -66,6 +72,8 @@ const entree = (o) => ({
 // ({ texte, deMoi: true | false }, `extraitConversation` source « fil ») : il remplace l'aperçu de
 // la boîte (auteur pas su). Absent, ou auteur pas su ⇒ l'aperçu de la boîte, `deMoi: null` (jamais lu
 // par l'anti-arnaque, jamais compté).
+// (28 nov., messages-parfaits) La photo de profil : src/messages/avatarPersonne.js (léger : l'en-tête du fil, au démarrage,
+// n'emporte plus tout ce module ni les questions eBay — budget-vitesse, main-vert).
 export function convVinted(c, paire, compte, dernier) {
   if (!c || c.id == null) return null;
   const u = c.opposite_user || {};
@@ -73,7 +81,7 @@ export function convVinted(c, paire, compte, dernier) {
   return entree({ plateforme: 'vinted', compte: compte != null ? compte : (c._acc && c._acc.vinted_user_id), conv: c.id,
     interlocuteur: u.id, annonce: paire && paire.item, tx: paire && paire.tx, num: paire && paire.num,
     at: c.updated_at, apercu: prouve ? dernier.texte : c.description, deMoi: prouve ? dernier.deMoi : null, nonLu: c.unread === true ? true : c.unread === false ? false : null,
-    titre: (paire && paire.titre) || '', photo: (paire && paire.photo) || null, nom: u.login || '' });
+    titre: (paire && paire.titre) || '', photo: (paire && paire.photo) || null, nom: u.login || '', avatar: u.photo });
 }
 // Leboncoin (`lbc_fil_{conv}`, en scalaires) : ni l'acheteur, ni l'annonce — la
 // conversation est sa seule identité.
@@ -93,12 +101,33 @@ export function convVestiaire(v) {
 // (11 nov., ebay-complet) eBay : un échange `GetMemberMessages` lu en direct (VRM ne
 // le range pas). L'annonce eBay (ItemID) et l'acheteur eBay sont des IDENTITÉS de
 // SA plateforme (préfixées) : jamais confondues avec une annonce Vinted.
-export function convEbay(m, compte) {
+// `num` : le N° que porte l'annonce de CET échange (son ItemID ⇒ son SKU `VRM-{n°}` ou le lien posé à la main, lu par
+// `numEbayLu` dans l'app) — jamais déduit du titre ; vide ⇒ aucun N° (26 nov., la règle de l'écran Messages · eBay d'avant).
+export function convEbay(m, compte, num = '') {
   if (!m || !txt(m.id)) return null;
   const rep = Array.isArray(m.responses) ? m.responses.filter(Boolean) : [];
-  return entree({ plateforme: 'ebay', compte: compte || 'principal', conv: m.id, annonce: m.itemId, interlocuteur: m.sender,
+  return entree({ plateforme: 'ebay', compte: compte || 'principal', conv: m.id, annonce: m.itemId, interlocuteur: m.sender, num,
     at: m.date, apercu: rep.length ? rep[rep.length - 1] : (m.body || m.subject || ''), deMoi: rep.length > 0,
-    nonLu: /^unanswered$/i.test(String(m.status || '')) ? true : rep.length ? false : null, titre: m.titre, nom: '' });
+    nonLu: /^unanswered$/i.test(String(m.status || '')) ? true : rep.length ? false : null, titre: m.titre, nom: '', aRepondre: estQuestion(m) && sansReponse(m) });
+}
+
+// ── (27 nov., Julien) LES QUESTIONS eBAY SANS RÉPONSE D'ABORD, dans Messages « Tous » ─────────────────────────────────────
+// Un fil « à répondre » porte une conversation eBay qui est une QUESTION d'acheteur sur une annonce (`estQuestion`) sans
+// AUCUNE réponse (`sansReponse` : la règle de src/questionsEbay.js, la même que « non lu » de Ma journée). Ces fils passent
+// en tête, la plus ANCIENNE attente d'abord (sans date lue : en dernier parmi elles) ; tout le reste garde SON ordre (la
+// règle du 12 nov. : du plus récent au plus ancien). L'identité du fil ne change pas (`ebay:{compte}:{id}`).
+export const attenteARepondre = (f) => {
+  const q = (f && Array.isArray(f.convs) ? f.convs : []).filter((c) => c && c.plateforme === 'ebay' && c.aRepondre === true);
+  if (!q.length) return null;
+  const t = q.map((c) => c.at).filter((x) => x != null);
+  return t.length ? Math.min(...t) : Infinity;
+};
+export function ordreARepondre(fils) {
+  const L = Array.isArray(fils) ? fils : [];
+  const avec = [], sans = [];
+  for (const f of L) (attenteARepondre(f) != null ? avec : sans).push(f);
+  avec.sort((a, b) => attenteARepondre(a) - attenteARepondre(b) || String(a.cle).localeCompare(String(b.cle)));
+  return [...avec, ...sans];
 }
 // Les identités de paire d'une conversation (vide ⇒ aucune).
 export const identitesPaire = (e) => [e.annonce && 'a:' + e.annonce, e.tx && 't:' + e.tx, e.num && 'n:' + e.num].filter(Boolean);

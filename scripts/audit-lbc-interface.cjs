@@ -9,7 +9,7 @@
 //   S1  statique : lbc-inject.js n'envoie aucune écriture (seule méthode ≠ GET permise : la relecture des pages
 //       de SA liste `dashboard/v1/search`, une RECHERCHE, dans `completerListe`) ; plus aucune recette rejouée
 //   S2  statique : lbc-inject.js n'exécute plus les ordres `pause`, `supprime`, `repondre`, `prix`
-//   S3  statique : lbc-relay.js ne porte plus d'ordre d'écriture (seuls `importpage` et `etat`, deux lectures)
+//   S3  statique : lbc-relay.js ne porte plus d'ordre d'écriture (seuls `importpage`, `etat` et `lecture` (5.537), trois lectures)
 //   S4  statique : lbc-ecrire.js n'envoie rien lui-même (ni fetch, ni XHR, ni beacon, ni socket) ; lbc.js non plus
 //   S5  statique : le fond n'envoie aucune écriture à Leboncoin, et ses quatre gestes passent par `gesteLbcInterface`
 //   S6  statique : lbc-ecrire.js est déclaré pour leboncoin.fr, dans le monde ISOLÉ (pas MAIN), cadre principal
@@ -125,7 +125,7 @@ const METHODE_ECRITE = /\bmethod\s*:\s*([^,}\n]+)/g;
 { const S = lire('relay');
   const ecouteEcriture = /msg\.action\s*!==?\s*'(lbcPauseAnnonce|lbcSupprimeAnnonce|lbcRepondre|lbcPrixAnnonce)'/.test(S);
   const kinds = [...S.matchAll(/versCapteur\(\{__tag:'CANCALE_LBC_ORDRE',kind:'?([a-z]+)'?/g)].map((x) => x[1]);
-  dit(!ecouteEcriture && kinds.length && kinds.every((x) => x === 'importpage' || x === 'etat') && !/kind:msg\.action/.test(S), 'S3 — lbc-relay.js ne porte plus d’ordre d’écriture (seuls « importpage » et « etat », deux lectures)', JSON.stringify({ ecouteEcriture, kinds })); }
+  dit(!ecouteEcriture && kinds.length && kinds.every((x) => x === 'importpage' || x === 'etat' || x === 'lecture') && !/kind:msg\.action/.test(S), 'S3 — lbc-relay.js ne porte plus d’ordre d’écriture (seuls « importpage », « etat » et « lecture » (5.537), trois lectures)', JSON.stringify({ ecouteEcriture, kinds })); }
 // ── S4
 { const E = lire('ecrire'), L = lire('lbc');
   const appels = (E.match(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|\.open\s*\(/g) || []);

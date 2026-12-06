@@ -28,7 +28,7 @@ import { createHmac } from 'node:crypto';
 import { sbCle } from './cle.js';
 import { finALaFrontiere } from './ordre-stable.js';   // (11 nov.) 416 à une frontière exacte = fin de liste
 import { proprietaireInstallation } from './signalement.js';
-import { normaliserLot, fusionnerHisto, resumeJour, jourParis, LOTS_MAX_JOUR, totalLot } from '../../src/mesuresTerrain.js';
+import { normaliserLot, fusionnerHisto, fusionnerBoutons, resumeJour, jourParis, LOTS_MAX_JOUR, totalLot } from '../../src/mesuresTerrain.js';
 // (8 nov.) Les alertes de plantage voyagent avec le lot (`p`) : src/alertesPlantages.js.
 import { normaliserEvenements } from '../../src/alertesPlantages.js';
 import { recevoirAlertesPlantages, listerPlantagesTerrain } from './alertes-plantages.js';
@@ -69,10 +69,11 @@ export function agregerJours(rows) {
     const m = RE_ID_MESURES.exec(String((r && r.id) || ''));
     if (!m) continue;
     const d = r.data && typeof r.data === 'object' ? r.data : { h: r.h };
-    const a = out[m[1]] || (out[m[1]] = { lots: 0, mesures: 0, h: {}, contrib: {}, lignes: 0 });
+    const a = out[m[1]] || (out[m[1]] = { lots: 0, mesures: 0, h: {}, b: {}, contrib: {}, lignes: 0 });
     a.lots += Number(d.lots) || 0;
     a.mesures += Number(d.mesures) || 0;
     a.h = fusionnerHisto(a.h, { h: d.h && typeof d.h === 'object' ? d.h : {} });
+    a.b = fusionnerBoutons(a.b, d.b);   // (5 déc.) les gestes touchés
     if (d.contrib && typeof d.contrib === 'object') for (const k of Object.keys(d.contrib)) a.contrib[k] = true;
     a.lignes++;
   }
@@ -113,7 +114,7 @@ export function jourApres(avant, lot, empreinte, minute) {
   if (c.m === minute) return { refus: 'minute' };
   if ((Number(c.n) || 0) >= LOTS_MAX_JOUR) return { refus: 'jour' };
   contrib[empreinte] = { n: (Number(c.n) || 0) + 1, m: minute };
-  return { data: { v: 1, jour: d.jour, rev: (Number.isSafeInteger(d.rev) ? d.rev : 0) + 1, lots: (Number(d.lots) || 0) + 1, mesures: (Number(d.mesures) || 0) + totalLot(lot), h: fusionnerHisto(d.h, lot), contrib } };
+  return { data: { v: 1, jour: d.jour, rev: (Number.isSafeInteger(d.rev) ? d.rev : 0) + 1, lots: (Number(d.lots) || 0) + 1, mesures: (Number(d.mesures) || 0) + totalLot(lot), h: fusionnerHisto(d.h, lot), b: fusionnerBoutons(d.b, lot && lot.b), contrib } };
 }
 
 // POST : ranger un lot. `verifierJeton(jeton)` → { id } · null (refusé) · undefined (pas su).
@@ -172,7 +173,7 @@ export async function recevoirMesures({ corps, jetonEntete = '', verifierJeton, 
 // Les lignes lues (anciennes et éclats) ⇒ ce que le panneau montre, UN jour
 // par jour (éclats additionnés) : aucune empreinte, aucun histogramme brut.
 export function joursPourPanneau(rows) {
-  return Object.entries(agregerJours(rows)).map(([jour, a]) => ({ jour, lots: a.lots, mesures: a.mesures, appareils: Object.keys(a.contrib).length, lignes: resumeJour(a.h) }))
+  return Object.entries(agregerJours(rows)).map(([jour, a]) => ({ jour, lots: a.lots, mesures: a.mesures, appareils: Object.keys(a.contrib).length, lignes: resumeJour(a.h), boutons: a.b }))
     .sort((a, b) => b.jour.localeCompare(a.jour));
 }
 

@@ -1,0 +1,89 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  RÉGLAGES → eBAY → « eBay en direct » (4 déc. 2026, lot ebay-temps-reel)
+// ════════════════════════════════════════════════════════════════════════════
+// Une vente, une offre ou une question eBay arrive TOUT DE SUITE quand eBay prévient VRM lui-même (Platform
+// Notifications, signées : api/_lib/ebay-temps-reel.js). Ici, par compte eBay :
+//   · l'état RELU chez eBay (`directlire`) — jamais « allumé » sur une simple supposition : eBay pas lu ⇒ « — » et
+//     Réessayer (« pas su » ne vaut pas « oui ») ;
+//   · SON toucher sur l'interrupteur (`directregler`, `confirme:true` : c'est son geste ; aucune feuille de
+//     confirmation, rien ne se vend ni ne s'écrit chez un acheteur — CLAUDE.md §2.10) ; « fait » seulement relu ;
+//   · à défaut (éteint, ou le serveur n'a pas la clé de signature) : relu toutes les 15 min — DIT, jamais caché ;
+//   · les dernières nouvelles reçues en direct (vente, offre, question), sans pseudo d'acheteur.
+// Tout texte par tr() (edirect.*).
+// ════════════════════════════════════════════════════════════════════════════
+import React, { useCallback, useEffect, useState } from 'react';
+import { tr, monnaie, date as dateTr, heure as heureTr } from '../i18n/index.js';
+import { appelerEbay } from '../ebayRequetes.js';
+import { Groupe, Rangee, Bouton } from '../natif/index.js';
+
+const quand = (t) => (Number.isFinite(Number(t)) && Number(t) > 0 ? dateTr(Number(t), { day: 'numeric', month: 'short' }) + ' · ' + heureTr(Number(t)) : '—');
+
+// L'état à montrer, à partir de la lecture (PUR, exécuté par le banc) :
+//   'lecture' · 'panne' · 'indispo' (clé de signature absente sur le serveur) · 'inconnu' (eBay pas lu) · 'actif' · 'eteint'
+export function etatDirect(l) {
+  if (l === undefined) return 'lecture';
+  if (!l || l.ok !== true) return 'panne';
+  if (l.pret !== true) return 'indispo';
+  if (l.actif === true) return 'actif';
+  if (l.actif === false) return 'eteint';
+  return 'inconnu';
+}
+
+export default function EnDirectEbay({ compte = 'principal', pseudo = '', plusieurs = false, headers }) {
+  const corpsCompte = compte && compte !== 'principal' ? { compte } : {};
+  const [lu, setLu] = useState(undefined);
+  const [envoi, setEnvoi] = useState(false);
+  const [message, setMessage] = useState('');
+  const lire = useCallback(async () => {
+    let r;
+    try { r = await appelerEbay('directlire', corpsCompte, headers); }
+    catch (e) { r = { ok: false, error: e.message || '' }; }
+    setLu(r);
+  }, [compte, headers]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setLu(undefined); lire(); }, [lire]);
+
+  const regler = async (actif) => {
+    if (envoi) return;
+    setEnvoi(true); setMessage('');
+    try {
+      await appelerEbay('directregler', { ...corpsCompte, actif: !!actif, confirme: true }, headers, { write: true });
+      setMessage(tr(actif ? 'edirect.fait.on' : 'edirect.fait.off'));
+    } catch (e) { setMessage(e.message || tr('edirect.erreur')); }
+    setEnvoi(false);
+    await lire();
+  };
+
+  const etat = etatDirect(lu);
+  const titre = plusieurs && pseudo ? tr('edirect.titre.compte', { compte: pseudo }) : tr('edirect.titre');
+  const derniers = lu && Array.isArray(lu.derniers) ? lu.derniers.slice(0, 5) : [];
+  const sous = {
+    lecture: tr('edirect.lecture'),
+    panne: tr('edirect.panne'),
+    indispo: tr('edirect.indispo'),
+    inconnu: tr('edirect.inconnu'),
+    actif: tr('edirect.actif'),
+    eteint: lu && lu.partiel ? tr('edirect.partiel') : tr('edirect.eteint'),
+  }[etat];
+  const reglable = etat === 'actif' || etat === 'eteint';
+  return (
+    <div className="edirect" data-edirect={etat} data-edirect-compte={compte}>
+      <Groupe titre={titre} pied={tr('edirect.pied')}>
+        <Rangee titre={tr('edirect.lib')} sousTitre={sous} sousLignes={2}
+          indisponible={!reglable || envoi} raison={!reglable ? sous : envoi ? tr('edirect.envoi') : ''}
+          interrupteur={{ actif: etat === 'actif', onChange: (v) => regler(!!v), attrs: { 'data-edirect-interrupteur': etat === 'actif' ? '1' : '0' } }}
+          attrs={{ 'data-edirect-rangee': '' }}/>
+        {etat === 'actif'
+          ? <Rangee titre={tr('edirect.derniere')} valeur={lu.recuLe ? quand(lu.recuLe) : tr('edirect.aucune')} attrs={{ 'data-edirect-recu': lu.recuLe ? '1' : '0' }}/>
+          : null}
+        {etat === 'actif' && derniers.map((e) => (
+          <Rangee key={(e.sorte || '') + ':' + (e.id || e.at)} titre={e.titre || tr('edirect.sans.titre')} sousTitre={tr('edirect.sorte.' + (['vente', 'offre', 'message'].includes(e.sorte) ? e.sorte : 'message')) + ' · ' + quand(e.at)}
+            valeur={e.eur != null ? monnaie(e.eur, 'EUR') : null} attrs={{ 'data-edirect-evenement': e.sorte || '' }}/>
+        ))}
+      </Groupe>
+      {message ? <p className="vrm-aide" role="status" data-edirect-message="" style={{ margin: '0 16px 8px', fontSize: 13 }}>{message}</p> : null}
+      {etat === 'panne' || etat === 'inconnu'
+        ? <Bouton variante="teinte" onClick={() => { setLu(undefined); return lire(); }} attrs={{ 'data-edirect-reessayer': '' }}>{tr('edirect.reessayer')}</Bouton>
+        : null}
+    </div>
+  );
+}

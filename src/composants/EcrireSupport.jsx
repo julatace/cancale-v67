@@ -17,6 +17,7 @@
 import React from 'react';
 import { SheetShell as SheetShellBase } from './SheetShell.jsx';
 import { BoutonBase, SegmenteBase } from './Bouton.jsx';
+import { tr } from '../i18n/index.js';
 import { normaliserDemandeAide, lignesApercuAide, posterDemandeAide, phraseRefusAide, TEXTE_AIDE_MAX, PHRASE_RIEN_DAUTRE, PHRASE_REPONSE, ACCUSE_AIDE } from '../demandeAide.js';
 
 const S = {
@@ -25,11 +26,14 @@ const S = {
 };
 const contexteVide = () => ({ version: '', extension: null, ecran: '', navigateur: 'inconnu' });
 
-export function EcrireSupportFeuille({ onClose, contexte, entetes, masque, depuis = 'reglages', Feuille = SheetShellBase, Bouton = BoutonBase, envoyer = posterDemandeAide, z = 10500 }) {
+// (1er déc., lot aide-question) `titre` : « Écrire à VRM » depuis « Une question ? » ; `relaisDiscord` : le serveur relaie au
+// salon Discord du propriétaire ⇒ UNE case, DÉCOCHÉE par défaut — rien ne part vers Discord sans elle.
+export function EcrireSupportFeuille({ onClose, contexte, entetes, masque, depuis = 'reglages', Feuille = SheetShellBase, Bouton = BoutonBase, envoyer = posterDemandeAide, z = 10500, titre = 'Écrire au support', relaisDiscord = false, libelleDiscord = null }) {
   // Le contexte de l'appareil, lu À L'OUVERTURE (jamais une donnée du vendeur).
   const ctx = React.useMemo(() => { try { return { ...contexteVide(), ...(contexte ? contexte() : {}) }; } catch (_) { return contexteVide(); } }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const [texte, setTexte] = React.useState('');
   const [etat, setEtat] = React.useState({ phase: 'ecrire' });      // ecrire · envoi · recu · refus
+  const [discord, setDiscord] = React.useState(false);
   const opts = masque ? { masque } : {};
   const apercu = normaliserDemandeAide({ ...ctx, texte, depuis }, opts);
   const montre = apercu || normaliserDemandeAide({ ...ctx, texte: 'à écrire', depuis }, opts);
@@ -39,13 +43,13 @@ export function EcrireSupportFeuille({ onClose, contexte, entetes, masque, depui
     if (!apercu || etat.phase === 'envoi') return;
     setEtat({ phase: 'envoi' });
     let r;
-    try { r = await envoyer(apercu, { entetes: entetes ? entetes() : {} }); } catch (_) { r = { envoye: false, raison: 'reseau' }; }
+    try { r = await envoyer(apercu, { entetes: entetes ? entetes() : {}, discord: relaisDiscord && discord }); } catch (_) { r = { envoye: false, raison: 'reseau' }; }
     if (!vivant.current) return;
     if (r && r.envoye === true) setEtat({ phase: 'recu', id: r.id });
     else setEtat({ phase: 'refus', phrase: phraseRefusAide(r) });
   };
   return (
-    <Feuille onClose={onClose} titre="Écrire au support" z={z} data-feuille-support="" maxWidth={560}>
+    <Feuille onClose={onClose} titre={titre} z={z} data-feuille-support="" maxWidth={560}>
       {etat.phase === 'recu' ? (
         <div data-support-etat="recu" data-support-id={etat.id} role="status">
           <p style={{ fontSize: 17, fontWeight: 600, margin: '4px 0 6px', color: 'var(--vrm-ink)' }}>{ACCUSE_AIDE}</p>
@@ -72,6 +76,12 @@ export function EcrireSupportFeuille({ onClose, contexte, entetes, masque, depui
             </dl>
             <p style={{ ...S.muet, margin: '10px 2px 0' }} data-support-rien-dautre="">{PHRASE_RIEN_DAUTRE}</p>
           </section>
+          {relaisDiscord ? (
+            <label data-support-discord={discord ? '1' : '0'} style={{ display: 'flex', gap: 10, alignItems: 'center', minHeight: 44, marginTop: 12, fontSize: 15, color: 'var(--vrm-ink)', cursor: 'pointer' }}>
+              <input type="checkbox" checked={discord} onChange={(e) => setDiscord(e.target.checked)} style={{ width: 20, height: 20, flex: '0 0 auto' }}/>
+              <span>{libelleDiscord || tr('question.discordCase')}</span>
+            </label>
+          ) : null}
           {etat.phase === 'refus' && <p role="alert" data-support-refus="" style={{ margin: '14px 0 0', padding: '10px 12px', borderRadius: 12, background: 'var(--vrm-warn-soft)', color: 'var(--vrm-ink)', fontSize: 15, lineHeight: 1.4 }}><b style={{ color: 'var(--vrm-warn)' }}>Pas envoyé.</b> {(() => { const r = etat.phrase.replace(/^Pas envoyé : /, ''); return r.charAt(0).toUpperCase() + r.slice(1); })()}</p>}
           <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
             <Bouton variante="discret" onClick={onClose} style={{ flex: 1 }}>Annuler</Bouton>
@@ -161,6 +171,20 @@ export function DemandesAideRecues({ entetes, Bouton = BoutonBase, fetcher = (ty
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+// (1er déc., lot aide-question) DISCORD, CÔTÉ PROPRIÉTAIRE : ce qui est relié, sinon le geste (jamais un secret à l'écran).
+export function ConfigDiscordAide({ entetes, fetcher = (typeof fetch === 'function' ? fetch : null) }) {
+  const [c, setC] = React.useState(undefined);
+  React.useEffect(() => { let vivant = true; (async () => { try { const r = await fetcher('/api/compte?mode=aide&vue=config', { headers: entetes ? entetes() : {}, cache: 'no-store' }); const j = await r.json().catch(() => null); if (vivant) setC(r.ok && j && j.ok ? j : null); } catch (_) { if (vivant) setC(null); } })(); return () => { vivant = false; }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (c === undefined) return null;
+  if (c === null) return <p style={S.muet} data-discord-aide="pas-su">{tr('question.proprio.pasSu')}</p>;
+  return (
+    <div data-discord-aide={(c.communaute ? 'c' : '') + (c.relais ? 'r' : '')} style={{ ...S.carte, padding: '10px 14px', margin: '0 0 12px', display: 'grid', gap: 6 }}>
+      <p style={{ margin: 0, fontSize: 14, color: 'var(--vrm-ink)' }} data-discord-communaute={c.communaute ? '1' : '0'}>{c.communaute ? tr('question.proprio.communauteOui') : tr('question.proprio.communauteNon')}</p>
+      <p style={{ margin: 0, fontSize: 14, color: 'var(--vrm-ink)' }} data-discord-relais={c.relais ? '1' : '0'}>{c.relais ? tr('question.proprio.relaisOui') : tr('question.proprio.relaisNon')}</p>
     </div>
   );
 }

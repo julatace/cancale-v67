@@ -16,8 +16,8 @@
 //   T. cibles au doigt ≥ 44 × 44 (390 tactile) ;
 //   D. aucun débordement (page, cases), aucun texte coupé là où il ne doit pas l'être
 //      (prix, plaque, pastille, libellé d'onglet, libellé de bouton) ;
-//   G. graisses 400 / 600 / 700 seulement ; tailles 13 15 17 22 34 48 seulement (10 pour
-//      le libellé d'onglet, nulle part ailleurs) ; rayons 8 10 12 14 ou rond seulement ;
+//   G. (29 nov.) l'échelle de NATIF.md §1 : graisses 400 / 500 / 600 / 700 ; tailles 12 13 14 15 17 22 28 30 48
+//      (10,5 pour le libellé d'onglet, nulle part ailleurs) ; rayons 5 6 8 10 12 14, celui des cartes, ou rond ;
 //   I. les icônes : chaque glyphe dessine un tracé de l'app ;
 //   F. les gestes : Segmente au clavier ; destructif en deux touchers ; balayage d'une
 //      rangée (glisser, ← / Échap, geste franc, un défilement n'ouvre rien) ; feuille
@@ -32,13 +32,14 @@
 //  `node scripts/bancs/natif-galerie.cjs [--prouve]`
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path'), fs = require('fs'), os = require('os'), http = require('http');
 const RACINE = process.env.RACINE || path.join(__dirname, '..', '..');
 const NM = [path.join(RACINE, 'node_modules'), path.join(__dirname, '..', '..', 'node_modules')].find((p) => fs.existsSync(path.join(p, 'esbuild')));
 if (!NM) { console.log('❌ esbuild introuvable (node_modules absent)'); process.exit(1); }
 try { require(path.join(__dirname, '_porte-banc.cjs')); } catch (_) {}
 const { chromium } = require(path.join(NM, 'playwright'));
-const esbuild = require(path.join(NM, 'esbuild'));
+const esbuild = require('./_esbuild-app.cjs')(path.join(NM, 'esbuild'));   // les adresses de public/ (/brands/*) restent externes, la même règle pour tous les bancs
 const PORT = Number(process.env.BANC_PORT) || 8911;
 const PROUVE = process.argv.includes('--prouve');
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-natif-galerie');
@@ -53,29 +54,71 @@ const dit = (ok, quoi, detail) => {
 };
 
 // ── S. la source ────────────────────────────────────────────────────────────
-function source() {
-  console.log('── S. la source (src/natif/*.css)');
+function source(mut = null) {
+  // `mut` (--prouve) : { css } remplace natif.css ; les verdicts sont rendus (ROUGES comptés), pas écrits.
+  const rougesMut = []; const juge = mut ? (ok, quoi) => { if (!ok) rougesMut.push(quoi); return ok; } : dit;
+  if (!mut) console.log('── S. la source (src/natif/*.css)');
   const lire = (f) => fs.readFileSync(path.join(RACINE, 'src', 'natif', f), 'utf8');
   const sansCom = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
-  const jetons = sansCom(lire('jetons.css')), css = sansCom(lire('natif.css'));
+  const jetons = sansCom(lire('jetons.css')), css = sansCom(mut ? mut.css : lire('natif.css'));
+  // (29 nov., finitions-29) Les règles de source sont alignées sur le contrat VIVANT (en-têtes de jetons.css et natif.css,
+  // docs/design/NATIF.md), plus sur la fondation du 19 nov. Chaque exception est une LISTE CLOSE, datée par sa décision :
+  // une nouvelle entrée hors liste rougit. Ce qui était un vrai défaut a été corrigé dans le code (couleurs en dur ⇒
+  // jetons, « dégradé » plat de jetons.css ⇒ `none`, en-têtes manquants).
+  const horsCouche = (t) => { let o = '', i = 0; const re = /@layer\s+[\w-]+\s*\{/g; let m;
+    while ((m = re.exec(t))) { o += t.slice(i, m.index); let d = 1, j = re.lastIndex; while (j < t.length && d) { if (t[j] === '{') d++; else if (t[j] === '}') d--; j++; } i = j; re.lastIndex = j; }
+    return (o + t.slice(i)).replace(/@import[^;]*;/g, '').trim(); };
   for (const [nom, s] of [['jetons.css', jetons], ['natif.css', css]]) {
     const couches = (s.match(/@layer\s+[\w-]+/g) || []);
-    dit(couches.length === 1 && couches[0] === '@layer vrm-natif' && /^\s*@layer vrm-natif\s*\{/.test(s), `S ${nom} : UNE couche, vrm-natif, qui enveloppe tout`, couches);
-    dit(!/!important/.test(s), `S ${nom} : aucun !important`);
-    dit(!/:has\(/.test(s), `S ${nom} : aucun :has()`);
-    dit(!/gradient\(/.test(s), `S ${nom} : aucun dégradé`);
+    // UNE couche (`vrm-natif`), qui peut s'écrire en plusieurs blocs (ajouts datés en fin de fichier) : aucun autre nom,
+    // et RIEN hors d'elle.
+    juge(couches.length >= 1 && couches.every((c) => c === '@layer vrm-natif') && /^\s*@layer vrm-natif\s*\{/.test(s.replace(/@import[^;]*;/g, '')) && horsCouche(s) === '', `S ${nom} : UNE couche, vrm-natif, qui enveloppe tout`, { couches: [...new Set(couches)], horsCouche: horsCouche(s).slice(0, 120) });
+    juge(!/:has\(/.test(s), `S ${nom} : aucun :has()`);
   }
-  const ombres = (css.match(/[^{}]*\{[^{}]*box-shadow\s*:[^{}]*\}/g) || []).map((b) => b.split('{')[0].trim());
-  dit(ombres.length === 1 && /^\.n-feuille$/.test(ombres[0]), 'S une seule ombre : la feuille', ombres);
+  juge(!/!important/.test(jetons), 'S jetons.css : aucun !important');
+  juge(!/gradient\(/.test(jetons), 'S jetons.css : aucun dégradé');
+  const blocs = (motif) => (css.match(new RegExp('[^{}]*\\{[^{}]*' + motif + '[^{}]*\\}', 'g')) || []).map((x) => x.split('{')[0].trim());
+  // !important : là seulement où une règle d'avant, HORS couche, doit être battue (une règle en couche perd toujours
+  // contre une règle hors couche, sauf en !important) — décisions datées dans natif.css à côté de chacune.
+  const IMPORTANT_PERMIS = [
+    '.n-pastille[data-n-ton="accent"]', '.n-pastille[data-n-ton="ambre"]', '.n-pastille[data-n-ton="ambre-plein"]', '.n-pastille[data-n-ton="doublon"]',
+    '.n-groupe-repli, .n-groupe-repli:hover', '.n-coque[data-n-defile="ecran"] > .n-coque-ecran', '.n-place-bas > .vrm-toasts', '.n-place-bas > .vrm-toasts:not(:empty)',
+    '.n-coque[data-n-defile="ecran"] > .n-coque-ecran:not([data-n-volets="trois"])', '.vrm-main .vrm-market-heading', '.vrm-main[data-ecran="garage"] .vrm-ms-stock',
+    '.vrm-main[data-ecran="settings"] .vrm-set', 'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select', '.vrm-buy-menu-feuille > :is(button, a)',
+  ];
+  const imp = blocs('!important').filter((x) => !IMPORTANT_PERMIS.includes(x));
+  juge(imp.length === 0, 'S natif.css : !important seulement dans la liste close (règles d’avant à battre)', imp);
+  // Dégradés : le reflet du squelette (20 nov., affichage instantané) et le fond doux d'une vignette (20 nov.).
+  const deg = blocs('gradient\\(').filter((x) => !['.n-os', '.n-vignette'].includes(x));
+  juge(deg.length === 0, 'S natif.css : aucun dégradé hors du squelette et de la vignette', deg);
+  // Ombres : la feuille, puis (21 nov., style Vintex : « cartes blanches à ombre très douce ») des JETONS — jamais une
+  // ombre écrite en dur. Un contour `[inset] 0 0 0 Npx var(--n-…)` n'est pas une ombre.
+  const valeursOmbre = (css.match(/box-shadow\s*:[^;}]*/g) || []).map((x) => x.replace(/box-shadow\s*:\s*/, '').trim());
+  const morceaux = (v) => { const o = []; let d = 0, c = ''; for (const ch of v) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && !d) { o.push(c); c = ''; } else c += ch; } o.push(c); return o; };
+  const ombreOk = (v) => v === 'none' || morceaux(v).every((p) => { p = p.trim(); return /^var\(--n-[\w-]+(?:,\s*[^)]*)?\)$/.test(p) || /^(inset\s+)?0\s+0\s+0\s+\d+(\.\d+)?px\s+var\(--n-[\w-]+(?:,\s*var\(--n-[\w-]+\))?\)$/.test(p); });
+  const ombresDures = valeursOmbre.filter((v) => !ombreOk(v));
+  juge(ombresDures.length === 0 && blocs('box-shadow\\s*:').includes('.n-feuille'), 'S les ombres : la feuille, et des jetons (aucune ombre écrite en dur)', ombresDures);
   const flous = (css.match(/[^{}]*\{[^{}]*[^-]backdrop-filter\s*:\s*var\(--n-flou\)[^{}]*\}/g) || []).map((b) => b.split('{')[0].trim()).sort();
-  dit(flous.length === 2 && flous[0] === '.n-barre-titre::before' && flous[1] === '.n-onglets', 'S le flou : la barre de titre et la barre d’onglets, rien d’autre', flous);
+  juge(flous.length === 2 && flous[0] === '.n-barre-titre::before' && flous[1] === '.n-onglets', 'S le flou : la barre de titre et la barre d’onglets, rien d’autre', flous);
   const durs = css.match(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)/g) || [];
-  dit(durs.length === 0, 'S natif.css : aucune couleur en dur (tout passe par --n-*)', durs.slice(0, 8));
+  juge(durs.length === 0, 'S natif.css : aucune couleur en dur (tout passe par --n-*)', durs.slice(0, 8));
   const jsx = fs.readdirSync(path.join(RACINE, 'src', 'natif')).filter((f) => /\.jsx?$/.test(f));
-  const sansTete = jsx.filter((f) => !/^\/\/ ── src\/natif\//.test(lire(f)));
-  dit(sansTete.length === 0, `S chaque fichier (${jsx.length}) commence par son mode d’emploi`, sansTete);
-  const fautifs = jsx.filter((f) => /from ['"][^'"]*App\.jsx['"]|fetch\(|localStorage|supabase/i.test(lire(f).replace(/^\s*\/\/.*$/gm, '')));
-  dit(fautifs.length === 0, 'S composants présentationnels : ni App.jsx, ni lecture de données, ni stockage', fautifs);
+  // Le mode d'emploi : `// ── src/natif/X — …` en 1re ligne, ou le bandeau `// ════` suivi de `//  src/natif/X — …`.
+  const sansTete = jsx.filter((f) => !/^\/\/ ── src\/natif\/|^\/\/ ═+\r?\n\/\/\s+src\/natif\//.test(lire(f)));
+  juge(sansTete.length === 0, `S chaque fichier (${jsx.length}) commence par son mode d’emploi`, sansTete);
+  // Présentationnels : jamais App.jsx, jamais une lecture de DONNÉES (fetch, supabase). Le stockage du NAVIGATEUR n'est
+  // permis que pour une commodité PAR APPAREIL (CLAUDE.md : « localStorage pour les commodités par visiteur ») — liste
+  // close : la hauteur gardée d'un bloc (PlaceGardee), colonnes et tri d'un tableau (TableauTravail), le style choisi
+  // (styleChoix), les points de retrait déjà vus (RetraitsPoints). Le seul `fetch` permis : Guichet, qui préchauffe le QR
+  // servi par le service worker LOCAL (`adresseQrLocale`, sans cookie) — aucune donnée lue.
+  const STOCKAGE_PERMIS = ['PlaceGardee.jsx', 'TableauTravail.jsx', 'styleChoix.js', 'RetraitsPoints.jsx'];
+  const fautifs = jsx.filter((f) => { const t = lire(f).replace(/^\s*\/\/.*$/gm, '');
+    if (/from ['"][^'"]*App\.jsx['"]|supabase/i.test(t)) return true;
+    if (/localStorage/.test(t) && !STOCKAGE_PERMIS.includes(f)) return true;
+    const fetchs = t.match(/fetch\([^)]*\)/g) || [];
+    return fetchs.some((x) => !(f === 'Guichet.jsx' && /^fetch\(adresseQrLocale\(/.test(x))); });
+  juge(fautifs.length === 0, 'S composants présentationnels : ni App.jsx, ni lecture de données, ni stockage hors commodité d’appareil', fautifs);
+  return rougesMut;
 }
 
 // ── la construction ─────────────────────────────────────────────────────────
@@ -89,6 +132,8 @@ function construire() {
     entryPoints: [path.join(RACINE, 'outils', 'natif-galerie', 'galerie.jsx')], bundle: true, outfile: path.join(DOSSIER, 'galerie.js'),
     loader: { '.jsx': 'jsx', '.js': 'jsx', '.woff2': 'file', '.woff': 'file' }, jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' },
     alias: { 'vrm-icones-app': gen }, nodePaths: [NM], logLevel: 'error',
+    // (29 nov.) Les logos des sites sont servis par public/ (`/brands/*.svg`, Vite) : esbuild les laisse tels quels.
+    external: ['/brands/*'],
   });
   fs.copyFileSync(path.join(RACINE, 'outils', 'natif-galerie', 'index.html'), path.join(DOSSIER, 'index.html'));
 }
@@ -143,7 +188,13 @@ const JUGE = function (opts) {
     return f;
   };
   const nom = (el) => { const g = el.closest('[data-g]'); return (g ? g.getAttribute('data-g') + ' ' : '') + el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.split(' ').filter(Boolean).join('.') : ''); };
-  const TAILLES = [13, 15, 17, 22, 34, 48], GRAISSES = ['400', '600', '700'], RAYONS = [0, 8, 10, 12, 14];
+  // (29 nov., finitions-29) L'échelle du contrat VIVANT (NATIF.md §1, style Vintex du 21 nov. ; la même que
+  // boutons-inventaire, 28 nov.) : textes 10,5 (onglet) · 12 · 13 · 14 · 15 · 17 · 22 · 30 · 48 (affiche), + 28 = le grand
+  // titre au téléphone (23 nov., complements.css « style Réglages d'iOS ») ; graisses 400 · 500 (libellé d'un contrôle,
+  // en-tête de groupe, onglet) · 600 · 700 ; rayons 5 (case) · 6 (plaque, segment) · 8 · 10 · 12 · 14, celui des cartes
+  // (`--n-r-carte`, 16 au téléphone) ou le rond.
+  const TAILLES = [10.5, 12, 13, 14, 15, 17, 22, 28, 30, 48], GRAISSES = ['400', '500', '600', '700'], RAYONS = [0, 5, 6, 8, 10, 12, 14];
+  { const rc = Math.round(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--n-r-carte')) || 0); if (rc && !RAYONS.includes(rc)) RAYONS.push(rc); }
   const vus = new Set();
   for (const racine of racines) {
     const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT);
@@ -159,7 +210,7 @@ const JUGE = function (opts) {
       if (k < 4.5) r.contrastes.push({ ou: nom(el), texte: t.nodeValue.trim().slice(0, 28), ratio: Math.round(k * 100) / 100, fond: [fond.r, fond.g, fond.b].map(Math.round).join(','), encre: [c.r, c.g, c.b].map(Math.round).join(',') });
       if (!GRAISSES.includes(String(cs.fontWeight))) r.graisses.push({ ou: nom(el), graisse: cs.fontWeight });
       const px = Math.round(parseFloat(cs.fontSize) * 100) / 100;
-      const okTaille = TAILLES.includes(px) || (px === 10 && el.matches('.n-onglet-libelle'));
+      const okTaille = TAILLES.includes(px) && (px !== 10.5 || el.matches('.n-onglet-libelle, .n-onglet-libelle *, .n-onglet-pastille'));
       if (!okTaille) r.tailles.push({ ou: nom(el), taille: px });
     }
     for (const el of racine.querySelectorAll('input')) {
@@ -167,8 +218,8 @@ const JUGE = function (opts) {
       const fond = fondDe(el); const cs = getComputedStyle(el);
       const c = lire(cs.color); if (c && ratio(sur(c, fond), fond) < 4.5) r.contrastes.push({ ou: nom(el), texte: 'saisie', ratio: Math.round(ratio(sur(c, fond), fond) * 100) / 100 });
       const p = lire(getComputedStyle(el, '::placeholder').color); if (p && ratio(sur(p, fond), fond) < 4.5) r.contrastes.push({ ou: nom(el), texte: 'placeholder', ratio: Math.round(ratio(sur(p, fond), fond) * 100) / 100 });
-      const px = parseFloat(cs.fontSize); if (!TAILLES.includes(px)) r.tailles.push({ ou: nom(el), taille: px });
-      if (px < 16) r.tailles.push({ ou: nom(el), taille: px, zoom: 'iPhone zoome sous 16 px' });
+      const px = parseFloat(cs.fontSize); if (!TAILLES.includes(px) && px !== 16) r.tailles.push({ ou: nom(el), taille: px });   // 16 : un champ au doigt (22 nov.)
+      if (px < 16 && opts.tactile) r.tailles.push({ ou: nom(el), taille: px, zoom: 'iPhone zoome sous 16 px' });   // (29 nov.) au doigt seulement
     }
     // rayons
     for (const el of racine.querySelectorAll('*')) {
@@ -193,7 +244,8 @@ const JUGE = function (opts) {
         let cible = el;
         if (el.matches('input.n-interrupteur')) cible = el.closest('label') || el;
         if (!visible(cible)) continue;
-        const b = cible.getBoundingClientRect(); r.nCibles++;
+        // La taille de MISE EN PAGE (offsetWidth/Height) : un état « enfoncé » forcé (scale(.97)) n'est pas une cible plus petite.
+        const b0 = cible.getBoundingClientRect(); const b = cible.offsetWidth != null && cible.offsetHeight != null ? { width: Math.max(cible.offsetWidth, 0), height: Math.max(cible.offsetHeight, 0) } : b0; r.nCibles++;
         if (b.width < 43.5 || b.height < 43.5) r.cibles.push({ ou: nom(el), l: Math.round(b.width), h: Math.round(b.height) });
       }
     }
@@ -223,9 +275,9 @@ async function juger(pg, nom, opts = {}) {
   if (opts.tactile) dit(r.nCibles > (opts.minCibles || 5) && r.cibles.length === 0, `T ${nom} : ${r.nCibles} cibles ≥ 44 × 44`, r.cibles.slice(0, 6));
   dit(r.debords.length === 0, `D ${nom} : aucun débordement`, r.debords.slice(0, 6));
   dit(r.coupes.length === 0, `D ${nom} : aucun prix, N°, pastille, libellé de bouton ou d’onglet coupé`, r.coupes.slice(0, 6));
-  dit(r.graisses.length === 0, `G ${nom} : graisses 400 / 600 / 700 seulement`, r.graisses.slice(0, 6));
+  dit(r.graisses.length === 0, `G ${nom} : graisses 400 / 500 / 600 / 700 seulement`, r.graisses.slice(0, 6));
   dit(r.tailles.length === 0, `G ${nom} : tailles du contrat seulement`, r.tailles.slice(0, 6));
-  dit(r.rayons.length === 0, `G ${nom} : rayons 8 / 10 / 12 / 14 / rond seulement`, r.rayons.slice(0, 6));
+  dit(r.rayons.length === 0, `G ${nom} : rayons du contrat (5 · 6 · 8 · 10 · 12 · 14 · carte · rond) seulement`, r.rayons.slice(0, 6));
   dit(r.nGlyphes > 0 && r.glyphes.length === 0, `I ${nom} : ${r.nGlyphes} glyphes, tous dessinés par un tracé de l’app`, r.glyphes.slice(0, 6));
   return r;
 }
@@ -428,10 +480,12 @@ async function coque(nav) {
       return { o, navH: Math.round(b.height), navBas: Math.round(window.innerHeight - b.bottom), barH: Math.round(bar.getBoundingClientRect().height), reduit: bar.hasAttribute('data-n-reduit'), h1: getComputedStyle(h1).fontSize, h1Haut: Math.round(h1.getBoundingClientRect().top), icones: document.querySelectorAll('.n-barre-droite > button').length, pleins: [...document.querySelectorAll('[data-n-variante="plein"]')].filter((x) => x.getClientRects().length).length, pad: Math.round(parseFloat(getComputedStyle(document.querySelector('.n-coque-ecran')).paddingBottom)), accent: getComputedStyle(document.documentElement).getPropertyValue('--n-accent').trim() };
     });
     const larg = k.o.map((x) => x.l);
-    dit(k.o.length === 5 && Math.max(...larg) - Math.min(...larg) <= 0.6 && k.o.every((x) => x.lib && x.t === '10px' && x.g === '600' && x.ic === 24 && x.h === 49), 'K 5 onglets de MÊME largeur, icône 24 + libellé 10/600 visible, 49 px', k.o);
+    // (29 nov.) NATIF.md §1 (21 nov., style Vintex) : libellé d'onglet 10,5/12 500 (600 actif), l'icône posée sur un voile 44 × 28.
+    dit(k.o.length === 5 && Math.max(...larg) - Math.min(...larg) <= 0.6 && k.o.every((x) => x.lib && x.t === '10.5px' && x.g === (x.actif ? '600' : '500') && x.ic === 44 && x.h === 49), 'K 5 onglets de MÊME largeur, icône sur son voile 44 + libellé 10,5/500 (600 actif) visible, 49 px', k.o);
     dit(k.navH === 49 + basSur && k.navBas === 0, `K la barre d’onglets fait 49 px + la zone sûre (${basSur}) et touche le bas`, { navH: k.navH, navBas: k.navBas });
     dit(k.o.filter((x) => x.actif).length === 1 && k.o.filter((x) => x.actif)[0].couleur !== k.o.filter((x) => !x.actif)[0].couleur, 'K un seul onglet actif, d’une autre couleur que les autres');
-    dit(k.barH === 44 + hautSur && !k.reduit && k.h1 === '34px', `K en haut de page : barre de titre 44 + ${hautSur}, grand titre 34, non réduit`, { barH: k.barH, reduit: k.reduit, h1: k.h1 });
+    // (29 nov.) NATIF.md §1 : barre de titre 52 ; grand titre 28 au téléphone (23 nov., complements.css).
+    dit(k.barH === 52 + hautSur && !k.reduit && k.h1 === '28px', `K en haut de page : barre de titre 52 + ${hautSur}, grand titre 28, non réduit`, { barH: k.barH, reduit: k.reduit, h1: k.h1 });
     dit(k.icones === 2, 'K DEUX icônes à droite de la barre de titre (Messages, avatar)', k.icones);
     dit(k.pleins === 1, 'K un seul bouton plein à l’écran', k.pleins);
     dit(k.pad === 49 + basSur, 'K l’écran réserve la place de la barre d’onglets', k.pad);
@@ -565,10 +619,10 @@ const MUTANTS = [
   ['contraste-sombre', ':root[data-theme="dark"]{--n-sur-teinte:#2F6FB8}', 'galerie&theme=dark', (r) => r.contrastes.length > 0],
   ['cible', '.n-bouton{min-height:36px}', 'galerie', (r) => r.cibles.length > 0],
   ['cible-segmente', '.n-segmente-choix{height:38px;margin:0}', 'galerie', (r) => r.cibles.length > 0],
-  ['graisse', '.n-rangee-titre{font-weight:500}', 'galerie', (r) => r.graisses.length > 0],
-  ['taille', '.n-rangee-sous{font-size:14px}', 'galerie', (r) => r.tailles.length > 0],
-  ['taille-12', '.n-groupe-pied{font-size:12px}', 'galerie', (r) => r.tailles.length > 0],
-  ['rayon', '.n-groupe-carte{border-radius:16px}', 'galerie', (r) => r.rayons.length > 0],
+  ['graisse', '.n-rangee-titre{font-weight:800}', 'galerie', (r) => r.graisses.length > 0],
+  ['taille', '.n-rangee-sous{font-size:16px}', 'galerie', (r) => r.tailles.length > 0],
+  ['taille-11', '.n-groupe-pied{font-size:11px}', 'galerie', (r) => r.tailles.length > 0],
+  ['rayon', '.n-groupe-carte{border-radius:18px}', 'galerie', (r) => r.rayons.length > 0],
   ['deborde', '.n-rangee-valeurs{min-width:420px}', 'galerie', (r) => r.debords.length > 0],
   ['coupe', '.n-rangee-valeur{max-width:30px;overflow:hidden}', 'galerie', (r) => r.coupes.length > 0],
   ['glyphe', '.n-glyphe svg{display:none}', 'galerie', (r) => r.contrastes.length >= 0 && false],
@@ -594,7 +648,15 @@ async function prouve(nav) {
   await k('titre-fige', '.n-barre-titre[data-n-reduit] .n-barre-centre{opacity:0}', async () => { window.scrollTo(0, 600); await new Promise((r) => setTimeout(r, 500)); const o = getComputedStyle(document.querySelector('.n-barre-centre')).opacity; return { rouge: o !== '1', o }; });
   // la source : un !important, un :has, une 2e ombre seraient vus (le motif est jugé sur un texte muté)
   const css = fs.readFileSync(path.join(RACINE, 'src', 'natif', 'natif.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  dit(/!important/.test(css + '.x{color:red !important}') && /:has\(/.test(css + 'html:has(.x){}') && ((css + '.n-groupe-carte{box-shadow:0 1px 2px #000}').match(/box-shadow\s*:/g) || []).length === 2, 'mutations de source (!important, :has, 2e ombre) ⇒ vues');
+  // (29 nov.) Chaque mutation de SOURCE est jugée par les règles de S elles-mêmes, sur natif.css muté.
+  const vrai = fs.readFileSync(path.join(RACINE, 'src', 'natif', 'natif.css'), 'utf8');
+  const enCouche = (x) => vrai.replace(/\}\s*$/, '') + '\n' + x + '\n}';   // ajouté DANS le dernier bloc de la couche
+  for (const [nomM, texte] of [['!important hors liste', enCouche('.n-x { color: var(--n-encre) !important; }')], [':has()', enCouche('html:has(.n-x) { color: var(--n-encre); }')],
+    ['ombre en dur', enCouche('.n-groupe-carte { box-shadow: 0 1px 2px var(--n-encre), 0 8px 24px #000; }')], ['couleur en dur', enCouche('.n-x { color: #123456; }')],
+    ['dégradé', enCouche('.n-x { background: linear-gradient(var(--n-fond), var(--n-carte)); }')], ['règle hors couche', vrai + '\n.n-x { color: var(--n-encre); }\n']]) {
+    const r = source({ css: texte });
+    dit(r.length > 0, `mutation de source « ${nomM} » ⇒ rouge`, r);
+  }
 }
 
 (async () => {

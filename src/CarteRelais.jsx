@@ -33,7 +33,8 @@ import { attrsFicheLigne, ouvrirLigne } from './ficheLigne.js';
 import React from 'react';
 import LigneGlissable from './LigneGlissable.jsx';   // (11 nov., gestes-glisser) « Retiré » / « Le code » au glisser
 import { jugerBan, requetesBan, nombreEpingle, RAISONS_BAN, surLaCarte, pointsARetirer } from './relaisColis.js';
-import { villeDuPoint as villeDuPointRegle, villesDesPoints as villesDesPointsRegle, selecteurVilles as selecteurVillesRegle, CLE_AUTRES, pointsSansVille as pointsSansVilleRegle, communesDepuisBan, LIMITE_COMMUNES } from './villeRelais.js';
+import { CACHE, lireCache, cleAdr, CACHE_COMMUNES, lireCommunes, villeDuPoint, villesDesPoints, selecteurVilles, pointsSansVille } from './villesRetrait.js';   // (29 nov.) déplacés tels quels
+import { villeDuPoint as villeDuPointRegle, CLE_AUTRES, communesDepuisBan, LIMITE_COMMUNES } from './villeRelais.js';
 import './styles-colis-colonnes.css';
 import './styles-retraits-clairs.css';   // (11 nov.) « À retirer » lisible : code, n° de suivi, titre sur 2 lignes
 import PastilleTransporteur, { BadgeTransporteur } from './PastilleTransporteur.jsx';
@@ -61,11 +62,8 @@ export function cibleRetrait(cle) {
 // postal, ville collée à la rue, résultat ambigu refusé) — les échecs notés
 // sous l'ancienne règle ne figent plus un point hors de la carte, et un repère
 // trouvé sans contrôle de ville n'est plus repris.
-const CACHE = 'vrm_geo_relais_v2';
 const ECHEC_MS = 24 * 3600e3;
-const lireCache = () => { try { return JSON.parse(localStorage.getItem(CACHE) || '{}') || {}; } catch (_) { return {}; } };
 const ecrireCache = (c) => { try { localStorage.setItem(CACHE, JSON.stringify(c)); } catch (_) {} };
-const cleAdr = (a) => String(a || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
 // Ce qu'on sait déjà de ce point SANS appeler la Base Adresse (le cache) :
 // { lat, lon } · { echec: raison } · undefined (à chercher).
@@ -598,27 +596,9 @@ function LigneRetraitF({ x, Photo, gestes, detail, echeance, statut, retirer, C 
 const IcoCoche = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>;
 const IcoAgrandir = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/></svg>;
 const IcoCode = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h3v3h-3zM20.5 14v3M17.5 20.5h3"/></svg>;
-// (3 nov., Julien : « si il y a 2 villes sur la carte, je veux que l'on puisse sélectionner une ville »)
-// (3 nov., 18 h 59 : « il ne reconnaît pas les villes ») LA RÈGLE est dans src/villeRelais.js : la ville
-// LUE (avec ou sans code postal — les consignes Vinted Go n'en écrivent jamais), normalisée (casse,
-// accents, tirets, « St », arrondissements) ; un code postal seul ⇒ la table officielle (Base Adresse)
-// ou le géocodage sûr au même code postal ; plusieurs communes ⇒ le code postal seul. Ici : ses deux
-// sources de ce navigateur (communes par code postal, ville des repères trouvés), les mêmes pour la
-// carte sombre de Colis et pour le sélecteur (une seule réponse).
-const CACHE_COMMUNES = 'vrm_cp_communes_v1';
-const lireCommunes = () => { try { const c = JSON.parse(localStorage.getItem(CACHE_COMMUNES) || '{}') || {}; const o = {}; for (const [k, v] of Object.entries(c)) if (v && Array.isArray(v.noms)) o[k] = v.noms; return o; } catch (_) { return {}; } };
-function villeDeLaCarte(p) {
-  const reqs = requetesBan(p);
-  if (!reqs.length) return '';
-  const c = lireCache()[cleAdr(reqs[0].q)];
-  return c && c.lat != null && c.villeLue && /^\d{5}$/.test(String(p.cp || '')) && c.cpLu === String(p.cp) ? c.villeLue : '';
-}
-const optionsVille = () => ({ communes: lireCommunes(), villeCarte: villeDeLaCarte });
-export const villeDuPoint = (p) => villeDuPointRegle(p, optionsVille());
-export const villesDesPoints = (vue) => villesDesPointsRegle(vue, optionsVille());
-// (8 nov.) Le sélecteur de « À retirer » : les villes où un colis attend (urgence, puis nombre), puis « Autres ».
-export const selecteurVilles = (vue) => selecteurVillesRegle(vue, optionsVille());
-export const pointsSansVille = (vue) => pointsSansVilleRegle(vue, optionsVille());
+// (29 nov., aujourdhui-leger) Les villes du sélecteur de « À retirer » (cache des communes, ville lue de la carte) vivent dans
+// src/villesRetrait.js — Comptabilite les lit sans charger cette carte ; elles sont réexportées ici, à l'identique.
+export { villeDuPoint, villesDesPoints, selecteurVilles, pointsSansVille } from './villesRetrait.js';
 // Les codes postaux SEULS (sans ville lue) des points : leurs communes sont demandées UNE fois à la
 // Base Adresse (`type=municipality`, code postal exact) et gardées dans ce navigateur ; une panne de
 // réseau n'est pas notée. Rend un compteur qui change quand une réponse arrive (re-rendu).

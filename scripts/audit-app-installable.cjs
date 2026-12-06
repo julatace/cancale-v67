@@ -69,7 +69,10 @@ const pub = (u) => path.join(R, 'public', u.replace(/^\//, ''));
   dit(decisionMaj({ ...V }) === 'proposer', 'nouvelle version en cours d\'usage ⇒ proposer');
   dit(decisionMaj({ ...V, demarrageVisible: true }) === 'recharger', 'nouvelle version, écran de démarrage ⇒ recharger');
   dit(decisionMaj({ ...V, demarrageVisible: true, saisieEnCours: true }) === 'proposer', 'saisie en cours ⇒ JAMAIS recharger');
-  dit(decisionMaj({ ...V, cacheeDepuisMs: 11 * 60000 }) === 'recharger' && decisionMaj({ ...V, cacheeDepuisMs: 60000 }) === 'proposer', 'revenue après 10 min cachée ⇒ recharger ; 1 min ⇒ proposer');
+  // (5 déc., audit-site-3 — l'iPhone de Julien gardait la version de la veille) Revenue au premier plan, même après 1 min ⇒ recharger
+  // (avant le 5 déc. : seulement après 10 min) ; une feuille ouverte ⇒ proposer ; en cours d'usage (jamais cachée) ⇒ proposer.
+  dit(decisionMaj({ ...V, cacheeDepuisMs: 11 * 60000 }) === 'recharger' && decisionMaj({ ...V, cacheeDepuisMs: 60000 }) === 'recharger' && decisionMaj({ ...V, cacheeDepuisMs: 2000 }) === 'recharger', 'revenue au premier plan (même après 2 s ou 1 min) ⇒ recharger');
+  dit(decisionMaj({ ...V, cacheeDepuisMs: 60000, feuilleOuverte: true }) === 'proposer', 'revenue avec une feuille ouverte ⇒ proposer (jamais fermée sous ses yeux)');
   dit(decisionMaj({ ...V, cacheeDepuisMs: 11 * 60000, saisieEnCours: true }) === 'proposer', 'revenue avec une saisie ⇒ proposer');
   dit(decisionMaj({ ...V, refusee: 'b.js' }) === 'rien' && decisionMaj({ ...V, refusee: 'a.js' }) === 'proposer', 'refusée ⇒ plus pour CETTE version, oui pour la suivante');
   dit(decisionMaj({ actuelle: 'a.js', serveur: 'a.js', demarrageVisible: true }) === 'rien' && decisionMaj({ actuelle: 'a.js', serveur: null }) === 'rien', 'même version ou pas su ⇒ rien');
@@ -107,6 +110,39 @@ const pub = (u) => path.join(R, 'public', u.replace(/^\//, ''));
   b = await cliquer([], '/?tab=ventes');
   dit(b.ouvertes[0] === '/?tab=ventes', 'notification, app fermée : ouvre l\'app sur le bon écran');
   dit(/if \(req\.mode === 'navigate' && !estCoquille\(url\)\) return;/.test(SW.replace(/\/\/.*$/gm, '')), 'seule la coquille est servie du cache à l\'ouverture');
+
+  // 6. (1er déc., lot installer-iphone) installée ⇒ les notifications en UN toucher ; l'aide dite dans 5 langues, le geste dessiné.
+  console.log('6 · après l’installation, les notifications');
+  const P = { installee: true, notif: 'default', push: true, session: true, vue: false, reponse: null };
+  dit(typeof A.pushInstalleeVisible === 'function' && A.pushInstalleeVisible(P), 'installée, navigateur qui demande encore, session ⇒ proposée');
+  dit(!A.pushInstalleeVisible({ ...P, installee: false }), 'pas installée ⇒ rien (sur iPhone, les notifications n’existent que dans l’app installée)');
+  dit(!A.pushInstalleeVisible({ ...P, notif: 'granted' }) && !A.pushInstalleeVisible({ ...P, notif: 'denied' }) && !A.pushInstalleeVisible({ ...P, notif: 'absent' }), 'déjà répondu ou pas de notifications ⇒ rien');
+  dit(!A.pushInstalleeVisible({ ...P, vue: true }), 'une fois par appareil');
+  dit(!A.pushInstalleeVisible({ ...P, session: false }) && !A.pushInstalleeVisible({ ...P, push: false }), 'sans session ou sans PushManager ⇒ rien');
+  dit(!A.pushInstalleeVisible({ ...P, reponse: 'non' }) && !A.pushInstalleeVisible({ ...P, reponse: 'refuse' }) && A.pushInstalleeVisible({ ...P, reponse: 'installer' }), 'il a dit non dans VRM ⇒ rien ; « installe d’abord » ⇒ proposée');
+  const mem2 = (() => { const d = {}; return { getItem: (k) => (k in d ? d[k] : null), setItem: (k, v) => { d[k] = String(v); } }; })();
+  dit(!A.lirePushVue(mem2) && (A.noterPushVue(mem2), A.lirePushVue(mem2)), 'stockage : « vue » noté');
+  dit(Number(A.DELAI_PUSH_MS) >= 5000, 'jamais au premier écran (quelques secondes après l’ouverture)', A.DELAI_PUSH_MS);
+  const AI = fs.readFileSync(path.join(R, 'src', 'AppInstallable.jsx'), 'utf8').replace(/\/\/.*$/gm, '');
+  const pushComp = AI.slice(AI.indexOf('async function abonnerIci'));
+  const effets = (pushComp.match(/React\.useEffect\(\(\) => \{[\s\S]*?\}, \[[^\]]*\]\);/g) || []).join('\n');
+  dit(/requestPermission\(\)/.test(pushComp) && !/requestPermission/.test(effets), 'la permission n’est demandée QUE dans le toucher (jamais au montage)');
+  dit(/Authorization: `Bearer \$\{jeton\}`/.test(pushComp) && /action: 'subscribe'/.test(pushComp), 'l’appareil est abonné au nom de la session');
+  const MAIN = fs.readFileSync(path.join(R, 'src', 'main.jsx'), 'utf8');
+  dit(/<PushInstallee actif=\{aUneSession\(\)\} \/>/.test(MAIN), 'rendue par main.jsx, avec une session seulement');
+  const textes = AI.slice(AI.indexOf('export function PiluleMiseAJour')).replace(/className="[^"]*"|data-[a-z-]+="[^"]*"|aria-hidden="true"|viewBox="[^"]*"|d="[^"]*"|src="[^"]*"|variante="[^"]*"|type="button"/g, '');
+  dit(!/>[^<>{}]*[A-Za-zÀ-ÿ]{3,}[^<>{}]*</.test(textes.replace(/<svg[\s\S]*?<\/svg>/g, '')), 'aucun texte en dur : tout passe par tr()', (textes.replace(/<svg[\s\S]*?<\/svg>/g, '').match(/>[^<>{}]*[A-Za-zÀ-ÿ]{3,}[^<>{}]*</) || [''])[0]);
+  dit(/aria-label=\{tr\(/.test(AI) && !/aria-label="[A-Za-zÀ-ÿ]/.test(AI), 'les noms accessibles passent par tr()');
+  dit(/ajouterTextes\(\{ fr: installerFr, en: installerEn, es: installerEs, it: installerIt, de: installerDe \}\)/.test(AI), 'les textes arrivent AVEC les cartes (hors de l’app, avant son français)');
+  dit(/<IllustrationIphone \/>/.test(AI) && /data-inst-anim/.test(AI), 'iPhone : le geste dessiné qui bouge');
+  const CSS = fs.readFileSync(path.join(R, 'src', 'design', 'app-installable.css'), 'utf8');
+  const reduit = (CSS.match(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\n\}/g) || []).join('\n');
+  dit(/@keyframes iaFeuille/.test(CSS) && /\.ia-feuille[^{]*\{[^}]*animation: none/.test(reduit) || /ia-feuille, [^{]*\{ animation: none/.test(reduit), 'sans mouvement : l’animation s’arrête (prefers-reduced-motion)');
+  for (const l of ['fr', 'en', 'es', 'it', 'de']) {
+    const f = path.join(R, 'src', 'i18n', 'langues', l, 'installer.js');
+    const t = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+    dit(['installer.push.activer', 'installer.iphone.ecranAccueil', 'installer.push.refuse'].every((k) => t.includes(`"${k}"`)), `textes en ${l}`);
+  }
 
   console.log(ko ? `\n❌ audit-app-installable : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ audit-app-installable : ${ok} vert(s)`);
   process.exit(ko ? 1 : 0);

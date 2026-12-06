@@ -4,9 +4,11 @@
 //      points « Page n sur N » (44 px) ; un point touché ⇒ la page change ; ordinateur : pas
 //      de points, toutes les cases visibles ; la feuille « Modifier » : à 6, plus d'« Ajouter » ;
 //      « Retirer » ⇒ 5 cases ; « Avant » ⇒ l'ordre change ; « — » jamais « 0 » pour un pas-su.
-//   B. Argent → Statistiques : « En bref » (ventes 4, panier 297 € ÷ 4 = 74,25 €), « Vendu et
-//      reçu » (une colonne par semaine, au clavier : Tab écrit ses valeurs), « L'âge de ton
-//      stock », « Tes 10 meilleures ventes ». Aucun débordement, aucune erreur d'app.
+//   B. Argent → Statistiques : « En bref » (ventes 4, panier 297 € ÷ 4 = 74,25 €), le vendu et le
+//      reçu par semaine — (5 déc., stats sans doublon) dans l'Évolution, « Vendu et reçu » étant
+//      retiré : une colonne par semaine, au clavier les flèches écrivent vendu ET reçu, reçu pas su
+//      = « — », les ventes sans date de versement dites —, « L'âge de ton stock », « Tes 10
+//      meilleures ventes ». Aucun débordement, aucune erreur d'app.
 // Lancer : npm run build && BANC_PORT=46xx node scripts/bancs/stats-plus.cjs (SHOTS=<dossier>).
 const path = require('path');
 let chromium;
@@ -228,27 +230,32 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
           const t = (k) => document.querySelector(`[data-sv-tuile="${k}"]`);
           const a = (k, at) => (t(k) ? t(k).getAttribute(at) : null);
           return { n: a('sp-ventes', 'data-sp-n'), panier: a('sp-panier', 'data-sp-panier'), etatPanier: a('sp-panier', 'data-sv-etat'), marge: a('sp-marge', 'data-sv-etat'),
-            vr: !!document.querySelector('[data-sv-carte="vendu-recu"]'), age: !!document.querySelector('[data-sv-carte="age-stock"]'), top: !!document.querySelector('[data-sv-carte="meilleures"]'),
-            cols: document.querySelectorAll('[data-sp-vr-col]').length, venduTuile: document.querySelector('[data-sv-tuile="vendu"]')?.getAttribute('data-sv-n') };
+            vr: !!document.querySelector('[data-pano-carte="evolution"][data-pano-etat="lu"]'), vrAncien: !!document.querySelector('[data-sv-carte="vendu-recu"]'), age: !!document.querySelector('[data-sv-carte="age-stock"]'), top: !!document.querySelector('[data-sv-carte="meilleures"]'),
+            cols: document.querySelector('.vrm-pano-evo')?.getAttribute('data-pano-grain') === 'semaine' ? document.querySelectorAll('[data-pano-col]').length : -1, venduTuile: document.querySelector('[data-sv-tuile="vendu"]')?.getAttribute('data-sv-n') };
         });
         dit(S.n === '4' && S.venduTuile === '4', 'En bref : 4 ventes — le MÊME nombre que la tuile « Vendu »', JSON.stringify(S));
         dit(S.panier === '7425' && S.etatPanier === 'lu', 'panier moyen : 297 € ÷ 4 = 74,25 €', JSON.stringify(S));
-        dit(S.vr && S.age && S.top, 'les blocs « Vendu et reçu », « L’âge de ton stock », « Tes 10 meilleures ventes » sont là', JSON.stringify(S));
+        dit(S.vr && !S.vrAncien && S.age && S.top, 'le vendu et le reçu (l’Évolution, une seule place), « L’âge de ton stock », « Tes 10 meilleures ventes » sont là', JSON.stringify(S));
         const T2 = await pg.evaluate(() => ({ top: document.querySelector('[data-sp-top]')?.getAttribute('data-sp-top'), couv: document.querySelector('[data-sp-top]')?.getAttribute('data-sp-top-couv'), age: document.querySelector('[data-sp-age]')?.getAttribute('data-sp-age'), sans: document.querySelector('[data-sp-age]')?.getAttribute('data-sp-age-sans'), marge: document.querySelector('[data-sv-tuile="sp-marge"]')?.getAttribute('data-sp-marge') }));
         dit(T2.top === '7000,4200,4200,2800' && T2.couv === '4/5', 'meilleures ventes : 70 € (Air Max 1), 42 €, 42 €, 28 € — la Jordan sans prix d’achat n’est pas classée (4 sur 5)', JSON.stringify(T2));
         dit(T2.age === '12,5,4' && T2.sans === '2', 'âge du stock : 12 · 5 · 4, et 2 annonces sans date dites', JSON.stringify(T2));
         dit(T2.marge === '61.3', 'marge connue : (297 € − 115 € d’achat) ÷ 297 € = 61,3 % (la Jordan sans prix d’achat hors du calcul)', JSON.stringify(T2));
-        dit(S.cols === 8, 'vendu et reçu : une colonne par semaine (8 dernières semaines)', String(S.cols));
-        if (S.cols) {
-          await pg.mouse.move(1, 1);   // aucune souris posée sur une colonne (le survol choisit aussi)
-          await pg.locator('[data-sp-vr-col="2"]').focus();
+        dit(S.cols === 12, 'vendu et reçu : une colonne par semaine (12 dernières semaines)', String(S.cols));
+        if (S.cols > 0) {
+          await pg.mouse.move(1, 1);   // aucune souris posée sur le graphique (le survol choisit aussi)
+          await pg.locator('.vrm-pano-plot').focus();
+          await pg.keyboard.press('Home'); await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('ArrowRight');
           await pg.waitForTimeout(200);
-          const lu = await pg.evaluate(() => ({ ch: document.querySelector('[data-sp-vr-choisi]')?.getAttribute('data-sp-vr-choisi'), t: document.querySelector('.vrm-sp-vr-lu')?.innerText.replace(/\n/g, ' ') }));
-          dit(lu.ch === '2' && /Vendu/.test(lu.t) && /Reçu/.test(lu.t), 'au clavier : la colonne focalisée écrit vendu et reçu', JSON.stringify(lu));
-          const h = await pg.evaluate(() => Math.round(document.querySelector('[data-sp-vr-col]').getBoundingClientRect().height));
-          dit(h >= 44, 'une colonne se touche (44 px au moins)', String(h));
-          const recuZero = await pg.evaluate(() => /Reçu\s*0,00/.test(document.querySelector('.vrm-sp-vr-lu').innerText) && !document.querySelector('[data-sp-vr]').getAttribute('data-sp-vr').split(',').some((x) => /:\d/.test(x)));
-          dit(!recuZero, 'reçu pas publié : « — », jamais « 0,00 € »');
+          const lu = await pg.evaluate(() => ({ ch: document.querySelector('[data-pano-choisi]')?.getAttribute('data-pano-choisi'), t: document.querySelector('.vrm-pano-lu')?.innerText.replace(/\n/g, ' ') }));
+          dit(lu.ch === '2' && /Vendu/.test(lu.t) && /Reçu/.test(lu.t), 'au clavier : la colonne choisie écrit vendu et reçu', JSON.stringify(lu));
+          const h = await pg.evaluate(() => { const r = document.querySelector('.vrm-pano-plot').getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); });
+          dit(h >= 44, 'le graphique se touche (44 px au moins)', String(h));
+          // Reçu pas su d'une barre : « — » dans le tableau et la ligne du détail, jamais « 0,00 € ».
+          const R2 = await pg.evaluate(() => { const ev = document.querySelector('.vrm-pano-evo'); const recu = (ev.getAttribute('data-pano-recu') || '').split(','); const cel = [...document.querySelectorAll('[data-pano-tableau] tbody tr')].map((tr) => tr.children[2].textContent.trim());
+            let pub = null; try { pub = JSON.parse(localStorage.getItem('vinted_urssaf_mois') || 'null'); } catch (_) {}
+            return { recu, cel, aDater: ev.getAttribute('data-pano-a-dater'), note: (document.querySelector('[data-pano-carte="evolution"] [data-pano-notes]') || {}).textContent || '', pubADater: pub && pub.aDater ? Number(pub.aDater.n) || 0 : 0 }; });
+          dit(R2.recu.length === R2.cel.length && R2.recu.every((c, i) => (c === '' ? R2.cel[i] === '—' : R2.cel[i] !== '—')), 'reçu pas su : « — » (jamais « 0 € ») — chaque case du tableau suit sa barre', JSON.stringify(R2.recu) + ' · ' + JSON.stringify(R2.cel));
+          dit(R2.aDater === String(R2.pubADater) && (R2.pubADater === 0 || new RegExp(`${R2.pubADater} ventes? sans date de versement`).test(R2.note)), 'les ventes sans date de versement (publiées par Ventes) sont dites sous le graphique', JSON.stringify({ a: R2.aDater, pub: R2.pubADater, note: R2.note }));
         }
         // Mes records (sur tout l'historique lu) : novembre 297 € > octobre 177 € ; semaine du 26 oct.
         // = 88 + 72 + 115 = 275 € ; meilleure vente = Air Max 1 (+70 €, 4 sur 5 au prix connu).
@@ -271,7 +278,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         await shot('[data-sv-carte="records"]', 'records');
         await shot('[data-sv-carte="comparer-comptes"]', 'comparer');
         await shot('[data-sp-en-bref]', 'en-bref');
-        await shot('[data-sv-carte="vendu-recu"]', 'vendu-recu');
+        await shot('[data-pano-carte="evolution"]', 'vendu-recu');
         await shot('[data-sv-carte="meilleures"]', 'meilleures');
         await shot('[data-sv-carte="age-stock"]', 'age-stock');
         const d = await deborde(pg);

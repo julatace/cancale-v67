@@ -19,7 +19,8 @@
 // commencé), jamais en mode exemple ; passable ; rejouable (Paramètres → Aide).
 // JS pur : `scripts/audit-accueil-nouveaux.cjs` l'exécute.
 
-export const CLE_BILAN_MINUTE = 'vrm_bilan_minute';
+import { CLE_BILAN_MINUTE } from './clesDemarrage.js';   // (4 déc., audit-vitesse) la clé seule, hors du module
+export { CLE_BILAN_MINUTE };
 
 const nombreOk = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 
