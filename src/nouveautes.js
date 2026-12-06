@@ -693,6 +693,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'vestiaire-complet', date: '2026-11-24', titre: 'Vestiaire : litiges, achats et panneau réparés', phrase: 'Ventes à l’état juste, frise datée, achats et favoris dans l’extension.', tab: 'plat_vestiaire', pour: 'tous', mode: 'tous' },
   // (23 nov., ext. 5.445 — Julien : « pareil pour Leboncoin ») docs/passation/2026-11-23-leboncoin-complet.md
   { id: 'lbc-panneau', date: '2026-11-24', titre: 'Leboncoin : le panneau montre tout', phrase: 'Annonces, ventes, achats, colis, messages, porte-monnaie, sur leboncoin.fr.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (23 nov., lot objectif-mois) docs/passation/2026-11-23-objectif-mois.md
+  { id: 'objectif-reste-ventes', date: '2026-11-24', titre: 'Objectif du mois : ce qu’il reste', phrase: 'En euros et en ventes moyennes ; vendu ou bénéfice, ton choix.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (23 nov., plateformes-repub-favoris) docs/passation/2026-11-23-plateformes-repub-favoris.md
   { id: 'ebay-en-serie', date: '2026-11-23', titre: 'eBay : offres et remises en vente en série', phrase: 'Coche les annonces, une confirmation, VRM les envoie une à une.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (23 nov., lot historique-paire) docs/passation/2026-11-23-historique-paire.md
