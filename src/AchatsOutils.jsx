@@ -19,7 +19,6 @@ import './styles-achats-outils.css';
 import { jourParis } from './dateParis.js';
 import { BoutonIcone as BoutonIconeNatif } from './natif/Bouton.jsx';
 import { Glyphe as GlypheNatif } from './natif/icones.jsx';
-import { tr } from './i18n/index.js';
 
 const eurC = (c) => {
   if (c == null || !Number.isFinite(c)) return '—';
