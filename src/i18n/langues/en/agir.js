@@ -114,6 +114,11 @@ export default {
   "beau.offre.refus": "Declining…",
   "beau.offre.miniOk": "minimum reached",
   "beau.envoi.aria": "Your message, {etat}",
+  // (5 déc., ext. 5.553) compte restreint / suspendu / bloqué par Vinted — src/agir/peutAgir.js
+  "agir.raison.compte-restreint": "Vinted restricted {compte} until {date}: no selling or editing",
+  "agir.raison.compte-restreint-sans-date": "Vinted restricted {compte}: no selling or editing",
+  "agir.raison.compte-suspendu": "Vinted suspended {compte}: nothing is sent",
+  "agir.raison.compte-banni": "Vinted blocked {compte}: nothing is sent",
   // (1er déc., agir-connecte-partout) LA ligne courte sous un bouton éteint par la porte (src/agir/court.js)
   "agir.court.connexion": "Extension not connected to this account",
   "agir.court.maj": "Extension needs an update",

@@ -183,6 +183,15 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     dit(!v.ok && v.raison === raison, `${nom} ⇒ lecture seule (${raison})`, JSON.stringify(v));
   }
   dit(P.peutAgir(faits({ appareils: [{ id: 'ext_appareil_' + ICI, arret: { site: 'vinted', code: 'captcha', at: T - 3 * 3600000 } }] }), { site: 'vinted', compte: A, geste: 'repondre' }).ok, 'un arrêt vieux de 3 h ne bloque plus');
+  // (5 déc., ext. 5.553) Vinted a RESTREINT / suspendu / bloqué CE compte (`panel_comptes_etat`, src/compteRestreint.js) :
+  // ce que Vinted interdit est éteint avec la raison et la date ; répondre reste permis ; un autre compte ne bouge pas.
+  { const Fr = faits({ restrictions: { [A]: { sorte: 'restreint', jusqua: '2026-12-09', date: '9 décembre' } } });
+    const acc = P.peutAgir(Fr, { site: 'vinted', compte: A, geste: 'accepter' }), pub = P.peutAgir(Fr, { site: 'vinted', compte: A, geste: 'publier' });
+    dit(!acc.ok && acc.raison === 'compte-restreint' && acc.vars.date === '9 décembre' && !pub.ok && P.peutAgir(Fr, { site: 'vinted', compte: A, geste: 'repondre' }).ok,
+      'compte RESTREINT : accepter / publier refusés avec la date, répondre permis (5.553)', JSON.stringify(acc));
+    const Fb = faits({ restrictions: { [A]: { sorte: 'banni', jusqua: null, date: '' } } });
+    dit(P.peutAgir(Fb, { site: 'vinted', compte: A, geste: 'repondre' }).raison === 'compte-banni' && P.peutAgir(faits({ restrictions: {} }), { site: 'vinted', compte: A, geste: 'accepter' }).ok,
+      'compte BANNI : rien ne part ; aucune restriction lue ⇒ rien refusé (5.553)'); }
   Porte.poserFaitsAgir(null);
   dit(Porte.agirMaintenant('vinted', A, 'repondre').ok === false, 'aucun fait posé (app qui démarre) ⇒ lecture seule, jamais « ok » par défaut');
   dit(P.peutAgir(faits(), { site: 'ebay', compte: 'principal', geste: 'x' }).voie === 'api' && !P.peutAgir(faits({ ebay: {} }), { site: 'ebay', compte: 'principal', geste: 'x' }).ok
