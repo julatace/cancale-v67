@@ -107,7 +107,7 @@ import { filtrerReglages } from '../rechercheReglages.js';
 // (15 nov.) Paramètres rangés par ce que le vendeur veut faire : dix catégories (src/parametres/categories.js).
 import { rangerParCategorie, rangeeDuLien, VALEUR_DE_CATEGORIE } from '../parametres/categories.js';
 import { reglePlanCourante } from '../abonnement/planVentes.js';   // (15 nov., verre 2) « Pro » sur la carte Mon compte
-import { AlerteParametres } from '../parametres/AlerteParametres.jsx';
+import { AlerteParametresVue, useChosesARegarder } from '../parametres/AlerteParametres.jsx';
 import { AFaireSite } from '../plateformes/AFaireSite.jsx';   // (14 nov.) « Ouvrir le paiement · N › » du propriétaire
 import { preparerApercusModes } from '../apercusBordereaux.js';
 import { CLE_IMPRESSION, FORMATS_THERMIQUES, TAMPONS, ENCRES, CONTRASTES, MARGE_MAX_MM, AUTRE_MIN_MM, AUTRE_MAX_MM, reglageImpression, papierThermique, fmtMm } from '../impression/thermique.js';   // (11 nov., lot thermique)
@@ -2033,6 +2033,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // qui s'enregistre et ne fait rien : il n'est pas proposé.
   const proprioInst = useEstProprietaire();
   const designV2 = useDesignV2();   // (17 nov., phase 2) le premier écran en liste groupée d'iOS
+  // (6 déc., Paramètres 3/4) Lu UNE fois : quelque chose à regarder ⇒ la rangée d'alerte en tête ; sinon « Tout va bien ? »
+  // se pose dans la carte du compte (jamais les deux). « Pas su » n'est ni une alerte ni un feu vert : la rangée reste une question.
+  const chosesAlerte = useChosesARegarder();
   // Actions sur le compte : une vraie fenêtre plutôt qu'un prompt du navigateur.
   // Un window.prompt ne se style pas, ne masque pas le mot de passe saisi, et
   // sur iPhone il s'affiche comme une alerte système au milieu de rien — c'est
@@ -2756,6 +2759,49 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     if (id === 'plateformes') return <div className="vrm-pf-set-afaire" data-pf-set-afaire=""><ActionsReglages comptes={comptes||[]} onOuvrir={id2=>id2==='comptes'?setTab('vintedaccounts'):id2==='adresses'?(ouvrirEmailsRelier('reception'),setTab('emails')):allerAuReglage(id2)}/></div>;
     return null;
   };
+  // (6 déc., Paramètres 3/4 — Julien : « que tout soit beaucoup plus clair, réorganise ») Le premier écran : la carte du
+  // compte (l'adresse, l'offre) et « Tout va bien ? » en tête, puis trois rubriques : ce qui sert chaque jour, l'affichage,
+  // ce qu'on ouvre rarement. Les mêmes catégories, les mêmes `data-categorie-ouvrir`, le même geste — rien n'est retiré.
+  const SECTIONS_PM = [['quotidien', ['plateformes', 'extension', 'ventes', 'argent', 'notifications']], ['affichage', ['apparence']], ['rarement', ['securite-donnees', 'aide']]];
+  const sectionsPm = (liste) => {
+    const places = new Set(['compte', ...SECTIONS_PM.flatMap(([, ids]) => ids)]);
+    const restes = liste.filter((c) => !places.has(idV2(c.id)));
+    return SECTIONS_PM.map(([s, ids], i) => [s, [...liste.filter((c) => ids.includes(idV2(c.id))), ...(i === SECTIONS_PM.length - 1 ? restes : [])]]).filter(([, cs]) => cs.length);
+  };
+  const offreCompte = () => { const pl = (reglePlanCourante() || {}).plan; return pl === 'pro' ? 'Pro' : pl === 'solo' ? 'Solo' : ''; };
+  const avatarMoi = (c, taille) => (AUTH.user ? <AvatarCompte key={AUTH.user.id} owner={AUTH.user.id} headers={enTeteSession} lettre={String(AUTH.user.email || '?').slice(0, 1).toUpperCase()}/> : <Icon name={c.ic} size={taille}/>);
+  // La carte du compte : l'avatar, l'adresse de connexion, « Mon compte · Solo » (l'offre : `reglePlanCourante`, pas su ⇒ rien).
+  const texteMoi = (c) => { const o = offreCompte(); return <><span className="vrm-pm-moi-mail vrm-sensible" data-moi-adresse="">{AUTH.user ? AUTH.user.email : titreCat(c.id)}</span><span className="vrm-pm-moi-sous" data-moi-offre={o ? o.toLowerCase() : ''}>{AUTH.user ? [titreCat(c.id), o].filter(Boolean).join(' · ') : tr(`parametres.cat.${c.id}.desc`)}</span></>; };
+  const rangeeMoiV2 = (c) => (
+    <RangeeTouchable key={c.id} className="v2-pm-rangee vrm-pm-moi" onClick={() => ouvrirCategorie(c.id)} attrs={{ 'data-categorie-ouvrir': c.id, 'data-vue': 'compte', 'data-categorie-contient': ` ${c.ids.join(' ')} ` }}>
+      <span className="v2-pm-ic v2-pm-av" aria-hidden="true" data-pm-cat={c.id}>{avatarMoi(c, 18)}</span>
+      <span className="v2-pm-lib vrm-pm-moi-txt">{texteMoi(c)}</span>
+      <span className="v2-pm-chev" aria-hidden="true">{chevron}</span>
+    </RangeeTouchable>
+  );
+  const ligneMoi = (c, { surClic, actif } = {}) => (
+    <button key={c.id} type="button" className="vrm-set-ligne vrm-pm-cat-ligne vrm-pm-moi" data-categorie-ouvrir={c.id} data-vue="compte" data-categorie-contient={` ${c.ids.join(' ')} `} aria-current={actif ? 'true' : undefined} onClick={surClic}>
+      <span className="vrm-pm-cat-ic vrm-pm-moi-av" aria-hidden="true" data-pm-cat={c.id}>{avatarMoi(c, 17)}</span>
+      <span className="vrm-set-lib vrm-pm-moi-txt">{texteMoi(c)}</span>
+      {chevron}
+    </button>
+  );
+  // « Tout va bien ? » : la porte du panneau (comptes relus, extensions à jour, contrôle de la nuit). Une alerte ⇒ c'est elle qui parle.
+  const toutVaBienV2 = () => (chosesAlerte.length ? null : (
+    <RangeeTouchable key="toutvabien" className="v2-pm-rangee" onClick={() => allerAuReglage('toutvabien')} attrs={{ 'data-pm-toutvabien': '' }}>
+      <span className="v2-pm-ic" aria-hidden="true"><Icon name="heart" size={18}/></span>
+      <span className="v2-pm-lib">{tr('reglages.toutvabien.lib')}</span>
+      <span className="v2-pm-chev" aria-hidden="true">{chevron}</span>
+    </RangeeTouchable>
+  ));
+  const ligneToutVaBien = () => (chosesAlerte.length ? null : (
+    <button key="toutvabien" type="button" className="vrm-set-ligne vrm-pm-cat-ligne" data-pm-toutvabien="" onClick={() => allerAuReglage('toutvabien')}>
+      <span className="vrm-pm-cat-ic" aria-hidden="true"><Icon name="heart" size={17}/></span>
+      <span className="vrm-set-lib"><b style={{color:C.text}}>{tr('reglages.toutvabien.lib')}</b></span>
+      {chevron}
+    </button>
+  ));
+  const titreSection = (s, cls) => <h3 key={`h-${s}`} className={cls} data-pm-section={s}>{tr(`parametres.sec.${s}`)}</h3>;
   const ecranCategorie = (c, { avecTitre }) => (
     <section key={c.id} id={`parametres-${c.id}`} className="vrm-pm-cat" data-categorie-ecran={c.id}>
       {avecTitre && <h2 className="vrm-pm-cat-h" style={{color:C.text}}><span className="vrm-pm-cat-ic" aria-hidden="true" data-pm-cat={c.id}><Icon name={c.ic} size={17}/></span>{titreCat(c.id)}</h2>}
@@ -2829,7 +2875,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         {/* Sans session : la porte vers l'écran de connexion, tout de suite (jamais derrière une catégorie). */}
         {MULTI_USER && !AUTH.user && !catOuverte && profil}
         {/* « Tout va bien ? » en tête QUAND quelque chose ne va pas : une rangée ambre, un geste. */}
-        {!catOuverte && !q && <AlerteParametres onVoir={()=>allerAuReglage('toutvabien')}/>}
+        {!catOuverte && !q && <AlerteParametresVue choses={chosesAlerte} onVoir={()=>allerAuReglage('toutvabien')}/>}
         {q ? (
           resultats.length ? <>
             <p className="vrm-settings-search-info" role="status" data-recherche-trouves={nTrouves} style={{color:C.muted}}>{tr('reglages.recherche.trouves', { n: nTrouves })}</p>
@@ -2851,7 +2897,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
             // rangées : icône, nom, valeur, chevron — `ligneCategorie`, le même geste), « Avancé » (Sécurité des données).
             <section className="vrm-pm-racine v2-pm-racine" data-v2-parametres="">
               <div data-categories-reglages="" data-onglets-reglages="">
-                <div className="v2-pm-liste" data-v2-pm-sections={catsV2.length}>{catsV2.map(rangeeCatV2)}</div>
+                {catsV2.filter((c) => c.id === 'compte').map((c) => <div key="moi" className="v2-pm-liste" data-pm-moi="">{rangeeMoiV2(c)}{toutVaBienV2()}</div>)}
+                {sectionsPm(catsV2.filter((c) => c.id !== 'compte')).map(([s, cs]) => <React.Fragment key={s}>{titreSection(s, 'v2-pm-h')}<div className="v2-pm-liste" data-v2-pm-sections={catsV2.length} data-pm-liste={s}>{cs.map(rangeeCatV2)}</div></React.Fragment>)}
                 {/* (4 déc., A4) La rangée « Automatisations · dans l'extension » est dans SA catégorie « Automatismes et offres ». */}
               </div>
             </section>
@@ -2869,9 +2916,14 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
           // ── ORDINATEUR : le sommaire collant à gauche, toutes les catégories à droite ──
           <div className="vrm-pm-bureau">
             <nav className="vrm-pm-sommaire" aria-label={tr('ecran.settings')}>
-              <div className="vrm-set-liste" data-categories-reglages="" data-onglets-reglages="">
-                {(designV2 ? catsV2 : categories).map((c) => ligneCategorie(c, { actif: designV2 ? idV2(catActive || cat || 'compte') === c.id : catActive === c.id, surClic: () => { setCatActive(c.id); try { const el = document.getElementById(`parametres-${c.id}`); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} } }))}
-              </div>
+              {(() => {
+                const liste = designV2 ? catsV2 : categories;
+                const opts = (c) => ({ actif: designV2 ? idV2(catActive || cat || 'compte') === c.id : catActive === c.id, surClic: () => { setCatActive(c.id); try { const el = document.getElementById(`parametres-${c.id}`); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} } });
+                return <div className="vrm-pm-sommaire-groupes" data-categories-reglages="" data-onglets-reglages="">
+                  {liste.filter((c) => c.id === 'compte').map((c) => <div key="moi" className="vrm-set-liste" data-pm-moi="">{ligneMoi(c, opts(c))}{ligneToutVaBien()}</div>)}
+                  {sectionsPm(liste.filter((c) => c.id !== 'compte')).map(([s, cs]) => <React.Fragment key={s}>{titreSection(s, 'vrm-pm-som-h')}<div className="vrm-set-liste" data-pm-liste={s}>{cs.map((c) => ligneCategorie(c, opts(c)))}</div></React.Fragment>)}
+                </div>;
+              })()}
             </nav>
             <div className="vrm-pm-contenu">{designV2
               ? (() => { const c = catsV2.find((x) => x.id === idV2(catActive || cat || 'compte')) || catsV2[0]; return c ? <div data-v2-pm-section={c.id}>{ecranCategorie(c, { avecTitre: true })}</div> : null; })()

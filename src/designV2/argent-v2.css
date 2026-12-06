@@ -191,6 +191,13 @@ html body button.v2-rangee.v2-pm-rangee:active { background: rgb(54 54 60 / .06)
 .v2-pm-val.is-ambre { color: var(--v2-ambre); }
 .v2-pm-chev { flex: none; display: flex; color: var(--v2-muet); }
 .v2-pm-chev svg { stroke: currentColor; opacity: .7; }
+/* (6 déc., Paramètres 3/4) Le premier écran : la carte du compte (avatar rond, adresse, « Mon compte · Solo ») et « Tout va bien ? »,
+   puis trois rubriques (« Au quotidien », « Affichage », « Plus rarement ») : un en-tête de groupe d'iOS, 13/600, gris. */
+.v2-pm-racine > [data-categories-reglages] { display: flex; flex-direction: column; }
+.v2-pm-h { margin: 24px 20px 8px; font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: 0; color: var(--v2-muet); }
+.vrm-pm-moi-txt { display: flex; flex-direction: column; min-width: 0; }
+.vrm-pm-moi-mail { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vrm-pm-moi-sous { margin-top: 2px; font-size: 14px; line-height: 19px; color: var(--v2-muet); }
 :root[data-theme="dark"] .v2-pm-liste { color: #F6F7F9; }
 
 /* ── Grand texte (réglage « Grand » à « Très grand », ou l'appareil) : rien ne se serre jusqu'à couper un mot ── */
