@@ -124,3 +124,17 @@ Racine : ton compte (e-mail, offre) et « Tout va bien » en tête ; **Au quotid
 ## Règles pour le code (après feu vert)
 
 Design de CLAUDE.md §7 et du skill vrm-design (gris #22262B / #2E3339 / #383E45 / #474E56, quatre formes de bouton, ≤ 8 mots par ligne, le reste sous « Pourquoi ? ») ; tout texte par `tr()` en 5 langues ; une ligne dans `src/nouveautes.js` ; aucun réglage supprimé sans le dire ; « Sécurité des données » garde son vocabulaire ; Photoroom reste sur Vestiaire ; Ma journée intouchée ; chaque lien profond (`LIENS_PROFONDS`, `SECTIONS_ANCIENNES`) ouvre la même rangée ; bancs `reglages-inventaire`, `parametres-refonte` et `audit-parametres` adaptés sans être affaiblis.
+
+## Ce qui a été livré (6 déc.) et ce qui ne l'a pas été
+
+| PR | quoi | preuve |
+|---|---|---|
+| #1801 | 8 catégories + Mon compte, rangées par geste (`src/parametres/categories.js`) | `audit-parametres` (8 catégories, mutations), `reglages-inventaire` I5 |
+| #1810 | noms clairs (`pm6.lib.*`), une ligne de 8 mots au plus par réglage (`pm6.d.*`), visible au téléphone | banc `parametres-clairs` : 1/7 sur main → 7/7 |
+| #1812 | le haut de page : carte du compte (adresse, offre) et « Tout va bien ? » en tête ; trois rubriques `SECTIONS_PARAMETRES` (Au quotidien · Affichage · Plus rarement) ; « Google · Discord · Apple — Bientôt » en UNE rangée | banc `parametres-haut` : 2/12 sur main → 12/12, deux mutations rouges |
+
+**Pas fait, exprès :**
+- **Le réglage `sombre` (l'interrupteur « Mode sombre ») n'est PAS retiré du code.** Il n'est déjà visible par personne : `catsV2` le filtre, et le design v2 est le seul pour les vendeurs (`src/designV2/reglage.js`). Il ne vit plus que dans l'ancien DOM, gardé comme échafaudage de bancs (`vrm_banc_dom_ancien`), où cinq bancs le touchent pour éprouver la synchronisation d'un réglage : `nuage`, `main-heure-base`, `deux-appareils`, `coque-parametres`, `benefice-journee`. Le retirer maintenant n'apportait rien de visible et obligeait à réécrire ces cinq preuves de synchro. **Il part avec la dernière branche `!designV2`**, comme `reglage.js` le prévoit déjà (ces cinq bancs passeront alors par Apparence → Sombre).
+- **« Sur cet appareil seulement »** (sous le titre) n'est pas reformulé : il ne s'affiche que sur une base non cloisonnée (`CLOISONNE` faux), donc pas en production chez Julien ; le réécrire sans en connaître exactement la portée risquait de dire faux.
+
+**Rouges connus, mesurés identiques sur main et sur la branche le 6 déc.** (aucun de ces bancs n'est en CI) : `coque-parametres` 40, `reglages-premium` 25, `profil-photo` 19, `connexions-oauth` 5, `bugs-totale` 2 (Aujourd'hui, Achats). À reprendre dans un chantier « bancs rouges » à part.
