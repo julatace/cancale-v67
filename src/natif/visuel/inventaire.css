@@ -150,6 +150,10 @@
   .n-fsc-colle > .n-fsc { margin: 0; }
   /* (6 déc.) Achats : « Photos · Liste », sous la rangée, aux deux affichages (src/achats/VueAchats.jsx). */
   .vrm-achats-vue { padding: 4px 16px 8px; max-width: 360px; }
+  /* (6 déc., ligne-plateforme-partout) Le Stock pose la rangée dans un parent flex (`.vrm-s2d-resume`) : sans
+     min-width 0 elle y prenait sa largeur naturelle et sortait de l'écran au zoom 200 % (banc accessibilite-clavier Z1).
+     Bornée au parent, ses puces défilent dedans, comme dans Ventes. */
+  .sm-fsc { min-width: 0; max-width: 100%; box-sizing: border-box; }
   .n-fsc-b .n-fsc-l { color: var(--n-encre-2); }
   .n-fsc-b .n-fsc-v { font-weight: 600; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-fsc-b .n-fsc-chevron { flex: none; opacity: .7; }

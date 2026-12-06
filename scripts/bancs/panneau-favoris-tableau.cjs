@@ -321,7 +321,9 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       { const tO = Date.parse('2026-11-27T17:42:00Z'), tM = tO + 60000;
         await t.pg.evaluate(({ tO, tM }) => { const e = JSON.parse(JSON.stringify(window.__etat || window.__etatBase)); e.site.favoris.faits = { f7: { o: tO, px: 49.5, m: tM, v: 2 } }; window.__etatBase.site.favoris.faits = e.site.favoris.faits; window.__etat = e; for (const l of window.__ecoutes || []) try { l({ vrmFavorisCarte: { newValue: e.site.favoris.file || null } }, 'local'); } catch (_) {} }, { tO, tM });
         await t.pg.waitForTimeout(450); const d = await lireF(t.pg);
-        dit(/Offre faite 49,50 € · \d\d[:h]\d\d/.test(d.etats.f7 || '') && /Message envoyé · \d\d[:h]\d\d · version 2/.test(d.etats.f7 || ''), `${T} : le détail d'un favori : « Offre faite 49,50 € · hh:mm », « Message envoyé · hh:mm · version 2 »`, d.etats.f7);
+        // 5.554 (Julien, 5 déc. : « fais mieux en termes de design ») : l'offre faite se lit À CÔTÉ DU PRIX, le message en UNE ligne.
+        const d7 = await t.pg.evaluate(() => { const li = document.getElementById('vrm-badge').shadowRoot.querySelector('li[data-fav-qui="f7"]'); const po = li && li.querySelector('[data-fav6-prix-offre]'); return { offre: po ? po.getAttribute('data-offre') : null, v: (li && li.querySelector('[data-fav6-version]') || { getAttribute: () => null }).getAttribute('data-fav6-version') }; });
+        dit(/^offre\|Envoyé · \d\d[:h]\d\d/.test(d.etats.f7 || '') && !/Offre faite/.test(d.etats.f7 || '') && d7.offre === '49.5' && d7.v === '2', `${T} : le détail d'un favori : l'offre faite 49,50 € à côté du prix, « ✓ Envoyé · hh:mm » et la plaque « version 2 »`, JSON.stringify({ e: d.etats.f7, d7 }));
         { const v0 = await lireV(t.pg);
           dit(!v0.envoyesJour, `${T} : V4 — rien envoyé aujourd'hui (le registre date du 27) ⇒ pas de liste « Envoyés aujourd'hui »`, JSON.stringify(v0.envoyesJour));
           // Près de minuit, « il y a 9 min » tombe hier : les deux envois restent AUJOURD'HUI (minuit local du navigateur, la règle du panneau), f10 le plus récent.
@@ -623,7 +625,7 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       const fa2 = { f0: { m: t0, vuPage: t0, verif: null, verifFin: null }, f1: fa1.f1, f2: { pasParti: t0, verif: null, verifFin: null } };
       await poserEtatF(t.pg, apres, fa2);
       a = await lireF(t.pg);
-      dit(/^envoye\|Message envoyé/.test(a.etats.f0) && !/Relu sur Vinted/.test(a.etats.f0), `${T} : après — relu, le message est là ⇒ « Message envoyé »`, a.etats.f0);
+      dit(/^envoye\|(Message envoyé|Envoyé · \d{1,2}:\d{2})/.test(a.etats.f0) && !/Relu sur Vinted/.test(a.etats.f0), `${T} : après — relu, le message est là ⇒ « Message envoyé »`, a.etats.f0);
       dit(/^nouveau\|Pas envoyé\|.*relu sur Vinted : rien n’est parti, tu peux le renvoyer/.test(a.etats.f2) && !/Relu sur Vinted \d/.test(a.etats.f2), `${T} : après — lue en entier, rien de lui ⇒ « Pas envoyé · relu sur Vinted : rien n’est parti », envoyable`, a.etats.f2);
       dit(!a.debord && !t.erreurs.length, `${T} : rien ne déborde, aucune erreur de page`, JSON.stringify({ d: a.debord, e: t.erreurs }));
       await cap(t.pg, N('2-resolu'));
