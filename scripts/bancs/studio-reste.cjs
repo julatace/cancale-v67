@@ -70,6 +70,11 @@ const ECRANS = {
 };
 // Les gestes d'avant qu'on a RETIRÉS EXPRÈS, chacun avec la place où il vit maintenant (Règles des boutons, note t25) :
 const RANGES = [
+  // (5 déc., stats sans doublon) « Vendu par semaine » façon Santé (une colonne par semaine) et « Vendu et reçu » (une colonne
+  // par barre) sont retirés : choisir une barre est UN geste, le graphique de l'Évolution (`.vrm-pano-plot`, role="slider",
+  // `data-pano-col`) — jugé par stats-visuelles (toucher, survol, clavier) et audit-graphique-semaines.
+  /^data-sante-semaine=\d+$/,
+  /^data-sp-vr-col=\d+$/,
   /^texte:\+ Nouvelle facture$/,   // le doublon de l'état vide de Factures : le geste est le plein en tête (data-fac-principal)
   // (16 nov.) Paramètres en catégories (maquette validée le 15 nov., docs/passation/2026-11-15-ecrans-verre-2.md) : ces rangées
   // nommées par leur TEXTE portent maintenant leur identité (`data-reglage-id`), le même geste dans sa catégorie :

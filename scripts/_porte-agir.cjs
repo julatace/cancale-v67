@@ -172,7 +172,7 @@ function repondre(ecran, agir, site) {
     porte: /^<ComposerReponse site="\w+" compte=\{[^}]+\} conv=\{[^}]+\}[\s\S]*const v = usePeutAgir\(site, compte, 'repondre', 'file'\);[\s\S]*envoyerGeste\(\{ site, compte, geste: 'repondre', distGeste: 'repondre', args: \{ conv: String\(conv\), texte: t \} \}\)/,
     // (25 nov.) deux formes du « pas connecté » : le champ éteint (agir-tout) ou la barre « Lecture seule » qui dit la raison
     //    (messages-pro : `if (!v.ok) return (… texteRaison(v) …)`), le bouton d'envoi par la porte ensuite.
-    repli: /(?:disabled=\{!v\.ok\}[\s\S]*placeholder=\{v\.ok \? [^\n]*?: tr\('agir\.badge'\)\}|if \(!v\.ok\) return \([\s\S]*?texteRaison\(v\)[\s\S]*?\n  \);)[\s\S]*<BoutonAgir site=\{site\} compte=\{compte\} geste="repondre"/ });
+    repli: /(?:disabled=\{!v\.ok\}[\s\S]*placeholder=\{v\.ok \? [^\n]*?: tr\('agir\.badge'\)\}|if \(!v\.ok\) return \([\s\S]*?(?:texteRaison\(v\)|<PasConnectee verdict=\{v\}\/>)[\s\S]*?\n  \);)[\s\S]*<BoutonAgir site=\{site\} compte=\{compte\} geste="repondre"/ });
 }
 
 // « Publier sur Leboncoin » une fiche : DEPUIS VRM par la porte (le compte Leboncoin ouvert, une commande pour CETTE fiche) ;
