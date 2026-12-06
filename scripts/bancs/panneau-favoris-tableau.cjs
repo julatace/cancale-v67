@@ -597,6 +597,39 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
     });
     await t.ctx.close();
   }
+  // ── AV (5.552, `averifierseul`) : un favori « À vérifier » se résout SEUL — les rangées passent d'« À vérifier » (relu n fois,
+  //    prochaine relecture) à « Message envoyé » / « Pas envoyé · relu sur Vinted : rien n'est parti », et celle qui ne peut pas
+  //    être confirmée après 5 relectures dit POURQUOI. Les états et `faits` sont ceux que le fond pose (audit-favoris-a-verifier-seul).
+  const poserEtatF = async (pg, file, faits) => { await pg.evaluate(({ f, fa }) => { const e = JSON.parse(JSON.stringify(window.__etatBase)); e.site.favoris.file = f; e.site.favoris.faits = fa; window.__etat = e; for (const l of window.__ecoutes || []) try { l({ vrmFavorisCarte: { newValue: f } }, 'local'); } catch (_) {} }, { f: file, fa: faits }); await pg.waitForTimeout(450); };
+  for (const o of TAILLES.filter((x) => /light/.test(x.T))) {
+    const T = o.T + ' AV', N = (x) => o.T.replace(' ', '-') + '-AV-' + x;
+    console.log('\n' + T);
+    const t = await ouvrir(nav, Object.assign({}, o, { AP: AP2 }));
+    await essaie(T, async () => {
+      await t.pg.evaluate((e) => { window.__etatBase = e; }, ETAT);
+      await montrer(t.pg, o.mobile); await clic(t.pg, '.side6 [data-onglet-b="favoris"]'); await t.pg.waitForTimeout(400);
+      const t0 = Date.now(), sel = ['f0', 'f1', 'f2'];
+      const fin = { at: t0, raison: 'fini' };
+      const avant = { v: 1, uid: '111', actif: false, total: 3, file: { total: 3, envoyes: 0, active: false }, enCours: null, sel, jobs: sel.map((id) => [id, 'incertain', 'reponse_inconnue', 0]), fin };
+      const fa1 = { f0: { verif: { n: 1, at: t0 - 2 * MIN, pourquoi: 'illisible', prochain: t0 + 8 * MIN } }, f1: { verif: { n: 5, at: t0 - MIN, pourquoi: 'incomplete' }, verifFin: { n: 5, at: t0 - MIN, pourquoi: 'incomplete' } }, f2: { verif: { n: 1, at: t0 - 2 * MIN, pourquoi: 'auteur', prochain: t0 + 8 * MIN } } };
+      await poserEtatF(t.pg, avant, fa1);
+      let a = await lireF(t.pg);
+      dit(/^verifier\|À vérifier sur Vinted\|.*Relu sur Vinted 1 fois, pas encore sûr · nouvelle relecture vers \d\d:\d\d/.test(a.etats.f0) && /^verifier\|.*Relu sur Vinted 1 fois/.test(a.etats.f2),
+        `${T} : avant — « À vérifier », la rangée dit que VRM la relit seul (relu 1 fois, prochaine relecture à l’heure)`, JSON.stringify([a.etats.f0, a.etats.f2]));
+      dit(/^verifier\|.*Pas confirmé après 5 relectures : la conversation est trop longue pour être lue en entier\. Regarde la conversation sur Vinted\./.test(a.etats.f1),
+        `${T} : après 5 relectures, la rangée dit POURQUOI ce n’est pas confirmé, en clair`, a.etats.f1);
+      await cap(t.pg, N('1-a-verifier'));
+      const apres = Object.assign({}, avant, { jobs: [['f0', 'envoye', 'vu_page', 0], ['f1', 'incertain', 'reponse_inconnue', 0], ['f2', 'refuse', 'pas_vu_page', 0]] });
+      const fa2 = { f0: { m: t0, vuPage: t0, verif: null, verifFin: null }, f1: fa1.f1, f2: { pasParti: t0, verif: null, verifFin: null } };
+      await poserEtatF(t.pg, apres, fa2);
+      a = await lireF(t.pg);
+      dit(/^envoye\|Message envoyé/.test(a.etats.f0) && !/Relu sur Vinted/.test(a.etats.f0), `${T} : après — relu, le message est là ⇒ « Message envoyé »`, a.etats.f0);
+      dit(/^nouveau\|Pas envoyé\|.*relu sur Vinted : rien n’est parti, tu peux le renvoyer/.test(a.etats.f2) && !/Relu sur Vinted \d/.test(a.etats.f2), `${T} : après — lue en entier, rien de lui ⇒ « Pas envoyé · relu sur Vinted : rien n’est parti », envoyable`, a.etats.f2);
+      dit(!a.debord && !t.erreurs.length, `${T} : rien ne déborde, aucune erreur de page`, JSON.stringify({ d: a.debord, e: t.erreurs }));
+      await cap(t.pg, N('2-resolu'));
+    });
+    await t.ctx.close();
+  }
   await nav.close();
   console.log(ko ? `\n❌ panneau-favoris-tableau : ${ko} rouge(s) sur ${ok + ko}` : `\n✅ panneau-favoris-tableau : ${ok} contrôles`);
   process.exit(ko ? 1 : 0);
