@@ -529,7 +529,7 @@ function FeuilleLots({ lots, achatsDeclarables, onDeclarer, onOuvrir, onFermer, 
 }
 
 // ── L'entrée sur l'écran Achats ─────────────────────────────────────────────
-export default function AchatsOutils({ fournisseurs, delai, lots, achatsDeclarables, fichesLibres, onOuvrir, onRelier, onRepartir, onAnnulerRepartition, onDeclarerLot, onFiche, lienPublier = 'https://www.vinted.fr/items/new', Retour, Photo, ouvertInitial = '' }) {
+export default function AchatsOutils({ fournisseurs, delai, lots, achatsDeclarables, fichesLibres, onOuvrir, onRelier, onRepartir, onAnnulerRepartition, onDeclarerLot, onFiche, onImporter = null, lienPublier = 'https://www.vinted.fr/items/new', Retour, Photo, ouvertInitial = '' }) {
   const [ouvert, setOuvert] = React.useState(ouvertInitial);
   const [lotTx, setLotTx] = React.useState('');
   const ouvrir = (q) => { setOuvert(q); if (onOuvrir) onOuvrir(q); };
@@ -543,6 +543,8 @@ export default function AchatsOutils({ fournisseurs, delai, lots, achatsDeclarab
         <button type="button" className="vrm-aso-outil" data-aso-ouvrir="fournisseurs" onClick={() => ouvrir('fournisseurs')}><span>{tr('aox.fournisseurs')}</span></button>
         <button type="button" className="vrm-aso-outil" data-aso-ouvrir="delai" onClick={() => ouvrir('delai')}><span>{tr('aox.delai')}</span>{nPel ? <small data-aso-outil-n={nPel}>{nPel}</small> : null}</button>
         <button type="button" className="vrm-aso-outil" data-aso-ouvrir="lots" onClick={() => ouvrir('lots')}><span>{tr('aox.lots')}</span>{nLots ? <small data-aso-outil-n={nLots}>{nLots}</small> : null}</button>
+        {/* (3 déc., lot import-achats-csv) « Importer un fichier » : les achats d'un autre outil (CSV) — src/composants/ImportAchatsCsv.jsx */}
+        {onImporter ? <button type="button" className="vrm-aso-outil" data-aso-ouvrir="importer" onClick={onImporter}><span>{tr('aic.menu')}</span></button> : null}
       </nav>
       {ouvert === 'fournisseurs' ? <FeuilleFournisseurs f={fournisseurs} fichesLibres={fichesLibres} onFermer={fermer} Retour={Retour} Photo={Photo}/> : null}
       {ouvert === 'delai' ? <FeuilleDelai d={delai} fichesLibres={fichesLibres} onRelier={onRelier} onFiche={onFiche} lienPublier={lienPublier} onFermer={fermer} Retour={Retour} Photo={Photo}/> : null}

@@ -143,7 +143,8 @@ const ecran = (pg) => pg.evaluate((CHAMP_ANNONCES) => {
     site: t ? t.getAttribute('data-tache-site') : '',
     barre: actif ? (actif.getAttribute('data-nav-entree') || 'plus') : '',
     colis: (document.querySelector('[data-colis-onglet]') || { getAttribute: () => '' }).getAttribute('data-colis-onglet'),
-    puce: (document.querySelector('[data-compte-puce][data-actif="1"]') || { getAttribute: () => '' }).getAttribute('data-compte-puce'),
+    // (4 déc., lot selecteur-comptes) le compte choisi est porté par LE bouton du choix de compte.
+    puce: (document.querySelector('[data-compte-puce-choisi]') || { getAttribute: () => '' }).getAttribute('data-compte-puce-choisi'),
     // Le champ de recherche d'Annonces par son crochet `data-ann-recherche` (le libellé a changé
     // le 5 nov., chantier C : « Rechercher une annonce (titre, marque, N°) ») ; l'ancien libellé
     // reste pour juger un arbre d'avant.

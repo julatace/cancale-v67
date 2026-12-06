@@ -922,3 +922,16 @@
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select { font-size: max(16px, 1em) !important; }
   }
 }
+
+/* ── (4 déc., lot selecteur-comptes) LE choix de compte : src/natif/ChoixCompte.jsx — jetons `--n-*` seulement ────────── */
+@layer vrm-natif {
+  .n-cc { display: flex; flex-direction: column; gap: 4px; align-self: stretch; width: 100%; min-width: 0; box-sizing: border-box; }
+  .n-cc > * { align-self: stretch; width: auto; min-width: 0; }
+  .n-cc-cherche { margin: 0 0 8px; }
+  .n-cc-cherche > * { width: 100%; box-sizing: border-box; }
+  .n-tt-pop-comptes { min-width: min(360px, 86vw); }
+  .n-cc-site { display: inline-flex; align-items: center; gap: 6px; }
+  .n-cc-rien { margin: 12px 4px; font: var(--n-t-corps); color: var(--n-encre-2); }
+  .n-cc .n-rangee[translate] .n-rangee-titre { overflow-wrap: anywhere; }
+  .n-cc-bouton .n-logo-site { flex: none; margin-inline-end: 6px; }
+}

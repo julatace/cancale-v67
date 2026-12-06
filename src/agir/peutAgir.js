@@ -59,6 +59,9 @@ export const GESTES_AGIR = Object.freeze({
     //    « Faire une offre » de Vinted, touche « Proposer », la VOIT partie ; une extension plus ancienne ne le promet pas.
     offrir: { cap: 'offreacheteur', dist: 'contreOffre', distCap: 'offreacheteur' },
     favoris: { cap: 'favoris', dist: 'favoris', distCap: 'favorisdistance' },   // 5.453.1 : avant, la commande « favoris » ne choisissait jamais rien (distFavoris)
+    // 5.560 (`favorispilote`, 5 déc.) : piloter DEPUIS VRM l'envoi aux favoris de CE compte (SA pause, SA reprise, « Tout arrêter »),
+    //    et le suivre en direct (la présence de l'ordinateur) ; une extension plus ancienne ne le promet pas (« Mets l'extension à jour »).
+    favorisPilote: { cap: 'favorispilote', dist: 'favorisPilote', distCap: 'favorispilote' },
     republier: { cap: 'republierpage', dist: 'republier' },
     supprimer: { cap: 'supprimervinted', dist: 'supprimer', distCap: 'repubmain' },   // 5.483 : l'ancienne d'une republication à la main, SON clic « sans retour »
     baisser: { cap: 'baisseprix', dist: 'prix' },

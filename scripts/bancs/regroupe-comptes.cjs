@@ -204,7 +204,8 @@ async function juger(b, { nom, onglet, attr, T, total, tel, sombre }) {
     await essaie('choix', async () => {
       const r = await rendre(b, { chrome: '111', choix: '222' });
       // Le choix est mémorisé par site : on le pose par la rangée de puces, comme lui.
-      await r.pg.evaluate(() => { const p = document.querySelector('[data-compte-puce="222"]'); if (p) p.click(); });
+      // (4 déc., lot selecteur-comptes) la rangée de puces est devenue LE choix de compte : on l'ouvre, puis on touche la ligne.
+      await r.pg.locator('[data-compte-puce-choisi]').first().click({ timeout: 5000 }).catch(() => {}); await r.pg.locator('[data-cc-feuille] [data-compte-puce="222"] button').first().click({ timeout: 5000 }).catch(() => {});
       await r.pg.waitForTimeout(800);
       const a = await lire(r.pg, 'data-tx');
       const t = a.out.find((x) => x.g === 'ouvert');

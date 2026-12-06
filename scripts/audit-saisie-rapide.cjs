@@ -249,7 +249,7 @@ async function audit(mut, bavard) {
     const RG = await charger('api/_lib/ventes-regle.js', mut);
     const appSrc = lire('src/App.jsx');
     const ctx = vm.createContext({ ventesMainPropre: V.ventesMainPropre, ventesAilleursPour: V.ventesAilleursPour, classifyOrderStatus: RG.classifyOrderStatus, lbcAnnulee: RG.lbcAnnulee, lbcFinalisee: RG.lbcFinalisee,
-      commandeEbayEngagee: RG.commandeEbayEngagee, montantRecuEbay: RG.montantRecuEbay, vcVenteAnnulee: () => false, etapeMotVc: () => '', montantRecuVc: () => ({ eur: null }), dateVenteVc: () => null,
+      commandeEbayEngagee: RG.commandeEbayEngagee, montantRecuEbay: RG.montantRecuEbay, vcVenteAnnulee: () => false, vcArgentVerse: () => false, etapeMotVc: () => '', montantRecuVc: () => ({ eur: null }), dateVenteVc: () => null,
       cleNum: (v) => { const s = String(v == null ? '' : v).trim().toUpperCase(); const m = /^([A-Z]*)0*(\d+)$/.exec(s); return m ? m[1] + m[2] : s; },
       _txnItemConnu: { '900': '9002' }, _txnItemLu: true /* (4 déc.) la table est LUE ici ; non lue : audit-ailleurs-table-lue */, CYCLE_DECISIONS: 'vrm_cycle_decisions', __dec: {}, Set, Object, Number, Date, isFinite, Math, String, Array });
     ctx.lireObjet = () => ctx.__dec;
