@@ -82,5 +82,5 @@ Base de prod en lecture seule, agrégats seulement ; aucune donnée réelle, auc
    - Avant/après : https://claude.ai/artifact/KHSJGYwFF3rjLf5C6JJb2k
    - Détail : `docs/passation/2026-12-06-parametres-proposition.md` (branche claude/audit-site-3).
    - A3 envoie plusieurs PR petites. Pour chacune : vérifier la CI et la merge-tree, regarder les captures, puis fusionner. Si une PR change ce que Julien voit, lui envoyer le lien de captures en une ligne.
-2b. A3 : une PR à la fois (pas d’empilement). #1801 = PR 1/4 (8 catégories, rangement seul) — fusionner quand verte, puis prévenir A3 qui pousse la PR 2 (libellés).
+2b. A3 : une PR à la fois (pas d’empilement). #1801 = PR 1/4 (8 catégories, rangement seul) — **FUSIONNÉE le 6 déc. ~14 h 05 UTC (0bdee6e7)** ; A3 prévenu de pousser la PR 2, puis prévenir A3 qui pousse la PR 2 (libellés).
 3. Après la dernière PR de Paramètres : une ligne dans CLAUDE.md §9, en restant sous 60 Ko. Ensuite, une PR de docs, à fusionner quand elle est verte.
