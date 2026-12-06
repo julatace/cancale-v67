@@ -49,7 +49,7 @@ import AnnoncesTableau from './AnnoncesTableau.jsx';   // (19 nov. soir) l'ordin
 import { Glyphe } from '../icones.jsx';
 import { groupesParCompte, lireReplis, ecrireReplis } from './annoncesComptes.js';
 import { BadgeLectureSeule } from '../../agir/Agir.jsx';   // (24 nov., lot agir-si-connecte)   // (20 nov.) la liste divisée par compte
-import { CarteAnnonce, RangeeArticle, lireVueTel, ecrireVueTel, traceDe, texteTrace, seulementBloque, bandeauDe, tailleDansTitre } from './AnnoncesCartes.jsx';   // (21 nov.) la grille « Dressing »
+import { CarteAnnonce, RangeeArticle, lireVueTel, ecrireVueTel, traceDe, texteTrace, seulementBloque, ebayTermineeSeule, bandeauDe, tailleDansTitre } from './AnnoncesCartes.jsx';   // (21 nov.) la grille « Dressing »
 import { depuisMaj } from '../TableauTravail.jsx';
 import GrilleInventaire from '../visuel/GrilleInventaire.jsx';
 import { useArrive } from '../Jeu.jsx';
@@ -363,10 +363,15 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   // ligne ambre par geste à faire, puis les cartes (grille) ou les rangées (liste). Rien d'autre n'est empilé.
   const vueG = vueTel === 'grille';
   const lesGestes = (a) => {
-    if (!a || seulementBloque(a)) return [];
+    if (!a) return [];
+    const enGeste = (x) => { const j0 = x.juger ? x.juger([a]) : { ok: true }; return { cle: 'action:' + x.cle, libelle: x.libelle, icone: x.icone, porte: j0 && !j0.ok && j0.porte ? j0 : null,
+      onClick: () => { const j = x.juger ? x.juger([a]) : { ok: true }; if (j && j.ok) onAction(x.cle, [a]); else setDit({ id: Date.now(), message: (j && j.raison) || tr('egalite.selection.aucune') }); } }; };
+    // (1er déc., ebay-parite) Terminée sur eBay, sans vente : « Remettre en vente » seulement (s'il est permis), rien d'autre.
+    if (seulementBloque(a)) return ebayTermineeSeule(a) ? actions.filter((x) => x.cle === 'remettreEbay' && (!x.pour || x.pour(a))).map(enGeste) : [];
     const l = lienDe(a);
-    const out = actions.filter((x) => x.cle !== 'relierSurs' && (!x.pour || x.pour(a))).map((x) => ({ cle: 'action:' + x.cle, libelle: x.libelle, icone: x.icone,
-      onClick: () => { const j = x.juger ? x.juger([a]) : { ok: true }; if (j && j.ok) onAction(x.cle, [a]); else setDit({ id: Date.now(), message: (j && j.raison) || tr('egalite.selection.aucune') }); } }));
+    // (1er déc., agir-connecte-partout) Un geste que la porte refuse pour le compte de CET article (`juger` rend `porte: true`) est
+    // ÉTEINT d'avance, la ligne courte dessous — avant, il restait allumé et ne disait la raison qu'au toucher.
+    const out = actions.filter((x) => x.cle !== 'relierSurs' && (!x.pour || x.pour(a))).map(enGeste);
     // (23 nov.) « Relier un achat » : EN TÊTE quand l'article n'a pas d'achat relié ; sinon « Achat relié » (sa fiche : Délier, Reçu).
     if (onRelierAchat) { const g = { cle: 'relierAchat', libelle: a.achat == null ? tr('ventes.relierAchat2') : tr('ru.ann.achatRelie'), icone: 'link', onClick: () => onRelierAchat(a) }; if (a.achat == null) out.unshift(g); else out.push(g); }
     out.push({ cle: 'mini', libelle: tr('egalite.saisie.min'), icone: 'tag', onClick: () => saisir(a, 'min') });
@@ -399,7 +404,8 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     const out = [];
     for (const cle of ['baisser', 'recreer']) {
       const x = actions.find((y) => y.cle === cle); if (!x || (x.pour && !x.pour(a))) continue;
-      out.push({ cle, libelle: cle === 'baisser' ? tr('inv.rapide.baisser') : tr('inv.rapide.republier'), icone: x.icone || (cle === 'baisser' ? 'tag' : 'sync'),
+      const j0 = x.juger ? x.juger([a]) : { ok: true };
+      out.push({ cle, libelle: cle === 'baisser' ? tr('inv.rapide.baisser') : tr('inv.rapide.republier'), icone: x.icone || (cle === 'baisser' ? 'tag' : 'sync'), porte: j0 && !j0.ok && j0.porte ? j0 : null,
         onClick: () => { const j = x.juger ? x.juger([a]) : { ok: true }; if (j && j.ok) onAction(x.cle, [a]); else setDit({ id: Date.now(), message: (j && j.raison) || tr('egalite.selection.aucune') }); } });
     }
     return out.length ? out : null;
@@ -526,9 +532,10 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
 
       <Feuille ouverte={!!articleGestes} onFermer={() => setGestesDe('')} titre={articleGestes ? (articleGestes.numero ? tr('egalite.numeroCourt', { n: articleGestes.numero }) + ' · ' : '') + (articleGestes.titre || '') : ''} attrs={{ 'data-ad-feuille-gestes': articleGestes ? articleGestes.cle : undefined }}>
         {articleGestes ? <>
-          {seulementBloque(articleGestes) ? <Groupe nu pied={tr('egalite.d.bloque.aucunGeste')} attrs={{ 'data-ad-aucun-geste': '' }}/> : null}
-          {gestesOuverts.length ? <Groupe>{gestesOuverts.map((x) => <Rangee key={x.cle} icone={Icon && x.icone ? <Icon name={x.icone} size={22}/> : null} titre={x.libelle} ton={x.ambre ? 'ambre' : 'neutre'} fin="chevron"
-            onClick={() => { setGestesDe(''); x.onClick(); }} attrs={{ 'data-ad-geste': x.cle }}/>)}</Groupe> : null}
+          {seulementBloque(articleGestes) && !gestesOuverts.length ? <Groupe nu pied={tr('egalite.d.bloque.aucunGeste')} attrs={{ 'data-ad-aucun-geste': '' }}/> : null}
+          {gestesOuverts.length ? <Groupe>{gestesOuverts.map((x) => <Rangee key={x.cle} icone={Icon && x.icone ? <Icon name={x.icone} size={22}/> : null} titre={x.libelle} ton={x.ambre ? 'ambre' : 'neutre'} fin={x.porte ? undefined : 'chevron'}
+            indisponible={!!x.porte} raison={x.porte ? x.porte.raison : ''} onClick={x.porte ? undefined : () => { setGestesDe(''); x.onClick(); }}
+            attrs={{ 'data-ad-geste': x.cle, ...(x.porte ? { 'data-agir': 'lecture', 'data-agir-raison': x.porte.code || '', 'aria-disabled': 'true', title: x.porte.long || '' } : {}) }}/>)}</Groupe> : null}
           <Groupe><Rangee icone={Icon ? <Icon name="list" size={22}/> : null} titre={tr(articleGestes.numero && onFiche ? 'egalite.touteLaFiche' : 'egalite.d.ouvrir')} fin="chevron"
             onClick={() => { const a = articleGestes; setGestesDe(''); ouvrir(a); }} attrs={{ 'data-ad-geste': 'fiche' }}/></Groupe>
         </> : null}

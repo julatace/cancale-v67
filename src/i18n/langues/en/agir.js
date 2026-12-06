@@ -119,4 +119,11 @@ export default {
   "agir.raison.compte-restreint-sans-date": "Vinted restricted {compte}: no selling or editing",
   "agir.raison.compte-suspendu": "Vinted suspended {compte}: nothing is sent",
   "agir.raison.compte-banni": "Vinted blocked {compte}: nothing is sent",
+  // (1er déc., agir-connecte-partout) LA ligne courte sous un bouton éteint par la porte (src/agir/court.js)
+  "agir.court.connexion": "Extension not connected to this account",
+  "agir.court.maj": "Extension needs an update",
+  "agir.court.pause": "Extension paused on this account",
+  "agir.court.arret": "Actions stopped: resume them",
+  "agir.court.lecture": "Checking the extension…",
+  "agir.court.ebay": "eBay not connected to this account"
 };

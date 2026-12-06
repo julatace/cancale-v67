@@ -30,7 +30,7 @@ import { prixEbayAjuste } from './ebay/automatismes.js';   // (28 nov., lot cote
 // baisse seulement, le prix vu voyage) quand la porte le permet pour le compte de l'annonce ; sinon la rangée garde le
 // panneau de l'extension (gardé lui aussi). Une hausse ne part jamais par la file : elle ouvre le panneau.
 import { useFaitsAgir, agirMaintenant, envoyerGeste } from './agir/porte.js';
-import { texteRaison } from './agir/Agir.jsx';
+import { texteRaison, texteCourt } from './agir/Agir.jsx';
 import './prix-partout.css';
 import './natif/ile.css';   // (3 déc.) la feuille est une île noire (style de l'île dynamique)
 
@@ -199,10 +199,13 @@ export default function PrixPartout({ num, sites = [], manques = [], lecture = f
       const long = [ph ? ph.texte : '', tr('actionsExt.changerPrix'), s.site === 'vinted' ? phraseExt : (extensionIci() ? '' : tr('actionsExt.phrase', { site: NOM_SITE[s.site] }))].filter(Boolean).join(' · ');
       longs.push({ cle: s.cle, t: NOM_SITE[s.site] + ' : ' + long });
       const sousExt = <span className="pp-etat is-calme" data-prix-court="">{court(e, s) || (ph && !e.avant ? ph.texte : tr('pp.court.panneau'))}</span>;
+      // (1er déc., agir-connecte-partout) Le panneau de CE compte : la porte d'avance (sinon la rangée est éteinte, la ligne courte).
+      const vP = agirMaintenant(s.site, s.compte || '*', 'prix', 'panneau');
       return (
         <Rangee key={s.cle} titre={<span className="pp-site">{NOM_SITE[s.site]}</span>} valeur={<span className="pp-prix" data-prix-ligne="">{eur(s.prix)}</span>} sousTitre={sousExt} sousLignes={2}
-          fin="chevron" onClick={() => ouvrirPanneau(cible)} className="pp-rangee"
-          attrs={{ 'data-prix-site': s.site, 'data-prix-cle': s.cle, 'data-prix-mode': 'extension', 'data-prix-etat': e && !e.avant ? e.etat : '', 'data-vrm-panneau': 'changerPrix', 'data-vrm-panneau-site': s.site, 'data-vrm-panneau-lien': url }}/>
+          indisponible={!vP.ok} raison={vP.ok ? '' : texteCourt(vP)}
+          fin={vP.ok ? 'chevron' : undefined} onClick={vP.ok ? () => ouvrirPanneau(cible) : undefined} className="pp-rangee"
+          attrs={{ ...(vP.ok ? {} : { 'data-agir': 'lecture', 'data-agir-raison': vP.raison, 'aria-disabled': 'true', title: texteRaison(vP) }), 'data-prix-site': s.site, 'data-prix-cle': s.cle, 'data-prix-mode': 'extension', 'data-prix-etat': e && !e.avant ? e.etat : '', 'data-vrm-panneau': 'changerPrix', 'data-vrm-panneau-site': s.site, 'data-vrm-panneau-lien': url }}/>
       );
     }
     const coche = coches.has(s.cle);
