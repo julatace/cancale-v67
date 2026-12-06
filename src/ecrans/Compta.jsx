@@ -67,6 +67,7 @@ import { valeurChiffre, raisonCourte, sansCompteSur } from '../design/carteChiff
 import { questionsArgent } from '../argent.js';
 import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov.) le nouveau design, en essai
 import ArgentMoisV2Vue from '../natif/ecrans/ArgentMois.jsx';
+import { ArgentARevenirTuile, usePubARevenir } from '../natif/ecrans/ArgentARevenir.jsx';   // (1er déc., achats-suivi-complet)
 import { JaugesSeuils, AVenirCartes } from '../natif/ecrans/ArgentVisuel.jsx';   // (24 nov., visuel-argent) seuils en jauges, à venir en cartes
 import { useObjectifMois } from '../App.jsx';
 import ObjectifDuMois from './ObjectifDuMois.jsx';   // (5 déc.) l'objectif du mois se règle dans Mois (plus dans Statistiques)
@@ -4287,7 +4288,10 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     ? <JaugesSeuils J={jauge} annee={now.getFullYear()} montant={somme} etat={S.ligneUrssaf === undefined ? 'encours' : 'lu'}/> : null;
   // L'ARGENT À VENIR : la règle de la coque (`liveStats.aVenir`), une carte par étape ; toucher ouvre son écran.
   const aV = (liveStats || liveCoque) ? (liveStats || liveCoque).aVenir : null;
-  const avenir = <AVenirCartes A={aV} montant={somme} onOuvrir={ouvrirArgentAVenir} Icon={Icon}/>;
+  // (1er déc., achats-suivi-complet) + « Argent à revenir » : les achats repartis chez le vendeur, remboursement pas encore lu
+  // (publié par Achats, src/argentARevenir.js) ; toucher ouvre Achats. Rien à revenir ⇒ rien ; pas su ⇒ « — ».
+  const aRevenir = usePubARevenir((AUTH.user && AUTH.user.id) || null);
+  const avenir = <><AVenirCartes A={aV} montant={somme} onOuvrir={ouvrirArgentAVenir} Icon={Icon}/><ArgentARevenirTuile P={aRevenir} onOuvrir={onNav ? () => onNav('achats') : null}/></>;
   // (4 déc., F9 argent-visuel) « Combien j'ai vendu ? » : les six mois du VENDU (date de vente), la règle de l'objectif
   // (`valeurObjectifMois('ca')` = `valeurChiffre('vendu')` sur le mois plein, et SA couverture `couvert`) ; le mois en cours
   // EST le grand chiffre (la même valeur `qV`). Un mois passé à 0 € que l'historique lu ne couvre pas ⇒ « — », jamais 0.

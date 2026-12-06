@@ -216,8 +216,12 @@ export function achatEnRetour(o, txs) {
 // Un vrai n° de colis porte au moins un chiffre et fait 8 à 24 caractères ; sinon
 // rien (un « #1 » ou « #bonjour » n'est pas une identité).
 const SUIVI_SUJET = /#\s*([A-Za-z0-9]{8,24})(?![A-Za-z0-9])/;
+// (1er déc., lot achats-suivi-complet — MESURÉ sur ses e-mails rangés sans n° : « Votre colis  est en chemin 1234…5 »,
+// 15 chiffres ou 14 chiffres + une lettre, Chronopost) Le n° écrit EN FIN de sujet après « en chemin » / « en route » /
+// « colis n° » / « n° de suivi » : la même exigence (8 à 24 caractères, au moins un chiffre), rien d'autre derrière.
+const SUIVI_SUJET_FIN = /(?:en\s+chemin|en\s+route|colis\s+n\s*[°ºo]|n\s*[°ºo]\s*de\s+suivi)\s*:?\s*([A-Za-z0-9]{8,24})\s*[!.]?\s*$/i;
 export function suiviDuSujet(sujet) {
-  const m = SUIVI_SUJET.exec(String(sujet || ''));
+  const m = SUIVI_SUJET.exec(String(sujet || '')) || SUIVI_SUJET_FIN.exec(String(sujet || ''));
   if (!m) return '';
   const s = normaliserSuivi(m[1]);
   return /\d/.test(s) ? s : '';
