@@ -63,6 +63,7 @@ nommément (un autre ajout reste refusé) :
     Vestiaire, APRÈS vc-offre-ui.js et AVANT vrm-depot-aussi.js — rien d'autre.
   · 5.553.0 (5 déc., compte-restreint) : `vrm-restriction.js` (lit le bandeau « compte restreint / suspendu » de la page,
     lecture seule) à la fin du bloc des infos Vinted, APRÈS vrm-dressing.js — rien d'autre.
+  · 5.557.0 (6 déc., favoris-sans-refus) : aucun membre ajouté ni retiré (background.js seulement).
 """
 from pathlib import Path
 import zipfile

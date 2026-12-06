@@ -148,6 +148,8 @@
   /* (5 déc.) La rangée tout en haut de l'écran, collée au défilement (sous la barre de titre). */
   .n-fsc-colle { position: sticky; top: calc(var(--n-h-barre, 0px) + var(--n-haut-sur, 0px)); z-index: 26; background: var(--n-fond); padding: 2px 0 4px; }
   .n-fsc-colle > .n-fsc { margin: 0; }
+  /* (6 déc.) Achats : « Photos · Liste », sous la rangée, aux deux affichages (src/achats/VueAchats.jsx). */
+  .vrm-achats-vue { padding: 4px 16px 8px; max-width: 360px; }
   .n-fsc-b .n-fsc-l { color: var(--n-encre-2); }
   .n-fsc-b .n-fsc-v { font-weight: 600; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-fsc-b .n-fsc-chevron { flex: none; opacity: .7; }

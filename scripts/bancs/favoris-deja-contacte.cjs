@@ -89,7 +89,7 @@ const APERCU = { etat: 'pret', total: 4, nonProuves: 0, ecartes: 0, selection: [
   message: { versions: 3, offre: { mode: 'pct', valeur: 10, arrondi: false }, intervalleMinutes: 1, intervalleMaxMinutes: 2, rythme: 'normal' }, reglages: { version: 1, message: 'Bonjour {pseudo}', pourcentage: 10, offreMode: 'pct' } };
 const LISTES = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 'shop_banc' }, offres: [], annonces: { lu: T0 - 20 * MIN, total: 0, liste: [], toutes: [], nTous: 0, statuts: {} },
   automatisations: { favoris: { regle: true, versions: 3, rythme: 'normal', textes: ['Bonjour {pseudo}'], auto: { actif: false } } }, notifications: { vu: T0, liste: [] }, ventes: { lu: T0, total: 0, liste: [] }, messages: { lu: T0, liste: [] }, autres: null };
-const ETAT = { ok: true, plateforme: 'vinted', capte: true, version: '5.554.0', code: '5.554.0', vrm: { ok: true, connecte: true, email: 'banc@exemple.fr', cloisonne: true },
+const ETAT = { ok: true, plateforme: 'vinted', capte: true, version: '5.558.0', code: '5.558.0', vrm: { ok: true, connecte: true, email: 'banc@exemple.fr', cloisonne: true },
   site: { id: '111', nom: 'shop_banc', choix: 'oui', jauge: { h: 3, maxH: 50, j: 10, maxJ: 200, complet: true }, favoris: { apercu: { at: T0 - MIN, etat: 'pret', total: 4 }, file: null, faits: FAITS } },
   secu: { niveau: 'ok', texte: 'Tout va bien' }, toutArrete: false, flux: { okAt: T0 - 3 * MIN }, liens: [], capteCoupe: false };
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4eechAAUoApeWrujeAAAAAElFTkSuQmCC', 'base64');
