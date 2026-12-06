@@ -1,3 +1,5 @@
+// (4 déc.) Le design que voit Julien (VRM natif) : sans lui la garde réseau sert le DOM d'avant le 17 nov., où les six mois n'existent pas (rouge sur main aussi).
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 // ════════════════════════════════════════════════════════════════════════════
 //  BANC « ARGENT → MOIS DIT LES VENTES À DATER » (22 nov., chasse aux bugs P1-4)
 //    node scripts/bancs/argent-mois-adater.cjs            (BANC_DIST=<dist> pour juger un autre build)
@@ -8,6 +10,7 @@
 //  autres mois passés n'en portent pas. Un build d'avant (sans la règle) est ROUGE.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+const { toucherQuestion } = require('./_argent-question.cjs');
 const path = require('path'), fs = require('fs'), http = require('http'), os = require('os');
 require('./_porte-banc.cjs');
 const { chromium } = require('playwright');
@@ -49,6 +52,7 @@ const dit = (b, q, d = '') => { if (b) ok++; else ko++; console.log((b ? '  ✅ 
       }, [ym, ym2]);
       dit(pose === 'ok', `${W} px : la publication de Ventes est là`, pose);
       await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=compta' }))); await pg.waitForTimeout(5000);
+      await toucherQuestion(pg, 'declare');   // (4 déc.) les six mois du reçu vivent sous « À déclarer »
       // Ventes ne doit pas republier par-dessus pendant le jugement : on relit la barre.
       const b = await pg.evaluate(([ym, ym2]) => {
         const li = document.querySelector(`[data-arg-m6="${ym}"]`), li2 = document.querySelector(`[data-arg-m6="${ym2}"]`);

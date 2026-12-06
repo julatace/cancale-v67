@@ -5,7 +5,7 @@
 //  `lireJournalEmail` / `lireEmailBoite`) sur une poignée d'e-mails fabriqués,
 //  dans la forme de la base (`email_reception_*` + `email_texte_*`, le registre
 //  des adresses, les lus). Les e-mails racontent le même monde : le code 480215
-//  au Relais du Marché, le bordereau de l'Asics N°23, une offre, une vente.
+//  au Relais Exemple, le bordereau de l'Asics N°23, une offre, une vente.
 //  Adresses en `.test`, pseudos inventés : rien ne vient d'une vraie boîte.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -15,7 +15,7 @@ const RACINE = path.join(__dirname, '..', '..');
 const { servir } = require(path.join(RACINE, 'scripts', 'bancs', '_minipgrest.cjs'));
 
 const OWNER = '5f1e0c55-2b1d-4c3e-9f00-00000000f11a';
-const ADR = 'atelier.basket@exemple.test';
+const ADR = 'vendeur_1@exemple.test';
 const VINTED = "\"L'équipe Vinted\" <no-reply@vinted.fr>";
 const MR = 'Mondial Relay <noreply@mondialrelay.fr>';
 const iso = (ms) => new Date(ms).toISOString();
@@ -26,15 +26,15 @@ function emails() {
   const lim = (j) => iso(T0 + j * 24 * H).slice(0, 10);
   // [heures avant, type, de, sujet, résumé, texte, état]
   const E = [
-    [0.3, 'suivi', MR, 'Votre colis 57203318 est disponible 📦', { v: 1, t: 'suivi', tr: 'mondialrelay', s: '57203318', st: 'available', code: '259036', lieu: 'Relais du Marché, 14 rue des Glycines, 35000 Rennes', lim: lim(6) },
-      'Votre colis n° 57203318 est disponible !\n\nCODE DE RETRAIT\n\n259036\n\nPOINT RELAIS\n\nRelais du Marché, 14 rue des Glycines, 35000 Rennes'],
+    [0.3, 'suivi', MR, 'Votre colis 57203318 est disponible 📦', { v: 1, t: 'suivi', tr: 'mondialrelay', s: '57203318', st: 'available', code: '259036', lieu: 'Relais Exemple, 14 rue des Glycines, 99999 Villexemple', lim: lim(6) },
+      'Votre colis n° 57203318 est disponible !\n\nCODE DE RETRAIT\n\n259036\n\nPOINT RELAIS\n\nRelais Exemple, 14 rue des Glycines, 99999 Villexemple'],
     [1.1, 'offre', VINTED, 'Nouvelle offre pour Nike Air Max 90 blanche T42', { v: 1, t: 'offre', a: 'Nike Air Max 90 blanche T42', mt: '72,00' },
       'Quelqu’un te propose d’acheter Nike Air Max 90 blanche T42 à un prix plus bas.\n\nNouvelle offre : 72,00 € au lieu de 85,00 €'],
     [6, 'bordereau', VINTED, `Bordereau d'envoi Vinted - à utiliser avant le ${lim(2).split('-').reverse().join('/')} pour Asics Japan S blanche T40`, { v: 1, t: 'bordereau', tx: '81001', a: 'Asics Japan S blanche T40', n: '23', pdf: 1, tp: 1 },
       'Retrouve ton bordereau d’envoi en pièce jointe de cet e-mail.\n\nArticle : Asics Japan S blanche T40\nN° de transaction : 81001'],
     [8.5, 'vente', VINTED, 'Ton article s’est vendu !', { v: 1, t: 'vente', a: 'Asics Japan S blanche T40', px: '44.00', ps: 'acheteuse-inventee' },
       'Ton article Asics Japan S blanche T40 s’est vendu : 44,00 €.\n\nExpédie cette commande au cours des 5 prochains jours.'],
-    [20, 'suivi', MR, 'Votre colis 61847007 est disponible 📦', { v: 1, t: 'suivi', tr: 'mondialrelay', s: '61847007', st: 'available', code: '480215', lieu: 'Relais du Marché, 14 rue des Glycines, 35000 Rennes', lim: lim(5) },
+    [20, 'suivi', MR, 'Votre colis 61847007 est disponible 📦', { v: 1, t: 'suivi', tr: 'mondialrelay', s: '61847007', st: 'available', code: '480215', lieu: 'Relais Exemple, 14 rue des Glycines, 99999 Villexemple', lim: lim(5) },
       'Votre colis n° 61847007 est disponible !\n\nCODE DE RETRAIT\n\n480215'],
     [26, 'finalisation', VINTED, 'Ta commande est terminée', { v: 1, t: 'finalisation', mt: '68,00' }, 'L’argent est sur ton porte-monnaie.'],
     [30, 'connu-sans-action', VINTED, 'Tu as reçu une nouvelle évaluation', { v: 1, t: 'connu-sans-action', f: 'évaluation' }, 'Un membre t’a laissé une évaluation.'],
@@ -55,7 +55,7 @@ function emails() {
 function mondeEmails() {
   const m = monde();
   const rows = emails();
-  const comptes = [{ owner: OWNER, vinted_user_id: '4101', login: 'atelier.basket' }];
+  const comptes = [{ owner: OWNER, vinted_user_id: '4101', login: 'vendeur_1' }];
   const fetcher = async (u) => {
     const url = new URL(u);
     const table = url.pathname.split('/').pop();

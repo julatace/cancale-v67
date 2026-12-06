@@ -13,7 +13,7 @@
   color: var(--an-encre); -webkit-font-smoothing: antialiased;
 }
 :root[data-theme="dark"] .vrm-an, :root[data-theme="dark"] .vrm-an-voile {
-  --an-fond: #000000; --an-carte: #1C1C1E; --an-encre: #F5F5F7; --an-gris: #98989D; --an-filet: rgba(84,84,88,.48);
+  --an-fond: #22262B; --an-carte: #2E3339; --an-encre: #F5F5F7; --an-gris: #98989D; --an-filet: rgba(84,84,88,.48);
   --an-accent: var(--d-accent, #16181D); --an-teinte: rgba(22, 24, 29,.18); --an-ombre: none;
   --an-lumiere: radial-gradient(120% 60% at 18% -8%, rgba(22, 24, 29,.34), transparent 62%), radial-gradient(90% 50% at 100% 0%, rgba(244, 244, 245,.18), transparent 60%);
 }

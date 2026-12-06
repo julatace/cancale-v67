@@ -18,6 +18,7 @@
 //    /inbox/{id}) dans les 45 min ne sonne pas (`serveurDejaSonne`, api/email-inbound.js).
 // ⚠️ UNE LECTURE RATÉE N'ENVOIE RIEN ET NE RÉSERVE RIEN (503) : l'extension garde ses événements et rappelle.
 
+import { texteOffreSimple, texteMessageSimple } from './notif-simple.js';
 import { sendPushToAll, prefsDuVendeur, langueDuVendeur } from './push.js';
 import { modifierCas } from './suivi-vinted.js';
 import { proprietaireCourant } from './owner.js';
@@ -25,7 +26,7 @@ import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { DESTINATIONS, lienNotif } from './lien-notif.js';
 import { decisionNotif } from './notif-textes.js';
-import { montantClair, CORPS_MAX } from './notif-redaction.js';
+import { CORPS_MAX } from './notif-redaction.js';
 import { srvTexte, srvMs, SRV_EMAIL_FENETRE_MS } from '../../src/ordinateurServeur.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -37,9 +38,19 @@ const pseudoSur = (s) => { const x = str(s); return /^[\w.-]{2,30}$/.test(x) && 
 const RE_N = /^\d{1,20}$/;
 
 // ── 1. LA FORME DU CORPS (identités seulement) ─────────────────────────────
+// 5.537 (4 déc., parité) : la veille relit aussi Leboncoin et Vestiaire — `{ s:'message', site, c, conv, at }` ; le texte
+// est RELU ici dans `veille_sites` (ligne du vendeur, rangée par l'extension AVANT l'annonce), jamais pris du corps.
+export const SITES_VEILLE = ['leboncoin', 'vestiaire'];
+const RE_ID_SITE = /^[\w-]{3,64}$/;
+export const cleVeilleSite = (site, conv) => (site === 'leboncoin' ? 'l_' : 'v_') + str(conv).replace(/-/g, '_');
 export function evenementServeur(x) {
   if (!x || typeof x !== 'object') return null;
   const s = str(x.s), c = str(x.c);
+  if (x.site != null) {
+    const site = str(x.site), at = Number(x.at);
+    if (s !== 'message' || !SITES_VEILLE.includes(site) || !RE_ID_SITE.test(c) || !RE_ID_SITE.test(str(x.conv)) || !Number.isInteger(at) || at < 1.6e12 || at > 4e12) return null;
+    return { s, site, c, conv: str(x.conv), at };
+  }
   if (!RE_N.test(c)) return null;
   if (s === 'message') return RE_N.test(str(x.conv)) && RE_N.test(str(x.mid)) ? { s, c, conv: str(x.conv), mid: str(x.mid), n: Math.min(20, Math.max(1, Number(x.n) || 1)) } : null;
   if (s === 'offre') return RE_N.test(str(x.conv)) && RE_N.test(str(x.oid)) ? { s, c, conv: str(x.conv), oid: str(x.oid) } : null;
@@ -47,6 +58,7 @@ export function evenementServeur(x) {
   return null;
 }
 export function cleServeur(e) {
+  if (e.site) return `msg-srv-${e.site}-${e.conv}-${e.at}`;
   if (e.s === 'offre') return `offer-capte-vinted-${e.oid}`;               // la MÊME clé que la voie « capte »
   if (e.s === 'message') return `msg-srv-vinted-${e.conv}-${e.mid}`;
   return `srv-deco-${e.c}-${e.at}`;
@@ -66,6 +78,7 @@ async function lire(chemin) {
 const prixDe = (v) => { const a = v && typeof v === 'object' ? v.amount : v; const n = Number(String(a == null ? '' : a).replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null; };
 // Rend { d } · { rien: raison } · null (pas su).
 export async function relireServeur(e, comptes, memo = new Map()) {
+  if (e.site) return relireSite(e);
   const compte = comptes.find((a) => str(a && a.vinted_user_id) === e.c);
   if (!compte) return { rien: 'compte' };
   const nom = pseudoSur(compte.login) || '';
@@ -97,6 +110,18 @@ export async function relireServeur(e, comptes, memo = new Map()) {
   return { d: { ...base, prix, at: srvMs(m.created_at_ts != null ? m.created_at_ts : en.created_at_ts) } };
 }
 
+// Leboncoin · Vestiaire : la conversation rangée par la veille, du MÊME compte, au MÊME instant ; sinon rien.
+const NOM_SITE = { leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective' };
+async function relireSite(e) {
+  const rows = await lire(`app_data?id=eq.veille_sites&select=v:data->c->"${cleVeilleSite(e.site, e.conv)}"`);
+  if (rows === null) return null;
+  const v = rows[0] && rows[0].v;
+  if (!v || typeof v !== 'object' || str(v.site) !== e.site || str(v.compte) !== e.c || str(v.conv) !== e.conv || Number(v.at) !== e.at) return { rien: 'conversation' };
+  const texte = srvTexte(v.apercu, 600);
+  if (!texte) return { rien: 'vide' };
+  return { d: { nom: '', pseudo: '', titre: propre(v.titre, 70), texte, at: e.at, site: NOM_SITE[e.site] } };
+}
+
 // ── 3. LES TEXTES (cinq langues) ───────────────────────────────────────────
 const L = {
   fr: { msg: 'Message de', nouveau: 'Nouveau message', offre: 'Offre', sur: 'sur', compte: 'compte', repondre: 'Répondre', deco: (n) => `Compte ${n} déconnecté`, decoSous: (o) => `Sur ${o || 'ton ordinateur allumé'} : ouvre ce profil du navigateur et reconnecte-toi sur vinted.fr`, autres: (k) => `+${k} autre${k > 1 ? 's' : ''}` },
@@ -110,19 +135,17 @@ const lng = (l) => (L[l] ? l : 'fr');
 export function texteServeur(e, d = {}, langue = 'fr', plusieurs = true) {
   const t = L[lng(langue)];
   const compte = plusieurs && d.nom ? `${t.compte} ${d.nom}` : '';
-  const pseudo = d.pseudo ? '@' + d.pseudo : '';
   if (e.s === 'deconnecte') return { title: t.deco(d.nom || e.c), body: t.decoSous(e.ordi) };
-  if (e.s === 'offre') {
-    const prix = montantClair(d.prix, lng(langue));
-    return { title: [`${t.offre} ${prix}`, d.titre ? `${t.sur} ${d.titre}` : ''].filter(Boolean).join(' '), body: [compte, pseudo, t.repondre].filter(Boolean).join(' · ') };
-  }
+  // (3 déc., Julien : « tu as reçu une offre, machin… comme Vinted, des choses simples ») La règle de api/_lib/notif-simple.js.
+  if (e.s === 'offre') return texteOffreSimple({ prix: d.prix, pseudo: d.pseudo, titre: d.titre, nom: d.nom }, langue, plusieurs);
   // Le corps d'une notification tient en CORPS_MAX (90) caractères (api/_lib/notif-belle.js) : le compte et l'article
   // d'abord comptés, le TEXTE coupé proprement dans ce qui reste (jamais le compte ni l'article coupés).
-  const suite = [compte, d.titre ? propre(d.titre, 34) : '', e.n > 1 ? t.autres(e.n - 1) : ''].filter(Boolean).join(' · ');
+  const suite = [d.site || compte, d.titre ? propre(d.titre, 34) : '', e.n > 1 ? t.autres(e.n - 1) : ''].filter(Boolean).join(' · ');
   const place = Math.max(24, CORPS_MAX - (suite ? Array.from(suite).length + 3 : 0));
-  return { title: pseudo ? `${t.msg} ${pseudo}` : t.nouveau, body: [srvTexte(d.texte || '', place), suite].filter(Boolean).join(' · ') };
+  return { title: texteMessageSimple({ pseudo: d.pseudo }, langue).title, body: [srvTexte(d.texte || '', place), suite].filter(Boolean).join(' · ') };
 }
 export function urlServeur(e) {
+  if (e.site) return lienNotif('messages', { site: e.site, compte: e.c });
   if (e.s === 'offre') return DESTINATIONS.offre({ conv: e.conv, compte: e.c });
   if (e.s === 'message') return DESTINATIONS.message({ conv: e.conv, compte: e.c });
   return lienNotif('serveur', { compte: e.c });
@@ -204,7 +227,7 @@ export async function notifierServeur(body, maintenant = Date.now()) {
     if (r === null) return { status: 503, raison: 'pas-su' };
     if (r.rien) { rien++; continue; }
     // (30 nov.) Déjà sonné par la voie « capte » (un autre Chrome du même compte) : un message, une notification.
-    if (e.s === 'message' && dejaSonneAilleurs(await vuDeConversation(e.conv).catch(() => null), 'serveur', r.d && r.d.at)) { rien++; continue; }
+    if (e.s === 'message' && !e.site && dejaSonneAilleurs(await vuDeConversation(e.conv).catch(() => null), 'serveur', r.d && r.d.at)) { rien++; continue; }
     prouves.push({ e, d: r.d || {} });
   }
   if (!prouves.length) return { status: 200, envoye: false, coupe, rien, n: 0 };
@@ -219,7 +242,7 @@ export async function notifierServeur(body, maintenant = Date.now()) {
   const deja = prouves.length - neufs.length;
   if (res === false || !neufs.length) return { status: 200, envoye: false, coupe, rien, deja, n: 0 };
   // L'e-mail d'après se taira (pas su ⇒ on envoie quand même : l'e-mail sonnera, rien n'est avalé).
-  await noterSonne(neufs.filter((x) => x.e.s !== 'deconnecte').map((x) => ({ conv: x.e.conv, c: x.e.c, at: x.d.at })), maintenant).catch(() => false);
+  await noterSonne(neufs.filter((x) => x.e.s !== 'deconnecte' && !x.e.site).map((x) => ({ conv: x.e.conv, c: x.e.c, at: x.d.at })), maintenant).catch(() => false);
   const langue = await langueDuVendeur().catch(() => 'fr');
   let envoyes = 0;
   // UNE notification par conversation (et par compte déconnecté) : chacune dit SA question, SON compte.

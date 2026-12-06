@@ -33,6 +33,7 @@
 //   vide / videRecherche / pasSu   les phrases d'un tableau vide · grille (vrai ⇒ liste ⇄ grille) · Icon
 //   outilsPlus    nœud posé au bout de la barre d'outils (un lien vers un écran voisin : « Automatisations »)
 // Clavier : ↑ ↓ d'une ligne à l'autre, Entrée ouvre, Espace coche, Échap ferme le menu ou vide la sélection, ⌘K « / » cherche.
+import { ListeChoixCompte } from './ChoixCompte.jsx';   // (4 déc., lot selecteur-comptes)
 import GrilleInventaire from './visuel/GrilleInventaire.jsx';   // (24 nov., lot visuel-annonces)
 import React from 'react';
 import { tr } from '../i18n/index.js';
@@ -106,6 +107,14 @@ function ChoixMenu({ choisi, onClick, libelle, n = null, attrs = null, indisponi
   );
 }
 
+// (4 déc., lot selecteur-comptes) Les choix d'un filtre « Compte » (forme `filtres` : la 1re option = « Tous ») → des comptes
+// pour LA liste du choix de compte. Le site : `o.site`, sinon le préfixe d'identité de la clé (`vinted:123`, `leboncoin:…`,
+// `plateforme:compte` des fils) ; sans préfixe connu, Vinted (les achats d'Argent sont des achats Vinted).
+const SITES_CLE = /^(vinted|leboncoin|vestiaire|ebay):/;
+export const optionsEnComptes = (options) => (Array.isArray(options) ? options.slice(1) : []).map((o) => ({
+  id: String(o.cle), valeur: String(o.cle), nom: o.nom || o.libelle, n: o.n != null ? o.n : null, actif: o.actif,
+  site: o.site || (SITES_CLE.exec(String(o.cle)) || [])[1] || 'vinted' }));
+
 // (27 nov.) UN filtre du tableau, seul, hors du tableau (au téléphone, la liste de « Terminées » de Ventes n'est pas un
 // TableauTravail) : le MÊME bouton de la barre d'outils, les MÊMES choix, la MÊME feuille qu'au téléphone dans le tableau,
 // les MÊMES `data-tt-*`. `filtre` : { cle, libelle, valeur, onChange, options: [{ cle, libelle, n? }] } (la forme de `filtres`).
@@ -121,9 +130,13 @@ export function FiltreSeul({ filtre: f, attrs = null }) {
         <span className="n-tt-bouton-libelle">{actif ? o.libelle : (f.options[0] || {}).libelle || f.libelle}</span><span className="n-tt-chevron" aria-hidden="true"/>
       </button>
       <Feuille ouverte={ouvert} onFermer={() => setOuvert(false)} titre={f.libelle} attrs={{ 'data-tt-feuille': 'filtre:' + f.cle }}>
-        <div className="n-tt-pop-liste" role="menu" aria-label={f.libelle}>
+        {f.cle === 'compte' ? <div className="n-tt-pop-liste n-tt-pop-comptes" aria-label={f.libelle}>
+          <ListeChoixCompte comptes={optionsEnComptes(f.options)} valeur={f.valeur === (f.options[0] || {}).cle ? '' : f.valeur} libelleTous={(f.options[0] || {}).libelle}
+            onChoisir={(v) => { f.onChange(v === '' ? (f.options[0] || {}).cle : v); setOuvert(false); }}
+            attrsChoix={(c) => ({ 'data-tt-filtre-choix': f.cle + ':' + c.valeur })} attrsTous={{ 'data-tt-filtre-choix': f.cle + ':' + (f.options[0] || {}).cle }}/>
+        </div> : <div className="n-tt-pop-liste" role="menu" aria-label={f.libelle}>
           {f.options.map((x) => <ChoixMenu key={x.cle} choisi={f.valeur === x.cle} libelle={x.libelle} n={x.n != null ? x.n : null} onClick={() => { f.onChange(x.cle); setOuvert(false); }} attrs={{ 'data-tt-filtre-choix': f.cle + ':' + x.cle }}/>)}
-        </div>
+        </div>}
       </Feuille>
     </span>
   );
@@ -134,12 +147,13 @@ function Etiquette({ ton = 'neutre', titre = '', children }) {
   return <span className="n-tt-etiquette" data-tt-ton={ton} title={titre || undefined} aria-label={titre || undefined}>{children}</span>;
 }
 
-export function TableauTravail({ id, titre = '', compte = '', majLe = undefined, onRafraichir = null, rafraichit = false,
+export function TableauTravail({ id, titre = '', compte = '', onCompte = null, majLe = undefined, onRafraichir = null, rafraichit = false,
   lignes, statuts = [], statutsDefaut = null, filtres = [], colonnes = [], triDefaut = null,
   actions = [], onAction = null, menuLigne = null, onOuvrir = null, ligneTel = null,
   unite = (n) => tr('tableau.articles', { n }), uniteSur = null, placeholder = '', plein = null, haut = null, pied = '',
   vide = '', videRecherche = '', pasSu = '', grille = true, Icon = null, attrs = null, enfants = null, outilsPlus = null, groupe = null, avantOutils = null, ligneChoisie = '', cases = true, coches = null, onCocher = null, iconeVide = 'search', actionPasSu = null, carteGrille = null, carteCorps = 0,
-  menusPlus = [], directesMax = 3, directesPossibles = false, videVisibles = false, menuTri = false, apresOutils = null, carteTel = null, menuStatut = true }) {
+  menusPlus = [], directesMax = 3, directesPossibles = false, videVisibles = false, menuTri = false, apresOutils = null, carteTel = null, menuStatut = true,
+  recherche: rechercheVue = undefined, onRecherche = null, triVue = undefined, onTriVue = null, statutsVue = undefined, onStatutsVue = null }) {
   // (2 déc., lot achats-kops) `apresOutils` : un nœud posé sous la barre d'outils, dans la tête collante (les onglets de statut d'Achats) ;
   // `carteTel(l, { coche, selection, ouvrir, vignette })` : au téléphone, l'écran dessine SA carte à la place de la rangée ;
   // `menuStatut={false}` : les statuts servent aux étiquettes, sans menu « Statut » (l'écran a ses onglets).
@@ -158,11 +172,23 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
   // `ligneChoisie` : la clé de la ligne dont le détail est ouvert à côté (teintée, `aria-current`).
   // `groupe(l)` (20 nov., « divise par comptes ») ⇒ { cle, titre } : sans tri choisi, un INTERTITRE à chaque nouveau groupe
   // (les lignes arrivent déjà rangées par groupe). Un tri par colonne mélange les groupes : plus d'intertitre.
+  // (4 déc., lot reprise-ecrans-natif) `recherche`/`onRecherche`, `triVue`/`onTriVue` ({ cle, sens } | null), `statutsVue`/`onStatutsVue`
+  // ([cle]) : la recherche, le tri, le filtre Statut TENUS PAR L'ÉCRAN (ses vues retenues pour le compte, `useVueSession` —
+  // « chaque écran se rouvre comme on l'a laissé, sur n'importe quel appareil », 11 nov.). Sans eux, le tableau les tient seul.
   const ordinateur = useOrdinateur();
   const memo0 = React.useMemo(() => lireMemo(id), [id]);
-  const [q, setQ] = React.useState('');
-  const [statutsSel, setStatutsSel] = React.useState(() => new Set(statutsDefaut || []));
-  const [tri, setTri] = React.useState(() => (memo0.tri && memo0.tri.cle && colonnes.some((c) => c.cle === memo0.tri.cle) ? memo0.tri : triDefaut));
+  const [qPropre, setQPropre] = React.useState('');
+  const q = onRecherche ? (typeof rechercheVue === 'string' ? rechercheVue : '') : qPropre;
+  const setQ = onRecherche || setQPropre;
+  const [statutsPropres, setStatutsPropres] = React.useState(() => new Set(statutsDefaut || []));
+  const cleStatutsVue = onStatutsVue && Array.isArray(statutsVue) ? statutsVue.join(',') : null;
+  const statutsPilotes = React.useMemo(() => (cleStatutsVue != null ? new Set(cleStatutsVue ? cleStatutsVue.split(',') : []) : null), [cleStatutsVue]);
+  const statutsSel = statutsPilotes || statutsPropres;
+  const setStatutsSel = statutsPilotes ? (next) => onStatutsVue([...(typeof next === 'function' ? next(statutsPilotes) : next)]) : setStatutsPropres;
+  const [triPropre, setTriPropre] = React.useState(() => (memo0.tri && memo0.tri.cle && colonnes.some((c) => c.cle === memo0.tri.cle) ? memo0.tri : triDefaut));
+  const triPilote = !!onTriVue;
+  const tri = triPilote ? (triVue && triVue.cle && colonnes.some((c) => c.cle === triVue.cle) ? triVue : null) : triPropre;
+  const setTri = triPilote ? (next) => onTriVue(typeof next === 'function' ? next(tri) : next) : setTriPropre;
   const [cachees, setCachees] = React.useState(() => {
     if (Array.isArray(memo0.cachees)) return new Set(memo0.cachees.map(String));
     return new Set(colonnes.filter((c) => c.defaut === false).map((c) => c.cle));
@@ -320,7 +346,14 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
   // ── la barre de titre (sous le titre que porte la coque) ───────────────────────────────────────────────────────────
   const tete = (
     <div className="n-tt-tete" data-tt-tete="">
-      <span className="n-tt-compte" data-tt-compte={compte || ''}><span className="n-tt-compte-point" aria-hidden="true"/>{compte || tr('tableau.tousComptes')}</span>
+      {/* (5 déc., Julien ne voyait pas ce « Tous les comptes » comme un filtre : c'était une étiquette) `compte === null` : l'écran
+          pose la barre Plateformes · Comptes (src/natif/FiltrePlateformes.jsx), qui se touche — l'étiquette se tait. */}
+      {compte === null ? null : onCompte
+        ? <button type="button" className="n-tt-compte n-tt-compte-b" data-tt-compte={compte || ''} data-tt-compte-ouvrir="" aria-haspopup="dialog" aria-label={tr('fsc.comptes') + ' : ' + (compte || tr('tableau.tousComptes'))} onClick={onCompte}>
+            <span className="n-tt-compte-point" aria-hidden="true"/>{compte || tr('tableau.tousComptes')}
+            <svg className="n-fsc-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        : <span className="n-tt-compte" data-tt-compte={compte || ''}><span className="n-tt-compte-point" aria-hidden="true"/>{compte || tr('tableau.tousComptes')}</span>}
       <span className="n-tt-espace"/>
       <span className="n-tt-maj" data-copie-vide="" data-tt-maj={majLe === undefined ? 'lecture' : majLe == null ? 'passu' : 'lu'}>{depuisMaj(majLe, maintenant)}</span>
       {onRafraichir ? <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" data-tt-rafraichir="" aria-label={tr('tableau.rafraichir')} title={tr('tableau.rafraichir')}
@@ -350,11 +383,16 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
         libelle={c.libelle + (autoVides.has(c.cle) ? ' · ' + tr('tableau.colVide') : serreesSet.has(c.cle) ? ' · ' + tr('tableau.colSerree') : '')} attrs={{ 'data-tt-colonne': c.cle, 'data-tt-colonne-repli': autoVides.has(c.cle) ? 'vide' : serreesSet.has(c.cle) ? 'place' : undefined }}/>)}
     </div>
   );
-  const corpsFiltre = (f) => (
+  // (4 déc., lot selecteur-comptes) Le filtre « Compte » : LA liste du choix de compte (src/natif/ChoixCompte.jsx) — groupée
+  // par site, un compte une fois sous son pseudo, triée, recherche dès 8 ; les MÊMES `data-tt-filtre-choix`.
+  const corpsFiltre = (f) => (f.cle === 'compte' ? <div className="n-tt-pop-liste n-tt-pop-comptes" aria-label={f.libelle}>
+    <ListeChoixCompte comptes={optionsEnComptes(f.options)} valeur={f.valeur === (f.options[0] || {}).cle ? '' : f.valeur} libelleTous={(f.options[0] || {}).libelle}
+      onChoisir={(v) => { f.onChange(v === '' ? (f.options[0] || {}).cle : v); setMenu(''); }}
+      attrsChoix={(c) => ({ 'data-tt-filtre-choix': f.cle + ':' + c.valeur })} attrsTous={{ 'data-tt-filtre-choix': f.cle + ':' + (f.options[0] || {}).cle }}/>
+  </div> :
     <div className="n-tt-pop-liste" role="menu" aria-label={f.libelle}>
       {f.options.map((o) => <ChoixMenu key={o.cle} choisi={f.valeur === o.cle} libelle={o.libelle} icone={o.icone || null} n={o.n != null ? o.n : null} onClick={() => { f.onChange(o.cle); setMenu(''); }} attrs={{ 'data-tt-filtre-choix': f.cle + ':' + o.cle }}/>)}
-    </div>
-  );
+    </div>);
   const colsTri = colonnes.filter((c) => c.trierMenu);
   const corpsTri = (
     <div className="n-tt-pop-liste" role="menu" aria-label={tr('tableau.trier')} data-tt-tris="">

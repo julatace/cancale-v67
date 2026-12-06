@@ -33,7 +33,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.
 const UID = '7a1e0c55-2b1d-4c3e-9f00-0000000000cc';
 const SESSION = { access_token: 'jeton-vendeur-banc', refresh_token: 'r', totp: [], expires_at: Date.now() + 3600e3, user: { id: UID, email: 'vendeur.banc@exemple.test', totp: [] } };
 // Ce qui n'existe QUE dans l'exemple (src/exempleDonnees.js) + ce qu'on tape.
-const TRACES = ['vendeuse_a', 'vendeuse_b', 'acheteuse_lyon', 'exemple@vrm.invalid', '45,00', '87,50 €'];
+const TRACES = ['vendeuse_a', 'vendeuse_b', 'mme.martin', 'exemple@vrm.invalid', '45,00', '87,50 €'];
 const VERCEL = JSON.parse(fs.readFileSync(path.join(RACINE, 'vercel.json'), 'utf8'));
 const CSP = (() => { for (const h of VERCEL.headers) for (const x of h.headers) if (x.key === 'Content-Security-Policy' && /default-src/.test(x.value)) return x.value; return ''; })();
 
@@ -130,7 +130,7 @@ async function parcoursApp(nav, W, theme) {
       // S1 : signaler depuis le « ? ».
       await o.pg.click('[data-aide-signaler]').catch(() => {});
       await o.pg.waitForSelector('[data-feuille-signaler]', { timeout: 5000 }).catch(() => {});
-      await o.pg.fill('[data-signaler-texte]', 'Le colis de acheteuse_lyon à 45,00 € et 87,50 € ne s’affiche pas, écris-moi à exemple@vrm.invalid').catch(() => {});
+      await o.pg.fill('[data-signaler-texte]', 'Le colis de mme.martin à 45,00 € et 87,50 € ne s’affiche pas, écris-moi à exemple@vrm.invalid').catch(() => {});
       await o.pg.waitForTimeout(400);
       const s = await o.pg.evaluate(() => {
         const json = (document.querySelector('[data-apercu-json]') || {}).textContent || '';

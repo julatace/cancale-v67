@@ -123,12 +123,15 @@ jobs:
           # (30 nov., robustesse-ouverture) + morceau-rate-message : une pilule ratée ne fait plus tomber l'app, « nouvelle version » seulement si vrai (docs/passation/2026-11-30-robustesse-ouverture.md).
           # (30 nov., structure-s2a) + rendus-coque : la coque ne se rend pas pour rien (même passation).
           # (30 nov., structure-s2b) + rendus-moteur : le moteur ne recalcule pas pour rien (docs/passation/2026-11-30-structure-s2b.md).
+          # (5 déc., échelle-client) + charge-navigateur (lectures de fond au repos, caché, sans geste ; deux morceaux : temps réel prouvé / coupé — docs/passation/2026-12-05-echelle-client.md).
+          # (4 déc., audit-site-3) + sans-feuille-seule (aucune feuille ne s'ouvre seule), cloture-portes (les « Voir » de la clôture), messages-etat-frais (l'état le plus frais d'une vente), facture-numero (N° à lettres, date du jour).
+          # (4 déc., selecteur-comptes) + choix-compte : LE choix de compte (E-mails, Ventes, Achats, Messages, Annonces, Stock), groupé par site, un compte une ligne.
           - part: 1
-            lot: budget-vitesse@ECRANS=journee,ventes,annonces,achats budget-vitesse@ECRANS=garage,messages,compta,emails accessibilite@BANC_LARGEUR=390 defilement-navigation imprimer-compte-exact annonces-actions barre-achats journee-coherence retraits-suivi ecran-pret-une-fois declare-urssaf dac7-comptes urssaf export-donnees
+            lot: cloture-portes facture-numero budget-vitesse@ECRANS=journee,ventes,annonces,achats budget-vitesse@ECRANS=garage,messages,compta,emails accessibilite@BANC_LARGEUR=390 defilement-navigation imprimer-compte-exact annonces-actions barre-achats journee-coherence retraits-suivi ecran-pret-une-fois declare-urssaf dac7-comptes urssaf export-donnees
           - part: 2
-            lot: accessibilite@BANC_LARGEUR=1512 lectures-locales rendus-moteur ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire morceau-rate-message
+            lot: charge-navigateur@SCENARIOS=prouve attente-levee espace-demo messages-etat-frais accessibilite@BANC_LARGEUR=1512 lectures-locales rendus-moteur ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire morceau-rate-message choix-compte
           - part: 3
-            lot: navigation-tache rendus-coque ventes-e2@SCENARIOS=jeu,exclu argent-mois nouveau-vendeur iphone-reprise morceau-perime statut-colis colis-retirer-propre achats-annules ce-matin retrait-contenu-code aujourdhui-portes-27nov registres seuils-prevision statut-fiscal tout-va-bien-sondes vrai-benefice compta-finitions
+            lot: charge-navigateur@SCENARIOS=coupe sans-feuille-seule navigation-tache rendus-coque ventes-e2@SCENARIOS=jeu,exclu argent-mois nouveau-vendeur iphone-reprise titre-sous-icones morceau-perime statut-colis colis-retirer-propre achats-annules ce-matin retrait-contenu-code aujourdhui-portes-27nov registres seuils-prevision statut-fiscal tout-va-bien-sondes vrai-benefice compta-finitions
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -200,6 +203,46 @@ jobs:
           # ventes-e2 (16 min sous WebKit) en trois morceaux de scénarios.
           BANCS_PARALLELE: '3'
         run: node scripts/lancer-bancs.cjs connexion-claire journee-coherence ventes-e2@SCENARIOS=jeu,exclu ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide colis-retirer-propre retraits-suivi tout-imprimer iphone-reprise nouveau-vendeur defilement-navigation ventes-ligne-propre barre-depuis-journee toucher-webkit garde-sortie-webkit
+
+  vitesse-ouverture:
+    # (5 déc., vitesse) LA VITESSE D'OUVERTURE DE VENTES — scripts/bancs/ouverture.cjs scénario 11 : iPhone 390 tactile, CPU ×4,
+    # 4G lente, base de volume (4 comptes, 1 000 annonces), vrais serveurs (service worker actif). Deux builds du même arbre
+    # (A = la mise en ligne d'avant, B = la nouvelle : le banc l'exige). Les CIBLES de la coordination : copie datée ≤ 1 s,
+    # vraies données ≤ 3 s à chaud et à froid. NON BLOQUANT tant qu'elles ne sont pas tenues (mesuré le 5 déc. : chaud ≈ 7,5 s,
+    # froid ≈ 16 s ; la part restante est le style de la page et le JS du démarrage, chantier de la découpe) : retirer
+    # `continue-on-error` quand ce job est vert trois fois de suite. Les nombres sont dans le journal, à chaque passage.
+    name: Vitesse d'ouverture (Ventes, non bloquant)
+    needs: construire
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist-a
+      - name: Second build (B)
+        run: npx vite build --outDir dist-b --emptyOutDir
+      - name: Installer Chromium
+        run: |
+          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-vrm-retries >/dev/null
+          bash scripts/ci-installer-navigateurs.sh chromium   # sans la source apt de Microsoft, 4 essais (scripts/ci-installer-navigateurs.sh)
+          sudo mkdir -p /opt/pw-browsers
+          sudo ln -sf "$(node -e 'console.log(require("playwright").chromium.executablePath())')" /opt/pw-browsers/chromium
+          echo "VRM_CHROMIUM_PATH=/opt/pw-browsers/chromium" >> "$GITHUB_ENV"
+      - name: Scénario 11 avec les cibles
+        env:
+          # 12 (5 déc.) : les N° sous réseau lent (forme réelle des données) — la logique est gardée, bloquante, par
+          # audit-numeros-deja-pris ; ce scénario dit si la course revient dans des conditions réelles.
+          SEUL: '11,12'
+          SEUILS_11: 'copie=1000,chaud=3000,froid=3000'
+        run: node scripts/bancs/ouverture.cjs dist-a dist-b
 
   e2e-extension:
     # (11 nov.) L'APP ET LA VRAIE EXTENSION ENSEMBLE : un vrai Chromium (nouveau

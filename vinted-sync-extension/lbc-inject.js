@@ -59,7 +59,7 @@
   }
   if (window.__vrmLbcInjected) return; window.__vrmLbcInjected = true;
   const TAG = 'CANCALE_LBC';
-  const CAPTEUR_VERSION='5.501.0';
+  const CAPTEUR_VERSION='5.561.0';
   // ⚠️⚠️ 5.362 (revue, moyennes 60 et 63) — UN CANAL PRIVÉ AVEC lbc-relay.js POUR
   //    LES ORDRES. Les ordres du fond (pause, suppression, réponse — leur jeton, le
   //    texte du message) et leurs résultats passaient par `window.postMessage(…,'*')` :
@@ -717,6 +717,7 @@
       if(text.length>1500000)return;
 
       noteSchema(url, text);                                // la structure, jamais les valeurs
+      try { noteParite526(url, text); } catch (_) {}         // 5.537 : note, santé, vente ↔ conversation (des nombres)
       // ── LES STATISTIQUES D'UNE ANNONCE (29 oct.) : DES NOMBRES, JAMAIS QUI ──
       // Julien veut « les messages aux favoris, tout pareil » sur Leboncoin.
       // MESURÉ (schéma rangé le 22 oct.) : la page « Statistiques » d'une annonce
@@ -1386,5 +1387,108 @@
     const jeton = String(d.jeton || '');
     if (!/^[a-z0-9-]{8,64}$/i.test(jeton)) return;
     versRelais({ kind: 'lbcetat', jeton, moi: window.top === window ? moiLbc() : '', conv: derniereConvLbc.conv, convAt: derniereConvLbc.at, offres: derniereConvLbc.offres || [] });   // 5.466 : + les offres du fil chargé
+  }); } catch (_) {}
+  // ══ 5.537 (4 déc., parité Leboncoin) — LA NOTE D'UNE PERSONNE, LA SANTÉ DE TON COMPTE, LA VENTE D'UNE CONVERSATION ══
+  // Formes MESURÉES (lbc_recon.schemas, 8 et 23 nov.) :
+  //   · `GET api/user-card/v2/{uuid}/infos` → `feedback.overall_score` (nombre 0–1, 0.98 mesuré) et
+  //     `feedback.received_count` (entier, 43 mesuré) — la carte de la personne ;
+  //   · `GET api/trust-feedback/public/users/sdrn:leboncoin:user:{uuid}/reputation` → `reputation.feedback.overallScore`,
+  //     `reputation.feedback.receivedCount` ;
+  //   · `GET api/trust-feedback/public/users/sdrn:leboncoin:user:{uuid}/feedback` → `result[].feedback.score` (nombre,
+  //     ÉCHELLE JAMAIS MESURÉE) : APPRENTI — les valeurs vues partent (des nombres), rien n'est jugé « négatif » ici ;
+  //   · `GET api/messaging-items-api/v3/conversations` → `conversations[].conversation_id`, `.last_message_sent_at`,
+  //     `.last_message_preview`, `.unseen_counter`, `.item.id`, `.item.subject`, `.partners[].id` ;
+  //   · `GET api/messaging-items-api/v3/conversations/{uuid}` → `item.id`, `ongoing_integrations[].attributes[].value`,
+  //     `.actions[].href` : les NUMÉROS qui y sont écrits (6 à 15 chiffres) partent comme candidats ; le fond ne relie une
+  //     vente que si SON numéro de transaction y est écrit tel quel (identité, §5) — jamais par l'article seul.
+  // Jamais un nom, une photo, un texte d'avis. Une forme qui ne porte pas le champ ⇒ ses clés partent (apprenti), rien d'autre.
+  const RE_UUID_LBC = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const nbLbc = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const formeLbc = (o, pre, out, prof) => {
+    out = out || []; if (!o || typeof o !== 'object' || (prof || 0) > 3 || out.length > 60) return out;
+    for (const k of Object.keys(o).slice(0, 30)) {
+      if (/name|picture|avatar|text|preview|description|email|phone|location|subject/i.test(k)) continue;
+      const v = o[k], t = v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v;
+      out.push((pre ? pre + '.' : '') + k + ':' + t);
+      if (t === 'object') formeLbc(v, (pre ? pre + '.' : '') + k, out, (prof || 0) + 1);
+    }
+    return out.slice(0, 60);
+  };
+  function carteProfilLbc(obj) {
+    const f = obj && typeof obj === 'object' && obj.feedback && typeof obj.feedback === 'object' ? obj.feedback : null;
+    const overall = f ? nbLbc(f.overall_score) : null, n = f ? nbLbc(f.received_count) : null;
+    return { overall, n, forme: overall == null || n == null ? formeLbc(obj) : [] };
+  }
+  function convsLbc(obj) {
+    const l = obj && Array.isArray(obj.conversations) ? obj.conversations : null;
+    if (!l) return null;
+    const out = [];
+    for (const c of l.slice(0, 60)) {
+      if (!c || typeof c !== 'object') continue;
+      const conv = String(c.conversation_id || '');
+      if (!/^[\w-]{3,64}$/.test(conv)) continue;
+      const at = Date.parse(String(c.last_message_sent_at || ''));
+      const un = nbLbc(c.unseen_counter);
+      const it = c.item && typeof c.item === 'object' ? c.item : {};
+      const pid = Array.isArray(c.partners) && c.partners.length === 1 && c.partners[0] ? String(c.partners[0].id || '') : '';
+      out.push({ conv, at: Number.isFinite(at) ? at : 0, nonLu: un == null ? null : un > 0, apercu: typeof c.last_message_preview === 'string' ? c.last_message_preview.slice(0, 600) : '',
+        item: /^\d{5,15}$/.test(String(it.id || '')) ? String(it.id) : '', titre: typeof it.subject === 'string' ? it.subject.replace(/\s+/g, ' ').trim().slice(0, 90) : '',
+        partenaire: RE_UUID_LBC.test(pid) ? pid.toLowerCase() : '' });
+    }
+    return out;
+  }
+  function numerosConvLbc(obj) {
+    const vus = new Set();
+    const prendre = (v) => { const s = String(v == null ? '' : v); const re = /(?:^|[^\d])(\d{6,15})(?![\d])/g; let m; while ((m = re.exec(s)) && vus.size < 40) vus.add(m[1]); };
+    const parcourir = (ints) => { for (const g of (Array.isArray(ints) ? ints : []).slice(0, 20)) { if (!g || typeof g !== 'object') continue; for (const a of (Array.isArray(g.attributes) ? g.attributes : []).slice(0, 30)) if (a && (typeof a.value === 'string' || typeof a.value === 'number')) prendre(a.value); for (const a of (Array.isArray(g.actions) ? g.actions : []).slice(0, 20)) if (a && typeof a.href === 'string') prendre(a.href); } };
+    parcourir(obj && obj.ongoing_integrations);
+    parcourir(obj && obj.conversationContext && obj.conversationContext.integrations);
+    return [...vus];
+  }
+  function noteParite526(url, text) {
+    let u; try { u = new URL(url, location.origin); } catch (_) { return; }
+    if (u.origin !== 'https://api.leboncoin.fr') return;
+    const moi = moiLbc();
+    let m = /^\/api\/user-card\/v2\/([0-9a-f-]{36})\/infos$/i.exec(u.pathname);
+    if (m && RE_UUID_LBC.test(m[1])) { let o; try { o = JSON.parse(text); } catch (_) { return; } const c = carteProfilLbc(o); post({ kind: 'lbcprofil', uuid: m[1].toLowerCase(), overall: c.overall, n: c.n, forme: c.forme, moi }); return; }
+    m = /^\/api\/trust-feedback\/public\/users\/sdrn:leboncoin:user:([0-9a-f-]{36})\/(reputation|feedback)$/i.exec(u.pathname);
+    if (m && RE_UUID_LBC.test(m[1]) && moi && m[1].toLowerCase() === moi.toLowerCase()) {
+      let o; try { o = JSON.parse(text); } catch (_) { return; }
+      if (m[2] === 'reputation') { const f = o && o.reputation && o.reputation.feedback; post({ kind: 'lbcprofil', uuid: m[1].toLowerCase(), overall: f ? nbLbc(f.overallScore) : null, n: f ? nbLbc(f.receivedCount) : null, forme: f ? [] : formeLbc(o), moi }); return; }
+      const res = o && Array.isArray(o.result) ? o.result : null;
+      const scores = res ? res.slice(0, 60).map((r) => r && r.feedback ? nbLbc(r.feedback.score) : null).filter((x) => x != null) : [];
+      const total = o && o.pagination ? nbLbc(o.pagination.totalCount) : null;
+      post({ kind: 'lbcavis', uuid: m[1].toLowerCase(), scores, total, moi });
+      return;
+    }
+    m = /^\/api\/messaging-items-api\/v3\/conversations\/([\w-]{3,64})$/i.exec(u.pathname);
+    if (m) { let o; try { o = JSON.parse(text); } catch (_) { return; } const it = o && o.item && typeof o.item === 'object' ? o.item : {}; post({ kind: 'lbcconvtx', conv: m[1], item: /^\d{5,15}$/.test(String(it.id || '')) ? String(it.id) : '', tx: numerosConvLbc(o), moi }); return; }
+  }
+  // L'ORDRE `lecture` (du fond seulement, canal privé) : UNE lecture que la page fait comme le site, au nom du compte de CE
+  // document. Deux adresses ÉCRITES ICI (jamais une adresse reçue) : la carte d'une personne, ta liste de conversations.
+  let lectureLbcEnCours = false;
+  try { surOrdre(async (d) => {
+    if (!d || d.__tag !== 'CANCALE_LBC_ORDRE' || d.kind !== 'lecture') return;
+    const jeton = String(d.jeton || '');
+    if (!/^[a-z0-9-]{8,64}$/i.test(jeton)) return;
+    const fin = (o) => versRelais(Object.assign({ kind: 'lbclectureresultat', jeton }, o));
+    if (window.top !== window || !/(^|\.)leboncoin\.fr$/i.test(location.hostname)) return fin({ statut: 0, erreur: 'pas-leboncoin' });
+    const moi = moiLbc();
+    if (!moi || String(d.compte || '') !== moi) return fin({ statut: 0, erreur: moi ? 'autre-compte' : 'compte-pas-su' });
+    let adresse = '';
+    if (d.quoi === 'profil' && RE_UUID_LBC.test(String(d.uuid || ''))) adresse = `https://api.leboncoin.fr/api/user-card/v2/${String(d.uuid).toLowerCase()}/infos`;
+    else if (d.quoi === 'conversations') adresse = 'https://api.leboncoin.fr/api/messaging-items-api/v3/conversations';
+    else return fin({ statut: 0, erreur: 'invalide' });
+    if (lectureLbcEnCours) return fin({ statut: 0, erreur: 'en-cours' });
+    lectureLbcEnCours = true;
+    try {
+      let statut = 0, texte = '';
+      try { const res = await origFetch.call(window, adresse, { method: 'GET', credentials: 'include', headers: entetesLbc || { Accept: 'application/json' } }); statut = Number(res.status) || 0; if (statut >= 200 && statut < 300) texte = String(await res.text()).slice(0, 2000000); } catch (_) { return fin({ statut: 0, erreur: 'reseau' }); }
+      if (!(statut >= 200 && statut < 300)) return fin({ statut });
+      let o = null; try { o = JSON.parse(texte); } catch (_) { return fin({ statut, erreur: 'format' }); }
+      if (d.quoi === 'profil') { const c = carteProfilLbc(o); return fin({ statut, quoi: 'profil', uuid: String(d.uuid).toLowerCase(), overall: c.overall, n: c.n, forme: c.forme, moi }); }
+      const convs = convsLbc(o);
+      return fin(convs ? { statut, quoi: 'conversations', convs, moi } : { statut, quoi: 'conversations', erreur: 'forme', forme: formeLbc(o), moi });
+    } finally { lectureLbcEnCours = false; }
   }); } catch (_) {}
 })();

@@ -10,7 +10,8 @@
 // ⛔ prix d'achat inconnu ⇒ AUCUN montant (raison « achat ») — jamais un 0 à la place.
 // Module PUR, exécuté par scripts/audit-idees29.cjs (avec ses mutations).
 // ════════════════════════════════════════════════════════════════════════════
-export const CLE_MARGE = 'vrm_marge_mini';
+import { CLE_MARGE } from '../clesDemarrage.js';   // (4 déc., audit-vitesse) la clé seule, hors du module
+export { CLE_MARGE };
 export const MARGES = [
   { cle: 'p10', sorte: 'pct', v: 10 }, { cle: 'p20', sorte: 'pct', v: 20 }, { cle: 'p30', sorte: 'pct', v: 30 },
   { cle: 'e10', sorte: 'eur', v: 10 }, { cle: 'e20', sorte: 'eur', v: 20 },

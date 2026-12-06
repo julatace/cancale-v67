@@ -3080,5 +3080,84 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 ### Déplacé tel quel de CLAUDE.md §9 (3 déc., train-app #1659, pour rester sous 60 Ko)
 - **2 déc. · Favoris par la page (5.501.0)** : 0 parti depuis la 5.476 (4/4 « conversation pas ouverte ») ; piste `trouverConv`, à confirmer au 1er envoi. `2026-12-02-favoris-envoi.md`. Geste : installer 5.501.0.
 
+- **2 déc. · main remis au vert** : rouges des fusions du jour corrigés (annulés hors « Toutes », carte Achats accessible, page de l'aide à la demande, budget journée/ventes relevé +23/+22 Ko). `2026-12-02-main-vert.md`. Geste : aucun.
+### Déplacé tel quel de CLAUDE.md §9 (3 déc., capte-en-direct, pour rester sous 60 Ko)
+- **3 déc. · Budget de démarrage (#1659)** : −65 Ko au démarrage (loupe, panneaux de Paramètres, Factur-X, fenêtres de Comptabilité à la demande), budget inchangé. `2026-12-02-budget-demarrage.md`. Geste : aucun.
+### Déplacé tel quel de CLAUDE.md §9 (3 déc., favoris-reprendre, pour rester sous 60 Ko)
+- **3 déc. · Dossier de passation** : livré, en cours, suite pas à pas. `docs/passation/2026-12-03-dossier/`.
+- **3 déc. · Commandes par la nouvelle liste, ext. 5.510.0** (`commandesnouvelle`) : `my_orders` à 404 ⇒ la moisson lit `escrow-orders/…/current-user/escrow-orders` par la page, ramenée à la forme `my_orders`, fusionnée (jamais complète). `2026-12-03-commandes-nouvelle-liste.md`. Geste : installer 5.510.0, ouvrir « Mes commandes » (Vendus puis Achetés) une fois.
+### Déplacé tel quel de CLAUDE.md §9 (3 déc., messages-beaux, pour rester sous 60 Ko)
+- **3 déc. · Capte en direct** : la veille revoit les lignes sans `capturedAt` (Leboncoin, journal capté, codes de retrait) ; capté VRM ouvert ⇒ toast, au retour ⇒ « Depuis ta dernière visite ». `2026-12-03-capte-en-direct.md`. Geste : aucun.
+### Déplacé tel quel de CLAUDE.md §9 (3 déc., popups-beaux, pour rester sous 60 Ko)
+- **3 déc. · Favoris : « Reprendre l’envoi » dans la fenêtre, ext. 5.517.0** : « Tout arrêter » posé ⇒ un seul bouton qui le lève (avant : « touche Reprendre » sans bouton, page bloquée) ; « Envoyer » lit aussi le drapeau des autres Chrome. `2026-12-03-favoris-reprendre.md`. Geste : installer 5.517.0.
+- **3 déc. · Messages beaux, ext. 5.518.0** (`distanceonglet`) : un message envoyé de VRM part sans onglet Vinted ouvert (l'extension le rouvre, compte du cookie seulement), état sous la bulle, notifications simples. `2026-12-03-messages-beaux.md`. Geste : installer 5.518.0.
+### Déplacé tel quel de CLAUDE.md §9 (3 déc., gestes-partout et favoris-demande, pour rester sous 60 Ko)
+- **3 déc. · Favoris par la page de la demande, ext. 5.521.0** (`favorisdemande`) : depuis le 2 déc. l'adresse du favori reste sur `/items/N/want_it/new` (composeur) ⇒ message tapé, « Envoyer » (la page crée la conversation), puis l'offre. `2026-12-03-favoris-inbox.md`. Geste : installer 5.521.0.
+- **3 déc. · Favoris : « Envoyer » part, ext. 5.520.0** : aucun « Reprendre » ; Envoyer lève Tout arrêter (3 sources), vérification et attentes (15/h, 45/h, tour) repartent seules — Vinted, Vestiaire, Leboncoin. `2026-12-03-favoris-marche.md`. Geste : installer 5.520.0.
+- **3 déc. · Tous les pop-up en île dynamique, ext. 5.519.0** (Julien : « applique à tout ») : une file, une pilule noire en haut (`src/natif/Ile.jsx`, `ile.js`) ; extension `VRM_UI.ile`. `2026-12-03-popups-beaux.md` §Île. Geste : installer 5.519.0.
+### Ligne déplacée telle quelle de CLAUDE.md §9 (3 déc., fusion #1593, pour rester sous 60 Ko)
+### Lignes déplacées telles quelles de CLAUDE.md §9 (5 déc., sombre-ardoise, pour rester sous 60 Ko)
+- **3 déc. · Un geste, chaque site à sa façon** : fiche → « Partout » (prix, écrire, retirer, republier ; identité seule, table `src/gestesSites.js`, raison de `peutAgir`) ; filtre par site « — pas lu », jamais 0. `2026-12-03-gestes-partout.md`. Geste : aucun.
+- **3 déc. · Mise en ligne et lien dans l'île** : « En ligne sur … » seulement PROUVÉ ; « Reliés » APRÈS l'écriture — banc `animations-voyage`. `2026-12-03-animations-voyage.md`. Geste : aucun.
+### Extension servie — texte d’avant, déplacé tel quel de CLAUDE.md (5 déc., sombre-ardoise)
+**Extension servie : 5.521.0** (3 déc., favoris par la page de la demande ; 5.520.0 favoris sans « Reprendre » ; avant 5.519.0 pop-up en île, 5.518.0 messages envoyés à distance sans onglet Vinted ouvert, 5.517.0 favoris « Reprendre l’envoi », 5.510.0 commandes, 5.501.0 favoris par la page ; avant, mise en ligne : 5.488 commandes, 5.489 republier à la main, 5.490 favoris lus, 5.491 pagination, 5.492 « B007 » = « B7 », 5.495 achats Kops ; 5.493–5.494 jamais servies ; avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
+### Déplacé tel quel de CLAUDE.md §9 (5 déc., fusion de main)
+### Lignes déplacées telles quelles de CLAUDE.md §9 (5 déc., numeros-rouges-verif, pour rester sous 60 Ko)
+- **5 déc. · Favoris « comme Vintex »** (Julien : « fais comme Vintex ») : envoi par les requêtes de la page vinted.fr (ext. 5.549.0), clics en réserve ; banc `audit-favoris-requetes-vintex`. PR #1774. Geste : installer 5.549.0, relancer « Envoyer ».
+### Extension servie (déplacé de CLAUDE.md le 5 déc.)
+**Extension servie : 5.521.0** (3 déc., favoris par la page de la demande ; 5.520.0 favoris sans « Reprendre » ; avant 5.519.0 pop-up en île, 5.518.0 messages envoyés à distance sans onglet Vinted ouvert, 5.517.0 favoris « Reprendre l’envoi », 5.510.0 commandes, 5.501.0 favoris par la page ; avant, mise en ligne : 5.488 commandes, 5.489 republier à la main, 5.490 favoris lus, 5.491 pagination, 5.492 « B007 » = « B7 », 5.495 achats Kops ; 5.493–5.494 jamais servies ; avant : `historique-divers.md`, « Extension servie », fin).
+Geste d’installation d’avant : - Installer l’extension **5.521.0** (favoris par la page de la demande ; 5.519.0 pop-up captés en cartes ; contient 5.518.0 messages à distance, 5.517.0 favoris, 5.510.0 commandes, 5.501.0 favoris par la page ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`), puis ouvrir « Mes commandes » (Ventes, Achats) sur vinted.fr ; migration 052 (« B007 » = « B7 ») facultative, pas appliquée.
+### Ligne déplacée telle quelle de CLAUDE.md §9 (6 déc., webkit-vert, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration)
+- **5 déc. · Soir** : admin lots 1-2, incident e-mails 503 (script recollé, une alerte par incident, 3 quarantaines iCloud rendues réclamables), extension 5.549–5.551, découpe C close (déjà faite par le build), B' arrêté · `2026-12-05-reprise-orchestrateur.md` · geste : installer 5.551.
+### Lignes de §9 déplacées de CLAUDE.md le 6 déc. (telles quelles)
+### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration)
+- **5 déc. · Favoris « à vérifier » réglés seuls** : relus après la pause (ext. 5.552.0, `averifierseul`) ⇒ Envoyé / Pas parti ; 5 relectures puis la raison. `historique-favoris-messages.md` (5 déc.). Geste : installer 5.552.0.
+- **5 déc. · Soir** : admin lots 1-2, incident e-mails 503 (script recollé, une alerte par incident, 3 quarantaines iCloud rendues réclamables), extension 5.549–5.551, découpe C close (déjà faite par le build), B' arrêté · `2026-12-05-reprise-orchestrateur.md` · geste : installer 5.551.
+### Ligne déplacée telle quelle de CLAUDE.md §9 (6 déc., favoris-deja-contacte, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration)
+- **5 déc. · Compte restreint / suspendu par Vinted, ext. 5.553.0** (`compterestreint`) : bandeau de la page lu (date), banni = profil ; plus rien d'automatique, levée prouvée ⇒ reprise seule ; état dans `panel_comptes_etat.comptes[uid].restriction`. `historique-vinted-extension.md` (5 déc.). Geste : installer 5.553.0.
+- **5 déc. · Favoris « à vérifier » réglés seuls** : relus après la pause (ext. 5.552.0, `averifierseul`) ⇒ Envoyé / Pas parti ; 5 relectures puis la raison. `historique-favoris-messages.md` (5 déc.). Geste : installer 5.552.0.
+- **5 déc. · Soir** : admin lots 1-2, incident e-mails 503 (script recollé, une alerte par incident, 3 quarantaines iCloud rendues réclamables), extension 5.549–5.551, découpe C close (déjà faite par le build), B' arrêté · `2026-12-05-reprise-orchestrateur.md` · geste : installer 5.551.
+### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration)
+- **5 déc. · Compte restreint / suspendu par Vinted, ext. 5.553.0** (`compterestreint`) : bandeau de la page lu (date), banni = profil ; plus rien d'automatique, levée prouvée ⇒ reprise seule ; état dans `panel_comptes_etat.comptes[uid].restriction`. `historique-vinted-extension.md` (5 déc.). Geste : installer 5.553.0.
+- **5 déc. · Statistiques sans doublon** : « Vendu par semaine » ×2 et « Vendu et reçu » retirés, leur seul contenu dans l'Évolution. `historique-interface-stock.md`, fin. Geste : aucun.
+- **6 déc. · Boutons éteints sans extension connectée (reprend #1569)** : chaque geste passe `peutAgir` ; refusé ⇒ éteint + ligne courte (`src/agir/court.js`) ; `audit-agir-boutons`. `2026-12-01-agir-connecte-partout.md`. Geste : aucun.
+- **6 déc. · Relier un achat : le lien reste (reprend #1591)** : `src/gardeLiens.js`, `audit-garde-liens` · `2026-12-01-relier-achats-enregistre.md` · geste : aucun.
+### Ligne déplacée telle quelle de CLAUDE.md §9 (6 déc., lot sante-comptes, pour rester sous 60 Ko)
+- **5 déc. · « État des comptes »** (santé 5.420 étendue, Brancher VRM) : par compte, branché, lu, pause/restreint/suspendu, envois/plafonds, un geste. `historique-interface-stock.md`. Geste : aucun.
+### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration)
+- **5 déc. · Compte restreint / suspendu par Vinted, ext. 5.553.0** (`compterestreint`) : bandeau de la page lu (date), banni = profil ; plus rien d'automatique, levée prouvée ⇒ reprise seule ; état dans `panel_comptes_etat.comptes[uid].restriction`. `historique-vinted-extension.md` (5 déc.). Geste : installer 5.553.0.
+- **5 déc. · Statistiques sans doublon** : « Vendu par semaine » ×2 et « Vendu et reçu » retirés, leur seul contenu dans l'Évolution. `historique-interface-stock.md`, fin. Geste : aucun.
+- **5 déc. · Favoris : « Déjà contacté », données seules** (ext. 5.558.0) · `historique-favoris-messages.md` · geste : installer 5.558.0.
+### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration)
+- **5 déc. · Stock : sites et comptes en haut** · `historique-interface-stock.md` · geste : aucun.
+- **6 déc. · eBay dans Annonces comme Vinted (reprend #1649)** : en ligne (heure en ms lue : plus « à confirmer »), retirées, vendues ; Terminer / Remettre (SA confirmation) ; Ventes « À envoyer » et montant reçu ; §2.8 tenu — `audit-ebay-parite`. `2026-12-01-ebay-parite.md`. Geste : aucun.
+- **5 déc. · Favoris : l'onglet de travail tenu** (refait de #1596) : un envoi ne s'arrête plus sur un onglet « fermé » à tort (déchargé, renuméroté, remplacé par VRM) ; ext. 5.559.0, `audit-onglet-travail-tenu`. `historique-favoris-messages.md`. Geste : installer 5.559.0.
+- **5 déc. · Favoris « à vérifier » réglés seuls** : relus après la pause (ext. 5.552.0, `averifierseul`) ⇒ Envoyé / Pas parti ; 5 relectures puis la raison. `historique-favoris-messages.md` (5 déc.). Geste : installer 5.552.0.
+- **5 déc. · Soir** : admin lots 1-2, incident e-mails 503 (script recollé, une alerte par incident, 3 quarantaines iCloud rendues réclamables), extension 5.549–5.551, découpe C close (déjà faite par le build), B' arrêté · `2026-12-05-reprise-orchestrateur.md` · geste : installer 5.551.
+- **6 déc. · Vestiaire : versé selon la frise, date lue, net (reprend #1576)** · `historique-vestiaire.md` · geste : aucun.
+- **6 déc. · Achats : transporteur, argent à revenir, points relais (reprend #1595)** : chaque achat dit son transporteur (BRT, SEUR compris) ou « pas encore dit » et sa raison ; colis reparti = argent à revenir ; stats par point (identité du point, jamais le nom seul) — `audit-achats-suivi-complet`. `2026-12-01-achats-suivi-complet.md`. Geste : aucun.
+### Ligne déplacée telle quelle de CLAUDE.md §9 (6 déc., vitesse-ouverture, pour rester sous 60 Ko)
+- **6 déc. · Vitesse d'ouverture (hors CSS)** : Ventes à froid 16,8 → 14,8 s (préchargements bas après le morceau App) ; cible 3 s pas tenue, à trancher (PR). `historique-interface-stock.md`. Geste : décider la cible.
+### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration)
+- **6 déc. · Menu : « Favoris » remplace « Notifications » (reprend #1567)** · banc `natif-coque` K4b/K7b · geste : aucun.
+- **6 déc. · Favoris sans refus de Vinted, ext. 5.557.0** (`favorissas`) : pendant un envoi, rien d'autre chez Vinted (sas) ; plus de page HTML d'annonce par le worker ; réponse qui porte le message ⇒ pas de relecture (5 requêtes/favori) ; la pause nomme la demande refusée. `historique-favoris-messages.md` (6 déc.). Geste : installer 5.557.0, relire « Pourquoi ? » au prochain refus.
+- **6 déc. · Favoris pilotés depuis VRM (ext. 5.560.0, `favorispilote`)** : Messages → Favoris, choisir/envoyer/suivre en direct, Pause/Reprendre, Tout arrêter, Relancer · `historique-favoris-messages.md` (6 déc.) · geste : installer 5.560.0.
+- **6 déc. · Un seul choix de compte (reprend #1729)** : E-mails, Stock, tableaux ; rangée du 5 déc. gardée · banc `choix-compte` · geste : aucun.
+### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration)
+- **6 déc. · Importer les achats d'un autre outil, CSV (reprend #1687)** : Achats → ••• → Importer ; identité par n° de transaction ou d'article (jamais le titre), reçu = Total de CET achat, lot jamais divisé, saisie jamais écrasée — `audit-import-achats-csv`. `2026-12-03-import-achats-csv.md`. Geste : exporter le CSV de l'autre outil.
+- **5 déc. · Compte restreint / suspendu par Vinted, ext. 5.553.0** (`compterestreint`) : bandeau de la page lu (date), banni = profil ; plus rien d'automatique, levée prouvée ⇒ reprise seule ; état dans `panel_comptes_etat.comptes[uid].restriction`. `historique-vinted-extension.md` (5 déc.). Geste : installer 5.553.0.
+- **5 déc. · Favoris « à vérifier » réglés seuls** : relus après la pause (ext. 5.552.0, `averifierseul`) ⇒ Envoyé / Pas parti ; 5 relectures puis la raison. `historique-favoris-messages.md` (5 déc.). Geste : installer 5.552.0.
+- **5 déc. · Soir** : admin lots 1-2, incident e-mails 503 (script recollé, une alerte par incident, 3 quarantaines iCloud rendues réclamables), extension 5.549–5.551, découpe C close (déjà faite par le build), B' arrêté · `2026-12-05-reprise-orchestrateur.md` · geste : installer 5.551.
+- **6 déc. · Chien de garde de la fraîcheur (reprend #1577)** : un flux cassé dit une fois, « données du … » · `2026-12-01-garde-fraicheur.md` · geste : aucun.
+- **5 déc. · Faux N° rouge du Stock (bordereau)** retiré · `historique-numeros.md` · geste : aucun.
+- **5 déc. · Sombre ardoise** #C9D6E3, vert = hausse (banc `sombre-ardoise`).
 ### Déplacé tel quel de CLAUDE.md §9 (3 déc., train-app #1660, pour rester sous 60 Ko)
 - **2 déc. · Bordereaux : classique = la vraie A4 (PR)** : une étiquette 10×15 d'origine posée à taille réelle sur une A4 (pointillé), N° ≥ 12 mm sur elle ou à côté ; l'aperçu montre la feuille entière + pastille du papier ; « Attente Vinted ». `2026-12-02-bordereau-format.md`.
+
+### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration)
+- **2 déc. · Relier depuis un article en attente** : Relier ouvert sur CET article, filtre « Pas encore en ligne » (règle de l'étagère) ; téléphone côte à côte ; Grille · Liste. `2026-12-02-relier-attente.md`.
+- **3 déc. · Budget de démarrage (#1659)** : −65 Ko au démarrage (loupe, panneaux de Paramètres, Factur-X, fenêtres de Comptabilité à la demande), budget inchangé. `2026-12-02-budget-demarrage.md`. Geste : aucun.
+- **3 déc. · Dossier de passation** : livré, en cours, suite pas à pas. `docs/passation/2026-12-03-dossier/`.
+- **2 déc. · main remis au vert** : rouges des fusions du jour corrigés (annulés hors « Toutes », carte Achats accessible, page de l'aide à la demande, budget journée/ventes relevé +23/+22 Ko). `2026-12-02-main-vert.md`. Geste : aucun.

@@ -77,7 +77,8 @@ export function suiviDuPdf(texte, cle) {
     const colle = t.replace(/[^A-Z0-9]/g, '');
     cands = uniques([...colle.matchAll(/[XZ]W\d{9}(?:TS|SP)/g)].map((m) => m[0])).filter((n) => FORME_CHRONOPOST_PROPRE.test(n));
   } else if (cle === 'mondialrelay') {
-    cands = uniques([...t.matchAll(/(?:SUIVI|EXPEDITION|COLIS|TRACKING)[^0-9A-Z]{0,4}(?:N\s*[°ºO]?\s*)?(?:DE\s+)?[^0-9A-Z]{0,6}(\d{8})(?!\d)/g)].map((m) => m[1]));
+    // (1er déc., achats-suivi-complet) + le n° imprimé en GROUPES (« 12 345 678 », « 1234 5678 ») après le même mot : recollé.
+    cands = uniques([...t.matchAll(/(?:SUIVI|EXPEDITION|COLIS|TRACKING)[^0-9A-Z]{0,4}(?:N\s*[°ºO]?\s*)?(?:DE\s+)?[^0-9A-Z]{0,6}(\d{8}|\d{2} \d{3} \d{3}|\d{4} \d{4})(?![\d ]?\d)/g)].map((m) => m[1].replace(/ /g, '')));
   } else if (cle === 'vinted') {
     cands = uniques([...t.replace(/\s+/g, '').matchAll(/VGS\d{8,20}/g)].map((m) => m[0]));
   } else if (cle === 'colissimo') {

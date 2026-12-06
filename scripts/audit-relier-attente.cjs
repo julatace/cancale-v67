@@ -139,7 +139,7 @@ const lire = (f) => {
   dit(/const o = choixOuverture\(filtreInitial\); if \(o\) g = \{ \.\.\.g, cibles: choixPropre\(o\) \};/.test(rg), 'D6 l’écran pose le filtre à l’ouverture (non gardé tant qu’il ne touche à rien)');
   dit(/data-rf-retirer=\{seul \? t : undefined\}/.test(rg) && /aria-label=\{seul \? tr\('rlf\.retirer'/.test(rg), 'D7 le filtre posé se voit : sa pastille porte « ✕ » et un nom accessible « Retirer le filtre »');
   const appels = rg.match(/onRelier\(/g) || [];
-  dit(appels.length === 1 && /const oui = async \(\) => \{\s*if \(!confirme \|\| enCours\) return;[\s\S]{0,120}onRelier\(confirme\.a, confirme\.cible\)/.test(rg), 'D8 un seul chemin relie : « Oui » après SON choix (la cible d’ouverture ne fait que CHOISIR)', appels.length);
+  dit(appels.length === 1 && /const oui = async \(\) => \{\s*if \(!confirme \|\| enCours\) return;(?:(?!onRelier\(|\n  \};)[\s\S]){0,900}onRelier\(confirme\.a, confirme\.cible\)/.test(rg), 'D8 un seul chemin relie : « Oui » après SON choix (la cible d’ouverture ne fait que CHOISIR)', appels.length);
 
   // ═══ E · TÉLÉPHONE : CÔTE À CÔTE ; « RELIER CET ACHAT » : GRILLE · LISTE ═══
   dit(/const cote = !large;/.test(rg) && /data-glisser-cote=\{cote \? '1' : undefined\}/.test(rg) && !/data-glisser-onglet/.test(rg), 'E1 au téléphone, les deux listes côte à côte (plus d’onglets)');

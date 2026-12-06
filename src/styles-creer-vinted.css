@@ -47,7 +47,6 @@ p.vrm-cv-geste { margin: 0; font-size: 13px; line-height: 1.4; }
 .vrm-cv-pied { position: sticky; bottom: calc(-1 * max(16px, env(safe-area-inset-bottom))); display: flex; flex-direction: column; gap: 8px; padding: 12px 0 0; background: var(--vrm-surface, #fff); }
 .vrm-cv-primaire { min-height: 50px; border: 0; border-radius: 12px; background: var(--vrm-accent, #16181D); color: var(--vrm-on-accent, #fff); font: 600 16px/1.2 inherit; cursor: pointer; padding: 0 16px; }
 .vrm-cv-primaire:disabled { opacity: .4; cursor: default; }
-.vrm-cv-primaire[data-creer-vinted-confirme="1"] { background: var(--vrm-ink, #1d1d1f); color: var(--vrm-surface, #fff); }
 .vrm-cv-second { min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--vrm-card2, #f2f2f7); color: var(--vrm-ink, #1d1d1f); font: 600 14px/1.2 inherit; cursor: pointer; }
 .vrm-cv-cherche { min-height: 44px; width: 100%; border: 1px solid var(--vrm-line, rgba(0, 0, 0, .15)); border-radius: 12px; padding: 0 12px; font-size: 16px; background: var(--vrm-card2, #f2f2f7); color: var(--vrm-ink, #1d1d1f); }
 .vrm-cv-opts { display: flex; flex-direction: column; gap: 6px; }

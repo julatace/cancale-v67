@@ -57,7 +57,7 @@ const verif = v.stdout.split('\n').filter((l) => !l.startsWith('--')).join('\n')
 if (!/etat_regles/.test(verif)) { console.error('verifier : forme inattendue'); process.exit(1); }
 
 // La liste blanche (celle de la fonction `vrm_equipe_id_permis`, relue dans le fichier).
-const permis = /select coalesce\(p_id ~ '(\^\(email_bord_[^']+)', false\)/.exec(sql);
+const permis = /select coalesce\(p_id ~ '(\^\(email\\?_bord\\?_[^']+)', false\)/.exec(sql);
 if (!permis) { console.error('liste blanche introuvable dans la migration'); process.exit(1); }
 const PERMIS = permis[1];
 // Un nom de clé qui parle d'argent (à toute profondeur).

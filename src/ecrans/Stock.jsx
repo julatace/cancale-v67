@@ -9,8 +9,12 @@ import { unParArticle, planchesCases, planchesRangees } from '../stockRegles.js'
 import { reglagesDe, avecReglages } from '../etageres/reglages.js';   // (20 nov.) « Personnaliser » : le style (affichage) du meuble
 import { placerMeuble, tasserApres, opsSortieCases, ordonner, deplacerMeuble, couleurCase, colonnesEnPile, typeDe, TYPES, TYPES_ORDRE, COULEURS, COLS_MAX, RANGEES_MAX, peindre, couleursDans } from '../stockEtageres.js';
 import { phraseDescentes, listeNumeros, descentesDesOps } from '../etageresTextes.js';
+import { appliquerReglage, meubleNeuf, dupliquerMeuble as copieMeuble, meubleRegle } from '../stockPlaces.js';   // (4 déc., stock-simple) tout personnalisable
 import { annuaireLbc, nomPlateforme } from '../plateformes.js';
 import MarquePlateforme from '../plateformes/Marque.jsx';   // (15 nov.) les logos des sites où la paire est en ligne, sur sa case
+// (5 déc., ligne-plateforme-partout) LA RANGÉE PLATEFORMES · COMPTES de Ventes, Annonces et Messages, en haut du Stock aussi.
+import { BarreSitesComptes, useFiltreSites, useFiltreComptes } from '../natif/FiltrePlateformes.jsx';
+import { optionsSites, sitesEffectifs, comptesEffectifs, optionsComptesArticles, gardeSitesComptes } from '../filtrePlateforme.js';
 import '../styles-etageres.css';   // (15 nov.) formes, couleurs, piles — chargée avec l'écran, donc après le studio
 import '../natif/visuel/stock-inventaire.css';   // (24 nov., lot visuel-annonces) l'habit « inventaire » (étiquette papier, creux, tuiles) — après les styles du Stock
 import { requeteDeLaVoix } from '../rechercheVocale.js';
@@ -30,7 +34,7 @@ import { methodeDe, CLE_ETIQUETAGE, ecrituresMethode } from '../etiquetage/metho
 import { appliquerPlan as appliquerPlanRangement } from '../rangement/plan.js';   // (28 nov., agent-rangement) l'assistant de rangement : le plan VALIDÉ, recalculé avant d'écrire   // (19 nov., lot stock-etiquetage) la méthode choisie, LUE (jamais écrite ici)
 import { imprimerEtiquettes } from '../etiquetage/impression.js';
 import { attrCible } from '../cibleNotif.js';
-import { remettreCase, resteAuStock, etatCase } from '../stockSortie.js';
+import { remettreCase, peutRemettre, resteAuStock, etatCase } from '../stockSortie.js';
 import { annoncesActuelles, annoncesVcStock, classerRangees, partagerParEtat } from '../stockAnnonces.js';
 import { fichesAPoster, statutEtagere } from '../etagereStatut.js';   // (1er déc., etagere-a-poster) « À poster » sur l'étagère
 import { lireVignettesStudio } from '../enAttente/vignettes.js';
@@ -43,7 +47,7 @@ import { EmballagesCarte } from '../EmballagesCarte.jsx';
 import { useSelectionSerie, CaseSerie, BarreSerie, OuvrirSerie } from '../composants/SelectionSerie.jsx';   // (11 nov., lot actions-serie)
 import { trierSerie, resumeSerie, csvDe } from '../selectionSerie.js';   // (10 nov., lot L) le stock d'emballages
 import { CLE_EMBALLAGES, colisFaits } from '../emballages.js';
-import { CLE_STOCK_IMPORTE } from '../importStock.js';
+import { CLE_STOCK_IMPORTE } from '../importStockCles.js';
 import { importeesAuStock } from '../stockImporteVue.js';   // (16 nov., lot ecrans-restes) le stock importé d'un autre outil, montré
 import { useNumerosAEcrire, enTeteSession, achatDuNumeroLu, useMotsArticle, useExemplesVendeur, NotePaireCoque, gesteVrm, InfoPop, Pourquoi, AUTH, Badge, Bouton, C, COL_H, Card, ChoixPlanches, DEMANDE_SAISIE_PRIX, DEMANDE_STOCK_CASE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, INVENTAIRE_FEUILLE, DICTEE_OK, FermeAuRetour, INV_STATUS, Icon, LAYOUT, MicDictee, NAV, NOM_PLAT_STOCK, PhotoVinted, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, StatBox, annonceDeclareePartie, fetchTxnItemIds, annotateAndDownloadBordereau, archiveNumeros, askChoix, askConfirm, classifyOrderStatus, cleDeclarationPartie, cleNum, comptesStockEcartes, estTamponAnnule, fetchHarvest, fetchVintedListings, fetchVintedOrders, filtreInventaire, lireBaseRelue, lireEbayEnLigne, lireLbcEnVente, load, loadRoomPlan, masqueesPresentes, normTitle, normalizePlan, onCloudReady, orderPhoto, ouDansMeubles, ouEstNumero, ouvrirRecherchePhoto, extractSize, photoKey, placeDansMeubles, poserCible, save, saveTout, sbAuth, toast, tod, triNum, uid, useStateCle, useVcLocal, withOwner } from '../App.jsx';
 
@@ -63,7 +67,7 @@ import { motsVendeur } from '../profilVendeur.js';
 import { jourParis } from '../dateParis.js';   // (11 nov.) jour à l'heure de Paris
 import { planSynchroInventaire, relierProposition } from "../inventaireSynchro.js";   // (11 nov.) synchro par identité
 import { trj } from '../i18n/react.js';
-import { BandeChiffres, Filtres, MenuCompte, LigneAFaire, BoutonIcone } from '../ui/index.js';   // (14 nov., refonte) les briques communes des écrans de liste
+import { BandeChiffres, LigneAFaire, BoutonIcone } from '../ui/index.js';   // (14 nov., refonte) les briques communes des écrans de liste
 
 // ⟦← App.jsx #3⟧
 
@@ -504,10 +508,11 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [comptesLus, cleComptesStock, horsLigneStock]);
   // Les filtres (commodité d'affichage, par appareil) : par défaut TOUT.
-  const [filtrePlat, setFiltrePlatEtat] = React.useState(() => { try { return localStorage.getItem('vrm_stock_filtre_plat') || ''; } catch (_) { return ''; } });
-  const [filtreCompte, setFiltreCompteEtat] = React.useState(() => { try { return localStorage.getItem('vrm_stock_filtre_compte') || ''; } catch (_) { return ''; } });
-  const setFiltrePlat = (v) => { setFiltrePlatEtat(v); try { localStorage.setItem('vrm_stock_filtre_plat', v); } catch (_) {} };
-  const setFiltreCompte = (v) => { setFiltreCompteEtat(v); try { localStorage.setItem('vrm_stock_filtre_compte', v); } catch (_) {} };
+  // (5 déc., ligne-plateforme-partout — Julien : « partout ») La MÊME rangée que Ventes, Annonces et Messages (`BarreSitesComptes`) :
+  // « Toutes », le logo de chaque site (plusieurs se cochent), « Comptes » à droite (cases) ; le choix est retenu comme sur ces écrans
+  // (`vrm_filtre_plateformes`, `stock`). Remplace les deux capsules d'avant (un seul site, un seul compte Vinted).
+  const [choixSitesSC, poserSitesSC] = useFiltreSites('stock');
+  const [choixComptesSC, poserComptesSC] = useFiltreComptes('stock', (AUTH.user && AUTH.user.id) || '');
   const [maxListe, setMaxListe] = React.useState(60);
   const [aFaireOuvert, setAFaireOuvert] = React.useState(false);
   // (1er déc., debutant-2) Les N° à écrire sur les cartons (la règle et la liste d'App.jsx, `useNumerosAEcrire`) : comptés dans la
@@ -567,8 +572,30 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   }, [cleVigAP]);
   const photoAP = (k, f) => vigAP[k] || (f && Array.isArray(f.photosOrigine) && f.photosOrigine[0]) || (f && f.photoAchat) || null;
   const etatsRangees = classerRangees({ slots, actuelles: actuellesCles, vendus, garder, jugeable, arrivees: new Set(Object.keys(neuvesArrivee)), retours: new Set(Object.keys(retoursStock)), aPoster: aPosterCles, cle: cleNum });
-  const correspondFiltre = (f) => (!filtrePlat || (f.plateformes || []).includes(filtrePlat)) && (!filtreCompte || (f.comptes || []).includes(filtreCompte));
-  const filtreActif = !!(filtrePlat || filtreCompte);
+  // (5 déc., ligne-plateforme-partout) Le site et le compte d'un article = ceux de SES annonces, lues (src/stockAnnonces.js `sitesDe` :
+  // le site de l'annonce, l'identifiant du compte qui l'a lue, son nom). Un article sans annonce lue (rangé, plus en ligne, à poster) n'a
+  // aucun site : il n'est montré que sous « Toutes » — jamais un site deviné (§5). La règle : src/filtrePlateforme.js.
+  const nomsVinted = new Map((lecture ? lecture.vinted : []).map((c) => [String(c.uid), c.nom]));
+  const annonceSC = (x) => (x.plat === 'vinted'
+    ? { site: 'vinted', compte: (x.compte && nomsVinted.get(String(x.compte))) || x.pseudo || '', compteCle: x.compte ? 'vinted:' + x.compte : '' }
+    : { site: x.plat, compte: x.pseudo || '', compteCle: x.compte ? x.plat + ':' + x.compte : '' });
+  const ligneSC = (f) => ({ annonces: (Array.isArray(f && f.sites) ? f.sites : []).map(annonceSC) });
+  const enLigneSC = aa ? partagerParEtat(aa.articles).enLigne.map(ligneSC) : [];
+  const pasLusSC = aa ? [...new Set(aa.manque.filter((x) => x.plateforme !== 'vinted' || !aa.articles.some((a) => (a.plateformes || []).includes('vinted'))).map((x) => x.plateforme))] : [];
+  const optionsSitesSC = optionsSites(enLigneSC, { pasLus: pasLusSC });
+  const sitesSC = sitesEffectifs(choixSitesSC.join(','), optionsSitesSC);
+  const comptesTousSC = optionsComptesArticles(enLigneSC);
+  const comptesSC = comptesEffectifs(choixComptesSC, comptesTousSC);
+  const optionsComptesSC = optionsComptesArticles(enLigneSC.filter(gardeSitesComptes(sitesSC, []))).filter((c) => !sitesSC.length || sitesSC.includes(c.site));
+  const gardeSC = gardeSitesComptes(sitesSC, comptesSC);
+  const correspondFiltre = (f) => gardeSC(ligneSC(f));
+  // Les repères d'une rangée (bancs, lecteurs de la page) : les sites et les comptes de SES annonces, rien quand rien n'est lu.
+  const reperesSC = (f) => { const L = ligneSC(f).annonces; return { scSites: [...new Set(L.map((x) => x.site))].join(','), scComptes: [...new Set(L.map((x) => (x.compte ? (x.compteCle || x.site + ':nom:' + x.compte) : '')).filter(Boolean))].join('|') }; };
+  const filtreActif = sitesSC.length > 0 || comptesSC.length > 0;
+  const barreSC = aa && aa.su ? <div className="n-fsc-colle sm-fsc" data-fsc-haut="" data-stock-fsc-sites={sitesSC.join(',') || 'tous'} data-stock-fsc-comptes={comptesSC.join(',') || 'tous'}>
+    <BarreSitesComptes ecran="stock" total={enLigneSC.length} sites={optionsSitesSC} choixSites={sitesSC} onSites={poserSitesSC}
+      comptes={optionsComptesSC.map((c) => ({ cle: c.cle, libelle: c.libelle, site: c.site, n: c.n }))} choixComptes={comptesSC} onComptes={poserComptesSC}/>
+  </div> : null;
   // Les articles montrés : les annonces actuelles (avec un N°), puis les paires
   // RANGÉES qui ne le sont plus (vendues, plus en ligne, gardées, pas su).
   const fiches = [];
@@ -647,7 +674,10 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // (1er déc., etagere-a-poster) Une photo PRÉPARÉE (dataURL de la ligne studio) n'est jamais une identité de fichier : deux
   // fiches aux photos identiques restent DEUX articles (§5 : jamais réunis par ressemblance).
   const photoKeyStock = (p) => (/^data:/i.test(String(p || '')) ? null : photoKey(p));
-  const aRanger = unParArticle(fiches.filter((f) => ((f.actuelle && f.etatAnnonce === 'enligne') || f.remise || (f.aPoster && !filtreActif)) && !f.doublure && correspondFiltre(f)).sort((a, b) => triNum(a.numero, b.numero)), { cle: cleNum, clePhoto: photoKeyStock, estRangee: posee })
+  // (4 déc., Julien : « ne me propose plus comme articles à ranger des articles que j'ai vendus ») Une paire VENDUE (preuve de
+  // vente, toutes plateformes : `vrm_stock_vendus`) n'est JAMAIS à ranger — ni comptée, ni dans la séance, ni une case proposée.
+  // Déjà rangée, elle garde sa case jusqu'à sa sortie (règles de sortie existantes) : rien n'est déplacé ici.
+  const aRanger = unParArticle(fiches.filter((f) => ((f.actuelle && f.etatAnnonce === 'enligne') || f.remise || (f.aPoster && !filtreActif)) && !f.doublure && !estVendu(f) && correspondFiltre(f)).sort((a, b) => triNum(a.numero, b.numero)), { cle: cleNum, clePhoto: photoKeyStock, estRangee: posee })
     .map((f) => ({ ...f, aussi: [...new Set([...((ficheParCle[cleNum(f.numero)] || {}).aussi || []), ...(f.aussi || [])])] }));
   // (15 nov., Julien : « on range une ANNONCE, pas un achat ») UNE CASE PROPOSÉE PAR ARTICLE à ranger, dans l'ordre
   // de la liste, jamais la même à deux (src/ouRanger.js, `casesProposees`). Un article hors de la liste (vendu, plus
@@ -1194,8 +1224,8 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const articleRange = (a) => !!a.cle && (!!slots[a.cle] || (a.aussi || []).some((n) => !!slots[cleNum(n)]));
   const nRangees = articlesVus.filter(articleRange).length;
   const nSansNum = articlesVus.filter((a) => !a.cle).length;
-  const platsPresents = aa ? [...new Set(aa.articles.flatMap((a) => a.plateformes))] : [];
-  const comptesPresents = aa ? [...new Set(aa.articles.flatMap((a) => a.comptes))] : [];
+  // (4 déc.) Vendue sans case : ni rangée ni « à ranger » (elle part) — retirée du compte « à ranger ».
+  const nVenduesSansCase = articlesVus.filter((a) => a.cle && !articleRange(a) && vendus.has(a.cle)).length;
   // Les lectures qui manquent, NOMMÉES : « compte_beta sur Vinted, Leboncoin ».
   // (5 nov.) Vestiaire : la raison est dite (« jamais lu », « lue en partie »), avec le geste.
   const MOT_MANQUE_VC = { 'pas lu': 'Vestiaire (lecture ratée)', 'jamais lu': 'Vestiaire (jamais lu : ouvre « Mes articles » sur vestiairecollective.com)', 'lue en partie': 'Vestiaire (liste lue en partie : ouvre « Mes articles » jusqu’en bas)' };
@@ -1205,7 +1235,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const sansNumAutres = aa ? (aa.sansNumero.ebay + aa.sansNumero.leboncoin) : 0;
   const vcSansNum = aa ? (aa.vcSansNumero || []) : [];
   const vcNonDites = aa ? (aa.vcNonJugees || []) : [];
-  const aConfVoir = aa ? aa.aConfirmerComptes.filter((c) => !filtreCompte || c.uid === filtreCompte) : [];
+  const aConfVoir = aa ? aa.aConfirmerComptes.filter((c) => (!sitesSC.length || sitesSC.includes(c.plateforme)) && (!comptesSC.length || (c.plateforme === 'vinted' && comptesSC.includes('vinted:' + c.uid)))) : [];
   const aConfTxt = aConfVoir.map((c) => (c.plateforme === 'vestiaire' ? (c.vieille ? `Vestiaire, ${depuisQuand(c.lu)}` : 'Vestiaire, plus vues dans ta dernière liste') : c.plateforme === 'leboncoin' ? `Leboncoin, ${quandLectureLbc(c.lu)}` : `${c.nom}, ${depuisQuand(c.lu)}`)).join(' ; ');
   const aConfGeste = [aConfVoir.some((c) => c.plateforme === 'vinted') ? 'plus de 24 h : repasse sur Vinted avec ce compte' : '', aConfVoir.some((c) => c.plateforme === 'vestiaire') ? 'ouvre « Mes articles » sur Vestiaire' : '', aConfVoir.some((c) => c.plateforme === 'leboncoin') ? 'ouvre « Mes annonces » sur leboncoin.fr' : ''].filter(Boolean).join(' ; ');
   // (13 nov., point 45) LA LIGNE DU DERNIER ÉTAT, sans réseau : « Hors connexion — dernier état du
@@ -1226,7 +1256,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // (14 nov., refonte — AJOUT 3) Plus de carte : une BANDE de chiffres (en ligne · rangées · à ranger)
   // posée sur le fond, les puces d'état sur une ligne, puis les filtres (petites capsules, le compte en
   // UN menu). Les mêmes nombres, les mêmes attributs ; l'explication entière reste dans sa pop-up.
-  const nARanger = nAffiche - nRangees - nSansNum;
+  const nARanger = nAffiche - nRangees - nSansNum - nVenduesSansCase;
   // (1er déc., debutant-2 — « Pas tout lu » ne disait ni quoi ni quand) DEUX faits vrais, de la MÊME lecture (`lecture`, `aa.manque`) :
   // « Dernière lecture : il y a 2 h » (la plus ANCIENNE des lectures Vinted réussies : vraie pour toutes) et, s'il manque une lecture,
   // ce qui n'est pas lu, NOMMÉ (« Pas encore lu : eBay, Leboncoin ») — la couverture du « 1 024+ », juste sous lui.
@@ -1250,7 +1280,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
             // le « + » reste collé au chiffre, la lecture qui manque est NOMMÉE juste dessous (la ligne de fraîcheur).
             n: lecture === undefined ? '…' : (aa && aa.su && !(aa.auMoins && nAffiche === 0) ? (aa.auMoins ? tr('ru.stock.auMoins', { n: nombre(nAffiche) }) : nombre(nAffiche)) : null),
             l: <>{tr('deb2.stock.enLigne')}{filtreActif ? tr('stock.filtrees') : ''}</> },
-          aa && aa.su && nAffiche > 0 ? { cle: 'aranger', n: nombre(nARanger), l: tr('ms.stock.aRanger') } : null,
+          aa && aa.su && nAffiche > 0 ? { cle: 'aranger', n: nombre(nARanger), l: tr('ms.stock.aRanger'), attrs: { className: 'vrm-ui-bande-item', 'data-stock-n-a-ranger': String(nARanger) } } : null,
           // (1er déc., debutant-2) Le 3e chiffre clé : les N° à écrire (la liste vit dans « À faire », un toucher l'ouvre). Le nombre de
           // rangées reste dit dans « Comment c'est compté » (le même nombre, une fois).
           { cle: 'aecrire', n: numerosAEcrire.pret || nAEcrire ? nombre(nAEcrire) : null, l: tr('deb2.stock.aEcrire'),
@@ -1285,14 +1315,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
           {vcSansNum.length > 0 && <span data-stock-vc-sans-numero={vcSansNum.length}> · {vcSansNum.length} {tr('annonces.annonce')}{vcSansNum.length > 1 ? 's' : ''} {tr('stock.vestiaireSansComptee')}{vcSansNum.length > 1 ? 's' : ''} : {vcSansNum.slice(0, 4).map((x) => `« ${x.titre || 'sans titre lu'} »`).join(', ')}{vcSansNum.length > 4 ? '…' : ''} {tr('stock.arriveQuandVrm')}</span>}
           {vcNonDites.length > 0 && <span data-stock-vc-non-dites={vcNonDites.length}>{trj('stock.annoncesVestiaireEtat', { n: vcNonDites.length })}</span>}
         </div></InfoPop>}
-        {aa && aa.su && (platsPresents.length > 1 || comptesPresents.length > 1) && (
-          <div className="vrm-s2d-filtres" data-stock-filtres="">
-            {platsPresents.length > 1 && <Filtres className="vrm-rangee vrm-filtres" label={tr('stock.filtrerPlateforme')} data-stock-filtre-plat={filtrePlat || 'toutes'} valeur={filtrePlat}
-              onChange={(v) => setFiltrePlat(v)} options={['', ...platsPresents].map((x) => ({ v: x, l: x ? (NOM_PLAT_FILTRE[x] || x) : tr('journee.toutes'), attrs: { 'data-plat': x || 'toutes' } }))}/>}
-            {comptesPresents.length > 1 && <MenuCompte court data-stock-filtre-compte={filtreCompte || 'tous'} valeur={filtreCompte} onChange={(v) => setFiltreCompte(v || '')}
-              comptes={comptesPresents.map((u) => ({ id: u, nom: comptesNoms.get(u) || u }))}/>}
-          </div>
-        )}
+        {barreSC}
       </div>
     </div>
   );
@@ -1566,13 +1589,19 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const limJ = Date.now() - 14 * 86400000;
   const sortisMeubles = Object.values(journal || {}).filter((x) => x && x.source === 'meubles' && x.at > limJ).sort((a, b) => b.at - a.at);
   const jourCourt = (t) => { try { return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
+  // (4 déc., sortis-remettre) JAMAIS pour un article VENDU et pas annulé (`peutRemettre` : la preuve de vente ; une vente
+  // annulée en sort) — rien n'est écrit, le bouton n'est pas proposé. SA case si elle a encore de la place ; sinon il
+  // attend dans « À ranger » (`garder` le garde montré), dit.
   const remettre = (x) => {
     const k = cleNum(x.cle || x.num);
+    if (!peutRemettre(x, { vendus, cle: cleNum })) return false;
     const g = { ...(load('vrm_stock_garder', {}) || {}) }; g[k] = Date.now(); saveTout('vrm_stock_garder', g);
     const nj = { ...(journal || {}) }; delete nj[x.cle]; saveTout('vrm_stock_sortis', nj); setJournal(nj);
-    const r = remettreCase({ slots, meubles, sorti: x, cle: cleNum });
+    const r = remettreCase({ slots, meubles, sorti: x, vendus, cle: cleNum });
     if (r.remise) { if (r.slots !== slots) ecrireSlots(r.slots); toast(tr('stock.remiseDansSera', { num: String(x.num), itemName: String(x.itemName), nom: String(x.nom) }), 'ok'); }
+    else if (designV2) toast(tr('stp.sortis.aRanger', { num: String(x.num) }));
     else { setPlace(k); toast(tr('stock.toucheCasePoses', { num: String(x.num), raison: String(r.raison) })); }
+    return true;
   };
   const blocSortis = sortisMeubles.length ? (
     <div className="vrm-s2d-sortis" data-stock-sortis-meubles={sortisMeubles.length}>
@@ -1669,16 +1698,16 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     (revenus.length || retoursANumeroter) ? { k: 'retours', cible: '[data-stock-retours]', mot: tr('ms.stock.af.retours', { n: revenus.length + retoursANumeroter }) } : null,
     plusEnLigne.length ? { k: 'plusenligne', cible: '[data-stock-plus-en-ligne]', mot: tr('ms.stock.af.plusEnLigne', { n: plusEnLigne.length }) } : null,
     rangeesPasSu.length && aa ? { k: 'passu', cible: '[data-stock-rangees-passu]', mot: tr('ms.stock.af.pasVerifiees', { n: rangeesPasSu.length }) } : null,
-    sortisMeubles.length ? { k: 'sortis', cible: '[data-stock-sortis-meubles]', mot: tr('ms.stock.af.sortis', { n: sortisMeubles.length }) } : null,
+    sortisMeubles.length && !designV2 ? { k: 'sortis', cible: '[data-stock-sortis-meubles]', mot: tr('ms.stock.af.sortis', { n: sortisMeubles.length }) } : null,
     aRanger.length ? { k: 'aranger', cible: '[data-bande-a-ranger]', mot: tr('ms.stock.af.aRanger', { n: aRanger.length }) } : null,
   ].filter(Boolean);
-  const sectionAFaire = aFaire.length && (blocRetours || blocPlusEnLigne || blocPasSu || blocSortis) ? <section className="vrm-ms-section" data-stock-section="afaire" aria-label={tr('listes.afaire')}>
+  const sectionAFaire = aFaire.length && (blocRetours || blocPlusEnLigne || blocPasSu || (!designV2 && blocSortis)) ? <section className="vrm-ms-section" data-stock-section="afaire" aria-label={tr('listes.afaire')}>
       <h2 className="vrm-ms-h2">{tr('listes.afaire')}</h2>
       {blocRetours}
       {blocPlusEnLigne}
       {barreSerieStock}
       {blocPasSu}
-      {blocSortis}
+      {designV2 ? null : blocSortis}
     </section> : <>{barreSerieStock}</>;
   const sectionPlus = (
     <section className="vrm-ms-section" data-stock-section="plus" aria-label={tr('ms.stock.plus')}>
@@ -1708,13 +1737,13 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       taille: motsStock.nom === 'paire' ? extractSize(a.titre) : null, double: !!(a.cle && doublonsStock.has(a.cle)),
       // (29 nov., idees-29) « Par pointure » : la pointure d'un CHAMP (annonce, sinon une fiche de SON N°) — jamais du titre.
       pointure: pointureArticle(a, a.cle ? (fichesParCle[a.cle] || []) : []),
-      statut: a.cle ? statutEtagere(a.cle, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }) : 'enligne' };
+      statut: a.cle ? statutEtagere(a.cle, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }) : 'enligne', ...reperesSC(a) };
   }).concat(!designV2 || !(aa && aa.su) ? [] : fiches.filter((f) => (f.aPoster || rangeeEtat(f) === 'vendue') && !f.doublure && correspondFiltre(f)).map((f) => {
     // (1er déc., lot etagere-a-poster) Les fiches PRÉPARÉES « À poster » (rangées ou pas) et les VENDUES encore sur l'étagère
     // (« Vendu, à expédier ») : la même rangée, leur statut à côté (src/etagereStatut.js). Aucun N° n'est écrit ici.
     const k = cleDeFiche(f);
     return { key: 'st:' + k, cle: k, numero: f.numero, titre: f.title, photo: f.photo || null, ou: ouEst(f), taille: motsStock.nom === 'paire' ? extractSize(f.title) : null,
-      double: doublonsStock.has(k), pointure: pointureArticle({ titre: f.title }, fichesParCle[k] || []), statut: statutEtagere(k, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }) };
+      double: doublonsStock.has(k), pointure: pointureArticle({ titre: f.title }, fichesParCle[k] || []), statut: statutEtagere(k, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }), ...reperesSC(f) };
   }));
   // Ce qui n'est pas compté « en ligne », DIT avec son geste (dans « ⋯ ») — les mêmes nombres que la bande d'avant.
   const nSansTout = aa ? nSansNum + sansNumAutres + vcSansNum.length : 0;
@@ -1724,17 +1753,8 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     nSansTout > 0 ? { k: 'sansnum', titre: tr('sr.etat.sansNum', { n: nSansTout }), geste: tr('sr.etat.sansNumGeste'), faire: () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vinted_annonces' })); } catch (_) {} } } : null,
     nMasq > 0 ? { k: 'masquees', titre: tr('sr.etat.masquees', { n: nMasq }), geste: tr('sr.etat.masqueesGeste') } : null,
   ].filter(Boolean);
-  const filtresV2 = designV2 && aa && aa.su && (platsPresents.length > 1 || comptesPresents.length > 1) ? {
-    libelle: filtrePlat ? (NOM_PLAT_FILTRE[filtrePlat] || filtrePlat) : tr('v2.menu.toutes'),
-    sous: filtreCompte ? (comptesNoms.get(filtreCompte) || filtreCompte) : (comptesPresents.length > 1 ? tr('v2.menu.tous') : ''),
-    corps: <div className="vrm-s2d-filtres" data-stock-filtres="">
-      {platsPresents.length > 1 && <Filtres className="vrm-rangee vrm-filtres" label={tr('stock.filtrerPlateforme')} data-stock-filtre-plat={filtrePlat || 'toutes'} valeur={filtrePlat}
-        onChange={(v) => setFiltrePlat(v)} options={['', ...platsPresents].map((x) => ({ v: x, l: x ? (NOM_PLAT_FILTRE[x] || x) : tr('journee.toutes'), attrs: { 'data-plat': x || 'toutes' } }))}/>}
-      {comptesPresents.length > 1 && <MenuCompte court data-stock-filtre-compte={filtreCompte || 'tous'} valeur={filtreCompte} onChange={(v) => setFiltreCompte(v || '')}
-        comptes={comptesPresents.map((u) => ({ id: u, nom: comptesNoms.get(u) || u }))}/>}
-    </div> } : null;
   const sV2 = designV2 ? {
-    Segmente, Retour: FermeAuRetour, lignes: lignesV2, etats: etatsV2, filtres: filtresV2, aEcrire,   // (21 nov.) « À écrire sur tes cartons » : SOUS le titre
+    Segmente, Retour: FermeAuRetour, lignes: lignesV2, etats: etatsV2, barreSC, aEcrire,   // (21 nov.) « À écrire sur tes cartons » : SOUS le titre
     versAnnonces: () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vinted_annonces' })); } catch (_) {} },
     Icon, Photo: PhotoVinted, Mic: MicDictee, Feuille: SheetShell, dicteeOk: DICTEE_OK, mots: motsStock,
     nombres: { etat: lecture === undefined ? 'encours' : (aa && aa.su ? nAffiche : 'passu'), attente: lecture === undefined,
@@ -1763,6 +1783,16 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       return { ...articles[0], articles, places: mm ? placesCase(mm, i) : 1 };
     },
     // Le toucher d'UN article d'une case qui en porte plusieurs : ses gestes (fiche, sortie d'une vendue), ceux d'une case.
+    // (4 déc., stock-simple) « ALLER CHERCHER » : les VENDUES (preuve de vente, toutes plateformes) qui ont encore une case, une
+    // fois chacune, dans l'ordre des N°. « C'est sorti » = la sortie d'hier (`sortirAnnulable` : la déclaration, la case libérée,
+    // la pile tassée, annulable 5 s). Une vente annulée sort de `vendus` : la surbrillance disparaît, la paire reste à sa place.
+    aSortir: Object.keys(slots || {}).filter((k) => vendus.has(k) && ficheParCle[k]).sort(triNum),
+    // (4 déc., sortis-remettre) « Sortis car partis » : le journal des 14 derniers jours, dans TOUTES les vues du Stock 2D.
+    // `peut` : « Remettre » seulement hors des vendus (une vente annulée en sort) ; `remettre` rend vrai si le geste est fait.
+    // Ceux qu'on PEUT remettre d'abord (le geste), puis les vendus (l'information) ; chaque groupe du plus récent au plus ancien.
+    sortis: sortisMeubles.map((x) => ({ ...x, peut: peutRemettre(x, { vendus, cle: cleNum }), jour: jourCourt(x.at) })).sort((a, b) => (b.peut ? 1 : 0) - (a.peut ? 1 : 0) || b.at - a.at),
+    remettreSorti: remettre,
+    sortirVendue: (k) => { const o = ficheParCle[k]; if (o && estVendu(o)) { sortirAnnulable(o); return true; } return false; },
     toucherArticle: (mid, i, k) => {
       const o = ficheParCle[k];
       if (place || !o) { cliquerCase(mid, i); return; }
@@ -1791,6 +1821,57 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       return enregistrerMeuble(id, String(name || '').trim() || m.name || tr('etag.type.' + typeDe(m)), c, r, { planches: planchesDe(m), gravite: !!m.gravite, type: typeDe(m),
         couleur: COULEURS.includes(couleur) ? couleur : (COULEURS.includes(m.couleur) ? m.couleur : null), couleurs: couleursDans(m.couleurs, c, r),
         piles: [...colonnesEnPile({ ...m, gravite: false, type: undefined })], reglages: avecReglages(m, { ...reglagesDe(m), affichage }).reglages });
+    },
+    // (4 déc., stock-simple) RÉGLER UN MEUBLE — forme, pièce, rangées, cases, articles par place, case divisée / grande /
+    // hors service — ou le SUPPRIMER (`apres` null). Les articles qu'il déloge sont NOMMÉS d'abord : rien n'est écrit sans
+    // SON « Oui » ; appliqué, ils perdent seulement leur case (« À ranger », sous LEUR N° — src/stockPlaces.js). Le geste
+    // est annulable 5 s (la pilule) : le meuble d'avant et les cases d'avant reviennent.
+    slotsCourants: () => slotsRef.current || {},
+    reglerMeuble: async (id, apres, { message = '' } = {}) => {
+      const ms = Array.isArray(meubles) ? meubles : null; const ss = slotsRef.current;
+      const avant = ms ? ms.find((x) => String(x.id) === String(id)) : null;
+      if (!avant || !ss || typeof ss !== 'object') { toast(tr('stp.pasLu')); return false; }
+      const neuf = apres ? meubleRegle(avant, apres) : null;
+      const r = appliquerReglage({ avant, apres: neuf, slots: ss });
+      if (r.deloges.length) {
+        const nums = r.deloges.map((d) => { const f = ficheParCle[d.cle]; return f ? String(f.numero) : String(d.cle); });
+        if (!(await askConfirm({ title: tr('etag.retrecir', { n: nums.length }), desc: tr('etag.retrecirDesc', { liste: listeNumeros(nums.sort(triNum)) }), ok: neuf ? tr('etag.retrecirOk') : tr('stp.supprimerOk'), danger: !neuf }))) return false;
+      } else if (!neuf && !(await askConfirm({ title: tr('stp.supprimerTitre', { nom: String(avant.name || '') }), desc: tr('stp.supprimerVide'), ok: tr('stp.supprimerOk'), danger: true }))) return false;
+      const msAvant = ms;
+      const msApres = neuf ? ms.map((x) => (x === avant ? neuf : x)) : ms.filter((x) => x !== avant);
+      const ops = Object.keys({ ...ss, ...r.slots }).filter((k) => JSON.stringify(ss[k]) !== JSON.stringify(r.slots[k])).map((k) => ({ k: 'vrm_slots', type: 'cle', id: k, apres: r.slots[k], avant: ss[k] }));
+      ecrireMeubles(msApres);
+      gesteVrm(message || (neuf ? tr('stp.regle', { nom: String(neuf.name || '') }) : tr('stp.supprime', { nom: String(avant.name || '') })), ops, { vrm_slots: setSlots }, (sens) => {
+        if (sens === 'avant') ecrireMeubles(msAvant); else ecrireMeubles(msApres);
+      }, 'stock.regler');
+      return true;
+    },
+    // Un meuble NEUF d'une forme (étagère, portant, casier, pile, carton, commode), dans une pièce : ses dimensions proposées,
+    // puis il les règle. Rend son id.
+    ajouterMeubleForme: ({ type = 'etagere', piece = '', name = '' } = {}) => {
+      const ms = Array.isArray(meubles) ? meubles : [];
+      const id = 'm' + Date.now().toString(36);
+      const ordre = ms.reduce((mx, x) => Math.max(mx, Number.isFinite(Number(x && x.ordre)) && x.ordre !== null ? Number(x.ordre) : -1), ms.length - 1) + 1;
+      const memes = ms.filter((x) => typeDe(x) === type).length;
+      const nom = String(name || '').trim() || (tr('etag.type.' + type) + ' ' + String.fromCharCode(65 + (memes % 26)));
+      ecrireMeubles([...ms, { ...meubleNeuf({ id, type, name: nom, piece }), ordre }]);
+      return id;
+    },
+    // (4 déc.) L'installation guidée : SES meubles créés d'un coup, à la suite (aucune case, aucun N°).
+    ajouterMeubles: (liste) => {
+      const ms = Array.isArray(meubles) ? meubles : []; if (!Array.isArray(liste) || !liste.length) return;
+      let ordre = ms.reduce((mx, x) => Math.max(mx, Number.isFinite(Number(x && x.ordre)) && x.ordre !== null ? Number(x.ordre) : -1), ms.length - 1);
+      const base = Date.now().toString(36);
+      ecrireMeubles([...ms, ...liste.map((m, k) => ({ ...m, id: 'm' + base + k, ordre: ++ordre }))]);
+      toast(tr('stp.inst.crees', { n: liste.length }));
+    },
+    dupliquerMeuble: (id) => {
+      const ms = Array.isArray(meubles) ? meubles : []; const m = ms.find((x) => String(x.id) === String(id)); if (!m) return null;
+      const nid = 'm' + Date.now().toString(36);
+      const ordre = ms.reduce((mx, x) => Math.max(mx, Number.isFinite(Number(x && x.ordre)) && x.ordre !== null ? Number(x.ordre) : -1), ms.length - 1) + 1;
+      ecrireMeubles([...ms, { ...copieMeuble(m, nid, tr('stp.copieDe', { nom: String(m.name || '') })), ordre }]);
+      toast(tr('stp.duplique', { nom: String(m.name || '') }));
+      return nid;
     },
     // « La pièce » : l'ordre des meubles (la même écriture `ordre` que Monter / Descendre).
     placerMeubleA: (id, vers) => { const u = placerMeuble(meubles, id, vers); if (u) ecrireMeubles(u); },

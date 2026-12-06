@@ -54,7 +54,7 @@ async function audit(fichiers, bavard) {
 
   // ── 2. La règle sur le texte ──────────────────────────────────────────────
   const PROG = { marques: ['Nike', 'New Balance'], prefixes: ['Sal'], contient: ['Asics'] };
-  const JET = { comptes: ['vendeuse_a', 'Ma boutique'], acheteurs_vinted: ['marc.b'] };
+  const JET = { comptes: ['vendeuse_a', 'Ma boutique'], acheteurs_vinted: ['m.dupont'] };
   const Rg = S.compilerRegle(PROG, JET);
   const cas = [
     ['Nike Air Max 90 · 89,00 €', '••• Air Max 90 · •••'],
@@ -62,7 +62,7 @@ async function audit(fichiers, bavard) {
     ['NIKE dunk', '••• dunk'],
     ['New Balance 550', '••• 550'],
     ['Salomon XT-6', '••• XT-6'],
-    ['Vendu sur vendeuse_a à marc.b', 'Vendu sur ••• à •••'],
+    ['Vendu sur vendeuse_a à m.dupont', 'Vendu sur ••• à •••'],
     ['Ma boutique · Leboncoin', '••• · Leboncoin'],
     ['8 Rue de la Paix, 35000 Rennes', '•••, •••'],
     ['a.b@exemple.fr · 06 12 34 56 78', '••• · •••'],
@@ -75,7 +75,7 @@ async function audit(fichiers, bavard) {
   const sansMontants = S.compilerRegle({ ...PROG, montants: false }, JET);
   dit(S.masquerTexteStream('Nike · 89,00 €', sansMontants) === '••• · 89,00 €', '2.a case « montants » décochée : le prix se montre, la marque reste cachée', S.masquerTexteStream('Nike · 89,00 €', sansMontants));
   const sansAcheteurs = S.compilerRegle({ ...PROG, acheteurs: false }, JET);
-  dit(S.masquerTexteStream('vendeuse_a à marc.b', sansAcheteurs) === '••• à marc.b', '2.b case « pseudos » décochée : l\'acheteur se montre, SON compte reste caché', S.masquerTexteStream('vendeuse_a à marc.b', sansAcheteurs));
+  dit(S.masquerTexteStream('vendeuse_a à m.dupont', sansAcheteurs) === '••• à m.dupont', '2.b case « pseudos » décochée : l\'acheteur se montre, SON compte reste caché', S.masquerTexteStream('vendeuse_a à m.dupont', sansAcheteurs));
   const sansComptes = S.compilerRegle({ ...PROG, comptes: false }, JET);
   dit(S.masquerTexteStream('vendeuse_a', sansComptes) === 'vendeuse_a', '2.c case « comptes » décochée : son compte se montre');
   const sansAdr = S.compilerRegle({ ...PROG, adresses: false, numeros: false }, JET);
@@ -119,7 +119,7 @@ async function audit(fichiers, bavard) {
   ];
   for (const [a, b] of cas6) dit(S.masquerTexteStream(a, Rj) === b, `6.1 « ${a} » ⇒ « ${b} »`, S.masquerTexteStream(a, Rj));
   const Rm = S.compilerRegle(PROG, JET);
-  const x1 = S.masquerTexteStream('Nike vendue à marc.b', Rm), x2 = S.masquerTexteStream('Nike vendue à marc.b', Rm);
+  const x1 = S.masquerTexteStream('Nike vendue à m.dupont', Rm), x2 = S.masquerTexteStream('Nike vendue à m.dupont', Rm);
   dit(x1 === x2 && x1 === '••• vendue à •••' && Rm._memo instanceof Map && Rm._memo.size > 0, '6.2 la règle garde ce qu\'elle a déjà passé (même résultat, sans tout refaire)', x1);
   const regle = fs.readFileSync(fichiers.regle, 'utf8');
   dit(/const ATTRS = \[[^\]]*'placeholder'/.test(regle) && /attributeFilter: \[[^\]]*'placeholder'/.test(regle), '6.3 le texte d\'attente d\'un champ (placeholder) suit la règle');

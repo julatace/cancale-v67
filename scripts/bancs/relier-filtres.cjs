@@ -39,7 +39,7 @@ import { GestesAchat } from ${JSON.stringify(path.join(R, 'src/natif/ecrans/cell
 import ${JSON.stringify(path.join(R, 'src/natif/jetons.css'))};
 const sombre = new URLSearchParams(location.search).get('theme') === 'sombre';
 if (sombre) document.documentElement.setAttribute('data-theme', 'dark');
-const C = sombre ? { bg: '#22262B', card: '#2E3339', text: '#FFFFFF', muted: '#A8B1AC', border: '#474E56', accent: '#5BD68F', onAccent: '#13241A' }
+const C = sombre ? { bg: '#22262B', card: '#2E3339', text: '#FFFFFF', muted: '#A8B1AC', border: '#474E56', accent: '#C9D6E3', onAccent: '#16181D' }   // (5 déc.) MINERAL_DARK : l'ardoise
   : { bg: '#FFFFFF', card: '#F3F3F3', text: '#000000', muted: '#555555', border: '#D6D6D6', accent: '#000000', onAccent: '#FFFFFF' };
 document.body.style.background = C.bg; document.body.style.margin = '0';
 const Icon = ({ name, size = 16 }) => React.createElement('svg', { width: size, height: size, viewBox: '0 0 16 16', 'data-icone': name, 'aria-hidden': 'true' }, React.createElement('circle', { cx: 8, cy: 8, r: 5, fill: 'none', stroke: 'currentColor', strokeWidth: 1.5 }));

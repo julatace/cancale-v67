@@ -239,7 +239,12 @@ const lireSt = (f) => f.store.vrmFavorisCarte || {};
     dit(/attachShadow\(\{\s*mode:\s*'closed'\s*\}\)/.test(code), 'shadow root FERMÉE');
     dit(!/dispatchEvent|isTrusted|\.click\(\)|new (Mouse|Keyboard|Pointer|Input)Event/.test(code), 'aucune saisie simulée (dispatchEvent, isTrusted, .click(), new …Event)');
     dit(/prefers-reduced-motion/.test(code), 'suit « réduire les animations »');
-    dit(/backdrop-filter/.test(code) && /@supports not/.test(code), 'flou + repli opaque');
+    // (4 déc., 5.542 — Julien : « le flou moche », « le panneau bleu horrible autour ») le voile est NOIR et presque opaque, sans
+    // aucun flou ni bleu : la page derrière ne se devine plus. Avant : « flou + repli opaque » (blur 14 px, repli bleu-nuit).
+    const voile = (/\.voile \{[^}]*\}/.exec(code) || [''])[0];
+    const a = /background:\s*rgb\(0 0 0 \/ \.(\d+)\)/.exec(voile);
+    const voiles = (code.match(/\.voile \{[^}]*\}/g) || []).join(' ');   // chaque règle du voile (repli « transparence réduite » compris)
+    dit(!!a && Number('0.' + a[1]) >= 0.8 && !/blur\(/.test(voiles) && !/rgb\(8 20 38/.test(voiles), 'voile noir net (≥ 80 %), aucun flou, aucun bleu-nuit');
     dit(/captcha|datadome/i.test(code), 'regarde le captcha de Vinted pour s’écarter');
   }
   console.log(`\n${ko ? '❌' : '✅'} ${ok} vert(s), ${ko} rouge(s)`);

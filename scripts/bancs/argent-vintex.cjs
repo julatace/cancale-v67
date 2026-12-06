@@ -23,6 +23,7 @@ require('./_porte-banc.cjs');
 //  `SHOTS=dossier` garde les captures (regarde-les). Un banc ne meurt pas, il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+const { toucherQuestion } = require('./_argent-question.cjs');
 const path = require('path'), fs = require('fs');
 process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 const P = require('./design-passe.cjs');
@@ -82,7 +83,7 @@ const MESURE = () => {
       if (cy && (r.top < p.top - 1 || r.bottom > p.bottom + 1)) return true; }
     return false; };
   const montantsCoupes = [];
-  for (const e of feuilles(sec)) { const t = (e.innerText || '').trim(); if (!/€/.test(t)) continue;
+  for (const e of feuilles(sec)) { if (e.closest('.n-lu-seul')) continue; /* (4 déc.) le texte du lecteur d'écran seul est caché exprès : pas un montant coupé (rouge sur style-ile aussi) */ const t = (e.innerText || '').trim(); if (!/€/.test(t)) continue;
     // le titre d'une annonce peut contenir « € » : on ne juge que les textes COURTS (un montant, une phrase de chiffre)
     if (t.length > 48) continue;
     const cs = getComputedStyle(e);
@@ -105,7 +106,7 @@ const MESURE = () => {
   const carte = sec.querySelector('[data-v2-argent-recu]');
   let lignesPhrase = null, aNote = false;
   if (carte) { lignesPhrase = 0;
-    for (const e of feuilles(carte)) { if (e.closest('[data-v2-argent-barres], ol, button')) continue; const t = propre(e); if (!t) continue;
+    for (const e of feuilles(carte)) { if (e.closest('[data-v2-argent-barres], ol, button, [data-arg-question-titre]')) continue; /* (4 déc.) le titre-question n'est pas la phrase */ const t = propre(e); if (!t) continue;
       const cs = getComputedStyle(e); if (parseFloat(cs.fontSize) >= 30) continue;   // le chiffre d'affiche
       if (/^(\d[\d ]*(,\d+)?|€|—)$/.test(t)) continue;
       if (/^au moins$/i.test(t)) continue;   // posé devant le chiffre
@@ -147,7 +148,21 @@ async function unEcran(nav, b, taille, sombre) {
     await pg.waitForSelector('[data-v2-argent-mois]', { timeout: 40000 }).catch(() => {});
     await calme(pg);
     const tel = Number(taille) < 600;
-    const m = await pg.evaluate(MESURE);
+    // (4 déc., F9 argent-visuel) Mois a quatre onglets (un par question) : chaque onglet est touché puis mesuré, et les relevés
+    // s'additionnent (M, T, X, K partout ; P sur « Gagné » où vit le bénéfice ; L et V sur « À déclarer » où vit le reçu).
+    // Un build d'avant (pas d'onglet) est mesuré une fois, tel qu'il était.
+    let m = null;
+    const parQ = {};
+    for (const q of ['vendu', 'gagne', 'declare', 'attends']) { if (!(await toucherQuestion(pg, q))) break; parQ[q] = await pg.evaluate(MESURE); }
+    if (!Object.keys(parQ).length) m = await pg.evaluate(MESURE);
+    else if (Object.values(parQ).every(Boolean)) {
+      const L = Object.values(parQ), G = parQ.gagne, D = parQ.declare;
+      const uni = (k, n) => [...new Set(L.flatMap((x) => x[k]))].slice(0, n);
+      m = { chiffres: [...new Set(L.flatMap((x) => x.chiffres))].sort(), montantsCoupes: uni('montantsCoupes', 12), regle: G.regle, parlePrix: G.parlePrix,
+        pleinsMois: L.reduce((t, x) => t + x.pleinsMois, 0), lignesPhrase: D.lignesPhrase, aNote: D.aNote, moisEcrits: D.moisEcrits, moisN: D.moisN,
+        comptesDansCarte: L.every((x) => x.comptesDansCarte !== false) && L.some((x) => x.comptesDansCarte === true), versCoupes: uni('versCoupes', 8), deborde: L.some((x) => x.deborde), cibles: uni('cibles', 8) };
+      await toucherQuestion(pg, 'declare');   // les captures montrent le reçu et ses six mois (l'écran d'hier)
+    }
     const hv = await pg.evaluate(() => window.innerHeight);
     for (let k = 0; k < 6; k++) { const y = await defile(pg, k * (hv - 200)); await pg.waitForTimeout(300);
       await pg.screenshot({ path: path.join(SHOTS, `argent-${taille}-${sombre ? 'sombre' : 'clair'}-${k}.png`) }); if (y < k * (hv - 200) - 10) break; }

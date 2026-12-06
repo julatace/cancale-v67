@@ -29,6 +29,9 @@ ${s.slice(a, b)}
 const root=createRoot(document.getElementById('root'));window.afficher=()=>root.render(<EmailsSetting key={window.vue||'normal'} onComptes={()=>{}}/>);window.afficher();`,
     },
     bundle: true,
+    // (4 déc., selecteur-comptes) La Réception montre LE choix de compte (logos des sites) : le CSS nomme `/brands/*` par son
+    // ADRESSE, qui reste externe (la règle commune : scripts/bancs/_esbuild-app.cjs, EXTERNES_APP).
+    external: require("../bancs/_esbuild-app.cjs").EXTERNES_APP,
     write: false,
     outfile: "/tmp/vrm-espace-email.js",
     logLevel: "silent",

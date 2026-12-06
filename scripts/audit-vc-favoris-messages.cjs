@@ -347,10 +347,13 @@ async function principal() {
   dit(ecritures(C).length === 0 && ec8 && ec8.fin === 'arret' && /vérification/.test(ec8.raison), 'V8 · une vérification anti-robot VISIBLE sur la page : rien ne part, arrêt dit', JSON.stringify(ec8));
   const H = systeme(); await pret(H, { personnes: [P1] });
   await H.panneau('vcFavLire'); await H.panneau('vcFavListe');
-  H.fond.store.vrmSortes = { ['vc:' + MOI]: { favori: Array.from({ length: 15 }, () => Date.now()), at: Date.now() } };
+  const t15 = Date.now();
+  H.fond.store.vrmSortes = { ['vc:' + MOI]: { favori: Array.from({ length: 15 }, () => t15), at: t15 } };
   const rh = await H.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`], confirme: true });
-  await finEnvoi(H);
-  dit(ecritures(H).length === 0 && ((rh && rh.ok === false) || (H.fond.store.vrmVcFavFile && H.fond.store.vrmVcFavFile.suivi.fin === 'arret')), 'V8 · 15 messages aux j’aime dans l’heure : rien ne part (la porte des favoris)', JSON.stringify(rh));
+  const sh = await finEnvoi(H);
+  // 5.520 : SON envoi est accepté et ATTEND la place libre (la 16e ne part jamais dans l'heure), puis part seule.
+  { const l = sh && sh.lignes ? Object.values(sh.lignes).filter((x) => x.etat === 'envoye').map((x) => x.at) : [];
+    dit(l.every((at) => at - t15 >= 59 * 60000) && (ecritures(H).length === 0 || l.length >= 1), 'V8 · 15 messages aux j’aime dans l’heure : rien ne part DANS l’heure (la porte des favoris), la suite part seule ensuite', JSON.stringify({ rh, sh })); }
   const X = systeme(); await pret(X, { personnes: [P1, P2] });
   await X.panneau('vcFavLire'); await X.panneau('vcFavListe');
   await X.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`, `${P2}-${ART}`], confirme: true });
@@ -379,7 +382,20 @@ async function principal() {
   HX.fond.store.vrmSortes = { ['vc:' + MOI]: { favori: Array.from({ length: 14 }, () => Date.now()), at: Date.now() } };
   await HX.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`, `${P2}-${ART}`], confirme: true });
   const hx = await finEnvoi(HX);
-  dit(HX.ch.appels.filter((a) => a.e === 'message').length === 1 && hx && hx.fin === 'arret', 'V8 · 14 dans l’heure : UNE personne part (la 15e), puis la porte des favoris arrête la série', JSON.stringify({ n: HX.ch.appels.filter((a) => a.e === 'message').length, hx }));
+  // ⚠️ 5.520 (Julien, 3 déc. : « est-ce que ça marche sur Vestiaire ? ») : la porte disait « VRM reprend dans 59 min » et ARRÊTAIT
+  //    la série — rien ne reprenait. Désormais la 16e ATTEND que l'heure libère une place (jamais dans l'heure), puis part seule.
+  { const l = hx && hx.lignes ? Object.values(hx.lignes).filter((x) => x.etat === 'envoye').map((x) => x.at).sort((a, b) => a - b) : [];
+    dit(HX.ch.appels.filter((a) => a.e === 'message').length === 2 && l.length === 2 && l[1] - l[0] >= 59 * 60000 && hx.fin === 'fini', 'V8 · 14 dans l’heure : UNE personne part (la 15e), la suivante ATTEND l’heure libre (jamais avant), puis part seule — pas d’arrêt qui promet une reprise', JSON.stringify({ n: HX.ch.appels.filter((a) => a.e === 'message').length, hx })); }
+  // ── V10 (5.520, Julien : « est-ce que ça marche sur Vestiaire ? ») : un « Tout arrêter » touché AVANT (il y a 3 h, ou depuis
+  //    l'app) ne refuse plus SON « Envoyer » avec « touche Reprendre » : son envoi vaut reprise, le message part.
+  {
+    const TA = systeme(); await pret(TA, { personnes: [P1] });
+    await TA.panneau('vcFavLire'); await TA.panneau('vcFavListe');
+    TA.fond.store.vrmToutArrete = { on: true, at: Date.now() - 3 * 3600000 };
+    const rta = await TA.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`], confirme: true });
+    const sta = await finEnvoi(TA);
+    dit(rta && rta.ok === true && TA.ch.appels.filter((a) => a.e === 'message').length === 1 && sta && sta.fin === 'fini', 'V10 · « Tout arrêter » touché avant : SON « Envoyer » le lève, le message part (aucun « Reprendre »)', JSON.stringify({ rta, sta }));
+  }
   // ── V9 : l'app.
   const app = fs.readFileSync(F.app, 'utf8');
   dit(/vcfavmessages: '5\.459\.0'/.test(app), 'V9 · l’app connaît la capacité `vcfavmessages` (5.459.0)');

@@ -209,7 +209,7 @@ function chargeApp(lignes, ko = () => false) {
     let rows = [];
     if (eq) rows = lignes[eq[1]] !== undefined ? [{ id: eq[1], data: lignes[eq[1]] }] : [];
     else if (dans) rows = dans[1].split(',').filter((k) => lignes[k] !== undefined).map((k) => ({ id: k, data: lignes[k] }));
-    else if (like) { const re = new RegExp('^' + like[1].replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*') + '$'); rows = Object.keys(lignes).filter((k) => re.test(k)).map((k) => ({ id: k, data: lignes[k] })); }
+    else if (like) { const re = require('./_like.cjs').likeRegex(like[1]); rows = Object.keys(lignes).filter((k) => re.test(k)).map((k) => ({ id: k, data: lignes[k] })); }
     return rep(200, rows.map((r) => projette(r, sel)));
   };
   const ctx = { console: { log() {}, warn() {}, error() {} }, Date, JSON, Set, Map, Array, Object, String, Number, isFinite, isNaN, Promise, RegExp,
@@ -221,7 +221,10 @@ function chargeApp(lignes, ko = () => false) {
   // (20 nov., lectures-legeres) `lireTxnPreuves` (la famille gardée, sous les noms de la projection d'avant) : ici la
   // MÊME projection lue par `lireTout`, la forme que cette fausse base sert. audit-memo-court tient l'équivalence.
   src += "\nconst lireTxnPreuves = (o) => lireTout('id=like.harvest_%25_txn_%25&select=id,tx:meta->>id,it:meta->>item_id,ti:meta->>status_title,at:meta->>status_updated_at,cap:meta->>capturedAt', { strict: true });";
-  for (const n of ['lirePreuvesVenteVinted', 'lireVentesVintedProuvees']) { try { src += '\n' + extraire(APP, n); } catch (_) {} }
+  // (5 déc., vitesse) Les bordereaux captés : la lecture COMMUNE (`lireBordereauxCaptes`, partagée 60 s par `fetchMemo` — ici
+  // la fausse base elle-même : le partage n'est pas la règle jugée).
+  src += '\nconst fetchMemo = (u, i) => fetch(u, i);';
+  for (const n of ['SEL_BORDEREAUX_CAPTES', 'lireBordereauxCaptes', 'lirePreuvesVenteVinted', 'lireVentesVintedProuvees']) { try { src += '\n' + extraire(APP, n); } catch (_) {} }
   src += '\n;this.R = { lirePreuves: typeof lirePreuvesVenteVinted === "function" ? lirePreuvesVenteVinted : null, lireVendus: typeof lireVentesVintedProuvees === "function" ? lireVentesVintedProuvees : null };';
   vm.runInContext(src, ctx);
   const R = ctx.R;

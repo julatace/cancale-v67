@@ -10,23 +10,28 @@ s=s.replace(marker,`
   //  font un iPhone confortable, sur chaque écran des 5 onglets : aucun débordement, le contenu à la largeur réelle, aucune
   //  réduction globale (zoom), les 5 onglets du bas touchables (44 px), une saisie à 16 px (pas de zoom Safari), et la
   //  recherche globale à 16 px.
+  const ecranPret=async()=>{await p.locator('main#vrm-contenu').waitFor();await p.locator('[data-demarrage-vrm]').waitFor({state:'detached'});};
   for(const width of [320,390,430]){
    await p.setViewportSize({width,height:844});
    for(const tab of ['journee','annonces','ventes','achats','dashboard']){
     await p.waitForTimeout(450);
     for(let k=0;;k++){try{await p.goto(base+'/?tab='+tab);break;}catch(e){if(!/ERR_ABORTED/.test(String(e&&e.message))||k>=2)throw e;await p.waitForTimeout(800);}}
-    await p.locator('main').waitFor();await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(500);
-    await p.locator('main').evaluate(e=>e.scrollTop=0);
+    // (4 déc., R9) Attendre L'ÉCRAN DE L'APP, jamais « un <main> » : l'écran de démarrage (DemarrageVRM, src/Chargement.jsx) est
+    //  AUSSI un <main>. Quand l'app tardait (morceau App, session), les mesures partaient sur lui : pas de barre ⇒ « cinq onglets
+    //  tactiles … » rouge au hasard (reproduit en retardant le morceau App de 1,5 s : rouge 3 fois sur 3). On attend un ÉTAT :
+    //  le <main> de la coque (#vrm-contenu) présent et l'écran de démarrage parti.
+    await ecranPret();await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(500);
+    await p.locator('main#vrm-contenu').evaluate(e=>e.scrollTop=0);
     check(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'écran sans débordement '+tab+' '+width);
-    check(await p.locator('main').evaluate(e=>Math.abs(e.getBoundingClientRect().width-innerWidth)<2),'largeur réelle du contenu '+tab+' '+width);
+    check(await p.locator('main#vrm-contenu').evaluate(e=>Math.abs(e.getBoundingClientRect().width-innerWidth)<2),'largeur réelle du contenu '+tab+' '+width);
     check(await p.locator('nav[data-n-onglets] [data-n-onglet]').evaluateAll(es=>{const v=es.filter(e=>e.getClientRects().length);return v.length===5&&v.every(e=>e.getBoundingClientRect().height>=44);}),'cinq onglets tactiles '+tab+' '+width);
-    if(!process.env.IPHONE_BASELINE)check(await p.locator('main').evaluate(e=>getComputedStyle(e).zoom==='1'),'aucune réduction globale '+tab+' '+width);
+    if(!process.env.IPHONE_BASELINE)check(await p.locator('main#vrm-contenu').evaluate(e=>getComputedStyle(e).zoom==='1'),'aucune réduction globale '+tab+' '+width);
     check(await p.locator('main input[type="search"], main input[type="text"], main textarea').evaluateAll(es=>es.filter(e=>e.getClientRects().length).every(e=>parseFloat(getComputedStyle(e).fontSize)>=16)),'saisie sans zoom Safari '+tab+' '+width);
     if(process.env.BANC_CAPTURES){await p.waitForTimeout(1300);fs.mkdirSync(process.env.BANC_CAPTURES,{recursive:true});await p.screenshot({path:path.join(process.env.BANC_CAPTURES,tab+'-'+width+'.png')});}
    }
   }
-  await p.setViewportSize({width:390,height:844});await p.goto(base+'/?tab=journee');await p.locator('main').waitFor();
-  await p.locator('main').click({position:{x:5,y:5}}).catch(()=>{});await p.keyboard.press('/');   /* « / » ouvre LA recherche de la coque (src/aujourdhui/TeteDroite.jsx) */
+  await p.setViewportSize({width:390,height:844});await p.goto(base+'/?tab=journee');await ecranPret();
+  await p.locator('main#vrm-contenu').click({position:{x:5,y:5}}).catch(()=>{});await p.keyboard.press('/');   /* « / » ouvre LA recherche de la coque (src/aujourdhui/TeteDroite.jsx) */
   const recherche=p.locator('[data-recherche-champ=""]');await recherche.waitFor();
   check(await recherche.evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=16),'recherche globale à 16 px au moins sur iPhone (pas de zoom de Safari)');
   check(!errors.length,'aucune erreur JavaScript iPhone');console.log(n+' contrôles iPhone réussis');return;

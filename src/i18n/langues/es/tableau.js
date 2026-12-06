@@ -16,6 +16,7 @@ export default {
   "tableau.statut": "Estado",
   "tableau.statutN": "Estado · {n}",
   "tableau.statutTous": "Mostrar todo",
+  "tableau.tousStatuts": "Todos los estados",
   "tableau.colArticle": "Artículo",
   "tableau.colArticleToujours": "El artículo siempre se muestra",
   "tableau.chercher": "Buscar…",

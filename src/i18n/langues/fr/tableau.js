@@ -16,6 +16,7 @@ export default {
   "tableau.statut": "Statut",
   "tableau.statutN": "Statut · {n}",
   "tableau.statutTous": "Tout afficher",
+  "tableau.tousStatuts": "Tous les statuts",
   "tableau.colArticle": "Article",
   "tableau.colArticleToujours": "L’article reste toujours affiché",
   "tableau.chercher": "Rechercher…",

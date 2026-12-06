@@ -20,6 +20,7 @@ const { ecranPret } = require('./_ecran-pret.cjs');
 //  `SHOTS=dossier` range une capture par écran (à REGARDER, §6.2).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+const { toucherQuestion } = require('./_argent-question.cjs');
 const path = require('path');
 const PW = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { lancer } = require('./_navigateur.cjs');
@@ -48,8 +49,8 @@ const LIGNES = [
   { id: `harvest_${B}_profile`, data: { capturedAt: iso(0.01), payload: { user: { id: Number(B), login: 'compte_b' } } } },
   { id: `harvest_${A}_listings`, data: { capturedAt: iso(0.01), nItems: AA.length, payload: { items: AA, pagination: { current_page: 1, total_pages: 1, total_entries: AA.length, per_page: 96 } } } },
   { id: `harvest_${B}_listings`, data: { capturedAt: iso(0.012), nItems: AB.length, payload: { items: AB, pagination: { current_page: 1, total_pages: 1, total_entries: AB.length, per_page: 96 } } } },
-  { id: `harvest_${A}_inbox`, data: { capturedAt: iso(0.01), nItems: 2, payload: { conversations: [conv(301, 'acheteuse_lyon', 'Toujours dispo ?', 3), conv(302, 'marc.b', 'Merci !', 30)] } } },
-  { id: `harvest_${B}_inbox`, data: { capturedAt: iso(0.012), nItems: 1, payload: { conversations: [conv(401, 'sneaker_fan', 'Vous faites 18 € ?', 6)] } } },
+  { id: `harvest_${A}_inbox`, data: { capturedAt: iso(0.01), nItems: 2, payload: { conversations: [conv(301, 'mme.martin', 'Toujours dispo ?', 3), conv(302, 'm.dupont', 'Merci !', 30)] } } },
+  { id: `harvest_${B}_inbox`, data: { capturedAt: iso(0.012), nItems: 1, payload: { conversations: [conv(401, 'acheteur_2', 'Vous faites 18 € ?', 6)] } } },
   { id: `harvest_${A}_billing`, data: { uid: A, type: 'billing', domain: 'www.vinted.fr', capturedAt: iso(0.01), payload: billing('770.63', '4139.92') } },
   { id: `harvest_${B}_billing`, data: { uid: B, type: 'billing', domain: 'www.vinted.fr', capturedAt: iso(0.012), payload: billing('0.0', '312.3') } },
   { id: `harvest_${A}_notifications`, data: { uid: A, type: 'notifications', domain: 'www.vinted.fr', capturedAt: iso(0.01), payload: { code: 0, notifications: [...NOTIFS, { id: 'autre-1', body: 'un vendeur a mis en ligne de nouveaux articles', link: '/member/1', is_read: true, user_id: Number(A), updated_at: iso(0.2) }], pagination: { per_page: 5, total_pages: 295, current_page: 1, total_entries: 1475 } } } },
@@ -78,13 +79,21 @@ const shot = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recu
       // ── ARGENT ─────────────────────────────────────────────────────────────
       await aller(o.pg, 'argent');
       await shot(o.pg, `csc-argent-${W}`);
-      const ar = await o.pg.evaluate(() => {
+      const lireAr = () => o.pg.evaluate(() => {
         const vis = (e) => !!e && e.getClientRects().length > 0 && !e.closest('[hidden]');
         const fait = (id) => { const e = [...document.querySelectorAll(`[data-v2-argent-fait="${id}"]`)].find(vis); return e ? { v: e.getAttribute('data-v2-argent-valeur'), src: e.getAttribute('data-v2-argent-source') || '', t: e.innerText.replace(/\s+/g, ' ') } : null; };
         const aff = [...document.querySelectorAll('[data-v2-argent-recu]')].find(vis);
         const passu = [...document.querySelectorAll('[data-v2-argent-passu]')].find(vis);
         return { dispo: fait('dispo'), attente: fait('attente'), recu: aff ? aff.getAttribute('data-v2-argent-recu') : null, phrase: ((aff && aff.innerText) || '').replace(/\s+/g, ' '), passu: passu ? passu.getAttribute('data-v2-argent-passu') : '', texte: (document.querySelector('.vrm-main') || document.body).innerText };
       });
+      // (4 déc., F9 argent-visuel) Un onglet = une question : le reçu vit sous « À déclarer », le porte-monnaie sous « À venir ».
+      // Chaque onglet est touché et lu ; un build d'avant (pas d'onglet) est lu une fois.
+      let ar = await lireAr();
+      if (await toucherQuestion(o.pg, 'declare')) {
+        const D = await lireAr(); await toucherQuestion(o.pg, 'attends'); const A = await lireAr();
+        await toucherQuestion(o.pg, 'vendu'); const V = await lireAr(); await toucherQuestion(o.pg, 'gagne'); const G = await lireAr();
+        ar = { ...D, dispo: A.dispo, attente: A.attente, passu: A.passu, texte: [V, G, D, A].map((x) => x.texte || '').join('\n') };
+      }
       // Le reçu du mois : pas su (aucune vente lue) ⇒ « — », jamais 0 ; et la raison vraie (Vinted ne donne pas la liste), pas « ouvre Ventes ».
       dit(ar.recu === '' || ar.recu === null, `${T} Argent : le reçu du mois dit « — » (ventes pas lues), jamais 0`, JSON.stringify({ recu: ar.recu }));
       dit(!/ouvre Ventes/i.test(ar.phrase) && /ventes pas encore lues/i.test(ar.phrase), `${T} Argent : la raison est « ventes pas encore lues », pas « ouvre Ventes »`, ar.phrase);
@@ -110,7 +119,7 @@ const shot = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recu
       await aller(o.pg, 'messages');
       await shot(o.pg, `csc-messages-${W}`);
       const me = await o.pg.evaluate(() => (document.querySelector('.vrm-main') || document.body).innerText);
-      dit(/acheteuse_lyon/.test(me) && /sneaker_fan/.test(me), `${T} Messages : les conversations des deux comptes`, me.slice(0, 300));
+      dit(/mme.martin/.test(me) && /acheteur_2/.test(me), `${T} Messages : les conversations des deux comptes`, me.slice(0, 300));
 
       // ── VENTES / ACHATS : « pas lues », jamais « aucune vente » ─────────────
       for (const [tab, nom] of [['ventes', 'Ventes'], ['achats', 'Achats']]) {

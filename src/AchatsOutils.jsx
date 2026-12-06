@@ -9,6 +9,8 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { etatRepartition, partsEgales } from './achatsSourcing.js';
 import { motsVendeur } from './profilVendeur.js';
+import { tr } from './i18n/index.js';   // (4 déc., audit-site-2) tous les textes passent par tr()
+const tv = (k, p) => tr(motsVendeur().nom === 'paire' ? k : k + '.art', p);
 import { etatSaisieGros, baseRepartition, eurosC, texteDepense, texteMoyen, texteBeneficeFournisseur, texteCouverture, texteRelies } from './fournisseurs.js';
 import ChoixPaiement from './composants/ChoixPaiement.jsx';   // (11 nov., lot livre-registre) « Payé en »
 import { modePaiementLu } from './modePaiement.js';
@@ -44,7 +46,7 @@ function Feuille({ titre, data, onFermer, Retour, children, droite }) {
         <header className="vrm-ao-tete">
           <h2>{titre}</h2>
           {droite || null}
-          <BoutonIconeNatif libelle="Fermer" icone={<GlypheNatif nom="close"/>} className="vrm-ao-x" onClick={onFermer} attrs={{ 'data-aso-fermer': "" }}/>
+          <BoutonIconeNatif libelle={tr('aox.fermer')} icone={<GlypheNatif nom="close"/>} className="vrm-ao-x" onClick={onFermer} attrs={{ 'data-aso-fermer': "" }}/>
         </header>
         {children}
       </div>
@@ -73,7 +75,7 @@ function Vignette({ src, Photo }) {
 // leur prix vient de SA répartition, et un prix saisi à la main n'est remplacé
 // que s'il dit oui (la question est posée par l'app).
 const jourLocal = () => jourParis();   // (11 nov.) jour de Paris
-const dateCourte = (d) => { const t = Date.parse(String(d || '') + 'T12:00:00'); return Number.isFinite(t) ? new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : 'date inconnue'; };
+const dateCourte = (d) => { const t = Date.parse(String(d || '') + 'T12:00:00'); return Number.isFinite(t) ? new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : tr('aox.dateInconnue'); };
 const enSaisie = (c) => (c == null ? '' : (c / 100).toFixed(2).replace('.', ','));
 
 function Champ({ label, value, onChange, type = 'text', inputMode, placeholder, data, multi, autoComplete = 'off' }) {
@@ -95,13 +97,13 @@ function FormFournisseur({ depart, onEnregistrer, onAnnuler }) {
   const envoyer = async () => { if (envoi) return; setEnvoi(true); const r = await onEnregistrer(c); setEnvoi(false); if (r && r.erreur) setErr(r.erreur); };
   return (
     <div className="vrm-fo-form" data-fo-form="fournisseur">
-      <Champ label="Nom" value={c.nom} onChange={champ('nom')} data={{ 'data-fo-champ': 'nom' }}/>
-      <Champ label="Téléphone (si tu veux)" type="tel" inputMode="tel" value={c.tel} onChange={champ('tel')} data={{ 'data-fo-champ': 'tel' }}/>
-      <Champ label="E-mail (si tu veux)" type="email" inputMode="email" value={c.email} onChange={champ('email')} data={{ 'data-fo-champ': 'email' }}/>
-      <Champ label="Note (si tu veux)" multi value={c.note} onChange={champ('note')} data={{ 'data-fo-champ': 'note' }}/>
+      <Champ label={tr('aox.nom')} value={c.nom} onChange={champ('nom')} data={{ 'data-fo-champ': 'nom' }}/>
+      <Champ label={tr('aox.tel')} type="tel" inputMode="tel" value={c.tel} onChange={champ('tel')} data={{ 'data-fo-champ': 'tel' }}/>
+      <Champ label={tr('aox.email')} type="email" inputMode="email" value={c.email} onChange={champ('email')} data={{ 'data-fo-champ': 'email' }}/>
+      <Champ label={tr('aox.note')} multi value={c.note} onChange={champ('note')} data={{ 'data-fo-champ': 'note' }}/>
       {err ? <p className="vrm-aso-reste" data-fo-erreur="">{err}</p> : null}
-      <button type="button" className="vrm-ao-principal" data-fo-enregistrer="fournisseur" disabled={envoi} onClick={envoyer}>Enregistrer</button>
-      <button type="button" className="vrm-ao-second vrm-aso-annuler" data-fo-annuler="" onClick={onAnnuler}>Annuler</button>
+      <button type="button" className="vrm-ao-principal" data-fo-enregistrer="fournisseur" disabled={envoi} onClick={envoyer}>{tr('aox.enregistrer')}</button>
+      <button type="button" className="vrm-ao-second vrm-aso-annuler" data-fo-annuler="" onClick={onAnnuler}>{tr('aox.annuler')}</button>
     </div>
   );
 }
@@ -114,14 +116,14 @@ function FormAchatGros({ depart, onEnregistrer, onAnnuler }) {
   const envoyer = async () => { if (envoi) return; setEnvoi(true); const r = await onEnregistrer(c); setEnvoi(false); if (r && r.erreur) setErr(r.erreur); };
   return (
     <div className="vrm-fo-form" data-fo-form="achat">
-      <Champ label="Date" type="date" value={c.date} onChange={champ('date')} data={{ 'data-fo-champ': 'date' }}/>
-      <Champ label={`Nombre ${motsVendeur().deNoms}`} inputMode="numeric" value={c.paires} onChange={champ('paires')} data={{ 'data-fo-champ': 'paires' }}/>
-      <Champ label="Montant total (€)" inputMode="decimal" value={c.total} onChange={champ('total')} data={{ 'data-fo-champ': 'total' }}/>
-      <Champ label="Frais, transport… (si tu veux, €)" inputMode="decimal" value={c.frais} onChange={champ('frais')} data={{ 'data-fo-champ': 'frais' }}/>
+      <Champ label={tr('aox.date')} type="date" value={c.date} onChange={champ('date')} data={{ 'data-fo-champ': 'date' }}/>
+      <Champ label={tv('aox.nombre')} inputMode="numeric" value={c.paires} onChange={champ('paires')} data={{ 'data-fo-champ': 'paires' }}/>
+      <Champ label={tr('aox.total')} inputMode="decimal" value={c.total} onChange={champ('total')} data={{ 'data-fo-champ': 'total' }}/>
+      <Champ label={tr('aox.frais')} inputMode="decimal" value={c.frais} onChange={champ('frais')} data={{ 'data-fo-champ': 'frais' }}/>
       <ChoixPaiement value={c.paiement} onChange={champ('paiement')} />
       {err ? <p className="vrm-aso-reste" data-fo-erreur="">{err}</p> : null}
-      <button type="button" className="vrm-ao-principal" data-fo-enregistrer="achat" disabled={envoi} onClick={envoyer}>Enregistrer</button>
-      <button type="button" className="vrm-ao-second vrm-aso-annuler" data-fo-annuler="" onClick={onAnnuler}>Annuler</button>
+      <button type="button" className="vrm-ao-principal" data-fo-enregistrer="achat" disabled={envoi} onClick={envoyer}>{tr('aox.enregistrer')}</button>
+      <button type="button" className="vrm-ao-second vrm-aso-annuler" data-fo-annuler="" onClick={onAnnuler}>{tr('aox.annuler')}</button>
     </div>
   );
 }
@@ -132,9 +134,9 @@ function Stat({ nom, valeur, sous, data }) {
 
 // Ce que dit la ligne d'une paire reliée, selon d'où vient son prix (origineDuPrix).
 const ETAT_PRIX = {
-  vide: (p) => (p == null ? 'prix à choisir' : 'prix à poser'),
-  lot: (p, o) => (p != null && o.centimes === p ? 'prix posé' : 'prix à mettre à jour'),
-  main: (p, o, garde) => (p != null && o.centimes === p ? 'prix posé' : `${garde ? 'prix gardé' : 'saisi à la main'} : ${o.centimes != null ? eurosC(o.centimes) : o.prix + '\u00a0€'}`),
+  vide: (p) => (p == null ? tr('aox.prixAChoisir') : tr('aox.prixAPoser')),
+  lot: (p, o) => (p != null && o.centimes === p ? tr('aox.prixPose') : tr('aox.prixAMaj')),
+  main: (p, o, garde) => (p != null && o.centimes === p ? tr('aox.prixPose') : tr(garde ? 'aox.prixGarde' : 'aox.saisiMain', { prix: o.centimes != null ? eurosC(o.centimes) : o.prix + '\u00a0€' })),
 };
 
 function FicheAchatGros({ a, fichesLibres, actions, Photo }) {
@@ -147,26 +149,26 @@ function FicheAchatGros({ a, fichesLibres, actions, Photo }) {
   const etat = etatSaisieGros(a, a.relies, saisies);
   const base = baseRepartition(a);
   const egales = base != null ? partsEgales(base, a.paires) : [];
-  const unePart = egales.length ? (egales[0] === egales[egales.length - 1] ? eurosC(egales[0]) : `${eurosC(egales[egales.length - 1])} à ${eurosC(egales[0])}`) : '—';
+  const unePart = egales.length ? (egales[0] === egales[egales.length - 1] ? eurosC(egales[0]) : tr('aox.aA', { a: eurosC(egales[egales.length - 1]), b: eurosC(egales[0]) })) : '—';
   const aPoser = a.plan.aEcrire + a.plan.aDemander;
   const plein = n >= a.paires;
   return (
     <div data-fo-fiche-achat={a.id} data-fo-relies={n} data-fo-sur={a.paires} data-fo-mode={r.mode} data-fo-base={r.base}>
       <section className="vrm-aso-carte vrm-fo-resume">
-        <div className="vrm-aso-grand"><b data-fo-total={a.total}>{eurosC(a.total)}</b><span>{a.paires} {motsVendeur().noms} · {dateCourte(a.date)}</span></div>
+        <div className="vrm-aso-grand"><b data-fo-total={a.total}>{eurosC(a.total)}</b><span>{tv('aox.nbDate', { n: a.paires, date: dateCourte(a.date) })}</span></div>
         <p className="vrm-aso-couv">
-          {a.frais ? <><span className="vrm-aso-bloc" data-fo-frais={a.frais}>+ {eurosC(a.frais)} de frais</span> · </> : null}
+          {a.frais ? <><span className="vrm-aso-bloc" data-fo-frais={a.frais}>{tr('aox.deFrais', { prix: eurosC(a.frais) })}</span> · </> : null}
           <span className="vrm-aso-bloc" data-fo-relies-txt="">{texteRelies({ relies: n, sur: a.paires })}</span>
         </p>
       </section>
       {a.frais ? (
-        <Choix label="Montant à répartir" value={r.base} onChange={(v) => actions.regler(a.id, { base: v })} data={{ 'data-fo-base-seg': r.base }}
-          options={[{ v: 'prix', l: `Prix seul ${eurosC(a.total)}`, data: { 'data-fo-base-choix': 'prix' } }, { v: 'frais', l: `Avec les frais ${eurosC(a.total + a.frais)}`, data: { 'data-fo-base-choix': 'frais' } }]}/>
+        <Choix label={tr('aox.montantRepartir')} value={r.base} onChange={(v) => actions.regler(a.id, { base: v })} data={{ 'data-fo-base-seg': r.base }}
+          options={[{ v: 'prix', l: tr('aox.prixSeul', { prix: eurosC(a.total) }), data: { 'data-fo-base-choix': 'prix' } }, { v: 'frais', l: tr('aox.avecFrais', { prix: eurosC(a.total + a.frais) }), data: { 'data-fo-base-choix': 'frais' } }]}/>
       ) : null}
-      <Choix label={`Prix de ${motsVendeur().chaque.toLowerCase()}`} value={r.mode} onChange={(v) => actions.regler(a.id, { mode: v })} data={{ 'data-fo-mode-seg': r.mode }}
-        options={[{ v: 'egal', l: 'Part égale', data: { 'data-fo-mode-choix': 'egal' } }, { v: 'main', l: `${motsVendeur().Nom} par ${motsVendeur().nom}`, data: { 'data-fo-mode-choix': 'main' } }]}/>
-      {base == null ? <p className="vrm-aso-reste" data-fo-base-manque="">Choisis le montant à répartir</p>
-        : r.mode === 'egal' ? <p className="vrm-aso-couv" data-fo-part-egale={egales[0]}>{unePart} par {motsVendeur().nom}</p> : null}
+      <Choix label={tv('aox.prixDeChaque')} value={r.mode} onChange={(v) => actions.regler(a.id, { mode: v })} data={{ 'data-fo-mode-seg': r.mode }}
+        options={[{ v: 'egal', l: tr('aox.partEgale'), data: { 'data-fo-mode-choix': 'egal' } }, { v: 'main', l: tv('aox.parUnite'), data: { 'data-fo-mode-choix': 'main' } }]}/>
+      {base == null ? <p className="vrm-aso-reste" data-fo-base-manque="">{tr('aox.choisisMontant')}</p>
+        : r.mode === 'egal' ? <p className="vrm-aso-couv" data-fo-part-egale={egales[0]}>{tv('aox.parPaire', { prix: unePart })}</p> : null}
       {n ? (
         <ul className="vrm-aso-liste" data-fo-liste-relies={n}>
           {a.relies.map((x, i) => (
@@ -179,38 +181,38 @@ function FicheAchatGros({ a, fichesLibres, actions, Photo }) {
               <span className="vrm-fo-droite">
                 {r.mode === 'main' ? (
                   <span className="vrm-aso-champ">
-                    <input inputMode="decimal" autoComplete="off" value={saisies[i] || ''} aria-label={`Prix du N°${x.numero}`} data-fo-saisie={i}
+                    <input inputMode="decimal" autoComplete="off" value={saisies[i] || ''} aria-label={tr('aox.prixDuNum', { num: x.numero })} data-fo-saisie={i}
                       aria-invalid={saisies[i] && etat.parts[i] == null ? 'true' : undefined}
                       onChange={(e) => { const v = e.target.value; setSaisies((s) => { const c = [...s]; c[i] = v; return c; }); }}/>
                     <b>€</b>
                   </span>
                 ) : <b className="vrm-aso-montant">{eurosC(x.part)}</b>}
-                <BoutonIconeNatif libelle={`Délier le N°${x.numero}`} icone={<GlypheNatif nom="close"/>} className="vrm-ao-x vrm-fo-delier" taille="compact" onClick={() => actions.delier(a.id, x.cle)} attrs={{ 'data-fo-delier': x.numero }}/>
+                <BoutonIconeNatif libelle={tr('aox.delier', { num: x.numero })} icone={<GlypheNatif nom="close"/>} className="vrm-ao-x vrm-fo-delier" taille="compact" onClick={() => actions.delier(a.id, x.cle)} attrs={{ 'data-fo-delier': x.numero }}/>
               </span>
             </li>
           ))}
         </ul>
-      ) : <p className="vrm-ao-vide" data-fo-aucun-relie="">Relie les {motsVendeur().noms} de cet achat à leurs N°.</p>}
+      ) : <p className="vrm-ao-vide" data-fo-aucun-relie="">{tv('aox.relieLes')}</p>}
       {r.mode === 'main' && n ? (
         <>
           <p className={'vrm-aso-reste' + (etat.ok ? ' is-juste' : '')} data-fo-reste={etat.reste == null ? '' : etat.reste} data-fo-saisie-ok={etat.ok ? '1' : ''}>
-            {base == null ? '—' : etat.illisibles ? `${etat.illisibles} case${etat.illisibles > 1 ? 's' : ''} à remplir`
-              : etat.depasse ? `${eurosC(-etat.reste)} de trop`
-              : etat.reste === 0 ? 'Juste'
-              : etat.toutes ? `Reste ${eurosC(etat.reste)}` : `Reste ${eurosC(etat.reste)} pour les ${a.paires - n} ${motsVendeur().noms} pas encore relié${motsVendeur().e}s`}
+            {base == null ? '—' : etat.illisibles ? tr('aox.casesARemplir', { n: etat.illisibles })
+              : etat.depasse ? tr('aox.deTrop', { prix: eurosC(-etat.reste) })
+              : etat.reste === 0 ? tr('aox.juste')
+              : etat.toutes ? tr('aox.reste', { prix: eurosC(etat.reste) }) : tv('aox.restePour', { prix: eurosC(etat.reste), n: a.paires - n })}
           </p>
           <button type="button" className="vrm-ao-second vrm-aso-plus" data-fo-garder-parts="" disabled={!etat.ok}
-            onClick={() => actions.regler(a.id, { parts: Object.fromEntries(a.relies.map((x, i) => [x.cle, etat.parts[i]])) })}>Garder ces prix</button>
+            onClick={() => actions.regler(a.id, { parts: Object.fromEntries(a.relies.map((x, i) => [x.cle, etat.parts[i]])) })}>{tr('aox.garderPrix')}</button>
         </>
       ) : null}
       {relier ? <ChoixNumero fiches={fichesLibres} Photo={Photo} onAnnuler={() => setRelier(false)} onChoisir={(fi) => { actions.relier(a.id, fi); setRelier(false); }}/>
-        : <button type="button" className="vrm-ao-second vrm-aso-plus" data-fo-relier="" disabled={plein} onClick={() => setRelier(true)}>{plein ? `${motsVendeur().Toutes} les ${motsVendeur().noms} sont relié${motsVendeur().e}s` : 'Relier un N°'}</button>}
+        : <button type="button" className="vrm-ao-second vrm-aso-plus" data-fo-relier="" disabled={plein} onClick={() => setRelier(true)}>{plein ? tv('aox.tousRelies') : tr('aox.relierNum')}</button>}
       <button type="button" className="vrm-ao-principal" data-fo-poser-prix={aPoser} disabled={!aPoser} onClick={() => actions.poserPrix(a.id)}>
-        {aPoser ? `Poser le prix d’achat (${aPoser})` : 'Prix d’achat à jour'}
+        {aPoser ? tr('aox.poserPrix', { n: aPoser }) : tr('aox.prixAJour')}
       </button>
       <div className="vrm-fo-gestes">
-        <button type="button" className="vrm-ao-second" data-fo-modifier-achat={a.id} onClick={() => actions.versModifierAchat(a.id)}>Modifier</button>
-        <button type="button" className="vrm-ao-second" data-fo-retirer-achat={a.id} onClick={() => actions.retirerAchat(a.id)}>Retirer</button>
+        <button type="button" className="vrm-ao-second" data-fo-modifier-achat={a.id} onClick={() => actions.versModifierAchat(a.id)}>{tr('aox.modifier')}</button>
+        <button type="button" className="vrm-ao-second" data-fo-retirer-achat={a.id} onClick={() => actions.retirerAchat(a.id)}>{tr('aox.retirer')}</button>
       </div>
     </div>
   );
@@ -219,7 +221,7 @@ function FicheAchatGros({ a, fichesLibres, actions, Photo }) {
 function LigneHors({ b, children }) {
   return (
     <>
-      <span className="vrm-aso-centre"><span className="vrm-aso-nom">{b.titre || 'Sans titre'}</span><span className="vrm-aso-sous">{[b.numero ? `N°${b.numero}` : '', b.prix == null ? 'prix illisible' : eurosC(b.prix), b.date ? dateCourte(b.date) : ''].filter(Boolean).join(' · ')}</span></span>
+      <span className="vrm-aso-centre"><span className="vrm-aso-nom">{b.titre || tr('aox.sansTitre')}</span><span className="vrm-aso-sous">{[b.numero ? `N°${b.numero}` : '', b.prix == null ? tr('aox.prixIllisible') : eurosC(b.prix), b.date ? dateCourte(b.date) : ''].filter(Boolean).join(' · ')}</span></span>
       {children}
     </>
   );
@@ -237,9 +239,9 @@ function FeuilleFournisseurs({ f, fichesLibres, onFermer, Retour, Photo }) {
   const venteTxt = (x) => (ventesLues === true ? x : ventesLues === null ? '—' : '…');
   const actions = lu ? { ...f.actions, versModifierAchat: (aid) => setVue({ v: 'achat-modifier', id: vue.id, aid }),
     retirerAchat: async (aid) => { if (await f.actions.retirerAchat(aid)) setVue({ v: 'fiche', id: vue.id }); } } : null;
-  const titre = vue.v === 'nouveau' ? 'Nouveau fournisseur' : /^achat/.test(vue.v) ? 'Achat en gros' : ligne ? ligne.nom : 'Fournisseurs';
+  const titre = vue.v === 'nouveau' ? tr('aox.nouveauFournisseur') : /^achat/.test(vue.v) ? tr('aox.achatGros') : ligne ? ligne.nom : tr('aox.fournisseurs');
   const retour = vue.v === 'liste' ? null : (vue.v === 'fiche' || vue.v === 'nouveau') ? { v: 'liste' } : vue.v === 'achat-modifier' ? { v: 'achat', id: vue.id, aid: vue.aid } : { v: 'fiche', id: vue.id };
-  const nomRetour = !retour ? '' : retour.v === 'liste' ? 'Fournisseurs' : retour.v === 'achat' ? 'Achat en gros' : (ligne ? ligne.nom : 'Retour');
+  const nomRetour = !retour ? '' : retour.v === 'liste' ? tr('aox.fournisseurs') : retour.v === 'achat' ? tr('aox.achatGros') : (ligne ? ligne.nom : tr('aox.retour'));
   const achatsDe = ligne ? Object.values(f.achats).filter((x) => x.fournisseur === ligne.id).sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : 0)) : [];
   const horsDe = ligne ? f.hors.filter((b) => b.fournisseur === ligne.id) : [];
   return (
@@ -249,14 +251,14 @@ function FeuilleFournisseurs({ f, fichesLibres, onFermer, Retour, Photo }) {
         <>
           {vue.v === 'liste' ? (
             <>
-              {!f.lignes.length ? <p className="vrm-ao-vide vrm-fo-vide" data-fo-vide="">Ajoute ton premier fournisseur : la personne à qui tu achètes en gros.</p> : (
+              {!f.lignes.length ? <p className="vrm-ao-vide vrm-fo-vide" data-fo-vide="">{tr('aox.premierFournisseur')}</p> : (
                 <ul className="vrm-aso-liste" data-fo-n={f.lignes.length}>
                   {f.lignes.map((l) => (
                     <li key={l.id} className="vrm-aso-ligne is-choix" data-fo-fournisseur={l.id} data-fo-nom={l.nom}>
                       <button type="button" className="vrm-aso-choisir vrm-fo-ouvrir" data-fo-ouvrir={l.id} onClick={() => setVue({ v: 'fiche', id: l.id })}>
                         <span className="vrm-aso-centre">
                           <span className="vrm-aso-nom">{l.nom}</span>
-                          <span className="vrm-aso-sous"><span className="vrm-aso-bloc">{l.paires} {l.paires > 1 ? motsVendeur().noms : motsVendeur().nom}</span> · <span className="vrm-aso-bloc">{texteDepense(l)}</span></span>
+                          <span className="vrm-aso-sous"><span className="vrm-aso-bloc">{tv('aox.nUnites', { n: l.paires })}</span> · <span className="vrm-aso-bloc">{texteDepense(l)}</span></span>
                         </span>
                         <span className="vrm-fo-chevron" aria-hidden="true">›</span>
                       </button>
@@ -264,7 +266,7 @@ function FeuilleFournisseurs({ f, fichesLibres, onFermer, Retour, Photo }) {
                   ))}
                 </ul>
               )}
-              <button type="button" className="vrm-ao-principal" data-fo-ajouter="" onClick={() => setVue({ v: 'nouveau' })}>Ajouter un fournisseur</button>
+              <button type="button" className="vrm-ao-principal" data-fo-ajouter="" onClick={() => setVue({ v: 'nouveau' })}>{tr('aox.ajouterFournisseur')}</button>
             </>
           ) : null}
           {vue.v === 'nouveau' ? <FormFournisseur onAnnuler={() => setVue({ v: 'liste' })} onEnregistrer={async (c) => { const r = await f.actions.creer(c); if (r && r.id) setVue({ v: 'fiche', id: r.id }); return r; }}/> : null}
@@ -281,20 +283,20 @@ function FeuilleFournisseurs({ f, fichesLibres, onFermer, Retour, Photo }) {
                 </p>
               ) : null}
               <section className="vrm-aso-carte vrm-fo-stats">
-                <Stat nom="Dépensé" valeur={texteDepense(ligne)} sous={ligne.sansPrix ? `${ligne.sansPrix} prix illisible${ligne.sansPrix > 1 ? 's' : ''}` : ''} data={{ 'data-fo-stat': 'depense' }}/>
-                <Stat nom={`${motsVendeur().Noms} acheté${motsVendeur().e}s`} valeur={String(ligne.paires)} sous={ligne.paires ? `${ligne.relies} relié${motsVendeur().e}${ligne.relies > 1 ? 's' : ''} à un N°` : ''} data={{ 'data-fo-stat': 'paires' }}/>
-                <Stat nom="Prix moyen" valeur={texteMoyen(ligne)} sous={`par ${motsVendeur().nom}`} data={{ 'data-fo-stat': 'moyen' }}/>
-                <Stat nom="Revendues" valeur={venteTxt(String(ligne.revendues))} data={{ 'data-fo-stat': 'revendues' }}/>
-                <Stat nom="Bénéfice" valeur={venteTxt(texteBeneficeFournisseur(ligne))} sous={ventesLues === true ? [texteCouverture(ligne), f.partielSites && ligne.revendues ? 'ventes Vinted seulement' : ''].filter(Boolean).join(' · ') : ''} data={{ 'data-fo-stat': 'benefice' }}/>
+                <Stat nom={tr('aox.depense')} valeur={texteDepense(ligne)} sous={ligne.sansPrix ? tr('aox.prixIllisibles', { n: ligne.sansPrix }) : ''} data={{ 'data-fo-stat': 'depense' }}/>
+                <Stat nom={tv('aox.achetees')} valeur={String(ligne.paires)} sous={ligne.paires ? tv('aox.reliesNum', { n: ligne.relies }) : ''} data={{ 'data-fo-stat': 'paires' }}/>
+                <Stat nom={tr('aox.prixMoyen')} valeur={texteMoyen(ligne)} sous={tv('aox.parNom')} data={{ 'data-fo-stat': 'moyen' }}/>
+                <Stat nom={tr('aox.revendues')} valeur={venteTxt(String(ligne.revendues))} data={{ 'data-fo-stat': 'revendues' }}/>
+                <Stat nom={tr('aox.benefice')} valeur={venteTxt(texteBeneficeFournisseur(ligne))} sous={ventesLues === true ? [texteCouverture(ligne), f.partielSites && ligne.revendues ? tr('aox.vintedSeul') : ''].filter(Boolean).join(' · ') : ''} data={{ 'data-fo-stat': 'benefice' }}/>
               </section>
-              <h3 className="vrm-aso-h3">Achats en gros<span className="vrm-aso-n">{achatsDe.length}</span></h3>
+              <h3 className="vrm-aso-h3">{tr('aox.achatsGros')}<span className="vrm-aso-n">{achatsDe.length}</span></h3>
               {achatsDe.length ? (
                 <ul className="vrm-aso-liste">
                   {achatsDe.map((x) => (
                     <li key={x.id} className="vrm-aso-ligne is-choix" data-fo-achat={x.id} data-fo-achat-relies={x.relies.length} data-fo-achat-sur={x.paires}>
                       <button type="button" className="vrm-aso-choisir vrm-fo-ouvrir" data-fo-ouvrir-achat={x.id} onClick={() => setVue({ v: 'achat', id: ligne.id, aid: x.id })}>
                         <span className="vrm-aso-centre">
-                          <span className="vrm-aso-nom">{dateCourte(x.date)} · {x.paires} {motsVendeur().noms}</span>
+                          <span className="vrm-aso-nom">{tv('aox.nbDate', { n: x.paires, date: dateCourte(x.date) })}</span>
                           <span className="vrm-aso-sous"><span className="vrm-aso-bloc">{eurosC(x.total + (x.frais || 0))}</span> · <span className="vrm-aso-bloc">{texteRelies({ relies: x.relies.length, sur: x.paires })}</span></span>
                         </span>
                         <span className="vrm-fo-chevron" aria-hidden="true">›</span>
@@ -303,13 +305,13 @@ function FeuilleFournisseurs({ f, fichesLibres, onFermer, Retour, Photo }) {
                   ))}
                 </ul>
               ) : null}
-              <button type="button" className="vrm-ao-principal vrm-aso-plus" data-fo-nouvel-achat="" onClick={() => setVue({ v: 'achat-nouveau', id: ligne.id })}>Nouvel achat en gros</button>
-              {horsDe.length || f.rattachables.length ? <h3 className="vrm-aso-h3">Achats déjà saisis</h3> : null}
+              <button type="button" className="vrm-ao-principal vrm-aso-plus" data-fo-nouvel-achat="" onClick={() => setVue({ v: 'achat-nouveau', id: ligne.id })}>{tr('aox.nouvelAchat')}</button>
+              {horsDe.length || f.rattachables.length ? <h3 className="vrm-aso-h3">{tr('aox.dejaSaisis')}</h3> : null}
               {horsDe.length ? (
                 <ul className="vrm-aso-liste">
                   {horsDe.map((b) => (
                     <li key={b.id} className="vrm-aso-ligne vrm-fo-hors" data-fo-hors={b.id}>
-                      <LigneHors b={b}><button type="button" className="vrm-ao-second" data-fo-detacher={b.id} onClick={() => f.actions.detacher(b.id)}>Détacher</button></LigneHors>
+                      <LigneHors b={b}><button type="button" className="vrm-ao-second" data-fo-detacher={b.id} onClick={() => f.actions.detacher(b.id)}>{tr('aox.detacher')}</button></LigneHors>
                     </li>
                   ))}
                 </ul>
@@ -318,16 +320,16 @@ function FeuilleFournisseurs({ f, fichesLibres, onFermer, Retour, Photo }) {
                 <ul className="vrm-aso-liste" data-fo-rattachables={f.rattachables.length}>
                   {f.rattachables.map((b) => (
                     <li key={b.id} className="vrm-aso-ligne is-choix">
-                      <button type="button" className="vrm-aso-choisir vrm-fo-ouvrir" data-fo-rattacher={b.id} aria-label={`Rattacher l’achat « ${b.titre || 'Sans titre'} » à ce fournisseur`} onClick={() => { f.actions.rattacher(b.id, ligne.id); setVue({ v: 'fiche', id: ligne.id }); }}>
+                      <button type="button" className="vrm-aso-choisir vrm-fo-ouvrir" data-fo-rattacher={b.id} aria-label={tr('aox.rattacherAria', { titre: b.titre || tr('aox.sansTitre') })} onClick={() => { f.actions.rattacher(b.id, ligne.id); setVue({ v: 'fiche', id: ligne.id }); }}>
                         <LigneHors b={b}><span className="vrm-fo-chevron" aria-hidden="true">+</span></LigneHors>
                       </button>
                     </li>
                   ))}
                 </ul>
-              ) : <button type="button" className="vrm-ao-second vrm-aso-plus" data-fo-voir-rattachables={f.rattachables.length} onClick={() => setVue({ v: 'fiche', id: ligne.id, rattacher: true })}>Rattacher un achat saisi « Fournisseur » ({f.rattachables.length})</button>) : null}
+              ) : <button type="button" className="vrm-ao-second vrm-aso-plus" data-fo-voir-rattachables={f.rattachables.length} onClick={() => setVue({ v: 'fiche', id: ligne.id, rattacher: true })}>{tr('aox.rattacher', { n: f.rattachables.length })}</button>) : null}
               <div className="vrm-fo-gestes">
-                <button type="button" className="vrm-ao-second" data-fo-modifier={ligne.id} onClick={() => setVue({ v: 'modifier', id: ligne.id })}>Modifier</button>
-                <button type="button" className="vrm-ao-second" data-fo-retirer={ligne.id} onClick={() => f.actions.retirer(ligne.id)}>Retirer</button>
+                <button type="button" className="vrm-ao-second" data-fo-modifier={ligne.id} onClick={() => setVue({ v: 'modifier', id: ligne.id })}>{tr('aox.modifier')}</button>
+                <button type="button" className="vrm-ao-second" data-fo-retirer={ligne.id} onClick={() => f.actions.retirer(ligne.id)}>{tr('aox.retirer')}</button>
               </div>
             </div>
           ) : null}
@@ -348,10 +350,10 @@ function ChoixNumero({ fiches, onChoisir, onAnnuler, Photo }) {
   return (
     <div className="vrm-aso-choix" data-aso-choix-numero="">
       <div className="vrm-aso-cherche">
-        <input type="search" inputMode="search" autoComplete="off" placeholder="N° ou titre" value={q} onChange={(e) => setQ(e.target.value)} data-aso-cherche="" aria-label="Chercher un N°"/>
-        <button type="button" className="vrm-ao-second" onClick={onAnnuler} data-aso-choix-annuler="">Annuler</button>
+        <input type="search" inputMode="search" autoComplete="off" placeholder={tr('aox.numOuTitre')} value={q} onChange={(e) => setQ(e.target.value)} data-aso-cherche="" aria-label={tr('aox.chercherNum')}/>
+        <button type="button" className="vrm-ao-second" onClick={onAnnuler} data-aso-choix-annuler="">{tr('aox.annuler')}</button>
       </div>
-      {!liste.length ? <p className="vrm-ao-vide">Aucun N° libre</p> : (
+      {!liste.length ? <p className="vrm-ao-vide">{tr('aox.aucunNumLibre')}</p> : (
         <ul className="vrm-aso-liste">
           {liste.map((f) => (
             <li key={f.cle} className="vrm-aso-ligne is-choix">
@@ -374,11 +376,11 @@ function FeuilleDelai({ d, fichesLibres, onRelier, onFiche, lienPublier, onFerme
   const ex = d && d.exclus;
   const nEx = ex ? ex.sansReception + ex.sansMiseEnLigne + ex.avant : 0;
   return (
-    <Feuille titre="Délai de mise en ligne" data={{ 'data-aso-feuille': 'delai', 'data-aso-etat': d === undefined ? 'encours' : d === null ? 'passu' : 'lu' }} onFermer={onFermer} Retour={Retour}>
+    <Feuille titre={tr('aox.delaiTitre')} data={{ 'data-aso-feuille': 'delai', 'data-aso-etat': d === undefined ? 'encours' : d === null ? 'passu' : 'lu' }} onFermer={onFermer} Retour={Retour}>
       {d === undefined ? <p className="vrm-ao-vide">…</p> : d === null ? <p className="vrm-ao-vide" data-aso-passu="">—</p> : (
         <>
           <section className="vrm-aso-carte" data-aso-mediane={d.mediane == null ? '' : d.mediane} data-aso-n={d.n}>
-            <div className="vrm-aso-grand"><b>{jours(d.mediane)}</b><span>médiane · {pl(d.n, 'achat')}</span></div>
+            <div className="vrm-aso-grand"><b>{jours(d.mediane)}</b><span>{tr('aox.mediane', { n: d.n })}</span></div>
             {d.mois.length ? (
               <ul className="vrm-aso-mois">
                 {d.mois.map((m) => (
@@ -390,37 +392,37 @@ function FeuilleDelai({ d, fichesLibres, onRelier, onFiche, lienPublier, onFerme
             ) : null}
             {nEx ? (
               <p className="vrm-aso-couv" data-aso-exclus={nEx} data-aso-sans-reception={ex.sansReception} data-aso-sans-mel={ex.sansMiseEnLigne} data-aso-avant={ex.avant}>
-                Hors calcul : {ex.sansReception ? <span className="vrm-aso-bloc">{ex.sansReception} sans date de réception</span> : null}
+                {tr('aox.horsCalcul')} {ex.sansReception ? <span className="vrm-aso-bloc">{tr('aox.sansReception', { n: ex.sansReception })}</span> : null}
                 {ex.sansReception && (ex.sansMiseEnLigne || ex.avant) ? ' · ' : ''}
-                {ex.sansMiseEnLigne ? <span className="vrm-aso-bloc">{ex.sansMiseEnLigne} sans date de mise en ligne</span> : null}
+                {ex.sansMiseEnLigne ? <span className="vrm-aso-bloc">{tr('aox.sansMel', { n: ex.sansMiseEnLigne })}</span> : null}
                 {ex.sansMiseEnLigne && ex.avant ? ' · ' : ''}
-                {ex.avant ? <span className="vrm-aso-bloc">{ex.avant} en ligne avant réception</span> : null}
+                {ex.avant ? <span className="vrm-aso-bloc">{tr('aox.avantReception', { n: ex.avant })}</span> : null}
               </p>
             ) : null}
           </section>
-          <h3 className="vrm-aso-h3">Reçus, pas encore en ligne{Array.isArray(d.pasEnLigne) ? <span className="vrm-aso-n" data-aso-pas-en-ligne={d.pasEnLigne.length}>{d.pasEnLigne.length}</span> : null}</h3>
+          <h3 className="vrm-aso-h3">{tr('aox.recusPasEnLigne')}{Array.isArray(d.pasEnLigne) ? <span className="vrm-aso-n" data-aso-pas-en-ligne={d.pasEnLigne.length}>{d.pasEnLigne.length}</span> : null}</h3>
           {d.pasEnLigne === null ? <p className="vrm-ao-vide" data-aso-pel-passu="">—</p>
-            : !d.pasEnLigne.length ? <p className="vrm-ao-vide" data-aso-pel-vide="">Aucun</p> : (
+            : !d.pasEnLigne.length ? <p className="vrm-ao-vide" data-aso-pel-vide="">{tr('aox.aucun')}</p> : (
               <ul className="vrm-aso-liste">
                 {d.pasEnLigne.slice(0, voir).map((x) => (
                   <li key={x.tx} className="vrm-aso-ligne is-achat" data-aso-pel={x.tx} data-aso-relie={x.relie ? '1' : ''} data-aso-attente={x.attente == null ? '' : x.attente}>
                     <Vignette src={x.photo} Photo={Photo}/>
                     <span className="vrm-aso-centre">
-                      <span className="vrm-aso-nom">{x.titre || 'Sans titre'}</span>
+                      <span className="vrm-aso-nom">{x.titre || tr('aox.sansTitre')}</span>
                       <span className="vrm-aso-sous">
-                        {x.attente != null ? <span className="vrm-aso-bloc">reçu il y a {pl(x.attente, 'jour')}</span> : <span className="vrm-aso-bloc">reçu</span>}
+                        {x.attente != null ? <span className="vrm-aso-bloc">{tr('aox.recuIlYa', { n: x.attente })}</span> : <span className="vrm-aso-bloc">{tr('aox.recu')}</span>}
                         {x.articles.filter((a) => a.numero).map((a) => <React.Fragment key={a.cle}> · <button type="button" className="vrm-aso-num" data-aso-fiche={a.numero} onClick={() => onFiche(a.numero)}>N°{a.numero}</button></React.Fragment>)}
                       </span>
                     </span>
                     {x.relie
-                      ? <a className="vrm-ao-ouvrir" href={lienPublier} target="_blank" rel="noopener noreferrer" data-aso-publier={x.tx}>Mettre en ligne</a>
-                      : <button type="button" className="vrm-ao-ouvrir vrm-aso-btn" data-aso-relier={x.tx} aria-expanded={relierPour === x.tx} onClick={() => setRelierPour((p) => (p === x.tx ? '' : x.tx))}>Relier</button>}
+                      ? <a className="vrm-ao-ouvrir" href={lienPublier} target="_blank" rel="noopener noreferrer" data-aso-publier={x.tx}>{tr('aox.mettreEnLigne')}</a>
+                      : <button type="button" className="vrm-ao-ouvrir vrm-aso-btn" data-aso-relier={x.tx} aria-expanded={relierPour === x.tx} onClick={() => setRelierPour((p) => (p === x.tx ? '' : x.tx))}>{tr('aox.relier')}</button>}
                     {relierPour === x.tx ? <div className="vrm-aso-sous-feuille"><ChoixNumero fiches={fichesLibres} Photo={Photo} onAnnuler={() => setRelierPour('')} onChoisir={(f) => { onRelier(x.tx, f); setRelierPour(''); }}/></div> : null}
                   </li>
                 ))}
               </ul>
             )}
-          {Array.isArray(d.pasEnLigne) && d.pasEnLigne.length > voir ? <button type="button" className="vrm-ao-second vrm-aso-plus" data-aso-voir-plus="" onClick={() => setVoir((v) => v + 30)}>Voir {Math.min(30, d.pasEnLigne.length - voir)} de plus</button> : null}
+          {Array.isArray(d.pasEnLigne) && d.pasEnLigne.length > voir ? <button type="button" className="vrm-ao-second vrm-aso-plus" data-aso-voir-plus="" onClick={() => setVoir((v) => v + 30)}>{tr('aox.voirPlus', { n: Math.min(30, d.pasEnLigne.length - voir) })}</button> : null}
         </>
       )}
     </Feuille>
@@ -444,21 +446,21 @@ function Repartir({ lot, onEnregistrer, onAnnulerRepartition, onRelier, fichesLi
   const [relier, setRelier] = React.useState(false);
   const etat = etatRepartition(total, saisies);
   return (
-    <Feuille titre="Répartir" data={{ 'data-aso-feuille': 'repartir', 'data-aso-tx': lot.tx, 'data-aso-total': total == null ? '' : total, 'data-aso-reste': etat.reste == null ? '' : etat.reste, 'data-aso-juste': etat.juste ? '1' : '' }}
+    <Feuille titre={tr('aox.repartir')} data={{ 'data-aso-feuille': 'repartir', 'data-aso-tx': lot.tx, 'data-aso-total': total == null ? '' : total, 'data-aso-reste': etat.reste == null ? '' : etat.reste, 'data-aso-juste': etat.juste ? '1' : '' }}
       onFermer={onFermer} Retour={Retour} droite={<span className="vrm-ao-num">{eurC(total)}</span>}>
       <div className="vrm-aso-lot-tete">
         <Vignette src={lot.photo} Photo={Photo}/>
-        <span className="vrm-aso-centre"><span className="vrm-aso-nom">{lot.titre || 'Lot'}</span><span className="vrm-aso-sous">{lot.nLot ? `${n}/${lot.nLot} reliés` : pl(n, 'relié')}</span></span>
+        <span className="vrm-aso-centre"><span className="vrm-aso-nom">{lot.titre || tr('aox.lot')}</span><span className="vrm-aso-sous">{lot.nLot ? tr('aox.nSurReliés', { n, sur: lot.nLot }) : tr('aox.nRelies', { n })}</span></span>
       </div>
-      {peutPaye ? <Choix label="Montant" value={inclus} onChange={setInclus} data={{ 'data-aso-inclus': inclus }}
-        options={[{ v: 'article', l: `Article ${eurC(lot.totalArticle)}`, data: { 'data-aso-inclus-choix': 'article' } }, { v: 'paye', l: `Payé ${eurC(lot.totalPaye)}`, data: { 'data-aso-inclus-choix': 'paye' } }]}/> : null}
+      {peutPaye ? <Choix label={tr('aox.montant')} value={inclus} onChange={setInclus} data={{ 'data-aso-inclus': inclus }}
+        options={[{ v: 'article', l: tr('aox.article', { prix: eurC(lot.totalArticle) }), data: { 'data-aso-inclus-choix': 'article' } }, { v: 'paye', l: tr('aox.paye', { prix: eurC(lot.totalPaye) }), data: { 'data-aso-inclus-choix': 'paye' } }]}/> : null}
       {n ? (
         <ul className="vrm-ao-sites vrm-aso-parts">
           {lot.articles.map((a, i) => (
             <li key={a.cle} className="vrm-ao-site vrm-aso-part" data-aso-part={a.cle} data-aso-part-num={a.numero || ''}>
-              <span className="vrm-ao-site-nom"><b>{a.numero ? `N°${a.numero}` : 'Sans N°'}</b><small>{a.titre || ''}</small></span>
+              <span className="vrm-ao-site-nom"><b>{a.numero ? `N°${a.numero}` : tr('aox.sansNum')}</b><small>{a.titre || ''}</small></span>
               <span className="vrm-aso-champ">
-                <input inputMode="decimal" autoComplete="off" value={saisies[i] || ''} aria-label={`Part du N°${a.numero || ''}`} data-aso-saisie={i}
+                <input inputMode="decimal" autoComplete="off" value={saisies[i] || ''} aria-label={tr('aox.partDu', { num: a.numero || '' })} data-aso-saisie={i}
                   aria-invalid={etat.parts[i] == null ? 'true' : undefined}
                   onChange={(e) => { const v = e.target.value; setSaisies((s) => { const c = [...s]; c[i] = v; return c; }); }}/>
                 <b>€</b>
@@ -466,17 +468,17 @@ function Repartir({ lot, onEnregistrer, onAnnulerRepartition, onRelier, fichesLi
             </li>
           ))}
         </ul>
-      ) : <p className="vrm-ao-vide" data-aso-aucun-relie="">Aucun N° relié</p>}
+      ) : <p className="vrm-ao-vide" data-aso-aucun-relie="">{tr('aox.aucunRelie')}</p>}
       {relier ? <ChoixNumero fiches={fichesLibres} Photo={Photo} onAnnuler={() => setRelier(false)} onChoisir={(f) => { onRelier(lot.tx, f); setRelier(false); }}/>
-        : <button type="button" className="vrm-ao-second vrm-aso-plus" data-aso-ajouter-numero="" onClick={() => setRelier(true)}>Relier un N°</button>}
+        : <button type="button" className="vrm-ao-second vrm-aso-plus" data-aso-ajouter-numero="" onClick={() => setRelier(true)}>{tr('aox.relierNum')}</button>}
       {n ? (
         <p className={'vrm-aso-reste' + (etat.juste ? ' is-juste' : '')} data-aso-reste-txt="">
-          {total == null ? '—' : etat.juste ? 'Juste' : etat.illisibles ? pl(etat.illisibles, 'case à remplir', 'cases à remplir') : `Reste ${etat.reste < 0 ? '−' : ''}${eurC(Math.abs(etat.reste))}`}
+          {total == null ? '—' : etat.juste ? tr('aox.juste') : etat.illisibles ? tr('aox.casesARemplir', { n: etat.illisibles }) : tr('aox.resteSigne', { prix: (etat.reste < 0 ? '−' : '') + eurC(Math.abs(etat.reste)) })}
         </p>
       ) : null}
-      {n > 1 && total != null ? <button type="button" className="vrm-ao-second vrm-aso-plus" data-aso-egal="" onClick={() => setSaisies(partsEgales(total, n).map((c) => (c / 100).toFixed(2).replace('.', ',')))}>Parts égales</button> : null}
-      <button type="button" className="vrm-ao-principal" data-aso-enregistrer="" disabled={!etat.juste} onClick={() => onEnregistrer({ lot, saisies, inclus })}>Enregistrer</button>
-      {lot.journal ? <button type="button" className="vrm-ao-second vrm-aso-annuler" data-aso-annuler-repartition={lot.tx} onClick={() => onAnnulerRepartition(lot)}>Annuler la répartition</button> : null}
+      {n > 1 && total != null ? <button type="button" className="vrm-ao-second vrm-aso-plus" data-aso-egal="" onClick={() => setSaisies(partsEgales(total, n).map((c) => (c / 100).toFixed(2).replace('.', ',')))}>{tr('aox.partsEgales')}</button> : null}
+      <button type="button" className="vrm-ao-principal" data-aso-enregistrer="" disabled={!etat.juste} onClick={() => onEnregistrer({ lot, saisies, inclus })}>{tr('aox.enregistrer')}</button>
+      {lot.journal ? <button type="button" className="vrm-ao-second vrm-aso-annuler" data-aso-annuler-repartition={lot.tx} onClick={() => onAnnulerRepartition(lot)}>{tr('aox.annulerRepartition')}</button> : null}
     </Feuille>
   );
 }
@@ -487,18 +489,18 @@ function FeuilleLots({ lots, achatsDeclarables, onDeclarer, onOuvrir, onFermer, 
   const mots = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const candidats = (achatsDeclarables || []).filter((a) => !mots.length || mots.every((m) => String(a.titre || '').toLowerCase().includes(m))).slice(0, 40);
   return (
-    <Feuille titre="Lots" data={{ 'data-aso-feuille': 'lots', 'data-aso-etat': lots === undefined ? 'encours' : lots === null ? 'passu' : 'lu' }} onFermer={onFermer} Retour={Retour}>
+    <Feuille titre={tr('aox.lots')} data={{ 'data-aso-feuille': 'lots', 'data-aso-etat': lots === undefined ? 'encours' : lots === null ? 'passu' : 'lu' }} onFermer={onFermer} Retour={Retour}>
       {lots === undefined ? <p className="vrm-ao-vide">…</p> : lots === null ? <p className="vrm-ao-vide" data-aso-passu="">—</p> : (
-        !lots.length ? <p className="vrm-ao-vide" data-aso-vide="">Aucun lot</p> : (
+        !lots.length ? <p className="vrm-ao-vide" data-aso-vide="">{tr('aox.aucunLot')}</p> : (
           <ul className="vrm-aso-liste" data-aso-n={lots.length}>
             {lots.map((l) => (
               <li key={l.tx} className="vrm-aso-ligne is-achat" data-aso-lot={l.tx} data-aso-lot-n={l.articles.length} data-aso-reparti={l.journal ? '1' : ''}>
                 <Vignette src={l.photo} Photo={Photo}/>
                 <span className="vrm-aso-centre">
-                  <span className="vrm-aso-nom">{l.titre || 'Lot'}</span>
-                  <span className="vrm-aso-sous"><span className="vrm-aso-bloc">{eurC(l.totalArticle)}</span> · <span className="vrm-aso-bloc">{l.nLot ? `${l.articles.length}/${l.nLot} reliés` : pl(l.articles.length, 'relié')}</span>{l.journal ? <> · <span className="vrm-aso-bloc">réparti</span></> : null}</span>
+                  <span className="vrm-aso-nom">{l.titre || tr('aox.lot')}</span>
+                  <span className="vrm-aso-sous"><span className="vrm-aso-bloc">{eurC(l.totalArticle)}</span> · <span className="vrm-aso-bloc">{l.nLot ? tr('aox.nSurReliés', { n: l.articles.length, sur: l.nLot }) : tr('aox.nRelies', { n: l.articles.length })}</span>{l.journal ? <> · <span className="vrm-aso-bloc">{tr('aox.reparti')}</span></> : null}</span>
                 </span>
-                <button type="button" className="vrm-ao-ouvrir vrm-aso-btn" data-aso-repartir={l.tx} onClick={() => onOuvrir(l.tx)}>Répartir</button>
+                <button type="button" className="vrm-ao-ouvrir vrm-aso-btn" data-aso-repartir={l.tx} onClick={() => onOuvrir(l.tx)}>{tr('aox.repartir')}</button>
               </li>
             ))}
           </ul>
@@ -507,27 +509,27 @@ function FeuilleLots({ lots, achatsDeclarables, onDeclarer, onOuvrir, onFermer, 
       {ajout ? (
         <div className="vrm-aso-choix" data-aso-declarer-liste="">
           <div className="vrm-aso-cherche">
-            <input type="search" autoComplete="off" placeholder="Titre de l'achat" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Chercher un achat" data-aso-cherche-achat=""/>
-            <button type="button" className="vrm-ao-second" onClick={() => setAjout(false)}>Annuler</button>
+            <input type="search" autoComplete="off" placeholder={tr('aox.titreAchat')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr('aox.chercherAchat')} data-aso-cherche-achat=""/>
+            <button type="button" className="vrm-ao-second" onClick={() => setAjout(false)}>{tr('aox.annuler')}</button>
           </div>
           <ul className="vrm-aso-liste">
             {candidats.map((a) => (
               <li key={a.tx} className="vrm-aso-ligne is-choix">
                 <button type="button" className="vrm-aso-choisir" data-aso-declarer={a.tx} onClick={() => { onDeclarer(a.tx, true); setAjout(false); }}>
                   <Vignette src={a.photo} Photo={Photo}/>
-                  <span className="vrm-aso-centre"><span className="vrm-aso-nom">{a.titre || 'Sans titre'}</span><span className="vrm-aso-sous">{eurC(a.prix)}{a.date ? ` · ${a.date}` : ''}</span></span>
+                  <span className="vrm-aso-centre"><span className="vrm-aso-nom">{a.titre || tr('aox.sansTitre')}</span><span className="vrm-aso-sous">{eurC(a.prix)}{a.date ? ` · ${a.date}` : ''}</span></span>
                 </button>
               </li>
             ))}
           </ul>
         </div>
-      ) : <button type="button" className="vrm-ao-second vrm-aso-plus" data-aso-ajouter-lot="" onClick={() => setAjout(true)}>Ajouter un lot</button>}
+      ) : <button type="button" className="vrm-ao-second vrm-aso-plus" data-aso-ajouter-lot="" onClick={() => setAjout(true)}>{tr('aox.ajouterLot')}</button>}
     </Feuille>
   );
 }
 
 // ── L'entrée sur l'écran Achats ─────────────────────────────────────────────
-export default function AchatsOutils({ fournisseurs, delai, lots, achatsDeclarables, fichesLibres, onOuvrir, onRelier, onRepartir, onAnnulerRepartition, onDeclarerLot, onFiche, lienPublier = 'https://www.vinted.fr/items/new', Retour, Photo, ouvertInitial = '' }) {
+export default function AchatsOutils({ fournisseurs, delai, lots, achatsDeclarables, fichesLibres, onOuvrir, onRelier, onRepartir, onAnnulerRepartition, onDeclarerLot, onFiche, onImporter = null, lienPublier = 'https://www.vinted.fr/items/new', Retour, Photo, ouvertInitial = '' }) {
   const [ouvert, setOuvert] = React.useState(ouvertInitial);
   const [lotTx, setLotTx] = React.useState('');
   const ouvrir = (q) => { setOuvert(q); if (onOuvrir) onOuvrir(q); };
@@ -537,10 +539,12 @@ export default function AchatsOutils({ fournisseurs, delai, lots, achatsDeclarab
   const nPel = delai && Array.isArray(delai.pasEnLigne) ? delai.pasEnLigne.length : null;
   return (
     <>
-      <nav className="vrm-aso-outils" aria-label="Outils des achats" data-aso-outils="">
-        <button type="button" className="vrm-aso-outil" data-aso-ouvrir="fournisseurs" onClick={() => ouvrir('fournisseurs')}><span>Fournisseurs</span></button>
-        <button type="button" className="vrm-aso-outil" data-aso-ouvrir="delai" onClick={() => ouvrir('delai')}><span>Délai</span>{nPel ? <small data-aso-outil-n={nPel}>{nPel}</small> : null}</button>
-        <button type="button" className="vrm-aso-outil" data-aso-ouvrir="lots" onClick={() => ouvrir('lots')}><span>Lots</span>{nLots ? <small data-aso-outil-n={nLots}>{nLots}</small> : null}</button>
+      <nav className="vrm-aso-outils" aria-label={tr('aox.outils')} data-aso-outils="">
+        <button type="button" className="vrm-aso-outil" data-aso-ouvrir="fournisseurs" onClick={() => ouvrir('fournisseurs')}><span>{tr('aox.fournisseurs')}</span></button>
+        <button type="button" className="vrm-aso-outil" data-aso-ouvrir="delai" onClick={() => ouvrir('delai')}><span>{tr('aox.delai')}</span>{nPel ? <small data-aso-outil-n={nPel}>{nPel}</small> : null}</button>
+        <button type="button" className="vrm-aso-outil" data-aso-ouvrir="lots" onClick={() => ouvrir('lots')}><span>{tr('aox.lots')}</span>{nLots ? <small data-aso-outil-n={nLots}>{nLots}</small> : null}</button>
+        {/* (3 déc., lot import-achats-csv) « Importer un fichier » : les achats d'un autre outil (CSV) — src/composants/ImportAchatsCsv.jsx */}
+        {onImporter ? <button type="button" className="vrm-aso-outil" data-aso-ouvrir="importer" onClick={onImporter}><span>{tr('aic.menu')}</span></button> : null}
       </nav>
       {ouvert === 'fournisseurs' ? <FeuilleFournisseurs f={fournisseurs} fichesLibres={fichesLibres} onFermer={fermer} Retour={Retour} Photo={Photo}/> : null}
       {ouvert === 'delai' ? <FeuilleDelai d={delai} fichesLibres={fichesLibres} onRelier={onRelier} onFiche={onFiche} lienPublier={lienPublier} onFermer={fermer} Retour={Retour} Photo={Photo}/> : null}

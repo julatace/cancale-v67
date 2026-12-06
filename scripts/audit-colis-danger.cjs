@@ -83,7 +83,7 @@ const teste = (x, op) => {
   if (o === 'lte') return x != null && x <= v;
   if (o === 'gt') return x != null && x > v;
   if (o === 'gte') return x != null && x >= v;
-  if (o === 'like' || o === 'ilike') { const re = new RegExp('^' + v.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*').replace(/_/g, '.') + '$', o === 'ilike' ? 'i' : ''); return x != null && re.test(x); }
+  if (o === 'like' || o === 'ilike') { const re = require('./_like.cjs').likeRegex(v, o === 'ilike' ? 'i' : ''); return x != null && re.test(x); }
   if (o === 'in') return v.replace(/^\(|\)$/g, '').split(',').map((y) => y.replace(/^"|"$/g, '')).includes(x);
   if (o === 'is') return v === 'null' ? x == null : true;
   if (o === 'not') return !teste(x, v);
@@ -117,6 +117,9 @@ const HOTES_TRANSP = /(^|\.)(chronopost\.fr|vintedgo\.com|mondialrelay\.(?:fr|be
 let reponseTransporteur = () => null;
 global.fetch = async (url, opts = {}) => {
   const u = new URL(String(url));
+  // (5 déc., lot 7) Comme la vraie base tant que la migration 054 n'est pas posée : la colonne `famille`
+  // n'existe pas, PostgREST répond 400 (le passage garde alors l'ancien filtre `id=like.`).
+  if (u.searchParams.has('famille')) return new Response(JSON.stringify({ code: 'PGRST100', message: 'famille inconnue' }), { status: 400, headers: { 'content-type': 'application/json' } });
   const m = (opts.method || 'GET').toUpperCase();
   const h = opts.headers || {};
   if (HOTES_TRANSP.test(u.hostname)) { appels.push({ host: u.hostname, url: String(url) }); const r = reponseTransporteur(u); if (!r) throw new TypeError('fetch failed'); return new Response(r.body, { status: r.status, headers: { 'content-type': r.ctype || 'application/json' } }); }
