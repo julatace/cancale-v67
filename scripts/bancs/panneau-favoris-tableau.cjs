@@ -625,7 +625,7 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       const fa2 = { f0: { m: t0, vuPage: t0, verif: null, verifFin: null }, f1: fa1.f1, f2: { pasParti: t0, verif: null, verifFin: null } };
       await poserEtatF(t.pg, apres, fa2);
       a = await lireF(t.pg);
-      dit(/^envoye\|Message envoyé/.test(a.etats.f0) && !/Relu sur Vinted/.test(a.etats.f0), `${T} : après — relu, le message est là ⇒ « Message envoyé »`, a.etats.f0);
+      dit(/^envoye\|(Message envoyé|Envoyé · \d{1,2}:\d{2})/.test(a.etats.f0) && !/Relu sur Vinted/.test(a.etats.f0), `${T} : après — relu, le message est là ⇒ « Message envoyé »`, a.etats.f0);
       dit(/^nouveau\|Pas envoyé\|.*relu sur Vinted : rien n’est parti, tu peux le renvoyer/.test(a.etats.f2) && !/Relu sur Vinted \d/.test(a.etats.f2), `${T} : après — lue en entier, rien de lui ⇒ « Pas envoyé · relu sur Vinted : rien n’est parti », envoyable`, a.etats.f2);
       dit(!a.debord && !t.erreurs.length, `${T} : rien ne déborde, aucune erreur de page`, JSON.stringify({ d: a.debord, e: t.erreurs }));
       await cap(t.pg, N('2-resolu'));
