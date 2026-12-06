@@ -2917,6 +2917,7 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 ### Déplacé tel quel de CLAUDE.md §9 (3 déc., train-app #1659, pour rester sous 60 Ko)
 - **2 déc. · Favoris par la page (5.501.0)** : 0 parti depuis la 5.476 (4/4 « conversation pas ouverte ») ; piste `trouverConv`, à confirmer au 1er envoi. `2026-12-02-favoris-envoi.md`. Geste : installer 5.501.0.
 - **2 déc. · Bordereaux : classique = la vraie A4 (PR)** : une étiquette 10×15 d'origine posée à taille réelle sur une A4 (pointillé), N° ≥ 12 mm sur elle ou à côté ; l'aperçu montre la feuille entière + pastille du papier ; « Attente Vinted ». `2026-12-02-bordereau-format.md`.
+
 - **2 déc. · main remis au vert** : rouges des fusions du jour corrigés (annulés hors « Toutes », carte Achats accessible, page de l'aide à la demande, budget journée/ventes relevé +23/+22 Ko). `2026-12-02-main-vert.md`. Geste : aucun.
 ### Déplacé tel quel de CLAUDE.md §9 (3 déc., capte-en-direct, pour rester sous 60 Ko)
 - **3 déc. · Budget de démarrage (#1659)** : −65 Ko au démarrage (loupe, panneaux de Paramètres, Factur-X, fenêtres de Comptabilité à la demande), budget inchangé. `2026-12-02-budget-demarrage.md`. Geste : aucun.
@@ -2933,7 +2934,6 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 - **3 déc. · Favoris : « Envoyer » part, ext. 5.520.0** : aucun « Reprendre » ; Envoyer lève Tout arrêter (3 sources), vérification et attentes (15/h, 45/h, tour) repartent seules — Vinted, Vestiaire, Leboncoin. `2026-12-03-favoris-marche.md`. Geste : installer 5.520.0.
 - **3 déc. · Tous les pop-up en île dynamique, ext. 5.519.0** (Julien : « applique à tout ») : une file, une pilule noire en haut (`src/natif/Ile.jsx`, `ile.js`) ; extension `VRM_UI.ile`. `2026-12-03-popups-beaux.md` §Île. Geste : installer 5.519.0.
 ### Ligne déplacée telle quelle de CLAUDE.md §9 (3 déc., fusion #1593, pour rester sous 60 Ko)
-- **2 déc. · Bordereaux : classique = la vraie A4 (PR)** : une étiquette 10×15 d'origine posée à taille réelle sur une A4 (pointillé), N° ≥ 12 mm sur elle ou à côté ; l'aperçu montre la feuille entière + pastille du papier ; « Attente Vinted ». `2026-12-02-bordereau-format.md`.
 ### Lignes déplacées telles quelles de CLAUDE.md §9 (5 déc., sombre-ardoise, pour rester sous 60 Ko)
 - **3 déc. · Un geste, chaque site à sa façon** : fiche → « Partout » (prix, écrire, retirer, republier ; identité seule, table `src/gestesSites.js`, raison de `peutAgir`) ; filtre par site « — pas lu », jamais 0. `2026-12-03-gestes-partout.md`. Geste : aucun.
 - **3 déc. · Mise en ligne et lien dans l'île** : « En ligne sur … » seulement PROUVÉ ; « Reliés » APRÈS l'écriture — banc `animations-voyage`. `2026-12-03-animations-voyage.md`. Geste : aucun.
@@ -2991,7 +2991,13 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **6 déc. · Chien de garde de la fraîcheur (reprend #1577)** : un flux cassé dit une fois, « données du … » · `2026-12-01-garde-fraicheur.md` · geste : aucun.
 - **5 déc. · Faux N° rouge du Stock (bordereau)** retiré · `historique-numeros.md` · geste : aucun.
 - **5 déc. · Sombre ardoise** #C9D6E3, vert = hausse (banc `sombre-ardoise`).
-
-### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration)
 - **23 nov. · Intégration des PR du 16–17 nov.** : en ligne #1237 (rappel 3 j avant prélèvement), #1223 (reprendre 12 h), #1232 (banc barre) ; #1220, #1240 fermées (déjà sur main) ; 15 PR refusionnées et prêtes (gel des fusions jusqu'au 24 nov. 07:00 UTC) ; extension (#1186, #1191, #1219) et #1228 à refaire sur la 5.440. `2026-11-23-integration-prs.md`. Geste : aucun.
 - **23 nov. · Favoris sans geste (ext. 5.440)** : Vinted a basculé sa messagerie (uuid, `inquiries`) ; cloche trouvée seule (`vrm-trouver.js`), plus de « touche le bouton », fenêtre refaite. `2026-11-23-favoris-auto.md`. Geste : installer 5.440.0.
+### Ligne déplacée de CLAUDE.md §9 (3 déc., fusion #1610, pour rester sous 60 Ko)
+- **2 déc. · Bordereaux : classique = la vraie A4 (PR)** : une étiquette 10×15 d'origine posée à taille réelle sur une A4 (pointillé), N° ≥ 12 mm sur elle ou à côté ; l'aperçu montre la feuille entière + pastille du papier ; « Attente Vinted ». `2026-12-02-bordereau-format.md`.
+
+### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration)
+- **3 déc. · Chargement sans écran vide (#1610)** : la forme de l'écran (squelette) au lieu du logo, « Vu à hh:mm » sur les copies, aucun « Vérification… » nu ; CLS d'Achats et 1re ouverture d'Argent restent (préexistants). `2026-12-01-chargement-sans-vide.md`. Geste : aucun.
+- **3 déc. · Budget de démarrage (#1659)** : −65 Ko au démarrage (loupe, panneaux de Paramètres, Factur-X, fenêtres de Comptabilité à la demande), budget inchangé. `2026-12-02-budget-demarrage.md`. Geste : aucun.
+- **3 déc. · Dossier de passation** : livré, en cours, suite pas à pas. `docs/passation/2026-12-03-dossier/`.
+- **2 déc. · main remis au vert** : rouges des fusions du jour corrigés (annulés hors « Toutes », carte Achats accessible, page de l'aide à la demande, budget journée/ventes relevé +23/+22 Ko). `2026-12-02-main-vert.md`. Geste : aucun.

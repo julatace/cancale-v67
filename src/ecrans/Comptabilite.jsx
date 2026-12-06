@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { PlaceRetenue } from '../PlaceRetenue.jsx';
 import { ModaleAccessible } from '../natif/modaleAccessible.js';
 import AchatsAVerifier from '../natif/AchatsAVerifier.jsx';   // (29 nov., lot achats-plus) « À vérifier avant la date limite »
 import { achatsAVerifier, livraisonsDeLignes, SELECT_SUIVIS_VINTED } from '../achatsAVerifier.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
@@ -25693,7 +25694,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     { cle: 'c3', ids: ['retirer', 'messages'], apres: AF.section },
                   ] : null}/>
                 {/* (15 nov.) L'argent à venir, en résumé sous la grille : un toucher ouvre son écran (src/ArgentAVenirEcran.jsx). */}
-                {!baseKO && !premierJour ? <div className="vrm-a-venir-hote vrm-a-venir-journee" style={{ margin: "12px 0 0" }}><ArgentAVenirCarte A={liveStats && liveStats.aVenir} reserve/></div> : null}
+                {!baseKO && !premierJour ? <div className="vrm-a-venir-hote vrm-a-venir-journee" style={{ margin: "12px 0 0" }}><PlaceRetenue nom="avenir-journee" enLecture={!(liveStats && liveStats.aVenir) || !!liveStats.aVenir.enCours}><ArgentAVenirCarte A={liveStats && liveStats.aVenir} reserve/></PlaceRetenue></div> : null}
                 {!out.mois ? <div hidden data-jp-cachee="chiffres">{chiffresMois}</div> : null}
                 {ordiJournee ? null : retoursLitigesElt}
               </>);
@@ -31583,7 +31584,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // (5 nov.) Ventes en panne : la panne est dite UNE fois au-dessus (`EtatPanne`, avec « Réessayer »).
           else if (!ex.length && sales.error) return lignePostes;
           else if (!ex.length && (accountsReady !== true || (accounts.length > 0 && sales.items == null))) return (<>{lignePostes}
-            <div data-colis-lecture="" role="status" style={{fontSize:13,color:C.muted,textAlign:'center',padding:'22px 16px',lineHeight:1.6}}>{PAS_SU.enCours}</div></>
+            <div data-colis-lecture="" role="status" style={{fontSize:13,color:C.muted,textAlign:'center',padding:'22px 16px',lineHeight:1.6}}>{/* (3 déc., chargement sans vide) une brique à la place du texte d'attente nu ; la phrase reste pour le lecteur d'écran */}<span className="n-os" aria-hidden="true" style={{height:14,width:'55%',margin:'3px auto'}}/><span className="vrm-sr-seul">{PAS_SU.enCours}</span></div></>
           );
           // (5 nov., chantier D) L'état vide dit quoi attendre, en une phrase, et ce qui vit ailleurs.
           else if (!ex.length) return (<>{lignePostes}
@@ -32270,7 +32271,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             (un colis coché « Colis fait » encore chez lui revient dans « À envoyer », avec son bordereau).
             Les attributs d'avant (`data-colis-partis`, `data-parti`, `data-postes-pas-partis`…) restent. */}
         {curSub==='bordereaux' && ongletColisVu === 'envoyes' && !(colisDans === 'ventes' && VENTES_NATIF) && (()=>{
-          if (voitSite('vinted') && !Array.isArray(sales.items)) return <div data-colis-lecture="" style={{fontSize:13,color:C.muted,textAlign:'center',padding:'22px 16px',lineHeight:1.6}}>{sales.error ? 'Tes ventes Vinted n’ont pas pu être lues : les colis envoyés ne sont pas connus.' : 'Je lis tes ventes…'}</div>;
+          if (voitSite('vinted') && !Array.isArray(sales.items)) return <div data-colis-lecture="" style={{fontSize:13,color:C.muted,textAlign:'center',padding:'22px 16px',lineHeight:1.6}}>{sales.error ? 'Tes ventes Vinted n’ont pas pu être lues : les colis envoyés ne sont pas connus.' : <><span className="n-os" aria-hidden="true" style={{height:14,width:'55%',margin:'3px auto'}}/><span className="vrm-sr-seul">Je lis tes ventes…</span></>}</div>;
           // (3 nov., choix n° 3) Les retours : la carte « Retour reçu ? » (revenus, SON tap) puis le bloc
           // « Retours » (les autres étapes, les remis en stock) ; leurs ventes ne sont pas redites en dessous.
           const retoursTx = new Set(((retoursSuivis && retoursSuivis.etat === 'lu') ? [...retoursSuivis.lignes, ...retoursSuivis.remises] : []).filter((l) => l.plateforme === 'vinted').map((l) => String(l.tx)));

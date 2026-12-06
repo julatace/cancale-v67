@@ -386,6 +386,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'partenaires-recompense-clics', date: '2026-12-01', titre: 'Partenaires : ta récompense, leurs clics', phrase: 'Pose le montant (vide = fermé) ; chaque lien compte ses clics.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
   // (1er déc., lot demarrage-visible) docs/passation/2026-12-01-demarrage-visible.md : trois étapes cochées sur preuve.
   { id: 'demarrage-trois-etapes', date: '2026-12-01', titre: 'Bien démarrer en trois étapes', phrase: 'Extension connectée, compte relié, premiers chiffres : chacune se coche seule.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (1er déc., chargement sans écran vide) docs/passation/2026-12-01-chargement-sans-vide.md : la forme de l'app au lieu du logo, « Vu à hh:mm ».
+  { id: 'chargement-sans-vide', date: '2026-12-01', titre: 'L’app s’ouvre sur sa forme, jamais vide', phrase: 'Squelettes à la place du logo ; la dernière copie dit « Vu à ».', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., bug-litige-email) Un litige ouvert par l'acheteur sonne (api/_lib/litige-email.js).
   { id: 'litige-notifie', date: '2026-12-01', titre: 'Litige ouvert : une notification tout de suite', phrase: 'Vinted suspend la vente : l’échéance et la conversation, au toucher.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.482.0 `marquecle`) docs/passation/2026-12-01-marque-cle-extension.md : l'extension lit la marque À CLÉ des photos d'un dossier.

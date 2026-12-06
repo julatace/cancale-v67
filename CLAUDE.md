@@ -507,7 +507,6 @@ vérifier par `curl https://vrm.center/api/sante`.
 - Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le
   script, puis poser `EMAIL_INBOUND_SECRET` sur Vercel (l'ancien script lit encore la
   base avec l'ancienne clé : aucune facture Pro ni lien de preuve d'adresse ne part).
-- Recoller le Worker Cloudflare de `docs/email-pipeline.md` (Message-ID, rejeu sur 503).
 - Remplir `public/legal/editeur.js` (10 champs) ET `src/contact.js` : **tant qu'ils sont
   vides, personne ne peut payer** ; faire relire CGV et formulaire de rétractation.
 - Stripe : recréer le prix `vrm_mensuel` à **16,99 €** (sinon le paiement reste fermé),
@@ -515,8 +514,6 @@ vérifier par `curl https://vrm.center/api/sante`.
 - Supabase : Site URL `https://vrm.center` et Redirect URLs, SMTP personnalisé,
   confirmation d'email obligatoire ; (pour Discord) activer le fournisseur Discord et « Allow manual linking » (lot DJ6).
 - Migration **016** (mode équipe) : pas à pas sans terminal dans `2026-11-11-equipe-pret.md` §4.
-- Repasser sur Vinted connecté sur les comptes dont la lecture est ancienne (la ligne de
-  fraîcheur les nomme).
 - Décider : second cron le dimanche soir ; garder ou non le retrait eBay automatique
   (ALLUMÉ chez lui) ; libellés de la barre du bas à 9 px.
 
