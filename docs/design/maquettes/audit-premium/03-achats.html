@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=390">
+<title>Achats — maquette</title>
+<link rel="stylesheet" href="ile.css">
+<style>
+  .bande { display: flex; align-items: flex-end; gap: 0; margin: 0 4px 14px; }
+  .bande .grand { flex: 1.85; min-width: 0; }
+  .bande .lib { font: 500 12px/16px Inter; color: var(--gris); display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+  .bande .lib button { flex: none; width: 44px; height: 44px; margin: -14px -16px -14px -12px; display: grid; place-items: center; color: var(--gris); }
+  .bande .gros { font: 700 34px/38px "Inter Display", Inter; letter-spacing: -.03em; margin-top: 2px; }
+  .bande .petit { flex: 1; min-width: 0; padding-left: 12px; border-left: .5px solid var(--trait); }
+  .bande .petit b { display: block; font: 700 22px/26px Inter; letter-spacing: -.02em; }
+  .outils { display: flex; gap: 8px; margin-top: 10px; }
+  .outils .pilule { padding: 0 14px; }
+  .info { display: flex; align-items: center; justify-content: space-between; margin: 2px 6px 0; font: 400 13px/18px Inter; color: var(--gris); }
+  .info .q { display: inline-flex; align-items: center; gap: 4px; height: 44px; color: var(--gris); }
+  .info .maj { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding-left: 8px; color: var(--gris); white-space: nowrap; }
+  .groupe { display: flex; align-items: center; justify-content: space-between; margin: 0 8px 6px; font: 600 13px/18px Inter; color: var(--gris); }
+  .achat { display: flex; align-items: center; gap: 12px; min-height: 66px; padding: 8px 16px 8px 10px; background: var(--ile); border-radius: 24px; box-shadow: var(--filet); }
+  .tuile { width: 46px; height: 46px; border-radius: 15px; background: linear-gradient(180deg, #1B1C20, #121316); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .08); display: grid; place-items: center; color: #6C6F75; flex: none; }
+  .achat .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .achat .t { font: 600 15px/19px Inter; letter-spacing: -.01em; white-space: nowrap; }
+  .achat .s { font: 400 13px/16px Inter; color: var(--gris); white-space: nowrap; }
+  .achat .droite { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+  .achat .date { font: 500 13px/16px Inter; color: var(--gris); }
+  .etat { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 11px; background: #1C1D21; box-shadow: var(--filet); font: 600 12px/22px Inter; color: var(--encre); white-space: nowrap; }
+</style></head>
+<body><div class="ecran"><div class="defile">
+  <header class="haut">
+    <button class="rond" aria-label="Messages, 9 non lus"><svg class="i"><use href="#bulle"/></svg><span class="pastille num">9</span></button>
+    <button class="rond" aria-label="Mon compte"><svg class="i"><use href="#moi"/></svg></button>
+  </header>
+  <h1 class="titre">Achats<button class="rond" aria-label="Choisir une action"><svg class="i"><use href="#plusieurs"/></svg></button></h1>
+
+  <div class="bande">
+    <div class="grand"><div class="lib">Dépensé · déc.<button aria-label="Comment c’est compté"><svg class="i pp"><use href="#question"/></svg></button></div><div class="gros num affiche">189 €</div></div>
+    <div class="petit"><span class="lib">En route</span><b class="num">60</b></div>
+    <div class="petit"><span class="lib">À retirer</span><b class="num">0</b></div>
+    <div class="petit"><span class="lib">Arrivés</span><b class="num">120</b></div>
+  </div>
+
+  <button class="rangee" style="min-height:52px;width:100%"><span class="point" style="margin-left:8px"></span><span class="col"><span class="t" style="font-weight:500"><b>120 arrivés sans vente</b> · les relier</span></span><svg class="i chevron"><use href="#chevron"/></svg></button>
+
+  <div class="cherche" style="margin-top:12px"><svg class="i p"><use href="#cherche"/></svg><span>Achat, N°, code…</span><button class="rond" aria-label="Dicter"><svg class="i p"><use href="#micro"/></svg></button></div>
+  <div class="outils">
+    <button class="pilule" aria-pressed="true">Toutes <span class="n num">240</span><svg class="i pp"><use href="#bas"/></svg></button>
+    <button class="pilule">Tous les comptes<svg class="i pp"><use href="#bas"/></svg></button>
+    <button class="pilule" aria-label="Trier et filtrer" style="padding:0;width:44px;justify-content:center"><svg class="i p"><use href="#filtre"/></svg></button>
+  </div>
+  <div class="info"><button class="q">240 sans n° de suivi<svg class="i pp"><use href="#question"/></svg></button><button class="maj" aria-label="Actualiser">il y a 2 min<svg class="i pp"><use href="#horloge"/></svg></button></div>
+
+  <div class="groupe"><span>Point pas encore lu</span><span class="num">60</span></div>
+  <div class="pile entre">
+    <div class="achat" data-premiere><span class="tuile"><svg class="i"><use href="#boite"/></svg></span><div class="col"><div class="t">Adidas achat 1</div><div class="s num">21,00 € · vendeur_1</div></div><div class="droite"><span class="date">2 déc.</span><span class="etat">À retirer</span></div></div>
+    <div class="achat"><span class="tuile"><svg class="i"><use href="#boite"/></svg></span><div class="col"><div class="t">Adidas achat 1</div><div class="s num">21,00 € · vendeur_2</div></div><div class="droite"><span class="date">2 déc.</span><span class="etat">À retirer</span></div></div>
+    <div class="achat"><span class="tuile"><svg class="i"><use href="#boite"/></svg></span><div class="col"><div class="t">Adidas achat 1</div><div class="s num">21,00 € · vendeur_3</div></div><div class="droite"><span class="date">2 déc.</span><span class="etat">À retirer</span></div></div>
+    <div class="achat"><span class="tuile"><svg class="i"><use href="#boite"/></svg></span><div class="col"><div class="t">Vans achat 5</div><div class="s num">21,00 € · vendeur_1</div></div><div class="droite"><span class="date">28 nov.</span><span class="etat">À retirer</span></div></div>
+    <div class="achat"><span class="tuile"><svg class="i"><use href="#boite"/></svg></span><div class="col"><div class="t">Vans achat 5</div><div class="s num">21,00 € · vendeur_2</div></div><div class="droite"><span class="date">28 nov.</span><span class="etat">À retirer</span></div></div>
+  </div>
+</div>
+<div class="voile-bas"></div>
+<nav class="onglets" data-actif="achats" data-ventes="30"></nav>
+</div>
+<script src="icones.js"></script>
+</body></html>

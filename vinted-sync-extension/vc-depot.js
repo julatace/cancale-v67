@@ -66,6 +66,8 @@
 
 
   function toast(msg) {
+    // 5.519 (3 déc., popups-beaux) : l'île dynamique de l'extension (vrm-ui.js `ile`), comme dans l'app.
+    if (globalThis.VRM_UI && globalThis.VRM_UI.ile) { globalThis.VRM_UI.ile(msg); return; }
     let el = document.getElementById('vrm-vc-toast');
     if (!el) {
       el = document.createElement('div'); el.id = 'vrm-vc-toast';
@@ -535,7 +537,7 @@
   //     formulaire, ou dit « soumis / en cours de vérification ») — jamais deviné.
   const PRIX_ARGENT_VC = /€|\beuros?\b|\beur\b|\d[.,]\d{2}\b|booster|boost|payer|paiement|premium|\bpack\b|mise en avant|mettre en avant|sponsoris|vitrine|spotlight|featur|promot/i;
   const NOM_BOOST_VC = /(boost|promot|featur|spotlight|sponsor|vitrine|mise en avant|mettre en avant|premium|\bpack\b|visibilit|highlight|top.?liste|remont|bump)/i;
-  const NOTRE_UI_VC = (el) => !!(el.closest && el.closest('#vrm-vc-b,#vrm-vc-toast,#vrm-badge,[data-vrm]'));
+  const NOTRE_UI_VC = (el) => !!(el.closest && el.closest('#vrm-vc-b,#vrm-vc-toast,#vrm-ile,#vrm-badge,[data-vrm]'));
   const attendreVc = (ms) => new Promise((r) => setTimeout(r, ms));
   function libelleDe(el) {
     try {

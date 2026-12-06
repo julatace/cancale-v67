@@ -3,7 +3,19 @@
 //  Récit et chiffres : docs/passation/2026-11-20-iphone-rapide.md.
 //
 //    node scripts/bancs/iphone-rapide.cjs <dist> [port]
-//    CPU=4 (×4 par défaut ; 6 = un iPhone plus ancien) · JSON=<fichier> (relevé complet) · TOURS=1 · ETAPES=demarrage,onglets,defilement
+//    CPU=4 (×4 par défaut ; 6 = un iPhone plus ancien) · JSON=<fichier> (relevé complet) · TOURS=1 · ETAPES=demarrage,onglets,defilement,gestes
+//    (28 nov., vitesse-fluide) LARGEUR=1512 : l'ordinateur (1512 × 945, souris, barre latérale) au lieu de l'iPhone ; le
+//    réseau et le processeur restent ceux réglés. ETAPES=…,gestes : l'INP (Event Timing : du geste à l'image suivante) d'une
+//    frappe dans la recherche d'Annonces et de Ventes, d'une case cochée, de l'ouverture d'une fiche. Chaque changement
+//    d'onglet rapporte aussi son INP (`inp`).
+//
+//    (29 nov., vitesse-3) `XP_HAS=1` : ce que coûte une insertion au cœur de chaque écran et les `:has()` non-sujet qui la
+//    rendent chère (bissection) · `PROFIL_CASE=<préfixe>` : profil du coche · `COMMITS=1` : les validations de l'ouverture ·
+//    `LECTURES=3` : toutes les lectures datées · (30 nov.) `COMMITS_FILTRE=Comptabilite` : les états de CE composant · `INVAL=2` : toutes les invalidations · `SELECTEURS_PAR=1` : un relevé par geste.
+//    (29 nov., vitesse-4) `XP_HAS_ECRANS=messages,argent` : `XP_HAS` sur ces écrans (ouverts par `vrm:aller`) après l'ouverture.
+//    (30 nov., vitesse-5) `RENDUS=1` : les rendus de chaque composant pendant l'ouverture (build lisible : `VRM_SANS_NOMS=1`) ;
+//    (30 nov., structure-s2a) `RENDUS_TOUT=1` : tous les composants, pas seulement les 30 premiers.
+//    (30 nov., structure-s2b) `RAISONS=AppCoeur,Comptabilite` (avec `RENDUS=1`) : pourquoi chacun a rendu (props, états, « = » si pose inutile).
 //
 //  COMME UN IPHONE : Chromium, 390 × 844, densité 3, tactile, mobile, processeur ×CPU (CDP), réseau 4G réaliste pour les
 //  fichiers de l'app (CDP : 150 ms d'aller-retour, 9 Mbit/s descendant, 3 Mbit/s montant) ; la base est servie par le banc
@@ -36,6 +48,7 @@ const base = fabriquer({ volumeReel: true, qr: true, ventes: 1500, achats: 800, 
 // (api/_lib/commandes-lecture.js EXÉCUTÉE ici, loi 10), servie au même débit sur ses octets COMPRESSÉS.
 if (process.env.FORME === 'reelle') require(path.join(__dirname, '_commandes-forme.cjs')).formeReelle(base);
 const SESSION = process.env.SESSION ? { access_token: 'aaa.bbb.banc', refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: '11111111-2222-3333-4444-555555555555', email: 'banc@exemple.fr' } } : null;
+const routeDemarrageDuBanc = SESSION ? require(path.join(__dirname, '_route-demarrage.cjs')).routeDemarrage({ base, repondre }) : null;
 const routeCommandesDuBanc = SESSION ? require(path.join(__dirname, '_route-commandes.cjs')).routeCommandes({ base, repondre, uid: SESSION.user.id, panne: process.env.ROUTE === 'panne' ? 'base' : null }) : null;
 const DIST = path.resolve(process.argv[2] || path.join(RACINE, 'dist'));
 const PORT = +(process.argv[3] || process.env.BANC_PORT || (21000 + Math.floor(Math.random() * 9000)));
@@ -44,6 +57,10 @@ const RTT = 150, DEBIT = Number(process.env.MBIT || 9) * 1e6 / 8;   // octets/s 
 const RESEAU = { offline: false, latency: RTT, downloadThroughput: DEBIT, uploadThroughput: Math.min(3e6, DEBIT * 8 / 2) / 8 };
 let LECTURES = []; let T_NAV = 0;
 const ETAPES = String(process.env.ETAPES || 'demarrage,onglets,defilement').split(',');
+const ORDI = Number(process.env.LARGEUR || 390) >= 1000;
+// Un toucher au téléphone, un clic à l'ordinateur ; un onglet est dans la barre du bas OU dans la barre latérale.
+const TAP = (loc, o) => (ORDI ? loc.click(o) : loc.tap(o));
+const SEL_ONGLET = (cle) => [cle, cle === 'paires' ? 'annonces' : null].filter(Boolean).map((c) => `[data-n-onglet="${c}"], [data-n-laterale] [data-n-entree="${c}"], [data-n-laterale] [data-nav-entree="${c}"]`).join(', ');
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ── Les fichiers de l'app, comme Vercel : compressés, /assets immuables, index.html jamais en cache ──
@@ -70,15 +87,61 @@ function jalons() {
   window.__vrmIphone = J;
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) J.longues.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ type: 'longtask', buffered: true }); } catch (_) {}
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.name === 'first-contentful-paint') J.fcp = Math.round(e.startTime); }).observe({ type: 'paint', buffered: true }); } catch (_) {}
+  // (28 nov.) Event Timing : chaque interaction (toucher, clic, frappe) — durée du geste à l'image suivante (c'est l'INP).
+  J.evts = [];
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.interactionId) J.evts.push({ n: e.name, d: Math.round(e.duration), t: Math.round(e.startTime), p: Math.round(e.processingEnd - e.processingStart) }); }).observe({ type: 'event', durationThreshold: 16, buffered: true }); } catch (_) {}
   const voir = () => {
     const t = Math.round(performance.now());
-    if (J.coque == null && document.querySelector('[data-n-onglets] [data-n-onglet]')) J.coque = t;
+    if (J.coque == null && document.querySelector('[data-n-onglets] [data-n-onglet], [data-n-laterale] .n-laterale-entree')) J.coque = t;
     if (J.utile == null && document.querySelector('[data-attente-ecran="journee"][data-attente="pret"], [data-attente-ecran="journee"][data-attente="plafond"]')) J.utile = t;
-    if (J.chiffres == null && document.querySelector('[data-v2-chiffres="lu"], [data-vendu-mois]:not([data-vendu-mois=""])')) J.chiffres = t;
+    // (29 nov., vitesse-3) Les chiffres d'Aujourd'hui LUS : le grand chiffre de l'app (`data-jv2-vendu` rempli : un montant,
+    // « 0 » = rien vendu) — dans l'écran vrai (montré ou encore caché derrière sa copie), jamais dans la copie ni l'aperçu.
+    if (J.chiffres == null && [...document.querySelectorAll('[data-v2-chiffres="lu"], [data-vendu-mois]:not([data-vendu-mois=""]), [data-jv2-vendu]:not([data-jv2-vendu=""])')].some((x) => !x.closest('[data-apercu], [data-copie-ecran]'))) J.chiffres = t;
+    // (28 nov., vitesse-2) Ce que l'écran d'Aujourd'hui attend encore (`data-attente-manque`), daté : qui retient l'écran
+    // utile ; et, données là mais écran vrai encore caché, les briques d'attente de son premier écran (`MANQUES=1`).
+    if (J.utile == null) {
+      const e = document.querySelector('[data-attente-ecran="journee"]');
+      const m = e ? (e.getAttribute('data-attente') || '') + ':' + (e.getAttribute('data-attente-manque') || '') : '';
+      if (!J.manques) J.manques = [];
+      if (m && (!J.manques.length || J.manques[J.manques.length - 1][1] !== m)) J.manques.push([t, m]);
+      if (e && /^(instantane|attente):$/.test(m) && !J.briques) {
+        const lire = () => { const h = e.querySelector('.vrm-attente-cache'); if (!h) return []; return [...h.querySelectorAll('.n-os, .vrm-sq-barre')].filter((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.width > 0 && r.top < innerHeight && r.bottom > 0; }).slice(0, 6).map((b) => { const ch = []; let x = b; for (let i = 0; x && i < 8; i++, x = x.parentElement) { const d = [...x.attributes].filter((a) => a.name.startsWith('data-')).map((a) => a.name).slice(0, 2).join(','); ch.push(x.tagName.toLowerCase() + (typeof x.className === 'string' && x.className ? '.' + x.className.split(' ')[0] : '') + (d ? '[' + d + ']' : '')); } return ch.join(' < '); }); };
+        J.briques = { t, a: lire() }; setTimeout(() => { J.briques.b = lire(); }, 3000);
+      }
+    }
   };
-  // Les chiffres d'Aujourd'hui (« Vendu · mois » suivi d'un montant) : lus dans le texte, toutes les 100 ms.
-  const iv = setInterval(() => { if (J.chiffres != null) return clearInterval(iv); const m = document.querySelector('main') || document.body; if (m && /Vendu\s*·\s*mois\s*[\d\s\u202f\u00a0]+(,\d+)?\s*€/.test(m.innerText || '')) J.chiffres = Math.round(performance.now()); }, 100);
-  document.addEventListener('DOMContentLoaded', () => { voir(); new MutationObserver(voir).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-attente', 'data-v2-chiffres'] }); });
+  // (29 nov., vitesse-3) Plus de sonde par le TEXTE (« Vendu · mois », un `innerText` de tout <main> toutes les 100 ms) :
+  // le texte avait changé, elle ne trouvait plus rien et tournait 30 s à chaque ouverture (≈ 0,8 s de fil au profil ×4,
+  // sur TOUTES les mesures). Les chiffres se lisent sur l'attribut, avec le reste (`voir`).
+  document.addEventListener('DOMContentLoaded', () => { voir(); new MutationObserver(voir).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-attente', 'data-v2-chiffres', 'data-attente-manque', 'data-jv2-vendu'] }); });
+}
+
+// (29 nov., vitesse-3) `XP_HAS=1` : ce que coûte une insertion dans l'écran (style + mise en page forcés), et les règles
+// `:has()` NON-SUJET (quelque chose suit le `:has(…)`) qui, à elles seules, la rendent chère (bissection : la feuille ne
+// garde que ce sous-ensemble des non-sujets). Mesure seulement : les règles retirées sont remises à leur place.
+function xpHas(selConteneur) {
+  const zone = [...document.querySelectorAll(selConteneur)].find((x) => x.getClientRects().length) || document.body;
+  // Le point d'insertion : au cœur du contenu (on descend par l'enfant le plus lourd tant qu'il porte plus de 300 éléments).
+  let pc = zone; for (;;) { let lourd = null, n = 300; for (const c of pc.children) { const m = c.getElementsByTagName('*').length; if (m > n) { n = m; lourd = c; } } if (!lourd) break; pc = lourd; }
+  const t = () => { let best = 1e9; for (let k = 0; k < 2; k++) { document.body.offsetHeight; const a = performance.now(); const d = document.createElement('div'); d.className = 'xp-has'; d.textContent = 'x'; pc.appendChild(d); document.body.offsetHeight; best = Math.min(best, performance.now() - a); d.remove(); document.body.offsetHeight; } return Math.round(best); };
+  const tous = [];
+  const marcher = (liste, porteur) => { for (let i = 0; i < liste.length; i++) { const r = liste[i]; if (r.cssRules && !(r instanceof CSSStyleRule)) marcher(r.cssRules, r); else if (r instanceof CSSStyleRule && /:has\(/.test(r.selectorText)) tous.push({ porteur, i, txt: r.cssText, sel: r.selectorText }); } };
+  for (const sh of document.styleSheets) { try { marcher(sh.cssRules, sh); } catch (_) {} }
+  const sans = (sub) => { const groupes = new Map(); for (const x of sub) { if (!groupes.has(x.porteur)) groupes.set(x.porteur, []); groupes.get(x.porteur).push(x); }
+    for (const [p, l] of groupes) l.sort((a, b) => b.i - a.i).forEach((x) => p.deleteRule(x.i));
+    const ms = t();
+    for (const [p, l] of groupes) l.sort((a, b) => a.i - b.i).forEach((x) => p.insertRule(x.txt, x.i));
+    return ms; };
+  const parties = (sel) => { const out = []; let d = 0, cur = ''; for (const ch of sel) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && d === 0) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out.map((x) => x.trim()); };
+  const finHas = (p) => { const i = p.lastIndexOf(':has('); if (i < 0) return ''; let d = 0, j = i + 4; for (; j < p.length; j++) { if (p[j] === '(') d++; if (p[j] === ')') { d--; if (d === 0) break; } } return p.slice(j + 1); };
+  const nonSujet = (x) => parties(x.sel).some((p) => /:has\(/.test(p) && /[\s>+~]/.test(finHas(p).replace(/^(:not\([^)]*\)|:where\([^)]*\)|:is\([^)]*\)|\[[^\]]*\]|\.[\w-]+|:[\w-]+|\))*/, '')));
+  const A = tous.filter(nonSujet);
+  const r = { noeuds: zone.getElementsByTagName('*').length, point: pc.tagName + '.' + String(pc.className).split(' ')[0], base: t(), n: tous.length, nonSujet: A.length, sansNonSujet: sans(A), sansTous: sans(tous) };
+  const seul = (K) => { const ks = new Set(K); return sans(A.filter((x) => !ks.has(x))); };
+  r.coupables = []; r.pas = 0;
+  const chercher = (l) => { if (r.pas > 160) return; r.pas++; const c = seul(l); if (c < Math.max(40, r.sansNonSujet * 3)) return; if (l.length === 1) { r.coupables.push([c, l[0].sel.slice(0, 400)]); return; } const m = l.length >> 1; chercher(l.slice(0, m)); chercher(l.slice(m)); };
+  chercher(A);
+  return r;
 }
 
 async function preparer(ctx) {
@@ -113,10 +176,46 @@ async function preparer(ctx) {
           if (f.child) pile.push(f.child); if (f.sibling) pile.push(f.sibling);
           if (typeof f.type !== 'function' || !f.alternate) continue;
           let h = f.memoizedState, h0 = f.alternate.memoizedState, i = 0;
-          while (h && h0 && i < 400) { if (h.queue && h.memoizedState !== h0.memoizedState) { const k = (f.type.name || '?') + '#' + i + ' ' + String(f.type).slice(0, 90).replace(/\s+/g, ' '); C.par[k] = (C.par[k] || 0) + 1; if (C.par[k] > 3) h.queue.__vrmMarque = k.slice(0, 30); const ex = (C.ex = C.ex || {}); (ex[k] = ex[k] || []); if (ex[k].length < 4) { let v; try { v = JSON.stringify(h.memoizedState); } catch (_) { v = String(h.memoizedState); } let v0; try { v0 = JSON.stringify(h0.memoizedState); } catch (_) { v0 = String(h0.memoizedState); } ex[k].push(String(v0).slice(0, 160) + ' => ' + String(v).slice(0, 160)); } } h = h.next; h0 = h0.next; i++; }
+          while (h && h0 && i < 3000) { if (h.queue && h.memoizedState !== h0.memoizedState) { const k = (f.type.name || '?') + '#' + i + ' ' + String(f.type).slice(0, 90).replace(/\s+/g, ' '); C.par[k] = (C.par[k] || 0) + 1; if (C.par[k] > 3) h.queue.__vrmMarque = k.slice(0, 30); const ex = (C.ex = C.ex || {}); (ex[k] = ex[k] || []); if (ex[k].length < 4) { let v; try { v = JSON.stringify(h.memoizedState); } catch (_) { v = String(h.memoizedState); } let v0; try { v0 = JSON.stringify(h0.memoizedState); } catch (_) { v0 = String(h0.memoizedState); } ex[k].push(String(v0).slice(0, 160) + ' => ' + String(v).slice(0, 160)); } } h = h.next; h0 = h0.next; i++; }
         }
       } };
   }, !!process.env.COMMITS);
+  // (30 nov., vitesse-5) `RENDUS=1` : combien de fois chaque composant s'est RENDU pendant l'ouverture (jusqu'à l'écran utile) —
+  // une fibre a rendu si elle est neuve ou si ses props / son état ont changé de référence (une fibre « sautée » par React
+  // garde les mêmes). Pour trouver ce qui re-rend l'écran caché à chaque arrivée de donnée. Ne s'additionne pas à COMMITS.
+  if (process.env.RENDUS && !process.env.COMMITS) await ctx.addInitScript((RAISONS) => {
+    const R = window.__vrmRendus = { n: 0, par: {}, t: [], vus: new WeakMap(), raisons: {} };
+    window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = { supportsFiber: true, renderers: new Map(), inject() { return 1; }, onScheduleFiberRoot() {}, onCommitFiberUnmount() {}, onPostCommitFiberRoot() {}, checkDCE() {},
+      onCommitFiberRoot(_id, root) {
+        const J = window.__vrmIphone; if (J && J.utile != null) return;
+        R.n++; const pile = [root.current]; let vus = 0; const ici = {};
+        while (pile.length && vus < 300000) { const f = pile.pop(); vus++;
+          if (f.child) pile.push(f.child); if (f.sibling) pile.push(f.sibling);
+          if (typeof f.type !== 'function' && !(f.type && typeof f.type.type === 'function')) continue;
+          // (30 nov., structure-s2a) Une fibre que React n'a PAS reprise (un parent mémorisé qui a sauté : `React.memo`) reste
+          // partagée d'une validation à l'autre, et son `alternate` est une version plus ancienne : comparée à lui, elle était
+          // comptée « rendue » à chaque validation. On compare à ce que le banc a VU de cette fibre (elle et son alternate).
+          const a = f.alternate; const vu = R.vus.get(f) || (a && R.vus.get(a));
+          if (vu ? (vu.p === f.memoizedProps && vu.s === f.memoizedState) : (a && a.memoizedProps === f.memoizedProps && a.memoizedState === f.memoizedState)) continue;
+          const rec = { p: f.memoizedProps, s: f.memoizedState }; R.vus.set(f, rec); if (a) R.vus.set(a, rec);
+          const t = typeof f.type === 'function' ? f.type : f.type.type; const k = t.displayName || t.name || '?'; ici[k] = 1; R.par[k] = (R.par[k] || 0) + 1;
+          // (30 nov., structure-s2b) `RAISONS=AppCoeur,Comptabilite` : POURQUOI ce composant a rendu — neuf, props changées
+          // (clés, par référence), états changés (n° de crochet ; « = » quand le contenu est le même : une pose inutile).
+          if (RAISONS && RAISONS.includes(k)) {
+            const ant = vu || (a ? { p: a.memoizedProps, s: a.memoizedState } : null); const rs = [];
+            const egal = (x, y) => { try { return JSON.stringify(x) === JSON.stringify(y); } catch (_) { return false; } };
+            if (!ant) rs.push('neuf');
+            else {
+              if (ant.p !== f.memoizedProps) { const ks = new Set([...Object.keys(ant.p || {}), ...Object.keys(f.memoizedProps || {})]); const ch = [...ks].filter((x) => (ant.p || {})[x] !== (f.memoizedProps || {})[x]); rs.push('props:' + (ch.length ? ch.join(',') : '(même contenu)')); }
+              let h = f.memoizedState, h0 = ant.s, i = 0;
+              while (h && h0 && i < 3000) { if (h.queue && h.memoizedState !== h0.memoizedState) rs.push('#' + i + (egal(h.memoizedState, h0.memoizedState) ? '=' : '')); h = h.next; h0 = h0.next; i++; }
+              if (rs.length === 0) rs.push('?contexte');
+            }
+            (R.raisons[k] = R.raisons[k] || []).push(Math.round(performance.now()) + ' ' + rs.join(' '));
+          } }
+        if (R.t.length < 120) R.t.push(Math.round(performance.now()) + ':' + ['AppCoeur', 'Comptabilite', 'SectionJournee'].filter((k) => ici[k]).join('+'));
+      } };
+  }, String(process.env.RAISONS || '').split(',').filter(Boolean));
   // (22 nov.) `ECRITURES=1` : les sauvegardes (`vrm:save`, par clé) pendant chaque geste — pour trouver une boucle d'écriture.
   if (process.env.ECRITURES) await ctx.addInitScript(() => { window.__vrmEcrits = {}; window.addEventListener('vrm:save', (e) => { const k = (e && e.detail && e.detail.k) || '?'; window.__vrmEcrits[k] = (window.__vrmEcrits[k] || 0) + 1; }); });
   // Photos de Vinted : coupées (le banc ne joint rien) ; l'app montre son pictogramme.
@@ -149,6 +248,19 @@ async function preparer(ctx) {
     return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(corps) }); });
   if (SESSION) {
     await ctx.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(/\/auth\/v1\/user/.test(r.request().url()) ? { id: SESSION.user.id, email: SESSION.user.email, aud: 'authenticated', role: 'authenticated', email_confirmed_at: '2026-01-01T00:00:00Z', identities: [], app_metadata: { provider: 'email' }, user_metadata: {} } : /factors|aal/.test(r.request().url()) ? { currentLevel: 'aal1', nextLevel: 'aal1', all: [], totp: [] } : { access_token: SESSION.access_token, refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
+    // (30 nov., S4) La VRAIE lecture groupée du démarrage (api/_lib/demarrage.js EXÉCUTÉE ici, loi 10) : la route lit la
+    // base du banc au nom de la session (toutes les lignes du banc sont à ce vendeur) ; servie au débit du banc sur ses
+    // octets compressés (gzip, comme le CDN). `DEMARRAGE=panne` : la route répond 503 (le navigateur relit comme avant).
+    await ctx.route('**/api/compte?mode=demarrage*', async (route) => {
+      const rq = route.request(); const h = await rq.allHeaders();
+      const debut = Date.now() - T_NAV;
+      if (process.env.DEMARRAGE === 'panne') { await attendre(RTT); LECTURES.push({ u: 'ROUTE demarrage (panne)', o: 0, d: debut, f: Date.now() - T_NAV }); return route.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false}' }); }
+      const rep = await routeDemarrageDuBanc(rq.url(), { authorization: h.authorization });
+      const octets = rep.octets; const res = { statusCode: rep.status, corps: rep.corps };
+      await attendre(RTT + Math.round(octets / DEBIT * 1000));
+      LECTURES.push({ u: 'ROUTE demarrage ' + decodeURIComponent(rq.url().replace(/^.*ids=/, '')).slice(0, 110), o: octets, d: debut, f: Date.now() - T_NAV });
+      return route.fulfill({ status: res.statusCode, contentType: 'application/json', body: res.corps });
+    });
     // La VRAIE route des commandes (enregistrée après `**/api/**` : Playwright prend la dernière d'abord).
     await ctx.route('**/api/compte?mode=commandes-lire*', async (route) => {
       const rq = route.request(); const h = await rq.allHeaders();
@@ -193,6 +305,25 @@ function agreger(profil) {
   return { propre: top(propre, 80), inclusif: top(inclusif, 200) };
 }
 
+// Les lignes `app_data` que porte chaque lecture (par id, toutes projections confondues).
+function parLigne(lectures) {
+  const n = {};
+  for (const x of lectures) {
+    const u = String(x.plein || x.u || '');
+    if (!/^app_data\?/.test(u)) continue;
+    const q = u.split('\n')[0].slice('app_data?'.length);
+    const ids = [];
+    for (const m of q.split('&')) {
+      const i = m.indexOf('='); if (i < 0) continue;
+      if (m.slice(0, i) === 'id') { const v = m.slice(i + 1); if (v.startsWith('eq.')) ids.push(v.slice(3)); else if (/^in\.\(.*\)$/.test(v)) for (const y of v.slice(4, -1).split(',')) ids.push(y.replace(/^"|"$/g, '')); else ids.push(v); }
+      else if (m.slice(0, i) === 'or') ids.push('or:' + m.slice(i + 1, i + 60));
+    }
+    if (!ids.length) ids.push('(sans id)');
+    for (const k of new Set(ids)) n[k] = (n[k] || 0) + 1;
+  }
+  return n;
+}
+
 // ── Une ouverture : de la navigation à l'écran utile, puis au calme ──
 async function ouvrirApp(ctx, quand) {
   const pg = await ctx.newPage();
@@ -207,32 +338,65 @@ async function ouvrirApp(ctx, quand) {
   const aller = async () => { await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded', timeout: 120000 }); };
   const pretO = () => { const J = window.__vrmIphone; return J && J.utile != null && J.chiffres != null; };
   let traceO = null;
-  if (process.env.OUVERTURE_NOMS && quand === process.env.OUVERTURE_NOMS) { traceO = await tracer(pg, cdp, aller, pretO); console.log('  (trace de l\'ouverture ' + quand + ' : CPU ' + traceO.cpu + ' ms · style ' + traceO.style + ' · mise en page ' + traceO.page + ')'); }
+  if (process.env.OUVERTURE_NOMS && process.env.OUVERTURE_NOMS.split(',').includes(quand)) { traceO = await tracer(pg, cdp, aller, pretO); console.log('  (trace de l\'ouverture ' + quand + ' : CPU ' + traceO.cpu + ' ms · style ' + traceO.style + ' · mise en page ' + traceO.page + ')'); }
   else {
     await aller();
     if (profiler && process.env.PROFIL_COQUE) { await pg.waitForFunction(() => window.__vrmIphone && window.__vrmIphone.coque != null, null, { timeout: 120000, polling: 50 }).catch(() => {}); const { profile } = await cdp.send('Profiler.stop'); fs.writeFileSync(process.env.PROFIL, JSON.stringify(agreger(profile), null, 1)); }
     await pg.waitForFunction(pretO, null, { timeout: 120000, polling: 100 }).catch(() => {});
   }
   const J = await pg.evaluate(() => window.__vrmIphone);
-  if (profiler && !process.env.PROFIL_COQUE) { const { profile } = await cdp.send('Profiler.stop'); fs.writeFileSync(process.env.PROFIL, JSON.stringify(agreger(profile), null, 1)); }
+  if (process.env.XP_HAS && quand === 'chaud 2') { await attendre(3000); console.log('    XP_HAS journee ' + JSON.stringify(await pg.evaluate(xpHas, '.vrm-main').catch((e) => 'ERR ' + String(e.message || e).slice(0, 300)))); }
+  // (29 nov., vitesse-4) `XP_HAS_ECRANS=messages,argent` : la même expérience sur d'autres écrans (ouverts par `vrm:aller`).
+  if (process.env.XP_HAS_ECRANS && quand === 'chaud 2') for (const ec of process.env.XP_HAS_ECRANS.split(',')) { await pg.evaluate((e) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: e })), ec); await attendre(8000); console.log('    XP_HAS ' + ec + ' ' + JSON.stringify(await pg.evaluate(xpHas, '.vrm-main').catch((e) => 'ERR ' + String(e.message || e).slice(0, 300)))); }
+  // (29 nov., vitesse-3) `COMMITS=1` : les validations de React de l'ouverture (jusqu'à l'écran utile) et les états qui ont changé.
+  if (process.env.COMMITS) { const c = await pg.evaluate((filtre) => { const C = window.__vrmCommits || { n: 0, par: {} }; return { n: C.n, top: Object.entries(C.par).filter(([k]) => !filtre || k.startsWith(filtre)).sort((a, b) => b[1] - a[1]).slice(0, filtre ? 80 : 25).map(([k, n]) => n + ' ' + k.slice(0, 110) + (filtre ? ' ⟶ ' + ((C.ex || {})[k] || []).slice(-1).join('').slice(0, 200) : '')) }; }, process.env.COMMITS_FILTRE || '').catch(() => null); if (c) { console.log('    validations ' + quand + ' : ' + c.n); for (const x of c.top) console.log('      ' + x); } }
+  if (process.env.RENDUS) { const c = await pg.evaluate((tout) => { const R = window.__vrmRendus || { n: 0, par: {}, t: [] }; return { n: R.n, t: R.t, top: Object.entries(R.par).sort((a, b) => b[1] - a[1]).slice(0, tout ? 1000 : 30).map(([k, n]) => n + ' ' + k) }; }, !!process.env.RENDUS_TOUT).catch(() => null); if (c) { console.log('    rendus ' + quand + ' : ' + c.n + ' validations · ' + c.top.join(' · ')); console.log('      ' + c.t.join(' ')); }
+    if (process.env.RAISONS) { const rs = await pg.evaluate(() => (window.__vrmRendus || {}).raisons || {}).catch(() => ({})); for (const [k, l] of Object.entries(rs)) { console.log('    raisons ' + k + ' (' + l.length + ') :'); for (const x of l) console.log('      ' + x.slice(0, 400)); } } }
+  // (30 nov., structure-s2b) `SONDE=__nom` : une sonde JETABLE posée dans un build d'essai (`globalThis.__nom = { clé: { n, ms } }`)
+  // — par ex. le temps et le nombre de chaque calcul mémorisé / effet d'un composant — listée du plus cher au moins cher.
+  if (process.env.SONDE) { const s = await pg.evaluate((n) => globalThis[n] || null, process.env.SONDE).catch(() => null); if (s) { const l = Object.entries(s).sort((a, b) => b[1].ms - a[1].ms); console.log('    sonde ' + quand + ' : ' + l.length + ' entrées, ' + Math.round(l.reduce((t, [, x]) => t + x.ms, 0)) + ' ms'); for (const [k, x] of l.slice(0, 60)) console.log('      ' + Math.round(x.ms) + ' ms ×' + x.n + ' ' + k.slice(0, 120) + (x.r ? ' ⟵ ' + x.r.join(' | ') : '')); } }
+  if (process.env.MANQUES) { const dg = await pg.evaluate(() => window.__vrmDiag || null).catch(() => null); if (dg) console.log('    diag ' + quand + ' : ' + JSON.stringify(dg).slice(0, 3000)); }
+  if (profiler && !process.env.PROFIL_COQUE) { const { profile } = await cdp.send('Profiler.stop'); fs.writeFileSync(process.env.PROFIL, JSON.stringify(agreger(profile), null, 1)); if (process.env.PROFIL_BRUT) fs.writeFileSync(process.env.PROFIL_BRUT + '-ouverture.json', JSON.stringify(profile)); }
   if (process.env.JALONS) console.log('  (jalons ' + quand + ' : ' + JSON.stringify(await pg.evaluate(() => ({ marques: performance.getEntriesByType('mark').map((m) => m.name + '@' + Math.round(m.startTime)).slice(0, 40), longues: window.__vrmIphone.longues.slice(0, 40), coque: window.__vrmIphone.coque, chiffres: window.__vrmIphone.chiffres, ressources: performance.getEntriesByType('resource').filter((r) => /\.(js|css)$/.test(r.name)).map((r) => r.name.split('/').pop() + '@' + Math.round(r.startTime) + '-' + Math.round(r.responseEnd)).slice(0, 30) }))) + ')');
   if (process.env.DEBUG) console.log('  (états : ' + JSON.stringify(await pg.evaluate(() => [...document.querySelectorAll('[data-v2-chiffres],[data-attente-ecran]')].map((e) => (e.getAttribute('data-v2-chiffres') || '') + '/' + (e.getAttribute('data-attente-ecran') || '') + ':' + (e.getAttribute('data-attente') || '')))) + ')');
   if (process.env.SHOTS) { fs.mkdirSync(process.env.SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(process.env.SHOTS, 'ouverture-' + quand.replace(/\s+/g, '') + '.png') }).catch(() => {}); }
   await attendre(4000);   // le calme (lectures de fond, rangement du service worker)
+  if (process.env.NOEUDS) console.log('    nœuds ' + quand + ' : ' + JSON.stringify(await pg.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.children.length && [...e.attributes].some((a) => a.name.startsWith('data-'))).map((e) => [e.tagName.toLowerCase() + [...e.attributes].filter((a) => a.name.startsWith('data-')).slice(0, 2).map((a) => '[' + a.name + '=' + a.value.slice(0, 20) + ']').join(''), e.getElementsByTagName('*').length]).filter((x) => x[1] > 300).sort((a, b) => a[1] - b[1]).slice(0, 12)).catch((e) => String(e))));
   const sw = await pg.evaluate(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller)).catch(() => false);
   const fichiers = servis.filter((x) => /\.(js|css)$/.test(x.f) && !x.sw);
   const r = {
-    quand, fcp: J.fcp, coque: J.coque, utile: J.utile, chiffres: J.chiffres, mur: Date.now() - t0,
+    quand, fcp: J.fcp, coque: J.coque, utile: J.utile, chiffres: J.chiffres, mur: Date.now() - t0, manques: J.manques || [], briques: J.briques || null,
     jsKo: Math.round(fichiers.reduce((a, x) => a + x.o, 0) / 1024), fichiers: fichiers.length,
     longuesAvantUtile: J.longues.filter(([t]) => J.utile == null || t < J.utile).length,
     longuesMsAvantUtile: J.longues.filter(([t]) => J.utile == null || t < J.utile).reduce((a, [, d]) => a + d, 0),
     plusLongue: J.longues.reduce((m, [, d]) => Math.max(m, d), 0),
+    // (30 nov., structure-s2b) Le fil jusqu'à l'écran COMPLET (écran utile ET chiffres lus) : toutes les tâches longues vues
+    // à ce moment — moins sensible que l'horloge à la charge de la machine partagée.
+    longuesMsPret: J.longues.reduce((a, [, d]) => a + d, 0),
+    // `OUVERTURE_NOMS=froid,chaud 1,chaud 2` : le TEMPS DE FIL (thread time de la trace, insensible à la charge) jusqu'à l'écran complet + 1,5 s.
+    cpuOuverture: traceO ? traceO.cpu : null,
     controlee: sw, erreurs: errs.slice(0, 3), memoire: await memoire(cdp),
     base: { lectures: LECTURES.length, ko: Math.round(LECTURES.reduce((a, x) => a + x.o, 0) / 1024), avantPret: LECTURES.filter((x) => J.utile == null || x.d < J.utile).length,
       koAvantPret: Math.round(LECTURES.filter((x) => J.utile == null || x.d < J.utile).reduce((a, x) => a + x.o, 0) / 1024),
       doublons: LECTURES.length - new Set(LECTURES.map((x) => x.u)).size, lourdes: LECTURES.slice().sort((a, b) => b.o - a.o).slice(0, 8).map((x) => `${Math.round(x.o / 1024)} Ko ${x.d}→${x.f} ms ${x.u}`) },
   };
   if (process.env.LECTURES) { console.log(`  (base ${quand} : ${r.base.lectures} lectures, ${r.base.ko} Ko ; avant « prêt » ${r.base.avantPret} / ${r.base.koAvantPret} Ko ; ${r.base.doublons} en double)`); for (const x of r.base.lourdes) console.log('     ' + x); }
+  // (30 nov., magasin-local) `PAR_LIGNE=1` : combien de fois CHAQUE ligne `app_data` part sur le réseau pendant l'ouverture,
+  // quelle que soit sa projection (`id=eq.X` ⇒ X ; `id=in.(a,b)` ⇒ a et b ; un balayage `like.` compte sous son motif).
+  // `MAX_PAR_LIGNE=n` + `LIGNES_SUIVIES=vc_listings,vc_ventes` : le banc ÉCHOUE (code 1) si l'une de ces lignes part plus de
+  // n fois dans une ouverture — la preuve « une ligne, une lecture » du magasin (src/magasin/).
+  r.parLigne = parLigne(LECTURES);
+  if (process.env.PAR_LIGNE || process.env.MAX_PAR_LIGNE) {
+    const top = Object.entries(r.parLigne).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]);
+    console.log(`  (lignes ${quand} : ${Object.keys(r.parLigne).length} distinctes, ${top.length} lues plus d'une fois, ${top.reduce((t, [, n]) => t + n - 1, 0)} lectures en trop) ` + top.slice(0, 30).map(([k, n]) => k + '×' + n).join(' '));
+    const max = Number(process.env.MAX_PAR_LIGNE);
+    if (Number.isFinite(max)) for (const k of String(process.env.LIGNES_SUIVIES || '').split(',').filter(Boolean)) {
+      const n = r.parLigne[k] || 0;
+      console.log(`  ${n > max ? 'ÉCHEC' : 'ok'} ${quand} : ${k} lue ${n} fois (au plus ${max})`);
+      if (n > max) process.exitCode = 1;
+    }
+  }
+  if (process.env.LECTURES === '3') for (const x of LECTURES) console.log('     L ' + x.d + '→' + x.f + ' ' + Math.round(x.o / 1024) + 'Ko ' + x.u.slice(0, 120));
   if (process.env.LECTURES === '2') { const par = new Map(); for (const x of LECTURES) { const k = x.plein || x.u; (par.get(k) || par.set(k, []).get(k)).push(x); } for (const [u, l] of par) if (l.length > 1) console.log(`     ×${l.length} ${l.map((x) => x.d + '→' + x.f).join(' ')} ${l.map((x) => Math.round(x.o / 1024)).join('+')} Ko ${u.replace(/\n.*$/, '').slice(0, 110)}`);
     // (20 nov., lectures-legeres) Les octets lus EN DOUBLE (même adresse complète, même page) : tout sauf la 1re de chaque.
     let dbl = 0; for (const [, l] of par) for (const x of l.slice(1)) dbl += x.o; console.log(`     octets en double : ${Math.round(dbl / 1024)} Ko`); }
@@ -247,6 +411,7 @@ async function tracer(pg, cdp, geste, pret) {
   await cdp.send('Tracing.start', { categories: 'devtools.timeline,toplevel,disabled-by-default-devtools.timeline' + (process.env.SELECTEURS ? ',disabled-by-default-blink.debug' : '') + (process.env.INVAL ? ',disabled-by-default-devtools.timeline.invalidationTracking' : ''), transferMode: 'ReportEvents' });
   await attendre(150);
   if (process.env.PROFIL_ONGLETS) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 }); await cdp.send('Profiler.start'); }
+  const p0 = await pg.evaluate(() => performance.now()).catch(() => 0);
   const t0 = Date.now();
   await geste();
   let mur = null;
@@ -283,16 +448,16 @@ async function tracer(pg, cdp, geste, pret) {
     console.log(`      mises en page : ${lay.length}, dont ${lay.filter((e) => td(e) >= 20).length} ≥ 20 ms : ` + lay.filter((e) => td(e) >= 20).sort((a, b) => td(b) - td(a)).slice(0, 6).map((e) => Math.round(td(e)) + ' ms (' + ((e.args && e.args.beginData && (e.args.beginData.dirtyObjects + '/' + e.args.beginData.totalObjects)) || '?') + ' ' + (pileDe(e) || 'non forcée') + ')').join(' · '));
   }
   if (process.env.SELECTEURS) {
-    const par = global.__selecteurs = global.__selecteurs || new Map(); let total = 0;
+    const par = global.__selecteurs = (process.env.SELECTEURS_PAR ? null : global.__selecteurs) || new Map(); let total = 0; global.__nSel = (global.__nSel || 0) + 1;
     for (const e of evts) { if (e.name !== 'SelectorStats') continue; const l = e.args && e.args.selector_stats && e.args.selector_stats.selector_timings; if (!Array.isArray(l)) continue;
       for (const x of l) { const us = Number(x['elapsed (us)']) || 0; total += us; const k = String(x.selector || ''); const o = par.get(k) || { us: 0, essais: 0, touches: 0, rejets: 0, style: x.style_sheet_id }; o.us += us; o.essais += Number(x.match_attempts) || 0; o.touches += Number(x.match_count) || 0; o.rejets += Number(x.fast_reject_count) || 0; par.set(k, o); } }
     console.log(`      sélecteurs : ${Math.round(total / 1000)} ms mesurés`);
-    fs.writeFileSync(process.env.SELECTEURS, JSON.stringify([...par.entries()].sort((a, b) => b[1].us - a[1].us).map(([k, o]) => [Math.round(o.us), o.essais, o.touches, o.rejets, k])));
+    fs.writeFileSync(process.env.SELECTEURS + (process.env.SELECTEURS_PAR ? '-' + global.__nSel : ''), JSON.stringify([...par.entries()].sort((a, b) => b[1].us - a[1].us).map(([k, o]) => [Math.round(o.us), o.essais, o.touches, o.rejets, k])));
   }
   if (process.env.INVAL) {
     const par = new Map();
     for (const e of evts) { if (!/InvalidationTracking/.test(e.name)) continue; const d = (e.args && e.args.data) || {}; const k = e.name.replace('InvalidationTracking', '') + ' · ' + (d.reason || '') + ' · ' + String(d.nodeName || '').slice(0, 60) + (d.changedAttribute ? ' @' + d.changedAttribute : '') + (d.changedClass ? ' .' + d.changedClass : '') + (d.subtree ? ' · SOUS-ARBRE' : ''); par.set(k, (par.get(k) || 0) + 1); }
-    console.log([...par].sort((a, b) => b[1] - a[1]).filter(([k]) => /SOUS-ARBRE|HTML|BODY|n-coque|vrm-main|app-shell/.test(k)).slice(0, 14).map(([k, n]) => '        ' + n + ' × ' + k).join('\n'));
+    console.log([...par].sort((a, b) => b[1] - a[1]).filter(([k]) => process.env.INVAL === '2' || /SOUS-ARBRE|HTML|BODY|n-coque|vrm-main|app-shell/.test(k)).slice(0, 25).map(([k, n]) => '        ' + n + ' × ' + k).join('\n'));
   }
   if (process.env.NOMS) {
     const xs = evts.filter((e) => e.ph === 'X' && fil && e.pid + ':' + e.tid === fil[0]).sort((a, b) => a.ts - b.ts || b.dur - a.dur);
@@ -302,8 +467,9 @@ async function tracer(pg, cdp, geste, pret) {
     while (pile.length) fermer(pile.pop());
     console.log('      ' + [...propre.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => k + ' ' + Math.round(v)).join(' · '));
   }
+  const inp = await pg.evaluate((p0) => { const l = ((window.__vrmIphone || {}).evts || []).filter((e) => e.t >= p0 - 5); return l.length ? Math.max(...l.map((e) => e.d)) : 0; }, p0).catch(() => null);
   const elementsStyle = style.reduce((a, e) => a + ((e.args && (e.args.elementCount || (e.args.data && e.args.data.elementCount))) || 0), 0);
-  return { cpu: Math.round(cpu), plusLongue: Math.round(plusLongue), longues, mur, pireStyle: Math.round(pireStyle * 10) / 10, style: somme(style), page: somme(surFil('Layout')), script: somme(surFil('FunctionCall').concat(surFil('EvaluateScript'), surFil('TimerFire'), surFil('EventDispatch'), surFil('FireAnimationFrame'), surFil('RunMicrotasks'))), elementsStyle };
+  return { inp, cpu: Math.round(cpu), plusLongue: Math.round(plusLongue), longues, mur, pireStyle: Math.round(pireStyle * 10) / 10, style: somme(style), page: somme(surFil('Layout')), script: somme(surFil('FunctionCall').concat(surFil('EvaluateScript'), surFil('TimerFire'), surFil('EventDispatch'), surFil('FireAnimationFrame'), surFil('RunMicrotasks'))), elementsStyle };
 }
 
 const CLE = (id) => (id === 'annonces' ? 'paires' : id);
@@ -313,7 +479,7 @@ const CLE = (id) => (id === 'annonces' ? 'paires' : id);
 // Argent ; on juge l'écran Argent atteint en moins de 20 s, et on dit les PDF lus, les signaux d'étiquette et les validations.
 async function argentApresSequence(pg, cdp) {
   const surEcran = (id) => new Function(`const m = document.querySelector('.vrm-main'); return !!m && m.getAttribute('data-ecran') === ${JSON.stringify(id)};`);
-  const aller = async (id) => { const t0 = Date.now(); await pg.locator(`[data-n-onglet="${CLE(id)}"]`).first().tap({ timeout: 30000 }).catch(() => {}); const ok = await pg.waitForFunction(surEcran(id), null, { timeout: 60000, polling: 100 }).then(() => true, () => false); return ok ? Date.now() - t0 : null; };
+  const aller = async (id) => { const t0 = Date.now(); await TAP(pg.locator(SEL_ONGLET(CLE(id))).first(), { timeout: 30000 }).catch(() => {}); const ok = await pg.waitForFunction(surEcran(id), null, { timeout: 60000, polling: 100 }).then(() => true, () => false); return ok ? Date.now() - t0 : null; };
   const compteurs = () => pg.evaluate(() => ({ pdf: Object.values(window.__vrmPdf || {}).reduce((t, x) => t + x.n, 0), signaux: window.__vrmSignauxEtiq || 0, validations: (window.__vrmCommits || {}).n || 0 }));
   const out = {};
   out.annonces = await aller('annonces'); await calme(pg, 1500, 20000);
@@ -346,7 +512,7 @@ async function argentApresSequence(pg, cdp) {
 async function onglets(pg, cdp) {
   const sortie = [];
   const surEcran = (id) => new Function(`const m = document.querySelector('.vrm-main'); return !!m && m.getAttribute('data-ecran') === ${JSON.stringify(id)} && !document.querySelector('[data-attente-ecran="${id === 'compta' ? '' : id}"][data-attente="attente"]');`);
-  const toucher = (id) => async () => { await pg.locator(`[data-n-onglet="${CLE(id)}"]`).first().tap({ timeout: 30000 }); };
+  const toucher = (id) => async () => { await TAP(pg.locator(SEL_ONGLET(CLE(id))).first(), { timeout: 30000 }); };
   const ordre = ['annonces', 'ventes', 'achats', 'compta', 'journee'];
   const tours = +(process.env.TOURS || 2);
   for (let t = 1; t <= tours; t++) {
@@ -361,29 +527,86 @@ async function onglets(pg, cdp) {
       if (process.env.COMMITS) { const c = await pg.evaluate(() => { const C = window.__vrmCommits || { n: 0, par: {} }; const top = Object.entries(C.par).sort((a, b) => b[1] - a[1]).slice(0, 12); const r = { n: C.n, top, ex: top.slice(0, 4).map(([k]) => [k.slice(0, 40), (C.ex || {})[k]]) }; window.__vrmCommits = { n: 0, par: {} }; return r; }); console.log('      validations : ' + c.n + ' ' + JSON.stringify(c.top)); console.log('      exemples : ' + JSON.stringify(c.ex)); const piles = await pg.evaluate(() => { const P = window.__vrmPiles || {}; window.__vrmPiles = {}; return P; }); const pdf = await pg.evaluate(() => { const P = window.__vrmPdf || {}; window.__vrmPdf = {}; return P; }); console.log('      pdf : ' + Object.keys(pdf).length + ' lignes, ' + Object.values(pdf).reduce((t, x) => t + x.n, 0) + ' lectures ; ' + JSON.stringify(Object.entries(pdf).slice(0, 3))); }
       if (process.env.ECRITURES) { const e = await pg.evaluate(() => { const x = window.__vrmEcrits || {}; window.__vrmEcrits = {}; return Object.entries(x).sort((a, b) => b[1] - a[1]).slice(0, 8); }); console.log('      écritures : ' + JSON.stringify(e)); }
       sortie.push({ geste: `${t === 1 ? '1er' : '2e'} → ${id}`, ...m, memoire: await memoire(cdp) });
-      console.log(`  ${t === 1 ? '1er' : '2e'} → ${id.padEnd(8)} CPU ${String(m.cpu).padStart(5)} ms · plus longue ${m.plusLongue} ms · ${m.longues} longue(s) · écran ${m.mur} ms · style ${m.style} (max ${m.pireStyle}, ${m.elementsStyle} él.) · mise en page ${m.page} · script ≈ ${m.script}`);
+      console.log(`  ${t === 1 ? '1er' : '2e'} → ${id.padEnd(8)} INP ${String(m.inp).padStart(4)} ms · CPU ${String(m.cpu).padStart(5)} ms · plus longue ${m.plusLongue} ms · ${m.longues} longue(s) · écran ${m.mur} ms · style ${m.style} (max ${m.pireStyle}, ${m.elementsStyle} él.) · mise en page ${m.page} · script ≈ ${m.script}`);
     }
   }
-  // « Plus » (la feuille derrière la photo du profil), puis la fermer.
-  {
-    const m = await tracer(pg, cdp, async () => { await pg.locator('[data-n-coque-plus]').first().tap({ timeout: 30000 }); }, () => !!document.querySelector('[data-n-feuille-plus]'));
-    sortie.push({ geste: 'Plus (ouvrir)', ...m }); console.log(`  Plus (ouvrir)  CPU ${m.cpu} ms · plus longue ${m.plusLongue} ms · écran ${m.mur} ms`);
+  // « Plus » (la feuille derrière la photo du profil), puis la fermer. (À l'ordinateur, la carte du compte au pied de la
+  // barre latérale peut manquer : le geste est alors sauté, jamais une erreur du banc.)
+  if (await pg.locator('[data-n-coque-plus]').count().catch(() => 0)) {
+    const m = await tracer(pg, cdp, async () => { await TAP(pg.locator('[data-n-coque-plus]').first(), { timeout: 30000 }); }, () => !!document.querySelector('[data-n-feuille-plus]'));
+    sortie.push({ geste: 'Plus (ouvrir)', ...m }); console.log(`  Plus (ouvrir)  INP ${m.inp} ms · CPU ${m.cpu} ms · plus longue ${m.plusLongue} ms · écran ${m.mur} ms`);
     await pg.keyboard.press('Escape').catch(() => {}); await attendre(600);
-    if (await pg.evaluate(() => !!document.querySelector('[data-n-feuille-plus]'))) { await pg.locator('[data-n-coque-plus]').first().tap({ timeout: 5000 }).catch(() => {}); await attendre(600); }
+    if (await pg.evaluate(() => !!document.querySelector('[data-n-feuille-plus]'))) { await TAP(pg.locator('[data-n-coque-plus]').first(), { timeout: 5000 }).catch(() => {}); await attendre(600); }
   }
   // Une fiche depuis Annonces, et le retour.
   {
-    await pg.locator(`[data-n-onglet="paires"]`).first().tap({ timeout: 30000 });
+    await TAP(pg.locator(SEL_ONGLET('paires')).first(), { timeout: 30000 });
     await pg.waitForSelector('[data-fiche-ligne][data-fl-num], [data-eg-article]:not([data-eg-numero=""])', { timeout: 30000 }).catch(() => {}); await attendre(1500);
     const cible = await pg.evaluate(() => { for (const e of document.querySelectorAll('[data-fiche-ligne][data-fl-num], [data-eg-article]:not([data-eg-numero=""])')) { const r = e.getBoundingClientRect(); if (r.height < 30 || r.top < 110 || r.bottom > innerHeight - 110) continue; const x = r.left + Math.min(r.width / 2, 190), y = r.top + r.height / 2; if (e.contains(document.elementFromPoint(x, y))) return { x, y }; } return null; });
     if (cible) {
-      const m = await tracer(pg, cdp, () => pg.touchscreen.tap(cible.x, cible.y), () => !!document.querySelector('[data-fiche-paire]'));
-      sortie.push({ geste: 'fiche (ouvrir)', ...m }); console.log(`  fiche (ouvrir) CPU ${m.cpu} ms · plus longue ${m.plusLongue} ms · écran ${m.mur} ms`);
+      const m = await tracer(pg, cdp, () => (ORDI ? pg.mouse.click(cible.x, cible.y) : pg.touchscreen.tap(cible.x, cible.y)), () => !!document.querySelector('[data-fiche-paire]'));
+      sortie.push({ geste: 'fiche (ouvrir)', ...m }); console.log(`  fiche (ouvrir) INP ${m.inp} ms · CPU ${m.cpu} ms · plus longue ${m.plusLongue} ms · écran ${m.mur} ms`);
       const r = await tracer(pg, cdp, async () => { await pg.goBack().catch(() => {}); }, () => !document.querySelector('[data-fiche-paire]'));
-      sortie.push({ geste: 'fiche (retour)', ...r }); console.log(`  fiche (retour) CPU ${r.cpu} ms · plus longue ${r.plusLongue} ms · écran ${r.mur} ms`);
+      sortie.push({ geste: 'fiche (retour)', ...r }); console.log(`  fiche (retour) INP ${r.inp} ms · CPU ${r.cpu} ms · plus longue ${r.plusLongue} ms · écran ${r.mur} ms`);
     } else console.log('  fiche : aucune rangée à toucher');
   }
   return sortie;
+}
+
+// ── (28 nov., vitesse-fluide) LES GESTES : l'INP d'une frappe dans la recherche, d'une case cochée, d'une fiche ──
+// Event Timing (`jalons`) : la durée de chaque interaction, du geste à l'image suivante (arrondie à 8 ms par le navigateur).
+async function gestes(pg, cdp) {
+  const out = [];
+  const evtsDepuis = (p0) => pg.evaluate((p0) => ((window.__vrmIphone || {}).evts || []).filter((e) => e.t >= p0 - 5), p0).catch(() => []);
+  const resumer = (nom, l, cpu) => { const d = l.map((e) => e.d).sort((a, b) => a - b); const r = { geste: nom, interactions: d.length, inp: d.length ? d[d.length - 1] : 0, mediane: d.length ? d[Math.floor(d.length / 2)] : 0, traitementMax: l.reduce((m, e) => Math.max(m, e.p), 0), cpu };
+    out.push(r); console.log(`  ${nom.padEnd(30)} INP ${String(r.inp).padStart(4)} ms · médiane ${r.mediane} ms · traitement max ${r.traitementMax} ms · ${r.interactions} interaction(s)${cpu != null ? ' · CPU ' + cpu + ' ms' : ''}`); return r; };
+  for (const id of ['annonces', 'ventes', 'achats']) {
+    // (28 nov., vitesse-2) Le champ de l'écran d'avant garde le clavier : le toucher de l'onglet ne changeait pas d'écran
+    // (mesuré : « écran montré : annonces » au moment de taper dans Ventes et Achats — ces lignes mesuraient Annonces).
+    // Le champ quitté d'abord ; l'écran encore pas montré ⇒ ouvert par son adresse (`?tab=`), comme le défilement.
+    await pg.evaluate(() => { try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (_) {} }).catch(() => {});
+    await TAP(pg.locator(SEL_ONGLET(CLE(id))).first(), { timeout: 30000 }).catch(() => {});
+    const monte = (x) => { const m = document.querySelector('.vrm-main'); return !!m && m.getAttribute('data-ecran') === x; };
+    if (!(await pg.waitForFunction(monte, id, { timeout: 20000 }).then(() => true, () => false))) {
+      await pg.goto(`http://localhost:${PORT}/?tab=${id}`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await pg.waitForFunction(monte, id, { timeout: 60000 }).catch(() => {});
+      await calme(pg, 3000, 60000);
+    }
+    await calme(pg, 2000, 30000);
+    if (process.env.MANQUES) console.log('    (écran montré : ' + (await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return m ? m.getAttribute('data-ecran') : '?'; }).catch(() => '?')) + ' ; champs : ' + JSON.stringify(await pg.evaluate(() => [...document.querySelectorAll('input[type="search"]')].map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute('aria-label') || e.getAttribute('placeholder') || '?', !!e.closest('.vrm-main'), Math.round(r.top), Math.round(r.width)]; })).catch(() => [])) + ')');
+    // La recherche de l'écran : le premier champ visible.
+    // (jamais celui d'un écran gardé caché, `[data-ecran-cache]` : il garde une boîte, Playwright le dit « visible »)
+    const trouve = await pg.evaluate(() => { for (const x of document.querySelectorAll('[data-banc-champ]')) x.removeAttribute('data-banc-champ'); for (const e of document.querySelectorAll('.vrm-main input[type="search"]')) { if (e.closest('[data-ecran-cache]')) continue; let r = e.getBoundingClientRect(); if (r.width >= 20 && (r.bottom < 0 || r.top > innerHeight)) { try { e.scrollIntoView({ block: 'center' }); } catch (_) {} r = e.getBoundingClientRect(); } if (r.width < 20 || r.height < 10 || r.bottom < 0 || r.top > innerHeight) continue; const h = document.elementFromPoint(r.left + Math.min(20, r.width / 2), r.top + r.height / 2); if (!h || !(h === e || e.contains(h) || h.contains(e) || (e.parentElement && e.parentElement.contains(h)))) continue; e.setAttribute('data-banc-champ', ''); return e.getAttribute('aria-label') || e.getAttribute('placeholder') || '?'; } return false; });
+    const champ = pg.locator('[data-banc-champ]').first();
+    if (trouve) {
+      await TAP(champ, { timeout: 10000 }).catch(() => {}); await attendre(400);
+      if (process.env.MANQUES) console.log('    (champ : « ' + trouve + ' »)');
+      const p0 = await pg.evaluate(() => performance.now());
+      // (28 nov., vitesse-2) `PROFIL_GESTES=<préfixe>` : profil CPU de la frappe (« nike ») dans la recherche de chaque écran.
+      if (process.env.PROFIL_GESTES) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 }); await cdp.send('Profiler.start'); }
+      const m = await tracer(pg, cdp, async () => { await pg.keyboard.type('nike', { delay: 180 }); }, () => true);
+      if (process.env.PROFIL_GESTES) { await calme(pg, 1000, 15000); const { profile } = await cdp.send('Profiler.stop'); fs.writeFileSync(process.env.PROFIL_GESTES + '-' + id + '.json', JSON.stringify(agreger(profile), null, 1)); }
+      resumer(`${id} · taper « nike »`, (await evtsDepuis(p0)).filter((e) => /^key|^input|^beforeinput/.test(e.n)), m.cpu);
+      await calme(pg, 1500, 20000);
+      const p1 = await pg.evaluate(() => performance.now());
+      const m2 = await tracer(pg, cdp, async () => { for (let i = 0; i < 4; i++) { await pg.keyboard.press('Backspace'); await attendre(180); } }, () => true);
+      resumer(`${id} · effacer`, (await evtsDepuis(p1)).filter((e) => /^key|^input|^beforeinput/.test(e.n)), m2.cpu);
+      await pg.keyboard.press('Escape').catch(() => {}); await calme(pg, 1500, 20000);
+    } else console.log(`  ${id} : aucun champ de recherche visible`);
+    // Une case : la première case visible de la liste (sélection d'un lot).
+    const cible = await pg.evaluate(() => { for (const e of document.querySelectorAll('.vrm-main input[type="checkbox"], .vrm-main [role="checkbox"]')) { if (e.closest('[data-ecran-cache]')) continue; const r = e.getBoundingClientRect(); if (r.width < 8 || r.height < 8 || r.top < 60 || r.bottom > innerHeight - 90) continue; const x = r.left + r.width / 2, y = r.top + r.height / 2; const h = document.elementFromPoint(x, y); if (h && (e === h || e.contains(h) || h.contains(e) || (h.closest && h.closest('label') && h.closest('label').contains(e)))) return { x, y }; } return null; });
+    if (cible) {
+      const p0 = await pg.evaluate(() => performance.now());
+      if (process.env.XP_HAS) console.log('    XP_HAS ' + id + ' ' + JSON.stringify(await pg.evaluate(xpHas, '.vrm-main').catch((e) => 'ERR ' + String(e.message || e).slice(0, 300))));
+      // (29 nov., vitesse-3) `PROFIL_CASE=<préfixe>` : profil CPU du coche (comme `PROFIL_GESTES` pour la frappe).
+      if (process.env.PROFIL_CASE) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 }); await cdp.send('Profiler.start'); }
+      const m = await tracer(pg, cdp, () => (ORDI ? pg.mouse.click(cible.x, cible.y) : pg.touchscreen.tap(cible.x, cible.y)), () => true);
+      if (process.env.PROFIL_CASE) { const { profile } = await cdp.send('Profiler.stop'); fs.writeFileSync(process.env.PROFIL_CASE + '-' + id + '.json', JSON.stringify(agreger(profile), null, 1)); }
+      resumer(`${id} · cocher une case`, (await evtsDepuis(p0)).filter((e) => /pointer|click|touch|mouse/.test(e.n)), m.cpu);
+      await (ORDI ? pg.mouse.click(cible.x, cible.y) : pg.touchscreen.tap(cible.x, cible.y)).catch(() => {}); await calme(pg, 1500, 20000);
+    } else console.log(`  ${id} : aucune case visible`);
+  }
+  return out;
 }
 
 // ── Le défilement : un balayage tactile synthétisé (CDP), images par seconde et tâches longues ──
@@ -395,11 +618,13 @@ async function defiler(pg, cdp, id) {
   await pg.evaluate(() => new Promise((ok) => { let der = performance.now(); try { new PerformanceObserver((l) => { if (l.getEntries().length) der = performance.now(); }).observe({ type: 'longtask' }); } catch (_) {} const t0 = performance.now(); const iv = setInterval(() => { if (performance.now() - der > 3000 || performance.now() - t0 > 60000) { clearInterval(iv); ok(); } }, 250); }));
   await pg.evaluate(() => { window.__vrmImages = []; window.__vrmLongues = []; const boucle = (t) => { window.__vrmImages.push(t); window.__vrmRaf = requestAnimationFrame(boucle); }; window.__vrmRaf = requestAnimationFrame(boucle);
     try { window.__vrmObsL = new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__vrmLongues.push(Math.round(e.duration)); }); window.__vrmObsL.observe({ type: 'longtask' }); } catch (_) {} });
+  if (process.env.PROFIL_DEFIL) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 }); await cdp.send('Profiler.start'); }
   const t0 = Date.now();
   // Le geste (CDP) : 6 balayages — « mouse » par défaut (le geste « touch » synthétisé ne fait pas défiler la coque native
   // sous Chromium émulé : 0 px mesuré) ; vers le bas, 1 400 px chacun à 1 600 px/s (un pouce rapide).
   for (let i = 0; i < 6; i++) await cdp.send('Input.synthesizeScrollGesture', { x: 195, y: 560, yDistance: -1400, speed: 1600, gestureSourceType: process.env.GESTE || 'mouse', repeatCount: 1, preventFling: false });
   const duree = Date.now() - t0;
+  if (process.env.PROFIL_DEFIL) { const { profile } = await cdp.send('Profiler.stop'); fs.writeFileSync(process.env.PROFIL_DEFIL + '-' + id + '.json', JSON.stringify(agreger(profile), null, 1)); }
   const r = await pg.evaluate(() => { cancelAnimationFrame(window.__vrmRaf); try { window.__vrmObsL.disconnect(); } catch (_) {} const im = window.__vrmImages; const ecarts = im.slice(1).map((t, i) => t - im[i]);
     let haut = window.scrollY; for (const e of document.querySelectorAll('*')) if (e.scrollTop > haut) haut = e.scrollTop; return { images: im.length, duree: im.length > 1 ? im[im.length - 1] - im[0] : 0, pireImage: ecarts.length ? Math.round(Math.max(...ecarts)) : 0, saccades: ecarts.filter((x) => x > 50).length, longues: window.__vrmLongues, haut: Math.round(haut), noeuds: document.getElementsByTagName('*').length }; });
   const ips = r.duree ? Math.round(r.images / (r.duree / 1000)) : 0;
@@ -468,7 +693,7 @@ async function instantane(ctx) {
       await pg.waitForSelector('[data-attente-ecran="journee"][data-attente="pret"]', { timeout: 120000 }).catch(() => {});
       for (const id of ecrans) {
         if (id === 'messages') await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: 'messages' })));
-        else await pg.locator(`[data-n-onglet="${ONGLET_DE(id)}"]`).first().tap({ timeout: 30000 }).catch(() => {});
+        else await TAP(pg.locator(SEL_ONGLET(ONGLET_DE(id))).first(), { timeout: 30000 }).catch(() => {});
         await pg.waitForSelector(`[data-attente-ecran="${id}"][data-attente="pret"]`, { timeout: 60000 }).catch(() => {});
         await calme(pg, 1500, 15000); await attendre(3500);
       }
@@ -509,7 +734,7 @@ async function instantane(ctx) {
       await calme(pg, 1500, 20000);
       await poserSonde(pg, id, id !== 'messages');
       if (id === 'messages') await pg.evaluate(() => { window.__vrmContenu.t0 = performance.now(); window.dispatchEvent(new CustomEvent('vrm:aller', { detail: 'messages' })); });
-      else await pg.locator(`[data-n-onglet="${ONGLET_DE(id)}"]`).first().tap({ timeout: 30000 }).catch(() => {});
+      else await TAP(pg.locator(SEL_ONGLET(ONGLET_DE(id))).first(), { timeout: 30000 }).catch(() => {});
       await pg.waitForFunction(() => window.__vrmContenu && window.__vrmContenu.t != null, null, { timeout: 30000, polling: 50 }).catch(() => {});
       const C = await pg.evaluate(() => window.__vrmContenu).catch(() => null);
       const r = { theme, ecran: id, premierContenuMs: C && C.t != null ? Math.round(C.t) : null, par: C && C.par };
@@ -525,16 +750,17 @@ async function instantane(ctx) {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--explicitly-allowed-ports=' + PORT] });
   const sortie = { dist: DIST, cpu: CPU, reseau: '4G 150 ms · 9 Mbit/s', base: { annonces: 1200, ventes: 1500, achats: 800 } };
   try {
-    const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, screen: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'fr-FR',
+    const ctx = await nav.newContext(ORDI ? { viewport: { width: 1512, height: 945 }, screen: { width: 1512, height: 982 }, deviceScaleFactor: 2, isMobile: false, hasTouch: false, locale: 'fr-FR', serviceWorkers: 'allow' }
+      : { viewport: { width: 390, height: 844 }, screen: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'fr-FR',
       userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1', serviceWorkers: 'allow' });
     // (22 nov.) `BANC_MAINTENANT` : l'horloge de la page posée à cette heure-là (elle avance ensuite normalement), la même
     // que celle de la base inventée (`_base-volume`).
     if (process.env.BANC_MAINTENANT) await ctx.clock.install({ time: new Date(process.env.BANC_MAINTENANT) });
     await preparer(ctx);
-    console.log(`iPhone 390 × 844 @3 · CPU ×${CPU} · 4G (150 ms, ${DEBIT * 8 / 1e6} Mbit/s) · ${path.relative(process.cwd(), DIST) || DIST}`);
+    console.log(`${ORDI ? 'Ordinateur 1512 × 945 @2' : 'iPhone 390 × 844 @3'} · CPU ×${CPU} · 4G (150 ms, ${DEBIT * 8 / 1e6} Mbit/s) · ${path.relative(process.cwd(), DIST) || DIST}`);
     // 1) à froid
     const froid = await ouvrirApp(ctx, 'froid');
-    const dire = (r) => console.log(`  ${r.quand.padEnd(9)} 1re peinture ${r.fcp} ms · coque ${r.coque} ms · écran utile ${r.utile} ms · chiffres ${r.chiffres} ms · JS+CSS ${r.jsKo} Ko (${r.fichiers}) · ${r.longuesAvantUtile} tâches longues avant l'écran utile (${r.longuesMsAvantUtile} ms, max ${r.plusLongue}) · tas ${r.memoire.tasMo} Mo · ${r.memoire.noeuds} nœuds${r.erreurs.length ? ' · ERREURS ' + r.erreurs.join(' | ') : ''}`);
+    const dire = (r) => console.log(`  ${r.quand.padEnd(9)} 1re peinture ${r.fcp} ms · coque ${r.coque} ms · écran utile ${r.utile} ms · chiffres ${r.chiffres} ms · JS+CSS ${r.jsKo} Ko (${r.fichiers}) · ${r.longuesAvantUtile} tâches longues avant l'écran utile (${r.longuesMsAvantUtile} ms, max ${r.plusLongue}) · tas ${r.memoire.tasMo} Mo · ${r.memoire.noeuds} nœuds${r.erreurs.length ? ' · ERREURS ' + r.erreurs.join(' | ') : ''}`) || (process.env.MANQUES ? console.log('    attente : ' + r.manques.map(([t, m]) => t + ' ' + m).join(' → ') + (r.briques ? '\n    briques à ' + r.briques.t + ' ms : ' + JSON.stringify(r.briques.a) + '\n    3 s après : ' + JSON.stringify(r.briques.b || null) : '')) : 0);
     dire(froid.r);
     // le service worker a-t-il pris la page ? (il range la coquille à la 1re ouverture)
     await froid.pg.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 30000 }).catch(() => {});
@@ -546,6 +772,7 @@ async function instantane(ctx) {
     const chaud = seulInstantane ? { r: {}, pg: null, cdp: null } : await ouvrirApp(ctx, 'chaud 2'); if (chaud.pg) dire(chaud.r);
     sortie.demarrage = { froid: froid.r, chaud1: chaud1 && chaud1.r, chaud2: chaud.r };
     if (ETAPES.includes('onglets')) { console.log('Changements d\'onglet (temps de fil, CPU ×' + CPU + ')'); sortie.onglets = await onglets(chaud.pg, chaud.cdp); }
+    if (ETAPES.includes('gestes')) { console.log('Gestes (INP : du geste à l\'image suivante)'); sortie.gestes = await gestes(chaud.pg, chaud.cdp); }
     if (ETAPES.includes('argent')) { console.log('Argent après Annonces → Ventes → Achats (défaut « Argent bloqué », 22 nov.)' + (process.env.BANC_MAINTENANT ? ' · horloge ' + process.env.BANC_MAINTENANT : '')); sortie.argent = await argentApresSequence(chaud.pg, chaud.cdp); }
     if (ETAPES.includes('defilement')) { console.log('Défilement'); sortie.defilement = []; for (const id of ['annonces', 'ventes', 'achats']) { try { sortie.defilement.push(await defiler(chaud.pg, chaud.cdp, id)); } catch (e) { console.log(`  défilement ${id} : pas mesuré (${String(e.message || e).split('\n')[0].slice(0, 100)})`); } } }
     if (ETAPES.includes('instantane')) { console.log('Affichage instantané (1re visite de chaque onglet, page neuve, service worker)'); sortie.instantane = await instantane(ctx); }

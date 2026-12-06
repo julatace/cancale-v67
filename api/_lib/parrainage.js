@@ -50,6 +50,7 @@ import crypto from 'crypto';
 import { sbCle } from './cle.js';
 import { stripeApi, stripePret } from './stripe.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { prefixeLike } from '../../src/motifLike.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -152,7 +153,7 @@ export function nomAffichable(brut, pseudosVinted = []) {
   return { ok: true, nom };
 }
 // Les pseudos Vinted d'un vendeur · `undefined` pas su.
-async function pseudosVintedDe(owner) {
+export async function pseudosVintedDe(owner) {
   const j = await lireJson(`${SUPABASE_URL}/rest/v1/vinted_accounts?owner=eq.${encodeURIComponent(owner)}&select=login`);
   return j ? j.map((x) => x && x.login).filter(Boolean).map(String) : undefined;
 }
@@ -221,7 +222,7 @@ export function emailCanon(e) {
   return `${loc}@${dom}`;
 }
 // L'adresse d'un compte VRM (admin GoTrue) · '' aucune · `undefined` pas su.
-async function emailDe(owner) {
+export async function emailDe(owner) {
   try {
     const r = await fetchAvecDelai(`${SUPABASE_URL}/auth/v1/admin/users/${encodeURIComponent(owner)}`, { headers: sbCle(service()) });
     if (r.status === 404) return '';
@@ -253,7 +254,7 @@ export async function verdictVinted(filleul, parrain, ids) {
   if (!essais) return null;
   if (essais.some((x) => x && x.owner && String(x.owner) !== String(filleul))) return 'vinted-deja-vu';
   for (const v of mes) {
-    const vu = await lireJson(`${SUPABASE_URL}/rest/v1/app_data?id=like.harvest_${v}_*&owner=neq.${encodeURIComponent(filleul)}&select=owner&limit=1`);
+    const vu = await lireJson(`${SUPABASE_URL}/rest/v1/app_data?id=like.${prefixeLike(`harvest_${v}_`)}&owner=neq.${encodeURIComponent(filleul)}&select=owner&limit=1`);
     if (!vu) return null;
     if (vu.length) return 'vinted-deja-vu';
   }
@@ -351,13 +352,13 @@ export async function rattacher(code, ctx, maintenant = Date.now()) {
 // ── LE MOIS OFFERT, CHEZ STRIPE ─────────────────────────────────────────────
 // Un crédit sur le solde client (montant NÉGATIF = crédit), avec sa marque.
 // Rend true (crédité, ou déjà crédité) · false (Stripe a refusé / muet).
-async function crediter(client, cle, centimes) {
+export async function crediter(client, cle, centimes, description = 'VRM — une semaine offerte (parrainage)') {
   if (!/^cus_/.test(String(client || ''))) return false;
   const lu = await stripeApi('GET', `customers/${encodeURIComponent(client)}/balance_transactions`, { limit: 100 });
   if (!lu.ok || !lu.data || !Array.isArray(lu.data.data)) return false;
   if (lu.data.data.some((t) => t && t.metadata && t.metadata.vrm_parrainage === cle)) return true;
   const r = await stripeApi('POST', `customers/${encodeURIComponent(client)}/balance_transactions`,
-    { amount: -Math.abs(centimes), currency: 'eur', description: 'VRM — un mois offert (parrainage)', metadata: { vrm_parrainage: cle } },
+    { amount: -Math.abs(centimes), currency: 'eur', description, metadata: { vrm_parrainage: cle } },
     `vrm-parrainage-${cle}`);
   return !!(r.ok && r.data && r.data.id);
 }
@@ -369,7 +370,7 @@ async function patch(filleul, champs) {
     return r.ok;
   } catch (_) { return false; }
 }
-async function clientDe(owner) {
+export async function clientDe(owner) {
   const j = await lireJson(`${SUPABASE_URL}/rest/v1/abonnements?owner=eq.${encodeURIComponent(owner)}&select=client_stripe`);
   if (!j) return undefined;
   return (j[0] && j[0].client_stripe) || null;

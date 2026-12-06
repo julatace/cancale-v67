@@ -123,6 +123,9 @@ global.fetch = async (url, opts = {}) => {
     if (c) { const cc = eq(c); const e = Object.entries(codes).find(([, v]) => v === cc); return rep(e ? [{ owner: e[0] }] : []); }
     return rep([]);
   }
+  // (29 nov.) Les tables de la 049 servies, vides : sans elles le webhook refuse (503) la facture d'un
+  // filleul — à raison (l'acquitter perdait les 20 %), mais ce contrôle juge la semaine offerte.
+  if (/\/rest\/v1\/parrainage_(gains|annulations|choix|iban|versements)\b/.test(u)) return m === 'GET' ? rep([]) : rep([], 201);
   if (u.includes('/rest/v1/parrainages')) {
     if (m === 'POST') { const rendus = []; for (const l of JSON.parse(opts.body)) { if (parr[l.filleul]) continue; parr[l.filleul] = { ...l }; rendus.push(l); } return rep(rendus, 201); }
     if (m === 'PATCH') { const f = eq(q(u, 'filleul')); parr[f] = { ...parr[f], ...JSON.parse(opts.body) }; return new Response(null, { status: 204 }); }
@@ -151,9 +154,10 @@ global.fetch = async (url, opts = {}) => {
       return rep('', 201);
     }
     const like = q(u, 'id');
-    if (like && /^like\.harvest_/.test(like)) {
+    if (like && /^like\.harvest\\?_/.test(like)) {
       if (pannes.has('harvest')) return rep({}, 500);
-      const vid = like.replace(/^like\.harvest_/, '').replace(/_\*$/, '');
+      // (4 déc., R9) le motif arrive échappé (`harvest\_35\_*`) : le n° du compte se lit entre les deux `_`.
+      const vid = like.replace(/^like\.harvest\\?_/, '').replace(/\\?_\*$/, '');
       const sauf = String(q(u, 'owner') || '').replace(/^neq\./, '');
       return rep((harvest[vid] || []).filter((o) => o !== sauf).slice(0, 1).map((o) => ({ owner: o })));
     }
@@ -270,7 +274,7 @@ const evt = (type, objet, created) => JSON.stringify({ id: 'evt_' + created, typ
 
   console.log('\n── D. Le mois offert : un compte Vinted jamais vu');
   await essaie('D', async () => {
-    // D1-D2 : sans compte Vinted au paiement, rien ; relié ensuite, un mois à chacun.
+    // D1-D2 : sans compte Vinted au paiement, rien ; relié ensuite, une semaine à chacun (25 nov.).
     reset(); delete vinted[N]; let code = (await get('aa.bb.A')).corps.code; await nommer('aa.bb.A', 'Julie');
     await rattacher('aa.bb.N', code);
     abos[N] = { statut: 'active', client_stripe: 'cus_N' }; abos[A] = { statut: 'active', client_stripe: 'cus_A' };
@@ -282,7 +286,7 @@ const evt = (type, objet, created) => JSON.stringify({ id: 'evt_' + created, typ
     dit(Array.isArray(gA.filleuls) && gA.filleuls.length === 1 && gA.filleuls[0].etat === 'paye' && gA.filleuls[0].rang === 1 && /^\d{4}-\d{2}-\d{2}$/.test(gA.filleuls[0].inscritLe), '  le parrain lit « Filleul 1 · a payé son 1er mois » (en vérification)', JSON.stringify(gA.filleuls));
     vinted[N] = [{ vinted_user_id: '5500', login: 'nouvelle_v' }];
     r = await webhook(facture('cus_N', 1699, 2));
-    dit(r.code === 200 && (balance.cus_N || []).length === 1 && (balance.cus_A || []).length === 1 && balance.cus_N[0].amount === -1699, 'D2 compte Vinted neuf relié : un mois (16,99 €) à chacun à la facture suivante', JSON.stringify({ N: balance.cus_N, A: balance.cus_A }));
+    dit(r.code === 200 && (balance.cus_N || []).length === 1 && (balance.cus_A || []).length === 1 && balance.cus_N[0].amount === -396, 'D2 compte Vinted neuf relié : une semaine (3,96 €, règle du 25 nov.) à chacun à la facture suivante', JSON.stringify({ N: balance.cus_N, A: balance.cus_A }));
     gA = (await get('aa.bb.A')).corps; gN = (await get('aa.bb.N')).corps;
     dit(gA.filleuls[0].etat === 'offert' && gA.suivi.moisOfferts === 1 && gN.filleul.moisOffert === true, '  « mois offert crédité » chez le parrain, et chez le filleul', JSON.stringify({ f: gA.filleuls, s: gA.suivi, n: gN.filleul }));
     dit(propre(gA) && propre(gN), '  aucune réponse ne porte un uuid, une adresse ou un pseudo/identifiant Vinted');

@@ -80,6 +80,15 @@ const PUBLIE = /^(vinted_urssaf_mois|vrm_benefice_jours|vrm_colis_aposter|vrm_co
       : r.request().url().includes('mode=equipe') ? JSON.stringify({ ok: false, erreur: 'non-installe' }) : '{}' }));
     if (SESSION) {
       await ctx.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/\/auth\/v1\/user/.test(r.request().url()) ? { id: SESSION.user.id, email: SESSION.user.email, aud: 'authenticated', role: 'authenticated', email_confirmed_at: '2026-01-01T00:00:00Z', identities: [], app_metadata: { provider: 'email' }, user_metadata: {} } : /factors|aal/.test(r.request().url()) ? { currentLevel: 'aal1', nextLevel: 'aal1', all: [], totp: [] } : { access_token: SESSION.access_token, refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
+      // (30 nov., S4) La VRAIE lecture groupée du démarrage (api/_lib/demarrage.js exécutée, `_route-demarrage.cjs`).
+      // `DEMARRAGE=panne` : 503 (le navigateur relit chaque groupe comme avant) — les chiffres doivent être les MÊMES.
+      const demarrage = require(path.join(__dirname, '_route-demarrage.cjs')).routeDemarrage({ base, repondre });
+      await ctx.route('**/api/compte?mode=demarrage*', async (route) => {
+        if (process.env.DEMARRAGE === 'panne') return route.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false}' });
+        const h = await route.request().allHeaders();
+        const rep = await demarrage(route.request().url(), { authorization: h.authorization });
+        return route.fulfill({ status: rep.status, contentType: 'application/json', body: rep.corps });
+      });
       await ctx.route('**/api/compte?mode=commandes-lire*', async (route) => {
         derniere = Date.now();
         if (process.env.ROUTE === 'absente') { routeVue.push(404); return route.fulfill({ status: 404, contentType: 'text/html', body: '<html>404</html>' }); }

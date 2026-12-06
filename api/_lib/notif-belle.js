@@ -48,7 +48,8 @@ export const CORPS_MAX = CORPS_R;
 // jointures. Les lettres, chiffres, « € », « N° », « · » restent.
 const PICTO = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}︎️‍⃣]/gu;
 export function sansEmoji(s) {
-  return String(s == null ? '' : s).replace(PICTO, ' ').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/[^\S\u00a0\u202f]+/g, ' ')
+  // (26 nov.) ★ n'est pas un décor : c'est l'unité d'une NOTE (« Avis 2★ », « 3★ ou moins ») — sans elle, « Avis 2 reçu » ne veut plus rien dire.
+  return String(s == null ? '' : s).replace(PICTO, (c) => (c === '★' ? c : ' ')).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/[^\S\u00a0\u202f]+/g, ' ')
     .replace(/^[\s·:—–-]+/, '').replace(/[\s·:—–-]+$/, '').trim();
 }
 // (15 nov.) Coupé sur un MOT (« … »), jamais au milieu.
@@ -138,6 +139,6 @@ export const imageSure = (photo) => (photo && typeof photo === 'object' && photo
 export { echeancePressante } from './notif-textes.js';
 
 // Le nom court d'une famille (cloche, aperçus) et son icône (noms de ICON_PATHS).
-export const ICONE_FAMILLE = { avis: 'star', comptes: 'link', ventes: 'cash', doublevente: 'alert', rappels: 'clock', poster: 'box', arrives: 'pin', offres: 'tag', messages: 'chat', test: 'bell2' };
+export const ICONE_FAMILLE = { envois: 'truck', colisdanger: 'clock', avis: 'star', comptes: 'link', ventes: 'cash', doublevente: 'alert', rappels: 'clock', poster: 'box', arrives: 'pin', offres: 'tag', messages: 'chat', test: 'bell2' };
 // Le geste écrit sous une ligne de la cloche (ce que fait le toucher).
-export const GESTE_FAMILLE = { avis: 'Lire l’avis', comptes: 'Voir le compte', ventes: 'Voir la vente', doublevente: 'Retirer l’annonce', rappels: 'Ouvrir', poster: 'Voir le colis', arrives: 'Voir le code', offres: 'Répondre', messages: 'Répondre' };
+export const GESTE_FAMILLE = { envois: 'Voir la vente', colisdanger: 'Voir la vente', avis: 'Lire l’avis', comptes: 'Voir le compte', ventes: 'Voir la vente', doublevente: 'Retirer l’annonce', rappels: 'Ouvrir', poster: 'Voir le colis', arrives: 'Voir le code', offres: 'Répondre', messages: 'Répondre' };

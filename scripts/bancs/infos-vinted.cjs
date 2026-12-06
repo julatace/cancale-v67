@@ -20,6 +20,7 @@
 //  `BANC_EXT=<dossier vinted-sync-extension>` : juge une autre copie (§6.1).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), os = require('os');
 const { faireFond } = require('../_fond-vm.cjs');

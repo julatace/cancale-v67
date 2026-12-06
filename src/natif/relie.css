@@ -1,0 +1,24 @@
+/* (1er déc., lot relier-filtres) « Relié » : le vert du jeton « fait » (clair #17744A sur #DDF4E6 ; sombre #7BE8BE sur vert à 14 %),
+   contraste AA dans les deux. Spécificité doublée : il passe devant les styles de la cellule « Achat » et des pastilles. */
+.vrm-relie.vrm-relie { appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 10px 0 8px; margin: 0;
+  border-radius: 14px; border: 1px solid var(--n-vert-bord, #C3EAD2) !important; background: var(--n-vert-fond, #DDF4E6) !important; color: var(--n-vert, #17744A) !important;
+  font: inherit; font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; box-shadow: none !important; position: relative; }
+span.vrm-relie.vrm-relie { cursor: default; }
+button.vrm-relie.vrm-relie::before { content: ''; position: absolute; inset: -8px -4px; }   /* 44 px au doigt */
+.vrm-relie .vrm-relie-coche { flex: none; }
+.vrm-relie .vrm-relie-detail { font-weight: 500; opacity: .9; }
+.vrm-relie .vrm-relie-detail::before { content: '·'; margin: 0 4px 0 2px; }
+.vrm-relie:focus-visible { outline: 2px solid var(--n-vert, #17744A); outline-offset: 2px; }
+
+/* (2 déc., lot ventes-relier-achat) « Relier un achat » : la même forme que « Relié », au contour neutre (le geste à faire, sans
+   couleur : un seul plein par écran). Dessiné à 28, 44 px au doigt. L'état de l'annonce (« Reliée ✓ » vert · « En attente » gris). */
+.vrm-relier-achat { appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 11px 0 9px; margin: 0;
+  border-radius: 14px; border: 1px solid var(--n-bord-controle, #D4D4D8); background: var(--n-carte, #fff); color: var(--n-encre, #16181D);
+  font: inherit; font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; position: relative; }
+.vrm-relier-achat::before { content: ''; position: absolute; inset: -8px -4px; }
+.vrm-relier-achat:active { background: var(--n-appui, rgb(0 0 0 / .06)); }
+.vrm-relier-achat:focus-visible { outline: 2px solid var(--n-encre, #16181D); outline-offset: 2px; }
+.vrm-vl-pied { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 6px; }
+.vrm-vl-etat { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--n-encre-2, #52525B); white-space: nowrap; }
+.vrm-vl-etat.is-fait { color: var(--n-vert, #17744A); }
+.n-vr-attente { color: var(--n-encre-2, #52525B); }

@@ -1,6 +1,9 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
-import { BoutonExtension } from '../BoutonExtension.jsx';   // (20 nov.) « Répondre dans l'extension »
+import { ComposerReponse, GestesOffreLbc, remplirReponse } from '../agir/Agir.jsx';
+import { CarteOffre } from '../agir/CarteOffre.jsx';   // (30 nov., 5.466 `lbcaccepteroffre`) la carte d'offre du fil, la même que Vinted
+import { offreLbcEnAttente, offreLbcTranchee, plancherOffreLbc } from '../offreLbc.js';
+import { plancherBaisse } from '../reglesAuto.js';   // (24 nov.) répondre depuis VRM si l'extension a CE compte dans un onglet
 import { STYLE_FLOU, lbcFloute } from '../flouCompte.js';
 import { motsVendeur } from '../profilVendeur.js';
 import React, { useState, useEffect } from 'react';
@@ -13,9 +16,16 @@ const deMoiMeta = (v) => (v === 'true' || v === true ? true : v === 'false' || v
 import { trierRecents, sansDoublons } from '../ordreConversations.js';
 import { etatEnvoiExtension, dejaDansFil, filPasLu } from '../envoiFil.js';   // (12 nov.) l'envoi vu dans le fil
 import { EnvoiDansFil, FilPasLu, FilIllisible } from '../composants/EnvoiDansFil.jsx';
-import { Bouton, BulleConv, C, CadreFil, ComposeConv, EXT_CAPACITES, FicheConvVolet, Icon, LigneConv, PhotoVinted, PiedSansEnvoi, RapidesConv, SUPABASE_URL, TeteFil, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, comptesLbcProuves, comptesLbcSession, extSait, ilYaBr, lbcListingsSession, lireBaseRelue, reponsesRapidesPartagees, useCompteLbcOuvert, useVueSession, vmrCmd } from '../App.jsx';
+import { Bouton, BulleConv, C, CadreFil, ComposeConv, EXT_CAPACITES, FicheConvVolet, Icon, LigneConv, PhotoVinted, PiedSansEnvoi, RapidesConv, SUPABASE_URL, TeteFil, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, comptesLbcProuves, comptesLbcSession, extSait, ilYaBr, lbcListingsSession, lireBaseRelue, load, cleNum, reponsesRapidesPartagees, useCompteLbcOuvert, useVueSession, vmrCmd } from '../App.jsx';
 import { tr } from '../i18n/index.js';
+import { EtatSite } from '../sites/SiteSoigne.jsx';   // (28 nov.) les pages des sites soignées
 import { interessesParAnnonce } from '../interessesLbc.js';   // (20 nov., 5.410) les personnes qui ont écrit, par annonce
+// (4 déc., lot parite-app) Les réponses rapides de Vinted (src/ReponsesRapidesApp.jsx, la même règle, `site` passé) et
+// « Traduire » sur l'appareil (src/TraduireLocal.jsx : la ligne qui dit quand le navigateur ne sait pas). Chargées à la demande.
+import { TraductionAbsente } from '../TraduireLocal.jsx';
+import { lazySur } from '../chargementSur.js';
+const ReponsesRapidesParesseuses = lazySur(() => import('../ReponsesRapidesApp.jsx'));
+const ReponsesRapidesP = (props) => <React.Suspense fallback={null}><ReponsesRapidesParesseuses {...props}/></React.Suspense>;
 
 
 // ⟦← App.jsx #1⟧
@@ -34,7 +44,7 @@ const etiquetteResultatLbc = (r) => {
   if (r.accepte === true && r.etape === 'refuse') return { ton: 'ko', texte: r.raison || tr('messages.leboncoinRefuseMessage') };
   return { ton: 'ko', texte: (r.raison ? r.raison.charAt(0).toUpperCase() + r.raison.slice(1) : "Rien n'est parti.") + (/[.!]$/.test(r.raison || '') ? '' : '.') };
 };
-function FilLeboncoin({ conv, nom, envoi, annonce = false, onFerme }) {
+function FilLeboncoin({ conv, nom, compte = '', envoi, annonce = false, onFerme }) {
   const [fil, setFil] = React.useState(undefined);   // undefined en cours · null pas su · objet
   const [texte, setTexte] = React.useState('');
   const [enCours, setEnCours] = React.useState(false);
@@ -42,9 +52,9 @@ function FilLeboncoin({ conv, nom, envoi, annonce = false, onFerme }) {
   // (12 nov.) L'envoi se voit DANS le fil (src/envoiFil.js) : { etat, texte, depuis }.
   const [envoiFil, setEnvoiFil] = React.useState(null);
   const relire = React.useCallback(async () => {
-    const j = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_fil_${encodeURIComponent(conv)}&select=messages:data->messages,page:data->>page`);
+    const j = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_fil_${encodeURIComponent(conv)}&select=messages:data->messages,page:data->>page,compte:data->>compte,annonce:data->>annonce,offres:data->offres`);
     if (!Array.isArray(j)) { setFil(null); return; }
-    setFil(j[0] ? { messages: Array.isArray(j[0].messages) ? j[0].messages : [], page: j[0].page || '' } : { messages: null, page: '' });
+    setFil(j[0] ? { messages: Array.isArray(j[0].messages) ? j[0].messages : [], page: j[0].page || '', compte: String(j[0].compte || ''), annonce: /^\d{6,12}$/.test(String(j[0].annonce || '')) ? String(j[0].annonce) : '', offres: Array.isArray(j[0].offres) ? j[0].offres : [] } : { messages: null, page: '' });
   }, [conv]);
   React.useEffect(() => { relire(); }, [relire]);
   React.useEffect(() => {
@@ -76,19 +86,67 @@ function FilLeboncoin({ conv, nom, envoi, annonce = false, onFerme }) {
   const page = fil && /^\/messages[\w/.-]*$/.test(fil.page || '') ? fil.page : '/messages';
   const lien = `https://www.leboncoin.fr${page}`;
   const resultat = res && <div role="status" data-lbc-resultat={res.ton} style={{ fontSize: 13, color: res.ton === 'ko' ? C.warn : res.ton === 'ok' ? C.text : C.muted, lineHeight: 1.5, marginBottom: 8 }}>{res.texte}</div>;
-  // (20 nov., décision de Julien) Répondre se fait dans le panneau de l'extension, sur leboncoin.fr, dans CETTE conversation.
+  // (24 nov., Julien : « répondre à mes messages […] si l'extension est connectée ») Répondre DEPUIS VRM, par la porte
+  // (src/agir/peutAgir.js) : le compte du fil (rangé par l'extension) doit être le compte privé d'un onglet leboncoin.fr
+  // d'une extension connectée ; sinon le champ reste visible, éteint, avec la raison et le geste.
   void peut; void resultat; void lien;
+  const compteFil = (fil && fil.compte) || compte || '';
+  // (30 nov., 5.466 `lbcaccepteroffre` — Julien : « fait pareil pour leboncoin ») L'OFFRE DU FIL qui attend SA réponse
+  // (`offreLbcEnAttente` : la dernière, de l'acheteur, en attente, montant lu — src/offreLbc.js, la règle de l'extension) :
+  // la même carte que Vinted (montant, −N % sous le prix de l'annonce, son prix mini) et « Refuser » · « Accepter N € » par la
+  // porte. Une offre déjà tranchée : une ligne, aucun bouton.
+  const [prixAnnonce, setPrixAnnonce] = React.useState(null);
+  const [titreAnnonce, setTitreAnnonce] = React.useState('');   // (4 déc., lot parite-app) pour les réponses rapides ({article})
+  const annonceFil = fil && fil.annonce ? fil.annonce : '';
+  React.useEffect(() => {
+    let vivant = true;
+    if (!annonceFil) { setPrixAnnonce(null); setTitreAnnonce(''); return undefined; }
+    lbcListingsSession().then((l) => { if (!vivant) return; const it = l && l.items ? l.items[annonceFil] : null; const p = it ? Number(Array.isArray(it.price) ? it.price[0] : it.price) : NaN; setPrixAnnonce(Number.isFinite(p) && p > 0 ? p : null); setTitreAnnonce(it ? String(it.subject || it.title || '') : ''); }).catch(() => {});
+    return () => { vivant = false; };
+  }, [annonceFil]);
+  // (30 nov., 5.472 `lbccontreoffre`) La contre-offre n'existe que si l'extension l'a APPRISE de SA contre-offre à la main
+  // (`lbc_offres_ui.contrer.appris`) : true · false (éteinte, le geste à faire une fois) · null (pas su : la porte décide).
+  const [apprisContre, setApprisContre] = React.useState(null);
+  React.useEffect(() => {
+    let vivant = true;
+    const lire = () => lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_offres_ui&select=c:data->contrer->appris`).then((j) => { if (vivant && Array.isArray(j)) setApprisContre(j[0] ? j[0].c === true : false); }).catch(() => {});
+    lire();
+    const f = (e) => { const x = e && e.detail; if (x && x.type === 'maj' && x.quoi === 'lbc') lire(); };
+    window.addEventListener('vrm:ext', f);
+    return () => { vivant = false; window.removeEventListener('vrm:ext', f); };
+  }, []);
+  const offreAtt = fil && Array.isArray(fil.offres) ? offreLbcEnAttente(fil.offres) : null;
+  const offreFin = !offreAtt && fil && Array.isArray(fil.offres) ? offreLbcTranchee(fil.offres) : null;
+  const offreSansMontant = !offreAtt && !offreFin && fil && Array.isArray(fil.offres) && fil.offres.length > 0 && (() => { const d = fil.offres[fil.offres.length - 1]; return d && d.deMoi === false && !Number.isInteger(d.c); })();
+  const plancherLbc = offreAtt && annonceFil ? plancherOffreLbc({ annonce: annonceFil, liens: load('vrm_lbc_liens', {}), fiches: load('vinted_annonce_numeros', {}), achats: load('vinted_buyprice_by_num', {}), cleNum, plancherBaisse }) : null;
+  const miniLbc = plancherLbc && plancherLbc.de === 'mini' ? plancherLbc.c / 100 : null;
+  const fmtE = (n) => Number(n).toLocaleString(undefined, { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2 });
+  const carteOffre = offreAtt ? (
+    <div className="vrm-chat-offre-traiter vrm-mp-offre-fil" data-cible="offre" data-offre="attente" data-offre-lbc={offreAtt.id} data-offre-mini={miniLbc != null ? String(miniLbc) : undefined}>
+      <CarteOffre offre={offreAtt.c / 100} affiche={prixAnnonce} mini={miniLbc} fmt={fmtE} quand={Date.parse(offreAtt.at || '') || null}
+        gestes={<div className="vrm-chat-offre-actions" data-offre-app={conv}><GestesOffreLbc compte={compteFil} conv={conv} offre={offreAtt.id} prix={offreAtt.c / 100} plancher={plancherLbc || null} affiche={prixAnnonce} apprisContre={apprisContre}/></div>}/>
+    </div>
+  ) : offreFin ? <p className="vrm-agir-issue" role="status" data-offre-lbc-tranchee={offreFin.etat}>{tr('agir.lbc.offre.' + offreFin.etat)}{offreFin.c ? ' · ' + fmtE(offreFin.c / 100) : ''}</p>
+    : offreSansMontant ? <p className="vrm-agir-issue" role="status" data-offre-lbc-sans-montant="">{tr('agir.lbc.offre.sansMontant')}</p> : null;
+  // (4 déc., lot parite-app) SES réponses rapides, comme dans un fil Vinted : la question repérée par mots-clés (sans IA),
+  // la réponse remplie par l'annonce de CE fil (son identifiant) ; un toucher REMPLIT le champ, rien ne part.
+  const messagesFil = fil && Array.isArray(fil.messages) ? fil.messages : [];
+  const rrMessages = messagesFil.filter((m) => m && typeof m.t === 'string').map((m) => ({ deMoi: m.deMoi === true, texte: String(m.t || '') }));
+  const textesAutreLbc = messagesFil.filter((m) => m && m.deMoi === false && m.t).slice(-6).map((m) => String(m.t));
+  const rrVars = { pseudo: '', article: titreAnnonce, taille: '', prix: prixAnnonce, prix_mini: null };
   const pied = (
-    <div className="vrm-chat-foot" data-lbc-repondre="panneau" style={{ borderTop: `1px solid ${C.border}`, background: C.card, padding: 12 }}>
-      <BoutonExtension action="repondre" site="leboncoin" ids={[String(conv)]} large/>
+    <div className="vrm-chat-foot" data-lbc-repondre="app" style={{ borderTop: `1px solid ${C.border}`, background: C.card, padding: 12 }}>
+      <ComposerReponse site="leboncoin" compte={compteFil} conv={conv} puces={<ReponsesRapidesP puces site="leboncoin" messages={rrMessages} vars={rrVars} reglage={load('vrm_reponses_rapides', null)} onChoisir={(t) => remplirReponse('leboncoin', conv, t)}/>}/>
     </div>
   );
   return (
-    <CadreFil etiquette="Conversation Leboncoin" onFermer={onFerme} attrs={{ 'data-lbc-fil-ouvert': conv }}>
+    <CadreFil etiquette={tr('a11y.conversationSur', { site: 'Leboncoin' })} onFermer={onFerme} attrs={{ 'data-lbc-fil-ouvert': conv }}>
       <TeteFil onFermer={onFerme} nom={nom || 'Leboncoin'} titre="" compte="Leboncoin"/>
       <div className="vrm-chat-history" style={{ flex: 1, overflow: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {fil && fil.messages ? <AlerteArnaque site="leboncoin" lien={lien} messages={fil.messages}/> : null}
+        {fil && fil.messages ? <TraductionAbsente textes={textesAutreLbc}/> : null}
         {corps}
+        {carteOffre}
         {envoiVu}
       </div>
       {pied}
@@ -157,7 +215,6 @@ function ConversationsLeboncoin() {
   const typeDe = (id) => (((d && d.comptes[id]) || {}).pro || accDe(id).type === 'pro') ? 'pro' : accDe(id).type === 'particulier' ? 'particulier' : '';
   const age = (iso) => { const t = Date.parse(iso || ''); if (!t) return null; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "à l'instant" : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
   // (5 nov., chantier G) Le geste principal de l'état « jamais relevé » : le bouton commun (`Bouton`), plus un aplat fait main.
-  const ouvrir = <Bouton variante="primaire" href="https://www.leboncoin.fr/messages" target="_blank" rel="noreferrer" data-ouvrir-messages-lbc="" style={{ marginTop: 10 }}>{tr('messages.ouvrirLeboncoin')}</Bouton>;
   if (d === undefined) return <div role="status" data-messages-lbc="charge" style={{ fontSize: 13, color: C.muted, padding: '12px 0' }}>{PAS_SU.enCours}</div>;
   // (5 nov., chantier G, revue 1.10) La panne par `EtatPanne` : la raison, UN « Réessayer » ; le site reste à un lien.
   if (d === null) return <div data-messages-lbc="pas-su"><EtatPanne quoi="Tes messages Leboncoin" raison="Rien n’est perdu : c’est la lecture qui a échoué." onReessayer={() => { setD(undefined); setTickLbc((t) => t + 1); }}/>
@@ -173,15 +230,12 @@ function ConversationsLeboncoin() {
   const fils = Array.isArray(d.fils) ? trierRecents(sansDoublons(d.fils, (f) => f && f.conv, (f) => f && f.da), (f) => f && f.da) : [];
   if (!releves.length && !fils.length) {
     return (
-      <div data-messages-lbc="jamais" style={{ fontSize: 13, color: C.text, lineHeight: 1.55 }}>
-        <div style={{ fontWeight: 600, marginBottom: 4 }}>{tr('messages.encoreMessagesReleves')}</div>
-        <div style={{ color: C.muted }}>
-          {cap === 'ok' ? <>{tr('messages.ouvre')} <b>{tr('messages.leboncoinFr')}</b> {tr('messages.foisConnecteNon')}</>
-            : cap === 'retard' ? <>{tr('messages.extensionInstalleeReleve')} <b>{EXT_CAPACITES.lbcmsg}</b>{tr('messages.metsJour')}</>
-            : <>{tr('messages.extensionReleveQuand')}</>}
-        </div>
-        {ouvrir}
-      </div>
+      // (28 nov., sites soignés) Dit comme la page de connexion eBay : la tuile, les étapes, UN geste.
+      <EtatSite site="leboncoin" sorte="jamais" titre={tr('ss.msg.jamais.titre', { site: 'Leboncoin' })}
+        etapes={[tr('ss.msg.lbc.etape.1'), tr('ss.msg.etape.2'), tr('ss.msg.etape.3')]}
+        action={{ libelle: tr('messages.ouvrirLeboncoin'), href: 'https://www.leboncoin.fr/messages', attrs: { 'data-ouvrir-messages-lbc': '' } }}
+        note={cap === 'retard' ? tr('ss.msg.majExt', { v: EXT_CAPACITES.lbcmsg }) : ''}
+        attrs={{ 'data-messages-lbc': 'jamais' }}/>
     );
   }
   const total = releves.reduce((a, l) => a + (Number(l.c.unread) || 0), 0);
@@ -241,9 +295,9 @@ function ConversationsLeboncoin() {
           <a href="https://www.leboncoin.fr/messages" target="_blank" rel="noreferrer" data-ouvrir-messages-lbc="" className="vrm-pied-lien" data-pied-lien="ouvrir-lbc" style={{ marginTop: 6 }}>{tr('messages.ouvrirLeboncoin')}</a>
         </div>
         <div className="vrm-chat-column">{filChoisi ? (
-          <FilLeboncoin key={filChoisi.conv} conv={filChoisi.conv} nom={nomDe(filChoisi.compte)} envoi={d.envoi} annonce={!!filChoisi.ap || Number(filChoisi.n) > 0} onFerme={() => setOuvertConv('')}/>
+          <FilLeboncoin key={filChoisi.conv} conv={filChoisi.conv} nom={nomDe(filChoisi.compte)} compte={filChoisi.compte || ''} envoi={d.envoi} annonce={!!filChoisi.ap || Number(filChoisi.n) > 0} onFerme={() => setOuvertConv('')}/>
         ) : choisi ? (
-          <CadreFil etiquette="Messages Leboncoin" onFermer={() => setOuvert('')} attrs={{ 'data-lbc-fil': choisi.id }}>
+          <CadreFil etiquette={tr('a11y.conversationSur', { site: 'Leboncoin' })} onFermer={() => setOuvert('')} attrs={{ 'data-lbc-fil': choisi.id }}>
             <TeteFil onFermer={() => setOuvert('')} nom={choisi.nom} titre={choisi.type ? 'compte ' + choisi.type : ''} compte="Leboncoin"/>
             <div className="vrm-chat-history" style={{ flex: 1, overflow: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div data-lbc-fil-texte="absent" style={{ fontSize: 13, color: C.muted, lineHeight: 1.55, textAlign: 'center', padding: '24px 8px' }}>

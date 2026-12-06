@@ -14,3 +14,183 @@
   .n-adist-envoyer { display: flex; justify-content: flex-end; padding: 0 var(--n-marge); }
   .n-adist-destructif { padding: 12px 16px; }
 }
+
+/* (1er déc., brancher-vrm) « Réglages du compte » : la carte de l'ancien « Comptes liés » posée DANS un groupe de la fiche —
+   ni seconde carte, ni seconde marge ; l'interrupteur « dans les totaux » garde son dessin (sa case reste invisible). */
+[data-adist-reglages] .vrm-cl-ecran { max-width: none; margin: 0; padding: 0; }
+[data-adist-reglages] .vrm-cl-carte { background: transparent; border-radius: 0; padding: 12px 16px; gap: 8px; }
+[data-adist-reglages] .vrm-cl-inclus input { opacity: 0 !important; appearance: none; -webkit-appearance: none; }
+[data-adist-reglages] .vrm-cl-actions, [data-adist-reglages] .vrm-cl-gerer, [data-adist-reglages] .vrm-cl-emails, [data-adist-reglages] .vrm-cl-pro { padding-left: 0; }
+[data-adist-reglages] .vrm-cl-actions > * { flex: 0 0 auto; }
+[data-adist-reglages] .vrm-cl-groupe { margin: 0; gap: 0; }
+[data-adist-reglages] .vrm-cl-groupe .vrm-fu-titre-section { display: none; }
+
+/* ══ (2 déc., lot ajout-compte) « Ajouter un compte » : onglets d'état, état vide, feuilles, animations explicatives ══
+   Mouvement : transform et opacity seulement ; la coche et le glissement < 1,2 s ; les explications en boucle douce de
+   6 s ; mouvement réduit ⇒ aucune animation, l'état final fixe et les trois étapes en images fixes côte à côte. */
+@layer vrm-natif {
+  .n-aj-onglets { padding-bottom: 0; }
+  .n-aj-etiqs { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+
+  /* L'état vide : une illustration et trois mots */
+  .n-aj-vide { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 16px 24px; text-align: center; }
+  .n-aj-vide-titre { margin: 0; font: var(--n-t-section); color: var(--n-encre); }
+  .n-aj-vide-dessin { display: block; }
+  .n-aj-v-carte { fill: var(--n-fond); stroke: var(--n-bord-controle); stroke-width: 1.5; }
+  .n-aj-v-carte-2 { fill: var(--n-carte-2); stroke: none; }
+  .n-aj-v-trait { fill: none; stroke: var(--n-encre-2); stroke-width: 2; stroke-linecap: round; }
+  .n-aj-v-barre { fill: var(--n-bord); }
+  .n-aj-v-plus-fond { fill: var(--n-plein); }
+  .n-aj-v-plus { stroke: var(--n-sur-plein); stroke-width: 2.5; stroke-linecap: round; }
+
+  /* Les quatre plateformes (une tuile entière se touche) */
+  .n-aj-sites { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 4px var(--n-marge) 16px; }
+  .n-aj-site { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 92px; padding: 12px 8px;
+    border: 1px solid var(--n-bord); border-radius: var(--n-r-carte, 14px); background: var(--n-carte-2); color: var(--n-encre); font: var(--n-t-corps-fort);
+    cursor: pointer; transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1); -webkit-tap-highlight-color: transparent; }
+  .n-aj-site:active { transform: scale(.97); }
+  .n-aj-site:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .n-aj-site-nom { text-align: center; }
+  .n-aj-pourquoi { padding: 0 var(--n-marge) 8px; }
+  .n-aj-retirer-icone { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--n-encre-2); color: var(--n-encre-2); font: 700 15px/1 var(--n-police); }
+
+  /* LA COCHE : un rond vert qui se pose, deux traits qui s'allongent (transform) — 620 ms en tout */
+  .n-aj-coche { position: relative; display: inline-block; flex: none; width: var(--aj-t, 22px); height: var(--aj-t, 22px); border-radius: 50%; background: var(--n-vert); }
+  .n-aj-coche > span { position: absolute; height: 11%; border-radius: 999px; background: var(--n-sur-plein, #fff); transform-origin: 0 50%; }
+  .n-aj-coche-court { left: 25%; top: 47%; width: 26%; transform: rotate(45deg); }
+  .n-aj-coche-long { left: 41%; top: 64%; width: 44%; transform: rotate(-45deg); }
+  .n-aj-coche[data-aj-joue="1"] { animation: nAjRond 200ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+  .n-aj-coche[data-aj-joue="1"] .n-aj-coche-court { animation: nAjCourt 180ms 200ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+  .n-aj-coche[data-aj-joue="1"] .n-aj-coche-long { animation: nAjLong 240ms 380ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+  @keyframes nAjRond { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
+  @keyframes nAjCourt { from { transform: rotate(45deg) scaleX(0); } to { transform: rotate(45deg) scaleX(1); } }
+  @keyframes nAjLong { from { transform: rotate(-45deg) scaleX(0); } to { transform: rotate(-45deg) scaleX(1); } }
+
+  /* La rangée qui vient de se connecter : la coche se dessine à la place de l'étiquette, puis « Connecté » se pose (fondu) */
+  [data-aj-fete="1"] .n-aj-etiqs .n-br-etiq { animation: nAjEtiq 360ms 560ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+  @keyframes nAjEtiq { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: translateX(0); } }
+
+  /* Les animations explicatives : une figure, la scène qui joue, et ses trois étapes en mots courts */
+  .n-aj-anim { margin: 4px var(--n-marge) 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .n-aj-anim-fixes { display: none; width: 100%; container-type: inline-size; grid-template-columns: repeat(3, 1fr); gap: 8px; justify-items: center; }
+  .n-aj-etapes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 320px; margin: 0; padding: 0; list-style: none; }
+  .n-aj-anim-fixes + .n-aj-etapes { max-width: none; }
+  .n-aj-etapes li { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font: var(--n-t-legende-fort); color: var(--n-encre); }
+  .n-aj-etape-n { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--n-bord-controle); font: var(--n-t-legende-fort); }
+  .n-aj-anim .n-aj-etapes li[data-aj-etape="1"] { animation: nAjE1 6s ease-in-out infinite; }
+  .n-aj-anim .n-aj-etapes li[data-aj-etape="2"] { animation: nAjE2 6s ease-in-out infinite; }
+  .n-aj-anim .n-aj-etapes li[data-aj-etape="3"] { animation: nAjE3 6s ease-in-out infinite; }
+  @keyframes nAjE1 { 0%, 24% { opacity: 1; } 28%, 100% { opacity: .38; } }
+  @keyframes nAjE2 { 0%, 24% { opacity: .38; } 28%, 56% { opacity: 1; } 60%, 100% { opacity: .38; } }
+  @keyframes nAjE3 { 0%, 56% { opacity: .38; } 60%, 96% { opacity: 1; } 100% { opacity: .38; } }
+
+  /* — le téléphone (12 em de large) : profil → Partager → Copier le lien → « Lien copié » — */
+  .n-aj-tel { --aj-w: 128px; position: relative; width: var(--aj-w); height: calc(var(--aj-w) * 1.62); font-size: calc(var(--aj-w) / 12); border-radius: 2em;
+    background: var(--n-carte-2); box-shadow: inset 0 0 0 .15em var(--n-bord-controle), var(--n-ombre-carte); overflow: hidden; flex: none; }
+  .n-aj-anim-fixes .n-aj-tel { --aj-w: auto; width: 100%; max-width: 116px; height: auto; aspect-ratio: 1 / 1.62; font-size: min(calc((100cqw - 16px) / 36), 9.6px); }
+  .n-aj-tel-ecran { position: absolute; inset: .55em; border-radius: 1.5em; background: var(--n-fond); overflow: hidden; }
+  .n-aj-tel-haut { display: flex; align-items: center; justify-content: space-between; padding: .9em .9em 0; }
+  .n-aj-tel-partager { position: relative; display: grid; place-items: center; width: 1.8em; height: 1.8em; border-radius: 50%; box-shadow: inset 0 0 0 .14em var(--n-encre-2); }
+  .n-aj-tel-partager::before { content: ''; position: absolute; inset: -.25em; border-radius: 50%; background: var(--n-appui); opacity: 0; }
+  .n-aj-tel-partager > span:first-child { position: absolute; width: .14em; height: .8em; background: var(--n-encre-2); border-radius: 1em; top: .38em; }
+  .n-aj-tel-partager > span:last-child { position: absolute; width: .5em; height: .5em; border-top: .14em solid var(--n-encre-2); border-left: .14em solid var(--n-encre-2); top: .42em; transform: rotate(45deg); }
+  .n-aj-tel-avatar { width: 3.6em; height: 3.6em; margin: .9em auto .6em; border-radius: 50%; background: var(--n-carte-2); box-shadow: inset 0 0 0 .14em var(--n-bord); }
+  .n-aj-tel-barre { height: .7em; margin: .4em auto; border-radius: 1em; background: var(--n-carte-2); }
+  .n-aj-tel-barre-1 { width: 52%; } .n-aj-tel-barre-2 { width: 32%; }
+  .n-aj-tel-grille { display: grid; grid-template-columns: 1fr 1fr; gap: .45em; margin: .9em .9em 0; }
+  .n-aj-tel-grille > span { aspect-ratio: 1; border-radius: .6em; background: var(--n-carte-2); }
+  .n-aj-tel-feuille { position: absolute; left: 0; right: 0; bottom: 0; padding: .7em .6em 1em; border-radius: 1.2em 1.2em 0 0; background: var(--n-carte);
+    box-shadow: 0 -.3em 1.2em rgb(0 0 0 / .12); transform: translateY(105%); }
+  .n-aj-tel-ligne { position: relative; display: flex; align-items: center; gap: .5em; height: 2.4em; padding: 0 .5em; border-radius: .6em; font: 600 1em/1 var(--n-police); color: var(--n-encre); white-space: nowrap; overflow: hidden; }
+  .n-aj-tel-ligne::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--n-appui); opacity: 0; }
+  .n-aj-tel-ligne > * { position: relative; }
+  .n-aj-tel-icone { width: 1.3em; height: 1.3em; flex: none; border-radius: .35em; box-shadow: inset 0 0 0 .14em var(--n-encre-2); }
+  .n-aj-tel-ligne-vide { width: 55%; height: .6em; border-radius: 1em; background: var(--n-carte-2); }
+  .n-aj-tel-toast { position: absolute; left: 50%; bottom: 1.1em; display: flex; align-items: center; gap: .4em; padding: .45em .8em; border-radius: 999px; background: var(--n-inverse);
+    color: var(--n-sur-inverse); font: 600 .95em/1 var(--n-police); white-space: nowrap; transform: translate(-50%, 0); }
+  .n-aj-doigt { position: absolute; left: 0; top: 0; width: 2.2em; height: 2.2em; border-radius: 50%; background: rgb(0 0 0 / .2); box-shadow: 0 0 0 .15em rgb(255 255 255 / .85); opacity: 0; pointer-events: none; }
+
+  .n-aj-tel[data-aj-anime] .n-aj-doigt { animation: nAjDoigt 6s cubic-bezier(0.77, 0, 0.175, 1) infinite; }
+  .n-aj-tel[data-aj-anime] .n-aj-tel-partager::before { animation: nAjAppuiPartager 6s ease-out infinite; }
+  .n-aj-tel[data-aj-anime] .n-aj-tel-feuille { animation: nAjFeuille 6s cubic-bezier(0.32, 0.72, 0, 1) infinite; }
+  .n-aj-tel[data-aj-anime] .n-aj-tel-ligne-copier::before { animation: nAjAppuiCopier 6s ease-out infinite; }
+  .n-aj-tel[data-aj-anime] .n-aj-tel-toast { animation: nAjToast 6s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+  @keyframes nAjDoigt {
+    0% { opacity: 0; transform: translate(6em, 9em) scale(1); }
+    6% { opacity: 1; transform: translate(6em, 9em) scale(1); }
+    17% { opacity: 1; transform: translate(8.25em, 1.05em) scale(1); }
+    20% { opacity: 1; transform: translate(8.25em, 1.05em) scale(.82); }
+    23% { opacity: 1; transform: translate(8.25em, 1.05em) scale(1); }
+    38% { opacity: 1; transform: translate(7.2em, 12.4em) scale(1); }
+    44% { opacity: 1; transform: translate(7.2em, 12.4em) scale(.82); }
+    47% { opacity: 1; transform: translate(7.2em, 12.4em) scale(1); }
+    54%, 100% { opacity: 0; transform: translate(7.2em, 12.4em) scale(1); }
+  }
+  @keyframes nAjAppuiPartager { 0%, 18% { opacity: 0; } 20% { opacity: 1; } 27%, 100% { opacity: 0; } }
+  @keyframes nAjFeuille { 0%, 23% { transform: translateY(105%); } 30%, 57% { transform: translateY(0); } 63%, 100% { transform: translateY(105%); } }
+  @keyframes nAjAppuiCopier { 0%, 43% { opacity: 0; } 45%, 54% { opacity: 1; } 58%, 100% { opacity: 0; } }
+  @keyframes nAjToast { 0%, 58% { opacity: 0; transform: translate(-50%, .8em); } 64%, 92% { opacity: 1; transform: translate(-50%, 0); } 98%, 100% { opacity: 0; transform: translate(-50%, 0); } }
+  /* les images fixes : 1 le profil et le doigt sur Partager · 2 la feuille et le doigt sur Copier · 3 « Lien copié » */
+  .n-aj-tel[data-aj-fixe] .n-aj-tel-toast { opacity: 0; }
+  .n-aj-tel[data-aj-fixe="1"] .n-aj-doigt { opacity: 1; transform: translate(8.25em, 1.05em); }
+  .n-aj-tel[data-aj-fixe="1"] .n-aj-tel-partager::before { opacity: 1; }
+  .n-aj-tel[data-aj-fixe="2"] .n-aj-tel-feuille { transform: translateY(0); }
+  .n-aj-tel[data-aj-fixe="2"] .n-aj-tel-ligne-copier::before { opacity: 1; }
+  .n-aj-tel[data-aj-fixe="2"] .n-aj-doigt { opacity: 1; transform: translate(7.2em, 12.4em); }
+  .n-aj-tel[data-aj-fixe="3"] .n-aj-tel-toast { opacity: 1; }
+
+  /* — la scène « connecter » (24 em de large) : vinted.fr ouvert sur ce compte → l'extension VRM → la coche dans VRM — */
+  .n-aj-nav { --aj-w2: 264px; position: relative; width: var(--aj-w2); height: calc(var(--aj-w2) * .56); font-size: calc(var(--aj-w2) / 24); border-radius: 1.1em;
+    background: var(--n-carte-2); box-shadow: inset 0 0 0 1px var(--n-bord), var(--n-ombre-carte); overflow: hidden; flex: none; }
+  .n-aj-anim-fixes .n-aj-nav { --aj-w2: auto; width: 100%; height: auto; aspect-ratio: 1 / .56; font-size: min(calc((100cqw - 16px) / 72), 11px); }
+  .n-aj-nav-barre { display: flex; align-items: center; gap: .6em; height: 2.8em; padding: 0 .8em; background: var(--n-carte); }
+  .n-aj-nav-points { display: flex; gap: .35em; }
+  .n-aj-nav-points > span { width: .6em; height: .6em; border-radius: 50%; background: var(--n-bord); }
+  .n-aj-nav-url { display: flex; align-items: center; gap: .45em; flex: 1; min-width: 0; height: 1.8em; padding: 0 .7em; border-radius: 999px; background: var(--n-fond); font: 600 1em/1 var(--n-police); color: var(--n-encre-2); overflow: hidden; }
+  .n-aj-nav-url .n-logo-site { flex: none; }
+  .n-aj-nav-url-texte { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .n-aj-nav-ext { position: relative; display: grid; place-items: center; width: 2em; height: 2em; border-radius: .55em; background: var(--n-plein); color: var(--n-sur-plein); font: 800 1.1em/1 var(--n-police); flex: none; }
+  .n-aj-nav-ext-point { position: absolute; top: -.25em; right: -.25em; width: .75em; height: .75em; border-radius: 50%; background: var(--n-vert); box-shadow: 0 0 0 .15em var(--n-carte); }
+  .n-aj-nav-page { display: flex; align-items: center; gap: .9em; padding: 1.3em 1.2em; }
+  .n-aj-nav-avatar { display: grid; place-items: center; width: 3.6em; height: 3.6em; border-radius: 50%; background: var(--n-fond); box-shadow: inset 0 0 0 .15em var(--n-bord); font: 700 1.5em/1 var(--n-police); color: var(--n-encre); flex: none; }
+  .n-aj-nav-avatar { font-size: 1.5em; width: 2.4em; height: 2.4em; }
+  .n-aj-nav-lignes { display: flex; flex-direction: column; gap: .5em; flex: 1; }
+  .n-aj-nav-lignes > span { height: .7em; border-radius: 1em; background: var(--n-bord); }
+  .n-aj-nav-lignes > span:first-child { width: 70%; } .n-aj-nav-lignes > span:last-child { width: 45%; }
+  .n-aj-nav-vrm { position: absolute; right: .8em; bottom: .8em; display: flex; align-items: center; gap: .6em; width: 12.5em; height: 3.4em; padding: 0 .8em; border-radius: .9em;
+    background: var(--n-fond); box-shadow: 0 .3em 1.2em rgb(0 0 0 / .14), inset 0 0 0 1px var(--n-bord); }
+  .n-aj-nav-vrm-logo { display: grid; place-items: center; flex: none; }
+  .n-aj-nav-vrm-nom { flex: 1; height: .7em; border-radius: 1em; background: var(--n-carte-2); }
+  .n-aj-anim-fixes .n-logo-site { transform: scale(.65); }
+  .n-aj-nav .n-aj-coche { --aj-t: 1.9em !important; width: 1.9em; height: 1.9em; }
+
+  .n-aj-nav[data-aj-anime] .n-aj-nav-url-texte { animation: nAjNavUrl 6s ease-out infinite; }
+  .n-aj-nav[data-aj-anime] .n-aj-nav-avatar { animation: nAjNavAvatar 6s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+  .n-aj-nav[data-aj-anime] .n-aj-nav-ext { animation: nAjNavExt 6s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+  .n-aj-nav[data-aj-anime] .n-aj-nav-ext-point { animation: nAjNavPoint 6s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+  .n-aj-nav[data-aj-anime] .n-aj-nav-vrm { animation: nAjNavVrm 6s cubic-bezier(0.32, 0.72, 0, 1) infinite; }
+  .n-aj-nav[data-aj-anime] .n-aj-coche { animation: nAjBRond 6s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+  .n-aj-nav[data-aj-anime] .n-aj-coche-court { animation: nAjBCourt 6s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+  .n-aj-nav[data-aj-anime] .n-aj-coche-long { animation: nAjBLong 6s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+  @keyframes nAjNavUrl { 0% { opacity: 0; } 8%, 96% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes nAjNavAvatar { 0%, 8% { opacity: 0; transform: scale(.9); } 16%, 96% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+  @keyframes nAjNavExt { 0%, 27% { opacity: 0; transform: scale(.7); } 33%, 96% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+  @keyframes nAjNavPoint { 0%, 40% { opacity: 0; transform: scale(.4); } 45%, 96% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+  @keyframes nAjNavVrm { 0%, 57% { opacity: 0; transform: translateX(115%); } 65%, 96% { opacity: 1; transform: translateX(0); } 100% { opacity: 0; transform: translateX(0); } }
+  @keyframes nAjBRond { 0%, 66% { opacity: 0; transform: scale(.6); } 70%, 100% { opacity: 1; transform: scale(1); } }
+  @keyframes nAjBCourt { 0%, 70% { transform: rotate(45deg) scaleX(0); } 74%, 100% { transform: rotate(45deg) scaleX(1); } }
+  @keyframes nAjBLong { 0%, 74% { transform: rotate(-45deg) scaleX(0); } 80%, 100% { transform: rotate(-45deg) scaleX(1); } }
+  /* les images fixes : 1 le site ouvert sur ce compte · 2 l'extension VRM allumée · 3 la coche verte dans VRM */
+  .n-aj-nav[data-aj-fixe="1"] .n-aj-nav-ext, .n-aj-nav[data-aj-fixe="1"] .n-aj-nav-vrm, .n-aj-nav[data-aj-fixe="2"] .n-aj-nav-vrm { opacity: 0; }
+  .n-aj-nav[data-aj-fixe="1"] .n-aj-nav-ext { opacity: .25; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .n-aj-anim-joue { display: none; }
+    .n-aj-anim-fixes { display: grid; }
+    .n-aj-anim .n-aj-etapes li { animation: none !important; opacity: 1 !important; }
+    .n-aj-coche, .n-aj-coche > span, [data-aj-fete="1"] .n-aj-etiqs .n-br-etiq, .n-aj-site { animation: none !important; transition: none !important; }
+  }
+}
+
+/* (2 déc., lot ajout-compte) Les onglets d'état : 44 px pleins au doigt, quel que soit le style (hors couche : gagne sur les styles au choix). */
+.n-aj-onglets .n-segmente-choix { height: 44px; min-height: 44px; }

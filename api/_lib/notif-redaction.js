@@ -249,6 +249,14 @@ const TXT = {
     retourVeilleCorps: 'Imprime le bordereau, emballe, dépose le colis.',
     retourJour: 'Dernier jour pour ton retour',
     retourJourCorps: (h) => (h ? `À déposer avant ${h}` : 'À déposer aujourd’hui'),
+    // (23 nov., « Colis en danger ») Le colis VENDU attend l'acheteur au point et va repartir (date LUE).
+    danger: 'Colis pas encore retiré',
+    dangerCorps: (d) => (d ? `Préviens ton acheteur : son colis repart le ${d}` : 'Préviens ton acheteur : son colis va repartir'),
+    // (24 nov., lot suivi-ventes) Le colis d'une VENTE, lu chez le transporteur : arrivé au point, retiré (api/_lib/suivi-envoi.js).
+    envoiPoint: 'Colis au point relais',
+    envoiPointCorps: (l) => (l ? `Il attend ton acheteur · ${l}` : 'Il attend ton acheteur'),
+    envoiRetire: 'Colis retiré par l’acheteur',
+    envoiRetireCorps: 'L’argent arrive quand il confirme que tout va bien.',
     offre: (e) => (e ? `Offre de ${e}` : 'Nouvelle offre'),
     offreCorps: 'Accepte, refuse ou contre-propose',
     expire24: 'expire dans 24 h',
@@ -264,6 +272,8 @@ const TXT = {
     messageCorps: 'Réponds dans Messages',
     annulation: 'Annulation demandée',
     annulationCorps: (r) => `L’acheteur veut annuler${r ? ` (« ${r} »)` : ''} · accepte ou refuse sur Vinted`,
+    litige: 'Litige ouvert',
+    litigeCorps: (av, h) => `Vente suspendue · propose une solution sur Vinted${av ? ` ${av}` : h ? ` sous ${h} h` : ''}`,
     laPlusRecente: 'la plus récente',
     // (15 nov., lot fiabilite-auto) Le contrôle de nuit : un écart réel, avec son geste.
     ctlTitre: (n) => (n > 1 ? `Tout va bien ? · ${n} points à voir` : 'Tout va bien ? · 1 point à voir'),
@@ -298,6 +308,12 @@ const TXT = {
     retourVeilleCorps: 'Print the label, pack it, drop the parcel off.',
     retourJour: 'Last day for your return',
     retourJourCorps: (h) => (h ? `Drop it off before ${h}` : 'Drop it off today'),
+    danger: 'Parcel not picked up yet',
+    dangerCorps: (d) => (d ? `Tell your buyer: the parcel goes back on ${d}` : 'Tell your buyer: the parcel will go back'),
+    envoiPoint: 'Parcel at the pickup point',
+    envoiPointCorps: (l) => (l ? `It is waiting for your buyer · ${l}` : 'It is waiting for your buyer'),
+    envoiRetire: 'Parcel picked up by the buyer',
+    envoiRetireCorps: 'The money comes once they confirm all is well.',
     offre: (e) => (e ? `Offer of ${e}` : 'New offer'),
     offreCorps: 'Accept, decline or counter',
     expire24: 'expires in 24 h',
@@ -313,6 +329,8 @@ const TXT = {
     messageCorps: 'Reply in Messages',
     annulation: 'Cancellation requested',
     annulationCorps: (r) => `The buyer wants to cancel${r ? ` (“${r}”)` : ''} · accept or decline on Vinted`,
+    litige: 'Dispute opened',
+    litigeCorps: (av, h) => `Sale on hold · offer a solution on Vinted${av ? ` ${av}` : h ? ` within ${h} h` : ''}`,
     laPlusRecente: 'latest',
     ctlTitre: (n) => (n > 1 ? `All good? · ${n} things to check` : 'All good? · 1 thing to check'),
     ctlVoir: 'Tap to see.',
@@ -346,6 +364,12 @@ const TXT = {
     retourVeilleCorps: 'Imprime la etiqueta, embala y entrega el paquete.',
     retourJour: 'Último día para tu devolución',
     retourJourCorps: (h) => (h ? `Entrégala antes de las ${h}` : 'Entrégala hoy'),
+    danger: 'Paquete aún sin recoger',
+    dangerCorps: (d) => (d ? `Avisa a tu comprador: el paquete se devuelve el ${d}` : 'Avisa a tu comprador: el paquete se devolverá'),
+    envoiPoint: 'Paquete en el punto de recogida',
+    envoiPointCorps: (l) => (l ? `Espera a tu comprador · ${l}` : 'Espera a tu comprador'),
+    envoiRetire: 'Paquete recogido por el comprador',
+    envoiRetireCorps: 'El dinero llega cuando confirme que todo está bien.',
     offre: (e) => (e ? `Oferta de ${e}` : 'Nueva oferta'),
     offreCorps: 'Acepta, rechaza o contraoferta',
     expire24: 'caduca en 24 h',
@@ -361,6 +385,8 @@ const TXT = {
     messageCorps: 'Responde en Mensajes',
     annulation: 'Cancelación solicitada',
     annulationCorps: (r) => `El comprador quiere cancelar${r ? ` («${r}»)` : ''} · acepta o rechaza en Vinted`,
+    litige: 'Disputa abierta',
+    litigeCorps: (av, h) => `Venta suspendida · propón una solución en Vinted${av ? ` ${av}` : h ? ` en ${h} h` : ''}`,
     laPlusRecente: 'la más reciente',
     ctlTitre: (n) => (n > 1 ? `¿Todo bien? · ${n} puntos que ver` : '¿Todo bien? · 1 punto que ver'),
     ctlVoir: 'Toca para ver.',
@@ -394,6 +420,12 @@ const TXT = {
     retourVeilleCorps: 'Stampa l’etichetta, imballa e consegna il pacco.',
     retourJour: 'Ultimo giorno per il tuo reso',
     retourJourCorps: (h) => (h ? `Consegnalo entro le ${h}` : 'Consegnalo oggi'),
+    danger: 'Pacco non ancora ritirato',
+    dangerCorps: (d) => (d ? `Avvisa il tuo acquirente: il pacco torna indietro il ${d}` : 'Avvisa il tuo acquirente: il pacco tornerà indietro'),
+    envoiPoint: 'Pacco al punto di ritiro',
+    envoiPointCorps: (l) => (l ? `Aspetta il tuo acquirente · ${l}` : 'Aspetta il tuo acquirente'),
+    envoiRetire: 'Pacco ritirato dall’acquirente',
+    envoiRetireCorps: 'Il denaro arriva quando conferma che va tutto bene.',
     offre: (e) => (e ? `Offerta di ${e}` : 'Nuova offerta'),
     offreCorps: 'Accetta, rifiuta o fai una controfferta',
     expire24: 'scade tra 24 h',
@@ -409,6 +441,8 @@ const TXT = {
     messageCorps: 'Rispondi in Messaggi',
     annulation: 'Annullamento richiesto',
     annulationCorps: (r) => `L’acquirente vuole annullare${r ? ` («${r}»)` : ''} · accetta o rifiuta su Vinted`,
+    litige: 'Controversia aperta',
+    litigeCorps: (av, h) => `Vendita sospesa · proponi una soluzione su Vinted${av ? ` ${av}` : h ? ` entro ${h} h` : ''}`,
     laPlusRecente: 'la più recente',
     ctlTitre: (n) => (n > 1 ? `Tutto bene? · ${n} punti da vedere` : 'Tutto bene? · 1 punto da vedere'),
     ctlVoir: 'Tocca per vedere.',
@@ -442,6 +476,12 @@ const TXT = {
     retourVeilleCorps: 'Etikett drucken, einpacken, Paket abgeben.',
     retourJour: 'Letzter Tag für deine Rücksendung',
     retourJourCorps: (h) => (h ? `Abgeben bis ${h}` : 'Heute abgeben'),
+    danger: 'Paket noch nicht abgeholt',
+    dangerCorps: (d) => (d ? `Sag deinem Käufer Bescheid: das Paket geht am ${d} zurück` : 'Sag deinem Käufer Bescheid: das Paket geht zurück'),
+    envoiPoint: 'Paket am Abholpunkt',
+    envoiPointCorps: (l) => (l ? `Es wartet auf deinen Käufer · ${l}` : 'Es wartet auf deinen Käufer'),
+    envoiRetire: 'Paket vom Käufer abgeholt',
+    envoiRetireCorps: 'Das Geld kommt, sobald er bestätigt, dass alles passt.',
     offre: (e) => (e ? `Angebot über ${e}` : 'Neues Angebot'),
     offreCorps: 'Annehmen, ablehnen oder Gegenangebot',
     expire24: 'läuft in 24 h ab',
@@ -457,6 +497,8 @@ const TXT = {
     messageCorps: 'Antworte in Nachrichten',
     annulation: 'Stornierung angefragt',
     annulationCorps: (r) => `Der Käufer möchte stornieren${r ? ` („${r}“)` : ''} · annehmen oder ablehnen auf Vinted`,
+    litige: 'Streitfall eröffnet',
+    litigeCorps: (av, h) => `Verkauf ausgesetzt · biete auf Vinted eine Lösung an${av ? ` ${av}` : h ? ` innerhalb von ${h} h` : ''}`,
     laPlusRecente: 'das neueste',
     ctlTitre: (n) => (n > 1 ? `Alles gut? · ${n} Punkte prüfen` : 'Alles gut? · 1 Punkt prüfen'),
     ctlVoir: 'Tippe zum Ansehen.',
@@ -554,6 +596,25 @@ const SORTES = {
     const av = avantClair(d.heure === false && d.jour ? d.jour : d.limite, ctx);
     return { title: couperMot(T.retourVeille(av), TITRE_MAX), body: joindre(a, T.retourVeilleCorps), ligne: a };
   },
+  // (23 nov., « Colis en danger ») Le colis d'une VENTE au point relais de l'acheteur, qui repart à la date LUE
+  // chez le transporteur (api/_lib/colis-danger.js). Le jour en clair, jamais « demain » (lue plus tard).
+  colisDanger: (d, T, ctx) => {
+    const a = nomCourt(d.article);
+    const dc = dateClaire(d.limite, { maintenant: ctx.maintenant, langue: ctx.langue, relatif: false });
+    const { title, reste } = titreAvecObjet(T.danger, a, d.article);
+    return { title, body: joindre(T.dangerCorps(dc ? dc.texte : ''), reste), ligne: a };
+  },
+  // (24 nov., lot suivi-ventes) Le colis d'une VENTE lu chez le transporteur : au point (le nom du point LU), retiré.
+  envoiPoint: (d, T) => {
+    const a = nomCourt(d.article);
+    const { title, reste } = titreAvecObjet(T.envoiPoint, a, d.article);
+    return { title, body: joindre(T.envoiPointCorps(espaces(d.lieu).slice(0, 40)), reste), ligne: a };
+  },
+  envoiRetire: (d, T) => {
+    const a = nomCourt(d.article);
+    const { title, reste } = titreAvecObjet(T.envoiRetire, a, d.article);
+    return { title, body: joindre(reste, T.envoiRetireCorps), ligne: a };
+  },
   rembourse: (d, T, ctx) => {
     const e = montantClair(d.montant, ctx.langue), a = nomCourt(d.article);
     const { title, reste } = titreAvecObjet(T.rembourse(e), a, d.article);
@@ -599,6 +660,13 @@ const SORTES = {
     const a = nomCourt(d.article);
     const { title, reste } = titreAvecObjet(T.annulation, a, d.article);
     return { title, body: joindre(reste, T.annulationCorps(d.raison ? couperMot(d.raison, 30) : '')), ligne: a };
+  },  // (1er déc., bug-litige-email) L'acheteur a signalé un problème : Vinted SUSPEND la vente (api/_lib/litige-email.js).
+  // L'échéance est celle LUE : l'instant écrit dans le sujet (`limite`, ISO), sinon « dans les 48 heures » du corps, sinon rien.
+  litige: (d, T, ctx) => {
+    const a = nomCourt(d.article);
+    const h = Number.isInteger(d.delaiH) && d.delaiH > 0 ? d.delaiH : null;
+    const { title, reste } = titreAvecObjet(T.litige, a, d.article);
+    return { title, body: joindre(reste, T.litigeCorps(d.limite ? avantClair(d.limite, ctx) : '', h)), ligne: a };
   },
 };
 // (15 nov., lot fiabilite-auto) Le contrôle de nuit : `lignes` = [{ cle, n }] — des clés et des

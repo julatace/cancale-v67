@@ -26,11 +26,11 @@ import './adresse-reception.css';   // ChoixCompte et Verification gardent leur 
 import './relier-ma-boite.css';
 
 const MOT_VINTED = 'vinted';   // le mot que la règle cherche (jamais traduit : c'est l'expéditeur)
-const CLE_ESSAI = 'vrm_essai_adresse_reception';   // le même essai que le parcours de Paramètres
+export const CLE_ESSAI = 'vrm_essai_adresse_reception';   // le même essai que le parcours de Paramètres
 const lireLocal = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
 const ecrireLocal = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (_) { /* navigation privée : rien gardé */ } };
-const lireEssai = (adresse) => { try { const x = JSON.parse(lireLocal(CLE_ESSAI) || 'null'); return x && x.adresse === adresse && /^[A-Z2-9]{4}$/.test(x.code || '') ? x : null; } catch (_) { return null; } };
-const heure = (ms) => (ms ? new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '');
+export const lireEssai = (adresse) => { try { const x = JSON.parse(lireLocal(CLE_ESSAI) || 'null'); return x && x.adresse === adresse && /^[A-Z2-9]{4}$/.test(x.code || '') ? x : null; } catch (_) { return null; } };
+export const heure = (ms) => (ms ? new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '');
 const espaceCode = (c) => String(c || '').replace(/(\d{3})(?=\d)/g, '$1 ');
 const adresseSession = () => { try { const s = JSON.parse(lireLocal('vrm_session') || 'null'); return String((s && s.user && s.user.email) || ''); } catch (_) { return ''; } };
 
@@ -102,7 +102,7 @@ async function copier(texte) {
 }
 
 // Un bouton qui copie et le DIT (« Copiée ✓ »), 2 s ; sans presse-papiers : « Sélectionne-la ».
-function Copier({ texte, libelle, variante = 'teinte', attrs = null, onCopie }) {
+export function Copier({ texte, libelle, variante = 'teinte', attrs = null, onCopie }) {
   const [etat, setEtat] = useState('');
   const t = useRef(0);
   useEffect(() => () => clearTimeout(t.current), []);

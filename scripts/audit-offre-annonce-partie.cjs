@@ -152,7 +152,9 @@ async function lancer(mutation) {
     dit(/updated_at: majAuGeste\(boite \? boite\.updated_at : \(oc\.inboxUpdatedAt \|\| null\), oc\.messages\)/.test(APP), 'le geste garde la date la plus récente de la boîte ET du fil ouvert (`majAuGeste`)');
     dit(/conversationRetiree\(convRetirees,/.test(APP) && /data-conv-retirer/.test(APP) && /data-conv-remettre/.test(APP), 'la liste écarte les conversations retirées, le fil porte « Retirer », la liste « Les remettre »');
     dit(/side:data->payload->conversation->transaction->>current_user_side/.test(APP) && /side: typeof tr\.current_user_side === 'string'/.test(APP), 'le côté (vendeur / acheteur) est lu pour la liste ET le fil');
-    dit(/const offrePartieDuFil = /.test(APP) && /statutVu=close\?'Plus acceptable'/.test(APP), "la bulle de l'offre suit la règle (« Plus acceptable », jamais « En attente »)");
+    dit(/const offrePartieDuFil = /.test(APP) && (/statutVu=close\?'Plus acceptable'/.test(APP)
+      // (3 déc., messages-beaux) La ligne tranchée ICI (`OffreTrancheeIci`) passe devant ; sinon la même règle (`statut0`).
+      || (/const statut0=close\?'Plus acceptable':m\.offre\.statut;/.test(APP) && /statutVu=tq\?[^;]*:statut0;/.test(APP))), "la bulle de l'offre suit la règle (« Plus acceptable », jamais « En attente »)");
     // (1er nov.) Les réponses rapides sont rendues par `RapidesConv` (qui porte
     // `vrm-chat-rapides`) ; la garde reste devant. Et (audit A13) sans offre, une
     // annonce prouvée partie retire les réponses « disponible » (`rapidesDuFil`).
@@ -168,7 +170,7 @@ async function lancer(mutation) {
     // le calcul de `reponseAttendue` — direct ou dans son mémo — écarte d'abord une offre close.
     dit(/const reponseAttendue=c=>(?:!derniereOffreClose\(c\)&&|\{[^\n]{0,200}?=>?[^\n]{0,80}?!derniereOffreClose\(c\)&&reponseAttendueVinted\()/.test(APP), "« À répondre » laisse une offre close de côté");
     // (1er nov.) Le point de la navigation par tâche : `badgesNav.messages`.
-    dit((/\['messages','Messages', msgNonLus > 0\]/.test(APP) || /badgesNav=\{[^}]*\bmessages: (?:nMsgRegler>0 \? nMsgRegler : |pastilleMsg \|\| )?msgNonLus>0/.test(APP)) && /e\.detail\.k===CONVERSATIONS_RETIREES/.test(APP), 'le point « nouveau » suit le geste sans recharger');
+    dit((/\['messages','Messages', msgNonLus > 0\]/.test(APP) || /badgesNav=\{[^}]*\bmessages: (?:nMsgRegler>0 \? nMsgRegler : |pastilleMsg \|\| )?msgNonLus>0/.test(APP) || (/const nMessagesPastille=typeof pastilleMsg==='number' \? pastilleMsg : \(msgNonLus>0 \? msgNonLus : 0\);/.test(APP) && /badgesNav=\{[^}]*\bmessages: nMessagesPastille \|\| false/.test(APP))) && /e\.detail\.k===CONVERSATIONS_RETIREES/.test(APP), 'le point « nouveau » suit le geste sans recharger');
     dit(!/dès qu.un nouveau message arrive/.test(APP) && (APP.match(/phraseRetour\(/g) || []).length >= 3, "l'écran dit QUAND elle revient par `phraseRetour` (titre du bouton, ligne sous la liste, recherche) — plus « dès qu'un nouveau message arrive »");
     dit(/'vrm_conversations_retirees'/.test(APP.slice(APP.indexOf('const SYNC_KEYS'), APP.indexOf('\n];', APP.indexOf('const SYNC_KEYS')))), 'le choix est synchronisé entre ses appareils (SYNC_KEYS)');
   });

@@ -99,6 +99,7 @@ export function etapeDepart({ fin, maintenant = Date.now(), avis = null }) {
 export function mailAvis({ quand = '', quandMs, langue = 'fr' }) {
   const L = langueMail(langue), T = (k) => tm(L, k, { quand: Number.isFinite(quandMs) ? dateMail(quandMs, L, { day: '2-digit', month: '2-digit', year: 'numeric' }) : quand });
   const { texte, html } = gabaritMail({
+    visuel: 'abonnement',   // (1er déc. soir, direction C) l'écran de l'app qui parle de ce sujet
     titre: T('avis.sujet'),
     preentete: T('avis.apercu'),
     paras: [T('avis.p1'), T('avis.p2'), T('avis.p3')],

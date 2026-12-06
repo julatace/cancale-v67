@@ -170,13 +170,17 @@ const rienTouche = () => etat.deletes.length === 0 && etat.base.utilisateurs.has
 
   // ── 3. La coque
   console.log('\n── La coque (App.jsx)');
-  const app = fs.readFileSync(path.join(RACINE, 'src/App.jsx'), 'utf8').replace(/\/\/[^\n]*/g, '');
+  // (27 nov., budget-vitesse) l'écran de connexion vit dans src/ecrans/Connexion.jsx : l'app se lit RECOLLÉE (scripts/_source-app.cjs)
+  const app = require('./_source-app.cjs').sourceAppCode(RACINE).replace(/\/\/[^\n]*/g, '');
   const groupes = (/const GROUPES_PLUS=\[([\s\S]*?)\n\];/.exec(app) || [])[1] || '';
   dit(!!groupes && !/id:'settings'/.test(groupes), 'Paramètres n’est plus une entrée de la navigation (colonne, « Plus »)');
   dit((app.match(/tab==='settings'&&<GardeEcran nom="settings"/g) || []).length === 1, 'l’écran Paramètres reste monté (`tab===\'settings\'`)');
   const menu = fs.existsSync(path.join(RACINE, 'src/profil/MenuProfil.jsx')) ? fs.readFileSync(path.join(RACINE, 'src/profil/MenuProfil.jsx'), 'utf8') : '';
   dit(/data-profil-menu=\{id\}/.test(menu) && /ligne\('parametres','gear',(?:'Paramètres'|tr\('ecran\.settings'\)),onParametres\)/.test(menu) && /ligne\('appareils'/.test(menu) && /ligne\('deconnexion'/.test(menu), 'le menu du profil porte Paramètres, Appareils connectés, Se déconnecter');
-  dit(/<MenuProfilCoque setTab=\{setTab\}/.test(app) && /data-nav-compte-ouvre="profil"/.test(app) && /avatar=\{uid \? <PastilleProfil/.test(app) && /data-profil-tete/.test(app), 'la carte de la colonne et la photo de l’en-tête du téléphone (« Plus », 19 nov. : sa rangée « Mon profil ») ouvrent le menu');
+  // (27 nov.) `setTabVite` : l'entrée touchée s'allume tout de suite, puis `setTab` en transition (le même écran au bout).
+  // (21 nov., onglets-menu) La carte du compte de la colonne mène à Paramètres (qui porte Appareils, Se déconnecter) ; elle n'ouvre plus
+  // le menu du profil — le même chemin du compte, une marche de moins.
+  dit(/<MenuProfilCoque setTab=\{setTab\}/.test(app) && (/data-nav-compte-ouvre="profil"/.test(app) || /data-nav-compte-ouvre="parametres"[^\n]*\n[^\n]*onClick=\{\(\) => \{ revenirSurOnglet\(\); ouvrirEntree\(ONGLET_PARAMETRES, setTab(?:Vite)?\); \}\}/.test(app)) && /avatar=\{uid \? <PastilleProfil/.test(app) && /data-profil-tete/.test(app), 'la carte de la colonne et la photo de l’en-tête du téléphone (« Plus », 19 nov. : sa rangée « Mon profil ») ouvrent le menu');
   dit(/onParametres=\{\(\) => aller\(''\)\}/.test(app) && /setTab\('settings'\)/.test(app), '« Paramètres » du menu ouvre l’écran');
   const racc = fs.readFileSync(path.join(RACINE, 'src/raccourcisClavier.js'), 'utf8');
   dit(/touche: 'p', tab: 'settings'/.test(racc), '« g p » ouvre toujours Paramètres');

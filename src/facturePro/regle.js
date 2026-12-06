@@ -1,5 +1,6 @@
 import { gabaritMail } from '../../api/_lib/mail-gabarit.js';
-import { traductionContenu, MESSAGE_DEFAUT_EN, bi } from './anglais.js';
+import { traductionContenu, MESSAGE_DEFAUT_EN } from './anglais.js';
+import { langueFactureValide, traductionContenuL, MESSAGE_DEFAUT_L, biL, langueDe, mot, detailsPropres } from './langues.js';
 // ════════════════════════════════════════════════════════════════════════════
 //  LA FACTURE PRO — la règle (2 novembre)
 // ════════════════════════════════════════════════════════════════════════════
@@ -67,7 +68,7 @@ export const estSociete = (forme) => !!(FORMES.find((f) => f.v === forme) || {})
 // Les couleurs proposées pour personnaliser la facture (une seule, discrète :
 // le filet du tableau et le numéro). Jamais une couleur libre qui rendrait le
 // texte illisible à l'impression.
-export const COULEURS = ['#1d1d1f', '#16181D', '#1f6f4a', '#8a3b12', '#48484a', '#b0103a'];
+export const COULEURS = ['#1d1d1f', '#16181D', '#1f6f4a', '#8a3b12', '#48484a', '#b0103a'];   // couleur-objet : les teintes qu'il CHOISIT pour SA facture (pas l'app)
 
 const txt = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : v == null ? '' : String(v).replace(/\s+/g, ' ').trim());
 const lignes = (v) => String(v == null ? '' : v).split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
@@ -217,7 +218,17 @@ export function contenuFacture(cfg, vente, { numero, emiseLe, type = 'facture', 
   const venteLe = Date.parse(vente.venteLe);
   // (10 nov., lot T) « Facture en anglais » : la traduction est FIGÉE dans
   // l'instantané (./anglais.js) ; le français reste, mot pour mot.
-  const anglais = langue === 'en' ? { anglais: traductionContenu({ mentions, venteJour: jourParis(venteLe), plateforme: txt(vente.plateforme) }) } : {};
+  // (1er déc.) La langue suit la DESTINATION de l'acheteur (./langues.js) : l'anglais garde
+  // sa forme connue (`anglais`), l'espagnol, l'italien et l'allemand vont dans `traduction`.
+  // Français ⇒ aucune clé ajoutée (l'instantané d'avant, octet pour octet).
+  const lg = langueFactureValide(langue) || 'fr';
+  const anglais = lg === 'en' ? { anglais: traductionContenu({ mentions, venteJour: jourParis(venteLe), plateforme: txt(vente.plateforme) }) }
+    : lg !== 'fr' ? { traduction: traductionContenuL({ mentions, venteJour: jourParis(venteLe), plateforme: txt(vente.plateforme), langue: lg }) } : {};
+  // (1er déc.) Le détail de l'article (marque, taille, couleur, état, N°) sur une vente d'UN article ;
+  // absent ⇒ aucune clé (l'instantané d'avant).
+  const details = detailsPropres(vente.details);
+  const lignesV = lignesDeVente(vente, mt, c, signe);
+  if (details && lignesV.length === 1) lignesV[0] = { ...lignesV[0], details };
   const contenu = {
     v: 1,
     type,
@@ -238,7 +249,7 @@ export function contenuFacture(cfg, vente, { numero, emiseLe, type = 'facture', 
       adresse: lignes(vente.acheteur.adresse),
       email: emailValide(vente.acheteur.email) ? txt(vente.acheteur.email) : '',
     },
-    lignes: lignesDeVente(vente, mt, c, signe),
+    lignes: lignesV,
     regime: c.tva_regime,
     taux: mt.taux,
     totaux: { ht: signe * mt.ht, tva: mt.tva == null ? null : signe * mt.tva, ttc: signe * mt.ttc },
@@ -299,11 +310,13 @@ export const MESSAGE_DEFAUT = 'Bonjour {acheteur},\n\nVous trouverez ci-joint la
 export function messageEmail(cfg, contenu) {
   // (10 nov.) Facture en anglais : le message par défaut est anglais PUIS français ;
   // un message écrit par le vendeur reste le sien, jamais traduit.
-  const modele = String((cfg && cfg.message) || '').trim() || (contenu.anglais ? `${MESSAGE_DEFAUT_EN}\n\n—\n\n${MESSAGE_DEFAUT}` : MESSAGE_DEFAUT);
+  const lg = langueDe(contenu);
+  const defautL = lg === 'en' ? MESSAGE_DEFAUT_EN : MESSAGE_DEFAUT_L[lg] || '';
+  const modele = String((cfg && cfg.message) || '').trim() || (defautL ? `${defautL}\n\n—\n\n${MESSAGE_DEFAUT}` : MESSAGE_DEFAUT);
   const r = { numero: contenu.numero, acheteur: contenu.acheteur.nom, article: (contenu.lignes[0] || {}).designation || '', boutique: contenu.vendeur.nom };
   const corps = modele.replace(/\{(numero|acheteur|article|boutique)\}/g, (_, k) => r[k] || '').slice(0, 3000);
   const libDoc = contenu.type === 'avoir' ? 'Avoir' : 'Facture';
-  const sujet = `${contenu.anglais ? `${libDoc} / ${contenu.type === 'avoir' ? 'Credit note' : 'Invoice'}` : libDoc} ${contenu.numero} — ${contenu.vendeur.nom}`.slice(0, 200);
+  const sujet = `${lg !== 'fr' ? `${libDoc} / ${mot(libDoc, lg)}` : libDoc} ${contenu.numero} — ${contenu.vendeur.nom}`.slice(0, 200);
   return { sujet, corps };
 }
 
@@ -425,9 +438,13 @@ export function totalDocument(contenu) {
   const lib = contenu.regime === 'normal' ? (avoir ? 'Total TTC à rembourser' : 'Total TTC')
     : contenu.regime === 'franchise' ? (avoir ? 'Montant à rembourser' : 'Net à payer')
       : (avoir ? 'Montant à rembourser' : 'Total à payer');
-  return [bi(lib, !!contenu.anglais), euros(T.ttc)];   // la traduction du PDF (./anglais.js)
+  return [biL(lib, langueDe(contenu)), euros(T.ttc)];   // la traduction du PDF (./langues.js)
 }
-export function emailFacture(cfg, contenu, { via = 'vrm' } = {}) {
+// (1er déc., lot mails-cycle — Julien : « améliorer aussi les e-mails de facture envoyés aux acheteurs ») `lien` :
+// l'adresse https du lien signé de CETTE pièce (`/f/<jeton>`, api/_lib/facture-lien.js) quand il existe déjà et n'a
+// pas expiré ⇒ UN bouton « Voir ma facture » (le PDF reste joint). Jamais créé ici ; absent ⇒ aucun bouton, comme avant.
+// Aucune règle de calcul ni de numérotation ne change : le numéro et le total viennent toujours du contenu.
+export function emailFacture(cfg, contenu, { via = 'vrm', lien = '' } = {}) {
   const { sujet, corps } = messageEmail(cfg, contenu);
   const nom = contenu.vendeur.nom;
   // (11 nov., lot DJ1 — Julien : « Cette facture vous est envoyée par VRM pour le compte
@@ -439,23 +456,26 @@ export function emailFacture(cfg, contenu, { via = 'vrm' } = {}) {
   // (8 nov.) Le HTML passe par le gabarit commun des e-mails (api/_lib/mail-gabarit.js) :
   // le NOM du vendeur en tête (c'est SA facture, pas un e-mail de VRM), son texte
   // échappé, la pièce jointe dite, aucun bouton, aucun pied (`marque` : pas de mentions de VRM).
-  const doc = contenu.type === 'avoir' ? (contenu.anglais ? 'Avoir / Credit note' : 'Avoir') : (contenu.anglais ? 'Facture / Invoice' : 'Facture');
+  const lg = langueDe(contenu);
+  const libDoc = contenu.type === 'avoir' ? 'Avoir' : 'Facture';
+  const doc = lg !== 'fr' ? `${libDoc} / ${mot(libDoc, lg)}` : libDoc;
   // (11 nov., lot emails-envoyes) Sous son message, l'essentiel du document d'un coup
   // d'œil : son numéro et le montant — le MÊME chiffre et le même libellé que la
   // dernière ligne du PDF (`totalDocument`), jamais recalculé ici — puis le nom du
   // PDF joint. Aucun bouton (le document EST la pièce jointe), rien de VRM.
   // Le texte brut reste exactement SON message (l'aperçu « Message » de l'app).
   const total = totalDocument(contenu);
-  const en = (fr, an) => (contenu.anglais ? `${fr} / ${an}` : fr);   // deux mots que le PDF n'a pas
+  const en = (fr) => (lg !== 'fr' ? `${fr} / ${mot(fr, lg)}` : fr);   // deux mots que le PDF n'a pas
   const { html } = gabaritMail({
     titre: `${doc} ${contenu.numero}`,
-    preentete: `${doc} ${contenu.numero} en pièce jointe (PDF)${contenu.anglais ? ' / attached (PDF)' : ''}.`,
+    preentete: `${doc} ${contenu.numero} en pièce jointe (PDF)${lg !== 'fr' ? ` / ${mot('en pièce jointe (PDF)', lg)}` : ''}.`,
     paras: corps.split(/\n{2,}/).map((x) => x.trim()).filter(Boolean),
     chiffres: [
-      [en('Numéro', 'Number'), String(contenu.numero)],
+      [en('Numéro'), String(contenu.numero)],
       ...(total ? [total] : []),
     ],
-    apres: `${en('Pièce jointe', 'Attachment')} : ${nomFichier(contenu)}`,
+    apres: `${en('Pièce jointe')} : ${nomFichier(contenu)}`,
+    ...(/^https:\/\/vrm\.center\/f\/[A-Za-z0-9_.-]{40,80}$/.test(String(lien || '')) ? { bouton: { mot: en('Voir ma facture'), url: lien } } : {}),
     pied: null,
     marque: { nom },
   });

@@ -30,11 +30,12 @@
 //    partie ou état non dit ⇒ nommé, « au moins ».
 
 import { etatAnnonceVcBrut, numVcAnnonce, vcVenteAnnulee } from '../api/_lib/vestiaire-regle.js';
+import { pointureLue } from './idees29/tailles.js';   // (29 nov., idees-29) la pointure LUE d'un champ (jamais du titre) : affichage et filtre seulement
 
 const arr = (a) => (Array.isArray(a) ? a : []);
 const cleDefaut = (n) => {
   const s = String(n == null ? '' : n).toUpperCase().replace(/[\s\-_.]/g, '');
-  return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s;
+  return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
 };
 const RANG_ETAT = { enligne: 0, masquee: 1, aconfirmer: 2 };
 // (15 nov., Julien : « avec les numéros, mets les plateformes sur lesquelles la paire est et le compte ») Ce que
@@ -109,9 +110,12 @@ export function sitesDe(groupe) {
   for (const p of arr(groupe)) {
     if (!p || !p.plat) continue;
     const etat = p.frais === false && p.etat === 'enligne' ? 'aconfirmer' : p.etat;
-    const k = p.plat + '|' + (p.compte || p.pseudo || '');
+    // (5 déc., ligne-plateforme-partout) `compte` : l'IDENTIFIANT du compte lu avec l'annonce (uid Vinted, compte Leboncoin `compteLbc`),
+    // '' s'il n'est pas lu — la barre Plateformes · Comptes du Stock range une annonce sous son compte par lui, jamais par le pseudo seul.
+    const cpt = p.compteId || p.compte || '';
+    const k = p.plat + '|' + (cpt || p.pseudo || '');
     const d = par.get(k);
-    if (!d || RANG_ETAT[etat] < RANG_ETAT[d.etat]) par.set(k, { plat: p.plat, pseudo: p.pseudo || (d && d.pseudo) || '', etat, prix: p.prix != null ? p.prix : (d ? d.prix : null), depuis: p.depuis != null ? p.depuis : (d ? d.depuis : null) });
+    if (!d || RANG_ETAT[etat] < RANG_ETAT[d.etat]) par.set(k, { plat: p.plat, compte: cpt, pseudo: p.pseudo || (d && d.pseudo) || '', etat, prix: p.prix != null ? p.prix : (d ? d.prix : null), depuis: p.depuis != null ? p.depuis : (d ? d.depuis : null) });
     else if (!d.pseudo && p.pseudo) d.pseudo = p.pseudo;
   }
   return [...par.values()].sort((a, b) => (ORDRE_SITES.indexOf(a.plat) - ORDRE_SITES.indexOf(b.plat)) || (RANG_ETAT[a.etat] - RANG_ETAT[b.etat]));
@@ -133,7 +137,8 @@ export function annoncesActuelles({ vinted, numeros, ebay, lbc, vestiaire, vendu
       const id = String(it.id), f = fiches[id] || {};
       const numero = f.numero != null ? String(f.numero).trim() : '';
       parts.push({ id: 'v:' + id, cle: numero ? cle(numero) : '', numero, titre: String(it.title || f.title || ''), photo: it.photo || f.photo || null,
-        plat: 'vinted', compte: String(c.uid || ''), etat, pseudo: pseudoLu(c.pseudo), prix: prixLu(it.price), depuis: dateLue(it.createdTs != null ? it.createdTs : it.created_at_ts) });
+        plat: 'vinted', compte: String(c.uid || ''), etat, pseudo: pseudoLu(c.pseudo), prix: prixLu(it.price), depuis: dateLue(it.createdTs != null ? it.createdTs : it.created_at_ts),
+        taille: pointureLue(it.size) || pointureLue(f.size) || pointureLue(f.taille) });
     };
     arr(c.enLigne).forEach((it) => pousse(it, 'enligne'));
     arr(c.aConfirmer).forEach((it) => pousse(it, 'aconfirmer'));
@@ -149,7 +154,7 @@ export function annoncesActuelles({ vinted, numeros, ebay, lbc, vestiaire, vendu
       if (vendus && vendus.has(k)) continue;
       const etat = a && a.etat === 'aconfirmer' ? 'aconfirmer' : 'enligne';
       if (etat === 'aconfirmer') { nAc++; if (!Number.isFinite(a.lu)) jamais = true; else if (luAc == null || a.lu < luAc) luAc = a.lu; }
-      parts.push({ id: plat + ':' + k, cle: k, numero, titre: String((a && a.title) || ''), photo: (a && a.photo) || null, plat, compte: '', etat,
+      parts.push({ id: plat + ':' + k, cle: k, numero, titre: String((a && a.title) || ''), photo: (a && a.photo) || null, plat, compte: '', compteId: String((a && a.compteLbc) || ''), etat,
         pseudo: pseudoLu(a && a.pseudo), prix: prixLu(a && a.prix), depuis: dateLue(a && a.depuis), frais: a && a.frais === false ? false : undefined });
     }
     if (nAc) aConfirmerComptes.push({ uid: '', plateforme: plat, nom: plat === 'leboncoin' ? 'Leboncoin' : plat, n: nAc, lu: jamais ? null : luAc });
@@ -213,6 +218,7 @@ export function annoncesActuelles({ vinted, numeros, ebay, lbc, vestiaire, vendu
       comptes: [...new Set(g.map((p) => p.compte).filter(Boolean))],
       etat, aussi: nums.filter((n) => cle(n) !== t.cle),
       sites: sitesDe(g),
+      taille: t.taille || (g.find((p) => p.taille) || {}).taille || '',
     });
     if (!t.cle) sansNumero.vinted += 1;
   }
@@ -257,7 +263,10 @@ export function partagerParEtat(articles) {
 // `vrm_fiches_neuves` origine 'arrivee') ⇒ 'arrivee' — chez lui, pas encore en ligne : ni « plus en ligne », ni « pas su ».
 // (13 nov., point 29) `retours` : les N° revenus d'un retour PROUVÉ (`vinted_nums_physiques.retours`) ⇒
 // 'retour' — chez lui, à vérifier et remettre en ligne : ni « plus en ligne », ni « pas su ».
-export function classerRangees({ slots, actuelles, vendus, garder, jugeable, arrivees = null, retours = null, cle = cleDefaut } = {}) {
+// (1er déc., lot etagere-a-poster) `aPoster` : les N° d'une fiche préparée OUVERTE « En attente » (src/etagereStatut.js
+// `fichesAPoster`) ⇒ 'aposter' — rangée AVANT d'être publiée : ni « plus en ligne », ni « pas su ». Publiée (son N° devient
+// actuel par identité) ⇒ 'actuelle', la même case.
+export function classerRangees({ slots, actuelles, vendus, garder, jugeable, arrivees = null, retours = null, aPoster = null, cle = cleDefaut } = {}) {
   const out = {};
   for (const k0 of Object.keys(slots || {})) {
     if (!slots[k0]) continue;
@@ -266,6 +275,7 @@ export function classerRangees({ slots, actuelles, vendus, garder, jugeable, arr
     else if (actuelles && actuelles.has(k)) out[k] = 'actuelle';
     else if (retours && retours.has(k)) out[k] = 'retour';
     else if (arrivees && arrivees.has(k)) out[k] = 'arrivee';
+    else if (aPoster && aPoster.has(k)) out[k] = 'aposter';
     else if (garder && garder[k]) out[k] = 'gardee';
     else if (actuelles && jugeable && jugeable(k)) out[k] = 'plusenligne';
     else out[k] = 'passu';

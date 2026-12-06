@@ -6,6 +6,7 @@ export default {
   "liaE.aVerifierN": {"one": "{n} lien à vérifier", "other": "{n} liens à vérifier"},
   "liaE.outil": "Relier mes annonces",
   "liaE.outilDesc": "La même paire sur plusieurs sites : un seul N°",
+  "liaE.outilDesc.art": "Le même article sur plusieurs sites : un seul N°",
   "liaE.relie": "Reliée à N°{numero}",
   "liaE.aVerifier": "À vérifier",
   "liaE.aRelierCourt": "À relier",
@@ -30,6 +31,7 @@ export default {
   "liaL.relierN": "Relier N°{numero}",
   "liaL.autre": "Autre…",
   "liaL.aucune": "Aucune paire proche",
+  "liaL.aucune.art": "Aucun article proche",
   "liaL.propre": "Elle n’est que sur {site}",
   "liaL.propreCourt": "Que sur ce site",
   "liaL.lot": "Relier les sûres",
@@ -65,7 +67,7 @@ export default {
   "lia.s.propre": "Elle n’est que sur {site}",
   "lia.s.plusTard": "Plus tard",
   // Une question (un vrai doute) — une seule.
-  "lia.q.deuxNumeros": "Quel N° est écrit sur le carton ?",
+  "lia.q.deuxNumeros": "Quel N° est écrit sur son rangement ?",
   "lia.q.jeRegarde": "Je regarde le carton",
   "lia.q.prix": "Prix très différents : {a} ici, {p} pour N°{numero}.",
   "lia.q.marque": "Les marques ne sont pas les mêmes.",
@@ -132,6 +134,6 @@ export default {
   "lia.fait.plusTard": "Remise à plus tard",
   "lia.fait.repris": "Remise dans la file",
   "lia.fait.propre": "Notée : que sur ce site",
-  "lia.fait.propreNumero": "N°{numero} donné · écris-le sur le carton",
+  "lia.fait.propreNumero": "N°{numero} donné · écris-le sur son rangement",
   "lia.fait.garde": "Gardé",
 };

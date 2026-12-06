@@ -50,4 +50,32 @@ async function ouvrirDetailCompta(pg, { attendre = 15000 } = {}) {
   await allerSegment(pg, 'resume', { attendre });
   return ouvrirReplis(pg, 'details[data-compta-repli]', attendre);
 }
-module.exports = { ouvrirAvanceCompta, ouvrirDetailCompta, allerSegment };
+// (27 nov., bancs-compta) Amène à l'écran la carte que désigne `sel` comme Julien : le segment d'Argent qui
+// la porte (un toucher), puis SES replis fermés seulement (un toucher sur chaque titre) — les autres replis
+// restent comme il les trouve. Rien trouvé ⇒ false (le contrôle qui suit le dira).
+async function ouvrirCarte(pg, sel, { attendre = 15000 } = {}) {
+  try { await pg.waitForSelector(sel, { state: 'attached', timeout: attendre }); } catch (_) { return false; }
+  const seg = await pg.evaluate((sel) => { const e = document.querySelector(sel); const v = e && e.closest('[data-argent-vue]'); return v ? v.getAttribute('data-argent-vue') : ''; }, sel);
+  if (seg) await allerSegment(pg, seg, { attendre });
+  for (let i = 0; i < 4; i++) {
+    const id = await pg.evaluate((sel) => { const e = document.querySelector(sel); let d = e && e.parentElement && e.parentElement.closest('details:not([open])'); if (!d) return ''; if (!d.id) d.id = 'banc-repli-' + Math.random().toString(36).slice(2, 8); return d.id; }, sel);
+    if (!id) break;
+    await pg.click(`#${id} > summary`, { timeout: 20000 });
+    await pg.waitForFunction((id) => { const d = document.getElementById(id); return !!(d && d.open); }, id, { timeout: 15000 }).catch(() => {});
+  }
+  return true;
+}
+// (2 déc., lot argent-v2) « Facturation électronique » est UNE rangée qui ouvre sa feuille pas à pas : un banc qui lit
+// la carte (récap, Factur-X, Super PDP) va au segment « Factures » puis touche la rangée, comme Julien. Code d'avant
+// (pas de rangée) : ne fait rien, la carte est déjà à l'écran.
+async function ouvrirFacturationElectronique(pg, { attendre = 20000 } = {}) {
+  await allerSegment(pg, 'factures', { attendre });
+  try { await pg.waitForSelector('[data-fe-ouvrir], [data-fe-carte]', { state: 'attached', timeout: attendre }); } catch (_) { return false; }
+  const rangee = await pg.evaluate(() => !!document.querySelector('[data-fe-ouvrir]') && !document.querySelector('[data-fe-feuille]'));
+  if (rangee) {
+    await pg.click('[data-fe-ouvrir]', { timeout: 20000 });
+    await pg.waitForSelector('[data-fe-feuille] [data-fe-carte]', { timeout: 15000 }).catch(() => {});
+  }
+  return true;
+}
+module.exports = { ouvrirFacturationElectronique, ouvrirAvanceCompta, ouvrirDetailCompta, allerSegment, ouvrirCarte };

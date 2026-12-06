@@ -65,8 +65,8 @@ const JEU_LIGNES = [
   { id: 'harvest_111_orders_sold', data: { capturedAt: iso(0.01), payload: { my_orders: V1 } } },
   { id: 'harvest_222_orders_sold', data: { capturedAt: iso(0.02), payload: { my_orders: V2 } } },
   { id: 'harvest_111_orders_purchased', data: { capturedAt: iso(0.01), payload: { my_orders: B1 } } },
-  { id: 'harvest_111_inbox', data: { capturedAt: iso(0.01), payload: { conversations: [conv(301, 'acheteuse_lyon', 'Vous feriez 50 € ?', true, 3), conv(302, 'marc.b', 'Merci, bien reçu !', false, 30)] } } },
-  { id: 'harvest_222_inbox', data: { capturedAt: iso(0.02), payload: { conversations: [conv(401, 'sneaker_fan', 'Toujours disponible en 42 ?', true, 6)] } } },
+  { id: 'harvest_111_inbox', data: { capturedAt: iso(0.01), payload: { conversations: [conv(301, 'mme.martin', 'Vous feriez 50 € ?', true, 3), conv(302, 'm.dupont', 'Merci, bien reçu !', false, 30)] } } },
+  { id: 'harvest_222_inbox', data: { capturedAt: iso(0.02), payload: { conversations: [conv(401, 'acheteur_2', 'Toujours disponible en 42 ?', true, 6)] } } },
   { id: 'email_bord_62000', data: { transaction: '62000', filename: 'bordereau-62000.pdf', pdfB64: 'JVBERi0x', modele: V1[0].title, account: 'vendeuse_a', receivedAt: iso(0.2), dateLimite: new Date(now + 3 * 86400000).toLocaleDateString('fr-FR') + ' 10 h 00', type: 'vinted' } },
   { id: 'panel_colis_relais', data: { '73000': { code: 'K48291', lieu: 'Le Fournil, 8 Rue de la Paix, 35000 Rennes, France', at: iso(0.5), url: 'https://www.vinted.fr/inbox/84000' } } },
   { id: 'email_track_mondialrelay_40817263', data: { carrier: 'mondialrelay', status: 'disponible', suivi: '40817263', code: '582913', lieu: 'Le Fournil\n8 Rue de la Paix\n35000 Rennes', subject: 'Votre colis est disponible', receivedAt: iso(1), arriveLe: iso(1), dateLimite: new Date(now + 5 * 86400000).toISOString() } },
@@ -224,9 +224,17 @@ const INSPECTE = (pg, tel) => pg.evaluate((tel) => {
     // Hors jeu : un repli fermé (rien n'est dessiné), les contrôles de la carte, et
     // les barres d'un graphique (12 mois sur 390 px ne tiennent pas à 44 px chacun).
     if (!vis(e) || e.closest('.maplibregl-ctrl, [aria-hidden="true"], .vrm-sr, svg') || (e.closest('details:not([open])') && e.tagName !== 'SUMMARY')) continue;
-    const r = e.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > innerHeight * 3) continue;
+    const r0 = e.getBoundingClientRect();
+    if (r0.bottom < 0 || r0.top > innerHeight * 3) continue;
     if (e.tagName === 'A' && getComputedStyle(e).display === 'inline') continue; // lien dans une phrase
+    // (24 nov., main-vert) La CIBLE au doigt est la boîte touchable : celle du bouton ET d'un ::before/::after posé en absolu
+    // qui l'agrandit (`inset: -8px -4px`, src/natif/complements.css « Relier · + prix ») — le toucher sur lui va au bouton.
+    let r = { left: r0.left, top: r0.top, right: r0.right, bottom: r0.bottom };
+    if (getComputedStyle(e).position !== 'static') for (const ps of ['::before', '::after']) { const c = getComputedStyle(e, ps); if (!c || c.content === 'none' || c.position !== 'absolute' || c.pointerEvents === 'none' || c.display === 'none') continue;
+      const px = (v) => (/^-?[\d.]+px$/.test(v) ? parseFloat(v) : null); const t = px(c.top), b = px(c.bottom), l = px(c.left), rr = px(c.right);
+      if (t == null || b == null || l == null || rr == null) continue;
+      r = { left: Math.min(r.left, r0.left + l), top: Math.min(r.top, r0.top + t), right: Math.max(r.right, r0.right - rr), bottom: Math.max(r.bottom, r0.bottom - b) }; }
+    r.width = r.right - r.left; r.height = r.bottom - r.top;
     if (r.height < 43.5 || r.width < 43.5) petits.push(`${(e.innerText || e.getAttribute('aria-label') || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 30)} ${Math.round(r.width)}×${Math.round(r.height)}` + (window.__bancSonde ? ' <' + e.outerHTML.slice(0, 220) + ' | parent ' + (e.parentElement && e.parentElement.className) + '>' : ''));
   }
   // Une carte « écran vide » collée à ce qui suit (aucun espace entre les deux).
@@ -284,7 +292,10 @@ async function tournee(nav, { W, sombre, scenario, base }) {
   const o = await ouvrir(nav, { W, sombre, base, tab: 'journee' });
   for (const [ecran, nom] of ECRANS) {
     const [tab, sous] = ecran.split(':');
-    await o.pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
+    // (27 nov., vitesse-webkit) L'écran change par la navigation de l'APP (`vrm:aller`, comme un toucher), pas en
+    // rechargeant la page : sous WebKit, un rechargement coupe les lectures en cours et les dit « due to access control
+    // checks » (erreurs de page qui ne sont pas de l'app). Aucune erreur n'est écartée : une vraie reste rouge.
+    await o.pg.evaluate((t) => { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=' + t })); }, tab);
     // (11 nov., webkit-fiable) l'écran PRÊT (monté, chargé, DOM calme), plus 2,8 s fixes (§6.5).
     await ecranPret(o.pg, '', { max: 20000 });   // (un lien peut mener à un autre écran : aucun nom exigé)
     if (sous) {

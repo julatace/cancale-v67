@@ -4,6 +4,13 @@ export default {
   "capte.relie": "Konto verbunden",
   "capte.voir": "Ansehen",
   "capte.fermer": "Schließen",
+  "capte.fort.vendu": "Verkauft",
+  "capte.fort.achete": "Gekauft",
+  "capte.fort.offre": "Angebot",
+  "capte.fort.auLieu": "(statt {montant})",
+  "capte.fort.cite": "„{texte}“",
+  "capte.plus": "+{n}",
+  "capte.replier": "Weniger",
   "capte.s.ventes": {"one": "{n} neuer Verkauf", "other": "{n} neue Verkäufe"},
   "capte.s.achats": {"one": "{n} neuer Kauf", "other": "{n} neue Käufe"},
   "capte.s.bordereaux": {"one": "{n} Versandetikett", "other": "{n} Versandetiketten"},
@@ -23,6 +30,12 @@ export default {
   // (19 nov., ext. 5.409) « Depuis ta dernière visite » — src/capteNotif/FeuilleArrivee.jsx
   "capte.arrivee.titre": "Seit deinem letzten Besuch",
   "capte.arrivee.cestVu": "Gesehen",
+  // (25 nov., « jeu vidéo ») la feuille d’arrivée refaite — src/capteNotif/FeuilleArrivee.jsx
+  "capte.arrivee.toutVu": "Alles gesehen",
+  "capte.arrivee.nouveau": "Neu",
+  "capte.arrivee.nouveautes": {"one": "{n} Neuigkeit seit deinem letzten Besuch", "other": "{n} Neuigkeiten seit deinem letzten Besuch"},
+  "capte.arrivee.nouveautesMot": {"one": "Neuigkeit", "other": "Neuigkeiten"},
+  "capte.arrivee.offre": "Angebot: {montant}",
   "capte.arrivee.aLinstant": "gerade eben",
   "capte.arrivee.minutes": {"one": "vor {n} Min.", "other": "vor {n} Min."},
   "capte.arrivee.heures": {"one": "vor {n} Std.", "other": "vor {n} Std."},
@@ -72,4 +85,6 @@ export default {
   "np.confirmer.desc": "VRM beantwortet Angebote unter deinem Mindestpreis mit einem Gegenangebot, Stufe für Stufe, nie unter dem Boden, in denselben Grenzen wie die automatische Annahme.",
   "np.confirmer.ok": "Ja, selbst verhandeln",
   "np.confirmer.annuler": "Abbrechen",
+  "capte.arrivee.entete": {"one": "{n} Neuigkeit", "other": "{n} Neuigkeiten"},
+  "capte.arrivee.enteteDepuis": {"one": "{n} Neuigkeit seit {h}", "other": "{n} Neuigkeiten seit {h}"},
 };

@@ -42,6 +42,7 @@
 // `CAPTURES=dossier` : les rendus PNG des PDF tamponnés.
 // `BANC_PDFJS_DIR` : pdf.js 3.11.174 (celui de l'app) ; sinon la pdfjs-dist du
 // dépôt (ESM), comme `vestiaire-parite.cjs`.
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 require('../_source-app.cjs').brancher(); // (8 nov.) App.jsx découpé : sa lecture texte rend aussi src/ecrans/*.jsx
 const path = require('path'), fs = require('fs'), http = require('http');
 const RACINE = path.join(__dirname, '..', '..');
@@ -146,10 +147,12 @@ async function fabriquer(pngScan) {
 // L'issue attendue pour chaque forme (null : toute issue, mais un tampon).
 const ATTENDU = {
   // (3 nov.) bande coupée (refus de Julien du 28 oct.) : sans zone libre, la fiche colis aussi en normale.
-  'pleine-10x15': { normale: 'fiche', thermique: 'fiche' },
+  // (2 déc., lot bordereau-format) En imprimante CLASSIQUE, une étiquette 10×15 est posée sur une feuille A4 : le N° trouve
+  // son blanc dans la marge de la feuille, à côté de l'étiquette — plus de fiche colis (`bordereau-format.cjs` le juge).
+  'pleine-10x15': { normale: 'blanc', thermique: 'fiche' },
   'a4-quart': { normale: 'blanc', thermique: null },
   'tournee-270': { normale: 'blanc', thermique: null },
-  'tournee-90-pleine': { normale: 'fiche', thermique: 'fiche' },
+  'tournee-90-pleine': { normale: 'blanc', thermique: 'fiche' },   // (2 déc.) 150×100 tournée : posée sur une A4, idem
   scan: { normale: 'blanc', thermique: null },
   'gris-clair': { normale: 'blanc', thermique: null },
   'a4-pleine': { normale: 'fiche', thermique: 'fiche' },

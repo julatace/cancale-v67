@@ -1,5 +1,6 @@
 -- ════════════════════════════════════════════════════════════════════════════
 -- 038 — DE VRAIES TABLES, REMPLIES À CÔTÉ D'app_data (étape 1 sur 4)
+-- ⛔ REMPLACÉE PAR LA 053 (5 déc. 2026, lot 1 de l'échelle de la base) : NE PAS APPLIQUER ce fichier.
 --       (11 novembre 2026) — PAS ENCORE APPLIQUÉE (geste de Julien, guidé :
 --       docs/passation/2026-11-11-base-tables.md §6).
 -- ════════════════════════════════════════════════════════════════════════════
