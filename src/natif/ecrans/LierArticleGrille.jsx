@@ -14,6 +14,11 @@ import '../ventes-lisibles.css';
 import '../relier-facile.css';
 
 const PAS = 60;
+// (2 déc., Julien sur iPhone : « Ici je veux pouvoir mettre en liste ») Grille ou Liste, gardé sur CET appareil (un confort,
+// jamais une donnée : illisible ⇒ la grille). La liste : photo, titre, état · compte, prix — les MÊMES cases, la même sélection.
+export const CLE_VUE_LIER = 'vrm_lier_vue';
+export const lireVueLier = (stock = (typeof localStorage !== 'undefined' ? localStorage : null)) => { try { return stock && stock.getItem(CLE_VUE_LIER) === 'liste' ? 'liste' : 'grille'; } catch (_) { return 'grille'; } };
+const garderVueLier = (v) => { try { localStorage.setItem(CLE_VUE_LIER, v === 'liste' ? 'liste' : 'grille'); } catch (_) {} };
 const prixCourt = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : `${Number(n).toFixed(Number(n) % 1 ? 2 : 0).replace('.', ',')} €`);
 const jourCourt = (t) => { if (!Number.isFinite(t)) return ''; try { return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
 const sansAccent = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -26,6 +31,8 @@ export default function LierArticleGrille({ articles, propositions = null, raiso
   const [choisi, setChoisi] = React.useState('');
   const [nVus, setNVus] = React.useState(PAS);
   const [envoi, setEnvoi] = React.useState(false);
+  const [vue, setVue] = React.useState(() => lireVueLier());
+  const changerVue = (v) => { setVue(v); garderVueLier(v); };
   const charge = Array.isArray(articles);
   const parCle = React.useMemo(() => new Map((charge ? articles : []).map((x) => [x.key, x])), [articles, charge]);
   const liste = React.useMemo(() => {
@@ -60,7 +67,17 @@ export default function LierArticleGrille({ articles, propositions = null, raiso
             ))}
           </div>
         ) : null}
-        <div className="n-la-compte" data-la-compte="">{!charge ? tr('la.inv.lecture') : tr('la.inv.n', { n: String(liste.length) })}</div>
+        <div className="n-la-ligne-compte">
+          <div className="n-la-compte" data-la-compte="">{!charge ? tr('la.inv.lecture') : tr('la.inv.n', { n: String(liste.length) })}</div>
+          <div className="n-la-vues" role="group" aria-label={tr('la.vue')} data-la-vue-choix={vue}>
+            {[['grille', 'la.vue.grille'], ['liste', 'la.vue.liste']].map(([k, c]) => (
+              <button key={k} type="button" className="n-la-vue" aria-pressed={vue === k ? 'true' : 'false'} data-la-vue-bouton={k} onClick={() => changerVue(k)}>
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">{k === 'grille'
+                  ? <path d="M2.5 2.5h4v4h-4zM9.5 2.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h4v4h-4z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/>
+                  : <path d="M2.5 4h11M2.5 8h11M2.5 12h11" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>}</svg>
+                <span>{tr(c)}</span></button>))}
+          </div>
+        </div>
       </div>
       {charge && (meilleure || autres.length) ? (
         <div className="n-rf-props" data-la-propositions={String((meilleure ? 1 : 0) + autres.length)}>
@@ -105,7 +122,7 @@ export default function LierArticleGrille({ articles, propositions = null, raiso
       ) : null}
       {!charge ? <div className="n-la-grille" aria-busy="true" data-la-attente="">{Array.from({ length: 6 }, (_, i) => <span key={i} className="n-la-case n-la-case-attente" aria-hidden="true"><span className="n-la-photo"/></span>)}</div>
         : !liste.length ? <div className="n-la-vide" data-la-vide="">{q.trim() || genre ? tr('la.videFiltre') : tr('la.inv.vide')}</div>
-          : <div className="n-la-grille" role="listbox" aria-label={tr('la.inv.grille')} data-la-grille={String(liste.length)}>
+          : <div className="n-la-grille" role="listbox" aria-label={tr('la.inv.grille')} data-la-grille={String(liste.length)} data-la-vue={vue}>
             {liste.slice(0, nVus).map((x) => {
               const on = x.key === choisi;
               return (

@@ -3004,10 +3004,12 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **23 nov. · Intégration des PR du 16–17 nov.** : en ligne #1237 (rappel 3 j avant prélèvement), #1223 (reprendre 12 h), #1232 (banc barre) ; #1220, #1240 fermées (déjà sur main) ; 15 PR refusionnées et prêtes (gel des fusions jusqu'au 24 nov. 07:00 UTC) ; extension (#1186, #1191, #1219) et #1228 à refaire sur la 5.440. `2026-11-23-integration-prs.md`. Geste : aucun.
 - **23 nov. · Favoris sans geste (ext. 5.440)** : Vinted a basculé sa messagerie (uuid, `inquiries`) ; cloche trouvée seule (`vrm-trouver.js`), plus de « touche le bouton », fenêtre refaite. `2026-11-23-favoris-auto.md`. Geste : installer 5.440.0.
 ### Ligne déplacée de CLAUDE.md §9 (3 déc., fusion #1610, pour rester sous 60 Ko)
+- **3 déc. · Chargement sans écran vide (#1610)** : la forme de l'écran (squelette) au lieu du logo, « Vu à hh:mm » sur les copies, aucun « Vérification… » nu ; CLS d'Achats et 1re ouverture d'Argent restent (préexistants). `2026-12-01-chargement-sans-vide.md`. Geste : aucun.
+### Déplacé tel quel de CLAUDE.md §9 (3 déc., train-app #1660, pour rester sous 60 Ko)
 - **2 déc. · Bordereaux : classique = la vraie A4 (PR)** : une étiquette 10×15 d'origine posée à taille réelle sur une A4 (pointillé), N° ≥ 12 mm sur elle ou à côté ; l'aperçu montre la feuille entière + pastille du papier ; « Attente Vinted ». `2026-12-02-bordereau-format.md`.
 
 ### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration)
-- **3 déc. · Chargement sans écran vide (#1610)** : la forme de l'écran (squelette) au lieu du logo, « Vu à hh:mm » sur les copies, aucun « Vérification… » nu ; CLS d'Achats et 1re ouverture d'Argent restent (préexistants). `2026-12-01-chargement-sans-vide.md`. Geste : aucun.
+- **2 déc. · Relier depuis un article en attente** : Relier ouvert sur CET article, filtre « Pas encore en ligne » (règle de l'étagère) ; téléphone côte à côte ; Grille · Liste. `2026-12-02-relier-attente.md`.
 - **3 déc. · Budget de démarrage (#1659)** : −65 Ko au démarrage (loupe, panneaux de Paramètres, Factur-X, fenêtres de Comptabilité à la demande), budget inchangé. `2026-12-02-budget-demarrage.md`. Geste : aucun.
 - **3 déc. · Dossier de passation** : livré, en cours, suite pas à pas. `docs/passation/2026-12-03-dossier/`.
 - **2 déc. · main remis au vert** : rouges des fusions du jour corrigés (annulés hors « Toutes », carte Achats accessible, page de l'aide à la demande, budget journée/ventes relevé +23/+22 Ko). `2026-12-02-main-vert.md`. Geste : aucun.
