@@ -113,6 +113,7 @@ import ecran_republie_telephone from './it/republie-telephone.js';   // (15 nov.
 import ecran_securite_ventes from './it/securite-ventes.js';   // (15 nov.) Sécurité des ventes : arnaque, où vendre, anneau
 import ecran_parcours_nouveau from './it/parcoursNouveau.js';   // (15 nov.) le parcours d'un nouveau, « Nouveaux comptes », le suivi d'un signalement   // (15 nov.) Paramètres rangés en dix catégories
 import ecran_idees29 from './it/idees29.js';   // (29 nov., lot idees-29) calculette du prix mini, Stock par pointure, « sans photo »
+import ecran_confiance_clients from './it/confiance.js';   // (16 nov.) confiance des clients
 import ecran_idees from './it/idees.js';   // (14 nov., idées 154, 157, 158) ligne de temps, autre taille, meilleure heure
 import ecran_ventes from './it/ventes.js';
 import ecran_commun from './it/commun.js';
@@ -2635,4 +2636,5 @@ export default {
   ...ecran_parite_app,
   ...ecran_espace_demo,
   ...ecran_choix_compte,
+  ...ecran_confiance_clients,
 };
