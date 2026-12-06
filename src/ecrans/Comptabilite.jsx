@@ -13,10 +13,10 @@ import { joursBenefice, jourVente } from '../ventesJours.js';   // (30 nov., lot
 import { photosEnDouble, numerosEnExemplaires, CLE_PHOTO_DOUBLE_NON } from '../photoEnDouble.js';
 import OffresSansReponseListe from '../natif/ecrans/OffresSansReponse.jsx';
 import { BoutonExtension, RangeeExtension, FeuilleExtension } from '../BoutonExtension.jsx';
-import { ComposerReponse, GestesOffreVinted, GesteFaireOffreVinted, BadgeLectureSeule, remplirReponse, texteRaison as texteRaisonAgir, issueTexte as issueTexteAgir, BandeauLectureSeule, SiAgir, idBandeau, OffreTrancheeIci } from '../agir/Agir.jsx';
+import { ComposerReponse, GestesOffreVinted, GesteFaireOffreVinted, BadgeLectureSeule, remplirReponse, texteRaison as texteRaisonAgir, BandeauLectureSeule, SiAgir, idBandeau, OffreTrancheeIci } from '../agir/Agir.jsx';
 import { MiniatureArticle } from '../messages/MiniatureArticle.jsx';   // (3 déc., messages-beaux 2) la photo de l'annonce, sinon le glyphe « image » (aucun objet dessiné)
 import { CarteOffre } from '../agir/CarteOffre.jsx';   // (24 nov., lot messages-pro) la carte d'offre du fil
-import { republierDansApp, envoyerSerie, usePeutAgir as usePeutAgirC, agirOuPanneau as agirOuPanneauC, agirMaintenant as agirMaintenantC, envoyerGeste as envoyerGesteC } from '../agir/porte.js';
+import { republierDansApp, envoyerSerie, agirMaintenant as agirMaintenantC, envoyerGeste as envoyerGesteC } from '../agir/porte.js';
 // (24 nov., lot agir-tout) — (29 nov., aujourdhui-leger) la feuille de baisse en série se charge quand elle s'ouvre.
 const BaisseSerieParesseuse = lazySur(() => import('../agir/BaisseSerie.jsx'));
 const BaisseSerie = (props) => <Suspense fallback={null}><BaisseSerieParesseuse {...props}/></Suspense>;
@@ -4321,18 +4321,19 @@ const rechaufferQr = async (photo) => {
   } catch (_) {}
 };
 // ⟦← App.jsx #214⟧
-function FavorisDansExtension({ nomCompte = '', uid = '' }) {
-  // (24 nov., lot agir-tout) « Envoyer aux favoris » DEPUIS VRM : la file des favoris de l'extension (5.440.1 : SES réglages,
-  // les favoris cochables, plancher, 15/h, cloche par identité) lancée au nom de CE compte, après SA confirmation. Sans
-  // extension sur ce compte : la rangée du panneau, gardée, dit pourquoi.
-  const ok = usePeutAgirC('vinted', uid, 'favoris', 'file').ok;
-  const lancer = async () => { const r = await agirOuPanneauC({ site: 'vinted', compte: uid, geste: 'favoris', distGeste: 'favoris', args: { ids: [] },
-    confirmer: () => askConfirm({ title: tr('agir.favoris.titre', { compte: nomCompte || '' }), desc: tr('agir.favoris.desc'), ok: tr('agir.favoris.oui') }), textes: { issue: issueTexteAgir } }); void r; };
-  return <Natif.Groupe titre={tr('actionsExt.favoris.titre')} pied={tr('actionsExt.favoris.pied')} attrs={{ 'data-favoris-panneau': '' }}>
-    {ok ? <Natif.Rangee titre={tr('agir.favoris.lancer')} sousTitre={nomCompte} fin="chevron" onClick={lancer} attrs={{ 'data-agir-favoris': uid, 'data-agir': 'ok' }}/>
-      : <RangeeExtension action="favoris" compte={uid || '*'} sousTitre={nomCompte}/>}
-    <RangeeExtension action="automatisations" ids={['favoris']} libelle={tr('actionsExt.favoris.auto')}/>
-  </Natif.Groupe>;
+// (5 déc., ext. 5.556 `favorispilote` — Julien : « je veux aussi pouvoir contrôler depuis VRM les envois de messages aux favoris »)
+// Les favoris PILOTÉS depuis VRM : choisir, envoyer, suivre en direct, Pause / Reprendre, Tout arrêter, Relancer les « Pas
+// parti » — chaque geste UNE commande pour l'extension de CE compte (src/favorisPilote/). Sans extension connectée : tout
+// reste visible, les gestes éteints, une pastille de raison. Les réglages automatiques restent dans le panneau.
+const PiloteFavoris = aLaDemande(() => import('../favorisPilote/PiloteFavoris.jsx'));
+function FavorisDansExtension({ nomCompte = '', uid = '', comptes = [] }) {
+  void nomCompte;
+  return <div data-favoris-panneau="">
+    <PiloteFavoris comptes={comptes} uidInitial={uid}/>
+    <Natif.Groupe attrs={{ 'data-favoris-reglages': '' }}>
+      <RangeeExtension action="automatisations" ids={['favoris']} libelle={tr('actionsExt.favoris.auto')}/>
+    </Natif.Groupe>
+  </div>;
 }
 // ⟦← App.jsx #215⟧
 // La raison COMMUNE pour laquelle les bordereaux ne peuvent pas être générés
@@ -29754,7 +29755,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         <div hidden={zoneFav==='offres'} style={{display:zoneFav==='offres'?'none':undefined}}>
         {/* (20 nov., décision de Julien) Les messages aux favoris (choisir, écrire, envoyer, mode automatique) se font dans le
             panneau de l'extension sur vinted.fr. L'app ne les envoie plus : l'ancien écran (src/FavorisVinted.jsx) est retiré. */}
-        <FavorisDansExtension nomCompte={favorisCompte?accNameOf(favorisCompte):''} uid={favorisCompte?String(favorisCompte.vinted_user_id):''}/>
+        <FavorisDansExtension nomCompte={favorisCompte?accNameOf(favorisCompte):''} uid={favorisCompte?String(favorisCompte.vinted_user_id):''}
+          comptes={(accounts||[]).filter(a=>/^\d{1,20}$/.test(String(a.vinted_user_id||''))&&!acctOffOf({_acc:a})).map(a=>({ uid:String(a.vinted_user_id), nom:accNameOf(a) }))}/>
         </div>
         </div>
         <div className="vrm-message-workspace" hidden={zoneMessages!=='conversations'} style={{display:zoneMessages==='conversations'?undefined:'none'}}><div className="vrm-inbox-column">

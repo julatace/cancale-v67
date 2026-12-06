@@ -1,0 +1,156 @@
+// ── src/favorisPilote/PiloteFavoris.jsx — LES MESSAGES AUX FAVORIS, PILOTÉS DEPUIS VRM (5 déc., ext. 5.556.0 `favorispilote`) ──
+// Julien : « je veux aussi pouvoir contrôler depuis VRM les envois de messages aux favoris » ; aucun texte d'explication.
+// Choisir, envoyer, suivre en direct (le favori en cours, n/N, l'état de chaque rangée, la pause de Vinted et son compte à
+// rebours), Pause / Reprendre, Tout arrêter, Relancer les « Pas parti ». La règle : ./pilote.js (pure).
+//
+// L'app n'écrit JAMAIS à Vinted : chaque geste est UNE commande de la file « À distance » (`envoyerGeste` → `cmd_dist_*`),
+// exécutée par l'extension de CE compte (ce navigateur, ou son ordinateur allumé) par les chemins de la fenêtre de vinted.fr
+// et toutes ses gardes (15/h, 50/h, pause 429/403, arrêt au captcha, compte de l'onglet). Lancer et Relancer gardent SA
+// confirmation (`favoris` : ADIST_CONFIRMER). La porte (`peutAgir`, geste `favorisPilote`) dit non ⇒ boutons visibles,
+// éteints, UNE pastille de raison ; rien n'est déposé. Lectures : la file du serveur (GET) et l'aperçu (POST `apercu`,
+// lecture seule) — jamais `lancer`, `suivant` ni `terminer` (audit-favoris-sans-vente).
+import React from 'react';
+import { tr } from '../i18n/index.js';
+import { Icon, askConfirm, sbAuth } from '../App.jsx';
+import { Actions } from '../natif/Actions.jsx';
+import { useFaitsAgir, usePeutAgir, envoyerGeste, useSuiviCommande } from '../agir/porte.js';
+import { requeteJsonBornee } from '../requeteJsonBornee.js';
+import { relireSiVisible } from '../rythmeLectures.js';
+import { vuePilote, rebours, heureCourte, PILOTE_MAX } from './pilote.js';
+import './pilote.css';
+
+const PAGE = 40;
+const IcPause = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg>;
+const IcStop = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.2"/></svg>;
+const euros = (n) => (n == null ? '' : `${Number(n).toLocaleString('fr-FR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })} €`);
+
+async function lireFile(uid) {
+  try {
+    const r = await requeteJsonBornee(`/api/compte?mode=favoris&uid=${encodeURIComponent(uid)}`, { headers: sbAuth(), cache: 'no-store' }, 12000);
+    return r.ok && r.json && r.json.vue ? r.json.vue : null;
+  } catch (_) { return null; }
+}
+async function lireApercu(uid) {
+  try {
+    const r = await requeteJsonBornee(`/api/compte?mode=favoris&uid=${encodeURIComponent(uid)}`, { method: 'POST', headers: { ...sbAuth(), 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify({ action: 'apercu' }) }, 20000);
+    return r.ok && r.json && r.json.apercu ? r.json.apercu : null;
+  } catch (_) { return null; }
+}
+
+function Rangee({ l, coche, onCoche }) {
+  const pastille = l.etat === 'envoye' ? <><span className="vfp-ic" aria-hidden="true">✓</span>{tr('fp.etat.envoye')}{l.heure ? <span className="vfp-heure">{' · ' + heureCourte(l.heure)}</span> : null}</>
+    : l.etat === 'choisir' ? null : tr('fp.etat.' + l.etat);
+  const Tag = l.cochable ? 'label' : 'div';
+  return (
+    <li className="vfp-rangee" data-fp-rangee={l.id} data-fp-etat={l.etat} data-fp-coche={l.cochable ? (coche ? 'oui' : 'non') : undefined}>
+      <Tag className="vfp-rangee-in">
+        {l.cochable ? <input type="checkbox" className="vfp-case" checked={!!coche} onChange={() => onCoche(l.id)} aria-label={l.titre || l.pseudo || l.id}/> : <span className="vfp-case-vide" aria-hidden="true"/>}
+        <span className="vfp-photo" aria-hidden="true">{l.photo ? <img src={l.photo} alt="" loading="lazy" referrerPolicy="no-referrer"/> : <Icon name="heart" size={16}/>}</span>
+        <span className="vfp-texte">
+          <span className="vfp-titre">{l.titre || '—'}</span>
+          <span className="vfp-sous">{[l.pseudo, euros(l.prix)].filter(Boolean).join(' · ')}</span>
+        </span>
+        {pastille ? <span className="vfp-pastille" data-fp-pastille={l.etat}>{pastille}</span> : null}
+      </Tag>
+    </li>
+  );
+}
+
+export default function PiloteFavoris({ comptes = [], uidInitial = '' }) {
+  const faits = useFaitsAgir();
+  const presences = faits ? faits.presences : undefined;
+  const liste = (comptes || []).filter((c) => c && /^\d{1,20}$/.test(String(c.uid)));
+  const [uidChoisi, setUid] = React.useState('');
+  // Le compte : SON choix, sinon celui de l'onglet (Messages), sinon celui que mène un ordinateur allumé, sinon le premier.
+  const uid = React.useMemo(() => {
+    if (uidChoisi && liste.some((c) => String(c.uid) === uidChoisi)) return uidChoisi;
+    if (uidInitial && liste.some((c) => String(c.uid) === String(uidInitial))) return String(uidInitial);
+    const p = Array.isArray(presences) ? presences.find((x) => x && x.allume && x.favoris && liste.some((c) => String(c.uid) === x.favoris.uid)) : null;
+    if (p) return p.favoris.uid;
+    return liste[0] ? String(liste[0].uid) : '';
+  }, [uidChoisi, uidInitial, liste.map((c) => c.uid).join(','), presences]);
+  const porte = usePeutAgir('vinted', uid, 'favorisPilote', 'file');
+  const [apercu, setApercu] = React.useState(undefined);
+  const [vue, setVue] = React.useState(undefined);
+  const [choix, setChoix] = React.useState(() => new Set());
+  const [montre, setMontre] = React.useState(PAGE);
+  const [maintenant, setMaintenant] = React.useState(Date.now());
+  const [cmd, setCmd] = React.useState('');
+  const suivi = useSuiviCommande(cmd);
+
+  const relireFile = React.useCallback(async () => { if (!uid) return; const v = await lireFile(uid); setVue((x) => (v === null && x ? x : v)); }, [uid]);
+  const relireApercu = React.useCallback(async () => { if (!uid) return; const a = await lireApercu(uid); setApercu((x) => (a === null && x ? x : a)); }, [uid]);
+  React.useEffect(() => { setApercu(undefined); setVue(undefined); setChoix(new Set()); setMontre(PAGE); relireFile(); relireApercu(); }, [uid, relireFile, relireApercu]);
+
+  const p = vuePilote({ apercu, vue, presences, uid, porte, choix, maintenant });
+  // En direct : la file relue toutes les 8 s pendant un envoi (écran visible), 60 s sinon ; tout de suite quand la présence
+  // de l'ordinateur change (un favori parti, une pause posée) ; l'aperçu relu à la fin d'un envoi.
+  const actif = p.actif;
+  React.useEffect(() => relireSiVisible(relireFile, actif ? 8000 : 60000), [relireFile, actif]);
+  React.useEffect(() => relireSiVisible(relireApercu, 120000), [relireApercu]);
+  const sigLive = p.live ? [p.live.maj, p.live.fait, p.live.cours, p.live.pause, p.live.actif, p.live.vintedJusqua].join('|') : '';
+  React.useEffect(() => { if (sigLive) relireFile(); }, [sigLive, relireFile]);
+  const avantActif = React.useRef(actif);
+  React.useEffect(() => { if (avantActif.current && !actif) relireApercu(); avantActif.current = actif; }, [actif, relireApercu]);
+  React.useEffect(() => { if (!p.jusqua && !actif) return undefined; const t = setInterval(() => setMaintenant(Date.now()), 1000); return () => clearInterval(t); }, [p.jusqua, actif]);
+  React.useEffect(() => { if (suivi && ['fait', 'refuse', 'incertain', 'perimee'].includes(suivi.etat)) { relireFile(); setTimeout(relireApercu, 1500); } }, [suivi && suivi.etat]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  const basculer = (id) => setChoix((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else if (n.size < PILOTE_MAX) n.add(id); return n; });
+  // UN geste = UNE commande (la porte relue au moment du geste, `envoyerGeste` ; un double toucher ne double rien).
+  const deposer = async (distGeste, args, confirme = false) => {
+    const r = await envoyerGeste({ site: 'vinted', compte: uid, geste: distGeste === 'favoris' ? 'favoris' : 'favorisPilote', distGeste, args, confirme });
+    if (r && r.ok) { setCmd(r.id); setTimeout(relireFile, 2500); }
+    return r;
+  };
+  const lancer = async (ids, cle) => {
+    const ok = await askConfirm({ title: tr(cle, { n: ids.length }), ok: tr('fp.confirmer.oui'), cancel: tr('fp.confirmer.non') });
+    if (!ok) return;
+    const r = await deposer('favoris', { ids }, true);
+    if (r && r.ok) setChoix(new Set());
+  };
+  const g = p.gestes;
+  const actions = [
+    { cle: 'envoyer', plein: true, icone: <Icon name="send" size={18}/>, libelle: g.envoyer.n ? tr('fp.envoyerN', { n: g.envoyer.n }) : tr('fp.envoyer'), indisponible: !g.envoyer.permis,
+      onClick: () => lancer(p.choisis, 'fp.confirmer.envoyer'), attrs: { 'data-fp-geste': 'envoyer', 'data-fp-permis': g.envoyer.permis ? 'oui' : 'non' } },
+    g.reprendre.visible
+      ? { cle: 'reprendre', icone: <Icon name="play" size={18}/>, libelle: tr('fp.reprendre'), indisponible: !g.reprendre.permis, onClick: () => deposer('favorisPilote', { quoi: 'reprendre' }), attrs: { 'data-fp-geste': 'reprendre', 'data-fp-permis': g.reprendre.permis ? 'oui' : 'non' } }
+      : { cle: 'pause', icone: <IcPause/>, libelle: tr('fp.pause'), indisponible: !g.pause.permis, onClick: () => deposer('favorisPilote', { quoi: 'pause' }), attrs: { 'data-fp-geste': 'pause', 'data-fp-permis': g.pause.permis ? 'oui' : 'non' } },
+    { cle: 'arreter', icone: <IcStop/>, libelle: tr('fp.arreter'), indisponible: !g.arreter.permis, onClick: () => deposer('favorisPilote', { quoi: 'arreter' }), attrs: { 'data-fp-geste': 'arreter', 'data-fp-permis': g.arreter.permis ? 'oui' : 'non' } },
+    g.relancer.visible ? { cle: 'relancer', icone: <Icon name="sync" size={18}/>, libelle: tr('fp.relancerN', { n: g.relancer.n }), indisponible: !g.relancer.permis,
+      onClick: () => lancer(p.relance, 'fp.confirmer.relancer'), attrs: { 'data-fp-geste': 'relancer', 'data-fp-permis': g.relancer.permis ? 'oui' : 'non' } } : null,
+  ];
+  const etatTexte = p.etat === 'vinted' ? <><IcPause/>{tr('fp.tete.vinted', { heure: heureCourte(p.jusqua) })}</>
+    : p.etat === 'pause' ? <><IcPause/>{tr('fp.tete.pause')}</>
+    : p.etat === 'pauseApres' ? <><IcPause/>{tr('fp.tete.pauseApres')}</>
+    : p.etat === 'prochain' ? <><Icon name="clock" size={15}/>{tr('fp.tete.prochain')}</>
+    : p.etat === 'rien' ? null : tr('fp.tete.' + p.etat);
+  const enCommande = suivi && ['attente', 'pris'].includes(suivi.etat);
+  const lignes = p.lignes.slice(0, montre);
+  return (
+    <section className="vfp" data-favoris-pilote={uid} data-fp-etat={p.etat} data-fp-porte={p.porte || 'ok'} data-fp-lecture={p.lecture ? 'oui' : 'non'} aria-busy={p.lecture ? 'true' : undefined}>
+      {liste.length > 1 ? (
+        <div className="vfp-comptes" role="group" aria-label={tr('fp.comptes')}>
+          {liste.map((c) => (
+            <button key={c.uid} type="button" className="vfp-compte" aria-pressed={String(c.uid) === uid} data-fp-compte={c.uid} onClick={() => setUid(String(c.uid))}>{c.nom || c.uid}</button>
+          ))}
+        </div>
+      ) : null}
+      <div className="vfp-tete" role="status" aria-live="polite">
+        <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{p.total ? tr('fp.compteur', { n: p.fait, total: p.total }) : tr('fp.compteurVide', { n: p.cochables })}</span>
+        {etatTexte ? <span className="vfp-pilule" data-fp-tete={p.etat}>{etatTexte}</span> : null}
+        {p.jusqua > maintenant ? <span className="vfp-pilule vfp-rebours" data-fp-rebours="">{rebours(p.jusqua - maintenant)}</span> : null}
+        {enCommande ? <span className="vfp-pilule" data-fp-commande={suivi.etat}><span className="vfp-roue" aria-hidden="true"/>{tr('fp.commande.' + suivi.etat)}</span> : null}
+        {suivi && suivi.etat === 'refuse' ? <span className="vfp-pilule vfp-pilule-ambre" data-fp-commande="refuse">{tr('fp.commande.refuse')}</span> : null}
+      </div>
+      <div className="vfp-gestes" data-fp-gestes="">
+        {p.porte ? <span className="vfp-pilule vfp-raison" data-fp-raison={p.porte}><Icon name="alert" size={14}/>{tr('fp.raison.' + p.porte)}</span> : null}
+        <Actions elements={actions} className="vfp-actions"/>
+      </div>
+      {p.pasSu && !p.lignes.length ? <div className="vfp-vide" data-fp-vide="passu"><Icon name="cloudOff" size={18}/><span className="vfp-pilule">—</span></div> : null}
+      {p.lecture && !p.lignes.length ? <ul className="vfp-liste vfp-squelette" aria-hidden="true">{[0, 1, 2].map((i) => <li key={i} className="vfp-rangee"><span className="vfp-rangee-in"/></li>)}</ul> : null}
+      {!p.lecture && !p.pasSu && !p.lignes.length ? <div className="vfp-vide" data-fp-vide="rien"><Icon name="heart" size={18}/><span className="vfp-pilule">0</span></div> : null}
+      {lignes.length ? <ul className="vfp-liste" data-fp-liste="">{lignes.map((l) => <Rangee key={l.id} l={l} coche={choix.has(l.id)} onCoche={basculer}/>)}</ul> : null}
+      {p.lignes.length > montre ? <button type="button" className="vfp-plus" data-fp-plus="" onClick={() => setMontre((m) => m + PAGE)}>{tr('fp.plus', { n: p.lignes.length - montre })}</button> : null}
+    </section>
+  );
+}
