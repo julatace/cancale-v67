@@ -2542,3 +2542,20 @@ s'affichait « Message envoyé · déjà contacté avant » (R6_DEJA → `envoye
 
 ### Geste de Julien
 Installer l'extension 5.554.0 (remplacer le dossier, ⟳ dans chaque Chrome).
+
+### Suite du 5–6 déc. — « le texte c'est trop long », puis « non mais même pas de texte explicatif »
+Julien a vu les captures (rangées, fenêtre, pause de Vinted avec son « Pourquoi ? »). Règle posée : AUCUNE phrase explicative
+dans les rangées des favoris, la fenêtre d'envoi et la vue de pause — des pastilles, des nombres, des heures, des icônes.
+- **Pause** (`favPauseHtml`) : « ⏸ Pause Vinted » + la plaque du code (« 429 ») + « Reprise 11:36 · dans 13 min » ; plafonds :
+  « Plafond 15/h », « Plafond de l'heure », « Plafond du jour » ; la sienne : « Ta pause ». La cause, la requête refusée et le
+  palier vont dans l'infobulle (`title`, `aria-label`, `data-fav-pause-info`, `data-fav-pause-req`) ; « Pourquoi ? », « Ce n'est
+  pas ton bouton Pause », « VRM envoie par la page… », « Rien n'est perdu » ne sont plus visibles. L'étape dit « En pause ».
+- **Fenêtre** : plus de pied « La page Vinted est bloquée pendant l'envoi… », plus de « Message pour l'article » ; la raison
+  d'une fin interrompue passe en infobulle (et pour le lecteur d'écran, `vu-lu-seul`) ; raisons et attentes raccourcies à 2–5 mots
+  (« Autre personne », « Conversation non relue », « Autre compte sur Vinted », « Garde de sécurité »…), 5 langues.
+- **Panneau** : « ✓ Envoyé · 09:57 » + la plaque « version 2 » ; « Déjà contacté » seul (« Conversation déjà commencée » en
+  infobulle) ; raisons longues raccourcies (« vendu, réservé ou contacté », « acheteur inconnu »…).
+- **Bancs** : `favoris-deja-contacte` W3 (fenêtre), W4 (pause : code, heure, compte à rebours visibles ; cause, requête et palier
+  en infobulle ; ni « Pourquoi ? » ni pied) et P7 (rangées) : aucun texte visible de plus de 4 mots hors le titre d'un article ;
+  mutations `pied-phrase`, `pause-pourquoi`, `pause-sans-donnee`, `deja-phrase` ⇒ rouge. `favoris-pause-claire` W2/W5 suivent la
+  nouvelle règle (données visibles, explications en infobulle). `textes-visibles` (écrans de l'app) n'est pas concerné.
