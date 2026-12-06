@@ -154,4 +154,11 @@ export const rangeeDuLien = (id) => { const k = String(id || ''); return ALIAS_L
 // ── L'ÉTAT DIT À DROITE D'UNE CATÉGORIE ─────────────────────────────────────
 // La valeur d'UNE rangée de la catégorie, lue telle qu'elle est déjà dite sur sa ligne (§11 : une
 // source). `null` ⇒ rien d'écrit (jamais « — » ni « n/d »).
+// (6 déc., Paramètres 3/4) Le premier écran : trois rubriques, dans l'ordre — ce qui sert chaque jour, l'affichage,
+// ce qu'on ouvre rarement (« Mon compte » est la carte du haut, hors rubrique). Banc parametres-haut.
+export const SECTIONS_PARAMETRES = [
+  ['quotidien', ['plateformes', 'extension', 'ventes', 'argent', 'notifications']],
+  ['affichage', ['apparence']],
+  ['rarement', ['securite-donnees', 'aide']],
+];
 export const VALEUR_DE_CATEGORIE = { ventes: 'imprimante', extension: 'automatisations-ext', argent: 'regime', apparence: 'langue' };

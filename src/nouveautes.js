@@ -34,6 +34,7 @@ export const NOUVEAUTES = Object.freeze([
   // l'onglet vinted.fr et ne lit plus rien ; celle des autres profils de l'ordinateur attend la fin de la série.
   { id: 'favoris-sas-veille-5561', date: '2026-12-06', titre: 'Favoris : rien ne recharge Vinted pendant l’envoi', phrase: 'Extension 5.561.0 : la veille attend la fin des messages.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (6 déc., Paramètres 2/4) Les noms qui disaient mal ce qu'ils font, et une ligne courte sous chaque réglage, au téléphone aussi.
+  { id: 'parametres-haut', date: '2026-12-06', titre: 'Paramètres : ton compte en tête', phrase: 'Puis « Tout va bien ? », et trois rubriques claires.', tab: 'settings', pour: 'tous', mode: 'tous' },
   { id: 'parametres-noms-clairs', date: '2026-12-06', titre: 'Paramètres : des noms clairs, une ligne chacun', phrase: 'Chaque réglage dit ce qu’il fait, en huit mots au plus.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (6 déc., Julien : « réorganise les paramètres ») Huit catégories par geste au lieu de treize : mêmes réglages, rangés autrement.
   { id: 'parametres-huit-categories', date: '2026-12-06', titre: 'Paramètres rangés en huit catégories', phrase: 'Comptes, extension, ventes, argent : chaque réglage à sa place.', tab: 'settings', pour: 'tous', mode: 'tous' },
