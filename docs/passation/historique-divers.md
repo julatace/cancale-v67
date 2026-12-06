@@ -3159,6 +3159,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **6 déc. · Menu : « Favoris » remplace « Notifications » (reprend #1567)** · banc `natif-coque` K4b/K7b · geste : aucun.
 
 ### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration)
+- **6 déc. · Vestiaire : versé selon la frise, date lue, net (reprend #1576)** · `historique-vestiaire.md` · geste : aucun.
 - **6 déc. · Achats : transporteur, argent à revenir, points relais (reprend #1595)** : chaque achat dit son transporteur (BRT, SEUR compris) ou « pas encore dit » et sa raison ; colis reparti = argent à revenir ; stats par point (identité du point, jamais le nom seul) — `audit-achats-suivi-complet`. `2026-12-01-achats-suivi-complet.md`. Geste : aucun.
 - **5 déc. · Compte restreint / suspendu par Vinted, ext. 5.553.0** (`compterestreint`) : bandeau de la page lu (date), banni = profil ; plus rien d'automatique, levée prouvée ⇒ reprise seule ; état dans `panel_comptes_etat.comptes[uid].restriction`. `historique-vinted-extension.md` (5 déc.). Geste : installer 5.553.0.
 - **5 déc. · Favoris « à vérifier » réglés seuls** : relus après la pause (ext. 5.552.0, `averifierseul`) ⇒ Envoyé / Pas parti ; 5 relectures puis la raison. `historique-favoris-messages.md` (5 déc.). Geste : installer 5.552.0.

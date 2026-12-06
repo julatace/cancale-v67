@@ -179,7 +179,7 @@ function declaration(src, nom) {
     dit(b.vendu.eur === 45 && b.vendu.n === 1 && b.recu.eur === 45, 'T4 le bilan serveur : vendu 45 €, reçu 45 € (la même règle)', JSON.stringify([b.vendu, b.recu]));
     const appSrc = require('./_source-app.cjs').sourceApp(R);
     const ctx = vm.createContext({ ventesMainPropre: Va.ventesMainPropre, ventesAilleursPour: Va.ventesAilleursPour, classifyOrderStatus: RG.classifyOrderStatus, lbcAnnulee: RG.lbcAnnulee, lbcFinalisee: RG.lbcFinalisee,
-      commandeEbayEngagee: RG.commandeEbayEngagee, montantRecuEbay: RG.montantRecuEbay, vcVenteAnnulee: () => false, etapeMotVc: () => '', montantRecuVc: () => ({ eur: null }), dateVenteVc: () => null,
+      commandeEbayEngagee: RG.commandeEbayEngagee, montantRecuEbay: RG.montantRecuEbay, vcVenteAnnulee: () => false, vcArgentVerse: () => false, etapeMotVc: () => '', montantRecuVc: () => ({ eur: null }), dateVenteVc: () => null,
       cleNum, _txnItemConnu: {}, CYCLE_DECISIONS: 'vrm_cycle_decisions', Set, Object, Number, Date, isFinite, Math, String, Array });
     vm.runInContext(declaration(appSrc, 'ficheUniqueDuNumero') + '\n' + declaration(appSrc, 'ventesAutresBenefice') + '\nthis.VAB = ventesAutresBenefice;', ctx);
     const ben = ctx.VAB({ lbc: [], ebay: [], vestiaire: [], numeros: { '9124': { numero: '124', buyPrice: '37' } }, achat: (f) => Number(f.buyPrice), numLbc: () => null, numEbayLigne: () => null, main });

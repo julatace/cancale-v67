@@ -32,7 +32,9 @@
 // Inventaire et proposition : docs/passation/2026-12-06-parametres-proposition.md.
 export const CATEGORIES = [
   { id: 'compte', ic: 'compte', groupes: [
-    { id: 'profil', items: ['prenom', 'abonnement', 'abonnement-ouvrir'], pied: 'profil' },
+    { id: 'profil', items: ['prenom'], pied: 'profil' },
+    // (6 déc.) L'abonnement dans son groupe : la note du prénom (« Pour te dire bonjour… ») reste sous le prénom.
+    { id: 'abonnement', items: ['abonnement', 'abonnement-ouvrir'] },
     { id: 'connexion', titre: 'reglages.groupe.connexion', items: ['email', 'motdepasse', 'google', 'double', 'appareils', 'code-local', 'connexion-qr'] },
     { id: 'equipe', titre: 'parametres.g.equipe', items: ['equipe', 'lien-aide'] },
     { id: 'sortir', items: ['deconnexion'], pied: 'sortir' },

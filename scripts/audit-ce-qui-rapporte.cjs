@@ -56,7 +56,7 @@ const NOMS_APP = ['cleNum', 'classifyOrderStatus', 'montantCommandeLu', 'montant
 function reglesApp() {
   const code = NOMS_APP.map((n) => { const b = bloc(n); if (!b) throw new Error('absente d’App.jsx : ' + n); return b; }).join('\n') + `\n;({ ${NOMS_APP.join(', ')} })`;
   const stub = () => { throw new Error('Leboncoin/Vestiaire non servis dans ce jeu'); };
-  return vm.runInNewContext(code, { lbcAnnulee: stub, lbcFinalisee: stub, vcVenteAnnulee: stub, etapeMotVc: stub, montantRecuVc: stub, dateVenteVc: stub, Number, String, Object, Array, Date, Math, isFinite, isNaN, Set, Map, RegExp, JSON });
+  return vm.runInNewContext(code, { lbcAnnulee: stub, lbcFinalisee: stub, vcVenteAnnulee: stub, vcArgentVerse: stub, etapeMotVc: stub, montantRecuVc: stub, dateVenteVc: stub, Number, String, Object, Array, Date, Math, isFinite, isNaN, Set, Map, RegExp, JSON });
 }
 
 // ── LE JEU FABRIQUÉ ─────────────────────────────────────────────────────────
