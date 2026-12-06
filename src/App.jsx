@@ -32258,9 +32258,8 @@ function AppCoeur() {
       // rechargement dans cet intervalle (iPhone lent, WebKit en CI : 1 à 3 s) rouvrait Ma journée et perdait le lien
       // (banc ventes-ligne-propre, « 0 ligne de vente », 9 rouges du 4 au 5 déc.). Même règle que la reprise montée (4 déc.) ; ce
       // qui est rangé est la place où `setTab` mène (`cibleOngletRef` : `cat_ventes` ⇒ Ventes), jamais l'identifiant brut du lien.
-      cibleOngletRef.current=null; setTab(tt);
-      try{ const c=cibleOngletRef.current; if(c) garderReprise(stockageParcours(), AUTH.user?.id||readSession()?.user?.id||'', c, ONGLETS_LIENS); }catch(_){}
-      window.history.replaceState(window.history.state,'',window.location.pathname); } }catch(_){}};
+      cibleOngletRef.current=null; setTab(tt); window.history.replaceState(window.history.state,'',window.location.pathname);
+      try{ const c=cibleOngletRef.current; if(c) garderReprise(stockageParcours(), AUTH.user?.id||readSession()?.user?.id||'', c, ONGLETS_LIENS); }catch(_){} } }catch(_){}};
     goto(window.location.search);
     const onMsg=(e)=>{ if(e.data&&e.data.type==='open-url'&&e.data.url){ try{ goto(new URL(e.data.url,window.location.origin).search); }catch(_){}} };
     if(navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',onMsg);
