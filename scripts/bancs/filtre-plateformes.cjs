@@ -80,7 +80,7 @@ async function aller(o, ecran) {
 // (5 déc.) Ventes : la barre Plateformes · Comptes (src/natif/FiltrePlateformes.jsx `BarreSitesComptes`, choix multiples), la
 // même au téléphone et à l'ordinateur — ses entrées se lisent dans SA feuille « Plateformes » (logo, nombre, hauteur, coché).
 const FSC = require('./_fsc.cjs');
-const estFsc = (ecran) => /^(ventes|annonces)/.test(ecran);   // (5 déc.) Annonces aussi
+const estFsc = (ecran) => /^(ventes|annonces|achats)/.test(ecran);   // (5 déc.) Annonces, puis Achats aussi
 const ecranFsc = (ecran) => (/^ventes/.test(ecran) ? 'ventes' : ecran);
 async function entreesFsc(o, tel, E = 'ventes') {
   // (5 déc.) Les sites sont des PUCES de la rangée du haut (logo, nombre) — plus de feuille.
@@ -140,7 +140,10 @@ async function lignes(o, ecran, tel) {
     const site = (e) => { const l = e.querySelector('.n-logo-site[data-site]'); return l ? l.getAttribute('data-site') : (e.getAttribute('data-vt-site') || e.getAttribute('data-toutes-vente') || ''); };
     if (ecran === 'achats') {
       const m = [...document.querySelectorAll('[data-achats-morceau]')];
-      return { morceaux: m.map((e) => ({ site: e.getAttribute('data-achats-morceau'), vu: !e.hidden && e.getClientRects().length > 0 })) };
+      // (5 déc.) Le morceau Vinted porte la VITRINE (sa grille mêle tous les sites) : montré sous n'importe quel site, il ne doit
+      // alors montrer QUE les tuiles du site choisi (jugées une par une, `data-av-tuile-site`).
+      return { morceaux: m.map((e) => ({ site: e.getAttribute('data-achats-morceau'), vu: !e.hidden && e.getClientRects().length > 0, vitrine: e.getAttribute('data-achats-morceau-vitrine') === '1' })),
+        tuiles: [...document.querySelectorAll('[data-av-tuile-site]')].filter(vis).map((e) => e.getAttribute('data-av-tuile-site')) };
     }
     let sel;
     if (ecran === 'annonces') sel = tel ? '[data-eg-article], .n-inv-case' : '[data-tt-ligne]';
@@ -205,7 +208,9 @@ async function principal() {
             }
             const L = await lignes(o, ecran, tel);
             if (ecran === 'achats') {
-              dit(L.morceaux.length > 0 && L.morceaux.every((m) => m.vu === (m.site === s.cle)), `F3 ${ou} · ${s.cle} : seul le morceau de ${s.cle} est montré`, L.morceaux);
+              const vitr = L.morceaux.some((m) => m.vitrine && m.vu);
+              dit(L.morceaux.length > 0 && L.morceaux.every((m) => m.vu === (m.site === s.cle) || (m.vitrine && m.vu)), `F3 ${ou} · ${s.cle} : seul le morceau de ${s.cle} est montré (la vitrine, qui porte tous les sites, à part)`, L.morceaux);
+              if (vitr) dit(L.tuiles.length > 0 && L.tuiles.every((x) => x === s.cle), `F3 ${ou} · ${s.cle} : la vitrine ne montre que des achats ${s.cle} (${L.tuiles.length})`, L.tuiles.slice(0, 12));
             } else {
               // Chaque ligne montrée est de CE site (Annonces : un article peut être sur plusieurs sites, il doit être sur celui-ci).
               const hors = L.sites.filter((x) => !x.includes(s.cle));

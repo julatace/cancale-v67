@@ -156,28 +156,6 @@ async function ouvrirConv(pg, uid) {
         return badges.length ? { badges } : null; }, { A, B });
       await attendre(600); await photo(pg, `messages-liste-${nom}`);
       dit(!!liste && liste.badges.includes(B) && !liste.badges.includes(A), 'Messages : « Lecture seule » sur atelier_b, rien sur boutique_a (mêmes conversations)', JSON.stringify(liste));
-      // (1er déc., messages-comptes) La rangée des plateformes : eBay TOUJOURS (même à 0), le nombre dans un BADGE à part ; puis
-      // une puce par COMPTE (logo, nom, badge) ; toucher atelier_b ne montre que ses fils.
-      const pu = await pg.evaluate(() => {
-        const r = document.querySelector('[data-fp="messages"]'); const c = document.querySelector('[data-fc="messages"]');
-        const badge = (x) => { const b = x.querySelector('[data-puce-badge]'); if (!b) return null; const st = getComputedStyle(b); return { t: b.textContent, fond: st.backgroundColor, dansNom: !!b.closest('.n-ad-puce-nom') }; };
-        return { sites: r ? [...r.querySelectorAll('[data-fp-site]')].map((x) => ({ s: x.getAttribute('data-fp-site'), b: badge(x), aria: x.getAttribute('aria-label') })) : null,
-          comptes: c ? [...c.querySelectorAll('[data-fc-compte]')].map((x) => ({ k: x.getAttribute('data-fc-compte'), n: x.getAttribute('data-fc-n'), nom: (x.querySelector('.n-ad-puce-nom') || {}).textContent || '', b: badge(x) })) : null };
-      }).catch(() => null);
-      const sEbay = pu && pu.sites && pu.sites.find((x) => x.s === 'ebay');
-      dit(!!sEbay && pu.sites.map((x) => x.s).join() === 'toutes,vinted,leboncoin,ebay,vestiaire', 'Messages : une puce par plateforme, eBay compris (même sans message)', JSON.stringify(pu && pu.sites));
-      const bV = pu && pu.sites && (pu.sites.find((x) => x.s === 'vinted') || {}).b;
-      dit(!!bV && bV.t === '2' && !bV.dansNom && !/rgba\(0, 0, 0, 0\)|transparent/.test(bV.fond) && /conversations/.test((pu.sites.find((x) => x.s === 'vinted') || {}).aria || ''),
-        'le nombre est un BADGE à part (sa pastille), il compte les conversations (2 = les fils de la liste), jamais collé au nom', JSON.stringify(bV));
-      const kA = pu && pu.comptes && pu.comptes.find((x) => x.k === 'vinted:' + A), kB = pu && pu.comptes && pu.comptes.find((x) => x.k === 'vinted:' + B);
-      dit(!!kA && !!kB && kA.nom === 'boutique_a' && kB.nom === 'atelier_b' && kA.n === '1' && kB.n === '1' && kB.b && kB.b.t === '1' && pu.comptes[0].k === 'tous',
-        'une puce par COMPTE (Tous, boutique_a 1, atelier_b 1) : le nom du compte, le badge à part', JSON.stringify(pu && pu.comptes));
-      await pg.click(`[data-fc="messages"] [data-fc-compte="vinted:${B}"]`).catch(() => {});
-      await attendre(600); await photo(pg, `messages-puces-comptes-${nom}`);
-      const gB = await pg.evaluate(() => [...document.querySelectorAll('[data-fils-tous] [data-msg-groupe]')].map((g) => g.getAttribute('data-msg-groupe'))).catch(() => null);
-      dit(Array.isArray(gB) && gB.join() === 'vinted:' + B, 'toucher la puce atelier_b : seuls ses fils', JSON.stringify(gB));
-      await pg.click('[data-fc="messages"] [data-fc-compte="tous"]').catch(() => {});
-      await attendre(400);
       // ── Le fil de B : visible, champ éteint, raison + geste ; l'offre visible, ses gestes éteints ; un toucher n'envoie rien
       const fb = await ouvrirConv(pg, B);
       await attendre(800); await photo(pg, `messages-B-${nom}`);

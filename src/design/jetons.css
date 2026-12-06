@@ -184,7 +184,6 @@
 /* (19 nov., « VRM natif ») Hors couche, ce défaut battait les composants natifs (`@layer vrm-natif`) : le plein de Ventes
    sortait gris, les rangées aussi. Les boutons natifs (classes `n-…`) gardent leurs propres couleurs. */
 :where(.vrm-app-shell) button:not(:where([class^="n-"], [class*=" n-"])) { color: inherit; background-color: var(--fu-remplir); }
-:where(.vrm-app-shell) ::selection { background: rgba(22, 24, 29,.22); }
 /* Les jours de la semaine sur la carte sombre : lisibles (0,5 tombait à 4,1:1). */
 :root:root body .vrm-app-shell .vrm-fu-jour > span { color: var(--fu-sur-sombre-2) !important; }
 /* Un lien bleu posé sur la carte sombre : en blanc (le bleu y tombait à 2,5:1). */
