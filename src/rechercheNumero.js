@@ -45,11 +45,13 @@ export const lireNumeroCherche = (q, o, series = []) => {
 //   fiches       { [idAnnonce]: { numero, title, photo, accountId, reattribue, … } }
 //   pool         numéros servis (`vinted_used_numeros`)
 //   enLigne      Set d'ids d'annonces en ligne · aConfirmer : Set d'ids « à confirmer »
+//                · venduesMail : Set d'ids vendus d'après l'e-mail de vente, Vinted pas encore relu (24 nov.)
 //                · masquees : Set d'ids masqués par Vinted (paires présentes, 22 oct.)
 //   comptesOk    Set des comptes que la recherche regarde (null = tous)
 //   ventes       commandes Vinted vendues · txnItem { tx: idAnnonce } · saleOv { tx: { numero } }
 //   bordereaux   [{ tx, pdf, dateLimite? }] · imprimes { tx: … } · postes { tx: … }
 //   ebayCommandes, ebayAnnonces, lbcVentes ([{ id, …vente }])
+//   vcVentes     ventes Vestiaire (`ventesVcDe` : `id`, `num` posé par identité) · lbcAnnonces / vcAnnonces { [id]: annonce }
 //   plan         la pièce du Stock · archive : la lettre d'archive ('' sinon)
 // `o` : les règles de l'app (cleNum, conflits, numEbayLigne, numEbayAnnonce,
 //   numLbc, ouStock, aPoster, revenue, expediee).
@@ -75,7 +77,8 @@ export const toutSurLeNumero = (q, d, o, series = []) => {
       if (r && meme(r.de) && !meme(f.numero)) reattribues.push({ sens: 'parti', id: String(id), de: str(r.de), vers: str(f.numero), ecrit: !!r.ecrit, title: f.title || '' });
       if (!meme(f.numero)) continue;
       if (D.comptesOk && f.accountId && !D.comptesOk.has(String(f.accountId))) continue;
-      const etat = D.enLigne == null ? 'passu' : D.enLigne.has(String(id)) ? 'en-ligne' : (D.aConfirmer && D.aConfirmer.has(String(id))) ? 'a-confirmer' : (D.masquees && D.masquees.has(String(id))) ? 'masquee' : 'plus-en-ligne';
+      // (24 nov.) `venduesMail` : vendue d'après l'e-mail de vente (src/venteMailAnnonce.js), Vinted pas encore relu — plus « en ligne ».
+      const etat = D.enLigne == null ? 'passu' : (D.venduesMail && D.venduesMail.has(String(id))) ? 'vendue-mail' : D.enLigne.has(String(id)) ? 'en-ligne' : (D.aConfirmer && D.aConfirmer.has(String(id))) ? 'a-confirmer' : (D.masquees && D.masquees.has(String(id))) ? 'masquee' : 'plus-en-ligne';
       annonces.push({ id: String(id), title: f.title || '', photo: f.photo || null, price: f.price || null, etat, accountId: f.accountId || null });
       if (r && meme(r.vers)) reattribues.push({ sens: 'arrive', id: String(id), de: str(r.de), vers: str(f.numero), ecrit: !!r.ecrit, title: f.title || '' });
     }
@@ -116,6 +119,31 @@ export const toutSurLeNumero = (q, d, o, series = []) => {
   let annoncesEbay = [];
   if (D.ebayAnnonces == null) manques.push('tes annonces eBay');
   else annoncesEbay = arr(D.ebayAnnonces).filter((a) => a && meme(o.numEbayAnnonce ? o.numEbayAnnonce(a) : null));
+
+  // 3 bis. (4 déc., lot parite-app — §2.11) Vestiaire et les annonces Leboncoin, comme Vinted et eBay, par leurs
+  // identités : une vente Vestiaire par le N° que `ventesVcDe` lui a posé (lien VRM, référence VRM-{n°}, N° donné à
+  // SON produit — jamais le titre) ; une annonce Leboncoin par `numeroLbcIdentite`, une annonce Vestiaire par
+  // `numeroVcIdentite`. `null` = pas su (dit dans les manques) ; absent (un appelant qui ne le lit pas) = rien cherché.
+  let ventesVc = [];
+  if (D.vcVentes === null) manques.push('tes ventes Vestiaire');
+  else if (D.vcVentes !== undefined) ventesVc = arr(D.vcVentes).filter((v) => v && v.id != null && meme(v.num));
+  const annoncesSite = (items, num, etat, site) => {
+    const out = [];
+    for (const [id, a] of Object.entries(items || {})) {
+      if (!a || typeof a !== 'object') continue;
+      let n = null; try { n = num ? num(a, String(id)) : null; } catch (_) { n = null; }
+      if (!meme(n)) continue;
+      let e = ''; try { e = etat ? str(etat(a, String(id))) : ''; } catch (_) { e = ''; }
+      out.push({ site, id: String(id), title: str(a.subject || a.title || a.titre), etat: e });
+    }
+    return out.sort((x, y) => x.id.localeCompare(y.id));
+  };
+  let annoncesLbc = [];
+  if (D.lbcAnnonces === null) manques.push('tes annonces Leboncoin');
+  else if (D.lbcAnnonces !== undefined) annoncesLbc = annoncesSite(D.lbcAnnonces, o.numLbcAnnonce, o.etatLbc, 'leboncoin');
+  let annoncesVc = [];
+  if (D.vcAnnonces === null) manques.push('tes annonces Vestiaire');
+  else if (D.vcAnnonces !== undefined) annoncesVc = annoncesSite(D.vcAnnonces, o.numVcAnnonce, o.etatVc, 'vestiaire');
 
   // 4. Les bordereaux des ventes Vinted trouvées (par transaction).
   let bordereaux = [];
@@ -177,12 +205,12 @@ export const toutSurLeNumero = (q, d, o, series = []) => {
     if (Object.values(fiches).some((f) => f && cleNum(f.numero || '') === ka) || arr(D.pool).some((x) => cleNum(x) === ka)) ancien = ka;
   }
 
-  const trouve = annonces.length || ventesVinted.length || ventesLbc.length || ventesEbay.length || annoncesEbay.length || bordereaux.length || stock || importe || reattribues.length || servi;
+  const trouve = annonces.length || ventesVinted.length || ventesLbc.length || ventesEbay.length || annoncesEbay.length || ventesVc.length || annoncesLbc.length || annoncesVc.length || bordereaux.length || stock || importe || reattribues.length || servi;
   const etat = trouve ? 'trouve' : manques.length ? 'passu' : 'rien';
   return {
     etat, cle: k, ancienNumero: estAncien, ancien, servi, double, porteurs,
     annonces, idsFiches: [...idsFiches], reattribues,
-    ventes: { vinted: ventesVinted, lbc: ventesLbc, ebay: ventesEbay }, annoncesEbay,
+    ventes: { vinted: ventesVinted, lbc: ventesLbc, ebay: ventesEbay, vc: ventesVc }, annoncesEbay, annoncesLbc, annoncesVc,
     bordereaux, stock, importe, manques,
   };
 };

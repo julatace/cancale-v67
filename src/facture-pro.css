@@ -7,7 +7,7 @@
 .vrm-fp-etat { display: grid; gap: 3px; padding: 12px 14px; border-radius: 12px; background: var(--vrm-surface); border: 1px solid var(--vrm-line); color: var(--vrm-ink); }
 .vrm-fp-etat b { font-size: 15px; font-weight: 600; }
 .vrm-fp-etat span { font-size: 13px; line-height: 1.45; color: var(--vrm-muted); overflow-wrap: anywhere; }
-.vrm-fp-etat.is-manque { border-color: color-mix(in srgb, var(--vrm-warn, #b25000) 45%, var(--vrm-line)); }
+.vrm-fp-etat.is-manque { border-color: color-mix(in srgb, var(--vrm-warn, var(--n-ambre)) 45%, var(--vrm-line)); }
 .vrm-fp-etat.is-manque .vrm-b { margin-top: 8px; justify-self: start; }
 
 .vrm-fp-section { display: grid; gap: 10px; padding: 14px; border-radius: 12px; background: var(--vrm-surface); border: 1px solid var(--vrm-line); min-width: 0; }
@@ -23,7 +23,7 @@
 .vrm-fp-champ textarea { resize: vertical; line-height: 1.4; }
 .vrm-fp-champ input:focus, .vrm-fp-champ select:focus, .vrm-fp-champ textarea:focus { border-color: var(--vrm-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--vrm-accent) 18%, transparent); }
 .vrm-fp-champ small { font-size: 12px; line-height: 1.4; color: var(--vrm-muted); overflow-wrap: anywhere; }
-.vrm-fp-champ[data-fp-manque="1"] input, .vrm-fp-champ[data-fp-manque="1"] select { border-color: color-mix(in srgb, var(--vrm-warn, #b25000) 60%, var(--vrm-line)); }
+.vrm-fp-champ[data-fp-manque="1"] input, .vrm-fp-champ[data-fp-manque="1"] select { border-color: color-mix(in srgb, var(--vrm-warn, var(--n-ambre)) 60%, var(--vrm-line)); }
 .vrm-fp-rangee { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; min-width: 0; }
 
 .vrm-fp-choix { display: grid; gap: 8px; }
@@ -50,14 +50,14 @@
 .vrm-fp-plus summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 13px; color: var(--vrm-muted); }
 .vrm-fp-plus[open] { display: grid; gap: 8px; }
 .vrm-fp-retour-msg { margin: 0; font-size: 15px; color: var(--vrm-ink); padding: 10px 12px; border-radius: 12px; background: var(--vrm-bg); }
-.vrm-fp-retour-msg.is-ko { color: var(--vrm-warn, #b25000); }
+.vrm-fp-retour-msg.is-ko { color: var(--vrm-warn, var(--n-ambre)); }
 
 /* ── La ligne sur une vente ── */
 .vrm-fp-vente { display: grid; gap: 6px; min-width: 0; }
 .vrm-fp-vente-ligne { display: grid; gap: 2px; text-align: left; width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--vrm-line); background: var(--vrm-surface); color: var(--vrm-ink); font: inherit; cursor: pointer; }
 .vrm-fp-vente-ligne b { font-size: 15px; font-weight: 600; }
 .vrm-fp-vente-ligne span { font-size: 13px; color: var(--vrm-muted); overflow-wrap: anywhere; }
-.vrm-fp-vente-ligne[data-fp-vente="refusee"] span, .vrm-fp-vente-ligne[data-fp-vente="incertaine"] span { color: var(--vrm-warn, #b25000); }
+.vrm-fp-vente-ligne[data-fp-vente="refusee"] span, .vrm-fp-vente-ligne[data-fp-vente="incertaine"] span { color: var(--vrm-warn, var(--n-ambre)); }
 
 /* ── La feuille (6 nov. : SheetShell) ── */
 .vrm-fs.vrm-fp-fs .vrm-fs-corps { padding: 0; display: flex; flex-direction: column; }
@@ -114,10 +114,10 @@
 .vrm-fp-feuille-corps .vrm-fp-apercu-col { position: static; max-height: none; overflow: visible; }
 .vrm-fp-feuille-corps .vrm-fp-ma-facture .vrm-fp-voir-apercu { display: block; }
 /* Un trou : une mention obligatoire pas encore remplie (ambre, jamais rouge). */
-.vrm-fp-a-trou { color: #9a4a00; background: #fff4e5; border-radius: 4px; padding: 0 4px; font-weight: 600; justify-self: start; }
+.vrm-fp-a-trou { color: var(--n-ambre); background: var(--n-ambre-fond); border-radius: 4px; padding: 0 4px; font-weight: 600; justify-self: start; }
 .vrm-fp-mentions summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 13px; color: var(--vrm-muted); }
 .vrm-fp-mentions ul { margin: 0; padding: 0 0 0 2px; list-style: none; display: grid; gap: 4px; font-size: 13px; color: var(--vrm-ink); }
-.vrm-fp-mentions li[data-ok="0"] { color: var(--vrm-warn, #b25000); }
+.vrm-fp-mentions li[data-ok="0"] { color: var(--vrm-warn, var(--n-ambre)); }
 .vrm-fp-chiffre { font-variant-numeric: tabular-nums; }
 .vrm-fp-boite { display: grid; gap: 10px; min-width: 0; }
 .vrm-fp-mail { display: grid; gap: 2px; min-width: 0; padding: 10px 12px; border-radius: 12px; background: var(--vrm-bg); border: 1px solid var(--vrm-line); font-size: 13px; color: var(--vrm-ink); }
@@ -134,7 +134,7 @@
 .vrm-fp-journal li + li { border-top: 1px solid var(--vrm-line); }
 .vrm-fp-journal b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--vrm-ink); }
 .vrm-fp-journal span { color: var(--vrm-muted); overflow-wrap: anywhere; }
-.vrm-fp-journal li[data-fp-journal-etat="refusee"] > span, .vrm-fp-journal li[data-fp-journal-etat="incertaine"] > span { color: var(--vrm-warn, #b25000); }
+.vrm-fp-journal li[data-fp-journal-etat="refusee"] > span, .vrm-fp-journal li[data-fp-journal-etat="incertaine"] > span { color: var(--vrm-warn, var(--n-ambre)); }
 .vrm-fp-raison { overflow-wrap: anywhere; }
 
 /* ── Sur la LIGNE de la vente (à côté de la vente, dans la liste) ── */
@@ -144,7 +144,7 @@
 .vrm-fp-ligne-etat { display: grid; gap: 1px; text-align: left; min-height: 44px; padding: 4px 0; background: transparent; border: 0; color: var(--vrm-ink); font: inherit; cursor: pointer; min-width: 0; }
 .vrm-fp-ligne-etat b { font-size: 13px; font-weight: 600; }
 .vrm-fp-ligne-etat span { font-size: 12px; color: var(--vrm-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.vrm-fp-ligne-etat[data-fp-vente="refusee"] span, .vrm-fp-ligne-etat[data-fp-vente="incertaine"] span { color: var(--vrm-warn, #b25000); }
+.vrm-fp-ligne-etat[data-fp-vente="refusee"] span, .vrm-fp-ligne-etat[data-fp-vente="incertaine"] span { color: var(--vrm-warn, var(--n-ambre)); }
 
 /* (6 nov.) L'aperçu garde SA taille de texte (la page blanche de la facture), quelle
    que soit la règle des tableaux de l'app ; les montants ne se coupent jamais. */
@@ -179,7 +179,7 @@ html body .vrm-fp-apercu .vrm-fp-a-totaux dt { min-width: 0; }
 .vrm-fp-a-envoyer, .vrm-fp-registre { border-radius: var(--w-r, 20px); border: 0; background: var(--w-carte, var(--vrm-surface)); box-shadow: var(--w-ombre, 0 1px 3px rgba(0,0,0,.06)); padding: 16px; }
 .vrm-fp-tete-ligne { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; min-width: 0; }
 .vrm-fp-tete-ligne > h3 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; color: var(--vrm-ink); }
-.vrm-fp-muet.is-ambre { color: var(--vrm-warn, #b25000); }
+.vrm-fp-muet.is-ambre { color: var(--vrm-warn, var(--n-ambre)); }
 .vrm-fp-rangees { list-style: none; margin: 0 -16px; padding: 0; display: grid; }
 .vrm-fp-rangees > li + li { border-top: 1px solid var(--vrm-line); margin-left: 16px; }
 .vrm-fp-rangees > li + li > .vrm-fp-rangee { padding-left: 0; }
@@ -192,7 +192,7 @@ button.vrm-fp-rangee:active { background: var(--w-remplir, rgba(120,120,128,.12)
 .vrm-fp-rangee > .vrm-b { flex: none; }
 .vrm-fp-rangee.is-chevron::after { content: ""; flex: none; width: 7px; height: 12px; margin-left: 4px; background: var(--w-gris-2, #C7C7CC);
   -webkit-mask: var(--w-chevron) center / contain no-repeat; mask: var(--w-chevron) center / contain no-repeat; }
-li[data-fp-a-envoyer-etat="a-annuler"] .vrm-fp-rangee-txt > span { color: var(--vrm-warn, #b25000); }
+li[data-fp-a-envoyer-etat="a-annuler"] .vrm-fp-rangee-txt > span { color: var(--vrm-warn, var(--n-ambre)); }
 .vrm-fp-periode { min-height: 44px; max-width: 100%; padding: 8px 14px; border-radius: 999px; border: 0; background: var(--w-remplir, rgba(120,120,128,.12)); color: var(--vrm-ink); font: inherit; font-size: 15px; font-weight: 600; }
 .vrm-fp-registre-pied { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 4px; border-top: 1px solid var(--vrm-line); font-size: 13px; color: var(--vrm-muted); }
 .vrm-fp-registre-pied b { font-size: 17px; color: var(--vrm-ink); }
@@ -212,3 +212,136 @@ li[data-fp-a-envoyer-etat="a-annuler"] .vrm-fp-rangee-txt > span { color: var(--
 .vrm-fa-question { display: grid; gap: 8px; }
 /* (12 nov.) « Connecter ma boîte » dans la phrase du bas : un lien, cible de 44 px. */
 [data-fp-bloque] .vrm-lien-action { background: none; border: 0; padding: 0 2px; margin: 0; font: inherit; font-weight: 600; cursor: pointer; min-height: 44px; vertical-align: baseline; }
+
+/* ── (29 nov., lot factures-acheteur) « Envoyer la facture à l'acheteur » à côté de la vente ─────────────────────────────
+   Une cellule calme : le geste (« Envoyer la facture », touche secondaire), ou l'état en texte (encre ; ambre si un geste
+   reste à faire ; coche pour « envoyée »). Rien ne sort de sa rangée. Cible au doigt : 44 px. */
+[data-fa-cellule] { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+[data-fa-cellule="rangee"] { width: 100%; justify-content: flex-start; padding: 2px 0 0; }
+[data-fa-cellule="fiche"] { display: flex; width: 100%; justify-content: space-between; gap: 12px; padding: 12px 16px; box-sizing: border-box;
+  background: var(--n-carte); border-radius: var(--n-r-carte, 14px); min-height: 52px; }
+.vrm-fa-fiche-t { font-size: 17px; color: var(--n-encre); }
+.vrm-fa-cel { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 2px; border: 0; background: none; font: inherit;
+  font-size: 14px; color: var(--n-encre-2); cursor: pointer; text-align: left; max-width: 100%; }
+.vrm-fa-cel > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.vrm-fa-cel.is-ambre { color: var(--n-ambre); font-weight: 600; }
+.vrm-fa-cel.is-muet { color: var(--n-encre-3); cursor: help; min-height: 0; }
+.vrm-fa-cel.is-envoyee svg, .vrm-fa-cel.is-lien-ouvert svg { color: var(--n-encre); flex: none; }
+.vrm-fa-cel:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; border-radius: 8px; }
+.vrm-fa-envoyer { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px; white-space: nowrap;
+  font: inherit; font-size: 14px; font-weight: 600; background: var(--n-gris-fond); color: var(--n-accent); cursor: pointer; }
+.vrm-fa-envoyer:active { transform: scale(.97); }
+.vrm-fa-envoyer:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+[data-tt-col="facture"] { max-width: 210px; }
+[data-tt-col="facture"] [data-fa-cellule] { max-width: 210px; }
+@media (pointer: coarse) { .vrm-fa-envoyer { min-height: 44px; } }
+.vrm-fa-texte { width: 100%; box-sizing: border-box; resize: none; font: inherit; font-size: 15px; line-height: 1.4; padding: 10px 12px; margin: 8px 0;
+  border-radius: 12px; border: 1px solid var(--n-bord); background: var(--n-gris-fond); color: var(--n-encre); }
+.vrm-fa-couv { margin: 0 0 10px; font-variant-numeric: tabular-nums; }
+.vrm-fa-filtres { display: flex; gap: 8px; margin: 0 0 10px; overflow-x: auto; max-width: 100%; scrollbar-width: none; padding: 2px 0; }
+.vrm-fa-filtres::-webkit-scrollbar { display: none; }
+.vrm-fa-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px;
+  font: inherit; font-size: 15px; font-weight: 600; background: var(--n-gris-fond); color: var(--n-encre-2); cursor: pointer; }
+.vrm-fa-chip[aria-pressed="true"] { background: var(--n-encre); color: var(--n-fond); }
+.vrm-fa-chip-n { font-weight: 500; opacity: .75; font-variant-numeric: tabular-nums; }
+@media (pointer: coarse) { .vrm-fa-chip { min-height: 44px; } }
+.vrm-fp-liste .is-ambre { color: var(--n-ambre); font-weight: 600; }
+.vrm-fp-liste li[data-fa-piece] { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; }
+.vrm-fp-liste li[data-fa-piece] > button:first-child { flex: 1 1 100%; min-width: 0; }
+.vrm-fp-liste li[data-fa-piece] > .vrm-fa-envoyer { display: inline-flex; flex: 0 0 auto; width: auto; min-height: 36px; grid-template: none; margin-bottom: 8px; padding: 0 14px; }
+@media (pointer: coarse) { .vrm-fp-liste li[data-fa-piece] > .vrm-fa-envoyer { min-height: 44px; } }
+/* (29 nov., lot factures-acheteur-2) La langue du texte proposé : 5 choix en rangée qui se replie (44 px au doigt). */
+.vrm-fp-langues { display: flex; flex-wrap: wrap; gap: 6px; }
+.vrm-fp-langues > button { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--vrm-line); background: var(--vrm-bg); color: var(--vrm-ink); font: inherit; font-size: 14px; cursor: pointer; }
+.vrm-fp-langues > button[aria-checked="true"] { border-color: var(--vrm-accent); box-shadow: inset 0 0 0 1px var(--vrm-accent); font-weight: 600; }
+
+/* ── (30 nov., lot facture-acheteur-pro-bouton) « Envoyer la facture » TOUJOURS là sur une vente Pro ; ce qui manque, en
+   petit dessous (« Il manque : ton SIRET »). Le bouton garde sa forme (touche secondaire) ; en attente, le texte reste
+   l'encre (pas d'accent : rien ne part d'un toucher). « Revoir » à côté d'une facture émise. */
+.vrm-fa-envoyer:has(> small), .vrm-fa-envoyer.is-attente { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px;
+  white-space: normal; text-align: left; padding: 6px 12px; max-width: 100%; min-height: 44px; }
+.vrm-fa-envoyer.is-attente { color: var(--n-encre); }
+.vrm-fa-envoyer-t { line-height: 1.2; }
+.vrm-fa-envoyer-s { font-size: 12px; font-weight: 500; line-height: 1.25; color: var(--n-encre-2); overflow-wrap: anywhere; }
+.vrm-fa-revoir { margin-left: 6px; font-size: 13px; font-weight: 600; color: var(--n-accent); flex: none; }
+[data-fa-cellule="fiche"] .vrm-fa-envoyer { flex: 0 1 auto; }
+.vrm-fp-lien-geste { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; background: var(--n-gris-fond);
+  color: var(--n-encre); font-weight: 600; font-size: 15px; text-decoration: none; }
+.vrm-fp-lien-geste:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+/* (30 nov., Julien sur sa capture d'Argent → Factures : « c'est atroce, on dirait une liste de courses ») « À envoyer » en
+   rangées natives : photo, titre, prix, pastille d'état, N°, compte · Pro · acheteur · date, UN geste à droite. Les refus
+   communs en tête, une fois chacun (« Pourquoi ? » replié). Aucune couleur nouvelle : les jetons natifs. */
+.vrm-fa-n { font-size: 15px; font-weight: 600; color: var(--n-encre-2); font-variant-numeric: tabular-nums; margin-left: 4px; }
+.vrm-fa-raison { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 10px 0 0;
+  padding: 10px 12px; border-radius: 12px; background: var(--n-gris-fond); color: var(--n-encre); font-size: 14px; line-height: 1.35; }
+.vrm-fa-raison > span { flex: 1 1 220px; min-width: 0; }
+.vrm-fa-raisons { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.vrm-fa-raisons > li { padding: 10px 12px; border-radius: 12px; background: var(--n-gris-fond); color: var(--n-encre); font-size: 14px; line-height: 1.35; }
+.vrm-fa-raisons > li > b { font-variant-numeric: tabular-nums; }
+.vrm-fa-raisons .n-pourquoi { margin-top: 2px; }
+.vrm-fa-liste { margin: 12px -16px -16px; display: grid; border-top: .5px solid var(--n-trait, var(--vrm-line)); }
+.vrm-fa-ligne + .vrm-fa-ligne { border-top: .5px solid var(--n-trait, var(--vrm-line)); margin-left: 76px; }
+.vrm-fa-ligne + .vrm-fa-ligne > .n-rangee { margin-left: -76px; }
+.vrm-fa-ligne .n-rangee-fin { flex: none; }
+.vrm-fa-pro { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 6px; font-size: 11px; font-weight: 700;
+  letter-spacing: .02em; background: var(--n-encre); color: var(--n-fond); flex: none; }
+.vrm-fil-facture { padding: 8px 12px 0; }
+.vrm-fa-raisons > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.vrm-fa-raisons > li > .n-pourquoi { margin: 0 0 0 auto; padding: 0; }
+.vrm-fa-raisons > li > .n-pourquoi[open] { flex-basis: 100%; margin-left: 0; }
+.vrm-fa-raisons > li { padding: 2px 4px 2px 12px; align-items: center; }
+.vrm-fa-ligne .vrm-fa-pro { margin: 0 4px; }
+.vrm-vn-facture { padding: 0 16px; }
+.vrm-vn-facture:empty { display: none; }
+
+/* ── (1er déc., lot factures-belles) L'article dans la feuille d'envoi, la puce de langue, le registre ── */
+.vrm-fb-art { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--n-gris-fond, var(--vrm-bg)); }
+.vrm-fb-art-t { display: grid; gap: 3px; min-width: 0; }
+.vrm-fb-art-t b { font-size: 15px; font-weight: 600; color: var(--vrm-ink); overflow-wrap: anywhere; }
+.vrm-fb-art-sous { font-size: 13px; color: var(--vrm-muted); overflow-wrap: anywhere; }
+.vrm-fb-art-prix { font-size: 17px; font-weight: 700; color: var(--vrm-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vrm-fb-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 10px; }
+.vrm-fb-langue { display: grid; justify-items: start; gap: 4px; }
+.vrm-fb-puce { position: relative; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--vrm-line); background: var(--vrm-surface, transparent); color: var(--vrm-ink); font-size: 14px; font-weight: 600; cursor: pointer; }
+.vrm-fb-puce select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.vrm-fb-puce:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--vrm-accent) 30%, transparent); border-color: var(--vrm-accent); }
+.vrm-fb-langue-s { font-size: 12px; color: var(--vrm-muted); padding-left: 4px; }
+.vrm-fb-registre { list-style: none; margin: 0; padding: 0; display: grid; }
+.vrm-fb-registre > li + li { border-top: 1px solid var(--vrm-line); }
+.vrm-fp-a-des { display: block; font-weight: 600; }
+.vrm-fp-a-details { display: block; margin-top: 2px; font-size: 0.86em; color: #6E6E73; }
+/* L'aperçu à l'écran suit le dessin du PDF (bandeau, marque, cases, tampon « payée »). Papier blanc : couleurs fixes. */
+.vrm-fp-apercu { position: relative; overflow: hidden; }
+.vrm-fp-a-bandeau { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--fp-accent); }
+.vrm-fp-a-marque { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.vrm-fp-a-marque b { font-size: 13px; overflow-wrap: anywhere; }
+.vrm-fp-a-ini { flex: none; width: 34px; height: 34px; border-radius: 9px; background: var(--fp-accent); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.vrm-fp-a-cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; }
+.vrm-fp-a-cases > span { display: grid; gap: 2px; padding: 6px 8px; border-radius: 7px; background: color-mix(in srgb, var(--fp-accent) 7%, #fff); }
+.vrm-fp-a-cases small { font-size: 10px; color: #6E6E73; }
+.vrm-fp-a-cases b { font-size: 11.5px; color: #1d1d1f; }
+.vrm-fp-a-bas { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.vrm-fp-a-tampon { flex: none; border: 1.5px solid var(--fp-accent); color: var(--fp-accent); border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 11px; letter-spacing: .03em; }
+.vrm-fp-a-bas .vrm-fp-a-totaux { margin-left: 0; }
+
+/* (5 déc., Argent lisible) « À envoyer » rangé par état : une ligne d'explication, puis un groupe par état (titre + nombre, sa
+   phrase, au plus UN geste), les rangées dedans. Les groupes « en attente » vivent dans la liste des raisons : leur fond gris
+   d'hier est retiré (un groupe = un bloc, pas une carte dans une carte). */
+.vrm-fa-explique { margin: 4px 0 0; font-size: 15px; line-height: 1.35; color: var(--n-encre-2); }
+.vrm-fa-groupe { margin: 16px 0 0; }
+.vrm-fa-groupe-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.vrm-fa-groupe-tete h4 { margin: 0; font-size: 17px; font-weight: 600; color: var(--n-encre); }
+.vrm-fa-groupe-phrase { margin: 4px 0 0; font-size: 14px; line-height: 1.35; color: var(--n-encre-2); }
+.vrm-fa-groupe .vrm-fa-liste { margin-top: 8px; }
+.vrm-fa-raisons > li:has(> .vrm-fa-groupe) { display: block; padding: 0; background: transparent; border-radius: 0; }
+.vrm-fa-raisons > li > .vrm-fa-groupe { margin: 8px 0 0; }
+
+/* (5 déc., Julien : « un logo facture à la place de Pourquoi et Envoyer ») UN bouton icône facture par ligne, rond, 44 px au doigt :
+   prête = plein (encre sur carte inversée), en attente / à vérifier = atténué, avoir = cerclé. L'état est `data-fa-icone-etat`. */
+.vrm-fa-icone.n-bouton-icone-seule { width: 44px; height: 44px; min-width: 44px; border-radius: 50%; flex: 0 0 auto; }
+.vrm-fa-icone-disque { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; }
+/* Le disque porte la couleur (les règles globales des boutons d'une rangée imposent un bouton transparent) : prête = plein. */
+.vrm-fa-icone.is-prete .vrm-fa-icone-disque { background: var(--n-encre); color: var(--n-carte); }
+.vrm-fa-icone:is(.is-attente, .is-verifier) .vrm-fa-icone-disque { background: var(--n-gris-fond); color: var(--n-encre-2); opacity: .72; }
+.vrm-fa-icone.is-avoir .vrm-fa-icone-disque { background: transparent; color: var(--n-encre); box-shadow: inset 0 0 0 1.5px var(--n-trait); }
+.vrm-fa-icone:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }

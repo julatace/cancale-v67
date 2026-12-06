@@ -785,10 +785,14 @@ async function sonder(url) {
 //         rien ne dit que l'extension ferait mieux) · 'reponse' · 'horsligne'
 //         (`navigator.onLine === false`, MESURÉ maintenant ou par la sonde) ·
 //         'passu'.
-export function decision() {
+// `session` (30 nov., photos-phrase) : la même règle sur TOUTES les photos vues dans la session (montées ou non). À
+// l'arrivée sur Aujourd'hui, les photos montées sont encore celles de l'écran qu'on quitte (celles d'Aujourd'hui
+// s'inscrivent après la première image) : la phrase s'y décidait sur l'écran d'avant — jamais dite en arrivant d'un écran
+// sans photo (ouverture de l'app, Réglages) ou avec moins de 3 photos mortes, même si Aujourd'hui en montre 9.
+export function decision({ session = false } = {}) {
   let morts = 0, lentes = 0, okNatif = 0, okSecours = 0, refusees = 0;
   for (const [u, e] of entrees) {
-    if (e.refs <= 0) continue;
+    if (!session && e.refs <= 0) continue;
     if (e.etat === 'ok') okSecours++;
     else if (e.etat === 'natif' && e.natifOk) okNatif++;
     else if (estMorte(u)) { morts++; if (e.etat === 'ko') refusees++; }

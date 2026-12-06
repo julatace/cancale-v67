@@ -160,7 +160,7 @@ function forwardVintedEmails() {
     try{
      const msg=GmailApp.getMessageById(m.id),header=nom=>{try{return msg.getHeader(nom)||'';}catch(_){return '';}};
      const id=header('Message-ID')||msg.getId();
-     const payload={messageId:id,from:msg.getFrom(),to:msg.getTo(),cc:msg.getCc(),subject:msg.getSubject(),text:msg.getPlainBody(),html:msg.getBody(),deliveredTo:header('Delivered-To'),headers:{'delivered-to':header('Delivered-To'),'x-original-to':header('X-Original-To')},source:BOITE_PARTAGEE?'gmail-shared':'gmail-v2',sourceMessageId:msg.getId(),sourceDate:msg.getDate().toISOString(),attachments:msg.getAttachments().map(a=>({filename:a.getName(),contentType:a.getContentType(),content:Utilities.base64Encode(a.getBytes())}))};
+     const payload={messageId:id,from:msg.getFrom(),to:msg.getTo(),cc:msg.getCc(),subject:msg.getSubject(),text:msg.getPlainBody(),html:msg.getBody(),deliveredTo:header('Delivered-To'),authentification:header('Authentication-Results'),headers:{'delivered-to':header('Delivered-To'),'x-original-to':header('X-Original-To')},source:BOITE_PARTAGEE?'gmail-shared':'gmail-v2',sourceMessageId:msg.getId(),sourceDate:msg.getDate().toISOString(),attachments:msg.getAttachments().map(a=>({filename:a.getName(),contentType:a.getContentType(),content:Utilities.base64Encode(a.getBytes())}))};
      const json=JSON.stringify(payload);
      if(Utilities.newBlob(json).getBytes().length>4000000)throw Error('Email trop volumineux pour la réception VRM : conservé dans Gmail.');
      const r=UrlFetchApp.fetch(ENDPOINT,{headers:{'x-vrm-email-key':secretVRM()},method:'post',contentType:'application/json',payload:json,muteHttpExceptions:true});

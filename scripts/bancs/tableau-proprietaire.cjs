@@ -9,6 +9,9 @@
 //      la courbe des inscrits (90 points) suit le doigt / la souris, une courbe
 //      à un seul point dit depuis quand, rien ne déborde ;
 //  P2  propriétaire, Stripe branché : les revenus s'écrivent en euros, les plans ;
+//  E   (1er déc., lot tableau-entreprise) inscrits aujourd'hui / 7 j / 30 j ; passés en payant et départs
+//      sur 30 j (Stripe, sinon « — » et pourquoi) et leurs courbes ; taux essai → payant ; sans Stripe,
+//      le revenu calculé sur la base se dit « au moins » ;
 //  P3  propriétaire : AUCUNE question de satisfaction sur Ma journée ;
 //  V1  vendeur (pas propriétaire) : l'entrée n'existe pas dans Réglages ;
 //  V2  vendeur, compte de 30 jours, sans abonnement payé : la question est en bas
@@ -38,6 +41,7 @@ const iso = (j) => new Date(Date.now() - j * 86400000).toISOString();
 const jour = (j) => iso(j).slice(0, 10);
 
 let ko = 0;
+let VUES = [];   // les ids de « Quoi de neuf », marqués vus (lus au lancement dans src/nouveautes.js)
 const dit = (bon, quoi, det) => { if (!bon) ko++; console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det ? ' — ' + String(det).slice(0, 400) : ''}`); };
 
 const srv = http.createServer((q, r) => {
@@ -50,17 +54,41 @@ const srv = http.createServer((q, r) => {
 const courbe = (n0) => Array.from({ length: 90 }, (_, k) => ({ jour: jour(89 - k), n: n0 + Math.floor(k / 9) }));
 const PILOTAGE = (stripe) => ({
   ok: true, at: iso(0),
-  inscrits: { total: 42, nouveaux30: 7, courbe: courbe(32) },
+  inscrits: { total: 42, aujourdhui: 2, j7: 4, nouveaux30: 7, courbe: courbe(32) },
   actifs: { j7: 18, j30: 29 },
-  essais: { enCours: 3, finis: 11, convertis: 6 },
+  essais: { enCours: 3, finis: 11, convertis: 6, taux: 54.5 },
   abonnes: { total: 9, impayes: 1, resiliationsProgrammees: 2, parPlan: stripe ? [{ plan: 'Mensuel', n: 8 }, { plan: 'Pro annuel avec un nom de plan vraiment très long', n: 1 }] : null },
-  revenus: stripe ? { etat: 'ok', mensuelCentimes: 14592, devise: 'eur', abonnements: 9, ecartes: 0, avecRemise: 1, modeTest: false } : { etat: 'stripe-absent' },
+  revenus: stripe ? { etat: 'ok', mensuelCentimes: 14592, devise: 'eur', abonnements: 9, ecartes: 0, avecRemise: 1, modeTest: false } : { etat: 'base', pourquoi: 'stripe-absent', mensuelCentimes: 13592, devise: 'eur', abonnements: 8, sansPlan: 1, modeTest: 0, parPlan: { solo: 8, pro: 0 }, auMoins: true },
+  mouvements: stripe ? { passages: { j7: 1, j30: 5, total: 12, courbe: courbe(0).map((p, k) => ({ jour: p.jour, n: k % 17 === 0 ? 1 : 0 })) }, departs: { j7: 0, j30: 2, total: 3, courbe: courbe(0).map((p, k) => ({ jour: p.jour, n: k % 31 === 0 ? 1 : 0 })) } } : null,
   desabonnements: { n: 1, source: stripe ? 'stripe' : 'base' },
   incidents: { ouverts: [], fermes30: 2, dernier: { composant: 'emails', debut: iso(3), fin: iso(2.9), dureeMin: 40 }, sondesA: iso(0), sondesArretees: false },
   plantages: { types: 2, n: 5, tombes: 0 },
   satisfaction: { n: 6, moyenne: 4.2, repartition: [0, 1, 0, 2, 3], commentaires: [{ note: 5, mot: 'Les numéros de rangement m’ont sauvé la mise, je ne me trompe plus de carton.', jour: jour(1) }, { note: 2, mot: 'Écris-moi à …', jour: jour(4) }] },
   historique: { depuis: jour(0), actifs7: [{ jour: jour(0), n: 18 }], abonnes: [{ jour: jour(0), n: 9 }], mensuelCentimes: stripe ? [{ jour: jour(0), n: 14592 }] : [] },
-  raisons: {},
+  raisons: stripe ? {} : { mouvements: 'stripe-absent' },
+});
+
+// (5 déc., Administration lot 1) La forme de `mode=pilotage&quoi=admin` (api/_lib/admin-comptes.js) — adresses INVENTÉES.
+const ADMIN = () => ({
+  ok: true, at: iso(0),
+  comptes: [
+    { id: 'c1', email: 'une.adresse.vraiment.tres.longue.pour.le.banc@exemple-de-domaine.test', proprietaire: false, cree: iso(1), connecte: null, confirme: false, pseudos: [], abonnement: false, vinted: 0, lbc: 0, ebay: 0, vc: 0, extension: false, derniereVisite: '', filleuls: 0, parraine: true, taille: null },
+    { id: 'c2', email: 'vendeuse.a@exemple.test', proprietaire: false, cree: iso(40), connecte: iso(2), confirme: true, pseudos: ['pseudo_banc_1', 'pseudo_banc_2'], abonnement: { statut: 'active', plan: 'solo', test: false, finProgrammee: true, fin: iso(-20) }, vinted: 2, lbc: 2, ebay: 3, vc: 0, extension: { version: '5.521.0', vu: iso(0.04) }, derniereVisite: jour(1), filleuls: 1, parraine: false, taille: { lignes: 120, octets: 450000 } },
+    { id: 'c3', email: 'proprio@exemple.test', proprietaire: true, cree: iso(120), connecte: iso(0), confirme: true, pseudos: null, abonnement: null, vinted: 1, lbc: null, ebay: 0, vc: 1, extension: null, derniereVisite: jour(0), filleuls: 0, parraine: false, taille: { lignes: 80, octets: 2500000 } },
+  ],
+  sante: {
+    jours: Array.from({ length: 14 }, (_, k) => jour(13 - k)),
+    emails: Array.from({ length: 14 }, (_, k) => ({ jour: jour(13 - k), recus: 10 + k, ranges: 8 + k, aVerifier: 1, erreurs: k === 13 ? 1 : 0, misDeCote: k % 5 === 0 ? 2 : 0 })),
+    crons: [{ moment: 'matin', jour: jour(0), complet: false, total: 3, at: iso(0.2), enCours: true }, { moment: 'soir', jour: jour(1), complet: true, total: 3, at: iso(1) }],
+    parrainage: { filleuls: 1, payes: 0, parrains: 1 }, base: { lignes: 200, octets: 2950000, vendeurs: 2 },
+  },
+  // (lot 2) l'usage anonyme : l'accueil (14 jours, provenances), les gestes, les écrans. `ecrans: null` ⇒ « — » avec la raison.
+  usage: {
+    accueil: { jours: Array.from({ length: 14 }, (_, k) => ({ jour: jour(13 - k), vues: k === 13 ? 40 : 10, essayer: k === 13 ? 6 : 1, connexion: 2, inscriptions: k === 13 ? 2 : 0 })), provenances: [{ d: 'google', n: 90 }, { d: 'direct', n: 50 }, { d: 'instagram', n: 30 }], totaux: { vues: 170, essayer: 19, inscriptions: 2 } },
+    boutons: [{ geste: 'imprime', n: 42 }, { geste: 'relier', n: 7 }],
+    ecrans: null,
+  },
+  raisons: { lbc: 'base', usage: 'base' },
 });
 
 async function ouvrir(nav, { W, sombre, base, tab, proprio, stripe = false, creeIlYa = 30, statut = null }) {
@@ -79,10 +107,14 @@ async function ouvrir(nav, { W, sombre, base, tab, proprio, stripe = false, cree
         localStorage.setItem('vinted_dark', sombre ? 'true' : 'false');
         localStorage.setItem('vrm_bienvenue_vue', JSON.stringify({ at: 'banc' }));
         localStorage.setItem('vrm_visite_vue', JSON.stringify({ at: 'banc' }));
+        // (1er déc.) La configuration de départ déjà faite : sa feuille couvrait Ma journée (la note n'était plus touchable).
+        localStorage.setItem('vrm_configuration', JSON.stringify({ etat: 'fait', at: '2026-11-01T10:00:00.000Z', statut: null, version: 1 }));
+        // (1er déc.) « Quoi de neuf » déjà vu : sa feuille couvrait l'écran (le banc rougissait sur main).
+        localStorage.setItem('vrm_nouveautes_vues', JSON.stringify({ vues: Object.fromEntries(s.vues.map((id) => [id, 'banc'])) }));
         sessionStorage.setItem('banc_init', '1');
       }
     } catch (_) {}
-  }, [SESSION, sombre]);
+  }, [{ ...SESSION, vues: VUES }, sombre]);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
   await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: SESSION.access_token, refresh_token: 'r', expires_in: 3600, user }) }));
   await pg.route('**/rest/v1/**', (route) => {
@@ -111,6 +143,7 @@ async function ouvrir(nav, { W, sombre, base, tab, proprio, stripe = false, cree
   await pg.route('**/api/**', (r) => {
     const u = r.request().url();
     if (/mode=abonnement/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, proprietaire: proprio, actif: proprio || statut === 'active', acces: true, configure: stripe, statut, finPeriode: null }) });
+    if (/mode=pilotage/.test(u) && /quoi=admin/.test(u)) return proprio ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'cache-control': 'no-store' }, body: JSON.stringify(ADMIN()) }) : r.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ ok: false, raison: 'proprietaire' }) });
     if (/mode=pilotage/.test(u)) return proprio ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(PILOTAGE(stripe)) }) : r.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ ok: false, raison: 'proprietaire' }) });
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
   });
@@ -134,37 +167,67 @@ async function proprietaire(nav, W, theme, stripe) {
   const sombre = theme === 'sombre', T = `[propriétaire${stripe ? ' + Stripe' : ''} ${W}px ${theme}]`;
   const base = { lignes: [MAIN], comptes: COMPTE };
   const o = await ouvrir(nav, { W, sombre, base, tab: 'settings', proprio: true, stripe });
-  await attendre(o.pg, () => visible(o.pg, '[data-reglage-pilotage]'), 15000);
+  // (1er déc.) Paramètres est rangé en catégories : « Ton entreprise » vit dans celle du propriétaire.
+  await attendre(o.pg, () => visible(o.pg, '[data-categorie-contient*=" pilotage "], [data-reglage-pilotage]'), 15000);
+  if (!(await visible(o.pg, '[data-reglage-pilotage]'))) await cliquerVisible(o.pg, '[data-categorie-contient*=" pilotage "]');
+  await attendre(o.pg, () => visible(o.pg, '[data-reglage-pilotage]'), 8000);
   dit(await visible(o.pg, '[data-reglage-pilotage]'), `${T} P1 Réglages porte « Ton entreprise »`);
   await cliquerVisible(o.pg, '[data-reglage-pilotage]');
   await attendre(o.pg, () => visible(o.pg, '[data-pilotage="lu"]'), 10000);
+  await attendre(o.pg, () => visible(o.pg, '[data-admin="lu"], [data-admin="pas-su"]'), 10000);   // (5 déc.) sa propre lecture
   const t = await o.pg.evaluate(() => {
     const p = [...document.querySelectorAll('[data-pilotage="lu"]')].find((e) => e.getBoundingClientRect().height > 0);
     if (!p) return null;
     const tuile = (k) => { const e = p.querySelector(`[data-pilotage-tuile="${k}"]`); return e ? { v: e.getAttribute('data-valeur'), txt: e.textContent } : null; };
     const c = p.querySelector('[data-pilotage-courbe="inscrits"]');
-    return { inscrits: tuile('inscrits'), actifs7: tuile('actifs7'), essais: tuile('essais'), abonnes: tuile('abonnes'), revenus: tuile('revenus'), desab: tuile('desabonnements'), incidents: tuile('incidents'), plantages: tuile('plantages'),
+    return { jour: tuile('inscrits-jour'), sept: tuile('inscrits-7'), trente: tuile('inscrits-30'), passages: tuile('passages'), departs: tuile('departs'), conversion: tuile('conversion'),
+      cPassages: (p.querySelector('[data-pilotage-courbe="passages"]') || { getAttribute: () => null }).getAttribute('data-points'), cDeparts: (p.querySelector('[data-pilotage-courbe="departs"]') || { getAttribute: () => null }).getAttribute('data-points'),
+      cles: (p.textContent.match(/\btp\.[a-z.]+/g) || []).length,
+      inscrits: tuile('inscrits'), actifs7: tuile('actifs7'), essais: tuile('essais'), abonnes: tuile('abonnes'), revenus: tuile('revenus'), desab: tuile('desabonnements'), incidents: tuile('incidents'), plantages: tuile('plantages'),
       courbe: c ? { points: c.getAttribute('data-points'), choisi: c.getAttribute('data-choisi') } : null,
       actifsCourbe: (p.querySelector('[data-pilotage-courbe="actifs7"]') || { textContent: '' }).textContent,
       plans: p.querySelector('[data-pilotage-plans]') ? p.querySelector('[data-pilotage-plans]').getAttribute('data-pilotage-plans') : null,
       sat: p.querySelector('[data-pilotage-satisfaction]') ? p.querySelector('[data-pilotage-satisfaction]').getAttribute('data-moyenne') : null,
       coms: p.querySelectorAll('[data-pilotage-commentaires] li').length,
-      arobase: /@/.test(p.textContent), texte: p.textContent.length };
+      // (5 déc.) Les adresses ne vivent QUE dans les cartes de la liste des comptes (Administration).
+      arobase: (() => { const c = p.cloneNode(true); c.querySelectorAll('[data-admin-compte]').forEach((x) => x.remove()); return /@/.test(c.textContent); })(), texte: p.textContent.length,
+      admin: (() => { const a = p.querySelector('[data-admin="lu"]'); if (!a) return null; const cartes = [...a.querySelectorAll('[data-admin-compte]')];
+        return { n: cartes.length, mails: cartes.map((x) => (x.querySelector('p') || {}).textContent || ''), ext: cartes.map((x) => x.querySelector('[data-admin-extension]').getAttribute('data-admin-extension')), nonConf: cartes.filter((x) => x.getAttribute('data-admin-confirme') === '0').length,
+          sites: cartes.map((x) => x.querySelector('[data-admin-sites]').textContent), jours: a.querySelectorAll('[data-admin-jour]').length, crons: a.querySelectorAll('[data-admin-cron]').length,
+          debordeCarte: cartes.some((x) => x.scrollWidth > x.clientWidth + 1), txt: a.textContent,
+          visites: a.querySelectorAll('[data-admin-visites]').length, provs: [...a.querySelectorAll('[data-admin-prov]')].map((x) => x.textContent), gestes: [...a.querySelectorAll('[data-admin-geste]')].map((x) => x.getAttribute('data-admin-geste') + '=' + x.getAttribute('data-n')),
+          ecransPasSu: (a.querySelector('[data-admin-ecrans]') || {}).textContent || '', conv: (a.querySelector('[data-admin-conversion]') || {}).textContent || '',
+          deborde: [...a.querySelectorAll('[data-admin-accueil], [data-admin-provenances], [data-admin-gestes]')].some((x) => x.scrollWidth > x.clientWidth + 1) }; })() };
   });
   dit(!!t, `${T} P1 le tableau est rendu`);
   if (t) {
-    dit(t.inscrits && t.inscrits.v === '42' && /\+7 en 30 jours/.test(t.inscrits.txt), `${T} P1 inscrits : 42, +7 en 30 jours`, JSON.stringify(t.inscrits));
+    dit(t.inscrits && t.inscrits.v === '42', `${T} P1 inscrits : 42`, JSON.stringify(t.inscrits));
+    dit(t.jour && t.jour.v === '2' && t.sept && t.sept.v === '4' && t.trente && t.trente.v === '7', `${T} E inscrits aujourd'hui 2 · 7 jours 4 · 30 jours 7`, JSON.stringify([t.jour, t.sept, t.trente]));
+    dit(t.conversion && /54,5/.test(t.conversion.v) && /6 sur 11 essais finis/.test(t.conversion.txt), `${T} E essai → payant : 54,5 %, 6 sur 11 essais finis`, JSON.stringify(t.conversion));
+    if (stripe) dit(t.passages && t.passages.v === '5' && /1 sur 7 jours/.test(t.passages.txt) && t.departs && t.departs.v === '2' && t.cPassages === '90' && t.cDeparts === '90', `${T} E passés en payant 5 et départs 2 sur 30 jours (Stripe), leurs courbes de 90 jours`, JSON.stringify([t.passages, t.departs, t.cPassages, t.cDeparts]));
+    else dit(t.passages && t.passages.v === '' && /Stripe pas branché/.test(t.passages.txt) && t.departs && t.departs.v === '', `${T} E sans Stripe : passages et départs « — Stripe pas branché », jamais 0`, JSON.stringify([t.passages, t.departs]));
+    dit(t.cles === 0, `${T} E aucune clé de traduction brute`, t.cles);
     dit(t.actifs7 && t.actifs7.v === '18', `${T} P1 actifs sur 7 jours : 18`, JSON.stringify(t.actifs7));
-    dit(t.essais && t.essais.v === '3' && /6 devenus abonnés/.test(t.essais.txt), `${T} P1 essais en cours et convertis`, JSON.stringify(t.essais));
+    dit(t.essais && t.essais.v === '3', `${T} P1 essais en cours : 3`, JSON.stringify(t.essais));
     dit(t.abonnes && t.abonnes.v === '9' && /1 impayé/.test(t.abonnes.txt), `${T} P1 abonnés : 9, l'impayé dit`, JSON.stringify(t.abonnes));
     if (stripe) dit(t.revenus && /145,92/.test(t.revenus.v.replace(/\s/g, ' ')) && /€/.test(t.revenus.v), `${T} P2 revenus mensuels récurrents en euros (Stripe)`, JSON.stringify(t.revenus));
-    else dit(t.revenus && t.revenus.v === '' && /—/.test(t.revenus.txt) && /Stripe pas branché/.test(t.revenus.txt), `${T} P1 revenus : « — Stripe pas branché », aucun montant`, JSON.stringify(t.revenus));
+    else dit(t.revenus && /^135,92/.test(t.revenus.v.replace(/\s/g, ' ')) && /au moins · d’après VRM \(Stripe pas branché\)/.test(t.revenus.txt) && /1 sans plan connu/.test(t.revenus.txt), `${T} E revenus sans Stripe : « au moins », d'après VRM, le plan pas su dit`, JSON.stringify(t.revenus));
     if (stripe) dit(t.plans === '2', `${T} P2 les plans sont listés`, t.plans);
     dit(t.desab && t.desab.v === '1', `${T} P1 désabonnements du mois`, JSON.stringify(t.desab));
     dit(t.incidents && t.incidents.v === '0' && /2 fermés en 30 jours/.test(t.incidents.txt), `${T} P1 incidents (statut_sondes)`, JSON.stringify(t.incidents));
     dit(t.plantages && t.plantages.v === '5', `${T} P1 plantages sur 7 jours`, JSON.stringify(t.plantages));
     dit(t.sat === '4.2' && t.coms === 2, `${T} P1 satisfaction : moyenne et mots sans identité`, JSON.stringify({ sat: t.sat, coms: t.coms }));
-    dit(!t.arobase, `${T} P1 aucune adresse e-mail à l'écran`);
+    dit(!t.arobase, `${T} P1 aucune adresse e-mail à l'écran HORS de la liste des comptes`);
+    // (5 déc., Administration lot 1) la liste des comptes et la santé.
+    const a = t.admin;
+    dit(!!a && a.n === 3 && /vendeuse\.a@exemple\.test/.test(a.mails.join('|')) && /proprio@exemple\.test · toi/.test(a.mails.join('|')), `${T} A1 Administration : trois comptes avec leur adresse, le propriétaire marqué « toi »`, JSON.stringify(a && a.mails));
+    dit(!!a && a.ext.includes('5.521.0') && a.nonConf === 1 && /Adresse pas confirmée/.test(a.txt) && /jamais connecté/.test(a.txt) && /Extension jamais vue/.test(a.txt) && /Extension : pas su/.test(a.txt), `${T} A2 version d'extension vue, adresse pas confirmée, jamais connecté, extension jamais vue ≠ pas su`, a && a.txt.slice(0, 200));
+    dit(!!a && /Leboncoin —/.test(a.sites[2]) && /Vinted 2 · Leboncoin 2 · eBay 3 · Vestiaire 0/.test(a.sites[1]), `${T} A3 comptes reliés par site ; Leboncoin pas lu ⇒ « — », jamais 0`, JSON.stringify(a && a.sites));
+    dit(!!a && a.jours === 14 && a.crons === 2 && /1 filleuls · 0 payés · 1 parrains/.test(a.txt) && /200 lignes/.test(a.txt), `${T} A4 santé : 14 jours d'e-mails, passages planifiés, parrainage, base`, a && JSON.stringify({ jours: a.jours, crons: a.crons }));
+    dit(!!a && !a.debordeCarte, `${T} A5 une adresse très longue ne déborde pas de sa carte`);
+    dit(!!a && a.visites === 14 && /2 inscrits pour 170 vues · 1,2/.test(a.conv) && a.provs.length === 3 && /Google/.test(a.provs[0]) && /Accès direct/.test(a.provs[1]), `${T} A7 usage : l'accueil sur 14 jours, la conversion, les provenances nommées`, a && JSON.stringify({ v: a.visites, conv: a.conv, provs: a.provs }));
+    dit(!!a && a.gestes.join(',') === 'imprime=42,relier=7' && /Imprimer/.test(a.txt) && /^Écrans les plus ouverts— /.test(a.ecransPasSu) && !a.deborde, `${T} A8 boutons touchés nommés ; écrans pas lus ⇒ « — », jamais 0 ; rien ne déborde`, a && JSON.stringify({ g: a.gestes, e: a.ecransPasSu }));
+    dit(!!a && /Abonnement solo · actif · s’arrête le/.test(a.txt) && /Pas d’abonnement/.test(a.txt) && /Abonnement : pas su/.test(a.txt) && /Vinted : pseudo_banc_1, pseudo_banc_2/.test(a.txt), `${T} A6 l'abonnement (actif, aucun ≠ pas su) et les pseudos Vinted`, a && a.txt.slice(0, 300));
     dit(t.courbe && t.courbe.points === '90' && t.courbe.choisi === '89', `${T} P1 la courbe des inscrits : 90 jours, le dernier choisi`, JSON.stringify(t.courbe));
     dit(/Un point par jour depuis/.test(t.actifsCourbe), `${T} P1 une courbe à un point dit depuis quand`, t.actifsCourbe.slice(0, 160));
   }
@@ -179,6 +242,9 @@ async function proprietaire(nav, W, theme, stripe) {
   dit(!(await deborde(o.pg)), `${T} P1 rien ne déborde`);
   await o.pg.evaluate(() => { const e = [...document.querySelectorAll('[data-pilotage="lu"]')].find((x) => x.getBoundingClientRect().height > 0); if (e) e.scrollIntoView({ block: 'start' }); });
   await capture(o.pg, `tp-${W}-${theme}-${stripe ? 'stripe' : 'sans-stripe'}`, true);
+  // (5 déc.) La section Administration elle-même (le panneau défile dans son conteneur : la page entière ne la montre pas).
+  if (SHOTS) { const u = await o.pg.$('[data-admin-usage]'); if (u) { await u.scrollIntoViewIfNeeded().catch(() => {}); await u.screenshot({ path: path.join(SHOTS, `adm-usage-${W}-${theme}-${stripe ? 'stripe' : 'sans-stripe'}.png`) }).catch(() => {}); } }
+  if (SHOTS) { const el = await o.pg.$('[data-admin="lu"]'); if (el) await el.screenshot({ path: path.join(SHOTS, `adm-${W}-${theme}-${stripe ? 'stripe' : 'sans-stripe'}.png`) }).catch(() => {}); }
   // P3 : Ma journée, pas de question au propriétaire.
   if (!stripe) {
     await o.pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });
@@ -195,9 +261,9 @@ async function vendeur(nav, W, theme) {
   {
     const base = { lignes: [MAIN], comptes: COMPTE };
     const o = await ouvrir(nav, { W, sombre, base, tab: 'settings', proprio: false });
-    await attendre(o.pg, () => visible(o.pg, '[data-reglage-signaler]'), 15000);
+    await attendre(o.pg, () => visible(o.pg, '[data-categorie-ouvrir]'), 15000);
     await o.pg.waitForTimeout(1200);
-    dit(await visible(o.pg, '[data-reglage-signaler]') && !(await o.pg.$('[data-reglage-pilotage]')), `${T} V1 un vendeur ne voit pas « Ton entreprise »`);
+    dit(await visible(o.pg, '[data-categorie-ouvrir]') && !(await o.pg.$('[data-categorie-contient*=" pilotage "]')) && !(await o.pg.$('[data-reglage-pilotage]')), `${T} V1 un vendeur ne voit pas « Ton entreprise » (ni sa catégorie)`);
     dit(!o.journal.erreurs.length, `${T} V1 aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
     await o.ctx.close();
   }
@@ -249,6 +315,7 @@ async function vendeur(nav, W, theme) {
 }
 
 (async () => {
+  try { VUES = (await import(require("url").pathToFileURL(path.join(__dirname, "..", "..", "src", "nouveautes.js")).href)).NOUVEAUTES.map((n) => n.id); } catch (_) {}
   await new Promise((ok) => srv.listen(PORT, ok));
   const nav = await chromium.launch({ executablePath: process.env.BANC_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   try {

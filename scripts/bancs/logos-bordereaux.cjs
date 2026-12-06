@@ -4,6 +4,7 @@
 // 390 px tactile et 1512 px ; puis, pour chaque texte qu'un bordereau ou un e-mail écrit, le logo que l'app
 // MONTRE (`cleTransporteur` ⇒ `svgMarque`). Exige : chaque dessin a une surface, aucune requête ne part,
 // « InPost » et « Mondial Relay by InPost » montrent le dessin Mondial Relay. Captures dans SHOTS (à regarder).
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path');
 let chromium;
 try { ({ chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'))); }

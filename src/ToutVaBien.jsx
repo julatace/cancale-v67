@@ -41,6 +41,22 @@ import { pointsEcran, gestePoint } from './toutVaBienPoints.js';   // (20 nov.) 
 import { etatNavigateur } from './extension/peutFaire.js';
 import { CONTROLES } from './controleNuit.js';
 import { installerExtensionIci } from './navigateurExtension.js';
+// (27 nov., lot tout-va-bien) Ce qui tourne, morceau par morceau : extension, sites, e-mails, capture, favoris, serveur.
+import { SondesToutVaBien, useLecturesSondes, calculerSondes, gesteSonde } from './SondesToutVaBien.jsx';
+import { bilanSondes } from './toutVaBienSondes.js';
+// (1er déc., lot garde-fraicheur) Un FLUX cassé (ventes, achats… — le 404 du 23 nov.), dit par le serveur (`vrm_fraicheur`).
+// Chargé À LA DEMANDE (src/DonneesDu.jsx) : ce fichier part avec la ligne de fraîcheur, le démarrage ne grossit pas.
+function useGroupesFraicheur(actif = true) {
+  const [g, setG] = React.useState([]);
+  React.useEffect(() => {
+    if (!actif) return undefined;
+    let fin = null, vivant = true;
+    import('./DonneesDu.jsx').then((m) => { if (vivant) fin = m.abonnerIncidents((l) => setG(m.groupesIncidents(l || []))); }).catch(() => {});
+    return () => { vivant = false; if (fin) fin(); };
+  }, [actif]);
+  return g;
+}
+import { date as dateLangue } from './i18n/index.js';
 
 // La dernière version qui a écrit, n'importe où (les extensions d'avant la 5.327
 // ne publient pas leur appareil) : `panel_diag_capture`. Trois états.
@@ -178,6 +194,17 @@ function textesPoint(pt) {
   if (pt.type === 'panne') return { titre: tr('tvb.p.panne', { site, compte: pt.nom || pt.id }), sous: pt.cause || pt.conseil, geste: tr('tvb.g.voir') };
   if (pt.type === 'compte') return { titre: tr(pt.jamais ? 'tvb.p.compteJamais' : 'tvb.p.compte', { site, compte: pt.nom || pt.id }), sous: pt.jamais ? tr('tvb.p.compte.jamais') : tr('tvb.p.compte.ancien', { quand: pt.age }), geste: pt.plateforme === 'ebay' ? tr('tvb.g.ebay') : tr('tvb.g.ouvrir', { site }) };
   if (pt.type === 'appareil') return { titre: pt.inconnu ? tr('tvb.p.appareilInconnu') : tr('tvb.p.appareil', { nav: pt.nom }), sous: tr('tvb.p.appareil.sous', { v: versionCourte(pt.version) || '?', attendue: versionCourte(EXT_ATTENDUE) }), geste: tr('tvb.g.installerV', { v: versionCourte(EXT_ATTENDUE) }) };
+  if (pt.type === 'fraicheur') {
+    const g = pt.incident || {};
+    const jour = dateLangue(g.depuis, { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' });
+    if (g.type === 'extension') return { titre: tr('fraich.tvb.extension'), sous: tr('fraich.tvb.extension.sous', { date: jour }), geste: tr('tvb.g.voir') };
+    if (g.cause === 'enligne') return { titre: tr('fraich.tvb.enligne'), sous: g.comptes ? tr('fraich.tvb.enligne.sous', { date: jour, n: g.comptes }) : tr('fraich.tvb.enligne.sousSans', { date: jour }), geste: tr('tvb.g.voir') };
+    const noms = (g.flux || []).map((f) => tr('fraich.flux.' + f));
+    const quoi = noms.length > 1 ? noms.slice(0, -1).join(', ') + tr('fraich.et') + noms[noms.length - 1] : noms.join('');
+    const lieu = g.site === 'ebay' || g.site === 'emails' || g.site === 'suivi' ? g.site : g.cause === 'compte' ? 'compte' : 'site';
+    return { titre: g.cause === 'compte' ? tr('fraich.tvb.titreCompte', { quoi, compte: g.nom }) : tr('fraich.tvb.titre', { quoi }),
+      sous: tr('fraich.tvb.sous.' + lieu, { site: nomPlateforme(g.site), date: jour }), geste: g.site === 'ebay' ? tr('tvb.g.ebay') : g.cause === 'compte' ? tr('tvb.g.ouvrir', { site: nomPlateforme(g.site) }) : '' };
+  }
   if (pt.type === 'donnees') return { titre: tr('tvb.p.donnees', { n: pt.n }), sous: tr('tvb.p.donnees.sous'), geste: tr('tvb.g.voir') };
   if (pt.type === 'passu') return { titre: tr('tvb.p.passu'), sous: tr('tvb.p.passu.sous', { quoi: pt.quoi.join(', ') }), geste: tr('tvb.g.relire') };
   return { titre: tr('tvb.p.forme'), sous: tr('tvb.p.forme.sous'), geste: '' };
@@ -192,6 +219,8 @@ export function ToutVaBien({ onComptes }) {
   const fiab = usePointsToutVaBien();
   const sante = useSanteDonnees({ capture: etat });
   const [details, setDetails] = React.useState(false);
+  const lectures = useLecturesSondes(etat && etat.comptesPrets ? etat : null);
+  const groupesFraicheur = useGroupesFraicheur();
   if (etat === undefined || !etat.comptesPrets) return <div className="vrm-tvb" data-tout-va-bien="lecture"><Groupe><Rangee titre={tr('tvb.verif')} attrs={{ 'data-tvb-resume': '' }}/></Groupe></div>;
   const { appareils, pannes, lignes, passu, maintenant } = etat;
   const av = aVoirCapture(etat, { etatVersion, attendue: EXT_ATTENDUE });
@@ -201,6 +230,7 @@ export function ToutVaBien({ onComptes }) {
     nav, pannes: (pannes || []).map((x) => ({ ...x, nom: noms.get(`${x.plateforme}:${x.id}`) || '' })), lignes, appareils: appareils || [], versionDe: (a) => etatVersion(a, EXT_ATTENDUE),
     ancienInconnu: !!av.ancienInconnu, controle: (fiab && fiab.points ? fiab.points : []).filter((x) => x.source === 'controle'),
     donnees: sante && Number.isFinite(sante.nAFaire) ? sante.nAFaire : null, passu, formes: formes ? formes.length : 0,
+    fraicheur: groupesFraicheur,
   });
   const inst = installerExtensionIci();
   const faire = (g) => {
@@ -212,22 +242,31 @@ export function ToutVaBien({ onComptes }) {
     if (g.code === 'relire') { relire(); return; }
     if (g.lien) { try { if (g.telecharger) { const a = document.createElement('a'); a.href = g.lien; a.download = ''; document.body.appendChild(a); a.click(); a.remove(); } else window.open(g.lien, '_blank', 'noopener'); } catch (_) {} }
   };
-  const ton = r.etat === 'points' ? 'geste' : r.etat === 'passu' ? 'passu' : 'ok';
-  const resume = r.n ? tr('tvb.resume.points', { n: r.n }) : r.etat === 'passu' ? tr('tvb.resume.passu') : !lignes.length ? tr('tvb.resume.aucun') : tr('tvb.resume.ok');
+  // (27 nov.) Ce qui tourne : une rangée par morceau (src/toutVaBienSondes.js). L'extension d'ici et les comptes y portent
+  // LEUR geste : « À régler » ne les répète pas ; les e-mails, la capture, les favoris et le serveur s'ajoutent au compte.
+  const passuSites = ['vinted', 'leboncoin', 'vestiaire', 'ebay'].filter((p) => (passu || []).includes(p === 'vinted' ? 'Vinted' : nomPlateforme(p)));
+  const sondes = calculerSondes({ etat, nav, lectures, attendue: EXT_ATTENDUE, quand: (t) => quandRelu(t, maintenant), passuSites });
+  const bs = bilanSondes(sondes.filter((s) => ['emails', 'capture', 'favoris', 'serveur'].includes(s.cle)));
+  const nTout = r.n + bs.gestes;
+  const DANS_SONDES = new Set(['extension', 'panne', 'compte']);
+  const pointsVus = r.points.filter((pt) => !DANS_SONDES.has(pt.type));
+  const ton = nTout ? 'geste' : r.etat === 'passu' || bs.passu.length ? 'passu' : r.etat === 'savoir' ? 'savoir' : bs.lecture ? 'lecture-sondes' : 'ok';
+  const resume = nTout ? tr('tvb.resume.points', { n: nTout }) : r.etat === 'passu' || bs.passu.length ? tr('tvb.resume.passu') : r.etat === 'savoir' ? tr('fraich.tvb.resume') : bs.lecture ? tr('tvb.verif') : !lignes.length ? tr('tvb.resume.aucun') : tr('tvb.resume.ok');
   return (
-    <div className="vrm-tvb" data-tout-va-bien={ton} data-tvb-a-faire={r.n}>
+    <div className="vrm-tvb" data-tout-va-bien={ton} data-tvb-a-faire={nTout}>
       <Groupe>
         <Rangee titre={resume} sousTitre={tr('tvb.verifie', { quand: quandRelu(maintenant) })} valeur={tr('tvb.g.relire')} onClick={relire} className="vrm-tvb-point"
           attrs={{ 'data-tvb-resume': '', 'data-tvb-relire': '' }}/>
       </Groupe>
-      {r.points.length ? (
-        <Groupe titre={tr(r.n ? 'tvb.groupe.regler' : 'tvb.groupe.savoir')} attrs={{ 'data-tvb-points': r.points.length }}>
-          {r.points.map((pt, i) => {
+      <SondesToutVaBien sondes={sondes} faire={faire} gesteDe={(x) => gesteSonde(x, { gestePoint, inst, liensSite: LIENS_SITE_TVB })}/>
+      {pointsVus.length ? (
+        <Groupe titre={tr(pointsVus.some((pt) => pt.type !== 'forme' && pt.type !== 'passu' && pt.ton !== 'neutre') ? 'tvb.groupe.regler' : 'tvb.groupe.savoir')} attrs={{ 'data-tvb-points': pointsVus.length }}>
+          {pointsVus.map((pt, i) => {
             const t = textesPoint(pt);
             const g = gestePoint(pt, { inst, liensSite: LIENS_SITE_TVB, lienPaquet: (x) => gestesMiseAJour({ paquet: x.paquet }, EXT_ATTENDUE).lien || '', allerControle: allerControleTvb });
             return <Rangee key={pt.cle} titre={t.titre} sousTitre={t.sous} sousLignes={2} valeur={g ? t.geste : ''} ton={pt.ton === 'geste' ? 'ambre' : 'neutre'}
               onClick={g ? () => faire(g) : null} className={pt.ton === 'rouge' ? 'vrm-tvb-point vrm-tvb-point-doublon' : 'vrm-tvb-point'}
-              attrs={{ 'data-tvb-point': pt.cle, 'data-tvb-rang': i, 'data-tvb-type': pt.type, 'data-tvb-geste-code': g ? g.code : '' }}/>;
+              attrs={{ 'data-tvb-point': pt.cle, 'data-tvb-rang': i, 'data-tvb-type': pt.type, 'data-tvb-geste-code': g ? g.code : '', ...(pt.type === 'fraicheur' ? { 'data-tvb-fraicheur': pt.incident.site } : {}) }}/>;
           })}
         </Groupe>
       ) : null}

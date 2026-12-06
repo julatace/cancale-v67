@@ -40,16 +40,19 @@ export { LIGNES_MAX };
 // (« LBC-77 » = « lbc 77 »). Jamais un titre, un prix ou une date.
 export const refVente = (v) => { const s = String(v == null ? '' : v).toUpperCase().normalize('NFKD').replace(/[^0-9A-Z]/g, ''); return s.length >= 3 && s.length <= 40 ? s : ''; };
 export const SOURCE_IMPORT = 'importe';
-export const CLE_STOCK_IMPORTE = 'vrm_stock_importe';
-export const CLE_VENTES_IMPORTEES = 'vrm_ventes_importees';
-export const CLE_IMPORTS = 'vrm_imports';
+import { CLE_STOCK_IMPORTE, CLE_VENTES_IMPORTEES, CLE_IMPORTS } from './importStockCles.js';
+export { CLE_STOCK_IMPORTE, CLE_VENTES_IMPORTEES, CLE_IMPORTS };
 export const TRANCHE = 250;   // lignes par passage (l'écran respire entre deux)
 
-export const CHAMPS_STOCK = ['numero', 'titre', 'prix', 'date', 'emplacement', 'notes'];
+// (1er déc., lot import-autre-outil-2) + marque, taille, identifiant et lien de l'annonce (ses annonces d'un autre outil).
+export const CHAMPS_STOCK = ['numero', 'titre', 'marque', 'taille', 'prix', 'date', 'annonce', 'lien', 'emplacement', 'notes'];
 export const CHAMPS_VENTES = ['date', 'titre', 'prix', 'plateforme', 'versement', 'ref', 'numero'];
-export const OBLIGATOIRES = { stock: ['numero'], ventes: ['date', 'prix'] };
+// (1er déc.) Le stock exige le N° OU la description : une ligne sans N° reçoit un N° NEUF, pris au-dessus du
+// plus haut N° servi (jamais un trou, jamais un N° déjà servi, §5) — dit sur la ligne avant « Importer ».
+export const OBLIGATOIRES = { stock: [], ventes: ['date', 'prix'] };
+export const UN_DES = { stock: ['numero', 'titre'], ventes: [] };
 export const NOMS = {
-  stock: { numero: 'N°', titre: 'Description', prix: "Prix d'achat", date: "Date d'achat", emplacement: 'Emplacement', notes: 'Notes', '': 'Ignorer' },
+  stock: { numero: 'N°', titre: 'Description', marque: 'Marque', taille: 'Taille', prix: "Prix d'achat", date: "Date d'achat", annonce: "Identifiant d'annonce", lien: "Lien de l'annonce", emplacement: 'Emplacement', notes: 'Notes', '': 'Ignorer' },
   ventes: { date: 'Date de vente', titre: 'Description', prix: 'Prix de vente', plateforme: 'Plateforme', versement: 'Date de versement', ref: 'N° de commande', numero: 'N°', '': 'Ignorer' },
 };
 export const champsDe = (mode) => (mode === 'ventes' ? CHAMPS_VENTES : CHAMPS_STOCK);
@@ -66,6 +69,13 @@ const MOTS = {
     ['date', /^(date|date d achat|date achat|achete le|date de l achat|date d entree|entree|date d ajout|ajoute le|purchase date|bought|bought on|date added|added)$/],
     ['date', /\bdate\b/],
     ['prix', /\b(prix d achat|cout|purchase|cost)\b/],
+    // (1er déc.) L'identité de l'annonce : son lien, son identifiant (6 caractères au moins à la lecture ;
+    // « id » seul n'est PAS pris : c'est souvent le n° de ligne de l'autre outil).
+    ['lien', /^(lien|liens|url|link|lien annonce|lien de l annonce|url annonce|url de l annonce|adresse annonce|listing url|item url)$/],
+    ['lien', /\b(url|lien|link)\b/],
+    ['annonce', /^(id annonce|identifiant annonce|identifiant d annonce|identifiant de l annonce|id de l annonce|n annonce|numero annonce|numero d annonce|item id|listing id|annonce id|id vinted|vinted id|id leboncoin|id ebay|ebay item id|ref annonce|reference annonce)$/],
+    ['marque', /^(marque|marques|brand|brands|fabricant|marque produit|griffe)$/],
+    ['taille', /^(taille|tailles|pointure|size|sizes|taille eu|pointure eu|eu size|shoe size|t)$/],
     ['emplacement', /^(emplacement|rangement|place|localisation|location|lieu|etagere|bac|rayon|zone|bin|shelf|box|boite|stockage|ou)$/],
     ['emplacement', /\b(emplacement|localisation|etagere|location|shelf)\b/],
     ['notes', /^(notes?|remarques?|commentaires?|comments?|observations?|infos?|details?|memo)$/],
@@ -102,7 +112,46 @@ export function reconnaitreColonnes(mode, entetes) {
     return c;
   });
 }
-export const colonnesManquantes = (mode, colonnes) => (OBLIGATOIRES[mode === 'ventes' ? 'ventes' : 'stock']).filter((c) => !(colonnes || []).includes(c));
+export const colonnesManquantes = (mode, colonnes) => {
+  const m = mode === 'ventes' ? 'ventes' : 'stock';
+  const manque = OBLIGATOIRES[m].filter((c) => !(colonnes || []).includes(c));
+  // Au moins une des colonnes d'identité de la ligne (stock : le N° ou la description).
+  if (UN_DES[m].length && !UN_DES[m].some((c) => (colonnes || []).includes(c))) manque.push(UN_DES[m][0]);
+  return manque;
+};
+
+// ── (1er déc.) L'IDENTITÉ D'UNE ANNONCE, d'un lien ou d'un identifiant — jamais d'un titre (§5) ──
+// Un lien connu ⇒ « plateforme:identifiant » (vinted.fr/items/123-… ⇒ vinted:123 ; leboncoin
+// …/123.htm ⇒ lbc:123 ; ebay …/itm/…/123 ⇒ ebay:123 ; vestiairecollective …-123.shtml ⇒
+// vestiaire:123), sinon l'adresse elle-même, nettoyée (sans « ? », « # », « www. », « / » final).
+// Un identifiant seul ⇒ « id:… » (6 à 40 lettres ou chiffres), et aussi « plateforme:… » quand le
+// lien de la même ligne dit la plateforme. Deux lignes, ou une ligne et une annonce de VRM, qui
+// partagent UNE de ces clés désignent la même annonce.
+export function identiteDuLien(brut) {
+  const t = String(brut == null ? '' : brut).trim();
+  if (!t) return null;
+  let u;
+  try { u = new URL(/^https?:\/\//i.test(t) ? t : 'https://' + t); } catch (_) { return null; }
+  if (!/\./.test(u.hostname)) return null;
+  const h = u.hostname.toLowerCase().replace(/^www\./, '').replace(/^m\./, '');
+  const p = u.pathname;
+  let m;
+  if (/(^|\.)vinted\.[a-z.]+$/.test(h) && (m = /\/items\/(\d{5,})/.exec(p))) return { plateforme: 'vinted', id: m[1], cle: 'vinted:' + m[1] };
+  if (/(^|\.)leboncoin\.fr$/.test(h) && (m = /\/(\d{6,})(?:\.htm)?\/?$/.exec(p))) return { plateforme: 'lbc', id: m[1], cle: 'lbc:' + m[1] };
+  if (/(^|\.)ebay\.[a-z.]+$/.test(h) && (m = /\/itm\/(?:[^/]+\/)?(\d{9,})/.exec(p))) return { plateforme: 'ebay', id: m[1], cle: 'ebay:' + m[1] };
+  if (/(^|\.)vestiairecollective\.[a-z.]+$/.test(h) && (m = /-(\d{5,})\.shtml$/.exec(p))) return { plateforme: 'vestiaire', id: m[1], cle: 'vestiaire:' + m[1] };
+  const adresse = (h + p).replace(/\/+$/, '').toLowerCase();
+  return { plateforme: '', id: '', cle: 'url:' + adresse };
+}
+export const idAnnonceDe = (brut) => { const s = String(brut == null ? '' : brut).trim().replace(/\s+/g, ''); return /^[A-Za-z0-9_-]{6,40}$/.test(s) ? s : ''; };
+export function identitesLigne({ annonce = '', lien = '' } = {}) {
+  const out = new Set();
+  const l = identiteDuLien(lien);
+  if (l) { out.add(l.cle); if (l.id) out.add('id:' + l.id); }
+  const id = idAnnonceDe(annonce);
+  if (id) { out.add('id:' + id); if (l && l.plateforme) out.add(l.plateforme + ':' + id); }
+  return [...out];
+}
 // Un geste : choisir un champ pour une colonne le retire de celle qui l'avait.
 export const changerColonne = (colonnes, i, champ) => (colonnes || []).map((c, k) => (k === i ? champ : (champ && c === champ ? '' : c)));
 
@@ -139,18 +188,42 @@ export const eurDe = (p) => { const s = String(p == null ? '' : p).trim(); if (!
 //                 refsImportees : Set des `refVente` déjà importées ;
 //                 avecSansRef : il a coché « importer aussi celles sans n° ».
 // Chaque ligne : { n, etat: 'ok'|'conflit'|'double'|'averifier'|'ecartee', raison, notes:[], rec }.
-export function creerApercu(mode, { rows, colonnes, numeroDe = null, numeroPris = null, archive = '', refsLues = null, refsImportees = null, avecSansRef = false } = {}) {
+export function creerApercu(mode, { rows, colonnes, numeroDe = null, numeroPris = null, archive = '', refsLues = null, refsImportees = null, avecSansRef = false, identitesPrises = null, numerosNeufs = false } = {}) {
   const corps = (Array.isArray(rows) ? rows : []).slice(1, LIGNES_MAX + 1);
   const col = (champ) => (colonnes || []).indexOf(champ);
   const I = {}; for (const c of champsDe(mode)) I[c] = col(c);
-  const numsFichier = new Set(), refsFichier = new Set();
+  const numsFichier = new Set(), refsFichier = new Set(), idsFichier = new Set();
   const val = (r, c) => (I[c] >= 0 ? r[I[c]] : '');
   const ligneStock = (r, k) => {
     const L = { n: k + 2, etat: 'ok', raison: '', notes: [], rec: null };
     const brut = texte(val(r, 'numero'), 16);
     const titre = texte(val(r, 'titre'), 80);
     const apercu = titre || (brut ? 'N° ' + brut : '');
-    if (!brut) return { ...L, etat: 'ecartee', raison: 'N° vide', apercu };
+    // (1er déc.) L'annonce de la ligne : la même qu'une annonce de VRM, ou qu'une autre ligne ⇒ jamais importée deux fois.
+    const annonce = I.annonce >= 0 ? idAnnonceDe(val(r, 'annonce')) : '';
+    const lienBrut = I.lien >= 0 ? texte(val(r, 'lien'), 300) : '';
+    const lien = lienBrut && identiteDuLien(lienBrut) ? lienBrut : '';
+    if (I.annonce >= 0 && String(val(r, 'annonce') == null ? '' : val(r, 'annonce')).trim() && !annonce) L.notes.push('identifiant d’annonce illisible : laissé vide');
+    if (lienBrut && !lien) L.notes.push('lien illisible : laissé vide');
+    const ids = identitesLigne({ annonce, lien });
+    if (!brut && !titre && !ids.length) return { ...L, etat: 'ecartee', raison: 'Ligne vide', apercu };
+    for (const k of ids) {
+      const deja = identitesPrises ? identitesPrises.get(k) : '';
+      if (deja) return { ...L, etat: 'double', raison: `Déjà dans VRM : même annonce (${deja})`, apercu };
+    }
+    for (const k of ids) if (idsFichier.has(k)) return { ...L, etat: 'conflit', raison: 'Même annonce deux fois dans le fichier', apercu };
+    ids.forEach((k) => idsFichier.add(k));
+    const extra = { marque: texte(val(r, 'marque'), 40), taille: texte(val(r, 'taille'), 16), annonce, lien, identites: ids.length ? ids : '' };
+    if (!brut) {
+      if (!numerosNeufs) return { ...L, etat: 'ecartee', raison: 'N° vide', apercu };
+      const dBrut0 = val(r, 'date');
+      const date0 = I.date >= 0 && String(dBrut0 == null ? '' : dBrut0).trim() !== '' ? dateDuFichier(dBrut0) : '';
+      if (I.date >= 0 && String(dBrut0 == null ? '' : dBrut0).trim() !== '' && !date0) L.notes.push('date illisible : laissée vide');
+      const p0 = I.prix >= 0 ? prixDuFichier(val(r, 'prix')) : { ok: true, prix: '' };
+      if (!p0.ok) L.notes.push('prix illisible : laissé vide');
+      const rec0 = { numero: '', titre, prix: p0.ok ? p0.prix : '', date: date0, emplacement: texte(val(r, 'emplacement'), 60), notes: texte(val(r, 'notes'), 200), ...extra };
+      return { ...L, rec: rec0, neuf: true };
+    }
     const dBrut = val(r, 'date');
     const date = I.date >= 0 && String(dBrut == null ? '' : dBrut).trim() !== '' ? dateDuFichier(dBrut) : '';
     if (I.date >= 0 && String(dBrut == null ? '' : dBrut).trim() !== '' && !date) L.notes.push('date illisible : laissée vide');
@@ -173,7 +246,7 @@ export function creerApercu(mode, { rows, colonnes, numeroDe = null, numeroPris 
     const pBrut = val(r, 'prix');
     const p = I.prix >= 0 ? prixDuFichier(pBrut) : { ok: true, prix: '' };
     if (!p.ok) L.notes.push('prix illisible : laissé vide');
-    const rec = { numero: num, titre, prix: p.ok ? p.prix : '', date, emplacement: texte(val(r, 'emplacement'), 60), notes: texte(val(r, 'notes'), 200) };
+    const rec = { numero: num, titre, prix: p.ok ? p.prix : '', date, emplacement: texte(val(r, 'emplacement'), 60), notes: texte(val(r, 'notes'), 200), ...extra };
     return { ...L, rec, numero: num };
   };
   const ligneVente = (r, k) => {
@@ -232,6 +305,7 @@ export function resume(lignes) {
     avecNote: ok.filter((l) => l.notes && l.notes.length).length,
     aDater: ok.filter((l) => l.rec && 'versement' in l.rec && !l.rec.versement).length,
     sansPrix: ok.filter((l) => l.rec && !l.rec.prix).length,
+    neufs: ok.filter((l) => l.neuf).length,
   };
 }
 
@@ -239,20 +313,25 @@ export function resume(lignes) {
 // stock : { items, couts, numeros } — `couts` seulement pour un N° sans aucun
 // coût (`coutExiste(n°)` relu au moment d'écrire) ; ventes : { items }.
 // `journal` : la ligne de `vrm_imports` (ce que « Annuler » retirera).
-export function ecritures(mode, lignes, { nouvelId, importId, nom = '', maintenant = new Date().toISOString(), coutExiste = () => false } = {}) {
-  const items = [], couts = {}, numeros = [];
+// (1er déc.) `depart` : le premier N° NEUF (le plus haut N° servi + 1, relu par l'app) ; les lignes sans
+// N° le reçoivent dans l'ordre du fichier, à la suite, sans trou. Sans `depart`, elles ne partent pas.
+export function ecritures(mode, lignes, { nouvelId, importId, nom = '', maintenant = new Date().toISOString(), coutExiste = () => false, depart = null } = {}) {
+  const items = [], couts = {}, numeros = [], neufs = [];
+  let suivant = Number.isInteger(depart) && depart > 0 ? depart : null;
   for (const l of Array.isArray(lignes) ? lignes : []) {
     if (!l || l.etat !== 'ok' || !l.rec) continue;
+    if (l.neuf && suivant == null) continue;
     const rec = { id: nouvelId(), importId, source: SOURCE_IMPORT, createdAt: maintenant };
     for (const [k, v] of Object.entries(l.rec)) if (v !== '' && v != null) rec[k] = v;
+    if (l.neuf) { rec.numero = String(suivant); rec.numeroNeuf = true; neufs.push(rec.numero); suivant += 1; }
     items.push(rec);
     if (mode !== 'ventes') {
       numeros.push(rec.numero);
       if (rec.prix && !coutExiste(rec.numero) && !(rec.numero in couts)) couts[rec.numero] = rec.prix;
     }
   }
-  const journal = { id: importId, at: maintenant, type: mode === 'ventes' ? 'ventes' : 'stock', nom: texte(nom, 80), n: items.length, ids: items.map((x) => x.id), couts, numeros };
-  return { items, couts, numeros, journal };
+  const journal = { id: importId, at: maintenant, type: mode === 'ventes' ? 'ventes' : 'stock', nom: texte(nom, 80), n: items.length, ids: items.map((x) => x.id), couts, numeros, ...(neufs.length ? { neufs } : {}) };
+  return { items, couts, numeros, neufs, journal };
 }
 
 // ── Annuler un import : tout ce qu'il a créé, rien d'autre ────────────────────

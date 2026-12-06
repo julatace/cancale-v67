@@ -41,7 +41,7 @@ const MUTATIONS = {
   'lecture des textes ratée prise pour vide': [[LIB, "if (!Array.isArray(textes)) return { fait: false, raison: 'textes illisibles — rien écrit' };", "if (!Array.isArray(textes)) textes = [];"], [LIB, "const textes = cles.length", "let textes = cles.length"]],
   'ligne de rangement illisible prise pour vide': [[LIB, "if (memo === undefined) return { fait: false, raison: 'ligne de rangement illisible — rien écrit' };", ""]],
   'identité par autre chose que le n°': [[LIB, "emailsParTx.get(tx).push({ cle: m[1], sujet: r.sujet || '' });", "emailsParTx.get(tx).push({ cle: m[1], sujet: r.sujet || '' }); for (const [k, v] of emailsParTx) if (k !== tx) v.push({ cle: m[1], sujet: r.sujet || '' });"]],
-  'select=data sur les bordereaux': [[LIB, "select=id,tx:meta->>transaction,transporteur:meta->>transporteur,suivi:meta->>suivi,recu:meta->>receivedAt'", "select=id,data,tx:meta->>transaction,transporteur:meta->>transporteur,suivi:meta->>suivi,recu:meta->>receivedAt'"]],
+  'select=data sur les bordereaux': [[LIB, "select=id,tx:meta->>transaction,transporteur:meta->>transporteur,suivi:meta->>suivi,recu:meta->>receivedAt`", "select=id,data,tx:meta->>transaction,transporteur:meta->>transporteur,suivi:meta->>suivi,recu:meta->>receivedAt`"]],
   'app qui écrase': [[LIB, "if (!bord.transporteur && typeof e.t === 'string' && e.t)", "if (typeof e.t === 'string' && e.t)"]],
   'n° rangé écrasé': [[LIB, "if (!String(bord.suivi || '').trim() && typeof e.s === 'string'", "if (typeof e.s === 'string'"]],
   'n° coupé qui compte': [[LIB, "if (texteCoupe(e.texte) && l.fin >= s.length - 1) continue;", ""]],
@@ -122,7 +122,7 @@ global.fetch = async (url, opts = {}) => {
   let sel = LIGNES.slice();
   const own = q.get('owner'); if (own) sel = sel.filter((l) => 'eq.' + l.owner === own);
   const id = q.get('id');
-  if (id && id.startsWith('like.')) { const re = new RegExp('^' + id.slice(5).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/%/g, '.*').replace(/_/g, '.') + '$'); sel = sel.filter((l) => re.test(l.id)); }
+  if (id && id.startsWith('like.')) { const re = require('./_like.cjs').likeRegex(id.slice(5)); sel = sel.filter((l) => re.test(l.id)); }
   if (id && id.startsWith('eq.')) sel = sel.filter((l) => l.id === id.slice(3));
   if (id && id.startsWith('in.(')) { const s = new Set(id.slice(4, -1).split(',')); sel = sel.filter((l) => s.has(l.id)); }
   for (const [k, v] of q.entries()) {
@@ -206,9 +206,9 @@ function base() {
     dit(r && !r.parTx['31000000007'] && r.vus['31000000007'] && r.vus['31000000007'].r === 'plusieurs', 'T1 deux e-mails du même n° en désaccord ⇒ rien', JSON.stringify(r && r.vus));
     dit(r && !r.parTx['31000000004'] && !r.vus['31000000004'] && !r.parTx['31000000005'] && !r.vus['31000000005'], 'T1 un bordereau qui a déjà un transporteur (même vide) n\'est jamais touché', JSON.stringify(r));
     dit(r && !r.parTx['31000000008'] && !r.vus['31000000008'] && !r.parTx['31000000099'], 'T1 un e-mail d\'un AUTRE n° ne relie rien', JSON.stringify(r));
-    dit(!ECRITS.some((e) => /^email_bord_/.test(e.id)), 'T1 aucune ligne de bordereau (avec PDF) réécrite', ECRITS.map((e) => e.id).join(','));
+    dit(!ECRITS.some((e) => /^email\\?_bord\\?_/.test(e.id)), 'T1 aucune ligne de bordereau (avec PDF) réécrite', ECRITS.map((e) => e.id).join(','));
     dit(!rangement(AUTRE) && ECRITS.filter((e) => e.id === 'vrm_bord_transporteurs').every((e) => e.owner === OWNER), 'T1 l\'autre vendeur n\'est ni lu ni écrit');
-    const lus = APPELS.filter((a) => a.meth === 'GET' && /id=(like\.email_bord_|like\.email_reception_|in\.\(email_texte_)/.test(a.u));
+    const lus = APPELS.filter((a) => a.meth === 'GET' && /id=(like\.email\\?_bord\\?_|like\.email_reception_|in\.\(email_texte_)/.test(a.u));
     dit(lus.length >= 3 && lus.every((a) => !/select=([^&]*,)?data(,|&|$)/.test(a.u)), 'T2 aucune lecture `select=data` sur bordereaux, suivis ni textes', lus.map((a) => a.u).join(' | '));
     // (9 nov.) La sonde du statut (`email_reception_*`, une ligne, limit=1, propriétaire neutre) n'est pas une liste de cette passe.
     dit(lus.filter((a) => /like\./.test(a.u) && !/email_reception_/.test(a.u)).every((a) => a.range && /owner=eq\./.test(a.u)), 'T2 listes paginées (Range) et au nom du vendeur', lus.map((a) => a.u + ' ' + a.range).join(' | '));
@@ -236,7 +236,7 @@ function base() {
   });
 
   for (const [nom, panne] of [
-    ['bordereaux', (m, u) => m === 'GET' && /like\.email_bord_/.test(u)],
+    ['bordereaux', (m, u) => m === 'GET' && /like\.email\\?_bord\\?_/.test(u)],
     ['suivis des e-mails', (m, u) => m === 'GET' && /like\.email_reception_/.test(u)],
     ['textes', (m, u) => m === 'GET' && /in\.\(email_texte_/.test(u)],
     ['ligne de rangement', (m, u) => m === 'GET' && /id=eq\.vrm_bord_transporteurs/.test(u)],

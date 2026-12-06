@@ -4,7 +4,7 @@
 --  ÉTAPE 1 appliquée le 30 septembre 2026 (migration
 --  `vrm_cloisonnement_etape1_proprietaire`) : colonne `owner` sur les deux
 --  tables, toutes les lignes existantes attribuées au compte VRM
---  74eea6e7-f060-46b6-b9c7-d500cedf4738 (shopcancale35@gmail.com), index
+--  74eea6e7-f060-46b6-b9c7-d500cedf4738 (vendeur@exemple.test), index
 --  (owner,id) et (owner,vinted_user_id). Sauvegarde intégrale dans le schéma
 --  privé `sauvegarde` (*_20260930). Les accès étaient encore OUVERTS.
 --

@@ -111,7 +111,7 @@
       const poserBoutons = (l) => { const g = $('[data-g]'); g.textContent = ''; for (const [k, txt, plein] of l) { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.setAttribute('data-appris-b', k); if (plein) b.className = 'p'; g.appendChild(b); } };
       let etat = 'choisir', choisi = null, sig = null;
       const ecrire = () => {
-        if (etat === 'choisir') { $('[data-t]').textContent = T('ap7_touche', 'Touche le bouton « {b} » de la page', { b: libelle }); $('[data-n]').textContent = T('ap7_touche_note', 'Vinted a changé ce bouton : montre-le une fois, VRM s’en souviendra. Ce toucher ne fait rien partir.'); poserBoutons([['annuler', T('ra_annuler', 'Annuler'), false]]); $('[data-cadre]').hidden = true; }
+        if (etat === 'choisir') { $('[data-t]').textContent = T('ap7_touche', 'Touche le bouton « {b} » de la page', { b: libelle }); $('[data-n]').textContent = opt.site === 'vestiaire' ? T('ap7_touche_note_vc', 'Montre ce bouton de Vestiaire une fois, VRM s’en souviendra. Ce toucher ne fait rien partir.') : T('ap7_touche_note', 'Vinted a changé ce bouton : montre-le une fois, VRM s’en souviendra. Ce toucher ne fait rien partir.'); poserBoutons([['annuler', T('ra_annuler', 'Annuler'), false]]); $('[data-cadre]').hidden = true; }
         else if (etat === 'confirmer') { $('[data-t]').textContent = T('ap7_cest_lui', 'C’est bien ce bouton ?'); $('[data-n]').textContent = T('ap7_cest_lui_note', 'Ce geste ne se défait pas : VRM ne s’en servira qu’après ton « Oui ».'); poserBoutons([['autre', T('ap7_autre', 'Non, un autre'), false], ['oui', T('ap7_oui', 'Oui'), true]]); }
         hote.setAttribute('data-appris-etat', etat);
       };

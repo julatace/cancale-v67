@@ -114,12 +114,14 @@ const dit = (c, m, d) => { n++; if (!c) ko++; console.log(`${c ? '✅' : '❌'} 
   // jamais dans le PDF — la règle vit dans src/lotSelection.js (audit-selection-bordereaux).
   const selSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'lotSelection.js'), 'utf8');
   const blocEb = selSrc.slice(selSrc.indexOf("x.__autre === 'eb'"), selSrc.indexOf("x.__autre === 'eb'") + 600);
-  dit(/__autre === 'vc'/.test(lotBloc + selSrc) && /__autre === 'lbc'/.test(lotBloc + selSrc) && /cochable: false/.test(blocEb), '2e App : Vinted, Vestiaire, Leboncoin dans le lot ; eBay jamais (étiquette dans eBay, §2.8)');
+  // (28 nov., ebay-livraison) eBay n'entre dans le lot qu'avec l'étiquette PRÉPAYÉE PAR L'ACHETEUR reçue par e-mail
+  // (`x.etiquette`) ; sans elle, jamais (elle se prend dans eBay, §2.8). Exécuté par audit-ebay-livraison B10.
+  dit(/__autre === 'vc'/.test(lotBloc + selSrc) && /__autre === 'lbc'/.test(lotBloc + selSrc) && /const pdf = !!x\.etiquette/.test(blocEb) && /cochable: pdf/.test(blocEb), '2e App : Vinted, Vestiaire, Leboncoin dans le lot ; eBay seulement avec l\'étiquette reçue (§2.8)');
   // (14 nov., impression-simple) la fusion vit dans `composerBordereaux` (préparée d'avance) ; la garde, dans l'appelant.
   const merge = app.slice(app.indexOf('const composerBordereaux = async'), app.indexOf('const mergeAndDownloadBordereaux = '));
   dit(/confirmerNumerosAVerifier\(/.test(merge) && /poserBordereau\(PL, out, src/.test(merge), '2f App : la fusion demande les N° « à vérifier » et tamponne chaque page (`poserBordereau` → `tamponnerBordereau`)');
 
-  dit(/choisir: (?:it\.retour \? null : )?(?:it\.tampon === 'rien' \? null : )?choisirTampon\(\{ PL, src, numero: it\.numero, titre: it\.title, apercu: /.test(merge) && /const composerLot = async \(lignes, format, tampons, \{ apercu = false, pas = null(?:, places = null)? \} = \{\}\) =>/.test(app) && /await composerBordereaux\(items, \(w, h\) => posForFormat\(w, h, false\), \{ imprimante: format, apercu \}\)/.test(app), '2g App : chaque bordereau du lot sort à la place gardée pour SA forme (`choisirTampon`, `vrm_tampon_positions`), sans aperçu');
+  dit(/choisir: (?:it\.retour \? null : )?(?:it\.tampon === 'rien' \? null : )?choisirTampon\(\{ PL, src, numero: it\.numero, titre: it\.title, apercu: /.test(merge) && /const composerLot = async \(lignes, format, tampons, \{ apercu = false, pas = null(?:, places = null)?(?:, suivi = null)? \} = \{\}\) =>/.test(app) && /await composerBordereaux\(items, \(w, h\) => posForFormat\(w, h, false\), \{ imprimante: format, apercu(?:, etape: \(e\) => dire\(\{ type: 'pose', \.\.\.e \}\))? \}\)/.test(app), '2g App : chaque bordereau du lot sort à la place gardée pour SA forme (`choisirTampon`, `vrm_tampon_positions`), sans aperçu');
 
   // ── 3. RETOUR → STOCK ─────────────────────────────────────────────────────
   const etats = { 1: { s: 440, ss: '' }, 2: { s: 440, ss: "La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais" }, 3: { s: 440, ss: 'Commande livrée ! ' },
@@ -156,7 +158,10 @@ const dit = (c, m, d) => { n++; if (!c) ko++; console.log(`${c ? '✅' : '❌'} 
   // alors éteint) : un appelant de plus, le même bouton. La règle : chaque emploi est la déclaration, un `onRemettre=`
   // (le bouton de la carte) ou « Paire revenue » — jamais un appel au rendu.
   const emplois = sansCom.split("\n").filter((l) => /remettreDepuisCarte/.test(l));
-  const permis = (e) => /const remettreDepuisCarte = async/.test(e) || /onRemettre=\{remettreDepuisCarte\}/.test(e) || /await remettreDepuisCarte\(retour\)/.test(e);
+  // (24 nov., main-vert) Le suivi des retours de Ventes (Comptabilite, `vr.g.recu`) rend ses gestes comme des ACTIONS
+  // `{ cle, libelle, onClick }` (un bouton) : un emploi de plus, lui aussi au toucher — jamais au rendu.
+  const permis = (e) => /const remettreDepuisCarte = async/.test(e) || /onRemettre=\{remettreDepuisCarte\}/.test(e) || /await remettreDepuisCarte\(retour\)/.test(e)
+    || /\{ cle: '[a-z-]+', libelle: (?:tr\('[\w.]+'\)|'[^']*'), onClick: \(\) => remettreDepuisCarte\(l\) \}/.test(e);
   dit(emplois.every(permis) && appels >= 3 && /onRemettre=\{remettreDepuisCarte\}/.test(app) && /onClick=\{\(\) => onRemettre\(l\)\}/.test(app)
     && /onRevenue=\{async \(\) => \{ if \(retour && !retour\.remis\) await remettreDepuisCarte\(retour\)/.test(app) && /onClick=\{faireRevenue\}/.test(rl),
     '3h rien sans tap : chaque appelant est un bouton (« Remettre en stock », « Paire revenue »)', String(appels) + ' ' + emplois.filter((e) => !permis(e)).join(' | '));

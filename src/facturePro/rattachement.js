@@ -31,6 +31,7 @@
 // Un seul manque ⇒ PAS de facture, et la raison en mots (« acheteur pas
 // prouvé : … »). Mieux vaut un blanc qu'un faux : une facture à la mauvaise
 // personne envoie le nom, l'adresse et l'achat d'un client à un autre.
+import { paysAdresse } from './langues.js';   // (1er déc.) le pays de l'adresse, pour la langue de la facture
 
 export const FENETRE_AVANT_S = 2 * 60;
 export const FENETRE_APRES_S = 15 * 60;
@@ -63,7 +64,26 @@ export const phraseRefus = (p) => (p && !p.prouve ? `acheteur pas prouvé : ${p.
 //             { transaction_id, date, price:{amount,currency_code}, uid, title }
 // `brouillon` (facultatif) la ligne `email_invoice_tx{tx}` : { transaction, buyerEmail }
 // `adresseLisible` (facultatif) remet l'adresse Vinted en lignes postales.
-export function preuveAcheteur({ tx, mails = [], commandes = [], brouillon = null, adresseLisible = (a) => a } = {}) {
+// ── (30 nov., lot facture-acheteur-pro-bouton) LA VENTE LUE PAR SA TRANSACTION OU SA CONVERSATION ─────────────
+// Julien (30 nov.) : « J'ai toujours pas le bouton pour les comptes pro pour envoyer la facture. » Mesuré le 29 nov. :
+// la liste des ventes Vinted (`orders_sold`) n'est plus relue depuis le 23 nov. ⇒ la règle 1 refusait TOUTES les ventes
+// Pro récentes (« la vente n'est pas (encore) lue »), alors que VRM lit encore, de Vinted, la TRANSACTION de la vente
+// (`harvest_{uid}_txn_{tx}` : `user_side`, `buyer.login`, `offer.price`, `status`) et sa CONVERSATION
+// (`harvest_{uid}_conv_{id}` : `transaction.id`, `current_user_side`, `opposite_user.login`, `transaction.status`).
+// `transactions` : ces lectures, une entrée par ligne { transaction_id, uid, source: 'transaction'|'conversation',
+// cote, acheteur, statut, prix, devise }. Quand AUCUNE vente de la liste ne porte ce n°, la vente est prouvée par elles
+// SEULEMENT si (rien d'autre ne relie, §5 — l'identité reste le n° de transaction) :
+//   · elles sont du MÊME compte Vinted que l'e-mail Pro (les deux connus) — un seul compte ;
+//   · ce compte y est le VENDEUR (`seller`), et la transaction est une vente (état 200 à 499 : ni une simple
+//     conversation, 1, ni une annulation, ≥ 500) ;
+//   · l'ACHETEUR y est la même personne que dans l'e-mail : le pseudo Vinted de l'e-mail = `buyer.login` /
+//     `opposite_user.login` (sans casse) — deux pseudos différents ⇒ rien ;
+//   · la devise, quand la transaction la porte, est l'euro (le montant facturé est celui de l'e-mail Pro).
+// Le contrôle de l'HEURE (règle 3) ne s'applique pas ici (ni la transaction ni la conversation ne disent l'heure de la
+// vente) : le pseudo de l'acheteur, lu des DEUX côtés, le remplace. La date de la vente est alors l'arrivée de
+// l'e-mail de vente (Vinted l'envoie à la vente ; mesuré le 6 nov. : 33 à 118 s après).
+const ETAT_VENTE = (s) => { const n = Number(s); return Number.isFinite(n) && n >= 200 && n < 500; };
+export function preuveAcheteur({ tx, mails = [], commandes = [], transactions = [], brouillon = null, adresseLisible = (a) => a } = {}) {
   const t = txt(tx);
   if (!TX_RE.test(t)) return non('tx', 'la vente n’a pas de n° de transaction lu');
 
@@ -74,8 +94,8 @@ export function preuveAcheteur({ tx, mails = [], commandes = [], brouillon = nul
     const k = txt(c.uid) || '?';
     if (!vues.has(k)) vues.set(k, c);
   }
-  if (!vues.size) return non('vinted', 'la vente n’est pas (encore) lue dans tes ventes Vinted — ouvre Vinted sur ce compte');
   if (vues.size > 1) return non('ventes', 'deux ventes Vinted portent ce n° de transaction');
+  if (!vues.size) return preuveParTransaction({ t, mails, transactions, brouillon, adresseLisible });
   const cmd = [...vues.values()][0];
 
   // 2. L'E-MAIL DE VENTE PRO portant ce n° (un seul acheteur).
@@ -126,5 +146,88 @@ export function preuveAcheteur({ tx, mails = [], commandes = [], brouillon = nul
     venteLe: new Date(tVente).toISOString(),
     designation: txt(mail.designation) || txt(cmd.title),
     acheteur: { nom, adresse, email: txt(mail.email) },
+    ...destination(mail.adresse, transactions, t),
   };
 }
+
+// (1er déc.) Le PAYS de l'acheteur, pour la langue de la facture (./langues.js) : celui de l'ADRESSE de
+// livraison de l'e-mail Pro (`pays`), et celui que Vinted donne dans la transaction de CE n° (`paysVinted`).
+// Ce n'est pas une preuve : un indice affiché, que la puce de la feuille d'envoi laisse changer.
+function destination(adresseBrute, transactions, t) {
+  const pays = paysAdresse(adresseBrute);
+  const vus = [...new Set((Array.isArray(transactions) ? transactions : []).filter((x) => x && txt(x.transaction_id) === t && /^[A-Z]{2}$/.test(txt(x.pays))).map((x) => txt(x.pays)))];
+  return { pays, paysVinted: vus.length === 1 ? vus[0] : '' };
+}
+
+// Le 2e chemin (voir plus haut) : la vente Vinted lue par SA transaction ou SA conversation. Chaque refus dit
+// précisément ce qui manque (jamais « ouvre Vinted » quand une donnée lue suffit).
+function preuveParTransaction({ t, mails, transactions, brouillon, adresseLisible }) {
+  const lues = (Array.isArray(transactions) ? transactions : []).filter((x) => x && txt(x.transaction_id) === t);
+  if (!lues.length) return non('vinted', `Vinted n’a encore rien transmis de cette vente à VRM : ni ta liste de ventes, ni sa transaction, ni sa conversation (n° ${t}) ne sont lues`);
+  const comptes = new Set(lues.map((x) => txt(x.uid)).filter(Boolean));
+  if (comptes.size > 1) return non('ventes', 'deux comptes Vinted portent ce n° de transaction');
+  const siens = (Array.isArray(mails) ? mails : []).filter((m) => m && txt(m.transaction) === t && (m.pro === true || m.pro === 'true' || m.pro === undefined));
+  if (!siens.length) return non('mail', 'aucun e-mail de vente Vinted Pro pour cette transaction n’est arrivé dans VRM');
+  const acheteurs = new Map();
+  for (const m of siens) { const k = `${minuscules(m.email)}|${minuscules(m.nom != null ? m.nom : m.nomComplet)}`; if (!acheteurs.has(k)) acheteurs.set(k, m); }
+  if (acheteurs.size > 1) return non('mails', 'deux e-mails de vente portent ce n° avec des acheteurs différents');
+  const mail = [...acheteurs.values()][0];
+  const uid = [...comptes][0] || '';
+  if (!txt(mail.uid) || !uid) return non('compte', 'le compte Vinted de l’e-mail ou de la transaction n’est pas su');
+  if (txt(mail.uid) !== uid) return non('compte', 'l’e-mail de vente est celui d’un autre compte Vinted que la transaction');
+  if (lues.some((x) => txt(x.cote) && txt(x.cote) !== 'seller')) return non('cote', 'sur Vinted, ce compte n’est pas le vendeur de cette transaction');
+  if (!lues.some((x) => txt(x.cote) === 'seller')) return non('cote', 'Vinted ne dit pas que ce compte est le vendeur de cette transaction');
+  const etats = lues.map((x) => x.statut).filter((s) => s != null && s !== '');
+  if (!etats.length || !etats.every(ETAT_VENTE)) return non('statut', etats.some((s) => Number(s) >= 500) ? 'la transaction est annulée sur Vinted' : 'Vinted ne dit pas encore que la transaction est payée');
+  const pseudo = minuscules(mail.pseudo);
+  if (!pseudo) return non('pseudo', 'l’e-mail de vente ne donne pas le pseudo Vinted de l’acheteur (rien à comparer)');
+  const vus = new Set(lues.map((x) => minuscules(x.acheteur)).filter(Boolean));
+  if (!vus.size) return non('pseudo', 'ni la transaction ni la conversation ne donnent le pseudo de l’acheteur');
+  if (vus.size > 1 || !vus.has(pseudo)) return non('pseudo', 'le pseudo de l’acheteur diffère entre l’e-mail de vente et Vinted');
+  const cMail = centimesDe(mail.prix);
+  if (cMail == null) return non('montant', 'le prix de l’e-mail de vente n’est pas lu');
+  // Le MONTANT n'est pas comparé à `offer.price` : sur un compte Pro, c'est le prix de l'ARTICLE, qui diffère du prix de
+  // la vente sur 56 ventes sur 77 (+0,47 à +1,25 €, mesuré le 11 nov., src/vintedPro.js §3 bis). Seule la devise compte.
+  for (const x of lues) {
+    const dev = txt(x.devise).toUpperCase();
+    if (dev && dev !== 'EUR') return non('montant', `la vente est en ${dev}, pas en euros`);
+  }
+  const tMail = instant(mail.receivedAt);
+  if (tMail == null) return non('heure', 'l’heure d’arrivée de l’e-mail de vente n’est pas lue');
+  if (brouillon && typeof brouillon === 'object') {
+    if (txt(brouillon.transaction) && txt(brouillon.transaction) !== t) return non('brouillon', 'le brouillon de facture porte un autre n° de transaction');
+    if (txt(brouillon.buyerEmail) && minuscules(brouillon.buyerEmail) !== minuscules(mail.email)) return non('brouillon', 'le brouillon de facture porte une autre adresse e-mail d’acheteur');
+  }
+  const nom = txt(mail.nom != null ? mail.nom : mail.nomComplet);
+  const adresse = String(adresseLisible(String(mail.adresse || '')) || '').trim();
+  const manque = [];
+  if (!nom) manque.push('son nom');
+  if (!adresse) manque.push('son adresse');
+  if (!emailOk(mail.email)) manque.push('son adresse e-mail');
+  if (manque.length) return non('acheteur', `l’e-mail de vente ne donne pas ${manque.join(', ni ')}`);
+  return {
+    prouve: true, tx: t, uid, ecartS: null, par: lues.some((x) => x.source === 'transaction') ? 'transaction' : 'conversation', pseudo: txt(mail.pseudo),
+    centimes: cMail, venteLe: new Date(tMail).toISOString(), designation: txt(mail.designation),
+    acheteur: { nom, adresse, email: txt(mail.email) },
+    ...destination(mail.adresse, lues, t),
+  };
+}
+
+// (30 nov.) Les lectures du 2e chemin, rangées par la MÊME fonction dans l'app et sur le serveur. `lignesTxn` :
+// projection `id, cote, acheteur, statut, prix, devise` des `harvest_{uid}_txn_{tx}` ; `lignesConv` : projection
+// `id, tx, cote, acheteur, statut` des `harvest_{uid}_conv_{id}`. L'uid vient de l'IDENTIFIANT de la ligne.
+export function transactionsLues(lignesTxn = [], lignesConv = []) {
+  const out = [];
+  for (const r of Array.isArray(lignesTxn) ? lignesTxn : []) {
+    const m = /^harvest_(\d+)_txn_(\d+)$/.exec(String((r && r.id) || ''));
+    if (m) out.push({ transaction_id: m[2], uid: m[1], source: 'transaction', item: txt(r.item), cote: txt(r.cote), acheteur: txt(r.acheteur), statut: r.statut != null && r.statut !== '' ? Number(r.statut) : null, prix: r.prix != null && r.prix !== '' ? r.prix : null, devise: txt(r.devise), pays: txt(r.pays).toUpperCase(), taille: txt(r.taille), etat: txt(r.etat), nArticles: r.nArticles != null && r.nArticles !== '' ? Number(r.nArticles) : null });
+  }
+  for (const r of Array.isArray(lignesConv) ? lignesConv : []) {
+    const m = /^harvest_(\d+)_conv_(\d+)$/.exec(String((r && r.id) || ''));
+    if (m && TX_RE.test(txt(r.tx))) out.push({ transaction_id: txt(r.tx), uid: m[1], source: 'conversation', item: txt(r.item), photo: txt(r.photo), conv: m[2], cote: txt(r.cote), acheteur: txt(r.acheteur), statut: r.statut != null && r.statut !== '' ? Number(r.statut) : null, prix: null, devise: '' });
+  }
+  return out;
+}
+// Les projections (le serveur filtre par UN n° ; l'app par une liste). Jamais `select=data` (§4.4).
+export const SELECT_TXN_PREUVE = 'select=id,item:meta->>item_id,cote:data->payload->transaction->>user_side,acheteur:data->payload->transaction->buyer->>login,statut:meta->>status,prix:data->payload->transaction->offer->price->>amount,devise:data->payload->transaction->offer->price->>currency_code,pays:data->payload->transaction->buyer->>country_code,taille:data->payload->transaction->order->items->0->>size_title,etat:data->payload->transaction->order->items->0->>status,nArticles:data->payload->transaction->order->>item_count';
+export const SELECT_CONV_PREUVE = 'select=id,item:data->payload->conversation->transaction->>item_id,photo:data->payload->conversation->transaction->item_photo->>url,tx:data->payload->conversation->transaction->>id,cote:data->payload->conversation->transaction->>current_user_side,acheteur:data->payload->conversation->opposite_user->>login,statut:data->payload->conversation->transaction->>status';

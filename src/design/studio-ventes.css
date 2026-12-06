@@ -151,7 +151,7 @@ html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="v
 }
 /* La méta (attente, casier) en encre 2 ; la limite longue est redite à droite, en court (`sb-echeance`). */
 html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="ventes"] .vrm-colis-carte [data-colis-dates] { font: 500 12.5px/1.25 var(--sb-police-texte) !important; color: var(--sb-encre-2) !important; }
-html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="ventes"] .vrm-colis-carte:has(.sb-echeance) [data-colis-limite-texte] { display: none !important; }
+html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="ventes"] .vrm-colis-carte[data-vrm-d50] [data-colis-limite-texte] { display: none !important; }
 .vrm-tache[data-espace="ventes"] .sb-echeance { flex: 0 0 auto !important; align-self: center !important; white-space: nowrap !important; font: 600 13.5px/1.2 var(--sb-police-texte) !important; color: var(--sb-encre) !important; font-variant-numeric: tabular-nums !important; }
 .vrm-tache[data-espace="ventes"] .sb-echeance.is-ambre { color: var(--sb-ambre) !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; }
 .vrm-tache[data-espace="ventes"] .sb-echeance.is-ambre::before { content: "" !important; width: 6px !important; height: 6px !important; border-radius: 50% !important; background: var(--sb-ambre-point) !important; }
@@ -194,7 +194,7 @@ html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="v
   .sb-btn-plein:active, .sb-rond:active, .vrm-tache[data-espace="ventes"] .sb-tuile-filtre:active { transform: none !important; }
 }
 /* La limite longue part à droite : son séparateur avec « attend depuis » part avec elle (aucune ligne ne commence par « · »). */
-html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="ventes"] .vrm-colis-carte:has(.sb-echeance) [data-colis-attente] .vrm-colis-sep { display: none !important; }
+html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="ventes"] .vrm-colis-carte[data-vrm-d50] [data-colis-attente] .vrm-colis-sep { display: none !important; }
 
 /* La fiche ouverte depuis une rangée de colis : ses gestes en TOUCHES posées (b) ; « Imprimer le bordereau » en touche
    d'encre (la fiche est une feuille : le plein de l'écran reste « Imprimer N »), jamais un bouton bleu plein. */
@@ -213,7 +213,7 @@ html:root:root body .vrm-fp-depuis-ligne .vrm-colis-actions .vrm-rangee-bord { d
 
 /* « À retirer » n'est dit qu'UNE fois (le grand chiffre de la tête) : l'intertitre de la section des prêts ne le redit
    que s'il distingue (une autre section — aujourd'hui, code à venir, lieu — est là). */
-html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="ventes"] .vrm-rpf:not(:has([data-rp-section="aujourdhui"], [data-rp-section="avenir"], [data-rp-section="lieu"])) [data-rp-section-titre="prets"] { display: none !important; }
+html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="ventes"] .vrm-rpf:not([data-vrm-d51]) [data-rp-section-titre="prets"] { display: none !important; }
 /* Un point relais = une carte de porcelaine posée ; son en-tête (nom, adresse, itinéraire) sans aplat gris. */
 html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="ventes"] .vrm-rpf .vrm-rpf-point:not(.is-inconnu) { border: 0 !important; border-radius: var(--sb-r-tuile) !important; overflow: hidden !important; background: linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important; box-shadow: none !important; }
 html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="ventes"] .vrm-rpf .vrm-rpf-point .vrm-rpf-tete { background: transparent !important; border-bottom: .5px solid rgb(var(--sb-o) / .10) !important; }

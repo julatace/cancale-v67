@@ -14,7 +14,7 @@
 import { useSyncExternalStore } from 'react';
 
 export const EVT_COMPLETER = 'vrm:completer';
-const SUJETS_PORTE = ['tout', 'achat', 'mini', 'prix', 'numero', 'anciennes'];
+const SUJETS_PORTE = ['tout', 'achat', 'mini', 'prix', 'numero', 'anciennes', 'photo'];   // (29 nov., idees-29) + « photo »
 
 export function demandeCompleter(opts) {
   const o = opts && typeof opts === 'object' ? opts : {};

@@ -59,7 +59,7 @@ export const PISTES_MAX = 6;
 
 const arr = (a) => (Array.isArray(a) ? a : []);
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
-const cleDefaut = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const cleDefaut = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 const sansAccent = (s) => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const nombre = (v) => { const n = typeof v === 'number' ? v : Number(String(v == null ? '' : (objet(v) ? (v.amount != null ? v.amount : v.valeur != null ? v.valeur : v.value) : v)).replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null; };
 

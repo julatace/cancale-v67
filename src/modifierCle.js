@@ -9,6 +9,7 @@
 // encore son écriture (`lire` = `chargerPublie`, App.jsx) sinon celle du navigateur — et la
 // sauvegarde suivante la prolonge. `changer(copie)` rend la nouvelle valeur, ou `undefined`
 // (rien à écrire). Module pur : exécuté par scripts/audit-file-par-cle.cjs.
+export const FRAIS = Object.freeze({ frais: true });
 export function fabriquerModifierCle({ lire, save }) {
   return (k, defaut, changer) => {
     let base;
@@ -17,7 +18,9 @@ export function fabriquerModifierCle({ lire, save }) {
     const copie = base && typeof base === 'object' ? (Array.isArray(base) ? [...base] : { ...base }) : base;
     const v = changer(copie);
     if (v === undefined) return base;
-    save(k, v);
+    // (1er déc., relier-achats-enregistre) `{ frais: true }` : cette valeur est calculée sur la valeur COURANTE de la clé — `save`
+    // (App.jsx) n'y pose pas la garde des liens d'achat (src/gardeLiens.js). Un `save` qui ignore son 3e argument n'y perd rien.
+    save(k, v, FRAIS);
     return v;
   };
 }

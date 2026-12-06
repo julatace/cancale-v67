@@ -44,7 +44,7 @@ const UID = '7a1e0c55-2b1d-4c3e-9f00-0000000000bb';
 const SESSION = { access_token: 'jeton-vendeur-neuf', refresh_token: 'r', totp: [], expires_at: Date.now() + 3600e3, user: { id: UID, email: 'vendeur.neuf@exemple.test', totp: [] } };
 // Ce qui n'existe QUE dans l'exemple (src/exempleDonnees.js) : ne doit jamais
 // apparaître dans la base servie ni dans le stockage réel.
-const TRACES = ['vendeuse_a', 'vendeuse_b', 'acheteuse_lyon', 'exemple@vrm.invalid', 'e0e0e0e0-0000-4000-8000-00000000e0e0'];
+const TRACES = ['vendeuse_a', 'vendeuse_b', 'mme.martin', 'exemple@vrm.invalid', 'e0e0e0e0-0000-4000-8000-00000000e0e0'];
 
 let ko = 0;
 const dit = (bon, quoi, det) => { if (!bon) ko++; console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det ? ' — ' + String(det).slice(0, 400) : ''}`); };

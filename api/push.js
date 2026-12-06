@@ -33,6 +33,9 @@
 //                                              objet, regroupé (_lib/push-capte.js)
 //   POST { action:'distance', id }          → (22 nov., ext. 5.436) un geste commandé À DISTANCE a son issue : la route
 //                                              RELIT `cmd_dist_{id}` de CE vendeur, une notification par issue (_lib/distance-notif.js)
+//   POST { action:'serveur', evenements }    → (28 nov., ext. 5.469, « Mode ordinateur allumé ») la veille de l'extension a vu
+//                                              un message ou une offre NEUFS (identités) ou un compte déconnecté : relus ici,
+//                                              le TEXTE du message et le compte dits, une fois par objet (_lib/push-serveur.js)
 //   POST { action:'retraits' }               → (21 nov., ext. 5.426) un retrait « vendue ⇒ retirée partout » pas fait
 //                                              depuis 30 min : la route RELIT `vrm_retraits_partout` (_lib/retraits-retard-notif.js)
 // ────────────────────────────────────────────────────────────────────────────
@@ -52,10 +55,13 @@ import { notifierComptesBloques } from './_lib/compte-bloque-notif.js';
 import { notifierAvisBas } from './_lib/avis-negatif.js';
 import { notifierVerificationVinted } from './_lib/verification-vinted.js';
 import { notifierAlertesDuVendeur } from './_lib/veille-chiffres.js';
+import { notifierEssouffleesDuVendeur } from './_lib/essoufflement-notif.js';   // (28 nov.) « N annonces s'essoufflent »
+import { notifierBaissesDuVendeur } from './_lib/baisse-notif.js';   // (1er déc.) « Personne n'a vu cette annonce depuis N jours → baisser à X € ? »
 import { notifierPrixAchat } from './_lib/prix-achat-demande.js';
 import { notifierCapte } from './_lib/push-capte.js';
 import { notifierRetraitsEnRetard } from './_lib/retraits-retard-notif.js';
 import { notifierDistance } from './_lib/distance-notif.js';
+import { notifierServeur } from './_lib/push-serveur.js';
 
 // Ce que l'app montrera tel quel : pas de vocabulaire d'informaticien, et un
 // geste (§2.7). Ce n'est pas le téléphone qui est en cause — il ne faut surtout
@@ -185,6 +191,21 @@ async function traiter(req, res) {
       res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, ...(r.n ? { n: r.n } : {}), ...(r.raison ? { raison: r.raison } : {}) } : { erreur: r.raison });
       return;
     }
+    // (28 nov.) « 3 ANNONCES S'ESSOUFFLENT » : l'écran « À republier » donne le NOMBRE seul ; éteinte par défaut
+    // (`push_prefs.essouffle`), une par jour au plus — tout est décidé ici (api/_lib/essoufflement-notif.js).
+    if (body.action === 'essouffle') {
+      const r = await notifierEssouffleesDuVendeur(body);
+      res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, ...(r.raison ? { raison: r.raison } : {}) } : { erreur: r.raison });
+      return;
+    }
+    // (1er déc., lot baisse-notif) « PERSONNE N'A VU CETTE ANNONCE DEPUIS N JOURS → BAISSER À X € ? » : l'écran Annonces donne
+    // les propositions NEUVES (identité, prix, prix proposé, jours) ; allumée par défaut (`push_prefs.baisse`), une par annonce et
+    // par période, une notification par jour au plus — décidé ici (api/_lib/baisse-notif.js). Rien n'est baissé ici.
+    if (body.action === 'baisse') {
+      const r = await notifierBaissesDuVendeur(body);
+      res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, ...(r.n ? { n: r.n } : {}), ...(r.raison ? { raison: r.raison } : {}) } : { erreur: r.raison });
+      return;
+    }
     // (11 nov., saisie rapide) « Vendu 80 € · N°124 : combien tu l'avais payée ? »
     if (body.action === 'distance') {
       const r = await notifierDistance(body.id);
@@ -208,6 +229,13 @@ async function traiter(req, res) {
       res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, n: r.n || 0, ...(r.deja ? { deja: r.deja } : {}), ...(r.coupe ? { coupe: r.coupe } : {}), ...(r.rien ? { rien: r.rien } : {}), ...(r.calme ? { calme: true } : {}) } : { erreur: r.raison });
       return;
     }
+    // (28 nov., ext. 5.469, `serveur`) « Mode ordinateur allumé » : le message (son texte), l'offre, le compte déconnecté.
+    if (body.action === 'serveur') {
+      const r = await notifierServeur(body);
+      res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, n: r.n || 0, ...(r.deja ? { deja: r.deja } : {}), ...(r.coupe ? { coupe: r.coupe } : {}), ...(r.rien ? { rien: r.rien } : {}) } : { erreur: r.raison });
+      return;
+    }
+    // (28 nov., ext. 5.469) Le tour d'écriture : un seul profil (un seul compte) écrit à la fois.
     if (body.action === 'subscribe') {
       const sub = nettoyerAbonnementPush(body.sub);
       if (!sub || !sub.endpoint) { res.status(400).json({ error: 'abonnement invalide' }); return; }

@@ -128,6 +128,7 @@ const pret = async (pg, tel) => {
   return false;
 };
 const ouvrirLoupe = async (pg, tel) => {
+  if (await pg.$('[data-recherche-panneau]')) return;   // (1er déc.) déjà ouverte : une fiche refermée laisse la loupe ouverte
   await pret(pg, tel);
   if (tel) await pg.locator('button[data-recherche-loupe]').first().tap();
   else { await pg.locator('body').click({ position: { x: 5, y: 400 } }).catch(() => {}); await pg.keyboard.press('ControlOrMeta+k'); }
@@ -221,8 +222,10 @@ const debord = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - 
           const loupe = p2.locator('button[data-recherche-loupe]').first();
           await loupe.dispatchEvent('pointerdown', { button: 0, pointerType: 'touch', isPrimary: true });
           const ecoute = await attendre(p2, (n) => window.__voix.vues.length > n && !!document.querySelector('[data-voix-ecoute="1"]'), n0, 3000);
-          await loupe.dispatchEvent('pointerup', { button: 0, pointerType: 'touch', isPrimary: true });
-          await loupe.dispatchEvent('click');
+          // (1er déc.) Ouverte, la recherche remplace la loupe de l'en-tête (le bouton n'est plus rendu) : relâcher porte sur
+          // ce qui reste ; la règle est jugée ensuite (la loupe toujours ouverte et à l'écoute).
+          await loupe.dispatchEvent('pointerup', { button: 0, pointerType: 'touch', isPrimary: true }, { timeout: 1000 }).catch(() => {});
+          await loupe.dispatchEvent('click', null, { timeout: 1000 }).catch(() => {});
           await p2.waitForTimeout(250);
           const ouvert = await p2.evaluate(() => !!document.querySelector('[data-recherche-panneau]') && !!document.querySelector('[data-voix-ecoute="1"]'));
           dit(voixAttr === '1' && ecoute, `${TT} appui long sur la loupe ⇒ la recherche s’ouvre et écoute`, JSON.stringify({ voixAttr, ecoute }));
@@ -248,23 +251,24 @@ const debord = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - 
       // ── Un champ de liste : Annonces ─────────────────────────────────────
       const { ctx: c3, pg: p3, errs: e3 } = await preparer(b, vp, { onglet: 'cat_annonces' });
       await essaie('champ Annonces', async () => {
-        const sel = '[data-ann-recherche] [data-champ-recherche-micro]';
+        // (1er déc.) L'écran Annonces natif montre SON champ (src/natif/Page.jsx) ; l'ancien `[data-ann-recherche]` est monté à 0×0.
+        const sel = 'form[data-n-recherche] [data-n-recherche-micro]';
         await p3.waitForSelector(sel, { timeout: 10000 }).catch(() => {});
         dit(!!(await p3.$(sel)), `${TT} Annonces : le champ de recherche a son micro`);
         await p3.locator(sel).first().click();
         await p3.evaluate(() => window.__voix.dire([['numéro cent', false]]));
-        await attendre(p3, () => document.querySelector('[data-ann-recherche] input').value === 'numéro cent', null, 3000);
-        const v1 = await p3.$eval('[data-ann-recherche] input', (e) => e.value);
+        await attendre(p3, () => document.querySelector('form[data-n-recherche] input').value === 'numéro cent', null, 3000);
+        const v1 = await p3.$eval('form[data-n-recherche] input', (e) => e.value);
         dit(v1 === 'numéro cent', `${TT} Annonces : la transcription en direct s’écrit dans le champ`, JSON.stringify(v1));
-        dit(await p3.evaluate(() => document.querySelector('[data-ann-recherche]').getAttribute('data-voix-ecoute') === '1'), `${TT} Annonces : le champ dit qu’il écoute`);
+        dit(await p3.evaluate(() => document.querySelector('form[data-n-recherche]').getAttribute('data-voix-ecoute') === '1'), `${TT} Annonces : le champ dit qu’il écoute`);
         await p3.evaluate(() => { window.__voix.dire([['numéro cent vingt-quatre', true]]); window.__voix.fin(); });
         await p3.waitForTimeout(200);
-        const v2 = await p3.$eval('[data-ann-recherche] input', (e) => e.value);
+        const v2 = await p3.$eval('form[data-n-recherche] input', (e) => e.value);
         dit(v2 === '124', `${TT} Annonces : « numéro cent vingt-quatre » ⇒ « 124 »`, JSON.stringify(v2));
         await p3.screenshot({ path: path.join(SHOTS, `annonces-124-${suf}.png`) });
         await p3.locator(sel).first().click();
         await p3.evaluate(() => window.__voix.erreur('not-allowed'));
-        const phr = await attendre(p3, () => { const e = document.querySelector('[data-ann-recherche] [data-voix-erreur="refus"]'); return e && /autorise/.test(e.innerText); });
+        const phr = await attendre(p3, () => { const e = document.querySelector('form[data-n-recherche] [data-voix-erreur="refus"]'); return e && /autorise/.test(e.innerText); });
         dit(phr && !(await p3.$(sel)), `${TT} Annonces : refusé ⇒ la phrase sous le champ, plus de micro`);
         await p3.screenshot({ path: path.join(SHOTS, `annonces-refus-${suf}.png`) });
       });
@@ -274,10 +278,12 @@ const debord = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - 
       // ── Sans reconnaissance : aucun micro ───────────────────────────────
       const { ctx: c4, pg: p4, errs: e4 } = await preparer(b, vp, { voix: false });
       await essaie('sans API', async () => {
+        if (tel) await pret(p4, true);
+        const voixAvant = await p4.evaluate(() => (document.querySelector('button[data-recherche-loupe]') || { getAttribute: () => null }).getAttribute('data-recherche-loupe-voix'));
         await ouvrirLoupe(p4, tel);
-        const x = await p4.evaluate(() => ({ mic: document.querySelectorAll('[data-mic-dictee],[data-champ-recherche-micro]').length, aide: !!document.querySelector('[data-voix-aide]'), voix: (document.querySelector('button[data-recherche-loupe]') || { getAttribute: () => null }).getAttribute('data-recherche-loupe-voix') }));
+        const x = await p4.evaluate(() => ({ mic: document.querySelectorAll('[data-mic-dictee],[data-champ-recherche-micro],[data-n-recherche-micro]').length, aide: !!document.querySelector('[data-voix-aide]'), voix: (document.querySelector('button[data-recherche-loupe]') || { getAttribute: () => null }).getAttribute('data-recherche-loupe-voix') }));
         dit(x.mic === 0 && !x.aide, `${TT} sans reconnaissance (Firefox, certains Safari) : AUCUN micro, aucune promesse de voix`, JSON.stringify(x));
-        if (tel) dit(x.voix === '0', `${TT} sans reconnaissance : l’appui long sur la loupe n’écoute pas`, String(x.voix));
+        if (tel) dit(voixAvant === '0', `${TT} sans reconnaissance : l’appui long sur la loupe n’écoute pas`, String(voixAvant));
         await p4.screenshot({ path: path.join(SHOTS, `sans-voix-${suf}.png`) });
       });
       dit(!e4.length, `${TT} sans API : aucune erreur de page`, e4.join(' | ').slice(0, 300));

@@ -24,6 +24,7 @@
 //  Et l'autre sens : le PROPRIÉTAIRE garde ses consignes (eBay non configuré,
 //  réglage d'import), sinon il ne pourrait plus rien réparer.
 // ════════════════════════════════════════════════════════════════════════
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 

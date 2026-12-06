@@ -20,6 +20,7 @@
 import { cleStatTransporteur, nomDuTransporteur, transporteurDuColis } from './transporteursVisuels.js';
 import { normaliserSuivi } from '../api/_lib/etat-colis-email.js';
 import { etatCommandeEbay } from '../api/_lib/ebay-etat-commande.js';
+import { identitePoint } from './statsPointsRelais.js';
 
 const JOUR = 86400000;
 export const MIN_COLIS = 3;
@@ -58,7 +59,11 @@ export function ligneVente({ tr = null, venteAt = null, depart = null, limiteAt 
 
 // `trajet` : le rendu de src/retraitTrajet.js `etapesTrajet` pour CE colis (ou null) ; `ligne` : la ligne `transp_`
 // de SON n° (etat, etatAt, lieuNom, lieuVille) ; `payeAt` : la date de SA commande ; `status` : l'état Vinted de l'achat.
-export function ligneAchat({ tr = null, payeAt = null, ligne = null, trajet = null, status = '', site = 'vinted' } = {}) {
+// (1er déc., lot achats-suivi-complet — « des statistiques par point relais, bien et carrées ») + l'IDENTITÉ DU POINT
+// (src/statsPointsRelais.js `identitePoint`) : l'identifiant du point chez SON transporteur (`pointId` Vinted Go, `horairesPoint`
+// Mondial Relay) et l'ADRESSE lue — d'abord la ligne du transporteur de SON n°, sinon le point écrit par Vinted sur le suivi de
+// SA transaction (`lieu` : { nom, rue, cp, ville }). Jamais le nom seul. `compte` : le nom du compte d'achat (le filtre).
+export function ligneAchat({ tr = null, payeAt = null, ligne = null, trajet = null, status = '', site = 'vinted', lieu = null, compte = '' } = {}) {
   const l = ligne && typeof ligne === 'object' ? ligne : null;
   const at = (k) => { const e = trajet && Array.isArray(trajet.etapes) ? trajet.etapes.find((x) => x.cle === k) : null; return e && e.lue ? ms(e.at) : null; };
   const pointAt = at('point') ?? (l && l.etat === 'disponible' ? ms(l.etatAt) : null);
@@ -69,8 +74,18 @@ export function ligneAchat({ tr = null, payeAt = null, ligne = null, trajet = nu
     t: cleStatTransporteur(tr), nom: (tr && tr.nom) || '', payeAt: ms(payeAt) ?? at('paye'), expedieAt: at('expedie'), pointAt,
     retireAt: retireAt != null && pointAt != null && retireAt < pointAt ? null : retireAt,
     nonReclame: !!(l && l.etat === 'retour_expediteur') || /non\s+r[ée]clam/i.test(String(status || '')),
-    point,
+    point, ...pointDeLigne(l, lieu, tr), cpt: String(compte || '').slice(0, 40),
   };
+}
+// Le point d'un achat : la ligne du transporteur (lieu lu par le serveur chez lui) l'emporte ; le point Vinted (`lieu`) sinon.
+function pointDeLigne(l, lieu, tr) {
+  const c = (tr && tr.cle) || (l && l.carrier) || '';
+  const L = l && (l.lieuRue || l.pointId || l.horairesPoint) ? { carrier: l.carrier || c, pointId: l.pointId || l.horairesPoint || '', nom: l.lieuNom, rue: l.lieuRue, cp: l.lieuCp, ville: l.lieuVille } : null;
+  const V = lieu && typeof lieu === 'object' && (lieu.rue || lieu.nom) ? { carrier: c, pointId: '', nom: lieu.nom, rue: lieu.rue, cp: lieu.cp, ville: lieu.ville } : null;
+  const P = L || V; if (!P) return { pid: '', padr: '', pn: '', pa: '', pc: '', pv: '' };
+  const { pid, padr } = identitePoint(P);
+  const t = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
+  return { pid, padr, pn: t(P.nom, 60), pa: t(P.rue, 80), pc: /^\d{5}$/.test(String(P.cp || '')) ? String(P.cp) : '', pv: t(P.ville, 60) };
 }
 
 export const SITES = ['vinted', 'leboncoin', 'ebay', 'vestiaire'];
@@ -247,7 +262,7 @@ export const PARTIES_PUB_TRANSP = { ventes: ['vinted', 'leboncoin', 'ebay', 'ves
 export const clePubTransp = (sens, site) => CLE_PUB_TRANSP + '_' + sens + (site && site !== 'vinted' ? '_' + site : '');
 // Ce que chaque ligne publiée garde (liste blanche) : des dates, une clé de transporteur, des drapeaux. Jamais un montant
 // (ni prix, ni port, ni frais), jamais un titre, un acheteur ou un n° de suivi.
-export const CHAMPS_PUB_TRANSP = ['site', 't', 'nom', 'venteAt', 'depotAt', 'livreAt', 'retard', 'issue', 'aVerifier', 'payeAt', 'expedieAt', 'pointAt', 'retireAt', 'nonReclame', 'point'];
+export const CHAMPS_PUB_TRANSP = ['site', 't', 'nom', 'venteAt', 'depotAt', 'livreAt', 'retard', 'issue', 'aVerifier', 'payeAt', 'expedieAt', 'pointAt', 'retireAt', 'nonReclame', 'point', 'pid', 'padr', 'pn', 'pa', 'pc', 'pv', 'cpt'];
 export const lignePubliee = (x) => { const o = {}; for (const k of CHAMPS_PUB_TRANSP) if (x && x[k] !== undefined) o[k] = x[k]; return o; };
 // Les publications réunies d'un sens : { L (la liste, ou null si aucune partie n'est lue), lus, pasLus }.
 // `lire(cle)` rend la liste publiée d'une clé (ou null = pas publiée).

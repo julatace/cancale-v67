@@ -1,4 +1,5 @@
 // MAIN + monde isolé réels, vrai background dans une base simulée. Aucun accès utilisateur.
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert/strict');const{chromium}=require('playwright');
 const racine=path.resolve(__dirname,'../..'),src=fs.readFileSync(path.join(racine,'vinted-sync-extension/background.js'),'utf8');
 const audit=fs.readFileSync(path.join(racine,'scripts/audit-lbc-session.cjs'),'utf8');

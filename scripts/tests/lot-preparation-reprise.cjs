@@ -9,7 +9,8 @@
 //   4. un changement de compte pendant la préparation : rien ouvert, rien marqué.
 const fs=require('fs'),vm=require('vm'),path=require('path'),url=require('url'),assert=require('assert/strict');
 const racine=path.resolve(__dirname,'..','..');
-const src=fs.readFileSync(path.join(racine,'src/App.jsx'),'utf8'),a=src.indexOf('  const batchBordereaux ='),b=src.indexOf('  // « Déplacer le tampon » (depuis « Bordereau prêt »)',a);
+// (24 nov., main-vert) App.jsx découpé : le bloc a déménagé dans src/ecrans/Comptabilite.jsx — lu dans l'app RECOLLÉE (code).
+const src=require(path.join(racine,'scripts','_source-app.cjs')).sourceAppCode(racine),a=src.indexOf('  const batchBordereaux ='),b=src.indexOf('  // « Déplacer le tampon » (depuis « Bordereau prêt »)',a);
 assert(a>0&&b>a,'le bloc du lot (batchBordereaux … imprimerLotRef.current = imprimerLot) est introuvable');
 const bloc=src.slice(a,b);
 assert(/imprimerLotRef\.current = imprimerLot;/.test(bloc)&&/const attendrePuisOuvrir =/.test(bloc),'le bloc ne porte plus imprimerLot / attendrePuisOuvrir');
@@ -25,12 +26,14 @@ let regles=null;
 const eg=(x,y,m)=>assert.equal(JSON.stringify(x),JSON.stringify(y),m);
 function banc(){
  const rows=['a','b'].map(cle=>({cle,site:'vestiaire',num:cle,titre:cle,v:{id:cle,bordereau:{id:'vc_label_'+cle}}}));
- const poses={},marques=[],echecs=[],erreurs=[];let fini;const c={};
+ const etats={},poses={},marques=[],echecs=[],erreurs=[];let fini;const c={};
  const fin=()=>new Promise(r=>{fini=r;});
  Object.assign(c,{...regles,Set,Map,Array,Number,String,Date,Error,Math,Object,JSON,Promise,Uint8Array,Blob,
   URL:{createObjectURL:()=>'blob:banc',revokeObjectURL:()=>{}},
   React:{useRef:(v)=>({current:v}),useEffect:()=>{}},
-  __etat:(nom,init)=>[init,(v)=>{(poses[nom]=poses[nom]||[]).push(v);if(nom==='setApercuImpr'&&c.__apercuRef)c.__apercuRef.current=v;if(nom==='setImprBusy'&&v===null&&fini)fini();}],
+  /* (2 déc., main-vert) #1632 (aperçu des bordereaux) pose la progression par une MISE À JOUR FONCTIONNELLE
+     (setImprBusy((b) => …)) : le setter du banc l'applique à l'état courant, comme React, puis note la valeur obtenue. */
+  __etat:(nom,init)=>{etats[nom]=init;return [init,(v0)=>{const v=typeof v0==='function'?v0(etats[nom]):v0;etats[nom]=v;(poses[nom]=poses[nom]||[]).push(v);if(nom==='setApercuImpr'&&c.__apercuRef)c.__apercuRef.current=v;if(nom==='setImprBusy'&&v===null&&fini)fini();}];},
   TAILLES_TAMPON:{S:0.8,M:1,L:1.25},reglageTamponsChoisi:()=>({}),ecrireReglageTampons:()=>{},avecPlace:(r)=>r,avecChoix:(r)=>r,resoudreTampon:()=>({texteMention:'M'}),aEcrire:(r)=>r,
   AUTH:{user:{id:'A'}},SUPABASE_URL:'https://base.example.test',imprimante:null,imprMode:(f)=>f||'normale',
   /* (16 nov., train : impression-retours) aucun retour dans ce jeu : la sélection des retours est vide */retoursChoisis:()=>[],lignesRetoursImpr:()=>[],_octetsLot:new Map(),_verNum:{etat:'attente',at:0},_visionneuse:null,_pendingBordPrint:false,emailBords:[],only:'bordereaux',colisDans:'',labelsPrets:true,sales:{items:[]},
@@ -47,7 +50,8 @@ function banc(){
   composerBordereaux:async(items)=>({bytes:new Uint8Array([1]),count:items.length,reussis:items.map((_,i)=>i),rates:[]}),
   ouvrirPdfLot:()=>'visionneuse',
   setBordsPrinted:()=>{},noterImprimeSansNum:()=>{},signalerBordereauImprime:()=>{},
-  marquerVc:(_,id)=>marques.push(id)});
+  marquerVc:(_,id)=>marques.push(id),
+  /* (22 nov., « Argent bloqué ») la composition d'un lot passe dans `avecRafaleEtiquettes` (un signal à la fin) : ici, elle s'exécute telle quelle */avecRafaleEtiquettes:async(faire)=>faire()});
  vm.createContext(c);vm.runInContext(code,c);
  const dernier=(nom)=>{const l=poses[nom]||[];return l[l.length-1];};
  // Son toucher sur « Imprimer » de l'aperçu (s'il est ouvert) ; rend la fin du geste.

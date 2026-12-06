@@ -10,9 +10,13 @@
 //     raisonnable (≤ 160 % du français + 12 caractères ; l'allemand déborde le premier) ;
 //     D8 les libellés de la barre du bas restent courts (≤ 12) ; D9 la phrase des
 //     offres en français est CELLE du serveur (OFFRES, api/_lib/plan-regle.js).
-//  C. Le code : C1 chaque `tr('…')` / `t('…')` écrit en clair existe en français ;
-//     C2 chaque entrée de navigation (`entreeNav`, `groupeNav`) a sa clé ;
+//  C. Le code : C1 chaque `tr('…')` / `t('…')` écrit en clair existe en français (aussi dans un module
+//     pur qui reçoit `tr` en paramètre) ; C2 chaque entrée de navigation (`entreeNav`, `groupeNav`) a sa clé ;
 //     C3 les moments de l'accueil ont leurs cinq clés.
+//     (4 déc.) Les clés FABRIQUÉES (`tr('gp.court.' + b.geste)`) : C4 une clé dont les valeurs se déduisent du
+//     code est dépliée, chaque clé doit exister ; C5 les DOMAINES déclarés (gestes, raisons, étapes : valeurs lues
+//     dans LEUR source) ont chacun leur clé ; C6 une clé fabriquée à partir d'un `geste` est dépliée ou déclarée ;
+//     C7 chaque préfixe fabriqué a au moins une clé. (Avant : « gp.court.reessayer » et 8 « adist.g.* » à l'écran.)
 //  F. Pas de texte français codé en dur dans les écrans DÉJÀ migrés (liste
 //     MIGRES ci-dessous, fonction par fonction) : texte JSX, attributs lus
 //     (placeholder, aria-label, title, alt, label) et phrases passées à
@@ -36,6 +40,14 @@ const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 // (20 nov.) BaissePrixVestiaire, FavorisEtapes, FavorisSansVente retirés : leurs gestes se font dans l'extension (audit-actions-app).
 const MIGRES = [
   ['src/Accueil.jsx', ['*']],
+  ['src/FichePaire.jsx', ['*']],   // (4 déc., audit-site-2) la fiche d'un article : 22 textes restés en dur
+  ['src/AchatsOutils.jsx', ['*']],   // (4 déc., audit-site-2) Fournisseurs, Délai, Lots : 81 textes restés en dur
+  ['src/StudioPhoto.jsx', ['*']],   // (4 déc., audit-site-2) le studio photo : ses boutons étaient en français en dur
+  ['src/composants/SchemaNumero.jsx', ['*']],   // (1er déc., debutant-5) le dessin carton → annonce → bordereau
+  ['src/ClotureVue.jsx', ['*']], ['src/ClotureAnnee.jsx', ['*']],   // (1er déc., cloture-simple) « Clôturer l'année » simple
+  ['src/rangement/AssistantRangement.jsx', ['*']],   // (28 nov., agent-rangement) l'assistant de rangement
+  ['src/ReponseNavigateur.jsx', ['*']],   // (28 nov., ia-sans-cle) « ✦ Proposer », l'IA du navigateur
+  ['src/natif/ecrans/PairesDorment.jsx', ['*']],   // (27 nov.) « Paires qui dorment », le plan
   ['src/RelierMaBoite.jsx', ['*']],   // (19 nov., emails-mail) « Relier ma boîte » accompagné
   ['src/BoiteEmails.jsx', ['Compris', 'Lecture', 'Ligne', 'Pile', 'ARelier', 'Quarantaine', 'MessageOrigine', 'PuceCode']],   // (19 nov., emails-mail) E-mails comme Mail
   ['src/communaute/Accompagnement.jsx', ['*']],
@@ -65,7 +77,13 @@ const MIGRES = [
   ['src/CorrespondancesPartout.jsx', ['*']],   // (15 nov.) catégories qui correspondent d'un site à l'autre
   ['src/main.jsx', ['DernierFilet']],
   ['src/App.jsx', ['AuthScreen', 'CaptchaConnexion', 'LiensLegaux', 'titreEcran', 'SideBar']],
-  ['src/ecrans/Reglages.jsx', ['LangueSetting', 'SettingsScreen:groupes', 'ImpressionBordereaux', 'nomPapier']],
+  // (4 déc.) La connexion a quitté App.jsx : sans cette ligne, F1 ne la regardait plus (le --prouve réparé l'a montré).
+  ['src/ecrans/Connexion.jsx', ['AuthScreen', 'CaptchaConnexion', 'LiensLegaux']],
+  ['src/ecrans/Reglages.jsx', ['LangueSetting', 'SettingsScreen:groupes', 'ImpressionBordereaux', 'nomPapier',
+    // (24 nov., textes-restes) Paramètres → Mon compte → Appareils connectés : sessions, boutons, confirmations.
+    'AppareilsConnectes', 'seDeconnecterPartout', 'deconnecterLesAutres', 'quandCourt']],
+  // (24 nov., textes-restes) La porte de confidentialité : le premier écran si la vérification échoue.
+  ['src/PorteConfidentialite.jsx', ['PorteConfidentialite', 'heureCourte']],
   // (11 nov., lot vestiaire-plus) Vestiaire : le parcours, les photos exigées, la baisse de prix, les offres.
   ['src/ParcoursVestiaire.jsx', ['*']],
   ['src/PhotosVestiaire.jsx', ['*']],
@@ -187,7 +205,9 @@ async function principal() {
   let nAppels = 0;
   for (const f of fichiers) {
     const src = fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
-    if (!/from ['"][./]*(?:\.\.\/)*i18n\/index\.js['"]|from ['"]\.\/index\.js['"]/.test(src) && !/i18n[\\/]index\.js$/.test(f)) continue;
+    // (4 déc.) Aussi un module pur qui REÇOIT `tr` en paramètre (`texteContenu(c, tr)`) : sa clé s'affiche tout autant.
+    const recoitTr = /\(\s*(?:[\w{}\s,=]*,\s*)?trj?\s*(?:=[^,)]*)?\)\s*(?:=>|\{)/.test(src) || /function\s+\w*\s*\([^)]*\btrj?\b[^)]*\)/.test(src);
+    if (!/from ['"][./]*(?:\.\.\/)*i18n\/index\.js['"]|from ['"]\.\/index\.js['"]/.test(src) && !/i18n[\\/]index\.js$/.test(f) && !recoitTr) continue;
     for (const m of src.matchAll(/\b(?:trj|tr|t)\(\s*'([a-z][\w-]*(?:\.[\w-]+)+)'/g)) { nAppels++; if (!(m[1] in fr)) absentes.push(`${path.relative(R, f)} : ${m[1]}`); }
     // tr(cond ? 'a' : 'b') : les deux branches
     for (const m of src.matchAll(/\btr\(\s*[^'()]*?\?\s*'([a-z][\w-]*(?:\.[\w-]+)+)'\s*:\s*'([a-z][\w-]*(?:\.[\w-]+)+)'/g)) for (const k of [m[1], m[2]]) { nAppels++; if (!(k in fr)) absentes.push(`${path.relative(R, f)} : ${k}`); }
@@ -203,6 +223,173 @@ async function principal() {
   const moments = [...acc.matchAll(/\{ id: '(\w+)', capture: '\w+' \}/g)].map((m) => m[1]);
   const momKo = moments.flatMap((id) => ['titre', 'texte', 'alt', 'point1', 'point2'].map((c) => `accueil.moment.${id}.${c}`)).filter((k) => !(k in fr));
   dit(moments.length >= 4 && !momKo.length, `C3 les ${moments.length} moments de l'accueil ont leurs cinq clés`, momKo);
+
+  // ── C4-C7 (4 déc., correctifs-traductions) LES CLÉS FABRIQUÉES ──
+  // C1 ne lisait que `tr('a.b')` écrit en clair : `tr('gp.court.' + b.geste)` et `tr('adist.g.' + c.geste)` passaient sans
+  // être jugés, et l'écran montrait « gp.court.reessayer », « adist.g.supprimer » (la règle R1 rend la clé brute).
+  // Désormais : C4 tout appel dont les valeurs se DÉDUISENT du code (littéraux, `cond ? 'a' : 'b'`, `['a','b'].includes(x) ? x
+  // : 'c'`, une constante locale, le retour d'une fonction locale) est déplié et chaque clé doit exister ; C5 les DOMAINES
+  // déclarés ci-dessous (les gestes : tirés de LEUR source, `ADIST_GESTES`, les `non(…)` de la porte, `GESTES_SITES`) ;
+  // C6 un appel fabriqué à partir d'un `geste` qui n'est ni déplié ni déclaré rougit (on ne laisse plus passer cette
+  // classe) ; C7 chaque préfixe fabriqué a au moins une clé (un préfixe renommé d'un seul côté).
+  const asts = new Map();
+  const ast = (rel) => { if (!asts.has(rel)) { let a = null; try { a = parser.parse(lire(rel), { sourceType: 'module', plugins: ['jsx'] }); } catch (_) { a = null; } asts.set(rel, a); } return asts.get(rel); };
+  const parcourir = (n, f) => { if (!n || typeof n !== 'object') return; if (Array.isArray(n)) { n.forEach((x) => parcourir(x, f)); return; } if (typeof n.type === 'string') f(n); for (const k of Object.keys(n)) if (k !== 'loc' && k !== 'start' && k !== 'end' && k !== 'extra' && n[k] && typeof n[k] === 'object') parcourir(n[k], f); };
+  const sansGel = (e) => (e && e.type === 'CallExpression' && e.callee && e.callee.type === 'MemberExpression' && e.callee.object.name === 'Object' && e.callee.property.name === 'freeze' ? e.arguments[0] : e);
+  // Les déclarations d'un fichier : variables (`const X = …` ; un nom déclaré plusieurs fois ⇒ TOUTES ses valeurs, jamais
+  // une devinée) et fonctions. Un nom aussi paramètre ou réaffecté n'est pas déductible.
+  const portee = (a) => {
+    const vars = new Map(), fns = new Map(), pas = new Set();
+    parcourir(a && a.program, (n) => {
+      if (n.type === 'VariableDeclarator' && n.id && n.id.type === 'Identifier') { if (!n.init) pas.add(n.id.name); else vars.set(n.id.name, [...(vars.get(n.id.name) || []), n.init]); }
+      if (n.type === 'FunctionDeclaration' && n.id) fns.set(n.id.name, n);
+      if (/Function/.test(n.type)) for (const x of n.params || []) parcourir(x, (m) => { if (m.type === 'Identifier') pas.add(m.name); });
+      if (n.type === 'AssignmentExpression' && n.left.type === 'Identifier') pas.add(n.left.name);
+    });
+    for (const d of pas) vars.delete(d);
+    return { vars, fns };
+  };
+  // Les valeurs possibles d'une expression, ou null (pas déductible du code).
+  const feuilles = (e, P, pile = 0) => {
+    if (!e || pile > 12) return null;
+    const pl = (x) => feuilles(x, P, pile + 1);
+    switch (e.type) {
+      case 'StringLiteral': return [e.value];
+      case 'NumericLiteral': return [String(e.value)];
+      case 'ParenthesizedExpression': return pl(e.expression);
+      case 'ConditionalExpression': {
+        const t = e.test;
+        // ['a','b'].includes(x) ? x : 'c'  ⇒  a, b, c
+        if (t && t.type === 'CallExpression' && t.callee.type === 'MemberExpression' && t.callee.property.name === 'includes' && t.callee.object.type === 'ArrayExpression'
+          && t.arguments[0] && e.consequent.type === t.arguments[0].type && JSON.stringify(e.consequent.name || e.consequent.property && e.consequent.property.name) === JSON.stringify(t.arguments[0].name || t.arguments[0].property && t.arguments[0].property.name)) {
+          const l = t.callee.object.elements.map(pl); const b = pl(e.alternate);
+          return l.every(Boolean) && b ? [...l.flat(), ...b] : null;
+        }
+        const a = pl(e.consequent), b = pl(e.alternate); return a && b ? [...a, ...b] : null;
+      }
+      case 'LogicalExpression': { const a = pl(e.left), b = pl(e.right); return a && b ? [...a, ...b] : null; }
+      case 'BinaryExpression': { if (e.operator !== '+') return null; const a = pl(e.left), b = pl(e.right); return a && b ? a.flatMap((x) => b.map((y) => x + y)) : null; }
+      case 'TemplateLiteral': {
+        let acc = [''];
+        for (let i = 0; i < e.quasis.length; i++) {
+          acc = acc.map((x) => x + e.quasis[i].value.cooked);
+          if (i < e.expressions.length) { const v = pl(e.expressions[i]); if (!v) return null; acc = acc.flatMap((x) => v.map((y) => x + y)); }
+        }
+        return acc;
+      }
+      case 'Identifier': {
+        const inits = P.vars.get(e.name); if (!inits) return null;
+        const r = [];
+        for (const init of inits) {
+          if (init.type === 'CallExpression' && init.callee.type === 'Identifier' && P.fns.has(init.callee.name)) {
+            let ok = true;
+            parcourir(P.fns.get(init.callee.name).body, (n) => { if (n.type === 'ReturnStatement') { const v = n.argument ? pl(n.argument) : ['']; if (v) r.push(...v.filter((x) => x !== '')); else ok = false; } });
+            if (!ok) return null;
+          } else { const v = pl(init); if (!v) return null; r.push(...v); }
+        }
+        return r;
+      }
+      default: return null;
+    }
+  };
+  const constante = (rel, nom) => { const a = ast(rel); if (!a) return null; const v = portee(a).vars.get(nom); return v && v.length === 1 ? sansGel(v[0]) : null; };
+  const valeursDe = (rel, nom) => { const c = constante(rel, nom); if (!c) return null; if (c.type === 'ArrayExpression') return c.elements.map((x) => x && x.type === 'StringLiteral' ? x.value : null); if (c.type === 'ObjectExpression') return c.properties.map((p) => p.key && (p.key.name || p.key.value)); return null; };
+  // Les arguments d'un appel à `non(raison, vars, geste)` de la porte (src/agir/peutAgir.js).
+  const argsDe = (rel, fn, i) => {
+    const a = ast(rel); if (!a) return { vals: null, ko: [`${rel} illisible`] };
+    const P = portee(a); const vals = new Set(); const ko = [];
+    parcourir(a.program, (n) => {
+      if (n.type !== 'CallExpression' || !n.callee || n.callee.name !== fn) return;
+      const x = n.arguments[i]; if (!x || x.type === 'NullLiteral') return;
+      const v = feuilles(x, P); if (!v) ko.push(`${rel}:${n.loc.start.line} ${fn}(…) argument ${i + 1} pas déductible`); else v.forEach((y) => vals.add(y));
+    });
+    return { vals: [...vals], ko };
+  };
+  const argsNon = (i) => argsDe('src/agir/peutAgir.js', 'non', i);
+  // Les valeurs de la propriété `prop` (puis `sous`) des objets écrits dans la fonction `fn` (ou tout le fichier) ; une
+  // valeur qui n'est que le nom de la propriété (`{ geste }`, un paramètre) se lit ailleurs (argsDe).
+  const propDans = (rel, fn, prop, sous = null) => {
+    const a = ast(rel); if (!a) return { vals: null, ko: [`${rel} illisible`] };
+    const P = portee(a); const vals = new Set(); const ko = [];
+    let zone = a.program;
+    if (fn) { zone = null; parcourir(a.program, (n) => { if (!zone && n.type === 'FunctionDeclaration' && n.id && n.id.name === fn) zone = n.body; }); if (!zone) return { vals: null, ko: [`${rel} : ${fn} introuvable`] }; }
+    parcourir(zone, (n) => {
+      if (n.type !== 'ObjectProperty' || !n.key || (n.key.name || n.key.value) !== prop) return;
+      const lire1 = (x) => { if (!x || x.type === 'NullLiteral' || (x.type === 'Identifier' && x.name === prop)) return; const v = feuilles(x, P); if (!v) ko.push(`${rel}:${x.loc ? x.loc.start.line : 0} ${prop} pas déductible`); else v.forEach((y) => vals.add(y)); };
+      const valeurs = []; const plat = (x) => { if (x && x.type === 'ConditionalExpression') { plat(x.consequent); plat(x.alternate); } else valeurs.push(x); }; plat(n.value);
+      for (const x of valeurs) { if (!sous) { lire1(x); continue; } if (x && x.type === 'ObjectExpression') { const q = x.properties.find((p) => p.key && (p.key.name || p.key.value) === sous); if (q) lire1(q.value); } else if (x && x.type !== 'NullLiteral') ko.push(`${rel}:${x.loc ? x.loc.start.line : 0} ${prop}.${sous} pas déductible`); }
+    });
+    return { vals: [...vals], ko };
+  };
+  const union = (...rs) => ({ vals: rs.every((r) => r.vals) ? [...new Set(rs.flatMap((r) => r.vals))] : null, ko: rs.flatMap((r) => r.ko) });
+  const sauf = (r, l) => ({ ...r, vals: r.vals && r.vals.filter((v) => !l.includes(v)) });
+  // LES DOMAINES : une clé fabriquée dans le code ⇒ ses valeurs, lues dans LEUR source (jamais recopiées ici).
+  //   prefixe : le début littéral de la clé ; suffixe : la fin ; fichiers : où l'appel vit ; valeurs() : { vals, ko }.
+  const sitesDe = () => { const c = constante('src/gestesSites.js', 'GESTES_SITES'); const r = []; if (!c || c.type !== 'ObjectExpression') return null;
+    for (const s of c.properties) { const g = sansGel(s.value); if (!g || g.type !== 'ObjectExpression') return null; for (const p of g.properties) if (p.value.type !== 'NullLiteral') r.push(`${p.key.name || p.key.value}.${s.key.name || s.key.value}`); } return r; };
+  const DOMAINES = [
+    { prefixe: 'gp.court.', fichiers: ['src/GestesPartout.jsx'], valeurs: () => { const r = argsNon(2); return { vals: r.vals && [...r.vals, 'autre'], ko: r.ko }; }, source: 'le geste des `non(…)` de src/agir/peutAgir.js, et « autre »' },
+    { prefixe: 'agir.raison.', fichiers: ['src/agir/peutAgir.js'], valeurs: () => argsNon(0), source: 'la raison des `non(…)` de src/agir/peutAgir.js' },
+    { prefixe: 'adist.g.', fichiers: ['src/aDistance/EcranADistance.jsx'], valeurs: () => ({ vals: valeursDe('src/aDistance.js', 'ADIST_GESTES'), ko: [] }), source: 'ADIST_GESTES (src/aDistance.js)' },
+    { prefixe: 'adist.f.', fichiers: ['src/aDistance/EcranADistance.jsx'], valeurs: () => ({ vals: valeursDe('src/aDistance.js', 'ADIST_GESTES'), ko: [] }), source: 'ADIST_GESTES (src/aDistance.js)' },
+    { prefixe: 'gp.g.', fichiers: ['src/GestesPartout.jsx'], valeurs: () => ({ vals: valeursDe('src/gestesSites.js', 'GESTES_PARTOUT'), ko: [] }), source: 'GESTES_PARTOUT (src/gestesSites.js)' },
+    { prefixe: 'gp.c.', fichiers: ['src/GestesPartout.jsx'], valeurs: () => ({ vals: valeursDe('src/gestesSites.js', 'GESTES_PARTOUT'), ko: [] }), source: 'GESTES_PARTOUT (src/gestesSites.js)' },
+    { prefixe: 'gp.', fichiers: ['src/GestesPartout.jsx'], motif: /'gp\.'\s*\+\s*geste\s*\+\s*'\.'\s*\+\s*a\.site/, valeurs: () => ({ vals: sitesDe(), ko: [] }), source: 'GESTES_SITES (src/gestesSites.js), geste × site' },
+    // (5 déc., sante-comptes) les boutons d'« État des comptes » : la liste fermée GESTES_TABLEAU (src/brancher/tableauComptes.js).
+    { prefixe: 'edc.b.', fichiers: ['src/brancher/TableauComptes.jsx'], valeurs: () => ({ vals: valeursDe('src/brancher/tableauComptes.js', 'GESTES_TABLEAU'), ko: [] }), source: 'GESTES_TABLEAU (src/brancher/tableauComptes.js)' },
+    // (5 déc., Administration lot 2) les gestes comptés : la liste fermée BOUTONS (src/mesuresTerrain.js).
+    { prefixe: 'adm.geste.', fichiers: ['src/composants/AdminComptes.jsx'], valeurs: () => ({ vals: valeursDe('src/mesuresTerrain.js', 'BOUTONS'), ko: [] }), source: 'BOUTONS (src/mesuresTerrain.js)' },
+    { prefixe: 'pn.court.', fichiers: ['src/App.jsx'], valeurs: () => ({ vals: valeursDe('src/parcoursNouveau/regle.js', 'ETAPES_NOUVEAU'), ko: [] }), source: 'ETAPES_NOUVEAU (src/parcoursNouveau/regle.js)' },
+    // « baisser » n'a pas de bouton `bc.geste.*` : sa ligne porte « Appliquer » (src/BaissesConseillees.jsx).
+    { prefixe: 'bc.geste.', fichiers: ['src/BaissesConseillees.jsx'], valeurs: () => sauf(union(argsDe('src/baisseConseillee.js', 'garder', 2), propDans('src/baisseConseillee.js', null, 'geste')), ['baisser']), source: 'le geste de src/baisseConseillee.js' },
+    { prefixe: 'lit2.geste.', fichiers: ['src/LitigesEnCours.jsx'], valeurs: () => propDans('src/litigesTousSites.js', 'gesteRetourAchat', 'cle'), source: 'gesteRetourAchat (src/litigesTousSites.js)' },
+    { prefixe: 'trouve.geste.', fichiers: ['src/accueilReste/AccueilReste.jsx'], motif: /trouve\.geste\.\$\{l\.geste\.cle\}/, valeurs: () => propDans('src/accueilReste/trouveChezToi.js', null, 'geste', 'cle'), source: 'le geste de src/accueilReste/trouveChezToi.js' },
+    { prefixe: 'rep.geste.', fichiers: ['src/ecrans/Republier.jsx'], valeurs: () => propDans('src/repubEtapes.js', 'gesteProbleme', 'geste'), source: 'gesteProbleme (src/repubEtapes.js)' },
+    { prefixe: 'lotachat.geste.', fichiers: ['src/natif/ecrans/DiviserAchat.jsx'], valeurs: () => propDans('src/achatDivise.js', null, 'geste'), source: 'l’historique de src/achatDivise.js' },
+    // Les codes de l'extension, ramenés à leur liste blanche (sinon « autre ») par src/connexions/connexions.js.
+    { prefixe: 'cnx.arret.', fichiers: ['src/connexions/connexions.js'], valeurs: () => ({ vals: (valeursDe('src/connexions/connexions.js', 'ARRETS') || [null]).concat('autre'), ko: [] }), source: 'ARRETS (src/connexions/connexions.js), et « autre »' },
+    { prefixe: 'cnx.sante.', fichiers: ['src/connexions/connexions.js'], valeurs: () => ({ vals: (valeursDe('src/connexions/connexions.js', 'SANTES') || [null]).filter((v) => v !== 'ok').concat('autre'), ko: [] }), source: 'SANTES (src/connexions/connexions.js) sauf « ok », et « autre »' },
+  ];
+  const absDom = [], koDom = [];
+  for (const d of DOMAINES) {
+    const { vals, ko } = d.valeurs();
+    koDom.push(...ko);
+    if (!vals || !vals.length || vals.some((v) => typeof v !== 'string')) { koDom.push(`${d.prefixe}* : ${d.source} illisible`); continue; }
+    const utilise = d.fichiers.some((f) => { try { const s = lire(f); return d.motif ? d.motif.test(s) : s.includes(`'${d.prefixe}' +`) || s.includes(`'${d.prefixe}'+`); } catch (_) { return false; } });
+    if (!utilise) koDom.push(`${d.prefixe}* : plus fabriquée dans ${d.fichiers.join(', ')} (domaine à retirer ou à corriger)`);
+    for (const v of vals) if (!((d.prefixe + v + (d.suffixe || '')) in fr)) absDom.push(`${d.prefixe}${v}${d.suffixe || ''}  (${d.source})`);
+  }
+  dit(!koDom.length, `C5 les ${DOMAINES.length} domaines de clés fabriquées se lisent dans leur source`, koDom);
+  dit(!absDom.length, 'C5 chaque valeur d’un domaine déclaré (gestes, raisons, étapes) a sa clé en français', absDom);
+  // Les appels fabriqués de tout src/ (tr, trj ; t seulement s'il est importé de src/i18n).
+  const deplies = [], nonCouverts = [], prefixesVides = [];
+  let nDeplies = 0, nFabriques = 0;
+  const debut = (e) => { if (!e) return null; if (e.type === 'StringLiteral') return e.value; if (e.type === 'BinaryExpression' && e.operator === '+') return debut(e.left); if (e.type === 'TemplateLiteral') return e.quasis[0].value.cooked; return null; };
+  const nomme = (e, re) => { let oui = false; parcourir(e, (n) => { if ((n.type === 'Identifier' && re.test(n.name)) || (n.type === 'MemberExpression' && !n.computed && n.property && re.test(n.property.name || ''))) oui = true; }); return oui; };
+  for (const f of fichiers) {
+    const rel = path.relative(R, f);
+    const brut = fs.readFileSync(f, 'utf8');
+    if (!/\b(?:tr|trj)\(/.test(brut)) continue;
+    const a = ast(rel); if (!a) continue;
+    const P = portee(a);
+    const tImporte = /import\s*\{[^}]*\bt\b[^}]*\}\s*from\s*['"][./]*(?:\.\.\/)*i18n\/index\.js['"]/.test(brut);
+    parcourir(a.program, (n) => {
+      if (n.type !== 'CallExpression' || !n.callee || n.callee.type !== 'Identifier') return;
+      if (!(n.callee.name === 'tr' || n.callee.name === 'trj' || (n.callee.name === 't' && tImporte))) return;
+      const x = n.arguments[0]; if (!x || x.type === 'StringLiteral') return;
+      const d0 = debut(x); if (d0 == null || !/^[a-z][\w-]*\./.test(d0)) return;   // pas une clé (ou pas la traduction)
+      nFabriques++;
+      const v = feuilles(x, P);
+      const ou = `${rel}:${n.loc ? n.loc.start.line : 0}`;
+      // Une valeur vide (`x ? 'a' : ''`) finit la clé par « . » : c'est la branche gardée (`arret ? tr('…' + arret) : …`).
+      if (v) { nDeplies++; for (const k of v) if (k && !/\.$/.test(k) && !(k in fr)) deplies.push(`${ou} : ${k}`); return; }
+      if (!Object.keys(fr).some((k) => k.startsWith(d0))) prefixesVides.push(`${ou} : ${d0}…`);
+      if (nomme(x, /^geste$/) && !DOMAINES.some((d) => d0 === d.prefixe && d.fichiers.includes(rel))) nonCouverts.push(`${ou} : '${d0}' + … (un geste : déclarer son domaine dans DOMAINES)`);
+    });
+  }
+  dit(nFabriques > 300 && nDeplies > 30 && !deplies.length, `C4 chaque clé fabriquée dont les valeurs se déduisent du code existe en français (${nDeplies} appels dépliés sur ${nFabriques} fabriqués)`, deplies);
+  dit(!nonCouverts.length, 'C6 chaque clé fabriquée à partir d’un geste est dépliée ou a son domaine déclaré', nonCouverts);
+  dit(!prefixesVides.length, 'C7 chaque préfixe de clé fabriquée a au moins une clé en français', prefixesVides);
 
   // ── F. pas de français en dur dans les écrans migrés ──
   console.log('\n── F. aucun texte en dur dans les écrans migrés');
@@ -287,8 +474,11 @@ async function principal() {
 // ── --prouve : chaque mutation doit rougir ──
 if (process.argv.includes('--prouve')) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'trad-'));
-  const copier = (rel) => { const d = path.join(tmp, rel); fs.mkdirSync(path.dirname(d), { recursive: true }); fs.copyFileSync(path.join(R, rel), d); };
-  const FICHIERS = ['src/i18n/index.js', 'src/i18n/react.js', 'src/i18n/ChoixLangue.jsx', 'src/Accueil.jsx', 'src/profil/MenuProfil.jsx', 'src/composants/GardeEcran.jsx', 'src/main.jsx', 'src/App.jsx', 'src/ecrans/Reglages.jsx', 'api/_lib/plan-regle.js', ...LANGUES.map((l) => `src/i18n/langues/${l}.js`), ...LANGUES.map((l) => `src/i18n/langues/${l}-accueil.js`)];
+  // (4 déc.) Tout src/ : les dictionnaires sont découpés (src/i18n/langues/<l>/*.js) et C5 lit les sources des domaines.
+  // Avant, la copie n'avait que les fichiers d'entrée : elle était ROUGE avant toute mutation, et chaque mutation
+  // « rougissait » pour cette mauvaise raison. Le témoin (copie non mutée) doit maintenant être vert.
+  const copier = (rel) => { const d = path.join(tmp, rel); fs.mkdirSync(path.dirname(d), { recursive: true }); fs.cpSync(path.join(R, rel), d, { recursive: true }); };
+  const FICHIERS = ['src', 'api/_lib'];   // plan-regle.js importe plan-offres.js
   const MUTS = [
     ['une clé manque en allemand', 'src/i18n/langues/de.js', /\n\s*"nav\.ventes": [^\n]*/, ''],
     ['une clé de l’accueil rangée avec l’app', 'src/i18n/langues/fr-accueil.js', /\n\s*"accueil\.hero\.titre": [^\n]*/, ''],
@@ -296,29 +486,55 @@ if (process.argv.includes('--prouve')) {
     ['un pluriel sans `one` en espagnol', 'src/i18n/langues/es.js', /("reglages\.recherche\.trouves": \{ )one: "[^"]*", /, '$1'],
     ['un texte anglais trois fois trop long', 'src/i18n/langues/en.js', /("nav\.annonces": ")([^"]*)"/, '$1$2 $2 $2 $2 $2 and more words to overflow"'],
     ['« Se déconnecter » remis en dur dans le menu du profil', 'src/profil/MenuProfil.jsx', "tr('profil.deconnexion'),onDeconnexion", "'Se déconnecter',onDeconnexion"],
-    ['un placeholder en dur à la connexion', 'src/App.jsx', "placeholder={tr('auth.champ.prenomPlaceholder')}", 'placeholder="Ton prénom (facultatif)"'],
+    ['un placeholder en dur à la connexion', 'src/ecrans/Connexion.jsx', "placeholder={tr('auth.champ.prenomPlaceholder')}", 'placeholder="Ton prénom (facultatif)"'],
     ['une ligne de Paramètres en dur', 'src/ecrans/Reglages.jsx', "lib:tr('reglages.corbeille.lib')", "lib:'Corbeille'"],
     ['une clé appelée mais absente du français', 'src/ecrans/Reglages.jsx', "tr('reglages.recherche.effacer')", "tr('reglages.recherche.effacerTout')"],
     ['la phrase Solo recopiée de travers', 'src/i18n/langues/fr-accueil.js', /("accueil\.offre\.solo\.phrase": "Un compte)/, '$1 et demi'],
     ['le repli sur le français retiré', 'src/i18n/index.js', 'if (e == null) e = fr[cle];', ''],
     ['la langue du navigateur ignorée', 'src/i18n/index.js', "if (estLangue(l)) return l;", ''],
+    // (4 déc.) Les clés fabriquées.
+    ['C5 un geste neuf rendu par la porte sans sa clé gp.court.*', 'src/agir/peutAgir.js', "if (!Array.isArray(presences)) return non('passu', base, 'reessayer');\n  const allumees", "if (!Array.isArray(presences)) return non('passu', base, 'relire-presences');\n  const allumees", 'C5'],
+    ['C5 une raison neuve de la porte sans sa clé agir.raison.*', 'src/agir/peutAgir.js', "return non('aucune', base, 'ouvrir-site');", "return non('personne', base, 'ouvrir-site');", 'C5'],
+    ['C5 un geste neuf dans ADIST_GESTES sans adist.g.* / adist.f.*', 'src/aDistance.js', "aimes: ['vestiaire'],", "aimes: ['vestiaire'], tamponner: ['vinted'],", 'C5'],
+    ['C5 la clé gp.court.reessayer retirée (des cinq langues : D2 reste vert)', null, /\n\s*"gp\.court\.reessayer": [^\n]*/, '', 'C5'],
+    ['C4 une branche dépliable vers une clé absente', 'src/GestesPartout.jsx', "'relierEbay'", "'relierEbayCompte'", 'C4'],
+    ['C6 un geste fabriqué sous un préfixe sans domaine', 'src/LitigesEnCours.jsx', "tr('lit2.geste.' + l.geste.cle)", "tr('lit2.' + l.geste.cle)", 'C6'],
+    ['C7 un préfixe fabriqué sans aucune clé', 'src/GestesPartout.jsx', "tr('gp.g.' + geste)", "tr('gp.geste.' + geste)", 'C7'],
+    ['C1 une clé absente dans un module qui reçoit `tr`', 'src/contenuColis.js', "tr('achats.contenu.retour'", "tr('achats.contenu.retourne'", 'C1'],
   ];
-  let rouges = 0;
-  for (const [nom, rel, avant, apres] of MUTS) {
+  const preparer = () => {
     fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp);
     FICHIERS.forEach(copier);
     try { fs.symlinkSync(path.join(R, 'node_modules'), path.join(tmp, 'node_modules')); } catch (_) {}
+  };
+  const lancer = () => spawnSync(process.execPath, [__filename], { env: { ...process.env, TRAD_RACINE: tmp }, encoding: 'utf8', timeout: 120000 });
+  preparer();
+  const temoin = lancer();
+  console.log(`${temoin.status === 0 ? '✅' : '❌'} témoin : la copie NON mutée est ${temoin.status === 0 ? 'verte' : 'ROUGE (les mutations ne prouveraient rien)'}`);
+  if (temoin.status !== 0) console.log(String(temoin.stdout).split('\n').filter((x) => x.startsWith('❌')).join('\n').slice(0, 2000));
+  let rouges = 0;
+  for (const [nom, rel, avant, apres, attendu] of MUTS) {
+    preparer();
+    if (rel === null) {   // la même retouche dans les cinq langues (une clé retirée partout)
+      let n = 0;
+      for (const l of LANGUES) { const f = path.join(tmp, 'src/i18n/langues', l, 'gestesPartout.js'); const s0 = fs.readFileSync(f, 'utf8'); const s1 = s0.replace(avant, apres); if (s1 !== s0) { n++; fs.writeFileSync(f, s1); } }
+      if (n !== LANGUES.length) { console.log(`❌ mutation « ${nom} » : motif introuvable (elle ne prouve rien)`); continue; }
+      const r = lancer(); const bon = r.status !== 0 && (!attendu || new RegExp('^❌ ' + attendu + ' ', 'm').test(r.stdout)); if (bon) rouges++;
+      console.log(`${bon ? '✅' : '❌'} mutation « ${nom} » ⇒ ${r.status !== 0 ? 'ROUGE' + (attendu ? (bon ? ` (${attendu})` : ` mais pas ${attendu}`) : '') : 'encore vert'}`);
+      continue;
+    }
     const f = path.join(tmp, rel); const src = fs.readFileSync(f, 'utf8');
     const nouv = src.replace(avant, apres);
     if (nouv === src) { console.log(`❌ mutation « ${nom} » : motif introuvable (elle ne prouve rien)`); continue; }
     fs.writeFileSync(f, nouv);
-    const r = spawnSync(process.execPath, [__filename], { env: { ...process.env, TRAD_RACINE: tmp }, encoding: 'utf8', timeout: 120000 });
-    if (r.status !== 0) rouges++;
-    console.log(`${r.status !== 0 ? '✅' : '❌'} mutation « ${nom} » ⇒ ${r.status !== 0 ? 'ROUGE' : 'encore vert'}`);
+    const r = lancer();
+    const bon = r.status !== 0 && (!attendu || new RegExp('^❌ ' + attendu + ' ', 'm').test(r.stdout));
+    if (bon) rouges++;
+    console.log(`${bon ? '✅' : '❌'} mutation « ${nom} » ⇒ ${r.status !== 0 ? 'ROUGE' + (attendu ? (bon ? ` (${attendu})` : ` mais pas ${attendu}`) : '') : 'encore vert'}`);
   }
   fs.rmSync(tmp, { recursive: true, force: true });
-  console.log(`\n${rouges === MUTS.length ? '✅' : '❌'} ${rouges}/${MUTS.length} mutations rouges`);
-  process.exit(rouges === MUTS.length ? 0 : 1);
+  console.log(`\n${rouges === MUTS.length && temoin.status === 0 ? '✅' : '❌'} ${rouges}/${MUTS.length} mutations rouges, témoin ${temoin.status === 0 ? 'vert' : 'ROUGE'}`);
+  process.exit(rouges === MUTS.length && temoin.status === 0 ? 0 : 1);
 } else {
   principal().then((k) => process.exit(k ? 1 : 0), (e) => { console.error(e); process.exit(1); });
 }

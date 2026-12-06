@@ -225,7 +225,8 @@ function mrFragment({ n, cp, k, jours }) {
   dit(/x\.b && x\.b\.suivi/.test(fv) && /x\.v && x\.v\.suivi/.test(fv) && !/titre|title|marque|brand|taille/.test(fv), 'le n° d’une vente vient de SON bordereau ou de SA vente Vestiaire — jamais du titre', fv.slice(0, 120));
   dit(/const sv = suiviVente\(x\);[\s\S]{0,500}ligneSuiviVente\(x, sv\)/.test(app), 'Ventes · Envoyés : la ligne de suivi sur chaque colis en cours');
   dit(/code === 'imprime-pas-depose'[\s\S]{0,200}ligneSuiviVente\(/.test(app), 'Ventes · À envoyer : seulement « imprimé, pas déposé »');
-  dit(/\{!cancelled && \(\(\)=>\{ const su = suivi \|\| suivisAchat\(o, indexSuivisAchats\)\[0\]; if \(!su\) return null;[\s\S]{0,900}<LigneSuivi /.test(app), 'Achats : la ligne de suivi sur CHAQUE achat qui a un n° prouvé (pas seulement en route)');
+  // (29 nov., achats-suivi) Sans n° : la rangée dit le transporteur NOMMÉ par une source reliée (logo + nom), puis rien d'autre.
+  dit(/\{!cancelled && \(\(\)=>\{ const su = suivi \|\| suivisAchat\(o, indexSuivisAchats\)\[0\];[\s\S]{0,300}if \(!su\) \{[\s\S]{0,700}\}[\s\S]{0,900}<LigneSuivi /.test(app), 'Achats : la ligne de suivi sur CHAQUE achat qui a un n° prouvé (pas seulement en route)');
   dit(!/<PastilleTransporteur t=\{trA\}/.test(app), 'Achats : plus de puce grise pleine largeur au logo centré (capture de Julien)');
   dit(/const aVerifier = commandesAVerifier\(\);/.test(app) && /data-journee-suivi-verifier=/.test(app) && /\(aVerifier\.n \? 1 : 0\)/.test(app), 'Ma journée : « N commandes à vérifier », compté dans les gestes');
   // (18 nov., moteur rapide 1b) le calcul vit dans `commandesAVerifierCalc` ; `commandesAVerifier` n'en garde que la clé.

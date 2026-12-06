@@ -1,5 +1,7 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { ModaleAccessible } from '../natif/modaleAccessible.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
+import { pauseLbcAgir, supprimerLbcAgir, compteLbcDe, publierLbcDepuisVrm, BoutonPublierLbc } from '../agir/Agir.jsx';   // (24 nov., lot agir-tout)
 import { problemesAnnonce } from '../verifAnnonce.js';
 import { bilanEnLigneLbc, quandLectureLbc, LIEN_MES_ANNONCES_LBC } from '../enLigneLbc.js';
 import { poserNombreAnnonces } from '../plateformes/nombresAnnonces.js';
@@ -137,7 +139,7 @@ function BoutonPublier({ place, id, croitVendue, photos = null, total = null, on
   // (20 nov., décision de Julien) Leboncoin : la publication se fait dans le panneau de l'extension, sur leboncoin.fr,
   // depuis CETTE annonce Vinted (son identifiant). L'app ne remplit plus le dépôt. eBay reste ici.
   if (lbc) return <span data-bouton-publier={fait ? 'fait' : 'panneau'} data-id={id}>{fait ? <span style={{ fontSize: 13, color: C.muted }}>{tr('actionsExt.dejaPubliee')}</span>
-    : <BoutonExtension className="vrm-ao-second" action="publier" site="leboncoin" ids={[String(id)]}/>}</span>;
+    : <BoutonPublierLbc className="vrm-ao-second" attrs={{ 'data-agir-publier-lbc': id }} onClick={() => publierLbcDepuisVrm(String(id), { panneau: () => ouvrirPanneau({ site: 'leboncoin', page: 'publier', ids: [String(id)], action: 'publier' }) })}>{tr('agir.lbc.publier')}</BoutonPublierLbc>}</span>;   // (24 nov., lot agir-tout) depuis VRM, sinon le panneau gardé
   return (
     <span data-bouton-publier={etat} data-id={id} data-photos={nPh == null ? undefined : nPh} data-photos-total={nTot == null ? undefined : nTot}
       style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3, maxWidth: '100%' }}>
@@ -206,11 +208,11 @@ function RaisonPublication({ n, place }) {
   const sansSouris = useSansSouris();
   useExtVivante();
   const r = raisonExtGlobale(sansSouris, { cap: place === 'lbc' ? 'publication' : 'publication-ebay', role: 'publie tes annonces' });
-  useVoixExt(r && n ? r.code : null);
+  const voixRef = useVoixExt(r && n ? r.code : null);   // (30 nov.) la voix ne compte que bandeau VISIBLE
   if (!r && n && place === 'lbc' && relaisVivant()) return <LigneRelais quoi="Publier sur Leboncoin :"/>;
   if (!r || !n) return null;
   return (
-    <div data-raison-publier={r.code} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, color: C.text, background: C.card,
+    <div ref={voixRef} data-raison-publier={r.code} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, color: C.text, background: C.card,
       border: `1px solid ${C.border}`, borderLeft: `3px solid ${C.warn}`, borderRadius: 12, padding: '9px 12px', marginBottom: 10, lineHeight: 1.45 }}>
       <span><b>Publier sur {place === 'lbc' ? 'Leboncoin' : 'eBay'}</b> — {r.texte}</span>
     </div>
@@ -325,7 +327,7 @@ function LeboncoinColis({ lbcVentes = { ventes: [] }, enSection = false, onglet 
             ? <button type="button" className="vrm-lbc-package-primary" data-imprime="1" data-imprime-lbc={o.txId} onClick={() => imprimerLbc(o, n)} style={{ flex: '1 1 160px', maxWidth: 340, textAlign: 'center', border: 'none', background: C.accent, color: C.onAccent || '#fff', borderRadius: 12, padding: '12px', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}><span className="vrm-lib-long">Imprimer le bordereau</span><span className="vrm-lib-court">Imprimer</span></button>
             : principal === 'imprimer'
             ? <a className="vrm-lbc-package-primary" href={/^https:\/\//i.test(String(o.label.voucherUrl)) ? o.label.voucherUrl : undefined} target="_blank" rel="noreferrer" title={extSait('lbcpdf') === 'retard' ? `Mets l'extension à jour (${EXT_CAPACITES.lbcpdf}) pour qu'il sorte tamponné du titre et du N°` : "Sans l'extension, le bordereau s'ouvre tel quel (sans N° ni titre)"} style={{ flex: '1 1 160px', maxWidth: 340, textAlign: 'center', border: 'none', background: C.accent, color: C.onAccent || '#fff', borderRadius: 12, padding: '12px', fontSize: 15, fontWeight: 600, textDecoration: 'none' }}><span className="vrm-lib-long">Imprimer le bordereau</span><span className="vrm-lib-court">Imprimer</span></a>
-            : <a className="vrm-lbc-package-primary" href={lbcUrl(o)} target="_blank" rel="noreferrer" style={{ flex: '1 1 160px', maxWidth: 340, textAlign: 'center', border: 'none', background: C.accent, color: C.onAccent || '#fff', borderRadius: 12, padding: '12px', fontSize: 15, fontWeight: 600, textDecoration: 'none' }}><span className="vrm-lib-long">Générer le bordereau</span><span className="vrm-lib-court">Générer</span></a>}
+            : <a className="vrm-lbc-package-primary" href={lbcUrl(o)} target="_blank" rel="noreferrer" data-ss-geste-ligne="" style={{ flex: '1 1 160px', maxWidth: 340, minHeight: 44, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', border: '1px solid var(--n-bord, ' + C.border + ')', background: 'var(--n-carte-2, ' + C.card + ')', color: 'var(--n-encre, ' + C.text + ')', borderRadius: 12, padding: '10px 12px', fontSize: 15, fontWeight: 600, textDecoration: 'none' }}><span className="vrm-lib-long">Générer le bordereau</span><span className="vrm-lib-court">Générer</span></a>}
           </div>
           {/* (20 nov., chasse-bugs-2 — décision « 4 oui ») « Marquer comme posté » retiré : le départ est constaté par l'état lu de Leboncoin. */}
         </div>
@@ -341,7 +343,7 @@ function LeboncoinColis({ lbcVentes = { ventes: [] }, enSection = false, onglet 
   // ── BORDEREAU PRÊT : ouvre l'onglet d'impression + propose de DÉPLACER le N° — exactement comme l'écran Colis Vinted
   // (même modale, même store). Posée par les deux dispositions (section de Ventes et écran Leboncoin).
   const modaleBord = bordResult ? (
-        <div onClick={() => { if (bordResult.url) URL.revokeObjectURL(bordResult.url); setBordResult(null); }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 1250, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+        <ModaleAccessible onFermer={() => { if (bordResult.url) URL.revokeObjectURL(bordResult.url); setBordResult(null); }} onClick={() => { if (bordResult.url) URL.revokeObjectURL(bordResult.url); setBordResult(null); }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 1250, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
           <div onClick={e => e.stopPropagation()} style={{ background: C.bg, borderRadius: 12, maxWidth: 420, width: '100%', padding: 16 }}>
             <div style={{ fontSize: 17, fontWeight: 700, color: C.text, marginBottom: 4 }}>Bordereau prêt</div>
             <div style={{ fontSize: 13, color: C.muted, lineHeight: 1.45, marginBottom: 16 }}>{bordResult.printed ? <>Il est <b>ouvert dans un nouvel onglet</b> : imprime-le. Sinon, le bouton ci-dessous.</> : <>Ouvre-le puis <b>Imprimer</b> (ou enregistre-le). Sur iPhone, le bouton de partage en bas.</>}</div>
@@ -351,7 +353,7 @@ function LeboncoinColis({ lbcVentes = { ventes: [] }, enSection = false, onglet 
             {bordResult.pdfBuf && <button type="button" data-imprime="1" data-tampon-deplacer="1" onClick={adjustBordPlacement} style={{ width: '100%', border: `1px solid ${C.border}`, borderRadius: 12, background: 'transparent', color: C.text, cursor: 'pointer', fontSize: 13, fontWeight: 400, padding: '11px', marginBottom: 8, fontFamily: 'inherit' }}>Déplacer le tampon</button>}
             <button type="button" onClick={() => { if (bordResult.url) URL.revokeObjectURL(bordResult.url); setBordResult(null); }} style={{ width: '100%', border: 'none', background: 'transparent', color: C.muted, cursor: 'pointer', fontSize: 13, fontWeight: 400, padding: '8px', fontFamily: 'inherit' }}>Fermer</button>
           </div>
-        </div>
+        </ModaleAccessible>
   ) : null;
   if (enSection) {
     const ouvrirLbc = (o) => { try { window.open(lbcUrl(o), '_blank', 'noopener'); } catch (_) {} };
@@ -1313,7 +1315,9 @@ function LeboncoinScreen() {
     if (!estActif()) return;
     // (15 nov., Annonces propre) La touche Leboncoin du sélecteur d'Annonces : SES annonces en ligne (la règle
     // `bilanEnLigneLbc`, le même nombre que `lbcCount`) ; lecture ratée ⇒ pas su (src/plateformes/nombresAnnonces.js).
-    poserNombreAnnonces('leboncoin', lbcRows === null ? null : bilanLbc.enLigne.length);
+    // (26 nov., fiabilité LBC) Ventes Leboncoin pas lues ⇒ pas su aussi : une annonce vendue reste `active` en base
+    // (mesuré le 20 oct.), seule sa vente la sort — sans elles le nombre se présenterait complet en la comptant.
+    poserNombreAnnonces('leboncoin', lbcRows === null || ventesLbcKO ? null : bilanLbc.enLigne.length);
     // (19 nov.) `choixVinted` (la liste de l'ancienne feuille « Relier à Vinted ») est retiré : le parcours « Relier mes annonces » calcule ses candidates.
     setData({ retirerAConfirmer, catalogueAds: lbcAds.filter(aLui), catalogueVentes: ventesLbc, sortiesLbc: sortiesLbc.map((a) => { const q = lbcSortieDe(a); return { id: String(a.id), plusVueAt: q === 'plusvue' ? a.plusVueAt : null, pauseAt: q === 'pause' ? a.pauseAt : null, compte: String(a.account || a.lbcUser || '') }; }), lecturesLbc, pasRevues: pasRevues.length, pasRevuesJours: pasRevues.length ? Math.floor(Math.min(...pasRevues.map(lbcJoursSansVoir))) : 0, liensPoses, liensMain: liens, preuveKO, aConfirmer: aConfirmerIds.size, echecLecture: echecLecture || listRowsBrut === null, postedKO, lbcJamaisLu: lbcJamaisLu || (lbcRows !== null && liveAds.length === 0), lbcKO: lbcRows === null, vendues, nEnLigne: online.length, nNumerotees, queue, removals, unlinked: unlinkedAsk, nonRelieesSansJumelle, ventesSansJumelle, doublons, aRelierVentes, ventesLbcKO, numsConnus: [...keysKnown], liveAds, autoMatched, retirees, repub: (preuveKO || ventesLbcKO || postedRows === null || lbcRows === null) ? null : repub, repubKO, baisse: lbcRows === null ? null : baisse, lbcAccounts, lbcConnecte, parCompte, postedCount: [...posted].filter((x) => /^\d+$/.test(x)).length, lbcCount: bilanLbc.enLigne.length, lbcAConfirmer: { n: bilanLbc.aConfirmer.length, ids: bilanLbc.aConfirmer.map((a) => String(a.id)), lu: bilanLbc.comptes.reduce((m, c) => (Number.isFinite(c.lu) && (m == null || c.lu < m) ? c.lu : m), null), jamais: bilanLbc.comptes.some((c) => !Number.isFinite(c.lu)) }, limit: pd.limit, plan: pd.plan, prep });
     setLoading(false);
@@ -1346,7 +1350,8 @@ function LeboncoinScreen() {
   const [pauseEnVol, setPauseEnVol] = useState(null);
   const [pauseRes, setPauseRes] = useState([]);
   // (20 nov., décision de Julien) La pause se fait dans le panneau de l'extension : l'app ouvre leboncoin.fr sur CETTE annonce.
-  const mettreEnPause = (r) => { if (r && r.id) ouvrirPanneau({ site: 'leboncoin', page: 'annonces', ids: [String(r.id)], action: 'pause' }); };
+  // (24 nov., lot agir-tout) DEPUIS VRM si l'extension a CE compte Leboncoin dans un onglet (la file) ; sinon le panneau (gardé).
+  const mettreEnPause = (r) => { if (r && r.id) pauseLbcAgir(r, { panneau: () => ouvrirPanneau({ site: 'leboncoin', compte: compteLbcDe(r) || '*', page: 'annonces', ids: [String(r.id)], action: 'pause' }) }); };
   // ── SUPPRIMER DE LEBONCOIN, SUR SON CLIC CONFIRMÉ (29 octobre) ──────────
   // Julien : « je veux pouvoir sur VRM supprimer une annonce de Leboncoin ».
   // Même chemin que la pause : l'app n'envoie qu'UN identifiant et la
@@ -1363,7 +1368,8 @@ function LeboncoinScreen() {
   };
   const [supprRes, setSupprRes] = useState([]);
   // (20 nov., décision de Julien) Supprimer : dans le panneau de l'extension (sa confirmation y est demandée).
-  const supprimerSurLbc = (r) => { if (r && r.id) ouvrirPanneau({ site: 'leboncoin', page: 'annonces', ids: [String(r.id)], action: 'supprimer' }); };
+  // (24 nov., lot agir-tout) DEPUIS VRM, après SA confirmation « sans retour » ; sinon le panneau (gardé, il redemande).
+  const supprimerSurLbc = (r) => { if (r && r.id) supprimerLbcAgir(r, { confirmer: askConfirm, panneau: () => ouvrirPanneau({ site: 'leboncoin', compte: compteLbcDe(r) || '*', page: 'annonces', ids: [String(r.id)], action: 'supprimer' }) }); };
   const phraseSuppr = (x) => {
     const rp = x.rep;
     const cite = rp && rp.reponse ? ` « ${String(rp.reponse).slice(0, 160)} »` : '';
@@ -1504,10 +1510,10 @@ function LeboncoinScreen() {
       {porteRepubLbc ? (
         <div data-repub-lbc-porte={data.repub === null ? 'pas-su' : String(data.repub.length)} style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', border: `1px solid ${C.border}`, background: C.card, borderRadius: 12, padding: '12px 16px', marginBottom: 14 }}>
           <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>Republier sur Leboncoin</div>
-            <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.45 }}>{data.repub === null ? "Pas vérifié (lecture ratée) : touche « ↻ Actualiser »." : <>{`${data.repub.length} annonce${data.repub.length > 1 ? 's' : ''} peu${data.repub.length > 1 ? 'vent' : 't'} l'être`}{' '}<Pourquoi titre="Republier sur Leboncoin">Supprimer puis remettre une annonce comme neuve, une à la fois.</Pourquoi></>}</div>
+            <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{tr('rlv.porte.titre')}</div>
+            <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.45 }}>{data.repub === null ? tr('rlv.porte.pasVerifie') : <>{tr('rlv.porte.n', { n: data.repub.length })}{' '}<Pourquoi titre={tr('rlv.porte.titre')}>{tr('rlv.porte.pourquoi')}</Pourquoi></>}</div>
           </div>
-          {data.repub !== null && <button type="button" data-repub-lbc-ouvrir="" data-afaire-ferme="" onClick={() => setRepubOuvert(true)} style={{ minHeight: 44, padding: '0 16px', borderRadius: 12, border: `1px solid ${C.border}`, background: 'transparent', color: C.text, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Choisir les annonces…</button>}
+          {data.repub !== null && <button type="button" data-repub-lbc-ouvrir="" data-afaire-ferme="" onClick={() => setRepubOuvert(true)} style={{ minHeight: 44, padding: '0 16px', borderRadius: 12, border: `1px solid ${C.border}`, background: 'transparent', color: C.text, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{tr('rlv.porte.choisir')}</button>}
         </div>
       ) : null}
       {/* (20 nov., décision de Julien) Baisser les prix Leboncoin : dans le panneau de l'extension. */}
@@ -1568,7 +1574,7 @@ function LeboncoinScreen() {
         </Card>
       )}
       {/* (20 nov., décision de Julien) Republier sur Leboncoin : dans le panneau de l'extension (l'ancien atelier est retiré). */}
-      {repubOuvert && data && Array.isArray(data.repub) && <FeuilleExtension action="republier" site="leboncoin" ids={data.repub.map((x) => String(x.id))} onFermer={() => setRepubOuvert(false)}>
+      {repubOuvert && data && Array.isArray(data.repub) && <FeuilleExtension action="republier" site="leboncoin" ids={data.repub.map((x) => String(x.lbc && x.lbc.id)).filter((x) => /^\d{6,12}$/.test(x))} onFermer={() => setRepubOuvert(false)}>
         <NGroupe>{data.repub.slice(0, 40).map((x) => <NRangee key={x.id} titre={x.titre || x.subject || x.title || '—'} plaque={x.numero ? <NPlaque numero={x.numero}/> : null}/>)}</NGroupe>
       </FeuilleExtension>}
       {data && <AnnoncesLeboncoin outils={<>

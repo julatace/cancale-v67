@@ -12,6 +12,11 @@
   .n-tt-tete { display: flex; align-items: center; gap: 8px; min-height: var(--n-cible); padding: 0 var(--n-marge) 8px; }
   .n-tt-compte { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 60%; padding: 4px 12px; border-radius: var(--n-r-rond);
     background: var(--n-carte); border: .5px solid var(--n-trait); font: var(--n-t-legende-fort); color: var(--n-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* (5 déc.) « Tous les comptes » devient LE bouton du filtre Comptes (Julien ne le voyait pas comme un filtre) : il ouvre la
+     feuille à cases de la barre Plateformes · Comptes (src/natif/FiltrePlateformes.jsx). */
+  .n-tt-compte-b { appearance: none; cursor: pointer; min-height: 32px; text-align: left; }
+  .n-tt-compte-b .n-fsc-chevron { flex: none; opacity: .7; }
+  .n-tt-compte-b:focus-visible { outline: 2px solid var(--n-accent, currentColor); outline-offset: 2px; }
   .n-tt-compte-point { flex: 0 0 auto; width: 8px; height: 8px; border-radius: var(--n-r-rond); background: var(--n-accent); }
   .n-tt-maj { font: var(--n-t-legende); color: var(--n-encre-2); white-space: nowrap; }
 
@@ -42,6 +47,9 @@
   .n-tt-tel .n-tt-outils { border-bottom: 0; margin-bottom: 4px; }
   .n-tt-tel .n-tt-recherche { flex-basis: 100%; max-width: none; order: -1; }
   .n-tt-ancre { position: relative; display: inline-flex; min-width: 0; }
+  /* (27 nov.) Un filtre du tableau posé seul (FiltreSeul : « Compte » de Ventes · Terminées au téléphone) : discret, à droite. */
+  .n-vt-compte-tel { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; min-width: 0; }
+  .n-tt-filtre-seul .n-tt-bouton { max-width: min(100%, 280px); }
 
   /* Les menus : une carte posée sous le bouton. */
   .n-tt-pop {
@@ -72,6 +80,8 @@
     background: transparent; color: var(--n-accent); font: var(--n-t-second); cursor: pointer;
   }
   .n-tt-tel .n-tt-lien { min-height: var(--n-cible); }
+  /* (4 déc., audit-site-2) Le déroulant « Filtres » s'ouvre en portail, hors de `.n-tt-tel` : au doigt, 44 px partout (robot : 36 px). */
+  @media (pointer: coarse) { .n-tt-lien { min-height: var(--n-cible); } }
   .n-tt-lien:hover, .n-tt-lien:focus-visible { background: var(--n-teinte); color: var(--n-sur-teinte); outline: none; }
 
   /* « 54 articles » · liste ⇄ grille · Colonnes ▾ */
@@ -90,7 +100,7 @@
   .n-tt-th-article { width: 100%; min-width: 180px; }
   .n-tt-th-menu, .n-tt-td-menu { width: 44px; padding: 0 8px 0 0; }
   .n-tt-tri {
-    appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; margin: 0 -6px; padding: 0 6px; border: 0;
+    appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; min-width: 32px; margin: 0 -6px; padding: 0 6px; border: 0;
     border-radius: var(--n-r-plaque); background: transparent; color: inherit; font: inherit; cursor: pointer; white-space: nowrap;
   }
   .n-tt-tri:hover, .n-tt-tri:focus-visible { background: var(--n-carte-2); color: var(--n-encre); outline: none; }
@@ -135,7 +145,7 @@
 
   /* (21 nov., style Vintex) L'étiquette du Statut : pilule de 20, 12/600, fond pastel + texte + filet de la même teinte.
      vert = fait / prêt / en ligne · ambre = un geste à faire · teal = en route · gris = en attente. Jamais de rouge. */
-  .n-tt-etiquette { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: var(--n-r-rond); font: 600 11.5px/1 var(--n-police); white-space: nowrap;
+  .n-tt-etiquette { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: var(--n-r-rond); font: 600 12px/1 var(--n-police); /* (29 nov.) 11,5 ⇒ 12 : l’échelle (NATIF.md §1) */ white-space: nowrap;
     background: var(--n-gris-fond); color: var(--n-gris); box-shadow: inset 0 0 0 1px var(--n-gris-bord); }
   .n-tt-etiquette[data-tt-ton="ambre"] { background: var(--n-ambre-fond); color: var(--n-ambre); box-shadow: inset 0 0 0 1px var(--n-ambre-bord); }
   .n-tt-etiquette[data-tt-ton="vert"] { background: var(--n-vert-fond); color: var(--n-vert); box-shadow: inset 0 0 0 1px var(--n-vert-bord); }
@@ -195,10 +205,6 @@
   .n-fil-article-sous { font: var(--n-t-legende); color: var(--n-encre-2); }
 }
 /* (19 nov. soir) Messages · Tous : l'avatar rond de la personne et la vignette de l'article, à l'ordinateur. */
-@layer vrm-natif {
-  .n-fil-vignette { flex: 0 0 auto; display: inline-flex; width: 44px; height: 44px; border-radius: var(--n-r-vignette); overflow: hidden; background: var(--n-carte-2); align-self: center; }
-  .n-fil-vignette img { width: 100%; height: 100%; object-fit: cover; }
-}
 
 /* (20 nov.) VENTES À L'ORDINATEUR EN TABLEAU (src/natif/ecrans/Ventes.jsx, VentesBureau) : le tableau pleine largeur ; le détail
    d'une vente touchée se pose à DROITE (jamais un volet vide permanent) ; le transporteur en logo ; la date limite proche en ambre. */
@@ -223,8 +229,6 @@
   /* Le détail ouvert : le tableau garde ses colonnes utiles (la date et le nom du transporteur se replient, le logo reste). */
   .n-vt[data-vt-detail="1"] [data-tt-col="date"], .n-vt[data-vt-detail="1"] [data-tt-th="date"] { display: none; }
   .n-vt[data-vt-detail="1"] .n-tt-transporteur > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .n-vt-valeur { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-  .n-vt-valeur .n-pastille { height: 20px; padding: 0 6px; font: var(--n-t-legende-fort); }
   /* Écran d'ordinateur plus étroit (< 1440) : le tableau ne tiendrait pas à côté ⇒ le détail se POSE par-dessus, au bord droit
      (comme la fiche d'Annonces), le tableau garde toutes ses colonnes dessous ; ✕ ou Échap le referme. */
   @media (max-width: 1439px) {
@@ -235,8 +239,6 @@
   }
   /* (20 nov.) Un colis sans bordereau : pas de rond (ni pointillé ni vide) — la place reste, la raison est sous le prix. */
   .n-vt-sans-case .n-case-dessin { visibility: hidden; }
-  .n-vt-morceau { white-space: nowrap; }
-  .n-vt-logo { display: inline-flex; align-items: center; flex: 0 0 auto; margin-left: 6px; }
 }
 
 /* (20 nov.) « Retours et litiges » (src/natif/ecrans/RetoursVentes.jsx) : le même tableau que Ventes, UNE action en texte. */
@@ -259,7 +261,7 @@
   .n-vr-frise-point { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--n-encre-3); background: transparent; }
   .n-vr-frise-etape[data-fait="1"] .n-vr-frise-point { border-color: var(--n-encre); background: var(--n-encre); }
   .n-vr-colis-suivi, .n-vr-colis-point { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); overflow-wrap: anywhere; }
-  .n-vr-colis-code-v { font: 600 22px/28px var(--n-police); letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+  .n-vr-colis-code-v { font: var(--n-t-chiffre); letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
   .n-vr-colis-code { margin: 0; display: flex; align-items: center; gap: 8px; font: var(--n-t-second); color: var(--n-encre); }
 }
 
@@ -310,3 +312,39 @@
   .n-rlv-compte { margin: 0; padding: 10px var(--n-marge) 2px; font: var(--n-t-legende); color: var(--n-encre-2); }
   .n-rlv-note { margin: 0; padding: 8px var(--n-marge) 10px; font: var(--n-t-legende); color: var(--n-encre-2); }
 }
+
+/* (28 nov., boutons-donnees — Julien, capture de la prod à 1512 sombre : « la dernière colonne ⋯ est coupée à droite, il faut faire
+   glisser pour la voir ») Le tableau de Ventes TIENT dans sa largeur : la date limite passe sur deux lignes courtes, le transporteur
+   se réduit à son logo (le nom au survol) quand la place manque, l'achat à son geste ; et, dernier recours, la colonne ⋯ reste
+   COLLÉE au bord droit du cadre (jamais hors de vue). Banc : scripts/bancs/ventes-largeur.cjs (1280 · 1440 · 1512, volet ouvert). */
+@layer vrm-natif {
+  .n-vt-limite { display: inline-flex; flex-direction: column; white-space: nowrap; line-height: 1.25; }
+  .n-vt-limite-dans { font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-vt-limite[data-vt-ambre="1"] .n-vt-limite-dans { color: inherit; }
+  .n-tt-th-menu, .n-tt-td-menu { position: sticky; right: 0; z-index: 1; background: var(--n-carte); }
+  .n-tt-tr:hover > .n-tt-td-menu, .n-tt-tr[data-tt-choisie="1"] > .n-tt-td-menu { background: var(--n-carte-2); }
+  .n-tt-tr[data-tt-coche="1"] > .n-tt-td-menu { background: linear-gradient(var(--n-teinte), var(--n-teinte)), var(--n-carte); }
+  @container tt (max-width: 1180px) {
+    .n-vt .n-tt-transporteur-nom { display: none; }
+    .n-vt .n-tt-th-article { min-width: 180px; }
+  }
+  @container tt (max-width: 980px) {
+    .n-vt [data-tt-col="achat"] .n-vt-relier-mot, .n-vt [data-tt-col="achat"] .n-vt-plus-prix { display: none; }
+    .n-vt [data-tt-col="site"], .n-vt [data-tt-th="site"] { display: none; }
+    .n-vt .n-tt-th-article { min-width: 160px; }
+  }
+}
+
+/* (28 nov., boutons-donnees) « À confirmer » dit UNE fois, en tête de la liste « À envoyer » (Ventes.jsx `NoteAConfirmer`). */
+@layer vrm-natif {
+  .n-vt-note-ac { margin: 0 0 10px; padding: 10px 12px; border-radius: var(--n-r-carte); background: var(--n-carte); color: var(--n-encre-2);
+    font: var(--n-t-legende); line-height: 1.4; box-shadow: inset 3px 0 0 var(--n-ambre); }
+  .n-vt-note-ac strong { color: var(--n-encre); font-weight: 600; }
+}
+@layer vrm-natif { .n-vt-note-ac { margin-left: var(--n-marge); margin-right: var(--n-marge); } }
+
+/* (28 nov., boutons-donnees — banc accessibilite-constats F2/F4) Les finitions (src/natif/finitions.css) et les styles au choix
+   (src/natif/styles-choix.css, hors couche) redessinent le champ de recherche et le choix du segmenté sans leur filet ≥ 3:1 :
+   la LIMITE du contrôle est reposée par-dessus (même relief, filet `--n-bord-controle` / `--n-bord-choix`, WCAG 1.4.11). */
+:root:root .n-recherche.n-recherche { box-shadow: inset 0 1px 2px rgb(29 29 31 / .05), inset 0 0 0 1px var(--n-bord-controle); }
+:root:root .n-segmente .n-segmente-curseur.n-segmente-curseur { box-shadow: 0 1px 2px rgb(0 0 0 / .12), inset 0 0 0 1px var(--n-bord-choix); }

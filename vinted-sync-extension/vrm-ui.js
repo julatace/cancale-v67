@@ -146,7 +146,6 @@
     g6_saturation: { fr: "Saturation", en: "Saturation", es: "Saturación", it: "Saturazione", de: "Sättigung" },
     g6_zoom: { fr: "Zoom", en: "Zoom", es: "Zoom", it: "Zoom", de: "Zoom" },
     g6_rotation: { fr: "Rotation", en: "Rotation", es: "Rotación", it: "Rotazione", de: "Drehung" },
-    g6_lettre: { fr: "Une lettre au hasard en bas de la description", en: "A random letter at the end of the description", es: "Una letra al azar al final de la descripción", it: "Una lettera a caso in fondo alla descrizione", de: "Ein zufälliger Buchstabe am Ende der Beschreibung" },
     g6_lancer: { fr: "Lancer", en: "Start", es: "Lanzar", it: "Avvia", de: "Starten" },
     g6_atelier_suivi: { fr: "Republier en cours · {i}/{n}", en: "Relisting · {i}/{n}", es: "Republicando · {i}/{n}", it: "Ripubblicazione · {i}/{n}", de: "Neu einstellen · {i}/{n}" },
     g6_e_attente: { fr: "En attente", en: "Waiting", es: "En espera", it: "In attesa", de: "Wartet" },
@@ -155,6 +154,28 @@
     g6_e_planifiee: { fr: "Mise en ligne prévue", en: "Going online soon", es: "Publicación prevista", it: "Pubblicazione prevista", de: "Online geplant" },
     g6_e_arret: { fr: "Arrêtée", en: "Stopped", es: "Detenida", it: "Fermata", de: "Gestoppt" },
     g6_reprendre: { fr: "Reprendre", en: "Resume", es: "Reanudar", it: "Riprendi", de: "Fortsetzen" },
+    // 5.464 (`repubsansrisque`) : l'état de chaque paire, en clair — à faire · en cours : étape · en ligne ✓ · arrêtée après : étape.
+    rs_a_faire: { fr: "À faire", en: "To do", es: "Por hacer", it: "Da fare", de: "Offen" },
+    rs_en_ligne: { fr: "En ligne ✓", en: "Online ✓", es: "En línea ✓", it: "Online ✓", de: "Online ✓" },
+    rs_cours: { fr: "En cours : {e}", en: "In progress: {e}", es: "En curso: {e}", it: "In corso: {e}", de: "Läuft: {e}" },
+    rs_arretee: { fr: "Arrêtée après : {e}", en: "Stopped after: {e}", es: "Detenida tras: {e}", it: "Fermata dopo: {e}", de: "Gestoppt nach: {e}" },
+    rs_arretee_avant: { fr: "Arrêtée avant de commencer", en: "Stopped before starting", es: "Detenida antes de empezar", it: "Fermata prima di iniziare", de: "Vor dem Start gestoppt" },
+    rs_cachee: { fr: "Plus visible sur Vinted : reprends-la", en: "Not visible on Vinted: resume it", es: "Ya no visible en Vinted: reanúdala", it: "Non più visibile su Vinted: riprendila", de: "Nicht mehr auf Vinted sichtbar: fortsetzen" },
+    rs_en_vol: { fr: "Réponse de Vinted pas lue", en: "Vinted's answer not read", es: "Respuesta de Vinted sin leer", it: "Risposta di Vinted non letta", de: "Antwort von Vinted nicht gelesen" },
+    rs_e_coffre: { fr: "sauvegarde", en: "backup", es: "copia", it: "copia", de: "Sicherung" },
+    rs_e_brouillon: { fr: "brouillon", en: "draft", es: "borrador", it: "bozza", de: "Entwurf" },
+    rs_e_supprimee: { fr: "suppression", en: "deletion", es: "eliminación", it: "eliminazione", de: "Löschen" },
+    rs_e_enligne: { fr: "mise en ligne", en: "going online", es: "publicación", it: "pubblicazione", de: "Online stellen" },
+    rs_afinir_titre: { fr: "Republications à finir · {n}", en: "Relistings to finish · {n}", es: "Republicaciones por terminar · {n}", it: "Ripubblicazioni da finire · {n}", de: "Neu einstellen, offen · {n}" },
+    rs_afinir_note: { fr: "Rien n'est refait : VRM continue d'où c'est.", en: "Nothing is redone: VRM picks up where it stopped.", es: "No se rehace nada: VRM sigue donde paró.", it: "Niente viene rifatto: VRM riprende da dove si è fermato.", de: "Nichts wird wiederholt: VRM macht dort weiter." },
+    rs_repris: { fr: "Reprise : en ligne ✓", en: "Resumed: online ✓", es: "Reanudada: en línea ✓", it: "Ripresa: online ✓", de: "Fortgesetzt: online ✓" },
+    rs7_hors_1: { fr: "1 annonce hors ligne", en: "1 listing offline", es: "1 anuncio fuera de línea", it: "1 annuncio offline", de: "1 Anzeige offline" },
+    rs7_hors_n: { fr: "{n} annonces hors ligne", en: "{n} listings offline", es: "{n} anuncios fuera de línea", it: "{n} annunci offline", de: "{n} Anzeigen offline" },
+    rs7_finir_1: { fr: "1 à finir", en: "1 to finish", es: "1 por terminar", it: "1 da finire", de: "1 offen" },
+    rs7_finir_n: { fr: "{n} à finir", en: "{n} to finish", es: "{n} por terminar", it: "{n} da finire", de: "{n} offen" },
+    rs7_remettre: { fr: "Remettre en ligne", en: "Put back online", es: "Volver a publicar", it: "Rimetti online", de: "Wieder online stellen" },
+    rs7_voir: { fr: "Voir le détail", en: "See details", es: "Ver detalle", it: "Vedi dettagli", de: "Details ansehen" },
+    rs7_repris_n: { fr: "{n} reprises : en ligne ✓", en: "{n} resumed: online ✓", es: "{n} reanudadas: en línea ✓", it: "{n} riprese: online ✓", de: "{n} fortgesetzt: online ✓" },
     // 5.422 (`repubprogramme`) : « Lancer maintenant » ou « Programmer à … » — SON heure, confirmée.
     g6_quand: { fr: "Quand", en: "When", es: "Cuándo", it: "Quando", de: "Wann" },
     g6_maintenant: { fr: "Lancer maintenant", en: "Start now", es: "Lanzar ahora", it: "Avvia ora", de: "Jetzt starten" },
@@ -168,7 +189,9 @@
     g6_q_demain: { fr: "demain à {h}", en: "tomorrow at {h}", es: "mañana a las {h}", it: "domani alle {h}", de: "morgen um {h}" },
     g6_q_le: { fr: "le {j} à {h}", en: "on {j} at {h}", es: "el {j} a las {h}", it: "il {j} alle {h}", de: "am {j} um {h}" },
     g6_paire: { fr: "1 paire", en: "1 pair", es: "1 par", it: "1 paio", de: "1 Paar" },
+    g6_paire_art: { fr: "1 article", en: "1 item", es: "1 artículo", it: "1 articolo", de: "1 Artikel" },
     g6_paires: { fr: "{n} paires", en: "{n} pairs", es: "{n} pares", it: "{n} paia", de: "{n} Paare" },
+    g6_paires_art: { fr: "{n} articles", en: "{n} items", es: "{n} artículos", it: "{n} articoli", de: "{n} Artikel" },
     g6_prog_esp: { fr: "espacées de {a} à {b} min", en: "{a} to {b} min apart", es: "separados de {a} a {b} min", it: "a {a}–{b} min l’uno dall’altro", de: "im Abstand von {a} bis {b} Min." },
     g6_prog_esp_fixe: { fr: "espacées de {a} min", en: "{a} min apart", es: "separados {a} min", it: "a {a} min l’uno dall’altro", de: "im Abstand von {a} Min." },
     g6_prog_conf: { fr: "Republier {p} {quand}, {e} ?", en: "Relist {p} {quand}, {e}?", es: "¿Republicar {p} {quand}, {e}?", it: "Ripubblicare {p} {quand}, {e}?", de: "{p} {quand} neu einstellen, {e}?" },
@@ -204,23 +227,74 @@
     g6_contre: { fr: "Contre-offre", en: "Counter-offer", es: "Contraoferta", it: "Controfferta", de: "Gegenangebot" },
     g6_contre_prix: { fr: "Ton prix", en: "Your price", es: "Tu precio", it: "Il tuo prezzo", de: "Dein Preis" },
     g6_accepter_q: { fr: "Accepter {p} ? Ça vend la paire.", en: "Accept {p}? This sells the item.", es: "¿Aceptar {p}? Esto vende el artículo.", it: "Accettare {p}? Questo vende l’articolo.", de: "{p} annehmen? Damit ist der Artikel verkauft." },
+    g6_accepter_q_art: { fr: "Accepter {p} ? Ça vend l’article.", en: "Accept {p}? This sells the item.", es: "¿Aceptar {p}? Esto vende el artículo.", it: "Accettare {p}? Questo vende l’articolo.", de: "{p} annehmen? Damit ist der Artikel verkauft." },
     g6_refuser_q: { fr: "Refuser {p} ?", en: "Decline {p}?", es: "¿Rechazar {p}?", it: "Rifiutare {p}?", de: "{p} ablehnen?" },
     g6_verifie_accepter: { fr: "J’ai vérifié, accepter", en: "I checked, accept", es: "Lo he comprobado, aceptar", it: "Ho verificato, accetta", de: "Geprüft, annehmen" },
     g6_accepte_ok: { fr: "Offre acceptée.", en: "Offer accepted.", es: "Oferta aceptada.", it: "Offerta accettata.", de: "Angebot angenommen." },
+    // 5.463 (`accepteroffre`) : la carte d'offre de la Messagerie — « Accepter vend la paire à X € », −N %, prix mini, garde du prix.
+    g6_accepter_vend: { fr: "Accepter vend l’article à {p}.", en: "Accepting sells the item for {p}.", es: "Aceptar vende el artículo por {p}.", it: "Accettare vende l’articolo a {p}.", de: "Annehmen verkauft den Artikel für {p}." },
+    g6_sous_prix: { fr: "−{n} % sous {p}", en: "−{n}% under {p}", es: "−{n} % bajo {p}", it: "−{n}% sotto {p}", de: "−{n} % unter {p}" },
+    g6_mini: { fr: "ton mini {p}", en: "your minimum {p}", es: "tu mínimo {p}", it: "il tuo minimo {p}", de: "dein Minimum {p}" },
+    g6_garde_q: { fr: "Sous ton plancher ({pl}) : accepter quand même à {p} ?", en: "Below your floor ({pl}): accept anyway at {p}?", es: "Por debajo de tu mínimo ({pl}): ¿aceptar igualmente a {p}?", it: "Sotto il tuo minimo ({pl}): accettare comunque a {p}?", de: "Unter deinem Minimum ({pl}): trotzdem für {p} annehmen?" },
+    g6_garde_chute: { fr: "{p}, c’est {n} % sous le prix affiché : accepter quand même ?", en: "{p} is {n}% under the listed price: accept anyway?", es: "{p} está {n} % por debajo del precio: ¿aceptar igualmente?", it: "{p} è il {n}% sotto il prezzo: accettare comunque?", de: "{p} liegt {n} % unter dem Preis: trotzdem annehmen?" },
+    g6_garde_oui: { fr: "Oui, accepter à {p}", en: "Yes, accept at {p}", es: "Sí, aceptar a {p}", it: "Sì, accetta a {p}", de: "Ja, für {p} annehmen" },
+    g6_en_cours: { fr: "VRM ouvre la conversation sur Vinted et accepte…", en: "VRM opens the conversation on Vinted and accepts…", es: "VRM abre la conversación en Vinted y acepta…", it: "VRM apre la conversazione su Vinted e accetta…", de: "VRM öffnet die Unterhaltung auf Vinted und nimmt an…" },
+    g6_accepte_vu: { fr: "Offre acceptée : vue acceptée dans la conversation.", en: "Offer accepted: seen as accepted in the conversation.", es: "Oferta aceptada: vista aceptada en la conversación.", it: "Offerta accettata: vista accettata nella conversazione.", de: "Angebot angenommen: in der Unterhaltung als angenommen gesehen." },
+    lo_titre: { fr: "Offres Leboncoin · {n}", en: "Leboncoin offers · {n}", es: "Ofertas de Leboncoin · {n}", it: "Offerte Leboncoin · {n}", de: "Leboncoin-Angebote · {n}" },
+    lo_en_cours: { fr: "VRM ouvre la conversation sur Leboncoin et répond…", en: "VRM opens the conversation on Leboncoin and answers…", es: "VRM abre la conversación en Leboncoin y responde…", it: "VRM apre la conversazione su Leboncoin e risponde…", de: "VRM öffnet die Unterhaltung auf Leboncoin und antwortet…" },
+    lo_accepte_vu: { fr: "Offre acceptée : vue acceptée sur Leboncoin.", en: "Offer accepted: seen as accepted on Leboncoin.", es: "Oferta aceptada: vista aceptada en Leboncoin.", it: "Offerta accettata: vista accettata su Leboncoin.", de: "Angebot angenommen: auf Leboncoin als angenommen gesehen." },
+    lo_refuse_vu: { fr: "Offre refusée : vue sur Leboncoin.", en: "Offer declined: seen on Leboncoin.", es: "Oferta rechazada: vista en Leboncoin.", it: "Offerta rifiutata: vista su Leboncoin.", de: "Angebot abgelehnt: auf Leboncoin gesehen." },
+    lo_pas_sur: { fr: "Pas sûr : regarde la conversation sur Leboncoin.", en: "Not sure: check the conversation on Leboncoin.", es: "No es seguro: mira la conversación en Leboncoin.", it: "Non sicuro: guarda la conversazione su Leboncoin.", de: "Nicht sicher: sieh dir die Unterhaltung auf Leboncoin an." },
+    lo_pas_appris: { fr: "Accepte ou refuse UNE offre toi-même sur Leboncoin : VRM apprend le bouton, puis le fera pour toi.", en: "Accept or decline ONE offer yourself on Leboncoin: VRM learns the button, then does it for you.", es: "Acepta o rechaza UNA oferta tú mismo en Leboncoin: VRM aprende el botón y luego lo hará por ti.", it: "Accetta o rifiuta UNA offerta tu stesso su Leboncoin: VRM impara il pulsante, poi lo farà per te.", de: "Nimm EIN Angebot selbst auf Leboncoin an oder lehne es ab: VRM lernt den Knopf und macht es dann für dich." },
     g6_refuse_ok: { fr: "Offre refusée.", en: "Offer declined.", es: "Oferta rechazada.", it: "Offerta rifiutata.", de: "Angebot abgelehnt." },
     g6_contre_ok: { fr: "Contre-offre envoyée.", en: "Counter-offer sent.", es: "Contraoferta enviada.", it: "Controfferta inviata.", de: "Gegenangebot gesendet." },
+    // 5.474 (`offrespanneau` · `offreacheteur`, 1er déc.) : les offres partout dans le panneau — contre-offre Leboncoin, offres Vestiaire, « Faire une offre » sur Vinted.
+    op_vc_titre: { fr: "Offres Vestiaire · {n}", en: "Vestiaire offers · {n}", es: "Ofertas de Vestiaire · {n}", it: "Offerte Vestiaire · {n}", de: "Vestiaire-Angebote · {n}" },
+    op_vc_pas_appris: { fr: "Accepte ou refuse UNE offre toi-même sur Vestiaire : VRM apprend le bouton.", en: "Accept or decline ONE offer yourself on Vestiaire: VRM learns the button.", es: "Acepta o rechaza UNA oferta tú mismo en Vestiaire: VRM aprende el botón.", it: "Accetta o rifiuta UN’offerta tu stesso su Vestiaire: VRM impara il pulsante.", de: "Nimm EIN Angebot selbst auf Vestiaire an oder lehne es ab: VRM lernt den Knopf." },
+    op_contre_pas_appris_lbc: { fr: "Fais UNE contre-offre toi-même sur Leboncoin : VRM l’apprend.", en: "Make ONE counter-offer yourself on Leboncoin: VRM learns it.", es: "Haz UNA contraoferta tú mismo en Leboncoin: VRM la aprende.", it: "Fai UNA controfferta tu stesso su Leboncoin: VRM la impara.", de: "Mach EIN Gegenangebot selbst auf Leboncoin: VRM lernt es." },
+    op_contre_pas_appris_vc: { fr: "Fais UNE contre-offre toi-même sur Vestiaire : VRM l’apprend.", en: "Make ONE counter-offer yourself on Vestiaire: VRM learns it.", es: "Haz UNA contraoferta tú mismo en Vestiaire: VRM la aprende.", it: "Fai UNA controfferta tu stesso su Vestiaire: VRM la impara.", de: "Mach EIN Gegenangebot selbst auf Vestiaire: VRM lernt es." },
+    op_vc_en_cours: { fr: "VRM ouvre l’offre sur Vestiaire et répond…", en: "VRM opens the offer on Vestiaire and answers…", es: "VRM abre la oferta en Vestiaire y responde…", it: "VRM apre l’offerta su Vestiaire e risponde…", de: "VRM öffnet das Angebot auf Vestiaire und antwortet…" },
+    op_vc_accepte_vu: { fr: "Offre acceptée : vue sur Vestiaire.", en: "Offer accepted: seen on Vestiaire.", es: "Oferta aceptada: vista en Vestiaire.", it: "Offerta accettata: vista su Vestiaire.", de: "Angebot angenommen: auf Vestiaire gesehen." },
+    op_vc_refuse_vu: { fr: "Offre refusée : vue sur Vestiaire.", en: "Offer declined: seen on Vestiaire.", es: "Oferta rechazada: vista en Vestiaire.", it: "Offerta rifiutata: vista su Vestiaire.", de: "Angebot abgelehnt: auf Vestiaire gesehen." },
+    op_contre_vu: { fr: "Contre-offre envoyée : vue sur le site.", en: "Counter-offer sent: seen on the site.", es: "Contraoferta enviada: vista en el sitio.", it: "Controfferta inviata: vista sul sito.", de: "Gegenangebot gesendet: auf der Seite gesehen." },
+    op_pas_sur: { fr: "Pas sûr : regarde sur le site avant de refaire.", en: "Not sure: check the site before trying again.", es: "No es seguro: mira el sitio antes de repetir.", it: "Non è sicuro: controlla il sito prima di riprovare.", de: "Nicht sicher: prüfe die Seite, bevor du es wiederholst." },
+    op_contre_q: { fr: "Proposer {p} à l’acheteur ?", en: "Offer {p} to the buyer?", es: "¿Proponer {p} al comprador?", it: "Proporre {p} all’acquirente?", de: "{p} dem Käufer anbieten?" },
+    op_garde_q: { fr: "Sous ton plancher ({pl}) : proposer quand même {p} ?", en: "Below your floor ({pl}): offer {p} anyway?", es: "Por debajo de tu mínimo ({pl}): ¿proponer {p} igualmente?", it: "Sotto il tuo minimo ({pl}): proporre comunque {p}?", de: "Unter deinem Minimum ({pl}): trotzdem {p} anbieten?" },
+    op_garde_chute: { fr: "{p}, c’est {n} % sous le prix affiché : proposer quand même ?", en: "{p} is {n}% under the listed price: offer anyway?", es: "{p} está {n} % por debajo del precio: ¿proponer igualmente?", it: "{p} è il {n}% sotto il prezzo: proporre comunque?", de: "{p} liegt {n} % unter dem Preis: trotzdem anbieten?" },
+    op_garde_oui: { fr: "Oui, proposer {p}", en: "Yes, offer {p}", es: "Sí, proponer {p}", it: "Sì, proponi {p}", de: "Ja, {p} anbieten" },
+    op_proposer: { fr: "Proposer", en: "Offer", es: "Proponer", it: "Proponi", de: "Anbieten" },
+    op_proposer_offre: { fr: "Proposer une offre", en: "Make an offer", es: "Proponer una oferta", it: "Proponi un’offerta", de: "Angebot vorschlagen" },
+    op_faire_ok: { fr: "Offre envoyée : vue dans la conversation.", en: "Offer sent: seen in the conversation.", es: "Oferta enviada: vista en la conversación.", it: "Offerta inviata: vista nella conversazione.", de: "Angebot gesendet: im Gespräch gesehen." },
+    op_en_cours: { fr: "VRM ouvre la conversation et tape ton prix…", en: "VRM opens the conversation and types your price…", es: "VRM abre la conversación y escribe tu precio…", it: "VRM apre la conversazione e digita il tuo prezzo…", de: "VRM öffnet das Gespräch und tippt deinen Preis…" },
     ac_supprimer: { fr: "Supprimer de Leboncoin", en: "Delete from Leboncoin", es: "Eliminar de Leboncoin", it: "Elimina da Leboncoin", de: "Von Leboncoin löschen" },
     a_supprime_ok: { fr: "Supprimée de Leboncoin.", en: "Deleted from Leboncoin.", es: "Eliminado de Leboncoin.", it: "Eliminato da Leboncoin.", de: "Von Leboncoin gelöscht." },
+    ac_supprimer_vinted: { fr: "Supprimer de Vinted", en: "Delete from Vinted", es: "Eliminar de Vinted", it: "Elimina da Vinted", de: "Von Vinted löschen" },
+    a_supprime_ok_vinted: { fr: "Supprimée de Vinted.", en: "Deleted from Vinted.", es: "Eliminado de Vinted.", it: "Eliminato da Vinted.", de: "Von Vinted gelöscht." },
+    ac_supprimer_vc: { fr: "Supprimer de Vestiaire", en: "Delete from Vestiaire", es: "Eliminar de Vestiaire", it: "Elimina da Vestiaire", de: "Von Vestiaire löschen" },
+    a_supprime_ok_vc: { fr: "Supprimée de Vestiaire : vu dans la page.", en: "Deleted from Vestiaire: seen on the page.", es: "Eliminado de Vestiaire: visto en la página.", it: "Eliminato da Vestiaire: visto nella pagina.", de: "Von Vestiaire gelöscht: auf der Seite gesehen." },
+    a_vc_suppr_pas_appris: { fr: "« Supprimer » s’apprend une fois : supprime UNE annonce toi-même sur Vestiaire, depuis sa page, dans ce Chrome.", en: "“Delete” is learned once: delete ONE listing yourself on Vestiaire, from its page, in this Chrome.", es: "«Eliminar» se aprende una vez: elimina TÚ un anuncio en Vestiaire, desde su página, en este Chrome.", it: "«Elimina» si impara una volta: elimina TU un annuncio su Vestiaire, dalla sua pagina, in questo Chrome.", de: "„Löschen“ wird einmal gelernt: Lösche EINE Anzeige selbst auf Vestiaire, auf ihrer Seite, in diesem Chrome." },
+    ac_republier_lbc: { fr: "Republier sur Leboncoin", en: "Relist on Leboncoin", es: "Volver a publicar en Leboncoin", it: "Ripubblica su Leboncoin", de: "Auf Leboncoin neu einstellen" },
+    a_repub_lbc_lance: { fr: "Republication lancée : une annonce à la fois.", en: "Relisting started: one listing at a time.", es: "Republicación iniciada: un anuncio a la vez.", it: "Ripubblicazione avviata: un annuncio alla volta.", de: "Neueinstellung gestartet: eine Anzeige nach der anderen." },
+    lr_titre: { fr: "Republications Leboncoin", en: "Leboncoin relistings", es: "Republicaciones Leboncoin", it: "Ripubblicazioni Leboncoin", de: "Leboncoin-Neueinstellungen" },
+    lr_copie: { fr: "Copie gardée", en: "Copy kept", es: "Copia guardada", it: "Copia salvata", de: "Kopie gesichert" },
+    lr_suppression: { fr: "Suppression…", en: "Deleting…", es: "Eliminando…", it: "Eliminazione…", de: "Wird gelöscht…" },
+    lr_supprimee: { fr: "Supprimée, remise à suivre", en: "Deleted, relisting next", es: "Eliminado, se vuelve a publicar", it: "Eliminato, ripubblicazione a seguire", de: "Gelöscht, wird neu eingestellt" },
+    lr_depot: { fr: "Remise en ligne…", en: "Posting again…", es: "Publicando de nuevo…", it: "Ripubblicazione…", de: "Wird neu eingestellt…" },
+    lr_fait: { fr: "Republiée, même N°", en: "Relisted, same No.", es: "Republicado, mismo N.º", it: "Ripubblicato, stesso N.", de: "Neu eingestellt, gleiche Nr." },
+    lr_incertain: { fr: "Pas sûr : regarde sur Leboncoin", en: "Not sure: check on Leboncoin", es: "No es seguro: mira en Leboncoin", it: "Non sicuro: controlla su Leboncoin", de: "Unsicher: auf Leboncoin prüfen" },
+    lr_a_remettre: { fr: "Supprimée, pas encore remise", en: "Deleted, not relisted yet", es: "Eliminado, aún no publicado", it: "Eliminato, non ancora ripubblicato", de: "Gelöscht, noch nicht neu eingestellt" },
+    lr_refuse: { fr: "Rien n’est parti", en: "Nothing was sent", es: "No se envió nada", it: "Non è partito nulla", de: "Nichts wurde gesendet" },
+    lr_remettre: { fr: "Remettre en ligne", en: "Post again", es: "Volver a publicar", it: "Ripubblica", de: "Neu einstellen" },
     rf_mode_auto: { fr: "Mode automatique", en: "Automatic mode", es: "Modo automático", it: "Modalità automatica", de: "Automatikmodus" },
     rf_mode_auto_note: { fr: "VRM écrit seul à qui met en favori, dans tes horaires et tes plafonds.", en: "VRM writes on its own to whoever favourites, within your hours and limits.", es: "VRM escribe solo a quien marca como favorito, en tus horarios y límites.", it: "VRM scrive da solo a chi mette nei preferiti, nei tuoi orari e limiti.", de: "VRM schreibt selbst an alle, die favorisieren – in deinen Zeiten und Grenzen." },
     rf_version: { fr: "Version {n}", en: "Version {n}", es: "Versión {n}", it: "Versione {n}", de: "Version {n}" },
     cb_titre: { fr: "Méthode de republication", en: "Relisting method", es: "Método de republicación", it: "Metodo di ripubblicazione", de: "Methode zum Neueinstellen" },
-    cb_formulaire: { fr: "Par le formulaire de Vinted (comme Bleam)", en: "Through Vinted’s form (like Bleam)", es: "Con el formulario de Vinted (como Bleam)", it: "Con il modulo di Vinted (come Bleam)", de: "Über das Vinted-Formular (wie Bleam)" },
+    cb_formulaire: { fr: "Par le formulaire de Vinted", en: "Through Vinted’s form", es: "Con el formulario de Vinted", it: "Con il modulo di Vinted", de: "Über das Vinted-Formular" },
     cb_formulaire_note: { fr: "VRM remplit le vrai formulaire dans un onglet vinted.fr en arrière-plan : photos, champs un par un, brouillon, suppression, mise en ligne. Environ 3 min par article. Vinted voit des clics faits par l’extension.", en: "VRM fills in the real form in a background vinted.fr tab: photos, fields one by one, draft, deletion, going live. About 3 min per item. Vinted sees clicks made by the extension.", es: "VRM rellena el formulario real en una pestaña de vinted.fr en segundo plano: fotos, campos uno a uno, borrador, eliminación, publicación. Unos 3 min por artículo. Vinted ve clics hechos por la extensión.", it: "VRM compila il vero modulo in una scheda vinted.fr in background: foto, campi uno per uno, bozza, eliminazione, pubblicazione. Circa 3 min per articolo. Vinted vede clic fatti dall’estensione.", de: "VRM füllt das echte Formular in einem vinted.fr-Tab im Hintergrund aus: Fotos, Felder einzeln, Entwurf, Löschen, Veröffentlichen. Etwa 3 Min. pro Artikel. Vinted sieht Klicks der Erweiterung." },
     cb_seule: { fr: "C’est la seule méthode : tout passe par la page de Vinted, aucune requête envoyée par VRM.", en: "It is the only method: everything goes through Vinted’s page, no request sent by VRM.", es: "Es el único método: todo pasa por la página de Vinted, VRM no envía ninguna petición.", it: "È l’unico metodo: tutto passa dalla pagina di Vinted, VRM non invia alcuna richiesta.", de: "Das ist die einzige Methode: alles läuft über die Vinted-Seite, VRM sendet keine Anfrage." },
     cb_directe_ignoree: { fr: "L’ancienne méthode « directe » enregistrée est ignorée : elle a été retirée.", en: "The saved former “direct” method is ignored: it has been removed.", es: "El antiguo método «directo» guardado se ignora: se ha retirado.", it: "Il vecchio metodo «diretto» salvato è ignorato: è stato rimosso.", de: "Die gespeicherte frühere „direkte“ Methode wird ignoriert: sie wurde entfernt." },
     cb_favoris_titre: { fr: "Messages aux favoris", en: "Messages to favourites", es: "Mensajes a favoritos", it: "Messaggi ai preferiti", de: "Nachrichten an Favoriten" },
-    cb_sequence: { fr: "Message d’abord, puis l’offre (comme Bleam)", en: "Message first, then the offer (like Bleam)", es: "Primero el mensaje, luego la oferta (como Bleam)", it: "Prima il messaggio, poi l’offerta (come Bleam)", de: "Erst die Nachricht, dann das Angebot (wie Bleam)" },
+    cb_sequence: { fr: "Message d’abord, puis l’offre", en: "Message first, then the offer", es: "Primero el mensaje, luego la oferta", it: "Prima il messaggio, poi l’offerta", de: "Erst die Nachricht, dann das Angebot" },
     cb_lot: { fr: "Message « lot » (la personne aime 2 articles ou plus de ce compte)", en: "“Bundle” message (the person likes 2 or more items of this account)", es: "Mensaje «lote» (la persona tiene 2 o más artículos de esta cuenta en favoritos)", it: "Messaggio «lotto» (la persona ha 2 o più articoli di questo account nei preferiti)", de: "„Bündel“-Nachricht (die Person mag 2 oder mehr Artikel dieses Kontos)" },
     cb_lot_note: { fr: "{username} = son pseudo. Envoyé une fois par personne, à la place du message choisi.", en: "{username} = their username. Sent once per person, instead of the chosen message.", es: "{username} = su usuario. Se envía una vez por persona, en lugar del mensaje elegido.", it: "{username} = il suo nome utente. Inviato una volta per persona, al posto del messaggio scelto.", de: "{username} = der Benutzername. Einmal pro Person gesendet, statt der gewählten Nachricht." },
     cb_offre: { fr: "Offre après le message : entre {a} et {b} s", en: "Offer after the message: between {a} and {b} s", es: "Oferta tras el mensaje: entre {a} y {b} s", it: "Offerta dopo il messaggio: tra {a} e {b} s", de: "Angebot nach der Nachricht: zwischen {a} und {b} s" },
@@ -232,6 +306,47 @@
     cb_onglet_court: { fr: "Onglet de travail actif", en: "Work tab active", es: "Pestaña de trabajo activa", it: "Scheda di lavoro attiva", de: "Arbeits-Tab aktiv" },
     cb_onglet_libre_court: { fr: "Onglet de travail au repos", en: "Work tab idle", es: "Pestaña de trabajo en reposo", it: "Scheda di lavoro a riposo", de: "Arbeits-Tab im Ruhezustand" },
     cb_voir_court: { fr: "Voir", en: "Show", es: "Ver", it: "Mostra", de: "Anzeigen" },
+    // 5.478 (Julien, 1er déc. : panneau refait) : Paramètres sans texte inutile, le hasard dit comme tel, l'entrée de l'IA.
+    pr7_titre: { fr: "Republication", en: "Relisting", es: "Republicación", it: "Ripubblicazione", de: "Neu einstellen" },
+    pr7_ligne: { fr: "Tout passe par la page de Vinted.", en: "Everything goes through Vinted’s page.", es: "Todo pasa por la página de Vinted.", it: "Tutto passa dalla pagina di Vinted.", de: "Alles läuft über die Vinted-Seite." },
+    cb_lot_court: { fr: "Message « lot »", en: "“Bundle” message", es: "Mensaje «lote»", it: "Messaggio «lotto»", de: "„Paket“-Nachricht" },
+    cb_offre_hasard: { fr: "Offre après le message : entre {a} s et {b} s, au hasard", en: "Offer after the message: between {a} s and {b} s, at random", es: "Oferta tras el mensaje: entre {a} s y {b} s, al azar", it: "Offerta dopo il messaggio: tra {a} s e {b} s, a caso", de: "Angebot nach der Nachricht: zwischen {a} s und {b} s, zufällig" },
+    cd_pause_hasard: { fr: "Pause entre deux messages : entre {a} s et {b} s, au hasard", en: "Pause between two messages: between {a} s and {b} s, at random", es: "Pausa entre dos mensajes: entre {a} s y {b} s, al azar", it: "Pausa tra due messaggi: tra {a} s e {b} s, a caso", de: "Pause zwischen zwei Nachrichten: zwischen {a} s und {b} s, zufällig" },
+    hz_tot: { fr: "Au plus tôt", en: "Earliest", es: "Lo antes", it: "Al più presto", de: "Frühestens" },
+    hz_tard: { fr: "Au plus tard", en: "Latest", es: "Lo más tarde", it: "Al più tardi", de: "Spätestens" },
+    dep7_depose: { fr: "Déposé · {t}, {j}", en: "Dropped off · {t}, {j}", es: "Depositado · {t}, {j}", it: "Consegnato · {t}, {j}", de: "Abgegeben · {t}, {j}" },
+    dep7_court: { fr: "Déposé", en: "Dropped off", es: "Depositado", it: "Consegnato", de: "Abgegeben" },
+    dep7_transporteur: { fr: "le transporteur", en: "the carrier", es: "el transportista", it: "il corriere", de: "der Versanddienst" },
+    cpt7_titre: { fr: "Choisir un compte", en: "Choose an account", es: "Elegir una cuenta", it: "Scegli un account", de: "Konto wählen" },
+    cpt7_ici: { fr: "Connecté ici · tu peux agir", en: "Signed in here · you can act", es: "Conectada aquí · puedes actuar", it: "Connesso qui · puoi agire", de: "Hier angemeldet · du kannst handeln" },
+    cpt7_lecture: { fr: "Lecture seule", en: "Read only", es: "Solo lectura", it: "Sola lettura", de: "Nur lesen" },
+    cpt7_lecture_court: { fr: "Lecture seule", en: "Read only", es: "Solo lectura", it: "Sola lettura", de: "Nur lesen" },
+    cpt7_bandeau: { fr: "Lecture seule · ouvre ce compte pour agir", en: "Read only · open this account to act", es: "Solo lectura · abre esta cuenta para actuar", it: "Sola lettura · apri questo account per agire", de: "Nur lesen · öffne dieses Konto, um zu handeln" },
+    cpt7_ouvrir: { fr: "Ouvrir ce compte", en: "Open this account", es: "Abrir esta cuenta", it: "Apri questo account", de: "Dieses Konto öffnen" },
+    cpt7_retour: { fr: "Revenir au compte d’ici", en: "Back to this tab’s account", es: "Volver a la cuenta de aquí", it: "Torna all’account di qui", de: "Zurück zum Konto hier" },
+    cpt7_voir_vrm: { fr: "Voir ses annonces et ventes", en: "See its listings and sales", es: "Ver sus anuncios y ventas", it: "Vedi annunci e vendite", de: "Anzeigen und Verkäufe ansehen" },
+    cpt7_voir_vrm_note: { fr: "Dans VRM, tous les sites ensemble.", en: "In VRM, all sites together.", es: "En VRM, todos los sitios juntos.", it: "In VRM, tutti i siti insieme.", de: "In VRM, alle Seiten zusammen." },
+    cpt7_pas_su: { fr: "tes comptes n’ont pas pu être lus.", en: "your accounts couldn’t be read.", es: "no se pudieron leer tus cuentas.", it: "impossibile leggere i tuoi account.", de: "deine Konten konnten nicht gelesen werden." },
+    cpt7_pas_lu: { fr: "ce compte n’a pas encore été lu par l’extension.", en: "this account hasn’t been read by the extension yet.", es: "la extensión aún no ha leído esta cuenta.", it: "l’estensione non ha ancora letto questo account.", de: "dieses Konto wurde von der Erweiterung noch nicht gelesen." },
+    ov7_titre: { fr: "Faire une offre", en: "Make an offer", es: "Hacer una oferta", it: "Fai un’offerta", de: "Angebot machen" },
+    ov7_ton_prix: { fr: "Ton offre", en: "Your offer", es: "Tu oferta", it: "La tua offerta", de: "Dein Angebot" },
+    ov7_prix_article: { fr: "Prix de l’article : {p}", en: "Item price: {p}", es: "Precio del artículo: {p}", it: "Prezzo dell’articolo: {p}", de: "Artikelpreis: {p}" },
+    au7_on: { fr: "Activé : VRM écrit seul, dans tes plafonds.", en: "On: VRM writes on its own, within your caps.", es: "Activado: VRM escribe solo, dentro de tus límites.", it: "Attivo: VRM scrive da solo, nei tuoi limiti.", de: "An: VRM schreibt selbst, in deinen Limits." },
+    au7_off: { fr: "Désactivé : rien ne part tout seul.", en: "Off: nothing is sent on its own.", es: "Desactivado: no sale nada solo.", it: "Disattivo: non parte nulla da solo.", de: "Aus: Nichts geht von selbst raus." },
+    au7_reglages: { fr: "Réglages", en: "Settings", es: "Ajustes", it: "Impostazioni", de: "Einstellungen" },
+    au7_rythme_hasard: { fr: "Entre {a} s et {b} s, au hasard", en: "Between {a} s and {b} s, at random", es: "Entre {a} s y {b} s, al azar", it: "Tra {a} s e {b} s, a caso", de: "Zwischen {a} s und {b} s, zufällig" },
+    au7_rythme_prudent: { fr: "Entre 2 et 4 min, au hasard", en: "Between 2 and 4 min, at random", es: "Entre 2 y 4 min, al azar", it: "Tra 2 e 4 min, a caso", de: "Zwischen 2 und 4 Min., zufällig" },
+    au7_normal: { fr: "Normal", en: "Normal", es: "Normal", it: "Normale", de: "Normal" },
+    au7_prudent: { fr: "Prudent", en: "Careful", es: "Prudente", it: "Prudente", de: "Vorsichtig" },
+    au7_heure: { fr: "Au plus par heure", en: "At most per hour", es: "Como máximo por hora", it: "Al massimo all’ora", de: "Höchstens pro Stunde" },
+    au7_jour: { fr: "Au plus par jour", en: "At most per day", es: "Como máximo por día", it: "Al massimo al giorno", de: "Höchstens pro Tag" },
+    au7_taux: { fr: "−{t} %", en: "−{t}%", es: "−{t} %", it: "−{t}%", de: "−{t} %" },
+    au7_versions: { fr: "{n} version(s)", en: "{n} version(s)", es: "{n} versión(es)", it: "{n} versione/i", de: "{n} Version(en)" },
+    au7_hasard_pq: { fr: "Le temps entre deux messages est tiré au hasard dans la fourchette, jamais deux fois le même : il n’y a pas d’intervalle fixe.", en: "The time between two messages is drawn at random within the range, never the same twice: there is no fixed interval.", es: "El tiempo entre dos mensajes se elige al azar dentro del rango, nunca dos veces igual: no hay intervalo fijo.", it: "Il tempo tra due messaggi è estratto a caso nell’intervallo, mai due volte uguale: non c’è un intervallo fisso.", de: "Die Zeit zwischen zwei Nachrichten wird zufällig im Bereich gewählt, nie zweimal gleich: Es gibt kein festes Intervall." },
+    ia_titre: { fr: "Messages écrits par l’IA", en: "Messages written by AI", es: "Mensajes escritos por la IA", it: "Messaggi scritti dall’IA", de: "Von der KI geschriebene Nachrichten" },
+    ia_note: { fr: "Avec ta propre clé, rangée dans VRM.", en: "With your own key, kept in VRM.", es: "Con tu propia clave, guardada en VRM.", it: "Con la tua chiave, custodita in VRM.", de: "Mit deinem eigenen Schlüssel, in VRM gespeichert." },
+    ia_ouvrir: { fr: "Ouvrir dans VRM", en: "Open in VRM", es: "Abrir en VRM", it: "Apri in VRM", de: "In VRM öffnen" },
+    ia_pourquoi: { fr: "La clé se colle dans VRM et reste chez VRM : l’extension ne la voit jamais. Sans clé, tes versions écrites à la main partent comme avant.", en: "The key is pasted in VRM and stays there: the extension never sees it. Without a key, your hand-written versions are sent as before.", es: "La clave se pega en VRM y se queda allí: la extensión nunca la ve. Sin clave, tus versiones escritas a mano salen como antes.", it: "La chiave si incolla in VRM e resta lì: l’estensione non la vede mai. Senza chiave, le tue versioni scritte a mano partono come prima.", de: "Der Schlüssel wird in VRM eingefügt und bleibt dort: Die Erweiterung sieht ihn nie. Ohne Schlüssel gehen deine selbst geschriebenen Versionen wie bisher raus." },
     // 5.427 : le titre des feuilles du bas (poignée, titre et × sur une ligne).
     fe6_confirmer: { fr: "Message aux favoris", en: "Message to likers", es: "Mensaje a los favoritos", it: "Messaggio ai preferiti", de: "Nachricht an Favoriten" },
     fe6_auto: { fr: "Envoi automatique", en: "Automatic sending", es: "Envío automático", it: "Invio automatico", de: "Automatischer Versand" },
@@ -300,6 +415,9 @@
     sa_r_bon: { fr: "Rien à signaler.", en: "Nothing to report.", es: "Nada que señalar.", it: "Niente da segnalare.", de: "Nichts zu melden." },
     sa_r_passu: { fr: "Le compteur d’actions n’a pas pu être lu.", en: "The action counter couldn’t be read.", es: "No se pudo leer el contador de acciones.", it: "Il contatore delle azioni non è stato letto.", de: "Der Aktionszähler konnte nicht gelesen werden." },
     sa_r_bloque: { fr: "Vinted a bloqué ce compte.", en: "Vinted blocked this account.", es: "Vinted bloqueó esta cuenta.", it: "Vinted ha bloccato questo account.", de: "Vinted hat dieses Konto gesperrt." },
+    sa_r_restreint: { fr: "Vinted a restreint ce compte jusqu’au {d}.", en: "Vinted restricted this account until {d}.", es: "Vinted restringió esta cuenta hasta el {d}.", it: "Vinted ha limitato questo account fino al {d}.", de: "Vinted hat dieses Konto bis {d} eingeschränkt." },
+    sa_r_restreint_sans: { fr: "Vinted a restreint ce compte.", en: "Vinted restricted this account.", es: "Vinted restringió esta cuenta.", it: "Vinted ha limitato questo account.", de: "Vinted hat dieses Konto eingeschränkt." },
+    sa_r_suspendu: { fr: "Vinted a suspendu ce compte.", en: "Vinted suspended this account.", es: "Vinted suspendió esta cuenta.", it: "Vinted ha sospeso questo account.", de: "Vinted hat dieses Konto gesperrt." },
     sa_r_captcha: { fr: "Vinted a demandé une vérification : VRM s’est arrêté.", en: "Vinted asked for a check: VRM stopped.", es: "Vinted pidió una verificación: VRM se detuvo.", it: "Vinted ha chiesto una verifica: VRM si è fermato.", de: "Vinted hat eine Prüfung verlangt: VRM hat angehalten." },
     sa_r_moderation: { fr: "Vinted a modéré ce compte : VRM s’est arrêté.", en: "Vinted moderated this account: VRM stopped.", es: "Vinted moderó esta cuenta: VRM se detuvo.", it: "Vinted ha moderato questo account: VRM si è fermato.", de: "Vinted hat dieses Konto moderiert: VRM hat angehalten." },
     sa_r_deconnecte: { fr: "Ce compte n’est plus connecté sur vinted.fr.", en: "This account is no longer signed in on vinted.fr.", es: "Esta cuenta ya no está conectada en vinted.fr.", it: "Questo account non è più connesso su vinted.fr.", de: "Dieses Konto ist auf vinted.fr nicht mehr angemeldet." },
@@ -312,6 +430,7 @@
     sa_r_pas_vu: { fr: "Un geste n’a pas été vu à l’écran ces dernières 24 h.", en: "An action wasn’t seen on screen in the last 24 h.", es: "Un gesto no se vio en pantalla en las últimas 24 h.", it: "Un’azione non è stata vista sullo schermo nelle ultime 24 h.", de: "Eine Aktion war in den letzten 24 h nicht auf dem Bildschirm zu sehen." },
     sa_r_presque_plafond: { fr: "Près du plafond (80 %).", en: "Close to the limit (80%).", es: "Cerca del límite (80 %).", it: "Vicino al limite (80%).", de: "Nahe am Limit (80 %)." },
     sa_g_bloque: { fr: "Regarde la question « compte bloqué » dans VRM.", en: "Check the “blocked account” question in VRM.", es: "Mira la pregunta «cuenta bloqueada» en VRM.", it: "Guarda la domanda «account bloccato» in VRM.", de: "Sieh dir die Frage „Konto gesperrt“ in VRM an." },
+    sa_g_restreint: { fr: "Rien d’automatique jusqu’à la levée ; répondre reste possible.", en: "Nothing automatic until it is lifted; replying still works.", es: "Nada automático hasta que se levante; responder sigue siendo posible.", it: "Niente di automatico fino alla revoca; rispondere resta possibile.", de: "Nichts Automatisches bis zur Aufhebung; Antworten bleibt möglich." },
     sa_g_verification: { fr: "Fais la vérification sur vinted.fr, puis touche « Reprendre » dans VRM.", en: "Do the check on vinted.fr, then tap “Resume” in VRM.", es: "Haz la verificación en vinted.fr y pulsa «Reanudar» en VRM.", it: "Fai la verifica su vinted.fr, poi tocca «Riprendi» in VRM.", de: "Mach die Prüfung auf vinted.fr und tippe dann in VRM auf „Fortsetzen“." },
     sa_g_regarder: { fr: "Regarde Ma journée dans VRM, puis touche « Reprendre ».", en: "Check My day in VRM, then tap “Resume”.", es: "Mira Mi día en VRM y pulsa «Reanudar».", it: "Guarda La mia giornata in VRM, poi tocca «Riprendi».", de: "Sieh dir Mein Tag in VRM an und tippe auf „Fortsetzen“." },
     sa_g_reconnecter: { fr: "Reconnecte-toi sur vinted.fr.", en: "Sign in again on vinted.fr.", es: "Vuelve a conectarte en vinted.fr.", it: "Accedi di nuovo su vinted.fr.", de: "Melde dich auf vinted.fr wieder an." },
@@ -328,6 +447,7 @@
     sa_l_derniere: { fr: "Dernière vérification", en: "Last check", es: "Última verificación", it: "Ultima verifica", de: "Letzte Prüfung" },
     sa_l_pause: { fr: "Pause en cours", en: "Current pause", es: "Pausa en curso", it: "Pausa in corso", de: "Laufende Pause" },
     sa_l_bloque: { fr: "Compte bloqué", en: "Account blocked", es: "Cuenta bloqueada", it: "Account bloccato", de: "Konto gesperrt" },
+    sa_l_restreint: { fr: "Restriction", en: "Restriction", es: "Restricción", it: "Limitazione", de: "Einschränkung" },
     // ══ 5.438 (`santenote`, `precieux`, `relancesansachat`, `lotauto`, `brouillonsauto`, `demasquee`) ══
     sn_titre: { fr: "Note de santé", en: "Health score", es: "Nota de salud", it: "Punteggio di salute", de: "Gesundheitsnote" },
     sn_sur: { fr: "{n}/100", en: "{n}/100", es: "{n}/100", it: "{n}/100", de: "{n}/100" },
@@ -356,6 +476,7 @@
     sn_voir: { fr: "Voir la santé", en: "See health", es: "Ver la salud", it: "Vedi la salute", de: "Zustand ansehen" },
     pr_titre: { fr: "Compte précieux", en: "Precious account", es: "Cuenta valiosa", it: "Account prezioso", de: "Wertvolles Konto" },
     pr_note: { fr: "Cadence divisée par deux, pas de republication en série (une paire à la fois), favoris à la main seulement, aucune offre acceptée seule, ni relance, lot ou brouillon automatique.", en: "Pace halved, no batch reposting (one item at a time), favourites by hand only, no automatic offer, follow-up, bundle or draft.", es: "Ritmo a la mitad, sin republicación en serie (de una en una), favoritos solo a mano, ninguna oferta, reactivación, lote ni borrador automático.", it: "Ritmo dimezzato, niente ripubblicazione in serie (uno alla volta), preferiti solo a mano, nessuna offerta, rilancio, lotto o bozza automatici.", de: "Tempo halbiert, kein Serien-Neueinstellen (einzeln), Favoriten nur von Hand, keine automatischen Angebote, Nachfassungen, Bündel oder Entwürfe." },
+    pr_note_art: { fr: "Cadence divisée par deux, pas de republication en série (un article à la fois), favoris à la main seulement, aucune offre acceptée seule, ni relance, lot ou brouillon automatique.", en: "Pace halved, no batch reposting (one item at a time), favourites by hand only, no automatic offer, follow-up, bundle or draft.", es: "Ritmo a la mitad, sin republicación en serie (de una en una), favoritos solo a mano, ninguna oferta, reactivación, lote ni borrador automático.", it: "Ritmo dimezzato, niente ripubblicazione in serie (uno alla volta), preferiti solo a mano, nessuna offerta, rilancio, lotto o bozza automatici.", de: "Tempo halbiert, kein Serien-Neueinstellen (einzeln), Favoriten nur von Hand, keine automatischen Angebote, Nachfassungen, Bündel oder Entwürfe." },
     pr_allumer: { fr: "Protéger ce compte", en: "Protect this account", es: "Proteger esta cuenta", it: "Proteggi questo account", de: "Konto schützen" },
     pr_non: { fr: "Pas protégé", en: "Not protected", es: "Sin proteger", it: "Non protetto", de: "Nicht geschützt" },
     pr_eteindre: { fr: "Ne plus le protéger", en: "Stop protecting it", es: "Dejar de protegerla", it: "Non proteggerlo più", de: "Nicht mehr schützen" },
@@ -364,6 +485,7 @@
     pr_on: { fr: "Précieux", en: "Precious", es: "Valiosa", it: "Prezioso", de: "Wertvoll" },
     pr_bloque: { fr: "Bloqué sur ce compte : compte précieux.", en: "Blocked on this account: precious account.", es: "Bloqueado en esta cuenta: cuenta valiosa.", it: "Bloccato su questo account: account prezioso.", de: "Auf diesem Konto gesperrt: wertvolles Konto." },
     pr_b_repub: { fr: "Compte précieux : pas de republication en série — une paire à la fois, sur ton toucher.", en: "Precious account: no batch reposting — one item at a time, on your tap.", es: "Cuenta valiosa: sin republicación en serie — de una en una, con tu toque.", it: "Account prezioso: niente ripubblicazione in serie — uno alla volta, al tuo tocco.", de: "Wertvolles Konto: kein Serien-Neueinstellen — einzeln, auf deinen Tipp." },
+    pr_b_repub_art: { fr: "Compte précieux : pas de republication en série — un article à la fois, sur ton toucher.", en: "Precious account: no batch reposting — one item at a time, on your tap.", es: "Cuenta valiosa: sin republicación en serie — de una en una, con tu toque.", it: "Account prezioso: niente ripubblicazione in serie — uno alla volta, al tuo tocco.", de: "Wertvolles Konto: kein Serien-Neueinstellen — einzeln, auf deinen Tipp." },
     lot_auto_titre: { fr: "Proposer le lot seul", en: "Offer the bundle automatically", es: "Proponer el lote solo", it: "Proporre il lotto da solo", de: "Bündel automatisch anbieten" },
     lot_auto_note: { fr: "À qui aime 2 articles ou plus : une fois par personne et par ensemble, au prix du lot (jamais sous la somme des prix mini), dans les plafonds. Le lot part en message : la fonction « lot » de Vinted côté vendeur n’est pas connue de VRM, l’acheteur crée le lot.", en: "To anyone liking 2+ items: once per person and set, at the bundle price (never below the sum of minimums), within limits. Sent as a message: Vinted’s seller-side bundle feature is unknown to VRM, the buyer creates the bundle.", es: "A quien guste de 2 artículos o más: una vez por persona y conjunto, al precio del lote (nunca bajo la suma de mínimos), dentro de los límites. Se envía como mensaje: VRM no conoce la función «lote» de Vinted del vendedor, el comprador crea el lote.", it: "A chi ama 2 articoli o più: una volta per persona e insieme, al prezzo del lotto (mai sotto la somma dei minimi), nei limiti. Parte come messaggio: VRM non conosce la funzione «lotto» del venditore, l’acquirente crea il lotto.", de: "An alle mit 2+ Favoriten: einmal pro Person und Zusammenstellung, zum Bündelpreis (nie unter der Summe der Mindestpreise), in den Grenzen. Als Nachricht: die Bündelfunktion für Verkäufer kennt VRM nicht, der Käufer erstellt das Bündel." },
     bm_lot: { fr: "Lot aux favoris", en: "Bundle for favourites", es: "Lote a favoritos", it: "Lotto ai preferiti", de: "Bündel für Favoriten" },
@@ -433,6 +555,23 @@
     e10_plancher: { fr: "Plancher", en: "Floor", es: "Mínimo", it: "Minimo", de: "Untergrenze" },
     e10_exemple: { fr: "Message (exemple)", en: "Message (example)", es: "Mensaje (ejemplo)", it: "Messaggio (esempio)", de: "Nachricht (Beispiel)" },
     e10_auto_on: { fr: "Automatique : allumé", en: "Automatic: on", es: "Automático: activado", it: "Automatico: acceso", de: "Automatisch: an" },
+    afv_titre: { fr: "Envoyer automatiquement aux nouveaux favoris", en: "Automatically message new favourites", es: "Enviar automáticamente a los nuevos favoritos", it: "Invia automaticamente ai nuovi preferiti", de: "Neuen Favoriten automatisch schreiben" },
+    afv_message: { fr: "Message : « {t} »", en: "Message: “{t}”", es: "Mensaje: «{t}»", it: "Messaggio: «{t}»", de: "Nachricht: „{t}“" },
+    afv_offre: { fr: "offre −{t} %", en: "offer −{t}%", es: "oferta −{t} %", it: "offerta −{t}%", de: "Angebot −{t} %" },
+    afv_plancher: { fr: "jamais sous ton prix mini (sinon achat + 10 %)", en: "never below your minimum price (or purchase + 10%)", es: "nunca por debajo de tu precio mínimo (o compra + 10 %)", it: "mai sotto il tuo prezzo minimo (o acquisto + 10%)", de: "nie unter deinem Mindestpreis (sonst Einkauf + 10 %)" },
+    afv_conf: { fr: "Allumer l’agent ? Chaque nouveau favori recevra l’offre et le message, seul, dans tes plafonds (15 favoris par heure, 50 actions), avec 3 à 12 min au hasard entre deux. Tu peux le mettre en pause ou l’arrêter ici.", en: "Turn the agent on? Each new favourite will get the offer and the message on its own, within your caps (15 favourites an hour, 50 actions), with 3 to 12 random minutes between two. You can pause or stop it here.", es: "¿Activar el agente? Cada nuevo favorito recibirá la oferta y el mensaje solo, dentro de tus límites (15 favoritos por hora, 50 acciones), con 3 a 12 min al azar entre dos. Puedes pausarlo o pararlo aquí.", it: "Accendere l’agente? Ogni nuovo preferito riceverà offerta e messaggio da solo, nei tuoi limiti (15 preferiti l’ora, 50 azioni), con 3–12 min casuali tra due. Puoi metterlo in pausa o fermarlo qui.", de: "Agent einschalten? Jeder neue Favorit bekommt Angebot und Nachricht von selbst, in deinen Grenzen (15 Favoriten pro Stunde, 50 Aktionen), mit 3–12 zufälligen Minuten dazwischen. Du kannst ihn hier pausieren oder stoppen." },
+    afv_allumer: { fr: "Allumer", en: "Turn on", es: "Activar", it: "Accendi", de: "Einschalten" },
+    afv_actif: { fr: "actif", en: "active", es: "activo", it: "attivo", de: "aktiv" },
+    afv_en_pause: { fr: "en pause", en: "paused", es: "en pausa", it: "in pausa", de: "pausiert" },
+    afv_ligne: { fr: "Agent favoris : {etat} · {n} envoyés aujourd’hui", en: "Favourites agent: {etat} · {n} sent today", es: "Agente de favoritos: {etat} · {n} enviados hoy", it: "Agente preferiti: {etat} · {n} inviati oggi", de: "Favoriten-Agent: {etat} · {n} heute gesendet" },
+    afv_prochain: { fr: "prochain dans", en: "next in", es: "siguiente en", it: "prossimo tra", de: "nächster in" },
+    afv_pause: { fr: "Pause", en: "Pause", es: "Pausa", it: "Pausa", de: "Pause" },
+    afv_reprendre: { fr: "Reprendre", en: "Resume", es: "Reanudar", it: "Riprendi", de: "Fortsetzen" },
+    afv_arreter: { fr: "Arrêter", en: "Stop", es: "Parar", it: "Ferma", de: "Stoppen" },
+    afv_journal: { fr: "Journal ({n})", en: "Log ({n})", es: "Registro ({n})", it: "Registro ({n})", de: "Protokoll ({n})" },
+    afv_journal_vide: { fr: "Aucun envoi pour l’instant.", en: "No sends yet.", es: "Ningún envío por ahora.", it: "Nessun invio per ora.", de: "Noch nichts gesendet." },
+    afv_j_offre: { fr: "offre {p}", en: "offer {p}", es: "oferta {p}", it: "offerta {p}", de: "Angebot {p}" },
+    afv_j_saute: { fr: "pas envoyé : {r}", en: "not sent: {r}", es: "no enviado: {r}", it: "non inviato: {r}", de: "nicht gesendet: {r}" },
     e10_auto_off: { fr: "Automatique : éteint", en: "Automatic: off", es: "Automático: apagado", it: "Automatico: spento", de: "Automatisch: aus" },
     e10_auto_note_on: { fr: "Les nouveaux favoris reçoivent le message avec tes réglages enregistrés, sans passer par les étapes.", en: "New favourites get the message with your saved settings, without the steps.", es: "Los nuevos favoritos reciben el mensaje con tus ajustes guardados, sin pasos.", it: "I nuovi preferiti ricevono il messaggio con le impostazioni salvate, senza passaggi.", de: "Neue Favoriten erhalten die Nachricht mit deinen gespeicherten Einstellungen, ohne Schritte." },
     e10_auto_note_off: { fr: "Rien ne part sans « Lancer ».", en: "Nothing is sent without “Send”.", es: "Nada sale sin «Lanzar».", it: "Nulla parte senza «Avvia».", de: "Nichts wird ohne „Starten“ gesendet." },
@@ -452,6 +591,42 @@
     e10_taux_vente: { fr: "vendus après contact {p}", en: "sold after contact {p}", es: "vendidos tras contacto {p}", it: "venduti dopo il contatto {p}", de: "nach Kontakt verkauft {p}" },
     e10_dont_auto: { fr: "dont {n} automatiques", en: "{n} of them automatic", es: "{n} de ellos automáticos", it: "di cui {n} automatici", de: "davon {n} automatisch" },
     e10_par_compte: { fr: "Par compte", en: "By account", es: "Por cuenta", it: "Per account", de: "Pro Konto" },
+    // 5.472 (« messages aux favoris classés par ventes ») : quel message, quelle réduction vend le mieux — compte de l'onglet.
+    fcl_titre: { fr: "Quel message vend le mieux", en: "Which message sells best", es: "Qué mensaje vende más", it: "Quale messaggio vende di più", de: "Welche Nachricht am besten verkauft" },
+    fcl_offres_titre: { fr: "Quelle réduction vend le mieux", en: "Which discount sells best", es: "Qué descuento vende más", it: "Quale sconto vende di più", de: "Welcher Rabatt am besten verkauft" },
+    fcl_gagne: { fr: "« {v} » vend le mieux", en: "“{v}” sells best", es: "«{v}» vende más", it: "«{v}» vende di più", de: "„{v}“ verkauft am besten" },
+    fcl_pas_assez: { fr: "Pas assez pour conclure", en: "Not enough to conclude", es: "No basta para concluir", it: "Non basta per concludere", de: "Zu wenig für ein Urteil" },
+    fcl_pas_su: { fr: "— ventes pas lues", en: "— sales not read", es: "— ventas no leídas", it: "— vendite non lette", de: "— Verkäufe nicht gelesen" },
+    fcl_meilleur: { fr: "Meilleur", en: "Best", es: "Mejor", it: "Migliore", de: "Beste" },
+    fcl_ligne: { fr: "{v} ventes sur {n} envoyés", en: "{v} sales of {n} sent", es: "{v} ventas de {n} enviados", it: "{v} vendite su {n} inviati", de: "{v} Verkäufe von {n} gesendet" },
+    fcl_ligne_1: { fr: "1 vente sur {n} envoyés", en: "1 sale of {n} sent", es: "1 venta de {n} enviados", it: "1 vendita su {n} inviati", de: "1 Verkauf von {n} gesendet" },
+    fcl_peu: { fr: "pas assez", en: "too few", es: "insuficiente", it: "troppo pochi", de: "zu wenig" },
+    fcl_taux: { fr: "{p} %", en: "{p}%", es: "{p} %", it: "{p}%", de: "{p} %" },
+    fcl_g_un: { fr: "1 article", en: "1 item", es: "1 artículo", it: "1 articolo", de: "1 Artikel" },
+    fcl_g_lot: { fr: "Lot", en: "Bundle", es: "Lote", it: "Lotto", de: "Paket" },
+    fcl_g_autre: { fr: "Autres textes (jamais classés)", en: "Other texts (never ranked)", es: "Otros textos (nunca clasificados)", it: "Altri testi (mai classificati)", de: "Andere Texte (nie gewertet)" },
+    fcl_lot_n: { fr: "Lot {n}", en: "Bundle {n}", es: "Lote {n}", it: "Lotto {n}", de: "Paket {n}" },
+    fcl_envoi: { fr: "Texte modifié pour un envoi", en: "Text edited for one send", es: "Texto cambiado para un envío", it: "Testo modificato per un invio", de: "Für einen Versand geänderter Text" },
+    fcl_en_reserve: { fr: "En réserve", en: "Set aside", es: "En reserva", it: "In riserva", de: "Zurückgelegt" },
+    fcl_sans_offre: { fr: "Sans offre", en: "No offer", es: "Sin oferta", it: "Senza offerta", de: "Ohne Angebot" },
+    fcl_pct: { fr: "−{p} %", en: "−{p}%", es: "−{p} %", it: "−{p}%", de: "−{p} %" },
+    fcl_pct_inconnu: { fr: "Offre, % pas noté (avant la 5.472)", en: "Offer, % not recorded (before 5.472)", es: "Oferta, % no anotado (antes de 5.472)", it: "Offerta, % non annotata (prima della 5.472)", de: "Angebot, % nicht notiert (vor 5.472)" },
+    fcl_garder: { fr: "Garder la meilleure", en: "Keep the best", es: "Quedarme con la mejor", it: "Tieni la migliore", de: "Die beste behalten" },
+    fcl_garder_q: { fr: "Garder « {v} » seul ? Les {n} autres passent en réserve (rien n’est effacé).", en: "Keep “{v}” only? The {n} others are set aside (nothing is deleted).", es: "¿Quedarte solo con «{v}»? Los otros {n} pasan a reserva (no se borra nada).", it: "Tenere solo «{v}»? Gli altri {n} vanno in riserva (non si cancella nulla).", de: "Nur „{v}“ behalten? Die {n} anderen werden zurückgelegt (nichts wird gelöscht)." },
+    fcl_oui: { fr: "Oui, garder", en: "Yes, keep", es: "Sí, quedármelo", it: "Sì, tieni", de: "Ja, behalten" },
+    fcl_garde_ok: { fr: "Gardé. Les autres sont en réserve, dans Réglages.", en: "Kept. The others are set aside, in Settings.", es: "Hecho. Los demás están en reserva, en Ajustes.", it: "Fatto. Gli altri sono in riserva, in Impostazioni.", de: "Behalten. Die anderen sind zurückgelegt, in Einstellungen." },
+    fcl_regle: { fr: "Une vente compte pour un message seulement par identité : la même annonce, vendue au plus 14 jours après l’envoi, au même acheteur quand il est lu — jamais par le titre. Classement : ventes pour 100 messages envoyés, à partir de {e} envois par message. Un gagnant seulement s’il a au moins {v} ventes et un écart net sur le 2e (test à 95 %) ; sinon, personne.", en: "A sale counts for a message by identity only: the same listing, sold at most 14 days after sending, to the same buyer when read — never by title. Ranking: sales per 100 messages sent, from {e} sends per message. A winner only with at least {v} sales and a clear gap over the 2nd (95% test); otherwise, none.", es: "Una venta cuenta para un mensaje solo por identidad: el mismo anuncio, vendido como mucho 14 días después del envío, al mismo comprador si se lee — nunca por el título. Clasificación: ventas por cada 100 mensajes enviados, desde {e} envíos por mensaje. Un ganador solo con al menos {v} ventas y una ventaja clara sobre el 2.º (prueba al 95 %); si no, ninguno.", it: "Una vendita conta per un messaggio solo per identità: lo stesso annuncio, venduto al massimo 14 giorni dopo l’invio, allo stesso acquirente se letto — mai dal titolo. Classifica: vendite ogni 100 messaggi inviati, da {e} invii per messaggio. Un vincitore solo con almeno {v} vendite e un distacco netto sul 2° (test al 95%); altrimenti, nessuno.", de: "Ein Verkauf zählt für eine Nachricht nur über die Identität: dieselbe Anzeige, höchstens 14 Tage nach dem Senden verkauft, an denselben Käufer, wenn gelesen — nie über den Titel. Rangfolge: Verkäufe pro 100 gesendete Nachrichten, ab {e} Sendungen pro Nachricht. Ein Sieger nur mit mindestens {v} Verkäufen und klarem Abstand zum 2. (95-%-Test); sonst keiner." },
+    fcl_couv: { fr: "Sur {n} messages envoyés par ce compte en {j} jours.", en: "Out of {n} messages sent by this account in {j} days.", es: "De {n} mensajes enviados por esta cuenta en {j} días.", it: "Su {n} messaggi inviati da questo account in {j} giorni.", de: "Von {n} Nachrichten, die dieses Konto in {j} Tagen gesendet hat." },
+    fcl_r_aucun: { fr: "Aucun message envoyé sur cette période.", en: "No message sent in this period.", es: "Ningún mensaje enviado en este periodo.", it: "Nessun messaggio inviato in questo periodo.", de: "In diesem Zeitraum keine Nachricht gesendet." },
+    fcl_r_une_seule: { fr: "Une seule version a servi : rien à comparer.", en: "Only one version was used: nothing to compare.", es: "Solo se usó una versión: nada que comparar.", it: "È stata usata una sola versione: niente da confrontare.", de: "Nur eine Version wurde genutzt: nichts zu vergleichen." },
+    fcl_r_peu_envois: { fr: "Moins de deux versions ont {e} envois.", en: "Fewer than two versions have {e} sends.", es: "Menos de dos versiones tienen {e} envíos.", it: "Meno di due versioni hanno {e} invii.", de: "Weniger als zwei Versionen haben {e} Sendungen." },
+    fcl_r_peu_ventes: { fr: "La première a moins de {v} ventes.", en: "The first has fewer than {v} sales.", es: "La primera tiene menos de {v} ventas.", it: "La prima ha meno di {v} vendite.", de: "Die erste hat weniger als {v} Verkäufe." },
+    fcl_r_egalite: { fr: "Les deux premières font jeu égal.", en: "The top two are tied.", es: "Las dos primeras están empatadas.", it: "Le prime due sono pari.", de: "Die ersten beiden liegen gleichauf." },
+    fcl_r_ecart: { fr: "L’écart est trop petit pour être sûr.", en: "The gap is too small to be sure.", es: "La diferencia es demasiado pequeña para estar seguros.", it: "Il distacco è troppo piccolo per esserne sicuri.", de: "Der Abstand ist zu klein, um sicher zu sein." },
+    fcl_r_offre: { fr: "Les offres parties avant la 5.472 n’ont pas leur % noté : montrées, jamais classées. Changer la réduction se fait dans Réglages.", en: "Offers sent before 5.472 have no % recorded: shown, never ranked. Change the discount in Settings.", es: "Las ofertas enviadas antes de la 5.472 no tienen su % anotado: se muestran, nunca se clasifican. El descuento se cambia en Ajustes.", it: "Le offerte partite prima della 5.472 non hanno la % annotata: mostrate, mai classificate. Lo sconto si cambia in Impostazioni.", de: "Vor 5.472 gesendete Angebote haben keinen notierten %-Wert: gezeigt, nie gewertet. Den Rabatt änderst du in den Einstellungen." },
+    fcl_reserve_t: { fr: "En réserve", en: "Set aside", es: "En reserva", it: "In riserva", de: "Zurückgelegt" },
+    fcl_reserve_note: { fr: "Ne partent plus. « Remettre » les rend actifs.", en: "No longer sent. “Restore” makes them active.", es: "Ya no se envían. «Recuperar» los reactiva.", it: "Non partono più. «Rimetti» li riattiva.", de: "Werden nicht mehr gesendet. „Zurückholen“ aktiviert sie." },
+    fcl_remettre: { fr: "Remettre", en: "Restore", es: "Recuperar", it: "Rimetti", de: "Zurückholen" },
     e10_par_version: { fr: "Par version du message", en: "By message version", es: "Por versión del mensaje", it: "Per versione del messaggio", de: "Pro Nachrichtenversion" },
     e10_version_inconnue: { fr: "Version d’avant", en: "Earlier version", es: "Versión anterior", it: "Versione precedente", de: "Frühere Version" },
     e10_ventes_attribuees: { fr: "Les ventes, et ce qui les a amenées", en: "Sales, and what led to them", es: "Las ventas y lo que las trajo", it: "Le vendite e cosa le ha portate", de: "Verkäufe und was dazu führte" },
@@ -488,7 +663,7 @@
     fa_r_vendu: { fr: "vendus ou plus en ligne", en: "sold or no longer listed", es: "vendidos o ya no publicados", it: "venduti o non più online", de: "verkauft oder nicht mehr online" },
     fa_r_mini: { fr: "déjà au prix mini", en: "already at minimum price", es: "ya en el precio mínimo", it: "già al prezzo minimo", de: "schon beim Mindestpreis" },
     fa_r_contacte: { fr: "déjà contactés", en: "already contacted", es: "ya contactados", it: "già contattati", de: "schon kontaktiert" },
-    fa_r_ancien: { fr: "favoris trop anciens", en: "favourites too old", es: "favoritos demasiado antiguos", it: "preferiti troppo vecchi", de: "Favoriten zu alt" },
+    fa_r_ancien: { fr: "pas trouvés dans tes notifications", en: "not found in your notifications", es: "no encontrados en tus notificaciones", it: "non trovati nelle tue notifiche", de: "nicht in deinen Benachrichtigungen gefunden" },
     fa_r_autre: { fr: "autres", en: "other", es: "otros", it: "altri", de: "andere" },
     pm_titre: { fr: "Prix minimum", en: "Minimum price", es: "Precio mínimo", it: "Prezzo minimo", de: "Mindestpreis" },
     pm_note: { fr: "En dessous, VRM n’accepte rien et contre-propose (jamais plus bas). Rangé à côté du N°.", en: "Below it, VRM accepts nothing and counter-offers (never lower). Saved next to the No.", es: "Por debajo, VRM no acepta nada y contraoferta (nunca más bajo). Guardado junto al N.º", it: "Sotto, VRM non accetta nulla e controproponi (mai più in basso). Salvato accanto al N.", de: "Darunter nimmt VRM nichts an und macht ein Gegenangebot (nie tiefer). Neben der Nr. gespeichert." },
@@ -521,6 +696,7 @@
     ra_confirme_q: { fr: "Allumer « {nom} » ? VRM agira seul sur ce compte, dans tes plafonds.", en: "Turn on “{nom}”? VRM will act on its own on this account, within your limits.", es: "¿Activar «{nom}»? VRM actuará solo en esta cuenta, dentro de tus límites.", it: "Attivare «{nom}»? VRM agirà da solo su questo account, entro i tuoi limiti.", de: "„{nom}“ einschalten? VRM handelt auf diesem Konto selbst, innerhalb deiner Grenzen." },
     // (20 nov., intégration 5.410) Allumer l'acceptation automatique AVERTIT : VRM accepte à ta place, une offre acceptée vend la paire, risque nommé (audit-offres-auto).
     ra_confirme_offres: { fr: "Allumer les offres automatiques ? VRM accepte à ta place les offres au-dessus de ton prix mini : une offre acceptée vend la paire, et Vinted peut voir un robot — un risque pour le compte.", en: "Turn on automatic offers? VRM accepts offers above your minimum price on your behalf: an accepted offer sells the item, and Vinted may spot a robot — a risk for the account.", es: "¿Activar las ofertas automáticas? VRM acepta en tu lugar las ofertas por encima de tu precio mínimo: una oferta aceptada vende el artículo, y Vinted puede detectar un robot: un riesgo para la cuenta.", it: "Attivare le offerte automatiche? VRM accetta al posto tuo le offerte sopra il tuo prezzo minimo: un'offerta accettata vende l'articolo, e Vinted può accorgersi di un robot — un rischio per l'account.", de: "Automatische Angebote einschalten? VRM nimmt an deiner Stelle Angebote über deinem Mindestpreis an: Ein angenommenes Angebot verkauft den Artikel, und Vinted kann einen Roboter erkennen — ein Risiko für das Konto." },
+    ra_confirme_offres_art: { fr: "Allumer les offres automatiques ? VRM accepte à ta place les offres au-dessus de ton prix mini : une offre acceptée vend l’article, et Vinted peut voir un robot — un risque pour le compte.", en: "Turn on automatic offers? VRM accepts offers above your minimum price on your behalf: an accepted offer sells the item, and Vinted may spot a robot — a risk for the account.", es: "¿Activar las ofertas automáticas? VRM acepta en tu lugar las ofertas por encima de tu precio mínimo: una oferta aceptada vende el artículo, y Vinted puede detectar un robot: un riesgo para la cuenta.", it: "Attivare le offerte automatiche? VRM accetta al posto tuo le offerte sopra il tuo prezzo minimo: un'offerta accettata vende l'articolo, e Vinted può accorgersi di un robot — un rischio per l'account.", de: "Automatische Angebote einschalten? VRM nimmt an deiner Stelle Angebote über deinem Mindestpreis an: Ein angenommenes Angebot verkauft den Artikel, und Vinted kann einen Roboter erkennen — ein Risiko für das Konto." },
     ra_oui: { fr: "Oui, allumer", en: "Yes, turn on", es: "Sí, activar", it: "Sì, attiva", de: "Ja, einschalten" },
     ra_annuler: { fr: "Annuler", en: "Cancel", es: "Cancelar", it: "Annulla", de: "Abbrechen" },
     ra_ok: { fr: "Enregistré : les moteurs liront ce réglage.", en: "Saved: the engines will read this setting.", es: "Guardado: los motores leerán este ajuste.", it: "Salvato: i motori leggeranno questa impostazione.", de: "Gespeichert: die Automatik liest diese Einstellung." },
@@ -567,10 +743,12 @@
     c6_date: { fr: "Date", en: "Date", es: "Fecha", it: "Data", de: "Datum" },
     c6_transporteur: { fr: "Transporteur", en: "Carrier", es: "Transportista", it: "Corriere", de: "Versanddienst" },
     c6_statut: { fr: "Statut", en: "Status", es: "Estado", it: "Stato", de: "Status" },
-    v_action: { fr: "À expédier", en: "To ship", es: "Por enviar", it: "Da spedire", de: "Zu versenden" },
+    v_action: { fr: "À envoyer", en: "To ship", es: "Por enviar", it: "Da spedire", de: "Zu versenden" },
     v_rien: { fr: "En route", en: "On the way", es: "En camino", it: "In viaggio", de: "Unterwegs" },
-    v_terminee: { fr: "Terminée", en: "Completed", es: "Finalizado", it: "Completato", de: "Abgeschlossen" },
-    v_annulee: { fr: "Annulée", en: "Cancelled", es: "Cancelado", it: "Annullato", de: "Storniert" },
+    v_livree: { fr: "Livrée", en: "Delivered", es: "Entregada", it: "Consegnata", de: "Zugestellt" },
+    v_a_verifier: { fr: "À vérifier · date limite passée", en: "To check · deadline passed", es: "Por comprobar · plazo vencido", it: "Da verificare · scadenza superata", de: "Zu prüfen · Frist abgelaufen" },
+    v_terminee: { fr: "Terminée", en: "Completed", es: "Terminada", it: "Completata", de: "Abgeschlossen" },
+    v_annulee: { fr: "Annulée", en: "Cancelled", es: "Cancelada", it: "Annullata", de: "Storniert" },
     v_pas_su: { fr: "Pas su", en: "Unknown", es: "Sin saber", it: "Non noto", de: "Unbekannt" },
     au6_messages: { fr: "Messages", en: "Messages", es: "Mensajes", it: "Messaggi", de: "Nachrichten" },
     au6_messages_note: { fr: "Un texte est tiré au hasard ; jamais deux fois de suite le même.", en: "One text is picked at random; never the same one twice in a row.", es: "Se elige un texto al azar; nunca dos veces seguidas el mismo.", it: "Un testo viene scelto a caso; mai lo stesso due volte di fila.", de: "Ein Text wird zufällig gewählt; nie zweimal hintereinander derselbe." },
@@ -803,6 +981,7 @@
     rp_tableau: { fr: "Vendue → retirée sur", en: "Sold → removed from", es: "Vendido → retirado de", it: "Venduto → ritirato da", de: "Verkauft → entfernt von" },
     rp_vendue_sur: { fr: "Vendue sur {site}", en: "Sold on {site}", es: "Vendido en {site}", it: "Venduto su {site}", de: "Verkauft auf {site}" },
     rp_rien: { fr: "Aucune paire vendue encore en ligne ailleurs.", en: "No sold pair still online elsewhere.", es: "Ningún par vendido sigue en línea en otro sitio.", it: "Nessun paio venduto ancora online altrove.", de: "Kein verkauftes Paar ist anderswo noch online." },
+    rp_rien_art: { fr: "Aucun article vendu encore en ligne ailleurs.", en: "No sold item still online elsewhere.", es: "Ningún artículo vendido sigue en línea en otro sitio.", it: "Nessun articolo venduto ancora online altrove.", de: "Kein verkaufter Artikel ist anderswo noch online." },
     rp_attente: { fr: "{n} retrait(s) en attente : ouvre {site}", en: "{n} removal(s) waiting: open {site}", es: "{n} retirada(s) pendiente(s): abre {site}", it: "{n} ritiro/i in attesa: apri {site}", de: "{n} Entfernung(en) offen: öffne {site}" },
     rp_retard: { fr: "{n} pas retirée(s) depuis plus de 30 min — risque de double vente", en: "{n} not removed for over 30 min — risk of selling twice", es: "{n} sin retirar desde hace más de 30 min — riesgo de doble venta", it: "{n} non ritirato/i da oltre 30 min — rischio di doppia vendita", de: "{n} seit über 30 Min. nicht entfernt — Gefahr eines Doppelverkaufs" },
     rp_e_retiree: { fr: "retirée", en: "removed", es: "retirado", it: "ritirato", de: "entfernt" },
@@ -820,6 +999,7 @@
     rp_vc_note: { fr: "Vestiaire ne permet pas de mettre UNE annonce en pause : VRM ne clique rien, il te dit laquelle retirer et te prévient après 30 min.", en: "Vestiaire cannot pause ONE listing: VRM clicks nothing, it tells you which one to remove and alerts you after 30 min.", es: "Vestiaire no permite pausar UN anuncio: VRM no pulsa nada, te dice cuál retirar y te avisa a los 30 min.", it: "Vestiaire non permette di mettere in pausa UN annuncio: VRM non clicca nulla, ti dice quale ritirare e ti avvisa dopo 30 min.", de: "Vestiaire kann nicht EINE Anzeige pausieren: VRM klickt nichts, sagt dir welche und warnt nach 30 Min." },
     rp_ebay_note: { fr: "Fin d’annonce par l’API officielle d’eBay, si le retrait automatique est allumé dans VRM → eBay.", en: "Listing ended through eBay’s official API, if automatic removal is on in VRM → eBay.", es: "Fin del anuncio por la API oficial de eBay, si la retirada automática está activada en VRM → eBay.", it: "Fine annuncio tramite l’API ufficiale di eBay, se il ritiro automatico è attivo in VRM → eBay.", de: "Anzeige über die offizielle eBay-API beendet, wenn die automatische Entfernung in VRM → eBay an ist." },
     rp_confirme: { fr: "Allumer le retrait automatique sur {site} ? Une paire vendue ailleurs y sera retirée seule (réversible, jamais supprimée).", en: "Turn on automatic removal on {site}? A pair sold elsewhere will be removed there on its own (reversible, never deleted).", es: "¿Activar la retirada automática en {site}? Un par vendido en otro sitio se retirará solo (reversible, nunca borrado).", it: "Attivare il ritiro automatico su {site}? Un paio venduto altrove sarà ritirato da solo (reversibile, mai eliminato).", de: "Automatische Entfernung auf {site} einschalten? Ein anderswo verkauftes Paar wird dort selbst entfernt (umkehrbar, nie gelöscht)." },
+    rp_confirme_art: { fr: "Allumer le retrait automatique sur {site} ? Un article vendu ailleurs y sera retiré seul (réversible, jamais supprimé).", en: "Turn on automatic removal on {site}? An item sold elsewhere will be removed there on its own (reversible, never deleted).", es: "¿Activar la retirada automática en {site}? Un artículo vendido en otro sitio se retirará solo (reversible, nunca borrado).", it: "Attivare il ritiro automatico su {site}? Un articolo venduto altrove sarà ritirato da solo (reversibile, mai eliminato).", de: "Automatische Entfernung auf {site} einschalten? Ein anderswo verkaufter Artikel wird dort selbst entfernt (umkehrbar, nie gelöscht)." },
     au_bientot: { fr: 'Bientôt', en: 'Coming soon', es: 'Próximamente', it: 'In arrivo', de: 'Demnächst' },
     au_paliers: { fr: 'Négocier par paliers', en: 'Negotiate in steps', es: 'Negociar por escalones', it: 'Negoziare a gradini', de: 'Stufenweise verhandeln' },
     au_paliers_pcts: { fr: 'Paliers vers le plancher', en: 'Steps to the floor', es: 'Escalones hacia el suelo', it: 'Gradini verso la soglia', de: 'Stufen zum Boden' },
@@ -894,6 +1074,64 @@
     vc_lui: { fr: 'L’autre personne', en: 'The other person', es: 'La otra persona', it: 'L’altra persona', de: 'Die andere Person' },
     vc_auteur_passu: { fr: 'Auteur non dit par Vestiaire', en: 'Author not given by Vestiaire', es: 'Autor no indicado por Vestiaire', it: 'Autore non indicato da Vestiaire', de: 'Absender von Vestiaire nicht angegeben' },
     vc_depuis_vrm: { fr: 'envoyé depuis VRM', en: 'sent from VRM', es: 'enviado desde VRM', it: 'inviato da VRM', de: 'aus VRM gesendet' },
+    // ── 5.459 (28 nov.) : VESTIAIRE · J'AIME — le tableau des messages aux personnes qui ont aimé (vc-favoris-panneau.js).
+    vf_titre: { fr: "Vestiaire · J'aime", en: "Vestiaire · Likes", es: "Vestiaire · Me gusta", it: "Vestiaire · Mi piace", de: "Vestiaire · Gefällt mir" },
+    vf_charge: { fr: "Je lis les personnes qui ont aimé tes articles…", en: "Reading the people who liked your items…", es: "Leyendo a las personas a las que les gustaron tus artículos…", it: "Leggo le persone a cui sono piaciuti i tuoi articoli…", de: "Ich lese, wem deine Artikel gefallen…" },
+    vf_pas_su: { fr: "Pas su pour l’instant : rien n’est parti.", en: "Not known yet: nothing was sent.", es: "Aún no se sabe: no se ha enviado nada.", it: "Non si sa ancora: non è partito nulla.", de: "Noch nicht bekannt: nichts wurde gesendet." },
+    vf_relire: { fr: "Relire la cloche", en: "Re-read notifications", es: "Releer notificaciones", it: "Rileggi le notifiche", de: "Mitteilungen neu lesen" },
+    vf_relu: { fr: "Cloche relue : {n} j’aime trouvés.", en: "Notifications re-read: {n} likes found.", es: "Notificaciones releídas: {n} me gusta encontrados.", it: "Notifiche rilette: {n} mi piace trovati.", de: "Mitteilungen neu gelesen: {n} Likes gefunden." },
+    vf_seg_ignores: { fr: "Écartés", en: "Set aside", es: "Descartados", it: "Esclusi", de: "Ausgelassen" },
+    vf_c_date: { fr: "Aimé le", en: "Liked on", es: "Le gustó el", it: "Piaciuto il", de: "Gefällt seit" },
+    vf_note: { fr: "Un message au hasard parmi tes {v} versions, une personne à la fois ({r}), depuis cet onglet et ce compte. Rien ne part sans ton clic et ta confirmation ; déjà contactés, bloqués, exclus et articles vendus sont sautés.", en: "One message picked at random from your {v} versions, one person at a time ({r}), from this tab and this account. Nothing is sent without your click and your confirmation; people already contacted, blocked, excluded and sold items are skipped.", es: "Un mensaje al azar entre tus {v} versiones, una persona cada vez ({r}), desde esta pestaña y esta cuenta. Nada se envía sin tu clic y tu confirmación; se omiten los ya contactados, bloqueados, excluidos y los artículos vendidos.", it: "Un messaggio a caso tra le tue {v} versioni, una persona alla volta ({r}), da questa scheda e questo account. Nulla parte senza il tuo clic e la tua conferma; già contattati, bloccati, esclusi e articoli venduti vengono saltati.", de: "Eine zufällige Nachricht aus deinen {v} Versionen, eine Person nach der anderen ({r}), aus diesem Tab und diesem Konto. Nichts geht ohne deinen Klick und deine Bestätigung raus; bereits Kontaktierte, Gesperrte, Ausgeschlossene und verkaufte Artikel werden übersprungen." },
+    vf_offre_dite: { fr: "Offre : −{pct} % du prix, remontée à ton prix mini (sinon achat + 10 %), bornée par Vestiaire ; jamais si une négociation existe.", en: "Offer: −{pct}% of the price, raised to your minimum price (otherwise purchase + 10%), within Vestiaire’s limits; never if a negotiation exists.", es: "Oferta: −{pct} % del precio, subida a tu precio mínimo (si no, compra + 10 %), dentro de los límites de Vestiaire; nunca si ya hay una negociación.", it: "Offerta: −{pct}% del prezzo, alzata al tuo prezzo minimo (altrimenti acquisto + 10%), entro i limiti di Vestiaire; mai se esiste una trattativa.", de: "Angebot: −{pct} % vom Preis, auf deinen Mindestpreis angehoben (sonst Einkauf + 10 %), in den Grenzen von Vestiaire; nie, wenn eine Verhandlung läuft." },
+    vf_exclus_pas_su: { fr: "Ta liste d’exclusion n’a pas pu être lue : personne n’est à cocher tant qu’elle ne l’est pas.", en: "Your exclusion list could not be read: nobody can be selected until it is.", es: "No se pudo leer tu lista de exclusión: nadie se puede marcar hasta que se lea.", it: "Non è stato possibile leggere la tua lista di esclusione: nessuno è selezionabile finché non viene letta.", de: "Deine Ausschlussliste konnte nicht gelesen werden: Niemand ist auswählbar, bis sie gelesen ist." },
+    vf_sans_article: { fr: "{n} j’aime portent sur des articles pas encore lus : ouvre « Mes articles » sur Vestiaire.", en: "{n} likes are on items not read yet: open “My items” on Vestiaire.", es: "{n} me gusta son de artículos aún no leídos: abre «Mis artículos» en Vestiaire.", it: "{n} mi piace riguardano articoli non ancora letti: apri «I miei articoli» su Vestiaire.", de: "{n} Likes betreffen noch nicht gelesene Artikel: öffne „Meine Artikel“ auf Vestiaire." },
+    vf_vide: { fr: "Personne n’a encore aimé tes articles (ou la cloche n’a pas été lue) : touche « Relire la cloche ».", en: "Nobody has liked your items yet (or notifications were not read): tap “Re-read notifications”.", es: "Nadie ha dado me gusta a tus artículos todavía (o no se leyeron las notificaciones): toca «Releer notificaciones».", it: "Nessuno ha ancora messo mi piace ai tuoi articoli (o le notifiche non sono state lette): tocca «Rileggi le notifiche».", de: "Noch niemand mag deine Artikel (oder die Mitteilungen wurden nicht gelesen): tippe auf „Mitteilungen neu lesen“." },
+    vf_vide_filtre: { fr: "Personne dans ce filtre.", en: "Nobody in this filter.", es: "Nadie en este filtro.", it: "Nessuno in questo filtro.", de: "Niemand in diesem Filter." },
+    vf_e_nouveau: { fr: "À contacter", en: "To contact", es: "Por contactar", it: "Da contattare", de: "Zu kontaktieren" },
+    vf_e_envoye: { fr: "Message envoyé", en: "Message sent", es: "Mensaje enviado", it: "Messaggio inviato", de: "Nachricht gesendet" },
+    vf_e_deja: { fr: "Déjà contacté", en: "Already contacted", es: "Ya contactado", it: "Già contattato", de: "Bereits kontaktiert" },
+    vf_e_bloque: { fr: "Conversation bloquée", en: "Conversation blocked", es: "Conversación bloqueada", it: "Conversazione bloccata", de: "Unterhaltung gesperrt" },
+    vf_e_incertain: { fr: "À vérifier sur Vestiaire", en: "Check on Vestiaire", es: "Comprobar en Vestiaire", it: "Da verificare su Vestiaire", de: "Auf Vestiaire prüfen" },
+    vf_e_pas_en_vente: { fr: "Plus en vente", en: "No longer for sale", es: "Ya no está a la venta", it: "Non più in vendita", de: "Nicht mehr im Verkauf" },
+    vf_e_exclu: { fr: "Exclu", en: "Excluded", es: "Excluido", it: "Escluso", de: "Ausgeschlossen" },
+    vf_e_exclus_pas_su: { fr: "Exclusions pas lues", en: "Exclusions not read", es: "Exclusiones no leídas", it: "Esclusioni non lette", de: "Ausschlüsse nicht gelesen" },
+    vf_e_prix_pas_lu: { fr: "Prix pas lu", en: "Price not read", es: "Precio no leído", it: "Prezzo non letto", de: "Preis nicht gelesen" },
+    vf_e_sans_offre: { fr: "Offre impossible", en: "Offer not possible", es: "Oferta imposible", it: "Offerta impossibile", de: "Angebot nicht möglich" },
+    vf_e_arret: { fr: "Pas parti", en: "Not sent", es: "No enviado", it: "Non partito", de: "Nicht gesendet" },
+    vf_e_encours: { fr: "En cours…", en: "Sending…", es: "Enviando…", it: "In corso…", de: "Wird gesendet…" },
+    vf_reg_titre: { fr: "Tes messages aux j’aime", en: "Your messages to likes", es: "Tus mensajes a los me gusta", it: "I tuoi messaggi ai mi piace", de: "Deine Nachrichten an Likes" },
+    vf_reg_note: { fr: "Une version est tirée au hasard à chaque envoi. Variables : {pseudo}, {article}, {prix}, {prix_offre}.", en: "A version is picked at random for each message. Variables: {pseudo}, {article}, {prix}, {prix_offre}.", es: "Se elige una versión al azar en cada envío. Variables: {pseudo}, {article}, {prix}, {prix_offre}.", it: "A ogni invio si sceglie una versione a caso. Variabili: {pseudo}, {article}, {prix}, {prix_offre}.", de: "Bei jedem Versand wird zufällig eine Version gewählt. Variablen: {pseudo}, {article}, {prix}, {prix_offre}." },
+    vf_version_n: { fr: "Message {n}", en: "Message {n}", es: "Mensaje {n}", it: "Messaggio {n}", de: "Nachricht {n}" },
+    vf_retirer: { fr: "Retirer le message {n}", en: "Remove message {n}", es: "Quitar el mensaje {n}", it: "Rimuovi il messaggio {n}", de: "Nachricht {n} entfernen" },
+    vf_ajouter: { fr: "Ajouter une version", en: "Add a version", es: "Añadir una versión", it: "Aggiungi una versione", de: "Version hinzufügen" },
+    vf_offre: { fr: "Offre (facultative)", en: "Offer (optional)", es: "Oferta (opcional)", it: "Offerta (facoltativa)", de: "Angebot (optional)" },
+    vf_offre_note: { fr: "Vide = pas d’offre. En % du prix, remontée au plancher.", en: "Empty = no offer. In % of the price, raised to the floor.", es: "Vacío = sin oferta. En % del precio, subida al mínimo.", it: "Vuoto = nessuna offerta. In % del prezzo, alzata alla soglia.", de: "Leer = kein Angebot. In % vom Preis, auf die Untergrenze angehoben." },
+    vf_rythme: { fr: "Rythme", en: "Pace", es: "Ritmo", it: "Ritmo", de: "Tempo" },
+    vf_rythme_normal: { fr: "40 à 90 s au hasard", en: "40 to 90 s at random", es: "40 a 90 s al azar", it: "da 40 a 90 s a caso", de: "40 bis 90 s zufällig" },
+    vf_rythme_prudent: { fr: "Plus prudent : 2 à 4 min", en: "More careful: 2 to 4 min", es: "Más prudente: 2 a 4 min", it: "Più prudente: da 2 a 4 min", de: "Vorsichtiger: 2 bis 4 min" },
+    vf_enregistrer: { fr: "Enregistrer", en: "Save", es: "Guardar", it: "Salva", de: "Speichern" },
+    vf_enregistre: { fr: "Réglages enregistrés.", en: "Settings saved.", es: "Ajustes guardados.", it: "Impostazioni salvate.", de: "Einstellungen gespeichert." },
+    vf_err_vide: { fr: "Un message est vide.", en: "A message is empty.", es: "Un mensaje está vacío.", it: "Un messaggio è vuoto.", de: "Eine Nachricht ist leer." },
+    vf_err_long: { fr: "Un message dépasse 1 000 caractères.", en: "A message is over 1,000 characters.", es: "Un mensaje supera los 1000 caracteres.", it: "Un messaggio supera i 1000 caratteri.", de: "Eine Nachricht hat mehr als 1.000 Zeichen." },
+    vf_err_variable: { fr: "Une variable n’est pas connue (permises : {pseudo}, {article}, {prix}, {prix_offre}).", en: "A variable is unknown (allowed: {pseudo}, {article}, {prix}, {prix_offre}).", es: "Una variable no es conocida (permitidas: {pseudo}, {article}, {prix}, {prix_offre}).", it: "Una variabile non è conosciuta (consentite: {pseudo}, {article}, {prix}, {prix_offre}).", de: "Eine Variable ist unbekannt (erlaubt: {pseudo}, {article}, {prix}, {prix_offre})." },
+    vf_err_accolade: { fr: "Une accolade est seule : écris la variable en entier.", en: "A brace is on its own: write the whole variable.", es: "Hay una llave suelta: escribe la variable completa.", it: "C’è una graffa sola: scrivi la variabile per intero.", de: "Eine Klammer steht allein: schreib die ganze Variable." },
+    vf_err_offre: { fr: "Un message annonce une offre : règle le % de l’offre, ou retire l’annonce.", en: "A message announces an offer: set the offer %, or remove the mention.", es: "Un mensaje anuncia una oferta: ajusta el % de la oferta o quita la mención.", it: "Un messaggio annuncia un’offerta: imposta la % dell’offerta o togli l’annuncio.", de: "Eine Nachricht kündigt ein Angebot an: stell den Angebots-% ein oder entferne den Hinweis." },
+    vf_coche1: { fr: "1 personne choisie", en: "1 person selected", es: "1 persona elegida", it: "1 persona scelta", de: "1 Person ausgewählt" },
+    vf_coches: { fr: "{n} personnes choisies", en: "{n} people selected", es: "{n} personas elegidas", it: "{n} persone scelte", de: "{n} Personen ausgewählt" },
+    vf_bas_note: { fr: "15 par heure au plus sur ce compte ; la suite attend.", en: "15 per hour at most on this account; the rest waits.", es: "15 por hora como máximo en esta cuenta; el resto espera.", it: "Al massimo 15 all’ora su questo account; il resto attende.", de: "Höchstens 15 pro Stunde auf diesem Konto; der Rest wartet." },
+    vf_envoyer1: { fr: "Envoyer à 1 personne", en: "Send to 1 person", es: "Enviar a 1 persona", it: "Invia a 1 persona", de: "An 1 Person senden" },
+    vf_envoyer: { fr: "Envoyer à {n} personnes", en: "Send to {n} people", es: "Enviar a {n} personas", it: "Invia a {n} persone", de: "An {n} Personen senden" },
+    vf_conf_q1: { fr: "Écrire à 1 personne qui a aimé ton article ?", en: "Write to 1 person who liked your item?", es: "¿Escribir a 1 persona a la que le gustó tu artículo?", it: "Scrivere a 1 persona a cui è piaciuto il tuo articolo?", de: "1 Person schreiben, der dein Artikel gefällt?" },
+    vf_conf_q: { fr: "Écrire à {n} personnes qui ont aimé tes articles ?", en: "Write to {n} people who liked your items?", es: "¿Escribir a {n} personas a las que les gustaron tus artículos?", it: "Scrivere a {n} persone a cui sono piaciuti i tuoi articoli?", de: "{n} Personen schreiben, denen deine Artikel gefallen?" },
+    vf_conf_detail: { fr: "Un message au hasard parmi tes {v} versions, une personne à la fois ({r}). Tu peux tout arrêter à tout moment.", en: "One message at random from your {v} versions, one person at a time ({r}). You can stop everything at any time.", es: "Un mensaje al azar entre tus {v} versiones, una persona cada vez ({r}). Puedes detener todo en cualquier momento.", it: "Un messaggio a caso tra le tue {v} versioni, una persona alla volta ({r}). Puoi fermare tutto in qualsiasi momento.", de: "Eine zufällige Nachricht aus deinen {v} Versionen, eine Person nach der anderen ({r}). Du kannst jederzeit alles stoppen." },
+    vf_confirmer: { fr: "Confirmer l’envoi", en: "Confirm sending", es: "Confirmar el envío", it: "Conferma l’invio", de: "Versand bestätigen" },
+    vf_env_encours: { fr: "Envoi en cours : {f} envoyés, {s} sautés, sur {n}.", en: "Sending: {f} sent, {s} skipped, out of {n}.", es: "Enviando: {f} enviados, {s} omitidos, de {n}.", it: "Invio in corso: {f} inviati, {s} saltati, su {n}.", de: "Versand läuft: {f} gesendet, {s} übersprungen, von {n}." },
+    vf_env_fini: { fr: "Envoi terminé : {f} envoyés, {s} sautés, sur {n}.", en: "Sending finished: {f} sent, {s} skipped, out of {n}.", es: "Envío terminado: {f} enviados, {s} omitidos, de {n}.", it: "Invio terminato: {f} inviati, {s} saltati, su {n}.", de: "Versand beendet: {f} gesendet, {s} übersprungen, von {n}." },
+    vf_env_arrete: { fr: "Envoi arrêté : {f} envoyés, {s} sautés, sur {n}.", en: "Sending stopped: {f} sent, {s} skipped, out of {n}.", es: "Envío detenido: {f} enviados, {s} omitidos, de {n}.", it: "Invio fermato: {f} inviati, {s} saltati, su {n}.", de: "Versand gestoppt: {f} gesendet, {s} übersprungen, von {n}." },
+    vf_env_prochain: { fr: "Prochain dans {s} s.", en: "Next in {s} s.", es: "Siguiente en {s} s.", it: "Prossimo tra {s} s.", de: "Nächste in {s} s." },
+    li_exclu: { fr: 'dans ta liste d’exclusion : jamais écrit', en: 'in your exclusion list: never written to', es: 'en tu lista de exclusión: nunca se le escribe', it: 'nella tua lista di esclusione: mai scritto', de: 'auf deiner Ausschlussliste: nie angeschrieben' },
+    li_exclu_pas_su: { fr: 'pas identifié : ta liste d’exclusion ne peut pas être vérifiée', en: 'not identified: your exclusion list cannot be checked', es: 'no identificado: no se puede comprobar tu lista de exclusión', it: 'non identificato: la tua lista di esclusione non può essere verificata', de: 'nicht erkannt: deine Ausschlussliste kann nicht geprüft werden' },
     vc_aimes_note: { fr: 'Les personnes qui ont aimé tes articles (Vestiaire les annonce dans ses notifications). Pour leur écrire : ouvre SA conversation, puis écris-lui dans Messages — une personne à la fois, rien ne part tout seul.', en: 'People who liked your items (Vestiaire shows them in its notifications). To write to them: open THEIR conversation, then write in Messages — one person at a time, nothing is sent on its own.', es: 'Las personas a las que les gustaron tus artículos (Vestiaire las anuncia en sus notificaciones). Para escribirles: abre SU conversación y luego escribe en Mensajes — una persona cada vez, nada se envía solo.', it: 'Le persone a cui sono piaciuti i tuoi articoli (Vestiaire le annuncia nelle notifiche). Per scrivere: apri la SUA conversazione, poi scrivi in Messaggi — una persona alla volta, nulla parte da solo.', de: 'Personen, denen deine Artikel gefallen (Vestiaire zeigt sie in seinen Mitteilungen). Zum Schreiben: öffne IHRE Unterhaltung und schreib dann in Nachrichten — eine Person nach der anderen, nichts geht von allein raus.' },
     vc_pas_appris: { fr: 'Avant le premier envoi depuis VRM : réponds UNE fois toi-même à un message sur Vestiaire, dans ce Chrome (VRM retient le champ et le bouton, jamais ton texte).', en: 'Before the first send from VRM: reply ONCE yourself to a message on Vestiaire, in this Chrome (VRM remembers the box and the button, never your text).', es: 'Antes del primer envío desde VRM: responde UNA vez tú mismo a un mensaje en Vestiaire, en este Chrome (VRM recuerda el campo y el botón, nunca tu texto).', it: 'Prima del primo invio da VRM: rispondi UNA volta tu stesso a un messaggio su Vestiaire, in questo Chrome (VRM ricorda il campo e il pulsante, mai il tuo testo).', de: 'Vor dem ersten Senden aus VRM: antworte EINMAL selbst auf eine Nachricht auf Vestiaire, in diesem Chrome (VRM merkt sich Feld und Knopf, nie deinen Text).' },
     vc_aimes_aucun: { fr: 'Personne n’a encore été vu : ouvre tes notifications sur Vestiaire dans ce Chrome.', en: 'Nobody seen yet: open your notifications on Vestiaire in this Chrome.', es: 'Aún no se ha visto a nadie: abre tus notificaciones en Vestiaire en este Chrome.', it: 'Nessuno visto finora: apri le notifiche su Vestiaire in questo Chrome.', de: 'Noch niemand gesehen: öffne deine Mitteilungen auf Vestiaire in diesem Chrome.' },
@@ -1203,6 +1441,7 @@
     ag_resume: { fr: "À chaque offre, il applique tes paliers : accepter au-dessus de ton prix mini, contre-offre au palier suivant, refuser sous ton seuil de refus. Il répond seul aux questions sûres (disponibilité, taille, envoi, lot, photos) avec tes modèles ; le reste est « à toi ».", en: "On each offer it applies your steps: accept above your minimum, counter at the next step, decline below your refusal threshold. It answers safe questions (availability, size, shipping, bundle, photos) with your templates; the rest is “yours”.", es: "En cada oferta aplica tus tramos: aceptar por encima de tu mínimo, contraoferta en el tramo siguiente, rechazar por debajo de tu umbral. Responde solo a las preguntas seguras (disponibilidad, talla, envío, lote, fotos) con tus plantillas; lo demás es «tuyo».", it: "A ogni offerta applica i tuoi scaglioni: accettare sopra il tuo minimo, controfferta allo scaglione successivo, rifiutare sotto la tua soglia. Risponde da solo alle domande sicure (disponibilità, taglia, spedizione, lotto, foto) con i tuoi modelli; il resto è «tuo».", de: "Bei jedem Angebot wendet er deine Stufen an: annehmen über deinem Mindestpreis, Gegenangebot auf der nächsten Stufe, ablehnen unter deiner Schwelle. Sichere Fragen (Verfügbarkeit, Größe, Versand, Paket, Fotos) beantwortet er mit deinen Vorlagen; der Rest ist „deins“." },
     ag_negocier: { fr: "Négocier les offres", en: "Negotiate offers", es: "Negociar las ofertas", it: "Negoziare le offerte", de: "Angebote verhandeln" },
     ag_negocier_note: { fr: "Jamais sous ton prix mini (sinon achat + 10 %) ; sans les deux, il ne négocie pas cette paire et le dit.", en: "Never below your minimum (otherwise purchase + 10 %); without either, it doesn’t negotiate that item and says so.", es: "Nunca por debajo de tu mínimo (si no, compra + 10 %); sin ninguno de los dos, no negocia ese artículo y lo dice.", it: "Mai sotto il tuo minimo (altrimenti acquisto + 10 %); senza nessuno dei due, non negozia quell’articolo e lo dice.", de: "Nie unter deinem Mindestpreis (sonst Einkauf + 10 %); ohne beides verhandelt er diesen Artikel nicht und sagt es." },
+    ag_negocier_note_art: { fr: "Jamais sous ton prix mini (sinon achat + 10 %) ; sans les deux, il ne négocie pas cet article et le dit.", en: "Never below your minimum (otherwise purchase + 10 %); without either, it doesn’t negotiate that item and says so.", es: "Nunca por debajo de tu mínimo (si no, compra + 10 %); sin ninguno de los dos, no negocia ese artículo y lo dice.", it: "Mai sotto il tuo minimo (altrimenti acquisto + 10 %); senza nessuno dei due, non negozia quell’articolo e lo dice.", de: "Nie unter deinem Mindestpreis (sonst Einkauf + 10 %); ohne beides verhandelt er diesen Artikel nicht und sagt es." },
     ag_repondre: { fr: "Répondre aux questions sûres", en: "Answer safe questions", es: "Responder a las preguntas seguras", it: "Rispondere alle domande sicure", de: "Sichere Fragen beantworten" },
     ag_repondre_note: { fr: "Une réponse par question, jamais deux messages d’affilée, jamais ton prix mini.", en: "One reply per question, never two messages in a row, never your minimum price.", es: "Una respuesta por pregunta, nunca dos mensajes seguidos, nunca tu precio mínimo.", it: "Una risposta per domanda, mai due messaggi di fila, mai il tuo prezzo minimo.", de: "Eine Antwort pro Frage, nie zwei Nachrichten hintereinander, nie dein Mindestpreis." },
     ag_essai: { fr: "Commencer en mode Essai", en: "Start in trial mode", es: "Empezar en modo prueba", it: "Iniziare in modalità prova", de: "Im Testmodus starten" },
@@ -1283,7 +1522,7 @@
     f_envoyes: { fr: '{n} envoyé(s)', en: '{n} sent', es: '{n} enviado(s)', it: '{n} inviato/i', de: '{n} gesendet' },
     f_ensuite: { fr: 'Ensuite : les réponses arrivent dans tes messages Vinted.', en: 'Next: replies arrive in your Vinted messages.', es: 'Después: las respuestas llegan a tus mensajes de Vinted.', it: 'Poi: le risposte arrivano nei tuoi messaggi Vinted.', de: 'Danach: Antworten kommen in deinen Vinted-Nachrichten an.' },
     f_verifier: { fr: '{n} message(s) à vérifier sur Vinted : regarde la conversation avant de relancer.', en: '{n} message(s) to check on Vinted: look at the conversation before restarting.', es: '{n} mensaje(s) que revisar en Vinted: mira la conversación antes de relanzar.', it: '{n} messaggio/i da controllare su Vinted: guarda la conversazione prima di rilanciare.', de: '{n} Nachricht(en) auf Vinted prüfen: Schau dir das Gespräch an, bevor du neu startest.' },
-    fa_tout_arrete: { fr: '« Tout arrêter » est posé : rien ne part. Touche « Reprendre » dans Détails.', en: '“Stop everything” is on: nothing is sent. Tap “Resume” in Details.', es: '«Detener todo» está activado: no sale nada. Toca «Reanudar» en Detalles.', it: '«Ferma tutto» è attivo: non parte nulla. Tocca «Riprendi» in Dettagli.', de: '„Alles stoppen“ ist aktiv: Nichts wird gesendet. Tippe in Details auf „Fortsetzen“.' },
+    fa_tout_arrete: { fr: 'Envoi arrêté.', en: 'Sending stopped.', es: 'Envío detenido.', it: 'Invio fermato.', de: 'Senden gestoppt.' },   // 5.517 : la phrase seule, « Reprendre l’envoi » est À CÔTÉ
     fa_reseau: { fr: 'Pas de réseau : rien ne part. Ça reprend tout seul.', en: 'No network: nothing is sent. It resumes by itself.', es: 'Sin red: no sale nada. Se reanuda solo.', it: 'Nessuna rete: non parte nulla. Riprende da solo.', de: 'Kein Netz: Nichts wird gesendet. Es geht von selbst weiter.' },
     fa_pause: { fr: 'Vinted demande de ralentir : rien ne part. Ça reprend tout seul après la pause.', en: 'Vinted asks to slow down: nothing is sent. It resumes after the pause.', es: 'Vinted pide ir más despacio: no sale nada. Se reanuda tras la pausa.', it: 'Vinted chiede di rallentare: non parte nulla. Riprende dopo la pausa.', de: 'Vinted bittet um Pause: Nichts wird gesendet. Es geht danach weiter.' },
     fa_autre_compte: { fr: 'Cet onglet est connecté sur un autre compte Vinted : rien ne part. Reviens sur le bon compte.', en: 'This tab is signed in to another Vinted account: nothing is sent. Switch back to the right one.', es: 'Esta pestaña está en otra cuenta de Vinted: no sale nada. Vuelve a la cuenta correcta.', it: 'Questa scheda è su un altro account Vinted: non parte nulla. Torna all’account giusto.', de: 'Dieser Tab ist mit einem anderen Vinted-Konto angemeldet: Nichts wird gesendet. Wechsle zurück.' },
@@ -1318,6 +1557,73 @@
     fa_article: { fr: 'Article', en: 'Item', es: 'Artículo', it: 'Articolo', de: 'Artikel' },
     fa_liste: { fr: 'Les favoris de cet envoi', en: 'Favourites in this run', es: 'Favoritos de este envío', it: 'Preferiti di questo invio', de: 'Favoriten dieses Versands' },
     fa_e_preparation: { fr: 'Préparation…', en: 'Getting ready…', es: 'Preparando…', it: 'Preparazione…', de: 'Vorbereitung …' },
+    // 5.473 (Julien, 1er déc. : « c'est quoi la pause ») — la pause dite en clair, la fin d'un envoi, l'accueil des freins.
+    fp_etape: { fr: 'En pause · rien ne part', en: 'Paused · nothing is sent', es: 'En pausa · no se envía nada', it: 'In pausa · non parte nulla', de: 'Pausiert · nichts wird gesendet' },
+    fp_v_429: { fr: 'Vinted demande de ralentir', en: 'Vinted asks to slow down', es: 'Vinted pide ir más despacio', it: 'Vinted chiede di rallentare', de: 'Vinted bittet, langsamer zu machen' },
+    fp_v_403: { fr: 'Vinted a refusé une demande', en: 'Vinted refused a request', es: 'Vinted rechazó una solicitud', it: 'Vinted ha rifiutato una richiesta', de: 'Vinted hat eine Anfrage abgelehnt' },
+    fp_v: { fr: 'Vinted demande une pause', en: 'Vinted asks for a pause', es: 'Vinted pide una pausa', it: 'Vinted chiede una pausa', de: 'Vinted bittet um eine Pause' },
+    fp_toi: { fr: 'En pause par toi', en: 'Paused by you', es: 'En pausa por ti', it: 'In pausa da te', de: 'Von dir pausiert' },
+    fp_toi_sous: { fr: 'Rien n’est perdu · « Reprendre » quand tu veux', en: 'Nothing is lost · “Resume” whenever you like', es: 'No se pierde nada · «Reanudar» cuando quieras', it: 'Non si perde nulla · «Riprendi» quando vuoi', de: 'Nichts geht verloren · „Fortsetzen“, wann du willst' },
+    fp_sous: { fr: 'Rien n’est perdu · reprise seule à {h}', en: 'Nothing is lost · resumes by itself at {h}', es: 'No se pierde nada · se reanuda sola a las {h}', it: 'Non si perde nulla · riprende da sola alle {h}', de: 'Nichts geht verloren · geht um {h} von selbst weiter' },
+    fp_sous_reprise: { fr: 'Rien n’est perdu · reprise en cours…', en: 'Nothing is lost · resuming…', es: 'No se pierde nada · reanudando…', it: 'Non si perde nulla · in ripresa…', de: 'Nichts geht verloren · wird fortgesetzt …' },
+    fp_dans: { fr: 'dans {dans}', en: 'in {dans}', es: 'en {dans}', it: 'tra {dans}', de: 'in {dans}' },
+    fp_reprise: { fr: 'reprise…', en: 'resuming…', es: 'reanudando…', it: 'in ripresa…', de: 'geht weiter …' },
+    fp_code_429: { fr: '« trop de demandes », 429', en: '“too many requests”, 429', es: '«demasiadas solicitudes», 429', it: '«troppe richieste», 429', de: '„zu viele Anfragen“, 429' },
+    fp_code_403: { fr: '« refusé », 403', en: '“forbidden”, 403', es: '«rechazado», 403', it: '«rifiutato», 403', de: '„verweigert“, 403' },
+    fp_code_inconnu: { fr: 'code non dit', en: 'code not given', es: 'código no indicado', it: 'codice non indicato', de: 'Code nicht angegeben' },
+    fp_pq_envoi: { fr: 'Vinted a refusé l’envoi d’un message aux favoris ({code}).', en: 'Vinted refused to send a message to a favourite ({code}).', es: 'Vinted rechazó el envío de un mensaje a un favorito ({code}).', it: 'Vinted ha rifiutato l’invio di un messaggio a un preferito ({code}).', de: 'Vinted hat das Senden einer Nachricht an einen Favoriten abgelehnt ({code}).' },
+    fp_pq_autre: { fr: 'Vinted a refusé une autre demande de VRM ({code}) : une lecture de ton compte, pas un message.', en: 'Vinted refused another VRM request ({code}): a read of your account, not a message.', es: 'Vinted rechazó otra solicitud de VRM ({code}): una lectura de tu cuenta, no un mensaje.', it: 'Vinted ha rifiutato un’altra richiesta di VRM ({code}): una lettura del tuo account, non un messaggio.', de: 'Vinted hat eine andere VRM-Anfrage abgelehnt ({code}): ein Lesen deines Kontos, keine Nachricht.' },
+    fp_pq_req: { fr: 'Demande refusée : {r}.', en: 'Refused request: {r}.', es: 'Solicitud rechazada: {r}.', it: 'Richiesta rifiutata: {r}.', de: 'Abgelehnte Anfrage: {r}.' },
+    fp_pq_palier: { fr: 'Après chaque refus, VRM n’envoie plus rien à Vinted pendant {m} min, puis reprend seul.', en: 'After each refusal, VRM sends nothing to Vinted for {m} min, then resumes by itself.', es: 'Tras cada rechazo, VRM no envía nada a Vinted durante {m} min y luego se reanuda solo.', it: 'Dopo ogni rifiuto, VRM non invia nulla a Vinted per {m} min, poi riprende da solo.', de: 'Nach jeder Ablehnung schickt VRM {m} Min. lang nichts an Vinted und macht dann von selbst weiter.' },
+    fp_pq_page: { fr: 'La page de Vinted a reçu un refus ({code}) pendant l’envoi d’un message aux favoris.', en: 'The Vinted page got a refusal ({code}) while sending a message to a favourite.', es: 'La página de Vinted recibió un rechazo ({code}) durante el envío de un mensaje a un favorito.', it: 'La pagina di Vinted ha ricevuto un rifiuto ({code}) durante l’invio di un messaggio a un preferito.', de: 'Die Vinted-Seite hat beim Senden einer Nachricht an einen Favoriten eine Ablehnung ({code}) erhalten.' },
+    fp_pq_par_page: { fr: 'VRM envoie par la page de Vinted (clics et frappe), jamais par ses propres requêtes.', en: 'VRM sends through the Vinted page (clicks and typing), never through its own requests.', es: 'VRM envía a través de la página de Vinted (clics y escritura), nunca con sus propias solicitudes.', it: 'VRM invia tramite la pagina di Vinted (clic e digitazione), mai con richieste proprie.', de: 'VRM sendet über die Vinted-Seite (Klicks und Tippen), nie über eigene Anfragen.' },
+    fp_pq_pas_toi: { fr: 'Ce n’est pas ton bouton « Pause » : c’est Vinted.', en: 'It isn’t your “Pause” button: it’s Vinted.', es: 'No es tu botón «Pausa»: es Vinted.', it: 'Non è il tuo pulsante «Pausa»: è Vinted.', de: 'Das ist nicht dein „Pause“-Knopf, sondern Vinted.' },
+    fp_pq_toi: { fr: 'Tu as touché « Pause » : le message en cours a fini, rien d’autre ne part.', en: 'You tapped “Pause”: the current message finished, nothing else is sent.', es: 'Tocaste «Pausa»: el mensaje en curso terminó, no sale nada más.', it: 'Hai toccato «Pausa»: il messaggio in corso è finito, non parte altro.', de: 'Du hast „Pause“ getippt: Die laufende Nachricht ist fertig, sonst geht nichts raus.' },
+    fp_pq_sorte: { fr: 'Vinted limite les messages aux favoris à 15 par heure et par compte ; ta cadence peut être plus basse (Paramètres).', en: 'Vinted limits messages to favourites to 15 per hour per account; your pace may be lower (Settings).', es: 'Vinted limita los mensajes a favoritos a 15 por hora y cuenta; tu ritmo puede ser menor (Ajustes).', it: 'Vinted limita i messaggi ai preferiti a 15 all’ora per account; il tuo ritmo può essere più basso (Impostazioni).', de: 'Vinted begrenzt Nachrichten an Favoriten auf 15 pro Stunde und Konto; dein Tempo kann niedriger sein (Einstellungen).' },
+    fp_pq_heure: { fr: 'Ton plafond d’actions de l’heure est atteint (Paramètres → Cadence).', en: 'Your hourly action cap is reached (Settings → Pace).', es: 'Se alcanzó tu límite de acciones por hora (Ajustes → Ritmo).', it: 'Hai raggiunto il limite di azioni all’ora (Impostazioni → Ritmo).', de: 'Dein Stundenlimit für Aktionen ist erreicht (Einstellungen → Tempo).' },
+    fp_pq_jour: { fr: 'Ton plafond du jour est atteint : la suite part à l’heure dite.', en: 'Your daily cap is reached: the rest goes at the time shown.', es: 'Se alcanzó tu límite diario: el resto sale a la hora indicada.', it: 'Hai raggiunto il limite giornaliero: il resto parte all’ora indicata.', de: 'Dein Tageslimit ist erreicht: Der Rest geht zur angezeigten Zeit raus.' },
+    fp_pq_rien_perdu: { fr: 'Rien n’est perdu : les favoris en attente partiront dans l’ordre.', en: 'Nothing is lost: waiting favourites will go out in order.', es: 'No se pierde nada: los favoritos en espera saldrán en orden.', it: 'Non si perde nulla: i preferiti in attesa partiranno in ordine.', de: 'Nichts geht verloren: Wartende Favoriten gehen der Reihe nach raus.' },
+    fp_h_sorte: { fr: 'Plafond de l’heure atteint (15/h)', en: 'Hourly cap reached (15/h)', es: 'Límite por hora alcanzado (15/h)', it: 'Limite orario raggiunto (15/h)', de: 'Stundenlimit erreicht (15/h)' },
+    fp_h_heure: { fr: 'Plafond d’actions de l’heure atteint', en: 'Hourly action cap reached', es: 'Límite de acciones por hora alcanzado', it: 'Limite di azioni orario raggiunto', de: 'Stundenlimit für Aktionen erreicht' },
+    fp_h_jour: { fr: 'Plafond du jour atteint', en: 'Daily cap reached', es: 'Límite diario alcanzado', it: 'Limite giornaliero raggiunto', de: 'Tageslimit erreicht' },
+    fp_personnes: { fr: '{n} personnes', en: '{n} people', es: '{n} personas', it: '{n} persone', de: '{n} Personen' },
+    fp_avec_offre: { fr: 'avec offre', en: 'with an offer', es: 'con oferta', it: 'con offerta', de: 'mit Angebot' },
+    fp_avec_offre_n: { fr: '{n} avec offre', en: '{n} with an offer', es: '{n} con oferta', it: '{n} con offerta', de: '{n} mit Angebot' },
+    fp_l_pause: { fr: 'En pause', en: 'Paused', es: 'En pausa', it: 'In pausa', de: 'Pausiert' },
+    fp_sur_envoyes: { fr: 'sur {t} envoyés', en: 'of {t} sent', es: 'de {t} enviados', it: 'su {t} inviati', de: 'von {t} gesendet' },
+    fp_mettre_pause: { fr: 'Mettre en pause', en: 'Pause', es: 'Pausar', it: 'Metti in pausa', de: 'Pausieren' },
+    nq_pause: { fr: 'Vinted a demandé une pause', en: 'Vinted asked for a pause', es: 'Vinted pidió una pausa', it: 'Vinted ha chiesto una pausa', de: 'Vinted hat um eine Pause gebeten' },
+    nq_pause_quoi: { fr: 'VRM a attendu, puis repris seul', en: 'VRM waited, then resumed by itself', es: 'VRM esperó y luego siguió solo', it: 'VRM ha atteso, poi è ripartito da solo', de: 'VRM hat gewartet und dann selbst weitergemacht' },
+    nq_prudence: { fr: 'Compte ralenti 24 h', en: 'Account slowed for 24 h', es: 'Cuenta ralentizada 24 h', it: 'Account rallentato per 24 h', de: 'Konto 24 Std. verlangsamt' },
+    nq_prudence_quoi: { fr: 'après un refus de Vinted', en: 'after a refusal from Vinted', es: 'tras un rechazo de Vinted', it: 'dopo un rifiuto di Vinted', de: 'nach einer Ablehnung durch Vinted' },
+    nq_captcha: { fr: 'Vinted demande une vérification', en: 'Vinted asks for a check', es: 'Vinted pide una verificación', it: 'Vinted chiede una verifica', de: 'Vinted verlangt eine Prüfung' },
+    nq_captcha_quoi: { fr: 'fais-la sur vinted.fr', en: 'do it on vinted.fr', es: 'hazla en vinted.fr', it: 'falla su vinted.fr', de: 'erledige sie auf vinted.fr' },
+    nq_moderation: { fr: 'Vinted vérifie une annonce', en: 'Vinted is reviewing a listing', es: 'Vinted revisa un anuncio', it: 'Vinted sta verificando un annuncio', de: 'Vinted prüft eine Anzeige' },
+    nq_moderation_quoi: { fr: 'VRM attend sa décision', en: 'VRM waits for its decision', es: 'VRM espera su decisión', it: 'VRM attende la sua decisione', de: 'VRM wartet auf die Entscheidung' },
+    nq_deconnecte: { fr: 'Session Vinted expirée', en: 'Vinted session expired', es: 'Sesión de Vinted caducada', it: 'Sessione Vinted scaduta', de: 'Vinted-Sitzung abgelaufen' },
+    nq_deconnecte_quoi: { fr: 'reconnecte-toi sur vinted.fr', en: 'sign back in on vinted.fr', es: 'vuelve a iniciar sesión en vinted.fr', it: 'riaccedi su vinted.fr', de: 'melde dich auf vinted.fr wieder an' },
+    f_fin_arret_toi: { fr: 'Arrêté par « Tout arrêter ». Le reste n’est pas parti.', en: 'Stopped by “Stop everything”. The rest was not sent.', es: 'Detenido con «Detener todo». El resto no se envió.', it: 'Fermato con «Ferma tutto». Il resto non è partito.', de: 'Mit „Alles stoppen“ angehalten. Der Rest wurde nicht gesendet.' },
+    f_fin_arret_pause: { fr: 'Arrêté pendant la pause de Vinted. Le reste n’est pas parti.', en: 'Stopped during Vinted’s pause. The rest was not sent.', es: 'Detenido durante la pausa de Vinted. El resto no se envió.', it: 'Fermato durante la pausa di Vinted. Il resto non è partito.', de: 'Während der Vinted-Pause angehalten. Der Rest wurde nicht gesendet.' },
+    f_envoye_a_1: { fr: 'Envoyé à 1 personne', en: 'Sent to 1 person', es: 'Enviado a 1 persona', it: 'Inviato a 1 persona', de: 'An 1 Person gesendet' },
+    f_envoye_a_n: { fr: 'Envoyé à {n} personnes', en: 'Sent to {n} people', es: 'Enviado a {n} personas', it: 'Inviato a {n} persone', de: 'An {n} Personen gesendet' },
+    f_rien_parti: { fr: 'Aucun message envoyé', en: 'No message sent', es: 'Ningún mensaje enviado', it: 'Nessun messaggio inviato', de: 'Keine Nachricht gesendet' },
+    f_relancer_1: { fr: 'Relancer le favori restant', en: 'Restart the remaining favourite', es: 'Relanzar el favorito restante', it: 'Rilancia il preferito rimasto', de: 'Verbleibenden Favoriten neu starten' },
+    f_relancer_n: { fr: 'Relancer les {n}', en: 'Restart the {n}', es: 'Relanzar los {n}', it: 'Rilancia i {n}', de: 'Die {n} neu starten' },
+    fa_ailleurs_court: { fr: 'Ventes ailleurs pas revérifiées récemment', en: 'Sales elsewhere not rechecked lately', es: 'Ventas en otros sitios sin revisar', it: 'Vendite altrove non ricontrollate', de: 'Verkäufe anderswo nicht neu geprüft' },
+    fa_ailleurs_pq: { fr: 'Tes ventes sur les autres sites n’ont pas été revérifiées récemment : assure-toi que ces articles ne sont pas vendus ailleurs.', en: 'Your sales on the other sites have not been rechecked recently: make sure these items are not sold elsewhere.', es: 'Tus ventas en los otros sitios no se han revisado recientemente: asegúrate de que estos artículos no se hayan vendido en otro sitio.', it: 'Le tue vendite sugli altri siti non sono state ricontrollate di recente: assicurati che questi articoli non siano venduti altrove.', de: 'Deine Verkäufe auf den anderen Seiten wurden länger nicht geprüft: Stell sicher, dass diese Artikel nicht anderswo verkauft sind.' },
+    fa_e_pause_vinted: { fr: 'En pause (Vinted) jusqu’à {h}', en: 'Paused (Vinted) until {h}', es: 'En pausa (Vinted) hasta las {h}', it: 'In pausa (Vinted) fino alle {h}', de: 'Pause (Vinted) bis {h}' },
+    fa_e_pause_vinted_sans: { fr: 'En pause (Vinted)', en: 'Paused (Vinted)', es: 'En pausa (Vinted)', it: 'In pausa (Vinted)', de: 'Pause (Vinted)' },
+    f6_parti: { fr: 'C’est parti', en: 'It went out', es: 'Se envió', it: 'È partito', de: 'Ist raus' },
+    f6_pas_parti: { fr: 'Pas parti', en: 'Didn’t go out', es: 'No se envió', it: 'Non è partito', de: 'Nicht raus' },
+    f6_incertain_geste: { fr: 'Un envoi est à vérifier : regarde la conversation sur Vinted, puis touche « C’est parti » ou « Pas parti » sur sa ligne. Rien n’est parti.', en: 'One message needs checking: look at the conversation on Vinted, then tap “It went out” or “Didn’t go out” on its row. Nothing was sent.', es: 'Hay un envío por comprobar: mira la conversación en Vinted y toca «Se envió» o «No se envió» en su fila. No se envió nada.', it: 'Un invio è da verificare: guarda la conversazione su Vinted, poi tocca «È partito» o «Non è partito» sulla sua riga. Non è partito nulla.', de: 'Ein Versand ist zu prüfen: sieh dir die Unterhaltung auf Vinted an und tippe in seiner Zeile auf „Ist raus“ oder „Nicht raus“. Nichts wurde gesendet.' },
+    fa_e_att_tout_arrete: { fr: 'Envoi arrêté.', en: 'Sending stopped.', es: 'Envío detenido.', it: 'Invio fermato.', de: 'Senden gestoppt.' },   // 5.517 : « Reprendre l’envoi » est dans la fenêtre
+    fa_reprendre_envoi: { fr: 'Reprendre l’envoi', en: 'Resume sending', es: 'Reanudar el envío', it: 'Riprendi l’invio', de: 'Senden fortsetzen' },
+    fa_reprendre_ko: { fr: 'Pas repris : réessaie. Rien n’est parti.', en: 'Not resumed: try again. Nothing was sent.', es: 'No se reanudó: inténtalo de nuevo. No se envió nada.', it: 'Non ripreso: riprova. Non è partito nulla.', de: 'Nicht fortgesetzt: erneut versuchen. Nichts wurde gesendet.' },
+    fa_e_att_reseau: { fr: 'Pas de réseau', en: 'No network', es: 'Sin red', it: 'Nessuna rete', de: 'Kein Netz' },
+    fa_e_att_autre_compte: { fr: 'Autre compte sur Vinted', en: 'Other account on Vinted', es: 'Otra cuenta en Vinted', it: 'Altro account su Vinted', de: 'Anderes Konto auf Vinted' },
+    fa_e_att_onglet: { fr: 'Aucun onglet Vinted', en: 'No Vinted tab', es: 'Sin pestaña de Vinted', it: 'Nessuna scheda Vinted', de: 'Kein Vinted-Tab' },
+    fa_e_att_vrm: { fr: 'VRM muet · essai dans 30 s', en: 'VRM silent · retry in 30 s', es: 'VRM sin respuesta · reintento 30 s', it: 'VRM muto · riprova tra 30 s', de: 'VRM stumm · neuer Versuch 30 s' },
+    fa_e_att_garde: { fr: 'Garde de sécurité', en: 'Safety guard', es: 'Protección activa', it: 'Protezione attiva', de: 'Schutz aktiv' },
     fa_e_attente: { fr: 'En attente du prochain favori', en: 'Waiting for the next favourite', es: 'Esperando el siguiente favorito', it: 'In attesa del prossimo preferito', de: 'Wartet auf den nächsten Favoriten' },
     fa_e_cloche: { fr: 'Recherche du favori dans les notifications…', en: 'Finding the favourite in notifications…', es: 'Buscando el favorito en las notificaciones…', it: 'Ricerca del preferito nelle notifiche…', de: 'Favorit in den Benachrichtigungen suchen …' },
     fa_e_conversation: { fr: 'Ouverture de la conversation…', en: 'Opening the conversation…', es: 'Abriendo la conversación…', it: 'Apertura della conversazione…', de: 'Unterhaltung wird geöffnet …' },
@@ -1330,6 +1636,16 @@
     fa_envoye_n: { fr: '{n} envoyés', en: '{n} sent', es: '{n} enviados', it: '{n} inviati', de: '{n} gesendet' },
     fa_saute_1: { fr: '1 sauté', en: '1 skipped', es: '1 omitido', it: '1 saltato', de: '1 übersprungen' },
     fa_saute_n: { fr: '{n} sautés', en: '{n} skipped', es: '{n} omitidos', it: '{n} saltati', de: '{n} übersprungen' },
+    // 5.440.1 : UN mot par état partout (fenêtre, panneau, bilan) : envoyé · pas envoyé · sauté · en attente · à vérifier.
+    fa_pas_1: { fr: '1 pas envoyé', en: '1 not sent', es: '1 no enviado', it: '1 non inviato', de: '1 nicht gesendet' },
+    fa_pas_n: { fr: '{n} pas envoyés', en: '{n} not sent', es: '{n} no enviados', it: '{n} non inviati', de: '{n} nicht gesendet' },
+    fa_annule_1: { fr: '1 annulé', en: '1 cancelled', es: '1 cancelado', it: '1 annullato', de: '1 abgebrochen' },
+    fa_annule_n: { fr: '{n} annulés', en: '{n} cancelled', es: '{n} cancelados', it: '{n} annullati', de: '{n} abgebrochen' },
+    fa_attente_1: { fr: '1 en attente', en: '1 waiting', es: '1 en espera', it: '1 in attesa', de: '1 wartet' },
+    fa_attente_n: { fr: '{n} en attente', en: '{n} waiting', es: '{n} en espera', it: '{n} in attesa', de: '{n} warten' },
+    f6_rc_local_saute: { fr: 'Un favori n’est pas parti ({mot}) : rien n’est parti pour lui, VRM continue avec les suivants.', en: 'One favourite was not sent ({mot}): nothing was sent to them, VRM goes on with the next ones.', es: 'Un favorito no se envió ({mot}): no se le envió nada, VRM sigue con los siguientes.', it: 'Un preferito non è partito ({mot}): non gli è stato inviato nulla, VRM continua con i successivi.', de: 'Ein Favorit wurde nicht gesendet ({mot}): nichts ging an ihn, VRM macht mit den nächsten weiter.' },
+    f6_rc_locaux_suite_1: { fr: 'Un favori n’est pas parti ({mot}) : la file est en pause, rien n’est parti pour lui. Ouvre Vinted dans l’onglet de travail, vérifie que la cloche et la messagerie s’affichent, puis touche « {bouton} ».', en: 'One favourite was not sent ({mot}): the queue is paused, nothing was sent to them. Open Vinted in the work tab, check that the bell and the inbox show, then tap “{bouton}”.', es: 'Un favorito no se envió ({mot}): la cola está en pausa, no se le envió nada. Abre Vinted en la pestaña de trabajo, comprueba que la campana y la mensajería se muestran y toca «{bouton}».', it: 'Un preferito non è partito ({mot}): la coda è in pausa, non gli è stato inviato nulla. Apri Vinted nella scheda di lavoro, controlla che la campanella e i messaggi si vedano, poi tocca «{bouton}».', de: 'Ein Favorit wurde nicht gesendet ({mot}): Die Warteschlange ist pausiert, nichts ging an ihn. Öffne Vinted im Arbeits-Tab, prüfe, dass Glocke und Postfach angezeigt werden, und tippe dann auf „{bouton}“.' },
+    f6_rc_locaux_suite_n: { fr: '{n} favoris de suite ne sont pas partis (le dernier : {mot}) : la file est en pause, rien n’est parti pour eux. Ouvre Vinted dans l’onglet de travail, vérifie que la cloche et la messagerie s’affichent, puis touche « {bouton} ».', en: '{n} favourites in a row were not sent (the last one: {mot}): the queue is paused, nothing was sent to them. Open Vinted in the work tab, check that the bell and the inbox show, then tap “{bouton}”.', es: '{n} favoritos seguidos no se enviaron (el último: {mot}): la cola está en pausa, no se les envió nada. Abre Vinted en la pestaña de trabajo, comprueba que la campana y la mensajería se muestran y toca «{bouton}».', it: '{n} preferiti di fila non sono partiti (l’ultimo: {mot}): la coda è in pausa, non è stato inviato nulla. Apri Vinted nella scheda di lavoro, controlla che la campanella e i messaggi si vedano, poi tocca «{bouton}».', de: '{n} Favoriten nacheinander wurden nicht gesendet (der letzte: {mot}): Die Warteschlange ist pausiert, nichts ging an sie. Öffne Vinted im Arbeits-Tab, prüfe, dass Glocke und Postfach angezeigt werden, und tippe dann auf „{bouton}“.' },
     fa_reste_1: { fr: '1 restant', en: '1 left', es: '1 restante', it: '1 rimanente', de: '1 übrig' },
     fa_reste_n: { fr: '{n} restants', en: '{n} left', es: '{n} restantes', it: '{n} rimanenti', de: '{n} übrig' },
     fa_l_envoye: { fr: 'Envoyé', en: 'Sent', es: 'Enviado', it: 'Inviato', de: 'Gesendet' },
@@ -1338,22 +1654,45 @@
     fa_l_verifier: { fr: 'À vérifier', en: 'To check', es: 'Por comprobar', it: 'Da verificare', de: 'Prüfen' },
     fa_l_cours: { fr: 'En cours', en: 'In progress', es: 'En curso', it: 'In corso', de: 'Läuft' },
     fa_l_attente: { fr: 'En attente', en: 'Waiting', es: 'En espera', it: 'In attesa', de: 'Wartet' },
+    // 5.554 (Julien, 5 déc.) : « Déjà contacté » — un fait calme, compté à part, jamais « sauté ».
+    fp_t_vinted: { fr: 'Pause Vinted', en: 'Vinted pause', es: 'Pausa de Vinted', it: 'Pausa Vinted', de: 'Vinted-Pause' },
+    fp_t_toi: { fr: 'Ta pause', en: 'Your pause', es: 'Tu pausa', it: 'La tua pausa', de: 'Deine Pause' },
+    fp_t_sorte: { fr: 'Plafond 15/h', en: 'Limit 15/h', es: 'Límite 15/h', it: 'Limite 15/h', de: 'Limit 15/h' },
+    fp_t_heure: { fr: 'Plafond de l’heure', en: 'Hourly limit', es: 'Límite por hora', it: 'Limite orario', de: 'Stundenlimit' },
+    fp_t_jour: { fr: 'Plafond du jour', en: 'Daily limit', es: 'Límite diario', it: 'Limite giornaliero', de: 'Tageslimit' },
+    fp_s_h: { fr: 'Reprise {h}', en: 'Resumes {h}', es: 'Vuelve {h}', it: 'Riprende {h}', de: 'Weiter {h}' },
+    f6_e_envoye_h: { fr: 'Envoyé · {h}', en: 'Sent · {h}', es: 'Enviado · {h}', it: 'Inviato · {h}', de: 'Gesendet · {h}' },
+    f6_v: { fr: 'version {v}', en: 'version {v}', es: 'versión {v}', it: 'versione {v}', de: 'Version {v}' },
+    fa_l_deja: { fr: 'Déjà contacté', en: 'Already contacted', es: 'Ya contactado', it: 'Già contattato', de: 'Bereits kontaktiert' },
+    fa_deja_1: { fr: '1 déjà contacté', en: '1 already contacted', es: '1 ya contactado', it: '1 già contattato', de: '1 bereits kontaktiert' },
+    fa_deja_n: { fr: '{n} déjà contactés', en: '{n} already contacted', es: '{n} ya contactados', it: '{n} già contattati', de: '{n} bereits kontaktiert' },
+    f6_e_deja: { fr: 'Déjà contacté', en: 'Already contacted', es: 'Ya contactado', it: 'Già contattato', de: 'Bereits kontaktiert' },
+    f6_r_deja_conv: { fr: 'Conversation déjà commencée', en: 'Conversation already started', es: 'Conversación ya empezada', it: 'Conversazione già iniziata', de: 'Gespräch schon begonnen' },
+    f6_l_envoi: { fr: '{h} · version {v}', en: '{h} · version {v}', es: '{h} · versión {v}', it: '{h} · versione {v}', de: '{h} · Version {v}' },
+    f6_l_offre: { fr: 'offre faite à {h}', en: 'offer made at {h}', es: 'oferta hecha a las {h}', it: 'offerta fatta alle {h}', de: 'Angebot um {h}' },
+    f6_po_aria: { fr: 'Prix {p}, offre faite {o}, −{c} %', en: 'Price {p}, offer made {o}, −{c} %', es: 'Precio {p}, oferta hecha {o}, −{c} %', it: 'Prezzo {p}, offerta fatta {o}, −{c} %', de: 'Preis {p}, Angebot {o}, −{c} %' },
     fa_l_annule: { fr: 'Annulé', en: 'Cancelled', es: 'Cancelado', it: 'Annullato', de: 'Abgebrochen' },
     fa_r_annonce_indisponible: { fr: 'Plus en vente', en: 'No longer for sale', es: 'Ya no está a la venta', it: 'Non più in vendita', de: 'Nicht mehr im Verkauf' },
     fa_r_article_vendu: { fr: 'Article vendu', en: 'Item sold', es: 'Artículo vendido', it: 'Articolo venduto', de: 'Artikel verkauft' },
-    fa_r_favori_trop_ancien: { fr: 'Favori trop ancien pour Vinted', en: 'Favourite too old for Vinted', es: 'Favorito demasiado antiguo para Vinted', it: 'Preferito troppo vecchio per Vinted', de: 'Favorit für Vinted zu alt' },
+    fa_r_favori_trop_ancien: { fr: 'Pas dans tes notifications', en: 'Not in your notifications', es: 'No está en tus notificaciones', it: 'Non nelle tue notifiche', de: 'Nicht in Benachrichtigungen' },
     fa_r_conversation_deja_contactee: { fr: 'Déjà contacté', en: 'Already contacted', es: 'Ya contactado', it: 'Già contattato', de: 'Bereits kontaktiert' },
     fa_r_conversation_existante: { fr: 'Déjà en conversation', en: 'Already in a conversation', es: 'Ya en una conversación', it: 'Già in conversazione', de: 'Bereits im Gespräch' },
     fa_r_offre_sous_plancher: { fr: 'Prix déjà au minimum', en: 'Price already at minimum', es: 'Precio ya en el mínimo', it: 'Prezzo già al minimo', de: 'Preis schon am Minimum' },
     fa_r_conversation_refusee: { fr: 'Vinted n’ouvre pas cette conversation', en: 'Vinted won’t open this conversation', es: 'Vinted no abre esta conversación', it: 'Vinted non apre questa conversazione', de: 'Vinted öffnet diese Unterhaltung nicht' },
     fa_r_filtre: { fr: 'Écarté par tes réglages', en: 'Excluded by your settings', es: 'Excluido por tus ajustes', it: 'Escluso dalle tue impostazioni', de: 'Durch deine Einstellungen ausgeschlossen' },
-    fa_r_element_introuvable: { fr: 'Page Vinted pas reconnue — rien n’est parti', en: 'Vinted page not recognised — nothing was sent', es: 'Página de Vinted no reconocida — no se envió nada', it: 'Pagina Vinted non riconosciuta — non è partito nulla', de: 'Vinted-Seite nicht erkannt — nichts gesendet' },
-    fa_r_identite_non_confirmee: { fr: 'Conversation pas vérifiée — rien n’est parti', en: 'Conversation not verified — nothing was sent', es: 'Conversación no verificada — no se envió nada', it: 'Conversazione non verificata — non è partito nulla', de: 'Unterhaltung nicht bestätigt — nichts gesendet' },
+    fa_r_element_introuvable: { fr: 'Rien n’est parti — relance « Envoyer »', en: 'Nothing was sent — tap “Send” again', es: 'No se envió nada — vuelve a tocar «Enviar»', it: 'Non è partito nulla — tocca di nuovo «Invia»', de: 'Nichts gesendet — tippe erneut auf „Senden“' },
+    fa_r_notification_pas_trouvee: { fr: 'En recherche — VRM réessaie seul', en: 'Searching — VRM retries by itself', es: 'En búsqueda — VRM reintenta solo', it: 'In ricerca — VRM riprova da solo', de: 'Wird gesucht — VRM versucht es selbst erneut' },
+    fa_r_fil_non_relu: { fr: 'Conversation non relue', en: 'Chat not reread', es: 'Chat no releído', it: 'Chat non riletta', de: 'Chat nicht gelesen' },
+    fa_r_destinataire_different: { fr: 'Autre personne', en: 'Other person', es: 'Otra persona', it: 'Altra persona', de: 'Andere Person' },
+    fa_r_article_different: { fr: 'Autre article', en: 'Other item', es: 'Otro artículo', it: 'Altro articolo', de: 'Anderer Artikel' },
+    fa_r_variable_manquante: { fr: 'Variable inconnue', en: 'Unknown variable', es: 'Variable desconocida', it: 'Variabile sconosciuta', de: 'Unbekannte Variable' },
+    fa_r_identite_non_confirmee: { fr: 'Identité non confirmée', en: 'Identity not confirmed', es: 'Identidad no confirmada', it: 'Identità non confermata', de: 'Identität unbestätigt' },
     fa_r_onglet_vinted: { fr: 'Onglet Vinted fermé', en: 'Vinted tab closed', es: 'Pestaña de Vinted cerrada', it: 'Scheda Vinted chiusa', de: 'Vinted-Tab geschlossen' },
     fa_r_compte_vinted_different: { fr: 'Un autre compte est connecté', en: 'Another account is signed in', es: 'Hay otra cuenta conectada', it: 'È connesso un altro account', de: 'Ein anderes Konto ist angemeldet' },
     fa_r_compte_vinted_absent: { fr: 'Compte Vinted pas connecté', en: 'Vinted account not signed in', es: 'Cuenta de Vinted no conectada', it: 'Account Vinted non connesso', de: 'Vinted-Konto nicht angemeldet' },
     fa_r_pause_vinted: { fr: 'Vinted demande une pause', en: 'Vinted asked for a pause', es: 'Vinted pide una pausa', it: 'Vinted chiede una pausa', de: 'Vinted bittet um eine Pause' },
-    fa_r_vinted_robot: { fr: 'Vérification demandée par Vinted', en: 'Vinted asked for a check', es: 'Vinted pidió una verificación', it: 'Vinted ha chiesto una verifica', de: 'Vinted verlangt eine Prüfung' },
+    fa_r_vinted_robot: { fr: 'Vinted demande une vérification', en: 'Vinted asks for a check', es: 'Vinted pide una verificación', it: 'Vinted chiede una verifica', de: 'Vinted verlangt eine Prüfung' },
+    fa_r_telephone_a_verifier: { fr: 'Vérifie ton téléphone sur Vinted', en: 'Verify your phone on Vinted', es: 'Verifica tu teléfono en Vinted', it: 'Verifica il telefono su Vinted', de: 'Bestätige dein Telefon bei Vinted' },
     fa_r_texte_refuse: { fr: 'Message refusé par Vinted', en: 'Message refused by Vinted', es: 'Mensaje rechazado por Vinted', it: 'Messaggio rifiutato da Vinted', de: 'Nachricht von Vinted abgelehnt' },
     fa_r_texte_interdit: { fr: 'Message à revoir', en: 'Message needs editing', es: 'Mensaje por revisar', it: 'Messaggio da rivedere', de: 'Nachricht überarbeiten' },
     fa_r_offre_refusee: { fr: 'Offre refusée par Vinted', en: 'Offer refused by Vinted', es: 'Oferta rechazada por Vinted', it: 'Offerta rifiutata da Vinted', de: 'Angebot von Vinted abgelehnt' },
@@ -1363,17 +1702,19 @@
     fa_r_autorisation_expiree: { fr: 'Envoi arrêté', en: 'Sending stopped', es: 'Envío detenido', it: 'Invio fermato', de: 'Versand gestoppt' },
     fa_r_creation_non_confirmee: { fr: 'Regarde la conversation sur Vinted', en: 'Check the conversation on Vinted', es: 'Revisa la conversación en Vinted', it: 'Controlla la conversazione su Vinted', de: 'Prüfe die Unterhaltung auf Vinted' },
     fa_r_reponse_inconnue: { fr: 'Regarde la conversation sur Vinted', en: 'Check the conversation on Vinted', es: 'Revisa la conversación en Vinted', it: 'Controlla la conversazione su Vinted', de: 'Prüfe die Unterhaltung auf Vinted' },
+    fa_r_offre_annonce_demande: { fr: 'Message sans offre requis', en: 'No-offer message needed', es: 'Falta mensaje sin oferta', it: 'Serve messaggio senza offerta', de: 'Nachricht ohne Angebot nötig' },
+    fa_r_offre_apres_message: { fr: 'Message parti : fais l’offre à la main', en: 'Message sent: make the offer by hand', es: 'Mensaje enviado: haz la oferta a mano', it: 'Messaggio inviato: fai l’offerta a mano', de: 'Nachricht gesendet: Angebot von Hand machen' },
     fa_r_offre_incertaine: { fr: 'Regarde l’offre sur Vinted', en: 'Check the offer on Vinted', es: 'Revisa la oferta en Vinted', it: 'Controlla l’offerta su Vinted', de: 'Prüfe das Angebot auf Vinted' },
     fa_pause: { fr: 'Pause', en: 'Pause', es: 'Pausa', it: 'Pausa', de: 'Pause' },
     fa_pause_apres: { fr: 'Pause après celui-ci…', en: 'Pausing after this one…', es: 'Pausa después de este…', it: 'Pausa dopo questo…', de: 'Pause nach diesem …' },
-    fa_verrou: { fr: 'Vinted est en pause pendant l’envoi. « Réduire » pour continuer à naviguer.', en: 'Vinted is paused while sending. “Minimise” to keep browsing.', es: 'Vinted está en pausa durante el envío. «Reducir» para seguir navegando.', it: 'Vinted è in pausa durante l’invio. «Riduci» per continuare a navigare.', de: 'Vinted ist während des Versands pausiert. „Verkleinern“, um weiterzusurfen.' },
+    fa_verrou: { fr: 'La page Vinted est bloquée pendant l’envoi. « Réduire » pour continuer à naviguer.', en: 'The Vinted page is locked while sending. “Minimise” to keep browsing.', es: 'La página de Vinted está bloqueada durante el envío. «Reducir» para seguir navegando.', it: 'La pagina di Vinted è bloccata durante l’invio. «Riduci» per continuare a navigare.', de: 'Die Vinted-Seite ist während des Versands gesperrt. „Verkleinern“, um weiterzusurfen.' },
     fa_fin: { fr: 'Envoi terminé', en: 'Sending finished', es: 'Envío terminado', it: 'Invio terminato', de: 'Versand beendet' },
     fa_verif_1: { fr: '1 à vérifier', en: '1 to check', es: '1 por comprobar', it: '1 da verificare', de: '1 zu prüfen' },
     fa_verif_n: { fr: '{n} à vérifier', en: '{n} to check', es: '{n} por comprobar', it: '{n} da verificare', de: '{n} zu prüfen' },
     fa_nonenv_1: { fr: '1 non envoyé', en: '1 not sent', es: '1 no enviado', it: '1 non inviato', de: '1 nicht gesendet' },
     fa_nonenv_n: { fr: '{n} non envoyés', en: '{n} not sent', es: '{n} no enviados', it: '{n} non inviati', de: '{n} nicht gesendet' },
-    fa_fin_onglet: { fr: 'Envoi arrêté : l’onglet de travail de VRM a été fermé', en: 'Sending stopped: the VRM work tab was closed', es: 'Envío detenido: se cerró la pestaña de trabajo de VRM', it: 'Invio fermato: la scheda di lavoro di VRM è stata chiusa', de: 'Versand gestoppt: der VRM-Arbeitstab wurde geschlossen' },
-    fa_fin_interrompu: { fr: 'Envoi interrompu — le détail est dans le panneau VRM', en: 'Sending interrupted — details are in the VRM panel', es: 'Envío interrumpido — el detalle está en el panel de VRM', it: 'Invio interrotto — i dettagli sono nel pannello VRM', de: 'Versand unterbrochen — Details im VRM-Panel' },
+    fa_fin_onglet: { fr: 'En pause · onglet fermé', en: 'Paused · tab closed', es: 'En pausa · pestaña cerrada', it: 'In pausa · scheda chiusa', de: 'Pausiert · Tab geschlossen' },
+    fa_fin_interrompu: { fr: 'Envoi interrompu', en: 'Sending interrupted', es: 'Envío interrumpido', it: 'Invio interrotto', de: 'Versand unterbrochen' },
     fa_r_historique_non_verifie: { fr: 'Conversation déjà commencée — rien n’est parti', en: 'Conversation already started — nothing was sent', es: 'Conversación ya empezada — no se envió nada', it: 'Conversazione già iniziata — non è partito nulla', de: 'Unterhaltung schon begonnen — nichts gesendet' },
     fa_fin_arret: { fr: 'Envoi arrêté', en: 'Sending stopped', es: 'Envío detenido', it: 'Invio fermato', de: 'Versand gestoppt' },
     a_arrete: { fr: 'Arrêté. Rien d’autre ne part.', en: 'Stopped. Nothing else is sent.', es: 'Detenido. No sale nada más.', it: 'Fermato. Non parte nient’altro.', de: 'Gestoppt. Nichts weiter wird gesendet.' },
@@ -1381,9 +1722,9 @@
     a_verif: { fr: 'Vinted demande une vérification : fais-la sur la page. VRM attend, rien ne part.', en: 'Vinted asks for a check: do it on the page. VRM waits, nothing is sent.', es: 'Vinted pide una verificación: hazla en la página. VRM espera, no sale nada.', it: 'Vinted chiede una verifica: falla sulla pagina. VRM aspetta, non parte nulla.', de: 'Vinted verlangt eine Prüfung: Erledige sie auf der Seite. VRM wartet, nichts wird gesendet.' },
     a_verif_robot: { fr: 'Vinted demande une vérification (anti-robot). Fais-la ici sur la page.', en: 'Vinted asks for a check (anti-bot). Do it here on the page.', es: 'Vinted pide una verificación (anti-robot). Hazla aquí en la página.', it: 'Vinted chiede una verifica (anti-robot). Falla qui sulla pagina.', de: 'Vinted verlangt eine Prüfung (Anti-Bot). Erledige sie hier auf der Seite.' },
     a_verif_compte: { fr: '{n} sur {total} envoyés · {reste} en attente', en: '{n} of {total} sent · {reste} waiting', es: '{n} de {total} enviados · {reste} en espera', it: '{n} su {total} inviati · {reste} in attesa', de: '{n} von {total} gesendet · {reste} warten' },
-    a_verif_page: { fr: 'Vinted demande une vérification : fais-la sur la page, puis touche Reprendre.', en: 'Vinted asks for a check: do it on the page, then tap Resume.', es: 'Vinted pide una verificación: hazla en la página y luego toca Reanudar.', it: 'Vinted chiede una verifica: falla sulla pagina, poi tocca Riprendi.', de: 'Vinted verlangt eine Prüfung: Erledige sie auf der Seite und tippe dann auf Fortsetzen.' },
-    a_refus_robot: { fr: 'Vinted a refusé l’envoi (protection anti-robot) : le message n’est pas parti, on attend.', en: 'Vinted refused the send (anti-bot protection): the message was not sent, we are waiting.', es: 'Vinted rechazó el envío (protección anti-robot): el mensaje no salió, esperamos.', it: 'Vinted ha rifiutato l’invio (protezione anti-robot): il messaggio non è partito, aspettiamo.', de: 'Vinted hat das Senden abgelehnt (Anti-Bot-Schutz): Die Nachricht ist nicht raus, wir warten.' },
-    a_verif_faite_q: { fr: 'Vérification faite — Reprendre ?', en: 'Check done — Resume?', es: 'Verificación hecha — ¿Reanudar?', it: 'Verifica fatta — Riprendere?', de: 'Prüfung erledigt — Fortsetzen?' },
+    a_verif_page: { fr: 'Vinted demande une vérification : fais-la sur la page, VRM reprend seul.', en: 'Vinted asks for a check: do it on the page, VRM resumes by itself.', es: 'Vinted pide una verificación: hazla en la página, VRM se reanuda solo.', it: 'Vinted chiede una verifica: falla sulla pagina, VRM riprende da solo.', de: 'Vinted verlangt eine Prüfung: Erledige sie auf der Seite, VRM macht von selbst weiter.' },   // 5.520 : VRM reprend seul, aucun bouton
+    a_refus_robot: { fr: 'Vinted a demandé une vérification : ouvre Vinted et fais-la, l’envoi reprend seul.', en: 'Vinted asked for a check: open Vinted and do it, sending resumes by itself.', es: 'Vinted pidió una verificación: abre Vinted y hazla, el envío se reanuda solo.', it: 'Vinted ha chiesto una verifica: apri Vinted e falla, l’invio riprende da solo.', de: 'Vinted hat eine Prüfung verlangt: Öffne Vinted und erledige sie, das Senden geht von selbst weiter.' },   // 5.520 : l'envoi reprend seul, aucun bouton
+    a_verif_faite_q: { fr: 'Vérification faite : VRM reprend.', en: 'Check done: VRM resumes.', es: 'Verificación hecha: VRM se reanuda.', it: 'Verifica fatta: VRM riprende.', de: 'Prüfung erledigt: VRM macht weiter.' },   // 5.520 : VRM reprend seul, aucun bouton
     a_onglet_travail: { fr: 'VRM · onglet de travail — ne le ferme pas', en: 'VRM · work tab — do not close it', es: 'VRM · pestaña de trabajo — no la cierres', it: 'VRM · scheda di lavoro — non chiuderla', de: 'VRM · Arbeitstab — nicht schließen' },
     a_ouvrir_vrm: { fr: 'Ouvrir VRM', en: 'Open VRM', es: 'Abrir VRM', it: 'Apri VRM', de: 'VRM öffnen' },
     a_verif_faite: { fr: 'Vérification faite', en: 'Check done', es: 'Verificación hecha', it: 'Verifica fatta', de: 'Prüfung erledigt' },
@@ -1394,13 +1735,19 @@
     t_ok: { fr: 'C’est fait', en: 'Done', es: 'Hecho', it: 'Fatto', de: 'Erledigt' },
     d_titre: { fr: 'VRM · avant de publier', en: 'VRM · before publishing', es: 'VRM · antes de publicar', it: 'VRM · prima di pubblicare', de: 'VRM · vor dem Veröffentlichen' },
     // ── 5.407 : la liste des favoris à cocher et son récapitulatif ──
+    // 5.486 (`lirecloche`) : « Lire mes favoris » par la page des notifications.
+    lc_bouton: { fr: 'Lire tous mes favoris', en: 'Read all my favourites', es: 'Leer todos mis favoritos', it: 'Leggi tutti i miei preferiti', de: 'Alle meine Favoriten lesen' },
+    lc_encours: { fr: 'Lecture de tes notifications Vinted…', en: 'Reading your Vinted notifications…', es: 'Leyendo tus notificaciones de Vinted…', it: 'Lettura delle tue notifiche Vinted…', de: 'Deine Vinted-Mitteilungen werden gelesen…' },
+    lc_fin: { fr: 'Toutes tes notifications sont lues.', en: 'All your notifications have been read.', es: 'Todas tus notificaciones se han leído.', it: 'Tutte le tue notifiche sono state lette.', de: 'Alle deine Mitteilungen wurden gelesen.' },
+    lc_partiel: { fr: '{k} pages lues sur {n} : touche encore pour la suite.', en: '{k} of {n} pages read: tap again for more.', es: '{k} de {n} páginas leídas: toca otra vez para seguir.', it: '{k} pagine lette su {n}: tocca ancora per il resto.', de: '{k} von {n} Seiten gelesen: erneut tippen für den Rest.' },
+    lc_aide: { fr: 'VRM ouvre tes notifications dans l’onglet de travail et les lit, sans rien envoyer.', en: 'VRM opens your notifications in the work tab and reads them, sending nothing.', es: 'VRM abre tus notificaciones en la pestaña de trabajo y las lee, sin enviar nada.', it: 'VRM apre le tue notifiche nella scheda di lavoro e le legge, senza inviare nulla.', de: 'VRM öffnet deine Mitteilungen im Arbeits-Tab und liest sie, ohne etwas zu senden.' },
     fl_lu: { fr: '{n} favoris · du plus récent au plus ancien', en: '{n} favourites · newest first', es: '{n} favoritos · del más reciente al más antiguo', it: '{n} preferiti · dal più recente al più vecchio', de: '{n} Favoriten · neueste zuerst' },
     f6_file_active: { fr: 'Une file d’envoi est restée ouverte chez VRM : {n} en attente', en: 'A send queue was left open in VRM: {n} waiting', es: 'Una cola de envío quedó abierta en VRM: {n} en espera', it: 'Una coda di invio è rimasta aperta in VRM: {n} in attesa', de: 'Eine Sendewarteschlange ist in VRM offen geblieben: {n} wartend' },
     f6_file_pause: { fr: 'Une file d’envoi est en pause : {n} en attente', en: 'A send queue is paused: {n} waiting', es: 'Una cola de envío está en pausa: {n} en espera', it: 'Una coda di invio è in pausa: {n} in attesa', de: 'Eine Sendewarteschlange ist pausiert: {n} wartend' },
     f6_file_note: { fr: 'Reprends-la d’ici, ou annule-la pour en envoyer une autre.', en: 'Resume it from here, or cancel it to send another one.', es: 'Reanúdala desde aquí o anúlala para enviar otra.', it: 'Riprendila da qui, o annullala per inviarne un’altra.', de: 'Setze sie hier fort oder brich sie ab, um eine andere zu senden.' },
     f6_annuler_file: { fr: 'Annuler la file', en: 'Cancel the queue', es: 'Anular la cola', it: 'Annulla la coda', de: 'Warteschlange abbrechen' },
     f6_remplacer: { fr: 'Annuler l’ancienne file et envoyer à {n}', en: 'Cancel the old queue and send to {n}', es: 'Anular la cola anterior y enviar a {n}', it: 'Annulla la vecchia coda e invia a {n}', de: 'Alte Warteschlange abbrechen und an {n} senden' },
-    f6_r_trop_ancien: { fr: 'favori trop ancien pour Vinted', en: 'favourite too old for Vinted', es: 'favorito demasiado antiguo para Vinted', it: 'preferito troppo vecchio per Vinted', de: 'Favorit zu alt für Vinted' },
+    f6_r_trop_ancien: { fr: 'pas dans tes notifications', en: 'not in your notifications', es: 'no está en tus notificaciones', it: 'non nelle tue notifiche', de: 'nicht in Benachrichtigungen' },
     f6_travail_voile: { fr: 'VRM travaille dans cet onglet — ne le ferme pas', en: 'VRM is working in this tab — do not close it', es: 'VRM trabaja en esta pestaña — no la cierres', it: 'VRM lavora in questa scheda — non chiuderla', de: 'VRM arbeitet in diesem Tab — nicht schließen' },
     f6_travail_note: { fr: 'Tout se fait ici, seul : rien à toucher. Tu peux tout arrêter.', en: 'Everything happens here on its own: nothing to touch. You can stop everything.', es: 'Todo ocurre aquí solo: nada que tocar. Puedes detenerlo todo.', it: 'Tutto avviene qui da solo: niente da toccare. Puoi fermare tutto.', de: 'Alles läuft hier von selbst: nichts anfassen. Du kannst alles stoppen.' },
     f6_offre_remontee: { fr: 'offre {p} (remontée au prix mini)', en: 'offer {p} (raised to the minimum)', es: 'oferta {p} (subida al mínimo)', it: 'offerta {p} (alzata al minimo)', de: 'Angebot {p} (auf Mindestpreis angehoben)' },
@@ -1408,7 +1755,45 @@
     f6_seg_tous: { fr: 'Tous', en: 'All', es: 'Todos', it: 'Tutti', de: 'Alle' },
     f6_seg_nouveaux: { fr: 'Pas encore contactés', en: 'Not contacted yet', es: 'Aún sin contactar', it: 'Non ancora contattati', de: 'Noch nicht kontaktiert' },
     f6_seg_envoyes: { fr: 'Envoyés', en: 'Sent', es: 'Enviados', it: 'Inviati', de: 'Gesendet' },
-    f6_seg_ignores: { fr: 'Ignorés', en: 'Skipped', es: 'Omitidos', it: 'Ignorati', de: 'Übersprungen' },
+    f6_seg_ignores: { fr: 'Vendus · Vinted', en: 'Sold · Vinted', es: 'Vendidos · Vinted', it: 'Venduti · Vinted', de: 'Verkauft · Vinted' },
+    f6_e_repondu: { fr: 'L’acheteur a répondu', en: 'The buyer replied', es: 'El comprador respondió', it: 'L’acquirente ha risposto', de: 'Der Käufer hat geantwortet' },
+    f6_r_repondu_geste: { fr: 'offre faite ; réponds-lui sur Vinted', en: 'offer made; reply on Vinted', es: 'oferta hecha; respóndele en Vinted', it: 'offerta fatta; rispondi su Vinted', de: 'Angebot gemacht; antworte auf Vinted' },
+    f6_e_vendu: { fr: 'Vendu / réservé', en: 'Sold / reserved', es: 'Vendido / reservado', it: 'Venduto / riservato', de: 'Verkauft / reserviert' },
+    f6_e_vinted: { fr: 'Refusé par Vinted', en: 'Refused by Vinted', es: 'Rechazado por Vinted', it: 'Rifiutato da Vinted', de: 'Von Vinted abgelehnt' },
+    f6_r_deja_avant: { fr: 'déjà contacté avant', en: 'already contacted before', es: 'ya contactado antes', it: 'già contattato prima', de: 'schon vorher kontaktiert' },
+    f6_d_offre: { fr: 'Offre faite {p} · {h}', en: 'Offer made {p} · {h}', es: 'Oferta hecha {p} · {h}', it: 'Offerta fatta {p} · {h}', de: 'Angebot gemacht {p} · {h}' },
+    f6_d_offre_sans: { fr: 'Offre faite · {h}', en: 'Offer made · {h}', es: 'Oferta hecha · {h}', it: 'Offerta fatta · {h}', de: 'Angebot gemacht · {h}' },
+    f6_d_message: { fr: 'Message envoyé · {h}', en: 'Message sent · {h}', es: 'Mensaje enviado · {h}', it: 'Messaggio inviato · {h}', de: 'Nachricht gesendet · {h}' },
+    f6_d_message_v: { fr: 'Message envoyé · {h} · version {v}', en: 'Message sent · {h} · version {v}', es: 'Mensaje enviado · {h} · versión {v}', it: 'Messaggio inviato · {h} · versione {v}', de: 'Nachricht gesendet · {h} · Version {v}' },
+    f6_d_refus_statut: { fr: 'Offre refusée · Vinted {s} · {h}', en: 'Offer refused · Vinted {s} · {h}', es: 'Oferta rechazada · Vinted {s} · {h}', it: 'Offerta rifiutata · Vinted {s} · {h}', de: 'Angebot abgelehnt · Vinted {s} · {h}' },
+    f6_e_pas: { fr: 'Pas envoyé', en: 'Not sent', es: 'No enviado', it: 'Non inviato', de: 'Nicht gesendet' },
+    f6_d_refus: { fr: 'Vinted : « {t} » · {h}', en: 'Vinted: “{t}” · {h}', es: 'Vinted: «{t}» · {h}', it: 'Vinted: «{t}» · {h}', de: 'Vinted: „{t}“ · {h}' },
+    f6_avert_dressing: { fr: 'Ton dressing n’a pas été relu récemment : VRM relit chaque article au moment d’envoyer.', en: 'Your wardrobe was not reread recently: VRM rereads each item when sending.', es: 'Tu armario no se ha releído hace poco: VRM relee cada artículo al enviar.', it: 'Il tuo guardaroba non è stato riletto di recente: VRM rilegge ogni articolo all’invio.', de: 'Dein Kleiderschrank wurde länger nicht gelesen: VRM liest jeden Artikel beim Senden neu.' },
+    f6_uniques: { fr: 'Tes messages sont uniques à ton compte', en: 'Your messages are unique to your account', es: 'Tus mensajes son únicos para tu cuenta', it: 'I tuoi messaggi sono unici per il tuo account', de: 'Deine Nachrichten sind einzigartig für dein Konto' },
+    f6_sur_t: { fr: 'Pourquoi c’est sûr', en: 'Why it’s safe', es: 'Por qué es seguro', it: 'Perché è sicuro', de: 'Warum es sicher ist' },
+    f6_sur_1: { fr: 'Une pause au hasard entre deux messages (20 à 60 s par défaut), jamais deux fois la même', en: 'A random pause between two messages (20 to 60 s by default), never twice the same', es: 'Una pausa al azar entre dos mensajes (20 a 60 s por defecto), nunca dos veces igual', it: 'Una pausa casuale tra due messaggi (20–60 s di default), mai due volte uguale', de: 'Eine zufällige Pause zwischen zwei Nachrichten (standardmäßig 20–60 s), nie zweimal gleich' },
+    f6_sur_2: { fr: 'Le temps d’écrire le message, comme une personne', en: 'The time to write the message, like a person', es: 'El tiempo de escribir el mensaje, como una persona', it: 'Il tempo di scrivere il messaggio, come una persona', de: 'Die Zeit zum Schreiben der Nachricht, wie ein Mensch' },
+    f6_sur_3: { fr: '15 favoris par heure au plus, 50 actions par heure, un plafond par jour', en: 'At most 15 favourites per hour, 50 actions per hour, a daily cap', es: 'Como máximo 15 favoritos por hora, 50 acciones por hora, un límite diario', it: 'Al massimo 15 preferiti l’ora, 50 azioni l’ora, un tetto giornaliero', de: 'Höchstens 15 Favoriten pro Stunde, 50 Aktionen pro Stunde, ein Tageslimit' },
+    f6_sur_4: { fr: 'Un compte à la fois, une requête à la fois', en: 'One account at a time, one request at a time', es: 'Una cuenta a la vez, una petición a la vez', it: 'Un account alla volta, una richiesta alla volta', de: 'Ein Konto nach dem anderen, eine Anfrage nach der anderen' },
+    f6_sur_5: { fr: 'Pause dès que Vinted demande de ralentir', en: 'Pause as soon as Vinted asks to slow down', es: 'Pausa en cuanto Vinted pide ir más despacio', it: 'Pausa appena Vinted chiede di rallentare', de: 'Pause, sobald Vinted bremst' },
+    f6_sur_6: { fr: 'Arrêt à la première vérification de Vinted, puis reprise en douceur', en: 'Stop at Vinted’s first check, then a gentle restart', es: 'Parada en la primera verificación de Vinted, luego reanudación suave', it: 'Stop alla prima verifica di Vinted, poi ripresa dolce', de: 'Stopp bei der ersten Vinted-Prüfung, dann sanfter Neustart' },
+    f6_sur_7: { fr: 'Seulement au nom du compte ouvert dans l’onglet', en: 'Only on behalf of the account open in the tab', es: 'Solo en nombre de la cuenta abierta en la pestaña', it: 'Solo a nome dell’account aperto nella scheda', de: 'Nur im Namen des im Tab geöffneten Kontos' },
+    f6_sur_8: { fr: 'Jamais deux fois la même personne pour le même article', en: 'Never twice the same person for the same item', es: 'Nunca dos veces la misma persona para el mismo artículo', it: 'Mai due volte la stessa persona per lo stesso articolo', de: 'Nie zweimal dieselbe Person für denselben Artikel' },
+    f6_envoyer: { fr: 'Envoyer', en: 'Send', es: 'Enviar', it: 'Invia', de: 'Senden' },
+    // 5.465 — favoris : visuel et côté pratique (une phrase, « Pourquoi ? », offre en %, envoyés aujourd'hui, progression, qui part).
+    f6_phrase: { fr: 'Écris à ceux qui aiment tes articles', en: 'Message people who like your items', es: 'Escribe a quien le gustan tus artículos', it: 'Scrivi a chi ama i tuoi articoli', de: 'Schreib denen, die deine Artikel mögen' },
+    f6_pourquoi: { fr: 'Pourquoi ?', en: 'Why?', es: '¿Por qué?', it: 'Perché?', de: 'Warum?' },
+    f6_au_mini: { fr: 'prix mini', en: 'min. price', es: 'precio mín.', it: 'prezzo min.', de: 'Mindestpreis' },
+    f6_message_seul: { fr: 'message', en: 'message', es: 'mensaje', it: 'messaggio', de: 'Nachricht' },
+    f6_envoyes_jour: { fr: 'Envoyés aujourd’hui', en: 'Sent today', es: 'Enviados hoy', it: 'Inviati oggi', de: 'Heute gesendet' },
+    f6_p_envoyes: { fr: '{n} envoyés', en: '{n} sent', es: '{n} enviados', it: '{n} inviati', de: '{n} gesendet' },
+    f6_p_encours: { fr: '{n} en cours', en: '{n} sending', es: '{n} en curso', it: '{n} in corso', de: '{n} läuft' },
+    f6_p_avenir: { fr: '{n} à venir', en: '{n} to come', es: '{n} por enviar', it: '{n} da inviare', de: '{n} folgen' },
+    f6_qui_part: { fr: 'Qui reçoit quoi', en: 'Who gets what', es: 'Quién recibe qué', it: 'Chi riceve cosa', de: 'Wer bekommt was' },
+    f6_reprendre_envoyer: { fr: 'Reprendre et envoyer', en: 'Resume and send', es: 'Reanudar y enviar', it: 'Riprendi e invia', de: 'Fortsetzen und senden' },
+    f6_reprendre_gestes: { fr: 'Reprendre les gestes', en: 'Resume actions', es: 'Reanudar acciones', it: 'Riprendi le azioni', de: 'Aktionen fortsetzen' },
+    f6_reprendre_ko: { fr: 'Reprise impossible : réessaie. Rien n’est parti.', en: 'Could not resume: try again. Nothing was sent.', es: 'No se pudo reanudar: inténtalo de nuevo. No se envió nada.', it: 'Ripresa non riuscita: riprova. Non è partito nulla.', de: 'Fortsetzen fehlgeschlagen: erneut versuchen. Nichts wurde gesendet.' },
+    f6_envoyer_un: { fr: 'Envoyer le message et l’offre à {qui}', en: 'Send the message and offer to {qui}', es: 'Enviar el mensaje y la oferta a {qui}', it: 'Invia il messaggio e l’offerta a {qui}', de: 'Nachricht und Angebot an {qui} senden' },
     f6_c_prix: { fr: 'Prix', en: 'Price', es: 'Precio', it: 'Prezzo', de: 'Preis' },
     f6_c_acheteur: { fr: 'Acheteur', en: 'Buyer', es: 'Comprador', it: 'Acquirente', de: 'Käufer' },
     f6_c_date: { fr: 'Favori le', en: 'Liked on', es: 'Favorito el', it: 'Preferito il', de: 'Favorisiert am' },
@@ -1420,6 +1805,15 @@
     f6_e_envoye: { fr: 'Message envoyé', en: 'Message sent', es: 'Mensaje enviado', it: 'Messaggio inviato', de: 'Nachricht gesendet' },
     f6_e_offre: { fr: 'Offre faite', en: 'Offer made', es: 'Oferta hecha', it: 'Offerta fatta', de: 'Angebot gemacht' },
     f6_e_ignore: { fr: 'Ignoré', en: 'Skipped', es: 'Omitido', it: 'Ignorato', de: 'Übersprungen' },
+    f6_d_verif: { fr: 'Relu sur Vinted {n} fois, pas encore sûr · nouvelle relecture vers {h}', en: 'Reread on Vinted {n} times, not sure yet · next check around {h}', es: 'Releído en Vinted {n} veces, aún sin certeza · nueva lectura hacia las {h}', it: 'Riletto su Vinted {n} volte, non ancora certo · nuova lettura verso le {h}', de: '{n}-mal auf Vinted gelesen, noch unsicher · nächste Prüfung gegen {h}' },
+    f6_d_verif_fin: { fr: 'Pas confirmé après {n} relectures : {p}. Regarde la conversation sur Vinted.', en: 'Not confirmed after {n} checks: {p}. Look at the conversation on Vinted.', es: 'Sin confirmar tras {n} lecturas: {p}. Mira la conversación en Vinted.', it: 'Non confermato dopo {n} letture: {p}. Guarda la conversazione su Vinted.', de: 'Nach {n} Prüfungen nicht bestätigt: {p}. Sieh dir die Unterhaltung auf Vinted an.' },
+    f6_v_illisible: { fr: 'Vinted n’a pas montré la conversation', en: 'Vinted did not show the conversation', es: 'Vinted no mostró la conversación', it: 'Vinted non ha mostrato la conversazione', de: 'Vinted hat die Unterhaltung nicht gezeigt' },
+    f6_v_forme: { fr: 'la conversation est arrivée sous une forme inconnue', en: 'the conversation came in an unknown form', es: 'la conversación llegó en una forma desconocida', it: 'la conversazione è arrivata in una forma sconosciuta', de: 'die Unterhaltung kam in unbekannter Form' },
+    f6_v_incomplete: { fr: 'la conversation est trop longue pour être lue en entier', en: 'the conversation is too long to read in full', es: 'la conversación es demasiado larga para leerla entera', it: 'la conversazione è troppo lunga per leggerla tutta', de: 'die Unterhaltung ist zu lang, um sie ganz zu lesen' },
+    f6_v_auteur: { fr: 'un message sans auteur lisible', en: 'a message with no readable author', es: 'un mensaje sin autor legible', it: 'un messaggio senza autore leggibile', de: 'eine Nachricht ohne lesbaren Absender' },
+    f6_v_autre_texte: { fr: 'un autre message de toi, pas ce texte', en: 'another message from you, not this text', es: 'otro mensaje tuyo, no este texto', it: 'un altro tuo messaggio, non questo testo', de: 'eine andere Nachricht von dir, nicht dieser Text' },
+    f6_v_frein: { fr: 'Vinted a demandé de ralentir pendant la relecture', en: 'Vinted asked to slow down during the check', es: 'Vinted pidió ir más despacio durante la lectura', it: 'Vinted ha chiesto di rallentare durante la lettura', de: 'Vinted bat während der Prüfung um Verlangsamung' },
+    f6_r_pas_vu_page: { fr: 'relu sur Vinted : rien n’est parti, tu peux le renvoyer', en: 'checked on Vinted: nothing was sent, you can send it again', es: 'comprobado en Vinted: no salió nada, puedes reenviarlo', it: 'verificato su Vinted: non è partito nulla, puoi rinviarlo', de: 'auf Vinted geprüft: nichts gesendet, du kannst es erneut senden' },
     f6_e_verifier: { fr: 'À vérifier sur Vinted', en: 'Check on Vinted', es: 'Comprobar en Vinted', it: 'Da verificare su Vinted', de: 'Auf Vinted prüfen' },
     f6_e_refus: { fr: 'Pas parti', en: 'Not sent', es: 'No enviado', it: 'Non inviato', de: 'Nicht gesendet' },
     f6_offre: { fr: 'offre {p}', en: 'offer {p}', es: 'oferta {p}', it: 'offerta {p}', de: 'Angebot {p}' },
@@ -1433,12 +1827,20 @@
     f6_r_robot: { fr: 'vérification de Vinted', en: 'Vinted check', es: 'verificación de Vinted', it: 'verifica di Vinted', de: 'Vinted-Prüfung' },
     f6_r_frein: { fr: 'Vinted demande de ralentir', en: 'Vinted asks to slow down', es: 'Vinted pide ir más despacio', it: 'Vinted chiede di rallentare', de: 'Vinted bittet um Pause' },
     f6_r_offre_refusee: { fr: 'offre refusée par Vinted', en: 'offer refused by Vinted', es: 'oferta rechazada por Vinted', it: 'offerta rifiutata da Vinted', de: 'Angebot von Vinted abgelehnt' },
+    f6_r_sans_acheteur: { fr: 'acheteur inconnu', en: 'buyer unknown', es: 'comprador desconocido', it: 'acquirente sconosciuto', de: 'Käufer unbekannt' },
     f6_r_non_prouve: { fr: 'acheteur pas encore confirmé', en: 'buyer not confirmed yet', es: 'comprador aún sin confirmar', it: 'acquirente non ancora confermato', de: 'Käufer noch nicht bestätigt' },
     f6_r_offre_prix: { fr: 'prix de l’offre inconnu', en: 'offer price unknown', es: 'precio de la oferta desconocido', it: 'prezzo dell’offerta sconosciuto', de: 'Angebotspreis unbekannt' },
     f6_r_filtre: { fr: 'écarté par tes filtres', en: 'left out by your filters', es: 'descartado por tus filtros', it: 'escluso dai tuoi filtri', de: 'durch deine Filter ausgeschlossen' },
+    f6_r_plus_a_contacter: { fr: 'vendu, réservé ou contacté', en: 'sold, reserved or contacted', es: 'vendido, reservado o contactado', it: 'venduto, riservato o contattato', de: 'verkauft, reserviert, kontaktiert' },
     f6_r_pas: { fr: 'pas parti', en: 'not sent', es: 'no enviado', it: 'non inviato', de: 'nicht gesendet' },
     f6_r_annule: { fr: 'arrêté avant son tour', en: 'stopped before its turn', es: 'detenido antes de su turno', it: 'fermato prima del suo turno', de: 'vor seiner Reihe gestoppt' },
-    f6_r_element_introuvable: { fr: 'bouton ou champ introuvable sur la page de Vinted', en: 'button or field not found on the Vinted page', es: 'botón o campo no encontrado en la página de Vinted', it: 'pulsante o campo non trovato nella pagina di Vinted', de: 'Schaltfläche oder Feld auf der Vinted-Seite nicht gefunden' },
+    f6_r_offre_annonce_demande: { fr: 'message sans offre requis', en: 'no-offer message needed', es: 'falta mensaje sin oferta', it: 'serve messaggio senza offerta', de: 'Nachricht ohne Angebot nötig' },
+    f6_r_element_introuvable: { fr: 'conversation non montrée', en: 'chat not shown', es: 'chat no mostrado', it: 'chat non mostrata', de: 'Chat nicht gezeigt' },
+    f6_r_notification_pas_trouvee: { fr: 'notification en recherche (VRM réessaie seul)', en: 'notification being searched (VRM retries by itself)', es: 'notificación en búsqueda (VRM reintenta solo)', it: 'notifica in ricerca (VRM riprova da solo)', de: 'Benachrichtigung wird gesucht (VRM versucht es selbst erneut)' },
+    f6_r_fil_non_relu: { fr: 'conversation pas relue chez Vinted', en: 'conversation not reread on Vinted', es: 'conversación no releída en Vinted', it: 'conversazione non riletta su Vinted', de: 'Unterhaltung bei Vinted nicht gelesen' },
+    f6_r_destinataire_different: { fr: 'autre personne dans la conversation', en: 'another person in the conversation', es: 'otra persona en la conversación', it: 'un’altra persona nella conversazione', de: 'andere Person in der Unterhaltung' },
+    f6_r_article_different: { fr: 'autre article dans la conversation', en: 'another item in the conversation', es: 'otro artículo en la conversación', it: 'un altro articolo nella conversazione', de: 'anderer Artikel in der Unterhaltung' },
+    f6_r_variable_manquante: { fr: 'variable du message inconnue pour cet article', en: 'message variable unknown for this item', es: 'variable del mensaje desconocida para este artículo', it: 'variabile del messaggio sconosciuta per questo articolo', de: 'Nachrichtenvariable für diesen Artikel unbekannt' },
     f6_r_identite_non_confirmee: { fr: 'article ou destinataire pas confirmé', en: 'item or recipient not confirmed', es: 'artículo o destinatario no confirmado', it: 'articolo o destinatario non confermato', de: 'Artikel oder Empfänger nicht bestätigt' },
     f6_r_historique_non_verifie: { fr: 'conversation pas vérifiée', en: 'conversation not verified', es: 'conversación no verificada', it: 'conversazione non verificata', de: 'Unterhaltung nicht geprüft' },
     f6_r_autre: { fr: 'refusé', en: 'refused', es: 'rechazado', it: 'rifiutato', de: 'abgelehnt' },
@@ -1513,7 +1915,7 @@
     fp_t_un: { fr: "Message par défaut (1 article)", en: "Default message (1 item)", es: "Mensaje por defecto (1 artículo)", it: "Messaggio predefinito (1 articolo)", de: "Standardnachricht (1 Artikel)" },
     fp_un_note: { fr: "Une version tirée au hasard à chaque envoi, jamais deux fois de suite la même à la même personne.", en: "One version picked at random for each send, never the same one twice in a row to the same person.", es: "Una versión al azar en cada envío, nunca dos veces seguidas la misma a la misma persona.", it: "Una versione a caso a ogni invio, mai la stessa due volte di fila alla stessa persona.", de: "Bei jedem Versand eine zufällige Version, nie zweimal hintereinander dieselbe an dieselbe Person." },
     fp_t_lot: { fr: "Message lot (plusieurs articles aimés)", en: "Bundle message (several liked items)", es: "Mensaje lote (varios artículos)", it: "Messaggio lotto (più articoli)", de: "Bündelnachricht (mehrere Artikel)" },
-    fp_lot_note: { fr: "Quand la personne a aimé au moins 2 de tes articles : une fois par personne, avec la séquence « comme Bleam ».", en: "When the person liked at least 2 of your items: once per person, with the “like Bleam” sequence.", es: "Cuando la persona marcó al menos 2 de tus artículos: una vez por persona, con la secuencia «como Bleam».", it: "Quando la persona ha apprezzato almeno 2 tuoi articoli: una volta per persona, con la sequenza «come Bleam».", de: "Wenn die Person mindestens 2 deiner Artikel mag: einmal pro Person, mit der „wie Bleam“-Abfolge." },
+    fp_lot_note: { fr: "Quand la personne a aimé au moins 2 de tes articles : une fois par personne, message puis offre.", en: "When the person liked at least 2 of your items: once per person, message then offer.", es: "Cuando la persona marcó al menos 2 de tus artículos: una vez por persona, mensaje y luego oferta.", it: "Quando la persona ha apprezzato almeno 2 tuoi articoli: una volta per persona, messaggio poi offerta.", de: "Wenn die Person mindestens 2 deiner Artikel mag: einmal pro Person, erst Nachricht, dann Angebot." },
     fp_t_regles: { fr: "Messages conditionnels", en: "Conditional messages", es: "Mensajes condicionales", it: "Messaggi condizionali", de: "Bedingte Nachrichten" },
     fp_regles_note: { fr: "Un message différent selon l’heure, le jour, le prix ou la marque. Une seule règle s’applique : la plus précise, puis la plus haute.", en: "A different message depending on the time, day, price or brand. Only one rule applies: the most specific, then the highest.", es: "Un mensaje distinto según la hora, el día, el precio o la marca. Solo se aplica una regla: la más precisa y, luego, la más alta.", it: "Un messaggio diverso secondo l’ora, il giorno, il prezzo o la marca. Si applica una sola regola: la più precisa, poi la più in alto.", de: "Eine andere Nachricht je nach Uhrzeit, Tag, Preis oder Marke. Es gilt nur eine Regel: die genaueste, dann die oberste." },
     fp_t_offre: { fr: "Offre automatique", en: "Automatic offer", es: "Oferta automática", it: "Offerta automatica", de: "Automatisches Angebot" },
@@ -1537,7 +1939,7 @@
     f6_fermer: { fr: 'Fermer', en: 'Close', es: 'Cerrar', it: 'Chiudi', de: 'Schließen' },
     f6_reglages_charge: { fr: 'Je lis tes réglages…', en: 'Reading your settings…', es: 'Leyendo tus ajustes…', it: 'Leggo le tue impostazioni…', de: 'Deine Einstellungen werden gelesen…' },
     f6_vide: { fr: 'Aucun favori dans ce filtre.', en: 'No favourite in this filter.', es: 'Ningún favorito en este filtro.', it: 'Nessun preferito in questo filtro.', de: 'Kein Favorit in diesem Filter.' },
-    f6_fin_travail: { fr: 'L’onglet de travail VRM a été fermé : l’envoi s’est arrêté, rien de plus n’est parti.', en: 'The VRM work tab was closed: sending stopped, nothing more was sent.', es: 'La pestaña de trabajo de VRM se cerró: el envío se detuvo, no se envió nada más.', it: 'La scheda di lavoro VRM è stata chiusa: l’invio si è fermato, nient’altro è partito.', de: 'Der VRM-Arbeitstab wurde geschlossen: das Senden wurde gestoppt, nichts weiter gesendet.' },
+    f6_fin_travail: { fr: 'Tu as fermé l’onglet de travail : rien de plus n’est parti.', en: 'You closed the work tab: nothing more was sent.', es: 'Cerraste la pestaña de trabajo: no se envió nada más.', it: 'Hai chiuso la scheda di lavoro: nient’altro è partito.', de: 'Du hast den Arbeitstab geschlossen: nichts weiter wurde gesendet.' },
     f6_rythme_note: { fr: 'Le temps entre deux messages est tiré au hasard à chaque fois.', en: 'The time between two messages is random every time.', es: 'El tiempo entre dos mensajes es aleatorio cada vez.', it: 'Il tempo tra due messaggi è casuale ogni volta.', de: 'Die Zeit zwischen zwei Nachrichten ist jedes Mal zufällig.' },
     fl_coches: { fr: '{n} cochés', en: '{n} selected', es: '{n} marcados', it: '{n} selezionati', de: '{n} ausgewählt' },
     fl_coche1: { fr: '1 coché', en: '1 selected', es: '1 marcado', it: '1 selezionato', de: '1 ausgewählt' },
@@ -1565,6 +1967,7 @@
     fl_e_encours: { fr: 'message en cours', en: 'message in progress', es: 'mensaje en curso', it: 'messaggio in corso', de: 'Nachricht läuft' },
     fl_e_verifier: { fr: 'à vérifier sur Vinted', en: 'to check on Vinted', es: 'por comprobar en Vinted', it: 'da verificare su Vinted', de: 'auf Vinted prüfen' },
     fl_e_pas: { fr: 'pas envoyé, pas reproposé', en: 'not sent, not offered again', es: 'no enviado, no se vuelve a proponer', it: 'non inviato, non riproposto', de: 'nicht gesendet, nicht erneut angeboten' },
+    fl_e_sans_acheteur: { fr: 'notification sans acheteur — ouvre-la une fois sur Vinted', en: 'notification without a buyer — open it once on Vinted', es: 'notificación sin comprador — ábrela una vez en Vinted', it: 'notifica senza acquirente — aprila una volta su Vinted', de: 'Benachrichtigung ohne Käufer — öffne sie einmal auf Vinted' },
     fl_e_prouve: { fr: 'destinataire pas encore sûr : ouvre ce favori depuis la cloche de Vinted', en: 'recipient not confirmed yet: open this favourite from the Vinted bell', es: 'destinatario aún no seguro: abre este favorito desde la campana de Vinted', it: 'destinatario non ancora certo: apri questo preferito dalla campanella di Vinted', de: 'Empfänger noch nicht sicher: Öffne diesen Favoriten über die Vinted-Glocke' },
     fl_e_prix: { fr: 'prix de l’offre pas calculable', en: 'offer price can’t be worked out', es: 'precio de la oferta no calculable', it: 'prezzo dell’offerta non calcolabile', de: 'Angebotspreis nicht berechenbar' },
     fl_caches: { fr: '{n} favoris d’articles vendus ou retirés : cachés', en: '{n} favourites of sold or removed items: hidden', es: '{n} favoritos de artículos vendidos o retirados: ocultos', it: '{n} preferiti di articoli venduti o ritirati: nascosti', de: '{n} Favoriten verkaufter oder entfernter Artikel: ausgeblendet' },
@@ -1655,6 +2058,7 @@
     pp_meme: { fr: 'Même prix partout', en: 'Same price everywhere', es: 'Mismo precio en todas partes', it: 'Stesso prezzo ovunque', de: 'Überall derselbe Preis' },
     pp_plus: { fr: '+{n} % sur Leboncoin / Vestiaire', en: '+{n}% on Leboncoin / Vestiaire', es: '+{n} % en Leboncoin / Vestiaire', it: '+{n}% su Leboncoin / Vestiaire', de: '+{n} % auf Leboncoin / Vestiaire' },
     pp_lecture: { fr: 'Les autres sites de cette paire se lisent…', en: 'Reading the other sites of this item…', es: 'Leyendo los otros sitios de este artículo…', it: 'Lettura degli altri siti di questo articolo…', de: 'Die anderen Seiten dieses Artikels werden gelesen…' },
+    pp_lecture_art: { fr: "Les autres sites de cet article se lisent…", en: "Reading the other sites of this item…", es: "Leyendo los otros sitios de este artículo…", it: "Lettura degli altri siti di questo articolo…", de: "Die anderen Seiten dieses Artikels werden gelesen…" },
     pp_aucun: { fr: 'En ligne seulement ici (aucun lien vers un autre site).', en: 'Listed only here (no link to another site).', es: 'Publicado solo aquí (sin enlace a otro sitio).', it: 'Online solo qui (nessun collegamento a un altro sito).', de: 'Nur hier online (keine Verknüpfung zu einer anderen Seite).' },
     pp_pas_su: { fr: 'Les autres sites n’ont pas pu être lus : seul ce site changera.', en: 'The other sites could not be read: only this site will change.', es: 'No se pudieron leer los otros sitios: solo cambiará este.', it: 'Non è stato possibile leggere gli altri siti: cambierà solo questo.', de: 'Die anderen Seiten konnten nicht gelesen werden: nur diese ändert sich.' },
     pp_dit_vc: { fr: 'Vestiaire : à changer sur Vestiaire (VRM n’y change pas les prix par la page).', en: 'Vestiaire: change it on Vestiaire (VRM does not change prices there through the page).', es: 'Vestiaire: cámbialo en Vestiaire (VRM no cambia allí los precios desde la página).', it: 'Vestiaire: cambialo su Vestiaire (VRM non cambia lì i prezzi dalla pagina).', de: 'Vestiaire: auf Vestiaire ändern (VRM ändert dort keine Preise über die Seite).' },
@@ -1712,7 +2116,9 @@
     q7_i_retiree: { fr: 'Retirée', en: 'Removed', es: 'Quitada', it: 'Tolta', de: 'Entfernt' },
     q7_i_erreur: { fr: 'Arrêtée', en: 'Stopped', es: 'Detenida', it: 'Fermata', de: 'Gestoppt' },
     q7_prog: { fr: 'Republication programmée · {n} paires', en: 'Scheduled relisting · {n} pairs', es: 'Republicación programada · {n} pares', it: 'Ripubblicazione programmata · {n} paia', de: 'Geplante Neueinstellung · {n} Paare' },
+    q7_prog_art: { fr: "Republication programmée · {n} articles", en: "Scheduled relisting · {n} items", es: "Republicación programada · {n} artículos", it: "Ripubblicazione programmata · {n} articoli", de: "Geplante Neueinstellung · {n} Artikel" },
     q7_prog_1: { fr: 'Republication programmée · 1 paire', en: 'Scheduled relisting · 1 pair', es: 'Republicación programada · 1 par', it: 'Ripubblicazione programmata · 1 paio', de: 'Geplante Neueinstellung · 1 Paar' },
+    q7_prog_1_art: { fr: "Republication programmée · 1 article", en: "Scheduled relisting · 1 item", es: "Republicación programada · 1 artículo", it: "Ripubblicazione programmata · 1 articolo", de: "Geplante Neueinstellung · 1 Artikel" },
     q7_en_cours_n: { fr: '{n} actions dans la file', en: '{n} actions in the queue', es: '{n} acciones en la cola', it: '{n} azioni in coda', de: '{n} Aktionen in der Warteschlange' },
     q7_en_cours_n_1: { fr: '1 action dans la file', en: '1 action in the queue', es: '1 acción en la cola', it: '1 azione in coda', de: '1 Aktion in der Warteschlange' },
     q7_voir: { fr: 'Voir la file', en: 'See the queue', es: 'Ver la cola', it: 'Vedi la coda', de: 'Warteschlange ansehen' },
@@ -1740,8 +2146,14 @@
     q7_e_apprendre: { fr: 'Vinted a changé le bouton « {b} » : touche-le une fois dans l’onglet de travail.', en: 'Vinted changed the “{b}” button: tap it once in the work tab.', es: 'Vinted cambió el botón «{b}»: tócalo una vez en la pestaña de trabajo.', it: 'Vinted ha cambiato il pulsante «{b}»: toccalo una volta nella scheda di lavoro.', de: 'Vinted hat die Schaltfläche „{b}“ geändert: Tippe sie einmal im Arbeits-Tab an.' },
     q7_e_appris: { fr: 'Bouton « {b} » appris : VRM reprend l’étape.', en: '“{b}” button learned: VRM resumes the step.', es: 'Botón «{b}» aprendido: VRM retoma el paso.', it: 'Pulsante «{b}» imparato: VRM riprende il passaggio.', de: 'Schaltfläche „{b}“ gelernt: VRM setzt den Schritt fort.' },
     ap7_touche: { fr: 'Touche le bouton « {b} » de la page', en: 'Tap the “{b}” button on the page', es: 'Toca el botón «{b}» de la página', it: 'Tocca il pulsante «{b}» della pagina', de: 'Tippe auf der Seite die Schaltfläche „{b}“ an' },
+    ap7_touche_note_vc: { fr: 'Montre ce bouton de Vestiaire une fois, VRM s’en souviendra. Ce toucher ne fait rien partir.', en: 'Show this Vestiaire button once and VRM will remember it. This tap sends nothing.', es: 'Muestra este botón de Vestiaire una vez y VRM lo recordará. Este toque no envía nada.', it: 'Mostra questo pulsante di Vestiaire una volta, VRM lo ricorderà. Questo tocco non invia nulla.', de: 'Zeig diese Vestiaire-Schaltfläche einmal, VRM merkt sie sich. Dieses Antippen sendet nichts.' },
     ap7_touche_note: { fr: 'Vinted a changé ce bouton : montre-le une fois, VRM s’en souviendra. Ce toucher ne fait rien partir.', en: 'Vinted changed this button: show it once and VRM will remember it. This tap sends nothing.', es: 'Vinted cambió este botón: muéstralo una vez y VRM lo recordará. Este toque no envía nada.', it: 'Vinted ha cambiato questo pulsante: mostralo una volta, VRM lo ricorderà. Questo tocco non invia nulla.', de: 'Vinted hat diese Schaltfläche geändert: Zeig sie einmal, VRM merkt sie sich. Dieses Antippen sendet nichts.' },
-    ap7_cest_lui: { fr: 'C’est bien ce bouton ?', en: 'Is this the right button?', es: '¿Es este el botón?', it: 'È proprio questo il pulsante?', de: 'Ist das die richtige Schaltfläche?' },
+    // (4 déc., ext. 5.538, `etiquetteebay`) L'étiquette eBay déjà payée par l'acheteur : apprise de SON premier toucher.
+    eb8_touche: { fr: 'Touche le lien qui imprime l’étiquette déjà payée', en: 'Tap the link that prints the already-paid label', es: 'Toca el enlace que imprime la etiqueta ya pagada', it: 'Tocca il link che stampa l’etichetta già pagata', de: 'Tippe auf den Link, der das bereits bezahlte Etikett druckt' },
+    eb8_touche_note: { fr: 'Une fois : VRM s’en souviendra. Ce toucher ne fait rien sur eBay, et VRM n’achète jamais d’étiquette.', en: 'Just once: VRM will remember it. This tap does nothing on eBay, and VRM never buys a label.', es: 'Una sola vez: VRM lo recordará. Este toque no hace nada en eBay, y VRM nunca compra una etiqueta.', it: 'Una volta sola: VRM lo ricorderà. Questo tocco non fa nulla su eBay e VRM non compra mai un’etichetta.', de: 'Nur einmal: VRM merkt es sich. Dieses Tippen bewirkt nichts bei eBay, und VRM kauft nie ein Etikett.' },
+    eb8_achat: { fr: 'Ce bouton achète ou paie : VRM n’achète jamais d’étiquette. Rien n’est retenu.', en: 'This button buys or pays: VRM never buys a label. Nothing is kept.', es: 'Este botón compra o paga: VRM nunca compra una etiqueta. No se guarda nada.', it: 'Questo pulsante compra o paga: VRM non compra mai un’etichetta. Non viene salvato nulla.', de: 'Diese Schaltfläche kauft oder bezahlt: VRM kauft nie ein Etikett. Nichts wird gespeichert.' },
+    eb8_pas_lien: { fr: 'Ce bouton n’a pas d’adresse que VRM puisse retenir : touche le lien du PDF de l’étiquette.', en: 'This button has no address VRM can keep: tap the label’s PDF link.', es: 'Este botón no tiene una dirección que VRM pueda guardar: toca el enlace del PDF de la etiqueta.', it: 'Questo pulsante non ha un indirizzo che VRM possa salvare: tocca il link al PDF dell’etichetta.', de: 'Diese Schaltfläche hat keine Adresse, die VRM speichern kann: Tippe auf den PDF-Link des Etiketts.' },
+    ap7_cest_lui: { fr:'C’est bien ce bouton ?', en: 'Is this the right button?', es: '¿Es este el botón?', it: 'È proprio questo il pulsante?', de: 'Ist das die richtige Schaltfläche?' },
     ap7_cest_lui_note: { fr: 'Ce geste ne se défait pas : VRM ne s’en servira qu’après ton « Oui ».', en: 'This step cannot be undone: VRM will only use it after your “Yes”.', es: 'Este gesto no se deshace: VRM solo lo usará tras tu «Sí».', it: 'Questo gesto non si annulla: VRM lo userà solo dopo il tuo «Sì».', de: 'Dieser Schritt lässt sich nicht rückgängig machen: VRM nutzt sie erst nach deinem „Ja“.' },
     ap7_autre: { fr: 'Non, un autre', en: 'No, another one', es: 'No, otro', it: 'No, un altro', de: 'Nein, eine andere' },
     ap7_oui: { fr: 'Oui', en: 'Yes', es: 'Sí', it: 'Sì', de: 'Ja' },
@@ -1757,6 +2169,61 @@
     ap7_oublier_q: { fr: 'Oublier les boutons appris ? VRM te les redemandera au besoin.', en: 'Forget the learned buttons? VRM will ask you again if needed.', es: '¿Olvidar los botones aprendidos? VRM te los volverá a pedir si hace falta.', it: 'Dimenticare i pulsanti imparati? VRM te li richiederà se serve.', de: 'Gelernte Schaltflächen vergessen? VRM fragt bei Bedarf erneut.' },
     ap7_oublie: { fr: 'C’est oublié.', en: 'Forgotten.', es: 'Olvidado.', it: 'Dimenticato.', de: 'Vergessen.' },
     // 5.435 (22 nov., Julien, choix n° 22) — SAUVEGARDER ET RESTAURER SES RÉGLAGES.
+    // 5.440.3 : « Observer Vinted (10 min) » (carte du logo).
+    ob_titre: { fr: 'Observer Vinted', en: 'Observe Vinted', es: 'Observar Vinted', it: 'Osserva Vinted', de: 'Vinted beobachten' },
+    ob_note: { fr: 'Pendant 10 min, VRM note le chemin que prend la page Vinted (pages, requêtes, clics, cloche) quand tu envoies un message ou une offre à un favori, à la main ou avec un autre outil. Seulement des formes : jamais tes messages, pseudos, jetons ou cookies. Rien n’est envoyé à Vinted.', en: 'For 10 min, VRM notes the path the Vinted page takes (pages, requests, clicks, bell) when you send a message or offer to a favourite, by hand or with another tool. Shapes only: never your messages, usernames, tokens or cookies. Nothing is sent to Vinted.', es: 'Durante 10 min, VRM anota el camino de la página de Vinted (páginas, peticiones, clics, campana) cuando envías un mensaje u oferta a un favorito, a mano o con otra herramienta. Solo formas: nunca tus mensajes, alias, tokens ni cookies. No se envía nada a Vinted.', it: 'Per 10 min, VRM annota il percorso della pagina Vinted (pagine, richieste, clic, campanella) quando invii un messaggio o un’offerta a un preferito, a mano o con un altro strumento. Solo forme: mai i tuoi messaggi, pseudonimi, token o cookie. Niente viene inviato a Vinted.', de: '10 Min. lang notiert VRM den Weg der Vinted-Seite (Seiten, Anfragen, Klicks, Glocke), wenn du einem Favoriten eine Nachricht oder ein Angebot schickst, von Hand oder mit einem anderen Werkzeug. Nur Formen: nie deine Nachrichten, Namen, Tokens oder Cookies. Nichts wird an Vinted gesendet.' },
+    ob_switch: { fr: 'Observer Vinted (10 min)', en: 'Observe Vinted (10 min)', es: 'Observar Vinted (10 min)', it: 'Osserva Vinted (10 min)', de: 'Vinted beobachten (10 Min.)' },
+    ob_eteint: { fr: 'Éteint', en: 'Off', es: 'Apagado', it: 'Spento', de: 'Aus' },
+    ob_en_cours: { fr: 'En cours · encore {min} min · {n} étapes notées', en: 'Running · {min} min left · {n} steps noted', es: 'En curso · quedan {min} min · {n} pasos anotados', it: 'In corso · ancora {min} min · {n} passi annotati', de: 'Läuft · noch {min} Min. · {n} Schritte notiert' },
+    ob_fini: { fr: 'Arrêté · {n} étapes notées', en: 'Stopped · {n} steps noted', es: 'Detenido · {n} pasos anotados', it: 'Fermato · {n} passi annotati', de: 'Gestoppt · {n} Schritte notiert' },
+    ob_envoyer: { fr: 'Envoyer l’observation', en: 'Send the observation', es: 'Enviar la observación', it: 'Invia l’osservazione', de: 'Beobachtung senden' },
+    ob_fichier: { fr: 'Enregistrer dans un fichier', en: 'Save to a file', es: 'Guardar en un archivo', it: 'Salva in un file', de: 'In Datei speichern' },
+    ob_fichier_ok: { fr: 'Fichier enregistré ({n} gestes).', en: 'File saved ({n} steps).', es: 'Archivo guardado ({n} pasos).', it: 'File salvato ({n} passi).', de: 'Datei gespeichert ({n} Schritte).' },
+    ob_envoye: { fr: 'Observation envoyée ✓ ({n} étapes)', en: 'Observation sent ✓ ({n} steps)', es: 'Observación enviada ✓ ({n} pasos)', it: 'Osservazione inviata ✓ ({n} passi)', de: 'Beobachtung gesendet ✓ ({n} Schritte)' },
+    ob_ko: { fr: 'Pas fait. Réessaie.', en: 'Not done. Try again.', es: 'No se hizo. Inténtalo de nuevo.', it: 'Non fatto. Riprova.', de: 'Nicht erledigt. Versuch es noch einmal.' },
+    // 5.469 (28 nov.) — « Mode ordinateur allumé » (Paramètres du panneau)
+    os_rapide_on: { fr: 'Veille rapide : 1 min 30 à 3 min', en: 'Fast watch: 1 min 30 to 3 min', es: 'Vigilancia rápida: 1 min 30 a 3 min', it: 'Sorveglianza rapida: 1 min 30–3 min', de: 'Schnelle Überwachung: 1 Min. 30 bis 3 Min.' },
+    os_rapide_on_sous: { fr: '40 lectures par heure pour ce compte.', en: '40 reads per hour for this account.', es: '40 lecturas por hora para esta cuenta.', it: '40 letture all’ora per questo account.', de: '40 Lesungen pro Stunde für dieses Konto.' },
+    os_rapide_off: { fr: 'Veille normale : 4 à 7 min', en: 'Normal watch: 4 to 7 min', es: 'Vigilancia normal: 4 a 7 min', it: 'Sorveglianza normale: 4–7 min', de: 'Normale Überwachung: 4 bis 7 Min.' },
+    os_rapide_off_sous: { fr: '20 lectures par heure pour ce compte.', en: '20 reads per hour for this account.', es: '20 lecturas por hora para esta cuenta.', it: '20 letture all’ora per questo account.', de: '20 Lesungen pro Stunde für dieses Konto.' },
+    os_rapide_allumer: { fr: 'Passer en veille rapide', en: 'Switch to fast watch', es: 'Pasar a vigilancia rápida', it: 'Passa alla sorveglianza rapida', de: 'Zur schnellen Überwachung' },
+    os_rapide_eteindre: { fr: 'Passer en veille normale', en: 'Switch to normal watch', es: 'Pasar a vigilancia normal', it: 'Passa alla sorveglianza normale', de: 'Zur normalen Überwachung' },
+    os_titre: { fr: 'Mode ordinateur allumé', en: 'Always-on computer mode', es: 'Modo ordenador encendido', it: 'Modalità computer acceso', de: 'Dauerbetrieb' },
+    os_note: { fr: 'Ce profil relit les messages régulièrement et te prévient.', en: 'This profile rereads messages regularly and alerts you.', es: 'Este perfil relee los mensajes con regularidad y te avisa.', it: 'Questo profilo rilegge i messaggi regolarmente e ti avvisa.', de: 'Dieses Profil liest Nachrichten regelmäßig und meldet sich.' },
+    os_lecture: { fr: 'Je regarde…', en: 'Checking…', es: 'Miro…', it: 'Controllo…', de: 'Ich schaue nach…' },
+    os_off: { fr: 'Éteint sur ce profil.', en: 'Off on this profile.', es: 'Apagado en este perfil.', it: 'Spento su questo profilo.', de: 'In diesem Profil aus.' },
+    os_allumer: { fr: 'Allumer', en: 'Turn on', es: 'Encender', it: 'Accendi', de: 'Einschalten' },
+    os_eteindre: { fr: 'Éteindre', en: 'Turn off', es: 'Apagar', it: 'Spegni', de: 'Ausschalten' },
+    os_c_pret: { fr: '{nom} · prêt', en: '{nom} · ready', es: '{nom} · lista', it: '{nom} · pronto', de: '{nom} · bereit' },
+    os_c_deconnecte: { fr: '{nom} · déconnecté de Vinted', en: '{nom} · signed out of Vinted', es: '{nom} · desconectada de Vinted', it: '{nom} · disconnesso da Vinted', de: '{nom} · bei Vinted abgemeldet' },
+    os_c_captcha: { fr: '{nom} · vérification Vinted', en: '{nom} · Vinted check', es: '{nom} · verificación de Vinted', it: '{nom} · verifica Vinted', de: '{nom} · Vinted-Prüfung' },
+    os_c_pause: { fr: '{nom} · en pause', en: '{nom} · paused', es: '{nom} · en pausa', it: '{nom} · in pausa', de: '{nom} · pausiert' },
+    os_c_prudence: { fr: '{nom} · en prudence', en: '{nom} · in caution mode', es: '{nom} · en prudencia', it: '{nom} · in prudenza', de: '{nom} · im Vorsichtsmodus' },
+    os_c_budget: { fr: '{nom} · lectures de l’heure atteintes', en: '{nom} · hourly reads reached', es: '{nom} · lecturas de la hora agotadas', it: '{nom} · letture dell’ora esaurite', de: '{nom} · Lesungen der Stunde erreicht' },
+    os_c_off: { fr: '{nom} · mode éteint', en: '{nom} · mode off', es: '{nom} · modo apagado', it: '{nom} · modalità spenta', de: '{nom} · Modus aus' },
+    os_c_eteint: { fr: '{nom} · ne répond plus', en: '{nom} · not responding', es: '{nom} · no responde', it: '{nom} · non risponde', de: '{nom} · antwortet nicht' },
+    os_lu: { fr: 'lu il y a {age}', en: 'read {age} ago', es: 'leída hace {age}', it: 'letto {age} fa', de: 'vor {age} gelesen' },
+    os_pas_lu: { fr: 'pas encore lu', en: 'not read yet', es: 'aún sin leer', it: 'non ancora letto', de: 'noch nicht gelesen' },
+    os_prochain: { fr: 'prochaine lecture dans {dans}', en: 'next read in {dans}', es: 'próxima lectura en {dans}', it: 'prossima lettura tra {dans}', de: 'nächstes Lesen in {dans}' },
+    os_actions: { fr: '{n}/{cap} actions cette heure', en: '{n}/{cap} actions this hour', es: '{n}/{cap} acciones esta hora', it: '{n}/{cap} azioni in quest’ora', de: '{n}/{cap} Aktionen in dieser Stunde' },
+    os_s: { fr: '{s} s', en: '{s} s', es: '{s} s', it: '{s} s', de: '{s} s' },
+    os_m: { fr: '{m} min', en: '{m} min', es: '{m} min', it: '{m} min', de: '{m} Min.' },
+    os_ms: { fr: '{m} min {s} s', en: '{m} min {s} s', es: '{m} min {s} s', it: '{m} min {s} s', de: '{m} Min. {s} s' },
+    os_autres: { fr: 'Les autres profils de l’ordinateur', en: 'The computer’s other profiles', es: 'Los otros perfiles del ordenador', it: 'Gli altri profili del computer', de: 'Die anderen Profile des Computers' },
+    os_guide: { fr: 'Ajouter un compte à l’ordinateur', en: 'Add an account to the computer', es: 'Añadir una cuenta al ordenador', it: 'Aggiungere un account al computer', de: 'Ein Konto zum Computer hinzufügen' },
+    os_e_profil: { fr: '1. Un profil de navigateur par compte', en: '1. One browser profile per account', es: '1. Un perfil de navegador por cuenta', it: '1. Un profilo del browser per account', de: '1. Ein Browserprofil pro Konto' },
+    os_e_profil_sous: { fr: 'Dans ton navigateur (Chrome, Edge, Brave ou Opera) : ta photo de profil en haut à droite → Ajouter. Jamais deux comptes Vinted dans le même profil.', en: 'In your browser (Chrome, Edge, Brave or Opera): your profile picture top right → Add. Never two Vinted accounts in one profile.', es: 'En tu navegador (Chrome, Edge, Brave u Opera): tu foto de perfil arriba a la derecha → Añadir. Nunca dos cuentas de Vinted en el mismo perfil.', it: 'Nel tuo browser (Chrome, Edge, Brave o Opera): la tua foto profilo in alto a destra → Aggiungi. Mai due account Vinted nello stesso profilo.', de: 'In deinem Browser (Chrome, Edge, Brave oder Opera): dein Profilbild oben rechts → Hinzufügen. Nie zwei Vinted-Konten im selben Profil.' },
+    os_e_extension: { fr: '2. L’extension VRM dans ce profil', en: '2. The VRM extension in this profile', es: '2. La extensión VRM en este perfil', it: '2. L’estensione VRM in questo profilo', de: '2. Die VRM-Erweiterung in diesem Profil' },
+    os_e_extension_sous: { fr: 'chrome://extensions → Mode développeur → Charger l’extension non empaquetée (le dossier dézippé).', en: 'chrome://extensions → Developer mode → Load unpacked (the unzipped folder).', es: 'chrome://extensions → Modo desarrollador → Cargar descomprimida (la carpeta descomprimida).', it: 'chrome://extensions → Modalità sviluppatore → Carica non pacchettizzata (la cartella decompressa).', de: 'chrome://extensions → Entwicklermodus → Entpackte laden (der entpackte Ordner).' },
+    os_e_connecter: { fr: '3. Le même compte VRM partout', en: '3. The same VRM account everywhere', es: '3. La misma cuenta VRM en todas partes', it: '3. Lo stesso account VRM ovunque', de: '3. Überall dasselbe VRM-Konto' },
+    os_e_connecter_sous: { fr: 'Icône VRM → Me connecter, avec ton compte VRM habituel.', en: 'VRM icon → Sign in, with your usual VRM account.', es: 'Icono VRM → Conectarme, con tu cuenta VRM de siempre.', it: 'Icona VRM → Accedi, con il tuo solito account VRM.', de: 'VRM-Symbol → Anmelden, mit deinem üblichen VRM-Konto.' },
+    os_e_vinted: { fr: '4. vinted.fr avec CE compte', en: '4. vinted.fr with THIS account', es: '4. vinted.fr con ESTA cuenta', it: '4. vinted.fr con QUESTO account', de: '4. vinted.fr mit DIESEM Konto' },
+    os_e_vinted_sous: { fr: 'Connecte-toi sur vinted.fr dans ce profil ; VRM garde un onglet épinglé ouvert.', en: 'Sign in on vinted.fr in this profile; VRM keeps a pinned tab open.', es: 'Inicia sesión en vinted.fr en este perfil; VRM mantiene una pestaña fijada abierta.', it: 'Accedi a vinted.fr in questo profilo; VRM tiene aperta una scheda fissata.', de: 'Melde dich in diesem Profil auf vinted.fr an; VRM hält einen angehefteten Tab offen.' },
+    os_e_allumer: { fr: '5. « Allumer » ici', en: '5. “Turn on” here', es: '5. «Encender» aquí', it: '5. «Accendi» qui', de: '5. Hier „Einschalten“' },
+    os_e_allumer_sous: { fr: 'Dans chaque profil. La page « Ordinateur serveur » de VRM montre tous les comptes.', en: 'In every profile. VRM’s “Server computer” page shows all accounts.', es: 'En cada perfil. La página «Ordenador servidor» de VRM muestra todas las cuentas.', it: 'In ogni profilo. La pagina «Computer server» di VRM mostra tutti gli account.', de: 'In jedem Profil. Die VRM-Seite „Server-Computer“ zeigt alle Konten.' },
+    os_e_garder: { fr: '6. L’ordinateur reste allumé', en: '6. The computer stays on', es: '6. El ordenador sigue encendido', it: '6. Il computer resta acceso', de: '6. Der Computer bleibt an' },
+    os_e_garder_sous: { fr: 'Sans mise en veille, navigateur ouvert. Mac : empêcher la suspension. Windows : Alimentation → Jamais.', en: 'No sleep, browser open. Mac: prevent sleeping. Windows: Power → Never.', es: 'Sin suspensión, navegador abierto. Mac: evitar la suspensión. Windows: Energía → Nunca.', it: 'Senza stop, browser aperto. Mac: impedisci lo stop. Windows: Alimentazione → Mai.', de: 'Kein Ruhezustand, Browser offen. Mac: Ruhezustand verhindern. Windows: Energie → Nie.' },
+    os_regle: { fr: 'Jamais deux comptes en même temps : chaque profil demande « le tour » à VRM avant d’agir, et garde toutes ses limites.', en: 'Never two accounts at once: each profile asks VRM for “the turn” before acting, and keeps all its limits.', es: 'Nunca dos cuentas a la vez: cada perfil pide «el turno» a VRM antes de actuar y respeta todos sus límites.', it: 'Mai due account insieme: ogni profilo chiede «il turno» a VRM prima di agire e rispetta tutti i limiti.', de: 'Nie zwei Konten gleichzeitig: Jedes Profil fragt VRM vor dem Handeln nach „dem Zug“ und hält alle Grenzen ein.' },
     sr_titre: { fr: 'Sauvegarde de mes réglages', en: 'Backup of my settings', es: 'Copia de mis ajustes', it: 'Backup delle mie impostazioni', de: 'Sicherung meiner Einstellungen' },
     sr_note: { fr: 'Un fichier avec tous tes réglages (messages aux favoris, paliers, Agent VRM, réponses rapides, garde du prix, cadence, relances, horaires). Jamais de mot de passe, jeton, cookie, conversation ni pseudo.', en: 'A file with all your settings (messages to favourites, tiers, VRM Agent, quick replies, price guard, pace, reminders, hours). Never a password, token, cookie, conversation or username.', es: 'Un archivo con todos tus ajustes (mensajes a favoritos, escalones, Agente VRM, respuestas rápidas, control de precio, ritmo, recordatorios, horarios). Nunca contraseña, token, cookie, conversación ni usuario.', it: 'Un file con tutte le tue impostazioni (messaggi ai preferiti, soglie, Agente VRM, risposte rapide, controllo prezzo, ritmo, solleciti, orari). Mai password, token, cookie, conversazioni o nomi utente.', de: 'Eine Datei mit all deinen Einstellungen (Nachrichten an Favoriten, Stufen, VRM-Agent, Schnellantworten, Preisschutz, Tempo, Erinnerungen, Zeiten). Nie Passwort, Token, Cookie, Unterhaltung oder Nutzername.' },
     sr_sauver: { fr: 'Sauvegarder mes réglages', en: 'Back up my settings', es: 'Guardar mis ajustes', it: 'Salva le mie impostazioni', de: 'Meine Einstellungen sichern' },
@@ -1819,8 +2286,11 @@
     na_neuf: { fr: "Compte neuf · 0 évaluation", en: "New account · 0 reviews", es: "Cuenta nueva · 0 valoraciones", it: "Account nuovo · 0 recensioni", de: "Neues Konto · 0 Bewertungen" },
     na_pas_su: { fr: "Note pas encore lue", en: "Rating not read yet", es: "Valoración aún no leída", it: "Valutazione non ancora letta", de: "Bewertung noch nicht gelesen" },
     na_avis_basse: { fr: "Acheteur noté ★ {e} ({n} évaluations), à ton seuil de {s} ★ ou moins : VRM ne l’accepte jamais seul. Accepter quand même ? Ça vend la paire.", en: "Buyer rated ★ {e} ({n} reviews), at or below your {s} ★ threshold: VRM never accepts this on its own. Accept anyway? This sells the item.", es: "Comprador con ★ {e} ({n} valoraciones), en tu umbral de {s} ★ o menos: VRM nunca lo acepta solo. ¿Aceptar de todos modos? Esto vende el artículo.", it: "Acquirente con ★ {e} ({n} recensioni), alla tua soglia di {s} ★ o meno: VRM non lo accetta mai da solo. Accettare comunque? Questo vende l’articolo.", de: "Käufer mit ★ {e} ({n} Bewertungen), auf oder unter deiner Schwelle von {s} ★: VRM nimmt das nie allein an. Trotzdem annehmen? Damit ist der Artikel verkauft." },
+    na_avis_basse_art: { fr: "Acheteur noté ★ {e} ({n} évaluations), à ton seuil de {s} ★ ou moins : VRM ne l’accepte jamais seul. Accepter quand même ? Ça vend l’article.", en: "Buyer rated ★ {e} ({n} reviews), at or below your {s} ★ threshold: VRM never accepts this on its own. Accept anyway? This sells the item.", es: "Comprador con ★ {e} ({n} valoraciones), en tu umbral de {s} ★ o menos: VRM nunca lo acepta solo. ¿Aceptar de todos modos? Esto vende el artículo.", it: "Acquirente con ★ {e} ({n} recensioni), alla tua soglia di {s} ★ o meno: VRM non lo accetta mai da solo. Accettare comunque? Questo vende l’articolo.", de: "Käufer mit ★ {e} ({n} Bewertungen), auf oder unter deiner Schwelle von {s} ★: VRM nimmt das nie allein an. Trotzdem annehmen? Damit ist der Artikel verkauft." },
     na_avis_neuf: { fr: "Compte acheteur sans évaluation (tu as choisi de ne pas les accepter seuls). Accepter quand même ? Ça vend la paire.", en: "Buyer account with no reviews (you chose not to accept these automatically). Accept anyway? This sells the item.", es: "Cuenta compradora sin valoraciones (elegiste no aceptarlas automáticamente). ¿Aceptar de todos modos? Esto vende el artículo.", it: "Account acquirente senza recensioni (hai scelto di non accettarli in automatico). Accettare comunque? Questo vende l’articolo.", de: "Käuferkonto ohne Bewertungen (du hast gewählt, diese nicht automatisch anzunehmen). Trotzdem annehmen? Damit ist der Artikel verkauft." },
+    na_avis_neuf_art: { fr: "Compte acheteur sans évaluation (tu as choisi de ne pas les accepter seuls). Accepter quand même ? Ça vend l’article.", en: "Buyer account with no reviews (you chose not to accept these automatically). Accept anyway? This sells the item.", es: "Cuenta compradora sin valoraciones (elegiste no aceptarlas automáticamente). ¿Aceptar de todos modos? Esto vende el artículo.", it: "Account acquirente senza recensioni (hai scelto di non accettarli in automatico). Accettare comunque? Questo vende l’articolo.", de: "Käuferkonto ohne Bewertungen (du hast gewählt, diese nicht automatisch anzunehmen). Trotzdem annehmen? Damit ist der Artikel verkauft." },
     na_avis_pas_su: { fr: "La note de cet acheteur n’a pas pu être lue. Accepter quand même ? Ça vend la paire.", en: "This buyer’s rating could not be read. Accept anyway? This sells the item.", es: "No se pudo leer la valoración de este comprador. ¿Aceptar de todos modos? Esto vende el artículo.", it: "Non è stato possibile leggere la valutazione di questo acquirente. Accettare comunque? Questo vende l’articolo.", de: "Die Bewertung dieses Käufers konnte nicht gelesen werden. Trotzdem annehmen? Damit ist der Artikel verkauft." },
+    na_avis_pas_su_art: { fr: "La note de cet acheteur n’a pas pu être lue. Accepter quand même ? Ça vend l’article.", en: "This buyer’s rating could not be read. Accept anyway? This sells the item.", es: "No se pudo leer la valoración de este comprador. ¿Aceptar de todos modos? Esto vende el artículo.", it: "Non è stato possibile leggere la valutazione di questo acquirente. Accettare comunque? Questo vende l’articolo.", de: "Die Bewertung dieses Käufers konnte nicht gelesen werden. Trotzdem annehmen? Damit ist der Artikel verkauft." },
     na_accepter_quand_meme: { fr: "Accepter quand même", en: "Accept anyway", es: "Aceptar de todos modos", it: "Accetta comunque", de: "Trotzdem annehmen" },
     na_titre: { fr: "Note des acheteurs", en: "Buyer ratings", es: "Valoración de los compradores", it: "Valutazione degli acquirenti", de: "Käuferbewertungen" },
     na_expl: { fr: "VRM n’accepte jamais seul une offre d’un acheteur noté à ton seuil ou moins, et ne lui fait aucune contre-offre seul (offres auto, Agent VRM, relances) : c’est à toi. Une note pas encore lue : rien ne part seul, VRM la relit plus tard.", en: "VRM never accepts on its own an offer from a buyer rated at or below your threshold, and never sends them a counter-offer on its own (auto offers, VRM Agent, follow-ups): it’s up to you. A rating not yet read : nothing goes out on its own; VRM reads it again later.", es: "VRM nunca acepta solo una oferta de un comprador con una valoración igual o inferior a tu umbral, ni le hace una contraoferta solo (ofertas automáticas, Agente VRM, recordatorios): te toca a ti. Valoración aún no leída : nada sale solo; VRM la vuelve a leer más tarde.", it: "VRM non accetta mai da solo un’offerta di un acquirente valutato alla tua soglia o meno, e non gli fa mai una controfferta da solo (offerte automatiche, Agente VRM, solleciti): tocca a te. Valutazione non ancora letta : niente parte da solo; VRM la rilegge più tardi.", de: "VRM nimmt nie allein ein Angebot eines Käufers an, der auf oder unter deiner Schwelle bewertet ist, und schickt ihm nie allein ein Gegenangebot (Auto-Angebote, VRM-Agent, Nachfassen): Das entscheidest du. Bewertung noch nicht gelesen : nichts geht allein raus; VRM liest sie später erneut." },
@@ -1841,6 +2311,64 @@
     tr_ton_texte: { fr: "Ton texte", en: "Your text", es: "Tu texto", it: "Il tuo testo", de: "Dein Text" },
     tr_utiliser: { fr: "Mettre la traduction dans le champ", en: "Put the translation in the box", es: "Poner la traducción en el campo", it: "Metti la traduzione nel campo", de: "Übersetzung ins Feld setzen" },
     tr_verifie: { fr: "Relis-la : rien ne part avant ton toucher sur « Envoyer ».", en: "Read it again: nothing is sent before you tap “Send”.", es: "Reléela: nada sale antes de que toques «Enviar».", it: "Rileggila: niente parte prima che tocchi «Invia».", de: "Lies sie nochmal: Nichts geht raus, bevor du auf „Senden“ tippst." },
+    // 5.460 (27 nov., Julien : « le gros panneau directement […] avec les données floutées […] Et on se connecte ici ») —
+    //    la connexion DANS le panneau : la feuille, les moyens (mot de passe, code, Google, Discord, créer un compte),
+    //    la vérification anti-robot (le jeton que Supabase exige, mesuré le 27 nov.).
+    cx_titre: { fr: "Connecte VRM", en: "Connect VRM", es: "Conecta VRM", it: "Collega VRM", de: "VRM verbinden" },
+    cx_sous: { fr: "Ton compte VRM, pas Vinted.", en: "Your VRM account, not Vinted.", es: "Tu cuenta VRM, no Vinted.", it: "Il tuo account VRM, non Vinted.", de: "Dein VRM-Konto, nicht Vinted." },
+    cx_expiree: { fr: "Ta session VRM a expiré.", en: "Your VRM session has expired.", es: "Tu sesión de VRM ha caducado.", it: "La tua sessione VRM è scaduta.", de: "Deine VRM-Sitzung ist abgelaufen." },
+    cx_apercu: { fr: "Aperçu flouté : tes données s’affichent une fois connecté.", en: "Blurred preview: your data shows once you are signed in.", es: "Vista previa difuminada: tus datos aparecen al conectarte.", it: "Anteprima sfocata: i tuoi dati compaiono dopo l’accesso.", de: "Unscharfe Vorschau: Deine Daten erscheinen nach der Anmeldung." },
+    cx_fermer: { fr: "Fermer", en: "Close", es: "Cerrar", it: "Chiudi", de: "Schließen" },
+    cx_mail_lab: { fr: "E-mail de ton compte VRM", en: "Your VRM account e-mail", es: "Correo de tu cuenta VRM", it: "E-mail del tuo account VRM", de: "E-Mail deines VRM-Kontos" },
+    cx_mdp_lab: { fr: "Mot de passe VRM", en: "VRM password", es: "Contraseña de VRM", it: "Password VRM", de: "VRM-Passwort" },
+    cx_mdp_aide: { fr: "Celui de vrm.center, pas celui de Vinted.", en: "The one for vrm.center, not Vinted.", es: "La de vrm.center, no la de Vinted.", it: "Quella di vrm.center, non di Vinted.", de: "Das von vrm.center, nicht das von Vinted." },
+    cx_me_connecter: { fr: "Me connecter", en: "Sign in", es: "Iniciar sesión", it: "Accedi", de: "Anmelden" },
+    cx_connexion: { fr: "Connexion…", en: "Signing in…", es: "Conectando…", it: "Accesso…", de: "Anmeldung…" },
+    cx_code_b: { fr: "Recevoir un code par e-mail", en: "Get a code by e-mail", es: "Recibir un código por correo", it: "Ricevi un codice via e-mail", de: "Code per E-Mail erhalten" },
+    cx_code_envoyer: { fr: "Me connecter avec un code", en: "Sign in with a code", es: "Conectarme con un código", it: "Accedi con un codice", de: "Mit einem Code anmelden" },
+    cx_code_aide: { fr: "Un code à 6 chiffres arrive sur cet e-mail. Marche aussi avec un compte Google ou Discord.", en: "A 6-digit code arrives at this e-mail. Also works for a Google or Discord account.", es: "Llega un código de 6 cifras a este correo. También sirve para una cuenta de Google o Discord.", it: "Arriva un codice di 6 cifre a questa e-mail. Funziona anche con un account Google o Discord.", de: "Ein 6-stelliger Code kommt an diese E-Mail. Funktioniert auch mit einem Google- oder Discord-Konto." },
+    cx_mdp_b: { fr: "J’ai un mot de passe", en: "I have a password", es: "Tengo una contraseña", it: "Ho una password", de: "Ich habe ein Passwort" },
+    cx_creer_b: { fr: "Créer un compte", en: "Create an account", es: "Crear una cuenta", it: "Crea un account", de: "Konto erstellen" },
+    cx_creer_titre: { fr: "Créer ton compte VRM", en: "Create your VRM account", es: "Crea tu cuenta VRM", it: "Crea il tuo account VRM", de: "Erstelle dein VRM-Konto" },
+    cx_creer_aide: { fr: "Un code arrive sur cet e-mail : il crée ton compte. Tu choisiras un mot de passe dans VRM si tu veux.", en: "A code arrives at this e-mail: it creates your account. You can choose a password in VRM later.", es: "Llega un código a este correo: crea tu cuenta. Podrás elegir una contraseña en VRM si quieres.", it: "Arriva un codice a questa e-mail: crea il tuo account. Potrai scegliere una password in VRM.", de: "Ein Code kommt an diese E-Mail: Er erstellt dein Konto. Ein Passwort kannst du später in VRM wählen." },
+    cx_creer_envoyer: { fr: "Créer mon compte", en: "Create my account", es: "Crear mi cuenta", it: "Crea il mio account", de: "Mein Konto erstellen" },
+    cx_deja: { fr: "J’ai déjà un compte", en: "I already have an account", es: "Ya tengo una cuenta", it: "Ho già un account", de: "Ich habe schon ein Konto" },
+    cx_ou: { fr: "ou", en: "or", es: "o", it: "oppure", de: "oder" },
+    cx_fourn: { fr: "Continuer avec {f}", en: "Continue with {f}", es: "Continuar con {f}", it: "Continua con {f}", de: "Weiter mit {f}" },
+    cx_fourn_onglet: { fr: "Je t’emmène chez {f}, dans cet onglet. Tu reviendras ici, connecté.", en: "Taking you to {f} in this tab. You will come back here, signed in.", es: "Te llevo a {f}, en esta pestaña. Volverás aquí, conectado.", it: "Ti porto su {f}, in questa scheda. Tornerai qui, connesso.", de: "Ich bringe dich in diesem Tab zu {f}. Du kommst angemeldet hierher zurück." },
+    cx_verif_titre: { fr: "Vérification anti-robot", en: "Anti-robot check", es: "Verificación antirobot", it: "Verifica anti-robot", de: "Anti-Roboter-Prüfung" },
+    cx_verif_attente: { fr: "Vérification anti-robot…", en: "Anti-robot check…", es: "Verificación antirobot…", it: "Verifica anti-robot…", de: "Anti-Roboter-Prüfung…" },
+    cx_verif_case: { fr: "Coche la case de la vérification, puis réessaie.", en: "Tick the check box, then try again.", es: "Marca la casilla de la verificación y vuelve a intentarlo.", it: "Spunta la casella della verifica, poi riprova.", de: "Setze das Häkchen der Prüfung und versuche es erneut." },
+    cx_verif_erreur: { fr: "La vérification anti-robot ne se charge pas : désactive un bloqueur pour vrm.center, ou touche « Relier par vrm.center ».", en: "The anti-robot check does not load: turn off a blocker for vrm.center, or tap “Link through vrm.center”.", es: "La verificación antirobot no carga: desactiva un bloqueador para vrm.center, o toca «Vincular con vrm.center».", it: "La verifica anti-robot non si carica: disattiva un blocco per vrm.center, oppure tocca «Collega tramite vrm.center».", de: "Die Anti-Roboter-Prüfung lädt nicht: Schalte einen Blocker für vrm.center ab oder tippe auf „Über vrm.center verbinden“." },
+    cx_relier: { fr: "Relier par vrm.center", en: "Link through vrm.center", es: "Vincular con vrm.center", it: "Collega tramite vrm.center", de: "Über vrm.center verbinden" },
+    cx_oubli: { fr: "Mot de passe oublié ?", en: "Forgot password?", es: "¿Olvidaste la contraseña?", it: "Password dimenticata?", de: "Passwort vergessen?" },
+    cx_code_envoye: { fr: "Code envoyé à {m}. Regarde ta boîte mail (et les indésirables).", en: "Code sent to {m}. Check your inbox (and spam).", es: "Código enviado a {m}. Mira tu correo (y el spam).", it: "Codice inviato a {m}. Controlla la posta (e lo spam).", de: "Code an {m} gesendet. Sieh in dein Postfach (und in den Spam)." },
+    cx_mfa_titre: { fr: "Double vérification", en: "Two-step verification", es: "Verificación en dos pasos", it: "Verifica in due passaggi", de: "Zwei-Schritt-Bestätigung" },
+    cx_mfa_texte: { fr: "Tape les 6 chiffres de ton application d’authentification.", en: "Type the 6 digits from your authenticator app.", es: "Escribe las 6 cifras de tu aplicación de autenticación.", it: "Digita le 6 cifre della tua app di autenticazione.", de: "Gib die 6 Ziffern aus deiner Authenticator-App ein." },
+    cx_mfa_lab: { fr: "Code de l’application", en: "App code", es: "Código de la aplicación", it: "Codice dell’app", de: "Code aus der App" },
+    cx_mfa_faux: { fr: "Ce code n’est pas le bon. Tape le code affiché maintenant.", en: "That code is wrong. Type the code shown now.", es: "Ese código no es correcto. Escribe el que se muestra ahora.", it: "Il codice non è giusto. Digita quello mostrato ora.", de: "Der Code ist falsch. Gib den jetzt angezeigten Code ein." },
+    cx_mfa_pas_su: { fr: "Double vérification pas vérifiable : rien n’est enregistré. Réessaie.", en: "Two-step check could not be read: nothing was saved. Try again.", es: "No se pudo comprobar la verificación en dos pasos: no se guardó nada. Inténtalo de nuevo.", it: "Impossibile controllare la verifica in due passaggi: niente è stato salvato. Riprova.", de: "Zwei-Schritt-Prüfung nicht lesbar: nichts gespeichert. Versuche es erneut." },
+    cx_mfa_expire: { fr: "La demande a expiré : reconnecte-toi.", en: "The request expired: sign in again.", es: "La solicitud ha caducado: vuelve a conectarte.", it: "La richiesta è scaduta: accedi di nuovo.", de: "Die Anfrage ist abgelaufen: melde dich erneut an." },
+    cx_mfa_annuler: { fr: "Annuler", en: "Cancel", es: "Cancelar", it: "Annulla", de: "Abbrechen" },
+    cx_creer_lien: { fr: "Un lien au lieu d’un code ? Touche-le, puis « Relier par vrm.center ».", en: "A link instead of a code? Tap it, then “Link through vrm.center”.", es: "¿Un enlace en vez de un código? Tócalo y luego «Vincular con vrm.center».", it: "Un link invece di un codice? Toccalo, poi «Collega tramite vrm.center».", de: "Ein Link statt eines Codes? Tippe darauf, dann „Über vrm.center verbinden“." },
+    cx_non_confirme: { fr: "Adresse pas encore confirmée. Un code dans l’e-mail ? « Recevoir un code ». Un lien ? Touche-le, puis « Relier par vrm.center ».", en: "Address not confirmed yet. A code in the e-mail? “Get a code”. A link? Tap it, then “Link through vrm.center”.", es: "Dirección aún sin confirmar. ¿Un código en el correo? «Recibir un código». ¿Un enlace? Tócalo y luego «Vincular con vrm.center».", it: "Indirizzo non ancora confermato. Un codice nell’e-mail? «Ricevi un codice». Un link? Toccalo, poi «Collega tramite vrm.center».", de: "Adresse noch nicht bestätigt. Ein Code in der E-Mail? „Code erhalten“. Ein Link? Tippe darauf, dann „Über vrm.center verbinden“." },
+    cx_code_lab: { fr: "Code reçu par e-mail", en: "Code received by e-mail", es: "Código recibido por correo", it: "Codice ricevuto via e-mail", de: "Per E-Mail erhaltener Code" },
+    cx_code_aide2: { fr: "6 chiffres. Seul le dernier code reçu marche.", en: "6 digits. Only the latest code works.", es: "6 cifras. Solo vale el último código recibido.", it: "6 cifre. Vale solo l’ultimo codice ricevuto.", de: "6 Ziffern. Nur der letzte Code gilt." },
+    cx_valider: { fr: "Valider le code", en: "Confirm the code", es: "Validar el código", it: "Conferma il codice", de: "Code bestätigen" },
+    cx_verification: { fr: "Vérification…", en: "Checking…", es: "Comprobando…", it: "Verifica…", de: "Prüfung…" },
+    cx_renvoyer: { fr: "Renvoyer le code", en: "Send the code again", es: "Reenviar el código", it: "Invia di nuovo il codice", de: "Code erneut senden" },
+    cx_renvoyer_dans: { fr: "Renvoyer le code (dans {s} s)", en: "Send the code again (in {s} s)", es: "Reenviar el código (en {s} s)", it: "Invia di nuovo il codice (tra {s} s)", de: "Code erneut senden (in {s} s)" },
+    cx_changer_mail: { fr: "Changer d’e-mail", en: "Change e-mail", es: "Cambiar de correo", it: "Cambia e-mail", de: "E-Mail ändern" },
+    cx_envoi: { fr: "Envoi du code…", en: "Sending the code…", es: "Enviando el código…", it: "Invio del codice…", de: "Code wird gesendet…" },
+    cx_nouveau_code: { fr: "Nouveau code envoyé. Seul ce dernier code marche.", en: "New code sent. Only this latest code works.", es: "Nuevo código enviado. Solo vale este último.", it: "Nuovo codice inviato. Vale solo quest’ultimo.", de: "Neuer Code gesendet. Nur dieser letzte Code gilt." },
+    cx_annuler: { fr: "Annuler", en: "Cancel", es: "Cancelar", it: "Annulla", de: "Abbrechen" },
+    cx_e_vides: { fr: "Tape l’e-mail et le mot de passe de ton compte VRM.", en: "Type the e-mail and password of your VRM account.", es: "Escribe el correo y la contraseña de tu cuenta VRM.", it: "Scrivi l’e-mail e la password del tuo account VRM.", de: "Gib E-Mail und Passwort deines VRM-Kontos ein." },
+    cx_e_mail: { fr: "Tape l’e-mail de ton compte VRM.", en: "Type the e-mail of your VRM account.", es: "Escribe el correo de tu cuenta VRM.", it: "Scrivi l’e-mail del tuo account VRM.", de: "Gib die E-Mail deines VRM-Kontos ein." },
+    cx_e_pw: { fr: "Tape ton mot de passe VRM.", en: "Type your VRM password.", es: "Escribe tu contraseña de VRM.", it: "Scrivi la tua password VRM.", de: "Gib dein VRM-Passwort ein." },
+    cx_e_forme: { fr: "Cet e-mail n’a pas la bonne forme (exemple : prenom@exemple.fr).", en: "This e-mail is not valid (example: name@example.com).", es: "Este correo no es válido (ejemplo: nombre@ejemplo.es).", it: "Questa e-mail non è valida (esempio: nome@esempio.it).", de: "Diese E-Mail ist ungültig (Beispiel: name@beispiel.de)." },
+    cx_e_muet: { fr: "L’extension n’a pas répondu. Réessaie dans un instant.", en: "The extension did not answer. Try again in a moment.", es: "La extensión no respondió. Reinténtalo en un momento.", it: "L’estensione non ha risposto. Riprova tra poco.", de: "Die Erweiterung hat nicht geantwortet. Versuche es gleich noch einmal." },
+    cx_e_code6: { fr: "Tape les 6 chiffres du code reçu par e-mail.", en: "Type the 6 digits of the code you received.", es: "Escribe las 6 cifras del código recibido.", it: "Scrivi le 6 cifre del codice ricevuto.", de: "Gib die 6 Ziffern des erhaltenen Codes ein." },
+    cx_e_refus: { fr: "Connexion refusée. Réessaie, ou touche « Recevoir un code par e-mail ».", en: "Sign-in refused. Try again, or tap “Get a code by e-mail”.", es: "Conexión rechazada. Reinténtalo, o toca «Recibir un código por correo».", it: "Accesso rifiutato. Riprova, oppure tocca «Ricevi un codice via e-mail».", de: "Anmeldung abgelehnt. Versuche es erneut oder tippe auf „Code per E-Mail erhalten“." },
   };
   const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
   const langue = () => {
@@ -1851,10 +2379,22 @@
     return LANGUES.includes(l) ? l : 'fr';
   };
   const LANGUE = langue();
+  // (5.455.1, vocabulaire-article) Une clé à deux formes : `cle` dit « paire » (Sneakers, mot pour mot), `cle_art`
+  // dit « article » ; hors Sneakers (vrm-mots.js, `VRM_MOTS.vend()`), T() prend `cle_art`. Rien de su ⇒ les textes d'avant.
+  const horsSneakers = () => { try { return !!(globalThis.VRM_MOTS && globalThis.VRM_MOTS.vend() !== 'sneakers'); } catch (_) { return false; } };
   const T = (cle, vars) => {
-    const m = MOTS[cle];
+    const m = (MOTS[cle + '_art'] && horsSneakers() ? MOTS[cle + '_art'] : null) || MOTS[cle];
     let s = m ? (m[LANGUE] || m.fr) : String(cle);
     return vars ? String(s).replace(/\{(\w+)\}/g, (x, k) => (k in vars ? String(vars[k]) : x)) : s;
+  };
+  // 5.440.1 : la raison d'une file de favoris qui saute ou s'arrête, dite par SON code (serveur : `raisonCode`, `raisonRefus`,
+  //    `raisonN`) dans la langue de l'écran, avec le VRAI nom du bouton ; sinon le texte du serveur ENTIER ; jamais coupé.
+  const raisonFileFav = (o) => {
+    const code = String((o && (o.code || o.raisonCode)) || ''), refus = String((o && (o.refus || o.raisonRefus)) || 'autre').replace(/[^a-z_]/g, '');
+    const mot = MOTS['f6_r_' + refus] ? T('f6_r_' + refus) : T('f6_r_autre');
+    if (code === 'local_saute') return T('f6_rc_local_saute', { mot });
+    if (code === 'locaux_suite') { const n = Number(o.n || o.raisonN) || 0; return T(n > 1 ? 'f6_rc_locaux_suite_n' : 'f6_rc_locaux_suite_1', { n, mot, bouton: T('a_reprendre') }); }
+    return String((o && (o.texte != null ? o.texte : o.raison)) || '');
   };
   // La durée « 3 min », « 45 s », « 1 h 05 » (unités communes aux cinq langues).
   const duree = (ms) => { const s = Math.max(0, Math.round(Number(ms) / 1000)); if (s < 60) return s + ' s'; const m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); };
@@ -1911,6 +2451,16 @@
   .vu-plein:active:not(:disabled) { background: var(--vu-plein-appui); }
   .vu-plaque .vu-plein { background: var(--vu-plein-sur-plaque); color: var(--vu-plein-sur-plaque-encre); }
   .vu-sec { background: var(--vu-teinte); color: var(--vu-teinte-encre); }
+  /* 5.551 : « Tout arrêter » et les gestes de l'écran d'action — une touche GRISE bien marquée, jamais un plein (ni noir, ni crème). */
+  .vu-btn.vu-arret { background: var(--n-carte-2, #383E45); color: var(--n-encre, #F1F4F2); box-shadow: inset 0 0 0 1px var(--n-bord, #474E56); font-weight: 650; }
+  .vu-btn.vu-arret:active:not(:disabled) { background: var(--n-bord, #474E56); }
+  .vu-segs { position: relative; display: flex; gap: 3px; height: 8px; margin: 4px 0; }
+  .vu-segs i { flex: 1; min-width: 2px; border-radius: 999px; background: var(--n-carte-2, #383E45); }
+  .vu-segs i[data-s="fait"] { background: var(--n-encre, #F1F4F2); }
+  .vu-segs i[data-s="cours"] { background: linear-gradient(90deg, var(--n-encre, #F1F4F2) 0 40%, var(--n-carte-2, #383E45) 40%); background-size: 250% 100%; animation: vu-seg 1.4s linear infinite; }
+  @keyframes vu-seg { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  .vu-segs ~ .vu-barre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; }
+  @media (prefers-reduced-motion: reduce) { .vu-segs i[data-s="cours"] { animation: none; } }
   .vu-sec:active:not(:disabled) { background: var(--vu-teinte-appui); }
   .vu-coque > .vu-sec, .vu-sur-coque .vu-sec { background: var(--vu-teinte); color: var(--vu-sur); }
   /* 22 nov. (audit, banc « tout toucher ») : un lien court (« Aucun », 37 px) reste une cible de 44 px. */
@@ -1953,7 +2503,7 @@
   /* 5.430 — l'étiquette de NOTE d'un acheteur : douce, neutre ; ambre seulement quand il y a quelque chose à surveiller. */
   .vu-note { display: inline-flex; align-items: center; flex: none; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--vu-socle); color: var(--vu-muet);
     font: 600 12px/1 var(--vu-police); white-space: nowrap; font-feature-settings: "tnum" 1; font-variant-numeric: tabular-nums; }
-  .vu-note[data-k="ambre"] { color: var(--vu-ambre); background: rgb(224 138 18/.13); }
+  .vu-note[data-k="ambre"] { color: var(--vu-ambre); background: var(--vu-ambre-fond); font-weight: 700; }
   /* 5.430 — un texte TRADUIT sur l'appareil, sous l'original : un filet à gauche, la provenance en petit. */
   .vu-trad { margin: 6px 0 0; padding: 2px 0 2px 10px; border-left: 2px solid var(--vu-filet); font: 400 14px/1.4 var(--vu-police); white-space: pre-wrap; overflow-wrap: anywhere; }
   .vu-trad small { display: block; margin-top: 3px; font-size: 12px; color: var(--vu-muet); }
@@ -1978,7 +2528,7 @@
   .vu-frise [data-etat="faite"] .vu-fr-t b, .vu-frise [data-etat="encours"] .vu-fr-t b { color: var(--n-encre, currentColor); }
   .vu-frise [data-etat="erreur"] .vu-fr-t { color: var(--vu-ambre); }
   .vu-fr-t small { display: block; font-size: 11px; font-weight: 500; }
-  @keyframes vu-fr-pouls { 0%, 100% { box-shadow: 0 0 0 2px var(--vu-barre); } 50% { box-shadow: 0 0 0 5px rgb(15 107 76/.12); } }
+  @keyframes vu-fr-pouls { 0%, 100% { box-shadow: 0 0 0 2px var(--vu-barre); } 50% { box-shadow: 0 0 0 5px var(--vu-teinte); } }
   .vu-aa, .vu-bl { max-width: 880px; }
   .vu-aa { display: grid; gap: 10px; font: 400 14px/1.35 var(--vu-police); color: var(--n-encre, var(--vu-encre)); }
   .vu-aa-tot { font: 650 15px/1.3 var(--vu-police); }
@@ -2040,12 +2590,65 @@
   .vu-toast { border-radius: 10px; font: 500 14px/1.4 var(--vu-police); }
   /* ══ fin 5.427 (feuille commune) ══ */
   `;
+  // ══ 5.473 (Julien, 1er déc. : « fait la même couleur que l'app ») — LES COULEURS DE L'APP, RECOPIÉES ══════════════════
+  //  Les valeurs de src/natif/jetons.css (clair = `:root`, sombre = `:root[data-theme="dark"]`), recopiées telles quelles
+  //  pour le fond, les cartes, les filets, l'encre et ses gris, l'appui, l'inverse, le doublon ; `audit-couleurs-app.cjs`
+  //  les compare à jetons.css (elles ne peuvent plus dériver). Exceptions VOULUES (même audit) : AUCUN vert ni orange dans
+  //  le panneau — l'accent, le plein, la teinte et les états « fait » / « en route » sont l'ENCRE et ses gris (une pastille
+  //  « Envoyé » est neutre, avec ✓) ; le rouge reste au seul doublon de N°. Sombre par défaut (comme l'app) ; clair quand
+  //  l'app est en « Clair » (`data-theme="clair"` recopié par le pont), sinon le système décide.
+  const APP_CLAIR = { 'n-fond': '#FFFFFF', 'n-carte': '#F3F3F3', 'n-carte-2': '#E9E9E9', 'n-bord': '#D6D6D6', 'n-trait': '#E2E2E2',
+    'n-encre': '#000000', 'n-texte': '#111111', 'n-encre-2': '#555555', 'n-encre-3': '#8A8A8A', 'n-appui': '#E6E6E6',
+    'n-ambre': '#000000', 'n-ambre-fond': '#EDEDED', 'n-ambre-bord': '#D6D6D6', 'n-gris': '#4A4A4A', 'n-gris-fond': '#F0F0F0', 'n-gris-bord': '#E2E2E2',
+    'n-inverse': '#000000', 'n-sur-inverse': '#FFFFFF', 'n-doublon': '#BF2A21',
+    'n-accent': '#000000', 'n-plein': '#000000', 'n-sur-plein': '#FFFFFF', 'n-teinte': 'rgb(0 0 0 / .08)', 'n-neutre': '#EDEDED', 'n-filet': '#E2E2E2',
+    'n-vert': '#000000', 'n-vert-fond': '#EDEDED', 'n-vert-bord': '#D6D6D6', 'n-teal': '#4A4A4A', 'n-teal-fond': '#F0F0F0', 'n-teal-bord': '#E2E2E2', 'n-perle-1': '#2A2D31', 'n-perle-2': '#000000', 'n-sur-perle': '#FFFFFF', 'n-laterale': '#F3F3F3' };
+  const APP_SOMBRE = { 'n-fond': '#22262B', 'n-carte': '#2E3339', 'n-carte-2': '#383E45', 'n-bord': '#474E56', 'n-trait': '#3B4148',
+    'n-encre': '#F1F4F2', 'n-texte': '#E9EDEA', 'n-encre-2': '#A8B1AC', 'n-encre-3': '#8C958F', 'n-appui': '#383E45',
+    'n-ambre': '#F1F4F2', 'n-ambre-fond': 'rgb(244 244 245 / .10)', 'n-ambre-bord': 'rgb(244 244 245 / .24)', 'n-gris': '#D0D0D7', 'n-gris-fond': '#383E45', 'n-gris-bord': '#474E56',
+    'n-inverse': '#F4F4F5', 'n-sur-inverse': '#16181D', 'n-doublon': '#FF7A6E',
+    'n-accent': '#F1F4F2', 'n-plein': '#F1F4F2', 'n-sur-plein': '#22262B', 'n-teinte': 'rgb(244 244 245 / .10)', 'n-neutre': '#383E45', 'n-filet': '#3B4148',
+    'n-vert': '#F1F4F2', 'n-vert-fond': '#383E45', 'n-vert-bord': '#474E56', 'n-teal': '#D0D0D7', 'n-teal-fond': '#383E45', 'n-teal-bord': '#474E56', 'n-perle-1': '#FBFAF6', 'n-perle-2': '#DAD7CF', 'n-sur-perle': '#17191C', 'n-laterale': '#1C1F23' };
+  // Les jetons de l'extension (`--vu-*`, et ceux de la petite carte) tirés des mêmes valeurs.
+  const derives = (c) => ({ 'vu-coque-uni': c['n-fond'], 'vu-coque': 'none', 'vu-sur': c['n-encre'], 'vu-sur-2': c['n-encre-2'], 'vu-plaque': c['n-carte'], 'vu-plaque-2': c['n-carte-2'],
+    'vu-encre': c['n-encre'], 'vu-muet': c['n-encre-2'], 'vu-filet': c['n-trait'], 'vu-plein': c['n-plein'], 'vu-plein-appui': c['n-encre-2'], 'vu-plein-encre': c['n-sur-plein'],
+    'vu-plein-sur-plaque': c['n-plein'], 'vu-plein-sur-plaque-encre': c['n-sur-plein'], 'vu-teinte': c['n-teinte'], 'vu-teinte-appui': c['n-appui'], 'vu-teinte-encre': c['n-encre'],
+    'vu-lien': c['n-encre'], 'vu-anneau': `0 0 0 3px ${c['n-encre-3']}`, 'vu-ambre': c['n-encre'], 'vu-ambre-point': c['n-encre'], 'vu-ambre-fond': c['n-ambre-fond'], 'vu-ok': c['n-encre'],
+    'vu-socle': c['n-appui'], 'vu-barre': c['n-encre'], 'vu-kraft': c['n-carte-2'], 'vu-kraft-encre': c['n-encre'], 'vu-kraft-doux': c['n-encre-2'], 'vu-kraft-bord': c['n-bord'],
+    'vu-toast': c['n-inverse'], 'vu-toast-encre': c['n-sur-inverse'], 'vu-chg': c['n-appui'], 'vu-chg-encre': c['n-encre'],
+    fond: c['n-fond'], carte: c['n-carte'], texte: c['n-encre'], doux: c['n-encre-2'], pale: c['n-encre-3'], accent: c['n-encre'], ambre: c['n-encre'], diode: c['n-encre'],
+    verre: c['n-carte'], anneau: c['n-encre-3'], 'fond-carte': c['n-carte'], porc1: c['n-carte'], porc2: c['n-carte'], creux: c['n-appui'], 'plaque-t': c['n-encre'] });
+  const decl = (c) => Object.entries(Object.assign({}, c, derives(c))).map(([k, v]) => `--${k}:${v};`).join('');
+  const CLAIR_APP = decl(APP_CLAIR), SOMBRE_APP = decl(APP_SOMBRE);
+  // Posée EN DERNIER dans une racine (après les feuilles de la carte et de l'écran plein) : elle gagne partout où les
+  // anciennes valeurs (vert sapin, ambre, bleu-nuit) étaient écrites.
+  const CSS_COULEURS_APP = `
+  /* (Sélecteurs aussi précis que ceux d'avant — \`:host(:not([data-theme=…])) .carte[data-grand]\`, \`.vu-racine:not(…)\` — et posés après : ils gagnent.) */
+  :host(:not([data-theme="vrm-aucun"])), :host(:not([data-theme="vrm-aucun"])) .carte[data-grand], .vu-racine.vu-racine.vu-racine { ${SOMBRE_APP} }
+  /* 5.478 (Julien, 1er déc. : « le gris foncé de l'app, identique ») : le PANNEAU est sombre par défaut, comme l'app ;
+     clair seulement si l'app est en « Clair », ou en « Automatique » sur un appareil clair (data-theme="auto"). */
+  @media (prefers-color-scheme: light) { :host([data-theme="auto"]), :host([data-theme="auto"]) .carte[data-grand], .vu-racine.vu-racine.vu-racine:not([data-theme="sombre"]) { ${CLAIR_APP} } }
+  :host([data-theme="sombre"]), :host([data-theme="sombre"]) .carte[data-grand], .vu-racine.vu-racine.vu-racine[data-theme="sombre"] { ${SOMBRE_APP} }
+  :host([data-theme="clair"]), :host([data-theme="clair"]) .carte[data-grand], .vu-racine.vu-racine.vu-racine[data-theme="clair"] { ${CLAIR_APP} }
+  .vu-point { background: var(--vu-sur-2); box-shadow: none; }
+  .vu-point[data-k="geste"] { background: var(--vu-sur); box-shadow: none; }
+  /* 5.551 (Julien, 5 déc.) La carte « en cours » du panneau : « Tout arrêter » sur toute la largeur, la touche grise (jamais un
+     plein crème). */
+  .carte[data-grand] .principal[data-fav="encours"] [data-fav-arreter].vu-arret { width: 100%; min-height: 48px; margin-top: 10px; border-radius: 12px; background: var(--n-carte-2, #383E45); color: var(--n-encre, #F1F4F2); border: 1px solid var(--n-bord, #474E56); box-shadow: none; font-weight: 650; }
+  `;
+  function couleursApp(racine) {
+    try {
+      if (!racine || (racine.querySelector && racine.querySelector('style[data-vrm-couleurs-app]'))) return;
+      const st = document.createElement('style'); st.setAttribute('data-vrm-couleurs-app', ''); st.textContent = CSS_COULEURS_APP;
+      racine.appendChild(st);
+    } catch (_) {}
+  }
   // La même feuille pour un élément de PAGE (bandeaux et messages brefs de lbc.js, vc-depot.js,
   // ebay.js) : un seul <style id="vrm-ui-page"> dans le document, des sélecteurs à nous seuls.
   const CSS_PAGE = `
   [data-vrm-ui] { all: initial; }
-  [data-vrm-ui] { ${JOUR} --vu-police: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; }
-  @media (prefers-color-scheme: dark) { [data-vrm-ui] { ${NUIT} } }
+  [data-vrm-ui] { ${SOMBRE_APP} --vu-police: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; }
+  @media (prefers-color-scheme: light) { [data-vrm-ui] { ${CLAIR_APP} } }
   [data-vrm-ui="toast"] { position: fixed !important; left: 50% !important; bottom: 24px !important; transform: translateX(-50%) !important; z-index: 2147483646 !important;
     display: block; max-width: min(460px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 14px; background: var(--vu-toast); color: var(--vu-toast-encre);
     font: 600 14px/1.4 var(--vu-police); box-shadow: 0 1px 2px rgb(0 0 0/.25), 0 16px 36px -12px rgb(0 0 0/.55); transition: opacity .2s ease; }
@@ -2071,18 +2674,46 @@
   [data-vrm-ui] button[style] ~ button[style] { background: var(--vu-teinte) !important; color: var(--vu-sur) !important; }
   @media (prefers-reduced-motion: reduce) { [data-vrm-ui] { transition: none !important; } }
   `;
+  // 5.455.2 — LA POLICE DU PANNEAU. La pile commence par « Inter VRM » : l'Inter de l'app (src/design/polices,
+  // licence OFL : LICENCE-Inter-OFL.txt, livrée avec), recopiée dans l'extension (inter-vrm.woff2, web-accessible).
+  // Sans elle, une machine sans Inter, SF ni Segoe UI prenait DejaVu Sans (bien plus large) et les rangées des
+  // favoris débordaient au téléphone. Une @font-face DANS une shadow root n'est pas lue par Chrome : la police est
+  // donnée au document par `FontFace` sur ses OCTETS (aucune URL chargée par la page, rien ne dépend de sa CSP),
+  // sous le seul nom « Inter VRM » — qu'aucune règle de la page n'emploie : aucun style du site ne change.
+  // Demandée par `monter` (les pièces de l'extension seulement), une fois par page.
+  const POLICE_NOM = 'Inter VRM', POLICE_FICHIER = 'inter-vrm.woff2';
+  const POLICE_PLAGE = 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD';
+  let policeDemandee = null;
+  function police() {
+    if (policeDemandee) return policeDemandee;
+    policeDemandee = (async () => {
+      try {
+        if (typeof FontFace !== 'function' || !document.fonts || typeof document.fonts.add !== 'function') return false;
+        const rt = globalThis.chrome && globalThis.chrome.runtime;
+        if (!rt || typeof rt.getURL !== 'function') return false;
+        const r = await fetch(rt.getURL(POLICE_FICHIER));
+        if (!r || !r.ok) return false;
+        const f = new FontFace(POLICE_NOM, await r.arrayBuffer(), { weight: '100 900', style: 'normal', display: 'swap', unicodeRange: POLICE_PLAGE });
+        document.fonts.add(await f.load());
+        return true;
+      } catch (_) { return false; }
+    })();
+    return policeDemandee;
+  }
   // Pose la feuille dans une shadow root (ou un élément), une fois.
   function monter(racine) {
+    try { police(); } catch (_) {}
     try {
       if (!racine || racine.querySelector && racine.querySelector('style[data-vrm-ui-css]')) return;
       const st = document.createElement('style'); st.setAttribute('data-vrm-ui-css', ''); st.textContent = CSS;
       racine.insertBefore ? racine.insertBefore(st, racine.firstChild) : racine.appendChild(st);
     } catch (_) {}
+    couleursApp(racine);   // 5.473 : les couleurs de l'app, posées EN DERNIER (elles gagnent sur les feuilles d'avant)
   }
   // Un élément de PAGE (à nous : un id `vrm-…`) habillé par la feuille commune — plus de style en ligne.
   function habiller(el, sorte) {
     try {
-      if (!document.getElementById('vrm-ui-page')) { const st = document.createElement('style'); st.id = 'vrm-ui-page'; st.textContent = CSS_PAGE; (document.head || document.documentElement).appendChild(st); }
+      if (!document.getElementById('vrm-ui-page')) { const st = document.createElement('style'); st.id = 'vrm-ui-page'; st.textContent = CSS_PAGE + CSS_ILE; (document.head || document.documentElement).appendChild(st); }
       el.setAttribute('data-vrm-ui', sorte === 'bandeau' ? 'bandeau' : 'toast');
       el.removeAttribute('style');
       if (sorte !== 'bandeau') { el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); }
@@ -2091,6 +2722,9 @@
   }
   // Les pièces, en HTML (valeurs déjà échappées par l'appelant, ou passées par `esc`).
   const etiquette = (n, grand) => (n ? `<span class="vu-n${grand ? ' vu-grand' : ''}" data-num="${esc(n)}"><small>N°</small>${esc(n)}</span>` : '');
+  // 5.551 : la progression en SEGMENTS (un par article, de 2 à 30) — dessin seulement, posé AVANT la barre (qui reste pour
+  // les lecteurs d'écran, `role="progressbar"`, et se masque visuellement derrière les segments : CSS `.vu-segs ~ .vu-barre`).
+  const segs = (fait, total) => { const t = Number(total) || 0, f = Math.max(0, Math.min(t, Number(fait) || 0)); if (t < 2 || t > 30) return ''; return `<div class="vu-segs segs" aria-hidden="true" data-segs="${f}/${t}">${Array.from({ length: t }, (_, i) => `<i${i < f ? ' data-s="fait"' : i === f ? ' data-s="cours"' : ''}></i>`).join('')}</div>`; };
   const barre = (pc, attrs) => `<div class="vu-barre" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pc)}"${attrs || ''}><i style="width:${Math.max(0, Math.min(100, Number(pc) || 0))}%"></i></div>`;
   // 5.410 : le logo d'un transporteur (la tuile de l'app, copie refabriquée) ; clé inconnue ⇒ '' (jamais une marque devinée).
   const logoTransp = (cle, taille) => { const m = LOGOS_TRANSP[cle]; const t = Number(taille) || 20; return m ? `<span class="vu-transp" aria-hidden="true" style="width:${t}px;height:${t}px"><svg viewBox="0 0 32 32" width="100%" height="100%" focusable="false"><rect width="32" height="32" fill="${m.fond}"/>${m.svg}${LISERE_TRANSP}</svg></span>` : ''; };
@@ -2331,6 +2965,139 @@
     return out;
   }
   const PM_CSS = '.pm7-g{margin:10px 0;padding:0}.pm7-g h4{margin:0 0 4px;font-size:13px}.pm7{display:flex;align-items:center;gap:8px;min-height:44px;border-top:1px solid var(--vu-filet,rgba(0,0,0,.08));padding:4px 0}.pm7-t{flex:1;min-width:0;display:flex;flex-direction:column}.pm7-t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}.pm7-t small{color:var(--vu-gris,#6b6b70)}.pm7 .prix6{width:72px;min-height:36px}.pm7 .vu-btn{min-height:44px}';
+  // ══ 5.519 (3 déc., popups-beaux — Julien, devant la galerie des douze styles : « Île dynamique je veux que des pop up
+  //    comme ça donc applique à tout ») L'ÎLE DYNAMIQUE : LE SEUL MESSAGE PASSAGER DE L'EXTENSION ═════════════════════════
+  //  La même île que l'app (src/natif/Ile.jsx) : une pilule NOIRE, une capsule 100 × 30 qui s'ouvre sur un ressort à la taille
+  //  mesurée de son contenu, le contenu posé 0,15 s après ; [rond : photo · initiale · icône] petite ligne grise / ligne forte
+  //  blanche [montant — vert seulement pour l'argent d'une vente]. Elle se referme en capsule et s'efface. Mouvement réduit :
+  //  un fondu. Deux usages : `ile(texte)` pour un message de PAGE (lbc.js, vc-depot.js, ebay.js — en haut au centre, une à la
+  //  fois, en file) ; `ileHtml` + `ileOuvrir` / `ileFermer` pour « VRM a capté » (vrm-badge.js, dans son ombre).
+  const CSS_ILE = `
+  .vrm-ile { position: fixed; z-index: 2147483646; top: 10px; left: 50%; margin-left: -50px; width: 100px; height: 30px; border-radius: 15px; overflow: hidden;
+    box-sizing: border-box; display: block; background: #000; color: #fff; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: pointer;
+    font: 400 15px/20px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; letter-spacing: normal; text-align: left;
+    box-shadow: 0 0 0 .5px rgb(255 255 255 / .05);
+    transition: width .44s var(--vrm-ile-doux, cubic-bezier(.22,1,.36,1)) .1s, height .44s var(--vrm-ile-doux, cubic-bezier(.22,1,.36,1)) .1s, margin-left .44s var(--vrm-ile-doux, cubic-bezier(.22,1,.36,1)) .1s, border-radius .44s ease .1s, opacity .18s linear, transform .3s ease;
+    animation: vrm-ile-nait .16s ease-out both; }
+  .vrm-ile[hidden] { display: none; }
+  @keyframes vrm-ile-nait { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
+  .vrm-ile[data-phase="ouvert"] { width: var(--l); height: var(--h); margin-left: calc(var(--l) / -2); border-radius: var(--r);
+    box-shadow: 0 14px 34px -10px rgb(0 0 0 / .62), 0 0 0 .5px rgb(255 255 255 / .07);
+    transition: width var(--vrm-ile-rd, .62s) var(--vrm-ile-ressort, cubic-bezier(.2,1.3,.35,1)), height var(--vrm-ile-rd, .62s) var(--vrm-ile-ressort, cubic-bezier(.2,1.3,.35,1)), margin-left var(--vrm-ile-rd, .62s) var(--vrm-ile-ressort, cubic-bezier(.2,1.3,.35,1)), border-radius .45s ease, box-shadow .4s, opacity .18s linear, transform .3s ease; }
+  .vrm-ile[data-phase="parti"] { opacity: 0; transform: scale(.85); }
+  .vrm-ile[data-place="logo"] { position: absolute; left: auto; margin-left: 0 !important; }
+  .vrm-ile .vrm-ile-c { position: absolute; top: 0; left: 50%; width: var(--l, 300px); margin-left: calc(var(--l, 300px) / -2); box-sizing: border-box; display: flex; align-items: center; gap: 12px;
+    min-height: 44px; padding: 12px 18px 12px 12px; opacity: 0; transform: scale(.9); filter: blur(3px); transition: opacity .12s, transform .2s, filter .12s; }
+  .vrm-ile[data-place="logo"] .vrm-ile-c { left: 0; margin-left: 0; }
+  .vrm-ile[data-phase="ouvert"] .vrm-ile-c { opacity: 1; transform: none; filter: none; transition: opacity .28s .17s, transform .45s var(--vrm-ile-doux, cubic-bezier(.22,1,.36,1)) .14s, filter .3s .17s; }
+  .vrm-ile .vrm-ile-rond { flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #2C2C30; color: #fff; font: 600 16px/1 inherit; margin: 0; }
+  .vrm-ile .vrm-ile-rond img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .vrm-ile .vrm-ile-rond svg { width: 20px; height: 20px; display: block; }
+  .vrm-ile .vrm-ile-col { flex: 1; min-width: 0; max-width: 280px; display: flex; flex-direction: column; gap: 1px; margin: 0; }
+  .vrm-ile .vrm-ile-t0 { display: block; margin: 0; font-size: 12.5px; line-height: 16px; font-weight: 400; color: rgb(255 255 255 / .58); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vrm-ile .vrm-ile-t1 { display: block; margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; letter-spacing: -.01em; color: #fff; overflow-wrap: anywhere; }
+  .vrm-ile .vrm-ile-d { flex: none; margin: 0 0 0 4px; font-size: 18px; line-height: 22px; font-weight: 600; letter-spacing: -.02em; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .vrm-ile .vrm-ile-d[data-ton="vert"] { color: #5BD68F; }
+  .vrm-ile:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) {
+    .vrm-ile, .vrm-ile[data-phase="ouvert"] { width: var(--l); height: var(--h); margin-left: calc(var(--l) / -2); border-radius: var(--r); animation: vrm-ile-fondu .2s linear both; transition: opacity .2s linear; transform: none !important; }
+    .vrm-ile .vrm-ile-c, .vrm-ile[data-phase="ouvert"] .vrm-ile-c { opacity: 1; transform: none; filter: none; transition: none; }
+    .vrm-ile[data-phase="parti"] { opacity: 0; }
+  }
+  @keyframes vrm-ile-fondu { from { opacity: 0; } to { opacity: 1; } }
+  `;
+  // Les icônes du rond (aucune marque, aucun objet dessiné : des signes neutres).
+  const ILE_GLYPHES = {
+    info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5.5M12 7.6v.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    alerte: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5 21 19.5H3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 10v4.2M12 16.8v.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.5 4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    cloche: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5zM10 20h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  };
+  const RE_ILE_PHOTO = /^https:\/\/[^\s"'<>]{8,600}$/i;
+  // Le contenu (HTML échappé ici) : { t0, t1, droite, vert, photo, initiale, icone ('info' · 'alerte' · 'ok' · 'cloche') }.
+  function ileHtml(o) {
+    const x = o || {};
+    const ini = String(x.initiale || '').trim().slice(0, 1).toUpperCase();
+    const rond = RE_ILE_PHOTO.test(String(x.photo || '')) ? `<img src="${esc(x.photo)}" alt="" width="40" height="40" referrerpolicy="no-referrer" draggable="false">`
+      : ini ? esc(ini) : (ILE_GLYPHES[x.icone] || ILE_GLYPHES.cloche);
+    return `<span class="vrm-ile-c"><span class="vrm-ile-rond" aria-hidden="true">${rond}</span><span class="vrm-ile-col">${x.t0 ? `<span class="vrm-ile-t0">${esc(x.t0)}</span>` : ''}<span class="vrm-ile-t1">${esc(x.t1 || '')}</span></span>${x.droite ? `<span class="vrm-ile-d" data-ile-montant${x.vert ? ' data-ton="vert"' : ''}>${esc(x.droite)}</span>` : ''}</span>`;
+  }
+  // Le ressort de la galerie (style 2) : une courbe `linear()` d'un oscillateur amorti, posée sur l'île quand le moteur la sait.
+  function ressortIle(z, w, n) {
+    n = n || 56; const T = -Math.log(0.0015) / (z * w), wd = w * Math.sqrt(1 - z * z), p = [];
+    for (let i = 0; i <= n; i++) { const t = T * i / n; p.push((1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + (z * w / wd) * Math.sin(wd * t))).toFixed(4)); }
+    p[n] = '1'; return { e: `linear(${p.join(',')})`, d: T };
+  }
+  let ILE_COURBES = null;
+  const ileReduit = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
+  // Mesure le contenu (`--l`, `--h`, `--r` posés sur l'île) ; rend { l, h }.
+  function ileMesurer(el) {
+    const c = el && el.querySelector('.vrm-ile-c'); if (!c) return { l: 0, h: 0 };
+    if (ILE_COURBES === null) { ILE_COURBES = false; try { if (window.CSS && CSS.supports('transition-timing-function', 'linear(0, 1)')) { const r = ressortIle(0.68, 15), d = ressortIle(0.95, 17); ILE_COURBES = { r: r.e, rd: r.d.toFixed(2) + 's', d: d.e }; } } catch (_) {} }
+    if (ILE_COURBES) { el.style.setProperty('--vrm-ile-ressort', ILE_COURBES.r); el.style.setProperty('--vrm-ile-rd', ILE_COURBES.rd); el.style.setProperty('--vrm-ile-doux', ILE_COURBES.d); }
+    c.style.width = 'max-content';
+    const max = Math.min(380, Math.max(200, (window.innerWidth || 390) - 24));
+    const l = Math.round(Math.min(max, Math.max(232, c.offsetWidth + 1)));
+    c.style.width = l + 'px';
+    const h = Math.round(c.offsetHeight);
+    el.style.setProperty('--l', l + 'px'); el.style.setProperty('--h', h + 'px'); el.style.setProperty('--r', (h <= 80 ? h / 2 : 30) + 'px');
+    c.style.width = '';
+    return { l, h };
+  }
+  // Ouvre (capsule ⇒ île) ; `fin()` est rappelée quand elle a fini de se refermer (ileFermer).
+  function ileOuvrir(el) {
+    if (!el) return;
+    el.hidden = false; el.setAttribute('data-phase', 'capsule');
+    ileMesurer(el);
+    if (ileReduit()) { el.setAttribute('data-phase', 'ouvert'); return; }
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { if (el.getAttribute('data-phase') === 'capsule') el.setAttribute('data-phase', 'ouvert'); }, 60)));
+  }
+  function ileFermer(el, fin, vite) {
+    if (!el) { if (fin) fin(); return; }
+    const parti = () => { el.setAttribute('data-phase', 'parti'); setTimeout(() => { el.hidden = true; el.removeAttribute('data-phase'); if (fin) fin(); }, 180); };
+    if (vite || ileReduit()) { parti(); return; }
+    el.setAttribute('data-phase', 'ferme'); setTimeout(parti, 440);
+  }
+  // Un message de PAGE : en haut au centre, en file (une à la fois). Le temps s'arrête sous la souris ; un toucher la referme.
+  // Texte « ⚠️ … » ⇒ icône d'alerte ; « ✓ … » ⇒ coche ; l'emoji de tête est retiré (l'icône le dit).
+  const ileFile = [];
+  let ileEl = null, ileEnCours = false;
+  function ileSuivante() {
+    if (ileEnCours || !ileFile.length) return;
+    const o = ileFile.shift(); ileEnCours = true;
+    try {
+      if (!document.getElementById('vrm-ui-page')) { const st = document.createElement('style'); st.id = 'vrm-ui-page'; st.textContent = CSS_PAGE + CSS_ILE; (document.head || document.documentElement).appendChild(st); }
+      if (!ileEl || !ileEl.isConnected) {
+        ileEl = document.createElement('div'); ileEl.id = 'vrm-ile'; ileEl.className = 'vrm-ile'; ileEl.setAttribute('data-vrm-ui', 'ile'); ileEl.setAttribute('data-vrm', 'toast');
+        ileEl.setAttribute('role', 'status'); ileEl.setAttribute('aria-live', 'polite'); ileEl.hidden = true;
+        document.documentElement.appendChild(ileEl);
+      }
+      const el = ileEl;
+      el.innerHTML = ileHtml(o);
+      el.setAttribute('data-ile-icone', o.icone || '');
+      let reste = o.duree, depuis = 0, t = 0, sur = false, fini = false;
+      const fermer = (vite) => { if (fini) return; fini = true; clearTimeout(t); ileFermer(el, () => { ileEnCours = false; setTimeout(ileSuivante, 120); }, vite); };
+      const lancer = () => { if (sur || fini) return; depuis = Date.now(); t = setTimeout(() => fermer(false), Math.max(800, reste)); };
+      el.onpointerenter = (e) => { if (e.pointerType === 'mouse') { sur = true; clearTimeout(t); reste -= Date.now() - depuis; } };
+      el.onpointerleave = (e) => { if (e.pointerType === 'mouse') { sur = false; lancer(); } };
+      el.onclick = () => fermer(false);
+      ileOuvrir(el);
+      lancer();
+    } catch (_) { ileEnCours = false; }
+  }
+  function ile(texte, opts) {
+    try {
+      let t = String(texte == null ? '' : texte).trim(); if (!t) return;
+      const o = Object.assign({}, opts || {});
+      if (!o.icone) o.icone = /^(⚠|❌)/u.test(t) ? 'alerte' : /^(✓|✅)/u.test(t) ? 'ok' : 'info';
+      t = t.replace(/^[\p{Extended_Pictographic}✓✔️‍\s]+/u, '').replace(/^[→›]\s*/, '') || t;
+      o.t1 = t;
+      if (!(Number(o.duree) > 0)) o.duree = Math.min(10000, Math.max(o.icone === 'alerte' ? 5000 : 2800, 1200 + t.length * 65));
+      // Le même message encore en file : il n'est pas redit.
+      if (ileFile.some((x) => x.t1 === t)) return;
+      ileFile.push(o); ileSuivante();
+    } catch (_) {}
+  }
   const PRIX_MINI = Object.freeze({ html: prixMiniHtml, lier: prixMiniLier, reponses: prixMiniReponses, cle: pmCle });
-  globalThis.VRM_UI = Object.freeze({ T, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, monter, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
+  globalThis.VRM_UI = Object.freeze({ segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
 })();

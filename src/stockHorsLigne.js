@@ -53,7 +53,7 @@ const adresse = (v) => (typeof v === 'string' && /^https:\/\//i.test(v) && v.len
 const fini = (v) => (Number.isFinite(v) ? v : null);
 
 // Une annonce, réduite à ce que le Stock en lit (`annoncesActuelles`, `masqueesPresentes`).
-const annonceVinted = (it) => (it && it.id != null ? { id: txt(it.id, 24), title: txt(it.title), photo: adresse(it.photo) } : null);
+const annonceVinted = (it) => (it && it.id != null ? { id: txt(it.id, 24), title: txt(it.title), photo: adresse(it.photo), ...(typeof it.size === 'string' && it.size.trim() ? { size: txt(it.size, 16) } : {}) } : null);   // (29 nov., idees-29) la pointure LUE, pour « par pointure » hors réseau
 const annonceAutre = (a) => (a ? {
   numero: txt(a.numero, 16), title: txt(a.title), photo: adresse(a.photo),
   ...(a.etat === 'aconfirmer' ? { etat: 'aconfirmer' } : {}), ...(fini(a.lu) != null ? { lu: a.lu } : {}),
