@@ -961,3 +961,10 @@ annulées / en cours / finalisées), vrais bénéfices, total vendu, argent à v
    dans le CA déclaré (dite, jamais perdue).
 2. **Annonce sans compte** : traitée par l'autre agent.
 3. **Achats Vestiaire** : `vc_achats` n'a jamais été écrit chez lui — à mesurer (Observateur) s'il achète sur Vestiaire.
+
+### 6 déc. — « Vestiaire nickel » repris sur main (claude/fin-1576, remplace #1576)
+Vraie fusion. `VentesToutes` a quitté App.jsx pour `src/ecrans/VentesToutes.jsx` : la tête « le tout » (`ResumeVentesVc`) y est
+posée, sous le filtre de sites à choix multiples du 5 déc. (Vestiaire seul coché, ou seul site vendu ; rien sous « Annulées »).
+`ventesDeclarables` garde le `tsVente` du 4 déc. et prend `vcArgentVerse` ; `api/_lib/ventes-regle.js` refabriqué par
+`audit-bilan-semaine.cjs --recopie`. Banc `vestiaire-ventes-tout` : le segment « Toutes N » touché par son attribut ; 36 verts,
+6 rouges sur le build de main ; `audit-vestiaire-argent --prouve` 9/9.
