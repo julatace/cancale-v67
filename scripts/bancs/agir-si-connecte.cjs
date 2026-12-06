@@ -35,6 +35,8 @@ const MUTATIONS = {
   'tout-compte': [[/\.some\(\((\w)\)=>\1&&\1\.site===(\w)&&\((\w)\|\|(\w)\(\2,\1\.id\)===(\w)\)\)/g, '.some(($1)=>$1&&$1.site===$2)']],
   // le champ « Répondre » n'est jamais éteint
   // (24 nov., lot messages-pro) la lecture seule n'est plus un champ éteint mais une barre : on la retire ⇒ le champ s'allume
+  // (1er déc.) un bouton refusé n'est plus estompé (la règle CSS de la porte retirée) ⇒ rouge
+  'bouton-net': [[/button\[data-agir="?lecture"?\]:not\(\[data-agir-ligne="?dedans"?\]\):not\(\.n-rangee\)/g, 'button[data-agir="lecture-x"]']],   // les deux règles (simple et :not(#_))
   'champ-allume': [[/return (\w+)\.ok\?(\w+)\.jsxs\("div",\{className:"vrm-agir-composer vrm-mp-compose",/g, 'return !0?$2.jsxs("div",{className:"vrm-agir-composer vrm-mp-compose",']],
 };
 if (process.argv.includes('--prouve')) {
@@ -57,7 +59,7 @@ function preparerDist() {
   const m = MUT && MUTATIONS[MUT];
   if (!m) return DIST0;
   const d = path.join(TMP, 'dist'); fs.cpSync(DIST0, d, { recursive: true }); let touche = 0;
-  const marcher = (dir) => { for (const f of fs.readdirSync(dir)) { const p = path.join(dir, f); if (fs.statSync(p).isDirectory()) marcher(p); else if (/\.js$/.test(f)) { const s = fs.readFileSync(p, 'utf8'); let t = s; for (const [a, b] of m) t = t.replace(a, b); if (t !== s) { fs.writeFileSync(p, t); touche++; } } } };
+  const marcher = (dir) => { for (const f of fs.readdirSync(dir)) { const p = path.join(dir, f); if (fs.statSync(p).isDirectory()) marcher(p); else if (/\.(js|css)$/.test(f)) { const s = fs.readFileSync(p, 'utf8'); let t = s; for (const [a, b] of m) t = t.replace(a, b); if (t !== s) { fs.writeFileSync(p, t); touche++; } } } };
   marcher(d);
   if (!touche) { console.log(`❌ mutation ${MUT} : rien trouvé à muter dans dist/`); process.exit(2); }
   return d;
@@ -91,10 +93,10 @@ function semer() {
       order(String(8800301 + dec), 'Nike Dunk Low', 'Bordereau envoyé au vendeur', 'needs_action', 95), order(String(8800401 + dec), 'Vans Old Skool', 'Commande finalisée', 'completed', 40)] } } });
   }
   // L'ordinateur allumé : A dans son onglet Vinted (la forme de `publierPresence`, background.js). B nulle part.
-  app.push({ id: 'presence_' + APP, owner: U.id, updated_at: iso(t), data: { v: 1, at: iso(t), atMs: t, ver: '5.448.0', code: '5.448.0', appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
+  app.push({ id: 'presence_' + APP, owner: U.id, updated_at: iso(t), data: { v: 1, at: iso(t), atMs: t, ver: '5.474.0', code: '5.474.0', appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
     comptes: [{ site: 'vinted', id: A, nom: 'boutique_a' }], retenues: [], enCours: '', rt: 'joint', lus: {} } });
-  app.push({ id: 'ext_appareil_' + APP, owner: U.id, updated_at: iso(t), data: { v: 1, appareil: { paquet: 'zip', nav: 'chrome', systeme: 'mac' }, ver: '5.448.0', code: '5.448.0', atMs: t, at: iso(t),
-    vus: { vinted: { [A]: t - 60000 } }, flux: { vinted: { okAt: t - 60000, koAt: null, refus: [], koStatut: null } }, servie: '5.448.0', depassee: false } });
+  app.push({ id: 'ext_appareil_' + APP, owner: U.id, updated_at: iso(t), data: { v: 1, appareil: { paquet: 'zip', nav: 'chrome', systeme: 'mac' }, ver: '5.474.0', code: '5.474.0', atMs: t, at: iso(t),
+    vus: { vinted: { [A]: t - 60000 } }, flux: { vinted: { okAt: t - 60000, koAt: null, refus: [], koStatut: null } }, servie: '5.474.0', depassee: false } });
 }
 // Tient la présence fraîche (< 3 min) pendant le banc.
 function presenceFraiche() { const r = (M.st.tables.app_data || []).find((x) => x.id === 'presence_' + APP); if (r) { r.data.atMs = Date.now(); r.data.at = new Date().toISOString(); } }
@@ -165,10 +167,25 @@ async function ouvrirConv(pg, uid) {
         const raison = document.querySelector('[data-mp-raison]') || (c && c.querySelector('[data-n-raison]'));
         const off = [...document.querySelectorAll('[data-agir-offre] [data-agir]')].map((x) => x.getAttribute('data-agir'));
         const fil = /taille grand/.test(document.body.innerText || '');
-        return { ta, btn, raison: raison ? raison.innerText : '', off, fil, orange: false }; }).catch(() => null);
+        // (3 déc., train) Depuis le 2 déc. (main, Julien : « je ne veux plus de texte ») le champ fermé montre le cadenas, le geste et
+        // « ? » ; la phrase (qui dit le compte et le geste) est pour le lecteur d'écran, la raison entière sous « ? ».
+        const pq = !!(c && c.querySelector('[data-mp-ro-pourquoi]'));
+        const visible = c ? [...c.querySelectorAll('*')].filter((e) => !e.closest('.vrm-sr') && e.children.length === 0 && e.getClientRects().length).map((e) => e.textContent.trim()).join(' ').replace(/\s+/g, ' ').trim() : '';
+        return { ta, btn, raison: raison ? raison.innerText : '', off, fil, orange: false, pq, visible }; }).catch(() => null);
       dit(fb && fb.compte === B && fb.agir === 'lecture', 'fil de atelier_b : la porte dit « lecture seule »', JSON.stringify(fb));
-      dit(vb && vb.fil && vb.ta === true && vb.btn === 'true' && /atelier_b/.test(vb.raison) && /Vinted/.test(vb.raison), 'fil de atelier_b : messages lisibles, réponse éteinte (barre fine), « … atelier_b : ouvre Vinted … » dans le bandeau', JSON.stringify(vb));
+      dit(vb && vb.fil && vb.ta === true && vb.btn === 'true' && /atelier_b/.test(vb.raison) && vb.pq, 'fil de atelier_b : messages lisibles, réponse éteinte (barre fine), la raison (« … atelier_b … ») et « ? » sur le champ fermé', JSON.stringify(vb));
+      dit(vb && vb.visible.length <= 40, `fil de atelier_b : le champ fermé n'écrit pas de paragraphe (« ${vb && vb.visible} »)`, JSON.stringify(vb && vb.visible));
       dit(vb && vb.off.length >= 2 && vb.off.every((x) => x === 'lecture'), 'offre de atelier_b : visible, Accepter / Refuser éteints', JSON.stringify(vb && vb.off));
+      // (1er déc., agir-connecte-partout) LA ligne courte, la même partout ; chaque bouton refusé est estompé et ne se presse pas.
+      const pc = await pg.evaluate(() => {
+        const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+        const L = [...document.querySelectorAll('[data-agir-pc]')].filter(vis).map((e) => ((e.querySelector('.vrm-agir-pc-t') || e).textContent || '').trim());
+        const btns = [...document.querySelectorAll('button[data-agir="lecture"]')].filter(vis);
+        const estompe = (b) => { const o = Number(getComputedStyle(b).opacity); const l = b.querySelector('.n-bouton-libelle'); return o < 0.6 || (l && Number(getComputedStyle(l).opacity) < 0.6); };
+        return { L, n: btns.length, libres: btns.filter((b) => b.getAttribute('aria-disabled') !== 'true' && !b.disabled).length, nets: btns.filter((b) => !estompe(b)).length };
+      }).catch(() => null);
+      dit(pc && pc.L.every((t) => t === 'Extension pas connectée sur ce compte'), 'fil de atelier_b : toute ligne de refus visible est LA ligne courte « Extension pas connectée sur ce compte », jamais un paragraphe', JSON.stringify(pc && pc.L));
+      dit(pc && pc.n >= 2 && pc.libres === 0 && pc.nets === 0, 'fil de atelier_b : chaque bouton refusé est estompé et impossible à presser (aria-disabled)', JSON.stringify(pc));
       await pg.evaluate(() => { const b = document.querySelector('[data-agir-composer="vinted"] [data-agir-envoyer]'); if (b) b.click(); const r = document.querySelector('[data-agir-refuser]'); if (r) r.click(); }).catch(() => {});
       await attendre(1500);
       dit(!commandes().some((c) => c.compte === B), 'toucher « Envoyer » / « Refuser » sur atelier_b : AUCUNE commande au nom de B', JSON.stringify(commandes()));
@@ -188,7 +205,8 @@ async function ouvrirConv(pg, uid) {
         await pg.click('[data-agir-composer="vinted"] [data-agir-envoyer]').catch(() => {});
         const parti = await attendreQue(pg, () => { const x = document.querySelector('[data-agir-composer="vinted"] [data-agir-issue]'); return x ? x.getAttribute('data-agir-issue') : null; }, null, 15000);
         const cA = commandes().filter((c) => c.compte === A && c.geste === 'repondre');
-        dit(parti === 'ok' && cA.length === 1 && cA[0].site === 'vinted' && cA[0].args && cA[0].args.conv === CONV[A] && cA[0].pour === U.id && !commandes().some((c) => c.compte === B),
+        // (1er déc.) depuis 5.452 (`envoisurs`) l'issue suit la commande : « attente » = déposée, l'extension ne l'a pas encore jouée (aucune extension au banc).
+        dit((parti === 'ok' || parti === 'attente') && cA.length === 1 && cA[0].site === 'vinted' && cA[0].args && cA[0].args.conv === CONV[A] && cA[0].pour === U.id && !commandes().some((c) => c.compte === B),
           'envoi sur boutique_a : UNE commande `repondre` au nom de A (conversation de A), aucune pour B', JSON.stringify({ parti, cmds: commandes() }));
         await photo(pg, `messages-A-envoye-${nom}`);
       }
