@@ -3009,9 +3009,14 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **2 déc. · Relier depuis un article en attente** : Relier ouvert sur CET article, filtre « Pas encore en ligne » (règle de l'étagère) ; téléphone côte à côte ; Grille · Liste. `2026-12-02-relier-attente.md`.
 ### Ligne déplacée de CLAUDE.md §9 (3 déc., lot attente-photos, pour rester sous 60 Ko)
 - **2 déc. · Bordereaux : classique = la vraie A4 (PR)** : une étiquette 10×15 d'origine posée à taille réelle sur une A4 (pointillé), N° ≥ 12 mm sur elle ou à côté ; l'aperçu montre la feuille entière + pastille du papier ; « Attente Vinted ». `2026-12-02-bordereau-format.md`.
-
-### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration)
 - **3 déc. · Photos d’un article en attente (#1662)** : ajout préparé par l’app (lumière prudente, original gardé), Préparée/Original, 20 au plus. `2026-12-03-attente-photos.md`. Geste : aucun.
 - **3 déc. · Budget de démarrage (#1659)** : −65 Ko au démarrage (loupe, panneaux de Paramètres, Factur-X, fenêtres de Comptabilité à la demande), budget inchangé. `2026-12-02-budget-demarrage.md`. Geste : aucun.
 - **3 déc. · Dossier de passation** : livré, en cours, suite pas à pas. `docs/passation/2026-12-03-dossier/`.
 - **2 déc. · main remis au vert** : rouges des fusions du jour corrigés (annulés hors « Toutes », carte Achats accessible, page de l'aide à la demande, budget journée/ventes relevé +23/+22 Ko). `2026-12-02-main-vert.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (3 déc., chasse aux défauts, pour rester sous 60 Ko)
+- **3 déc. · Messages beaux, ext. 5.518.0** (`distanceonglet`) : un message envoyé de VRM part sans onglet Vinted ouvert (l'extension le rouvre, compte du cookie seulement), état sous la bulle, notifications simples. `2026-12-03-messages-beaux.md`. Geste : installer 5.518.0.
+
+### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration)
+- **3 déc. · Chasse aux défauts visibles** : petit titre sous les icônes, retour « Par… », bouton plein serré, outils latéraux coupés, code pas lu muet (Achats), indices de recherche coupés net — CSS + 5 bancs. `historique-interface-stock.md` (fin). Geste : aucun.
+- **3 déc. · Tous les pop-up en île dynamique, ext. 5.519.0** (Julien : « applique à tout ») : une file, une pilule noire en haut (`src/natif/Ile.jsx`, `ile.js`) ; extension `VRM_UI.ile`. `2026-12-03-popups-beaux.md` §Île. Geste : installer 5.519.0.
