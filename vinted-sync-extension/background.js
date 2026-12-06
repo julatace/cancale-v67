@@ -34365,7 +34365,7 @@ async function favorisPourPresence() {
 let _presFavMinuteur = null;
 function signalerPresenceFavoris() {
   if (_presFavMinuteur) return;
-  _presFavMinuteur = setTimeout(() => { _presFavMinuteur = null; (async () => { const moi = await relaisSessionOwner(); if (moi) await publierPresence(moi, true); })().catch(() => {}); }, 2000);
+  _presFavMinuteur = setTimeout(() => { _presFavMinuteur = null; (async () => { const moi = await relaisSessionOwner(); if (moi) await publierPresence(moi, 'net'); })().catch(() => {}); }, 2000);
 }
 async function noterRetenues(l) { try { await chrome.storage.local.set({ [DIST_RETENUES]: l.slice(0, 20) }); } catch (_) {} }
 let _distEnVol = null, _distEnCours = '', _distEncore = false;
@@ -34462,7 +34462,7 @@ async function distanceTickUn(source) {
     try { await chrome.storage.local.set({ [DIST_SUIVANT]: Date.now() + tirerEntre(8000, 25000) }); } catch (_) {}
     await tourRendre().catch(() => false);   // 5.469 : le tour rendu dès le geste fini (un autre compte peut agir)
   }
-  await publierPresence(moi, true, ouverts).catch(() => {});
+  await publierPresence(moi, pilote ? 'net' : true, ouverts).catch(() => {});
   if (pilote && file.length > 1) { try { distanceTick('apres-pilote'); } catch (_) {} }   // 5.556 : la suivante tout de suite (un passage de plus)
   return { lu: true, n: rows.length, issues, retenues };
 }
@@ -34478,7 +34478,7 @@ async function publierPresence(moi, force, ouvertsDeja) {
   const favoris = await favorisPourPresence().catch(() => null);   // 5.556 (`favorispilote`) : l'envoi aux favoris, en direct
   const sig = JSON.stringify([comptes, retenues, _distEnCours, _distCanal.etat, serveur, favoris]);
   const age = t - Number(pres.at || 0);
-  if (pres.owner === moi && age < DIST_PRES_MS && (sig === pres.sig || age < (force ? 1500 : DIST_PRES_MIN_MS))) return false;
+  if (pres.owner === moi && age < DIST_PRES_MS && (sig === pres.sig || age < (force === 'net' ? 0 : force ? 1500 : DIST_PRES_MIN_MS))) return false;   // 5.556 : 'net' — l'envoi aux favoris a changé, écrit sans attendre (déjà regroupé à 2 s)
   let ver = ''; try { ver = String(chrome.runtime.getManifest().version || ''); } catch (_) {}
   const data = { v: 1, at: new Date(t).toISOString(), atMs: t, ver, code: CODE_VERSION, appareil: decrireAppareil(), comptes, retenues, enCours: _distEnCours, rt: _distCanal.etat, lus: local[COMPTES_VUS_STORE] || {}, serveur,
     ...(favoris ? { favoris: Object.assign({}, favoris, { maj: t }) } : {}) };
