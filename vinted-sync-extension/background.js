@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.559.0';
+const CODE_VERSION = '5.561.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -34895,8 +34895,7 @@ const SRV_RAPIDE_PLAFOND = 34;
 const SRV_FILS_PAR_TOUR = 3;                  // au plus 3 conversations neuves ouvertes par relecture (chacune = 1 lecture)
 const SRV_CONVS_LUES = 20;                    // la 1re page de la boîte (20 conversations)
 const SRV_VUS_MAX = 3000;
-const SRV_DECALAGE_MS = 20000;
-const SRV_FAVORIS_AILLEURS_MS = 3 * 60000;     // 5.561 : la présence d'un profil qui envoie aux favoris retient la veille des autres 3 min au plus               // deux profils de l'ordinateur ne lisent jamais à moins de 20 s l'un de l'autre
+const SRV_DECALAGE_MS = 20000;               // deux profils de l'ordinateur ne lisent jamais à moins de 20 s l'un de l'autre
 const SRV_TOUR_MS = 60000;                    // le tour d'écriture dure 60 s, prolongé pendant le travail
 const SRV_TOUR_MARGE_MS = 15000;              // on le prolonge quand il reste moins de 15 s
 const SRV_TOUR_GARDE_MS = 10000;              // pendant une action de la file, le tour est revu toutes les 10 s (prolongé sous 15 s)
@@ -35050,6 +35049,7 @@ function srvLigne(p, maintenant) {
   return Object.assign(base, { code: 'pret' });
 }
 // </serveur-regle>
+const SRV_FAVORIS_AILLEURS_MS = 3 * 60000;     // 5.561 : la présence d'un profil qui envoie aux favoris retient la veille des autres 3 min au plus
 const SRV_REGLAGE = 'vrmServeur';                 // { on, at } — SON interrupteur
 const SRV_BASE = 'vrmServeurBase';                // { [uid]: { depuis, convs } }
 const SRV_VUS = 'vrmServeurVus';                  // { [clé]: at }
