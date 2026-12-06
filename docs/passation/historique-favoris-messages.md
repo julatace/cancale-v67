@@ -2540,3 +2540,63 @@ la raison détaillée après 5 relectures n'est dite que sur la rangée du PANNE
 5.552 par les requêtes n'ont pas de conversation gardée : ils restent à trancher à la main (« C'est parti » / « Pas parti »).
 
 **Geste de Julien** : installer l'extension 5.552.0.
+
+## 6 déc. · « Vinted a refusé une demande » après 1 favori sur 6 — le sas des favoris (ext. 5.557.0, `favorissas` ; branche `claude/favoris-sans-refus`)
+
+**La demande** (Julien, 11:31, extension 5.553 sur vinted.fr/inbox) : « Messages aux favoris » : 1 sur 6 envoyés, puis « Vinted
+a refusé une demande · Rien n'est perdu · reprise seule à 11:44 · dans 13 min », tous les autres « En pause ». Récurrent.
+« On doit faire en sorte que ça n'arrive plus. »
+
+**Ce qu'on sait du refus** : la pause de 11:29 → 11:44 est le 1er palier (15 min) ⇒ une vraie réponse 403 ou 429 de Vinted
+vers 11:29. La forme de la demande refusée est gardée avec la pause depuis la 5.475 (`vrmPauseVinted.req`, « Pourquoi ? » de
+la fenêtre, journal, compteur `vinted_frein_<statut>_<famille>_<forme>` dans `ext_appareil_{id}.diag`) — SAUF pour les
+requêtes qui ne passaient pas leur forme à la file : la page HTML d'une annonce (`vintedGetHtml`), les profils publics
+(`lecteurPublic`), les lectures par cookie (`vintedGetCookie`), la moisson de visite, les gestes de l'interface. ⚠️ La base de
+production n'a PAS pu être lue depuis cette session (accès refusé au projet) : **la requête exacte de 11:29 n'est pas
+prouvée**. Ce qui est prouvé, en exécutant le vrai background.js (5.553) sur une série de 6 favoris :
+- par favori, 6 requêtes au moins (demande, conversation, transaction, offre, message, relecture de la conversation) contre
+  4 chez Vintex ; jusqu'à 3 relectures de plus avant et 3 après ;
+- quand la transaction ne dit pas le prix : `GET /api/v2/items/{id}` puis **la page HTML de l'annonce tirée par le WORKER**
+  (`vintedGetHtml`, `credentials: 'omit'`, hors de la page, sans ses cookies) — la sorte de demande mesurée derrière les
+  23 « trop de demandes » sur 23 du 22 oct. (`historique-interface-stock.md`), et qui posait la pause SANS la nommer ;
+- AUCUN sas : entre deux favoris (20–60 s) et au milieu d'un, toute autre requête de l'extension partait dans la même file —
+  photos d'annonce de fond (la même page HTML par le worker), moisson de visite, relevés, profils publics, « à vérifier »
+  relus — et tout 403/429 de l'une d'elles met la série entière en pause.
+
+**Ce qui est fait** (`vinted-sync-extension/background.js`) :
+- **le sas** (`sasFavorisActif`, dans `requeteVinted`) : tant qu'un favori est en cours (bail tenu par ce worker, ou
+  `st.enCours`) ou que la série de ce Chrome est active sans attente avec le favori suivant dû sous 90 s, seules les requêtes
+  DU favori partent (famille `favori`, ou marquées `fav` : `vintedPage(..., { favori: true })`, gestes d'interface d'un
+  favori). Toute autre est rendue `{ pause: true, sas: true, rienParti: true }` sans rien envoyer (les appelants la traitent
+  comme une pause : mémo rendu, réessai au passage suivant). Une série en attente (pause de Vinted, plafond de l'heure, autre
+  compte, onglet) ou figée depuis 15 min (`majAt`, posé par `poserEtatFavorisCarte`) ne tient rien : tout repart ;
+- le prix d'une offre (`prixFavoriVivant`) : SON dressing frais d'abord (aucune requête), puis l'article lu par la page, puis
+  la page de l'annonce MONTRÉE dans l'onglet de travail ; **plus jamais `vintedGetHtml`** pendant un envoi ;
+- « envoyé » : la RÉPONSE de Vinted à `replies` qui porte SON texte (jamais celui d'un autre auteur, `messageFavoriDans`) est
+  la preuve ⇒ aucune relecture entre ce favori et le suivant ; sinon la relecture d'avant (3 essais) ; « à vérifier » relu
+  seulement APRÈS la série (`verifierFavorisAVerifier` ne tourne pas dans le sas) ;
+- **la demande refusée se nomme toujours** : `formeRequete` passée à la file par `vintedGetHtml`, `lecteurPublic`,
+  `vintedGetCookie`, la moisson (`moisson-de-visite`) et l'interface (`PAGE www interface/<geste>`) ⇒ « Pourquoi ? », journal
+  et `vinted_frein_*` disent laquelle.
+- INCHANGÉ : la pause sur tout 403/429 (15 → 30 → 60… min), la prudence 24 h, aucun réessai d'une demande refusée, plafonds
+  (15 favoris/h, 50 actions/h), une requête à la fois, compte de l'onglet, temps au hasard (offre → message 8–20 s, rythme
+  20–60 s), liste blanche des 3 écritures, jeton de la page.
+
+**Requêtes par favori** (série de 6, faux Vinted, vrai fond) : avant 6 (réponse qui porte le message) à 8+ (prix hors
+transaction : + article + page HTML par le worker) ; après **5** (demande, conversation, transaction, offre, message) quand la
+réponse porte le message, 6 sinon ; aucune autre requête de l'extension pendant la série.
+
+**Preuves** : `scripts/audit-favoris-sas.cjs` (11 verts) — S1 5 requêtes exactement par favori ×6, S2 une relecture au plus,
+S3 dressing frais ⇒ rien de plus, S4 jamais la page HTML par le worker, S5 tout depuis la page une à la fois, S6 25 autres
+demandes pendant la série ⇒ aucune n'atteint Vinted ; S6b hors du sas tout repart, S7 403 ⇒ pause 15 min inchangée, S8/S8b la
+pause nomme la demande, S9 temps au hasard. Rouge sur origin/main (`AUDIT_BG`, 6 rouges : S1, S3, S4, S5, S6, S8b) ;
+`--prouve` : 7 mutations toutes rouges. `audit-favoris-requetes-vintex` (V39c réécrit : la page HTML n'est plus tirée),
+`-a-verifier-seul`, `-discretion` verts.
+
+**Limites** : si le refus de 11:29 venait d'une écriture des favoris elle-même (demande, offre, message), le sas ne l'empêche
+pas — la prochaine pause le dira sous « Pourquoi ? » (« POST api /messaging/main/inquiries »…). Pendant les quelques minutes
+d'une série, les lectures de fond (codes de retrait compris) et SES gestes chez Vinted attendent la fin (« Envoi aux favoris en
+cours… réessaie dans quelques minutes »).
+
+**Geste de Julien** : installer 5.557.0 ; au prochain « Vinted a refusé une demande », ouvrir « Pourquoi ? » et transmettre la
+demande nommée.

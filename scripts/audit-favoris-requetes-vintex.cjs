@@ -60,7 +60,6 @@ const MUTATIONS = {
   'terminer-perdu': ["if (!(await rejouerTerminers())) { planifierFavorisCarte(20000); return attendre('vrm'); }", ""],
   'dressing-ancien': ["const frais = lu && Date.now() - Date.parse(String(lu.capturedAt || '')) < DRESSING_FRAIS_MS;", "const frais = !!lu;"],
   'sans-article-vivant': ["const r = await vintedPage(acc, 'GET', `/api/v2/items/${itemId}`, null, { timeoutMs: 12000, favori: true });", "const r = null;"],
-  'page-annonce-par-le-worker': ["  const a = await lireArticlePage(acc, itemId);\n  if (a && a.pause) return", "  try { await vintedGetHtml(acc, `/items/${encodeURIComponent(itemId)}`); } catch (_) {}\n  const a = await lireArticlePage(acc, itemId);\n  if (a && a.pause) return"],
   'jeton-dans-adresse': ["ln=await vintedPage(acc,'GET',adresseMessagerieVinted(acc.domain,uuid),null,{timeoutMs:12000,favori:true});", "ln=await vintedPage(acc,'GET',adresseMessagerieVinted(acc.domain,uuid)+(q.json&&q.json.read_after_write_token?'?read_after_write_token='+encodeURIComponent(q.json.read_after_write_token):''),null,{timeoutMs:12000,favori:true});"],
   'sans-prix-demande': ["const b = prixDansObjet(reponseDemande); if (b) return Object.assign(b, { source: 'demande' });", ""],
   'sans-bail': ["  tour();\n  try { return await fn(); }", "  try { return await fn(); }"],
