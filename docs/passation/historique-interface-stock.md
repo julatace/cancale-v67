@@ -4029,3 +4029,8 @@ découpé (R7 : 970 Ko compressés avant le moindre écran ; à 1,6 Mbit/s, ~5 s
 relevé : la PR propose à Julien de choisir (cible « 4G lente » réaliste, ou autre profil de réseau pour le froid).
 
 Diagnostic ajouté au banc (facultatif) : `JS_11=1`, `RENDUS_11=1` (copie instrumentée de la dist), `PROFIL_QUOI`.
+
+
+## Ligne déplacée de CLAUDE.md §9 (6 déc.)
+
+- **6 déc. · WebKit vert** : 5 rouges intermittents (1 vrai : reprise d'un lien) · `historique-interface-stock.md` · geste : aucun.
