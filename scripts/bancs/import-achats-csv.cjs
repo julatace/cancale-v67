@@ -197,7 +197,9 @@ const teinte = (c) => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+)
       const hues = [...new Set(tout.flatMap((x) => x.couleurs))].map((c) => ({ c, h: teinte(c) })).filter((x) => x.h != null);
       const interdites = hues.filter((x) => (x.h >= 15 && x.h < 65) || (x.h >= 190 && x.h < 330));
       dit(!interdites.length, 'I6 ni bleu, ni violet, ni orange, ni ambre', interdites);
-      dit(th === 'sombre' ? /rgb\(91, 214, 143\)/.test(M1 && M1.chiffre) : true, `I6 le chiffre des nouveaux à l’accent (${M1 && M1.chiffre})`);
+      // (6 déc.) l'accent se lit dans le jeton de l'app (`--n-accent`), pas en dur : la palette de nuit a changé depuis.
+      const accent = await pg.evaluate(() => { const t = document.querySelector('.vrm-aic') || document.body; const p = document.createElement('span'); p.style.color = 'var(--n-accent, var(--n-encre))'; t.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c; });
+      dit(th === 'sombre' ? !!(M1 && M1.chiffre) && M1.chiffre === accent : true, `I6 le chiffre des nouveaux à l’accent (${M1 && M1.chiffre} / ${accent})`);
       if (W < 600) { const largeur = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth); dit(largeur <= 0, `I6 tél. : la page ne défile pas en largeur (${largeur})`); }
       dit(erreurs.length === 0, `aucune erreur de page (${erreurs.length})`, erreurs);
       await ctx.close();

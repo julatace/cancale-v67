@@ -206,6 +206,9 @@ const EN = csv(EN_ENTETES, LIGNES.map((r) => { const c = r.slice(); c[3] = ROLE_
     const ex = m.fusionAchatsImportes([], d.achats, { exclus: new Set(['7100000002']) });
     dit(!ex.some((o) => String(o.transaction_id) === '7100000002'), 'C6 un achat masqué / transfert entre ses comptes n’est jamais remis par l’import');
     dit(m.fusionAchatsImportes([capte], null) .length === 1 && m.fusionAchatsImportes([capte], {}).length === 1, 'C7 ligne d’import pas lue (null) ⇒ les captés seuls, rien d’inventé');
+    // (6 déc.) Le geste des appelants (Comptabilite.jsx) : vider LEUR tableau puis y verser le résultat. Aucun import ⇒ les captés restent.
+    for (const imp of [{}, null]) { const out = [capte]; const f = m.fusionAchatsImportes(out, imp); out.length = 0; out.push(...f);
+      dit(out.length === 1, `C8 aucun achat importé (${imp === null ? 'null' : '{}'}) : la liste captée n’est jamais vidée par la fusion`, out.length); }
   });
 
   await essaie('P', async () => {

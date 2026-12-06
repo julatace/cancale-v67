@@ -3738,7 +3738,10 @@ function lireAchatsImportes({ frais = false } = {}) {
   if (!frais && _achatsImportes && Date.now() - _achatsImportes.t < 60000) return _achatsImportes.p;
   const p = (async () => {
     try {
-      const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${LIGNE_IMPORT}&select=achats:data->achats`, { headers: sbAuth(), cache: 'no-store' });
+      // (6 déc.) Une lecture qui ne répond pas ne retient jamais les achats captés : 6 s, puis « pas su » (null).
+      const ac = typeof AbortController === 'function' ? new AbortController() : null;
+      const minuteur = ac ? setTimeout(() => { try { ac.abort(); } catch (_) {} }, 6000) : null;
+      let r; try { r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${LIGNE_IMPORT}&select=achats:data->achats`, { headers: sbAuth(), cache: 'no-store', ...(ac ? { signal: ac.signal } : {}) }); } finally { if (minuteur) clearTimeout(minuteur); }
       if (!r.ok) return null;
       const j = await r.json();
       if (!Array.isArray(j)) return null;

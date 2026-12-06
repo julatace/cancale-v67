@@ -398,7 +398,9 @@ export function commandeDeRec(rec) {
 export function fusionAchatsImportes(captes, importes, { exclus = null } = {}) {
   const C = Array.isArray(captes) ? captes : [];
   const recs = importes && typeof importes === 'object' ? Object.values(importes).filter((r) => r && identitesRec(r).length) : [];
-  if (!recs.length) return C;
+  // (6 déc.) TOUJOURS un nouveau tableau : les appelants vident le leur (`out.length = 0`) puis y versent le résultat —
+  // rendre le même tableau effaçait TOUS les achats captés quand aucun achat n'était importé.
+  if (!recs.length) return C.slice();
   const parId = new Map(); C.forEach((o, i) => { for (const k of identitesCommande(o)) if (!parId.has(k)) parId.set(k, i); });
   const out = C.slice(); const ajoutes = [];
   for (const rec of recs) {
