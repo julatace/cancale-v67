@@ -3870,10 +3870,12 @@ la pause quand l'appareil n'a pas d'extension (téléphone). Aucune requête ver
   s'il arrive un jour sous cette forme (exigé par l'audit), sinon « — · pas publiée par l'extension ». Pour l'avoir : une
   ligne dans l'extension (`pause: { jusqua, req }` dans `etatPourApp`) — **pas faite ici** (l'extension appartient à
   d'autres sessions).
-- **Restreint / suspendu** : lecture défensive de `panel_comptes_etat.comptes[uid]` — `etat` « restreint » (date de fin
-  sous `jusqua`, `fin`, `jusquAu`, … ; « 09 12 2026 », ISO, ms ou secondes ; fin de journée), « banni » / « suspendu » ⇒
-  « Compte suspendu » ; absent, forme inconnue ou restriction échue (pas relue) ⇒ « — » (pas su), jamais « actif ».
-  La forme exacte que publiera `claude/compte-restreint` n'était pas poussée au moment du lot : à revérifier à sa fusion.
+- **Restreint / suspendu** : lu dans `panel_comptes_etat.comptes[uid]`, forme de PR #1785 (pas encore fusionnée au moment
+  du lot) : `restriction = { sorte: 'restreint' | 'suspendu', jusqua: 'AAAA-MM-JJ' | null, depuis, vu, preuve, fin? }`, plus
+  `etat: 'banni'` (profil lu). Sans `fin` = EN COURS, même après sa date (seule une lecture fraîche la lève, règle de #1785) ;
+  `fin` posée = levée ⇒ « Aucune restriction ». Champ absent (extension d'avant), sorte inconnue ⇒ « — · état pas encore
+  lu », jamais « aucune restriction ». Un jour se range à midi UTC (le même jour à Paris : un 23 h 59 UTC affichait le
+  lendemain).
 - **Gestes** (un toucher) : Ouvrir Vinted / Leboncoin / Vestiaire (lu il y a plus de 24 h, pas ouvert), Reprendre
   (vérification), Relier eBay (mène à l'espace eBay, où est « Reconnecter »), Voir sur Vinted (restreint, suspendu :
   `vinted.fr/member/{id}`), Relire (pas su). Une pause ou une prudence repart seule : aucun bouton, l'heure.
