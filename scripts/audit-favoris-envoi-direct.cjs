@@ -129,7 +129,7 @@ const s1 = (ms) => (ms == null ? '—' : (ms / 1000).toFixed(1) + ' s');
       const lanc = P.recus.filter((x) => x.quoi === 'lancer').map((x) => x.r && (x.r.ok ? 'ok' : x.r.raison));
       dit(j2 && j2.etat === 'incertain', 'E2 (le décor) le 3ᵉ favori est « à vérifier » chez VRM', JSON.stringify(j2 && j2.etat));
       dit(!ko2 && !pendant.erreurLecture && !apres.erreurLecture && !apres.vuLecture.length && !/n’ont pas pu être lus/.test(pendant.texte + apres.texte) && apres.tableau, 'E2 jamais « Tes favoris n’ont pas pu être lus » (pas même un instant), la liste reste affichée', JSON.stringify({ ko2, lanc, vu: apres.vuLecture }));
-      dit(msg.length === 1 && dem.length === 1 && dem[0] && String(dem[0].receiver_id) === m.ACH[0] && /Message envoyé/.test((apres.rangs.jn0 || {}).texte || ''), 'E2 le favori choisi part (conversation, offre, message) et le dit', JSON.stringify({ lanc, msg: msg.length, jn0: (apres.rangs.jn0 || {}).texte }));
+      dit(msg.length === 1 && dem.length === 1 && dem[0] && String(dem[0].receiver_id) === m.ACH[0] && /(Message envoyé|Envoyé · \d\d:\d\d)/.test((apres.rangs.jn0 || {}).texte || ''), 'E2 le favori choisi part (conversation, offre, message) et le dit', JSON.stringify({ lanc, msg: msg.length, jn0: (apres.rangs.jn0 || {}).texte }));
       dit(!dem.some((x) => x && String(x.receiver_id) === m.ACH[2]), 'E2 le favori « à vérifier » n’est jamais renvoyé', JSON.stringify(dem));
       await P.ctx.close(); m.fin();
     }
@@ -146,7 +146,7 @@ const s1 = (ms) => (ms == null ? '—' : (ms / 1000).toFixed(1) + ' s');
       const msg = corps(m, /replies$/), dem = corps(m, /inquiries$/);
       dit(!ko3 && apres.tableau && !apres.erreurLecture && !apres.vuLecture.length, 'E3 la liste reste affichée (jamais « n’ont pas pu être lus »)', JSON.stringify({ ko3, vu: apres.vuLecture, x: apres.texte.slice(0, 200) }));
       dit(/Refusé par Vinted|offre refusée/i.test((apres.rangs.jn0 || {}).texte || '') && /Vinted : « Offer price is too low »/.test((apres.rangs.jn0 || {}).texte || ''), 'E3 la rangée du 1er dit le refus de Vinted, avec SA phrase (« Vinted : « Offer price is too low » »)', (apres.rangs.jn0 || {}).texte);
-      dit(dem.length === 2 && msg.length === 1 && /Message envoyé/.test((apres.rangs.jn1 || {}).texte || ''), 'E3 le 2ᵉ favori part quand même (conversation, offre, message)', JSON.stringify({ dem: dem.length, msg: msg.length, jn1: (apres.rangs.jn1 || {}).texte }));
+      dit(dem.length === 2 && msg.length === 1 && /(Message envoyé|Envoyé · \d\d:\d\d)/.test((apres.rangs.jn1 || {}).texte || ''), 'E3 le 2ᵉ favori part quand même (conversation, offre, message)', JSON.stringify({ dem: dem.length, msg: msg.length, jn1: (apres.rangs.jn1 || {}).texte }));
       await P.ctx.close(); m.fin();
     }
     // ── E4 : une file restée active chez VRM ──
