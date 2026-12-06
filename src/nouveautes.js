@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (6 déc., Julien : « je ne peux pas mettre en liste une fois que j'ai mis l'autre option ») « Photos · Liste » en haut d'Achats.
+  { id: 'achats-photos-liste', date: '2026-12-06', titre: 'Achats : Photos ou Liste, en haut', phrase: 'Passe d’un affichage à l’autre, et reviens.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (5 déc., A2) La même rangée Plateformes · Comptes, tout en haut d'Achats (choix multiples).
   { id: 'achats-rangee-plateformes', date: '2026-12-05', titre: 'Achats : plateformes et comptes en haut', phrase: 'Coche un ou plusieurs sites, un ou plusieurs comptes.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (5 déc., lot extension-affichage, ext. 5.551) L'écran plein pendant une action et la carte « en cours » du panneau : le gris
