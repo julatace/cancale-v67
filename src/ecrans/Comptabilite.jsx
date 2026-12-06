@@ -675,6 +675,10 @@ import { idsMarquePris, peutSupprimer, demandeSuppression, liensParMarque, suivi
 import { deposerSuppressionDifferee } from '../agir/porte.js';
 import { lienVoulu } from '../App.jsx';   // (1er déc., relier-achats-enregistre) un lien changé EXPRÈS (src/gardeLiens.js)
 import { bleamDe as bleamDeAuto } from '../reglagesAutoLigne.js';
+import { memoParTexte } from '../memoParTexte.js';
+// (3 déc., vitesse-3dec) Les couleurs d'un titre d'achat (la règle `extractColors` de l'app), calculées une fois par titre :
+// le tableau d'Achats refait ses ~800 lignes à chaque rendu (src/memoParTexte.js).
+const couleursDuTitre = memoParTexte((t) => extractColors(t));
 import { relierFusion } from '../natif/relier-anim.js';   // (3 déc., animations-voyage) « C'est la même paire » : l'aimant, après l'écriture
 // (1er déc., garde-fraicheur) « données du 23 nov. » quand un flux est cassé — À LA DEMANDE (ce morceau part au démarrage).
 const DonneesDu = aLaDemandeDiscret(() => import('../DonneesDu.jsx'));
@@ -28054,7 +28058,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // (21 nov., ux-reglages, audit design n° 47) Aucun compte, aucun achat (PROUVÉ) : pas de tableau en « Lecture en cours… »
           // éternel — le Vide (« Relier un compte ») et « Achats hors plateforme » parlent seuls.
           if (tableauAchats && !modeRetraits && !achatsVidePur) {
-            const cpts = [...new Set(buysBase.map((o) => (o._acc ? accNameOf(o._acc) : '')).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+            // (3 déc., vitesse-3dec) Le nom de chaque compte lu UNE fois par rendu (`accNameOf` relit l'étiquette dans le stockage de
+            // l'appareil : ~800 achats × 3 lectures à chaque rendu d'Achats, ~0,1 s au processeur ×1). Même règle, même résultat.
+            const nomsCpt = new Map();
+            const nomCpt = (acc) => { const k = String(acc.vinted_user_id) + '\u0001' + String(acc.login || ''); if (!nomsCpt.has(k)) nomsCpt.set(k, accNameOf(acc)); return nomsCpt.get(k); };
+            const cpts = [...new Set(buysBase.map((o) => (o._acc ? nomCpt(o._acc) : '')).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
             const depuis = { tout: null, j7: 7, j30: 30 }[filtreAchatsT.periode];
             // (1er déc., lot achats-colis — Julien : « il y a 3 Super U, ça ne suffit pas », « le transporteur n'est même pas mis »,
             // « réorganise comme les Annonces ») Chaque ligne porte le POINT EXACT (nom, rue, code postal, ville, identifiant du point
@@ -28063,7 +28071,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // à renvoyer, en route, l'historique (`rangerAchats`). Les filtres « Filtres » réduisent la liste avec la fonction même
             // qui compte leurs options.
             const detA = detailsAchats || null;
-            const lignesBrutes = buys.error && !buysBase.length ? null : !Array.isArray(buys.items) ? undefined : buysBase.filter((o) => (!filtreAchatsT.compte || (o._acc && accNameOf(o._acc) === filtreAchatsT.compte)) && compteAchatVu(o)
+            const lignesBrutes = buys.error && !buysBase.length ? null : !Array.isArray(buys.items) ? undefined : buysBase.filter((o) => (!filtreAchatsT.compte || (o._acc && nomCpt(o._acc) === filtreAchatsT.compte)) && compteAchatVu(o)
               && (depuis == null || ((quandCommandeVinted(o) || 0) >= Date.now() - depuis * 86400000))).map((o) => {
               const tx = String(o.transaction_id);
               const tk = trackForBuy(o); const st = achatStage(o, tk); const su = (tk && tk.suivi ? String(tk.suivi) : '') || suivisAchat(o, indexSuivisAchats)[0] || '';
@@ -28092,10 +28100,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const titre = o.title || '';
               const tailleLue = d && Array.isArray(d.tailles) && d.tailles.filter(Boolean).length === 1 ? String(d.tailles.filter(Boolean)[0]) : '';
               const tailleT = tailleLue || (() => { const t = tailleDuTitre(titre); return t ? String(t).replace('.', ',') : ''; })();
-              const couleursT = (() => { try { const c = extractColors(titre); return Array.isArray(c) ? c.map((x) => (typeof x === 'string' ? x : (x && (x.nom || x.name || x.label)) || '')).filter(Boolean) : []; } catch (_) { return []; } })();
+              const couleursT = (() => { try { const c = couleursDuTitre(titre); return Array.isArray(c) ? c.map((x) => (typeof x === 'string' ? x : (x && (x.nom || x.name || x.label)) || '')).filter(Boolean) : []; } catch (_) { return []; } })();
               return { cle: tx, o, tk, titre, photo: orderPhoto(o) || (photosTxAchats[tx] && photosTxAchats[tx].photo) || '',
                 prix: m != null ? montant(m, { devise: o.price?.currency_code || 'EUR', centimes: 'toujours' }) : '', prixNombre: m,
-                t: quandCommandeVinted(o), num: buyNumByTxn[tx] || '', compte: o._acc ? accNameOf(o._acc) : '', compteCle: cleCompteAchatV(o), site: 'vinted', etape: st, statut: categorieAchat(st),
+                t: quandCommandeVinted(o), num: buyNumByTxn[tx] || '', compte: o._acc ? nomCpt(o._acc) : '', compteCle: cleCompteAchatV(o), site: 'vinted', etape: st, statut: categorieAchat(st),
                 transporteur: ls && ls.nom ? { cle: car, nom: ls.nom, logo: ls.logo, cleStat: trA.cleStat } : trA.dit ? { cle: trA.cle || car, nom: trA.nom, logo: trA.cle ? <LogoTransporteur cle={trA.cle} taille={18}/> : <LogoInconnu taille={18}/>, cleStat: trA.cleStat }
                   : trC && trC.cle && trC.nom ? { cle: trC.cle, nom: trC.nom, logo: <LogoTransporteur cle={trC.cle} taille={18}/> }
                   : { nom: tr('asc.pasDitCourt'), logo: <LogoInconnu taille={18}/>, cle: 'pas-dit', raison: trA.raison },
@@ -28111,7 +28119,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 _lieu: lieuL && (lieuL.lieuNom || lieuL.lieuAdresse) ? { nom: lieuL.lieuNom || '', adresse: lieuL.lieuAdresse || '', conflit: !!lieuL.lieuConflit, pointId: (trLigne && trLigne.pointId) || '', horaires: horairesL,
                   sorte: sorteRetrait({ lieu: lieuBrut, nom: lieuL.lieuNom, consigne: tk && tk.consigne, libelleTransp: (trLigne && trLigne.libelle) || '' }) } : null,
                 champs: { marque: (() => { try { return extractBrand(titre) || ''; } catch (_) { return ''; } })(), taille: tailleT, couleurs: couleursT, couleurSource: couleursT.length ? 'titre' : '',
-                  prix: m, vendeur: (d && d.vendeur) || '', transporteur: car || (trC && trC.cle) || '', point: '', compte: o._acc ? accNameOf(o._acc) : '', date: quandCommandeVinted(o), limite } };
+                  prix: m, vendeur: (d && d.vendeur) || '', transporteur: car || (trC && trC.cle) || '', point: '', compte: o._acc ? nomCpt(o._acc) : '', date: quandCommandeVinted(o), limite } };
             });
             // L'identité de chaque point (une fois pour la liste) ; le point de la ligne prend son nom propre, son adresse ENTIÈRE.
             const idsPoints = Array.isArray(lignesBrutes) ? pointsDesAchats(lignesBrutes.filter((l) => l._lieu).map((l) => ({ id: l.cle, nom: l._lieu.nom, adresse: l._lieu.adresse, transporteur: l.champs.transporteur, pointId: l._lieu.pointId, sorte: l._lieu.sorte }))) : null;
@@ -28191,7 +28199,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             const uidsDe = (l) => [...new Set(l.map((o) => (o && o._acc && o._acc.vinted_user_id ? String(o._acc.vinted_user_id) : '')).filter(Boolean))];
             const luDe = (x) => { const v = Number(_harvestSeen[`${x}_orders_purchased`]); return Number.isFinite(v) && v > 0 ? v : null; };
             const lusDe = (u) => u.map(luDe).filter((x) => x != null);
-            const enCoursA = buysBase.filter((o) => o && (!filtreAchatsT.compte || (o._acc && accNameOf(o._acc) === filtreAchatsT.compte)) && (o.transaction_user_status === 'waiting' || o.transaction_user_status === 'needs_action'));
+            const enCoursA = buysBase.filter((o) => o && (!filtreAchatsT.compte || (o._acc && nomCpt(o._acc) === filtreAchatsT.compte)) && (o.transaction_user_status === 'waiting' || o.transaction_user_status === 'needs_action'));
             const uEnCours = uidsDe(enCoursA);
             const lusEnCours = lusDe(uEnCours), lusTous = lusDe(uidsDe(buysBase));
             const statutsLusLe = !Array.isArray(lignesA) ? achatsLusLe : lusEnCours.length ? Math.min(...lusEnCours) : lusTous.length ? Math.max(...lusTous) : achatsLusLe;
