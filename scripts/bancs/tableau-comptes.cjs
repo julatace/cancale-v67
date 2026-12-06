@@ -124,12 +124,13 @@ const lireTableau = (pg) => pg.evaluate(() => {
     replie: !!(details && details.contains(r)), deborde: de.scrollWidth - de.clientWidth, petites: cibles.filter((c) => c.h < 44), couleurs: couleurs.slice(0, 6),
     carteDeborde: [...r.querySelectorAll('.n-tc-carte, .n-tc-pause')].filter((c) => [...c.querySelectorAll('*')].some((k) => { const a = k.getBoundingClientRect(), b = c.getBoundingClientRect(); return vis(k) && (a.right > b.right + 1 || a.left < b.left - 1); })).length };
 }).catch(() => null);
-// La capture : le tableau seul à l'ordinateur ; au téléphone, la fenêtre est d'abord agrandie (sinon les barres fixes passent sur la capture).
+// La capture : le tableau seul. Au téléphone, les barres fixes (haut, onglets) sont masquées le temps de la capture (sinon
+// elles passent dessus) — jamais une fenêtre agrandie (mémoire du navigateur du banc).
 const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, { recursive: true });
-  const vp = pg.viewportSize();
-  if (/-390-/.test(nom)) { await pg.setViewportSize({ width: 390, height: 2800 }); await attendre(500); }
+  await pg.evaluate(() => { for (const x of document.querySelectorAll('body *')) { const p = getComputedStyle(x).position; if ((p === 'fixed' || p === 'sticky') && !x.closest('[data-tableau-comptes]')) { x.dataset.bancCache = x.style.visibility || '-'; x.style.visibility = 'hidden'; } } }).catch(() => {});
   const el = await pg.$('[data-tableau-comptes]'); if (el) await el.screenshot({ path: path.join(CAPT, nom + '.png') });
-  if (/-390-/.test(nom)) { await pg.setViewportSize(vp); await attendre(300); } } catch (_) {} };
+  await pg.evaluate(() => { for (const x of document.querySelectorAll('[data-banc-cache]')) { x.style.visibility = x.dataset.bancCache === '-' ? '' : x.dataset.bancCache; delete x.dataset.bancCache; } }).catch(() => {});
+} catch (_) {} };
 
 (async () => {
   if (!pw) { console.log('❌ Playwright introuvable'); process.exit(1); }
