@@ -4,7 +4,6 @@ import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov., phase 2)
 import '../natif/ecrans/argent-pont.css';   // (20 nov., lot argent-natif) titres des cartes d'avant au style §2 bis
 import { BoutonV2 } from '../designV2/BoutonV2.jsx';
 import { motsVendeur } from '../profilVendeur.js';
-import { GraphiqueSemaines } from '../GraphiqueSemaines.jsx';   // (8 nov., « beauté ») le vendu par semaine façon Santé
 import { lienVenteVinted } from '../annulationsCompte.js';
 import { ventesAnnulees, bilanAnnulees } from '../ventesAnnulees.js';   // (22 nov.) les annulées de TOUTES les plateformes
 import { etatCommandeEbay } from '../../api/_lib/ebay-etat-commande.js';
@@ -12,7 +11,7 @@ import { LogoSite } from '../SelecteurSites.jsx';
 import { comptesQuiAnnulent, SEUILS_ANNULATIONS, pctFr } from '../ventesEcran.js';   // (27 nov.) « un compte annule plus que les autres », la règle du 5 nov.
 import { modeleSur, classementRapporte, eclaterReleveLots } from '../ceQuiRapporte.js';
 import { classerSansConclureTropVite, compteQuiVendLeMieux, brutParCompte, cleBrutCompte, SEUIL_CONCLUSION } from '../vendrePlus.js';   // (9 nov., « vendre plus »)
-import { rythmeVendu, ecartPct, quandTuVends, margesPar, delaisPar, tranchePrix, TRANCHES_PRIX, SEUILS_DORT, rotationStock, tauxVenteMois, tauxAnnulation, PERIODES, bornesPeriode, dansBornes, venduPeriode, barresPeriode, ventesPar } from '../statsVentes.js';
+import { rythmeVendu, ecartPct, quandTuVends, margesPar, delaisPar, tranchePrix, TRANCHES_PRIX, SEUILS_DORT, rotationStock, tauxVenteMois, tauxAnnulation, PERIODES, bornesPeriode, dansBornes, venduPeriode, ventesPar } from '../statsVentes.js';
 import React, { useState, useMemo } from 'react';
 import { L } from '../libelles.js';
 import { etapeMotVc, vcVenteAnnulee, montantRecuVc, dateVenteVc, fraisVc, etatAnnonceVcBrut } from '../../api/_lib/vestiaire-regle.js';
@@ -62,7 +61,7 @@ import { statsOffres } from "../statsOffres.js";
 import { statsParCategorie, stockParFamille, familleDeVente, cleVente, tableFamilles, ecritureCategoriesMain, afficherCategories, FAMILLES_STATS, titreFamille, CLE_CATEGORIES_MAIN } from '../statsCategories.js';   // (11 nov., lot stats-categories)
 import { CLE_JE_VENDS, lireReglageJeVends } from '../profilVendeur.js';
 import '../stats-categories.css';
-import { resumePeriode, margeConnue, meilleuresVentes, ageDuStock, venduEtRecu, MIN_DONNEES, recordsDe, colonneCompte } from '../statsPlus.js';   // (11 nov., lot stats-plus)
+import { resumePeriode, margeConnue, meilleuresVentes, ageDuStock, MIN_DONNEES, recordsDe, colonneCompte } from '../statsPlus.js';   // (11 nov., lot stats-plus)
 import '../stats-plus.css';
 import { lireTableFamilles, lireCategoriesFiches, fabriqueFamDe } from '../categoriesLecture.js';   // (11 nov., lot rapport-mois) lectures partagées
 import { valeurSue } from '../sommeConnue.js';   // (11 nov.) « pas su » ≠ 0
@@ -715,9 +714,8 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
         apresTuiles={designV2 ? null : <div className="vrm-objectif-argent" data-objectif-argent=""><Card><ObjectifDuMois liveStats={liveStats}/></Card></div>}/>
       {/* (11 nov., agent2-argent-parrainage) « Fin de novembre, à ce rythme » : le vendu prouvé du mois prolongé (src/previsionMois.js). */}
       <PrevisionMoisCarte liveStats={liveStats} onSaisirPrix={versSaisiePrix}/>
-      {/* (8 nov., « beauté ») Le vendu par semaine façon Santé : les 12 semaines de `rythmeVendu`
-          (`ventesFaites`), une semaine touchée = son détail. Sorti du volet replié (il n'y est plus redit). */}
-      <VenduParSemaineSante liveStats={liveStats}/>
+      {/* (5 déc., stats sans doublon) « Vendu par semaine » façon Santé est retiré : ses semaines, ses ventes, l'écart à la
+          semaine d'avant et « au moins » vivent dans l'Évolution (panorama, ou « Plus de chiffres » sous l'Aperçu natif). */}
       {/* (10 nov., lot BC) L'écran « Ma semaine » (le bilan de la semaine) : un lien, rien de recalculé ici. */}
       {onGo ? <button type="button" className="vrm-lien-action" data-ouvre-ma-semaine="" onClick={() => onGo('semaine')} style={{alignSelf:'flex-start',minHeight:44,padding:'0 4px',border:0,background:'transparent',font:'inherit',fontSize:15,fontWeight:600,color:C.accentTexte||C.text,cursor:'pointer'}}>{tr('ecran.semaine')} <span aria-hidden="true">›</span></button> : null}
       <ComparerMoisCarte liveStats={liveStats} panelOff={panelOff}/>
@@ -1648,44 +1646,8 @@ function PoserCategories({ cles, titres, vendu, main, onClose }) {
 // ═══════════════════════════════════════════════════════════════════════════
 const plSP = (n, s, p) => `${n} ${n > 1 ? (p || s + 's') : s}`;
 const ecartTxt = (e, nomPrec) => (e == null ? '' : `${e > 0 ? '+' : e < 0 ? '−' : '±'}${Math.abs(e)} % par rapport à ${nomPrec}`);
-const RAISON_RECU = { absente: 'le reçu se calcule dans Ventes (ouvre-le une fois)', ancienne: 'calcul du reçu trop ancien : rouvre Ventes', 'ancienne-app': 'calcul du reçu trop ancien : rouvre Ventes', illisible: 'le reçu n’a pas pu être lu', encours: 'je lis le reçu…', partiel: 'reçu pas tout lu' };
-// Le graphique « Vendu et reçu » : deux barres par période, sans bibliothèque (SVG).
-// Chaque groupe est un BOUTON : toucher ou tabuler écrit ses deux valeurs au-dessus.
-function GraphiqueVenduRecu({ VR, lib, titre }) {
-  const [choisi, setChoisi] = React.useState(null);
-  const lues = VR.barres.filter((x) => !x.avenir);
-  const enCours = VR.barres.findIndex((x) => x.enCours);
-  const i0 = choisi != null ? choisi : (enCours >= 0 ? enCours : VR.barres.length - 1);
-  const x0 = VR.barres[i0];
-  const max = Math.max(1, ...lues.map((x) => Math.max(x.vendu || 0, x.recu || 0)));
-  const H = 150;
-  const val = (v, partiel) => (v == null ? '—' : `${partiel ? 'au moins ' : ''}${fmt(v)}`);
-  return (
-    <div className="vrm-sp-vr" data-sp-vr={VR.barres.map((x) => `${x.vendu == null ? '' : Math.round(x.vendu * 100)}:${x.recu == null ? '' : Math.round(x.recu * 100)}`).join(',')}>
-      <div className="vrm-sp-vr-lu" aria-live="polite" data-sp-vr-choisi={i0}>
-        <span className="vrm-sp-vr-quand">{x0 ? lib(x0) : ''}{x0 && x0.enCours ? tr('stats.cours3') : ''}</span>
-        <span className="vrm-sp-cle vrm-sp-cle-vendu">{tr('stats.vendu2')} <b>{x0 && !x0.avenir ? val(x0.vendu, false) : '—'}</b></span>
-        <span className="vrm-sp-cle vrm-sp-cle-recu">{tr('stats.recu')} <b>{x0 && !x0.avenir ? val(x0.recu, x0.recuPartiel) : '—'}</b></span>
-      </div>
-      <div className="vrm-sp-vr-barres" role="group" aria-label={titre}>
-        {VR.barres.map((x, i) => {
-          const h = (v) => (v == null || !(v > 0) ? 0 : Math.max(2, v / max * 100));
-          const aria = `${lib(x)} : ${x.avenir ? 'pas encore commencé' : `vendu ${val(x.vendu, false)}, reçu ${val(x.recu, x.recuPartiel)}`}`;
-          return (
-            <button key={i} type="button" className="vrm-sp-vr-col" aria-label={aria} aria-pressed={i === i0} data-sp-vr-col={i}
-              onClick={() => setChoisi(i)} onFocus={() => setChoisi(i)} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setChoisi(i); }}>
-              <span className="vrm-sp-vr-zone" style={{ height: H }} aria-hidden="true">
-                {!x.avenir ? <span className="vrm-sp-vr-b is-vendu" style={{ height: `${h(x.vendu)}%` }}/> : null}
-                {!x.avenir ? <span className={'vrm-sp-vr-b is-recu' + (x.recu == null ? ' is-passu' : '')} style={{ height: x.recu == null ? '100%' : `${h(x.recu)}%` }}/> : null}
-              </span>
-              <span className="vrm-sp-vr-lib" aria-hidden="true">{lib(x)}</span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
+// (5 déc., stats sans doublon) « Vendu et reçu » (deux barres par période) est retiré : l'Évolution (src/natif/ecrans/
+// StatsPanorama.jsx) dit le vendu ET le reçu de chaque barre, la raison d'un reçu pas lu et les ventes « à dater ».
 // ── (11 nov., ajout de Julien) MES RECORDS ──────────────────────────────────
 // Chaque record se touche : une feuille dit d'où il vient (le mois ou la semaine : ses
 // ventes ; la vente : son détail) et mène à l'écran Ventes. Rien n'est rangé : recalculé.
@@ -1828,13 +1790,11 @@ function ComparerComptes({ comptes, brutComptes, enLigneDe }) {
     </div>
   );
 }
-function StatsPlus({ natif = false, b, V, partielVendu, lp, stock, barres, ligneUrssaf, lib, nomPrec, auMemePoint, titreBarres, noteBarres, venduTout, releveTout, partielTout, comptes, brutComptes, enLigneDe, onGo }) {
+function StatsPlus({ natif = false, evolution = null, V, partielVendu, lp, stock, nomPrec, auMemePoint, venduTout, releveTout, partielTout, comptes, brutComptes, enLigneDe, onGo }) {
   const R = React.useMemo(() => resumePeriode(V === undefined ? undefined : V, partielVendu), [V, partielVendu]);
   const M = React.useMemo(() => margeConnue(lp === null ? null : lp), [lp]);
   const T = React.useMemo(() => meilleuresVentes(lp === null ? null : lp, 10), [lp]);
   const A = React.useMemo(() => ageDuStock(stock ? stock.dort : undefined), [stock]);
-  const VR = React.useMemo(() => (barres ? venduEtRecu(barres, (de, a) => ligneUrssaf === undefined ? { valeur: null, raison: 'encours' } : recuPublieEntre(ligneUrssaf, { de, a })) : barres), [barres, ligneUrssaf]);
-  const aDater = ligneUrssaf && ligneUrssaf.aDater ? Number(ligneUrssaf.aDater.n) || 0 : 0;
   const vide = videStatsVitrine;
   const carte = (k, titre, droite, corps, attrs, cls) => <CarteStatsVitrine k={k} titre={titre} droite={droite} corps={corps} attrs={attrs} cls={cls}/>;
   const pct = (v) => `${String(v).replace('.', ',')} %`;
@@ -1863,17 +1823,6 @@ function StatsPlus({ natif = false, b, V, partielVendu, lp, stock, barres, ligne
         : tuile('sp-marge', tr('stats.margeConnue'), pct(M.marge), <>{fmt(M.moyen)} {tr('stats.vente2')}{M.nCout < M.n ? tr('stats.ventes4', { nCout: String(M.nCout), x: String(M.n) }) : ''}</>,
           { 'data-sv-etat': 'lu', 'data-sp-marge': String(M.marge), 'data-sp-moyen': String(Math.round(M.moyen * 100)), 'data-sp-couv': `${M.nCout}/${M.n}`, 'data-benef-notion': 'brut' },
           `${NOM_BENEFICE_BRUT} ÷ ventes, seulement les ventes finalisées au prix d’achat connu (sans frais, dépenses ni URSSAF).`);
-  // ── Vendu et reçu ──
-  const corpsVR = VR === undefined || VR == null ? vide(VR === null ? 'Tes ventes n’ont pas pu être lues.' : 'Je lis tes ventes…', { 'data-sv-etat': VR === null ? 'passu' : 'encours' })
-    : (<>
-      <GraphiqueVenduRecu VR={VR} lib={lib} titre={tr('stats.venduRecu', { noteBarres: String(noteBarres) })}/>
-      <div className="vrm-sv-note" data-sp-vr-note={VR.raison || ''}>
-        {/* (16 nov., bancs-rouges-b) Le manque reste DIT à l'écran (§5) ; la définition Vendu / Reçu, toujours la même,
-            passe sous « Pourquoi ? » (textes courts : plus de paragraphe de 130 caractères). */}
-        {[!VR.recuLu ? (RAISON_RECU[VR.raison] || 'reçu pas lu') : !VR.recuComplet ? tr('stats.recuToutLu').replace(/^\s*·\s*/, '') : '', aDater > 0 ? `${plSP(aDater, 'vente')} sans date de versement (dans aucune barre)` : ''].filter(Boolean).join(' · ')}
-        {' '}<Pourquoi>{tr('stats.venduDateVente')}</Pourquoi>
-      </div>
-    </>);
   // ── Les 10 meilleures ventes ──
   const corpsTop = T === undefined ? vide(tr('stats.jeLisVentes'), { 'data-sv-etat': 'encours' })
     : T === null ? vide(tr('stats.encoreCalculeOuvre'), { 'data-sv-etat': 'passu' })
@@ -1916,7 +1865,9 @@ function StatsPlus({ natif = false, b, V, partielVendu, lp, stock, barres, ligne
       <RepliStats id={natif ? 'plus-natif' : 'plus'} titre={tr('stats.plusChiffres')} ouvertDefaut={!natif}>
         <div className="vrm-sp-corps">
           <div className="vrm-sv-rangee vrm-sv-rangee-2">
-            {carte('sp-vr', tr('stats.venduRecu2'), `${titreBarres.replace('Vendu par ', 'par ')} · ${noteBarres}`, corpsVR, { 'data-sv-carte': 'vendu-recu' }, 'vrm-sv-large')}
+            {/* (5 déc., stats sans doublon) Sous l'Aperçu natif, l'Évolution (vendu, reçu, bénéfice brut par jour ou semaine)
+                tient la place de « Vendu et reçu » ; l'écran d'avant la montre dans le panorama. */}
+            {evolution ? <div className="vrm-pano vrm-pano-seul" data-pano-seul="">{evolution}</div> : null}
             {carte('sp-age', tr('stats.ageStock'), A && A.total ? `aujourd’hui · ${plSP(A.datesConnues, 'annonce datée', 'annonces datées')}` : 'aujourd’hui', corpsAge, { 'data-sv-carte': 'age-stock' })}
           </div>
           {carte('sp-records', tr('stats.mesRecords'), 'depuis le début', <MesRecords vendu={venduTout} releve={releveTout} partiel={partielTout} onGo={onGo}/>, { 'data-sv-carte': 'records' })}
@@ -1935,10 +1886,10 @@ function StatsPlus({ natif = false, b, V, partielVendu, lp, stock, barres, ligne
 function BlocPariteSite({ B, jours }) {
   if (!B) return <div className="vrm-sv-vide">—</div>;
   const ligne = (k, lib, val, sous, attrs) => (
-    <div className="vrm-sv-ligne-compte vrm-pa-ligne" data-pa-chiffre={k} {...(attrs || {})}>
-      <span className="vrm-sv-nom">{lib}<span className="vrm-pa-sous">{sous}</span></span>
+    <div className="vrm-sv-ligne-compte vrm-svpa-ligne" data-pa-chiffre={k} {...(attrs || {})}>
+      <span className="vrm-sv-nom">{lib}<span className="vrm-svpa-sous">{sous}</span></span>
       <span className="vrm-sv-n"/>
-      <span className="vrm-display vrm-pa-val" data-vide={val === '—' ? '1' : undefined}>{val}</span>
+      <span className="vrm-display vrm-svpa-val" data-vide={val === '—' ? '1' : undefined}>{val}</span>
     </div>
   );
   const D = B.delai;
@@ -1955,15 +1906,15 @@ function BlocPariteSite({ B, jours }) {
   // rangées de « — », UNE phrase qui dit quoi faire pour les avoir (ou qu'il n'y a rien à mesurer). Les règles ne changent pas.
   if ((!D || B.n === 0 || D.nDelai === 0) && B.taux == null && !(V && V.classes.length)) {
     const cle = !D || B.enLigne == null ? 'pa.rien.lire' : B.n === 0 ? 'pa.rien.aucune' : 'pa.rien.dates';
-    return <div className="vrm-sv-lignes vrm-pa" data-sv-etat={D ? 'lu' : 'passu'} data-pa-n={B.n} data-pa-rien={cle.slice(8)}><p className="vrm-sv-note vrm-pa-rien">{tr(cle, { site: B.site })}</p></div>;
+    return <div className="vrm-sv-lignes vrm-svpa" data-sv-etat={D ? 'lu' : 'passu'} data-pa-n={B.n} data-pa-rien={cle.slice(8)}><p className="vrm-sv-note vrm-svpa-rien">{tr(cle, { site: B.site })}</p></div>;
   }
   const maxR = V && V.classes.length ? Math.max(...V.classes.map((g) => g.mediane), 1) : 1;
   const maj = (k) => k.replace(/(^|\s)(\p{Ll})/gu, (m, e, c) => e + c.toUpperCase());
   return (
-    <div className="vrm-sv-lignes vrm-pa" data-sv-etat={D ? 'lu' : 'passu'} data-pa-n={B.n}>
+    <div className="vrm-sv-lignes vrm-svpa" data-sv-etat={D ? 'lu' : 'passu'} data-pa-n={B.n}>
       {lDelai}
       {lTaux}
-      <p className="vrm-pa-vite-titre">{tr('pa.vite')}</p>
+      <p className="vrm-svpa-vite-titre">{tr('pa.vite')}</p>
       {!V ? <p className="vrm-sv-note" data-pa-vite="passu">{tr('pa.datesPasLues', { site: B.site })}</p>
         : V.classes.length ? V.classes.map((g) => (
           <div key={g.k} className="vrm-sv-ligne-rapide" data-pa-rapide={g.k} data-mediane={g.mediane} data-ndelai={g.nDelai}>
@@ -1999,7 +1950,6 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   const ncPeriode = nonCompteesDe(liveStats && liveStats.venduNonComptees, b.de, b.a);
   const partielVendu = manque.length > 0 || ncPeriode.length > 0;
   const V = React.useMemo(() => venduPeriode(vendu, b), [vendu, b]);
-  const barres = React.useMemo(() => barresPeriode(vendu, b.type, maintenant), [vendu, b, maintenant]);
   // Bénéfice : les jours publiés compris dans la période (jusqu'à demain minuit).
   const B = React.useMemo(() => benef ? beneficeDesJours(benef.jours, new Date(b.de), new Date(b.a)) : null, [benef, b]);
   // (3 nov.) « Bénéfice » du mois ou de l'année = la lecture de Comptabilité et
@@ -2245,13 +2195,6 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
     { 'data-sv-etat': enLigneTxt === '—' ? 'passu' : 'lu', 'data-sv-dort': dort == null ? '' : dort, ...(dort > 0 && onGo ? { 'data-pano-vers-dorment': '' } : {}) }, tr('stats.aujourdHuiQuelle'),
     null, dort > 0 && onGo ? () => { demanderVue('dorment'); onGo('vinted_annonces'); } : null);
 
-  // ── Les barres ──
-  const maxB = barres ? Math.max(1, ...barres.map((x) => x.eur)) : 1;
-  const libBarre = (x) => b.type === 'semaine' ? new Date(x.debut).toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')
-    : b.type === 'annee' ? new Date(x.debut).toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '') : new Date(x.debut).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
-  const titreBarres = b.type === 'semaine' ? 'Vendu par jour' : b.type === 'annee' ? 'Vendu par mois' : 'Vendu par semaine';
-  const noteBarres = b.type === 'semaine' ? 'cette semaine' : b.type === 'annee' ? String(new Date(b.de).getFullYear()) : '8 dernières semaines';
-  const H = 190;
 
   // (5 nov., chantier F, revue 2.25) Une carte sans rien à montrer (lecture en cours, pas su,
   // aucune donnée sur la période) se REPLIE en une ligne : son titre et la raison, rien d'autre.
@@ -2260,14 +2203,24 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   // (1er déc., « plus visuel ») Le panorama : évolution par jour · semaine · mois et répartition par site / compte.
   const [grainPano, setGrainPanoEtat] = React.useState(() => { try { const v = localStorage.getItem('vrm_pano_grain'); return GRAINS[v] ? v : 'semaine'; } catch (_) { return 'semaine'; } });
   const setGrainPano = (v) => { const x = GRAINS[v] ? v : 'semaine'; setGrainPanoEtat(x); try { localStorage.setItem('vrm_pano_grain', x); } catch (_) {} };
+  // Sous l'Aperçu natif (sans panorama), « Mois » n'est pas offert : un « Mois » retenu sur l'appareil se lit « Semaine ».
+  const grainEvo = sansPanorama && grainPano === 'mois' ? 'semaine' : grainPano;
   const evolution = React.useMemo(() => serieEvolution({
-    lignes: vendu, grain: grainPano, maintenant,
+    lignes: vendu, grain: grainEvo, maintenant,
     recuEntre: (de, a) => (ligneUrssafPlus === undefined ? { valeur: null, raison: 'encours' } : recuPublieEntre(ligneUrssafPlus, { de, a }, maintenant)),
     brutEntre: (de, a) => (benef && benef.jours ? beneficeDesJours(benef.jours, new Date(de), new Date(a)) : null),
-  }), [vendu, grainPano, maintenant, ligneUrssafPlus, benef]);
+  }), [vendu, grainEvo, maintenant, ligneUrssafPlus, benef]);
   const repartition = React.useMemo(() => (vendu === undefined ? undefined : !Array.isArray(vendu) ? null
     : repartitionSites(vendu.filter(dansP), manque, ncPeriode)), [vendu, b, manque, ncPeriode]); // eslint-disable-line react-hooks/exhaustive-deps
   const CarteFn = (o) => carte(o.k, o.titre, o.droite, o.corps, o.attrs, o.cls);
+  // (5 déc., stats sans doublon) Ce que disaient « Vendu par semaine » et « Vendu et reçu » : un site pas lu ou des
+  // ventes non comptées ⇒ chaque barre est un minimum (les manquants nommés) ; les ventes sans date de versement.
+  const partielEvo = manque.length > 0 || nonCompteesDe(liveStats && liveStats.venduNonComptees, 0, Infinity).length > 0;
+  const aDaterEvo = ligneUrssafPlus && ligneUrssafPlus.aDater ? Number(ligneUrssafPlus.aDater.n) || 0 : 0;
+  // Sous l'Aperçu natif, « Mois » redirait « Chiffre d'affaires » mois par mois : jour et semaine seulement.
+  const grainsEvo = sansPanorama ? ['jour', 'semaine'] : null;
+  const evolutionCarte = <EvolutionCarte S={evolution} grain={grainEvo} setGrain={setGrainPano} fmt={fmt} Segmente={Segmente} Carte={CarteFn} vide={vide}
+    grains={grainsEvo} partiel={partielEvo} manque={manque} aDater={aDaterEvo}/>;
   const maxRapide = rapides && rapides.length ? Math.max(...rapides.map((g) => g.mediane), 1) : 1;
   const maxTaille = tailles && tailles.groupes.length ? Math.max(...tailles.groupes.map((g) => g.n), 1) : 1;
 
@@ -2281,34 +2234,22 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
           (`sansPanorama`). L'écran d'avant le garde. */}
       {sansPanorama ? null : <section className="vrm-pano" data-pano="" aria-label={tr('pano.titre')}>
         {tVendu}{tBenef}
-        <EvolutionCarte S={evolution} grain={grainPano} setGrain={setGrainPano} fmt={fmt} Segmente={Segmente} Carte={CarteFn} vide={vide}/>
+        {evolutionCarte}
         {tDelai}{tEnLigne}{tTotal}
         <RepartitionCarte R={repartition} comptes={comptes} partiel={partielVendu} fmt={fmt} Carte={CarteFn} vide={vide} droite={titrePeriodeStats(b).split(' · ')[0]}/>
       </section>}
       {/* (14 nov., lot argent-choix — 81) L'objectif du mois juste sous les tuiles : il était à ~6 écrans de défilement. */}
       {apresTuiles}
       {/* (11 nov., lot stats-plus) En bref (ventes, panier moyen, marge connue), puis « Plus de chiffres ». */}
-      <StatsPlus natif={sansPanorama} b={b} V={vendu === undefined ? undefined : V} partielVendu={partielVendu} lp={lignes === null ? null : lp} stock={stockPlus} barres={barres} ligneUrssaf={ligneUrssafPlus}
-        lib={libBarre} nomPrec={nomPrec} auMemePoint={auMemePoint} titreBarres={titreBarres} noteBarres={noteBarres}
+      <StatsPlus natif={sansPanorama} evolution={sansPanorama ? evolutionCarte : null} V={vendu === undefined ? undefined : V} partielVendu={partielVendu} lp={lignes === null ? null : lp} stock={stockPlus}
+        nomPrec={nomPrec} auMemePoint={auMemePoint}
         venduTout={vendu} releveTout={!lignes ? (releve ? undefined : null) : extras === undefined ? undefined : datesPasSu ? lignes.map((l) => ({ ...l, enLigne: null })) : lignes}
         partielTout={manque.length > 0 || nonCompteesDe(liveStats && liveStats.venduNonComptees, 0, Infinity).length > 0}
         comptes={vendu === undefined ? undefined : comptes} brutComptes={brutComptes} onGo={onGo}
         enLigneDe={(c) => { if (c.parite) return c.multi || !autres ? null : autres.enLigne[c.plat]; if (c.plat !== 'Vinted') return null; const l = Array.isArray(vendu) ? vendu.find((x) => x && x.plateforme === 'Vinted' && String(x.compte || '') === c.k.split('|').slice(1).join('|') && x.uid) : null; const E = liveStats && liveStats.annEnLigne; return l && E && Object.prototype.hasOwnProperty.call(E, l.uid) && Number.isFinite(E[l.uid]) ? E[l.uid] : null; }}/>
       <div className="vrm-sv-rangee vrm-sv-rangee-3">
-        {carte('sv-barres', titreBarres, noteBarres, !barres
-          ? vide(vendu === null ? 'Tes ventes n’ont pas pu être lues : aucune barre.' : 'Je lis tes ventes…')
-          : (
-            <div className="vrm-sv-barres" role="img" aria-label={`${titreBarres}, ${noteBarres}`} data-sv-barres={barres.map((x) => cents(x.eur)).join(',')} data-sv-barres-n={barres.map((x) => x.n).join(',')} data-sv-encours={barres.findIndex((x) => x.enCours)}>
-              {barres.map((x, i) => (
-                <div key={i} className="vrm-sv-barre-col" title={`${libBarre(x)} : ${x.avenir ? 'pas encore commencé' : `${fmt(x.eur)} · ${pl(x.n, 'vente')}`}${x.enCours ? ' (en cours)' : ''}`}>
-                  <div className="vrm-sv-barre-zone" style={{ height: H }}>
-                    {!x.avenir && x.eur > 0 && <div className="vrm-sv-barre" data-en-cours={x.enCours ? '1' : undefined} style={{ height: `${Math.max(2, x.eur / maxB * 100)}%` }}/>}
-                  </div>
-                  <div className="vrm-sv-barre-lib">{libBarre(x)}</div>
-                </div>
-              ))}
-            </div>
-          ), { 'data-sv-carte': 'barres' }, 'vrm-sv-large')}
+        {/* (5 déc., stats sans doublon) La carte « Vendu par semaine / par jour / par mois » de la période est retirée : ses
+            barres sont celles de l'Évolution (même somme, `ventesFaites`), au grain choisi. */}
         {carte('sv-rapides', tr('stats.partVite'), rapidesC && (rapides.length || rapidesC.peu.length) ? 'jours pour vendre' : null, !lignes
           ? vide(tr('stats.encoreCalcule'), { 'data-sv-etat': 'passu' })
           : extras === undefined ? vide(tr('stats.jeLisDates'), { 'data-sv-etat': 'encours' })
@@ -2724,21 +2665,6 @@ function CarteVentesArgent({ liveStats, ebayCommandes }) {
 }
 // ⟦← App.jsx #18⟧
 
-// (8 nov., « beauté ») « Vendu par semaine » façon Santé, en tête de l'écran. Les semaines de
-// `rythmeVendu` sur `liveStats.venduLignes` (la règle de « Vendu », §5) ; pas lu ⇒ rien de dessiné,
-// la raison dite ; une plateforme pas lue ⇒ « au moins ».
-function VenduParSemaineSante({ liveStats }) {
-  const vendu = liveStats ? liveStats.venduLignes : undefined;
-  const R = React.useMemo(() => (Array.isArray(vendu) ? rythmeVendu(vendu) : null), [vendu]);
-  const manque = (liveStats && liveStats.venduManque) || [];
-  if (!R) return (
-    <section className="vrm-sante vrm-sante-vide" data-stats-carte="semaines-sante" data-sante-etat={vendu === null || (liveStats && liveStats.venduPasSu) ? 'passu' : 'encours'}>
-      <div className="vrm-sante-haut"><h2 className="vrm-sante-titre">{tr('stats.venduSemaine')}</h2></div>
-      <p className="vrm-sante-note">{vendu === null || (liveStats && liveStats.venduPasSu) ? tr('stats.ventesOntPu2') : tr('stats.jeLisVentes')}</p>
-    </section>
-  );
-  return <GraphiqueSemaines semaines={R.semaines} partiel={manque.length > 0} manque={manque} fmt={fmt}/>;
-}
 function StatsDetaillees({ liveStats, panelOff, onVoirDorment = null }) {
   const sCarte = { padding: 18, background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, boxShadow: C.shadow };
   const sTitre = { fontSize: 15, fontWeight: 600, color: C.text, letterSpacing: -0.15 };

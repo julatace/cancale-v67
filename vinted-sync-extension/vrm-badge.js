@@ -6438,7 +6438,8 @@ function vrmVerifVisible(sel) {
     return `<div class="sa10" data-sante="lu">${cs.map((c) => {
       const v = c.sante || { etat: 'passu', raison: 'passu', geste: '' };
       const lib = TU('sa_e_' + v.etat);
-      const raison = TU('sa_r_' + v.raison, { h: hh(v.jusqua) });
+      const jjmm = (d) => (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '');   // 5.553 : la date de fin d'une restriction
+      const raison = TU('sa_r_' + (v.raison === 'restreint' && !v.date ? 'restreint_sans' : v.raison), { h: hh(v.jusqua), d: jjmm(v.date) });
       const geste = v.geste ? TU('sa_g_' + v.geste, { h: hh(v.jusqua) }) : '';
       const r = c.refus;
       const ligne = (k, val, attr) => `<div class="rg6" data-sante-l="${k}"${attr || ''}><span><b>${esc(TU('sa_l_' + k))}</b></span><span class="v6">${esc(val)}</span></div>`;
@@ -6454,6 +6455,7 @@ function vrmVerifVisible(sel) {
         ${ligne('derniere', quand(c.dernierCaptcha))}
         ${ligne('pause', Number(c.pauseJusqua) > Date.now() ? TU('sa_jusqua', { h: hh(c.pauseJusqua) }) : Number(c.prudenceJusqua) > Date.now() ? TU('sa_prudence', { h: hh(c.prudenceJusqua) }) : TU('sa_non'))}
         ${ligne('bloque', c.bloque === 'banni' ? TU('sa_oui') : c.bloque === 'actif' ? TU('sa_non') : '—')}
+        ${ligne('restreint', c.restriction ? TU('sa_oui') : c.restriction === null ? TU('sa_non') : '—', ` data-sante-restreint="${esc(c.restriction ? c.restriction.sorte : '')}" data-sante-restreint-jusqua="${esc(c.restriction && c.restriction.jusqua ? c.restriction.jusqua : '')}"`)}
         ${noteSanteHtml(c)}
       </section>`; }).join('')}<p class="note5" data-sante-note>${esc(TU('sa_note'))}</p><p class="note5" data-sante-remonte>${esc(TU('sn_remonte'))}</p></div>`;
   }

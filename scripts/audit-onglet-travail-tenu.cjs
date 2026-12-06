@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  L'ONGLET DE TRAVAIL TENU (ext. 5.555.0 — `travailtenu` ; écrit le 1er déc. pour la 5.479.0, PR #1596, jamais fusionnée ;
+//  L'ONGLET DE TRAVAIL TENU (ext. 5.559.0 — `travailtenu` ; écrit le 1er déc. pour la 5.479.0, PR #1596, jamais fusionnée ;
 //  refait sur main le 5 déc.)
 //
 //  Julien, 1er déc. 14:41, compte jujuf38, panneau → Messages aux favoris, 1 favori « avec offre » : « Envoi arrêté : l'onglet

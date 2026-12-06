@@ -30,13 +30,6 @@
 .vrm-stats-vitrine .vrm-sv-carte-tete .vrm-sv-note { white-space: nowrap; }
 .vrm-stats-vitrine .vrm-sv-vide { font-size: 13px; color: var(--vrm-muted); line-height: 1.5; }
 
-/* Vendu par semaine : barres grises, celle en cours en cobalt. */
-.vrm-stats-vitrine .vrm-sv-barres { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; align-items: end; padding: 0 2px; }
-.vrm-stats-vitrine .vrm-sv-barre-col { display: flex; flex-direction: column; align-items: center; min-width: 0; }
-.vrm-stats-vitrine .vrm-sv-barre-zone { width: 100%; display: flex; align-items: flex-end; justify-content: center; }
-.vrm-stats-vitrine .vrm-sv-barre { width: min(32px, 72%); border-radius: 2px 2px 0 0; background: color-mix(in srgb, var(--vrm-muted) 24%, var(--vrm-bg)); }
-.vrm-stats-vitrine .vrm-sv-barre[data-en-cours] { background: var(--vrm-accent); }
-.vrm-stats-vitrine .vrm-sv-barre-lib { font-size: 11px; color: var(--vrm-muted); margin-top: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Lignes : nom · piste · chiffre. */
 .vrm-stats-vitrine .vrm-sv-lignes { display: flex; flex-direction: column; }
@@ -92,7 +85,6 @@
   .vrm-stats-vitrine .vrm-sv-boost { gap: 8px; }
   .vrm-stats-vitrine .vrm-sv-boost-case { padding: 12px 10px; }
   .vrm-stats-vitrine .vrm-sv-boost-case .vrm-sv-tuile-val { font-size: 15px; }
-  .vrm-stats-vitrine .vrm-sv-barre-zone { height: 140px !important; }
 }
 
 /* (2 nov.) « Quel compte vend le mieux » : une phrase, sans chiffre (les lignes les portent). */
@@ -214,9 +206,9 @@ html .vrm-stats-vitrine .vrm-sv-rangee > .vrm-sv-repliee { align-self: start; }
 .vrm-objectif-argent > div { margin-bottom: 0 !important; }
 /* (4 déc., lot parite-app) Leboncoin et Vestiaire : temps pour vendre, taux de vente, ce qui part vite — la ligne de compte,
    le chiffre en grand à droite, sa raison ou sa couverture sous le libellé. */
-.vrm-stats-vitrine .vrm-pa-ligne { grid-template-columns: minmax(0, 1fr) 0 auto; }
-.vrm-stats-vitrine .vrm-pa-ligne .vrm-sv-nom { white-space: normal; }
-.vrm-stats-vitrine .vrm-pa-sous { display: block; font-size: 12px; font-weight: 400; color: var(--vrm-muted); margin-top: 2px; overflow-wrap: anywhere; }
-.vrm-stats-vitrine .vrm-pa-val { font-size: 20px; font-weight: 650; color: var(--vrm-ink); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
-.vrm-stats-vitrine .vrm-pa-val[data-vide] { color: var(--vrm-muted); }
-.vrm-stats-vitrine .vrm-pa-vite-titre { margin: 12px 0 4px; font-size: 12px; font-weight: 600; color: var(--vrm-muted); text-transform: none; }
+.vrm-stats-vitrine .vrm-svpa-ligne { grid-template-columns: minmax(0, 1fr) 0 auto; }
+.vrm-stats-vitrine .vrm-svpa-ligne .vrm-sv-nom { white-space: normal; }
+.vrm-stats-vitrine .vrm-svpa-sous { display: block; font-size: 12px; font-weight: 400; color: var(--vrm-muted); margin-top: 2px; overflow-wrap: anywhere; }
+.vrm-stats-vitrine .vrm-svpa-val { font-size: 20px; font-weight: 650; color: var(--vrm-ink); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.vrm-stats-vitrine .vrm-svpa-val[data-vide] { color: var(--vrm-muted); }
+.vrm-stats-vitrine .vrm-svpa-vite-titre { margin: 12px 0 4px; font-size: 12px; font-weight: 600; color: var(--vrm-muted); text-transform: none; }
