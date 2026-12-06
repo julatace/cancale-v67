@@ -12,6 +12,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path');
+require('./_porte-banc.cjs');
 const { lancer, REGLES_PAGE } = require('./_harnais-lots.cjs');
 lancer({ lot: 'calendrier-semaine', url: '/?base=lu', parcours: async (pg, { W, th, SHOTS, dit }) => {
   await pg.waitForSelector('[data-cal-feuille]', { timeout: 15000 }); await pg.waitForTimeout(500);
