@@ -274,3 +274,8 @@
   }
   :root:root:root:root:root:root:root body :is([data-v2-mail-titre], .vrm-main[data-ecran="emails"] .vrm-tache-tete) .vrm-aide-bouton svg { width: 20px !important; height: 20px !important; }
 }
+/* (4 déc., lot selecteur-comptes) Le <select> gardé pour les lecteurs d'écran de secours reste CACHÉ (1 px) : les règles du
+   champ de compte d'avant (44 px, fond, marge) ne s'appliquent qu'au choix visible (src/natif/ChoixCompte.jsx). */
+#vrm-contenu .n-mail-compte-choix select.vrm-compte-select-cache, #vrm-contenu .n-mail-compte-feuille select.vrm-compte-select-cache,
+.n-mail-compte-choix select.vrm-compte-select-cache, .n-mail-compte-feuille select.vrm-compte-select-cache { min-height: 0 !important; padding: 0 !important; background: transparent !important; }
+.n-mail-compte-choix, .n-mail-compte-feuille { position: relative; }
