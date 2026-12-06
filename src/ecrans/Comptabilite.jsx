@@ -29730,7 +29730,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       {/* (5 déc., ext. 5.556 `favorispilote`) Messages · Tous : Conversations · Favoris. Depuis le 20 nov. Messages montre
           toujours « Tous » : la zone Favoris de Vinted n'était plus jointe nulle part. Le segment la rend (lien `?tab=favoris`
           compris) ; le fil reste MONTÉ, caché (`display: contents` sinon : sa mise en page est intacte). */}
-      {curSub==='messages' && filTous && <div className="v2m-tete" data-msg-zone-tous=""><SegmentV2 label={tr('v2.msg.seg')} value={zoneMessages==='favoris'?'favoris':'conversations'}
+      {curSub==='messages' && filTous && <div className="v2m-tete" data-msg-zone-tous=""><SegmentV2 sansSelected label={tr('v2.msg.seg')} value={zoneMessages==='favoris'?'favoris':'conversations'}
         onChange={(v)=>setZoneMessages(v==='favoris'?'favoris':'conversations')}
         options={[{ v:'conversations', l:tr('v2.msg.conversations') },{ v:'favoris', l:tr('v2.msg.favoris') }]} attrs={{'data-msg-seg-tous':''}}/></div>}
       {curSub==='messages' && filTous && zoneMessages==='favoris' && <div className="vrm-fav-tous" style={{padding:'0 16px'}}><FavorisDansExtension nomCompte={favorisCompte?accNameOf(favorisCompte):''} uid={favorisCompte?String(favorisCompte.vinted_user_id):''}
