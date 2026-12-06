@@ -105,7 +105,7 @@ import { etatExtensionAffichage, etatDerniereLecture } from '../etatConnexions.j
 // ⟦← App.jsx #2⟧
 import { filtrerReglages } from '../rechercheReglages.js';
 // (15 nov.) Paramètres rangés par ce que le vendeur veut faire : dix catégories (src/parametres/categories.js).
-import { rangerParCategorie, rangeeDuLien, VALEUR_DE_CATEGORIE } from '../parametres/categories.js';
+import { rangerParCategorie, rangeeDuLien, VALEUR_DE_CATEGORIE, SECTIONS_PARAMETRES } from '../parametres/categories.js';
 import { reglePlanCourante } from '../abonnement/planVentes.js';   // (15 nov., verre 2) « Pro » sur la carte Mon compte
 import { AlerteParametresVue, useChosesARegarder } from '../parametres/AlerteParametres.jsx';
 import { AFaireSite } from '../plateformes/AFaireSite.jsx';   // (14 nov.) « Ouvrir le paiement · N › » du propriétaire
@@ -2763,7 +2763,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // (6 déc., Paramètres 3/4 — Julien : « que tout soit beaucoup plus clair, réorganise ») Le premier écran : la carte du
   // compte (l'adresse, l'offre) et « Tout va bien ? » en tête, puis trois rubriques : ce qui sert chaque jour, l'affichage,
   // ce qu'on ouvre rarement. Les mêmes catégories, les mêmes `data-categorie-ouvrir`, le même geste — rien n'est retiré.
-  const SECTIONS_PM = [['quotidien', ['plateformes', 'extension', 'ventes', 'argent', 'notifications']], ['affichage', ['apparence']], ['rarement', ['securite-donnees', 'aide']]];
+  const SECTIONS_PM = SECTIONS_PARAMETRES;   // src/parametres/categories.js
   const sectionsPm = (liste) => {
     const places = new Set(['compte', ...SECTIONS_PM.flatMap(([, ids]) => ids)]);
     const restes = liste.filter((c) => !places.has(idV2(c.id)));
