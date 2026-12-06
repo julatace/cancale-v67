@@ -3147,6 +3147,10 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **5 déc. · Favoris : l'onglet de travail tenu** (refait de #1596) : un envoi ne s'arrête plus sur un onglet « fermé » à tort (déchargé, renuméroté, remplacé par VRM) ; ext. 5.559.0, `audit-onglet-travail-tenu`. `historique-favoris-messages.md`. Geste : installer 5.559.0.
 - **5 déc. · Favoris « à vérifier » réglés seuls** : relus après la pause (ext. 5.552.0, `averifierseul`) ⇒ Envoyé / Pas parti ; 5 relectures puis la raison. `historique-favoris-messages.md` (5 déc.). Geste : installer 5.552.0.
 - **5 déc. · Soir** : admin lots 1-2, incident e-mails 503 (script recollé, une alerte par incident, 3 quarantaines iCloud rendues réclamables), extension 5.549–5.551, découpe C close (déjà faite par le build), B' arrêté · `2026-12-05-reprise-orchestrateur.md` · geste : installer 5.551.
+- **6 déc. · Vestiaire : versé selon la frise, date lue, net (reprend #1576)** · `historique-vestiaire.md` · geste : aucun.
+- **6 déc. · Achats : transporteur, argent à revenir, points relais (reprend #1595)** : chaque achat dit son transporteur (BRT, SEUR compris) ou « pas encore dit » et sa raison ; colis reparti = argent à revenir ; stats par point (identité du point, jamais le nom seul) — `audit-achats-suivi-complet`. `2026-12-01-achats-suivi-complet.md`. Geste : aucun.
+### Ligne déplacée telle quelle de CLAUDE.md §9 (6 déc., vitesse-ouverture, pour rester sous 60 Ko)
+- **6 déc. · Vitesse d'ouverture (hors CSS)** : Ventes à froid 16,8 → 14,8 s (préchargements bas après le morceau App) ; cible 3 s pas tenue, à trancher (PR). `historique-interface-stock.md`. Geste : décider la cible.
 ### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration)
 - **6 déc. · Menu : « Favoris » remplace « Notifications » (reprend #1567)** · banc `natif-coque` K4b/K7b · geste : aucun.
 - **5 déc. · Faux N° rouge du Stock (bordereau)** retiré · `historique-numeros.md` · geste : aucun.
