@@ -1,0 +1,241 @@
+#!/usr/bin/env node
+// ════════════════════════════════════════════════════════════════════════════
+//  BANC « LES FAVORIS PILOTÉS DEPUIS VRM » (5 déc., ext. 5.556.0 `favorispilote`) — la vraie app (dist/), un faux Supabase
+//  à état (_e2e-monde.cjs), la file des favoris du serveur et l'aperçu servis à leur VRAIE forme (`vue.jobs`, `apercu.tous`),
+//  l'ordinateur allumé simulé par SA présence (`presence_*`, la forme de `publierPresence` 5.556 : `favoris`).
+//  Rendu à 390 (tactile) et 1512, clair et sombre, écran `?tab=favoris` :
+//   P1 connecté, envoi EN COURS pendant une pause de Vinted : n/N, « ⏸ Vinted · reprise hh:mm » + compte à rebours, chaque
+//      rangée (✓ Envoyé · heure, En cours, Pas parti, Déjà contacté), un déjà contacté sans case ;
+//   P2 Pause ⇒ UNE commande `favorisPilote` pause ; Tout arrêter ⇒ UNE commande arreter ; une case cochée + Envoyer +
+//      SA confirmation ⇒ UNE commande `favoris` avec CE favori seul ; Relancer · 1 ⇒ le « Pas parti » ;
+//   P3 SA pause publiée ⇒ « ⏸ Pause » et Reprendre à la place de Pause ;
+//   P4 pas d'extension ⇒ gestes visibles, éteints, « Extension pas connectée », un toucher n'envoie RIEN ;
+//   P5 extension 5.551 ⇒ « Mets l'extension à jour », rien n'est envoyé ;
+//   T  aucune phrase d'explication dans le bloc (chaque texte ≤ 5 mots, sauf le titre de l'article), aucun débordement.
+//    node scripts/bancs/favoris-depuis-vrm.cjs                 (après npm run build)
+//    BANC_CAPTURE=/tmp/x node scripts/bancs/favoris-depuis-vrm.cjs
+//    node scripts/bancs/favoris-depuis-vrm.cjs --prouve        (chaque mutation du build doit rougir)
+//  Aucune donnée réelle : tout est inventé (dépôt public).
+// ════════════════════════════════════════════════════════════════════════════
+const fs = require('fs'), path = require('path'), os = require('os');
+const { spawnSync } = require('child_process');
+const { monde, certificat, HOTES } = require('./_e2e-monde.cjs');
+const chargerPw = () => { for (const p of [__dirname, process.cwd(), path.join(__dirname, '..', '..')]) { try { return require(require.resolve('playwright', { paths: [p] })); } catch (_) {} } return null; };
+const pw = chargerPw();
+const RACINE = path.join(__dirname, '..', '..');
+const CHROME = process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium';
+const PORT = Number(process.env.BANC_PORT) || 4911;
+const DIST0 = path.resolve(process.env.BANC_DIST || path.join(RACINE, 'dist'));
+const CAPT = process.env.BANC_CAPTURE || '';
+const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; };
+const MUT = arg('--mutation');
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+let ok = 0, ko = 0;
+const dit = (bon, quoi, det) => { if (bon) { ok++; console.log(`  ✅ ${quoi}`); } else { ko++; console.log(`  ❌ ${quoi}${det ? ' — ' + String(det).slice(0, 400) : ''}`); } };
+
+// Mutations du BUILD (§6.1).
+const MUTATIONS = {
+  // la porte ignorée : les gestes restent permis sans extension
+  'porte': [[/permis:(\w+)&&(\w+)\.length>0,n:\2\.length\}/g, 'permis:$2.length>0,n:$2.length}']],
+  // un déjà contacté redevient cochable
+  'deja': [[/if\((\w+)\.envoi==="envoye"\)return"deja"/g, 'if($1.envoi==="envoye")return"choisir"']],
+};
+if (process.argv.includes('--prouve')) {
+  const lancer = (extra) => spawnSync(process.execPath, [__filename, ...extra], { stdio: ['ignore', 'pipe', 'pipe'], env: process.env, timeout: 1500000, encoding: 'utf8' });
+  const base = lancer(['--court']); const vert = base.status === 0;
+  console.log(`${vert ? '✅' : '❌'} passage sur le code tel quel : ${vert ? 'vert' : 'ROUGE'}`);
+  let rate = vert ? 0 : 1;
+  for (const m of Object.keys(MUTATIONS)) {
+    const r = lancer(['--mutation', m, '--court']); const rouges = String(r.stdout).split('\n').filter((l) => /❌/.test(l));
+    const bon = r.status !== 0 && rouges.length > 0; if (!bon) rate++;
+    console.log(`${bon ? '✅' : '❌'} mutation « ${m} » : ${bon ? `rouge (${rouges.length} contrôle(s))` : 'RESTE VERTE'}`);
+    for (const l of rouges.slice(0, 3)) console.log('     ' + l.trim());
+  }
+  process.exit(rate ? 1 : 0);
+}
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-favvrm-'));
+function preparerDist() {
+  const m = MUT && MUTATIONS[MUT];
+  if (!m) return DIST0;
+  const d = path.join(TMP, 'dist'); fs.cpSync(DIST0, d, { recursive: true }); let touche = 0;
+  const marcher = (dir) => { for (const f of fs.readdirSync(dir)) { const p = path.join(dir, f); if (fs.statSync(p).isDirectory()) marcher(p); else if (/\.js$/.test(f)) { const s = fs.readFileSync(p, 'utf8'); let t = s; for (const [a, b] of m) t = t.replace(a, b); if (t !== s) { fs.writeFileSync(p, t); touche++; } } } };
+  marcher(d);
+  if (!touche) { console.log(`❌ mutation ${MUT} : rien trouvé à muter dans dist/`); process.exit(2); }
+  return d;
+}
+const regles = () => HOTES.map((h) => `MAP ${h} 127.0.0.1:${PORT}`).concat(['MAP * ~NOTFOUND']).join(', ');
+const U = { id: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'vendeur@exemple.test', mdp: 'bon-mot-de-passe' };
+const A = '41000001', APP = 'aaaaaaaaaaaaaaaa';
+let M;
+const PHOTO = (n) => `https://images1.vinted.net/t/fav${n}.jpg`;
+const TOUS = [
+  { id: 'n6', itemId: '91000006', pseudo: 'jade_m', titre: 'Asics Gel-Kayano 14', prix: 110, envoi: 'a_envoyer', cochable: true, photo: PHOTO(6) },
+  { id: 'n1', itemId: '91000001', pseudo: 'lea_42', titre: 'Nike P-6000 noire', prix: 85, envoi: 'en_cours', cochable: false, photo: PHOTO(1) },
+  { id: 'n3', itemId: '91000003', pseudo: 'zoe.b', titre: 'Adidas Samba blanche', prix: 60, envoi: 'en_cours', cochable: false, photo: PHOTO(3) },
+  { id: 'n7', itemId: '91000007', pseudo: 'nina', titre: 'New Balance 550', prix: 75, envoi: 'en_cours', cochable: false, photo: PHOTO(7) },
+  { id: 'n4', itemId: '91000004', pseudo: 'tom_r', titre: 'Nike Dunk Low Panda', prix: 95, envoi: 'a_envoyer', cochable: true, pasEnvoye: 'offre_refusee', photo: PHOTO(4) },
+  { id: 'n2', itemId: '91000002', pseudo: 'max', titre: 'Nike P-6000 noire', prix: 85, envoi: 'envoye', cochable: false, photo: PHOTO(2) },
+  { id: 'n5', itemId: '91000005', pseudo: 'ana', titre: 'Vans Old Skool', prix: 40, envoi: 'pas_envoye', raisonEnvoi: 'conversation', cochable: false, photo: PHOTO(5) },
+];
+let ETAT = {};
+function vue() {
+  const t = Date.now();
+  return { active: ETAT.actif !== false, lot: 'L1', prochain: t + 45000, raison: '', jobs: [
+    { notificationId: 'n1', etat: 'envoye', lot: 'L1', envoyeLe: ETAT.heure },
+    { notificationId: 'n3', etat: 'attente', lot: 'L1' },
+    { notificationId: 'n7', etat: 'attente', lot: 'L1' },
+    { notificationId: 'n4', etat: 'refuse', raison: 'offre_refusee', aucunEnvoi: true, lot: 'L1' }] };
+}
+function semer({ presence = 'ok', pause = '', vinted = true } = {}) {
+  const t = Date.now();
+  ETAT = { heure: t - 6 * 60000, actif: true };
+  const iso = (ms) => new Date(ms).toISOString();
+  const app = M.st.tables.app_data = (M.st.tables.app_data || []).filter((r) => !/^(presence_|cmd_dist_|ext_appareil_)/.test(r.id));
+  M.st.tables.vinted_accounts = [{ vinted_user_id: A, login: 'boutique_a', domain: 'www.vinted.fr', owner: U.id }];
+  if (presence) {
+    const ver = presence === 'vieille' ? '5.551.0' : '5.556.0';
+    app.push({ id: 'presence_' + APP, owner: U.id, updated_at: iso(t), data: { v: 1, at: iso(t), atMs: t, ver, code: ver, appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
+      comptes: [{ site: 'vinted', id: A, nom: 'boutique_a' }], retenues: [], enCours: '', rt: 'joint', lus: {},
+      ...(presence === 'vieille' ? {} : { favoris: { uid: A, actif: true, fait: 1, total: 4, cours: 'n3', pause, vintedJusqua: vinted ? t + 14 * 60000 + 20000 : 0, verification: false, attente: vinted ? 'pause' : '', prochain: t + 45000, fin: '', finAt: 0, maj: t } }) } });
+  }
+}
+function presenceFraiche() { const r = (M.st.tables.app_data || []).find((x) => x.id === 'presence_' + APP); if (r) { r.data.atMs = Date.now(); r.data.at = new Date().toISOString(); if (r.data.favoris) r.data.favoris.maj = Date.now(); } }
+const commandes = () => (M.st.tables.app_data || []).filter((r) => /^cmd_dist_/.test(r.id)).map((r) => r.data || {});
+
+async function contexte(nav, { mobile, sombre }) {
+  const ctx = await nav.newContext(Object.assign({ viewport: mobile ? { width: 390, height: 844 } : { width: 1512, height: 950 }, timezoneId: 'Europe/Paris', locale: 'fr-FR', ignoreHTTPSErrors: true, serviceWorkers: 'block' },
+    mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}));
+  const s = M.ouvrir(M.USERS.get(U.email));
+  await ctx.addInitScript(({ s, uid, sombre }) => {
+    if (location.origin !== 'https://vrm.center') return;
+    try { localStorage.setItem('schema_cloisonne', '1'); localStorage.setItem('vrm_ext_separee_' + uid, '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1');
+      localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); localStorage.setItem('vrm_apparence', JSON.stringify(sombre ? 'sombre' : 'clair'));
+      if (!localStorage.getItem('__banc_pose')) { localStorage.setItem('__banc_pose', '1'); localStorage.setItem('vrm_session', JSON.stringify(s)); } } catch (_) {}
+  }, { s: { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + 3600e3, user: s.user }, uid: U.id, sombre });
+  // La file des favoris et l'aperçu du serveur, à leur forme (api/_lib/favoris.js) ; les photos Vinted : une vignette grise.
+  await ctx.route('https://images1.vinted.net/**', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" fill="#9aa0a8"/></svg>' }));
+  await ctx.route(/https:\/\/vrm\.center\/api\/compte\?mode=favoris.*/, async (r) => {
+    const req = r.request(); let corps = null; try { corps = req.postDataJSON(); } catch (_) {}
+    if (req.method() === 'POST' && corps && corps.action === 'apercu') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, uid: A, apercu: { etat: 'pret', tous: TOUS, total: 2, reglages: { version: 1 } }, serveur: Date.now() }) });
+    if (req.method() === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, uid: A, vue: vue(), serveur: Date.now() }) });
+    return r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ message: 'refusé par le banc' }) });
+  });
+  return ctx;
+}
+const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, { recursive: true }); const el = await pg.$('[data-favoris-pilote]'); if (el) await el.scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(CAPT, nom + '.png'), fullPage: false }); } catch (_) {} };
+const attendreQue = async (pg, f, a, ms = 40000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { presenceFraiche(); const v = await pg.evaluate(f, a).catch(() => null); if (v) return v; await attendre(500); } return null; };
+const LIRE = () => {
+  const r = document.querySelector('[data-favoris-pilote]'); if (!r) return null;
+  const g = {}; for (const b of r.querySelectorAll('[data-fp-geste]')) g[b.getAttribute('data-fp-geste')] = b.getAttribute('data-fp-permis');
+  const rangees = {}; for (const x of r.querySelectorAll('[data-fp-rangee]')) rangees[x.getAttribute('data-fp-rangee')] = { etat: x.getAttribute('data-fp-etat'), cases: x.querySelectorAll('input[type=checkbox]').length, pastille: (x.querySelector('[data-fp-pastille]') || {}).innerText || '' };
+  return { porte: r.getAttribute('data-fp-porte'), lecture: r.getAttribute('data-fp-lecture'), etat: r.getAttribute('data-fp-etat'), g, rangees,
+    raison: (r.querySelector('[data-fp-raison]') || {}).innerText || '', tete: (r.querySelector('[data-fp-tete]') || {}).innerText || '', rebours: (r.querySelector('[data-fp-rebours]') || {}).innerText || '',
+    compteur: (r.querySelector('[data-fp-compteur]') || {}).innerText || '' };
+};
+// Aucune phrase : chaque texte du bloc ≤ 5 mots, aucun point final, sauf les titres d'articles (des données).
+const TEXTES = () => {
+  const r = document.querySelector('[data-favoris-pilote]'); if (!r) return ['absent'];
+  const mal = []; const w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) { const t = n.nodeValue.trim(); if (!t || n.parentElement.closest('.vfp-titre')) continue; const mots = t.split(/\s+/).filter((x) => /[\p{L}]/u.test(x)).length; if (mots > 5 || /[.!]$/.test(t) && !/…$/.test(t)) mal.push(t); }
+  return mal;
+};
+async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.querySelector(s); if (b) b.click(); }, sel).catch(() => {}); }
+
+(async () => {
+  if (!pw) { console.log('❌ Playwright introuvable'); process.exit(1); }
+  if (!fs.existsSync(path.join(DIST0, 'index.html'))) { console.log(`❌ pas de build dans ${DIST0} — lance npm run build`); process.exit(1); }
+  const DIST = preparerDist();
+  M = monde({ tls: certificat(TMP), port: PORT, dist: DIST, comptes: {}, journal: [] });
+  M.USERS.set(U.email, { id: U.id, email: U.email, mdp: U.mdp });
+  try { await M.ecouter(); } catch (e) { console.log(`❌ le port ${PORT} est pris (${e.code}) — BANC_PORT=…`); process.exit(1); }
+  const nav = await pw.chromium.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=${regles()}`, '--use-angle=swiftshader'] });
+  console.log(`app ${DIST}${MUT ? ` · MUTATION « ${MUT} »` : ''}`);
+  const COURT = process.argv.includes('--court');
+  const ouvrir = async (ctx) => { const pg = await ctx.newPage(); if (process.env.DEBUG) pg.on('pageerror', (e) => console.log('   PAGEERROR', String(e).slice(0, 300))); await pg.goto('https://vrm.center/?tab=favoris', { waitUntil: 'domcontentloaded' }); return pg; };
+  const pret = (pg, porte) => attendreQue(pg, (p) => { const r = document.querySelector('[data-favoris-pilote]'); return r && r.getAttribute('data-fp-lecture') === 'non' && r.querySelector('[data-fp-rangee]') && (!p || r.getAttribute('data-fp-porte') === p) ? true : null; }, porte, 60000);
+  try {
+    const formes = COURT ? [[true, false]] : [[true, false], [true, true], [false, false], [false, true]];
+    for (const [mobile, sombre] of formes) {
+      const nom = `${mobile ? '390' : '1512'}-${sombre ? 'sombre' : 'clair'}`;
+      console.log(`\n── ${nom}`);
+      // ── P1 / P2 : connecté, envoi en cours pendant une pause de Vinted
+      semer({ presence: 'ok', vinted: true });
+      let ctx = await contexte(nav, { mobile, sombre }); let pg = await ouvrir(ctx);
+      await pret(pg, 'ok');
+      await attendre(900);
+      let v = await pg.evaluate(LIRE).catch(() => null);
+      await photo(pg, `en-cours-pause-vinted-${nom}`);
+      dit(v && v.porte === 'ok' && v.compteur === '1/4 envoyés', 'P1 connecté : « 1/4 envoyés »', JSON.stringify(v && { porte: v.porte, compteur: v.compteur }));
+      dit(v && v.etat === 'vinted' && /Vinted · reprise \d\d:\d\d/.test(v.tete) && /^1[34]:\d\d$/.test(v.rebours), 'P1 « ⏸ Vinted · reprise hh:mm » et son compte à rebours', JSON.stringify(v && { etat: v.etat, tete: v.tete, rebours: v.rebours }));
+      const R = v ? v.rangees : {};
+      dit(R.n1 && R.n1.etat === 'envoye' && /✓\s*Envoyé\s*· \d\d:\d\d/.test(R.n1.pastille) && R.n3 && R.n3.etat === 'cours' && R.n7 && R.n7.etat === 'attente' && R.n4 && R.n4.etat === 'pas' && R.n6 && R.n6.etat === 'choisir',
+        'P1 rangées : ✓ Envoyé · heure, En cours, En attente, Pas parti, à choisir', JSON.stringify(R));
+      dit(R.n2 && R.n2.etat === 'deja' && R.n2.cases === 0 && /Déjà contacté/.test(R.n2.pastille) && R.n5 && R.n5.etat === 'deja' && R.n5.cases === 0 && R.n6 && R.n6.cases === 1,
+        'P1 « Déjà contacté » : pastille, AUCUNE case ; seul le favori jamais contacté se coche', JSON.stringify({ n2: R.n2, n5: R.n5, n6: R.n6 }));
+      const mal = await pg.evaluate(TEXTES).catch(() => ['?']);
+      dit(Array.isArray(mal) && mal.length === 0, 'T aucune phrase d’explication (textes ≤ 5 mots, pastilles et données)', JSON.stringify(mal));
+      const deb = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth).catch(() => null);
+      dit(deb != null && deb <= 0, 'T aucun débordement horizontal', deb);
+      // P2 : les gestes ⇒ UNE commande chacun
+      await toucher(pg, '[data-fp-geste="pause"]');
+      await attendreQue(pg, () => true, null, 1000); await attendre(1500);
+      dit(commandes().filter((c) => c.geste === 'favorisPilote' && c.args && c.args.quoi === 'pause' && c.compte === A).length === 1, 'P2 Pause ⇒ UNE commande `favorisPilote` pause, au nom du compte', JSON.stringify(commandes()));
+      await toucher(pg, '[data-fp-geste="arreter"]'); await attendre(1500);
+      dit(commandes().filter((c) => c.geste === 'favorisPilote' && c.args && c.args.quoi === 'arreter').length === 1, 'P2 Tout arrêter ⇒ UNE commande arreter', JSON.stringify(commandes().map((c) => c.geste + ':' + JSON.stringify(c.args))));
+      await pg.evaluate(() => { const c = document.querySelector('[data-fp-rangee="n6"] input[type=checkbox]'); if (c) c.click(); }).catch(() => {});
+      await attendre(400);
+      await toucher(pg, '[data-fp-geste="envoyer"]');
+      const conf = await attendreQue(pg, () => { const s = document.querySelector('.vrm-confirmation'); return s ? s.innerText : null; }, null, 8000);
+      await photo(pg, `confirmation-${nom}`);
+      await pg.evaluate(() => { const s = document.querySelector('.vrm-confirmation'); const b = s && [...s.querySelectorAll('button')].filter((x) => /Envoyer/.test(x.innerText)).pop(); if (b) b.click(); }).catch(() => {});
+      await attendre(2000);
+      const fav = commandes().filter((c) => c.geste === 'favoris');
+      dit(conf && /Envoyer à 1 favoris/.test(conf) && fav.length === 1 && fav[0].confirme === true && JSON.stringify(fav[0].args.ids) === '["n6"]', 'P2 une case + Envoyer + SA confirmation ⇒ UNE commande `favoris` avec CE favori seul', JSON.stringify({ conf, fav }));
+      await toucher(pg, '[data-fp-geste="relancer"]');
+      await attendreQue(pg, () => (document.querySelector('.vrm-confirmation') ? true : null), null, 8000);
+      await pg.evaluate(() => { const s = document.querySelector('.vrm-confirmation'); const b = s && [...s.querySelectorAll('button')].filter((x) => /Envoyer/.test(x.innerText)).pop(); if (b) b.click(); }).catch(() => {});
+      await attendre(2000);
+      const rel = commandes().filter((c) => c.geste === 'favoris' && JSON.stringify(c.args.ids) === '["n4"]');
+      dit(rel.length === 1, 'P2 Relancer · 1 ⇒ UNE commande avec le « Pas parti » seul', JSON.stringify(commandes().filter((c) => c.geste === 'favoris').map((c) => c.args)));
+      dit(!commandes().some((c) => c.geste === 'favoris' && (c.args.ids || []).some((x) => ['n2', 'n5', 'n1'].includes(x))), 'P2 jamais un déjà contacté ni un envoyé dans une commande');
+      await ctx.close();
+      // ── P3 : SA pause publiée
+      semer({ presence: 'ok', vinted: false, pause: 'oui' });
+      ctx = await contexte(nav, { mobile, sombre }); pg = await ouvrir(ctx);
+      await pret(pg, 'ok'); await attendre(900);
+      v = await pg.evaluate(LIRE).catch(() => null);
+      await photo(pg, `sa-pause-${nom}`);
+      dit(v && v.etat === 'pause' && /Pause/.test(v.tete) && v.g.reprendre === 'oui' && !('pause' in v.g), 'P3 SA pause : « ⏸ Pause », Reprendre à la place de Pause', JSON.stringify(v && { etat: v.etat, g: v.g }));
+      await toucher(pg, '[data-fp-geste="reprendre"]'); await attendre(1500);
+      dit(commandes().filter((c) => c.geste === 'favorisPilote' && c.args.quoi === 'reprendre').length === 1, 'P3 Reprendre ⇒ UNE commande reprendre');
+      await ctx.close();
+      if (!COURT || true) {
+        // ── P4 : pas d'extension
+        semer({ presence: '' });
+        ctx = await contexte(nav, { mobile, sombre }); pg = await ouvrir(ctx);
+        await pret(pg, 'connexion'); await attendre(900);
+        v = await pg.evaluate(LIRE).catch(() => null);
+        await photo(pg, `pas-connectee-${nom}`);
+        dit(v && v.porte === 'connexion' && v.raison === 'Extension pas connectée' && Object.values(v.g).length >= 3 && Object.values(v.g).every((x) => x === 'non'), 'P4 pas connectée : gestes visibles, tous éteints, « Extension pas connectée »', JSON.stringify(v && { porte: v.porte, raison: v.raison, g: v.g }));
+        await pg.evaluate(() => { const c = document.querySelector('[data-fp-rangee="n6"] input[type=checkbox]'); if (c) c.click(); }).catch(() => {});
+        for (const g of ['envoyer', 'pause', 'arreter', 'relancer']) await toucher(pg, `[data-fp-geste="${g}"]`);
+        await attendre(1500);
+        dit(commandes().length === 0 && !(await pg.$('.vrm-confirmation')), 'P4 un toucher n’envoie RIEN (aucune commande, aucune confirmation)', JSON.stringify(commandes()));
+        await ctx.close();
+        // ── P5 : extension trop ancienne
+        semer({ presence: 'vieille' });
+        ctx = await contexte(nav, { mobile, sombre }); pg = await ouvrir(ctx);
+        await pret(pg, 'maj'); await attendre(900);
+        v = await pg.evaluate(LIRE).catch(() => null);
+        await photo(pg, `mettre-a-jour-${nom}`);
+        dit(v && v.porte === 'maj' && v.raison === 'Mets l\'extension à jour' && Object.values(v.g).every((x) => x === 'non'), 'P5 extension 5.551 : « Mets l’extension à jour », gestes éteints', JSON.stringify(v && { porte: v.porte, raison: v.raison, g: v.g }));
+        await toucher(pg, '[data-fp-geste="arreter"]'); await attendre(1200);
+        dit(commandes().length === 0, 'P5 rien n’est envoyé');
+        await ctx.close();
+      }
+    }
+  } finally { await nav.close().catch(() => {}); try { M.fermer && M.fermer(); } catch (_) {} try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (_) {} }
+  console.log(`\n${ok} verts, ${ko} rouges.`);
+  process.exit(ko ? 1 : 0);
+})().catch((e) => { console.log('❌ ' + (e && e.stack || e)); process.exit(1); });

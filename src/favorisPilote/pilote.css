@@ -20,7 +20,9 @@
 .vfp-gestes { display: flex; flex-direction: column; gap: 6px; border-radius: var(--n-r-carte, 14px); background: var(--n-carte, transparent); box-shadow: var(--n-ombre-xs, none); padding: 8px 0 0; }
 .vfp-gestes > .vfp-raison { align-self: flex-start; margin: 0 14px; }
 .vfp-actions.n-actions { padding: 4px 10px 10px; }
-.vfp-actions [data-fp-permis="non"] { opacity: .55; }
+/* Un geste éteint SE VOIT éteint : gris, sans relief, curseur interdit (« Envoyer » n'est le plein que s'il peut partir). */
+.vfp .vfp-actions .n-bouton[aria-disabled="true"], .vfp .vfp-actions .n-bouton[data-fp-permis="non"] {
+  background: var(--n-carte-2, rgba(127,127,127,.14)) !important; color: var(--n-encre-3, rgba(127,127,127,.9)) !important; box-shadow: none !important; opacity: .7; cursor: not-allowed; }
 .vfp-liste { list-style: none; margin: 0; padding: 0; border-radius: var(--n-r-carte, 14px); background: var(--n-carte, transparent); box-shadow: var(--n-ombre-xs, none); overflow: hidden; }
 .vfp-rangee + .vfp-rangee { border-top: 1px solid var(--n-bord, rgba(127,127,127,.18)); }
 .vfp-rangee-in { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 12px; min-width: 0; }
