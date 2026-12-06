@@ -47,6 +47,7 @@ export const NOUVEAUTES = Object.freeze([
   // (5 déc., ext. 5.560 `favorispilote`) Les messages aux favoris pilotés depuis VRM : choisir, envoyer, suivre en direct,
   // Pause / Reprendre, Tout arrêter, Relancer les « Pas parti » — par l'extension de CE compte (src/favorisPilote/).
   { id: 'favoris-depuis-vrm', date: '2026-12-06', titre: 'Favoris : piloter l’envoi depuis VRM', phrase: 'Choisir, envoyer, suivre en direct, mettre en pause, tout arrêter.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  { id: 'import-achats-csv', date: '2026-12-06', titre: 'Importer les achats d’un autre outil', phrase: 'Achats → menu → Importer : ton fichier CSV, sans doublon.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (5 déc., ligne-plateforme-partout) Le Stock prend la rangée Plateformes · Comptes de Ventes, Annonces et Messages (logos des
   // sites, « Comptes » à droite, plusieurs cochés) ; Colis et Commandes (Ventes) l'avaient déjà (#1755). Banc ligne-plateforme-partout.
   { id: 'stock-sites-comptes', date: '2026-12-05', titre: 'Stock : sites et comptes en haut', phrase: 'Les logos des sites et « Comptes », comme dans Ventes.', tab: 'garage', pour: 'tous', mode: 'tous' },

@@ -109,7 +109,8 @@ async function passe(b, nom, ctxOpts, sombre) {
   dit(await outils.count() === 1, `${nom} · « … » ouvre les trois entrées sous la carte d'Achats`);
   if (!(await outils.count())) { await pg.screenshot({ path: path.join(SC, `z-aso-${nom}-ko.png`), fullPage: true }); console.log(errs.slice(0, 3).join('\n')); await ctx.close(); return; }
   const cibles = await pg.$$eval('[data-aso-ouvrir]', (els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
-  dit(cibles.length === 3 && cibles.every((h) => h >= 44), `${nom} · entrées à 44 px au doigt`, JSON.stringify(cibles));
+  // (6 déc., import-achats-csv) une 4ᵉ entrée « Importer un fichier » s'ajoute aux trois.
+  dit(cibles.length >= 3 && cibles.every((h) => h >= 44), `${nom} · entrées à 44 px au doigt`, JSON.stringify(cibles));
   await capture(pg, `${nom}-ecran`);
 
   // ── Fournisseurs (5 nov.) : les personnes QU'IL crée — aucun vendeur Vinted

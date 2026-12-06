@@ -177,7 +177,7 @@ function CarteTel({ l, x, onCode, onSuivi, Icon }) {
   return (
     // (2 déc., main-vert) La carte n'est plus un role="button" qui CONTIENT d'autres boutons (axe nested-interactive : suivi,
     // code, n° de suivi) : son titre est LE bouton, étiré sur toute la carte (::after) ; les gestes passent au-dessus.
-    <div className="ak-carte-tel" data-tt-ligne={l.cle} data-tt-statut-ligne={l.statut || ''} data-tt-coche={x.coche ? '1' : undefined} data-achat-tx={l.cle} data-achat-onglet={l.onglet || 'averifier'}>
+    <div className="ak-carte-tel" data-tt-ligne={l.cle} data-tt-statut-ligne={l.statut || ''} data-tt-coche={x.coche ? '1' : undefined} data-achat-tx={l.cle} data-achat-onglet={l.onglet || 'averifier'} data-achat-importe={l.importe ? '1' : undefined}>
       <span className="ak-ct-haut">
         <span className="ak-ct-photo">{x.vignette}</span>
         <span className="ak-ct-texte">
@@ -217,10 +217,11 @@ export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], ac
     const court = plein && plein.length > 18 ? tr('tableau.achat.' + statut) : plein;
     return { ...l, statut, statutLibelle: court, statutTitre: plein && plein !== court ? plein : '',
       // (2 déc.) Sous le titre, comme Kops : le prix payé, le vendeur (lu), le compte.
-      sous: [l.prix || '', l.vendeur ? '@' + l.vendeur : '', lotDe ? lotDe(l) : '', l.compte || ''].filter(Boolean).join(' · '),
+      // (3 déc., lot import-achats-csv) un achat venu d'un fichier importé le dit, discrètement, au bout de la ligne.
+      sous: [l.prix || '', l.vendeur ? '@' + l.vendeur : '', lotDe ? lotDe(l) : '', l.compte || '', l.importe ? tr('aic.pastille') : ''].filter(Boolean).join(' · '),
       delai: statut === 'retirer' ? delaiRetrait({ limite: l.limite || '', arriveeMs: l.arriveeMs || null, transporteur: (l.transporteur && l.transporteur.cle) || '' }, maintenant) : null,
       texte: [l.titre, l.num ? 'n' + l.num + ' n°' + l.num : '', l.compte, l.transporteur && l.transporteur.nom, l.suivi && l.suivi.n, l.code, l.point && l.point.nom, l.point && l.point.adresse, l.champs && l.champs.vendeur, l.cle].filter(Boolean).join(' '),
-      prixGrille: l.prix, attrs: { 'data-achat-tx': l.cle, 'data-achat-statut': statut, 'data-achat-onglet': l.onglet || 'averifier' } };
+      prixGrille: l.prix, attrs: { 'data-achat-tx': l.cle, 'data-achat-statut': statut, 'data-achat-onglet': l.onglet || 'averifier', 'data-achat-importe': l.importe ? '1' : undefined } };
   }) : lignes), [lignes, lotDe, maintenant]);
   const comptes = React.useMemo(() => compterOnglets(Array.isArray(rangees) ? rangees : []), [rangees]);
   const dansOnglet = React.useMemo(() => (Array.isArray(rangees) ? lignesDeLOnglet(rangees, onglet) : rangees), [rangees, onglet]);
