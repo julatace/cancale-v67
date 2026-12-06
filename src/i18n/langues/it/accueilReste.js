@@ -81,7 +81,7 @@ export default {
   "cj.17": "Collega la tua casella e-mail: etichette e codici di ritiro arrivano da soli.",
   "cj.18": "Numeri tu? Scrivi «N. 12» alla fine della descrizione: VRM lo legge.",
   "cj.19": "La calcolatrice di Acquisti ti dice quanto guadagni prima di comprare.",
-  "cj.20": "Impostazioni → Sicurezza degli account → Modalità vacanze: metti in pausa i tuoi account con un gesto.",
+  "cj.20": "Impostazioni → Estensione e automatismi → Modalità vacanze: metti in pausa i tuoi account con un gesto.",
   "cj.21": "Statistiche: confronta due mesi allo stesso giorno.",
   "cj.22": "Un articolo tornato da un reso rientra in stock col suo N.",
   "cj.23": "Risposte rapide: salva le tue frasi, inviale con un tocco.",

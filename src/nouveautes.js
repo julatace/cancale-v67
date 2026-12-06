@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (6 déc., Julien : « réorganise les paramètres ») Huit catégories par geste au lieu de treize : mêmes réglages, rangés autrement.
+  { id: 'parametres-huit-categories', date: '2026-12-06', titre: 'Paramètres rangés en huit catégories', phrase: 'Comptes, extension, ventes, argent : chaque réglage à sa place.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (6 déc., Julien : « je ne peux pas mettre en liste une fois que j'ai mis l'autre option ») « Photos · Liste » en haut d'Achats.
   { id: 'achats-photos-liste', date: '2026-12-06', titre: 'Achats : Photos ou Liste, en haut', phrase: 'Passe d’un affichage à l’autre, et reviens.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (6 déc., ext. 5.557, `favorissas`, Julien : « Vinted a refusé une demande » après 1 favori sur 6) pendant un envoi aux
@@ -37,6 +39,9 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'favoris-sas-5557', date: '2026-12-06', titre: 'Favoris : moins de refus de Vinted', phrase: 'Extension 5.557.0 : rien d’autre chez Vinted pendant l’envoi.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (5 déc., fin-1649 — reprend l'ancienne #1649) docs/passation/2026-12-01-ebay-parite.md.
   { id: 'ebay-parite', date: '2026-12-06', titre: 'eBay dans Annonces, comme Vinted', phrase: 'En ligne, retirées et vendues ; Ventes dit « À envoyer ».', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (5 déc., ligne-plateforme-partout) Le Stock prend la rangée Plateformes · Comptes de Ventes, Annonces et Messages (logos des
+  // sites, « Comptes » à droite, plusieurs cochés) ; Colis et Commandes (Ventes) l'avaient déjà (#1755). Banc ligne-plateforme-partout.
+  { id: 'stock-sites-comptes', date: '2026-12-05', titre: 'Stock : sites et comptes en haut', phrase: 'Les logos des sites et « Comptes », comme dans Ventes.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (5 déc., ext. 5.553, Julien : « l'extension doit être capable de détecter quand un compte est restreint ou totalement
   // banni ») le bandeau « Compte restreint jusqu'au … » de la page Vinted lu ; plus rien d'automatique jusqu'à la levée.
   { id: 'compte-restreint-5553', date: '2026-12-05', titre: 'Compte restreint par Vinted : détecté', phrase: 'Extension 5.553.0 : plus rien d’automatique jusqu’à la levée, date affichée.', tab: 'extension', pour: 'tous', mode: 'tous' },
@@ -48,6 +53,9 @@ export const NOUVEAUTES = Object.freeze([
   // (5 déc., ext. 5.552, `averifierseul`) un favori « à vérifier » est relu SEUL par l'extension après la pause de Vinted (la même
   // lecture que la relecture d'après l'envoi) : « Envoyé » ou « Pas parti » ; 5 relectures au plus, puis la raison dite sur la rangée.
   { id: 'favoris-a-verifier-seul-5552', date: '2026-12-05', titre: 'Favoris : « à vérifier » se règle seul', phrase: 'Extension 5.552.0 : VRM relit la conversation et tranche lui-même.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  // (5 déc., ext. 5.554) Favoris : « Déjà contacté » (pastille calme, comptée à part, jamais « Envoyer »), par identité ;
+  // la rangée envoyée : « 49 € → 26,60 € · −46 % » à côté du prix, puis UNE ligne « 09:57 · version 2 ».
+  { id: 'favoris-deja-contacte-5554', date: '2026-12-05', titre: 'Favoris : « Déjà contacté », plus d’envoi en double', phrase: 'Extension 5.558.0 : l’offre à côté du prix, une ligne par envoi.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (5 déc., A2) La même rangée Plateformes · Comptes, tout en haut d'Achats (choix multiples).
   { id: 'achats-rangee-plateformes', date: '2026-12-05', titre: 'Achats : plateformes et comptes en haut', phrase: 'Coche un ou plusieurs sites, un ou plusieurs comptes.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (5 déc., Julien : « passe en ardoise ») en sombre, l'accent vert devient l'ardoise : boutons de confirmation, SES bulles,

@@ -246,21 +246,24 @@ const dansPop = async (pg, sel, f, arg) => { const o = await ouvrirPop(pg, sel);
         dit(await attr(pg, '[data-case-num="1"]', 'data-case-etat') === 'occupee' && await attr(pg, '[data-case-num="21"]', 'data-case-etat') === 'occupee', `${t} : E — une case d'annonce actuelle (N°1, N°21 à confirmer) reste neutre`);
         await shot(pg, nomShot + '-complet');
         await pg.evaluate(() => window.scrollTo(0, 0));
-        // F — filtre Leboncoin.
-        if (await pg.$('[data-stock-filtre-plat] [data-plat="leboncoin"]')) {
-          await toucher(pg, tel, '[data-stock-filtre-plat] [data-plat="leboncoin"]');
+        // F — filtre Leboncoin. (5 déc., ligne-plateforme-partout) Les deux capsules d'avant sont devenues la rangée Plateformes ·
+        // Comptes de Ventes (`BarreSitesComptes`, `[data-fsc="stock"]`) : « Toutes », puis la puce (logo) de CE site seul.
+        const puceSite = (site) => (site === 'toutes' ? '[data-fsc="stock"] [data-fsc-choix="toutes"]' : `[data-fsc="stock"] button[data-fsc-site="${site}"]`);
+        const siteSeul = async (site) => { if ((await attr(pg, puceSite('toutes'), 'aria-pressed')) !== 'true') await toucher(pg, tel, puceSite('toutes')); if (site !== 'toutes') await toucher(pg, tel, puceSite(site)); };
+        if (await pg.$(puceSite('leboncoin'))) {
+          await siteSeul('leboncoin');
           await pg.waitForTimeout(400);
           const lf = await pg.evaluate(() => [...document.querySelectorAll('[data-stock-annonce]')].map((el) => el.getAttribute('data-stock-annonce')).sort().join(','));
           dit(lf === '2,31', `${t} : F — filtre « Leboncoin » : N°2 et N°31 seulement`, lf);
-          if (await pg.$('[data-stock-filtre-plat] [data-plat="vestiaire"]')) {
-            await toucher(pg, tel, '[data-stock-filtre-plat] [data-plat="vestiaire"]');
+          if (await pg.$(puceSite('vestiaire'))) {
+            await siteSeul('vestiaire');
             await pg.waitForTimeout(400);
             const lv = await pg.evaluate(() => [...document.querySelectorAll('[data-stock-annonce]')].map((el) => el.getAttribute('data-stock-annonce')).sort().join(','));
             dit(lv === '41,9', `${t} : V1 — filtre « Vestiaire » : N°41 et N°9`, lv);
             await shot(pg, nomShot + '-filtre-vestiaire');
             await pg.evaluate(() => window.scrollTo(0, 0));
           } else dit(false, `${t} : V1 — le filtre « Vestiaire » est proposé`);
-          await toucher(pg, tel, '[data-stock-filtre-plat] [data-plat="toutes"]');
+          await siteSeul('toutes');
           await pg.waitForTimeout(300);
         } else dit(false, `${t} : F — le filtre de plateforme est proposé`);
         // E (suite) — « Elle est encore là ».

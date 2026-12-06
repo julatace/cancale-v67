@@ -26,7 +26,6 @@ import React from 'react';
 import { tr, nombre, langueCourante } from '../i18n/index.js';
 import { requeteDeLaVoix } from '../rechercheVocale.js';
 import { motsVendeur } from '../profilVendeur.js';   // (26 nov.) exemples de Sneakers seulement chez qui vend des sneakers
-import MenuPlateforme from '../designV2/MenuPlateforme.jsx';
 import ARegler from '../designV2/ARegler.jsx';   // (19 nov.) « À régler » : l'inventaire en cours, les nouveaux N° à écrire
 import { Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Segmente, Feuille, Attente, Champ, Vide, Puce } from '../natif/index.js';
 import ArrivesARanger from '../ArrivesARanger.jsx';   // (20 nov., lot arrivee-scan) les achats arrivés, à numéroter et ranger
@@ -829,7 +828,7 @@ export default function StockV2({ s }) {
       sousTitre={[motStatut(l), l.taille ? tr('v2.l.taille', { t: l.taille }) : ''].filter(Boolean).join(' · ')} fin={peut ? <span className="sm-ranger-fin">{tr('sm.ranger')}</span> : 'chevron'}
       onClick={() => (peut ? rangerA(l.cle) : ouvrirFiche(l))}
       actions={[{ cle: 'fiche', libelle: tr('sm.fiche'), ton: 'neutre', onClick: () => ouvrirFiche(l) }]}
-      attrs={{ 'data-sr-ligne': l.cle, 'data-sr-ligne-place': 'non-range', 'data-et-ligne-statut': l.statut || 'aucun', 'data-sm-ranger': peut ? l.cle : undefined, 'aria-label': [tr('sm.rangerNum', { num: String(l.numero) }), l.titre].filter(Boolean).join(' · ') }}/>;
+      attrs={{ 'data-sr-ligne': l.cle, 'data-sr-sites': l.scSites || undefined, 'data-sr-comptes': l.scComptes || undefined, 'data-sr-ligne-place': 'non-range', 'data-et-ligne-statut': l.statut || 'aucun', 'data-sm-ranger': peut ? l.cle : undefined, 'aria-label': [tr('sm.rangerNum', { num: String(l.numero) }), l.titre].filter(Boolean).join(' · ') }}/>;
   };
   const ligneRangee = (l) => {
     const place = l.ou ? s.placeEnMots(l.ou) : '';
@@ -837,12 +836,12 @@ export default function StockV2({ s }) {
       sousTitre={l.cle ? [motStatut(l), l.taille ? tr('v2.l.taille', { t: l.taille }) : '', place].filter(Boolean).join(' · ') : tr('sr.ligne.sansNum')} fin={l.cle ? 'chevron' : null}
       onClick={l.cle ? () => ouvrirFiche(l) : null}
       actions={l.cle && l.ou ? [{ cle: 'deplacer', libelle: tr('sr.glisse.deplacer'), onClick: () => lancer([l.cle], true) }] : null}
-      attrs={{ ...(l.cle ? attrsFicheLigne({ contexte: 'stock', site: 'stock', cle: 's' + l.cle, nums: [String(l.numero)], photo: l.photo || '', titre: l.titre || '' }) : {}), 'data-sr-ligne': l.cle || 'sans', 'data-et-ligne-statut': l.statut || 'aucun', 'data-sr-ligne-place': l.ou ? `${l.ou.meuble.name}|${l.ou.rangee}|${l.ou.colonne}` : (l.cle ? 'non-range' : 'sans-numero') }}/>;
+      attrs={{ ...(l.cle ? attrsFicheLigne({ contexte: 'stock', site: 'stock', cle: 's' + l.cle, nums: [String(l.numero)], photo: l.photo || '', titre: l.titre || '' }) : {}), 'data-sr-ligne': l.cle || 'sans', 'data-sr-sites': l.scSites || undefined, 'data-sr-comptes': l.scComptes || undefined, 'data-et-ligne-statut': l.statut || 'aucun', 'data-sr-ligne-place': l.ou ? `${l.ou.meuble.name}|${l.ou.rangee}|${l.ou.colonne}` : (l.cle ? 'non-range' : 'sans-numero') }}/>;
   };
   // (4 déc.) Une vendue SANS case : « Où ? On ne sait pas » ; le toucher ouvre sa feuille (jamais une case devinée).
   const ligneVendueSansCase = (l) => <Rangee key={l.key} vignette={<Vignette src={l.photo || ''} alt=""/>} titre={l.titre || '—'} lignes={2} plaque={<Plaque numero={l.numero} doublon={!!l.double}/>}
     sousTitre={[motStatut(l), tr('vsc.sous')].filter(Boolean).join(' · ')} fin="chevron" onClick={() => setVendueSansCase(l)}
-    attrs={{ 'data-sr-ligne': l.cle, 'data-et-ligne-statut': l.statut || 'aucun', 'data-sr-ligne-place': 'inconnue', 'aria-label': [tr('vsc.titre'), String(l.numero), l.titre].filter(Boolean).join(' · ') }}/>;
+    attrs={{ 'data-sr-ligne': l.cle, 'data-sr-sites': l.scSites || undefined, 'data-sr-comptes': l.scComptes || undefined, 'data-et-ligne-statut': l.statut || 'aucun', 'data-sr-ligne-place': 'inconnue', 'aria-label': [tr('vsc.titre'), String(l.numero), l.titre].filter(Boolean).join(' · ') }}/>;
   const groupesP = React.useMemo(() => groupesPointures(lignes), [lignes]);
   const pointureVue = pointure && groupesP.some((g) => g.cle === pointure) ? pointure : '';
   const lignesPointure = pointureVue ? filtrerPointure(lignes, pointureVue) : [];
@@ -879,7 +878,9 @@ export default function StockV2({ s }) {
       </div>
       {/* (21 nov., style Vintex) « À écrire sur tes cartons » : SOUS le titre de l'écran (avant, au-dessus de lui). */}
       {s.aEcrire || null}
-      {s.filtres ? <div className="v2-sous-titre sr-sous-titre"><MenuPlateforme id="stock" Icon={Icon} Retour={s.Retour} libelle={s.filtres.libelle} sous={s.filtres.sous}>{s.filtres.corps}</MenuPlateforme></div> : null}
+      {/* (5 déc., ligne-plateforme-partout) La rangée Plateformes · Comptes de Ventes, Annonces et Messages (`BarreSitesComptes`, posée
+          par src/ecrans/Stock.jsx), juste sous le titre : remplace le menu « Toutes · Tous » d'avant (un site, un compte Vinted). */}
+      {s.barreSC || null}
       <ARegler onglet="stock" Icon={Icon}/>
 
       {s.blocs.horsLigne}
