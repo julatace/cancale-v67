@@ -26,7 +26,8 @@ import {useConversationFocus} from './conversationFocus.js';
 import {createPortal} from 'react-dom';
 import React,{useEffect,useState,useRef} from 'react';
 import { publierAchatsSite } from './achats/nombresAchatsSites.js';
-import { publierTuilesSite } from './achats/tuilesAchatsSites.js';   // (4 déc. soir, A2) les achats eBay dans la grille de la vitrine d'Achats
+import { publierTuilesSite } from './achats/tuilesAchatsSites.js';
+import { nomCompteVente } from './plateformes.js';   // (5 déc.) le nom du compte d'un achat (filtre Comptes d'Achats)   // (4 déc. soir, A2) les achats eBay dans la grille de la vitrine d'Achats
 import { useVueAchatsVitrine } from './achats/vitrineRetraits.js';   // (25 nov.) le nombre d'achats eBay montrés (filtre par plateforme d'Achats)
 // (5 nov., chantier G) Messages · eBay : « Actualiser » est le bouton commun (jetons), plus un bouton aux couleurs écrites en dur.
 import {BoutonBase} from './composants/Bouton.jsx';
@@ -424,7 +425,8 @@ export function EbayAchats({compte='principal',headers,theme:C,sansTitre=false})
  useEffect(()=>{ publierTuilesSite('ebay','compte:'+compte,Array.isArray(rows)?rows.map((a,i)=>{ const pn=Number(a.prix); const eur=!a.devise || a.devise==='EUR';
    return { cle:String(a.itemId)+(rows.findIndex(b=>b.itemId===a.itemId)!==i?':'+i:''), titre:a.titre || '', photo:a.photo || '', prix:a.prix && Number.isFinite(pn)?euros({value:pn.toFixed(2),currency:a.devise || 'EUR'}):'',
      prixN:eur && Number.isFinite(pn) && pn>0?pn:null, etat:a.expedieLe?trEbt('av.etat.expedie'):(a.payeLe || /^complete$/i.test(a.statut || ''))?trEbt('av.etat.paye'):/incomplete|pending/i.test(a.statut || '')?trEbt('av.etat.aPayer'):'',
-     cat:a.expedieLe?'route':'autre', t:Date.parse(a.date || '') || 0, href:`https://www.ebay.fr/itm/${encodeURIComponent(a.itemId)}`, flou:false }; }):null); },[sigEb,compte]);   // eslint-disable-line react-hooks/exhaustive-deps
+     cat:a.expedieLe?'route':'autre', t:Date.parse(a.date || '') || 0, href:`https://www.ebay.fr/itm/${encodeURIComponent(a.itemId)}`, flou:false,
+     compte:nomCompteVente('ebay',{_compte:String(compte)},{}) || '', compteCle:'ebay:'+String(compte) }; }):null); },[sigEb,compte]);   // eslint-disable-line react-hooks/exhaustive-deps
  useEffect(()=>()=>publierTuilesSite('ebay','compte:'+compte,null),[compte]);
  return <section data-ebay-achats={rows===undefined?'en-cours':rows===null?'pas-su':rows.length}>
   <div style={{display:'flex',alignItems:'center',gap:8,margin:'0 0 10px'}}>{!sansTitre && <h3 className="vrm-ebay-titre-onglet" style={{margin:0,fontSize:15,color:C.text}}>Achats eBay · 60 derniers jours</h3>}<button type="button" onClick={charger} disabled={busy} style={{...S.button,marginLeft:'auto'}}>Actualiser</button></div>
