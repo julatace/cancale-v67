@@ -30,13 +30,15 @@ const MUTATIONS = {
   // Le filet coupé : une rangée non nommée disparaît.
   'filet-coupe': ['cat', '    if (pris.has(id)) continue;\n', '    continue;\n'],
   // Une rangée retirée de sa catégorie (le filet la rattrape, mais elle n'est plus NOMMÉE).
-  'rangee-oubliee': ['cat', "items: ['push', 'rappels', 'agenda', 'alertes', 'capte']", "items: ['rappels', 'agenda', 'alertes', 'capte']"],
+  'rangee-oubliee': ['cat', "items: ['push', 'alertes', 'rappels', 'agenda']", "items: ['alertes', 'rappels', 'agenda']"],
   // Deux catégories avec la même icône.
-  'icone-double': ['cat', "{ id: 'argent', ic: 'euro',", "{ id: 'argent', ic: 'tag',"],
+  'icone-double': ['cat', "{ id: 'argent', ic: 'euro',", "{ id: 'argent', ic: 'truck',"],
   // Un ancien lien perdu : l'abonnement n'est plus une rangée connue.
   'lien-abonnement': ['reg', "{ id:'abonnement', type:'panneau', nu:true, paresseux:true,", "{ id:'abonnement-x', type:'panneau', nu:true, paresseux:true,"],
   // « Organisation » quitte « Stock et rangement ».
-  'organisation': ['cat', "{ id: 'stock', titre: 'reglages.groupe.stock', items: ['numeros', 'je-vends'], pied: 'stock' }", "{ id: 'stock', titre: 'reglages.groupe.stock', items: ['numeros', 'je-vends'] }"],
+  'organisation': ['cat', "{ id: 'stock', titre: 'reglages.groupe.stock', items: ['numeros', 'etiquetage', 'je-vends'], pied: 'stock' }", "{ id: 'stock', titre: 'reglages.groupe.stock', items: ['numeros', 'etiquetage', 'je-vends'] }"],
+  // (6 déc.) L'abonnement sort de « Mon compte ».
+  'abonnement-hors-compte': ['cat', "items: ['prenom', 'abonnement', 'abonnement-ouvrir']", "items: ['prenom']"],
 };
 const arg = process.argv.slice(2);
 const mut = (arg.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
@@ -103,11 +105,12 @@ const dit = (bon, quoi, detail) => { n++; if (!bon) ko++; console.log(`${bon ? '
   ];
   const rang = C.rangerParCategorie(groupesAvant);
   const ou = (id) => { const c = rang.find((x) => x.ids.includes(id)); return c ? c.id : null; };
-  dit(ou('qui-numerote') === 'stock' && ou('retours-notif') === 'notifications' && ou('partenaires') === 'aide', 'le filet : une rangée non nommée part dans la catégorie de son groupe d’avant (inconnu ⇒ Aide)', { quiNumerote: ou('qui-numerote'), retours: ou('retours-notif'), partenaires: ou('partenaires') });
+  // (6 déc.) Le groupe « Stock et rangement » vit dans « Ventes, colis et stock ».
+  dit(ou('qui-numerote') === 'ventes' && ou('retours-notif') === 'notifications' && ou('partenaires') === 'aide', 'le filet : une rangée non nommée part dans la catégorie de son groupe d’avant (inconnu ⇒ Aide)', { quiNumerote: ou('qui-numerote'), retours: ou('retours-notif'), partenaires: ou('partenaires') });
   const toutes = rang.flatMap((c) => c.ids);
   dit(toutes.length === new Set(toutes).size && toutes.length === 6, 'le rangement rend chaque rangée UNE fois, aucune perdue', toutes);
-  const stock = rang.find((c) => c.id === 'stock');
-  dit(stock && stock.groupes[0].titreCle === 'reglages.groupe.stock' && stock.groupes[0].pied === 'Organisation', '« Organisation » reste sous « Stock et rangement » (son lien, le pied du groupe — CLAUDE.md §3)', stock && stock.groupes[0]);
+  const stockCat = rang.find((c) => c.id === 'ventes'), stock = stockCat && { groupes: stockCat.groupes.filter((g) => g.id === 'ventes-stock') };
+  dit(stock && stock.groupes[0] && stock.groupes[0].titreCle === 'reglages.groupe.stock' && stock.groupes[0].pied === 'Organisation', '« Organisation » reste sous « Stock et rangement » (son lien, le pied du groupe — CLAUDE.md §3)', stock && stock.groupes[0]);
 
   // ── Les liens profonds relevés dans le code.
   const relevés = new Set();
@@ -126,7 +129,10 @@ const dit = (bon, quoi, detail) => { n++; if (!bon) ko++; console.log(`${bon ? '
   // ── Les catégories.
   // (4 déc., A4 — Julien : « sur ordi ils sont mal foutus ») + Abonnement, E-mails, Automatismes et offres : treize catégories,
   // les mêmes rangées (le contrôle « chaque rangée UNE fois, aucune perdue » ci-dessus le tient).
-  dit(C.CATEGORIES.length === 13 && ['abonnement', 'emails', 'automatismes'].every((id) => C.CATEGORIES.some((c) => c.id === id)), 'treize catégories, dont Abonnement, E-mails, Automatismes et offres', C.CATEGORIES.map((c) => c.id));
+  // (6 déc., Julien : « réorganise, que tout soit beaucoup plus clair ») Huit catégories par geste + Mon compte : l'abonnement
+  // dans Mon compte, les e-mails dans Comptes et plateformes, les automatismes dans Extension et automatismes.
+  const catDe = (id) => C.categorieDe(id);
+  dit(C.CATEGORIES.length === 9 && !['abonnement', 'emails', 'automatismes', 'stock', 'securite-comptes'].some((id) => C.CATEGORIES.some((c) => c.id === id)) && catDe('abonnement') === 'compte' && catDe('adresse-vrm') === 'plateformes' && catDe('adresses') === 'plateformes' && catDe('automatisations-ext') === 'extension' && catDe('offres-auto-sites') === 'extension' && catDe('numeros') === 'ventes' && catDe('discretion') === 'extension' && catDe('verifier') === 'aide', 'huit catégories + Mon compte : abonnement, e-mails, automatismes et stock rangés par geste', C.CATEGORIES.map((c) => c.id));
   const ics = C.CATEGORIES.map((c) => c.ic);
   dit(new Set(ics).size === ics.length, 'une icône par catégorie', ics);
   const icones = (() => { const i = src.app.indexOf('const ICON_PATHS = {'); const j = src.app.indexOf('\n};', i); return src.app.slice(i, j); })();

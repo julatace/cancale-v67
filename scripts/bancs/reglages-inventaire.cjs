@@ -71,8 +71,11 @@ const SEULEMENT_ORDI = {
     // automatismes ont leur catégorie ; chaque réglage est dans la même catégorie au téléphone et à l'ordinateur.
     for (const v of Object.keys(inv)) {
       const ou = (id) => inv[v][id] && inv[v][id].cat;
-      const ok = ou('abonnement') === 'abonnement' && ou('adresse-vrm') === 'emails' && ou('adresses') === 'emails' && ou('automatisations-ext') === 'automatismes';
-      J.dit(v, 'I5 Abonnement, E-mails, Automatismes et offres : chacun sa catégorie', ok, JSON.stringify({ abonnement: ou('abonnement'), 'adresse-vrm': ou('adresse-vrm'), adresses: ou('adresses'), automatismes: ou('automatisations-ext') }));
+      // (6 déc., Julien : « réorganise, que tout soit beaucoup plus clair ») huit catégories par geste : l'abonnement dans
+      // Mon compte, les e-mails dans Comptes et plateformes, ce que fait l'extension dans Extension et automatismes, les
+      // vérifications ensemble dans Aide et état — la même catégorie aux deux largeurs.
+      const ok = ou('abonnement') === 'compte' && ou('adresse-vrm') === 'plateformes' && ou('adresses') === 'plateformes' && ou('automatisations-ext') === 'extension' && ou('discretion') === 'extension' && ou('verifier') === 'aide' && ou('numeros') === 'ventes';
+      J.dit(v, 'I5 huit catégories par geste (abonnement, e-mails, extension, stock, vérifications rangés)', ok, JSON.stringify({ abonnement: ou('abonnement'), 'adresse-vrm': ou('adresse-vrm'), adresses: ou('adresses'), automatismes: ou('automatisations-ext'), discretion: ou('discretion'), verifier: ou('verifier'), numeros: ou('numeros') }));
     }
     if (inv.tel && inv.ordi) {
       const ecarts = Object.keys(inv.ordi).filter((id) => inv.tel[id] && inv.tel[id].cat !== inv.ordi[id].cat && inv.ordi[id].cat !== '(premier écran)');

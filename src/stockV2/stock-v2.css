@@ -274,3 +274,7 @@ html[data-design="v2"] body .vrm-app-header.v2-entete-cloche [data-titre-ecran] 
     background: var(--n-fond); color: var(--n-encre); box-shadow: 0 1px 2px rgb(0 0 0 / .2); pointer-events: none; }
   @media (prefers-reduced-motion: reduce) { .et-place, .et-statut { transition: none; } .et-place:active, .et-statut:active { transform: none; } }
 }
+
+/* (5 déc., ligne-plateforme-partout) La rangée Plateformes · Comptes (`BarreSitesComptes`) sous le titre du Stock : alignée sur le
+   titre et le champ (l'écran a déjà sa marge ; la rangée n'en rajoute pas). */
+.sm-ecran .sm-fsc > .n-fsc { padding-left: 0; padding-right: 0; }

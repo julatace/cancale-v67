@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.557.0';
+const CODE_VERSION = '5.558.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -24562,6 +24562,9 @@ async function executerPourAppCoeur(msg) {
     // (21 nov.) un HTTP 200 qui porte un refus de Vinted (`code` ≠ 0) n'est pas « fait » : rien au journal.
     else if (etatGesteVinted({ ok: true, status: r.status, data: r.json }) === 'confirme') { const s = sorteExec(methode, msg.endpoint); const m = /\/transactions\/(\d+)\//.exec(String(msg.endpoint || '')); if (s) await noterJournal(msg.uid, s, { x: m ? m[1] : undefined }); }
   }
+  // 5.554 : sauté parce que la conversation avec CET acheteur existait déjà ⇒ noté par identité (registre `c`, article + acheteur)
+  //    et sur CE favori (`faits.deja`) : le panneau dit « Déjà contacté » et ne le propose plus jamais à « Envoyer ».
+  if(permis.favori&&r.json?.resultat==='ignore'&&RAISONS_DEJA_CONTACTE.includes(String(r.json.raison||''))){const bd=msg.body||{};if(/^[1-9]\d{0,19}$/.test(String(bd.itemId||''))&&/^[1-9]\d{0,19}$/.test(String(bd.recipientId||'')))await noterRegistreFavori(msg.uid,bd.itemId,bd.recipientId,'c');if(typeof bd.notificationId==='string'&&bd.notificationId)await noterFaitFavori(msg.uid,bd.notificationId,{deja:Date.now()});}
   if(permis.favori&&r.json?.resultat==='ignore')logActivity(({annonce_indisponible:'Favori sauté : annonce vendue, réservée ou masquée, aucun message envoyé.',offre_sous_plancher:'Favori sauté : l’offre serait sous ton prix mini, ni offre ni message.',offre_garde_prix:'Favori sauté : la garde du prix a bloqué l’offre (prix suspect), ni offre ni message.',conversation_refusee:'Favori sauté : Vinted refuse d’ouvrir la conversation avec cette personne, rien envoyé.'})[r.json.raison]||'Favori ignoré : conversation déjà commencée, aucun message envoyé.');
   else if (!permis.lecture) logActivity(r.ok ? `✉️ ${methode} ${String(msg.endpoint).replace(/\d{4,}/g, '…')} — fait depuis l'app` : `⚠️ ${methode} depuis l'app : Vinted a refusé (${r.status})`);
   // (21 nov., ci-offres-panneau) `rienParti` : VRM SAIT que rien n'est parti (onglet hors Vinted, autre compte, pause) —
@@ -26425,8 +26428,26 @@ function cochablesApercu(a) {
   const l = Array.isArray(a.tous) ? a.tous.filter((x) => x && x.cochable === true && x.envoi === 'a_envoyer') : (Array.isArray(a.liste) ? a.liste : []);
   return [...new Set(l.map((x) => String(x && x.id || '')).filter((id) => id && id.length <= 160))].slice(0, FAVORIS_CARTE_TOUS);
 }
+// ══ 5.554 (Julien, 5 déc. : « Envoyer » proposé à un acheteur déjà contacté, puis « ! Sauté » dans la fenêtre) ══════════
+//  Un favori dont la conversation avec CET acheteur existe déjà n'est plus envoyable : par IDENTITÉ seulement — le registre
+//  « jamais deux fois » de ce navigateur (article + acheteur : message parti `m`, ou conversation trouvée déjà commencée `c`),
+//  l'acheteur venant du serveur (`acheteurId`, n° de la notification) ; jamais le titre ni le pseudo. Marqué `deja` et
+//  `cochable: false` AVANT que `cochablesApercu` fixe ce que `lancer` accepte. Registre illisible (`null`) ⇒ rien n'est changé
+//  (l'envoi relit le registre et refuse de toute façon). Fonction pure : `audit-favoris-deja-contacte`.
+const RAISONS_DEJA_CONTACTE = Object.freeze(['conversation_deja_contactee', 'conversation_existante']);
+function marquerDejaContactes(a, registre) {
+  if (!a || !Array.isArray(a.tous) || !registre || typeof registre !== 'object') return 0;
+  let n = 0;
+  for (const x of a.tous) {
+    if (!x || x.cochable !== true || !/^[1-9]\d{0,19}$/.test(String(x.acheteurId || '')) || !/^[1-9]\d{0,19}$/.test(String(x.itemId || ''))) continue;
+    const r = registre[cleRegistreFavori(x.itemId, x.acheteurId)];
+    if (r && (Number(r.m) > 0 || Number(r.c) > 0)) { x.deja = Number(r.m) > 0 ? 'registre' : 'conversation'; x.cochable = false; n++; }
+  }
+  return n;
+}
 async function noterApercuCarte(uid, a) {
   try {
+    { const rg = await registreFavori(uid); if (rg) marquerDejaContactes(a, rg); }
     { const RB = await bleamCompte(uid).catch(() => null); if (RB && RB.favoris && RB.favoris.actif) a = filtrerApercuFavoris(a, Object.assign({}, RB.favoris, { apresMin: 0 }), await contactsFavoris(String(uid)), Date.now()); }   // 5.410.4 ; 5.419 : sans « N min après le favori » (un envoi qu'il lance)
     const m = (await chrome.storage.local.get(FAVORIS_CARTE_APERCU))[FAVORIS_CARTE_APERCU] || {};
     m[String(uid)] = { at: Date.now(), etat: String(a && a.etat || ''), total: Number(a && a.total) || 0, raison: String(a && a.raison || ''), cochables: cochablesApercu(a) };
