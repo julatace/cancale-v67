@@ -20,7 +20,7 @@ import { motsVendeur } from '../../profilVendeur.js';
 import { colisDuPoint, trierPoints, mentionVerif } from '../../retraitsVue.js';
 import { rangeeRetrait } from '../../contenuColis.js';
 import { Guichet } from '../Guichet.jsx';
-import { lireRetraitsVitrine, abonnerRetraitsVitrine, poserVueAchats } from '../../achats/vitrineRetraits.js';
+import { lireRetraitsVitrine, abonnerRetraitsVitrine } from '../../achats/vitrineRetraits.js';
 import { useTuilesSites } from '../../achats/tuilesAchatsSites.js';
 import { useChoixAchats, voitSite, voitCompte } from '../../achats/FiltreAchats.jsx';
 import { nomPlateforme } from '../../plateformes.js';
@@ -273,7 +273,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
         </ul>
       ) : <p className="achv-vide" data-av-vide="">{mots.length || filtreEff ? tr('av.rienIci') : tr('av.aucunAchat')}</p>}
       {liste.length > voir ? <button type="button" className="achv-plus" data-av-plus="" onClick={() => setVoir((v) => v + PAR_PAGE)}>{tr('av.voirPlus', { n: Math.min(PAR_PAGE, liste.length - voir) })}</button> : null}
-      <button type="button" className="achv-tableau" data-av-tableau="" onClick={() => poserVueAchats('tableau')}>{tr('av.tableau')}</button>
+      {/* (6 déc.) « Tableau détaillé » n'est plus un lien au bas de la grille : le choix « Photos · Liste » est en haut (src/achats/VueAchats.jsx). */}
       {feuilleGuichet}
     </section>
   );

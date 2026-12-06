@@ -67,7 +67,19 @@ const FiltreSeulVentes = aLaDemandeDiscret(() => import('../natif/ecrans/VentesT
 // (api/_lib/plan-regle.js) sur l'identité que la vente PORTE (`compteDeVente`).
 const horsPlanAutre = (plateforme, v) => venteAutreHorsPlan(reglePlanCourante(), plateforme, compteDeVente(plateforme, v));
 // ⟦← App.jsx #7⟧
+// (2 déc., ebay-parite — budget de démarrage ; 5 déc., fin-1649 : porté ici depuis App.jsx) Les règles eBay de Ventes · Toutes
+// (src/ebayPariteVentes.js) arrivent À LA DEMANDE : tant qu'elles ne sont pas là (quelques ms), une vente eBay dit l'état
+// d'`etatCommandeEbay` et son montant « — » (pas su), jamais le prix brut ; la liste se redessine à leur arrivée.
+const _epv = { m: null, p: null };
+function useEbayPariteVentes() {
+  const [m, setM] = React.useState(_epv.m);
+  React.useEffect(() => { if (m) return undefined; let vivant = true;
+    (_epv.p || (_epv.p = import('../ebayPariteVentes.js'))).then((x) => { _epv.m = x; if (vivant) setM(x); }, () => { _epv.p = null; });
+    return () => { vivant = false; }; }, [m]);
+  return m;
+}
 function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false }) {
+  const EPV = useEbayPariteVentes();
   const [, majRelier] = React.useReducer((n) => n + 1, 0);
   React.useEffect(() => { window.addEventListener('vrm:relier-ventes', majRelier); return () => window.removeEventListener('vrm:relier-ventes', majRelier); }, []);
   // (19 nov., Ventes « comme avant ») La liste d'avant pour tout le monde (les rangées A du 17 nov. sont retirées).
@@ -158,10 +170,13 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
       for (const c of ebayTous.items) {
         if (!c || !c.orderId) continue;
         const li = (c.lineItems || [])[0] || {};
-        const st = c.pricingSummary && c.pricingSummary.priceSubtotal;
+        // (1er déc., ebay-parite) Comme une vente Vinted : l'ÉTAT dit le geste (« À expédier » ⇒ « À envoyer », puis « Expédiée »)
+        // — avant, toute commande engagée disait « Payée » — et le MONTANT est ce que la vente rapporte (`montantRecuEbay`, §5) ;
+        // frais inconnus ou autre devise ⇒ « — » et la raison sur la rangée, jamais le prix brut présenté comme reçu.
+        const ag = EPV ? EPV.argentVenteEbayLigne(c, { recu: montantRecuEbay }) : { prix: null, devise: 'EUR', vendu: null, deviseVendu: 'EUR', raison: '' };
         out.push({ hp: horsPlanAutre('ebay', c) ? compteDeVente('ebay', c) : null, cle: 'ebay:' + c.orderId, site: 'ebay', id: String(c.orderId), compteRef: c._compte, titre: li.title || 'Commande eBay', t: ts(c.creationDate),
-          prix: st && st.value != null ? euro(st.value) : null, devise: (st && st.currency) || 'EUR',
-          etat: commandeEbayEngagee(c) ? 'Payée' : (etatCommandeEbay(c).label || 'Annulée ou remboursée'), compte: compteVenteEbay(c, null) || '', compteCle: identiteCompteVente('ebay', c) ? 'ebay:' + identiteCompteVente('ebay', c) : '', num: numLigneEbay(c, li) || '', photo: photoArticle(li) || photoArticle(c) || null,
+          prix: ag.prix, devise: ag.devise, vendu: ag.vendu, deviseVendu: ag.deviseVendu, ...(ag.raison && commandeEbayEngagee(c) ? { detail: tr('ebpar.raison.' + ag.raison, { devise: ag.autreDevise || '' }) } : {}),
+          etat: EPV ? EPV.etatVenteEbayLigne(c, { etat: etatCommandeEbay, engagee: commandeEbayEngagee }) : (etatCommandeEbay(c).label || 'Annulée ou remboursée'), compte: compteVenteEbay(c, null) || '', compteCle: identiteCompteVente('ebay', c) ? 'ebay:' + identiteCompteVente('ebay', c) : '', num: numLigneEbay(c, li) || '', photo: photoArticle(li) || photoArticle(c) || null,
           // (21 nov.) L'achat d'une vente eBay (sa commande, l'annonce de sa ligne) : « Relier » et « Prix d'achat » sur la rangée.
           ordre: c, brut: c, annonce: li.legacyItemId != null ? String(li.legacyItemId) : null, marque: extractBrand(String(li.title || '')) || '' });
       }
@@ -186,7 +201,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
     // (jamais datée au hasard). La règle unique (src/ordreRecent.js, lot AJ du 9 nov.).
     return ordreRecent(out, (l) => l.t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sites, ventesVinted, panelOff, lbcVentes, lbcLu, ebayTous, vc, annLbc, vcLocDep.departsCle, bordTParTx, sigPlanT, versionPhotos]);
+  }, [sites, ventesVinted, panelOff, lbcVentes, lbcLu, ebayTous, vc, annLbc, vcLocDep.departsCle, bordTParTx, sigPlanT, versionPhotos, EPV]);
   // (22 nov., Julien : « les ventes annulées pour chaque plateforme doivent être comptabilisées ») LES ANNULÉES de cette
   // liste, par IDENTITÉ (`site:n°`), d'après la règle commune (src/ventesAnnulees.js — chaque plateforme par SA règle).
   // Chaque ligne annulée porte son motif (`annul`) ; au téléphone elles sont rangées dans UN groupe replié « Annulées ».
@@ -362,7 +377,8 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
       <Natif.Feuille ouverte titre={l.titre || ''} onFermer={() => setVenteEbay(null)} attrs={{ 'data-toutes-fiche-vente': l.site, ...(eb ? { 'data-toutes-fiche-ebay': l.id } : {}) }}>
         <Natif.Groupe>
           <Natif.Rangee titre={l.compte || NOM[l.site] || l.site} sousTitre={[NOM[l.site] || l.site, l.etat ? motEtatVente(l.etat) : '', l.num ? 'N° ' + l.num : ''].filter(Boolean).join(' · ')}/>
-          {l.site !== 'vestiaire' ? <Natif.Rangee titre={tr('vv.fiche.vendu')} valeur={prix(l) || '—'} valeurForte={!eb} attrs={{ 'data-toutes-vendu': prix(l) || '' }}/> : null}
+          {l.site !== 'vestiaire' ? (() => { const v = eb ? (l.vendu != null ? montant(l.vendu, { devise: l.deviseVendu || 'EUR' }) : '') : prix(l);   // (1er déc.) eBay : le prix des articles, à part de ce qui est reçu
+            return <Natif.Rangee titre={tr('vv.fiche.vendu')} valeur={v || '—'} valeurForte={!eb} attrs={{ 'data-toutes-vendu': v || '' }}/>; })() : null}
           {eb ? <Natif.Rangee titre={tr('vv.fiche.pourToi')} valeur={pourToi} valeurForte attrs={{ 'data-toutes-pour-toi': recu && Number.isFinite(recu.eur) ? String(recu.eur) : '' }}/> : null}
           {l.site === 'vestiaire' ? <Natif.Rangee titre={tr('vv.fiche.pourToi')} valeur={prix(l) || '—'} valeurForte attrs={{ 'data-toutes-pour-toi': prix(l) || '' }}/> : null}
         </Natif.Groupe>
