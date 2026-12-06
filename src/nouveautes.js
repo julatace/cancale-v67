@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (6 déc., Paramètres 2/4) Les noms qui disaient mal ce qu'ils font, et une ligne courte sous chaque réglage, au téléphone aussi.
+  { id: 'parametres-noms-clairs', date: '2026-12-06', titre: 'Paramètres : des noms clairs, une ligne chacun', phrase: 'Chaque réglage dit ce qu’il fait, en huit mots au plus.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (6 déc., Julien : « réorganise les paramètres ») Huit catégories par geste au lieu de treize : mêmes réglages, rangés autrement.
   { id: 'parametres-huit-categories', date: '2026-12-06', titre: 'Paramètres rangés en huit catégories', phrase: 'Comptes, extension, ventes, argent : chaque réglage à sa place.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (6 déc., Julien : « je ne peux pas mettre en liste une fois que j'ai mis l'autre option ») « Photos · Liste » en haut d'Achats.
@@ -41,6 +43,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ebay-parite', date: '2026-12-06', titre: 'eBay dans Annonces, comme Vinted', phrase: 'En ligne, retirées et vendues ; Ventes dit « À envoyer ».', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (5 déc., fin-1569 — reprend l'ancienne #1569) docs/passation/2026-12-01-agir-connecte-partout.md.
   { id: 'agir-connecte-partout', date: '2026-12-06', titre: 'Un compte pas connecté : boutons éteints', phrase: 'Une ligne courte dit pourquoi ; tout reste visible.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  { id: 'achats-points-relais', date: '2026-12-06', titre: 'Achats : points relais et argent à revenir', phrase: 'Chaque achat dit son transporteur ; un colis pas retiré, son remboursement.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (5 déc., ligne-plateforme-partout) Le Stock prend la rangée Plateformes · Comptes de Ventes, Annonces et Messages (logos des
   // sites, « Comptes » à droite, plusieurs cochés) ; Colis et Commandes (Ventes) l'avaient déjà (#1755). Banc ligne-plateforme-partout.
   { id: 'stock-sites-comptes', date: '2026-12-05', titre: 'Stock : sites et comptes en haut', phrase: 'Les logos des sites et « Comptes », comme dans Ventes.', tab: 'garage', pour: 'tous', mode: 'tous' },
@@ -291,6 +294,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'argent-visuel', date: '2026-12-02', titre: 'Factures et prix en images', phrase: 'Anneaux, graphique et top 3 : moins de texte.', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (2 déc., lot ventes-relier-achat) docs/passation/2026-12-02-ventes-relier-achat.md : « Relier un achat » sur chaque vente ; l'annonce se relie seule.
   { id: 'ventes-relier-achat', date: '2026-12-02', titre: 'Ventes : relier un achat', phrase: 'L’annonce se relie seule ; « Attente Vinted » sinon.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (1er déc., Julien : « Vestiaire parfait, nickel ») docs/passation/historique-vestiaire.md (« Vestiaire nickel ») : le tout des ventes Vestiaire en tête de la carte.
+  { id: 'vestiaire-ventes-tout', date: '2026-12-01', titre: 'Ventes Vestiaire : en cours, finalisées, annulées', phrase: 'Filtre Vestiaire : vendu, bénéfice, à venir en tête.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (1er déc., lot parrainage-visible) docs/passation/2026-12-01-parrainage-visible.md : la carte « Invite un vendeur ».
   { id: 'parrainage-carte', date: '2026-12-01', titre: 'Invite un vendeur en un toucher', phrase: 'Ton lien, tes invités, tes payants et tes gains, sur Aujourd’hui.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., lot aide-question) docs/passation/2026-12-01-aide-question.md : « Une question ? », la réponse en un toucher.
