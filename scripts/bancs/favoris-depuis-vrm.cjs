@@ -39,7 +39,8 @@ const MUTATIONS = {
   // la porte ignorée : les gestes restent permis sans extension
   'porte': [[/permis:(\w+)&&(\w+)\.length>0,n:\2\.length\}/g, 'permis:$2.length>0,n:$2.length}']],
   // un déjà contacté redevient cochable
-  'deja': [[/if\((\w+)\.envoi==="envoye"\)return"deja"/g, 'if($1.envoi==="envoye")return"choisir"']],
+  // « Déjà contacté » devient cochable (forme minifiée : chaîne de ternaires `x.deja?"deja":…`).
+  'deja': [[/return (\w+)\.deja\?"deja":/g, 'return $1.deja?"choisir":'], [/(\w+)\.envoi==="envoye"\|\|/g, '$1.envoi==="__jamais__"||']],
 };
 if (process.argv.includes('--prouve')) {
   const lancer = (extra) => spawnSync(process.execPath, [__filename, ...extra], { stdio: ['ignore', 'pipe', 'pipe'], env: process.env, timeout: 1500000, encoding: 'utf8' });
