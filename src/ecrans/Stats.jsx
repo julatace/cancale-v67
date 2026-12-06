@@ -1886,10 +1886,10 @@ function StatsPlus({ natif = false, evolution = null, V, partielVendu, lp, stock
 function BlocPariteSite({ B, jours }) {
   if (!B) return <div className="vrm-sv-vide">—</div>;
   const ligne = (k, lib, val, sous, attrs) => (
-    <div className="vrm-sv-ligne-compte vrm-pa-ligne" data-pa-chiffre={k} {...(attrs || {})}>
-      <span className="vrm-sv-nom">{lib}<span className="vrm-pa-sous">{sous}</span></span>
+    <div className="vrm-sv-ligne-compte vrm-svpa-ligne" data-pa-chiffre={k} {...(attrs || {})}>
+      <span className="vrm-sv-nom">{lib}<span className="vrm-svpa-sous">{sous}</span></span>
       <span className="vrm-sv-n"/>
-      <span className="vrm-display vrm-pa-val" data-vide={val === '—' ? '1' : undefined}>{val}</span>
+      <span className="vrm-display vrm-svpa-val" data-vide={val === '—' ? '1' : undefined}>{val}</span>
     </div>
   );
   const D = B.delai;
@@ -1906,15 +1906,15 @@ function BlocPariteSite({ B, jours }) {
   // rangées de « — », UNE phrase qui dit quoi faire pour les avoir (ou qu'il n'y a rien à mesurer). Les règles ne changent pas.
   if ((!D || B.n === 0 || D.nDelai === 0) && B.taux == null && !(V && V.classes.length)) {
     const cle = !D || B.enLigne == null ? 'pa.rien.lire' : B.n === 0 ? 'pa.rien.aucune' : 'pa.rien.dates';
-    return <div className="vrm-sv-lignes vrm-pa" data-sv-etat={D ? 'lu' : 'passu'} data-pa-n={B.n} data-pa-rien={cle.slice(8)}><p className="vrm-sv-note vrm-pa-rien">{tr(cle, { site: B.site })}</p></div>;
+    return <div className="vrm-sv-lignes vrm-svpa" data-sv-etat={D ? 'lu' : 'passu'} data-pa-n={B.n} data-pa-rien={cle.slice(8)}><p className="vrm-sv-note vrm-svpa-rien">{tr(cle, { site: B.site })}</p></div>;
   }
   const maxR = V && V.classes.length ? Math.max(...V.classes.map((g) => g.mediane), 1) : 1;
   const maj = (k) => k.replace(/(^|\s)(\p{Ll})/gu, (m, e, c) => e + c.toUpperCase());
   return (
-    <div className="vrm-sv-lignes vrm-pa" data-sv-etat={D ? 'lu' : 'passu'} data-pa-n={B.n}>
+    <div className="vrm-sv-lignes vrm-svpa" data-sv-etat={D ? 'lu' : 'passu'} data-pa-n={B.n}>
       {lDelai}
       {lTaux}
-      <p className="vrm-pa-vite-titre">{tr('pa.vite')}</p>
+      <p className="vrm-svpa-vite-titre">{tr('pa.vite')}</p>
       {!V ? <p className="vrm-sv-note" data-pa-vite="passu">{tr('pa.datesPasLues', { site: B.site })}</p>
         : V.classes.length ? V.classes.map((g) => (
           <div key={g.k} className="vrm-sv-ligne-rapide" data-pa-rapide={g.k} data-mediane={g.mediane} data-ndelai={g.nDelai}>
