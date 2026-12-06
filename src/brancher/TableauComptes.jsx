@@ -71,7 +71,7 @@ function texteFrein(f) {
 function texteStatut(st) {
   if (st === undefined) return tr('edc.st.lecture');
   if (st.code === 'restreint') return st.jusqua ? tr('edc.st.restreint', { date: dateLoc(st.jusqua, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }) }) : tr('edc.st.restreintSansDate');
-  if (st.code === 'passu') return tr(st.raison === 'echue' ? 'edc.st.echue' : 'edc.st.passu');
+  if (st.code === 'passu') return tr('edc.st.passu');
   return tr('edc.st.' + st.code);
 }
 

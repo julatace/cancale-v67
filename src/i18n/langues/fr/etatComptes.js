@@ -64,7 +64,6 @@ export default {
   "edc.st.suspendu": "Compte suspendu",
   "edc.st.actif": "Aucune restriction",
   "edc.st.passu": "— · état pas encore lu",
-  "edc.st.echue": "— · restriction finie, pas relue",
   "edc.st.lecture": "…",
   "edc.b.voir-vinted": "Voir sur Vinted",
   "edc.pq.6": "Restreint : ni nouvel article, ni modification, ni vente jusqu’à la date dite par Vinted. Suspendu : Vinted a fermé l’accès au compte.",

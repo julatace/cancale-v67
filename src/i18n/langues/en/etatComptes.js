@@ -64,7 +64,6 @@ export default {
   "edc.st.suspendu": "Account suspended",
   "edc.st.actif": "No restriction",
   "edc.st.passu": "— · status not read yet",
-  "edc.st.echue": "— · restriction over, not re-read",
   "edc.st.lecture": "…",
   "edc.b.voir-vinted": "View on Vinted",
   "edc.pq.6": "Restricted: no new item, no edit, no sale until the date Vinted gives. Suspended: Vinted has closed access to the account.",

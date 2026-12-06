@@ -64,7 +64,6 @@ export default {
   "edc.st.suspendu": "Account sospeso",
   "edc.st.actif": "Nessuna limitazione",
   "edc.st.passu": "— · stato non ancora letto",
-  "edc.st.echue": "— · limitazione finita, non riletta",
   "edc.st.lecture": "…",
   "edc.b.voir-vinted": "Vedi su Vinted",
   "edc.pq.6": "Limitato: nessun nuovo articolo, nessuna modifica, nessuna vendita fino alla data indicata da Vinted. Sospeso: Vinted ha chiuso l’accesso all’account.",

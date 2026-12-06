@@ -56,34 +56,39 @@ export function pauseVinted({ faits, diag, maintenant }) {
 }
 
 // L'ÉTAT DU COMPTE CHEZ VINTED (5 déc., Julien : « Compte restreint jusqu'au 09 12 2026 » — ni nouvel article, ni
-// modification, ni vente jusqu'à cette date). La preuve est celle que l'extension range dans `panel_comptes_etat.comptes[uid]`
-// (src/compteBloque.js : `etat: 'banni' | 'actif'` lu sur le profil ; le lot `claude/compte-restreint` y ajoute RESTREINT
-// avec sa date de fin, et BANNI / SUSPENDU). Lecture DÉFENSIVE : une forme inconnue ou absente ⇒ « pas su » (« — »),
-// jamais « actif » ; une restriction dont la date est passée n'est plus redite (pas encore relue) ⇒ « pas su ».
-//   undefined on lit · null pas su · { code: 'restreint' (jusqua ms|null) | 'suspendu' | 'actif' | 'passu' }
-const CLES_FIN = ['jusqua', 'jusquAu', 'fin', 'finAt', 'restreintJusqua', 'restrictionJusqua', 'until', 'ends_at', 'end'];
+// modification, ni vente jusqu'à cette date). La preuve est celle que l'extension range dans `panel_comptes_etat.comptes[uid]` :
+//   · `etat: 'banni'` (profil lu, src/compteBloque.js) ⇒ suspendu ;
+//   · `restriction: { sorte: 'restreint' | 'suspendu', jusqua: 'AAAA-MM-JJ' | null, depuis, vu, preuve, fin? }` (PR #1785,
+//     src/compteRestreint.js, ext. 5.553) : sans `fin` elle est EN COURS (même après sa date : seule une lecture fraîche la
+//     lève) ; `fin` posée = levée.
+// Lecture DÉFENSIVE : pas de champ `restriction` (extension d'avant, ou rien lu) ou forme inconnue ⇒ « pas su » (« — »),
+// jamais « aucune restriction » ; seule une restriction LEVÉE (prouvée) dit « aucune restriction ».
+//   undefined on lit · { code: 'restreint' (jusqua ms|null) | 'suspendu' | 'actif' | 'passu' }
 export function dateFin(v) {
   if (v == null || v === '') return null;
   if (typeof v === 'number' || /^\d{10,13}$/.test(String(v))) { const n = Number(v); const ms = n < 1e12 ? n * 1000 : n; return Number.isFinite(ms) && ms > 0 ? ms : null; }
   const s = String(v).trim();
-  const fr = s.match(/^(\d{1,2})[\s./-](\d{1,2})[\s./-](\d{4})$/);   // « 09 12 2026 », « 09/12/2026 »
-  if (fr) { const ms = Date.UTC(Number(fr[3]), Number(fr[2]) - 1, Number(fr[1]), 23, 59); return Number.isFinite(ms) ? ms : null; }
-  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);   // « 2026-12-09 » : jusqu'au bout de ce jour
-  if (iso) return Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]), 23, 59);
+  // Un JOUR (« 2026-12-09 », « 09 12 2026 ») se range à midi UTC : le même jour dans tous les fuseaux d'Europe.
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (iso) return Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]), 12);
+  const fr = s.match(/^(\d{1,2})[\s./-](\d{1,2})[\s./-](\d{4})$/);
+  if (fr) return Date.UTC(Number(fr[3]), Number(fr[2]) - 1, Number(fr[1]), 12);
   const t = Date.parse(s); return Number.isFinite(t) ? t : null;
 }
-export function statutCompte(e, maintenant) {
+const PASSU = Object.freeze({ code: 'passu', jusqua: null });
+export function statutCompte(e) {
   if (e === undefined) return undefined;
-  if (!e || typeof e !== 'object') return { code: 'passu', jusqua: null };
-  const etat = String(e.etat || e.statut || '').toLowerCase();
-  if (/^(banni|suspendu|bloque|bloqué|ferme|fermé|banned|suspended)$/.test(etat)) return { code: 'suspendu', jusqua: null };
-  if (/^(restreint|restriction|limite|limité|restricted)$/.test(etat)) {
-    let fin = null; for (const k of CLES_FIN) { if (e[k] != null) { fin = dateFin(e[k]); if (fin) break; } }
-    if (fin && fin <= maintenant) return { code: 'passu', jusqua: null, raison: 'echue' };
-    return { code: 'restreint', jusqua: fin };
-  }
-  if (etat === 'actif') return { code: 'actif', jusqua: null };
-  return { code: 'passu', jusqua: null };
+  if (!e || typeof e !== 'object') return PASSU;
+  const etat = String(e.etat || '').toLowerCase();
+  if (etat === 'banni' || etat === 'suspendu') return { code: 'suspendu', jusqua: null };
+  const r = e.restriction;
+  if (r == null) return PASSU;   // pas de champ : l'extension ne l'a pas (encore) dit
+  if (typeof r !== 'object') return PASSU;
+  if (r.fin) return { code: 'actif', jusqua: null, leve: dateFin(r.fin) };
+  const sorte = String(r.sorte || '').toLowerCase();
+  if (sorte === 'suspendu' || sorte === 'banni') return { code: 'suspendu', jusqua: null };
+  if (sorte === 'restreint') return { code: 'restreint', jusqua: dateFin(r.jusqua), depuis: dateFin(r.depuis) };
+  return PASSU;
 }
 
 // La dernière lecture : { at, vieux } · { at: null, su: true } (jamais lu) · { at: null, su: false } (pas su).
@@ -139,7 +144,7 @@ function ligneVinted(c, ec, f, pause, maintenant) {
   const favoris = sante && nb(sante.favH) != null ? paire(sante.favH, sante.favMaxH) : extEnLecture ? undefined : null;
   // L'état du compte chez Vinted (restreint, suspendu) — `f.etatsComptes` : undefined · null · { uid: … }.
   const etatsC = f.etatsComptes;
-  const statut = etatsC === undefined ? undefined : etatsC === null ? { code: 'passu', jusqua: null } : statutCompte(etatsC[c.id] === undefined ? null : etatsC[c.id], maintenant);
+  const statut = etatsC === undefined ? undefined : etatsC === null ? { code: 'passu', jusqua: null } : statutCompte(etatsC[c.id] === undefined ? null : etatsC[c.id]);
   // LE geste : un compte restreint ou suspendu se VOIT sur Vinted d'abord ; sinon celui de « Brancher VRM » (ouvrir le
   // site, reprendre, revoir) ; une pause repart seule (aucun bouton).
   let geste = statut && (statut.code === 'restreint' || statut.code === 'suspendu') ? 'voir-vinted' : ec && ec.etat !== 'branche' && ec.geste ? ec.geste : null;

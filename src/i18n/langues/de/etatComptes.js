@@ -64,7 +64,6 @@ export default {
   "edc.st.suspendu": "Konto gesperrt",
   "edc.st.actif": "Keine Einschränkung",
   "edc.st.passu": "— · Status noch nicht gelesen",
-  "edc.st.echue": "— · Einschränkung vorbei, nicht neu gelesen",
   "edc.st.lecture": "…",
   "edc.b.voir-vinted": "Auf Vinted ansehen",
   "edc.pq.6": "Eingeschränkt: kein neuer Artikel, keine Änderung, kein Verkauf bis zum von Vinted genannten Datum. Gesperrt: Vinted hat den Zugang zum Konto geschlossen.",

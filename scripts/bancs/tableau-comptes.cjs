@@ -62,11 +62,13 @@ function semer(sc) {
   ligne('ebay_comptes', { comptes: [{ principal: true, pseudo: 'ebay_pro', type: 'pro', site: 'EBAY_FR', deconnecteLe: t - 2 * H }] });
   ligne('ebay_orders', { capturedAt: new Date(t - 5 * H).toISOString(), orders: [] }, t - 5 * H);
   if (sc === 'inconnu') return;
-  // L'état de chaque compte chez Vinted (`panel_comptes_etat`) : E RESTREINT jusqu'à J+4 (« 09 12 2026 » chez Julien, ici
-  // une date relative au jour du banc), F SUSPENDU, D absent de la ligne (« pas su »).
-  const fin = new Date(t + 4 * 24 * H); const jj = (n) => String(n).padStart(2, '0');
-  ligne('panel_comptes_etat', { comptes: { [A]: { etat: 'actif', at: new Date(t).toISOString() }, [B]: { etat: 'actif' }, [C]: { etat: 'actif' },
-    [E]: { etat: 'restreint', jusqua: `${jj(fin.getUTCDate())} ${jj(fin.getUTCMonth() + 1)} ${fin.getUTCFullYear()}`, at: new Date(t).toISOString() }, [F]: { etat: 'suspendu', at: new Date(t).toISOString() } } });
+  // L'état de chaque compte chez Vinted (`panel_comptes_etat`, la forme de PR #1785 : `restriction = { sorte, jusqua:
+  // 'AAAA-MM-JJ', depuis, vu, preuve, fin? }`) : A une restriction LEVÉE (fin posée), E RESTREINT jusqu'à J+4 (« 09 12 2026 »
+  // chez Julien, ici relatif au jour du banc), F SUSPENDU ; B et C « actif » sans champ (extension d'avant) et D absent : pas su.
+  const fin = jourParis(t + 4 * 24 * H), iso = (ms) => new Date(ms).toISOString();
+  const rst = (o) => ({ sorte: 'restreint', jusqua: fin, depuis: iso(t - 2 * H), vu: iso(t - H), preuve: 'bandeau', ...o });
+  ligne('panel_comptes_etat', { comptes: { [A]: { etat: 'actif', at: iso(t), restriction: rst({ jusqua: jourParis(t - 24 * H), fin: iso(t - H) }) }, [B]: { etat: 'actif', at: iso(t) }, [C]: { etat: 'actif' },
+    [E]: { etat: 'actif', at: iso(t), restriction: rst() }, [F]: { etat: 'actif', at: iso(t), restriction: rst({ sorte: 'suspendu', jusqua: null }) } } });
   // Les lectures Vinted (la vraie trace : `harvest_*`) : A il y a 3 min, B il y a 30 h, C il y a 2 h ; D jamais.
   for (const [u, age] of [[A, 3 * MIN], [B, 30 * H], [C, 2 * H]]) ligne(`harvest_${u}_listings`, { capturedAt: new Date(t - age).toISOString(), nItems: 3, payload: { items: [] } }, t - age);
   // Les compteurs publiés par l'extension (`actions_compte_{uid}_{navigateur}`) — D n'en a aucun (inconnu).
@@ -164,10 +166,10 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
         dit(c.frein === 'captcha' && c.geste === 'reprendre' && c.bouton, `${nom} : la vérification Vinted ⇒ « Reprendre »`, JSON.stringify(c));
       }
       if (sc === 'tableau' || sc === 'pause') {
-        const finAtt = new Date(Date.now() + 4 * 24 * H); const finMs = Date.UTC(finAtt.getUTCFullYear(), finAtt.getUTCMonth(), finAtt.getUTCDate(), 23, 59);
+        const [fa, fm, fj] = jourParis(Date.now() + 4 * 24 * H).split('-').map(Number); const finMs = Date.UTC(fa, fm - 1, fj, 12);
         dit(re.statut === 'restreint' && Number(re.statutJusqua) === finMs && re.bande === 'restreint' && /Restreint jusqu’au \d/.test(re.texte) && re.geste === 'voir-vinted' && re.bouton, `${nom} : le compte restreint dit « Restreint jusqu’au … » en tête, et « Voir sur Vinted »`, JSON.stringify(re));
         dit(su.statut === 'suspendu' && su.bande === 'suspendu' && su.geste === 'voir-vinted' && su.bouton, `${nom} : le compte suspendu dit « Compte suspendu » en tête, et « Voir sur Vinted »`, JSON.stringify(su));
-        dit(d.statut === 'passu' && a.statut === 'actif', `${nom} : absent de l’état des comptes ⇒ « — » (pas su) ; lu actif ⇒ aucune restriction`, JSON.stringify([d.statut, a.statut]));
+        dit(d.statut === 'passu' && b.statut === 'passu' && a.statut === 'actif', `${nom} : absent ou sans champ restriction ⇒ « — » (pas su) ; restriction levée ⇒ aucune restriction`, JSON.stringify([d.statut, b.statut, a.statut]));
       }
       if (sc === 'tableau') dit(a.ton === 'ok' && !a.bouton && a.frein === 'aucun' && !e.pause, `${nom} : le compte sain est « OK », sans bouton ; aucune pause`, JSON.stringify({ a, p: e.pause }));
       if (sc === 'pause') {

@@ -32,10 +32,10 @@ const MUTATIONS = {
   'ebay-delie': ["geste: delie ? 'relier-ebay' : null", 'geste: null'],
   'req-inventee': ["if (!r || typeof r !== 'object' || typeof r.c !== 'string' || !r.c) return null;", "if (!r || typeof r !== 'object') return { m: 'GET', h: 'www', c: '/api' };"],
   'lus-en-cours': ["const lu = !at && f.lusVinted === undefined ?", "const lu = false ?"],
-  'restreint-oublie': ["if (/^(restreint|restriction|limite|limité|restricted)$/.test(etat)) {", "if (false) {"],
-  'absent-vaut-actif': ["statutCompte(etatsC[c.id] === undefined ? null : etatsC[c.id], maintenant)", "statutCompte(etatsC[c.id] === undefined ? { etat: 'actif' } : etatsC[c.id], maintenant)"],
-  'restreint-echu': ["if (fin && fin <= maintenant) return { code: 'passu'", "if (false) return { code: 'passu'"],
-  'date-fr': ["const fr = s.match(", "const fr = null && s.match("],
+  'restreint-oublie': ["if (sorte === 'restreint') return", "if (false) return"],
+  'absent-vaut-actif': ["if (r == null) return PASSU;", "if (r == null) return etat === 'actif' ? { code: 'actif', jusqua: null } : PASSU;"],
+  'leve-oublie': ["if (r.fin) return { code: 'actif'", "if (false) return { code: 'actif'"],
+  'banni-oublie': ["if (etat === 'banni' || etat === 'suspendu') return", "if (etat === 'suspendu') return"],
   'favoris-zero': ["const favoris = sante && nb(sante.favH) != null ? paire(sante.favH, sante.favMaxH) :", "const favoris = sante && nb(sante.favH) != null ? paire(sante.favH, sante.favMaxH) : true ? paire(0, 15) :"],
 };
 
@@ -165,18 +165,20 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
   dit(L(tlu, 'vinted:' + D).lu.lecture === true && L(tlu, 'vinted:' + D).lu.su === false, 'B6 dates de lecture pas encore arrivées : « … », jamais « jamais lu »', js(L(tlu, 'vinted:' + D).lu));
   const tlk = tableau((f) => { f.lus.vinted = {}; }, null, null);
   dit(L(tlk, 'vinted:' + D).lu.su === false && !L(tlk, 'vinted:' + D).lu.lecture, 'B7 dates de lecture ratées : « pas su », jamais « jamais lu »', js(L(tlk, 'vinted:' + D).lu));
-  // ── R. Restreint · suspendu · pas su (Julien, 5 déc. : « Compte restreint jusqu'au 09 12 2026 ») ──
-  const FIN = Date.UTC(2026, 11, 9, 23, 59);
-  for (const [forme, e] of [['« 09 12 2026 »', { etat: 'restreint', jusqua: '09 12 2026' }], ['ISO « 2026-12-09 »', { etat: 'restreint', fin: '2026-12-09' }], ['ms', { etat: 'restreint', jusqua: FIN }], ['secondes', { etat: 'restreint', jusqua: Math.floor(FIN / 1000) }]]) {
-    const r = L(tableau(null, null, undefined, { [A]: e, [B]: { etat: 'actif' } }), 'vinted:' + A);
-    dit(r.statut && r.statut.code === 'restreint' && r.statut.jusqua === FIN && r.geste === 'voir-vinted' && r.ton === 'geste', `R1 restreint (${forme}) : « Restreint jusqu’au 9 déc. 2026 », geste « Voir sur Vinted »`, js(r.statut) + ' ' + r.geste);
-  }
-  const rs = tableau(null, null, undefined, { [A]: { etat: 'banni', at: T0 }, [B]: { etat: 'suspendu' }, [C]: { etat: 'actif' } });
+  // ── R. Restreint · suspendu · pas su (Julien, 5 déc. : « Compte restreint jusqu'au 09 12 2026 ») — la forme de PR #1785 :
+  //    `panel_comptes_etat.comptes[uid].restriction = { sorte, jusqua: 'AAAA-MM-JJ' | null, depuis, vu, preuve, fin? }`.
+  const FIN = Date.UTC(2026, 11, 9, 12);
+  const RS = (o) => ({ etat: 'actif', at: new Date(T0).toISOString(), restriction: { sorte: 'restreint', jusqua: '2026-12-09', depuis: new Date(T0 - 2 * H).toISOString(), vu: new Date(T0 - H).toISOString(), preuve: 'bandeau', ...o } });
+  const r1 = L(tableau(null, null, undefined, { [A]: RS() }), 'vinted:' + A);
+  dit(r1.statut && r1.statut.code === 'restreint' && r1.statut.jusqua === FIN && r1.geste === 'voir-vinted' && r1.ton === 'geste', 'R1 restreint (2026-12-09) : « Restreint jusqu’au 9 déc. », geste « Voir sur Vinted »', js(r1.statut) + ' ' + r1.geste);
+  const r1b = L(tableau(null, null, undefined, { [A]: RS({ jusqua: '2026-12-01' }) }), 'vinted:' + A);
+  dit(r1b.statut.code === 'restreint', 'R1b une restriction sans « fin » reste en cours après sa date (seule une lecture fraîche la lève)', js(r1b.statut));
+  const rs = tableau(null, null, undefined, { [A]: { etat: 'banni', at: T0 }, [B]: RS({ sorte: 'suspendu', jusqua: null }), [C]: RS({ fin: new Date(T0 - H).toISOString() }) });
   dit(L(rs, 'vinted:' + A).statut.code === 'suspendu' && L(rs, 'vinted:' + B).statut.code === 'suspendu' && L(rs, 'vinted:' + A).geste === 'voir-vinted', 'R2 banni / suspendu : « Compte suspendu », « Voir sur Vinted »', js([L(rs, 'vinted:' + A).statut, L(rs, 'vinted:' + B).statut]));
-  dit(L(rs, 'vinted:' + C).statut.code === 'actif' && L(rs, 'vinted:' + D).statut.code === 'passu', 'R3 « actif » lu ⇒ aucune restriction ; compte absent de la ligne ⇒ « pas su », jamais « actif »', js([L(rs, 'vinted:' + C).statut, L(rs, 'vinted:' + D).statut]));
-  const ri = tableau(null, null, undefined, { [A]: { etat: 'restreint', jusqua: T0 - H }, [B]: { etat: 'nouveau_mot' }, [C]: 'restreint' });
-  dit(L(ri, 'vinted:' + A).statut.code === 'passu' && L(ri, 'vinted:' + B).statut.code === 'passu' && L(ri, 'vinted:' + C).statut.code === 'passu', 'R4 restriction échue, forme inconnue, valeur non objet ⇒ « pas su »', js([L(ri, 'vinted:' + A).statut, L(ri, 'vinted:' + B).statut, L(ri, 'vinted:' + C).statut]));
-  const rsd = L(tableau(null, null, undefined, { [A]: { etat: 'restreint' } }), 'vinted:' + A);
+  dit(L(rs, 'vinted:' + C).statut.code === 'actif' && L(rs, 'vinted:' + D).statut.code === 'passu', 'R3 restriction LEVÉE (fin posée) ⇒ aucune restriction ; compte absent de la ligne ⇒ « pas su »', js([L(rs, 'vinted:' + C).statut, L(rs, 'vinted:' + D).statut]));
+  const ri = tableau(null, null, undefined, { [A]: { etat: 'actif' }, [B]: RS({ sorte: 'nouveau_mot' }), [C]: { etat: 'actif', restriction: 'restreint' } });
+  dit(['vinted:' + A, 'vinted:' + B, 'vinted:' + C].every((k) => L(ri, k).statut.code === 'passu'), 'R4 « actif » sans champ restriction (extension d’avant), sorte inconnue, valeur non objet ⇒ « pas su », jamais « aucune restriction »', js(['vinted:' + A, 'vinted:' + B, 'vinted:' + C].map((k) => L(ri, k).statut)));
+  const rsd = L(tableau(null, null, undefined, { [A]: RS({ jusqua: null }) }), 'vinted:' + A);
   dit(rsd.statut.code === 'restreint' && rsd.statut.jusqua === null, 'R5 restreint sans date ⇒ restreint, fin « — » (jamais une date inventée)', js(rsd.statut));
   dit(L(tableau(null, null, undefined, null), 'vinted:' + A).statut.code === 'passu' && L(tableau(null, null, undefined, 'enCours'), 'vinted:' + A).statut === undefined, 'R6 ligne pas lue ⇒ « pas su » ; en lecture ⇒ undefined', '');
   // ── C. Les textes, la page, la feuille de style ──
