@@ -30,6 +30,11 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., ext. 5.552, `averifierseul`) un favori « à vérifier » est relu SEUL par l'extension après la pause de Vinted (la même
+  // lecture que la relecture d'après l'envoi) : « Envoyé » ou « Pas parti » ; 5 relectures au plus, puis la raison dite sur la rangée.
+  { id: 'favoris-a-verifier-seul-5552', date: '2026-12-05', titre: 'Favoris : « à vérifier » se règle seul', phrase: 'Extension 5.552.0 : VRM relit la conversation et tranche lui-même.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  // (5 déc., A2) La même rangée Plateformes · Comptes, tout en haut d'Achats (choix multiples).
+  { id: 'achats-rangee-plateformes', date: '2026-12-05', titre: 'Achats : plateformes et comptes en haut', phrase: 'Coche un ou plusieurs sites, un ou plusieurs comptes.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (5 déc., fin-1591, reprend #1591 du 1er déc.) docs/passation/2026-12-01-relier-achats-enregistre.md : un lien d'achat posé n'est plus
   // effacé par un écran resté ouvert (src/gardeLiens.js) ; une écriture refusée dit « Pas enregistré » + « Réessayer ».
   { id: 'relier-enregistre', date: '2026-12-05', titre: 'Un achat relié reste relié', phrase: 'Le lien tient, même avec plusieurs écrans ouverts.', tab: 'ventes', pour: 'tous', mode: 'tous' },
