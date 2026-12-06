@@ -17,7 +17,7 @@
 /* eslint-disable */
 // (1er nov.) Les règles Vestiaire ont UN propriétaire (api/_lib/vestiaire-regle.js),
 // importé tel quel par l'app et ici — ce n'est pas une recopie.
-import { vcVenteAnnulee, montantRecuVc, dateVersementVc, dateVenteVc, etapeMotVc } from './vestiaire-regle.js';
+import { vcVenteAnnulee, montantRecuVc, dateVersementVc, dateVenteVc, etapeMotVc, vcArgentVerse } from './vestiaire-regle.js';
 // (9 nov., suites serveur) L'offre Solo / Pro a UN propriétaire (api/_lib/plan-regle.js),
 // importé tel quel par l'app ET ici : `compteEcarteRegle` (recopié d'App.jsx) l'appelle.
 // La règle de l'offre d'un vendeur est lue côté serveur par api/_lib/plan-vendeur.js
@@ -257,7 +257,9 @@ export const ventesDeclarables = ({ vinted, lbc, ebay, vestiaire, masquee, exclu
     const t = dateVersementVc(v);
     // (4 déc., chasse chiffres) `tsVente` : la date de VENTE (`dateVenteVc`), pour « Finalisé » — `ts` reste celle du versement.
     const tsVenteV = dateVenteVc(v) || null;
-    if (!t) { const et = etapeMotVc(v); if (et === 'versee' || et === 'terminee') { vus.add(id); aDaterOuDeclaree({ id, plateforme: 'Vestiaire', eur: recu.eur, titre: '', masquee: false, tsVente: tsVenteV }); } continue; }
+    // (1er déc., #1576) VERSÉE selon la règle partagée (`vcArgentVerse` : le mot de la liste OU l'étape « paiement » de la frise) :
+    // avant, une vente payée selon la frise seule n'était ni reçue, ni « à dater », ni « à venir ».
+    if (!t) { if (vcArgentVerse(v)) { vus.add(id); aDaterOuDeclaree({ id, plateforme: 'Vestiaire', eur: recu.eur, titre: '', masquee: false, tsVente: tsVenteV }); } continue; }
     const l = { id, plateforme: 'Vestiaire', ts: t, ym: ymDeTs(t), eur: recu.eur, titre: '', masquee: false, tsVente: tsVenteV };
     if (garde(l)) lignes.push(place(l));
   }

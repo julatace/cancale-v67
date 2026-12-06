@@ -3938,12 +3938,10 @@ site ; « Tous », un seul compte VINTED : un compte Leboncoin ne s'y choisissai
   « Moi » n'en font qu'un).
 Captures avant / après : `livraison/ligne-plateforme/` (hors dépôt).
 ## 5 déc. · « État des comptes » : la santé de chaque compte, sur tous les sites (lot sante-comptes, branche `claude/sante-comptes`)
-
 **Demande** : UN endroit visuel qui dit, par compte (Vinted, Leboncoin, Vestiaire, eBay) : branché ou non et dans quel
 navigateur ; lu quand ; pause ou vérification Vinted en cours (heure de reprise, requête refusée si connue) ; les envois du
 jour face aux plafonds ; le geste évident qui répare. Ajout du coordinateur (même jour, capture de Julien « Compte restreint
 jusqu'au 09 12 2026 ») : l'état du compte chez Vinted — « Restreint jusqu'au … », « Suspendu », « pas su » — et « Voir sur Vinted ».
-
 **Ce qui existait, et ce qui a été étendu (rien reconstruit)** :
 - la santé du panneau (ext. 5.420 `santecomptes`, `sante.comptes` de `etatPourApp` : actions h/j, favoris, pause, arrêt) était
   déjà montrée dans « Brancher VRM » (`?tab=extension`), mais repliée sous « Détails » et pour Vinted seul : **c'est elle qui
@@ -3953,7 +3951,6 @@ jusqu'au 09 12 2026 ») : l'état du compte chez Vinted — « Restreint jusqu'a
   la jauge `actions_compte_*` (tous navigateurs) donne actions/h, jour, prudence, vérification ;
 - « Tout va bien ? » (sondes de la base et des envois) et « Ordinateur serveur » (profils) parlent d'autre chose : non touchés ;
   « En direct » reste sous « Détails ». `peutAgir` n'est pas modifié (le tableau ne fait que lire).
-
 **Règle** : `src/brancher/tableauComptes.js` (pure). Sources, toutes déjà là : l'extension de CE navigateur (`pause`,
 `sante.comptes`), `actions_compte_*`, `harvest_*` (dates), `ext_appareil_*` (nom du navigateur), `ebay_comptes` /
 `ebay_orders*`, `panel_comptes_etat` (état du compte chez Vinted, lu par `useComptesBloques`), et une seule projection
@@ -3977,9 +3974,58 @@ la pause quand l'appareil n'a pas d'extension (téléphone). Aucune requête ver
   `vinted.fr/member/{id}`), Relire (pas su). Une pause ou une prudence repart seule : aucun bouton, l'heure.
 - Visuel : une carte par compte (logo, nom, étiquette OK · À faire · En pause · Pas su), une bande d'encre pour restreint /
   suspendu, trois faits courts, trois jauges ; aucune teinte (ni vert, ni orange, ni accent) ; « Pourquoi ? » unique.
-
 **Preuves** : `scripts/audit-tableau-comptes.cjs` (38 contrôles sur les vraies règles, `--prouve` 15/15 mutations) ;
 `scripts/bancs/tableau-comptes.cjs` (trois scènes `tableau`, `pause`, `inconnu` × 390 tactile / 1512 × clair / sombre,
 données inventées, pont d'extension simulé ; data-*, débordements, 44 px, aucune teinte, gestes en un toucher) — rouge sur
 `origin/main` (aucun tableau). Captures : `livraison/sante-comptes/` (hors dépôt).
 Geste de Julien : aucun.
+### 6 déc. — Vitesse d'ouverture hors CSS (branche `claude/vitesse-ouverture-5dec`)
+
+Demande : le job CI « Vitesse d'ouverture (Ventes, non bloquant) » est rouge partout ; rendre l'ouverture plus rapide SANS
+toucher la feuille de style (chantier A3 à part), Ma journée intacte.
+
+**Pourquoi le job est rouge** (`scripts/bancs/ouverture.cjs` scénario 11, iPhone 390 tactile, CPU ×4, 4G lente 150 ms /
+1,6 Mbit/s, base `_base-volume`). Cibles `SEUILS_11` : copie ≤ 1 s, Ventes prêt ≤ 3 s à chaud ET à froid. Journal CI du 5 déc.
+(job 145809178493) : **à froid 16,6 s**, à chaud 6,9 s et 6,8 s, copie 1,06 s puis 0,78 s — 4 rouges. Ce n'est pas un réglage
+manqué : à froid, 1,6 Mo de JS + ~0,4 Mo de CSS à 1,6 Mbit/s font déjà ~10 s de transfert ; à chaud, le fil principal est
+occupé ~6 s (style recalculé sur ~28 900 règles, rendu de Comptabilite).
+
+**Profil (2e ouverture à chaud, ×4, échantillons CDP — `PROFIL=`, `PROFIL_QUOI='à froid'`), les 5 plus gros coûts hors CSS** :
+1. le TRANSFERT à froid : ~60 petits morceaux « ensuite » et Comptabilite (≈ 600 Ko) posés en `modulepreload` basse priorité
+   DÈS index.html partageaient la bande avec le morceau App (970 Ko) — App arrivait à 11,1 s (`JS_11=1` : chaque fichier et
+   l'heure de sa fin) ; « basse priorité » ne suffit pas (HTTP/1.1 du banc, serveur qui ne l'honore pas) ;
+2. le rendu de Comptabilite (`UR`) : ~0,9 s, dont un bloc « bordereaux » recalculé à chaque rendu sans mémo (~0,35 s) et les
+   calculs `useCalcul` (~0,45 s) — pas touché : il touche des règles de colis/impression, à mémoriser avec ses propres bancs ;
+3. l'effet de mise en page de la barre de Ventes (`--n-fsc-h`) SANS liste de dépendances : hauteur relue (mise en page forcée) et
+   ResizeObserver recréé à CHAQUE rendu de Ventes : ~0,6–0,8 s ;
+4. `document.getAnimations()` des entrées calmes (src/entreesCalmes.js) : ~0,7 s, mais dans un rAF juste avant le recalcul de
+   l'image — coût déplacé, pas doublé (même constat que le 5 déc. pour les lectures de mise en page différées) : pas touché ;
+5. ~85–100 lectures à l'ouverture (`fetch` natif ~0,5 s de processeur à lui seul) ; lectures en double : voir ci-dessous.
+Rendus de la coque : AppCoeur ~0,2–0,3 s au total (pas un sujet). localStorage : `getItem`/`setItem` < 0,1 s. Images : rien
+de lourd avant l'écran prêt.
+
+**Corrigé** :
+- `public/demarrage-app.js` : les préchargements en basse priorité (`data-js-ensuite`, `data-js-ouverture`) partent quand les
+  morceaux de `data-js` sont arrivés (ou en échec) ; navigateur sans `modulepreload` : comme avant. Mêmes fichiers, même ordre.
+- `src/natif/ecrans/Ventes.jsx` : la barre collée est mesurée quand son élément change (ref par état, `[elHaut]`), puis par
+  le ResizeObserver — plus à chaque rendu.
+- `src/lecturesPartagees.js` (PR #1804 à part) : jamais deux lectures identiques en vol — une lecture retirée du partage par
+  une écriture est attendue (≤ 1,5 s) avant que l'identique reparte (banc charge-navigateur « coupe », `ebay_programmees` ×2).
+
+**Mesure** (scénario 11, 4 passages en alternance avant / boot seul / tout, même machine, médianes) :
+
+| | à froid | chaud | chaud (2e) | JS reçu avant prêt (froid) |
+|---|---|---|---|---|
+| `main` | 16,75 s (16,6–17,3) | 9,2 s | 9,0 s | 1 585 Ko |
+| + préchargements après App | **14,8 s** (14,3–15,3) | 10,9 s | 8,9 s | 1 130 Ko |
+| + barre de Ventes (tout) | **15,1 s** (14,4–15,4) | 9,4 s | 9,2 s | 1 131 Ko |
+
+À froid : −1,7 à −2 s, hors du bruit (les plages ne se recouvrent pas). À chaud : dans le bruit (±2 s d'un passage à l'autre
+sur cette machine partagée) ; l'effet de la barre se voit au profil (590 → 187 ms échantillonnés) mais pas à l'horloge — le
+fil principal reste tenu par le style.
+
+**La cible 3 s n'est pas tenue et ne le sera pas sans** (1) la feuille de style découpée par écran (A3), (2) le morceau App
+découpé (R7 : 970 Ko compressés avant le moindre écran ; à 1,6 Mbit/s, ~5 s de transfert à lui seul). Le budget n'a PAS été
+relevé : la PR propose à Julien de choisir (cible « 4G lente » réaliste, ou autre profil de réseau pour le froid).
+
+Diagnostic ajouté au banc (facultatif) : `JS_11=1`, `RENDUS_11=1` (copie instrumentée de la dist), `PROFIL_QUOI`.

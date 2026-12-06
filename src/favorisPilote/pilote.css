@@ -1,0 +1,52 @@
+/* ── src/favorisPilote/pilote.css — les favoris pilotés depuis VRM (5 déc., ext. 5.560.0) ──
+   Données, pastilles, icônes : aucune phrase. Gris de l'app, l'accent rare ; aucun orange (l'ambre pour un refus seulement),
+   aucun rouge. 44 px au doigt. Les jetons `--n-*` (src/natif/jetons.css) suivent le clair et le sombre. */
+.vfp { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 16px; min-width: 0; }
+.vfp-comptes { display: flex; flex-wrap: wrap; gap: 6px; }
+.vfp-compte { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--n-bord, rgba(127,127,127,.25)); background: var(--n-carte, transparent);
+  color: var(--n-encre-2, inherit); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vfp-compte[aria-pressed="true"] { background: var(--n-encre, #16181d); color: var(--n-sur-plein, #fff); border-color: transparent; }
+@media (pointer: coarse) { .vfp-compte { min-height: 44px; } }
+.vfp-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 32px; }
+.vfp-pilule { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 11px; border-radius: 999px; background: var(--n-carte-2, rgba(127,127,127,.12));
+  color: var(--n-encre, inherit); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.vfp-pilule svg { flex: none; width: 14px; height: 14px; }
+.vfp-compteur { background: var(--n-encre, #16181d); color: var(--n-sur-plein, #fff); }
+.vfp-rebours { font-size: 14px; letter-spacing: .2px; }
+.vfp-pilule-ambre, .vfp-raison { background: var(--n-ambre-fond, rgba(127,127,127,.12)); color: var(--n-ambre, inherit); box-shadow: inset 0 0 0 1px var(--n-ambre-bord, transparent); }
+.vfp-roue { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: vfp-tour .8s linear infinite; }
+@keyframes vfp-tour { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .vfp-roue { animation: none; } }
+.vfp-gestes { display: flex; flex-direction: column; gap: 6px; border-radius: var(--n-r-carte, 14px); background: var(--n-carte, transparent); box-shadow: var(--n-ombre-xs, none); padding: 8px 0 0; }
+.vfp-gestes > .vfp-raison { align-self: flex-start; margin: 0 14px; }
+.vfp-actions.n-actions { padding: 4px 10px 10px; }
+/* Un geste éteint SE VOIT éteint : gris, sans relief, curseur interdit (« Envoyer » n'est le plein que s'il peut partir). */
+.vfp .vfp-actions .n-bouton[aria-disabled="true"], .vfp .vfp-actions .n-bouton[data-fp-permis="non"] {
+  background: var(--n-carte-2, rgba(127,127,127,.14)) !important; color: var(--n-encre-3, rgba(127,127,127,.9)) !important; box-shadow: none !important; opacity: .7; cursor: not-allowed; }
+.vfp-liste { list-style: none; margin: 0; padding: 0; border-radius: var(--n-r-carte, 14px); background: var(--n-carte, transparent); box-shadow: var(--n-ombre-xs, none); overflow: hidden; }
+.vfp-rangee + .vfp-rangee { border-top: 1px solid var(--n-bord, rgba(127,127,127,.18)); }
+.vfp-rangee-in { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 12px; min-width: 0; }
+label.vfp-rangee-in { cursor: pointer; }
+.vfp-case { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--n-encre, #16181d); cursor: pointer; }
+@media (pointer: coarse) { .vfp-case { width: 24px; height: 24px; } label.vfp-rangee-in { min-height: 60px; } }
+.vfp-case-vide { flex: none; width: 22px; }
+.vfp-photo { flex: none; width: 44px; height: 44px; border-radius: var(--n-r-vignette, 10px); overflow: hidden; background: var(--n-carte-2, rgba(127,127,127,.12));
+  display: inline-flex; align-items: center; justify-content: center; color: var(--n-encre-3, inherit); }
+.vfp-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vfp-texte { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vfp-titre { font-size: 15px; font-weight: 600; color: var(--n-encre, inherit); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vfp-sous { font-size: 13px; color: var(--n-encre-2, inherit); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vfp-pastille { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+  white-space: nowrap; background: var(--n-carte-2, rgba(127,127,127,.12)); color: var(--n-encre-2, inherit); font-variant-numeric: tabular-nums; }
+.vfp-pastille[data-fp-pastille="envoye"] { background: var(--n-encre, #16181d); color: var(--n-sur-plein, #fff); }
+.vfp-pastille[data-fp-pastille="cours"] { background: transparent; color: var(--n-encre, inherit); box-shadow: inset 0 0 0 1.5px var(--n-encre, currentColor); }
+.vfp-pastille[data-fp-pastille="deja"] { background: transparent; box-shadow: inset 0 0 0 1px var(--n-bord, rgba(127,127,127,.35)); }
+.vfp-pastille[data-fp-pastille="pas"], .vfp-pastille[data-fp-pastille="verifier"] { background: var(--n-ambre-fond, rgba(127,127,127,.12)); color: var(--n-ambre, inherit); }
+.vfp-rangee[data-fp-etat="indispo"] .vfp-texte, .vfp-rangee[data-fp-etat="deja"] .vfp-texte { opacity: .72; }
+.vfp-heure { font-weight: 500; opacity: .85; }
+.vfp-ic { font-weight: 700; }
+.vfp-vide { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: var(--n-r-carte, 14px); background: var(--n-carte, transparent); color: var(--n-encre-2, inherit); }
+.vfp-squelette .vfp-rangee-in { min-height: 56px; background: var(--n-squelette, rgba(127,127,127,.08)); }
+.vfp-plus { align-self: center; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--n-bord, rgba(127,127,127,.25)); background: var(--n-carte, transparent);
+  color: var(--n-encre, inherit); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+@media (max-width: 420px) { .vfp-pastille { padding: 0 8px; } .vfp-rangee-in { gap: 8px; padding: 6px 10px; } }
