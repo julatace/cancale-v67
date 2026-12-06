@@ -13,8 +13,16 @@
     };
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     window.va('beforeSend', function (ev) { if (!ev) return null; ev.url = nettoyer(ev.url); return ev; });
-    var s = document.createElement('script');
-    s.defer = true; s.src = '/_vercel/insights/script.js';
-    document.head.appendChild(s);
+    // (6 déc.) Le script n'est posé que s'il est servi en JavaScript : tant que Web Analytics n'est pas activé sur
+    // Vercel, l'adresse répond 404 en texte et la console criait une erreur à chaque ouverture.
+    var src = '/_vercel/insights/script.js';
+    if (typeof fetch !== 'function') return;
+    fetch(src, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+      var type = (r && r.headers && r.headers.get('content-type')) || '';
+      if (!r.ok || !/javascript/i.test(type)) return;
+      var s = document.createElement('script');
+      s.defer = true; s.src = src;
+      document.head.appendChild(s);
+    }).catch(function () { /* jamais gênant */ });
   } catch (e) { /* jamais gênant */ }
 })();
