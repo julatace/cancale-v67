@@ -110,10 +110,32 @@ export function ajouterMesure(lot, ecran, appareil, metrique, valeur) {
 // LE FILTRE (§11 : l'app avant d'envoyer, le serveur avant de ranger). Ne garde
 // que des clés fermées et des entiers bornés ; rend `null` si rien ne reste.
 // Idempotent. Aucune autre propriété du corps ne passe.
+// (5 déc., Administration lot 2) LES GESTES TOUCHÉS — des COMPTES sous des clés FERMÉES : la valeur
+// de l'attribut `data-geste` (convention de l'app) seulement si elle est dans cette liste. Rien d'autre
+// ne sort (ni texte, ni N°, ni identifiant d'annonce) : une clé inconnue est jetée.
+export const BOUTONS = Object.freeze(['ajouter-fil', 'annuler-remise', 'arreter-promo', 'changer-taux', 'chercher', 'fait', 'imprime', 'masquer', 'masquer-retour', 'poser-num', 'promouvoir', 'recu', 'relier', 'relire-fil', 'remettre-en-stock', 'remise-en-stock', 'republier', 'suivre']);
+export const BOUTONS_MAX_PAR_CLE = 50;
+export const BOUTONS_MAX_PAR_LOT = 200;
+export function normaliserBoutons(b) {
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return {};
+  const out = {}; let total = 0;
+  for (const k of BOUTONS) {
+    const v = b[k];
+    if (!Number.isInteger(v) || v <= 0) continue;
+    const n = Math.min(v, BOUTONS_MAX_PAR_CLE);
+    if (total + n > BOUTONS_MAX_PAR_LOT) break;
+    out[k] = n; total += n;
+  }
+  return out;
+}
+export function fusionnerBoutons(a, b) {
+  const out = {};
+  for (const k of BOUTONS) { const n = (Number.isInteger(a && a[k]) && a[k] > 0 ? a[k] : 0) + (Number.isInteger(b && b[k]) && b[k] > 0 ? b[k] : 0); if (n) out[k] = n; }
+  return out;
+}
 export function normaliserLot(corps) {
   if (!corps || typeof corps !== 'object' || Array.isArray(corps)) return null;
-  const h = corps.h;
-  if (!h || typeof h !== 'object' || Array.isArray(h)) return null;
+  const h = corps.h && typeof corps.h === 'object' && !Array.isArray(corps.h) ? corps.h : {};
   const out = {}; let total = 0;
   for (const [k, l] of Object.entries(h).slice(0, 400)) {
     const c = lireCle(k);
@@ -125,7 +147,9 @@ export function normaliserLot(corps) {
     total += s;
     out[cleCase(c.ecran, c.appareil, c.metrique)] = propre;
   }
-  return Object.keys(out).length ? { v: VERSION_LOT, h: out } : null;
+  const b = normaliserBoutons(corps.b);
+  if (!Object.keys(out).length && !Object.keys(b).length) return null;
+  return { v: VERSION_LOT, h: out, ...(Object.keys(b).length ? { b } : {}) };
 }
 
 // Additionne un lot (normalisé) dans les histogrammes d'un jour.

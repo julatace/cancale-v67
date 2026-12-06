@@ -139,7 +139,7 @@ export function Appareil({ ouvert, onFermer, onTerminer, reste = Infinity }) {
           <span className="ea-raf-cale-g" aria-hidden="true"/>
           <button ref={refDeclencheur} type="button" className="ea-raf-declencheur" onClick={prendre} disabled={etat !== 'pret' || plein}
             aria-label={tr('ea.raf.declencher')} data-ea-raf-declencheur=""><span className="ea-raf-declencheur-coeur" aria-hidden="true"/></button>
-          <button type="button" className="ea-raf-terminer" onClick={() => terminer()} disabled={!n} data-ea-raf-terminer={String(n)}>
+          <button type="button" className="ea-raf-terminer" onClick={() => terminer()} disabled={!n} title={n ? undefined : tr('ea.raf.terminerVide')} data-ea-raf-terminer={String(n)}>
             {n ? tr('ea.raf.terminerN', { n }) : tr('ea.raf.terminer')}
           </button>
         </div>

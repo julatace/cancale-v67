@@ -33,6 +33,7 @@
 // `BANC_MUTATION=dessous|cote|loin` : la mention posée sous le code, à côté, ou 8 mm au-dessus ⇒ rouge (§6.1).
 // `CAPTURES=dossier` : chaque rendu en PNG (`<fixture>-<support>.png`) et une planche par support.
 // `BANC_SEUL=a4,10x15` : seulement ces supports. `BANC_FX=vestiaire,ups` : seulement ces bordereaux.
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 require('../_source-app.cjs').brancher();
 const path = require('path'), fs = require('fs'), http = require('http');
 const CI = require('./_code-impression.cjs');

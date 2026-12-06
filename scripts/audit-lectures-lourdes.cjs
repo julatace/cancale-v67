@@ -149,7 +149,9 @@ function executerDressings(app) {
   if (!lc || !sm || !idd || !ld || !la) return ['ligneCommandes / SEL_MOISSON / idsDressings / lireDressings / lireAchatsLies introuvables'];
   if (/(?:^|[,\s])data(?:,|'|$)/.test(sm.replace(/data->[^,']*/g, '').replace(/^const SEL_MOISSON = '/, ''))) fautes.push('SEL_MOISSON redemande data');
   // eslint-disable-next-line no-new-func
-  const mk = new Function('lireTout', `${lc}\n${sm}\n${idd}\n${ld}\n${la}\nreturn { lireDressings, lireAchatsLies };`);
+  // (6 déc., import-achats-csv) `lireAchatsLies` ajoute les achats importés (`avecAchatsImportesLignes`, lecture À PART) : ici neutre,
+  // les lectures mesurées sont celles des lignes de moisson.
+  const mk = new Function('lireTout', `const avecAchatsImportesLignes = async (l) => l;\n${lc}\n${sm}\n${idd}\n${ld}\n${la}\nreturn { lireDressings, lireAchatsLies };`);
   const ligne = { id: 'harvest_11_listings', updated_at: 'x', cap: '2026-11-06T10:00:00Z', supprime: null, payload: { items: [{ id: 1 }] } };
   const base = (rep) => { const vus = []; return { vus, lire: async (q) => { vus.push(decodeURIComponent(q)); return rep(q, vus.length); } }; };
   return (async () => {

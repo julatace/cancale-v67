@@ -262,11 +262,16 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
               })}
             </div> : <p className="nf-vide">{T.aucunSite}</p>}
           </section>; })() : null}
+          {/* (3 déc., lot gestes-partout) « Partout » : les sites de CET article (par identité) et les quatre gestes, chaque site à sa
+              façon (src/gestesSites.js, src/GestesPartout.jsx). Jamais pour deux paires sous un N°. */}
+          {A && !A.double && blocs.partout ? blocs.partout : null}
           {A && !A.double && blocs.retraits ? blocs.retraits : null}
 
           {/* (21 nov., ext. 5.428, choix 58) la courbe vues / favoris de son annonce Vinted, jour après jour. */}
           {blocs.modele || null}
           {blocs.courbe ? <section className="nf-section" data-fd-courbe="">{blocs.courbe}</section> : null}
+          {/* (4 déc., lot parite-app) Leboncoin et Vestiaire : vues et favoris relevés (src/natif/CourbeAutreSite.jsx). */}
+          {blocs.courbeAutre ? <section className="nf-section" data-fd-courbe-autre="">{blocs.courbeAutre}</section> : null}
 
           {histoire ? <section className="nf-section" aria-label={T.histoire} data-fd-histoire={toutHist ? 'tout' : 'repliee'} data-fiche-hist={tous.length}>
             <h3 className="nf-section-titre">{T.histoire}</h3>

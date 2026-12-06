@@ -10,6 +10,7 @@
 import React from 'react';
 import { load, onCloudReady } from './App.jsx';
 import { lireEtatsComptes } from './etatsComptesLecture.js';
+import { relireSiVisible } from './rythmeLectures.js';
 import { CLE_COMPTES_BLOQUES, uidsEnPause, uidsBloques } from './compteBloque.js';
 
 let etats;              // undefined · null · objet
@@ -27,9 +28,9 @@ function recalculer() {
   try { window.dispatchEvent(new CustomEvent('vrm:comptes-bloques')); } catch (_) {}
 }
 let enCours = null;
-export function relireComptesBloques() {
+export function relireComptesBloques({ force = false } = {}) {
   if (enCours) return enCours;
-  enCours = lireEtatsComptes().then((v) => { if (v !== null || etats === undefined) etats = v; recalculer(); }, () => { if (etats === undefined) etats = null; recalculer(); })
+  enCours = lireEtatsComptes({ force }).then((v) => { if (v !== null || etats === undefined) etats = v; recalculer(); }, () => { if (etats === undefined) etats = null; recalculer(); })
     .finally(() => { enCours = null; });
   return enCours;
 }
@@ -47,7 +48,9 @@ function ecouter() {
   window.addEventListener('vrm:save', (e) => { if (e && e.detail && e.detail.k === CLE_COMPTES_BLOQUES) recalculer(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') relireComptesBloques(); });
   try { onCloudReady(recalculer); } catch (_) {}
-  setInterval(() => { if (document.visibilityState === 'visible') relireComptesBloques(); }, 5 * 60 * 1000);
+  // (5 déc., échelle) Plus de relecture fixe toutes les 5 min tant que la veille est vivante : l'état des comptes
+  // (`panel_comptes_etat`, `majAt`) fait signe (`etatcompte`) ; onglet caché ou sans geste, la règle commune.
+  relireSiVisible(() => relireComptesBloques({ force: true }), 5 * 60 * 1000, { signal: 'etatcompte' });
 }
 
 // Le crochet : { etats, choix, pause, bloques } — rerendu quand l'un change.

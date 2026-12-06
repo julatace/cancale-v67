@@ -8,11 +8,14 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { localeCourante } from '../i18n/index.js';
 import { Groupe, Rangee, Vignette } from '../natif/index.js';
-import { nomPlateforme } from '../plateformes.js';
+import { nomPlateforme, identiteCompteVente, nomCompteVente } from '../plateformes.js';
+import { useChoixAchats, voitCompte } from './FiltreAchats.jsx';
 import { photoArticle } from '../photosArticles.js';
 import { ordreRecent, quandLeboncoin, quandVestiaire } from '../ordreRecent.js';
 import { STYLE_FLOU } from '../flouCompte.js';
 import { publierAchatsSite } from './nombresAchatsSites.js';
+import { publierTuilesSite } from './tuilesAchatsSites.js';
+import { useVueAchatsVitrine } from './vitrineRetraits.js';
 import { Icon, ilYaCourt, fmt, lbcEuro, lbcAnnulee, lbcFinalisee, lbcExpediee, dateCourteVc } from '../App.jsx';
 
 function Liste({ site, etat, maj = null, geste = '', enRoute = [], recus = [], annules = [] }) {
@@ -38,6 +41,33 @@ function Liste({ site, etat, maj = null, geste = '', enRoute = [], recus = [], a
 
 const date = (d) => (d && !isNaN(d) ? d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : '');
 
+// Les tuiles d'un site pour la vitrine (null : rien de lu). Mêmes règles d'état que la liste ci-dessous.
+const prixN = (v) => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null; };
+// (5 déc., A2) Le compte d'un achat (filtre Comptes) : l'identité posée par SA lecture (`identiteCompteVente`) et le nom lu
+// (Leboncoin : le nom donné par Leboncoin ; Vestiaire : le pseudo lu, sinon rien — un achat sans nom n'entre dans aucun choix).
+function compteDe(site, o) {
+  const id = identiteCompteVente(site, o || {});
+  const nom = site === 'leboncoin' ? String((o && o.accountName) || nomCompteVente(site, o || {}, {}) || '') : String(nomCompteVente(site, o || {}, {}) || '');
+  return { compte: id ? nom.slice(0, 64) : '', compteCle: id ? site + ':' + id : '' };
+}
+function tuilesDe(site, lbcVentes, d, floute) {
+  if (site === 'leboncoin') {
+    if (!lbcVentes || !Array.isArray(lbcVentes.achats)) return null;
+    return lbcVentes.achats.filter((o) => o && o.txId != null).map((o) => {
+      const annule = lbcAnnulee(o), recu = !annule && lbcFinalisee(o), route = !annule && !recu && lbcExpediee(o);
+      const etat = annule ? tr('av.etat.annule') : recu ? tr('av.etat.arrive') : route ? tr('av.etat.route') : (String(o.stepLabel || '').trim() || tr('av.etat.paye'));
+      const t = Date.parse(o.dateVente || '') || 0;
+      return { cle: String(o.txId), titre: o.title || '', photo: photoArticle(o) || '', prix: lbcEuro(o.price) || '', prixN: o.price != null && Number.isFinite(Number(o.price)) && Number(o.price) > 0 ? Number(o.price) / 100 : null,   // centimes (comme `lbcEuro`)
+        etat, cat: route ? 'route' : 'autre', t, href: o.label && /^https?:\/\//.test(String(o.label.trackingUrl || '')) ? o.label.trackingUrl : '', flou: !!floute(o), ...compteDe('leboncoin', o) };
+    });
+  }
+  if (!d || !d.achats) return null;
+  const recuVc = (v) => /livr|reçu|recu|delivered|completed|termin/i.test(String(v.etat || ''));
+  return Object.entries(d.achats).filter(([, v]) => v && typeof v === 'object').map(([id, v]) => ({ cle: String(id), titre: v.nom || '', photo: v.photo || '',
+    prix: v.montant && isFinite(Number(v.montant.valeur)) ? fmt(v.montant.valeur) : '', prixN: v.montant ? prixN(v.montant.valeur) : null,
+    etat: v.etat || (recuVc(v) ? tr('av.etat.arrive') : tr('av.etat.route')), cat: recuVc(v) ? 'autre' : 'route', t: Date.parse(v.date || '') || 0, href: '', flou: !!floute(v), ...compteDe('vestiaire', { ...v, compte: v.compte }) }));
+}
+
 // `floute(o)` : la ligne d'un AUTRE compte que celui ouvert (lbcFloute / vcFloute de l'écran) — estompée, inerte.
 export default function AchatsSite({ site, lbcVentes = null, d = undefined, floute = () => false }) {
   // (25 nov., filtre par plateforme d'Achats) Le nombre d'achats que CE site montre, publié (src/achats/nombresAchatsSites.js) ;
@@ -45,10 +75,22 @@ export default function AchatsSite({ site, lbcVentes = null, d = undefined, flou
   const nPub = site === 'leboncoin'
     ? (lbcVentes && (Array.isArray(lbcVentes.achats) || lbcVentes.maj) ? (lbcVentes.achats || []).length : null)
     : (d && d.achats ? Object.values(d.achats).filter((v) => v && typeof v === 'object').length : null);
-  React.useEffect(() => { publierAchatsSite(site, 'liste', nPub); }, [site, nPub]);
+  // (3 déc.) Vestiaire dont la lecture a RATÉ (`d === null`) : « — pas lu » dans le filtre, jamais 0.
+  const pasLuPub = site !== 'leboncoin' && d === null;
+  React.useEffect(() => { publierAchatsSite(site, 'liste', nPub, { pasLu: pasLuPub }); }, [site, nPub, pasLuPub]);
   React.useEffect(() => () => publierAchatsSite(site, 'liste', null), [site]);
+  // (4 déc. soir, A2 — règle 11) Les MÊMES achats, publiés en tuiles pour la grille de la vitrine d'Achats (une tuile par achat,
+  // clé = SON identifiant : n° de transaction Leboncoin, id Vestiaire ; jamais rapprochée d'une autre). Sous la vitrine, ce
+  // morceau ne montre plus sa propre liste (les mêmes achats seraient deux fois à l'écran).
+  const vitrine = useVueAchatsVitrine();
+  const { comptes: comptesC } = useChoixAchats();   // (5 déc.) la rangée Plateformes · Comptes : les listes suivent les comptes cochés
+  const tuiles = tuilesDe(site, lbcVentes, d, floute);
+  const sigT = tuiles ? tuiles.map((t) => t.cle + '~' + t.etat + '~' + t.prix).join('|') : '';
+  React.useEffect(() => { publierTuilesSite(site, 'liste', tuiles); }, [site, sigT]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => () => publierTuilesSite(site, 'liste', null), [site]);
+  if (vitrine) return null;
   if (site === 'leboncoin') {
-    const achats = (lbcVentes && lbcVentes.achats) || [];
+    const achats = ((lbcVentes && lbcVentes.achats) || []).filter((o) => voitCompte(comptesC, compteDe('leboncoin', o)));   // (5 déc.) les comptes cochés
     const etape = (o) => (lbcAnnulee(o) ? '' : lbcFinalisee(o) ? tr('achats.site.recus') : lbcExpediee(o) ? tr('achats.site.enRoute') : String(o.stepLabel || '').trim());
     const ligne = (o) => ({ cle: String(o.txId), titre: o.title, photo: photoArticle(o), prix: lbcEuro(o.price),
       sous: [etape(o), date(o.dateVente ? new Date(o.dateVente) : null)].filter(Boolean).join(' · '),
@@ -60,7 +102,7 @@ export default function AchatsSite({ site, lbcVentes = null, d = undefined, flou
   }
   // Vestiaire : `d` = undefined en cours · null pas su · { achats, lecture }
   const etat = d === undefined ? 'encours' : d === null ? 'passu' : !d.achats ? 'jamais' : 'lu';
-  const liste = d && d.achats ? ordreRecent(Object.entries(d.achats).filter(([, v]) => v && typeof v === 'object').map(([id, v]) => ({ id, ...v })), quandVestiaire) : [];
+  const liste = d && d.achats ? ordreRecent(Object.entries(d.achats).filter(([, v]) => v && typeof v === 'object' && voitCompte(comptesC, compteDe('vestiaire', v))).map(([id, v]) => ({ id, ...v })), quandVestiaire) : [];
   const recu = (v) => /livr|reçu|recu|delivered|completed|termin/i.test(String(v.etat || ''));
   const ligne = (v) => ({ cle: v.id, titre: v.nom || '', photo: v.photo || '', prix: v.montant && isFinite(Number(v.montant.valeur)) ? fmt(v.montant.valeur) : null,
     sous: [v.etat || '', dateCourteVc(v.date) || '', v.suivi ? (v.transporteur || '') : ''].filter(Boolean).join(' · '), attrs: { 'data-vc-achat': v.id }, flou: !!floute(v) });

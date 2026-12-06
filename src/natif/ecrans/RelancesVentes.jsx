@@ -29,7 +29,9 @@ export function comptesRelances(rows, nomDe) {
     return { uid, nom: (nomDe && uid ? nomDe(uid) : '') || '', lu: Date.parse(r.at || '') || null, lignes: Array.isArray(r.l) ? r.l : [] }; })
     .filter((c) => /^\d{1,20}$/.test(c.uid)).sort((a, b) => (Number(b.lu) || 0) - (Number(a.lu) || 0));
 }
-export default function RelancesVentes({ comptes: donnes = null, lire = null, nomDe = null, onRelancer, maintenant }) {
+// (1er déc., agir-connecte-partout) `porte(uid)` : null (ce compte passe la porte du panneau) ou { raison (la ligne courte), code, long } :
+// la rangée est éteinte d'avance, la ligne courte à la place de la phrase.
+export default function RelancesVentes({ comptes: donnes = null, lire = null, nomDe = null, onRelancer, maintenant, porte = null }) {
   const [ouvert, setOuvert] = React.useState(false);
   const [lus, setLus] = React.useState(undefined);
   React.useEffect(() => {
@@ -49,11 +51,11 @@ export default function RelancesVentes({ comptes: donnes = null, lire = null, no
       {L.map((c) => (
         <React.Fragment key={c.uid}>
           {L.length > 1 || c.nom ? <p className="n-rlv-compte" data-rlv-compte={c.uid}>{c.nom || ('#' + c.uid)}{c.lu ? ' · ' + tr('rlv.lu', { n: Math.max(0, Math.round((now - c.lu) / 3600000)) }) : ''}</p> : null}
-          {c.lignes.slice().sort((a, b) => (Number(a.depuis) || Infinity) - (Number(b.depuis) || Infinity)).map((l) => (
-            <Rangee key={c.uid + ':' + l.tx + ':' + l.motif} titre={l.titre || tr('tableau.sansTitre')} lignes={2} sousTitre={phraseRelance(l, now)}
-              valeur={<Pastille ton="ambre">{tr(l.rang === 2 ? 'rlv.rang2' : 'rlv.rang1')}</Pastille>} fin="chevron"
-              onClick={() => onRelancer && onRelancer(c.uid)} attrs={{ 'data-rlv-rang': l.tx, 'data-rlv-motif': l.motif }}/>
-          ))}
+          {c.lignes.slice().sort((a, b) => (Number(a.depuis) || Infinity) - (Number(b.depuis) || Infinity)).map((l) => { const refus = porte ? porte(c.uid) : null; return (
+            <Rangee key={c.uid + ':' + l.tx + ':' + l.motif} titre={l.titre || tr('tableau.sansTitre')} lignes={2} sousTitre={phraseRelance(l, now)} indisponible={!!refus} raison={refus ? refus.raison : ''}
+              valeur={<Pastille ton="ambre">{tr(l.rang === 2 ? 'rlv.rang2' : 'rlv.rang1')}</Pastille>} fin={refus ? undefined : 'chevron'}
+              onClick={refus ? undefined : () => onRelancer && onRelancer(c.uid)} attrs={{ 'data-rlv-rang': l.tx, 'data-rlv-motif': l.motif, ...(refus ? { 'data-agir': 'lecture', 'data-agir-raison': refus.code || '', 'aria-disabled': 'true', title: refus.long || refus.raison } : {}) }}/>
+          ); })}
         </React.Fragment>
       ))}
       <p className="n-rlv-note" data-rlv-note="">{tr('rlv.note')}</p>

@@ -344,7 +344,7 @@ const CAS = [
       ctx.fetch = async (url, opts = {}) => {
         const u = metaVersData(String(url)), meth = (opts.method || 'GET').toUpperCase();
         if (meth === 'POST') { try { JSON.parse(opts.body || '[]').forEach(r => partis.push(r)); } catch (_) {} return { ok: true, status: 201, json: async () => [], text: async () => '', headers: { get: () => 'application/json' } }; }
-        if (/id=like\.coffre_42_/.test(u)) {
+        if (/id=like\.coffre\\?_42\\?_/.test(u)) {
           if (coffreKO) return { ok: false, status: 522, json: async () => { throw new Error('HTML'); }, text: async () => '<html>522</html>', headers: { get: () => 'text/html' } };
           return { ok: true, status: 200, json: async () => ([{ id: 'coffre_42_100', data: riche }]), text: async () => '', headers: { get: () => 'application/json' } };
         }

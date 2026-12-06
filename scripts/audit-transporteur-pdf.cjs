@@ -143,7 +143,7 @@ const LIGNE_J = { owner: J, data: { adresses: { 'recu@vrm.center': { owner: J } 
   const faux = ({ bords, labels, ligne, pdfs, listeKO = false, ligneKO = false, pdfKO = new Set() }) => {
     const lus = []; const ecr = [];
     return { lus, ecr, deps: {
-      lireTout: async (p) => (listeKO ? null : /email_bord/.test(p) ? bords : /_label_/.test(p) ? labels : []),
+      lireTout: async (p) => (listeKO ? null : /email\\?_bord/.test(p) ? bords : /_label_/.test(p) ? labels : []),
       getRow: async () => (ligneKO ? undefined : ligne),
       ecrire: async (id, data) => { ecr.push({ id, data }); return true; },
       lirePdf: async (id) => { lus.push(id); return pdfKO.has(id) ? null : (pdfs[id] == null ? '' : pdfs[id]); },

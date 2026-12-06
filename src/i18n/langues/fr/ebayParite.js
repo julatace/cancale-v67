@@ -1,0 +1,22 @@
+// (1er déc., ebay-parite) eBay comme Vinted : les gestes eBay dans Annonces, l'argent d'une vente eBay dans Ventes (src/ebayParite.js).
+export default {
+  "ebpar.action.terminer": "Terminer sur eBay",
+  "ebpar.action.terminer.phrase": "Termine l’annonce eBay. Une à la fois.",
+  "ebpar.action.remettre": "Remettre en vente",
+  "ebpar.action.remettre.phrase": "Remet l’annonce eBay terminée en vente.",
+  "ebpar.terminer.titre": "Terminer cette annonce sur eBay ?",
+  "ebpar.terminer.desc": "« {titre} » n’est plus en vente sur eBay. Sans retour : il faudrait la republier.",
+  "ebpar.terminer.oui": "Oui, terminer",
+  "ebpar.terminer.ok": "Annonce terminée sur eBay.",
+  "ebpar.remettre.titre": "Remettre en vente N°{n} ?",
+  "ebpar.remettre.desc": "« {titre} » · {prix} · livraison gérée par eBay · frais eBay : {frais}",
+  "ebpar.remettre.oui": "Remettre en vente",
+  "ebpar.remettre.ok": "Remise en vente sur eBay.",
+  "ebpar.remettre.aRelire": "Remise en vente : à relire chez eBay.",
+  "ebpar.incertain": "eBay n’a pas répondu : regarde sur eBay avant de recommencer.",
+  "ebpar.refus": "eBay a refusé : rien n’a changé.",
+  "ebpar.pasRepondu": "eBay n’a pas répondu : rien n’a été envoyé.",
+  "ebpar.raison.frais": "frais eBay pas lus",
+  "ebpar.raison.montant": "montant reçu pas lu",
+  "ebpar.raison.devise": "en {devise}, pas compté",
+};

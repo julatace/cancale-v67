@@ -27,3 +27,6 @@ undefined/
 # Captures écrites par certains bancs : jamais dans le dépôt (public)
 scripts/bancs/captures/
 dist.*
+
+# Clés privées (ex. la clé qui signe les recettes de lecture, scripts/recettes-signer.cjs) : JAMAIS dans le dépôt public.
+*.pem

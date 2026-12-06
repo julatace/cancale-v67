@@ -160,7 +160,7 @@ const iso = (j) => new Date(NOW - j * J).toISOString();
       rec(AUTRE, 4, { subject: 'Nike Air Max chez un autre vendeur', type: 'vente', resume: { t: 'vente', a: 'Nike Air Max 1' } }),
     ];
     const val = (x, expr) => { if (expr === 'id') return x.id; const p = expr.split(/->>?/); if (p[0] !== 'data') return undefined; let v = x.data; for (const k of p.slice(1)) { if (v == null || typeof v !== 'object') return undefined; v = v[k]; } return v; };
-    const like = (s, motif) => new RegExp('^' + motif.split('*').map((m) => m.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$', 'i').test(String(s == null ? '' : s));
+    const like = (s, motif) => require('./_like.cjs').likeRegex(motif, 'i').test(String(s == null ? '' : s));
     const requetes = [];
     const fetcher = async (url) => {
       const u = String(url); requetes.push(decodeURIComponent(u));

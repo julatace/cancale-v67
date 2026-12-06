@@ -196,7 +196,7 @@ function mutations(md, css) {
     ['la nuit noire d\'avant', md.replace('  sombre-fond: "#22262B"', '  sombre-fond: "#000000"'), css, /D2 « sombre-fond »/],
     ['la carte sombre manquante', md.replace(/^ {2}sombre-carte: .*\n/m, ''), css, /D1 .*sombre-carte/],
     ['une couleur inventée', md.replace('colors:\n', 'colors:\n  bleu-action: "#0071E3"\n'), css, /D2 « bleu-action »/],
-    ['un jeton changé sans DESIGN.md', md, css.replace('--n-accent: #5BD68F;', '--n-accent: #0A84FF;'), /D2 « sombre-accent »/],
+    ['un jeton changé sans DESIGN.md', md, css.replace('--n-accent: #C9D6E3;', '--n-accent: #0A84FF;'), /D2 « sombre-accent »/],
     ['le tableau qui ment', md.replace('| `--n-carte` | `#F3F3F3`', '| `--n-carte` | `#FFFFFF`'), css, /D3 .*--n-carte clair/],
     ['une taille de titre fausse', md.replace('fontSize: "28px"', 'fontSize: "22px"'), css, /D4 « grand » taille/],
     ['le corps 14 d\'avant', md, css.replace('--n-t-corps: 400 15px/22px', '--n-t-corps: 400 14px/20px'), /D5 le corps/],

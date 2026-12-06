@@ -5,7 +5,8 @@ import { lazySur } from '../chargementSur.js';
 import { fraisVc } from '../../api/_lib/vestiaire-regle.js';
 import { CLE_FUSIONS, aliasDuNumero, opsDefaire, defaisable, finDefaire } from '../fusionFiches.js';
 import { tr } from '../i18n/index.js';
-import { AUTH, Bouton, FeuilleFusionLazy, Icon, InfosPaireFeuilleP, MAG_FUSIONS, PhotoVinted, SB_CONFLICT, STUDIO_BASE, SUPABASE_URL, Segmente, SheetShellSurFiche, aLaDemande, aLaDemandeDiscret, askConfirm, cleNum, commandeEbayEngagee, ecrireInfosPaire, gesteVrm, lecturePrixPro, load, ouvrirAtelier, paireIdentifiable, proposerFusion, rangementDuNum, sbAuth, toast, useInfosPaire, useProfilVendeur, withOwner } from '../App.jsx';
+import { relierFusion } from '../natif/relier-anim.js';   // (3 déc., animations-voyage) l'aimant, après l'écriture
+import { _gestes, AUTH, Bouton, FeuilleFusionLazy, Icon, InfosPaireFeuilleP, MAG_FUSIONS, PhotoVinted, SB_CONFLICT, STUDIO_BASE, SUPABASE_URL, Segmente, SheetShellSurFiche, aLaDemande, aLaDemandeDiscret, askConfirm, cleNum, commandeEbayEngagee, ecrireInfosPaire, gesteVrm, lecturePrixPro, load, ouvrirAtelier, paireIdentifiable, proposerFusion, rangementDuNum, sbAuth, toast, useInfosPaire, useProfilVendeur, withOwner } from '../App.jsx';
 
 import { fraisVintedSelon, statutVinted, tauxEbay, tauxVestiaire } from '../ouVendre.js';
 // ⟦← App.jsx #3⟧
@@ -54,7 +55,7 @@ function AtelierPaireCoque({ num, itemId = '', idFiche = '' }) {
       vendus={(() => { try { return new Set((load('vinted_annonces_vendues', []) || []).map(String)); } catch (_) { return null; } })()}
       caseDe={(x) => rangementDuNum(x) || ''} cleNum={cleNum} proposer={proposerFusion}
       Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy"/>} Feuille={SheetShellSurFiche} Bouton={Bouton} Segmente={Segmente}
-      onFusionner={(res) => { setFusionOuverte(false); gesteVrm(tr('atelier.fusion.faite'), res.ops, { [CLE_FUSIONS]: MAG_FUSIONS.poser }, null, 'fiches.fusion'); }}
+      onFusionner={(res, ap) => { const id = gesteVrm(tr('atelier.fusion.faite'), res.ops, { [CLE_FUSIONS]: MAG_FUSIONS.poser }, null, 'fiches.fusion'); relierFusion(ap, _gestes, id); setFusionOuverte(false); }}
       onClose={() => setFusionOuverte(false)}/> : null}
   </>;
 }
