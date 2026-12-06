@@ -148,3 +148,7 @@
    des 44 px l'élargissait et décalait les barres. Le doigt vise le graphique ENTIER (`onPointerDown` choisit la colonne la
    plus proche) ; le clavier passe de colonne en colonne. */
 :root:root:root:root:root:root:root body .vrm-pano .vrm-pano-cols > .vrm-pano-col { min-width: 0 !important; width: auto !important; min-height: 0 !important; height: 100% !important; padding: 0 !important; margin: 0 !important; border: 0 !important; }
+
+/* (5 déc., stats sans doublon) Sous l'Aperçu natif (sans panorama), l'Évolution vit seule dans « Plus de chiffres » à la place de
+   « Vendu et reçu » : la même carte, ses mêmes règles (`.vrm-pano`), sans la grille des tuiles. */
+:root:root:root:root:root:root:root body .vrm-pano.vrm-pano-seul { display: block !important; grid-template-columns: none !important; grid-template-areas: none !important; min-width: 0 !important; }

@@ -3840,3 +3840,74 @@ emails-stats-clairs, benefice-*, vendu-recu, outils-stats, stats-pilotage-place)
 Captures : `livraison/stats-*.png` (hors dépôt).
 À faire plus tard (pas fait, bancs d'avant liés) : « Vendu par semaine » et « Vendu et reçu », plus bas, redisent une partie de
 l'évolution ; les replier demanderait de réécrire stats-vitrine et vendu-recu.
+
+## 6 déc. 2026 · Le job « Bancs sous WebKit » rendu vert, cause par cause (branche `claude/webkit-vert`, PR #1786)
+Le job WebKit (Safari, non bloquant) tombait sur ~15 % des passages (18 rouges sur ~130 le 5 déc.), jamais le même banc.
+Relevé des journaux CI (runs du 4 et 5 déc.) puis reproduit en local sous WebKit 26.5 (`npx playwright install webkit`).
+« Intermittent » n'était une cause pour aucun : cinq défauts, un seul dans l'app.
+1. **ventes-ligne-propre « des lignes de vente sont là (0) » (9 rouges) — VRAI DÉFAUT DE L'APP.** Le banc ouvre
+   `?tab=cat_ventes`, pose la taille du texte et recharge. `goto` (App.jsx) nettoie l'adresse tout de suite, mais l'écran du
+   lien n'arrive qu'après (transition, morceau chargé à la demande) et la reprise montée avait rangé l'écran de DÉPART (Ma
+   journée) : un rechargement dans cet intervalle (1 à 3 s sous WebKit chargé, autant sur un iPhone lent) rouvrait Ma journée
+   et perdait le lien — contraire à la règle du 4 déc. (« l'actualisation doit être parfaite »). Mesuré : à +1 s l'adresse est
+   déjà `/` et la reprise dit `journee`. Correction : `setTab` note où il mène vraiment (`cibleOngletRef`, après Paires, Colis
+   et redirection) et `goto` range CETTE place pour la reprise au moment où il nettoie l'adresse. ⚠️ Un premier essai rangeait
+   l'identifiant brut `cat_ventes` : la reprise (qui ne redirige pas) rouvrait alors l'ancien écran de Comptabilité — d'où la
+   place résolue. Avant : 4/4 rouges en local (capture : Aujourd'hui) ; après : 4 lignes, vert. Le banc n'a pas changé.
+2. **iphone-reprise B7 « avant: journee » (9 rouges) — banc.** `toucher` n'attendait que 0,8 s et l'absence de
+   `data-en-cours` ; l'onglet s'allume au toucher mais l'écran suit en tâche interruptible : le balayage était joué sur Ma
+   journée. Correction : `allerOnglet` attend `.vrm-main[data-ecran]` = l'écran de l'onglet (20 s au plus) ; même règle jugée.
+3. **iphone-reprise R1 « segment: "" » (5 rouges) — banc.** Après le rechargement, la rangée du filtre (Leboncoin) était là,
+   le segmenté pas encore monté. On attend les deux (15 s) ; un segment repris sur « À envoyer » reste rouge.
+4. **iphone-reprise O3 « le grand chiffre passe sous la semaine » x [474,580] (3 rouges) — banc.** Pendant une lecture,
+   « versé : lecture… » / « colis : lecture… » sont rangés hors écran (studio-journee.css : absolus, 32 px, overflow caché,
+   `clip`) : RIEN n'est peint sur la semaine (capture), mais le banc jugeait la boîte du TEXTE entier. Sous WebKit la lecture
+   dure plus longtemps, donc la mesure tombait dedans. Correction : boîtes coupées par chaque ancêtre qui cache, texte
+   « lecteur d'écran » ignoré. Preuve en état forcé (lecture posée à la main) : rouge avant, vert après ; mutation (le même
+   texte rendu VISIBLE, `clip/overflow/width` levés) ⇒ rouge.
+5. **tout-imprimer C « le N° à vérifier DEMANDE » (1 rouge) — banc.** 60 tours de 250 ms (15 s) pour voir la question ;
+   sous WebKit à 3 bancs elle venait après (la boucle suivante touchait « J'ai vérifié »). Désormais 90 s d'horloge.
+   ⚠️ Un premier essai s'arrêtait au premier PDF (`window.__pdfs`) : l'aperçu avant impression fabrique DÉJÀ un PDF, le banc ne
+   touchait plus « Imprimer » et rougissait toujours (vu en CI sur la PR). Mutation (N°23 pas « à vérifier ») ⇒ rouge.
+Non retenus : `ventes-e2` V0 (toutes les parties, run du 5 déc. 10 h) venait de la branche `claude/argent-visuel` alors en
+travail (réparée au commit suivant) ; « V9 Relier un achat 36 px » (4 déc.) corrigé depuis sur `main`. Les rouges en masse
+d'un lot local (goto 30 s, about:blank) venaient d'une machine à charge 60 sur 4 cœurs (autres sessions) : relancés au calme.
+Proposition (décision de Julien ou de l'orchestrateur) : rendre le job BLOQUANT après quelques passages verts d'affilée.
+### Statistiques sans doublon — un graphique pour le vendu et le reçu (5 déc. 2026, branche `claude/stats-sans-doublon`)
+Suite du panorama (#1564), §7 « un nombre s'écrit une fois ». **Ce qu'on a trouvé en regardant les deux écrans** : depuis le
+5 déc. (« Argent lisible », `sansPanorama`), l'écran que Julien voit (VRM natif, sous l'Aperçu) n'a PLUS le panorama ; le panorama
+ne vit que dans l'écran d'avant (celui des bancs). Sous l'Aperçu, « Vendu par semaine » était dessiné DEUX fois (la carte des barres
+de la période, 8 semaines, et la carte façon Santé, 12 semaines) en plus de « Vendu et reçu » (8 semaines, vendu + reçu) ; dans
+l'écran d'avant, les trois redisaient l'Évolution du panorama.
+
+**Ce qui part** (src/ecrans/Stats.jsx) : `VenduParSemaineSante` (src/GraphiqueSemaines.jsx et src/graphiqueSemaines.js supprimés),
+la carte `sv-barres` (« Vendu par jour / semaine / mois » de la période) et la carte `sp-vr` « Vendu et reçu »
+(`GraphiqueVenduRecu`), leurs styles et six clés `stats.*` devenues inutiles.
+
+**Ce qui n'existait QUE dans elles, et passe dans l'Évolution** (src/natif/ecrans/StatsPanorama.jsx, aucune règle de calcul neuve) :
+- un site pas lu ou des ventes non comptées ⇒ le vendu de chaque barre est un MINIMUM (« au moins » dans le détail et le tableau,
+  « Sans Leboncoin : vendu au moins » — la carte Santé le disait, l'Évolution l'ignorait) ;
+- les ventes finalisées sans date de versement, « dans aucune barre » (la note de « Vendu et reçu », `vinted_urssaf_mois.aDater`) ;
+- la RAISON d'un reçu pas lu (absent, trop ancien, illisible, en cours — `RAISON_RECU` d'avant, clés `pano.recuRaison.*`) ;
+- l'écart d'une barre FINIE avec la précédente (carte Santé ; même règle `ecartSur` que les puces : rien après une barre à 0 €,
+  rien sur un minimum, rien sur la barre en cours — elle n'est pas finie) ;
+- les ventes de chaque barre dans le tableau « Voir le tableau » (colonne Ventes, dernière : le tableau de la carte Santé l'avait).
+Les définitions Vendu (date de vente) / Reçu (date du versement) étaient déjà dans la légende ; le nombre de ventes de la barre
+choisie, déjà dans le détail. Rien d'autre n'était propre aux trois cartes (l'année calendaire de `sv-barres` = des mois que les
+12 derniers mois couvrent).
+
+**Sous l'Aperçu natif** l'Évolution prend la place de « Vendu et reçu » dans « Plus de chiffres » (`StatsPlus evolution=…`,
+enveloppe `.vrm-pano.vrm-pano-seul`), grains **Jour et Semaine seulement** : « Mois » redirait « Chiffre d'affaires » mois par
+mois de l'Aperçu (un « Mois » retenu sur l'appareil se lit « Semaine »). L'écran d'avant garde l'Évolution dans le panorama, les
+trois grains. Jamais les deux à la fois.
+
+**Bancs et audits réécrits sur l'Évolution (mêmes règles, chacune rouge par mutation)** : `audit-graphique-semaines` (réécrit :
+branchement `venduLignes`, « au moins » nommé, écart pas sur la barre en cours, ventes à dater, raison du reçu, tableau avec ventes,
+aucune autre carte, pas de « Mois » sous l'Aperçu — 8 mutations, 8 rouges) ; `audit-stats-plus` (le reçu de chaque barre =
+`recuPublieEntre` de la ligne de Ventes, lu dans `serieEvolution` ; rouge si on le remplace) ; banc `stats-vitrine` (barres de la
+période ⇒ Évolution au grain qui la couvre, calculé à la main, ventes par barre, la barre en cours seule marquée, semaines dites par
+leur lundi, aucune ancienne carte) ; `stats-plus` (B : une colonne par semaine, clavier vendu + reçu, 44 px, reçu pas su = « — »,
+ventes à dater = la ligne publiée) ; `beaute` (S : 12 semaines, cette semaine à la main, somme = 295 €, toucher / ← au clavier,
+« Vendu par semaine » plus redessiné) ; `studio-reste` (les colonnes `data-sante-semaine` / `data-sp-vr-col` sont devenues UN geste,
+le graphique). `vendu-recu` ne lisait aucune des deux cartes (il juge Ma journée, Ventes, Comptabilité, la tuile Vendu) : inchangé.
+Preuves chiffrées et captures : voir la PR et `livraison/stats-sans-doublon/` (hors dépôt).
