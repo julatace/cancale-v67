@@ -15,7 +15,6 @@ export default {
   "pano.ventesPasLues": "Your sales could not be read.",
   "pano.lecture": "Reading your sales…",
   "pano.auMoins": "at least",
-  "pano.recuPasLu": "Received not read yet: open Sales once",
   "pano.recuPartiel": "Received is partial: a site is not read",
   "pano.brutPasLu": "Profit not computed yet: open Sales",
   "pano.enCours": "in progress",
@@ -34,5 +33,16 @@ export default {
   "pano.aucuneVente": "No sales in this period.",
   "pano.pasLu": "not read",
   "pano.parCompteDe": "{site} accounts",
-  "pano.autresComptes": {"one": "+ {n} other account", "other": "+ {n} other accounts"}
+  "pano.autresComptes": {"one": "+ {n} other account", "other": "+ {n} other accounts"},
+  "pano.recuRaison.absente": "Received not read yet: open Sales once",
+  "pano.recuRaison.ancienne": "Received figure too old: reopen Sales",
+  "pano.recuRaison.illisible": "Received could not be read",
+  "pano.recuRaison.encours": "Reading what you received…",
+  "pano.sansAuMoins": "Without {sites}: sold at least",
+  "pano.venduMinimum": "Some sales are not counted: sold at least",
+  "pano.aDater": {"one": "{n} sale without a payout date (in no bar)", "other": "{n} sales without a payout date (in no bar)"},
+  "pano.vsAvant.jour": "{pct} compared with the day before",
+  "pano.vsAvant.semaine": "{pct} compared with the week before",
+  "pano.vsAvant.mois": "{pct} compared with the month before",
+  "pano.ventes": "Sales"
 };

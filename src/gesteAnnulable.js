@@ -324,6 +324,8 @@ export function creerGestes({ minuterie = (f, ms) => setTimeout(f, ms), arreter 
     abonner(f) { abonnes.add(f); try { f(instantane()); } catch (_) {} return () => abonnes.delete(f); },
     etat: instantane,
     etatDe: (id) => { const g = gestes.get(id); return g ? g.etat : null; },
+    // (3 déc., animations-voyage) Le dernier geste lancé (0 : aucun) — l'aimant de « Relier » suit CE geste.
+    dernierId: () => suivant,
     // Les écritures en vol ou en file (pour un banc, ou pour fermer proprement).
     enAttente: () => [...gestes.values()].reduce((n, g) => n + (g.enCours || 0), 0),
     vider: () => Promise.all([...queues.values()]),

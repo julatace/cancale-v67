@@ -131,6 +131,29 @@ async function controles(src, dit) {
     dit(rD.aVerifier.length === 1 && rD.aVerifier[0].t.suivi === '1792000000000099' && rD.aVerifier[0].e.etat === 'delai_depasse', 'A20 un « peut-être en double » qui PARTAGE une identité (le code de SA commande) est ce colis : une ligne', JSON.stringify(rD.aVerifier.map((x) => [x.t.id, x.e.etat])));
     const rD2 = P.reunirParIdentite([vintedGo()], [{ kind: 'email', t: { ...moitieVinted(), conv: 'c-autre' }, e: { etat: 'doute_meme_relais' } }], opts());
     dit(rD2.aVerifier.length === 1 && rD2.liste.length === 1, 'A21 un « peut-être en double » SANS identité commune reste à part (jamais par le point ni la date)');
+    // (4 déc.) L'e-mail Vinted Go « disponible » SANS n° de suivi (rangé `status:'info'`, aucun `arriveLe`, « à vérifier »
+    // `sans_suivi`) et la moitié Vinted comptée de SA commande (même code) : l'e-mail fait foi (fiable, code). La fusion RÉELLE
+    // part de `{ ...m }` (fusionLignesMemeSuivi) et le juge est le RÉEL (`arriveeColisEmail` + `etatRetrait`, comme
+    // `etatColisEmail`) : arrivée il y a 12 j, garde Vinted Go 6 j ⇒ « à vérifier », jamais compté.
+    const RA = await import(pathToFileURL(path.join(RACINE, 'api/_lib/arrivee-colis.js')).href);
+    const RR = await import(pathToFileURL(path.join(RACINE, 'api/_lib/retrait-colis.js')).href);
+    const jugerReel = (now) => (t) => { const a = RA.arriveeColisEmail(t);
+      const e = RR.etatRetrait({ limite: t.limite || null, limiteAt: t.limiteAt || null, arriveeMs: a ? a.ms : null, transporteur: t.carrier || '' }, now);
+      return RR.estAVerifier(e) ? e : null; };
+    const fusReel = (m, s) => ({ ...m, code: m.code || s.code || null, limite: m.limite || s.limite || null, limiteAt: m.limiteAt || s.limiteAt || null, conv: m.conv || s.conv || '' });
+    convCode.set('900002', '978216');
+    const jour = (n) => new Date(NOW - n * 864e5).toISOString();
+    const moitieArr = (n) => ({ id: 'v2', source: 'vinted-commande', tx: '900002', cleLigne: 'vc-2', carrier: 'autre', code: '', suivi: '', lieu: POINT, status: 'available', arriveLe: jour(n), limite: null });
+    const sansNo = (n) => ({ kind: 'email', t: { id: 'i', carrier: 'vinted', code: '978 216', suivi: '', lieu: POINT, status: 'info', sansSuivi: true, receivedAt: jour(n), cleLigne: 'em-i' }, e: { etat: 'sans_suivi' }, o: null });
+    const oR = opts(NOW, { fusion: fusReel, juger: jugerReel(NOW) });
+    const r22 = P.reunirParIdentite([moitieArr(12)], [sansNo(12)], oR);
+    dit(r22.liste.length === 0 && r22.aVerifier.length === 1 && r22.aVerifier[0].e && r22.aVerifier[0].e.etat === 'trop_long',
+      'A22 e-mail « disponible » sans n° + moitié Vinted arrivée il y a 12 j (même code) : le colis réuni garde l\'arrivée, garde dépassée ⇒ « à vérifier », jamais compté',
+      JSON.stringify({ l: r22.liste.map((t) => [t.id, t.status, t.arriveLe]), v: r22.aVerifier.map((x) => [x.t.id, x.e && x.e.etat]) }));
+    const r23 = P.reunirParIdentite([], [sansNo(12), { kind: 'email', t: moitieArr(12), e: { etat: 'trop_long' } }], oR);
+    dit(r23.liste.length === 0 && r23.aVerifier.length === 1, 'A23 les deux moitiés déjà « à vérifier » : le colis réuni le reste (il n\'entre pas dans le compte)', JSON.stringify({ l: r23.liste.map((t) => t.id) }));
+    const r24 = P.reunirParIdentite([moitieArr(3)], [sansNo(3)], oR);
+    dit(r24.liste.length === 1 && r24.aVerifier.length === 0 && r24.liste[0].status === 'available', 'A24 arrivée il y a 3 j (dans la garde) : le colis réuni est compté, une fois');
   }
 
   // ── B. Le doute « même point » ───────────────────────────────────────────
@@ -232,6 +255,7 @@ function cablage(dit) {
       ['deux n° de suivi réunis', 'preuves', (s) => s.replace('if (a.suivis.size && b.suivis.size && !su && !tx) return false;', '')],
       ['deux commandes réunies', 'preuves', (s) => s.replace('if (a.txs.size && b.txs.size && !tx) return false;', '')],
       ['réunies par ressemblance (toute paire au même point)', 'preuves', (s) => s.replace("const g = (id.codes.size || id.suivis.size || id.txs.size) ? groupes.find((x) => memeColisParIdentite(x.id, id)) : null;", 'const g = groupes[0] || null;')],
+      ['colis réuni sans l\'arrivée de l\'autre moitié (règle d\'avant le 4 déc.)', 'preuves', (s) => s.replace("if (!Number.isFinite(Date.parse(f.arriveLe || ''))) {", 'if (false) {').replace("if (f.status === 'info' && g.some((it) => it.t.status === 'available'))", 'if (false)')],
       ['colis réuni pas rejugé', 'preuves', (s) => s.replace('const e = juger(f);', 'const e = null;')],
       ['la date Vinted fait foi', 'preuves', (s) => s.replace('(fiable(b.t) ? 1 : 0) - (fiable(a.t) ? 1 : 0) || ', '')],
       ['une seule clé pour « Retiré »', 'preuves', (s) => s.replace("...(cles.length ? { clesMoities: cles } : {})", '')],

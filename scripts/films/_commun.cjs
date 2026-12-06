@@ -30,7 +30,6 @@ const RACINE = path.join(__dirname, '..', '..');
 const { chromium } = require(path.join(RACINE, 'node_modules', 'playwright'));
 const { servir } = require(path.join(RACINE, 'scripts', 'bancs', '_minipgrest.cjs'));
 const { metaVersData, fichesDePage } = require(path.join(RACINE, 'scripts', 'bancs', '_meta.cjs'));
-const { photoSvg } = require('./_photos.cjs');
 
 const DIST = process.env.FILMS_DIST || path.join(RACINE, 'dist');
 const PORT = Number(process.env.FILMS_PORT) || 9811;
@@ -68,11 +67,12 @@ const TEL = { W: 414, H: 868, BORD: 12, EW: 390, EH: 844, BARRE: 47, BAS: 20 };
 const SCENE_HTML = (fmt) => `<!doctype html><html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=${FORMATS[fmt].w}">
 <style>
-:root{--encre:#1d1d1f;--fond:#f5f5f7;--bleu:#0071E3;--gris:#6e6e73}
+/* (1er déc., accueil-public) la scène prend l'identité EN SERVICE (src/natif/jetons.css) : blanc, encre noire, plus aucun bleu vif. */
+:root{--encre:#000000;--fond:#FFFFFF;--bleu:#000000;--gris:#555555}
 html,body{margin:0;width:${FORMATS[fmt].w}px;height:${FORMATS[fmt].h}px;overflow:hidden;background:var(--fond);
   font-family:'Inter Display','Inter',-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;color:var(--encre);
   -webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
-#fond{position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 100%,#e9e9ee 0%,#f5f5f7 55%,#fbfbfd 100%)}
+#fond{position:absolute;inset:0;background:linear-gradient(180deg,#FFFFFF 0%,#F3F3F3 100%)}
 #monde{position:absolute;left:0;top:0;width:${TEL.W}px;height:${TEL.H}px;transform-origin:0 0}
 .tel{position:absolute;inset:0;border-radius:68px;background:linear-gradient(145deg,#3a3a3c,#1c1c1e 40%,#2c2c2e);
   box-shadow:0 0 0 1.5px #0b0b0c inset,0 0 0 3px #48484a inset,0 40px 80px -30px rgba(0,0,0,.45),0 18px 36px -18px rgba(0,0,0,.35)}
@@ -212,7 +212,7 @@ const POSE_WORKER = ";(function(){var G=window.pdfjsLib&&window.pdfjsLib.GlobalW
 async function servirBase(ctx, monde) {
   const UID = monde.uid;
   const lignes = () => monde.lignes.map((r) => ({ id: r.id, data: r.data, owner: UID, updated_at: r.updated_at || monde.maintenant }));
-  // Rien ne sort vers Internet : seules les photos (servies ici, dessinées) passent.
+  // Rien ne sort vers Internet.
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/i, (route) => {
     const u = route.request().url();
     const pj = /cdn\.jsdelivr\.net\/npm\/pdfjs-dist@3\.11\.174\/build\/(pdf(?:\.worker)?\.min\.js)$/.exec(u);
@@ -226,8 +226,8 @@ async function servirBase(ctx, monde) {
         return route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: corps });
       }
     }
-    const ph = /images1\.vinted\.net\/t\/(?:[^?#]*\/)?([^/?#]+)$/.exec(u.split(/[?#]/)[0]);
-    if (ph) return route.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*', 'cache-control': 'max-age=3600' }, body: photoSvg(ph[1]) });
+    // (5 déc., lot films-exemple) Plus de photo dessinée sous une adresse images1.vinted.net : le monde sert les photos de
+    // public/exemple/ depuis le tournage lui-même (même origine) ; toute autre image extérieure est coupée ci-dessous.
     if (/\/auth\/v1\//.test(u)) {
       const user = { id: UID, email: monde.email, aud: 'authenticated', role: 'authenticated', factors: [] };
       return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(/\/auth\/v1\/user/.test(u) ? user : { access_token: monde.jeton, refresh_token: 'r', expires_in: 86400, token_type: 'bearer', user }) });
@@ -295,6 +295,11 @@ class Film {
     await demarrerServeur();
     const { w, h } = this.F;
     this.ctx = await nav.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-FR', timezoneId: 'Europe/Paris', colorScheme: this.sombre ? 'dark' : 'light', serviceWorkers: 'block', permissions: ['clipboard-read', 'clipboard-write'] });
+    // (5 déc., films-exemple) Les images que la page charge pendant le tournage (chemin pour le serveur local, adresse sinon) :
+    // le film de l'accueil les écrit à son registre (public/accueil/film-45s.json), scripts/audit-accueil-images.cjs les relit.
+    this.images = new Set();
+    this.ctx.on('request', (q) => { if (q.resourceType() !== 'image') return; const u = q.url(); if (/^data:/i.test(u)) return;
+      try { const x = new URL(u); this.images.add(/^(127\.0\.0\.1|localhost)$/.test(x.hostname) ? x.pathname : u); } catch (_) { this.images.add(u); } });
     await this.ctx.clock.install({ time: new Date(this.monde.maintenant) });
     await servirBase(this.ctx, this.monde);
     const session = { access_token: this.monde.jeton, refresh_token: 'r', expires_at: Date.parse(this.monde.maintenant) + 864e5, user: { id: this.monde.uid, email: this.monde.email } };
@@ -330,6 +335,10 @@ class Film {
     this.cdp = await this.ctx.newCDPSession(this.pg);
     await this.pg.goto(`http://127.0.0.1:${PORT}/__film/scene-${this.format}.html`, { waitUntil: 'load' });
     await this.pg.evaluate(() => document.fonts.ready);
+    // (5 déc., films-exemple) Un film en sombre se tourne sur le gris de Ma journée (#22262B), pas sur le plateau blanc.
+    if (this.sombre) await this.pg.evaluate(() => { const r = document.documentElement.style; r.setProperty('--fond', '#22262B'); r.setProperty('--encre', '#F1F4F2'); r.setProperty('--gris', '#A8B1AC'); const f = document.getElementById('fond'); if (f) f.style.background = 'radial-gradient(120% 70% at 50% 100%,#2E3339 0%,#22262B 60%,#22262B 100%)';
+      // Le voile sous les titres prend le même gris (clair, il blanchissait le haut de l'écran et noyait le titre blanc).
+      const v = document.getElementById('voile'); if (v) v.style.background = 'linear-gradient(to bottom,rgba(34,38,43,.98) 0%,rgba(34,38,43,.96) 62%,rgba(34,38,43,0) 100%)'; });
     // `tab` peut être une liste : les premiers écrans s'ouvrent avant le tournage
     // (ils publient ce que lit le dernier, comme dans la vraie vie).
     const tabs = Array.isArray(this.tab) ? this.tab : [this.tab];

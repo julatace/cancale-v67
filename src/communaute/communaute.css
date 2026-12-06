@@ -5,7 +5,7 @@
   color: var(--cm-encre); padding: 16px; max-width: 1080px; margin: 0 auto; box-sizing: border-box;
 }
 .vrm-communaute[data-dark="true"] {
-  --cm-fond: #000000; --cm-carte: #1C1C1E; --cm-encre: #E5E5EA; --cm-doux: #AEAEB2;
+  --cm-fond: #22262B; --cm-carte: #2E3339; --cm-encre: #E5E5EA; --cm-doux: #AEAEB2;
   --cm-bord: #1D1D1F; --cm-accent: #B5BDCA; --cm-accent-fond: rgba(52,190,137,.16); 
 }
 .vrm-communaute * { box-sizing: border-box; }
@@ -126,7 +126,6 @@
 .vrm-cm-saisie { display: flex; gap: 8px; align-items: flex-end; }
 .vrm-cm-saisie textarea { resize: vertical; }
 .vrm-cm-moderation { display: flex; justify-content: flex-end; gap: 4px; margin-top: 8px; }
-.vrm-cm-toast { position: fixed; left: 50%; top: calc(16px + env(safe-area-inset-top)); transform: translateX(-50%); background: var(--cm-encre); color: var(--cm-carte); padding: 10px 16px; border-radius: 12px; font-size: 15px; font-weight: 700; z-index: 10010; max-width: calc(100vw - 32px); }
 
 /* ── 019 : onglets Carte / Classement, Discord, classement ── */
 .vrm-cm-onglets { display: flex; gap: 4px; padding: 4px; margin: 0 0 12px; background: var(--cm-carte); border: 1px solid var(--cm-bord); border-radius: 12px; overflow-x: auto; }

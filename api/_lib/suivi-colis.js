@@ -25,7 +25,7 @@
 //     votre colis » (ses propres envois), c'est la RELÈVE par le transporteur.
 //     Il ne vaut jamais « retiré » (api/_lib/etat-colis-email.js).
 // ─────────────────────────────────────────────────────────────────────────────
-import { normaliserSuivi, etatColisDepuisTexte, changementDeRelais, colisPerdu } from './etat-colis-email.js';
+import { normaliserSuivi, etatColisDepuisTexte, changementDeRelais, colisPerdu, sujetHorsColis } from './etat-colis-email.js';
 import { listeDeLigne, listesParAchat, lienContredit } from './suivis-multiples.js';
 import { arriveeColisEmail } from './arrivee-colis.js';
 import { codeDeForme } from './forme-code-retrait.js';
@@ -76,6 +76,8 @@ export function relireLigneSuivi(d) {
   if (codeLu(d.code2) && codeImpossible(d.code2, d)) d = { ...d, code2: null };
   if (!d.limite && (d.extraitCode || d.extraitLieu)) { const lim = limiteRetraitDepuisTexte(`${d.extraitCode || ''}\n${d.extraitLieu || ''}`.replace(/\s*\|\s*/g, '\n'), d.receivedAt); if (lim) d = { ...d, limite: lim, limiteLueDansExtrait: true }; }
   const preuve = !!(codeLu(d.code) || aUnQr(d));
+  // (4 déc.) Une enquête, une réponse au support, un bug signalé : jamais « disponible » ni « livré » (etat-colis-email.js).
+  if (d.status !== 'info' && sujetHorsColis(d.subject || d.sujet || '')) return { ...d, status: 'info', statusLabel: 'Pas une étape du colis', horsColis: true, retireLe: null };
   if (d.status === 'available' && d.lieu && LIEU_AU_FUTUR.test(d.lieu) && !preuve) return { ...d, status: 'transit', statusLabel: 'En transit', lieu: null };
   const etat = etatColisDepuisTexte(d.subject || d.sujet || '', d.statusLabel || '');
   // (10 nov.) « Votre colis a changé de plan » rangé AVANT la règle « arrivé » ou « livré »
@@ -214,8 +216,12 @@ export function achatEnRetour(o, txs) {
 // Un vrai n° de colis porte au moins un chiffre et fait 8 à 24 caractères ; sinon
 // rien (un « #1 » ou « #bonjour » n'est pas une identité).
 const SUIVI_SUJET = /#\s*([A-Za-z0-9]{8,24})(?![A-Za-z0-9])/;
+// (1er déc., lot achats-suivi-complet — MESURÉ sur ses e-mails rangés sans n° : « Votre colis  est en chemin 1234…5 »,
+// 15 chiffres ou 14 chiffres + une lettre, Chronopost) Le n° écrit EN FIN de sujet après « en chemin » / « en route » /
+// « colis n° » / « n° de suivi » : la même exigence (8 à 24 caractères, au moins un chiffre), rien d'autre derrière.
+const SUIVI_SUJET_FIN = /(?:en\s+chemin|en\s+route|colis\s+n\s*[°ºo]|n\s*[°ºo]\s*de\s+suivi)\s*:?\s*([A-Za-z0-9]{8,24})\s*[!.]?\s*$/i;
 export function suiviDuSujet(sujet) {
-  const m = SUIVI_SUJET.exec(String(sujet || ''));
+  const m = SUIVI_SUJET.exec(String(sujet || '')) || SUIVI_SUJET_FIN.exec(String(sujet || ''));
   if (!m) return '';
   const s = normaliserSuivi(m[1]);
   return /\d/.test(s) ? s : '';

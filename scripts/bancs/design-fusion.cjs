@@ -145,7 +145,7 @@ const ouvrir = async (b, vp, sombre, tab) => {
     const filtres = [...u.matchAll(/[?&]data->>([a-zA-Z_]+)=(not\.)?is\.null/g)];
     const passe = (r) => filtres.every(([, k, non]) => (r.data[k] == null) === !non);
     const eq = /[?&]id=eq\.([^&]*)/.exec(u);
-    if (JEU === 'passu' && /orders_|_txn_|email_bord/.test(u)) return route.fulfill({ status: 503, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"message":"indisponible"}' });
+    if (JEU === 'passu' && /orders_|_txn_|email\\?_bord/.test(u)) return route.fulfill({ status: 503, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"message":"indisponible"}' });
     if (eq) return j(LIGNES.filter((r) => r.id === eq[1] && passe(r)).map(forme));
     const lk = /[?&]id=like\.([^&]*)/.exec(u);
     if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(LIGNES.filter((r) => re.test(r.id) && passe(r)).map(forme)); }

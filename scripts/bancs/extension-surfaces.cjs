@@ -9,10 +9,10 @@
 //   carte Vestiaire · carte « à connecter » · fenêtre de l'icône · écran « action en
 //   cours » (plein, réduit, vérification de Vinted, fin) · message bref · bandeau.
 //  Il juge (data-* et mesures, jamais un libellé seul) :
-//   K. la carte « favoris en cours » : UNE ligne de tête (compte · point · état), UNE ligne
-//      principale avec un trait de progression, UN seul plein, la ligne secondaire porte la
-//      jauge ; le bandeau de version est FIN (≤ 60 px) et ses étapes REPLIÉES ; les onglets
-//      sont UN contrôle segmenté ; « prochain dans » ≤ 6 min avec sa raison ;
+//   K. la carte « favoris en cours » (grand panneau, 5.409) : une tête « écran · compte ⌄ », UNE ligne
+//      principale avec sa progression EN SEGMENTS (un par article, 5.551), au plus un plein, « Tout arrêter » en
+//      touche grise, la ligne d'état dessous (≥ 13 px) ; le bandeau de version est FIN (≤ 60 px) et ses étapes
+//      REPLIÉES ; UNE seule navigation ; « prochain dans » ≤ 6 min avec sa raison ;
 //   C. contraste ≥ 4,5:1 de chaque texte de la carte et de l'écran (couleur calculée sur la
 //      couleur de fond calculée de l'ancêtre opaque) — clair ET sombre ;
 //   G. cibles ≥ 44 px (boutons, liens, onglets) ;
@@ -195,21 +195,27 @@ const CIBLES = ({ hoteId, sel }) => {
           const carte = q('.carte'), cr = carte.getBoundingClientRect();
           const maj = q('[data-maj]');
           return {
-            tete: !!q('.t5 [data-q4="compte"]') && !!q('.t5 .vu-point') && !!q('.t5 [data-q4="etat"]'),
+            // (5 déc., 5.551) Le panneau est le GRAND panneau depuis la 5.409 (colonne de navigation, tête « écran · compte ⌄ ») :
+            // les mesures suivent sa structure ; l'intention de chaque contrôle est la même.
+            tete: vis(q('.tete6 h1')) && vis(q('.tete6 .compte6')),
             principal: !!q('.principal[data-fav="encours"] .vu-barre'), pleins: Array.from(r.querySelectorAll('.carte .vu-plein, .carte .b:not(.sec)')).filter(vis).length,
-            sous: !!q('.vu-sous [data-q4="jauge"]'), majH: maj ? Math.round(maj.querySelector('.vu-bandeau').getBoundingClientRect().height) : 0, etapes: q('[data-maj-comment]') ? q('[data-maj-comment]').open : null,
-            seg: !!q('.vu-seg[role="tablist"]') && r.querySelectorAll('.vu-seg[role="tablist"] [role="tab"]').length === 3 && r.querySelectorAll('.carte .vu-seg').length === 1 && !!q('.t5 [data-compte-menu]'),
-            sousPx: q('.vu-sous') ? parseFloat(getComputedStyle(q('.vu-sous')).fontSize) : 0,
+            sous: vis(q('.principal[data-fav="encours"] .p-l2')), majH: maj ? Math.round(maj.querySelector('.vu-bandeau').getBoundingClientRect().height) : 0, etapes: q('[data-maj-comment]') ? q('[data-maj-comment]').open : null,
+            seg: r.querySelectorAll('.side6').length === 1 && Array.from(r.querySelectorAll('.carte .vu-seg[role="tablist"]')).filter(vis).length <= 1 && vis(q('.tete6 .compte6')),
+            sousPx: q('.principal[data-fav="encours"] .p-l2') ? parseFloat(getComputedStyle(q('.principal[data-fav="encours"] .p-l2')).fontSize) : 0,
+            arret: (() => { const b = q('.principal[data-fav="encours"] [data-fav-arreter]'); return !!b && b.classList.contains('vu-arret') && !b.classList.contains('vu-plein'); })(),
+            segs: (() => { const g = q('.principal[data-fav="encours"] .vu-segs'), t = Number((q('.principal[data-fav="encours"]') || { getAttribute: () => 0 }).getAttribute('data-fav-total')) || 0; return { n: g ? g.querySelectorAll('i').length : 0, t }; })(),
             dans: q('[data-fav-dans]') ? Number(q('[data-fav-dans]').getAttribute('data-fav-dans')) - Date.now() : null, quoi: q('[data-fav-quoi]') ? q('[data-fav-quoi]').getAttribute('data-fav-quoi') : '',
             dedans: cr.left >= 0 && cr.top >= 0 && cr.right <= innerWidth + 0.5 && cr.bottom <= innerHeight + 0.5, debord: document.documentElement.scrollWidth > innerWidth,
           };
         });
-        dit(m.tete, 'K · une ligne de tête : compte · point · état');
+        dit(m.tete, 'K · une tête : l’écran et le compte (« compte ⌄ »)');
         dit(m.principal, 'K · une ligne principale avec un trait de progression');
-        dit(m.pleins === 1, 'K · un seul plein dans la carte', m.pleins);
-        dit(m.sous, 'K · la jauge dans la ligne secondaire');
+        dit(m.pleins <= 1, 'K · au plus un plein dans la carte', m.pleins);
+        dit(m.arret, 'K · « Tout arrêter » de la carte en cours : la touche grise (vu-arret), jamais un plein');
+        dit(m.segs.t >= 2 && m.segs.t <= 30 ? m.segs.n === m.segs.t : m.segs.n === 0, 'K · la progression en segments : un par article', JSON.stringify(m.segs));
+        dit(m.sous, 'K · la ligne d’état sous la progression');
         dit(m.majH > 0 && m.majH <= 60 && m.etapes === false, 'K · bandeau de version fin, étapes repliées', `${m.majH} px, ouvert=${m.etapes}`);
-        dit(m.seg, 'K · UN seul contrôle segmenté (Favoris · Annonces · Ventes) ; le choix du compte est dans la tête (« compte ⌄ »)');
+        dit(m.seg, 'K · UNE seule navigation (la colonne) ; le choix du compte est dans la tête (« compte ⌄ »)');
         dit(m.sousPx >= 13, 'K · la ligne d’état secondaire à 13 px au moins', m.sousPx);
         dit(m.dans != null && m.dans <= 6 * MIN && m.quoi === 'ouverture', 'K · « prochain dans » ≤ 6 min, avec sa raison', `${m.dans} ${m.quoi}`);
         dit(m.dedans && !m.debord, 'L · la carte tient dans la fenêtre, rien ne déborde');
@@ -271,14 +277,15 @@ const CIBLES = ({ hoteId, sel }) => {
         const r = document.getElementById('vrm-action').shadowRoot, v = r.querySelector('[data-action-plein]');
         if (!v) return null;
         const x = v.getBoundingClientRect(); const el = document.elementFromPoint(innerWidth / 2, 20);
-        return { couvre: x.left <= 0 && x.top <= 0 && x.right >= innerWidth && x.bottom >= innerHeight, attrape: el && el.id === 'vrm-action', flou: getComputedStyle(v).backdropFilter || getComputedStyle(v).webkitBackdropFilter || '',
+        return { couvre: x.left <= 0 && x.top <= 0 && x.right >= innerWidth && x.bottom >= innerHeight, attrape: el && el.id === 'vrm-action', flou: getComputedStyle(v).backdropFilter || getComputedStyle(v).webkitBackdropFilter || '', voile: getComputedStyle(v).backgroundColor,
           num: !!r.querySelector('.vu-n[data-num="124"]'), anim: getComputedStyle(v).animationName };
       });
       dit(m && m.couvre && m.attrape, 'O · l’écran couvre la fenêtre et attrape le clic', JSON.stringify(m));
-      dit(m && /blur/.test(m.flou), 'O · Vinted flouté derrière', m && m.flou);
+      // 5.542 (Julien, 4 déc. : « le flou moche ») : un voile NET et sombre (≥ 80 % d'opacité), aucun flou — remplace « flouté ».
+      { const a = m && (String(m.voile).match(/[\d.]+/g) || []).map(Number); dit(m && !/blur/.test(m.flou) && a && a.length >= 3 && (a.length < 4 || a[3] >= 0.8) && a[0] < 60 && a[1] < 60 && a[2] < 60, 'O · Vinted caché derrière un voile net et sombre, sans flou', m && (m.voile + ' ' + m.flou)); }
       dit(m && m.num, 'O · l’article en cours porte son étiquette N°');
-      const g2 = await pg.evaluate(() => { const r = document.getElementById('vrm-action').shadowRoot, b = r.querySelector('.boite').getBoundingClientRect(), p = r.querySelector('.photo img').getBoundingClientRect(); return { w: Math.round(b.width), photo: Math.round(p.width), suiv: r.querySelectorAll('.suiv .mini').length, compteur: parseFloat(getComputedStyle(r.querySelector('.compteur')).fontSize) }; });
-      dit(g2.w >= (mobile ? 380 : 560) && g2.photo >= 88 && g2.suiv === 3 && g2.compteur >= 26, 'O · un vrai écran plein : panneau large (feuille au téléphone), photo 96 px, compteur 28 (5.427 : l’échelle du panneau), 3 suivants', JSON.stringify(g2));
+      const g2 = await pg.evaluate(() => { const r = document.getElementById('vrm-action').shadowRoot, b = r.querySelector('.boite').getBoundingClientRect(), p = r.querySelector('.photo img').getBoundingClientRect(); return { w: Math.round(b.width), photo: Math.round(p.width), suiv: r.querySelectorAll('.suiv .file li').length, etats: Array.from(r.querySelectorAll('.suiv .file li .etat[data-e]')).length, compteur: parseFloat(getComputedStyle(r.querySelector('.compteur')).fontSize) }; });
+      dit(g2.w >= (mobile ? 380 : 560) && g2.photo >= 88 && g2.suiv === 3 && g2.etats === 3 && g2.compteur >= 26, 'O · un vrai écran plein : panneau large (feuille au téléphone), photo 96 px, compteur 28 (5.427 : l’échelle du panneau), 3 suivants en lignes, chacun son état (5.551)', JSON.stringify(g2));
       const clics0 = await pg.evaluate(() => window.__clicPage || 0);
       const cb = await pg.evaluate(() => { const b = document.getElementById('cible').getBoundingClientRect(); return { x: b.left + 10, y: b.top + 10 }; });
       if (mobile) await pg.touchscreen.tap(cb.x, cb.y); else await pg.mouse.click(cb.x, cb.y);
@@ -303,8 +310,9 @@ const CIBLES = ({ hoteId, sel }) => {
       dit(cote.cote && !cote.plein && sous === 'IFRAME', 'O · captcha de Vinted : l’écran s’écarte, le dit, le captcha reste visible et touchable', JSON.stringify(cote) + ' ' + sous);
       await pg.evaluate(() => { document.querySelector('iframe').remove(); });
       // Tout arrêter ⇒ dit, puis la fin.
-      await pg.waitForTimeout(200);
-      await pg.evaluate(() => document.getElementById('vrm-action').shadowRoot.querySelector('[data-arreter]').click());
+      // Le captcha parti, l'écran plein revient sur SON minuteur : on attend qu'il soit là (jamais un délai fixe).
+      await pg.waitForFunction(() => { const r = document.getElementById('vrm-action'); return !!(r && r.shadowRoot && r.shadowRoot.querySelector('[data-arreter]')); }, null, { timeout: 8000 }).catch(() => {});
+      await pg.evaluate(() => { const b = document.getElementById('vrm-action').shadowRoot.querySelector('[data-arreter]'); if (b) b.click(); else window.__arretAbsent = 1; });
       await pg.waitForTimeout(250);
       await cap(pg, `action-arrete-${tag}`);
       const ar = await pg.evaluate(() => ({ n: window.__arrete || 0, fin: !!document.getElementById('vrm-action').shadowRoot.querySelector('[data-action-fin="arret"]') }));

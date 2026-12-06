@@ -205,15 +205,62 @@ export const MAX_EMAILS_LITIGES = 80;
 // (15 nov., lot retours) + les avis rangés (`email_retourdemande_*`, leurs scalaires) et les
 // bordereaux de retour encore gardés « inconnu » (src/retoursAchat.js `bordereauDuGarde` les relit
 // en attendant leur reclassement) ; `type` dit une ligne déjà reclassée (sautée : sa ligne rangée compte).
-export const requeteEmailsLitiges = (maintenant = Date.now()) => {
-  const depuis = new Date(maintenant - 90 * 86400000).toISOString();
-  return 'or=(id.like.email_inconnu_*,id.like.email_achat_*,id.like.email_retourdemande_*)'
-    + `&data->>receivedAt=gte.${encodeURIComponent(depuis)}`
-    + '&data->>subject=match.' + encodeURIComponent('(Action requise.{1,4}probl|a signal. un probl|souhaite annuler son achat|Retourne ta commande|Bordereau de retour)')
-    + '&select=id,subject:data->>subject,receivedAt:data->>receivedAt,brut:data->>brut,type:data->>type'
-    + ',article:data->>article,limiteIso:data->>limiteIso,limiteJour:data->>limiteJour,conv:data->>conv,uid:data->>uid,account:data->>account'
-    + `&order=id.asc&limit=${MAX_EMAILS_LITIGES}`;
-};
+// ⚠️ (4 déc., erreurs de prod) LA REQUÊTE D'AVANT TOMBAIT EN DÉLAI DÉPASSÉ (500, `statement timeout` 8 s, mesuré 2,8–9,1 s) :
+// elle filtrait sur `data->>receivedAt` / `data->>subject` — Postgres décompresse alors `data` de CHAQUE ligne de la table
+// (16 400 lignes, 41 800 blocs lus, le filtre sur l'id est évalué EN DERNIER) — et projetait `brut` sur toutes les lignes
+// gardées. Désormais trois passes, chacune sur ce qui est petit :
+//   1. `requeteEmailsLitiges` : les IDENTIFIANTS seuls, filtrés sur `meta->>receivedAt` / `meta->>subject` (colonne
+//      scalaire remplie par le déclencheur `vrm_meta`, migration 004 : 1 730 blocs, 71 ms mesurés au lieu de 367 ms) ;
+//   2. `requeteEmailsLitigesSansMeta` : `vrm_meta` NE GARDE PAS une chaîne de plus de 600 octets — un sujet très long
+//      n'est pas dans `meta`. Ces lignes-là (aucune le 4 déc., 2 641/2 641 dans `meta`) sont lues À PART, par un filtre
+//      sur `meta` seul (jamais `data` dans le WHERE : l'ordre des filtres est celui de l'écriture), et triées ici par la
+//      MÊME règle (sujet, 90 jours) ;
+//   3. `requeteEmailsLitigesBruts(ids)` : la projection d'avant (`brut` compris), seulement pour les ≤ 80 lignes gardées.
+export const SUJETS_LITIGES = '(Action requise.{1,4}probl|a signal. un probl|souhaite annuler son achat|Retourne ta commande|Bordereau de retour)';
+// `.` de Postgres (`~`) prend aussi le saut de ligne : le même motif côté JS.
+const RE_SUJETS_LITIGES = new RegExp(SUJETS_LITIGES.replace(/\./g, '[\\s\\S]'));
+const IDS_LITIGES = 'or=(id.like.email_inconnu_*,id.like.email_achat_*,id.like.email_retourdemande_*)';
+export const SELECT_EMAILS_LITIGES = 'id,subject:data->>subject,receivedAt:data->>receivedAt,brut:data->>brut,type:data->>type'
+  + ',article:data->>article,limiteIso:data->>limiteIso,limiteJour:data->>limiteJour,conv:data->>conv,uid:data->>uid,account:data->>account';
+const depuisLitiges = (maintenant) => new Date(maintenant - 90 * 86400000).toISOString();
+export const requeteEmailsLitiges = (maintenant = Date.now()) => IDS_LITIGES
+  + `&meta->>receivedAt=gte.${encodeURIComponent(depuisLitiges(maintenant))}`
+  + '&meta->>subject=match.' + encodeURIComponent(SUJETS_LITIGES)
+  + `&select=id&order=id.asc&limit=${MAX_EMAILS_LITIGES}`;
+export const requeteEmailsLitigesSansMeta = () => IDS_LITIGES
+  + '&and=(or(meta->>subject.is.null,meta->>receivedAt.is.null))'
+  + '&select=id,subject:data->>subject,receivedAt:data->>receivedAt&order=id.asc';
+export const requeteEmailsLitigesBruts = (ids) => `id=in.(${(ids || []).map(encodeURIComponent).join(',')})&select=${SELECT_EMAILS_LITIGES}&order=id.asc`;
+// Une ligne sans `meta` est-elle un e-mail de litige des 90 derniers jours ? (la règle de la passe 1, en JS)
+export function emailLitigeSansMeta(row, maintenant = Date.now()) {
+  const r = row || {};
+  const recu = str(r.receivedAt);
+  return !!recu && recu >= depuisLitiges(maintenant) && RE_SUJETS_LITIGES.test(str(r.subject));
+}
+// Les trois passes. `lire(query)` rend les lignes, ou `null` (pas su). Une passe ratée ⇒ `null` (jamais une demi-liste).
+export async function lireEmailsLitiges(lire, maintenant = Date.now()) {
+  const [a, b] = await Promise.all([lire(requeteEmailsLitiges(maintenant)), lire(requeteEmailsLitigesSansMeta())]);
+  if (!Array.isArray(a) || !Array.isArray(b)) return null;
+  const ids = [...new Set([...a, ...b.filter((r) => emailLitigeSansMeta(r, maintenant))].map((r) => str(r && r.id)).filter(Boolean))]
+    .sort().slice(0, MAX_EMAILS_LITIGES);
+  if (!ids.length) return [];
+  const rows = await lire(requeteEmailsLitigesBruts(ids));
+  return Array.isArray(rows) ? rows : null;
+}
+
+// (4 déc., erreurs de prod) LA LECTURE PARTAGÉE PAR LES ÉCRANS. `c` = { v, at, p } (le cache de l'appelant) : une
+// valeur fraîche (10 min) est rendue telle quelle ; une lecture EN COURS est partagée (trois écrans montés à 20 ms
+// d'écart lançaient chacun la même requête) ; un échec (`null`, pas su) n'est gardé que 30 s — jamais 10 min.
+export const LITIGES_FRAIS_MS = 10 * 60 * 1000;
+export const LITIGES_ECHEC_MS = 30 * 1000;
+export function lireEmailsLitigesPartage(lire, c, maintenant = Date.now()) {
+  if (c.v !== undefined && maintenant - c.at < (c.v === null ? LITIGES_ECHEC_MS : LITIGES_FRAIS_MS)) return Promise.resolve(c.v);
+  if (c.p) return c.p;
+  const p = (async () => { let v; try { v = await lireEmailsLitiges(lire); } catch (_) { v = null; } return Array.isArray(v) ? v : null; })();
+  c.p = p;
+  p.then((v) => { if (c.p !== p) return; c.p = null; c.v = v; c.at = Date.now(); });
+  return p;
+}
 
 // ── L'état d'une commande Vinted (liste « Mes ventes / Mes achats ») ───────
 const RE_CLOS = /finalis|rembours|annul/i;

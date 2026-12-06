@@ -15,7 +15,6 @@ export default {
   "pano.ventesPasLues": "Non è stato possibile leggere le tue vendite.",
   "pano.lecture": "Leggo le tue vendite…",
   "pano.auMoins": "almeno",
-  "pano.recuPasLu": "Incassato non ancora letto: apri Vendite una volta",
   "pano.recuPartiel": "Incassato parziale: un sito non è letto",
   "pano.brutPasLu": "Utile non ancora calcolato: apri Vendite",
   "pano.enCours": "in corso",
@@ -34,5 +33,16 @@ export default {
   "pano.aucuneVente": "Nessuna vendita nel periodo.",
   "pano.pasLu": "non letto",
   "pano.parCompteDe": "Account {site}",
-  "pano.autresComptes": {"one": "+ {n} altro account", "other": "+ {n} altri account"}
+  "pano.autresComptes": {"one": "+ {n} altro account", "other": "+ {n} altri account"},
+  "pano.recuRaison.absente": "Incassato non ancora letto: apri Vendite una volta",
+  "pano.recuRaison.ancienne": "Calcolo dell’incassato troppo vecchio: riapri Vendite",
+  "pano.recuRaison.illisible": "Impossibile leggere l’incassato",
+  "pano.recuRaison.encours": "Sto leggendo l’incassato…",
+  "pano.sansAuMoins": "Senza {sites}: venduto almeno",
+  "pano.venduMinimum": "Alcune vendite non sono contate: venduto almeno",
+  "pano.aDater": {"one": "{n} vendita senza data di accredito (in nessuna barra)", "other": "{n} vendite senza data di accredito (in nessuna barra)"},
+  "pano.vsAvant.jour": "{pct} rispetto al giorno prima",
+  "pano.vsAvant.semaine": "{pct} rispetto alla settimana prima",
+  "pano.vsAvant.mois": "{pct} rispetto al mese prima",
+  "pano.ventes": "Vendite"
 };

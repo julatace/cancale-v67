@@ -1,0 +1,19 @@
+:root { color-scheme: light dark; --fond: #f4f4f5; --carte: #ffffff; --texte: #18181b; --gris: #6b7280; --trait: #e4e4e7; --plein: #18181b; --sur-plein: #ffffff; }
+@media (prefers-color-scheme: dark) { :root { --fond: #1c1c20; --carte: #2a2a2f; --texte: #f4f4f5; --gris: #a1a1aa; --trait: #3f3f46; --plein: #f4f4f5; --sur-plein: #18181b; } }
+body { margin: 0; min-width: 300px; max-width: 520px; padding: 14px; background: var(--fond); color: var(--texte); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+h1 { font-size: 16px; margin: 0 0 6px; }
+p { margin: 0 0 12px; color: var(--gris); }
+ul, ol { margin: 0 0 12px; }
+#sites { list-style: none; padding: 0; background: var(--carte); border: 1px solid var(--trait); border-radius: 12px; }
+#sites li { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--trait); }
+#sites li:first-child { border-top: 0; }
+#sites b { font-weight: 600; }
+#sites span { color: var(--gris); font-variant-numeric: tabular-nums; text-align: right; }
+.boutons { display: flex; gap: 8px; }
+button { flex: 1; min-height: 44px; border-radius: 22px; border: 1px solid var(--trait); background: var(--carte); color: var(--texte); font: inherit; font-weight: 600; cursor: pointer; }
+button.plein { background: var(--plein); color: var(--sur-plein); border-color: var(--plein); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--texte); outline-offset: 2px; }
+button:disabled { opacity: .5; cursor: default; }
+a { color: var(--texte); }
+#etat { min-height: 1.4em; margin: 10px 0 4px; font-size: 12px; }
+.pied { margin: 0; font-size: 12px; }

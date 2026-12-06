@@ -47,7 +47,7 @@ function poserFetch({ comptes, resume = true }) {
     if (/id=eq\.main/.test(u)) return J([{ vrm_widget_token: '', vinted_pickup_done: {}, vinted_bords_printed: {},
       vinted_ship_done: { T2: 1759500000000 }, vinted_bords_shipped: { T3: 1 }, vinted_sales_hidden: [] }]);
     if (/id=eq\.widget_stats/.test(u)) return J([]);
-    if (/id=like\.email_bord_/.test(u)) return J(BORDS);
+    if (/id=like\.email\\?_bord\\?_/.test(u)) return J(BORDS);
     if (/id=like\.email_final_|id=like\.email_sale_/.test(u)) return J([]);
     const proj = (url, lignes) => /my_orders:data/.test(decodeURIComponent(url)) ? lignes.map(r => ({ id: r.id, my_orders: r.data.payload.my_orders })) : lignes;
     if (/orders_sold/.test(u) && /resume/.test(u)) {

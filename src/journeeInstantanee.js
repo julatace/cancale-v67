@@ -163,7 +163,9 @@ export function cadreDe(racine) {
     if (!/^(rgba?\([\d.,\s%]+\)|#[0-9a-f]{3,8})$/i.test(barre)) barre = '';
     return { haut, gauche, large: Math.round(r.width), vw: Math.round(window.innerWidth || 0), barre,
       theme: (document.documentElement && document.documentElement.getAttribute('data-theme')) || '',
-      shell: classesDe(shell) || 'vrm-app-shell', main: classesDe(main) || 'vrm-main', vars };
+      shell: classesDe(shell) || 'vrm-app-shell', main: classesDe(main) || 'vrm-main', vars,
+      // (5 déc.) la version qui l'a relevé : ses couleurs (barre, variables) ne valent que pour ELLE (src/ouvertureInstantanee.js)
+      build: (() => { try { return typeof __BUILD__ !== 'undefined' ? String(__BUILD__ || '') : ''; } catch (_) { return ''; } })() };
   } catch (_) { return null; }
 }
 

@@ -145,7 +145,7 @@ function motifsDe(a) {
 }
 // Une valeur dans un `or=(…)` de PostgREST : entre guillemets, `\` et `"` échappés.
 const valeurOu = (v) => '"' + String(v).replace(/[\\"]/g, '\\$&') + '"';
-const CHAMPS = 'id,sujet:meta->>subject,raison:meta->>raison,quand:meta->>at';
+const CHAMPS = 'id,sujet:meta->>subject,raison:meta->>raison,quand:meta->>at,nonAuthentifie:meta->>nonAuthentifie';
 const VIVANTES = 'id=like.email_quarantaine_*&meta->>supprime=is.null';
 async function candidatsDe(owner, registre, compte) {
   const mes = Object.keys(registre || {}).filter((a) => registre[a] === owner);
@@ -675,6 +675,12 @@ export default async function handler(req, res) {
   // Une ligne déjà rejouée est VIDÉE (`supprime`) : la rejouer créerait un
   // « email inconnu » vide de plus.
   if (!ligne || ligne.supprime) { res.status(404).json({ error: 'email introuvable (déjà rattaché ?)' }); return; }
+  // (5 déc., incident des e-mails iCloud) Un e-mail de la boîte collective que Gmail n'a pas authentifié n'est
+  // rejoué QUE sur le clic confirmé de son vendeur (il a vu l'avertissement « pas signé par l'expéditeur ») :
+  // jamais par le rattrapage automatique, jamais sans `confirmeNonAuthentifie`.
+  if (ligne.nonAuthentifie === true && corps.confirmeNonAuthentifie !== true) {
+    res.status(409).json({ ok: false, error: 'confirmation-requise', nonAuthentifie: true }); return;
+  }
 
   // (11 nov., robustesse) LES PIÈCES JOINTES GARDÉES (lignes sœurs
   // `email_qpj_*`, api/email-inbound.js) sont rendues au rejeu : sans elles, le

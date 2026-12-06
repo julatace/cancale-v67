@@ -142,7 +142,7 @@ const idsDe = (id, d) => {
 // Le texte d'un jsonb chez Postgres : « {"a": 1, "b": [1, 2]} ».
 const pgTexte = (v) => Array.isArray(v) ? '[' + v.map(pgTexte).join(', ') + ']'
   : (v && typeof v === 'object') ? '{' + Object.entries(v).map(([k, x]) => JSON.stringify(k) + ': ' + pgTexte(x)).join(', ') + '}' : JSON.stringify(v);
-const motif = (p, ci) => new RegExp('^' + p.split('').map((c) => (c === '*' || c === '%') ? '.*' : c === '_' ? '.' : c.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('') + '$', ci ? 'is' : 's');
+const motif = (p, ci) => require('./_like.cjs').likeRegex(p, ci ? 'is' : 's');
 const chemin = (r, src) => {
   if (src === 'id' || src === 'owner') return r[src];
   if (src === 'data') return r.data;

@@ -306,7 +306,7 @@ const lireFenetre = (pg) => pg.evaluate(() => {
     });
     await fenetre(b, 'F3-saute-pas', 1512, false, ETAT({ etapeFav: 'envoi', lignes: [Object.assign({}, LIGNES[0]), Object.assign({}, LIGNES[1], { etat: 'saute', r: 'favori_trop_ancien' }), Object.assign({}, LIGNES[2], { etat: 'pas', r: 'element_introuvable' }), Object.assign({}, LIGNES[3], { etat: 'cours' }), LIGNES[4]] }), async (pg) => {
       const m = await lireFenetre(pg);
-      dit(m && m.lignes[1].r === 'Pas trouvé dans tes notifications (liste lue jusqu’au bout)' && /Page Vinted pas reconnue/.test(m.lignes[2].r) && m.lignes[2].chip === 'Pas envoyé' && /Envoi du message/.test(m.etapeTxt), 'F3 sauté « Pas trouvé dans tes notifications (liste lue jusqu’au bout) » (5.440.2 : plus jamais « trop ancien »), pas envoyé « Page Vinted pas reconnue — rien n’est parti », étape « Envoi du message… »', JSON.stringify(m && m.lignes));
+      dit(m && m.lignes[1].r === 'Pas dans tes notifications' && /Rien n’est parti — relance « Envoyer »/.test(m.lignes[2].r) && m.lignes[2].chip === 'Pas envoyé' && /Envoi du message/.test(m.etapeTxt), 'F3 sauté « Pas dans tes notifications » (5.554 : données courtes) (5.440.2 : plus jamais « trop ancien »), pas envoyé « Page Vinted pas reconnue — rien n’est parti », étape « Envoi du message… »', JSON.stringify(m && m.lignes));
       dit(m && !INTERDITS.test(m.txt), 'F3 aucune phrase technique', m && (m.txt.match(INTERDITS) || [''])[0]);
     });
     await fenetre(b, 'F4-pause', 1512, false, ETAT({ __pause: 'oui', enCours: false, etapeFav: '' }), async (pg) => {
@@ -335,7 +335,7 @@ const lireFenetre = (pg) => pg.evaluate(() => {
       await fenetre(b, 'F7-un-pas-envoye', larg, sombre, ETAT({ enCours: false, etapeFav: '', prochain: Date.now() + 60000, total: 3, fait: 0, lignes: L7 }), async (pg) => {
         const m = await lireFenetre(pg);
         dit(m && m.envoyes === '0' && m.pas === '1' && m.sautes === '0' && m.restants === '2' && /0\s*envoyé/.test(m.chiffres) && /1\s*pas envoyé/.test(m.chiffres) && /2\s*en attente/.test(m.chiffres) && !/sauté|non envoyé|restant/.test(m.chiffres), `F7 ${larg}${sombre ? ' sombre' : ''} : UN refus d’identité ⇒ « 0 envoyé · 1 pas envoyé · 2 en attente » — jamais « sauté », la file continue`, m && m.chiffres);
-        dit(m && m.lignes[0].chip === 'Pas envoyé' && m.lignes[0].r === 'Article ou destinataire pas confirmé — rien n’est parti' && m.lignes.slice(1).every((x) => x.chip === 'En attente'), `F7 ${larg} : la ligne dit « Pas envoyé · Article ou destinataire pas confirmé — rien n’est parti » (le mot du bilan)`, JSON.stringify(m && m.lignes));
+        dit(m && m.lignes[0].chip === 'Pas envoyé' && m.lignes[0].r === 'Identité non confirmée' && m.lignes.slice(1).every((x) => x.chip === 'En attente'), `F7 ${larg} : la ligne dit « Pas envoyé · Identité non confirmée » (5.554 : données courtes)`, JSON.stringify(m && m.lignes));
       });
       await fenetre(b, 'F8-pause-trois', larg, sombre, ETAT(), async (pg) => {
         await pg.evaluate((a) => window.__poser(a), ETAT({ actif: false, enCours: false, total: 5, fait: 0, fin: { at: Date.now(), raison: 'interrompu', code: 'locaux_suite', refus: 'identite_non_confirmee', n: 3 }, lignes: [Object.assign({}, LIGNES[0], { etat: 'pas', r: 'identite_non_confirmee' }), Object.assign({}, LIGNES[1], { etat: 'pas', r: 'identite_non_confirmee' }), Object.assign({}, LIGNES[2], { etat: 'pas', r: 'identite_non_confirmee' }), Object.assign({}, LIGNES[3], { etat: 'attente' }), Object.assign({}, LIGNES[4], { etat: 'attente' })] }));

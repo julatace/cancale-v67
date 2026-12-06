@@ -103,7 +103,7 @@ dit(r.p2 === 'pleine:2' && r.p2Places === '{"1:1":4,"1:2":4}' && r.p2Reste === t
 dit(r.p3 === '1,30,31,32' && r.p3Pleine === 'pleine' && r.p3Pile === 'A1@1,A2@1,A3@1,A4@1', 'P3 la paire + 3 pulls : 4 N° sur une place ; la pile les descend ENSEMBLE', r);
 dit(r.p4 === '0,0,0,1' && r.p4Hier === '1,2,x' && r.p4Pleine === 2, 'P4 « Où ranger » remplit la case qui tient 4, puis la suivante ; un meuble d\'hier inchangé', r);
 dit(r.p5Ok === true && r.p5Ko === false && r.p5Lot === '60@0,61@0', 'P5 arrivée : case avec de la place acceptée (2 lignes d\'un lot), case pleine refusée', r);
-dit(r.p6 === '1,1,12' && r.p6Cols === '4,1', 'P6 place abîmée ⇒ 1, bornée à 12 ; elle suit sa rangée:colonne', r);
+dit(r.p6 === '1,1,20' && r.p6Cols === '4,1', 'P6 place abîmée ⇒ 1, bornée à 20 (PLACES_MAX, 4 déc. : « 1 à 20 ») ; elle suit sa rangée:colonne', r);
 // P7 : lu dans le code (commentaires retirés).
 const sansCom = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 const stock = sansCom(fs.readFileSync(path.join(RACINE, 'src', 'ecrans', 'Stock.jsx'), 'utf8'));

@@ -44,6 +44,12 @@ const verif = (c, m) => { if (c) { ok++; console.log('✅', m); } else { ko++; c
   verif(Array.isArray(r2) && !r2.some((r) => r.id.includes('199082413')), 'une lecture directe de ses ventes ne les rend pas');
   const r3 = await (await fe(`${BASE}/rest/v1/app_data?id=like.harvest_*`, { headers: { Range: '0-999' } })).json();
   verif(r3.length === 3, 'une lecture paginée n\'est pas raccourcie (lireTout filtre après)');
+  // (5 déc.) `lireTout` met sa page dans l'ADRESSE (`limit=` / `offset=`, plus `Range`) : la même page, intacte. Raccourcie, elle
+  // faisait croire à `lireTout` la liste finie (mesuré au banc ouverture.cjs 11 : des annonces numérotées à tort).
+  const r3b = await (await fe(`${BASE}/rest/v1/app_data?id=like.harvest_*&order=id.asc&limit=1000&offset=0`)).json();
+  verif(r3b.length === 3, 'une page par l\'adresse (offset) n\'est pas raccourcie non plus (lireTout filtre après)');
+  const r3c = await (await fe(`${BASE}/rest/v1/app_data?id=like.harvest_*_listings&select=id,data&limit=40`)).json();
+  verif(r3c.length === 2, 'une lecture bornée SANS page (limit seul) reste filtrée');
   let methodeVue = null;
   const fw = M.creerFiltreSupprimes(async (u, i) => { methodeVue = i && i.method; return new Response('[]'); }, BASE, () => sup);
   await fw(`${BASE}/rest/v1/app_data?id=like.harvest_199082413_*`, { method: 'DELETE' });
