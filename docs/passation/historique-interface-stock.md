@@ -3908,15 +3908,12 @@ ventes à dater = la ligne publiée) ; `beaute` (S : 12 semaines, cette semaine 
 le graphique). `vendu-recu` ne lisait aucune des deux cartes (il juge Ma journée, Ventes, Comptabilité, la tuile Vendu) : inchangé.
 Preuves chiffrées et captures : voir la PR et `livraison/stats-sans-doublon/` (hors dépôt).
 ## 5 déc. — La rangée Plateformes · Comptes partout : Stock, Colis, Commandes (branche `claude/ligne-plateforme-partout`)
-
 **Demande** (Julien, après Messages #1770) : la ligne « Toutes · logo de chaque site · Comptes » sur le Stock, les Colis et les
 Commandes, la même partout. Achats est traité par une autre session (A2) : rien n'y est touché ici.
-
 **Ce qui était là** (mesuré sur un build d'`origin/main`, base inventée de quatre sites, 390 et 1512) : Colis (Ventes · À envoyer,
 En route) et Commandes (Ventes · Toutes, Annulées) portent DÉJÀ la rangée depuis #1755 (`BarreSitesComptes`, `useFiltreSites('ventes')`) ;
 il n'y avait donc rien à y changer. Le Stock, lui, n'avait que ses deux capsules d'avant (« Toutes · Vinted · Leboncoin », un seul
 site ; « Tous », un seul compte VINTED : un compte Leboncoin ne s'y choisissait pas), sans logo.
-
 **Ce qui change (Stock seulement)** :
 - `src/ecrans/Stock.jsx` : les capsules (`Filtres`, `MenuCompte`, clés `vrm_stock_filtre_plat` / `vrm_stock_filtre_compte`, plus lues)
   sont remplacées par LA rangée (`BarreSitesComptes ecran="stock"`), posée par `src/stockV2/StockV2.jsx` juste sous le titre (à la
@@ -3932,7 +3929,6 @@ site ; « Tous », un seul compte VINTED : un compte Leboncoin ne s'y choisissai
   nombre « En ligne » du Stock. Le filtre suit partout où l'ancien suivait (liste, « À ranger », cases estompées, « Ranger N »).
 - Repères pour les bancs : `data-sr-sites` / `data-sr-comptes` sur chaque rangée (rien quand rien n'est lu).
 - `scripts/bancs/stock-annonces.cjs` (F, V1) passe par la nouvelle rangée.
-
 **Preuves** — banc `scripts/bancs/ligne-plateforme-partout.cjs` (vrai `dist/`, base inventée : Vinted 3 comptes, Leboncoin DEUX comptes
 « Moi », eBay, Vestiaire, une fiche « à poster » sans annonce ; 390 sombre tactile et 1512 clair) :
 - sur la branche : 57 verts, 0 rouge ;
@@ -3941,3 +3937,49 @@ site ; « Tous », un seul compte VINTED : un compte Leboncoin ne s'y choisissai
 - mutation `gardeSitesComptes` sans effet : S2, S3, S4 rougissent ; mutation `cleCompteLigne` par le nom seul : S3 rougit (les deux
   « Moi » n'en font qu'un).
 Captures avant / après : `livraison/ligne-plateforme/` (hors dépôt).
+## 5 déc. · « État des comptes » : la santé de chaque compte, sur tous les sites (lot sante-comptes, branche `claude/sante-comptes`)
+
+**Demande** : UN endroit visuel qui dit, par compte (Vinted, Leboncoin, Vestiaire, eBay) : branché ou non et dans quel
+navigateur ; lu quand ; pause ou vérification Vinted en cours (heure de reprise, requête refusée si connue) ; les envois du
+jour face aux plafonds ; le geste évident qui répare. Ajout du coordinateur (même jour, capture de Julien « Compte restreint
+jusqu'au 09 12 2026 ») : l'état du compte chez Vinted — « Restreint jusqu'au … », « Suspendu », « pas su » — et « Voir sur Vinted ».
+
+**Ce qui existait, et ce qui a été étendu (rien reconstruit)** :
+- la santé du panneau (ext. 5.420 `santecomptes`, `sante.comptes` de `etatPourApp` : actions h/j, favoris, pause, arrêt) était
+  déjà montrée dans « Brancher VRM » (`?tab=extension`), mais repliée sous « Détails » et pour Vinted seul : **c'est elle qui
+  est étendue** en « État des comptes », montée en clair sous la progression, et le groupe replié est retiré (même source) ;
+- `useBrancher` / `etatBrancher` (1er déc.) donnent déjà branché · à ouvrir · vérification · délié · pas su et LE geste, pour
+  les quatre sites : le tableau les range, il ne recalcule rien ; `pageExtension` donne l'ouverture et la dernière lecture ;
+  la jauge `actions_compte_*` (tous navigateurs) donne actions/h, jour, prudence, vérification ;
+- « Tout va bien ? » (sondes de la base et des envois) et « Ordinateur serveur » (profils) parlent d'autre chose : non touchés ;
+  « En direct » reste sous « Détails ». `peutAgir` n'est pas modifié (le tableau ne fait que lire).
+
+**Règle** : `src/brancher/tableauComptes.js` (pure). Sources, toutes déjà là : l'extension de CE navigateur (`pause`,
+`sante.comptes`), `actions_compte_*`, `harvest_*` (dates), `ext_appareil_*` (nom du navigateur), `ebay_comptes` /
+`ebay_orders*`, `panel_comptes_etat` (état du compte chez Vinted, lu par `useComptesBloques`), et une seule projection
+nouvelle d'une ligne déjà écrite : `panel_diag_capture` → `rates.vinted_pause` (code, famille, minutes, heure) — elle sert
+la pause quand l'appareil n'a pas d'extension (téléphone). Aucune requête vers Vinted.
+- Trois états partout : `undefined` « … », `null` « — · la raison » (compteur pas publié, pas d'extension ici, dates pas
+  lues, liste pas lue, requête pas publiée), valeur. Un compte sans jauge n'est JAMAIS « 0/50 ».
+- **Requête refusée** : l'extension (5.475) range `req` {m, h, c} dans `vrmPauseVinted`, mais ne la transmet pas à l'app
+  (`etatPourApp.pause` = `{ jusqua }`, `sante.comptes[].pauseStatut` seulement, diagnostic sans `req`). Le tableau lit `req`
+  s'il arrive un jour sous cette forme (exigé par l'audit), sinon « — · pas publiée par l'extension ». Pour l'avoir : une
+  ligne dans l'extension (`pause: { jusqua, req }` dans `etatPourApp`) — **pas faite ici** (l'extension appartient à
+  d'autres sessions).
+- **Restreint / suspendu** : lu dans `panel_comptes_etat.comptes[uid]`, forme de PR #1785 (pas encore fusionnée au moment
+  du lot) : `restriction = { sorte: 'restreint' | 'suspendu', jusqua: 'AAAA-MM-JJ' | null, depuis, vu, preuve, fin? }`, plus
+  `etat: 'banni'` (profil lu). Sans `fin` = EN COURS, même après sa date (seule une lecture fraîche la lève, règle de #1785) ;
+  `fin` posée = levée ⇒ « Aucune restriction ». Champ absent (extension d'avant), sorte inconnue ⇒ « — · état pas encore
+  lu », jamais « aucune restriction ». Un jour se range à midi UTC (le même jour à Paris : un 23 h 59 UTC affichait le
+  lendemain).
+- **Gestes** (un toucher) : Ouvrir Vinted / Leboncoin / Vestiaire (lu il y a plus de 24 h, pas ouvert), Reprendre
+  (vérification), Relier eBay (mène à l'espace eBay, où est « Reconnecter »), Voir sur Vinted (restreint, suspendu :
+  `vinted.fr/member/{id}`), Relire (pas su). Une pause ou une prudence repart seule : aucun bouton, l'heure.
+- Visuel : une carte par compte (logo, nom, étiquette OK · À faire · En pause · Pas su), une bande d'encre pour restreint /
+  suspendu, trois faits courts, trois jauges ; aucune teinte (ni vert, ni orange, ni accent) ; « Pourquoi ? » unique.
+
+**Preuves** : `scripts/audit-tableau-comptes.cjs` (38 contrôles sur les vraies règles, `--prouve` 15/15 mutations) ;
+`scripts/bancs/tableau-comptes.cjs` (trois scènes `tableau`, `pause`, `inconnu` × 390 tactile / 1512 × clair / sombre,
+données inventées, pont d'extension simulé ; data-*, débordements, 44 px, aucune teinte, gestes en un toucher) — rouge sur
+`origin/main` (aucun tableau). Captures : `livraison/sante-comptes/` (hors dépôt).
+Geste de Julien : aucun.
