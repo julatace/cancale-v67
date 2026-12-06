@@ -19,6 +19,7 @@ import { sbCle } from './cle.js';
 import { regrouper, estBruit, cleType } from './veille-plantages.js';
 import { PROPRIETAIRE_NEUTRE } from './proprietaire-email.js';
 import { versionApp } from './signalement.js';   // (15 nov.) la version de l'app, sa forme seule
+import { prefixeLike } from '../../src/motifLike.js';
 
 export const JOURS_COMPTES = 7;
 export const TYPES_MAX = 50;
@@ -53,7 +54,7 @@ export async function listerPlantagesComptes({ env = process.env, fetcher = fetc
   const { url, service } = cfg(env);
   if (!service) return null;
   const depuis = maintenant - JOURS_COMPTES * 864e5;
-  const chemin = `app_data?id=like.plantage_*&meta->>at=gte.${encodeURIComponent(new Date(depuis).toISOString())}&select=owner,message:data->>message,ecran:data->>ecran,origine:data->>origine,navigateur:data->>navigateur,version:data->>version,n:data->>nAppareil,at:meta->>at&order=owner.asc,id.asc`;
+  const chemin = `app_data?id=like.${prefixeLike('plantage_')}&meta->>at=gte.${encodeURIComponent(new Date(depuis).toISOString())}&select=owner,message:data->>message,ecran:data->>ecran,origine:data->>origine,navigateur:data->>navigateur,version:data->>version,n:data->>nAppareil,at:meta->>at&order=owner.asc,id.asc`;
   const lignes = [];
   for (let p = 0; p < PAGES_MAX; p++) {
     let r;

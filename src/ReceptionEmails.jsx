@@ -1,4 +1,6 @@
 import ConfigurerTransfert from './ConfigurerTransfert.jsx';
+import { ChoixCompte } from './natif/ChoixCompte.jsx';   // (4 déc., lot selecteur-comptes) LE choix de compte
+import { comptesDesAdresses } from './choixCompte.js';
 import React,{useState,useEffect,useCallback,useRef} from 'react';
 import {typesEmail,destinationEmail} from './receptionEmail.js';
 import './reception-emails.css';
@@ -49,7 +51,7 @@ export default function ReceptionEmails({owner,headers,quarantaine,onVerifier,th
  {d&&<details className="vrm-repli vrm-reception-repli" data-reception-liste="">
  <summary>{tr('emails.chercherEMail2')}</summary>
 
- {Array.isArray(d.adresses)&&d.adresses.length>0&&<div className="vrm-reception-comptes"><label htmlFor="vrm-reception-compte">{tr('emails.compteAdresse')}</label><select id="vrm-reception-compte" value={adresse} onChange={e=>{setAdresse(e.target.value);setMax(10);}}><option value="toutes">{tr('emails.tousMesComptes2')}</option>{d.adresses.map(a=><option key={a.adresse} value={a.adresse}>{a.comptes?.length===1?a.comptes[0].nom+' · ':''}{a.adresse}{a.comptes?.length>1?tr('emails.associationCorriger'):''}</option>)}</select>{adresse!=='toutes'&&<small>{d.adresses.find(a=>a.adresse===adresse)?.declaree===false?tr('emails.adresseDeclarerDans'):tr('emails.receptionAutresComptes', { adresse: String(adresse) })}</small>}</div>}
+ {Array.isArray(d.adresses)&&d.adresses.length>0&&<div className="vrm-reception-comptes"><span>{tr('emails.compteAdresse')}</span>{(()=>{const ch=comptesDesAdresses(d.adresses);return <ChoixCompte comptes={ch.comptes} nonRelies={ch.nonRelies} valeur={adresse==='toutes'?'':adresse} onChange={v=>{setAdresse(v||'toutes');setMax(10);}}/>;})()}<select id="vrm-reception-compte" className="vrm-compte-select-cache" tabIndex={-1} aria-hidden="true" value={adresse} onChange={e=>{setAdresse(e.target.value);setMax(10);}}><option value="toutes">{tr('emails.tousMesComptes2')}</option>{d.adresses.map(a=><option key={a.adresse} value={a.adresse}>{a.comptes?.length===1?a.comptes[0].nom+' · ':''}{a.adresse}{a.comptes?.length>1?tr('emails.associationCorriger'):''}</option>)}</select>{adresse!=='toutes'&&<small>{d.adresses.find(a=>a.adresse===adresse)?.declaree===false?tr('emails.adresseDeclarerDans'):tr('emails.receptionAutresComptes', { adresse: String(adresse) })}</small>}</div>}
 
  <div className="vrm-reception-filtres"><ChampRecherche valeur={recherche} onChange={v=>{setRecherche(v);setMax(10);}} label={tr('emails.rechercherDansReception')} placeholder={tr('emails.sujetCompteExpediteur')} micro voix="brut"/>{filtre!=='tous'&&<button type="button" className="vrm-pied-lien" onClick={()=>setFiltre('tous')}>{tr('emails.tousEtats')}</button>}</div>
  {!liste.length&&<p>{emails.length?tr('emails.aucunEMail5'):tr('emails.aucunEMail6')}</p>}

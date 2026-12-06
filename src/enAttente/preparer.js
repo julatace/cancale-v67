@@ -12,6 +12,19 @@ export function ouvrirPreparerPhotos(opts) {
 // feuille d'actions (src/enAttente/Nouveau.jsx) — Photos, Préparer une annonce, Publier, Scanner, Relier.
 export const EVT_NOUVEAU = 'vrm:nouveau';
 export function ouvrirNouveau() { try { window.dispatchEvent(new Event(EVT_NOUVEAU)); } catch (_) {} }
+// (4 déc., bouton-plus — Julien choisit « A · Île du milieu ») Le « + » du téléphone devient « × » tant que l'île est ouverte :
+// la feuille dit son état (`signalerNouveau`, appelé par src/enAttente/Nouveau.jsx), la barre l'écoute (`EVT_NOUVEAU_ETAT`) ; le
+// même rond rouvre ou referme (`basculerNouveau`). Fermer passe par la coque qui tient l'état (`EVT_NOUVEAU_FERMER`).
+export const EVT_NOUVEAU_ETAT = 'vrm:nouveau-etat';
+export const EVT_NOUVEAU_FERMER = 'vrm:nouveau-fermer';
+let _nouveauOuvert = false;
+export function nouveauOuvert() { return _nouveauOuvert; }
+export function signalerNouveau(ouvert) {
+  const v = !!ouvert; if (v === _nouveauOuvert) return; _nouveauOuvert = v;
+  try { window.dispatchEvent(new CustomEvent(EVT_NOUVEAU_ETAT, { detail: { ouvert: v } })); } catch (_) {}
+}
+export function fermerNouveau() { try { window.dispatchEvent(new Event(EVT_NOUVEAU_FERMER)); } catch (_) {} }
+export function basculerNouveau() { if (_nouveauOuvert) fermerNouveau(); else ouvrirNouveau(); }
 // (1er déc., rafale-plus) « Mes N° en attente » depuis le « + » : la feuille du dossier, ouverte au-dessus de l'écran courant.
 export const EVT_EN_ATTENTE = 'vrm:en-attente-ouvrir';
 export function ouvrirEnAttente() { try { window.dispatchEvent(new Event(EVT_EN_ATTENTE)); } catch (_) {} }

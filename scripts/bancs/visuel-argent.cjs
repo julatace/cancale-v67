@@ -25,6 +25,7 @@ require('./_porte-banc.cjs');
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path'), fs = require('fs');
+const { toucherQuestion } = require('./_argent-question.cjs');   // (4 déc.) Argent : un onglet = une question
 const { pathToFileURL } = require('url');
 process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 const P = require('./design-passe.cjs');
@@ -178,6 +179,22 @@ async function toucherArgent(pg) {
   }));
 }
 
+// (4 déc., F9 argent-visuel) Argent · Mois : un onglet = une question. Chaque onglet est touché et mesuré ; chaque mesure est prise
+// là où elle vit (l'anneau d'un objectif de ventes et le vendu sous « Vendu », le bénéfice et sa barre sous « Gagné », les seuils
+// et les six mois du reçu sous « À déclarer », les cartes « À venir » sous « À venir ») ; les listes s'additionnent. Un build
+// d'avant (pas d'onglet) est mesuré une fois, tel qu'il était.
+async function mesurerArgent(pg) {
+  const L = [];
+  for (const q of ['vendu', 'gagne', 'declare', 'attends']) { if (!(await toucherQuestion(pg, q))) break; L.push(await pg.evaluate(MESURE_ARGENT)); }
+  if (!L.length) return pg.evaluate(MESURE_ARGENT);
+  const m = { ...L[0] };
+  for (const x of L.slice(1)) for (const [k, v] of Object.entries(x)) {
+    if (Array.isArray(v)) m[k] = [...(m[k] || []), ...v];
+    else if (k === 'rendu') m[k] = m[k] && v;
+    else if (m[k] == null || m[k] === '') m[k] = v;
+  }
+  return m;
+}
 let J = null;   // la règle des seuils, exécutée ici
 async function argent(nav, taille, sombre) {
   const ou = `[argent ${taille} ${sombre ? 'sombre' : 'clair'}]`;
@@ -190,7 +207,7 @@ async function argent(nav, taille, sombre) {
     const t1 = await toucherArgent(pg);
     await pg.waitForSelector('[data-v2-argent-mois]', { timeout: 40000 }).catch(() => {});
     await calme(pg);
-    const m = await pg.evaluate(MESURE_ARGENT);
+    const m = await mesurerArgent(pg);
     if (!dit(m.rendu, `${ou} Argent · Mois est rendu`)) return;
     // La ligne PUBLIÉE que l'écran lit (Ventes la republie depuis les ventes) : la règle des seuils exécutée ici dessus.
     const ligne = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vinted_urssaf_mois') || 'null'); } catch (_) { return null; } });

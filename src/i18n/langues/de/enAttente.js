@@ -230,6 +230,7 @@ export default {
   "ea.raf.declencher": "Foto aufnehmen",
   "ea.raf.terminer": "Fertig",
   "ea.raf.terminerN": "Fertig ({n})",
+  "ea.raf.terminerVide": "Mach mindestens ein Foto",
   "ea.grille.couverture": "Titelbild",
   "ea.grille.couvertureN": "Foto {n}, das Titelbild",
   "ea.grille.mettreCouverture": "Foto {n} als Titelbild",
@@ -281,5 +282,8 @@ export default {
   "nv.enAttente": "Meine wartenden Nr.",
   "nv.enAttenteSous": "Vorbereitete Ordner, noch nicht online",
   "nv.enAttenteVide": "Noch keine",
+  "nv.court.galerie": "Meine Fotos",
+  "nv.court.enAttente": "Wartend",
+  "nv.ile.fermer": "Schließen",
   "ea.grille.etat.file": "wartet",
 };

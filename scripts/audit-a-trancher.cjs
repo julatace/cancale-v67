@@ -128,6 +128,10 @@ const memoire = () => { const m = new Map(); return { getItem: (k) => (m.has(k) 
     const comptaSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'ecrans', 'Comptabilite.jsx'), 'utf8').replace(/\/\/.*$/gm, '');
     dit(/const aTrAttend = [^;]*attendSesCartesTrancher\(aTrJ, \[JOB_SOURCE_TRANCHER\.completer\]\)/.test(comptaSrc) && /if \(aTrJ && aTrJ\.total > 0 && !aTrAttend\)/.test(comptaSrc),
       '10 · Ma journée pose la carte « à trancher » seulement quand elle n’attend plus (`aTrAttend`)');
+    // (5 déc., a-trancher-visible) Une source n'est « déjà dite » que par une carte AFFICHÉE : les cartes de cycle (`j.cycle`,
+    // « supprimé de Vinted ») ne le sont plus depuis DJ4 ⇒ elles ne retirent rien de « À trancher » (sinon dit nulle part).
+    dit(/sansSourcesDitesTrancher\(aTrancher, sourcesDitesParTrancher\(jobs\.filter\(\(j\) => !j\.cycle\)\)\)/.test(comptaSrc) && /const cyclesJ = \[\];/.test(comptaSrc),
+      '10 · « supprimé de Vinted » (cartes de cycle, jamais affichées) reste dit par « À trancher »');
     // (1er déc., suite) « N annonces sans numéro » attend le même nombre décidé (`nCplBorne`), et le corps ouvert de la carte
     // reçoit l'état RÉDUIT de son en-tête (§7 : un nombre, une source).
     dit(/a\.job === 'sans-numero' && \(nCplBorne === undefined \|\| \(Number\.isInteger\(nCplBorne\) && nCplBorne > 0\)\)\) continue;/.test(comptaSrc),

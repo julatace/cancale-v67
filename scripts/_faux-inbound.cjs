@@ -27,7 +27,7 @@ function fauxInbound(R) {
   const ecritures = [];                   // ids écrits (POST/PATCH)
   let enPanne = () => false;
   const rep = (c, s = 200) => new Response(typeof c === 'string' ? c : JSON.stringify(c), { status: s, headers: { 'content-type': 'application/json' } });
-  const chemin = (obj, ch) => { let v = obj; for (const seg of ch.split(/->>|->/)) v = v == null ? undefined : v[seg]; return v; };
+  const chemin = (obj, ch) => { let v = obj; for (const seg of ch.split(/->>|->/)) v = v == null ? undefined : v[seg.replace(/^"(.*)"$/, '$1')]; return v; };   // comme PostgREST : `->"cle"` = la clé
   const lignes = () => [...base.entries()].map(([k, d]) => { const i = k.indexOf('|'); return { owner: k.slice(0, i), id: k.slice(i + 1), data: d }; });
   const filtreId = (u) => {
     const idp = u.searchParams.get('id') || '';

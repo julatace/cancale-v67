@@ -58,7 +58,7 @@ const imp = async (f) => { try { return await import('file://' + path.join(R, f)
     const noms = ['cleNum', 'ficheUniqueDuNumero', 'lbcAnnulee', 'lbcFinalisee', 'ventesAutresBenefice'];
     const absents = [];
     for (const n of noms) { const t = extraire(APP, n); if (!t) { absents.push(n); continue; } try { vm.runInContext(t.replace(/^const /, 'var ') + `\n;this.${n} = ${n};`, ctx); } catch (e) { absents.push(n + ' ' + e.message); } }
-    Object.assign(ctx, { commandeEbayEngagee: () => false, montantRecuEbay: () => ({ eur: null }), vcVenteAnnulee: () => false, etapeMotVc: () => 'versee', montantRecuVc: (v) => ({ eur: v.eur }), dateVenteVc: () => 1 });
+    Object.assign(ctx, { commandeEbayEngagee: () => false, montantRecuEbay: () => ({ eur: null }), vcVenteAnnulee: () => false, vcArgentVerse: () => true, etapeMotVc: () => 'versee', montantRecuVc: (v) => ({ eur: v.eur }), dateVenteVc: () => 1 });
     dit(!absents.length, 'App.jsx : ventesAutresBenefice et ses règles se lisent', absents.join(', '));
     if (ctx.ventesAutresBenefice && !BP.__erreur) {
       const fiche = { numero: '12', buyPrice: '10', emballage: '2', transportVendeur: '3', commission: '4', fraisComplets: true };

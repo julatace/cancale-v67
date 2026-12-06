@@ -259,5 +259,22 @@ export default {
   "bm.identColis": "Paket Nr. {x}",
   "bm.identVente": "Verkauf Nr. {x}",
   "bm.identAchat": "Kauf Nr. {x}",
-  "bm.identVestiaire": "Vestiaire-Anzeige Nr. {x}"
+  "bm.identVestiaire": "Vestiaire-Anzeige Nr. {x}",
+  // (4 déc., A4) « Mon adresse VRM » en un écran : adresse · Copier · Faire l’essai · état.
+  "adr.simple.tonAdresse": "Deine VRM-Adresse",
+  "adr.simple.copier": "Kopieren",
+  "adr.simple.essai": "Test senden",
+  "adr.simple.refaire": "Erneut testen",
+  "adr.simple.jamais": "Noch nicht getestet",
+  "adr.simple.attente": "Warte auf deine Test-E-Mail",
+  "adr.simple.recu": "Erhalten {quand}",
+  "adr.simple.pasRecu": "Nicht erhalten",
+  "adr.simple.pasRecuQuoi": "Sende sie an genau die Adresse oben und teste erneut. Immer noch nichts: Verbinde dein Postfach Schritt für Schritt.",
+  "adr.simple.parcours": "Mein Postfach verbinden, Schritt für Schritt",
+  "adr.simple.ferme": "Deine VRM-Adresse ist noch nicht geöffnet",
+  "adr.simple.manque": "Es fehlt: {quoi}.",
+  "adr.simple.manqueOuverture": "VRM muss den E-Mail-Empfang noch öffnen. Für dich gibt es nichts zu tun.",
+  "adr.simple.pourquoi": "Vinted-E-Mails (Verkäufe, Etiketten, Abholcodes) an diese Adresse kommen von selbst in VRM an. Leite sie aus deinem Postfach weiter (Gmail, Outlook, iCloud…): „Mein Postfach verbinden“ zeigt die Schritte. Der Test-Knopf öffnet eine fertige E-Mail: Sende sie, VRM wartet darauf und zeigt „Erhalten ✓“, sobald sie ankommt. Ein Gmail-Postfach kann auch das Gmail-Skript von VRM nutzen, separat eingerichtet.",
+  "adr.simple.manque.domaine": "die Empfangsdomain, auf dem VRM-Server eingestellt",
+  "adr.simple.manque.cloisonnement": "eine getrennte Datenbank für jeden Verkäufer, auf VRM-Seite",
 };

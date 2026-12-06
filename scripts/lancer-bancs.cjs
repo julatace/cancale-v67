@@ -54,6 +54,10 @@ const LOT = ['nouveau-vendeur', 'navigation-tache', 'ventes-e2', 'colis-retirer-
   'barre-achats',   // (16 nov.) la barre du bas : Achats dedans, aucun glisser entre onglets
   'design-v2-chargement',
   'calculs-ecran-montre',   // (24 nov.) chaque gros calcul n'est fait que par l'écran qui le lit ; publications posées
+  'ventes-annulees-filtres',
+  'annonces-filtres',   // (5 déc.) Annonces : la rangée Plateformes · Comptes en haut (choix multiples, un seul contrôle des comptes)   // (5 déc.) Ventes : « Annulées », la barre Plateformes · Comptes (choix multiples, garde-fou « N cachés »)
+  'achats-filtres',   // (5 déc., A2) Achats : la rangée Plateformes · Comptes en haut (choix multiples ; vitrine, listes et morceaux suivent sites et comptes)
+  'achats-vue',   // (6 déc.) Achats : « Photos · Liste » en haut — on passe d'un affichage à l'autre et on revient, au téléphone comme à l'ordinateur
   'barre-onglets'];   // (17 nov.) les cinq styles de la barre d'onglets : onglet allumé, cibles, coupes, place gardée, contraste, réglage   // (17 nov.) nouveau design : chargement immobile (CLS ≤ 0,02) et l'AIR (marges, rangées, sections)
 const noms = process.argv.slice(2).length ? process.argv.slice(2) : LOT;
 const BASE = Number(process.env.BANCS_PORT_BASE) || 10000;
@@ -66,13 +70,14 @@ const SEULS = String(process.env.BANCS_SEULS || '').split(/[\s,]+/).filter(Boole
 // la part 2/3 était annulée avant). Ne servent qu'à l'ORDRE de départ (les plus longs
 // d'abord) ; un banc absent compte pour 120 s. Aucune ne borne ni ne juge un banc.
 const DUREES_CI = {
-  'budget-vitesse': 1200, 'accessibilite': 1158, 'ventes-e2': 1710, 'navigation-tache': 754, 'argent-mois': 577,
+  'budget-vitesse': 1200, 'accessibilite': 1158, 'charge-navigateur': 500, 'ventes-e2': 1710, 'navigation-tache': 754, 'argent-mois': 577,
   'accessibilite-clavier': 370, 'chiffres-coherents': 365, 'defilement-navigation': 311, 'nouveau-vendeur': 294,
   'ventes-ligne-propre': 276, 'imprimer-compte-exact': 233, 'iphone-reprise': 179, 'annonces-actions': 173,
   'morceau-perime': 170, 'barre-achats': 141, 'statut-colis': 119, 'journee-coherence': 107, 'garde-ecrans': 59,
   'colis-retirer-propre': 54, 'achats-annules': 48, 'retraits-suivi': 44, 'tout-imprimer': 27, 'connexion-claire': 16, 'retrait-contenu-code': 70, 'aujourdhui-portes-27nov': 200,
   'barre-depuis-journee': 15,
   'ecran-pret-une-fois': 80,   // (26 nov.) mesuré ici, seul : 77 s
+  'choix-compte': 120,   // (4 déc., selecteur-comptes) mesuré ici par le lanceur, seul : 111 s
   'compta-export': 240,   // (27 nov.) mesuré ici, seul : ~4 min (4 tailles × thèmes)
   'vrai-benefice': 240,   // (27 nov., lot vrai-benefice) 4 tailles × thèmes, export + écran + fiche
   'tout-va-bien-sondes': 80,   // (27 nov.) mesuré ici : 77 s (la règle, ses 4 mutations, 8 contextes)
@@ -80,7 +85,8 @@ const DUREES_CI = {
   // (27 nov., bancs-compta) Dix bancs compta remis au vert et ajoutés : durées ESTIMÉES ici (seuls, conteneur de session).
   'declare-urssaf': 330, 'achats-export': 300, 'suivi-urssaf': 270, 'dac7-comptes': 240, 'compta-claire': 210,
   'registres': 240, 'seuils-prevision': 180, 'statut-fiscal': 150, 'urssaf': 60, 'export-donnees': 60,
-  'compta-finitions': 240,   // (28 nov.) mesuré ici, seul : ~4 min (4 modes × Ventes, Aujourd'hui, Argent, rapport, rechargement)
+  'compta-finitions': 240,
+  'sans-feuille-seule': 420, 'cloture-portes': 150, 'messages-etat-frais': 200, 'facture-numero': 60, 'attente-levee': 90, 'espace-demo': 150,   // (4 déc., audit-site-3) mesurés ici, seuls   // (28 nov.) mesuré ici, seul : ~4 min (4 modes × Ventes, Aujourd'hui, Argent, rapport, rechargement)
 };
 // Les bancs ROUGES CONNUS (scripts/audits-exceptions.json, clé `bancs`) : chacun dit
 // SES lignes rouges connues (`rouges`, une expression régulière sur la ligne). Le banc

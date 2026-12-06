@@ -21,6 +21,7 @@ import { appuiSuivant, vitesseBord, listesGlisser, marquerPour, achatsRelies, ch
 import { filtrerRelier, compterRelier, couleursDevinees, nombreActifs, basculerType, typesChoisis, choixPropre, lireChoixGardes, garderChoix,
   STATUTS_ACHAT, STATUTS_CIBLE, TYPES_CIBLE, DANS_FILTRES, PAS_SU, CLE_FILTRES_RELIER } from './relierFiltres.js';
 import { TEINTES } from './couleurPhoto.js';
+import { mesurer, relierAchatCible } from './natif/relier-anim.js';   // (3 déc., animations-voyage) l'aimant APRÈS l'écriture
 import BoutonRelie from './natif/BoutonRelie.jsx';   // (1er déc.) « Déjà reliés » : « ✓ Relié » en vert
 import { lotDe } from './suggestionsAchat.js';
 import { FaitsAchat, NoteTailleAchats } from './FaitsAchat.jsx';   // (17 nov., lot relier-taille)
@@ -38,6 +39,19 @@ const libelleValeur = (k, f) => (k === 'site' ? NOM_SITE_RG[f.cle] || f.libelle
 const Chevron = () => <svg className="vrm-rg-facette-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 // « Compte » et « Statut » : la pastille ouvre le sélecteur NATIF (un <select> posé dessus) ; choisie = encre pleine. Le
 // compteur de chaque option vient de `compterRelier` (le même calcul que la liste).
+// (4 déc., audit-site-2, robot chaque-bouton) UNE BORNE DE PRIX : le texte TAPÉ reste dans le champ (« 12, » puis « 12,50 ») ; le
+// choix rangé, lui, est nettoyé en nombre (src/relierFiltres.js `choixPropre`). Avant, le champ réaffichait le nombre nettoyé à
+// chaque frappe : la virgule tombait (« 12, » ⇒ 12) et « 12,50 » devenait 1250 — le filtre vidait la liste. Le texte suit la valeur
+// rangée seulement quand elle change d'ailleurs (« Effacer les filtres »).
+function ChampPrix({ valeur, placeholder, borne, onValeur }) {
+  const vers = (v) => (v == null || v === '' ? '' : String(v).replace('.', ','));
+  const [texte, setTexte] = React.useState(() => vers(valeur));
+  const nombre = (t) => { const n = Number(String(t).replace(',', '.').replace(/[^\d.]/g, '')); return String(t).trim() === '' || !Number.isFinite(n) ? null : n; };
+  React.useEffect(() => { const n = valeur == null || valeur === '' ? null : Number(valeur); if (n !== nombre(texte)) setTexte(vers(valeur)); }, [valeur]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return <input type="text" inputMode="decimal" autoComplete="off" value={texte} placeholder={placeholder} data-rf-prix={borne}
+    onChange={(e) => { const t = e.target.value; setTexte(t); onValeur(t); }}/>;
+}
+
 function MenuFacette({ cote, k, vals, v, onChoix }) {
   const sel = vals.find((f) => f.cle === v);
   const tous = tr('rlf.' + k + '.tous');
@@ -97,10 +111,11 @@ function FeuilleFiltres({ cote, comptes, choix, onChoix, onBornes, onEffacer, on
   ajouter('etat', puces('etat'));
   ajouter('vendeur', menu('vendeur'));
   const B = comptes.bornes || {};
+  // (4 déc., audit-site-2, robot) Un montant se tape en TEXTE décimal : `type="number"` avalait la virgule (« 12,50 » ⇒ 1250).
   if (B.prixMin != null || choix.prixMin != null || choix.prixMax != null) ajouter('prix', (
     <div className="vrm-rf-bornes">
-      <label className="vrm-rf-borne"><span>{tr('rlf.de')}</span><input type="number" inputMode="decimal" min="0" step="1" value={choix.prixMin ?? ''} placeholder={B.prixMin != null ? String(Math.floor(B.prixMin)) : ''} data-rf-prix="min" onChange={(e) => onBornes({ prixMin: e.target.value === '' ? undefined : e.target.value })}/><span aria-hidden="true">€</span></label>
-      <label className="vrm-rf-borne"><span>{tr('rlf.a')}</span><input type="number" inputMode="decimal" min="0" step="1" value={choix.prixMax ?? ''} placeholder={B.prixMax != null ? String(Math.ceil(B.prixMax)) : ''} data-rf-prix="max" onChange={(e) => onBornes({ prixMax: e.target.value === '' ? undefined : e.target.value })}/><span aria-hidden="true">€</span></label>
+      <label className="vrm-rf-borne"><span>{tr('rlf.de')}</span><ChampPrix valeur={choix.prixMin} placeholder={B.prixMin != null ? String(Math.floor(B.prixMin)) : ''} borne="min" onValeur={(t) => onBornes({ prixMin: t === '' ? undefined : t })}/><span aria-hidden="true">€</span></label>
+      <label className="vrm-rf-borne"><span>{tr('rlf.a')}</span><ChampPrix valeur={choix.prixMax} placeholder={B.prixMax != null ? String(Math.ceil(B.prixMax)) : ''} borne="max" onValeur={(t) => onBornes({ prixMax: t === '' ? undefined : t })}/><span aria-hidden="true">€</span></label>
     </div>), B.sansPrix ? <p className="vrm-rf-note" data-rf-sans-prix={B.sansPrix}>{tr('rlf.sansPrix', { n: String(B.sansPrix) })}</p> : null);
   if (B.du != null || choix.du != null || choix.au != null) ajouter('periode', (
     <div className="vrm-rf-bornes">
@@ -128,7 +143,7 @@ const jourCourt = (d) => { const t = Date.parse(d || ''); if (!Number.isFinite(t
 export default function RelierGlisser({ achats, liens, tresProbables = null, cibles = [], prixDe, compteDe = () => '', photoDe = () => '', tailleDe = () => '',
   onRelier, onListe = null, onFermer, Photo, Icon, Retour = null, zIndex = 1400, C = {}, achatInitial = '', cibleInitiale = '',
   details = undefined, marqueDe = null, couleursDe = null, recuDe = null, siteDe = () => 'vinted', ciblesPretes = true,
-  compteCleDe = null, statutAchatDe = null }) {
+  compteCleDe = null, statutAchatDe = null, gestes = null }) {
   // (20 nov., Julien) Seuls les achats REÇUS ou RETIRÉS (`recuDe`, l'étape « Arrivé » de l'app) ; les deux listes du plus
   // récent au plus ancien (achat : sa commande ; vente : sa date ; annonce : sa mise en ligne).
   const L = useMemo(() => { const l = listesGlisser({ achats, liens, tresProbables, cibles });
@@ -290,7 +305,14 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   const oui = async () => {
     if (!confirme || enCours) return;
     setEnCours(true);
+    // (3 déc., animations-voyage) Les deux lignes mesurées AVANT l'écriture (reliées, elles quittent la liste) ; l'aimant
+    // ne claque qu'une fois le geste ENREGISTRÉ (src/natif/relier-anim.js) — rien n'attend l'animation.
+    const q = (sel) => { try { return document.querySelector(sel); } catch (_) { return null; } }, esc = (v) => String(v == null ? '' : v).replace(/["\\]/g, '');
+    const mA = mesurer(q(`[data-glisser-achat="${esc(confirme.a.transaction_id)}"]`)), mB = mesurer(q(`[data-glisser-cible="${esc(confirme.cible.key)}"]`));
+    const avant = gestes && typeof gestes.dernierId === 'function' ? gestes.dernierId() : 0;
     let ok = false; try { ok = await onRelier(confirme.a, confirme.cible); } catch (_) { ok = false; }
+    relierAchatCible({ a: { ...mA, photo: mA.photo || photoDe(confirme.a) || '', titre: confirme.a.title || '' }, b: { ...mB, photo: mB.photo || confirme.cible.photo || '', numero: confirme.cible.num || '', titre: confirme.cible.titre || '' },
+      numero: confirme.cible.num || '', gestes, avant, ok: !!ok });
     setEnCours(false); setConfirme(null);
     if (ok) { setChoisi(''); setCibleChoisie(''); }
   };
@@ -501,6 +523,9 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
         onFermer={() => setFeuille('')}/> : null}
       {confirme ? (
         <div className="vrm-rg-question" role="alertdialog" aria-live="assertive" data-glisser-question={`${confirme.a.transaction_id}>${confirme.cible.key}`}>
+          {/* (4 déc., audit-site-1, robot chaque-bouton) Échap / « retour » referme la QUESTION seule (comme « Annuler ») : avant, le
+              retour de l'atelier la prenait et fermait tout l'atelier — le choix en cours perdu. */}
+          {Retour ? <Retour fermer={() => { if (!enCours) setConfirme(null); }}/> : null}
           <p className="vrm-rg-question-texte">{phraseConfirmation({ cible: confirme.cible, prix: prixDe(confirme.a), lot: lotDe(confirme.a).lot }, tr, montant)}</p>
           <button type="button" className="vrm-rg-oui" data-glisser-oui="" disabled={enCours} onClick={oui}>{tr('glisser.oui')}</button>
           <button type="button" className="vrm-rg-non" data-glisser-non="" disabled={enCours} onClick={() => setConfirme(null)}>{tr('glisser.annuler')}</button>

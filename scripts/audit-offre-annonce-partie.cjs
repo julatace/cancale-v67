@@ -152,7 +152,9 @@ async function lancer(mutation) {
     dit(/updated_at: majAuGeste\(boite \? boite\.updated_at : \(oc\.inboxUpdatedAt \|\| null\), oc\.messages\)/.test(APP), 'le geste garde la date la plus récente de la boîte ET du fil ouvert (`majAuGeste`)');
     dit(/conversationRetiree\(convRetirees,/.test(APP) && /data-conv-retirer/.test(APP) && /data-conv-remettre/.test(APP), 'la liste écarte les conversations retirées, le fil porte « Retirer », la liste « Les remettre »');
     dit(/side:data->payload->conversation->transaction->>current_user_side/.test(APP) && /side: typeof tr\.current_user_side === 'string'/.test(APP), 'le côté (vendeur / acheteur) est lu pour la liste ET le fil');
-    dit(/const offrePartieDuFil = /.test(APP) && /statutVu=close\?'Plus acceptable'/.test(APP), "la bulle de l'offre suit la règle (« Plus acceptable », jamais « En attente »)");
+    dit(/const offrePartieDuFil = /.test(APP) && (/statutVu=close\?'Plus acceptable'/.test(APP)
+      // (3 déc., messages-beaux) La ligne tranchée ICI (`OffreTrancheeIci`) passe devant ; sinon la même règle (`statut0`).
+      || (/const statut0=close\?'Plus acceptable':m\.offre\.statut;/.test(APP) && /statutVu=tq\?[^;]*:statut0;/.test(APP))), "la bulle de l'offre suit la règle (« Plus acceptable », jamais « En attente »)");
     // (1er nov.) Les réponses rapides sont rendues par `RapidesConv` (qui porte
     // `vrm-chat-rapides`) ; la garde reste devant. Et (audit A13) sans offre, une
     // annonce prouvée partie retire les réponses « disponible » (`rapidesDuFil`).

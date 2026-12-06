@@ -19,7 +19,7 @@ async function scenario(f) {
   f.titre('Un point relais, *une* carte.', { sous: 'Tous ses colis dedans, Vinted ou pas.', duree: 4.0 });
   f.repos_(0.8);
   await f.defilerVers('texte:Prêts à retirer', { marge: 40, dur: 1.1 });
-  await f.viser('texte:Relais du Marché', { zoom: P ? 1.3 : 1.0, dur: 1.0, dy: 120 });
+  await f.viser('texte:Relais Exemple', { zoom: P ? 1.3 : 1.0, dur: 1.0, dy: 120 });
   await f.jouer(2.0); f.cle('carte');
   // Le code.
   f.titre('Le code, d’un geste.', { duree: 3.0 });

@@ -135,8 +135,9 @@ const detail = (tx, ss, s = 230) => ({ transaction: { id: Number(tx), user_side:
   // ── R : la règle ──
   const V = await importer('api/_lib/depart-vente.js');
   await essaie('R', async () => {
+    // (3 déc.) Le dépôt APRÈS la vente (jourAvant(1)) : une date fixe du 1er déc. tombait « avant la vente » dès le 3 déc.
     const lignesTx = [
-      { tx: TX_ENVOI, side: 'seller', ss: '310', su: '2026-12-01T09:30:00+01:00', cap: new Date().toISOString() },
+      { tx: TX_ENVOI, side: 'seller', ss: '310', su: jourAvant(0.5), cap: new Date().toISOString() },
       { tx: '24000000004', side: 'seller', ss: '230', su: '', cap: new Date().toISOString() },
       { tx: '24000000005', side: 'buyer', ss: '400', su: '', cap: new Date().toISOString() },
       { tx: '24000000006', side: 'seller', ss: '500', su: '', cap: new Date().toISOString() },
@@ -179,8 +180,10 @@ const detail = (tx, ss, s = 230) => ({ transaction: { id: Number(tx), user_side:
     dit(cps.includes('6511KX') && cps.includes('6511') && !cps.includes('0000') && !cps.includes('7000'), 'C1 le code postal du point relais aux Pays-Bas (4 chiffres + 2 lettres) est lu ; ni « 0000 » ni un nombre suivi d’un chiffre', J(cps));
     const ancienne = D.departDeMeta({ id: 'depart_mondialrelay_40000009', suivi: '40000009', carrier: 'mondialrelay', cpsPdf: '23999,35000', cpsRefuses: '23999,35000', cpsLu: jourAvant(3), essai: jourAvant(3), essaiRes: 'cp-inconnu', essais: 2 });
     dit(D.mrSansCodePostal(ancienne) === false && Number.isFinite(D.prochainEssaiDepart(ancienne)), 'C2 une étiquette lue AVANT la règle (tous ses codes refusés) n’est plus « sans code postal » pour toujours : relue', J({ sans: D.mrSansCodePostal(ancienne), quand: D.prochainEssaiDepart(ancienne) }));
-    const ajour = D.departDeMeta({ id: 'depart_mondialrelay_40000009', suivi: '40000009', carrier: 'mondialrelay', cpsPdf: '23999,35000,6511KX', cpsRefuses: '23999,35000,6511KX', cpsLu: jourAvant(1), cpsV: D.CPS_REGLE_V });
-    dit(D.mrSansCodePostal(ajour) === true && D.cpDepartMr({ ...ajour, cpsRefuses: '23999,35000' }).cp === '6511KX', 'C3 relue par la règle d’aujourd’hui : le code suivant est essayé, plus rien ⇒ aucune requête', J(D.cpDepartMr({ ...ajour, cpsRefuses: '23999,35000' })));
+    const ajour = D.departDeMeta({ id: 'depart_mondialrelay_40000009', suivi: '40000009', carrier: 'mondialrelay', cpsPdf: '23999,35000,6511KX', cpsRefuses: '23999,35000,6511KX', cpsLu: jourAvant(1), cpsV: D.CPS_REGLE_V, achLu: jourAvant(1) });
+    // (4 déc.) « plus rien à essayer » exige AUSSI l'adresse de l'acheteur cherchée (`achLu`) : sans elle, la ligne n'est pas close.
+    const sansAdresse = D.departDeMeta({ id: 'depart_mondialrelay_40000009', suivi: '40000009', carrier: 'mondialrelay', cpsPdf: '23999,35000,6511KX', cpsRefuses: '23999,35000,6511KX', cpsLu: jourAvant(1), cpsV: D.CPS_REGLE_V });
+    dit(D.mrSansCodePostal(ajour) === true && D.mrSansCodePostal(sansAdresse) === false && D.cpDepartMr({ ...ajour, cpsRefuses: '23999,35000' }).cp === '6511KX', 'C3 relue par la règle d’aujourd’hui : le code suivant est essayé, plus rien (étiquette ET adresse de l’acheteur cherchées) ⇒ aucune requête', J(D.cpDepartMr({ ...ajour, cpsRefuses: '23999,35000' })));
     dit(/CodePostal=6511KX$/.test(String(L.urlTransporteur('mondialrelay', '40000009', '6511KX') || '')) && L.urlTransporteur('mondialrelay', '40000009', '0000') === null, 'C4 la requête à Mondial Relay accepte ce code (jamais un code hors forme)');
   });
 

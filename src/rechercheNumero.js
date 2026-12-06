@@ -51,6 +51,7 @@ export const lireNumeroCherche = (q, o, series = []) => {
 //   ventes       commandes Vinted vendues · txnItem { tx: idAnnonce } · saleOv { tx: { numero } }
 //   bordereaux   [{ tx, pdf, dateLimite? }] · imprimes { tx: … } · postes { tx: … }
 //   ebayCommandes, ebayAnnonces, lbcVentes ([{ id, …vente }])
+//   vcVentes     ventes Vestiaire (`ventesVcDe` : `id`, `num` posé par identité) · lbcAnnonces / vcAnnonces { [id]: annonce }
 //   plan         la pièce du Stock · archive : la lettre d'archive ('' sinon)
 // `o` : les règles de l'app (cleNum, conflits, numEbayLigne, numEbayAnnonce,
 //   numLbc, ouStock, aPoster, revenue, expediee).
@@ -119,6 +120,31 @@ export const toutSurLeNumero = (q, d, o, series = []) => {
   if (D.ebayAnnonces == null) manques.push('tes annonces eBay');
   else annoncesEbay = arr(D.ebayAnnonces).filter((a) => a && meme(o.numEbayAnnonce ? o.numEbayAnnonce(a) : null));
 
+  // 3 bis. (4 déc., lot parite-app — §2.11) Vestiaire et les annonces Leboncoin, comme Vinted et eBay, par leurs
+  // identités : une vente Vestiaire par le N° que `ventesVcDe` lui a posé (lien VRM, référence VRM-{n°}, N° donné à
+  // SON produit — jamais le titre) ; une annonce Leboncoin par `numeroLbcIdentite`, une annonce Vestiaire par
+  // `numeroVcIdentite`. `null` = pas su (dit dans les manques) ; absent (un appelant qui ne le lit pas) = rien cherché.
+  let ventesVc = [];
+  if (D.vcVentes === null) manques.push('tes ventes Vestiaire');
+  else if (D.vcVentes !== undefined) ventesVc = arr(D.vcVentes).filter((v) => v && v.id != null && meme(v.num));
+  const annoncesSite = (items, num, etat, site) => {
+    const out = [];
+    for (const [id, a] of Object.entries(items || {})) {
+      if (!a || typeof a !== 'object') continue;
+      let n = null; try { n = num ? num(a, String(id)) : null; } catch (_) { n = null; }
+      if (!meme(n)) continue;
+      let e = ''; try { e = etat ? str(etat(a, String(id))) : ''; } catch (_) { e = ''; }
+      out.push({ site, id: String(id), title: str(a.subject || a.title || a.titre), etat: e });
+    }
+    return out.sort((x, y) => x.id.localeCompare(y.id));
+  };
+  let annoncesLbc = [];
+  if (D.lbcAnnonces === null) manques.push('tes annonces Leboncoin');
+  else if (D.lbcAnnonces !== undefined) annoncesLbc = annoncesSite(D.lbcAnnonces, o.numLbcAnnonce, o.etatLbc, 'leboncoin');
+  let annoncesVc = [];
+  if (D.vcAnnonces === null) manques.push('tes annonces Vestiaire');
+  else if (D.vcAnnonces !== undefined) annoncesVc = annoncesSite(D.vcAnnonces, o.numVcAnnonce, o.etatVc, 'vestiaire');
+
   // 4. Les bordereaux des ventes Vinted trouvées (par transaction).
   let bordereaux = [];
   if (D.bordereaux == null) { if (txs.size) manques.push('tes bordereaux'); }
@@ -179,12 +205,12 @@ export const toutSurLeNumero = (q, d, o, series = []) => {
     if (Object.values(fiches).some((f) => f && cleNum(f.numero || '') === ka) || arr(D.pool).some((x) => cleNum(x) === ka)) ancien = ka;
   }
 
-  const trouve = annonces.length || ventesVinted.length || ventesLbc.length || ventesEbay.length || annoncesEbay.length || bordereaux.length || stock || importe || reattribues.length || servi;
+  const trouve = annonces.length || ventesVinted.length || ventesLbc.length || ventesEbay.length || annoncesEbay.length || ventesVc.length || annoncesLbc.length || annoncesVc.length || bordereaux.length || stock || importe || reattribues.length || servi;
   const etat = trouve ? 'trouve' : manques.length ? 'passu' : 'rien';
   return {
     etat, cle: k, ancienNumero: estAncien, ancien, servi, double, porteurs,
     annonces, idsFiches: [...idsFiches], reattribues,
-    ventes: { vinted: ventesVinted, lbc: ventesLbc, ebay: ventesEbay }, annoncesEbay,
+    ventes: { vinted: ventesVinted, lbc: ventesLbc, ebay: ventesEbay, vc: ventesVc }, annoncesEbay, annoncesLbc, annoncesVc,
     bordereaux, stock, importe, manques,
   };
 };

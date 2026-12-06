@@ -82,7 +82,7 @@ export default {
   "cj.17": "Relie ta boîte e-mail : bordereaux et codes de retrait arrivent tout seuls.",
   "cj.18": "Tu numérotes toi-même ? Écris « N° 12 » à la fin de la description : VRM le lit.",
   "cj.19": "La calculette d’Achats dit ce que tu gagnes avant d’acheter.",
-  "cj.20": "Paramètres → Sécurité des comptes → Mode vacances : mets tes comptes en pause d’un geste.",
+  "cj.20": "Paramètres → Extension et automatismes → Mode vacances : mets tes comptes en pause d’un geste.",
   "cj.21": "Statistiques : compare deux mois au même jour.",
   "cj.22": "Un article revenu d’un retour se remet en stock avec son N°.",
   "cj.23": "Réponses rapides : enregistre tes phrases, envoie-les d’un toucher.",

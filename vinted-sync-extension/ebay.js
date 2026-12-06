@@ -53,6 +53,8 @@
 
 
   function toast(msg) {
+    // 5.519 (3 déc., popups-beaux) : l'île dynamique de l'extension (vrm-ui.js `ile`), comme dans l'app.
+    if (globalThis.VRM_UI && globalThis.VRM_UI.ile) { globalThis.VRM_UI.ile(msg); return; }
     let el = document.getElementById('vrm-ebay-toast');
     if (!el) {
       el = document.createElement('div'); el.id = 'vrm-ebay-toast';

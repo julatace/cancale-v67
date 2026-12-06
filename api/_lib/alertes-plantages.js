@@ -25,11 +25,13 @@ import { nomEcran } from './veille-plantages.js';
 import { signalerProduction } from './alertes-production.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 
+// (5 déc.) `chaqueFait` : ce module ne signale que des types NOUVEAUX à dire (src/alertesPlantages.js) ;
+// le journal garde pour lui le regroupement à l'heure (les autres alertes : une fois par incident).
 async function direPlantages(enAttente, { proprio, env, fetcher, pousser, maintenant }) {
   const notif = texteAlerte(enAttente, nomEcran);
   if (!notif || !pousser) return false;
   const n = enAttente.reduce((a, t) => a + (Number(t.n) || 0), 0);
-  const r = await signalerProduction({ proprio, env, fetcher, maintenant, pousser, signal: { type: 'plantage', cle: 'plantage', titre: notif.title, corps: notif.body, n, tag: 'vrm-alerte-plantages', compteur: false } });
+  const r = await signalerProduction({ proprio, env, fetcher, maintenant, pousser, signal: { type: 'plantage', cle: 'plantage', titre: notif.title, corps: notif.body, n, tag: 'vrm-alerte-plantages', compteur: false, chaqueFait: true } });
   return !!(r && r.notifiees > 0);
 }
 

@@ -45,7 +45,7 @@ async function page(b, largeur, sombre) {
     if (/\/vinted_accounts/.test(u)) return j(ACCOUNTS);
     if (/id=eq\.vinted_item_details/.test(u)) return j(fichesDePage(u, DETAILS));
     if (/id=eq\.harvest_u1_listings/.test(u)) return j([LISTINGS]);
-    if (/id=like\.coffre_/.test(u)) return j(COFFRE);
+    if (/id=like\.coffre\\?_/.test(u)) return j(COFFRE);
     // Les lignes eBay du banc, servies dans la FORME demandée (projection `alias:data->clé`, filtres `eq.` / `in.(…)` /
     // `like.`) : la lecture large du magasin (`d_items:data->items`, 30 nov.) comme les lectures projetées d'avant.
     const ids = Object.keys(LIGNES).filter((id) => { const m = /[?&]id=([^&]+)/.exec(u); if (!m) return false; const f = decodeURIComponent(m[1]);

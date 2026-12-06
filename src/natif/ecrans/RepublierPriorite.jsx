@@ -47,13 +47,22 @@ export function usePrioSelection(lignes) {
 }
 
 // Le plein « Republier N » : indisponible (et dit pourquoi) sans sélection ou sur deux comptes. `onRepublier({ ids, compte })`.
-export function PleinRepublier({ lignes, coches, onRepublier }) {
+// (1er déc., agir-connecte-partout) `porte(compte)` : null (le compte passe la porte) ou { raison (la ligne courte), code, long } —
+// un geste sur un compte que l'extension ne tient pas est ÉTEINT d'avance, la ligne courte dessous (src/agir/court.js).
+export const attrsRefus = (r) => (r ? { 'data-agir': 'lecture', 'data-agir-raison': r.code || '', 'aria-disabled': 'true', title: r.long || r.raison } : {});
+export function PleinRepublier({ lignes, coches, onRepublier, porte = null }) {
   const j = selectionRepublier(lignes, coches);
   const n = (lignes || []).filter((l) => coches.has(l.cle)).length;
+  const refus = j.ok && porte ? porte(j.compte) : null;
   return (
-    <Bouton variante="plein" indisponible={!j.ok} raison={j.ok ? '' : tr('prio.refus.' + j.raison)} onClick={() => { if (j.ok) onRepublier({ ids: j.ids, compte: j.compte }); }}
-      attrs={{ 'data-prio-lancer': String(n), 'data-prio-ok': j.ok ? '1' : '0', 'data-prio-refus': j.ok ? undefined : j.raison }}>{tr('prio.republierN', { n })}</Bouton>
+    <Bouton variante="plein" indisponible={!j.ok || !!refus} raison={refus ? refus.raison : j.ok ? '' : tr('prio.refus.' + j.raison)} onClick={() => { if (j.ok && !refus) onRepublier({ ids: j.ids, compte: j.compte }); }}
+      attrs={{ 'data-prio-lancer': String(n), 'data-prio-ok': j.ok && !refus ? '1' : '0', 'data-prio-refus': j.ok ? undefined : j.raison, ...attrsRefus(refus) }}>{tr('prio.republierN', { n })}</Bouton>
   );
+}
+// « Republier » d'UNE annonce (son compte) : allumé ou éteint par la porte.
+function RepublierCetteAnnonce({ compte, porte, onClick, attrs }) {
+  const refus = porte ? porte(compte) : null;
+  return <Bouton variante="texte" indisponible={!!refus} raison={refus ? refus.raison : ''} onClick={refus ? undefined : onClick} attrs={{ ...attrs, ...attrsRefus(refus) }}>{tr('actionsExt.republier')}</Bouton>;
 }
 
 // (28 nov.) « S'essouffle » : la phrase de la ligne (≤ 8 mots) et le gain estimé de SON compte, avec sa couverture ; pas su ⇒ « — ».
@@ -65,7 +74,7 @@ export const texteGain = (g) => (g && g.moyenne != null && g.n > 0 ? tr('ess.gai
 // (22 nov., choix 27) plusVue : { jours, de(ligne) → jours mesurés | null, autres: [{ cle, article, annonce, jours }], republier(annonce) }
 //   — une ligne « plus vue » dit la raison et porte « Republier » (la feuille Avant | Après de CETTE paire, dans le panneau) ;
 //   `autres` : les annonces plus vues qui ne sont pas dans la liste du jour (pas encore « endormies »), dites une fois.
-export default function RepublierPriorite({ res, lignes, coches, onBasculer, onTout, onReglage, Photo = null, Logo = null, euros = (n) => String(n) + ' €', Icon = null, plusVue = null, onRepublierUne = null }) {
+export default function RepublierPriorite({ res, lignes, coches, onBasculer, onTout, onReglage, Photo = null, Logo = null, euros = (n) => String(n) + ' €', Icon = null, plusVue = null, onRepublierUne = null, porte = null }) {
   const [reglages, setReglages] = React.useState(false);
   if (res === undefined) return <div data-prio-ecran="" data-prio-etat="lecture"><Attente forme="rangees" n={5} vignette={56} titre/></div>;
   if (res === null) return <div data-prio-ecran="" data-prio-etat="passu"><Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('prio.pasSu')}/></div>;
@@ -99,7 +108,7 @@ export default function RepublierPriorite({ res, lignes, coches, onBasculer, onT
                   const es = !!l.essouffle;
                   // (28 nov.) Une essoufflée : SA phrase, le gain dessous, « Republier » (l'atelier, CETTE annonce : rien ne part sans SON « Oui »).
                   const piedEss = es ? (<div className="n-rp-ess" data-ess-pied="">
-                    <Actions elements={[onRepublierUne ? { cle: 'republier', icone: Icon ? <Icon name="sync" size={18}/> : null, libelle: tr('ess.republier'), onClick: () => onRepublierUne(l), attrs: { 'data-ess-republier': l.annonce.id } } : null]}/>
+                    <Actions elements={[onRepublierUne ? (() => { const r = porte ? porte(l.annonce.compte) : null; return { cle: 'republier', icone: Icon ? <Icon name="sync" size={18}/> : null, libelle: tr('ess.republier'), onClick: () => onRepublierUne(l), indisponible: !!r,   /* éteint par la porte : `Bouton` indisponible n'agit pas */ raison: r ? r.raison : '', attrs: { 'data-ess-republier': l.annonce.id, ...attrsRefus(r) } }; })() : null]}/>
                     <Pourquoi attrs={{ 'data-ess-pourquoi': '' }}>{tr('ess.pourquoi', { n: l.essouffle.jours })}</Pourquoi>
                   </div>) : null;
                   return (
@@ -107,7 +116,7 @@ export default function RepublierPriorite({ res, lignes, coches, onBasculer, onT
                       plaque={a.numero ? <Plaque numero={a.numero} doublon={a.doublon}/> : null} sousTitre={es ? texteEssouffle(l) : texteRaisonPrio(l) + (pv != null ? ' · ' + tr('af.pv.raison', { n: pv }) : '')} sousLignes={2} valeur={a.prix != null ? euros(a.prix) : null}
                       note={es ? texteGain(l.gain) : undefined}
                       selection={{ cochee: coches.has(l.cle), onChange: () => onBasculer(l), libelle: a.titre || tr('egalite.sansTitre') }}
-                      pied={es ? piedEss : pv != null && plusVue.republier ? <Bouton variante="texte" onClick={() => plusVue.republier(l.annonce)} attrs={{ 'data-pv-republier': l.annonce.id }}>{tr('actionsExt.republier')}</Bouton> : null}
+                      pied={es ? piedEss : pv != null && plusVue.republier ? <RepublierCetteAnnonce compte={l.annonce.compte} porte={porte} onClick={() => plusVue.republier(l.annonce)} attrs={{ 'data-pv-republier': l.annonce.id }}/> : null}
                       attrs={{ 'data-prio-ligne': l.cle, 'data-prio-rang': String(l.rang), 'data-prio-annonce': l.annonce.id, 'data-prio-jours': String(l.jours), 'data-prio-vues': l.vues == null ? '' : String(l.vues),
                         'data-prio-favoris': l.favoris == null ? '' : String(l.favoris), 'data-prio-baisse': l.baisse === true ? '1' : l.baisse === false ? '0' : '', 'data-prio-coche': coches.has(l.cle) ? '1' : '0', 'data-prio-score': String(l.score), 'data-prio-plusvue': pv != null ? String(pv) : undefined,
                         'data-ess-jours': es ? String(l.essouffle.jours) : undefined, 'data-ess-gain': es ? (l.gain && l.gain.moyenne != null ? String(l.gain.moyenne) : '') : undefined, 'data-ess-gain-n': es ? String((l.gain && l.gain.n) || 0) : undefined }}/>
@@ -125,7 +134,7 @@ export default function RepublierPriorite({ res, lignes, coches, onBasculer, onT
             {plusVue.autres.map((x) => { const a = x.article; return (
               <Rangee key={x.cle} vignette={<Vignette src={a.photo || ''} alt="" image={Photo && a.photo ? Photo(a.photo) : null}/>} titre={a.titre || tr('egalite.sansTitre')} lignes={2}
                 plaque={a.numero ? <Plaque numero={a.numero} doublon={a.doublon}/> : null} sousTitre={[x.annonce.pseudo || '', tr('af.pv.raison', { n: x.jours })].filter(Boolean).join(' · ')} valeur={a.prix != null ? euros(a.prix) : null}
-                pied={plusVue.republier ? <Bouton variante="texte" onClick={() => plusVue.republier(x.annonce)} attrs={{ 'data-pv-republier': x.annonce.id }}>{tr('actionsExt.republier')}</Bouton> : null}
+                pied={plusVue.republier ? <RepublierCetteAnnonce compte={x.annonce.compte} porte={porte} onClick={() => plusVue.republier(x.annonce)} attrs={{ 'data-pv-republier': x.annonce.id }}/> : null}
                 attrs={{ 'data-pv-ligne': x.annonce.id, 'data-prio-plusvue': String(x.jours) }}/>); })}
           </div>
         </section>) : null}

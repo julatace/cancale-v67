@@ -118,7 +118,8 @@ export function limiteExpedition(o, b, maintenant = Date.now()) {
     const t = Date.parse((o && o.date) || '');
     if (!isFinite(t)) return { daysLeft: null, shipBy: null };
     shipBy = new Date(t + DELAI_EXPEDITION_J * J);
-    const jour = jourParis(shipBy.getTime());
+    // (4 déc.) 7 jours de CALENDRIER à Paris, pas 7 × 24 h (une semaine qui contient un changement d'heure décalait le jour).
+    const jour = jourDecale(jourParis(t), DELAI_EXPEDITION_J);
     lim = { jour, heure: null, at: finDuJour(jour) };
     limite = 'estimee';
   }

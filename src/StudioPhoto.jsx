@@ -33,6 +33,8 @@ import { motsVendeur } from './profilVendeur.js';
 import { ameliorerDataUrl, REGLAGES_DEFAUT } from './ameliorerPhoto.js';
 import { tr } from './i18n/index.js';
 import { Bouton as BoutonN, Glyphe } from './natif/index.js';   // (23 nov.) le bouton commun : icône + verbe court
+// (4 déc., audit-site-2) Tout texte passe par tr() ; `.art` : la phrase d'un vendeur qui n'est pas en sneakers.
+const tv = (k, p) => tr(motsVendeur().nom === 'paire' ? k : k + '.art', p);
 const CLE_REGLAGES_GESTE = 'vrm_studio_un_geste';
 const lireReglagesGeste = () => { try { const v = JSON.parse(localStorage.getItem(CLE_REGLAGES_GESTE) || 'null'); return v && typeof v === 'object' ? { ...REGLAGES_DEFAUT, ...v } : { ...REGLAGES_DEFAUT }; } catch (_) { return { ...REGLAGES_DEFAUT }; } };
 import { lirePhotoroom, cleUtilisable, raisonSansPhotoroom, detourerAvecPhotoroom } from './photoroomCle.js';
@@ -55,7 +57,7 @@ function Cadre({ C }) {
       <line x1="30" y1="296" x2="270" y2="296" stroke={trait} strokeWidth="2" strokeDasharray="7 6" />
       <line x1="150" y1="40" x2="150" y2="360" stroke={doux} strokeWidth="1" strokeDasharray="3 7" />
       <path d="M58 296 C 70 250, 110 236, 150 240 C 190 236, 232 246, 246 296" fill="none" stroke={doux} strokeWidth="1.5" />
-      <text x="150" y="322" textAnchor="middle" fill={trait} fontSize="12" fontFamily="inherit">{motsVendeur().le} sur cette ligne, de profil</text>
+      <text x="150" y="322" textAnchor="middle" fill={trait} fontSize="12" fontFamily="inherit">{tv('sp.cadre')}</text>
     </svg>
   );
 }
@@ -91,7 +93,7 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
   // Ce qu'une opération rapporte, pour la paire `p` où elle a commencé.
   const appliquer = (p, photos, texte) => {
     if (toujoursLa(p)) { if (photos) setPhotos(photos); setMsg(texte); return; }
-    setMsg(`Photo de ${motsVendeur().la} N°${p.num} — ${texte} (Tu regardes maintenant ${motsVendeur().autre} : rien n’a été rangé sous ${motsVendeur().celle}-ci.)`);
+    setMsg(tv('sp.m.autre', { num: p.num, texte }));
   };
 
   const liste = useMemo(() => {
@@ -125,22 +127,22 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
   }, [mode]);
 
   const ranger = async (img) => {
-    if (!img) { setMsg('La photo n’a pas pu être lue — rien n’a été rangé. Réessaie.'); return; }
+    if (!img) { setMsg(tr('sp.m.illisible')); return; }
     const p = sel;
     setOccupe('rangement');
     let qualite = null; try { qualite = resumeQualite(await analyserPhoto(img)); } catch (_) { qualite = null; }
     const ph = { id: 'sp' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), img, cadre: mode === 'camera' ? 'camera' : 'fichier', ...(qualite ? { qualite } : {}) };
     const r = await modifierStudio(base, p.cle, p.num, (l) => (l.length >= PHOTOS_MAX_PAR_PAIRE ? false : [...l, ph]));
     setOccupe('');
-    if (!r.ok) { setMsg(r.raison === 'lecture' ? 'La base n’a pas répondu : je n’ai rien rangé (pour ne pas effacer les photos déjà là). Réessaie.' : 'La photo n’a pas pu être enregistrée — réessaie.'); return; }
-    if (r.rien) { setMsg(`${motsVendeur().Ce} a déjà ${PHOTOS_MAX_PAR_PAIRE} photos : retire-en une pour en ranger une autre.`); return; }
-    appliquer(p, r.photos, `Photo rangée pour ${motsVendeur().le} N°${p.num}.`);
+    if (!r.ok) { setMsg(r.raison === 'lecture' ? tr('sp.m.lectureKo') : tr('sp.m.ecritureKo')); return; }
+    if (r.rien) { setMsg(tv('sp.m.plein', { n: PHOTOS_MAX_PAR_PAIRE })); return; }
+    appliquer(p, r.photos, tv('sp.m.rangee', { num: p.num }));
     try { window.dispatchEvent(new CustomEvent('vrm:studio-range', { detail: { num: String(p.num), cle: String(p.cle) } })); } catch (_) {}
     if (onRange) { try { onRange(p); } catch (_) {} }
   };
 
   const declencher = () => {
-    const v = videoRef.current; if (!v || !v.videoWidth) { setMsg('La caméra n’envoie pas encore d’image — attends une seconde.'); return; }
+    const v = videoRef.current; if (!v || !v.videoWidth) { setMsg(tr('sp.m.pasImage')); return; }
     // Ce que l'écran montre dans le cadre (vidéo en `object-fit: cover`), à l'identique.
     ranger(recadrer(v, v.videoWidth, v.videoHeight));
   };
@@ -152,33 +154,33 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
 
   const detourer = async (ph) => {
     const p = sel;
-    setOccupe('detour:' + ph.id); setMsg('Détourage dans ce navigateur… (la première fois, il charge environ 16 Mo)');
+    setOccupe('detour:' + ph.id); setMsg(tr('sp.m.detourageIci'));
     const r = await detourerLocal(ph.img);
-    if (!r.ok) { setOccupe(''); appliquer(p, null, `Le détourage n’a pas pu se faire dans ce navigateur (${r.raison}). Ta photo d’origine est gardée.`); return; }
+    if (!r.ok) { setOccupe(''); appliquer(p, null, tr('sp.m.detourageKo', { raison: r.raison })); return; }
     const w = await modifierStudio(base, p.cle, p.num, (l) => l.map((x) => (x.id === ph.id ? { ...x, detoure: r.img, detoureAt: new Date().toISOString() } : x)));
     setOccupe('');
-    if (!w.ok) { appliquer(p, null, 'Détourée, mais la base n’a pas répondu : rien n’a été enregistré. Réessaie.'); return; }
-    appliquer(p, w.photos, 'Détourée ici, sans rien envoyer. Vérifie les bords : la photo d’origine reste à côté.');
+    if (!w.ok) { appliquer(p, null, tr('sp.m.detoureeBaseKo')); return; }
+    appliquer(p, w.photos, tr('sp.m.detoureeIci'));
   };
   const detourerPhotoroom = async (ph) => {
     const p = sel;
-    setOccupe('photoroom:' + ph.id); setMsg('Détourage avec Photoroom… (ton compte Photoroom paie cette photo)');
+    setOccupe('photoroom:' + ph.id); setMsg(tr('sp.m.photoroomEnCours'));
     const r = await detourerAvecPhotoroom(base.entete(), ph.img);
     if (!r.ok) {
       setOccupe('');
       // (revue) Seul un refus qui VIENT de Photoroom lui est attribué : un refus
       // de VRM (clé pas lue, session, abonnement…) n'a rien envoyé à Photoroom.
       appliquer(p, null, r.incertain
-        ? 'Pas de réponse : Photoroom l’a peut-être détourée (et facturée). Ta photo d’origine est gardée ; réessaie dans un moment.'
+        ? tr('sp.m.photoroomIncertain')
         : r.source === 'photoroom'
-          ? `Photoroom n’a pas détouré cette photo : ${r.raison}. Ta photo d’origine est gardée.`
-          : `La photo n’est pas partie chez Photoroom : ${r.raison}. Ta photo d’origine est gardée.`);
+          ? tr('sp.m.photoroomRefus', { raison: r.raison })
+          : tr('sp.m.photoroomPasParti', { raison: r.raison }));
       return;
     }
     const w = await modifierStudio(base, p.cle, p.num, (l) => l.map((x) => (x.id === ph.id ? { ...x, detoure: r.img, detoureAt: new Date().toISOString(), detourePar: 'photoroom' } : x)));
     setOccupe('');
-    if (!w.ok) { appliquer(p, null, 'Détourée par Photoroom, mais la base n’a pas répondu : rien n’a été enregistré. Réessaie.'); return; }
-    appliquer(p, w.photos, r.cache ? 'Déjà détourée par Photoroom : reprise sans être repayée.' : 'Détourée par Photoroom, sur fond blanc. La photo d’origine reste à côté.');
+    if (!w.ok) { appliquer(p, null, tr('sp.m.photoroomBaseKo')); return; }
+    appliquer(p, w.photos, r.cache ? tr('sp.m.photoroomCache') : tr('sp.m.photoroomFait'));
   };
   // (23 nov., lot photos-un-geste) AMÉLIORER EN UN GESTE : le MÊME réglage sur CHAQUE photo de la paire, dans ce
   // navigateur ; le résultat est rangé À CÔTÉ de l'original (`ameliore`), jamais à sa place. Une écriture, à la fin,
@@ -213,7 +215,7 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
   const retirer = async (ph) => {
     const p = sel;
     const w = await modifierStudio(base, p.cle, p.num, (l) => l.filter((x) => x.id !== ph.id));
-    if (!w.ok) { appliquer(p, null, 'La base n’a pas répondu : rien n’a été retiré.'); return; }
+    if (!w.ok) { appliquer(p, null, tr('sp.m.retraitKo')); return; }
     if (toujoursLa(p)) { setPhotos(w.photos); setMsg(''); }
   };
 
@@ -226,20 +228,20 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
     <ModaleAccessible onFermer={fermer} data-studio onClick={fermer} data-noswipe style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.6)', zIndex: z, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
       <div onClick={(e) => e.stopPropagation()} style={{ background: C.bg, borderRadius: '18px 18px 0 0', width: '100%', maxWidth: 620, maxHeight: '92vh', overflowY: 'auto', padding: '16px 14px calc(20px + env(safe-area-inset-bottom))' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-          <span style={{ flex: 1, fontSize: 17, fontWeight: 700, color: C.text }}>Studio photo{sel ? ` · N°${sel.num}` : ''}</span>
-          {sel && <button type="button" className={B.d} onClick={() => { couper(); setSel(null); setMode('choix'); setMsg(''); }}>Changer {motsVendeur().deNom}</button>}
-          <button type="button" aria-label="Fermer le studio photo" onClick={fermer} style={{ border: 'none', background: 'transparent', color: C.muted, fontSize: 20, minWidth: 44, minHeight: 44, cursor: 'pointer' }}>✕</button>
+          <span style={{ flex: 1, fontSize: 17, fontWeight: 700, color: C.text }}>{sel ? tr('sp.titreNum', { num: sel.num }) : tr('sp.titre')}</span>
+          {sel && <button type="button" className={B.d} data-studio-changer="" onClick={() => { couper(); setSel(null); setMode('choix'); setMsg(''); }}>{tv('sp.changer')}</button>}
+          <button type="button" aria-label={tr('sp.fermer')} onClick={fermer} style={{ border: 'none', background: 'transparent', color: C.muted, fontSize: 20, minWidth: 44, minHeight: 44, cursor: 'pointer' }}>✕</button>
         </div>
         <div style={{ fontSize: 13, color: C.muted, lineHeight: 1.5, marginBottom: 12 }}>
-          Même cadre pour {motsVendeur().toutes} {motsVendeur().tes}. Enregistre, puis ajoute-la sur Vinted.
+          {tv('sp.intro')}
         </div>
 
         {!sel && (
           <div data-studio-choix>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`N° ou titre ${motsVendeur().de}`} aria-label={`Chercher ${motsVendeur().un}`}
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tv('sp.chercher')} aria-label={tv('sp.chercherNom')}
               style={{ width: '100%', boxSizing: 'border-box', border: `1px solid ${C.border}`, borderRadius: 12, padding: '10px 12px', fontSize: 15, background: C.card, color: C.text, marginBottom: 8, fontFamily: 'inherit' }} />
             {!(paires || []).length ? (
-              <div style={{ fontSize: 13, color: C.muted }}>{motsVendeur().Aucune} numéroté{motsVendeur().e} : les photos se rangent sous le N°.</div>
+              <div style={{ fontSize: 13, color: C.muted }}>{tv('sp.aucuneNumerotee')}</div>
             ) : liste.map((p) => (
               <button key={p.cle} type="button" data-studio-paire={p.cle} onClick={() => { setSel(p); setMode('choix'); setMsg(''); }}
                 style={{ display: 'flex', gap: 10, alignItems: 'center', width: '100%', textAlign: 'left', border: 'none', borderBottom: `1px solid ${C.border}`, background: 'transparent', padding: '10px 4px', cursor: 'pointer', fontFamily: 'inherit', color: C.text }}>
@@ -259,22 +261,22 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
           {mode === 'fichier' && (
             <div data-studio-repli={camRaison || 'fichier'} style={{ fontSize: 13, color: C.text, lineHeight: 1.5, border: `1px solid ${C.border}`, borderRadius: 12, padding: '10px 12px', marginBottom: 10 }}>
               {camRaison === 'refusee'
-                ? 'Caméra refusée : prends la photo avec l’appareil photo du téléphone, elle sera recadrée au format du cadre. Pour revoir le cadre, autorise la caméra dans le navigateur.'
-                : 'Pas de caméra ici : prends ou choisis une photo, elle sera recadrée au format du cadre.'}
+                ? tr('sp.camRefusee')
+                : tr('sp.camAbsente')}
             </div>
           )}
           <input ref={fichierRef} type="file" accept="image/*" capture="environment" data-studio-fichier onChange={surFichier} style={{ display: 'none' }} />
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginBottom: 10 }}>
             {mode === 'camera'
-              ? <button type="button" data-studio-declencher className={B.p} disabled={!!occupe} onClick={declencher}>{occupe === 'rangement' ? 'Rangement…' : 'Prendre la photo'}</button>
+              ? <button type="button" data-studio-declencher className={B.p} disabled={!!occupe} onClick={declencher}>{occupe === 'rangement' ? tr('sp.rangement') : tr('sp.prendre')}</button>
               : mode === 'fichier'
-                ? <button type="button" data-studio-ouvrir-fichier className={B.p} disabled={!!occupe} onClick={() => fichierRef.current && fichierRef.current.click()}>Prendre ou choisir une photo</button>
-                : <button type="button" data-studio-ouvrir className={B.p} onClick={ouvrirCamera}>Ouvrir la caméra</button>}
-            {mode === 'camera' && <button type="button" className={B.d} onClick={() => { couper(); setMode('choix'); }}>Fermer la caméra</button>}
+                ? <button type="button" data-studio-ouvrir-fichier className={B.p} disabled={!!occupe} onClick={() => fichierRef.current && fichierRef.current.click()}>{tr('sp.prendreOuChoisir')}</button>
+                : <button type="button" data-studio-ouvrir className={B.p} onClick={ouvrirCamera}>{tr('sp.ouvrirCamera')}</button>}
+            {mode === 'camera' && <button type="button" className={B.d} onClick={() => { couper(); setMode('choix'); }}>{tr('sp.fermerCamera')}</button>}
           </div>
           {msg && <div data-studio-msg style={{ fontSize: 13, color: C.text, lineHeight: 1.5, marginBottom: 10 }}>{msg}</div>}
 
-          <div style={{ fontSize: 13, fontWeight: 700, color: C.text, margin: '6px 0' }}>Photos {motsVendeur().de} N°{sel.num}</div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: C.text, margin: '6px 0' }}>{tv('sp.photosDe', { num: sel.num })}</div>
           {Array.isArray(photos) && photos.length ? (
             <div data-ug-panneau="" data-ug-n={String(photos.length)} style={{ border: `1px solid ${C.border}`, borderRadius: 12, padding: '10px 12px', margin: '0 0 10px', background: C.card }}>
               <div style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{tr('ug.titre')}</div>
@@ -292,32 +294,32 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
               <details className="vrm-repli" data-ug-pourquoi="" style={{ marginTop: 8, fontSize: 12, color: C.muted }}><summary>{tr('ug.pourquoi')}</summary><p style={{ margin: '6px 0 0', lineHeight: 1.5 }}>{tr('ug.pourquoi.texte')}</p></details>
             </div>
           ) : null}
-          {photos === undefined ? <div style={{ fontSize: 13, color: C.muted }}>Lecture…</div>
-            : photos === null ? <div data-studio-passu style={{ fontSize: 13, color: C.muted }}>La base n’a pas répondu : photos rangées pas sues. Rien ne sera écrasé.</div>
-            : !photos.length ? <div style={{ fontSize: 13, color: C.muted }}>Aucune photo rangée pour {motsVendeur().ce}.</div>
+          {photos === undefined ? <div style={{ fontSize: 13, color: C.muted }}>{tr('sp.lecture')}</div>
+            : photos === null ? <div data-studio-passu style={{ fontSize: 13, color: C.muted }}>{tr('sp.pasSu')}</div>
+            : !photos.length ? <div style={{ fontSize: 13, color: C.muted }}>{tv('sp.aucunePhoto')}</div>
             : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 10 }}>
                 {photos.map((ph, i) => (
                   <div key={ph.id} data-studio-photo={ph.id} style={{ border: `1px solid ${C.border}`, borderRadius: 12, padding: 6, background: C.card }}>
                     <div style={{ display: 'flex', gap: 4, position: 'relative' }}>
                       <span style={{ position: 'absolute', left: 6, bottom: 6, zIndex: 1, maxWidth: 'calc(100% - 12px)' }}><AvisPhoto src={ph.img} qualite={ph.qualite && ph.qualite.v ? ph.qualite : null}/></span>
-                      <img src={ph.img} alt={`Photo ${i + 1} ${motsVendeur().de} N°${sel.num}`} style={{ width: ph.detoure || ph.ameliore ? '50%' : '100%', aspectRatio: `${RATIO_CADRE}`, objectFit: 'cover', borderRadius: 6 }} />
-                      {ph.detoure && <img src={ph.detoure} data-studio-detoure alt="Détourée" style={{ width: '50%', aspectRatio: `${RATIO_CADRE}`, objectFit: 'contain', borderRadius: 6, background: damier }} />}
+                      <img src={ph.img} alt={tv('sp.altPhoto', { i: i + 1, num: sel.num })} style={{ width: ph.detoure || ph.ameliore ? '50%' : '100%', aspectRatio: `${RATIO_CADRE}`, objectFit: 'cover', borderRadius: 6 }} />
+                      {ph.detoure && <img src={ph.detoure} data-studio-detoure alt={tr('sp.altDetouree')} style={{ width: '50%', aspectRatio: `${RATIO_CADRE}`, objectFit: 'contain', borderRadius: 6, background: damier }} />}
                       {!ph.detoure && ph.ameliore && <img src={ph.ameliore} data-ug-ameliore={ph.id} alt={tr('ug.alt')} style={{ width: '50%', aspectRatio: `${RATIO_CADRE}`, objectFit: 'cover', borderRadius: 6, border: `1px solid ${C.border}`, boxSizing: 'border-box' }} />}
                     </div>
                     <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 6 }}>
-                      {!ph.detoure && <button type="button" data-studio-detourer={ph.id} className={B.sp} disabled={!!occupe} onClick={() => detourer(ph)}>{occupe === 'detour:' + ph.id ? 'Détourage…' : 'Détourer ici'}</button>}
-                      {!ph.detoure && avecPhotoroom && <button type="button" data-studio-photoroom={ph.id} className={B.sp} disabled={!!occupe} onClick={() => detourerPhotoroom(ph)}>{occupe === 'photoroom:' + ph.id ? 'Photoroom…' : 'Détourer avec Photoroom'}</button>}
-                      <a href={ph.detoure || ph.ameliore || ph.img} download={`VRM-${sel.cle}-${i + 1}${ph.detoure ? (/^data:image\/jpe?g/.test(ph.detoure) ? '.jpg' : /webp/.test(ph.detoure.slice(0, 20)) ? '.webp' : '.png') : '.jpg'}`} className={B.sp}>Télécharger</a>
-                      <button type="button" className={B.d} disabled={!!occupe} onClick={() => retirer(ph)}>Retirer</button>
+                      {!ph.detoure && <button type="button" data-studio-detourer={ph.id} className={B.sp} disabled={!!occupe} onClick={() => detourer(ph)}>{occupe === 'detour:' + ph.id ? tr('sp.detourage') : tr('sp.detourer')}</button>}
+                      {!ph.detoure && avecPhotoroom && <button type="button" data-studio-photoroom={ph.id} className={B.sp} disabled={!!occupe} onClick={() => detourerPhotoroom(ph)}>{occupe === 'photoroom:' + ph.id ? tr('sp.photoroomEnCours') : tr('sp.photoroom')}</button>}
+                      <a href={ph.detoure || ph.ameliore || ph.img} download={`VRM-${sel.cle}-${i + 1}${ph.detoure ? (/^data:image\/jpe?g/.test(ph.detoure) ? '.jpg' : /webp/.test(ph.detoure.slice(0, 20)) ? '.webp' : '.png') : '.jpg'}`} className={B.sp}>{tr('sp.telecharger')}</a>
+                      <button type="button" className={B.d} disabled={!!occupe} onClick={() => retirer(ph)}>{tr('sp.retirer')}</button>
                     </div>
                   </div>
                 ))}
               </div>
             )}
           <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.5, marginTop: 10 }}>
-            « Détourer ici » : dans ce navigateur, sans envoi. Vérifie les bords.
-            {avecPhotoroom && <span data-studio-photoroom-note="" style={{ display: 'block', marginTop: 4 }}>« Détourer avec Photoroom » envoie la photo à Photoroom avec <b>ta</b> clé (se termine par {(cleP && cleP.fin) || '····'}) : c’est ton compte Photoroom qui paie, à la photo, sur fond blanc.</span>}
+            {tr('sp.noteIci')}
+            {avecPhotoroom && <span data-studio-photoroom-note="" style={{ display: 'block', marginTop: 4 }}>{tr('sp.notePhotoroom', { fin: (cleP && cleP.fin) || '····' })}</span>}
             {sansPhotoroom && <span data-studio-photoroom-indispo={cleP.verif} style={{ display: 'block', marginTop: 4 }}>{sansPhotoroom}</span>}
           </div>
         </>)}

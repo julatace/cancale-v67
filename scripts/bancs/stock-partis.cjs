@@ -13,6 +13,13 @@
 //  5. (même jour) Leboncoin et eBay : N°48 (Leboncoin « Colis envoyé », relié à la
 //     main) et N°49 (eBay « Expédiée », SKU VRM-49) sortent ; N°50 et N°51, à
 //     envoyer, restent.
+// ⚠️ (4 déc., sortis-remettre) PORTÉ sur le Stock 2D (« Mes meubles » : `vrm_meubles` / `vrm_slots` dans `main`) —
+//    la pièce 3D (`vrm_room`) n'est plus à l'écran. Même règle, nouveau DOM, et la décision du 4 déc. :
+//  3'. « Sortis car partis » se voit dans la vue du Stock qui s'ouvre (pas seulement « Articles ») ;
+//      « Remettre » n'est JAMAIS proposé pour un article VENDU et pas annulé (N°41, 45, 48, 49 : chez leur acheteur) ;
+//      N°53 (sorti, puis sa vente ANNULÉE) : « Remettre » le rend dans SA case ; N°54 (vente annulée, sa case prise
+//      par N°42) : rien n'est posé par-dessus, il attend dans « À ranger » (`vrm_stock_garder`) ;
+//      un article remis n'est plus jamais sorti tout seul.
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http'), path = require('path');
@@ -22,18 +29,23 @@ const CHROME = '/opt/pw-browsers/chromium';
 const now = Date.now();
 const iso = (h) => new Date(now - h * 3600e3).toISOString();
 
-const PLAN = { rooms: [{ id: 'r1', name: 'Garage', room: { w: 6, h: 5, wallH: 3 }, items: [
-  { id: 'm1', type: 'metal', name: 'Étagère B', x: 0.2, y: 0.1, w: 1.2, h: 0.5, rows: 5, cols: 2, h3d: 1.25,
-    slots: { '0_0': ['41'], '1_0': ['42'], '2_0': ['43'], '3_0': ['44'], '0_1': ['46'], '4_0': ['48'], '4_1': ['50'], '1_1': ['49'], '2_1': ['51'] } },
-  { id: 'p1', type: 'pile', name: 'Cartons au sol', x: 3, y: 2, w: 1.5, h: 0.5, rows: 3, cols: 3, cell: 0.5, h3d: 0.34, nums: ['45', '47'], lift: 0 },
-] }], active: 'r1' };
-const vente = (tx, titre, status) => ({ transaction_id: tx, title: titre, status, price: { amount: '40.0', currency_code: 'EUR' }, date: iso(48) });
-const VENTES = [vente(9001, 'Paire quarante et un', 'Commande finalisée'), vente(9002, 'Paire quarante-deux', 'Le paiement a été validé'),
-  vente(9003, 'Paire quarante-trois', 'Commande annulée'), vente(9004, 'Paire quarante-quatre', "En cours d'acheminement"),
-  vente(9005, 'Paire quarante-cinq', 'Colis livré'), vente(9006, 'Paire quarante-six', 'Retour initié')];
-const OV = { '9001': { numero: '41' }, '9002': { numero: '42' }, '9003': { numero: '43' }, '9004': { numero: '44' }, '9005': { numero: '45' }, '9006': { numero: '46' } };
+// Étagère B : 5 rangées × 2 colonnes (cases 0 à 9) ; « Cartons au sol » : une pile d'une colonne.
+const MEUBLES = [{ id: 'm1', name: 'Étagère B', type: 'etagere', rows: 5, cols: 2 }, { id: 'p1', name: 'Cartons au sol', type: 'pile', rows: 3, cols: 1 }];
+const SLOTS = { '41': { m: 'm1', i: 0 }, '46': { m: 'm1', i: 1 }, '42': { m: 'm1', i: 2 }, '49': { m: 'm1', i: 3 }, '43': { m: 'm1', i: 4 }, '51': { m: 'm1', i: 5 },
+  '44': { m: 'm1', i: 6 }, '48': { m: 'm1', i: 8 }, '50': { m: 'm1', i: 9 }, '45': { m: 'p1', i: 2 }, '47': { m: 'p1', i: 1 } };
+// Déjà sortis tout seuls, puis leur vente ANNULÉE (vente 9007, 9008) : N°53 avait la case 7 (libre), N°54 la case 2 (prise par N°42).
+const JOURNAL = {
+  '53': { cle: '53', num: '53', titre: 'Paire cinquante-trois', source: 'meubles', meubleId: 'm1', i: 7, itemName: 'Étagère B', nom: 'rangée 4, colonne 2', statut: 'Colis livré', plateforme: 'Vinted', at: now - 5 * 3600e3 },
+  '54': { cle: '54', num: '54', titre: 'Paire cinquante-quatre', source: 'meubles', meubleId: 'm1', i: 2, itemName: 'Étagère B', nom: 'rangée 2, colonne 1', statut: 'Colis livré', plateforme: 'Vinted', at: now - 6 * 3600e3 },
+};
+const vente = (tx, titre, status, item) => ({ transaction_id: tx, item_id: item, title: titre, status, price: { amount: '40.0', currency_code: 'EUR' }, date: iso(48) });
+const VENTES = [vente(9001, 'Paire quarante et un', 'Commande finalisée', 7041), vente(9002, 'Paire quarante-deux', 'Le paiement a été validé', 7042),
+  vente(9003, 'Paire quarante-trois', 'Commande annulée', 7043), vente(9004, 'Paire quarante-quatre', "En cours d'acheminement", 7044),
+  vente(9005, 'Paire quarante-cinq', 'Colis livré', 7045), vente(9006, 'Paire quarante-six', 'Retour initié', 7046),
+  vente(9007, 'Paire cinquante-trois', 'Commande annulée', 7053), vente(9008, 'Paire cinquante-quatre', 'Commande annulée', 7054)];
+const OV = { '9001': { numero: '41' }, '9002': { numero: '42' }, '9003': { numero: '43' }, '9004': { numero: '44' }, '9005': { numero: '45' }, '9006': { numero: '46' }, '9007': { numero: '53' }, '9008': { numero: '54' } };
 const ANN = { id: 7044, title: 'Paire quarante-quatre', price: { amount: '40.0', currency_code: 'EUR' }, is_closed: false, is_draft: false, is_hidden: false, photo: null, status: 'Très bon état', nPhotos: 3 };
-const FICHES = { '7044': { numero: '44' }, '7047': { numero: '47' }, '7048': { numero: '48' }, '7049': { numero: '49' }, '7050': { numero: '50' }, '7051': { numero: '51' } };
+const FICHES = { '7041': { numero: '41' }, '7042': { numero: '42' }, '7043': { numero: '43' }, '7045': { numero: '45' }, '7046': { numero: '46' }, '7053': { numero: '53' }, '7054': { numero: '54' }, '7044': { numero: '44' }, '7047': { numero: '47' }, '7048': { numero: '48' }, '7049': { numero: '49' }, '7050': { numero: '50' }, '7051': { numero: '51' } };
 // Leboncoin : reliées à la main (`vrm_lbc_liens`) ; eBay : par le SKU VRM-{n°}.
 const LBC = { L1: { txId: 'L1', id: 'L1', itemId: '601', isSeller: true, price: 5000, parcelStatus: 'in_transit', stepLabel: 'Colis envoyé', title: 'Paire quarante-huit LBC' },
   L2: { txId: 'L2', id: 'L2', itemId: '602', isSeller: true, price: 5000, stepLabel: 'À envoyer', title: 'Paire cinquante LBC' } };
@@ -41,11 +53,14 @@ const cmdEbay = (orderId, sku, ful) => ({ orderId, orderPaymentStatus: 'PAID', o
 const EBAY = [cmdEbay('E-49', 'VRM-49', 'FULFILLED'), cmdEbay('E-51', 'VRM-51', 'NOT_STARTED')];
 const ACCS = [{ id: 1, vinted_user_id: '111', login: 'compte_a', domain: 'www.vinted.fr', updated_at: iso(0), created_at: iso(500) }];
 const lignes = () => [
-  { id: 'main', data: { vinted_annonce_numeros: FICHES, vinted_sale_overrides: OV, vrm_lbc_liens: { '601': '48', '602': '50' } } },
+  { id: 'main', data: { vinted_annonce_numeros: FICHES, vinted_sale_overrides: OV, vrm_lbc_liens: { '601': '48', '602': '50' },
+    vrm_meubles: MEUBLES, vrm_slots: JSON.parse(JSON.stringify(SLOTS)), vrm_stock_sortis: JSON.parse(JSON.stringify(JOURNAL)) } },
   { id: 'lbc_ventes', data: { ventes: LBC } },
   { id: 'ebay_orders', data: { orders: EBAY, capturedAt: iso(0.1) } },
-  { id: 'vrm_room', data: JSON.parse(JSON.stringify(PLAN)) },
   { id: 'harvest_111_listings', data: { uid: '111', capturedAt: iso(0.1), nItems: 1, payload: { items: [ANN], pagination: { total_entries: 1, total_pages: 1 } } } },
+  // (4 déc.) Le DÉTAIL de chaque transaction (identité de l'annonce, §5) : sans lui une vente Vinted n'est reliée à aucune
+  // annonce, et ni la preuve « vendu » du Stock ni « jamais remettre un vendu » ne se jugent.
+  ...VENTES.map((v) => ({ id: 'harvest_111_txn_' + v.transaction_id, data: { uid: '111', capturedAt: iso(0.1), payload: { transaction: { id: v.transaction_id, item_id: v.item_id, status_title: v.status } } } })),
   { id: 'harvest_111_orders_sold', data: { uid: '111', capturedAt: iso(0.1), nItems: VENTES.length, payload: { my_orders: VENTES, pagination: { total_pages: 1 } } } },
 ];
 
@@ -79,21 +94,37 @@ async function rendre(b, vp, { ventesKO = false } = {}) {
   const ctx = await b.newContext({ viewport: vp, ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
-  await pg.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); } catch (_) {} });
+  await pg.addInitScript((clair) => { try { if (sessionStorage.getItem('banc_pose')) return; sessionStorage.setItem('banc_pose', '1'); localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_design_v2', '1');
+    if (clair) { localStorage.setItem('vrm_apparence', JSON.stringify('clair')); localStorage.setItem('vinted_dark', 'false'); } } catch (_) {} }, process.env.BANC_THEME === 'clair');
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
   await pg.route('**/rest/v1/**', (route) => {
     const req = route.request();
     const u = decodeURIComponent(metaVersData(req.url()));
+    if (process.env.BANC_TRACE && req.method() !== 'GET') console.log('TRACE', req.method(), u.slice(0, 200), (req.postData() || '').slice(0, 300));
     const j = (d, s = 200) => route.fulfill({ status: s, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(d) });
+    // (4 déc.) La ligne `main` se réécrit ENTIÈRE par un PATCH conditionnel sur `data.rev` (`ecrireMainCas`, `cloudPush`) :
+    // servi comme Supabase (la ligne rendue = écriture faite). Un banc qui répond [] dit « devancé » à chaque fois.
+    if (req.method() === 'PATCH' && /\/rest\/v1\/app_data/.test(u)) {
+      const id = (/[?&]id=eq\.([^&]*)/.exec(u) || [])[1]; let body = null; try { body = JSON.parse(req.postData() || 'null'); } catch (_) {}
+      const i = L.findIndex((x) => x.id === id);
+      if (!id || i < 0 || !body || !body.data) return j([]);
+      L[i] = { id, data: body.data };
+      return j([{ id }]);
+    }
     if (req.method() !== 'GET') {
       if (/\/rest\/v1\/app_data/.test(u)) { try { const body = JSON.parse(req.postData() || '[]'); for (const r of (Array.isArray(body) ? body : [body])) { if (!r || !r.id) continue; const i = L.findIndex((x) => x.id === r.id); if (i >= 0) L[i] = { id: r.id, data: r.data }; else L.push({ id: r.id, data: r.data }); } } catch (_) {} }
       return j([]);
     }
-    if (/select=owner/.test(u)) return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"m":1}' });
+    // (4 déc.) La base CLOISONNÉE (colonne `owner`) : sans elle l'app n'envoie jamais `main` (`cloudPush`), et « au nuage »
+    // ne se vérifiait pas — c'est la forme de la vraie base.
+    if (/select=owner/.test(u)) return j([{ owner: 'x' }]);
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCS);
     if (ventesKO && /orders_sold|orders_\*|orders_%/.test(u)) return route.fulfill({ status: 522, contentType: 'text/html', body: '<html>522</html>' });
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
     const forme = (r) => (sel && !/^id,data|^data$|^data,/.test(sel)) ? projette(r, sel) : ({ ...r, updated_at: (r.data && r.data.capturedAt) || iso(0), cap: r.data && r.data.capturedAt });
+    // (4 déc.) Les lectures GROUPÉES (`id=in.(…)`, couche des lectures partagées) : sans elles, Leboncoin n'était jamais lu.
+    const inn = /[?&]id=in\.\(([^)]*)\)/.exec(u);
+    if (inn) { const ids = inn[1].split(',').map((x) => x.replace(/^"|"$/g, '')); return j(L.filter((r) => ids.includes(r.id)).map(forme)); }
     const eq = /id=eq\.([^&]*)/.exec(u);
     if (eq) return j(L.filter((r) => r.id === eq[1]).map(forme));
     const lk = /id=like\.([^&]*)/.exec(u);
@@ -104,8 +135,10 @@ async function rendre(b, vp, { ventesKO = false } = {}) {
   await pg.goto(`http://localhost:${PORT}/?tab=cat_ventes`, { waitUntil: 'domcontentloaded' });
   return { ctx, pg, errs, L };
 }
-const posesDuPlan = (p) => { const out = []; ((p && p.rooms) || []).forEach((r) => (r.items || []).forEach((it) => { Object.values(it.slots || {}).forEach((a) => (a || []).forEach((v) => out.push(String(v)))); (it.nums || []).forEach((v) => v && out.push(String(v))); })); return out.sort(); };
-const planNuage = (L) => (L.find((r) => r.id === 'vrm_room') || {}).data;
+// Les N° posés : la copie du NUAGE (ligne `main` réécrite par l'app) — la vérité qu'un autre appareil relira.
+const slotsNuage = (L) => (((L.find((r) => r.id === 'main') || {}).data) || {}).vrm_slots || {};
+const poses = (L) => Object.keys(slotsNuage(L)).sort();
+const posesDe = (sl) => Object.keys(sl || {}).sort();
 const attendre = async (fn, ms = 20000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await fn()) return true; } catch (_) {} await new Promise((r) => setTimeout(r, 300)); } return false; };
 
 (async () => {
@@ -114,37 +147,54 @@ const attendre = async (fn, ms = 20000) => { const t0 = Date.now(); while (Date.
     const T = ' [' + vp.width + ']';
     try {
       const { ctx, pg, errs, L } = await rendre(b, vp);
-      const sorti = await attendre(() => { const p = posesDuPlan(planNuage(L)); return !p.includes('41') && !p.includes('48') && !p.includes('49'); }, 25000);
+      const sorti = await attendre(() => { const p = poses(L); return !p.includes('41') && !p.includes('48') && !p.includes('49'); }, 25000);
       await pg.waitForTimeout(800);
-      const poses = posesDuPlan(planNuage(L));
-      dit(sorti && !poses.includes('41'), 'N°41 (« Commande finalisée ») sort de sa case, au nuage' + T, poses.join(','));
-      dit(!poses.includes('45') && poses.includes('47'), 'N°45 (« Colis livré ») sort de la pile, N°47 reste' + T, poses.join(','));
-      dit(['42', '43', '44', '46'].every((n) => poses.includes(n)), 'restent : à poster (42), annulée (43), encore en ligne (44), retour (46)' + T, poses.join(','));
-      dit(!poses.includes('48') && !poses.includes('49'), 'N°48 (Leboncoin « Colis envoyé ») et N°49 (eBay « Expédiée ») sortent' + T, poses.join(','));
-      dit(poses.includes('50') && poses.includes('51'), 'restent : N°50 (Leboncoin à envoyer) et N°51 (eBay à expédier)' + T, poses.join(','));
+      const ps = poses(L);
+      dit(sorti && !ps.includes('41'), 'N°41 (« Commande finalisée ») sort de sa case, au nuage' + T, ps.join(','));
+      dit(!ps.includes('45') && ps.includes('47'), 'N°45 (« Colis livré ») sort de la pile, N°47 reste' + T, ps.join(','));
+      dit(['42', '43', '44', '46'].every((n) => ps.includes(n)), 'restent : à poster (42), annulée (43), encore en ligne (44), retour (46)' + T, ps.join(','));
+      dit(!ps.includes('48') && !ps.includes('49'), 'N°48 (Leboncoin « Colis envoyé ») et N°49 (eBay « Expédiée ») sortent' + T, ps.join(','));
+      dit(ps.includes('50') && ps.includes('51'), 'restent : N°50 (Leboncoin à envoyer) et N°51 (eBay à expédier)' + T, ps.join(','));
       const main = (L.find((r) => r.id === 'main') || {}).data || {};
       dit(JSON.stringify((main.vinted_sale_overrides || OV)['9001']) === JSON.stringify({ numero: '41' }), 'la vente garde son numéro (41)' + T);
+      // Le Stock 2D, dans la vue qui S'OUVRE (aucun clic de vue) : « Sortis car partis » est là.
       await pg.goto(`http://localhost:${PORT}/?tab=garage`, { waitUntil: 'domcontentloaded' });
-      // (29 oct.) Le Stock s'ouvre désormais sur « Mes meubles » ; la sortie
-      // automatique porte sur la pièce 3D : sa liste vit dans « Ma pièce ».
-      await pg.waitForSelector('[data-stock-vue="plan"]', { timeout: 30000 }).then((e) => e.click()).catch(() => {});
-      const vu = await pg.waitForSelector('[data-stock-sortis]', { timeout: 30000 }).then(() => true).catch(() => false);
-      const liste = vu ? await pg.$$eval('[data-stock-sorti]', (els) => els.map((e) => e.getAttribute('data-stock-sorti')).sort().join(',')) : '';
-      dit(liste === '41,45,48,49', 'le Stock dit « Sortis du stock car partis » : N°41, 45, 48, 49' + T, liste);
-      const tE = vu ? await pg.$eval('[data-stock-sorti="49"]', (e) => e.innerText).catch(() => '') : '';
-      dit(/eBay : Expédiée/.test(tE), 'la ligne eBay dit ce que dit eBay' + T, tE.replace(/\s+/g, ' '));
-      const txt = vu ? await pg.$eval('[data-stock-sorti="41"]', (e) => e.innerText) : '';
-      dit(/Étagère B/.test(txt) && /Commande finalisée/.test(txt), 'la ligne dit d’où elle sort et ce que dit Vinted' + T, txt.replace(/\s+/g, ' '));
-      const h = vu ? await pg.$eval('[data-stock-remettre="41"]', (e) => e.getBoundingClientRect().height) : 0;
-      dit(h >= 44, '« Remettre » fait au moins 44 px' + T, String(h));
-      if (vu) await pg.click('[data-stock-remettre="41"]');
-      const remise = await attendre(() => posesDuPlan(planNuage(L)).includes('41'), 8000);
-      dit(remise, '« Remettre » la remet dans le stock (au nuage)' + T, posesDuPlan(planNuage(L)).join(','));
-      dit(!(await pg.$('[data-stock-sorti="41"]')), 'elle sort de la liste' + T);
-      // Elle ne repart plus : un nouveau passage sur Ventes la laisse.
+      const vu = await pg.waitForSelector('[data-stock-sortis-meubles]', { timeout: 30000 }).then(() => true).catch(() => false);
+      const vue = await pg.$eval('[data-sr-vue]', (e) => e.getAttribute('data-sr-vue')).catch(() => '?');
+      const liste = vu ? await pg.$$eval('[data-stock-sorti-meuble]', (els) => els.map((e) => e.getAttribute('data-stock-sorti-meuble')).sort().join(',')) : '';
+      dit(vu, '« Sortis car partis » se voit dans la vue qui s’ouvre (' + vue + ')' + T);
+      // Le geste d'abord : les articles qu'on PEUT remettre (53, 54) sont en tête, avant « Voir les autres ».
+      const tete = vu ? await pg.$$eval('[data-stock-sorti-meuble]', (els) => els.slice(0, 2).map((e) => e.getAttribute('data-stock-sorti-meuble')).sort().join(',')) : '';
+      dit(tete === '53,54', 'les articles à remettre passent en tête de la liste' + T, tete);
+      // « Voir les autres » s'il y en a plus que montrés.
+      const plus = await pg.$('[data-stock-sortis-tous]'); if (plus) await plus.click();
+      const toute = vu ? await pg.$$eval('[data-stock-sorti-meuble]', (els) => els.map((e) => e.getAttribute('data-stock-sorti-meuble')).sort().join(',')) : '';
+      dit(toute === '41,45,48,49,53,54', 'le Stock dit « Sortis car partis » : N°41, 45, 48, 49, et 53, 54 (sortis avant)' + T, toute || liste);
+      const tE = vu ? await pg.$eval('[data-stock-sorti-meuble="49"]', (e) => e.innerText).catch(() => '') : '';
+      const t53 = vu ? await pg.$eval('[data-stock-sorti-meuble="53"]', (e) => e.innerText).catch(() => '') : '';
+      dit(/Étagère B/.test(t53) && /Colis livré/.test(t53), 'la ligne dit d’où il sort et ce que disait Vinted' + T, t53.replace(/\s+/g, ' '));
+      // Capture (BANC_CAPTURES=dossier) : le groupe, dans la vue qui s'ouvre, à regarder.
+      if (vu && process.env.BANC_CAPTURES) { await pg.$eval('[data-stock-sortis-meubles]', (e) => e.scrollIntoView({ block: 'center' })); await pg.waitForTimeout(400);
+        await pg.screenshot({ path: path.join(process.env.BANC_CAPTURES, `${vp.width}-18-sortis-car-partis-${process.env.BANC_THEME === 'clair' ? 'clair' : 'sombre'}.png`) }); }
+      // JAMAIS « Remettre » pour un article vendu et pas annulé.
+      const vendusAvecBouton = vu ? await pg.$$eval('[data-stock-remettre-meuble]', (els) => els.map((e) => e.getAttribute('data-stock-remettre-meuble')).filter((k) => ['41', '45', '48', '49'].includes(k))) : ['?'];
+      dit(vu && !vendusAvecBouton.length, 'vendus et pas annulés (41, 45, 48, 49) : aucun « Remettre »' + T, vendusAvecBouton.join(','));
+      dit(/acheteur/i.test(tE), 'la ligne d’un vendu dit qu’il est chez son acheteur' + T, tE.replace(/\s+/g, ' '));
+      const h = vu ? await pg.$eval('[data-stock-remettre-meuble="53"]', (e) => e.getBoundingClientRect().height).catch(() => 0) : 0;
+      dit(h >= 44, '« Remettre » (N°53, vente annulée) fait au moins 44 px' + T, String(h));
+      if (h) await pg.click('[data-stock-remettre-meuble="53"]');
+      const remise = await attendre(() => { const sl = slotsNuage(L)['53']; return sl && sl.m === 'm1' && Number(sl.i) === 7; }, 8000);
+      dit(remise, '« Remettre » rend N°53 dans SA case (Étagère B, case 7), au nuage' + T, JSON.stringify(slotsNuage(L)['53'] || null));
+      dit(!(await pg.$('[data-stock-sorti-meuble="53"]')), 'N°53 sort de la liste' + T);
+      const h54 = await pg.$eval('[data-stock-remettre-meuble="54"]', (e) => e.getBoundingClientRect().height).catch(() => 0);
+      if (h54) await pg.click('[data-stock-remettre-meuble="54"]');
+      const garde54 = await attendre(() => !!(((L.find((r) => r.id === 'main') || {}).data || {}).vrm_stock_garder || {})['54'], 8000);
+      const sl = slotsNuage(L);
+      dit(h54 && garde54 && !sl['54'] && sl['42'] && sl['42'].i === 2, 'N°54 (sa case prise par N°42) : rien posé par-dessus, il attend dans « À ranger »' + T, JSON.stringify({ s54: sl['54'] || null, s42: sl['42'] || null, garde54 }));
+      // Remis, il n'est plus sorti tout seul : un nouveau passage sur Ventes le laisse.
       await pg.goto(`http://localhost:${PORT}/?tab=cat_ventes`, { waitUntil: 'domcontentloaded' });
       await pg.waitForTimeout(6000);
-      dit(posesDuPlan(planNuage(L)).includes('41'), 'remise, elle n’est plus retirée toute seule' + T, posesDuPlan(planNuage(L)).join(','));
+      dit(poses(L).includes('53') && ['42', '43', '44', '46', '47', '50', '51'].every((n) => poses(L).includes(n)), 'remis, il n’est plus retiré tout seul ; le reste ne bouge pas' + T, poses(L).join(','));
       dit(!errs.length, 'aucune erreur de page' + T, errs.join(' | '));
       await ctx.close();
     } catch (e) { dit(false, 'le scénario a pu s’exécuter' + T, String(e && e.message || e).split('\n')[0]); }
@@ -153,7 +203,7 @@ const attendre = async (fn, ms = 20000) => { const t0 = Date.now(); while (Date.
   try {
     const { ctx, pg, L } = await rendre(b, { width: 1512, height: 900 }, { ventesKO: true });
     await pg.waitForTimeout(9000);
-    dit(posesDuPlan(planNuage(L)).join(',') === posesDuPlan(PLAN).join(','), 'ventes illisibles : le stock ne bouge pas', posesDuPlan(planNuage(L)).join(','));
+    dit(poses(L).join(',') === posesDe(SLOTS).join(','), 'ventes illisibles : le stock ne bouge pas', poses(L).join(','));
     await ctx.close();
   } catch (e) { dit(false, 'le scénario « pas su » a pu s’exécuter', String(e && e.message || e).split('\n')[0]); }
   await b.close(); srv.close();
