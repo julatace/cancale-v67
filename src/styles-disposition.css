@@ -48,8 +48,8 @@
    par ligne. Elle a sa propre ligne, sur toute la largeur. */
 @media (max-width: 767px) {
   .vrm-day-money [data-vendu-manque] { grid-column: 1 / -1; grid-row: 3; }
-  .vrm-day-money:has([data-vendu-manque]) .vrm-day-meta { grid-row: 4; }
-  .vrm-day-money:has([data-vendu-manque]) .vrm-day-recu { grid-row: 5; grid-column: 1 / -1; max-width: none; border-left: 0 !important; padding: 10px 0 0 !important; border-top: 1px solid var(--vrm-line) !important; flex-direction: row; justify-content: space-between; align-items: center; }
+  .vrm-day-money[data-vrm-d84] .vrm-day-meta { grid-row: 4; }
+  .vrm-day-money[data-vrm-d84] .vrm-day-recu { grid-row: 5; grid-column: 1 / -1; max-width: none; border-left: 0 !important; padding: 10px 0 0 !important; border-top: 1px solid var(--vrm-line) !important; flex-direction: row; justify-content: space-between; align-items: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,3 +1,4 @@
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 require(require('path').join(__dirname, '..', '_horloge-notif.cjs'));   // heures calmes : midi (Paris) pour ce banc
 // ═══════════════════════════════════════════════════════════════════════════
 // BANC : LE RAPPEL D'EXPÉDITION, PAR VENDEUR (node scripts/bancs/ship-multi.cjs)
@@ -56,7 +57,7 @@ function poserFetch({ sonde = 200, mainKO = new Set(), vendeurs = ['A', 'B'] } =
     // À partir d'ici, tout doit être filtré par vendeur.
     const mo = u.match(/owner=eq\.([^&]+)/);
     const o = mo ? decodeURIComponent(mo[1]) : null;
-    if (/id=like\.email_bord_/.test(u)) { enVol++; maxEnVol = Math.max(maxEnVol, enVol); await new Promise(r => setTimeout(r, 10)); enVol--; }
+    if (/id=like\.email\\?_bord\\?_/.test(u)) { enVol++; maxEnVol = Math.max(maxEnVol, enVol); await new Promise(r => setTimeout(r, 10)); enVol--; }
     if (/id=eq\.main/.test(u) && o && mainKO.has(o)) return new Response('<html>522</html>', { status: 522 });
     if (/id=eq\.main/.test(u)) return J([{ data: {} }]);
     if (/id=eq\.panel_bords_done/.test(u)) return J([{ data: {} }]);
@@ -67,7 +68,7 @@ function poserFetch({ sonde = 200, mainKO = new Set(), vendeurs = ['A', 'B'] } =
     if (/id=eq\.push_subs/.test(u)) return J([{ data: { subs: v ? v.subs : [] } }]);
     // §6.3 (22 oct.) : la forme RÉELLE — un bordereau email porte `filename`
     // (204/204 mesurés) ; une ligne de ventes porte son identifiant (le compte).
-    if (/id=like\.email_bord_/.test(u)) return J(v ? [{ ...v.bord, filename: 'Bordereau-Vinted-' + v.bord.transaction + '.pdf' }] : []);
+    if (/id=like\.email\\?_bord\\?_/.test(u)) return J(v ? [{ ...v.bord, filename: 'Bordereau-Vinted-' + v.bord.transaction + '.pdf' }] : []);
     if (/orders_sold/.test(u)) return J(v ? [{ id: 'harvest_1_orders_sold', txns: v.txns }] : []);
     return J([]);
   };
@@ -79,8 +80,8 @@ function poserFetch({ sonde = 200, mainKO = new Set(), vendeurs = ['A', 'B'] } =
   const res = { code: null, corps: null, status(n) { this.code = n; return this; }, json(o) { this.corps = o; return this; }, setHeader() {}, end() { return this; } };
   await mod.default({ method: 'GET', headers: {authorization:'Bearer cle-banc-rappels'}, query: {} }, res);
 
-  const bordsScopes = new Set(lus.filter(u => /id=like\.email_bord_/.test(u)).map(u => (u.match(/owner=eq\.([^&]+)/) || [])[1]).filter(Boolean));
-  const bordsGlobal = lus.some(u => /id=like\.email_bord_/.test(u) && !/owner=eq\./.test(u));
+  const bordsScopes = new Set(lus.filter(u => /id=like\.email\\?_bord\\?_/.test(u)).map(u => (u.match(/owner=eq\.([^&]+)/) || [])[1]).filter(Boolean));
+  const bordsGlobal = lus.some(u => /id=like\.email\\?_bord\\?_/.test(u) && !/owner=eq\./.test(u));
   const subsScopes = new Set(lus.filter(u => /id=eq\.push_subs/.test(u)).map(u => (u.match(/owner=eq\.([^&]+)/) || [])[1]).filter(Boolean));
   const dedupOwners = new Set(ecrits.filter(e => e.id === 'ship_reminder_dedup').map(e => e.owner));
 
@@ -118,7 +119,7 @@ function poserFetch({ sonde = 200, mainKO = new Set(), vendeurs = ['A', 'B'] } =
   // 6. La sonde hoquette : PAS de passe globale (les vendeurs mélangés).
   poserFetch({ sonde: 503 });
   const r6 = await lancer();
-  const global6 = lus.some(u => /id=like\.email_bord_/.test(u) && !/owner=eq\./.test(u));
+  const global6 = lus.some(u => /id=like\.email\\?_bord\\?_/.test(u) && !/owner=eq\./.test(u));
   dit(!global6 && !ecrits.some(e => e.id === 'ship_reminder_dedup') && r6.code >= 500,
     'sonde de cloisonnement en panne ⇒ ni passe globale, ni notification, et l\'échec est visible',
     `code=${r6.code} global=${global6}`);
@@ -134,7 +135,7 @@ function poserFetch({ sonde = 200, mainKO = new Set(), vendeurs = ['A', 'B'] } =
   const vingt = Array.from({ length: 24 }, (_, i) => 'V' + i);
   poserFetch({ vendeurs: vingt });
   const r8 = await lancer();
-  const servis = new Set(lus.filter(u => /id=like\.email_bord_/.test(u)).map(u => (u.match(/owner=eq\.([^&]+)/) || [])[1]));
+  const servis = new Set(lus.filter(u => /id=like\.email\\?_bord\\?_/.test(u)).map(u => (u.match(/owner=eq\.([^&]+)/) || [])[1]));
   dit(r8.corps && r8.corps.vendeurs === 24 && servis.size === 24, '24 vendeurs : tous traités', `servis=${servis.size}`);
   dit(maxEnVol > 1 && maxEnVol <= 8, 'en parallèle, mais borné (8 au plus)', `max=${maxEnVol}`);
   const subs8 = new Set(lus.filter(u => /id=eq\.push_subs/.test(u)).map(u => (u.match(/owner=eq\.([^&]+)/) || [])[1]));

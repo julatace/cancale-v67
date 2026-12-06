@@ -27,6 +27,7 @@
 // (`node scripts/audit-a-distance.cjs --recopie`) : l'app et l'extension jugent une commande
 // avec la MÊME règle. Module PUR au-dessus des entrées/sorties du bas.
 // ═════════════════════════════════════════════════════════════════════════════
+import { signalDelai } from './compatSafari.js';   // (24 nov.) AbortSignal.timeout manque à Safari < 16 (audit-safari)
 
 // <a-distance-regle>
 const ADIST_MS = 24 * 3600000;                 // une commande à distance périme après 24 h
@@ -36,25 +37,42 @@ const ADIST_REPORTS = 40;                      // remise en attente au plus 40 f
 const ADIST_RE_ID = /^cmd_dist_[a-z0-9]{8,40}$/;
 const ADIST_RE_PRESENCE = /^presence_[a-f0-9]{16}$/;
 const ADIST_SITES = ['vinted', 'leboncoin', 'vestiaire'];
-// Les gestes permis, et sur quels sites. Rien d'autre ne part (jamais une suppression seule,
+// Les gestes permis, et sur quels sites. Rien d'autre ne part (jamais une suppression sans SA confirmation,
 // jamais une requête arbitraire, jamais un achat).
 const ADIST_GESTES = {
   repondre: ['vinted', 'leboncoin', 'vestiaire'],
-  accepter: ['vinted'], refuser: ['vinted'], contreOffre: ['vinted'],
+  accepter: ['vinted', 'leboncoin'], refuser: ['vinted', 'leboncoin'], contreOffre: ['vinted', 'leboncoin'],   // 5.466 (`lbcaccepteroffre`) : + Leboncoin   // 5.472 (`lbccontreoffre`) : la contre-offre Leboncoin
   prix: ['vinted', 'leboncoin', 'vestiaire'],
   masquer: ['vinted'], afficher: ['vinted'],
   republier: ['vinted'],
   bordereau: ['vinted'],
   relire: ['vinted', 'leboncoin'],
+  // 5.450 (24 nov., Julien : « faire absolument TOUT depuis VRM si l'extension est connectée ») — par les chemins du clic
+  // existants, avec leurs gardes : messages aux favoris (la file 5.440.1), mode vacances, créer un brouillon ; Leboncoin
+  // pause, suppression (confirmée, sans retour), publication ; Vestiaire réponse à une offre, offre aux « aimés » (recettes
+  // APPRISES de son propre geste). Publier sur Vestiaire n'y est PAS : VRM n'y clique jamais « Publier » à sa place.
+  favoris: ['vinted'], vacances: ['vinted'], creer: ['vinted'],
+  pause: ['leboncoin'], supprimer: ['leboncoin', 'vinted'], publier: ['leboncoin'],
+  // 5.483 (1er déc., `repubmain` — Julien : « je supprime moi-même, ou VRM le fait la prochaine fois que j'ouvre ») : UNE
+  // annonce Vinted supprimée sur SON clic confirmé « sans retour » (`confirme`), depuis « Republier à la main », APRÈS ses
+  // photos enregistrées (src/republierMain.js). Exécutée par le chemin du clic du panneau (`supprimerVintedCoeur`, mêmes
+  // gardes : compte de l'onglet, dressing relu, vendue / fermée / brouillon refusées, 10 par heure, captcha, pause 403/429).
+  offre: ['vestiaire'], aimes: ['vestiaire'],
+  // 5.560 (`favorispilote`, 5 déc., Julien : « je veux aussi pouvoir contrôler depuis VRM les envois de messages aux favoris ») :
+  // SON geste sur l'envoi aux favoris EN COURS de CE compte — « pause », « reprendre » (SA pause, la même que la fenêtre de
+  // vinted.fr), « arreter » (« Tout arrêter » de la fenêtre). Rien ne part chez Vinted par cette commande : elle pilote la file.
+  favorisPilote: ['vinted'],
 };
 // Les gestes qui engagent l'argent ou ne se défont pas (§2.10 : la SEULE confirmation) :
 // accepter vend la paire ; republier supprime l'ancienne annonce.
-const ADIST_CONFIRMER = ['accepter', 'republier'];
+const ADIST_PILOTE = ['pause', 'reprendre', 'arreter'];   // 5.560 : les gestes de `favorisPilote`
+const ADIST_CONFIRMER = ['accepter', 'republier', 'favoris', 'supprimer'];   // 5.450 : écrire à des personnes ; supprimer (sans retour)
 // Les raisons où RIEN n'est parti et où le geste redeviendra possible tout seul (le bon compte
 // ouvert, une place dans l'heure, la fin d'une pause, la vérification faite) : il ATTEND.
 const ADIST_ATTENDRE = ['absent', 'autre-compte', 'deux-comptes', 'onglet', 'pause', 'verification', 'plafond', 'plafond-jour', 'quota-jour',
   'discretion', 'prudence', 'frein-refus', 'stockage', 'en-cours', 'vinted-absent', 'vinted-autre', 'vinted-pause', 'onglet-vinted', 'lbc-absent', 'lbc-pause',
-  'vc-absent', 'vc-pause', 'session', 'lecture', 'coffre-lecture', 'modele-lecture', 'plafond-bordereaux'];
+  'vc-absent', 'vc-pause', 'session', 'lecture', 'coffre-lecture', 'modele-lecture', 'plafond-bordereaux',
+  'tour'];   // 5.469 (« Mode ordinateur allumé ») : un AUTRE profil de l'ordinateur a le tour d'écriture — rien n'est parti, il attend
 // (« Tout arrêter » n'est JAMAIS une attente : un arrêt est un arrêt, la commande est refusée et dite.)
 function adistAttend(code) { const c = String(code || ''); return ADIST_ATTENDRE.includes(c) || /^secu-/.test(c); }
 function adistCompteOk(site, c) {
@@ -100,15 +118,48 @@ function adistCommande(d) {
     if (!okConv || !texte || texte.length > (site === 'vestiaire' ? 1000 : 2000)) return { refus: 'arguments' };
     return out({ conv, texte }, conv + ':' + adistEmpreinte({ v: 1, args: texte }).slice(0, 8));
   }
+  // 5.466 (`lbcaccepteroffre`, 30 nov., Julien : « fait pareil pour leboncoin ») — une offre LEBONCOIN : la conversation et
+  //    le n° du message de l'offre (identités, jamais un titre), le prix VU à son toucher (centimes : une offre changée depuis
+  //    ne part pas), `confirmeC` (SA confirmation du chiffre sous la garde du prix). Clé : CETTE offre de CETTE conversation.
+  if ((geste === 'accepter' || geste === 'refuser') && site === 'leboncoin') {
+    const conv = String(a.conv == null ? '' : a.conv), offre = String(a.offre == null ? '' : a.offre);
+    const prixC = adistCents(a.prix);
+    const cC = a.confirmeC == null ? null : Number(a.confirmeC);
+    if (!/^[\w-]{3,64}$/.test(conv) || !/^[\w-]{1,64}$/.test(offre) || !Number.isInteger(prixC) || prixC < 100 || prixC >= 10000000) return { refus: 'arguments' };
+    if (a.confirmeC != null && !(geste === 'accepter' && Number.isInteger(cC) && cC >= 100 && cC < 10000000)) return { refus: 'arguments' };
+    return out(Object.assign({ conv, offre, prix: prixC / 100 }, geste === 'accepter' && Number.isInteger(cC) ? { confirmeC: cC } : {}), conv + ':' + offre);
+  }
   if (geste === 'accepter' || geste === 'refuser') {
     if (!adistNum(a.tx) || !adistNum(a.oid) || (a.conv != null && !adistNum(a.conv))) return { refus: 'arguments' };
     const prixC = a.prix == null ? null : adistCents(a.prix);
-    return out(Object.assign({ tx: String(a.tx), oid: String(a.oid) }, a.conv != null ? { conv: String(a.conv) } : {}, Number.isInteger(prixC) ? { prix: prixC / 100 } : {}), a.tx + ':' + a.oid);
+    // 5.463 (`accepteroffre`) : `confirmeC` — le prix EXACT (centimes) qu'il a confirmé sous la garde du prix (sous son plancher…),
+    //    `item` — l'annonce de l'offre (identité de la transaction). Rien d'autre ne voyage.
+    const cC = a.confirmeC == null ? null : Number(a.confirmeC);
+    if (a.confirmeC != null && !(Number.isInteger(cC) && cC >= 100 && cC < 10000000)) return { refus: 'arguments' };
+    if (a.item != null && !/^\d{4,15}$/.test(String(a.item))) return { refus: 'arguments' };
+    return out(Object.assign({ tx: String(a.tx), oid: String(a.oid) }, a.conv != null ? { conv: String(a.conv) } : {}, Number.isInteger(prixC) ? { prix: prixC / 100 } : {},
+      geste === 'accepter' && Number.isInteger(cC) ? { confirmeC: cC } : {}, geste === 'accepter' && a.item != null ? { item: String(a.item) } : {}), a.tx + ':' + a.oid);
+  }
+  // 5.472 (`contreoffrepage` / `lbccontreoffre`) — SA contre-offre (le chiffre est le SIEN) à UNE offre reçue : l'offre par son
+  //    identité (`oid` Vinted, `offre` Leboncoin), le prix de l'offre VU à son toucher (`vuC`, centimes : changée ⇒ rien), SA
+  //    confirmation du chiffre exact sous la garde du prix (`confirmeC`). Clé : CETTE offre reçue (deux touchers = une commande).
+  if (geste === 'contreOffre' && site === 'leboncoin') {
+    const conv = String(a.conv == null ? '' : a.conv), offre = String(a.offre == null ? '' : a.offre);
+    const c = adistCents(a.prix), vuC = a.vuC == null ? null : Number(a.vuC), cC = a.confirmeC == null ? null : Number(a.confirmeC);
+    if (!/^[\w-]{3,64}$/.test(conv) || !/^[\w-]{1,64}$/.test(offre) || !Number.isInteger(c) || c < 100 || c >= 10000000
+      || !(Number.isInteger(vuC) && vuC >= 100 && vuC < 10000000) || (cC != null && !(Number.isInteger(cC) && cC >= 100 && cC < 10000000))) return { refus: 'arguments' };
+    return out(Object.assign({ conv, offre, prix: c / 100, vuC }, cC != null ? { confirmeC: cC } : {}), conv + ':' + offre);
   }
   if (geste === 'contreOffre') {
     const c = adistCents(a.prix);
     if (!adistNum(a.tx) || !Number.isInteger(c) || c < 100 || c >= 10000000 || (a.conv != null && !adistNum(a.conv)) || (a.itemId != null && !/^\d{4,15}$/.test(String(a.itemId)))) return { refus: 'arguments' };
-    return out(Object.assign({ tx: String(a.tx), prix: c / 100 }, a.conv != null ? { conv: String(a.conv) } : {}, a.itemId != null ? { itemId: String(a.itemId) } : {}), a.tx);
+    const vuC = a.vuC == null ? null : Number(a.vuC), cC = a.confirmeC == null ? null : Number(a.confirmeC);
+    if ((a.oid != null && !adistNum(a.oid)) || (vuC != null && !(Number.isInteger(vuC) && vuC >= 100 && vuC < 10000000)) || (cC != null && !(Number.isInteger(cC) && cC >= 100 && cC < 10000000))) return { refus: 'arguments' };
+    // 5.474 (`offreacheteur`) : SON « Faire une offre » à l'acheteur — aucune offre reçue nommée, la conversation obligatoire ;
+    //    clé : CETTE conversation à CE prix (deux touchers = une commande ; un autre prix = une autre offre).
+    if (a.proactif != null && !(a.proactif === true && a.oid == null && a.conv != null && vuC == null)) return { refus: 'arguments' };
+    return out(Object.assign({ tx: String(a.tx), prix: c / 100 }, a.conv != null ? { conv: String(a.conv) } : {}, a.itemId != null ? { itemId: String(a.itemId) } : {},
+      a.oid != null ? { oid: String(a.oid) } : {}, a.proactif === true ? { proactif: true } : {}, vuC != null ? { vuC } : {}, cC != null ? { confirmeC: cC } : {}), a.oid != null ? a.tx + ':' + a.oid : a.proactif === true ? a.tx + ':offre:' + c : a.tx);
   }
   if (geste === 'prix') {
     const id = String(a.id == null ? '' : a.id), c = adistCents(a.prix), av = adistCents(a.prixAvant);
@@ -125,6 +176,64 @@ function adistCommande(d) {
   if (geste === 'bordereau') {
     if (!adistNum(a.tx)) return { refus: 'arguments' };
     return out({ tx: String(a.tx) }, a.tx);
+  }
+  // ── 5.450 ──
+  if (geste === 'favoris') {
+    const ids = Array.isArray(a.ids) ? a.ids : [];
+    if (ids.length > 50 || ids.some((x) => typeof x !== 'string' || !/^[\w:.-]{1,160}$/.test(x))) return { refus: 'arguments' };
+    const texte = a.texte == null ? null : typeof a.texte === 'string' ? a.texte.replace(/\r\n?/g, '\n').trim() : '';
+    if (texte === '' || (texte && texte.length > 2000)) return { refus: 'arguments' };
+    const taux = a.taux == null ? null : Number(a.taux);
+    if (taux != null && !(Number.isInteger(taux) && taux >= 1 && taux <= 90)) return { refus: 'arguments' };
+    const args = Object.assign({ ids: [...new Set(ids)] }, texte ? { texte } : {}, taux != null ? { taux } : {});
+    return out(args, ids.length ? adistEmpreinte({ v: 1, args: [...new Set(ids)].sort() }).slice(0, 8) : 'tous');
+  }
+  if (geste === 'vacances') {
+    if (typeof a.vacances !== 'boolean') return { refus: 'arguments' };
+    return out({ vacances: a.vacances }, a.vacances ? 'on' : 'off');
+  }
+  if (geste === 'creer') {
+    const f = a.fiche && typeof a.fiche === 'object' && !Array.isArray(a.fiche) ? a.fiche : null;
+    let taille = 0; try { taille = JSON.stringify(a).length; } catch (_) { taille = 1e9; }
+    // Une fiche LÉGÈRE seulement (des adresses de photos, jamais des images en base64) : la file n'est pas un transport de fichiers.
+    if (!f || !/^[\w-]{1,40}$/.test(String(f.id || '')) || taille > 30000 || !Array.isArray(f.photos) || !f.photos.length || f.photos.length > 20
+      || f.photos.some((u) => typeof u !== 'string' || !/^https:\/\//.test(u) || u.length > 600)) return { refus: 'arguments' };
+    return out({ fiche: f, ...(a.reponses && typeof a.reponses === 'object' && !Array.isArray(a.reponses) ? { reponses: a.reponses } : {}) }, String(f.id));
+  }
+  if (geste === 'pause' || geste === 'publier') {
+    const id = String(a.id == null ? '' : a.id);
+    if (!(geste === 'pause' ? /^\d{6,12}$/ : /^\d{1,20}$/).test(id)) return { refus: 'arguments' };
+    return out({ id }, id);
+  }
+  if (geste === 'supprimer') {
+    const id = String(a.id == null ? '' : a.id);
+    if (!(site === 'vinted' ? /^\d{4,15}$/ : /^\d{6,12}$/).test(id)) return { refus: 'arguments' };
+    return out({ id, numero: String(a.numero || '').slice(0, 12), titre: String(a.titre || '').slice(0, 120) }, id);
+  }
+  if (geste === 'offre') {
+    const nego = String(a.nego == null ? '' : a.nego), g2 = String(a.geste || '');
+    const c = a.prix == null ? null : adistCents(a.prix);
+    if (!/^\d{3,15}$/.test(nego) || !['accepter', 'refuser', 'contre'].includes(g2) || (g2 === 'contre' && !(Number.isInteger(c) && c >= 100 && c < 10000000))) return { refus: 'arguments' };
+    // 5.467 (`vcaccepteroffre`) : accepter VEND l'article ⇒ SA confirmation ; le prix qu'il a VU (`vuC`, centimes : l'offre a
+    //    changé ⇒ rien), le prix exact confirmé sous la garde du prix (`confirmeC`), son « j'ai vérifié mes autres sites » (`avisVu`).
+    if (g2 === 'accepter' && d.confirme !== true) return { refus: 'confirmation' };
+    const vuC = a.vuC == null ? null : Number(a.vuC), cC = a.confirmeC == null ? null : Number(a.confirmeC);
+    if ((vuC != null && !(Number.isInteger(vuC) && vuC >= 100 && vuC < 10000000)) || (cC != null && !(Number.isInteger(cC) && cC >= 100 && cC < 10000000))) return { refus: 'arguments' };
+    // 5.472 (`vccontreoffre`) : la contre-offre aussi porte le prix VU de l'offre (`vuC`) et SA confirmation du chiffre (`confirmeC`).
+    return out(Object.assign({ nego, geste: g2 }, g2 === 'contre' ? { prix: c / 100 } : {}, vuC != null ? { vuC } : {}, (g2 === 'accepter' || g2 === 'contre') && cC != null ? { confirmeC: cC } : {},
+      g2 === 'accepter' && a.avisVu === true ? { avisVu: true } : {}), nego + ':' + g2);
+  }
+  if (geste === 'aimes') {
+    const produit = String(a.produit == null ? '' : a.produit), c = adistCents(a.prix), av = adistCents(a.prixAvant);
+    if (!/^\d{3,15}$/.test(produit) || !Number.isInteger(c) || !Number.isInteger(av) || c < 100 || av >= 10000000 || !(c < av)) return { refus: c >= av ? 'hausse' : 'arguments' };
+    return out({ produit, prix: c / 100, prixAvant: av / 100 }, produit);
+  }
+  // 5.560 (`favorispilote`) : un seul argument, le geste sur la file (aucun id, aucun texte). Clé : CE geste sur CE compte (deux
+  //    touchers « Pause » = une commande tant que la première attend).
+  if (geste === 'favorisPilote') {
+    const quoi = String(a.quoi || '');
+    if (!ADIST_PILOTE.includes(quoi)) return { refus: 'arguments' };
+    return out({ quoi }, quoi);
   }
   return out({}, 'compte');                    // relire : le compte seulement
 }
@@ -145,11 +254,28 @@ function adistPresence(row, maintenant) {
   const retenues = (Array.isArray(row.retenues) ? row.retenues : []).filter((x) => x && ADIST_RE_ID.test(String(x.id || ''))).slice(0, 20).map((x) => ({ id: String(x.id), code: String(x.code || '').slice(0, 30) }));
   return { id: String(row.id).slice(9), atMs, allume: atMs > 0 && maintenant - atMs < ADIST_ALLUME_MS && atMs <= maintenant + 120000, ver: String(row.ver || ''),
     nav: String(app.nav || ''), sys: String(app.systeme || ''), comptes, retenues, enCours: ADIST_RE_ID.test(String(row.enCours || '')) ? String(row.enCours) : '',
-    rt: String(row.rt || '') };
+    rt: String(row.rt || ''),
+    // 5.469 (« Mode ordinateur allumé ») : la veille de CE profil — allumée, sur quel compte, prête ou arrêtée (et pourquoi).
+    serveur: row.serveur && typeof row.serveur === 'object' && row.serveur.on === true
+      ? { on: true, uid: /^\d{1,20}$/.test(String(row.serveur.uid || '')) ? String(row.serveur.uid) : '', code: String(row.serveur.code || '').slice(0, 20), deconnecte: row.serveur.deconnecte === true } : null,
+    // 5.560 (`favorispilote`) : l'envoi aux favoris que mène CE navigateur, tel qu'il l'a posé (aucune lecture Vinted).
+    favoris: adistFavorisLu(row.favoris) };
+}
+// L'envoi aux favoris d'une présence (5.560) : `null` si rien n'est publié (une extension plus ancienne, ou aucun envoi ici).
+//   uid      le compte Vinted de l'envoi · actif · fait / total (envoyés / choisis) · cours (n° de notification en cours)
+//   pause    '' · 'oui' · 'apres' — SA pause (la fenêtre de vinted.fr ou VRM) · vintedJusqua : la pause posée par Vinted (429/403)
+//   verification · attente (code court) · prochain (ms) · fin ('arret', 'fini', 'interrompu'…) · finAt · maj
+function adistFavorisLu(f) {
+  if (!f || typeof f !== 'object' || !/^\d{1,20}$/.test(String(f.uid || ''))) return null;
+  const n = (v) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? Math.round(x) : 0; };
+  const code = (v) => String(v == null ? '' : v).replace(/[^a-z_-]/gi, '').slice(0, 24);
+  return { uid: String(f.uid), actif: f.actif === true, fait: n(f.fait), total: n(f.total), cours: /^[\w:.-]{1,160}$/.test(String(f.cours || '')) ? String(f.cours) : '',
+    pause: f.pause === 'oui' || f.pause === 'apres' ? f.pause : '', vintedJusqua: n(f.vintedJusqua), verification: f.verification === true,
+    attente: code(f.attente), prochain: n(f.prochain), fin: code(f.fin), finAt: n(f.finAt), maj: n(f.maj) };
 }
 // </a-distance-regle>
 
-export { ADIST_MS, ADIST_PRIS_MS, ADIST_ALLUME_MS, ADIST_REPORTS, ADIST_RE_ID, ADIST_RE_PRESENCE, ADIST_SITES, ADIST_GESTES, ADIST_CONFIRMER, ADIST_ATTENDRE,
+export { ADIST_MS, ADIST_PRIS_MS, ADIST_ALLUME_MS, ADIST_REPORTS, ADIST_RE_ID, ADIST_RE_PRESENCE, ADIST_SITES, ADIST_GESTES, ADIST_CONFIRMER, ADIST_ATTENDRE, ADIST_PILOTE, adistFavorisLu,
   adistAttend, adistCompteOk, adistEmpreinte, adistCommande, adistFin, adistPresence };
 
 // ── CÔTÉ APP : la ligne d'une commande neuve ─────────────────────────────────
@@ -187,7 +313,7 @@ export function vueCommandeDistance(l, maintenant = Date.now()) {
 }
 export const SELECT_DISTANCE = 'id,etat:meta->>etat,geste:meta->>geste,site:meta->>site,compte:meta->>compte,num:meta->>num,avant:meta->>avant,apres:meta->>apres,'
   + 'demandeLe:meta->>demandeLe,expire:meta->>expire,prisLe:meta->>prisLe,finiLe:meta->>finiLe,code:meta->>code,raison:meta->>raison,appareil:meta->>appareil,attend:meta->>attend,pdf:meta->>pdf,cle:meta->>cle';
-export const SELECT_PRESENCE = 'id,atMs:meta->>atMs,ver:meta->>ver,enCours:meta->>enCours,rt:meta->>rt,appareil:data->appareil,comptes:data->comptes,retenues:data->retenues';
+export const SELECT_PRESENCE = 'id,atMs:meta->>atMs,ver:meta->>ver,enCours:meta->>enCours,rt:meta->>rt,appareil:data->appareil,comptes:data->comptes,retenues:data->retenues,serveur:data->serveur,favoris:data->favoris';
 
 // Les quatre groupes de la file (« En attente / En cours / Fait / Refusé »), du plus récent au plus ancien.
 export function groupesFile(vues, maintenant = Date.now()) {
@@ -228,7 +354,9 @@ const enc = encodeURIComponent;
 // Chaque lecture porte un `signal` (10 s au plus) : elle ne passe JAMAIS par la mémoire des lectures identiques de l'app
 // (src/lecturesPartagees.js — une lecture annulable passe telle quelle). L'extension écrit ces lignes sans passer par
 // l'app : une réponse gardée (2 s) pourrait montrer « en attente » juste après que l'ordinateur l'a prise. Précaution.
-const signalFrais = () => { try { return typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined; } catch (_) { return undefined; } };
+// (24 nov., main-vert) Par `signalDelai` (src/compatSafari.js) : sous Safari < 16 il n'y avait AUCUN signal (la lecture
+// passait alors par la mémoire de 2 s) ; maintenant un AbortController + minuteur, partout.
+const signalFrais = () => { try { return signalDelai(10000); } catch (_) { return undefined; } };
 async function appel(dep, chemin, init) {
   const i = Object.assign({}, init || {});
   if (!i.signal) { const s = signalFrais(); if (s) i.signal = s; }
@@ -245,8 +373,27 @@ export async function lireUneCommande(dep, id, maintenant = Date.now()) {
   const rows = await json(await appel(dep, `app_data?id=eq.${enc(id)}&select=${SELECT_DISTANCE}`, { headers: dep.entetes(), cache: 'no-store' }));
   return rows ? (rows[0] ? vueCommandeDistance(rows[0], maintenant) : { absente: true }) : null;
 }
+// (25 nov., budget-vitesse) UNE lecture des présences partagée : la porte d'« agir » (App.jsx `SourceAgir`) et « À distance » la
+// demandaient chacune au même moment (lecture en double). Une lecture en cours sert tous ceux qui la demandent ; une lecture
+// RÉUSSIE sert 5 s ; une lecture ratée (null, « pas su ») n'est jamais gardée.
+let presencesEnCours = null, presencesLues = null;
+export const PRESENCES_ORDRE = 'meta->>atMs.desc.nullslast,id.asc';   // `atMs` : 13 chiffres ⇒ l'ordre du texte est celui du nombre
+export const PRESENCES_MAX = 50;
 export async function lirePresences(dep, maintenant = Date.now()) {
-  const rows = await json(await appel(dep, `app_data?id=like.presence_*&select=${SELECT_PRESENCE}&limit=20`, { headers: dep.entetes(), cache: 'no-store' }));
+  let rows;
+  if (presencesLues && Date.now() - presencesLues.at < 5000) rows = presencesLues.rows;
+  else {
+    if (!presencesEnCours) {
+      // (30 nov., fiabilite-donnees) LES PLUS RÉCENTES D'ABORD. Une présence n'est jamais effacée (chaque navigateur, chaque
+      // profil Chrome qui a porté l'extension garde SA ligne) : sans ordre, `limit` rendait N lignes AU HASARD de la table —
+      // au-delà, l'ordinateur allumé pouvait manquer (« aucun ordinateur allumé », geste éteint) alors qu'il tournait.
+      // Allumé = vu il y a moins de 3 min : les éteintes ferment la liste, jamais une allumée.
+      presencesEnCours = (async () => json(await appel(dep, `app_data?id=like.presence_*&select=${SELECT_PRESENCE}&order=${PRESENCES_ORDRE}&limit=${PRESENCES_MAX}`, { headers: dep.entetes(), cache: 'no-store' })))()
+        .then((r) => { if (Array.isArray(r)) presencesLues = { at: Date.now(), rows: r }; return r; }, () => null)
+        .finally(() => { presencesEnCours = null; });
+    }
+    rows = await presencesEnCours;
+  }
   return rows ? rows.map((r) => adistPresence(r, maintenant)).filter(Boolean) : null;
 }
 // Dépose UNE commande. Une commande qui attend déjà pour le MÊME geste sur la MÊME chose (`cle`) n'est pas doublée :

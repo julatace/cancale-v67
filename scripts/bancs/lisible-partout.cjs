@@ -152,7 +152,8 @@ const ECRANS = [
   { id: 'communaute', groupe: 'Communauté', etapes: [{ aller: '?tab=communaute' }], preuve: '.vrm-main' },
   { id: 'communaute-parrainage', groupe: 'Communauté', etapes: [{ aller: '?tab=parrainage' }], preuve: '.vrm-main' },
   // ── La coque : cloche, loupe, menus, aide ──
-  { id: 'coque-cloche', groupe: 'Coque', etapes: [{ aller: '?tab=journee' }, { clic: '[data-centre-notifs-cloche], [data-n-notifs]', ou: [{ clic: '[data-n-coque-plus]' }, { clic: '[data-n-notifs]' }] }], preuve: '[data-centre-notifs], [data-centre-notifs-panneau], .vrm-cn-panneau, [role="dialog"]' },
+  // (1er déc., nav-favoris) L'entrée « Notifications » du Menu est retirée : le centre s'ouvre par son événement (le même que `?cloche=1`).
+  { id: 'coque-cloche', groupe: 'Coque', etapes: [{ aller: '?tab=journee' }, { evt: ['vrm:centre-notifs'] }], preuve: '[data-centre-notifs], [data-centre-notifs-panneau], .vrm-cn-panneau, [role="dialog"]' },
   { id: 'coque-loupe', groupe: 'Coque', etapes: [{ aller: '?tab=achats' }, { loupe: '5' }], preuve: '[data-recherche-champ], [data-recherche-panneau]' },
   { id: 'coque-loupe-numero', groupe: 'Coque', etapes: [{ aller: '?tab=achats' }, { loupe: '3102' }], preuve: '[data-recherche-champ], [data-recherche-panneau]' },
   { id: 'coque-profil', groupe: 'Coque', etapes: [{ aller: '?tab=achats' }, { clic: '[data-profil-tete], [data-nav-compte]', ou: [{ clic: '[data-n-coque-plus]' }, { clic: '[data-profil-tete]' }] }], preuve: '[role="dialog"], [role="menu"], .vrm-profil-menu, [data-profil-menu]' },

@@ -1,0 +1,428 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// IMPORTER LES ACHATS VINTED D'UN AUTRE OUTIL (fichier CSV) — 3 déc. 2026
+// ═══════════════════════════════════════════════════════════════════════════
+// Ses COMPTES D'ACHAT ne sont connectés qu'à un outil multi-comptes tiers, qui sait
+// « Exporter les commandes » en CSV (jusqu'à 70 colonnes, en-têtes en français OU en
+// clés anglaises, virgule, décimales à point, dates ISO-8601). Ce module (PUR : aucune
+// lecture, aucune écriture) transforme ce fichier en achats que VRM sait montrer
+// (Achats, onglets, transporteur, n° de suivi, point relais, « à retirer »), relier,
+// et dont le REÇU donne le prix d'achat (src/prixAchatRecu.js).
+//
+// LES RÈGLES (fixées, docs/passation/2026-12-03-import-achats-csv.md) :
+//   • une ligne n'est gardée qu'avec SON identité Vinted : n° de transaction et/ou id
+//     d'article ; sans elle ⇒ écartée et dite (jamais rapprochée par le titre) ;
+//   • un montant en EUR : autre devise ⇒ écartée et dite (jamais convertie) ; devise
+//     absente et aucun « € » dans le montant ⇒ « pas su » ⇒ écartée et dite ;
+//   • « Rôle » = vendeur ⇒ c'est une VENTE, pas un achat : écartée et comptée à part ;
+//   • dédoublonnage par n° de transaction, puis id d'article — JAMAIS par titre : deux
+//     articles au même titre restent deux achats ; un réimport ne crée aucun doublon ;
+//   • un réimport ne remplace jamais une donnée plus riche (une case vide ne vide rien ;
+//     un statut plus avancé ne recule pas : un fichier plus ancien importé après) ;
+//   • un achat déjà capté par l'extension GARDE tout ce qu'il a : l'import ne fait que
+//     compléter ce qui lui manque (transporteur, n° de suivi, point) ;
+//   • un lot (Nombre d'articles > 1) n'est jamais divisé : `_nbArticles` le dit, et la
+//     règle du prix (lot ⇒ rien) le lit ;
+//   • rien de l'autre personne : « Adressé à » (nom, adresse de livraison), pseudo du
+//     vendeur, pays et état du compte ne sont PAS gardés. Le pseudo du COMPTE D'ACHAT
+//     (le sien) l'est.
+// ═══════════════════════════════════════════════════════════════════════════
+
+export const LIGNE_IMPORT = 'vrm_achats_importes';
+export const VERSION_IMPORT = 1;
+export const TAILLE_MAX_CSV = 20 * 1024 * 1024;   // 20 Mo
+export const LIGNES_MAX_CSV = 50000;
+
+// ── Les en-têtes : normalisés (minuscules, sans accents, sans ponctuation) ────────────
+export const normEntete = (s) => String(s == null ? '' : s)
+  .replace(/([a-z0-9])([A-Z])/g, '$1 $2')            // transactionId ⇒ transaction Id
+  .toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .replace(/[^a-z0-9]+/g, ' ').trim();
+
+// LA TABLE DE CORRESPONDANCE. Chaque champ : les libellés FR vus dans le dialogue
+// d'export (3 déc.) et les clés anglaises probables (doc publique : identifiers,
+// account, item, amounts, status, delivery, parcels, disputes, deadline, dates).
+// `ignore: true` : reconnue pour être JAMAIS lue (données d'une autre personne, ou inutiles).
+export const COLONNES = Object.freeze({
+  commande:      { fr: ['id de commande', 'n de commande', 'numero de commande'], en: ['order id', 'id', 'order'] },
+  transaction:   { fr: ['id de transaction', 'n de transaction', 'numero de transaction'], en: ['transaction id', 'transaction', 'vinted transaction id'] },
+  conversation:  { fr: ['id de conversation'], en: ['conversation id', 'thread id'] },
+  role:          { fr: ['role'], en: ['role', 'side', 'user role', 'user side'] },
+  compte:        { fr: ['compte', 'pseudo du compte'], en: ['account', 'account name', 'account login', 'account username', 'login'] },
+  compteId:      { fr: ['id du compte'], en: ['account id', 'vinted user id', 'user id'] },
+  adresseA:      { fr: ['adresse a', 'adresse de livraison', 'destinataire'], en: ['addressed to', 'ship to', 'recipient', 'shipping address'], ignore: true },
+  paysCompte:    { fr: ['pays du compte'], en: ['account country'], ignore: true },
+  etatCompte:    { fr: ['etat du compte'], en: ['account status', 'account state'], ignore: true },
+  vendeur:       { fr: ['vendeur', 'pseudo du vendeur', 'id du vendeur'], en: ['seller', 'seller login', 'seller id', 'seller name', 'counterparty'], ignore: true },
+  article:       { fr: ['article'], en: ['item', 'item title', 'title'] },
+  nbArticles:    { fr: ['nombre d articles'], en: ['item count', 'items count', 'number of items', 'quantity'] },
+  titres:        { fr: ['titres des articles'], en: ['item titles', 'titles'] },
+  tailles:       { fr: ['tailles', 'taille'], en: ['sizes', 'item sizes', 'size'] },
+  itemIds:       { fr: ['id des articles', 'id de l article'], en: ['item ids', 'item id'] },
+  prixArticles:  { fr: ['prix des articles'], en: ['item prices'] },
+  photo:         { fr: ['url de la photo'], en: ['photo url', 'image url', 'thumbnail url', 'photo'] },
+  prix:          { fr: ['prix'], en: ['price', 'amount'] },
+  devise:        { fr: ['devise'], en: ['currency', 'currency code'] },
+  protection:    { fr: ['frais de protection acheteur'], en: ['buyer protection fee', 'buyer protection', 'service fee'] },
+  port:          { fr: ['frais de port', 'frais de livraison'], en: ['shipping fee', 'shipping price', 'shipping cost'] },
+  total:         { fr: ['total', 'total paye', 'montant total', 'montant paye'], en: ['total', 'total paid', 'total amount', 'amount paid', 'total price'] },
+  totalHT:       { fr: ['total hors taxes'], en: ['total excluding tax', 'total excl tax', 'subtotal'], ignore: true },
+  statut:        { fr: ['statut'], en: ['status'] },
+  statutCode:    { fr: ['statut vinted code', 'code statut vinted'], en: ['vinted status code', 'status code'] },
+  etapeCode:     { fr: ['etape code', 'code etape'], en: ['step code', 'stage code'] },
+  etape:         { fr: ['etape'], en: ['step', 'stage'] },
+  cycle:         { fr: ['cycle de vie'], en: ['lifecycle', 'life cycle'] },
+  groupe:        { fr: ['groupe de statut'], en: ['status group'] },
+  formulation:   { fr: ['formulation de vinted'], en: ['vinted wording', 'vinted status text', 'status title', 'vinted message'] },
+  statutAcheteur:{ fr: ['statut cote acheteur'], en: ['buyer status', 'buyer side status'] },
+  livraisonDe:   { fr: ['livraison estimee de'], en: ['estimated delivery from'], ignore: true },
+  livraisonA:    { fr: ['livraison estimee a'], en: ['estimated delivery to'], ignore: true },
+  expediee:      { fr: ['expediee le'], en: ['shipped at', 'shipped on'] },
+  disponible:    { fr: ['disponible le'], en: ['available at', 'available for pickup at', 'ready for pickup at'] },
+  livree:        { fr: ['livree le'], en: ['delivered at', 'delivered on'] },
+  depuisCode:    { fr: ['expedie depuis code'], en: ['shipped from code'], ignore: true },
+  depuis:        { fr: ['expedie depuis'], en: ['shipped from'], ignore: true },
+  transporteur:  { fr: ['transporteur'], en: ['carrier', 'carrier name', 'shipping carrier'] },
+  suivi:         { fr: ['numero de suivi', 'n de suivi'], en: ['tracking number', 'tracking code', 'tracking'] },
+  point:         { fr: ['point relais', 'nom du point relais'], en: ['pickup point', 'pickup point name', 'relay point'] },
+  adressePoint:  { fr: ['adresse du point relais'], en: ['pickup point address', 'relay point address'] },
+  codeRetrait:   { fr: ['code de retrait'], en: ['pickup code', 'collection code'] },
+  limite:        { fr: ['date limite', 'a retirer avant le', 'retirer avant le', 'date limite de retrait'], en: ['deadline', 'pickup deadline', 'due at', 'deadline at'] },
+  commandee:     { fr: ['commandee le', 'date de commande'], en: ['ordered at', 'order date', 'created at', 'ordered on'] },
+});
+export const CHAMPS_CSV = Object.freeze(Object.keys(COLONNES));
+// Les colonnes dont l'absence se DIT (l'import marche sans, mais montre moins).
+export const COLONNES_UTILES = Object.freeze(['transaction', 'itemIds', 'role', 'compte', 'article', 'nbArticles', 'prix', 'devise', 'statut', 'formulation', 'transporteur', 'suivi', 'point', 'commandee']);
+
+const INDEX_ENTETES = (() => {
+  const m = new Map();
+  for (const [champ, d] of Object.entries(COLONNES)) for (const l of [...d.fr, ...d.en]) { const k = normEntete(l); if (!m.has(k)) m.set(k, champ); }
+  return m;
+})();
+export const champDeEntete = (h) => INDEX_ENTETES.get(normEntete(h)) || '';
+
+// entetes ⇒ { index: { champ: n° de colonne }, inconnues: [libellés], manquantes: [champs utiles absents], suffisant, raison }
+export function reconnaitreEntetes(entetes) {
+  const index = {}; const inconnues = [];
+  (Array.isArray(entetes) ? entetes : []).forEach((h, i) => {
+    const c = champDeEntete(h);
+    if (!c) { if (String(h || '').trim()) inconnues.push(String(h).trim()); return; }
+    if (!(c in index)) index[c] = i;
+  });
+  const manquantes = COLONNES_UTILES.filter((c) => !(c in index));
+  const aIdentite = 'transaction' in index || 'itemIds' in index;
+  const aMontant = 'prix' in index || 'total' in index;
+  const raison = !aIdentite ? 'identite' : !aMontant ? 'montant' : '';
+  return { index, inconnues, manquantes, suffisant: !raison, raison };
+}
+
+// ── Le CSV ─────────────────────────────────────────────────────────────────────────
+export function decoderCsv(octets) {
+  const u = octets instanceof Uint8Array ? octets : new Uint8Array(octets || []);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(u).replace(/^﻿/, ''); } catch (_) {}
+  let t = ''; for (let i = 0; i < u.length; i++) t += String.fromCharCode(u[i]);
+  return t;
+}
+const separateurDe = (ligne) => {
+  let best = ',', n = -1;
+  for (const s of [',', ';', '\t']) { let c = 0, q = false; for (const ch of ligne) { if (ch === '"') q = !q; else if (!q && ch === s) c++; } if (c > n) { n = c; best = s; } }
+  return best;
+};
+export function lireCsvAchats(texte) {
+  const t = String(texte == null ? '' : texte).replace(/^﻿/, '');
+  const sep = separateurDe(t.split(/\r?\n/).find((l) => l.trim()) || '');
+  const rows = []; let row = [], cel = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (q) { if (ch === '"') { if (t[i + 1] === '"') { cel += '"'; i++; } else q = false; } else cel += ch; }
+    else if (ch === '"' && cel === '') q = true;
+    else if (ch === sep) { row.push(cel); cel = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && t[i + 1] === '\n') i++; row.push(cel); cel = ''; rows.push(row); row = []; if (rows.length > LIGNES_MAX_CSV + 1) break; }
+    else cel += ch;
+  }
+  if (cel !== '' || row.length) { row.push(cel); rows.push(row); }
+  return rows.map((r) => r.map((c) => c.trim())).filter((r) => r.some((c) => c !== ''));
+}
+
+// ── Les valeurs ────────────────────────────────────────────────────────────────────
+const propre = (v, max = 200) => String(v == null ? '' : v).replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, max).trim();
+const liste = (v) => propre(v, 4000).split(/\s*[|;,]\s*/).map((x) => x.trim()).filter(Boolean);
+export const txDeCsv = (v) => { const t = propre(v, 40).replace(/\.0+$/, ''); return /^\d{5,20}$/.test(t) ? t : ''; };
+const idArticle = (v) => { const t = String(v).trim().replace(/\.0+$/, ''); return /^\d{4,20}$/.test(t) ? t : ''; };
+// Un montant : centimes (entier), ou null (vide / illisible). « 12.50 », « 12,50 », « 12.50 € », « €12.50 ».
+export function centimesCsv(v) {
+  let s = String(v == null ? '' : v).replace(/[\s  €]|eur(os?)?/gi, '');
+  if (!s) return null;
+  if (/^\d{1,3}(\.\d{3})+,\d{1,2}$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(,\d{3})+\.\d{1,2}$/.test(s)) s = s.replace(/,/g, '');
+  else s = s.replace(',', '.');
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+  const c = Math.round(Number(s) * 100);
+  return Number.isSafeInteger(c) ? c : null;
+}
+// La devise d'une ligne : 'EUR', une autre (en majuscules), ou '' (pas dite).
+export function deviseCsv(cellule, montants) {
+  const d = propre(cellule, 12).toUpperCase();
+  if (d) return d === '€' || d === 'EURO' || d === 'EUROS' ? 'EUR' : d;
+  if ((montants || []).some((m) => /€|\beur\b/i.test(String(m || '')))) return 'EUR';
+  if ((montants || []).some((m) => /[$£]|\b(usd|gbp|pln|czk|sek|huf|ron|dkk)\b/i.test(String(m || '')))) return 'AUTRE';
+  return '';
+}
+// Une date ISO lue (AAAA-MM-JJ[THH:MM…]) ⇒ ISO normalisée ; JJ/MM/AAAA aussi ; sinon ''.
+export function dateCsv(v) {
+  const s = propre(v, 40);
+  if (!s) return '';
+  let m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/.exec(s);
+  if (m) { const ms = Date.parse(m[4] ? s.replace(' ', 'T') : `${m[1]}-${m[2]}-${m[3]}T12:00:00Z`); return Number.isFinite(ms) ? new Date(ms).toISOString() : ''; }
+  m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?$/.exec(s);
+  if (m) { const d = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1], m[4] ? +m[4] : 12, m[5] ? +m[5] : 0)); return d.getUTCDate() === +m[1] ? d.toISOString() : ''; }
+  return '';
+}
+const estVendeur = (v) => /^(vendeur|vendeuse|seller|sold|sale|vente)$/i.test(propre(v, 20));
+const estAcheteur = (v) => /^(acheteur|acheteuse|buyer|bought|purchase|achat)$/i.test(propre(v, 20));
+
+// ── Le statut : les mots de Vinted d'abord, sinon le groupe de l'autre outil ─────────
+// Le texte posé dans `status` est lu par la règle d'Achats (`etapeAchat`, App.jsx) :
+// chaque groupe est traduit vers une phrase que CETTE règle range dans le même onglet.
+// « Litige » n'est traduit vers rien (un litige n'est pas un retour) ⇒ « À vérifier ».
+const GROUPES = [
+  [/^(preparation|en preparation|preparing|pending|paid|payee?|a envoyer|to ship|awaiting shipment)$/, 'Paiement validé'],
+  [/^(en livraison|livraison|in delivery|shipping|shipped|in transit|en transit|en route|expediee?)$/, 'Commande expédiée'],
+  [/^(a retirer|to pick up|to pickup|ready for pickup|pickup|available for pickup|au point relais)$/, 'Colis disponible au point relais'],
+  [/^(a valider|to validate|delivered|livree?|to confirm)$/, 'Commande livrée'],
+  [/^(terminees?|completed|complete|finished|done|finalisee?)$/, 'Commande finalisée'],
+  [/^(annulees?|cancelled|canceled|refunded|remboursee?)$/, 'Commande annulée'],
+  [/^(litige|litiges|dispute|disputed|in dispute)$/, 'Litige en cours'],
+];
+export function statutTexte(rec) {
+  if (rec && rec.formulation) return rec.formulation;
+  for (const brut of [rec && rec.groupe, rec && rec.statut, rec && rec.etape]) {
+    const k = normEntete(brut);
+    if (!k) continue;
+    for (const [re, phrase] of GROUPES) if (re.test(k)) return phrase;
+  }
+  return propre((rec && (rec.statut || rec.groupe || rec.etape)) || '', 80);
+}
+// Le rang d'avancement d'un statut (pour ne jamais reculer à un réimport) : 0 inconnu,
+// 1 payé, 2 en route, 3 à retirer, 4 livré, 5 fini / annulé.
+export function rangStatut(texte) {
+  const s = normEntete(texte);
+  if (!s) return 0;
+  if (/finalis|termin|complet|annul|cancel|rembours|refund/.test(s)) return 5;
+  if (/livr|deliver|valid/.test(s) && !/livraison/.test(s)) return 4;
+  if (/disponible|a retirer|pick ?up|point relais|retrait/.test(s)) return 3;
+  if (/expedi|transit|route|livraison|ship/.test(s)) return 2;
+  if (/pay|prepar|attente|pending/.test(s)) return 1;
+  return 0;
+}
+
+// ── Une ligne du fichier ⇒ un enregistrement, ou la raison de l'écarter ──────────────
+// Rend { rec } · { ecartee: raison } · { vente: true }.
+export const RAISONS = Object.freeze({ identite: 'sans-identite', devise: 'autre-devise', deviseInconnue: 'devise-inconnue', montant: 'sans-montant', vente: 'vente' });
+export function lireLigneCsv(cellules, index) {
+  const v = (c) => (c in index ? String(cellules[index[c]] == null ? '' : cellules[index[c]]) : '');
+  if ('role' in index && estVendeur(v('role'))) return { vente: true };
+  const tx = txDeCsv(v('transaction'));
+  const items = [...new Set(liste(v('itemIds')).map(idArticle).filter(Boolean))];
+  if (!tx && !items.length) return { ecartee: RAISONS.identite };
+  const prixC = centimesCsv(v('prix')), totalC = centimesCsv(v('total'));
+  const devise = deviseCsv(v('devise'), [v('prix'), v('total')]);
+  if (devise && devise !== 'EUR') return { ecartee: RAISONS.devise, devise };
+  if (!devise) return { ecartee: RAISONS.deviseInconnue };
+  if (prixC == null && totalC == null) return { ecartee: RAISONS.montant };
+  const nbLu = Number(propre(v('nbArticles'), 6));
+  const titres = liste(v('titres'));
+  const nb = Number.isInteger(nbLu) && nbLu > 0 ? nbLu : (items.length > 1 ? items.length : titres.length > 1 ? titres.length : 1);
+  const tailles = liste(v('tailles')).map((x) => propre(x, 20)).filter(Boolean).slice(0, 20);
+  const photo = /^https:\/\/[^\s"'<>]+$/i.test(propre(v('photo'), 600)) ? propre(v('photo'), 600) : '';
+  const conv = (/^\d{5,20}$/.test(propre(v('conversation'), 30)) ? propre(v('conversation'), 30) : '');
+  const role = 'role' in index ? (estAcheteur(v('role')) ? 'acheteur' : '') : '';
+  const rec = {
+    cle: tx ? 'tx:' + tx : 'item:' + items[0], tx, items,
+    // Le compte d'ACHAT (le sien) : seulement si la ligne dit qu'il achète, ou si la colonne « Rôle » n'existe pas
+    // (un export « Achats »). Son id Vinted, seulement des chiffres.
+    compte: propre(v('compte'), 60), compteId: /^\d{1,20}$/.test(propre(v('compteId'), 24)) ? propre(v('compteId'), 24) : '',
+    role,
+    titre: propre(v('article'), 200) || (titres.length === 1 ? propre(titres[0], 200) : titres.length ? propre(titres.join(' + '), 200) : ''),
+    tailles, photo, nb,
+    prixC, totalC, protectionC: centimesCsv(v('protection')), portC: centimesCsv(v('port')), devise: 'EUR',
+    formulation: propre(v('formulation'), 160), statut: propre(v('statut'), 80), groupe: propre(v('groupe'), 60), etape: propre(v('etape'), 80),
+    commandee: dateCsv(v('commandee')), expediee: dateCsv(v('expediee')), disponible: dateCsv(v('disponible')), livree: dateCsv(v('livree')), limite: dateCsv(v('limite')),
+    transporteur: propre(v('transporteur'), 60), suivi: propre(v('suivi'), 40).replace(/\s+/g, '').toUpperCase(),
+    point: propre(v('point'), 120), adressePoint: propre(v('adressePoint'), 200),
+    codeRetrait: /^[A-Za-z0-9]{3,24}$/.test(propre(v('codeRetrait'), 30)) ? propre(v('codeRetrait'), 30) : '',
+    conv,
+  };
+  for (const k of Object.keys(rec)) if (rec[k] === '' || rec[k] == null || (Array.isArray(rec[k]) && !rec[k].length)) delete rec[k];
+  rec.cle = tx ? 'tx:' + tx : 'item:' + items[0];
+  return { rec };
+}
+
+// ── Fusionner deux enregistrements de la MÊME identité (réimport, deux lignes) ───────
+// Une case vide ne vide rien ; un statut moins avancé ne remplace pas un plus avancé ;
+// les identités s'unissent ; la clé reste celle du n° de transaction dès qu'il est su.
+const CHAMPS_STATUT = ['formulation', 'statut', 'groupe', 'etape'];
+export function fusionnerRec(ancien, neuf) {
+  if (!ancien) return { ...neuf };
+  if (!neuf) return { ...ancien };
+  const out = { ...ancien };
+  const recule = rangStatut(statutTexte(neuf)) < rangStatut(statutTexte(ancien));
+  for (const [k, val] of Object.entries(neuf)) {
+    if (k === 'items') continue;
+    if (val === '' || val == null) continue;
+    if (recule && CHAMPS_STATUT.includes(k)) continue;
+    if (recule && ['expediee', 'disponible', 'livree'].includes(k) && ancien[k]) continue;
+    out[k] = val;
+  }
+  const items = [...new Set([...(ancien.items || []), ...(neuf.items || [])])];
+  if (items.length) out.items = items;
+  out.tx = ancien.tx || neuf.tx || undefined;
+  if (!out.tx) delete out.tx;
+  out.cle = out.tx ? 'tx:' + out.tx : 'item:' + (out.items || [])[0];
+  return out;
+}
+
+// Les identités d'un enregistrement / d'une commande captée.
+export const identitesRec = (r) => [...(r && r.tx ? ['tx:' + r.tx] : []), ...((r && r.items) || []).map((i) => 'item:' + i)];
+export function identitesCommande(o) {
+  if (!o) return [];
+  const ids = [];
+  const tx = String(o.transaction_id == null ? '' : o.transaction_id);
+  if (/^\d{5,20}$/.test(tx)) ids.push('tx:' + tx);
+  for (const x of [o.item_id, o.item && o.item.id, ...(Array.isArray(o.items) ? o.items.map((i) => i && (i.id != null ? i.id : i.item_id)) : []), ...(Array.isArray(o.item_ids) ? o.item_ids : [])]) {
+    const i = x == null ? '' : idArticle(x); if (i) ids.push('item:' + i);
+  }
+  return ids;
+}
+
+// ── L'aperçu du fichier : aucune écriture ─────────────────────────────────────────
+// rows : [[en-têtes], …] ; existants : { [cle]: rec } (la ligne d'import relue) ;
+// captes : les achats Vinted déjà captés (commandes) ou null (pas su ⇒ « déjà connus » non dit).
+// Rend { entetes, recs: [rec fusionnés par identité], nouveaux, connus, maj, ecartees: { raison: n }, ventes, devises: [..] }.
+export function apercuImportCsv({ rows, existants = {}, captes = null } = {}) {
+  const R = Array.isArray(rows) ? rows : [];
+  const entetes = reconnaitreEntetes(R[0] || []);
+  const vide = { entetes, recs: [], nouveaux: 0, connus: 0, dejaImportes: 0, ecartees: {}, nEcartees: 0, ventes: 0, devises: [], lignes: Math.max(0, R.length - 1), capteSu: Array.isArray(captes) };
+  if (!entetes.suffisant) return vide;
+  const parId = new Map(); const recs = []; const ecartees = {}; let ventes = 0; const devises = new Set();
+  for (const cellules of R.slice(1)) {
+    const r = lireLigneCsv(cellules, entetes.index);
+    if (r.vente) { ventes++; continue; }
+    if (r.ecartee) { ecartees[r.ecartee] = (ecartees[r.ecartee] || 0) + 1; if (r.devise) devises.add(r.devise); continue; }
+    // Deux lignes du MÊME achat (même n° de transaction ou même article) : une seule, fusionnée.
+    const ids = identitesRec(r.rec);
+    const deja = ids.map((k) => parId.get(k)).find((x) => x != null);
+    if (deja != null) { recs[deja] = fusionnerRec(recs[deja], r.rec); for (const k of identitesRec(recs[deja])) parId.set(k, deja); continue; }
+    const n = recs.push(r.rec) - 1; for (const k of ids) parId.set(k, n);
+  }
+  const idsCaptes = new Set(); if (Array.isArray(captes)) for (const o of captes) for (const k of identitesCommande(o)) idsCaptes.add(k);
+  const idsExistants = new Map(); for (const [cle, e] of Object.entries(existants || {})) for (const k of identitesRec(e)) idsExistants.set(k, cle);
+  let nouveaux = 0, connus = 0, dejaImportes = 0;
+  for (const rec of recs) {
+    const ids = identitesRec(rec);
+    if (ids.some((k) => idsCaptes.has(k))) connus++;
+    else if (ids.some((k) => idsExistants.has(k))) dejaImportes++;
+    else nouveaux++;
+  }
+  const nEcartees = Object.values(ecartees).reduce((a, b) => a + b, 0);
+  return { ...vide, recs, nouveaux, connus, dejaImportes, ecartees, nEcartees, ventes, devises: [...devises] };
+}
+
+// ── L'écriture : la ligne relue ⇒ la ligne à écrire (lire-fusionner-réécrire) ────────
+// `actuel` : la donnée RELUE de `vrm_achats_importes` (`null` = la ligne n'existe pas ;
+// l'appelant n'appelle jamais ceci sur une lecture ratée). Rend la nouvelle donnée, ou
+// `undefined` si rien ne change.
+export function donneesApresImport(actuel, recs, maintenant = new Date().toISOString()) {
+  const base = actuel && typeof actuel === 'object' && actuel.achats && typeof actuel.achats === 'object' ? actuel : { v: VERSION_IMPORT, achats: {} };
+  const achats = { ...base.achats };
+  const idx = new Map(); for (const [cle, e] of Object.entries(achats)) for (const k of identitesRec(e)) idx.set(k, cle);
+  let change = 0;
+  for (const rec of Array.isArray(recs) ? recs : []) {
+    if (!rec || !identitesRec(rec).length) continue;
+    const cleAncienne = identitesRec(rec).map((k) => idx.get(k)).find(Boolean);
+    const ancien = cleAncienne ? achats[cleAncienne] : null;
+    const { importeA: _ia, majA: _ma, ...ancienSans } = ancien || {};
+    const fus = fusionnerRec(ancien ? ancienSans : null, rec);
+    if (ancien && JSON.stringify(fus) === JSON.stringify(ancienSans)) continue;
+    if (cleAncienne && cleAncienne !== fus.cle) delete achats[cleAncienne];
+    achats[fus.cle] = { ...fus, importeA: (ancien && ancien.importeA) || maintenant, majA: maintenant };
+    for (const k of identitesRec(fus)) idx.set(k, fus.cle);
+    change++;
+  }
+  if (!change) return undefined;
+  return { ...base, v: VERSION_IMPORT, achats, dernierImport: maintenant };
+}
+
+// ── Un enregistrement ⇒ une commande que l'écran Achats sait lire ────────────────────
+// La forme d'une commande `my_orders` (transaction_id, title, price{amount,currency_code},
+// status, date, photo, conversation_id) + `_importe`, `_suiviImporte`, `_nbArticles`.
+const euros = (c) => (Number.isSafeInteger(c) ? (c / 100).toFixed(2) : null);
+export function suiviDeRec(rec) {
+  if (!rec) return null;
+  const s = statutTexte(rec);
+  const aRetirer = rangStatut(s) === 3;
+  const t = {
+    suivi: rec.suivi || '', carrier: rec.transporteur || '',
+    lieu: [rec.point, rec.adressePoint].filter(Boolean).join(', '),
+    limite: aRetirer && rec.limite ? rec.limite.slice(0, 10) : '',
+    code: aRetirer && rec.codeRetrait ? rec.codeRetrait : '',
+    status: aRetirer ? 'available' : '',
+    emailAt: aRetirer ? (rec.disponible || '') : '',
+    importe: true,
+  };
+  return t.suivi || t.carrier || t.lieu || t.status ? t : null;
+}
+export function commandeDeRec(rec) {
+  const tx = rec.tx || ('item-' + (rec.items || [])[0]);
+  const amount = euros(rec.prixC != null ? rec.prixC : rec.totalC);
+  const o = {
+    transaction_id: tx, title: rec.titre || '', price: amount != null ? { amount, currency_code: 'EUR' } : null,
+    status: statutTexte(rec), date: rec.commandee || rec.importeA || '',
+    _importe: true, _cleImport: rec.cle,
+    _acc: { vinted_user_id: rec.compteId || 'import', login: rec.compte || '', importe: true },
+  };
+  if (rec.photo) o.photo = rec.photo;
+  if (rec.conv) o.conversation_id = rec.conv;
+  if (rec.items && rec.items.length) { o.item_id = rec.items[0]; o.item_ids = rec.items.slice(); }
+  if (rec.nb > 1) { o._nbArticles = rec.nb; o.lot = true; }
+  if (/finalis/i.test(o.status)) o.transaction_user_status = 'completed';
+  const su = suiviDeRec(rec); if (su) o._suiviImporte = su;
+  if (rec.totalC != null) o._totalImporteC = rec.totalC;
+  return o;
+}
+
+// ── Les achats montrés : captés + importés, sans doublon ─────────────────────────────
+// captes : commandes captées (l'extension) ; importes : { [cle]: rec } (la ligne) ou null
+// (pas su ⇒ captés seuls). exclus : Set de n° de transaction à ne jamais montrer (masqués,
+// transferts entre ses comptes). Un achat déjà capté GARDE tout : il reçoit seulement
+// `_suiviImporte` s'il n'a pas déjà ce que l'import sait (complété, jamais remplacé).
+export function fusionAchatsImportes(captes, importes, { exclus = null } = {}) {
+  const C = Array.isArray(captes) ? captes : [];
+  const recs = importes && typeof importes === 'object' ? Object.values(importes).filter((r) => r && identitesRec(r).length) : [];
+  // (6 déc.) TOUJOURS un nouveau tableau : les appelants vident le leur (`out.length = 0`) puis y versent le résultat —
+  // rendre le même tableau effaçait TOUS les achats captés quand aucun achat n'était importé.
+  if (!recs.length) return C.slice();
+  const parId = new Map(); C.forEach((o, i) => { for (const k of identitesCommande(o)) if (!parId.has(k)) parId.set(k, i); });
+  const out = C.slice(); const ajoutes = [];
+  for (const rec of recs) {
+    const i = identitesRec(rec).map((k) => parId.get(k)).find((x) => x != null);
+    if (i != null) {
+      const su = suiviDeRec(rec);
+      if (su && !out[i]._suiviImporte) out[i] = { ...out[i], _suiviImporte: su, _completeParImport: true };
+      continue;
+    }
+    if (rec.tx && exclus && exclus.has(String(rec.tx))) continue;
+    ajoutes.push(commandeDeRec(rec));
+  }
+  if (!ajoutes.length) return out;
+  return [...out, ...ajoutes].sort((a, b) => (Date.parse(b.date || '') || 0) - (Date.parse(a.date || '') || 0));
+}
+
+// Le reçu d'un achat importé : le TOTAL payé de CET achat (« Total »), sinon « Prix » —
+// la ventilation que la règle du prix (`prixDuRecu`) sait lire. Jamais pour un lot
+// (la règle le refuse d'elle-même : `lot` vrai). Autre devise : la ligne n'existe pas.
+export function ventilationImport(o) {
+  if (!o || !o._importe) return null;
+  const c = Number.isSafeInteger(o._totalImporteC) ? o._totalImporteC : centimesCsv(o.price && o.price.amount);
+  if (!Number.isSafeInteger(c) || c <= 0) return null;
+  return { trouve: true, somme: 'juste', paye: c, total: c, source: 'import' };
+}

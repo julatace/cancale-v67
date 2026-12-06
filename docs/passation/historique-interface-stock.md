@@ -433,7 +433,7 @@ découvre l'app.
 
 - **Le prénom est un réglage synchronisé** (`vrm_prenom`, champ dans Réglages →
   Ton compte), **vide par défaut** : l'accueil dit alors « Bonjour » tout court.
-  ⚠️ **On ne le déduit PAS de l'email** — « vinted35260 » n'est pas un prénom, et
+  ⚠️ **On ne le déduit PAS de l'email** — « boite-d » n'est pas un prénom, et
   un prénom inventé est un faux : *mieux vaut un blanc qu'un faux* (§5). Lu au
   montage, donc rattrapé par `onCloudReady`, et seulement s'il est resté VIDE
   (§5.49). ⚠️ **Julien devra taper le sien une fois** — jusque-là son accueil dit
@@ -3591,3 +3591,446 @@ autres onglets sont inchangés. Banc `scripts/bancs/achats-en-route-ordre.cjs`
 ## Ligne déplacée de CLAUDE.md §9 (16 nov.)
 
 - **15 nov. · Police Inter, moins d'écritures, Annonces refait** : Julien (« je veux que ça soit pro », « enlève les écritures ») — Inter partout (chiffres 500, titres 600, Urbanist retirée), aides « première fois » retirées, phrase du jour lue seulement par les lecteurs d'écran, « 1 vente » seul sous le chiffre du jour ; Annonces : plateformes sur leur ligne (plus de chevauchement), logos `src/plateformes/Marque.jsx` (Vinted/eBay Simple Icons CC0 ; Leboncoin/Vestiaire dessinés, pas officiels), nombre par site, « Relier à Vinted » en lien, « Paires » ⇒ « Annonces » (texte seulement). `docs/passation/2026-11-15-annonces-propre.md`. Geste : aucun.
+
+## 25 nov. soir — Sombre par défaut (`claude/sombre-par-defaut`)
+
+Julien, après avoir vu Aujourd'hui en clair puis en sombre : « La deuxième couleur est pas mal, mets en mode sombre. »
+Et : « laisse le design de l'app actuel » — aucune couleur ne change, seul le DÉFAUT bascule.
+
+- **Règle** : `src/apparence.js` — `APPARENCE_PAR_DEFAUT = 'sombre'` ; `apparenceDe(mode, ancien)` : `vrm_apparence` valable ⇒ lui ;
+  sinon `vinted_dark` true ⇒ sombre, **false ⇒ clair** (un ancien choix est gardé) ; ni l'un ni l'autre ⇒ sombre.
+- **Copie avant le premier rendu** : `public/demarrage-theme.js` (`ancien === false ? 'clair' : 'sombre'`, et `dark` en cas d'erreur).
+  `audit-apparence` exécute les deux sur 864 entrées (dont « rien de posé ») et exige le même verdict.
+- **Aucun éclair clair** : `index.html` part de `<html lang="fr" data-theme="dark">` et `theme-color` #1C1C20 ; le manifeste PWA
+  (`background_color`, `theme_color`) passe à #1C1C20 (le fond de nuit de `--n-fond`). Le script remet le clair pour qui l'a choisi.
+- **Paramètres → Apparence** : la liste coche « Sombre » pour quelqu'un sans choix (mesuré : `sombre:1`, rien n'est écrit tant qu'il ne touche pas).
+- **Pas touché** : les pages publiques à part (`public/aide/aide.js`, `statut.js`, `etat.js`, `confiance.js`, `formateur.js`,
+  `VuePartenaire.jsx`) suivent toujours `vinted_dark`, sinon le système — ce ne sont pas l'app.
+- ⚠️ Un appareil où un ancien code a écrit `vinted_dark = false` sans qu'il choisisse (la « bascule Minéral » retirée le 17 oct.)
+  reste en clair : on ne peut pas le distinguer d'un vrai choix, et un choix posé ne change jamais.
+- **Contrôles** : `audit-apparence --prouve` (3 rouges sur le code d'avant ; mutations « défaut redevenu clair » dans la règle et
+  dans le démarrage, « vinted_dark=false ignoré »), `audit-ouverture` (2 rouges avant : theme-color et manifeste), banc
+  `contraste-clair` : `DEFAUT=1` retire tout choix et exige le sombre #1C1C20 (rouge sur le build d'avant : `light/#878B92`) ;
+  sans variable il juge désormais « Clair choisi » (gris moyen #878B92), toujours vert.
+
+## 27 nov. · Aujourd'hui à l'ordinateur : chaque texte tient dans sa colonne (1008 × 633 et 1512)
+
+Deux défauts vus sur les captures du 27 nov., qu'aucun banc ne jugeait :
+
+1. **1008 × 633** (une fenêtre d'Edge à 150 %, coque d'ordinateur ; `iphone-reprise` O, `colonne-1008x633-clair.png`) : la
+   grille n'avait que ~676 px pour ses trois colonnes (258 / 198 / 188 px). Le grand chiffre du jour était écrasé à 2 px
+   (le « S » de la semaine rogné à gauche), « 2 146 € » coupé, le compte passait SOUS le prix d'« À envoyer »
+   (« boutique_c 44 € »), « À faire » cassait les mots (« nouvea / ux »). Au zoom 125 % de l'app (1512 px), le compte
+   passait aussi sous le prix.
+   **Correctif** (`src/design/verre-journee.css` §4 bis) : le nombre de colonnes suit la largeur de LA GRILLE, pas celle
+   de la fenêtre (la colonne de gauche, réduite ou non, et le zoom changent la place) : `.sj-journee[data-sj-ordi="1"]`
+   est un conteneur (`container: sj-journee / inline-size`). ≥ 860 px : trois colonnes (1512 : 1180 px ; 1280 : ~900 px,
+   inchangé) ; de 560 à 859 px : la 1re colonne (chiffre du jour, semaine, mois) en pleine largeur, puis « À envoyer » et
+   « À retirer / Messages / À faire » côte à côte (~330 px, la largeur de 1512) ; sous 560 px : une colonne. Et
+   `.sj-v-cpt` se tasse (`min-width: 0`, « … », le nom entier en `title`).
+2. **1512** (`journee-coherence`, `e1-plein-1512-clair.png`) : la raison (« Pas d'extension ici… ») posée À CÔTÉ de
+   « Écrire aux favoris dans l'extension » sortait de la carte « Relancer au bon moment » et y était coupée. Déjà corrigé
+   le matin même par c0db7aed (le geste passe à la ligne, la raison SOUS le verbe) ; il manquait le contrôle dans le banc
+   où le défaut avait été vu.
+
+**Contrôle** : `scripts/bancs/_journee-tient.cjs`, sur chaque nœud de texte visible de `.sj-grille-colonnes` (rectangles
+de `Range`) : T1 rien ne sort de sa colonne ; T2 rien n'est rogné par un ancêtre qui cache (sauf « … » voulu) ; T3 aucun
+mot cassé sur deux lignes (coupe permise après - / ·) ; T4 dans « À envoyer », aucun texte sous le prix. Branché dans
+`iphone-reprise` (O3, chaque fenêtre de O) et `journee-coherence` (E12, à l'ordinateur).
+
+**Preuves** : O3 rouge sur le code d'avant (1008 : T1–T4 ; zoom 125 % : T4), vert après (35 OK). E12 rouge sur
+`c0db7aed^` (T1, T2 : la raison à 1403–1667 px pour une colonne 1132–1468), vert aujourd'hui (16 OK). Mutations dans le
+CSS servi : conteneur retiré ⇒ O3 1008 rouge (T1, T2, T3) ; compte sans `min-width: 0` ⇒ O3 zoom T4 rouge ; `nowrap`
+remis sur `.sb-touche.vrm-rf-geste` ⇒ E12 rouge. `journee-1280` 12/12 vert. Captures regardées : 1008 clair, zoom 125 %,
+390 et 1512 clair/sombre.
+
+### « Tout va bien ? » — ce qui tourne, morceau par morceau (27 nov., branche `claude/tout-va-bien`)
+Retenu le 11 oct. (« page tout va bien ? »). La page existait (Paramètres → Aide et « Tout va bien ? », `src/ToutVaBien.jsx` :
+résumé, « À régler » par ordre d'importance, « Détails ») : elle est ÉTENDUE d'un groupe « Ce qui tourne », en tête, une
+rangée par morceau — l'extension de ce navigateur (version contre `EXT_ATTENDUE`, branchée à CE compte VRM, dernier
+contact), chaque site relié (Vinted, Leboncoin, Vestiaire, eBay : dernière lecture COMPLÈTE, règle des 24 h de
+`lignesFraicheur`), les e-mails (relevé de la boîte VRM et dernier e-mail rangé pour lui, `/api/email-rattacher?mode=reception`,
+plus `etat.emails` de `/api/sante`), la dernière capture (dernier envoi ACCEPTÉ d'une extension, lignes `ext_appareil_*`),
+la file des favoris de chaque compte Vinted (`/api/compte?mode=favoris&carte=1` : la décision GET de la file n'écrit rien,
+`api/_lib/neutre-cas.js`) et le serveur (`/api/sante`). La règle : `src/toutVaBienSondes.js` (pure) ; les lectures et la
+forme : `src/SondesToutVaBien.jsx` ; textes `src/i18n/langues/*/toutVaBienSondes.js` (5 langues).
+Chaque rangée : point VERT (`--n-vert`) quand ça marche ; bloquée : une phrase de 8 mots au plus et LE geste (Ouvrir le site,
+Voir, Brancher, Installer, Voir l'état), le reste sous « Pourquoi ? » ; une sonde qui n'a pas répondu : cercle creux, valeur
+« — » et la raison (jamais vert, jamais un geste inventé) ; un seul compte de favoris pas lu suffit à dire « — » pour la file.
+Une rangée verte n'a pas de « Pourquoi ? », sauf l'extension (version attendue, dernier contact).
+L'extension et les comptes portent LEUR geste dans « Ce qui tourne » : « À régler » ne les répète plus (l'attribut
+`data-tvb-point="extension:ici"` reste sur la rangée de l'extension). Le résumé compte aussi les e-mails, la capture, les
+favoris et le serveur ; une sonde « — » ⇒ « Je n'ai pas pu tout vérifier », jamais « Tout va bien ».
+La ligne « X pas relu depuis… » d'Aujourd'hui (`LigneConnexionsJournee`, code `relu`) : « Voir » mène à « Tout va bien ? »
+(les autres codes mènent toujours à Connexions).
+**Preuves** : `scripts/bancs/tout-va-bien-sondes.cjs` (CI, part 3) — rouge sur `origin/main` (41 rouges : règle absente, aucune
+rangée), vert après (124 verts) ; ses quatre mutations de la règle (un serveur muet rendu vert, un compte de favoris pas lu
+oublié, la borne des 24 h retirée, une réception pas lue rendue verte) rougissent chacune, à chaque passage. Captures
+regardées : 390 et 1512, clair et sombre (tout vert ; bloqué ; Aujourd'hui). `scripts/bancs/tout-va-bien.cjs` et la partie T de
+`demarrage-parcours.cjs` étaient déjà rouges sur `origin/main` (clic « Voir » de la ligne de fraîcheur, clic « Détails ») :
+hors de ce lot, non touchés (ni l'un ni l'autre n'est en CI).
+
+## 27 nov. — « Paires qui dorment », le plan (choix de Julien ; retenu le 11 oct. : « plan des paires qui dorment »)
+
+**Ce qui existait, gardé tel quel** : le segment « Dorment » d'Annonces (`filtrerArticles` etat 'dorment', seuil réglable =
+l'âge mini d'« À republier »), « À republier en priorité » (`src/republierPriorite.js`), la liste « Qui dorment » de l'écran
+Annonces Vinted d'hier (`src/quiDorment.js`, `src/dormantes.js`, monté caché), le filtre « Ancienneté » du tableau.
+
+**Ajouté** :
+- `src/pairesDorment.js` (règle pure) : un ARTICLE (tous sites) dont une annonce est EN LIGNE depuis PLUS DE 21 jours (date lue ;
+  inconnue ⇒ hors plan, comptée à part) ; masquée, à confirmer, vendue, bloquée, compte « achats » : jamais. Rangé par l'argent qui
+  dort = le prix d'achat CONNU (§2.5), du plus grand au plus petit ; inconnu ⇒ après, « — » et « Saisir l'achat » (la MÊME feuille
+  `FeuilleFait` qu'Annonces, exportée). Total = somme des achats connus, « au moins » + « achat connu : k sur n ».
+  Vues et favoris : le DERNIER jour LU de la courbe (`courbes_annonces_{uid}_{nav}`, ext. 5.428) — lignes de SON compte seulement,
+  un point sans vues ni favoris ne compte pas, jamais interpolé ; sinon le dressing ; sinon « — ». Lecture PROJETÉE
+  (`p0:data->a->"ID"`, 60 annonces au plus), seulement à l'ouverture de la feuille.
+- Gestes (`gestesLignePlan`), chacun par LA porte (`agirMaintenant`) : Republier (Vinted, `republierDansApp` + `confirmerRepub`),
+  « Baisser à X € » (X = SON plancher, `gardePlancher` : prix mini sinon achat + 10 %, à l'euro au-dessus ; sans plancher ⇒
+  « Pose un prix mini » ; la file `prix` APRÈS `askConfirm` avant → après · plancher, grosse chute dite — Vinted, Leboncoin,
+  Vestiaire), Favoris (Vinted, la page favoris du panneau sur CETTE annonce, porte `panneau` ; 0 lu ⇒ « Aucun favori », pas lus ⇒
+  éteint). La porte dit non ⇒ bouton éteint (gris clair comme sombre), la raison UNE fois : en tête si tout le plan est en
+  lecture seule, sinon sur la ligne du compte.
+- Vue `src/natif/ecrans/PairesDorment.jsx` (entrée sur « Dorment », téléphone et tableau de l'ordinateur, + feuille) ; styles
+  ajoutés à `republierPriorite.css` ; textes `pdo.*` en 5 langues (`src/i18n/langues/*/pairesDorment.js`) ; Quoi de neuf
+  `paires-qui-dorment`.
+
+**Preuves** : `scripts/audit-paires-dorment.cjs` (34 contrôles, dont 50 paires au même titre sur deux comptes et une courbe d'un
+autre compte au même identifiant ; `--prouve` : 11/11 mutations rougissent). Banc `scripts/bancs/paires-dorment.cjs` (88 verts,
+390/1512, clair/sombre, polices de la CI) : rouge sur `origin/main` (la vue n'existe pas), rouge par mutation (porte retirée ⇒ G et
+R rouges ; tri par âge ⇒ L rouge). Ajouté à la CI (part 2 ; `ci-controles --diff` : seulement deux ajouts). Captures regardées :
+entrée, plan, lecture seule à 390 et 1512, clair et sombre — « Baisser à 61 € » prend toute la largeur au téléphone (le prix
+coupé à trois colonnes), et un bouton éteint se voit enfin en clair (la règle de `finitions.css` le redessinait comme allumé :
+corrigé ici seulement, à regarder pour toute l'app).
+
+### 1er déc. · K2 « 1 arrêt hors de la feuille » sur « À trancher » : la cause (feuille, focus)
+Rouge par intermittence en CI (`accessibilite-clavier`, « À trancher » clair, #1545 et #1551 job 142295975912). Pas
+un « hasard » : sous charge, le morceau de Ma journée arrive tard ; la feuille « Tout va bien ? » s'ouvre avec la carte
+« À trancher » (`vrm-at-journee`), Tab la focalise, puis les données arrivent et la carte SORT de la feuille. L'élément
+focalisé retiré, le navigateur pose le focus sur `<body>`, derrière le voile, sans aucun Tab. Le piège de `SheetShell`
+n'agissait qu'au Tab suivant. Reproduit en local (sonde : morceau `Comptabilite-*.js` servi 5–6,5 s plus tard, CPU ×6) :
+3 rouges sur 12 sur origin/main, 0 sur 36 après. Correction (`src/composants/SheetShell.jsx`) : un `MutationObserver` sur
+la feuille rend le focus à la feuille (`tabIndex=-1`) quand il est perdu ; tout (focus d'entrée, piège, observateur) est
+armé en `useLayoutEffect` (plus d'instant où la feuille est là et le piège pas armé). Banc : un arrêt sur `<body>` avec
+une feuille ouverte compte HORS de la feuille (il était sauté) ; K4 joue le cas sans course (bouton du banc retiré sous le
+focus). Preuves : K4 rouge sur origin/main et sous mutation « observateur sans `focus` » ; K2/K3 rouges (37 arrêts) sous
+mutation « piège Tab retiré ».
+### 1er déc. — Français du démarrage : les gabarits lus en paire (intégration #1559)
+`audit-francais-differe` rougissait à 80,6 Ko (limite 80) sur l'intégration du 1er déc. Cause : les gabarits du démarrage
+(`nouveaux.parcours.${k}.titre`, `'acc.' + cle + '.titre'`, `vide.${cle}.geste`…) étaient lus comme un SUFFIXE seul :
+toute clé de l'app finissant par `.titre`, `.geste`, `.pourquoi` restait au démarrage. `scripts/_francais-differe.cjs` lit
+maintenant un début ET une fin connus comme une PAIRE (la clé doit avoir les deux). Mesuré : 80,6 → 64,8 Ko ; le reste
+190 Ko. Témoins `zzpaire.k.zzfin` / `zzgab.k.zzfin2` (restent) et `zzautre.k.zzfin` (part) ; mutations « les paires
+oubliées » et « une paire lue comme un suffixe seul » rouges (10/10). Banc `francais-differe` vert (aucune clé brute sur
+14 écrans, fr-reste pas téléchargé sur Ma journée). La limite ne bouge pas.
+## 1er déc. 2026 · « À trancher » n'apparaît plus pour disparaître au chargement (branche `claude/a-trancher-stable`)
+**Le défaut** (vu en réparant le banc clavier K2, PR #1558) : sous charge, la feuille « Tout va bien ? » (`?tab=trancher`)
+montrait « Au moins 2 choses à trancher » (`.vrm-at-journee`), puis la RETIRAIT ~1,3 s plus tard. Une carte qui apparaît puis
+disparaît montre un état AVANT que les données soient sues (§5 « pas su ne vaut pas oui »), et elle emportait le focus clavier.
+**Reproduit d'abord** (sonde : morceau principal `Comptabilite-<hash>.js` servi 5,5 s plus tard, CPU ×6 par CDP, un
+`MutationObserver` posé avant l'app) : 3 essais sur 3 sur origin/main — `AJOUT « Au moins 2 choses à trancher — Annonces »`
+puis `RETIRE` 0,8 à 1,5 s après. Les publications (`vrm_a_trancher`) et les cartes présentes, notées à chaque mutation, ont
+donné la cause.
+**Cause** : la ligne de Ma journée ne compte que ce qu'aucune autre carte ne dit (`sansSourcesDites`, 16 nov.). La source
+« annonces sans prix d'achat » (`achats-sans-prix` = 2, publiée par Ma journée elle-même) est dite par l'entrée « N infos à
+compléter » (`JOB_SOURCE.completer`). Or les compteurs de cette entrée (src/completer/porte.js) arrivent APRÈS : `undefined`
+600 ms puis un import, puis posés une première fois sur une lecture PARTIELLE (`questions: null` tant que les annonces ou les
+ventes se lisent). Pendant ce temps l'entrée est absente ⇒ la source n'est « dite » par personne ⇒ « À trancher » se montre ;
+quand `questions` devient 2, l'entrée arrive et la carte s'en va. Le banc a montré une seconde forme : avec une vraie chose à
+trancher (1 colis Pickup), le nombre passait 1 → 3 → 1 sous les yeux, et une première correction qui n'attendait que les
+sources COMPTÉES cachait puis remontrait la carte quand la source se comptait.
+**Correction** :
+- `src/aTrancher.js` `attendSesCartes(etat, enAttente)` (pur) : vrai si une source qu'une carte pas encore décidée peut dire
+  est comptée (n > 0) ou pas encore comptée (pas un entier) ; une source à 0 ne fait rien attendre.
+- `src/ecrans/Comptabilite.jsx` : `nCplDecide` = le nombre de l'entrée « Compléter » à trois états (`undefined` tant que les
+  compteurs manquent ou ne sont posés que sur une lecture partielle ; `null` lecture ratée ; sinon le nombre), borné à 8 s par
+  `useLectureBornee` (src/attenteBornee.js) : au-delà la carte se montre, rien ne disparaît en silence (§4.11). La carte
+  « À trancher » n'est posée que si `!aTrAttend`. Rien d'autre ne lit `nCplBorne`. Import des règles raté ⇒ compteurs `null`
+  (plus d'« en cours » sans fin).
+- **Trouvé par le banc, corrigé aussi** : le lien `?tab=trancher` (SMS, notifications) n'ouvrait parfois PAS la feuille
+  (5 essais sur 24 sous charge, et sur origin/main) : `vrm_trancher_ouvrir` était retiré dans l'initialiseur de `useState`, et
+  un rendu jeté (Ma journée qui attend un morceau) le consommait sans rien monter ; l'événement était déjà parti. Il est
+  maintenant lu au rendu et retiré après le montage (effet), et seulement par l'instance `only="journee"`. 0 sur 12 après.
+**Preuves** :
+- Banc `scripts/bancs/a-trancher-stable.cjs` (nouveau, hors CI — aucun workflow touché), 390 et 1512 px, S1 « dite ailleurs »
+  (jamais ajoutée puis retirée ; l'entrée « Compléter » bien arrivée, sinon le contrôle ne prouve rien) et S2 « vraie »
+  (`sms-pickup` = 1 semé : montrée, jamais retirée, nombre bon dès la première image) : **66 ✅ · 0 ❌** (3 essais par largeur).
+- Sur origin/main (`git archive` + le banc copié dedans, lancé depuis cet arbre) : **10 ❌** — S1 « ajout 2 … │ retrait 2 »,
+  S2 « nombre 3 (avant 1) │ nombre 1 (avant 3) », et la feuille pas ouverte 3 fois.
+- Mutations : `attendSesCartes` → `return false` ⇒ 4 ❌ (S1 et S2 aux deux largeurs) ; sans l'attente des sources pas encore
+  comptées ⇒ 2 ❌ (S2 « retrait 1 … ajout 1 »). `audit-a-trancher` §10 (7 contrôles purs) rougit sur la seconde mutation.
+- Captures regardées (390 et 1512) : S2 montre « Au moins 1 chose à trancher — Colis » ouverte dans la feuille, S1 une feuille
+  sans carte (rien à trancher que Ma journée ne dise déjà).
+**Suite, même PR (les deux points vus, traités par la même méthode)** :
+1. **« N annonces sans numéro » (`sans-numero`, liste À faire) clignotait aussi** : elle ne se taisait que si l'entrée
+   « Compléter » était là (`questions > 0`), donc se montrait tant que les compteurs n'étaient pas sus, puis disparaissait.
+   Mesuré sur origin/main (banc S1, nouvelle assertion sur la PRÉSENCE de `[data-job="sans-numero"]` après chaque lot de
+   mutations) : « sn-present » à 6,9–8,5 s, « sn-absent » 1,4–3,2 s plus tard, aux deux largeurs. Correction : la même borne
+   à trois états, `nCplBorne` — `undefined` ⇒ la carte attend ; un nombre > 0 ⇒ l'entrée la dit, elle se tait ; 0 ou `null`
+   (pas su, ou 8 s passées) ⇒ elle se montre.
+2. **Deux nombres sur la même carte (§7)** : l'en-tête comptait l'état RÉDUIT (`sansSourcesDites` : « Au moins 1 chose »), le
+   corps ouvert recevait l'état COMPLET (`ATrancher etat={aTrancher}` : « Annonces 2 » en plus). Mesuré sur origin/main (S2) :
+   en-tête 1, corps `data-a-trancher` 3 (colis 1 + paires 2, ligne `achats-sans-prix`). Correction : le job « a-trancher »
+   porte son état (`etat: aTrJ`) et le corps reçoit `j.etat` — une seule source pour l'en-tête et le corps. Les annonces sans
+   prix d'achat restent dans « N infos à compléter » (dites une fois) et dans Paramètres → Tout va bien. `audit-stock-juste`
+   D3 suit ce corps réduit (il exigeait `etat={aTrancher}`).
+- Banc : S1 juge aussi « sans numéro » (présente puis absente = rouge) ; S2 juge en-tête = total du corps = somme des
+  groupes, et le corps sans `achats-sans-prix`. Après : **56 ✅ · 0 ❌** (2 essais par largeur). origin/main : 12 ❌ dont les
+  nouvelles (sn 2×, en-tête 1 / corps 3). Mutations : ancienne condition `sans-numero` ⇒ 2 ❌ ; corps `etat={aTrancher}` ⇒ 4 ❌.
+  `audit-a-trancher` §10 : 2 contrôles de plus. Captures regardées (390, 1512) : « Au moins 1 chose à trancher — Colis »,
+  corps « Colis 1 » + « Pas encore compté » (ce qui fait le « au moins ») ; derrière, « 4 infos à compléter », pas de
+  « sans numéro ».
+- Reste : l'ouverture d'office de la carte (≤ 3 choses, `trancherOuvert`) se décide encore sur l'état complet — ce n'est
+  pas un nombre affiché.
+
+### Statistiques plus visuelles — le panorama (1er déc. 2026, branche `claude/stats-visuelles`)
+Julien : « améliore l'onglet stat, fais de meilleures stats, je veux que tout soit plus visuel ».
+
+**Ce qu'on voyait** (banc stats-vitrine, 390 et 1512) : cinq tuiles de texte (Vendu, Bénéfice, Temps pour vendre, En ligne,
+CA depuis le début) avec l'écart noyé dans une phrase (« +213 % par rapport à septembre »), puis une longue suite de cartes.
+Aucun graphique en tête, aucune vue « d'où vient l'argent ».
+
+**Ce qui change** (Argent → Statistiques, en tête de la vitrine, `src/natif/ecrans/StatsPanorama.jsx`, `stats-panorama.css`) :
+- **Le héros** : Vendu et Bénéfice en grand (28 px au téléphone, 36 px à l'ordinateur). L'écart avec la période d'avant AU
+  MÊME JOUR devient une **puce** (flèche + %, VERTE seulement pour une hausse, neutre sinon, jamais rouge — §7). La couverture
+  du bénéfice (« 3 prix d'achat sur 4 ») devient une **jauge** fine. Écart du bénéfice : semaine = le brut des jours publiés
+  (`beneficeDesJours` + `chiffreBrut`, la règle de la tuile) ; mois = `beneficeDuMoisPub` (la règle de « Comparer deux mois »),
+  montré SEULEMENT si elle redonne exactement le chiffre de la tuile ; année : aucun écart (aucune règle publiée) ; un côté
+  « — » ou partiel ⇒ aucun écart.
+- **Évolution** : vendu (barre forte), reçu (barre claire) et bénéfice brut (LA ligne verte, `--n-graphe-ligne`) par
+  **Jour (30 j) · Semaine (12) · Mois (12)**, un seul axe en euros. Toucher / survol / clavier ⇒ la valeur exacte de la
+  barre ; rien n'est choisi au départ (la barre en cours redirait la tuile : un nombre, une fois). Reçu pas su = filet
+  pointillé ; bénéfice pas su = la ligne se COUPE (jamais tirée vers 0) ; « Voir le tableau » pour les lecteurs d'écran.
+  Le grain est retenu sur l'appareil (`vrm_pano_grain`, confort).
+- **D'où vient le vendu** : barre empilée par site (ordre FIXE Vinted, Leboncoin, eBay, Vestiaire ; gris étagés + logo + nom),
+  montant et part ; un site illisible a sa ligne « — pas lu » (jamais 0) ; un total incomplet ne donne aucune part en %.
+  « Comptes {site} » seulement pour un site à plusieurs comptes (un compte seul redirait la ligne du site).
+- **En ligne** se touche ⇒ Annonces, vue « Paires qui dorment » (`demanderVue('dorment')`).
+- Les tuiles restent LES MÊMES éléments (`data-sv-*` inchangés, ordre vendu, benefice, delai, enligne, total) : les bancs
+  d'avant les lisent toujours. Grille : téléphone Vendu | Bénéfice, l'évolution, puis les trois autres et la répartition ;
+  ordinateur (≥ 1100 px) les cinq tuiles sur une ligne, l'évolution (3/5) et la répartition (2/5) dessous.
+
+**Aucun chiffre neuf** (`src/statsPanorama.js`, pur) : vendu par grain = `barresGrain` (nouvelle, src/statsVentes.js, la MÊME
+`somme` que `barresPeriode`, sur `ventesFaites`) ; reçu = `venduEtRecu` + `recuPublieEntre` (`vinted_urssaf_mois`, date de
+VERSEMENT) ; brut = `chiffreBrut(beneficeDesJours(...))` (`vrm_benefice_jours`) ; répartition = `ventesPar` sur les lignes
+de la tuile (la somme = la tuile) ; un site dont des ventes ne sont pas comptées (`venduNonComptees`) ⇒ « au moins » (et « — »
+s'il n'a rien d'autre : jamais « au moins 0 € »). Les marges par marque, ce qui part vite, les favoris → ventes restaient déjà
+dans leurs cartes (Ce qui rapporte le plus, Ce qui part vite, Pilotage) : rien n'est redit.
+
+**Deux pièges trouvés en regardant les captures** : (1) la règle globale « 44 px » des boutons (`styles-mineral.css`
+`button[aria-label]`) élargissait chaque colonne du graphique à 44 px — à 30 jours, les barres se chevauchaient et les points
+débordaient sur l'axe ; forcé à `min-width: 0` (le doigt vise le graphique ENTIER, `onPointerDown` choisit la colonne) ;
+(2) un `-0` possible dans les graduations (`+ 0`, §4.12).
+**Retouches de CI (#1564)** : clés React par identité (début de la barre, site, compte — `audit-stockage-sur`, aucune clé
+d'index) ; les colonnes ne sont plus des boutons de 23 px (banc accessibilite, 44 px) : le graphique ENTIER est UNE cible
+(`role="slider"`, focusable ; le doigt / la souris choisit la barre la plus proche, ← → Début Fin au clavier, `aria-valuetext`
+et la ligne `aria-live` disent la valeur ; le tableau reste).
+
+**Preuve** : banc `scripts/bancs/stats-visuelles.cjs` (232 verts, 390 tactile et 1512, clair et sombre) — A tout lu avec une
+vente Leboncoin (vendu par barre et par grain calculé à la main ; reçu re-sommé depuis la ligne publiée ; brut à la main avec
+« — » ; tableau = graphique ; toucher / survol / Tab ; sites et comptes, somme = tuile ; chaque montant écrit une fois ;
+colonnes dans le graphique, aucun point sur l'axe) · B tous les prix connus (écart du bénéfice semaine +63 % à la main, mois =
+« Comparer deux mois ») · P un compte illisible (« au moins », aucune puce, aucune part) · L Leboncoin illisible (« — »,
+jamais 0) · C ventes illisibles (« pas su », aucun montant). Rouge sur `origin/main` (32 rouges, `git archive`), rouge par
+mutation (bénéfice pas su ⇒ 0 : 4 rouges ; site illisible omis + écart faussé : 6 rouges). `npm run build`, audits
+traduction, quoi-de-neuf, icônes, carte-chiffres, bénéfice, données-écrans, style-vintex, studio, cohérence : verts.
+Bancs voisins (stats-vitrine, stats-plus, stats-premium, stats-detail, stats-categories, stats-compta, gains-reels,
+emails-stats-clairs, benefice-*, vendu-recu, outils-stats, stats-pilotage-place) : MÊMES rouges que `origin/main` le
+1er déc. (rouges d'avant, liés au changement de mois — voir `2026-12-01-bancs-mois.md`), aucun nouveau. budget-vitesse
+(journée, Argent) : vert ; morceau Stats +15 Ko JS / +12 Ko CSS non compressés, `index` inchangé.
+Captures : `livraison/stats-*.png` (hors dépôt).
+À faire plus tard (pas fait, bancs d'avant liés) : « Vendu par semaine » et « Vendu et reçu », plus bas, redisent une partie de
+l'évolution ; les replier demanderait de réécrire stats-vitrine et vendu-recu.
+
+## 6 déc. 2026 · Le job « Bancs sous WebKit » rendu vert, cause par cause (branche `claude/webkit-vert`, PR #1786)
+Le job WebKit (Safari, non bloquant) tombait sur ~15 % des passages (18 rouges sur ~130 le 5 déc.), jamais le même banc.
+Relevé des journaux CI (runs du 4 et 5 déc.) puis reproduit en local sous WebKit 26.5 (`npx playwright install webkit`).
+« Intermittent » n'était une cause pour aucun : cinq défauts, un seul dans l'app.
+1. **ventes-ligne-propre « des lignes de vente sont là (0) » (9 rouges) — VRAI DÉFAUT DE L'APP.** Le banc ouvre
+   `?tab=cat_ventes`, pose la taille du texte et recharge. `goto` (App.jsx) nettoie l'adresse tout de suite, mais l'écran du
+   lien n'arrive qu'après (transition, morceau chargé à la demande) et la reprise montée avait rangé l'écran de DÉPART (Ma
+   journée) : un rechargement dans cet intervalle (1 à 3 s sous WebKit chargé, autant sur un iPhone lent) rouvrait Ma journée
+   et perdait le lien — contraire à la règle du 4 déc. (« l'actualisation doit être parfaite »). Mesuré : à +1 s l'adresse est
+   déjà `/` et la reprise dit `journee`. Correction : `setTab` note où il mène vraiment (`cibleOngletRef`, après Paires, Colis
+   et redirection) et `goto` range CETTE place pour la reprise au moment où il nettoie l'adresse. ⚠️ Un premier essai rangeait
+   l'identifiant brut `cat_ventes` : la reprise (qui ne redirige pas) rouvrait alors l'ancien écran de Comptabilité — d'où la
+   place résolue. Avant : 4/4 rouges en local (capture : Aujourd'hui) ; après : 4 lignes, vert. Le banc n'a pas changé.
+2. **iphone-reprise B7 « avant: journee » (9 rouges) — banc.** `toucher` n'attendait que 0,8 s et l'absence de
+   `data-en-cours` ; l'onglet s'allume au toucher mais l'écran suit en tâche interruptible : le balayage était joué sur Ma
+   journée. Correction : `allerOnglet` attend `.vrm-main[data-ecran]` = l'écran de l'onglet (20 s au plus) ; même règle jugée.
+3. **iphone-reprise R1 « segment: "" » (5 rouges) — banc.** Après le rechargement, la rangée du filtre (Leboncoin) était là,
+   le segmenté pas encore monté. On attend les deux (15 s) ; un segment repris sur « À envoyer » reste rouge.
+4. **iphone-reprise O3 « le grand chiffre passe sous la semaine » x [474,580] (3 rouges) — banc.** Pendant une lecture,
+   « versé : lecture… » / « colis : lecture… » sont rangés hors écran (studio-journee.css : absolus, 32 px, overflow caché,
+   `clip`) : RIEN n'est peint sur la semaine (capture), mais le banc jugeait la boîte du TEXTE entier. Sous WebKit la lecture
+   dure plus longtemps, donc la mesure tombait dedans. Correction : boîtes coupées par chaque ancêtre qui cache, texte
+   « lecteur d'écran » ignoré. Preuve en état forcé (lecture posée à la main) : rouge avant, vert après ; mutation (le même
+   texte rendu VISIBLE, `clip/overflow/width` levés) ⇒ rouge.
+5. **tout-imprimer C « le N° à vérifier DEMANDE » (1 rouge) — banc.** 60 tours de 250 ms (15 s) pour voir la question ;
+   sous WebKit à 3 bancs elle venait après (la boucle suivante touchait « J'ai vérifié »). Désormais 90 s d'horloge.
+   ⚠️ Un premier essai s'arrêtait au premier PDF (`window.__pdfs`) : l'aperçu avant impression fabrique DÉJÀ un PDF, le banc ne
+   touchait plus « Imprimer » et rougissait toujours (vu en CI sur la PR). Mutation (N°23 pas « à vérifier ») ⇒ rouge.
+Non retenus : `ventes-e2` V0 (toutes les parties, run du 5 déc. 10 h) venait de la branche `claude/argent-visuel` alors en
+travail (réparée au commit suivant) ; « V9 Relier un achat 36 px » (4 déc.) corrigé depuis sur `main`. Les rouges en masse
+d'un lot local (goto 30 s, about:blank) venaient d'une machine à charge 60 sur 4 cœurs (autres sessions) : relancés au calme.
+Proposition (décision de Julien ou de l'orchestrateur) : rendre le job BLOQUANT après quelques passages verts d'affilée.
+### Statistiques sans doublon — un graphique pour le vendu et le reçu (5 déc. 2026, branche `claude/stats-sans-doublon`)
+Suite du panorama (#1564), §7 « un nombre s'écrit une fois ». **Ce qu'on a trouvé en regardant les deux écrans** : depuis le
+5 déc. (« Argent lisible », `sansPanorama`), l'écran que Julien voit (VRM natif, sous l'Aperçu) n'a PLUS le panorama ; le panorama
+ne vit que dans l'écran d'avant (celui des bancs). Sous l'Aperçu, « Vendu par semaine » était dessiné DEUX fois (la carte des barres
+de la période, 8 semaines, et la carte façon Santé, 12 semaines) en plus de « Vendu et reçu » (8 semaines, vendu + reçu) ; dans
+l'écran d'avant, les trois redisaient l'Évolution du panorama.
+**Ce qui part** (src/ecrans/Stats.jsx) : `VenduParSemaineSante` (src/GraphiqueSemaines.jsx et src/graphiqueSemaines.js supprimés),
+la carte `sv-barres` (« Vendu par jour / semaine / mois » de la période) et la carte `sp-vr` « Vendu et reçu »
+(`GraphiqueVenduRecu`), leurs styles et six clés `stats.*` devenues inutiles.
+**Ce qui n'existait QUE dans elles, et passe dans l'Évolution** (src/natif/ecrans/StatsPanorama.jsx, aucune règle de calcul neuve) :
+- un site pas lu ou des ventes non comptées ⇒ le vendu de chaque barre est un MINIMUM (« au moins » dans le détail et le tableau,
+  « Sans Leboncoin : vendu au moins » — la carte Santé le disait, l'Évolution l'ignorait) ;
+- les ventes finalisées sans date de versement, « dans aucune barre » (la note de « Vendu et reçu », `vinted_urssaf_mois.aDater`) ;
+- la RAISON d'un reçu pas lu (absent, trop ancien, illisible, en cours — `RAISON_RECU` d'avant, clés `pano.recuRaison.*`) ;
+- l'écart d'une barre FINIE avec la précédente (carte Santé ; même règle `ecartSur` que les puces : rien après une barre à 0 €,
+  rien sur un minimum, rien sur la barre en cours — elle n'est pas finie) ;
+- les ventes de chaque barre dans le tableau « Voir le tableau » (colonne Ventes, dernière : le tableau de la carte Santé l'avait).
+Les définitions Vendu (date de vente) / Reçu (date du versement) étaient déjà dans la légende ; le nombre de ventes de la barre
+choisie, déjà dans le détail. Rien d'autre n'était propre aux trois cartes (l'année calendaire de `sv-barres` = des mois que les
+12 derniers mois couvrent).
+**Sous l'Aperçu natif** l'Évolution prend la place de « Vendu et reçu » dans « Plus de chiffres » (`StatsPlus evolution=…`,
+enveloppe `.vrm-pano.vrm-pano-seul`), grains **Jour et Semaine seulement** : « Mois » redirait « Chiffre d'affaires » mois par
+mois de l'Aperçu (un « Mois » retenu sur l'appareil se lit « Semaine »). L'écran d'avant garde l'Évolution dans le panorama, les
+trois grains. Jamais les deux à la fois.
+**Bancs et audits réécrits sur l'Évolution (mêmes règles, chacune rouge par mutation)** : `audit-graphique-semaines` (réécrit :
+branchement `venduLignes`, « au moins » nommé, écart pas sur la barre en cours, ventes à dater, raison du reçu, tableau avec ventes,
+aucune autre carte, pas de « Mois » sous l'Aperçu — 8 mutations, 8 rouges) ; `audit-stats-plus` (le reçu de chaque barre =
+`recuPublieEntre` de la ligne de Ventes, lu dans `serieEvolution` ; rouge si on le remplace) ; banc `stats-vitrine` (barres de la
+période ⇒ Évolution au grain qui la couvre, calculé à la main, ventes par barre, la barre en cours seule marquée, semaines dites par
+leur lundi, aucune ancienne carte) ; `stats-plus` (B : une colonne par semaine, clavier vendu + reçu, 44 px, reçu pas su = « — »,
+ventes à dater = la ligne publiée) ; `beaute` (S : 12 semaines, cette semaine à la main, somme = 295 €, toucher / ← au clavier,
+« Vendu par semaine » plus redessiné) ; `studio-reste` (les colonnes `data-sante-semaine` / `data-sp-vr-col` sont devenues UN geste,
+le graphique). `vendu-recu` ne lisait aucune des deux cartes (il juge Ma journée, Ventes, Comptabilité, la tuile Vendu) : inchangé.
+Preuves chiffrées et captures : voir la PR et `livraison/stats-sans-doublon/` (hors dépôt).
+## 5 déc. — La rangée Plateformes · Comptes partout : Stock, Colis, Commandes (branche `claude/ligne-plateforme-partout`)
+**Demande** (Julien, après Messages #1770) : la ligne « Toutes · logo de chaque site · Comptes » sur le Stock, les Colis et les
+Commandes, la même partout. Achats est traité par une autre session (A2) : rien n'y est touché ici.
+**Ce qui était là** (mesuré sur un build d'`origin/main`, base inventée de quatre sites, 390 et 1512) : Colis (Ventes · À envoyer,
+En route) et Commandes (Ventes · Toutes, Annulées) portent DÉJÀ la rangée depuis #1755 (`BarreSitesComptes`, `useFiltreSites('ventes')`) ;
+il n'y avait donc rien à y changer. Le Stock, lui, n'avait que ses deux capsules d'avant (« Toutes · Vinted · Leboncoin », un seul
+site ; « Tous », un seul compte VINTED : un compte Leboncoin ne s'y choisissait pas), sans logo.
+**Ce qui change (Stock seulement)** :
+- `src/ecrans/Stock.jsx` : les capsules (`Filtres`, `MenuCompte`, clés `vrm_stock_filtre_plat` / `vrm_stock_filtre_compte`, plus lues)
+  sont remplacées par LA rangée (`BarreSitesComptes ecran="stock"`), posée par `src/stockV2/StockV2.jsx` juste sous le titre (à la
+  place du menu « Toutes · Tous », `MenuPlateforme`) ; dans le DOM d'avant des bancs, à la place des capsules. Le choix est retenu comme
+  sur les autres écrans (`vrm_filtre_plateformes`, `stock` ajouté à `ECRANS_FILTRE`) ; les comptes, par vendeur.
+- Le site et le compte d'un article = ceux de SES annonces lues (`src/stockAnnonces.js` `sitesDe`, qui garde maintenant l'IDENTIFIANT
+  du compte : uid Vinted, `compteLbc` Leboncoin ; `compteId` posé par la lecture). Un compte = `vinted:{uid}`, `leboncoin:{id}`, sinon
+  le site et le nom lu (eBay). Deux comptes Leboncoin au même nom « Moi » sont DEUX entrées. Un article sans annonce lue (fiche « à
+  poster », rangé plus en ligne) n'a aucun site : il n'est montré que sous « Toutes » (§5, jamais deviné).
+- La règle est celle d'Annonces (un article est gardé si UNE de ses annonces passe les sites ET les comptes cochés), écrite une fois
+  dans `src/filtrePlateforme.js` : `optionsComptesArticles`, `gardeSitesComptes` (une ligne sans `annonces` se lit comme avant).
+- Les nombres : chaque puce = les articles EN LIGNE de ce site (un article sur trois sites compte dans les trois) ; « Toutes » = le
+  nombre « En ligne » du Stock. Le filtre suit partout où l'ancien suivait (liste, « À ranger », cases estompées, « Ranger N »).
+- Repères pour les bancs : `data-sr-sites` / `data-sr-comptes` sur chaque rangée (rien quand rien n'est lu).
+- `scripts/bancs/stock-annonces.cjs` (F, V1) passe par la nouvelle rangée.
+**Preuves** — banc `scripts/bancs/ligne-plateforme-partout.cjs` (vrai `dist/`, base inventée : Vinted 3 comptes, Leboncoin DEUX comptes
+« Moi », eBay, Vestiaire, une fiche « à poster » sans annonce ; 390 sombre tactile et 1512 clair) :
+- sur la branche : 57 verts, 0 rouge ;
+- sur un build d'`origin/main` : 23 rouges, tous sur le Stock (S1–S5 : aucune rangée) ; V1–V3 (Colis, Commandes) VERTS — la rangée y est
+  depuis #1755, le banc garde qu'elle y reste ;
+- mutation `gardeSitesComptes` sans effet : S2, S3, S4 rougissent ; mutation `cleCompteLigne` par le nom seul : S3 rougit (les deux
+  « Moi » n'en font qu'un).
+Captures avant / après : `livraison/ligne-plateforme/` (hors dépôt).
+## 5 déc. · « État des comptes » : la santé de chaque compte, sur tous les sites (lot sante-comptes, branche `claude/sante-comptes`)
+**Demande** : UN endroit visuel qui dit, par compte (Vinted, Leboncoin, Vestiaire, eBay) : branché ou non et dans quel
+navigateur ; lu quand ; pause ou vérification Vinted en cours (heure de reprise, requête refusée si connue) ; les envois du
+jour face aux plafonds ; le geste évident qui répare. Ajout du coordinateur (même jour, capture de Julien « Compte restreint
+jusqu'au 09 12 2026 ») : l'état du compte chez Vinted — « Restreint jusqu'au … », « Suspendu », « pas su » — et « Voir sur Vinted ».
+**Ce qui existait, et ce qui a été étendu (rien reconstruit)** :
+- la santé du panneau (ext. 5.420 `santecomptes`, `sante.comptes` de `etatPourApp` : actions h/j, favoris, pause, arrêt) était
+  déjà montrée dans « Brancher VRM » (`?tab=extension`), mais repliée sous « Détails » et pour Vinted seul : **c'est elle qui
+  est étendue** en « État des comptes », montée en clair sous la progression, et le groupe replié est retiré (même source) ;
+- `useBrancher` / `etatBrancher` (1er déc.) donnent déjà branché · à ouvrir · vérification · délié · pas su et LE geste, pour
+  les quatre sites : le tableau les range, il ne recalcule rien ; `pageExtension` donne l'ouverture et la dernière lecture ;
+  la jauge `actions_compte_*` (tous navigateurs) donne actions/h, jour, prudence, vérification ;
+- « Tout va bien ? » (sondes de la base et des envois) et « Ordinateur serveur » (profils) parlent d'autre chose : non touchés ;
+  « En direct » reste sous « Détails ». `peutAgir` n'est pas modifié (le tableau ne fait que lire).
+**Règle** : `src/brancher/tableauComptes.js` (pure). Sources, toutes déjà là : l'extension de CE navigateur (`pause`,
+`sante.comptes`), `actions_compte_*`, `harvest_*` (dates), `ext_appareil_*` (nom du navigateur), `ebay_comptes` /
+`ebay_orders*`, `panel_comptes_etat` (état du compte chez Vinted, lu par `useComptesBloques`), et une seule projection
+nouvelle d'une ligne déjà écrite : `panel_diag_capture` → `rates.vinted_pause` (code, famille, minutes, heure) — elle sert
+la pause quand l'appareil n'a pas d'extension (téléphone). Aucune requête vers Vinted.
+- Trois états partout : `undefined` « … », `null` « — · la raison » (compteur pas publié, pas d'extension ici, dates pas
+  lues, liste pas lue, requête pas publiée), valeur. Un compte sans jauge n'est JAMAIS « 0/50 ».
+- **Requête refusée** : l'extension (5.475) range `req` {m, h, c} dans `vrmPauseVinted`, mais ne la transmet pas à l'app
+  (`etatPourApp.pause` = `{ jusqua }`, `sante.comptes[].pauseStatut` seulement, diagnostic sans `req`). Le tableau lit `req`
+  s'il arrive un jour sous cette forme (exigé par l'audit), sinon « — · pas publiée par l'extension ». Pour l'avoir : une
+  ligne dans l'extension (`pause: { jusqua, req }` dans `etatPourApp`) — **pas faite ici** (l'extension appartient à
+  d'autres sessions).
+- **Restreint / suspendu** : lu dans `panel_comptes_etat.comptes[uid]`, forme de PR #1785 (pas encore fusionnée au moment
+  du lot) : `restriction = { sorte: 'restreint' | 'suspendu', jusqua: 'AAAA-MM-JJ' | null, depuis, vu, preuve, fin? }`, plus
+  `etat: 'banni'` (profil lu). Sans `fin` = EN COURS, même après sa date (seule une lecture fraîche la lève, règle de #1785) ;
+  `fin` posée = levée ⇒ « Aucune restriction ». Champ absent (extension d'avant), sorte inconnue ⇒ « — · état pas encore
+  lu », jamais « aucune restriction ». Un jour se range à midi UTC (le même jour à Paris : un 23 h 59 UTC affichait le
+  lendemain).
+- **Gestes** (un toucher) : Ouvrir Vinted / Leboncoin / Vestiaire (lu il y a plus de 24 h, pas ouvert), Reprendre
+  (vérification), Relier eBay (mène à l'espace eBay, où est « Reconnecter »), Voir sur Vinted (restreint, suspendu :
+  `vinted.fr/member/{id}`), Relire (pas su). Une pause ou une prudence repart seule : aucun bouton, l'heure.
+- Visuel : une carte par compte (logo, nom, étiquette OK · À faire · En pause · Pas su), une bande d'encre pour restreint /
+  suspendu, trois faits courts, trois jauges ; aucune teinte (ni vert, ni orange, ni accent) ; « Pourquoi ? » unique.
+**Preuves** : `scripts/audit-tableau-comptes.cjs` (38 contrôles sur les vraies règles, `--prouve` 15/15 mutations) ;
+`scripts/bancs/tableau-comptes.cjs` (trois scènes `tableau`, `pause`, `inconnu` × 390 tactile / 1512 × clair / sombre,
+données inventées, pont d'extension simulé ; data-*, débordements, 44 px, aucune teinte, gestes en un toucher) — rouge sur
+`origin/main` (aucun tableau). Captures : `livraison/sante-comptes/` (hors dépôt).
+Geste de Julien : aucun.
+### 6 déc. — Vitesse d'ouverture hors CSS (branche `claude/vitesse-ouverture-5dec`)
+
+Demande : le job CI « Vitesse d'ouverture (Ventes, non bloquant) » est rouge partout ; rendre l'ouverture plus rapide SANS
+toucher la feuille de style (chantier A3 à part), Ma journée intacte.
+
+**Pourquoi le job est rouge** (`scripts/bancs/ouverture.cjs` scénario 11, iPhone 390 tactile, CPU ×4, 4G lente 150 ms /
+1,6 Mbit/s, base `_base-volume`). Cibles `SEUILS_11` : copie ≤ 1 s, Ventes prêt ≤ 3 s à chaud ET à froid. Journal CI du 5 déc.
+(job 145809178493) : **à froid 16,6 s**, à chaud 6,9 s et 6,8 s, copie 1,06 s puis 0,78 s — 4 rouges. Ce n'est pas un réglage
+manqué : à froid, 1,6 Mo de JS + ~0,4 Mo de CSS à 1,6 Mbit/s font déjà ~10 s de transfert ; à chaud, le fil principal est
+occupé ~6 s (style recalculé sur ~28 900 règles, rendu de Comptabilite).
+
+**Profil (2e ouverture à chaud, ×4, échantillons CDP — `PROFIL=`, `PROFIL_QUOI='à froid'`), les 5 plus gros coûts hors CSS** :
+1. le TRANSFERT à froid : ~60 petits morceaux « ensuite » et Comptabilite (≈ 600 Ko) posés en `modulepreload` basse priorité
+   DÈS index.html partageaient la bande avec le morceau App (970 Ko) — App arrivait à 11,1 s (`JS_11=1` : chaque fichier et
+   l'heure de sa fin) ; « basse priorité » ne suffit pas (HTTP/1.1 du banc, serveur qui ne l'honore pas) ;
+2. le rendu de Comptabilite (`UR`) : ~0,9 s, dont un bloc « bordereaux » recalculé à chaque rendu sans mémo (~0,35 s) et les
+   calculs `useCalcul` (~0,45 s) — pas touché : il touche des règles de colis/impression, à mémoriser avec ses propres bancs ;
+3. l'effet de mise en page de la barre de Ventes (`--n-fsc-h`) SANS liste de dépendances : hauteur relue (mise en page forcée) et
+   ResizeObserver recréé à CHAQUE rendu de Ventes : ~0,6–0,8 s ;
+4. `document.getAnimations()` des entrées calmes (src/entreesCalmes.js) : ~0,7 s, mais dans un rAF juste avant le recalcul de
+   l'image — coût déplacé, pas doublé (même constat que le 5 déc. pour les lectures de mise en page différées) : pas touché ;
+5. ~85–100 lectures à l'ouverture (`fetch` natif ~0,5 s de processeur à lui seul) ; lectures en double : voir ci-dessous.
+Rendus de la coque : AppCoeur ~0,2–0,3 s au total (pas un sujet). localStorage : `getItem`/`setItem` < 0,1 s. Images : rien
+de lourd avant l'écran prêt.
+
+**Corrigé** :
+- `public/demarrage-app.js` : les préchargements en basse priorité (`data-js-ensuite`, `data-js-ouverture`) partent quand les
+  morceaux de `data-js` sont arrivés (ou en échec) ; navigateur sans `modulepreload` : comme avant. Mêmes fichiers, même ordre.
+- `src/natif/ecrans/Ventes.jsx` : la barre collée est mesurée quand son élément change (ref par état, `[elHaut]`), puis par
+  le ResizeObserver — plus à chaque rendu.
+- `src/lecturesPartagees.js` (PR #1804 à part) : jamais deux lectures identiques en vol — une lecture retirée du partage par
+  une écriture est attendue (≤ 1,5 s) avant que l'identique reparte (banc charge-navigateur « coupe », `ebay_programmees` ×2).
+
+**Mesure** (scénario 11, 4 passages en alternance avant / boot seul / tout, même machine, médianes) :
+
+| | à froid | chaud | chaud (2e) | JS reçu avant prêt (froid) |
+|---|---|---|---|---|
+| `main` | 16,75 s (16,6–17,3) | 9,2 s | 9,0 s | 1 585 Ko |
+| + préchargements après App | **14,8 s** (14,3–15,3) | 10,9 s | 8,9 s | 1 130 Ko |
+| + barre de Ventes (tout) | **15,1 s** (14,4–15,4) | 9,4 s | 9,2 s | 1 131 Ko |
+
+À froid : −1,7 à −2 s, hors du bruit (les plages ne se recouvrent pas). À chaud : dans le bruit (±2 s d'un passage à l'autre
+sur cette machine partagée) ; l'effet de la barre se voit au profil (590 → 187 ms échantillonnés) mais pas à l'horloge — le
+fil principal reste tenu par le style.
+
+**La cible 3 s n'est pas tenue et ne le sera pas sans** (1) la feuille de style découpée par écran (A3), (2) le morceau App
+découpé (R7 : 970 Ko compressés avant le moindre écran ; à 1,6 Mbit/s, ~5 s de transfert à lui seul). Le budget n'a PAS été
+relevé : la PR propose à Julien de choisir (cible « 4G lente » réaliste, ou autre profil de réseau pour le froid).
+
+Diagnostic ajouté au banc (facultatif) : `JS_11=1`, `RENDUS_11=1` (copie instrumentée de la dist), `PROFIL_QUOI`.
+
+
+## Ligne déplacée de CLAUDE.md §9 (6 déc.)
+
+- **6 déc. · WebKit vert** : 5 rouges intermittents (1 vrai : reprise d'un lien) · `historique-interface-stock.md` · geste : aucun.

@@ -57,7 +57,7 @@ const RE_PLAT = /^(vinted|leboncoin|ebay|vestiaire)$/;
 // La clé d'un N° — la même que `cleNum` (App.jsx, src/cibleNotif.js).
 export const cleNumRappel = (v) => {
   let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, '');
-  if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+  if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
   return RE_NUM.test(s) ? s : '';
 };
 
@@ -271,6 +271,16 @@ export function rappelsDus(rappels, envoyes, maintenant = Date.now()) {
   const memo = envoyes && typeof envoyes === 'object' ? envoyes : {};
   return (rappels || []).filter((r) => r.etat === 'actif' && r.jour <= auj && r.jour >= plancher
     && maintenant >= instantParis(r.jour, HEURE_RAPPEL) && !memo[cleEnvoi(r)]);
+}
+// (5 déc., lot 4 « milliers de vendeurs », décision de Julien) LE RETARD DÛ AU SERVEUR. Un vendeur
+// que le créneau d'avant n'a pas atteint (repris par le curseur) : un rappel en retard de plus de
+// 30 min sur son heure n'est plus envoyé — il est SAUTÉ et noté. Uniquement ce cas : un rappel retenu
+// par SES heures calmes, ou rattrapé après une panne, suit la règle d'avant (`rappelsDus`, inchangée).
+export const RETARD_SERVEUR_MAX_MS = 30 * 60000;
+export function partagerRetardServeur(dus, maintenant = Date.now()) {
+  const garder = [], sautes = [];
+  for (const r of dus || []) (maintenant - instantParis(r.jour, HEURE_RAPPEL) > RETARD_SERVEUR_MAX_MS ? sautes : garder).push(r);
+  return { garder, sautes };
 }
 // Le mémo à écrire AVANT l'envoi (purgé au-delà de MEMO_JOURS).
 export function memoApres(envoyes, dus, maintenant = Date.now()) {

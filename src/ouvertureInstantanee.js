@@ -118,7 +118,12 @@ export function ecranQuiOuvre(stock, search, uid, maintenant = Date.now()) {
 // La décision de la COPIE d'un écran (src/copieEcran.js) : la porte, l'écran qui s'ouvre, une copie du JOUR de cet
 // écran rangée sur CET appareil pour CE compte, avec sa coque, à la même largeur et dans le même thème.
 // Rend { uid, ecran } ou { raison }. Ne lit QUE l'index synchrone : la copie elle-même est lue ensuite (IndexedDB).
-export function apercuCopie({ stock, search = '', maintenant = Date.now(), largeur = 0, theme = '', index = null } = {}) {
+// (5 déc., audit-site-3 — iPhone de Julien : « l'écran s'affiche d'abord en NOIR, puis passe en gris ») Une copie ou un cadre
+// relevés par une AUTRE version sont refusés : la copie rechargeait les feuilles de SA version (gardées par le service worker)
+// et portait ses couleurs (variables, barre, styles en ligne) — la palette noire d'avant, peinte avant l'app grise. `build` :
+// la version qui tourne (`__BUILD__`) ; vide (tests, hors build) ⇒ rien n'est refusé pour ça.
+const BUILD_ICI = (() => { try { return typeof __BUILD__ !== 'undefined' ? String(__BUILD__ || '') : ''; } catch (_) { return ''; } })();
+export function apercuCopie({ stock, search = '', maintenant = Date.now(), largeur = 0, theme = '', index = null, build = BUILD_ICI } = {}) {
   try {
     const p = porteOuverture({ stock, maintenant });
     if (!p.uid) return p;
@@ -131,6 +136,7 @@ export function apercuCopie({ stock, search = '', maintenant = Date.now(), large
     if (e.jour !== jour) return { raison: 'copie:jour' };
     if (largeur && e.largeur && Math.abs(e.largeur - largeur) > 2) return { raison: 'copie:largeur' };
     if ((e.theme || '') !== (theme || '')) return { raison: 'copie:theme' };
+    if (build && String(e.build || '') !== build) return { raison: 'copie:build' };
     return { uid: p.uid, ecran };
   } catch (_) { return { raison: 'erreur' }; }
 }
@@ -150,8 +156,9 @@ export function apercuOuverture({ stock, search = '', maintenant = Date.now() } 
 }
 
 // Le cadre relevé à la capture, s'il vaut pour CETTE fenêtre et CE thème.
-export function cadreUtilisable(cadre, { largeur, theme }) {
+export function cadreUtilisable(cadre, { largeur, theme, build = BUILD_ICI }) {
   if (!cadre || typeof cadre !== 'object') return null;
+  if (build && String(cadre.build || '') !== build) return null;   // (5 déc.) relevé par une autre version : ses couleurs n'ont plus cours
   if (!(Math.abs((Number(cadre.vw) || 0) - largeur) < 2)) return null;
   if ((cadre.theme || '') !== (theme || '')) return null;
   const n = (x) => (Number.isFinite(Number(x)) ? Math.round(Number(x)) : null);

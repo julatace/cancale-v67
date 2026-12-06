@@ -91,9 +91,12 @@ main{padding:16px;display:grid;gap:10px;max-width:720px}.cloche{position:absolut
       d.querySelector('[data-testid=offer-cancel]').addEventListener('click', () => { note('annule'); d.remove(); });
       d.querySelector('[data-testid=offer-submit-button]').addEventListener('click', () => { const p = d.querySelector('input').value.replace(',', '.'); note('proposer', { p }); envoi('POST', '/api/v2/transactions/' + (O.tx || '61000') + '/offers', { offer: { price: p, currency: 'EUR' } }).then((r) => { d.remove(); if (r.status === 200) { const b = document.createElement('div'); b.className = 'bulle'; b.textContent = 'Offre : ' + p.replace('.', ',') + ' €'; fil.appendChild(b); } }); });
     });
+    // 5.455.5 (Julien, 27 nov. 19:17, « /inbox/…?offer_request=true ») : la fenêtre « Faire une offre » OUVERTE d'elle-même,
+    //    le champ PRÉ-REMPLI au plein prix (« 55,00 € ») ; « sansProposer » : sans bouton pour la valider.
+    if (O.offreOuverte) { m.querySelector('[data-testid=make-offer-button]').click(); const i = document.querySelector('[role=dialog] input'); if (i) i.value = '55,00 €'; if (O.sansProposer) { const x = document.querySelector('[data-testid=offer-submit-button]'); if (x) x.remove(); } }
     const or = m.querySelector('#offre-recue');
     if (or) { const [acc, ref] = or.querySelectorAll('button');
-      acc.addEventListener('click', () => { note('accepter'); envoi('PUT', '/api/v2/transactions/' + (O.tx || '61000') + '/offer_requests/' + (O.oid || '71000') + '/accept', null).then((r) => { if (r.status === 200) or.remove(); }); });
+      acc.addEventListener('click', () => { note('accepter'); envoi('PUT', '/api/v2/transactions/' + (O.tx || '61000') + '/offer_requests/' + (O.oid || '71000') + '/accept', null).then((r) => { if (r.status === 200) { or.remove(); if (!O.acceptMuet) { const b = document.createElement('div'); b.className = 'bulle'; b.textContent = 'Offre acceptée'; fil.appendChild(b); } } }); });
       ref.addEventListener('click', () => { note('refuser'); envoi('PUT', '/api/v2/transactions/' + (O.tx || '61000') + '/offer_requests/' + (O.oid || '71000') + '/reject', null).then((r) => { if (r.status === 200) or.remove(); }); }); }
   }
   function annonce(id) {
@@ -185,7 +188,10 @@ async function banc() {
       const n = J.filter((x) => x.quoi === 'saisie').map((x) => x.n);
       const attendu = Array.from({ length: Array.from(TEXTE).length + 1 }, (_, k) => Array.from(TEXTE).slice(0, k).join('').length);
       dit(r.ok && r.vu === true && R.length === 1 && JSON.parse(R[0].corps).reply.body === TEXTE && R[0].u === '/api/v2/conversations/5000121/replies', 'I3 — le message : UNE requête de la page vers CETTE conversation, son corps = le texte exact, puis VU dans le fil', JSON.stringify({ r, R }));
-      dit(JSON.stringify(n) === JSON.stringify(attendu), 'I3b — tapé lettre à lettre (vidé, puis un `input` par caractère)', JSON.stringify(n.slice(0, 8)));
+      // 5.523 : le message est tapé par `taperHumain` (la frappe du navigateur) : un champ DÉJÀ vide n'est pas « vidé » (aucun
+      //    `input` de suppression) — la règle reste : un `input` par caractère, le texte qui grandit, jusqu'au texte entier.
+      const nSansVide = n[0] === 0 ? n.slice(1) : n;
+      dit(JSON.stringify(nSansVide) === JSON.stringify(attendu.slice(1)), 'I3b — tapé lettre à lettre (un `input` par caractère, jusqu’au texte entier)', JSON.stringify(n.slice(0, 8)) + ' … ' + JSON.stringify(n.slice(-3)));
       dit(J.filter((x) => x.quoi === 'envoyer').length === 1, 'I12 — « Envoyer » touché UNE fois (aucun double envoi)', JSON.stringify(J.filter((x) => x.quoi === 'envoyer')));
       clicsVrm.push(...J.filter((x) => x.quoi === 'clic'));
       if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'interface-message-vu.png') });
@@ -227,6 +233,17 @@ async function banc() {
       const r = await etape(pg, 'offre', { conv: '5000128', tx: '61128', prix: 12, cle: 'o3' });
       dit(r.ok && r.rep && r.rep.ok === false && r.rep.status === 400 && r.vu === false, 'I7c — offre refusée par Vinted (400) ⇒ la réponse refusée est rendue, `vu:false` (le fond ne part pas sur le message)', JSON.stringify(r));
       await ctx.close(); }
+    // ── I7d / I7e (5.455.5) : la fenêtre d'offre ouverte par Vinted au PLEIN prix
+    { const { ctx, pg } = await ouvrir(b, '/inbox/5000130', { tx: '61130', offreOuverte: true });
+      const r = await etape(pg, 'offre', { conv: '5000130', tx: '61130', prix: 49.5, cle: 'o4', favori: true });
+      const { R } = await lire(pg); const o = R.filter((x) => /\/offers$/.test(x.u)); let p = ''; try { p = JSON.parse(o[0].corps).offer.price; } catch (_) {}
+      dit(r.ok && r.vu === true && o.length === 1 && p === '49.50', 'I7d — fenêtre d’offre déjà ouverte, champ à « 55,00 € » ⇒ vidé, « 49,50 » tapé, proposé, VU (une seule offre)', JSON.stringify({ r, p, n: o.length }));
+      await ctx.close(); }
+    { const { ctx, pg } = await ouvrir(b, '/inbox/5000131', { tx: '61131', offreOuverte: true, sansProposer: true });
+      const r = await etape(pg, 'offre', { conv: '5000131', tx: '61131', prix: 49.5, cle: 'o5', favori: true });
+      const { R } = await lire(pg); const ouverte = await pg.evaluate(() => !!document.querySelector('[role=dialog]'));
+      dit(!r.ok && !R.some((x) => /\/offers$/.test(x.u)) && !ouverte, 'I7e — la fenêtre d’offre ne peut pas être validée ⇒ rien n’est proposé ET la fenêtre est REFERMÉE (jamais laissée ouverte)', JSON.stringify({ r, ouverte }));
+      await ctx.close(); }
     // ── I8 : captcha visible / invisible
     { const { ctx, pg } = await ouvrir(b, '/inbox/5000129');
       await pg.evaluate(() => { const f = document.createElement('iframe'); f.src = 'https://www.google.com/recaptcha/api2/anchor?banc=1'; f.style.cssText = 'width:1px;height:1px;position:absolute;left:-10px'; document.body.appendChild(f); });
@@ -245,6 +262,17 @@ async function banc() {
       const r = await etape(pg, 'repondreOffre', { conv: '5000130', tx: '61130', oid: '71130', accepter: true, cle: 'a1' });
       const { R, J } = await lire(pg);
       dit(r.ok && r.autre === false && R.length === 1 && R[0].m === 'PUT' && R[0].u === '/api/v2/transactions/61130/offer_requests/71130/accept' && !J.some((x) => x.quoi === 'refuser'), 'I9 — « Accepter » de CETTE offre (identifiant), jamais « Refuser », une requête', JSON.stringify({ r, R }));
+      await ctx.close(); }
+    // ── I9c (5.463, `accepteroffre`) : la page accepte, l'offre disparaît, mais RIEN ne montre « Offre acceptée » ⇒ `vu: false`
+    //    (jamais « fait ») ; avec la mention ⇒ `vu: true` (la preuve à l'écran).
+    { const { ctx, pg } = await ouvrir(b, '/inbox/5000132', { offreRecue: true, tx: '61132', oid: '71132', acceptMuet: true });
+      const r = await etape(pg, 'repondreOffre', { conv: '5000132', tx: '61132', oid: '71132', accepter: true, cle: 'a3' });
+      const { R } = await lire(pg);
+      dit(r.ok && r.vu === false && R.length === 1, 'I9c — acceptée sans « Offre acceptée » à l’écran ⇒ pas vue (jamais « fait »)', JSON.stringify({ r, R }));
+      await ctx.close(); }
+    { const { ctx, pg } = await ouvrir(b, '/inbox/5000133', { offreRecue: true, tx: '61133', oid: '71133' });
+      const r = await etape(pg, 'repondreOffre', { conv: '5000133', tx: '61133', oid: '71133', accepter: true, cle: 'a4' });
+      dit(r.ok && r.vu === true && r.vuPar === 'texte', 'I9d — « Offre acceptée » apparue dans la conversation ⇒ vue', JSON.stringify(r));
       await ctx.close(); }
     { const { ctx, pg } = await ouvrir(b, '/inbox/5000131', { offreRecue: true, tx: '61131', oid: '71131' });
       const r = await etape(pg, 'repondreOffre', { conv: '5000131', tx: '61131', oid: '71131', accepter: false, cle: 'a2' });
@@ -283,6 +311,7 @@ const MUTATIONS = [
   ['captcha-aveugle', "if (r.width < 120 || r.height < 60) continue;", "continue;"],
   ['tout-dun-coup', "for (const ch of Array.from(String(texte))) {\n      v += ch; poser(v);", "for (const ch of [String(texte)]) {\n      v += ch; poser(v);"],
   ['accepter-refuser', "const re = accepter ? RE_ACCEPTER : RE_REFUSER, nom", "const re = RE_REFUSER, nom"],
+  ['accepte-bouton-seul', "!parNom(re, document, null, null).el && acceptees() > acceptAvant ? true : null", "!parNom(re, document, null, null).el ? true : null"],
   ['offre-annuler', "const s = parNom(RE_VALIDER_OFFRE, dl.el, /submit|confirm|send|offer/i, /cancel|close|annul/i, true);", "const s = { el: dl.el.querySelector('button') };"],
   ['supprimer-autre', "if (!new RegExp(`^/items/${String(d && d.id)}(?:-[^/]*)?/?$`).test(location.pathname)) return { ok: false, code: 'identite', chemin: location.pathname };", ""],
 ];

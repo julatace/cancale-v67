@@ -82,7 +82,16 @@ export function ajouterEntree(journal, e, maintenant = Date.now()) {
   const scal = {};
   if (typeof j.dernierSon === 'string') scal.dernierSon = j.dernierSon;
   if (typeof j.attenteJusqua === 'string') scal.attenteJusqua = j.attenteJusqua;
-  return { journal: { n: seq, depuis, entrees: garde, ...scal }, seq, entree };
+  return { journal: { n: seq, depuis, entrees: garde, ix: indexJournal(garde), ...scal }, seq, entree };
+}
+// (29 nov., lot achats-plus — Julien : « Messages 49 et la cloche 9+ comptent en partie la même chose ») L'INDEX DE LA
+// PASTILLE : pour chaque entrée gardée, [seq, minute de l'heure (ms / 60 000), onglet ouvert au toucher]. Trois
+// scalaires par entrée (~3 Ko pour 150) : la cloche compte sans charger la liste (§4.4), et sait quelles entrées
+// ouvrent un écran qui porte DÉJÀ sa pastille (Messages, Ventes, Achats — elles y sont comptées, une fois).
+export const ongletDeUrl = (u) => ((/[?&]tab=([a-z_]{1,30})(?:&|$)/.exec(String(u || '')) || [])[1] || '');
+export function indexJournal(entrees) {
+  return (Array.isArray(entrees) ? entrees : []).filter((x) => x && Number.isSafeInteger(x.seq) && Number.isFinite(Date.parse(x.at)))
+    .map((x) => [x.seq, Math.floor(Date.parse(x.at) / 60000), ongletDeUrl(x.url)]);
 }
 
 // ── (11 nov.) LA DÉCISION DU REGROUPEMENT, DANS LE COMPARER-ET-ÉCHANGER ─────

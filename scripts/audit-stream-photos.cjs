@@ -54,7 +54,7 @@ async function audit(fichiers, bavard) {
 
   // ── 2. La règle des photos ────────────────────────────────────────────────
   const PROG = { marques: ['Nike', 'New Balance'], prefixes: ['Sal'], contient: ['Asics'] };
-  const JET = { comptes: ['vendeuse_a'], acheteurs_vinted: ['marc.b'] };
+  const JET = { comptes: ['vendeuse_a'], acheteurs_vinted: ['m.dupont'] };
   const Rg = S.compilerRegle(PROG, JET);
   const cas = [
     ['Nike Air Max 90 · taille 42', true, 'marque cachée ⇒ floue'],
@@ -65,7 +65,7 @@ async function audit(fichiers, bavard) {
     ['Salomon XT-6', true, '« commence par Sal » ⇒ floue'],
     ['ma paire Asics-Kayano', true, '« annonce entière qui contient Asics » ⇒ floue'],
     ['Basics blanche', false, '« Basics » ne contient pas le MOT « Asics »'],
-    ['Vendue sur vendeuse_a à marc.b', false, 'un nom de compte ou un pseudo seul ne floute pas la photo (décision : la catégorie « comptes » est cochée par défaut, toutes les photos le seraient)'],
+    ['Vendue sur vendeuse_a à m.dupont', false, 'un nom de compte ou un pseudo seul ne floute pas la photo (décision : la catégorie « comptes » est cochée par défaut, toutes les photos le seraient)'],
     ['', false, 'article vide ⇒ nette'],
   ];
   for (const [a, attendu, quoi] of cas) dit(S.photoACacherSelon(a, Rg) === attendu, `2. « ${a} » ⇒ ${attendu ? 'floue' : 'nette'} (${quoi})`, S.photoACacherSelon(a, Rg));
@@ -118,7 +118,9 @@ async function audit(fichiers, bavard) {
   dit(/if \(R\.photosToutes \|\| photoACacherSelon\(articleDe\(el, racine, texteDe, altDe\), R\)\) aFlouter\.add\(el\);/.test(regle), '4.10 la couche de la page décide par photoACacherSelon (même règle)');
   dit(/const ATTRS = \[[^\]]*'alt'/.test(regle) && /\(a === 'alt' && photos\.has\(el\)\) \? toutMasquer\(o\)/.test(regle), '4.11 le texte alternatif d\'une photo floutée ne dit rien');
   dit(/el\.closest\('\[data-stream-libre\], \[data-stream-image\], \[data-mfa-qr\]'\)/.test(regle) && /if \(\/\^QR\\b\/\.test\(alt\)\) return false;/.test(regle), '4.12 QR, bordereaux et logos ne sont pas des photos d\'article (leurs flous restent les leurs)');
-  dit(/if \(R && R\.seulMontants\) return false;/.test(regle), '4.13 l\'œil ne cache aucun bloc (codes, pseudos) : seulement les montants');
+  // (23 nov., mode présentation) L'œil cache aussi un montant MARQUÉ par son composant (`data-stream-type="montant"`,
+  // chiffre d'affiche coupé en morceaux) — toujours aucun code, aucun pseudo : seule la sorte « montant » passe.
+  dit(/if \(R && R\.seulMontants\) return false;/.test(regle) || /if \(R && R\.seulMontants\) \{\s*for \(let e = el; e; e = e\.parentElement\) if \(e\.classList && e\.classList\.contains\('vrm-sensible'\) && e\.getAttribute\('data-stream-type'\) === 'montant'\) return 'montant';\s*return false;\s*\}/.test(regle), '4.13 l\'œil ne cache aucun bloc (codes, pseudos) : seulement les montants');
   dit(/<img\b/.test(appBrut) && !/backgroundImage\s*:\s*`url\(/.test(app), '4.14 aucune photo posée en image de fond (que la règle ne verrait pas)');
   return ko;
 }

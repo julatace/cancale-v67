@@ -123,7 +123,7 @@ function RangeeAchat({ c, article, Photo, prixDe, photoDe, compteDe, details, on
 
 export default function Completer({ demande = null, entrees, achats, liens = null, liaison = null, identiteDe = null, prixDe = () => null, photoDe = () => '', compteDe = null, details = null, horsRelier = null,
   courant, ficheNeuveDe = null, geste, gestes = null, onRelier, onAutreAchat = null, onNumero = null, numeroPropose = null, propositionDe = null, miniActif, arrivees = null, vend = 'sneakers',
-  Photo = null, Icon = null, onFermer }) {
+  Photo = null, Icon = null, onFermer, onPhotos = null, verifierPhotos = null }) {
   if (Icon && !iconePosee()) poserIcone(Icon);
   const large = useOrdinateur();
   const [sujet, setSujet] = useState(() => (demande && demande.sujet) || 'tout');
@@ -143,6 +143,7 @@ export default function Completer({ demande = null, entrees, achats, liens = nul
   const [saisie, setSaisie] = useState('');
   const [mode, setMode] = useState('choix');                 // 'choix' (achats proposés / puces) · 'pave'
   const [occupe, setOccupe] = useState(false);
+  const [photoVue, setPhotoVue] = useState(null);           // (29 nov., idees-29) { cle, n } : ce que la vérification du studio a lu
   const [regle, setRegle] = useState(null), [choix, setChoix] = useState({}), [autrePct, setAutrePct] = useState('');
   const [grille, setGrille] = useState({ cles: null, vals: {}, poses: {} });
   const [, forcer] = useState(0);
@@ -236,6 +237,16 @@ export default function Completer({ demande = null, entrees, achats, liens = nul
     const r = tr('cpl.fait.sans', { qui: QUI(a) });
     ecrire(r, ops); noter(a, q, r);
   };
+  // (29 nov., idees-29) « C'est fait » d'une carte photo : le studio de SON N° est RELU ; une photo au moins ⇒ la carte sort
+  // (rien n'est écrit : la photo est dans le studio) ; aucune ⇒ dit, la carte reste ; pas lu ⇒ dit, rien ne change.
+  const verifierPhoto = async (a) => {
+    if (!a || !verifierPhotos || occupe) return;
+    setOccupe(true);
+    let n = null; try { n = await verifierPhotos(a); } catch (_) { n = null; }
+    setOccupe(false);
+    if (Number.isFinite(n) && n > 0) { setPhotoVue(null); noter(a, 'photo', tr('cpl.fait.photo', { qui: QUI(a), n })); return; }
+    setPhotoVue({ cle: a.cle, n: Number.isFinite(n) ? n : null });
+  };
   const plusTard = () => { if (!article || enRetour) { setRetour(null); return; } setSautees((s) => new Set(s).add(article.cle + '|' + question)); };
   const relier = async (c) => {
     if (occupe || !article) return;
@@ -314,7 +325,7 @@ export default function Completer({ demande = null, entrees, achats, liens = nul
   if (typeof document === 'undefined') return null;
   const total = sortis + liste.length;
   const position = article && !enRetour ? sortis + idx + 1 : 0;
-  const libSujet = [{ tout: '', achat: tr('cpl.reste.achat'), mini: tr('cpl.reste.mini'), prix: tr('cpl.reste.prix'), numero: tr('cpl.reste.numero'), anciennes: tr('cpl.reste.anciennes') }[sujet] || '',
+  const libSujet = [{ tout: '', achat: tr('cpl.reste.achat'), mini: tr('cpl.reste.mini'), prix: tr('cpl.reste.prix'), numero: tr('cpl.reste.numero'), photo: tr('cpl.reste.photo'), anciennes: tr('cpl.reste.anciennes') }[sujet] || '',
     genre === 'annonce' ? tr('cpl.genre.annonce') : genre === 'vente' ? tr('cpl.genre.vente') : ''].filter(Boolean).join(' · ');
   const titreQ = (q) => (q === 'achat' ? tr(vend === 'sneakers' ? 'cpl.q.achat.sneakers' : 'cpl.q.achat.autre') : tr('cpl.q.' + q));
   const ic = (name) => (Icon ? <Icon name={name} size={22}/> : null);
@@ -322,12 +333,12 @@ export default function Completer({ demande = null, entrees, achats, liens = nul
   // ── La zone de la question ──
   const m = montantTape(saisie);
   const jm = question === 'mini' && article && m != null ? jugerMini(article, m) : null;
-  const okActif = !!article && !occupe && (question === 'numero' ? !!(saisie || (numeroPropose && numeroPropose())) : m != null && !(jm && jm.auPrix));
+  const okActif = !!article && !occupe && question !== 'photo' && (question === 'numero' ? !!(saisie || (numeroPropose && numeroPropose())) : m != null && !(jm && jm.auPrix));
   const zoneQuestion = (a, q, vivante) => {
     if (!a || !q) return null;
     const c = vivante ? cand : candSuivant;
     const pu = vivante ? puces : (q === 'mini' ? pucesMini(a) : []);
-    const pave = vivante ? enPave : (q === 'prix' || q === 'numero' || (q === 'achat' && !c.liste.length) || (q === 'mini' && !pu.length));
+    const pave = q === 'photo' ? false : vivante ? enPave : (q === 'prix' || q === 'numero' || (q === 'achat' && !c.liste.length) || (q === 'mini' && !pu.length));
     const note = !vivante ? null : q === 'mini' && jm ? (jm.auPrix ? tr('cpl.mini.auPrix') : jm.sousAchat ? tr('cpl.mini.sousAchat', { prix: eur(jm.cout) }) : null)
       : q === 'numero' && !saisie && numeroPropose ? tr('cpl.numero.propose', { num: String(numeroPropose() || '') }) : null;
     return (
@@ -349,6 +360,13 @@ export default function Completer({ demande = null, entrees, achats, liens = nul
                 {p.sousAchat ? <span className="vrm-cp-puce-note">{tr('cpl.mini.sousAchat', { prix: eur(p.cout) })}</span> : null}
               </button>
             ))}
+          </div>
+        ) : null}
+        {q === 'photo' ? (
+          <div className="vrm-cp-gestes" data-cp-photo="">
+            {onPhotos ? <Bouton large onClick={vivante ? () => { setPhotoVue(null); onPhotos(a); } : undefined} attrs={{ 'data-cp-photo-studio': '' }}>{tr('cpl.photo.studio')}</Bouton> : null}
+            {verifierPhotos ? <Bouton large onClick={vivante ? () => verifierPhoto(a) : undefined} chargement={vivante && occupe} attrs={{ 'data-cp-photo-fait': '' }}>{tr('cpl.photo.fait')}</Bouton> : null}
+            {vivante && photoVue && photoVue.cle === a.cle ? <p className="vrm-cp-legende" data-cp-photo-lu={photoVue.n == null ? 'pas-su' : String(photoVue.n)}>{photoVue.n == null ? tr('cpl.photo.pasLu') : tr('cpl.photo.aucune', { qui: QUI(a) })}</p> : null}
           </div>
         ) : null}
         {pave ? <Pave valeur={vivante ? saisie : ''} onTouche={vivante ? touche : () => {}} note={note} ambre={!!(vivante && jm && (jm.sousAchat || jm.auPrix))}/> : null}
@@ -400,6 +418,7 @@ export default function Completer({ demande = null, entrees, achats, liens = nul
         {ligneReste('mini', tr('cpl.reste.mini'), C ? C.mini : 0)}
         {ligneReste('numero', tr('cpl.reste.numero'), C ? C.numero : 0)}
         {ligneReste('prix', tr('cpl.reste.prix'), C ? C.prix : 0)}
+        {ligneReste('photo', tr('cpl.reste.photo'), C ? C.photo : 0)}
         {ligneReste('anciennes', tr('cpl.reste.anciennes'), C ? C.anciennes : 0)}
       </Groupe>
       <Groupe pied={large ? tr('cpl.clavier') : ''}>

@@ -1,4 +1,5 @@
 // Les vrais scripts MAIN et relais, dans un navigateur. Aucune requête Leboncoin réelle.
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const{chromium}=require('playwright');const root=path.resolve(__dirname,'../..');
 const inject=fs.readFileSync(process.env.LBC_INJECT||path.join(root,'vinted-sync-extension/lbc-inject.js'),'utf8'),relay=fs.readFileSync(path.join(root,'vinted-sync-extension/lbc-relay.js'),'utf8');

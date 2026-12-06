@@ -29,7 +29,7 @@ import { sendPushToAll, pushCategorieActive, prefsDuVendeur } from './push.js';
 import { DESTINATIONS } from './lien-notif.js';
 import {
   LIGNE_AVIS_BAS, CAT_AVIS, reglageSeuilAvis, uidDeLigne, avisDeLaLigne, normaliserMemoireAvis,
-  detecterAvisBas, ajouterAlertes, lienAvisVinted, texteAvisBas, cleAlerte,
+  detecterAvisBas, ajouterAlertes, lienAvisVinted, texteAvisBas, cleAlerte, avisTousAllume, texteAvisRecus,
 } from '../../src/avisNegatif.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -125,10 +125,11 @@ export async function notifierAvisBas({ uid = null, maintenant = Date.now() } = 
   }
   if (!lus.length) return { status: 200, envoye: false, n: 0, raison: 'aucun avis lu' };
   const seuil = reglageSeuilAvis(prefs || {});
+  const tous = avisTousAllume(prefs || {});   // (1er déc., lot avis-recus) les avis AU-DESSUS du seuil sonnent aussi
   const actif = await pushCategorieActive(CAT_AVIS);
-  let neuves = [];
+  let neuves = [], recus = [];
   const r = await modifierLigne((d) => {
-    neuves = [];
+    neuves = []; recus = [];
     const m = normaliserMemoireAvis(d);
     let change = d === null;
     let alertes = m.alertes;
@@ -141,6 +142,9 @@ export async function notifierAvisBas({ uid = null, maintenant = Date.now() } = 
         alertes = a.alertes;
         if (a.neuves.length) { change = true; neuves.push(...a.neuves); }
       }
+      // Les neufs AU-DESSUS du seuil : aucune carte, une notification. « Une fois » = leur identifiant retenu
+      // dans CETTE écriture (`res.compte.ids`) : rejouée, la page ne les rend plus neufs.
+      if (res.etat === 'lu' && tous) for (const a of res.neufs) if (a.note > seuil) recus.push({ uid: u, ...a });
     }
     // Réservées AVANT l'envoi (une seule fois, même pendant les heures calmes : la cloche les garde).
     if (actif && neuves.length) {
@@ -151,12 +155,25 @@ export async function notifierAvisBas({ uid = null, maintenant = Date.now() } = 
     return change ? { comptes: m.comptes, alertes } : undefined;
   });
   if (r === null) return { status: 503, envoye: false, n: 0, raison: 'mémoire illisible ou pas écrite — rien envoyé' };
-  if (r !== true || !neuves.length) return { status: 200, envoye: false, n: 0, raison: 'aucun avis neuf sous le seuil' };
-  if (!actif) return { status: 200, envoye: false, n: neuves.length, raison: 'désactivé par le vendeur' };
-  // UNE notification par compte.
+  if (r !== true || (!neuves.length && !recus.length)) return { status: 200, envoye: false, n: 0, raison: 'aucun avis neuf' };
+  if (!actif) return { status: 200, envoye: false, n: neuves.length + recus.length, raison: 'désactivé par le vendeur' };
+  // UNE notification par compte : les avis sous le seuil d'abord (ils ont leur carte) ; un compte sans avis bas mais
+  // avec des avis neufs au-dessus (« Tous les avis reçus » allumé) reçoit « Avis 5★ reçu sur … ».
   const parCompte = new Map();
   for (const a of neuves) { if (!parCompte.has(a.uid)) parCompte.set(a.uid, []); parCompte.get(a.uid).push(a); }
+  const recusParCompte = new Map();
+  for (const a of recus) { if (parCompte.has(a.uid)) continue; if (!recusParCompte.has(a.uid)) recusParCompte.set(a.uid, []); recusParCompte.get(a.uid).push(a); }
   let envoye = false; const raisons = [];
+  for (const [u, l] of recusParCompte) {
+    const c = presents.get(u) || {};
+    const tx = texteAvisRecus({ nom: c.nom, avis: l });
+    if (!tx) continue;
+    const url = (l.length === 1 && l[0].tx) ? DESTINATIONS.vente({ tx: l[0].tx }) : (lienAvisVinted({ domaine: c.domaine, pid: pids.get(u), uid: u }) || DESTINATIONS.journee());
+    const e = await sendPushToAll({ cat: CAT_AVIS, ...tx, tag: 'vrm-avis-recu-' + u + '-' + l.map((a) => a.id).join('-').slice(0, 60), cle: 'avis-recu:' + u + ':' + l.map((a) => a.id).join('-').slice(0, 80), url });
+    if (e && e.sent) envoye = true;
+    const why = e && (e.coupe || e.erreur || (e.calme ? 'heures calmes' : ''));
+    if (why) raisons.push(why);
+  }
   for (const [u, l] of parCompte) {
     const c = presents.get(u) || {};
     const tx = texteAvisBas({ nom: c.nom, avis: l, seuil });
@@ -167,5 +184,5 @@ export async function notifierAvisBas({ uid = null, maintenant = Date.now() } = 
     const why = e && (e.coupe || e.erreur || (e.calme ? 'heures calmes' : ''));
     if (why) raisons.push(why);
   }
-  return { status: 200, envoye, n: neuves.length, raison: raisons.join(', ') };
+  return { status: 200, envoye, n: neuves.length + recus.length, raison: raisons.join(', ') };
 }

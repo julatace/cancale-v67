@@ -30,6 +30,7 @@
 
 import { sendPushToAll, prefsDuVendeur, langueDuVendeur } from './push.js';
 import { modifierCas } from './suivi-vinted.js';
+import { vuDeConversation, dejaSonneAilleurs, noterCapteSonne } from './push-serveur.js';   // (30 nov.) un message, une notification
 import { proprietaireCourant } from './owner.js';
 import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
@@ -38,7 +39,7 @@ import { decisionNotif, capteActif, CAPTE_TYPES } from './notif-textes.js';
 import { venteHorsPlanServeur } from './plan-vendeur.js';
 import { lbcAnnulee } from './ventes-regle.js';
 import { vcVenteAnnulee } from './vestiaire-regle.js';
-import { montantClair } from './notif-redaction.js';
+import { texteOffreSimple, texteMessageSimple, texteVenteSimple } from './notif-simple.js';   // (3 déc.) « comme Vinted, des choses simples »
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const SUPABASE_KEY = () => process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || '';
@@ -126,9 +127,19 @@ const cleLbc = (c) => str(c).replace(/^lbc-account:/i, '');
 export async function relireCapte(e, memo = new Map()) {
   const une = async (k, chemin) => { if (!memo.has(k)) memo.set(k, await lire(chemin)); return memo.get(k); };
   if (e.p === 'vinted') {
-    const comptes = await une('acc:' + e.c, `vinted_accounts?vinted_user_id=eq.${encodeURIComponent(e.c)}&select=vinted_user_id`);
+    // (3 déc.) SES comptes Vinted : le compte de l'événement doit être l'un d'eux ; son nom est dit s'il en a plusieurs.
+    const comptes = await une('accs', 'vinted_accounts?select=vinted_user_id,login');
     if (comptes === null) return null;
-    if (!comptes.some((x) => str(x && x.vinted_user_id) === e.c)) return { rien: 'compte' };
+    const moi = comptes.find((x) => str(x && x.vinted_user_id) === e.c);
+    if (!moi) return { rien: 'compte' };
+    const qui = { nom: pseudoSur(moi.login), plusieurs: comptes.length > 1 };
+    const d0 = await relireCapteVinted(e, une);
+    return d0 && d0.d ? { d: Object.assign({}, qui, d0.d) } : d0;
+  }
+  return relireCapteAutres(e, une);
+}
+async function relireCapteVinted(e, une) {
+  {
     if (e.s === 'vente') {
       const rows = await une('ventes:' + e.c, `app_data?id=eq.harvest_${e.c}_orders_sold&select=${idx('o', 'data->payload->my_orders', VENTES_RELUES)}`);
       if (rows === null) return null;
@@ -158,8 +169,10 @@ export async function relireCapte(e, memo = new Map()) {
     const r0 = rows[0] || {};
     const cv = Object.keys(r0).map((k) => r0[k]).find((x) => x && typeof x === 'object' && str(x.id) === e.conv);
     if (!cv || cv.unread !== true) return { rien: 'pas-non-lu' };
-    return { d: { pseudo: pseudoSur(cv.opposite_user && cv.opposite_user.login) } };
+    return { d: { pseudo: pseudoSur(cv.opposite_user && cv.opposite_user.login), titre: propre(cv.item_title || (cv.item && cv.item.title), 70) } };
   }
+}
+async function relireCapteAutres(e, une) {
   if (e.p === 'leboncoin') {
     // (22 nov., ext. 5.435) UNE OFFRE se PROUVE dans le fil rangé de CE compte (`lbc_fil_{conv}` : le fil ne change jamais
     // de compte) : l'offre de CE n° de message, de l'AUTRE personne (« de toi » = faux, jamais « pas su »). Le montant n'est
@@ -205,31 +218,24 @@ export async function relireCapte(e, memo = new Map()) {
 }
 
 // ── 4. LES TEXTES (cinq langues) ───────────────────────────────────────────
+// (3 déc., Julien : « comme Vinted, des choses simples ») La règle : api/_lib/notif-simple.js — « Nouvelle offre : 45 € » ·
+// « De @pseudo pour Nike Dunk Low (compte boutique_a) » ; « Nouveau message de @pseudo » ; « Vendu : Nike Dunk Low » · « 60 € ».
 const SITE = { leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
 const L = {
-  fr: { vente: 'Vente', taille: 'taille', bord: 'Imprimer le bordereau', envoi: 'Prépare l’envoi', offre: 'Offre de', repondre: 'Répondre', message: 'Message de', nouveauMsg: 'Nouveau message', sur: 'sur',
-    n: (k) => `${k} nouveautés`, ventes: (k) => `${k} vente${k > 1 ? 's' : ''}`, offres: (k) => `${k} offre${k > 1 ? 's' : ''}`, messages: (k) => `${k} message${k > 1 ? 's' : ''}` },
-  en: { vente: 'Sale', taille: 'size', bord: 'Print the label', envoi: 'Get the parcel ready', offre: 'Offer of', repondre: 'Reply', message: 'Message from', nouveauMsg: 'New message', sur: 'on',
-    n: (k) => `${k} new items`, ventes: (k) => `${k} sale${k > 1 ? 's' : ''}`, offres: (k) => `${k} offer${k > 1 ? 's' : ''}`, messages: (k) => `${k} message${k > 1 ? 's' : ''}` },
-  es: { vente: 'Venta', taille: 'talla', bord: 'Imprimir la etiqueta', envoi: 'Prepara el envío', offre: 'Oferta de', repondre: 'Responder', message: 'Mensaje de', nouveauMsg: 'Nuevo mensaje', sur: 'en',
-    n: (k) => `${k} novedades`, ventes: (k) => `${k} venta${k > 1 ? 's' : ''}`, offres: (k) => `${k} oferta${k > 1 ? 's' : ''}`, messages: (k) => `${k} mensaje${k > 1 ? 's' : ''}` },
-  it: { vente: 'Vendita', taille: 'taglia', bord: 'Stampa l’etichetta', envoi: 'Prepara la spedizione', offre: 'Offerta di', repondre: 'Rispondi', message: 'Messaggio da', nouveauMsg: 'Nuovo messaggio', sur: 'su',
-    n: (k) => `${k} novità`, ventes: (k) => `${k} vendit${k > 1 ? 'e' : 'a'}`, offres: (k) => `${k} offert${k > 1 ? 'e' : 'a'}`, messages: (k) => `${k} messagg${k > 1 ? 'i' : 'io'}` },
-  de: { vente: 'Verkauf', taille: 'Größe', bord: 'Versandetikett drucken', envoi: 'Versand vorbereiten', offre: 'Angebot über', repondre: 'Antworten', message: 'Nachricht von', nouveauMsg: 'Neue Nachricht', sur: 'auf',
-    n: (k) => `${k} Neuigkeiten`, ventes: (k) => `${k} Verk${k > 1 ? 'äufe' : 'auf'}`, offres: (k) => `${k} Angebot${k > 1 ? 'e' : ''}`, messages: (k) => `${k} Nachricht${k > 1 ? 'en' : ''}` },
+  fr: { n: (k) => `${k} nouveautés`, ventes: (k) => `${k} vente${k > 1 ? 's' : ''}`, offres: (k) => `${k} offre${k > 1 ? 's' : ''}`, messages: (k) => `${k} message${k > 1 ? 's' : ''}` },
+  en: { n: (k) => `${k} new items`, ventes: (k) => `${k} sale${k > 1 ? 's' : ''}`, offres: (k) => `${k} offer${k > 1 ? 's' : ''}`, messages: (k) => `${k} message${k > 1 ? 's' : ''}` },
+  es: { n: (k) => `${k} novedades`, ventes: (k) => `${k} venta${k > 1 ? 's' : ''}`, offres: (k) => `${k} oferta${k > 1 ? 's' : ''}`, messages: (k) => `${k} mensaje${k > 1 ? 's' : ''}` },
+  it: { n: (k) => `${k} novità`, ventes: (k) => `${k} vendit${k > 1 ? 'e' : 'a'}`, offres: (k) => `${k} offert${k > 1 ? 'e' : 'a'}`, messages: (k) => `${k} messagg${k > 1 ? 'i' : 'io'}` },
+  de: { n: (k) => `${k} Neuigkeiten`, ventes: (k) => `${k} Verk${k > 1 ? 'äufe' : 'auf'}`, offres: (k) => `${k} Angebot${k > 1 ? 'e' : ''}`, messages: (k) => `${k} Nachricht${k > 1 ? 'en' : ''}` },
 };
 const lng = (l) => (L[l] ? l : 'fr');
 export function texteCapte(e, d = {}, langue = 'fr') {
-  const t = L[lng(langue)];
-  const site = SITE[e.p] ? `${t.sur} ${SITE[e.p]}` : '';
-  const prix = d.prix != null ? montantClair(d.prix, lng(langue)) : '';
-  const pseudo = d.pseudo ? '@' + d.pseudo : '';
-  if (e.s === 'vente') {
-    const quoi = [d.titre || '', d.taille && !new RegExp(`\\b${d.taille.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(d.titre || '') ? `${t.taille} ${d.taille}` : ''].filter(Boolean).join(' ');
-    return { title: quoi ? `${t.vente} : ${quoi}` : t.vente, body: [prix, site, e.p === 'leboncoin' ? t.envoi : t.bord].filter(Boolean).join(' · ') };
-  }
-  if (e.s === 'offre') return { title: prix ? `${t.offre} ${prix}` : t.offre.replace(/\s+\S+$/, ''), body: [pseudo, d.titre || '', site, t.repondre].filter(Boolean).join(' · ') };
-  return { title: pseudo ? `${t.message} ${pseudo}` : t.nouveauMsg, body: [d.titre || '', site, t.repondre].filter(Boolean).join(' · ') };
+  const x = Object.assign({}, d, { site: e.p });
+  const nomDit = e.p === 'vinted' && d.plusieurs === true;
+  if (e.s === 'vente') return texteVenteSimple(x, langue, nomDit);
+  if (e.s === 'offre') return texteOffreSimple(x, langue, nomDit);
+  const m = texteMessageSimple(x, langue, nomDit);   // le texte du message ne part jamais par cette voie (la veille le dit)
+  return { title: m.title, body: m.fin };
 }
 export function texteGroupeCapte(evs, langue = 'fr') {
   const t = L[lng(langue)];
@@ -279,6 +285,9 @@ export async function notifierCapte(body) {
     const r = await relireCapte(e, memo);
     if (r === null) return { status: 503, raison: 'pas-su' };
     if (r.rien) { rien++; continue; }
+    // (30 nov., ext. 5.469.0) Le message Vinted déjà sonné par l'ordinateur allumé (avec son texte) : un message, une
+    // notification — l'autre Chrome du même compte se tait (api/_lib/push-serveur.js, `dejaSonneAilleurs`). Pas su ⇒ il sonne.
+    if (e.p === 'vinted' && e.s === 'message' && dejaSonneAilleurs(await vuDeConversation(e.conv).catch(() => null), 'capte', Date.parse(e.at))) { rien++; continue; }
     prouves.push({ e, d: r.d || {} });
   }
   if (!prouves.length) return { status: 200, envoye: false, coupe, rien, n: 0 };
@@ -294,18 +303,18 @@ export async function notifierCapte(body) {
   const deja = prouves.length - neufs.length;
   if (res === false || !neufs.length) return { status: 200, envoye: false, coupe, rien, deja, n: 0 };
   const langue = await langueDuVendeur().catch(() => 'fr');
-  let envoi;
-  if (neufs.length === 1) {
-    const { e, d } = neufs[0];
+  // (3 déc., Julien : « comme Vinted ») UNE notification par événement, chacune sa phrase : plus de « 3 nouveautés ».
+  // Le `tag` n'est d'aucun genre regroupé par le téléphone (`vrm-capte-…`, comme la veille de l'ordinateur allumé) ; la
+  // clé de l'objet (`cle`, push_dedup) reste celle des autres voies : jamais deux fois.
+  let envoi = null, envoyes = 0;
+  for (const { e, d } of neufs) {
     const t = texteCapte(e, d, langue);
-    envoi = await sendPushToAll({ cat: CAT_DE[e.s], title: t.title, body: t.body, tag: cleCapte(e), cle: cleCapte(e), url: urlCapte(e) });
-  } else {
-    const l = neufs.map((x) => x.e);
-    const t = texteGroupeCapte(l, langue);
-    const principal = l.find((e) => e.s === 'vente') || l.find((e) => e.s === 'offre') || l[0];
-    const cle = 'capte-groupe-' + l.map(cleCapte).sort().join('|').slice(0, 200);
-    envoi = await sendPushToAll({ cat: CAT_DE[principal.s], title: t.title, body: t.body, tag: 'capte-groupe', cle, url: urlGroupeCapte(l) });
+    const r = await sendPushToAll({ cat: CAT_DE[e.s], title: t.title, body: t.body, tag: 'vrm-capte-' + cleCapte(e), cle: cleCapte(e), url: urlCapte(e) });
+    if (r && (r.sent > 0 || r.calme || r.attente)) envoyes++;
+    if (!envoi || (r && r.sent > 0)) envoi = r;
   }
-  return { status: 200, envoye: !!(envoi && (envoi.sent > 0 || envoi.calme || envoi.attente)), n: neufs.length, coupe, rien, deja, ...(envoi && envoi.calme ? { calme: true } : {}) };
+  // (30 nov.) Les messages Vinted sonnés ici sont notés : la veille de l'ordinateur allumé ne les redira pas.
+  await noterCapteSonne(neufs.filter((x) => x.e.p === 'vinted' && x.e.s === 'message').map((x) => ({ conv: x.e.conv, at: Date.parse(x.e.at) }))).catch(() => false);
+  return { status: 200, envoye: envoyes > 0, n: neufs.length, coupe, rien, deja, ...(envoi && envoi.calme ? { calme: true } : {}) };
 }
 export { CAPTE_TYPES };

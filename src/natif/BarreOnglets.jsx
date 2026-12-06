@@ -20,10 +20,26 @@ import { tr } from '../i18n/index.js';
 import { cx } from './outils.js';
 import { Pastille } from './Pastille.jsx';
 
-export function BarreOnglets({ onglets = [], actif = '', onChoisir, libelle = '', className = '', attrs = null }) {
+// (30 nov., marque-lue — Julien : « un plus en plein milieu en bas ») `centre` = { libelle, icone, onClick, attrs } : un rond « + »
+// posé ENTRE les onglets (deux à gauche, les autres à droite), dans SA colonne : les 5 onglets restent égaux, rien n'est
+// caché dessous ; ce n'est pas un onglet (jamais `aria-current`) : il ouvre une feuille.
+// (4 déc., bouton-plus — « A · Île du milieu ») `centre.ouvert` : l'île qu'il ouvre est montrée ⇒ `aria-expanded`, le « + » tourne
+// en « × » (CSS, ressort), `centre.libelleOuvert` (« Fermer ») devient son nom. Le rond est une pilule (60 × 44).
+export function BarreOnglets({ onglets = [], actif = '', onChoisir, libelle = '', className = '', attrs = null, centre = null }) {
+  const k = centre ? Math.floor(onglets.length / 2) : -1;
+  const style = { '--n-onglets-n': onglets.length || 1 };
+  if (centre) style.gridTemplateColumns = `repeat(${k}, minmax(0, 1fr)) var(--n-l-plus, 72px) repeat(${onglets.length - k}, minmax(0, 1fr))`;
+  const plus = centre ? (
+    <button key="__plus" type="button" className="n-onglet-plus sb-rond" aria-label={centre.ouvert && centre.libelleOuvert ? centre.libelleOuvert : centre.libelle}
+      title={centre.ouvert && centre.libelleOuvert ? centre.libelleOuvert : centre.libelle} aria-haspopup="dialog"
+      aria-expanded={centre.ouvert == null ? undefined : (centre.ouvert ? 'true' : 'false')} data-n-plus-ouvert={centre.ouvert ? '' : undefined}
+      onClick={(e) => { if (centre.onClick) centre.onClick(e); }} {...(centre.attrs || {})}>
+      <span className="n-onglet-plus-disque" aria-hidden="true">{centre.icone}</span>
+    </button>
+  ) : null;
   return (
-    <nav className={cx('n-onglets', className)} aria-label={libelle || tr('natif.nav.nom')} data-n-onglets="" style={{ '--n-onglets-n': onglets.length || 1 }} {...(attrs || {})}>
-      {onglets.map((o) => (
+    <nav className={cx('n-onglets', className)} aria-label={libelle || tr('natif.nav.nom')} data-n-onglets="" data-n-plus={centre ? '' : undefined} style={style} {...(attrs || {})}>
+      {onglets.map((o, i) => [i === k ? plus : null,
         <button
           key={o.cle}
           type="button"
@@ -41,8 +57,8 @@ export function BarreOnglets({ onglets = [], actif = '', onChoisir, libelle = ''
           </span>
           <span className="n-onglet-libelle">{o.libelle}</span>
           {o.pastille && o.libellePastille ? <span className="n-lu-seul">{o.libellePastille}</span> : null}
-        </button>
-      ))}
+        </button>,
+      ])}
     </nav>
   );
 }

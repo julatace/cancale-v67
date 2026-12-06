@@ -66,7 +66,7 @@ function arreter() {
 try {
   fs.mkdirSync(path.join(B, 'pg')); fs.mkdirSync(path.join(B, 'sock'));
   if (ROOT) { spawnSync('chown', ['postgres', path.join(B, 'pg'), path.join(B, 'sock')]); fs.chmodSync(B, 0o755); }
-  let [c, a] = SOUS(path.join(PG_BIN, 'initdb'), ['-D', path.join(B, 'pg'), '-U', 'banc', '--auth=trust']);
+  let [c, a] = SOUS(path.join(PG_BIN, 'initdb'), ['-D', path.join(B, 'pg'), '-U', 'banc', '--auth=trust', '-E', 'UTF8', '--locale=C']);   // (5 déc.) UTF8 comme la vraie base et la base d'essai Supabase : sans -E, initdb prend la locale du conteneur (SQL_ASCII ici) et refuse les échappements \u de la 055
   if (spawnSync(c, a).status !== 0) throw new Error('initdb');
   [c, a] = SOUS(path.join(PG_BIN, 'pg_ctl'), ['-D', path.join(B, 'pg'), '-o', `-p ${PORT} -k ${path.join(B, 'sock')} -c listen_addresses=127.0.0.1`, '-l', path.join(B, 'pg', 'log'), '-w', 'start']);
   if (spawnSync(c, a).status !== 0) throw new Error('pg_ctl');

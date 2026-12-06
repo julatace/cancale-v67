@@ -14,7 +14,9 @@
 //     par plateforme) — elle n'est dans aucun jour, et l'écran le dit ;
 //   · un compte écarté (`excluAutre`, Paramètres → Comptes liés) n'entre nulle part.
 // Les règles sont passées par l'appelant (`R`) : les mêmes fonctions que le reste de l'app.
-const jourLocal = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// (30 nov., lot benefices-jours) Datées au jour de PARIS (`jourVente`), comme `caFinaliseParJour` et le bénéfice publié.
+import { jourVente } from "./ventesJours.js";
+const jourLocal = (t) => jourVente(t);
 
 export function caAutresParJour({ lbc, ebay, vestiaire, excluAutre = null, R }) {
   const parJour = {}, pasLues = [], horsTotal = {};

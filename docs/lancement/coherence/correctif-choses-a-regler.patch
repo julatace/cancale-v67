@@ -1,0 +1,16 @@
+diff --git a/src/aujourdhui/AlertesGroupees.jsx b/src/aujourdhui/AlertesGroupees.jsx
+index 7681ae87..a388e3d3 100644
+--- a/src/aujourdhui/AlertesGroupees.jsx
++++ b/src/aujourdhui/AlertesGroupees.jsx
+@@ -49,7 +49,10 @@ export function AlerteGroupee({ cle, children }) {
+   const ref = React.useRef(null);
+   React.useLayoutEffect(() => {
+     const el = ref.current; if (!el) return undefined;
+-    const voir = () => { let oui = false; for (const c of el.children) if (!c.hasAttribute('data-info-seule') && !c.querySelector('[data-info-seule]')) { oui = true; break; } noter(cle, oui); };
++    // (4 déc., Julien : « 2 choses à régler » et UNE seule dans la feuille) Un enfant VIDE (rien à lire, rien à toucher — ex.
++    // `<div data-verifications-journee="0">`) n'est pas une chose à régler : il n'est plus compté (une liste vide n'est jamais une réponse).
++    const plein = (c) => !!((c.textContent || '').trim() || c.querySelector('button, a, input, img, svg, [role="button"]'));
++    const voir = () => { let oui = false; for (const c of el.children) if (!c.hasAttribute('data-info-seule') && !c.querySelector('[data-info-seule]') && plein(c)) { oui = true; break; } noter(cle, oui); };
+     voir();
+     let mo = null; try { mo = new MutationObserver(voir); mo.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-info-seule'] }); } catch (_) {}
+     return () => { if (mo) mo.disconnect(); noter(cle, false); };

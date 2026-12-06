@@ -6,7 +6,8 @@ require('./_porte-banc.cjs');
 //    C1 Aujourd'hui : la carte héros (bénéfice du mois) + le graphique (7 barres par défaut, 30 au choix) + le trio ;
 //    C2 aucune tuile n'écrit un LIEN comme valeur (« Ouvrir Ventes », « Compléter ») ;
 //    C3 au téléphone, les cartes d'Aujourd'hui sont à 16 px du bord (plus le cadre qui doublait la marge : 32 px) ;
-//    C4 l'accent est l'encre (décision du 22 nov.) : --n-accent rendu = rgb(22, 24, 29) (nuit : rgb(244, 244, 245)) ;
+//    C4 l'accent est l'ARDOISE (23 nov., Julien : « j'aime pas le noir, je veux du gris clair » — remplace l'encre du 22 nov.) :
+//       --n-accent rendu = rgb(61, 75, 91) (nuit : rgb(244, 244, 245)) ;
 //    C5 une seule ligne « extension » sur Aujourd'hui quand rien ne tourne (pas le groupe « En direct » + un autre message) ;
 //    C6 la feuille « Ton extension » : ≤ 520 px de large à l'ordinateur, les comptes en groupes (À relire / À jour / …),
 //       chaque rangée garde ses data-fraicheur-* ;
@@ -38,7 +39,8 @@ async function journee(nav, b, W, sombre) {
       const sonde = document.createElement('span'); sonde.style.color = 'var(--n-accent)'; document.body.appendChild(sonde); const accRendu = getComputedStyle(sonde).color; sonde.remove();
       const direct = [...document.querySelectorAll('[data-direct-lieu="journee"]')];
       const enDirectTitre = direct.some((g) => /En direct/.test((g.querySelector('.n-groupe-titre') || { textContent: '' }).textContent));
-      const imprimer = document.querySelector('.n-action-ronde[data-v2-principal]');
+      // (1er déc., lot debutant-1) LE plein est le geste du jour en tête ; le disque « Imprimer » reste, sans être plein.
+      const imprimer = document.querySelector('.n-action-ronde[data-v2-imprimer-rond], .n-action-ronde[data-v2-imprimer-rien]');
       const disques = [...document.querySelectorAll('.n-action-ronde')].map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
       return { heros: !!(h && h.matches('.n-heros')), barres: h ? h.querySelectorAll('[data-n-jour]').length : 0, trio: h ? h.querySelectorAll('.n-heros-trio-case').length : 0,
         tuiles, cartes, accRendu, acc, direct: direct.length, enDirectTitre, court: direct.some((g) => g.hasAttribute('data-direct-court')), imprimer: !!imprimer, disques,
@@ -47,7 +49,7 @@ async function journee(nav, b, W, sombre) {
     dit(m.heros && m.barres === 7 && m.trio === 3, `C1 ${t} : la carte héros, 7 barres (fenêtre 7 j), le trio`, m);
     dit(!m.tuiles.some((x) => /^(Ouvrir Ventes|Compléter)$/i.test(x)), `C2 ${t} : aucune tuile n'écrit un lien comme valeur`, m.tuiles);
     if (W < 600) dit(m.cartes.length > 0 && m.cartes.every((x) => x >= 12 && x <= 20), `C3 ${t} : les cartes à 16 px du bord (pas 32)`, m.cartes);
-    dit(m.accRendu === (sombre ? 'rgb(244, 244, 245)' : 'rgb(22, 24, 29)'), `C4 ${t} : l'accent est l'encre`, m.accRendu);
+    dit(m.accRendu === (sombre ? 'rgb(244, 244, 245)' : 'rgb(61, 75, 91)'), `C4 ${t} : l'accent est l'ardoise (jamais noir)`, m.accRendu);
     dit(!m.enDirectTitre || !m.court, `C5 ${t} : « En direct » sans en-tête quand rien ne tourne (une ligne)`, m);
     // C5 bis (23 nov., style-clarte-3) « jamais une carte vide en tête » : sans action en cours, « En direct » n'est jamais une carte /
     // un groupe pleine largeur — rien (lecture, rien en cours) ou une PUCE de moins de 70 % de la largeur et de 48 px de haut au plus.
@@ -56,8 +58,9 @@ async function journee(nav, b, W, sombre) {
       return g.map((x) => { const r = x.getBoundingClientRect(); const code = x.getAttribute('data-direct'); const vis = x.getClientRects().length > 0;
         const enfant = x.querySelector('button, .n-rangee'); const re = enfant ? enfant.getBoundingClientRect() : r;
         return { code, vis, carte: x.matches('.n-groupe, .n-carte') || !!x.querySelector('.n-groupe-liste, .n-carte-corps'), w: Math.round(re.width), h: Math.round(re.height), lc: Math.round(lc) }; }); });
-    dit(dx.length >= 1 && dx.every((d) => ['action', 'verification', 'arret', 'pause', 'muette'].includes(d.code) || !d.vis || (!d.carte && d.w <= d.lc * 0.8 && d.h <= 48)), `C5 bis ${t} : « En direct » rien ou une puce (pas de carte pleine largeur)`, dx);
-    dit(m.imprimer && m.disques.length >= 3 && m.disques.every(([w, h]) => w >= 44 && h >= 44), `C7 ${t} : Imprimer = le plein des disques ; chaque disque ≥ 44`, m.disques);
+    // (23 nov., Julien : « on n'a jamais d'extension sur iPhone ») Au téléphone, « En direct » n'est plus rendu sur Aujourd'hui : rien = conforme.
+    dit((W < 600 ? dx.length === 0 : dx.length >= 1) && dx.every((d) => ['action', 'verification', 'arret', 'pause', 'muette'].includes(d.code) || !d.vis || (!d.carte && d.w <= d.lc * 0.8 && d.h <= 48)), `C5 bis ${t} : « En direct » rien ou une puce (pas de carte pleine largeur)`, dx);
+    dit(m.imprimer && m.disques.length >= 3 && m.disques.every(([w, h]) => w >= 44 && h >= 44), `C7 ${t} : le disque Imprimer est là ; chaque disque ≥ 44`, m.disques);
     dit(m.deborde <= 1, `C8 ${t} : rien ne déborde`, m.deborde);
     await pg.screenshot({ path: path.join(SHOTS, `journee-${W}-${sombre ? 'sombre' : 'clair'}.png`) });
     // C13 (23 nov.) les actions rondes : Publier et Relier (les parcours existants), aucun libellé qui en touche un autre, cibles ≥ 44.
@@ -65,29 +68,32 @@ async function journee(nav, b, W, sombre) {
       const txt = L.map((x) => { const l = x.querySelector('.n-action-ronde-libelle'); const r = document.createRange(); r.selectNodeContents(l); const q = r.getBoundingClientRect(); const o = l.getBoundingClientRect();
         return { l: Math.max(q.left, o.left), r: Math.min(q.right, o.right), coupe: l.scrollWidth > l.clientWidth + 1 }; });
       let touche = 0; for (let i = 1; i < txt.length; i++) if (txt[i].l - txt[i - 1].r < 4) touche++;
-      return { cles: L.map((x) => x.hasAttribute('data-v2-publier') ? 'publier' : x.hasAttribute('data-v2-relier') ? 'relier' : x.hasAttribute('data-v2-principal') || x.hasAttribute('data-v2-imprimer-rien') ? 'imprimer' : x.hasAttribute('data-v2-scanner') ? 'scanner' : 'autre'), touche, coupes: txt.filter((x) => x.coupe).length,
+      return { cles: L.map((x) => x.hasAttribute('data-v2-publier') ? 'publier' : x.hasAttribute('data-v2-relier') ? 'relier' : x.hasAttribute('data-v2-principal') || x.hasAttribute('data-v2-imprimer-rond') || x.hasAttribute('data-v2-imprimer-rien') ? 'imprimer' : x.hasAttribute('data-v2-scanner') ? 'scanner' : 'autre'), touche, coupes: txt.filter((x) => x.coupe).length,
         cibles: L.map((x) => { const r = x.getBoundingClientRect(); return Math.min(Math.round(r.width), Math.round(r.height)); }) }; });
-    dit(ar.cles.includes('publier') && ar.cles.includes('relier') && ar.touche === 0 && ar.coupes === 0 && ar.cibles.every((c) => c >= 44), `C13 ${t} : Publier et Relier, libellés séparés et entiers, cibles ≥ 44`, ar);
+    // (1er déc., rafale-plus — Julien : « Enlève-le de Ma journée ») Publier (+) n'est plus un disque de Ma journée : il est dans le « + » de la barre.
+    dit(!ar.cles.includes('publier') && ar.cles.includes('relier') && ar.touche === 0 && ar.coupes === 0 && ar.cibles.every((c) => c >= 44), `C13 ${t} : Relier (Publier est dans le « + »), libellés séparés et entiers, cibles ≥ 44`, ar);
     // C15 (23 nov.) Publier ouvre LE parcours existant (choisir l'article), Relier ouvre la feuille « Relier achats et ventes » d'Achats.
     if (W >= 1024 && !sombre) {
-      await pg.locator('[data-v2-publier]').first().click({ timeout: 5000 }).catch(() => {});
+      await pg.locator('[data-nv-ouvrir]').first().click({ timeout: 5000 }).catch(() => {});
+      await pg.locator('[data-nv-action="publier"]').first().click({ timeout: 8000 }).catch(() => {});
       const pub = await pg.waitForSelector('[data-publier-ailleurs]', { timeout: 8000 }).then(() => true).catch(() => false);
       await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
       await pg.evaluate(() => { const v = document.querySelector('.vrm-ao-voile'); if (v) v.click(); });
       await pg.waitForTimeout(400);
       await pg.locator('[data-v2-relier]').first().click({ timeout: 5000 }).catch(() => {});
       const rel = await pg.waitForSelector('[data-relier-glisser]', { timeout: 20000 }).then(() => true).catch(() => false);
-      dit(pub && rel, `C15 ${t} : Publier ouvre le parcours de publication, Relier la feuille « Relier achats et ventes »`, { pub, rel });
+      dit(pub && rel, `C15 ${t} : Publier (le « Nouveau » de la barre latérale) ouvre le parcours de publication, Relier la feuille « Relier achats et ventes »`, { pub, rel });
       await pg.screenshot({ path: path.join(SHOTS, `relier-${W}.png`) });
       await pg.goto(pg.url().replace(/\?.*$/, '') + '?tab=journee').catch(() => {}); await pret(pg);
     }
-    // C14 (23 nov., style-clarte-4) Les N° neufs à écrire : une CARTE en ligne (sous les gestes, avant Colis), jamais un toast flottant ;
+    // C14 (23 nov., style-clarte-4) Les N° neufs à écrire : une CARTE en ligne, jamais un toast flottant ; à l'ordinateur sous les gestes
+    // avant Colis, au TÉLÉPHONE après Colis (23 nov., Julien : « premier écran = l'essentiel », Colis visible sans défiler) ;
     // un message court se range DANS le flux au-dessus de la barre (téléphone) : aucun chiffre ni bouton recouvert.
     {
       const nn = await pg.evaluate(() => { const c = document.querySelector('[data-numeros-a-ecrire-journee]'); const a = document.querySelector('.n-actions-rondes'); const k = document.querySelector('[data-n-colis-duo]');
         const y = (e) => (e ? Math.round(e.getBoundingClientRect().top) : null);
-        return { carte: !!c, n: c ? c.getAttribute('data-numeros-a-ecrire-journee') : null, ordre: c && a && k ? y(a) < y(c) && y(c) < y(k) : null, flotte: !!document.querySelector('[data-toast-numeros] .n-toast') }; });
-      dit(nn.carte && nn.ordre && !nn.flotte, `C14 ${t} : les N° neufs = une carte en ligne entre les gestes et Colis, aucun toast flottant`, nn);
+        return { carte: !!c, n: c ? c.getAttribute('data-numeros-a-ecrire-journee') : null, ordre: c && a && k ? (innerWidth < 600 ? y(a) < y(k) && y(k) < y(c) : y(a) < y(c) && y(c) < y(k)) : null, flotte: !!document.querySelector('[data-toast-numeros] .n-toast') }; });
+      dit(nn.carte && nn.ordre && !nn.flotte, `C14 ${t} : les N° neufs = une carte en ligne (ordinateur : entre les gestes et Colis ; téléphone : après Colis), aucun toast flottant`, nn);
       await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:toast', { detail: { texte: 'Banc : un message court pour vérifier sa place, assez long pour tenir deux lignes au téléphone.' } })));
       await pg.waitForSelector('.vrm-toast', { timeout: 4000 }).catch(() => {});
       await pg.waitForTimeout(400);

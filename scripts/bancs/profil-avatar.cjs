@@ -1,3 +1,4 @@
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path=require('path');const racine=path.resolve(__dirname,'../..');
 const {build}=require(path.join(racine,'node_modules/esbuild'));
 const {chromium}=require(path.join(racine,'node_modules/playwright'));

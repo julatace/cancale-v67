@@ -60,6 +60,10 @@ const espaces = (s) => str(s).replace(/[   ]/g, ' ').replace(/\s+/g, ' ').t
 const TETE = String.raw`^\s*(?:(?:TR|Fwd?|Re)\s*:\s*)*`;
 
 export const SUJET_PROBLEME = new RegExp(TETE + String.raw`Action requise\s*:\s*probl[èe]me avec (?:la|ta) commande\s*[«"“]\s*(.+?)\s*[»"”]\s*$`, 'i');
+// (1er déc., bug-litige-email) LA FORME DE NOVEMBRE, mesurée (3 e-mails depuis le 13 nov., tous « aucune règle ») :
+// « L'acheteur a signalé un problème avec la commande <article> : réponds d'ici le <mois> <jour>, <HH:MM> » — Vinted
+// suspend la vente et donne 48 h. L'échéance est ÉCRITE (mois en toutes lettres AVANT le jour, puis l'heure de Paris).
+export const SUJET_SIGNALE = new RegExp(TETE + String.raw`L['’]acheteur a signal[ée] un probl[èe]me avec (?:la|ta) commande\s+(.+?)(?:\s*:\s*r[ée]ponds d['’]ici (?:le\s+)?(.+?))?\s*$`, 'i');
 export const SUJET_ANNULATION = new RegExp(TETE + String.raw`L['’]acheteur souhaite annuler son achat`, 'i');
 export const SUJET_RETOUR_ACHAT = new RegExp(TETE + String.raw`Retourne ta commande d['’]ici le\s+(\d{1,2})\s+([a-zéèûô]+)\.?\s*:\s*(.+?)\s*$`, 'i');
 
@@ -103,6 +107,25 @@ export function limiteDuJour(jour, mois, recuLe) {
   return { iso: new Date(ms).toISOString(), jour: jourIso };
 }
 
+// (1er déc.) « novembre 15, 13:21 » (mois puis jour, l'heure de Paris) ou « 15 nov. [13:21] » ⇒ `{ iso, jour }` — l'instant
+// ÉCRIT (l'heure lue, sinon la fin du jour), l'année la plus proche de la réception. Illisible ⇒ null (jamais deviné).
+export function limiteDuSignalement(texte, recuLe) {
+  const t = espaces(texte).replace(/\.$/, '');
+  const m = /^([a-zéèûô]+)\.?\s+(\d{1,2})(?:\s*,?\s*(\d{1,2})\s*[:h]\s*(\d{2}))?$/i.exec(t) || null;
+  const n = m ? null : /^(\d{1,2})\s+([a-zéèûô]+)\.?(?:\s*,?\s*(?:à\s*)?(\d{1,2})\s*[:h]\s*(\d{2}))?$/i.exec(t);
+  const jour = m ? m[2] : n ? n[1] : null, mois = m ? m[1] : n ? n[2] : null;
+  const hh = m ? m[3] : n ? n[3] : null, mi = m ? m[4] : n ? n[4] : null;
+  if (!jour || !mois) return null;
+  const l = limiteDuJour(jour, mois, recuLe);
+  if (!l) return null;
+  if (hh == null) return l;
+  const H = Number(hh), M = Number(mi);
+  if (!(H >= 0 && H <= 23 && M >= 0 && M <= 59)) return null;
+  const [y, mo, d] = l.jour.split('-').map(Number);
+  const local = Date.UTC(y, mo - 1, d, H, M);
+  return { iso: new Date(local - decalageParis(local) * 60000).toISOString(), jour: l.jour };
+}
+
 // ── La conversation d'un e-mail Vinted : directe ou dans un lien de suivi ──
 const INBOX = /vinted\.[a-z.]{2,8}(?:\/|%2F)inbox(?:\/|%2F)([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d{3,20})(?![0-9a-z-])/gi;
 const SUIVI = /links\.vinted\.com\/(?:e\/)?t\/([A-Za-z0-9_\-+/]{16,}={0,2})/g;
@@ -124,6 +147,27 @@ export function conversationDuCorps(texte) {
   return vus.size === 1 ? [...vus][0] : '';                        // deux conversations : on ne choisit pas
 }
 
+// (30 nov., capture de Julien : « Litige · délai non lu » SANS article à côté de « Litige · N°124 · … » — le même litige deux
+// fois) Le n° de TRANSACTION écrit dans l'e-mail (lien `…/transactions/<n°>`, en clair ou dans un lien de suivi) : une
+// identité (§5), comme la conversation. Deux n° différents ⇒ aucun (on ne choisit pas).
+const TX_LIEN = /vinted\.[a-z.]{2,8}(?:\/|%2F)(?:member(?:\/|%2F))?transactions?(?:\/|%2F)(\d{6,20})(?!\d)/gi;
+export function transactionDuCorps(texte) {
+  const t = str(texte).replace(/=\r?\n/g, '').replace(/&amp;/g, '&');
+  const vus = new Set();
+  for (const m of t.matchAll(TX_LIEN)) vus.add(m[1]);
+  for (const m of t.matchAll(SUIVI)) { const d = base64(m[1]); for (const k of d.matchAll(TX_LIEN)) vus.add(k[1]); }
+  return vus.size === 1 ? [...vus][0] : '';
+}
+// (30 nov.) Pourquoi une ligne n'a pas de date limite : Vinted n'en ÉCRIT aucune pour ces genres (mesuré le 3 nov. : ni
+// l'e-mail « problème », ni « annuler », ni la transaction 440/430 n'en portent) — l'écran le dit au lieu de « délai non lu ».
+// Rend 'vinted-aucun' · 'suspendue' · 'non-lu' (une date existe d'ordinaire mais n'a pas été lue) · null (date lue).
+export function raisonSansDelai(l) {
+  if (!l || (l.limite && isFinite(Date.parse(l.limite)))) return null;
+  if (l.genre === 'suspendue') return 'suspendue';
+  if (l.plateforme !== 'ebay' && (l.genre === 'probleme' || l.genre === 'annulation' || (l.genre === 'retour' && l.sens === 'vente'))) return 'vinted-aucun';
+  return 'non-lu';
+}
+
 // ── Un e-mail → une ligne brute (ou null si ce n'est pas un litige) ────────
 // `row` : { id, subject, receivedAt, brut? } (projection de `email_inconnu_*`
 // ou `email_achat_*` ; `brut` peut manquer).
@@ -134,18 +178,23 @@ export function litigeDEmail(row) {
   const recu = str(r.receivedAt);
   const texte = espaces(texteDuBrut(r.brut) || '');
   const conv = conversationDuCorps(texteDuBrut(r.brut) || r.brut || '');
+  const txM = transactionDuCorps(texteDuBrut(r.brut) || r.brut || '');
   let m;
   if ((m = SUJET_PROBLEME.exec(sujet))) {
-    return { source: 'email', emailId: str(r.id), genre: 'probleme', sens: 'vente', article: m[1].slice(0, 140), qui: '', raison: '', conv, limite: null, recuLe: recu };
+    return { source: 'email', emailId: str(r.id), genre: 'probleme', sens: 'vente', article: m[1].slice(0, 140), qui: '', raison: '', conv, txMail: txM, limite: null, recuLe: recu };
+  }
+  if ((m = SUJET_SIGNALE.exec(sujet))) {
+    const l = m[2] ? limiteDuSignalement(m[2], recu) : null;
+    return { source: 'email', emailId: str(r.id), genre: 'probleme', sens: 'vente', article: m[1].replace(/^[«"“\s]+|[»"”\s]+$/g, '').slice(0, 140), qui: '', raison: '', conv, txMail: txM, limite: l ? l.iso : null, limiteJour: l ? l.jour : null, recuLe: recu };
   }
   if (SUJET_ANNULATION.test(sujet)) {
     const a = /(\S+)\s+souhaiterait annuler l['’]achat de l['’]article\s+(.+?)\s+pour la raison suivante\s*:\s*["«“]?\s*([^"»”]{0,140}?)\s*["»”]/i.exec(texte)
       || /(\S+)\s+souhaiterait annuler l['’]achat de l['’]article\s+(.+?)(?:\s+pour la raison|\.\s|$)/i.exec(texte);
-    return { source: 'email', emailId: str(r.id), genre: 'annulation', sens: 'vente', article: a ? a[2].slice(0, 140) : '', qui: a ? a[1].slice(0, 60) : '', raison: a && a[3] ? a[3].slice(0, 140) : '', conv, limite: null, recuLe: recu };
+    return { source: 'email', emailId: str(r.id), genre: 'annulation', sens: 'vente', article: a ? a[2].slice(0, 140) : '', qui: a ? a[1].slice(0, 60) : '', raison: a && a[3] ? a[3].slice(0, 140) : '', conv, txMail: txM, limite: null, recuLe: recu };
   }
   if ((m = SUJET_RETOUR_ACHAT.exec(sujet))) {
     const l = limiteDuJour(m[1], m[2], recu);
-    return { source: 'email', emailId: str(r.id), genre: 'retour', sens: 'achat', article: m[3].slice(0, 140), qui: '', raison: '', conv, limite: l ? l.iso : null, limiteJour: l ? l.jour : null, recuLe: recu };
+    return { source: 'email', emailId: str(r.id), genre: 'retour', sens: 'achat', article: m[3].slice(0, 140), qui: '', raison: '', conv, txMail: txM, limite: l ? l.iso : null, limiteJour: l ? l.jour : null, recuLe: recu };
   }
   return null;
 }
@@ -156,29 +205,98 @@ export const MAX_EMAILS_LITIGES = 80;
 // (15 nov., lot retours) + les avis rangés (`email_retourdemande_*`, leurs scalaires) et les
 // bordereaux de retour encore gardés « inconnu » (src/retoursAchat.js `bordereauDuGarde` les relit
 // en attendant leur reclassement) ; `type` dit une ligne déjà reclassée (sautée : sa ligne rangée compte).
-export const requeteEmailsLitiges = (maintenant = Date.now()) => {
-  const depuis = new Date(maintenant - 90 * 86400000).toISOString();
-  return 'or=(id.like.email_inconnu_*,id.like.email_achat_*,id.like.email_retourdemande_*)'
-    + `&data->>receivedAt=gte.${encodeURIComponent(depuis)}`
-    + '&data->>subject=match.' + encodeURIComponent('(Action requise.{1,4}probl|souhaite annuler son achat|Retourne ta commande|Bordereau de retour)')
-    + '&select=id,subject:data->>subject,receivedAt:data->>receivedAt,brut:data->>brut,type:data->>type'
-    + ',article:data->>article,limiteIso:data->>limiteIso,limiteJour:data->>limiteJour,conv:data->>conv,uid:data->>uid,account:data->>account'
-    + `&order=id.asc&limit=${MAX_EMAILS_LITIGES}`;
-};
+// ⚠️ (4 déc., erreurs de prod) LA REQUÊTE D'AVANT TOMBAIT EN DÉLAI DÉPASSÉ (500, `statement timeout` 8 s, mesuré 2,8–9,1 s) :
+// elle filtrait sur `data->>receivedAt` / `data->>subject` — Postgres décompresse alors `data` de CHAQUE ligne de la table
+// (16 400 lignes, 41 800 blocs lus, le filtre sur l'id est évalué EN DERNIER) — et projetait `brut` sur toutes les lignes
+// gardées. Désormais trois passes, chacune sur ce qui est petit :
+//   1. `requeteEmailsLitiges` : les IDENTIFIANTS seuls, filtrés sur `meta->>receivedAt` / `meta->>subject` (colonne
+//      scalaire remplie par le déclencheur `vrm_meta`, migration 004 : 1 730 blocs, 71 ms mesurés au lieu de 367 ms) ;
+//   2. `requeteEmailsLitigesSansMeta` : `vrm_meta` NE GARDE PAS une chaîne de plus de 600 octets — un sujet très long
+//      n'est pas dans `meta`. Ces lignes-là (aucune le 4 déc., 2 641/2 641 dans `meta`) sont lues À PART, par un filtre
+//      sur `meta` seul (jamais `data` dans le WHERE : l'ordre des filtres est celui de l'écriture), et triées ici par la
+//      MÊME règle (sujet, 90 jours) ;
+//   3. `requeteEmailsLitigesBruts(ids)` : la projection d'avant (`brut` compris), seulement pour les ≤ 80 lignes gardées.
+export const SUJETS_LITIGES = '(Action requise.{1,4}probl|a signal. un probl|souhaite annuler son achat|Retourne ta commande|Bordereau de retour)';
+// `.` de Postgres (`~`) prend aussi le saut de ligne : le même motif côté JS.
+const RE_SUJETS_LITIGES = new RegExp(SUJETS_LITIGES.replace(/\./g, '[\\s\\S]'));
+const IDS_LITIGES = 'or=(id.like.email_inconnu_*,id.like.email_achat_*,id.like.email_retourdemande_*)';
+export const SELECT_EMAILS_LITIGES = 'id,subject:data->>subject,receivedAt:data->>receivedAt,brut:data->>brut,type:data->>type'
+  + ',article:data->>article,limiteIso:data->>limiteIso,limiteJour:data->>limiteJour,conv:data->>conv,uid:data->>uid,account:data->>account';
+const depuisLitiges = (maintenant) => new Date(maintenant - 90 * 86400000).toISOString();
+export const requeteEmailsLitiges = (maintenant = Date.now()) => IDS_LITIGES
+  + `&meta->>receivedAt=gte.${encodeURIComponent(depuisLitiges(maintenant))}`
+  + '&meta->>subject=match.' + encodeURIComponent(SUJETS_LITIGES)
+  + `&select=id&order=id.asc&limit=${MAX_EMAILS_LITIGES}`;
+export const requeteEmailsLitigesSansMeta = () => IDS_LITIGES
+  + '&and=(or(meta->>subject.is.null,meta->>receivedAt.is.null))'
+  + '&select=id,subject:data->>subject,receivedAt:data->>receivedAt&order=id.asc';
+export const requeteEmailsLitigesBruts = (ids) => `id=in.(${(ids || []).map(encodeURIComponent).join(',')})&select=${SELECT_EMAILS_LITIGES}&order=id.asc`;
+// Une ligne sans `meta` est-elle un e-mail de litige des 90 derniers jours ? (la règle de la passe 1, en JS)
+export function emailLitigeSansMeta(row, maintenant = Date.now()) {
+  const r = row || {};
+  const recu = str(r.receivedAt);
+  return !!recu && recu >= depuisLitiges(maintenant) && RE_SUJETS_LITIGES.test(str(r.subject));
+}
+// Les trois passes. `lire(query)` rend les lignes, ou `null` (pas su). Une passe ratée ⇒ `null` (jamais une demi-liste).
+export async function lireEmailsLitiges(lire, maintenant = Date.now()) {
+  const [a, b] = await Promise.all([lire(requeteEmailsLitiges(maintenant)), lire(requeteEmailsLitigesSansMeta())]);
+  if (!Array.isArray(a) || !Array.isArray(b)) return null;
+  const ids = [...new Set([...a, ...b.filter((r) => emailLitigeSansMeta(r, maintenant))].map((r) => str(r && r.id)).filter(Boolean))]
+    .sort().slice(0, MAX_EMAILS_LITIGES);
+  if (!ids.length) return [];
+  const rows = await lire(requeteEmailsLitigesBruts(ids));
+  return Array.isArray(rows) ? rows : null;
+}
+
+// (4 déc., erreurs de prod) LA LECTURE PARTAGÉE PAR LES ÉCRANS. `c` = { v, at, p } (le cache de l'appelant) : une
+// valeur fraîche (10 min) est rendue telle quelle ; une lecture EN COURS est partagée (trois écrans montés à 20 ms
+// d'écart lançaient chacun la même requête) ; un échec (`null`, pas su) n'est gardé que 30 s — jamais 10 min.
+export const LITIGES_FRAIS_MS = 10 * 60 * 1000;
+export const LITIGES_ECHEC_MS = 30 * 1000;
+export function lireEmailsLitigesPartage(lire, c, maintenant = Date.now()) {
+  if (c.v !== undefined && maintenant - c.at < (c.v === null ? LITIGES_ECHEC_MS : LITIGES_FRAIS_MS)) return Promise.resolve(c.v);
+  if (c.p) return c.p;
+  const p = (async () => { let v; try { v = await lireEmailsLitiges(lire); } catch (_) { v = null; } return Array.isArray(v) ? v : null; })();
+  c.p = p;
+  p.then((v) => { if (c.p !== p) return; c.p = null; c.v = v; c.at = Date.now(); });
+  return p;
+}
 
 // ── L'état d'une commande Vinted (liste « Mes ventes / Mes achats ») ───────
 const RE_CLOS = /finalis|rembours|annul/i;
 const RE_RETOUR = /retour\s*initi|retour\s*en\s*cours|retour\s*demand/i;
 const RE_SUSPENDUE = /suspendu|litige|r[ée]clamation/i;
 const RE_PARTI = /exp[ée]di|achemin|livr|d[ée]pos/i;
-export function commandeClose(o) {
+// <litige-clos-regle> (1er déc., fiabilité — Julien : « un litige alors que l'argent a été reçu, inadmissible ») L'ÉTAT
+// PROUVÉ LE PLUS AVANCÉ GAGNE. Mesuré chez lui (lecture seule) : la liste « Mes ventes » lue le 23 nov. disait encore
+// « Retour initié », un e-mail « Action requise : problème » du 18 nov. ouvrait un litige — et l'e-mail « Transaction
+// finalisée » du 26 nov. (même n° de transaction) prouvait l'argent versé. La liste n'étant plus relue (lecture des ventes
+// en échec depuis le 23 nov.), la ligne restait « Litige » à vie. Une vente est CLOSE quand :
+//   · la liste le dit (finalisée, remboursée, annulée — la règle de toujours) ;
+//   · OU le détail de la transaction dit 450 « Commande finalisée » (`etat.s`) ;
+//   · OU l'argent est VERSÉ (`versee`, LA règle `datesDeVersement` de l'app : 450, relevé, conversation, e-mail finalisée).
+// Vinted ne verse l'argent qu'une fois le litige tranché : une vente payée n'a plus de litige ouvert.
+export function commandeClose(o, { etat = null, versee = false } = {}) {
   if (!o) return false;
+  if (versee === true) return true;
+  if (etat && Number(etat.s) === 450) return true;
   const tus = str(o.transaction_user_status).toLowerCase();
   return tus === 'completed' || tus === 'failed' || tus === 'canceled' || tus === 'cancelled' || RE_CLOS.test(str(o.status));
 }
+// </litige-clos-regle>
+// <litige-etat-perime> (1er déc., audit des données) UN 440/430 LU IL Y A LONGTEMPS N'EST PAS UN LITIGE SÛR. Mesuré chez
+// Julien : 9 détails de transaction (vendeur) figés à « Retour initié » (440) depuis août–octobre — tous finalisés ou
+// remboursés depuis, d'après la liste. Quand SEUL le détail de transaction dit le litige (la liste ne le dit pas) et
+// que ce détail a été lu il y a plus de LITIGE_ETAT_PERIME_J jours (ou à une date inconnue), la ligne est « à confirmer »
+// avec son âge — jamais « Litige » avec assurance. La relecture du détail (ou de la liste) tranche. </litige-etat-perime>
+export const LITIGE_ETAT_PERIME_J = 7;
+export function ageEtatJours(etat, maintenant = Date.now()) {
+  const t = etat ? Date.parse(str(etat.cap || etat.su || '')) : NaN;
+  return isFinite(t) ? Math.max(0, Math.floor((maintenant - t) / 86400000)) : null;
+}
 // Le genre de litige que la commande dit ELLE-MÊME (liste, puis transaction).
-export function genreDeCommande(o, etat) {
-  if (!o || commandeClose(o)) return null;
+export function genreDeCommande(o, etat, versee = false) {
+  if (!o || commandeClose(o, { etat, versee })) return null;
   const st = str(o.status);
   if (RE_RETOUR.test(st)) return 'retour';
   if (RE_SUSPENDUE.test(st)) return 'suspendue';
@@ -212,12 +330,21 @@ function parConversation(conv, liste) {
   return vus.size === 1 ? [...vus.values()][0] : null;
 }
 
+// Le n° de transaction → LA commande.
+function parTransaction(tx, liste) {
+  const t = str(tx);
+  if (!t) return null;
+  for (const o of liste || []) if (o && o.transaction_id != null && str(o.transaction_id) === t) return o;
+  return null;
+}
+
 // ── LA RÈGLE ───────────────────────────────────────────────────────────────
 // `ventes`, `achats` : listes Vinted (`undefined` pas encore lu · `null` pas su).
 // `emails` : lignes d'e-mail (même convention). `etats(tx)` : l'état de la
 // transaction ({ s }) ou null. `numeroDe(o)` : le N° d'une vente par identité.
 // `ebay` : retours eBay lus `{ retour, compte, num }` (même convention).
-export function litigesEnCours({ ventes, achats, emails, etats, numeroDe, ebay, maintenant } = {}) {
+// `versee(tx)` : vrai si l'argent de CETTE vente est versé (preuve datée) — une vente payée n'a plus de litige ouvert.
+export function litigesEnCours({ ventes, achats, emails, etats, numeroDe, ebay, maintenant, versee = null } = {}) {
   const now = isFinite(maintenant) ? maintenant : Date.now();
   if (ventes === undefined && achats === undefined && emails === undefined) return { etat: 'encours', lignes: [], manques: [] };
   const manques = [];
@@ -242,18 +369,32 @@ export function litigesEnCours({ ventes, achats, emails, etats, numeroDe, ebay, 
       num: sens === 'vente' && typeof numeroDe === 'function' ? (numeroDe(o) || null) : null, limite: null, source: 'commande', recuLe: str(o.date) || null, ...extra };
   };
   // 1. Ce que la commande dit d'elle-même.
-  for (const o of V) { const g = genreDeCommande(o, etats ? etats(str(o.transaction_id)) : null); if (g && o.transaction_id != null) poser(ligneCommande(o, 'vente', g)); }
+  const payee = (o) => typeof versee === 'function' && o && o.transaction_id != null && versee(str(o.transaction_id)) === true;
+  const etatDe = (o) => (etats && o && o.transaction_id != null ? etats(str(o.transaction_id)) : null);
+  for (const o of V) {
+    const e = etatDe(o), g = genreDeCommande(o, e, payee(o));
+    if (!g || o.transaction_id == null) continue;
+    // La liste elle-même dit le retour / la suspension : un fait de la liste (sa fraîcheur est dite ailleurs). Sinon, seul
+    // le détail de transaction le dit : périmé (ou non daté) ⇒ « à confirmer », avec son âge.
+    const parListe = RE_RETOUR.test(str(o.status)) || RE_SUSPENDUE.test(str(o.status));
+    const age = parListe ? null : ageEtatJours(e, now);
+    const aConfirmer = !parListe && (age == null || age > LITIGE_ETAT_PERIME_J);
+    poser(ligneCommande(o, 'vente', g, aConfirmer ? { aConfirmer: true, ageEtatJ: age } : {}));
+  }
   for (const o of A) { const g = genreDeCommande(o, null); if (g && o.transaction_id != null) poser(ligneCommande(o, 'achat', g)); }
   // 2. Les e-mails : reliés par leur conversation, sinon seuls.
   for (const row of (Array.isArray(emails) ? emails : [])) {
     const e = litigeDEmail(row); if (!e) continue;
-    const o = e.conv ? (parConversation(e.conv, e.sens === 'vente' ? V : A) || parConversation(e.conv, e.sens === 'vente' ? A : V)) : null;
+    // (30 nov.) Le n° de transaction de l'e-mail d'abord (une identité), puis sa conversation.
+    const o = (e.txMail ? (parTransaction(e.txMail, e.sens === 'vente' ? V : A) || parTransaction(e.txMail, e.sens === 'vente' ? A : V)) : null)
+      || (e.conv ? (parConversation(e.conv, e.sens === 'vente' ? V : A) || parConversation(e.conv, e.sens === 'vente' ? A : V)) : null);
     if (o) {
       if (commandeClose(o)) continue;                                  // clos : la commande le PROUVE
+      if (V.includes(o) && commandeClose(o, { etat: etatDe(o), versee: payee(o) })) continue;   // (1er déc.) 450 lu ou argent versé
       // Une annulation demandée sur une vente déjà partie : la question est passée.
       if (e.genre === 'annulation' && RE_PARTI.test(str(o.status))) continue;
       const sens = V.includes(o) ? 'vente' : 'achat';
-      poser({ ...ligneCommande(o, sens, e.genre), source: 'email', emailId: e.emailId, qui: e.qui, raison: e.raison, limite: e.limite, limiteJour: e.limiteJour || null, recuLe: e.recuLe || null, article: e.article });
+      poser({ ...ligneCommande(o, sens, e.genre), aConfirmer: false, ageEtatJ: null, source: 'email', emailId: e.emailId, qui: e.qui, raison: e.raison, limite: e.limite, limiteJour: e.limiteJour || null, recuLe: e.recuLe || null, article: e.article });
       continue;
     }
     const cle = e.conv ? 'c:' + e.conv : 'e:' + e.emailId;

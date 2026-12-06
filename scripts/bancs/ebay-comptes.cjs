@@ -25,8 +25,8 @@
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http'), path = require('path'), os = require('os');
-const DIST = path.join(__dirname, '..', '..', 'dist');
-const PORT = Number(process.env.PORT) || 4812;
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
+const PORT = Number(process.env.BANC_PORT || process.env.PORT) || 4812;
 
 const auj = new Date();
 const K1 = 'aaaaaaaaaaaaaaa1', K2 = 'bbbbbbbbbbbbbbb2', K3 = 'ccccccccccccccc3';
@@ -155,6 +155,22 @@ const feuille = (pg) => pg.locator('div[style*="z-index: 2000"]');
 // filtre retenu est un autre site) ; « Compte » est le panneau « Comptes eBay »
 // des Paramètres. Toujours SANS recharger la page (le [9] change d'écran pendant
 // un envoi).
+// (29 nov., finitions-29) Depuis le 20 nov. (« plus de sélecteur de plateforme ») les ventes eBay sont dans l'écran Ventes
+// NATIF (toutes plateformes, chaque rangée nommée par son compte) et les annonces dans Annonces natif ; l'écran eBay d'avant
+// (son sélecteur de compte, « Vendre sur eBay », ses brouillons) s'ouvre par « Tout l'écran eBay » (téléphone : pastille eBay
+// puis « ⋯ » ; ordinateur : filtre « Site » du tableau). Ses autres sections (Offres, À traiter…) portent le sélecteur.
+const ECRAN_EBAY = async (pg) => {
+  await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
+  await pg.waitForSelector('[data-eg-ecran]', { timeout: 25000 });
+  const tel = (pg.viewportSize() || { width: 1512 }).width < 700;
+  const vu = (q) => pg.locator(q).filter({ visible: true }).first();
+  if (tel) { await vu('[data-fp-site="ebay"]').click({ timeout: 15000 }); await vu('[data-eg-actions]').click({ timeout: 15000 }); await vu('[data-eg-avance]').click({ timeout: 5000 }).catch(() => {}); }
+  // (5 déc.) À l'ordinateur aussi, le site se choisit dans la rangée Plateformes · Comptes du haut (src/natif/FiltrePlateformes.jsx).
+  else { await vu('[data-fsc="annonces"] button[data-fp-site="ebay"]').click({ timeout: 15000 }); }
+  await vu('[data-eg-ecran-site="ebay"]').click({ timeout: 15000 });
+  await pg.waitForSelector('[data-poster="ebay"]', { timeout: 25000 });
+  await pg.waitForTimeout(900);
+};
 const sousOnglet = async (pg, nom) => {
   if (nom === 'Compte') {
     // L'ancien lien « eBay → Compte » : il ouvre le panneau des Paramètres (le seul
@@ -163,14 +179,30 @@ const sousOnglet = async (pg, nom) => {
     await pg.waitForSelector('[data-sous-ecran="ebay"]:not([hidden]) [data-ebay-compte-section]', { timeout: 15000 });
     await pg.waitForTimeout(900); return;
   }
-  const t = nom === 'Annonces' ? 'annonces' : 'ventes';
-  await pg.evaluate((x) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: x })), t);
-  await pg.waitForTimeout(500);
-  const f = pg.locator('[data-filtre-site] button[data-site="ebay"]');
-  if (await f.count() && (await f.first().getAttribute('aria-pressed')) !== 'true') await f.first().click({ timeout: 8000 });
-  if (t === 'ventes') { const c = pg.locator('[data-tache-sous] [data-section="ventes"]'); if (await c.count() && (await c.first().getAttribute('aria-current')) !== 'page') await c.first().click(); }
-  if (t === 'annonces') { const c = pg.locator('[data-tache-sous] [data-section="annonces"]'); if (await c.count() && (await c.first().getAttribute('aria-current')) !== 'page') await c.first().click(); }
-  await pg.waitForTimeout(900);
+  if (nom === 'Annonces') return ECRAN_EBAY(pg);
+  // « Offres » (et « Ventes », hier) : une section de l'écran eBay qui porte le sélecteur de compte (s'il y a 2 comptes).
+  await pg.goto(`http://localhost:${PORT}/?tab=plat_ebay&section=offres`, { waitUntil: 'domcontentloaded' });
+  await pg.waitForSelector('#vrm-sel-compte-ebay, [data-ebay-offres], .vrm-market-space', { state: 'attached', timeout: 25000 }).catch(() => {});
+  await pg.waitForTimeout(1500);
+};
+// Les ventes eBay de l'écran Ventes natif (« Toutes ») : chaque rangée porte son site, son n° de commande et le PSEUDO de son
+// compte (`data-toutes-vente="ebay"`, `data-toutes-id`, `data-toutes-compte`).
+const VENTES_NATIF = async (pg) => {
+  await pg.goto(`http://localhost:${PORT}/?tab=ventes`, { waitUntil: 'domcontentloaded' });
+  // Les ventes d'ici sont payées et pas encore « à envoyer » : elles sont dans « Toutes ».
+  const t = pg.locator('[data-colis-onglet-choix="toutes"]').filter({ visible: true }).first()   /* (5 déc.) le SEGMENT « Toutes » (la rangée du haut a aussi sa puce « Toutes ») */;
+  await t.waitFor({ timeout: 25000 }); await t.click({ timeout: 8000 });
+  await pg.waitForSelector('[data-toutes-vente="ebay"]', { timeout: 25000 });
+  await pg.waitForTimeout(1200);
+};
+const ventesNatif = (pg) => pg.$$eval('[data-toutes-vente="ebay"]', (l) => [...new Map(l.filter((e) => e.getClientRects().length).map((e) => { const id = e.getAttribute('data-toutes-id'); return [id, { id, c: e.getAttribute('data-toutes-compte'), t: e.innerText }]; })).values()]);
+const detailVente = async (pg, cle) => {
+  await pg.locator(`[data-toutes-vente="ebay"][data-toutes-id="${cle}"] .n-rangee-corps, tr[data-toutes-id="${cle}"], [data-toutes-id="${cle}"]`).filter({ visible: true }).first().click({ timeout: 10000 });
+  // (29 nov.) Toucher une vente eBay de « Toutes » ouvre SA fiche (`data-toutes-fiche-ebay`) — avant : rien ne s'ouvrait.
+  await pg.waitForSelector(`[data-toutes-fiche-ebay="${cle}"]`, { timeout: 10000 });
+  const t = await pg.$eval(`[data-toutes-fiche-ebay="${cle}"]`, (e) => e.innerText.replace(/\s+/g, ' '));
+  await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
+  return t;
 };
 const choisirVue = async (pg, val) => { await pg.selectOption('#vrm-sel-compte-ebay', val); await pg.waitForTimeout(700); };
 // (17 oct.) Sur « Ventes », le résumé est porté par les trois cases (`data-ventes-kpi`) ;
@@ -189,34 +221,24 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
       remettre(false);
       const { ctx, pg, errs } = await ouvrir(b, vp);
       await essaie('Tous les comptes : ventes', async () => {
-        await pg.goto(`http://localhost:${PORT}/?tab=plat_ebay`, { waitUntil: 'domcontentloaded' });
-        await pg.waitForSelector('#vrm-sel-compte-ebay', { timeout: 15000 });
-        await pg.waitForSelector('[data-ebay-vente]', { timeout: 10000 }).catch(() => {});
-        await pg.waitForTimeout(700);
+        await sousOnglet(pg, 'Offres');
         const opts = await pg.$$eval('#vrm-sel-compte-ebay option', (l) => l.map((o) => [o.value, o.textContent]));
         dit(opts.length === 4 && opts[0][0] === '*' && opts.some(([v, t]) => v === 'principal' && t === 'paire_perso') && opts.some(([v, t]) => v === K2 && t === 'paire_pro · eBay.co.uk') && opts.some(([v, t]) => v === K3 && t === 'paire_trois'),
-          'le sélecteur propose « Tous les comptes » + une entrée par compte eBay, nommée par son pseudo', JSON.stringify(opts));
-        const v = await ventes(pg); const r = await resume(pg);
-        dit(v.length === 3 && new Set(v.map((x) => x.c)).size === 3 && v.some((x) => x.id === '22-0002' && x.c === K2 && /paire_pro/.test(x.t)),
-          '« Tous » : les ventes des trois comptes, chacune marquée de SON compte (le pseudo est sur la ligne : la liste en mélange plusieurs)', JSON.stringify(v.map((x) => [x.id, x.c])));
-        // ⚠️ l'étiquette est en `textTransform: uppercase` : innerText rend
-        // « 3 COMPTES » — on lit sans la casse (le piège de « POINT RELAIS »).
-        // (6 nov.) Le résumé est la carte sombre réglable (3 nov., 2705c0c5) : son périmètre se dit en 1 à 3
-        // mots (`perimetre`, src/design/carteChiffres.js : période · site · compte) et « Tous » n'y nomme
-        // aucun compte ; chaque vente, elle, porte SON compte (contrôle plus haut). La règle reste : le
-        // total de « Tous » = les trois comptes (623 €), et aucun compte seul n'y est nommé.
-        dit(/\b623(,00)?\s*€/.test(r) && !/paire_(perso|pro|trois)/.test(r), 'le résumé « Tous » porte le total des trois comptes (80 + 210 + 333 = 623 €), sans nommer un compte seul', r.replace(/\s+/g, ' '));
+          'le sélecteur de l’écran eBay propose « Tous les comptes » + une entrée par compte eBay, nommée par son pseudo', JSON.stringify(opts));
+        await VENTES_NATIF(pg);
+        const v = await ventesNatif(pg);
+        dit(v.length === 3 && new Set(v.map((x) => x.c)).size === 3 && v.some((x) => x.id === '11-0001' && x.c === 'paire_perso' && /paire_perso/.test(x.t)) && v.some((x) => x.id === '22-0002' && x.c === 'paire_pro' && /paire_pro/.test(x.t)) && v.some((x) => x.id === '33-0003' && x.c === 'paire_trois' && /paire_trois/.test(x.t)),
+          'Ventes : les ventes eBay des trois comptes, chacune marquée de SON compte (la rangée nomme le compte)', JSON.stringify(v.map((x) => [x.id, x.c, x.t.replace(/\s+/g, ' ').slice(0, 60)])));
       });
       await essaie('compte 2 : ventes', async () => {
+        // L'argent d'UNE vente est le sien : le détail de la vente du compte 2 dit 210 €, rien des comptes 1 (80) et 3 (333).
+        const d = await detailVente(pg, '22-0002');
+        dit(/Pour toi 210(,00)?\s?€/.test(d) && !/\b333\b|\b80(,00)?\s?€/.test(d) && /paire_pro/.test(d), '« compte 2 » : toucher SA vente ouvre SA fiche, qui dit SON argent (210 €), aucun montant des comptes 1 et 3, le compte nommé', d);
+        await sousOnglet(pg, 'Offres');
         await choisirVue(pg, K2);
-        const v = await ventes(pg); const r = await resume(pg);
         const vue = await pg.$eval('[data-ebay-vue]', (e) => e.getAttribute('data-ebay-vue')).catch(() => '');
-        const txt = await pg.evaluate(() => document.body.innerText);
-        dit(vue === K2 && v.length === 1 && v[0].id === '22-0002', '« compte 2 » : SA vente et elle seule', JSON.stringify(v.map((x) => x.id)));
-        dit(/\b210(,00)?\s*€/.test(r) && !/623/.test(r) && /paire_pro/i.test(r), 'le résumé ne porte que sur ce compte (210 €), nommé', r.replace(/\s+/g, ' '));
-        dit(!/333,00/.test(txt) && !/80,00\s*€/.test(txt) && !/11-0001|33-0003/.test(txt), 'aucun montant des comptes 1 et 3 ne se glisse à l\'écran (ni 80 €, ni 333 €)');
         const memo = await pg.evaluate(() => localStorage.getItem('vrm_ebay_vue'));
-        dit(/bbbbbbbbbbbbbbb2/.test(String(memo)), 'le choix est mémorisé (réglage synchronisé `vrm_ebay_vue`)', String(memo));
+        dit(vue === K2 && /bbbbbbbbbbbbbbb2/.test(String(memo)), 'le choix « compte 2 » de l’écran eBay est posé et mémorisé (réglage synchronisé `vrm_ebay_vue`)', `${vue} · ${memo}`);
       });
       await essaie('compte 2 : annonces', async () => {
         await sousOnglet(pg, 'Annonces');
@@ -278,7 +300,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         dit(p.length === 1 && p[0].compte === K2 && String(p[0].item && p[0].item.numero) === '60', 'Oui ⇒ UN envoi, sur le compte 2 (`compte` = sa clé), pour la N°60', JSON.stringify(p.map((x) => [x.compte, x.item && x.item.numero])));
       });
       await essaie('compte 3 : ce qui est ailleurs est compté', async () => {
-        await choisirVue(pg, K3);
+        await sousOnglet(pg, 'Offres'); await choisirVue(pg, K3);
         await sousOnglet(pg, 'Ventes'); await sousOnglet(pg, 'Annonces');
         await pg.waitForSelector('[data-ebay-annonce]', { timeout: 10000 });
         await pg.waitForTimeout(600);
@@ -290,7 +312,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         dit(br.includes('b-60'), 'le brouillon rattaché au compte 3 est là', JSON.stringify(br));
       });
       await essaie('Tous : annonces', async () => {
-        await choisirVue(pg, '*');
+        await sousOnglet(pg, 'Offres'); await choisirVue(pg, '*');
         await sousOnglet(pg, 'Ventes'); await sousOnglet(pg, 'Annonces');
         await pg.waitForSelector('[data-ebay-annonce]', { timeout: 10000 });
         await pg.waitForTimeout(600);
@@ -300,7 +322,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         await pg.screenshot({ path: path.join(os.tmpdir(), 'ebay-comptes-' + vp.width + '.png'), fullPage: true });
       });
       await essaie('déconnecter le compte 3', async () => {
-        await choisirVue(pg, K3);
+        await sousOnglet(pg, 'Offres'); await choisirVue(pg, K3);
         await sousOnglet(pg, 'Compte');
         await pg.waitForSelector('[data-ebay-comptes]', { timeout: 10000 });
         const n = await pg.$eval('[data-ebay-comptes]', (e) => e.getAttribute('data-ebay-comptes'));
@@ -318,7 +340,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         dit(d.length === 1 && d[0].compte === K3 && d[0].confirme === true, 'Oui ⇒ UN envoi, pour le compte 3 seulement, confirmé', JSON.stringify(d));
         // (6 nov.) « Compte » mène à Paramètres → Comptes eBay (un écran à part, sans sélecteur de vue) :
         // on revient sur eBay, comme Julien, et on lit la vue et le sélecteur là où ils vivent.
-        if (!(await pg.$('#vrm-sel-compte-ebay'))) { await pg.goto(`http://localhost:${PORT}/?tab=plat_ebay`, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('[data-ebay-vue]', { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(600); }
+        if (!(await pg.$('#vrm-sel-compte-ebay'))) { await sousOnglet(pg, 'Offres'); }
         const vue = await pg.$eval('[data-ebay-vue]', (e) => e.getAttribute('data-ebay-vue')).catch(() => '');
         const opts = await pg.$$eval('#vrm-sel-compte-ebay option', (l) => l.map((o) => o.value));
         dit(vue === '*' && opts.length === 3 && !opts.includes(K3), 'la vue réglée sur le compte déconnecté retombe sur « Tous » ; il sort du sélecteur', `${vue} · ${JSON.stringify(opts)}`);
@@ -332,13 +354,12 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
     {
       const { ctx, pg, errs } = await ouvrir(b, { width: 1512, height: 950 });
       await essaie('un seul compte', async () => {
-        await pg.goto(`http://localhost:${PORT}/?tab=plat_ebay`, { waitUntil: 'domcontentloaded' });
-        await pg.waitForSelector('[data-ebay-vente]', { timeout: 15000 });
-        await pg.waitForTimeout(800);
+        await sousOnglet(pg, 'Offres');
         const sel = (await pg.$$('#vrm-sel-compte-ebay')).length;
-        const r = await resume(pg);
         dit(sel === 0, 'un seul compte eBay ⇒ AUCUN sélecteur', String(sel));
-        dit(/\b80(,00)?\s*€/.test(r) && !/comptes?\b|paire_/i.test(r), 'le résumé est celui d\'avant (80 €, sans « N comptes »)', r.replace(/\s+/g, ' '));
+        await VENTES_NATIF(pg);
+        const v = await ventesNatif(pg);
+        dit(v.length === 1 && v[0].id === '11-0001', 'Ventes : sa vente eBay', JSON.stringify(v.map((x) => x.id)));
         await sousOnglet(pg, 'Annonces');
         await pg.waitForSelector('[data-ebay-annonce]', { timeout: 10000 });
         const a = await annonces(pg);

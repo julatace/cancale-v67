@@ -63,6 +63,52 @@ export function estLue(e, lu) {
 // Le nombre de non-lues, à partir des scalaires. `n` inconnu ⇒ `null`.
 // `depuis` (le plus petit numéro encore gardé par le serveur) : une entrée
 // purgée n'est plus dans la liste, elle ne compte plus dans la pastille.
+// (29 nov., lot achats-plus) LA PASTILLE DE LA CLOCHE : une pastille par endroit, sans double compte (Julien : « Messages 49
+// et la cloche 9+ comptent en partie la même chose »). MESURÉ (lecture seule, 29 nov.) : 146 non lues depuis le 20 nov. ;
+// 114 des 7 derniers jours ; parmi elles 31 ouvrent Messages (les offres — comptées par la pastille de Messages), 25 Ventes,
+// 25 Achats (bordereaux, colis à retirer, retours — chacun compté par SA pastille). La cloche compte ce qui reste : les
+// non lues des 7 derniers jours (la règle « non lu » du 16 oct., src/messagesNonLus.js) qui n'ouvrent PAS un écran à
+// pastille. `ix` : l'index rangé par le serveur ([seq, minute, onglet], api/_lib/journal-notifs.js `indexJournal`) ;
+// absent (journal d'avant) ⇒ `null` : l'appelant garde l'ancien compte, jamais un 0 inventé.
+export const ONGLETS_A_PASTILLE = Object.freeze(['messages', 'ventes', 'achats']);
+export const CLOCHE_JOURS = 7;
+export function nombreNonLuesCloche(ix, lu, { maintenant = Date.now(), jours = CLOCHE_JOURS, ailleurs = ONGLETS_A_PASTILLE } = {}) {
+  if (!Array.isArray(ix)) return null;
+  const l = lu && typeof lu === 'object' ? lu : {};
+  const j = ent(l.luJusqua), une = new Set(Array.isArray(l.lus) ? l.lus : []);
+  const borne = Math.floor((maintenant - jours * 864e5) / 60000);
+  let n = 0;
+  for (const x of ix) {
+    if (!Array.isArray(x) || !Number.isSafeInteger(x[0]) || !Number.isFinite(Number(x[1]))) continue;
+    const [seq, minute, onglet] = x;
+    if (seq <= j || une.has(seq)) continue;
+    if (Number(minute) < borne) continue;
+    if (ailleurs.includes(String(onglet || ''))) continue;
+    n++;
+  }
+  return n;
+}
+// (29 nov., finitions-29 — §5 « un seul nombre par notion ») LA FEUILLE DE LA CLOCHE dit le MÊME nombre que la pastille :
+// la même règle (`nombreNonLuesCloche`), sur l'index que le serveur range (`journal.ix`) — sinon (journal d'avant) l'ancien
+// compte, comme la pastille. Le reste des non lues est RANGÉ (rien de caché) : celles qui ouvrent Messages, Ventes ou Achats
+// (comptées par LEUR pastille) et celles de plus de `jours`. `ix` absent ⇒ `{ cloche: null }` (l'appelant dit l'ancien total).
+export function repartitionNonLues(ix, lu, { maintenant = Date.now(), jours = CLOCHE_JOURS, ailleurs = ONGLETS_A_PASTILLE } = {}) {
+  const cloche = nombreNonLuesCloche(ix, lu, { maintenant, jours, ailleurs });
+  if (cloche === null) return { cloche: null, ailleurs: {}, anciennes: 0 };
+  const l = lu && typeof lu === 'object' ? lu : {};
+  const j = ent(l.luJusqua), une = new Set(Array.isArray(l.lus) ? l.lus : []);
+  const borne = Math.floor((maintenant - jours * 864e5) / 60000);
+  const par = {}; let anciennes = 0;
+  for (const x of ix) {
+    if (!Array.isArray(x) || !Number.isSafeInteger(x[0]) || !Number.isFinite(Number(x[1]))) continue;
+    const [seq, minute, onglet] = x;
+    if (seq <= j || une.has(seq)) continue;
+    if (Number(minute) < borne) { anciennes++; continue; }
+    const o = String(onglet || '');
+    if (ailleurs.includes(o)) par[o] = (par[o] || 0) + 1;
+  }
+  return { cloche, ailleurs: par, anciennes };
+}
 export function nombreNonLues(n, lu, depuis = 1) {
   if (!Number.isSafeInteger(n) || n < 0) return null;
   const l = lu && typeof lu === 'object' ? lu : {};

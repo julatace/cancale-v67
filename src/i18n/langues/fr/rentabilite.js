@@ -1,6 +1,7 @@
 // fr · « Rentabilité : ce que tu vends le mieux, coût réel de chaque vente » (21 nov., lot rentabilite) — docs/passation/2026-11-21-rentabilite.md
 export default {
   "cr.net": "Bénéfice net de la paire",
+  "cr.net.art": "Bénéfice net de l’article",
   "cr.commission": "Commission notée",
   "cr.emballage": "Emballage",
   "cr.boost": "Boost, mise en avant",
@@ -41,6 +42,7 @@ export default {
   "rt.racheter": "À racheter en priorité",
   "rt.racheter.peu": "Pas encore assez de ventes : {n} ventes reliées et datées par groupe au moins",
   "rt.parPaire": "{p} par paire",
+  "rt.parPaire.art": "{p} par article",
   "rt.parJour": "{p} / jour",
   "rt.delai": "vendue en {d}",
   "rt.prixMoyen": "prix moyen {p}",
@@ -54,5 +56,22 @@ export default {
   "rt.couv.autres": "{n} non reconnues (Autres)",
   "rt.regroupe": "Ce qui a été regroupé",
   "rt.regroupe.sous": "{n} groupes · pour l’affichage, jamais pour relier une paire",
-  "rt.regroupe.reste": "et {n} autres"
+  "rt.regroupe.sous.art": "{n} groupes · pour l’affichage, jamais pour relier un article",
+  "rt.regroupe.reste": "et {n} autres",
+  "rt.axe.source": "Source",
+  "rs.tousAchats": "Tous tes achats, par source",
+  "rs.auPlus": "au plus {p}",
+  "rs.rienRevendu": "rien revendu",
+  "rs.revendus": "{k} revendus sur {n}",
+  "rs.achetes": "{n} achetés",
+  "rs.taux": "{t} % revendus",
+  "rs.surDatees": "sur {n} datées",
+  "rs.pasSu": "Pas encore calculé : ouvre Achats",
+  "rs.pasSaisie": "Source pas saisie",
+  "rs.couv": "Moyenne sur {k} des {n} reventes",
+  "rs.couv.sansAchat": "{n} ventes sans achat relié",
+  "rs.couv.pasLu": "{n} achats pas lus ici",
+  "rs.couv.vintedPasLus": "achats Vinted pas lus",
+  "rs.pourquoi": "Pourquoi ?",
+  "rs.pourquoi.texte": "Une vente ne compte pour une source que si elle est reliée à son achat (son n° de transaction, ou le N° écrit sur l’achat) — jamais par le titre. Le bénéfice moyen ne porte que sur les reventes au prix d’achat connu ; le taux = revendus ÷ achetés ; le délai va de l’achat à la vente. Ce bilan couvre tous tes achats, pas la période choisie."
 };

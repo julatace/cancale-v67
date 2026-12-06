@@ -15,8 +15,10 @@ const SRC_APP = fs.readFileSync(path.join(RACINE, 'src/ouvrirPanneau.js'), 'utf8
 const SRC_EXT = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension/vrm-badge.js'), 'utf8');
 
 function chargerApp(src) {
-  const code = src.replace(/^export (const|function|let) /gm, '$1 ') + '\n;({ lienPanneau });';
-  return vm.runInNewContext(code, { URLSearchParams, encodeURIComponent });
+  // (25 nov.) src/ouvrirPanneau.js importe la porte (`agirMaintenant`, lot agir-si-connecte) pour `ouvrirPanneau` ; ce
+  // banc n'exécute que `lienPanneau` (pure) : l'import est retiré et la porte, jamais appelée ici, est un bouchon qui lève.
+  const code = src.replace(/^import [^\n]*$/gm, '').replace(/^export (const|function|let) /gm, '$1 ') + '\n;({ lienPanneau });';
+  return vm.runInNewContext(code, { URLSearchParams, encodeURIComponent, agirMaintenant: () => { throw new Error('la porte n’est pas jouée par ce banc'); } });
 }
 // Le vocabulaire que l'APP envoie : src/actionsExtension.js (chantier actions-extension) s'il est là, sinon sa copie.
 const F_ACTIONS = path.join(RACINE, 'src/actionsExtension.js');
@@ -40,17 +42,31 @@ function chargerExt(src) {
   return { lire, application };
 }
 
+function fichiersApp() {
+  const out = []; const tour = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== '__sections__') tour(f); } else if (/\.(jsx?|mjs)$/.test(e.name)) out.push(f); } };
+  tour(path.join(RACINE, 'src')); return out;
+}
 function verifier(srcApp, srcExt) {
   const fautes = [];
   const app = chargerApp(srcApp); const ext = chargerExt(srcExt);
   const { PAGES_LIEN, ACTIONS_LIEN } = ext.lire('https://www.vinted.fr/');
-  const ONGLETS = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'notifications', 'automatisations', 'parametres'];
-  const vocab = vocabulaire().concat([['articles', 'masquer'], ['commandes', ''], ['messagerie', ''], ['notifications', ''], ['accueil', '']]);
+  // 5.473 (Julien, 1er déc. : « non enlève ») : la page « Notifications » est RETIRÉE du panneau. Les onglets sont lus dans
+  //    l'extension (`ONGLETS5`) : une page que le panneau n'a plus ne peut être ni visée par l'app ni servie par le lecteur.
+  const ONGLETS = ((/const ONGLETS5 = \[([^\]]*)\]/.exec(srcExt.replace(/\/\/[^\n]*/g, '')) || ['', ''])[1].match(/'([a-z]+)'/g) || []).map((x) => x.slice(1, -1));
+  if (!ONGLETS.includes('accueil')) fautes.push('les onglets du panneau (ONGLETS5) ne sont pas lisibles');
+  const RETIREES = ['notifications'];
+  for (const p of RETIREES) if (ONGLETS.includes(p)) fautes.push(`la page retirée « ${p} » est encore un onglet du panneau`);
+  const vocab = vocabulaire().concat([['articles', 'masquer'], ['commandes', ''], ['messagerie', ''], ['accueil', '']]);
+  // Aucune page de l'app (son vocabulaire, ses appels `ouvrirPanneau` / `lienPanneau` écrits en dur) ne vise une page retirée.
+  for (const [page] of vocab) if (RETIREES.includes(page)) fautes.push(`l'app vise encore la page retirée « ${page} »`);
+  for (const f of fichiersApp()) { const t = fs.readFileSync(f, 'utf8'); if (/(?:ouvrirPanneau|lienPanneau)\(\{[^}]*page:\s*['"]notifications['"]/.test(t)) fautes.push(`${path.relative(RACINE, f)} ouvre encore le panneau sur « notifications »`); }
+  // Un ANCIEN lien `page=notifications` (gardé, partagé) retombe sur l'Accueil, sur chaque site.
+  for (const h of ['https://www.vinted.fr/', 'https://www.leboncoin.fr/', 'https://fr.vestiairecollective.com/']) { const x = ext.lire(h + '?vrm=panneau&page=notifications').r; if (!x || x.page !== 'accueil') fautes.push(`un ancien lien page=notifications (${new URL(h).hostname}) ⇒ ${x && x.page} au lieu de l’Accueil`); }
   for (const site of ['vinted', 'leboncoin', 'vestiaire']) for (const [page, action] of vocab) {
     const href = app.lienPanneau({ site, page, ids: ['123', 'ab-9'], action });
     const { r, remplace } = ext.lire(href);
     if (!r) { fautes.push(`l'extension ne lit pas ${href}`); continue; }
-    const ATTENDU = { articles: 'annonces', annonces: 'annonces', commandes: 'ventes', messagerie: 'messages', messages: 'messages', offres: 'messages', notifications: 'notifications', automatisations: 'automatisations', favoris: 'favoris', republier: 'annonces', prix: 'annonces', publier: 'annonces', vacances: 'parametres', accueil: 'accueil' };
+    const ATTENDU = { articles: 'annonces', annonces: 'annonces', commandes: 'ventes', messagerie: 'messages', messages: 'messages', offres: 'messages', automatisations: 'automatisations', favoris: 'favoris', republier: 'annonces', prix: 'annonces', publier: 'annonces', vacances: 'parametres', accueil: 'accueil' };
     if (!PAGES_LIEN[page] || r.page !== (ATTENDU[page] || PAGES_LIEN[page]) || !ONGLETS.includes(r.page)) fautes.push(`${site} page « ${page} » ⇒ onglet ${r.page} (inconnue du lecteur ?)`);
     if (action && r.action !== action) fautes.push(`${site} ${page} : l'action « ${action} » de l'app n'est pas comprise (rendu « ${r.action} »)`);
     if (r.ids.join(',') !== '123,ab-9') fautes.push(`${site} ${page} : ids ${r.ids.join(',')}`);
@@ -84,6 +100,8 @@ if (process.argv.includes('--mutation')) {
     ['ext : geste direct', 'ext', "annConfirme = { k: lienPanneau.action, ids: lienPanneau.ids.slice() };", "secuGeste(lienPanneau.action, lienPanneau.ids);"],
     ['ext : supprimer pré-choisi', 'ext', "masquer: 'masquer', afficher: 'afficher',", "masquer: 'masquer', supprimer: 'supprimer', afficher: 'afficher',"],
     ['ext : commandes mal routées', 'ext', "commandes: 'ventes'", "commandes: 'annonces'"],
+    ['ext : la page retirée resservie', 'ext', "notifications: 'accueil'", "notifications: 'notifications'"],
+    ['ext : la page retirée remise dans les onglets', 'ext', "'ventes', 'automatisations', 'sante', 'parametres'];", "'ventes', 'notifications', 'automatisations', 'sante', 'parametres'];"],
   ];
 
   let ok = 0;

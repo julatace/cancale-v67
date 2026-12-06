@@ -10,11 +10,11 @@
 .vrm-stva-chiffre b { font-size: 17px; font-weight: 700; color: var(--vrm-ink, #1d1d1f); }
 .vrm-stva-jauge { position: relative; height: 10px; border-radius: 999px; background: var(--fu-remplir, rgba(118,118,128,.12)); overflow: visible; }
 .vrm-stva-plein { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--vrm-muted, #6e6e73); max-width: 100%; }
-.vrm-stva.is-alerte .vrm-stva-plein { background: var(--vrm-warn, #b25000); }
+.vrm-stva.is-alerte .vrm-stva-plein { background: var(--vrm-warn, var(--n-ambre)); }
 .vrm-stva-trait { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--vrm-ink, #1d1d1f); }
 .vrm-stva-calme { margin: 0; font-size: 13px; line-height: 1.45; color: var(--vrm-muted, #6e6e73); }
-.vrm-stva-alerte { display: grid; gap: 4px; padding: 12px 14px; border-radius: 16px; background: var(--vrm-warn-soft, #fff4e5); border: 1px solid color-mix(in srgb, var(--vrm-warn, #b25000) 35%, transparent); }
-.vrm-stva-alerte b { font-size: 15px; color: var(--vrm-warn, #b25000); line-height: 1.35; }
+.vrm-stva-alerte { display: grid; gap: 4px; padding: 12px 14px; border-radius: 16px; background: var(--vrm-warn-soft, var(--n-ambre-fond)); border: 1px solid color-mix(in srgb, var(--vrm-warn, var(--n-ambre)) 35%, transparent); }
+.vrm-stva-alerte b { font-size: 15px; color: var(--vrm-warn, var(--n-ambre)); line-height: 1.35; }
 .vrm-stva-alerte span { font-size: 13px; line-height: 1.45; color: var(--vrm-ink, #1d1d1f); }
 .vrm-stva-porte { justify-self: start; min-height: 44px; margin-top: 6px; }
 .vrm-stva-pourquoi summary { min-height: 44px; display: flex; align-items: center; font-size: 13px; color: var(--vrm-muted, #6e6e73); cursor: pointer; }
@@ -42,10 +42,30 @@
 .vrm-tvm-chiffres b { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .vrm-tvm-chiffres span { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .vrm-tvm-muet { margin: 0; font-size: 13px; line-height: 1.45; color: var(--vrm-muted, #6e6e73); }
-.vrm-tvm-manque { display: grid; gap: 6px; padding: 12px 14px; border-radius: 16px; background: var(--vrm-warn-soft, #fff4e5); border: 1px solid color-mix(in srgb, var(--vrm-warn, #b25000) 35%, transparent); min-width: 0; }
-.vrm-tvm-manque b { font-size: 15px; color: var(--vrm-warn, #b25000); }
+.vrm-tvm-manque { display: grid; gap: 6px; padding: 12px 14px; border-radius: 16px; background: var(--vrm-warn-soft, var(--n-ambre-fond)); border: 1px solid color-mix(in srgb, var(--vrm-warn, var(--n-ambre)) 35%, transparent); min-width: 0; }
+.vrm-tvm-manque b { font-size: 15px; color: var(--vrm-warn, var(--n-ambre)); }
 .vrm-tvm-manque ul { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
 .vrm-tvm-manque li { font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
 .vrm-tvm-porte { justify-self: start; min-height: 44px; }
 .vrm-tvm-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .vrm-tvm-actions .vrm-b { min-height: 44px; }
+
+/* ── (2 déc., lot argent-v2 — « pas assez de graphisme ») Le seuil en ANNEAU : la part du seuil au centre, le chiffre en
+   grand à côté, ce qui reste en dessous. Jetons --n-* (graphite et vert la nuit), une teinte de donnée, l'encre pour la
+   part ; l'alerte garde sa forme. */
+.vrm-stva { gap: 12px; padding: 16px; border-radius: var(--n-r-carte, 12px); background: var(--n-carte, var(--vrm-surface)); border: 1px solid var(--n-bord, var(--vrm-line)); box-shadow: var(--n-ombre-carte, none); color: var(--n-encre, var(--vrm-ink)); }
+.vrm-stva-corps { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.vrm-stva-anneau { position: relative; flex: 0 0 auto; width: 76px; height: 76px; display: grid; place-items: center; }
+.vrm-stva-anneau svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.vrm-stva-anneau circle { fill: none; stroke-width: 7; }
+.vrm-stva-anneau-fond { stroke: var(--n-carte-2, rgba(118,118,128,.16)); }
+.vrm-stva-anneau-plein { stroke: var(--n-graphe-barre-fort, var(--n-encre)); stroke-linecap: round; }
+.vrm-stva.is-alerte .vrm-stva-anneau-plein { stroke: var(--n-encre, var(--vrm-ink)); }
+.vrm-stva-anneau b { position: relative; font: var(--n-t-second-fort, 600 13px/18px system-ui); color: var(--n-encre, var(--vrm-ink)); font-variant-numeric: tabular-nums; }
+.vrm-stva-chiffres { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vrm-stva-corps .vrm-stva-titre { font: var(--n-t-second, 400 13px/18px system-ui); color: var(--n-encre-2, var(--vrm-muted)); letter-spacing: 0; }
+.vrm-stva-corps .vrm-stva-chiffre { font: var(--n-t-second, 400 13px/18px system-ui); color: var(--n-encre-2, var(--vrm-muted)); }
+.vrm-stva-corps .vrm-stva-chiffre b { font: var(--n-t-affiche, 700 30px/36px system-ui); letter-spacing: -0.02em; color: var(--n-encre, var(--vrm-ink)); font-variant-numeric: tabular-nums; }
+.vrm-stva-corps .vrm-stva-calme { font: var(--n-t-second-fort, 600 13px/18px system-ui); color: var(--n-encre-2, var(--vrm-muted)); font-variant-numeric: tabular-nums; }
+.vrm-stva-pourquoi summary { color: var(--n-encre-2, var(--vrm-muted)); }
+.vrm-stva-pourquoi p { color: var(--n-encre-2, var(--vrm-muted)); }
