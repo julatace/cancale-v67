@@ -2495,13 +2495,59 @@ textes par défaut rangés) ⇒ une version par défaut SANS offre (`defautsFavo
 graine de son compte VRM, 5 langues, relue par `ANNONCE_OFFRE` = `annonceOffreFavori`) part, puis l'offre ; dit une fois au
 journal. `offre_annonce_demande` ne reste que si même ce repli est impossible. audit-favoris-demande A9, A10.
 
+## 5 déc. · Un favori « à vérifier » se résout seul (ext. 5.552.0, `averifierseul` ; branche `claude/a-verifier-seul`)
+
+**La demande** : aucune rangée de favori ne doit rester « À vérifier » pour que Julien la vérifie à la main. Règles
+inchangées : envoi par les requêtes de la page vinted.fr (liste blanche), rythme 20–60 s au hasard, plafonds ; tout 403/429
+pose la pause, captcha ⇒ arrêt ; « Envoyé » seulement relu.
+
+**Ce qui existait** (mesuré avant de coder) : la 5.550 (#1777) rend la relecture d'après l'envoi TOLÉRANTE (id rendu par
+`replies`, texte normalisé, jamais un autre auteur, 3 essais) — mais un envoi pas relu reste « à vérifier » pour toujours.
+`verifierFavorisAVerifier` (5.476/5.523) relisait déjà seul un « à vérifier »… seulement pour le chemin des CLICS
+(`faits[nid].envoi` avec un ancien n° de conversation) : le chemin des REQUÊTES (5.549, par défaut) ne gardait rien, la
+relecture ne le voyait jamais ; et elle réessayait toutes les 10 min sans fin, sans jamais dire pourquoi. La #1778 (5.551)
+ne touche que l'affichage.
+
+**Ce qui est fait** (`vinted-sync-extension/background.js`) :
+- le chemin des requêtes garde, AVANT toute écriture (offre puis message), la conversation de CE favori :
+  `faits[nid].envoi = { conv: uuid, req: 1, t, at, item, qui }`, plus l'id rendu par `replies` (`idm`) s'il n'est pas relu ;
+- `verifierFavorisAVerifier` (alarme `vrm-relais`, 30 s) prend aussi ces envois ; jamais pendant une pause de Vinted, une
+  vérification, « Tout arrêter », un envoi en cours, un autre compte ; dans le budget de LECTURE (`gardeLecture`, classe
+  `enligne`) ; la conversation relue par la MÊME lecture que la relecture d'après l'envoi (`vintedPage` GET de
+  `messaging/main/conversations/{uuid}`, sans paramètre : une requête à la fois, refusée pendant une pause, pause posée sur
+  tout 403/429) ; aucune écriture. Cette lecture vit dans le chemin des REQUÊTES (`relireFavoriParRequetes`), jamais dans
+  `verifierFavorisAVerifier` : le chemin de la PAGE reste sans aucune requête de VRM (`audit-favoris-discretion` D5b, rouge
+  dans la 1re version de la PR parce que le GET était écrit dans `verifierFavorisAVerifier`, vert depuis) ;
+- l'issue (`issueRelectureFavori`) : SON texte ou l'id rendu retrouvé (`messageFavoriDans`, la règle de la 5.550) ⇒
+  `trancher` parti (« Envoyé ») ; la conversation lue EN ENTIER (une page, chaque message écrit porte un auteur lu), aucun
+  message de lui ⇒ `trancher` pas parti (« Pas envoyé · relu sur Vinted : rien n'est parti ») et le registre « jamais deux
+  fois » (`m`) effacé ; sinon (pas servie, autres pages, message sans auteur, un AUTRE message de lui, 403/429) rien n'est
+  conclu ;
+- relectures BORNÉES pour les deux chemins (page et requêtes) : `memo[nid] = {at, n}`, au plus 5 (`AVERIFIER_MAX`), espacées
+  de 10, 20, 40, 60 min ; une lecture refusée par la pause ou sans onglet ne compte pas ; chaque relecture sans conclusion pose
+  `faits[nid].verif` (« Relu sur Vinted n fois, pas encore sûr · nouvelle relecture vers hh:mm » sur la rangée du panneau) ; la
+  5ᵉ pose `verifFin.pourquoi` et la rangée dit en clair : « Pas confirmé après 5 relectures : la conversation est trop longue
+  pour être lue en entier. Regarde la conversation sur Vinted. » (5 langues, `vrm-ui.js`).
+
+**Preuves** : `scripts/audit-favoris-a-verifier-seul.cjs` (vrai background.js, faux Vinted) — S1 pause ⇒ rien, pause finie
+⇒ relu ; S2 trouvé ⇒ Envoyé (texte, id) ; S3 lue en entier sans lui ⇒ Pas parti + registre effacé ; S4 pas sûr ⇒ rien de
+conclu ; S5 5 relectures au plus puis la raison, budget épuisé ⇒ rien ; S6 403 ⇒ pause, plus rien ; S7 de bout en bout ;
+S8 aucune écriture. 18 verts ; rouge sur origin/main (`AUDIT_BG`, 14 rouges) ; `--prouve` : 9 mutations toutes rouges.
+Rendu : `scripts/bancs/panneau-favoris-tableau.cjs` section AV (captures `*-AV-1-a-verifier`, `*-AV-2-resolu`).
+
+**Limites** : l'écran Favoris de l'APP lit l'état du serveur (« à vérifier » puis envoyé / pas parti après le `trancher`) ;
+la raison détaillée après 5 relectures n'est dite que sur la rangée du PANNEAU de l'extension. Les « à vérifier » d'avant la
+5.552 par les requêtes n'ont pas de conversation gardée : ils restent à trancher à la main (« C'est parti » / « Pas parti »).
+
+**Geste de Julien** : installer l'extension 5.552.0.
+
 ## 5 déc. 2026 — L'onglet de travail tenu, refait sur main (extension 5.555.0, `travailtenu`, PR remplaçant #1596)
 
 **Ce que Julien avait vu** (1er déc., 14:41, jujuf38, ext. 5.476) : « Envoi arrêté : l'onglet de travail de VRM a été fermé »,
 « 0 sur 1 envoyés · 1 annulé » — il n'avait rien fermé. Le correctif (#1596, 5.479.0, récit `2026-12-01-onglet-travail-tenu.md`
 sur sa branche) n'a jamais été fusionné ; le tri du 5 déc. (`2026-12-05-tri-pr.md`, #1596 / #1675) l'a trouvé encore utile.
 
-**Toujours sur main 5.551** : `tabs.onRemoved` posait `fermeAt` sur TOUTE disparition du n° de l'onglet de travail, et la file
+**Toujours sur main 5.551 (et 5.552)** : `tabs.onRemoved` posait `fermeAt` sur TOUTE disparition du n° de l'onglet de travail, et la file
 de la carte lit `fermeAt > debut` comme « il l'a fermé » ⇒ arrêt (`travail_ferme`). `tabs.onReplaced` n'était pas écouté
 (renuméroté ⇒ mémo périmé, un DEUXIÈME onglet de travail épinglé), un onglet déchargé n'était ni tenu ni rechargé (un 2ᵉ
 onglet, ou un geste « élément introuvable »), une page partie hors de Vinted finissait « identité non confirmée ».
