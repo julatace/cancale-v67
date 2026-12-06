@@ -193,8 +193,10 @@ const fichiers = (t, dossier) => t.replace(/from '(\.\.?\/[^']+)'/g, (m, f) => `
   console.log('── 3. Le branchement (lu dans le code, sans commentaires)');
   const STATS = sansCommentaires(lire('src/ecrans/Stats.jsx'));
   const APP = sansCommentaires(require('./_source-app.cjs').sourceApp());
-  dit(/venduEtRecu\(barres, \(de, a\) => ligneUrssaf === undefined \? \{ valeur: null, raison: 'encours' \} : recuPublieEntre\(ligneUrssaf, \{ de, a \}\)\)/.test(STATS), 'Statistiques : le reçu de chaque barre est `recuPublieEntre` (la ligne de Ventes), jamais recalculé');
-  dit(/<StatsPlus (natif=\{sansPanorama\} )?b=\{b\} V=\{vendu === undefined \? undefined : V\}/.test(STATS), 'Statistiques : « En bref » lit le MÊME `venduPeriode` que la tuile « Vendu »');
+  // (5 déc., stats sans doublon) « Vendu et reçu » est retiré : le reçu de chaque barre est celui de l'Évolution
+  // (`serieEvolution` ⇒ `venduEtRecu`), nourrie de la MÊME ligne publiée par Ventes.
+  dit(/recuEntre: \(de, a\) => \(ligneUrssafPlus === undefined \? \{ valeur: null, raison: 'encours' \} : recuPublieEntre\(ligneUrssafPlus, \{ de, a \}, maintenant\)\)/.test(STATS), 'Statistiques : le reçu de chaque barre est `recuPublieEntre` (la ligne de Ventes), jamais recalculé');
+  dit(/<StatsPlus natif=\{sansPanorama\} evolution=\{[^}]*\} V=\{vendu === undefined \? undefined : V\}/.test(STATS), 'Statistiques : « En bref » lit le MÊME `venduPeriode` que la tuile « Vendu »');
   dit(/const urssafAPayerCarte = [\s\S]{0,400}montantPeriodeUrssaf\(due, ligne, tauxUrssaf\(\)\)/.test(APP), 'la carte : URSSAF à payer = `montantPeriodeUrssaf` (la règle du rappel de Ma journée)');
   dit(/useValeurStockCarte\(AUTH\.user\?\.id \|\| ''\)/.test(APP), 'la carte : valeur du stock = la publication d’Annonces (`useValeurStock`)');
   const CM = sansCommentaires(lire('src/design/CarteMois.jsx'));

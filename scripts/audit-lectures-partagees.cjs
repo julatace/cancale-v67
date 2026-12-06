@@ -21,7 +21,8 @@
 //  11. une écriture de lignes NOMMÉES ne vide que ce qui peut les porter (31 oct.) ;
 //  12. un passage de FOND déclaré accepte une réponse de moins de 15 s (31 oct.) ;
 //  13. une route qui DÉCLARE ses lignes (`vrmEcritLignes`) ne vide que ce qui peut les porter (intégration g1) ;
-//  14. deux lectures `no-store` parties au même moment n'en font qu'une ; jamais une réponse finie (4 déc.).
+//  14. deux lectures `no-store` parties au même moment n'en font qu'une ; jamais une réponse finie (4 déc.) ;
+//  15. jamais deux lectures identiques EN VOL : retirée par une écriture, la suivante attend sa fin puis part (5 déc.).
 //  `--prouve` réaffaiblit la règle (cinq mutations) et exige du ROUGE.
 //  Lancer : node scripts/audit-lectures-partagees.cjs [--prouve]
 // ════════════════════════════════════════════════════════════════════════════
@@ -285,6 +286,34 @@ async function verifier(mod) {
     await Promise.all([lp4.fetch(U, { ...H('A'), cache: 'reload' }), lp4.fetch(U, { ...H('A'), cache: 'reload' })]);
     dit(S.appels.length === 2, '14. un autre mode de cache (`reload`) passe toujours tel quel', S.appels.length);
   });
+  // 15. (5 déc., vitesse-ouverture ; banc charge-navigateur « coupe » : `ebay_programmees` ×2 en vol à l'ouverture de Ventes)
+  //     Une lecture EN COURS retirée du partage par une écriture (ou un signal) : la lecture identique demandée après ne
+  //     la rejoint pas (elle rendrait la ligne d'avant) et ne part pas non plus EN MÊME TEMPS — elle attend la fin de
+  //     la première, puis part (réponse neuve). Bornée : une première qui traîne ne la retient pas au-delà de l'attente.
+  await essaie('15. jamais deux en vol', async () => {
+    const tick = () => new Promise((ok) => setTimeout(ok, 5));
+    const F = faux(); const lp = mod.creerLecturesPartagees(F.f, BASE, { maintenant, attenteVol: 80 });
+    const P = BASE + '/rest/v1/app_data?id=eq.ebay_programmees&select=items:data->items';
+    let lacher; F.servir(() => new Promise((ok) => { lacher = () => ok(new Response('[{"id":"avant"}]', { status: 200 })); }));
+    const p1 = lp.fetch(P, H('A'));
+    F.servir(() => new Response('[]', { status: 201 }));
+    await lp.fetch(BASE + '/rest/v1/app_data?on_conflict=id', { method: 'POST', body: JSON.stringify({ id: 'main', data: {} }), headers: { Authorization: 'Bearer A' } });
+    F.servir(() => new Response('[{"id":"apres"}]', { status: 200 }));
+    const p2 = lp.fetch(P, H('A'));
+    await tick();
+    const n = () => F.appels.filter((x) => x.url === P).length;
+    dit(n() === 1, '15. la première est retirée par une écriture : la suivante ne part pas tant qu’elle est en vol', n());
+    lacher();
+    const [j1, j2] = await Promise.all([(await p1).json(), (await p2).json()]);
+    dit(n() === 2 && j1[0].id === 'avant' && j2[0].id === 'apres', '15. … elle part à sa fin et rend la réponse NEUVE (jamais celle d’avant l’écriture)', `${n()} · ${j1[0].id}/${j2[0].id}`);
+    const G = faux(); const lp2 = mod.creerLecturesPartagees(G.f, BASE, { maintenant, attenteVol: 80 });
+    G.servir(() => new Promise(() => {}));            // ne répond jamais
+    lp2.fetch(P, H('A'));
+    lp2.invalider();
+    G.servir(() => new Response('[{"id":"frais"}]', { status: 200 }));
+    const r = await Promise.race([lp2.fetch(P, H('A')), new Promise((ok) => setTimeout(() => ok(null), 600))]);
+    dit(!!r && G.appels.length === 2, '15. une première qui ne répond pas ne retient la suivante que le temps de l’attente', G.appels.length);
+  });
   return { ko, echecs };
 }
 
@@ -308,6 +337,8 @@ async function verifier(mod) {
       'prefixe-partout': [/const commence = \(x\) => P\.some\(\(p\) => String\(x\)\.startsWith\(p\)\);/, 'const commence = () => false;'],
       'no-store-fini': [/strict \? e\.fin == null && maintenant\(\) - e\.debut <= JOINT_STRICT_MS : /, ''],
       'no-store-sans-borne': [/maintenant\(\) - e\.debut <= JOINT_STRICT_MS/, 'true'],
+      'deux-en-vol': [/const avant = strict \? null : retirees\.get\(cle\);/, 'const avant = null;'],
+      'attente-sans-borne': [/new Promise\(\(ok\) => setTimeout\(ok, attenteVol\)\)/, 'new Promise(() => {})'],
       'ecriture-ignoree': [/      vider\(\);\n      const p = fetchOrig\(input, init\);\n      Promise\.resolve\(p\)\.then\(vider, vider\);\n      return p;/, '      return fetchOrig(input, init);'],
     };
     for (const [nom, [re, rep]] of Object.entries(MUT)) {
