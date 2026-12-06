@@ -61,7 +61,7 @@ async function lancer(src) {
     dit(r2.code !== 'quota-jour' && gestes(f2) > 0, 'A. 49 en base : la 50ᵉ passe', `${r2.code || r2.etape}`);
   });
   await essai('B', async () => {
-    const f = monter(src, { lectureKO: (u) => /id=like\.coffre_111_\*/.test(u) }); const r = await appel(f);
+    const f = monter(src, { lectureKO: (u) => /id=like\.coffre\\?_111\\?_\*/.test(u) }); const r = await appel(f);
     dit(r.accepte === false && gestes(f) === 0, 'B. la base ne répond pas pour compter le jour : refusé, rien chez Vinted (fail-closed)', `${r.code || r.etape} · ${gestes(f)} requête(s)`);
   });
   for (const [quoi, vb] of [

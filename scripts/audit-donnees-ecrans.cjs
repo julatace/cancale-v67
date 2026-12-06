@@ -174,7 +174,9 @@ const charger = (noms, ctx) => {
     const debutMois = new Date(); debutMois.setHours(0, 0, 0, 0); debutMois.setDate(1);
     const lignes = [
       { plateforme: 'Vinted', ts: debutMois.getTime() + 60e3, eur: 40 },
-      { plateforme: 'eBay', ts: now - 3600e3, eur: 88 },
+      // ⚠️ (1er déc., bancs-mois) « il y a 1 h » : le 1er avant 1 h, c'est le mois d'AVANT (rouge à minuit) — au plus la
+      // moitié du chemin depuis le début du mois, toujours ce mois-ci, toujours dans le passé.
+      { plateforme: 'eBay', ts: now - Math.min(3600e3, (now - debutMois.getTime()) / 2), eur: 88 },
       { plateforme: 'Leboncoin', ts: debutMois.getTime() - 60e3, eur: 999 },   // la veille du 1er, à 23 h 59
     ];
     const r = c.resumeVendu(lignes, now);
@@ -203,7 +205,9 @@ const charger = (noms, ctx) => {
     dit(d.vc && d.vc.ca == null && /pas lues/.test(d.vc.note), 'Vestiaire illisible ⇒ « pas lues », jamais « pas encore de vente »', JSON.stringify(d.vc));
     const e = ligne([], lbcV);
     dit(e.lbc && e.lbc.ca == null && /prix inconnu/.test(e.lbc.note), 'Leboncoin : un prix inconnu n’est plus 0 € (« — » et dit)', JSON.stringify(e.lbc));
-    dit(/<Dashboard [^>]*ventesVc=\{ventesVcCoque\}/.test(APPc), 'la coque passe les ventes Vestiaire aux Statistiques');
+    // (24 nov., main-vert) `<Dashboard pilotage={… <StatsPilotageApp …/> …}` : un `>` vit dans ses props ⇒ la balise se lit jusqu'à la fin de sa garde.
+    const iDash = APPc.indexOf('<Dashboard '), baliseDash = iDash >= 0 ? APPc.slice(iDash, APPc.indexOf('</GardeEcran>', iDash)) : '';
+    dit(/\sventesVc=\{ventesVcCoque\}/.test(baliseDash), 'la coque passe les ventes Vestiaire aux Statistiques');
   });
 
   console.log('\n── G2 / D2 · Les dates écrites');
@@ -228,7 +232,8 @@ const charger = (noms, ctx) => {
     dit(o.auj === '2026-11-01' && o.jour === '2026-11-01', 'le 1er novembre à 0 h 30 (Paris) est le 1er novembre, pas le 31 octobre', JSON.stringify(o));
     dit(/const auj = dateLocaleISO\(\);/.test(APPc), 'Comptabilité : une charge saisie s’y date par défaut (jour local)');
     dit(/const monthKey=dateLocaleISO\(\)\.slice\(0,7\);/.test(APPc), 'le récap mensuel se déclenche au 1er LOCAL');
-    dit(!/joursVenteSet\.add\(d\.toISOString/.test(APPc) && /joursVenteSet\.add\(cleJourLocal\(/.test(APPc), '« jours où tu as vendu » au jour local');
+    // (30 nov., lot benefices-jours) `jourVente` (src/ventesJours.js) = le jour de PARIS, la règle de cette section.
+    dit(!/joursVenteSet\.add\(d\.toISOString/.test(APPc) && /joursVenteSet\.add\((?:cleJourLocal|jourVente)\(/.test(APPc), '« jours où tu as vendu » au jour local (de Paris)');
     dit(!/const moisEnCours = new Date\(\)\.toISOString\(\)/.test(APPc), 'l’objectif proposé compare les mois au mois local');
   }
 

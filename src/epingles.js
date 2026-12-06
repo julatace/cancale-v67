@@ -22,7 +22,7 @@ export const CLE_EPINGLES = 'vrm_epingles';
 export const MAX_EPINGLES = 20;
 const str = (v) => String(v == null ? '' : v);
 export const cleEpingle = (uid, id) => `a:${str(uid)}:${str(id)}`;
-const cleN = (v) => { let s = str(v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const cleN = (v) => { let s = str(v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 
 // Ce que la ligne porte, propre (une valeur abîmée ne casse rien, elle est ignorée).
 export function epinglesPropres(v) {

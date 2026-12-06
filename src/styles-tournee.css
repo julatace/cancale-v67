@@ -49,7 +49,7 @@
 .vrm-tr-num { font-family: var(--vrm-police-mono, ui-monospace, monospace); font-size: 13px; padding: 4px 8px; border-radius: 999px; background: var(--vrm-card2); color: var(--vrm-ink); }
 .vrm-tr-num.is-plus { color: var(--vrm-muted); }
 /* Téléphone : les N° sont des pastilles, la même liste en texte se tait. */
-.vrm-tr-texte:has(.vrm-tr-numeros) .vrm-tr-s { display: none; }
+.vrm-tr-texte[data-vrm-d100] .vrm-tr-s { display: none; }
 .vrm-tr-sans { font-size: 13px; color: var(--vrm-muted); align-self: center; }
 @media (max-width: 599px) {
   .vrm-tr-compte { display: none; }
@@ -62,7 +62,7 @@
   .vrm-tr-etape:first-child { border-left: 0; }
   .vrm-tr-etapes .vrm-tr-bouton { grid-template-columns: 32px minmax(0, 1fr); align-items: start; height: 100%; min-height: 88px; padding: 16px 20px 16px 16px; }
   .vrm-tr-chevron, .vrm-tr-numeros { display: none; }
-  .vrm-tr-texte:has(.vrm-tr-numeros) .vrm-tr-s { display: block; }
+  .vrm-tr-texte[data-vrm-d100] .vrm-tr-s { display: block; }
   .vrm-tr-etapes .vrm-tr-t { padding-top: 5px; }
 }
 

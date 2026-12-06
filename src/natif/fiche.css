@@ -50,7 +50,7 @@
 
   /* ── 2. L'en-tête produit ── */
   .nf-tete { padding: 0 var(--n-marge); }
-  .nf-titre { margin: 0; font: var(--n-t-section); letter-spacing: -.2px; color: var(--n-encre); overflow-wrap: anywhere; }   /* jamais coupé (Julien) : un titre long prend ses lignes */
+  .nf-titre { margin: 0; font: var(--n-t-section); letter-spacing: var(--n-ap-section); color: var(--n-encre); overflow-wrap: anywhere; }   /* jamais coupé (Julien) : un titre long prend ses lignes */
   .nf-etiquettes { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
   .nf-etiquette, .nf-etiquettes > span:not([class]) {
     display: inline-flex; align-items: center; min-height: 26px; padding: 2px 10px; border-radius: var(--n-r-rond); box-sizing: border-box;
@@ -58,12 +58,16 @@
   }
   .nf-etiquette[data-nf-ton="ambre"] { background: var(--n-ambre-fond); color: var(--n-ambre); }
   .nf-etiquette[data-nf-ton="doublon"] { background: var(--n-doublon); color: var(--n-sur-doublon); }
+  /* (24 nov., vente-mail-annonce) « Pourquoi ? » : un lien discret à côté de la ligne d'état « pas su » ; sa raison en gris clair. */
+  .nf-pourquoi { display: inline-flex; align-items: center; min-height: 26px; padding: 2px 4px; border: 0; background: none; color: var(--n-encre-2); font: var(--n-t-legende); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; position: relative; }
+  .nf-pourquoi::after { content: ""; position: absolute; inset: -9px -6px; }   /* la cible au doigt : 44 px */
+  .nf-pourquoi-texte { margin: 8px 0 0; color: var(--n-encre-2); font: var(--n-t-legende); line-height: 1.4; }
 
   /* ── 3. Le prix en très grand, ses pastilles ── */
   .nf-prixbloc { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 0; padding: 10px var(--n-marge) 4px; }
   .nf-prix { appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--n-encre); text-align: start; }
   button.nf-prix { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .nf-prix-valeur { font: var(--n-t-grand); letter-spacing: -.6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .nf-prix-valeur { font: var(--n-t-grand); letter-spacing: var(--n-ap-grand); font-variant-numeric: var(--n-chiffres); white-space: nowrap; }
   .nf-prix-manque { font: var(--n-t-corps); color: var(--n-encre-2); }
   .nf-pastilles { display: flex; flex-wrap: wrap; column-gap: 6px; min-width: 0; }
   .nf-pastille { appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--n-encre); font: inherit; text-align: start; }
@@ -117,6 +121,12 @@
   .nf-val { margin: 0; min-width: 0; text-align: end; font: var(--n-t-corps); color: var(--n-encre); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .nf-valeur { font: var(--n-t-corps-fort); }
   .nf-val-touche { appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; justify-content: flex-end; min-height: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: end; cursor: pointer; }
+  /* (23 nov., revue UX #11) Prix d'achat / prix mini : un champ dessiné (contour fin, rayon 8, 36 de haut dans 44), « — € » vide. */
+  .nf-champ-faux { display: inline-flex; align-items: center; justify-content: flex-end; box-sizing: border-box; min-width: 92px; height: 36px; padding: 0 10px;
+    border: 1px solid var(--n-trait); border-radius: 8px; background: var(--n-carte); font: var(--n-t-corps-fort); font-variant-numeric: tabular-nums; color: var(--n-encre); }
+  .nf-champ-faux[data-nf-champ="vide"] { color: var(--n-encre-2); font-weight: 400; }
+  .nf-ligne[data-nf-ligne-prix] .nf-champ { outline-offset: -2px; border-radius: 8px; height: 36px; width: 110px; }
+  .nf-section[data-fd-courbe]:not(:has(:not([hidden]))) { display: none; }
   .nf-vide, .nf-pied { margin: 6px var(--n-marge) 0; padding: 0 16px; font: var(--n-t-legende); color: var(--n-encre-2); }
   .nf-vide { margin-top: 0; padding: 12px 16px; border-radius: var(--n-r-carte); background: var(--n-carte); font: var(--n-t-second); }
 
@@ -125,8 +135,13 @@
     display: grid; grid-template-columns: auto auto auto auto minmax(0, 1fr) auto; grid-template-areas: "site compte compte compte compte prix" "site vues fav date . etat";
     align-items: center; column-gap: 10px; row-gap: 0; min-height: 56px; padding: 8px 16px; box-sizing: border-box; color: var(--n-encre); text-decoration: none;
   }
-  a.nf-site { -webkit-tap-highlight-color: transparent; }
-  a.nf-site:active { background: var(--n-appui); }
+  /* (24 nov., main-vert) la rangée porte un vrai lien DANS sa cellule, étendu à toute la rangée (la rangée reste role="row") */
+  .nf-site[data-nf-lien] { position: relative; -webkit-tap-highlight-color: transparent; }
+  .nf-site[data-nf-lien]:active { background: var(--n-appui); }
+  .nf-site-lien { color: inherit; text-decoration: none; display: contents; }
+  .nf-site-lien::after { content: ""; position: absolute; inset: 0; }
+  .nf-site-lien:focus-visible::after { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .nf-site[data-nf-lien] .nf-geste { position: relative; z-index: 1; }
   .nf-site + .nf-site { box-shadow: inset 0 .5px 0 var(--n-trait); }
   .nf-site-tete { display: none; }
   .nf-c-site { grid-area: site; display: inline-flex; align-items: center; gap: 10px; min-width: 0; font: var(--n-t-corps-fort); }
@@ -146,9 +161,9 @@
   .nf-compte-site + .nf-compte-vide { display: none; }
   .nf-c-etat { grid-area: etat; justify-self: end; }
   /* (21 nov., ext. 5.426) « Vendue → retirée sur » : ambre = encore à retirer (un geste à faire). */
-  .nf-etat-site[data-nf-ton="ambre"] { background: var(--n-ambre-fond, #FFF4DD); color: var(--n-ambre, #8A4B00); }
+  .nf-etat-site[data-nf-ton="ambre"] { background: var(--n-ambre-fond, var(--n-ambre-fond)); color: var(--n-ambre, var(--n-ambre)); }
   /* (22 nov.) Vestiaire « à corriger » : le seul état de modération qui appelle un geste. */
-  .nf-etat-site[data-nf-ton="corriger"] { background: var(--n-ambre-fond, #FFF4DD); color: var(--n-ambre, #8A4B00); }
+  .nf-etat-site[data-nf-ton="corriger"] { background: var(--n-ambre-fond, var(--n-ambre-fond)); color: var(--n-ambre, var(--n-ambre)); }
   .nf-etat-site { display: inline-flex; align-items: center; min-height: 22px; padding: 1px 8px; border-radius: var(--n-r-rond); background: var(--n-carte-2); color: var(--n-encre-2); font: var(--n-t-legende-fort); white-space: nowrap; }
   /* (21 nov., fiche-sites) La date (vente ou mise en ligne), l'état de chaque site, « Publier » là où elle n'est pas. */
   .nf-c-date { grid-area: date; font: var(--n-t-legende); color: var(--n-encre-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -167,7 +182,6 @@
   .nf-c-fav[data-nf-vide] .nf-coeur { display: none; }
   .nf-date-court { display: none; }
   .nf-geste .n-bouton { white-space: nowrap; }
-  .nf-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
   /* ── 7. L'histoire : une frise fine, la date à gauche ── */
   .nf-frise { list-style: none; padding: 6px 0; }
@@ -193,7 +207,7 @@
     .nf[data-nf-ordi] .nf-galerie { position: sticky; top: calc(var(--n-h-barre) + 16px); margin: 0; background: transparent; }
     .nf[data-nf-ordi] .nf-defile { border-radius: var(--n-r-carte); background: var(--n-carte); }
     .nf[data-nf-ordi] .nf-tete, .nf[data-nf-ordi] .nf-prixbloc { padding-left: 0; padding-right: 0; }
-    .nf[data-nf-ordi] .nf-titre { font: var(--n-t-grand); letter-spacing: -.5px; }
+    .nf[data-nf-ordi] .nf-titre { font: var(--n-t-grand); letter-spacing: var(--n-ap-grand); }
     .nf[data-nf-ordi] .nf-actions { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-left: 0; padding-right: 0; }
     .nf[data-nf-ordi] .nf-actions[data-nf-un] { grid-template-columns: minmax(0, 1fr); max-width: 50%; }
     .nf[data-nf-ordi] .nf-choisir-long { display: inline; }
@@ -232,4 +246,47 @@
 }
 @layer vrm-natif {
   @media (min-width: 1024px) { .nf[data-nf-ordi] .nf-defile { max-height: none; } }
+}
+
+/* ── (3 déc., lot gestes-partout) « PARTOUT », au style de l'ÎLE DYNAMIQUE (src/natif/ile.css, choix de Julien) ─────────────
+   Chaque geste est une PILULE GRIS FONCÉ (#2E3339 depuis le 4 déc. soir, « plus de noir » ; jour comme nuit, anneau 0,5 px, grand rayon, texte blanc compact) ; dedans, une
+   petite pilule par site : disponible (pleine), éteinte (pâlie, petit cadenas), « pas sur ce site » (contour, tiret). Le
+   bandeau d'une raison commune est une île lui aussi. Aucune autre couleur que le blanc et ses gris. */
+@layer vrm-natif {
+  .gp-grille { list-style: none; margin: 0 var(--n-marge); padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .gp-ligne { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 10px 8px 16px; border: 0; margin: 0; border-radius: 28px;
+    background: #2E3339; color: #fff; box-shadow: 0 0 0 .5px rgb(255 255 255 / .1), 0 10px 24px -14px rgb(0 0 0 / .55);
+    font: 600 15px/20px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter VRM", Inter, system-ui, sans-serif; letter-spacing: -.01em; -webkit-font-smoothing: antialiased;
+    text-align: left; cursor: pointer; box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .gp-ligne:active { background: #1A1A1C; }
+  .gp-ligne:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .gp-ligne-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #2C2C30; color: #fff; }
+  .gp-ligne-nom { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gp-puces { flex: none; display: flex; gap: 4px; }
+  .gp-puce { position: relative; display: flex; align-items: center; justify-content: center; width: 34px; height: 28px; border-radius: 14px; background: rgb(255 255 255 / .16); box-sizing: border-box; }
+  .gp-puce .n-logo-site[data-site="vestiaire"] { background: #fff; }
+  .gp-puce.is-eteint { background: rgb(255 255 255 / .06); }
+  .gp-puce.is-eteint .n-logo-site { opacity: .4; filter: grayscale(1); }
+  .gp-puce.is-pas-sur { background: transparent; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .22); }
+  .gp-puce-tiret { font: 600 13px/1 system-ui, sans-serif; color: rgb(255 255 255 / .62); }
+  .gp-puce-cadenas { position: absolute; right: -2px; bottom: -3px; display: flex; padding: 1px; border-radius: 50%; background: #2E3339; color: rgb(255 255 255 / .75); }
+  .gp-ligne-fin { flex: none; display: flex; color: rgb(255 255 255 / .55); }
+  .gp-legende { margin: 8px var(--n-marge) 0; padding: 0 16px; font: var(--n-t-legende); color: var(--n-encre-2); }
+  .gp-bandeau { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; margin: 0 var(--n-marge) 8px; padding: 10px 8px 8px 12px; border-radius: 26px;
+    background: #2E3339; color: #fff; box-shadow: 0 0 0 .5px rgb(255 255 255 / .1), 0 12px 28px -14px rgb(0 0 0 / .6);
+    font: 600 14px/19px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter VRM", Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  .gp-bandeau-ic { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #2C2C30; color: #fff; }
+  .gp-bandeau-t { grid-column: 2 / 4; min-width: 0; }
+  .gp-bandeau-a { grid-column: 3; grid-row: 2; justify-self: end; display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: rgb(255 255 255 / .16); color: #fff;
+    font: 600 14px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter VRM", Inter, system-ui, sans-serif; text-decoration: none; cursor: pointer; touch-action: manipulation; }
+  .gp-bandeau-a:active { background: rgb(255 255 255 / .24); }
+  .gp-bandeau-a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .gp-bandeau-pq { grid-column: 2; grid-row: 2; min-width: 0; align-self: center; }
+  .gp-bandeau-pq .n-pourquoi[open] { grid-column: 2 / 4; }
+  .gp-bandeau .gp-bandeau-pq:has(> .n-pourquoi[open]) { grid-column: 1 / 4; grid-row: 3; padding-left: 38px; }
+  .gp-bandeau-pq .n-pourquoi { padding: 0 0 4px; }
+  .gp-bandeau-pq .n-pourquoi > summary { color: rgb(255 255 255 / .62); font: 600 13px/1 system-ui, sans-serif; }
+  .gp-bandeau-pq .n-pourquoi-texte p { margin: 0 0 8px; font: 400 13px/18px system-ui, sans-serif; color: rgb(255 255 255 / .72); }
+  .gp-pourquoi { margin: -4px var(--n-marge) 12px; }
+  .gp-pourquoi .n-pourquoi-texte p { margin: 0 0 6px; font: var(--n-t-second); color: var(--n-encre-2); }
 }

@@ -18,7 +18,14 @@ import { tr, date as dateLangue } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import { CLE_COMPTES_BLOQUES, cartesComptesBloques, choixPose, choixClos } from './compteBloque.js';
 import { useComptesBloques, choixComptesBloquesChange } from './compteBloqueEtat.js';
+import { cartesRestriction } from './compteRestreint.js';
 import './styles-compte-bloque.css';
+
+// (5 déc., ext. 5.553) « Vinted a restreint / suspendu X » et « restriction levée » : UNE carte, dite une fois (OK la range
+// dans CE navigateur — une commodité ; l'état reste sur la page Extension et éteint les boutons, src/agir/peutAgir.js).
+const CLE_RESTRICTION_VUES = 'vrm_restriction_vues';
+function lireVues() { try { const v = JSON.parse(localStorage.getItem(CLE_RESTRICTION_VUES) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } }
+function poserVue(cle) { try { const v = lireVues(); v[cle] = Date.now(); const k = Object.keys(v).sort((a, b) => v[b] - v[a]).slice(0, 60); localStorage.setItem(CLE_RESTRICTION_VUES, JSON.stringify(Object.fromEntries(k.map((x) => [x, v[x]])))); } catch (_) {} }
 
 // Les compteurs d'annonces des comptes bloqués : une lecture scalaire, jamais `select=data`.
 async function lireNombresAnnonces(uids) {
@@ -50,7 +57,9 @@ export default function CompteBloque({ comptes = [] }) {
     lireNombresAnnonces(aLire.split(',')).then((v) => { if (!mort && v) setAnnonces((a) => ({ ...a, ...v })); });
     return () => { mort = true; };
   }, [aLire]);
-  if (!cartes.length) return null;
+  const [vues, setVues] = React.useState(lireVues);
+  const cartesR = React.useMemo(() => cartesRestriction({ etats, comptes, vues, maintenant }), [etats, comptes, vues, maintenant]);
+  if (!cartes.length && !cartesR.length) return null;
   const labels = load('vinted_account_labels', {}) || {};
   const nomDe = (uid) => labels[uid] || ((comptes || []).find((a) => String(a && a.vinted_user_id) === uid) || {}).login || `n° ${uid}`;
   const ecrire = (uid, entree) => {
@@ -62,7 +71,23 @@ export default function CompteBloque({ comptes = [] }) {
   };
   const choisir = (c, quoi) => ecrire(c.uid, choixPose(quoi, etats && etats[c.uid], c.n, Date.now()));
   const clore = (c) => ecrire(c.uid, choixClos((load(CLE_COMPTES_BLOQUES, {}) || {})[c.uid], Date.now()));
-  return <div className="vrm-cb" data-compte-bloque-cartes={cartes.length}>
+  const vu = (c) => { poserVue(c.cle); setVues(lireVues()); };
+  return <div className="vrm-cb" data-compte-bloque-cartes={cartes.length} data-compte-restreint-cartes={cartesR.length}>
+    {cartesR.map((c) => {
+      const nom = nomDe(c.uid);
+      const date = c.jusqua ? dateLangue(c.jusqua + 'T12:00:00', { day: 'numeric', month: 'long' }) : '';
+      const leve = c.phase === 'levee';
+      const titre = leve ? tr('compteRestreint.leve', { nom }) : c.sorte === 'suspendu' ? tr('compteRestreint.suspendu', { nom }) : date ? tr('compteRestreint.restreint', { nom, date }) : tr('compteRestreint.restreintSansDate', { nom });
+      return <section key={c.cle} className={'vrm-cb-carte' + (leve ? ' vrm-cb-remis' : '')} role="status" aria-live="polite" data-compte-restreint={c.uid} data-compte-restreint-phase={c.phase} data-compte-restreint-sorte={c.sorte} data-compte-restreint-jusqua={c.jusqua || ''}>
+        <span className={'vrm-cb-pastille' + (leve ? ' vrm-cb-pastille-ok' : '')} aria-hidden="true">{leve ? '✓' : '!'}</span>
+        <div className="vrm-cb-corps">
+          {!leve && <p className="vrm-cb-sur">{tr('compteBloque.annonce')}</p>}
+          <p className="vrm-cb-titre">{titre}</p>
+          <p className="vrm-cb-texte">{leve ? tr('compteRestreint.leveTexte') : tr('compteRestreint.texte')}</p>
+          <div className="vrm-cb-gestes"><button type="button" className="vrm-cb-btn vrm-cb-plein" data-compte-restreint-geste="ok" onClick={() => vu(c)}>{tr('compteBloque.ok')}</button></div>
+        </div>
+      </section>;
+    })}
     {cartes.map((c) => {
       const nom = nomDe(c.uid);
       const e = etats && etats[c.uid];

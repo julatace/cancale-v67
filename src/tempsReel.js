@@ -36,11 +36,43 @@
 //     des lecteurs qu'elle réveille.
 // ════════════════════════════════════════════════════════════════════════════
 
-export const PERIODE_MS = 25000;
+// (25 nov., mise à jour sans relancer — Julien : « je dois fermer l'app et la rouvrir pour avoir les nouvelles infos »)
+// 25 s ⇒ 15 s : la sonde ne lit que des VERSIONS (scalaires, lignes écrites ces 10 dernières minutes, quelques centaines
+// d'octets) — 4 lectures légères par minute, onglet visible seulement.
+export const PERIODE_MS = 15000;
 export const PERIODE_REALTIME_MS = 120000;
+// Revenu au premier plan après au moins ce temps caché : la prise Realtime est rouverte d'office (iOS gèle une app de
+// l'écran d'accueil en arrière-plan ; sa prise peut se dire ouverte et ne plus rien recevoir).
+export const REPRISE_FORCEE_MS = 30000;
+// Deux sondes « au réveil » (retour au premier plan, focus, réseau revenu, signal du service worker) : au plus une par…
+export const REVEIL_MIN_MS = 2000;
 export const BUDGET_LIGNE_MS = 10000;
 export const FENETRE_MS = 10 * 60000;
-export const SEL_VEILLE = 'id,updated_at,cap:meta->>capturedAt,rev:meta->>rev,sup:meta->>supprime,pg:meta->>purgedAt';
+// (3 déc., capte-en-direct — Julien : « que les données s'actualisent quand on est sur Vinted ») MESURÉ : l'extension
+// n'estampille JAMAIS `updated_at` (`supabaseUpsert`, aucun déclencheur : la colonne garde la date de création, §4.3) et
+// plusieurs de ses lignes ne portent PAS `capturedAt` : `lbc_listings`/`lbc_ventes`/`lbc_messages`/`lbc_accounts`
+// (`updatedAt`), `vc_session` et `capte_journal_*` (`at`), `panel_colis_relais` (aucune date de premier niveau). Pour
+// elles, la version restait la même d'une écriture à l'autre : la sonde ne les trouvait plus (aucune date dans la
+// fenêtre), et le message Realtime (même version) était jeté. Seule la PREMIÈRE écriture d'une session de l'app passait
+// — « je dois fermer l'app et la rouvrir ». La version lit donc aussi `updatedAt` et `at` (scalaires de `meta`), et un
+// message Realtime d'une ligne SANS version (ni capturedAt, ni rev, ni purgedAt) compte comme une écriture (voir `recu`).
+// (5 déc., échelle — « une seule sonde ») + `ms:meta->>atMs` : les lignes de PRÉSENCE (`presence_*`, `ext_appareil_*`)
+// ne portent que `atMs` (millisecondes, 13 chiffres — comparées en texte, le même nombre de chiffres jusqu'en 2286).
+// (5 déc., échelle) + `mj:meta->>majAt` : l'état des comptes (`panel_comptes_etat`) et le diagnostic (`panel_diag_capture`),
+// écrits par l'extension, ne portent que `majAt` — la ligne de fraîcheur et les comptes bloqués relisent sur leur signal.
+export const SEL_VEILLE = 'id,updated_at,cap:meta->>capturedAt,rev:meta->>rev,sup:meta->>supprime,pg:meta->>purgedAt,up:meta->>updatedAt,at:meta->>at,ms:meta->>atMs,mj:meta->>majAt';
+// La requête de la sonde (lignes de CE vendeur écrites depuis X), la même dans l'app et dans les bancs.
+export function requeteVeille(uid, x) {
+  const q = `%22${encodeURIComponent(x)}%22`;
+  const t = Date.parse(x);
+  const ms = Number.isFinite(t) && t > 0 ? `,meta->>atMs.gt.%22${String(Math.floor(t)).padStart(13, '0')}%22` : '';
+  return `owner=eq.${uid}&or=(updated_at.gt.${q},meta->>capturedAt.gt.${q},meta->>purgedAt.gt.${q},meta->>updatedAt.gt.${q},meta->>at.gt.${q},meta->>majAt.gt.${q}${ms})&select=${SEL_VEILLE}`;
+}
+// Un message Realtime ne porte que `cap`, `rev`, `sup`, `pg` (migration 040) : sans aucun des trois premiers, la ligne
+// n'a pas de version qu'il sache lire.
+export const sansVersion = (r) => !!r && [r.cap, r.rev, r.pg].every((x) => x === undefined || x === null || x === '');
+// Une écriture déjà dite par Realtime, retrouvée par la sonde avec une date au plus ça après : la même (rien de redit).
+export const MARGE_REALTIME_MS = 30000;
 export const SUJET_CANAL = 'vrm-lignes:';
 export const EVENEMENT = 'vrm:neuf';
 
@@ -77,8 +109,40 @@ const REGLES = [
   // sur une relecture (aucune boucle).
   [/^email_track_[a-z0-9]{1,30}_[A-Za-z0-9_.-]{1,120}$/, 'colis'],
   [/^panel_colis_relais$/, 'retrait'],
+  // (23 nov., lot retours-suivi) Un e-mail de RETOUR d'achat rangé par le serveur (bordereau de retour, « Retourne ta
+  // commande », remboursement) : Achats → « À renvoyer » relit ses retours (projection scalaire) ; l'app n'écrit jamais ces lignes.
+  [/^email_(?:bordretour|retourdemande|rembachat)_[A-Za-z0-9_.-]{1,80}$/, 'retours'],
+  // (23 nov., « tous les colis en temps réel » — Julien) Un BORDEREAU reçu par e-mail (`email_bord_{tx}`, écrit par
+  // api/email-inbound.js) : Colis / Ventes / Ma journée relisent la liste des bordereaux (`fetchEmailBordereaux`,
+  // scalaires) — sans ceci, une vente à expédier arrivée pendant que l'écran est ouvert n'y paraissait qu'en
+  // changeant d'écran. Relire n'écrit rien (aucune boucle).
+  [/^email_bord_[A-Za-z0-9_.-]{3,80}$/, 'bordereaux'],
+  // (3 déc., capte-en-direct) Le journal de ce que l'extension a capté (`capte_journal_{navigateur}`, une ligne par Chrome,
+  // src/capteNotif/arrivee.js) : VRM ouvert ailleurs (téléphone, autre onglet) le dit sans attendre la prochaine ouverture.
+  // L'app ne l'écrit jamais (aucune boucle).
+  [/^capte_journal_[0-9a-f]{16}$/, 'capte'],
+  // (5 déc., échelle — « une seule sonde ») La ligne `main` : `relireNuage` relit sa VERSION (scalaire) et ne relit la ligne
+  // entière que si elle a changé — une écriture de CET appareil (même `rev`) ne relit donc rien (aucune boucle). Ce signal
+  // remplace la sonde de 60 s tant que la veille est vivante.
+  [/^main$/, 'nuage'],
+  // (5 déc., échelle) La présence d'une extension (`presence_{navigateur}`) et la fiche d'un appareil (`ext_appareil_*`) :
+  // la porte « Agir », la ligne de l'ordinateur et les écrans Extension / À distance relisent sur ce signal. L'app ne les
+  // écrit jamais (aucune boucle).
+  [/^presence_[A-Za-z0-9_-]{1,80}$/, 'presence'],
+  [/^ext_appareil_[A-Za-z0-9_-]{1,80}$/, 'appareil'],
+  // (5 déc., échelle) Un e-mail de VENTE rangé par le serveur (`email_sale_*`, `updated_at` estampillé par
+  // api/email-inbound.js) : `useMailsVente` relit sur ce signal au lieu de toutes les 2 min. L'app ne l'écrit jamais.
+  [/^email_sale_[A-Za-z0-9_-]{4,120}$/, 'ventesmail'],
+  // (5 déc., échelle) L'état des comptes Vinted et le diagnostic des lectures (extension, `majAt`) ; la liste des comptes
+  // bloqués (`vrm_blocked_accounts`, écrite par l'app — relire n'écrit rien) et le profil d'un compte capté par
+  // l'extension (`harvest_{uid}_profile`, un compte branché) : la ligne de fraîcheur, les comptes bloqués et la liste des
+  // comptes relisent sur ces signaux au lieu de toutes les 5 min.
+  [/^panel_comptes_etat$/, 'etatcompte'],
+  [/^panel_diag_capture$/, 'diag'],
+  [/^vrm_blocked_accounts$/, 'comptes'],
+  [/^harvest_(\d{1,20})_profile$/, 'comptes'],
 ];
-const SANS_COMPTE = new Set(['transp', 'lbc', 'vestiaire', 'emails', 'colis', 'retrait']);
+const SANS_COMPTE = new Set(['transp', 'lbc', 'vestiaire', 'emails', 'colis', 'retrait', 'retours', 'bordereaux', 'capte', 'nuage', 'presence', 'appareil', 'ventesmail', 'etatcompte', 'diag']);
 export function quoiDe(id) {
   const s = String(id == null ? '' : id);
   for (const [re, quoi] of REGLES) { const m = re.exec(s); if (m) return { quoi, uid: SANS_COMPTE.has(quoi) ? null : m[1] }; }
@@ -86,9 +150,12 @@ export function quoiDe(id) {
 }
 
 const n = (x) => (x === undefined || x === '' ? null : x);
-export const versionVeille = (r) => JSON.stringify([n(r.updated_at), n(r.cap), n(r.rev), n(r.sup), n(r.pg)]);
+// `updatedAt`/`at` n'entrent dans la version que d'une ligne SANS version lisible : une ligne qui porte capturedAt/rev se
+// compare comme avant (le message Realtime, qui ne porte pas `up`/`at`, garde la même version que la sonde).
+export const versionVeille = (r) => JSON.stringify(sansVersion(r) ? [n(r.updated_at), n(r.cap), n(r.rev), n(r.sup), n(r.pg), n(r.up), n(r.at), ...(n(r.ms) == null ? [] : [n(r.ms)]), ...(n(r.mj) == null ? [] : [n(r.mj)])] : [n(r.updated_at), n(r.cap), n(r.rev), n(r.sup), n(r.pg)]);
 const tsDe = (x) => { const t = Date.parse(x == null ? '' : String(x)); return Number.isFinite(t) ? t : null; };
-const plusRecente = (r) => { let m = null; for (const t of [tsDe(r.updated_at), tsDe(r.cap), tsDe(r.pg)]) if (t != null && (m == null || t > m)) m = t; return m; };
+const msDe = (x) => { const v = Number(x); return Number.isFinite(v) && v > 0 ? v : null; };
+const plusRecente = (r) => { let m = null; for (const t of [tsDe(r.updated_at), tsDe(r.cap), tsDe(r.pg), tsDe(r.up), tsDe(r.at), msDe(r.ms), tsDe(r.mj)]) if (t != null && (m == null || t > m)) m = t; return m; };
 
 // ── La veille ───────────────────────────────────────────────────────────────
 // `lireDepuis(isoX)` → lignes `SEL_VEILLE` écrites depuis X (de CE vendeur) ou `null` (pas su).
@@ -98,6 +165,7 @@ export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintena
   const vus = new Map();          // id → version vue
   const dernier = new Map();      // id → heure du dernier signal
   const differes = new Map();     // id → { quoi }
+  const parRealtime = new Map();  // id → heure où un message Realtime SANS version a été dit (la sonde ne le redit pas)
   let timer = null, vivant = true, premier = true, maxVu = null, enCours = null;
   let realtimeProuve = false;
   const envoyer = (ids) => {
@@ -122,7 +190,7 @@ export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintena
     }, attente);
   };
   // Des versions arrivent (sondage ou Realtime) : ne garde que les lignes signalables qui ont CHANGÉ.
-  const recevoir = (rows, { base = false } = {}) => {
+  const recevoir = (rows, { base = false, rt = false } = {}) => {
     if (!vivant || !Array.isArray(rows)) return [];
     const at = maintenant();
     const maintenantIds = [];
@@ -135,7 +203,16 @@ export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintena
       vus.set(id, v);
       const ts = plusRecente(r);
       if (ts != null && (maxVu == null || ts > maxVu) && ts <= at + 60000) maxVu = ts;
-      if (avant === v) continue;
+      // Realtime, ligne sans version lisible : le message EST la preuve d'une écriture (le déclencheur de la 040 ne
+      // part que sur insert/update) — dit même si la version paraît la même.
+      const force = rt && sansVersion(r);
+      if (force) parRealtime.set(id, at);
+      else if (!rt && parRealtime.has(id)) {
+        // La sonde retrouve une ligne déjà dite par Realtime : la même écriture (date au plus `MARGE_REALTIME_MS` après) ⇒ rien.
+        const dit = parRealtime.get(id); parRealtime.delete(id);
+        if (ts != null && ts <= dit + MARGE_REALTIME_MS) continue;
+      }
+      if (avant === v && !force) continue;
       // Premier sondage : une ligne déjà là AVANT l'ouverture est celle que l'écran
       // vient de lire ; une ligne écrite depuis l'ouverture est du neuf.
       if (avant === undefined && base && !(ts != null && ts >= t0)) continue;
@@ -168,9 +245,9 @@ export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintena
   return {
     sonder,
     // Un message Realtime : la même règle (version comparée, budget).
-    recu(r) { if (!vivant || !r || r.id == null) return; realtimeProuve = true; recevoir([r]); },
+    recu(r) { if (!vivant || !r || r.id == null) return; realtimeProuve = true; recevoir([r], { rt: true }); },
     realtimeProuve: () => realtimeProuve,
-    arreter() { vivant = false; if (timer) { annuler(timer); timer = null; } differes.clear(); vus.clear(); },
+    arreter() { vivant = false; if (timer) { annuler(timer); timer = null; } differes.clear(); vus.clear(); parRealtime.clear(); },
     _etat: () => ({ vus: vus.size, differes: differes.size, maxVu }),
   };
 }
@@ -233,6 +310,18 @@ export function ouvrirCanal({ url, cleApi, jeton, uid, surLigne, surEtat = () =>
   }
   ouvrir();
   return {
+    // (25 nov.) L'app revient au premier plan : une prise fermée (ou en attente de reprise, jusqu'à 5 min) est rouverte
+    // TOUT DE SUITE ; `force` la rouvre même « ouverte » (gelée par iOS, elle ne reçoit plus rien). Refusée (pas de
+    // migration 040, droits) : rien.
+    reprendre({ force = false } = {}) {
+      if (ferme || refuse) return;
+      const ouverte = !!(ws && ws.readyState === 1);
+      if (ouverte && !force) return;
+      if (reprise) { annuler(reprise); reprise = null; }
+      essais = 0;
+      if (ws) { const w = ws; ws = null; nettoyer(); try { w.onclose = null; w.close(); } catch (_) {} }
+      ouvrir();
+    },
     fermer() { ferme = true; nettoyer(); if (reprise) { annuler(reprise); reprise = null; } try { if (ws) ws.close(); } catch (_) {} ws = null; poser('ferme'); },
     etat: () => etat,
   };
@@ -251,3 +340,21 @@ let _derniereLue = null; const _ecoutesLue = new Set();
 export function noterLue(at) { _derniereLue = at; for (const f of _ecoutesLue) { try { f(at); } catch (_) {} } }
 export function ecouterLue(f) { _ecoutesLue.add(f); return () => _ecoutesLue.delete(f); }
 export const derniereLue = () => _derniereLue;
+// (5 déc., échelle — « une seule sonde ») La veille a répondu il y a moins de `VEILLE_VIVANTE_MS` : les sondes
+// périodiques qu'elle COUVRE (âge des ventes `harvest_*_orders_sold`, version de `main`) se taisent et réagissent à ses
+// signaux (`vrm:neuf`). Veille muette (base injoignable, déconnexion, banc sans veille) ⇒ elles reprennent seules.
+// Les relectures « au réveil » (retour sur l'onglet, la main qui revient) ne passent jamais par cette règle.
+export const VEILLE_VIVANTE_MS = 5 * 60000;
+// Temps réel PROUVÉ et prise JOINTE (posé par VeilleTempsReel à chaque tic) : les signaux arrivent en direct et la sonde
+// ralentit à 2 min (× 5 sans geste depuis 10 min) — la veille reste vivante jusqu'à `VEILLE_VIVANTE_RT_MS` sans réponse.
+// Prise coupée ⇒ la règle des 5 min, aussitôt.
+export const VEILLE_VIVANTE_RT_MS = 15 * 60000;
+let _rtVivant = false;
+export function noterRealtimeVivant(b) { _rtVivant = !!b; }
+export function veilleVivante(t = Date.now()) { const a = Number(_derniereLue); return Number.isFinite(a) && a > 0 && t >= a && t - a < (_rtVivant ? VEILLE_VIVANTE_RT_MS : VEILLE_VIVANTE_MS); }
+// (5 déc., échelle) La sonde à 15 s quand quelqu'un se sert de l'écran (Julien, 25 nov. : « je dois fermer l'app et la
+// rouvrir pour avoir les nouvelles infos ») ; 30 s quand personne n'y a touché depuis 2 min (le rythme commun ralentit
+// encore au-delà de 10 min). Temps réel prouvé et prise jointe : 2 min, comme avant.
+export const PERIODE_REPOS_MS = 30000;
+export const REPOS_APRES_MS = 2 * 60000;
+export function periodeVeille({ realtime = false, depuisGeste = 0 } = {}) { return realtime ? PERIODE_REALTIME_MS : (Number(depuisGeste) >= REPOS_APRES_MS ? PERIODE_REPOS_MS : PERIODE_MS); }

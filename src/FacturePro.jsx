@@ -23,27 +23,31 @@
 // Les outils de l'app (lecture de la base, confirmation, notifications) sont
 // passés par `deps` : ce fichier n'importe rien d'App.jsx.
 import { fetchBorne, DELAI_ROUTE_MS, NOM_DELAI } from './reseauBorne.js';
-import { tr, localeCourante } from './i18n/index.js';
+import { tr, localeCourante, langueCourante } from './i18n/index.js';
 import React from 'react';
 import './facture-pro.css';
 import './facture-tva.css';
-import { bi, EN, paiementAnglais, acheteurHorsFrance } from './facturePro/anglais.js';
+import { biL, trad, langueDe, tradDe, paiementDe, morceauxDetails, langueFacture, NOM_LANGUE, LANGUES_FACTURE, marqueDuTitre, couleurDuTitre } from './facturePro/langues.js';   // (1er déc.) la langue par la destination, le détail de l'article
 import { SheetShell } from './composants/SheetShell.jsx';
 import {
   REGIMES_TVA, FORMES, COULEURS, TAUX_TVA, estSociete, verifierSiret, manquantsVendeur, manquantsVente,
   contenuFacture, contenuApercu, estTrou, euros, emailValide, LOGO_MAX, MESSAGE_DEFAUT, nomFichier, jourParis,
   adresseVintedLisible, numeroFacture, anneeParis, emailFacture, MENTIONS_OBLIGATOIRES, mentionsManquantes, refusMarge,
 } from './facturePro/regle.js';
-import { preuveAcheteur, phraseRefus, FENETRE_APRES_S } from './facturePro/rattachement.js';
+import { preuveAcheteur, phraseRefus, FENETRE_APRES_S, transactionsLues, SELECT_TXN_PREUVE, SELECT_CONV_PREUVE } from './facturePro/rattachement.js';
 import { listeAEnvoyer, autoAllume, lignesRegistre, periodesRegistre, dansPeriode, trousNumerotation, csvRegistre, totauxRegistre, nomZip, SELECT_FACTURES_PRO } from './facturePro/registre.js';
 import { useRechercheEntreprise, CarteVerifEntreprise, CarteMentionsForme } from './RechercheEntreprise.jsx';
 import { comptesConnus, avecCompte } from './facturePro/comptes.js';
 import { comptesProFacture } from './vintedPro.js';   // (11 nov., lot vinted-pro)
 import { AccAvant, AccPendant } from './ui/Accompagne.jsx';   // (14 nov.) ce qui va se passer, et ce qui ne se passera pas
+import { EnvoiConversation, useVuesLiens, phraseEtat } from './facturePro/EnvoiConversation.jsx';   // (29 nov., lot factures-acheteur)
+import { MessageConvReglage, AttenteVentesVinted } from './facturePro/ReglagesConversation.jsx';   // (29 nov., lot factures-acheteur-2)
+import { etatEnvoiFacture, boutonFactureVente, champsManquantsFacture, resumeAEnvoyer, AMBRE, couvertureFactures, idPieceVente, moisParis, filtrerPieces, FILTRES_FACTURES } from './facturePro/envoiAcheteur.js';
 
 const ID_CFG = 'vrm_pro_facture';
 import { BoutonBase } from './composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
-const VIDE = { nom: '', forme: '', siret: '', adresse: '', codePostal: '', ville: '', tva_regime: '', tva_taux: '', tva: '', rcs: '', capital: '', email: '', telephone: '', prefixe: 'FA', couleur: COULEURS[0], logo: '', note: '', message: '', mentionPaiement: '', envoiPar: 'vrm', copie: true, envoiAuto: false };
+import { Rangee, Vignette, Plaque, Pastille, Pourquoi, BoutonIcone, Glyphe } from './natif/index.js';   // (30 nov., lot facture-acheteur-pro-bouton) les rangées natives de « À envoyer »
+const VIDE = { nom: '', forme: '', siret: '', adresse: '', codePostal: '', ville: '', tva_regime: '', tva_taux: '', tva: '', rcs: '', capital: '', email: '', telephone: '', prefixe: 'FA', couleur: COULEURS[0], logo: '', note: '', message: '', mentionPaiement: '', envoiPar: 'vrm', copie: true, envoiAuto: false, messageConv: '', messageConvLangue: '', convAuto: false };
 
 // ── Une seule lecture de la fiche pour tout l'écran (trois états) ────────────
 const _ecoutesCfg = new Set(); let _cfg; // undefined en cours · null pas su · objet
@@ -151,20 +155,23 @@ function bloqueEnvoi(cfg, etat) {
 // ── L'APERÇU (le même instantané que le PDF) ────────────────────────────────
 // La facture d'EXEMPLE de « Ma facture » : un acheteur et un article inventés.
 const EXEMPLE = { acheteur: { nom: 'Camille Exemple', adresse: '8 rue des Exemples\n75011 Paris', email: 'camille@exemple.fr' }, designation: 'Nike Air Max 90 — taille 42 (exemple)', centimes: 12950, venteLe: new Date(Date.now() - 2 * 86400000).toISOString(), reference: '0000000000', plateforme: 'Vinted' };
+const initiales = (nom) => String(nom || '').replace(/\b(EI|SARL|SAS|SASU|EURL|SA)\b/g, '').split(/\s+/).filter((m) => /\p{L}/u.test(m)).slice(0, 2).map((m) => m.match(/\p{L}/u)[0].toUpperCase()).join('') || '·';
 const L = (x, k) => (estTrou(x) ? <span key={k} className="vrm-fp-a-trou" data-fp-trou={x.trou}>{x.t}</span> : <span key={k}>{x}</span>);
 export function ApercuFacture({ contenu, provisoire = false, numeroLibelle = '', sensible = false }) {
   if (!contenu) return null;
   const c = contenu; const T = c.totaux; const marge = c.regime === 'marge';
   const S = sensible ? { className: 'vrm-sensible', 'data-stream-type': 'acheteur' } : {};
   const trous = [c.vendeur.nom, ...c.vendeur.adresse, ...c.vendeur.legal, ...c.mentions, c.numeroTrou].filter(estTrou).length;
-  // (10 nov., lot T) Facture en anglais : les mêmes libellés « français / English » que le PDF.
-  const en = !!c.anglais; const B = (fr) => bi(fr, en);
-  // En-tête de colonne bilingue : le français, puis l'anglais dessous (comme le PDF).
-  const BH = (fr) => (en && EN[fr] ? <>{fr}<br/><span className="vrm-fp-a-en">{EN[fr]}</span></> : fr);
+  // (10 nov., lot T ; 1er déc. : cinq langues) Facture traduite : les mêmes libellés « français / traduction » que le PDF.
+  const lg = langueDe(c); const en = lg !== 'fr'; const B = (fr) => biL(fr, lg); const tc = tradDe(c);
+  // En-tête de colonne bilingue : le français, puis la traduction dessous (comme le PDF).
+  const BH = (fr) => (en && trad(fr, lg) ? <>{fr}<br/><span className="vrm-fp-a-en">{trad(fr, lg)}</span></> : fr);
   return (
-    <div className="vrm-fp-apercu" data-fp-apercu={c.numero} data-fp-trous={trous} data-fp-langue={en ? 'fr-en' : 'fr'} style={{ '--fp-accent': c.couleur }}>
+    <div className="vrm-fp-apercu" data-fp-apercu={c.numero} data-fp-trous={trous} data-fp-langue={en ? `fr-${lg}` : 'fr'} style={{ '--fp-accent': c.couleur }}>
+      {/* (1er déc.) Le même dessin que le PDF : bandeau de SA couleur, bloc de marque (logo, sinon ses initiales). */}
+      <div className="vrm-fp-a-bandeau" aria-hidden="true"/>
       <div className="vrm-fp-a-tete">
-        {c.logo ? <img src={c.logo} alt="" className="vrm-fp-a-logo"/> : <span/>}
+        {c.logo ? <img src={c.logo} alt="" className="vrm-fp-a-logo"/> : <span className="vrm-fp-a-marque"><span className="vrm-fp-a-ini" aria-hidden="true">{initiales(c.vendeur.nom)}</span><b>{estTrou(c.vendeur.nom) ? '' : c.vendeur.nom}</b></span>}
         <div className="vrm-fp-a-titre">
           <b>{B(c.type === 'avoir' ? 'AVOIR' : 'FACTURE')}</b>
           <span className="vrm-fp-a-num" data-fp-a-numero="">{c.numeroTrou ? L(c.numeroTrou, 'n') : provisoire ? (numeroLibelle || 'N° donné à l’émission') : `N° ${c.numero}`}</span>
@@ -176,20 +183,25 @@ export function ApercuFacture({ contenu, provisoire = false, numeroLibelle = '',
         <div data-fp-a-vendeur=""><small>{B('Vendeur')}</small><b>{estTrou(c.vendeur.nom) ? L(c.vendeur.nom, 'nom') : c.vendeur.nom}</b>{[...c.vendeur.adresse, ...c.vendeur.legal, c.vendeur.email, c.vendeur.telephone].filter((x) => estTrou(x) || x).map((l, i) => L(l, i))}</div>
         <div data-fp-a-acheteur="" {...S}><small>{B('Facturé à')}</small><b>{c.acheteur.nom}</b>{[...c.acheteur.adresse, c.acheteur.email].filter(Boolean).map((l, i) => <span key={i}>{l}</span>)}</div>
       </div>
-      <p className="vrm-fp-a-infos">{B('Date de la vente')} : {c.venteJour} · {en && EN[c.nature] ? `${c.nature} / ${EN[c.nature]}` : c.nature}{c.reference ? ` · ${B('Référence')} : ${c.reference}` : ''}</p>
+      <div className="vrm-fp-a-infos vrm-fp-a-cases">
+        <span><small>{B('Date de la vente')}</small><b>{c.venteJour}</b></span>
+        {c.reference ? <span><small>{B('Référence')}</small><b>{c.reference}</b></span> : null}
+        <span><small>{B('Nature')}</small><b>{en && trad(c.nature, lg) ? `${c.nature} / ${trad(c.nature, lg)}` : c.nature}</b></span>
+      </div>
       {/* (12 nov.) Largeurs posées par la facture elle-même : Qté, Prix, Total en largeur fixe,
           « Désignation » prend le reste — jamais une lettre par ligne, quel que soit l'écran. */}
       <table className="vrm-fp-a-table"><colgroup><col/><col className="vrm-fp-a-col-qte"/><col className="vrm-fp-a-col-prix"/><col className="vrm-fp-a-col-prix"/></colgroup>
         <thead><tr><th>{BH('Désignation')}</th><th>{BH('Qté')}</th><th>{BH(marge ? 'Prix unitaire' : 'Prix unit. HT')}</th><th>{BH(marge ? 'Total' : 'Total HT')}</th></tr></thead>
-        <tbody>{c.lignes.map((l, i) => <tr key={i}><td>{l.designation}</td><td>{l.quantite}</td><td>{euros(l.unite)}</td><td>{euros(l.total)}</td></tr>)}</tbody></table>
+        <tbody>{c.lignes.map((l, i) => <tr key={i}><td><b className="vrm-fp-a-des">{l.designation}</b>{l.details ? <span className="vrm-fp-a-details" data-fp-a-details="">{morceauxDetails(l.details, lg).map((m) => `${m.t ? `${m.fr} / ${m.t}` : m.fr} : ${m.vt && m.vt !== m.v ? `${m.v} / ${m.vt}` : m.v}`).join(' · ')}</span> : null}</td><td>{l.quantite}</td><td>{euros(l.unite)}</td><td>{euros(l.total)}</td></tr>)}</tbody></table>
+      <div className="vrm-fp-a-bas">{c.type !== 'avoir' ? <span className="vrm-fp-a-tampon">{B('PAYÉE')}</span> : <span/>}
       <dl className="vrm-fp-a-totaux">
         {c.regime === 'normal' ? <><div><dt>{B('Total HT')}</dt><dd>{euros(T.ht)}</dd></div><div><dt>{B('TVA')} {String(c.taux).replace('.', ',')}&nbsp;%</dt><dd>{euros(T.tva)}</dd></div><div className="is-fort"><dt>{B('Total TTC')}</dt><dd>{euros(T.ttc)}</dd></div></>
           : c.regime === 'franchise' ? <><div><dt>{B('Total HT')}</dt><dd>{euros(T.ht)}</dd></div><div><dt>{B('TVA')}</dt><dd>{B('non applicable')}</dd></div><div className="is-fort"><dt>{B(c.type === 'avoir' ? 'Montant à rembourser' : 'Net à payer')}</dt><dd>{euros(T.ttc)}</dd></div></>
           : <div className="is-fort"><dt>{B(c.type === 'avoir' ? 'Montant à rembourser' : 'Total à payer')}</dt><dd>{euros(T.ttc)}</dd></div>}
-      </dl>
+      </dl></div>
       <p className="vrm-fp-a-paye">{c.paiement}</p>
-      {en ? <p className="vrm-fp-a-paye" data-fp-a-paye-en="">{paiementAnglais(c)}</p> : null}
-      {c.mentions.map((m, i) => (estTrou(m) ? <p key={i} className="vrm-fp-a-mention">{L(m, 'm')}</p> : <p key={i} className="vrm-fp-a-mention">{m}{en && c.anglais.mentions && c.anglais.mentions[i] ? <><br/><span data-fp-a-mention-en="">{c.anglais.mentions[i]}</span></> : null}</p>))}
+      {en ? <p className="vrm-fp-a-paye" data-fp-a-paye-en="">{paiementDe(c)}</p> : null}
+      {c.mentions.map((m, i) => (estTrou(m) ? <p key={i} className="vrm-fp-a-mention">{L(m, 'm')}</p> : <p key={i} className="vrm-fp-a-mention">{m}{tc && tc.mentions && tc.mentions[i] ? <><br/><span data-fp-a-mention-en="">{tc.mentions[i]}</span></> : null}</p>))}
       {c.note ? <p className="vrm-fp-a-note">{c.note}</p> : null}
     </div>
   );
@@ -530,6 +542,8 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
             <small>{'{acheteur}, {numero}, {article} et {boutique} sont remplacés. Vide = le texte proposé.'}</small></label>
           {exempleMail ? <div className="vrm-fp-mail" data-fp-exemple-mail=""><small>Objet</small><b>{exempleMail.sujet}</b><small>De</small><span>{exempleMail.nomExpediteur}</span><small>Message</small><pre>{exempleMail.texte}</pre></div> : null}
         </section>
+        {/* (29 nov., lot factures-acheteur-2) Le message dans la conversation (et eBay) : réglable, 5 langues ; l'envoi automatique aussi là. */}
+        <MessageConvReglage deps={deps} cfg={cfg} upd={upd} updPlusieurs={updPlusieurs}/>
         {statut ? <p className="vrm-fp-statut" role="status">{statut}</p> : null}
         {surPrete && !manque.length ? <BoutonBase variante="primaire" plein  onClick={surPrete}>Revenir à la facture</BoutonBase> : null}
       </div>
@@ -574,6 +588,7 @@ function EnvoiAuto({ deps, cfg, updPlusieurs, etat }) {
       <label className="vrm-fp-case"><input type="checkbox" checked={on} onChange={basculer} data-fp-auto-case=""/> <span>Envoyer chaque nouvelle facture tout seul</span></label>
       {on ? <p className="vrm-fp-muet">Depuis le {jourParis(cfg.envoiAutoDepuis)}{j && j.at ? ` · vérifié le ${jourParis(j.at)} à ${heureParis(j.at)}` : ' · pas encore passé'}.</p> : null}
       {on && j && j.pause ? <p className="vrm-fp-muet is-ambre" data-fp-auto-pause={j.pause.code}>{j.pause.texte}</p> : null}
+      {on ? <AttenteVentesVinted etat={etat}/> : null}
       {on && ratees.length ? <ul className="vrm-fp-journal" data-fp-auto-ratees={ratees.length}>{ratees.slice(0, 5).map((e) => <li key={e.tx} data-fp-journal-etat={e.issue}><b>Vente {e.tx}</b><span>{e.issue === 'pas-prouvee' ? 'pas envoyée' : e.issue === 'incertaine' ? 'envoi incertain' : 'pas envoyée'} · {e.raison}</span></li>)}</ul> : null}
     </div>
   );
@@ -685,11 +700,25 @@ if (typeof document !== 'undefined') {
   try { document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && _ecoutesDonnees.size && factures_perimees() && _depsDonnees) relireFactures(_depsDonnees); }); } catch (_) {}
 }
 let _depsDonnees = null;
+async function lireTransactionsPreuve(deps, txs) {
+  const liste = [...new Set((txs || []).map(String).filter((t) => /^\d{4,20}$/.test(t)))];
+  const lt = [], lc = [];
+  for (let i = 0; i < liste.length; i += 40) {
+    const part = liste.slice(i, i + 40).join(',');
+    const [a, b] = await Promise.all([
+      deps.lireTout(`id=like.harvest_%25_txn_%25&meta->>id=in.(${part})&${SELECT_TXN_PREUVE}`, { strict: true }),
+      deps.lireTout(`id=like.harvest_%25_conv_%25&data->payload->conversation->transaction->>id=in.(${part})&${SELECT_CONV_PREUVE}`, { strict: true }),
+    ]);
+    if (!Array.isArray(a) || !Array.isArray(b)) return null;
+    lt.push(...a); lc.push(...b);
+  }
+  return transactionsLues(lt, lc);
+}
 export function relireFactures(deps) {
   if (_enCours) return _enCours;
   _enCours = (async () => {
     const [ventes, profils, factures] = await Promise.all([
-      deps.lireTout('id=like.email_sale_*&data->>pro=eq.true&select=transaction:data->>transaction,nom:data->>nomComplet,adresse:data->>adresse,email:data->>email,account:data->>account,designation:data->>designation,prix:data->>prix,receivedAt:data->>receivedAt,uid:data->>uid', { strict: true }),
+      deps.lireTout('id=like.email_sale_*&data->>pro=eq.true&select=transaction:data->>transaction,nom:data->>nomComplet,adresse:data->>adresse,email:data->>email,account:data->>account,designation:data->>designation,prix:data->>prix,receivedAt:data->>receivedAt,uid:data->>uid,pseudo:data->>pseudo,photo:data->>photo', { strict: true }),
       deps.lireTout('id=like.harvest_*_profile&select=id,uid:data->>uid,business:data->payload->user->business,business_account_id:data->payload->user->business_account_id,business_account:data->payload->user->business_account'),
       deps.lireTout(`id=like.email_invoice_*&select=${SELECT_FACTURES_PRO}`, { strict: true }),
     ]);
@@ -714,6 +743,10 @@ export function relireFactures(deps) {
         toutes: factures.filter(Boolean),
       };
     })() : null;
+    // (30 nov., lot facture-acheteur-pro-bouton) La TRANSACTION et la CONVERSATION Vinted de chaque vente Pro (2e chemin
+    // de la preuve, src/facturePro/rattachement.js) : projetées, par paquets de 40 n°. `null` = pas su (jamais [] : une
+    // lecture ratée ne dit pas « Vinted n'a rien transmis »).
+    if (v) v.transactions = await lireTransactionsPreuve(deps, [...v.ventesPro.keys()]);
     // Une relecture ratée ne remplace pas une lecture réussie (« rien lu » ne vaut pas « rien »).
     if (v || _donnees === undefined) _donnees = v;
     _enCours = null; _luA = Date.now();
@@ -750,7 +783,7 @@ function refusDeLigne(vente, d) {
   const proCompte = vente.uid != null ? d.comptesPro.get(String(vente.uid)) : undefined;
   if (f && f.emiseLe) return null;
   if (!(mails.length > 0 || proCompte === true)) return null;
-  const preuve = preuveAcheteur({ tx, mails, commandes: vente.commandes || [], brouillon: f, adresseLisible: adresseVintedLisible });
+  const preuve = preuveAcheteur({ tx, mails, commandes: vente.commandes || [], transactions: (d && d.transactions) || [], brouillon: f, adresseLisible: adresseVintedLisible });
   if (preuve.prouve) return null;
   const phrase = phraseRefus(preuve);
   const parCompte = CODES_PAR_COMPTE.has(preuve.code);
@@ -813,7 +846,7 @@ export function FactureVente({ vente, deps, ligne = false, groupe = null }) {
       </button>
     );
   } else {
-    preuve = preuveAcheteur({ tx, mails, commandes: vente.commandes || [], brouillon: f, adresseLisible: adresseVintedLisible });
+    preuve = preuveAcheteur({ tx, mails, commandes: vente.commandes || [], transactions: (d && d.transactions) || [], brouillon: f, adresseLisible: adresseVintedLisible });
     // Le même refus sur d'autres lignes affichées : dit une fois en tête (`FactureRaisonsTete`).
     // Le bon de retour reste, lui, à côté de la vente.
     if (ligne && groupe && !preuve.prouve) { const r = refusDeLigne(vente, d); if (r && refusCommuns(groupe, d).has(r.cle)) return <div className="vrm-fp-ligne" data-fp-tx={tx} data-fp-forme="ligne"><BonRetour vente={vente} preuve={preuve} facture={f} deps={deps} ligne/></div>; }
@@ -826,6 +859,86 @@ export function FactureVente({ vente, deps, ligne = false, groupe = null }) {
     <BonRetour vente={vente} preuve={preuve} facture={f} deps={deps} ligne={ligne}/>
     {ouverte ? <FeuilleFactureVente vente={vente} preuve={preuve} facture={f} avoir={av} deps={deps} fermer={() => setOuverte(false)}/> : null}
   </div>;
+}
+
+// ── (29 nov., lot factures-acheteur) LA CELLULE « FACTURE » À CÔTÉ DE LA VENTE ─────────────────────────────────────────
+// Julien (29 nov.) : « je veux qu'à côté de la vente on puisse appuyer sur « Envoyer la facture à l'acheteur » ». Dans le
+// tableau de Ventes (colonne « Facture »), la rangée du téléphone et la fiche de la vente. Une vente d'un compte PRO
+// seulement (e-mail Vinted Pro de CETTE transaction, profil lu « professionnel », ou facture déjà émise) ; sinon rien.
+// Le toucher ouvre LA feuille d'envoi (`FeuilleFactureVente` : e-mail à l'acheteur prouvé, lien dans la conversation,
+// PDF) — rien ne part sans son toucher dans la feuille. Régime de TVA pas choisi ⇒ pas de bouton, la raison et le geste.
+// `vente` = { tx, uid, compte, titre, conv, venteLe }.
+// Ce que Ventes doit savoir AVANT de poser la colonne « Facture » (aucune colonne vide chez un vendeur sans compte Pro) :
+// { siret: fiche avec un SIRET valide, comptes: Set des comptes Vinted Pro, tx: Set des ventes Vinted facturées } · null = pas su.
+export async function etatFacturePro(deps) {
+  const [d, cfg] = await Promise.all([relireFactures(deps), lireCfgPartagee(deps).catch(() => null)]);
+  if (!d) return null;
+  const comptes = new Set([...d.comptesPro].filter(([, v]) => v === true).map(([u]) => String(u)));
+  for (const [, ms] of d.ventesPro) for (const m of ms) if (m && m.uid) comptes.add(String(m.uid));
+  return { siret: !!(cfg && verifierSiret(cfg.siret).etat === 'ok'), comptes, tx: new Set([...d.factures.keys()].map(String)) };
+}
+const _commandesMemo = new WeakMap();
+const commandesMemo = (ventes) => { if (!Array.isArray(ventes)) return commandesDeCoque(ventes); let m = _commandesMemo.get(ventes); if (!m) { m = commandesDeCoque(ventes); _commandesMemo.set(ventes, m); } return m; };
+// Les refus qui ont leur phrase courte sous le bouton (le reste : « Acheteur pas prouvé », la raison entière dans la feuille).
+const PREUVE_COURT = new Set(['vinted', 'mail', 'compte', 'cote', 'statut', 'pseudo', 'heure', 'montant', 'acheteur', 'ventes', 'mails']);
+export function FactureCellule({ vente, deps, forme = 'cellule' }) {
+  const d = useFactures(deps);
+  const cfg = useFicheFacturation(deps);
+  const vues = useVuesLiens(deps);
+  const coque = deps.useVentesCoque ? deps.useVentesCoque() : { ventes: undefined };
+  const [ouverte, setOuverte] = React.useState(false);
+  const [fiche, setFiche] = React.useState(null);
+  if (!vente || !vente.tx || !d || cfg === undefined) return null;
+  const tx = String(vente.tx);
+  const mails = d.ventesPro.get(tx) || [];
+  const f = d.factures.get(tx) || null;
+  const av = d.avoirs.get(tx) || null;
+  const emise = !!(f && f.emiseLe);
+  const cs0 = commandesMemo(coque.ventes);
+  const uidV = vente.uid != null ? vente.uid : (((cs0 && cs0.get(tx)) || [])[0] || {}).uid;
+  const proCompte = uidV != null && uidV !== '' ? d.comptesPro.get(String(uidV)) : undefined;
+  if (!(mails.length > 0 || proCompte === true || emise)) return null;
+  const cs = commandesMemo(coque.ventes);
+  const commandes = (cs && cs.get(tx)) || [];
+  const c0 = commandes[0] || null;
+  const venteF = { ...vente, uid: vente.uid != null ? vente.uid : (c0 && c0.uid) || undefined, compte: vente.compte || (c0 && c0.compte) || '', conv: vente.conv || (c0 && c0.conv) || ((d.transactions || []).find((x) => x && String(x.transaction_id) === tx && x.conv) || {}).conv || '', commandes };
+  const stop = (ev) => { try { ev.stopPropagation(); } catch (_) {} };
+  const attrs = { 'data-fa-cellule': forme, 'data-fa-site': 'vinted', 'data-fa-tx': tx, 'data-fiche-ligne-ignore': '', 'data-sans-glisse': '',
+    // Les clics et touches DANS la feuille (un portail) remontent l'arbre React : ils ne doivent pas ouvrir la rangée.
+    onClick: (ev) => { try { ev.stopPropagation(); } catch (_) {} }, onKeyDown: (ev) => { try { ev.stopPropagation(); } catch (_) {} } };
+  let corps;
+  if (emise) {
+    const e = etatEnvoiFacture(f, { avoir: av, vue: vues ? vues[`email_invoice_tx${tx}`] : null, lien: f.lienExp ? { exp: Number(f.lienExp) } : null });
+    corps = <button type="button" className={`vrm-fa-cel is-${e.cle}${AMBRE.has(e.cle) ? ' is-ambre' : ''}`} data-fa-etat={e.cle} onClick={(ev) => { stop(ev); setOuverte(true); }} aria-label={`${tr('fa.facture', { numero: f.numero })} · ${phraseEtat(e)}`}>
+      {e.cle === 'envoyee' || e.cle === 'lien-ouvert' ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg> : null}
+      <span>{phraseEtat(e)}</span>{forme !== 'cellule' ? <small className="vrm-fa-revoir">{tr('fa.revoir')}</small> : null}
+    </button>;
+  } else {
+    // (30 nov., lot facture-acheteur-pro-bouton — Julien : « J'ai toujours pas le bouton pour les comptes pro ») UNE vente
+    // d'un compte Pro a TOUJOURS « Envoyer la facture » ; ce qui manque est dit DESSOUS, et le toucher mène au geste qui le
+    // règle (la fiche « Ma facture » sur le champ, ou la feuille qui dit pourquoi l'acheteur n'est pas prouvé). Rien ne part
+    // sans son toucher dans la feuille ; le serveur refait la preuve et la fiche avant d'émettre (règle `boutonFactureVente`).
+    const preuve = preuveAcheteur({ tx, mails, commandes, transactions: d.transactions || [], brouillon: f, adresseLisible: adresseVintedLisible });
+    const bt = boutonFactureVente({ cfg, emise: false, preuve });
+    if (bt.cle === 'lecture') return null;
+    const sous = bt.cle === 'manque' ? tr('fa.ilManque', { quoi: bt.champs.map((c) => tr('fa.champ.' + c)).join(', ') })
+      : bt.cle === 'pas-su' ? tr('fa.ficheIllisible')
+      : bt.cle === 'pas-prouvee' ? (preuve.code === 'vinted' && d.transactions === null ? tr('fa.preuveCourt.lecture') : tr('fa.preuveCourt.' + (PREUVE_COURT.has(preuve.code) ? preuve.code : 'autre')))
+      : '';
+    const toucher = (ev) => { stop(ev); if (bt.cle === 'manque') setFiche(bt.champ); else if (bt.cle === 'pas-su') relireFactures(deps); else setOuverte(true); };
+    corps = <button type="button" className={`vrm-fa-envoyer${bt.cle === 'pret' ? '' : ' is-attente'}`} data-n-famille="second" data-fa-etat={bt.cle === 'pret' ? 'a-faire' : bt.cle}
+      data-fa-manque={bt.cle === 'manque' ? bt.champs.join(',') : undefined} data-fa-preuve={bt.cle === 'pas-prouvee' ? preuve.code : undefined} title={bt.cle === 'pas-prouvee' ? phraseRefus(preuve) : undefined}
+      aria-label={sous ? `${tr('fa.envoyer')} · ${sous}` : undefined} onClick={toucher}>
+      <span className="vrm-fa-envoyer-t">{tr('fa.envoyer')}</span>{sous ? <small className="vrm-fa-envoyer-s">{sous}</small> : null}
+    </button>;
+    if (ouverte) return <span {...attrs}>{forme === 'fiche' ? <span className="vrm-fa-fiche-t">{tr('fa.col')}</span> : null}{corps}<FeuilleFactureVente vente={venteF} preuve={preuve} facture={f} avoir={av} deps={deps} fermer={() => setOuverte(false)}/></span>;
+  }
+  return <span {...attrs}>
+    {forme === 'fiche' ? <span className="vrm-fa-fiche-t">{tr('fa.col')}</span> : null}
+    {corps}
+    {ouverte && emise ? <FeuilleFactureVente vente={venteF} preuve={null} facture={f} avoir={av} deps={deps} fermer={() => setOuverte(false)}/> : null}
+    {fiche ? <Feuille titre="Ma facture" fermer={() => { setFiche(null); relireEtatEnvoi(deps); }} deps={deps} large data={{ 'data-fp-feuille-fiche': '' }}><FicheFacturation deps={deps} focus={fiche} surPrete={() => setFiche(null)}/></Feuille> : null}
+  </span>;
 }
 
 // ── (17 nov., nouveau design — Julien : « quand la facture est envoyée ça doit être un logo avec un valide, vert,
@@ -891,6 +1004,26 @@ function BonRetour({ vente, preuve, facture, deps, ligne }) {
   return <button type="button" className={`vrm-b vrm-b-secondaire${ligne ? ' vrm-fp-ligne-bouton' : ' vrm-b-plein'}`} data-fp-bon-retour={deVinted ? 'vinted' : 'vrm'} data-sans-glisse="" disabled={occupe} onClick={ouvrir}>{occupe ? 'Un instant…' : 'Bon de retour'}</button>;
 }
 
+// (1er déc.) LA PUCE DE LANGUE : la langue choisie par la destination, changeable d'un toucher (un vrai
+// <select> posé sur la puce : clavier, lecteur d'écran et feuille native de l'iPhone). Dessous, en une ligne, D'OÙ
+// vient le choix ; « pays pas connu » quand VRM n'a que la langue du vendeur (jamais présenté comme sûr).
+const nomPays = (cc) => { try { return new Intl.DisplayNames([localeCourante()], { type: 'region' }).of(cc) || cc; } catch (_) { return cc; } };
+function PuceLangue({ langue, auto, changer, occupe }) {
+  const nom = langue === 'fr' ? NOM_LANGUE.fr : tr('fb.langue.bi', { nom: NOM_LANGUE[langue] });
+  const source = auto.source === 'vendeur' ? tr('fb.langue.vendeur') : tr(auto.source === 'adresse' ? 'fb.langue.adresse' : 'fb.langue.vinted', { pays: nomPays(auto.pays) });
+  return <div className="vrm-fb-langue" data-fp-langue-puce={langue} data-fp-langue-source={auto.source} data-fp-langue-auto={auto.langue}>
+    <label className="vrm-fb-puce">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>
+      <span className="vrm-fb-puce-t">{nom}</span>
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      <select aria-label={tr('fb.langue.titre')} value={langue} disabled={occupe} onChange={(e) => changer(e.target.value)} data-fp-langue-choix="">
+        {LANGUES_FACTURE.map((l) => <option key={l} value={l}>{l === 'fr' ? NOM_LANGUE.fr : tr('fb.langue.bi', { nom: NOM_LANGUE[l] })}</option>)}
+      </select>
+    </label>
+    <small className="vrm-fb-langue-s">{langue === auto.langue ? source : tr('fb.langue.choisie')}</small>
+  </div>;
+}
+
 function FeuilleFactureVente({ vente, preuve, facture, avoir, deps, fermer }) {
   const cfg = useFicheFacturation(deps);
   const etat = useEtatEnvoi(deps);
@@ -904,10 +1037,26 @@ function FeuilleFactureVente({ vente, preuve, facture, avoir, deps, fermer }) {
   const [envoisIci, setEnvoisIci] = React.useState(null);
   React.useEffect(() => { if (!fiche) relireEtatEnvoi(deps); }, [deps, fiche]);
   const prouve = !!(preuve && preuve.prouve);
-  // (10 nov., lot T) « Facture en anglais » : une option PAR facture, pré-cochée
-  // seulement quand l'adresse prouvée finit par un pays étranger (un indice).
-  const [anglais, setAnglais] = React.useState(() => !!(prouve && acheteurHorsFrance(preuve.acheteur && preuve.acheteur.adresse)));
-  const donnees = prouve ? { acheteur: preuve.acheteur, designation, centimes: preuve.centimes, venteLe: preuve.venteLe, reference: tx, plateforme: 'Vinted' } : null;
+  // (1er déc. — Julien : « tu ne dois pas me demander si elle est en anglais : regarde la localisation de l'acheteur »)
+  // La langue suit la DESTINATION (src/facturePro/langues.js : pays de l'adresse de livraison, sinon pays Vinted de
+  // l'acheteur, sinon SA langue, dite) ; la puce la montre et se change d'un toucher. Plus de case à cocher.
+  const auto = langueFacture({ pays: prouve ? preuve.pays : '', paysVinted: prouve ? preuve.paysVinted : '', langueVendeur: langueCourante() });
+  const [langueChoisie, setLangueChoisie] = React.useState(null);
+  const langue = langueChoisie || auto.langue;
+  // (1er déc. — « je vois juste "Nike P-6000 beige", ce n'est pas beau ») L'article : sa photo, son titre et son DÉTAIL.
+  // Taille et état : la transaction de CE n° (Vinted) ; marque et couleur : les mots de SON titre ; N° : la fiche de
+  // l'annonce (item_id de la transaction). Tout est modifiable avant l'envoi ; un champ vidé n'est pas écrit.
+  const dF = useFactures(deps);
+  const lues = (dF && Array.isArray(dF.transactions) ? dF.transactions : []).filter((x) => x && String(x.transaction_id) === tx);
+  const tLue = lues.find((x) => x.source === 'transaction') || {};
+  const m0 = dF && dF.ventesPro ? (dF.ventesPro.get(tx) || [])[0] : null;
+  const photo = (m0 && /^https:\/\//.test(String(m0.photo || '')) ? m0.photo : '') || (lues.find((x) => x.photo) || {}).photo || ((vente.commandes || [])[0] || {}).photo || '';
+  const itemId = (lues.find((x) => x.item) || {}).item || '';
+  const unArticle = !(Number(tLue.nArticles) > 1);
+  const detailsAuto = unArticle ? { marque: marqueDuTitre(designation), couleur: couleurDuTitre(designation), taille: tLue.taille || '', etat: tLue.etat || '', numero: itemId && deps.numeroDeItem ? deps.numeroDeItem(itemId) : '' } : {};
+  const [detailsEdit, setDetailsEdit] = React.useState({});
+  const details = unArticle ? { ...detailsAuto, ...detailsEdit } : null;
+  const donnees = prouve ? { acheteur: preuve.acheteur, designation, ...(details ? { details } : {}), centimes: preuve.centimes, venteLe: preuve.venteLe, reference: tx, plateforme: 'Vinted' } : null;
   const emise = !!(facture && facture.emiseLe) || !!emiseIci;
   const numero = (emiseIci && emiseIci.numero) || (facture && facture.numero) || '';
 
@@ -918,7 +1067,7 @@ function FeuilleFactureVente({ vente, preuve, facture, avoir, deps, fermer }) {
   const bloque = bloqueEnvoi(cfg, etat);
   let apercu = null; let mail = null;
   if (cfg && donnees && !mv.length && !manquantsVente(donnees).length) {
-    try { apercu = contenuFacture(cfg, donnees, { numero: numero || (etat && Number.isInteger(etat.prochain) ? numeroFacture(cfg.prefixe, anneeParis(Date.now()), etat.prochain) : '…'), emiseLe: Date.now(), langue: anglais ? 'en' : 'fr' }); mail = emailFacture(cfg, apercu, { via: cfg.envoiPar === 'boite' ? 'boite' : 'vrm' }); } catch (_) {}
+    try { apercu = contenuFacture(cfg, donnees, { numero: numero || (etat && Number.isInteger(etat.prochain) ? numeroFacture(cfg.prefixe, anneeParis(Date.now()), etat.prochain) : '…'), emiseLe: Date.now(), langue }); mail = emailFacture(cfg, apercu, { via: cfg.envoiPar === 'boite' ? 'boite' : 'vrm' }); } catch (_) {}
   }
 
   // `via` : 'vrm' seulement sur « Envoyer avec VRM » (son clic, pour CETTE facture) ; sinon
@@ -941,7 +1090,7 @@ function FeuilleFactureVente({ vente, preuve, facture, avoir, deps, fermer }) {
       ? { title: 'Envoyer la facture ?', desc: `À ${preuve.acheteur.nom} (${preuve.acheteur.email}).${cfg.envoiPar === 'boite' && via !== 'vrm' ? '' : ' Elle part de VRM à ton nom, avec toi en copie.'} Elle reçoit son numéro définitif et ne se modifie plus (pour la corriger, il faudra un avoir).`, ok: 'Envoyer' }
       : { title: 'Émettre la facture sans l’envoyer ?', desc: 'Elle reçoit son numéro définitif et ne se modifie plus. Tu pourras l’envoyer ensuite, ou partager le PDF.', ok: 'Émettre' }))) return;
     setOccupe('emettre'); setRetour(null);
-    const r = await route(deps, { action: 'emettre', confirme: true, tx, compte: vente.compte || '', designation, langue: anglais ? 'en' : 'fr' });
+    const r = await route(deps, { action: 'emettre', confirme: true, tx, compte: vente.compte || '', designation, langue, ...(details ? { details } : {}) });
     if (r.code !== 200) { setOccupe(''); setRetour({ ko: true, t: r.j.manquants ? `Il manque : ${r.j.manquants.map((m) => m.l).join(', ')}.` : (r.j.message || "La facture n'a pas pu être émise. Réessaie : elle gardera le même numéro.") }); return; }
     setEmiseIci(r.j.facture);
     if (envoyer) { await envoyerFacture(false, via); } else { setOccupe(''); setRetour({ t: `Facture ${r.j.facture.numero} émise.` }); }
@@ -981,33 +1130,59 @@ function FeuilleFactureVente({ vente, preuve, facture, avoir, deps, fermer }) {
             {bloque && bloque.vrm && !(avoir && avoir.emiseLe) ? <BoutonBase variante="primaire"  disabled={!!occupe} data-fp-envoyer-vrm="" onClick={() => envoyerFacture(dejaParti, 'vrm')}>{occupe === 'envoyer' ? 'Envoi…' : dejaParti ? 'Renvoyer avec VRM' : 'Envoyer avec VRM'}</BoutonBase> : null}
           </div>
           {bloque && !(avoir && avoir.emiseLe) && etat !== undefined ? <p className="vrm-fp-muet" data-fp-bloque="">{bloque.vrm ? 'Ta boîte n’est pas connectée.' : bloque.texte} {bloque.champ ? <button type="button" className="vrm-lien-action" onClick={() => setFiche(bloque.champ)}>{bloque.geste}</button> : null}</p> : null}
+          {/* (29 nov., lot factures-acheteur) L'autre chemin : le lien signé, dans la conversation de la vente (panneau de l'extension). */}
+          {!(avoir && avoir.emiseLe) ? <EnvoiConversation deps={deps} site="vinted" conversation={vente.conv || ''} compte={vente.uid != null ? String(vente.uid) : ''}
+            prenom={(facture && facture.acheteur) || (preuve && preuve.acheteur && preuve.acheteur.nom) || ''}
+            piece={{ id: `email_invoice_tx${tx}`, numero, emiseLe: (facture && facture.emiseLe) || (emiseIci && emiseIci.emiseLe) || '', envoi, annuleePar: facture && facture.annuleePar, centimes: facture && facture.ttc != null ? facture.ttc : null, conv: (facture && facture.conv) || null }}/> : null}
           {envois.length ? <section className="vrm-fp-section" data-fp-journal={envois.length}>
             <h3>Journal des envois</h3>
             <ul className="vrm-fp-journal">{[...envois].reverse().map((x, i) => <li key={i} data-fp-journal-etat={x.etat}><b>{jourParis(x.at)} à {heureParis(x.at)}</b><span>{x.etat === 'envoyee' ? 'envoyée' : x.etat === 'incertaine' ? 'incertaine' : 'pas envoyée'} · à <span className="vrm-sensible" data-stream-type="acheteur">{x.a}</span>{x.via === 'vrm' ? ' · par VRM' : ' · depuis ta boîte'}</span></li>)}</ul>
           </section> : null}
           {avoir && avoir.emiseLe ? <BoutonBase variante="discret"  onClick={() => voirPdf(false, 'avoir')}>Voir l'avoir {avoir.numero}</BoutonBase>
             : <details className="vrm-fp-plus"><summary>Vente annulée ou remboursée ?</summary><p className="vrm-fp-muet">Une facture ne se supprime pas : elle s'annule par un avoir.</p><BoutonBase variante="discret"  disabled={!!occupe} onClick={faireAvoir} data-fp-avoir="">Annuler par un avoir</BoutonBase></details>}
-        </> : !prouve ? <div className="vrm-fp-etat is-manque" data-fp-preuve={preuve ? preuve.code : 'inconnu'}><b>Pas de facture pour cette vente</b><span>{phraseRefus(preuve) || 'acheteur pas prouvé'}.</span></div>
+        </> : !prouve ? <>
+          <div className="vrm-fp-etat is-manque" data-fp-preuve={preuve ? preuve.code : 'inconnu'}><b>{tr('fa.pasEncore')}</b><span>{phraseRefus(preuve) || tr('fa.pasProuvee')}.</span></div>
+          {/* (30 nov., lot facture-acheteur-pro-bouton) Ce qui la débloque, dit une fois : rien n'est envoyé d'ici. Vinted
+              n'a rien transmis ⇒ la conversation de la vente (ou « Mes ventes ») sur Vinted, que l'extension relit ; l'envoi
+              automatique allumé ⇒ elle partira seule dès la preuve (30 jours au plus). */}
+          {preuve && (preuve.code === 'vinted' || preuve.code === 'pseudo' || preuve.code === 'cote' || preuve.code === 'statut') ? <div className="vrm-fp-gestes" data-fp-debloquer={preuve.code}>
+            <a className="vrm-fp-lien-geste" href={vente.conv ? `https://www.vinted.fr/inbox/${encodeURIComponent(vente.conv)}` : 'https://www.vinted.fr/my_orders/sold'} target="_blank" rel="noreferrer" data-fp-ouvrir-vinted={vente.conv ? 'conversation' : 'ventes'}>{tr(vente.conv ? 'fa.ouvrirConvVinted' : 'fa.ouvrirVentesVinted')}</a>
+          </div> : null}
+          {cfg && cfg.envoiAuto === true ? <p className="vrm-fp-muet" data-fp-partira-seule="">{tr('fa.partiraSeule')}</p> : null}
+        </>
         : <>
           {mv.length ? <div className="vrm-fp-etat is-manque" data-fp-etat={mv.length}><b>Ta fiche « Ma facture » n'est pas complète</b><span>Il manque {mv.map((m) => m.l).join(', ')}.</span>
             <BoutonBase variante="primaire"  onClick={() => setFiche(mv[0].champ)} data-fp-completer="">Compléter ma fiche</BoutonBase></div> : null}
           <section className="vrm-fp-section" data-fp-destinataire="">
             <h3>Destinataire</h3>
             <p className="vrm-fp-dest vrm-sensible" data-stream-type="acheteur"><b>{preuve.acheteur.nom}</b><span>{preuve.acheteur.email}</span></p>
-            <p className="vrm-fp-muet" data-fp-preuve="ok">Acheteur prouvé : le même n° de transaction ({tx}) sur la vente et l'e-mail Pro, arrivé {preuve.ecartS < 0 ? `${-preuve.ecartS} s avant` : preuve.ecartS < 120 ? `${preuve.ecartS} s après` : `${Math.round(preuve.ecartS / 60)} min après`} la vente, même montant.</p>
+            {preuve.ecartS == null ? <p className="vrm-fp-muet" data-fp-preuve="ok" data-fp-preuve-par={preuve.par || ''}>{tr(preuve.par === 'transaction' ? 'fa.prouveTransaction' : 'fa.prouveConversation', { tx, pseudo: preuve.pseudo || '' })}</p>
+            : <p className="vrm-fp-muet" data-fp-preuve="ok">Acheteur prouvé : le même n° de transaction ({tx}) sur la vente et l'e-mail Pro, arrivé {preuve.ecartS < 0 ? `${-preuve.ecartS} s avant` : preuve.ecartS < 120 ? `${preuve.ecartS} s après` : `${Math.round(preuve.ecartS / 60)} min après`} la vente, même montant.</p>}
           </section>
-          <section className="vrm-fp-section">
-            <h3>L'article</h3>
-            <label className="vrm-fp-champ is-large"><span>Désignation</span><input value={designation} onChange={(e) => setDesignation(e.target.value)}/></label>
-            <p className="vrm-fp-muet">Prix : <b className="vrm-fp-chiffre">{euros(preuve.centimes)}</b> — la vente Vinted, sans port ni protection acheteur.</p>
-            <label className="vrm-fp-anglais" data-fp-anglais={anglais ? '1' : '0'}>
-              <input type="checkbox" checked={anglais} onChange={(e) => setAnglais(e.target.checked)} disabled={!!occupe}/>
-              <span><b>Facture en anglais</b><small>Français et anglais côte à côte. Toujours en euros.</small></span>
-            </label>
+          <section className="vrm-fp-section vrm-fb-article" data-fp-article={tx}>
+            <h3>{tr('fb.article')}</h3>
+            <div className="vrm-fb-art">
+              <Vignette src={photo} alt="" taille={64}/>
+              <div className="vrm-fb-art-t"><b data-fp-article-titre="">{designation || vente.titre || tr('fa.venteN', { tx })}</b>
+                <span className="vrm-fb-art-sous">{details ? morceauxDetails(details, 'fr').map((x) => x.v).join(' · ') : ''}</span></div>
+              <b className="vrm-fb-art-prix vrm-fp-chiffre">{euros(preuve.centimes)}</b>
+            </div>
+            <PuceLangue langue={langue} auto={auto} changer={setLangueChoisie} occupe={!!occupe}/>
+            <details className="vrm-fp-plus" data-fp-modifier-article="">
+            <summary>{tr('fb.modifier')}</summary>
+            <label className="vrm-fp-champ is-large"><span>{tr('fb.designation')}</span><input value={designation} onChange={(e) => setDesignation(e.target.value)} disabled={!!occupe}/></label>
+            {details ? <div className="vrm-fb-details" data-fp-details="">
+              {[['marque', 'fb.d.marque'], ['taille', 'fb.d.taille'], ['couleur', 'fb.d.couleur'], ['etat', 'fb.d.etat'], ['numero', 'fb.d.numero']].map(([k, cle]) => (
+                <label key={k} className="vrm-fp-champ"><span>{tr(cle)}</span><input value={details[k] || ''} data-fp-detail={k} disabled={!!occupe}
+                  onChange={(e) => { const v = e.target.value; setDetailsEdit((o) => ({ ...o, [k]: v })); }}/></label>))}
+            </div> : null}
+            <p className="vrm-fp-muet">{tr('fb.prixPhrase')} <Pourquoi>{tr('fb.detailsPourquoi')}</Pourquoi></p>
+            </details>
           </section>
           {mail ? <section className="vrm-fp-section" data-fp-mail="">
-            <h3>L'e-mail</h3>
+            <details className="vrm-fp-plus"><summary>{tr('fb.voirMail')}</summary>
             <div className="vrm-fp-mail"><small>De</small><span>{mail.nomExpediteur}{cfg.envoiPar === 'boite' ? '' : ` — réponses et copie à ${cfg.email || 'ton e-mail'}`}</span><small>Objet</small><b data-fp-objet="">{mail.sujet}</b><small>Message</small><pre className="vrm-sensible" data-stream-type="acheteur">{mail.texte}</pre><small>Pièce jointe</small><span>{nomFichier(apercu)}</span></div>
+          </details>
           </section> : null}
           {apercu ? <section className="vrm-fp-section"><h3>Aperçu de la facture</h3><MiniatureFacture ouvrir={() => ouvrirPdf(apercuEnGrand(apercu), deps)}><ApercuFacture contenu={apercu} provisoire sensible numeroLibelle={etat && Number.isInteger(etat.prochain) && !numero ? `N° ${apercu.numero} (donné à l’émission)` : ''}/></MiniatureFacture></section> : null}
           {!mv.length && mvt.length ? <p className="vrm-fp-muet" data-fp-manque-vente="">Il manque {mvt.map((m) => m.l).join(', ')}.</p> : null}
@@ -1044,7 +1219,7 @@ function commandesDeCoque(ventes) {
     if (!o || o.transaction_id == null) continue;
     const k = String(o.transaction_id);
     if (!m.has(k)) m.set(k, []);
-    m.get(k).push({ transaction_id: k, date: o.date || null, price: o.price || null, status: o.status || '', uid: String((o._acc && o._acc.vinted_user_id) || o._uid || ''), title: o.title || '', compte: (o._acc && o._acc.login) || '' });
+    m.get(k).push({ transaction_id: k, date: o.date || null, price: o.price || null, status: o.status || '', uid: String((o._acc && o._acc.vinted_user_id) || o._uid || ''), title: o.title || '', compte: (o._acc && o._acc.login) || '', conv: o.conversation_id != null ? String(o.conversation_id) : '', photo: typeof o.photo === 'string' ? o.photo : (o.photo && o.photo.url) || '' });
   }
   return m;
 }
@@ -1065,7 +1240,7 @@ export async function envoyerFacturesSerie(deps, txs, ventes) {
   if (cfg === undefined || cfg === null) { try { const x = await deps.lireReglage(ID_CFG); cfg = x === null ? null : { ...VIDE, ...migrerAncienne(x) }; poserCfg(cfg); } catch (_) { cfg = null; } }
   if (!d) return { faits: [], pasFaits: voulues.map((tx) => ({ cle: tx, raison: 'ventes Pro pas lues' })) };
   const commandesParTx = commandesDeCoque(ventes) || new Map();
-  const liste = listeAEnvoyer({ ventesPro: d.ventesPro, factures: d.factures, avoirs: d.avoirs, commandesParTx, classer: deps.classifyOrderStatus || (() => 'pending'), adresseLisible: adresseVintedLisible, txsEnPlus: voulues.filter((tx) => { const c = (commandesParTx.get(tx) || [])[0]; return c && d.comptesPro.get(c.uid) === true; }) });
+  const liste = listeAEnvoyer({ ventesPro: d.ventesPro, factures: d.factures, avoirs: d.avoirs, commandesParTx, transactions: d.transactions || [], classer: deps.classifyOrderStatus || (() => 'pending'), adresseLisible: adresseVintedLisible, txsEnPlus: voulues.filter((tx) => { const c = (commandesParTx.get(tx) || [])[0]; return c && d.comptesPro.get(c.uid) === true; }) });
   const parTx = new Map((liste || []).map((it) => [String(it.tx), it]));
   const prets = [], pasFaits = [];
   for (const tx of voulues) {
@@ -1100,6 +1275,16 @@ export async function envoyerFacturesSerie(deps, txs, ventes) {
   relireFactures(deps); relireEtatEnvoi(deps);
   return { faits, pasFaits };
 }
+// (1er déc., lot argent-simple — Julien : « simple mais beau ») Le bouton plein « Nouvelle facture » n'a de sens que s'il y a
+// une vente Pro (un e-mail « vente à un professionnel » LU, ou une facture Pro déjà rangée) : `oui` alors, sinon `non` —
+// lecture en cours ou pas su compris (« pas su » ne vaut pas « oui », CLAUDE.md §5). Aucune règle neuve : les MÊMES lectures
+// que « À envoyer » (`useFactures`). Un attribut `data-fac-ventes-pro` dit ce qui a été lu (vide = pas su).
+export const nVentesPro = (d) => (!d ? null : new Set([...(d.ventesPro ? d.ventesPro.keys() : []), ...(d.factures ? d.factures.keys() : [])]).size);
+export function SiVentePro({ deps, oui = null, non = null }) {
+  const d = useFactures(deps);
+  const n = nVentesPro(d);
+  return <>{n > 0 ? oui : non}<span hidden data-fac-ventes-pro={n == null ? '' : String(n)}/></>;
+}
 export function FacturesAEnvoyer({ deps }) {
   const d = useFactures(deps);
   const cfg = useFicheFacturation(deps);
@@ -1117,16 +1302,20 @@ export function FacturesAEnvoyer({ deps }) {
       const limite = Date.now() - JOURS_COMPTE_PRO * 86400000;
       for (const [tx, cs] of commandesParTx) { const c = cs[0]; if (c && d.comptesPro.get(c.uid) === true && (Date.parse(c.date || '') || 0) >= limite) enPlus.push(tx); }
     }
-    return listeAEnvoyer({ ventesPro: d.ventesPro, factures: d.factures, avoirs: d.avoirs, commandesParTx, classer: deps.classifyOrderStatus || (() => 'pending'), adresseLisible: adresseVintedLisible, txsEnPlus: enPlus });
+    return listeAEnvoyer({ ventesPro: d.ventesPro, factures: d.factures, avoirs: d.avoirs, commandesParTx, transactions: d.transactions || [], classer: deps.classifyOrderStatus || (() => 'pending'), adresseLisible: adresseVintedLisible, txsEnPlus: enPlus });
   }, [d, commandesParTx, deps]);
   if (d === undefined || cfg === undefined) return null;
   if (d === null) return <p className="vrm-fp-muet">Tes ventes Pro n'ont pas pu être lues — réessaie dans un instant.</p>;
   if (!liste || !liste.length) return null;
-  const prets = liste.filter((x) => x.etat === 'a-envoyer');
   const mv = cfg ? manquantsVendeur(cfg) : [];
   const bloque = bloqueEnvoi(cfg, etat);
   // (16 nov.) Boîte pas connectée, envoi VRM possible : « Tout envoyer avec VRM » (son clic, ces factures).
   const viaVrm = !!(bloque && bloque.vrm && !mv.length);
+  // (30 nov., lot facture-acheteur-pro-bouton — Julien : « c'est atroce, on dirait une liste de courses ») Le geste de série
+  // ne compte QUE ce qui peut vraiment partir (acheteur prouvé, fiche complète, envoi possible) — jamais « Tout envoyer (20) »
+  // au-dessus de 20 « pas prouvé » ; les refus communs sont dits UNE fois en tête (§7), pas sur chaque rangée.
+  const R = resumeAEnvoyer(liste, { champs: champsManquantsFacture(cfg), bloque: viaVrm ? null : bloque });
+  const prets = liste.filter((x) => R.envoyables.includes(String(x.tx)));
   const toutEnvoyer = async () => {
     if (!(await deps.askConfirm(viaVrm
       ? { title: tr('facturePro.serieVrmTitre', { n: prets.length }), desc: `${tr('facturePro.serieVrmDesc')} Elles reçoivent leur numéro définitif.`, ok: tr('facturePro.envoyerAvecVrm') }
@@ -1153,35 +1342,100 @@ export function FacturesAEnvoyer({ deps }) {
     setMsg(r.code === 200 ? { t: `Avoir ${r.j.avoir.numero} émis.` } : { ko: true, t: r.j.message || "L'avoir n'a pas pu être émis." });
     relireFactures(deps);
   };
-  const venteDe = (it) => { const cs = (commandesParTx && commandesParTx.get(it.tx)) || []; return { tx: it.tx, uid: cs[0] ? cs[0].uid : undefined, compte: (cs[0] && cs[0].compte) || it.compte || '', titre: it.designation, venteLe: it.venteLe, commandes: cs }; };
-  let geste = null;
-  if (prets.length) {
-    geste = mv.length ? <BoutonBase variante="secondaire"  data-fp-geste-manque="fiche" onClick={() => setFiche(mv[0].champ)}>Compléter ma fiche</BoutonBase>
-      : viaVrm ? <span className="vrm-fp-gestes"><BoutonBase variante="secondaire"  data-fp-geste-manque="boite" onClick={() => setFiche('boite')}>{bloque.geste}</BoutonBase><BoutonBase variante="primaire"  data-fp-tout-envoyer-vrm={prets.length} disabled={!!lot} onClick={toutEnvoyer}>{lot ? `Envoi ${lot.i}/${lot.n}…` : tr('facturePro.toutEnvoyerVrm', { n: prets.length })}</BoutonBase></span>
-      : bloque && bloque.champ ? <BoutonBase variante="secondaire"  data-fp-geste-manque={bloque.champ} onClick={() => setFiche(bloque.champ)}>{bloque.geste}</BoutonBase>
-      : <BoutonBase variante="primaire"  data-fp-tout-envoyer={prets.length} disabled={!!lot || !!bloque} onClick={toutEnvoyer}>{lot ? `Envoi ${lot.i}/${lot.n}…` : `Tout envoyer (${prets.length})`}</BoutonBase>;
-  }
+  const venteDe = (it) => { const cs = (commandesParTx && commandesParTx.get(it.tx)) || []; return { tx: it.tx, uid: cs[0] ? cs[0].uid : ((d.ventesPro.get(String(it.tx)) || [])[0] || {}).uid, compte: (cs[0] && cs[0].compte) || it.compte || '', conv: (cs[0] && cs[0].conv) || ((d.transactions || []).find((x) => x && String(x.transaction_id) === String(it.tx) && x.conv) || {}).conv || '', titre: it.designation, venteLe: it.venteLe, commandes: cs }; };
+  const nPrets = R.prets;
+  const geste = prets.length
+    ? <BoutonBase variante="primaire" data-fp-tout-envoyer={prets.length} {...(viaVrm ? { 'data-fp-tout-envoyer-vrm': prets.length } : {})} disabled={!!lot} onClick={toutEnvoyer}>{lot ? tr('fa.lot.envoi', { i: lot.i, n: lot.n }) : tr(viaVrm ? 'fa.lot.toutVrm' : 'fa.lot.tout', { n: prets.length })}</BoutonBase>
+    : null;
+  const champs = champsManquantsFacture(cfg);
+  const mailDe = (tx) => ((d.ventesPro.get(String(tx)) || [])[0]) || null;
+  const transDe = (tx) => (d.transactions || []).filter((x) => x && String(x.transaction_id) === String(tx));
+  const ouvrirLigne = (it) => setOuverte(it);
+  // (5 déc., Argent lisible — Julien : « on ne comprend pas ce que sont ces factures, à qui, ni quoi faire ») UNE ligne dit ce que
+  // c'est ; les ventes sont RANGÉES PAR ÉTAT, chaque groupe a SA phrase et au plus UN geste (« Envoyer les N » pour les prêtes) ;
+  // une rangée entière se touche (elle ouvre la facture) ; le nom de l'acheteur n'est plus écrit (la feuille le montre). Rien du
+  // calcul ne change : les états viennent de `listeAEnvoyer`, les groupes de refus de `resumeAEnvoyer`.
+  const rangee = (it) => {
+    const m = mailDe(it.tx); const ts = transDe(it.tx);
+    const cs = (commandesParTx && commandesParTx.get(String(it.tx))) || [];
+    const centimes = it.preuve && it.preuve.centimes != null ? it.preuve.centimes : (centimesPrix(m && m.prix) ?? centimesPrix(cs[0] && cs[0].price && typeof cs[0].price === 'object' ? cs[0].price.amount : cs[0] && cs[0].price));
+    const item = (ts.find((x) => x.item) || {}).item || '';
+    const num = item && deps.numeroDeItem ? deps.numeroDeItem(item) : '';
+    const photo = (m && /^https:\/\//.test(String(m.photo || '')) ? m.photo : '') || (ts.find((x) => x.photo) || {}).photo || (cs[0] && cs[0].photo) || '';
+    const puce = PUCE_ETAT[it.etat === 'a-envoyer' && it.emise ? 'emise' : it.etat] || 'autre';
+    const sous = [it.compte || (cs[0] && cs[0].compte) || '', it.venteLe ? jourParis(it.venteLe) : ''].filter(Boolean).join(' · ');
+    return <div role="listitem" key={it.tx} className="vrm-fa-ligne" data-fa-ligne={it.tx} data-fp-a-envoyer-tx={it.tx} data-fp-a-envoyer-etat={it.etat} data-fa-puce={puce} data-fp-preuve={it.code || (it.etat === 'a-envoyer' ? 'ok' : '')}>
+      <Rangee vignette={<Vignette src={photo} alt="" taille={48}/>} titre={it.designation || tr('fa.venteN', { tx: it.tx })} lignes={2}
+        valeur={centimes != null ? euros(centimes) : null} valeurForte
+        plaque={num ? <Plaque numero={num}/> : null}
+        sousTitre={sous}
+        fin={iconeFacture(it)}
+        attrs={{ 'data-fa-ligne-rangee': it.tx }}/>
+    </div>;
+  };
+  // (5 déc., Julien : « on ne comprend pas que c'est les factures, je veux un logo facture à la place de Pourquoi et Envoyer »)
+  // UN bouton icône facture par ligne (rond, 44 px) : prête ⇒ plein, il ouvre la facture pour l'envoyer (le même envoi confirmé
+  // qu'hier) ; en attente / à vérifier ⇒ atténué, il dit la raison (la même feuille qu'hier) ; vente annulée ⇒ l'avoir (confirmé).
+  // Le nom et le title disent le geste ; l'état est porté par `data-fa-icone-etat`. Aucune règle de preuve ne change.
+  const iconeFacture = (it) => {
+    const etatI = it.etat === 'a-envoyer' ? 'prete' : it.etat === 'a-annuler' ? 'avoir' : it.etat === 'pas-prouvee' ? 'attente' : 'verifier';
+    const libelle = etatI === 'prete' ? tr('fa.icone.envoyer') : etatI === 'avoir' ? tr('fa.icone.avoir') : tr('fa.icone.pourquoi');
+    return <BoutonIcone className={`sb-rond vrm-fa-icone is-${etatI}`} libelle={libelle} icone={<span className="vrm-fa-icone-disque" aria-hidden="true"><Glyphe nom="receipt" taille={20}/></span>}
+      onClick={etatI === 'avoir' ? () => faireAvoir(it) : () => ouvrirLigne(it)}
+      attrs={{ 'data-fa-ligne-geste': etatI === 'prete' ? 'envoyer' : etatI === 'avoir' ? 'avoir' : 'pourquoi', 'data-fa-icone-etat': etatI, ...(etatI === 'avoir' ? { 'data-fp-proposer-avoir': it.tx } : {}) }}/>;
+  };
+  const pretesL = liste.filter((x) => x.etat === 'a-envoyer');
+  const verifierL = liste.filter((x) => x.etat === 'a-verifier' || x.etat === 'sans-preuve' || x.etat === 'pas-su' || x.etat === 'lecture');
+  const annulerL = liste.filter((x) => x.etat === 'a-annuler');
+  const autresL = liste.filter((x) => !['a-envoyer', 'pas-prouvee', 'a-annuler', 'a-verifier', 'sans-preuve', 'pas-su', 'lecture'].includes(x.etat));
+  const codeDe = (x) => String(x.code || '').trim() || 'autre';
+  const groupe = (cle, titre, n, phrase, pourquoi, lignesG, gesteG = null, avant = null) => (
+    <section className="vrm-fa-groupe" data-fa-groupe={cle} data-n={n} key={cle}>
+      <div className="vrm-fa-groupe-tete"><h4>{titre} <span className="vrm-fa-n">{n}</span></h4>{gesteG}</div>
+      {phrase ? <p className="vrm-fa-groupe-phrase">{phrase}{pourquoi ? <> <Pourquoi>{pourquoi}</Pourquoi></> : null}</p> : null}
+      {avant}
+      <div className="vrm-fa-liste" role="list">{lignesG.map(rangee)}</div>
+    </section>
+  );
   return (
-    <section className="vrm-fp-section vrm-fp-a-envoyer" data-fp-a-envoyer={liste.length} data-fp-prets={prets.length}>
-      <div className="vrm-fp-tete-ligne"><h3>À envoyer</h3>{geste}</div>
-      {prets.length && mv.length ? <p className="vrm-fp-muet is-ambre" data-fp-manque-fiche={mv.length}>Il manque {mv.map((m) => m.l).join(', ')}.</p> : null}
-      {prets.length && !mv.length && bloque && bloque.texte ? <p className="vrm-fp-muet is-ambre" data-fp-bloque="">{bloque.texte}</p> : null}
-      <ul className="vrm-fp-rangees">
-        {liste.map((it) => {
-          const peutOuvrir = it.etat === 'a-envoyer' || it.etat === 'a-verifier' || it.etat === 'sans-preuve';
-          const corps = <span className="vrm-fp-rangee-txt"><b>{it.designation || `Vente ${it.tx}`}</b><span>{it.venteLe ? `${jourParis(it.venteLe)} · ` : ''}{motEtat(it)}</span></span>;
-          return <li key={it.tx} data-fp-a-envoyer-tx={it.tx} data-fp-a-envoyer-etat={it.etat} data-fp-preuve={it.code || (it.etat === 'a-envoyer' ? 'ok' : '')}>
-            {peutOuvrir ? <button type="button" className="vrm-fp-rangee is-chevron" onClick={() => setOuverte(it)}>{corps}</button>
-              : <div className="vrm-fp-rangee">{corps}{it.etat === 'a-annuler' ? <BoutonBase variante="secondaire"  data-fp-proposer-avoir={it.tx} onClick={() => faireAvoir(it)}>Émettre l'avoir</BoutonBase> : null}</div>}
-          </li>;
-        })}
-      </ul>
+    <section className="vrm-fp-section vrm-fp-a-envoyer" data-fp-a-envoyer={liste.length} data-fp-prets={prets.length} data-fp-prouvees={nPrets}>
+      <div className="vrm-fp-tete-ligne"><h3 data-fa-titre-acheteurs="">{tr('fa.titreAcheteurs')} <span className="vrm-fa-n">{liste.length}</span></h3></div>
+      {/* Ce que c'est, en une ligne ; le détail sous « Pourquoi ? ». */}
+      <p className="vrm-fa-explique" data-fa-explique="">{tr('fa.explique')} <Pourquoi>{tr('fa.explique.pourquoi')}</Pourquoi></p>
+      {pretesL.length ? groupe('pretes', tr('fa.grp.pretes'), pretesL.length, prets.length ? '' : tr('fa.grp.pretesBloquees'), null, pretesL, geste, <>
+        {/* Ce qui bloque TOUTES les prêtes (la fiche, l'envoi) : dit UNE fois, avec son geste. */}
+        {nPrets > 0 && champs.length ? <div className="vrm-fa-raison" data-fp-manque-fiche={champs.length}>
+          <span>{tr('fa.ilManque', { quoi: champs.map((c) => tr('fa.champ.' + c)).join(', ') })}</span>
+          <BoutonBase variante="secondaire" data-fp-geste-manque="fiche" onClick={() => setFiche(champs[0])}>{tr('fa.completerFiche')}</BoutonBase></div> : null}
+        {nPrets > 0 && !champs.length && bloque && !viaVrm && bloque.texte ? <div className="vrm-fa-raison" data-fp-bloque="">
+          <span>{bloque.texte}</span>{bloque.champ ? <BoutonBase variante="secondaire" data-fp-geste-manque={bloque.champ} onClick={() => setFiche(bloque.champ)}>{bloque.geste}</BoutonBase> : null}</div> : null}
+        {viaVrm && prets.length ? <div className="vrm-fa-raison" data-fp-bloque="boite"><span>{bloque.texte}</span><BoutonBase variante="secondaire" data-fp-geste-manque="boite" onClick={() => setFiche('boite')}>{bloque.geste}</BoutonBase></div> : null}
+      </>) : null}
+      {/* Les ventes qu'on ne peut pas encore facturer : un groupe par raison (`resumeAEnvoyer`), la raison dite UNE fois, aucun geste
+          (VRM attend la preuve) ; le titre dit ce qu'il MANQUE, jamais « pas prouvée ». */}
+      {R.groupes.length ? <ul className="vrm-fa-raisons" data-fa-raisons={R.groupes.length}>
+        {R.groupes.map((g) => { const code = GROUPES_DITS.has(g.code) ? g.code : 'autre';
+          return <li key={g.code} data-fa-raison={g.code} data-n={g.n}>
+            {groupe('attente-' + g.code, tr('fa.grp.attente'), g.n, majusculeFa(tr('fa.groupe.' + code)), tr('fa.pourquoi.' + code) + (cfg && cfg.envoiAuto === true && g.code === 'vinted' ? ' ' + tr('fa.partiraSeule') : ''),
+              liste.filter((x) => x.etat === 'pas-prouvee' && codeDe(x) === g.code))}
+          </li>; })}
+      </ul> : null}
+      {annulerL.length ? groupe('annuler', tr('fa.grp.annuler'), annulerL.length, tr('fa.grp.annulerPhrase'), null, annulerL) : null}
+      {verifierL.length || autresL.length ? groupe('verifier', tr('fa.grp.verifier'), verifierL.length + autresL.length, tr('fa.grp.verifierPhrase'), null, [...verifierL, ...autresL]) : null}
       {msg ? <p className={`vrm-fp-retour-msg${msg.ko ? ' is-ko' : ''}`} role="status" data-fp-lot={msg.ko ? 'ko' : 'ok'}>{msg.t}</p> : null}
-      {ouverte ? <FeuilleFactureVente vente={venteDe(ouverte)} preuve={ouverte.preuve || null} facture={d.factures.get(ouverte.tx) || null} avoir={d.avoirs.get(ouverte.tx) || null} deps={deps} fermer={() => setOuverte(null)}/> : null}
+      {ouverte ? <FeuilleFactureVente vente={venteDe(ouverte)} preuve={ouverte.preuve || preuveDeLigne(ouverte)} facture={d.factures.get(ouverte.tx) || null} avoir={d.avoirs.get(ouverte.tx) || null} deps={deps} fermer={() => setOuverte(null)}/> : null}
       {fiche ? <Feuille titre="Ma facture" fermer={() => { setFiche(null); relireEtatEnvoi(deps); }} deps={deps} large data={{ 'data-fp-feuille-fiche': '' }}><FicheFacturation deps={deps} focus={fiche} surPrete={() => setFiche(null)}/></Feuille> : null}
     </section>
   );
 }
+// (1er déc.) La pastille d'une pièce du registre (l'état d'envoi, en un mot).
+const PUCE_REGISTRE = { envoyee: 'envoyee', 'envoyee-auto': 'envoyee', 'lien-ouvert': 'lienOuvert', 'lien-pret': 'emise', emise: 'emise', echec: 'echec', incertaine: 'incertaine', 'en-cours': 'enCours', annulee: 'annulee' };
+// (30 nov.) La pastille d'état d'une rangée « À envoyer » et les refus qui ont leur phrase de groupe.
+const PUCE_ETAT = { 'a-envoyer': 'pret', emise: 'emise', 'pas-prouvee': 'pasProuvee', 'a-annuler': 'avoir', 'a-verifier': 'verifier', 'sans-preuve': 'sansPreuve', 'pas-su': 'pasSu', lecture: 'pasSu' };
+const GROUPES_DITS = new Set(['vinted', 'mail', 'compte', 'cote', 'statut', 'pseudo', 'heure', 'montant', 'acheteur']);
+const preuveDeLigne = (it) => (it && it.etat === 'pas-prouvee' ? { prouve: false, code: it.code, raison: String(it.raison || '').replace(/^acheteur pas prouvé : /, '') } : null);
+const majusculeFa = (t) => { const x = String(t || ''); return x ? x.charAt(0).toLocaleUpperCase() + x.slice(1) : x; };
+const centimesPrix = (v) => { const n = Number(String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
 
 // ════════════════════════════════════════════════════════════════════════════
 //  (10 nov., lot Q) LE REGISTRE DES FACTURES — une période, et son zip (PDF + CSV)
@@ -1209,16 +1463,31 @@ function telecharger(octets, nom, type) {
 const libelleMois = (m) => { try { const t = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${m}-15T12:00:00Z`)); return t.charAt(0).toUpperCase() + t.slice(1); } catch (_) { return m; } };
 export function ListeFacturesPro({ deps }) {
   const d = useFactures(deps);
+  const etatEnvoi = useEtatEnvoi(deps);   // (29 nov., lot factures-acheteur-2) « En attente : tes ventes Vinted ne sont plus relues… »
+  const vues = useVuesLiens(deps);
+  const coque = deps.useVentesCoque ? deps.useVentesCoque() : { ventes: undefined };
   const [occupe, setOccupe] = React.useState('');
   const [periode, setPeriode] = React.useState('');
   const [msg, setMsg] = React.useState(null);
+  // (29 nov., lot factures-acheteur) Le filtre (toutes · envoyées · à envoyer · échec · avoirs) et la pièce rouverte pour l'envoyer.
+  const [filtre, setFiltre] = React.useState('toutes');
+  const [envoyerTx, setEnvoyerTx] = React.useState('');
   const tout = React.useMemo(() => (d ? lignesRegistre(d.toutes) : []), [d]);
   const per = React.useMemo(() => periodesRegistre(tout), [tout]);
   const trous = React.useMemo(() => (d ? trousNumerotation(d.toutes) : null), [d]);
   if (d === undefined) return null;
   if (d === null) return <p className="vrm-fp-muet">Tes factures Pro n'ont pas pu être lues — réessaie dans un instant.</p>;
-  const p = periode || per.mois[0] || '';
-  const lignes = p ? tout.filter((l) => dansPeriode(l, p)) : [];
+  const p = periode || per.mois[0] || moisParis(Date.now());
+  const lignesP = p ? tout.filter((l) => dansPeriode(l, p)) : [];
+  const vuesM = vues || {};
+  const lignes = filtrerPieces(lignesP, filtre, { vues: vuesM });
+  // LA COUVERTURE (§5 : un total partiel dit ce qu'il couvre) : les ventes Pro Vinted du mois (e-mail Pro, identité = n° de
+  // transaction) et celles qui ont leur facture ; les autres plateformes : leurs pièces émises, comptées à part.
+  const couv = /^\d{4}-\d{2}$/.test(p) ? couvertureFactures({
+    ventes: [...d.ventesPro].map(([tx, ms]) => ({ id: idPieceVente('vinted', tx), t: Date.parse((ms[0] && ms[0].receivedAt) || ''), titre: (ms[0] && ms[0].designation) || '' })),
+    pieces: new Map([...d.factures].map(([tx, f]) => [idPieceVente('vinted', tx), f])), mois: p }) : null;
+  const nAutres = lignesP.filter((l) => !l.avoir && /^email_invoice_(lbc|ebay|vc)/.test(String(l.id))).length;
+  const venteDe = (tx) => { const cs = (commandesMemo(coque.ventes) || new Map()).get(String(tx)) || []; const m = (d.ventesPro.get(String(tx)) || [])[0] || {}; return { tx: String(tx), uid: cs[0] ? cs[0].uid : (m.uid || undefined), compte: (cs[0] && cs[0].compte) || m.account || '', conv: (cs[0] && cs[0].conv) || '', titre: m.designation || '', commandes: cs }; };
   const tot = totauxRegistre(lignes);
   const manquants = trous ? [...trous.facture.manquants.map((n) => ({ n, s: 'facture' })), ...trous.avoir.manquants.map((n) => ({ n, s: 'avoir' }))] : [];
   const ouvrir = async (x) => {
@@ -1240,8 +1509,14 @@ export function ListeFacturesPro({ deps }) {
       setMsg({ t: `Zip prêt : ${lignes.length} pièce${lignes.length > 1 ? 's' : ''} et le registre.` });
     } catch (_) { setMsg({ ko: true, t: "Le zip n'a pas pu être fabriqué : rien n'a été téléchargé." }); } finally { setOccupe(''); }
   };
+  // (2 déc., lot argent-v2 — « je ne veux plus de texte ») Aucune pièce, aucune vente Pro, aucun trou : le registre se tait
+  // (il ne dirait que « aucune ») ; ses data-* restent pour les lecteurs. Une vente Pro ou une pièce ⇒ il revient.
+  if (!tout.length && !manquants.length && !(couv && couv.m) && !msg && !envoyerTx) return (
+    <><AttenteVentesVinted etat={etatEnvoi}/><div hidden data-fp-liste={0} data-fp-registre-periode={p} data-fp-registre-n={0} data-fp-registre-tait=""/></>
+  );
   return (
     <section className="vrm-fp-section vrm-fp-registre" data-fp-liste={tout.length} data-fp-registre-periode={p} data-fp-registre-n={lignes.length}>
+      <AttenteVentesVinted etat={etatEnvoi}/>
       <div className="vrm-fp-tete-ligne">
         <h3>Registre des factures</h3>
         {tout.length ? <select className="vrm-fp-periode" aria-label="Période" value={p} onChange={(e) => { setPeriode(e.target.value); setMsg(null); }} data-fp-periode="">
@@ -1250,15 +1525,39 @@ export function ListeFacturesPro({ deps }) {
         </select> : null}
       </div>
       {manquants.length ? <p className="vrm-fp-muet is-ambre" data-fp-trous={manquants.length}>Numéro{manquants.length > 1 ? 's' : ''} pris sans pièce : {manquants.slice(0, 8).map((x) => `${x.s === 'avoir' ? 'avoir ' : ''}n° ${x.n}`).join(', ')}{manquants.length > 8 ? '…' : ''}.</p> : null}
-      {!tout.length ? <p className="vrm-fp-muet">Aucune facture émise pour l'instant.</p> : <>
-        <ul className="vrm-fp-liste">
+      {couv ? <p className="vrm-fp-muet vrm-fa-couv" data-fa-couv-n={couv.n} data-fa-couv-m={couv.m} data-fa-couv-envoyees={couv.envoyees}>
+        {couv.m ? tr('fa.couv', { n: couv.m, f: couv.n, mois: libelleMois(p) }) : tr('fa.couvAucune', { mois: libelleMois(p) })}
+        {couv.m ? ` · ${tr('fa.couvEnvoyees', { n: couv.envoyees })}` : ''}{nAutres ? ` · ${tr('fa.couvAutres', { n: nAutres })}` : ''}</p> : null}
+      {!tout.length ? <p className="vrm-fp-muet">{tr('fa.aucune')}</p> : <>
+        {/* Les filtres : de petites capsules qui défilent (cinq choix ne tiennent pas dans un segmenté de 390 px). */}
+        <div className="vrm-fa-filtres" role="group" aria-label={tr('fa.filtre')} data-fa-filtre={filtre}>
+          {FILTRES_FACTURES.map((k) => { const n = filtrerPieces(lignesP, k, { vues: vuesM }).length; return (
+            <button key={k} type="button" className="vrm-fa-chip" aria-pressed={filtre === k ? 'true' : 'false'} data-fa-filtre-choix={k} onClick={() => setFiltre(k)}>
+              {tr('fa.filtre.' + k)}{n ? <span className="vrm-fa-chip-n">{n}</span> : null}</button>); })}
+        </div>
+        {!lignes.length ? <p className="vrm-fp-muet" data-fa-filtre-vide="">{tr('fa.filtreVide')}</p> : null}
+        {/* (1er déc. — Julien : « tout doit être plus beau ») Une pièce = une rangée : la photo de l'article, son titre,
+            « n° · acheteur · date », le montant, une pastille d'état, et UN geste (Envoyer / Renvoyer, sinon Voir). */}
+        <ul className="vrm-fb-registre">
           {lignes.map((x) => {
-            const e = x.envoi;
-            const etat = x.annuleePar ? `annulée (${x.annuleePar})` : !e ? 'pas envoyée' : e.etat === 'envoyee' ? `envoyée le ${jourParis(e.at)}` : e.etat === 'incertaine' ? 'envoi incertain' : e.etat === 'en-cours' ? 'envoi en cours' : 'pas envoyée';
-            return <li key={x.id}><button type="button" disabled={occupe === x.id} onClick={() => ouvrir(x)} data-fp-ligne={x.numero} data-fp-ligne-type={x.avoir ? 'avoir' : 'facture'}>
-              <b>{x.numero}</b><span>{x.avoir ? `Avoir de ${x.origine} · ` : ''}<span className="vrm-sensible" data-stream-type="acheteur">{x.acheteur || '—'}</span> · {x.emiseJour} · {etat}</span>
-              <em>{x.ttc != null ? euros(x.ttc) : '—'}</em>
-            </button></li>;
+            const e = etatEnvoiFacture(x, { vue: vuesM[x.id] || null, lien: x.lienExp ? { exp: Number(x.lienExp) } : null });
+            const tx = /^email_invoice_tx/.test(String(x.id)) ? x.transaction : '';
+            const aRenvoyer = !x.avoir && tx && (e.cle === 'echec' || e.cle === 'emise' || e.cle === 'lien-pret');
+            const txP = x.avoir ? (x.transaction || '') : tx;
+            const cs = txP ? ((commandesMemo(coque.ventes) || new Map()).get(String(txP)) || []) : [];
+            const m = txP ? (d.ventesPro.get(String(txP)) || [])[0] : null;
+            const photo = (m && /^https:\/\//.test(String(m.photo || '')) ? m.photo : '') || (cs[0] && cs[0].photo) || '';
+            const puce = x.avoir ? 'avoir' : PUCE_REGISTRE[e.cle] || 'emise';
+            return <li key={x.id} data-fa-piece={x.id} data-fa-etat={e.cle} title={x.avoir ? undefined : phraseEtat(e)}>
+              <Rangee vignette={<Vignette src={photo} alt="" taille={44}/>} titre={x.designation || x.numero} lignes={2}
+                valeur={x.ttc != null ? euros(x.ttc) : '—'} valeurForte
+                pastilleSous={<Pastille ton={puce === 'envoyee' ? 'accent' : 'neutre'}>{tr('fb.puce.' + puce)}</Pastille>}
+                note={<>{x.designation ? `${x.numero} · ` : ''}{x.avoir ? `${tr('fa.avoirDe', { numero: x.origine })} · ` : ''}<span className="vrm-sensible" data-stream-type="acheteur">{x.acheteur || '—'}</span> · {x.emiseJour}</>}
+                fin={aRenvoyer
+                  ? <BoutonBase variante="secondaire" taille="petit" data-fa-renvoyer={tx} onClick={() => setEnvoyerTx(tx)}>{e.cle === 'echec' ? tr('fa.renvoyer') : tr('fa.ligne.envoyer')}</BoutonBase>
+                  : <BoutonBase variante="secondaire" taille="petit" data-fa-voir={x.id} disabled={occupe === x.id} onClick={() => ouvrir(x)} aria-label={`${tr('fa.ligne.voir')} ${x.numero}`}>{tr('fa.ligne.voir')}</BoutonBase>}
+                attrs={{ 'data-fp-ligne': x.numero, 'data-fp-ligne-type': x.avoir ? 'avoir' : 'facture' }}/>
+            </li>;
           })}
         </ul>
         <div className="vrm-fp-registre-pied">
@@ -1267,6 +1566,7 @@ export function ListeFacturesPro({ deps }) {
         </div>
       </>}
       {msg ? <p className={`vrm-fp-retour-msg${msg.ko ? ' is-ko' : ''}`} role="status" data-fp-zip={msg.ko ? 'ko' : 'ok'}>{msg.t}</p> : null}
+      {envoyerTx ? <FeuilleFactureVente vente={venteDe(envoyerTx)} preuve={null} facture={d.factures.get(envoyerTx) || null} avoir={d.avoirs.get(envoyerTx) || null} deps={deps} fermer={() => setEnvoyerTx('')}/> : null}
     </section>
   );
 }

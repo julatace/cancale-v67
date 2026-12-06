@@ -34,10 +34,10 @@ const BR = fs.readFileSync(F('aujourdhui/Branche.jsx'), 'utf8');
 const MUTATIONS = {
   'age-recopie': ['src', "if (!filtrerArticles([a], { site: 'vinted', etat: 'dorment', seuil: reglage.jours, maintenant, cle }).length) {", "if (!a.annonces.some((y) => y.site === 'vinted' && y.etat === 'enligne')) {"],
   'tous-sites': ['src', "etat: 'dorment', seuil: reglage.jours, maintenant, cle }).length) {", "etat: 'dorment', site: 'tous', seuil: reglage.jours, maintenant, cle }).length) {"],
-  'vendue-oubliee': ['src', "if (a.annonces.some((y) => y.etat === 'vendue')) raison = 'vendue';", "if (false) raison = 'vendue';"],
-  'litige-oublie': ['src', "else if (litige && (litige.ids.has(str(x.id)) || (cle(a.numero) && litige.nums.has(cle(a.numero))))) raison = 'litige';", ''],
-  'bloque-oublie': ['src', "else if (bloques.has(compte) || a.annonces.some((y) => y.etat === 'bloque')) raison = 'bloque';", ''],
-  'perso-oublie': ['src', "else if (perso.has(compte) || horsVente.has(compte)) raison = 'perso';", ''],
+  'vendue-oubliee': ['src', "if (a.annonces.some((y) => y.etat === 'vendue')) return 'vendue';", "if (false) return 'vendue';"],
+  'litige-oublie': ['src', "if (litige && (litige.ids.has(str(x.id)) || (cle(a.numero) && litige.nums.has(cle(a.numero))))) return 'litige';", ''],
+  'bloque-oublie': ['src', "if (bloques.has(compte) || a.annonces.some((y) => y.etat === 'bloque')) return 'bloque';", ''],
+  'perso-oublie': ['src', "if (perso.has(compte) || horsVente.has(compte)) return 'perso';", ''],
   'pas-lu-zero': ['src', "const vues = entier(x.vues), favoris = entier(x.favoris);", "const vues = entier(x.vues) ?? 0, favoris = entier(x.favoris) ?? 0;"],
   'baisse-sur-doute': ['src', '  if (pts.length < 3) return null;', '  if (pts.length < 2) return true;'],
   'identite-titre': ['src', "proposables.push({ cle: a.cle, article: a,", "proposables.push({ cle: a.titre, article: a,"],
@@ -45,14 +45,14 @@ const MUTATIONS = {
   'tri-favoris-ignores': ['src', "  if (f === 0) s += POIDS.zeroFavori;\n  else if (f != null) s -= POIDS.parFavori * Math.min(f, POIDS.favorisMax);", ''],
   'deux-comptes': ['src', "  if (comptes.length > 1) return { ok: false, raison: 'comptes', comptes };", ''],
   'lancement-seul': ['vue', "  const [reglages, setReglages] = React.useState(false);", "  const [reglages, setReglages] = React.useState(false);\n  React.useEffect(() => { if (lignes && lignes.length && onRepublierAuto) onRepublierAuto(); });"],
-  'panneau-effet': ['eg', "  const republierPrio = ({ ids }) =>", "  React.useEffect(() => { if (prio && prio.liste.length) ouvrirPanneau({ site: 'vinted', page: 'republier', ids: prio.liste.map((l) => l.annonce.id), action: 'republier' }); }, [prio]);\n  const republierPrio = ({ ids }) =>"],
+  'panneau-effet': ['eg', "  const republierPrio = ({ ids, compte }) =>", "  React.useEffect(() => { if (prio && prio.liste.length) ouvrirPanneau({ site: 'vinted', page: 'republier', ids: prio.liste.map((l) => l.annonce.id), action: 'republier' }); }, [prio]);\n  const republierPrio = ({ ids, compte }) =>"],
   'journee-vide': ['src', "export const rangeeAujourdhui = (p) => (p && p.montres > 0 ?", "export const rangeeAujourdhui = (p) => (p ?"],
 };
 const PROUVE = process.argv.includes('--prouve');
 
 async function charger(src) {
   const abs = (m) => pathToFileURL(F(m)).href;
-  const code = src.replace("from './articles/modele.js'", `from '${abs('articles/modele.js')}'`).replace("from './quiDorment.js'", `from '${abs('quiDorment.js')}'`);
+  const code = src.replace("from './articles/modele.js'", `from '${abs('articles/modele.js')}'`).replace("from './quiDorment.js'", `from '${abs('quiDorment.js')}'`).replace("from './essoufflement.js'", `from '${abs('essoufflement.js')}'`);
   const f = path.join(os.tmpdir(), `republierPriorite-${process.pid}-${Math.random().toString(36).slice(2)}.mjs`);
   fs.writeFileSync(f, code);
   try { return await import(pathToFileURL(f).href); } finally { try { fs.unlinkSync(f); } catch (_) {} }
@@ -113,7 +113,7 @@ async function audit(sources, bavard) {
   dit(r60 && r60.liste.map((l) => l.annonce.id).join(',') === '2', 'R1 âge mini 60 j ⇒ p2 seule (90 j)', r60 && r60.liste.map((l) => l.annonce.id));
   dit(/CLE_SEUIL_DORMENT = 'vrm_qd_seuil'/.test(sources.src) && /localStorage\.getItem\(CLE_SEUIL_DORMENT\)/.test(EG) && /const seuil = regPrio\.jours;/.test(EG), 'R1 l\'âge mini EST le seuil de « Dorment » (`vrm_qd_seuil`), un seul réglage pour les deux');
   // R2
-  dit(r && JSON.stringify(r.exclues) === JSON.stringify({ vendue: 1, masquee: 1, litige: 1, bloque: 1, perso: 1 }), 'R2 écartées, chacune comptée : vendue 1 · masquée 1 · litige 1 · bloqué 1 · personnel 1', r && r.exclues);
+  dit(r && JSON.stringify(r.exclues) === JSON.stringify({ vendue: 1, masquee: 1, reservee: 0, litige: 1, bloque: 1, perso: 1 }), 'R2 écartées, chacune comptée : vendue 1 · masquée 1 · litige 1 · bloqué 1 · personnel 1', r && r.exclues);
   dit(r && !['5', '6', '7', '8', '9'].some((x) => ids.includes(x)), 'R2 aucune écartée dans la liste', ids.filter((x) => ['5', '6', '7', '8', '9'].includes(x)));
   const rId = M.republierEnPriorite(articles, { ...opts, enLitige: { nums: new Set(), ids: new Set(['2']) } });
   dit(rId && !rId.liste.some((l) => l.annonce.id === '2') && rId.exclues.litige === 1, 'R2 un litige par l\'IDENTIFIANT de l\'annonce l\'écarte aussi', rId && rId.exclues);
@@ -156,13 +156,20 @@ async function audit(sources, bavard) {
   dit(!/ouvrirPanneau|vmrCmd|fetch\(|window\.open/.test(sources.src.replace(/\/\/.*$/gm, '')), 'R8 la règle n\'ouvre rien et n\'envoie rien');
   const vueSans = sources.vue.replace(/\/\/.*$/gm, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
   const appels = vueSans.match(/\bonRepublier\(/g) || [];
-  dit(appels.length === 1 && /onClick=\{\(\) => \{ if \(j\.ok\) onRepublier\(\{ ids: j\.ids, compte: j\.compte \}\); \}\}/.test(vueSans) && !/useEffect\([^)]*onRepublier/.test(vueSans) && !/onRepublierAuto/.test(vueSans),
+  dit(appels.length === 1 && /onClick=\{\(\) => \{ if \(j\.ok(?: && !refus)?\) onRepublier\(\{ ids: j\.ids, compte: j\.compte \}\); \}\}/.test(vueSans) && !/useEffect\([^)]*onRepublier/.test(vueSans) && !/onRepublierAuto/.test(vueSans),
     'R8 la vue n\'appelle `onRepublier` QUE dans le onClick de « Republier N »', appels.length);
   const egSans = sources.eg.replace(/\/\/.*$/gm, '');
-  const bloc = /const republierPrio = \(\{ ids \}\) => \{ const a = (ACTIONS_EXTENSION\.republier); ouvrirPanneau\(/.exec(egSans);
-  const ouvertures = (egSans.match(/ouvrirPanneau\(\{ site: 'vinted', page: a\.page, ids, action: a\.action \}\)/g) || []).length;
-  dit(!!bloc && /ACTIONS_EXTENSION\.republier/.test(bloc[1]) && ouvertures === 1 && !/useEffect\([^;]*ouvrirPanneau/.test(egSans) && !/setTimeout\([^;]*republierPrio/.test(egSans) && /onRepublier=\{republierPrio\}/.test(egSans),
-    'R8 l\'écran n\'ouvre le panneau (atelier Republier) que dans le geste « Republier N » — aucun effet, aucun minuteur');
+  // (25 nov., décision de Julien du 24 nov. — CLAUDE.md §3) « Republier N » part DEPUIS VRM par la porte (les annonces cochées, SON
+  // compte, UNE confirmation) ; refusé ⇒ le panneau (atelier Republier) sur ces annonces. Seulement dans ce geste : aucun effet,
+  // aucun minuteur.
+  const i8 = egSans.indexOf('const republierPrio = ({ ids, compte }) => {'), j8 = i8 < 0 ? -1 : egSans.indexOf('})(); };', i8);
+  const corps8 = i8 < 0 || j8 < 0 ? '' : egSans.slice(i8, j8 + 8);
+  const r8 = await require('./_porte-agir.cjs').regle({ code: corps8,
+    porte: /const a = ACTIONS_EXTENSION\.republier;[\s\S]*const r = await republierDansApp\(\(ids \|\| \[\]\)\.map\(\(id\) => \(\{ compte: String\(compte \|\| ''\), id: String\(id\) \}\)\), confirmerRepub\);/,
+    repli: /if \(!r\.annule\) ouvrirPanneau\(\{ site: 'vinted', compte: compte \? String\(compte\) : '\*', page: a\.page, ids, action: a\.action \}\);/ });
+  const ouvertures = (egSans.match(/ouvrirPanneau\(\{ site: 'vinted', compte: compte \? String\(compte\) : '\*', page: a\.page, ids, action: a\.action \}\)/g) || []).length;
+  dit(r8.ok && ouvertures === 1 && !/useEffect\([^;]*(?:ouvrirPanneau|republierDansApp)/.test(egSans) && !/setTimeout\([^;]*republierPrio/.test(egSans) && /onRepublier=\{republierPrio\}/.test(egSans),
+    'R8 (24 nov.) « Republier N » : DEPUIS VRM par la porte, sinon le panneau sur ces annonces — seulement dans ce geste, aucun effet, aucun minuteur', r8.detail || ouvertures);
   const OP = await import(pathToFileURL(F('ouvrirPanneau.js')).href); const AE = await import(pathToFileURL(F('actionsExtension.js')).href);
   const url = OP.lienPanneau({ site: 'vinted', page: AE.ACTIONS_EXTENSION.republier.page, ids: s2.ids, action: AE.ACTIONS_EXTENSION.republier.action });
   dit(url === 'https://www.vinted.fr/?vrm=panneau&page=republier&ids=2,3&action=republier', 'R8 l\'URL : l\'atelier Republier du panneau, les annonces cochées', url);

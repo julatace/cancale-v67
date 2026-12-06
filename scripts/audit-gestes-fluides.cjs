@@ -28,14 +28,17 @@ const MUTS = {
   'generation-ignoree': ['src/histoireGardee.js', '  if (q.gen !== gen) return false;\n', ''],
   'pas-su-garde': ['src/histoireGardee.js', 'q.complet === true', 'q.complet !== undefined'],
   'jetee-a-la-fermeture': ['src/App.jsx', 'useEffect(()=>{ if(!besoinNumData){ if(!numData) return undefined;', 'useEffect(()=>{ if(!besoinNumData){ setNumData(null); return undefined; } if(!besoinNumData){ if(!numData) return undefined;'],
-  'toutes-vers-ecran': ['src/App.jsx', '{...ficheToutes(l)} ', ''],
+  // (5 déc.) L'ancre « {...ficheToutes(l)} » n'existait plus depuis la refonte native (la mutation levait « introuvable ») :
+  // la ligne pose maintenant `attrsDe={(l) => ({ ...ficheToutes(l), … })}` ; la mutation retire l'identité de la vente.
+  'toutes-vers-ecran': ['src/App.jsx', "attrsDe={(l) => ({ ...ficheToutes(l), 'data-annul-motif': l.annul ? l.annul.motif : undefined })}", "attrsDe={(l) => ({ 'data-annul-motif': l.annul ? l.annul.motif : undefined })}"],
 };
-const muter = (k) => { const [f, a, b] = MUTS[k]; const t = fs.readFileSync(path.join(R, f), 'utf8'); if (!t.includes(a)) throw new Error('mutation introuvable : ' + k); return [f, t.replace(a, b)]; };
+const muter = (k) => { const [f0, a, b] = MUTS[k]; const porteur = f0 === 'src/App.jsx' ? require('./_source-app.cjs').fichierQuiPorte(a, R) : null; const f = porteur ? path.relative(R, porteur) : f0; const t = fs.readFileSync(path.join(R, f), 'utf8'); if (!t.includes(a)) throw new Error('mutation introuvable : ' + k); return [f, t.replace(a, b)]; };
 
 if (process.argv.includes('--prouve')) {
   let n = 0;
   for (const k of Object.keys(MUTS)) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gestes-mut-'));
+    fs.cpSync(path.join(R, 'src', 'ecrans'), path.join(dir, 'src', 'ecrans'), { recursive: true });
     for (const f of ['src/design/ondulation.js', 'src/histoireGardee.js', 'src/App.jsx']) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); if (fs.existsSync(path.join(R, f))) fs.copyFileSync(path.join(R, f), path.join(dir, f)); }
     const [f, t] = muter(k); fs.writeFileSync(path.join(dir, f), t);
     let code = 0; try { execFileSync(process.execPath, [__filename], { stdio: 'pipe', env: { ...process.env, AUDIT_RACINE: dir } }); } catch (e) { code = e.status; }
@@ -48,7 +51,9 @@ if (process.argv.includes('--prouve')) {
 
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d != null && d !== '' ? ' — ' + d : '')); };
-const lire = (f) => { try { return fs.readFileSync(path.join(R, f), 'utf8'); } catch (_) { return null; } };
+// (5 déc., découpe d'App.jsx) src/App.jsx se lit RECOLLÉ (écrans découpés compris, scripts/_source-app.cjs).
+const { sourceApp, fichierQuiPorte } = require('./_source-app.cjs');
+const lire = (f) => { try { return f === 'src/App.jsx' ? sourceApp(R) : fs.readFileSync(path.join(R, f), 'utf8'); } catch (_) { return null; } };
 // Les commentaires retirés avant de chercher (§6.4) : une phrase qui cite le code ne compte pas.
 const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
 
@@ -116,9 +121,20 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   const iV = a.indexOf('function VentesToutes(');
   const corpsV = iV >= 0 ? a.slice(iV, a.indexOf('\nfunction ', iV + 10)) : '';
   const def = /const ficheToutes = \(l\) => \(l\.site === 'vinted' && l\.id \? attrsFicheLigne\(\{[^}]*contexte: 'vente'[^}]*tx: l\.id[^}]*\}\)/.test(corpsV);
-  const pose = /className="vrm-toutes-ligne"[^>]*\{\.\.\.ficheToutes\(l\)\}/.test(corpsV);
+  // (24 nov., main-vert) La refonte native : les lignes sont rendues par `VentesListeTel` (src/natif/ecrans/VentesTableau.jsx),
+  // qui pose `attrsDe(l)` sur la rangée ; chaque appel lui passe `ficheToutes(l)` et ouvre par `ouvrirToutes`.
+  const appelsTel = [...corpsV.matchAll(/<VentesListeTel\b/g)].map((m) => corpsV.slice(m.index, m.index + 900));
+  const tel = sansCommentaires(lire('src/natif/ecrans/VentesTableau.jsx') || '');
+  const iTel = tel.indexOf('export function VentesListeTel(');
+  const corpsTel = iTel >= 0 ? tel.slice(iTel, tel.indexOf('\nexport function ', iTel + 10)) : '';
+  const pose = /className="vrm-toutes-ligne"[^>]*\{\.\.\.ficheToutes\(l\)\}/.test(corpsV)
+    || (appelsTel.length > 0 && appelsTel.every((t) => /attrsDe=\{\(l\) => (?:ficheToutes\(l\)|\(\{ \.\.\.ficheToutes\(l\))/.test(t) && /onOuvrir=\{ouvrirToutes\}/.test(t))
+      && /attrs=\{\{[^\n]*\.\.\.attrsDe\(l\) \}\}/.test(corpsTel) && /onClick=\{onOuvrir \? \(\) => onOuvrir\(l\) : null\}/.test(corpsTel));
   dit(def && pose, 'V1 la ligne Vinted porte l’identité de SA vente (`attrsFicheLigne`, contexte vente, n° de transaction) — jamais le titre', `définie ${def} · posée ${pose}`);
-  dit(/onClick=\{\(\) => \{ if \(!ficheToutes\(l\)\['data-fiche-ligne'\]\) onOuvrir\(l\); \}\}/.test(corpsV), 'V2 le toucher d’une vente Vinted ne redessine plus l’écran Vinted (Leboncoin, Vestiaire, eBay : leur écran, comme avant)');
+  dit(/onClick=\{\(\) => \{ if \(!ficheToutes\(l\)\['data-fiche-ligne'\]\) onOuvrir\(l\); \}\}/.test(corpsV)
+    // (29 nov., finitions-29) Leboncoin, eBay et Vestiaire ouvrent maintenant LEUR fiche (`setVenteEbay`, src/App.jsx
+    // `VentesToutes`) : avant, leur toucher ne faisait rien. La règle jugée reste : une vente Vinted ouvre SA fiche et s'arrête là.
+    || (appelsTel.length > 0 && /const ouvrirToutes = \(l\) => \{ const a = ficheToutes\(l\); if \(a\['data-fiche-ligne'\]\) \{[^\n]*ouvrirLigne\(x\); return; \}[\s\S]{0,400}?onOuvrir\(l\); \};/.test(corpsV)), 'V2 le toucher d’une vente Vinted ouvre SA fiche et ne redessine plus l’écran Vinted (Leboncoin, Vestiaire, eBay : leur fiche, 29 nov.)');
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`\naudit-gestes-fluides : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

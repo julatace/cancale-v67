@@ -92,8 +92,8 @@
 .vrm-fp-depuis-ligne .vrm-colis-actions { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
 .vrm-fp-depuis-ligne .vrm-colis-actions > * { margin: 0 !important; width: auto !important; min-width: 0 !important; max-width: none !important; }
 .vrm-fp-depuis-ligne .vrm-colis-actions > :is(.vrm-rangee-bord, :only-child) { grid-column: 1 / -1 !important; }
-.vrm-fp .vrm-fp-actions-carte:has([data-imprime="1"]) [data-fiche-bordereau] { display: none !important; }
-.vrm-fp .vrm-fp-actions-carte:has([data-imprime="1"]) .vrm-fp-b-plein {
+.vrm-fp .vrm-fp-actions-carte[data-vrm-d45] [data-fiche-bordereau] { display: none !important; }
+.vrm-fp .vrm-fp-actions-carte[data-vrm-d45] .vrm-fp-b-plein {
   font-size: 15px !important; background: transparent !important; color: var(--sb-diode, #16181D) !important; box-shadow: none !important; border: 0 !important;
   justify-content: flex-start !important; padding: 0 4px !important; min-height: 44px !important; font-weight: 600 !important; width: auto !important;
 }
@@ -150,7 +150,7 @@
 
 /* ── 19. LE NUAGE BARRÉ DE LA TÊTE : il dit son mot (« Pas enregistré », « À recharger ») — une pastille, plus un rond muet. */
 .vrm-hbtn.vrm-sync-status:has(.vrm-sync-mot) { width: auto !important; min-width: 44px !important; padding: 0 12px 0 10px !important; gap: 6px !important; border-radius: 22px !important; display: inline-flex !important; align-items: center !important; }
-.vrm-sync-mot { font: 600 13px/1 var(--sb-police-texte, inherit) !important; color: var(--sb-ambre, #965900) !important; white-space: nowrap !important; }
+.vrm-sync-mot { font: 600 13px/1 var(--sb-police-texte, inherit) !important; color: var(--sb-ambre, var(--n-ambre)) !important; white-space: nowrap !important; }
 
 /* ── 20. LA FICHE D'UN COLIS À RETIRER : « Point » — le nom, l'adresse entière dessous, alignés à droite comme les autres valeurs. */
 [data-rpf-point] .vrm-rpf-fiche-v { flex: 1 1 auto !important; min-width: 0 !important; background: none !important; box-shadow: none !important; padding: 0 !important; white-space: normal !important; }
@@ -166,7 +166,10 @@
    · « N colis sans transporteur lu » : le nombre reste, ses raisons dans l'infobulle et au lecteur d'écran ;
    · « À envoyer » : l'échéance au bout de la rangée, alignée à droite d'une rangée à l'autre (elle flottait au milieu). */
 @media (min-width: 1024px) {
-  :root body .vrm-app-shell .vrm-main > .vrm-barre-haut { background: color-mix(in oklab, var(--sb-haut, #F1F2F4) 94%, transparent) !important; box-shadow: 0 -32px 0 0 var(--sb-haut, #F1F2F4), 0 10px 24px -22px rgb(var(--sb-o, 20 40 70) / .45) !important; }
+  /* (29 nov., finitions-29) Plus le masque « 0 -32px 0 0 » au-dessus de la barre : à l'ordinateur, la barre est collée à top:0 de
+     .vrm-main (rien à masquer au-dessus quand elle colle) et, en haut de page, elle est posée SOUS le grand titre natif — le
+     masque peignait 32 px de fond par-dessus et COUPAIT le titre (« Annonces » rogné de moitié à 1512, banc titre-pas-coupe). */
+  :root body .vrm-app-shell .vrm-main > .vrm-barre-haut { background: color-mix(in oklab, var(--sb-haut, #F1F2F4) 94%, transparent) !important; box-shadow: 0 10px 24px -22px rgb(var(--sb-o, 20 40 70) / .45) !important; }
   .vrm-colis-grille .vrm-colis-carte.vrm-colis-envoye:not(:has(> .vrm-colis-actions > *)) > .vrm-colis-frise { grid-column: 2 / -1 !important; }
   .vrm-tache[data-espace="ventes"] .vrm-colis-grille .vrm-colis-carte[data-bord-card]:has(.sb-echeance) { position: relative !important; padding-right: 160px !important; }
   .vrm-tache[data-espace="ventes"] .vrm-colis-grille .vrm-colis-carte[data-bord-card] .sb-echeance { position: absolute !important; right: 24px !important; top: 50% !important; transform: translateY(-50%) !important; min-width: 0 !important; margin: 0 !important; text-align: right !important; justify-content: flex-end !important; }

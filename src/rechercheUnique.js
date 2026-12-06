@@ -46,7 +46,12 @@ export const normaliser = (s) => { const x = str(s); return (ASCII.test(x) ? x :
 // Une identité (suivi, code, transaction) : lettres et chiffres seulement, en majuscules.
 export const alnum = (s) => str(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
 // La clé d'un N° (la même que `cleNum` de l'app) : « 007 » = « 7 », « b125 » = « B125 ».
-export const cleNumero = (v) => { let s = str(v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+// (29 nov., lot parcours-recherche) LE SKU DE VRM (« VRM-{n°} », écrit sur une annonce eBay) : la clé comparée à l'égalité
+// (lettres et chiffres, majuscules : « vrm-128 » = « VRM128 »). Ce n'est PAS un N° : un « VRM-230 » écrit avant la remise à zéro
+// du 11 oct. désigne l'ANCIENNE paire (`numeroExterne`) — le SKU trouve SON annonce ou SA commande eBay, et le N° est celui que
+// la règle d'identité de l'app a donné à CET objet (jamais « 230 » pris tel quel). '' si ce n'est pas un SKU de VRM.
+export const cleSku = (v) => { const a = alnum(v); return /^VRM[A-Z]?\d{1,7}$/.test(a) && /^\s*vrm/i.test(str(v)) ? a : ''; };
+export const cleNumero = (v) => { let s = str(v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 // UN MONTANT TAPÉ, en centimes — seulement s'il se DIT montant : une virgule ou
 // un point suivi de 1-2 chiffres, ou le signe « € » / « eur ». « 52 » seul est un
 // N° (ou un mot du titre), jamais un prix. Rend null sinon.
@@ -83,7 +88,7 @@ export const groupeDe = (e) => (e && e.groupe) || (e && e.type) || '';
 // Le titre, le pseudo, le montant n'en sont PAS (22 % des ventes portent un titre en
 // double, un acheteur achète plusieurs fois, deux paires ont le même prix) : ils
 // trouvent, ils ne désignent jamais.
-export const IDENTITES_EXACTES = { numero: 'son N°', suivi: 'son n° de suivi', code: 'son code de retrait', transaction: 'son n° de transaction', commande: 'son n° de commande', facture: 'son n° de facture' };
+export const IDENTITES_EXACTES = { numero: 'son N°', suivi: 'son n° de suivi', code: 'son code de retrait', transaction: 'son n° de transaction', commande: 'son n° de commande', facture: 'son n° de facture', sku: 'son SKU' };
 export const estIdentiteExacte = (r) => !!(r && r.exact === true && r.par !== 'titre' && Object.prototype.hasOwnProperty.call(IDENTITES_EXACTES, r.par));
 
 // (10 nov., lot AX) CE QUI N'EST PAS ENCORE LU : une source absente (null/undefined)
@@ -118,13 +123,15 @@ export function phraseNonLues(cles, { enCours = false } = {}) {
 //   plus) · code (4 à 8 lettres/chiffres) · pseudo · mots (le titre).
 // `numero` : la clé du N° reconnue par l'app (`lireNumeroCherche`) — c'est elle
 // qui fait foi pour les séries (préfixe, archive « B »), pas cette forme.
-export const GENRES_REQUETE = { montant: 'un montant', 'commande-ebay': 'un n° de commande eBay', numero: 'un N°', transaction: 'un n° de transaction ou de commande', suivi: 'un n° de suivi', code: 'un code de retrait', pseudo: 'un pseudo', mots: 'des mots du titre' };
+export const GENRES_REQUETE = { montant: 'un montant', sku: 'un SKU eBay', 'commande-ebay': 'un n° de commande eBay', numero: 'un N°', transaction: 'un n° de transaction ou de commande', suivi: 'un n° de suivi', code: 'un code de retrait', pseudo: 'un pseudo', mots: 'des mots du titre' };
 export function reconnaitreRequete(q, { numero = null } = {}) {
   const brut = str(q).trim();
   if (!brut) return { genres: [], principal: null };
   const g = [];
   const qa = alnum(brut);
   if (montantCherche(brut) != null) return { genres: ['montant'], principal: 'montant' };
+  // (29 nov., lot parcours-recherche) Un SKU de VRM (« VRM-128 », « vrm b125 ») : l'identité d'une annonce ou d'une commande eBay.
+  if (cleSku(brut)) g.push('sku');
   if (/^\d{2}-\d{5}-\d{5}$/.test(brut.replace(/\s+/g, ''))) g.push('commande-ebay');
   if (numero) g.push('numero');
   const un = !/\s/.test(brut);
@@ -215,6 +222,7 @@ export function indexRecherche(sources) {
     const pseudo = str(x.pseudo).trim();
     entrees.push({ type: 'vente', site: str(x.site), cle, id: str(x.id), tx: '', o: null, x, titre: str(x.titre), t: normaliser(x.titre),
       numero: str(x.numero).trim(), commande: str(x.ref || x.id), nums: [...new Set([x.ref, x.id].map(alnum).filter((v) => v.length >= 5))], par0: 'commande',
+      skus: [...new Set((Array.isArray(x.skus) ? x.skus : [x.sku]).map(cleSku).filter(Boolean))],
       photo: urlPhoto(x.photo), compte: str(x.compte || ''), pseudos: pseudo ? [normaliser(pseudo)] : [], pseudosAff: pseudo ? [pseudo] : [], suivis: [], codes: [],
       montants: x.montant != null && Number.isFinite(Number(x.montant)) && Number(x.montant) > 0 ? [Math.round(Number(x.montant))] : [], date: str(x.date) });
   }
@@ -257,6 +265,17 @@ export function indexRecherche(sources) {
     entrees.push({ type: 'annonce', cle: 'annonce:' + a.id, id: str(a.id), tx: '', o: null, a, titre, t: normaliser([titre, a.brand, a.size].map(str).join(' ')),
       numero: '', compte: str(a.uid || ''), enLigne: true, photo: urlPhoto(a.photo),
       pseudos: [], pseudosAff: [], suivis: [], codes: [], montants: montantsDe(a.price), date: '' });
+  }
+  // (29 nov., lot parcours-recherche) LES ANNONCES EBAY : une entrée par annonce (SON itemId), trouvée par SON SKU EXACT ;
+  // le N° est celui que la règle d'identité de l'app lui donne (`numEbayLu`, passé par l'écran) — vide ⇒ aucun N°.
+  const vusEbay = new Set();
+  for (const a of Array.isArray(S.annoncesEbay) ? S.annoncesEbay : []) {
+    if (!a || a.itemId == null || !str(a.itemId).trim()) continue;
+    const cle = 'annonce:ebay:' + str(a.itemId); if (vusEbay.has(cle)) continue; vusEbay.add(cle);
+    const titre = str(a.titre);
+    entrees.push({ type: 'annonce', site: 'ebay', cle, id: str(a.itemId), tx: '', o: null, a: null, x: a, titre, t: normaliser(titre),
+      numero: str(a.numero).trim(), compte: str(a.compte || ''), enLigne: true, photo: urlPhoto(a.photo), skus: cleSku(a.sku) ? [cleSku(a.sku)] : [],
+      pseudos: [], pseudosAff: [], suivis: [], codes: [], montants: montantsDe(a.prix), date: str(a.depuis || '') });
   }
   // (6 nov.) LES FACTURES : leur n° (identité), l'article, l'acheteur, le montant.
   for (const x of Array.isArray(S.factures) ? S.factures : []) {
@@ -305,7 +324,7 @@ export function indexRecherche(sources) {
 let _memo = { cles: null, index: null };
 export function indexMemo(sources) {
   const S = sources || {};
-  const cles = [S.ventes, S.achats, S.pseudos, S.bordereaux, S.colis, S.fiches, S.annonces, S.factures, S.numerosTx, S.autres, S.messages, S.stock, S.retours];
+  const cles = [S.ventes, S.achats, S.pseudos, S.bordereaux, S.colis, S.fiches, S.annonces, S.factures, S.numerosTx, S.autres, S.messages, S.stock, S.retours, S.annoncesEbay];
   if (_memo.cles && _memo.cles.length === cles.length && _memo.cles.every((x, i) => x === cles[i])) return _memo.index;
   const index = indexRecherche(S);
   _memo = { cles, index };
@@ -315,7 +334,7 @@ export function indexMemo(sources) {
 // Le rang d'une trouvaille : une identité exacte d'abord, puis une identité
 // partielle, le pseudo, enfin le titre.
 // (15 nov.) `rangement` : le lieu où la paire est rangée (« étagère B »), entre le pseudo et le titre.
-const RANG = { code: 0, numero: 0.5, suivi: 1, transaction: 1, commande: 1, facture: 1, montant: 2, pseudo: 3, rangement: 3.5, titre: 4 };
+const RANG = { code: 0, sku: 0.5, numero: 0.5, suivi: 1, transaction: 1, commande: 1, facture: 1, montant: 2, pseudo: 3, rangement: 3.5, titre: 4 };
 // (15 nov., vendre plus) LE PLUS PROBABLE D'ABORD, dans le titre : des mots ENTIERS (« dunk low »
 // dans « nike dunk low panda ») passent devant un morceau de mot (« dunk » dans « dunkerque ») ;
 // à égalité, une paire EN LIGNE passe devant une paire qui ne l'est plus. Ce n'est qu'un ordre :
@@ -417,6 +436,7 @@ export function chercherPartout(index, q, { max = MAX_PAR_GROUPE, numero = null,
   const proches = flou ? mots.map((m) => prochesDe(index, m)) : null;
   const tests = mots.map(testeurMot);
   const identBlocs = qa.length >= 6 && /\d/.test(qa);
+  const skuQ = cleSku(q);
   const trouve = [];
   for (const e of index.entrees) {
     let par = null, exact = false, valeur = '';
@@ -425,6 +445,8 @@ export function chercherPartout(index, q, { max = MAX_PAR_GROUPE, numero = null,
     // (21 nov., prio-recherche) Un N° se trouve ENTIER (sa clé `cleNum` : « 007 » = « 7 », « b125 » = « B125 ») — « 7 » ne trouve
     // jamais « 70 » ni « 17 » : un N° faux envoie la mauvaise chaussure (§5).
     if (e.numK && (kNum || numeroLike)) { if (kNum && e.numK === kNum) { par = 'numero'; exact = true; valeur = e.numero; } else if (numeroLike && e.numK === cleNumero(qa)) { par = 'numero'; valeur = e.numero; } }
+    // (29 nov.) Un SKU de VRM : à l'ÉGALITÉ seulement (« VRM-12 » ne trouve jamais « VRM-128 »).
+    if (!par && skuQ && e.skus && e.skus.length && e.skus.includes(skuQ)) { par = 'sku'; exact = true; valeur = skuQ; }
     if (!par && qa.length >= 4 && e.codes.length) { const c = e.codes.find((x) => x === qa); if (c) { par = 'code'; exact = true; valeur = c; } }
     if (!par && qa.length >= 6 && e.suivis.length) { const s = e.suivis.find((x) => x.includes(qa)); if (s) { par = 'suivi'; exact = s === qa; valeur = s; } }
     if (!par && chiffres && qa.length >= 5 && e.tx && e.tx.includes(qa)) { par = 'transaction'; exact = e.tx === qa; valeur = e.tx; }
@@ -433,7 +455,9 @@ export function chercherPartout(index, q, { max = MAX_PAR_GROUPE, numero = null,
       if (e.par0 === 'commande') { if (qa.length >= 5) { const n = e.nums.find((x) => x.includes(qa)); if (n) { par = 'commande'; exact = n === qa; valeur = e.commande; } } }
       else { const n = e.nums.find((x) => x.includes(qa)); if (n) { par = 'facture'; exact = n === qa; valeur = e.facture; } }
     }
-    if (!par && qn.length >= 3 && e.pseudos.length) { const i = e.pseudos.findIndex((p) => p.includes(qn)); if (i >= 0) { par = 'pseudo'; exact = e.pseudos[i] === qn; valeur = e.pseudosAff[i]; } }
+    // (26 nov., capture de Julien) « 262 » trouvait la conversation de « liza2627 » sous « Tout sur le N°262 » : des chiffres seuls
+    // désignent un N°, un code ou une transaction — jamais un MORCEAU de pseudo (un pseudo se cherche avec au moins une lettre).
+    if (!par && qn.length >= 3 && !chiffres && e.pseudos.length) { const i = e.pseudos.findIndex((p) => p.includes(qn)); if (i >= 0) { par = 'pseudo'; exact = e.pseudos[i] === qn; valeur = e.pseudosAff[i]; } }
     if (!par && qn.length >= 2 && e.lieux && e.lieux.length) { const i = e.lieux.findIndex((l) => tests.every((f) => f(l))); if (i >= 0) { par = 'rangement'; exact = e.lieux[i] === qn; valeur = e.lieuxAff[i]; } }
     let bonus = 0;
     // Un n° recopié par blocs (« XW 300 000 007 FR ») écrit DANS un titre : le titre le propose encore (jamais une identité).
@@ -494,6 +518,8 @@ export function destinationResultat(r) {
   // (6 nov.) Une paire ouvre SA fiche (son N°, `FichePaire`) ; une annonce sans N°,
   // SA carte dans Annonces (l'id de l'annonce) ; une facture, Factures sur SON n°.
   if (e.type === 'paire') return { fiche: e.numero };
+  // (29 nov.) Une annonce eBay trouvée par SON SKU : la fiche de SON N° (donné par la règle d'identité), sinon l'écran eBay.
+  if (e.type === 'annonce' && e.site === 'ebay') return e.numero ? { fiche: e.numero } : { tab: 'ebay_annonces' };
   if (e.type === 'annonce') return { tab: 'cat_annonces', cible: { type: 'annonce', id: e.id } };
   // Une facture saisie dans l'app : la liste cherchée sur SON n°. Une facture Pro : la liste
   // « Factures Pro émises », en tête de l'écran (la recherche de l'écran ne la voit pas).
@@ -503,4 +529,38 @@ export function destinationResultat(r) {
   if (e.type === 'stock') return e.importe ? { fiche: e.numero } : { stock: e.numero };
   if (e.type === 'retour') return { tab: 'achats', cible: e.tx ? { type: 'achat', tx: e.tx } : null };
   return null;
+}
+
+// ── (29 nov., lot parcours-recherche) COLLER UN CODE ⇒ OUVRIR SON OBJET ─────────────────────────────────────────
+// Julien : « coller un code de suivi, un code de retrait, un n° de transaction, un SKU ou un N° ⇒ ouvre directement ».
+// La décision, PURE : la requête est une IDENTITÉ (pas des mots, pas un montant), et les correspondances EXACTES
+// (`estIdentiteExacte` — jamais le titre, jamais un morceau de n°) mènent à UN SEUL objet ⇒ ce résultat ; plusieurs
+// objets ⇒ null (l'écran montre la liste) ; aucun ⇒ null (l'écran le dit, `identiteSansReponse`).
+// `numero` : la clé du N° reconnue par l'app — un N° exact ne s'ouvre seul que si UNE seule fiche le porte (deux fiches
+// sous un N° : la liste et le rouge, §5).
+const cleDestination = (r) => { const d = destinationResultat(r); return d ? JSON.stringify(d) : ''; };
+export function estRequeteIdentite(q, { numero = null } = {}) {
+  const c = reconnaitreRequete(q, { numero });
+  if (!c.genres.length || c.principal === 'montant') return false;
+  // Une identité porte au moins un chiffre (« nike » n'est pas un code de retrait, ce sont des mots).
+  if (!/\d/.test(alnum(q))) return false;
+  return c.genres.some((g) => g === 'sku' || g === 'commande-ebay' || g === 'numero' || g === 'transaction' || g === 'suivi' || g === 'code');
+}
+export function ouvertureDirecte(trouve, q, { numero = null } = {}) {
+  if (!trouve || !Array.isArray(trouve.exactes) || !trouve.exactes.length) return null;
+  if (!estRequeteIdentite(q, { numero })) return null;
+  const ex = trouve.exactes.filter(estIdentiteExacte);
+  if (!ex.length) return null;
+  const dests = new Set(ex.map(cleDestination).filter(Boolean));
+  if (dests.size !== 1) return null;
+  // Deux OBJETS différents qui mènent au même écran générique (deux colis « À envoyer ») : la liste, pas un choix.
+  const objets = new Set(ex.map((r) => r.e && r.e.cle));
+  if (objets.size !== 1) return null;
+  return ex[0];
+}
+// Une identité collée qui ne désigne RIEN de lu : la phrase « rien ne porte ce code » (jamais « rien » quand une source
+// manque : l'écran dit aussi ce qui n'est pas lu). Les mots du titre qui contiendraient ce code ne comptent pas.
+export function identiteSansReponse(trouve, q, { numero = null } = {}) {
+  if (!estRequeteIdentite(q, { numero })) return false;
+  return !!trouve && Array.isArray(trouve.exactes) && trouve.exactes.filter(estIdentiteExacte).length === 0;
 }

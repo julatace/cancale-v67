@@ -40,7 +40,7 @@ import { motsEmpreinte, distanceMots, SEUIL_MEME_PHOTO } from './memePhoto.js';
 
 const arr = (a) => (Array.isArray(a) ? a : []);
 const fini = (x) => typeof x === 'number' && Number.isFinite(x);
-const cleDefaut = (n) => { const s = String(n == null ? '' : n).toUpperCase().replace(/[\s\-_.]/g, ''); return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s; };
+const cleDefaut = (n) => { const s = String(n == null ? '' : n).toUpperCase().replace(/[\s\-_.]/g, ''); return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); };
 
 // Les clés synchronisées (SYNC_KEYS d'App.jsx) : ses « Ce n'est pas la même paire »
 // ({ [cleCouple]: date }) et les annonces qu'il a ouvertes pour les retirer

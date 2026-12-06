@@ -97,7 +97,12 @@ export function poserDrapeauxCopie(copie, doc = (typeof document !== 'undefined'
   }
 }
 // Pose (une fois) les feuilles d'une copie ; rend une promesse résolue quand elles sont là, ou au plus tard `ms`.
+// ⚠️ (5 déc., audit-site-3 — iPhone de Julien : « l'écran s'affiche d'abord en NOIR, puis passe en gris ») Les feuilles d'une copie
+// prise par une AUTRE version ne sont JAMAIS posées : gardées par le service worker, elles entraient dans la page de la nouvelle
+// version (src/App.jsx les précharge pour chaque écran) avec la palette d'hier — l'app neuve se peignait en noir. La copie, elle,
+// se montre avec les feuilles de la version qui tourne.
 export function chargerFeuillesCopie(copie, ms = 1500, doc = (typeof document !== 'undefined' ? document : null)) {
+  if (copieAutreBuild(copie)) return Promise.resolve(true);
   const L = copie && Array.isArray(copie.feuilles) ? copie.feuilles.filter((h) => RE_FEUILLE.test(String(h))) : [];
   if (!doc || !L.length) return Promise.resolve(true);
   const une = (href) => new Promise((ok) => {
@@ -110,6 +115,27 @@ export function chargerFeuillesCopie(copie, ms = 1500, doc = (typeof document !=
   });
   return Promise.race([Promise.all(L.map(une)).then(() => true), new Promise((r) => setTimeout(() => r(false), ms))]);
 }
+// (30 nov., copie fraîche — « installe la 5.465.0 » montré par la copie, puis « 5.467.0 » par l'écran vrai) LA VERSION DU CODE.
+// Une copie retient le build qui l'a prise (`build`). Prise par un AUTRE build, ce qui vient du code (la version d'extension
+// attendue, toute version « 5.465.0 » écrite dans une phrase) n'est pas repris d'elle : la phrase qui porte un numéro de
+// version est masquée (sa place gardée, rien ne bouge) jusqu'à l'écran vrai, qui l'écrit avec la valeur du code chargé.
+// eslint-disable-next-line no-undef
+export const BUILD_COPIE = (() => { try { return typeof __BUILD__ !== 'undefined' ? String(__BUILD__ || '') : String((globalThis && globalThis.__VRM_BUILD_TEST__) || ''); } catch (_) { return ''; } })();
+export const RE_VERSION_CODE = /\b\d{1,2}\.\d{2,4}\.\d{1,3}\b/;
+export const copieAutreBuild = (c, build = BUILD_COPIE) => !!c && String(c.build || '') !== String(build || '');
+// Masque (visibility, la place reste) chaque élément qui écrit un numéro de version, si la copie vient d'un autre build.
+// Rend le nombre d'éléments masqués. Ne lève jamais.
+export function masquerVersionsAutreBuild(hote, copie, build = BUILD_COPIE) {
+  let n = 0;
+  try {
+    if (!hote || !copieAutreBuild(copie, build) || typeof document === 'undefined') return 0;
+    const w = document.createTreeWalker(hote, 4 /* NodeFilter.SHOW_TEXT */);
+    const els = new Set();
+    for (let t = w.nextNode(); t; t = w.nextNode()) if (RE_VERSION_CODE.test(t.nodeValue || '') && t.parentElement) els.add(t.parentElement);
+    for (const el of els) { el.style.visibility = 'hidden'; el.setAttribute('data-copie-version-masquee', ''); n++; }
+  } catch (_) {}
+  return n;
+}
 export const cleCopie = (owner, ecran) => `vrm_copie_${MUT_COMPTE ? '' : propreOwner(owner)}_${ecran}`;
 
 // ── Le jour local (une copie ne se montre que le jour de sa capture) ─────────
@@ -117,7 +143,10 @@ const jourIso = (t) => { const d = new Date(t); return `${d.getFullYear()}-${Str
 
 // ── NETTOYAGE (liste blanche) ───────────────────────────────────────────────
 // Les balises gardées. Tout le reste part avec son contenu (script, iframe, object, embed, template, canvas…).
-const BALISES = new Set(['div', 'span', 'section', 'header', 'footer', 'main', 'nav', 'article', 'aside', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'ul', 'ol', 'li',
+// (30 nov., copie fraîche) `bdi` : les montants de l'app (`sb-nb`, « 8 680 € », « 75 € ») sont des <bdi> — absents de la liste,
+// ils partaient de la copie avec leur contenu : la copie d'Argent et de Ma journée n'avait pas son grand chiffre, qui
+// arrivait ensuite avec l'écran vrai et poussait tout de 20 px.
+const BALISES = new Set(['bdi', 'div', 'span', 'section', 'header', 'footer', 'main', 'nav', 'article', 'aside', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'ul', 'ol', 'li',
   'dl', 'dt', 'dd', 'b', 'strong', 'i', 'em', 'small', 'sup', 'sub', 'br', 'hr', 'img', 'picture', 'figure', 'figcaption', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th',
   'caption', 'colgroup', 'col', 'button', 'a', 'label', 'input', 'form', 'time', 'abbr', 'mark', 'output', 'progress', 'meter', 'details', 'summary', 'svg', 'g', 'path', 'circle',
   'rect', 'line', 'polyline', 'polygon', 'ellipse', 'defs', 'lineargradient', 'radialgradient', 'stop', 'use', 'symbol', 'title', 'text', 'tspan', 'clippath', 'mask', 'style', 'select', 'option', 'optgroup', 'textarea']);
@@ -234,15 +263,30 @@ export function photoEnDonnee(img) {
 function copierElague(src, coupe, marquer = null) {
   const dst = src.cloneNode(false);
   if (src.localName === 'img') { const d = /^blob:/i.test(src.getAttribute('src') || '') || src.complete ? photoEnDonnee(src) : null; if (d) { dst.setAttribute('src', d); dst.removeAttribute('srcset'); } }
+  // (30 nov., bugs-iphone) Une case cochée l'est par sa PROPRIÉTÉ (React ne pose pas l'attribut) : la copie la montrait
+  // décochée, puis l'écran vrai la cochait en prenant la place — 14 cases qui changeaient d'un coup (banc ecran-immobile).
+  if (src.localName === 'input' && (src.type === 'checkbox' || src.type === 'radio')) { if (src.checked) dst.setAttribute('checked', ''); else dst.removeAttribute('checked'); }
+  // (30 nov., bugs-iphone — planche Achats) Un rang qui DÉFILE de côté (la carte d'un colis, posée par l'écran au milieu de
+  // ses gestes) : le HTML ne garde pas sa position, la copie la montrait au début — carte coupée, gestes à découvert, 10 s.
+  // La position est notée ; la copie la remet en place (`remettreDefilements`).
+  try { if (src.scrollLeft > 0) dst.setAttribute('data-defile-x', String(Math.round(src.scrollLeft))); } catch (_) {}
   if (marquer) marquer(src, dst);
   for (const c of src.childNodes) {
     if (c.nodeType === 3) { dst.appendChild(c.cloneNode(false)); continue; }
     if (c.nodeType !== 1) continue;
-    if (c.hasAttribute('data-copie-exclure') || c.hasAttribute('data-copie-ecran') || c.classList.contains('vrm-sq-barre') || c.classList.contains('n-os')) continue;
+    // (25 nov., régressions — captures iPhone de Julien) `vrm-skeleton` : l'attente d'un morceau (src/Chargement.jsx, trois rangées
+    // grises) n'est pas une brique `.n-os` : la copie la gardait, et la rouvrait ensuite sous « Personnaliser » à chaque ouverture.
+    if (c.hasAttribute('data-copie-exclure') || c.hasAttribute('data-copie-ecran') || c.classList.contains('vrm-sq-barre') || c.classList.contains('n-os') || c.classList.contains('vrm-skeleton')) continue;
     if (coupe(c)) continue;
+    // `data-copie-vide` : la BOÎTE est gardée (rien ne bouge), pas son texte — une heure relative (« Mis à jour à l'instant »)
+    // copiée il y a 5 h se contredisait avec la mention de la copie (« Mis à jour il y a 5 h »), capture de Julien, Annonces.
+    if (c.hasAttribute('data-copie-vide')) { dst.appendChild(c.cloneNode(false)); continue; }
     dst.appendChild(copierElague(c, coupe, marquer));
   }
   return dst;
+}
+export function remettreDefilements(racine) {
+  try { for (const e of racine.querySelectorAll('[data-defile-x]')) { const x = Number(e.getAttribute('data-defile-x')); if (x > 0) e.scrollLeft = x; } } catch (_) {}
 }
 const cacheParStyle = (el, r) => r.width === 0 && r.height === 0 && getComputedStyle(el).display === 'none';
 // La page est-elle tout en haut ? (la copie de la COQUE n'est prise qu'ainsi : peinte avant l'app, elle l'est en haut)
@@ -281,7 +325,11 @@ export function capturerCopie(racine, { owner, ecran, maintenant = Date.now(), h
       // Dans la zone des écrans, seuls la barre du haut, le grand titre et l'écran lui-même : les bandeaux PASSAGERS
       // posés entre eux (fraîcheur, photos, statut, nouveautés) ne sont pas copiés — ils décaleraient la copie.
       const passager = (el) => { const p = el.parentElement; return !!p && p.classList.contains('vrm-main') && !el.contains(racine) && /(fraicheur|sous-ile|bandeau|neuf-hote|compte-bloque|liaison)/.test(String(el.className || '')); };
-      const cc = copierElague(coque, (el) => { if (passager(el)) return true; const r = el.getBoundingClientRect(); if (cacheParStyle(el, r)) return true; if (r.width === 0 && r.height === 0) return false; return r.top >= vh || r.bottom <= 0 || r.left >= vw || r.right <= 0; },
+      // (30 nov., copie fraîche) La pastille de la bulle Messages (en haut) n'est pas copiée : la coque montée la relit plus tard
+      // que la copie ne part — elle montrait « 21 », disparaissait à l'arrivée de l'app, puis revenait (un nombre qui clignote).
+      // Sans elle, elle apparaît UNE fois, avec sa valeur relue.
+      const pastilleMessages = (el) => !!(el.classList && el.classList.contains('n-coin-pastille') && el.closest && el.closest('[data-n-coque-messages]'));
+      const cc = copierElague(coque, (el) => { if (passager(el) || pastilleMessages(el)) return true; const r = el.getBoundingClientRect(); if (cacheParStyle(el, r)) return true; if (r.width === 0 && r.height === 0) return false; return r.top >= vh || r.bottom <= 0 || r.left >= vw || r.right <= 0; },
         (src, dst) => { if (src === racine) dst.classList.add('vrm-ce-zone'); });
       nettoyer(cc);
       const h = cc.outerHTML;
@@ -289,7 +337,7 @@ export function capturerCopie(racine, { owner, ecran, maintenant = Date.now(), h
     } catch (_) { copieCoque = null; }
   }
   return {
-    v: SCHEMA_COPIE, owner: String(owner), ecran, t: maintenant, jour: jourIso(maintenant),
+    v: SCHEMA_COPIE, owner: String(owner), ecran, t: maintenant, jour: jourIso(maintenant), build: BUILD_COPIE,
     largeur: Math.round(largeur || 0), theme: String(theme || ''), hauteur: Math.round(Math.min(H, racine.getBoundingClientRect().height || 0)),
     html, rangees: indexRangees(racine), cadre: cadre || null, coque: copieCoque, feuilles: feuillesDocument(), drapeaux: drapeauxRacineDe(),
   };
@@ -387,25 +435,56 @@ export function lireIndexCopies(owner, ls = lsDe()) {
   if (!ls || !owner) return {};
   try { const j = JSON.parse(ls.getItem(PREFIXE_INDEX + (MUT_COMPTE ? '' : propreOwner(owner))) || 'null'); return j && typeof j === 'object' && (MUT_COMPTE || j.owner === String(owner)) ? (j.ecrans || {}) : {}; } catch (_) { return {}; }
 }
+// (30 nov., bugs-iphone) L'index dit-il qu'une copie MONTRABLE de cet écran existe (même jour, même largeur à 2 px) ? Sert
+// à ne pas montrer un ancien instantané (autre mise en page) le temps que la copie soit relue d'IndexedDB.
+export function copieAnnoncee(owner, ecran, { maintenant = Date.now(), largeur = 0, ls = lsDe() } = {}) {
+  const e = lireIndexCopies(owner, ls)[ecran];
+  return !!(e && e.jour === jourIso(maintenant) && (!largeur || Math.abs(Number(e.largeur || 0) - largeur) <= 2));
+}
 function noterIndex(c, ls = lsDe()) {
   if (!ls) return;
   try {
     for (let i = ls.length - 1; i >= 0; i--) { const k = ls.key(i); if (k && k.startsWith(PREFIXE_INDEX) && k !== PREFIXE_INDEX + (MUT_COMPTE ? '' : propreOwner(c.owner))) ls.removeItem(k); }
     const ecrans = { ...lireIndexCopies(c.owner, ls) };
-    if (!String(c.ecran).startsWith('fiche:')) ecrans[c.ecran] = { t: c.t, jour: c.jour, largeur: c.largeur, theme: c.theme, coque: !!(c.coque && c.coque.html) };
+    if (!String(c.ecran).startsWith('fiche:')) ecrans[c.ecran] = { t: c.t, jour: c.jour, largeur: c.largeur, theme: c.theme, coque: !!(c.coque && c.coque.html), build: String(c.build || '') };
     ls.setItem(PREFIXE_INDEX + (MUT_COMPTE ? '' : propreOwner(c.owner)), JSON.stringify({ owner: c.owner, ecrans }));
   } catch (_) {}
 }
 
 // Écrire une copie (après capture). Les écritures se suivent ; une copie identique n'est pas réécrite.
+// (30 nov., copie fraîche) « Identique » se juge sur TOUT le contenu (une empreinte du texte entier) : avant, la longueur et
+// les deux bouts — « À envoyer 2 » devenu « 5 » au milieu de l'écran (même longueur) n'était jamais réécrit, et l'ouverture
+// suivante montrait le 2, puis le 5.
+export function empreinteTexte(t) {
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  const s = String(t || '');
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 + c, 2246822519) ^ (h2 >>> 13); }
+  return s.length + ':' + (h1 >>> 0).toString(36) + ':' + (h2 >>> 0).toString(36);
+}
+// (30 nov., copie fraîche) La coque rangée (prise la page en haut) porte l'écran TEL QU'IL ÉTAIT alors (`.vrm-ce-zone`) : une
+// copie prise plus tard plus bas dans la page (sans coque) y remet son écran, pour que la copie d'avant l'app (la coque) et
+// celle de l'app (le html) disent la même chose — sinon la première peinture montrait l'ancien écran, puis l'app le nouveau.
+export function coqueAvecEcran(coqueHtml, html) {
+  try {
+    if (typeof document === 'undefined' || !coqueHtml || !html) return null;
+    const tpl = document.createElement('template');   // contenu inerte : aucune image demandée, aucun script
+    tpl.innerHTML = coqueHtml;
+    const z = tpl.content.querySelector('.vrm-ce-zone');
+    if (!z) return null;
+    z.innerHTML = html;
+    const h = tpl.innerHTML;
+    return h && h.length <= MAX_HTML && h.includes('vrm-ce-zone') ? h : null;
+  } catch (_) { return null; }
+}
 const _derniere = new Map();
 export async function ecrireCopie(c, stock = stockageCopies()) {
   if (!c || !c.owner || !ecranCopiable(c.ecran) || c.v !== SCHEMA_COPIE) return false;
   const cle = cleCopie(c.owner, c.ecran);
-  const empreinte = c.html.length + ':' + (c.coque ? c.coque.html.length : 0) + ':' + c.html.slice(0, 200) + c.html.slice(-400);
+  const empreinte = empreinteTexte(c.html) + '|' + (c.coque ? empreinteTexte(c.coque.html) : '-') + '|' + String(c.build || '');
   if (_derniere.get(cle) === empreinte + c.jour) return true;
-  // Prise plus bas dans la page, la copie n'a pas de COQUE : celle du jour, déjà rangée, reste (rien ne la perd).
-  if (!c.coque) { try { const old = await stock.lire(c.owner, c.ecran); if (old && old.coque && old.jour === c.jour && old.owner === c.owner) c = { ...c, coque: old.coque }; } catch (_) {} }
+  // Prise plus bas dans la page, la copie n'a pas de COQUE : celle du jour, déjà rangée, reste (rien ne la perd), avec l'écran
+  // d'aujourd'hui remis dedans.
+  if (!c.coque) { try { const old = await stock.lire(c.owner, c.ecran); if (old && old.coque && old.jour === c.jour && old.owner === c.owner) { const h = coqueAvecEcran(old.coque.html, c.html); c = { ...c, coque: h ? { ...old.coque, html: h } : old.coque }; } } catch (_) {} }
   const ok = await stock.ecrire(c).catch(() => false);
   if (ok) { _derniere.set(cle, empreinte + c.jour); noterIndex(c); }
   return !!ok;

@@ -41,13 +41,19 @@
 /* ── Ordinateur : le sommaire collant, toutes les catégories à droite ── */
 :root:root:root:root:root:root body .vrm-main [data-espace="autres"].vrm-pm[data-reglages-disposition="ordinateur"] { max-width: 1080px !important; }
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-bureau { display: grid; grid-template-columns: minmax(240px, 280px) minmax(0, 1fr); gap: 32px; align-items: start; }
-:root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-sommaire { position: sticky; top: 16px; }
+:root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-sommaire { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; }   /* (6 déc.) le sommaire en rubriques reste entier sur un petit écran */
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-sommaire .vrm-pm-cat-ligne { min-height: 56px !important; }
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-sommaire .vrm-pm-cat-ligne .vrm-set-val { display: none !important; }
 /* La catégorie choisie : enfoncée + diode (la règle du Studio pour un état actif). */
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-sommaire .vrm-pm-cat-ligne[aria-current="true"] { background: var(--sb-creux) !important; box-shadow: none !important; }
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-sommaire .vrm-pm-cat-ligne[aria-current="true"] .vrm-set-ic { box-shadow: none, 0 0 0 2px color-mix(in srgb, var(--sb-diode) 55%, transparent) !important; }
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-contenu { min-width: 0; }
+/* (6 déc., Paramètres 3/4) Le sommaire en rubriques : la carte du compte et « Tout va bien ? », puis « Au quotidien »,
+   « Affichage », « Plus rarement » — un en-tête de groupe discret (13/600, gris), pas un titre. */
+:root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-sommaire-groupes { display: flex; flex-direction: column; }
+:root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-sommaire .vrm-pm-som-h { margin: 18px 14px 8px !important; padding: 0 !important; font: 600 13px/18px var(--sb-police-texte, Inter, sans-serif) !important; letter-spacing: 0 !important; color: var(--sv-encre-2, #A3AAB2) !important; }
+:root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-moi .vrm-pm-moi-mail { font: 600 15px/20px var(--sb-police-texte, Inter, sans-serif) !important; }
+:root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-moi .vrm-pm-moi-sous { font: 400 13px/18px var(--sb-police-texte, Inter, sans-serif) !important; color: var(--sv-encre-2, #A3AAB2) !important; }
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-contenu > .vrm-pm-cat { scroll-margin-top: 16px; }
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-contenu > .vrm-pm-cat + .vrm-pm-cat { margin-top: 44px; }
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-cat-h { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; font: 600 22px/1.15 var(--sb-police-affiche); letter-spacing: -.02em; }

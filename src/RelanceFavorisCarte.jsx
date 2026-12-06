@@ -8,11 +8,17 @@ import React from 'react';
 import { tr } from './i18n/index.js';
 import { gesteRelance } from './relanceFavoris.js';
 import { BoutonExtension } from './BoutonExtension.jsx';
+import { usePeutAgir } from './agir/porte.js';
+import { PasConnectee } from './agir/Agir.jsx';
 import './styles-vendre-plus.css';
 
 export default function RelanceFavorisCarte({ res, cap, version, onGeste, Photo }) {
   if (!res || !Array.isArray(res.cartes) || !res.cartes.length) return null;
   const reste = Math.max(0, res.n - res.cartes.length);
+  // (30 nov., coque-ordi-boutons) Le geste Vinted de chaque ligne : « Écrire » (un verbe court, éteint si l'extension ne peut
+  // pas agir) ; la raison est dite UNE fois sous la liste, plus trois blocs gris qui la répétaient.
+  const porte = usePeutAgir('vinted', '*', 'favoris', 'panneau');
+  const raisonUne = porte && !porte.ok && res.cartes.some((c) => c.plateforme === 'vinted') ? porte : null;   // (1er déc.) la ligne courte, une fois
   return (
     <section className="vrm-rf" data-rf-carte={res.n} aria-label={tr('rf.titre')}>
       <div className="vrm-rf-tete"><h3>{tr('rf.titre')}</h3></div>
@@ -30,12 +36,13 @@ export default function RelanceFavorisCarte({ res, cap, version, onGeste, Photo 
                 {bloque ? <span className="vrm-rf-bloque" data-rf-bloque={g.bloque}>{bloque}</span> : null}
               </span>
               {/* (20 nov., décision de Julien) Vinted : l'offre aux favoris se fait dans le panneau de l'extension. eBay reste ici. */}
-              {g && c.plateforme === 'vinted' ? <BoutonExtension className="sb-touche vrm-rf-geste" action="favoris" ids={[String(c.id || '')]} attrs={{ 'data-rf-geste': g.k }}/>
+              {g && c.plateforme === 'vinted' ? <BoutonExtension className="sb-touche vrm-rf-geste" action="favoris" ids={[String(c.id || '')]} sansRaison libelle={tr('rf.ecrire')} attrs={{ 'data-rf-geste': g.k, 'aria-label': `${tr('rf.ecrire')} · ${num}` }}/>
                 : g ? <button type="button" className="sb-touche vrm-rf-geste" data-rf-geste={g.k} disabled={!!g.bloque} onClick={() => onGeste && onGeste(c, g.k)}>{tr('rf.geste.' + g.k)}</button> : null}
             </li>
           );
         })}
       </ul>
+      {raisonUne ? <p className="vrm-rf-note" data-rf-raison=""><PasConnectee verdict={raisonUne}/></p> : null}
       {reste ? <p className="vrm-rf-note" data-rf-reste={reste}>{tr('rf.plus', { n: reste })}</p> : null}
       <p className="vrm-rf-note">{tr('rf.note')}</p>
     </section>

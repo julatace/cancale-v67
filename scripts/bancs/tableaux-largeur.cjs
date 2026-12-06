@@ -14,12 +14,13 @@
 //  Rouge sur l'arbre d'avant (origin/main). SHOTS : les captures (à REGARDER).
 // ═══════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path'), fs = require('fs'), os = require('os'), http = require('http');
 const RACINE = path.join(__dirname, '..', '..');
 const NM = path.join(RACINE, 'node_modules');
 try { require(path.join(__dirname, '_porte-banc.cjs')); } catch (_) {}
 const { chromium } = require(path.join(NM, 'playwright'));
-const esbuild = require(path.join(NM, 'esbuild'));
+const esbuild = require('./_esbuild-app.cjs')(path.join(NM, 'esbuild'));   // les adresses de public/ (/brands/*) restent externes, la même règle pour tous les bancs
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const VUES = liste('VUES', 'annonces,ventes,achats'), LARGEURS = liste('LARGEURS', '1180,1280,1440,1512,1920').map(Number);
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-tableaux-largeur'); fs.mkdirSync(SHOTS, { recursive: true });

@@ -82,7 +82,8 @@ function tete() {
     for (const [x, y] of pts) { const h = document.elementFromPoint(x, y); if (!h || !(e === h || e.contains(h))) return { ok: false, pourquoi: 'recouvert', par: h ? (h.className || h.tagName) + '' : null, r: [r.left, r.top].map(Math.round) }; }
     return { ok: true }; };
   const seg = document.querySelector('[data-vn="ventes"] .n-segmente, .n-vt-segment .n-segmente');
-  const compte = document.querySelector('[data-vn="ventes"] [data-tt-compte]');
+  // (5 déc.) Le compte : « Comptes » de la rangée Plateformes · Comptes, collée tout en haut (plus l'étiquette « Tous les comptes » du tableau).
+  const compte = [...document.querySelectorAll('[data-fsc="ventes"] [data-fsc-ouvrir="comptes"]')].find((x) => x.getClientRects().length) || null;
   const colle = document.querySelector('[data-vn="ventes"] [data-tt-colle], [data-vn-colle]');
   let dessus = [];
   if (colle) { const b = R(colle).bottom; for (const x of [innerWidth * 0.35, innerWidth * 0.55, innerWidth * 0.75]) for (const y of [b - 4, Math.max(2, b - 30), 2, 8, 13]) { const h = document.elementFromPoint(x, y); if (h && h.closest('[data-tt-ligne], [data-vn-rang], [data-vn-route], [data-vr-rang]')) dessus.push(Math.round(y)); } }
@@ -193,7 +194,7 @@ const segment = async (pg, i) => { await pg.locator('[data-vn="ventes"] .n-segme
       const t = await pg.evaluate(tete);
       await pg.screenshot({ path: path.join(SHOTS, `entete-${W}-${th}-defile.png`) });
       dit(t.seg.ok, `après défilement, le segmenté reste visible et non recouvert`, t.seg);
-      if (!tel) dit(t.compte && t.compte.ok, `après défilement, « Tous les comptes » reste visible et entier`, t.compte);
+      if (!tel) dit(t.compte && t.compte.ok, `après défilement, « Comptes » (la rangée du haut) reste visible et entier`, t.compte);
       dit(t.colle && !t.dessus.length && !t.hautNu, `aucune rangée visible au-dessus du bas de l’en-tête collant (haut non couvert : ${t.hautNu} px)`, t);
       // A : relier.
       if (!tel) {

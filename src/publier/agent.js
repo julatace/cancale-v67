@@ -39,7 +39,7 @@ export const CLE_AGENT = 'vrm_agent_publier';
 export const TITRE_MAX = Object.freeze({ leboncoin: 50, vestiaire: 80, ebay: 80 });
 export const PHOTOS_MAX = 10;
 const NUM_OK = /^[A-Z]{0,3}\d{1,6}$/;
-const cleNumero = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const cleNumero = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 
 // ── LA MÉMOIRE : SES RÉPONSES ──────────────────────────────────────────────
 // `vrm_agent_publier` (synchronisée, écrite sur SON toucher seulement) :
@@ -131,7 +131,8 @@ export function ficheArticle(article, lectures = {}, memoire = null) {
         if (noms.every(Boolean)) lu.couleurs.push({ v: noms, de: s });
       }
       if (d && str(d.description)) lu.description.push({ v: str(d.description), de: s });
-      if (d && arr(d.photos).length) lu.photos.push({ v: arr(d.photos).map((p) => (typeof p === 'string' ? p : p && p.url)).filter((u) => /^https:\/\//.test(str(u))), de: s });
+      // (28 nov., ext. 5.458.0) un brouillon du dossier « À publier » (clé « brouillon: ») : ses photos du studio, rangées par VRM (data:image).
+      if (d && arr(d.photos).length) lu.photos.push({ v: arr(d.photos).map((p) => (typeof p === 'string' ? p : p && p.url)).filter((u) => /^https:\/\//.test(str(u)) || (/^brouillon:/.test(str(article && article.cle)) && /^data:image\/(jpeg|png|webp);base64,/.test(str(u)))), de: s });
     }
     if (s === 'ebay' && d) {
       const r = depuisEbay(d.categoryName); if (r && r.cle) lu.categorie.push({ v: r.cle, de: s }); else if (r && r.horsTable) inconnues.push('ebay:' + r.horsTable.slice(0, 60));

@@ -1,12 +1,18 @@
 /* ══════════════════════════════════════════════════════════════════════════
    « VRM natif » — LES COMPOSANTS (19 nov. 2026, contrat : docs/design/NATIF.md)
    Classes `n-*`, une couche (`@layer vrm-natif`), que des jetons `--n-*`.
-   Aucun `!important`. Aucun `:has()`. Ombres : la feuille, et l'ombre très douce des cartes (--n-ombre-carte). Flou : la barre
-   de titre et la barre d'onglets seulement. Tailles (21 nov., style Vintex) : 10,5 (onglet) 12 13 14 15 22 30.
+   Aucun `:has()`. `!important` : seulement la liste close du banc natif-galerie (S), là où une règle d'avant hors couche
+   doit être battue (29 nov.). Ombres : des jetons (`--n-ombre*`, la feuille, les cartes très douces du 21 nov.) ou des
+   contours `0 0 0 Npx var(--n-…)`, jamais une valeur en dur. Dégradés : le reflet du squelette et le fond d'une vignette
+   (20 nov.) seulement. Flou : la barre de titre et la barre d'onglets seulement. Tailles (21 nov., style Vintex) : 10,5 (onglet) 12 13 14 15 22 30.
    Graisses : 400 600 700. Rayons : 8 10 12 14 et le rond.
    Les états « enfoncé » et « focus » ont un jumeau `[data-n-force]` : la galerie
    (outils/natif-galerie) les montre sans doigt ni clavier, avec les MÊMES déclarations.
    ══════════════════════════════════════════════════════════════════════════ */
+
+/* (29 nov., finitions-29) Les règles d'écran HORS couche (23 nov.) vivent à côté, telles quelles : même place dans la cascade. */
+@import './natif-hors-couche.css';
+
 @layer vrm-natif {
 
   /* ── outils ─────────────────────────────────────────────────────────────── */
@@ -121,7 +127,7 @@
   /* ── Affiche ────────────────────────────────────────────────────────────── */
   .n-affiche { padding: 16px; color: var(--n-encre); font: var(--n-t-corps); font-variant-numeric: tabular-nums; }
   .n-affiche-ligne { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; }
-  .n-affiche-valeur { font: var(--n-t-affiche); font-variant-numeric: tabular-nums; letter-spacing: -.8px; }
+  .n-affiche-valeur { font: var(--n-t-affiche); font-variant-numeric: var(--n-chiffres); letter-spacing: var(--n-ap-affiche); }
   .n-affiche-unite { font: var(--n-t-section); }
   .n-affiche-libelle { margin: 2px 0 0; font: var(--n-t-second); color: var(--n-encre-2); }
   .n-affiche-ecart { margin: 2px 0 0; font: var(--n-t-second); color: var(--n-encre-2); }
@@ -149,7 +155,7 @@
   .n-os-affiche { width: 55%; height: 40px; margin: 6px 0; }
   .n-os.n-vignette { border-radius: var(--n-r-vignette); margin: 0; }
   .n-attente-texte { padding: 0 var(--n-marge); }
-  @media (prefers-reduced-motion: reduce) { .n-os { animation: none; background-image: none; } .n-roue { animation-duration: 1.6s; } }
+  @media (prefers-reduced-motion: reduce) { .n-os { animation: none; background-image: none; } .n-roue { animation: none; } }   /* (26 nov.) « prefers-reduced-motion ⇒ rien ne bouge » (mouvements.css) : la roue reste dessinée, immobile */
 
   /* ── Faits ──────────────────────────────────────────────────────────────── */
   .n-faits {
@@ -189,7 +195,7 @@
   }
   .n-segmente-curseur {
     position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n-seg-n, 2));
-    border-radius: var(--n-r-plaque); background: var(--n-curseur); box-shadow: var(--n-ombre-xs), inset 0 0 0 1px var(--n-bord);
+    border-radius: var(--n-r-plaque); background: var(--n-curseur); box-shadow: var(--n-ombre-xs), inset 0 0 0 1px var(--n-bord-choix, var(--n-bord));   /* (28 nov.) le choix se voit à son filet ≥ 3:1, pas seulement au gras (WCAG 1.4.11) */
     transform: translate3d(calc(100% * var(--n-seg-i, 0)), 0, 0);
     transition: transform var(--n-duree) var(--n-courbe);
   }
@@ -207,8 +213,8 @@
   /* (22 nov., bugs-totale) Quatre choix ou plus au téléphone : des colonnes de 84–88 px. « En ligne 264 » y était coupé en
      « En li… 264 » (Annonces). Moins d'air autour, le compte un cran plus petit : le libellé entier tient jusqu'à 375 px. */
   @media (max-width: 600px) {
-    .n-segmente[data-n-seg-n] .n-segmente-choix { gap: 3px; padding: 0 2px; font-size: 12.5px; letter-spacing: -.1px; }
-    .n-segmente[data-n-seg-n] .n-segmente-n { font-size: 11.5px; }
+    .n-segmente[data-n-seg-n] .n-segmente-choix { gap: 3px; padding: 0 2px; font-size: 12px; letter-spacing: -.1px; }   /* (28 nov.) 12,5 ⇒ 12 : l'échelle */
+    .n-segmente[data-n-seg-n] .n-segmente-n { font-size: 12px; }
   }
 
   /* ── Groupe ─────────────────────────────────────────────────────────────── */
@@ -216,10 +222,10 @@
   .n-groupe-tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; min-height: 18px; padding: 0 4px 6px; }
   .n-groupe-tete[data-n-grand] { padding: 0 0 8px; }
   .n-groupe-titre {
-    margin: 0; min-width: 0; font: 500 12px/16px var(--n-police); color: var(--n-encre-2);
+    margin: 0; min-width: 0; font: var(--n-t-groupe); color: var(--n-encre-2);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .n-groupe-tete[data-n-grand] .n-groupe-titre { font: var(--n-t-section); text-transform: none; letter-spacing: -.2px; color: var(--n-encre); white-space: normal; }
+  .n-groupe-tete[data-n-grand] .n-groupe-titre { font: var(--n-t-section); text-transform: none; letter-spacing: var(--n-ap-section); color: var(--n-encre); white-space: normal; }
   .n-groupe-n { margin-inline-start: 6px; }
   .n-groupe-n::before { content: "· "; }
   .n-groupe-action { flex: 0 0 auto; margin: -13px -8px -13px 0; }
@@ -234,6 +240,10 @@
   .n-groupe-fleche { color: var(--n-encre-3); transition: transform var(--n-duree) var(--n-courbe); }
   .n-groupe-repli[aria-expanded="true"] .n-groupe-fleche { transform: rotate(90deg); }
   .n-groupe-carte { border-radius: var(--n-r-carte); background: var(--n-surface, var(--n-carte)); overflow: hidden; border: 1px solid var(--n-bord); box-shadow: var(--n-ombre-carte); }
+  /* (26 nov., capture de Julien d'Aujourd'hui : « ça rend pas hyper bien ») Sur la page grise, le contour #B9BDC3 des cartes et des
+     tuiles de chiffres dessinait un halo clair autour du blanc : « mal fondu ». La carte se détache par son TON (blanc sur gris),
+     sans filet — la règle déjà écrite pour les tuiles (« ni filet ni ombre », complements.css). Le sombre garde le sien. */
+  :root:not([data-theme="dark"]) :is(.n-groupe-carte, .n-tuile) { border-color: transparent; }
   .n-groupe-pied { margin: 6px 4px 0; font: var(--n-t-legende); color: var(--n-encre-2); }
 
   /* ── Rangee ─────────────────────────────────────────────────────────────── */
@@ -266,7 +276,6 @@
   .n-rangee[data-n-balayage] .n-rangee-corps { touch-action: pan-y; }
   .n-rangee-corps::after { content: ""; position: absolute; inset: 0; background: var(--n-appui); opacity: 0; transition: opacity var(--n-duree-appui) ease-out; pointer-events: none; }
   .n-rangee[data-n-touche] .n-rangee-corps:active::after, .n-rangee[data-n-force="appui"] > .n-rangee-corps::after { opacity: 1; }
-  .n-rangee[data-n-force="focus"] > .n-rangee-corps { outline: 2px solid var(--n-accent); outline-offset: -2px; }
   /* Enfoncée, la rangée s'assombrit : ses gris passent à l'encre (ils ne tiendraient pas 4,5:1 sur le voile). */
   .n-rangee[data-n-touche] .n-rangee-corps:active .n-rangee-sous, .n-rangee[data-n-touche] .n-rangee-corps:active .n-rangee-valeur, .n-rangee[data-n-touche] .n-rangee-corps:active .n-rangee-detail,
   .n-rangee[data-n-force="appui"] .n-rangee-sous, .n-rangee[data-n-force="appui"] .n-rangee-valeur, .n-rangee[data-n-force="appui"] .n-rangee-detail { color: var(--n-encre); }
@@ -283,7 +292,7 @@
   .n-rangee-valeur[data-n-forte] { font: var(--n-t-corps-fort); font-variant-numeric: tabular-nums; color: var(--n-encre); }
   .n-rangee-sous { grid-column: 1; grid-row: 2; display: flex; align-items: center; gap: 6px; min-width: 0; font: var(--n-t-legende); font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
   .n-rangee-sous[data-n-seul] { grid-column: 1 / -1; }
-  .n-rangee-sous[data-n-ton="ambre"] { color: var(--n-ambre); }
+  .n-rangee-sous[data-n-ton="ambre"] { color: var(--n-ambre); font-weight: 600; }   /* (29 nov.) « à faire » = l’encre franche + le GRAS (jetons, 23–24 nov.) : sans le gras, la nuit, la date ne se distinguait pas */
   .n-rangee-sous-texte { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-rangee-sous[data-n-raison] .n-rangee-sous-texte { white-space: normal; overflow-wrap: anywhere; }
   .n-rangee-sous-texte[data-n-lignes="2"] { white-space: normal; overflow-wrap: anywhere; }
@@ -307,9 +316,11 @@
   .n-rangee-case { position: relative; z-index: 1; flex: 0 0 48px; display: flex; align-items: center; justify-content: center; min-height: var(--n-cible); padding-inline-start: 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .n-rangee-case[data-n-indisponible] { cursor: default; }
   .n-case { appearance: none; -webkit-appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
-  .n-case-dessin { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 18px; height: 18px; border-radius: 5px; border: 1px solid #C9CCD2; background: var(--n-carte); color: transparent; transition: background-color var(--n-duree-appui) ease-out; }
+  .n-case-dessin { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--n-bord-case); background: var(--n-carte); color: transparent; transition: background-color var(--n-duree-appui) ease-out; }
   .n-case:checked + .n-case-dessin { background: var(--n-plein); border-color: var(--n-plein); color: var(--n-sur-plein); }
   .n-case:disabled + .n-case-dessin { border-style: dashed; opacity: .5; }
+  /* (30 nov., apparition fluide) Case « en attente » (bordereaux encore en lecture : pas su) : pleine, sans pointillés. */
+  [data-n-case-attente] > .n-case:disabled + .n-case-dessin { border-style: solid; opacity: 1; }
   .n-case:focus-visible + .n-case-dessin { outline: 2px solid var(--n-accent); outline-offset: 2px; }
   .n-rangee-fin { flex: 0 0 auto; display: flex; align-items: center; color: var(--n-encre-3); }
   .n-rangee-fin .n-rangee-chevron { margin-inline-end: -4px; }
@@ -335,7 +346,7 @@
   /* (20 nov., « corrige le défaut visuel ») La vignette : un fond NEUTRE doux (jamais un carré gris dur pendant que la photo
      arrive), un filet très fin, et la photo qui apparaît en fondu. */
   .n-vignette { display: block; flex: 0 0 auto; width: 56px; height: 56px; border-radius: var(--n-r-vignette); object-fit: cover;
-    background: linear-gradient(160deg, var(--n-sous, var(--n-carte-2)), var(--n-fond)); box-shadow: 0 0 0 1px rgb(0 0 0 / .04); }
+    background: linear-gradient(160deg, var(--n-sous, var(--n-carte-2)), var(--n-fond)); box-shadow: var(--n-contour-vignette); }
   img.n-vignette, .n-vignette-image > img { animation: n-vignette-fondu .28s ease-out both; }
   @keyframes n-vignette-fondu { from { opacity: 0; } to { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { img.n-vignette, .n-vignette-image > img { animation: none; } }
@@ -357,7 +368,7 @@
   }
   .n-interrupteur::after {
     content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: var(--n-r-rond);
-    background: var(--n-pouce); box-shadow: 0 1px 2px rgb(0 0 0 / .2); transition: transform var(--n-duree) var(--n-courbe);
+    background: var(--n-pouce); box-shadow: var(--n-ombre-pouce); transition: transform var(--n-duree) var(--n-courbe);
   }
   .n-interrupteur::before { content: ""; position: absolute; inset: -12px -4px; }
   .n-interrupteur:checked { background: var(--n-plein); }
@@ -368,7 +379,7 @@
     box-sizing: border-box; display: flex; align-items: center; height: var(--n-cible); margin: 0; padding: 0 0 0 10px;
     border-block: calc((var(--n-cible) - var(--n-h-controle)) / 2) solid transparent; background-clip: padding-box;
     border-radius: var(--n-r-bouton) / calc(var(--n-r-bouton) + (var(--n-cible) - var(--n-h-controle)) / 2);
-    background-color: var(--n-carte); box-shadow: inset 0 0 0 1px var(--n-bord); color: var(--n-encre-2);
+    background-color: var(--n-carte); box-shadow: inset 0 0 0 1px var(--n-bord-controle, var(--n-bord)); color: var(--n-encre-2);
     font: var(--n-t-corps);
   }
   .n-recherche:focus-within { outline: 2px solid var(--n-accent); outline-offset: -6px; }
@@ -393,7 +404,7 @@
   .n-page { position: relative; display: flex; flex-direction: column; min-height: 100%; background: var(--n-fond); color: var(--n-encre); }
   .n-barre-titre {
     position: sticky; top: 0; z-index: 30; box-sizing: border-box;
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); align-items: center;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr);   /* (4 déc., audit-site-1) les gestes de droite gardent leur place : le petit titre passait SOUS le scanner à 390 px ; il se coupe au lieu de chevaucher */ align-items: center;
     min-height: calc(var(--n-h-barre) + var(--n-haut-sur)); padding: var(--n-haut-sur) calc(var(--n-marge) - 8px) 0;
     color: var(--n-encre); font: var(--n-t-barre);
   }
@@ -403,12 +414,25 @@
     border-bottom: 1px solid var(--n-bord); opacity: 0; transition: opacity var(--n-duree) ease-out;
   }
   .n-barre-titre[data-n-reduit]::before, .n-barre-titre[data-n-fond]::before { opacity: 1; }
+  /* (25 nov., régressions — capture iPhone de Julien : « Dernières ventes » et le carrousel visibles SOUS la barre, loupe et bulle
+     posées sur les photos) Au téléphone la barre est TOUJOURS opaque, du fond de la page : le contenu ne passe jamais dessous,
+     même quand l'état « défilé » (`data-n-fond`, posé par Page.jsx au défilement) manque — copie d'écran rouverte (src/CopieEcran.jsx,
+     prise page en haut), image de défilement pas encore relue, fondu de 200 ms en cours. En haut de page la barre a la couleur du
+     fond : elle ne se voit pas ; seul le filet (et le petit titre) attend le défilement. */
+  @media (max-width: 759px) {
+    .n-barre-titre::before { opacity: 1; background: var(--n-fond); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom-color: transparent; transition: border-color var(--n-duree) ease-out; }
+    .n-barre-titre[data-n-reduit]::before, .n-barre-titre[data-n-fond]::before { border-bottom-color: var(--n-bord); }
+    .n-barre-titre::after { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 64px; background: var(--n-fond); pointer-events: none; }
+  }
   /* (20 nov., capture de Julien : des rangées visibles au-dessus et derrière l'en-tête) Dès que du contenu passe dessous, la barre
      est OPAQUE et son fond monte jusqu'au bord haut de l'écran (une marge du défileur laissait voir les rangées au-dessus). */
   .n-barre-titre[data-n-fond]::before { background: var(--n-fond); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .n-barre-titre[data-n-fond]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 64px; background: var(--n-fond); pointer-events: none; }
   .n-barre-gauche { display: flex; align-items: center; justify-content: flex-start; min-width: 0; }
-  .n-barre-droite { display: flex; align-items: center; justify-content: flex-end; min-width: 0; }
+  /* (5 déc., capture iPhone de Julien : « Menı » coupé SOUS le scanner) L'île d'actions ne peut pas être plus étroite que ses boutons :
+     calée à droite (`flex-end`), une île trop serrée déborderait vers la GAUCHE, sur le petit titre. Sa colonne garde toute sa largeur ;
+     c'est le petit titre qui se coupe. */
+  .n-barre-droite { display: flex; align-items: center; justify-content: flex-end; min-width: max-content; }
   .n-barre-centre {
     margin: 0; padding: 0 8px; min-width: 0; font: var(--n-t-barre); letter-spacing: normal; text-align: center;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0; transition: opacity var(--n-duree) ease-out;
@@ -423,7 +447,7 @@
   .n-barre-retour-fleche { transform: rotate(180deg); }
   .n-barre-retour-libelle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-grand-titre {
-    margin: 0; padding: 4px var(--n-marge) 10px; font: var(--n-t-grand); letter-spacing: -.3px; color: var(--n-encre); overflow-wrap: anywhere;
+    margin: 0; padding: 4px var(--n-marge) 10px; font: var(--n-t-grand); letter-spacing: var(--n-ap-grand); color: var(--n-encre); overflow-wrap: anywhere;
   }
   .n-page-recherche { padding: 0 var(--n-marge) 8px; }
   /* Le contenu prend la hauteur qui reste : un écran court garde son bouton plein en bas. */
@@ -438,8 +462,9 @@
   }
   /* (20 nov., « un seul plein, détaché de la barre d'onglets, ≥ 12 px ») Au téléphone, dans la coque qui défile à l'écran, le
      plein d'une page est TOUJOURS en bas (même liste courte : il ne remonte plus sous trois rangées), 12 px au-dessus des
-     onglets ; la page garde la place qu'il couvre. */
-  @media (max-width: 1023px) {
+     onglets ; la page garde la place qu'il couvre. (26 nov.) Sous LA règle de coque du téléphone (src/coque.js MQ_TELEPHONE) :
+     à la souris dès 768 px, la coque est celle de l'ordinateur — aucun onglet en bas au-dessus duquel le poser. */
+  @media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
     .n-coque[data-n-defile="ecran"] .n-page-contenu > .n-page-plein {
       position: fixed; left: 0; right: 0; bottom: calc(var(--n-h-onglets) + var(--n-bas-sur)); padding: 8px var(--n-marge) 12px; }
     .n-coque[data-n-defile="ecran"] .n-page-contenu[data-n-avec-plein] { padding-bottom: 88px; }
@@ -463,6 +488,7 @@
 
   /* ── Feuille ────────────────────────────────────────────────────────────── */
   .n-feuille-couche { position: fixed; inset: 0; z-index: 19000; }
+  .n-feuille-couche[data-n-etat="sortie"] { pointer-events: none; }
   .n-voile { position: absolute; inset: 0; background: var(--n-voile); opacity: 0; transition: opacity var(--n-duree-lente) var(--n-courbe); touch-action: none; }
   .n-feuille-couche[data-n-etat="ouverte"] .n-voile { opacity: 1; }
   .n-feuille {
@@ -486,15 +512,17 @@
   .n-feuille-poignee:focus-visible { outline-offset: -2px; }
   .n-feuille-poignee-trait { width: 36px; height: 5px; border-radius: var(--n-r-rond); background: var(--n-bord); }
   .n-feuille-barre {
-    position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); align-items: center;
+    position: relative; z-index: 1; display: grid; grid-template-columns: minmax(var(--n-cible), 1fr) minmax(0, auto) minmax(var(--n-cible), 1fr); align-items: center;
     min-height: var(--n-cible); padding: 14px 4px 2px; pointer-events: none;
   }
   .n-feuille-gauche { display: flex; justify-content: flex-start; min-width: 0; }
   .n-feuille-droite { display: flex; justify-content: flex-end; min-width: 0; }
   .n-feuille-gauche > *, .n-feuille-droite > * { pointer-events: auto; }
   .n-feuille-titre { margin: 0; padding: 0 8px; min-width: 0; font: var(--n-t-barre); letter-spacing: normal; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* (4 déc., audit-site-2, robot) Colonnes latérales à 44 px au moins : un titre long (« N°303 · New Balance … ») écrasait le « × »
+     à 35 px de large. Le titre, lui, se coupe (ellipsis). */
   .n-feuille-croix {
-    appearance: none; -webkit-appearance: none; position: relative; display: flex; align-items: center; justify-content: center;
+    flex: 0 0 auto; appearance: none; -webkit-appearance: none; position: relative; display: flex; align-items: center; justify-content: center;
     width: var(--n-cible); height: var(--n-cible); margin: 0; padding: 0; border: 0; border-radius: var(--n-r-rond); background: transparent;
     color: var(--n-encre); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   }
@@ -512,15 +540,6 @@
     border-radius: var(--n-r-carte); background: var(--n-inverse); color: var(--n-sur-inverse);
     font: var(--n-t-second); font-variant-numeric: tabular-nums; animation: n-monte var(--n-duree) var(--n-courbe);
   }
-  .n-toast-message { flex: 1 1 auto; min-width: 0; padding: 8px 12px 8px 0; overflow-wrap: anywhere; }
-  .n-toast-action {
-    appearance: none; -webkit-appearance: none; flex: 0 0 auto; min-width: var(--n-cible); min-height: var(--n-cible); margin: 0; padding: 0 12px; border: 0;
-    border-radius: var(--n-r-bouton); background: rgb(128 128 128 / .22); color: var(--n-sur-inverse);   /* (22 nov.) une touche, plus un lien souligné */
-    font: var(--n-t-second-fort); letter-spacing: normal; text-decoration: none; cursor: pointer;
-    touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
-  }
-  .n-toast-action:focus-visible { outline-color: var(--n-sur-inverse); outline-offset: -2px; }
-  .n-toast-action:active { opacity: .7; }
 
   /* (19 nov., intégration) Le toast des N° neufs vit dans l'écran (qui remet --n-bas à 0) : il se pose quand même AU-DESSUS
      de la barre d'onglets au téléphone ; à l'ordinateur, il n'y a pas de barre en bas. */
@@ -548,7 +567,64 @@
   .n-onglet[aria-current="page"] .n-onglet-icone { background: var(--n-teinte); color: var(--n-accent); }
   .n-onglet:active .n-onglet-icone { transform: scale(.92); }
   .n-onglet-libelle { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .n-onglet-pastille { position: absolute; top: -4px; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; font: 600 10px/16px var(--n-police); box-shadow: 0 0 0 2px var(--n-carte); }
+  /* (26 nov., zero-rouge-bancs) Un téléphone de 320 px donne 64 px par onglet : « Aujourd’hui » allumé y était coupé
+     (« Aujourd’h… », banc barre-achats A2). La police de la barre est celle du SYSTÈME (--n-police : SF sur iPhone, sinon
+     Roboto, Segoe, DejaVu… — aucune police embarquée) : mesuré avec la police de repli d'un Linux (DejaVu, comme la CI),
+     « Aujourd’hui » fait 60 px en 500 mais 69 px en 600. Sous 360 px l'onglet allumé garde donc le poids 500 (il se dit
+     déjà par sa couleur et le fond de son icône), le libellé garde sa taille (10,5 px) et se serre d'un rien, le bouton
+     perd ses 2 px de bord : il tient dans 64 px quelle que soit la police. */
+  @media (max-width: 359px) { .n-onglet { padding: 0; } .n-onglet[aria-current="page"] { font-weight: 500; } .n-onglet-libelle { letter-spacing: -.3px; } }
+  /* (30 nov., marque-lue — Julien : « un plus en plein milieu en bas ») Le rond « + » de la barre : sa propre colonne (56 px,
+     48 sous 360), deux onglets à gauche, trois à droite ; les cinq onglets restent égaux. Rond à l'ENCRE (l'accent de VRM depuis
+     le 22 nov. : noir le jour, blanc la nuit — jamais le vert, l'orange ni le violet d'un thème), 44 px : une cible au doigt, rien dessous. Avec lui, chaque onglet perd ~12 px :
+     l'onglet allumé garde le poids 500 (il se dit par sa couleur et le fond de son icône), le libellé se serre d'un rien. */
+  .n-onglets[data-n-plus] { --n-l-plus: 72px; }   /* (4 déc., bouton-plus) 56 ⇒ 72 : la colonne de la pilule de 60 px (maquette A) */
+  /* À l'ordinateur (pas de barre du bas) : le même rond « + » dans la tête de la barre latérale, à droite du nom. */
+  /* (1er déc., rafale-plus — Julien : « fais un truc plus beau ») « Nouveau » en tête de la barre latérale : une pilule PERLE
+     (le plein de Velours quand il est là — `--n-plein-fond` —, sinon le graphite le jour, la perle la nuit), le disque « + » et le mot ;
+     elle ouvre la feuille d'actions (src/enAttente/Nouveau.jsx). Appui : scale(.96), 120 ms. */
+  .n-laterale-plus { appearance: none; -webkit-appearance: none; flex: 0 0 auto; display: flex; align-items: center; gap: 8px; height: 36px; min-width: 44px; margin-inline-start: auto; padding: 0 14px 0 5px; border: 0; border-radius: var(--n-r-rond);
+    background: var(--n-plein-fond, linear-gradient(180deg, #2B3038 0%, #16191D 100%)); color: var(--n-sur-plein, #FFFFFF); box-shadow: var(--n-plein-ombre, inset 0 1px 0 rgb(255 255 255 / .14), 0 6px 14px -8px rgb(20 26 34 / .6));
+    font: 600 14px/1 var(--n-police); letter-spacing: -.1px; cursor: pointer; transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  :root[data-theme="dark"] .n-laterale-plus { background: var(--n-plein-fond, linear-gradient(180deg, #FFFFFF 0%, #DDE3E1 100%)); color: #14161A; box-shadow: var(--n-plein-ombre, inset 0 1px 0 #FFFFFF, inset 0 -1px 0 rgb(0 0 0 / .12), 0 10px 22px -12px rgb(0 0 0 / .9)); }
+  .n-laterale-plus-disque { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: var(--n-r-rond); background: rgb(255 255 255 / .16); line-height: 0; }
+  :root[data-theme="dark"] .n-laterale-plus-disque { background: rgb(0 0 0 / .08); }
+  .n-laterale-plus:active { transform: scale(.96); }
+  .n-laterale-plus:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .n-onglet-plus {
+    appearance: none; -webkit-appearance: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+    width: 100%; min-width: 0; height: var(--n-h-onglets); margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  }
+  /* (1er déc., rafale-plus — Julien : « fais un truc plus beau ») Le « + » du milieu : un galet PERLE de 44 px (graphite le jour, perle
+     la nuit ; le plein de Velours quand il est là), un reflet en haut, un anneau de la couleur de la barre qui le détache ; au toucher
+     il s'enfonce (scale .9, 100 ms) et le « + » fait un quart de tour. Il ouvre la feuille d'actions (src/enAttente/Nouveau.jsx). */
+  .n-onglet-plus-disque { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: var(--n-r-rond);
+    background: var(--n-plein-fond, linear-gradient(180deg, #2B3038 0%, #16191D 100%)); color: var(--n-sur-plein, #FFFFFF); line-height: 0;
+    box-shadow: var(--n-plein-ombre, inset 0 1px 0 rgb(255 255 255 / .16), 0 8px 18px -10px rgb(20 26 34 / .7)); transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+  :root[data-theme="dark"] .n-onglet-plus-disque { background: var(--n-plein-fond, linear-gradient(180deg, #FFFFFF 0%, #DDE3E1 100%)); color: #14161A;
+    box-shadow: var(--n-plein-ombre, inset 0 1px 0 #FFFFFF, inset 0 -1px 0 rgb(0 0 0 / .12), 0 12px 24px -12px rgb(0 0 0 / .9)); }
+  .n-onglet-plus-disque > * { transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .n-onglet-plus:active .n-onglet-plus-disque { transform: scale(.9); }
+  .n-onglet-plus:active .n-onglet-plus-disque > * { transform: rotate(90deg); }
+  @media (prefers-reduced-motion: reduce) { .n-onglet-plus:active .n-onglet-plus-disque > * { transform: none; } }
+  .n-onglet-plus:focus-visible { outline-offset: -3px; }
+  /* (4 déc., bouton-plus — Julien choisit « A · Île du milieu ») Le galet devient une PILULE (60 × 44, même matière) ; tant que l'île
+     est ouverte (`data-n-plus-ouvert`), le « + » tourne de 135° en « × » sur le ressort de l'île, et le galet garde sa matière avec un
+     halo doux. Mouvement réduit : la croix est posée sans rotation animée. */
+  .n-onglets[data-n-plus] .n-onglet-plus-disque { width: 60px; border-radius: 22px; }
+  .n-onglet-plus-disque > * { transition: transform 260ms cubic-bezier(.32, .72, 0, 1); }
+  .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque > * { transform: rotate(135deg);
+    transition: transform 560ms cubic-bezier(.34, 1.4, .64, 1);
+    transition: transform 560ms var(--nv-ressort, cubic-bezier(.34, 1.4, .64, 1)); }
+  .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque { box-shadow: var(--n-plein-ombre, inset 0 1px 0 rgb(255 255 255 / .16), 0 8px 18px -10px rgb(20 26 34 / .7)), 0 0 22px rgb(255 255 255 / .16); }
+  :root:not([data-theme="dark"]) .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque { box-shadow: var(--n-plein-ombre, inset 0 1px 0 rgb(255 255 255 / .16)), 0 10px 22px -8px rgb(20 26 34 / .45); }
+  .n-onglet-plus[data-n-plus-ouvert]:active .n-onglet-plus-disque > * { transform: rotate(135deg); }
+  @media (prefers-reduced-motion: reduce) { .n-onglet-plus-disque > *, .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque > * { transition: none; } }
+  .n-onglets[data-n-plus] .n-onglet[aria-current="page"] { font-weight: 500; }
+  .n-onglets[data-n-plus] .n-onglet-libelle { letter-spacing: -.2px; }
+  @media (max-width: 359px) { .n-onglets[data-n-plus] { --n-l-plus: 60px; } .n-onglets[data-n-plus] .n-onglet-plus-disque { width: 52px; } .n-onglets[data-n-plus] .n-onglet-libelle { font-size: 9.5px; letter-spacing: -.3px; } }
+  .n-onglet-pastille { position: absolute; top: -4px; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; font: 600 10.5px/16px var(--n-police); /* (29 nov.) 10 ⇒ 10,5 : l’échelle (NATIF.md §1) */ box-shadow: 0 0 0 2px var(--n-carte); }
 
   /* ── Avatar ─────────────────────────────────────────────────────────────── */
   .n-avatar {
@@ -567,6 +643,11 @@
   .n-coque[data-n-defile="ecran"] { --n-bas: 0px; display: flex; flex-direction: column; height: 100%; min-height: 0; }
   .n-coque[data-n-defile="ecran"] > .n-coque-ecran { flex: 1 1 auto; min-height: 0; padding-bottom: 0 !important; /* (19 nov.) ni le style en ligne ni les vieilles feuilles : le plein collant touche la barre d'onglets */ overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; }
   .n-coque[data-n-defile="ecran"] > .n-onglets { position: relative; flex: 0 0 auto; }
+  /* (23 nov., Julien : « le gris de l'écran d'accueil ») LE FOND DE LA NUIT = celui de vrm.center : le dégradé gris-ardoise
+     (`--n-fond-degrade`, haut #27272B → #1C1C20 → bas #0F0F10, reflet en haut à gauche) sous tout l'écran ; les pages laissent
+     voir ce fond (leurs bandeaux collés gardent l'aplat `--n-fond`). */
+  :root[data-theme="dark"] body, :root[data-theme="dark"] .n-coque { background-color: var(--n-fond); background-image: var(--n-fond-degrade); background-attachment: fixed; }
+  :root[data-theme="dark"] .n-page { background: transparent; }
   /* (23 nov., style-clarte-4) Les ronds de l'en-tête à l'ordinateur (loupe, cloche) : les mêmes qu'Aujourd'hui, posés aussi dans la
      barre du haut des autres écrans (src/App.jsx `RondsBarreHaut`). */
   .vrm-barre-haut-ronds { display: flex; align-items: center; gap: 8px; margin-left: auto; padding-left: 8px; flex: 0 0 auto; }
@@ -589,43 +670,113 @@
   /* ── BarreLaterale (ordinateur) ─────────────────────────────────────────── */
   .n-laterale {
     position: sticky; top: 0; align-self: start; box-sizing: border-box; display: flex; flex-direction: column;
-    width: var(--n-l-laterale); height: 100dvh; padding: 12px; overflow-y: auto; overscroll-behavior: contain;
-    background: var(--n-carte); border-right: 1px solid var(--n-bord); color: var(--n-encre); font: var(--n-t-corps);
+    width: var(--n-l-laterale); height: 100dvh; padding: 12px; overflow: hidden;
+    background: var(--n-laterale, var(--n-carte)); border-right: 1px solid var(--n-bord); color: var(--n-encre); font: var(--n-t-corps);
   }
-  .n-laterale-tete { padding: 4px 8px 16px; }
-  .n-laterale-liste { flex: 1 1 auto; }
-  .n-laterale-groupe { margin-bottom: 20px; }
-  .n-laterale-titre { margin: 0; padding: 0 8px 4px; font: 500 12px/16px var(--n-police); color: var(--n-encre-2); }
+  /* ⚠️ (30 nov., coque-ordi-boutons — Julien : « l'onglet à gauche est vraiment dégueulasse, le nom tout en haut et le nom
+     tout en bas ») La barre se lit en trois étages : la MARQUE seule en tête (le logo, à hauteur de 44), la navigation (entrée
+     active = ENFONCÉE + DIODE, §7), et UNE carte en pied (le compte, puis les outils). Le nom ne s'écrit qu'une fois (banc
+     coque-ordi). Les couleurs ne changent pas : seuls les jetons existants. */
+  .n-laterale-tete { min-height: 44px; padding: 4px 4px 14px 8px; }
+  /* (26 nov., banc navigation-plateformes) Dans une fenêtre basse, SEULE la liste défile : la tête et le pied (la carte du compte,
+     l'entrée de Paramètres) restent à l'écran — avant, toute la colonne défilait et Paramètres sortait par le bas (1280×620).
+     4 px de marge intérieure : l'anneau de focus (outline-offset 2 px) n'est pas rogné par le défilement. */
+  .n-laterale-liste { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px; padding: 0 4px; }
+  .n-laterale-groupe { margin-bottom: 18px; }
+  .n-laterale-groupe:last-child { margin-bottom: 4px; }
+  .n-laterale-titre { margin: 0; padding: 0 10px 6px; font: var(--n-t-legende-fort); color: var(--n-encre-2); letter-spacing: normal; }
   .n-laterale-entree {
-    appearance: none; -webkit-appearance: none; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px;
-    margin: 0 0 2px; padding: 0 8px; border: 0; border-radius: var(--n-r-bouton); background: transparent; color: var(--n-texte);
+    appearance: none; -webkit-appearance: none; position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 36px;
+    margin: 0 0 2px; padding: 0 8px 0 10px; border: 0; border-radius: var(--n-r-bouton); background: transparent; color: var(--n-texte);
     font: var(--n-t-controle); font-variant-numeric: tabular-nums; letter-spacing: normal; text-align: start; cursor: pointer;
     user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
-    transition: background-color var(--n-duree-appui) ease-out;
+    transition: background-color var(--n-duree-appui) ease-out, box-shadow var(--n-duree-appui) ease-out;
   }
   .n-laterale-icone { display: flex; align-items: center; justify-content: center; flex: 0 0 20px; width: 20px; height: 20px; color: var(--n-encre-2); line-height: 0; }
   .n-laterale-libelle { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .n-laterale-entree[aria-current="page"] { background: var(--n-teinte); color: var(--n-sur-teinte); font: var(--n-t-corps-fort); font-variant-numeric: tabular-nums; }
-  .n-laterale-entree[aria-current="page"] .n-laterale-icone { color: var(--n-sur-teinte); }
-  .n-laterale-entree:active { background: var(--n-appui); }
-  .n-laterale-point { flex: 0 0 auto; width: 10px; height: 10px; margin-inline-end: 4px; border-radius: var(--n-r-rond); background: var(--n-ambre); }
-  .n-coque-marque { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--n-encre); font: var(--n-t-second-fort); }
-  .n-laterale-outils { display: flex; align-items: center; gap: 4px; min-height: var(--n-cible); margin: 0 0 4px; }
+  /* Actif = ENFONCÉ (le voile de l'accent + une ombre intérieure d'un pixel) + DIODE (un trait d'accent de 3 × 16 à gauche). */
+  .n-laterale-entree[aria-current="page"] { background: var(--n-teinte); color: var(--n-sur-teinte); font: var(--n-t-corps-fort); font-variant-numeric: tabular-nums;
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / .10), inset 0 0 0 .5px rgb(0 0 0 / .04); }
+  .n-laterale-entree[aria-current="page"]::before { content: ''; position: absolute; left: 3px; top: 50%; width: 3px; height: 16px; margin-top: -8px; border-radius: 2px; background: var(--n-accent); }
+  .n-laterale-entree[aria-current="page"] .n-laterale-icone { color: var(--n-accent); }
+  .n-laterale-entree:active { background: var(--n-appui); box-shadow: inset 0 1px 2px rgb(0 0 0 / .10); }
+  /* Le nombre d'une entrée : une pastille serrée (20 de haut), chiffres alignés, collée à droite. */
+  .n-laterale-entree .n-pastille { flex: 0 0 auto; min-width: 22px; height: 20px; padding: 0 6px; box-sizing: border-box; font: var(--n-t-legende-fort); line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+  .n-laterale-point { flex: 0 0 auto; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: var(--n-r-rond); background: var(--n-ambre); }
+  .n-coque-marque { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 36px; color: var(--n-encre); font: var(--n-t-second-fort); }
+  .n-coque-marque img { border-radius: 7px !important; box-shadow: var(--n-ombre-xs); }
+  .n-laterale-outils { display: flex; align-items: center; justify-content: space-between; gap: 2px; min-height: var(--n-cible); margin: 0; }
   .n-laterale-outils:empty { display: none; }
   .n-coque-etats { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 var(--n-marge); }
   .n-coque-etats:empty { display: none; }
-  .n-laterale-pied { flex: 0 0 auto; padding-top: 8px; border-top: 1px solid var(--n-bord); }
+  .n-laterale-pied { flex: 0 0 auto; padding-top: 10px; }
+  /* Le pied : UNE carte (le compte, puis les outils sous un trait fin). */
+  .n-laterale-carte { display: flex; flex-direction: column; padding: 4px; border-radius: var(--n-r-carte); background: var(--n-fond); box-shadow: var(--n-ombre-carte), 0 0 0 1px var(--n-trait); }
+  .n-laterale-carte > .n-laterale-outils { margin: 2px 2px 0; padding-top: 2px; border-top: 1px solid var(--n-trait); }
   .n-laterale-compte {
-    appearance: none; -webkit-appearance: none; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--n-cible);
-    margin: 0; padding: 4px 8px; border: 0; border-radius: var(--n-r-plaque); background: transparent; color: var(--n-encre);
+    appearance: none; -webkit-appearance: none; position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px;
+    margin: 0; padding: 6px 8px; border: 0; border-radius: var(--n-r-bouton); background: transparent; color: var(--n-encre);
     font: var(--n-t-second); letter-spacing: normal; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent;
   }
   .n-laterale-compte:active { background: var(--n-appui); }
-  .n-laterale-compte-textes { display: flex; flex-direction: column; min-width: 0; }
+  .n-laterale-compte[aria-current="page"] { background: var(--n-teinte); box-shadow: inset 0 1px 2px rgb(0 0 0 / .10); }
+  .n-laterale-compte-textes { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
   .n-laterale-compte-nom { font: var(--n-t-second-fort); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-laterale-compte-sous { font: var(--n-t-legende); color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-laterale-compte-fin { display: flex; flex: 0 0 auto; color: var(--n-encre-2); line-height: 0; }
+  .n-laterale-compte[aria-current="page"] .n-laterale-compte-fin { color: var(--n-accent); }
+  /* Les outils (Montants, Présentation, Scanner…) : chacun une case de même largeur, l'icône ET son mot (plus d'icônes muettes). */
+  .n-laterale-outils > * { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; }
+  .n-laterale-outils > :empty { display: none !important; }
+  .n-laterale-outils .vrm-hbtn { flex: 1 1 0; display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100% !important; min-width: 0 !important;
+    height: 44px !important; min-height: 44px; margin: 0 !important; padding: 2px 2px 3px !important; border: 0 !important; border-radius: var(--n-r-bouton) !important; background: transparent !important; color: var(--n-encre-2) !important; box-shadow: none !important; }
+  .n-laterale-outils .vrm-hbtn svg { width: 19px; height: 19px; }
+  .n-laterale-outils .n-laterale-outil-mot, .n-laterale-outils .vrm-hbtn-stream-lib { display: block !important; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--n-t-onglet); letter-spacing: -.01em; color: var(--n-encre-2); }
+  .n-laterale-outils .vrm-hbtn[aria-pressed="true"] { background: var(--n-teinte) !important; color: var(--n-sur-teinte) !important; box-shadow: inset 0 1px 2px rgb(0 0 0 / .10) !important; }
+  .n-laterale-outils .vrm-hbtn[aria-pressed="true"] .n-laterale-outil-mot { color: var(--n-sur-teinte); }
+  .n-laterale-outils .vrm-hbtn:active { background: var(--n-appui) !important; }
+  /* La liste qui défile (fenêtre basse) le DIT : un fondu de 16 px au bas de la liste, jamais une entrée coupée net. */
+  .n-laterale-liste::after { content: ''; position: sticky; bottom: 0; display: block; height: 16px; margin-top: -16px; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--n-laterale, var(--n-carte))); }
+  /* Fenêtre basse (Safari en demi-écran, ~1000 × 650) : tout se serre d'un cran, la liste entière se voit ou presque. */
+  @media (max-height: 820px) {
+    .n-laterale { padding-block: 8px; }
+    .n-laterale-tete { min-height: 40px; padding-bottom: 8px; }
+    .n-laterale-entree { min-height: 32px; margin-bottom: 1px; }
+    .n-laterale-groupe { margin-bottom: 10px; }
+    .n-laterale-titre { padding-bottom: 3px; }
+    .n-laterale-pied { padding-top: 6px; }
+    .n-laterale-compte { min-height: 44px; padding-block: 4px; }
+  }
+  /* Très basse (≤ 720) : la carte du pied tient sur UNE rangée — la photo du compte (nom lu par le lecteur d'écran et en bulle),
+     puis les outils nommés ; la liste garde la place de toutes ses entrées. */
+  @media (max-height: 720px) {
+    .n-laterale { padding-block: 6px; }
+    .n-laterale-tete { min-height: 32px; padding: 0 4px 4px 8px; }
+    .n-coque-marque { min-height: 32px; }
+    .n-laterale-plus { height: 32px !important; }
+    .n-laterale-entree { margin-bottom: 0; }
+    .n-laterale-groupe { margin-bottom: 5px; }
+    .n-laterale-groupe:last-child { margin-bottom: 0; }
+    .n-laterale-titre { padding-bottom: 1px; }
+    .n-laterale-pied { padding-top: 4px; }
+    .n-laterale-carte { flex-direction: row; align-items: center; padding: 2px; }
+    .n-laterale-carte > .n-laterale-compte { flex: 0 0 auto; width: auto; padding: 4px 6px; }
+    .n-laterale-carte > .n-laterale-compte .n-laterale-compte-textes, .n-laterale-carte > .n-laterale-compte .n-laterale-compte-fin {
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .n-laterale-carte > .n-laterale-outils { flex: 1 1 auto; margin: 0 0 0 2px; padding: 0 0 0 2px; border-top: 0; border-left: 1px solid var(--n-trait); }
+  }
+  /* « Réduire » ne se montre à la souris que quand on est sur la barre (ou au clavier) : la tête reste la marque seule. */
+  @media (hover: hover) and (pointer: fine) {
+    .n-laterale:not([data-n-reduite="1"]):not(:hover):not(:focus-within) .n-laterale-reduire { opacity: 0; }
+    .n-laterale-reduire { transition: opacity var(--n-duree) ease-out; }
+    .n-laterale-outils .vrm-hbtn:hover { background: var(--n-appui) !important; color: var(--n-encre) !important; }
+  }
 
-  @media (min-width: 1024px) {
+  /* ⚠️ (26 nov., banc iphone-reprise O 1008×633) La MISE EN PAGE de la coque d'ordinateur suit LA règle de coque (src/coque.js
+     MQ_ORDINATEUR, recopiée mot pour mot) : l'app pose la barre latérale dès 768 px à la souris (Edge à 150 %, demi-écran) ;
+     sous « (min-width: 1024px) » seule, la grille ne se posait pas — la colonne (240 px de haut) restait en haut et l'écran
+     passait DESSOUS, par-dessus ses entrées (« Gestion », « Stock »… recouverts). */
+  @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
     .n-coque { --n-bas: 0px; display: grid; grid-template-columns: var(--n-l-laterale) minmax(0, 1fr); align-items: start; }
     .n-coque[data-n-volets="trois"] { grid-template-columns: var(--n-l-laterale) minmax(380px, 520px) minmax(0, 1fr); height: 100dvh; overflow: hidden; align-items: stretch; }
     .n-coque[data-n-volets="trois"] > .n-coque-ecran { height: 100dvh; overflow-y: auto; overscroll-behavior: contain; border-right: .5px solid var(--n-trait); }
@@ -692,7 +843,7 @@
     padding: 0; border: 0; border-radius: var(--n-r-plaque); background: transparent; color: var(--n-encre-2); cursor: pointer; }
   .n-laterale-reduire:hover { background: var(--n-appui); color: var(--n-encre); }
   .n-laterale-reduire:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
-  @media (min-width: 1024px) {
+  @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
     .n-coque[data-n-reduite="1"] { --n-l-laterale: 72px; }
     .n-laterale[data-n-reduite="1"] { padding-inline: 8px; }
     .n-laterale[data-n-reduite="1"] .n-laterale-tete { justify-content: center; padding-inline: 0; }
@@ -730,7 +881,7 @@
   .n-carte-compte-fin { flex: 0 0 auto; color: var(--n-encre-3); }
 
   .n-grille-menu { margin: 0 var(--n-marge) 24px; }
-  .n-grille-menu-titre { margin: 0 0 6px; padding: 0 4px; font: 500 12px/16px var(--n-police); color: var(--n-encre-2); }
+  .n-grille-menu-titre { margin: 0 0 6px; padding: 0 4px; font: var(--n-t-groupe); color: var(--n-encre-2); }
   .n-grille-menu-tuiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .n-grille-menu-pied { margin: 6px 0 0; padding: 0 4px; font: var(--n-t-legende); color: var(--n-encre-2); }
   .n-tuile-menu {
@@ -772,8 +923,15 @@
   }
 }
 
-/* (23 nov., robot chaque-bouton) Une section qu'un toucher « montre » alors qu'elle est déjà en vue (Achats · « À retirer »
-   à l'ordinateur) se signale un instant : un contour d'encre qui s'efface — jamais une couleur d'alerte. */
-[data-vrm-signale] { outline: 2px solid var(--n-encre, currentColor); outline-offset: 4px; border-radius: 12px; animation: vrm-signale 1.4s ease-out forwards; }
-@keyframes vrm-signale { 0%, 60% { outline-color: var(--n-encre, currentColor); } 100% { outline-color: transparent; } }
-@media (prefers-reduced-motion: reduce) { [data-vrm-signale] { animation: none; } }
+/* ── (4 déc., lot selecteur-comptes) LE choix de compte : src/natif/ChoixCompte.jsx — jetons `--n-*` seulement ────────── */
+@layer vrm-natif {
+  .n-cc { display: flex; flex-direction: column; gap: 4px; align-self: stretch; width: 100%; min-width: 0; box-sizing: border-box; }
+  .n-cc > * { align-self: stretch; width: auto; min-width: 0; }
+  .n-cc-cherche { margin: 0 0 8px; }
+  .n-cc-cherche > * { width: 100%; box-sizing: border-box; }
+  .n-tt-pop-comptes { min-width: min(360px, 86vw); }
+  .n-cc-site { display: inline-flex; align-items: center; gap: 6px; }
+  .n-cc-rien { margin: 12px 4px; font: var(--n-t-corps); color: var(--n-encre-2); }
+  .n-cc .n-rangee[translate] .n-rangee-titre { overflow-wrap: anywhere; }
+  .n-cc-bouton .n-logo-site { flex: none; margin-inline-end: 6px; }
+}

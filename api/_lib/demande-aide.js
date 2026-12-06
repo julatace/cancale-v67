@@ -54,6 +54,32 @@ function sceauValable(owner, id, d, service) {
   return crypto.timingSafeEqual(Buffer.from(attendu), Buffer.from(lu));
 }
 
+// ── (1er déc., lot aide-question) DISCORD : la communauté et le salon du propriétaire ─────────────────────────────
+// · `VRM_DISCORD_AIDE` (Vercel, PUBLIC : un lien d'invitation discord.gg/… ou un salon discord.com/channels/…) : le bouton
+//   « Demander à la communauté » l'ouvre. Absent ou mal formé ⇒ le bouton n'existe pas.
+// · `DISCORD_WEBHOOK_AIDE` (Vercel, SECRET : l'adresse d'un webhook d'un salon PRIVÉ du propriétaire) : une demande dont le
+//   vendeur a coché « Aussi sur le salon Discord de VRM » y est relayée — le texte DÉJÀ masqué, l'écran, la version de l'app,
+//   les 4 derniers caractères de son identifiant de demande. Jamais l'e-mail, l'identifiant du compte, le navigateur.
+//   Absent ⇒ rien n'est relayé, la case n'est pas proposée. L'adresse du webhook n'est JAMAIS rendue au navigateur.
+export const DISCORD_INVITE_RE = /^https:\/\/(discord\.gg\/[A-Za-z0-9-]{2,32}|(www\.)?discord\.com\/(invite\/[A-Za-z0-9-]{2,32}|channels\/[0-9]{15,25}(\/[0-9]{15,25})?))\/?$/;
+export const DISCORD_WEBHOOK_RE = /^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\/[0-9]{15,25}\/[A-Za-z0-9_-]{30,100}$/;
+export const inviteAide = (env = process.env) => { const v = String(env.VRM_DISCORD_AIDE || '').trim(); return DISCORD_INVITE_RE.test(v) ? v : null; };
+const webhookAide = (env = process.env) => { const v = String(env.DISCORD_WEBHOOK_AIDE || '').trim(); return DISCORD_WEBHOOK_RE.test(v) ? v : null; };
+// Ce que l'app peut savoir : le lien public, et un oui/non pour le relais (jamais l'adresse du webhook).
+export const configAide = (env = process.env) => ({ ok: true, communaute: inviteAide(env), relais: !!webhookAide(env) });
+// Le message relayé : des faits bornés, le texte déjà masqué (normaliserDemandeAide), aucune mention (@everyone neutralisé).
+export function messageDiscordAide(d, id) {
+  const tete = `Demande d’aide · ${d.ecran || 'écran inconnu'} · VRM ${d.version || '?'}${d.extension ? ` · ext. ${d.extension}` : ''} · n° …${String(id || '').slice(-4)}`;
+  const corps = String(d.texte || '').replace(/@/g, '@\u200b').slice(0, 1700);
+  return { content: `${tete}\n> ${corps.replace(/\n/g, '\n> ')}`, allowed_mentions: { parse: [] } };
+}
+async function relayerDiscord(d, id, { env, fetcher }) {
+  const url = webhookAide(env);
+  if (!url) return null;
+  try { const r = await fetcher(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(messageDiscordAide(d, id)) }); return !!r.ok; }
+  catch (_) { return false; }
+}
+
 // ── POST (session) : envoyer ────────────────────────────────────────────────
 // `utilisateur` = SA session (api/_lib/session.js) ; `pousser(notif, proprio)`
 // ouvre le contexte du propriétaire (la route le fournit).
@@ -96,7 +122,10 @@ export async function envoyerDemandeAide({ utilisateur, corps, env = process.env
       }
     } catch (_) { notifie = false; }
   }
-  return { code: 200, corps: { ok: true, id, at, notifie } };
+  // (1er déc.) Le salon Discord du propriétaire : SEULEMENT sur SA case cochée (`corps.discord === true`) ; une panne de
+  // Discord ne fait jamais dire « pas envoyé » (la demande est rangée).
+  const discord = corps && corps.discord === true ? await relayerDiscord(d, id, { env, fetcher }) : null;
+  return { code: 200, corps: { ok: true, id, at, notifie, discord } };
 }
 
 // L'adresse du compte d'un vendeur (Supabase Auth admin), pour « Répondre ».
