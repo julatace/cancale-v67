@@ -60,6 +60,9 @@ async function passe(nav, { W, theme }) {
   // (natif) Ventes s'ouvre sur « À envoyer » : la liste des ventes est la vue « Toutes ».
   await pg.getByRole('button', { name: /^Toutes$/ }).first().click().catch(() => {});
   await pg.getByRole('radio', { name: /^Toutes$/ }).first().click().catch(() => {});
+  // (6 déc., reprise #1576) Sur main, le segment « Toutes » porte son nombre (« Toutes 5 ») : il se touche par SON attribut.
+  await pg.locator('[data-colis-onglet-choix="toutes"]').first().click().catch(() => {});
+  await pg.waitForTimeout(800);
   // N · le NET de chaque vente Vestiaire dans la liste « Toutes » (tableau à l'ordinateur) : versé − achat, en cours compris.
   if (W >= 1000) {
     await pg.waitForSelector('[data-toutes-id="72000001"]', { timeout: 25000 }).catch(() => {});
