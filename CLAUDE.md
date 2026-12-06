@@ -488,12 +488,12 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **6 déc. · WebKit vert** : 5 rouges intermittents (1 vrai : reprise d'un lien) · `historique-interface-stock.md` · geste : aucun.
+- **6 déc. · Chien de garde de la fraîcheur (reprend #1577)** : un flux cassé dit une fois, « données du … » · `2026-12-01-garde-fraicheur.md` · geste : aucun.
+- **6 déc. · Favoris sans refus de Vinted, ext. 5.557.0** (`favorissas`) : pendant un envoi, rien d'autre chez Vinted (sas) ; plus de page HTML d'annonce par le worker ; réponse qui porte le message ⇒ pas de relecture (5 requêtes/favori) ; la pause nomme la demande refusée. `historique-favoris-messages.md` (6 déc.). Geste : installer 5.557.0, relire « Pourquoi ? » au prochain refus.
+- **6 déc. · Menu : « Favoris » remplace « Notifications » (reprend #1567)** · banc `natif-coque` K4b/K7b · geste : aucun.
+- **6 déc. · eBay dans Annonces comme Vinted (reprend #1649)** : en ligne (heure en ms lue : plus « à confirmer »), retirées, vendues ; Terminer / Remettre (SA confirmation) ; Ventes « À envoyer » et montant reçu ; §2.8 tenu — `audit-ebay-parite`. `2026-12-01-ebay-parite.md`. Geste : aucun.
 - **5 déc. · Stock : sites et comptes en haut** · `historique-interface-stock.md` · geste : aucun.
-- **5 déc. · Compte restreint / suspendu par Vinted, ext. 5.553.0** (`compterestreint`) : bandeau de la page lu (date), banni = profil ; plus rien d'automatique, levée prouvée ⇒ reprise seule ; état dans `panel_comptes_etat.comptes[uid].restriction`. `historique-vinted-extension.md` (5 déc.). Geste : installer 5.553.0.
-- **5 déc. · Favoris « à vérifier » réglés seuls** : relus après la pause (ext. 5.552.0, `averifierseul`) ⇒ Envoyé / Pas parti ; 5 relectures puis la raison. `historique-favoris-messages.md` (5 déc.). Geste : installer 5.552.0.
-- **5 déc. · Soir** : admin lots 1-2, incident e-mails 503 (script recollé, une alerte par incident, 3 quarantaines iCloud rendues réclamables), extension 5.549–5.551, découpe C close (déjà faite par le build), B' arrêté · `2026-12-05-reprise-orchestrateur.md` · geste : installer 5.551.
-- **5 déc. · Faux N° rouge du Stock (bordereau)** retiré · `historique-numeros.md` · geste : aucun.
-- **5 déc. · Sombre ardoise** #C9D6E3, vert = hausse (banc `sombre-ardoise`).
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

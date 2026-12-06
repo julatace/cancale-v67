@@ -194,6 +194,8 @@ async function main() {
       for (let i = 0; i < 20; i++) { await pg.clock.runFor(1000); await pg.waitForTimeout(150); }
       const ouverture = journal.req.filter((e) => e.phase === 'ouverture');
       const enVol = doublonsEnVol(ouverture);
+      // DEBUG_VOL=1 : pour chaque lecture en double, ce qui est parti entre les deux (écritures, routes) — diagnostic seulement.
+      if (process.env.DEBUG_VOL) for (const k of Object.keys(enVol)) { const l = ouverture.filter((e) => e.cle === k); const t0 = l[0].t; console.log('     DOUBLE ' + k.slice(0, 120) + '\n       ' + journal.req.filter((e) => e.t >= t0 - 300 && e.t <= l[l.length - 1].t + 50).map((e) => (e.t - t0) + 'ms ' + (e.fin ? (e.fin - t0) : '…') + ' ' + e.cle.slice(0, 150)).join('\n       ')); }
       const surEcran = await pg.evaluate(() => !!document.querySelector('main') && !document.querySelector('input[type="password"]')).catch(() => false);
       dit(surEcran, `${ecran} : l'écran est monté (pas l'écran de connexion)`);
       console.log(`     ouverture : ${ouverture.length} requête(s) vers la base`);
