@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., ext. 5.553, Julien : « l'extension doit être capable de détecter quand un compte est restreint ou totalement
+  // banni ») le bandeau « Compte restreint jusqu'au … » de la page Vinted lu ; plus rien d'automatique jusqu'à la levée.
+  { id: 'compte-restreint-5553', date: '2026-12-05', titre: 'Compte restreint par Vinted : détecté', phrase: 'Extension 5.553.0 : plus rien d’automatique jusqu’à la levée, date affichée.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (5 déc., stats sans doublon) « Vendu par semaine » et « Vendu et reçu » retirés : l'Évolution dit tout, une seule fois
   // (vendu « au moins », ventes sans date de versement, écart à la barre d'avant, ventes au tableau).
   { id: 'stats-sans-doublon', date: '2026-12-05', titre: 'Statistiques : chaque chiffre une fois', phrase: 'Vendu et reçu par jour ou semaine : un seul graphique.', tab: 'dashboard', pour: 'tous', mode: 'tous' },
