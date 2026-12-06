@@ -19,6 +19,16 @@ import './styles-publier-ailleurs-feuille.css';   // (20 nov.) la feuille, à la
 import { EncartPhotosAutresComptes } from './PhotosEntreComptes.jsx';   // (11 nov., lot photos-comptes)
 import { BoutonIcone as BoutonIconeNatif } from './natif/Bouton.jsx';
 import { Glyphe as GlypheNatif } from './natif/icones.jsx';
+import { useFaitsAgir, agirMaintenant } from './agir/porte.js';
+import { PasConnectee, attrsPorte, compteLbcOuvertAgir } from './agir/Agir.jsx';
+// (1er déc., agir-connecte-partout) Publier sur Leboncoin / Vestiaire passe par l'extension : la PORTE d'avance (Leboncoin : un
+// compte ouvert par une extension connectée, ou le panneau d'ici ; Vestiaire : le panneau d'ici). eBay : l'écran eBay, pas ici.
+function usePortePublier(site) {
+  const f = useFaitsAgir();
+  if (site === 'leboncoin') return compteLbcOuvertAgir(f) ? { ok: true } : agirMaintenant('leboncoin', '*', 'publier', 'panneau');
+  if (site === 'vestiaire') return agirMaintenant('vestiaire', '*', 'publier', 'panneau');
+  return { ok: true };
+}
 
 const eur = (n) => (n == null ? '—' : `${(Math.round(n * 100) / 100).toFixed(Number.isInteger(n) ? 0 : 2).replace('.', ',')}\u00a0€`);
 const MAX_TITRE = { leboncoin: TITRE_MAX.lbc, ebay: TITRE_MAX.ebay, vestiaire: null };
@@ -29,7 +39,9 @@ function CarteSite({ c, ouvertDefaut, onPublier, Photo }) {
   const nom = nomPlateforme(c.site);
   const frise = frisePublication(c.etat, c.manques);
   const ici = etapeCourante(c.etat, c.manques);
-  const bloque = c.manques.some((m) => m.bloque);
+  const vP0 = usePortePublier(c.site);
+  const vP = c.site !== 'ebay' && c.etat !== 'publiee' ? vP0 : { ok: true };   // « Voir » n'est pas un geste : jamais éteint
+  const bloque = c.manques.some((m) => m.bloque) || !vP.ok;
   const ap = c.apercu || {};
   const max = MAX_TITRE[c.site];
   const fini = c.etat === 'vue-en-ligne';
@@ -76,10 +88,10 @@ function CarteSite({ c, ouvertDefaut, onPublier, Photo }) {
       <div className="vrm-pa-actions">
         {fini
           ? (c.lien ? <a className="vrm-ao-ouvrir" href={c.lien} target="_blank" rel="noopener noreferrer" data-pa-voir={c.site}>Voir l’annonce ↗</a> : <span className="vrm-pa-rien">En ligne</span>)
-          : <button type="button" className={ici === 'publier' ? 'vrm-ao-principal' : 'vrm-ao-second'} data-pa-publier={c.site} disabled={bloque} aria-disabled={bloque ? 'true' : undefined}
+          : <><button type="button" className={ici === 'publier' ? 'vrm-ao-principal' : 'vrm-ao-second'} data-pa-publier={c.site} disabled={bloque} aria-disabled={bloque ? 'true' : undefined} {...(vP.ok ? {} : attrsPorte(vP, c.site, 'publier'))}
               onClick={() => { if (!bloque) onPublier(c.site); }}>
               {c.site !== 'ebay' && c.etat !== 'publiee' ? tr('actionsExt.publier') : c.etat === 'preparee' ? `Reprendre sur ${nom}` : c.etat === 'publiee' ? `Voir dans ${nom}` : VERBE[c.site]}
-            </button>}
+            </button>{vP.ok ? null : <PasConnectee verdict={vP}/>}</>}
         {c.etat === 'publiee' ? <small className="vrm-pa-note" data-pa-attente="">Vue en ligne à la prochaine lecture de tes annonces {nom}.</small> : null}
         {c.etat === 'pas-su' ? <small className="vrm-pa-note" data-pa-passu="">Tes annonces {nom} ne sont pas lues : publiée à la main ? Vérifie avant.</small> : null}
       </div>

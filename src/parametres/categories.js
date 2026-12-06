@@ -24,76 +24,71 @@
 // Chaque catégorie : son id (stable : liens, bancs), son icône (ICON_PATHS), sa clé de
 // titre et de phrase (tr), et ses groupes — un groupe = un titre (ou aucun) et ses
 // rangées, dans l'ordre. `pied` : l'id d'un groupe d'avant dont la note de bas se garde.
+// (6 déc., Julien : « réorganise, que tout soit beaucoup plus clair » — proposition validée, « fais les deux ») HUIT
+// catégories par geste, au lieu de treize : l'abonnement rentre dans « Mon compte », les e-mails et les SMS dans « Comptes
+// et plateformes » (ce que VRM lit pour toi), tout ce que fait l'extension dans « Extension et automatismes » (connexion,
+// automatismes, prudence), le stock dans « Ventes, colis et stock », les vérifications d'état ensemble dans « Aide et
+// état ». Les MÊMES rangées, les mêmes panneaux, les mêmes liens profonds — rien n'est retiré.
+// Inventaire et proposition : docs/passation/2026-12-06-parametres-proposition.md.
 export const CATEGORIES = [
   { id: 'compte', ic: 'compte', groupes: [
-    { id: 'profil', items: ['prenom'], pied: 'profil' },
+    { id: 'profil', items: ['prenom', 'abonnement', 'abonnement-ouvrir'], pied: 'profil' },
     { id: 'connexion', titre: 'reglages.groupe.connexion', items: ['email', 'motdepasse', 'google', 'double', 'appareils', 'code-local', 'connexion-qr'] },
     { id: 'equipe', titre: 'parametres.g.equipe', items: ['equipe', 'lien-aide'] },
     { id: 'sortir', items: ['deconnexion'], pied: 'sortir' },
     { id: 'supprimer', items: ['fermer'] },
   ] },
   { id: 'plateformes', ic: 'grid', groupes: [
-    { id: 'comptes', items: ['adistance', 'connexionsext', 'liens', 'connexions', 'verifier', 'ebay', 'ebay-recherches'] },
-    { id: 'onglets', titre: 'parametres.g.onglets', items: ['mes-plateformes', 'historique'] },
+    { id: 'comptes', items: ['liens', 'mes-plateformes', 'ebay', 'historique'] },
+    { id: 'lectures', titre: 'parametres.g.lectures', items: ['adresse-vrm', 'adresses', 'sms-colis', 'import'] },
   ] },
-  // (4 déc., A4 — Julien : « sur ordi ils sont mal foutus ») Trois catégories à elles : l'abonnement (sorti de « Mon compte »),
-  // les e-mails (sortis de « Mes plateformes »), les automatismes et offres (ceux de l'extension, ceux d'eBay). Les MÊMES
-  // rangées, les mêmes panneaux ; un lien profond suit sa rangée (la catégorie se déduit d'elle) — rien n'est perdu.
-  { id: 'abonnement', ic: 'wallet', groupes: [
-    { id: 'offre', items: ['abonnement', 'abonnement-ouvrir'] },
-  ] },
-  { id: 'emails', ic: 'mail', groupes: [
-    { id: 'emails', items: ['adresse-vrm', 'adresses', 'import'] },
-  ] },
-  { id: 'automatismes', ic: 'spark', groupes: [
-    { id: 'auto', items: ['automatisations-ext', 'ebay-automatismes'] },
+  { id: 'extension', ic: 'spark', groupes: [
+    { id: 'extension', titre: 'parametres.g.extension', items: ['connexionsext', 'adistance', 'capte'] },
+    { id: 'auto', titre: 'parametres.g.auto', items: ['automatisations-ext', 'ebay-automatismes', 'offres-auto-sites', 'ebay-recherches'] },
+    { id: 'prudence', titre: 'parametres.g.prudence', items: ['securite-comptes', 'discretion', 'vacances', 'santecomptes'] },
   ] },
   { id: 'ventes', ic: 'truck', groupes: [
-    { id: 'impression', titre: 'reglages.groupe.impression', items: ['imprimante'] },
-    { id: 'colis', titre: 'parametres.g.colis', items: ['sms-colis', 'carte-merci'] },
-    { id: 'annonces', titre: 'reglages.groupe.annonces-reglages', items: ['offres-auto-sites', 'modeles'] },
-  ] },
-  { id: 'stock', ic: 'tag', groupes: [
+    { id: 'colis', titre: 'parametres.g.colis', items: ['imprimante', 'carte-merci'] },
     // « Stock et rangement » : le titre d'avant, et le lien « Organisation » dessous (CLAUDE.md §3).
-    { id: 'stock', titre: 'reglages.groupe.stock', items: ['etiquetage', 'numeros', 'je-vends'], pied: 'stock' },
+    { id: 'stock', titre: 'reglages.groupe.stock', items: ['numeros', 'etiquetage', 'je-vends'], pied: 'stock' },
+    { id: 'annonces', titre: 'reglages.groupe.annonces-reglages', items: ['modeles'] },
   ] },
   { id: 'argent', ic: 'euro', groupes: [
-    { id: 'compta', items: ['regime', 'prixachat', 'masques', 'objectif-mois'] },
+    { id: 'compta', items: ['regime', 'objectif-mois', 'prixachat', 'masques'] },
   ] },
   { id: 'notifications', ic: 'bell2', groupes: [
-    { id: 'notifications', items: ['push', 'rappels', 'agenda', 'alertes', 'capte'] },
+    { id: 'notifications', items: ['push', 'alertes', 'rappels', 'agenda'] },
   ] },
   { id: 'apparence', ic: 'palette', groupes: [
-    { id: 'langue', items: ['langue', 'apparence', 'sombre', 'zoom', 'taille-texte'] },
-    { id: 'ecrans', titre: 'parametres.g.ecrans', items: ['affichage-mode', 'ma-journee', 'configuration', 'atelier'] },
+    { id: 'langue', items: ['langue', 'apparence', 'sombre', 'taille-texte', 'zoom'] },
+    { id: 'ecrans', titre: 'parametres.g.ecrans', items: ['affichage-mode', 'ma-journee', 'atelier'] },
     { id: 'stream', titre: 'parametres.g.stream', items: ['presentation', 'stream-on', 'stream'] },
     { id: 'raccourcis', titre: 'parametres.g.raccourcis', items: ['widget', 'raccourcis-siri', 'raccourcis-clavier'] },
   ] },
-  { id: 'securite-comptes', ic: 'shield', groupes: [
-    { id: 'gardes', items: ['securite-comptes', 'discretion', 'vacances', 'santecomptes', 'copieannonces'] },
-  ] },
-  { id: 'aide', ic: 'help', groupes: [
-    { id: 'etat', items: ['toutvabien', 'sante', 'statut', 'version', 'depannage'] },
-    { id: 'aide', titre: 'reglages.groupe.aide', items: ['centre-aide', 'support', 'signaler', 'mes-signalements', 'mon-avis', 'quoi-de-neuf'] },
-    { id: 'revoir', titre: 'parametres.g.revoir', items: ['bien-demarrer', 'visite', 'bilan-minute', 'premier-colis', 'aides-accueil', 'conseils', 'conseils-revoir'] },
-    { id: 'proprietaire', titre: 'parametres.g.proprietaire', items: ['pilotage', 'nouveaux-comptes', 'paiements', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops', 'demo'] },
-  ] },
-  // « Sécurité des données » : le panneau expert (§5, vocabulaire technique assumé) TEL QUEL,
-  // et ce qui touche aux données elles-mêmes (sauvegarde, retour en arrière, corbeille, confidentialité).
+  // « Sécurité et données » : le panneau expert (§5, vocabulaire technique assumé) TEL QUEL, et ce qui touche aux données
+  // elles-mêmes. (Le rythme et la discrétion des comptes sont passés dans « Extension et automatismes ».)
   { id: 'donnees', ic: 'donnees', expert: true, groupes: [
     { id: 'securite', items: ['securite'] },
-    { id: 'sauvegarde', titre: 'parametres.g.sauvegarde', items: ['export', 'restaurer', 'revenir', 'corbeille', 'importer', 'donnees'], pied: 'sauvegarde' },
+    { id: 'sauvegarde', titre: 'parametres.g.sauvegarde', items: ['export', 'restaurer', 'revenir', 'corbeille'], pied: 'sauvegarde' },
+    { id: 'fichiers', titre: 'parametres.g.fichiers', items: ['donnees', 'copieannonces', 'importer'] },
     { id: 'confidentialite', titre: 'reglages.groupe.donnees', items: ['tes-donnees', 'journal-vrm', 'conditions'] },
+  ] },
+  { id: 'aide', ic: 'help', groupes: [
+    { id: 'etat', titre: 'parametres.g.etat', items: ['toutvabien', 'verifier', 'connexions', 'sante', 'statut'] },
+    { id: 'aide', titre: 'reglages.groupe.aide', items: ['depannage', 'centre-aide', 'support', 'signaler', 'mes-signalements'] },
+    { id: 'nouveautes', titre: 'parametres.g.nouveautes', items: ['quoi-de-neuf', 'mon-avis', 'version'] },
+    { id: 'revoir', titre: 'parametres.g.revoir', items: ['configuration', 'bien-demarrer', 'visite', 'bilan-minute', 'premier-colis', 'aides-accueil', 'conseils', 'conseils-revoir'] },
+    { id: 'proprietaire', titre: 'parametres.g.proprietaire', items: ['pilotage', 'nouveaux-comptes', 'paiements', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops', 'demo'] },
   ] },
 ];
 
 // Le groupe d'AVANT ⇒ sa catégorie (le filet des réglages ajoutés sans être nommés ci-dessus).
 export const CATEGORIE_DU_GROUPE = {
-  comptes: 'plateformes', 'emails-reglages': 'emails', notifications: 'notifications', 'abonnement-lien': 'abonnement',
-  stock: 'stock', 'annonces-reglages': 'ventes', impression: 'ventes', compta: 'argent', affichage: 'apparence',
+  comptes: 'plateformes', 'emails-reglages': 'plateformes', notifications: 'notifications', 'abonnement-lien': 'compte',
+  stock: 'ventes', 'annonces-reglages': 'ventes', impression: 'ventes', compta: 'argent', affichage: 'apparence',
   sauvegarde: 'donnees', confort: 'compte', aide: 'aide',
   profil: 'compte', 'connexions-rapides': 'compte', boutique: 'compte', connexion: 'compte', sortir: 'compte', supprimer: 'compte', donnees: 'donnees',
-  abonnement: 'abonnement',
+  abonnement: 'compte',
 };
 export const CATEGORIE_PAR_DEFAUT = 'aide';
 
@@ -157,4 +152,4 @@ export const rangeeDuLien = (id) => { const k = String(id || ''); return ALIAS_L
 // ── L'ÉTAT DIT À DROITE D'UNE CATÉGORIE ─────────────────────────────────────
 // La valeur d'UNE rangée de la catégorie, lue telle qu'elle est déjà dite sur sa ligne (§11 : une
 // source). `null` ⇒ rien d'écrit (jamais « — » ni « n/d »).
-export const VALEUR_DE_CATEGORIE = { ventes: 'imprimante', stock: 'numeros', argent: 'regime', apparence: 'langue' };
+export const VALEUR_DE_CATEGORIE = { ventes: 'imprimante', extension: 'automatisations-ext', argent: 'regime', apparence: 'langue' };
