@@ -34895,7 +34895,8 @@ const SRV_RAPIDE_PLAFOND = 34;
 const SRV_FILS_PAR_TOUR = 3;                  // au plus 3 conversations neuves ouvertes par relecture (chacune = 1 lecture)
 const SRV_CONVS_LUES = 20;                    // la 1re page de la boîte (20 conversations)
 const SRV_VUS_MAX = 3000;
-const SRV_DECALAGE_MS = 20000;               // deux profils de l'ordinateur ne lisent jamais à moins de 20 s l'un de l'autre
+const SRV_DECALAGE_MS = 20000;
+const SRV_FAVORIS_AILLEURS_MS = 3 * 60000;     // 5.561 : la présence d'un profil qui envoie aux favoris retient la veille des autres 3 min au plus               // deux profils de l'ordinateur ne lisent jamais à moins de 20 s l'un de l'autre
 const SRV_TOUR_MS = 60000;                    // le tour d'écriture dure 60 s, prolongé pendant le travail
 const SRV_TOUR_MARGE_MS = 15000;              // on le prolonge quand il reste moins de 15 s
 const SRV_TOUR_GARDE_MS = 10000;              // pendant une action de la file, le tour est revu toutes les 10 s (prolongé sous 15 s)
@@ -35179,6 +35180,14 @@ async function serveurTickUn(source) {
   if (!reglage || reglage.on !== true) return { saute: 'eteint' };
   const moi = await relaisSessionOwner();
   if (!moi) { await serveurNoterEtat({ code: 'session' }); return { saute: 'session' }; }
+  // ⚠️ 5.561 (`favorissaszero`, Julien, 6 déc. : « on doit faire en sorte que ça n'arrive plus ») — PENDANT UN ENVOI AUX FAVORIS,
+  //    LA VEILLE NE TOUCHE À RIEN. Mesuré (5.557–5.560) : le sas rendait la lecture de la boîte « pas maintenant » (`sas`, rien
+  //    parti), mais la veille la comptait comme une lecture RATÉE (`echecs`) et, à la 3ᵉ, RECHARGEAIT l'onglet vinted.fr épinglé
+  //    — souvent l'onglet même d'où partent les requêtes des favoris (ou l'onglet de travail, épinglé lui aussi) : la requête en
+  //    vol coupée, et le chargement complet de la page (des dizaines de demandes de la page de Vinted) au milieu de la série.
+  //    Désormais, sas tenu ⇒ ni onglet touché, ni budget pris, ni lecture tentée ; la présence le dit aux autres profils
+  //    (`serveur.favoris`), dont la veille attend elle aussi (plus bas). Elle repart seule après la série.
+  if (await sasFavorisActif().catch(() => false)) { noterDiag('serveur_sas_favoris'); await publierPresence(moi, true).catch(() => {}); return { saute: 'favoris' }; }
   const t = Date.now();
   // La file d'annonces d'avant (réseau revenu, base revenue).
   { const f = (await serveurLire(SRV_FILE)) || []; if (f.length) await serveurAnnoncer([]); }
@@ -35215,7 +35224,12 @@ async function serveurTickUn(source) {
   //    l'ordinateur a lu il y a moins de SRV_DECALAGE_MS (sa présence le dit) ⇒ celle-ci attend 20 à 45 s de plus.
   if (source !== 'forcer') {
     const moiApp = await idAppareil().catch(() => null);
-    const pr = await sbGet('app_data?id=like.presence_*&select=id,serveur:data->serveur&limit=20');
+    const pr = await sbGet('app_data?id=like.presence_*&select=id,serveur:data->serveur,atMs:data->atMs&limit=20');
+    // 5.561 (`favorissaszero`) : un AUTRE profil de VRM envoie aux favoris en ce moment (sa présence, publiée il y a moins de
+    //    SRV_FAVORIS_AILLEURS_MS, le dit) ⇒ cette veille attend : jamais deux comptes chez Vinted au même moment sur l'ordinateur
+    //    (§3 Discrétion), et la série de l'autre profil ne partage pas son adresse avec nos lectures. Elle repart seule ensuite.
+    const favAilleurs = Array.isArray(pr) && pr.some((x) => x && String(x.id) !== `presence_${moiApp}` && x.serveur && x.serveur.favoris === true && Number(x.atMs) <= t + 60000 && t - (Number(x.atMs) || 0) < SRV_FAVORIS_AILLEURS_MS);
+    if (favAilleurs) { await serveurNoterEtat({ prochain: t + 45000 + Math.floor(Math.random() * 45000) }); noterDiag('serveur_favoris_ailleurs'); return { saute: 'favoris-ailleurs' }; }
     const autre = Array.isArray(pr) && pr.some((x) => x && String(x.id) !== `presence_${moiApp}` && x.serveur && x.serveur.on === true && Math.abs(t - (Number(x.serveur.lu) || 0)) < SRV_DECALAGE_MS);
     if (autre) { await serveurNoterEtat({ prochain: t + 20000 + Math.floor(Math.random() * 25000) }); noterDiag('serveur_lecture_decalee'); return { saute: 'decale' }; }
   }
@@ -35227,6 +35241,9 @@ async function serveurTickUn(source) {
   const L = await compterLecture(u, plafondVeille);
   if (!L || !L.ok) { await serveurNoterEtat({ code: 'budget', prochain: t + 60000 + Math.floor(Math.random() * 60000) }); await publierPresence(moi, true).catch(() => {}); return { saute: 'budget' }; }
   const r = await vintedGetCookie('www.vinted.fr', `/api/v2/inbox?page=1&per_page=${SRV_CONVS_LUES}`);
+  // 5.561 : une lecture REFUSÉE AVANT DE PARTIR (pause de Vinted posée entre-temps, sas des favoris) n'est pas une lecture ratée :
+  //    rien n'a été demandé à Vinted ⇒ jamais comptée dans `echecs`, jamais un rechargement de l'onglet pour elle.
+  if (r && r.pause) { noterDiag('serveur_lecture_retenue_' + (r.sas ? 'sas' : r.robot ? 'robot' : 'pause')); await publierPresence(moi, true).catch(() => {}); return { lu: false, saute: r.sas ? 'favoris' : 'pause' }; }
   if (!r || !r.ok || !r.json || !Array.isArray(r.json.conversations)) {
     const st = Number(r && r.status) || 0;
     const echecs = (Number(etat.echecs) || 0) + 1;
@@ -35276,7 +35293,10 @@ async function serveurTickUn(source) {
 // Ce que la présence publie sous `serveur` (srvLigne côté app).
 async function serveurPourPresence() {
   const r = await serveurReglage();
-  if (!r || r.on !== true) return { on: false };
+  // 5.561 (`favorissaszero`) : « un envoi aux favoris court ICI » (le sas tenu), dit aux autres profils de l'ordinateur — mode
+  //    allumé ou non : leur veille attend la fin de la série.
+  const favoris = !!(await sasFavorisActif().catch(() => false));
+  if (!r || r.on !== true) return favoris ? { on: false, favoris: true } : { on: false };
   const e = (await serveurLire(SRV_ETAT)) || {};
   const uid = /^\d{1,20}$/.test(String(e.uid || '')) && e.code !== 'deconnecte' ? String(e.uid) : '';
   let actions = null, cap = null;
@@ -35287,7 +35307,7 @@ async function serveurPourPresence() {
   const p = await pauseVinted();
   return { on: true, rapide: r.rapide !== false, uid, nom: String(e.nom || '').slice(0, 60), lu: Number(e.lu) || 0, prochain: Number(e.prochain) || 0, actions, cap,
     pause: !!p || e.code === 'pause', jusqua: p ? Number(p.jusqua) || 0 : 0, captcha: e.code === 'captcha', prudence: e.code === 'prudence', budget: e.code === 'budget',
-    deconnecte: e.code === 'deconnecte', code: String(e.code || '') };
+    deconnecte: e.code === 'deconnecte', code: String(e.code || ''), ...(favoris ? { favoris: true } : {}) };
 }
 // Le panneau : l'état, l'interrupteur (SON toucher).
 async function serveurCarte(msg) {
