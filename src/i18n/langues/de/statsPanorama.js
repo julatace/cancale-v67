@@ -15,7 +15,6 @@ export default {
   "pano.ventesPasLues": "Deine Verkäufe konnten nicht gelesen werden.",
   "pano.lecture": "Ich lese deine Verkäufe…",
   "pano.auMoins": "mindestens",
-  "pano.recuPasLu": "Erhalten noch nicht gelesen: öffne einmal Verkäufe",
   "pano.recuPartiel": "Erhalten unvollständig: eine Seite fehlt",
   "pano.brutPasLu": "Gewinn noch nicht berechnet: öffne Verkäufe",
   "pano.enCours": "läuft",
@@ -34,5 +33,16 @@ export default {
   "pano.aucuneVente": "Keine Verkäufe im Zeitraum.",
   "pano.pasLu": "nicht gelesen",
   "pano.parCompteDe": "{site}-Konten",
-  "pano.autresComptes": {"one": "+ {n} weiteres Konto", "other": "+ {n} weitere Konten"}
+  "pano.autresComptes": {"one": "+ {n} weiteres Konto", "other": "+ {n} weitere Konten"},
+  "pano.recuRaison.absente": "Erhalten noch nicht gelesen: öffne einmal Verkäufe",
+  "pano.recuRaison.ancienne": "Berechnung des Erhaltenen zu alt: öffne Verkäufe erneut",
+  "pano.recuRaison.illisible": "Erhaltenes konnte nicht gelesen werden",
+  "pano.recuRaison.encours": "Ich lese das Erhaltene…",
+  "pano.sansAuMoins": "Ohne {sites}: mindestens verkauft",
+  "pano.venduMinimum": "Einige Verkäufe sind nicht gezählt: mindestens verkauft",
+  "pano.aDater": {"one": "{n} Verkauf ohne Auszahlungsdatum (in keinem Balken)", "other": "{n} Verkäufe ohne Auszahlungsdatum (in keinem Balken)"},
+  "pano.vsAvant.jour": "{pct} gegenüber dem Vortag",
+  "pano.vsAvant.semaine": "{pct} gegenüber der Vorwoche",
+  "pano.vsAvant.mois": "{pct} gegenüber dem Vormonat",
+  "pano.ventes": "Verkäufe"
 };

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  BANC « LES FAVORIS PILOTÉS DEPUIS VRM » (5 déc., ext. 5.556.0 `favorispilote`) — la vraie app (dist/), un faux Supabase
+//  BANC « LES FAVORIS PILOTÉS DEPUIS VRM » (5 déc., ext. 5.560.0 `favorispilote`) — la vraie app (dist/), un faux Supabase
 //  à état (_e2e-monde.cjs), la file des favoris du serveur et l'aperçu servis à leur VRAIE forme (`vue.jobs`, `apercu.tous`),
-//  l'ordinateur allumé simulé par SA présence (`presence_*`, la forme de `publierPresence` 5.556 : `favoris`).
+//  l'ordinateur allumé simulé par SA présence (`presence_*`, la forme de `publierPresence` 5.560 : `favoris`).
 //  Rendu à 390 (tactile) et 1512, clair et sombre, écran `?tab=favoris` :
 //   P1 connecté, envoi EN COURS pendant une pause de Vinted : n/N, « ⏸ Vinted · reprise hh:mm » + compte à rebours, chaque
 //      rangée (✓ Envoyé · heure, En cours, Pas parti, Déjà contacté), un déjà contacté sans case ;
@@ -95,7 +95,7 @@ function semer({ presence = 'ok', pause = '', vinted = true } = {}) {
   const app = M.st.tables.app_data = (M.st.tables.app_data || []).filter((r) => !/^(presence_|cmd_dist_|ext_appareil_)/.test(r.id));
   M.st.tables.vinted_accounts = [{ vinted_user_id: A, login: 'boutique_a', domain: 'www.vinted.fr', owner: U.id }];
   if (presence) {
-    const ver = presence === 'vieille' ? '5.551.0' : '5.556.0';
+    const ver = presence === 'vieille' ? '5.551.0' : '5.560.0';
     app.push({ id: 'presence_' + APP, owner: U.id, updated_at: iso(t), data: { v: 1, at: iso(t), atMs: t, ver, code: ver, appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
       comptes: [{ site: 'vinted', id: A, nom: 'boutique_a' }], retenues: [], enCours: '', rt: 'joint', lus: {},
       ...(presence === 'vieille' ? {} : { favoris: { uid: A, actif: true, fait: 1, total: 4, cours: 'n3', pause, vintedJusqua: vinted ? t + 14 * 60000 + 20000 : 0, verification: false, attente: vinted ? 'pause' : '', prochain: t + 45000, fin: '', finAt: 0, maj: t } }) } });

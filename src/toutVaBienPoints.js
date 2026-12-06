@@ -9,7 +9,8 @@
 // L'ordre — ce qui coûte le plus cher d'abord :
 //   0 deux paires sous un même N° (le seul risque irréversible, CLAUDE.md §5) ;
 //   1 l'extension de CE navigateur ne peut pas agir (absente, muette, pas branchée, en retard) ;
-//   2 un compte en PANNE prouvée (ce qu'il envoie est refusé) ;
+//   2 un compte en PANNE prouvée (ce qu'il envoie est refusé) ; (1er déc.) un FLUX cassé — ventes, achats… pas
+//     lus alors que le reste arrive, ou l'extension fermée depuis 48 h (api/_lib/garde-fraicheur.js, `vrm_fraicheur`) ;
 //   3 un compte pas relu (jamais, ou trop ancien) ;
 //   4 une extension d'un autre appareil en retard de version ;
 //   5 les autres lignes du contrôle de cette nuit ;
@@ -19,7 +20,7 @@
 // JS pur : scripts/audit-demarrage.cjs l'exécute (mutations comprises).
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const RANGS = Object.freeze({ doublon: 0, extension: 1, panne: 2, compte: 3, appareil: 4, controle: 5, donnees: 6, passu: 7, forme: 8 });
+export const RANGS = Object.freeze({ doublon: 0, extension: 1, panne: 2, fraicheur: 2, compte: 3, appareil: 4, controle: 5, donnees: 6, passu: 7, forme: 8 });
 // Les contrôles de nuit qui disent un doublon de N° (src/controleNuit.js) : le rang 0.
 const CONTROLES_DOUBLON = new Set(['numeros-double']);
 
@@ -33,6 +34,7 @@ const CONTROLES_DOUBLON = new Set(['numeros-double']);
 //   donnees    nombre de choses à corriger dans les données (null = pas su)
 //   passu      [noms] de ce qui n'a pas pu être lu
 //   formes     nombre de pages de Vinted lues d'une forme inconnue
+//   fraicheur  groupesIncidents(…) (src/fraicheurIncidents.js) : [{ cle, type, site, cause, flux[], depuis, nom }]
 // Rend { etat: 'ok' | 'points' | 'passu', n (points à régler), points: [{ cle, type, rang, … }] }.
 export function pointsEcran(p = {}) {
   const out = [];
@@ -55,6 +57,13 @@ export function pointsEcran(p = {}) {
     if (enPanne.has(k)) continue;   // une panne prouvée dit déjà ce compte (et son geste)
     out.push({ cle: 'compte:' + k, type: 'compte', rang: RANGS.compte, plateforme: l.plateforme, id: String(l.id || ''), nom: String(l.nom || ''), jamais: l.etat === 'jamais', age: String(l.age || ''), ton: 'geste' });
   }
+  // (1er déc.) Un flux cassé : « Ventes et Achats en retard » — rien à faire de son côté quand c'est le site qui a
+  // changé (« On corrige »), le geste sinon (ouvrir le navigateur de l'extension, ouvrir le compte, reconnecter eBay).
+  for (const g of Array.isArray(p.fraicheur) ? p.fraicheur : []) {
+    if (!g || !g.cle) continue;
+    const aFaire = g.type === 'extension' || g.cause === 'compte' || g.cause === 'enligne' || g.site === 'ebay' || g.site === 'emails';
+    out.push({ cle: g.cle, type: 'fraicheur', rang: RANGS.fraicheur, incident: g, ton: aFaire ? 'geste' : 'neutre' });
+  }
   const versionDe = typeof p.versionDe === 'function' ? p.versionDe : () => 'pas-su';
   for (const a of Array.isArray(p.appareils) ? p.appareils : []) {
     if (!a || versionDe(a) !== 'ancienne') continue;
@@ -66,8 +75,9 @@ export function pointsEcran(p = {}) {
   if (passu.length) out.push({ cle: 'passu', type: 'passu', rang: RANGS.passu, quoi: passu, ton: 'passu' });
   if (Number.isFinite(p.formes) && p.formes > 0) out.push({ cle: 'forme', type: 'forme', rang: RANGS.forme, n: p.formes, ton: 'neutre' });
   out.sort((a, b) => a.rang - b.rang);
-  const aRegler = out.filter((x) => x.type !== 'forme' && x.type !== 'passu').length;
-  return { etat: aRegler ? 'points' : passu.length ? 'passu' : 'ok', n: aRegler, points: out };
+  const aRegler = out.filter((x) => x.type !== 'forme' && x.type !== 'passu' && !(x.type === 'fraicheur' && x.ton === 'neutre')).length;
+  const aSavoir = out.some((x) => x.type === 'fraicheur');
+  return { etat: aRegler ? 'points' : passu.length ? 'passu' : aSavoir ? 'savoir' : 'ok', n: aRegler, points: out };
 }
 
 // LE geste d'un point : { code, lien?, telecharger?, aller? } — jamais deviné ; `null` = rien à faire de son côté.
@@ -83,6 +93,14 @@ export function gestePoint(pt, { inst = null, liensSite = {}, lienPaquet = null,
     return { code: 'page-extension' };
   }
   if (pt.type === 'panne') return { code: 'page-extension' };
+  if (pt.type === 'fraicheur') {
+    const g = pt.incident || {};
+    if (g.type === 'extension') return { code: 'page-extension' };
+    if (g.site === 'ebay') return { code: 'aller', aller: '?tab=plat_ebay&section=compte' };
+    if (g.cause === 'enligne') return { code: 'aller', aller: '?tab=vintedaccounts' };
+    if (g.cause === 'compte') { const l = liensSite[g.site]; return l ? { code: 'ouvrir-site', lien: l } : null; }
+    return null;
+  }
   if (pt.type === 'compte') {
     if (pt.plateforme === 'ebay') return { code: 'aller', aller: '?tab=plat_ebay&section=compte' };
     const l = liensSite[pt.plateforme];

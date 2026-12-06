@@ -1,5 +1,5 @@
 // ═════════════════════════════════════════════════════════════════════════════
-//  LES MESSAGES AUX FAVORIS PILOTÉS DEPUIS VRM (5 déc. 2026, extension 5.556.0 — capacité `favorispilote`)
+//  LES MESSAGES AUX FAVORIS PILOTÉS DEPUIS VRM (5 déc. 2026, extension 5.560.0 — capacité `favorispilote`)
 // ═════════════════════════════════════════════════════════════════════════════
 // Julien (5 déc.) : « je veux aussi pouvoir contrôler depuis VRM les envois de messages aux favoris » — et AUCUN texte
 // d'explication : des données, des pastilles, des icônes.
@@ -11,7 +11,7 @@
 //   · `vue` — la file du serveur (GET /api/compte?mode=favoris : `active`, `lot`, `jobs` par n° de notification, état,
 //     heure d'envoi) : undefined · null · l'objet ;
 //   · `presences` — les présences des navigateurs (`presence_*`, src/aDistance.js) : l'envoi que MÈNE l'extension
-//     (`favoris` : SA pause, la pause de Vinted, la vérification, le favori en cours, le prochain) — 5.556.
+//     (`favoris` : SA pause, la pause de Vinted, la vérification, le favori en cours, le prochain) — 5.560.
 // Et la PORTE (`peutAgir`, src/agir/peutAgir.js, geste `favorisPilote`) : sans elle, tout reste visible, rien n'agit.
 //
 // Ce que la règle ne fait PAS : décider un envoi. Le choix d'un favori n'est permis que s'il est COCHABLE dans l'aperçu

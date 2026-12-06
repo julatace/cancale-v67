@@ -58,14 +58,14 @@ const ADIST_GESTES = {
   // photos enregistrées (src/republierMain.js). Exécutée par le chemin du clic du panneau (`supprimerVintedCoeur`, mêmes
   // gardes : compte de l'onglet, dressing relu, vendue / fermée / brouillon refusées, 10 par heure, captcha, pause 403/429).
   offre: ['vestiaire'], aimes: ['vestiaire'],
-  // 5.556 (`favorispilote`, 5 déc., Julien : « je veux aussi pouvoir contrôler depuis VRM les envois de messages aux favoris ») :
+  // 5.560 (`favorispilote`, 5 déc., Julien : « je veux aussi pouvoir contrôler depuis VRM les envois de messages aux favoris ») :
   // SON geste sur l'envoi aux favoris EN COURS de CE compte — « pause », « reprendre » (SA pause, la même que la fenêtre de
   // vinted.fr), « arreter » (« Tout arrêter » de la fenêtre). Rien ne part chez Vinted par cette commande : elle pilote la file.
   favorisPilote: ['vinted'],
 };
 // Les gestes qui engagent l'argent ou ne se défont pas (§2.10 : la SEULE confirmation) :
 // accepter vend la paire ; republier supprime l'ancienne annonce.
-const ADIST_PILOTE = ['pause', 'reprendre', 'arreter'];   // 5.556 : les gestes de `favorisPilote`
+const ADIST_PILOTE = ['pause', 'reprendre', 'arreter'];   // 5.560 : les gestes de `favorisPilote`
 const ADIST_CONFIRMER = ['accepter', 'republier', 'favoris', 'supprimer'];   // 5.450 : écrire à des personnes ; supprimer (sans retour)
 // Les raisons où RIEN n'est parti et où le geste redeviendra possible tout seul (le bon compte
 // ouvert, une place dans l'heure, la fin d'une pause, la vérification faite) : il ATTEND.
@@ -228,7 +228,7 @@ function adistCommande(d) {
     if (!/^\d{3,15}$/.test(produit) || !Number.isInteger(c) || !Number.isInteger(av) || c < 100 || av >= 10000000 || !(c < av)) return { refus: c >= av ? 'hausse' : 'arguments' };
     return out({ produit, prix: c / 100, prixAvant: av / 100 }, produit);
   }
-  // 5.556 (`favorispilote`) : un seul argument, le geste sur la file (aucun id, aucun texte). Clé : CE geste sur CE compte (deux
+  // 5.560 (`favorispilote`) : un seul argument, le geste sur la file (aucun id, aucun texte). Clé : CE geste sur CE compte (deux
   //    touchers « Pause » = une commande tant que la première attend).
   if (geste === 'favorisPilote') {
     const quoi = String(a.quoi || '');
@@ -258,10 +258,10 @@ function adistPresence(row, maintenant) {
     // 5.469 (« Mode ordinateur allumé ») : la veille de CE profil — allumée, sur quel compte, prête ou arrêtée (et pourquoi).
     serveur: row.serveur && typeof row.serveur === 'object' && row.serveur.on === true
       ? { on: true, uid: /^\d{1,20}$/.test(String(row.serveur.uid || '')) ? String(row.serveur.uid) : '', code: String(row.serveur.code || '').slice(0, 20), deconnecte: row.serveur.deconnecte === true } : null,
-    // 5.556 (`favorispilote`) : l'envoi aux favoris que mène CE navigateur, tel qu'il l'a posé (aucune lecture Vinted).
+    // 5.560 (`favorispilote`) : l'envoi aux favoris que mène CE navigateur, tel qu'il l'a posé (aucune lecture Vinted).
     favoris: adistFavorisLu(row.favoris) };
 }
-// L'envoi aux favoris d'une présence (5.556) : `null` si rien n'est publié (une extension plus ancienne, ou aucun envoi ici).
+// L'envoi aux favoris d'une présence (5.560) : `null` si rien n'est publié (une extension plus ancienne, ou aucun envoi ici).
 //   uid      le compte Vinted de l'envoi · actif · fait / total (envoyés / choisis) · cours (n° de notification en cours)
 //   pause    '' · 'oui' · 'apres' — SA pause (la fenêtre de vinted.fr ou VRM) · vintedJusqua : la pause posée par Vinted (429/403)
 //   verification · attente (code court) · prochain (ms) · fin ('arret', 'fini', 'interrompu'…) · finAt · maj

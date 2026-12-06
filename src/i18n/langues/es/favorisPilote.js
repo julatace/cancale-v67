@@ -1,4 +1,4 @@
-// es · Les messages aux favoris pilotés depuis VRM (5 déc., ext. 5.556.0 `favorispilote`) — src/favorisPilote/
+// es · Les messages aux favoris pilotés depuis VRM (5 déc., ext. 5.560.0 `favorispilote`) — src/favorisPilote/
 export default {
   "fp.comptes": "Cuentas de Vinted",
   "fp.compteur": "{n}/{total} enviados",

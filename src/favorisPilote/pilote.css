@@ -1,4 +1,4 @@
-/* ── src/favorisPilote/pilote.css — les favoris pilotés depuis VRM (5 déc., ext. 5.556.0) ──
+/* ── src/favorisPilote/pilote.css — les favoris pilotés depuis VRM (5 déc., ext. 5.560.0) ──
    Données, pastilles, icônes : aucune phrase. Gris de l'app, l'accent rare ; aucun orange (l'ambre pour un refus seulement),
    aucun rouge. 44 px au doigt. Les jetons `--n-*` (src/natif/jetons.css) suivent le clair et le sombre. */
 .vfp { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 16px; min-width: 0; }

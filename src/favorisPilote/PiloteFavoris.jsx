@@ -1,4 +1,4 @@
-// ── src/favorisPilote/PiloteFavoris.jsx — LES MESSAGES AUX FAVORIS, PILOTÉS DEPUIS VRM (5 déc., ext. 5.556.0 `favorispilote`) ──
+// ── src/favorisPilote/PiloteFavoris.jsx — LES MESSAGES AUX FAVORIS, PILOTÉS DEPUIS VRM (5 déc., ext. 5.560.0 `favorispilote`) ──
 // Julien : « je veux aussi pouvoir contrôler depuis VRM les envois de messages aux favoris » ; aucun texte d'explication.
 // Choisir, envoyer, suivre en direct (le favori en cours, n/N, l'état de chaque rangée, la pause de Vinted et son compte à
 // rebours), Pause / Reprendre, Tout arrêter, Relancer les « Pas parti ». La règle : ./pilote.js (pure).

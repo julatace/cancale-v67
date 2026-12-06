@@ -11,7 +11,9 @@ import { Bouton } from '../Bouton.jsx';
 
 export const MAX_MONTREES = 5;
 
-export function BaissesProposees({ propositions, euros, juger = null, texteRaison = null, onBaisser, onJamais }) {
+// (1er déc., agir-connecte-partout) `juger(p)` = la porte (extension connectée à CE compte) : refusé ⇒ bouton éteint d'avance, inerte,
+// `texteRaison` = la ligne courte sous le bouton, `texteLong` = la phrase longue en infobulle et au lecteur d'écran.
+export function BaissesProposees({ propositions, euros, juger = null, texteRaison = null, texteLong = null, onBaisser, onJamais }) {
   const l = Array.isArray(propositions) ? propositions : [];
   if (!l.length) return null;
   const montrees = l.slice(0, MAX_MONTREES);
@@ -28,7 +30,8 @@ export function BaissesProposees({ propositions, euros, juger = null, texteRaiso
             valeur={`${e(p.prixC)} → ${e(p.vouluC)}`}
             attrs={{ 'data-baisse-ligne': p.cle, 'data-baisse-prix': String(p.prixC), 'data-baisse-vers': String(p.vouluC), 'data-baisse-jours': String(p.jours) }}
             pied={<>
-              <Bouton variante="teinte" indisponible={!v.ok} raison={raison} onClick={() => onBaisser(p)} attrs={{ 'data-baisse-baisser': p.cle, 'data-baisse-ok': v.ok ? '1' : '0' }}>{tr('baisseProp.baisser', { m: e(p.vouluC) })}</Bouton>
+              <Bouton variante="teinte" indisponible={!v.ok} raison={raison} onClick={v.ok ? () => onBaisser(p) : undefined}
+                attrs={{ 'data-baisse-baisser': p.cle, 'data-baisse-ok': v.ok ? '1' : '0', ...(v.ok ? {} : { 'data-agir': 'lecture', 'data-agir-raison': v.raison || '', title: (typeof texteLong === 'function' && texteLong(v)) || raison }) }}>{tr('baisseProp.baisser', { m: e(p.vouluC) })}</Bouton>
               <Bouton variante="texte" onClick={() => onJamais(p)} attrs={{ 'data-baisse-jamais': p.cle }}>{tr('baisseProp.jamais')}</Bouton>
             </>}/>
         );

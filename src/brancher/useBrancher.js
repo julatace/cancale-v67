@@ -104,18 +104,20 @@ export function useBrancher({ comptesVinted, ecarte = () => false, faitsForces =
   };
   const vm = pageExtension(faits);
   const ebay = autresSites ? autresSites.ebay : undefined;
+  // (5 déc., sante-comptes) Les listes de comptes, nommées une fois : la règle du branchement ET le tableau « État des comptes ».
+  const listes = faitsForces && faitsForces.listes ? faitsForces.listes : {
+    vinted: comptesVinted === undefined ? undefined : Array.isArray(comptesVinted) ? comptesVinted : null,
+    leboncoin: autresSites ? autresSites.leboncoin : undefined,
+    vestiaire: autresSites ? autresSites.vestiaire : undefined,
+    ebay: Array.isArray(ebay) ? ebay.map((c) => ({ ...c, nom: nomCompteLie(c) })) : ebay,
+  };
   const etat = etatBrancher(vm, {
     ...faits,
     maintenant: faits.maintenant || maintenant,
     appareils: faitsForces ? faits.appareils : appareils,
-    listes: faitsForces && faitsForces.listes ? faitsForces.listes : {
-      vinted: comptesVinted === undefined ? undefined : Array.isArray(comptesVinted) ? comptesVinted : null,
-      leboncoin: autresSites ? autresSites.leboncoin : undefined,
-      vestiaire: autresSites ? autresSites.vestiaire : undefined,
-      ebay: Array.isArray(ebay) ? ebay.map((c) => ({ ...c, nom: nomCompteLie(c) })) : ebay,
-    },
+    listes,
     lusSu: faitsForces ? true : lus !== null,
     serveur: lignesServeur(presences, maintenant),
   });
-  return { faits, vm, etat, rows, reg, ecrire, brut, maintenant, autresSites, relireAutres, lus, appareils, presences, sansSouris };
+  return { faits, vm, etat, listes, rows, reg, ecrire, brut, maintenant, autresSites, relireAutres, lus, appareils, presences, sansSouris };
 }

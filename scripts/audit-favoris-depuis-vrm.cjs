@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  LES MESSAGES AUX FAVORIS PILOTÉS DEPUIS VRM (5 déc., ext. 5.556.0 — capacité `favorispilote`) — EXÉCUTÉ
+//  LES MESSAGES AUX FAVORIS PILOTÉS DEPUIS VRM (5 déc., ext. 5.560.0 — capacité `favorispilote`) — EXÉCUTÉ
 //      node scripts/audit-favoris-depuis-vrm.cjs [--prouve] [--src background.js]
 //
 //  Julien (5 déc.) : « je veux aussi pouvoir contrôler depuis VRM les envois de messages aux favoris ». Ce qui tourne ici :
