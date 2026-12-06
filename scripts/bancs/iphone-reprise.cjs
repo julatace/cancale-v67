@@ -231,7 +231,19 @@ const balayer = async (ctx, pg, x0, x1, y) => {
 // (14 nov., choix n° 61) Annonces, Stock et Achats sont dans l'onglet « Paires » : l'onglet, puis le segment.
 // (26 nov., bancs natifs) La barre native : l'onglet « Annonces » (`paires`) ouvre Annonces ; le segment n'existe plus (le Stock
 // est dans le Menu) — touché seulement s'il est là, et l'écran visé est vérifié par ceux qui appellent.
-const allerPaire = async (pg, id) => { await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="paires"]'); if (await pg.locator(`[data-paires-segment="${id}"]`).count()) return toucher(pg, `[data-paires-segment="${id}"]`); return true; };
+// (5 déc., webkit-vert) UN ONGLET DE LA BARRE, JUSQU'À SON ÉCRAN. Le toucher allume l'onglet tout de suite, l'écran suit en tâche
+// interruptible (App.jsx `allerA` : image d'abord, puis `startTransition`, filet synchrone à 1,5 s) et un écran pas encore chargé
+// (src/ecrans/*.jsx, à la demande) arrive plus tard encore. `toucher` n'attend que 0,8 s et l'absence de `data-en-cours` — posé
+// seulement une fois la transition PARTIE : sous WebKit en CI (3 bancs à la fois), l'écran mesuré était encore l'ancien
+// (B7 « avant: journee », 9 rouges du 4 au 5 déc.). On attend donc la condition réelle : `.vrm-main[data-ecran]` = l'écran de
+// l'onglet (« paires » ouvre Annonces), 20 s au plus ; un onglet qui n'aboutit jamais reste rouge dans le contrôle qui suit.
+const ECRAN_ONGLET = { paires: 'annonces' };
+const allerOnglet = async (pg, id) => {
+  const ok = await toucher(pg, `nav[data-n-onglets] [data-nav-entree="${id}"]`);
+  await pg.waitForFunction((e) => { const m = document.querySelector('.vrm-main'); return !!m && m.getAttribute('data-ecran') === e; }, ECRAN_ONGLET[id] || id, { timeout: 20000 }).catch(() => {});
+  return ok;
+};
+const allerPaire = async (pg, id) => { await allerOnglet(pg, 'paires'); if (await pg.locator(`[data-paires-segment="${id}"]`).count()) return toucher(pg, `[data-paires-segment="${id}"]`); return true; };
 const toucher = async (pg, sel) => { const l = pg.locator(sel).first(); if (!(await l.count())) { console.log(`     (absent : ${sel})`); return false; } await l.tap({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(800);
   // (8 nov.) L'écran se calcule en tâche interruptible (startTransition) : on attend la fin du calcul
   // (`data-en-cours` de la barre, 4 s au plus), jamais un délai fixe seul (CLAUDE.md §6.5).
@@ -352,7 +364,7 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         // Les visites du menu ont empilé leurs écrans : B7–B9 repartent d'une page neuve (comme avant, où « Plus » n'empilait rien).
         await pg.close().catch(() => {}); ({ pg } = await ouvrirPage(ctx, '?tab=journee'));
         // B7 · balayages
-        await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="ventes"]');
+        await allerOnglet(pg, 'ventes');
         // Le milieu de l'écran, HORS d'une commande : un geste qui part d'un bouton, d'un lien,
         // d'un champ ou d'une rangée qui défile de côté appartient à ce qu'il touche (règle
         // `gesteHorsNavigation` d'App.jsx, 16 oct.). Le point fixe (200, 420) tombait depuis
@@ -397,10 +409,10 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         // d'un onglet de la barre à l'autre n'empile plus rien (src/navHistorique.js). Règle portée : le retour
         // depuis Argent ne montre AUCUN autre onglet de la barre ; il reste entier pour un écran du menu
         // (scripts/bancs/barre-achats.cjs A9) et pour les feuilles (B4).
-        await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="journee"]');
+        await allerOnglet(pg, 'journee');
         const h9 = await pg.evaluate(() => history.length);
-        await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="ventes"]');
-        await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="compta"]');
+        await allerOnglet(pg, 'ventes');
+        await allerOnglet(pg, 'compta');
         const h9b = await pg.evaluate(() => history.length);
         await pg.goBack().catch(() => {}); await pg.waitForTimeout(700);
         const r1 = await ecran(pg).catch(() => ({ ecran: '', url: 'perdu' }));
@@ -423,7 +435,7 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         // (26 nov., bancs natifs) Ventes natif (src/natif/ecrans/Ventes.jsx) : le filtre de site vit sous « Terminées » (les
         // listes « À envoyer » n'ont ici qu'un site : moins de deux sites ⇒ pas de filtre, src/filtrePlateforme.js). Même
         // exigence : rechargé, même écran, même liste, même site.
-        await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="ventes"]');
+        await allerOnglet(pg, 'ventes');
         await toucher(pg, '[data-colis-onglet-choix="toutes"]');
         // Le segmenté vient de se monter : un toucher pendant son calcul peut se perdre — on attend « Terminées » montré, un 2ᵉ toucher au plus (§6.5).
         if (!(await pg.waitForFunction(() => [...document.querySelectorAll('[data-vn-onglet="toutes"]')].some((x) => x.getClientRects().length), null, { timeout: 3000 }).then(() => true).catch(() => false))) {
@@ -436,13 +448,17 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(3000);
         // Le filtre retenu ne s'affiche qu'une fois ses sites LUS (une entrée sans ligne n'existe pas, src/filtrePlateforme.js
         // `choixEffectif`) : on attend la rangée montrée sur le site retenu, 10 s au plus (§6.5) — un choix perdu reste « toutes ».
-        await pg.waitForFunction(() => [...document.querySelectorAll('[data-fp="ventes"][data-fp-choix="leboncoin"]')].some((x) => x.getClientRects().length), null, { timeout: 10000 }).catch(() => {});
+        // (5 déc., webkit-vert) … ET le segmenté de Ventes montré : sous WebKit en CI, la rangée du filtre était déjà là quand le
+        // segmenté ne l'était pas encore (« segment: "" » relu, 5 rouges du 5 déc.) — l'écran n'avait pas fini de se monter, rien
+        // n'était perdu. On attend les DEUX (15 s au plus) ; un segment repris sur « À envoyer » reste rouge ci-dessous.
+        await pg.waitForFunction(() => [...document.querySelectorAll('[data-fp="ventes"][data-fp-choix="leboncoin"]')].some((x) => x.getClientRects().length)
+          && [...document.querySelectorAll('[data-vn-onglet]')].some((x) => x.getClientRects().length), null, { timeout: 15000 }).catch(() => {});
         const r1 = await ecran(pg);
         dit(r1avant.site === 'leboncoin' && r1.ecran === 'ventes' && r1.segment === 'toutes' && r1.site === 'leboncoin', `R1 ${qui} : rechargé, même écran (Ventes · Terminées) et même filtre (Leboncoin)`, JSON.stringify({ avant: r1avant, apres: r1 }));
         // R1 · compte choisi (Achats, compte 222)
         // (26 nov., bancs natifs) Ventes natif n'a plus de puces de compte (le compte est une colonne / un filtre du tableau) ;
         // la rangée des comptes `[data-compte-puce]` vit dans Achats : la reprise du compte choisi y est jugée.
-        await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="achats"]');
+        await allerOnglet(pg, 'achats');
         await toucher(pg, '[data-compte-puce="222"]');
         await pg.waitForFunction(() => [...document.querySelectorAll('[data-compte-puce="222"][data-actif="1"]')].some((x) => x.getClientRects().length), null, { timeout: 4000 }).catch(() => {});
         const r1bavant = await ecran(pg);
@@ -454,7 +470,7 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         await toucher(pg, '[data-compte-puce="*"]');
         // R2 · Colis · À retirer, app rouverte
         // (16 nov., barre-achats) Achats a son onglet dans la barre.
-        await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="achats"]');
+        await allerOnglet(pg, 'achats');
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=retraits' }))); /* (11 nov., lot DJ3) « À retirer » est en tête d'Achats */ await pg.locator('[data-colis-section="achats"]').first().waitFor({ timeout: 30000 });
         const r2avant = await ecran(pg);
         await pg.close();
@@ -541,7 +557,18 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
           // morceau de texte du chiffre (montant, « vendu aujourd'hui · … ») ne croise aucune barre ni lettre de la semaine.
           const croise = await pg.evaluate(() => {
             const a = [...document.querySelectorAll('.sj-journee[data-sj-ordi="1"] .vrm-jv2-argent')].find((x) => x.getClientRects().length); if (!a) return null;
-            const boites = (sel) => [...a.querySelectorAll(sel)].flatMap((e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()]; }).filter((q) => q.width > 0.5 && q.height > 0.5);
+            // (5 déc., webkit-vert) Ce qui est PEINT : une boîte de texte est coupée par chaque ancêtre qui cache ce qui dépasse
+            // (overflow ≠ visible), et un texte rangé pour les lecteurs d'écran (`clip: rect(0 0 0 0)`, `clip-path: inset(50%)`)
+            // ne se voit pas. Avant, la boîte du TEXTE entier était jugée : pendant une lecture, « versé : lecture… » et
+            // « colis : lecture… » (src/ecrans/Comptabilite.jsx, rangés hors écran par studio-journee.css, boîte de 32 px,
+            // overflow caché) « passaient » sous la semaine sans qu'un pixel ne s'y peigne — sous WebKit en CI, où la lecture
+            // dure plus longtemps qu'à Chromium (rouge du 4–5 déc., x [474,580] ; capture : rien sur la semaine). Un texte qui
+            // déborde VRAIMENT (aucun ancêtre qui cache) reste jugé entier.
+            const cache = (e) => { for (let q = e; q && q !== document.body; q = q.parentElement) { const c = getComputedStyle(q); if (/^rect\(0(px)?,? 0(px)?,? 0(px)?,? 0(px)?\)$/.test(c.clip) || c.clipPath === 'inset(50%)') return true; } return false; };
+            const coupe = (e, q0) => { let q = { left: q0.left, right: q0.right, top: q0.top, bottom: q0.bottom };
+              for (let p = e; p && p !== document.body; p = p.parentElement) { const c = getComputedStyle(p); if (c.overflowX !== 'visible' || c.overflowY !== 'visible') { const b = p.getBoundingClientRect(); q = { left: Math.max(q.left, b.left), right: Math.min(q.right, b.right), top: Math.max(q.top, b.top), bottom: Math.min(q.bottom, b.bottom) }; } }
+              return { left: q.left, right: q.right, top: q.top, bottom: q.bottom, width: q.right - q.left, height: q.bottom - q.top }; };
+            const boites = (sel) => [...a.querySelectorAll(sel)].filter((e) => !cache(e)).flatMap((e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].map((q) => coupe(e, q)); }).filter((q) => q.width > 0.5 && q.height > 0.5);
             const chiffre = boites('.vrm-jv2-corps .vrm-jv2-grand, .vrm-jv2-corps .vrm-jv2-faits > span');
             const semaine = boites('.vrm-jv2-frise .vrm-jv2-jour');
             const x = [];

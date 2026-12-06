@@ -116,7 +116,10 @@ export function annoncesEbay(items, { numeroDe, vintedDe = null, propreDe = null
     out.push({ site: 'ebay', id: String(x.itemId), compte: str(x._compte), pseudo: str(x._pseudo), titre: str(x.title), photo: photoDe(x.photo),
       prix: str(x.currency || 'EUR').toUpperCase() === 'EUR' ? (x.price != null ? x.price : x.prix) : null, taille: str(x.taille), condition: str(x.condition),
       depuis: x.depuis || null, favoris: nb(x.observateurs), vues: nb(x.vues), messages: null,
-      etat: vendu ? 'vendue' : fini ? 'retiree' : (x.frais === false ? 'aconfirmer' : 'enligne'),
+      // (1er déc., ebay-parite) `_etat` : posé par SA source (terminée sans vente ⇒ 'retiree', commande engagée ⇒ 'vendue',
+      // src/ebayParite.js) ; sinon la lecture des annonces en ligne, comme avant.
+      etat: x._etat === 'retiree' || x._etat === 'vendue' ? x._etat : vendu ? 'vendue' : fini ? 'retiree' : (x.frais === false ? 'aconfirmer' : 'enligne'),
+      inactive: x._inactive === true, relancee: !!x.relanceeEn, venduLe: x.vendueLe || null,
       numero: str(typeof numeroDe === 'function' ? numeroDe(x) : ''), vintedId: str(vintedDe ? vintedDe(x) : ''), url: str(x.url), propre: !!(propreDe && propreDe(x)) });
   }
   return out;
