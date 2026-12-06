@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., A2) La même rangée Plateformes · Comptes, tout en haut d'Achats (choix multiples).
+  { id: 'achats-rangee-plateformes', date: '2026-12-05', titre: 'Achats : plateformes et comptes en haut', phrase: 'Coche un ou plusieurs sites, un ou plusieurs comptes.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (5 déc., lot extension-affichage, ext. 5.551) L'écran plein pendant une action et la carte « en cours » du panneau : le gris
   // de l'app, la progression en segments, l'état de chaque ligne (en attente, en cours, envoyé, à vérifier), sans bouton noir.
   { id: 'extension-ecran-gris', date: '2026-12-05', titre: 'L’extension au travail, plus lisible', phrase: 'Chaque article et son état, la progression en segments.', tab: 'extension', pour: 'tous', mode: 'tous' },
