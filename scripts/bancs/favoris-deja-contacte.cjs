@@ -35,6 +35,10 @@ const MUTATIONS = {
   'panneau-registre': ['vrm-badge.js', "  const cochable6 = (x) => !!x && x.cochable === true && !dejaMarque6(x);", '  const cochable6 = (x) => !!x && x.cochable === true;'],
   'panneau-envoye': ['vrm-badge.js', "    if (R6_DEJA.has(r)) return { k: 'deja', t: TU('f6_e_deja'), raison: TU('f6_r_deja_conv') };", "    if (R6_DEJA.has(r)) return { k: 'envoye', t: TU('f6_e_envoye'), raison: TU('f6_r_deja_avant') };"],
   'prix-sans-offre': ['vrm-badge.js', '      if (po) return po;\n', ''],
+  'pied-phrase': ['vrm-action.js', "      + `</div></div>`;   // 5.554", "      + `<div class=\"dit\">${esc(T('fa_verrou'))}</div></div></div>`;   // 5.554"],
+  'pause-pourquoi': ['vrm-action.js', "      + (code ? `<span class=\"fp-c\"", "      + `<details class=\"fp-pq\" open><summary>${esc(T('f6_pourquoi'))}</summary><p>${esc(info)}</p></details>` + (code ? `<span class=\"fp-c\""],
+  'pause-sans-donnee': ['vrm-action.js', "${p.req ? ` data-fav-pause-req=\"${esc(p.req)}\"` : ''}", ''],
+  'deja-phrase': ['vrm-badge.js', "<span aria-hidden=\"true\">${esc(et.t)}</span></span>${det}`;", "<span aria-hidden=\"true\">${esc(et.t)}</span></span><small class=\"ev6l\">${esc(TU('f6_r_deja_conv'))} : VRM n’écrira pas à cette personne</small>${det}`;"],
   'deux-lignes': ['vrm-badge.js', "    if (Number(f.o) > 0 && !(Number(f.px) > 0)) l.push(TU('f6_d_offre_sans', { h: heure6(f.o) }));", "    if (Number(f.o) > 0) l.push(TU('f6_d_offre', { p: eurosFav(Number(f.px)), h: heure6(f.o) })); if (Number(f.m) > 0) l.push(TU('f6_d_message', { h: heure6(f.m) }));"],
 };
 if (process.argv.includes('--prouve')) {
@@ -151,7 +155,10 @@ const lireP = (pg) => pg.evaluate(() => {
     const coupes = Array.from(li.querySelectorAll('.po6-l, .po6-p, .et6, .ev6l, .art6 .ti, .cel6')).filter(vis).filter((el) => { const x = el.getBoundingClientRect(); return el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible' && !el.matches('.art6 .ti') || x.right > lr.right + 1 || x.left < lr.left - 1; }).map((el) => el.className + ':' + net(el.textContent).slice(0, 24));
     R[id] = { k: li.getAttribute('data-fav-etat6'), etiquette: net((etat && etat.querySelector('.et6') || {}).textContent), etatTxt: net(etat && etat.innerText), rowTxt: net(li.innerText),
       envoyer: li.querySelectorAll('[data-fav6-un], [data-fav6-reprendre]').length, coche: !!li.querySelector('input[data-fav-coche]'),
-      raisonDeja: net((li.querySelector('[data-fav-raison6="deja"]') || {}).textContent),
+      raisonDeja: ((li.querySelector('[data-fav-raison6="deja"]') || { getAttribute: () => '' }).getAttribute('title') || ''),
+      // 5.554 (« même pas de texte explicatif ») : les textes VISIBLES de la rangée, hors le titre de l'article (une donnée).
+      phrases: Array.from(li.querySelectorAll('*')).filter((el) => !el.closest('.art6 .ti') && vis(el)).map((el) => net([...el.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent).join(' '))).filter((t) => t.split(' ').filter((w) => /[\p{L}\p{N}]/u.test(w)).length > 4),
+      version: (li.querySelector('[data-fav6-version]') || { getAttribute: () => null }).getAttribute('data-fav6-version'),
       po: po ? { prix: po.getAttribute('data-prix'), offre: po.getAttribute('data-offre'), pct: po.getAttribute('data-pct'), txt: net(po.innerText), barre: !!po.querySelector('s'), fleche: !!po.querySelector('.po6-f svg'), h: pol ? Math.round(pol.getBoundingClientRect().height) : 0 } : null,
       prixTxt: net(prix && prix.innerText), lignes: lignes.map((l) => net(l.innerText)), coupes };
   }
@@ -169,6 +176,9 @@ const LIGNES = TITRES.map((t, i) => ({ id: String(9001 + i), photo: PH + 'd' + (
 LIGNES[4] = Object.assign({}, LIGNES[4], { etat: 'saute', r: 'conversation_deja_contactee' });   // ce que le fond pose (ignore ⇒ saute, `lignesFavoris`)
 delete LIGNES[4].offre;
 const FIN = { v: 1, actif: false, sorte: 'favoris', uid: '424242', debut: 1, fait: 7, total: 8, enCours: false, prochain: null, quoi: '', attente: '', item: { id: '9008', photo: PH + 'd0.jpg', titre: TITRES[7] }, suivants: [], lignes: LIGNES, etapeFav: 'confirmation', fin: { at: T0, raison: 'fini' }, maj: T0 };
+const PAUSE = () => ({ v: 1, actif: true, sorte: 'favoris', uid: '424242', debut: T0 - 9 * MIN, fait: 3, total: 6, enCours: false, prochain: null, quoi: '', attente: 'pause', pauseVintedJusqua: Date.now() + 14 * MIN,
+  pauseVintedCause: { statut: 429, quoi: 'api', niveau: 1, minutes: 15, depuis: Date.now() - MIN, req: { m: 'GET', h: 'api', c: '/messaging/main/conversations/:uuid' } },
+  item: { id: '9004', photo: PH + 'd3.jpg', titre: TITRES[3] }, suivants: [], lignes: LIGNES.slice(0, 6).map((x, i) => Object.assign({}, x, { etat: i < 3 ? 'envoye' : 'attente', r: undefined })), maj: Date.now() });
 async function fenetre(nav, { largeur, mobile, theme }) {
   const ctx = await nav.newContext({ viewport: { width: largeur, height: mobile ? 844 : 900 }, deviceScaleFactor: mobile ? 2 : 1, hasTouch: !!mobile, isMobile: !!mobile, locale: 'fr-FR', colorScheme: theme === 'clair' ? 'light' : 'dark' });
   const pg = await ctx.newPage();
@@ -207,7 +217,8 @@ const lireW = (pg) => pg.evaluate(() => {
   const boite = r.querySelector('.boite').getBoundingClientRect();
   const deborde = [...r.querySelectorAll('.boite *')].filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.right > boite.right + 1 || x.left < boite.left - 1); }).length;
   const petits = [...r.querySelectorAll('button')].filter((b) => b.getClientRects().length && b.getBoundingClientRect().height < 43.5).map((b) => net(b.textContent));
-  return { fin: true, lignes, deja: ch && ch.getAttribute('data-fav-deja'), sautes: ch && ch.getAttribute('data-fav-sautes'), envoyes: ch && ch.getAttribute('data-fav-envoyes'), chiffres: net(ch && ch.innerText), titre: net((r.querySelector('.fav-fin-t') || {}).textContent), deborde, petits };
+  const phrases = [...r.querySelectorAll('.boite *')].filter((el) => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' && !el.closest('.ltt, .fav-ti, .vu-lu-seul, details:not([open]) > :not(summary)')).map((el) => net([...el.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent).join(' '))).filter((t) => t.split(' ').filter((w) => /[\p{L}\p{N}]/u.test(w)).length > 4);
+  return { fin: true, phrases, lignes, deja: ch && ch.getAttribute('data-fav-deja'), sautes: ch && ch.getAttribute('data-fav-sautes'), envoyes: ch && ch.getAttribute('data-fav-envoyes'), chiffres: net(ch && ch.innerText), titre: net((r.querySelector('.fav-fin-t') || {}).textContent), deborde, petits };
 });
 
 (async () => {
@@ -226,8 +237,22 @@ const lireW = (pg) => pg.evaluate(() => {
       const transparent = /rgba\(0, 0, 0, 0\)|transparent/.test(d.fond || '');
       dit(transparent && d.fond !== ref.fond, `W1 ${o.T} : pastille neutre et calme (contour seul, ni fond d'alerte ni fond « envoyé »)`, JSON.stringify({ deja: d.fond, envoye: ref.fond }));
       dit(m && m.deja === '1' && m.sautes === '0' && m.envoyes === '7' && /1\s*déjà contacté/.test(m.chiffres) && !/saut/i.test(m.chiffres), `W1 ${o.T} : compté « 1 déjà contacté », jamais « sauté » (${m && m.chiffres})`, JSON.stringify({ deja: m && m.deja, sautes: m && m.sautes, t: m && m.chiffres }));
+      dit(m && !m.phrases.length, `W3 ${o.T} : aucune phrase explicative dans la fenêtre (aucun texte visible de plus de 4 mots hors le titre d'un article)`, JSON.stringify(m && m.phrases));
       dit(m && !m.deborde && !m.petits.length && !w.errs.length, `W2 ${o.T} : rien ne déborde, cibles ≥ 44 px, aucune erreur`, JSON.stringify({ d: m && m.deborde, p: m && m.petits, e: w.errs }));
       await cap(w.pg, `fenetre-${o.T}`);
+      // ── W4 : la pause de Vinted (429, requête refusée connue) — des données seulement, la cause en infobulle ──
+      await w.pg.evaluate((a) => window.__poser(a), PAUSE()); await w.pg.waitForTimeout(800);
+      const pz = await w.pg.evaluate(() => {
+        const r = document.getElementById('vrm-action').shadowRoot, p = r.querySelector('[data-fav-pause]'), net = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+        const vis = (el) => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' && !el.closest('.ltt, .fav-ti, .vu-lu-seul, details:not([open]) > :not(summary)');
+        const phrases = [...r.querySelectorAll('.boite *')].filter(vis).map((el) => net([...el.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent).join(' '))).filter((t) => t.split(' ').filter((w) => /[\p{L}\p{N}]/u.test(w)).length > 4);
+        return p ? { k: p.getAttribute('data-fav-pause'), titre: net((p.querySelector('[data-fav-pause-titre]') || {}).textContent), heure: net((p.querySelector('.fp-h') || {}).textContent), dans: !!p.querySelector('[data-action-reprise]'), code: (p.querySelector('[data-fav-pause-code]') || { textContent: '' }).textContent,
+          info: p.getAttribute('title') || '', req: p.getAttribute('data-fav-pause-req') || '', pourquoi: !!r.querySelector('.fp-pq'), phrases, pied: !!r.querySelector('.boite > .dit') } : null;
+      });
+      dit(pz && pz.k === 'vinted' && pz.titre === 'Pause Vinted' && pz.code === '429' && /^Reprise \d\d:\d\d$/.test(pz.heure) && pz.dans, `W4 ${o.T} : « ⏸ Pause Vinted · 429 », « Reprise hh:mm · dans … »`, JSON.stringify(pz));
+      dit(pz && /429/.test(pz.info) && /15 min/.test(pz.info) && /\/messaging\/main\/conversations\/:uuid/.test(pz.info) && pz.req, `W4 ${o.T} : la cause, la requête refusée et le palier restent là — en infobulle`, JSON.stringify(pz && pz.info));
+      dit(pz && !pz.pourquoi && !pz.pied && !pz.phrases.length, `W4 ${o.T} : ni « Pourquoi ? », ni phrase de pied, aucune phrase explicative`, JSON.stringify(pz && { p: pz.pourquoi, d: pz.pied, ph: pz.phrases }));
+      await cap(w.pg, `pause-${o.T}`);
       await w.ctx.close();
     } catch (x) { dit(false, `W ${o.T} — a levé`, x && x.message); }
     // ── P : le panneau ──
@@ -235,7 +260,7 @@ const lireW = (pg) => pg.evaluate(() => {
       const t = await panneau(nav, o);
       const a = await lireP(t.pg);
       const R = a.rangs, deja = ['d2', 'd3', 'd4'];
-      dit(deja.every((id) => R[id] && R[id].k === 'deja' && R[id].etiquette === 'Déjà contacté' && R[id].raisonDeja === 'Conversation déjà commencée'), `P1 ${o.T} : serveur, registre et saut noté ⇒ « Déjà contacté · Conversation déjà commencée »`, JSON.stringify(deja.map((id) => R[id] && [R[id].k, R[id].etiquette, R[id].raisonDeja])));
+      dit(deja.every((id) => R[id] && R[id].k === 'deja' && R[id].etiquette === 'Déjà contacté' && R[id].raisonDeja === 'Conversation déjà commencée'), `P1 ${o.T} : serveur, registre et saut noté ⇒ « Déjà contacté » (« Conversation déjà commencée » en infobulle)`, JSON.stringify(deja.map((id) => R[id] && [R[id].k, R[id].etiquette, R[id].raisonDeja])));
       dit(deja.every((id) => R[id] && R[id].envoyer === 0 && !R[id].coche) && ['d0', 'd5'].every((id) => R[id] && R[id].envoyer === 1 && R[id].coche), `P1 ${o.T} : aucun « Envoyer » ni case sur un déjà contacté (les deux nouveaux les gardent)`, JSON.stringify(Object.fromEntries(Object.entries(R).map(([k, v]) => [k, [v.envoyer, v.coche]]))));
       dit(a.nouveaux === '2', `P2 ${o.T} : « Pas encore contactés » = 2 (les déjà contactés n'y sont pas)`, a.nouveaux);
       await t.pg.evaluate(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('.fav6 [data-fav-tout="tous"]'); if (x) x.click(); }); await t.pg.waitForTimeout(300);
@@ -245,8 +270,10 @@ const lireW = (pg) => pg.evaluate(() => {
       const p1 = R.d1 && R.d1.po;
       dit(p1 && p1.prix === '49' && p1.offre === '26.6' && p1.pct === '46' && p1.barre && p1.fleche && /^49 €\s?26,60 €\s?−46 %$/.test(p1.txt.replace(/\u00a0/g, ' ')) && p1.h > 0 && p1.h <= 24, `P3 ${o.T} : « 49 € → 26,60 € » (prix barré, flèche) et « −46 % », sur une ligne`, JSON.stringify(p1));
       const s1 = R.d1 || {}, s6 = R.d6 || {};
-      const une = (s) => s.lignes && s.lignes.length === 1 && (s.rowTxt.match(/Message envoyé/g) || []).length === 1 && !/Offre faite/.test(s.rowTxt);
-      dit(une(s1) && /^\d\d:\d\d · version 2$/.test(s1.lignes[0]) && une(s6) && /^\d\d:\d\d · version 3$/.test(s6.lignes[0]), `P4 ${o.T} : « ✓ Message envoyé » puis UNE ligne « hh:mm · version N » (plus de « Offre faite … · Message envoyé … »)`, JSON.stringify({ d1: [s1.lignes, s1.etatTxt], d6: [s6.lignes, s6.etatTxt] }));
+      const une = (s, v) => /^Envoyé · \d\d:\d\d$/.test(s.etiquette) && s.version === String(v) && (s.rowTxt.match(/Envoyé/g) || []).length === 1 && !/Offre faite|Message envoyé/.test(s.rowTxt);
+      dit(une(s1, 2) && une(s6, 3), `P4 ${o.T} : « ✓ Envoyé · hh:mm » et la plaque « version N », rien d'autre (plus de « Offre faite … · Message envoyé … »)`, JSON.stringify({ d1: [s1.etiquette, s1.version, s1.etatTxt], d6: [s6.etiquette, s6.version, s6.etatTxt] }));
+      const phr = Object.entries(R).filter(([, v]) => v.phrases.length).map(([k, v]) => k + ':' + v.phrases.join(' | '));
+      dit(!phr.length, `P7 ${o.T} : aucune phrase explicative dans les rangées (aucun texte visible de plus de 4 mots hors le titre de l'article)`, JSON.stringify(phr));
       const coupes = Object.entries(R).filter(([, v]) => v.coupes.length).map(([k, v]) => k + ':' + v.coupes.join(','));
       dit(!a.debord && !coupes.length, `P5 ${o.T} : rien ne déborde ni n'est coupé (prix, étiquette, ligne)`, JSON.stringify({ d: a.debord, c: coupes }));
       dit(!a.petits.length && !t.erreurs.length, `P6 ${o.T} : cibles ≥ 44 px, aucune erreur de page`, JSON.stringify({ p: a.petits.slice(0, 6), e: t.erreurs }));

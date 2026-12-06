@@ -172,6 +172,7 @@
   .fav-l[data-e="cours"] .lt { font-weight: 600; }
   .fav .gestes { grid-template-columns: 1fr 1fr; }
   .fav .gestes.seul { grid-template-columns: 1fr; }
+  .vu-lu-seul { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .fav-fin-t { font: 700 20px/1.25 var(--vu-police); letter-spacing: -.01em; color: var(--vu-sur); }
   @media (max-width: 560px) { .fav .boite, .boite.fav { width: 100%; min-height: 100%; border-radius: 0; align-content: start; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); } .fav .gestes { grid-template-columns: 1fr; } .fav-liste { max-height: none; } }
   @media (prefers-reduced-motion: reduce) { .fav-etape .pu { animation: none; } }
@@ -184,6 +185,12 @@
   .fav-pause .fp-t { display: grid; gap: 2px; min-width: 0; }
   .fav-pause .fp-t b { font: 650 15px/1.3 var(--vu-police); color: var(--vu-sur); }
   .fav-pause .fp-s { font: 500 13px/1.35 var(--vu-police); color: var(--vu-sur-2); font-variant-numeric: tabular-nums; }
+  .fav-pause { grid-template-columns: 40px minmax(0, 1fr) auto; cursor: help; }
+  .fav-pause:focus-visible { outline: none; box-shadow: inset 0 0 0 1px var(--vu-filet), 0 0 0 2px var(--vu-sur-2); }
+  .fav-pause .fp-s { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+  .fav-pause .fp-s .fp-h { color: var(--vu-sur); font-weight: 600; }
+  .fav-pause .fp-s i { font-style: normal; opacity: .6; }
+  .fav-pause .fp-c { align-self: center; display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; font: 650 12px/1 var(--vu-police); font-variant-numeric: tabular-nums; color: var(--vu-sur); box-shadow: inset 0 0 0 1px var(--vu-filet); }
   .fav-pause .fp-pq { grid-column: 1 / -1; }
   .fav-pause .fp-pq summary { list-style: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; cursor: pointer; font: 600 13px/1 var(--vu-police); color: var(--vu-sur); text-decoration: underline; text-underline-offset: 3px; }
   .fav-pause .fp-pq summary::-webkit-details-marker { display: none; }
@@ -488,29 +495,32 @@
   function favPauseHtml(a) {
     const p = pauseDe(a);
     if (!p) return '';
-    const titre = p.k === 'vinted' ? T(p.statut === 429 ? 'fp_v_429' : p.statut === 403 ? 'fp_v_403' : 'fp_v') : p.k === 'toi' ? T('fp_toi') : T(PLAFONDS_FAV[p.k]);
+    // ⚠️ 5.554 (Julien, 5 déc. : « le texte c'est trop long », puis « même pas de texte explicatif ») : la pause se dit en
+    //    DONNÉES seulement — « ⏸ Pause Vinted · 429 », « Reprise 11:36 · dans 13 min » ; la cause, la requête refusée et le
+    //    palier passent dans l'infobulle (`title`, lue aussi par le lecteur d'écran), plus aucun « Pourquoi ? » visible.
+    const titre = p.k === 'vinted' ? T('fp_t_vinted') : p.k === 'toi' ? T('fp_t_toi') : T('fp_t_' + p.k);
     const vivant = p.j > Date.now();
-    const sous = p.k === 'toi' ? T('fp_toi_sous') : vivant ? T('fp_sous', { h: hm(p.j) }) : T('fp_sous_reprise');
+    const sous = p.k === 'toi' ? '' : vivant ? T('fp_s_h', { h: hm(p.j) }) : T('fp_reprise');
     const pq = [];
     if (p.k === 'vinted') {
       const code = p.statut === 429 ? T('fp_code_429') : p.statut === 403 ? T('fp_code_403') : '';
       pq.push(T(p.quoi === 'favoripage' ? 'fp_pq_page' : p.quoi === 'favori' ? 'fp_pq_envoi' : 'fp_pq_autre', { code: code || T('fp_code_inconnu') }));   // 5.476 : refusé à la PAGE pendant un favori
       if (p.req) pq.push(T('fp_pq_req', { r: p.req }));   // 5.475 : QUELLE demande Vinted a refusée (forme, jamais un identifiant)
       pq.push(T('fp_pq_palier', { m: p.minutes || 15 }));
-      pq.push(T('fp_pq_pas_toi'));
     } else if (p.k === 'toi') pq.push(T('fp_pq_toi'));
     else pq.push(T('fp_pq_' + p.k));
-    pq.push(T('fp_pq_par_page'));   // 5.476 (`favorispage`) : VRM envoie PAR LA PAGE — jamais une requête à lui
     pq.push(T('fp_pq_rien_perdu'));
-    return `<div class="fav-pause" role="status" data-fav-pause="${esc(p.k)}"${p.k === 'vinted' ? ` data-fav-pause-cause="${p.statut}" data-fav-pause-quoi="${esc(p.quoi)}"` : ''}${p.j ? ` data-fav-pause-jusqua="${p.j}"` : ''}>`
+    const info = pq.join(' ');
+    const code = p.k === 'vinted' ? (p.statut > 0 ? String(p.statut) : '?') : '';
+    return `<div class="fav-pause" role="status" tabindex="0" title="${esc(info)}" aria-label="${esc([titre, code, sous].filter(Boolean).join(' · ') + '. ' + info)}" data-fav-pause-info="${esc(info)}" data-fav-pause="${esc(p.k)}"${p.k === 'vinted' ? ` data-fav-pause-cause="${p.statut}" data-fav-pause-quoi="${esc(p.quoi)}"${p.req ? ` data-fav-pause-req="${esc(p.req)}"` : ''}` : ''}${p.j ? ` data-fav-pause-jusqua="${p.j}"` : ''}>`
       + `<span class="fp-i" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg></span>`
-      + `<div class="fp-t"><b data-fav-pause-titre>${esc(titre)}</b><span class="fp-s">${esc(sous)}${vivant && p.k !== 'toi' ? ` · <span data-action-reprise="${p.j}">${esc(T('fp_dans', { dans: U.duree(p.j - Date.now()) }))}</span>` : ''}</span></div>`
-      + `<details class="fp-pq"><summary>${esc(T('f6_pourquoi'))}</summary>${pq.map((x) => `<p>${esc(x)}</p>`).join('')}</details></div>`;
+      + `<div class="fp-t" aria-hidden="true"><b data-fav-pause-titre>${esc(titre)}</b>${sous ? `<span class="fp-s"><span class="fp-h">${esc(sous)}</span>${vivant ? `<i>·</i><span data-action-reprise="${p.j}">${esc(T('fp_dans', { dans: U.duree(p.j - Date.now()) }))}</span>` : ''}</span>` : ''}</div>`
+      + (code ? `<span class="fp-c" aria-hidden="true" data-fav-pause-code="${esc(code)}">${esc(code)}</span>` : '') + '</div>';
   }
   function favEtapeHtml(a) {
     // 5.450 : Vinted a demandé une pause (429) ⇒ jamais « En attente du prochain favori ».
     // 5.473 : la ligne dit seulement « En pause · rien ne part » ; la cause et l'heure sont dans le bloc de la pause (`favPauseHtml`).
-    if (a.attente === 'pause' || pauseDe(a)) return `<div class="fav-etape" role="status" data-fav-etape="${a.attente === 'pause' ? 'pause-vinted' : 'pause-' + esc(pauseDe(a).k)}"><span class="pu" aria-hidden="true"></span><span>${esc(T('fp_etape'))}</span></div>`;
+    if (a.attente === 'pause' || pauseDe(a)) return `<div class="fav-etape" role="status" data-fav-etape="${a.attente === 'pause' ? 'pause-vinted' : 'pause-' + esc(pauseDe(a).k)}"><span class="pu" aria-hidden="true"></span><span>${esc(T('fp_l_pause'))}</span></div>`;
     // 5.453.1 (Julien, 25 nov. : « il n'y a plus personne », sans un mot) : une file RETENUE par une garde le dit, avec le geste
     //    à faire — jamais « En attente du prochain favori » pendant qu'elle ne peut pas partir.
     if (ATTENTES_FAV[String(a.attente || '')] && !a.enCours) return `<div class="fav-etape" role="status" data-fav-etape="retenue" data-fav-attente="${esc(String(a.attente))}"><span class="pu" aria-hidden="true"></span><span>${esc(T(ATTENTES_FAV[String(a.attente)]))}</span></div>`;
@@ -567,7 +577,7 @@
     const liste = `<ol class="fav-liste" aria-label="${esc(T('fa_liste'))}" data-fav-lignes="${total}">${favGroupes(l, enPause).map(favLigneHtml).join('')}</ol>`;
     if (fin) {
       return `<div class="voile fav" data-action-fav-fin="${esc((a.fin && a.fin.raison) || 'fini')}" role="dialog" aria-modal="true" aria-label="${esc(T('f_titre'))}"><div class="boite vu-coque vu-sur-coque fav">${tete}`
-        + `<div class="fav-fin-t" role="status">${esc(T(finTitreFav(a)))}</div>${a.fin && /^(local_saute|locaux_suite)$/.test(String(a.fin.code || "")) ? `<div class="dit" data-fav-fin-raison="${esc(a.fin.code)}">${esc(U.raisonFileFav(a.fin))}</div>` : ''}<div class="fav-prog">${chiffres}</div>${liste}`
+        + `<div class="fav-fin-t" role="status"${a.fin && /^(local_saute|locaux_suite)$/.test(String(a.fin.code || "")) ? ` title="${esc(U.raisonFileFav(a.fin))}"` : ''}>${esc(T(finTitreFav(a)))}</div>${a.fin && /^(local_saute|locaux_suite)$/.test(String(a.fin.code || "")) ? `<span class="vu-lu-seul" data-fav-fin-raison="${esc(a.fin.code)}">${esc(U.raisonFileFav(a.fin))}</span>` : ''}<div class="fav-prog">${chiffres}</div>${liste}`
         + `<div class="gestes seul"><button class="vu-btn vu-arret" data-fav-fermer>${esc(T('m3_fermer'))}</button></div></div></div>`;
     }
     // 5.473 : UN plein au plus — « Reprendre » quand C'EST SA pause ; sinon « Mettre en pause » et « Tout arrêter », secondaires.
@@ -582,12 +592,12 @@
       + `${favPauseHtml(a)}<div class="fav-prog">${chiffres}${total && U.segs ? U.segs(total - (Number(c.reste) || 0), total) : ''}${total ? U.barre(pc) : ''}</div>${liste}`
       + `<div data-essai-zone>${essaiHtml(a)}</div>`
       + `<div class="gestes${gestes ? '' : ' seul'}">${gestes}<button class="vu-btn vu-sec" data-arreter>${esc(arretDemande ? T('c_arret_en_cours') : T('c_tout_arreter'))}</button></div>`
-      + `<div class="dit">${esc(T('fa_verrou'))}</div></div></div>`;
+      + `</div></div>`;   // 5.554 (« même pas de texte explicatif ») : plus de phrase « La page Vinted est bloquée… » en pied
   }
   // L'article en cours : la vignette et le titre seulement s'ils sont connus (5.517).
   function favCoursHtml(a, it) {
     const n = numDe(it), ph = vinted(it.photo) || n;
-    return `<div class="fav-cours${ph ? '' : ' sans-photo'}" data-action-item="${esc(it.id || '')}">${ph ? `<div class="photo">${photoHtml(it, n)}</div>` : ''}<div style="min-width:0">${it.titre ? `<div class="fav-qui">${esc(T('fa_qui'))}</div><div class="fav-ti" data-action-ti>${esc(it.titre)}</div>` : ''}${favEtapeHtml(a)}</div></div>`;
+    return `<div class="fav-cours${ph ? '' : ' sans-photo'}" data-action-item="${esc(it.id || '')}">${ph ? `<div class="photo">${photoHtml(it, n)}</div>` : ''}<div style="min-width:0">${it.titre ? `<div class="fav-ti" data-action-ti>${esc(it.titre)}</div>` : ''}${favEtapeHtml(a)}</div></div>`;
   }
   let favFerme = ''; try { favFerme = String(sessionStorage.getItem('vrm_fav_ferme') || ''); } catch (_) {}
   function rendreFav(a, fin) {

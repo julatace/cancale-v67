@@ -1100,6 +1100,7 @@ function vrmVerifVisible(sel) {
   .et6.et6i svg { flex: none; }
   .et6.et6i[data-statut="envoye"], .et6.et6i[data-statut="offre"] { background: var(--n-carte-2); color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-bord, var(--n-trait)); }
   .et6.et6i[data-statut="deja"] { background: transparent; color: var(--n-encre-2); font-weight: 500; box-shadow: inset 0 0 0 1px var(--n-bord, var(--n-trait)); }
+  .cel6 .ev6v6 { display: inline-flex; align-items: center; height: 22px; margin: 0 0 0 6px; padding: 0 8px; border-radius: 6px; vertical-align: middle; font: 500 12px/22px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); box-shadow: inset 0 0 0 1px var(--n-bord, var(--n-trait)); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .cel6 .ev6l { display: block; margin: 5px 0 0 2px; font: 400 12px/16px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .cel6 .ev6l .ev6h { color: var(--n-encre); font-weight: 600; }
   .fav6-table li[data-fav-etat6="deja"] .art6 .vig { opacity: .78; }
@@ -3083,9 +3084,7 @@ function vrmVerifVisible(sel) {
     const f = favFaits6 && favFaits6[x.id];
     if (!f || !(Number(f.m) > 0)) return '';
     const v = Number.isInteger(f.v) && f.v > 0 ? f.v : null;
-    // Le texte se lit d'un trait (« 09:57 · version 2 ») ; l'heure et la version restent deux pièces pour la mise en page.
-    const t = v ? TU('f6_l_envoi', { h: '\u0000', v }) : '\u0000';
-    return `<small class="ev6l" data-fav6-envoi-ligne>${esc(t).replace('\u0000', `<time class="ev6h">${esc(heure6(f.m))}</time>`)}</small>`;
+    return v ? `<small class="ev6v6" data-fav6-version="${v}">${esc(TU('f6_v', { v }))}</small>` : '';
   }
   function celluleF6(x, c, a, st, et) {
     if (c === 'prix') {
@@ -3109,9 +3108,12 @@ function vrmVerifVisible(sel) {
     const detOffre = et.k === 'offre' && !(favFaits6[x.id] && favFaits6[x.id].o) ? `<small class="rs6 det6" data-fav-fait6="offre">${esc(TU('f6_e_offre'))}</small>` : '';
     // « Envoyer » sur CHAQUE favori pas encore contacté (Julien : « pour chaque favori ») : la même feuille de confirmation, pour
     //    lui seul — le même chemin, les mêmes gardes ; rien ne part sans « Confirmer l'envoi ».
-    if (et.k === 'envoye' || et.k === 'offre' || et.k === 'deja') {
-      const ic = et.k === 'deja' ? IC6F.bulle : IC6F.cocheP;
-      return `<span class="et6 et6i" data-statut="${esc(et.k)}">${ic}<span>${esc(et.t)}</span></span>${et.k === 'deja' ? `<small class="ev6l" data-fav-raison6="deja">${esc(et.raison || TU('f6_r_deja_conv'))}</small>` : ligneEnvoi6(x)}${det}${detOffre}`;
+    // ⚠️ 5.554 (Julien : « même pas de texte explicatif ») : des DONNÉES seulement — « ✓ Envoyé · 09:57 » et la plaque « version 2 » ;
+    //    « Déjà contacté » seul (« Conversation déjà commencée » en infobulle et pour le lecteur d'écran).
+    if (et.k === 'deja') return `<span class="et6 et6i" data-statut="deja" data-fav-raison6="deja" title="${esc(et.raison || TU('f6_r_deja_conv'))}" aria-label="${esc(et.t + ' · ' + (et.raison || TU('f6_r_deja_conv')))}">${IC6F.bulle}<span aria-hidden="true">${esc(et.t)}</span></span>${det}`;
+    if (et.k === 'envoye' || et.k === 'offre') {
+      const f = favFaits6 && favFaits6[x.id], h = f && Number(f.m) > 0 ? heure6(f.m) : '';
+      return `<span class="et6 et6i" data-statut="${esc(et.k)}">${IC6F.cocheP}<span>${esc(h ? TU('f6_e_envoye_h', { h }) : TU('f6_e_envoye'))}</span></span>${ligneEnvoi6(x)}${det}${detOffre}`;
     }
     return `${etiquette5(et.k, et.t, et.ton === 'ambre' ? 'ambre' : et.ton === 'accent' ? 'accent' : '')}${det}${detOffre}${et.dans ? ` <small class="rs6" data-fav-prochain6>${esc(TU('f_prochain', { dans: '\u0000' })).replace('\u0000', `<span data-fav-dans="${Number(et.dans)}">${esc(dansFav(et.dans))}</span>`)}</small>` : ''}${et.raison ? `<small class="rs6${et.refus ? ' ambre6' : ''}" data-fav-raison6="${esc(et.k)}"${et.refus ? ' data-fav-refus6 role="alert"' : ''}>${esc(et.raison)}</small>` : ''}${tranche}`;
   }
