@@ -72,7 +72,7 @@ Base de prod en lecture seule, agrégats seulement ; aucune donnée réelle, auc
 
 ## 8. 6 déc. matin — ACCORD de Julien pour les deux (« fais les deux »)
 **A FAIRE par l'orchestratrice (moi ou la suivante) :**
-1. **#1792 (A2, bug « liste » d'Achats)** : accord donné par Julien.
+1. **FAIT — #1792 (A2, bug « liste » d'Achats) FUSIONNÉE le 6 déc. ~11 h 55 UTC (65b385c0), A2 au repos.** Accord donné par Julien.
    - Ce que fait la PR : un segmenté « Photos · Liste » en haut, et le défilement remis en haut à chaque changement.
    - Avant/après : https://claude.ai/artifact/TnhR9NJa5X7tnbChWLiekf
    - CI en cours au 6 déc. 9 h 45 UTC. Dès qu'elle est verte : merge-tree, fusion, puis `send_message` à A2 « fusionnée, repos ».
