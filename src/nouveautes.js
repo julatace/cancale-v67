@@ -37,6 +37,9 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'favoris-sas-5557', date: '2026-12-06', titre: 'Favoris : moins de refus de Vinted', phrase: 'Extension 5.557.0 : rien d’autre chez Vinted pendant l’envoi.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (5 déc., fin-1649 — reprend l'ancienne #1649) docs/passation/2026-12-01-ebay-parite.md.
   { id: 'ebay-parite', date: '2026-12-06', titre: 'eBay dans Annonces, comme Vinted', phrase: 'En ligne, retirées et vendues ; Ventes dit « À envoyer ».', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (5 déc., ligne-plateforme-partout) Le Stock prend la rangée Plateformes · Comptes de Ventes, Annonces et Messages (logos des
+  // sites, « Comptes » à droite, plusieurs cochés) ; Colis et Commandes (Ventes) l'avaient déjà (#1755). Banc ligne-plateforme-partout.
+  { id: 'stock-sites-comptes', date: '2026-12-05', titre: 'Stock : sites et comptes en haut', phrase: 'Les logos des sites et « Comptes », comme dans Ventes.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (5 déc., ext. 5.553, Julien : « l'extension doit être capable de détecter quand un compte est restreint ou totalement
   // banni ») le bandeau « Compte restreint jusqu'au … » de la page Vinted lu ; plus rien d'automatique jusqu'à la levée.
   { id: 'compte-restreint-5553', date: '2026-12-05', titre: 'Compte restreint par Vinted : détecté', phrase: 'Extension 5.553.0 : plus rien d’automatique jusqu’à la levée, date affichée.', tab: 'extension', pour: 'tous', mode: 'tous' },

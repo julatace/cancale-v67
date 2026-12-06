@@ -12,6 +12,9 @@ import { phraseDescentes, listeNumeros, descentesDesOps } from '../etageresTexte
 import { appliquerReglage, meubleNeuf, dupliquerMeuble as copieMeuble, meubleRegle } from '../stockPlaces.js';   // (4 déc., stock-simple) tout personnalisable
 import { annuaireLbc, nomPlateforme } from '../plateformes.js';
 import MarquePlateforme from '../plateformes/Marque.jsx';   // (15 nov.) les logos des sites où la paire est en ligne, sur sa case
+// (5 déc., ligne-plateforme-partout) LA RANGÉE PLATEFORMES · COMPTES de Ventes, Annonces et Messages, en haut du Stock aussi.
+import { BarreSitesComptes, useFiltreSites, useFiltreComptes } from '../natif/FiltrePlateformes.jsx';
+import { optionsSites, sitesEffectifs, comptesEffectifs, optionsComptesArticles, gardeSitesComptes } from '../filtrePlateforme.js';
 import '../styles-etageres.css';   // (15 nov.) formes, couleurs, piles — chargée avec l'écran, donc après le studio
 import '../natif/visuel/stock-inventaire.css';   // (24 nov., lot visuel-annonces) l'habit « inventaire » (étiquette papier, creux, tuiles) — après les styles du Stock
 import { requeteDeLaVoix } from '../rechercheVocale.js';
@@ -64,7 +67,7 @@ import { motsVendeur } from '../profilVendeur.js';
 import { jourParis } from '../dateParis.js';   // (11 nov.) jour à l'heure de Paris
 import { planSynchroInventaire, relierProposition } from "../inventaireSynchro.js";   // (11 nov.) synchro par identité
 import { trj } from '../i18n/react.js';
-import { BandeChiffres, Filtres, MenuCompte, LigneAFaire, BoutonIcone } from '../ui/index.js';   // (14 nov., refonte) les briques communes des écrans de liste
+import { BandeChiffres, LigneAFaire, BoutonIcone } from '../ui/index.js';   // (14 nov., refonte) les briques communes des écrans de liste
 
 // ⟦← App.jsx #3⟧
 
@@ -505,10 +508,11 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [comptesLus, cleComptesStock, horsLigneStock]);
   // Les filtres (commodité d'affichage, par appareil) : par défaut TOUT.
-  const [filtrePlat, setFiltrePlatEtat] = React.useState(() => { try { return localStorage.getItem('vrm_stock_filtre_plat') || ''; } catch (_) { return ''; } });
-  const [filtreCompte, setFiltreCompteEtat] = React.useState(() => { try { return localStorage.getItem('vrm_stock_filtre_compte') || ''; } catch (_) { return ''; } });
-  const setFiltrePlat = (v) => { setFiltrePlatEtat(v); try { localStorage.setItem('vrm_stock_filtre_plat', v); } catch (_) {} };
-  const setFiltreCompte = (v) => { setFiltreCompteEtat(v); try { localStorage.setItem('vrm_stock_filtre_compte', v); } catch (_) {} };
+  // (5 déc., ligne-plateforme-partout — Julien : « partout ») La MÊME rangée que Ventes, Annonces et Messages (`BarreSitesComptes`) :
+  // « Toutes », le logo de chaque site (plusieurs se cochent), « Comptes » à droite (cases) ; le choix est retenu comme sur ces écrans
+  // (`vrm_filtre_plateformes`, `stock`). Remplace les deux capsules d'avant (un seul site, un seul compte Vinted).
+  const [choixSitesSC, poserSitesSC] = useFiltreSites('stock');
+  const [choixComptesSC, poserComptesSC] = useFiltreComptes('stock', (AUTH.user && AUTH.user.id) || '');
   const [maxListe, setMaxListe] = React.useState(60);
   const [aFaireOuvert, setAFaireOuvert] = React.useState(false);
   // (1er déc., debutant-2) Les N° à écrire sur les cartons (la règle et la liste d'App.jsx, `useNumerosAEcrire`) : comptés dans la
@@ -568,8 +572,30 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   }, [cleVigAP]);
   const photoAP = (k, f) => vigAP[k] || (f && Array.isArray(f.photosOrigine) && f.photosOrigine[0]) || (f && f.photoAchat) || null;
   const etatsRangees = classerRangees({ slots, actuelles: actuellesCles, vendus, garder, jugeable, arrivees: new Set(Object.keys(neuvesArrivee)), retours: new Set(Object.keys(retoursStock)), aPoster: aPosterCles, cle: cleNum });
-  const correspondFiltre = (f) => (!filtrePlat || (f.plateformes || []).includes(filtrePlat)) && (!filtreCompte || (f.comptes || []).includes(filtreCompte));
-  const filtreActif = !!(filtrePlat || filtreCompte);
+  // (5 déc., ligne-plateforme-partout) Le site et le compte d'un article = ceux de SES annonces, lues (src/stockAnnonces.js `sitesDe` :
+  // le site de l'annonce, l'identifiant du compte qui l'a lue, son nom). Un article sans annonce lue (rangé, plus en ligne, à poster) n'a
+  // aucun site : il n'est montré que sous « Toutes » — jamais un site deviné (§5). La règle : src/filtrePlateforme.js.
+  const nomsVinted = new Map((lecture ? lecture.vinted : []).map((c) => [String(c.uid), c.nom]));
+  const annonceSC = (x) => (x.plat === 'vinted'
+    ? { site: 'vinted', compte: (x.compte && nomsVinted.get(String(x.compte))) || x.pseudo || '', compteCle: x.compte ? 'vinted:' + x.compte : '' }
+    : { site: x.plat, compte: x.pseudo || '', compteCle: x.compte ? x.plat + ':' + x.compte : '' });
+  const ligneSC = (f) => ({ annonces: (Array.isArray(f && f.sites) ? f.sites : []).map(annonceSC) });
+  const enLigneSC = aa ? partagerParEtat(aa.articles).enLigne.map(ligneSC) : [];
+  const pasLusSC = aa ? [...new Set(aa.manque.filter((x) => x.plateforme !== 'vinted' || !aa.articles.some((a) => (a.plateformes || []).includes('vinted'))).map((x) => x.plateforme))] : [];
+  const optionsSitesSC = optionsSites(enLigneSC, { pasLus: pasLusSC });
+  const sitesSC = sitesEffectifs(choixSitesSC.join(','), optionsSitesSC);
+  const comptesTousSC = optionsComptesArticles(enLigneSC);
+  const comptesSC = comptesEffectifs(choixComptesSC, comptesTousSC);
+  const optionsComptesSC = optionsComptesArticles(enLigneSC.filter(gardeSitesComptes(sitesSC, []))).filter((c) => !sitesSC.length || sitesSC.includes(c.site));
+  const gardeSC = gardeSitesComptes(sitesSC, comptesSC);
+  const correspondFiltre = (f) => gardeSC(ligneSC(f));
+  // Les repères d'une rangée (bancs, lecteurs de la page) : les sites et les comptes de SES annonces, rien quand rien n'est lu.
+  const reperesSC = (f) => { const L = ligneSC(f).annonces; return { scSites: [...new Set(L.map((x) => x.site))].join(','), scComptes: [...new Set(L.map((x) => (x.compte ? (x.compteCle || x.site + ':nom:' + x.compte) : '')).filter(Boolean))].join('|') }; };
+  const filtreActif = sitesSC.length > 0 || comptesSC.length > 0;
+  const barreSC = aa && aa.su ? <div className="n-fsc-colle sm-fsc" data-fsc-haut="" data-stock-fsc-sites={sitesSC.join(',') || 'tous'} data-stock-fsc-comptes={comptesSC.join(',') || 'tous'}>
+    <BarreSitesComptes ecran="stock" total={enLigneSC.length} sites={optionsSitesSC} choixSites={sitesSC} onSites={poserSitesSC}
+      comptes={optionsComptesSC.map((c) => ({ cle: c.cle, libelle: c.libelle, site: c.site, n: c.n }))} choixComptes={comptesSC} onComptes={poserComptesSC}/>
+  </div> : null;
   // Les articles montrés : les annonces actuelles (avec un N°), puis les paires
   // RANGÉES qui ne le sont plus (vendues, plus en ligne, gardées, pas su).
   const fiches = [];
@@ -1200,8 +1226,6 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const nSansNum = articlesVus.filter((a) => !a.cle).length;
   // (4 déc.) Vendue sans case : ni rangée ni « à ranger » (elle part) — retirée du compte « à ranger ».
   const nVenduesSansCase = articlesVus.filter((a) => a.cle && !articleRange(a) && vendus.has(a.cle)).length;
-  const platsPresents = aa ? [...new Set(aa.articles.flatMap((a) => a.plateformes))] : [];
-  const comptesPresents = aa ? [...new Set(aa.articles.flatMap((a) => a.comptes))] : [];
   // Les lectures qui manquent, NOMMÉES : « compte_beta sur Vinted, Leboncoin ».
   // (5 nov.) Vestiaire : la raison est dite (« jamais lu », « lue en partie »), avec le geste.
   const MOT_MANQUE_VC = { 'pas lu': 'Vestiaire (lecture ratée)', 'jamais lu': 'Vestiaire (jamais lu : ouvre « Mes articles » sur vestiairecollective.com)', 'lue en partie': 'Vestiaire (liste lue en partie : ouvre « Mes articles » jusqu’en bas)' };
@@ -1211,7 +1235,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const sansNumAutres = aa ? (aa.sansNumero.ebay + aa.sansNumero.leboncoin) : 0;
   const vcSansNum = aa ? (aa.vcSansNumero || []) : [];
   const vcNonDites = aa ? (aa.vcNonJugees || []) : [];
-  const aConfVoir = aa ? aa.aConfirmerComptes.filter((c) => !filtreCompte || c.uid === filtreCompte) : [];
+  const aConfVoir = aa ? aa.aConfirmerComptes.filter((c) => (!sitesSC.length || sitesSC.includes(c.plateforme)) && (!comptesSC.length || (c.plateforme === 'vinted' && comptesSC.includes('vinted:' + c.uid)))) : [];
   const aConfTxt = aConfVoir.map((c) => (c.plateforme === 'vestiaire' ? (c.vieille ? `Vestiaire, ${depuisQuand(c.lu)}` : 'Vestiaire, plus vues dans ta dernière liste') : c.plateforme === 'leboncoin' ? `Leboncoin, ${quandLectureLbc(c.lu)}` : `${c.nom}, ${depuisQuand(c.lu)}`)).join(' ; ');
   const aConfGeste = [aConfVoir.some((c) => c.plateforme === 'vinted') ? 'plus de 24 h : repasse sur Vinted avec ce compte' : '', aConfVoir.some((c) => c.plateforme === 'vestiaire') ? 'ouvre « Mes articles » sur Vestiaire' : '', aConfVoir.some((c) => c.plateforme === 'leboncoin') ? 'ouvre « Mes annonces » sur leboncoin.fr' : ''].filter(Boolean).join(' ; ');
   // (13 nov., point 45) LA LIGNE DU DERNIER ÉTAT, sans réseau : « Hors connexion — dernier état du
@@ -1291,14 +1315,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
           {vcSansNum.length > 0 && <span data-stock-vc-sans-numero={vcSansNum.length}> · {vcSansNum.length} {tr('annonces.annonce')}{vcSansNum.length > 1 ? 's' : ''} {tr('stock.vestiaireSansComptee')}{vcSansNum.length > 1 ? 's' : ''} : {vcSansNum.slice(0, 4).map((x) => `« ${x.titre || 'sans titre lu'} »`).join(', ')}{vcSansNum.length > 4 ? '…' : ''} {tr('stock.arriveQuandVrm')}</span>}
           {vcNonDites.length > 0 && <span data-stock-vc-non-dites={vcNonDites.length}>{trj('stock.annoncesVestiaireEtat', { n: vcNonDites.length })}</span>}
         </div></InfoPop>}
-        {aa && aa.su && (platsPresents.length > 1 || comptesPresents.length > 1) && (
-          <div className="vrm-s2d-filtres" data-stock-filtres="">
-            {platsPresents.length > 1 && <Filtres className="vrm-rangee vrm-filtres" label={tr('stock.filtrerPlateforme')} data-stock-filtre-plat={filtrePlat || 'toutes'} valeur={filtrePlat}
-              onChange={(v) => setFiltrePlat(v)} options={['', ...platsPresents].map((x) => ({ v: x, l: x ? (NOM_PLAT_FILTRE[x] || x) : tr('journee.toutes'), attrs: { 'data-plat': x || 'toutes' } }))}/>}
-            {comptesPresents.length > 1 && <MenuCompte court data-stock-filtre-compte={filtreCompte || 'tous'} valeur={filtreCompte} onChange={(v) => setFiltreCompte(v || '')}
-              comptes={comptesPresents.map((u) => ({ id: u, nom: comptesNoms.get(u) || u }))}/>}
-          </div>
-        )}
+        {barreSC}
       </div>
     </div>
   );
@@ -1720,13 +1737,13 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       taille: motsStock.nom === 'paire' ? extractSize(a.titre) : null, double: !!(a.cle && doublonsStock.has(a.cle)),
       // (29 nov., idees-29) « Par pointure » : la pointure d'un CHAMP (annonce, sinon une fiche de SON N°) — jamais du titre.
       pointure: pointureArticle(a, a.cle ? (fichesParCle[a.cle] || []) : []),
-      statut: a.cle ? statutEtagere(a.cle, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }) : 'enligne' };
+      statut: a.cle ? statutEtagere(a.cle, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }) : 'enligne', ...reperesSC(a) };
   }).concat(!designV2 || !(aa && aa.su) ? [] : fiches.filter((f) => (f.aPoster || rangeeEtat(f) === 'vendue') && !f.doublure && correspondFiltre(f)).map((f) => {
     // (1er déc., lot etagere-a-poster) Les fiches PRÉPARÉES « À poster » (rangées ou pas) et les VENDUES encore sur l'étagère
     // (« Vendu, à expédier ») : la même rangée, leur statut à côté (src/etagereStatut.js). Aucun N° n'est écrit ici.
     const k = cleDeFiche(f);
     return { key: 'st:' + k, cle: k, numero: f.numero, titre: f.title, photo: f.photo || null, ou: ouEst(f), taille: motsStock.nom === 'paire' ? extractSize(f.title) : null,
-      double: doublonsStock.has(k), pointure: pointureArticle({ titre: f.title }, fichesParCle[k] || []), statut: statutEtagere(k, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }) };
+      double: doublonsStock.has(k), pointure: pointureArticle({ titre: f.title }, fichesParCle[k] || []), statut: statutEtagere(k, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }), ...reperesSC(f) };
   }));
   // Ce qui n'est pas compté « en ligne », DIT avec son geste (dans « ⋯ ») — les mêmes nombres que la bande d'avant.
   const nSansTout = aa ? nSansNum + sansNumAutres + vcSansNum.length : 0;
@@ -1736,17 +1753,8 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     nSansTout > 0 ? { k: 'sansnum', titre: tr('sr.etat.sansNum', { n: nSansTout }), geste: tr('sr.etat.sansNumGeste'), faire: () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vinted_annonces' })); } catch (_) {} } } : null,
     nMasq > 0 ? { k: 'masquees', titre: tr('sr.etat.masquees', { n: nMasq }), geste: tr('sr.etat.masqueesGeste') } : null,
   ].filter(Boolean);
-  const filtresV2 = designV2 && aa && aa.su && (platsPresents.length > 1 || comptesPresents.length > 1) ? {
-    libelle: filtrePlat ? (NOM_PLAT_FILTRE[filtrePlat] || filtrePlat) : tr('v2.menu.toutes'),
-    sous: filtreCompte ? (comptesNoms.get(filtreCompte) || filtreCompte) : (comptesPresents.length > 1 ? tr('v2.menu.tous') : ''),
-    corps: <div className="vrm-s2d-filtres" data-stock-filtres="">
-      {platsPresents.length > 1 && <Filtres className="vrm-rangee vrm-filtres" label={tr('stock.filtrerPlateforme')} data-stock-filtre-plat={filtrePlat || 'toutes'} valeur={filtrePlat}
-        onChange={(v) => setFiltrePlat(v)} options={['', ...platsPresents].map((x) => ({ v: x, l: x ? (NOM_PLAT_FILTRE[x] || x) : tr('journee.toutes'), attrs: { 'data-plat': x || 'toutes' } }))}/>}
-      {comptesPresents.length > 1 && <MenuCompte court data-stock-filtre-compte={filtreCompte || 'tous'} valeur={filtreCompte} onChange={(v) => setFiltreCompte(v || '')}
-        comptes={comptesPresents.map((u) => ({ id: u, nom: comptesNoms.get(u) || u }))}/>}
-    </div> } : null;
   const sV2 = designV2 ? {
-    Segmente, Retour: FermeAuRetour, lignes: lignesV2, etats: etatsV2, filtres: filtresV2, aEcrire,   // (21 nov.) « À écrire sur tes cartons » : SOUS le titre
+    Segmente, Retour: FermeAuRetour, lignes: lignesV2, etats: etatsV2, barreSC, aEcrire,   // (21 nov.) « À écrire sur tes cartons » : SOUS le titre
     versAnnonces: () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vinted_annonces' })); } catch (_) {} },
     Icon, Photo: PhotoVinted, Mic: MicDictee, Feuille: SheetShell, dicteeOk: DICTEE_OK, mots: motsStock,
     nombres: { etat: lecture === undefined ? 'encours' : (aa && aa.su ? nAffiche : 'passu'), attente: lecture === undefined,

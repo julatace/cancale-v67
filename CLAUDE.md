@@ -493,6 +493,7 @@ sans la fonction.
 - **6 déc. · Favoris sans refus de Vinted, ext. 5.557.0** (`favorissas`) : pendant un envoi, rien d'autre chez Vinted (sas) ; plus de page HTML d'annonce par le worker ; réponse qui porte le message ⇒ pas de relecture (5 requêtes/favori) ; la pause nomme la demande refusée. `historique-favoris-messages.md` (6 déc.). Geste : installer 5.557.0, relire « Pourquoi ? » au prochain refus.
 - **6 déc. · Menu : « Favoris » remplace « Notifications » (reprend #1567)** · banc `natif-coque` K4b/K7b · geste : aucun.
 - **6 déc. · eBay dans Annonces comme Vinted (reprend #1649)** : en ligne (heure en ms lue : plus « à confirmer »), retirées, vendues ; Terminer / Remettre (SA confirmation) ; Ventes « À envoyer » et montant reçu ; §2.8 tenu — `audit-ebay-parite`. `2026-12-01-ebay-parite.md`. Geste : aucun.
+- **5 déc. · Stock : sites et comptes en haut** · `historique-interface-stock.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
