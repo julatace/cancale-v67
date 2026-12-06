@@ -152,14 +152,22 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   await page.waitForTimeout(200);
   const mi = await page.evaluate(() => ({ mini: window.__mini, conf: window.__confirme, f: window.__lireStore('vrm_fiches_neuves').e1banc.min }));
   dit(mi.conf && mi.conf.length === 1 && mi.mini && mi.mini.length === 1 && mi.mini[0].num === '215' && mi.mini[0].min === '20' && mi.f === '20', `${nom} V. prix mini 20 € sous l'achat : SA confirmation, posé par N° puis sur la fiche`, mi);
-  // Relier : rien avant SON choix ; puis CET achat ; la saisie (30 €) gardée.
-  await page.click('[data-ea-avant="215"] [data-ap-relier]');
-  await page.waitForSelector('[data-ap-achat-choix="9000002"]', { timeout: 6000 }).catch(() => {});
+  // (2 déc., lot relier-attente) « Relier à un achat » ouvre « Relier achats et ventes » (Achats) sur CET article, filtre « Pas
+  // encore en ligne » posé ; rien n'est écrit ici (le lien se pose dans Relier, SON toucher puis « Oui » : banc relier-attente).
+  await page.evaluate(() => { window.__allers = []; window.addEventListener('vrm:aller', (e) => window.__allers.push(e.detail)); });
   const r0 = await page.evaluate(() => window.__lireStore('vrm_fiches_neuves').e1banc.buyFromId || null);
-  await page.click('[data-ap-achat-choix="9000002"]'); await page.click('[data-ap-relier-ok]');
-  await page.waitForTimeout(400);
-  const r1 = await page.evaluate(() => ({ f: window.__lireStore('vrm_fiches_neuves').e1banc, p: window.__lireStore('vinted_buyprice_by_num') }));
-  dit(r0 === null && r1.f.buyFromId === '9000002' && r1.f.buyPrice === undefined && r1.p['215'] === '30', `${nom} V. relier : rien avant SON choix, puis CET achat ; son prix tapé (30 €) jamais écrasé par le reçu`, { r0, id: r1.f.buyFromId, bp: r1.f.buyPrice, p: r1.p });
+  await page.click('[data-ea-avant="215"] [data-ap-relier]');
+  await page.waitForTimeout(450);
+  const r1 = await page.evaluate(() => ({ d: window.__vrmRelierCible || null, allers: window.__allers, f: window.__lireStore('vrm_fiches_neuves').e1banc.buyFromId || null, feuille: !!document.querySelector('[data-ap-feuille]') }));
+  dit(r0 === null && r1.f === null && !r1.feuille && r1.d && r1.d.cible === 'ea:e1banc' && r1.d.filtre === 'pas-en-ligne' && r1.d.retour === 'annonces' && r1.allers.includes('?tab=achats'),
+    `${nom} V. « Relier à un achat » ⇒ Relier (Achats) sur CET article, filtre « Pas encore en ligne », rien écrit ici`, r1);
+  // Fermer Relier ramène ici : le dossier et la fiche de CET article se rouvrent (Achats pose la demande, 10 s).
+  const ferme = await page.evaluate(() => !document.querySelector('[data-ea-article]'));
+  await page.evaluate(() => { window.__vrmEaRouvrir = { id: 'e1banc', at: Date.now() }; window.dispatchEvent(new Event('vrm:ea-rouvrir')); });
+  await page.waitForSelector('[data-ea-article="215"]', { timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(450);
+  const rv = await page.evaluate(() => ({ fiche: !!document.querySelector('[data-ea-article="215"]'), pris: window.__vrmEaRouvrir == null }));
+  dit(ferme && rv.fiche && rv.pris, `${nom} V. parti vers Relier, la fiche se ferme ; au retour, CETTE fiche se rouvre (une fois)`, { ferme, rv });
   // « Autres sites » : la feuille ; Leboncoin déjà en file (jamais deux), Vestiaire proposé, rien écrit avant « Mettre en file ».
   await page.click('[data-ea-aussi="215"]');
   await page.waitForSelector('[data-fa-feuille]', { timeout: 6000 }).catch(() => {});

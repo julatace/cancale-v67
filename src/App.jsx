@@ -1892,7 +1892,7 @@ import frApp from "./i18n/langues/fr.js";
 ajouterSourceApp(frApp);
 import { detenteursAchat, quiDetient, patchDelier, ecrituresDeplacer } from "./relierAutreAchat.js";
 // ⟦→ ecrans/Comptabilite.jsx #114⟧   // (16 nov.) achats Leboncoin et Vestiaire dans « Relier »
-import { appliquerPrixPro, relevesParTx as relevesProParTx, SELECT_TXN_PRO } from "./vintedPro.js";
+import { appliquerPrixPro, relevesParTx as relevesProParTx, SELECT_TXN_PRO, SELECT_PROFIL_PRO, lectureProDeLignes } from "./vintedPro.js";
 // ⟦→ ecrans/Comptabilite.jsx #115⟧
 import './design/arnaque.css'; // (8 nov.) style de ./AlerteArnaque.jsx, gardé à sa place (son écran est chargé à la demande)
 import { noterLienDemande, oublierLienDemande, lienDemandeIci, adopterJetonsDuLien, MSG_LIEN_PAS_DEMANDE, MSG_LIEN_AUTRE_COMPTE } from "./lienEmail.js";
@@ -10146,13 +10146,17 @@ const ventesDeclarables = ({ vinted, lbc, ebay, vestiaire, masquee, exclu, exclu
     const v = (versements && tx != null) ? versements[String(tx)] : null;
     const t = v ? Date.parse(v) : 0;
     if (eur == null) { if (!vus.has(id)) { vus.add(id); ecartees.push({ id, plateforme: 'Vinted', raison: 'prix pas lu', titre: o.title || '', manque: true, ts: t || null, tsVente: tsCommande(o) || null }); } continue; }
-    if (!t) { if (!vus.has(id)) { vus.add(id); aDaterOuDeclaree({ id, plateforme: 'Vinted', eur, titre: o.title || '', masquee: masq, o, dateVente: o.date }); } continue; }
+    // (16 nov. au soir, décision de Julien, lot deux-prix-compter) Une vente Pro à deux prix dont la liste
+    // dépasse l'article de 2 € au plus est COMPTÉE au prix de l'article (`o.price`, posé par src/vintedPro.js) ;
+    // l'écart (liste − article, centimes) suit la ligne (`ecartC`) pour être ÉCRIT à côté, jamais ajouté.
+    const ecartPro = o._prixPro && o._prixPro.compter === true && Number.isSafeInteger(o._prixPro.ecartC) && o._prixPro.ecartC > 0 ? { ecartC: o._prixPro.ecartC } : null;
+    if (!t) { if (!vus.has(id)) { vus.add(id); aDaterOuDeclaree({ id, plateforme: 'Vinted', eur, titre: o.title || '', masquee: masq, o, dateVente: o.date, ...ecartPro }); } continue; }
     // (11 nov., lot vinted-pro) Compte Vinted PRO : un prix que Vinted contredit (liste ≠ article,
     // relevé muet) n'est pas su ⇒ mise à part et NOMMÉE — sauf une vente déjà déclarée, qui garde son mois.
     // (16 nov., lot argent-mieux) Les deux prix LUS sont gardés à côté (`deux`, centimes) : la liste groupée
     // dit « au moins » la somme du plus bas (jamais un des deux choisi pour le total, qui reste sans elles).
     if (o._prixPro && o._prixPro.compter === false && !(idx && idx.get(id))) { if (!vus.has(id)) { vus.add(id); const pp = o._prixPro; const deux = Number.isSafeInteger(pp.listeC) && Number.isSafeInteger(pp.artC) ? { listeC: pp.listeC, artC: pp.artC, releveC: Number.isSafeInteger(pp.releveC) ? pp.releveC : null } : null; ecartees.push({ id, plateforme: 'Vinted', raison: pp.raison || 'prix pas lu', code: pp.code || '', ...(deux ? { deux, auMoinsC: Math.min(deux.listeC, deux.artC) } : {}), titre: o.title || '', manque: true, ts: t || null, tsVente: tsCommande(o) || null, itemId: o.item_id != null ? String(o.item_id) : '' }); } continue; }
-    const l = { id, plateforme: 'Vinted', ts: t, ym: ymDeTs(t), eur, titre: o.title || '', masquee: masq, o, dateVente: o.date };
+    const l = { id, plateforme: 'Vinted', ts: t, ym: ymDeTs(t), eur, titre: o.title || '', masquee: masq, o, dateVente: o.date, ...ecartPro };
     if (garde(l)) lignes.push(place(l));
   }
   for (const v of (lbc || [])) {
@@ -10306,7 +10310,9 @@ const ventesFaites = ({ vinted, lbc, ebay, vestiaire, cachee, excluAutre, import
     if (eurV == null) { nonComptees.push({ plateforme: 'Vinted', raison: 'prix pas lu', ts: t }); continue; }
     // (31 oct.) `compte` : le compte qui a vendu (Statistiques → « Par compte »), le même nom que le relevé des ventes.
     // (4 nov.) `tx` et `uid` : l'identité de la vente et de son compte, pour les statistiques des offres (src/statsOffres.js).
-    lignes.push({ plateforme: 'Vinted', ts: t, eur: eurV, compte: String((o._acc && (o._acc.login || o._acc.vinted_user_id)) || ''), uid: String((o._acc && o._acc.vinted_user_id) || ''), tx: tx != null ? String(tx) : '' });
+    // (16 nov. au soir, décision de Julien) Vente Pro à deux prix comptée au prix de l'article : l'écart suit la ligne, jamais compté.
+    const ecartPro = o._prixPro && o._prixPro.compter === true && Number.isSafeInteger(o._prixPro.ecartC) && o._prixPro.ecartC > 0 ? { ecartC: o._prixPro.ecartC } : null;
+    lignes.push({ plateforme: 'Vinted', ts: t, eur: eurV, compte: String((o._acc && (o._acc.login || o._acc.vinted_user_id)) || ''), uid: String((o._acc && o._acc.vinted_user_id) || ''), tx: tx != null ? String(tx) : '', ...ecartPro });
   }
   for (const v of (lbc || [])) {
     if (!v || v.isSeller !== true || !v.txId || lbcAnnulee(v)) continue;
@@ -10713,16 +10719,15 @@ function etapeAchat(o, tk, { fini = false, retour = false, reparti = '' } = {}) 
 const lecturePrixPro = (uid) => cachedRow(`prixpro_${uid}`, async () => {
   const u = String(uid || '');
   if (!/^\d{1,20}$/.test(u)) return { pro: null };
-  const p = await lireTout(`id=eq.harvest_${u}_profile&select=business:data->payload->user->business,business_account_id:data->payload->user->business_account_id,business_account:data->payload->user->business_account`, { strict: true }).catch(() => null);
-  const pro = Array.isArray(p) && p[0] ? typeCompteVinted({ user: p[0] }) : null;
-  if (pro !== true) return { pro };
+  // (16 nov. au soir) La mise en forme est celle du serveur (`lectureProDeLignes`, src/vintedPro.js) : une règle.
+  const p = await lireTout(`id=eq.harvest_${u}_profile&select=${SELECT_PROFIL_PRO}`, { strict: true }).catch(() => null);
+  const l0 = lectureProDeLignes({ profil: p, typeCompte: typeCompteVinted });
+  if (l0.pro !== true) return l0;
   const [t, r] = await Promise.all([
     lireTout(`id=like.harvest_${u}_txn_*&select=${SELECT_TXN_PRO}`, { strict: true }).catch(() => null),
     lireTout(`id=like.harvest_${u}_releve_*&select=id,l:data->lignes`, { strict: true }).catch(() => null),
   ]);
-  const txns = Array.isArray(t) ? new Map(t.filter((x) => x && x.tx).map((x) => [String(x.tx), x])) : null;
-  const releve = Array.isArray(r) ? relevesProParTx(r.flatMap((x) => (x && Array.isArray(x.l) ? x.l : []))) : null;
-  return { pro, txns, releve };
+  return lectureProDeLignes({ profil: p, txns: t, releves: r, typeCompte: typeCompteVinted });
 });
 const appliquerPrixProCompte = async (uid, items) => {
   try { const l = await lecturePrixPro(uid); return appliquerPrixPro(items, l || {}); } catch (_) { return items; }
@@ -18881,7 +18886,11 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   // puis la rangée d'outils (synchronisation, montants, présentation, scanner) sous un trait fin.
   return (
     <Natif.BarreLaterale groupes={groupes} actif={actif} libelle={tr('coque.navigationPrincipale')} attrs={{ 'data-rail-natif': '' }} reduite={reduite} onReduire={onReduire} icone={<Icon name="volet" size={20}/>}
-      tete={<div className="n-coque-marque" data-n-marque=""><VrmLogo size={28} anim={false}/>
+      tete={<div className="n-coque-marque" data-n-marque="">{/* (1er déc., coque-logo-nom — Julien : « le logo VRM est en carré, j'aime pas du tout ») La marque est le MOT-SYMBOLE
+        « VRM. » (le symbole de public/vrm-marque.svg, tracé en currentColor : l'encre du thème) : plus l'icône carrée (elle reste l'icône d'application).
+        Un <svg><use>, pas une <img> (audit-photos-vinted : toute <img> passe par PhotoVinted ou sa liste fermée).
+        Un fichier, pas du JS : le démarrage n'a pas grossi (budget-vitesse). Options montrées : docs/design/avant-apres/coque-marque-options.png. */}
+        <svg className="n-marque-vrm" role="img" aria-label="VRM" width="61" height="24" data-marque-vrm=""><use href="/vrm-marque.svg#v"/></svg>
         {/* (30 nov., marque-lue — Julien : « un plus […] même sur téléphone ») À l'ordinateur, le « + » de « Préparer mes photos » : un rond dans la tête de la colonne. */}
         {/* (1er déc., rafale-plus) « Nouveau » : la même feuille d'actions que le « + » du téléphone (Photos, Préparer, Publier, Scanner, Relier). */}
         <button type="button" className="n-laterale-plus" data-nav-plus="" data-nv-ouvrir="" aria-haspopup="dialog" onClick={ouvrirNouveau}><span className="n-laterale-plus-disque" aria-hidden="true"><Icon name="plus" size={18}/></span><span className="n-laterale-plus-libelle">{tr('nv.nouveau')}</span></button></div>}
@@ -28615,6 +28624,7 @@ const lireColisAPoster = lirePub('vrm_colis_aposter'), lireColisARetirer = lireP
 const DEMANDE_RETIRER = { at: 0 };
 const demanderRetirer = () => { DEMANDE_RETIRER.at = Date.now(); try { window.dispatchEvent(new Event('vrm:retirer-ouvrir')); } catch (_) {} };
 const CLE_RETIRER_OUVERT = 'vrm_achats_retirer_ouvert';
+const RESERVE_RETIRER_MS = 15000;
 // `sansLigne` (Achats · Vinted) : la bande de chiffres porte déjà « À retirer · N » (sa case mène ici : `retraits`) ;
 // la ligne ne se montre alors qu'OUVERTE, pour refermer — jamais le même nombre deux fois à l'écran (§7).
 // ⚠️ (14 nov., soir — Julien : « je n'ai plus les retraits d'achat, je ne comprends pas ») UN COLIS À RETIRER
@@ -28651,7 +28661,27 @@ function RepliRetirerAchatsTous({ children, sansLigne = false }) {
     try { localStorage.setItem(CLE_RETIRER_OUVERT, v); } catch (_) {}
     setDemande(false); setChoix(v);
   };
-  const { n, presse, nVerif } = e; const ouvert = designV2 ? true : e.ouvert;
+  // (1er déc., chargement sans écran vide — banc chargement-sans-vide : Achats, CLS 0,68 à 1512 et 0,89 à 390) Le corps « À retirer »
+  // arrivait APRÈS l'écran (publication et colis lus en dernier) et poussait toute la liste des achats vers le bas d'un bloc. Sa
+  // HAUTEUR rendue la dernière fois sur cet appareil (par largeur, comme `placeAlertesHaut` de Ma journée) tient sa place tant
+  // que ses données arrivent — au plus `RESERVE_RETIRER_MS` ; rien n'est affiché dedans (aucun chiffre, aucun colis inventé).
+  const corpsRef = React.useRef(null);
+  const cleHaut = 'vrm_haut_retirer:' + (() => { try { return Math.round((window.innerWidth || 0) / 10) * 10; } catch (_) { return 0; } })();
+  const [reserve] = React.useState(() => { try { return Math.max(0, Math.min(4000, Number(localStorage.getItem(cleHaut)) || 0)); } catch (_) { return 0; } });
+  const [reserveFinie, setReserveFinie] = React.useState(false);
+  React.useEffect(() => { const t = setTimeout(() => setReserveFinie(true), RESERVE_RETIRER_MS); return () => clearTimeout(t); }, []);
+  React.useEffect(() => {
+    const el = corpsRef.current; if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    let t = 0;
+    const ro = new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => {
+      try { const h = Math.round([...el.children].reduce((x, c) => x + c.getBoundingClientRect().height, 0)); /* le CONTENU, sans la place tenue */ if (pub !== undefined && h > 0 && !el.querySelector('[aria-busy="true"]')) { localStorage.setItem(cleHaut, String(h)); setReserveFinie(true); } } catch (_) {}
+    }, 1500); });
+    ro.observe(el);
+    return () => { clearTimeout(t); ro.disconnect(); };
+  }, [pub, cleHaut]);
+  const { n, presse, nVerif } = e;
+  const tenir = !reserveFinie && reserve > 0 && pub === undefined;   // la place de la dernière fois, tant que rien n'est lu
+  const ouvert = designV2 ? true : (e.ouvert || tenir);
   // Fermée sur Achats · Vinted, la ligne ne se montre que pour des colis « à vérifier » (la bande ne les dit pas).
   const ligneVisible = !sansLigne || ouvert || (!(n > 0) && nVerif > 0);
   const nombreLigne = sansLigne && !ouvert ? null : (n == null ? '—' : n);
@@ -28664,7 +28694,7 @@ function RepliRetirerAchatsTous({ children, sansLigne = false }) {
         {!ouvert && nVerif > 0 ? <span className="vrm-achats-retirer-verif" data-retirer-verif-n={String(nVerif)}>{tr('journee.verifier2', { aVerifier: String(nVerif) })}</span> : null}
         <span className="vrm-achats-retirer-chevron" aria-hidden="true">›</span>
       </button>
-      <div id="vrm-achats-retirer-corps" hidden={!ouvert}>{children}</div>
+      <div id="vrm-achats-retirer-corps" ref={corpsRef} hidden={!ouvert} data-retirer-reserve={!reserveFinie && reserve > 0 ? String(reserve) : undefined} style={!reserveFinie && reserve > 0 ? { minHeight: reserve } : undefined}>{children}</div>
     </div>
   );
 }
