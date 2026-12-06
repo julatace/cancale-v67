@@ -491,6 +491,7 @@ sans la fonction.
 - **6 déc. · WebKit vert** : 5 rouges intermittents (1 vrai : reprise d'un lien) · `historique-interface-stock.md` · geste : aucun.
 - **6 déc. · Chien de garde de la fraîcheur (reprend #1577)** : un flux cassé dit une fois, « données du … » · `2026-12-01-garde-fraicheur.md` · geste : aucun.
 - **6 déc. · Favoris sans refus de Vinted, ext. 5.557.0** (`favorissas`) : pendant un envoi, rien d'autre chez Vinted (sas) ; plus de page HTML d'annonce par le worker ; réponse qui porte le message ⇒ pas de relecture (5 requêtes/favori) ; la pause nomme la demande refusée. `historique-favoris-messages.md` (6 déc.). Geste : installer 5.557.0, relire « Pourquoi ? » au prochain refus.
+- **6 déc. · Menu : « Favoris » remplace « Notifications » (reprend #1567)** · banc `natif-coque` K4b/K7b · geste : aucun.
 - **5 déc. · Compte restreint / suspendu par Vinted, ext. 5.553.0** (`compterestreint`) : bandeau de la page lu (date), banni = profil ; plus rien d'automatique, levée prouvée ⇒ reprise seule ; état dans `panel_comptes_etat.comptes[uid].restriction`. `historique-vinted-extension.md` (5 déc.). Geste : installer 5.553.0.
 - **5 déc. · Statistiques sans doublon** : « Vendu par semaine » ×2 et « Vendu et reçu » retirés, leur seul contenu dans l'Évolution. `historique-interface-stock.md`, fin. Geste : aucun.
 
