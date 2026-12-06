@@ -94,7 +94,8 @@
         "vrm-regles-achat.js",
         "vinted-infos.js",
         "vrm-action.js",
-        "vrm-dressing.js"
+        "vrm-dressing.js",
+        "vrm-restriction.js"
       ],
       "run_at": "document_idle",
       "all_frames": false

@@ -15,4 +15,15 @@ export default {
   "compteBloque.enPause": {"one": "{n} listing paused · account blocked ({nom})", "other": "{n} listings paused · account blocked ({nom})"},
   "compteBloque.enPausePlusieurs": {"one": "{n} listing paused · accounts blocked", "other": "{n} listings paused · accounts blocked"},
   "compteBloque.annonce": "Notice from VRM",
+  // (5 déc., ext. 5.553) « Vinted a restreint {nom} » — src/CompteBloque.jsx, src/extension/EcranExtension.jsx
+  "compteRestreint.restreint": "Vinted restricted {nom} until {date}",
+  "compteRestreint.restreintSansDate": "Vinted restricted {nom}",
+  "compteRestreint.suspendu": "Vinted suspended {nom}",
+  "compteRestreint.texte": "Nothing automatic until it is lifted.",
+  "compteRestreint.leve": "{nom}: restriction lifted",
+  "compteRestreint.leveTexte": "Automation resumes with your settings.",
+  "compteRestreint.rangee.restreint": "Restricted by Vinted until {date}",
+  "compteRestreint.rangee.restreintSansDate": "Restricted by Vinted",
+  "compteRestreint.rangee.suspendu": "Suspended by Vinted",
+  "compteRestreint.rangee.sous": "Nothing automatic until it is lifted",
 };

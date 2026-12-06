@@ -2976,7 +2976,7 @@ function vrmVerifVisible(sel) {
   const mot6 = (k, d) => { const v = TU(k); return v === k ? TU(d) : v; };
   const RAISON_F6 = { annonce_indisponible: 'vendu', article_vendu: 'vendu', conversation_deja_contactee: 'deja', conversation_existante: 'deja', offre_sous_plancher: 'sous_mini',
     conversation_refusee: 'conv', offre_prix_inconnu: 'offre_prix', texte_interdit: 'texte', texte_refuse: 'texte', vinted_robot: 'robot', vinted_frein: 'frein', pause_vinted: 'frein', offre_refusee: 'offre_refusee',
-    non_prouve: 'non_prouve', sans_acheteur: 'sans_acheteur', offre_prix: 'offre_prix', annule: 'annule', pas_envoye: 'pas', favori_trop_ancien: 'trop_ancien', trop_ancien: 'trop_ancien', vendue: 'vendu', conversation: 'deja', deja_contacte: 'deja', contacte_30j: 'deja' };
+    pas_vu_page: 'pas_vu_page', non_prouve: 'non_prouve', sans_acheteur: 'sans_acheteur', offre_prix: 'offre_prix', annule: 'annule', pas_envoye: 'pas', favori_trop_ancien: 'trop_ancien', trop_ancien: 'trop_ancien', vendue: 'vendu', conversation: 'deja', deja_contacte: 'deja', contacte_30j: 'deja' };
   const raison6 = (c) => mot6('f6_r_' + (RAISON_F6[c] || c || 'autre'), 'f6_r_autre');
   // La file qui compte pour les rangées : en cours, ou finie depuis moins de 6 h (la même borne que la ligne d'envoi).
   const fileVue6 = (e) => { favAgent6 = (e && e.site && e.site.favoris && e.site.favoris.agent) || null; favFaits6 = (e && e.site && e.site.favoris && e.site.favoris.faits && typeof e.site.favoris.faits === 'object') ? e.site.favoris.faits : {}; const st = e && e.site && e.site.favoris ? e.site.favoris.file : null; return st && (st.actif || (st.fin && Date.now() - Number(st.fin.at || 0) < 6 * 3600000)) ? st : null; };
@@ -3005,6 +3005,13 @@ function vrmVerifVisible(sel) {
     if (typeof f.refus === 'string' && f.refus && !(Number(f.m) > Number(f.refusAt))) l.push(TU('f6_d_refus', { t: f.refus, h: heure6(f.refusAt) }));
     // 5.459.1 (revue 2) : Vinted n'a rien dit (404…) ⇒ la raison quand même, avec SON code : jamais une raison vide.
     else if (Number(f.refusStatut) > 0 && !(Number(f.m) > Number(f.refusAt))) l.push(TU('f6_d_refus_statut', { s: Number(f.refusStatut), h: heure6(f.refusAt) }));
+    // 5.552 (`averifierseul`) : un envoi « à vérifier » relu SEUL par l'extension — où on en est, puis, après la dernière relecture,
+    //    POURQUOI ce n'est pas confirmé (en clair). Rien de cela une fois le message parti ou tranché.
+    if (!(Number(f.m) > 0) && !(Number(f.pasParti) > 0)) {
+      const vf = f.verifFin && typeof f.verifFin === 'object' ? f.verifFin : null, vv = f.verif && typeof f.verif === 'object' ? f.verif : null;
+      if (vf) l.push(TU('f6_d_verif_fin', { n: Number(vf.n) || 0, p: mot6('f6_v_' + String(vf.pourquoi || ''), 'f6_v_illisible') }));
+      else if (vv && Number(vv.n) > 0 && Number(vv.prochain) > 0) l.push(TU('f6_d_verif', { n: Number(vv.n), h: heure6(vv.prochain) }));
+    }
     return l;
   }
   function etatRaison6(raison, base) {
@@ -6496,7 +6503,8 @@ function vrmVerifVisible(sel) {
     return `<div class="sa10" data-sante="lu">${cs.map((c) => {
       const v = c.sante || { etat: 'passu', raison: 'passu', geste: '' };
       const lib = TU('sa_e_' + v.etat);
-      const raison = TU('sa_r_' + v.raison, { h: hh(v.jusqua) });
+      const jjmm = (d) => (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '');   // 5.553 : la date de fin d'une restriction
+      const raison = TU('sa_r_' + (v.raison === 'restreint' && !v.date ? 'restreint_sans' : v.raison), { h: hh(v.jusqua), d: jjmm(v.date) });
       const geste = v.geste ? TU('sa_g_' + v.geste, { h: hh(v.jusqua) }) : '';
       const r = c.refus;
       const ligne = (k, val, attr) => `<div class="rg6" data-sante-l="${k}"${attr || ''}><span><b>${esc(TU('sa_l_' + k))}</b></span><span class="v6">${esc(val)}</span></div>`;
@@ -6512,6 +6520,7 @@ function vrmVerifVisible(sel) {
         ${ligne('derniere', quand(c.dernierCaptcha))}
         ${ligne('pause', Number(c.pauseJusqua) > Date.now() ? TU('sa_jusqua', { h: hh(c.pauseJusqua) }) : Number(c.prudenceJusqua) > Date.now() ? TU('sa_prudence', { h: hh(c.prudenceJusqua) }) : TU('sa_non'))}
         ${ligne('bloque', c.bloque === 'banni' ? TU('sa_oui') : c.bloque === 'actif' ? TU('sa_non') : '—')}
+        ${ligne('restreint', c.restriction ? TU('sa_oui') : c.restriction === null ? TU('sa_non') : '—', ` data-sante-restreint="${esc(c.restriction ? c.restriction.sorte : '')}" data-sante-restreint-jusqua="${esc(c.restriction && c.restriction.jusqua ? c.restriction.jusqua : '')}"`)}
         ${noteSanteHtml(c)}
       </section>`; }).join('')}<p class="note5" data-sante-note>${esc(TU('sa_note'))}</p><p class="note5" data-sante-remonte>${esc(TU('sn_remonte'))}</p></div>`;
   }

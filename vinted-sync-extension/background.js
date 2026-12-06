@@ -4658,6 +4658,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'prixPartoutSites') { prixPartoutSites(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.432
     if (msg && msg.from === 'vrm-badge' && msg.action === 'prixCarte') { changerPrixCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierVerifier') { atelierVerifier(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
+    if (msg && msg.from === 'vrm-restriction' && msg.action === 'vu') { restrictionVue(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.553
     if (msg && msg.from === 'vrm-dressing' && msg.action === 'dressingPlus') { dressingPlus(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.410.4
     if (msg && msg.from === 'vrm-dressing' && msg.action === 'dressingAction') { dressingAction(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'analyseFavoris') { (async () => { const o = ongletCarte(sender); const u = o ? await compteConnecte('www.vinted.fr') : null; return u ? Object.assign({ ok: true }, await analyseFavorisCarte(String(u))) : { ok: false, code: 'onglet' }; })().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
@@ -6982,6 +6983,7 @@ function noterEtatCompte(uid, json) {
   if (!k) return Promise.resolve(false);
   const ev = etatDuProfil(json);
   const pro = typeCompteVinted(json);
+  const forme = formeRestrictionProfil(json);   // (5.553) forme jamais vue remplie : notée, ne conclut rien
   const fait = chaineEtatCompte.then(async () => {
     try {
       const rows = await sbGet(`app_data?id=eq.${ETAT_COMPTE_ROW}&select=data`);
@@ -6995,13 +6997,19 @@ function noterEtatCompte(uid, json) {
       const proNeuf = typeof pro === 'boolean' ? pro : proConnu;
       const proChange = proNeuf !== proConnu;
       const etatGarde = ev.etat === 'passu' && avant && (avant.etat === 'actif' || avant.etat === 'banni');
-      if (etatGarde && !proChange) return false;
+      const formeChange = !!forme && !(avant && avant.formeInconnue && avant.formeInconnue.sig === forme);
+      if (formeChange) noterDiag('restriction_forme_inconnue');
+      if (etatGarde && !proChange && !formeChange) return false;
       const etat = etatGarde ? avant.etat : ev.etat;
       const preuve = etatGarde ? avant.preuve : ev.preuve;
       const maintenant = Date.now();
-      const recent = avant && avant.etat === etat && !proChange && avant.at && (maintenant - Date.parse(avant.at)) < 3600000;
+      const recent = avant && avant.etat === etat && !proChange && !formeChange && avant.at && (maintenant - Date.parse(avant.at)) < 3600000;
       if (recent) return false;                     // rien de neuf : pas d'écriture (égress)
       comptes[k] = { etat, at: etatGarde ? avant.at : new Date(maintenant).toISOString(), preuve };
+      // (5.553) la restriction lue sur la page et la forme notée ne se perdent pas à la relecture du profil.
+      if (avant && avant.restriction && typeof avant.restriction === 'object') comptes[k].restriction = avant.restriction;
+      if (forme) comptes[k].formeInconnue = { sig: forme, at: formeChange ? new Date(maintenant).toISOString() : avant.formeInconnue.at };
+      else if (avant && avant.formeInconnue) comptes[k].formeInconnue = avant.formeInconnue;
       // 5.409 (compte bloqué) : `depuis` = l'heure où l'état a CHANGÉ (un épisode de blocage) ;
       // gardé tant que l'état ne change pas. Un « passu » ne touche à rien (`etatGarde`).
       { const change = !avant || avant.etat !== etat; const d0 = avant && typeof avant.depuis === 'string' ? avant.depuis : null;
@@ -7110,8 +7118,9 @@ async function pauseCompteBloqueDit(uid) {
   const k = String(uid == null ? '' : uid);
   if (!/^\d{1,20}$/.test(k)) return null;
   const lu = await lirePauseComptes();
-  if (!lu || !lu.choix || !lu.etats) return null;
-  if (!cbEnPause(lu.choix[k], lu.etats[k])) return null;
+  if (!lu || !lu.etats) return null;
+  if (!lu.choix) return restrictionCompteDit(k, 'auto', '');
+  if (!cbEnPause(lu.choix[k], lu.etats[k])) return restrictionCompteDit(k, 'auto', '');   // (5.553) restreint, suspendu ou banni : rien d'automatique, quel que soit son choix
   noterDiag('compte_bloque_pause_refus');
   return { ok: false, code: 'compte-bloque', error: "Vinted a bloqué ce compte et tu as mis ses annonces en pause : VRM ne fait rien d'automatique dessus tant qu'il n'est pas débloqué" };
 }
@@ -7139,6 +7148,230 @@ async function signalerCompteBloque(neuf) {
     noterDiag(status >= 200 && status < 300 ? 'compte_bloque_push_envoye' : `compte_bloque_push_${fini ? 'refus' : 'ko'}_${status || 'reseau'}`);
     return fini && status < 300;
   } catch (_) { return false; }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// COMPTE RESTREINT OU SUSPENDU PAR VINTED (5 déc., 5.553, capacité `compterestreint`)
+// ══════════════════════════════════════════════════════════════════════════════
+// Julien (5 déc.) : « l'extension doit être capable de détecter quand un compte est restreint ou totalement banni ».
+// AUCUNE requête de plus (§3) :
+//   · banni = le profil déjà lu (`noterEtatCompte`, `is_account_banned`) ;
+//   · restreint / suspendu = le BANDEAU de la page vinted.fr que LUI a ouverte (`vrm-restriction.js` lit le DOM, jamais
+//     ne clique), rattaché au compte CONNECTÉ dans l'onglet (`compteConnecte`) ; aucun champ du profil n'est prouvé
+//     pour une restriction (`action_restriction`, `restricted_by_terms`, `soft_restricted_by_terms` : jamais vus
+//     remplis) ⇒ une valeur non vide est NOTÉE (`formeInconnue` : clés et types) et ne conclut rien.
+// Rangé dans `panel_comptes_etat.comptes[uid].restriction` (la ligne que l'app et « Santé des comptes » lisent déjà).
+// Restreint, suspendu ou banni ⇒ AUCUN geste automatique sur ce compte (`pauseCompteBloqueDit` ⇒ `garde`,
+// `gardeStricte` en série, `secuGeste` mode ≠ clic, l'agent) ; un CLIC que Vinted interdit (vendre, publier,
+// modifier, republier, baisser, offrir aux favoris) est refusé et dit (`secuGeste` clic). Levée prouvée (sa page de
+// profil rendue sans bandeau après la date) ⇒ tout repart SEUL : VRM n'a changé aucun réglage (décision du 5 déc.).
+// La règle est recopiée de src/compteRestreint.js (`node scripts/audit-compte-restreint.cjs --recopie`).
+// <compte-restreint-regle>
+const CR_SORTES = ['restreint', 'suspendu'];
+const CR_LEVEE_SANS_DATE_MS = 6 * 3600 * 1000;
+const CR_VU_RAFRAICHI_MS = 3600 * 1000;
+// Les sortes de geste (celles de `secuGeste`) qu'un compte restreint ne peut pas faire, même sur SON clic.
+const CR_GESTES_INTERDITS = ['offre', 'favori', 'republication', 'mise_en_ligne', 'baisse', 'publication'];
+const CR_MOIS = {
+  jan: 1, janv: 1, janvier: 1, january: 1, enero: 1, gennaio: 1, januar: 1, jaenner: 1,
+  fev: 2, fevr: 2, fevrier: 2, feb: 2, february: 2, febrero: 2, febbraio: 2, februar: 2,
+  mar: 3, mars: 3, march: 3, marzo: 3, marz: 3, maerz: 3,
+  avr: 4, avril: 4, apr: 4, april: 4, abril: 4, aprile: 4,
+  mai: 5, may: 5, mayo: 5, mag: 5, maggio: 5,
+  juin: 6, jun: 6, june: 6, junio: 6, giu: 6, giugno: 6, juni: 6,
+  juil: 7, juillet: 7, jul: 7, july: 7, julio: 7, lug: 7, luglio: 7, juli: 7,
+  aout: 8, aug: 8, august: 8, agosto: 8, ago: 8,
+  sep: 9, sept: 9, septembre: 9, september: 9, septiembre: 9, set: 9, settembre: 9,
+  oct: 10, octobre: 10, october: 10, octubre: 10, ott: 10, ottobre: 10, okt: 10, oktober: 10,
+  nov: 11, novembre: 11, november: 11, noviembre: 11,
+  dec: 12, decembre: 12, december: 12, dic: 12, diciembre: 12, dicembre: 12, dez: 12, dezember: 12,
+};
+// Le texte d'un bandeau, sans accents ni majuscules, espaces simples, apostrophes droites.
+function crNorm(t) {
+  return String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[‘’ʼ`´]/g, "'")
+    .replace(/[  \s]+/g, ' ').toLowerCase().trim();
+}
+// « compte restreint » dans les cinq langues de VRM (fr, en, es, it, de).
+const CR_RE_RESTREINT = [
+  /\bcompte (?:est |a ete )?restreint/, /\brestriction (?:de|sur) (?:ton|votre) compte/,
+  /\baccount (?:is |has been )?restricted/, /\brestricted account/,
+  /\bcuenta (?:esta |ha sido )?restringida/, /\bcuenta con restricciones/,
+  /\baccount (?:e |e stato )?(?:limitato|sottoposto a restrizioni|soggetto a restrizioni)/, /\baccount con restrizioni/,
+  /\bkonto (?:ist |wurde )?eingeschrankt/, /\beingeschranktes konto/,
+];
+// « compte suspendu / banni » dans les cinq langues.
+const CR_RE_SUSPENDU = [
+  /\bcompte (?:est |a ete )?(?:suspendu|banni|ferme definitivement)/,
+  /\baccount (?:is |has been )?(?:suspended|banned|permanently closed)/,
+  /\bcuenta (?:esta |ha sido )?(?:suspendida|bloqueada|cerrada definitivamente)/,
+  /\baccount (?:e |e stato )?(?:sospeso|bloccato|chiuso definitivamente)/,
+  /\bkonto (?:ist |wurde )?(?:gesperrt|suspendiert|dauerhaft geschlossen)/,
+];
+const CR_JUSQUA = "(?:jusqu'?au|jusqu au|jusqu'?a|until|till|hasta el|hasta|fino al|fino a|bis zum|bis)";
+function crJour(a, m, j) {
+  const y = Number(a), mo = Number(m), d = Number(j);
+  if (!(y >= 2020 && y <= 2100 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31)) return null;
+  const t = new Date(Date.UTC(y, mo - 1, d));
+  if (t.getUTCFullYear() !== y || t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== d) return null;
+  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+// La date de fin écrite APRÈS « jusqu'au / until / hasta / fino al / bis » — jour d'abord (Vinted est européen).
+function crDate(texte) {
+  const t = crNorm(texte);
+  const n = new RegExp('\\b' + CR_JUSQUA + '\\s+(?:le |the |el |il |den )?(\\d{1,2})[\\s./-]+(\\d{1,2})[\\s./-]+(\\d{4})').exec(t);
+  if (n) return crJour(n[3], n[2], n[1]);
+  const w = new RegExp('\\b' + CR_JUSQUA + '\\s+(?:le |the |el |il |den )?(\\d{1,2})(?:er|st|nd|rd|th|o)?\\.?\\s+(?:de )?([a-z]{3,10})\\.?\\s+(?:de )?(\\d{4})').exec(t);
+  if (w && CR_MOIS[w[2]]) return crJour(w[3], CR_MOIS[w[2]], w[1]);
+  return null;
+}
+function crJourValide(j) { return typeof j === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(j) && crJour(j.slice(0, 4), j.slice(5, 7), j.slice(8, 10)) === j; }
+// Ce que dit le texte d'UN bandeau : { sorte, jusqua } ou null (rien de reconnu ⇒ rien de conclu).
+function crBandeau(texte) {
+  const t = crNorm(texte);
+  if (!t || t.length > 900) return null;
+  const r = CR_RE_RESTREINT.some((re) => re.test(t));
+  const s = !r && CR_RE_SUSPENDU.some((re) => re.test(t));
+  if (!r && !s) return null;
+  const jusqua = crDate(t);
+  // Une « suspension » datée est temporaire : c'est une restriction.
+  if (r || jusqua) return { sorte: 'restreint', jusqua };
+  return { sorte: 'suspendu', jusqua: null };
+}
+// La fin d'une date « AAAA-MM-JJ » : minuit du lendemain, heure de l'ordinateur.
+function crFinMs(jusqua) {
+  if (!crJourValide(jusqua)) return null;
+  return new Date(Number(jusqua.slice(0, 4)), Number(jusqua.slice(5, 7)) - 1, Number(jusqua.slice(8, 10)) + 1).getTime();
+}
+function crTs(v) { const t = Date.parse(String(v || '')); return Number.isFinite(t) ? t : null; }
+// L'état EN COURS d'un compte (sa ligne de `panel_comptes_etat.comptes`) : { sorte: 'banni' | 'restreint' | 'suspendu',
+// jusqua, depuis } ou null. Banni (profil lu) passe avant tout. Une restriction sans `fin` est en cours, même après
+// sa date : seule une lecture fraîche la lève (`crFusion`).
+function crEtat(ligne) {
+  if (!ligne || typeof ligne !== 'object') return null;
+  if (ligne.etat === 'banni') return { sorte: 'banni', jusqua: null, depuis: typeof ligne.depuis === 'string' ? ligne.depuis : null };
+  const r = ligne.restriction;
+  if (!r || typeof r !== 'object' || !CR_SORTES.includes(r.sorte) || r.fin) return null;
+  return { sorte: r.sorte, jusqua: crJourValide(r.jusqua) ? r.jusqua : null, depuis: typeof r.depuis === 'string' ? r.depuis : null };
+}
+// Ce geste est-il refusé ? `mode` : 'clic' (SON toucher) ou autre (automatique, série, programmé, suite).
+function crRefuse(etat, mode, sorte) {
+  if (!etat || !etat.sorte) return false;
+  if (mode !== 'clic') return true;
+  return CR_GESTES_INTERDITS.includes(String(sorte || ''));
+}
+// La levée est-elle prouvée ? `vu` : la page de SON profil rendue SANS bandeau, à `maintenant`.
+function crLeveePermise(r, vu, maintenant) {
+  if (!r || typeof r !== 'object' || r.fin || !CR_SORTES.includes(r.sorte)) return false;
+  if (!vu || vu.bandeau || vu.page !== 'profil') return false;
+  const fin = crFinMs(r.jusqua);
+  if (fin != null) return maintenant >= fin;
+  const dernier = crTs(r.vu) != null ? crTs(r.vu) : crTs(r.depuis);
+  return dernier != null && maintenant - dernier >= CR_LEVEE_SANS_DATE_MS;
+}
+// La restriction rangée après une lecture de page. `vu` : { bandeau: {sorte, jusqua} | null, page: 'profil' | 'autre' }.
+// Rend { r, quoi } — quoi : 'nouvelle' · 'levee' · 'vue' (rafraîchie) — ou null (rien à écrire).
+function crFusion(avant, vu, maintenant) {
+  const a = avant && typeof avant === 'object' && CR_SORTES.includes(avant.sorte) ? avant : null;
+  const iso = new Date(maintenant).toISOString();
+  const b = vu && vu.bandeau && CR_SORTES.includes(vu.bandeau.sorte) ? vu.bandeau : null;
+  if (b) {
+    const jusqua = crJourValide(b.jusqua) ? b.jusqua : null;
+    if (a && !a.fin && a.sorte === b.sorte && (a.jusqua || null) === jusqua) {
+      const v = crTs(a.vu);
+      if (v != null && maintenant - v < CR_VU_RAFRAICHI_MS) return null;
+      return { r: Object.assign({}, a, { vu: iso }), quoi: 'vue' };
+    }
+    return { r: { sorte: b.sorte, jusqua, depuis: iso, vu: iso, preuve: 'bandeau de la page Vinted' }, quoi: 'nouvelle' };
+  }
+  if (a && crLeveePermise(a, vu, maintenant)) return { r: Object.assign({}, a, { fin: iso }), quoi: 'levee' };
+  return null;
+}
+// </compte-restreint-regle>
+const CR_FORMES_PROFIL = ['action_restriction', 'restricted_by_terms', 'soft_restricted_by_terms'];
+// La FORME (clés et types, jamais les valeurs) des champs de restriction du profil quand ils ne sont pas vides —
+// `null` s'il n'y a rien à noter. Ne conclut jamais rien (forme jamais vue remplie).
+function formeRestrictionProfil(json) {
+  const u = json && typeof json === 'object' && json.user && typeof json.user === 'object' ? json.user : null;
+  if (!u) return null;
+  const parts = [];
+  const type = (v) => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
+  for (const k of Object.keys(u)) {
+    if (!CR_FORMES_PROFIL.includes(k) && !/restrict|suspen|_until$/i.test(k)) continue;
+    const v = u[k];
+    if (v == null || v === false || v === '' || v === 0 || (Array.isArray(v) && !v.length)) continue;
+    if (v && typeof v === 'object' && !Array.isArray(v)) parts.push(`${k}:{${Object.keys(v).slice(0, 12).sort().map((c) => `${c}:${type(v[c])}`).join(',')}}`);
+    else parts.push(`${k}:${type(v)}`);
+  }
+  return parts.length ? parts.sort().join(';').slice(0, 400) : null;
+}
+// L'état en cours d'un compte, lu (mémoire de 2 min, base muette ⇒ le dernier lu, jamais lu ⇒ rien : pas su ne refuse rien).
+async function restrictionDe(uid) {
+  const k = String(uid == null ? '' : uid);
+  if (!/^\d{1,20}$/.test(k)) return null;
+  const lu = await lirePauseComptes();
+  if (!lu || !lu.etats) return null;
+  return crEtat(lu.etats[k]);
+}
+function phraseRestriction(e, mode) {
+  const quand = e.jusqua ? ` jusqu'au ${e.jusqua.slice(8, 10)}/${e.jusqua.slice(5, 7)}/${e.jusqua.slice(0, 4)}` : '';
+  const quoi = e.sorte === 'restreint' ? `Vinted a restreint ce compte${quand}` : e.sorte === 'suspendu' ? 'Vinted a suspendu ce compte' : 'Vinted a bloqué ce compte';
+  return mode === 'clic'
+    ? `${quoi} : Vinted n'y permet ni de vendre, ni de publier, ni de modifier — ce geste ne part pas`
+    : `${quoi} : VRM ne fait rien d'automatique dessus tant que ce n'est pas levé`;
+}
+// null (le geste peut partir) ou le refus dit. `mode` : 'clic' ou autre ; `sorte` : celle de `secuGeste`.
+async function restrictionCompteDit(uid, mode, sorte) {
+  const e = await restrictionDe(uid).catch(() => null);
+  if (!crRefuse(e, mode, sorte)) return null;
+  noterDiag(`compte_${e.sorte}_refus_${mode === 'clic' ? 'clic' : 'auto'}`);
+  return { ok: false, code: 'compte-restreint', sorte: e.sorte, jusqua: e.jusqua || null, error: phraseRestriction(e, mode) };
+}
+// Ce que la page a montré (vrm-restriction.js) : le texte d'un bandeau, ou « sa page de profil rendue sans bandeau ».
+// Rattaché au compte CONNECTÉ dans l'onglet ; une autre page de profil que la sienne ne lève jamais rien.
+async function restrictionVue(msg, sender) {
+  const o = ongletCarte(sender);
+  if (!o || o.fenetre || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet' };
+  let dom = 'www.vinted.fr'; try { dom = new URL(o.url).hostname || dom; } catch (_) {}
+  const uid = await compteConnecte(dom).catch(() => null);
+  if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte' };
+  const k = String(uid);
+  const texte = typeof (msg && msg.texte) === 'string' ? msg.texte.slice(0, 900) : '';
+  const bandeau = texte ? crBandeau(texte) : null;
+  if (texte && !bandeau) return { ok: true, rien: true };
+  const page = String((msg && msg.membre) || '') === k ? 'profil' : 'autre';
+  if (!bandeau && page !== 'profil') return { ok: true, rien: true };
+  return noterRestriction(k, { bandeau, page });
+}
+function noterRestriction(uid, vu, maintenant = Date.now()) {
+  const k = String(uid);
+  const fait = chaineEtatCompte.then(async () => {
+    try {
+      const rows = await sbGet(`app_data?id=eq.${ETAT_COMPTE_ROW}&select=data`);
+      if (rows === null) { noterDiag('restriction_lecture_ratee'); return { ok: false, code: 'lecture' }; }   // pas su : rien d'écrit (§5)
+      const cur = (rows && rows[0] && rows[0].data) || {};
+      const comptes = (cur.comptes && typeof cur.comptes === 'object') ? { ...cur.comptes } : {};
+      const avant = comptes[k] && typeof comptes[k] === 'object' ? comptes[k] : {};
+      const f = crFusion(avant.restriction, vu, maintenant);
+      if (!f) return { ok: true, change: false };
+      comptes[k] = Object.assign({}, avant, { restriction: f.r });
+      const ok = await supabaseUpsert('app_data', [{ id: ETAT_COMPTE_ROW, data: Object.assign({}, cur, { comptes, majAt: new Date(maintenant).toISOString() }) }], 'id');
+      if (ok === false) { noterDiag('restriction_ecriture_ratee'); return { ok: false, code: 'ecriture' }; }
+      noterDiag(`restriction_${f.quoi}`);
+      if (f.quoi !== 'vue') {
+        try { await chrome.storage.local.remove(CB_MEMOIRE); } catch (_) {}
+        try { notifierApp({ type: 'maj', quoi: 'etatcompte', uid: k }); } catch (_) {}
+        const e = f.r;
+        const quand = e.jusqua ? ` jusqu'au ${e.jusqua.slice(8, 10)}/${e.jusqua.slice(5, 7)}/${e.jusqua.slice(0, 4)}` : '';
+        logActivity(f.quoi === 'levee' ? `✅ Restriction Vinted levée sur ce compte : l'automatique reprend selon tes réglages`
+          : e.sorte === 'restreint' ? `⚠ Vinted a restreint ce compte${quand} : plus rien d'automatique dessus` : `⛔ Vinted a suspendu ce compte : plus rien d'automatique dessus`);
+        signalerCompteBloque(true).catch(() => {});
+        _santeMemo = null;
+      }
+      return { ok: true, change: true, quoi: f.quoi };
+    } catch (_) { return { ok: false, code: 'erreur' }; }
+  });
+  chaineEtatCompte = fait.catch(() => null);
+  return fait;
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -23014,6 +23247,8 @@ async function secuGeste(pf, compte, sorte, mode, opts = {}) {
   if (!cle) return null;                       // compte illisible : les gardes d'avant décident (elles refusent)
   // (5.409) Vinted, compte bloqué et en pause sur SON choix : aucun geste automatique (un clic, lui, passe).
   if (pf === 'vinted' && mode !== 'clic') { const cb = await pauseCompteBloqueDit(compte); if (cb) return cb; }
+  // (5.553) Vinted, compte restreint / suspendu / banni : un CLIC que Vinted interdit (vendre, publier, modifier…) ne part pas.
+  if (pf === 'vinted' && mode === 'clic') { const cr = await restrictionCompteDit(compte, 'clic', sorte); if (cr) return cr; }
   // L'heure de la décision : jamais AVANT la fin d'une attente déjà faite (un minuteur
   // réveillé un peu tôt ne doit pas refaire attendre le même geste).
   let horloge = Date.now();
@@ -25651,6 +25886,9 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     const texteV=texteJamaisRepete(personnaliserMessageFavori(versionV.texte,login,undefined,infosV).slice(0,2000),login,await textesRecents(uid));
     if(texteV==null||!texteV.trim()){noterDiag('favori_texte_repete');return rep('refuse',0,'texte_interdit');}
     if(!texteSurVinted(texteV).ok){noterDiag('favori_texte_final_interdit');return rep('refuse',0,'texte_interdit');}
+    // 5.552 (`averifierseul`) : la conversation de CE favori gardée AVANT toute écriture (uuid, texte, article, acheteur) — un envoi
+    //    qui finit « à vérifier » est relu SEUL plus tard (`verifierFavorisAVerifier`, la même lecture que la relecture d'après l'envoi).
+    await noterFaitFavori(uid,body.notificationId,{envoi:{conv:uuid,req:1,t:String(texteV||'').slice(0,160),at:Date.now(),item:String(body.itemId),qui:String(body.recipientId)}});
     // 4c. L'offre, sur CETTE transaction.
     if(op){
       await pauseFavori('offre',uid);
@@ -25688,7 +25926,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
       //    ce texte) dedans ⇒ « envoyé » ; pas vu ⇒ « à vérifier » (jamais renvoyé : le registre `m` est posé).
       const vuR=await messageFavoriRelu(acc,uid,uuid,texteV,idMessageReponse(r.json));
       await noterTexteRecent(uid,texteV);
-      if(!vuR){noterDiag('favori_req_pas_relu');return rep('incertain',r.status,'reponse_inconnue');}
+      if(!vuR){noterDiag('favori_req_pas_relu');{const idm=idMessageReponse(r.json);if(idm){const fe=((await faitsFavoris(uid))[String(body.notificationId||'')]||{}).envoi;if(fe&&fe.conv===uuid)await noterFaitFavori(uid,body.notificationId,{envoi:Object.assign({},fe,{idm})});}}return rep('incertain',r.status,'reponse_inconnue');}
       noterDiag('favori_req_envoye');variante=Number.isInteger(versionV.n)&&versionV.n>0?versionV.n:null;await noterFaitFavori(uid,body.notificationId,{m:Date.now(),...(variante?{v:variante}:{}),t:String(texteV||'').slice(0,160)});await noterVarianteDerniere(uid,'favori',variante);await noterChoixFavori(uid,body,uuid,versionV,!!op);etape('confirmation');return rep('envoye',r.status);}
     if(r.status>=400&&r.status<500)await effacerRegistreFavori(uid,body.itemId,body.recipientId,'m');   // refusé net : pas parti
     {const t=await telephone(r);if(t)return t;}
@@ -29406,6 +29644,46 @@ async function attendreOffreMessage(jeton, e, etape) {
 //  Jamais pendant une pause de Vinted, une vérification, « Tout arrêter », un envoi en cours, un autre compte ; UNE conversation
 //  par passage, pas plus d'une fois toutes les 10 min par favori, sur le budget de LECTURE ; jamais une requête de VRM.
 const AVERIFIER_MEMO = 'vrmFavorisAVerifierVus', AVERIFIER_MS = 10 * 60000, AVERIFIER_APRES_MS = 2 * 60000;
+// ══ 5.552 (`averifierseul`, 5 déc. : « aucune ligne ne doit rester À vérifier pour que Julien la vérifie à la main ») ══════════
+//  Le chemin des REQUÊTES de la page (5.549, « comme Vintex ») garde lui aussi, au geste, la conversation de CE favori
+//  (`faits[nid].envoi` : `req: 1`, son uuid, le texte, l'id rendu par `replies`). Un envoi « à vérifier » y est RELU SEUL, la
+//  pause de Vinted passée (jamais pendant), par la MÊME lecture que la relecture d'après l'envoi (GET de la conversation depuis
+//  l'onglet vinted.fr, `vintedPage` : une requête à la fois, la pause posée sur tout 403/429, refusée pendant une pause), dans le
+//  budget de LECTURE (`gardeLecture`) :
+//    · SON texte (ou l'id rendu) retrouvé ⇒ « Envoyé » (`trancher` parti) ;
+//    · la conversation lue EN ENTIER (une page, chaque message écrit porte un auteur lu), aucun message de lui ⇒ « Pas parti »
+//      (`trancher` pas parti) et le registre « jamais deux fois » (`m`) effacé : il redevient envoyable ;
+//    · sinon RIEN n'est conclu, relu plus tard — au plus `AVERIFIER_MAX` relectures (espacées de plus en plus) ; après, la rangée
+//      dit en clair POURQUOI ce n'est pas confirmé (`faits[nid].verifFin.pourquoi`), jamais un faux « envoyé » ni « pas parti ».
+//  Les deux chemins (page et requêtes) comptent leurs relectures de la même façon (`memo[nid] = {at, n}`).
+const AVERIFIER_MAX = 5, AVERIFIER_DELAIS_MS = [0, 10 * 60000, 20 * 60000, 40 * 60000, 60 * 60000];
+const memoAVerifier = (v) => (v && typeof v === 'object' ? { at: Number(v.at) || 0, n: Number(v.n) || 0 } : Number(v) > 0 ? { at: Number(v), n: 1 } : { at: 0, n: 0 });
+const aVerifierDu = (mv, maintenant) => mv.n < AVERIFIER_MAX && !(maintenant - mv.at < (AVERIFIER_DELAIS_MS[mv.n] || AVERIFIER_MS));
+// L'issue d'une conversation relue par les requêtes de la page : true (SON message), false (lue en entier, rien de lui),
+//    sinon { pourquoi } — rien n'est conclu.
+function issueRelectureFavori(c, uid, texte, idMsg) {
+  if (!c) return { pourquoi: 'illisible' };
+  if (messageFavoriDans(c, uid, texte, idMsg)) return true;
+  const ms = Array.isArray(c.messages) ? c.messages : null;
+  if (!ms) return { pourquoi: 'forme' };
+  if (c.has_more === true || c.has_more_messages === true || Number(c.pagination && c.pagination.total_pages) > 1 || (c.pagination && c.pagination.has_next === true)) return { pourquoi: 'incomplete' };
+  if (ms.some((m) => !m || typeof m !== 'object' || (estEcritFavori(m) && texteMessageFavori(m).trim() && !auteurMessageFavori(m)))) return { pourquoi: 'auteur' };
+  if (monMessageFavori(ms, uid) === true) return { pourquoi: 'autre_texte' };
+  return false;
+}
+// 5.552 : CHEMIN DES REQUÊTES seulement (un envoi `req: 1`) — la conversation relue comme la relecture d'après l'envoi
+//    (`messageFavoriRelu`) : GET depuis l'onglet vinted.fr, sans paramètre, une requête, aucune écriture. Rend l'issue
+//    (`issueRelectureFavori`), ou { pause } (refusée, rien n'est parti), { sansPage }, { frein } (403/429/vérification : la pause posée).
+async function relireFavoriParRequetes(acc, uid, e) {
+  const uuid = String((e && e.conv) || '').toLowerCase();
+  if (!(e && e.req) || !RE_UUID_CONV.test(uuid)) return { pourquoi: 'illisible' };
+  const l = await vintedPage(acc, 'GET', adresseMessagerieVinted(acc.domain, uuid), null, { timeoutMs: 12000 });
+  if (l && l.pause && !l.robot) return { pause: true };
+  if (freinFavoriAuto(l)) return { frein: true };
+  if (l && l.sansPage) return { sansPage: true };
+  const c = l && l.ok ? convMessagerieLue(l.json, uuid) : null;
+  return issueRelectureFavori(c, uid, String(e.t || ''), String(e.idm || ''));
+}
 let _aVerifierEnVol = false;
 async function verifierFavorisAVerifier() {
   if (_aVerifierEnVol || _favorisCarteEnVol) return null;
@@ -29421,31 +29699,57 @@ async function verifierFavorisAVerifier() {
     if (!actif || String(actif) !== String(st.uid)) return null;
     const faits = await faitsFavoris(st.uid);
     let memo = {}; try { memo = (await chrome.storage.local.get(AVERIFIER_MEMO))[AVERIFIER_MEMO] || {}; } catch (_) { memo = {}; }
-    const j = jobs.find((x) => { const f = faits[x[0]]; const e = f && f.envoi; return e && ID_INTERFACE.test(String(e.conv || '')) && Date.now() - Number(e.at || 0) > AVERIFIER_APRES_MS && !(Date.now() - Number(memo[x[0]] || 0) < AVERIFIER_MS); });
+    const maintenant = Date.now();
+    const parReq = (e) => !!(e && e.req && RE_UUID_CONV.test(String(e.conv || '')));
+    const j = jobs.find((x) => { const f = faits[x[0]]; const e = f && f.envoi; return e && (ID_INTERFACE.test(String(e.conv || '')) || parReq(e)) && maintenant - Number(e.at || 0) > AVERIFIER_APRES_MS && aVerifierDu(memoAVerifier(memo[x[0]]), maintenant); });
     if (!j) return null;
     const nid = j[0], e = faits[nid].envoi;
     const acc = (await getStoredAccounts()).find((a) => String(a.vinted_user_id) === String(st.uid));
     if (!acc) return null;
     if (await gardeLecture(String(st.uid), acc, 'enligne').catch(() => ({ ok: false }))) return null;
-    memo[nid] = Date.now(); for (const k of Object.keys(memo).slice(0, Math.max(0, Object.keys(memo).length - 200))) delete memo[k];
-    try { await chrome.storage.local.set({ [AVERIFIER_MEMO]: memo }); } catch (_) {}
+    const avant = memoAVerifier(memo[nid]), essai = { at: Date.now(), n: avant.n + 1 };
+    const poserMemo = async (v) => { memo[nid] = v; for (const k of Object.keys(memo).slice(0, Math.max(0, Object.keys(memo).length - 200))) delete memo[k]; try { await chrome.storage.local.set({ [AVERIFIER_MEMO]: memo }); } catch (_) {} };
+    await poserMemo(essai);
+    // 5.552 : rien n'est conclu ⇒ la rangée dit où on en est (relu n fois, prochaine relecture) ; la dernière ⇒ POURQUOI, en clair.
+    const pasSu = async (pourquoi) => {
+      noterDiag('favori_a_verifier_pas_su');
+      const fin = essai.n >= AVERIFIER_MAX;
+      await noterFaitFavori(st.uid, nid, fin ? { verif: { n: essai.n, at: essai.at, pourquoi }, verifFin: { n: essai.n, at: essai.at, pourquoi } } : { verif: { n: essai.n, at: essai.at, pourquoi, prochain: essai.at + (AVERIFIER_DELAIS_MS[essai.n] || AVERIFIER_MS) } });
+      if (fin) { noterDiag('favori_a_verifier_abandon'); logActivity('💬 Favori « à vérifier » : pas confirmé après ' + essai.n + ' relectures sur Vinted — VRM ne le relit plus.'); }
+      return { nid, verdict: null, pourquoi, essai: essai.n, fin };
+    };
     noterDiag('favori_a_verifier_relu');
+    let parti = null;
+    if (parReq(e)) {
+      // 5.552 : la conversation relue comme après l'envoi — la page la relit (GET, sans paramètre), une requête, aucune écriture.
+      //    La lecture elle-même vit dans le chemin des REQUÊTES (`relireFavoriParRequetes`) : le chemin de la PAGE (ici, branche
+      //    `else`) reste sans aucune requête de VRM (audit-favoris-discretion D5b).
+      const iss = await relireFavoriParRequetes(acc, st.uid, e);
+      if (iss && iss.pause) { await poserMemo(avant); noterDiag('favori_a_verifier_pause'); return { nid, verdict: null, pourquoi: 'pause' }; }   // rien n'est parti : pas compté
+      if (iss && iss.sansPage) { await poserMemo(avant); return { nid, verdict: null, pourquoi: 'onglet' }; }   // pas d'onglet vinted.fr : rien n'est parti
+      if (iss && iss.frein) { noterDiag('favori_a_verifier_frein'); return pasSu('frein'); }
+      if (iss === true || iss === false) parti = iss;
+      else return pasSu(iss.pourquoi);
+    } else {
     const lp = await lirePageVinted(acc, 'lireConversation', { conv: String(e.conv), route: RE_UUID_CONV.test(String(e.route || '')) ? String(e.route) : '', cherche: String(e.t || ''), recharger: true });
-    if (!lp || !lp.ok || !lp.lu) { noterDiag('favori_a_verifier_illisible'); return { nid, verdict: null }; }
+    if (!lp || !lp.ok || !lp.lu) { noterDiag('favori_a_verifier_illisible'); return pasSu('illisible'); }
     const L = lp.lu;
     const ca = L.ancien && L.ancien.conversation && typeof L.ancien.conversation === 'object' && String(L.ancien.conversation.id) === String(e.conv) ? L.ancien.conversation : null;
     const cn = !ca && L.nouveau ? (L.nouveau.conversation && typeof L.nouveau.conversation === 'object' ? L.nouveau.conversation : L.nouveau) : null;
     const lue = ca || cn;
     const msgs = lue && Array.isArray(lue.messages) ? lue.messages : null;
     const plusLoin = !!(lue && (lue.has_more === true || lue.has_more_messages === true || Number(lue.pagination && lue.pagination.total_pages) > 1 || (lue.pagination && lue.pagination.has_next === true)));
-    let parti = null;
     if (L.texteVu === true) parti = true;
     else if (msgs) { const m = monMessageFavori(msgs, st.uid); if (m === true) parti = true; else if (m === false && !plusLoin) parti = false; }
-    if (parti === null) { noterDiag('favori_a_verifier_pas_su'); return { nid, verdict: null }; }
+    if (parti === null) return pasSu(!msgs ? 'illisible' : plusLoin ? 'incomplete' : 'auteur');
+    }
     const r = await apiFavorisCarte(String(st.uid), 'trancher', { notificationId: nid, parti, preuve: 'page' });
-    if (!r.ok) { noterDiag('favori_a_verifier_serveur'); return { nid, verdict: null }; }
-    if (parti) await noterFaitFavori(st.uid, nid, { m: Date.now(), vuPage: Date.now() });
-    else if (/^[1-9]\d{0,19}$/.test(String(e.item || '')) && /^[1-9]\d{0,19}$/.test(String(e.qui || ''))) await effacerRegistreFavori(st.uid, e.item, e.qui, 'm');
+    if (!r.ok) { await poserMemo(avant); noterDiag('favori_a_verifier_serveur'); return { nid, verdict: null, pourquoi: 'serveur' }; }   // VRM pas joint : relu plus tard, pas compté
+    if (parti) await noterFaitFavori(st.uid, nid, { m: Date.now(), vuPage: Date.now(), verif: null, verifFin: null });
+    else {
+      await noterFaitFavori(st.uid, nid, { verif: null, verifFin: null, pasParti: Date.now() });
+      if (/^[1-9]\d{0,19}$/.test(String(e.item || '')) && /^[1-9]\d{0,19}$/.test(String(e.qui || ''))) await effacerRegistreFavori(st.uid, e.item, e.qui, 'm');
+    }
     noterDiag(parti ? 'favori_a_verifier_parti' : 'favori_a_verifier_pas_parti');
     try { const g = await apiFavorisCarte(String(st.uid), null); const st2 = (await lireEtatFavorisCarte()) || st; if (g.ok && g.json && g.json.vue) { const jb = jobsDuLot(g.json.vue, st2.sel); if (jb) st2.jobs = jb; if (g.json.carte) st2.file = g.json.carte; await poserEtatFavorisCarte(st2); } } catch (_) {}
     logActivity(parti ? '💬 Favori « à vérifier » : le message est bien dans la conversation (vu par la page).' : '💬 Favori « à vérifier » : aucun message de toi dans la conversation (vu par la page) — pas parti.');
@@ -30470,6 +30774,8 @@ function santeCompte(f, maintenant = Date.now()) {
   const prudJ = n(x.prudenceJusqua) > maintenant ? n(x.prudenceJusqua) : null;
   const sortie = (etat, raison, geste, plus) => Object.assign({ etat, raison, geste }, plus || {});
   if (x.bloque === 'banni') return sortie('pause', 'bloque', 'bloque');
+  // (5.553) restreint / suspendu par Vinted (bandeau lu) : rien d'automatique jusqu'à la levée.
+  if (x.restriction && (x.restriction.sorte === 'restreint' || x.restriction.sorte === 'suspendu')) return sortie('pause', x.restriction.sorte, 'restreint', { date: x.restriction.jusqua || null });
   if (x.arret && ['captcha', 'moderation', 'deconnecte'].includes(x.arret.quoi)) return sortie('pause', x.arret.quoi, x.arret.quoi === 'captcha' ? 'verification' : x.arret.quoi === 'moderation' ? 'regarder' : 'reconnecter', { depuis: n(x.arret.depuis) });
   if (pauseJ) return sortie('pause', 'pause_vinted', 'attendre', { jusqua: pauseJ });
   if (h == null || maxH == null) return sortie('passu', 'passu', '');
@@ -30510,7 +30816,8 @@ async function santeComptes() {
     const favJour = l ? l.filter((e) => e && Number(e.t) >= minuit.getTime()).length : null;
     const etatCb = cb && cb.etats && cb.etats[uid] && (cb.etats[uid].etat === 'banni' || cb.etats[uid].etat === 'actif') ? cb.etats[uid].etat : null;
     const faits = { h: jg ? jg.h : null, maxH, j: jg ? jg.j : null, maxJ: jg && jg.maxJ != null ? jg.maxJ : null, complet: jg ? !!jg.complet : null,
-      refus, pauseJusqua: pause ? Number(pause.jusqua) || null : null, prudenceJusqua: jg && jg.prudence ? jg.prudence : null, arret, bloque: etatCb };
+      refus, pauseJusqua: pause ? Number(pause.jusqua) || null : null, prudenceJusqua: jg && jg.prudence ? jg.prudence : null, arret, bloque: etatCb,
+      restriction: cb && cb.etats ? (() => { const e = crEtat(cb.etats[uid]); return e && e.sorte !== 'banni' ? { sorte: e.sorte, jusqua: e.jusqua } : null; })() : undefined };
     const verdict = santeCompte(faits, t);
     comptes.push(Object.assign({ uid, nom: String((a && a.login) || '').slice(0, 60), favH, favJour, favMaxH: cad && Number(cad.favorisHeure) > 0 ? Number(cad.favorisHeure) : null,
       dernierCaptcha, pauseStatut: pause ? Number(pause.statut) || null : null }, faits, { arret: arret ? { quoi: arret.quoi, depuis: arret.depuis } : null }, { sante: verdict },
