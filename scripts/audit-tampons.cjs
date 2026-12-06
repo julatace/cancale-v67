@@ -54,6 +54,10 @@ function juger(src) {
     dit(T.estOrigine(T.reglageOrigine()) && !T.estOrigine(T.avecPlace(T.reglageOrigine(), 'k', 'n', { vx: 0.1, vy: 0.1, vw: 0.2 })), 'T7 « Revenir au réglage d’origine »');
     const c = T.texteDuCartouche({ num: true, titre: false, taille: true }, { numero: '7', titre: 'Veste 42', taille: '42' });
     dit(c.numero === '7' && c.titre === 'T 42', 'T7 cases : N° + taille sans le titre');
+    // (5 déc., Julien : « jamais par le titre ») Sans N° prouvé, le cartouche n'écrit JAMAIS le titre seul : l'état donné.
+    const s1 = T.texteDuCartouche({ num: true, titre: true, taille: true }, { numero: '', titre: 'Adidas Handball Spezial', taille: '38', sansNum: 'Attente Vinted' });
+    const s2 = T.texteDuCartouche({ num: true, titre: true, taille: false }, { numero: '  ', titre: 'Adidas Handball Spezial' });
+    dit(s1.numero === '' && s1.titre === 'Attente Vinted' && s2.titre === '' && !/Adidas/.test(s1.titre + s2.titre), 'T7 sans N° : l’état, jamais le titre seul');
     dit(JSON.stringify(T.contenuDuMode('rien')) === JSON.stringify({ num: false, titre: false, taille: false, mention: true }), 'T7 « Sans N° » : rien d’écrit que « Créé par vrm.center » (17 nov. : elle ne s’enlève plus)');
   } catch (e2) { dit(false, 'T7 règles pures : ' + String(e2.message || e2).slice(0, 120)); }
   // T8 — textes
@@ -82,10 +86,12 @@ function juger(src) {
       ['T4', (s) => ({ ...s, app: s.app.replace('imp.tampons = (impression && impression.tampons) || reglageTamponsChoisi();', 'imp.tampons = reglageTampons(null);') })],
       ['T4', (s) => ({ ...s, app: s.app.replace('if (imp.retour) imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, num: true, titre: true } };', '') })],
       ['T5', (s) => ({ ...s, app: s.app.replace('JSON.stringify([aEcrire(reglageTamponsChoisi()), reglageImpressionChoisi()])', 'JSON.stringify([reglageImpressionChoisi()])') })],
-      ['T6', (s) => ({ ...s, app: s.app.replace("    setApercuImpr({ choisies, format, tampons, places: {}, tous: true, sig, proprio });", "    attendrePuisOuvrir(sig, choisies, [], () => null);") })],
+      ['T6', (s) => ({ ...s, app: s.app.replace("    setApercuImpr({ choisies, format, tampons, places: {}, tous: true, sig, proprio, reessayer });", "    attendrePuisOuvrir(sig, choisies, [], () => null);") })],
       ['T6', (s) => ({ ...s, app: s.app.replace('composerLot(choisies, format, tampons, { places, pas:', 'composerLot(choisies, format, tampons, { pas:') })],
       ['T6', (s) => ({ ...s, app: s.app.replace('const choix = pos || (imp.places && imp.places.n !== undefined ? td.libreN : choisir ?', 'const choix = pos || (false ? td.libreN : choisir ?') })],
       ['T7', (s) => ({ ...s, T: { ...s.T, repousserHorsInterdits: (b) => ({ x: b.x, y: b.y, repousse: true }) } })],
+      // (5 déc.) le titre seul revient sur un cartouche sans N° (l'ancienne règle) ⇒ rouge.
+      ['T7', (s) => ({ ...s, T: { ...s.T, texteDuCartouche: (c, o = {}) => ({ numero: String(o.numero || '').trim(), titre: String(o.titre || '').trim() }) } })],
       ['T8', (s) => ({ ...s, langues: { ...s.langues, de: Object.fromEntries(Object.entries(s.langues.de).filter(([k]) => k !== 'tampons.apercu.tous')) } })],
     ];
     let rouges = 0;

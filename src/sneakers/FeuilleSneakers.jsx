@@ -11,7 +11,8 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, Bouton, Segmente, Tuiles, Tuile, Champ, Puce, Vide } from '../natif/index.js';
-import { ouvrirPanneau } from '../ouvrirPanneau.js';
+import { ouvrirPanneau, gesteDuPanneau } from '../ouvrirPanneau.js';
+import { BoutonCibles } from '../agir/Agir.jsx';   // (1er déc.) le lien vers le panneau, par la porte du compte (la ligne courte sinon)
 import { envoyerGeste } from '../agir/porte.js';   // LA FILE que l'extension exécute (geste 'baisser', file 'prix'), par la porte
 import { valeurStockCote } from './cote.js';
 import { entonnoirSites, FOURNIT } from './entonnoir.js';   // (28 nov., lot cote-entonnoir-prix) tous les sites
@@ -253,7 +254,7 @@ function VueMasse({ annonces, etat, ecrire, confirmer }) {
           ) : null}
           {liens.length ? <div className="snk-pad" data-snk-liens={String(liens.length)}>
             <p className="snk-note">{tr('snk.masse.panneau')}</p>
-            {liens.map((x) => <Bouton key={x.site + x.compte} variante="teinte" onClick={() => ouvrirPanneau({ site: x.site, compte: x.compte, page: x.page, ids: x.ids, action: x.action })} attrs={{ 'data-snk-lien-panneau': x.site, 'data-snk-lien-ids': x.ids.join(',') }}>{tr('snk.masse.ouvrirPanneau', { n: x.ids.length, site: NOM_SITE[x.site] })}</Bouton>)}
+            {liens.map((x) => <BoutonCibles key={x.site + x.compte} site={x.site} cibles={[{ site: x.site, compte: x.compte }]} geste={gesteDuPanneau(x.page, x.action)} pars={['panneau']} variante="teinte" onClick={() => ouvrirPanneau({ site: x.site, compte: x.compte, page: x.page, ids: x.ids, action: x.action })} attrs={{ 'data-snk-lien-panneau': x.site, 'data-snk-lien-ids': x.ids.join(',') }}>{tr('snk.masse.ouvrirPanneau', { n: x.ids.length, site: NOM_SITE[x.site] })}</BoutonCibles>)}
           </div> : null}
         </Groupe>
       )}

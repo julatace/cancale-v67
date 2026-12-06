@@ -35,7 +35,7 @@ const FENETRES = liste('FENETRES', '390,1512');
 const THEMES = liste('THEMES', 'clair,sombre');
 const ECRANS = liste('ECRANS', 'annonces,ventes,ventes-route,ventes-terminees,achats');
 const ATTENTE = Number(process.env.ATTENTE || 2200);
-const SITES = ['vinted', 'leboncoin', 'ebay', 'vestiaire'];
+const SITES = ['vinted', 'leboncoin', 'vestiaire', 'ebay'];   // (5 déc.) l'ordre du filtre depuis le 3 déc. (ORDRE_FILTRE, src/filtrePlateforme.js)
 
 function ajouterSite(b, site) {
   const x = baseSite(site);
@@ -77,7 +77,20 @@ async function aller(o, ecran) {
 }
 
 // Les entrées du filtre, telles qu'affichées. Téléphone : la rangée ; ordinateur : le menu « Site » ouvert.
-async function entrees(o, tel) {
+// (5 déc.) Ventes : la barre Plateformes · Comptes (src/natif/FiltrePlateformes.jsx `BarreSitesComptes`, choix multiples), la
+// même au téléphone et à l'ordinateur — ses entrées se lisent dans SA feuille « Plateformes » (logo, nombre, hauteur, coché).
+const FSC = require('./_fsc.cjs');
+const estFsc = (ecran) => /^(ventes|annonces|achats)/.test(ecran);   // (5 déc.) Annonces, puis Achats aussi
+const ecranFsc = (ecran) => (/^ventes/.test(ecran) ? 'ventes' : ecran);
+async function entreesFsc(o, tel, E = 'ventes') {
+  // (5 déc.) Les sites sont des PUCES de la rangée du haut (logo, nombre) — plus de feuille.
+  await o.pg.locator(`[data-fsc="${E}"] [data-fsc-choix="toutes"]`).filter({ visible: true }).first().waitFor({ timeout: 10000 }).catch(() => {});
+  const p = await FSC.puces(o.pg, E);
+  if (!p) return null;
+  return { choix: ((await FSC.lire(o.pg, E)) || {}).choix, options: p.filter((x) => !x.pasLu).map((x) => ({ cle: x.cle, n: x.n, logo: x.logo, presse: x.presse, h: x.h })) };
+}
+async function entrees(o, tel, ecran = '') {
+  if (estFsc(ecran)) return entreesFsc(o, tel, ecranFsc(ecran));
   // Le filtre n'a d'entrées qu'une fois les lignes lues : on l'attend (au plus 10 s ; absent ⇒ null, l'appelant juge).
   await o.pg.locator(tel ? '[data-fp]' : '[data-tt-filtre="site"]').filter({ visible: true }).first().waitFor({ timeout: 10000 }).catch(() => {});
   if (tel) {
@@ -100,7 +113,8 @@ async function entrees(o, tel) {
   });
   return r;
 }
-async function choisir(o, tel, cle) {
+async function choisir(o, tel, cle, ecran = '', telVrai = tel) {
+  if (estFsc(ecran)) { await FSC.choisirSite(o.pg, telVrai, ecranFsc(ecran), cle); await o.pg.waitForTimeout(900); return; }
   if (tel) { await o.pg.locator(`[data-fp] [data-fp-site="${cle}"]`).filter({ visible: true }).first().click(); }
   else {
     const ouvert = await o.pg.locator('[data-tt-filtre-choix^="site:"]').filter({ visible: true }).count();
@@ -126,7 +140,10 @@ async function lignes(o, ecran, tel) {
     const site = (e) => { const l = e.querySelector('.n-logo-site[data-site]'); return l ? l.getAttribute('data-site') : (e.getAttribute('data-vt-site') || e.getAttribute('data-toutes-vente') || ''); };
     if (ecran === 'achats') {
       const m = [...document.querySelectorAll('[data-achats-morceau]')];
-      return { morceaux: m.map((e) => ({ site: e.getAttribute('data-achats-morceau'), vu: !e.hidden && e.getClientRects().length > 0 })) };
+      // (5 déc.) Le morceau Vinted porte la VITRINE (sa grille mêle tous les sites) : montré sous n'importe quel site, il ne doit
+      // alors montrer QUE les tuiles du site choisi (jugées une par une, `data-av-tuile-site`).
+      return { morceaux: m.map((e) => ({ site: e.getAttribute('data-achats-morceau'), vu: !e.hidden && e.getClientRects().length > 0, vitrine: e.getAttribute('data-achats-morceau-vitrine') === '1' })),
+        tuiles: [...document.querySelectorAll('[data-av-tuile-site]')].filter(vis).map((e) => e.getAttribute('data-av-tuile-site')) };
     }
     let sel;
     if (ecran === 'annonces') sel = tel ? '[data-eg-article], .n-inv-case' : '[data-tt-ligne]';
@@ -158,8 +175,8 @@ async function principal() {
         try {
           await aller(o, ecran);
           // Le défaut : « Toutes ».
-          if (rangee) { const avant = await entrees(o, rangee); if (avant && avant.choix !== 'toutes') { await choisir(o, rangee, 'toutes'); } }
-          const E0 = await entrees(o, rangee);
+          if (rangee || estFsc(ecran)) { const avant = await entrees(o, rangee, ecran); if (avant && avant.choix !== 'toutes') { await choisir(o, rangee, 'toutes', ecran, tel); } }
+          const E0 = await entrees(o, rangee, ecran);
           if (!E0) {
             // Une liste d'UN seul site n'a pas de filtre (rien à filtrer) : on le vérifie sur ses lignes.
             const L = await lignes(o, ecran, tel);
@@ -168,7 +185,7 @@ async function principal() {
             continue;
           }
           dit(E0.options.length >= 3, `F1 ${ou} : le filtre est là (Toutes + au moins deux plateformes)`, E0);
-          if (!rangee) await o.pg.keyboard.press('Escape').catch(() => {});
+          if (!rangee && !estFsc(ecran)) await o.pg.keyboard.press('Escape').catch(() => {});
           const tout = E0.options.find((x) => x.cle === 'toutes');
           const sites = E0.options.filter((x) => x.cle !== 'toutes');
           dit(E0.options[0].cle === 'toutes' && sites.every((s) => SITES.includes(s.cle)) && sites.map((s) => s.cle).join() === SITES.filter((s) => sites.some((x) => x.cle === s)).join(),
@@ -181,17 +198,19 @@ async function principal() {
           else dit(tout && Number.isFinite(tout.n) && tout.n === somme, `F2 ${ou} : Toutes (${tout && tout.n}) = somme des plateformes (${somme})`, E0.options);
           await o.pg.screenshot({ path: path.join(SORTIE, `${ecran}-${fen}-${th}-toutes.png`) }).catch(() => {});
           for (const s of sites) {
-            await choisir(o, rangee, s.cle);
+            await choisir(o, rangee, s.cle, ecran, tel);
             // La capture : en haut de l'écran, la plateforme choisie (à l'ordinateur, le menu « Site » rouvert).
             if (s === sites[sites.length - 1] || s === sites[1]) {
               await o.pg.evaluate(() => { window.scrollTo(0, 0); document.querySelectorAll(".n-page, .vrm-main, main").forEach((e) => { e.scrollTop = 0; }); });
-              if (!rangee) { await o.pg.locator("[data-tt-filtre=\"site\"]").filter({ visible: true }).first().click().catch(() => {}); await o.pg.waitForTimeout(300); }
+              if (!rangee && !estFsc(ecran)) { await o.pg.locator("[data-tt-filtre=\"site\"]").filter({ visible: true }).first().click().catch(() => {}); await o.pg.waitForTimeout(300); }
               await o.pg.screenshot({ path: path.join(SORTIE, `${ecran}-${fen}-${th}-${s.cle}.png`) }).catch(() => {});
-              if (!rangee) await o.pg.keyboard.press("Escape").catch(() => {});
+              if (!rangee && !estFsc(ecran)) await o.pg.keyboard.press("Escape").catch(() => {});
             }
             const L = await lignes(o, ecran, tel);
             if (ecran === 'achats') {
-              dit(L.morceaux.length > 0 && L.morceaux.every((m) => m.vu === (m.site === s.cle)), `F3 ${ou} · ${s.cle} : seul le morceau de ${s.cle} est montré`, L.morceaux);
+              const vitr = L.morceaux.some((m) => m.vitrine && m.vu);
+              dit(L.morceaux.length > 0 && L.morceaux.every((m) => m.vu === (m.site === s.cle) || (m.vitrine && m.vu)), `F3 ${ou} · ${s.cle} : seul le morceau de ${s.cle} est montré (la vitrine, qui porte tous les sites, à part)`, L.morceaux);
+              if (vitr) dit(L.tuiles.length > 0 && L.tuiles.every((x) => x === s.cle), `F3 ${ou} · ${s.cle} : la vitrine ne montre que des achats ${s.cle} (${L.tuiles.length})`, L.tuiles.slice(0, 12));
             } else {
               // Chaque ligne montrée est de CE site (Annonces : un article peut être sur plusieurs sites, il doit être sur celui-ci).
               const hors = L.sites.filter((x) => !x.includes(s.cle));
@@ -208,12 +227,12 @@ async function principal() {
           }
           // F4 : retenu après rechargement.
           const dernier = sites[1] || sites[0];
-          await choisir(o, rangee, dernier.cle);
+          await choisir(o, rangee, dernier.cle, ecran, tel);
           await aller(o, ecran);
-          const E1 = await entrees(o, rangee);
+          const E1 = await entrees(o, rangee, ecran);
           dit(E1 && E1.choix === dernier.cle, `F4 ${ou} : « ${dernier.cle} » retenu après rechargement`, E1 && E1.choix);
-          if (!rangee) await o.pg.keyboard.press('Escape').catch(() => {});
-          await choisir(o, rangee, 'toutes');
+          if (!rangee && !estFsc(ecran)) await o.pg.keyboard.press('Escape').catch(() => {});
+          await choisir(o, rangee, 'toutes', ecran, tel);
           const debord = await o.pg.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
           dit(!debord, `F6 ${ou} : rien ne déborde`);
         } catch (e) { rouges++; console.log(`  ❌ ${ou} : ${String(e.message || e).slice(0, 200)}`); }
@@ -227,7 +246,7 @@ async function principal() {
       await o.pg.evaluate(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.setItem('vrm_filtre_plateformes', JSON.stringify({ ventes: 'vestiaire', annonces: 'vestiaire', achats: 'vestiaire' })); } catch (_) {} });
       for (const ecran of ['annonces', 'ventes', 'achats']) {
         await aller(o, ecran);
-        const E0 = await entrees(o, true);
+        const E0 = await entrees(o, true, ecran);
         dit(!!E0 && !E0.options.some((x) => x.cle === 'vestiaire') && E0.choix === 'toutes', `F5 390 ${ecran} : sans donnée Vestiaire, aucune entrée Vestiaire (choix rangé « vestiaire » ⇒ Toutes)`, E0);
       }
       await o.ctx.close();

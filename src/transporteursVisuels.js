@@ -108,6 +108,11 @@ export const DESSINS_TRANSPORTEURS = Object.freeze({
   // Logistics, `CARRIERS.amazon` de l'app) : aucun tracé libre ⇒ son nom écrit en minuscules, à l'encre de la marque, et la
   // flèche-sourire orange simplifiée dessous (usage nominatif, comme les autres mots-symboles ici).
   amazon: { fond: '#FFFFFF', svg: `<text x="16" y="17.2" text-anchor="middle" fill="#232F3E" font-family="-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="9.4" letter-spacing="-0.3" textLength="24" lengthAdjust="spacingAndGlyphs">amazon</text><path d="M7.4 20.6C12.6 23.6 19.6 23.6 24.2 20.4" fill="none" stroke="#FF9900" stroke-width="1.9" stroke-linecap="round"/><path d="M22.2 19.4 24.6 20.2 23.9 22.6" fill="none" stroke="#FF9900" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>` },
+  // (1er déc., lot achats-suivi-complet — Julien : « je veux vraiment tous les transporteurs ») Les codes que Vinted écrit sur
+  // le trajet d'un achat venu d'Italie (« BRT-SHOP-IT ») et d'Espagne (« SEUR-SHOP-ES ») — MESURÉS sur ses lignes de suivi.
+  // Aucun tracé libre : le mot-symbole en NOIR sur blanc (le rouge de BRT est réservé au doublon de N°, §7), le mot fait la marque.
+  brt: { fond: '#FFFFFF', svg: `<text x="16" y="20.2" text-anchor="middle" fill="#1D1D1F" font-family="-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif" font-weight="900" font-size="12" letter-spacing="-0.2" textLength="22" lengthAdjust="spacingAndGlyphs">BRT</text>` },
+  seur: { fond: '#FFFFFF', svg: `<text x="16" y="20" text-anchor="middle" fill="#1D1D1F" font-family="-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif" font-weight="900" font-size="10.6" letter-spacing="-0.3" textLength="24" lengthAdjust="spacingAndGlyphs">SEUR</text>` },
   colisprive: { fond: '#EE7203', svg: `<text x="16" y="14.6" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="8.8" letter-spacing="-0.3" textLength="20" lengthAdjust="spacingAndGlyphs">Colis</text><text x="16" y="24.4" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="8.8" letter-spacing="-0.3" textLength="20" lengthAdjust="spacingAndGlyphs">Privé</text>` },
 });
 
@@ -132,6 +137,8 @@ export const TRANSPORTEURS = Object.freeze({
   dhl:          { nom: 'DHL',           logos: [], marque: { fond: '#FFCC00', encre: '#1D1D1B', sigle: 'DHL' } },
   fedex:        { nom: 'FedEx',         logos: [], marque: { fond: '#FFFFFF', encre: '#1D1D1F', sigle: 'FX' } },
   amazon:       { nom: 'Amazon',        logos: [], marque: { fond: '#FFFFFF', encre: '#232F3E', sigle: 'AZ' } },
+  brt:          { nom: 'BRT',           logos: [], marque: { fond: '#FFFFFF', encre: '#1D1D1F', sigle: 'BRT' } },
+  seur:         { nom: 'SEUR',          logos: [], marque: { fond: '#FFFFFF', encre: '#1D1D1F', sigle: 'SR' } },
 });
 
 const sansAccents = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -161,6 +168,9 @@ export function cleTransporteur(raw) {
   if (/\bdhl\b/.test(s)) return 'dhl';
   if (/fedex/.test(s)) return 'fedex';
   if (/amazon/.test(s)) return 'amazon';
+  // (1er déc., achats-suivi-complet) Les codes de trajet Vinted d'un achat venu d'ailleurs (mesurés : « BRT-SHOP-IT », « SEUR-SHOP-ES »).
+  if (/^brt\b/.test(s)) return 'brt';
+  if (/^seur\b/.test(s)) return 'seur';
   return null;
 }
 
@@ -182,6 +192,10 @@ export function svgMarque(cle, taille = 18) {
 }
 
 const CHRONO_STRICT = /^[A-Z]{2}\d{9}[A-Z]{2}$/;
+// (1er déc., achats-suivi-complet) Ce qu'une source écrit sans NOMMER un transporteur : « autre », « PRO-CARRIER » (le code de
+// trajet Vinted d'un colis confié à un transporteur « pro » à l'étranger — MESURÉ : 7 achats, n° postaux S10 « CP…IE »). Jamais
+// recopié comme un nom : le PAYS lu dans le n° le dit (`colisInternational`), sinon « pas encore dit ».
+export const DECLARE_GENERIQUE = /^(autre|generic|transporteur|colis|other|pro[\s_-]*carrier)$/i;
 // Un transporteur NOMMÉ l'emporte sur « vinted » (le défaut d'un e-mail shipping@).
 const rang = (c) => (!c ? 0 : c === 'vinted' ? 1 : 2);
 
@@ -253,10 +267,10 @@ export function transporteurDuColis({ declare = '', suivi = '', transp = null, s
   // (6 nov.) Un n° postal international (S10 « …IE ») : son PAYS, lu dans le n°,
   // jamais un transporteur deviné (suivi-colis.js, `colisInternational`).
   const inter = colisInternational(n);
-  if (inter && !String(declare || '').trim()) return { cle: null, nom: inter, source: 'pays' };
+  if (inter && (!String(declare || '').trim() || DECLARE_GENERIQUE.test(String(declare).trim()))) return { cle: null, nom: inter, source: 'pays' };
   // Un transporteur écrit mais inconnu de VRM : recopié tel quel (borné).
   const brut = String(declare == null ? '' : declare).replace(/\s+/g, ' ').trim();
-  if (brut && !/^(autre|generic|transporteur|colis|other)$/i.test(brut) && !/^[a-z0-9_]+$/.test(brut)) return { cle: null, nom: brut.slice(0, 30), source: 'plateforme' };
+  if (brut && !DECLARE_GENERIQUE.test(brut) && !/^[a-z0-9_]+$/.test(brut)) return { cle: null, nom: brut.slice(0, 30), source: 'plateforme' };
   return { cle: null, nom: '', source: null };
 }
 

@@ -25,6 +25,11 @@
 //   6. la capture passive (SA page charge la liste) : rangée sans `item_id`, et le
 //      `status` que la page envoie est appris puis repris par la moisson suivante ;
 //   7. un 429 reçu sur la nouvelle liste arrête la série (frein).
+//  5.533 (4 déc., MESURÉ chez lui : 404 × 10 sur la lecture de l'extension, 200 sur celle de SA page) : le faux
+//  Vinted ne répond QU'À la requête que sa page envoie (son `status`, une valeur qui n'est pas un simple mot,
+//  son `per_page`), 404 à toute autre — comme le vrai. Chaque scénario commence donc par SA page qui charge la liste ;
+//   0. tant que sa page ne l'a jamais chargée : AUCUNE requête (jamais deviner), noté, rien d'écrit ;
+//   8. sa page charge DEUX onglets (deux filtres) : les deux sont rejoués à l'identique, rien d'autre.
 //  Usage : node scripts/audit-commandes-nouvelle-liste.cjs [--src f] [--mutation nom]
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm');
@@ -39,7 +44,11 @@ const MUTATIONS = {
   // l'item_id redeviendrait exigé par la capture passive
   itemid: [[`    const cote = o ? coteEscrow(url, el) : null;`, `    const cote = o && /^[1-9]\\d*$/.test(String(el.item_id == null ? '' : el.item_id)) ? coteEscrow(url, el) : null;`]],
   // le statut envoyé par la page ne serait plus appris
-  statut: [[`    if (st != null && /^[a-z][a-z_]{0,29}$/i.test(st)) statuts[st] = Date.now();`, ``]],
+  statut: [[`      if (!/^[\\w.-]{1,30}$/.test(k) || !RE_VAL_MODELE.test(v)) return null;   // forme inconnue : rien d'appris`, `      if (k === 'status') continue;`]],
+  // sans modèle appris, la moisson appellerait la liste sans filtre (la 5.510 : 404 chez lui)
+  devine: [[`          if (!modeles.length) return null;`, `          if (!modeles.length) modeles.push({ chemin: '/escrow-orders/api/v2/current-user/escrow-orders', params: [['per_page', '20'], ['type', type]] });`]],
+  // une seule ligne incertaine ferait jeter toute la page captée (la 5.510)
+  toutourien: [[`    if (cote) out[cote].push(o);`, `    if (!cote) return null; out[cote].push(o);`]],
   // une ligne sans n° de transaction serait gardée
   identite: [[`  if ((typeof tx !== 'number' && typeof tx !== 'string') || !RE_ID_ESCROW.test(String(tx))) return null;`, ``]],
 };
@@ -87,6 +96,9 @@ const VENTES_P1 = [nouvelle(7101, 'Vente neuve 7101', 'Bordereau envoyé au vend
 for (let i = 0; i < 17; i++) VENTES_P1.push(nouvelle(7200 + i, 'Vente neuve ' + (7200 + i), FINAL, 'completed'));
 VENTES_P1.push(Object.assign(nouvelle(0, 'Sans identité', FINAL, 'completed'), { transaction_id: null }));
 const VENTES_P2 = [nouvelle(7102, 'Vente neuve 7102', FINAL, 'completed')];
+// Les filtres que SA page envoie (valeurs FACTICES qui ne sont pas un simple mot, comme chez lui : la 5.510 les refusait).
+const STATUTS_PAGE = ['en-cours.1,2', 'fini|tout'];
+const urlPage = (type, statut) => `https://www.vinted.fr/escrow-orders/api/v2/current-user/escrow-orders?page=1&per_page=20&type=${type}&status=${encodeURIComponent(statut)}`;
 const ACHATS_P1 = [nouvelle(8101, 'Achat neuf 8101', 'Colis disponible au point relais', 'needs_action')];
 
 function monter(etat) {
@@ -105,6 +117,8 @@ function monter(etat) {
       if (/^\/escrow-orders\/api\/v2\/current-user\/escrow-orders\?/.test(ch)) {
         if (etat.nouvelleKO) return { status: etat.nouvelleKO, body: { code: etat.nouvelleKO } };
         const u = new URL('https://www.vinted.fr' + ch);
+        // Comme le vrai (mesuré le 4 déc.) : seule la requête de SA page répond, toute autre ⇒ 404.
+        if (!STATUTS_PAGE.includes(u.searchParams.get('status')) || u.searchParams.get('per_page') !== '20') return { status: 404, body: { code: 404 } };
         const page = Number(u.searchParams.get('page')) || 1, type = u.searchParams.get('type');
         if (type === 'sold') return { status: 200, body: page === 1 ? pageNouvelle(VENTES_P1, 1, 21) : page === 2 ? pageNouvelle(VENTES_P2, 2, 21) : pageNouvelle([], page, 21) };
         if (type === 'purchased') return { status: 200, body: pageNouvelle(ACHATS_P1, 1, 1) };
@@ -122,20 +136,36 @@ function monter(etat) {
   const cmds = (type) => (((f.lignes[`harvest_${UID}_${type}`] || {}).payload || {}).my_orders || []);
   const tx = (type) => cmds(type).map((o) => String(o.transaction_id));
   const capCmd = (type) => (f.lignes[`harvest_${UID}_${type}`] || {}).capturedAt;
-  return { f, avance, reqNouv, cmds, tx, capCmd };
+  // SA page charge la liste (capture passive) : une page vide suffit à apprendre la requête, rien n'est rangé.
+  const pageCharge = async (statut = STATUTS_PAGE[0], types = ['sold', 'purchased']) => {
+    for (const t of types) await f.ctx.storeHarvest('www.vinted.fr', 'escrow_orders', null, JSON.stringify(pageNouvelle([], 1, 0)), urlPage(t, statut));
+  };
+  return { f, avance, reqNouv, cmds, tx, capCmd, pageCharge };
 }
 
 (async () => {
-  console.log('\n── 1-4. my_orders à 404, la nouvelle liste servie dans la forme mesurée');
+  console.log('\n── 0. Sa page n’a jamais chargé la liste : rien n’est deviné');
+  await essaie('jamais', async () => {
+    const m = monter({});
+    await m.f.ctx.runActiveUnPassage();
+    dit(m.reqNouv().length === 0, '0. aucune requête vers la nouvelle liste (aucune adresse devinée)', JSON.stringify(m.reqNouv().map((x) => x.chemin)));
+    dit(m.tx('orders_sold').join(',') === '7001,7002,7003' && m.capCmd('orders_sold') === AVANT, '0. rien d’écrit (rien lu ≠ rien)');
+    const d = m.f.j.diags;
+    dit(d.includes('lecture_commandes_modele_absent_sold') && d.includes('lecture_commandes_modele_absent_purchased'), '0. noté, pour que l’app dise le geste', JSON.stringify(d.filter((k) => /commandes/.test(k))));
+  });
+
+  console.log('\n── 1-4. my_orders à 404, sa page a chargé la liste, la moisson la rejoue');
   await essaie('lecture', async () => {
     const m = monter({});
+    await m.pageCharge();
     await m.f.ctx.runActiveUnPassage();
     const r = m.reqNouv();
     const sold = r.filter((x) => /[?&]type=sold(&|$)/.test(x.chemin)), achat = r.filter((x) => /[?&]type=purchased(&|$)/.test(x.chemin));
     dit(sold.length >= 1 && achat.length >= 1, '1. la nouvelle liste est lue pour les ventes ET les achats', `${sold.length} lecture(s) ventes, ${achat.length} achats`);
     dit(r.length > 0 && r.every((x) => x.origine === 'page' && x.methode === 'GET'), '1. par la PAGE (moisson dans l’onglet vinted.fr), en lecture seule', JSON.stringify(r.map((x) => [x.origine, x.methode])));
     dit(sold.some((x) => /[?&]page=2(&|$)/.test(x.chemin)) && !sold.some((x) => /[?&]page=3(&|$)/.test(x.chemin)), '1. toutes les pages annoncées (2 sur 2), pas une de plus', JSON.stringify(sold.map((x) => x.chemin)));
-    dit(r.every((x) => /[?&]per_page=20(&|$)/.test(x.chemin)), '1. avec le `per_page` que la page envoie (20)', JSON.stringify(r.map((x) => x.chemin)));
+    dit(r.length > 0 && r.every((x) => /[?&]per_page=20(&|$)/.test(x.chemin)), '1. avec le `per_page` que la page envoie (20)', JSON.stringify(r.map((x) => x.chemin)));
+    dit(r.length > 0 && r.every((x) => new URL('https://www.vinted.fr' + x.chemin).searchParams.get('status') === STATUTS_PAGE[0]), '1. avec le filtre EXACT que sa page envoie (rejoué tel quel, même s’il n’est pas un simple mot)', JSON.stringify(r.map((x) => x.chemin)));
     const t = m.tx('orders_sold');
     dit(['7101', '7102', '7200', '7216'].every((k) => t.includes(k)), '2. les ventes neuves sont rangées (pages 1 et 2)', `${t.length} vente(s) : ${t.slice(0, 6).join(',')}…`);
     dit(['7001', '7002', '7003'].every((k) => t.includes(k)) && t.length === new Set(t).size, '2. les ventes déjà rangées RESTENT (fusion par n° de transaction, jamais remplacée)', `${t.length} : ${t.join(',')}`);
@@ -168,6 +198,7 @@ function monter(etat) {
   console.log('\n── 5. La nouvelle liste en échec aussi (404) : rien n’est écrit');
   await essaie('echec', async () => {
     const m = monter({ nouvelleKO: 404 });
+    await m.pageCharge();
     await m.f.ctx.runActiveUnPassage();
     dit(m.reqNouv().length >= 1, '5. elle a été essayée', `${m.reqNouv().length} requête(s)`);
     dit(m.tx('orders_sold').join(',') === '7001,7002,7003' && m.capCmd('orders_sold') === AVANT, '5. les ventes rangées restent ENTIÈRES, date inchangée (rien lu ≠ rien)', m.tx('orders_sold').join(','));
@@ -179,10 +210,10 @@ function monter(etat) {
   await essaie('passive', async () => {
     const m = monter({});
     if (typeof m.f.ctx.storeHarvest !== 'function') { dit(false, '6. `storeHarvest` existe'); return; }
-    const url = 'https://www.vinted.fr/escrow-orders/api/v2/current-user/escrow-orders?page=1&per_page=20&type=purchased&status=filtre_factice';
-    await m.f.ctx.storeHarvest('www.vinted.fr', 'escrow_orders', null, JSON.stringify(pageNouvelle([nouvelle(8301, 'Achat vu par la page', 'Commande expédiée', 'shipped')], 1, 1)), url);
+    const url = urlPage('purchased', STATUTS_PAGE[1]);
+    await m.f.ctx.storeHarvest('www.vinted.fr', 'escrow_orders', null, JSON.stringify(pageNouvelle([nouvelle(8301, 'Achat vu par la page', 'Commande expédiée', 'shipped'), Object.assign(nouvelle(0, 'Sans identité', FINAL, 'completed'), { transaction_id: null })], 1, 2)), url);
     const a = m.tx('orders_purchased');
-    dit(a.includes('8301') && a.includes('8001') && a.includes('8002'), '6. rangée sans `item_id`, fusionnée (les anciens restent)', a.join(','));
+    dit(a.includes('8301') && a.includes('8001') && a.includes('8002'), '6. rangée sans `item_id`, fusionnée (les anciens restent) — une ligne incertaine écartée n’empêche pas les autres', a.join(','));
     const forme = m.f.lignes[`harvest_${UID}_forme_escrow_orders`] || {};
     dit(forme.rangee === true && !/8301|Achat vu/.test(JSON.stringify(forme)), '6. la forme est gardée sans aucune valeur personnelle', JSON.stringify(forme).slice(0, 200));
     // La moisson suivante reprend le `status` que la page a envoyé.
@@ -190,15 +221,29 @@ function monter(etat) {
     const n0 = m.reqNouv().length;
     await m.f.ctx.runActiveUnPassage();
     const r = m.reqNouv().slice(n0);
-    dit(r.length > 0 && r.every((x) => /[?&]status=filtre_factice(&|$)/.test(x.chemin)), '6. le `status` envoyé par la page est appris et repris (jamais deviné)', JSON.stringify(r.map((x) => x.chemin)));
+    const achatsRejoues = r.filter((x) => /[?&]type=purchased(&|$)/.test(x.chemin));
+    dit(achatsRejoues.length > 0 && achatsRejoues.every((x) => new URL('https://www.vinted.fr' + x.chemin).searchParams.get('status') === STATUTS_PAGE[1]), '6. le `status` envoyé par la page est appris et repris (jamais deviné)', JSON.stringify(r.map((x) => x.chemin)));
+    dit(!r.some((x) => /[?&]type=sold(&|$)/.test(x.chemin)), '6. le côté que sa page n’a pas chargé (ventes) n’est pas demandé', JSON.stringify(r.map((x) => x.chemin)));
   });
 
   console.log('\n── 7. Un 429 sur la nouvelle liste arrête la série');
   await essaie('frein', async () => {
     const m = monter({ nouvelleKO: 429 });
+    await m.pageCharge();
     await m.f.ctx.runActiveUnPassage();
     dit(m.reqNouv().length === 1, '7. une seule requête, puis plus rien (frein)', `${m.reqNouv().length} requête(s)`);
     dit(m.tx('orders_sold').join(',') === '7001,7002,7003', '7. rien d’écrit');
+  });
+
+  console.log('\n── 8. Sa page charge deux onglets (deux filtres) : les deux sont rejoués');
+  await essaie('onglets', async () => {
+    const m = monter({});
+    await m.pageCharge(STATUTS_PAGE[0], ['sold']);
+    await m.pageCharge(STATUTS_PAGE[1], ['sold']);
+    await m.f.ctx.runActiveUnPassage();
+    const st = new Set(m.reqNouv().map((x) => new URL('https://www.vinted.fr' + x.chemin).searchParams.get('status')));
+    dit(st.size === 2 && STATUTS_PAGE.every((v) => st.has(v)), '8. chaque filtre de sa page est rejoué, aucun autre', JSON.stringify([...st]));
+    dit(m.tx('orders_sold').includes('7101'), '8. les ventes sont rangées');
   });
 
   console.log(`\n${ko ? '❌' : '✅'} ${ok} contrôle(s) bon(s), ${ko} en échec`);

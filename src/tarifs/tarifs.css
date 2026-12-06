@@ -11,7 +11,7 @@
   font: 17px/1.47 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased;
 }
 :root[data-theme="dark"] .vt {
-  --vt-fond: #000000; --vt-carte: #1C1C1E; --vt-encre: #F5F5F7; --vt-gris: #98989D; --vt-filet: rgba(84,84,88,.5);
+  --vt-fond: #22262B; --vt-carte: #2E3339; --vt-encre: #F5F5F7; --vt-gris: #98989D; --vt-filet: rgba(84,84,88,.5);
   --vt-accent: #16181D; --vt-lien: #F4F4F5; --vt-teinte: rgba(22, 24, 29,.18); 
   --vt-lumiere: radial-gradient(70% 55% at 12% 0%, rgba(22, 24, 29,.36), transparent 70%), radial-gradient(60% 45% at 92% 6%, rgba(244, 244, 245,.22), transparent 70%);
   --vt-encre-carte: linear-gradient(155deg, #2C2C2E 0%, #28282E 60%, #35353C 100%);

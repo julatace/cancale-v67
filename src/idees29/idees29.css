@@ -20,7 +20,6 @@
   .n-i29-calc-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .n-i29-calc-somme { font: 400 15px/20px var(--n-police); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
   .n-i29-calc-somme b { color: var(--n-encre); font-weight: 600; }
-  .n-i29-calc-raison { font: 400 14px/19px var(--n-police); color: var(--n-encre-2); margin: 0; }
   .n-i29-calc .n-i29-puces { margin: 0; }
   /* Dans la fiche, la puce garde ses 44 px au doigt par sa marge intérieure (la pilule reste 32). */
   .n-i29-calc .n-i29-puce { padding: 6px 0; box-sizing: content-box; }

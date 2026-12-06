@@ -230,6 +230,7 @@ export default {
   "ea.raf.declencher": "Hacer la foto",
   "ea.raf.terminer": "Terminar",
   "ea.raf.terminerN": "Terminar ({n})",
+  "ea.raf.terminerVide": "Haz al menos una foto",
   "ea.grille.couverture": "Portada",
   "ea.grille.couvertureN": "Foto {n}, la portada",
   "ea.grille.mettreCouverture": "Poner la foto {n} de portada",
@@ -281,5 +282,8 @@ export default {
   "nv.enAttente": "Mis N.º en espera",
   "nv.enAttenteSous": "Carpetas preparadas, sin publicar",
   "nv.enAttenteVide": "Ninguno por ahora",
+  "nv.court.galerie": "Mis fotos",
+  "nv.court.enAttente": "En espera",
+  "nv.ile.fermer": "Cerrar",
   "ea.grille.etat.file": "esperando su turno",
 };

@@ -69,7 +69,9 @@ export function creerFiltreSupprimes(fetchOrig, base, lire = lireSupprimes) {
     const methode = String((init && init.method) || 'GET').toUpperCase();
     if (init && init.vrmVoirSupprimes) return fetchOrig(input, init);
     if (url == null || methode !== 'GET' || url.indexOf(prefixe) !== 0 || url.indexOf('harvest') < 0) return fetchOrig(input, init);
-    if (enteteRange(init && init.headers)) return fetchOrig(input, init);
+    // Une PAGE (en-tête `Range`, ou `offset=` dans l'adresse : `lireTout` depuis le 5 déc.) passe intacte : raccourcie ici, elle
+    // ferait croire à `lireTout` que la liste est finie (il filtre lui-même, UNE fois, après la dernière page).
+    if (enteteRange(init && init.headers) || /[?&]offset=\d/.test(url)) return fetchOrig(input, init);
     const s = lire();
     if (!s.size) return fetchOrig(input, init);
     return Promise.resolve(fetchOrig(input, init)).then(async (r) => {

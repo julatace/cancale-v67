@@ -126,7 +126,9 @@ function cablage(parler) {
   const fs2 = require('fs'), p2 = require('path');
   const app = lire('src/App.jsx');
   dit(!fs2.existsSync(p2.join(__dirname, '..', 'src', 'FavorisVinted.jsx')) && !fs2.existsSync(p2.join(__dirname, '..', 'src', 'FavorisSansVente.jsx')), 'H1 (20 nov.) l’écran des favoris de l’app est retiré');
-  dit(/<FavorisDansExtension nomCompte=/.test(app) && /<RangeeExtension action="favoris"/.test(app), 'H2 (20 nov.) la zone Favoris ouvre « Écrire aux favoris dans l’extension »');
+  // (5 déc., ext. 5.560 `favorispilote`) la zone Favoris PILOTE l'envoi que fait l'extension (src/favorisPilote/) : chaque geste
+  //    est une commande pour l'extension ; les réglages automatiques restent dans le panneau.
+  dit(/<FavorisDansExtension nomCompte=/.test(app) && /<PiloteFavoris comptes=/.test(app) && /<RangeeExtension action="automatisations" ids=\{\['favoris'\]\}/.test(app), 'H2 (5 déc.) la zone Favoris : l’envoi piloté depuis VRM (par l’extension), les réglages automatiques dans le panneau');
   dit(!/endpoint:'\/vrm\/favoris'/.test(app), 'H3 (20 nov.) l’app n’envoie aucun message aux favoris');
   return ko;
 }

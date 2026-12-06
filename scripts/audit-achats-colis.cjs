@@ -85,6 +85,11 @@ async function controles(mutations) {
     const L = ac.rangerAchats([{ cle: 'h', statut: 'arrive', t: 5 }, { cle: 'r', statut: 'route', t: 4 }, { cle: 'v', statut: 'renvoyer', t: 3 }, { cle: 'p', statut: 'retirer', t: 1, point: { cle: 'P1', nom: 'X' } }]);
     return L.map((l) => l.cle).join('') === 'pvrh' && L.map((l) => l.groupe.sorte).join(',') === 'point,renvoyer,route,histo';
   });
+  essai('C1b (4 déc., Julien) un colis RETOURNÉ à l’expéditeur n’est jamais sous « À renvoyer » (le retour que TU postes) : son groupe « Renvoyé à l’expéditeur »', () => {
+    const L = ac.rangerAchats([{ cle: 'v', statut: 'renvoyer', t: 3 }, { cle: 'x', statut: 'retourne', t: 2 }]);
+    const fr = require('fs').readFileSync(require('path').join(__dirname, '..', 'src/i18n/langues/fr/achatsColis.js'), 'utf8');
+    return L.find((l) => l.cle === 'x').groupe.sorte === 'retourne' && L.find((l) => l.cle === 'v').groupe.sorte === 'renvoyer' && /"ac\.section\.retourne": "Renvoyé à l’expéditeur"/.test(fr);
+  });
   essai('C2 deux points du même nom (deux identités) : deux groupes', () => {
     const L = ac.rangerAchats([{ cle: 'a', statut: 'retirer', point: { cle: 'superu|99001|1ruedesessais', nom: 'Super U' } }, { cle: 'b', statut: 'retirer', point: { cle: 'superu|99001|45avenuedubanc', nom: 'Super U' } }]);
     return L[0].groupe.cle !== L[1].groupe.cle;

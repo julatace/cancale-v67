@@ -36,6 +36,7 @@ export default {
   "ac.pointId": "Stelle Nr. {id}",
   "ac.deuxAdresses": "Zwei Adressen gelesen: prüfe die E-Mail",
   "ac.section.renvoyer": "Zurückschicken",
+  "ac.section.retourne": "An den Absender zurückgeschickt",
   "ac.section.route": "Unterwegs",
   "ac.section.histo": "Verlauf",
   "ac.pointInconnu": "Stelle noch nicht gelesen",

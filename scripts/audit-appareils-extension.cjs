@@ -60,7 +60,7 @@ const sansCommentaires = (f) => fs.readFileSync(path.join(T, f), 'utf8').replace
     const p = new URLSearchParams(q);
     let l = base.slice().reverse();   // l'ordre de la base n'est pas celui de l'écran
     const own = /^eq\.(.+)$/.exec(p.get('owner') || ''); if (own) l = l.filter((r) => r.owner === decodeURIComponent(own[1]));
-    const like = /^like\.(.*)$/.exec(p.get('id') || ''); if (like) { const re = new RegExp('^' + like[1].split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$'); l = l.filter((r) => re.test(r.id)); }
+    const like = /^like\.(.*)$/.exec(p.get('id') || ''); if (like) { const re = require('./_like.cjs').likeRegex(like[1]); l = l.filter((r) => re.test(r.id)); }
     const sel = (p.get('select') || '').split(',');
     return l.map((r) => { const o = {}; for (const s of sel) { const [nom, chemin] = s.includes(':') ? s.split(':') : [s, s];
       if (chemin === 'id') o[nom] = r.id; else if (chemin === 'data') o[nom] = r.data;

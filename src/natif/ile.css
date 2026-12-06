@@ -1,5 +1,5 @@
 /* ── src/natif/ile.css — l'île dynamique (3 déc., popups-beaux ; src/natif/Ile.jsx) ───────────────────────────────────────
-   Le style 2 de la galerie, choisi par Julien (« Île dynamique … applique à tout ») : une pilule NOIRE (#000, jour comme nuit,
+   Le style 2 de la galerie, choisi par Julien (« Île dynamique … applique à tout ») : une pilule GRIS FONCÉ (#2E3339 depuis le 4 déc. soir — Julien : « arrête de mettre du noir partout » ; avant #000, jour comme nuit,
    comme l'île de l'iPhone), en haut au centre. Capsule 100 × 30 ⇒ s'ouvre sur un ressort (`--n-ile-ressort`, une courbe
    `linear()` posée par src/natif/ile.js) à la taille MESURÉE de son contenu ; le contenu se pose 0,15 s après (fondu, net) ;
    à la fin elle se resserre en capsule et s'efface. Texte blanc, gris pour la petite ligne ; le vert #5BD68F seulement pour
@@ -11,7 +11,7 @@
     .n-ile-zone { left: var(--n-l-laterale, 240px); top: 12px; }
   }
   .n-ile { position: absolute; top: 0; left: 0; right: 0; margin: 0 auto; width: 100px; height: 30px; border-radius: 15px; overflow: hidden;
-    background: #000; color: #fff; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+    background: #2E3339; color: #fff; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
     box-shadow: 0 0 0 .5px rgb(255 255 255 / .05);
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter VRM", Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
     transition: width .44s var(--n-ile-doux) .1s, height .44s var(--n-ile-doux) .1s, border-radius .44s var(--n-ile-doux) .1s, box-shadow .3s, opacity .18s linear, transform .3s var(--n-ile-doux);
@@ -43,9 +43,64 @@
   .n-ile-action:active { background: rgb(255 255 255 / .22); }
   .n-ile-action:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   @media (hover: hover) and (pointer: fine) { .n-ile-action:hover { background: rgb(255 255 255 / .2); } }
+  /* (3 déc., animations-voyage) Un travail qui change d'état SUR PLACE : la même île se remodèle (ressort vif ≤ 0,4 s), son
+     contenu reste lisible (aucun fondu de contenu à chaque état). */
+  .n-ile[data-n-ile-enplace][data-n-ile-phase="ouvert"] { transition: width var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.2, 1.15, .4, 1)), height var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.2, 1.15, .4, 1)),
+    border-radius .3s var(--n-ile-doux), box-shadow .3s, opacity .18s linear, transform .3s var(--n-ile-doux); }
+  /* La petite pilule (en route) : un rond de 28, une ligne, le fil dessous. */
+  .n-ile[data-n-ile-compact] .n-ile-contenu { padding: 7px 16px 9px 8px; }
+  .n-ile[data-n-ile-compact] .n-ile-toucher { min-height: 32px; gap: 10px; }
+  .n-ile[data-n-ile-compact] .n-ile-rond { width: 28px; height: 28px; }
+  .n-ile[data-n-ile-compact] .n-ile-t1 { font-size: 14px; line-height: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .n-ile[data-n-ile-compact] .n-ile-t0 { font-size: 11.5px; line-height: 14px; }
+  /* UNE pilule à droite de la ligne (« Voir », le geste) : l'île reste basse, elle couvre le moins possible. */
+  .n-ile[data-n-ile-adroite] .n-ile-contenu { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; padding-right: 12px; }
+  .n-ile[data-n-ile-adroite] .n-ile-actions { padding: 0; flex-wrap: nowrap; }
+  .n-ile[data-n-ile-adroite] .n-ile-progres { grid-column: 1 / -1; }
+  /* Une feuille ouverte à l'ordinateur (centrée sur l'écran) : l'île se centre sur l'écran. */
+  .n-ile-zone[data-n-ile-feuille] { left: 0; }
+  .n-ile-t2 { font-size: 13px; line-height: 17px; color: rgb(255 255 255 / .62); overflow-wrap: anywhere; margin-top: 1px; }
+  /* Le fil : vrai = en cours (un reflet qui passe), un nombre = la part faite. Transform seulement. */
+  .n-ile-progres { display: block; position: relative; height: 2px; margin: 7px 0 0 38px; border-radius: 1px; overflow: hidden; background: rgb(255 255 255 / .16); }
+  .n-ile:not([data-n-ile-compact]) .n-ile-progres { margin-left: 52px; }
+  .n-ile-progres-i { position: absolute; inset: 0; border-radius: 1px; background: rgb(255 255 255 / .78); transform-origin: 0 50%; transition: transform .38s var(--n-ile-doux); }
+  .n-ile-progres[data-n-ile-progres="cours"] .n-ile-progres-i { right: auto; width: 34%; animation: n-ile-fil 1.25s cubic-bezier(.45, 0, .25, 1) infinite; }
+  @keyframes n-ile-fil { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+  /* Deux photos côte à côte (deux articles qu'on relie) ; `fusion` : la 2e glisse sur la 1re, une seule reste (pop léger). */
+  .n-ile-duo { flex: none; position: relative; width: 62px; height: 40px; }
+  .n-ile-duo-a, .n-ile-duo-b { position: absolute; top: 0; left: 0; width: 40px; height: 40px; border-radius: 50%;
+    transition: transform var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.2, 1.15, .4, 1)), opacity .22s linear .12s; }
+  .n-ile-duo-b { transform: translateX(22px); box-shadow: 0 0 0 2px #2E3339; }
+  .n-ile-duo[data-n-ile-fusion="1"] .n-ile-duo-a { transform: translateX(11px) scale(1.06); }
+  .n-ile-duo[data-n-ile-fusion="1"] .n-ile-duo-b { transform: translateX(11px) scale(1.06); opacity: 0; }
+  .n-ile[data-n-ile-compact] .n-ile-duo { width: 46px; height: 28px; }
+  .n-ile[data-n-ile-compact] .n-ile-duo-a, .n-ile[data-n-ile-compact] .n-ile-duo-b { width: 28px; height: 28px; }
+  .n-ile[data-n-ile-compact] .n-ile-duo-b { transform: translateX(18px); }
+  @media (prefers-reduced-motion: reduce) {
+    .n-ile-progres[data-n-ile-progres="cours"] .n-ile-progres-i { animation: none; width: 100%; opacity: .45; }
+    .n-ile[data-n-ile-enplace][data-n-ile-phase="ouvert"] { transition: opacity .2s linear; }
+    .n-ile-duo-a, .n-ile-duo-b, .n-ile-progres-i { transition: opacity .2s linear; }
+    .n-ile-duo[data-n-ile-fusion="1"] .n-ile-duo-a { transform: translateX(11px); }
+    .n-ile-duo[data-n-ile-fusion="1"] .n-ile-duo-b { transform: translateX(11px); opacity: 0; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .n-ile, .n-ile[data-n-ile-phase="ouvert"] { width: var(--n-ile-l); height: var(--n-ile-h); border-radius: var(--n-ile-r); animation: n-ile-fondu .2s linear both; transition: opacity .2s linear; transform: none !important; }
     .n-ile .n-ile-contenu, .n-ile[data-n-ile-phase="ouvert"] .n-ile-contenu { opacity: 1; transform: none; filter: none; transition: none; }
     .n-ile[data-n-ile-phase="parti"] { opacity: 0; }
   }
   @keyframes n-ile-fondu { from { opacity: 0; } to { opacity: 1; } }
+/* ── (3 déc., lot gestes-partout) LA FEUILLE EN ÎLE : une île noire qui MONTE sur le ressort de l'île (« applique à tout »).
+   Posée par `className="n-feuille-ile"` sur une `Feuille` (src/natif/Feuille.jsx) : la feuille « Partout » d'un geste et la
+   feuille « Changer le prix ». Rien que des noirs, des blancs et leurs gris ; la coche est blanche (le vert reste à l'argent). */
+  .n-feuille.n-feuille-ile { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); border-radius: 34px;
+    background: #2E3339; color: #fff; box-shadow: 0 0 0 .5px rgb(255 255 255 / .1), 0 24px 60px -16px rgb(0 0 0 / .7);
+    --n-carte: #2E3339; --n-carte-2: #383E45; --n-surface: #383E45; --n-sous: #2E3339; --n-encre: #fff; --n-encre-2: rgb(255 255 255 / .62); --n-encre-3: rgb(255 255 255 / .36);
+    --n-bord: rgb(255 255 255 / .1); --n-accent: #fff; --n-appui: rgb(255 255 255 / .1);
+    --n-plein: #F4F4F5; --n-sur-plein: #22262B; --n-teinte: rgb(255 255 255 / .12);   /* le bouton plein de l’île : perle, texte noir (jamais le vert de la nuit) */
+    --n-ressort: cubic-bezier(.2, 1.3, .35, 1); --n-feuille-duree: .5s; --n-bas-sur: 0px;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter VRM", Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  .n-feuille.n-feuille-ile .n-groupe-carte, .n-feuille.n-feuille-ile .n-groupe > ul, .n-feuille.n-feuille-ile .n-groupe-liste { border-radius: 24px; }
+  .n-feuille.n-feuille-ile .n-rangee-coche { color: #fff; }
+  .n-feuille.n-feuille-ile .n-feuille-pied { border-top: 0; }
+  @media (min-width: 1024px) { .n-feuille.n-feuille-ile { left: 50%; right: auto; bottom: auto; border-radius: 34px; } }
+  @media (prefers-reduced-motion: reduce) { .n-feuille.n-feuille-ile { --n-ressort: linear; --n-feuille-duree: .2s; } }

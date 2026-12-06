@@ -68,7 +68,7 @@ const OFFRE = (o = {}) => Object.assign({ id: OID, at: '2026-11-30T09:00:00Z', d
 function monde({ offres = [OFFRE()], pageOffres = null, compteOnglet = MON, compteTravail = MON, mini = null, aRetirer = [], aRetirerAt = new Date().toISOString(),
   ui = UI, page = {} } = {}) {
   const lignes = {
-    main: { vrm_lbc_liens: { [AD]: '12' }, vinted_annonce_numeros: { 5001: Object.assign({ numero: '12' }, mini != null ? { min: mini } : {}) } },
+    main: { vrm_lbc_liens: { [AD]: '12' }, vinted_annonce_numeros: { 5001: Object.assign({ numero: '12' }, mini != null ? { min: mini } : {}) }, vrm_retirer_partout: { v: 1, at: Date.now(), items: [], complet: true } },   // 5.529 : la liste multi-sites, fraîche et complète
     lbc_listings: { items: { [AD]: { id: AD, subject: 'Paire synthétique', account: MON, status: 'active', price: [50] } } },
     lbc_accounts: { accounts: { ['lbc-account:' + MON]: { id: MON, name: 'CompteA' } } },
     ['lbc_fil_' + CONV]: { v: 1, conv: CONV, compte: MON, annonce: AD, messages: [{ id: 'm1', t: 'Bonjour', deMoi: false, at: '2026-11-30T08:59:00Z' }], n: 1, offres },

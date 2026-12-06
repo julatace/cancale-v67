@@ -36,6 +36,7 @@
 import { departProuve, departsParSuivi, SELECT_DEPART_META, limiteDepartLue, TOLERANCE_AVANT_VENTE_MS } from './depart-colis.js';
 import { dangerDuDepart, ventesParSuivi } from './colis-danger.js';
 import { normaliserSuivi } from './etat-colis-email.js';
+import { prefixeLike } from '../../src/motifLike.js';
 
 export const ETAPES_ENVOI = Object.freeze(['depose', 'enroute', 'aupoint', 'retire', 'argent']);
 export const GROUPES_ENVOI = Object.freeze(['enroute', 'aupoint', 'retire', 'argent']);
@@ -166,7 +167,7 @@ export function etapesANotifier({ departs, bords, autres = new Set(), maintenant
 //   lire(path) → lignes | null ; reserver(cle) → true · false (déjà dite) · null (pas su) ;
 //   envoyer(notif) ; texte(n) → { title, body } ; active() → bool ; lien(n) → url.
 export const REQ_DEPARTS_ENVOI = `app_data?id=like.depart_%25&select=${SELECT_DEPART_META}`;
-export const REQ_BORDS_ENVOI = 'app_data?id=like.email_bord_%25&select=suivi:meta->>suivi,transaction:meta->>transaction,article:meta->>article,annulee:meta->>annulee,receivedAt:meta->>receivedAt';
+export const REQ_BORDS_ENVOI = `app_data?id=like.${prefixeLike('email_bord_')}&select=suivi:meta->>suivi,transaction:meta->>transaction,article:meta->>article,annulee:meta->>annulee,receivedAt:meta->>receivedAt`;
 export const REQ_RETOURS_ENVOI = 'app_data?id=like.email_bordretour_%25&select=suivi:meta->>suivi';
 export const REQ_ACHATS_ENVOI = 'app_data?id=like.transp_%25&select=suivi:meta->>suivi';
 export async function passeSuiviEnvoi({ maintenant = Date.now(), lire, reserver, envoyer, texte, active, lien }) {

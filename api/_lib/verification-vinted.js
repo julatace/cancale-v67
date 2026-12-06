@@ -18,6 +18,7 @@ import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (12 nov.) chaque appel sortant a un délai
 import { sendPushToAll } from './push.js';
 import { DESTINATIONS } from './lien-notif.js';
+import { prefixeLike } from '../../src/motifLike.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const cle = () => process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || '';
@@ -58,7 +59,7 @@ export async function notifierVerificationVinted(uidBrut, { maintenant = Date.no
   const uid = String(uidBrut == null ? '' : uidBrut);
   if (!/^\d{1,20}$/.test(uid)) return { status: 400, envoye: false, raison: 'compte invalide' };
   if (!proprietaireCourant()) return { status: 401, envoye: false, raison: 'vendeur inconnu' };
-  const rows = await lire(`app_data?id=like.actions_compte_${uid}_*&select=id,cap:data->>captcha,arr:data->>arret`);
+  const rows = await lire(`app_data?id=like.${prefixeLike(`actions_compte_${uid}_`)}&select=id,cap:data->>captcha,arr:data->>arret`);
   if (rows === null) return { status: 503, envoye: false, raison: 'ligne illisible — rien envoyé' };
   const ar = arretRecent(rows, uid, maintenant);
   const cap = ar.at;

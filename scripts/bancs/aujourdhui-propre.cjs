@@ -69,7 +69,7 @@ function baseCapture({ limites = 'lues' } = {}) {
   const sold = ligne(/_orders_sold$/); const ventes = sold.data.payload.my_orders;
   const retirees = new Set(ventes.slice(50).map((o) => String(o.transaction_id)));
   ventes.length = 50; sold.data.nItems = 50;
-  b.rows = b.rows.filter((r) => { const m = /(?:_txn_|_label_|email_bord_)(\d+)$/.exec(r.id); return !m || !retirees.has(m[1]); });
+  b.rows = b.rows.filter((r) => { const m = /(?:_txn_|_label_|email\\?_bord\\?_)(\d+)$/.exec(r.id); return !m || !retirees.has(m[1]); });
   // Les 8 à envoyer (« Le paiement a été validé », rangs 3, 9, … 45) : vendus ces trois derniers jours, deux ce matin.
   const aEnvoyer = ventes.map((o, i) => [o, i]).filter(([o]) => o.status === 'Le paiement a été validé');
   aEnvoyer.forEach(([o, i], k) => {
@@ -104,7 +104,7 @@ function baseVolume() { const b = P.base(); const q = fabriquer({ comptes: 3, qr
 function baseVide() {
   const b = reglages(fabriquer({ comptes: 1 }));
   for (const r of b.rows) { const p = r.data && r.data.payload; if (p && Array.isArray(p.my_orders)) { p.my_orders = []; r.data.nItems = 0; } if (p && Array.isArray(p.conversations)) p.conversations = []; }
-  b.rows = b.rows.filter((r) => !/_txn_|_label_|^email_bord_|^email_track_|_conv_/.test(r.id));
+  b.rows = b.rows.filter((r) => !/_txn_|_label_|^email\\?_bord\\?_|^email_track_|_conv_/.test(r.id));
   return b;
 }
 

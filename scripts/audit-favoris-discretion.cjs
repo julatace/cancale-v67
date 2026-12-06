@@ -66,12 +66,22 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
   //    l'onglet de travail du compte de l'onglet, le compte relu juste avant le geste) ; le chemin d'envoi ne contient plus aucun
   //    `vintedPage(`, `vintedPageFavori(`, ni `fetch(` vers Vinted ; la garde de l'onglet relue avant l'offre et avant le message.
   const fnSrc = (nom) => { const i = src.indexOf('async function ' + nom + '('); if (i < 0) return ''; const j = src.indexOf('\nasync function ', i + 10), k = src.indexOf('\nfunction ', i + 10); return src.slice(i, Math.min(j < 0 ? 1e9 : j, k < 0 ? 1e9 : k)); };
-  const chemin = ['executerMessageFavori', 'sequenceFavoriBleam', 'lireConversationPage', 'lirePageVinted', 'lireArticlePage', 'prixFavoriVivant', 'verifierFavorisAVerifier'].map(fnSrc).join('\n').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
+  // 5.549 (Julien, 5 déc. : « fais comme Vintex ») : DEUX chemins. (a) Par défaut, les requêtes de la page (règle de la 5.475) :
+  //    les 3 écritures passent par `vintedPageFavori` (liste blanche, file Vinted une à la fois, compte de l'onglet, bail revérifié),
+  //    la garde de l'onglet relue avant chacune, aucune autre écriture. (b) En réserve, la page : aucune requête de VRM.
+  const exF = fnSrc('executerMessageFavori');
+  const iR = exF.indexOf("if((await cheminFavoris())==='requetes'){"), jR = exF.indexOf("favori_page_registre_message");
+  const blocR = iR >= 0 && jR > iR ? exF.slice(iR, jR) : '';
+  const vpf = fnSrc('vintedPageFavori');
+  const ecritures = (blocR.match(/vintedPageFavori\(/g) || []).length, autres = (blocR.match(/vintedPage\(acc,'(POST|PUT|DELETE)'/g) || []).length;
+  dit(!!blocR && /return requeteVinted\('favori', async \(\) => \{\s*(?:\/\/[^\n]*\s*)*(?:if \(!bailFavoriVivant\(\)\)[^\n]*\s*)?const pg = await pageVintedPour\(acc\);/.test(vpf) && ecritures === 4 && autres === 0 && (blocR.match(/await garde\(\)/g) || []).length >= 3 && /if \(!ecritureFavoriPermise\(adresse\)\)/.test(vpf),
+    `D5a (requêtes, défaut) les 3 écritures (demande, offre, message) passent par la file Vinted une à la fois depuis l’onglet du compte, la garde relue avant chacune, liste blanche`, JSON.stringify({ ecritures, autres }));
+  const chemin = [exF.replace(blocR, ''), ...['sequenceFavoriBleam', 'lireConversationPage', 'lirePageVinted', 'lireArticlePage', 'verifierFavorisAVerifier'].map(fnSrc)].join('\n').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
   const iv = fnSrc('interfaceVinted');
   const requetes = (chemin.match(/\bvintedPage(?:Favori)?\(|\bvintedGetHtml\(|fetch\(\s*[`'"]https:\/\/(?:www|api)\.vinted/g) || []).length;
   const gestes = (chemin.match(/interfaceVinted\(acc,\s*'(?:offre|message|favoriOuvrir|favoriListe|favoriLien|favoriAccueil)'/g) || []).length;
   dit(requetes === 0 && gestes >= 6 && /requeteVinted\('page', async \(\) => \{/.test(iv) && /compteConnecte\(domaine\)/.test(iv) && (chemin.match(/gardeStricte\(uid,\s*acc,\s*\{\s*lecture:\s*true\s*\}\)/g) || []).length >= 3,
-    `D5 un favori passe tout entier par la page (gestes et lectures par l’interface, une à la fois, compte de l’onglet relu) : aucune requête de VRM vers Vinted dans le chemin d’envoi`, JSON.stringify({ requetes, gestes }));
+    `D5b (page, réserve) un favori passe tout entier par la page (gestes et lectures par l’interface, une à la fois, compte de l’onglet relu) : aucune requête de VRM vers Vinted dans ce chemin`, JSON.stringify({ requetes, gestes }));
   // D6 : un compte à la fois (une seule file menée par ce navigateur)
   const lancer = src.slice(src.indexOf("if (quoi === 'lancer') {"), src.indexOf("if (quoi === 'arreter') {"));
   // 5.459.1 : une 2ᵉ sélection du MÊME compte s'AJOUTE à la file menée (une seule file, une requête à la fois) ; un AUTRE compte

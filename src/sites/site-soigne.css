@@ -50,7 +50,6 @@
   .ss-ebay-relie { display: grid; gap: 20px; }
   .ss-ebay-relie .n-groupe { margin: 0; }
   .ss-jeton { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-  .ss-compte-fin { display: inline-flex; align-items: center; gap: 4px; }
   .ss-etiquette { display: inline-flex; align-items: center; min-height: 20px; padding: 0 7px; border-radius: 999px;
     font: var(--n-t-legende-fort); color: var(--n-encre-2); background: var(--n-carte-2); white-space: nowrap; }
 

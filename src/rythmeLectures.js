@@ -27,6 +27,8 @@
 //  Elle ne fait que dire à un minuteur « pas maintenant ».
 // ════════════════════════════════════════════════════════════════════════════
 
+import { veilleVivante } from './tempsReel.js';
+
 export const INACTIF_MS = 10 * 60 * 1000;
 export const FACTEUR_INACTIF = 5;
 export const PERIODE_INACTIF_MIN_MS = 5 * 60 * 1000;
@@ -75,7 +77,7 @@ export function creerRythme({ doc, win, maintenant = () => Date.now(), inactifMs
   if (doc && typeof doc.addEventListener === 'function') {
     try { doc.addEventListener('visibilitychange', () => { if (!cache()) activite(); }); } catch (_) {}
   }
-  return { doitLire, noter, surReveil, cache, inactif: () => inactif(), periodeEffective: (p) => periodeEffective(p), activite };
+  return { doitLire, noter, surReveil, cache, inactif: () => inactif(), periodeEffective: (p) => periodeEffective(p), activite, depuisGeste: () => maintenant() - derniereActivite };
 }
 
 // L'instance de l'app, une fois.
@@ -84,4 +86,51 @@ export function rythme() {
   if (_rythme) return _rythme;
   _rythme = creerRythme({ doc: typeof document !== 'undefined' ? document : null, win: typeof window !== 'undefined' ? window : null });
   return _rythme;
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+//  (5 déc., chantier « échelle client ») UN MINUTEUR QUI DORT QUAND L'ONGLET EST CACHÉ
+// ════════════════════════════════════════════════════════════════════════════
+//  L'inventaire du 5 déc. (`docs/passation/2026-12-05-echelle-client.md`) : des relectures
+//  TOUJOURS montées (présences et appareils de la porte « Agir », la ligne de l'ordinateur,
+//  les comptes en vérification, les nouveaux favoris, la jauge) tournaient onglet caché —
+//  un Mac laissé sur un onglet en arrière-plan payait ~200 lectures/h pour un écran que
+//  personne ne regarde. ⇒ `relireSiVisible(fn, periodeMs)` remplace `setInterval(fn, periodeMs)` :
+//   · onglet caché : le tic ne lit rien ; visible sans geste depuis 10 min : la règle commune
+//     (`doitLire` : période × 5, au moins 5 min) ;
+//   · retour sur l'onglet : si un tic a été sauté (la dernière lecture a plus de `periodeMs`),
+//     la relecture part TOUT DE SUITE (données fraîches au premier regard) ;
+//   · rien d'autre ne change : la lecture du montage, les lectures sur événement (temps réel,
+//     message de l'extension, geste) restent celles de l'appelant.
+//  Rend la fonction qui arrête le minuteur (pour le nettoyage d'un effet).
+let _nMinuteurs = 0;
+// `signal` (5 déc., « une seule sonde ») : la famille que la veille (src/tempsReel.js, `quoiDe`) annonce pour ces lignes
+// (`presence`, `jauge`, `nuage`…). Tant que la veille est VIVANTE (`veilleVivante`), le tic se tait et c'est SON signal
+// `vrm:neuf` qui relit (onglet caché : une fois, au retour) ; veille muette ⇒ le tic reprend seul.
+export function relireSiVisible(fn, periodeMs, { r = null, cle = '', poser = (f, ms) => setInterval(f, ms), lever = (id) => clearInterval(id), doc = typeof document !== 'undefined' ? document : null, win = typeof window !== 'undefined' ? window : null, signal = '', ecouter = true, vivante = veilleVivante } = {}) {
+  const ry = r || rythme();
+  const k = cle || `visible-${++_nMinuteurs}`;
+  ry.noter(k);                                     // l'appelant vient de lire (montage)
+  const lancer = () => { ry.noter(k); try { fn(); } catch (_) {} };
+  // `signal` : une famille, ou une liste de familles (la ligne de fraîcheur dépend de plusieurs).
+  const signaux = (Array.isArray(signal) ? signal : [signal]).filter(Boolean);
+  const tic = () => { if (signaux.length && vivante()) return; if (ry.doitLire(k, periodeMs)) { try { fn(); } catch (_) {} } };
+  const id = poser(tic, periodeMs);
+  let attente = false;
+  const vis = () => { if (ry.cache()) return; if (attente) { attente = false; lancer(); return; } tic(); };    // retour sur l'onglet
+  const neuf = (e) => {
+    const d = e && e.detail;
+    if (!signaux.length || !d || !Array.isArray(d.quoi) || !d.quoi.some((q) => q && signaux.includes(q.quoi))) return;
+    if (ry.cache()) { attente = true; return; }
+    lancer();
+  };
+  try { if (doc && typeof doc.addEventListener === 'function') doc.addEventListener('visibilitychange', vis); } catch (_) {}
+  // `ecouter: false` : l'appelant écoute déjà le signal lui-même (filtré à sa façon) — le minuteur ne fait que se taire.
+  try { if (signaux.length && ecouter && win && typeof win.addEventListener === 'function') win.addEventListener('vrm:neuf', neuf); } catch (_) {}
+  const off = ry.surReveil(() => { if (attente) { attente = false; lancer(); return; } if (ry.doitLire(k, periodeMs)) { try { fn(); } catch (_) {} } });   // la main revient après 10 min sans geste
+  return () => {
+    lever(id); try { off(); } catch (_) {}
+    try { if (doc && typeof doc.removeEventListener === 'function') doc.removeEventListener('visibilitychange', vis); } catch (_) {}
+    try { if (signaux.length && win && typeof win.removeEventListener === 'function') win.removeEventListener('vrm:neuf', neuf); } catch (_) {}
+  };
 }

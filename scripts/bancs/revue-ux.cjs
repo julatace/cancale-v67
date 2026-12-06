@@ -26,6 +26,7 @@ require('./_porte-banc.cjs');
 //  `BANC_DIST=<dist d'avant>` : rouge. `SHOTS=…` les captures.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+const { toucherQuestion } = require('./_argent-question.cjs');
 const path = require('path'), fs = require('fs');
 const { pathToFileURL } = require('url');
 const P = require('./design-passe.cjs');
@@ -143,6 +144,7 @@ async function argent(nav, b, W) {
   const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: false, b, url: '/?tab=argent' });
   try {
     await pret(pg);
+    await toucherQuestion(pg, 'declare');   // (4 déc., F9) le reçu, ses six mois et les versements vivent sous « À déclarer »
     const a = await pg.evaluate(new Function(`${VIS} const c = [...document.querySelectorAll('[data-v2-argent-recu]')].find(vis); if (!c) return null;
       return { recu: c.getAttribute('data-v2-argent-recu'), geste: [...c.querySelectorAll('[data-arg-recu-geste]')].filter(vis).length, mois: [...c.querySelectorAll('[data-arg-mois]')].filter(vis).length,
         mValeurs: [...c.querySelectorAll('[data-arg-m6-v]')].filter((x) => x.getAttribute('data-arg-m6-v')).length, enHaut: [...document.querySelectorAll('[data-compta-pas-calcule]')].filter(vis).length,
