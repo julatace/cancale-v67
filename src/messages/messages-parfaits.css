@@ -80,7 +80,7 @@
    refuse ou accepte une offre […] il faut que tu fasses quelque chose de beaucoup plus beau. »
    · Palette : graphite #22262B (fond), cartes #2E3339, VERT #5BD68F rare — seulement « envoyé ✓ » et « offre acceptée ».
      Ni bleu, ni violet, ni orange, ni ambre ; rouge réservé au doublon de N° (rien ici).
-   · Bulles nettes : la sienne claire à droite (encre graphite), celle de l'acheteur en carte graphite à gauche.
+   · Bulles nettes : la sienne en ardoise #474E56 à droite (5 déc. ; claire avant), celle de l'acheteur en carte graphite à gauche.
    · Chaque envoi porte son ÉTAT sous la bulle (`.vrm-mb-etat`) : en file → envoi… → envoyé ✓ · heure ; échec + raison +
      Réessayer. Après un geste d'offre : « Offre acceptée · 45 € », « Refusée », « Contre-offre envoyée · 50 € », horodatés.
    · La carte d'offre : le montant en grand, l'ancien prix barré, l'acheteur ; Accepter / Contre-offre / Refuser.
@@ -91,11 +91,13 @@
 /* ── les jetons : sombre par défaut (l'apparence de VRM), clair au choix ── */
 :root .vrm-chat-panel, :root .vrm-mb {
   --mb-fond: #22262B; --mb-carte: #2E3339; --mb-carte-2: #383E45; --mb-encre: #F3F4F6; --mb-gris: #A3AAB3; --mb-filet: rgb(255 255 255 / .08);
-  --mb-moi: #F3F4F6; --mb-sur-moi: #22262B; --mb-vert: #5BD68F; --mb-vert-fond: rgb(91 214 143 / .14); --mb-ombre: 0 1px 0 rgb(255 255 255 / .04) inset, 0 12px 28px -16px rgb(0 0 0 / .7);
+  /* (5 déc., Julien : « passe en ardoise ») SA bulle en ardoise foncée au texte blanc (8,4:1), le bouton plein (Accepter, Envoyer)
+     en ardoise claire au texte encre (12,0:1) — plus de vert ni de blanc pour l'accent ; le vert reste « envoyé ✓ » / « acceptée ». */
+  --mb-moi: #474E56; --mb-sur-moi: #FFFFFF; --mb-plein: #C9D6E3; --mb-sur-plein: #16181D; --mb-vert: #5BD68F; --mb-vert-fond: rgb(91 214 143 / .14); --mb-ombre: 0 1px 0 rgb(255 255 255 / .04) inset, 0 12px 28px -16px rgb(0 0 0 / .7);
 }
 :root[data-theme="light"] .vrm-chat-panel, :root[data-theme="light"] .vrm-mb {
   --mb-fond: #EEF0F2; --mb-carte: #FFFFFF; --mb-carte-2: #E4E7EB; --mb-encre: #22262B; --mb-gris: #5E6670; --mb-filet: rgb(34 38 43 / .08);
-  --mb-moi: #22262B; --mb-sur-moi: #F3F4F6; --mb-vert: #1E8A50; --mb-vert-fond: rgb(30 138 80 / .10); --mb-ombre: 0 1px 2px rgb(34 38 43 / .06), 0 10px 24px -14px rgb(34 38 43 / .22);
+  --mb-moi: #22262B; --mb-sur-moi: #F3F4F6; --mb-plein: #22262B; --mb-sur-plein: #F3F4F6; --mb-vert: #1E8A50; --mb-vert-fond: rgb(30 138 80 / .10); --mb-ombre: 0 1px 2px rgb(34 38 43 / .06), 0 10px 24px -14px rgb(34 38 43 / .22);
 }
 
 /* ── le panneau : un fond graphite uni, la barre et le pied dans la même matière ── */
@@ -165,7 +167,7 @@
 :root:root body .vrm-chat-panel .vrm-mp-puce { background: var(--mb-carte-2) !important; color: var(--mb-encre) !important; box-shadow: none !important; }
 :root:root body .vrm-chat-panel .vrm-mp-gestes .n-bouton { border-radius: 14px !important; }
 :root:root body .vrm-chat-panel .vrm-mp-gestes .n-bouton[data-n-variante="plein"], :root:root body .vrm-chat-panel .vrm-mp-gestes .vrm-mp-accepter .n-bouton,
-:root:root body .vrm-chat-panel .vrm-mp-gestes .n-bouton.vrm-mp-accepter { background: var(--mb-moi) !important; color: var(--mb-sur-moi) !important; }
+:root:root body .vrm-chat-panel .vrm-mp-gestes .n-bouton.vrm-mp-accepter { background: var(--mb-plein) !important; color: var(--mb-sur-plein) !important; }
 :root:root body .vrm-chat-panel .vrm-mp-gestes .n-bouton.vrm-mp-refuser, :root:root body .vrm-chat-panel .vrm-mp-gestes .vrm-mp-refuser .n-bouton { background: var(--mb-carte-2) !important; color: var(--mb-encre) !important; }
 :root:root body .vrm-chat-panel .vrm-mp-gestes .vrm-mp-autre-prix { color: var(--mb-encre) !important; }
 
@@ -173,7 +175,7 @@
 :root:root body .vrm-chat-panel .vrm-mp-compose textarea.vrm-mp-champ { background: var(--mb-carte) !important; color: var(--mb-encre) !important; border-color: var(--mb-filet) !important; caret-color: var(--mb-encre) !important; }
 :root:root body .vrm-chat-panel .vrm-mp-compose textarea.vrm-mp-champ::placeholder { color: var(--mb-gris) !important; }
 :root:root body .vrm-chat-panel .vrm-mp-compose textarea.vrm-mp-champ:focus { border-color: var(--mb-gris) !important; box-shadow: 0 0 0 3px var(--mb-filet) !important; }
-:root:root body .vrm-chat-panel .vrm-mp-compose .n-bouton.vrm-mp-envoyer.vrm-mp-envoyer { background: var(--mb-moi) !important; color: var(--mb-sur-moi) !important; }
+:root:root body .vrm-chat-panel .vrm-mp-compose .n-bouton.vrm-mp-envoyer.vrm-mp-envoyer { background: var(--mb-plein) !important; color: var(--mb-sur-plein) !important; }
 :root:root body .vrm-chat-panel .vrm-mp-compose .n-bouton.vrm-mp-envoyer.vrm-mp-envoyer[data-mp-vide] { background: var(--mb-carte-2) !important; color: var(--mb-gris) !important; }
 :root:root body .vrm-chat-panel .vrm-mp-rr { background: var(--mb-carte) !important; color: var(--mb-encre) !important; }
 :root:root body .vrm-chat-panel .vrm-mp-compose-ro-l { background: var(--mb-carte) !important; color: var(--mb-gris) !important; }
@@ -263,7 +265,7 @@
   :root:root body .vrm-chat-panel .vrm-mp-gestes :is(button.vrm-mp-accepter, button.vrm-mp-refuser, button.vrm-mp-autre-prix) { width: 100% !important; height: 44px !important; min-height: 44px !important;
     margin: 0 !important; padding: 0 12px !important; border: 0 !important; border-radius: 14px !important; box-shadow: none !important; background-image: none !important;
     font: 600 15px/20px var(--vrm-police, system-ui) !important; letter-spacing: -.005em !important; text-decoration: none !important; justify-content: center !important; }
-  :root:root body .vrm-chat-panel .vrm-mp-gestes button.vrm-mp-accepter { background-color: var(--mb-moi) !important; color: var(--mb-sur-moi) !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes button.vrm-mp-accepter { background-color: var(--mb-plein) !important; color: var(--mb-sur-plein) !important; }
   :root:root body .vrm-chat-panel .vrm-mp-gestes :is(button.vrm-mp-refuser, button.vrm-mp-autre-prix) { background-color: var(--mb-carte-2) !important; color: var(--mb-encre) !important; }
   :root:root body .vrm-chat-panel .vrm-mp-gestes :is(button.vrm-mp-accepter, button.vrm-mp-refuser, button.vrm-mp-autre-prix) * { color: inherit !important; }
   :root:root body .vrm-chat-panel .vrm-mp-gestes :is(button.vrm-mp-accepter, button.vrm-mp-refuser, button.vrm-mp-autre-prix):active { transform: scale(.98) !important; }

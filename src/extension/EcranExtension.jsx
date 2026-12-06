@@ -13,7 +13,7 @@
 //   · les comptes reliés (Vinted, Leboncoin, Vestiaire) et la fraîcheur des lectures (`harvest_*`).
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { tr, heure as heureLoc, dateRelative } from '../i18n/index.js';
+import { tr, heure as heureLoc, dateRelative, date as dateLangue } from '../i18n/index.js';
 import { Page, Groupe, Rangee, Bouton, Attente, poserIcone, iconePosee } from '../natif/index.js';
 import { avecReprise, avecToutArrete } from '../discretion.js';
 import { useBrancher } from '../brancher/useBrancher.js';   // (1er déc., brancher-vrm) les lectures, partagées avec « Mes comptes »
@@ -22,6 +22,7 @@ import { installerExtensionIci, pageExtensionsIci } from '../navigateurExtension
 import { Icon, load, save, vmrCmd, brancherExtensionApp, EXT_ATTENDUE } from '../App.jsx';
 import { useComptesBloques, choixComptesBloquesChange } from '../compteBloqueEtat.js';
 import { CLE_COMPTES_BLOQUES, cbPhase, choixPose } from '../compteBloque.js';
+import { crEtat } from '../compteRestreint.js';   // (5 déc., ext. 5.553) restreint / suspendu par Vinted
 import EnDirect from './EnDirect.jsx';   // (21 nov., ext. 5.428) « En direct »
 import ObservationVinted from './ObservationVinted.jsx';   // (24 nov., ext. 5.440.3) « Observer Vinted (10 min) »
 import './extension.css';
@@ -91,6 +92,16 @@ function BloqueRangees({ uid, etat, choix, maintenant, onChoisir }) {
   );
 }
 
+// (5 déc., ext. 5.553) Vinted a RESTREINT ou SUSPENDU ce compte (bandeau lu par l'extension, `panel_comptes_etat`) : la
+// rangée le dit, avec la date de fin ; plus rien d'automatique dessus jusqu'à la levée (src/compteRestreint.js).
+function RestrictionRangee({ uid, etat }) {
+  const e = crEtat(etat);
+  if (!e || e.sorte === 'banni') return null;   // « banni » : BloqueRangees le dit
+  const date = e.jusqua ? dateLangue(e.jusqua + 'T12:00:00', { day: 'numeric', month: 'long' }) : '';
+  const titre = e.sorte === 'suspendu' ? tr('compteRestreint.rangee.suspendu') : date ? tr('compteRestreint.rangee.restreint', { date }) : tr('compteRestreint.rangee.restreintSansDate');
+  return <Rangee titre={titre} sousTitre={tr('compteRestreint.rangee.sous')} lignes={2} ton="ambre" attrs={{ 'data-ext-restreint': uid, 'data-ext-restreint-sorte': e.sorte, 'data-ext-restreint-jusqua': e.jusqua || '' }}/>;
+}
+
 function CompteGroupe({ c, ouvert, onBascule, maintenant, onReprendre, bloque = null }) {
   const phrase = dire(c.etat.cle, c.etat.vars);
   const lu = c.lu ? tr('ext.lu', { age: ilYa(c.lu.at, maintenant) }) : (c.etat.cle === 'ext.compte.jamaisLu' ? '' : tr('ext.jamais'));
@@ -100,6 +111,7 @@ function CompteGroupe({ c, ouvert, onBascule, maintenant, onReprendre, bloque = 
       <Rangee titre={phrase} sousTitre={lu} lignes={2} ton={c.etat.ton === 'geste' ? 'ambre' : 'neutre'} valeur={tr('ext.peut.n', { n: c.peut, total })}
         href={c.etat.geste === 'ouvrir-vinted' ? 'https://www.vinted.fr' : ''} fin={c.etat.geste === 'ouvrir-vinted' ? 'chevron' : null}
         attrs={{ 'data-ext-compte-etat': c.etat.code }}/>
+      {bloque && c.site === 'vinted' ? <RestrictionRangee uid={c.id} etat={bloque.etats && bloque.etats[c.id]}/> : null}
       {bloque && c.site === 'vinted' ? <BloqueRangees uid={c.id} etat={bloque.etats && bloque.etats[c.id]} choix={bloque.choix[c.id]} maintenant={maintenant} onChoisir={bloque.choisir}/> : null}
       {c.etat.geste === 'reprendre' ? <Rangee titre={tr('ext.geste.reprendre')} fin="chevron" onClick={() => onReprendre(c.id)} attrs={{ 'data-ext-reprendre': c.id }}/> : null}
       {c.site === 'vinted' ? <Rangee titre={texteJauge(c.jauge, maintenant)} lignes={2} attrs={{ 'data-ext-jauge': c.jauge ? `${c.jauge.n}/${c.jauge.max}` : (c.jauge === null ? 'pas-su' : 'lecture') }}/> : null}
@@ -232,7 +244,7 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
 
       {/* Ce que VRM peut faire, compte par compte (repliés, sauf celui ouvert ici) — la règle `pageExtension`. */}
       {chargement ? <Attente forme="rangees" n={4}/> : vm.sites.map((s) => s.comptes.map((c) => (
-        <CompteGroupe key={`${s.site}:${c.id}`} c={c} maintenant={maintenant} ouvert={deplie(c) || !!(bloque && c.site === 'vinted' && cb.bloques.has(String(c.id)))} onReprendre={reprendre} bloque={bloque}
+        <CompteGroupe key={`${s.site}:${c.id}`} c={c} maintenant={maintenant} ouvert={deplie(c) || !!(bloque && c.site === 'vinted' && (cb.bloques.has(String(c.id)) || crEtat(cb.etats[c.id])))} onReprendre={reprendre} bloque={bloque}
           onBascule={() => setOuverts((o) => ({ ...o, [`${c.site}:${c.id}`]: !deplie(c) }))}/>
       )))}
 
