@@ -68,7 +68,7 @@ const LIRE_STATS = () => {
 // Les cartes à 2 valeurs « — » ou plus (Pilotage : `.n-carte` du bloc ; Leboncoin/Vestiaire : `[data-pa-site]`).
 const MURS = () => {
   const vu = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); if (!r.width || !r.height) return false; for (let x = e; x; x = x.parentElement) { const cs = getComputedStyle(x); if (cs.display === 'none' || cs.visibility === 'hidden' || x.hidden) return false; if (x !== e && x.tagName === 'DETAILS' && !x.open && !e.closest('summary')) return false; } return true; };
-  const tirets = (c) => [...c.querySelectorAll('.n-rangee-valeur, .vrm-pa-val, [data-pa-chiffre] .vrm-display')].filter((e) => vu(e) && e.textContent.trim() === '—').length;
+  const tirets = (c) => [...c.querySelectorAll('.n-rangee-valeur, .vrm-svpa-val, .vrm-pa-val, [data-pa-chiffre] .vrm-display')].filter((e) => vu(e) && e.textContent.trim() === '—').length;
   const out = [];
   for (const c of document.querySelectorAll('[data-ps] [data-ps-bloc], [data-pa-site]')) if (vu(c)) { const n = tirets(c); if (n >= 2) out.push((c.getAttribute('data-ps-bloc') || c.getAttribute('data-pa-site')) + ':' + n); }
   return { murs: out, journalVide: [...document.querySelectorAll('[data-ps-bloc="journal-vide"]')].filter(vu).length };
