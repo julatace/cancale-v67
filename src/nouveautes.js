@@ -30,11 +30,17 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., ext. 5.553, Julien : « l'extension doit être capable de détecter quand un compte est restreint ou totalement
+  // banni ») le bandeau « Compte restreint jusqu'au … » de la page Vinted lu ; plus rien d'automatique jusqu'à la levée.
+  { id: 'compte-restreint-5553', date: '2026-12-05', titre: 'Compte restreint par Vinted : détecté', phrase: 'Extension 5.553.0 : plus rien d’automatique jusqu’à la levée, date affichée.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (5 déc., ext. 5.552, `averifierseul`) un favori « à vérifier » est relu SEUL par l'extension après la pause de Vinted (la même
   // lecture que la relecture d'après l'envoi) : « Envoyé » ou « Pas parti » ; 5 relectures au plus, puis la raison dite sur la rangée.
   { id: 'favoris-a-verifier-seul-5552', date: '2026-12-05', titre: 'Favoris : « à vérifier » se règle seul', phrase: 'Extension 5.552.0 : VRM relit la conversation et tranche lui-même.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (5 déc., A2) La même rangée Plateformes · Comptes, tout en haut d'Achats (choix multiples).
   { id: 'achats-rangee-plateformes', date: '2026-12-05', titre: 'Achats : plateformes et comptes en haut', phrase: 'Coche un ou plusieurs sites, un ou plusieurs comptes.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (5 déc., Julien : « passe en ardoise ») en sombre, l'accent vert devient l'ardoise : boutons de confirmation, SES bulles,
+  // l'onglet actif ; le vert reste pour un écart positif et « fait » (banc sombre-ardoise).
+  { id: 'sombre-accent-ardoise', date: '2026-12-05', titre: 'Mode sombre : accent gris-bleu', phrase: 'Boutons, tes bulles et l’onglet actif passent du vert au gris-bleu.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (5 déc., fin-1591, reprend #1591 du 1er déc.) docs/passation/2026-12-01-relier-achats-enregistre.md : un lien d'achat posé n'est plus
   // effacé par un écran resté ouvert (src/gardeLiens.js) ; une écriture refusée dit « Pas enregistré » + « Réessayer ».
   { id: 'relier-enregistre', date: '2026-12-05', titre: 'Un achat relié reste relié', phrase: 'Le lien tient, même avec plusieurs écrans ouverts.', tab: 'ventes', pour: 'tous', mode: 'tous' },
