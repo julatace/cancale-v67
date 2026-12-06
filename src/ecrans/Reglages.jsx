@@ -2699,18 +2699,19 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   };
   // La rangée d'une catégorie : son icône, son nom, ce qu'on y trouve (une ligne), son état, le chevron.
   // `data-categorie-contient` : les rangées qu'elle range (la recherche et les bancs y trouvent un réglage).
+  // (6 déc., Paramètres 3/4) UNE rangée du sommaire (ordinateur) : une catégorie, la carte du compte, « Tout va bien ? ».
+  const ligneSommaire = ({ cle, attrs = {}, classe = '', tuile, lib, val, surClic, actif }) => (
+    <button key={cle} type="button" className={'vrm-set-ligne vrm-pm-cat-ligne' + classe} {...attrs} aria-current={actif ? 'true' : undefined} onClick={surClic}>
+      {tuile}{lib}{val}{chevron}
+    </button>
+  );
   const ligneCategorie = (c, { surClic, actif } = {}) => {
     const v = valeurCat(c);
     const ambre = c.id === 'donnees' && derniereSauvegarde.old;
-    return (
-      <button key={c.id} type="button" className="vrm-set-ligne vrm-pm-cat-ligne" data-categorie-ouvrir={c.id} data-categorie-contient={` ${c.ids.join(' ')} `}
-        {...(c.id === 'compte' ? { 'data-vue': 'compte' } : {})} aria-current={actif ? 'true' : undefined} onClick={surClic}>
-        <span className="vrm-pm-cat-ic" aria-hidden="true" data-pm-cat={c.id}><Icon name={c.ic} size={17}/></span>
-        <span className="vrm-set-lib"><b style={{color:C.text}}>{titreCat(c.id)}</b><small className="vrm-set-desc" style={{color:C.muted}}>{tr(`parametres.cat.${c.id}.desc`)}</small></span>
-        {v && <span className="vrm-set-val" data-categorie-valeur={c.id} style={{color: ambre ? C.warn : C.muted}}>{v}</span>}
-        {chevron}
-      </button>
-    );
+    return ligneSommaire({ cle: c.id, surClic, actif, attrs: { 'data-categorie-ouvrir': c.id, 'data-categorie-contient': ` ${c.ids.join(' ')} `, ...(c.id === 'compte' ? { 'data-vue': 'compte' } : {}) },
+      tuile: <span className="vrm-pm-cat-ic" aria-hidden="true" data-pm-cat={c.id}><Icon name={c.ic} size={17}/></span>,
+      lib: <span className="vrm-set-lib"><b style={{color:C.text}}>{titreCat(c.id)}</b><small className="vrm-set-desc" style={{color:C.muted}}>{tr(`parametres.cat.${c.id}.desc`)}</small></span>,
+      val: v ? <span className="vrm-set-val" data-categorie-valeur={c.id} style={{color: ambre ? C.warn : C.muted}}>{v}</span> : null });
   };
   // (15 nov., maquette « Verre dépoli ») UNE TUILE de catégorie : l'icône dans sa pastille, le nom, la valeur
   // (celle de `valeurCat`, rien d'inventé : pas de valeur ⇒ rien). La phrase de la catégorie reste pour les
@@ -2779,28 +2780,20 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       <span className="v2-pm-chev" aria-hidden="true">{chevron}</span>
     </RangeeTouchable>
   );
-  const ligneMoi = (c, { surClic, actif } = {}) => (
-    <button key={c.id} type="button" className="vrm-set-ligne vrm-pm-cat-ligne vrm-pm-moi" data-categorie-ouvrir={c.id} data-vue="compte" data-categorie-contient={` ${c.ids.join(' ')} `} aria-current={actif ? 'true' : undefined} onClick={surClic}>
-      <span className="vrm-pm-cat-ic vrm-pm-moi-av" aria-hidden="true" data-pm-cat={c.id}>{avatarMoi(c, 17)}</span>
-      <span className="vrm-set-lib vrm-pm-moi-txt">{texteMoi(c)}</span>
-      {chevron}
-    </button>
-  );
+  const ligneMoi = (c, { surClic, actif } = {}) => ligneSommaire({ cle: c.id, classe: ' vrm-pm-moi', surClic, actif, attrs: { 'data-categorie-ouvrir': c.id, 'data-vue': 'compte', 'data-categorie-contient': ` ${c.ids.join(' ')} ` },
+    tuile: <span className="vrm-pm-cat-ic" aria-hidden="true" data-pm-cat={c.id}>{avatarMoi(c, 17)}</span>,
+    lib: <span className="vrm-set-lib vrm-pm-moi-txt">{texteMoi(c)}</span> });
   // « Tout va bien ? » : la porte du panneau (comptes relus, extensions à jour, contrôle de la nuit). Une alerte ⇒ c'est elle qui parle.
   const toutVaBienV2 = () => (chosesAlerte.length ? null : (
     <RangeeTouchable key="toutvabien" className="v2-pm-rangee" onClick={() => allerAuReglage('toutvabien')} attrs={{ 'data-pm-toutvabien': '' }}>
-      <span className="v2-pm-ic" aria-hidden="true"><Icon name="heart" size={18}/></span>
+      <span className="v2-pm-ic" aria-hidden="true" data-pm-cat="toutvabien"><Icon name="heart" size={18}/></span>
       <span className="v2-pm-lib">{tr('reglages.toutvabien.lib')}</span>
       <span className="v2-pm-chev" aria-hidden="true">{chevron}</span>
     </RangeeTouchable>
   ));
-  const ligneToutVaBien = () => (chosesAlerte.length ? null : (
-    <button key="toutvabien" type="button" className="vrm-set-ligne vrm-pm-cat-ligne" data-pm-toutvabien="" onClick={() => allerAuReglage('toutvabien')}>
-      <span className="vrm-pm-cat-ic" aria-hidden="true"><Icon name="heart" size={17}/></span>
-      <span className="vrm-set-lib"><b style={{color:C.text}}>{tr('reglages.toutvabien.lib')}</b></span>
-      {chevron}
-    </button>
-  ));
+  const ligneToutVaBien = () => (chosesAlerte.length ? null : ligneSommaire({ cle: 'toutvabien', attrs: { 'data-pm-toutvabien': '' }, surClic: () => allerAuReglage('toutvabien'),
+    tuile: <span className="vrm-pm-cat-ic" aria-hidden="true" data-pm-cat="toutvabien"><Icon name="heart" size={17}/></span>,
+    lib: <span className="vrm-set-lib"><b style={{color:C.text}}>{tr('reglages.toutvabien.lib')}</b></span> }));
   const titreSection = (s, cls) => <h3 key={`h-${s}`} className={cls} data-pm-section={s}>{tr(`parametres.sec.${s}`)}</h3>;
   const ecranCategorie = (c, { avecTitre }) => (
     <section key={c.id} id={`parametres-${c.id}`} className="vrm-pm-cat" data-categorie-ecran={c.id}>
