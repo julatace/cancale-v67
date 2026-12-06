@@ -18,7 +18,7 @@
 //      sinon achat + 10 %, au % réglé sans plancher) — exécuté sur le vrai background.js ;
 //  P9. statistiques : envoyés, avec offre, vendus dans les 14 j (annonce du message = annonce vendue) ; « non mesuré »
 //      sous 10 envois ; une vente sans date n'est comptée nulle part ;
-//  P10. le moteur appelle la règle : `executerMessageFavori` passe par `choixMessageFavori` (une seule fois), le texte qui
+//  P10. le moteur appelle la règle : `executerMessageFavori` passe par `choixMessageFavori` (une fois par chemin), le texte qui
 //      annonce une offre ({prix_offre}, {remise}) fait partir l'offre AVANT lui, la version notée est la clé choisie.
 // --prouve : chaque règle affaiblie (mutation du bloc dans une copie) ⇒ au moins un rouge.
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -58,7 +58,13 @@ async function verifier(SRC, BG) {
   r = ch({ reglage: { un: [{ id: 'u1', texte: 'Bonjour {prénom}' }] }, fav: Object.assign({}, fav, { pseudo: 'jean.dupont' }) });
   dit(r.ok && r.version.texte === 'Bonjour jean.dupont', 'P2 {prénom} n’est pas le pseudo lu (prénom inventé ?) : ' + JSON.stringify(r.version && r.version.texte));
   r = ch({ reglage: { un: [{ id: 'u1', texte: 'Bonjour {prénom}' }] }, fav: Object.assign({}, fav, { pseudo: '' }) });
-  dit(!r.ok && r.raison === 'variable', 'P2 sans pseudo lu, {prénom} part quand même (trou)');
+  // 5.450 (coordinateur, simulations F1P) : sans pseudo lu, la version NEUTRE part (le même texte sans le pseudo) — jamais un nom.
+  dit(r.ok && r.neutre === true && r.version.texte === 'Bonjour' && !/[{}]/.test(r.version.texte), 'P2 sans pseudo lu : la version neutre, sans nom ni accolade : ' + JSON.stringify(r.version && r.version.texte));
+  r = ch({ reglage: { un: [{ id: 'u1', texte: 'Bonjour {prénom}, la {marque} ?' }] }, fav: Object.assign({}, fav, { pseudo: '', marque: '' }) });
+  // 5.455.3 (Julien, 27 nov. : « fais comme les concurrents ») : {marque} pas sue ⇒ la version neutre aussi, jamais un refus, jamais une valeur inventée.
+  dit(r.ok && r.neutre === true && !/[{}]/.test(r.version.texte) && !/marque/i.test(r.version.texte), 'P2 {marque} pas sue : la version neutre, sans accolade : ' + JSON.stringify(r.version && r.version.texte));
+  r = ch({ reglage: { un: [{ id: 'u1', texte: 'Ta paire {marque} en taille {taille} te plaît ?' }] }, fav: Object.assign({}, fav, { marque: '', taille: '' }) });
+  dit(r.ok && r.version.texte === 'Ta paire te plaît ?', 'P2 {marque} et {taille} pas sues : « Ta paire te plaît ? » : ' + JSON.stringify(r.version && r.version.texte));
   r = ch({ reglage: { un: [{ id: 'u1', texte: 'La {marque} ?' }, { id: 'u2', texte: 'Elle te plaît ?' }] }, fav: Object.assign({}, fav, { marque: '' }), hasard: () => 0 });
   dit(r.ok && r.version.cle === 'u2', 'P2 une version à {marque} pas sue n’est pas sautée');
   r = ch({ reglage: { un: [{ id: 'u1', texte: 'Remise {remise}' }, { id: 'u2', texte: 'Coucou' }] }, fav, offre: null });
@@ -126,10 +132,15 @@ async function verifier(SRC, BG) {
     const a2 = await c.__o('1', 60, { mode: 'pct', valeur: 20, arrondi: false });
     dit(a1.prix === '50.00' && a2.prix === '48.00', 'P8 offre : remontée au plancher / au % réglé sans plancher : ' + JSON.stringify([a1, a2]));
     const ex = fonction(BG, 'executerMessageFavori');
+    // 5.549 (Julien, 5 déc. : « fais comme Vintex ») : DEUX chemins exclusifs (les requêtes de la page par défaut, la page en
+    //    réserve) — le texte choisi une fois CHACUN, comme en 5.455–5.475.
+    const kV = ex.indexOf("(await cheminFavoris())==='requetes'"), kC = ex.indexOf("etape('cloche')");
+    const nbV = kV >= 0 && kC > kV ? (ex.slice(kV, kC).match(/choixMessageFavori\(/g) || []).length : -1;
     const nb = (ex.match(/choixMessageFavori\(/g) || []).length;
-    dit(nb === 1, 'P10 executerMessageFavori doit appeler choixMessageFavori une fois (lu : ' + nb + ')');
+    dit(nbV === 1 && nb === 2, 'P10 executerMessageFavori doit appeler choixMessageFavori une fois par chemin (requêtes : ' + nbV + ', total : ' + nb + ')');
     dit(!/choisirVariante\(envoyables/.test(ex), 'P10 le moteur tire encore le texte par choisirVariante(envoyables, …) (hors de la règle)');
-    dit(/annonceOffreFavori\(versionB\.modele\)/.test(ex), 'P10 l’annonce d’une offre n’est pas jugée sur le modèle choisi');
+    // 5.476 : une offre demandée part TOUJOURS avant le message (l'ordre de sa décision) — la séquence « message seul » n'a jamais d'offre.
+    dit(/if\(versionB&&!offre\)\{/.test(ex), 'P10 une offre demandée doit partir avant le message (la séquence « message seul » sans offre)');
     const ann = vm.runInNewContext(BG.slice(BG.indexOf('const annonceOffreFavori'), BG.indexOf('\n', BG.indexOf('const annonceOffreFavori'))) + ';annonceOffreFavori');
     dit(ann('À {prix_offre} pour toi') && ann('{remise} de moins') && !ann('Elle te plaît {prénom} ?'), 'P10 {prix_offre} / {remise} n’annoncent pas l’offre (elle partirait APRÈS le texte qui la dit)');
     const cm = fonction(BG, 'choixMessageFavori');

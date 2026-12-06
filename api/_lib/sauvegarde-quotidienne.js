@@ -53,6 +53,26 @@ export function requeteLignes(owner) {
   const filtres = FAMILLES_ECARTEES.map((p) => `&id=not.like.${encodeURIComponent(p)}*`).join('');
   return `app_data?owner=eq.${encodeURIComponent(owner)}&select=id,data,updated_at${filtres}&order=id.asc`;
 }
+// (5 déc., lot 2 « milliers de vendeurs ») L'INCRÉMENT : seules les lignes écrites depuis la
+// dernière copie (`updated_at`, garanti par le déclencheur de la base — marqueur `app_data_maj_fiable`),
+// et la liste des ids (légère) pour voir les suppressions.
+export function requeteChangees(owner, depuisIso) {
+  const filtres = FAMILLES_ECARTEES.map((p) => `&id=not.like.${encodeURIComponent(p)}*`).join('');
+  return `app_data?owner=eq.${encodeURIComponent(owner)}&updated_at=gt.${encodeURIComponent(depuisIso)}&select=id,data,updated_at${filtres}&order=id.asc`;
+}
+export function requeteIds(owner) {
+  const filtres = FAMILLES_ECARTEES.map((p) => `&id=not.like.${encodeURIComponent(p)}*`).join('');
+  return `app_data?owner=eq.${encodeURIComponent(owner)}&select=id${filtres}&order=id.asc`;
+}
+export const ID_MAJ_FIABLE = 'app_data_maj_fiable';
+export const requeteMajFiable = () => `app_data?owner=eq.${NEUTRE}&id=eq.${ID_MAJ_FIABLE}&select=depuis:data->>depuis`;
+// Une marge sous l'heure de la dernière lecture : une écriture faite pendant la lecture n'est jamais manquée.
+export const MARGE_INCREMENT_MS = 10 * 60000;
+// La photo COMPLÈTE d'un vendeur revient une fois par semaine, le jour que son identifiant désigne
+// (les vendeurs sont répartis sur les 7 jours : jamais tout le monde le même jour).
+export const JOURS_PAR_COMPLETE = 7;
+export const jourDeComplete = (owner) => parseInt(crypto.createHash('sha256').update(String(owner)).digest('hex').slice(0, 8), 16) % JOURS_PAR_COMPLETE;
+export const indexJour = (jour) => Math.floor(Date.parse(jour + 'T12:00:00Z') / 86400000) % JOURS_PAR_COMPLETE;
 export const requeteComptes = (owner) => `vinted_accounts?owner=eq.${encodeURIComponent(owner)}&select=${COLONNES_COMPTES.join(',')}&order=id.asc`;
 
 // ── chiffrement ──────────────────────────────────────────────────────────────
@@ -113,6 +133,58 @@ export async function copieVendeur({ owner, lire, jour, maintenant = Date.now() 
   if (!lignes.length) return { fait: false, vide: true, raison: 'aucune ligne lue : une liste vide n’est jamais une réponse, rien écrit' };
   for (const c of comptes) for (const k of ['access_token', 'refresh_token', 'csrf_token']) if (c && k in c) delete c[k];
   return { fait: true, copie: { v: 1, owner, jour, cree: new Date(maintenant).toISOString(), n: lignes.length, empreinte: empreinte(lignes), lignes, comptes, ecartees } };
+}
+
+// ── l'incrément d'UN vendeur (lot 2) ─────────────────────────────────────────
+// `base` : le jour de sa dernière photo complète ; `depuisIso` : l'heure de sa dernière lecture.
+// Rend la même forme que `copieVendeur`, `type: 'increment'`. Lecture ratée ⇒ rien écrit.
+export async function copieIncrement({ owner, lire, jour, base, depuisIso, lu, maintenant = Date.now() }) {
+  const [brutes, ids] = await Promise.all([lire(requeteChangees(owner, depuisIso)), lire(requeteIds(owner))]);
+  if (!Array.isArray(brutes) || !Array.isArray(ids)) return { fait: false, raison: 'lecture ratée : rien écrit' };
+  const comptes = owner === NEUTRE ? [] : await lire(requeteComptes(owner));
+  if (!Array.isArray(comptes)) return { fait: false, raison: 'comptes illisibles : rien écrit' };
+  const lignes = [], ecartees = [];
+  for (const r of brutes) {
+    if (!r || typeof r.id !== 'string') continue;
+    if (estEcartee(r.id)) { ecartees.push({ id: r.id, raison: 'famille' }); continue; }
+    const texte = JSON.stringify(r.data === undefined ? null : r.data);
+    if (texte.includes('JVBERi0')) { ecartees.push({ id: r.id, raison: 'pdf', octets: texte.length }); continue; }
+    if (texte.length > MAX_OCTETS_LIGNE) { ecartees.push({ id: r.id, raison: 'lourde', octets: texte.length }); continue; }
+    lignes.push({ id: r.id, data: r.data === undefined ? null : r.data, updated_at: r.updated_at || null });
+  }
+  const presents = ids.map((x) => x && x.id).filter((x) => typeof x === 'string' && !estEcartee(x));
+  // Une liste d'ids vide n'est jamais une réponse (le vendeur aurait TOUT effacé ? on ne le croit pas sur une lecture).
+  if (!presents.length) return { fait: false, vide: true, raison: 'aucun id lu : rien écrit' };
+  for (const c of comptes) for (const k of ['access_token', 'refresh_token', 'csrf_token']) if (c && k in c) delete c[k];
+  return { fait: true, copie: { v: 2, type: 'increment', owner, jour, base, depuis: depuisIso, lu, cree: new Date(maintenant).toISOString(), n: presents.length, changees: lignes.length, empreinte: empreinte(lignes), lignes, ids: presents, comptes, ecartees } };
+}
+
+// ── LA RESTAURATION d'un vendeur à un jour donné (lot 2) ─────────────────────
+// La dernière photo complète au plus tard ce jour-là, puis chaque incrément après elle, dans l'ordre :
+// une ligne changée remplace, un id absent de la liste est retiré. Rend { lignes, comptes, chaine } ·
+// null (rien trouvé, ou un maillon illisible : JAMAIS un état à moitié reconstitué).
+export async function restaurerVendeur({ stockage, cle, owner, jour, joursMax = JOURS_GARDES + 1 }) {
+  const maillons = [];
+  for (let k = 0; k < joursMax; k++) {
+    const j = new Date(Date.parse(jour + 'T12:00:00Z') - k * 86400000).toISOString().slice(0, 10);
+    const b = await stockage.prendre(cheminVendeur(j, owner));
+    if (b === undefined) return null;
+    if (!b) continue;
+    let c; try { c = dechiffrer(b, cle.secret); } catch (_) { return null; }
+    maillons.unshift(c);
+    if (c.type !== 'increment') break;
+  }
+  if (!maillons.length || maillons[0].type === 'increment') return null;
+  const etat = new Map(maillons[0].lignes.map((l) => [l.id, l]));
+  let comptes = maillons[0].comptes || [];
+  for (const inc of maillons.slice(1)) {
+    if (inc.base !== maillons[0].jour) return null;      // un incrément d'une autre chaîne : on ne mélange pas
+    for (const l of inc.lignes) etat.set(l.id, l);
+    const garde = new Set(inc.ids);
+    for (const id of [...etat.keys()]) if (!garde.has(id)) etat.delete(id);
+    comptes = inc.comptes || comptes;
+  }
+  return { lignes: [...etat.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)), comptes, chaine: maillons.map((m) => `${m.jour}:${m.type || 'complete'}`) };
 }
 
 // ── le stockage (Supabase Storage, seau privé) ───────────────────────────────
@@ -180,12 +252,49 @@ export async function passageSauvegarde({ owners, lire, stockage, cle, maintenan
   let manif = { v: 1, jour, vendeurs: {} };
   if (brut) { try { manif = dechiffrer(brut, cle.secret); } catch (_) { return { fait: false, raison: 'manifeste du jour indéchiffrable (clé changée ?) : rien écrit' }; } }
   const tous = [...new Set([...owners.map(String), NEUTRE])];
-  let copies = 0, echecs = 0, vides = 0, ecartees = 0, budgetAtteint = false;
+  let copies = 0, echecs = 0, vides = 0, ecartees = 0, budgetAtteint = false, increments = 0;
+  // (5 déc., lot 2) L'HISTORIQUE des 7 jours d'avant (un manifeste par jour, pas par vendeur) :
+  // la dernière photo complète et la dernière lecture de chacun. Un manifeste illisible ⇒ pas
+  // d'historique ⇒ photos complètes pour tous (jamais un incrément sur une base incertaine).
+  const fiable = await lire(requeteMajFiable());
+  const depuisFiable = Array.isArray(fiable) && fiable[0] && Date.parse(fiable[0].depuis) > 0 ? Date.parse(fiable[0].depuis) : null;
+  let histo = null;
+  if (depuisFiable) {
+    histo = new Map();
+    for (let k = JOURS_PAR_COMPLETE; k >= 1; k--) {
+      const j = new Date(Date.parse(jour + 'T12:00:00Z') - k * 86400000).toISOString().slice(0, 10);
+      const b = await stockage.prendre(cheminManifeste(j));
+      if (b === undefined) { histo = null; break; }
+      if (!b) continue;
+      let m; try { m = dechiffrer(b, cle.secret); } catch (_) { histo = null; break; }
+      for (const [o, e] of Object.entries((m && m.vendeurs) || {})) {
+        if (!e || !e.fait || e.vide) continue;
+        const h = histo.get(o) || {};
+        if (e.type !== 'increment') h.base = j;
+        if (e.lu) h.lu = e.lu;
+        else if (e.type !== 'increment') h.lu = null;     // une photo d'avant le lot 2 ne dit pas son heure : pas d'incrément sur elle
+        histo.set(o, h);
+      }
+    }
+  }
+  const choisir = (owner) => {
+    if (!histo) return { type: 'complete' };
+    const h = histo.get(owner);
+    if (!h || !h.base || !h.lu || indexJour(jour) === jourDeComplete(owner)) return { type: 'complete' };
+    if (!(Date.parse(h.lu) >= depuisFiable)) return { type: 'complete' };   // lue avant le déclencheur : updated_at pas sûr
+    return { type: 'increment', base: h.base, depuisIso: new Date(Date.parse(h.lu) - MARGE_INCREMENT_MS).toISOString() };
+  };
   for (const owner of tous) {
     if (manif.vendeurs[owner] && manif.vendeurs[owner].fait) continue;
     if (horloge() - debut > budgetMs) { budgetAtteint = true; break; }
     let r;
-    try { r = await copieVendeur({ owner, lire, jour, maintenant }); } catch (e) { r = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
+    const plan = choisir(owner);
+    const lu = new Date(horloge()).toISOString();
+    try {
+      r = plan.type === 'increment'
+        ? await copieIncrement({ owner, lire, jour, base: plan.base, depuisIso: plan.depuisIso, lu, maintenant })
+        : await copieVendeur({ owner, lire, jour, maintenant });
+    } catch (e) { r = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
     if (!r.fait) {
       if (r.vide) { vides++; manif.vendeurs[owner] = { fait: true, vide: true }; } else { echecs++; manif.vendeurs[owner] = { fait: false, raison: r.raison }; }
       continue;
@@ -193,14 +302,15 @@ export async function passageSauvegarde({ owners, lire, stockage, cle, maintenan
     const ok = await stockage.deposer(cheminVendeur(jour, owner), chiffrer(r.copie, cle));
     if (!ok) { echecs++; manif.vendeurs[owner] = { fait: false, raison: 'dépôt refusé' }; continue; }
     copies++; ecartees += r.copie.ecartees.length;
-    manif.vendeurs[owner] = { fait: true, n: r.copie.n, empreinte: r.copie.empreinte, comptes: r.copie.comptes.length, ecartees: r.copie.ecartees.map((e) => `${e.id}:${e.raison}`) };
+    if (plan.type === 'increment') increments++;
+    manif.vendeurs[owner] = { fait: true, type: plan.type, ...(plan.type === 'increment' ? { base: plan.base, changees: r.copie.changees } : {}), lu, n: r.copie.n, empreinte: r.copie.empreinte, comptes: r.copie.comptes.length, ecartees: r.copie.ecartees.map((e) => `${e.id}:${e.raison}`) };
   }
   manif.complet = tous.every((o) => manif.vendeurs[o] && manif.vendeurs[o].fait);
   manif.maj = new Date(maintenant).toISOString();
   manif.source = cle.source;
   const ecrit = await stockage.deposer(cheminManifeste(jour), chiffrer(manif, cle));
   const purge = ecrit ? await purger({ stockage, cle, jour }) : { fait: false, raison: 'manifeste pas écrit : rien retiré' };
-  return { fait: ecrit, jour, vendeurs: tous.length, copies, vides, echecs, ecartees, complet: !!manif.complet, budgetAtteint, source: cle.source, purge };
+  return { fait: ecrit, jour, vendeurs: tous.length, copies, increments, vides, echecs, ecartees, complet: !!manif.complet, budgetAtteint, source: cle.source, purge };
 }
 
 // ── la rétention : 14 jours, jamais sous 7 jours COMPLETS plus récents ──────

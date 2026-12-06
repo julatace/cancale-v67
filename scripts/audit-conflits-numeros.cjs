@@ -40,6 +40,8 @@ const MUTATIONS = {
   // (6 nov.) Le groupe ambre ignoré (le rouge revient sur une paire prouvée) / un groupe PARTIEL dispense.
   groupe_ignore: (s) => s.replace('if (uniq.length >= 2 && uniq.every(x => x.type === \'annonce\') && Array.isArray(memePaires)) {', 'if (false) {'),
   groupe_partiel: (s) => s.replace('return memePaires.some(g => Array.isArray(g) && ids.every(id => g.some(y => String(y) === id)));', 'return memePaires.some(g => Array.isArray(g) && ids.some(id => g.some(y => String(y) === id)));'),
+  // (4 déc.) Les exceptions « même paire » ne jouent de nouveau qu'à DEUX annonces.
+  trois_meme_paire: (s) => s.replace('if (annonces.some((a, i) => annonces.some((b, j) => j > i && memePaire(a, b)))) continue;', ''),
   groupe_sans_annonces: (s) => s.replace("uniq.every(x => x.type === 'annonce') && Array.isArray(memePaires)", 'Array.isArray(memePaires)'),
 };
 const prouve = process.argv.includes('--prouve');
@@ -172,6 +174,21 @@ function lancer(src) {
     verifie(ids(d(c)) === '776', 'vente + SON annonce encore ouverte + une autre : seule l\'autre change', ids(d(c)));
     c = regle({ '40': [annonce('776', T), annonce('777', T)] });
     verifie(ids(d(c)) === '777', 'deux annonces : la numérotée la première garde', ids(d(c)));
+    // (4 déc.) Trois annonces sous un N°, dont une annonce et SA recréation / sa jumelle photo /
+    // une fusion faite par lui : la même paire ne doit jamais recevoir deux N°.
+    const p3 = [{ numero: '12', porteurs: [{ type: 'annonce', id: 'A' }, { type: 'annonce', id: 'B' }, { type: 'annonce', id: 'C' }] }];
+    const f3 = (extraC, extraA) => ({ A: { numero: '12', auto: true, numberedAt: '2026-11-03', ...(extraA || {}) }, B: { numero: '12', auto: true, numberedAt: '2026-11-01' }, C: { numero: '12', auto: true, numberedAt: '2026-11-02', ...(extraC || {}) } });
+    const d3 = (f, m) => { try { return doublons(p3, f, m); } catch (e) { return [{ id: 'ERREUR' }]; } };
+    let r3 = d3(f3({ recreeDe: 'B' }));
+    verifie(ids(r3) === '', 'trois annonces dont B et SA recréation C : rien n\'est renuméroté', ids(r3));
+    r3 = d3(f3({ recreeDe: 'B' }, { auto: false }));
+    verifie(ids(r3) === '', 'trois annonces, A à la main, B et SA recréation C : B et C ne reçoivent pas deux N°', ids(r3));
+    r3 = d3({ A: { numero: '12', auto: true, numberedAt: '2026-11-03' }, B: { numero: '12', auto: true, numberedAt: '2026-11-01', photoK: 'p/y' }, C: { numero: '12', auto: true, numberedAt: '2026-11-02', photoK: 'p/y' } });
+    verifie(ids(r3) === '', 'trois annonces dont B et C à la même photo exacte : rien n\'est renuméroté', ids(r3));
+    r3 = d3(f3(), [['B', 'C']]);
+    verifie(ids(r3) === '', 'trois annonces dont B et C fusionnées par lui : rien n\'est renuméroté', ids(r3));
+    r3 = d3(f3());
+    verifie(ids(r3) === 'A,C', 'trois annonces de trois paires : la numérotée la première garde (inchangé)', ids(r3));
   }
 
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);

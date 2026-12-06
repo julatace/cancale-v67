@@ -140,7 +140,9 @@ async function ouvrirEnLigne(pg) {
   if (!(await pg.evaluate(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller)))) await pg.reload({ waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(1500);
 }
-const photoDe = (pg, uid) => pg.evaluate((u) => { try { return JSON.parse(localStorage.getItem('vrm_hl_photo_' + u) || 'null'); } catch (_) { return null; } }, uid);
+// (1er déc., lot retraits-hors-ligne) La photo est CHIFFRÉE sur l'appareil : relue comme l'app la relit (scripts/bancs/_coffre.cjs).
+const { lireCoffrePage } = require('./_coffre.cjs');
+const photoDe = (pg, uid) => lireCoffrePage(pg, uid, 'vrm_hl_photo_' + uid);
 
 async function main() {
   await new Promise((res, rej) => { srv.once('error', (e) => rej(e.code === 'EADDRINUSE' ? new Error(`le port ${PORT} est pris — relance ce banc seul`) : e)); srv.listen(PORT, res); });

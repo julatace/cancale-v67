@@ -259,5 +259,22 @@ export default {
   "bm.identColis": "parcel no. {x}",
   "bm.identVente": "sale no. {x}",
   "bm.identAchat": "purchase no. {x}",
-  "bm.identVestiaire": "Vestiaire listing no. {x}"
+  "bm.identVestiaire": "Vestiaire listing no. {x}",
+  // (4 déc., A4) « Mon adresse VRM » en un écran : adresse · Copier · Faire l’essai · état.
+  "adr.simple.tonAdresse": "Your VRM address",
+  "adr.simple.copier": "Copy",
+  "adr.simple.essai": "Send a test",
+  "adr.simple.refaire": "Send another test",
+  "adr.simple.jamais": "Not tested yet",
+  "adr.simple.attente": "Waiting for your test email",
+  "adr.simple.recu": "Received {quand}",
+  "adr.simple.pasRecu": "Not received",
+  "adr.simple.pasRecuQuoi": "Send it to the exact address above, then test again. Still nothing: link your mailbox step by step.",
+  "adr.simple.parcours": "Link my mailbox, step by step",
+  "adr.simple.ferme": "Your VRM address isn’t open yet",
+  "adr.simple.manque": "Missing: {quoi}.",
+  "adr.simple.manqueOuverture": "VRM still has to open email reception. Nothing to do on your side.",
+  "adr.simple.pourquoi": "Vinted emails (sales, labels, pickup codes) sent to this address arrive in VRM on their own. Forward them from your mailbox (Gmail, Outlook, iCloud…): “Link my mailbox” shows the steps. The test button opens a ready-made email: send it, VRM watches for it and says “Received ✓” when it arrives. A Gmail mailbox can also use VRM’s Gmail script, set up separately.",
+  "adr.simple.manque.domaine": "the receiving domain, set on VRM’s server",
+  "adr.simple.manque.cloisonnement": "a separate database for each seller, on VRM’s side",
 };

@@ -22,6 +22,19 @@
 //  L. Le lien : `lienPanneau` rend EXACTEMENT
 //     https://www.vinted.fr/?vrm=panneau&page=…&ids=…&action=… (format partagé avec
 //     le chantier du panneau), le bon domaine par site.
+//  G. (25 nov., décision de Julien du 24 nov. : « faire absolument tout si l'extension est connectée ; pas connectée sur un
+//     compte, on voit les données mais on ne peut pas agir », CLAUDE.md §3) Un geste DEPUIS VRM passe par LA PORTE
+//     (src/agir/porte.js sur src/agir/peutAgir.js) : une COMMANDE pour l'extension (jamais une requête de l'app), déposée
+//     seulement si la porte dit oui pour CE compte ; refusée ⇒ rien ne part, le panneau (lui-même gardé :
+//     src/ouvrirPanneau.js) ou la lecture seule. Lu (les gardes sont dans le code) ET exécuté (scripts/_porte-agir.cjs :
+//     connecté ⇒ SA confirmation puis UNE commande pour CET article ; pas connecté ⇒ rien, le panneau de CET article).
+//  M. (28 nov., décision de Julien, lot messages-parfaits) LA MESSAGERIE DEPUIS L'APP : accepter une offre, faire une
+//     contre-offre, envoyer un message (et « Refuser », la réponse d'offre déjà permise le 24 nov.) partent de l'app quand
+//     l'extension est connectée — EXACTEMENT ces gestes, et rien d'autre, par les composants de src/agir/Agir.jsx
+//     (`ComposerReponse`, `GestesOffreVinted`) : Accepter seulement après SA confirmation ; une contre-offre « Autre prix »
+//     sous le plancher (prix mini, sinon achat + 10 %) ou sans plancher connu seulement après SA case ET sa confirmation ;
+//     l'extension qui ne sait pas recevoir le geste ⇒ son panneau sur CETTE conversation ; la porte revérifie l'extension
+//     avant chaque geste. Les écrans de Messages (FilsTous, le fil de Comptabilite) ne déposent aucun geste eux-mêmes.
 //  Y. eBay reste dans l'app : la feuille « Changer le prix » coche et applique eBay
 //     seul (route `revise`), « Publier partout » garde la case eBay.
 //
@@ -42,10 +55,11 @@ const REGLES = new Set(['src/actionsExtension.js', 'src/prixAttente.js', 'src/pr
 // Les commandes de l'extension qui N'AGISSENT PAS sur une plateforme (une raison chacune).
 const NON_GESTES = {
   bordereau: 'générer un bordereau et lire son PDF : autorisé et automatique (CLAUDE.md §3)',
+  etiquetteEbay: 'récupérer le PDF d\'une étiquette eBay DÉJÀ payée par l\'acheteur : page lue, PDF existant en GET, aucun clic ni achat (§2.8, §3 « récupérer son PDF » ; audit-etiquette-ebay-ext)',
   ebayMarque: 'une marque dans SA base (eBay)', lbcMarque: 'une marque dans SA base', vcMarque: 'une marque dans SA base',
   etatBaisses: 'lecture', exec: 'canal brut : les écritures sont refusées par vmrExec', fileReseauAnnuler: 'annule un geste en attente (rien ne part)',
   importSiteTout: 'lecture (import)', importTout: 'lecture (import)', lbcQuota: 'lecture', lbcRelire: 'lecture', listesVinted: 'lecture',
-  photos: 'lecture des photos', verifierRepub: 'lecture (contrôle avant de republier, atelier du panneau)', rapportExtension: 'rapport local', secuArret: 'arrêt de sécurité', toutArreter: 'arrêt d\'urgence', ventes: 'lecture', fileFile: 'pause / reprise de la file d\'actions (rien ne part chez une plateforme)',
+  photos: 'lecture des photos', verifierRepub: 'lecture (contrôle avant de republier, atelier du panneau)', rapportExtension: 'rapport local', observation: 'observation de la page Vinted (5.440.3 : lecture seule, rien ne part chez Vinted)', secuArret: 'arrêt de sécurité', toutArreter: 'arrêt d\'urgence', ventes: 'lecture', fileFile: 'pause / reprise de la file d\'actions (rien ne part chez une plateforme)',
 };
 const RETIRES = ['src/CreerSurVinted.jsx', 'src/LbcBaissePrix.jsx', 'src/BaissePrixSerie.jsx', 'src/BaissePrixVestiaire.jsx', 'src/ModeVacances.jsx',
   'src/NegociationPaliers.jsx', 'src/PiloteFavorisAuto.jsx', 'src/FavorisVinted.jsx', 'src/AutomatisationFavoris.jsx', 'src/ModeAutoFavoris.jsx',
@@ -79,7 +93,9 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
 function executerModule(texte) {
   if (!texte) return null;
   const noms = [];
-  const corps = texte.replace(/^export (const|function|let) (\w+)/gm, (_, k, n) => { noms.push(n); return `${k} ${n}`; }).replace(/^export default \w+;?$/gm, '');
+  // (24 nov., lot agir-si-connecte) la porte importée par ouvrirPanneau.js : remplacée par un « oui » (le lien seul est jugé ici ;
+  // la porte est jugée par scripts/audit-agir-si-connecte.cjs).
+  const corps = texte.replace(/^import \{ agirMaintenant \} from '\.\/agir\/porte\.js';$/m, "const agirMaintenant = () => ({ ok: true });").replace(/^export (const|function|let) (\w+)/gm, (_, k, n) => { noms.push(n); return `${k} ${n}`; }).replace(/^export default \w+;?$/gm, '');
   try { return new Function(`${corps}\nreturn { ${noms.join(', ')} };`)(); } catch (e) { return { erreur: String(e) }; }
 }
 
@@ -87,6 +103,11 @@ function executerModule(texte) {
 function juger(t) {
   const ko = [], ok = [];
   const verif = (cond, texte) => (cond ? ok : ko).push(texte);
+  // G. la porte : ses gardes sont dans le code (envoi, panneau, republier) — retirées ⇒ rouge.
+  { const porte = t.src['src/agir/porte.js'] || '', op = t.src['src/ouvrirPanneau.js'] || '';
+    const G = require('./_porte-agir.cjs').GARDES_PORTE;
+    verif(G.every(([g]) => porte.includes(g)) && op.includes("if (!v.ok) { try { window.dispatchEvent(new CustomEvent('vrm:agir-refus', { detail: v })); } catch (_) {} return null; }"),
+      'G la porte garde chaque geste depuis VRM (envoi, panneau, republier) : refusée ⇒ rien ne part'); }
   const reg = executerModule(t.src['src/actionsExtension.js']);
   const CMDS = reg && Array.isArray(reg.CMDS_PLATEFORME) ? reg.CMDS_PLATEFORME : [];
   verif(CMDS.length > 0 && reg && typeof reg.refusPanneau === 'function', 'P0 le registre src/actionsExtension.js se charge (CMDS_PLATEFORME, refusPanneau)');
@@ -106,7 +127,7 @@ function juger(t) {
   const cmdsFond = [...new Set([...t.fond.matchAll(/cmd === '([a-zA-Z]+)'/g)].map((m) => m[1]).concat(/vcPreparer\|vcMarque/.test(t.fond) ? ['vcPreparer'] : []))];
   const pasClassees = cmdsFond.filter((c) => !CMDS.includes(c) && !NON_GESTES[c]);
   verif(cmdsFond.length >= 20 && !pasClassees.length, `P6 chaque commande de l'extension est classée (${cmdsFond.length})${pasClassees.length ? ' — pas classée : ' + pasClassees.join(', ') : ''}`);
-  const gestesManquants = ['baisserPrixVinted', 'lbcPrix', 'vcPrix', 'lbcPause', 'lbcSupprime', 'lbcPublier', 'lbcRepondre', 'vcRepondre', 'vcOffre', 'vcOffreAimes', 'vcPreparer', 'creerVintedFiche',
+  const gestesManquants = ['baisserPrixVinted', 'lbcPrix', 'vcPrix', 'lbcPause', 'lbcSupprime', 'lbcPublier', 'lbcRepondre', 'lbcOffre', 'vcRepondre', 'vcOffre', 'vcOffreAimes', 'vcPreparer', 'creerVintedFiche',
     'publierFiche', 'publierBrouillon', 'recreerVinted', 'republierVinted', 'reprendreRepub', 'refaireBrouillon', 'vacancesVinted', 'planifierBaisses', 'annulerBaisses'].filter((c) => !CMDS.includes(c));
   verif(!gestesManquants.length, 'P7 chaque geste connu est dans CMDS_PLATEFORME' + (gestesManquants.length ? ' — manque : ' + gestesManquants.join(', ') : ''));
 
@@ -146,6 +167,10 @@ function juger(t) {
   const SEL = (reg && reg.PANNEAU_DE_SELECTION) || {};
   const sansBouton = Object.keys(A).filter((k) => {
     if (new RegExp(`action=["']${k}["']`).test(tout) || new RegExp(`'data-vrm-panneau':\\s*'${k}'`).test(tout) || Object.values(SEL).includes(k)) return false;
+    // (24 nov., Julien : « répondre à mes messages […] dans l'application si l'extension est connectée ») répondre se fait DEPUIS
+    // VRM, par la porte (src/agir/Agir.jsx `ComposerReponse`) — plus par le panneau.
+    if (k === 'vacances' && /<VacancesAgir comptes=/.test(tout)) return false;   // (24 nov., lot agir-tout) depuis VRM, compte par compte
+    if (k === 'repondre' && /<ComposerReponse site="vinted"/.test(tout) && /<ComposerReponse site="leboncoin"/.test(tout) && /<ComposerReponse site="vestiaire"/.test(tout)) return false;
     if (new RegExp(`'${k}'`).test((/const act = [^;]+;/.exec(tout) || [''])[0])) return false;
     return !new RegExp(`ouvrirPanneau\\(\\{[^}]*page:\\s*'${A[k].page}'[^}]*action:\\s*'${A[k].action}'`).test(tout);
   });
@@ -157,7 +182,7 @@ function juger(t) {
   const fr = t.dico.fr || '';
   verif(/"actionsExt\.phrase":\s*"s’ouvre sur \{site\} avec l’extension"/.test(fr), 'B3 la phrase discrète dit « s\'ouvre sur {site} avec l\'extension »');
   const bouton = sansCommentaires(t.src['src/BoutonExtension.jsx'] || '');
-  verif(/ouvrirPanneau\(c\)/.test(bouton) && /data-vrm-panneau-lien/.test(bouton) && /extensionIci\(\)/.test(bouton), 'B4 le bouton ouvre le lien du panneau, le porte (data-vrm-panneau-lien) et dit la phrase sans extension ici');
+  verif(/ouvrirPanneau\(\{ \.\.\.c, compte \}\)/.test(bouton) && /usePeutAgir\(/.test(bouton) && /data-vrm-panneau-lien/.test(bouton) && /extensionIci\(\)/.test(bouton), 'B4 le bouton ouvre le lien du panneau, le porte (data-vrm-panneau-lien) et dit la phrase sans extension ici');
 
   // L. le lien
   const op = executerModule(t.src['src/ouvrirPanneau.js']);
@@ -170,14 +195,49 @@ function juger(t) {
 
   // A. les automatisations : plus d'écran dans l'app, UNE rangée dans Paramètres qui ouvre le panneau, l'état lu à droite
   const regl = sansCommentaires(t.src['src/ecrans/Reglages.jsx'] || '');
-  verif(/'data-vrm-panneau': 'automatisations'/.test(regl) && /ouvrirPanneau\(\{ site: 'vinted', page: 'automatisations' \}\)/.test(regl) && /automatisationsActives\(load\)/.test(regl),
+  verif(/'data-vrm-panneau'\s*:\s*'automatisations'/.test(regl) && /ouvrirPanneau\(\{\s*site:\s*'vinted',\s*page:\s*'automatisations'\s*\}\)/.test(regl)   /* (5 déc., A4) la règle, pas l'espacement : la rangée vit dans « Automatismes et offres » */ && /automatisationsActives\(load\)/.test(regl),
     'A1 Paramètres : « Automatisations · dans l\'extension » ouvre le panneau (page automatisations), l\'état lu à droite');
   verif(!/automatisations\/Branchement|AutomatisationsLazy/.test(sansCommentaires(app)) && !/\?tab=automatisations/.test(sansCommentaires(t.src['src/ecrans/AnnoncesEgalite.jsx'] || '')),
     'A2 aucun écran Automatisations dans l\'app (ni Paramètres, ni Annonces)');
 
+  // M. la messagerie depuis l'app : exactement ces gestes, par la porte, confirmés
+  const agir = sansCommentaires(t.src['src/agir/Agir.jsx'] || '');
+  const iM = agir.indexOf('export function ComposerReponse'), jM = agir.indexOf('export function BoutonRepublierAgir');
+  const msg = iM >= 0 && jM > iM ? agir.slice(iM, jM) : '';
+  const gestesMsg = new Set([...msg.matchAll(/distGeste: '(\w+)'|partir\('(\w+)'/g)].map((m) => m[1] || m[2]));
+  const PERMIS_MSG = ['repondre', 'refuser', 'accepter', 'contreOffre'];
+  verif(msg && gestesMsg.size === PERMIS_MSG.length && PERMIS_MSG.every((g) => gestesMsg.has(g)), `M1 la messagerie de l'app dépose EXACTEMENT ${PERMIS_MSG.join(', ')} (vu : ${[...gestesMsg].join(', ') || 'rien'})`);
+  verif((msg.match(/partir\('accepter'/g) || []).length === 1 && /pied=\{<Bouton variante="plein" onClick=\{\(\) => \{ setConfirmer\(false\); partir\('accepter'/.test(msg) && /onClick=\{enCours \? undefined : \(\) => setConfirmer\(true\)\} attrs=\{\{ 'data-agir-accepter'/.test(msg)
+    // (29 nov., 5.463 `accepteroffre`) la feuille dit « Accepter vend la paire à X € », et le geste a SA capacité (`accepter`).
+    && /tr\('agir\.offre\.vend', \{ prix: eur\(prix\) \}\)/.test(msg) && /<BoutonAgir \{\.\.\.base\} geste="accepter"/.test(msg) && /\{confirmer && vAccepter\.ok \?/.test(msg),
+    'M2 Accepter une offre ne part qu\'après SA confirmation (« accepter vend la paire à X € »), par la capacité `accepteroffre`');
+  // (30 nov., 5.466 `lbcaccepteroffre`) Leboncoin : Refuser et Accepter seulement ; Accepter après SA confirmation (« vend l'article »).
+  { const iL = agir.indexOf('export function GestesOffreLbc'), jL = iL >= 0 ? agir.indexOf('\nexport ', iL + 10) : -1;
+    const lbc = iL >= 0 && jL > iL ? agir.slice(iL, jL) : '';
+    const gL = new Set([...lbc.matchAll(/partir\('(\w+)'/g)].map((m) => m[1]));
+    verif(lbc && gL.size === 2 && gL.has('accepter') && gL.has('refuser') && (lbc.match(/partir\('accepter'/g) || []).length === 1 && /pied=\{<Bouton variante="plein" onClick=\{\(\) => \{ setConfirmer\(false\); partir\('accepter'/.test(lbc)
+      && /tr\('agir\.offre\.vend\.art', \{ prix: eur\(prix\) \}\)/.test(lbc) && /geste="accepter" par="file"/.test(lbc) && /\{confirmer && vAccepter\.ok \?/.test(lbc) && /site: 'leboncoin'/.test(lbc),
+      'M2b Leboncoin : Refuser · Accepter seulement ; Accepter part après SA confirmation (« vend l’article à X € »), par la capacité `lbcaccepteroffre`'); }
+  // (30 nov., 5.472) La contre-offre des trois sites : `GesteContreOffre` — sa case d'abord, puis la feuille (la garde du prix).
+  // (1er déc., extension-1dec) le composant vit dans src/agir/ContreOffre.jsx (chargé à la demande par `GesteContreOffre` d'Agir.jsx :
+  // ses phrases hors du français du démarrage) — la règle est jugée là, et le branchement dans Agir.jsx.
+  const contreSrc = sansCommentaires(t.src['src/agir/ContreOffre.jsx'] || '');
+  verif(/lazySur\(\(\) => import\('\.\/ContreOffre\.jsx'\)\)/.test(agir) && /export function GesteContreOffre\(props\) \{\s*return <React\.Suspense fallback=\{null\}><GesteContreOffreDiffere \{\.\.\.props\}\/><\/React\.Suspense>;/.test(agir)
+    && /const bloque = !j \|\| !j\.ok \|\| \(\(j\.sous \|\| j\.sansPlancher\) && !force\);/.test(contreSrc) && /onClick=\{bloque \? undefined : \(\) => proposer\(Math\.round\(j\.prix \* 100\), j\.sansPlancher === true\)\}/.test(contreSrc)
+    && /const proposer = \(prixC, sans = false\) => \{ const g = juger\(prixC\); if \(sans \|\| \(!g\.ok && g\.aConfirmer\)\) setFeuille/.test(contreSrc)
+    && /prixContreOffre\(\{ saisi, offre, affiche, plancher: pl \}\)/.test(contreSrc), 'M3 « Autre prix » : jamais sous le plancher sans SA case « je le veux quand même » ET sa confirmation');
+  verif(/vp\.ok && conv != null \? <BoutonPanneauConv/.test(msg) && /!vOffre\.ok && vPanneau\.ok && conv != null \? <BoutonPanneauConv/.test(msg) && /ouvrirPanneau\(\{ site, compte: String\(compte\), page: 'messages', ids: \[String\(conv\)\], action \}\)/.test(agir),
+    'M4 l\'extension qui ne sait pas recevoir le geste d\'ici ⇒ son panneau, sur CETTE conversation');
+  const porteSrc = sansCommentaires(t.src['src/agir/porte.js'] || '');
+  verif(/if \(reverif && site !== 'ebay'\) \{ try \{ await Promise\.race\(\[reverif\(\)/.test(porteSrc) && /poserReverifAgir\(async \(\) =>/.test(sansCommentaires(app)), 'M5 avant chaque geste, l\'état de l\'extension est revérifié (porte.js `poserReverifAgir`, posé par l\'app)');
+  const ecransMsg = ['src/ecrans/FilsTous.jsx'].map((f) => sansCommentaires(t.src[f] || '')).join('\n');
+  verif(!/envoyerGeste|agirOuPanneau|distGeste|vmrCmd\(|vmrExec\(/.test(ecransMsg), 'M6 l\'écran Messages · Tous ne dépose aucun geste lui-même (tout passe par src/agir/Agir.jsx)');
+
   // Y. eBay reste
   const pp = sansCommentaires(t.src['src/PrixPartout.jsx'] || '');
-  verif(/sites\.filter\(\(s\) => s\.site === 'ebay'\)\.map\(\(s\) => s\.cle\)/.test(pp) && /s\.site !== 'ebay'/.test(pp) && /'data-vrm-panneau': 'changerPrix'/.test(pp), 'Y1 « Changer le prix » : eBay se coche et s\'applique ici, les autres sites ouvrent le panneau');
+  // (24 nov., lot agir-tout) Les autres sites se cochent aussi quand la porte permet la file pour le compte de l'annonce
+  // (`enFile`, une BAISSE par `cmd_dist_*`) ; sinon ils ouvrent le panneau, gardé.
+  verif(/sites\.filter\(\(s\) => s\.site === 'ebay' \|\| enFile\(s\)\)\.map\(\(s\) => s\.cle\)/.test(pp) && /s\.site !== 'ebay' && !enFile\(s\)/.test(pp) && /'data-vrm-panneau': 'changerPrix'/.test(pp), 'Y1 « Changer le prix » : eBay et les baisses permises par la porte se cochent et s\'appliquent ici, les autres sites ouvrent le panneau');
   verif(/action: 'revise'/.test(t.src['src/prixPartout.js'] || ''), 'Y2 eBay passe toujours par la route serveur (revise)');
   verif(/x\.site !== 'ebay'/.test(sansCommentaires(t.src['src/PublierPartout.jsx'] || '')), 'Y3 « Publier partout » garde la case eBay, Leboncoin/Vestiaire ouvrent le panneau');
   return { ok, ko };
@@ -196,15 +256,34 @@ const MUTATIONS = {
   'format du lien changé': (t) => { t.src['src/ouvrirPanneau.js'] = t.src['src/ouvrirPanneau.js'].replace(".join(',')", ".join(';')"); },
   'commande nouvelle pas classée': (t) => { t.fond += "\nif (cmd === 'vintedMasquerTout') {}\n"; },
   'écran Automatisations remonté': (t) => { t.src['src/App.jsx'] += "\nconst AutomatisationsLazy = aLaDemande(() => import('./automatisations/Branchement.jsx'));\n"; },
-  'bouton manquant (vacances)': (t) => { t.src['src/ecrans/Reglages.jsx'] = t.src['src/ecrans/Reglages.jsx'].replace('action="vacances"', 'action="automatisations"'); },
+  // (24 nov., lot agir-tout) les vacances se font depuis VRM (`VacancesAgir`) : la mutation retire ce chemin.
+  'garde de la porte retirée (envoyerGeste)': (t) => { t.src['src/agir/porte.js'] = t.src['src/agir/porte.js'].replace(require('./_porte-agir.cjs').GARDES_PORTE[0][0], ''); },
+  'garde du panneau retirée (ouvrirPanneau)': (t) => { t.src['src/ouvrirPanneau.js'] = t.src['src/ouvrirPanneau.js'].replace("if (!v.ok) { try { window.dispatchEvent(new CustomEvent('vrm:agir-refus', { detail: v })); } catch (_) {} return null; }", ''); },
+  // (28 nov., messages-parfaits) la messagerie depuis l'app
+  'messagerie : un geste de plus (masquer)': (t) => { t.src['src/agir/Agir.jsx'] = t.src['src/agir/Agir.jsx'].replace("partir('refuser', ids)", "partir('masquer', ids)"); },
+  // (5 déc.) Le bouton s'écrit `onClick={enCours ? undefined : () => setConfirmer(true)}` depuis le 1er déc. : l'ancien texte ne se
+  // trouvait plus, la mutation ne mutait rien et restait VERTE. Elle vise le texte d'aujourd'hui (et le moteur refuse désormais
+  // une mutation qui ne change rien, ci-dessous).
+  'messagerie : Accepter sans confirmation': (t) => { t.src['src/agir/Agir.jsx'] = t.src['src/agir/Agir.jsx'].replace("onClick={enCours ? undefined : () => setConfirmer(true)} attrs={{ 'data-agir-accepter'", "onClick={enCours ? undefined : () => partir('accepter', { ...ids, prix }, true)} attrs={{ 'data-agir-accepter'"); },
+  'messagerie : contre-offre sous le plancher sans forcer': (t) => { t.src['src/agir/ContreOffre.jsx'] = t.src['src/agir/ContreOffre.jsx'].replace("const bloque = !j || !j.ok || ((j.sous || j.sansPlancher) && !force);", 'const bloque = !j || !j.ok;'); },
+  'messagerie : contre-offre rendue sans son module': (t) => { t.src['src/agir/Agir.jsx'] = t.src['src/agir/Agir.jsx'].replace("lazySur(() => import('./ContreOffre.jsx'))", "lazySur(() => import('./Autre.jsx'))"); },
+  'messagerie : plus de panneau en repli': (t) => { t.src['src/agir/Agir.jsx'] = t.src['src/agir/Agir.jsx'].replace("{vp.ok && conv != null ? <BoutonPanneauConv", "{false ? <BoutonPanneauConv"); },
+  'messagerie : plus de revérification avant le geste': (t) => { t.src['src/agir/porte.js'] = t.src['src/agir/porte.js'].replace("if (reverif && site !== 'ebay')", 'if (false)'); },
+  'messagerie : l\'écran envoie lui-même': (t) => { t.src['src/ecrans/FilsTous.jsx'] += "\nconst x = () => envoyerGeste({ site: 'vinted', geste: 'repondre' });\n"; },
+  'bouton manquant (vacances)': (t) => { t.src['src/ecrans/Reglages.jsx'] = t.src['src/ecrans/Reglages.jsx'].replace('<VacancesAgir comptes=', '<VacancesRetire comptes='); },
 };
 
 if (args.includes('--mutation')) {
   const base = juger(charger(null));
   if (base.ko.length) { console.log('❌ l\'arbre de départ n\'est pas vert :'); base.ko.forEach((x) => console.log('   ' + x)); process.exit(1); }
   let rate = 0;
+  const empreinte = (t) => JSON.stringify([t.src, t.fond, t.dico]);
+  const avant = empreinte(charger(null));
   for (const [nom, m] of Object.entries(MUTATIONS)) {
-    const r = juger(charger(m));
+    const tm = charger(m);
+    // (5 déc.) Une mutation dont le texte visé n'existe plus ne change RIEN : elle n'a rien prouvé. Elle compte comme ratée.
+    if (empreinte(tm) === avant) { console.log(`  ❌ ne mute rien (texte visé introuvable) — ${nom}`); rate++; continue; }
+    const r = juger(tm);
     if (r.ko.length) console.log(`  ✅ rouge — ${nom} (${r.ko[0].slice(0, 90)})`);
     else { console.log(`  ❌ reste VERT — ${nom}`); rate++; }
   }
@@ -213,8 +292,12 @@ if (args.includes('--mutation')) {
   process.exit(0);
 }
 
+(async () => {
 const r = juger(charger(null));
+// G (exécuté) : la porte servie de faits inventés (connecté / pas connecté / pas su) — `MUTATION_PORTE=1` la retire ⇒ rouge.
+{ const p = await require('./_porte-agir.cjs').porteTient(); (p.ok ? r.ok : r.ko).push('G la porte EXÉCUTÉE : connecté ⇒ SA confirmation puis UNE commande pour CET article ; pas connecté ou pas su ⇒ rien, le panneau de CET article' + (p.ok ? '' : ' — ' + p.fautes.join(' · '))); }
 r.ok.forEach((x) => console.log('  ✅ ' + x));
 r.ko.forEach((x) => console.log('  ❌ ' + x));
 if (r.ko.length) { console.log(`\n❌ audit-actions-app : ${r.ko.length} contrôle(s) rouge(s) — un geste de plateforme part encore de l'app`); process.exit(1); }
 console.log(`\n✅ audit-actions-app : aucun geste de plateforme dans l'app (sauf eBay) — ${r.ok.length} contrôles`);
+})();

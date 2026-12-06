@@ -52,8 +52,8 @@
   :root:root body .vrm-app-shell .vrm-main .vrm-sale-row[data-benef-cols] > .vrm-ledger-sale-toggle > .vrm-ledger-sale-benef { display: block !important; grid-column: 4; grid-row: 2; text-align: right; font-size: 12px !important; white-space: nowrap; }
   :root:root body .vrm-app-shell .vrm-main .vrm-sale-row[data-benef-cols] > .vrm-ledger-sale-toggle > .vrm-ledger-sale-achat { display: none !important; }
   :root:root body .vrm-app-shell .vrm-main .vrm-sale-row .vrm-ledger-sale-benef::before { content: 'Bénéf. '; font-size: 11px; color: var(--vrm-muted); font-weight: 400; }
-  :root:root body .vrm-app-shell .vrm-main .vrm-sale-row:has(> .vrm-fu-plus-vente) > .vrm-fu-plus-vente { right: 0; top: 32px; }
-  :root:root body .vrm-app-shell .vrm-main .vrm-sale-row:has(> .vrm-fu-plus-vente) > .vrm-ledger-sale-toggle > .vrm-ledger-sale-plus { visibility: hidden; }
+  :root:root body .vrm-app-shell .vrm-main .vrm-sale-row[data-vrm-d75] > .vrm-fu-plus-vente { right: 0; top: 32px; }
+  :root:root body .vrm-app-shell .vrm-main .vrm-sale-row[data-vrm-d75] > .vrm-ledger-sale-toggle > .vrm-ledger-sale-plus { visibility: hidden; }
 
   .vrm-app-shell .vrm-main :is(.vrm-sales-workbar,.vrm-filtres-et-outils) { gap: 10px !important; }
   .vrm-app-shell .vrm-main .vrm-filtres-et-outils { flex-wrap: wrap; }

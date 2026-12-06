@@ -28,6 +28,7 @@ let chromium;
 try { ({ chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'))); }
 catch (_) { ({ chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'))); }
 const { metaVersData } = require('./_meta.cjs');
+const { allerSegment } = require('./_compta.cjs');
 const fs=require('fs'), http=require('http');
 // ⚠️⚠️ JAMAIS UN CHEMIN ABSOLU ICI. La méthode de preuve du dossier (§6.1)
 // extrait le code d'AVANT dans /tmp/avN, y copie le banc et le lance DEPUIS
@@ -48,8 +49,12 @@ const PORT=Number(process.env.BANC_PORT)||4474;
 // ventes (`harvest_{uid}_orders_sold`, prix en objet `{amount}`) et la
 // transaction finalisée (`harvest_{uid}_txn_{tx}`, statut 450 +
 // `status_updated_at` = la date du VERSEMENT, qui date le CA déclaré).
+// (30 nov., bancs-minuit-morceau) Le calendrier du jeu est celui de PARIS, comme l'app (§5 chiffres) : la CI est en UTC, et le
+// 1er du mois entre 00:00 et 01:00/02:00 de Paris le jeu se croyait au mois d'avant. Fixé avant toute date (le navigateur aussi).
+process.env.TZ='Europe/Paris';
 const maintenant=new Date();
-const ceMois=(j,h=12)=>{ const d=new Date(maintenant.getFullYear(),maintenant.getMonth(),Math.min(j,Math.max(1,maintenant.getDate())),h); return d>maintenant?new Date(maintenant.getTime()-3600e3):d; };
+// (30 nov., bancs-minuit-morceau) « Il y a 1 h » le 1er avant 01:00 tombait le mois d'AVANT : jamais avant minuit du 1er.
+const ceMois=(j,h=12)=>{ const d=new Date(maintenant.getFullYear(),maintenant.getMonth(),Math.min(j,Math.max(1,maintenant.getDate())),h); return d>maintenant?new Date(Math.max(new Date(maintenant.getFullYear(),maintenant.getMonth(),1,0,0,0).getTime(),maintenant.getTime()-3600e3)):d; };
 const moisPasse=(j)=>new Date(maintenant.getFullYear(),maintenant.getMonth()-1,j,12);
 const iso=(d)=>d.toISOString();
 const accounts=[
@@ -106,7 +111,7 @@ const eur=(s)=>{ if(s==null) return null; const n=Number(String(s).replace(/\s|�
 
 (async()=>{
   const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium',args:['--use-angle=swiftshader','--no-sandbox','--no-proxy-server']});
-  const pg=await b.newPage({viewport:{width:1512,height:950}});
+  const pg=await b.newPage({viewport:{width:1512,height:950},timezoneId:'Europe/Paris'});
   const errs=[]; pg.on('pageerror',e=>errs.push(e.message));
   await pg.addInitScript(()=>{try{localStorage.setItem('vrm_acces_direct','1');}catch(_){}});
   await pg.route('**/rest/v1/**',route=>{const u=metaVersData(route.request().url());
@@ -151,13 +156,19 @@ const eur=(s)=>{ if(s==null) return null; const n=Number(String(s).replace(/\s|�
     `attendu ${attenduMois.length} vente(s) · ${caAttendu} € — publié ${publie.n} · ${publie.ca} €`);
 
   await pg.goto('http://localhost:'+PORT+'/?tab=compta',{waitUntil:'domcontentloaded'});
-  await pg.waitForTimeout(4500);
+  // (27 nov., bancs-compta) Depuis le 10 nov. (Argent à quatre segments, src/argent.js), la carte
+  // du mois (« Prochaine déclaration », le mois en cours et son « à payer ») vit dans « Déclarer » ;
+  // le Résumé ne montre que la tuile URSSAF. On y va comme Julien : un toucher sur le segment.
+  await allerSegment(pg,'declarer',{attendre:25000});
+  await pg.waitForFunction(()=>{ const v=document.querySelector('[data-argent-vue="declarer"]'); return !!v&&/à payer \(/i.test(v.innerText); },null,{timeout:25000}).catch(()=>{});
+  await pg.waitForTimeout(1500);
   await pg.screenshot({path:SC+'/z-urssaf.png',fullPage:true});
-  const t=await pg.evaluate(()=>document.body.innerText||'');
+  const t=await pg.evaluate(()=>{ const v=document.querySelector('[data-argent-vue="declarer"]'); return (v&&!v.hidden?v.innerText:document.body.innerText)||''; });
 
   // ── LES NOMBRES RENDUS, pas les phrases ─────────────────────────────────
-  const taux   = eur((/À PAYER \(([\d,.]+) ?%\)/i.exec(t)||[])[1]);
-  const aPayer = eur((/À PAYER \([\d,.]+ ?%\)\s*\n\s*([\d\s.,  ]+€)/i.exec(t)||[])[1]);
+  // (27 nov.) L'espace avant « % » est insécable (U+00A0 / U+202F) dans la carte d'aujourd'hui.
+  const taux   = eur((/À PAYER \(([\d,.]+)[ \u00a0\u202f]?%\)/i.exec(t)||[])[1]);
+  const aPayer = eur((/À PAYER \([\d,.]+[ \u00a0\u202f]?%\)\s*\n\s*([\d\s.,  ]+€)/i.exec(t)||[])[1]);
   const net    = eur((/NET APRÈS PAIEMENT\s*\n\s*([\d\s.,  ]+€)/i.exec(t)||[])[1]);
   // Le CA CITÉ : le montant entre parenthèses de la phrase qui commence par
   // « CA des ventes finalisées », sur la même ligne. Depuis la 5.131/5.133 la

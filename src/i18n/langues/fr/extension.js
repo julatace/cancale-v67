@@ -2,7 +2,7 @@
 // Les codes viennent de src/extension/peutFaire.js ; l'audit `audit-extension-claire` vérifie que chaque code a sa phrase.
 export default {
   "ext.titre": "Extension",
-  "nav.extension": "Extension",
+  "nav.extension": "Brancher VRM",
   "ext.plus.libelle": "Extension et comptes",
   "ext.groupe.navigateur": "Ce navigateur",
   "ext.groupe.autres": "Tes autres navigateurs",
@@ -25,6 +25,7 @@ export default {
   "ext.nav.verif": "VRM regarde si l’extension est là…",
   "ext.nav.absente": "L’extension n’est pas dans ce navigateur. Installe-la pour que VRM lise et agisse pour toi.",
   "ext.nav.ailleurs": "L’extension est dans {ou}, pas dans ce navigateur. Ouvre VRM dans {ou}, ou installe-la ici.",
+  "ext.nav.ailleursSansNom": "L’extension est installée dans un autre navigateur. Ouvre VRM là-bas, ou installe-la ici.",
   "ext.nav.muette": "L’extension est installée mais ne répond pas sur cette page. Recharge la page.",
   "ext.nav.plusieurs": "Deux extensions VRM sont installées dans ce navigateur : VRM n’envoie rien tant qu’il y en a deux. Garde seulement la {garder}.",
   "ext.nav.plusieursSans": "Deux extensions VRM sont installées dans ce navigateur : VRM n’envoie rien tant qu’il y en a deux. Garde seulement la plus récente.",

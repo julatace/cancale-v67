@@ -60,7 +60,7 @@ function filtre(row, k, v) {
   const texte = /->>/.test(k) ? (champ == null ? null : typeof champ === 'object' ? JSON.stringify(champ) : String(champ)) : champ;
   if (v.startsWith('eq.')) return String(texte) === v.slice(3);
   if (v.startsWith('in.(')) return v.slice(4, -1).split(',').includes(String(texte));
-  if (v.startsWith('like.')) { const re = new RegExp('^' + v.slice(5).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/%/g, '.*') + '$'); return re.test(String(texte)); }
+  if (v.startsWith('like.')) { const re = require('./_like.cjs').likeRegex(v.slice(5)); return re.test(String(texte)); }
   if (v.startsWith('cs.')) return contient(champ, JSON.parse(v.slice(3)));
   if (v === 'is.null') return champ == null;
   throw new Error('filtre inconnu ' + k + '=' + v);
@@ -254,7 +254,11 @@ async function principal() {
     const g = monter();
     g.b.poser(`harvest_${UID}_listings`, { capturedAt: new Date(Date.now() - 30 * H).toISOString(), payload: { pagination: { total_entries: 1 }, items: [{ id: 101 }] } });
     const b = (await carte(g, 'apercu')).apercu;
-    dit(b && b.etat === 'bloque' && b.raison === 'dressing_ancien', 'dressing lu il y a plus de 24 h : « pas su » ⇒ rien n’est proposé', JSON.stringify(b));
+    // 5.455.6 (Julien, 27 nov. 22:50 : « comme Vintex ») : un dressing ancien n'ARRÊTE plus la liste — il est DIT
+    //    (`avertissement`) ; l'extension relit l'annonce et son prix à l'envoi. Rien ne part sans SON clic : l'aperçu n'a
+    //    créé aucune file chez VRM.
+    const files = [...g.b.lignes.values()].filter((r) => /^favoris_file_/.test(r.id) && r.data && Object.values(r.data.groupes || {}).some((x) => (x.jobs || []).length));
+    dit(b && b.etat === 'pret' && b.avertissement === 'dressing_ancien' && b.total > 0 && !files.length, 'dressing lu il y a plus de 24 h : la liste reste, l’avertissement est dit, rien ne part sans son clic', JSON.stringify({ e: b && b.etat, av: b && b.avertissement, n: b && b.total, files: files.length }));
   });
 
   await essai('B4', async () => {
@@ -329,9 +333,11 @@ async function principal() {
     await f.ctx.poserToutArrete(true);
     await f.ctx.tickFavorisCarte();
     const st = await etatCarte(f);
-    dit(f.j.vinted.length === 0 && st && st.attente === 'tout_arrete', '« Tout arrêter » posé : rien ne part, c’est dit', JSON.stringify({ v: f.j.vinted.length, attente: st && st.attente }));
+    // 5.459.3 (Julien : « pour les favoris on envoie juste des messages ») : touché pendant ⇒ rien ne part et la file S'ARRÊTE (fin « arret »).
+    dit(f.j.vinted.length === 0 && st && st.actif === false && st.fin && st.fin.raison === 'arret', '« Tout arrêter » posé : rien ne part, la file s’arrête (c’est dit)', JSON.stringify({ v: f.j.vinted.length, actif: st && st.actif, fin: st && st.fin }));
     const relance = await carte(f, 'lancer', { selection: a.selection, reglages: a.reglages, confirme: true });
-    dit(relance && relance.ok === false, 'et rien ne se relance tant que « Tout arrêter » est posé', JSON.stringify(relance));
+    // … et SON nouveau « Confirmer l'envoi » lève l'arrêt : l'envoi repart (rien ne repart TOUT SEUL : il faut son toucher).
+    dit(relance && relance.ok === true && !(f.store.vrmToutArrete && f.store.vrmToutArrete.on === true), 'son nouveau « Confirmer l’envoi » lève « Tout arrêter » et relance (jamais tout seul)', JSON.stringify(relance).slice(0, 200));
   });
   await essai('C7', async () => {
     const f = monter({ vinted: (e) => (e.methode === 'POST' && /\/api\/v2\/conversations$/.test(e.chemin) ? { status: 403, body: { message: 'Please complete the captcha', code: 106 } } : { status: 404, body: {} }) });

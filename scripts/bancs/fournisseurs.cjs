@@ -22,12 +22,13 @@
 //   · rien n'est écrit avant son tap ; le registre part dans la ligne `main`.
 // 390 tactile clair, 390 sombre, 1512 clair, 1512 sombre ; captures z-fo-*.png
 // (CAPTURES=dossier pour les ranger ailleurs).
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 require('../_source-app.cjs').brancher(); // (8 nov.) App.jsx découpé : sa lecture texte rend aussi src/ecrans/*.jsx
 const path = require('path'), fs = require('fs'), http = require('http');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { servir } = require('./_minipgrest.cjs');
 const sc = require('./_scenario-colis.cjs');
-const DIST = path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const SC = process.env.CAPTURES || __dirname;
 const PORT = Number(process.env.BANC_PORT) || 8347;
 const J = 86400e3, U = sc.UID[0], NOW = Date.now(), iso = (ms) => new Date(ms).toISOString();
@@ -73,7 +74,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth >
 
 async function passe(b, nom, ctxOpts, sombre) {
   console.log(`\n── ${nom}`);
-  const ctx = await b.newContext({ ...ctxOpts, colorScheme: sombre ? 'dark' : 'light' });
+  const ctx = await b.newContext({ locale: 'fr-FR', ...ctxOpts, colorScheme: sombre ? 'dark' : 'light' });
   const pg = await ctx.newPage();
   const errs = [], ecrits = [];
   const ROWS = rows(sombre);

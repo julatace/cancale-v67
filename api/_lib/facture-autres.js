@@ -19,7 +19,7 @@
 // ⚠️ Lectures en projection (§4.4), « pas su » ⇒ 503 et RIEN n'est numéroté.
 import crypto from 'crypto';
 import { sbCle } from './cle.js';
-import { lireLigne, prendreNumero } from './facture-pro.js';
+import { lireLigne, prendreNumero, avoirPiece } from './facture-pro.js';
 import { manquantsVendeur, manquantsVente, contenuFacture, numeroFacture, anneeParis, refusMarge } from '../../src/facturePro/regle.js';
 import { PLATEFORMES, refValide, idFactureAutre, cleNumeroAutre, venteAutre, manquantsAcheteurSaisi, venteFacture } from '../../src/facturePro/sources.js';
 import { compteFacturable, compteDeVente } from '../../src/facturePro/comptes.js';
@@ -137,6 +137,17 @@ async function emettre(owner, corps, res) {
   return repondre(res, 200, { ok: true, facture: factureAutrePublique(data, id) });
 }
 
+// (29 nov., lot factures-acheteur) L'AVOIR d'une facture Leboncoin / eBay / Vestiaire : la vente annulée ou retournée
+// ne fait JAMAIS disparaître sa facture (pièce comptable) ; SON clic confirmé émet un avoir numéroté qui l'annule
+// (`avoirPiece` de api/_lib/facture-pro.js : la même série d'avoirs que Vinted, l'instantané inversé).
+export const idAvoirAutre = (plateforme, ref) => idFactureAutre(plateforme, ref).replace(/^email_invoice_/, 'email_invoice_av');
+async function avoirAutre(owner, corps, res) {
+  const plateforme = String(corps.plateforme || '');
+  const ref = String(corps.ref || '');
+  if (!PLATEFORMES[plateforme] || !refValide(plateforme, ref) || corps.confirme !== true) return repondre(res, 400, { erreur: 'ref' });
+  return avoirPiece(owner, { idF: idFactureAutre(plateforme, ref), idA: idAvoirAutre(plateforme, ref), cle: `av${cleNumeroAutre(plateforme, ref)}`, transaction: '' }, res);
+}
+
 export async function routeFactureAutre(req, res, { vendeur, corps, acces, cloisonnee }) {
   if (cloisonnee === null || cloisonnee === undefined) return repondre(res, 503, { erreur: 'pas-su', message: "La base n'a pas répondu. Réessaie." });
   if (cloisonnee !== true) return repondre(res, 503, { erreur: 'base', message: 'La base ne sépare pas encore les vendeurs : la facturation Pro attend que ce soit le cas.' });
@@ -144,5 +155,6 @@ export async function routeFactureAutre(req, res, { vendeur, corps, acces, clois
   if (!corps || typeof corps !== 'object') return repondre(res, 400, { erreur: 'corps' });
   if (acces === false) return repondre(res, 402, { erreur: 'abonnement', message: 'Ton abonnement VRM est coupé : la facturation est en pause.' });
   if (String(corps.action || '') === 'emettre') return emettre(vendeur.id, corps, res);
+  if (String(corps.action || '') === 'avoir') return avoirAutre(vendeur.id, corps, res);
   return repondre(res, 400, { erreur: 'action inconnue' });
 }

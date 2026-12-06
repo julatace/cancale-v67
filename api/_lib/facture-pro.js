@@ -40,12 +40,13 @@ import { envoyerSmtp, FOURNISSEURS, fournisseurDe, hoteValide, emailSur } from '
 import { gabaritMail } from './mail-gabarit.js';
 import { tm, langueMail } from './mail-textes.js';
 import { refusMarge, manquantsVendeur, manquantsVente, contenuFacture, numeroFacture, anneeParis, jourParis, nomFichier, MESSAGE_DEFAUT, emailFacture, adresseVintedLisible, emailValide } from '../../src/facturePro/regle.js';
-import { preuveAcheteur } from '../../src/facturePro/rattachement.js';
+import { preuveAcheteur, transactionsLues, SELECT_TXN_PREUVE, SELECT_CONV_PREUVE } from '../../src/facturePro/rattachement.js';
 import { pdfFacture } from '../../src/facturePro/pdf.js';
 import { configurationRelances } from './relances-essai.js';
 // (11 nov., lot ventes-lot) Une vente de plusieurs articles : la règle de l'app (src/venteLot.js),
 // COPIE refabriquée par `node scripts/audit-ventes-lot.cjs --recopie` — jamais modifiée à la main.
 import { resumeVenteLot, lignesFactureLot } from './vente-lot-regle.js';
+import { langueFacture, langueFactureValide } from '../../src/facturePro/langues.js';   // (1er déc.) la langue par la destination
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -69,7 +70,8 @@ export const ID_AUTO = 'vrm_facture_auto';
 export const journalAutoPublic = (j) => ({
   at: (j && j.at) || null,
   pause: j && j.pause && typeof j.pause === 'object' ? { code: String(j.pause.code || ''), texte: String(j.pause.texte || '') } : null,
-  essais: Object.entries((j && j.essais) || {}).map(([tx, e]) => ({ tx, issue: String((e && e.issue) || ''), raison: String((e && e.raison) || ''), at: (e && e.at) || null }))
+  essais: Object.entries((j && j.essais) || {}).map(([tx, e]) => ({ tx, issue: String((e && e.issue) || ''), raison: String((e && e.raison) || ''), at: (e && e.at) || null,
+    ...(e && e.premier ? { premier: e.premier } : {}), ...(e && e.conv ? { conv: String(e.conv) } : {}) }))
     .sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 30),
 });
 export const ID_ENVOIS_JOUR = 'vrm_facture_envois_jour';
@@ -156,7 +158,7 @@ export async function lirePreuve(owner, tx, brouillon) {
 export async function lirePreuveEtCommandes(owner, tx, brouillon) {
   if (!/^\d{4,20}$/.test(String(tx))) return { preuve: preuveAcheteur({ tx }), commandes: [], mails: [] };
   const [mails, ventes] = await Promise.all([
-    lireListe(`id=like.email_sale_*&data->>transaction=eq.${tx}&data->>pro=eq.true&select=id,transaction:data->>transaction,receivedAt:data->>receivedAt,prix:data->>prix,email:data->>email,nom:data->>nomComplet,adresse:data->>adresse,uid:data->>uid,designation:data->>designation`, owner),
+    lireListe(`id=like.email_sale_*&data->>transaction=eq.${tx}&data->>pro=eq.true&select=id,transaction:data->>transaction,receivedAt:data->>receivedAt,prix:data->>prix,email:data->>email,nom:data->>nomComplet,adresse:data->>adresse,uid:data->>uid,designation:data->>designation,pseudo:data->>pseudo`, owner),
     lireListe(`id=like.harvest_*_orders_sold&data->payload->my_orders=cs.${encodeURIComponent(JSON.stringify([{ transaction_id: Number(tx) }]))}&select=id,commandes:data->payload->my_orders`, owner),
   ]);
   if (mails === undefined || ventes === undefined) return undefined;
@@ -165,7 +167,19 @@ export async function lirePreuveEtCommandes(owner, tx, brouillon) {
     const uid = (String((v && v.id) || '').match(/^harvest_(\d+)_orders_sold$/) || [])[1] || '';
     for (const c of Array.isArray(v && v.commandes) ? v.commandes : []) if (c && String(c.transaction_id) === String(tx)) commandes.push({ ...c, uid });
   }
-  return { preuve: preuveAcheteur({ tx, mails, commandes, brouillon, adresseLisible: adresseVintedLisible }), commandes, mails };
+  // (30 nov., lot facture-acheteur-pro-bouton) Aucune vente de la liste ne porte ce n° (la liste n'est plus relue depuis
+  // le 23 nov.) : la transaction et la conversation de CE n°, déjà lues de Vinted (src/facturePro/rattachement.js, 2e
+  // chemin). Seulement quand il le faut ; une lecture ratée ⇒ pas su (503), rien d'émis.
+  let transactions = [];
+  if (!commandes.length && mails.length) {
+    const [lt, lc] = await Promise.all([
+      lireListe(`id=like.harvest_*_txn_${tx}&${SELECT_TXN_PREUVE}`, owner),
+      lireListe(`id=like.harvest_*_conv_*&data->payload->conversation->transaction->>id=eq.${tx}&${SELECT_CONV_PREUVE}`, owner),
+    ]);
+    if (lt === undefined || lc === undefined) return undefined;
+    transactions = transactionsLues(lt.filter((r) => new RegExp(`^harvest_\\d+_txn_${tx}$`).test(String((r && r.id) || ''))), lc);
+  }
+  return { preuve: preuveAcheteur({ tx, mails, commandes, transactions, brouillon, adresseLisible: adresseVintedLisible }), commandes, mails, transactions };
 }
 
 export const condRev = (rev) => (rev == null || rev === '' ? 'data->>rev=is.null' : `data->>rev=eq.${encodeURIComponent(String(rev))}`);
@@ -342,6 +356,8 @@ export async function emettre(owner, corps, res) {
     ...(lot ? { lignes: lot.lignes } : {}),
     acheteur: { nom: preuve.acheteur.nom.slice(0, 200), adresse: preuve.acheteur.adresse.slice(0, 600), email: preuve.acheteur.email.slice(0, 200) },
     designation: (String(corps.designation || '').trim() || preuve.designation).slice(0, 400),
+    // (1er déc.) Le détail de l'article, vu et corrigé par le vendeur dans la feuille (chaînes courtes, ./langues.js).
+    ...(corps.details && typeof corps.details === 'object' ? { details: corps.details } : {}),
     centimes: preuve.centimes,
     venteLe: preuve.venteLe,
     reference: tx, plateforme: 'Vinted',
@@ -360,7 +376,10 @@ export async function emettre(owner, corps, res) {
   }
   const emiseLe = Date.now();
   // (10 nov., lot T) « Facture en anglais » : choisie à l'émission, figée dans l'instantané.
-  const contenu = contenuFacture(cfg, vente, { numero, emiseLe, langue: corps.langue === 'en' ? 'en' : 'fr' });
+  // (1er déc.) La langue : celle que le vendeur a gardée ou changée sur la puce de la feuille ; sans choix
+  // (envoi automatique), la DESTINATION de l'acheteur (src/facturePro/langues.js), sinon sa langue à lui.
+  const langue = langueFactureValide(corps.langue) || langueFacture({ pays: preuve.pays, paysVinted: preuve.paysVinted, langueVendeur: corps.langueVendeur }).langue;
+  const contenu = contenuFacture(cfg, vente, { numero, emiseLe, langue });
   const data = {
     ...(ligne || {}), type: 'facture_pro', number: numero, status: 'emise', contenu,
     emiseLe: contenu.emiseLe, transaction: tx, account: String(corps.compte || (ligne && ligne.account) || '').slice(0, 80),
@@ -383,12 +402,19 @@ export async function emettre(owner, corps, res) {
 async function avoir(owner, corps, res) {
   const tx = String(corps.tx || '');
   if (!TX_RE.test(tx) || corps.confirme !== true) return repondre(res, 400, { erreur: 'tx' });
-  const idF = idFacture(tx); const idA = idFacture(tx, true);
+  return avoirPiece(owner, { idF: idFacture(tx), idA: idFacture(tx, true), cle: `av${tx}`, transaction: tx }, res);
+}
+// (29 nov., lot factures-acheteur) L'AVOIR D'UNE PIÈCE, quelle que soit sa plateforme : Vinted (`email_invoice_tx…` →
+// `email_invoice_av…`), Leboncoin et eBay (`email_invoice_lbc…` → `email_invoice_avlbc…`, api/_lib/facture-autres.js).
+// La MÊME série d'avoirs (`vrm_avoir_counter`, clé = l'identité de la pièce), le même instantané inversé ; une facture
+// émise n'est jamais supprimée ni modifiée (seulement marquée « annulée par »).
+export async function avoirPiece(owner, { idF, idA, cle, transaction }, res) {
+  const tx = String(transaction || '');
   const [cfg, f, a] = await Promise.all([lireLigne('vrm_pro_facture', owner), lireLigne(idF, owner), lireLigne(idA, owner)]);
   if (cfg === undefined || f === undefined || a === undefined) return repondre(res, 503, { erreur: 'pas-su', message: "La base n'a pas répondu. Réessaie." });
   if (!f || !f.contenu) return repondre(res, 409, { erreur: 'pas-de-facture', message: "Aucune facture émise pour cette vente : il n'y a rien à annuler." });
   if (a && a.contenu) return repondre(res, 200, { ok: true, deja: true, avoir: facturePublique(a, idA) });
-  const p = await prendreNumero(owner, 'vrm_avoir_counter', `av${tx}`);
+  const p = await prendreNumero(owner, 'vrm_avoir_counter', cle);
   if (p.erreur) return repondre(res, 503, { erreur: 'pas-su', message: "Le compteur d'avoirs n'a pas pu être lu. Réessaie." });
   const fc = f.contenu;
   // L'avoir reprend la facture TELLE QU'ELLE A ÉTÉ ÉMISE (son instantané), signe inversé.
@@ -398,7 +424,7 @@ async function avoir(owner, corps, res) {
     totaux: { ht: -Math.abs(fc.totaux.ht), tva: fc.totaux.tva == null ? null : -Math.abs(fc.totaux.tva), ttc: -Math.abs(fc.totaux.ttc) },
     paiement: "Montant remboursé à l'acheteur." };
   contenu.emiseJour = jourParis(contenu.emiseLe);
-  const data = { type: 'avoir_pro', number: contenu.numero, status: 'emise', contenu, emiseLe: contenu.emiseLe, transaction: tx, origine: fc.numero, buyerEmail: fc.acheteur.email, rev: nouveauRev() };
+  const data = { type: 'avoir_pro', number: contenu.numero, status: 'emise', contenu, emiseLe: contenu.emiseLe, transaction: tx, origine: fc.numero, buyerEmail: fc.acheteur.email, ...(f.plateforme ? { plateforme: f.plateforme, reference: f.reference || '' } : {}), rev: nouveauRev() };
   const w = a ? await modifierSi(idA, owner, condRev(a.rev), data) : await creer(idA, owner, data);
   if (w !== 'ok') { const relu = await lireLigne(idA, owner); if (relu && relu.contenu) return repondre(res, 200, { ok: true, deja: true, avoir: facturePublique(relu, idA) }); return repondre(res, 503, { erreur: 'base', message: "L'avoir n'a pas pu être enregistré. Réessaie : il gardera le même numéro." }); }
   // (11 nov., M74) La facture marquée « annulée par » l'avoir : par comparer-et-échanger,
@@ -506,7 +532,9 @@ export async function envoyer(owner, corps, res, env = process.env, opts = {}) {
   }
   const pieces = [{ nom: nomFichier(c), octets: pdf }];
   if (c.type !== 'avoir' && ligne.retourB64) pieces.push({ nom: ligne.retourNom || 'Formulaire-retour.pdf', octets: Buffer.from(ligne.retourB64, 'base64') });
-  const mail = emailFacture(cfg || {}, c, { via });
+  // (1er déc., lot mails-cycle) Le lien signé de CETTE pièce, s'il existe déjà et vit encore 1 jour ⇒ « Voir ma facture ».
+  const lienVivant = ligne.lien && /^[A-Za-z0-9_.-]{40,80}$/.test(String(ligne.lien.jeton || '')) && Number(ligne.lien.exp) - Date.now() > 86400000 ? `https://vrm.center/f/${ligne.lien.jeton}` : '';
+  const mail = emailFacture(cfg || {}, c, { via, lien: lienVivant });
   const v = await envoyerSmtp({ hote: transport.hote, port: transport.port, utilisateur: transport.utilisateur, motDePasse: transport.motDePasse,
     de: transport.de, nomDe: mail.nomExpediteur, a: c.acheteur.email, cc: transport.cc, replyTo: transport.replyTo, bcc: transport.bcc,
     sujet: mail.sujet, texte: mail.texte, html: mail.html, pieces });
@@ -523,7 +551,9 @@ export async function envoyer(owner, corps, res, env = process.env, opts = {}) {
 }
 
 async function etat(owner, res, env = process.env) {
-  const [b, compteur, jour, auto] = await Promise.all([lireBoite(owner), lireLigne('vrm_invoice_counter', owner, 'data'), lireLigne(ID_ENVOIS_JOUR, owner, 'data'), lireLigne(ID_AUTO, owner, 'data')]);
+  const [b, compteur, jour, auto, lues] = await Promise.all([lireBoite(owner), lireLigne('vrm_invoice_counter', owner, 'data'), lireLigne(ID_ENVOIS_JOUR, owner, 'data'), lireLigne(ID_AUTO, owner, 'data'),
+    // (29 nov., lot factures-acheteur-2) Quand la liste des ventes Vinted a-t-elle été relue ? (scalaire, jamais `select=data`)
+    lireListe('id=like.harvest_*_orders_sold&select=at:data->>capturedAt', owner)]);
   if (b === undefined) return repondre(res, 503, { erreur: 'pas-su', message: "Je n'ai pas pu lire ta boîte d'envoi (la base n'a pas répondu)." });
   // Le prochain n° (lu, jamais deviné) : null = pas su.
   const cpt = compteur === undefined ? null : lireCompteur(compteur);
@@ -534,7 +564,9 @@ async function etat(owner, res, env = process.env) {
     vrm: { pret: conf.pret, manque: conf.manque, plafond: PLAFOND_JOUR, aujourdhui: n },
     // (10 nov., lot Q) Le dernier passage de l'envoi automatique (aucun e-mail d'acheteur
     // dedans : n° de transaction, issue, raison). undefined = pas su ⇒ null.
-    auto: auto === undefined ? null : auto ? journalAutoPublic(auto) : { at: null, pause: null, essais: [] } });
+    auto: auto === undefined ? null : auto ? journalAutoPublic(auto) : { at: null, pause: null, essais: [] },
+    // La relecture des ventes Vinted : null = pas su ; { derniere, comptes } (la plus récente de tous les comptes).
+    ventesVinted: lues === undefined ? null : { comptes: lues.length, derniere: lues.map((x) => String((x && x.at) || '')).filter((x) => Number.isFinite(Date.parse(x))).sort().pop() || null } });
 }
 
 export async function routeFacturePro(req, res, { vendeur, corps, acces, cloisonnee }) {
@@ -549,8 +581,22 @@ export async function routeFacturePro(req, res, { vendeur, corps, acces, cloison
   if (acces === false) return repondre(res, 402, { erreur: 'abonnement', message: 'Ton abonnement VRM est coupé : la facturation est en pause.' });
   if (action === 'boite-poser') return boitePoser(owner, corps, res);
   if (action === 'boite-essai') return boiteEssai(owner, res, vendeur.langue);
-  if (action === 'emettre') return emettre(owner, corps, res);
+  if (action === 'emettre') return emettre(owner, { ...corps, langueVendeur: vendeur.langue }, res);
   if (action === 'envoyer') return envoyer(owner, corps, res);
   if (action === 'avoir') return avoir(owner, corps, res);
+  // (29 nov., lot factures-acheteur) Le LIEN signé de la facture pour l'acheteur (api/_lib/facture-lien.js).
+  if (action === 'lien' || action === 'lien-couper' || action === 'liens-vues') {
+    const L = await import('./facture-lien.js');
+    if (action === 'lien') return L.creerLien(owner, corps, res);
+    if (action === 'lien-couper') return L.couperLien(owner, corps, res);
+    const v = await L.lireVues(owner);
+    return v === undefined ? repondre(res, 503, { erreur: 'pas-su', message: "La base n'a pas répondu." }) : repondre(res, 200, { ok: true, vues: v });
+  }
+  // (29 nov., lot factures-acheteur-2) La PREUVE renvoyée par l'extension : le lien est posté dans la conversation de CETTE
+  // vente (api/_lib/facture-conversation.js) — seulement avec l'identifiant du message rendu par la plateforme, une fois.
+  if (action === 'conversation-envoyee') {
+    const C = await import('./facture-conversation.js');
+    return C.conversationEnvoyee(owner, corps, res);
+  }
   return repondre(res, 400, { erreur: 'action inconnue' });
 }

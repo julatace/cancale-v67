@@ -157,6 +157,7 @@ if (MUTATION && !MUTER_MODULE[MUTATION] && !MUTER_APP[MUTATION]) { console.log('
       'BrandIcon :: source': 'logos locaux : dictionnaire fermé /brands/{vinted,leboncoin,ebay}.svg',
       'PhotoVente :: secours': 'octets raster du secours serveur, convertis en data:image (type et taille vérifiés)',
       'PhotoVinted :: *': 'la règle elle-même (no-referrer, secours, pictogramme)',
+      'PhotoVintedBase :: *': 'la règle elle-même : PhotoVinted (23 nov., photos-nettes) choisit la taille connue puis passe ici (no-referrer, secours, pictogramme)',
       'PhotoVc :: url': 'photo d’une annonce VESTIAIRE (1er nov., 5.296) : `url` n’est posée que pour https://*.vestiairecollective.com, sans identifiants — jamais une adresse Vinted ; repli « — » si elle ne charge pas',
       'Photo :: url': 'AnnoncesLeboncoin (catalogue, 22 oct., main) : `ad.images[0]` d’une annonce LEBONCOIN lue par l’extension (CDN de Leboncoin) — jamais une adresse Vinted ; https seulement, repli « — » si elle ne charge pas',
       'AbonnementRequis :: "/vrm-logo-96.png"': 'logo de l’app (fichier du site, logo officiel)',
@@ -193,18 +194,22 @@ if (MUTATION && !MUTER_MODULE[MUTATION] && !MUTER_APP[MUTATION]) { console.log('
       'TeteEquipe :: "/vrm-logo-96.png"': 'logo de l’app (fichier du site, logo officiel)',
       'VrmLogo :: "/vrm-logo-192.png"': 'logo de l’app (fichier du site, logo officiel)',
       'VrmLogo :: "/logo-vrm-192.png"': 'logo de l’app (fichier du site)',
+      'EbayFavoris :: a.photo': 'photo d’un article qu’il suit sur eBay (Mes favoris eBay, lot ebay-complet-lecture) : https://i.ebayimg.com seulement (filtrée par le serveur, photoAchat dans favorisEbay), referrerPolicy posé',
       'EbayAchats :: a.photo': 'photo de l’annonce eBay achetée : https://i.ebayimg.com seulement (filtrée par le serveur, photoAchat)',
       'Resultat :: x.photo': 'photo d’une annonce eBay trouvée par la recherche : https://i.ebayimg.com seulement (filtrée par le serveur, photoSure dans api/_lib/ebay-recherche.js)',
       'QrColis :: url': 'QR de retrait (adresse du transporteur, extraite de l’email)',
+      'QrGarde :: src': 'QR de retrait gardé hors ligne (1er déc., lot retraits-hors-ligne) : image data: de la photo chiffrée de Ma journée, ou /hl-qr (réserve du service worker, même origine) — jamais une photo Vinted',
       'QrHorsLigne :: src': 'QR de retrait de Ma journée hors ligne : data:image gardé sur l’appareil, ou /hl-qr?u=… servi par la réserve du service worker (src/journeeHorsLigne.js)',
       'LocalPhoto :: cur.img': 'photo de SA pièce, prise sur l’appareil (data:)',
       'AchatsHorsPlateforme :: photoForm': 'photo d’un achat hors plateforme, prise sur l’appareil (data:image, filtrée à la lecture)',
       'AchatsHorsPlateforme :: src': 'photo d’un achat hors plateforme relue de SA ligne (data:image seulement, filtrée à la lecture)',
       'Comptabilite :: qrVivant(t)': 'QR de retrait (transporteur)',
+      'Comptabilite :: c.qr': 'QR de retrait de la feuille « Codes » de la sélection d’Achats (1er déc.) : `qrVivant(tk)` du colis coché — data:image du QR lu ou l’adresse de QR du transporteur, jamais une photo d’annonce',
       'ModeRelais :: c.qr': 'QR de retrait au comptoir (11 nov.) : `qrImage` (data:image du QR lu, ou l’adresse de QR du transporteur), en hors ligne data:image seulement — jamais une photo d’annonce',
       // (8 nov.) trois <img> arrivés après la liste, lus un à un (aucun n'affiche une photo Vinted) :
       'EnGrandHorsLigne :: src': 'QR de retrait « En grand » hors ligne (6 nov.) : `r.qr` en data:image gardé sur l’appareil, sinon adresseQrLocale → /hl-qr?u=… servi par la réserve du service worker (src/journeeHorsLigne.js) — la même source que QrHorsLigne',
       'ReglagesStream :: STREAM_PHOTO_EXEMPLE': 'dessin d’exemple du mode stream : constante data:image/svg+xml écrite dans Reglages.jsx, aucune URL distante',
+      'PreparationPhotos :: ap': 'l’image PRODUITE par la préparation de « Republier à la main » (1er déc.) : URL.createObjectURL(blob) du JPEG réglé, marqué et relu dans la page (blob: local), jamais une adresse Vinted',
       'RecherchePhoto :: apercu': 'aperçu de SA photo choisie sur l’appareil : URL.createObjectURL(fichier) (blob: local, jamais envoyée), jamais une adresse Vinted',
       'Comptabilite :: qi': 'QR de retrait (transporteur)',
       'QrRetraitImage :: local || src': 'QR de retrait (12 nov.) : la copie locale (data:image gardée après une lecture) ou `qrImage` (data:image du QR lu, ou l’adresse de QR du transporteur) — jamais une photo d’annonce',
@@ -230,6 +235,11 @@ if (MUTATION && !MUTER_MODULE[MUTATION] && !MUTER_APP[MUTATION]) { console.log('
       'PhotoStockHl :: a': 'adressePhotoHl (src/stockHorsLigne.js) : /hl-photo?u=… de l’origine de l’app seulement, servi par le service worker (public/sw.js, fetch no-referrer, credentials omit) ; adresse hors liste ⇒ null, repli pictogramme',
       'PhotosPaire :: p.detoure || p.img': 'photos du STUDIO de la paire (studio_photos_{N°}, src/studioPhoto.js) : la même source que StudioPhoto :: ph.img / ph.detoure — data:image fabriquée par le canvas, jamais une adresse Vinted',
       'EtapePhotos :: p.detoure || p.img': 'photos du STUDIO sous CE N° (coque.lireStudio → studio_photos_{N°}) : la même source que StudioPhoto — data:image du canvas, jamais une adresse Vinted',
+      'StudioPhoto :: ph.ameliore': 'photo AMÉLIORÉE du studio (src/ameliorerPhoto.js : canvas.toDataURL) rangée à côté de l’original — data:image, jamais une adresse Vinted (26 nov., photos en un geste)',
+      // (2 déc., main-vert) deux <img> de src/LienAide.jsx (#1624) lus un à un ; le troisième (la photo de l'article) passe
+      // désormais par PhotoVinted (prop `Photo`) :
+      'ReglageLienAide :: qrSrc': 'QR du lien de l’aide : data:image dessinée dans la page par qrcode-generator (qrDuLien, chargé à la demande), aucune adresse distante — jamais une photo Vinted',
+      'ContenuAide :: r.qr': 'QR de retrait de la page de l’aide : le QR https du transporteur gardé par Ma journée hors ligne, filtré par projectionLienAide (`qr`) — la même source que QrColis :: url, jamais une photo d’annonce',
       'RechercheCouleur :: e.src': '<img> rendu SEULEMENT si e.src est une data:image (test /^data:image\// juste avant) ; toute autre adresse passe par Photo (PhotoVinted)',
     };
     const fichiers = fs.readdirSync(path.join(R, 'src')).filter((f) => /\.jsx?$/.test(f));
@@ -385,6 +395,18 @@ if (MUTATION && !MUTER_MODULE[MUTATION] && !MUTER_APP[MUTATION]) { console.log('
     monterEchouer(w.m, [U(4), U(5), U(6)]);          // l'écran suivant (Annonces) échoue autrement
     await w.avancer(w.m.SONDE_ECART_MS + 100);
     dit(avantChangement === 'reponse' && w.m._etatInterne().sonde === 'bloquee', 'la cause mesurée sur un écran quitté est remesurée sur celui qui échoue (un lien mort sur Ventes ne dit pas la cause d’Annonces)', `${avantChangement} → ${w.m._etatInterne().sonde}`);
+    // (30 nov., photos-phrase) À l'arrivée sur Aujourd'hui, plus aucune photo de l'écran quitté n'est montée (ou trop
+    // peu) : la décision de la SESSION parle (3 mortes vues), celle des photos montées non — la phrase d'Aujourd'hui se
+    // décide sur la première. Et une photo montée qui s'AFFICHE ici fait taire les deux (« liens »).
+    w = monde({ sonde: () => 'erreur' });
+    w.m.configurer({ secours: () => 'non' });
+    const offS = [U(1), U(2), U(3)].map((u) => { const off = w.m.monter(u, () => {}); w.m.voir(u, {}, true); w.m.echecNatif(u); return off; });
+    await w.avancer(w.m.SONDE_ECART_MS + 100);
+    offS.forEach((f) => f());
+    const dIciVide = w.m.decision(), dSession = w.m.decision({ session: true });
+    dit(!dIciVide.parle && dIciVide.pourquoi === 'isolees' && dSession.parle && dSession.cause === 'injoignable',
+      'arrivée sans photo montée : la SESSION a mesuré 3 mortes ⇒ elle parle (la décision sur les seules photos montées se taisait)',
+      `ici ${dIciVide.parle ? dIciVide.cause : dIciVide.pourquoi} · session ${dSession.parle ? dSession.cause : dSession.pourquoi}`);
     // Changer d'écran : la cause se REMESURE, mais la phrase ne scintille pas.
     // Vu au banc (scénario U) : avec « en cours » posé d'office, elle disparaissait
     // 8 s à chaque écran, puis revenait identique.

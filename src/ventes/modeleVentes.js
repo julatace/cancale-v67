@@ -47,9 +47,11 @@ export function echeanceRangee(ec, { estimee = false, presse = false } = {}) {
 
 // LA CASE d'un colis (l'impression en lot). `ligne` = SA ligne du lot (`lignesLotTous`) ou rien ; `coches` = le jeu
 // effectif (`cochesEffectives`). Sans bordereau, ou ligne non cochable (eBay) : la case est grisée, JAMAIS cochée.
-export function caseDeRangee(ligne, coches) {
+// `enLecture` : les bordereaux se lisent encore et cette vente n'a pas (encore) de ligne — « pas su », pas « sans bordereau » :
+// la case reste non cochable, mais `attente` (dessinée pleine, jamais en pointillés : src/natif/natif.css).
+export function caseDeRangee(ligne, coches, enLecture = false) {
   const possible = !!(ligne && ligne.cochable !== false && ligne.pdf !== false);
-  return { possible, on: possible && !!(coches && coches.has(ligne.cle)), cle: ligne ? ligne.cle : null };
+  return { possible, on: possible && !!(coches && coches.has(ligne.cle)), cle: ligne ? ligne.cle : null, ...(!ligne && enLecture ? { attente: true } : {}) };
 }
 
 // LA PLACE dans le Stock : `e` = `emplacementDe(ouDansMeubles(num))` ({ nom, rangee, colonne }) ou null. Jamais devinée.
@@ -73,26 +75,39 @@ export function tempsVente(...cands) {
 // livrée ⇒ 'livree', sinon 'route'. Jamais « à déposer » (décision « 4 oui » : le départ est constaté par le suivi).
 export function statutRangee(r) {
   if (!r) return null;
-  if (!Array.isArray(r.etapes)) return 'envoyer';
+  if (!Array.isArray(r.etapes)) return r.aVerifier === true ? 'verifier' : 'envoyer';   // (4 déc.) date limite passée sans preuve (règle de statut-commande.js)
   const ici = r.etapes.find((e) => e && e.ici);
   return ici && ici.cle === 'valide' ? 'terminee' : ici && ici.cle === 'livre' ? 'livree' : 'route';
 }
+
+// (2 déc., lot ventes-relier-achat) L'ÉTAT DE L'ANNONCE d'une vente, posé par l'écran (`identiteAnnonce`) : rien d'autre n'est admis.
+const annonceDe = (v) => (v === 'reliee' || v === 'attente' ? v : '');
 
 // UNE RANGÉE « À ENVOYER ». `f` = les faits lus par l'écran (aucun n'est calculé ici).
 export function rangeeEnvoyer(f = {}) {
   const autreSite = !!f.autreSite;
   return {
+    // (4 déc.) Vestiaire : date limite PASSÉE sans preuve d'envoi ⇒ « À vérifier · date limite passée » (fait lu par l'écran,
+    //    `limiteDepasseeSc`, la règle du panneau) ; jamais déduit ici.
+    aVerifier: f.aVerifier === true,
     cle: str(f.cle), site: str(f.site) || 'vinted', tx: str(f.tx), compte: str(f.compte), acheteur: str(f.acheteur),
-    num: str(f.num), numDouble: !!f.numDouble, numAttendu: !str(f.num) && !autreSite,
+    compteCle: str(f.compteCle),   // (5 déc.) l'IDENTITÉ du compte (« vinted:{uid} »…, src/filtrePlateforme.js `cleCompteLigne`) : le filtre Comptes
+    // (1er déc., fiabilité — « des paires vendues n'ont pas de numéro ») « N° en attente » sur TOUS les sites : une vente
+    // Leboncoin, Vestiaire ou eBay sans N° le dit aussi (avant, elle se taisait). Jamais un N° deviné.
+    num: str(f.num), numDouble: !!f.numDouble, numAttendu: !str(f.num),
     titre: str(f.titre), taille: str(f.taille), marque: str(f.marque), photo: typeof f.photo === 'string' && f.photo ? f.photo : null,
     prix: str(f.prix), transporteur: str(f.transporteur), transporteurCle: str(f.transporteurCle), t: tempsVente(f.t),
+    annonce: annonceDe(f.annonce),   // (2 déc.) 'reliee' (identité automatique) · 'attente' (Vinted pas encore lu) · '' (pas dit)
     achat: f.achat || null,   // (20 nov.) { relie, prix, ouvrir } : la colonne « Achat » (Relier), lue par l'écran ; null hors Vinted
     bordereau: etatBordereau({ pdf: !!f.pdf, imprime: !!f.imprime, autreSite }),
-    coche: caseDeRangee(f.ligneLot || null, f.coches || null),
+    coche: caseDeRangee(f.ligneLot || null, f.coches || null, !!f.lotEnLecture),
     echeance: echeanceRangee(f.echeance || null, { estimee: !!f.limiteEstimee, presse: !!f.presse }),
     place: placeDeRangee(f.place || null),
     vendueIlYa: Number.isFinite(f.attente) ? f.attente : null,
     depose: !!f.depose,
+    // (28 nov., « expédié sans l'extension ») la liste des ventes de SON compte a plus de 24 h : « à envoyer » n'est pas sûr.
+    // (28 nov., boutons-donnees) + LE COMPTE et l'ÂGE de la lecture : l'écran le dit UNE fois en tête (par compte), jamais sur chaque rangée (§7).
+    aConfirmer: (() => { const n = (f.notes || []).find((x) => x && x.cle === 'a-confirmer'); return n ? { compte: str(n.compte), heures: Number.isFinite(n.heures) ? n.heures : null } : null; })(),
     notes: (f.notes || []).filter((n) => n && n.cle && str(n.texte)),   // ambre : N° de l'e-mail ≠ N° de la vente, imprimé sans N°…
     fiche: f.fiche || null,     // les `data-fl-*` de la rangée (src/ficheLigne.js) : l'identité qui ouvre SA fiche
     detail: f.detail || null,   // ce que le détail montre (vendu, pour toi, étapes…) — rempli par l'écran
@@ -103,13 +118,16 @@ export function rangeeEnvoyer(f = {}) {
 // UNE RANGÉE « EN ROUTE » : le colis parti et ses QUATRE étapes, cochées sur preuve (`lues`, src/ventesVerre.js).
 export function rangeeRoute(f = {}) {
   return {
-    cle: str(f.cle), site: str(f.site) || 'vinted', tx: str(f.tx), compte: str(f.compte), acheteur: str(f.acheteur),
+    cle: str(f.cle), site: str(f.site) || 'vinted', tx: str(f.tx), compte: str(f.compte), acheteur: str(f.acheteur), compteCle: str(f.compteCle),   // (5 déc.)
     num: str(f.num), titre: str(f.titre), taille: str(f.taille), marque: str(f.marque), photo: typeof f.photo === 'string' && f.photo ? f.photo : null,
     prix: str(f.prix), pourToi: !!f.pourToi && !!str(f.prix),
     etapes: etapesRoute(f.lues || {}),
     etat: { texte: str(f.etat), ambre: !!f.etatAmbre },
+    annonce: annonceDe(f.annonce),   // (2 déc.)
     transporteur: str(f.transporteur), transporteurCle: str(f.transporteurCle), t: tempsVente(f.t), achat: f.achat || null, suivi: str(f.suivi), lienSuivi: str(f.lienSuivi),
     fiche: f.fiche || null, detail: f.detail || null, gestes: f.gestes || {},
+    // (24 nov., lot suivi-ventes) la piste de l'envoi (api/_lib/suivi-envoi.js), dessinée par le détail ; null sinon.
+    envoi: f.envoi && f.envoi.parcours ? f.envoi : null,
   };
 }
 

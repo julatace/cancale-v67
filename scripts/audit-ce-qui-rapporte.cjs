@@ -56,7 +56,7 @@ const NOMS_APP = ['cleNum', 'classifyOrderStatus', 'montantCommandeLu', 'montant
 function reglesApp() {
   const code = NOMS_APP.map((n) => { const b = bloc(n); if (!b) throw new Error('absente d’App.jsx : ' + n); return b; }).join('\n') + `\n;({ ${NOMS_APP.join(', ')} })`;
   const stub = () => { throw new Error('Leboncoin/Vestiaire non servis dans ce jeu'); };
-  return vm.runInNewContext(code, { lbcAnnulee: stub, lbcFinalisee: stub, vcVenteAnnulee: stub, etapeMotVc: stub, montantRecuVc: stub, dateVenteVc: stub, Number, String, Object, Array, Date, Math, isFinite, isNaN, Set, Map, RegExp, JSON });
+  return vm.runInNewContext(code, { lbcAnnulee: stub, lbcFinalisee: stub, vcVenteAnnulee: stub, vcArgentVerse: stub, etapeMotVc: stub, montantRecuVc: stub, dateVenteVc: stub, Number, String, Object, Array, Date, Math, isFinite, isNaN, Set, Map, RegExp, JSON });
 }
 
 // ── LE JEU FABRIQUÉ ─────────────────────────────────────────────────────────
@@ -224,7 +224,10 @@ async function audit(src, bavard) {
   // ── 5. Le branchement dans App.jsx (lu dans le code, commentaires retirés) ──
   const code = APP.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map((l) => l.replace(/(^|[^:'"`])\/\/.*$/, '$1')).join('\n');
   const appel = (/const releve = releveVentes\(\{[\s\S]*?\}\);/.exec(code) || [''])[0];
-  dit(/estMasquee: isHidden/.test(appel) && /estFinalisee: \(o\) => classifyOrderStatus\(o\.status\) === 'completed'/.test(appel) && /montant: montantCommandeLu\b/.test(appel) && /autres: autresBenefice/.test(appel),
+  // (30 nov., lot benefices-jours) `horsTotauxOf` = `isHidden` + compte personnel (la population de VENDU) : les masquées
+  // restent écartées.
+  const horsTotauxIsHidden = /const horsTotauxOf = \(o\) => isHidden\(o\) \|\| comptePersoOf\(o\)/.test(code);
+  dit((/estMasquee: isHidden\b/.test(appel) || (/estMasquee: horsTotauxOf\b/.test(appel) && horsTotauxIsHidden)) && /estFinalisee: \(o\) => classifyOrderStatus\(o\.status\) === 'completed'/.test(appel) && /montant: montantCommandeLu\b/.test(appel) && /autres: autresBenefice/.test(appel),
     'l’écran Ventes construit le relevé par `releveVentes` : masquées et non finalisées écartées, prix par `montantCommandeLu`, autres plateformes par `ventesAutresBenefice`', appel.replace(/\s+/g, ' ').slice(0, 160));
   dit(/save\('vrm_stats_ventes', \{ v: 1, l: releve/.test(code), 'ce relevé est celui publié dans `vrm_stats_ventes`');
   dit(/modeleSur: modeleSur\(\(it && it\.brand\) \|\| '', titre\)/.test(code), 'Statistiques lit le modèle sûr avec la marque LUE sur l’annonce reliée par la transaction');

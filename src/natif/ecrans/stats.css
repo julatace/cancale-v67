@@ -7,6 +7,27 @@
   /* (reprise) La barre s'aligne sur les cartes (même marge), au téléphone comme à l'ordinateur. */
   .n-ps-barre { margin: 0 var(--n-marge) 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
   .n-ps-barre > * { flex: 1 1 220px; min-width: 0; max-width: 420px; }
+  /* (1er déc., lot argent-simple) UN niveau de choix : les rubriques s'étirent, la période est un menu compact sur la même
+     ligne (jamais une 2e rangée de segments). Le chiffre du mois passe devant, en grand, sans carte. */
+  .n-ps-barre { flex-wrap: nowrap; }
+  .n-ps-barre > .n-ps-fenetre { flex: 0 0 auto; max-width: none; }
+  .n-ps-fenetre { position: relative; display: inline-flex; align-items: center; min-height: 44px; border: 1px solid var(--n-trait); border-radius: 8px; background: var(--n-carte); color: var(--n-encre); }
+  .n-ps-fenetre select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: inherit; font: var(--n-t-controle); padding: 0 28px 0 12px; min-height: 42px; cursor: pointer; border-radius: 8px; }
+  .n-ps-fenetre select:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .n-ps-fenetre-fleche { position: absolute; right: 10px; top: 50%; transform: translateY(-60%); font: var(--n-t-second); color: var(--n-encre-2); pointer-events: none; }
+  @media (max-width: 420px) { .n-ps-fenetre select { padding: 0 24px 0 10px; } .n-ps-barre { gap: 8px; } }
+  .n-ps-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .n-ps-mois { margin: 0 var(--n-marge) 16px; display: flex; flex-direction: column; gap: 2px; }
+  .n-ps-mois-lib { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); }
+  .n-ps-mois-v { margin: 0; font: var(--n-t-affiche); color: var(--n-encre); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .n-ps-mois-moins { font: var(--n-t-corps-fort); color: var(--n-encre-2); letter-spacing: 0; }
+  /* Argent → Prix qui marche : le chiffre, sa ligne « sur N annonces », « Pourquoi ? » replié ; la taille à l'encre. */
+  .n-pm-tete { display: flex; flex-direction: column; gap: 2px; padding: 16px; }
+  .n-pm-lib { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); }
+  .n-pm-v { margin: 0; font: var(--n-t-affiche); color: var(--n-encre); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .n-pm-sur { margin: 0 0 6px; font: var(--n-t-second); color: var(--n-encre-2); }
+  .n-pm-taille { color: var(--n-encre-2); font-weight: 600; }
+  .n-ps-mois-raison { margin: 0; font: var(--n-t-legende); color: var(--n-encre-2); }
   .n-ps-serie { padding: 4px 0 0; }
   .n-ps-serie + .n-ps-serie { border-top: 1px solid var(--n-trait); }
   .n-ps-serie-tete { display: flex; justify-content: space-between; gap: 12px; margin: 8px 16px 0; font: var(--n-t-legende); color: var(--n-encre-2); }
@@ -51,10 +72,238 @@
   .n-ps-mieux-choix > * { flex: 1 1 260px; min-width: 0; }
   .n-ps-mieux-tete { margin: 12px 16px 4px; font: var(--n-t-second-fort); color: var(--n-encre); }
   .n-ps-mieux-note { margin: 8px 16px 12px; font: var(--n-t-legende); color: var(--n-encre-2); }
+  /* (29 nov., lot parcours-recherche) « Retours et litiges par compte » : la couverture en UNE ligne de légende ; la flèche d'un cas. */
+  .n-ps-rl-couv { margin: 8px 16px 12px; font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-ps-rl-sortie { font-size: 15px; color: var(--n-encre-2); }
   /* (21 nov., lot relier-retires) « Colis non retirés » */
   .n-nr-choix { display: flex; gap: 4px; padding: 4px var(--n-marge) 8px; }
   .n-nr-choix .n-la-plus[aria-pressed="true"] { color: var(--n-encre); box-shadow: inset 0 -2px 0 var(--n-encre); }
   .n-nr-choix .n-la-plus { min-height: var(--n-cible, 44px); padding: 0 12px; border: 0; background: transparent; color: var(--n-encre-2); font: var(--n-t-second-fort); cursor: pointer; }
   .n-nr-tete { margin: 14px var(--n-marge) 4px; font: var(--n-t-legende-fort); color: var(--n-encre-2); }
   .n-nr .n-pt-note { margin: 10px var(--n-marge) 12px; }
+  /* (1er déc., lot achats-suivi-complet) « Points relais » (src/natif/ecrans/PointsRelais.jsx) — skill dataviz : une série, une
+     teinte neutre (encre-2 sur la piste d'appui), barres fines au bout arrondi de 4 px, l'échelle commune au plus gros point ;
+     le nombre et la part écrits à droite en encre de texte ; cibles ≥ 44 ; aucune couleur d'accent. */
+  .n-pr .n-carte-titre { text-transform: none; letter-spacing: 0; font: var(--n-t-second-fort); color: var(--n-encre); }
+  .n-pr-filtres { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 4px 16px 8px; }
+  .n-pr-filtres > .n-segmente { flex: 1 1 240px; min-width: 0; max-width: 360px; }
+  .n-pr-choix { display: inline-flex; align-items: center; gap: 8px; font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-pr-choix select { min-height: var(--n-cible, 44px); padding: 0 10px; border-radius: 10px; border: 1px solid var(--n-bord-controle, var(--n-trait)); background: var(--n-carte); color: var(--n-encre); font: var(--n-t-second); max-width: 200px; }
+  .n-pr-choix select:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .n-pr-chiffres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 4px 16px 8px; }
+  .n-pr-chiffre { display: flex; flex-direction: column; min-width: 0; gap: 1px; font-variant-numeric: tabular-nums; }
+  .n-pr-chiffre > small, .n-pr-duree small { font: var(--n-t-legende); color: var(--n-encre-2); overflow-wrap: anywhere; }
+  .n-pr-chiffre b, .n-pr-duree b { font: var(--n-t-corps-fort); color: var(--n-encre); }
+  .n-pr-duree { display: flex; flex-direction: column; min-width: 0; }
+  .n-pr-sous-titre { margin: 12px 16px 4px; font: var(--n-t-legende-fort); color: var(--n-encre-2); }
+  .n-pr-liste { list-style: none; margin: 0; padding: 0; }
+  .n-pr-point + .n-pr-point { border-top: 1px solid var(--n-trait); }
+  .n-pr-rang { display: grid; grid-template-columns: 44px minmax(0, 1.3fr) minmax(60px, 1fr) auto; gap: 10px; align-items: center; width: 100%; min-height: 52px; padding: 6px 16px;
+    border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit; box-sizing: border-box; }
+  .n-pr-rang:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -2px; border-radius: 8px; }
+  .n-pr-rang:hover .n-pr-plein { background: var(--n-encre); }
+  .n-pr-logos { display: inline-flex; gap: 2px; }
+  .n-pr-quoi { display: flex; flex-direction: column; min-width: 0; }
+  .n-pr-nom { font: var(--n-t-second-fort); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-pr-ville { font: var(--n-t-legende); color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-pr-barre { display: block; height: 8px; border-radius: 0 4px 4px 0; background: var(--n-appui); overflow: hidden; }
+  .n-pr-plein { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--n-encre-2); transition: background 120ms ease-out; }
+  .n-pr-val { display: flex; flex-direction: column; align-items: flex-end; min-width: 52px; font-variant-numeric: tabular-nums; }
+  .n-pr-val b { font: var(--n-t-second-fort); color: var(--n-encre); }
+  .n-pr-val small { font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-pr-detail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 4px 16px 12px 70px; }
+  .n-pr-carte { grid-column: 1 / -1; display: inline-flex; align-items: center; min-height: var(--n-cible, 44px); font: var(--n-t-second-fort); color: var(--n-encre); text-decoration: underline; text-underline-offset: 3px; }
+  .n-pr-carte:focus-visible, .n-pr-plus:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; border-radius: 6px; }
+  .n-pr-plus { margin: 4px 16px 0; min-height: var(--n-cible, 44px); padding: 0 4px; border: 0; background: transparent; color: var(--n-encre); font: var(--n-t-second-fort); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .n-pr-histo { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; align-items: end; padding: 4px 16px 0; }
+  .n-pr-col { display: flex; flex-direction: column; align-items: stretch; min-width: 0; }
+  .n-pr-col-zone { display: flex; align-items: flex-end; height: 96px; box-shadow: inset 0 -1px 0 var(--n-trait); }
+  .n-pr-col-plein { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--n-encre-2); }
+  .n-pr-col:hover .n-pr-col-plein { background: var(--n-encre); }
+  .n-pr-col-n { order: -1; min-height: 18px; text-align: center; font: var(--n-t-legende-fort); color: var(--n-encre); font-variant-numeric: tabular-nums; }
+  .n-pr-col-lib { margin-top: 4px; text-align: center; font: var(--n-t-legende); color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .n-pr-note, .n-pr-vide { margin: 8px 16px 12px; font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-pr-table-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* (1er déc., achats-suivi-complet) « Argent à revenir » (src/natif/ecrans/ArgentARevenir.jsx) : trois étapes cochées sur leur preuve,
+     un point plein = fait, un cercle = à venir ; aucune couleur (le geste n'est pas à lui : Vinted rembourse). */
+  .n-rv .n-carte-titre { text-transform: none; letter-spacing: 0; font: var(--n-t-second-fort); color: var(--n-encre); }
+  .n-rv-pied { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-rv-etapes { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; }
+  .n-rv-etape { display: inline-flex; align-items: center; gap: 5px; }
+  .n-rv-etape[data-fait] { color: var(--n-encre); }
+  .n-rv-point { width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--n-encre-2); }
+  .n-rv-etape[data-fait] .n-rv-point { background: var(--n-encre); box-shadow: none; }
+  .n-rv-paye { font-variant-numeric: tabular-nums; }
+  @media (max-width: 600px) {
+    .n-pr-rang { grid-template-columns: 44px minmax(0, 1fr) auto; }
+    .n-pr-barre { grid-column: 2 / 3; grid-row: 2; }
+    .n-pr-detail { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-left: 16px; }
+  }
+
+  /* (2 déc., lot argent-v2 — « trop de texte, pas assez de graphisme ») Prix qui marche : le chiffre et son anneau de
+     couverture, un graphique en barres des modèles, le TOP 3 en cartes (photo ou icône, prix en grand), le reste par modèle
+     replié. Jetons seulement ; une teinte de données (graphe-barre), la plus haute à l'encre. */
+  .n-pm-tete { gap: 16px; }
+  .n-pm-tete-ligne { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .n-pm-tete-chiffre { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .n-pm-tete .n-pm-v { font-size: 34px; line-height: 40px; }
+  .n-pm-tete .n-pm-sur { margin: 0; }
+  .n-pm-anneau .n-anneau-centre { font: var(--n-t-second-fort); color: var(--n-encre); font-variant-numeric: tabular-nums; }
+  .n-pm-graphe { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .n-pm-graphe-titre { font: var(--n-t-legende-fort); color: var(--n-encre-2); }
+  .n-pm-graphe ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .n-pm-graphe li { display: grid; grid-template-columns: minmax(64px, 30%) 1fr 32px; align-items: center; gap: 10px; }
+  .n-pm-graphe-nom { font: var(--n-t-second); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-pm-graphe-piste { height: 12px; border-radius: 6px; background: var(--n-carte-2); overflow: hidden; }
+  .n-pm-graphe-plein { display: block; height: 100%; border-radius: 6px; background: var(--n-graphe-barre); }
+  .n-pm-graphe-plein.is-fort { background: var(--n-graphe-barre-fort); }
+  .n-pm-graphe-n { font: var(--n-t-second-fort); color: var(--n-encre); text-align: right; font-variant-numeric: tabular-nums; }
+  .n-pm-section { margin: 0 0 10px; font: var(--n-t-section); color: var(--n-encre); }
+  .n-pm-top-grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .n-pm-top-carte { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px; border-radius: var(--n-r-carte); background: var(--n-carte); border: 1px solid var(--n-bord); box-shadow: var(--n-ombre-carte); }
+  .n-pm-vignette { display: grid; place-items: center; width: 100%; aspect-ratio: 1 / 1; margin-bottom: 8px; border-radius: var(--n-r-vignette); background: var(--n-carte-2); color: var(--n-encre-2); overflow: hidden; }
+  .n-pm-vignette img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .n-pm-vignette.is-petite { width: 36px; height: 36px; margin: 0; flex: 0 0 auto; border-radius: 8px; }
+  .n-pm-top-rang { position: absolute; top: 16px; left: 16px; min-width: 24px; height: 24px; padding: 0 6px; display: grid; place-items: center; border-radius: 999px; background: var(--n-carte); color: var(--n-encre); font: var(--n-t-legende-fort); box-shadow: var(--n-ombre-xs); }
+  .n-pm-top-nom { font: var(--n-t-second-fort); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-pm-top-taille { font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-pm-top-prix { margin-top: 4px; font: var(--n-t-grand); color: var(--n-encre); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; white-space: nowrap; }
+  .n-pm-pastilles { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .n-pm-pastille { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 999px; background: var(--n-gris-fond); color: var(--n-gris); font: var(--n-t-legende-fort); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .n-pm-pastille.is-stock { background: var(--n-carte-2); color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-bord); }
+  .n-pm-recherche { margin-bottom: 10px; }
+  .n-pm > .n-groupe, .n-pm > .n-pourquoi { margin-left: 0; margin-right: 0; }
+  .n-pm > .n-groupe { margin-bottom: 0; }
+  .n-pm-modeles { display: flex; flex-direction: column; border-radius: var(--n-r-carte); background: var(--n-carte); border: 1px solid var(--n-bord); box-shadow: var(--n-ombre-carte); overflow: hidden; }
+  .n-pm-modele + .n-pm-modele { border-top: 1px solid var(--n-trait); }
+  .n-pm-modele > summary { list-style: none; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; cursor: pointer; }
+  .n-pm-modele > summary::-webkit-details-marker { display: none; }
+  .n-pm-modele > summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid var(--n-encre-3); border-bottom: 2px solid var(--n-encre-3); transform: rotate(-45deg); transition: transform 180ms ease; margin-left: 4px; }
+  .n-pm-modele[open] > summary::after { transform: rotate(45deg); }
+  .n-pm-modele > summary:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -2px; }
+  .n-pm-modele-nom { flex: 1 1 auto; min-width: 0; font: var(--n-t-corps-fort); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-pm-modele-n { min-width: 26px; height: 22px; padding: 0 8px; display: grid; place-items: center; border-radius: 999px; background: var(--n-gris-fond); color: var(--n-gris); font: var(--n-t-legende-fort); font-variant-numeric: tabular-nums; }
+  .n-pm-modele ul { list-style: none; margin: 0; padding: 0 16px 8px 64px; }
+  .n-pm-ligne { display: flex; align-items: center; gap: 8px; min-height: 44px; border-top: 1px solid var(--n-trait); }
+  .n-pm-ligne .n-pm-taille { min-width: 40px; font: var(--n-t-corps-fort); color: var(--n-encre); }
+  .n-pm-ligne-prix { margin-left: auto; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .n-pm-ligne-prix small { font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-pm-ligne-prix b { font: var(--n-t-corps-fort); color: var(--n-encre); }
+  .n-pm-rien { margin: 0; padding: 16px; font: var(--n-t-corps); color: var(--n-encre-2); text-align: center; }
+  @media (max-width: 420px) { .n-pm-modele ul { padding-left: 16px; } .n-pm-top-carte { padding: 8px; } .n-pm-top-rang { top: 12px; left: 12px; } .n-pm-top-prix { font-size: 20px; line-height: 24px; } }
+  @media (min-width: 900px) { .n-pm-top-grille { gap: 16px; } .n-pm-top-carte { padding: 14px; } .n-pm-top-carte { display: grid; grid-template-columns: 112px minmax(0, 1fr); grid-auto-rows: min-content; column-gap: 16px; align-content: center; }
+    .n-pm-top-carte > .n-pm-vignette { grid-row: 1 / span 4; width: 112px; margin: 0; }
+    .n-pm-top-carte > :not(.n-pm-vignette):not(.n-pm-top-rang) { grid-column: 2; }
+    .n-pm-top-rang { top: 20px; left: 20px; }
+    .n-pm-tete { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 1.6fr); column-gap: 40px; row-gap: 12px; align-items: center; }
+    .n-pm-tete > .n-pourquoi, .n-pm-tete > details { grid-column: 1 / -1; } }
+  @media (prefers-reduced-motion: reduce) { .n-pm-modele > summary::after { transition: none; } }
+}
+
+/* (5 déc., Argent lisible) Statistiques · Aperçu (src/natif/ecrans/StatsApercu.jsx) et l'écart au mois d'avant. Jetons --n-* et les
+   tons du graphe (graphe.css, `data-n-ton`) : lisible clair et sombre. */
+@layer vrm-natif {
+  .n-sa-note { margin: 0; padding: 8px 16px 12px; font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-sa-repart { display: flex; align-items: center; gap: 16px; padding: 12px 16px; }
+  .n-sa-anneau { flex: 0 0 auto; width: 112px; height: 112px; }
+  .n-sa-anneau-piste { fill: none; stroke: var(--n-squelette); stroke-width: 14; }
+  .n-sa-arc { fill: none; stroke-width: 14; }
+  .n-sa-arc[data-n-ton="1"] { stroke: var(--n-encre); }
+  .n-sa-arc[data-n-ton="2"] { stroke: var(--n-accent); }
+  .n-sa-arc[data-n-ton="3"] { stroke: var(--n-graphe-barre-fort); }
+  .n-sa-arc[data-n-ton="4"] { stroke: var(--n-graphe-barre); }
+  .n-sa-arc[data-n-ton="5"] { stroke: var(--n-encre-3); }
+  .n-sa-anneau-centre { fill: var(--n-encre); font: 600 17px/1 var(--n-police, system-ui); }
+  .n-sa-legende { list-style: none; margin: 0; padding: 0; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .n-sa-legende-ligne { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto; align-items: center; column-gap: 8px; font: var(--n-t-second); color: var(--n-encre); }
+  .n-sa-pastille { width: 10px; height: 10px; border-radius: 50%; background: var(--n-encre-3); }
+  .n-sa-pastille[data-n-ton="1"] { background: var(--n-encre); }
+  .n-sa-pastille[data-n-ton="2"] { background: var(--n-accent); }
+  .n-sa-pastille[data-n-ton="3"] { background: var(--n-graphe-barre-fort); }
+  .n-sa-pastille[data-n-ton="4"] { background: var(--n-graphe-barre); }
+  .n-sa-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-sa-v { font: var(--n-t-second-fort); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .n-sa-pct { color: var(--n-encre-2); font-variant-numeric: tabular-nums; min-width: 40px; text-align: end; }
+  @media (max-width: 380px) { .n-sa-repart { flex-direction: column; align-items: stretch; } .n-sa-anneau { align-self: center; } }
+}
+@layer vrm-natif {
+  /* (5 déc.) Cinq rubriques (« Aperçu » en tête) sur UNE ligne avec la période (la règle du 1er déc., banc argent-simple) : au
+     téléphone, moins d'air entre eux et autour du menu, pour que « Finances » tienne entier. */
+  @media (max-width: 520px) {
+    .n-ps-barre { gap: 4px; }
+    .n-ps-barre .n-segmente[data-n-seg-n="5"] { padding-inline: 2px; }
+    .n-ps-barre .n-segmente[data-n-seg-n="5"] .n-segmente-choix { padding: 0; letter-spacing: -.35px; }
+    .n-ps-fenetre select { padding: 0 16px 0 6px; }
+    .n-ps-fenetre-fleche { right: 4px; }
+  }
+}
+@layer vrm-natif {
+  /* (5 déc.) « Ce que tu vends le mieux » : les lignes sans prix d'achat repliées sous UNE ligne qui se touche. */
+  .n-ps-mieux-sans-tete { display: flex; align-items: center; min-height: 44px; padding: 0 16px; font: var(--n-t-second-fort); color: var(--n-encre-2); cursor: pointer; list-style: none; }
+  .n-ps-mieux-sans-tete::-webkit-details-marker { display: none; }
+  .n-ps-mieux-sans-tete::after { content: ''; width: 8px; height: 8px; margin-inline-start: auto; border-right: 2px solid var(--n-encre-3); border-bottom: 2px solid var(--n-encre-3); transform: rotate(45deg); }
+  .n-ps-mieux-sans[open] > .n-ps-mieux-sans-tete::after { transform: rotate(-135deg); }
+  .n-ps-mieux-sans-tete:focus-visible { outline: 2px solid var(--n-accent); outline-offset: -2px; }
+}
+@layer vrm-natif {
+  /* (5 déc., 2e passe) Les six mois : des barres hautes (≥ 96 px au téléphone, ≥ 120 px à l'ordinateur), le montant écrit au-dessus,
+     le mois en cours à l'accent, le nom dessous. */
+  @media (min-width: 1024px) {
+    /* Les cartes de l'Aperçu (et de chaque rubrique) respirent comme la première : plus de titre collé au bloc du dessus. */
+    .n-ps .n-colonnes { row-gap: 24px; }
+    /* « 30 j » juste après les rubriques, sur la même ligne (plus isolé à droite). */
+    .n-ps-barre { justify-content: flex-start; }
+    .n-ps-barre > .n-segmente { flex: 0 1 auto; }
+  }
+
+  /* ── (5 déc., graphiques — Julien : « les graphiques sont pas ouf ») src/natif/ecrans/StatsGraphes.jsx ──
+     Colonnes sur une ligne de base, sans rail de fond ; 2 ou 3 repères discrets (filet), leur valeur à gauche ; UNE encre pour
+     les mois finis, le mois en cours en contour seul ; le négatif sous la base, en gris (jamais de rouge). */
+  .n-sg-col, .n-sg-rythme { --n-sg-h: 150px; --n-sg-axe: 40px; --n-sg-repere: var(--n-trait); padding: 26px 16px 4px; position: relative; }
+  .n-sg-trace { position: relative; height: var(--n-sg-h); margin-left: var(--n-sg-axe); }
+  .n-sg-col .n-sg-trace { margin-bottom: 44px; }
+  .n-sg-repere { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--n-sg-repere); }
+  .n-sg-repere[data-zero] { border-top-color: var(--n-encre-3); }
+  .n-sg-repere-v { position: absolute; right: calc(100% + 6px); top: -8px; font: var(--n-t-legende); color: var(--n-encre-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .n-sg-cols { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--n-sg-n), minmax(0, 1fr)); }
+  .n-sg-colonne { position: relative; min-width: 0; height: 100%; }
+  .n-sg-cible { all: unset; box-sizing: border-box; position: absolute; inset: -22px 0 -40px 0; z-index: 1; cursor: pointer; border-radius: 8px; }
+  .n-sg-cible:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .n-sg-barre { position: absolute; left: 50%; transform: translateX(-50%); width: min(28px, 62%); border-radius: 4px 4px 0 0; background: var(--n-encre); }
+  .n-sg-colonne[data-neg] .n-sg-barre { border-radius: 0 0 4px 4px; background: var(--n-graphe-barre-fort); }
+  .n-sg-colonne[data-courant] .n-sg-barre { background: transparent; box-shadow: inset 0 0 0 2px var(--n-encre); }
+  .n-sg-colonne:hover .n-sg-barre { opacity: .82; }
+  .n-sg-val { position: absolute; left: 0; right: 0; text-align: center; font: var(--n-t-legende-fort); color: var(--n-encre); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .n-sg-mois { position: absolute; top: calc(100% + 6px); left: 0; right: 0; text-align: center; font: var(--n-t-legende); color: var(--n-encre-2); white-space: nowrap; }
+  .n-sg-sous { position: absolute; top: calc(100% + 24px); left: 0; right: 0; text-align: center; font: var(--n-t-legende); color: var(--n-encre-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .n-sg-colonne[data-courant] .n-sg-mois { color: var(--n-encre); font: var(--n-t-legende-fort); }
+  .n-sg-colonne[data-courant] [data-sg-encours] + .n-sg-sous { top: calc(100% + 38px); }
+  .n-sg-col[data-sg-sous] .n-sg-trace { margin-bottom: 58px; }
+  .n-sg-bulle { position: absolute; top: -26px; transform: translate(-50%, -100%); z-index: 2; padding: 6px 10px; border-radius: 10px; background: var(--n-encre); color: var(--n-carte); font: var(--n-t-legende-fort); white-space: nowrap; pointer-events: none; box-shadow: 0 4px 14px rgb(0 0 0 / .18); }
+  .n-sg-bulle[data-cote="gauche"] { transform: translate(-12%, -100%); }
+  .n-sg-bulle[data-cote="droite"] { transform: translate(-88%, -100%); }
+  .n-sa-geste { padding: 0 16px 14px; }
+  /* Le rythme du mois : deux traits de 2 px (plein, pointillé), le point du jour, l'écart en bout de courbe. */
+  .n-sg-legende { list-style: none; margin: -14px 0 14px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-sg-legende li { display: flex; align-items: center; gap: 6px; }
+  .n-sg-trait { width: 18px; height: 0; border-top: 2px solid var(--n-encre); }
+  .n-sg-trait.is-avant { border-top: 2px dashed var(--n-encre-2); }
+  .n-sg-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .n-sg-ligne { fill: none; stroke: var(--n-encre); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .n-sg-ligne.is-avant { stroke: var(--n-encre-2); stroke-dasharray: 4 4; }
+  .n-sg-croix { stroke: var(--n-encre-3); stroke-width: 1; }
+  .n-sg-point { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--n-encre); box-shadow: 0 0 0 2px var(--n-carte); }
+  .n-sg-ecart { position: absolute; transform: translate(10px, -50%); padding: 2px 8px; border-radius: 999px; background: var(--n-carte); box-shadow: inset 0 0 0 1px var(--n-encre-3); font: var(--n-t-legende-fort); color: var(--n-encre); white-space: nowrap; }
+  .n-sg-ecart[data-cote="droite"] { transform: translate(calc(-100% - 10px), calc(-100% - 6px)); }
+  .n-sg-trace-courbe { cursor: crosshair; touch-action: pan-y; }
+  .n-sg-axe-x { display: flex; justify-content: space-between; margin: 6px 0 10px var(--n-sg-axe); font: var(--n-t-legende); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  /* Quel compte vend : barres FINES (8 px) à la PART du total, sans rail. */
+  .n-sg-comptes { list-style: none; margin: 0; padding: 8px 16px 14px; display: flex; flex-direction: column; gap: 14px; }
+  .n-sg-compte { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .n-sg-compte-tete { display: flex; justify-content: space-between; gap: 8px; min-width: 0; font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-sg-compte-nom { font: var(--n-t-second-fort); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-sg-compte-d { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .n-sg-compte-barre { display: block; height: 8px; border-radius: 4px; background: var(--n-encre); min-width: 2px; }
+  @media (min-width: 1024px) { .n-sg-col, .n-sg-rythme { --n-sg-h: 180px; padding: 28px 20px 4px; } }
+  html[data-theme="dark"] .n-sg-col, html[data-theme="dark"] .n-sg-rythme { --n-sg-repere: #474E56; }
 }

@@ -35,6 +35,7 @@ async function audit(src, bavard = true) {
       const url = String(u);
       if (/supabase\.co|vrm\.center|vercel\.app/.test(url)) f.reseau.push({ url, methode: String((o && o.method) || 'GET') });
       if (/\/auth\/v1\/token\?grant_type=refresh_token/.test(url)) return { ok: false, status: 503, json: async () => ({}), text: async () => '{}' };
+      if (/\/auth\/v1\/user$/.test(url)) return { ok: true, status: 200, json: async () => ({ id: 'owner-banc', email: 'banc@vrm.test', factors: [] }), text: async () => '{}' };   // 5.460 : porteMfa, sans facteur
       if (/\/auth\/v1\/token\?grant_type=password/.test(url)) return { ok: true, status: 200, json: async () => ({ access_token: 'jeton.neuf', refresh_token: 'r2', expires_in: 3600, user: { id: 'owner-banc', email: 'banc@vrm.test' } }) };
       return f0(u, o);
     };
@@ -48,7 +49,7 @@ async function audit(src, bavard = true) {
     if (typeof f.ctx.appelCommandesServeur === 'function') { r2 = await f.ctx.appelCommandesServeur({ uid: '111', type: 'orders_sold', lot: [] }, 'harvest_orders_sold'); await f.ctx.noterFlux('vinted', !!r2); }
     await new Promise((r) => setTimeout(r, 30));
     const p = (f.store.vrmFlux || {}).vinted || {};
-    return { ok, p, ecritures: f.reseau.filter((x) => !/\/auth\/v1\/token/.test(x.url)), renouv: f.reseau.filter((x) => /grant_type=refresh_token/.test(x.url)), diags: f.j.diags.filter((d) => /^ecriture_ratee_.*sans_session/.test(d)) };
+    return { ok, p, ecritures: f.reseau.filter((x) => !/\/auth\/v1\/(token|user$)/.test(x.url)), renouv: f.reseau.filter((x) => /grant_type=refresh_token/.test(x.url)), diags: f.j.diags.filter((d) => /^ecriture_ratee_.*sans_session/.test(d)) };
   };
   try {
     {

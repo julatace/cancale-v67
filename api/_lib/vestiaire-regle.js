@@ -190,7 +190,37 @@ export function fraisVc(v) {
 }
 // La date de versement : seulement une clé qui la PORTE (jamais la date de la
 // vente, jamais l'heure de lecture). 0 = pas su.
-export const dateVersementVc = (v) => { const t = Date.parse((v && v.verseLe) || ''); return Number.isFinite(t) && t > 0 ? t : 0; };
+// (1er déc., « Vestiaire nickel ») Vestiaire ÉCRIT ses dates de frise en toutes lettres (« 23 novembre 2026 », mesuré
+// sur `contents/timeline/seller` : `header.date`, `steps.*.displayDate`) : `Date.parse` ne les lit pas. Une date de
+// versement écrite ainsi (ou abrégée « 23 nov. 2026 », ou « 1er ») est lue au jour dit, à midi (heure de Paris approchée :
+// seul le jour compte) ; ISO comme avant ; toute autre forme ⇒ 0 (« pas su »), jamais devinée.
+const MOIS_VC = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
+export function dateEcriteVc(texte) {
+  const brut = String(texte == null ? '' : texte).trim();
+  if (!brut) return 0;
+  const m = /^(\d{1,2})(?:er)?\s+([a-zA-ZéûèêôîàçÉÛ]+)\.?\s+(\d{4})$/.exec(brut.replace(/\s+/g, ' '));
+  if (m) {
+    const mot = m[2].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const exact = MOIS_VC.indexOf(mot);
+    const pref = mot.length < 3 ? [] : MOIS_VC.map((x, i) => (x.startsWith(mot) ? i : -1)).filter((i) => i >= 0);
+    const k = exact >= 0 ? exact : (pref.length === 1 ? pref[0] : -1);   // « jui » : juin ou juillet ⇒ pas su
+    const j = +m[1], a = +m[3];
+    if (k < 0 || j < 1 || j > 31) return 0;
+    const t = Date.UTC(a, k, j, 11);
+    return Number.isFinite(t) && new Date(t).getUTCDate() === j ? t : 0;   // « 31 novembre » ⇒ pas su
+  }
+  if (!/^\d{4}-\d{2}-\d{2}/.test(brut)) return 0;   // « jui 2026 » : Date.parse rendrait le 1er janvier
+  const t = Date.parse(brut);
+  return Number.isFinite(t) && t > 0 ? t : 0;
+}
+export const dateVersementVc = (v) => dateEcriteVc(v && v.verseLe);
+// (1er déc., « Vestiaire nickel ») L'ARGENT D'UNE VENTE VESTIAIRE EST VERSÉ quand Vestiaire le DIT, par l'une de ses deux
+// lectures : le mot de la liste « Mes ventes » (`etat` : versée / terminée) OU l'étape « paiement » de la frise du vendeur
+// (`etapesVc.sellerPayment === 'done'`), ou une date de versement lue. Avant, seul le mot comptait : une vente dont la
+// frise disait « payée » mais dont la liste n'avait pas été relue sortait de « l'argent à venir » (qui lit la frise) SANS
+// entrer dans le reçu ni dans « à dater » — de l'argent qui disparaissait de tous les totaux (§5). Annulée ⇒ jamais.
+export const vcArgentVerse = (v) => !!v && !vcVenteAnnulee(v) && (['versee', 'terminee'].includes(etapeMotVc(v))
+  || String((objet(v.etapesVc) || {}).sellerPayment || '').trim().toLowerCase() === 'done' || dateVersementVc(v) > 0);
 // (13 nov., 5.374) Une date que Vestiaire écrit SANS fuseau (« 2026-11-02 14:17:41 », mesuré sur
 // `/ots/sales`) est l'heure de PARIS : lue comme telle partout — le serveur (UTC) la lisait une heure
 // trop tard (deux en été), Safari pouvait ne pas la lire du tout. Une date avec son fuseau, ou un jour
@@ -265,7 +295,9 @@ export function colisVcAPoster(d, maintenant = Date.now()) {
 // Map id de vente → preuve ({ suivi, carrier, nom, at, phrase }). Identité : le
 // n° de suivi exact ; un n° porté par deux ventes (ou par un achat Vestiaire,
 // `d.achats`) est ambigu ⇒ rien.
-export function departsVc(d, ventesObj = null) {
+// (4 déc.) `toutes` : aussi les ventes qui ne sont plus « à expédier » (le statut de la ligne, `etatVenteVc`, la même
+// règle que le panneau) ; par défaut, celles « à expédier » seulement (Colis, Ma journée, le widget).
+export function departsVc(d, ventesObj = null, { toutes = false } = {}) {
   const out = new Map();
   const ventes = ventesObj || objet(d && d.ventes);
   if (!ventes || !d || !d.departs) return out;
@@ -273,7 +305,7 @@ export function departsVc(d, ventesObj = null) {
   const entrants = new Set(Object.values(objet(d.achats) || {}).map((a) => normaliserSuivi(a && a.suivi)).filter(Boolean));
   const ambigus = suivisAmbigus(liste, entrants);
   for (const [id, v] of Object.entries(ventes)) {
-    if (!objet(v) || !aExpedierVc(v, d.lectures) || !v.suivi) continue;
+    if (!objet(v) || (!toutes && !aExpedierVc(v, d.lectures)) || !v.suivi) continue;
     const p = departProuve(v.suivi, d.departs, { venteMs: Date.parse(v.date || '') || null, ambigus });
     if (p) out.set(String(id), p);
   }

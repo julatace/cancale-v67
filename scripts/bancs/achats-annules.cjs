@@ -10,6 +10,10 @@
 //   A4 les nombres de l'écran (onglets En route / Arrivés, chiffres d'Achats) sont les mêmes sous « Tous » et « Annulés »
 //      — le filtre ne change que l'affichage ;
 //   A5 aucune erreur de page.
+// (2 déc., main-vert) #1664 (achats « comme Kops », décision de Julien) : Achats est le tableau à ONGLETS DE STATUT au
+// téléphone comme à l'ordinateur (src/achatsKops.js, `[data-ak-onglet]` et son nombre `data-ak-n`) — « Tous » est
+// « Toutes » (l'onglet par défaut), « Annulés » est l'onglet « Annulées ». La règle jugée ne change pas : l'annulé n'est
+// montré que sous « Annulées », dont le nombre est écrit ; A4 juge tous les compteurs d'onglets avant et après.
 'use strict';
 process.env.BANC_PORT = process.env.BANC_PORT || '10793';
 const path = require('path');
@@ -29,7 +33,7 @@ const base = () => {
 };
 const mesure = (pg) => pg.evaluate((T) => {
   const m = document.querySelector('.vrm-main'); const t = m ? m.innerText : '';
-  const ong = Object.fromEntries([...document.querySelectorAll('[data-achats-onglet]')].map((b) => [b.getAttribute('data-achats-onglet'), b.getAttribute('data-n')]));
+  const ong = Object.fromEntries([...document.querySelectorAll('[data-ak-onglet]')].map((b) => [b.getAttribute('data-ak-onglet'), b.getAttribute('data-ak-n')]));
   const chiffres = [...document.querySelectorAll('.vrm-main [data-montant]')].map((x) => x.getAttribute('data-montant') + ':' + (x.innerText || '').trim()).join('|');
   // Les LIGNES de la liste des achats (`data-achat-tx`) — pas les autres blocs de l'écran (À retirer, retours…).
   const vis = (e) => e.getClientRects().length > 0;
@@ -45,18 +49,19 @@ const toucher = async (pg, sel, tel) => { const l = pg.locator(sel).filter({ vis
     for (const W of [390, 1512]) {
       const o = await NV.ouvrir(nav, { W, sombre: false, base: base(), tab: 'achats' });
       const { pg, journal, tel } = o;
-      await pg.waitForSelector('[data-achats-onglet]', { timeout: 30000 }).catch(() => {});
+      await pg.waitForSelector('[data-ak-onglet]', { timeout: 30000 }).catch(() => {});
       await pg.waitForTimeout(2500);
-      await toucher(pg, '[data-achats-onglet="all"]', tel);
+      const parDefaut = await pg.evaluate(() => { const b = document.querySelector('[data-ak-onglet][aria-selected="true"]'); return b ? b.getAttribute('data-ak-onglet') : null; });
+      dit(parDefaut === 'toutes', `[${W}] A0 la liste s'ouvre sur « Toutes »`, parDefaut);
       const a = await mesure(pg);
       if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `achats-annules-${W}-tous.png`) });
       dit(!a.annuleVu && a.autresVus, `[${W}] A1 sous « Tous », l’achat annulé n’est pas montré (les autres oui)`, JSON.stringify(a));
-      dit(a.ong.annules === '1', `[${W}] A2 « Annulés » porte son nombre (1)`, JSON.stringify(a.ong));
-      const la = await toucher(pg, '[data-achats-onglet="annules"]', tel);
+      dit(a.ong.annulees === '1', `[${W}] A2 « Annulées » porte son nombre (1)`, JSON.stringify(a.ong));
+      const la = await toucher(pg, '[data-ak-onglet="annulees"]', tel);
       const b = await mesure(pg);
       if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `achats-annules-${W}-annules.png`) });
       dit(la && b.annuleVu && !b.autresVus, `[${W}] A3 « Annulés » choisi : l’achat annulé seul`, JSON.stringify(b));
-      dit(a.ong.route === b.ong.route && a.ong.recus === b.ong.recus && a.chiffres === b.chiffres, `[${W}] A4 les nombres de l’écran ne bougent pas (affichage seulement)`, JSON.stringify({ a: [a.ong, a.chiffres], b: [b.ong, b.chiffres] }));
+      dit(Object.keys(a.ong).length > 1 && JSON.stringify(a.ong) === JSON.stringify(b.ong) && a.chiffres === b.chiffres, `[${W}] A4 les nombres de l’écran ne bougent pas (affichage seulement)`, JSON.stringify({ a: [a.ong, a.chiffres], b: [b.ong, b.chiffres] }));
       dit(!journal.erreurs.filter((x) => !/access control checks|lgonxzrzjcqthjtbdpzo\.supabase\.co/.test(x)).length, `[${W}] A5 aucune erreur de page`, journal.erreurs.filter((x) => !/access control checks|lgonxzrzjcqthjtbdpzo\.supabase\.co/.test(x)).join(' | '));
       await o.ctx.close();
     }

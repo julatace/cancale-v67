@@ -9,11 +9,18 @@ const F = path.join(__dirname, '..', 'vinted-sync-extension', 'vrm-badge.js');
 const SRC = fs.readFileSync(F, 'utf8');
 const PERMIS = [
   /VRM-extension\.zip/, /VRM-Orion\.xpi/, /\?connexion/,                       // l'extension elle-même, la connexion
+  // (5.460) la vérification anti-robot de la CONNEXION (Turnstile, clé de vrm.center) : un cadre posé DANS le formulaire de
+  //   connexion — elle n'ouvre rien, n'est le lien d'aucun geste, ne reçoit que le jeton qu'elle rend.
+  /URL_VERIF = 'https:\/\/vrm\.center\/verif-extension\.html';/,
   /\?tab=annonces&site=vinted" target="_blank" rel="noopener" data-geste="vrm"/,  // VOIR la fiche dans VRM
   /\?tab=ventes&site=vinted&cible=vente&tx=/,                                      // VOIR la vente dans VRM
   /'https:\/\/vrm\.center\/' \+ \(e\.s ===/,                                       // VOIR une notification dans VRM
   /FIXER_MINI_URL = 'https:\/\/vrm\.center\/\?tab=annonces'/,                       // poser un prix mini (donnée VRM)
   /lienVrm = \(q, k\) => `<a class="rg5" href="https:\/\/vrm\.center\/\$\{q\}"/,    // réglages de l'APP (notifications, langue)
+  // (5.478) l'écran de la CLÉ de l'IA du vendeur (réglage de l'app, rangé côté serveur ; aucune clé dans l'extension).
+  /href="https:\/\/vrm\.center\/\?tab=settings&section=ia" target="_blank" rel="noopener" data-favoris-ia/,
+  // (5.478) VOIR les annonces d'un AUTRE compte (Leboncoin, Vestiaire, eBay) dans VRM — lecture seule, aucun geste.
+  /href="https:\/\/vrm\.center\/\?tab=annonces&site=\$\{esc\(c\.site\)\}" target="_blank" rel="noopener" data-compt/,
 ];
 const INTERDITS = [/vue=republier/, /vue=favoris/, /vue=offres/, /section=discretion/, /data-auto-modifier/];
 function verifier(src) {

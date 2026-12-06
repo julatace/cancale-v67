@@ -76,7 +76,7 @@
 .vrm-aa .vrm-aa-sous { fill: var(--vrm-muted, #6E6E73); font-weight: 400; font-size: 7.5px; }
 .vrm-aa-plein .vrm-aa-fond { fill: var(--vrm-ink, #1D1D1F); }
 .vrm-aa-plein text { fill: var(--vrm-surface, #fff); }
-.vrm-aa-ambre .vrm-aa-grand { fill: #B25000; }
+.vrm-aa-ambre .vrm-aa-grand { fill: var(--n-ambre); }
 .vrm-aa-double .vrm-aa-fond { fill: color-mix(in srgb, var(--vrm-doublon, #D70015) 16%, transparent); stroke: var(--vrm-doublon, #D70015); stroke-width: 1.2; }
 .vrm-aa-el { transform-box: fill-box; transform-origin: center; }
 .vrm-aa-actif .vrm-aa-fond { stroke: var(--vrm-accent, #16181D); stroke-width: 1.6; }
@@ -98,7 +98,7 @@
 }
 .vrm-aa-pause:focus-visible { outline: 2px solid var(--vrm-accent, #16181D); outline-offset: -6px; }
 :root[data-theme="dark"] .vrm-aa-bout { fill: rgba(255,255,255,.32); stroke: rgba(0,0,0,.6); }
-:root[data-theme="dark"] .vrm-aa-ambre .vrm-aa-grand { fill: #FF9F0A; }
+:root[data-theme="dark"] .vrm-aa-ambre .vrm-aa-grand { fill: var(--n-ambre); }
 @media (prefers-reduced-motion: reduce) {
   .vrm-aa-doigt, .vrm-aa-actif, .vrm-aa-onde, .vrm-aide-etapes > li { animation: none !important; transition: none !important; }
 }
@@ -146,3 +146,16 @@
 .vrm-aide-video figcaption .vrm-lien-action { flex: 0 0 auto; min-height: 44px; }
 .vrm-aide-video-panne { margin: 8px 0 0; font-size: 13px; color: var(--vrm-muted, #6E6E73); }
 .vrm-aide-video-liste:empty { display: none; }
+
+/* (1er déc., lot aide-question) « Une question ? » — src/composants/UneQuestion.jsx : le champ, LA réponse, puis « Pas trouvé ? ». */
+.vrm-question { display: flex; flex-direction: column; gap: 14px; padding: 4px 0 16px; }
+.vrm-question-cherche { margin: 0 16px; }
+.vrm-question-reponse { margin: 0 16px; padding: 14px 16px; border-radius: 14px; background: var(--n-carte-2, var(--vrm-surface)); border: 1px solid var(--n-bord, var(--vrm-line)); display: flex; flex-direction: column; gap: 10px; }
+.vrm-question-q { margin: 0; font: var(--n-t-section, 700 15px/20px system-ui); color: var(--n-encre, var(--vrm-ink)); }
+.vrm-question-r { margin: 0; font: var(--n-t-corps, 400 14px/20px system-ui); color: var(--n-encre, var(--vrm-ink)); }
+.vrm-question-reponse .vrm-aide-fiche-etapes { margin: 0; }
+.vrm-question-reponse .n-bouton { width: 100%; }
+.vrm-question > .vrm-aide-rien { margin: 0 16px; }
+/* Le champ de « Une question ? » : l'anneau est celui du cadre (:focus-within ci-dessus), pas un second sur le champ. */
+.vrm-question-cherche input:focus-visible { outline: none; box-shadow: none; }
+.vrm-question-cherche:focus-within { box-shadow: 0 0 0 2px var(--n-accent, var(--vrm-accent, #16181D)); }
