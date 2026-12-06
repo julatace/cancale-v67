@@ -35,4 +35,7 @@ export default {
   "fp.libelle": "Filtrer par plateforme",
   "fp.toutes": "Toutes",
   "fp.seulement": "{site} seulement",
+  "msgf.ebayPrincipal": "Compte principal",
+  "msgf.vcOnglet": "Compte de l’onglet",
+  "msgf.autreCompte": "Autre compte"
 };

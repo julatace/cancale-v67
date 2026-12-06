@@ -49,7 +49,8 @@ function vtt(titres, duree) {
 async function tournerUn(nav, cle) {
   const pl = PLATEAUX[cle];
   const m = pl.monde();
-  const f = new Film({ nom: 'aide-' + cle, format: 'portrait', monde: m, tab: pl.tab, local: pl.local ? pl.local(m) : {} });
+  // (5 déc.) L'app s'ouvre en SOMBRE par défaut (le gris #22262B) : les vidéos d'aide aussi.
+  const f = new Film({ nom: 'aide-' + cle, format: 'portrait', monde: m, tab: pl.tab, sombre: true, local: pl.local ? pl.local(m) : {} });
   const t0 = Date.now();
   await f.demarrer(nav);
   // La feuille d'impression est celle du système (iOS, Chrome) : une boîte modale que la

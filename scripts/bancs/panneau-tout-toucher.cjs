@@ -227,6 +227,9 @@ async function parcourir(nav, cfg, page, releve) {
     const msgs = t.messages.slice(avant.nMsg);
     const effet = { ecran: e2 !== avant.e, message: msgs.length > 0, ecriture: apres.st !== avant.st, ouvert: apres.ouverts > avant.ouverts, adresse: apres.url !== avant.url };
     const aEffet = Object.values(effet).some(Boolean) || /^lien:/.test(String(geste));
+    // (4 déc., A4) Un toucher qui a changé l'écran (menu des comptes ouvert, feuille…) : le contrôle suivant repart d'un monde
+    // neuf — revenir à la page seule laissait ce menu ouvert, et son voile « couvrait » l'en-tête (faux « recouvert »).
+    if (effet.ecran) sale = true;
     if (/^lien:/.test(String(geste))) { releve.liens.push(String(geste).slice(5)); if (!/^https:\/\/(vrm\.center|www\.vinted\.fr|www\.leboncoin\.fr|[a-z]+\.vestiairecollective\.com|www\.ebay\.fr|www\.mondialrelay\.fr|www\.chronopost\.fr|[a-z.]*laposte\.fr|[a-z.]*colissimo\.fr|[a-z.]*vintedgo\.com|[a-z.]*ups\.com|[a-z.]*relaiscolis\.com)(\/|$)/.test(String(geste).slice(5))) releve.liensEtrangers.push(`${nom} ⇒ ${String(geste).slice(5)}`); }
     if (process.env.BANC_SUIVI) console.log(`     … ${nom} (${geste}) ⇒ ${Object.keys(effet).filter((k) => effet[k]).join('+') || 'RIEN'}${msgs.length ? ' [' + msgs.map((x) => x.msg.action + (x.muet ? ' MUET' : '') + (process.env.BANC_SUIVI === 'piles' ? '{' + x.pile + '}' : '')).join(',') + ']' : ''}`);
     releve.gestes.push({ nom, geste, effet: Object.keys(effet).filter((k) => effet[k]), msgs: msgs.map((x) => ({ a: x.msg.action, q: x.msg.quoi, muet: x.muet, leve: x.leve, rep: x.rep && typeof x.rep === 'object' ? { ok: x.rep.ok, accepte: x.rep.accepte, code: x.rep.code, raison: (x.rep.raison || x.rep.error || x.rep.message) && String(x.rep.raison || x.rep.error || x.rep.message).slice(0, 80) } : x.rep })) });

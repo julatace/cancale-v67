@@ -3,8 +3,10 @@
 import { avecSuiviDuSujet, sortiParSuivi } from '../../api/_lib/suivi-colis.js';
 import React, { Suspense } from 'react';
 import { texteDuCartouche } from '../impression/tampons.js';
+import { tr as trEq } from '../i18n/index.js';   // (5 déc.) l'état d'un bordereau sans N° (« Sans N° »), jamais le titre seul
 import { estAVerifier, GARDE_MAX_J } from '../../api/_lib/retrait-colis.js';
 import { C, CARRIERS, EQUIPE_NON_INSTALLE_AIDE, EQUIPE_NON_INSTALLE_GESTE_AIDE, LignePanne, Operations, PhotoVinted, SUPABASE_URL, THEMES, TeteEquipe, aExpedier, boiteEquipe, cadreEquipe, cleanLieu, codeRetrait, enTeteSession, etatColisEmail, finsColis, isAtRelayStatus, joursAvant, libererOngletPdf, lirePdfLigne, messagePdfManquant, orderPhoto, ouvrirPdfOnglet, posePrefsImpression, qrImage, reclassifyTrack, sbAuth, tamponPourPage, tamponnerBordereau } from '../App.jsx';
+import { prefixeLike } from '../motifLike.js';
 
 
 // ⟦← App.jsx #1⟧
@@ -30,7 +32,7 @@ async function lireColisEquipe(vendeur) {
   const champsBord = ['uid','modele','numero','article','filename','dateLimite','receivedAt','transaction'].map(c => `${c}:meta->>${c}`).join(',');
   const [p, bords, labels, relais, tracks] = await Promise.all([
     lit('rpc/vrm_equipe_colis', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_vendeur: vendeur }) }),
-    lit(`app_data?${own}&id=like.email_bord_*&select=id,${champsBord}`),
+    lit(`app_data?${own}&id=like.${prefixeLike('email_bord_')}&select=id,${champsBord}`),
     lit(`app_data?${own}&id=like.harvest_*_label_*&meta->>_pdf=eq.true&select=id,tx:meta->>tx,item:meta->>item`),
     lit(`app_data?${own}&id=eq.panel_colis_relais&select=data`),
     lit(`app_data?${own}&id=like.email_track_*&select=id,data`),
@@ -60,7 +62,7 @@ async function imprimerBordereauEquipe(vendeur, row, numero, titre) {
     const PL = await import('pdf-lib');
     const pdf = await PL.PDFDocument.load(lu.octets);
     // (16 nov.) Le réglage des tampons (`vrm_tampons`) vaut aussi pour l'aide : contenu, taille, places.
-    const tp = tamponPourPage(PL, pdf, {}), ct = texteDuCartouche(tp.contenu, { numero: numero || '', titre: titre || '' });
+    const tp = tamponPourPage(PL, pdf, {}), ct = texteDuCartouche(tp.contenu, { numero: numero || '', titre: titre || '', sansNum: trEq('tampons.apx.sansNum') });
     await tamponnerBordereau(PL, pdf, { numero: ct.numero, titre: ct.titre, choix: tp.choix, tampon: tp.tampon });
     posePrefsImpression(PL, pdf);
     const url = URL.createObjectURL(new Blob([await pdf.save()], { type: 'application/pdf' }));

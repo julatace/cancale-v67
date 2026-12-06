@@ -1,0 +1,161 @@
+// ═════════════════════════════════════════════════════════════════════════════
+//  LES MESSAGES AUX FAVORIS PILOTÉS DEPUIS VRM (5 déc. 2026, extension 5.560.0 — capacité `favorispilote`)
+// ═════════════════════════════════════════════════════════════════════════════
+// Julien (5 déc.) : « je veux aussi pouvoir contrôler depuis VRM les envois de messages aux favoris » — et AUCUN texte
+// d'explication : des données, des pastilles, des icônes.
+//
+// RÈGLE PURE (aucune lecture, aucun rendu, aucune langue) : ce que l'écran Favoris montre et permet, tiré de trois
+// sources déjà publiées, jamais devinées :
+//   · `apercu` — la liste des favoris du compte (POST /api/compte?mode=favoris `apercu`, la MÊME que le panneau de
+//     l'extension : `tous`, `cochable`, `envoi`) : undefined (on lit) · null (pas su) · l'objet ;
+//   · `vue` — la file du serveur (GET /api/compte?mode=favoris : `active`, `lot`, `jobs` par n° de notification, état,
+//     heure d'envoi) : undefined · null · l'objet ;
+//   · `presences` — les présences des navigateurs (`presence_*`, src/aDistance.js) : l'envoi que MÈNE l'extension
+//     (`favoris` : SA pause, la pause de Vinted, la vérification, le favori en cours, le prochain) — 5.560.
+// Et la PORTE (`peutAgir`, src/agir/peutAgir.js, geste `favorisPilote`) : sans elle, tout reste visible, rien n'agit.
+//
+// Ce que la règle ne fait PAS : décider un envoi. Le choix d'un favori n'est permis que s'il est COCHABLE dans l'aperçu
+// (encore en vente, jamais contacté, destinataire prouvé) ; l'extension le revérifie au lancement (`cochablesApercu`) et
+// la file du serveur ne recontacte jamais un article + acheteur déjà préparé (`connus`).
+// Exécutée par scripts/audit-favoris-depuis-vrm.cjs et rendue par scripts/bancs/favoris-depuis-vrm.cjs.
+// ═════════════════════════════════════════════════════════════════════════════
+
+export const PILOTE_MAX = 15;                    // une sélection au plus (FAVORIS_CARTE_MAX de l'extension et du serveur)
+export const PILOTE_FRAIS_MS = 3 * 60000;        // une présence plus vieille ne dit plus rien de l'envoi (ADIST_ALLUME_MS)
+// Un favori sauté parce que la conversation avec CET acheteur existait déjà : « Déjà contacté » (la règle de la 5.554).
+export const RAISONS_DEJA = Object.freeze(['conversation_deja_contactee', 'conversation_existante']);
+// Les états d'une rangée (data-fp-etat) — une pastille chacun, aucune phrase.
+export const ETATS_RANGEE = Object.freeze(['choisir', 'envoye', 'cours', 'attente', 'deja', 'pas', 'verifier', 'indispo']);
+
+const str = (v) => String(v == null ? '' : v);
+
+// L'envoi que mène un navigateur ALLUMÉ pour CE compte (la plus récente), ou null.
+export function liveDe(presences, uid, maintenant = Date.now()) {
+  if (!Array.isArray(presences)) return null;
+  let best = null;
+  for (const p of presences) {
+    const f = p && p.favoris;
+    if (!f || str(f.uid) !== str(uid)) continue;
+    const at = Number(p.atMs) || 0;
+    if (!(at > 0 && maintenant - at < PILOTE_FRAIS_MS)) continue;
+    if (!best || at > best.at) best = { at, f, appareil: str(p.id) };
+  }
+  return best ? Object.assign({}, best.f, { at: best.at, appareil: best.appareil }) : null;
+}
+
+// L'état d'UNE tâche de la file du serveur (un favori du lot en cours).
+function etatJob(j) {
+  const e = str(j && j.etat);
+  if (e === 'envoye') return 'envoye';
+  if (e === 'reserve') return 'cours';
+  if (e === 'attente') return 'attente';
+  if (e === 'incertain') return 'verifier';
+  if ((e === 'ignore' || e === 'refuse') && RAISONS_DEJA.includes(str(j.raison))) return 'deja';
+  return 'pas';                                   // refusé, sauté, annulé (« Tout arrêter »), vérifié : rien n'est parti
+}
+// L'état d'un favori HORS du lot en cours, d'après l'aperçu (la règle de l'écran Favoris, `etatFavori`).
+function etatApercu(x) {
+  if (x.deja) return 'deja';
+  if (x.cochable === true && x.envoi === 'a_envoyer') return 'choisir';
+  if (x.envoi === 'envoye') return 'deja';
+  if (x.envoi === 'pas_envoye' && str(x.raisonEnvoi) === 'conversation') return 'deja';
+  if (x.envoi === 'a_verifier') return 'verifier';
+  if (x.envoi === 'en_cours') return 'attente';
+  return 'indispo';
+}
+
+// La porte ⇒ UNE raison courte (une pastille), ou '' (permis).
+export function raisonPorte(v) {
+  if (!v) return 'lecture';
+  if (v.ok) return '';
+  const r = str(v.raison);
+  if (['retard', 'version-passu', 'nav-retard', 'depassee', 'nav-maj'].includes(r)) return 'maj';
+  if (r === 'autre-compte') return 'autre';
+  if (r === 'lecture') return 'lecture';
+  if (r === 'tout-arrete') return 'toutArrete';
+  if (r === 'captcha') return 'verification';
+  if (r === 'pause') return 'pauseVinted';
+  return 'connexion';
+}
+
+// LA VUE de l'écran. `porte` : le verdict de `peutAgir(…, 'favorisPilote', 'file')`. `choix` : Set des ids cochés.
+export function vuePilote({ apercu, vue, presences, uid, porte = null, choix = null, maintenant = Date.now() } = {}) {
+  const live = liveDe(presences, uid, maintenant);
+  const lecture = apercu === undefined || vue === undefined;
+  const jobsTous = vue && Array.isArray(vue.jobs) ? vue.jobs : [];
+  const lot = vue && vue.lot != null ? str(vue.lot) : '';
+  const jobsLot = lot ? jobsTous.filter((j) => j && str(j.lot) === lot && j.notificationId) : [];
+  const parNotif = new Map(jobsLot.map((j) => [str(j.notificationId), j]));
+  const actif = !!((live && live.actif) || (vue && vue.active === true));
+
+  // Les rangées : la liste de l'aperçu (du plus récent au plus ancien), l'état du lot en cours par-dessus.
+  const tous = apercu && Array.isArray(apercu.tous) ? apercu.tous : [];
+  const lignes = [];
+  const vus = new Set();
+  for (const x of tous) {
+    if (!x || !x.id || vus.has(str(x.id))) continue;
+    const id = str(x.id); vus.add(id);
+    const j = parNotif.get(id);
+    let etat = j ? etatJob(j) : etatApercu(x);
+    if (etat === 'attente' && live && live.actif && live.cours && live.cours === id) etat = 'cours';
+    const heure = j && etat === 'envoye' ? Number(j.envoyeLe || j.traiteLe) || null : null;
+    lignes.push({ id, itemId: str(x.itemId), titre: str(x.titre), pseudo: str(x.pseudo), photo: str(x.photo), prix: Number.isFinite(Number(x.prix)) && x.prix != null ? Number(x.prix) : null,
+      etat, heure, cochable: etat === 'choisir', relancable: !!(j && etat === 'pas' && x.cochable === true && x.envoi === 'a_envoyer' && !x.deja) });
+  }
+  // Les favoris du lot que l'aperçu ne montre plus (vendus depuis, liste relue) : leur état reste dit, sans titre inventé.
+  for (const j of jobsLot) {
+    const id = str(j.notificationId);
+    if (vus.has(id)) continue;
+    vus.add(id);
+    const etat = etatJob(j);
+    lignes.push({ id, itemId: str(j.itemId || ''), titre: '', pseudo: '', photo: '', prix: null, etat, heure: etat === 'envoye' ? Number(j.envoyeLe || j.traiteLe) || null : null, cochable: false, relancable: false });
+  }
+
+  const fait = jobsLot.filter((j) => j.etat === 'envoye').length;
+  const total = jobsLot.length;
+  const enCours = jobsLot.some((j) => j.etat === 'reserve') || !!(live && live.actif && live.cours);
+  // L'état de l'envoi (une pastille) et, s'il y a lieu, l'heure qu'il attend (compte à rebours).
+  let etat = 'rien', jusqua = 0;
+  if (actif) {
+    const vj = live && Number(live.vintedJusqua) > maintenant ? Number(live.vintedJusqua) : 0;
+    const prochain = Math.max(live && live.actif ? Number(live.prochain) || 0 : 0, vue && vue.active ? Number(vue.prochain) || 0 : 0);
+    if (live && live.verification) etat = 'verification';
+    else if (vj) { etat = 'vinted'; jusqua = vj; }
+    else if (live && live.pause === 'oui') etat = 'pause';
+    else if (enCours) etat = live && live.pause === 'apres' ? 'pauseApres' : 'cours';
+    else if (live && live.pause === 'apres') etat = 'pause';
+    else if (prochain > maintenant) { etat = 'prochain'; jusqua = prochain; }
+    else etat = 'attente';
+  } else if (total) {
+    etat = (live && live.fin === 'arret') || jobsLot.some((j) => j.etat === 'annule') ? 'arrete' : 'fini';
+  }
+
+  const ok = !!(porte && porte.ok);
+  const raison = raisonPorte(porte);
+  const choisis = [...(choix instanceof Set ? choix : new Set())].filter((id) => lignes.some((l) => l.id === id && l.cochable)).slice(0, PILOTE_MAX);
+  const relance = lignes.filter((l) => l.relancable).map((l) => l.id).slice(0, PILOTE_MAX);
+  const saPause = !!(live && live.actif && (live.pause === 'oui' || live.pause === 'apres'));
+  // Les gestes : TOUJOURS visibles ; permis seulement quand la porte dit oui ET que le geste a un sens maintenant.
+  const gestes = {
+    envoyer: { visible: true, permis: ok && choisis.length > 0, n: choisis.length },
+    pause: { visible: !saPause, permis: ok && actif && !!(live && live.actif) && !saPause && etat !== 'verification' },
+    reprendre: { visible: saPause, permis: ok && saPause },
+    arreter: { visible: true, permis: ok && actif },
+    relancer: { visible: relance.length > 0, permis: ok && relance.length > 0, n: relance.length },
+  };
+  return { lecture, live, actif, etat, jusqua, fait, total, lignes, choisis, relance, gestes, porte: ok ? '' : raison,
+    pasSu: apercu === null || vue === null, cochables: lignes.filter((l) => l.cochable).length };
+}
+
+// Le compte à rebours, en chiffres seulement (« 4:05 », « 1:02:09 »).
+export function rebours(ms) {
+  const s = Math.max(0, Math.ceil(Number(ms) / 1000) || 0);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`;
+}
+// Une heure « 14:05 » (l'heure du navigateur, jamais une date devinée).
+export function heureCourte(ms) {
+  if (!Number.isFinite(Number(ms)) || !(Number(ms) > 0)) return '';
+  const d = new Date(Number(ms));
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}

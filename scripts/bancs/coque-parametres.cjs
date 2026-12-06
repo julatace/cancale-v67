@@ -203,9 +203,9 @@ async function parametres(nav, { W, theme }) {
   });
   const m = await mesure();
   // (15 nov., Paramètres en dix catégories) Au téléphone, « Organisation » est sous « Stock et rangement », DANS la
-  // catégorie « Stock et numéros » (CLAUDE.md §3) : on la touche, comme lui, puis on revient.
-  if (!m.orgaLien && await pg.locator('[data-categorie-ouvrir="stock"]').first().isVisible().catch(() => false)) {
-    await pg.locator('[data-categorie-ouvrir="stock"]').first().click(); await attendre(700);
+  // catégorie « Ventes, colis et stock » depuis le 6 déc. (CLAUDE.md §3) : on la touche, comme lui, puis on revient.
+  if (!m.orgaLien && await pg.locator('[data-categorie-ouvrir="ventes"]').first().isVisible().catch(() => false)) {
+    await pg.locator('[data-categorie-ouvrir="ventes"]').first().click(); await attendre(700);
     const s = await mesure(); m.orgaLien = s.orgaLien; m.orgaLigne = s.orgaLigne;
     await pg.locator('[data-categorie-retour]').first().click().catch(() => {}); await attendre(500);
   }

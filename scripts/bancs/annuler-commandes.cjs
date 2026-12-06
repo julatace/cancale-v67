@@ -115,7 +115,7 @@ const revCond = (e) => { const m = /data->>rev=eq\.(\d+)/.exec(e.url); return m 
     // au plus une fois par minute, par horloge, quel que soit l'écran) n'est pas un envoi du geste : il est écarté par SA
     // route exacte (ROUTE_MESURES) ; tout autre POST /api reste compté.
     const api = []; pg.on('request', (r) => { const u = r.url(); if (/\/api\//.test(u) && r.method() !== 'GET' && !/\/api\/compte\?mode=mesures$/.test(u)) api.push(r.method() + ' ' + u.replace(/^https?:\/\/[^/]+/, '')); });
-    const lecturesPdf = () => base.lectures.filter((l) => /pdfB64|select=data(&|$)|select=\*/.test(l.url) && /email_bord_/.test(l.url)).length;
+    const lecturesPdf = () => base.lectures.filter((l) => /pdfB64|select=data(&|$)|select=\*/.test(l.url) && /email\\?_bord\\?_/.test(l.url)).length;
 
     await pg.goto(srv.url + '/?tab=cat_bord', { waitUntil: 'domcontentloaded' });
     await H.attendre(async () => (await pg.locator('[data-colis-onglet-choix="envoyer"]').count()) > 0, 30000);

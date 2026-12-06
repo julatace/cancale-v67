@@ -99,7 +99,7 @@
   .n-mail-de .n-mail-sujet { font: var(--n-t-corps); font-weight: 500; color: var(--n-encre); letter-spacing: -.01em; }
   .n-mail-item[data-pas-lu] .n-mail-de .n-mail-sujet { font-weight: 650; }
   .n-mail-de-nom { color: var(--n-encre); font-weight: 600; }
-  .n-mail-compte { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--n-t-legende); color: var(--n-encre-3, var(--n-encre-2)); }
+  .n-mail-compte { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--n-t-legende); color: var(--n-encre-2); }   /* (4 déc., R9) encre-3 : 3,2:1 sur la rangée choisie (lisible-partout) */
   .n-mail-compte::before { content: "· "; }
   .n-mail-date { grid-area: date; display: flex; align-items: center; gap: 4px; font: var(--n-t-legende); color: var(--n-encre-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .n-mail-pj { display: flex; color: var(--n-encre-2); }
@@ -274,3 +274,8 @@
   }
   :root:root:root:root:root:root:root body :is([data-v2-mail-titre], .vrm-main[data-ecran="emails"] .vrm-tache-tete) .vrm-aide-bouton svg { width: 20px !important; height: 20px !important; }
 }
+/* (4 déc., lot selecteur-comptes) Le <select> gardé pour les lecteurs d'écran de secours reste CACHÉ (1 px) : les règles du
+   champ de compte d'avant (44 px, fond, marge) ne s'appliquent qu'au choix visible (src/natif/ChoixCompte.jsx). */
+#vrm-contenu .n-mail-compte-choix select.vrm-compte-select-cache, #vrm-contenu .n-mail-compte-feuille select.vrm-compte-select-cache,
+.n-mail-compte-choix select.vrm-compte-select-cache, .n-mail-compte-feuille select.vrm-compte-select-cache { min-height: 0 !important; padding: 0 !important; background: transparent !important; }
+.n-mail-compte-choix, .n-mail-compte-feuille { position: relative; }

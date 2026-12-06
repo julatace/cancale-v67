@@ -252,7 +252,7 @@ async function ouvrir(b, vp, sombre) {
   const envois = [], lourdes = [];
   pg.on('request', (q) => {
     const d = q.postData() || ''; if (/data:image|image\/(jpeg|png|webp)|\bblob:/i.test(d) || /multipart\/form-data/i.test(q.headers()['content-type'] || '')) envois.push(q.url());
-    const u = decodeURIComponent(q.url()); if (/\/rest\/v1\/app_data/.test(u) && /[?&]select=(\*|data)(&|,updated|$)/.test(u) && /email_bord|orders_sold|id=like/.test(u)) lourdes.push(u.slice(0, 160));
+    const u = decodeURIComponent(q.url()); if (/\/rest\/v1\/app_data/.test(u) && /[?&]select=(\*|data)(&|,updated|$)/.test(u) && /email\\?_bord|orders_sold|id=like/.test(u)) lourdes.push(u.slice(0, 160));
   });
   await pg.addInitScript(({ sombre: s, nums }) => {
     try {

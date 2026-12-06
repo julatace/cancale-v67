@@ -52,7 +52,7 @@ function LignePlan({ l, juger, euros, Photo, onRepublier, onBaisser, onFavoris, 
     const libelle = g.k === 'republier' ? tr('pdo.republier') : g.k === 'baisser' ? (g.versC != null ? tr('pdo.baisserA', { m: eurosC(euros, g.versC) }) : tr('pdo.baisser')) : tr('pdo.favorisOffre');
     return { cle: g.k, libelle, icone: ic(g.k === 'republier' ? 'sync' : g.k === 'baisser' ? 'tag' : 'heart'), onClick: g.ok ? faire : undefined, indisponible: !g.ok, raison: raisonDe(g),
       attrs: { 'data-pdo-geste': g.k, 'data-pdo-ok': g.ok ? '1' : '0', 'data-pdo-raison': g.ok ? undefined : (g.raison || (g.verdict && g.verdict.raison) || ''), 'data-pdo-vers': g.versC == null ? undefined : String(g.versC),
-        ...(g.verdict ? { 'aria-describedby': raisonEnTete || idRaison } : {}) } };
+        ...(g.verdict ? { 'aria-describedby': raisonEnTete || idRaison, 'data-agir': 'lecture', 'data-agir-raison': g.verdict.raison || '' } : {}) } };
   });
   return (
     <div className="n-pdo-ligne" data-pdo-ligne={l.cle} data-pdo-site={l.site} data-pdo-compte={l.compte} data-pdo-id={l.id} data-pdo-jours={String(l.jours)}

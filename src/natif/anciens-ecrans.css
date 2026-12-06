@@ -50,7 +50,7 @@ html {
   color-scheme: light;
 }
 html[data-theme="dark"] {
-  --ap-fond: var(--n-fond, #000000);
+  --ap-fond: var(--n-fond, #22262B);   /* (5 déc.) jamais noir, même sans jeton */
   --ap-carte: var(--n-carte, #1C1C1E);
   --ap-carte-2: var(--n-carte-2, #2C2C2E);
   --ap-remplir: rgb(118 118 128 / .24);
@@ -344,10 +344,6 @@ html body :is(input, textarea)::placeholder { color: var(--ap-gris) !important; 
 
 /* Le Stock : « Cases · Places » (segmenté écrit à la main) — la piste grise, l'encre, le pouce blanc. */
 html body .sr-seg { background: var(--ap-remplir) !important; border-radius: 9px !important; box-shadow: none !important; }
-html body .sr-seg-btn { color: var(--ap-encre) !important; background: transparent !important; }
-html body .sr-seg-btn :is(span, b, small) { color: inherit !important; }
-html body .sr-seg-btn:is([aria-pressed="true"], [aria-selected="true"], .is-on) { background: var(--ap-carte) !important; font-weight: 600 !important; box-shadow: 0 3px 8px rgb(0 0 0 / .12), 0 0 0 .5px rgb(0 0 0 / .04) !important; }
-html[data-theme="dark"] body .sr-seg-btn:is([aria-pressed="true"], [aria-selected="true"], .is-on) { background: #636366 !important; }
 /* L'heure d'une bulle : sur MA bulle (bleue) elle est blanche, sur l'autre à l'encre seconde (le verre l'écrivait #3F5468 partout). */
 html body .vrm-chat-panel .vrm-bulle .vrm-bulle-h { color: var(--ap-gris) !important; opacity: 1 !important; }
 html body .vrm-chat-panel .vrm-bulle-moi .vrm-bulle .vrm-bulle-h { color: #FFFFFF !important; }

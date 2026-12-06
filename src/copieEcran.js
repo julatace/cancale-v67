@@ -99,7 +99,12 @@ export function poserDrapeauxCopie(copie, doc = (typeof document !== 'undefined'
   }
 }
 // Pose (une fois) les feuilles d'une copie ; rend une promesse résolue quand elles sont là, ou au plus tard `ms`.
+// ⚠️ (5 déc., audit-site-3 — iPhone de Julien : « l'écran s'affiche d'abord en NOIR, puis passe en gris ») Les feuilles d'une copie
+// prise par une AUTRE version ne sont JAMAIS posées : gardées par le service worker, elles entraient dans la page de la nouvelle
+// version (src/App.jsx les précharge pour chaque écran) avec la palette d'hier — l'app neuve se peignait en noir. La copie, elle,
+// se montre avec les feuilles de la version qui tourne.
 export function chargerFeuillesCopie(copie, ms = 1500, doc = (typeof document !== 'undefined' ? document : null)) {
+  if (copieAutreBuild(copie)) return Promise.resolve(true);
   const L = copie && Array.isArray(copie.feuilles) ? copie.feuilles.filter((h) => RE_FEUILLE.test(String(h))) : [];
   if (!doc || !L.length) return Promise.resolve(true);
   const une = (href) => new Promise((ok) => {
@@ -443,7 +448,7 @@ function noterIndex(c, ls = lsDe()) {
   try {
     for (let i = ls.length - 1; i >= 0; i--) { const k = ls.key(i); if (k && k.startsWith(PREFIXE_INDEX) && k !== PREFIXE_INDEX + (MUT_COMPTE ? '' : propreOwner(c.owner))) ls.removeItem(k); }
     const ecrans = { ...lireIndexCopies(c.owner, ls) };
-    if (!String(c.ecran).startsWith('fiche:')) ecrans[c.ecran] = { t: c.t, jour: c.jour, largeur: c.largeur, theme: c.theme, coque: !!(c.coque && c.coque.html) };
+    if (!String(c.ecran).startsWith('fiche:')) ecrans[c.ecran] = { t: c.t, jour: c.jour, largeur: c.largeur, theme: c.theme, coque: !!(c.coque && c.coque.html), build: String(c.build || '') };
     ls.setItem(PREFIXE_INDEX + (MUT_COMPTE ? '' : propreOwner(c.owner)), JSON.stringify({ owner: c.owner, ecrans }));
   } catch (_) {}
 }

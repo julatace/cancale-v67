@@ -23,7 +23,7 @@
 import './_lib/sans-bruit.js';
 import crypto from 'node:crypto';
 import { sendPushToAll, pushCategorieActive, prefsDuVendeur, vidangerResume, instantNotif, instantCalme } from './_lib/push.js';
-import { CLE_RAPPELS, MEMO_RAPPELS, lireRappels, rappelsDus, memoApres, texteRappel, texteRappels, lienRappel, TAG_RAPPEL } from './_lib/rappels-perso.js';
+import { CLE_RAPPELS, MEMO_RAPPELS, lireRappels, rappelsDus, partagerRetardServeur, memoApres, texteRappel, texteRappels, lienRappel, TAG_RAPPEL } from './_lib/rappels-perso.js';
 import { LIGNE_PROGRAMME as LIGNE_REPUB_PROG, MEMO_PROGRAMME as MEMO_REPUB_PROG, programmesManques, memoApres as memoRepubApres, texteManque as texteRepubManque, cleManque as cleRepubManque, URL_REPUBLIER, FENETRE_DEPART_MS as FENETRE_REPUB_MS, MARGE_APPAREIL_MS as MARGE_REPUB_MS, MAX_AGE_MS as AGE_REPUB_MS } from './_lib/repub-programme-notif.js';
 import { CLE_REMISES, MEMO_REMISES, lireRemises, remisesDues, memoRemisesApres, texteRappelRemise, texteRappelsRemise, TAG_REMISE, instantRemise } from './_lib/remises-main-propre.js';
 import { resumeReveil, ID_REVEIL } from './_lib/reveil-calme.js';
@@ -69,7 +69,7 @@ import { ventesPartiesParPreuve, lirePreuvesDepart } from './_lib/depart-vente.j
 import { colisVentesEmailServeur, reqVentesEmail, txsDeCommandes } from './_lib/colis-ventes-email.js';
 import { relireCommandesVendeur } from './_lib/ebay-relecture.js';
 import { passerCrmVendeur } from './_lib/ebay-crm.js';
-import { veilleEbayVendeur, vendeursAvecEbay } from './_lib/ebay-veille.js';   // (30 nov., lot ebay-complet-lecture) la veille eBay de chaque heure   // (28 nov., lot ebay-crm) les automatismes du CRM eBay, app fermée
+import { veilleEbayVendeur, vendeursAvecEbay, RAPIDE_COMPTES_MAX } from './_lib/ebay-veille.js';   // (30 nov., lot ebay-complet-lecture) la veille eBay de chaque heure   // (28 nov., lot ebay-crm) les automatismes du CRM eBay, app fermée
 import { avecSuiviDuSujet, relireLigneMeta } from './_lib/suivi-colis.js';
 import { rappelsRetraitDuJour, texteRappelRetrait, SELECT_SUIVI_META, txDuColis, liensDesLignes, finDesTransactions, txAchatsEnRetour, SELECT_TRANSP_META, ligneTranspDeMeta } from './_lib/suivi-colis.js';
 import { commandeDuColisRegle, achatsDesLignes, indexDesLiens, txParCodeDe, titreDuColis } from './_lib/commande-colis.js';   // (13 nov.) le nom de la paire
@@ -101,6 +101,8 @@ import { demandesDuCron as demandesPrixAchat } from './_lib/prix-achat-demande.j
 // (9 nov.) Le transporteur des anciens bordereaux, relu dans le texte de leur e-mail.
 import { passeTransporteursAnciens, passeTransporteursPdf, reqPdf, avecRelus, REQ_RELUS, MAX_PDF_MATIN, BUDGET_PDF_MATIN_MS } from './_lib/transporteur-anciens.js';
 import { pannesCapture, lireAppareils, decisionPannes, textePannes, CAT_CAPTURE, ID_MEMO_CAPTURE, SELECT_APPAREILS, PREFIXE_APPAREIL } from './_lib/garde-capture.js';
+// (1er déc.) Le chien de garde de la fraîcheur : un FLUX cassé (ventes, achats… — le 404 du 23 nov.), une fois par incident.
+import { passageFraicheur, LIGNE_FRAICHEUR } from './_lib/garde-fraicheur.js';
 import { comptesLbcLies, comptesVcLies } from '../src/comptesLies.js';
 import { compteEcarte } from './_lib/ventes-regle.js';
 // (9 nov., suites serveur) L'offre Solo / Pro du vendeur (la ligne `abonnements` rangée par le
@@ -123,7 +125,7 @@ import { histosDesJours, purgerMesuresAnciennes } from './_lib/mesures-terrain.j
 import { proprietaireInstallation } from './_lib/signalement.js';
 import { PROPRIETAIRE_NEUTRE } from './_lib/proprietaire-email.js';
 import { reserverMemo } from './_lib/cas.js';   // (11 nov.) mémos par comparer-et-échanger
-import { passerVendeurs, BUDGET_VENDEURS_MS, TEMPS_VENDEUR_MS, prendreBail, rendreBail } from './_lib/cron-lots.js';
+import { passerVendeurs, passerTour, creneauPassage, BUDGET_VENDEURS_MS, TEMPS_VENDEUR_MS, prendreBail, rendreBail } from './_lib/cron-lots.js';
 import { modifierNeutre } from './_lib/neutre-cas.js';   // (11 nov., H14) le bail du passage
 import { passageColisFrequent, MAX_LECTURES_VENDEUR, MAX_DEPARTS_VENDEUR, BUDGET_VENDEUR_MS, passageEtiquettes, MAX_PDF_VENDEUR_FREQUENT, BUDGET_ETIQUETTES_MS } from './_lib/colis-frequent.js';
 // (9 nov.) Les sondes de vrm.center/statut et leurs incidents automatiques (api/_lib/statut-sondes.js).
@@ -139,6 +141,7 @@ import { controleVendeur, controleInstallation, notifierControle } from './_lib/
 import { notifierAlertesChiffres } from './_lib/veille-chiffres.js';
 import { CAT_VEILLE } from '../src/veilleChiffres.js';
 import { stripeApi, stripePret } from './_lib/stripe.js';
+import { prefixeLike } from '../src/motifLike.js';
 // (7 nov.) Les e-mails de l'essai passent AVANT les vendeurs : après 60 s, aucun
 // ne COMMENCE (le reste part le lendemain ; les vendeurs gardent leur temps).
 const RELANCES_JUSQUA_MS = 60000;
@@ -154,6 +157,31 @@ const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.s
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxnb254enJ6amNxdGhqdGJkcHpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk1ODIyMjYsImV4cCI6MjA5NTE1ODIyNn0.QJQSKILJLEpbDvBP4w7xD-olxoUjX1H2rxrYdo63GWQ';
 const HEADERS = { ...sbCle(SUPABASE_KEY) };
 const VENDEURS_EN_PARALLELE = 8;
+// (5 déc., chantier « milliers de vendeurs ») `?moment=groupe` enchaîne quatre passages (résumés,
+// remises, republication programmée, « Vendu ! » des sites). Leurs budgets (240 + 120 + 60 + 90 s)
+// dépassaient la durée de la fonction (300 s) : coupée net, la fin ne tournait jamais un jour de
+// charge. Une ÉCHÉANCE COMMUNE : aucun vendeur ne commence après `GROUPE_ECHEANCE_MS` depuis le début
+// de l'appel (la marge finit ceux en cours) ; les résumés gardent au plus `GROUPE_BUDGET_MS` pour
+// laisser leur part aux trois autres.
+export const GROUPE_ECHEANCE_MS = 240000;
+export const GROUPE_BUDGET_MS = 120000;
+// (5 déc., lot 1 « milliers de vendeurs ») LES RELANCES DU MATIN ET DU SOIR. Un passage ne sert
+// que ~100-400 vendeurs (10 s chacun, 240 s) : GitHub relance `?relance=1` toutes les 30 min
+// (.github/workflows/relances-matin.yml, relances-soir.yml). Le curseur du jour et le bail font
+// qu'aucun vendeur n'est refait et que deux passages ne se chevauchent pas. Une relance ne refait
+// AUCUNE tâche globale (e-mails de l'essai, Stripe, purges, sondes) : seulement les vendeurs.
+// Hors de sa fenêtre (heure de Paris ; les crons GitHub glissent de 10-20 min), elle ne fait rien
+// et le dit. Après 9 h (Paris), le rappel « du matin » ne part plus ce jour-là : il est noté.
+// Le matin jusqu'à 10 h : une relance qui a glissé après 9 h fait encore le reste du travail du vendeur
+// (eBay, transporteurs, contrôles) ; seul le rappel du matin est sauté (et noté).
+export const FENETRES_RELANCE = Object.freeze({ matin: [5 * 60, 10 * 60], soir: [18 * 60, 21 * 60 + 30] });
+export const HEURE_LIMITE_MATIN_MIN = 9 * 60;
+export function heureParisMinutes(t = Date.now()) {
+  const p = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(t));
+  const v = (k) => Number((p.find((x) => x.type === k) || {}).value);
+  return v('hour') * 60 + v('minute');
+}
+export const dansFenetreRelance = (moment, t = Date.now()) => { const f = FENETRES_RELANCE[moment]; const m = heureParisMinutes(t); return !!f && m >= f[0] && m < f[1]; };
 
 // Date du jour (et de demain) dans le fuseau de Paris, en 'YYYY-MM-DD'.
 function parisDate(offsetDays = 0) {
@@ -537,7 +565,7 @@ async function retraitsDuJour(maintenant = Date.now(), jourCible = 0) {
   const [lignes, m, bords, transp0] = await Promise.all([
     fetchPaginated(scoped(`app_data?id=like.email_track_*&meta->>status=in.(available,delivered,retour,info)&select=${SELECT_SUIVI_META}`)),
     getRowProjete('main', MAIN_RETRAIT),
-    fetchPaginated(scoped('app_data?id=like.email_bord_*&select=suivi:meta->>suivi')),
+    fetchPaginated(scoped(`app_data?id=like.${prefixeLike('email_bord_')}&select=suivi:meta->>suivi`)),
     fetchPaginated(scoped(`app_data?id=like.transp_*&select=${SELECT_TRANSP_META}`)),
   ]);
   if (!Array.isArray(lignes) || m === undefined || !Array.isArray(bords) || !Array.isArray(transp0)) return 'lecture ratée — rien envoyé';
@@ -793,6 +821,19 @@ async function rappelPannesCapture(maintenant = Date.now()) {
   const tx = textePannes(d.nouvelles);
   const envoi = await sendPushToAll({ cat: CAT_CAPTURE, ...tx, tag: 'capture-' + d.nouvelles.map((p) => p.cle).join('|').slice(0, 60), url: DESTINATIONS.toutVaBien() });
   return { bilan: { capture: 'envoyé', n: d.nouvelles.length, envoi: envoi && (envoi.coupe || envoi.erreur || envoi.sent) }, uids };
+}
+
+// ── LE CHIEN DE GARDE DE LA FRAÎCHEUR (1er déc.) ────────────────────────────
+// Matin ET soir, pour CE vendeur : chaque flux jugé à part (api/_lib/garde-fraicheur.js).
+// La ligne `vrm_fraicheur` (incidents en cours) est écrite AVANT la notification ;
+// une lecture ratée ⇒ rien écrit ni envoyé. Famille « capture » (celle des pannes).
+async function gardeFraicheur(maintenant = Date.now()) {
+  return passageFraicheur({
+    lireToutes: (p) => fetchPaginated(scoped(p)), lireLigne: getRowProjete, lireDonnee: getRow,
+    ecrireMemo: (data) => ecrireDedup(LIGNE_FRAICHEUR, data),
+    envoyer: (notif) => sendPushToAll({ cat: CAT_CAPTURE, ...notif, url: DESTINATIONS.toutVaBien() }),
+    normaliserRegistre, comptesActifs, maintenant,
+  });
 }
 
 // (5 nov.) L'AGENT eBAY EST ARRÊTÉ (Julien : « le bot eBay, arrête-le, c'est nul »).
@@ -1167,6 +1208,9 @@ async function traiterVendeurApresRelecture() {
     // le rappel de 24 h, qui se tait pour les comptes qu'elle vient de nommer.
     let capture = null, enPanne = new Set();
     try { const r = await rappelPannesCapture(); capture = r.bilan; enPanne = r.uids; } catch (e) { capture = 'échec : ' + String((e && e.message) || e).slice(0, 120); }
+    // (1er déc.) UN FLUX CASSÉ (ventes, achats… alors que le reste arrive) : une fois par incident.
+    let fraicheur = null;
+    try { fraicheur = await gardeFraicheur(); } catch (e) { fraicheur = { fait: false, raison: 'échec : ' + String((e && e.message) || e).slice(0, 120) }; }
     // (8 nov.) UN COMPTE RELIÉ POUR LA PREMIÈRE FOIS, app fermée partout : le filet
     // (l'app ouverte prévient tout de suite, api/push.js action `comptes`). Une fois par compte.
     let comptesRelies = null;
@@ -1225,7 +1269,7 @@ async function traiterVendeurApresRelecture() {
     // (1er nov., audit A4) Les ventes Vestiaire : leur date limite, la règle de Colis.
     const vcR = t ? t.vestiaire : resumeColisSites({ vc: d.vc }).vestiaire;
     const vcDus = vcR ? vcR.overdue + vcR.today + vcR.tomorrow : 0;
-    if (vintedSkip && !vcDus && (!eb || (!(eb.overdue + eb.today + eb.tomorrow) && !eb.nePasPoster))) return { urssaf, bilan, retrait, offremini, relecture, capture, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: vintedSkip + ' — aucune notification envoyée' };
+    if (vintedSkip && !vcDus && (!eb || (!(eb.overdue + eb.today + eb.tomorrow) && !eb.nePasPoster))) return { urssaf, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: vintedSkip + ' — aucune notification envoyée' };
 
     const c = vintedSkip ? null : compterEcheances({ txs: [...t.vinted], ventes: ventesParTx(d), bords: bordsDuVendeur(d), maintenant: Date.now() });
     // ⚠️ (revue du 22 oct.) `overdue` = une limite LUE (email du bordereau, ou
@@ -1244,19 +1288,23 @@ async function traiterVendeurApresRelecture() {
     // Anti-doublon : une seule notification par jour pour un même total.
     const dedupLu = await getRow('ship_reminder_dedup');
     // (11 nov., M81) un mémo illisible n'est pas « jamais notifié » : rien ne part.
-    if (dedupLu === undefined) return { urssaf, bilan, retrait, offremini, relecture, capture, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: 'mémo illisible — rien', total };
+    if (dedupLu === undefined) return { urssaf, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: 'mémo illisible — rien', total };
     const memeJour = (d) => !!d && d.date === today && d.total === total && (d.nePasPoster || 0) === nePasPoster;
-    if (memeJour(dedupLu)) return { urssaf, bilan, retrait, offremini, relecture, capture, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: 'déjà notifié', total };
+    if (memeJour(dedupLu)) return { urssaf, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: 'déjà notifié', total };
 
+    // (5 déc., lot 1) Une RELANCE après 9 h (heure de Paris — un cron GitHub qui a glissé) : le rappel
+    // « du matin » ne part plus ce jour-là ; il est NOTÉ dans le bilan, jamais tu ; rien n'est réservé.
+    // (Le cron de Vercel passe à 6 h ou 7 h à Paris : il n'est pas concerné.)
+    if ((total > 0 || nePasPoster > 0) && (contexteVendeur.getStore() || {}).relance === true && heureParisMinutes(Date.now()) >= HEURE_LIMITE_MATIN_MIN) return { urssaf, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: 'après 9 h (heure de Paris) : le rappel du matin ne part plus aujourd’hui', tardif: true, total };
     if ((total > 0 || nePasPoster > 0) && await pushCategorieActive('expedier')) {
       // (11 nov., B130) réservé AVANT l'envoi : deux passages ⇒ une seule notification.
       const res = await reserverDedup('ship_reminder_dedup', memeJour, () => ({ date: today, total, nePasPoster }));
-      if (!res.reserve) return { urssaf, bilan, retrait, offremini, relecture, capture, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: res.raison === 'deja' ? 'déjà notifié' : 'mémo illisible — rien', total };
+      if (!res.reserve) return { urssaf, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: res.raison === 'deja' ? 'déjà notifié' : 'mémo illisible — rien', total };
       const txt = texteMatin({ overdue, aVerifier, dueToday, dueTomorrow, ebayDus, vestiaireDus: vcDus, nePasPoster, vinted: c });
       // (11 nov.) Des colis dus aujourd'hui (ou en retard) : urgent — il passe un jour calme.
       await sendPushToAll({ cat: 'expedier', ...txt, tag: 'ship-reminder', url: DESTINATIONS.colis({}), ...(overdue + dueToday > 0 ? { urgent: true } : {}) });
     } else await ecrireDedup('ship_reminder_dedup', { date: today, total, nePasPoster });
-    return { urssaf, bilan, retrait, offremini, relecture, capture, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, overdue, aVerifier, dueToday, dueTomorrow, total,
+    return { urssaf, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, overdue, aVerifier, dueToday, dueTomorrow, total,
       ...(c ? { heures: { aujourdhui: c.premier.aujourdhui ? c.premier.aujourdhui.heure : null, demain: c.premier.demain ? c.premier.demain.heure : null }, estimees: c.estimees, sansLimite: c.sansLimite } : {}),
       ebay: eb ? { aPoster: eb.total, dus: ebayDus, nePasPoster } : null, vestiaire: vcR ? { aPoster: vcR.total, dus: vcDus } : null, ...(vintedSkip ? { vintedSkip } : {}) };
 }
@@ -1319,7 +1367,7 @@ const MAIN_COLIS = ['vinted_ship_done', 'vinted_bords_shipped', 'vinted_bords_hi
 // le bordereau n'a rien : la même fusion que le widget et l'app. Ligne illisible ⇒ rien fusionné.
 async function lireBordsAvecRelus(select) {
   const [b, relus] = await Promise.all([
-    fetchPaginated(scoped(`app_data?id=like.email_bord_*&select=${select}`)),
+    fetchPaginated(scoped(`app_data?id=like.${prefixeLike('email_bord_')}&select=${select}`)),
     fetchPaginated(scoped(REQ_RELUS)).catch(() => null),
   ]);
   return avecRelus(b, relus);
@@ -1562,9 +1610,24 @@ async function rappelsPersoSur() {
     if (!rappels.some((r) => r.etat === 'actif')) return { etat: 'aucun' };
     const memo = await getRow(MEMO_RAPPELS);
     if (memo === undefined) return { etat: 'memo-illisible' };
-    const envoyes = memo && memo.envoyes;
-    const dus = rappelsDus(rappels, envoyes, maintenant);
+    let envoyes = memo && memo.envoyes;
+    let dus = rappelsDus(rappels, envoyes, maintenant);
     if (!dus.length) return { etat: 'rien-de-du' };
+    // (5 déc., lot 4) Repris du créneau d'avant (retard du SERVEUR) : au-delà de 30 min, sauté et NOTÉ
+    // (le mémo le marque traité : il ne sonnera pas plus tard dans la journée). Sinon : la règle d'avant.
+    let sautes = 0;
+    if ((contexteVendeur.getStore() || {}).repris === true) {
+      const p = partagerRetardServeur(dus, maintenant);
+      if (p.sautes.length) {
+        if (!(await ecrireDedup(MEMO_RAPPELS, { envoyes: memoApres(envoyes, p.sautes, maintenant), at: new Date(maintenant).toISOString() }))) return { etat: 'memo-non-ecrit', n: dus.length };
+        sautes = p.sautes.length;
+        if (!p.garder.length) return { etat: 'saute-retard-serveur', sautes };
+        const memo2 = await getRow(MEMO_RAPPELS);
+        if (memo2 === undefined) return { etat: 'memo-illisible', sautes };
+        envoyes = memo2 && memo2.envoyes;
+      }
+      dus = p.garder;
+    }
     if (!(await pushCategorieActive('rappel'))) return { etat: 'coupe', n: dus.length };
     const prefs = await prefsDuVendeur();
     if (dansHeuresCalmes(prefs || {}, 'rappel', instantCalme())) return { etat: 'heures-calmes', n: dus.length };
@@ -1577,7 +1640,7 @@ async function rappelsPersoSur() {
       const t = texteRappels(dus);
       envoi = await sendPushToAll({ cat: 'rappel', title: t.title, body: t.body, tag: TAG_RAPPEL('jour-' + dus[0].jour), url: lienNotif('journee', { section: 'rappels' }) });
     }
-    return { etat: 'envoye', n: dus.length, envoi: envoi && (envoi.coupe || envoi.erreur || envoi.sent) };
+    return { etat: 'envoye', n: dus.length, ...(sautes ? { sautes } : {}), envoi: envoi && (envoi.coupe || envoi.erreur || envoi.sent) };
   } catch (e) { return { etat: 'echec' }; }
 }
 async function recapReveil(maintenant = instantNotif()) {
@@ -1603,7 +1666,7 @@ async function recapReveil(maintenant = instantNotif()) {
 // horaire, décision C8 : `traiterVendeurSoirHeure`.) Une
 // lecture ratée ⇒ rien (503, on repassera). Un vendeur qui plante n'arrête pas
 // les autres. Budget : 240 s.
-async function passageGroupe(maintenant = Date.now()) {
+async function passageGroupe(maintenant = Date.now(), { jusqua = Infinity } = {}) {
   const debut = Date.now();
   const iso = new Date(maintenant).toISOString();
   const dus = await fetchPaginated(`app_data?id=eq.push_journal&data->>attenteJusqua=lte.${encodeURIComponent(iso)}&select=owner`);
@@ -1613,13 +1676,11 @@ async function passageGroupe(maintenant = Date.now()) {
   let echecs = 0, envoyes = 0, budgetAtteint = false;
   const bilans = [];
   const tache = async (o, f) => { try { return await contexteVendeur.run({ owner: o }, f); } catch (e) { echecs += 1; return { erreur: String((e && e.message) || e).slice(0, 120) }; } };
-  const files = aVider;
-  for (let i = 0; i < files.length; i += VENDEURS_EN_PARALLELE) {
-    if (Date.now() - debut > 240000) { budgetAtteint = true; break; }
-    const lot = files.slice(i, i + VENDEURS_EN_PARALLELE);
-    const out = await Promise.all(lot.map((o) => tache(o, () => vidangerResume())));
-    out.forEach((r) => { if (r && r.vidange === 'envoye') envoyes += 1; bilans.push(r && typeof r === 'object' ? r : {}); });
-  }
+  // (5 déc.) L'ordre tourne à chaque passage, une file plutôt que des paquets (api/_lib/cron-lots.js, `passerTour`).
+  const tour = await passerTour({ owners: aVider, cle: 'groupe|' + creneauPassage(maintenant), budgetMs: Math.min(GROUPE_BUDGET_MS, jusqua - debut), parallele: VENDEURS_EN_PARALLELE, debut,
+    traiter: (o) => tache(o, () => vidangerResume()) });
+  budgetAtteint = tour.budgetAtteint;
+  tour.resultats.forEach((r) => { if (r && r.vidange === 'envoye') envoyes += 1; bilans.push(r && typeof r === 'object' ? r : {}); });
   return { fait: true, fenetres: aVider.length, resumes: envoyes, echecs, budgetAtteint, bilans: bilans.slice(0, 50) };
 }
 // (16 nov., lot plateformes-restes) « VENDU ! » LEBONCOIN, eBAY, VESTIAIRE — api/_lib/ventes-sites-notif.js.
@@ -1657,38 +1718,43 @@ async function notifsVentesSites(maintenant = Date.now()) {
 // (30 nov., lot ebay-complet-lecture) LA VEILLE eBAY : seuls les vendeurs qui ont un jeton principal ou un registre eBay
 // (projection `owner,id`, §4.4) ; un abonnement coupé ⇒ rien ; `VENDEURS_EN_PARALLELE` à la fois, 80 s pour commencer un lot, 40 s par vendeur. La réponse
 // ne porte que des NOMBRES (aucun vendeur, aucun acheteur, aucun titre).
-async function passageVeilleEbay() {
+// (4 déc., lot ebay-temps-reel) `rapide` : la relecture des 15 min — seuls les comptes PAS en direct, au plus
+// `RAPIDE_COMPTES_MAX` comptes pour tout le passage.
+async function passageVeilleEbay({ rapide = false } = {}) {
   const debut = Date.now();
+  let places = RAPIDE_COMPTES_MAX;
+  const quota = () => (places-- > 0);
   // Ids EXACTS (jamais un balayage du préfixe gardé `ebay_tokens…`, où vit aussi le compteur des recherches :
   // audit-ebay-recherche « I ») : le jeton du compte principal et le registre des comptes eBay.
   const lignes = await fetchPaginated('app_data?or=(id.eq.ebay_tokens,id.eq.ebay_comptes)&select=owner,id');
   const owners = vendeursAvecEbay(lignes, [PROPRIETAIRE_NEUTRE]);
   if (!owners) return { fait: false, raison: 'pas su' };
-  let comptes = 0, lus = 0, aReconnecter = 0, poussees = 0, echecs = 0, budgetAtteint = false;
-  for (let i = 0; i < owners.length; i += VENDEURS_EN_PARALLELE) {
-    if (Date.now() - debut > 80000) { budgetAtteint = true; break; }
-    const out = await Promise.all(owners.slice(i, i + VENDEURS_EN_PARALLELE).map((o) => contexteVendeur.run({ owner: o }, async () => {
+  let comptes = 0, lus = 0, aReconnecter = 0, poussees = 0, echecs = 0, budgetAtteint = false, enDirect = 0, enAttente = 0;
+  const tour = await passerTour({ owners, cle: 'ebay|' + (rapide ? 'r' : 'p') + '|' + creneauPassage(), budgetMs: 80000, parallele: VENDEURS_EN_PARALLELE, debut,
+    surErreur: () => ({ fait: false, raison: 'erreur' }),
+    traiter: (o) => contexteVendeur.run({ owner: o }, async () => {
       if ((await accesVendeur(o)) === false) return { fait: false, raison: 'abonnement' };
-      return veilleEbayVendeur(o, { pousser: (n) => sendPushToAll(n), budgetMs: 40000 });
-    }).catch(() => ({ fait: false, raison: 'erreur' }))));
-    for (const r of out) {
+      return veilleEbayVendeur(o, { pousser: (n) => sendPushToAll(n), budgetMs: 40000, rapide, quota });
+    }) });
+  budgetAtteint = tour.budgetAtteint;
+  {
+    for (const r of tour.resultats) {
       if (!r || !r.fait) { if (r && r.raison !== 'abonnement') echecs++; continue; }
-      for (const c of r.comptes || []) { comptes++; if (c.commandes) lus++; if (['reconnecter', 'refuse-ebay', 'refresh-failed'].includes(c.raison)) aReconnecter++; poussees += c.poussees || 0; }
+      for (const c of r.comptes || []) { if (c && c.saute) { if (c.raison === 'direct') enDirect++; else enAttente++; continue; } comptes++; if (c.commandes) lus++; if (['reconnecter', 'refuse-ebay', 'refresh-failed'].includes(c.raison)) aReconnecter++; poussees += c.poussees || 0; }
     }
   }
-  return { fait: true, vendeurs: owners.length, comptes, lus, aReconnecter, poussees, echecs, budgetAtteint };
+  return { fait: true, vendeurs: owners.length, comptes, lus, aReconnecter, poussees, echecs, budgetAtteint, ...(rapide ? { rapide: true, enDirect, enAttente } : {}) };
 }
-async function passageVentesSites(maintenant = Date.now()) {
+async function passageVentesSites(maintenant = Date.now(), { jusqua = Infinity } = {}) {
   const debut = Date.now();
   const lignes = await fetchPaginated('app_data?or=(id.eq.lbc_ventes,id.eq.vc_ventes,id.like.ebay_orders*)&select=owner');
   if (!lignes) return { fait: false, raison: 'pas su' };
   const owners = [...new Set(lignes.map((x) => x && x.owner && String(x.owner)).filter((o) => o && o !== PROPRIETAIRE_NEUTRE))];
   let envoyees = 0, echecs = 0, budgetAtteint = false;
-  for (let i = 0; i < owners.length; i += VENDEURS_EN_PARALLELE) {
-    if (Date.now() - debut > 90000) { budgetAtteint = true; break; }
-    const out = await Promise.all(owners.slice(i, i + VENDEURS_EN_PARALLELE).map((o) => contexteVendeur.run({ owner: o }, () => notifsVentesSites(maintenant)).catch(() => ({ etat: 'echec' }))));
-    out.forEach((r) => { if (r && r.envoyees) envoyees += r.envoyees; if (r && r.etat === 'echec') echecs += 1; });
-  }
+  const tour = await passerTour({ owners, cle: 'ventes-sites|' + creneauPassage(maintenant), budgetMs: Math.min(90000, jusqua - debut), parallele: VENDEURS_EN_PARALLELE, debut,
+    traiter: (o) => contexteVendeur.run({ owner: o }, () => notifsVentesSites(maintenant)) });
+  budgetAtteint = tour.budgetAtteint;
+  tour.resultats.forEach((r) => { if (r && r.envoyees) envoyees += r.envoyees; if (r && r.etat === 'echec') echecs += 1; });
   return { fait: true, vendeurs: owners.length, envoyees, echecs, budgetAtteint };
 }
 // (11 nov., lot lbc-plus) LES REMISES EN MAIN PROPRE (api/_lib/remises-main-propre.js) :
@@ -1720,18 +1786,17 @@ async function rappelsRemisesSur(maintenant = instantNotif()) {
     return { etat: 'envoye', n: dus.length, envoi: envoi && (envoi.coupe || envoi.erreur || envoi.sent) };
   } catch (e) { return { etat: 'echec' }; }
 }
-async function passageRemises(maintenant = instantNotif()) {
+async function passageRemises(maintenant = instantNotif(), { jusqua = Infinity } = {}) {
   const debut = Date.now();
   const iso = new Date(maintenant).toISOString();
   const lignes = await fetchPaginated(`app_data?id=eq.main&data->>vrm_remise_fin=gte.${encodeURIComponent(iso)}&select=owner`);
   if (!lignes) return { fait: false, raison: 'pas su' };
   const owners = [...new Set(lignes.map((x) => x && x.owner && String(x.owner)).filter(Boolean))];
   let envoyees = 0, echecs = 0, budgetAtteint = false;
-  for (let i = 0; i < owners.length; i += VENDEURS_EN_PARALLELE) {
-    if (Date.now() - debut > 120000) { budgetAtteint = true; break; }
-    const out = await Promise.all(owners.slice(i, i + VENDEURS_EN_PARALLELE).map((o) => contexteVendeur.run({ owner: o }, () => rappelsRemisesSur(maintenant)).catch(() => ({ etat: 'echec' }))));
-    out.forEach((r) => { if (r && r.etat === 'envoye') envoyees += 1; if (r && r.etat === 'echec') echecs += 1; });
-  }
+  const tour = await passerTour({ owners, cle: 'remises|' + creneauPassage(maintenant), budgetMs: Math.min(120000, jusqua - debut), parallele: VENDEURS_EN_PARALLELE, debut,
+    traiter: (o) => contexteVendeur.run({ owner: o }, () => rappelsRemisesSur(maintenant)) });
+  budgetAtteint = tour.budgetAtteint;
+  tour.resultats.forEach((r) => { if (r && r.etat === 'envoye') envoyees += 1; if (r && r.etat === 'echec') echecs += 1; });
   return { fait: true, vendeurs: owners.length, envoyees, echecs, budgetAtteint };
 }
 // (16 nov., lot extension-restes) LA REPUBLICATION PROGRAMMÉE QU'AUCUN APPAREIL N'A LANCÉE
@@ -1757,18 +1822,17 @@ async function repubProgrammeSur(maintenant = instantNotif()) {
     return { etat: 'envoye', n: dus.length, envoi: envoi && (envoi.coupe || envoi.erreur || envoi.sent) };
   } catch (e) { return { etat: 'echec' }; }
 }
-async function passageRepubProgramme(maintenant = instantNotif()) {
+async function passageRepubProgramme(maintenant = instantNotif(), { jusqua = Infinity } = {}) {
   const debut = Date.now();
   const avant = new Date(maintenant - MARGE_REPUB_MS).toISOString(), apres = new Date(maintenant - AGE_REPUB_MS + FENETRE_REPUB_MS).toISOString();
   const lignes = await fetchPaginated(`app_data?id=eq.${LIGNE_REPUB_PROG}&and=(data->>prochaineFin.lt.${encodeURIComponent(avant)},data->>prochaineFin.gt.${encodeURIComponent(apres)})&select=owner`);
   if (!lignes) return { fait: false, raison: 'pas su' };
   const owners = [...new Set(lignes.map((x) => x && x.owner && String(x.owner)).filter(Boolean))];
   let envoyees = 0, echecs = 0, budgetAtteint = false;
-  for (let i = 0; i < owners.length; i += VENDEURS_EN_PARALLELE) {
-    if (Date.now() - debut > 60000) { budgetAtteint = true; break; }
-    const out = await Promise.all(owners.slice(i, i + VENDEURS_EN_PARALLELE).map((o) => contexteVendeur.run({ owner: o }, () => repubProgrammeSur(maintenant)).catch(() => ({ etat: 'echec' }))));
-    out.forEach((r) => { if (r && r.etat === 'envoye') envoyees += 1; if (r && r.etat === 'echec') echecs += 1; });
-  }
+  const tour = await passerTour({ owners, cle: 'repub|' + creneauPassage(maintenant), budgetMs: Math.min(60000, jusqua - debut), parallele: VENDEURS_EN_PARALLELE, debut,
+    traiter: (o) => contexteVendeur.run({ owner: o }, () => repubProgrammeSur(maintenant)) });
+  budgetAtteint = tour.budgetAtteint;
+  tour.resultats.forEach((r) => { if (r && r.etat === 'envoye') envoyees += 1; if (r && r.etat === 'echec') echecs += 1; });
   return { fait: true, vendeurs: owners.length, envoyees, echecs, budgetAtteint };
 }
 // (11 nov., décision C8) Le passage horaire : le résumé seul (ni eBay relu, ni bilan de la semaine).
@@ -1791,7 +1855,10 @@ async function traiterVendeurSoir() {
   // jamais le rappel d'expédition du soir.
   let bilan = null;
   try { bilan = await bilanDeLaSemaine(Date.now(), true); } catch (e) { bilan = 'échec : ' + String((e && e.message) || e).slice(0, 120); }
-  return { ...out, rappels, bilan, retoursAchat, ebayRelu: resumeRelecture(relu), crmEbay, transporteurs: transp };
+  // (1er déc.) Le chien de garde de la fraîcheur, aussi le soir (APRÈS la relecture d'eBay et des transporteurs).
+  let fraicheur = null;
+  try { fraicheur = await gardeFraicheur(); } catch (e) { fraicheur = { fait: false, raison: 'échec : ' + String((e && e.message) || e).slice(0, 120) }; }
+  return { ...out, rappels, bilan, retoursAchat, ebayRelu: resumeRelecture(relu), crmEbay, transporteurs: transp, fraicheur };
 }
 
 // ── LA VEILLE DES PLANTAGES (6 nov., filet 4) ─────────────────────────────────
@@ -1805,7 +1872,7 @@ async function veilleDesPlantages(maintenant = Date.now()) {
   return contexteVendeur.run({ owner: proprietaire }, () => passageVeillePlantages({
     proprietaire, maintenant,
     lireMemo: () => getRow(ID_MEMO_VEILLE),
-    lireLignes: (depuisIso) => fetchPaginated(`app_data?id=like.plantage_*&meta->>at=gte.${encodeURIComponent(depuisIso)}&select=${SELECT_VEILLE}`),
+    lireLignes: (depuisIso) => fetchPaginated(`app_data?id=like.${prefixeLike('plantage_')}&meta->>at=gte.${encodeURIComponent(depuisIso)}&select=${SELECT_VEILLE}`),
     ecrireMemo: (memo) => ecrireDedup(ID_MEMO_VEILLE, memo),
     // (8 nov.) Au propriétaire seul ; une catégorie (`signalement`) : rangée dans sa
     // cloche et soumise à ses heures calmes (la veille tourne vers 6 h — elle attend 8 h).
@@ -1929,8 +1996,8 @@ async function alerterColis(r) {
 
 // ── (12 nov., agent2-fiabilite-prod) L'EXPORT QUOTIDIEN DES LIGNES DE CHAQUE VENDEUR ──
 // api/_lib/sauvegarde-quotidienne.js : un fichier chiffré par vendeur et par jour,
-// seau Storage PRIVÉ `sauvegardes`, 14 jours. Au cron du SOIR (avant les vendeurs,
-// borné) et `?moment=sauvegarde` (GitHub, .github/workflows/sauvegarde.yml) ; une
+// seau Storage PRIVÉ `sauvegardes`, 14 jours. (5 déc.) Plus au cron du soir :
+// seulement `?moment=sauvegarde` (GitHub, .github/workflows/sauvegarde.yml) ; une
 // relance le même jour ne refait que ce qui manque. Vendeurs pas sus ⇒ rien.
 async function sauvegardeDuJour(budgetMs) {
   const cle = sourceCle(process.env);
@@ -2075,22 +2142,23 @@ async function passageDuCron(req, res, moment, bailEtat) {
   // (.github/workflows/notifs-groupees.yml). Le résumé des fenêtres échues, et
   // le résumé du soir de ceux qui ont choisi leur heure. RIEN d'autre.
   if (moment === 'groupe') {
+    const finGroupe = Date.now() + GROUPE_ECHEANCE_MS;
     let r = null;
     try {
       const cl = await cloisonnee();
       if (!cl) { res.status(503).json({ ok: false, moment: 'groupe', raison: cl === null ? 'base injoignable' : 'cloisonnement-requis' }); return; }
-      r = await passageGroupe(instantNotif());
+      r = await passageGroupe(instantNotif(), { jusqua: finGroupe });
     } catch (e) { r = { fait: false, raison: String((e && e.message) || e).slice(0, 200) }; }
     // (11 nov., lot lbc-plus) Le même passage de 15 min sert le rappel « une heure avant »
     // des remises en main propre. Un échec de l'un n'empêche pas l'autre.
     let remises = null;
-    try { remises = await passageRemises(instantNotif()); } catch (e) { remises = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
+    try { remises = await passageRemises(instantNotif(), { jusqua: finGroupe }); } catch (e) { remises = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
     // (16 nov.) Et la republication programmée qu'aucun appareil n'a lancée (un échec n'empêche rien d'autre).
     let repubProg = null;
-    try { repubProg = await passageRepubProgramme(instantNotif()); } catch (e) { repubProg = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
+    try { repubProg = await passageRepubProgramme(instantNotif(), { jusqua: finGroupe }); } catch (e) { repubProg = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
     // (16 nov., lot plateformes-restes) « Vendu ! » Leboncoin, eBay, Vestiaire : le même passage de 15 min.
     let ventesSites = null;
-    try { ventesSites = await passageVentesSites(Date.now()); } catch (e) { ventesSites = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
+    try { ventesSites = await passageVentesSites(Date.now(), { jusqua: finGroupe }); } catch (e) { ventesSites = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
     res.status(r && r.fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!(r && r.fait) && !r.echecs, moment: 'groupe', ...r, remises, repubProg, ventesSites });
     return;
   }
@@ -2117,6 +2185,20 @@ async function passageDuCron(req, res, moment, bailEtat) {
   // observateurs, contre-offres par paliers, remise en vente des invendus), et RIEN d'autre — GitHub chaque heure
   // (.github/workflows/ebay-automatismes.yml). Seuls les vendeurs dont un moteur est ALLUMÉ sont visités
   // (api/_lib/ebay-automatismes.js) ; sélection pas lue ⇒ 503. La réponse ne porte que des NOMBRES.
+  // (4 déc., lot ebay-temps-reel) `?moment=ebayveille` : LA RELECTURE RAPPROCHÉE eBAY, et RIEN d'autre — GitHub aux
+  // minutes 8, 38 et 53 (.github/workflows/ebay-veille-rapide.yml ; la minute 23 est la veille de `ebayauto`) : les
+  // comptes eBay qui ne sont PAS en direct sont relus toutes les 15 min. Sélection pas lue ⇒ 503.
+  if (moment === 'ebayveille') {
+    let v = null;
+    try {
+      const cl = await cloisonnee();
+      if (!cl) { res.status(503).json({ ok: false, moment: 'ebayveille', raison: cl === null ? 'base injoignable' : 'cloisonnement-requis' }); return; }
+      v = await passageVeilleEbay({ rapide: true });
+    } catch (e) { v = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
+    const { fait, ...nombres } = v || {};
+    res.status(fait && !v.echecs ? 200 : fait ? 500 : 503).json({ ok: !!fait && !v.echecs, moment: 'ebayveille', ...nombres });
+    return;
+  }
   if (moment === 'ebayauto') {
     let r = null;
     try {
@@ -2141,6 +2223,12 @@ async function passageDuCron(req, res, moment, bailEtat) {
   // (11 nov., décision C8) `?moment=soir&passage=heure` : le passage horaire du résumé du soir.
   const horaire = soir && String((req.query && req.query.passage) || '') === 'heure';
   const debutCron = Date.now();
+  const relance = !reveil && !horaire && String((req.query && req.query.relance) || '') === '1';
+  if (relance && !dansFenetreRelance(soir ? 'soir' : 'matin', debutCron)) {
+    res.status(200).json({ ok: true, moment: soir ? 'soir' : 'matin', relance: true, saute: 'hors-fenetre', heureParis: heureParisMinutes(debutCron) });
+    return;
+  }
+  const globales = !relance;
   const traiter = reveil ? traiterVendeurReveil : horaire ? traiterVendeurSoirHeure : soir ? traiterVendeurSoir : traiterVendeur;
   try {
     const cl = await cloisonnee();
@@ -2165,28 +2253,29 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // envoi configuré elle ne fait rien (et le dit dans la réponse).
     // (9 nov.) Les sondes de /statut, aussi au matin et au soir (si GitHub ne passe pas).
     let sondes = null;
-    if (!reveil && !horaire) { try { sondes = await sondesStatut(debutCron); } catch (e) { sondes = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !reveil && !horaire) { try { sondes = await sondesStatut(debutCron); } catch (e) { sondes = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (1er déc.) La sonde des captures, au matin et au soir (une alerte par jour et par problème au plus).
     let sondeCaptures = null;
-    if (!reveil && !horaire) { try { sondeCaptures = await sondeDesCaptures(debutCron); } catch (e) { sondeCaptures = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
-    // (12 nov., agent2-fiabilite-prod) L'export du jour, au cron du SOIR seulement (le matin est chargé), borné à 90 s.
-    let sauvegarde = null;
-    if (soir && !horaire) { try { sauvegarde = await sauvegardeDuJour(90000); } catch (e) { sauvegarde = { fait: false, raison: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !reveil && !horaire) { try { sondeCaptures = await sondeDesCaptures(debutCron); } catch (e) { sondeCaptures = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    // (5 déc., lot 2 « milliers de vendeurs ») L'export du jour n'est PLUS au cron du soir : il y mangeait
+    // 90 s des 240 du passage des vendeurs. Il a SON créneau (GitHub, `?moment=sauvegarde`, 02:23 puis
+    // reprise à 03:23 : .github/workflows/sauvegarde.yml), incrémental (api/_lib/sauvegarde-quotidienne.js).
+    const sauvegarde = null;
     let relances = null;
-    if (!soir && !reveil) { try { relances = await passageRelances({ jusqua: debutCron + RELANCES_JUSQUA_MS }); } catch (e) { relances = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !soir && !reveil) { try { relances = await passageRelances({ jusqua: debutCron + RELANCES_JUSQUA_MS }); } catch (e) { relances = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (16 nov., lot abonnement-clair) Le rappel 3 jours avant chaque prélèvement (renouvellement, fin d'essai) :
     // date et montant LUS chez Stripe (api/_lib/rappel-prelevement.js) ; sans STRIPE_SECRET_KEY rien ne part (dit).
     let rappelsPrelevement = null;
-    if (!soir && !reveil) { try { rappelsPrelevement = await passageRappelsPrelevement({ jusqua: debutCron + RELANCES_JUSQUA_MS + 30000, pousser: (owner, n) => contexteVendeur.run({ owner }, () => sendPushToAll(n)), chiffres: chiffresEssai }); } catch (e) { rappelsPrelevement = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !soir && !reveil) { try { rappelsPrelevement = await passageRappelsPrelevement({ jusqua: debutCron + RELANCES_JUSQUA_MS + 30000, pousser: (owner, n) => contexteVendeur.run({ owner }, () => sendPushToAll(n)), chiffres: chiffresEssai }); } catch (e) { rappelsPrelevement = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (api/_lib/cycle-mails.js) : essai J-3 résilié et
     // J-1, essai fini J0/J+3/J+10, paiement en attente J+3/J+7, accès en aperçu, carte qui expire, « toujours là ».
     // Sans STRIPE_SECRET_KEY ni envoi configuré : rien ne part, et la réponse du cron le dit.
     let cycleMails = null;
-    if (!soir && !reveil) { try { cycleMails = await passageCycle({ jusqua: debutCron + RELANCES_JUSQUA_MS + 60000, chiffres: chiffresEssai, semaineDe: semaineEssai }); } catch (e) { cycleMails = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !soir && !reveil) { try { cycleMails = await passageCycle({ jusqua: debutCron + RELANCES_JUSQUA_MS + 60000, chiffres: chiffresEssai, semaineDe: semaineEssai }); } catch (e) { cycleMails = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (1er déc., lot mails-neuf) « Inscrit sans abonnement » (api/_lib/inscrits-mails.js) : un compte créé qui n'a
     // jamais démarré d'essai. ÉTEINT tant que RELANCES_INSCRITS=1 n'est pas posé (choix de Julien).
     let inscritsMails = null;
-    if (!soir && !reveil && process.env.RELANCES_INSCRITS === '1') { try { inscritsMails = await passageInscrits({ jusqua: debutCron + RELANCES_JUSQUA_MS + 90000, semaineDe: semaineEssai }); } catch (e) { inscritsMails = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !soir && !reveil && process.env.RELANCES_INSCRITS === '1') { try { inscritsMails = await passageInscrits({ jusqua: debutCron + RELANCES_JUSQUA_MS + 90000, semaineDe: semaineEssai }); } catch (e) { inscritsMails = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (8 nov.) La part du plafond d'e-mails laissée au bilan du mois : 300 par jour
     // pour tout VRM (Brevo gratuit, `VRM_EMAILS_PAR_JOUR`), moins les e-mails de
     // l'essai déjà partis, 150 au plus (api/_lib/bilan-mois.js `partBilan`).
@@ -2195,43 +2284,43 @@ async function passageDuCron(req, res, moment, bailEtat) {
     if (compteurBilan.reste > 0) { try { await lireMentions(); } catch (_) {} }
     // (6 nov., filet 4) La veille des plantages.
     let veille = null;
-    if (!soir && !reveil) { try { veille = await veilleDesPlantages(debutCron); } catch (e) { veille = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !soir && !reveil) { try { veille = await veilleDesPlantages(debutCron); } catch (e) { veille = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (8 nov.) Les alertes de plantage groupées encore en attente (api/_lib/alertes-plantages.js).
     let alertesPlantages = null;
-    if (!soir && !reveil && process.env.VRM_OWNER_UID) {
+    if (globales && !soir && !reveil && process.env.VRM_OWNER_UID) {
       const proprio = String(process.env.VRM_OWNER_UID).trim().toLowerCase();
       try { alertesPlantages = await vidangerAlertesPlantages({ proprio, maintenant: debutCron, pousser: (n) => contexteVendeur.run({ owner: proprio }, () => sendPushToAll(n)) }); } catch (e) { alertesPlantages = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; }
     }
     // (11 nov.) Les erreurs (plantages) gardées 30 jours au plus.
     let purgeErreurs = null;
-    if (!soir && !reveil) { try { purgeErreurs = await purgerErreursAnciennes({ url: SUPABASE_URL, headers: HEADERS, proprio: await proprietaireInstallation(), maintenant: debutCron }); } catch (e) { purgeErreurs = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !soir && !reveil) { try { purgeErreurs = await purgerErreursAnciennes({ url: SUPABASE_URL, headers: HEADERS, proprio: await proprietaireInstallation(), maintenant: debutCron }); } catch (e) { purgeErreurs = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (9 nov.) Un point par jour pour les courbes du tableau du propriétaire (api/_lib/pilotage.js).
     let pilotage = null;
-    if (!soir && !reveil) { try { pilotage = await noterPilotageDuJour({ maintenant: debutCron }); } catch (e) { pilotage = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !soir && !reveil) { try { pilotage = await noterPilotageDuJour({ maintenant: debutCron }); } catch (e) { pilotage = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (6 nov.) Le HTML d'origine des e-mails (30 jours) : une purge ratée ne fait
     // échouer rien (elle est dite dans la réponse).
     let purgeHtml = null;
-    if (!soir && !reveil) purgeHtml = await purgerHtml({ url: SUPABASE_URL, headers: HEADERS, maintenant: debutCron });
+    if (globales && !soir && !reveil) purgeHtml = await purgerHtml({ url: SUPABASE_URL, headers: HEADERS, maintenant: debutCron });
     // (6 nov., v36) Les lenteurs.
     let lenteurs = null;
-    if (!soir && !reveil) { try { lenteurs = await veilleDesLenteurs(debutCron); } catch (e) { lenteurs = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !soir && !reveil) { try { lenteurs = await veilleDesLenteurs(debutCron); } catch (e) { lenteurs = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (7 nov.) Les temps réels de plus de 90 jours (`mesures_jour_*` du propriétaire,
     // éclats compris) : lecture projetée, une lecture ratée ne supprime rien.
     let purgeMesures = null;
-    if (!soir && !reveil) { try { purgeMesures = await purgerMesuresAnciennes({ url: SUPABASE_URL, headers: HEADERS, proprietaire: await proprietaireInstallation(), maintenant: debutCron }); } catch (e) { purgeMesures = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !soir && !reveil) { try { purgeMesures = await purgerMesuresAnciennes({ url: SUPABASE_URL, headers: HEADERS, proprietaire: await proprietaireInstallation(), maintenant: debutCron }); } catch (e) { purgeMesures = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (9 nov.) Les clients partis (api/_lib/clients-partis.js) : avis à 11 mois après
     // la fin de l'abonnement, suppression à 12 (la fonction de « Supprimer mon compte »),
     // bornés par passage ; une lecture ratée ne fait rien (dit dans la réponse).
     let clientsPartis = null;
-    if (!soir && !reveil) { try { clientsPartis = await passageClientsPartis({ maintenant: debutCron }); } catch (e) { clientsPartis = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !soir && !reveil) { try { clientsPartis = await passageClientsPartis({ maintenant: debutCron }); } catch (e) { clientsPartis = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (13 nov., lot 51) Les suppressions DEMANDÉES il y a 30 jours (api/_lib/suppression-differee.js) :
     // relues une à une (une annulation gagne), la même fonction d'effacement, bornées par passage.
     let suppressionsPrevues = null;
-    if (!soir && !reveil) { try { suppressionsPrevues = await passageSuppressionsPrevues({ maintenant: debutCron }); } catch (e) { suppressionsPrevues = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (globales && !soir && !reveil) { try { suppressionsPrevues = await passageSuppressionsPrevues({ maintenant: debutCron }); } catch (e) { suppressionsPrevues = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (11 nov., lot agent2-veille) Le contrôle de nuit de l'INSTALLATION (lecture seule) : e-mails en
     // quarantaine sans vendeur, abonnements Stripe incohérents — rangé chez le propriétaire seul.
     let controleInst = null;
-    if (!soir && !reveil) {
+    if (globales && !soir && !reveil) {
       try {
         controleInst = await controleInstallation({
           lire: fetchPaginated, proprio: await proprietaireInstallation(), maintenant: debutCron,
@@ -2259,11 +2348,16 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // curseur par demi-heure (le mémo de chaque envoi évite les doublons).
     const dt = new Date(debutCron);
     const momentCurseur = reveil ? `reveil-h${dt.getUTCHours()}${dt.getUTCMinutes() < 30 ? 'a' : 'b'}` : horaire ? `soir-h${new Date(debutCron).getUTCHours()}` : soir ? 'soir' : 'matin';
+    // (5 déc., lot 4) Le créneau d'avant (même jour) : ses oubliés passent en tête de celui-ci.
+    const dtAvant = new Date(debutCron - (reveil ? 30 : 60) * 60000);
+    const momentPrecedent = dtAvant.toISOString().slice(0, 10) !== dt.toISOString().slice(0, 10) ? null
+      : reveil ? `reveil-h${dtAvant.getUTCHours()}${dtAvant.getUTCMinutes() < 30 ? 'a' : 'b'}` : horaire ? `soir-h${dtAvant.getUTCHours()}` : null;
     const budget = Number(process.env.VRM_CRON_BUDGET_MS) > 0 ? Number(process.env.VRM_CRON_BUDGET_MS) : BUDGET_VENDEURS_MS;
     const lot = await passerVendeurs({
+      precedent: momentPrecedent,
       owners, moment: momentCurseur, jour: parisDate(0), debut: debutCron, budgetMs: budget, parallele: VENDEURS_EN_PARALLELE,
       tempsVendeurMs: Number(process.env.VRM_CRON_VENDEUR_MS) > 0 ? Number(process.env.VRM_CRON_VENDEUR_MS) : TEMPS_VENDEUR_MS,   // (11 nov.) un vendeur énorme ne garde pas sa place
-      traiter: (o) => contexteVendeur.run({ owner: o, compteurBilan }, () => traiter()),
+      traiter: (o, info = {}) => contexteVendeur.run({ owner: o, compteurBilan, relance, repris: info.repris === true }, () => traiter()),
       lireCurseur: lireNeutre, ecrireCurseur: ecrireNeutre, retirerCurseur: retirerNeutre,
     });
     const { bilans, echecs } = lot;
@@ -2280,4 +2374,4 @@ async function passageDuCron(req, res, moment, bailEtat) {
 
 // (8 nov., « à envoyer » prouvé) Pour le banc seulement (scripts/audit-a-envoyer-preuves.cjs) : la
 // composition « à expédier » du soir, du bilan et du matin, exécutée sur une fausse base.
-export const _banc = { txsAExpedier, lireDonneesColis, lireDonneesBilan, bilanDuMoisVendeur, purgeBordereauxDuVendeur, sondeDesCaptures };   // (12 nov.) + le bilan du mois (M79, audit-revue-fin)
+export const _banc = { txsAExpedier, lireDonneesColis, lireDonneesBilan, bilanDuMoisVendeur, purgeBordereauxDuVendeur, sondeDesCaptures, gardeFraicheur };   // (12 nov.) + le bilan du mois (M79, audit-revue-fin)

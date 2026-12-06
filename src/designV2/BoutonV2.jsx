@@ -63,11 +63,12 @@ export function RangeeTouchable({ onClick, children, className = '', attrs = {},
 // porcelaine claire à l'encre (jour comme nuit) — jamais un bloc gris plein. 44 px, nombres tabulaires.
 // (20 nov., chantier « boutons natifs ») Le segmenté du design v2 = le Segmente NATIF (piste, curseur, ← →). Les attributs
 // d'hier restent posés (`data-v2-seg`, `aria-selected`) : les bancs du design v2 désignent le choix par eux.
-export function SegmentV2({ options = [], value, onChange, label, attrs = {} }) {
+// (6 déc.) `sansSelected` : un segmenté NEUF ne pose pas `aria-selected` (interdit sur role=radio, axe « critical »).
+export function SegmentV2({ options = [], value, onChange, label, attrs = {}, sansSelected = false }) {
   return (
     <div className="v2-seg-hote" {...attrs}>
       <Segmente libelle={label} valeur={value} onChange={(v) => onChange && onChange(v)}
-        options={options.map((o) => ({ cle: o.v, libelle: o.l, n: o.n != null && o.n !== '' ? o.n : null, attrs: { 'data-v2-seg': o.v, 'aria-selected': o.v === value ? 'true' : 'false', ...(o.data || {}) } }))}/>
+        options={options.map((o) => ({ cle: o.v, libelle: o.l, n: o.n != null && o.n !== '' ? o.n : null, attrs: { 'data-v2-seg': o.v, ...(sansSelected ? {} : { 'aria-selected': o.v === value ? 'true' : 'false' }), ...(o.data || {}) } }))}/>
     </div>
   );
 }

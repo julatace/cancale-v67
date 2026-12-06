@@ -255,14 +255,14 @@ async function verifier(mutation) {
     let l = ids;
     const inn = /^in\.\((.*)\)$/.exec(p.get('id') || ''); const like = /^like\.(.*)$/.exec(p.get('id') || '');
     if (inn) { const v = inn[1].split(',').map((x) => x.replace(/^"|"$/g, '')); l = ids.filter((i) => v.includes(i)); }
-    if (like) { const re = new RegExp('^' + like[1].split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$'); l = ids.filter((i) => re.test(i)); }
+    if (like) { const re = require('./_like.cjs').likeRegex(like[1]); l = ids.filter((i) => re.test(i)); }
     return l.map((id) => ({ id, updated_at: '2026-11-01', ...(sel.includes('data') ? { data: base[id] } : {}), ...(sel.includes('meta') ? { meta: { id } } : {}) }));
   };
   const lirePdf = SV.lecteurPdfBordereau({ fetcher: async (u) => { requetes.push(u); const id = decodeURIComponent(/id=eq\.([^&]+)/.exec(u)[1]); if (id === 'harvest_9_label_123456' && /panne/.test(process.env.AUDIT_PANNE || '')) return { ok: false }; return { ok: true, json: async () => [{ b: (base[id] || {}).pdfB64 || null }] }; }, url: 'https://base.invalid', auth: () => ({}), owner: 'u1' });
   const lu = await SV.lireSauvegarde({ lireTout: fauxLireTout(), lirePdf, owner: 'u1' });
   const qData = requetes.filter((q) => /select=[^&]*\bdata\b/.test(decodeURIComponent(q)) && !/pdfB64/.test(q));
   dit(requetes.every((q) => /owner=eq\.u1/.test(q)), 'D3 chaque lecture porte `owner=eq.<lui>` (en plus de RLS)', requetes.filter((q) => !/owner=eq\.u1/.test(q)).join(' | '));
-  dit(qData.every((q) => !/email_bord|_label_|_txn_/.test(decodeURIComponent(q))) && lu.lourdes.length >= 4, 'D3 jamais `select=data` sur une ligne lourde : leur résumé (`meta`) seulement', qData.join(' | '));
+  dit(qData.every((q) => !/email\\?_bord|_label_|_txn_/.test(decodeURIComponent(q))) && lu.lourdes.length >= 4, 'D3 jamais `select=data` sur une ligne lourde : leur résumé (`meta`) seulement', qData.join(' | '));
   dit(lu.pdfs.length === 2 && lu.pdfAbsents === 1 && lu.legeres.every((r) => SV.natureLigne(r.id) === 'legere') && !lu.legeres.some((r) => /ebay_tokens/.test(r.id)), 'D3 deux PDF lus (`%PDF` vérifié, `label_latest` exclu), une page HTML comptée « absente », aucun secret lu', JSON.stringify({ p: lu.pdfs.map((x) => x.id), a: lu.pdfAbsents }));
   const src = { releve: [['Vinted', 'vendeuse', '1', Date.parse('2026-10-01'), 50, 20, 3, 'Titre inventé', '12', null]], achats: [], fiches: { 77: { numero: 12 } } };
   const z = SV.zipSauvegarde({ lu, sources: src, quand: new Date('2026-11-15T10:00:00Z'), nomCompte: (u) => (u === '9' ? 'vendeuse' : u) });

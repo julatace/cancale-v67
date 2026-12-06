@@ -42,7 +42,7 @@ const MUTATIONS = {
   'suppression chez tous les vendeurs': [[LIB, "await fetcher(`${url}/rest/v1/app_data?owner=eq.${p}&id=in.(", "await fetcher(`${url}/rest/v1/app_data?id=in.("]],
   'propriétaire pas exigé': [[LIB, "if (!RE_UUID.test(p)) return { fait: false, raison: 'proprietaire', seuil };", ""]],
   'cron qui ne purge pas': [['api/ship-reminders.js', "purgeMesures = await purgerMesuresAnciennes({", "purgeMesures = await (async () => null)({"]],
-  'cron qui purge aussi le soir': [['api/ship-reminders.js', "if (!soir && !reveil) { try { purgeMesures =", "if (true) { try { purgeMesures ="]],
+  'cron qui purge aussi le soir': [['api/ship-reminders.js', "if (globales && !soir && !reveil) { try { purgeMesures =", "if (true) { try { purgeMesures ="]],
 };
 if (process.argv.includes('--prouve')) prouver(__filename, R, MUTATIONS);
 else {
@@ -182,7 +182,7 @@ const ligne = (id, owner = PROPRIO) => ({ owner, id, data: { v: 1, h: { lourd: '
   // ── P6. Le cron du matin ─────────────────────────────────────────────────
   const cron = sansCommentaires(fs.readFileSync(path.join(R, 'api/ship-reminders.js'), 'utf8'));
   vrai(/import\s*\{[^}]*\bpurgerMesuresAnciennes\b[^}]*\}\s*from\s*'\.\/_lib\/mesures-terrain\.js'/.test(cron), 'P6 le cron importe la purge');
-  vrai(/if \(!soir && !reveil\) \{ try \{ purgeMesures = await purgerMesuresAnciennes\(\{[^}]*proprietaire: await proprietaireInstallation\(\)/.test(cron), 'P6 le cron la lance le MATIN, avec le propriétaire de l’installation');
+  vrai(/if \(globales && !soir && !reveil\) \{ try \{ purgeMesures = await purgerMesuresAnciennes\(\{[^}]*proprietaire: await proprietaireInstallation\(\)/.test(cron), 'P6 le cron la lance le MATIN, avec le propriétaire de l’installation');
   vrai(/\.\.\.\(purgeMesures \? \{ purgeMesures \} : \{\}\)/.test(cron), 'P6 la réponse du cron la dit');
 
   console.log(`\n${ko ? '❌' : '✅'} purge des mesures : ${ok} vert(s), ${ko} rouge(s)`);

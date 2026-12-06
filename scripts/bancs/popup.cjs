@@ -46,6 +46,10 @@ async function rendre(nav, etat, { mode = '', q = '', geste = null, faux = {}, s
     const u = r.request().url();
     if (/logo-vrm-96\.png/.test(u)) return r.fulfill({ status: 200, contentType: 'image/png', body: fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')) });
     if (/vrm-badge\.js/.test(u)) return r.fulfill({ status: 200, contentType: 'text/javascript', body: 'window.__badgeCharge = true;' });
+    // (4 déc., A4) 5.460 : la vérification anti-robot (`verif-extension.html` de vrm.center, en cadre) rend un jeton à la
+    // fenêtre ; sans lui, « Me connecter » attend jusqu'à 12 s. Le banc sert un faux cadre qui rend un jeton inventé (le
+    // service worker, faux lui aussi, ne le vérifie pas) — la fenêtre est jugée telle qu'elle marche avec vrm.center.
+    if (/^https:\/\/vrm\.center\/verif-extension\.html/.test(u)) return r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><script>const n=new URLSearchParams(location.search).get("n");parent.postMessage({__vrmVerif:"jeton",n,jeton:"banc-jeton-inventé-0123456789abcdef"},"*");</script>' });
     return r.fulfill({ status: 200, contentType: 'text/html', body: html });
   });
   await pg.goto('https://ext.test/popup.html' + (mode ? '?mode=' + mode + (q ? '&' + q : '') : q ? '?' + q : ''));
@@ -70,6 +74,9 @@ async function rendre(nav, etat, { mode = '', q = '', geste = null, faux = {}, s
           if (a === 'transpPermis') return setTimeout(() => cb && cb(faux.permis === undefined ? { ok: true } : { ok: true, permis: faux.permis, origines: ['https://www.mondialrelay.fr/*', 'https://ws.chronopost.fr/*'] }), 0);
           if (a === 'renouvelerMaintenant' || a === 'annulerLiaison') return setTimeout(() => cb && cb(faux.apres || window.__etat), 0);
           if (a === 'miseAJour') return setTimeout(() => cb && cb({ ok: true, nouvelle: false }), 0);
+          // (4 déc., A4) 5.460.1 : dans un ONGLET, pas connecté, la page demande d'abord le panneau (ouvert ⇒ l'onglet se ferme) ;
+          // le service worker qui refuse ⇒ le formulaire, comme avant. Par défaut ici : refusé (le formulaire est ce qu'on juge).
+          if (a === 'ouvrirPanneauConnexion') return setTimeout(() => cb && cb(faux.panneauConnexion || { ok: false }), 0);
           return setTimeout(() => cb && cb({ ok: true }), 0);
         },
       },

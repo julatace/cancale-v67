@@ -20,6 +20,7 @@ import { suivi } from './suiviTravail.js';
 import { finDemarrage } from './demarrage.js';
 import { jaugeDuCompte } from './jaugeActions.js';
 import { lireLignesActions } from './JaugeActions.jsx';
+import { prefixeLike } from './motifLike.js';
 import { lireProgrammes, modifierProgrammes, creerProgramme, poserProgramme, annulerProgramme, prendreDepart, marquerPasPartie, marquerVu,
   conditionsDepart, decision, ACTIONS_QUOTA } from './repubProgramme.js';
 import './repub-programme.css';
@@ -42,7 +43,7 @@ export function extPourDepart() {
 // Les republications du compte ces 24 h (la même lecture que l'extension, `republieesEnBase`).
 export async function lireRepubJour(uid) {
   const depuis = new Date(Date.now() - 86400000).toISOString();
-  const rows = await lireTout(`id=like.coffre_${uid}_*&data->versBrouillon->>supprimeLe=gte.${encodeURIComponent(depuis)}&select=s:data->versBrouillon->>supprimeLe`).catch(() => null);
+  const rows = await lireTout(`id=like.${prefixeLike(`coffre_${uid}_`)}&data->versBrouillon->>supprimeLe=gte.${encodeURIComponent(depuis)}&select=s:data->versBrouillon->>supprimeLe`).catch(() => null);
   if (!Array.isArray(rows)) return null;
   const t = Date.now();
   return rows.filter((r) => { const x = Date.parse((r && r.s) || ''); return Number.isFinite(x) && t - x < 86400000; }).length;

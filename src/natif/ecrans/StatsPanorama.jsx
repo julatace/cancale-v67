@@ -14,7 +14,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, date as dateI18n } from '../../i18n/index.js';
-import { echelleRonde, GRAINS } from '../../statsPanorama.js';
+import { echelleRonde, ecartSur, GRAINS } from '../../statsPanorama.js';
 import { LogoSite } from '../../SelecteurSites.jsx';
 import './stats-panorama.css';
 
@@ -58,13 +58,20 @@ const libLong = (x, grain) => (grain === 'mois' ? dateI18n(x.debut, { month: 'lo
   : grain === 'semaine' ? tr('pano.semaineDu', { d: dateI18n(x.debut, { day: 'numeric', month: 'long' }) })
     : dateI18n(x.debut, { weekday: 'long', day: 'numeric', month: 'long' }));
 
-export function EvolutionCarte({ S, grain, setGrain, fmt, Segmente, Carte, vide }) {
+// (5 déc., stats sans doublon) L'évolution reprend ce que disaient « Vendu par semaine » (façon Santé et la carte des
+// barres de la période) et « Vendu et reçu », retirés : `partiel` + `manque` ⇒ le vendu de chaque barre est un minimum
+// (« au moins », les sites manquants nommés) ; `aDater` ⇒ les ventes sans date de versement (dans aucune barre) ;
+// la raison exacte d'un reçu pas lu ; l'écart d'une barre FINIE avec la précédente (même grain, `ecartSur`) ; les ventes
+// de chaque barre dans le tableau. `grains` : les grains offerts (sous l'Aperçu natif, « Mois » redirait le graphique
+// « Chiffre d'affaires » mois par mois : jour et semaine seulement).
+const RAISONS_RECU = { absente: 'absente', ancienne: 'ancienne', 'ancienne-app': 'ancienne', illisible: 'illisible', encours: 'encours' };
+export function EvolutionCarte({ S, grain, setGrain, fmt, Segmente, Carte, vide, grains = null, partiel = false, manque = [], aDater = 0 }) {
   const [choisi, setChoisi] = React.useState(null);
   React.useEffect(() => { setChoisi(null); }, [grain]);
   const refPlot = React.useRef(null);
   const segment = Segmente ? (
     <Segmente label={tr('pano.grain')} className="vrm-pano-grain" value={grain} onChange={setGrain}
-      options={Object.keys(GRAINS).map((v) => ({ v, l: tr(`pano.grain.${v}`), data: { 'data-pano-grain-choix': v } }))}/>
+      options={(grains || Object.keys(GRAINS)).map((v) => ({ v, l: tr(`pano.grain.${v}`), data: { 'data-pano-grain-choix': v } }))}/>
   ) : null;
   const titre = tr('pano.evolution');
   if (S === undefined || S === null) {
@@ -82,9 +89,11 @@ export function EvolutionCarte({ S, grain, setGrain, fmt, Segmente, Carte, vide 
   const zero = pctY(0);
   const hBarre = (v) => (v == null || !(v > 0) ? 0 : Math.max(1.2, (v / etendue) * 100));
   const graduations = []; for (let v = E.lo; v <= E.hi + 1e-9; v += E.pas) graduations.push(Math.round(v * 100) / 100 + 0);   // + 0 : jamais « -0 » (§4.12)
-  const val = (v, partiel) => (v == null ? '—' : `${partiel ? tr('pano.auMoins') + ' ' : ''}${fmt(v)}`);
+  const val = (v, minimum) => (v == null ? '—' : `${minimum ? tr('pano.auMoins') + ' ' : ''}${fmt(v)}`);
+  // L'écart d'une barre finie avec la précédente : jamais sur un minimum, ni sur la barre en cours (elle n'est pas finie).
+  const ecartAvant = (i) => (i > 0 && !partiel && !B[i].enCours ? ecartSur(B[i].vendu, B[i - 1].vendu) : null);
   const brutTxt = (x) => (x.brut == null ? '—' : fmt(x.brut));
-  const ariaDe = (x) => `${libLong(x, S.grain)} : ${tr('pano.vendu')} ${val(x.vendu, false)}, ${tr('pano.recu')} ${val(x.recu, x.recuPartiel)}, ${tr('pano.brut')} ${brutTxt(x)}`;
+  const ariaDe = (x) => `${libLong(x, S.grain)} : ${tr('pano.vendu')} ${val(x.vendu, partiel)}, ${tr('pano.recu')} ${val(x.recu, x.recuPartiel)}, ${tr('pano.brut')} ${brutTxt(x)}`;
   const choisirAuPointeur = (e) => {
     const el = refPlot.current; if (!el) return;
     const r = el.getBoundingClientRect(); const largeur = r.width; if (!(largeur > 0)) return;
@@ -96,19 +105,24 @@ export function EvolutionCarte({ S, grain, setGrain, fmt, Segmente, Carte, vide 
   B.forEach((x, i) => { if (x.brut == null) { if (cur.length) segments.push(cur); cur = []; } else cur.push(`${i + 0.5},${100 - pctY(x.brut)}`); });
   if (cur.length) segments.push(cur);
   const [pasTel, pasOrdi] = PAS_ETIQUETTE[S.grain] || [3, 1];
+  const manqueTxt = partiel ? (Array.isArray(manque) && manque.length ? tr('pano.sansAuMoins', { sites: manque.join(', ') }) : tr('pano.venduMinimum')) : '';
   const notes = [
-    !S.recuLu ? tr('pano.recuPasLu') : !S.recuComplet ? tr('pano.recuPartiel') : '',
+    manqueTxt,
+    !S.recuLu ? tr('pano.recuRaison.' + (RAISONS_RECU[S.raison] || 'absente')) : !S.recuComplet ? tr('pano.recuPartiel') : '',
+    aDater > 0 ? tr('pano.aDater', { n: String(aDater) }) : '',
     !S.brutLu ? tr('pano.brutPasLu') : '',
   ].filter(Boolean);
+  const e0 = i0 == null ? null : ecartAvant(i0);
   const corps = (
     <div className="vrm-pano-evo" data-pano-grain={S.grain} data-pano-n={n}
       data-pano-vendu={B.map((x) => c100(x.vendu)).join(',')} data-pano-recu={B.map((x) => c100(x.recu)).join(',')}
-      data-pano-brut={B.map((x) => c100(x.brut)).join(',')} data-pano-ventes={B.map((x) => x.n).join(',')}>
+      data-pano-brut={B.map((x) => c100(x.brut)).join(',')} data-pano-ventes={B.map((x) => x.n).join(',')}
+      data-pano-partiel={partiel ? '1' : '0'} data-pano-a-dater={aDater > 0 ? String(aDater) : '0'} data-pano-raison-recu={S.recuLu ? '' : (S.raison || 'absente')}>
       {segment}
       <div className="vrm-pano-lu" aria-live="polite" data-pano-choisi={i0 == null ? '' : i0}>
         {x0 == null ? <span className="vrm-pano-lu-aide">{tr('pano.toucheBarre')}</span> : <>
         <span className="vrm-pano-lu-quand">{libLong(x0, S.grain)}{x0.enCours ? ` · ${tr('pano.enCours')}` : ''}</span>
-        <span className="vrm-pano-lu-val" data-pano-lu="vendu"><i className="vrm-pano-cle is-vendu" aria-hidden="true"/>{tr('pano.vendu')} <b>{val(x0.vendu, false)}</b>{x0.n ? <small> · {tr('pano.nVentes', { n: String(x0.n) })}</small> : null}</span>
+        <span className="vrm-pano-lu-val" data-pano-lu="vendu"><i className="vrm-pano-cle is-vendu" aria-hidden="true"/>{tr('pano.vendu')} <b>{val(x0.vendu, partiel)}</b>{x0.n ? <small> · {tr('pano.nVentes', { n: String(x0.n) })}</small> : null}{e0 ? <small data-pano-lu-ecart={e0.pct}> · {tr('pano.vsAvant.' + S.grain, { pct: signePct(e0.pct) })}</small> : null}</span>
         <span className="vrm-pano-lu-val" data-pano-lu="recu"><i className="vrm-pano-cle is-recu" aria-hidden="true"/>{tr('pano.recu')} <b>{val(x0.recu, x0.recuPartiel)}</b></span>
         <span className="vrm-pano-lu-val" data-pano-lu="brut"><i className="vrm-pano-cle is-brut" aria-hidden="true"/>{tr('pano.brut')} <b>{brutTxt(x0)}</b>{x0.brutPartiel && x0.brut != null ? <small> · {tr('pano.couv', { k: String(x0.brutNCout), n: String(x0.brutN) })}</small> : null}</span>
         </>}
@@ -168,14 +182,15 @@ export function EvolutionCarte({ S, grain, setGrain, fmt, Segmente, Carte, vide 
       <details className="vrm-pano-tableau">
         <summary>{tr('pano.voirTableau')}</summary>
         <table data-pano-tableau="">
-          <thead><tr><th scope="col">{tr(`pano.grain.${S.grain}`)}</th><th scope="col">{tr('pano.vendu')}</th><th scope="col">{tr('pano.recu')}</th><th scope="col">{tr('pano.brut')}</th></tr></thead>
+          <thead><tr><th scope="col">{tr(`pano.grain.${S.grain}`)}</th><th scope="col">{tr('pano.vendu')}</th><th scope="col">{tr('pano.recu')}</th><th scope="col">{tr('pano.brut')}</th><th scope="col">{tr('pano.ventes')}</th></tr></thead>
           <tbody>
             {B.map((x, i) => (
               <tr key={x.debut} data-pano-ligne={i}>
                 <th scope="row">{libLong(x, S.grain)}</th>
-                <td>{val(x.vendu, false)}</td>
+                <td>{val(x.vendu, partiel)}</td>
                 <td>{val(x.recu, x.recuPartiel)}</td>
                 <td>{brutTxt(x)}{x.brutPartiel && x.brut != null ? ` (${tr('pano.couv', { k: String(x.brutNCout), n: String(x.brutN) })})` : ''}</td>
+                <td data-pano-ventes-ligne={x.n}>{x.n}</td>
               </tr>
             ))}
           </tbody>
