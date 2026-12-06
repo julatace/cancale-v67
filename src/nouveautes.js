@@ -30,8 +30,14 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., ext. 5.552, `averifierseul`) un favori « à vérifier » est relu SEUL par l'extension après la pause de Vinted (la même
+  // lecture que la relecture d'après l'envoi) : « Envoyé » ou « Pas parti » ; 5 relectures au plus, puis la raison dite sur la rangée.
+  { id: 'favoris-a-verifier-seul-5552', date: '2026-12-05', titre: 'Favoris : « à vérifier » se règle seul', phrase: 'Extension 5.552.0 : VRM relit la conversation et tranche lui-même.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (5 déc., A2) La même rangée Plateformes · Comptes, tout en haut d'Achats (choix multiples).
   { id: 'achats-rangee-plateformes', date: '2026-12-05', titre: 'Achats : plateformes et comptes en haut', phrase: 'Coche un ou plusieurs sites, un ou plusieurs comptes.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (5 déc., Julien : « passe en ardoise ») en sombre, l'accent vert devient l'ardoise : boutons de confirmation, SES bulles,
+  // l'onglet actif ; le vert reste pour un écart positif et « fait » (banc sombre-ardoise).
+  { id: 'sombre-accent-ardoise', date: '2026-12-05', titre: 'Mode sombre : accent gris-bleu', phrase: 'Boutons, tes bulles et l’onglet actif passent du vert au gris-bleu.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (5 déc., lot extension-affichage, ext. 5.551) L'écran plein pendant une action et la carte « en cours » du panneau : le gris
   // de l'app, la progression en segments, l'état de chaque ligne (en attente, en cours, envoyé, à vérifier), sans bouton noir.
   { id: 'extension-ecran-gris', date: '2026-12-05', titre: 'L’extension au travail, plus lisible', phrase: 'Chaque article et son état, la progression en segments.', tab: 'extension', pour: 'tous', mode: 'tous' },
