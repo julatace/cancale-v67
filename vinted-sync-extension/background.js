@@ -25648,6 +25648,9 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     const texteV=texteJamaisRepete(personnaliserMessageFavori(versionV.texte,login,undefined,infosV).slice(0,2000),login,await textesRecents(uid));
     if(texteV==null||!texteV.trim()){noterDiag('favori_texte_repete');return rep('refuse',0,'texte_interdit');}
     if(!texteSurVinted(texteV).ok){noterDiag('favori_texte_final_interdit');return rep('refuse',0,'texte_interdit');}
+    // 5.552 (`averifierseul`) : la conversation de CE favori gardée AVANT toute écriture (uuid, texte, article, acheteur) — un envoi
+    //    qui finit « à vérifier » est relu SEUL plus tard (`verifierFavorisAVerifier`, la même lecture que la relecture d'après l'envoi).
+    await noterFaitFavori(uid,body.notificationId,{envoi:{conv:uuid,req:1,t:String(texteV||'').slice(0,160),at:Date.now(),item:String(body.itemId),qui:String(body.recipientId)}});
     // 4c. L'offre, sur CETTE transaction.
     if(op){
       await pauseFavori('offre',uid);
@@ -25685,7 +25688,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
       //    ce texte) dedans ⇒ « envoyé » ; pas vu ⇒ « à vérifier » (jamais renvoyé : le registre `m` est posé).
       const vuR=await messageFavoriRelu(acc,uid,uuid,texteV,idMessageReponse(r.json));
       await noterTexteRecent(uid,texteV);
-      if(!vuR){noterDiag('favori_req_pas_relu');return rep('incertain',r.status,'reponse_inconnue');}
+      if(!vuR){noterDiag('favori_req_pas_relu');{const idm=idMessageReponse(r.json);if(idm){const fe=((await faitsFavoris(uid))[String(body.notificationId||'')]||{}).envoi;if(fe&&fe.conv===uuid)await noterFaitFavori(uid,body.notificationId,{envoi:Object.assign({},fe,{idm})});}}return rep('incertain',r.status,'reponse_inconnue');}
       noterDiag('favori_req_envoye');variante=Number.isInteger(versionV.n)&&versionV.n>0?versionV.n:null;await noterFaitFavori(uid,body.notificationId,{m:Date.now(),...(variante?{v:variante}:{}),t:String(texteV||'').slice(0,160)});await noterVarianteDerniere(uid,'favori',variante);await noterChoixFavori(uid,body,uuid,versionV,!!op);etape('confirmation');return rep('envoye',r.status);}
     if(r.status>=400&&r.status<500)await effacerRegistreFavori(uid,body.itemId,body.recipientId,'m');   // refusé net : pas parti
     {const t=await telephone(r);if(t)return t;}
@@ -29387,6 +29390,46 @@ async function attendreOffreMessage(jeton, e, etape) {
 //  Jamais pendant une pause de Vinted, une vérification, « Tout arrêter », un envoi en cours, un autre compte ; UNE conversation
 //  par passage, pas plus d'une fois toutes les 10 min par favori, sur le budget de LECTURE ; jamais une requête de VRM.
 const AVERIFIER_MEMO = 'vrmFavorisAVerifierVus', AVERIFIER_MS = 10 * 60000, AVERIFIER_APRES_MS = 2 * 60000;
+// ══ 5.552 (`averifierseul`, 5 déc. : « aucune ligne ne doit rester À vérifier pour que Julien la vérifie à la main ») ══════════
+//  Le chemin des REQUÊTES de la page (5.549, « comme Vintex ») garde lui aussi, au geste, la conversation de CE favori
+//  (`faits[nid].envoi` : `req: 1`, son uuid, le texte, l'id rendu par `replies`). Un envoi « à vérifier » y est RELU SEUL, la
+//  pause de Vinted passée (jamais pendant), par la MÊME lecture que la relecture d'après l'envoi (GET de la conversation depuis
+//  l'onglet vinted.fr, `vintedPage` : une requête à la fois, la pause posée sur tout 403/429, refusée pendant une pause), dans le
+//  budget de LECTURE (`gardeLecture`) :
+//    · SON texte (ou l'id rendu) retrouvé ⇒ « Envoyé » (`trancher` parti) ;
+//    · la conversation lue EN ENTIER (une page, chaque message écrit porte un auteur lu), aucun message de lui ⇒ « Pas parti »
+//      (`trancher` pas parti) et le registre « jamais deux fois » (`m`) effacé : il redevient envoyable ;
+//    · sinon RIEN n'est conclu, relu plus tard — au plus `AVERIFIER_MAX` relectures (espacées de plus en plus) ; après, la rangée
+//      dit en clair POURQUOI ce n'est pas confirmé (`faits[nid].verifFin.pourquoi`), jamais un faux « envoyé » ni « pas parti ».
+//  Les deux chemins (page et requêtes) comptent leurs relectures de la même façon (`memo[nid] = {at, n}`).
+const AVERIFIER_MAX = 5, AVERIFIER_DELAIS_MS = [0, 10 * 60000, 20 * 60000, 40 * 60000, 60 * 60000];
+const memoAVerifier = (v) => (v && typeof v === 'object' ? { at: Number(v.at) || 0, n: Number(v.n) || 0 } : Number(v) > 0 ? { at: Number(v), n: 1 } : { at: 0, n: 0 });
+const aVerifierDu = (mv, maintenant) => mv.n < AVERIFIER_MAX && !(maintenant - mv.at < (AVERIFIER_DELAIS_MS[mv.n] || AVERIFIER_MS));
+// L'issue d'une conversation relue par les requêtes de la page : true (SON message), false (lue en entier, rien de lui),
+//    sinon { pourquoi } — rien n'est conclu.
+function issueRelectureFavori(c, uid, texte, idMsg) {
+  if (!c) return { pourquoi: 'illisible' };
+  if (messageFavoriDans(c, uid, texte, idMsg)) return true;
+  const ms = Array.isArray(c.messages) ? c.messages : null;
+  if (!ms) return { pourquoi: 'forme' };
+  if (c.has_more === true || c.has_more_messages === true || Number(c.pagination && c.pagination.total_pages) > 1 || (c.pagination && c.pagination.has_next === true)) return { pourquoi: 'incomplete' };
+  if (ms.some((m) => !m || typeof m !== 'object' || (estEcritFavori(m) && texteMessageFavori(m).trim() && !auteurMessageFavori(m)))) return { pourquoi: 'auteur' };
+  if (monMessageFavori(ms, uid) === true) return { pourquoi: 'autre_texte' };
+  return false;
+}
+// 5.552 : CHEMIN DES REQUÊTES seulement (un envoi `req: 1`) — la conversation relue comme la relecture d'après l'envoi
+//    (`messageFavoriRelu`) : GET depuis l'onglet vinted.fr, sans paramètre, une requête, aucune écriture. Rend l'issue
+//    (`issueRelectureFavori`), ou { pause } (refusée, rien n'est parti), { sansPage }, { frein } (403/429/vérification : la pause posée).
+async function relireFavoriParRequetes(acc, uid, e) {
+  const uuid = String((e && e.conv) || '').toLowerCase();
+  if (!(e && e.req) || !RE_UUID_CONV.test(uuid)) return { pourquoi: 'illisible' };
+  const l = await vintedPage(acc, 'GET', adresseMessagerieVinted(acc.domain, uuid), null, { timeoutMs: 12000 });
+  if (l && l.pause && !l.robot) return { pause: true };
+  if (freinFavoriAuto(l)) return { frein: true };
+  if (l && l.sansPage) return { sansPage: true };
+  const c = l && l.ok ? convMessagerieLue(l.json, uuid) : null;
+  return issueRelectureFavori(c, uid, String(e.t || ''), String(e.idm || ''));
+}
 let _aVerifierEnVol = false;
 async function verifierFavorisAVerifier() {
   if (_aVerifierEnVol || _favorisCarteEnVol) return null;
@@ -29402,31 +29445,57 @@ async function verifierFavorisAVerifier() {
     if (!actif || String(actif) !== String(st.uid)) return null;
     const faits = await faitsFavoris(st.uid);
     let memo = {}; try { memo = (await chrome.storage.local.get(AVERIFIER_MEMO))[AVERIFIER_MEMO] || {}; } catch (_) { memo = {}; }
-    const j = jobs.find((x) => { const f = faits[x[0]]; const e = f && f.envoi; return e && ID_INTERFACE.test(String(e.conv || '')) && Date.now() - Number(e.at || 0) > AVERIFIER_APRES_MS && !(Date.now() - Number(memo[x[0]] || 0) < AVERIFIER_MS); });
+    const maintenant = Date.now();
+    const parReq = (e) => !!(e && e.req && RE_UUID_CONV.test(String(e.conv || '')));
+    const j = jobs.find((x) => { const f = faits[x[0]]; const e = f && f.envoi; return e && (ID_INTERFACE.test(String(e.conv || '')) || parReq(e)) && maintenant - Number(e.at || 0) > AVERIFIER_APRES_MS && aVerifierDu(memoAVerifier(memo[x[0]]), maintenant); });
     if (!j) return null;
     const nid = j[0], e = faits[nid].envoi;
     const acc = (await getStoredAccounts()).find((a) => String(a.vinted_user_id) === String(st.uid));
     if (!acc) return null;
     if (await gardeLecture(String(st.uid), acc, 'enligne').catch(() => ({ ok: false }))) return null;
-    memo[nid] = Date.now(); for (const k of Object.keys(memo).slice(0, Math.max(0, Object.keys(memo).length - 200))) delete memo[k];
-    try { await chrome.storage.local.set({ [AVERIFIER_MEMO]: memo }); } catch (_) {}
+    const avant = memoAVerifier(memo[nid]), essai = { at: Date.now(), n: avant.n + 1 };
+    const poserMemo = async (v) => { memo[nid] = v; for (const k of Object.keys(memo).slice(0, Math.max(0, Object.keys(memo).length - 200))) delete memo[k]; try { await chrome.storage.local.set({ [AVERIFIER_MEMO]: memo }); } catch (_) {} };
+    await poserMemo(essai);
+    // 5.552 : rien n'est conclu ⇒ la rangée dit où on en est (relu n fois, prochaine relecture) ; la dernière ⇒ POURQUOI, en clair.
+    const pasSu = async (pourquoi) => {
+      noterDiag('favori_a_verifier_pas_su');
+      const fin = essai.n >= AVERIFIER_MAX;
+      await noterFaitFavori(st.uid, nid, fin ? { verif: { n: essai.n, at: essai.at, pourquoi }, verifFin: { n: essai.n, at: essai.at, pourquoi } } : { verif: { n: essai.n, at: essai.at, pourquoi, prochain: essai.at + (AVERIFIER_DELAIS_MS[essai.n] || AVERIFIER_MS) } });
+      if (fin) { noterDiag('favori_a_verifier_abandon'); logActivity('💬 Favori « à vérifier » : pas confirmé après ' + essai.n + ' relectures sur Vinted — VRM ne le relit plus.'); }
+      return { nid, verdict: null, pourquoi, essai: essai.n, fin };
+    };
     noterDiag('favori_a_verifier_relu');
+    let parti = null;
+    if (parReq(e)) {
+      // 5.552 : la conversation relue comme après l'envoi — la page la relit (GET, sans paramètre), une requête, aucune écriture.
+      //    La lecture elle-même vit dans le chemin des REQUÊTES (`relireFavoriParRequetes`) : le chemin de la PAGE (ici, branche
+      //    `else`) reste sans aucune requête de VRM (audit-favoris-discretion D5b).
+      const iss = await relireFavoriParRequetes(acc, st.uid, e);
+      if (iss && iss.pause) { await poserMemo(avant); noterDiag('favori_a_verifier_pause'); return { nid, verdict: null, pourquoi: 'pause' }; }   // rien n'est parti : pas compté
+      if (iss && iss.sansPage) { await poserMemo(avant); return { nid, verdict: null, pourquoi: 'onglet' }; }   // pas d'onglet vinted.fr : rien n'est parti
+      if (iss && iss.frein) { noterDiag('favori_a_verifier_frein'); return pasSu('frein'); }
+      if (iss === true || iss === false) parti = iss;
+      else return pasSu(iss.pourquoi);
+    } else {
     const lp = await lirePageVinted(acc, 'lireConversation', { conv: String(e.conv), route: RE_UUID_CONV.test(String(e.route || '')) ? String(e.route) : '', cherche: String(e.t || ''), recharger: true });
-    if (!lp || !lp.ok || !lp.lu) { noterDiag('favori_a_verifier_illisible'); return { nid, verdict: null }; }
+    if (!lp || !lp.ok || !lp.lu) { noterDiag('favori_a_verifier_illisible'); return pasSu('illisible'); }
     const L = lp.lu;
     const ca = L.ancien && L.ancien.conversation && typeof L.ancien.conversation === 'object' && String(L.ancien.conversation.id) === String(e.conv) ? L.ancien.conversation : null;
     const cn = !ca && L.nouveau ? (L.nouveau.conversation && typeof L.nouveau.conversation === 'object' ? L.nouveau.conversation : L.nouveau) : null;
     const lue = ca || cn;
     const msgs = lue && Array.isArray(lue.messages) ? lue.messages : null;
     const plusLoin = !!(lue && (lue.has_more === true || lue.has_more_messages === true || Number(lue.pagination && lue.pagination.total_pages) > 1 || (lue.pagination && lue.pagination.has_next === true)));
-    let parti = null;
     if (L.texteVu === true) parti = true;
     else if (msgs) { const m = monMessageFavori(msgs, st.uid); if (m === true) parti = true; else if (m === false && !plusLoin) parti = false; }
-    if (parti === null) { noterDiag('favori_a_verifier_pas_su'); return { nid, verdict: null }; }
+    if (parti === null) return pasSu(!msgs ? 'illisible' : plusLoin ? 'incomplete' : 'auteur');
+    }
     const r = await apiFavorisCarte(String(st.uid), 'trancher', { notificationId: nid, parti, preuve: 'page' });
-    if (!r.ok) { noterDiag('favori_a_verifier_serveur'); return { nid, verdict: null }; }
-    if (parti) await noterFaitFavori(st.uid, nid, { m: Date.now(), vuPage: Date.now() });
-    else if (/^[1-9]\d{0,19}$/.test(String(e.item || '')) && /^[1-9]\d{0,19}$/.test(String(e.qui || ''))) await effacerRegistreFavori(st.uid, e.item, e.qui, 'm');
+    if (!r.ok) { await poserMemo(avant); noterDiag('favori_a_verifier_serveur'); return { nid, verdict: null, pourquoi: 'serveur' }; }   // VRM pas joint : relu plus tard, pas compté
+    if (parti) await noterFaitFavori(st.uid, nid, { m: Date.now(), vuPage: Date.now(), verif: null, verifFin: null });
+    else {
+      await noterFaitFavori(st.uid, nid, { verif: null, verifFin: null, pasParti: Date.now() });
+      if (/^[1-9]\d{0,19}$/.test(String(e.item || '')) && /^[1-9]\d{0,19}$/.test(String(e.qui || ''))) await effacerRegistreFavori(st.uid, e.item, e.qui, 'm');
+    }
     noterDiag(parti ? 'favori_a_verifier_parti' : 'favori_a_verifier_pas_parti');
     try { const g = await apiFavorisCarte(String(st.uid), null); const st2 = (await lireEtatFavorisCarte()) || st; if (g.ok && g.json && g.json.vue) { const jb = jobsDuLot(g.json.vue, st2.sel); if (jb) st2.jobs = jb; if (g.json.carte) st2.file = g.json.carte; await poserEtatFavorisCarte(st2); } } catch (_) {}
     logActivity(parti ? '💬 Favori « à vérifier » : le message est bien dans la conversation (vu par la page).' : '💬 Favori « à vérifier » : aucun message de toi dans la conversation (vu par la page) — pas parti.');
