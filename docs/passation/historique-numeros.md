@@ -1495,3 +1495,31 @@ navigateur. Correction : `ajouterNumerosHorsEcran` (la règle « déjà pris » 
 `vinted_sale_overrides` EN ATTENTE COMPRIS (`chargerPublie`) ; la passe ventes ajoute ses N° neufs au pool (ajout seul).
 Aucun N° existant touché, `doublonsAReattribuer` inchangé. Banc rouge sur main (2/2), vert après (2/2) ; la même correction
 lue par `load` (sans l'attente) reste rouge. `audit-numeros-deja-pris` (règle exécutée, 5 mutations) rouge sur main. Détail : `docs/passation/2026-12-05-vitesse-ventes.md`.
+
+### 5 déc. — « Vois-tu encore des N° en rouge dans Stock ? » : vérifié, un faux rouge retiré
+Julien : « en théorie c'est impossible, vérifie ». La chaîne entière est maintenant EXÉCUTÉE par
+`scripts/audit-rouge-stock-vrai.cjs` (vm, le code tel qu'écrit) : `porteursNum` (Comptabilite.jsx) →
+`conflitsDeNumeros` → la liste publiée `vrm_num_doublons` → la lecture du Stock (`doublonsStock`) →
+`doublonsAReattribuer` puis un second tour. Fixtures inventées (dépôt public).
+- **Jamais rouge, vérifié** : paire vendue et partie (annonce encore dans une lecture d'avant la vente) ;
+  vente à poster + SA propre annonce (identité par la transaction, par la photo) ; annonce masquée / en
+  pause (seule, ou lue aussi en ligne) ; paire republiée (ancienne supprimée ; ou les deux en ligne, réunies
+  par la carte ambre) ; la même paire sur Vinted + eBay (SKU) + Leboncoin (référence) — `porteursNum` ne
+  lit que Vinted et le garage ; « B124 » ≠ « 124 » ; « 007 » sur l'annonce et « 7 » sur sa vente ;
+  « à confirmer » ; vente annulée ; annonce + sa case du garage.
+- **Toujours rouge, puis réglé seul** : deux annonces différentes (même titre), vente à poster + une AUTRE
+  annonce, « 007 » et « 7 » sur deux paires, une en ligne + une AUTRE masquée ; deux cases du garage
+  restent rouges (deux cartons, rien n'est deviné).
+- **Le faux rouge trouvé (F3)** : une vente VUE PAR E-MAIL, à poster, dont la transaction n'est pas captée et
+  sans photo exacte, reçoit le N° de SON annonce par le bordereau capté (`numeroVenteEmail`, source
+  « annonce » : `labelsCaptes[tx].item`), mais `porteursNum` ne posait comme identité que
+  `identiteAnnonce(o)` (transaction, e-mail relié, photo) ⇒ `item: null` ⇒ l'annonce encore lue en ligne
+  et sa propre vente comptaient pour DEUX paires ⇒ rouge dans le Stock, et `doublonsAReattribuer` (qui ne
+  devine pas sans identité) ne le réglait jamais. Corrigé : `item: identiteAnnonce(o) || itemDuBordereau(o)`
+  (l'annonce que porte le bordereau de CETTE transaction, lue dans la transaction par l'extension — une
+  identité, jamais le titre). Preuves : rouge sur `origin/main` 2eb4bba (F3, arbre extrait par
+  `git archive`), vert après ; `--prouve` : 5 mutations sur 5 rougissent (bordereau ignoré, vente partie
+  comptée présente, numéros hors `cleNum`, vente annulée redevenue porteur, règlement muet).
+- **Non mesuré** : sa vraie base (lecture seule non faite ici) ; une liste `vrm_num_doublons` publiée par
+  un autre écran reste lue telle quelle par le Stock tant que Ventes/Aujourd'hui ne l'a pas republiée
+  (« pas su » ⇒ la dernière valeur) — un rouge peut donc survivre jusqu'à la prochaine lecture complète.
