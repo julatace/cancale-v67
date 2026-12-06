@@ -3119,7 +3119,15 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 
 Geste d’installation d’avant : - Installer l’extension **5.521.0** (favoris par la page de la demande ; 5.519.0 pop-up captés en cartes ; contient 5.518.0 messages à distance, 5.517.0 favoris, 5.510.0 commandes, 5.501.0 favoris par la page ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`), puis ouvrir « Mes commandes » (Ventes, Achats) sur vinted.fr ; migration 052 (« B007 » = « B7 ») facultative, pas appliquée.
 ### Ligne déplacée telle quelle de CLAUDE.md §9 (6 déc., webkit-vert, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration)
+- **5 déc. · Soir** : admin lots 1-2, incident e-mails 503 (script recollé, une alerte par incident, 3 quarantaines iCloud rendues réclamables), extension 5.549–5.551, découpe C close (déjà faite par le build), B' arrêté · `2026-12-05-reprise-orchestrateur.md` · geste : installer 5.551.
+
+### Lignes de §9 déplacées de CLAUDE.md le 6 déc. (telles quelles)
 - **5 déc. · Faux N° rouge du Stock (bordereau)** retiré · `historique-numeros.md` · geste : aucun.
+- **5 déc. · Sombre ardoise** #C9D6E3, vert = hausse (banc `sombre-ardoise`).
 
 ### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration)
+- **5 déc. · Favoris « à vérifier » réglés seuls** : relus après la pause (ext. 5.552.0, `averifierseul`) ⇒ Envoyé / Pas parti ; 5 relectures puis la raison. `historique-favoris-messages.md` (5 déc.). Geste : installer 5.552.0.
+- **5 déc. · Faux N° rouge du Stock (bordereau)** retiré · `historique-numeros.md` · geste : aucun.
+- **5 déc. · Sombre ardoise** #C9D6E3, vert = hausse (banc `sombre-ardoise`).
 - **5 déc. · Soir** : admin lots 1-2, incident e-mails 503 (script recollé, une alerte par incident, 3 quarantaines iCloud rendues réclamables), extension 5.549–5.551, découpe C close (déjà faite par le build), B' arrêté · `2026-12-05-reprise-orchestrateur.md` · geste : installer 5.551.
