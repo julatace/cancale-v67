@@ -79,3 +79,14 @@ le cron de `main` ; `--prouve` : 18/18 mutations rouges.
   (`lecture_orders_sold_404`) rendrait le message « Vinted a changé » sûr dès un
   compte. Lot de l'agent du panneau.
 - La lecture des ventes elle-même (404 depuis le 23 nov.) n'est pas réparée ici.
+
+## 6 déc. — repris sur main (claude/fin-1577, remplace #1577)
+
+Vraie fusion dans main. Conflits réglés en gardant main : `api/ship-reminders.js` (`_banc` = la sonde des captures du
+1er déc. ET `gardeFraicheur` ; `fraicheur` ajouté aussi au retour « relance après 9 h » du 5 déc.), `api/widget.js` (les deux
+imports), `audit-rappels-paire` (la sonde des captures exclue ET la date de lecture admise), Ventes (la barre « Plateformes ·
+Comptes » du 5 déc. gardée, « données du … » posée dessous, `FiltrePlateformes` retiré par main non remis), i18n.
+La sonde des captures (`api/_lib/sonde-captures.js`, propriétaire, tous comptes) et cette garde (vendeur, compte par compte,
+« Tout va bien ? » et « données du … ») sont complémentaires.
+Preuves : `audit-garde-fraicheur` 56 verts, `--prouve` 22/22 ; banc `garde-fraicheur` vert (casse + vide), 15 rouges sur le
+build de main ; `audit-rappels-paire` 16/16.
