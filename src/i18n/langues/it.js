@@ -10,6 +10,7 @@ import ecran_repub_lbc_suppr_vc from './it/repubLbcSupprVc.js';   // (4 déc., e
 import ecran_gestes_partout from './it/gestesPartout.js';   // (3 déc., lot gestes-partout) « Partout » sur la fiche
 import ecran_etat_lecture from './it/etatLecture.js';   // (1er déc., lot sonde-captures) l’état d’une lecture
 import ecran_numeros_debutant from './it/numerosDebutant.js';   // (1er déc., lot debutant-5) Numéros de rangement : schéma, deux choix
+import ecran_choix_compte from './it/choixCompte.js';   // (4 déc., lot selecteur-comptes) le choix de compte
 import ecran_cloture_simple from './it/clotureSimple.js';   // (1er déc.) « Clôturer l'année » simple
 import ecran_argent_simple from './it/argentSimple.js';   // (1er déc.) Argent simple   // (1er déc.) « Clôturer l'année » simple
 import ecran_tableau_entreprise from './it/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
@@ -53,6 +54,7 @@ import ecran_serveur from './it/serveur.js';
 import ecran_etat_comptes from './it/etatComptes.js';   // (5 déc., sante-comptes) « État des comptes »
 import ecran_brancher from './it/brancher.js';   // (1er déc.) « Brancher VRM » : un parcours, un état   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './it/agir.js';
+import ecran_favoris_pilote from './it/favorisPilote.js';   // (5 déc., ext. 5.560) les favoris pilotés depuis VRM
 import ecran_contre_offre from './it/contreOffre.js';   // (30 nov., ext. 5.472) contre-offres par la page, trois sites
 import ecran_offres_partout from './it/offresPartout.js';   // (1er déc., ext. 5.474) « Faire une offre » à l’acheteur, contre-offre eBay gardée
 import ecran_vc_accepter_offre from './it/vcAccepterOffre.js';   // (30 nov., ext. 5.467) accepter une offre Vestiaire par la page   // (24 nov.) agir seulement si l'extension est connectée
@@ -76,6 +78,7 @@ import ecran_ext5428 from './it/ext5428.js';   // (21 nov.) ext. 5.428   // (21 
 import ecran_relier_retires from './it/relierRetires.js';   // (21 nov.) relier ce qui est chez moi, colis non retirés, remboursés hors dépenses
 import ecran_colis_non_retire from './it/colisNonRetire.js';   // (30 nov.) colis pas retiré : retourné, remboursé
 import ecran_achats_suivi from './it/achatsSuivi.js';   // (29 nov.) Achats : transporteur, suivi, point et code de chaque achat
+import ecran_achats_suivi_complet from './it/achatsSuiviComplet.js';   // (1er déc.) transporteur de chaque achat, argent à revenir, points relais
 import ecran_achats_colis from './it/achatsColis.js';
 import ecran_import_achats_csv from './it/importAchatsCsv.js';   // (3 déc.) importer les achats d'un autre outil (CSV)
 import ecran_achats_kops from './it/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
@@ -2553,6 +2556,7 @@ export default {
   ...ecran_etat_comptes,
   ...ecran_connexions_ext,
   ...ecran_agir,
+  ...ecran_favoris_pilote,
   ...ecran_messagesPro,
   ...ecran_apresFinale,
   ...ecran_styleClarte,
@@ -2605,6 +2609,7 @@ export default {
   ...ecran_sneakers,
   ...ecran_banque_factures,
   ...ecran_achats_suivi,
+  ...ecran_achats_suivi_complet,
   ...ecran_achats_colis,
   ...ecran_achats_kops,
   ...ecran_import_achats_csv,
@@ -2627,4 +2632,5 @@ export default {
   ...ecran_numeros_debutant,
   ...ecran_parite_app,
   ...ecran_espace_demo,
+  ...ecran_choix_compte,
 };

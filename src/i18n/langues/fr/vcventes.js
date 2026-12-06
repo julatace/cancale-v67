@@ -34,4 +34,13 @@ export default {
   "vcventes.aExpedierTete": "{n} à envoyer",
   "vcventes.auMoins": "(au moins)",
   "vcventes.colPrix": "Prix",
+  "vcventes.res.enCours": "En cours",
+  "vcventes.res.finalisees": "Finalisées",
+  "vcventes.res.annulees": "Annulées",
+  "vcventes.res.vendu": "Vendu",
+  "vcventes.res.benefice": "Bénéfice",
+  "vcventes.res.aVenir": "À venir",
+  "vcventes.res.auMoins": "au moins",
+  "vcventes.res.sur": "{n} sur {total}",
+  "vcventes.res.vers": "vers le {date}",
 };

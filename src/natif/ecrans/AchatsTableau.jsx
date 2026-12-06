@@ -131,9 +131,12 @@ const jourCourtMs = (ms) => { try { return ms != null ? new Date(ms).toLocaleDat
 function CelluleTransporteur({ l }) {
   if (!(l.transporteur && l.transporteur.nom) && !l.suivi) return <Manque l={l}/>;
   return (
-    <span className="ak-transp" data-achat-transporteur={(l.transporteur && l.transporteur.cle) || ''}>
-      {l.transporteur && l.transporteur.nom ? <span className="n-tt-transporteur">{l.transporteur.logo}<span>{l.transporteur.nom}</span></span> : null}
-      {l.suivi ? <NumeroSuivi suivi={l.suivi}/> : null}
+    // (1er déc., achats-suivi-complet) « Pas encore dit » (pictogramme neutre) porte SA raison en infobulle — jamais un transporteur
+    // deviné ; sans n° de suivi, le « — » dit pourquoi (`Manque`) sous le transporteur.
+    <span className="ak-transp" data-achat-transporteur={(l.transporteur && l.transporteur.cle) || ''} data-achat-transporteur-raison={(l.transporteur && l.transporteur.raison) || undefined}>
+      {l.transporteur && l.transporteur.nom ? <span className={'n-tt-transporteur' + (l.transporteur.raison ? ' is-pas-dit' : '')}
+        title={l.transporteur.raison ? tr('asc.raison.' + l.transporteur.raison) : undefined}>{l.transporteur.logo}<span>{l.transporteur.nom}</span></span> : null}
+      {l.suivi ? <NumeroSuivi suivi={l.suivi}/> : <Manque l={l}/>}
     </span>
   );
 }
@@ -186,7 +189,8 @@ function CarteTel({ l, x, onCode, onSuivi, Icon }) {
       <span className="ak-ct-puces">
         <span className="n-tt-etiquette" data-tt-ton={l.statut === 'retirer' ? 'accent' : l.statut === 'arrive' ? 'vert' : l.statut === 'route' ? 'teal' : 'neutre'} title={l.statutTitre || undefined}>{l.statutLibelle}</span>
         <AnneauDelai d={l.delai}/>
-        {l.transporteur && l.transporteur.nom ? <span className="ak-ct-transp">{l.transporteur.logo}<span>{l.transporteur.nom}</span></span> : null}
+        {l.transporteur && l.transporteur.nom ? <span className={'ak-ct-transp' + (l.transporteur.raison ? ' is-pas-dit' : '')} data-achat-transporteur={l.transporteur.cle || ''}
+          data-achat-transporteur-raison={l.transporteur.raison || undefined} title={l.transporteur.raison ? tr('asc.raison.' + l.transporteur.raison) : undefined}>{l.transporteur.logo}<span>{l.transporteur.nom}</span></span> : null}
         {l.t != null ? <span className="ak-ct-date">{jourCourtMs(l.t)}</span> : null}
       </span>
       {l.statut === 'retirer' || l.suivi || (l.point && !(l.groupe && l.groupe.sorte === 'point' && l.groupe.point)) ? (
@@ -228,7 +232,7 @@ export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], ac
     { cle: 'prix', libelle: tr('tableau.col.prixPaye'), num: true, defaut: false, trierMenu: true, tri: (l) => valeurTriArticle(l, 'prix'), rendu: (l) => l.prix || null },
     { cle: 'marque', libelle: tr('ac.filtre.marque'), defaut: false, trierMenu: true, tri: (l) => valeurTriArticle(l, 'marque'), rendu: (l) => (l.champs && l.champs.marque) || null },
     { cle: 'taille', libelle: tr('ac.filtre.taille'), defaut: false, trierMenu: true, tri: (l) => valeurTriArticle(l, 'taille'), rendu: (l) => (l.champs && l.champs.taille) || null },
-    { cle: 'transporteur', libelle: tr('tableau.col.transporteur'), replieVide: true, trierMenu: true, vide: (l) => !(l.transporteur && l.transporteur.nom) && !l.suivi, tri: (l) => (l.transporteur && l.transporteur.nom) || null,
+    { cle: 'transporteur', libelle: tr('tableau.col.transporteur'), replieVide: true, trierMenu: true, vide: (l) => !(l.transporteur && l.transporteur.nom) && !l.suivi, tri: (l) => (l.transporteur && !l.transporteur.raison && l.transporteur.nom) || null,
       rendu: (l) => <CelluleTransporteur l={l}/> },
     { cle: 'retrait', libelle: tr('ac.col.point'), replieVide: true, trierMenu: true, vide: (l) => !l.point || !!(l.groupe && l.groupe.sorte === 'point' && l.groupe.point), tri: (l) => (l.point ? [l.point.nom, l.point.adresse].join(' ') : '') || null,
       rendu: (l) => <CellulePoint l={l}/> },
