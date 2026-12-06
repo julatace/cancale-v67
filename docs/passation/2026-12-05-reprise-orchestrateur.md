@@ -59,3 +59,13 @@ Fusion : `gh api -X PUT repos/julatace/cancale-v67/pulls/N/merge -f merge_method
 
 ## 6. Règles qui ne bougent pas (rappel court ; tout est dans CLAUDE.md)
 Base de prod en lecture seule, agrégats seulement ; aucune donnée réelle, aucun pseudo ni secret dans le dépôt (PUBLIC) ; jamais demander une clé dans le chat ; migrations/SQL appliqués seulement par l'orchestrateur après essai annulé ; 12 fonctions `api/` max ; tout texte visible par `tr()` (5 langues) + ligne dans `src/nouveautes.js` ; pas de modèle dans les commits ; design gris (#22262B / #2E3339 / #383E45 / #474E56), pas de noir hors pop-up, rouge = doublon de N° seulement, ni violet ni orange ; Ma journée intouchée ; favoris par les requêtes de la page vinted.fr (liste blanche, 20–60 s au hasard, plafonds, pause 403/429, arrêt au captcha, « envoyé » seulement relu).
+
+## 7. Ajouts du 6 déc. (nuit)
+- #1787 (CLAUDE.md §9) et #1788 (Achats, ligne plateforme, accord de Julien) FUSIONNÉES.
+- Bug signalé par Julien, sur téléphone : « je ne peux pas remettre en liste une fois que j'ai mis l'autre option » (Achats, et peut-être ailleurs). Confié à **A2**, avec banc, PR et avant/après. Écran exact demandé à Julien.
+- Demande de Julien : « réédite TOUS les paramètres, design plus clair, réorganise ». Confié à **A3** :
+  1. inventaire ;
+  2. nouvelle organisation ;
+  3. ARTEFACT avant/après à montrer à Julien AVANT de coder ;
+  4. puis les PR.
+- « finir tout ce que tu avais fait » : il ne reste rien d'ouvert de la liste §3 hormis ces deux chantiers et les réponses de Julien (§4).
