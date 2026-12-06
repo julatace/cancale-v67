@@ -45,7 +45,7 @@
 //      à froid, puis deux fois à chaud (service worker et copie d'écran rangés) — premier rendu, copie datée à l'écran, écran
 //      PRÊT avec ses vraies données, JS reçu, lectures, octets servis par la base, tâches longues. `SEUILS_11` : les cibles (CI
 //      « Vitesse d'ouverture »). Sans sonde par image ni film (ils coûtaient le processeur mesuré). DEBUG=1 : ce que l'écran
-//      attend, ses lectures, la taille du DOM ; PROFIL=<f> / TRACE=<f> : profil processeur / trace Chrome de la 2e ouverture.
+//      attend, ses lectures, la taille du DOM ; PROFIL=<f> / TRACE=<f> : profil processeur / trace Chrome de la 2e ouverture (TRACE_CAT=<cat,…> : catégories en plus, ex. le coût par sélecteur).
 //  Données inventées ; rien ne sort de la machine (garde réseau des bancs).
 // ════════════════════════════════════════════════════════════════════════════
 require('./_porte-banc.cjs');
@@ -555,7 +555,7 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
       const profil = process.env.PROFIL && quoi === (process.env.PROFIL_QUOI || 'cache chaud (2e)');   // PROFIL_QUOI='à froid' : l'ouverture à froid
       // TRACE=<fichier> : la trace de Chrome (style, mise en page, scripts) de la 2e ouverture à chaud — diagnostic seulement.
       const trace = process.env.TRACE && quoi === 'cache chaud (2e)';
-      if (trace) await pg.context().browser().startTracing(pg, { path: process.env.TRACE, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.invalidationTracking', 'v8', 'blink'] });
+      if (trace) await pg.context().browser().startTracing(pg, { path: process.env.TRACE, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.invalidationTracking', 'v8', 'blink', ...String(process.env.TRACE_CAT || '').split(',').filter(Boolean)] });
       if (profil) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); }
       await pg.goto(url, { waitUntil: 'commit' }).catch(() => {});
       let pret = null;

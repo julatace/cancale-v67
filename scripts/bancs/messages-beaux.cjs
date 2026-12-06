@@ -10,7 +10,7 @@
 //    E3 la ligne est refusée avec une raison ⇒ « Échec », la raison écrite, « Réessayer » ; le toucher dépose UNE nouvelle
 //       commande avec le MÊME texte
 //    E4 accepter l'offre (SA confirmation) ⇒ la ligne « fait » ⇒ « Offre acceptée · 70 € » + l'heure REMPLACE les boutons
-//    E5 palette : fond graphite #22262B, bulle reçue #2E3339 (sombre) ; aucune couleur bleue, violette, orange ou ambre
+//    E5 palette : fond graphite #22262B, bulle reçue #2E3339 (sombre) ; aucune couleur bleue (sauf l'ardoise #C9D6E3 du plein, 5 déc.), violette, orange ou ambre
 //       dans le fil ; le vert (#5BD68F) seulement sur un état fait
 //    E6 aucune erreur de page, aucun débordement horizontal, cibles ≥ 44 px pour « Réessayer »
 //  (3 déc., 2e passe — les défauts NETS vus sur les captures, chacun un contrôle rouge sur la 1re passe) :
@@ -177,7 +177,9 @@ const couleurs = () => {
     for (const [k, v] of [['fond', cs.backgroundColor], ['texte', el.childElementCount === 0 && el.textContent.trim() ? cs.color : '']]) {
       const c = rgb(v); if (!c) continue; const [h, s, l] = hsl(c); if (s < 0.3 || l < 0.12 || l > 0.95) continue;
       const nom = (el.className && String(el.className.baseVal != null ? el.className.baseVal : el.className)).slice(0, 60) + ' ' + k + ' ' + v;
-      if ((h >= 15 && h < 55) || (h >= 185 && h < 330)) fautes.push(nom);
+      // (5 déc., « passe en ardoise ») l'ARDOISE du plein de la nuit (#C9D6E3, gris bleuté pâle) n'est pas « du bleu » : permise.
+      const ardoise = /\b201, 214, 227\b/.test(v);
+      if ((h >= 15 && h < 55) || (h >= 185 && h < 330 && !ardoise)) fautes.push(nom);
       else if (h >= 90 && h < 185) verts.push({ nom, fait: !!el.closest('[data-mb-ton="ok"]') });
     }
   }
