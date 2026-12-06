@@ -69,7 +69,6 @@
 .vrm-arr-coche { display: inline-grid; place-items: center; }
 @media (prefers-reduced-motion: no-preference) {
   .vrm-arr-carte { animation: vrm-arr-fondu 240ms var(--cc-glisse, cubic-bezier(.32, .72, 0, 1)) calc(var(--vrm-arr-i, 0) * 15ms) backwards; }
-  .vrm-arr-pied[data-eclat] .vrm-arr-coche { animation: vrm-arr-coche 220ms cubic-bezier(.32, .72, 0, 1) backwards; }
 }
 @keyframes vrm-arr-fondu { from { opacity: 0; transform: translate3d(0, 8px, 0) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes vrm-arr-coche { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }

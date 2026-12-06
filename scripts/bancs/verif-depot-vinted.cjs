@@ -15,6 +15,7 @@
 //      page n'a reçu aucun clic de l'extension ; aucune requête réseau de l'encart ;
 //   F. un N° neuf et un bon prix ⇒ aucun encart ; aucune erreur ; captures regardées
 //      (<tmp>/verif-depot-*.png).
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path'), fs = require('fs'), http = require('http'), os = require('os');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { faireFond } = require('../_fond-vm.cjs');

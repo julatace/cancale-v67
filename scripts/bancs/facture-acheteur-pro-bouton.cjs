@@ -187,9 +187,34 @@ const ongletVentes = async (pg, n) => {
           const lignes = await s.locator('[data-fa-ligne]').count();
           const rc = s.locator(`[data-fp-a-envoyer-tx="${TC}"]`);
           const txt = await rc.innerText();
-          dit(lignes >= 3 && /52,00/.test(txt) && /Pas prouvée/.test(txt) && /Pro/.test(txt) && !/Vinted n’a encore rien transmis/.test(txt) && await rc.locator('[data-fa-ligne-geste="pourquoi"]').count() === 1,
-            'C3 chaque rangée : titre, prix, pastille d’état, Pro, compte · acheteur · date, UN geste — la raison n’y est pas répétée', txt);
-          dit(await s.locator(`[data-fp-a-envoyer-tx="${TB}"] [data-fa-ligne-geste="envoyer"]`).count() === 1, 'C4 la prête par la transaction : « Envoyer »');
+          // (5 déc., Argent lisible) Les rangées sont RANGÉES PAR ÉTAT : l'état est le titre du groupe (plus une pastille par rangée),
+          // la rangée entière se touche (UN geste), le nom de l'acheteur n'est plus écrit (la feuille le montre).
+          const grpC = await rc.evaluate((e) => { const g = e.closest('[data-fa-groupe]'); return g ? g.getAttribute('data-fa-groupe') : ''; });
+          dit(lignes >= 3 && /52,00/.test(txt) && !/Pas prouvée/.test(txt) && !/Vinted n’a encore rien transmis/.test(txt) && !/Noa Exemple/.test(txt) && /^attente-/.test(grpC)
+            && await rc.locator('[data-fa-ligne-geste]').count() === 1,
+            'C3 chaque rangée : titre, prix, compte · date, dans le groupe de SON état, UN geste (la rangée) — ni la raison, ni le nom de l’acheteur', { txt, grpC });
+          const grpB = await s.locator(`[data-fp-a-envoyer-tx="${TB}"]`).evaluate((e) => { const g = e.closest('[data-fa-groupe]'); return g ? g.getAttribute('data-fa-groupe') : ''; });
+          dit(grpB === 'pretes' && await s.locator('[data-fa-groupe="pretes"] [data-fp-tout-envoyer]').count() === 1, 'C4 la prête par la transaction : dans « Prêtes à envoyer », sous LE geste du groupe', grpB);
+          // (5 déc., Julien : « un logo facture à la place de Pourquoi et Envoyer ») C6 : aucune ligne ne porte de bouton TEXTE « Pourquoi » /
+          // « Envoyer » ; chaque ligne porte UN bouton icône facture, son état (`data-fa-icone-etat`) = celui de la vente, 44 px ; le titre dit
+          // « Factures acheteurs » (`data-fa-titre-acheteurs`).
+          const c6 = await s.evaluate((d) => {
+            const ETAT = { 'a-envoyer': 'prete', 'pas-prouvee': 'attente', 'a-annuler': 'avoir' };
+            const L = [...d.querySelectorAll('[data-fa-ligne]')];
+            return { n: L.length, titre: !!d.querySelector('[data-fa-titre-acheteurs]'),
+              texte: L.flatMap((l) => [...l.querySelectorAll('button')].filter((b) => /^(Pourquoi|Envoyer)$/i.test((b.innerText || '').trim())).map(() => l.getAttribute('data-fa-ligne'))),
+              faux: L.filter((l) => { const ic = l.querySelectorAll('button[data-fa-icone-etat]'); const e = l.getAttribute('data-fp-a-envoyer-etat');
+                const r = ic[0] && ic[0].getBoundingClientRect();
+                return ic.length !== 1 || ic[0].getAttribute('data-fa-icone-etat') !== (ETAT[e] || 'verifier') || !r || r.width < 43.5 || r.height < 43.5 || !ic[0].querySelector('svg'); }).map((l) => l.getAttribute('data-fa-ligne')) };
+          });
+          const c7 = await s.evaluate((d) => { const f = (e) => { if (!e) return null; const cs = getComputedStyle(e); return { bg: cs.backgroundColor, op: cs.opacity, color: cs.color, cl: e.className }; };
+            const disque = (k) => { const b = d.querySelector(`[data-fa-icone-etat="${k}"]`); return b ? (b.querySelector('.vrm-fa-icone-disque') || b) : null; };
+            return { prete: f(disque('prete')), attente: f(disque('attente')) }; });
+          if (process.env.SONDE_CSS) console.log(JSON.stringify(await s.evaluate((d) => { const el = d.querySelector('[data-fa-icone-etat="prete"]'); const out = [];
+            const parcourt = (rules) => { for (const r of rules) { if (r.cssRules && !r.selectorText) parcourt(r.cssRules); else if (r.selectorText) { try { if (el.matches(r.selectorText) && /background/.test(r.style.cssText)) out.push(r.selectorText.slice(0, 160) + ' => ' + r.style.cssText.slice(0, 120)); } catch (_) {} } } };
+            for (const sh of document.styleSheets) { try { parcourt(sh.cssRules); } catch (_) {} } return out; })));
+          dit(!!c7.prete && !!c7.attente && (c7.prete.bg !== c7.attente.bg || c7.prete.op !== c7.attente.op) && c7.prete.op === '1', 'C7 prête = icône pleine, en attente = icône atténuée (fond ou opacité différents)', c7);
+          dit(c6.n >= 3 && c6.titre && !c6.texte.length && !c6.faux.length, 'C6 chaque ligne : UN bouton icône facture (son état, 44 px), aucun bouton texte « Pourquoi »/« Envoyer » ; titre « Factures acheteurs »', c6);
           const m = await mesure(o.pg); dit(m.deb <= 1 && !m.hors.length, 'K4 Factures : rien ne déborde', m);
           if (tel) { const h = await s.locator('[data-fa-ligne-geste]').first().evaluate((x) => x.getBoundingClientRect().height); dit(h >= 43.5, 'K5 le geste de rangée : 44 px au doigt', h); }
           await s.scrollIntoViewIfNeeded();

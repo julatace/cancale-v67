@@ -1,0 +1,194 @@
+#!/usr/bin/env node
+// ════════════════════════════════════════════════════════════════════════════
+//  AUDIT « CHAQUE BOUTON D'ACTION PASSE LA PORTE » (1er déc., lot agir-connecte-partout) — node scripts/audit-agir-boutons.cjs
+//  Julien : « Je peux agir que si l'extension est connectée dessus. Si elle n'est pas connectée, floute le bouton ou rends-le
+//  impossible à appuyer, avec un petit message à côté : l'extension n'est pas connectée, tu ne peux pas agir. »
+//
+//  1. EXÉCUTE la ligne courte (src/agir/court.js) : chaque raison de la porte a SA famille, aucune n'est « ok », une
+//     raison inconnue vaut « pas connectée », une extension trop ancienne n'est jamais dite « pas connectée » (§5) ;
+//     les clés `agir.court.*` existent dans les 5 langues, courtes (≤ 6 mots).
+//  2. EXÉCUTE `jugerCibles` (src/agir/porte.js) : 50 comptes aux mêmes noms, un seul connecté — un geste sur des cibles
+//     toutes déconnectées est refusé, une seule cible connectée suffit, aucune cible = refusé (jamais « ok » par défaut).
+//  3. L'INVENTAIRE : chaque bouton d'action de l'app (Vinted, Leboncoin, Vestiaire, eBay, À distance) est nommé ici avec
+//     SA porte (le texte qui l'éteint d'avance). Un bouton dont la porte disparaît ⇒ rouge.
+//  4. LES DÉPARTS : chaque appel qui fait partir un geste (`ouvrirPanneau(`, `envoyerGeste(`, `envoyerSerie(`,
+//     `republierDansApp(`, `agirOuPanneau(`) est compté par fichier ; un appel NEUF non inventorié ⇒ rouge (il faut
+//     l'ajouter ici avec la porte de SON bouton).
+//  5. La phrase visible d'un bouton éteint est LA ligne courte (`PasConnectee` / `texteCourt`), jamais le paragraphe.
+//  `--prouve` : chaque bouton de l'inventaire, porte retirée (copie de src/ dans un dossier temporaire), doit rougir.
+//  `AGIR_SRC=<dossier src>` : lancer sur un autre arbre (origin/main : rouge, la ligne courte n'y existe pas).
+// ════════════════════════════════════════════════════════════════════════════
+const fs = require('fs'), path = require('path');
+const { spawnSync } = require('child_process');
+const RACINE = path.join(__dirname, '..');
+const SRC = process.env.AGIR_SRC || path.join(RACINE, 'src');
+
+// [nom, fichier, porte (texte exact qui éteint le bouton), remplacement qui RETIRE la porte (la mutation)]
+const BOUTONS = [
+  ['BoutonAgir (Répondre, offres, contre-offre, faire une offre, Vestiaire, eBay…)', 'agir/Agir.jsx', "onClick={v.ok ? onClick : undefined} attrs={a}", 'onClick={onClick} attrs={a}'],
+  ['BoutonAgir : la ligne courte', 'agir/Agir.jsx', "raison={v.ok || decrit ? '' : <PasConnectee verdict={v}/>}", "raison={''}"],
+  ['BoutonCibles (une sélection)', 'agir/Agir.jsx', "onClick={j.ok ? onClick : undefined} attrs={{ ...attrsPorte(j.verdict, site, geste)", 'onClick={onClick} attrs={{ ...attrsPorte({ ok: true }, site, geste)'],
+  ['Composer « Répondre »', 'agir/Agir.jsx', "if (!v.ok) return (\n    <div className=\"vrm-agir-composer vrm-mp-compose vrm-mp-compose-ro\"", "if (false) return (\n    <div className=\"vrm-agir-composer vrm-mp-compose vrm-mp-compose-ro\""],
+  ['Publier sur Leboncoin (bouton)', 'agir/Agir.jsx', "onClick={v.ok ? onClick : undefined}>{children}</button>{v.ok ? null : <PasConnectee verdict={v}/>}", 'onClick={onClick}>{children}</button>{null}'],
+  ['« … dans l\'extension » (BoutonExtension)', 'BoutonExtension.jsx', "const ouvrir = (e) => { if (e && e.stopPropagation) e.stopPropagation(); if (!v.ok) return;", 'const ouvrir = (e) => { if (e && e.stopPropagation) e.stopPropagation();'],
+  ['RangeeExtension', 'BoutonExtension.jsx', "indisponible={!v.ok} raison={phrase}", "indisponible={false} raison={phrase}"],
+  ['Annonces : actions Vinted de la sélection', 'ecrans/AnnoncesEgalite.jsx', "if (comptes.length && !j.ok) return refusPorte(j.verdict);", ''],
+  ['Annonces : pause Leboncoin', 'ecrans/AnnoncesEgalite.jsx', "return j.ok ? { ok: true } : refusPorte(j.verdict); } });", "return { ok: true }; } });"],
+  ['Annonces : « Republier » de la liste du jour', 'ecrans/AnnoncesEgalite.jsx', "return j.ok ? null : refusPorte(j.verdict); };", 'return null; };'],
+  ['Annonces : gestes d\'un article (feuille)', 'natif/ecrans/Annonces.jsx', "indisponible={!!x.porte} raison={x.porte ? x.porte.raison : ''} onClick={x.porte ? undefined :", "indisponible={false} raison={''} onClick={"],
+  ['Annonces : gestes glissés (Baisser, Republier)', 'natif/ecrans/AnnoncesCartes.jsx', "e.stopPropagation(); if (x.porte) return;", 'e.stopPropagation();'],
+  ['Republier N (plein)', 'natif/ecrans/RepublierPriorite.jsx', "const refus = j.ok && porte ? porte(j.compte) : null;", 'const refus = null;'],
+  ['Republier UNE annonce', 'natif/ecrans/RepublierPriorite.jsx', "onClick={refus ? undefined : onClick}", 'onClick={onClick}'],
+  ['Paires qui dorment (Republier, Baisser, Favoris)', 'natif/ecrans/PairesDorment.jsx', "onClick: g.ok ? faire : undefined, indisponible: !g.ok", 'onClick: faire, indisponible: false'],
+  ['Offres sans réponse (rangée)', 'natif/ecrans/OffresSansReponse.jsx', "onClick={onOuvrir && !refus ? () => onOuvrir(l) : null}", 'onClick={onOuvrir ? () => onOuvrir(l) : null}'],
+  ['À relancer (rangée)', 'natif/ecrans/RelancesVentes.jsx', "onClick={refus ? undefined : () => onRelancer && onRelancer(c.uid)}", 'onClick={() => onRelancer && onRelancer(c.uid)}'],
+  ['Annonces : « Baisser à X € » (baisses proposées)', 'natif/ecrans/BaissesProposees.jsx', "onClick={v.ok ? () => onBaisser(p) : undefined}", 'onClick={() => onBaisser(p)}'],
+  ['Annonces : « Baisser à X € » jugé par la porte', 'ecrans/AnnoncesEgalite.jsx', "juger={jugerBaisse} texteRaison={texteCourt}", 'texteRaison={texteCourt}'],
+  ['Ancien écran : gestes d\'une paire qui dort', 'ecrans/Comptabilite.jsx', "const porteNon = vP && !vP.ok ? vP : null;", 'const porteNon = null;'],
+  ['Ancien écran : offres sans réponse', 'ecrans/Comptabilite.jsx', "porte={porteOffreSR}", ''],
+  ['Ancien écran : actions de la sélection', 'ecrans/Comptabilite.jsx', "actions={jugees(cibles)}", 'actions={actions}'],
+  ['Ma journée : supprimer de Leboncoin', 'ecrans/Comptabilite.jsx', "disabled={!!lbcSupprEnVol || !jgL.ok}", 'disabled={!!lbcSupprEnVol}'],
+  ['Ancien écran : Republier N', 'ecrans/Comptabilite.jsx', "onClick={() => jR.ok && onRepublier && onRepublier(aRepublier)}", 'onClick={() => onRepublier && onRepublier(aRepublier)}'],
+  ['Studio : Baisser', 'ecrans/Comptabilite.jsx', "onClick={jB.ok ? baisser : undefined}", 'onClick={baisser}'],
+  ['Studio : Republier', 'ecrans/Comptabilite.jsx', "onClick={jR.ok ? republier : undefined}", 'onClick={republier}'],
+  // (6 déc., favoris-depuis-vrm) Le pilote des favoris : envoyer, pause, reprendre, arrêter, relancer — permis seulement quand la porte dit oui.
+  ['Favoris pilotés depuis VRM', 'favorisPilote/pilote.js', "const ok = !!(porte && porte.ok);", 'const ok = true;'],
+  ['Ventes : À relancer (porte passée)', 'ecrans/Comptabilite.jsx', "porte={(uid) => { const v = agirMaintenantC('vinted'", "porteX={(uid) => { const v = agirMaintenantC('vinted'"],
+  ['Leboncoin : Supprimer', 'AnnoncesLeboncoin.jsx', "onClick={j.ok?()=>onSupprimer(", 'onClick={(()=>onSupprimer('],
+  ['Publier ailleurs : Leboncoin / Vestiaire', 'PublierAilleurs.jsx', "const bloque = c.manques.some((m) => m.bloque) || !vP.ok;", 'const bloque = c.manques.some((m) => m.bloque);'],
+  ['Sneakers : lien du panneau', 'sneakers/FeuilleSneakers.jsx', "<BoutonCibles key={x.site + x.compte}", '<Bouton key={x.site + x.compte}'],
+  ['Prix partout : la rangée du panneau', 'PrixPartout.jsx', "onClick={vP.ok ? () => ouvrirPanneau(cible) : undefined}", 'onClick={() => ouvrirPanneau(cible)}'],
+  ['Messages eBay : Envoyer', 'ecrans/FilsTous.jsx', '<BoutonAgir site="ebay"', '<BoutonNatif site="ebay"'],
+  ['eBay : Modifier l\'annonce', 'ecrans/Ebay.jsx', "disabled={supprimee || !vE.ok}", 'disabled={supprimee}'],
+  ['eBay : Faire une offre', 'ecrans/Ebay.jsx', "data-offre-ouvrir={it.itemId} disabled={!vE.ok}", 'data-offre-ouvrir={it.itemId} disabled={false}'],
+  ['eBay : Supprimer d\'eBay', 'ecrans/Ebay.jsx', "disabled={saving || supprimee || !vE.ok}", 'disabled={saving || supprimee}'],
+  ['À distance : Accepter', 'aDistance/EcranADistance.jsx', "{...pDist(vAcc)}", ''],
+  ['À distance : Refuser', 'aDistance/EcranADistance.jsx', "{...pDist(vRef)}", ''],
+  ['À distance : Contre-offre', 'aDistance/EcranADistance.jsx', "{...pDist(vCon)}", ''],
+  ['À distance : Répondre', 'aDistance/EcranADistance.jsx', "{...pDist(vRep, site, 'repondre', !texte.trim())}", "indisponible={!texte.trim()}"],
+  ['À distance : Prix', 'aDistance/EcranADistance.jsx', "onClick={vPx.ok ? () => setPrixOuvert(true) : undefined}", 'onClick={() => setPrixOuvert(true)}'],
+  ['À distance : Masquer', 'aDistance/EcranADistance.jsx', "onClick={vMq.ok ? masquer : undefined}", 'onClick={masquer}'],
+  ['À distance : Republier', 'aDistance/EcranADistance.jsx', "onClick={republier} indisponible={!vRp.ok}", 'onClick={republier} indisponible={false}'],
+  ['À distance : Bordereau', 'aDistance/EcranADistance.jsx', "{...pDist(vBd)}", ''],
+  // (3 déc., train) « Supprimer sur Vinted » de Republier à la main (main, 2 déc.) : la voie « tout de suite » (envoyerGeste)
+  // seulement si la porte de CE compte dit oui, sinon différée (file, sa confirmation « sans retour » dans les deux cas).
+  // (5 déc., fin-1569) « Partout » (main, 3 déc.) : la feuille d'un geste montre UNE rangée par site ; une case que la porte
+  // de CE compte refuse est éteinte (`celluleGeste` → « eteint »), sans onClick, avec SA ligne courte.
+  ['Partout : la rangée d\'un site dans la feuille d\'un geste', 'GestesPartout.jsx', "if (c.sorte === 'eteint') return <Rangee", "if (false) return <Rangee"],
+  ['Republier à la main : supprimer maintenant', 'republierMain.js', "return porte && porte.ok === true ? 'ext' : 'differe';", "return 'ext';"],
+];
+// Les départs comptés par fichier (src/agir/porte.js et src/ouvrirPanneau.js, qui les DÉFINISSENT, sont hors compte). Un appel
+// neuf ⇒ ce nombre change ⇒ rouge : inventorier son bouton (BOUTONS) puis mettre le compte à jour.
+const DEPARTS = {
+  'AimesVestiaire.jsx': 1, 'App.jsx': 4, 'GestesPartout.jsx': 5, 'BoutonExtension.jsx': 2, 'OffresVestiaire.jsx': 2, 'PrixPartout.jsx': 3, 'agir/Agir.jsx': 13, 'agir/BaisseSerie.jsx': 1,
+  'ecrans/AnnoncesEgalite.jsx': 11, 'ecrans/Comptabilite.jsx': 13, 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1,
+  'facturePro/EnvoiConversation.jsx': 1, 'favorisPilote/PiloteFavoris.jsx': 1, 'sneakers/FeuilleSneakers.jsx': 1,
+};
+const RE_DEPART = /\b(ouvrirPanneau|envoyerGeste|envoyerSerie|republierDansApp|agirOuPanneau)[A-Z]?\(/g;   // un alias d'import (`envoyerGesteC`) compte aussi
+
+if (process.argv.includes('--prouve')) {
+  const base = spawnSync(process.execPath, [__filename], { encoding: 'utf8' });
+  let rate = base.status === 0 ? 0 : 1;
+  console.log(`${base.status === 0 ? '✅' : '❌'} code tel quel : ${base.status === 0 ? 'vert' : 'ROUGE\n' + base.stdout.split('\n').filter((l) => l.includes('❌')).join('\n')}`);
+  const tmp = fs.mkdtempSync(path.join(RACINE, '.agir-boutons-mut-'));
+  try {
+    const dst = path.join(tmp, 'src');
+    fs.cpSync(path.join(RACINE, 'src'), dst, { recursive: true });
+    for (const [nom, fic, a, b] of BOUTONS) {
+      const f = path.join(dst, fic); const s0 = fs.readFileSync(f, 'utf8');
+      if (!s0.includes(a)) { console.log(`❌ mutation « ${nom} » : porte introuvable`); rate++; continue; }
+      fs.writeFileSync(f, s0.replace(a, b));
+      const r = spawnSync(process.execPath, [__filename], { encoding: 'utf8', env: { ...process.env, AGIR_SRC: dst } });
+      fs.writeFileSync(f, s0);
+      const rouges = String(r.stdout).split('\n').filter((l) => l.includes('❌'));
+      const bon = r.status !== 0 && rouges.length > 0; if (!bon) rate++;
+      console.log(`${bon ? '✅' : '❌'} mutation « ${nom} » (porte retirée) : ${bon ? 'rouge — ' + rouges[0].trim().slice(0, 140) : 'RESTE VERTE'}`);
+    }
+    // Un départ neuf sans bouton inventorié : rouge.
+    const f = path.join(dst, 'ecrans/FilsTous.jsx'); const s0 = fs.readFileSync(f, 'utf8');
+    fs.writeFileSync(f, s0 + "\nexport const _neuf = () => ouvrirPanneau({ site: 'vinted', page: 'prix' });\n");
+    const r = spawnSync(process.execPath, [__filename], { encoding: 'utf8', env: { ...process.env, AGIR_SRC: dst } });
+    const bon = r.status !== 0; if (!bon) rate++;
+    console.log(`${bon ? '✅' : '❌'} mutation « départ neuf non inventorié » : ${bon ? 'rouge' : 'RESTE VERTE'}`);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  process.exit(rate ? 1 : 0);
+}
+
+let ok = 0, ko = 0;
+const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '❌ ') + m + (!c && d ? ' — ' + String(d).slice(0, 300) : '')); };
+const lire = (rel) => { try { return fs.readFileSync(path.join(SRC, rel), 'utf8'); } catch (_) { return ''; } };
+// Commentaires retirés (§6.4) : une porte écrite en commentaire n'éteint rien.
+const sansCommentaires = (s) => s.replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
+
+(async () => {
+  // ── 1. La ligne courte ──────────────────────────────────────────────────────────────────────────────────────────────
+  let K = null;
+  try { K = await import(path.join(SRC, 'agir', 'court.js')); } catch (e) { dit(false, 'la ligne courte existe (src/agir/court.js)', e && e.message); }
+  const raisons = [...new Set([...lire('i18n/langues/fr/agir.js').matchAll(/"agir\.raison\.([^"]+)"/g)].map((m) => m[1]))];
+  if (K) {
+    const sans = raisons.filter((r) => !K.familleCourte({ ok: false, raison: r }));
+    dit(raisons.length > 20 && !sans.length, `chaque raison de la porte (${raisons.length}) a sa ligne courte`, sans.join(', '));
+    dit(K.familleCourte({ ok: true }) === '' && K.cleCourte({ ok: true }) === '', 'un geste permis n\'a aucune ligne');
+    dit(K.familleCourte({ ok: false, raison: 'inconnue-xyz' }) === 'connexion' && K.familleCourte(null) === '', 'une raison inconnue vaut « pas connectée » (jamais « ok »)');
+    const fam = (r) => K.familleCourte({ ok: false, raison: r });
+    dit(['aucune', 'pas-ouvert', 'autre-compte', 'ici-absente'].every((r) => fam(r) === 'connexion'), 'pas d\'onglet sur ce compte ⇒ « Extension pas connectée sur ce compte »');
+    dit(fam('retard') === 'maj' && fam('depassee') === 'maj' && fam('lecture') === 'lecture' && fam('captcha') === 'pause' && fam('ebay-jeton') === 'ebay',
+      'jamais un mensonge : trop ancienne ⇒ « à mettre à jour », lecture ⇒ « vérification », captcha ⇒ « en pause », eBay ⇒ « eBay pas connecté »');
+    for (const l of ['fr', 'en', 'es', 'it', 'de']) {
+      const s = lire(`i18n/langues/${l}/agir.js`);
+      const manque = K.FAMILLES_COURTES.filter((f) => !new RegExp(`"agir\\.court\\.${f}":\\s*"[^"]+"`).test(s));
+      const longues = [...s.matchAll(/"agir\.court\.[^"]+":\s*"([^"]+)"/g)].map((m) => m[1]).filter((t) => t.split(/\s+/).length > 6);
+      dit(!manque.length && !longues.length, `${l} : les lignes courtes existent et tiennent en 6 mots`, [...manque, ...longues].join(' · '));
+    }
+    const fr = lire('i18n/langues/fr/agir.js');
+    dit(/"agir\.court\.connexion":\s*"Extension pas connectée sur ce compte"/.test(fr), 'fr : « Extension pas connectée sur ce compte » (les mots de Julien)');
+  }
+
+  // ── 2. jugerCibles : 50 comptes aux mêmes noms, un seul connecté ──────────────────────────────────────────────────────
+  try {
+    const Porte = await import(path.join(SRC, 'agir', 'porte.js'));
+    const T = Date.now(); const MOI = '0f0e0d0c-0000-4000-8000-000000000001';
+    const UIDS = Array.from({ length: 50 }, (_, i) => String(52000001 + i)); const A = UIDS[0];
+    const caps = { messagerie: '5.135.0', republierpage: '5.277.0', baisseprix: '5.336.0', masquercarte: '5.409.0', favoris: '5.217.0', adistance: '5.436.0', agirtout: '5.450.0', favorisdistance: '5.453.1', commande: '5.129.0', lbcsupprime: '5.291.0', lbcinterface: '5.416.0' };
+    Porte.poserFaitsAgir({ maintenant: T, attendue: '5.453.1', capacites: caps, telephone: false, brancheEnCours: false, moi: { id: MOI, email: 'x@y.z' },
+      ext: { present: true, appelsFinis: true, installeeIci: true, version: '5.453.1', plusieurs: [], perime: false, etat: { ok: true, vrm: { connecte: true, user_id: MOI, email: 'x@y.z' }, vinted: { uid: A, login: 'boutique' }, ici: { appareil: 'aaaaaaaaaaaaaaaa' } } },
+      presences: [{ id: 'aaaaaaaaaaaaaaaa', atMs: T - 20000, allume: true, ver: '5.453.1', nav: 'chrome', sys: 'mac', comptes: [{ site: 'vinted', id: A, nom: 'boutique' }] }],
+      appareils: [], toutArrete: null, ebay: {}, noms: { vinted: Object.fromEntries(UIDS.map((u) => [u, 'boutique'])) } });
+    const autres = UIDS.slice(1).map((u) => ({ site: 'vinted', compte: u }));
+    const gestes = ['republier', 'baisser', 'masquer', 'repondre', 'offre', 'favoris'];
+    const libres = gestes.filter((g) => Porte.jugerCibles(autres, g).ok);
+    dit(!libres.length, '49 comptes déconnectés aux mêmes noms : chaque geste est refusé d\'avance', libres.join(', '));
+    const refuse = Porte.jugerCibles(autres, 'republier');
+    dit(refuse.verdict && refuse.verdict.raison && K && K.familleCourte(refuse.verdict) === 'connexion', 'le refus dit « Extension pas connectée sur ce compte »', refuse.verdict && refuse.verdict.raison);
+    dit(Porte.jugerCibles([...autres, { site: 'vinted', compte: A }], 'republier').ok, 'une sélection qui contient le compte connecté : le geste est permis');
+    dit(!Porte.jugerCibles([], 'republier').ok && !Porte.jugerCibles([{ site: 'vinted', compte: '' }], 'republier').ok, 'aucune cible (ou compte inconnu) : refusé, jamais « ok » par défaut');
+    Porte.poserFaitsAgir(null);
+    dit(!Porte.jugerCibles([{ site: 'vinted', compte: A }], 'republier').ok, 'faits pas encore posés (« pas su ») : refusé');
+  } catch (e) { dit(false, 'jugerCibles s\'exécute (src/agir/porte.js)', e && e.message); }
+
+  // ── 3. L'inventaire ────────────────────────────────────────────────────────────────────────────────────────────────
+  const cache = {};
+  const src = (f) => (cache[f] != null ? cache[f] : (cache[f] = sansCommentaires(lire(f))));
+  for (const [nom, fic, porte] of BOUTONS) dit(src(fic).includes(porte), `${nom} : éteint d'avance par la porte (${fic})`, 'porte introuvable : « ' + porte.slice(0, 90) + ' »');
+  // Chaque porte d'un bouton qui DIT sa raison montre la ligne courte, pas le paragraphe.
+  const AG = src('agir/Agir.jsx'), BE = src('BoutonExtension.jsx');
+  dit(/export function PasConnectee\(/.test(AG) && /data-agir-pc=\{familleCourte\(v\)\}/.test(AG), '`PasConnectee` : LE composant de la ligne courte (data-agir-pc)');
+  dit(/raison=\{sansRaison \? '' : <PasConnectee verdict=\{v\}\/>\}/.test(BE) && /<PasConnectee verdict=\{v\}\/>\}<\/span>;/.test(BE), 'BoutonExtension : la ligne courte, la phrase longue en infobulle');
+  dit(!/raison=\{[^}]*texteRaison\(v\)/.test(AG) && !/raison=\{[^}]*texteRaison\(v\)/.test(BE), 'aucun bouton de la porte ne montre le paragraphe (`texteRaison`) comme raison visible');
+
+  // ── 4. Les départs ─────────────────────────────────────────────────────────────────────────────────────────────────
+  const marcher = (d, out = []) => { for (const x of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, x.name); if (x.isDirectory()) { if (x.name !== 'i18n') marcher(p, out); } else if (/\.(jsx?|mjs)$/.test(x.name)) out.push(p); } return out; };
+  const comptes = {};
+  for (const p of marcher(SRC)) {
+    const rel = path.relative(SRC, p).split(path.sep).join('/');
+    if (rel === 'agir/porte.js' || rel === 'ouvrirPanneau.js') continue;
+    const s = sansCommentaires(fs.readFileSync(p, 'utf8')).replace(/(export )?(async )?function (ouvrirPanneau|envoyerGeste|envoyerSerie|republierDansApp|agirOuPanneau)[A-Z]?\(/g, '');
+    const n = (s.match(RE_DEPART) || []).length;
+    if (n || DEPARTS[rel] != null) comptes[rel] = n;
+  }
+  const ecarts = Object.keys({ ...comptes, ...DEPARTS }).filter((f) => (comptes[f] || 0) !== (DEPARTS[f] || 0)).map((f) => `${f} : ${comptes[f] || 0} (inventaire : ${DEPARTS[f] || 0})`);
+  dit(!ecarts.length, 'chaque départ d\'un geste (panneau, file) est inventorié — un appel neuf demande SON bouton gardé', ecarts.join(' · '));
+
+  console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
+  process.exit(ko ? 1 : 0);
+})();

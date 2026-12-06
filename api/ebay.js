@@ -37,6 +37,7 @@ import { creerRechercheEbay } from './_lib/ebay-recherche.js';
 import { creerRouteAlertes, lectureProjetee } from './_lib/ebay-alertes.js';
 import { portee as porteeEbay } from './_lib/ebay.js';
 import { traiterSuppressionEbay } from './_lib/ebay-suppression.js';
+import { handleDirect, abonnementDirect } from './_lib/ebay-direct-route.js';   // (4 déc., lot ebay-temps-reel) les notifications d'eBay en direct
 import { lireItemRelance, jugerRelance, xmlRelance, ID_ANNONCE_EBAY } from './_lib/ebay-relance.js';
 import { jugerOffre, offreEnCours, offresEnCours, noterOffre } from './_lib/ebay-offre.js';   // (23 nov.) le prix vu, une offre par annonce
 import { televerserPhotoEbay } from './_lib/ebay-photo.js';
@@ -2085,7 +2086,7 @@ const gestionEbay=creerGestionEbay({accessToken:jetonDe,ebayJson,tradingCall,api
 // (28 nov., lot ebay-automatismes) Les automatismes eBay (api/_lib/ebay-automatismes.js). La modification en masse
 // passe par les MÊMES chemins que SON clic : `handleRevise` (prix vu relu, garde du prix, règle d'offre) et la fin
 // d'annonce (`terminerAnnonce` + sortie des règles d'offre).
-const automatismesEbay=creerAutomatismesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,fetcher:(...a)=>fetchAvecDelai(...a),marche:()=>marcheCourant(),
+const automatismesEbay=creerAutomatismesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,lireComptes,comptesActifs,fetcher:(...a)=>fetchAvecDelai(...a),marche:()=>marcheCourant(),
   reviser:(b,ctx)=>handleRevise(b,ctx),
   terminer:async(b,ctx)=>{const r=await gestionEbay.terminerAnnonce(b,ctx);if(r.body?.ok)r.body.reglesRange=await sortirDesRegles(String(b.itemId),ctx);return r;}});
 // (17 octobre) Après la vente : retours, annulations, promotion, achats.
@@ -2382,6 +2383,8 @@ async function handleApp(req, res) {
       corrigeraspects: (ctx) => gestesEbay.corrigerAspects(b, ctx),
       lierproduit: (ctx) => gestesEbay.lierProduit(b, ctx),
       ajouterphotos: (ctx) => gestesEbay.ajouterPhotos(b, ctx),
+      // (4 déc., lot ebay-complet F2) Les photos d'une annonce en ligne, changées depuis sa fiche (retirer, ordre, ajout).
+      photosannonce: (ctx) => gestesEbay.remplacerPhotos(b, ctx),
       publish: (ctx) => handlePublish(b, ctx),
       // (5 nov.) Une photo prise ou choisie sur le téléphone, confiée à
       // l'hébergement d'images d'eBay : rend son adresse i.ebayimg.com, que
@@ -2422,6 +2425,9 @@ async function handleApp(req, res) {
       autolancer: (ctx) => automatismesEbay.lancer(b, ctx),
       masse: (ctx) => automatismesEbay.masse(b, ctx),
       similaire: (ctx) => automatismesEbay.similaire(b, ctx),
+      // (4 déc., lot ebay-temps-reel) Réglages → eBay → « En direct » : l'état, et SON clic (activer / couper).
+      directlire: (ctx) => abonnementDirect.lire(b, ctx),
+      directregler: (ctx) => abonnementDirect.regler(b, ctx),
     };
     if (!Object.prototype.hasOwnProperty.call(ACTIONS, action)) { res.status(400).json({ ok: false, error: 'action inconnue' }); return; }
     const rc = await resoudreCompte(b.compte, owner);
@@ -2440,7 +2446,7 @@ async function handleApp(req, res) {
         :'Je n\'ai pas pu relire sur quel site eBay ton compte est inscrit — rien n\'a été envoyé. Réessaie dans un moment.'});
       return;
     }
-    const commerciales=new Set(['facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','lierproduit','ajouterphotos','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','promouvoir','changertaux','arreterpromo']);
+    const commerciales=new Set(['facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','promouvoir','changertaux','arreterpromo']);
     // (2 nov., audit « plateformes » P12) Publier et changer un prix ENGAGENT
     // (une annonce mise en vente, un prix qui vend) : comme `programmer`,
     // `retirer`, `regleoffre` et `modifierannonce`, le serveur exige la
@@ -2474,5 +2480,7 @@ export default async function handler(req, res) {
   if (mode !== 'deletion') res.setHeader('Cache-Control', 'no-store');   // (11 nov., B118) un état par vendeur ne se met pas en cache
   if (mode === 'deletion') return handleDeletion(req, res);
   if (mode === 'callback') return handleCallback(req, res);
+  // (4 déc., lot ebay-temps-reel) eBay PRÉVIENT (Platform Notifications, signées) : api/_lib/ebay-direct-route.js.
+  if (mode === 'direct') return handleDirect(req, res);
   return handleApp(req, res);
 }

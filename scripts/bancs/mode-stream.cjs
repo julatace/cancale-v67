@@ -62,7 +62,7 @@ const base = () => {
 // Ce qui ne doit JAMAIS être lisible, stream allumé (le jeu inventé du banc).
 const INTERDITS = {
   comptes: ['vendeuse_a', 'vendeuse_b', 'Ma boutique', 'nouvelle.vendeuse@exemple.test'],
-  acheteurs: ['acheteuse_lyon', 'marc.b', 'sneaker_fan'],
+  acheteurs: ['mme.martin', 'm.dupont', 'acheteur_2'],
   marques: ['Nike', 'Adidas'],
   prefixes: ['Salomon'],
   contient: ['Asics'],

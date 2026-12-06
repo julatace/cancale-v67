@@ -232,8 +232,12 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   // Le branchement : la feuille, Argent et Réglages écrivent sur le réglage RANGÉ (l'histoire gardée).
   dit(/objectifBrut=\{objectifBrut\}/.test(carteApp) && /objectifAEnregistrer\(base, \{ type, valeur: v \}\)/.test(jsx) && /const base = objectifBrut \|\| objectif;/.test(jsx), 'la feuille de la carte écrit sur le réglage rangé (histoire gardée)');
   dit(/page === 'journee' && poserObjectif \? bilanObjectif\(objectifBrut, sources, regles\)/.test(jsx) && /<BilanObjectif bilan=\{bilan\}/.test(jsx), 'le bilan vit dans la carte de Ma journée');
-  const STATS = sansCommentaires(lire('src/ecrans/Stats.jsx'));
-  dit(/objectifAEnregistrer\(brut, \{ type, valeur: v \}\)/.test(STATS) && /valeurObjectifMois\(obj\.type, sources, REGLES_CARTE, b\)/.test(STATS) && /<PropositionObjectif/.test(STATS), 'Argent : le détail par la même règle, et « Viser … »');
+  // (5 déc., Argent lisible) Le détail (`ObjectifDuMois`) a quitté Statistiques pour Argent · Mois · Vendu, déplacé tel quel
+  // (src/ecrans/ObjectifDuMois.jsx) : la même règle y est exigée, et Mois doit bien le monter.
+  const STATS = sansCommentaires(lire('src/ecrans/ObjectifDuMois.jsx'));
+  const COMPTA = sansCommentaires(lire('src/ecrans/Compta.jsx'));
+  dit(/objectifAEnregistrer\(brut, \{ type, valeur: v \}\)/.test(STATS) && /valeurObjectifMois\(obj\.type, sources, REGLES_CARTE, b\)/.test(STATS) && /<PropositionObjectif/.test(STATS)
+    && /reglageObjectif=\{<div className="vrm-objectif-argent" data-objectif-argent=""><ObjectifDuMois liveStats=\{liveStats\}\/><\/div>\}/.test(COMPTA), 'Argent : le détail par la même règle, et « Viser … »');
   const REG = sansCommentaires(lire('src/ecrans/Reglages.jsx'));
   dit(/objectifAEnregistrer\(brut, \{ type, valeur: lu \}\)/.test(REG) && !/type: 'ca', valeur: lu/.test(REG), 'Réglages garde le type et l’histoire');
   } catch (e) { dit(false, 'les règles du 11 nov. s’exécutent', e.message); }

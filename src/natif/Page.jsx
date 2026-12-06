@@ -211,7 +211,8 @@ export function TetePage({ titre = '', grandTitre = true, gauche = null, actions
   );
 }
 
-export function Page({ titre = '', actions = null, recherche = null, plein = null, className = '', attrs = null, children }) {
+// (5 déc.) `avantRecherche` : ce qui se pose juste sous le titre, AVANT la recherche (la rangée Plateformes · Comptes de Ventes).
+export function Page({ titre = '', actions = null, recherche = null, avantRecherche = null, plein = null, className = '', attrs = null, children }) {
   const coque = React.useContext(ContexteCoque);
   const refBarre = React.useRef(null), refTitre = React.useRef(null);
   const interieure = !!(coque && coque.titreRendu);
@@ -220,6 +221,7 @@ export function Page({ titre = '', actions = null, recherche = null, plein = nul
     return (
       <div className={cx('n-page-contenu', className)} onKeyDown={fleches} data-n-avec-plein={plein ? '' : undefined} {...(attrs || {})}>
         {coque.titreOrdi && titre ? <h1 className="n-grand-titre" data-n-titre-ordi="">{titre}</h1> : null}
+        {avantRecherche}
         {recherche ? <div className="n-page-recherche">{recherche}</div> : null}
         {children}
         {plein ? <div className="n-page-plein" data-n-plein="">{plein}</div> : null}
@@ -234,6 +236,7 @@ export function Page({ titre = '', actions = null, recherche = null, plein = nul
         <div className="n-barre-droite">{actions != null ? actions : (coque ? coque.actions : null)}</div>
       </header>
       {titre ? <h1 className="n-grand-titre" ref={refTitre}>{titre}</h1> : null}
+      {avantRecherche}
       {recherche ? <div className="n-page-recherche">{recherche}</div> : null}
       <ContexteCoque.Provider value={coque ? { ...coque, titreRendu: true } : { titreRendu: true, voletDetail: null }}>
         <div className="n-page-contenu" onKeyDown={fleches}>{children}</div>

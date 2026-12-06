@@ -29,12 +29,22 @@ export function chosesARegarder({ etat, base, maintenant = Date.now(), attendue 
 
 const texte = (c) => c.id === 'base' ? tr('parametres.alerte.base') : c.id === 'comptes' ? tr('parametres.alerte.comptes', { n: c.n }) : tr('parametres.alerte.extension', { n: c.n });
 
-export function AlerteParametres({ onVoir }) {
+// (6 déc., Paramètres 3/4) Le hook seul : Paramètres le lit UNE fois et décide où poser la rangée (alerte en tête,
+// sinon « Tout va bien ? » dans la carte du compte) — jamais les deux.
+export function useChosesARegarder() {
   const { etat } = useEtatCapture();
   const [base, setBase] = React.useState(() => (_syncInfo && _syncInfo.etat) || '');
   React.useEffect(() => onSyncChange((st) => setBase(String(st || ''))), []);
-  const choses = chosesARegarder({ etat, base });
-  if (!choses.length) return null;
+  return chosesARegarder({ etat, base });
+}
+
+export function AlerteParametres({ onVoir }) {
+  const choses = useChosesARegarder();
+  return <AlerteParametresVue choses={choses} onVoir={onVoir}/>;
+}
+
+export function AlerteParametresVue({ choses, onVoir }) {
+  if (!choses || !choses.length) return null;
   return (
     <div className="vrm-set-liste vrm-pm-alerte-liste" role="status">
     <button type="button" className="vrm-set-ligne vrm-pm-alerte" data-reglages-alerte={choses.map((c) => c.id).join(' ')} onClick={onVoir}>

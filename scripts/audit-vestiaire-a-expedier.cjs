@@ -98,7 +98,8 @@ const MAINTENANT = Date.parse('2026-11-15T14:11:00+01:00');
     const r = etat(EXPEDIEE, { lectures: LECTURES });
     dit(r.cle === 'expediee' && r.ton === '', 'A2 son état : « expediee », sans ambre', JSON.stringify(r));
     const t = texte(r);
-    dit(t === 'Expédiée · en livraison', 'A3 en mots : « Expédiée · en livraison »', t);
+    // (4 déc.) le mot de tête est celui du panneau (`commande.statut.*`, la même règle), le détail suit.
+    dit(t === 'En route · Expédiée · en livraison', 'A3 en mots : « En route · Expédiée · en livraison »', t);
     const colis = regle.colisVcAPoster(d, MAINTENANT) || [];
     dit(!colis.some((c) => c.id === '70000001'), 'A4 Colis / Ma journée / widget (`colisVcAPoster`) : hors de « à poster »', JSON.stringify(colis.map((c) => c.id)));
     dit(regle.resumeColisVc(colis).total === 0 && regle.resumeColisVc(colis).overdue === 0, 'A5 le résumé du widget et des rappels : 0 colis, 0 en retard');
@@ -111,14 +112,14 @@ const MAINTENANT = Date.parse('2026-11-15T14:11:00+01:00');
   await essaie('B', () => {
     dit(aExp(VENDUE, LECTURES) === false, 'B1 la forme « vendue sans étape » : pas à expédier');
     const r = etat(VENDUE, { lectures: LECTURES });
-    dit(r.cle === 'vendue' && texte(r) === 'Vendue', 'B2 son état : « Vendue »', JSON.stringify(r) + ' ' + texte(r));
+    dit(r.cle === 'vendue' && r.statut === 'pas_su' && texte(r) === 'Pas su · Vendue', 'B2 son état : « Pas su · Vendue » (vendue, rien de plus prouvé)', JSON.stringify(r) + ' ' + texte(r));
     dit(!/IN_PROGRESS/.test(texte(r)) && !/IN_PROGRESS/.test(texte(etat(EXPEDIEE, { lectures: LECTURES }))), 'B3 jamais « IN_PROGRESS » en mots');
   });
   await essaie('C', () => {
     const relue = { ...EXPEDIEE, etapesAt: '2026-11-07T10:00:00Z', aExpedierAt: '2026-11-10T10:00:00Z' };
     dit(aExp(relue, LECTURES) === true, 'C1 la liste « à expédier » relue APRÈS la frise (les deux datées) : à expédier');
     const rc = etat(relue, { lectures: LECTURES });
-    dit(/^aExpedier/.test(rc.cle) && rc.ton === 'action', 'C2 son état : « À expédier … » (ambre)', JSON.stringify(rc));
+    dit(/^(aExpedier|aVerifier)/.test(rc.cle) && /^a_(expedier|verifier)$/.test(rc.statut) && rc.ton === 'action', 'C2 son état : « À envoyer … » ou, date passée, « À vérifier … » (ambre)', JSON.stringify(rc));
     dit((regle.colisVcAPoster({ ...d, ventes: { 70000001: relue } }, MAINTENANT) || []).some((c) => c.id === '70000001'), 'C3 Colis : de nouveau à poster');
     const fraiche = { ...EXPEDIEE, etapesAt: '2026-11-15T13:00:00Z', aExpedierAt: '2026-11-02T20:00:00Z' };
     dit(aExp(fraiche, LECTURES) === false, 'C4 la frise plus fraîche que la liste : pas à expédier');
@@ -132,15 +133,17 @@ const MAINTENANT = Date.parse('2026-11-15T14:11:00+01:00');
     dit(aExp({ ...base, etapesVc: { ...base.etapesVc, sellerShipment: 'ongoing' } }, LECTURES) === true, 'D2 « ongoing » ne prouve rien');
     dit(aExp({ ...base, etapesVc: null, statutVc: '' }, LECTURES) === true, 'D3 rien lu : « à expédier » reste (pas su ≠ envoyé)');
     const r = etat(base, { lectures: LECTURES });
-    dit(r.cle === 'aExpedierPassee' && texte(r).startsWith('À envoyer · date limite passée ('), 'D4 date limite passée et rien ne prouve l’envoi : « À envoyer · date limite passée (…) » (16 nov. : « À envoyer » partout, src/libelles.js)', texte(r));
+    // (4 déc., décision transmise par la coordination) : on ne sait pas si le colis est parti ⇒ « À vérifier · date limite
+    //    passée », le MÊME mot que le panneau de l'extension (api/_lib/statut-commande.js, audit-statut-commandes X).
+    dit(r.cle === 'aVerifierPassee' && r.statut === 'a_verifier' && texte(r).startsWith('À vérifier · date limite passée ('), 'D4 date limite passée et rien ne prouve l’envoi : « À vérifier · date limite passée (…) », le mot du panneau', texte(r));
     dit(etat(base, { lectures: LECTURES, fait: '2026-11-08T10:00:00Z' }).cle === 'colisFait', 'D5 « Colis fait » posé par lui : « Colis fait »');
   });
   await essaie('E', () => {
     const r = etat({ ...VENDUE, etat: 'FOO_BAR_STATE' }, { lectures: LECTURES });
-    dit(r.cle === 'inconnu' && texte(r) === 'État Vestiaire non reconnu' && !/FOO_BAR/.test(texte(r)), 'E1 un mot inconnu : « État Vestiaire non reconnu », jamais le mot', texte(r));
+    dit(r.cle === 'inconnu' && texte(r) === 'Pas su · État Vestiaire non reconnu' && !/FOO_BAR/.test(texte(r)), 'E1 un mot inconnu : « État Vestiaire non reconnu », jamais le mot', texte(r));
     const pay = etat({ ...EXPEDIEE, etapesVc: { ...EXPEDIEE.etapesVc, sellerDelivery: 'done', sellerConformity: 'done' } }, { lectures: LECTURES });
-    dit(pay.cle === 'paiement' && /^Paiement le 23 nov/.test(texte(pay)), 'E2 conformité faite + paiement estimé : « Paiement le 23 nov. »', texte(pay));
-    dit(texte(etat({ ...EXPEDIEE, etapesVc: { ...EXPEDIEE.etapesVc, sellerPayment: 'done' } }, { lectures: LECTURES })) === 'Payée', 'E3 paiement fait : « Payée »');
+    dit(pay.cle === 'paiement' && pay.statut === 'livree' && /^Livrée · Paiement le 23 nov/.test(texte(pay)), 'E2 conformité faite + paiement estimé : « Livrée · Paiement le 23 nov. »', texte(pay));
+    dit(texte(etat({ ...EXPEDIEE, etapesVc: { ...EXPEDIEE.etapesVc, sellerPayment: 'done' } }, { lectures: LECTURES })) === 'Terminée · Payée', 'E3 paiement fait : « Terminée · Payée »');
     dit(texte(etat({ ...EXPEDIEE, etapesVc: { ...EXPEDIEE.etapesVc, sellerDelivery: 'done', sellerConformity: 'ongoing' } }, { lectures: LECTURES })) === 'Livrée · contrôle', 'E4 livrée, conformité en cours : « Livrée · contrôle »');
   });
   await essaie('F', () => {

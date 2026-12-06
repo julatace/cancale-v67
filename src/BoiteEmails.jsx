@@ -46,6 +46,8 @@ import { useSelectionSerie, CaseSerie, BarreSerie } from './composants/Selection
 import { trierSerie, resumeSerie } from './selectionSerie.js';
 import { Segmente, Bouton, BoutonIcone, Feuille, Groupe, Rangee, Vide, Attente, Plaque, Glyphe, useOrdinateur } from './natif/index.js';
 import { tr, nombre } from './i18n/index.js';
+import { ChoixCompte, titreCompte } from './natif/ChoixCompte.jsx';   // (4 déc., lot selecteur-comptes) LE choix de compte
+import { comptesDesAdresses, rangerComptes } from './choixCompte.js';
 import { trj } from './i18n/react.js';
 import './boite-emails.css';   // le cadre du message d'origine et l'ancienne scène (adresse VRM pas ouverte)
 import './emails-mail.css';
@@ -444,6 +446,7 @@ function ARelier({ comptes, onRelier }) {
 // geste « C'est à moi » (le rejeu de la route, avec SA session).
 function Quarantaine({ q }) {
   const [occupe, setOccupe] = useState('');
+  const [confirmer, setConfirmer] = useState('');
   const [max, setMax] = useState(5);
   if (q.emails === undefined) return null;
   if (q.emails === null) return <section className="n-mail-quarantaine n-mail-etat" data-v2-mail-quarantaine="pas-su"><Vide phrase={tr('mail.passu', { quoi: tr('v2.mail.q.titre') })} detail={tr('v2.mail.q.passu')} action={<Bouton onClick={q.relire}>{tr('commun.reessayer')}</Bouton>}/></section>;
@@ -451,10 +454,17 @@ function Quarantaine({ q }) {
   return (
     <section className="n-mail-quarantaine" data-v2-mail-quarantaine={q.emails.length} aria-label={tr('v2.mail.q.titre')}>
       <Groupe titre={`${tr('v2.mail.q.titre')} · ${q.emails.length}`} pied={tr('v2.mail.q.phrase')}>
-        {q.emails.slice(0, max).map((x) => <div key={x.id} className="n-mail-q-ligne" data-v2-mail-q={x.id}>
-          <span className="n-mail-q-txt"><span className="n-mail-q-sujet">{x.sujet || tr('emails.eMailSans')}</span>{x.raison ? <span className="n-mail-q-raison">{x.raison}</span> : null}</span>
-          <Bouton variante="teinte" chargement={occupe === x.id} attrs={{ 'data-v2-mail-amoi': x.id }} onClick={async () => { setOccupe(x.id); try { await q.rattacher(x.id); } finally { setOccupe(''); } }}>{tr('v2.mail.q.amoi')}</Bouton>
-        </div>)}
+        {q.emails.slice(0, max).map((x) => {
+          // (5 déc.) Pas signé par l'expéditeur (boîte collective) : l'avertissement d'abord, puis SON clic
+          // confirmé — la route refuse le rejeu sans cette confirmation (api/email-rattacher.js).
+          const nonSigne = String(x.nonAuthentifie) === 'true';
+          const aConfirmer = nonSigne && confirmer === x.id;
+          return <div key={x.id} className="n-mail-q-ligne" data-v2-mail-q={x.id} data-v2-mail-nonsigne={nonSigne ? '1' : undefined}>
+            <span className="n-mail-q-txt"><span className="n-mail-q-sujet">{x.sujet || tr('emails.eMailSans')}</span>{nonSigne ? <span className="n-mail-q-raison">{tr('v2.mail.q.nonsigne')}</span> : x.raison ? <span className="n-mail-q-raison">{x.raison}</span> : null}</span>
+            <Bouton variante="teinte" chargement={occupe === x.id} attrs={{ 'data-v2-mail-amoi': x.id, ...(aConfirmer ? { 'data-v2-mail-confirmer': x.id } : {}) }}
+              onClick={async () => { if (nonSigne && !aConfirmer) { setConfirmer(x.id); return; } setOccupe(x.id); try { await q.rattacher(x.id, nonSigne ? { confirme: true } : undefined); } finally { setOccupe(''); setConfirmer(''); } }}>{tr(aConfirmer ? 'v2.mail.q.confirmer' : 'v2.mail.q.amoi')}</Bouton>
+          </div>;
+        })}
       </Groupe>
       {q.emails.length > max ? <Bouton variante="texte" onClick={() => setMax((m) => m + 10)}>{tr('v2.mail.q.suite', { n: q.emails.length - max })}</Bouton> : null}
     </section>
@@ -564,9 +574,12 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
     const gs = groupes.map((g) => { const { visibles, ranges: rr } = separerRanges(g.items, ranges); tous.push(...rr); return { ...g, items: visibles }; });
     return { groupesV: gs, rangesV: tous };
   }, [groupes, ranges]);
-  const nomCompte = (adr) => { const a = Array.isArray(adresses) ? adresses.find((x) => x.adresse === adr) : null; return (a && a.nom) || adr; };
-  const nomsDoubles = useMemo(() => { const n = {}; (adresses || []).forEach((a) => { if (a.nom) n[a.nom] = (n[a.nom] || 0) + 1; }); return n; }, [adresses]);
-  const libelleCompte = (a) => (a.nom ? (nomsDoubles[a.nom] > 1 ? `${a.nom} · ${a.adresse}` : a.nom) : a.adresse);
+  // (4 déc., lot selecteur-comptes — Julien : « Une liste comme ça n'est pas possible ») Les adresses de réception deviennent
+  // des COMPTES par identité (le registre lu par la route : `comptes`), sous leur pseudo ; les adresses qu'aucun compte présent
+  // ne reçoit vont à part (« Adresses non reliées »). La valeur filtrée reste l'ADRESSE (c'est elle que la route sait filtrer).
+  const choixAdr = useMemo(() => comptesDesAdresses(adresses), [adresses]);
+  const nomCompte = (adr) => { const r = rangerComptes(choixAdr.comptes, []); const c = r.groupes.flatMap((g) => g.comptes).find((x) => x.valeur === adr); return c ? titreCompte(c) : adr; };
+  const libelleCompte = (a) => nomCompte(a.adresse);
   const choixCompte = Array.isArray(adresses) && (adresses.length > 1 || (adresse && adresses.length > 0));
   const filtre = !!(cherche || aVerif || nonLus);
   // (6 nov.) Les rubriques ne portent leur nombre que s'il est COMPLET (la route compte les 200 derniers).
@@ -655,13 +668,13 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
             <Glyphe nom="search" taille={18}/>
             <input type="search" value={saisie} onChange={(ev) => { setSaisie(ev.target.value); setOuvert(''); }} placeholder={tr('emails.articleCodeSuivi')} aria-label={tr('emails.chercherEMail')} data-boite-cherche-champ="" enterKeyHint="search" autoComplete="off"/>
           </label>
-          {choixCompte ? <label className="n-mail-compte-choix" data-v2-mail-compte="">
-            <span className="n-mail-sr">{tr('ventes.compte4')}</span>
-            <select value={adresse} onChange={(ev) => { setAdresse(ev.target.value); setOuvert(''); }} data-boite-adresse="" aria-label={tr('ventes.compte4')}>
+          {choixCompte ? <span className="n-mail-compte-choix" data-v2-mail-compte="">
+            <ChoixCompte comptes={choixAdr.comptes} nonRelies={choixAdr.nonRelies} valeur={adresse} onChange={(v) => { setAdresse(v || ''); setOuvert(''); }} onRelier={onRelier}/>
+            <select className="vrm-compte-select-cache" tabIndex={-1} aria-hidden="true" value={adresse} onChange={(ev) => { setAdresse(ev.target.value); setOuvert(''); }} data-boite-adresse="">
               <option value="">{tr('achats.tousComptes')}</option>
               {(adresses || []).map((a) => <option key={a.adresse} value={a.adresse}>{libelleCompte(a)}</option>)}
             </select>
-          </label> : null}
+          </span> : null}
           {vieille && pages !== null ? <Bouton variante="texte" chargement={lecture} onClick={() => charger(0)} attrs={{ 'data-boite-actualiser': '', title: luA ? tr('emails.lue', { heure: String(heure(new Date(luA).toISOString())) }) : undefined }}>{tr('emails.actualiser')}</Bouton> : null}
           {large ? <Bouton variante="texte" onClick={onRelier} attrs={{ 'data-boite-relier': '' }}>{tr('v2.mail.relier')}</Bouton> : null}
           <BoutonIcone libelle={tr('v2.mail.plus')} icone={<Glyphe nom="more" taille={22}/>} actif={nonLus || (!!rubrique && !SEGMENTS_EMAILS.includes(rubrique))} onClick={() => setFeuille(true)} attrs={{ 'data-v2-mail-plus': '' }}/>
@@ -678,13 +691,13 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
           {choixFeuille.map(([k, l, n, on]) => <Rangee key={k} titre={l} valeur={n != null && n > 0 ? String(n) : undefined} fin={on ? 'coche' : undefined} attrs={{ 'data-v2-mail-choix': k, 'aria-pressed': on ? 'true' : 'false' }}
             onClick={() => { if (k === 'nonlus') setNonLus((v) => !v); else { setNonLus(false); setAVerif(false); setRubrique(rubrique === k ? '' : k); } setOuvert(''); setFeuille(false); }}/>)}
         </Groupe>
-        {choixCompte ? <label className="n-mail-compte-feuille" data-v2-mail-compte-feuille="">
-          <span className="n-mail-sr">{tr('ventes.compte4')}</span>
-          <select value={adresse} onChange={(ev) => { setAdresse(ev.target.value); setOuvert(''); setFeuille(false); }} aria-label={tr('ventes.compte4')}>
+        {choixCompte ? <div className="n-mail-compte-feuille" data-v2-mail-compte-feuille="">
+          <ChoixCompte comptes={choixAdr.comptes} nonRelies={choixAdr.nonRelies} valeur={adresse} onChange={(v) => { setAdresse(v || ''); setOuvert(''); setFeuille(false); }} onRelier={() => { setFeuille(false); onRelier && onRelier(); }}/>
+          <select className="vrm-compte-select-cache" tabIndex={-1} aria-hidden="true" value={adresse} onChange={(ev) => { setAdresse(ev.target.value); setOuvert(''); setFeuille(false); }}>
             <option value="">{tr('achats.tousComptes')}</option>
             {(adresses || []).map((a) => <option key={a.adresse} value={a.adresse}>{libelleCompte(a)}</option>)}
           </select>
-        </label> : null}
+        </div> : null}
         <Groupe>
           {lusSus && nNonLus > 0 ? <Rangee titre={filtreActif ? tr('emails.marquerCeuxCi') : tr('emails.toutMarquerLu')} attrs={{ 'data-boite-tout-lu': '' }} onClick={() => { toutMarquerLu(); setFeuille(false); }}/> : null}
           {!serie.actif && serie.total && ordreSerie.length > 1 ? <Rangee titre={tr('v2.mail.selectionner')} attrs={{ 'data-v2-mail-choix': 'selectionner' }} onClick={() => { setFeuille(false); serie.ouvrir(); }}/> : null}

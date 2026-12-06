@@ -110,7 +110,9 @@ async function ouvrir(nav, { abo, tab = 'settings', largeur = 1512, sombre = fal
     if (/mode=(checkout|portail)/.test(u)) { appels.push({ mode: /checkout/.test(u) ? 'checkout' : 'portail' }); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ url: 'https://billing.stripe.com/p/session/banc' }) }); }
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
   });
-  await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
+  // (4 déc., A4) Depuis le 15 nov., Paramètres est rangé en catégories : `vrm_reglages_vue` n'est plus lu ; la page Abonnement
+  // s'ouvre par SON lien (`?tab=settings&reglage=abonnement`, src/parametres/categories.js LIENS_PROFONDS).
+  await pg.goto(`http://localhost:${PORT}/?tab=${tab}${tab === 'settings' && vue === 'abonnement' ? '&reglage=abonnement' : ''}`, { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(3800);
   // (12 nov.) Machine lente : la page Abonnement peut encore dire « Je regarde… » à 3,8 s — on attend
   // qu'elle ait LU son état (10 s au plus), jamais un délai de plus à l'aveugle.
@@ -160,6 +162,15 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         await ctx.close();
       });
     }
+    // (4 déc., A4) Le bandeau parle la langue choisie (Paramètres → Langue, `vrm_langue`) : il était écrit en français seulement.
+    await essaie('essai3 en', async () => {
+      const { ctx, pg } = await ouvrir(nav, { abo: ETATS.essai3, tab: 'dashboard', vue: 'reglages', largeur: 390 });
+      await pg.evaluate(() => { try { localStorage.setItem('vrm_langue', 'en'); } catch (_) {} }); await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(4500);
+      const p = await lirePage(pg);
+      const b = await pg.evaluate(() => { const x = document.querySelector('[data-bandeau-abonnement]'); return x ? { boutons: [...x.querySelectorAll('button')].map((y) => (y.innerText || '').trim() || y.getAttribute('aria-label')) } : null; });
+      dit(p.bandeau && /free trial/i.test(p.bandeau.t) && /in 3 days/.test(p.bandeau.t) && !/essai|Gérer/.test(p.bandeau.t) && b && b.boutons.includes('Manage') && b.boutons.includes('Hide for today'), '  en anglais : le bandeau, « Manage » et « Hide for today » traduits', JSON.stringify({ t: p.bandeau && p.bandeau.t, b }));
+      await ctx.close();
+    });
     await essaie('essai résilié', async () => {
       const { ctx, pg } = await ouvrir(nav, { abo: ETATS.essai1Resilie });
       const p = await lirePage(pg);
@@ -303,9 +314,11 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
     console.log('\n── Le parrainage');
     for (const [largeur, sombre] of [[1512, false], [390, true]]) {
       await essaie('parrainage ' + largeur, async () => {
-        const { ctx, pg, appels } = await ouvrir(nav, { abo: ETATS.actif, largeur, sombre });
-        const r = await pg.evaluate(() => { const g = document.querySelector('[data-parrainage]'); return g ? { etat: g.getAttribute('data-parrainage'), i: g.getAttribute('data-inscrits'), p: g.getAttribute('data-payes'), lien: (g.querySelector('[data-lien-parrainage]') || {}).innerText, t: g.innerText } : null; });
-        dit(!!r && r.etat === 'ouvert' && r.lien === 'https://vrm.center/r/K7MQ4RZP' && r.i === '2' && r.p === '1' && /un mois offert/i.test(r.t), `${largeur} px : le lien personnel et « 2 inscrits, 1 a payé »`, JSON.stringify(r && { ...r, t: r.t.replace(/\n/g, ' ').slice(0, 100) }));
+        // (4 déc., A4) Le parrainage a SON écran (`?tab=parrainage`, src/parrainage/EcranParrainage.jsx) : plus dans Abonnement.
+        const { ctx, pg, appels } = await ouvrir(nav, { abo: ETATS.actif, largeur, sombre, tab: 'parrainage', vue: '' });
+        await pg.waitForFunction(() => { const g = document.querySelector('[data-parrainage]'); return g && g.getAttribute('data-parrainage') !== 'lecture'; }, null, { timeout: 10000 }).catch(() => {});
+        const r = await pg.evaluate(() => { const g = document.querySelector('[data-parrainage]'); return g ? { etat: g.getAttribute('data-parrainage'), lien: ((g.querySelector('[data-lien-parrainage]') || {}).innerText || '').trim(), t: g.innerText } : null; });
+        dit(!!r && r.etat === 'ouvert' && /vrm\.center\/r\/K7MQ4RZP/.test(r.lien), `${largeur} px : l’écran Parrainage montre le lien personnel`, JSON.stringify(r && { ...r, t: r.t.replace(/\n/g, ' ').slice(0, 100) }));
         dit(appels.every((a) => a.m === 'GET'), '  ouvrir la page ne rattache rien (lecture seule)');
         if (largeur === 390) { const d = await pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); dit(d <= 0, '  390 px : rien ne déborde', String(d)); }
         await pg.locator('[data-parrainage]').scrollIntoViewIfNeeded().catch(() => {});

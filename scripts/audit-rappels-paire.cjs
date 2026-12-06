@@ -87,7 +87,7 @@ const teste = (x, op) => {
   const i = op.indexOf('.'); const o = op.slice(0, i), v = op.slice(i + 1);
   if (o === 'eq') return x === v;
   if (o === 'neq') return x !== v;
-  if (o === 'like' || o === 'ilike') { const re = new RegExp('^' + v.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*') + '$', o === 'ilike' ? 'i' : ''); return x != null && re.test(x); }
+  if (o === 'like' || o === 'ilike') { const re = require('./_like.cjs').likeRegex(v, o === 'ilike' ? 'i' : ''); return x != null && re.test(x); }
   if (o === 'in') return v.replace(/^\(|\)$/g, '').split(',').map((y) => y.replace(/^"|"$/g, '')).includes(x);
   if (o === 'is') return v === 'null' ? x == null : true;
   if (o === 'not') return !teste(x, v);
@@ -226,8 +226,11 @@ const tr = (cle, o) => base.set(`${A}|email_track_${cle}`, { status: 'available'
     const SONDE = /select=id,owner,updated_at,cap:meta->>capturedAt/;
     dit(lus.filter((u) => SONDE.test(u)).every((u) => !/select=data(&|$)/.test(u) && !/data->payload/.test(u)), 'la sonde des captures : des scalaires seulement', '');
     const lAchats = lus.filter((u) => /orders_purchased/.test(u) && !SONDE.test(u));
-    dit(lAchats.length > 0 && lAchats.every((u) => /select=id,orders:data->payload->my_orders/.test(u) && !/select=data(&|$)/.test(u)),
-      'lecture légère : les achats en projection `my_orders`, jamais `select=data`', lAchats.slice(0, 2).join(' | '));
+    // (1er déc., garde de fraîcheur) La date de lecture des achats (`select=id,updated_at,cap:meta->>capturedAt`, des
+    // scalaires de `meta`, api/_lib/garde-fraicheur.js) est encore plus légère : admise ; jamais `select=data` ni un autre chemin de `data`.
+    const datesSeules = (u) => /[?&]select=id,updated_at,cap:meta->>capturedAt(&|$)/.test(u);
+    dit(lAchats.some((u) => /select=id,orders:data->payload->my_orders/.test(u)) && lAchats.every((u) => (/select=id,orders:data->payload->my_orders/.test(u) || datesSeules(u)) && !/select=data(&|$)/.test(u)),
+      'lecture légère : les achats en projection `my_orders` (ou leur seule date de lecture), jamais `select=data`', lAchats.filter((u) => !/select=id,orders:data->payload->my_orders/.test(u) && !datesSeules(u)).slice(0, 2).join(' | '));
     // LE SOIR, même jour : le colis 40000001 a eu son « Demain dernier jour » ce matin ⇒ pas redit.
     const avant = pushes.length;
     const r2 = await lancer(SOIR, { moment: 'soir' });

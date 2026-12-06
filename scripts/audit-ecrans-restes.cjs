@@ -109,7 +109,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
       && /<Rangee titre=\{ligneAction\.titre\} valeur=\{ligneAction\.valeur[^}]*\}[^>]*attrs=\{ligneAction\.attrs\}/.test(fnat);
     dit(ancienne || native, 'L7 la carte la REND (data-fd-limite, sa phrase)');
     const app = sansCommentaires(lire('src/App.jsx'));
-    dit(/lireTout\('id=like\.email_bord_\*&select=id,tx:meta->>transaction,pdf:meta->>_pdf,dateLimite:meta->>dateLimite'/.test(app), 'L8 la limite est lue en SCALAIRE (meta, jamais le PDF, §4.4)');
+    dit(/lireTout\(`id=like\.\$\{prefixeLike\('email\\?_bord\\?_'\)\}&select=id,tx:meta->>transaction,pdf:meta->>_pdf,dateLimite:meta->>dateLimite`/.test(app), 'L8 la limite est lue en SCALAIRE (meta, jamais le PDF, §4.4)');
     dit(/limiteEnvoi: \(v, b\) => \{ const l = limiteExpedition\(v,/.test(app), 'L9 l’app fournit LA règle de Colis (`limiteExpedition`)');
     dit(/v\.liste = toShip\.slice\(0, 100\)\.map/.test(app) && /avant\.sigListe !== v\.sigListe/.test(app), 'L10 Ventes publie la liste des colis à expédier et la republie quand elle change');
     dit(/etats: \['a-expedier'\], acces: \{\s*titre: \(c\) => c\.nom \|\| '', numero: \(c\) => c\.num \|\| '', etat: \(\) => 'a-expedier', jour: \(c\) => c\.jour \|\| null/.test(app) && /publicationColisFraiche\(pubE\)/.test(app), 'L11 la loupe filtre « à expédier » + jour sur cette liste, crue si fraîche');

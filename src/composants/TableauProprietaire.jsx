@@ -12,6 +12,7 @@
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
+import { AdminComptes } from './AdminComptes.jsx';
 // (1er déc., lot tableau-entreprise) Tout texte par tr() (cinq langues, src/i18n/langues/*/tableauEntreprise.js) ;
 // inscrits du jour / de la semaine / du mois, passages en payant et départs (refaits depuis Stripe),
 // taux de conversion essai → payant, revenu récurrent calculé sur la base quand Stripe ne se lit pas.
@@ -156,6 +157,9 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
     <div data-pilotage="lu" data-pilotage-at={d.at}>
       {tete}
       <p style={{ ...S.muet, marginTop: 2 }}>{tr('tp.luLe', { quand: dateHeure(d.at) })} · <button type="button" data-pilotage-relire="" onClick={lire} style={{ minHeight: 44, padding: '0 4px', background: 'none', border: 0, color: 'var(--vrm-accent)', fontSize: 13, cursor: 'pointer' }}>{tr('tp.relire')}</button></p>
+
+      {/* (5 déc., Administration lot 1) la liste des comptes et la santé : sa propre lecture, la même porte serveur. */}
+      <AdminComptes entetes={entetes} fetcher={fetcher}/>
 
       <h3 style={S.titre}>{tr('tp.g.vendeurs')}</h3>
       <div style={S.grille}>

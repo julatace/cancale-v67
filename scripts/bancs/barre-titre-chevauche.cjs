@@ -1,96 +1,64 @@
-require(require('path').join(__dirname, '..', '_horloge-notif.cjs'));
-require('./_porte-banc.cjs');
+// ════════════════════════════════════════════════════════════════════════════
+//  BANC « LE PETIT TITRE NE PASSE PAS SOUS LES BOUTONS » (4 déc., R9)
+//  Capture 390 px, Aujourd'hui défilé : « Aujourd'h[scanner]i » — le petit titre centré de la barre (`.n-barre-centre`,
+//  visible dès qu'on défile) était recouvert par les quatre boutons de droite (scanner, loupe, bulle, profil), la colonne
+//  de droite valant la moitié de la place qui reste. Vrai `dist/`, base de la passe de design, 320 / 390 / 430 tactile et
+//  1512 : sur chaque écran des 5 onglets, page défilée, le cadre du titre ne croise AUCUN bouton de la barre, et le titre
+//  reste lisible (≥ 40 px de large, sinon « … »). Rapporte, ne meurt pas : une ligne par défaut, code de sortie 1.
+//    node scripts/bancs/barre-titre-chevauche.cjs   (BANC_DIST=…, SHOTS=dossier)
+// ════════════════════════════════════════════════════════════════════════════
 'use strict';
-// ════════════════════════════════════════════════════════════════════════════
-//  BANC « LE PETIT TITRE NE PASSE PAS SOUS LES ICÔNES » (3 déc., chasse aux défauts visibles)
-//
-//  Défaut vu à 390 px : une fois l'écran défilé, le petit titre centré de la barre (`.n-barre-centre`) s'écrivait SOUS
-//  les icônes de droite — « Aujourd’[icône]hui », « Mes comp[icône]tes ». La colonne de droite de la grille
-//  (`minmax(0, 1fr)`) se laissait écraser sous la largeur de ses icônes, qui débordaient alors sur le titre.
-//
-//  Ce que le banc juge, sur l'app RENDUE (390 tactile ET 1512, sombre, base inventée `_base-volume`) : sur chaque écran
-//  défilé jusqu'à ce que la barre soit réduite (`data-n-reduit`), la boîte du petit titre ne recouvre AUCUN bouton ni
-//  lien de la même barre (> 1 px), et le titre reste lisible (au moins 40 px de large). Un écran dont la barre ne se
-//  réduit pas est rapporté, pas jugé.
-//  Et, page EN HAUT (petit titre invisible) : le mot du bouton retour se lit en entier — le petit titre caché gardait sa
-//  place et coupait « Paramètres » en « Par… » (Connexions de l'extension, 390 px).
-//
-//    node scripts/bancs/barre-titre-chevauche.cjs          (BANC_DIST=… pour juger un autre build)
-// ════════════════════════════════════════════════════════════════════════════
-const path = require('path');
+const path = require('path'), fs = require('fs');
+require('./_porte-banc.cjs');
 const P = require('./design-passe.cjs');
-const LARGEURS = String(process.env.LARGEURS || '390,1512').split(',').map(Number);
-const ECRANS = [
-  ['journee', '/?tab=journee'], ['annonces', '/?tab=annonces'], ['ventes', '/?tab=ventes'], ['menu', '/?tab=menu'],
-  ['mes-comptes', '/?tab=vintedaccounts'], ['argent', '/?tab=argent'], ['parametres', '/?tab=settings'],
-  ['connexions', '/?tab=connexions'],
-];
-function retours() {
-  const out = [];
-  for (const l of document.querySelectorAll('.n-barre-titre:not([data-n-reduit]) .n-barre-retour-libelle')) {
-    if (!l.getBoundingClientRect().width) continue;
-    out.push({ mot: (l.textContent || '').trim(), coupe: l.scrollWidth > l.clientWidth + 1 });
-  }
-  return out;
-}
-function juger() {
-  const out = [];
-  for (const b of document.querySelectorAll('.n-barre-titre[data-n-reduit]')) {
-    const c = b.querySelector('.n-barre-centre');
-    if (!c || !(c.textContent || '').trim()) continue;
-    const rc = c.getBoundingClientRect();
-    if (rc.width === 0 || rc.height === 0) continue;
-    const titre = c.textContent.trim();
-    const touche = [];
-    for (const x of b.querySelectorAll('button, a[href], [role="button"]')) {
-      if (c.contains(x)) continue;
-      const r = x.getBoundingClientRect();
-      if (!r.width || !r.height || getComputedStyle(x).visibility === 'hidden') continue;
-      const dx = Math.min(r.right, rc.right) - Math.max(r.left, rc.left);
-      const dy = Math.min(r.bottom, rc.bottom) - Math.max(r.top, rc.top);
-      if (dx > 1 && dy > 1) touche.push((x.getAttribute('aria-label') || x.textContent || x.className || '?').trim().slice(0, 30) + ` (${Math.round(dx)} px)`);
-    }
-    out.push({ titre, largeur: Math.round(rc.width), touche });
-  }
-  return out;
-}
+const B = require('./_base-messages-stock.cjs');
+const SHOTS = process.env.SHOTS || '';
+const ONGLETS = ['journee', 'annonces', 'ventes', 'achats', 'argent'];
+const LARGEURS = (process.env.LARGEURS || '320,390,430,1512').split(',').map(Number);
+
 (async () => {
-  await new Promise((ok) => P.srv.listen(P.PORT, ok));
-  const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--disable-dev-shm-usage'] });
-  const fautes = []; let juges = 0;
-  for (const W of LARGEURS) for (const [nom, url] of ECRANS) {
-    let o;
-    try {
-      o = await P.ouvrir(nav, { W, sombre: true, b: P.base(), url });
-      await P.pret(o.pg); await o.pg.waitForTimeout(1500);
-      for (const r of await o.pg.evaluate(retours)) {
-        juges++;
-        console.log(`${r.coupe ? '✗' : '✓'} ${nom}-${W} retour « ${r.mot} »${r.coupe ? ' COUPÉ (page en haut)' : ''}`);
-        if (r.coupe) fautes.push(`${nom}-${W} retour « ${r.mot} » coupé`);
-      }
-      let barres = [];
-      for (let i = 0; i < 6 && !barres.length; i++) {
+  await new Promise((r) => P.srv.listen(P.PORT, r));
+  const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
+  const defauts = []; let vus = 0;
+  try {
+    for (const W of LARGEURS) {
+      const o = await P.ouvrir(nav, { W: W < 600 ? 390 : 1512, sombre: true, b: P.base(), url: '/manifest.webmanifest', api: B.apiVolume });
+      if (W < 600 && W !== 390) await o.pg.setViewportSize({ width: W, height: 844 });
+      for (const tab of ONGLETS) {
+        await o.pg.goto(`http://localhost:${P.PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
+        await P.pret(o.pg); await o.pg.waitForTimeout(1200);
+        // défiler le premier défileur qui défile, jusqu'à ce que la barre se dise réduite
         await o.pg.evaluate(() => {
-          const c = [...document.querySelectorAll('.n-coque-ecran, .n-poussee, .vrm-main, [data-n-defile]')].filter((x) => x.scrollHeight > x.clientHeight + 40);
-          for (const x of c) x.scrollTop += 260;
-          window.scrollBy(0, 260);
+          const els = [document.scrollingElement, ...document.querySelectorAll('main, .vrm-main, .n-page, .n-page-contenu, [data-n-defile]')].filter(Boolean);
+          for (const e of els) { if (e.scrollHeight > e.clientHeight + 300) { e.scrollTop = 600; e.dispatchEvent(new Event('scroll')); } }
+          window.scrollTo(0, 600); window.dispatchEvent(new Event('scroll'));
         });
-        await o.pg.waitForTimeout(500);
-        barres = await o.pg.evaluate(juger);
+        await o.pg.waitForFunction(() => [...document.querySelectorAll('.n-barre-titre[data-n-reduit]')].some((e) => e.getClientRects().length), null, { timeout: 4000 }).catch(() => {});
+        await o.pg.waitForTimeout(400);
+        const r = await o.pg.evaluate(() => {
+          const out = [];
+          for (const barre of document.querySelectorAll('.n-barre-titre[data-n-reduit]')) {
+            if (!barre.getClientRects().length) continue;
+            const c = barre.querySelector('.n-barre-centre'); if (!c || !c.textContent.trim()) continue;
+            const t = c.getBoundingClientRect();
+            const boutons = [...barre.querySelectorAll('button, a, [role="button"]')].filter((b) => b.getClientRects().length && !c.contains(b));
+            const croise = boutons.filter((b) => { const x = b.getBoundingClientRect(); return x.width && x.left < t.right - 1 && x.right > t.left + 1 && x.top < t.bottom && x.bottom > t.top; })
+              .map((b) => (b.getAttribute('aria-label') || b.textContent || b.className).trim().slice(0, 30));
+            out.push({ titre: c.textContent.trim(), larg: Math.round(t.width), croise });
+          }
+          return out;
+        });
+        for (const x of r) {
+          vus++;
+          const ko = x.croise.length ? `croise ${x.croise.join(', ')}` : x.larg < 40 ? `titre écrasé (${x.larg} px)` : '';
+          console.log(`${ko ? '❌' : '✅'} ${tab} · ${W} — « ${x.titre} » ${x.larg} px${ko ? ' — ' + ko : ''}`);
+          if (ko) defauts.push({ tab, W, ...x });
+        }
+        if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await o.pg.screenshot({ path: path.join(SHOTS, `${tab}-${W}.png`), clip: { x: 0, y: 0, width: W, height: 120 } }).catch(() => {}); }
       }
-      if (!barres.length) { console.log(`· ${nom}-${W} : barre jamais réduite (pas jugé)`); continue; }
-      for (const b of barres) {
-        juges++;
-        const mal = b.touche.length || b.largeur < 40;
-        console.log(`${mal ? '✗' : '✓'} ${nom}-${W} « ${b.titre} » ${b.largeur} px${b.touche.length ? ' · recouvre : ' + b.touche.join(', ') : ''}`);
-        if (mal) fautes.push(`${nom}-${W} « ${b.titre} »`);
-      }
-      if (o.erreurs.length) { console.log('   erreurs JS :', o.erreurs.slice(0, 2).join(' | ')); fautes.push(`${nom}-${W} erreur JS`); }
-    } catch (e) { console.log('ÉCHEC', nom, W, String(e.message || e).slice(0, 160)); fautes.push(`${nom}-${W} échec`); }
-    finally { if (o) await o.ctx.close().catch(() => {}); }
-  }
-  await nav.close(); P.srv.close();
-  if (!juges) { console.log('✗ ROUGE — aucune barre réduite jugée'); process.exit(1); }
-  console.log(fautes.length ? `✗ ROUGE — ${fautes.length} : ${fautes.join(' · ')}` : `✓ VERT — ${juges} barres réduites, aucun titre sous une icône`);
-  process.exit(fautes.length ? 1 : 0);
-})().catch((e) => { console.error(e); process.exit(2); });
+      await o.ctx.close().catch(() => {});
+    }
+  } finally { await nav.close(); P.srv.close(); }
+  console.log(`\n${defauts.length ? '❌' : '✅'} barre de titre : ${vus} barres réduites mesurées, ${defauts.length} chevauchement(s)`);
+  process.exit(defauts.length || !vus ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

@@ -7,7 +7,7 @@
 //  Et l'île de l'EXTENSION (vinted-sync-extension/vrm-ui.js `ile`), chargée telle quelle dans une page. Données SYNTHÉTIQUES
 //  (photos d'exemple de l'app, public/exemple/), aucune donnée réelle.
 //  Il juge (390 tactile et 1512 souris, sombre ; 390 clair une fois) :
-//    I1 une vente captée = UNE île : pilule noire en haut au centre (à l'ordinateur : au centre de la zone à droite de la barre
+//    I1 une vente captée = UNE île : pilule gris foncé (#2E3339, 4 déc. soir) en haut au centre (à l'ordinateur : au centre de la zone à droite de la barre
 //       latérale), photo de CETTE commande dans le rond, « Vendu » en petit, le titre, le montant VERT ;
 //    I2 en file : quatre messages ⇒ une seule île à la fois, la suivante s'ouvre quand la précédente est partie ;
 //    I3 elle part seule (le temps), et un toucher ouvre l'écran de l'élément (`vrm:aller`) ;
@@ -18,6 +18,7 @@
 //  Captures dans SHOTS ; PLANCHE=<fichier.png> assemble la planche (390 sombre : vente, offre, message, info, extension).
 //  Sur le code d'avant (§6.1) : I1 à I7 rouges (aucune `.n-ile`, aucun `VRM_UI.ile`).
 // ════════════════════════════════════════════════════════════════════════
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path'), fs = require('fs'), os = require('os'), http = require('http');
 const RACINE = process.env.BANC_RACINE || path.join(__dirname, '..', '..');
 const NM = [path.join(RACINE, 'node_modules'), path.join(__dirname, '..', '..', 'node_modules')].find((p) => fs.existsSync(path.join(p, 'esbuild')));
@@ -115,7 +116,8 @@ const ile = (pg) => pg.evaluate(() => {
     montant: mt ? mt.innerText.trim() : '', vert: mt ? getComputedStyle(mt).color : '', teintes: [...teintes], cibles, toutes: document.querySelectorAll('.n-ile').length };
 });
 const attendre = async (pg, f, ms = 6000) => { const t = Date.now(); let v; while (Date.now() - t < ms) { v = await ile(pg); if (f(v)) return v; await pg.waitForTimeout(40); } return v; };
-const OK_TEINTE = (s) => /^(montant:)?rgba?\((0, 0, 0|255, 255, 255|44, 44, 48)(, [0-9.]+)?\)$/.test(s) || s === 'montant:rgb(91, 214, 143)';
+// (4 déc. soir) + les gris foncés de VRM (#2E3339, #383E45, #22262B) : l'île n'est plus noire.
+const OK_TEINTE = (s) => /^(montant:)?rgba?\((0, 0, 0|255, 255, 255|44, 44, 48|46, 51, 57|56, 62, 69|34, 38, 43)(, [0-9.]+)?\)$/.test(s) || s === 'montant:rgb(91, 214, 143)';
 
 (async () => {
   const { out, sansIle } = await construire();
@@ -144,7 +146,7 @@ const OK_TEINTE = (s) => /^(montant:)?rgba?\((0, 0, 0|255, 255, 255|44, 44, 48)(
     let v = await attendre(pg, (x) => x.vis && x.phase === 'ouvert' && x.photo === 'ok', 5000);
     await pg.waitForTimeout(700); v = await ile(pg);
     dit(v.vis && v.phase === 'ouvert', 'I1 une vente captée ⇒ une île ouverte', JSON.stringify(v));
-    dit(v.fond === 'rgb(0, 0, 0)', 'I1 la pilule est noire', v.fond);
+    dit(v.fond === 'rgb(46, 51, 57)', 'I1 la pilule est gris foncé #2E3339 (4 déc. soir, Julien : « plus de noir, que du gris foncé »)', v.fond);
     const centre = W >= 1024 ? 240 + (W - 240) / 2 : W / 2;
     dit(Math.abs(v.cx - centre) <= 2 && v.y >= 8 && v.y <= 16, `I1 en haut au centre (${W >= 1024 ? 'de la zone à droite de la barre latérale' : "de l'écran"})`, `cx ${v.cx} attendu ${centre}, y ${v.y}`);
     dit(v.photo === 'ok', 'I1 la photo de CETTE commande dans le rond', v.photo);
@@ -215,7 +217,8 @@ const OK_TEINTE = (s) => /^(montant:)?rgba?\((0, 0, 0|255, 255, 255|44, 44, 48)(
     const v = await ile(pg);
     const tr = await pg.evaluate(() => { const e = document.querySelector('.n-ile'); return e ? getComputedStyle(e).transform : ''; });
     dit(v.vis && v.phase === 'ouvert' && v.w >= 232 && (tr === 'none' || tr === ''), 'I6 mouvement réduit ⇒ ouverte d’emblée, aucune mise à l’échelle', `${v.phase} ${v.w} ${tr}`);
-    dit(v.fond === 'rgb(0, 0, 0)', 'I6 de jour aussi, la pilule est noire (comme l’île de l’iPhone)', v.fond);
+    // (4 déc. soir, Julien : « que du gris foncé, arrête de mettre du noir partout ») : la pilule est GRIS FONCÉ (#2E3339), de jour aussi.
+    dit(v.fond === 'rgb(46, 51, 57)', 'I6 de jour aussi, la pilule est gris foncé (plus jamais noire)', v.fond);
     await pg.screenshot({ path: path.join(SHOTS, 'app-390-clair-reduit.png'), clip: { x: 0, y: 0, width: 390, height: 150 } });
     await ctx.close();
   }

@@ -113,5 +113,17 @@ export default {
   "beau.offre.acceptation": "Wird angenommen…",
   "beau.offre.refus": "Wird abgelehnt…",
   "beau.offre.miniOk": "Minimum erreicht",
-  "beau.envoi.aria": "Deine Nachricht, {etat}"
+  "beau.envoi.aria": "Deine Nachricht, {etat}",
+  // (5 déc., ext. 5.553) compte restreint / suspendu / bloqué par Vinted — src/agir/peutAgir.js
+  "agir.raison.compte-restreint": "Vinted hat {compte} bis {date} eingeschränkt: kein Verkauf, keine Änderung",
+  "agir.raison.compte-restreint-sans-date": "Vinted hat {compte} eingeschränkt: kein Verkauf, keine Änderung",
+  "agir.raison.compte-suspendu": "Vinted hat {compte} gesperrt: nichts wird gesendet",
+  "agir.raison.compte-banni": "Vinted hat {compte} blockiert: nichts wird gesendet",
+  // (1er déc., agir-connecte-partout) LA ligne courte sous un bouton éteint par la porte (src/agir/court.js)
+  "agir.court.connexion": "Erweiterung nicht mit diesem Konto verbunden",
+  "agir.court.maj": "Erweiterung muss aktualisiert werden",
+  "agir.court.pause": "Erweiterung bei diesem Konto pausiert",
+  "agir.court.arret": "Aktionen gestoppt: fortsetzen",
+  "agir.court.lecture": "Erweiterung wird geprüft…",
+  "agir.court.ebay": "eBay nicht mit diesem Konto verbunden"
 };

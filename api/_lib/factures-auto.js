@@ -28,6 +28,7 @@ import { etatVentePro, eligibleAuto, autoAllume, AUTO_FENETRE_MS, ventesEnAttent
 import { deposerConvAuto, convAutoAllume } from './facture-conversation.js';
 import { creerLien } from './facture-lien.js';
 import { classifyOrderStatus } from './ventes-regle.js';
+import { ordreDuJour, creneauPassage } from './cron-lots.js';
 
 export const MAX_PAR_VENDEUR = 5;
 const VISITES_MAX = 40;   // (29 nov.) les ventes lues par passage (attentes comprises), au plus
@@ -131,7 +132,9 @@ export async function passageFacturesAuto({ lire, maintenant = Date.now(), budge
   const debut = Date.now();
   const rows = await lire('app_data?id=eq.vrm_pro_facture&data->>envoiAuto=eq.true&select=owner');
   if (!Array.isArray(rows)) return { fait: false, raison: 'pas-su' };
-  const owners = [...new Set(rows.map((r) => String((r && r.owner) || '')).filter((o) => o && !exclus.includes(o)))];
+  // (5 déc., chantier « milliers de vendeurs ») L'ordre TOURNE à chaque passage : jamais les mêmes vendeurs
+  // en dernier, coupés par le budget à chaque fois (api/_lib/cron-lots.js, `ordreDuJour`).
+  const owners = ordreDuJour(rows.map((r) => String((r && r.owner) || '')).filter((o) => o && !exclus.includes(o)), 'factures|' + creneauPassage(maintenant, 30 * 60000));
   const bilan = { fait: true, vendeurs: owners.length, traites: 0, envoyees: 0, refusees: 0, pauses: 0, echecs: 0, budgetAtteint: false };
   for (const o of owners) {
     if (Date.now() - debut > budgetMs) { bilan.budgetAtteint = true; break; }

@@ -35,7 +35,7 @@ const stA=['Colis en cours d\'acheminement','Colis déposé au point relais','Co
 const achat=(i)=>({transaction_id:8800+i,title:`${marques[(i+1)%5]} ${modeles[(i+5)%8]} taille ${40+i%5}`,price:{amount:String(30+i*5),currency_code:'EUR'},status:stA[i%6],transaction_user_status:/relais/.test(stA[i%6])?'needs_action':(/finalis/.test(stA[i%6])?'completed':'waiting'),date:iso(1+i*3),photo:null,conversation_id:9900+i});
 const B1=Array.from({length:9},(_,i)=>achat(i)),B2=Array.from({length:4},(_,i)=>achat(20+i));
 const conv=(id,login,desc,unread,h)=>({id,unread,updated_at:iso(h/24),description:desc,opposite_user:{id:5000+id,login}});
-const C1=[conv(301,'acheteuse_1','Vous feriez 45 € ?',true,2),conv(302,'marc_b','Merci, bien reçu !',false,20),conv(303,'sneaker_fan','Toujours dispo en 42 ?',true,30),conv(304,'lea.v','Je peux venir la chercher ?',false,50)];
+const C1=[conv(301,'acheteuse_1','Vous feriez 45 € ?',true,2),conv(302,'marc_b','Merci, bien reçu !',false,20),conv(303,'acheteur_2','Toujours dispo en 42 ?',true,30),conv(304,'lea.v','Je peux venir la chercher ?',false,50)];
 const C2=[conv(402,'acheteur_2','Est-ce que la boîte est fournie ?',true,5),conv(403,'paul75','Ok je prends',false,80)];
 const rows=[{id:'main',data:{vinted_annonce_numeros:num}},
 {id:'harvest_111_orders_purchased',data:{capturedAt:iso(0),payload:{my_orders:B1}}},{id:'harvest_222_orders_purchased',data:{capturedAt:iso(0),payload:{my_orders:B2}}},

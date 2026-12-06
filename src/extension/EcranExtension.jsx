@@ -13,7 +13,7 @@
 //   · les comptes reliés (Vinted, Leboncoin, Vestiaire) et la fraîcheur des lectures (`harvest_*`).
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { tr, heure as heureLoc, dateRelative } from '../i18n/index.js';
+import { tr, heure as heureLoc, dateRelative, date as dateLangue } from '../i18n/index.js';
 import { Page, Groupe, Rangee, Bouton, Attente, poserIcone, iconePosee } from '../natif/index.js';
 import { avecReprise, avecToutArrete } from '../discretion.js';
 import { useBrancher } from '../brancher/useBrancher.js';   // (1er déc., brancher-vrm) les lectures, partagées avec « Mes comptes »
@@ -22,6 +22,8 @@ import { installerExtensionIci, pageExtensionsIci } from '../navigateurExtension
 import { Icon, load, save, vmrCmd, brancherExtensionApp, EXT_ATTENDUE } from '../App.jsx';
 import { useComptesBloques, choixComptesBloquesChange } from '../compteBloqueEtat.js';
 import { CLE_COMPTES_BLOQUES, cbPhase, choixPose } from '../compteBloque.js';
+import { crEtat } from '../compteRestreint.js';   // (5 déc., ext. 5.553) restreint / suspendu par Vinted
+import TableauComptes from '../brancher/TableauComptes.jsx';   // (5 déc., sante-comptes) « État des comptes » : la santé 5.420 étendue à tous les sites
 import EnDirect from './EnDirect.jsx';   // (21 nov., ext. 5.428) « En direct »
 import ObservationVinted from './ObservationVinted.jsx';   // (24 nov., ext. 5.440.3) « Observer Vinted (10 min) »
 import './extension.css';
@@ -91,6 +93,16 @@ function BloqueRangees({ uid, etat, choix, maintenant, onChoisir }) {
   );
 }
 
+// (5 déc., ext. 5.553) Vinted a RESTREINT ou SUSPENDU ce compte (bandeau lu par l'extension, `panel_comptes_etat`) : la
+// rangée le dit, avec la date de fin ; plus rien d'automatique dessus jusqu'à la levée (src/compteRestreint.js).
+function RestrictionRangee({ uid, etat }) {
+  const e = crEtat(etat);
+  if (!e || e.sorte === 'banni') return null;   // « banni » : BloqueRangees le dit
+  const date = e.jusqua ? dateLangue(e.jusqua + 'T12:00:00', { day: 'numeric', month: 'long' }) : '';
+  const titre = e.sorte === 'suspendu' ? tr('compteRestreint.rangee.suspendu') : date ? tr('compteRestreint.rangee.restreint', { date }) : tr('compteRestreint.rangee.restreintSansDate');
+  return <Rangee titre={titre} sousTitre={tr('compteRestreint.rangee.sous')} lignes={2} ton="ambre" attrs={{ 'data-ext-restreint': uid, 'data-ext-restreint-sorte': e.sorte, 'data-ext-restreint-jusqua': e.jusqua || '' }}/>;
+}
+
 function CompteGroupe({ c, ouvert, onBascule, maintenant, onReprendre, bloque = null }) {
   const phrase = dire(c.etat.cle, c.etat.vars);
   const lu = c.lu ? tr('ext.lu', { age: ilYa(c.lu.at, maintenant) }) : (c.etat.cle === 'ext.compte.jamaisLu' ? '' : tr('ext.jamais'));
@@ -100,6 +112,7 @@ function CompteGroupe({ c, ouvert, onBascule, maintenant, onReprendre, bloque = 
       <Rangee titre={phrase} sousTitre={lu} lignes={2} ton={c.etat.ton === 'geste' ? 'ambre' : 'neutre'} valeur={tr('ext.peut.n', { n: c.peut, total })}
         href={c.etat.geste === 'ouvrir-vinted' ? 'https://www.vinted.fr' : ''} fin={c.etat.geste === 'ouvrir-vinted' ? 'chevron' : null}
         attrs={{ 'data-ext-compte-etat': c.etat.code }}/>
+      {bloque && c.site === 'vinted' ? <RestrictionRangee uid={c.id} etat={bloque.etats && bloque.etats[c.id]}/> : null}
       {bloque && c.site === 'vinted' ? <BloqueRangees uid={c.id} etat={bloque.etats && bloque.etats[c.id]} choix={bloque.choix[c.id]} maintenant={maintenant} onChoisir={bloque.choisir}/> : null}
       {c.etat.geste === 'reprendre' ? <Rangee titre={tr('ext.geste.reprendre')} fin="chevron" onClick={() => onReprendre(c.id)} attrs={{ 'data-ext-reprendre': c.id }}/> : null}
       {c.site === 'vinted' ? <Rangee titre={texteJauge(c.jauge, maintenant)} lignes={2} attrs={{ 'data-ext-jauge': c.jauge ? `${c.jauge.n}/${c.jauge.max}` : (c.jauge === null ? 'pas-su' : 'lecture') }}/> : null}
@@ -147,7 +160,8 @@ function FileEnDirect({ file, toutArreter = null }) {
 export default function EcranExtension({ comptesVinted, ecarte = () => false, faits: faitsForces = null, onNav = null }) {
   if (!iconePosee()) poserIcone(Icon);
   // (1er déc., brancher-vrm) Les lectures et l'état du branchement : src/brancher/useBrancher.js (la règle : etatBrancher.js).
-  const { faits, vm, etat, ecrire, brut, maintenant } = useBrancher({ comptesVinted, ecarte, faitsForces });
+  const br = useBrancher({ comptesVinted, ecarte, faitsForces });
+  const { faits, vm, etat, ecrire, brut, maintenant } = br;
   const [ouverts, setOuverts] = React.useState({});
   const [feuilleOrdi, setFeuilleOrdi] = React.useState(false);
   const cb = useComptesBloques();
@@ -182,6 +196,14 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
     if (g === 'relier-ebay') { if (onNav) onNav('adistance'); return; }
     if (g === 'serveur') { if (onNav) onNav('serveur'); }
   };
+  // Le geste d'une carte d'« État des comptes » : le même chemin que la page, eBay mène à SON espace (« Reconnecter »).
+  const gesteTableau = (g, l) => {
+    // Le compte eBay se relie dans Paramètres → eBay (lien profond `reglage=ebay`, src/parametres/categories.js), où est « Reconnecter ».
+    if (g === 'relier-ebay') { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=settings&reglage=ebay' })); } catch (_) {} return; }
+    if (g === 'reprendre') { if (l && l.id) reprendre(l.id); return; }
+    if (g === 'voir-vinted') { try { window.open('https://www.vinted.fr/member/' + encodeURIComponent(String((l && l.id) || '')), '_blank', 'noopener'); } catch (_) {} return; }
+    geste(g, l);
+  };
   const consigne = nav.geste === 'extensions' ? tr(nav.code === 'plusieurs' ? 'ext.geste.extensionsDeux' : 'ext.geste.extensions', { page: pageExtensionsIci() }) : '';
   // Le compte ouvert ICI est déplié d'office ; les autres sur son toucher.
   const deplie = (c) => (ouverts[`${c.site}:${c.id}`] != null ? ouverts[`${c.site}:${c.id}`] : c.ouverture === 'ici' || c.ouverture === 'relais' || c.etat.ton === 'geste');
@@ -199,6 +221,11 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
       <ChecklistBrancher etat={etat} onGeste={geste} Icon={Icon} details={details} onEtape={onNav ? (cle) => onNav(cle === 'serveur' ? 'serveur' : 'adistance') : null}/>
       <FeuilleOrdinateur ouverte={feuilleOrdi} onFermer={() => setFeuilleOrdi(false)}/>
 
+      {/* (5 déc., sante-comptes) « ÉTAT DES COMPTES » : la santé de chaque compte (ext. 5.420 `santecomptes`, repliée avant
+          dans « Détails », Vinted seul) étendue à Vinted, Leboncoin, Vestiaire et eBay — branché où, lu quand, pause ou
+          vérification Vinted, envois face aux plafonds, et LE geste qui répare. Règle : src/brancher/tableauComptes.js. */}
+      {!chargement ? <TableauComptes br={br} onGeste={gesteTableau}/> : null}
+
       {vm.avertissements.length ? (
         <Groupe attrs={{ 'data-ext-groupe': 'avertissements' }}>
           {vm.avertissements.map((a) => <Rangee key={a.code} titre={dire(a.cle, a.vars)} lignes={2} fin={a.geste ? 'chevron' : null} onClick={a.geste === 'reprendre-tout' ? reprendreTout : null} attrs={{ 'data-ext-avert': a.code }}/>)}
@@ -215,24 +242,10 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
       {/* (21 nov., ext. 5.433 `filevisible` · `pauseapres`) EN DIRECT : la file d'actions de l'extension de CE navigateur. */}
       {!chargement && faits.ext && faits.ext.present ? <FileEnDirect file={faits.ext.etat && faits.ext.etat.file}/> : null}
 
-      {/* (21 nov., ext. 5.420 `santecomptes`) LA SANTÉ DE CHAQUE COMPTE : l'état calculé par l'extension de CE navigateur
-          (Bon · Attention · Pause, la raison et quoi faire) — rien n'est recalculé ici ; pas dit ⇒ « — » et la raison. */}
-      {!chargement && faits.ext && faits.ext.present ? (
-        <Groupe titre={tr('ext.sante.groupe')} pied={tr('ext.sante.pied')} attrs={{ 'data-ext-groupe': 'sante' }}>
-          {faits.ext.etat && faits.ext.etat.sante && Array.isArray(faits.ext.etat.sante.comptes) ? faits.ext.etat.sante.comptes.filter((c) => c && !ecarte(String(c.uid))).map((c) => {
-            const v = c.sante || { etat: 'passu', raison: 'passu' };
-            const h = Number(v.jusqua) > 0 ? heureLoc(Number(v.jusqua)) : '';
-            const n = (x) => (x == null ? '—' : String(x));
-            return <Rangee key={'sante:' + c.uid} titre={c.nom || c.uid} lignes={2}
-              sousTitre={tr('ext.sante.r.' + v.raison, { h }) + ' · ' + tr('ext.sante.chiffres', { h: c.h == null ? '—' : (c.maxH == null ? n(c.h) : n(c.h) + '/' + n(c.maxH)), j: c.j == null ? '—' : (c.maxJ == null ? n(c.j) : n(c.j) + '/' + n(c.maxJ)), f: n(c.favJour) })}
-              valeur={tr('ext.sante.e.' + v.etat)} valeurForte attrs={{ 'data-ext-sante': c.uid, 'data-ext-sante-etat': v.etat, 'data-ext-sante-raison': v.raison }}/>;
-          }) : <Rangee titre="—" sousTitre={tr('ext.sante.pasSu')} attrs={{ 'data-ext-sante': 'pas-su' }}/>}
-        </Groupe>
-      ) : null}
-
+      {/* (5 déc.) La santé de chaque compte (5.420) est montée plus haut : « État des comptes » (TableauComptes). */}
       {/* Ce que VRM peut faire, compte par compte (repliés, sauf celui ouvert ici) — la règle `pageExtension`. */}
       {chargement ? <Attente forme="rangees" n={4}/> : vm.sites.map((s) => s.comptes.map((c) => (
-        <CompteGroupe key={`${s.site}:${c.id}`} c={c} maintenant={maintenant} ouvert={deplie(c) || !!(bloque && c.site === 'vinted' && cb.bloques.has(String(c.id)))} onReprendre={reprendre} bloque={bloque}
+        <CompteGroupe key={`${s.site}:${c.id}`} c={c} maintenant={maintenant} ouvert={deplie(c) || !!(bloque && c.site === 'vinted' && (cb.bloques.has(String(c.id)) || crEtat(cb.etats[c.id])))} onReprendre={reprendre} bloque={bloque}
           onBascule={() => setOuverts((o) => ({ ...o, [`${c.site}:${c.id}`]: !deplie(c) }))}/>
       )))}
 

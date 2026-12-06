@@ -38,7 +38,7 @@ const MUTATIONS = {
   'tx-pris-pour-suivi': ['api/email-inbound.js', "      if (txLu && track.suivi && String(track.suivi).replace(/\\s+/g, '') === txLu) {", "      if (false) {"],
   'tx-premier-venu': ['api/email-inbound.js', "  return vus.size === 1 ? [...vus][0] : '';", "  return vus.size ? [...vus][0] : '';"],
   'serveur-sans-tx': ['api/_lib/depart-vente.js', "c:meta->>carrier,tx:meta->>transaction';", "c:meta->>carrier';"],
-  'frequent-sans-vendus': ['api/_lib/colis-frequent.js', "    `app_data?id=like.email_bord_*&meta->>suivi=not.is.null", "    `app_data?id=like.rien_*&meta->>suivi=not.is.null"],
+  'frequent-sans-vendus': ['api/_lib/colis-frequent.js', "    `app_data?id=like.${prefixeLike('email_bord_')}&meta->>suivi=not.is.null", "    `app_data?id=like.rien_*&meta->>suivi=not.is.null"],
   'reimpression-silencieuse': ['src/ecrans/Comptabilite.jsx', "    if (!(await confirmerSiDejaParti(tx))) return;\n", ''],
   'fraicheur-ignoree': ['src/ecrans/Comptabilite.jsx', "    if (Number.isFinite(cap) && Date.now() - cap <= ENLIGNE_FRAIS_MS) return null;", "    return null;"],
 };
@@ -95,7 +95,7 @@ const teste = (x, op) => {
   if (o === 'neq') return x != null && x !== v;
   if (o === 'lt') return x != null && x < v;
   if (o === 'gte') return x != null && x >= v;
-  if (o === 'like' || o === 'ilike') { const re = new RegExp('^' + v.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*') + '$', o === 'ilike' ? 'i' : ''); return x != null && re.test(x); }
+  if (o === 'like' || o === 'ilike') { const re = require('./_like.cjs').likeRegex(v, o === 'ilike' ? 'i' : ''); return x != null && re.test(x); }
   if (o === 'in') return x != null && v.replace(/^\(|\)$/g, '').split(',').map((y) => y.replace(/^"|"$/g, '')).includes(x);
   if (o === 'is') return v === 'null' ? x == null : true;
   if (o === 'not') { if (v.startsWith('is.null')) return x != null; return x != null && !teste(x, v); }

@@ -15,7 +15,6 @@ export default {
   "pano.ventesPasLues": "Tes ventes n’ont pas pu être lues.",
   "pano.lecture": "Je lis tes ventes…",
   "pano.auMoins": "au moins",
-  "pano.recuPasLu": "Reçu pas encore lu : ouvre Ventes une fois",
   "pano.recuPartiel": "Reçu partiel : un site n’est pas lu",
   "pano.brutPasLu": "Bénéfice pas encore calculé : ouvre Ventes",
   "pano.enCours": "en cours",
@@ -34,5 +33,16 @@ export default {
   "pano.aucuneVente": "Aucune vente sur la période.",
   "pano.pasLu": "pas lu",
   "pano.parCompteDe": "Comptes {site}",
-  "pano.autresComptes": {"one": "+ {n} autre compte", "other": "+ {n} autres comptes"}
+  "pano.autresComptes": {"one": "+ {n} autre compte", "other": "+ {n} autres comptes"},
+  "pano.recuRaison.absente": "Reçu pas encore lu : ouvre Ventes une fois",
+  "pano.recuRaison.ancienne": "Calcul du reçu trop ancien : rouvre Ventes",
+  "pano.recuRaison.illisible": "Le reçu n’a pas pu être lu",
+  "pano.recuRaison.encours": "Je lis le reçu…",
+  "pano.sansAuMoins": "Sans {sites} : vendu au moins",
+  "pano.venduMinimum": "Des ventes ne sont pas comptées : vendu au moins",
+  "pano.aDater": {"one": "{n} vente sans date de versement (dans aucune barre)", "other": "{n} ventes sans date de versement (dans aucune barre)"},
+  "pano.vsAvant.jour": "{pct} par rapport à la veille",
+  "pano.vsAvant.semaine": "{pct} par rapport à la semaine d’avant",
+  "pano.vsAvant.mois": "{pct} par rapport au mois d’avant",
+  "pano.ventes": "Ventes"
 };

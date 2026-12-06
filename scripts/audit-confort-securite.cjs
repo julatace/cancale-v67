@@ -52,6 +52,8 @@ const MUTATIONS = {
   // le jeton d'un lien n'est rendu qu'à SON vendeur, et seulement pour un lien ACTIF.
   'aide-photo-libre': ['src/lienAideProjection.js', "return PHOTO_OK.test(t) ? t : '';", "return /^https:/.test(t) ? t : '';"],
   'aide-message': ['src/lienAideProjection.js', 'photo: photoPublique(e && e.photo),\n  }));', 'photo: photoPublique(e && e.photo), message: e && e.message,\n  }));'],
+  'aide-servi-sans-abonnement': ['api/_lib/lien-aide.js', "if (typeof acces === 'function' && (await acces(ligne.owner)) === false) return NON_TROUVE;", ''],
+  'aide-cree-sans-abonnement': ['api/_lib/lien-aide.js', "if ((action === 'creer' || action === 'maj') && typeof acces === 'function' && (await acces(u.id)) === false)", 'if (false)'],
   'aide-jeton-coupe': ['api/_lib/lien-aide.js', 'const jeton = cle && actif && ID_OK.test(id)', 'const jeton = cle && ID_OK.test(id)'],
   'aide-jeton-autre': ['api/_lib/lien-aide.js', 'liens: liste.filter((r) => r && r.owner === u.id).map(', 'liens: [...liste, ...(await depot.listerDe(\'u-julien\'))].map('],
   'code-en-clair': ['src/codeLocal.js', "return { v: 1, sel: selB64,", "return { v: 1, clair: String(code), sel: selB64,"],
@@ -209,7 +211,7 @@ const jwt = (o) => `${b64u({ alg: 'HS256' })}.${b64u(o)}.signature`;
       async listerDe(owner) { await null; return [...rows.values()].filter((r) => r.owner === owner).map((r) => JSON.parse(JSON.stringify(r))); },
       async inserer(row) { await null; rows.set(row.id, JSON.parse(JSON.stringify(row))); ecritures++; return true; },
       async modifier(id, owner, data, { siActif = false } = {}) { await null; const r = rows.get(id); if (!r || r.owner !== owner) return true; if (siActif && r.data.revoque) return true; r.data = JSON.parse(JSON.stringify(data)); ecritures++; return true; },
-      async pdf(owner, id) { await null; return /^email_bord_(4001|5555)$/.test(id) && owner === 'u-julien' ? 'JVBERi0xLjQK' + 'A'.repeat(200) : null; },
+      async pdf(owner, id) { await null; return /^email\\?_bord\\?_(4001|5555)$/.test(id) && owner === 'u-julien' ? 'JVBERi0xLjQK' + 'A'.repeat(200) : null; },
     };
     const users = { 'jeton-julien': { id: 'u-julien' }, 'jeton-autre': { id: 'u-autre' } };
     const auth = { async utilisateur(j) { return users[j] || null; } };
@@ -292,6 +294,30 @@ const jwt = (o) => `${b64u({ alg: 'HS256' })}.${b64u(o)}.signature`;
     ok(trop.status === 409, 'L6 trois liens actifs au plus');
     const src = sansCommentaires(lire('api/_lib/lien-aide.js'));
     ok(!/vrm_equipe|rpc\//.test(src), 'L7 aucune fonction de la 016 n\'est appelée (le lien marche sans la migration)');
+    // ── L8 (4 déc., R7 bug 5) : abonnement coupé (CLAUDE.md §3 « aucune action ni export ») ──
+    {
+      const acces = { 'u-julien': true, 'u-coupe': true };
+      users['jeton-coupe'] = { id: 'u-coupe' };
+      const RA = (o, m = t0) => R({ acces: async (owner) => acces[owner], ...o }, m);
+      const lienVeille = await RA({ methode: 'POST', jeton: 'jeton-coupe', corps: { action: 'creer', projection: photo } });
+      ok(lienVeille.status === 200, 'L8 témoin : abonné, le lien se crée');
+      acces['u-coupe'] = false;
+      const av = ecritures;
+      const cree = await RA({ methode: 'POST', jeton: 'jeton-coupe', corps: { action: 'creer', projection: photo } });
+      const maj = await RA({ methode: 'POST', jeton: 'jeton-coupe', corps: { action: 'maj', id: lienVeille.body.id, projection: photo } });
+      ok(cree.status === 402 && maj.status === 402 && ecritures === av, 'L8 abonnement coupé : créer ou rafraîchir un lien ⇒ 402, aucune écriture');
+      const ouvre = await RA({ methode: 'GET', query: { t: lienVeille.body.jeton } });
+      const pdfC = await RA({ methode: 'GET', query: { t: lienVeille.body.jeton, bord: 'email_bord_4001' } });
+      ok(ouvre.status === 404 && !ouvre.body.projection && pdfC.status === 404 && !pdfC.pdf, 'L8 un lien créé la veille de la coupure n\'est plus servi (colis, codes, bordereaux) ⇒ 404');
+      const listeC = await RA({ methode: 'GET', jeton: 'jeton-coupe' });
+      const coupeC = await RA({ methode: 'POST', jeton: 'jeton-coupe', corps: { action: 'revoquer', id: lienVeille.body.id } });
+      ok(listeC.status === 200 && coupeC.status === 200, 'L8 sans abonnement, il voit encore ses liens et peut les couper');
+      acces['u-coupe'] = undefined;
+      const lienPasSu = await RA({ methode: 'POST', jeton: 'jeton-coupe', corps: { action: 'creer', projection: photo } });
+      ok(lienPasSu.status === 200, 'L8 « pas su » (base d\'accès muette) ne coupe pas, comme le lien comptable et l\'agenda');
+      const compte = sansCommentaires(lire('api/compte.js'));
+      ok(/routeLienAide\(\{[\s\S]{0,600}acces: accesVendeur/.test(compte), 'L8 la route réelle (api/compte.js) passe la porte d\'abonnement au lien d\'aide');
+    }
   }
   // ═══ C · 127 ═══
   {

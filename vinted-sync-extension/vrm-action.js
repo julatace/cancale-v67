@@ -35,14 +35,14 @@
   const ombre = hote.attachShadow({ mode: 'closed' });
   ombre.innerHTML = `<style>
   .voile { position: fixed; inset: 0; pointer-events: auto; display: grid; place-items: center; padding: 16px;
-    background: var(--vu-voile); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1);
+    /* 5.542 (Julien, 4 déc. : « le flou moche », « le panneau bleu horrible autour ») : un voile NOIR net, aucun flou, aucun bleu */
+    background: rgb(0 0 0 / .86); -webkit-backdrop-filter: none; backdrop-filter: none;
     overscroll-behavior: contain; }
   /* 5.407 : l'entrée calme se joue UNE fois par action (classe .anim posée au premier dessin du lot) ;
      chaque pas suivant change le texte et la barre SUR PLACE — jamais un fondu rejoué. */
   .anim .voile { animation: vu-in .22s cubic-bezier(.32,.72,0,1); }
   .anim .boite { animation: vu-boite .2s cubic-bezier(.32,.72,0,1); }
-  @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) { .voile { background: rgb(8 20 38/.92); } }
-  @media (prefers-reduced-transparency: reduce) { .voile { background: rgb(8 20 38/.92); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+  @media (prefers-reduced-transparency: reduce) { .voile { background: #000000; } }
   .boite { width: min(620px, 100%); max-height: calc(100vh - 32px); overflow: auto; overscroll-behavior: contain; padding: 24px; display: grid; gap: 18px; border-radius: 28px; }
   @keyframes vu-boite { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: none; } }
   .h { display: flex; align-items: center; gap: 10px; font: 600 14px/1.3 var(--vu-police); color: var(--vu-sur-2); }
@@ -172,6 +172,7 @@
   .fav-l[data-e="cours"] .lt { font-weight: 600; }
   .fav .gestes { grid-template-columns: 1fr 1fr; }
   .fav .gestes.seul { grid-template-columns: 1fr; }
+  .vu-lu-seul { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .fav-fin-t { font: 700 20px/1.25 var(--vu-police); letter-spacing: -.01em; color: var(--vu-sur); }
   @media (max-width: 560px) { .fav .boite, .boite.fav { width: 100%; min-height: 100%; border-radius: 0; align-content: start; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); } .fav .gestes { grid-template-columns: 1fr; } .fav-liste { max-height: none; } }
   @media (prefers-reduced-motion: reduce) { .fav-etape .pu { animation: none; } }
@@ -184,6 +185,12 @@
   .fav-pause .fp-t { display: grid; gap: 2px; min-width: 0; }
   .fav-pause .fp-t b { font: 650 15px/1.3 var(--vu-police); color: var(--vu-sur); }
   .fav-pause .fp-s { font: 500 13px/1.35 var(--vu-police); color: var(--vu-sur-2); font-variant-numeric: tabular-nums; }
+  .fav-pause { grid-template-columns: 40px minmax(0, 1fr) auto; cursor: help; }
+  .fav-pause:focus-visible { outline: none; box-shadow: inset 0 0 0 1px var(--vu-filet), 0 0 0 2px var(--vu-sur-2); }
+  .fav-pause .fp-s { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+  .fav-pause .fp-s .fp-h { color: var(--vu-sur); font-weight: 600; }
+  .fav-pause .fp-s i { font-style: normal; opacity: .6; }
+  .fav-pause .fp-c { align-self: center; display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; font: 650 12px/1 var(--vu-police); font-variant-numeric: tabular-nums; color: var(--vu-sur); box-shadow: inset 0 0 0 1px var(--vu-filet); }
   .fav-pause .fp-pq { grid-column: 1 / -1; }
   .fav-pause .fp-pq summary { list-style: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; cursor: pointer; font: 600 13px/1 var(--vu-police); color: var(--vu-sur); text-decoration: underline; text-underline-offset: 3px; }
   .fav-pause .fp-pq summary::-webkit-details-marker { display: none; }
@@ -200,7 +207,47 @@
   .fav-etape[data-fav-etape^="pause"] .pu { background: transparent; animation: none; box-shadow: inset 0 0 0 1.5px var(--vu-sur-2); }
   .fav .gestes .vu-btn svg { flex: none; }
   .fav .gestes.seul { grid-template-columns: 1fr; }
-</style><div class="vu-racine" data-racine></div>`;
+  /* ══ 5.551 (Julien, 5 déc. : « les visuels de l'animation où les actions sont faites, c'est pas ouf ») ══════════════════
+     L'écran plein prend le GRIS DE L'APP quel que soit le réglage du système (fond #22262B, plaques #2E3339, touches #383E45,
+     filets #474E56) : jamais la carte blanche ni le bouton noir. Aucun plein : « Tout arrêter » est une touche grise bien
+     marquée. La progression se lit en SEGMENTS (un par article, ≤ 30), l'état de chaque ligne a SA forme (en attente : un
+     rond vide ; en cours : un anneau qui tourne ; envoyé : ✓ ; à vérifier / pas envoyé : « ! »). Rendu seulement : aucune
+     garde, aucun plafond, aucune file ne change. « Réduire les animations » : rien ne bouge. */
+  .boite.vu-coque { background: var(--n-fond, #22262B); border: 1px solid var(--n-bord, #474E56); box-shadow: 0 30px 60px -24px rgb(0 0 0 / .7); }
+  .vu-btn.vu-arret { background: var(--n-carte-2, #383E45); color: var(--n-encre, #F1F4F2); box-shadow: inset 0 0 0 1px var(--n-bord, #474E56); font-weight: 650; }
+  .vu-btn.vu-arret:active:not(:disabled) { background: var(--n-bord, #474E56); }
+  .gestes .vu-sec, .pastille .vu-sec { background: var(--n-carte, #2E3339); color: var(--n-encre, #F1F4F2); box-shadow: inset 0 0 0 1px var(--n-trait, #3B4148); }
+  .photo img, .photo .ph, .fav-cours .photo img, .fav-cours .photo .ph { background: var(--n-carte, #2E3339); box-shadow: inset 0 0 0 1px var(--n-trait, #3B4148); }
+  .segs { display: flex; gap: 3px; height: 8px; margin-top: 4px; }
+  .segs i { flex: 1; min-width: 2px; border-radius: 999px; background: var(--n-carte-2, #383E45); }
+  .segs i[data-s="fait"] { background: var(--n-encre, #F1F4F2); }
+  .segs i[data-s="cours"] { background: linear-gradient(90deg, var(--n-encre, #F1F4F2) 0 40%, var(--n-carte-2, #383E45) 40%); background-size: 250% 100%; animation: vu-seg 1.4s linear infinite; }
+  @keyframes vu-seg { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  .droite .vu-segs { width: 100%; justify-self: stretch; }
+  .segs ~ .vu-barre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; }
+  .droite, .fav-prog { position: relative; }
+  .file { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .file li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 52px; }
+  .file img, .file .ph { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; display: block; background: var(--n-carte, #2E3339); }
+  .file .mt { min-width: 0; font: 500 14px/1.3 var(--vu-police); color: var(--vu-sur); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fav-e, .etat { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font: 600 12px/1 var(--vu-police); white-space: nowrap;
+    background: transparent; color: var(--n-encre-2, #A8B1AC); box-shadow: inset 0 0 0 1px var(--n-bord, #474E56); }
+  .fav-e::before, .etat::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px currentColor; }
+  .fav-e[data-e="cours"], .etat[data-e="cours"] { background: var(--n-encre, #F1F4F2); color: var(--n-fond, #22262B); box-shadow: none; }
+  .fav-e[data-e="cours"]::before, .etat[data-e="cours"]::before { box-shadow: none; border: 2px solid currentColor; border-right-color: transparent; width: 8px; height: 8px; animation: vu-tourne .8s linear infinite; }
+  @keyframes vu-tourne { to { transform: rotate(360deg); } }
+  .fav-e[data-e="envoye"] { background: var(--n-carte-2, #383E45); color: var(--n-encre, #F1F4F2); box-shadow: none; }
+  .fav-e[data-e="envoye"]::before { display: none; }
+  .fav-e[data-e="verifier"], .fav-e[data-e="pas"], .fav-e[data-e="saute"], .fav-e[data-e="pause"] { background: rgb(244 244 245 / .10); color: var(--n-encre, #F1F4F2); box-shadow: inset 0 0 0 1px rgb(244 244 245 / .24); }
+  .fav-e[data-e="verifier"]::before, .fav-e[data-e="pas"]::before, .fav-e[data-e="saute"]::before { content: '!'; box-shadow: none; width: auto; height: auto; font: 800 12px/1 var(--vu-police); }
+  /* 5.554 (Julien, 5 déc. : « ! Sauté » pour un acheteur déjà contacté) : « Déjà contacté » est un fait calme, pas une alerte —
+     la pastille neutre (contour fin, une bulle de conversation), jamais le « ! » ni le fond d'alerte. */
+  .fav-e[data-e="deja"] { background: transparent; color: var(--n-encre-2, #A8B1AC); box-shadow: inset 0 0 0 1px var(--n-bord, #474E56); font-weight: 500; }
+  .fav-e[data-e="deja"]::before { content: ''; width: 11px; height: 9px; border-radius: 3px 3px 3px 1px; box-shadow: inset 0 0 0 1.5px currentColor; }
+  .fav-e[data-e="annule"]::before { content: '×'; box-shadow: none; width: auto; height: auto; font: 700 13px/1 var(--vu-police); }
+  .fav-l[data-e="cours"] { background: var(--n-carte, #2E3339); border-radius: 12px; padding-inline: 8px; }
+  @media (prefers-reduced-motion: reduce) { .segs i[data-s="cours"], .fav-e[data-e="cours"]::before, .etat[data-e="cours"]::before { animation: none; } }
+</style><div class="vu-racine" data-racine data-theme="sombre"></div>`;
   U.monter(ombre);
   const racine = ombre.querySelector('[data-racine]');
   const poser = (html) => { const d = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html'); racine.replaceChildren(...Array.from(d.body.childNodes)); };
@@ -315,13 +362,16 @@
   function compte(a) { return a.total > 0 ? T('f_sur', { n: Number(a.fait) || 0, total: Number(a.total) }) : T('a_faites', { n: Number(a.fait) || 0 }); }
   const vinted = (u) => u && /^https:\/\/[\w.-]*vinted\.net\//.test(String(u));
   const photoHtml = (it, n) => `${vinted(it.photo) ? `<img src="${esc(it.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="ph" aria-hidden="true"></span>'}${n ? `<div class="etq">${n}</div>` : ''}`;
+  // 5.551 : la progression en segments (un par article, ≤ 30), le fait plein, celui en cours animé — rendu seulement.
+  const segsHtml = (a) => (U.segs ? U.segs(a.fait, a.total) : '');   // 5.551 : la progression en segments (vrm-ui.js)
   const suiteHtml = (a) => {
     const prochain = Number(a.prochain) > Date.now() ? Number(a.prochain) : 0;
     return a.enCours ? esc(T('a_en_cours')) : prochain ? `<b data-action-dans="${prochain}">${esc(T('a_ensuite', { dans: U.duree(prochain - Date.now()) }))}</b>${QUOI[a.quoi] ? ' · ' + esc(T(QUOI[a.quoi])) : ''}` : esc(T('a_en_cours'));
   };
   const suivantsHtml = (a) => {
     const suivants = Array.isArray(a.suivants) ? a.suivants.slice(0, 3) : [];
-    return suivants.length ? `<div class="suiv-t">${esc(T('a_suivants'))}</div><div class="suiv-l">${suivants.map((x) => `<span class="mini" title="${esc(x.titre || '')}">${vinted(x.photo) ? `<img src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="ph"></span>'}<span class="mt">${esc(x.titre || '')}</span></span>`).join('')}</div>` : '';
+    // 5.551 : « Ensuite » en LIGNES (photo, titre, état « En attente ») au lieu de trois vignettes muettes.
+    return suivants.length ? `<div class="suiv-t">${esc(T('a_suivants'))}</div><ol class="file">${suivants.map((x) => `<li title="${esc(x.titre || '')}">${vinted(x.photo) ? `<img src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="ph"></span>'}<span class="mt">${esc(x.titre || '')}</span><span class="etat" data-e="attente">${esc(T('fa_l_attente'))}</span></li>`).join('')}</ol>` : '';
   };
   // 5.408 (`repubetapes`) : l'étape de LA paire en cours, telle que le service worker l'a annoncée
   // (coffre › brouillon › supprimée › en ligne). Rendue au premier dessin ET tenue à jour sur place (majPlein).
@@ -386,6 +436,7 @@
     if (c) { const t = compte(a); if (c.textContent !== t) c.textContent = t; c.setAttribute('data-action-fait', String(Number(a.fait) || 0)); c.setAttribute('data-action-total', String(Number(a.total) || 0)); }
     const br = racine.querySelector('.droite .vu-barre');
     if (br) { const pc = a.total > 0 ? Math.max(0, Math.min(100, 100 * (Number(a.fait) || 0) / Number(a.total))) : 0; br.setAttribute('aria-valuenow', String(Math.round(pc))); const i = br.querySelector('i'); if (i) i.style.width = pc + '%'; }
+    { const sg = racine.querySelector('.droite .vu-segs'), h = segsHtml(a); if (sg && h && sg.outerHTML !== h) { const d = new DOMParser().parseFromString('<body>' + h + '</body>', 'text/html'); sg.replaceWith(d.body.firstElementChild); } }
     const ph = racine.querySelector('[data-action-item]');
     const cleItem = String(it.id || '') + '|' + (numDe(it) ? 'n' : '');
     if (ph && ph.getAttribute('data-cle') !== cleItem) { const d = new DOMParser().parseFromString('<body>' + photoHtml(it, numDe(it)) + '</body>', 'text/html'); ph.replaceChildren(...Array.from(d.body.childNodes)); ph.setAttribute('data-action-item', String(it.id || '')); ph.setAttribute('data-cle', cleItem); }
@@ -413,11 +464,16 @@
   // ══ 5.440 — LA FENÊTRE DES MESSAGES AUX FAVORIS (lignes de la file + étape en mots simples) ═════════════════════════
   const favLignes = (a) => (a && a.sorte === 'favoris' && Array.isArray(a.lignes) && a.lignes.length ? a.lignes.slice(0, 15) : null);
   const ETAPES_FAV = { autorisation: 'fa_e_preparation', cloche: 'fa_e_cloche', conversation: 'fa_e_conversation', verification: 'fa_e_verification', historique: 'fa_e_verification', attente_offre: 'fa_e_offre', offre: 'fa_e_offre', ecriture: 'fa_e_ecriture', envoi: 'fa_e_envoi', confirmation: 'fa_e_envoye' };
-  const RAISONS_FAV = ['annonce_indisponible', 'article_vendu', 'favori_trop_ancien', 'notification_pas_trouvee', 'conversation_deja_contactee', 'conversation_existante', 'offre_sous_plancher', 'conversation_refusee', 'filtre', 'element_introuvable', 'identite_non_confirmee', 'fil_non_relu', 'destinataire_different', 'article_different', 'variable_manquante', 'onglet_vinted', 'compte_vinted_different', 'compte_vinted_absent', 'pause_vinted', 'vinted_robot', 'texte_refuse', 'telephone_a_verifier', 'texte_interdit', 'offre_refusee', 'offre_prix_inconnu', 'quota_extension', 'tout_arrete', 'autorisation_expiree', 'creation_non_confirmee', 'reponse_inconnue', 'offre_incertaine', 'historique_non_verifie'];
+  const RAISONS_FAV = ['annonce_indisponible', 'article_vendu', 'favori_trop_ancien', 'notification_pas_trouvee', 'conversation_deja_contactee', 'conversation_existante', 'offre_sous_plancher', 'conversation_refusee', 'filtre', 'element_introuvable', 'identite_non_confirmee', 'fil_non_relu', 'destinataire_different', 'article_different', 'variable_manquante', 'onglet_vinted', 'compte_vinted_different', 'compte_vinted_absent', 'pause_vinted', 'vinted_robot', 'texte_refuse', 'telephone_a_verifier', 'texte_interdit', 'offre_refusee', 'offre_prix_inconnu', 'quota_extension', 'tout_arrete', 'autorisation_expiree', 'creation_non_confirmee', 'reponse_inconnue', 'offre_incertaine', 'offre_apres_message', 'historique_non_verifie'];
+  // 5.554 (Julien, 5 déc.) : un favori SAUTÉ parce que la conversation avec CET acheteur existait déjà (raison posée par le
+  //    fond, lue de la conversation ou du registre « jamais deux fois » — jamais du titre) se dit « Déjà contacté » : un fait,
+  //    pas un saut. Compté à part (« 1 déjà contacté »), jamais dans « sauté ».
+  const RAISONS_DEJA_FAV = ['conversation_deja_contactee', 'conversation_existante'];
+  const dejaFav = (x) => !!x && (x.etat === 'saute' || x.etat === 'pas') && RAISONS_DEJA_FAV.includes(String(x.r || ''));
   const pl = (n, un, plusieurs) => T(Number(n) === 1 ? un : plusieurs, { n: Number(n) || 0 });
   function favCompte(l) {
-    const c = { envoye: 0, saute: 0, pas: 0, verifier: 0, annule: 0, reste: 0 };
-    for (const x of l) { if (x.etat === 'envoye') c.envoye++; else if (x.etat === 'saute') c.saute++; else if (x.etat === 'pas') c.pas++; else if (x.etat === 'verifier') c.verifier++; else if (x.etat === 'annule') c.annule++; else c.reste++; }
+    const c = { envoye: 0, deja: 0, saute: 0, pas: 0, verifier: 0, annule: 0, reste: 0 };
+    for (const x of l) { if (x.etat === 'envoye') c.envoye++; else if (dejaFav(x)) c.deja++; else if (x.etat === 'saute') c.saute++; else if (x.etat === 'pas') c.pas++; else if (x.etat === 'verifier') c.verifier++; else if (x.etat === 'annule') c.annule++; else c.reste++; }
     return c;
   }
   const ATTENTES_FAV = { tout_arrete: 'fa_e_att_tout_arrete', reseau: 'fa_e_att_reseau', autre_compte: 'fa_e_att_autre_compte', onglet: 'fa_e_att_onglet', vrm: 'fa_e_att_vrm', garde: 'fa_e_att_garde' };
@@ -439,29 +495,32 @@
   function favPauseHtml(a) {
     const p = pauseDe(a);
     if (!p) return '';
-    const titre = p.k === 'vinted' ? T(p.statut === 429 ? 'fp_v_429' : p.statut === 403 ? 'fp_v_403' : 'fp_v') : p.k === 'toi' ? T('fp_toi') : T(PLAFONDS_FAV[p.k]);
+    // ⚠️ 5.554 (Julien, 5 déc. : « le texte c'est trop long », puis « même pas de texte explicatif ») : la pause se dit en
+    //    DONNÉES seulement — « ⏸ Pause Vinted · 429 », « Reprise 11:36 · dans 13 min » ; la cause, la requête refusée et le
+    //    palier passent dans l'infobulle (`title`, lue aussi par le lecteur d'écran), plus aucun « Pourquoi ? » visible.
+    const titre = p.k === 'vinted' ? T('fp_t_vinted') : p.k === 'toi' ? T('fp_t_toi') : T('fp_t_' + p.k);
     const vivant = p.j > Date.now();
-    const sous = p.k === 'toi' ? T('fp_toi_sous') : vivant ? T('fp_sous', { h: hm(p.j) }) : T('fp_sous_reprise');
+    const sous = p.k === 'toi' ? '' : vivant ? T('fp_s_h', { h: hm(p.j) }) : T('fp_reprise');
     const pq = [];
     if (p.k === 'vinted') {
       const code = p.statut === 429 ? T('fp_code_429') : p.statut === 403 ? T('fp_code_403') : '';
       pq.push(T(p.quoi === 'favoripage' ? 'fp_pq_page' : p.quoi === 'favori' ? 'fp_pq_envoi' : 'fp_pq_autre', { code: code || T('fp_code_inconnu') }));   // 5.476 : refusé à la PAGE pendant un favori
       if (p.req) pq.push(T('fp_pq_req', { r: p.req }));   // 5.475 : QUELLE demande Vinted a refusée (forme, jamais un identifiant)
       pq.push(T('fp_pq_palier', { m: p.minutes || 15 }));
-      pq.push(T('fp_pq_pas_toi'));
     } else if (p.k === 'toi') pq.push(T('fp_pq_toi'));
     else pq.push(T('fp_pq_' + p.k));
-    pq.push(T('fp_pq_par_page'));   // 5.476 (`favorispage`) : VRM envoie PAR LA PAGE — jamais une requête à lui
     pq.push(T('fp_pq_rien_perdu'));
-    return `<div class="fav-pause" role="status" data-fav-pause="${esc(p.k)}"${p.k === 'vinted' ? ` data-fav-pause-cause="${p.statut}" data-fav-pause-quoi="${esc(p.quoi)}"` : ''}${p.j ? ` data-fav-pause-jusqua="${p.j}"` : ''}>`
+    const info = pq.join(' ');
+    const code = p.k === 'vinted' ? (p.statut > 0 ? String(p.statut) : '?') : '';
+    return `<div class="fav-pause" role="status" tabindex="0" title="${esc(info)}" aria-label="${esc([titre, code, sous].filter(Boolean).join(' · ') + '. ' + info)}" data-fav-pause-info="${esc(info)}" data-fav-pause="${esc(p.k)}"${p.k === 'vinted' ? ` data-fav-pause-cause="${p.statut}" data-fav-pause-quoi="${esc(p.quoi)}"${p.req ? ` data-fav-pause-req="${esc(p.req)}"` : ''}` : ''}${p.j ? ` data-fav-pause-jusqua="${p.j}"` : ''}>`
       + `<span class="fp-i" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg></span>`
-      + `<div class="fp-t"><b data-fav-pause-titre>${esc(titre)}</b><span class="fp-s">${esc(sous)}${vivant && p.k !== 'toi' ? ` · <span data-action-reprise="${p.j}">${esc(T('fp_dans', { dans: U.duree(p.j - Date.now()) }))}</span>` : ''}</span></div>`
-      + `<details class="fp-pq"><summary>${esc(T('f6_pourquoi'))}</summary>${pq.map((x) => `<p>${esc(x)}</p>`).join('')}</details></div>`;
+      + `<div class="fp-t" aria-hidden="true"><b data-fav-pause-titre>${esc(titre)}</b>${sous ? `<span class="fp-s"><span class="fp-h">${esc(sous)}</span>${vivant ? `<i>·</i><span data-action-reprise="${p.j}">${esc(T('fp_dans', { dans: U.duree(p.j - Date.now()) }))}</span>` : ''}</span>` : ''}</div>`
+      + (code ? `<span class="fp-c" aria-hidden="true" data-fav-pause-code="${esc(code)}">${esc(code)}</span>` : '') + '</div>';
   }
   function favEtapeHtml(a) {
     // 5.450 : Vinted a demandé une pause (429) ⇒ jamais « En attente du prochain favori ».
     // 5.473 : la ligne dit seulement « En pause · rien ne part » ; la cause et l'heure sont dans le bloc de la pause (`favPauseHtml`).
-    if (a.attente === 'pause' || pauseDe(a)) return `<div class="fav-etape" role="status" data-fav-etape="${a.attente === 'pause' ? 'pause-vinted' : 'pause-' + esc(pauseDe(a).k)}"><span class="pu" aria-hidden="true"></span><span>${esc(T('fp_etape'))}</span></div>`;
+    if (a.attente === 'pause' || pauseDe(a)) return `<div class="fav-etape" role="status" data-fav-etape="${a.attente === 'pause' ? 'pause-vinted' : 'pause-' + esc(pauseDe(a).k)}"><span class="pu" aria-hidden="true"></span><span>${esc(T('fp_l_pause'))}</span></div>`;
     // 5.453.1 (Julien, 25 nov. : « il n'y a plus personne », sans un mot) : une file RETENUE par une garde le dit, avec le geste
     //    à faire — jamais « En attente du prochain favori » pendant qu'elle ne peut pas partir.
     if (ATTENTES_FAV[String(a.attente || '')] && !a.enCours) return `<div class="fav-etape" role="status" data-fav-etape="retenue" data-fav-attente="${esc(String(a.attente))}"><span class="pu" aria-hidden="true"></span><span>${esc(T(ATTENTES_FAV[String(a.attente)]))}</span></div>`;
@@ -476,7 +535,7 @@
   function favGroupes(l, enPause) {
     const out = [], par = new Map();
     for (const x of l) {
-      let e = ['envoye', 'saute', 'pas', 'verifier', 'cours', 'attente', 'annule'].includes(x.etat) ? x.etat : 'attente';
+      let e = dejaFav(x) ? 'deja' : ['envoye', 'saute', 'pas', 'verifier', 'cours', 'attente', 'annule'].includes(x.etat) ? x.etat : 'attente';
       if (enPause && e === 'attente') e = 'pause';
       const k = String(x.id || '') + '|' + e + '|' + String(x.r || '');
       const g = par.get(k);
@@ -487,7 +546,7 @@
   }
   function favLigneHtml(g) {
     const x = g.x, e = g.e;
-    const raison = x.r && RAISONS_FAV.includes(x.r) && !['envoye', 'cours', 'attente', 'pause'].includes(e) ? T('fa_r_' + x.r) : '';
+    const raison = x.r && RAISONS_FAV.includes(x.r) && !['envoye', 'cours', 'attente', 'pause', 'deja'].includes(e) ? T('fa_r_' + x.r) : '';
     const sous = [g.n > 1 ? T('fp_personnes', { n: g.n }) : '', g.offre ? T(g.offre === g.n ? 'fp_avec_offre' : 'fp_avec_offre_n', { n: g.offre }) : '', raison].filter(Boolean).join(' · ');
     return `<li class="fav-l" data-e="${e}" data-fav-ligne="${esc(x.id || '')}" data-fav-n="${g.n}">${vinted(x.photo) ? `<img src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async" loading="lazy">` : '<span class="ph" aria-hidden="true"></span>'}`
       + `<span class="lw"><span class="lt"><span class="ltt">${esc(x.titre || T('fa_article'))}</span>${g.n > 1 ? ` <span class="fx" data-fav-fois="${g.n}">×${g.n}</span>` : ''}</span>${sous ? `<span class="lr"${raison ? ` data-fav-raison="${esc(x.r)}"` : ''}>${esc(sous)}</span>` : ''}</span>`
@@ -502,56 +561,44 @@
     const x = (l || []).find((y) => y.etat === 'cours' && (y.titre || vinted(y.photo))) || (l || []).find((y) => (y.etat === 'attente' || !y.etat) && (y.titre || vinted(y.photo)));
     return x ? { id: String(x.id || ''), titre: String(x.titre || ''), photo: vinted(x.photo) ? x.photo : '' } : { id: String(it.id || '') };
   }
-  // 5.517 : la file retenue par « Tout arrêter » (le drapeau de CE Chrome, d'un autre Chrome du compte ou de l'app).
-  const favToutArrete = (a) => !!a && String(a.attente || '') === 'tout_arrete' && !a.enCours;
   // La fin, dite selon SA cause (jamais « terminé » pour un arrêt).
   const finTitreFav = (a) => { const r = String((a.fin && a.fin.raison) || 'fini'); return r === 'fini' ? 'fa_fin' : r === 'arret' || r === 'tout_arrete' ? 'fa_fin_arret' : r === 'travail_ferme' ? 'fa_fin_onglet' : 'fa_fin_interrompu'; };
   function favHtml(a, fin) {
     const l = favLignes(a), c = favCompte(l), it = favArticle(a, l), total = l.length, enPause = !fin && !!pauseDe(a);
-    const faits = c.envoye + c.saute + c.pas + c.verifier, pc = total ? 100 * faits / total : 0;
+    const faits = c.envoye + c.deja + c.saute + c.pas + c.verifier, pc = total ? 100 * faits / total : 0;
     const arret = fin && a.fin && a.fin.raison !== 'fini';
     // 5.440.1 (Julien, 23 nov. : « 1 sauté » ici, « 1 refusé » / « 1 pas envoyé » au panneau pour le MÊME favori, « 2 non envoyés »
     //    pour deux favoris qui attendent) : UN mot par état, le même partout — envoyé · pas envoyé · sauté · à vérifier · en attente.
     const nb = (n, un, plus) => `<span><b>${n}</b>${esc(pl(n, un, plus).replace(/^\d+\s*/, ''))}</span>`;
     // 5.473 : « 3 sur 6 envoyés » (une fois), puis seulement ce qui n'est pas zéro — jamais « 0 pas envoyés », jamais « en attente »
     //    (c'est le reste de « sur 6 »). Les marques `data-fav-*` gardent tous les nombres.
-    const chiffres = `<div class="fav-chiffres" data-fav-envoyes="${c.envoye}" data-fav-pas="${c.pas}" data-fav-sautes="${c.saute}" data-fav-restants="${c.reste}" data-fav-annules="${c.annule}" data-fav-verifier="${c.verifier}"><span class="fc-p"><b>${c.envoye}</b> ${esc(T('fp_sur_envoyes', { t: total }))}</span>${c.pas ? nb(c.pas, 'fa_pas_1', 'fa_pas_n') : ''}${c.saute ? nb(c.saute, 'fa_saute_1', 'fa_saute_n') : ''}${c.verifier ? nb(c.verifier, 'fa_verif_1', 'fa_verif_n') : ''}${c.annule ? nb(c.annule, 'fa_annule_1', 'fa_annule_n') : ''}</div>`;
+    const chiffres = `<div class="fav-chiffres" data-fav-envoyes="${c.envoye}" data-fav-pas="${c.pas}" data-fav-sautes="${c.saute}" data-fav-deja="${c.deja}" data-fav-restants="${c.reste}" data-fav-annules="${c.annule}" data-fav-verifier="${c.verifier}"><span class="fc-p"><b>${c.envoye}</b> ${esc(T('fp_sur_envoyes', { t: total }))}</span>${c.pas ? nb(c.pas, 'fa_pas_1', 'fa_pas_n') : ''}${c.deja ? `<span class="fc-deja" data-fav-deja-n="${c.deja}">${nb(c.deja, 'fa_deja_1', 'fa_deja_n').replace(/^<span>|<\/span>$/g, '')}</span>` : ''}${c.saute ? nb(c.saute, 'fa_saute_1', 'fa_saute_n') : ''}${c.verifier ? nb(c.verifier, 'fa_verif_1', 'fa_verif_n') : ''}${c.annule ? nb(c.annule, 'fa_annule_1', 'fa_annule_n') : ''}</div>`;
     const tete = `<div class="fav-h"><span class="vu-point"${fin ? (arret ? ' data-k="arrete"' : '') : ''}></span><span class="t">${esc(T('f_titre'))}</span>${fin ? '' : `<button class="vu-lien" data-reduire>${esc(T('a_reduire'))}</button>`}</div>`;
     const liste = `<ol class="fav-liste" aria-label="${esc(T('fa_liste'))}" data-fav-lignes="${total}">${favGroupes(l, enPause).map(favLigneHtml).join('')}</ol>`;
     if (fin) {
       return `<div class="voile fav" data-action-fav-fin="${esc((a.fin && a.fin.raison) || 'fini')}" role="dialog" aria-modal="true" aria-label="${esc(T('f_titre'))}"><div class="boite vu-coque vu-sur-coque fav">${tete}`
-        + `<div class="fav-fin-t" role="status">${esc(T(finTitreFav(a)))}</div>${a.fin && /^(local_saute|locaux_suite)$/.test(String(a.fin.code || "")) ? `<div class="dit" data-fav-fin-raison="${esc(a.fin.code)}">${esc(U.raisonFileFav(a.fin))}</div>` : ''}<div class="fav-prog">${chiffres}</div>${liste}`
-        + `<div class="gestes seul"><button class="vu-btn vu-plein" data-fav-fermer>${esc(T('m3_fermer'))}</button></div></div></div>`;
+        + `<div class="fav-fin-t" role="status"${a.fin && /^(local_saute|locaux_suite)$/.test(String(a.fin.code || "")) ? ` title="${esc(U.raisonFileFav(a.fin))}"` : ''}>${esc(T(finTitreFav(a)))}</div>${a.fin && /^(local_saute|locaux_suite)$/.test(String(a.fin.code || "")) ? `<span class="vu-lu-seul" data-fav-fin-raison="${esc(a.fin.code)}">${esc(U.raisonFileFav(a.fin))}</span>` : ''}<div class="fav-prog">${chiffres}</div>${liste}`
+        + `<div class="gestes seul"><button class="vu-btn vu-arret" data-fav-fermer>${esc(T('m3_fermer'))}</button></div></div></div>`;
     }
     // 5.473 : UN plein au plus — « Reprendre » quand C'EST SA pause ; sinon « Mettre en pause » et « Tout arrêter », secondaires.
     //    Pendant une pause qu'il n'a pas posée (Vinted, plafond), pas de « Pause » : seulement « Tout arrêter ».
     const p0 = pauseDe(a), parAutre = !!p0 && p0.k !== 'toi';
-    // ⚠️ 5.517 (Julien, 3 déc. : « 0 sur 2 envoyés », « touche Reprendre » sans aucun bouton Reprendre, la page bloquée derrière) :
-    //    « Tout arrêter » posé ⇒ UN bouton, « Reprendre l’envoi » (le même chemin que `data-fav6-reprendre` du panneau : SON
-    //    toucher lève le drapeau, puis la file repart) ; ni « Mettre en pause » ni un second « Tout arrêter ».
-    const arreteTout = favToutArrete(a);
-    if (arreteTout) {
-      return `<div class="voile fav" data-action-plein data-action-fav data-fav-tout-arrete data-lot="${esc(lotDe(a))}" role="dialog" aria-modal="true" aria-label="${esc(T('f_titre'))}"><div class="boite vu-coque vu-sur-coque fav">${tete}`
-        + favCoursHtml(a, it)
-        + `<div class="fav-prog">${chiffres}${total ? U.barre(pc) : ''}</div>${liste}`
-        + (repriseKo ? `<div class="dit" role="alert" data-fav-reprise-ko>${esc(T('fa_reprendre_ko'))}</div>` : '')
-        + `<div class="gestes seul"><button class="vu-btn vu-plein" data-fav-tout-reprendre${repriseEnVol ? ' disabled' : ''}>${esc(T('fa_reprendre_envoi'))}</button></div></div></div>`;
-    }
+    // ⚠️ 5.520 (Julien, 3 déc. : « pas de bouton redémarrer ») : plus jamais d'attente « Tout arrêter » — le fond FINIT l'envoi,
+    //    et son « Envoyer » suivant part toujours. Plus de « Reprendre l’envoi » (5.517).
     const gestes = filePause === 'oui' ? `<button class="vu-btn vu-plein" data-fav-reprendre>${esc(T('a_reprendre'))}</button>`
       : parAutre ? '' : `<button class="vu-btn vu-sec" data-pause-apres${pauseEnVol || filePause === 'apres' ? ' disabled' : ''}><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg>${esc(filePause === 'apres' ? T('fa_pause_apres') : T('fp_mettre_pause'))}</button>`;
     return `<div class="voile fav" data-action-plein data-action-fav data-lot="${esc(lotDe(a))}" role="dialog" aria-modal="true" aria-label="${esc(T('f_titre'))}"><div class="boite vu-coque vu-sur-coque fav">${tete}`
       + favCoursHtml(a, it)
-      + `${favPauseHtml(a)}<div class="fav-prog">${chiffres}${total ? U.barre(pc) : ''}</div>${liste}`
+      + `${favPauseHtml(a)}<div class="fav-prog">${chiffres}${total && U.segs ? U.segs(total - (Number(c.reste) || 0), total) : ''}${total ? U.barre(pc) : ''}</div>${liste}`
       + `<div data-essai-zone>${essaiHtml(a)}</div>`
       + `<div class="gestes${gestes ? '' : ' seul'}">${gestes}<button class="vu-btn vu-sec" data-arreter>${esc(arretDemande ? T('c_arret_en_cours') : T('c_tout_arreter'))}</button></div>`
-      + `<div class="dit">${esc(T('fa_verrou'))}</div></div></div>`;
+      + `</div></div>`;   // 5.554 (« même pas de texte explicatif ») : plus de phrase « La page Vinted est bloquée… » en pied
   }
   // L'article en cours : la vignette et le titre seulement s'ils sont connus (5.517).
   function favCoursHtml(a, it) {
     const n = numDe(it), ph = vinted(it.photo) || n;
-    return `<div class="fav-cours${ph ? '' : ' sans-photo'}" data-action-item="${esc(it.id || '')}">${ph ? `<div class="photo">${photoHtml(it, n)}</div>` : ''}<div style="min-width:0">${it.titre ? `<div class="fav-qui">${esc(T('fa_qui'))}</div><div class="fav-ti" data-action-ti>${esc(it.titre)}</div>` : ''}${favEtapeHtml(a)}</div></div>`;
+    return `<div class="fav-cours${ph ? '' : ' sans-photo'}" data-action-item="${esc(it.id || '')}">${ph ? `<div class="photo">${photoHtml(it, n)}</div>` : ''}<div style="min-width:0">${it.titre ? `<div class="fav-ti" data-action-ti>${esc(it.titre)}</div>` : ''}${favEtapeHtml(a)}</div></div>`;
   }
-  let repriseEnVol = false, repriseKo = false;
   let favFerme = ''; try { favFerme = String(sessionStorage.getItem('vrm_fav_ferme') || ''); } catch (_) {}
   function rendreFav(a, fin) {
     const lot = lotDe(a);
@@ -562,31 +609,16 @@
     const v = fin ? 'favfin' : 'plein';
     if (vue === v && racine.getAttribute('data-hf') === h) { minuter(); return; }
     // Ce qui avait le focus (un bouton de la fenêtre) le garde après la mise à jour.
-    let focus = ''; try { const f = ombre.activeElement; focus = f ? ['data-pause-apres', 'data-arreter', 'data-reduire', 'data-fav-reprendre', 'data-fav-tout-reprendre', 'data-fav-fermer'].find((k) => f.hasAttribute(k)) || '' : ''; } catch (_) {}
+    let focus = ''; try { const f = ombre.activeElement; focus = f ? ['data-pause-apres', 'data-arreter', 'data-reduire', 'data-fav-reprendre', 'data-fav-fermer'].find((k) => f.hasAttribute(k)) || '' : ''; } catch (_) {}
     const entree = neuf && lot !== lotAvant && !fin;
     racine.classList.toggle('anim', entree);
     if (entree) setTimeout(() => racine.classList.remove('anim'), 450);
     lotVu = lot; vue = v; poser(h); racine.setAttribute('data-hf', h);
-    try { const b = racine.querySelector(focus ? `[${focus}]` : (fin ? '[data-fav-fermer]' : '[data-fav-tout-reprendre], [data-pause-apres], [data-fav-reprendre], [data-arreter]')); if (b && (focus || !racine.contains(ombre.activeElement))) b.focus({ preventScroll: true }); } catch (_) {}
+    try { const b = racine.querySelector(focus ? `[${focus}]` : (fin ? '[data-fav-fermer]' : '[data-pause-apres], [data-fav-reprendre], [data-arreter]')); if (b && (focus || !racine.contains(ombre.activeElement))) b.focus({ preventScroll: true }); } catch (_) {}
     minuter();
     brancher();
     const fe = racine.querySelector('[data-fav-fermer]');
     if (fe) fe.addEventListener('click', () => { favFerme = lot; try { sessionStorage.setItem('vrm_fav_ferme', lot); } catch (_) {} action = null; finA = 0; reduit = false; rendre(); });
-    // 5.517 : « Reprendre l’envoi » — SON toucher lève « Tout arrêter » par la porte du panneau (`toutArreter`, on:false) ;
-    //    le fond relance la file aussitôt. Rien d'autre n'est levé ici (pause de Vinted, plafonds, vérification restent).
-    const tr = racine.querySelector('[data-fav-tout-reprendre]');
-    if (tr) tr.addEventListener('click', () => {
-      if (repriseEnVol) return;
-      repriseEnVol = true; repriseKo = false; tr.disabled = true;
-      try {
-        chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'toutArreter', on: false }, (r) => {
-          void chrome.runtime.lastError;
-          repriseEnVol = false; repriseKo = !(r && r.ok);
-          if (!repriseKo && action && action.attente === 'tout_arrete') action = Object.assign({}, action, { attente: '' });
-          racine.removeAttribute('data-hf'); rendre(); setTimeout(lire, 1200);
-        });
-      } catch (_) { repriseEnVol = false; repriseKo = true; racine.removeAttribute('data-hf'); rendre(); }
-    });
     const rp = racine.querySelector('[data-fav-reprendre]');
     if (rp) rp.addEventListener('click', () => { rp.disabled = true; try { chrome.runtime.sendMessage({ from: 'vrm-action', action: 'fileGeste', quoi: 'reprendre' }, () => { void chrome.runtime.lastError; lireFilePause(); racine.removeAttribute('data-hf'); rendre(); }); } catch (_) { rp.disabled = false; } });
   }
@@ -617,7 +649,9 @@
         const phraseV = sorteV === 'page' ? T('a_verif_page') : sorteV === 'faite' ? (faite ? T('a_verif_faite_q') : T('a_verif_faite')) : T('a_refus_robot');
         html = `<div class="cote carte-verif vu-coque" role="status" data-action-cote="verification" data-action-robot="${faite ? 'faite' : 'attente'}" data-action-verif="${sorteV}"><div class="cv-t"><span class="vu-point" data-k="geste"></span><span class="t">${esc(phraseV)}</span></div>`
           + `<div class="cv-n">${esc(T('a_verif_compte', { n: fait, total, reste }))}</div>`
-          + (faite ? `<div class="cv-n">${esc(T('a_doucement'))}</div><button class="vu-btn vu-plein" data-action-reprendre>${esc(T('a_reprendre'))}</button>${repriseErreur ? `<div class="cv-n">${esc(repriseErreur)}</div>` : ''}` : '') + '</div>';
+          // ⚠️ 5.520 (Julien, 3 déc. : « pas de bouton redémarrer ») : plus de « Reprendre » à toucher — la vérification faite, le
+          //    fond reprend la MÊME file seul (`repriseVerifSeule`) ; la fenêtre le lui demande aussitôt (`reprendreSeul`).
+          + (faite ? `<div class="cv-n" data-action-reprise-seule>${esc(T('a_doucement'))}</div>` : '') + '</div>';
       } else {
         const phrase = quoi === 'alerte' ? T('a_vinted_dit') : vintedParle === 'verification' ? T('a_verif_page') : T('a_verif');
         html = `<div class="cote vu-coque" role="status" data-action-cote="${esc(quoi)}"><span class="vu-point" data-k="geste"></span><span class="t">${esc(phrase)}</span></div>`;
@@ -654,7 +688,7 @@
       const t = `${nom} · ${compte(a)}`;
       if (vue === 'pastille' && !neuf) { const el = racine.querySelector('.pastille .t'); if (el && el.textContent !== t) el.textContent = t; return; }
       vue = 'pastille'; lotVu = lot;
-      poser(`<div class="pastille vu-coque" role="status" data-action-pastille><span class="vu-point"></span><span class="t">${esc(t)}</span><button class="vu-btn vu-plein" data-agrandir>${esc(T('a_agrandir'))}</button></div>`);
+      poser(`<div class="pastille vu-coque" role="status" data-action-pastille><span class="vu-point"></span><span class="t">${esc(t)}</span><button class="vu-btn vu-arret" data-agrandir>${esc(T('a_agrandir'))}</button></div>`);
       brancher();
       return;
     }
@@ -677,7 +711,7 @@
           <div class="droite">
             <div class="titre" data-action-quoi="${esc(a.sorte)}">${esc(titre)}</div>
             <div class="compteur n" data-action-fait="${Number(a.fait) || 0}" data-action-total="${Number(a.total) || 0}">${esc(compte(a))}</div>
-            ${a.total > 0 ? U.barre(pc) : ''}
+            ${segsHtml(a)}${a.total > 0 ? U.barre(pc) : ''}
             <div class="ti" data-action-ti${it.titre ? '' : ' hidden'}>${esc(it.titre || '')}</div>
             <div class="suite" role="status" data-action-suite data-h="${esc(sh)}">${sh}</div>
             ${chaineHtml(a)}
@@ -687,7 +721,7 @@
         <div data-essai-zone>${essaiHtml(a)}</div>
         <div class="dit">${esc(T(a.formulaire ? 'a_bloque_form' : 'a_bloque'))}</div>
         ${pauseDitHtml()}
-        <div class="gestes${a.formulaire ? ' seul' : ''}" data-action-formulaire="${a.formulaire ? '1' : ''}"><button class="vu-btn vu-plein" data-arreter>${esc(arretDemande ? T('c_arret_en_cours') : T('c_tout_arreter'))}</button>${pauseBoutonHtml()}${a.formulaire ? '' : `<button class="vu-btn vu-sec" data-reduire>${esc(T('a_reduire'))}</button>`}</div>
+        <div class="gestes${a.formulaire ? ' seul' : ''}" data-action-formulaire="${a.formulaire ? '1' : ''}"><button class="vu-btn vu-arret" data-arreter>${esc(arretDemande ? T('c_arret_en_cours') : T('c_tout_arreter'))}</button>${pauseBoutonHtml()}${a.formulaire ? '' : `<button class="vu-btn vu-sec" data-reduire>${esc(T('a_reduire'))}</button>`}</div>
       </div></div>`);
     gel(true);
     try { const b = racine.querySelector('[data-arreter]'); if (b && !racine.contains(ombre.activeElement)) b.focus({ preventScroll: true }); } catch (_) {}
@@ -709,7 +743,7 @@
         ${M.bilanHtml(b, { domaine: location.hostname })}
         ${repriseModif ? `<div class="dit" role="status" data-modif-reprise-ko>${esc(repriseModif)}</div>` : ''}
         ${encore ? pauseDitHtml() : ''}
-        <div class="gestes${encore ? '' : ' seul'}">${encore ? `<button class="vu-btn vu-plein" data-arreter>${esc(arretDemande ? T('c_arret_en_cours') : T('c_tout_arreter'))}</button>${pauseBoutonHtml()}<button class="vu-btn vu-sec" data-modif-fermer>${esc(T('m3_fermer'))}</button>` : `<button class="vu-btn vu-plein" data-modif-fermer>${esc(T('m3_fermer'))}</button>`}</div>
+        <div class="gestes${encore ? '' : ' seul'}">${encore ? `<button class="vu-btn vu-arret" data-arreter>${esc(arretDemande ? T('c_arret_en_cours') : T('c_tout_arreter'))}</button>${pauseBoutonHtml()}<button class="vu-btn vu-sec" data-modif-fermer>${esc(T('m3_fermer'))}</button>` : `<button class="vu-btn vu-arret" data-modif-fermer>${esc(T('m3_fermer'))}</button>`}</div>
       </div></div>`;
     if (vue === 'bilan' && racine.getAttribute('data-hb') === h) return;
     vue = 'bilan'; poser(h); racine.setAttribute('data-hb', h);
@@ -729,7 +763,7 @@
     try { const btn = racine.querySelector('[data-modif-fermer]'); if (btn && !racine.contains(ombre.activeElement)) btn.focus({ preventScroll: true }); } catch (_) {}
   }
   // La vérification est-elle FAITE ? Plus de captcha dans la page, et une réponse normale de Vinted
-  // rangée par l'extension APRÈS l'arrêt (`vrmFlux.vinted.okAt`). Lu toutes les 1,5 s ; rien ne repart seul.
+  // rangée par l'extension APRÈS l'arrêt (`vrmFlux.vinted.okAt`). Lu toutes les 1,5 s ; 5.520 : faite ⇒ la reprise part seule.
   let verifFaite = false, suiviVerif = null, repriseErreur = '';
   function suivreVerif() {
     if (suiviVerif) return;
@@ -741,26 +775,24 @@
           void chrome.runtime.lastError;
           const ok = Number(g && g.vrmFlux && g.vrmFlux.vinted && g.vrmFlux.vinted.okAt) || 0;
           const f = !capte && ok > Number(action && action.robotAt || 0);
-          if (f !== verifFaite) { verifFaite = f; rendre(); }
+          if (f !== verifFaite) { verifFaite = f; rendre(); if (f) reprendreSeul(); }
         });
       } catch (_) {}
     }, 1500);
   }
-  function brancherReprise() {
-    const b = racine.querySelector('[data-action-reprendre]');
-    if (!b) return;
-    b.addEventListener('click', () => {
-      b.disabled = true; repriseErreur = '';
-      let capte = false; try { capte = !!vrmVerifVisible(SEL_VERIF); } catch (_) {}
-      try {
-        chrome.runtime.sendMessage({ from: 'vrm-action', action: 'reprendre', captcha: capte }, (r) => {
-          void chrome.runtime.lastError;
-          if (r && r.ok) { verifFaite = false; lire(); return; }
-          repriseErreur = (r && r.raison) || ''; b.disabled = false; rendre();
-        });
-      } catch (_) { b.disabled = false; }
-    });
+  // 5.520 : la vérification faite (plus de captcha dans la page, Vinted a répondu normalement depuis) ⇒ la reprise est demandée
+  //    au fond TOUT SEUL, une fois par vérification ; un refus (Vinted pas encore relu) n'affiche rien : le fond réessaie à chaque
+  //    tour, sur sa propre preuve. Aucun bouton.
+  let repriseSeuleA = 0;
+  function reprendreSeul() {
+    const at = Number(action && action.robotAt) || 0;
+    if (!at || repriseSeuleA === at) return;
+    repriseSeuleA = at;
+    let capte = false; try { capte = !!vrmVerifVisible(SEL_VERIF); } catch (_) {}
+    if (capte) { repriseSeuleA = 0; return; }
+    try { chrome.runtime.sendMessage({ from: 'vrm-action', action: 'reprendre', captcha: false }, (r) => { void chrome.runtime.lastError; if (r && r.ok) { verifFaite = false; lire(); } else repriseSeuleA = 0; }); } catch (_) { repriseSeuleA = 0; }
   }
+  function brancherReprise() {}
   function brancher() {
     racine.querySelectorAll('[data-arreter]').forEach((b) => b.addEventListener('click', () => {
       if (arretDemande) return;
