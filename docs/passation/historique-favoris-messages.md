@@ -2494,3 +2494,60 @@ sur la page de la demande, ils ne partiraient plus — d'où le repli ci-dessous
 textes par défaut rangés) ⇒ une version par défaut SANS offre (`defautsFavorisSansOffre`, src/favorisDefauts.js, tirée de la
 graine de son compte VRM, 5 langues, relue par `ANNONCE_OFFRE` = `annonceOffreFavori`) part, puis l'offre ; dit une fois au
 journal. `offre_annonce_demande` ne reste que si même ce repli est impossible. audit-favoris-demande A9, A10.
+
+## 6 déc. 2026 — Les messages aux favoris pilotés depuis VRM (ext. 5.556.0, capacité `favorispilote` ; branche `claude/favoris-depuis-vrm`)
+
+### La demande (Julien, 5 déc.)
+« je veux aussi pouvoir contrôler depuis VRM les envois de messages aux favoris » — et aucun texte d'explication : des données,
+des pastilles, des icônes. Depuis VRM (téléphone et ordinateur) : choisir les favoris (les déjà contactés NON cochables,
+« Déjà contacté »), lancer ; suivre l'envoi EN DIRECT comme la fenêtre de l'extension ; Pause / Reprendre (SA pause) ; Tout
+arrêter (puis une nouvelle sélection part tout de suite, sans « Reprendre ») ; relancer les « Pas parti ».
+
+### Ce qui existait (mesuré avant de toucher)
+- **Lancer** : la commande « À distance » `favoris` (5.450, `distFavoris`, ids ∩ cochables de l'aperçu, SA confirmation) — gardée.
+- **La file du serveur** (`GET /api/compte?mode=favoris`) : chaque favori du lot (`jobs` : état, raison, `envoyeLe`), `active`,
+  `prochain` — lisible par l'app ; l'aperçu (`POST action: 'apercu'`, lecture seule) : la liste, `cochable`, `envoi`.
+- **La fenêtre de vinted.fr** : « Mettre en pause » / « Reprendre » = `fileGeste` (`vrmFile.pause`), « Tout arrêter » =
+  `arreterDepuisEcran` ; ni l'un ni l'autre n'existait dans la file « À distance ».
+- **« En direct »** (5.428) : `etatPourApp().direct` passe par le pont du MÊME navigateur seulement — rien pour le téléphone.
+- **La porte** `peutAgir` (ici ou l'ordinateur allumé, version, compte de l'onglet).
+- ⚠️ **La zone Favoris de l'app n'était plus jointe** : depuis le 20 nov. Messages montre toujours « Tous » (`siteDeTache`), et la
+  zone Favoris (`FavorisDansExtension`) ne vivait que dans Messages · Vinted. `?tab=favoris` ouvrait « Tous » sans favoris.
+
+### Ce qui est fait
+- **Règle commune** (`src/aDistance.js`, recopiée) : geste `favorisPilote` (Vinted), `args.quoi` ∈ pause · reprendre · arreter,
+  sans confirmation (rien ne part chez Vinted) ; clé = le geste sur CE compte (deux touchers = une commande).
+  `adistPresence` lit `favoris` champ par champ (`adistFavorisLu`).
+- **Extension 5.556.0** (`background.js`) : `distPiloteIci` (l'envoi que mène CE navigateur pour CE compte ; arreter aussi quand
+  le cookie est ce compte ; sinon la commande n'est pas prise), `distFavorisPilote` (pause/reprendre = `fileGeste`, arreter =
+  les gestes de `favorisCarte` « arreter » + `arreterDepuisEcran`). Ces commandes passent DEVANT, sans l'espacement 8–25 s ni le
+  tour d'écriture (elles n'écrivent rien chez Vinted) ; la pause de Vinted, la vérification, les plafonds ne sont pas touchés.
+  `favorisPourPresence` publie l'envoi dans la présence (`favoris` : uid, actif, fait/total, en cours, SA pause, pause de Vinted
+  jusqu'à, vérification, prochain, fin) — réécrite 2 s après chaque changement (`signalerPresenceFavoris`).
+- **App** : `src/favorisPilote/` (règle pure `pilote.js`, écran `PiloteFavoris.jsx`) dans Messages → « Conversations · Favoris »
+  (segment ajouté à Messages · Tous ; `?tab=favoris` y mène). Pastilles : « n/N envoyés », « ⏸ Vinted · reprise hh:mm » + compte à
+  rebours, « ⏸ Pause », « En cours », « Prochain » + rebours, « Terminé », « Arrêté » ; rangées « ✓ Envoyé · hh:mm », « En cours »,
+  « En attente », « Déjà contacté » (sans case), « Pas parti », « À vérifier ». Gestes : Envoyer · N (le plein seulement s'il peut
+  partir), Pause / Reprendre, Tout arrêter, Relancer · N. Porte fermée ⇒ gestes visibles, éteints, UNE pastille (« Extension pas
+  connectée », « Mets l'extension à jour », « Autre compte ouvert »…), rien n'est déposé. Lectures : la file (8 s pendant un
+  envoi, 60 s sinon, tout de suite quand la présence change) et l'aperçu ; jamais `lancer`/`suivant`/`terminer` par l'app.
+- `GESTES_AGIR.vinted.favorisPilote` (cap `favorispilote`), `EXT_CAPACITES`, `FONCTIONS` (audit-coherence), traductions 5 langues.
+
+### Preuves
+- `scripts/audit-favoris-depuis-vrm.cjs` (vrai background.js, `_fond-vm.cjs`) : 32 verts ; sur origin/main 20 rouges ;
+  `--prouve` : 6 mutations rouges (tout compte, espacement, arrêt mou, sans cochables — les deux gardes —, déjà contacté
+  cochable, porte ouverte).
+- `scripts/bancs/favoris-depuis-vrm.cjs` (vrai `dist/`, 390 tactile et 1512, clair et sombre) : 68 verts ; `--prouve` (porte,
+  déjà contacté) ; captures `livraison/favoris-depuis-vrm/` (hors dépôt).
+- Verts : build, audit-coherence, audit-extension-zip, audit-actions-app, audit-agir-si-connecte, tous les audit-favoris-*
+  (discrétion comprise ; `audit-favoris-demande` B2 est instable en Chromium, vert au 2ᵉ passage, comme sur main), traduction,
+  quoi-de-neuf, a-distance, orion-base-validee.
+
+### Limites
+- Pause / Reprendre agissent sur la file d'actions de l'ordinateur qui mène l'envoi (comme la fenêtre) ; sans envoi mené, une
+  pause attend (24 h au plus) — l'app ne l'offre que pendant un envoi.
+- « Déjà contacté » de l'app vient du serveur (envoyé, conversation commencée) ; le registre local de la 5.554 (#…,
+  `claude/favoris-deja-contacte`) le complètera une fois fusionné ; l'extension et la file du serveur refusent de toute façon.
+
+### Geste de Julien
+Installer l'extension 5.556.0 (remplacer le dossier, ⟳ dans chaque Chrome).
