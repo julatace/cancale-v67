@@ -96,7 +96,9 @@ function baseComplete() {
 
 async function monter(nav, W, th, b, url) {
   const o = await ouvrir(nav, { W, sombre: th === 'sombre', b, url, dsf: 2 });
-  await o.pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.setItem('vrm_pr_ouvert', '1'); localStorage.setItem('vrm_stats_seg', 'transporteurs'); localStorage.setItem('vrm_pr_periode', 'j90'); } catch (_) {} });
+  await o.pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.setItem('vrm_pr_ouvert', '1'); localStorage.setItem('vrm_stats_seg', 'transporteurs'); localStorage.setItem('vrm_pr_periode', 'j90');
+    // (6 déc., fin-1595) Depuis le 5 déc. Achats s'ouvre en VITRINE ; le transporteur de chaque achat vit dans « Tableau détaillé » (`vrm_achats_vue`).
+    localStorage.setItem('vrm_achats_vue', 'tableau'); } catch (_) {} });
   await o.pg.reload({ waitUntil: 'domcontentloaded' });
   await o.pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
   return o;
@@ -199,6 +201,8 @@ const relevePR = (sel) => {
       { await pg.evaluate(() => { const s = document.querySelector('[data-pr-depuis-stats="1"]'); if (s) s.scrollIntoView({ block: 'start' }); }); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `stats-points-${W}-${th}.png`) }); }
       // A1 — Argent
       await aller(pg, ['Mois']);
+      // (6 déc., fin-1595) Argent · Mois a ses questions (Vendu · Gagné · À déclarer · À venir) : la tuile vit sous « À venir ».
+      await pg.waitForTimeout(600); await aller(pg, ['À venir']);
       const vuA = await attendre(pg, () => !!document.querySelector('[data-rv-tuile="lu"]'), 60000);
       const A1 = await pg.evaluate(() => { const s = document.querySelector('[data-rv-tuile]'); return s ? { eur: s.getAttribute('data-rv-eur'), n: s.getAttribute('data-rv-n'), txt: s.innerText.replace(/\s+/g, ' ').trim() } : null; });
       dit(vuA && A1 && A1.eur === '3850' && A1.n === '1' && /38,50/.test(A1.txt), `A1 Argent : « ${A1 && A1.txt} »`, A1);
