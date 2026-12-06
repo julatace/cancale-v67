@@ -59,9 +59,8 @@ const MUTATIONS = {
   'reprise-uuid-jetee': ["(!uuidR && !/^[1-9]\\d{0,19}$/.test(String(e.convId || '')))", "!/^[1-9]\\d{0,19}$/.test(String(e.convId || ''))"],
   'terminer-perdu': ["if (!(await rejouerTerminers())) { planifierFavorisCarte(20000); return attendre('vrm'); }", ""],
   'dressing-ancien': ["const frais = lu && Date.now() - Date.parse(String(lu.capturedAt || '')) < DRESSING_FRAIS_MS;", "const frais = !!lu;"],
-  'sans-article-vivant': ["const r = await vintedPage(acc, 'GET', `/api/v2/items/${itemId}`, null, { timeoutMs: 12000 });", "const r = null;"],
-  'sans-page-annonce': ["const h = await vintedGetHtml(acc, `/items/${encodeURIComponent(itemId)}`);", "const h = null;"],
-  'jeton-dans-adresse': ["ln=await vintedPage(acc,'GET',adresseMessagerieVinted(acc.domain,uuid),null,{timeoutMs:12000});", "ln=await vintedPage(acc,'GET',adresseMessagerieVinted(acc.domain,uuid)+(q.json&&q.json.read_after_write_token?'?read_after_write_token='+encodeURIComponent(q.json.read_after_write_token):''),null,{timeoutMs:12000});"],
+  'sans-article-vivant': ["const r = await vintedPage(acc, 'GET', `/api/v2/items/${itemId}`, null, { timeoutMs: 12000, favori: true });", "const r = null;"],
+  'jeton-dans-adresse': ["ln=await vintedPage(acc,'GET',adresseMessagerieVinted(acc.domain,uuid),null,{timeoutMs:12000,favori:true});", "ln=await vintedPage(acc,'GET',adresseMessagerieVinted(acc.domain,uuid)+(q.json&&q.json.read_after_write_token?'?read_after_write_token='+encodeURIComponent(q.json.read_after_write_token):''),null,{timeoutMs:12000,favori:true});"],
   'sans-prix-demande': ["const b = prixDansObjet(reponseDemande); if (b) return Object.assign(b, { source: 'demande' });", ""],
   'sans-bail': ["  tour();\n  try { return await fn(); }", "  try { return await fn(); }"],
   'carte-sans-bail': ["try { r = await avecBailFavori(st.uid, t.jeton, () => executerPourAppCoeur(", "try { r = await ((u, j, fn) => fn())(st.uid, t.jeton, () => executerPourAppCoeur("],
@@ -80,7 +79,7 @@ const MUTATIONS = {
   'relu-autre-auteur': ["if (a && a !== String(uid)) continue;", ""],
   'relu-un-essai': ["for (let k = 0; k < 3; k++) {\n    await pauseFavori('relire', uid);", "for (let k = 0; k < 1; k++) {\n    await pauseFavori('relire', uid);"],
   'rien-apres-offre': ["if(offreFaiteIci){noterDiag('favori_req_message_apres_offre_rien');", "if(false){"],
-  'envoye-sans-relecture': ["const vuR=await messageFavoriRelu(acc,uid,uuid,texteV,idMessageReponse(r.json));", "const vuR=true;"],
+  'envoye-sans-relecture': ["const vuR=parRep?true:await messageFavoriRelu(acc,uid,uuid,texteV,idMessageReponse(r.json));", "const vuR=true;"],
   'chemin-interface-par-defaut': ["return v === 'interface' ? 'interface' : 'requetes'; } catch (_) { return 'requetes'; } }", "return v === 'requetes' ? 'requetes' : 'interface'; } catch (_) { return 'interface'; } }"],
 };
 const argMut = (() => { const a = process.argv.find((x) => x.startsWith('--mutation=')); return a ? a.slice(11) : ''; })();
@@ -275,7 +274,9 @@ const court = (f, r) => JSON.stringify({ r: r && (r.json || r.erreur), v: f.j.vi
   { const f = monter(Object.assign({}, MESUREE, SANS_PRIX, { inquiry: { status: 201, body: Object.assign({}, MESUREE.inquiry.body, { item: { id: 101, price: { amount: '80.0', currency_code: 'EUR' } } }) } })); const r = await jouer(f);
     dit(res(r).resultat === 'envoye' && prixOffre(f) === '72.0', 'V39b le prix porté par la réponse de la demande ⇒ utilisé (80 € − 10 % = 72)', court(f, r)); }
   { const f = monter(Object.assign({}, MESUREE, SANS_PRIX, { page: '<html><script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"item":{"id":101,"title":"x","photos":[{"url":"https://images1.vinted.net/t/x.jpg"}],"price":{"amount":"90.0","currency_code":"EUR"}}}}}</script></html>' })); const r = await jouer(f);
-    dit(res(r).resultat === 'envoye' && prixOffre(f) === '81.0', 'V39c transaction et article muets ⇒ le prix lu sur la PAGE de l’annonce (90 € − 10 % = 81), offre + message', court(f, r) + ' ' + prixOffre(f)); }
+    // 5.557 (`favorissas`) : la page HTML de l'annonce n'est PLUS tirée par le worker au milieu d'un envoi (la sorte de demande
+    //    mesurée derrière les « trop de demandes » de Vinted) ; reste la page MONTRÉE dans l'onglet de travail (`lireArticle`).
+    dit(!f.j.vinted.some((x) => x.chemin === '/items/101') && res(r).raison === 'offre_prix_inconnu' && !ecr(f).some((x) => /\/offers$|replies$/.test(x.chemin)), 'V39c transaction et article muets ⇒ JAMAIS la page HTML de l’annonce tirée par le worker ; ni offre ni message', court(f, r) + ' ' + prixOffre(f)); }
   { const f = monter(Object.assign({}, MESUREE, SANS_PRIX, { dressing: [{ id: 101, title: 'B', price: { amount: '60.0', currency_code: 'EUR' } }], dressingAncien: true })); const r = await jouer(f);
     const essais = ['/api/v2/items/101', '/items/101'].every((c) => f.j.vinted.some((x) => x.chemin === c) || f.j.vinted.some((x) => x.url && /\/items\/101$/.test(x.url)));
     dit(res(r).resultat === 'refuse' && res(r).raison === 'offre_prix_inconnu' && !prixOffre(f) && !ecr(f).some((x) => /replies$/.test(x.chemin)) && f.j.vinted.some((x) => x.chemin === '/api/v2/items/101'), 'V40 TOUTES les sources muettes (transaction, demande, article, page, dressing ANCIEN ignoré) ⇒ seulement alors « prix introuvable », ni offre ni message', court(f, r)); }

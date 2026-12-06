@@ -119,4 +119,11 @@ export default {
   "agir.raison.compte-restreint-sans-date": "Vinted restringió {compte}: ni vender ni modificar",
   "agir.raison.compte-suspendu": "Vinted suspendió {compte}: no sale nada",
   "agir.raison.compte-banni": "Vinted bloqueó {compte}: no sale nada",
+  // (1er déc., agir-connecte-partout) LA ligne courte sous un bouton éteint par la porte (src/agir/court.js)
+  "agir.court.connexion": "Extensión no conectada a esta cuenta",
+  "agir.court.maj": "Extensión por actualizar",
+  "agir.court.pause": "Extensión en pausa en esta cuenta",
+  "agir.court.arret": "Acciones detenidas: reanúdalas",
+  "agir.court.lecture": "Comprobando la extensión…",
+  "agir.court.ebay": "eBay no conectado a esta cuenta"
 };

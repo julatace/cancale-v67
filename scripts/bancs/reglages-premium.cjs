@@ -171,7 +171,8 @@ async function interrupteurs(pg, T) {
     for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
       const mobile = vp.width < 600;
       // (15 nov.) Téléphone : chaque catégorie (src/parametres/categories.js) ; ordinateur : la page entière, deux fois.
-      const VUES = (mobile ? ['plateformes', 'emails', 'ventes', 'stock', 'argent', 'notifications', 'apparence', 'securite-comptes', 'aide', 'donnees', 'compte'] : ['reglages', 'compte'])
+      // (6 déc., Julien : « réorganise ») huit catégories par geste + Mon compte ; la réception des e-mails est dans « Comptes et plateformes ».
+      const VUES = (mobile ? ['plateformes', 'extension', 'ventes', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide', 'compte'] : ['reglages', 'compte'])
         .filter((v) => !process.env.RP_VUES || process.env.RP_VUES.split(',').includes(v));   // (16 nov.) RP_VUES=aide : une vue seulement
       for (const vue of VUES) {
         const T = `${vp.width} px · ${vue === 'compte' ? 'Mon compte' : vue === 'reglages' ? 'Réglages' : vue}`;
@@ -194,12 +195,12 @@ async function interrupteurs(pg, T) {
           }
           // Depuis le 28 oct. (77633d9, « Clarifier les paramètres ») les panneaux longs
           // s'ouvrent dans un écran dédié AUSSI sur ordinateur : la liste reste courte.
-          dit(m.sous.length >= (mobile ? (vue === 'emails' ? 0 : 1) : 3) && m.panneauxVisibles === 0,   /* (4 déc., A4) « E-mails » : ses rangées ouvrent une feuille ou l'écran E-mails, aucun panneau long */ `${T} : les panneaux longs sont derrière un chevron (rien de déplié sur la liste)`, `${m.sous.length} sous-écrans · ${m.panneauxVisibles} panneau(x) visible(s)`);
+          dit(m.sous.length >= (mobile ? 1 : 3) && m.panneauxVisibles === 0,   /* (4 déc., A4) « E-mails » : ses rangées ouvrent une feuille ou l'écran E-mails, aucun panneau long */ `${T} : les panneaux longs sont derrière un chevron (rien de déplié sur la liste)`, `${m.sous.length} sous-écrans · ${m.panneauxVisibles} panneau(x) visible(s)`);
           const n = await interrupteurs(pg, T);
           if (vue === 'reglages') dit(n >= 3, `${T} : les interrupteurs de la page sont là (sombre, stream, alertes)`, `${n} vu(s)`);
           if (vue === 'apparence') dit(n >= 2, `${T} : les interrupteurs de la catégorie sont là (sombre, stream)`, `${n} vu(s)`);
           // (1er nov.) Revue « logique et simple » : chaque ligne dit ce qu'elle porte.
-          if (vue === 'reglages' || vue === 'argent' || vue === 'emails') {   // (4 déc., A4) la réception des e-mails est dans « E-mails »
+          if (vue === 'reglages' || vue === 'argent' || vue === 'plateformes') {   // (6 déc.) la réception des e-mails est dans « Comptes et plateformes »
             const r = await pg.evaluate(() => {
               const m = document.querySelector('[data-reglage-masques]');
               const g = document.querySelector('[data-reglage-regime]');
@@ -217,9 +218,9 @@ async function interrupteurs(pg, T) {
               };
             });
             // Une vente ne se masque plus (29 oct.) : la ligne ne parle que des achats.
-            if (vue !== 'emails') dit(r.masques != null && /achat/i.test(r.masques) && !/vente/i.test(r.masques), `${T} : la ligne des masqués ne promet plus de « ventes » masquées`, String(r.masques).replace(/\s+/g, ' '));
+            if (vue !== 'plateformes') dit(r.masques != null && /achat/i.test(r.masques) && !/vente/i.test(r.masques), `${T} : la ligne des masqués ne promet plus de « ventes » masquées`, String(r.masques).replace(/\s+/g, ' '));
             // Le régime n'est jamais deviné : pas choisi ⇒ la ligne le DIT à droite.
-            if (vue !== 'emails') dit(r.regime === 'aucun' && !!r.regimeVal, `${T} : le régime fiscal pas choisi se voit sur sa ligne`, `${r.regime} · « ${r.regimeVal} »`);
+            if (vue !== 'plateformes') dit(r.regime === 'aucun' && !!r.regimeVal, `${T} : le régime fiscal pas choisi se voit sur sa ligne`, `${r.regime} · « ${r.regimeVal} »`);
             if (vue !== 'argent') dit(r.importAvecEmails, `${T} : l’import des emails est rangé avec la réception des emails`);
             if (vue !== 'argent') dit(!r.importVendeur, `${T} : l’import des emails (boîte du propriétaire seulement) n’est pas proposé à un vendeur`);
           } else if (vue === 'compte') {

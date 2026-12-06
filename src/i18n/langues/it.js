@@ -50,12 +50,14 @@ import ecran_transp_depenses from './it/transpDepenses.js';   // (21 nov.) Trans
 import ecran_file_actions from './it/fileActions.js';   // (21 nov., ext. 5.433) la file d’actions en direct   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_a_distance from './it/aDistance.js';
 import ecran_serveur from './it/serveur.js';
+import ecran_etat_comptes from './it/etatComptes.js';   // (5 déc., sante-comptes) « État des comptes »
 import ecran_brancher from './it/brancher.js';   // (1er déc.) « Brancher VRM » : un parcours, un état   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './it/agir.js';
 import ecran_contre_offre from './it/contreOffre.js';   // (30 nov., ext. 5.472) contre-offres par la page, trois sites
 import ecran_offres_partout from './it/offresPartout.js';   // (1er déc., ext. 5.474) « Faire une offre » à l’acheteur, contre-offre eBay gardée
 import ecran_vc_accepter_offre from './it/vcAccepterOffre.js';   // (30 nov., ext. 5.467) accepter une offre Vestiaire par la page   // (24 nov.) agir seulement si l'extension est connectée
 import ecran_stats_panorama from './it/statsPanorama.js';   // (1er déc.) Statistiques plus visuelles
+import ecran_garde_fraicheur from './it/gardeFraicheur.js';   // (1er déc.) un flux cassé dit une fois, « données du … »
 import ecran_messagesPro from './it/messagesPro.js';   // (24 nov.) la conversation refaite
 import ecran_connexions_ext from './it/connexions.js';   // (24 nov.) « Connexions de l'extension »   // (22 nov., ext. 5.436) « Mes comptes » à distance
 import ecran_apresFinale from './it/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
@@ -89,6 +91,7 @@ import ecran_transporteur_connu from './it/transporteurConnu.js';   // (15 nov.)
 import ecran_vendre from './it/vendre.js';   // (15 nov., vendre plus) baisses conseillées, relance des favoris, loupe
 import ecran_ebayPublication from './it/ebayPublication.js';   // (30 nov.) eBay : publication complète, livraison gérée, retrait serveur
 import ecran_ebaytableau from './it/ebaytableau.js';   // (15 nov., eBay complet 2) Tableau, Argent, Trafic, Santé
+import ecran_ebayParite from './it/ebayParite.js';   // (1er déc., ebay-parite) eBay comme Vinted
 import ecran_ebaylecture from './it/ebayLecture.js';   // (30 nov., lot ebay-complet-lecture) connexion eBay, favoris eBay
 import ecran_offres_auto_sites from './it/offresAutoSites.js';   // (4 déc., chantier F1) Offres acceptées seules
 import ecran_ebayauto from './it/ebayauto.js';   // (28 nov., lot ebay-automatismes) eBay › Automatismes
@@ -2516,6 +2519,7 @@ export default {
   ...ecran_transporteur_connu,
   ...ecran_vendre,
   ...ecran_ebaytableau,
+  ...ecran_ebayParite,
   ...ecran_ebayPublication,
   ...ecran_ebaylecture,
   ...ecran_ebayauto,
@@ -2546,6 +2550,7 @@ export default {
   ...ecran_a_distance,
   ...ecran_serveur,
   ...ecran_brancher,
+  ...ecran_etat_comptes,
   ...ecran_connexions_ext,
   ...ecran_agir,
   ...ecran_messagesPro,
@@ -2610,6 +2615,7 @@ export default {
   ...ecran_offres_partout,
   ...ecran_stats_panorama,
   ...ecran_accueil_points,
+  ...ecran_garde_fraicheur,
   ...ecran_baisse_prop,
   ...ecran_avis_recus,
   ...ecran_tableau_entreprise,

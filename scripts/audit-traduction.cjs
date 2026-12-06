@@ -335,6 +335,8 @@ async function principal() {
     { prefixe: 'gp.g.', fichiers: ['src/GestesPartout.jsx'], valeurs: () => ({ vals: valeursDe('src/gestesSites.js', 'GESTES_PARTOUT'), ko: [] }), source: 'GESTES_PARTOUT (src/gestesSites.js)' },
     { prefixe: 'gp.c.', fichiers: ['src/GestesPartout.jsx'], valeurs: () => ({ vals: valeursDe('src/gestesSites.js', 'GESTES_PARTOUT'), ko: [] }), source: 'GESTES_PARTOUT (src/gestesSites.js)' },
     { prefixe: 'gp.', fichiers: ['src/GestesPartout.jsx'], motif: /'gp\.'\s*\+\s*geste\s*\+\s*'\.'\s*\+\s*a\.site/, valeurs: () => ({ vals: sitesDe(), ko: [] }), source: 'GESTES_SITES (src/gestesSites.js), geste × site' },
+    // (5 déc., sante-comptes) les boutons d'« État des comptes » : la liste fermée GESTES_TABLEAU (src/brancher/tableauComptes.js).
+    { prefixe: 'edc.b.', fichiers: ['src/brancher/TableauComptes.jsx'], valeurs: () => ({ vals: valeursDe('src/brancher/tableauComptes.js', 'GESTES_TABLEAU'), ko: [] }), source: 'GESTES_TABLEAU (src/brancher/tableauComptes.js)' },
     // (5 déc., Administration lot 2) les gestes comptés : la liste fermée BOUTONS (src/mesuresTerrain.js).
     { prefixe: 'adm.geste.', fichiers: ['src/composants/AdminComptes.jsx'], valeurs: () => ({ vals: valeursDe('src/mesuresTerrain.js', 'BOUTONS'), ko: [] }), source: 'BOUTONS (src/mesuresTerrain.js)' },
     { prefixe: 'pn.court.', fichiers: ['src/App.jsx'], valeurs: () => ({ vals: valeursDe('src/parcoursNouveau/regle.js', 'ETAPES_NOUVEAU'), ko: [] }), source: 'ETAPES_NOUVEAU (src/parcoursNouveau/regle.js)' },
