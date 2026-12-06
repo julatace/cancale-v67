@@ -444,7 +444,7 @@ const captureP=async(pg,nom)=>{
         for(let i=0;i<8;i++) await pg.keyboard.press('ArrowRight');
         await pg.waitForTimeout(150);
         const e8=await pg.evaluate(()=>({ c:document.querySelector('[data-pano-choisi]').getAttribute('data-pano-choisi'), e:(document.querySelector('[data-pano-lu-ecart]')||{getAttribute:()=>null}).getAttribute('data-pano-lu-ecart'), t:(document.querySelector('[data-pano-lu="vendu"]')||{}).textContent||'' }));
-        dit(e8.c==='8' && e8.e==='-11' && /−11 %/.test(e8.t) && /semaine d’avant/.test(e8.t),'semaine du 5 oct. (40 €) : « −11 % par rapport à la semaine d’avant » (45 €)',JSON.stringify(e8));
+        dit(e8.c==='8' && e8.e==='-11' && /−11 %/.test(e8.t.replace(/[\u00a0\u202f]/g,' ')) && /semaine d’avant/.test(e8.t),'semaine du 5 oct. (40 €) : « −11 % par rapport à la semaine d’avant » (45 €)',JSON.stringify(e8));
         await pg.keyboard.press('End'); await pg.waitForTimeout(150);
         const e11=await pg.evaluate(()=>({ c:document.querySelector('[data-pano-choisi]').getAttribute('data-pano-choisi'), e:document.querySelectorAll('[data-pano-lu-ecart]').length }));
         dit(e11.c==='11' && e11.e===0,'semaine en cours : aucun écart (elle n’est pas finie ; la tuile compare « au même jour »)',JSON.stringify(e11));
