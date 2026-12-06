@@ -489,6 +489,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **6 déc. · WebKit vert** : 5 rouges intermittents (1 vrai : reprise d'un lien) · `historique-interface-stock.md` · geste : aucun.
+- **6 déc. · Chien de garde de la fraîcheur (reprend #1577)** : un flux cassé dit une fois, « données du … » · `2026-12-01-garde-fraicheur.md` · geste : aucun.
 - **5 déc. · Compte restreint / suspendu par Vinted, ext. 5.553.0** (`compterestreint`) : bandeau de la page lu (date), banni = profil ; plus rien d'automatique, levée prouvée ⇒ reprise seule ; état dans `panel_comptes_etat.comptes[uid].restriction`. `historique-vinted-extension.md` (5 déc.). Geste : installer 5.553.0.
 - **5 déc. · Favoris « à vérifier » réglés seuls** : relus après la pause (ext. 5.552.0, `averifierseul`) ⇒ Envoyé / Pas parti ; 5 relectures puis la raison. `historique-favoris-messages.md` (5 déc.). Geste : installer 5.552.0.
 - **5 déc. · Faux N° rouge du Stock (bordereau)** retiré · `historique-numeros.md` · geste : aucun.

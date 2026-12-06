@@ -101,6 +101,8 @@ import { demandesDuCron as demandesPrixAchat } from './_lib/prix-achat-demande.j
 // (9 nov.) Le transporteur des anciens bordereaux, relu dans le texte de leur e-mail.
 import { passeTransporteursAnciens, passeTransporteursPdf, reqPdf, avecRelus, REQ_RELUS, MAX_PDF_MATIN, BUDGET_PDF_MATIN_MS } from './_lib/transporteur-anciens.js';
 import { pannesCapture, lireAppareils, decisionPannes, textePannes, CAT_CAPTURE, ID_MEMO_CAPTURE, SELECT_APPAREILS, PREFIXE_APPAREIL } from './_lib/garde-capture.js';
+// (1er déc.) Le chien de garde de la fraîcheur : un FLUX cassé (ventes, achats… — le 404 du 23 nov.), une fois par incident.
+import { passageFraicheur, LIGNE_FRAICHEUR } from './_lib/garde-fraicheur.js';
 import { comptesLbcLies, comptesVcLies } from '../src/comptesLies.js';
 import { compteEcarte } from './_lib/ventes-regle.js';
 // (9 nov., suites serveur) L'offre Solo / Pro du vendeur (la ligne `abonnements` rangée par le
@@ -821,6 +823,19 @@ async function rappelPannesCapture(maintenant = Date.now()) {
   return { bilan: { capture: 'envoyé', n: d.nouvelles.length, envoi: envoi && (envoi.coupe || envoi.erreur || envoi.sent) }, uids };
 }
 
+// ── LE CHIEN DE GARDE DE LA FRAÎCHEUR (1er déc.) ────────────────────────────
+// Matin ET soir, pour CE vendeur : chaque flux jugé à part (api/_lib/garde-fraicheur.js).
+// La ligne `vrm_fraicheur` (incidents en cours) est écrite AVANT la notification ;
+// une lecture ratée ⇒ rien écrit ni envoyé. Famille « capture » (celle des pannes).
+async function gardeFraicheur(maintenant = Date.now()) {
+  return passageFraicheur({
+    lireToutes: (p) => fetchPaginated(scoped(p)), lireLigne: getRowProjete, lireDonnee: getRow,
+    ecrireMemo: (data) => ecrireDedup(LIGNE_FRAICHEUR, data),
+    envoyer: (notif) => sendPushToAll({ cat: CAT_CAPTURE, ...notif, url: DESTINATIONS.toutVaBien() }),
+    normaliserRegistre, comptesActifs, maintenant,
+  });
+}
+
 // (5 nov.) L'AGENT eBAY EST ARRÊTÉ (Julien : « le bot eBay, arrête-le, c'est nul »).
 // Sa notification du matin (« 🛒 N paires prêtes pour eBay ») ne part plus : le
 // cron ne lit plus `vrm_agent_ebay_resume` ni `agent_ebay_dedup` (données gardées
@@ -1193,6 +1208,9 @@ async function traiterVendeurApresRelecture() {
     // le rappel de 24 h, qui se tait pour les comptes qu'elle vient de nommer.
     let capture = null, enPanne = new Set();
     try { const r = await rappelPannesCapture(); capture = r.bilan; enPanne = r.uids; } catch (e) { capture = 'échec : ' + String((e && e.message) || e).slice(0, 120); }
+    // (1er déc.) UN FLUX CASSÉ (ventes, achats… alors que le reste arrive) : une fois par incident.
+    let fraicheur = null;
+    try { fraicheur = await gardeFraicheur(); } catch (e) { fraicheur = { fait: false, raison: 'échec : ' + String((e && e.message) || e).slice(0, 120) }; }
     // (8 nov.) UN COMPTE RELIÉ POUR LA PREMIÈRE FOIS, app fermée partout : le filet
     // (l'app ouverte prévient tout de suite, api/push.js action `comptes`). Une fois par compte.
     let comptesRelies = null;
@@ -1251,7 +1269,7 @@ async function traiterVendeurApresRelecture() {
     // (1er nov., audit A4) Les ventes Vestiaire : leur date limite, la règle de Colis.
     const vcR = t ? t.vestiaire : resumeColisSites({ vc: d.vc }).vestiaire;
     const vcDus = vcR ? vcR.overdue + vcR.today + vcR.tomorrow : 0;
-    if (vintedSkip && !vcDus && (!eb || (!(eb.overdue + eb.today + eb.tomorrow) && !eb.nePasPoster))) return { urssaf, bilan, retrait, offremini, relecture, capture, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: vintedSkip + ' — aucune notification envoyée' };
+    if (vintedSkip && !vcDus && (!eb || (!(eb.overdue + eb.today + eb.tomorrow) && !eb.nePasPoster))) return { urssaf, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: vintedSkip + ' — aucune notification envoyée' };
 
     const c = vintedSkip ? null : compterEcheances({ txs: [...t.vinted], ventes: ventesParTx(d), bords: bordsDuVendeur(d), maintenant: Date.now() });
     // ⚠️ (revue du 22 oct.) `overdue` = une limite LUE (email du bordereau, ou
@@ -1270,23 +1288,23 @@ async function traiterVendeurApresRelecture() {
     // Anti-doublon : une seule notification par jour pour un même total.
     const dedupLu = await getRow('ship_reminder_dedup');
     // (11 nov., M81) un mémo illisible n'est pas « jamais notifié » : rien ne part.
-    if (dedupLu === undefined) return { urssaf, bilan, retrait, offremini, relecture, capture, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: 'mémo illisible — rien', total };
+    if (dedupLu === undefined) return { urssaf, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: 'mémo illisible — rien', total };
     const memeJour = (d) => !!d && d.date === today && d.total === total && (d.nePasPoster || 0) === nePasPoster;
-    if (memeJour(dedupLu)) return { urssaf, bilan, retrait, offremini, relecture, capture, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: 'déjà notifié', total };
+    if (memeJour(dedupLu)) return { urssaf, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: 'déjà notifié', total };
 
     // (5 déc., lot 1) Une RELANCE après 9 h (heure de Paris — un cron GitHub qui a glissé) : le rappel
     // « du matin » ne part plus ce jour-là ; il est NOTÉ dans le bilan, jamais tu ; rien n'est réservé.
     // (Le cron de Vercel passe à 6 h ou 7 h à Paris : il n'est pas concerné.)
-    if ((total > 0 || nePasPoster > 0) && (contexteVendeur.getStore() || {}).relance === true && heureParisMinutes(Date.now()) >= HEURE_LIMITE_MATIN_MIN) return { urssaf, bilan, retrait, offremini, relecture, capture, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: 'après 9 h (heure de Paris) : le rappel du matin ne part plus aujourd’hui', tardif: true, total };
+    if ((total > 0 || nePasPoster > 0) && (contexteVendeur.getStore() || {}).relance === true && heureParisMinutes(Date.now()) >= HEURE_LIMITE_MATIN_MIN) return { urssaf, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: 'après 9 h (heure de Paris) : le rappel du matin ne part plus aujourd’hui', tardif: true, total };
     if ((total > 0 || nePasPoster > 0) && await pushCategorieActive('expedier')) {
       // (11 nov., B130) réservé AVANT l'envoi : deux passages ⇒ une seule notification.
       const res = await reserverDedup('ship_reminder_dedup', memeJour, () => ({ date: today, total, nePasPoster }));
-      if (!res.reserve) return { urssaf, bilan, retrait, offremini, relecture, capture, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: res.raison === 'deja' ? 'déjà notifié' : 'mémo illisible — rien', total };
+      if (!res.reserve) return { urssaf, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: res.raison === 'deja' ? 'déjà notifié' : 'mémo illisible — rien', total };
       const txt = texteMatin({ overdue, aVerifier, dueToday, dueTomorrow, ebayDus, vestiaireDus: vcDus, nePasPoster, vinted: c });
       // (11 nov.) Des colis dus aujourd'hui (ou en retard) : urgent — il passe un jour calme.
       await sendPushToAll({ cat: 'expedier', ...txt, tag: 'ship-reminder', url: DESTINATIONS.colis({}), ...(overdue + dueToday > 0 ? { urgent: true } : {}) });
     } else await ecrireDedup('ship_reminder_dedup', { date: today, total, nePasPoster });
-    return { urssaf, bilan, retrait, offremini, relecture, capture, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, overdue, aVerifier, dueToday, dueTomorrow, total,
+    return { urssaf, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, overdue, aVerifier, dueToday, dueTomorrow, total,
       ...(c ? { heures: { aujourdhui: c.premier.aujourdhui ? c.premier.aujourdhui.heure : null, demain: c.premier.demain ? c.premier.demain.heure : null }, estimees: c.estimees, sansLimite: c.sansLimite } : {}),
       ebay: eb ? { aPoster: eb.total, dus: ebayDus, nePasPoster } : null, vestiaire: vcR ? { aPoster: vcR.total, dus: vcDus } : null, ...(vintedSkip ? { vintedSkip } : {}) };
 }
@@ -1837,7 +1855,10 @@ async function traiterVendeurSoir() {
   // jamais le rappel d'expédition du soir.
   let bilan = null;
   try { bilan = await bilanDeLaSemaine(Date.now(), true); } catch (e) { bilan = 'échec : ' + String((e && e.message) || e).slice(0, 120); }
-  return { ...out, rappels, bilan, retoursAchat, ebayRelu: resumeRelecture(relu), crmEbay, transporteurs: transp };
+  // (1er déc.) Le chien de garde de la fraîcheur, aussi le soir (APRÈS la relecture d'eBay et des transporteurs).
+  let fraicheur = null;
+  try { fraicheur = await gardeFraicheur(); } catch (e) { fraicheur = { fait: false, raison: 'échec : ' + String((e && e.message) || e).slice(0, 120) }; }
+  return { ...out, rappels, bilan, retoursAchat, ebayRelu: resumeRelecture(relu), crmEbay, transporteurs: transp, fraicheur };
 }
 
 // ── LA VEILLE DES PLANTAGES (6 nov., filet 4) ─────────────────────────────────
@@ -2353,4 +2374,4 @@ async function passageDuCron(req, res, moment, bailEtat) {
 
 // (8 nov., « à envoyer » prouvé) Pour le banc seulement (scripts/audit-a-envoyer-preuves.cjs) : la
 // composition « à expédier » du soir, du bilan et du matin, exécutée sur une fausse base.
-export const _banc = { txsAExpedier, lireDonneesColis, lireDonneesBilan, bilanDuMoisVendeur, purgeBordereauxDuVendeur, sondeDesCaptures };   // (12 nov.) + le bilan du mois (M79, audit-revue-fin)
+export const _banc = { txsAExpedier, lireDonneesColis, lireDonneesBilan, bilanDuMoisVendeur, purgeBordereauxDuVendeur, sondeDesCaptures, gardeFraicheur };   // (12 nov.) + le bilan du mois (M79, audit-revue-fin)
