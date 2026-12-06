@@ -36,6 +36,10 @@ export default {
   "parametres.g.fichiers": "I miei file",
   "parametres.g.etat": "Va tutto bene?",
   "parametres.g.nouveautes": "Novità e opinioni",
+  "parametres.sec.quotidien": "Ogni giorno",
+  "parametres.sec.affichage": "Visualizzazione",
+  "parametres.sec.rarement": "Più di rado",
+  "parametres.bientot": "In arrivo",
   // (6 déc., Paramètres 2/4) Les noms qui disaient mal ce qu’ils font, et la ligne courte (≤ 8 mots) de chaque réglage.
   "pm6.lib.adistance": "Agire a distanza",
   "pm6.lib.connexion-qr": "Collegare un computer",

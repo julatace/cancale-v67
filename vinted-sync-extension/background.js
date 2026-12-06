@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.559.0';
+const CODE_VERSION = '5.561.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -26533,6 +26533,7 @@ async function poserEtatFavorisCarte(st) {
   try { await chrome.storage.local.set({ [FAVORIS_CARTE_CLE]: st }); } catch (_) { return false; }
   // (5.406) L'écran « action en cours » suit la file (jamais l'inverse).
   try { await poserActionEnCours(st); } catch (_) {}
+  try { signalerPresenceFavoris(); } catch (_) {}   // 5.560 : VRM la suit en direct (présence)
   // 5.479 (`travailtenu`) : la série finie, l'onglet de travail est rendu à l'économiseur de mémoire de Chrome.
   if (st && !st.actif && st.fin) { try { await rendreOngletTravail(); } catch (_) {} }
   return true;
@@ -27213,6 +27214,7 @@ async function fileGeste(msg, sender) {
     return 'ok';
   });
   reveillerFile();
+  if (quoi === 'pause' || quoi === 'reprendre') { try { signalerPresenceFavoris(); } catch (_) {} }   // 5.560 : VRM voit SA pause
   if (r && r.erreur) return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE };
   const raisons = { absente: 'Cette action n’est plus dans la file.', commencee: 'Cette action est commencée : elle ne se déplace plus (« Tout arrêter » pour l’arrêter).', bord: 'Elle est déjà à ce bout de la file.', deja: 'La file est déjà en pause.' };
   return r === 'ok' ? { ok: true, file: await vueFile() } : { ok: false, code: String(r), raison: raisons[r] || 'Rien n’a changé.' };
@@ -34252,9 +34254,14 @@ const ADIST_GESTES = {
   // photos enregistrées (src/republierMain.js). Exécutée par le chemin du clic du panneau (`supprimerVintedCoeur`, mêmes
   // gardes : compte de l'onglet, dressing relu, vendue / fermée / brouillon refusées, 10 par heure, captcha, pause 403/429).
   offre: ['vestiaire'], aimes: ['vestiaire'],
+  // 5.560 (`favorispilote`, 5 déc., Julien : « je veux aussi pouvoir contrôler depuis VRM les envois de messages aux favoris ») :
+  // SON geste sur l'envoi aux favoris EN COURS de CE compte — « pause », « reprendre » (SA pause, la même que la fenêtre de
+  // vinted.fr), « arreter » (« Tout arrêter » de la fenêtre). Rien ne part chez Vinted par cette commande : elle pilote la file.
+  favorisPilote: ['vinted'],
 };
 // Les gestes qui engagent l'argent ou ne se défont pas (§2.10 : la SEULE confirmation) :
 // accepter vend la paire ; republier supprime l'ancienne annonce.
+const ADIST_PILOTE = ['pause', 'reprendre', 'arreter'];   // 5.560 : les gestes de `favorisPilote`
 const ADIST_CONFIRMER = ['accepter', 'republier', 'favoris', 'supprimer'];   // 5.450 : écrire à des personnes ; supprimer (sans retour)
 // Les raisons où RIEN n'est parti et où le geste redeviendra possible tout seul (le bon compte
 // ouvert, une place dans l'heure, la fin d'une pause, la vérification faite) : il ATTEND.
@@ -34417,6 +34424,13 @@ function adistCommande(d) {
     if (!/^\d{3,15}$/.test(produit) || !Number.isInteger(c) || !Number.isInteger(av) || c < 100 || av >= 10000000 || !(c < av)) return { refus: c >= av ? 'hausse' : 'arguments' };
     return out({ produit, prix: c / 100, prixAvant: av / 100 }, produit);
   }
+  // 5.560 (`favorispilote`) : un seul argument, le geste sur la file (aucun id, aucun texte). Clé : CE geste sur CE compte (deux
+  //    touchers « Pause » = une commande tant que la première attend).
+  if (geste === 'favorisPilote') {
+    const quoi = String(a.quoi || '');
+    if (!ADIST_PILOTE.includes(quoi)) return { refus: 'arguments' };
+    return out({ quoi }, quoi);
+  }
   return out({}, 'compte');                    // relire : le compte seulement
 }
 // La date après laquelle une commande ne part plus (jamais plus de 24 h après la demande).
@@ -34439,7 +34453,21 @@ function adistPresence(row, maintenant) {
     rt: String(row.rt || ''),
     // 5.469 (« Mode ordinateur allumé ») : la veille de CE profil — allumée, sur quel compte, prête ou arrêtée (et pourquoi).
     serveur: row.serveur && typeof row.serveur === 'object' && row.serveur.on === true
-      ? { on: true, uid: /^\d{1,20}$/.test(String(row.serveur.uid || '')) ? String(row.serveur.uid) : '', code: String(row.serveur.code || '').slice(0, 20), deconnecte: row.serveur.deconnecte === true } : null };
+      ? { on: true, uid: /^\d{1,20}$/.test(String(row.serveur.uid || '')) ? String(row.serveur.uid) : '', code: String(row.serveur.code || '').slice(0, 20), deconnecte: row.serveur.deconnecte === true } : null,
+    // 5.560 (`favorispilote`) : l'envoi aux favoris que mène CE navigateur, tel qu'il l'a posé (aucune lecture Vinted).
+    favoris: adistFavorisLu(row.favoris) };
+}
+// L'envoi aux favoris d'une présence (5.560) : `null` si rien n'est publié (une extension plus ancienne, ou aucun envoi ici).
+//   uid      le compte Vinted de l'envoi · actif · fait / total (envoyés / choisis) · cours (n° de notification en cours)
+//   pause    '' · 'oui' · 'apres' — SA pause (la fenêtre de vinted.fr ou VRM) · vintedJusqua : la pause posée par Vinted (429/403)
+//   verification · attente (code court) · prochain (ms) · fin ('arret', 'fini', 'interrompu'…) · finAt · maj
+function adistFavorisLu(f) {
+  if (!f || typeof f !== 'object' || !/^\d{1,20}$/.test(String(f.uid || ''))) return null;
+  const n = (v) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? Math.round(x) : 0; };
+  const code = (v) => String(v == null ? '' : v).replace(/[^a-z_-]/gi, '').slice(0, 24);
+  return { uid: String(f.uid), actif: f.actif === true, fait: n(f.fait), total: n(f.total), cours: /^[\w:.-]{1,160}$/.test(String(f.cours || '')) ? String(f.cours) : '',
+    pause: f.pause === 'oui' || f.pause === 'apres' ? f.pause : '', vintedJusqua: n(f.vintedJusqua), verification: f.verification === true,
+    attente: code(f.attente), prochain: n(f.prochain), fin: code(f.fin), finAt: n(f.finAt), maj: n(f.maj) };
 }
 // </a-distance-regle>
 const DIST_VUS = 'vrmDistVus';                  // { [id]: { at, d?, cond?, ecrit? } }
@@ -34461,6 +34489,7 @@ const RAISON_REFUS_DIST = {
   'expiree': 'pas partie dans les 24 h (ton ordinateur n\'avait pas ce compte ouvert) : rien n\'a changé',
   'reports': 'toujours pas possible après plusieurs essais — rien n\'est parti',
   'tout-arrete': 'tu as tout arrêté sur ton ordinateur — rien n\'est parti',
+  'rien': 'aucun envoi aux favoris en cours sur ce compte — rien n\'a changé',   // 5.560 (`favorispilote`)
 };
 async function lireDistVus() { try { return (await chrome.storage.local.get(DIST_VUS))[DIST_VUS] || {}; } catch (_) { return null; } }
 async function ecrireDistVus(vus) {
@@ -34527,6 +34556,7 @@ async function distComptesOuverts() {
 }
 // Peut-elle partir MAINTENANT d'ici ? Rend {} (oui) ou { attend: code } (la ligne n'est pas touchée). Aucune requête vers un site.
 async function distPeutPartir(c, ouverts) {
+  if (c.geste === 'favorisPilote') return distPiloteIci(c, ouverts);   // 5.560 : la file des favoris, pas une page de Vinted
   const ici = ouverts.filter((o) => o.site === c.site);
   if (c.site === 'vinted') {
     if (await pauseVinted()) return { attend: 'pause' };
@@ -34688,6 +34718,7 @@ async function distanceExecuter(c, d) {
     if (c.geste === 'vacances') return distSens(await executerCommande({ cmd: 'vacancesVinted', uid, vacances: a.vacances === true, confirme: true }));
     if (c.geste === 'creer') return distSens(await executerCommande(Object.assign({ cmd: 'creerVintedFiche', uid, confirme: true, fiche: a.fiche }, a.reponses ? { reponses: a.reponses } : {}, d.num ? { num: String(d.num) } : {})));
     if (c.geste === 'favoris') return distSens(await distFavoris(uid, a));
+    if (c.geste === 'favorisPilote') return distFavorisPilote(uid, a.quoi);   // 5.560 (`favorispilote`)
     if (c.geste === 'relire') {
       const r = await executerCommande({ cmd: 'ventes' });
       if (!r || !r.accepte) return distSens(r);
@@ -34744,6 +34775,72 @@ async function distFavoris(uid, a) {
     a.texte ? { texte: a.texte } : {}, a.taux != null ? { taux: a.taux } : {}), { tab: { url: `https://${dom}/` } });
   return r && r.ok ? { accepte: true } : { accepte: false, code: (r && r.code) || 'refus', raison: (r && r.raison) || '' };
 }
+// ══ 5.560 (`favorispilote`, 5 déc., Julien : « je veux aussi pouvoir contrôler depuis VRM les envois de messages aux favoris ») ══
+//  SA pause, SA reprise et SON « Tout arrêter », déposés dans VRM, faits ICI par les MÊMES gestes que la fenêtre de vinted.fr :
+//    · pause / reprendre ⇒ `fileGeste` (« Mettre en pause » / « Reprendre » de la fenêtre : `vrmFile.pause`, la porte des
+//      favoris attend tant qu'elle est posée) ;
+//    · arreter ⇒ le chemin de « Tout arrêter » de la fenêtre (`arreterDepuisEcran`) : la file arrêtée chez VRM (ce qui attendait
+//      redevient à envoyer), l'envoi d'ici fini (« arret »), « Tout arrêter » posé, aucune pause de file ne lui survit. SON
+//      « Envoyer » suivant part tout de suite (`favorisCarte` « lancer » lève l'arrêt, 5.475/5.520) : jamais de « Reprendre ».
+//  Rien ne part chez Vinted, aucun plafond ni garde n'est touché (la pause de Vinted, la vérification, les 15/h restent).
+//  Le compte : l'envoi que MÈNE ce navigateur pour CE compte (pause, reprise), ou — pour arrêter une file restée chez VRM — le
+//  compte ouvert dans ce Chrome ; un autre compte ⇒ la commande n'est pas prise d'ici (elle attend, rien ne change).
+async function distPiloteIci(c, ouverts) {
+  const st = await lireEtatFavorisCarte();
+  const quoi = String((c.args && c.args.quoi) || '');
+  if (st && String(st.uid) === String(c.compte)) return {};
+  if (quoi === 'arreter' && (ouverts || []).some((o) => o && o.site === 'vinted' && String(o.id) === String(c.compte))) return {};
+  return { attend: st && st.actif ? 'autre-compte' : 'absent' };
+}
+async function distFavorisPilote(uid, quoi) {
+  const st = await lireEtatFavorisCarte();
+  const ici = !!(st && String(st.uid) === String(uid));
+  noterDiag('favoris_pilote_' + String(quoi || '').replace(/[^a-z]/g, ''));
+  if (quoi === 'pause' || quoi === 'reprendre') {
+    if (!ici || !st.actif) return { etat: 'refuse', code: 'rien', raison: RAISON_REFUS_DIST.rien };
+    if (quoi === 'reprendre' && !(await filePausee())) { signalerPresenceFavoris(); return { etat: 'fait', code: 'deja', raison: '' }; }
+    const r = await fileGeste({ quoi }, null);
+    signalerPresenceFavoris();
+    if (r && r.ok) { if (quoi === 'reprendre') relancerFavorisApresReprise(); logActivity(quoi === 'pause' ? '⏸ Messages aux favoris : pause demandée depuis VRM.' : '▶️ Messages aux favoris : reprise demandée depuis VRM.'); return { etat: 'fait', code: '', raison: '' }; }
+    if (r && r.code === 'deja') return { etat: 'fait', code: 'deja', raison: '' };
+    return { etat: 'refuse', code: (r && r.code) || 'refus', raison: String((r && r.raison) || '').slice(0, 300) };
+  }
+  if (quoi !== 'arreter') return { etat: 'refuse', code: 'arguments', raison: RAISON_REFUS_DIST.arguments };
+  // « Tout arrêter » : les gestes de `favorisCarte` « arreter » puis d'`arreterDepuisEcran` (la fenêtre), sans onglet.
+  const r = await apiFavorisCarte(String(uid), 'arreter').catch(() => ({ ok: false }));
+  if (ici) {
+    await leverPauseFile();
+    if (st.actif) { st.actif = false; st.attente = null; st.prochain = null; st.enCours = null; st.fin = { at: Date.now(), raison: 'arret', ...((await pauseVinted().catch(() => null)) ? { pendantPause: true } : {}) }; }
+    if (r && r.json && r.json.carte) st.file = r.json.carte;
+    if (r && r.json && r.json.vue) st.jobs = jobsDuLot(r.json.vue, st.sel) || st.jobs;
+    await poserEtatFavorisCarte(st);
+  }
+  try { await poserToutArrete(true); } catch (_) {}
+  await leverPauseFile();
+  await finirActionEnCours('arret').catch(() => {});
+  logActivity('⏹ Messages aux favoris : « Tout arrêter » depuis VRM.');
+  signalerPresenceFavoris();
+  return r && r.ok ? { etat: 'fait', code: '', raison: '' } : { etat: 'incertain', code: 'serveur', raison: 'VRM n’a pas confirmé l’arrêt de la file : l’envoi d’ici est arrêté.' };
+}
+// 5.560 : l'envoi aux favoris de CE navigateur, publié dans SA présence (VRM le montre en direct, ici ou depuis le téléphone).
+//    Lu dans ce qu'il a posé lui-même (`vrmFavorisCarte`, `vrmFile.pause`, `vrmPauseVinted`) — aucune requête Vinted.
+async function favorisPourPresence() {
+  const st = await lireEtatFavorisCarte();
+  if (!st) return null;
+  let pause = ''; try { const f = await lireFileBrute(); pause = f && (f.pause === 'oui' || f.pause === 'apres') ? f.pause : ''; } catch (_) { pause = ''; }
+  let vj = 0; if (st.actif) { try { const p = await pauseVinted(); vj = p && Number(p.jusqua) > Date.now() ? Number(p.jusqua) : 0; } catch (_) { vj = 0; } }
+  const fi = st.file || {};
+  return { uid: String(st.uid), actif: st.actif === true, fait: Number(fi.envoyes) || 0, total: Number(fi.total) || Number(st.total) || 0,
+    cours: st.actif && st.enCours ? String(st.cours || '').slice(0, 160) : '', pause: st.actif ? pause : '', vintedJusqua: vj, verification: !!(st.actif && st.robot),
+    attente: st.actif ? String(st.attente || '').slice(0, 24) : '', prochain: st.actif ? Number(st.prochain) || 0 : 0,
+    fin: !st.actif && st.fin ? String(st.fin.raison || '').slice(0, 24) : '', finAt: !st.actif && st.fin ? Number(st.fin.at) || 0 : 0 };
+}
+// Un changement de l'envoi ⇒ la présence réécrite (2 s après, regroupé ; publierPresence garde ses 1,5 s au moins entre deux).
+let _presFavMinuteur = null;
+function signalerPresenceFavoris() {
+  if (_presFavMinuteur) return;
+  _presFavMinuteur = setTimeout(() => { _presFavMinuteur = null; (async () => { const moi = await relaisSessionOwner(); if (moi) await publierPresence(moi, 'net'); })().catch(() => {}); }, 2000);
+}
 async function noterRetenues(l) { try { await chrome.storage.local.set({ [DIST_RETENUES]: l.slice(0, 20) }); } catch (_) {} }
 let _distEnVol = null, _distEnCours = '', _distEncore = false;
 // Un réveil pendant un passage (temps réel, rejointe) n'est jamais perdu : UN passage de plus suit celui en cours.
@@ -34782,6 +34879,9 @@ async function distanceTickUn(source) {
   // 2. UNE commande au plus par passage, espacée de la précédente ; la première qui PEUT partir d'ici part.
   let suivant = 0; try { suivant = Number((await chrome.storage.local.get(DIST_SUIVANT))[DIST_SUIVANT]) || 0; } catch (_) { return { lu: true, saute: 'stockage', issues }; }
   const ouverts = await distComptesOuverts().catch(() => []);
+  // 5.560 (`favorispilote`) : SA pause, SA reprise, SON « Tout arrêter » passent DEVANT (tri stable) — ils ne touchent pas Vinted,
+  //    n'attendent ni l'espacement de 8–25 s entre deux gestes ni le tour d'écriture des profils.
+  file.sort((p, q) => (q.c.geste === 'favorisPilote' ? 1 : 0) - (p.c.geste === 'favorisPilote' ? 1 : 0));
   let partie = null;
   for (const x of file) {
     if (Number(x.d.pasAvant) > t) { retenues.push({ id: x.id, code: String(x.d.attend || 'pas-avant') }); continue; }
@@ -34794,15 +34894,17 @@ async function distanceTickUn(source) {
       if (leMien && phrase && String(x.d.attend || '') !== p.attend) { await finirDist(x.id, moi, x.d, 'attente', { attend: p.attend, raison: phrase }, 'attente'); issues.push('dit:' + p.attend); }
       continue;
     }
-    if (partie || (t < suivant && suivant - t < 10 * 60000)) { retenues.push({ id: x.id, code: 'en-cours' }); continue; }
+    if (partie || (x.c.geste !== 'favorisPilote' && t < suivant && suivant - t < 10 * 60000)) { retenues.push({ id: x.id, code: 'en-cours' }); continue; }
     partie = x;
   }
   await noterRetenues(retenues);
   if (!partie) { await publierPresence(moi, false, ouverts).catch(() => {}); return { lu: true, n: rows.length, issues, retenues }; }
   const x = partie;
+  const pilote = x.c.geste === 'favorisPilote';
   // 5.469 (« Mode ordinateur allumé ») : LE TOUR d'écriture avant la prise — un autre profil (un autre compte) agit ⇒ la
   //    commande n'est pas prise d'ici, elle attend (retenue « tour ») ; jamais deux comptes au même moment.
-  const tourPris = await tourAvantEcriture(x.c.compte, x.c.geste).catch(() => ({ refus: 'passu' }));
+  //    5.560 : un geste sur la file des favoris n'écrit rien chez Vinted ⇒ pas de tour à prendre.
+  const tourPris = pilote ? null : await tourAvantEcriture(x.c.compte, x.c.geste).catch(() => ({ refus: 'passu' }));
   if (tourPris && tourPris.refus) {
     retenues.push({ id: x.id, code: 'tour' }); await noterRetenues(retenues);
     await publierPresence(moi, false, ouverts).catch(() => {});
@@ -34830,9 +34932,12 @@ async function distanceTickUn(source) {
     await finirDist(x.id, moi, dPris, etat, i.etat === 'attendre' ? Object.assign(res, { code: 'reports', raison: RAISON_REFUS_DIST.reports }) : res, null);
     issues.push(etat + (i.code ? ':' + i.code : ''));
   }
-  try { await chrome.storage.local.set({ [DIST_SUIVANT]: Date.now() + tirerEntre(8000, 25000) }); } catch (_) {}
-  await tourRendre().catch(() => false);   // 5.469 : le tour rendu dès le geste fini (un autre compte peut agir)
-  await publierPresence(moi, true, ouverts).catch(() => {});
+  if (!pilote) {
+    try { await chrome.storage.local.set({ [DIST_SUIVANT]: Date.now() + tirerEntre(8000, 25000) }); } catch (_) {}
+    await tourRendre().catch(() => false);   // 5.469 : le tour rendu dès le geste fini (un autre compte peut agir)
+  }
+  await publierPresence(moi, pilote ? 'net' : true, ouverts).catch(() => {});
+  if (pilote && file.length > 1) { try { distanceTick('apres-pilote'); } catch (_) {} }   // 5.560 : la suivante tout de suite (un passage de plus)
   return { lu: true, n: rows.length, issues, retenues };
 }
 // La PRÉSENCE de ce navigateur (sa ligne, jamais `main`). `force` : une prise, une issue — écrite tout de suite (10 s au moins entre deux).
@@ -34844,11 +34949,13 @@ async function publierPresence(moi, force, ouvertsDeja) {
   const comptes = ouvertsDeja || await distComptesOuverts().catch(() => []);
   const retenues = Array.isArray(local[DIST_RETENUES]) ? local[DIST_RETENUES] : [];
   const serveur = await serveurPourPresence().catch(() => ({ on: false }));   // 5.469 : « Mode ordinateur allumé »
-  const sig = JSON.stringify([comptes, retenues, _distEnCours, _distCanal.etat, serveur]);
+  const favoris = await favorisPourPresence().catch(() => null);   // 5.560 (`favorispilote`) : l'envoi aux favoris, en direct
+  const sig = JSON.stringify([comptes, retenues, _distEnCours, _distCanal.etat, serveur, favoris]);
   const age = t - Number(pres.at || 0);
-  if (pres.owner === moi && age < DIST_PRES_MS && (sig === pres.sig || age < (force ? 1500 : DIST_PRES_MIN_MS))) return false;
+  if (pres.owner === moi && age < DIST_PRES_MS && (sig === pres.sig || age < (force === 'net' ? 0 : force ? 1500 : DIST_PRES_MIN_MS))) return false;   // 5.560 : 'net' — l'envoi aux favoris a changé, écrit sans attendre (déjà regroupé à 2 s)
   let ver = ''; try { ver = String(chrome.runtime.getManifest().version || ''); } catch (_) {}
-  const data = { v: 1, at: new Date(t).toISOString(), atMs: t, ver, code: CODE_VERSION, appareil: decrireAppareil(), comptes, retenues, enCours: _distEnCours, rt: _distCanal.etat, lus: local[COMPTES_VUS_STORE] || {}, serveur };
+  const data = { v: 1, at: new Date(t).toISOString(), atMs: t, ver, code: CODE_VERSION, appareil: decrireAppareil(), comptes, retenues, enCours: _distEnCours, rt: _distCanal.etat, lus: local[COMPTES_VUS_STORE] || {}, serveur,
+    ...(favoris ? { favoris: Object.assign({}, favoris, { maj: t }) } : {}) };
   const ok = await supabaseUpsert('app_data', [{ id: `presence_${id}`, data }], 'id');
   if (ok) { try { await chrome.storage.local.set({ [DIST_PRES]: { at: t, sig, owner: moi } }); } catch (_) {} }
   return ok;
@@ -35049,6 +35156,7 @@ function srvLigne(p, maintenant) {
   return Object.assign(base, { code: 'pret' });
 }
 // </serveur-regle>
+const SRV_FAVORIS_AILLEURS_MS = 3 * 60000;     // 5.561 : la présence d'un profil qui envoie aux favoris retient la veille des autres 3 min au plus
 const SRV_REGLAGE = 'vrmServeur';                 // { on, at } — SON interrupteur
 const SRV_BASE = 'vrmServeurBase';                // { [uid]: { depuis, convs } }
 const SRV_VUS = 'vrmServeurVus';                  // { [clé]: at }
@@ -35179,6 +35287,14 @@ async function serveurTickUn(source) {
   if (!reglage || reglage.on !== true) return { saute: 'eteint' };
   const moi = await relaisSessionOwner();
   if (!moi) { await serveurNoterEtat({ code: 'session' }); return { saute: 'session' }; }
+  // ⚠️ 5.561 (`favorissaszero`, Julien, 6 déc. : « on doit faire en sorte que ça n'arrive plus ») — PENDANT UN ENVOI AUX FAVORIS,
+  //    LA VEILLE NE TOUCHE À RIEN. Mesuré (5.557–5.560) : le sas rendait la lecture de la boîte « pas maintenant » (`sas`, rien
+  //    parti), mais la veille la comptait comme une lecture RATÉE (`echecs`) et, à la 3ᵉ, RECHARGEAIT l'onglet vinted.fr épinglé
+  //    — souvent l'onglet même d'où partent les requêtes des favoris (ou l'onglet de travail, épinglé lui aussi) : la requête en
+  //    vol coupée, et le chargement complet de la page (des dizaines de demandes de la page de Vinted) au milieu de la série.
+  //    Désormais, sas tenu ⇒ ni onglet touché, ni budget pris, ni lecture tentée ; la présence le dit aux autres profils
+  //    (`serveur.favoris`), dont la veille attend elle aussi (plus bas). Elle repart seule après la série.
+  if (await sasFavorisActif().catch(() => false)) { noterDiag('serveur_sas_favoris'); await publierPresence(moi, true).catch(() => {}); return { saute: 'favoris' }; }
   const t = Date.now();
   // La file d'annonces d'avant (réseau revenu, base revenue).
   { const f = (await serveurLire(SRV_FILE)) || []; if (f.length) await serveurAnnoncer([]); }
@@ -35215,7 +35331,12 @@ async function serveurTickUn(source) {
   //    l'ordinateur a lu il y a moins de SRV_DECALAGE_MS (sa présence le dit) ⇒ celle-ci attend 20 à 45 s de plus.
   if (source !== 'forcer') {
     const moiApp = await idAppareil().catch(() => null);
-    const pr = await sbGet('app_data?id=like.presence_*&select=id,serveur:data->serveur&limit=20');
+    const pr = await sbGet('app_data?id=like.presence_*&select=id,serveur:data->serveur,atMs:data->atMs&limit=20');
+    // 5.561 (`favorissaszero`) : un AUTRE profil de VRM envoie aux favoris en ce moment (sa présence, publiée il y a moins de
+    //    SRV_FAVORIS_AILLEURS_MS, le dit) ⇒ cette veille attend : jamais deux comptes chez Vinted au même moment sur l'ordinateur
+    //    (§3 Discrétion), et la série de l'autre profil ne partage pas son adresse avec nos lectures. Elle repart seule ensuite.
+    const favAilleurs = Array.isArray(pr) && pr.some((x) => x && String(x.id) !== `presence_${moiApp}` && x.serveur && x.serveur.favoris === true && Number(x.atMs) <= t + 60000 && t - (Number(x.atMs) || 0) < SRV_FAVORIS_AILLEURS_MS);
+    if (favAilleurs) { await serveurNoterEtat({ prochain: t + 45000 + Math.floor(Math.random() * 45000) }); noterDiag('serveur_favoris_ailleurs'); return { saute: 'favoris-ailleurs' }; }
     const autre = Array.isArray(pr) && pr.some((x) => x && String(x.id) !== `presence_${moiApp}` && x.serveur && x.serveur.on === true && Math.abs(t - (Number(x.serveur.lu) || 0)) < SRV_DECALAGE_MS);
     if (autre) { await serveurNoterEtat({ prochain: t + 20000 + Math.floor(Math.random() * 25000) }); noterDiag('serveur_lecture_decalee'); return { saute: 'decale' }; }
   }
@@ -35227,6 +35348,9 @@ async function serveurTickUn(source) {
   const L = await compterLecture(u, plafondVeille);
   if (!L || !L.ok) { await serveurNoterEtat({ code: 'budget', prochain: t + 60000 + Math.floor(Math.random() * 60000) }); await publierPresence(moi, true).catch(() => {}); return { saute: 'budget' }; }
   const r = await vintedGetCookie('www.vinted.fr', `/api/v2/inbox?page=1&per_page=${SRV_CONVS_LUES}`);
+  // 5.561 : une lecture REFUSÉE AVANT DE PARTIR (pause de Vinted posée entre-temps, sas des favoris) n'est pas une lecture ratée :
+  //    rien n'a été demandé à Vinted ⇒ jamais comptée dans `echecs`, jamais un rechargement de l'onglet pour elle.
+  if (r && r.pause) { noterDiag('serveur_lecture_retenue_' + (r.sas ? 'sas' : r.robot ? 'robot' : 'pause')); await publierPresence(moi, true).catch(() => {}); return { lu: false, saute: r.sas ? 'favoris' : 'pause' }; }
   if (!r || !r.ok || !r.json || !Array.isArray(r.json.conversations)) {
     const st = Number(r && r.status) || 0;
     const echecs = (Number(etat.echecs) || 0) + 1;
@@ -35276,7 +35400,10 @@ async function serveurTickUn(source) {
 // Ce que la présence publie sous `serveur` (srvLigne côté app).
 async function serveurPourPresence() {
   const r = await serveurReglage();
-  if (!r || r.on !== true) return { on: false };
+  // 5.561 (`favorissaszero`) : « un envoi aux favoris court ICI » (le sas tenu), dit aux autres profils de l'ordinateur — mode
+  //    allumé ou non : leur veille attend la fin de la série.
+  const favoris = !!(await sasFavorisActif().catch(() => false));
+  if (!r || r.on !== true) return favoris ? { on: false, favoris: true } : { on: false };
   const e = (await serveurLire(SRV_ETAT)) || {};
   const uid = /^\d{1,20}$/.test(String(e.uid || '')) && e.code !== 'deconnecte' ? String(e.uid) : '';
   let actions = null, cap = null;
@@ -35287,7 +35414,7 @@ async function serveurPourPresence() {
   const p = await pauseVinted();
   return { on: true, rapide: r.rapide !== false, uid, nom: String(e.nom || '').slice(0, 60), lu: Number(e.lu) || 0, prochain: Number(e.prochain) || 0, actions, cap,
     pause: !!p || e.code === 'pause', jusqua: p ? Number(p.jusqua) || 0 : 0, captcha: e.code === 'captcha', prudence: e.code === 'prudence', budget: e.code === 'budget',
-    deconnecte: e.code === 'deconnecte', code: String(e.code || '') };
+    deconnecte: e.code === 'deconnecte', code: String(e.code || ''), ...(favoris ? { favoris: true } : {}) };
 }
 // Le panneau : l'état, l'interrupteur (SON toucher).
 async function serveurCarte(msg) {

@@ -77,6 +77,7 @@ const DUREES_CI = {
   'colis-retirer-propre': 54, 'achats-annules': 48, 'retraits-suivi': 44, 'tout-imprimer': 27, 'connexion-claire': 16, 'retrait-contenu-code': 70, 'aujourdhui-portes-27nov': 200,
   'barre-depuis-journee': 15,
   'ecran-pret-une-fois': 80,   // (26 nov.) mesuré ici, seul : 77 s
+  'choix-compte': 120,   // (4 déc., selecteur-comptes) mesuré ici par le lanceur, seul : 111 s
   'compta-export': 240,   // (27 nov.) mesuré ici, seul : ~4 min (4 tailles × thèmes)
   'vrai-benefice': 240,   // (27 nov., lot vrai-benefice) 4 tailles × thèmes, export + écran + fiche
   'tout-va-bien-sondes': 80,   // (27 nov.) mesuré ici : 77 s (la règle, ses 4 mutations, 8 contextes)

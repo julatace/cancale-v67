@@ -461,6 +461,7 @@ sans la fonction.
 
 | capacité | fonction de l'extension | arrivée en | ce que l'app promet |
 |---|---|---|---|
+| `favorispilote` | `distFavorisPilote` | **5.560.0** (6 déc.) | Favoris pilotés depuis VRM : commande `favorisPilote` (pause, reprendre, arreter = les gestes de la fenêtre) ; l'envoi publié dans la présence (`favoris`) ; Messages → Favoris — `historique-favoris-messages.md` |
 | `compterestreint` | `restrictionCompteDit` | **5.553.0** (5 déc.) | compte Vinted RESTREINT (date de fin) ou SUSPENDU lu sur le BANDEAU de la page (`vrm-restriction.js`, compte de l'onglet, 5 langues ; aucun champ du profil prouvé : `formeInconnue` notée, jamais conclue) ou BANNI (profil) ⇒ rien d'automatique, clics interdits par Vinted refusés, `peutAgir` dit pourquoi ; levée = SA page de profil sans bandeau après la date ⇒ tout repart seul ; push une fois — `src/compteRestreint.js`, `historique-vinted-extension.md` |
 | `travailtenu` | `ongletTravailBouge` | **5.559.0** (5 déc. ; refait de #1596, 5.479 jamais servie) | l'onglet de travail n'est « fermé » que fermé PAR LUI hors des gestes de VRM : déchargé ⇒ rechargé, parti ⇒ ramené, renuméroté ⇒ suivi, remplacé par VRM ⇒ rien, perdu pendant un geste ⇒ rouvert une fois ; tenu (`autoDiscardable: false`) pendant la série ; fermé par lui ⇒ « Reprendre » — `audit-onglet-travail-tenu` |
 | `averifierseul` | `issueRelectureFavori` | **5.552.0** (5 déc.) | favori « à vérifier » (requêtes de la page) relu SEUL après la pause, même lecture que la relecture d'après l'envoi, budget de lecture : SON texte ⇒ Envoyé ; lue en entier sans lui ⇒ Pas parti + registre `m` effacé ; sinon rien, 5 relectures au plus puis la raison sur la rangée |
@@ -489,9 +490,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **6 déc. · Favoris : la veille ne recharge plus Vinted, ext. 5.561.0** : pendant une série, veille arrêtée (plus d'onglet rechargé), autres profils attendent · `historique-favoris-messages.md` · geste : installer 5.561.0.
 - **6 déc. · WebKit vert** : 5 rouges intermittents (1 vrai : reprise d'un lien) · `historique-interface-stock.md` · geste : aucun.
-- **6 déc. · Chien de garde de la fraîcheur (reprend #1577)** : un flux cassé dit une fois, « données du … » · `2026-12-01-garde-fraicheur.md` · geste : aucun.
-- **6 déc. · Favoris sans refus de Vinted, ext. 5.557.0** (`favorissas`) : pendant un envoi, rien d'autre chez Vinted (sas) ; plus de page HTML d'annonce par le worker ; réponse qui porte le message ⇒ pas de relecture (5 requêtes/favori) ; la pause nomme la demande refusée. `historique-favoris-messages.md` (6 déc.). Geste : installer 5.557.0, relire « Pourquoi ? » au prochain refus.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

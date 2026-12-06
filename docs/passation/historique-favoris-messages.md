@@ -2602,7 +2602,6 @@ conversation commencée hors VRM, ou une nouvelle notification du MÊME acheteur
 l'envoi (⇒ `ignore` · `conversation_deja_contactee` ⇒ « ! Sauté »). Le panneau ne pouvait pas le lire : les rangées de
 l'aperçu ne portaient pas l'acheteur. Et une rangée que le serveur disait déjà contactée (`pas_envoye` · `conversation`)
 s'affichait « Message envoyé · déjà contacté avant » (R6_DEJA → `envoye`), alors que VRM n'avait rien écrit.
-### Ce qui est fait
 - **Serveur** : chaque favori de l'aperçu porte `acheteurId` (le n° de la notification, `identiteNotification`).
 - **Fond** (`background.js`) : `marquerDejaContactes(a, registre)` — registre `m` (message parti) ou `c` (conversation trouvée
   déjà commencée) pour CET article + CET acheteur ⇒ `deja`, `cochable: false`, AVANT `cochablesApercu` (ce que `lancer`
@@ -2618,7 +2617,6 @@ s'affichait « Message envoyé · déjà contacté avant » (R6_DEJA → `envoye
 - **La rangée envoyée** : le prix porte l'offre faite (« 49 € barré → 26,60 € », la réduction réelle « −46 % » en petite plaque,
   l'heure de l'offre au survol) ; l'état : pastille à icône « ✓ Message envoyé », puis UNE ligne « 09:57 · version 2 » (l'heure
   à l'encre). Gris de l'app, aucun vert ni orange ; au téléphone, prix et réduction sur une ligne, l'heure à côté de la pastille.
-### Preuves
 - `scripts/bancs/favoris-deja-contacte.cjs` (vrais vrm-badge/vrm-ui/vrm-action ; 1512 et 390, clair et sombre) : 48 verts ;
   sur la 5.551 (`BANC_EXT`) 36 rouges ; `--prouve` : 5 mutations ⇒ rouge.
 - `scripts/audit-favoris-deja-contacte.cjs` (vraie règle serveur + vrai `marquerDejaContactes`) : 7 verts ; 5.551 : 4 rouges ;
@@ -2626,7 +2624,6 @@ s'affichait « Message envoyé · déjà contacté avant » (R6_DEJA → `envoye
 - `audit-favoris-envoi-direct` E1 suit la nouvelle forme (« 55 € → 49,50 € −10 % », « hh:mm · version N ») ;
   `panneau-favoris-tableau` aussi.
 - Captures avant / après : `livraison/favoris-design/{avant,apres}/` (hors dépôt).
-### Geste de Julien
 Installer l'extension 5.558.0 (remplacer le dossier, ⟳ dans chaque Chrome).
 ### Suite du 5–6 déc. — « le texte c'est trop long », puis « non mais même pas de texte explicatif »
 Julien a vu les captures (rangées, fenêtre, pause de Vinted avec son « Pourquoi ? »). Règle posée : AUCUNE phrase explicative
@@ -2645,18 +2642,15 @@ dans les rangées des favoris, la fenêtre d'envoi et la vue de pause — des pa
   mutations `pied-phrase`, `pause-pourquoi`, `pause-sans-donnee`, `deja-phrase` ⇒ rouge. `favoris-pause-claire` W2/W5 suivent la
   nouvelle règle (données visibles, explications en infobulle). `textes-visibles` (écrans de l'app) n'est pas concerné.
 ## 5 déc. 2026 — L'onglet de travail tenu, refait sur main (extension 5.559.0, `travailtenu`, PR remplaçant #1596)
-
 **Ce que Julien avait vu** (1er déc., 14:41, jujuf38, ext. 5.476) : « Envoi arrêté : l'onglet de travail de VRM a été fermé »,
 « 0 sur 1 envoyés · 1 annulé » — il n'avait rien fermé. Le correctif (#1596, 5.479.0, récit `2026-12-01-onglet-travail-tenu.md`
 sur sa branche) n'a jamais été fusionné ; le tri du 5 déc. (`2026-12-05-tri-pr.md`, #1596 / #1675) l'a trouvé encore utile.
-
 **Toujours sur main 5.551 (et 5.552)** : `tabs.onRemoved` posait `fermeAt` sur TOUTE disparition du n° de l'onglet de travail, et la file
 de la carte lit `fermeAt > debut` comme « il l'a fermé » ⇒ arrêt (`travail_ferme`). `tabs.onReplaced` n'était pas écouté
 (renuméroté ⇒ mémo périmé, un DEUXIÈME onglet de travail épinglé), un onglet déchargé n'était ni tenu ni rechargé (un 2ᵉ
 onglet, ou un geste « élément introuvable »), une page partie hors de Vinted finissait « identité non confirmée ».
 Depuis la 5.549 (« comme Vintex ») les favoris partent par les requêtes de la page, mais « Lancer » ouvre toujours l'onglet de
 travail et la file s'arrête toujours sur son `fermeAt` : le défaut touche les deux chemins.
-
 **Le correctif** (celui de #1596, posé tel quel : le bloc `ongletTravailVinted` de main était identique à sa base) :
 `majOngletTravail` (une écriture du mémo à la fois), `occuperOngletTravail` autour de chaque geste de `interfaceVinted`,
 `tenirOngletTravail` (`autoDiscardable: false`, rendu à la fin de la série par `poserEtatFavorisCarte`), déchargé ⇒ rechargé,
@@ -2664,12 +2658,102 @@ en chargement ⇒ attendu, parti ⇒ ramené sur `/inbox`, page morte ⇒ `rempl
 compté comme fermé), `onReplaced` suivi, disparu pendant un geste (`perduAt`) ⇒ rouvert UNE fois, le geste refait seulement si
 rien n'est parti (ou une lecture), une 2ᵉ perte ⇒ arrêt ; fermé par lui ⇒ arrêt calme, « Tu as fermé l'onglet de travail :
 rien de plus n'est parti. » et un seul « Reprendre ».
-
 **#1622 (pause sur 429/403 vu par la page) : pas repris.** Il ne touche que `vrm-formulaire.js` (le chemin par les clics, en
 réserve depuis la 5.549) ; le chemin par défaut passe par `vintedPageFavori` ⇒ `secuObserver`, qui pose déjà la pause sur
 429/403 (`audit-favoris-requetes-vintex` V6, V23).
-
 **Preuves** : `audit-onglet-travail-tenu.cjs` (vrai background.js, `_fond-vm` avec `ongletsVrais` : injection refusée sur un
 onglet fermé ou déchargé, `discard`, `reload`, `remove`, `onReplaced`, n° jamais redonnés) — T0–T6 chemin par les clics,
 R1–R4 chemin par défaut : 22 verts ; sur main (`--racine`) 16 rouges ; `--prouve` : 10 mutations, toutes rouges.
 `audit-comme-bleam` : ancre `ferme-ignore` portée. Geste de Julien : installer 5.559.0.
+
+## 6 déc. (soir) · « ça arrive encore » — ce que le sas laissait passer (ext. 5.561.0, `favorissaszero` ; branche `claude/favoris-zero-refus`)
+**La demande** (Julien, après la 5.557 « le sas ») : « Vinted a refusé une demande · reprise seule à 11:44 », 1 sur 6, « on doit
+faire en sorte que ça n'arrive plus ». Rythme (20–60 s au hasard, 15 favoris/h, 50 actions/h) et garde-fous INCHANGÉS.
+**Inventaire fait** (vrai background.js, inject.js, vrm-formulaire.js, toutes les tâches du réveil `vrm-relais`) : toute requête
+du fond vers vinted.fr passe par `requeteVinted` (familles api, page, cookie, public, image, favori) et le sas 5.557 la retient ;
+les scripts de page ne lancent aucune requête d'eux-mêmes (le seul `fetch` d'inject.js est le relais Orion, sur demande du fond) ;
+les images d'eBay/Leboncoin/Vestiaire et les PDF ne vont pas chez Vinted ; une pause ne se pose que sur une réponse reçue par VRM
+(file, ou page d'un geste d'interface). Par favori (série de 6, faux Vinted) : 5 requêtes (demande, conversation, transaction,
+offre, message), 6 si la réponse au message ne le porte pas — inchangé.
+**Ce que le sas laissait passer — mesuré, corrigé** :
+- **La veille du « mode ordinateur allumé » rechargeait l'onglet vinted.fr pendant la série.** `serveurTickUn` (réveil de 30 s,
+  lecture toutes les 1 min 30–3 min en veille rapide) recevait du sas « pas maintenant » (rien parti) et le comptait comme une
+  lecture RATÉE (`echecs`) ; à la 3ᵉ, `chrome.tabs.reload` de l'onglet épinglé — l'onglet d'où partent les requêtes des
+  favoris (`pageVintedPour` prend le premier onglet vinted.fr : les épinglés d'abord) ou l'onglet de travail, épinglé aussi.
+  Effet : la requête en vol coupée et le chargement complet de la page de Vinted (ses propres dizaines de demandes) au milieu
+  de la série ; et 1 lecture du budget prise à chaque passage. Introduit par la 5.557 (avant, la lecture partait au milieu de
+  la série — l'autre défaut). Maintenant : sas tenu ⇒ la veille ne touche à rien (ni onglet, ni budget, ni lecture) ; une
+  lecture retenue avant de partir (pause, sas) n'est jamais une « lecture ratée ».
+- **Les autres profils Chrome de l'ordinateur lisaient pendant la série.** Le sas ne vit que dans CE Chrome ; la veille d'un autre
+  profil (un compte par profil, même adresse chez Vinted) relisait sa boîte et 3 conversations en pleine série. La présence
+  (`presence_{appareil}.serveur`) dit maintenant `favoris: true` tant que le sas tient (mode allumé ou non) ; la veille des
+  autres profils attend (45–90 s, puis relit) tant qu'une présence de moins de 3 min le dit (§3 : jamais deux comptes au même
+  moment sur un ordinateur).
+**Preuves** : `scripts/audit-favoris-sas.cjs` S10–S12 (17 verts) — S10 série en cours, veille allumée, 5 passages : aucune lecture,
+onglet jamais rechargé, aucun budget ; S10b/S10d la présence dit « favoris en cours » (mode allumé et éteint) et plus rien après ;
+S10c série finie ⇒ elle relit ; S11 autre profil en série ⇒ attente, présence vieille ⇒ relit ; S12 lectures retenues par une
+pause ⇒ jamais comptées ratées. Sur origin/main (`AUDIT_BG`) : 5 rouges (S10 : `recharges:[7]`, budget 5). `--prouve` :
+12 mutations, toutes rouges. `audit-ordinateur-serveur` 63 verts (bloc `<serveur-regle>` intact).
+**Pas changé, à mesurer chez lui** (rien n'est prouvé sans sa base) : `GET /api/v2/items/{id}` (prix quand la transaction ne le
+dit pas ; mesuré 404 le 29 sept.) puis la page de l'annonce ouverte dans l'onglet de travail — compteurs `favori_prix_*` ;
+« Lire mes favoris » fait défiler la liste des notifications sans pause (une page de Vinted toutes les ~0,5–4 s, sur son
+toucher, avant la série) ; l'ouverture de l'onglet de travail à « Lancer » (sa demande du 21 nov.) charge `/inbox` juste avant
+le 1er favori. Si un refus revient avec la 5.561, « Pourquoi ? » nomme la demande refusée (5.557) : c'est elle qu'il faut transmettre.
+**Geste de Julien** : installer 5.561.0 ; au prochain « Vinted a refusé une demande », ouvrir « Pourquoi ? » et transmettre la ligne.
+
+## 6 déc. 2026 — Les messages aux favoris pilotés depuis VRM (ext. 5.560.0, capacité `favorispilote` ; branche `claude/favoris-depuis-vrm`)
+
+### La demande (Julien, 5 déc.)
+« je veux aussi pouvoir contrôler depuis VRM les envois de messages aux favoris » — et aucun texte d'explication : des données,
+des pastilles, des icônes. Depuis VRM (téléphone et ordinateur) : choisir les favoris (les déjà contactés NON cochables,
+« Déjà contacté »), lancer ; suivre l'envoi EN DIRECT comme la fenêtre de l'extension ; Pause / Reprendre (SA pause) ; Tout
+arrêter (puis une nouvelle sélection part tout de suite, sans « Reprendre ») ; relancer les « Pas parti ».
+
+### Ce qui existait (mesuré avant de toucher)
+- **Lancer** : la commande « À distance » `favoris` (5.450, `distFavoris`, ids ∩ cochables de l'aperçu, SA confirmation) — gardée.
+- **La file du serveur** (`GET /api/compte?mode=favoris`) : chaque favori du lot (`jobs` : état, raison, `envoyeLe`), `active`,
+  `prochain` — lisible par l'app ; l'aperçu (`POST action: 'apercu'`, lecture seule) : la liste, `cochable`, `envoi`.
+- **La fenêtre de vinted.fr** : « Mettre en pause » / « Reprendre » = `fileGeste` (`vrmFile.pause`), « Tout arrêter » =
+  `arreterDepuisEcran` ; ni l'un ni l'autre n'existait dans la file « À distance ».
+- **« En direct »** (5.428) : `etatPourApp().direct` passe par le pont du MÊME navigateur seulement — rien pour le téléphone.
+- **La porte** `peutAgir` (ici ou l'ordinateur allumé, version, compte de l'onglet).
+- ⚠️ **La zone Favoris de l'app n'était plus jointe** : depuis le 20 nov. Messages montre toujours « Tous » (`siteDeTache`), et la
+  zone Favoris (`FavorisDansExtension`) ne vivait que dans Messages · Vinted. `?tab=favoris` ouvrait « Tous » sans favoris.
+
+### Ce qui est fait
+- **Règle commune** (`src/aDistance.js`, recopiée) : geste `favorisPilote` (Vinted), `args.quoi` ∈ pause · reprendre · arreter,
+  sans confirmation (rien ne part chez Vinted) ; clé = le geste sur CE compte (deux touchers = une commande).
+  `adistPresence` lit `favoris` champ par champ (`adistFavorisLu`).
+- **Extension 5.560.0** (`background.js`) : `distPiloteIci` (l'envoi que mène CE navigateur pour CE compte ; arreter aussi quand
+  le cookie est ce compte ; sinon la commande n'est pas prise), `distFavorisPilote` (pause/reprendre = `fileGeste`, arreter =
+  les gestes de `favorisCarte` « arreter » + `arreterDepuisEcran`). Ces commandes passent DEVANT, sans l'espacement 8–25 s ni le
+  tour d'écriture (elles n'écrivent rien chez Vinted) ; la pause de Vinted, la vérification, les plafonds ne sont pas touchés.
+  `favorisPourPresence` publie l'envoi dans la présence (`favoris` : uid, actif, fait/total, en cours, SA pause, pause de Vinted
+  jusqu'à, vérification, prochain, fin) — réécrite 2 s après chaque changement (`signalerPresenceFavoris`).
+- **App** : `src/favorisPilote/` (règle pure `pilote.js`, écran `PiloteFavoris.jsx`) dans Messages → « Conversations · Favoris »
+  (segment ajouté à Messages · Tous ; `?tab=favoris` y mène). Pastilles : « n/N envoyés », « ⏸ Vinted · reprise hh:mm » + compte à
+  rebours, « ⏸ Pause », « En cours », « Prochain » + rebours, « Terminé », « Arrêté » ; rangées « ✓ Envoyé · hh:mm », « En cours »,
+  « En attente », « Déjà contacté » (sans case), « Pas parti », « À vérifier ». Gestes : Envoyer · N (le plein seulement s'il peut
+  partir), Pause / Reprendre, Tout arrêter, Relancer · N. Porte fermée ⇒ gestes visibles, éteints, UNE pastille (« Extension pas
+  connectée », « Mets l'extension à jour », « Autre compte ouvert »…), rien n'est déposé. Lectures : la file (8 s pendant un
+  envoi, 60 s sinon, tout de suite quand la présence change) et l'aperçu ; jamais `lancer`/`suivant`/`terminer` par l'app.
+- `GESTES_AGIR.vinted.favorisPilote` (cap `favorispilote`), `EXT_CAPACITES`, `FONCTIONS` (audit-coherence), traductions 5 langues.
+
+### Preuves
+- `scripts/audit-favoris-depuis-vrm.cjs` (vrai background.js, `_fond-vm.cjs`) : 32 verts ; sur origin/main 20 rouges ;
+  `--prouve` : 6 mutations rouges (tout compte, espacement, arrêt mou, sans cochables — les deux gardes —, déjà contacté
+  cochable, porte ouverte).
+- `scripts/bancs/favoris-depuis-vrm.cjs` (vrai `dist/`, 390 tactile et 1512, clair et sombre) : 68 verts ; `--prouve` (porte,
+  déjà contacté) ; captures `livraison/favoris-depuis-vrm/` (hors dépôt).
+- Verts : build, audit-coherence, audit-extension-zip, audit-actions-app, audit-agir-si-connecte, tous les audit-favoris-*
+  (discrétion comprise ; `audit-favoris-demande` B2 est instable en Chromium, vert au 2ᵉ passage, comme sur main), traduction,
+  quoi-de-neuf, a-distance, orion-base-validee.
+
+### Limites
+- Pause / Reprendre agissent sur la file d'actions de l'ordinateur qui mène l'envoi (comme la fenêtre) ; sans envoi mené, une
+  pause attend (24 h au plus) — l'app ne l'offre que pendant un envoi.
+- « Déjà contacté » de l'app vient du serveur (envoyé, conversation commencée) ; le registre local de la 5.554 (#…,
+  `claude/favoris-deja-contacte`) le complètera une fois fusionné ; l'extension et la file du serveur refusent de toute façon.
+
+### Geste de Julien
+Installer l'extension 5.560.0 (remplacer le dossier, ⟳ dans chaque Chrome).

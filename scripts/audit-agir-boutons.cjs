@@ -51,6 +51,8 @@ const BOUTONS = [
   ['Ancien écran : Republier N', 'ecrans/Comptabilite.jsx', "onClick={() => jR.ok && onRepublier && onRepublier(aRepublier)}", 'onClick={() => onRepublier && onRepublier(aRepublier)}'],
   ['Studio : Baisser', 'ecrans/Comptabilite.jsx', "onClick={jB.ok ? baisser : undefined}", 'onClick={baisser}'],
   ['Studio : Republier', 'ecrans/Comptabilite.jsx', "onClick={jR.ok ? republier : undefined}", 'onClick={republier}'],
+  // (6 déc., favoris-depuis-vrm) Le pilote des favoris : envoyer, pause, reprendre, arrêter, relancer — permis seulement quand la porte dit oui.
+  ['Favoris pilotés depuis VRM', 'favorisPilote/pilote.js', "const ok = !!(porte && porte.ok);", 'const ok = true;'],
   ['Ventes : À relancer (porte passée)', 'ecrans/Comptabilite.jsx', "porte={(uid) => { const v = agirMaintenantC('vinted'", "porteX={(uid) => { const v = agirMaintenantC('vinted'"],
   ['Leboncoin : Supprimer', 'AnnoncesLeboncoin.jsx', "onClick={j.ok?()=>onSupprimer(", 'onClick={(()=>onSupprimer('],
   ['Publier ailleurs : Leboncoin / Vestiaire', 'PublierAilleurs.jsx', "const bloque = c.manques.some((m) => m.bloque) || !vP.ok;", 'const bloque = c.manques.some((m) => m.bloque);'],
@@ -79,8 +81,8 @@ const BOUTONS = [
 // neuf ⇒ ce nombre change ⇒ rouge : inventorier son bouton (BOUTONS) puis mettre le compte à jour.
 const DEPARTS = {
   'AimesVestiaire.jsx': 1, 'App.jsx': 4, 'GestesPartout.jsx': 5, 'BoutonExtension.jsx': 2, 'OffresVestiaire.jsx': 2, 'PrixPartout.jsx': 3, 'agir/Agir.jsx': 13, 'agir/BaisseSerie.jsx': 1,
-  'ecrans/AnnoncesEgalite.jsx': 11, 'ecrans/Comptabilite.jsx': 14, 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1,
-  'facturePro/EnvoiConversation.jsx': 1, 'sneakers/FeuilleSneakers.jsx': 1,
+  'ecrans/AnnoncesEgalite.jsx': 11, 'ecrans/Comptabilite.jsx': 13, 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1,
+  'facturePro/EnvoiConversation.jsx': 1, 'favorisPilote/PiloteFavoris.jsx': 1, 'sneakers/FeuilleSneakers.jsx': 1,
 };
 const RE_DEPART = /\b(ouvrirPanneau|envoyerGeste|envoyerSerie|republierDansApp|agirOuPanneau)[A-Z]?\(/g;   // un alias d'import (`envoyerGesteC`) compte aussi
 

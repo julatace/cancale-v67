@@ -18,6 +18,10 @@
 //   S7  la pause sur 403/429 est INCHANGÉE : 403 sur la demande ⇒ pause 15 min posée, plus rien ne part (favori suivant compris)
 //   S8  une pause dit QUELLE demande Vinted a refusée (méthode, hôte, chemin sans identifiants) — page d'annonce comprise
 //   S9  les temps restent tirés au hasard (pauses de la séquence et attente offre → message notées à chaque favori)
+//   S10 (5.561) la veille du « mode ordinateur allumé » pendant la série : aucune lecture, l'onglet vinted.fr JAMAIS rechargé, aucun
+//       budget pris ; la présence dit « favoris en cours » ; série finie ⇒ elle relit
+//   S11 (5.561) un AUTRE profil envoie aux favoris ⇒ la veille de celui-ci attend ; présence vieille ⇒ elle relit
+//   S12 (5.561) une lecture retenue avant de partir (pause) n'est jamais une « lecture ratée » (jamais l'onglet rechargé pour elle)
 //  `AUDIT_BG=<chemin>` juge un autre background.js (le code d'avant : rouge). `--mutation=nom` ; `--prouve` : chaque mutation
 //  doit rendre l'audit rouge. Données inventées.
 // ════════════════════════════════════════════════════════════════════════════
@@ -32,6 +36,11 @@ const MUTATIONS = {
   'relecture-toujours': ["const vuR=parRep?true:await messageFavoriRelu(", "const vuR=await messageFavoriRelu("],
   'article-avant-dressing': ["  const parRequetes = (await cheminFavoris()) === 'requetes';\n  if (parRequetes) try {\n    const r = await vintedPage(acc, 'GET', `/api/v2/items/${itemId}`", "  const parRequetes = (await cheminFavoris()) === 'requetes';\n  if (parRequetes) await vintedPage(acc, 'GET', `/api/v2/items/${itemId}`, null, { favori: true });\n  if (parRequetes) try {\n    const r = await vintedPage(acc, 'GET', `/api/v2/items/${itemId}`"],
   'html-sans-nom': ["  }, acc, formeRequete('GET', `https://${acc.domain || 'www.vinted.fr'}${endpoint}`));   // 5.557", "  }, acc);   // 5.557"],
+  'veille-dans-sas': ["  if (await sasFavorisActif().catch(() => false)) { noterDiag('serveur_sas_favoris');", "  if (false) { noterDiag('serveur_sas_favoris');"],
+  'veille-retenue-echec': ["  if (r && r.pause) { noterDiag('serveur_lecture_retenue_'", "  if (false) { noterDiag('serveur_lecture_retenue_'"],
+  'presence-sans-favoris': ["  if (!r || r.on !== true) return favoris ? { on: false, favoris: true } : { on: false };", "  if (!r || r.on !== true) return { on: false };"],
+  'presence-allume-sans-favoris': ["code: String(e.code || ''), ...(favoris ? { favoris: true } : {}) };", "code: String(e.code || '') };"],
+  'veille-ignore-ailleurs': ["    if (favAilleurs) { await serveurNoterEtat(", "    if (false) { await serveurNoterEtat("],
   'favori-pas-marque': ["const t=await vintedPage(acc,'GET',`/api/v2/transactions/${tx}`,null,{timeoutMs:12000,favori:true});", "const t=await vintedPage(acc,'GET',`/api/v2/transactions/${tx}`,null,{timeoutMs:12000});"],
 };
 const argMut = (() => { const a = process.argv.find((x) => x.startsWith('--mutation=')); return a ? a.slice(11) : ''; })();
@@ -191,6 +200,51 @@ async function serie(f, entre) {
     const om = vues.filter((x) => x[0] === 'favori:offre-message').map((x) => x[1]);
     const tx = vues.filter((x) => x[0] === 'favori:transaction').map((x) => x[1]);
     dit(om.length === N && om.every((ms) => ms >= 8000 && ms <= 20000) && om.some((ms, i) => i && ms !== om[i - 1]) && tx.length === N, 'S9 à chaque favori : attente offre → message tirée au hasard (8–20 s, jamais deux fois la même de suite), pause avant la transaction', JSON.stringify(vues.slice(0, 12))); }
+  // ── S10–S12 (5.561, `favorissaszero`) : la veille du « mode ordinateur allumé » pendant une série ──
+  //  Mesuré sur 5.557–5.560 : la lecture de la boîte, rendue « pas maintenant » par le sas, était comptée comme RATÉE ; à la 3ᵉ, la
+  //  veille RECHARGEAIT l'onglet vinted.fr épinglé (celui d'où partent les requêtes des favoris, ou l'onglet de travail) au milieu de
+  //  la série. Et la veille d'un AUTRE profil de l'ordinateur lisait sa boîte pendant la série (même adresse chez Vinted).
+  const veille = (o = {}) => {
+    const lignes = Object.assign({ main: { vinted_annonce_numeros: {} } }, o.lignes || {});
+    const store = { __commeBleamDefaut: true, __favorisVintex: true, __favorisRequetes: true, vrmServeur: { on: true, at: Date.now() }, vrmCloisonne: true, vrmSession: { access_token: 'jeton.vrm.banc', refresh_token: 'rt', expires_at: Date.now() + 3600000, user_id: '0b0b0b0b-0000-4000-8000-00000000000a', email: 'banc@exemple.fr' } };
+    const f = faireFond({ src: BG, connecte: UID, comptes: [ACC], lignes, store, onglets: [{ id: 7, url: 'https://www.vinted.fr/inbox', status: 'complete', pinned: true }],
+      vinted: (e) => (/^\/api\/v2\/inbox/.test(e.chemin) ? { status: 200, body: { conversations: [], pagination: { current_page: 1 } } } : { status: 404, body: {} }) });
+    f.recharges = [];
+    f.ctx.chrome.tabs.reload = async (id) => { f.recharges.push(id); };
+    f.ctx.notifierApp = async () => {};
+    f.serie = (etat) => { f.store.vrmFavorisCarte = Object.assign({ v: 1, uid: UID, dom: 'www.vinted.fr', actif: true, attente: null, prochain: null, enCours: null, majAt: Date.now() }, etat || {}); };
+    f.tick = async () => { const e = f.store.vrmServeurEtat; if (e) e.prochain = 0; return f.ctx.serveurTick('banc'); };
+    f.budget = () => ((f.store.vrmLectures || {})[UID] || []).length;
+    f.lignesBanc = lignes;
+    return f;
+  };
+  { const f = veille(); f.serie({ enCours: Date.now() });
+    const rs = []; for (let i = 0; i < 5; i++) rs.push(await f.tick());
+    const lus = f.j.vinted.length, b = f.budget();
+    const k = Object.keys(f.lignesBanc).find((x) => /^presence_/.test(x)); const pres = k ? f.lignesBanc[k] : null;
+    dit(lus === 0 && f.recharges.length === 0 && b === 0 && rs.every((r) => r && r.saute !== 'session'), 'S10 série en cours, veille allumée, 5 passages : aucune lecture chez Vinted, l’onglet vinted.fr JAMAIS rechargé, aucun budget de lecture pris', JSON.stringify({ lus, recharges: f.recharges, budget: b, rs }));
+    dit(!!(pres && pres.serveur && pres.serveur.favoris === true), 'S10b la présence de ce profil dit « envoi aux favoris en cours » (`serveur.favoris`) aux autres profils', JSON.stringify(pres && pres.serveur));
+    f.serie({ actif: false, fin: { at: Date.now(), raison: 'fini' } });
+    await f.tick();
+    dit(f.j.vinted.length === 1 && /inbox/.test(f.j.vinted[0].chemin) && f.recharges.length === 0, 'S10c série finie ⇒ la veille relit la boîte au passage suivant (une lecture), sans recharger l’onglet', JSON.stringify(f.j.vinted.map(forme))); }
+  { // S10d : mode éteint dans CE profil (le cas le plus courant) : sa présence dit quand même « favoris en cours » pendant la série.
+    const f = veille(); f.store.vrmServeur = { on: false, at: Date.now() };
+    f.serie({ enCours: Date.now() }); const p1 = await f.ctx.serveurPourPresence();
+    f.serie({ actif: false, fin: { at: Date.now(), raison: 'fini' } }); const p2 = await f.ctx.serveurPourPresence();
+    f.store.vrmServeur = { on: true, at: Date.now() }; f.serie({ enCours: Date.now() }); const p3 = await f.ctx.serveurPourPresence();
+    dit(p1 && p1.on === false && p1.favoris === true && p2 && !p2.favoris && p3 && p3.on === true && p3.favoris === true, 'S10d présence : « favoris en cours » pendant la série (mode éteint ou allumé), rien après', JSON.stringify({ p1, p2, p3 })); }
+  { // S11 : un AUTRE profil envoie aux favoris (sa présence le dit, publiée il y a 20 s) ⇒ cette veille attend ; présence vieille ⇒ elle lit.
+    const f = veille({ lignes: { presence_aaaaaaaaaaaaaaaa: { atMs: Date.now() - 20000, serveur: { on: false, favoris: true } } } });
+    f.serie({ actif: false });
+    const r1 = await f.tick(); const n1 = f.j.vinted.length;
+    f.lignesBanc.presence_aaaaaaaaaaaaaaaa.atMs = Date.now() - 10 * 60000;
+    await f.tick(); const n2 = f.j.vinted.length;
+    dit(n1 === 0 && r1 && r1.saute === 'favoris-ailleurs' && n2 === 1, 'S11 un autre profil de l’ordinateur envoie aux favoris ⇒ la veille attend (rien chez Vinted) ; sa présence vieille de 10 min ⇒ la veille relit', JSON.stringify({ r1, n1, n2 })); }
+  { // S12 : une lecture refusée AVANT de partir (pause de Vinted) n'est pas une lecture ratée : jamais l'onglet rechargé pour elle.
+    const f = veille(); f.serie({ actif: false });
+    f.ctx.vintedGetCookie = async () => ({ status: 0, ok: false, json: null, text: '', pause: true, raison: 'pause' });
+    for (let i = 0; i < 4; i++) await f.tick();
+    dit(f.recharges.length === 0 && !(Number((f.store.vrmServeurEtat || {}).echecs) > 0), 'S12 quatre lectures retenues par une pause (rien parti) ⇒ aucune « lecture ratée » comptée, l’onglet jamais rechargé', JSON.stringify({ recharges: f.recharges, etat: f.store.vrmServeurEtat })); }
   console.log(ko ? `❌ sas des favoris : ${ko} rouge(s), ${ok} vert(s)` : `✅ sas des favoris : ${ok} vert(s)`);
   process.exit(ko ? 1 : 0);
 })();

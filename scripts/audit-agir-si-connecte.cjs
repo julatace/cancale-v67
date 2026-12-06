@@ -80,7 +80,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   const T = Date.now();
   const CAPS = { messagerie: '5.135.0', favoris: '5.217.0', republierpage: '5.277.0', baisseprix: '5.336.0', masquercarte: '5.409.0', vacances: '5.338.0', creervinted: '5.367.0',
     commande: '5.129.0', panneaucomplet: '5.410.0', lbcrepondre: '5.318.0', lbcprix: '5.368.0', lbcinterface: '5.416.0', lbcsupprime: '5.291.0', publication: '5.160.0',
-    lbcecrireinteresses: '5.410.0', vcrepondre: '5.295.0', vcoffrerepondre: '5.319.0', vcprix: '5.368.0', vcpublier: '5.235.0', vcaimes: '5.393.0', adistance: '5.436.0', agirtout: '5.450.0', favorisdistance: '5.453.1', accepteroffre: '5.453.1', vcaccepteroffre: '5.453.1', lbcaccepteroffre: '5.453.1', contreoffrepage: '5.453.1', lbccontreoffre: '5.453.1', vccontreoffre: '5.453.1', offreacheteur: '5.453.1', supprimervinted: '5.453.1', repubmain: '5.453.1' };   // 1er déc. : supprimer l'ancienne d'une republication à la main (5.483 en vrai)   // 30 nov. : la contre-offre a SA capacité (5.472 en vrai)   // 29 nov. : accepter a SA capacité (5.463 en vrai) ; 30 nov. : Vestiaire aussi (5.467 en vrai)
+    lbcecrireinteresses: '5.410.0', vcrepondre: '5.295.0', vcoffrerepondre: '5.319.0', vcprix: '5.368.0', vcpublier: '5.235.0', vcaimes: '5.393.0', adistance: '5.436.0', agirtout: '5.450.0', favorisdistance: '5.453.1', favorispilote: '5.453.1', accepteroffre: '5.453.1', vcaccepteroffre: '5.453.1', lbcaccepteroffre: '5.453.1', contreoffrepage: '5.453.1', lbccontreoffre: '5.453.1', vccontreoffre: '5.453.1', offreacheteur: '5.453.1', supprimervinted: '5.453.1', repubmain: '5.453.1' };   // 1er déc. : supprimer l'ancienne d'une republication à la main (5.483 en vrai)   // 30 nov. : la contre-offre a SA capacité (5.472 en vrai)   // 29 nov. : accepter a SA capacité (5.463 en vrai) ; 30 nov. : Vestiaire aussi (5.467 en vrai)
   const MOI = '0f0e0d0c-0000-4000-8000-000000000001';
   // 50 comptes Vinted, TOUS nommés « boutique » (les mêmes titres partout) : seule l'identité (uid) les distingue.
   const UIDS = Array.from({ length: 50 }, (_, i) => String(41000001 + i));
@@ -307,7 +307,11 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(/k: 'masquer'/.test(AA) && /k: 'afficher'/.test(AA) && /envoyerSerie\('masquer', k,/.test(CPT), 'Masquer / afficher sur Vinted depuis la sélection d\'annonces');
   dit(/pauseLbcAgir\(r,/.test(LB) && /supprimerLbcAgir\(r, \{ confirmer: askConfirm/.test(LB) && (/publierLbcDepuisVrm\(/.test(LB) || /<BoutonPublierLbc /.test(LB)) && /envoyerSerie\('pause', 'pause'/.test(EG), 'Leboncoin : pause, suppression (confirmée), publication depuis VRM');
   dit(/distGeste: 'offre'/.test(OV) && /distGeste: 'aimes'/.test(AV), 'Vestiaire : offres et offre aux aimés depuis VRM');
-  dit(/<VacancesAgir comptes=/.test(RG) && /<CreerVintedAgir fiches=/.test(AP) && /distGeste: 'favoris'/.test(CPT), 'Vinted : vacances, créer un brouillon, envoyer aux favoris depuis VRM');
+  dit(/<VacancesAgir comptes=/.test(RG) && /<CreerVintedAgir fiches=/.test(AP)
+    // (5 déc., ext. 5.560) « Envoyer aux favoris » vit dans les favoris PILOTÉS (src/favorisPilote/PiloteFavoris.jsx) : la commande
+    //    `favoris` (SA confirmation) par `envoyerGeste`, au nom du compte choisi.
+    && /<PiloteFavoris comptes=/.test(CPT) && /deposer\('favoris', \{ ids \}, true\)/.test(src('favorisPilote/PiloteFavoris.jsx')) && /envoyerGeste\(\{ site: 'vinted', compte: uid,/.test(src('favorisPilote/PiloteFavoris.jsx')),
+    'Vinted : vacances, créer un brouillon, envoyer aux favoris depuis VRM');
   dit(/<EbayLectureSeule compte=/.test(AP) && /action: 'status'/.test(AP), 'eBay : l\'état du jeton lu, lecture seule + « Reconnecter eBay »');
   const Fe = faits({ ebay: { principal: 'expire', autre: false } });
   const ve = P.peutAgir(Fe, { site: 'ebay', compte: 'principal', geste: 'x' }), vf = P.peutAgir(Fe, { site: 'ebay', compte: 'autre', geste: 'x' });
