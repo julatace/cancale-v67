@@ -113,5 +113,10 @@ export default {
   "beau.offre.acceptation": "Wird angenommen…",
   "beau.offre.refus": "Wird abgelehnt…",
   "beau.offre.miniOk": "Minimum erreicht",
-  "beau.envoi.aria": "Deine Nachricht, {etat}"
+  "beau.envoi.aria": "Deine Nachricht, {etat}",
+  // (5 déc., ext. 5.553) compte restreint / suspendu / bloqué par Vinted — src/agir/peutAgir.js
+  "agir.raison.compte-restreint": "Vinted hat {compte} bis {date} eingeschränkt: kein Verkauf, keine Änderung",
+  "agir.raison.compte-restreint-sans-date": "Vinted hat {compte} eingeschränkt: kein Verkauf, keine Änderung",
+  "agir.raison.compte-suspendu": "Vinted hat {compte} gesperrt: nichts wird gesendet",
+  "agir.raison.compte-banni": "Vinted hat {compte} blockiert: nichts wird gesendet",
 };

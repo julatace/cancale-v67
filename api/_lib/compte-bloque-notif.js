@@ -22,6 +22,9 @@ import { sendPushToAll, pushCategorieActive } from './push.js';
 import { DESTINATIONS } from './lien-notif.js';
 import { CAT_MODERATION } from '../../src/moderationVinted.js';
 import { CLE_COMPTES_BLOQUES, LIGNE_COMPTE_BLOQUE_NOTIFIE, aNotifierComptesBloques, texteNotifComptesBloques } from '../../src/compteBloque.js';
+// (5 déc., ext. 5.553) « Compte X restreint jusqu'au … » / « suspendu » / « restriction levée » : la même route, la même
+// mémoire (clés `rs:` / `rl:`), une fois par épisode — src/compteRestreint.js.
+import { aNotifierRestrictions, texteNotifRestriction } from '../../src/compteRestreint.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const cle = () => process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || '';
@@ -102,13 +105,19 @@ export async function notifierComptesBloques({ maintenant = Date.now() } = {}) {
     for (const k of Object.keys(cles)) if (!(Number(cles[k]) > lim)) { delete cles[k]; change = true; }
     const { out, oublier } = aNotifierComptesBloques({ etats, choix, uids: new Set(noms.keys()), cles, maintenant });
     for (const k of oublier) { delete cles[k]; change = true; }
-    if (actif) { reserves = out; for (const e of out) { cles[e.cle] = maintenant; change = true; } }
+    const rs = aNotifierRestrictions({ etats, uids: new Set(noms.keys()), cles, maintenant });
+    if (actif) { reserves = out.concat(rs); for (const e of reserves) { cles[e.cle] = maintenant; change = true; } }
     return change ? { cles } : undefined;
   });
   if (r === null) return { status: 503, envoye: false, n: 0, raison: 'mémoire illisible ou pas écrite — rien envoyé' };
   if (!actif) return { status: 200, envoye: false, n: 0, raison: 'désactivé par le vendeur' };
   if (r !== true || !reserves.length) return { status: 200, envoye: false, n: 0, raison: 'rien de neuf à annoncer' };
-  const tx = texteNotifComptesBloques(reserves, (uid) => noms.get(String(uid)) || '');
+  const SORTES_R = ['restreint', 'suspendu', 'leve'];
+  const resR = reserves.filter((e) => SORTES_R.includes(e.sorte)), resB = reserves.filter((e) => !SORTES_R.includes(e.sorte));
+  const nomDe = (uid) => noms.get(String(uid)) || '';
+  const tx = !resR.length ? texteNotifComptesBloques(resB, nomDe)
+    : (resR.length === 1 && !resB.length) ? texteNotifRestriction(resR[0], nomDe(resR[0].uid))
+    : { title: '⚠ Comptes Vinted', body: `${resR.concat(resB).map((e) => texteNotifRestriction(e.sorte === 'bloque' ? { ...e, sorte: 'suspendu' } : e.sorte === 'remis' ? { ...e, sorte: 'leve' } : e, nomDe(e.uid)).title.replace(/^\S+\s/, '')).join(' · ')}. Ouvre VRM.` };
   const envoi = await sendPushToAll({ cat: CAT_MODERATION, ...tx, tag: 'vrm-compte-bloque-' + reserves.map((e) => e.cle).join('|').slice(0, 60), url: DESTINATIONS.journee() });
   return { status: 200, envoye: !!(envoi && envoi.sent), n: reserves.length, raison: (envoi && (envoi.coupe || envoi.erreur || (envoi.calme ? 'heures calmes' : ''))) || '' };
 }
