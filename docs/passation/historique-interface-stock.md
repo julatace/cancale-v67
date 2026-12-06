@@ -3841,6 +3841,38 @@ Captures : `livraison/stats-*.png` (hors dépôt).
 À faire plus tard (pas fait, bancs d'avant liés) : « Vendu par semaine » et « Vendu et reçu », plus bas, redisent une partie de
 l'évolution ; les replier demanderait de réécrire stats-vitrine et vendu-recu.
 
+## 6 déc. 2026 · Le job « Bancs sous WebKit » rendu vert, cause par cause (branche `claude/webkit-vert`, PR #1786)
+Le job WebKit (Safari, non bloquant) tombait sur ~15 % des passages (18 rouges sur ~130 le 5 déc.), jamais le même banc.
+Relevé des journaux CI (runs du 4 et 5 déc.) puis reproduit en local sous WebKit 26.5 (`npx playwright install webkit`).
+« Intermittent » n'était une cause pour aucun : cinq défauts, un seul dans l'app.
+1. **ventes-ligne-propre « des lignes de vente sont là (0) » (9 rouges) — VRAI DÉFAUT DE L'APP.** Le banc ouvre
+   `?tab=cat_ventes`, pose la taille du texte et recharge. `goto` (App.jsx) nettoie l'adresse tout de suite, mais l'écran du
+   lien n'arrive qu'après (transition, morceau chargé à la demande) et la reprise montée avait rangé l'écran de DÉPART (Ma
+   journée) : un rechargement dans cet intervalle (1 à 3 s sous WebKit chargé, autant sur un iPhone lent) rouvrait Ma journée
+   et perdait le lien — contraire à la règle du 4 déc. (« l'actualisation doit être parfaite »). Mesuré : à +1 s l'adresse est
+   déjà `/` et la reprise dit `journee`. Correction : `setTab` note où il mène vraiment (`cibleOngletRef`, après Paires, Colis
+   et redirection) et `goto` range CETTE place pour la reprise au moment où il nettoie l'adresse. ⚠️ Un premier essai rangeait
+   l'identifiant brut `cat_ventes` : la reprise (qui ne redirige pas) rouvrait alors l'ancien écran de Comptabilité — d'où la
+   place résolue. Avant : 4/4 rouges en local (capture : Aujourd'hui) ; après : 4 lignes, vert. Le banc n'a pas changé.
+2. **iphone-reprise B7 « avant: journee » (9 rouges) — banc.** `toucher` n'attendait que 0,8 s et l'absence de
+   `data-en-cours` ; l'onglet s'allume au toucher mais l'écran suit en tâche interruptible : le balayage était joué sur Ma
+   journée. Correction : `allerOnglet` attend `.vrm-main[data-ecran]` = l'écran de l'onglet (20 s au plus) ; même règle jugée.
+3. **iphone-reprise R1 « segment: "" » (5 rouges) — banc.** Après le rechargement, la rangée du filtre (Leboncoin) était là,
+   le segmenté pas encore monté. On attend les deux (15 s) ; un segment repris sur « À envoyer » reste rouge.
+4. **iphone-reprise O3 « le grand chiffre passe sous la semaine » x [474,580] (3 rouges) — banc.** Pendant une lecture,
+   « versé : lecture… » / « colis : lecture… » sont rangés hors écran (studio-journee.css : absolus, 32 px, overflow caché,
+   `clip`) : RIEN n'est peint sur la semaine (capture), mais le banc jugeait la boîte du TEXTE entier. Sous WebKit la lecture
+   dure plus longtemps, donc la mesure tombait dedans. Correction : boîtes coupées par chaque ancêtre qui cache, texte
+   « lecteur d'écran » ignoré. Preuve en état forcé (lecture posée à la main) : rouge avant, vert après ; mutation (le même
+   texte rendu VISIBLE, `clip/overflow/width` levés) ⇒ rouge.
+5. **tout-imprimer C « le N° à vérifier DEMANDE » (1 rouge) — banc.** 60 tours de 250 ms (15 s) pour voir la question ;
+   sous WebKit à 3 bancs elle venait après (la boucle suivante touchait « J'ai vérifié »). Désormais 90 s d'horloge.
+   ⚠️ Un premier essai s'arrêtait au premier PDF (`window.__pdfs`) : l'aperçu avant impression fabrique DÉJÀ un PDF, le banc ne
+   touchait plus « Imprimer » et rougissait toujours (vu en CI sur la PR). Mutation (N°23 pas « à vérifier ») ⇒ rouge.
+Non retenus : `ventes-e2` V0 (toutes les parties, run du 5 déc. 10 h) venait de la branche `claude/argent-visuel` alors en
+travail (réparée au commit suivant) ; « V9 Relier un achat 36 px » (4 déc.) corrigé depuis sur `main`. Les rouges en masse
+d'un lot local (goto 30 s, about:blank) venaient d'une machine à charge 60 sur 4 cœurs (autres sessions) : relancés au calme.
+Proposition (décision de Julien ou de l'orchestrateur) : rendre le job BLOQUANT après quelques passages verts d'affilée.
 ### Statistiques sans doublon — un graphique pour le vendu et le reçu (5 déc. 2026, branche `claude/stats-sans-doublon`)
 Suite du panorama (#1564), §7 « un nombre s'écrit une fois ». **Ce qu'on a trouvé en regardant les deux écrans** : depuis le
 5 déc. (« Argent lisible », `sansPanorama`), l'écran que Julien voit (VRM natif, sous l'Aperçu) n'a PLUS le panorama ; le panorama
