@@ -1867,6 +1867,7 @@ import { FiltrePlateformes, useFiltrePlateforme, useFiltreCompte, filtreTableau,
 import { TOUTES as TOUTES_PLATEFORMES, nombresPlateformes, optionsPlateformes, choixEffectif as choixPlateformeEffectif, filtrerPlateforme, sitesPasLus, comptesDeLignes, choixCompteEffectif, filtrerCompte, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from "./filtrePlateforme.js";
 // ⟦→ ecrans/VentesToutes.jsx #5⟧   // (5 déc.) « Toutes » et « Annulées » : leurs nombres, pour le segmenté
 import { FiltreAchats, MorceauSite, useChoixAchats, poserVendeurAchats } from "./achats/FiltreAchats.jsx";   // (25 nov.) le filtre par plateforme d'Achats
+import VueAchats from "./achats/VueAchats.jsx";   // (6 déc.) « Photos · Liste » en haut d'Achats (on revient toujours à la liste)
 // (19 nov.) « VRM natif » : la coque (docs/design/NATIF.md)
 // (19 nov., « VRM natif ») `designV2/barre.jsx` n'est plus importé au démarrage (barre native) : seul Réglages le charge encore.
 import "./design/accessibilite.css";   // (17 nov.) audit WCAG 2.1 AA : focus double, encre claire sur le bleu, 44 px — `@layer vrm-a11y`, nommée AVANT vrm-verre (index.html)
@@ -31885,6 +31886,10 @@ function AppCoeur() {
   // (`redirigerOnglet`, src/navigationTache.js). Même onglet ⇒ seule la section
   // (ou le filtre) change.
   const tabCourant=React.useRef(tab); tabCourant.current=tab;
+  // (5 déc., webkit-vert) Où le DERNIER `setTab` mène vraiment (après « Paires », Colis, vues déplacées et redirection) :
+  // `goto` le range pour la reprise dès qu'il nettoie l'adresse (voir plus bas) — jamais l'identifiant brut du lien
+  // (`cat_ventes` rouvert tel quel par la reprise montrait l'ancien écran de Comptabilité, pas Ventes).
+  const cibleOngletRef=React.useRef(null);
   const setTab=React.useCallback((v)=>{
     if(typeof v==='function'){ setTabBrut(v); return; }
     // (14 nov., n° 61) « Paires » n'est pas un écran : l'alias ouvre le dernier de ses trois écrans (src/navPaires.js).
@@ -31899,6 +31904,7 @@ function AppCoeur() {
     // (9 nov., lot AL) « Republier » / « Favoris & offres » : l'écran qui les porte, sur leur vue.
     if(typeof v==='string'&&VUES_DEPLACEES[v]){ const [o,vue]=VUES_DEPLACEES[v]; demanderVue(vue); try{ window.dispatchEvent(new CustomEvent('vrm:vue',{detail:vue})); }catch(_){} v=o; }
     const r=redirigerOnglet(v, subVoulue.current, ONGLETS_DEPLACES);
+    cibleOngletRef.current={ tab:r.tab, sub:r.sub!=null?r.sub:undefined };
     if(r.sub!=null){
       if(r.tab===tabCourant.current){ const sub=r.sub; subVoulue.current=null; setTimeout(()=>setPlatSub(sub),0); }
       else subVoulue.current=r.sub;
@@ -32254,7 +32260,14 @@ function AppCoeur() {
       // (17 nov.) Une notification de coucou (`?tab=communaute&vue=groupes`) ouvre l'onglet Groupes.
       if(tt==='communaute'&&p.get('vue')==='groupes'){ try{ sessionStorage.setItem('vrm_cm_vue', 'groupes'); }catch(_){} }
       if(tt==='communaute'&&p.get('formateur')&&p.get('g')){ try{ sessionStorage.setItem('vrm_form_lien', JSON.stringify({ a: String(p.get('formateur')).slice(0,30), g: String(p.get('g')).slice(0,36) })); }catch(_){} }
-      setTab(tt); window.history.replaceState(window.history.state,'',window.location.pathname); } }catch(_){}};
+      // (5 déc., webkit-vert) L'écran du LIEN est rangé pour la reprise AU MOMENT où l'adresse est nettoyée — pas seulement quand
+      // l'écran a fini de s'afficher. Avant : la reprise montée gardait l'écran de DÉPART (Ma journée, `tab` pas encore changé),
+      // l'adresse perdait déjà son `?tab=`, et l'écran du lien arrivait plus tard (transition, morceau chargé à la demande) : un
+      // rechargement dans cet intervalle (iPhone lent, WebKit en CI : 1 à 3 s) rouvrait Ma journée et perdait le lien
+      // (banc ventes-ligne-propre, « 0 ligne de vente », 9 rouges du 4 au 5 déc.). Même règle que la reprise montée (4 déc.) ; ce
+      // qui est rangé est la place où `setTab` mène (`cibleOngletRef` : `cat_ventes` ⇒ Ventes), jamais l'identifiant brut du lien.
+      cibleOngletRef.current=null; setTab(tt); window.history.replaceState(window.history.state,'',window.location.pathname);
+      try{ const c=cibleOngletRef.current; if(c) garderReprise(stockageParcours(), AUTH.user?.id||readSession()?.user?.id||'', c, ONGLETS_LIENS); }catch(_){} } }catch(_){}};
     goto(window.location.search);
     const onMsg=(e)=>{ if(e.data&&e.data.type==='open-url'&&e.data.url){ try{ goto(new URL(e.data.url,window.location.origin).search); }catch(_){}} };
     if(navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',onMsg);
@@ -35473,7 +35486,7 @@ function AppCoeur() {
             ouvrent l'écran ; la bande du mois passe JUSTE SOUS les colis (en tête de « Toutes », qui replie les colis). */}
         {/* (4 déc., chantier A2) En vitrine, la section « À retirer » reste MONTÉE (elle publie ses points à la vitrine,
             src/achats/vitrineRetraits.js) mais n'est pas montrée : la vitrine dit ses colis, une fois. « Tableau détaillé » la rend. */}
-        {t==='achats' ? <><FiltreAchats/><div hidden={vitrineAchatsCoque} data-achats-section-retirer={vitrineAchatsCoque ? 'vitrine' : 'montree'}>{rendreColisSection(t,site,effAchats)}</div></> : (t==='ventes' && (!sous || sec==='ventes')) ? rendreColisSection(t,site) : null}
+        {t==='achats' ? <><FiltreAchats/>{designV2App ? <VueAchats/> : null}<div hidden={vitrineAchatsCoque} data-achats-section-retirer={vitrineAchatsCoque ? 'vitrine' : 'montree'}>{rendreColisSection(t,site,effAchats)}</div></> : (t==='ventes' && (!sous || sec==='ventes')) ? rendreColisSection(t,site) : null}
         {/* (20 nov., Julien : « tu dois appliquer les mêmes dispositions sur toutes les plateformes ») Ventes · eBay ouvre la MÊME
             liste que Ventes · Vinted (l'écran natif : À envoyer · En route · Terminées) ; ce qu'eBay a EN PLUS (tableau, à traiter,
             offres, argent, santé) est un groupe de rangées sous la liste, chacune ouvre sa section (rien n'est perdu, §4.11). */}
