@@ -28,7 +28,7 @@ const path = require('path'), fs = require('fs'), os = require('os'), http = req
 const RACINE = path.join(__dirname, '..', '..');
 const NM = [path.join(RACINE, 'node_modules')].find((p) => fs.existsSync(path.join(p, 'esbuild')));
 if (!NM) { console.log('❌ esbuild introuvable'); process.exit(1); }
-try { require(path.join(__dirname, '_porte-banc.cjs')); } catch (_) {}
+require('./_porte-banc.cjs');
 const { chromium } = require(path.join(NM, 'playwright'));
 const esbuild = require(path.join(NM, 'esbuild'));
 const PORT = Number(process.env.BANC_PORT) || 8973;
