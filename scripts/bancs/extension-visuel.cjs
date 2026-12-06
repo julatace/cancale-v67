@@ -23,6 +23,7 @@
 //  Captures (clair et sombre) : carte connectée, pause, à connecter, Leboncoin,
 //  logo déplacé + pastille, fenêtre — dans BANC_CAPTURES (ou ./captures).
 // ════════════════════════════════════════════════════════════════════════════
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');

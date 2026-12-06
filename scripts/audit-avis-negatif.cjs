@@ -62,6 +62,15 @@ function batterieRegle(M, noter) {
   const vide = M.detecterAvisBas({ base: new Date(t0).toISOString(), ids: [] }, M.avisDeLaLigne(page([1, 2])), 3, t0);
   v(vide.etat === 'lu' && vide.bas.length === 1, 'R13 un compte sans avis à la base : le premier 2★ sonne');
   v(M.detecterAvisBas(b.compte, M.avisDeLaLigne(page([8, 3], [5, 1])), 2, t0).bas.length === 0 && M.detecterAvisBas(b.compte, M.avisDeLaLigne(page([8, 3], [5, 1])), 3, t0).bas.length === 1, 'R14 seuil 2★ : un 3★ ne sonne pas ; seuil 3★ : il sonne');
+  if (typeof M.texteAvisRecus === 'function' || noter) {
+    const jr = M.avisDeLaLigne([{ id: 'a1', rating: 5, created_at: '2026-11-30T18:02:00+01:00' }, { id: 'a2', rating: 4, created_at_ts: 1764520800 }, { id: 'a3', rating: 4, created_at: 'hier' }, { id: 'a4', rating: 3, created_at: '2026-11-30T23:30:00Z' }]);
+    v(jr && jr[0].jour === '2026-11-30' && jr[1].jour === '2025-11-30' && jr[2].jour === undefined && jr[3].jour === '2026-12-01', 'R16 la date de l’avis LUE (created_at, created_at_ts), sinon aucune — jamais devinée', JSON.stringify(jr));
+    const t1 = M.texteAvisRecus ? M.texteAvisRecus({ nom: 'shop_x', avis: [{ id: 'a', note: 5, tx: '', jour: '2026-11-30' }] }) : null;
+    v(t1 && t1.title === 'Avis 5★ reçu sur shop_x' && /Laissé le 30 nov\./.test(t1.body) && /lire sur Vinted/.test(t1.body), 'R17 « Avis 5★ reçu » : note, date lue, Vinted (sans transaction)', JSON.stringify(t1));
+    const t2 = M.texteAvisRecus ? M.texteAvisRecus({ nom: '', avis: [{ id: 'a', note: 4, tx: '123' }] }) : null;
+    v(t2 && /ton compte Vinted/.test(t2.title) && /voir la vente/.test(t2.body) && !/Laissé/.test(t2.body), 'R18 la vente seulement avec un n° de transaction ; pas de date sans date lue', JSON.stringify(t2));
+    v(M.avisTousAllume && M.avisTousAllume({}) === true && M.avisTousAllume(null) === true && M.avisTousAllume({ avisTous: false }) === false && M.avisTousAllume({ avisTous: 0 }) === true, 'R19 « Tous les avis reçus » allumé par défaut, seul `false` l’éteint');
+  }
   v(M.reglageSeuilAvis({}) === 3 && M.reglageSeuilAvis({ avisSeuil: 2 }) === 2 && M.reglageSeuilAvis({ avisSeuil: 5 }) === 3 && M.reglageSeuilAvis({ avisSeuil: '2' }) === 3, 'R15 seuil : 1…4 entier, sinon 3');
   // Alertes : jamais deux fois
   const a1 = M.ajouterAlertes([], '111', n1.bas, t0);
@@ -215,7 +224,7 @@ async function batterieServeur(cheminLib, noter) {
   r = await comme(J, () => A.notifierAvisBas({ maintenant: t0 + 9000e3 }));
   v(pushes.length === 2 && pushes[1].url === '/?tab=ventes&site=vinted&cible=vente&tx=90010', 'S9 avis qui porte son n° de transaction ⇒ la vente dans VRM', pushes[1] && pushes[1].url);
   // Seuil réglé à 2 : un 3★ ne sonne pas.
-  prepare({ prefs: { avisSeuil: 2 } });
+  prepare({ prefs: { avisSeuil: 2, avisTous: false } });   // (1er déc., lot avis-recus) le SEUIL seul : « Tous les avis reçus » éteint
   base.set(kk(J, 'vrm_avis_bas'), { comptes: { 111: { base: '2026-11-01T00:00:00Z', ids: ['5'] } }, alertes: [], rev: 3 });
   base.set(kk(J, 'harvest_111_feedbacks'), feedbacks([9, 3], [5, 5]));
   r = await comme(J, () => A.notifierAvisBas({ maintenant: t0 }));
@@ -249,6 +258,43 @@ async function batterieServeur(cheminLib, noter) {
   v(pushes.length === 0 && memo().comptes['111'].ids.join(',') === '5', 'S15 forme inconnue (pas de user_feedbacks) ⇒ rien ne sonne, rien changé');
   // Jamais select=data sur une moisson.
   v(!requetes.some((x) => /harvest_/.test(x.recherche) && /select=data(&|$)/.test(x.recherche)), 'S16 aucune lecture `select=data` d’une ligne de moisson');
+
+  // ── T (1er déc., lot avis-recus) : TOUS LES AVIS REÇUS (`push_prefs.avisTous`, allumé par défaut) ──
+  const fb = (...l) => ({ type: 'feedbacks', uid: '111', capturedAt: '2026-12-01T08:00:00Z', payload: { user_feedbacks: l.map((o) => ({ feedback: 'Commentaire inventé ' + o.id, ...o, id: String(o.id) })) } });
+  const memoBase = () => base.set(kk(J, 'vrm_avis_bas'), { comptes: { 111: { base: '2026-11-01T00:00:00Z', ids: ['5'] } }, alertes: [], rev: 1 });
+  prepare(); memoBase();
+  base.set(kk(J, 'harvest_111_feedbacks'), fb({ id: 9, rating: 5 }, { id: 5, rating: 4 }));
+  r = await comme(J, () => A.notifierAvisBas({ maintenant: t0 }));
+  v(r.status === 200 && pushes.length === 1 && pushes[0].title === 'Avis 5★ reçu sur shop_x', 'T1 un 5★ neuf ⇒ UNE notification « Avis 5★ reçu sur shop_x » (réglage par défaut)', JSON.stringify(r) + ' ' + JSON.stringify(pushes.map((x) => x.title)));
+  v(pushes[0] && pushes[0].url === 'https://www.vinted.fr/member/4242?tab=feedback' && /lire sur Vinted/.test(pushes[0].body || ''), 'T2 sans transaction : le profil des avis sur Vinted, jamais une vente devinée', pushes[0] && (pushes[0].url + ' · ' + pushes[0].body));
+  v(memo() && memo().alertes.length === 0 && memo().comptes['111'].ids[0] === '9', 'T3 au-dessus du seuil : aucune carte (alerte), l’avis est retenu (jamais deux fois)', JSON.stringify(memo()));
+  v(!JSON.stringify(pushes).includes('Commentaire inventé') && !JSON.stringify(memo()).includes('Commentaire'), 'T4 ni le texte de l’avis dans la notification, ni dans la mémoire');
+  r = await comme(J, () => A.notifierAvisBas({ uid: '111', maintenant: t0 + 600e3 }));
+  r = await comme(J, () => A.notifierAvisBas({ maintenant: t0 + 900e3 }));
+  v(pushes.length === 1, 'T5 rejouée (extension puis cron) ⇒ toujours une seule notification', String(pushes.length));
+  prepare(); memoBase();
+  base.set(kk(J, 'harvest_111_feedbacks'), fb({ id: 10, rating: 5, transaction_id: '90077', created_at: '2026-11-30T18:02:00+01:00' }, { id: 5, rating: 4 }));
+  r = await comme(J, () => A.notifierAvisBas({ maintenant: t0 }));
+  v(pushes.length === 1 && pushes[0].url === '/?tab=ventes&site=vinted&cible=vente&tx=90077' && /Laissé le 30 nov\./.test(pushes[0].body || ''), 'T6 l’avis porte sa transaction et sa date ⇒ la vente (par identité) et « Laissé le 30 nov. »', pushes[0] && (pushes[0].url + ' · ' + pushes[0].body));
+  prepare({ prefs: { avisTous: false } }); memoBase();
+  base.set(kk(J, 'harvest_111_feedbacks'), fb({ id: 11, rating: 5 }, { id: 5, rating: 4 }));
+  r = await comme(J, () => A.notifierAvisBas({ maintenant: t0 }));
+  v(pushes.length === 0 && memo().comptes['111'].ids[0] === '11', 'T7 « Tous les avis reçus » éteint : un 5★ ne sonne pas (retenu quand même)', JSON.stringify(r));
+  prepare(); memoBase();
+  base.set(kk(J, 'harvest_111_feedbacks'), fb({ id: 13, rating: 5 }, { id: 12, rating: 2 }, { id: 5, rating: 4 }));
+  r = await comme(J, () => A.notifierAvisBas({ maintenant: t0 }));
+  v(pushes.length === 1 && pushes[0].title === 'Avis 2★ reçu sur shop_x' && memo().alertes.length === 1 && memo().alertes[0].id === '12', 'T8 un 2★ et un 5★ du même compte ⇒ UNE notification (le 2★ et sa carte), jamais deux', JSON.stringify(pushes.map((x) => x.title)));
+  prepare(); memoBase();
+  base.set(kk(J, 'harvest_111_feedbacks'), fb({ id: 15, rating: 5 }, { id: 14, rating: 4 }, { id: 5, rating: 4 }));
+  r = await comme(J, () => A.notifierAvisBas({ maintenant: t0 }));
+  v(pushes.length === 1 && pushes[0].title === '2 nouveaux avis sur shop_x' && /5★, 4★/.test(pushes[0].body || ''), 'T9 deux avis neufs ⇒ une notification groupée « 2 nouveaux avis », les notes', pushes[0] && (pushes[0].title + ' · ' + pushes[0].body));
+  prepare({ prefs: { familles: { avis: false } } }); memoBase();
+  base.set(kk(J, 'harvest_111_feedbacks'), fb({ id: 16, rating: 5 }, { id: 5, rating: 4 }));
+  r = await comme(J, () => A.notifierAvisBas({ maintenant: t0 }));
+  v(pushes.length === 0, 'T10 famille « Avis » coupée ⇒ rien ne sonne', JSON.stringify(r));
+  prepare(); base.set(kk(J, 'harvest_111_feedbacks'), fb({ id: 17, rating: 5 }));
+  r = await comme(J, () => A.notifierAvisBas({ maintenant: t0 }));
+  v(pushes.length === 0, 'T11 1re lecture d’un compte = ligne de base : aucun « avis reçu » ne sonne', String(pushes.length));
   return e;
 }
 
@@ -321,6 +367,7 @@ async function batterieExtension(src, noter) {
     dit(/member\\\/\\d\{1,20\}\\\?tab=feedback\$\/\.test\(url\)\) \{ event\.waitUntil\(clients\.openWindow\(url\)\)/.test(sw), 'A5 le service worker n’ouvre en direct que le lien des avis Vinted');
     const reg = lire('src/ecrans/Reglages.jsx');
     dit(/data-np-avis-choix/.test(reg) && /suite\.avisSeuil = v/.test(reg) && /ids: \['comptes', 'avis'\]/.test(reg), 'A6 Paramètres → Notifications : la famille et le seuil (push_prefs.avisSeuil)');
+    dit(/data-np-avis-tous=/.test(reg) && /avisTousAllume\(prefs \|\| \{\}\)/.test(reg) && /suite\.avisTous = false/.test(reg) && /tr\('avisRecus\.titre'\)/.test(reg), 'A7 (1er déc.) Paramètres → Notifications : « Tous les avis reçus » (push_prefs.avisTous, allumé par défaut)');
   });
 
   // ── M : mutations ──
@@ -336,13 +383,17 @@ async function batterieExtension(src, noter) {
       ['n° de transaction pris tel quel', "tx: RE_TX.test(t) ? t : ''", 'tx: t'],
       ['alerte ajoutée deux fois', 'if (x && !cles.has(cleAlerte(x)))', 'if (x)'],
       ['un avis qui reparaît compte comme neuf', 'neufs = avis.slice(0, i).filter((a) => !set.has(a.id));', 'neufs = avis.filter((a) => !set.has(a.id) || a.id === "99");'],
+      ['date de lecture prise pour celle de l’avis', "if (!/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return '';", "if (!/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return jourParis(Date.now());"],
+      ['jour UTC au lieu du jour de Paris', "if (Number.isFinite(t)) return jourParis(t) || '';", "if (Number.isFinite(t)) return s.slice(0, 10);"],
+      ['« Tous les avis » allumé même éteint', 'export const avisTousAllume = (prefs) => !(prefs && typeof prefs === \'object\' && prefs.avisTous === false);', 'export const avisTousAllume = (prefs) => true;'],
+      ['vente promise sans transaction', "${a.tx ? 'Touche pour voir la vente.' : 'Touche pour le lire sur Vinted.'}", "${'Touche pour voir la vente.'}"],
       ['vente devinée sans n°', "lienVenteAvis = (tx) => (RE_TX.test(String(tx || '')) ?", 'lienVenteAvis = (tx) => (true ?'],
       ['« vu » sans effet', '!v[cleAlerte(a)] &&', 'true &&'],
     ];
     for (const [nom, de, vers] of MUT) {
       if (!src.includes(de)) { dit(false, `M · « ${nom} » : motif introuvable`, de); continue; }
       const f = path.join(tmp, `m${MUT.indexOf([nom, de, vers])}-${Math.random().toString(36).slice(2)}.mjs`);
-      fs.writeFileSync(f, src.replace(de, vers));
+      fs.writeFileSync(f, src.replace(de, vers).replace(/from '\.\/(\w+\.js)'/g, (m0, x) => `from '${'file://' + path.join(R, 'src', x)}'`));   // (1er déc.) les imports relatifs du module, depuis le dossier temporaire
       const M = await import('file://' + f);
       let e; try { e = batterieRegle(M, false); } catch (_) { e = 1; }
       dit(e > 0, `M · « ${nom} » ⇒ rouge`, `${e} contrôle(s)`);
@@ -352,6 +403,9 @@ async function batterieExtension(src, noter) {
     const MUTS = [
       ['compte d’un autre accepté', "if (uid && !presents.has(String(uid))) return", 'if (false) return'],
       ['envoyé sans réserver', 'if (r === null) return { status: 503', 'if (false) return { status: 503'],
+      ['avis au-dessus du seuil jamais notifiés', 'if (res.etat === \'lu\' && tous) for (const a of res.neufs) if (a.note > seuil) recus.push({ uid: u, ...a });', ''],
+      ['« Tous » ignore le réglage', 'const tous = avisTousAllume(prefs || {});', 'const tous = true;'],
+      ['deux notifications pour un compte (bas + reçu)', 'for (const a of recus) { if (parCompte.has(a.uid)) continue;', 'for (const a of recus) {'],
       ['lecture ratée ignorée', 'if (comptes === null || bloques === null || lignes === null) return', 'if (comptes === null || bloques === null) return'],
     ];
     for (const [nom, de, vers] of MUTS) {

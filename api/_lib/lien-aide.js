@@ -53,10 +53,15 @@ export function lienValide(ligne, j, { cle, maintenant = Date.now() } = {}) {
   return true;
 }
 const NON_TROUVE = { status: 404, body: { erreur: 'introuvable' } };
-const resume = (row, maintenant) => {
+// (1er déc., lien-aide) `cle` donnée ⇒ un lien ACTIF porte son jeton (re-signé ici, pour SON vendeur seulement : la liste
+// ne lit que ses lignes) — le vendeur retrouve son lien après un rechargement ou sur un autre appareil. Coupé ou expiré : jamais.
+const resume = (row, maintenant, cle = '') => {
   const d = (row && row.data) || {};
   const journal = Array.isArray(d.journal) ? d.journal : [];
-  return { id: String(row.id).slice(PREFIXE_LIEN.length), cree: d.cree || 0, exp: d.exp || 0, revoque: !!d.revoque, actif: !d.revoque && maintenant < Number(d.exp), ouvertures: journal.filter((x) => x && x.quoi === 'ouvert').length, journal: journal.slice(-10) };
+  const id = String(row.id).slice(PREFIXE_LIEN.length);
+  const actif = !d.revoque && maintenant < Number(d.exp);
+  const jeton = cle && actif && ID_OK.test(id) && /^\d{13}$/.test(String(d.exp)) ? fabriquerJeton(cle, id, row.owner, Number(d.exp)) : undefined;
+  return { id, cree: d.cree || 0, exp: d.exp || 0, revoque: !!d.revoque, actif, ouvertures: journal.filter((x) => x && x.quoi === 'ouvert').length, journal: journal.slice(-10), ...(jeton ? { jeton } : {}) };
 };
 
 // ── LA ROUTE ────────────────────────────────────────────────────────────────
@@ -66,7 +71,10 @@ const resume = (row, maintenant) => {
 //             (`siActif` : seulement si la ligne n'est PAS révoquée — condition dans la requête),
 //           pdf(owner, rowId) → base64 | null (absent) | undefined (pas su) }
 // auth  : { utilisateur(jeton) → { id } | null | undefined }
-export async function routeLienAide({ methode = 'GET', query = {}, corps = {}, jeton = '', ua = '', cle, depot, auth, maintenant = Date.now(), alea = randomBytes } = {}) {
+// `acces(owner)` (4 déc., R7 bug 5) : la porte d'abonnement (`accesVendeur`) — `false` ⇒ ni lien servi (même ouvert
+//   la veille), ni lien créé ou rafraîchi (CLAUDE.md §3 « sans abonnement : aucune action ni export ») ; « pas su »
+//   (null/undefined) ne coupe pas, comme le lien comptable et l'agenda. La liste et « Couper le lien » restent permis.
+export async function routeLienAide({ methode = 'GET', query = {}, corps = {}, jeton = '', ua = '', cle, depot, auth, acces = null, maintenant = Date.now(), alea = randomBytes } = {}) {
   if (!cle) return { status: 503, body: { erreur: 'non-configure' } };
   // ── PUBLIC : l'aide ouvre son lien (lecture seule) ──
   if (methode === 'GET' && query.t != null) {
@@ -75,6 +83,7 @@ export async function routeLienAide({ methode = 'GET', query = {}, corps = {}, j
     const ligne = await depot.lire(PREFIXE_LIEN + j.id);
     if (ligne === undefined) return { status: 503, body: { erreur: 'pas-su' } };
     if (!lienValide(ligne, j, { cle, maintenant })) return NON_TROUVE;
+    if (typeof acces === 'function' && (await acces(ligne.owner)) === false) return NON_TROUVE;   // abonnement coupé : plus rien de servi
     const proj = projectionLienAide(ligne.data.projection || {}, maintenant);   // refiltrée à la lecture aussi
     const bord = query.bord != null ? String(query.bord) : '';
     // ⚠️ Écrit SOUS CONDITION « pas révoqué » : un journal relu avant « Couper le lien »
@@ -98,8 +107,9 @@ export async function routeLienAide({ methode = 'GET', query = {}, corps = {}, j
   if (!u) return { status: 401, body: { erreur: 'session' } };
   const liste = await depot.listerDe(u.id);
   if (liste === undefined) return { status: 503, body: { erreur: 'pas-su' } };
-  if (methode === 'GET') return { status: 200, body: { ok: true, liens: liste.map((r) => resume(r, maintenant)).sort((a, b) => b.cree - a.cree) } };
+  if (methode === 'GET') return { status: 200, body: { ok: true, liens: liste.filter((r) => r && r.owner === u.id).map((r) => resume(r, maintenant, cle)).sort((a, b) => b.cree - a.cree) } };
   const action = String((corps && corps.action) || '');
+  if ((action === 'creer' || action === 'maj') && typeof acces === 'function' && (await acces(u.id)) === false) return { status: 402, body: { erreur: 'abonnement' } };
   if (action === 'creer') {
     if (liste.filter((r) => resume(r, maintenant).actif).length >= LIENS_ACTIFS_MAX) return { status: 409, body: { erreur: 'trop' } };
     const id = b64u(alea(16));

@@ -78,9 +78,10 @@
     // 5.416 : ce que la PAGE a envoyé (preuve d'un geste par l'interface), la conversation qu'elle a chargée,
     // et l'état lu (compte privé, dernière conversation) — pour lbc-ecrire.js seulement (même monde isolé).
     if(d.kind==='lbcgestevu'||d.kind==='lbcconvvue'){for(const f of ecoutesEcrire.slice())try{f(d);}catch(_){}return;}
-    if(d.kind==='lbcetat'&&typeof d.jeton==='string'){const r=etatsEnAttente.get(d.jeton);if(r){etatsEnAttente.delete(d.jeton);r({moi:/^[a-z0-9_-]{1,64}$/i.test(String(d.moi||''))?String(d.moi):'',conv:/^[\w-]{3,64}$/.test(String(d.conv||''))?String(d.conv):'',convAt:Number(d.convAt)||0});}return;}
+    if(d.kind==='lbcetat'&&typeof d.jeton==='string'){const r=etatsEnAttente.get(d.jeton);if(r){etatsEnAttente.delete(d.jeton);r({moi:/^[a-z0-9_-]{1,64}$/i.test(String(d.moi||''))?String(d.moi):'',conv:/^[\w-]{3,64}$/.test(String(d.conv||''))?String(d.conv):'',convAt:Number(d.convAt)||0,offres:Array.isArray(d.offres)?d.offres.slice(0,50):[]});}return;}
     // 5.370 : l'import de l'historique (modèle vu, résultat d'une page) — canal privé seulement.
     if(d.kind==='lbcimportmodele'&&typeof d.url==='string'){try{chrome.runtime.sendMessage({from:'cancale-lbc',action:'lbcImportModele',url:d.url.slice(0,600),moi:/^[a-z0-9_-]{1,64}$/i.test(String(d.moi||''))?String(d.moi):''});}catch(_){}}
+    else if(d.kind==='lbclectureresultat'&&typeof d.jeton==='string'){const r=lecturesEnAttente.get(d.jeton);if(r){lecturesEnAttente.delete(d.jeton);r({ok:true,statut:Number(d.statut)||0,erreur:/^[a-z-]{1,30}$/.test(String(d.erreur||''))?String(d.erreur):'',quoi:d.quoi==='profil'||d.quoi==='conversations'?d.quoi:'',uuid:/^[0-9a-f-]{36}$/i.test(String(d.uuid||''))?String(d.uuid).toLowerCase():'',overall:typeof d.overall==='number'&&isFinite(d.overall)?d.overall:null,n:typeof d.n==='number'&&isFinite(d.n)?d.n:null,forme:(Array.isArray(d.forme)?d.forme:[]).slice(0,60).map(c=>String(c).slice(0,80)),convs:Array.isArray(d.convs)?d.convs.slice(0,60):undefined,moi:/^[a-z0-9_-]{1,64}$/i.test(String(d.moi||''))?String(d.moi):''});}}
     else if(d.kind==='lbcimportresultat'&&typeof d.jeton==='string'){const r=importsEnAttente.get(d.jeton);if(r){importsEnAttente.delete(d.jeton);r({ ok: true, statut: Number(d.statut) || 0, erreur: String(d.erreur || '').slice(0, 40), url: typeof d.url === 'string' ? d.url.slice(0, 600) : '', corps: typeof d.corps === 'string' ? d.corps.slice(0, 200000) : '', session: typeof d.session === 'string' ? d.session.slice(0, 80) : '', moi: /^[a-z0-9_-]{1,64}$/i.test(String(d.moi || '')) ? String(d.moi) : '' }); } }
   };
   window.addEventListener('message',event=>{
@@ -93,7 +94,8 @@
     }catch(_){}
   },false);
   const versCapteur=m=>{if(!canalOrdres)return false;try{canalOrdres.postMessage(m);return true;}catch(_){return false;}};
-  const importsEnAttente=new Map();    // 5.365 : jeton → réponse au fond (une page de l'historique)
+  const importsEnAttente=new Map();
+  const lecturesEnAttente=new Map();   // 5.537 : jeton → réponse au fond (une lecture : carte d'une personne, conversations)    // 5.365 : jeton → réponse au fond (une page de l'historique)
   // 5.416 (21 nov., « on ne fait plus les requêtes ») — LE PONT VERS lbc-ecrire.js. Les ordres d'écriture
   // (pause, suppression, réponse, prix) ne passent PLUS par ici : lbc-ecrire.js agit dans la page (clics,
   // frappes) et ce relais ne lui remet que ce que le capteur a VU (`lbcgestevu`, `lbcconvvue`) et l'état lu
@@ -112,7 +114,7 @@
       }),
     }),configurable:false,writable:false});
   }catch(_){}
-  const diagnostic=(capteur,capteurVersion)=>{try{chrome.runtime.sendMessage({from:'cancale-lbc',action:'lbcTransport',capteur,relaisVersion:'5.440.0',capteurVersion});}catch(_){}};
+  const diagnostic=(capteur,capteurVersion)=>{try{chrome.runtime.sendMessage({from:'cancale-lbc',action:'lbcTransport',capteur,relaisVersion:'5.561.0',capteurVersion});}catch(_){}};
   diagnostic(false);
   // Enregistrer l'identité avant de traiter les annonces arrivées ensuite.
   const file=[];let enCours=false,tailleFile=0,identiteRefusee=false;
@@ -188,6 +190,10 @@
     else if (d.kind === 'lbcenvoi' && d.cles) { try { chrome.runtime.sendMessage({ from: 'cancale-lbc', action: 'lbcEnvoi', url: d.url, methode: d.methode || '', cles: d.cles }); } catch (_) {} }
     else if (d.kind === 'lbcvente' && d.body) { try { transmettre({ from: 'cancale-lbc', action: 'lbcVente', sequence:d.__vrmSequence,url: d.url, body: d.body, coupe: !!d.coupe,session:typeof d.session==='string'?d.session.slice(0,80):'' }); } catch (_) {} }
     else if(d.kind==='lbcblocage'){signaler(d.raison==='taille'?'taille':null);}
+    // 5.537 (parité) : la note d'une personne, tes avis (des nombres), les numéros d'une conversation — liste blanche.
+    else if (d.kind === 'lbcprofil' && /^[0-9a-f-]{36}$/i.test(String(d.uuid || ''))) { const nb = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null); try { transmettre({ from: 'cancale-lbc', action: 'lbcProfil', uuid: String(d.uuid).toLowerCase(), overall: nb(d.overall), n: nb(d.n), forme: (Array.isArray(d.forme) ? d.forme : []).slice(0, 60).map((c) => String(c).slice(0, 80)), moi: /^[0-9a-f-]{36}$/i.test(String(d.moi || '')) ? String(d.moi).toLowerCase() : '' }); } catch (_) {} }
+    else if (d.kind === 'lbcavis' && /^[0-9a-f-]{36}$/i.test(String(d.uuid || ''))) { try { transmettre({ from: 'cancale-lbc', action: 'lbcAvis', uuid: String(d.uuid).toLowerCase(), scores: (Array.isArray(d.scores) ? d.scores : []).slice(0, 60).filter((x) => typeof x === 'number' && Number.isFinite(x)), total: typeof d.total === 'number' && Number.isFinite(d.total) ? d.total : null, moi: /^[0-9a-f-]{36}$/i.test(String(d.moi || '')) ? String(d.moi).toLowerCase() : '' }); } catch (_) {} }
+    else if (d.kind === 'lbcconvtx' && /^[\w-]{3,64}$/.test(String(d.conv || ''))) { try { transmettre({ from: 'cancale-lbc', action: 'lbcConvTx', conv: String(d.conv), item: /^\d{5,15}$/.test(String(d.item || '')) ? String(d.item) : '', tx: (Array.isArray(d.tx) ? d.tx : []).slice(0, 40).map(String).filter((x) => /^\d{6,15}$/.test(x)), moi: /^[0-9a-f-]{36}$/i.test(String(d.moi || '')) ? String(d.moi).toLowerCase() : '' }); } catch (_) {} }
     else if (d.kind === 'lbcpaths' && d.paths) { try { chrome.runtime.sendMessage({ from: 'cancale-lbc', action: 'lbcPaths', paths: d.paths, url: location.href }); } catch (_) {} }
     else if (d.kind === 'lbcschema' && d.cles) { try { chrome.runtime.sendMessage({ from: 'cancale-lbc', action: 'lbcSchema', endpoint: d.endpoint, cles: d.cles }); } catch (_) {} }
     // La messagerie : le NOMBRE de non-lus d'un compte, et la liste de ses comptes
@@ -213,7 +219,7 @@
       const offres = (Array.isArray(d.offres) ? d.offres : []).slice(0, 50).map((x) => ({ id: /^[\w-]{1,64}$/.test(String((x && x.id) || '')) ? String(x.id) : '', at: String((x && x.at) || '').slice(0, 30),
         deMoi: x && (x.deMoi === true || x.deMoi === false) ? x.deMoi : null, c: x && Number.isInteger(x.c) && x.c > 0 && x.c < 1e8 ? x.c : null, s: /^[\w .-]{0,30}$/.test(String((x && x.s) || '')) ? String((x && x.s) || '') : '' })).filter((x) => x.id);
       const formeOffre = (Array.isArray(d.formeOffre) ? d.formeOffre : []).slice(0, 60).map((c) => String(c).slice(0, 120));
-      try { transmettre({ from: 'cancale-lbc', action: 'lbcFil', conv: String(d.conv), messages, offres, formeOffre, lus: Number(d.lus) || 0, moi: /^[0-9a-z_-]{1,64}$/i.test(String(d.moi || '')) ? String(d.moi) : '', page: String(d.page || '').slice(0, 160), forme: (Array.isArray(d.forme) ? d.forme : []).slice(0, 80).map((c) => String(c).slice(0, 120)), annonce: /^\d{6,12}$/.test(String(d.annonce || '')) ? String(d.annonce) : '' }); } catch (_) {}   // 5.410 : l'annonce de la conversation
+      try { transmettre({ from: 'cancale-lbc', action: 'lbcFil', conv: String(d.conv), messages, offres, formeOffre, lus: Number(d.lus) || 0, moi: /^[0-9a-z_-]{1,64}$/i.test(String(d.moi || '')) ? String(d.moi) : '', page: String(d.page || '').slice(0, 160), forme: (Array.isArray(d.forme) ? d.forme : []).slice(0, 80).map((c) => String(c).slice(0, 120)), annonce: /^\d{6,12}$/.test(String(d.annonce || '')) ? String(d.annonce) : '', partenaire: /^[0-9a-z_-]{6,64}$/i.test(String(d.partenaire || '')) ? String(d.partenaire) : '' }); } catch (_) {}   // 5.410 : l'annonce de la conversation · 5.459 : l'identifiant de la personne (exclusions)
     }
     // 5.362 : la recette apprise et le résultat d'un envoi ne viennent QUE du canal privé (`traiterCanal`).
     else if (d.kind === 'lbccomptes' && Array.isArray(d.comptes)) { try { chrome.runtime.sendMessage({ from: 'cancale-lbc', action: 'lbcComptes', comptes: d.comptes.slice(0, 10).map((c) => ({ id: String(c.id || '').slice(0, 64), name: String(c.name || '').slice(0, 60), pro: !!c.pro })) }); } catch (_) {} }
@@ -228,6 +234,17 @@
     const t=setTimeout(()=>{if(importsEnAttente.delete(jeton))sendResponse({ok:false,code:'muet'});},25000);
     importsEnAttente.set(jeton,(r)=>{clearTimeout(t);sendResponse(r);});
     if(!versCapteur({__tag:'CANCALE_LBC_ORDRE',kind:'importpage',jeton,url:msg.url.slice(0,600),compte:String(msg.compte)})){importsEnAttente.delete(jeton);clearTimeout(t);sendResponse({ok:false,code:'canal'});return;}   // 5.370 : canal privé, sinon rien
+    return true;
+  });}catch(_){}
+  // 5.537 (parité) : UNE lecture commandée par le fond (carte d'une personne, tes conversations) ; muet en 25 s ⇒ rien.
+  try{chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
+    if(!msg||msg.from!=='vrm-fond'||msg.action!=='lbcLecture')return;
+    if(!sender||sender.id!==chrome.runtime.id||window.top!==window)return;
+    if(!(msg.quoi==='profil'||msg.quoi==='conversations')||!/^[a-z0-9_-]{1,64}$/i.test(String(msg.compte||''))){sendResponse({ok:false,code:'invalide'});return;}
+    const jeton=(self.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2,12));
+    const t=setTimeout(()=>{if(lecturesEnAttente.delete(jeton))sendResponse({ok:false,code:'muet'});},25000);
+    lecturesEnAttente.set(jeton,(r)=>{clearTimeout(t);sendResponse(r);});
+    if(!versCapteur({__tag:'CANCALE_LBC_ORDRE',kind:'lecture',jeton,quoi:msg.quoi,uuid:String(msg.uuid||''),compte:String(msg.compte)})){lecturesEnAttente.delete(jeton);clearTimeout(t);sendResponse({ok:false,code:'canal'});return;}
     return true;
   });}catch(_){}
   // 5.335 : le fond dit qu'une session VRM vient d'arriver ⇒ on rejoue ce qu'on garde.

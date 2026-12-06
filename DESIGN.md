@@ -1,293 +1,243 @@
 ---
 name: VRM
-description: L'outil de gestion du revendeur de sneakers — un outil pro calme, à la manière des apps d'Apple.
+description: L'outil de gestion du revendeur de sneakers — sobre, monochrome en clair, graphite et vert en sombre.
+source: src/natif/jetons.css
+# ⚠️ Chaque valeur ci-dessous est RECOPIÉE de src/natif/jetons.css (la seule source de vérité) ;
+# scripts/audit-design-md.cjs vérifie l'égalité. On change jetons.css d'abord, puis ce fichier.
+# Clé « x » = jeton --n-x du clair (:root) ; clé « sombre-x » = --n-x de :root[data-theme="dark"].
 colors:
-  fond: "#F2F2F7"
-  carte: "#FFFFFF"
-  case: "#F2F2F7"
-  encre: "#1D1D1F"
-  gris: "#6E6E73"
-  filet: "rgba(60,60,67,.18)"
-  remplir: "rgba(118,118,128,.12)"
-  remplir-fort: "rgba(118,118,128,.20)"
-  accent: "#0071E3"
-  accent-texte: "#0066CC"
-  ambre-texte: "#B25000"
-  ambre-point: "#FF9F0A"
-  ambre-fond: "#FFF4E5"
-  doublon: "#D70015"
-  carte-sombre-haut: "#1F3A5F"
-  carte-sombre-bas: "#1D1D1F"
-  nuit-fond: "#000000"
-  nuit-carte: "#1C1C1E"
-  nuit-case: "#2C2C2E"
-  nuit-encre: "#F5F5F7"
-  nuit-gris: "#98989D"
-  nuit-accent: "#0A84FF"
-  nuit-accent-texte: "#409CFF"
-  nuit-ambre-texte: "#FFB340"
-  nuit-doublon: "#FF6961"
+  fond: "#FFFFFF"
+  laterale: "#F5F5F5"
+  carte: "#F3F3F3"
+  carte-2: "#E9E9E9"
+  bord: "#D6D6D6"
+  bord-controle: "#8A8A8A"
+  trait: "#E2E2E2"
+  encre: "#000000"
+  texte: "#111111"
+  encre-2: "#555555"
+  encre-3: "#8A8A8A"
+  accent: "#000000"
+  plein: "#000000"
+  sur-plein: "#FFFFFF"
+  ambre: "#000000"
+  ambre-fond: "#EDEDED"
+  inactif: "#EDEDED"
+  sur-inactif: "#555555"
+  doublon: "#BF2A21"
+  vert: "#17744A"
+  vert-fond: "#DDF4E6"
+  teal: "#0D6A6B"
+  teal-fond: "#DAF0F0"
+  gris: "#4A4A4A"
+  gris-fond: "#F0F0F0"
+  sombre-fond: "#22262B"
+  sombre-laterale: "#2E3339"
+  sombre-carte: "#2E3339"
+  sombre-carte-2: "#383E45"
+  sombre-bord: "#474E56"
+  sombre-bord-controle: "#8C958F"
+  sombre-trait: "#3B4148"
+  sombre-encre: "#F1F4F2"
+  sombre-texte: "#E9EDEA"
+  sombre-encre-2: "#A8B1AC"
+  sombre-encre-3: "#8C958F"
+  sombre-accent: "#C9D6E3"
+  sombre-plein: "#C9D6E3"
+  sombre-sur-plein: "#16181D"
+  sombre-ambre: "#F1F4F2"
+  sombre-inactif: "#383E45"
+  sombre-sur-inactif: "#B8B8C0"
+  sombre-doublon: "#FF7A6E"
+  sombre-vert: "#7BE8BE"
+  sombre-teal: "#6ED6D6"
+  sombre-gris: "#D0D0D7"
+  sombre-gris-fond: "#383E45"
 typography:
-  grand-titre:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
-    fontSize: "34px"
-    fontWeight: 700
-    lineHeight: 1.1
-    letterSpacing: "-0.03em"
-  grand-chiffre:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif"
-    fontSize: "38px"
-    fontWeight: 700
-    lineHeight: 1.08
-    letterSpacing: "-0.03em"
-    fontFeature: "tnum"
-  titre-section:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif"
-    fontSize: "22px"
-    fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: "-0.022em"
-  titre-rangee:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif"
-    fontSize: "17px"
-    fontWeight: 600
-    lineHeight: 1.3
-    letterSpacing: "-0.012em"
-  texte:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif"
-    fontSize: "15px"
-    fontWeight: 400
-    lineHeight: 1.45
-    letterSpacing: "-0.006em"
-  note:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif"
-    fontSize: "13px"
-    fontWeight: 500
-    lineHeight: 1.3
-  legende:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif"
-    fontSize: "12px"
-    fontWeight: 500
-    lineHeight: 1.3
+  affiche: { jeton: "--n-t-affiche", fontSize: "34px", fontWeight: 700, lineHeight: "40px", letterSpacing: "-0.02em" }
+  grand: { jeton: "--n-t-grand", fontSize: "28px", fontWeight: 700, lineHeight: "34px", letterSpacing: "-0.02em" }
+  grand-ordi: { jeton: "--n-t-grand", media: "(min-width: 1024px)", fontSize: "26px", fontWeight: 700, lineHeight: "32px" }
+  chiffre: { jeton: "--n-t-chiffre", fontSize: "22px", fontWeight: 600, lineHeight: "28px" }
+  section: { jeton: "--n-t-section", fontSize: "17px", fontWeight: 600, lineHeight: "24px", letterSpacing: "-0.01em" }
+  barre: { jeton: "--n-t-barre", fontSize: "17px", fontWeight: 600, lineHeight: "22px" }
+  corps: { jeton: "--n-t-corps", fontSize: "15px", fontWeight: 400, lineHeight: "22px" }
+  corps-fort: { jeton: "--n-t-corps-fort", fontSize: "15px", fontWeight: 600, lineHeight: "22px" }
+  controle: { jeton: "--n-t-controle", fontSize: "15px", fontWeight: 500, lineHeight: "20px" }
+  second: { jeton: "--n-t-second", fontSize: "13px", fontWeight: 400, lineHeight: "18px" }
+  groupe: { jeton: "--n-t-groupe", fontSize: "13px", fontWeight: 600, lineHeight: "18px" }
+  legende: { jeton: "--n-t-legende", fontSize: "12px", fontWeight: 400, lineHeight: "16px" }
+  onglet: { jeton: "--n-t-onglet", fontSize: "10.5px", fontWeight: 500, lineHeight: "12px" }
 rounded:
-  num: "6px"
-  ctrl: "999px"
-  case: "12px"
-  carte: "20px"
-  sombre: "20px"
-  pilule: "999px"
+  carte: "12px"
+  bouton: "8px"
+  plein: "8px"
+  plaque: "6px"
+  vignette: "10px"
+  rond: "999px"
 spacing:
-  e-1: "4px"
-  e-2: "8px"
-  e-3: "12px"
-  e-4: "16px"
-  e-5: "20px"
-  e-6: "24px"
-  e-8: "32px"
-  e-10: "40px"
+  marge: "16px"
+  cible: "44px"
+  h-controle: "36px"
+  h-rangee: "56px"
+  h-barre: "52px"
+  h-onglets: "49px"
+  l-laterale: "240px"
 components:
-  bouton-primaire:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.carte}"
-    rounded: "{rounded.ctrl}"
-    height: "44px"
-    padding: "0 16px"
-  bouton-secondaire:
-    backgroundColor: "{colors.remplir}"
-    textColor: "{colors.encre}"
-    rounded: "{rounded.ctrl}"
-    height: "44px"
-    padding: "0 16px"
-  bouton-pilule:
-    backgroundColor: "{colors.remplir}"
-    textColor: "{colors.encre}"
-    rounded: "{rounded.pilule}"
-    height: "44px"
-    padding: "0 16px"
-  carte:
-    backgroundColor: "{colors.carte}"
-    rounded: "{rounded.carte}"
-    padding: "16px"
-  carte-sombre:
-    backgroundColor: "{colors.carte-sombre-bas}"
-    textColor: "{colors.carte}"
-    rounded: "{rounded.sombre}"
-    padding: "20px"
-  segmente:
-    backgroundColor: "{colors.remplir}"
-    textColor: "{colors.encre}"
-    rounded: "{rounded.ctrl}"
-    height: "44px"
-  numero:
-    backgroundColor: "{colors.encre}"
-    textColor: "{colors.carte}"
-    rounded: "{rounded.num}"
-    padding: "1px 7px"
+  bouton-plein: { backgroundColor: "{colors.plein}", textColor: "{colors.sur-plein}", rounded: "{rounded.plein}", height: "36px" }
+  bouton: { backgroundColor: "{colors.carte}", textColor: "{colors.encre}", rounded: "{rounded.bouton}", height: "36px" }
+  carte: { backgroundColor: "{colors.carte}", rounded: "{rounded.carte}", padding: "16px" }
+  plaque-numero: { rounded: "{rounded.plaque}" }
 ---
 
-# Design System : VRM
+# VRM — le système de design
 
-> **13 nov. — la référence courte est `docs/design/DESIGN.md`** (jetons `--d-*` dans `src/styles-systeme.css`, que toutes les autres familles lisent). Là où ce fichier-ci dit autre chose (rayons 14/24, graisse 800, boutons rayon 12), c'est elle qui fait foi.
+**La seule source de vérité est `src/natif/jetons.css`** (jetons `--n-*`). Ce fichier la résume ; s'ils
+divergent, c'est jetons.css qui a raison et `node scripts/audit-design-md.cjs` devient rouge.
+Contrat détaillé : `docs/design/NATIF.md` ; mode d'emploi des composants : `docs/design/NATIF-composants.md`.
+Décision en vigueur : **26 nov. 2026** pour les couleurs (Julien : « 14 en sombre, 15 en clair »), **1er déc. 2026** pour la
+typographie (Julien : « Passe à 15 px »).
 
-## Overview
+Trois surfaces partagent ces couleurs : l'app (§1–6), la page publique (§7), les e-mails (§8).
 
-**Étoile du nord : « Le carnet de l'atelier »** — l'outil qu'on garde ouvert à côté des cartons : il dit le prochain geste, il ne crie jamais, et chaque chiffre se vérifie.
+> Comparaison avec des sites réels : **non faite**. Le serveur UXKIN n'était pas joignable (connexion refusée
+> par le proxy, 1er déc.) ; rien ici ne s'appuie sur un exemple extérieur. Le système vient des décisions de Julien.
 
-VRM est un outil de travail (mode **Operate**) : Julien y revient vingt fois par jour, au point relais sur iPhone comme devant Chrome pour imprimer. Le système suit les apps d'Apple qu'il a choisies (Réglages, Mail, Wallet, Rappels) : fond groupé gris très clair, cartes blanches sans cadre, encre presque noire, un seul bleu — rare — pour l'action principale. La couleur est une information, jamais une décoration : **ambre** = un geste à faire, **rouge** = deux paires sous un même N° (le seul risque irréversible), et c'est tout.
+## 1. Couleur
 
-Une signature, une seule : **la carte sombre** (« Fusion », choix de Julien du 2 nov.) en tête de Ma journée, Ventes, Colis et Compta — un bleu nuit en dégradé radial, le grand chiffre du moment en blanc, ses cases en voile translucide. Tout le reste s'efface autour d'elle.
+Deux apparences. **Sans choix posé, VRM s'ouvre en SOMBRE** (`APPARENCE_PAR_DEFAUT`, `src/apparence.js` =
+`public/demarrage-theme.js`) ; « Clair », « Automatique », « Le soir » restent au choix (Réglages → Apparence).
 
-Le système vit dans `src/styles-design-2026.css` (jetons `--d-*`, chargé en dernier) ; les couches plus anciennes (`--fu-*`, `--t-*`, `--vrm-t*`, `--r-*`, `--o-*`) lisent ces jetons. Les règles métier de `CLAUDE.md` (§3, §5, §7) passent avant toute décision de forme.
+| rôle | jeton | clair | sombre |
+|---|---|---|---|
+| fond de page | `--n-fond` | `#FFFFFF` | `#22262B` |
+| barre latérale | `--n-laterale` | `#F5F5F5` | `#2E3339` |
+| carte, groupe, bouton | `--n-carte` | `#F3F3F3` | `#2E3339` |
+| bande de groupe, champ dans une feuille, rail d'un segmenté | `--n-carte-2` | `#E9E9E9` | `#383E45` |
+| contour d'une carte (décoratif) | `--n-bord` | `#D6D6D6` | `#474E56` |
+| limite d'un contrôle (≥ 3:1) | `--n-bord-controle` | `#8A8A8A` | `#8C958F` |
+| filet entre deux rangées | `--n-trait` | `#E2E2E2` | `#3B4148` |
+| encre (titres, chiffres) | `--n-encre` | `#000000` | `#F1F4F2` |
+| corps d'une rangée | `--n-texte` | `#111111` | `#E9EDEA` |
+| texte secondaire | `--n-encre-2` | `#555555` (7,5:1 sur fond) | `#A8B1AC` (5,8:1 sur carte) |
+| chevrons, icônes muettes — jamais du texte | `--n-encre-3` | `#8A8A8A` | `#8C958F` |
+| **accent** : onglet actif, lien, sélection, focus | `--n-accent` | `#000000` | `#C9D6E3` ardoise (10,3:1 sur fond ; 5 déc., vert avant) |
+| **LE bouton plein** (un par écran) | `--n-plein` / `--n-sur-plein` | `#000000` / `#FFFFFF` | `#C9D6E3` / `#16181D` (12,0:1) |
+| « à faire » (gras, jamais orange) | `--n-ambre` / `--n-ambre-fond` | `#000000` / `#EDEDED` | `#F1F4F2` / blanc 10 % |
+| bouton indisponible | `--n-inactif` / `--n-sur-inactif` | `#EDEDED` / `#555555` | `#383E45` / `#B8B8C0` |
+| **doublon de N°** — et rien d'autre | `--n-doublon` | `#BF2A21` | `#FF7A6E` |
 
-**Key Characteristics:**
-- Police du système (SF Pro sur Apple), aucune police téléchargée ; chiffres alignés (`tabular-nums`) partout où ils se comparent.
-- Fond groupé `#F2F2F7`, cartes `#FFFFFF` rayon 20, ombre douce à deux couches ; la nuit : `#000` / `#1C1C1E` / `#2C2C2E`, un liseré à la place de l'ombre.
-- Un seul bleu (`#0071E3`), rare : le bouton principal, le trait franchi d'une frise, le segment de progrès.
-- Cibles de 44 px affichés ; une ligne d'explication au plus, le reste derrière « Pourquoi ».
-- Iphone et ordinateur aussi soignés l'un que l'autre : une rangée sur ordinateur, une carte au doigt.
+Étiquettes (pilule, 12/600 `--n-t-legende-fort`, fond pastel + texte + filet de la même teinte) : **vert** = fait, prêt, en ligne
+(`--n-vert` `#17744A` sur `#DDF4E6` ; sombre `#7BE8BE`) · **teal** = en route (`#0D6A6B` sur `#DAF0F0` ; sombre
+`#6ED6D6`) · **gris** = en attente (`#4A4A4A` sur `#F0F0F0` ; sombre `#D0D0D7` sur `#383E45`). Graphiques : barres
+`--n-graphe-barre`, le bénéfice en `--n-vert` (la seule couleur des données). Logos des sites et des transporteurs
+en couleur.
 
-## Colors
+**Refusés par Julien** : tout bleu (`#0071E3`, `#0068D6`, `#0A84FF`…), le violet, l'orange, les dégradés
+violet-bleu, le verre dépoli partout. Le rouge est réservé à deux paires sous un même N°. Gardes :
+`audit-style-vintex.cjs`, `audit-violet.cjs`, `audit-rouge-doublon.cjs`, `audit-design-md.cjs`.
 
-Une palette neutre d'Apple, une teinte d'action, deux teintes de sens.
+## 2. Typographie
 
-### Primary
-- **Bleu d'Apple** (`#0071E3`, les deux thèmes) : l'aplat du bouton principal (texte blanc, 4,7:1), le trait franchi de la frise, la barre de progrès. Un par écran.
-- **Bleu de la nuit** (`#0A84FF`) : la sélection de texte la nuit (à 42 %), le bleu système d'iOS en sombre.
-- **Bleu des liens** (`#0066CC` ; nuit `#409CFF`) : tout TEXTE bleu (lien, « Masquer le guide »). 5,3:1 sur le fond gris.
+Décision en vigueur : **1er déc. 2026** (Julien : « Passe à 15 px, fais quelque chose de mieux et de plus pro ») — elle
+remplace l'échelle compacte du 21 nov. (corps 14, titre 22, chiffre 30). Récit : `docs/passation/2026-12-01-typo-15.md`.
 
-### Neutral
-- **Fond groupé** (`#F2F2F7` ; nuit `#000000`) : le sol de chaque écran.
-- **Carte** (`#FFFFFF` ; nuit `#1C1C1E`) : les blocs.
-- **Case** (`#F2F2F7` ; nuit `#2C2C2E`) : le second neutre, une zone DANS une carte (vignette vide, case d'info), jamais une carte dans une carte.
-- **Remplissage** (`rgba(118,118,128,.12)` ; nuit `.24`) : le fond des contrôles (segmentés, pilules, boutons secondaires), lisible sur le fond comme sur une carte.
-- **Encre** (`#1D1D1F` ; nuit `#F5F5F7`) : le texte, le N° en pastille.
-- **Gris** (`#6E6E73` ; nuit `#98989D`) : le texte secondaire — 4,5:1 sur le fond gris (le `#8E8E93` d'iOS tombait à 2,9:1, refusé).
-- **Séparateur** (`rgba(60,60,67,.18)`, .5 px ; nuit `rgba(84,84,88,.6)`) : entre deux rangées d'un groupe, commencé après la vignette.
+Police du système, rien de téléchargé : `-apple-system, "SF Pro Text", "Inter", system-ui, sans-serif`
+(`--n-police`). Aucun titre en capitales (seule la plaque du N° l'est).
 
-### Sens
-- **Ambre** (texte `#B25000`, point `#FF9F0A`, fond `#FFF4E5` ; nuit `#FFB340`) : un geste à faire maintenant (date limite, dernier jour). Sur une ligne de prochain geste, c'est un POINT devant la phrase, pas une phrase entière en ambre.
-- **Rouge doublon** (`#D70015` ; nuit `#FF6961`) : deux paires présentes sous un même N°. Nulle part ailleurs (`scripts/audit-rouge-doublon.cjs`).
+**Une échelle de 7 tailles** au rapport moyen ≈ 1,2 — **12 · 13 · 15 · 17 · 22 · 26/28 · 34** — plus le 10,5 de la barre
+d'onglets, hors échelle. Interlignes au pas de 2 (16 · 18 · 20 · 22 · 24 · 28 · 32 · 34 · 40) : le texte tombe sur la grille de
+4 par paires de lignes, les hauteurs de bloc (rangées, contrôles, barres) restent au pas de 4. Approche **négative** sur ce
+qui est grand (`--n-ap-grand`, `--n-ap-affiche` : -0,02 em ; `--n-ap-section` : -0,01 em), **nulle** sur le corps.
+Chiffres tabulaires (`--n-chiffres` = `tabular-nums`) pour les montants, les N° et les compteurs.
 
-### Named Rules
-**La règle de la couleur rare.** Le bleu ne marque que l'action principale ; un chiffre ne prend une couleur que s'il y a quelque chose à rattraper. Violet refusé (`scripts/audit-violet.cjs`).
+| jeton | taille / interligne | graisse | usage | pourquoi cette taille |
+|---|---|---|---|---|
+| `--n-t-affiche` | 34 / 40 | 700 | LE chiffre d'un écran | un cran au-dessus du titre (×1,2) : le chiffre domine sans crier ; -0,02 em |
+| `--n-t-grand` | 28 / 34 | 700 | titre d'écran, téléphone | le grand titre d'iOS ramené à l'échelle (15 × 1,2³ ≈ 26–28) ; -0,02 em |
+| `--n-t-grand` (≥ 1024 px) | 26 / 32 | 700 | titre d'écran, ordinateur | dans une colonne de liste, un cran plus bas : il ne vole pas la vedette au tableau |
+| `--n-t-chiffre` | 22 / 28 | 600 | chiffre d'une case, d'une tuile | 17 × 1,29 : un chiffre lisible de loin qui tient à 2–3 cases par rangée à 390 |
+| `--n-t-section` | 17 / 24 | 600 | sous-titre, titre de section hors de la carte | 15 × 1,13 : la plus petite marche qui se voit au-dessus du corps (règle de Butterick) ; -0,01 em |
+| `--n-t-barre` | 17 / 22 | 600 | titre de la barre du haut, d'une feuille | le titre de barre d'iOS (17 semi-gras), serré pour tenir dans 52 |
+| `--n-t-corps` (`-fort` 600) | 15 / 22 | 400 | texte, rangée, valeur | LE corps (Julien) : 15 se lit au doigt sans loupe, 22 (×1,47) aère une ligne courte |
+| `--n-t-controle` | 15 / 20 | 500 | libellé d'un bouton | le corps, interligne serré pour un contrôle dessiné à 36 |
+| `--n-t-second` (`-fort` 600) | 13 / 18 | 400 | légende : la ligne grise sous un titre | 15 ÷ 1,15 : sous le corps sans le concurrencer |
+| `--n-t-groupe` | 13 / 18 | 600 | en-tête d'un groupe (gris, minuscules) | la légende, en semi-gras : un repère, pas un titre |
+| `--n-t-legende` (`-fort` 600) | 12 / 16 | 400 | méta : date, compteur, étiquette | le plus petit texte de l'app ; gris `--n-encre-2` ≥ 5,8:1, donc 12 suffit (13 inutile) |
+| `--n-t-onglet` | 10,5 / 12 | 500 | barre d'onglets seulement | hors échelle : cinq libellés sous leurs icônes, comme iOS (10) |
 
-## Typography
+**Une exception, nommée** : la rangée compacte d'une vente au téléphone (`.n-vr`, `src/natif/ventes-lisibles.css`) garde son
+titre 14/19 semi-gras — à 390 sa colonne (case, photo 56, prix) ne tient pas un titre courant en 15 et la rangée passait de
+84 à 106 px (banc `natif-ventes`). À revoir avec l'écran Ventes (prix sur la ligne du bas), pas en grossissant la rangée.
 
-**Police :** celle du système — `-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif` (`--vrm-police`). Au-delà de 20 px, SF passe d'elle-même en Display.
+Les composants natifs (`Page`, `Groupe`, `Rangee`, `Bouton`, `Pastille`, `Faits`, `Affiche`, `Feuille`, la fiche) lisent ces
+jetons ; les écrans d'avant les lisent par `src/natif/echelle-dense.css`. Une taille ne s'écrit plus en dur dans
+`src/natif/` quand un jeton la dit. Garde : `node scripts/audit-design-md.cjs` (D4–D6) et le banc `scripts/bancs/typo-15.cjs`.
 
-**Caractère :** la hiérarchie vient de la graisse et de la taille ensemble, jamais d'une couleur ; l'approche est négative en grand et nulle en petit.
+## 3. Espacement et mesures
 
-### Hierarchy (l'échelle de Dynamic Type, ratio 1,13–1,2)
-- **Grand titre** (800, 34 px, 1,1, −0,03 em) : le nom de l'écran (« Colis », « Ma journée »).
-- **Grand chiffre** (800, 38 px téléphone / 44 px ordinateur, 1,08, tabulaire) : LE chiffre de la carte sombre.
-- **Titre de section** (700, 22 px, −0,022 em) : « À faire », « Prêts à retirer ».
-- **Titre de rangée** (600, 17 px, −0,012 em) : une rangée de Ma journée, l'en-tête d'un groupe de colis.
-- **Titre d'article** (600, 15 px, 1,3, deux lignes au plus) : le nom d'une paire dans une carte de colis, une rangée de retrait, la Tournée.
-- **Texte** (400, 15 px, 1,45) : phrases, prochain geste.
-- **Note** (500, 13 px) : la ligne grise sous un titre (date limite, attente).
-- **Légende** (500, 12 px) : sous un chiffre de case, le mot d'une étape de frise.
+Grille de 4. Marge de page `--n-marge` 16. Cible tactile `--n-cible` 44 (jamais moins) ; un contrôle est
+**dessiné** à 36 (`--n-h-controle`) dans sa zone de 44. Rangée 56, barre du haut 52, barre d'onglets 49,
+latérale 240, colonne de liste à l'ordinateur `clamp(380px, 36vw, 520px)`. Serré dans un groupe, de l'air
+entre deux groupes.
 
-Jetons : `--d-t-11 … --d-t-44`, interlignes `--d-il-*`, approches `--d-ap-*`.
+## 4. Forme et profondeur
 
-### Named Rules
-**La règle des deux lignes.** Le nom d'une paire tient en deux lignes au plus et se coupe à la fin, jamais réduit à une ligne écrasée (« spezial… »).
-**La règle de la phrase unique.** Une même phrase sur chaque ligne est UNE phrase : elle va dans l'en-tête du groupe.
+Rayons : carte 12 · bouton et plein 8 · vignette 10 · plaque du N° 6 · rond 999.
+Ombres (deux, très douces) : `--n-ombre-carte` (une carte, un groupe) et `--n-ombre` (feuille, volet) ; en
+sombre, l'ombre devient un liseré intérieur. Le flou (`--n-flou`) ne sert qu'à la barre du haut et à la barre
+d'onglets (`--n-barre`), jamais à une carte ni à une rangée. Mouvement : courbe `cubic-bezier(.32,.72,0,1)`,
+250 ms (300 lente, 80 l'appui) ; mouvement réduit ⇒ 1 ms.
 
-## Layout
+## 5. Composants (`src/natif/`, classes `n-*`)
 
-Grille de 4 px (`--d-e-1` 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40). Marges de page 16 px au téléphone. Serré dans un groupe, large entre deux groupes : 8 px entre deux cartes d'une liste, 20 px au-dessus d'un en-tête de groupe, 24–32 px entre deux sections.
+- **Quatre formes de bouton, aucune autre** : le **plein** (`data-n-variante="plein"`, `--n-plein`, UN par
+  écran au plus) · la **touche** (fond `--n-carte`, contour `--n-bord`, encre) · le **rond** (icône seule) ·
+  le **lien** (`texte`, sans fond). Destructif : texte, puis armé sur `--n-ambre-fond` avant confirmation.
+- **États** : appui = `brightness(.92)` (ou `--n-appui` pour le texte) ; focus clavier = anneau 2 px
+  `--n-accent` décollé de 2 px ; indisponible = `aria-disabled`, `--n-inactif` / `--n-sur-inactif`, toujours
+  avec sa raison ; actif = enfoncé (`aria-pressed`, `aria-current`), jamais un aplat coloré.
+- `Page` (grand titre, actions dans le slot de droite), `Groupe` + `Rangee` (vignette 48 rayon 10, titre
+  1–2 lignes, valeur à droite, chevron), `Segmente`, `Feuille` (portail, `FermeAuRetour`), `Faits`,
+  `Affiche`, `Plaque` (le N° ; `is-double` = le seul rouge), `Pastille`, `Vide`, `Attente` (squelette de la
+  forme exacte), `Toast`, `BarreOnglets` (5 onglets égaux), `BarreLaterale`, `Actions` (icône + verbe court).
+- Une phrase visible par bloc (≤ 8 mots), le reste sous « Pourquoi ? ». Un chiffre pas su s'écrit « — ».
 
-- **Téléphone :** une colonne, barre d'onglets en bas (zone sûre respectée), le grand titre qui se replie.
-- **Ordinateur (≥ 1024 px) :** rail latéral, barre du haut flottante ; Ma journée en deux colonnes (carte sombre et semaine à gauche, « À faire » à droite) ; une liste de colis devient une RANGÉE par colis (photo · titre et limite · frise · gestes) au lieu d'une carte étirée ; la carte sombre de Colis se couche (grand chiffre à gauche, cases à droite).
+## 6. Images et icônes
 
-## Elevation & Depth
+Une seule famille d'icônes, au trait fin : les tracés de `ICON_PATHS` (`src/App.jsx`, posés par
+`poserIcone`) ; un nom absent ne dessine rien (`audit-icones`). Pas d'emoji comme icône. Les photos des paires
+sont le visuel principal (vignette carrée, rayon 10, `loading="lazy"`, taille fixée). Logos des sites et des
+transporteurs : `public/brands/*.svg`, en couleur.
 
-Hybride, très léger : les surfaces posées ont UNE ombre douce à deux couches (contact + diffusion), ce qui flotte (menus, feuilles) une ombre plus profonde. La nuit, l'ombre ne se voit pas sur le noir : un liseré de .5 px à 6 % de blanc la remplace.
+## 7. La page publique (`src/accueil/accueil.css`, vrm.center)
 
-### Shadow Vocabulary
-- **Posée** (`--d-ombre-carte` : `0 .5px 1px rgba(0,0,0,.04), 0 4px 18px -6px rgba(0,0,0,.08)`) : cartes, groupes de rangées, ligne de prochain geste.
-- **Levée** (`--d-ombre-levee` : `0 1px 2px rgba(0,0,0,.05), 0 10px 28px -8px rgba(0,0,0,.14)`) : un élément qu'on tient (glisser).
-- **Flottant** (`--d-ombre-flottant` : `0 6px 16px rgba(0,0,0,.08), 0 24px 56px rgba(0,0,0,.14)`) : menus, feuilles, fenêtres.
+Elle se charge sans l'app et a **ses propres variables** (pas les `--n-*`). Elle suit le réglage de
+l'appareil (`prefers-color-scheme`), pas le choix de l'app. Valeurs relevées le 1er déc. :
 
-### Named Rules
-**La règle du cadre absent.** Une carte n'a pas de bordure : l'ombre la pose. Seul `prefers-contrast: more` rend un cadre net.
+- Fond : un dégradé d'encre posé en fond fixe, `#16181D` → `#303036` (sombre : `#3A3A41` → `#27272D` →
+  `#171719`) ; titres et chiffre phare en blanc (≥ 13:1).
+- Sections : plaques de « verre » `rgb(249 250 251 / .9)` avec flou (sombre : `rgb(19 19 22 / .72)`) ; texte
+  `#1C1C20`, secondaire `#3F5468`, filet `rgb(54 54 60 / .10)`.
+- Police : `'Inter VRM'` puis la police du système ; corps 17, titre 40–56 / 700, h2 32–48 ; bouton capsule
+  52 px (rayon 999) ; plaques rayon 26–28.
 
-## Shapes
+**Écart avec l'app (non corrigé, à décider)** : la page garde le « verre dépoli » du 15 nov. (flou sur chaque
+section), un gris secondaire bleuté `#3F5468` et un sombre différent de l'app (`#27272D` au lieu de `#22262B`,
+pas d'accent vert).
 
-(13 nov., système) **Quatre rayons** : **6** (pastille de N°) · **12** (vignette, case, champ de saisie) · **20** (carte, groupe, carte sombre, feuille) · **999** (tout ce qui se touche : bouton, filtre, segmenté, recherche). Référence courte : `docs/design/DESIGN.md`. Une vignette de paire est un carré à rayon 12 ; le logo du transporteur LU s'y pose en badge (tuile blanche 24 px, rayon 6, dans le coin bas-droit) — rien lu, rien posé.
+## 8. Les e-mails (`api/_lib/mail-verre.js`, `api/_lib/mail-gabarit.js`, `supabase/templates/`)
 
-## Components
-
-### Buttons
-- **Forme :** une capsule (999) ; 44 px au doigt, 36 à la souris (`--d-h-ctrl`) ; un bouton d'icône seule est un rond.
-- **Primaire** (`.vrm-b-primaire`) : aplat bleu, texte blanc. Un par écran.
-- **Secondaire** (`.vrm-b-secondaire`) : remplissage gris translucide, texte à l'encre, sans bordure.
-- **Discret** (`.vrm-b-discret`) : texte bleu seul, zone de toucher 44 px.
-- **Appui :** `scale(.97)` à la pression, 120 ms, courbe `--d-sortie` ; survol seulement avec une souris (`hover: hover`). Focus clavier : anneau bleu 2 px décollé de 2 px.
-
-### Contrôles segmentés et filtres
-- **Segmenté** (`.vrm-seg`) : piste remplissage, rayon 12, segment choisi en blanc (nuit `#636366`) avec ombre fine ; compteur après « · ».
-- **Filtres** (`.vrm-filtres`) : pilules 13/600 ; l'actif à l'encre pleine (nuit : aplat du segment).
-
-### Cards / Containers
-- **Carte** : `#FFFFFF`, rayon 20, ombre posée, 16–20 px de marge intérieure. Jamais de carte dans une carte : l'intérieure devient une case (`#F2F2F7`, rayon 14).
-- **Groupe à rangées** (« À faire », À retirer, Tournée) : UNE carte, des rangées séparées par un filet .5 px qui commence après la vignette — comme Rappels et Réglages, sur l'ordinateur aussi.
-
-### Ligne de prochain geste (Colis)
-Une rangée blanche (rayon 20, ombre posée) : un point ambre si c'est pressé, la phrase à l'encre en 15/600, un bouton pilule à droite. Jamais un paragraphe ambre ni un bouton pleine largeur.
-
-### Carte de colis
-Vignette 60 px (badge du transporteur LU) · N° en pastille encre + nom de la paire (15/600, deux lignes) · note grise 13 (limite, attente) · bouton rond du bordereau à droite. **La frise** (quatre segments « Imprimé · Déposé · En route · Livré ») n'est posée que si une étape est FAITE ; trait franchi bleu, mot à l'encre seulement sur la dernière étape faite.
-
-### La rangée de liste (Ventes, Achats, Messages, la loupe — 8 nov.)
-UNE carte par liste (rayon 20, ombre posée), une rangée par élément : vignette 56 rayon 14 (44 ronde en Messages), titre 15/600 sur deux lignes au plus, une note grise 13 (site · compte · date), le montant 15/600 en chiffres alignés, aligné en haut à droite. Filet .5 px qui commence après la vignette (84 px du bord ; 72 en Messages, 64 dans la loupe). Survol à la souris seulement, fond `--d-case` à 60 %. À l'ordinateur la même rangée, en colonnes, DANS le groupe (jamais flottante sur le gris).
-
-### L'état d'une rangée
-Un mot gris 13/500 sur sa ligne, jamais une pastille cerclée répétée sur chaque rangée. Un geste à faire (« À envoyer ») : le mot à l'encre 600 et un point ambre de 7 px devant. Le compte s'écrit en mots dans la note (`.vrm-acct-tag` y perd son cadre).
-
-### La feuille groupée (tiroir d'une vente)
-Le fond gris `--d-fond`, chaque bloc (état, argent, détails) une carte blanche à 16 px des bords, des lignes de 44 px séparées par un filet ; le titre d'un bloc en note 13/600 grise ; les gestes du bas en cartes blanches (un remplissage gris sur le fond gris ne se voit pas).
-
-### Les bandes de chiffres (carte d'annonce)
-Plusieurs petites valeurs saisissables (achat, accepter dès, refuser sous, boost, marge) : UNE bande blanche (rayon 14) en 2 × 2, filets entre les valeurs, libellé 11 gris ; une valeur vide (`data-vide`, « — » à saisir) en gris, une valeur saisie à l'encre. Jamais un mur de tuiles.
-
-### Le champ de recherche
-Celui d'iOS : remplissage `--d-remplir`, rayon 12, sans cadre ; l'anneau bleu seulement au focus.
-
-### Réglages
-Le nom du groupe en note 13/600 grise au-dessus de sa carte ; l'icône dans une tuile neutre de 30 px (rayon 6, `--d-remplir-fort`, jamais colorée) ; le nom en 17 régulier ; sa phrase en 13 grise régulière ; filet à 58 px.
-
-### La carte sombre (signature)
-Dégradé radial bleu nuit, rayon 24 ; surtitre 13/600 blanc à 70 %, grand chiffre 800, cases en voile `rgba(255,255,255,.1)` rayon 14. À garder (choix de Julien) ; l'affiner, ne jamais la retirer.
-
-### Navigation
-Téléphone : barre d'onglets en bas, icône + libellé, l'actif en bleu, pastille du compteur. Ordinateur : rail latéral gris, l'entrée active en carte blanche.
-
-## Do's and Don'ts
-
-### Do:
-- **Do** prendre les jetons `--d-*` de `src/styles-design-2026.css` (taille, espace, rayon, ombre, surface) plutôt qu'une valeur écrite à la main.
-- **Do** dire le prochain geste d'abord, en une ligne ; le détail derrière « Pourquoi ».
-- **Do** écrire « — » (avec la raison) pour un chiffre pas su, jamais « 0 ».
-- **Do** garder les attributs `data-*` : les bancs jugent la règle dessus.
-- **Do** regarder la capture à 390 px (tactile) ET à 1512 px, clair ET sombre.
-
-### Don't:
-- **Don't** utiliser le violet, ni le rouge ailleurs que pour deux paires sous un N°.
-- **Don't** télécharger une police (choix de Julien : la police du système).
-- **Don't** poser une carte dans une carte, ni une bordure grise autour d'une carte.
-- **Don't** répéter la même phrase sur chaque carte d'un groupe : elle va dans l'en-tête.
-- **Don't** poser une frise vide (quatre traits gris) : rien de fait, pas de frise.
-- **Don't** deviner un transporteur pour poser un logo : rien lu, rien posé.
-- **Don't** remettre `-webkit-overflow-scrolling: touch` sur un conteneur qui peut contenir une feuille (§7).
-- **Don't** animer plus de 250 ms, ni sans `prefers-reduced-motion` respecté.
-
-## Règles de la revue du 11 nov.
-
-Issues de la revue `docs/passation/2026-11-11-revue-design.md` (captures `docs/revue-design-2026-11-11/`). Elles décrivent la cible : les lots A–F de la revue y mènent.
-
-1. **Le contenu dans le premier écran.** Sur un écran-liste, le premier élément est visible sans défiler à 390 × 844 et à 1512 × 950. Au-dessus : l'en-tête, UNE rangée d'outils, au plus une bande de chiffres de 112 px. Jamais une tuile seule sur sa ligne.
-2. **Un bleu par écran, jamais par ligne.** Une action répétée sur chaque rangée (imprimer, rejoindre, choisir) est secondaire (`--d-remplir`) ; le seul aplat bleu est l'action groupée de l'en-tête. Même règle pour l'ambre : un point de 7 px, jamais un encadré ni un fond sur chaque ligne.
-3. **Aucun contrôle natif nu.** Pas de `<select>`, de case à cocher, d'heure ou de `<details>` au style du navigateur : une rangée de choix qui ouvre une feuille, l'interrupteur iOS, `vrm-repli`. Tous les onglets sont `Segmente` (un seul niveau par écran) ou `vrm-filtres`.
-4. **Les tailles suivent le pointeur.** 44 px est la cible au doigt (`pointer: coarse`) ; à la souris, rangées et pilules en 32–36 px, texte de liste 15 px, grand titre 28 px. L'ordinateur ne reprend pas l'échelle du téléphone agrandie.
-5. **Le vide et le zéro ne s'affichent pas en grand.** Un « — » ou un 0 s'écrit à la taille du texte, avec sa raison ; une section sans donnée se replie dans une phrase ; un même vide se dit une fois par écran ; « (s) » ne s'écrit jamais (pluriel calculé).
+**Règle en vigueur (1er déc. soir, Julien choisit la direction C « App »)** : une « story produit », la même pour tous
+les e-mails. Le **haut graphite** `#22262B` (logo blanc monochrome, titre `#F1F4F2` 40/700, UNE phrase `#A8B1AC` de
+10 mots au plus, LE bouton vert de l'app `#5BD68F` sous un mot `#13241A`, 50 px, coins 12), puis **un visuel** : des
+écrans de l'app nets (`public/mails/v-*.jpg`, 600 × 300, fond graphite cuit dedans, hauteur réservée et texte
+alternatif) ou, quand l'e-mail porte de vrais chiffres ou un code, un **écran en HTML** (carte `#2E3339`). Le **bas
+blanc** : le reste en 16 px `#555`, puis au plus **deux chapitres** (titre de 3 mots, phrase de 6, écran
+`public/mails/ch-*.jpg` 520 × 260) — aucun dans un e-mail de code ou de sécurité. Le **pied** : 2 lignes au plus en
+13 px (raison · ne plus recevoir · gérer mes e-mails, puis « Envoyé par VRM · vrm.center »). La facture d'un vendeur :
+le nom de sa boutique, rien de VRM.
+**Contraintes HTML e-mail** : tableaux (`role="presentation"`), styles EN LIGNE (le bloc `<style>` ne sert qu'au
+sombre et au téléphone), largeur 600 (table fantôme d'Outlook), bouton VML sous Outlook, liens https seulement, tout
+échappé. Sombre : le bas passe en graphite (`prefers-color-scheme` et `[data-ogsc]`).
+Gardes : `audit-emails-verre`, `audit-emails-beaux` (B10 : longueurs), `audit-modeles-email`, `audit-mails-envoyes`.
+Images : `scripts/mails-neuf/rendre.cjs` ; aperçu de tous les e-mails et PDF : `scripts/mails-neuf/tous.cjs`.

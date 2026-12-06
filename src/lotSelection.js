@@ -22,18 +22,25 @@ export function ligneLotAutre(x, i, { imprimesVc = {}, lbcPdf = false, numLbc = 
     const v = x.v || {};
     const pdf = !!(v.bordereau && v.bordereau.id);
     return { cle: x.key, site: 'vestiaire', v, trNom: x.trNom, rang: i, age: null, ancienne: false, imprime: imprimesVc[v.id] || null,
-      pdf, cochable: true, num: v.num || '', titre: v.titre || 'Article Vestiaire', photo: v.photo || null, sous: 'Vestiaire' };
+      pdf, cochable: true, num: v.num || '', titre: v.titre || 'Article Vestiaire', photo: v.photo || null, sous: 'Vestiaire',
+      annonceId: String(v.produit || v.productId || v.annonce || '') };   // (5 déc.) l'identité de SON annonce (« Relier » de l'aperçu), jamais le titre
   }
   if (x.__autre === 'lbc') {
     const o = x.o || {}, lien = !!(o.label && o.label.voucherUrl);
     return { cle: x.key, site: 'leboncoin', lo: o, trNom: x.trNom, rang: i, age: null, ancienne: false, imprime: null,
       // Le lien seul ne suffit pas : le PDF Leboncoin ne se lit que par l'extension de ce navigateur.
-      pdf: lien && !!lbcPdf, lien, cochable: true, num: numLbc(x) || '', titre: (x.x && x.x.titre) || o.title || '(sans titre)', photo: x.photo || null, sous: 'Leboncoin' };
+      pdf: lien && !!lbcPdf, lien, cochable: true, num: numLbc(x) || '', titre: (x.x && x.x.titre) || o.title || '(sans titre)', photo: x.photo || null, sous: 'Leboncoin',
+      annonceId: String((x.x && x.x.itemId) || o.itemId || '') };   // (5 déc.) l'identité de SON annonce (« Relier » de l'aperçu)
   }
   if (x.__autre === 'eb') {
     const e = x.x || {};
-    return { cle: x.key, site: 'ebay', trNom: x.trNom, rang: i, age: null, ancienne: false, imprime: null,
-      pdf: false, cochable: false, num: x.num || '', titre: e.titre || `Commande ${e.orderId || ''}`.trim(), photo: x.photo || null, sous: 'eBay' };
+    // (28 nov., ebay-livraison) L'étiquette PRÉPAYÉE PAR L'ACHETEUR reçue par e-mail (`email_bordebay_{n° de commande}`,
+    // `x.etiquette`) part avec les bordereaux Vinted ; sans elle, la ligne reste grisée (l'étiquette se prend dans eBay).
+    // VRM n'achète jamais d'étiquette (§2.8). (4 déc.) `etiquetteId` : LA ligne du PDF (ou `ebay_label_`).
+    const pdf = !!x.etiquette;
+    return { cle: x.key, site: 'ebay', orderId: String(e.orderId || ''), trNom: x.trNom, rang: i, age: null, ancienne: false, imprime: null,
+      pdf, cochable: pdf, etiquetteId: String(x.etiquetteId || ''), num: x.num || '', titre: e.titre || `Commande ${e.orderId || ''}`.trim(), photo: x.photo || null, sous: 'eBay',
+      annonceId: String((((e.ordre && e.ordre.lineItems) || [])[0] || {}).legacyItemId || '') };   // (5 déc.) l'annonce de SA commande
   }
   return null;
 }

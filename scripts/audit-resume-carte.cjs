@@ -30,7 +30,11 @@ const essaie = async (quoi, fn) => { try { await fn(); } catch (e) { ko++; conso
 const MIN = 60e3, H = 3600e3;
 const OWNER = 'owner-banc';
 const moisDe = (ms) => { const p = {}; for (const x of new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' }).formatToParts(new Date(ms))) p[x.type] = x.value; return `${p.year}-${p.month}`; };
-const widget = (x) => Object.assign({ caMois: 1340, ventesMois: 42, caMoisNonComptees: 0, enAttente: 210, online: 88, updatedAt: new Date(Date.now() - 2 * H).toISOString(),
+// (30 nov., bancs-minuit-morceau) « Publié il y a 2 h » tombait le mois d'AVANT de Paris entre 00:00 et 02:00 le 1er
+// (CI du 30 nov. 23:00 UTC : tous les cas « raison mois ») — l'extension avait raison, le jeu non. Le jeu publie CE mois :
+// il y a 2 h si c'est encore ce mois à Paris, sinon il y a 1 min (sinon maintenant).
+const ilYaCeMois = (recul) => { const n = Date.now(); for (const r of [recul, MIN, 0]) if (moisDe(n - r) === moisDe(n)) return n - r; return n; };
+const widget = (x) => Object.assign({ caMois: 1340, ventesMois: 42, caMoisNonComptees: 0, enAttente: 210, online: 88, updatedAt: new Date(ilYaCeMois(2 * H)).toISOString(),
   aExpedier: { n: 3, auMoins: false, at: Date.now() - 20 * MIN } }, x || {});
 const logins = (map) => ({ owner: OWNER, at: Date.now(), map: map || { 111: 'shop_x' } });
 

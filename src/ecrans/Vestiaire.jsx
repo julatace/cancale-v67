@@ -1,28 +1,40 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
-import { BoutonExtension, FeuilleExtension } from '../BoutonExtension.jsx';   // (20 nov., décision de Julien) « … dans l'extension »
+import { BoutonExtension, FeuilleExtension } from '../BoutonExtension.jsx';
+import { ComposerReponse, remplirReponse } from '../agir/Agir.jsx';   // (24 nov.) répondre depuis VRM si l'extension a CE compte   // (20 nov., décision de Julien) « … dans l'extension »
 import DansFiche from '../DansFiche.jsx';
 import { attrsFicheLigne } from '../ficheLigne.js';
 import { attrsAvantSite, clicAvantSite, PaireAvantSiteHote } from '../paires/PaireAvantSite.jsx';   // (16 nov.) la rangée touchée monte à sa place
 import { poserNombreAnnonces, compterVcEnLigne } from '../plateformes/nombresAnnonces.js';
+import { etatVcLu, vendusVc } from '../enLigneVc.js';   // (26 nov.) « en ligne » et « vendue » : une règle (Stock, Annonces, sélecteur)
 import { problemesAnnonce } from '../verifAnnonce.js';
 import { AlerteArnaque, CompteurArnaque, PastilleArnaque } from '../AlerteArnaque.jsx';
 import { motifDeLApercu } from '../antiArnaque.js';
+// (4 déc., lot parite-app) Les réponses rapides de Vinted (src/ReponsesRapidesApp.jsx, la même règle, `site` passé) et
+// « Traduire » sur l'appareil (src/TraduireLocal.jsx : la ligne qui dit quand le navigateur ne sait pas). Chargées à la demande.
+import { TraductionAbsente } from '../TraduireLocal.jsx';
+const ReponsesRapidesParesseuses = lazySur(() => import('../ReponsesRapidesApp.jsx'));
+const ReponsesRapidesP = (props) => <React.Suspense fallback={null}><ReponsesRapidesParesseuses {...props}/></React.Suspense>;
 import { ordreRecent, quandVestiaire } from '../ordreRecent.js';
 import { STYLE_FLOU, vcFloute } from '../flouCompte.js';
 import { ListeParCompte } from '../GroupesComptes.jsx'; // (11 nov.) lignes floutées regroupées par compte
 import { lienDe, vcReliable } from '../lienVestiaire.js';
 import React, { useState, useEffect } from 'react';
+import { useLigne, ReluIlYa } from '../magasin/useLigne.jsx';
+import { texteDe } from '../magasin/projection.js';   // (30 nov., magasin-local) la copie de l'appareil, marquée
 import { lazySur } from '../chargementSur.js';   // (15 nov.) un morceau qui rate : relancé, puis rechargement propre ou « Mettre à jour VRM »
 import { suivi, suivreJob } from '../suiviTravail.js';   // (11 nov., lot suivi-travail) VRM figé, détail et barre
 import { EtatPanne } from '../composants/EtatPanne.jsx';
 import { PAS_SU } from '../libelles.js';
+import { EtatSite } from '../sites/SiteSoigne.jsx';   // (28 nov.) les pages des sites soignées
 import { trierRecents } from '../ordreConversations.js';
 import { etatEnvoiExtension, dejaDansFil, filPasLu } from '../envoiFil.js';   // (12 nov.) l'envoi vu dans le fil
 import { EnvoiDansFil, FilPasLu, FilIllisible } from '../composants/EnvoiDansFil.jsx';
 import { VC_MODERATION, vcModerationGeste, compteursVc, VC_VENTE_ETAPES, VC_ANNONCE_ETATS, etapeMotVc, vcVenteAnnulee, numVcVente, numVcAnnonce, montantRecuVc, departsVc, etatAnnonceVcBrut, fraisVc, venteVcFraiche } from '../../api/_lib/vestiaire-regle.js';
 import { etatVenteVc, RANG_ETAT_VC } from '../etatVenteVc.js';   // (15 nov.) l'état d'une vente Vestiaire PAR SES ÉTAPES (jamais le code machine)
 import { texteEtatVc } from '../etatVenteVcTexte.js';
+import { resumeVentesVc } from '../resumeVentesVc.js';   // (1er déc.) annulées · en cours · finalisées, vendu, bénéfice, à venir
+import { jourParis } from '../dateParis.js';   // (2 déc.) le jour de Paris, jamais la date UTC (audit-dates-paris)
 import PastilleTransporteur from '../PastilleTransporteur.jsx';
 import { transporteurDuColis } from '../transporteursVisuels.js';
 import { texteBenefice, euros as eurosLigne } from '../beneficeLigne.js';
@@ -47,9 +59,11 @@ import { dateEnLigneVc, phraseEnLigneVc } from '../dateMiseVc.js';   // (20 nov.
 import { AFaireSite } from '../plateformes/AFaireSite.jsx';   // (14 nov., refonte visible) « À faire · N › »
 import { IconePlus } from '../plateformes/IconePlus.jsx';
 import { BarreOutils, BoutonIcone } from '../ui/index.js';
+import { Plaque } from '../natif/Plaque.jsx';   // (30 nov., vestiaire-design) le N° des rangées, la plaque de l'app
 // ⟦← App.jsx #2⟧
 // (6 nov., vitesse 2) OffresVestiaire : à la demande.
 import { offresVestiaire, euros } from "../offresVestiaire.js";
+import { plancherOffreVc } from "../offresVestiairePlancher.js";   // (30 nov., 5.467) SON plancher, dit avant d'accepter
 // ⟦← App.jsx #4⟧
 // ⟦→ ecrans/Compta.jsx #5⟧
 import { cleUtilisable, lirePhotoroom, appelPhotoroom, phraseVerif, phraseSansReponse, dateCourte, LIEN_CLE, LIEN_TARIFS } from "../photoroomCle.js";
@@ -259,7 +273,10 @@ function ClePhotoroom({ cadre = true }) {
 function etatAnnonceVc(it, vendueParVente, capturedAt) {
   if (vendueParVente) return { etat: 'vendue', label: 'Vendue', brut: (it && it.statut) || '' };
   const brut = String((it && it.statut) || '').trim();
-  const etatR = etatAnnonceVcBrut(it, false, capturedAt);
+  // (26 nov., fiabilité VC) LA règle de src/enLigneVc.js : une lecture de plus de 24 h ne dit plus « En ligne »
+  // (« à confirmer », comme le Stock et Leboncoin — §5 `<enligne-regle>`) ; le mot lu juge le reste.
+  const { etat: etatR, vieille } = etatVcLu('', it, { capturedAt });
+  if (vieille) return { etat: 'a-confirmer', label: tr('vcmod.aConfirmerVieille', { quand: ageCourtVc(capturedAt) }), brut, vieille: true };
   // (1er nov., 5.299) UNE ANNONCE QUI N'EST PLUS DANS LES LECTURES n'est pas
   // « en ligne ». Une liste en plusieurs pages n'était jamais lue en entier :
   // une annonce vendue ou supprimée gardait son dernier mot (« on_sale ») et
@@ -279,8 +296,16 @@ function etatAnnonceVc(it, vendueParVente, capturedAt) {
 // ⟦← App.jsx #8⟧
 // (11 nov.) La vignette d'une ligne de baisse : la photo Vestiaire entière, à la taille de la case.
 const PhotoBaisseVc = ({ src, className }) => <span className={className}><PhotoVc src={src} style={{ width: '100%', height: '100%' }}/></span>;
+// La liste d'annonces Vestiaire d'après `vc_listings` projeté et la réponse de `vc_ventes` projeté (`rv` : un tableau de
+// lignes `{ ventes }` ; autre chose = ventes pas lues).
+// Les ventes ne servent qu'à PROUVER « vendue » ; illisibles ⇒ on n'en tire rien.
+// (26 nov., fiabilité VC) Une vente ANNULÉE ne prouve rien : l'article reste chez lui (src/enLigneVc.js, `vendusVc`).
+function annoncesVcDe(r, rv) {
+  const vendus = (Array.isArray(rv) && rv[0] ? vendusVc(rv[0].ventes) : null) || new Set();
+  return { items: r.items && typeof r.items === 'object' ? r.items : null, liens: (r.liens && typeof r.liens === 'object') ? r.liens : {}, capturedAt: r.capturedAt || '', complet: r.complet === true, total: typeof r.total === 'number' ? r.total : null, compteurs: r.compteurs && typeof r.compteurs === 'object' ? r.compteurs : null, vendus, ventesKO: !Array.isArray(rv), inconnu: Array.isArray(r.inconnu) && r.inconnu.length > 0 };
+}
 function AnnoncesVestiaire() {
-  const [d, setD] = useState(undefined);   // undefined en cours · null pas su · objet
+  const [dLu, setD] = useState(undefined);   // undefined en cours · null pas su · objet
   const [recettePrix, setRecettePrix] = useState(undefined);
   const [baisseOuverte, setBaisseOuverte] = useState(false);
   // (14 nov., refonte visible) La recherche de la liste : le N° tapé trouve l'annonce (identité : son N°), le titre aussi.
@@ -301,12 +326,21 @@ function AnnoncesVestiaire() {
     // (src/plateformes/nombresAnnonces.js) : la même règle que les lignes ci-dessous ; lecture ratée ⇒ pas su.
     poserNombreAnnonces('vestiaire', Array.isArray(rl) ? compterVcEnLigne(rl[0] || null, Array.isArray(rv) && rv[0] ? rv[0].ventes : null) : null);
     if (!Array.isArray(rl)) { setD(null); return; }
-    const r = rl[0] || {};
-    // Les ventes ne servent qu'à PROUVER « vendue » ; illisibles ⇒ on n'en tire rien.
-    const vendus = new Set();
-    if (Array.isArray(rv) && rv[0] && rv[0].ventes && typeof rv[0].ventes === 'object') for (const v of Object.values(rv[0].ventes)) if (v && v.productId) vendus.add(String(v.productId));
-    setD({ items: r.items && typeof r.items === 'object' ? r.items : null, liens: (r.liens && typeof r.liens === 'object') ? r.liens : {}, capturedAt: r.capturedAt || '', complet: r.complet === true, total: typeof r.total === 'number' ? r.total : null, compteurs: r.compteurs && typeof r.compteurs === 'object' ? r.compteurs : null, vendus, ventesKO: !Array.isArray(rv), inconnu: Array.isArray(r.inconnu) && r.inconnu.length > 0 });
+    setD(annoncesVcDe(rl[0] || {}, rv));
   }, []);
+  // (30 nov., magasin-local — décision de Julien du 30 nov. : « au démarrage, VRM affiche tout de suite les valeurs
+  // gardées sur l'appareil, marquées discrètement, puis les met à jour sans déplacer l'écran ») Tant que la lecture n'a
+  // pas répondu, la liste gardée sur l'appareil (src/magasin/appareil.js) est montrée, MARQUÉE « relu il y a… » et
+  // INERTE (aucun geste ne part d'une copie pas relue) ; rien n'est publié (`poserNombreAnnonces` attend le serveur).
+  const copieL = useLigne('vc_listings'), copieV = useLigne('vc_ventes');
+  const dCopie = React.useMemo(() => {
+    if (copieL.source !== 'appareil' || !copieL.etat || !copieL.etat.data) return undefined;
+    const x = copieL.etat.data;
+    return annoncesVcDe({ items: x.items, liens: x.liens, capturedAt: texteDe(x.capturedAt), complet: x.complet, total: x.total, compteurs: x.compteurs, inconnu: x.formeInconnue },
+      copieV.source === 'appareil' && copieV.etat && copieV.etat.data ? [{ ventes: copieV.etat.data.ventes == null ? null : copieV.etat.data.ventes }] : null);
+  }, [copieL, copieV]);
+  const deLAppareil = dLu === undefined && dCopie !== undefined;
+  const d = deLAppareil ? dCopie : dLu;
   useEffect(() => { relire(); }, [relire]);
   useEffect(() => {
     const f = (e) => { const x = e && e.detail; if (x && x.type === 'maj' && x.quoi === 'vestiaire') relire(); };
@@ -354,45 +388,69 @@ function AnnoncesVestiaire() {
         <section className="vrm-pf-liste vrm-vc-catalog" aria-label="Mes annonces Vestiaire" data-pf-liste="vestiaire" style={{ margin: 0 }}>
           {/* (11 nov.) Regroupées par compte quand un compte Vestiaire est ouvert (src/regroupeComptes.js, suit le flou). */}
           {!visibles.length ? <p className="vrm-pf-vide" data-vc-annonces-rien="">{tr('plateformes.rien')}</p> : null}
-          <ul className="vrm-pf-rangees sb-liste" data-sb-liste="" onClick={clicAvantSite}><ListeParCompte enLi unite="annonce" libelle="Compte ouvert sur Vestiaire" lignes={visibles} ouvert={vcOuvert} floute={(l) => vcFloute(vcOuvert, l.it.compte)} compteDe={(l) => String(l.it.compte == null ? '' : l.it.compte).trim()} nomDe={(id) => nomCompteVente('vestiaire', { compte: id }, {})} rendre={({ id, it, num, etat, mod, label, brut }) => {
+          {/* (30 nov., lot vestiaire-design — Julien : « les annonces Vestiaire Collective qui sont pas très belles ») UNE rangée
+              lisible d'un coup d'œil : la PHOTO d'abord (entière, sur blanc), le titre, le prix ; dessous la plaque du N°,
+              l'ÉTAT en étiquette (vert en ligne, encre « à corriger », gris en attente / refusée / à confirmer) et ce que
+              Vestiaire a lu (favoris, boost, depuis quand) ; à droite UN geste au plus (« Corriger », « Relier à Vinted »).
+              Mêmes données, mêmes règles, mêmes data-* qu'avant (identité, « — » pas su) : seule la présentation change.
+              Hors des classes `.vrm-pf-rangees` / `.vrm-ui-ligne*` (l'empilement du studio) : `.vrm-vcx-*`, plateformes.css. */}
+          <ul className="vrm-vcx-liste" data-sb-liste="" data-vcx-liste="" aria-label={tr('vcx.liste')} onClick={clicAvantSite}><ListeParCompte enLi unite="annonce" libelle="Compte ouvert sur Vestiaire" lignes={visibles} ouvert={vcOuvert} floute={(l) => vcFloute(vcOuvert, l.it.compte)} compteDe={(l) => String(l.it.compte == null ? '' : l.it.compte).trim()} nomDe={(id) => nomCompteVente('vestiaire', { compte: id }, {})} rendre={({ id, it, num, etat, mod, label, brut, vieille }) => {
             const flou = vcFloute(vcOuvert, it.compte);
             const prix = it.prix && isFinite(Number(it.prix.valeur)) ? (it.prix.devise && it.prix.devise !== 'EUR' ? `${Number(it.prix.valeur).toFixed(2).replace('.', ',')} ${it.prix.devise}` : fmt(it.prix.valeur)) : '—';
             // (20 nov., 5.410) Depuis quand : la date LUE chez Vestiaire (« en ligne depuis le … »), sinon la 1re lecture
             // par VRM, toujours dite « vue en ligne depuis au moins le … » (jamais présentée comme la date de mise en ligne).
             const depuisVc = etat === 'en-ligne' ? phraseEnLigneVc(it, tr, langueCourante() || 'fr') : '';
             const dVc = dateEnLigneVc(it);
+            // (30 nov.) Sur la carte, la même date en jours (« depuis 9 j », « depuis au moins 20 j ») ; la phrase entière en `title`.
+            const joursVc = dVc ? Math.max(0, Math.floor((Date.now() - dVc.t) / 86400000)) : null;
+            const depuisCourt = depuisVc && joursVc != null ? tr(dVc.exacte ? 'vcx.depuis' : 'vcx.depuisAuMoins', { n: joursVc }) : depuisVc;
             // (22 nov.) Ce que Vestiaire vient de trancher pour CETTE annonce (lu par l'extension entre deux lectures) : dit 7 jours.
             const evMod = it.moderation && (it.moderation.vers === 'validee' || it.moderation.vers === 'refusee') && Date.now() - Date.parse(it.moderation.at || '') < 7 * 86400000 && ((it.moderation.vers === 'validee' && etat === 'en-ligne') || (it.moderation.vers === 'refusee' && etat === 'refusee'))
               ? tr('vcmod.evt.' + it.moderation.vers, { quand: ageCourtVc(it.moderation.at) }) : '';
-            const extra = [it.boost === true ? 'boostée' : '', typeof it.favoris === 'number' ? `${it.favoris} favori${it.favoris > 1 ? 's' : ''}` : '', depuisVc, evMod && etat !== 'refusee' ? evMod : ''].filter(Boolean).join(' · ');
+            // L'étiquette : un mot court (le libellé long, lu ou expliqué, reste dans son `title`) et son ton, par la règle.
+            const ton = etat === 'en-ligne' ? 'vert' : (mod && vcModerationGeste(mod)) ? 'geste' : etat === 'vendue' ? 'neutre' : 'gris';
+            const court = tr('vcx.etat.' + (['en-ligne', 'attente', 'corriger', 'refusee', 'vendue', 'retiree', 'a-confirmer', 'pas-dit'].includes(etat) ? etat : 'autre'));
+            const titreEtat = brut ? `${label} — ${tr('vcx.etatLu', { mot: brut })}` : label;
+            // Ce qui suit l'étiquette : ce que Vestiaire a lu. Refusée : le moment si lu, et le motif — jamais lu ⇒ dit « pas dit »
+            // (aucun motif inventé). À confirmer : depuis quand elle n'est plus vue. « 0 favori » ne s'écrit pas.
+            const meta = etat === 'refusee' ? [evMod ? ageCourtVc(it.moderation.at) : '', tr('vcx.raisonPasDite')]
+              : etat === 'a-confirmer' ? [vieille ? String(label || '').replace(/^[^·]*·\s*/, '') : String(label || '').split(' — ')[0]]
+              : etat === 'autre' ? [brut]
+              : [it.boost === true ? tr('vcx.boostee') : '', typeof it.favoris === 'number' && it.favoris > 0 ? tr('vcx.favoris', { n: it.favoris }) : '', depuisCourt, evMod && etat === 'en-ligne' ? evMod : ''];
+            const metaTxt = meta.filter(Boolean).join(' · ');
             // (14 nov., proposition 62) Toucher l'annonce ouvre LA fiche de la paire (le N° lié à CE produit Vestiaire) ;
             // « Relier / Délier Vinted » y est rendu dans « Actions » (`DansFiche`).
             const flVc = attrsFicheLigne({ contexte: 'annonce', site: 'vestiaire', cle: 'v' + id, nums: num ? [String(num)] : [], photo: it.photo || '', titre: it.titre || '', prix: prix !== '—' ? prix : '' });
             // (16 nov.) Au téléphone, la rangée touchée MONTE à sa place : prix et favoris lus par Vestiaire, prix d'achat de SON N°.
             const avVc = attrsAvantSite({ site: 'vestiaire', id, prix: prix !== '—' ? prix : '', favoris: typeof it.favoris === 'number' ? it.favoris : null, num });
+            // UN geste au plus sur la rangée : « Corriger » (Vestiaire attend une correction) passe avant « Relier à Vinted » ;
+            // un geste qui ne tient pas sur la rangée reste joignable dans la fiche (`DansFiche`), comme avant.
+            const lie = !!lienDe(vcLoc.liens, id);
+            const reliable = !lie && etat !== 'retiree' && etat !== 'vendue' && vcReliable({ productId: id, item: it, liensPub: d.liens, liens: vcLoc.liens, cleNum });
+            const corriger = !!(mod && vcModerationGeste(mod));
+            const lien = lie
+              ? <button type="button" className="vrm-vcx-geste" data-vcx-geste="delier" data-vc-delier={id} onClick={() => defaireVc(id)}>{tr('vcx.delier')}</button>
+              : reliable
+                ? <button type="button" className="vrm-vcx-geste" data-vcx-geste="relier" data-vc-relier={id} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:lien-vc', { detail: { sens: 'vc', id, num: num || '', titre: it.titre || '', photo: it.photo || '', site: 'Vestiaire' } })); } catch (_) {} }}>{tr('vcx.relier')}</button>
+                : null;
             return (
-              <li key={id} {...flVc} {...avVc} className="vrm-ui-ligne vrm-pf-rangee sb-rangee-site" data-vc-annonce={id} data-vc-annonce-num={num || ''} data-vc-annonce-etat={etat} data-vc-depuis={dVc ? (dVc.exacte ? 'exacte' : 'au-moins') : ''} data-flou={flou ? '1' : '0'} style={flou ? STYLE_FLOU : undefined}>
-                {/* (14 nov., refonte visible) Une RANGÉE (photo 52, le N° et le nom, une ligne d'état, le prix),
-                    plus une carte photo de 300 px : on voit 8 annonces par écran d'iPhone. */}
-                <span className="vrm-ui-ligne-photo vrm-pf-photo-vc" aria-hidden="true"><PhotoVc src={it.photo}/></span>
-                <div className="vrm-ui-ligne-textes vrm-pf-textes">
-                  <strong className="vrm-ui-ligne-titre">{num ? <span className="vrm-pf-num" data-vc-annonce-numtxt="">N°{num}</span> : null}<span>{it.titre || (num ? `N°${num}` : 'Annonce sans titre lu')}</span></strong>
-                  {/* (15 nov., Annonces propre — Julien : « horriblement moche ») « Relier à Vinted » n'est plus un gros
-                      bloc sous la rangée : un lien court AU BOUT de la ligne d'état (« • En ligne · Relier à Vinted »),
-                      le même bouton, le même `data-vc-relier`, le même geste ; la fiche ouverte le porte toujours (DansFiche). */}
-                  <span className="vrm-ui-ligne-sous vrm-pf-sous-geste">
-                    <span className="vrm-pf-sous-texte"><span data-etat={etat === 'en-ligne' ? 'active' : etat === 'vendue' ? 'vendue' : 'autre'} data-vc-moderation={mod || undefined} data-vc-moderation-geste={mod && vcModerationGeste(mod) ? '1' : undefined} className={mod ? (vcModerationGeste(mod) ? 'vrm-vc-mod vrm-vc-mod-geste' : 'vrm-vc-mod') : undefined} title={brut ? 'État lu sur Vestiaire' : undefined}>{etat === 'refusee' && evMod ? evMod : label}</span>{mod && vcModerationGeste(mod) ? <> · <a className="vrm-lvc-geste sb-lien" data-vc-corriger={id} href={VC_MES_ARTICLES} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{tr('vcmod.corrigerGeste')}</a></> : null}{num ? '' : etat === 'retiree' ? ' · Sans N° (retirée)' : ' · N° en attente'}{extra ? ` · ${extra}` : ''}</span>
-                    <DansFiche cle={flVc['data-fiche-ligne']}><span className="vrm-pf-gestes">
-                      {/* (3 nov.) Un seul N° pour l'article aussi en ligne sur Vinted : SON toucher relie. */}
-                      {lienDe(vcLoc.liens, id)
-                        ? <button type="button" className="vrm-lvc-geste sb-lien" data-vc-delier={id} onClick={() => defaireVc(id)}>Délier Vinted</button>
-                        : etat !== 'retiree' && etat !== 'vendue' && vcReliable({ productId: id, item: it, liensPub: d.liens, liens: vcLoc.liens, cleNum })
-                          ? <button type="button" className="vrm-lvc-geste sb-lien" data-vc-relier={id} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:lien-vc', { detail: { sens: 'vc', id, num: num || '', titre: it.titre || '', photo: it.photo || '', site: 'Vestiaire' } })); } catch (_) {} }}>Relier à Vinted</button>
-                          : null}
-                    </span></DansFiche>
+              <li key={id} {...flVc} {...avVc} className="vrm-vcx sb-rangee-site" data-vc-annonce={id} data-vc-annonce-num={num || ''} data-vc-annonce-etat={etat} data-vcx-ton={ton} data-vc-depuis={dVc ? (dVc.exacte ? 'exacte' : 'au-moins') : ''} data-flou={flou ? '1' : '0'} style={flou ? STYLE_FLOU : undefined}>
+                <span className="vrm-vcx-photo" data-vcx-photo="" aria-hidden="true"><PhotoVc src={it.photo}/></span>
+                <div className="vrm-vcx-corps">
+                  <strong className="vrm-vcx-titre" data-vcx-titre="" title={it.titre || undefined}>{it.titre || tr('vcx.sansTitre')}</strong>
+                  <span className="vrm-vcx-ligne">
+                    {num ? <Plaque numero={num}/> : <span className="vrm-vcx-num-attente" data-vcx-num-attente="">{etat === 'retiree' ? tr('vcx.numRetiree') : tr('vcx.numAttente')}</span>}
+                    <span className="vrm-vcx-etat" data-vcx-etat={etat} data-vcx-ton={ton} data-vc-moderation={mod || undefined} data-vc-moderation-geste={corriger ? '1' : undefined} title={titreEtat}>{court}</span>
                   </span>
+                  {metaTxt ? <span className="vrm-vcx-meta" data-vcx-meta="" data-vcx-raison={etat === 'refusee' ? 'pas-dit' : undefined} title={depuisVc && depuisCourt !== depuisVc ? metaTxt.replace(depuisCourt, depuisVc) : metaTxt}>{metaTxt}</span> : null}
                 </div>
-                <b className="vrm-ui-ligne-valeur" data-vc-annonce-prix={it.prix ? String(it.prix.valeur) : ''} title={it.prix && it.prix.cle ? 'Prix lu sur Vestiaire' : undefined}>{prix}</b>
+                <div className="vrm-vcx-droite">
+                  <b className="vrm-vcx-prix" data-vcx-prix="" data-vc-annonce-prix={it.prix ? String(it.prix.valeur) : ''} title={prix === '—' ? tr('vcx.prixPasLu') : (it.prix && it.prix.cle ? 'Prix lu sur Vestiaire' : undefined)}>{prix}</b>
+                  {corriger
+                    ? <a className="vrm-vcx-geste" data-vcx-geste="corriger" data-vc-corriger={id} href={VC_MES_ARTICLES} target="_blank" rel="noreferrer" aria-label={tr('vcmod.corrigerGeste')} onClick={(e) => e.stopPropagation()}>{tr('vcx.corriger')} ↗</a>
+                    : lien ? <DansFiche cle={flVc['data-fiche-ligne']}>{lien}</DansFiche> : null}
+                  {corriger && lien ? <DansFiche cle={flVc['data-fiche-ligne']} seulementFiche>{lien}</DansFiche> : null}
+                </div>
                 <span className="sb-avant-place" data-sb-avant-place=""/>
               </li>
             );
@@ -425,9 +483,11 @@ function AnnoncesVestiaire() {
   // (14 nov., refonte visible) Plus de carte autour de la liste ni de titre redit sous l'onglet « Annonces » :
   // le titre reste pour un lecteur d'écran ; la liste commence tout de suite.
   return (
-    <div className="vrm-pf-vc" data-pf-vc="">
+    <div className="vrm-pf-vc" data-pf-vc="" data-magasin-source={deLAppareil ? 'appareil' : undefined} style={{ position: 'relative' }}>
       <h2 className="vrm-sr">Tes annonces Vestiaire</h2>
-      {corps}
+      {/* La mention flotte (hors du flux) : quand la relecture arrive, elle part sans que rien ne bouge. */}
+      {deLAppareil ? <ReluIlYa entree={copieL} style={{ position: 'absolute', top: -18, right: 0, pointerEvents: 'none' }}/> : null}
+      <div inert={deLAppareil ? '' : undefined} aria-busy={deLAppareil ? 'true' : undefined}>{corps}</div>
     </div>
   );
 }
@@ -629,11 +689,11 @@ function PublierVestiaire({ comptes }) {
 // est `aExpedierVc` (l'état le plus frais gagne), les mots viennent des étapes LUES, jamais le code de
 // Vestiaire (« IN_PROGRESS » s'écrivait tel quel). `v` est déjà passée par `venteVcFraiche`.
 function etapeVenteVc(v, depart = null, fait = null) {
-  const ev = etatVenteVc(v, { fait, depart: v && v.aExpedier === true ? depart : null });
-  return { etape: ev.cle, rang: RANG_ETAT_VC[ev.cle] == null ? null : RANG_ETAT_VC[ev.cle], etatVc: ev, departLu: ev.cle === 'envoyeeTransporteur' ? depart : null };
+  const ev = etatVenteVc(v, { fait, depart });   // (4 déc.) la preuve du transporteur vaut pour toute vente (la règle du panneau)
+  return { etape: ev.cle, rang: RANG_ETAT_VC[ev.cle] == null ? null : RANG_ETAT_VC[ev.cle], etatVc: ev, departLu: depart || null   /* (4 déc.) gardée pour toute vente : `etatLigneVc` rend le même statut */ };
 }
 // Les clés d'une vente qui attend SON geste d'envoi : la tête « N à expédier » les compte, la ligne les dit.
-const CLES_A_EXPEDIER_VC = new Set(['aExpedier', 'aExpedierSansDate', 'aExpedierPassee', 'aExpedierAujourdhui', 'aExpedierDemain']);
+const CLES_A_EXPEDIER_VC = new Set(['aExpedier', 'aExpedierSansDate', 'aExpedierPassee', 'aVerifierPassee', 'aExpedierAujourdhui', 'aExpedierDemain']);
 // ⟦← App.jsx #11⟧
 // Le prix d'achat d'une vente Vestiaire : celui SAISI pour son N°
 // (`vinted_buyprice_by_num`, la source de Vinted et Leboncoin, §11) — seulement
@@ -677,6 +737,42 @@ const etatLigneVc = (v, fait) => {
 // (`montantRecuVc`) en second. Aucun total ne lit ceci : l'affichage seulement.
 const prixVenteLu = (v) => { const p = v && v.prixVente; return p && typeof p === 'object' && p.cle === 'sellerPrice' && String(p.devise || '').toUpperCase() === 'EUR' && typeof p.valeur === 'number' && Number.isFinite(p.valeur) && p.valeur > 0 ? Math.round(p.valeur * 100) / 100 : null; };
 // ⟦← App.jsx #12⟧
+// (1er déc., « Vestiaire nickel ») LE TOUT, en tête de « Tes ventes Vestiaire » : combien d'annulées, en cours,
+// finalisées ; ce qui est vendu, le bénéfice des finalisées (couverture dite), l'argent à venir et sa date estimée.
+// Les règles partagées (`resumeVentesVc`) ; un montant pas sûr n'est jamais 0 (« au moins »), un bénéfice sans
+// prix d'achat est « — ». Chaque nombre porte son attribut (`data-vc-res-*`) : les bancs jugent le nombre.
+function ResumeVentesVc({ liste }) {
+  const r = resumeVentesVc(liste, { achat: achatVc });
+  const eur = (x) => `${eurosLigne(x)}\u00a0€`;
+  const tuile = { background: C.bg2 || 'transparent', border: `1px solid ${C.border}`, borderRadius: 12, padding: '8px 10px', minHeight: 44, display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0 };
+  const lib = { fontSize: 12, color: C.muted, lineHeight: 1.3 };
+  const val = { fontSize: 17, fontWeight: 700, color: C.text, fontVariantNumeric: 'tabular-nums', lineHeight: 1.25, overflowWrap: 'anywhere' };
+  const pied = { fontSize: 11.5, color: C.muted, lineHeight: 1.3 };
+  const grille = { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 };
+  return (
+    <div data-vc-ventes-res="" style={{ display: 'grid', gap: 8, marginBottom: 10 }}>
+      <div style={grille}>
+        <div style={tuile} data-vc-res-encours={r.enCours}><span style={lib}>{tr('vcventes.res.enCours')}</span><span style={val}>{r.enCours}</span></div>
+        <div style={tuile} data-vc-res-finalisees={r.finalisees}><span style={lib}>{tr('vcventes.res.finalisees')}</span><span style={val}>{r.finalisees}</span></div>
+        <div style={tuile} data-vc-res-annulees={r.annulees}><span style={lib}>{tr('vcventes.res.annulees')}</span><span style={val}>{r.annulees}</span></div>
+      </div>
+      <div style={grille}>
+        <div style={tuile} data-vc-res-vendu={Math.round(r.vendu.eur * 100)} data-vc-res-vendu-manque={r.vendu.manque}>
+          <span style={lib}>{tr('vcventes.res.vendu')}</span><span style={val}>{r.vendu.n || !r.vendu.manque ? eur(r.vendu.eur) : PAS_SU.vide}</span>
+          {r.vendu.manque ? <span style={pied}>{tr('vcventes.res.auMoins')}</span> : null}
+        </div>
+        <div style={tuile} data-vc-res-benefice={r.benefice.eur == null ? '' : Math.round(r.benefice.eur * 100)} data-vc-res-benefice-sur={r.benefice.sur} data-vc-res-benefice-n={r.benefice.n}>
+          <span style={lib}>{tr('vcventes.res.benefice')}</span><span style={val}>{r.benefice.eur == null ? PAS_SU.vide : eur(r.benefice.eur)}</span>
+          {r.benefice.sur && r.benefice.n < r.benefice.sur ? <span style={pied}>{tr('vcventes.res.sur', { n: r.benefice.n, total: r.benefice.sur })}</span> : null}
+        </div>
+        <div style={tuile} data-vc-res-avenir={Math.round(r.aVenir.eur * 100)} data-vc-res-avenir-prevu={r.aVenir.prevu ? jourParis(r.aVenir.prevu) : ''}>
+          <span style={lib}>{tr('vcventes.res.aVenir')}</span><span style={val}>{r.aVenir.n || !r.aVenir.manque ? eur(r.aVenir.eur) : PAS_SU.vide}</span>
+          {r.aVenir.prevu ? <span style={pied}>{tr('vcventes.res.vers', { date: dateCourteVc(new Date(r.aVenir.prevu).toISOString()) })}</span> : r.aVenir.manque ? <span style={pied}>{tr('vcventes.res.auMoins')}</span> : null}
+        </div>
+      </div>
+    </div>
+  );
+}
 // UNE LIGNE DE VENTE VESTIAIRE (écran Ventes) — `LigneVenteCompacte`, comme Vinted.
 function LigneVenteVc({ v, fait, enV, flou, i = 0 }) {
   const lb = beneficeVc(v, fait);
@@ -835,7 +931,7 @@ function VentesVestiaire({ comptes }) {
   else {
     // (15 nov.) Chaque vente passe par `venteVcFraiche` : `aExpedier` = l'état le plus FRAIS (une frise
     // « envoi fait » lue après la liste « à expédier » l'emporte), la même règle que Colis et Ma journée.
-    const partisFrais = departsVc({ ...d, departs: vcLoc.departs });
+    const partisFrais = departsVc({ ...d, departs: vcLoc.departs }, null, { toutes: true });
     const liste = ordreRecent(Object.entries(d.ventes).filter(([, v]) => v && typeof v === 'object').map(([id, v0]) => {
       const v = venteVcFraiche(v0, d.lectures);
       const num = numVcVente(v, d.liens, vcLoc.auto);
@@ -856,6 +952,7 @@ function VentesVestiaire({ comptes }) {
           {liste.length} vente{liste.length > 1 ? 's' : ''} vue{liste.length > 1 ? 's' : ''} · <b data-vc-a-expedier={aExp.length} style={{ color: C.text }}>{tr('vcventes.aExpedierTete', { n: aExp.length })}</b>{lue && !lue.complet ? ' ' + tr('vcventes.auMoins') : ''}{derniere ? `, lues ${ageCourtVc(derniere)}` : ''}.
           {!lue ? <> La liste « Articles à expédier » n'a pas encore été lue : {geste}.</> : null}
         </div>
+        <ResumeVentesVc liste={liste}/>
         {/* La liste groupée de Vinted (`vrm-ventes-liste`) : une ligne par vente, filet fin. */}
         <div className="vrm-ventes-liste" data-vc-ventes-liste="" style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,overflow:'hidden',boxShadow:C.shadow||'none'}}>
           <div className="vrm-ledger-heading" aria-hidden="true"><span>Article</span><span className="vrm-ledger-state-heading">État</span><span>Montant</span></div>
@@ -927,10 +1024,10 @@ function FilVestiaire({ conv, num, titre, envoi, annonce = false, offre = null, 
   const [envoiFil, setEnvoiFil] = React.useState(null);
   const relire = React.useCallback(async () => {
     try {
-      const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_fil_${encodeURIComponent(conv)}&select=messages:data->messages,page:data->>page,at:data->>capturedAt`, { headers: sbAuth() });
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_fil_${encodeURIComponent(conv)}&select=messages:data->messages,page:data->>page,at:data->>capturedAt,compte:data->>compte`, { headers: sbAuth() });
       if (!r.ok) throw new Error('lecture');
       const j = await r.json();
-      setFil(j && j[0] ? { messages: Array.isArray(j[0].messages) ? j[0].messages : [], page: j[0].page || '', at: j[0].at || '' } : { messages: null });
+      setFil(j && j[0] ? { messages: Array.isArray(j[0].messages) ? j[0].messages : [], page: j[0].page || '', at: j[0].at || '', compte: String(j[0].compte || '') } : { messages: null });
     } catch (_) { setFil(null); }
   }, [conv]);
   React.useEffect(() => { relire(); }, [relire]);
@@ -965,22 +1062,30 @@ function FilVestiaire({ conv, num, titre, envoi, annonce = false, offre = null, 
     dejaLu={!!(envoiFil && fil && dejaDansFil(fil.messages, envoiFil.texte, envoiFil.depuis))}/>;
   const resultat = res && <div role="status" data-vc-resultat={res.ton} style={{ fontSize: 13, color: res.ton === 'ko' ? C.warn : res.ton === 'ok' ? C.text : C.muted, lineHeight: 1.5, marginBottom: 8 }}>{res.texte}</div>;
   let pied;
-  // (20 nov., décision de Julien) Répondre se fait dans le panneau de l'extension, sur Vestiaire, dans CETTE conversation.
+  // (24 nov., Julien : « répondre à mes messages […] si l'extension est connectée ») Répondre DEPUIS VRM, par la porte
+  // (src/agir/peutAgir.js) : le compte du fil (`vc_fil.compte`, rangé par l'extension) doit être celui d'un onglet
+  // Vestiaire d'une extension connectée ; sinon le champ reste visible, éteint, avec la raison et le geste.
   void peut; void envoyer; void resultat;
+  // (4 déc., lot parite-app) SES réponses rapides et « Traduire », comme dans un fil Vinted (la même règle, `site` passé) :
+  // un toucher REMPLIT le champ, rien ne part ; la traduction se fait sur l'appareil, sinon une ligne le dit.
+  const messagesFilVc = fil && Array.isArray(fil.messages) ? fil.messages : [];
+  const rrMessagesVc = messagesFilVc.filter((m) => m && typeof m.t === 'string').map((m) => ({ deMoi: m.deMoi === true, texte: String(m.t || '') }));
+  const textesAutreVc = messagesFilVc.filter((m) => m && m.deMoi === false && m.t).slice(-6).map((m) => String(m.t));
   if (fil && fil.messages) pied = (
-    <div className="vrm-chat-foot" data-vc-repondre="panneau" style={{ borderTop: `1px solid ${C.border}`, background: C.card, padding: 12 }}>
-      <BoutonExtension action="repondre" site="vestiaire" ids={[String(conv)]} large/>
+    <div className="vrm-chat-foot" data-vc-repondre="app" style={{ borderTop: `1px solid ${C.border}`, background: C.card, padding: 12 }}>
+      <ComposerReponse site="vestiaire" compte={fil.compte || ''} conv={conv} max={1000} puces={<ReponsesRapidesP puces site="vestiaire" messages={rrMessagesVc} vars={{ pseudo: '', article: titre || '', taille: '', prix: null, prix_mini: null }} reglage={load('vrm_reponses_rapides', null)} onChoisir={(t) => remplirReponse('vestiaire', conv, t)}/>}/>
     </div>
   );
   else if (fil !== undefined) pied = <PiedSansEnvoi lien={lien} texteLien="Ouvrir sur Vestiaire ↗" raison="Sans le texte de la conversation, VRM ne répond pas d'ici."/>;
   return (
-    <CadreFil etiquette="Conversation Vestiaire" onFermer={onFerme} attrs={{ 'data-vc-fil-ouvert': conv }}>
+    <CadreFil etiquette={tr('a11y.conversationSur', { site: 'Vestiaire' })} onFermer={onFerme} attrs={{ 'data-vc-fil-ouvert': conv }}>
       <TeteFil onFermer={onFerme} nom={num ? `N°${num}` : 'Conversation pas reliée à un article VRM'} titre={titre || ''} compte="Vestiaire"/>
       {/* (12 nov.) L'offre de CET article (même productId, §5), en carte, en tête du fil : ses gestes seulement
           quand c'est à lui de répondre (`OffresVestiaire`, recettes apprises, inchangé). */}
       {offre ? <div className="vrm-vc-fil-offre" data-vc-fil-offre="" style={{ padding: '10px 16px 0', flexShrink: 0 }}>{offre}</div> : null}
       <div className="vrm-chat-history" style={{ flex: 1, overflow: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {fil && fil.messages ? <AlerteArnaque site="vestiaire" lien={lien} messages={fil.messages}/> : null}
+        {fil && fil.messages ? <TraductionAbsente textes={textesAutreVc}/> : null}
         {corps}
         {envoiVu}
       </div>
@@ -1007,7 +1112,7 @@ function MessagesVestiaire() {
   const relire = React.useCallback(async () => {
     try {
       // (1er nov.) Relues une fois sur un échec passager (`lireBaseRelue`).
-      const [jm, jl, jf, je, jo, jr, ja] = await Promise.all([
+      const [jm, jl, jf, je, jo, jr, ja, ju] = await Promise.all([
         lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_messages&select=compteur:data->compteur,compteurs:data->compteurs,conversations:data->conversations,lecture:data->lecture`),
         lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_listings&select=liens:data->liens,items:data->items`),
         // 5.295 : les fils lus, en SCALAIRES (§4.4 : jamais le texte de tous les fils d'un coup).
@@ -1018,13 +1123,15 @@ function MessagesVestiaire() {
         lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres_recette&select=accepter:data->accepter,refuser:data->refuser,contre:data->contre,favori:data->favori`),
         // 5.392 : les personnes qui ont aimé, en NOMBRES par article (jamais qui : l'extension les garde dans son navigateur).
         lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_aimes&select=produits:data->produits,envoi:data->envoi,capturedAt:data->>capturedAt`),
+        // 5.472 (`vccontreoffre`) : la contre-offre apprise de SA contre-offre à la main (oui / non) — sinon « Contre-offre » éteint.
+        lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres_ui&select=c:data->contre->appris`).catch(() => null),
       ]);
       if (!Array.isArray(jm) || !Array.isArray(jl)) throw new Error('lecture');
       const r = (jm && jm[0]) || {};
       const fils = {};
       for (const x of (Array.isArray(jf) ? jf : [])) { const id = String(x.id || '').replace(/^vc_fil_/, ''); if (id) fils[id] = x; }
       setD({ compteur: r.compteur || null, compteurs: r.compteurs || null, conversations: r.conversations || null, lecture: r.lecture || null, liens: (jl && jl[0] && jl[0].liens) || {}, items: (jl && jl[0] && jl[0].items) || {},
-        offres: Array.isArray(jo) ? (jo[0] || {}) : null, recettesOffres: Array.isArray(jr) ? (jr[0] || {}) : null,
+        offres: Array.isArray(jo) ? (jo[0] || {}) : null, recettesOffres: Array.isArray(jr) ? (jr[0] || {}) : null, apprisContre: Array.isArray(ju) ? (ju[0] ? ju[0].c === true : false) : null,
         aimes: Array.isArray(ja) ? (ja[0] || {}) : null,
         fils: Array.isArray(jf) ? fils : null, envoi: Array.isArray(je) ? (je[0] ? { appris: je[0].appris === true,
           // (3 nov.) L'ouverture d'une conversation (`/chat/channel/`) notée à tort comme un essai d'envoi par les 5.295-5.316 : pas un essai.
@@ -1045,7 +1152,12 @@ function MessagesVestiaire() {
   if (d === undefined) corps = <div role="status" data-vc-messages="charge" style={{ ...style, padding: '12px 0' }}>{PAS_SU.enCours}</div>;
   // (5 nov., chantier G, revue 1.10) La panne par `EtatPanne`, avec SON « Réessayer ».
   else if (d === null) corps = <div data-vc-messages="pas-su"><EtatPanne quoi="Tes messages Vestiaire" raison="Rien n’est perdu : c’est la lecture qui a échoué." onReessayer={() => { setD(undefined); return relire(); }}/></div>;
-  else if (!d.compteur && !d.conversations && !(d.fils && Object.keys(d.fils).length)) corps = <div data-vc-messages="jamais" style={style}>Pas encore relevés. Ouvre Vestiaire dans le navigateur où l'extension VRM est installée{extSait('vcmessages') === 'retard' ? <> — mise à jour en <b>{EXT_CAPACITES.vcmessages}</b> d'abord</> : ''}.</div>;
+  // (28 nov., sites soignés) Dit comme la page de connexion eBay : la tuile, les étapes, UN geste.
+  else if (!d.compteur && !d.conversations && !(d.fils && Object.keys(d.fils).length)) corps = <EtatSite site="vestiaire" sorte="jamais" titre={tr('ss.msg.jamais.titre', { site: 'Vestiaire' })}
+    etapes={[tr('ss.msg.vc.etape.1'), tr('ss.msg.etape.2'), tr('ss.msg.etape.3')]}
+    action={{ libelle: tr('ss.manque.ouvrir', { site: 'Vestiaire' }) + ' ↗', href: lien, attrs: { 'data-ouvrir-messages-vc': '' } }}
+    note={extSait('vcmessages') === 'retard' ? tr('ss.msg.majExt', { v: EXT_CAPACITES.vcmessages }) : ''}
+    attrs={{ 'data-vc-messages': 'jamais' }}/>;
   else {
     const nl = nonLusVestiaire(d.compteur, d.compteurs);
     const n = nl ? nl.n : null;
@@ -1076,8 +1188,10 @@ function MessagesVestiaire() {
     // en haut ne restent que les offres dont la conversation n'est pas ouverte (le même prix jamais deux fois).
     const pidOuvert = choisie && choisie.pid ? choisie.pid : '';
     const offresDu = (garder) => (offresEtat.etat === 'lu' ? { ...offresEtat, aTrancher: offresEtat.aTrancher.filter((o) => garder(o.produit)), enAttente: offresEtat.enAttente.filter((o) => garder(o.produit)) } : offresEtat);
-    const propsOffres = { recettes: d.recettesOffres, cap: extSait('vcoffrerepondre'), numDe: (pid) => cleNum((pid && d.liens[pid]) || ''),
-      envoyer: async (m) => { const r = await vmrCmd(m, 45000); relire(); return r; }, Photo: PhotoOffreVc };
+    const propsOffres = { recettes: d.recettesOffres, cap: extSait('vcoffrerepondre'), apprisContre: d.apprisContre, numDe: (pid) => cleNum((pid && d.liens[pid]) || ''),
+      envoyer: async (m) => { const r = await vmrCmd(m, 45000); relire(); return r; }, Photo: PhotoOffreVc,
+      // (30 nov., 5.467) SON plancher, par le N° de l'article (identité) : prix mini, sinon achat + 10 % — dit avant d'accepter.
+      plancherDe: (pid) => plancherOffreVc(cleNum((pid && d.liens[pid]) || ''), load('vinted_annonce_numeros', {}) || {}, load('vinted_buyprice_by_num', {}) || {}) };
     const offreFil = pidOuvert && offresEtat.etat === 'lu' && (offresEtat.aTrancher.some((o) => o.produit === pidOuvert) || offresEtat.enAttente.some((o) => o.produit === pidOuvert))
       ? <OffresVestiaire etat={offresDu((p) => p === pidOuvert)} {...propsOffres}/> : null;
     corps = (
@@ -1134,7 +1248,40 @@ function MessagesVestiaire() {
     </div>
   );
 }
-export { PublierVestiaire, AnnoncesVestiaire, MessagesVestiaire, VentesVestiaire, ClePhotoroom, FilVestiaire, ficheDuNumero };
+// (30 nov., ext. 5.467 `vcaccepteroffre`) LES OFFRES VESTIAIRE DANS « MESSAGES » (tous les sites). Depuis le 20 nov. soir, Messages
+// montre toujours tous ses sites (`rendreTache`) : l'écran Messages · Vestiaire — et ses offres — n'était plus joignable (le
+// lien de Ma journée `?tab=messages&site=vestiaire` menait à la liste commune, sans offre). Les offres REÇUES (et envoyées)
+// s'affichent donc ici, en tête de Messages, seulement s'il y en a ; rien lu ⇒ rien (jamais « 0 offre »).
+function OffresVestiaireMessages() {
+  const [d, setD] = React.useState(undefined);
+  const relire = React.useCallback(async () => {
+    const [jo, jr, jl, ju] = await Promise.all([
+      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres&select=offres:data->offres,lecture:data->lecture,capturedAt:data->>capturedAt`),
+      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres_recette&select=accepter:data->accepter,refuser:data->refuser,contre:data->contre`),
+      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_listings&select=liens:data->liens`),
+      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres_ui&select=c:data->contre->appris`).catch(() => null),   // 5.472
+    ]);
+    if (!Array.isArray(jo)) { setD(null); return; }
+    setD({ offres: jo[0] || {}, recettes: Array.isArray(jr) ? (jr[0] || {}) : null, apprisContre: Array.isArray(ju) ? (ju[0] ? ju[0].c === true : false) : null, liens: (Array.isArray(jl) && jl[0] && jl[0].liens) || {} });
+  }, []);
+  React.useEffect(() => { relire(); }, [relire]);
+  React.useEffect(() => {
+    const f = (e) => { const x = e && e.detail; if (x && x.type === 'maj' && x.quoi === 'vestiaire') relire(); };
+    window.addEventListener('vrm:ext', f); return () => window.removeEventListener('vrm:ext', f);
+  }, [relire]);
+  if (!d) return null;
+  const etat = offresVestiaire(d.offres);
+  if (etat.etat !== 'lu' || (!etat.aTrancher.length && !etat.enAttente.length)) return null;
+  const numDe = (pid) => cleNum((pid && d.liens[pid]) || '');
+  return (
+    <div className="vrm-msg-offres-vc" data-msg-offres-vc={etat.aTrancher.length} style={{ padding: '12px 16px 0' }}>
+      <OffresVestiaire etat={etat} recettes={d.recettes} apprisContre={d.apprisContre} cap={extSait('vcoffrerepondre')} numDe={numDe} Photo={PhotoOffreVc}
+        envoyer={async (m) => { const r = await vmrCmd(m, 45000); relire(); return r; }}
+        plancherDe={(pid) => plancherOffreVc(numDe(pid), load('vinted_annonce_numeros', {}) || {}, load('vinted_buyprice_by_num', {}) || {})}/>
+    </div>
+  );
+}
+export { ResumeVentesVc, PublierVestiaire, AnnoncesVestiaire, MessagesVestiaire, VentesVestiaire, ClePhotoroom, FilVestiaire, ficheDuNumero, OffresVestiaireMessages };
 
 // (22 nov., Julien : « sur Vestiaire, voir quand une annonce est en attente de validation ») CE QUE VESTIAIRE COMPTE,
 // par compte : en attente de validation · en attente de photos (un geste : ambre) · refusées. Les nombres viennent de

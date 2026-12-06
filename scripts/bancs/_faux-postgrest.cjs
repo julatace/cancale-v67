@@ -34,7 +34,7 @@ function fauxPostgrest({ schemas = {}, absentes = new Set(), fermees = new Set()
         case 'neq': return !egal(x, v);
         case 'is': return v === 'null' ? x == null : v === 'true' ? x === true : x === false;
         case 'in': { const vals = v.replace(/^\(|\)$/g, '').split(',').map((s) => s.replace(/^"|"$/g, '')); return vals.some((y) => egal(x, y)); }
-        case 'like': { const re = new RegExp('^' + v.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/%/g, '.*') + '$'); return x != null && re.test(String(x)); }
+        case 'like': { const re = require(require('path').join(__dirname, '..', '_like.cjs')).likeRegex(v); return x != null && re.test(String(x)); }
         // (16 nov.) Une colonne NOMBRE se compare en nombre (comme Postgres : 100 < 282, jamais « "100" < "50" »).
         case 'gt': return x != null && (num(x, v) ? Number(x) > Number(v) : String(x) > v);
         case 'gte': return x != null && (num(x, v) ? Number(x) >= Number(v) : String(x) >= v);

@@ -98,3 +98,9 @@ export function offresJourneeVc(etat, maintenant = Date.now(), max = 4) {
   const l = etat.aTrancher.slice().sort((a, b) => (a.expire == null ? Infinity : a.expire) - (b.expire == null ? Infinity : b.expire));
   return { lignes: l.slice(0, max).map((o) => ({ ...o, bientot: expireBientot(o, maintenant) })), reste: Math.max(0, l.length - max), total: l.length };
 }
+
+// L'écart de l'offre au prix affiché, en % (seulement sous le prix ; prix pas su ⇒ null).
+export function ecartOffreVc(o) {
+  const off = o && Number(o.offre), ini = o && Number(o.initial);
+  return Number.isFinite(off) && Number.isFinite(ini) && off > 0 && ini > 0 && off < ini ? Math.round((1 - off / ini) * 100) : null;
+}

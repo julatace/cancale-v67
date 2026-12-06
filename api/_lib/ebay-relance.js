@@ -124,6 +124,11 @@ export function jugerRelance(lu, demande, { mk = null, devise = 'EUR' } = {}) {
   if (!k) return refus(409, 'sans-identite', `Cette annonce ne porte pas de référence VRM-n° : VRM ne sait pas ${MV().quelle} elle vend, il ne la remet pas en vente.`);
   const t = Date.parse(lu.debut || '');
   const num = numeroExterne(k, itemId, 'ebayAnnonces', Number.isFinite(t) ? t : null, mk);
+  // (4 déc.) Un SKU d'avant la remise à zéro (« VRM-230 » = B230) : eBay le
+  // recopierait sur une annonce NEUVE (nouvel ItemID, absent de la carte, datée
+  // après la coupure), qui désignerait alors la NOUVELLE paire 230 (§5 : un
+  // ancien numéro ne se redonne jamais). Refusé, au clic comme au moteur E4.
+  if (num && num !== k) return refus(409, 'numero-ambigu', `Cette annonce eBay porte « VRM-${k} » d'avant la remise à zéro de tes numéros : elle désigne l'${MV().ancienne} ${num}. La remettre en vente ferait passer cette référence sur ${MV().nouvelle} ${k} — termine-la et republie ${MV().le} — rien n'a été envoyé à eBay.`);
   if (num !== voulu) return refus(409, 'identite', `Cette annonce est celle du N°${num || '?'}, pas du N°${voulu} — rien n'a été envoyé.`);
   // LE PRIX VU, au centime, dans la devise du compte.
   const vu = centimes(demande && demande.prixVu), chez = centimes(lu.prix);

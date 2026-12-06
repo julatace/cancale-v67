@@ -11,18 +11,40 @@
 // Montrée seulement à un compte NOUVEAU (inscrit à partir du jour de la mise en ligne, `DEBUT_BIEN_DEMARRER`), jamais
 // au propriétaire de l'installation (Julien) ni dans l'exemple, tant qu'une étape reste, et jusqu'à son « × » (rangé
 // dans `CLE_BIEN_DEMARRER`, synchronisé). Une date d'inscription pas sue ⇒ cachée. Module PUR (aucune lecture).
+// ⚠️ (1er déc., lot demarrage-visible — Julien : « il ne doit pas y avoir de frictions ») TROIS étapes seulement :
+//   extension  installée ET connectée à CE compte VRM (l'état de l'extension le dit : `vrm.connecte` et le même
+//              `user_id`) — une extension qui répond mais n'est pas connectée reste « à faire », avec la raison ;
+//   compte     un compte relié (Vinted, ou Leboncoin / Vestiaire / eBay) ;
+//   lecture    les premiers chiffres LUS.
+// Le N° et le statut fiscal ne sont plus des étapes de la carte (ils vivent dans « Configure VRM » et Paramètres).
 // ══════════════════════════════════════════════════════════════════════════════
-export const ETAPES_BIEN_DEMARRER = Object.freeze(['extension', 'compte', 'lecture', 'numeros', 'fiscal']);
+export const ETAPES_BIEN_DEMARRER = Object.freeze(['extension', 'compte', 'lecture']);
 export const CLE_BIEN_DEMARRER = 'vrm_bien_demarrer';
 export const DEBUT_BIEN_DEMARRER = '2026-11-21';
 
 const etat = (v) => (v === true ? 'fait' : v === false ? 'afaire' : 'passu');
 
 // Les preuves : { extension, comptes, lecture, numeros, fiscal } — chacune true · false · null/undefined (pas su).
+// (23 nov., lot demarrage-guide) `autres` : un compte Leboncoin, Vestiaire ou eBay RELIÉ (lu) compte aussi — un vendeur qui
+// ne vend pas sur Vinted réussit son démarrage. Vinted relié OU un autre site relié ⇒ fait ; les deux lus vides ⇒ à faire ;
+// sinon pas su (jamais coché sur un silence).
+const ouLu = (a, b) => (a === true || b === true ? true : a === false && b === false ? false : null);
+// `extension` : true (installée ET connectée à ce compte VRM) · false (répond mais pas connectée, ou à un autre compte
+// VRM) · null (pas su). Un compte relié la prouve aussi (un compte ne se relie que par elle).
 export function etapesBienDemarrer(p = {}) {
+  p = { ...p, comptes: p.autres === undefined ? p.comptes : ouLu(p.comptes, p.autres) };
   const compte = p.comptes === true;
   const extension = p.extension === true || compte ? true : p.extension;
   return ETAPES_BIEN_DEMARRER.map((cle) => ({ cle, etat: etat(cle === 'extension' ? extension : cle === 'compte' ? p.comptes : p[cle]) }));
+}
+// L'état de l'extension ICI, en preuve : `present` (elle répond dans ce navigateur), `etat` (sa dernière réponse,
+// `vrm: { connecte, user_id }`), `uid` (le compte VRM de la page). true seulement si connectée au MÊME compte.
+export function preuveExtensionConnectee({ present, etat = null, uid = '' } = {}) {
+  if (!present) return null;
+  const v = etat && etat.vrm;
+  if (!v || typeof v.connecte !== 'boolean') return null;
+  if (v.connecte !== true) return false;
+  return !!uid && String(v.user_id || '') === String(uid) ? true : false;
 }
 export const nombreFaites = (etapes) => (etapes || []).filter((e) => e && e.etat === 'fait').length;
 // La prochaine étape à faire (la première pas faite, dans l'ordre).

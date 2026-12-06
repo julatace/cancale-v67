@@ -1,5 +1,6 @@
 // Capture réseau ET HTML initial : vrai Chromium, mondes distincts, vrai fond,
 // base simulée. Aucun accès à un compte ni écriture de production.
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert/strict');const{chromium}=require('playwright');
 const root=path.resolve(__dirname,'../..'),src=fs.readFileSync(process.env.LBC_BACKGROUND||path.join(root,'vinted-sync-extension/background.js'),'utf8');
 const audit=fs.readFileSync(path.join(root,'scripts/audit-lbc-session.cjs'),'utf8'),fixture=audit.slice(audit.indexOf('function faire('),audit.indexOf('const LIES ='));

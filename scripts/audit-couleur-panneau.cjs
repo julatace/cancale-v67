@@ -8,7 +8,7 @@
 //  On lit CHAQUE couleur écrite dans les fichiers de l'interface de l'extension (hex et rgb/rgba) :
 //   C1. aucun BLEU (teinte 185°–255°, saturation ≥ 30 %, luminosité 12 %–92 %) ;
 //   C2. aucun VIOLET (teinte 256°–320°, saturation ≥ 30 %) ;
-//   C3. l'accent du grand panneau est le vert sapin (clair et nuit), le bouton plein est l'encre ;
+//   C3. l'accent du grand panneau est l'ENCRE de l'app (5.473 ; avant : vert sapin), le bouton plein est l'encre ;
 //  Les logos des transporteurs (`LOGOS_TRANSP`, leurs couleurs de marque) ne sont pas jugés.
 //  5.427 (Julien : « le visuel doit être mieux que ça ») — le panneau DESSINÉ par son vrai code (scripts/_panneau-faux.cjs,
 //  données inventées), à 390 Orion (clair, sombre) et 1512 :
@@ -80,11 +80,14 @@ console.log('\nC1. Aucun bleu dans l’interface de l’extension');
 dit(!bleus.length, `aucun bleu (${bleus.length} trouvés)`, bleus.slice(0, 30).join(' · '));
 console.log('\nC2. Aucun violet');
 dit(!violets.length, `aucun violet (${violets.length} trouvés)`, violets.slice(0, 20).join(' · '));
-console.log('\nC3. L’accent du grand panneau : vert sapin, rare ; le plein : l’encre');
-const B = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
-dit(/\.carte\[data-grand\] \{[^}]*--n-accent:#0F6B4C;/.test(B), 'clair : --n-accent #0F6B4C');
-dit((B.match(/--n-accent:#3FD49A;/g) || []).length >= 2, 'nuit (système et choisi) : --n-accent #3FD49A');
-dit(/--vu-plein:#111114;/.test(B) && /--vu-plein:#F2F2F7;/.test(B), 'bouton plein : encre (#111114 ; nuit #F2F2F7)');
+console.log('\nC3. L’accent du grand panneau : l’ENCRE de l’app (5.473, « la même couleur que l’app ») ; le plein : l’encre');
+// 5.473 (Julien, 1er déc.) : plus de vert sapin — les couleurs de l'app (src/natif/jetons.css) posées EN DERNIER par
+//    `couleursApp` (vrm-ui.js) ; le détail est jugé par scripts/audit-couleurs-app.cjs.
+const UIsrc = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8');
+const lire = (nom, cle) => { const m = new RegExp(`const ${nom} = \\{[^}]*'${cle}': '([^']+)'`).exec(UIsrc); return m ? m[1] : null; };
+dit(!!lire('APP_CLAIR', 'n-accent') && lire('APP_CLAIR', 'n-accent') === lire('APP_CLAIR', 'n-encre'), 'clair : --n-accent = l’encre de l’app', lire('APP_CLAIR', 'n-accent'));
+dit(!!lire('APP_SOMBRE', 'n-accent') && lire('APP_SOMBRE', 'n-accent') === lire('APP_SOMBRE', 'n-encre'), 'nuit : --n-accent = l’encre de l’app', lire('APP_SOMBRE', 'n-accent'));
+dit(lire('APP_CLAIR', 'n-plein') === lire('APP_CLAIR', 'n-encre') && lire('APP_SOMBRE', 'n-plein') === lire('APP_SOMBRE', 'n-encre'), 'bouton plein : l’encre (clair et nuit)');
 const BG = fs.readFileSync(path.join(EXT, 'background.js'), 'utf8');
 dit(!/#0068D6|#409CFF/i.test(BG), 'background.js : plus de #0068D6 / #409CFF (voile de l’onglet de travail)');
 

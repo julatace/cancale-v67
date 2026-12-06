@@ -23,6 +23,10 @@ const FV_JOURS = 14;
 const FV_MIN_CAS = 3;
 const FV_CATEGORIES = ['message_seul', 'message_offre', 'offre_acheteur', 'sans_contact'];
 function fvEntonnoir() { return { contactes: 0, relues: 0, reponses: 0, offresAcceptees: 0, ventes: 0, auto: 0 }; }
+// (30 nov., ext. 5.472 — « messages aux favoris classés par ventes ») La réduction d'un envoi : 'sans' (aucune offre
+// partie), le % qu'il avait réglé ('10' — noté `p` par l'extension 5.472 quand l'offre est PARTIE), ou 'inconnu' (offre
+// partie avant la 5.472 : le % n'était pas noté — jamais deviné, jamais classé).
+function fvOffreCle(e) { if (!(e && (e.o === 1 || e.o === true))) return 'sans'; const p = Number(e.p); return Number.isInteger(p) && p >= 1 && p <= 90 ? String(p) : 'inconnu'; }
 function fvTaux(n, d) { return d >= FV_MIN_CAS ? Math.round((n * 100) / d) : null; }
 function fvNum(v) { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) ? n : null; }
 // L'envoi auquel une vente revient (identité), ou null.
@@ -46,9 +50,9 @@ function attribuerVentesFavoris({ envois, ventes, de, a }) {
   const E = (Array.isArray(envois) ? envois : []).filter((e) => e && fvNum(e.t) != null);
   const V = Array.isArray(ventes) ? ventes.filter((v) => v && v.item != null) : null;
   const dans = (t) => t != null && t >= de && t < a;
-  const total = fvEntonnoir(), parCompte = {}, parVersion = {};
+  const total = fvEntonnoir(), parCompte = {}, parVersion = {}, parOffre = {};
   const ajouter = (o, champ) => { o[champ] += 1; };
-  const groupes = (e) => [total, parCompte[String(e.compte || '')] = parCompte[String(e.compte || '')] || fvEntonnoir(), parVersion[String(e.k || '')] = parVersion[String(e.k || '')] || fvEntonnoir()];
+  const groupes = (e) => [total, parCompte[String(e.compte || '')] = parCompte[String(e.compte || '')] || fvEntonnoir(), parVersion[String(e.k || '')] = parVersion[String(e.k || '')] || fvEntonnoir(), parOffre[fvOffreCle(e)] = parOffre[fvOffreCle(e)] || fvEntonnoir()];
   for (const e of E) {
     if (!dans(fvNum(e.t))) continue;
     for (const g of groupes(e)) {
@@ -59,7 +63,7 @@ function attribuerVentesFavoris({ envois, ventes, de, a }) {
       if (e.au) ajouter(g, 'auto');
     }
   }
-  if (!V) return { total, parCompte, parVersion, repartition: null, incertaines: null, attribuees: null, tauxReponse: fvTaux(total.reponses, total.relues) };
+  if (!V) return { total, parCompte, parVersion, parOffre, repartition: null, incertaines: null, attribuees: null, tauxReponse: fvTaux(total.reponses, total.relues) };
   const repartition = { message_seul: 0, message_offre: 0, offre_acheteur: 0, sans_contact: 0 };
   let incertaines = 0;
   const att = { n: 0, ca: 0, caN: 0, benefice: 0, beneficeN: 0, delais: [], remises: [], auto: 0 };
@@ -82,7 +86,7 @@ function attribuerVentesFavoris({ envois, ventes, de, a }) {
   const dm = moyenne(att.delais);
   const rm = moyenne(att.remises);
   return {
-    total, parCompte, parVersion, repartition, incertaines,
+    total, parCompte, parVersion, parOffre, repartition, incertaines,
     tauxReponse: fvTaux(total.reponses, total.relues),
     tauxVente: fvTaux(total.ventes, total.contactes),
     attribuees: {
@@ -94,5 +98,44 @@ function attribuerVentesFavoris({ envois, ventes, de, a }) {
     },
   };
 }
+// ── LE CLASSEMENT (30 nov., ext. 5.472 — « messages aux favoris classés par ventes ») ─────────────────────────────
+// `par` : { clé → entonnoir } (le `parVersion` ou le `parOffre` d'`attribuerVentesFavoris`, d'UN compte, d'UN groupe de
+// versions comparables) ; `exclure` : les clés jamais classées (version inconnue, « % pas noté »).
+// Une ligne par clé : envoyés, réponses, ventes, ventes pour 100 envoyés (`taux`, ventes / envoyés). Une clé n'est CLASSÉE
+// (`assez`) qu'à partir de FV_MIN_ENVOIS_CLASSEMENT envois ; les autres restent visibles, sans rang (« pas assez »).
+// LA MEILLEURE n'est dite que si : au moins 2 clés classées ; la 1re a au moins FV_MIN_VENTES_CONCLURE ventes ; elle fait
+// STRICTEMENT mieux que la 2e ET l'écart tient (test de deux proportions, z ≥ FV_Z_CONCLURE, ~95 % unilatéral). Sinon
+// `meilleure` = null et `raison` dit pourquoi : 'aucun' · 'une_seule' · 'peu_envois' · 'peu_ventes' · 'egalite' · 'ecart'.
+// Jamais un faux gagnant : une égalité, un petit écart ou un petit échantillon ne désignent personne.
+const FV_MIN_ENVOIS_CLASSEMENT = 20;
+const FV_MIN_VENTES_CONCLURE = 3;
+const FV_Z_CONCLURE = 1.645;
+function fvEcartTient(a, b) {
+  const n1 = a.contactes, n2 = b.contactes, p = (a.ventes + b.ventes) / (n1 + n2);
+  const se = Math.sqrt(p * (1 - p) * (1 / n1 + 1 / n2));
+  return se > 0 && (a.ventes / n1 - b.ventes / n2) / se >= FV_Z_CONCLURE;
+}
+function classerFavoris(par, exclure) {
+  const ex = new Set(Array.isArray(exclure) ? exclure.map(String) : []);
+  const lignes = Object.entries(par && typeof par === 'object' ? par : {}).filter(([, o]) => o && o.contactes > 0).map(([cle, o]) => {
+    const classable = !ex.has(String(cle));
+    return { cle: String(cle), contactes: o.contactes, reponses: o.reponses || 0, relues: o.relues || 0, ventes: o.ventes || 0,
+      taux: Math.round(((o.ventes || 0) * 1000) / o.contactes) / 10, classable, assez: classable && o.contactes >= FV_MIN_ENVOIS_CLASSEMENT, rang: null, meilleure: false };
+  });
+  const cl = lignes.filter((l) => l.assez).sort((x, y) => (y.ventes / y.contactes) - (x.ventes / x.contactes) || y.contactes - x.contactes || (x.cle < y.cle ? -1 : 1));
+  const reste = lignes.filter((l) => !l.assez).sort((x, y) => y.contactes - x.contactes || (x.cle < y.cle ? -1 : 1));
+  cl.forEach((l, i) => { l.rang = i + 1; });
+  const envoyes = lignes.reduce((s, l) => s + l.contactes, 0);
+  let raison = null, meilleure = null;
+  const classables = lignes.filter((l) => l.classable);
+  if (!classables.length) raison = 'aucun';
+  else if (classables.length < 2) raison = 'une_seule';
+  else if (cl.length < 2) raison = 'peu_envois';
+  else if (cl[0].ventes < FV_MIN_VENTES_CONCLURE) raison = 'peu_ventes';
+  else if (cl[0].ventes * cl[1].contactes === cl[1].ventes * cl[0].contactes) raison = 'egalite';
+  else if (!fvEcartTient(cl[0], cl[1])) raison = 'ecart';
+  else { meilleure = cl[0].cle; cl[0].meilleure = true; }
+  return { lignes: cl.concat(reste), meilleure, raison, envoyes, classees: cl.length };
+}
 // </favoris-ventes-regle>
-export { FV_JOURS, FV_MIN_CAS, FV_CATEGORIES, attribuerVentesFavoris, fvEnvoiDeVente, fvCategorie };
+export { FV_JOURS, FV_MIN_CAS, FV_CATEGORIES, FV_MIN_ENVOIS_CLASSEMENT, FV_MIN_VENTES_CONCLURE, FV_Z_CONCLURE, attribuerVentesFavoris, fvEnvoiDeVente, fvCategorie, fvOffreCle, classerFavoris };

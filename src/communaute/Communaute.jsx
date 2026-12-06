@@ -28,6 +28,7 @@ import {avatarProfilPermis,initialesProfil} from './avatarDiscord.js';
 import { DISCORD_ERREURS } from './discordErreurs.js';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { montrerIle, dureeIle } from '../natif/ile.js';
 import Accompagnement from './Accompagnement.jsx';
 import Pourquoi from '../composants/PourquoiReplie.jsx';
 import { lienFormateurLu } from './formateur.js';
@@ -362,7 +363,8 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
     if (lu) setCc(lu); else setCc((x) => (x && typeof x === 'object' && r.erreur !== 'non-installe' ? x : r.erreur === 'non-installe' ? 'non-installe' : 'pas-su'));
   }, [api]);
   useEffect(() => { lireCoucou(); }, []);
-  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 3500); return () => clearTimeout(t); }, [toast]);
+  // (4 déc., « les pop-up nouveaux ») Le message passager passe par l'île noire (src/natif/ile.js), comme partout : plus de toast à part.
+  useEffect(() => { if (!toast) return; montrerIle({ t1: toast, icone: 'info', sorte: 'toast', duree: dureeIle(toast), attrs: { 'data-cm-toast': '' } }); setToast(''); }, [toast]);
   // Retour de « Se connecter avec Discord » : le pseudo et sa preuve arrivent dans le
   // fragment (#) de l'adresse, mis de côté par main.jsx au démarrage (l'adresse est
   // déjà nettoyée). On les rend avec la session, une fois.
@@ -429,12 +431,10 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
   if (vue === 'groupes') return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat="lu" data-cm-vue-active="groupes">
     {entete}{onglets}
     <Accompagnement api={api} headers={headers} prenom={prenom} codeLien={codeLien} lienFormateur={lienFormateur} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast} />
-    {toast && portail(<div className="vrm-cm-toast" role="status" data-cm-toast>{toast}</div>)}
   </section>;
   if (vue === 'classement') return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat="lu" data-cm-vue-active="classement">
     {entete}{onglets}{blocGroupes}
     <Classement key={groupe ? groupe.id : 'tous'} api={api} moi={moi} groupe={groupe} />
-    {toast && portail(<div className="vrm-cm-toast" role="status" data-cm-toast>{toast}</div>)}
   </section>;
 
   return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat="lu" data-cm-total={r.total} data-cm-vue-active="carte">
@@ -494,7 +494,6 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
     {cellsOuvertes && portail(<Personnes cells={cellsOuvertes} moi={moi} cc={cc} FermeAuRetour={FermeAuRetour} onFerme={() => setCellsOuvertes(null)} onCoucou={coucou} />)}
     {coucouPlus && portail(<FeuilleCoucouCarte r={coucouPlus} FermeAuRetour={FermeAuRetour} onFerme={() => setCoucouPlus(null)}
       onCouper={async () => { const x = await api({ action: 'carte-coucou-sourdine', coucou: coucouPlus.id, oui: true }); setCoucouPlus(null); setToast(x.ok ? tr('grp.coucou.sourdineFait', { nom: coucouPlus.de }) : (x.message || PAS_SU)); lireCoucou(); }} />)}
-    {toast && portail(<div className="vrm-cm-toast" role="status" data-cm-toast>{toast}</div>)}
   </section>;
 }
 
@@ -621,16 +620,18 @@ function Classement({ api, moi, groupe }) {
     {etat === 'charge' ? <p role="status" className="vrm-cm-note">Lecture du classement…</p>
       : c.n === 0 && !groupe ? <div className="vrm-cm-carton vrm-cm-vide" data-cm-classement-vide><b>Personne n’est encore dans le classement.</b><p>Sois le premier à y entrer.</p></div>
       : <div className="vrm-cm-carton">
-        <div className="vrm-cm-palmares-tete"><div><span className="vrm-cm-sur-titre">LA COMMUNAUTÉ VRM</span><h2>Classement des vendeurs</h2><p>{PERIODES.find(([k])=>k===periode)?.[1]} · {c.n} membre{c.n>1?'s':''}</p></div><span className="vrm-cm-palmares-metrique">Ventes Vinted</span></div>
+        <div className="vrm-cm-palmares-tete"><div><h2>Classement des vendeurs</h2><p>{PERIODES.find(([k])=>k===periode)?.[1]} · {c.n} membre{c.n>1?'s':''}</p></div><span className="vrm-cm-palmares-metrique">Ventes Vinted</span></div>
         {c.moi ? <div className="vrm-cm-rang-moi" data-cm-rang-moi={c.moi.rang}><span>Ta position <b>{rangTexte(c.moi.rang)} <small>/ {c.n}</small></b></span><span><b>{c.moi.ventes}</b> vente{c.moi.ventes>1?'s':''}</span></div>
           : <p className="vrm-cm-note">Le nombre de ventes est partagé uniquement par les membres inscrits.</p>}
-        {c.lignes.some(l=>l.rang<=3)&&<div className="vrm-cm-podium" aria-label="Les premières places">{c.lignes.filter(l=>l.rang<=3).slice(0,3).map(l=><div className={'vrm-cm-laureat place-'+l.rang} key={l.pid}><span className="vrm-cm-place">{rangTexte(l.rang)}</span><AvatarProfil profil={l} grand/><b title={l.pseudo}>{l.pseudo}{l.moi?' · toi':''}</b><small>{l.ville}</small><span className="vrm-cm-score">{l.ventes}<small> ventes</small></span></div>)}</div>}
-        <div className="vrm-cm-entete-liste"><span>Position et membre</span><span>Ventes</span></div>
+        {/* (26 nov., capture de Julien : « c'est de la merde ») Le podium seulement à 2 membres ou plus : seul, il répétait « Ta position » et la liste. */}
+        {c.n>=2&&c.lignes.some(l=>l.rang<=3)&&<div className="vrm-cm-podium" aria-label="Les premières places">{c.lignes.filter(l=>l.rang<=3).slice(0,3).map(l=><div className={'vrm-cm-laureat place-'+l.rang} key={l.pid}><span className="vrm-cm-place">{rangTexte(l.rang)}</span><AvatarProfil profil={l} grand/><b title={l.pseudo}>{l.pseudo}{l.moi?' · toi':''}</b><small>{l.ville}</small><span className="vrm-cm-score">{l.ventes}<small> vente{l.ventes>1?'s':''}</small></span></div>)}</div>}
+        {!(c.n<2&&c.moi)&&<><div className="vrm-cm-entete-liste"><span>Position et membre</span><span>Ventes</span></div>
         <ol className="vrm-cm-classement">{c.lignes.map((l) => <li key={l.pid} className={l.moi ? 'moi' : ''} data-cm-ligne={l.pid} data-cm-ligne-ventes={l.ventes} data-cm-ligne-moi={l.moi ? 'oui' : 'non'}>
           <span className="vrm-cm-rang">{rangTexte(l.rang)}</span>
           <span className="vrm-cm-qui"><AvatarProfil profil={l}/><span><b>{l.pseudo}</b>{l.moi && <span className="vrm-cm-badge"> toi</span>}<small>{l.ville}</small></span></span>
           <span className="vrm-cm-ventes"><b>{l.ventes}</b><small> vente{l.ventes>1?'s':''}</small></span>
-        </li>)}</ol>
+        </li>)}</ol></>}
+        {c.n<2&&c.moi&&<p className="vrm-cm-note" data-cm-seul="">Tu es seul pour l’instant : les autres vendeurs apparaîtront ici dès qu’ils entreront.</p>}
       </div>}
     {note}
   </div>;

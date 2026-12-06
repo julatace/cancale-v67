@@ -25,13 +25,14 @@
 //     votre colis » (ses propres envois), c'est la RELÈVE par le transporteur.
 //     Il ne vaut jamais « retiré » (api/_lib/etat-colis-email.js).
 // ─────────────────────────────────────────────────────────────────────────────
-import { normaliserSuivi, etatColisDepuisTexte, changementDeRelais, colisPerdu } from './etat-colis-email.js';
+import { normaliserSuivi, etatColisDepuisTexte, changementDeRelais, colisPerdu, sujetHorsColis } from './etat-colis-email.js';
 import { listeDeLigne, listesParAchat, lienContredit } from './suivis-multiples.js';
 import { arriveeColisEmail } from './arrivee-colis.js';
 import { codeDeForme } from './forme-code-retrait.js';
 import { etatRetrait, lieuDepuisExtrait, lieuLisibleDepuisExtrait, limiteRetraitDepuisTexte, LIEU_AU_FUTUR, joursAvantLimite, jourParis } from './retrait-colis.js';
 import { codeRetraitTournure, codeImpossible } from './code-retrait-email.js';
 import { preuveDeLigne, preuveDeTransp, contredit, lectureEnRetard, etatProuve } from './etat-colis.js';
+import { statutRetourneExpediteur } from './colis-non-retire.js';
 import { horairesValides, HORAIRES_TRANSP_VALIDES_MS } from './horaires-relais.js';
 // (24 oct.) LE STATUT LU CHEZ LE TRANSPORTEUR (api/_lib/transporteurs.js) : une
 // ligne `transp_{transporteur}_{n°}` par n°, écrite par le SERVEUR seul. Elle se
@@ -75,6 +76,8 @@ export function relireLigneSuivi(d) {
   if (codeLu(d.code2) && codeImpossible(d.code2, d)) d = { ...d, code2: null };
   if (!d.limite && (d.extraitCode || d.extraitLieu)) { const lim = limiteRetraitDepuisTexte(`${d.extraitCode || ''}\n${d.extraitLieu || ''}`.replace(/\s*\|\s*/g, '\n'), d.receivedAt); if (lim) d = { ...d, limite: lim, limiteLueDansExtrait: true }; }
   const preuve = !!(codeLu(d.code) || aUnQr(d));
+  // (4 déc.) Une enquête, une réponse au support, un bug signalé : jamais « disponible » ni « livré » (etat-colis-email.js).
+  if (d.status !== 'info' && sujetHorsColis(d.subject || d.sujet || '')) return { ...d, status: 'info', statusLabel: 'Pas une étape du colis', horsColis: true, retireLe: null };
   if (d.status === 'available' && d.lieu && LIEU_AU_FUTUR.test(d.lieu) && !preuve) return { ...d, status: 'transit', statusLabel: 'En transit', lieu: null };
   const etat = etatColisDepuisTexte(d.subject || d.sujet || '', d.statusLabel || '');
   // (10 nov.) « Votre colis a changé de plan » rangé AVANT la règle « arrivé » ou « livré »
@@ -138,7 +141,8 @@ export function relireLigneMeta(x) {
 // `isAtRelayStatus` de l'app, ou le résumé de l'extension, la même — §11).
 const RETOUR_OUVERT = /retour\s+(?:initi|demand|en\s+cours)/i;
 export function finDeCommandeAchat({ statut = '', etat = null, auRelais = false, retour = false } = {}) {
-  if (etat && /non\s+r[ée]clam/i.test(etat.ss || '')) return 'reparti';
+  // (30 nov., lot colis-non-retire) « non réclamée » / « retournée à l'expéditeur » : LA règle (api/_lib/colis-non-retire.js).
+  if (etat && statutRetourneExpediteur(etat.ss)) return 'reparti';
   if (etat && etat.s >= 500 && etat.s < 600) return 'reparti';
   if (etat && etat.s === 450) return 'retire';
   // (14 nov., Julien : « j'ai fait un litige dessus car la taille n'était pas bonne, elle a donc été retirée ») UN
@@ -157,7 +161,7 @@ export function finDeCommandeAchat({ statut = '', etat = null, auRelais = false,
   if (auRelais === true) return null;
   const st = String(statut || '');
   if (RETOUR_OUVERT.test(st)) return 'retire';
-  if (/non\s+r[ée]clam|rembours|annul/i.test(st)) return 'reparti';
+  if (statutRetourneExpediteur(st) || /rembours|annul/i.test(st)) return 'reparti';
   if (/finalis|termin|commande\s+livr|a\s+[ée]t[ée]\s+livr|re[çc]u\s+(?:sa|ta|la)\s+commande/i.test(st)) return 'retire';
   return null;
 }
@@ -212,8 +216,12 @@ export function achatEnRetour(o, txs) {
 // Un vrai n° de colis porte au moins un chiffre et fait 8 à 24 caractères ; sinon
 // rien (un « #1 » ou « #bonjour » n'est pas une identité).
 const SUIVI_SUJET = /#\s*([A-Za-z0-9]{8,24})(?![A-Za-z0-9])/;
+// (1er déc., lot achats-suivi-complet — MESURÉ sur ses e-mails rangés sans n° : « Votre colis  est en chemin 1234…5 »,
+// 15 chiffres ou 14 chiffres + une lettre, Chronopost) Le n° écrit EN FIN de sujet après « en chemin » / « en route » /
+// « colis n° » / « n° de suivi » : la même exigence (8 à 24 caractères, au moins un chiffre), rien d'autre derrière.
+const SUIVI_SUJET_FIN = /(?:en\s+chemin|en\s+route|colis\s+n\s*[°ºo]|n\s*[°ºo]\s*de\s+suivi)\s*:?\s*([A-Za-z0-9]{8,24})\s*[!.]?\s*$/i;
 export function suiviDuSujet(sujet) {
-  const m = SUIVI_SUJET.exec(String(sujet || ''));
+  const m = SUIVI_SUJET.exec(String(sujet || '')) || SUIVI_SUJET_FIN.exec(String(sujet || ''));
   if (!m) return '';
   const s = normaliserSuivi(m[1]);
   return /\d/.test(s) ? s : '';
@@ -729,7 +737,9 @@ export function rappelsRetraitDuJour({ lignes = [], collectes = [], envoyes = []
     const transporteur = (l.carrier != null ? l.carrier : l.c) || '';
     const e = leverGarde(etatRetrait({ limite, arriveeMs, transporteur, limiteAt }, maintenant, aujourdhui), l, maintenant, aujourdhui);
     let etat = null;
-    if (e.etat === 'a_retirer' && limite && e.jours === cible) etat = cible ? 'demain' : 'dernier';
+    // (24 nov., retrait-parfait) Une date limite LUE : le jour (`limite`) OU l'heure (`limiteAt`, Vinted Go `expiration_time`) — une
+    // ligne qui ne porte que l'heure était muette. Jamais une estimation (garde du transporteur, « vers le ») : pas su ⇒ rien.
+    if (e.etat === 'a_retirer' && (limite || limiteAt) && e.jours === cible) etat = cible ? 'demain' : 'dernier';
     else if (cible) etat = null;
     else if (e.etat === 'delai_depasse' && e.jours >= -(1 + RATTRAPAGE_J)) etat = 'a_verifier';
     else if (e.etat === 'trop_long' && Number.isFinite(e.age) && e.age <= e.garde + 1 + RATTRAPAGE_J) etat = 'a_verifier';

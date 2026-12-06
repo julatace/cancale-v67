@@ -59,7 +59,7 @@
   }
   if (window.__vrmLbcInjected) return; window.__vrmLbcInjected = true;
   const TAG = 'CANCALE_LBC';
-  const CAPTEUR_VERSION='5.440.0';
+  const CAPTEUR_VERSION='5.561.0';
   // ⚠️⚠️ 5.362 (revue, moyennes 60 et 63) — UN CANAL PRIVÉ AVEC lbc-relay.js POUR
   //    LES ORDRES. Les ordres du fond (pause, suppression, réponse — leur jeton, le
   //    texte du message) et leurs résultats passaient par `window.postMessage(…,'*')` :
@@ -717,6 +717,7 @@
       if(text.length>1500000)return;
 
       noteSchema(url, text);                                // la structure, jamais les valeurs
+      try { noteParite526(url, text); } catch (_) {}         // 5.537 : note, santé, vente ↔ conversation (des nombres)
       // ── LES STATISTIQUES D'UNE ANNONCE (29 oct.) : DES NOMBRES, JAMAIS QUI ──
       // Julien veut « les messages aux favoris, tout pareil » sur Leboncoin.
       // MESURÉ (schéma rangé le 22 oct.) : la page « Statistiques » d'une annonce
@@ -798,6 +799,8 @@
   const convsVuesLbc = new Set();
   // 5.416 : la DERNIÈRE conversation dont la page a chargé les messages (lue par lbc-ecrire.js avant de taper).
   const derniereConvLbc = { conv: '', at: 0 };
+  // 5.466 (`lbcaccepteroffre`) : les offres vues dans CET onglet (n° du message → conversation) — l'identité d'une réponse à une offre.
+  const offresVuesLbc = new Map();
   // 5.416 (21 nov., « on ne fait plus les requêtes ») : une écriture vue n'est plus une RECETTE à rejouer.
   const RECETTES_REQUETE_LBC = false;
   const ID_CONV_LBC = /^(?=[\w-]*\d)[\w-]{3,64}$/;
@@ -832,6 +835,28 @@
       if (CLE_AUTEUR_LBC.test(k) && v && typeof v === 'object' && (typeof v.id === 'string' || typeof v.id === 'number' || typeof v.user_id === 'string')) { auteur = String(v.id != null ? v.id : v.user_id); break; }
     }
     return auteur == null ? null : auteur.replace(/^lbc-account:/, '') === moi;
+  }
+  // 5.459 (28 nov.) — L'IDENTIFIANT DE LA PERSONNE d'une conversation, pour la liste d'exclusion SEULEMENT : `conversationContext.partnerId`
+  // (mesuré, la conversation de CE fil), sinon l'auteur des messages qui n'est pas toi s'il est UNIQUE (deux auteurs ⇒ '' :
+  // rien n'est deviné). Jamais un nom ni une photo ; le fond le garde dans CE navigateur (`vrmLbcPartenaires`), jamais en base.
+  function partenaireFilLbc(arr, moi, ctxConv, conv) {
+    if (!moi) return '';
+    const pid = ctxConv && (typeof ctxConv.partnerId === 'string' || typeof ctxConv.partnerId === 'number') && String(ctxConv.conversationId) === String(conv) ? String(ctxConv.partnerId).replace(/^lbc-account:/, '') : '';
+    if (/^[0-9a-z_-]{6,64}$/i.test(pid)) return pid.toLowerCase();
+    const vus = new Set();
+    for (const e of (Array.isArray(arr) ? arr : []).slice(0, 200)) {
+      let a = null;
+      for (const k of Object.keys(e || {}).slice(0, 60)) {
+        const v = e[k];
+        if (CLE_AUTEUR_ID_LBC.test(k) && (typeof v === 'string' || typeof v === 'number')) { a = String(v); break; }
+        if (CLE_AUTEUR_LBC.test(k) && v && typeof v === 'object' && (typeof v.id === 'string' || typeof v.id === 'number' || typeof v.user_id === 'string')) { a = String(v.id != null ? v.id : v.user_id); break; }
+      }
+      if (a == null) continue;
+      a = a.replace(/^lbc-account:/, '');
+      if (a !== moi) vus.add(a);
+    }
+    const l = [...vus];
+    return l.length === 1 && /^[0-9a-z_-]{6,64}$/i.test(l[0]) ? l[0].toLowerCase() : '';
   }
   function dateMsgLbc(e) {
     for (const k of Object.keys(e || {}).slice(0, 60)) {
@@ -925,7 +950,11 @@
       }
       convsVuesLbc.add(conv);
       derniereConvLbc.conv = conv; derniereConvLbc.at = Date.now();
-      versRelais({ kind: 'lbcconvvue', conv, moi, at: derniereConvLbc.at });   // 5.416 : canal privé, pour lbc-ecrire.js
+      for (const o of offres) offresVuesLbc.set(o.id, conv);
+      derniereConvLbc.offres = offres.map((o) => ({ id: o.id, at: o.at, deMoi: o.deMoi, c: o.c, s: o.s }));
+      // 5.466 (`lbcaccepteroffre`) : les offres de CE fil, telles que la page vient de les charger (n°, montant, statut, de qui) —
+      //    lbc-ecrire.js les relit avant de toucher « Accepter » (CETTE offre, ce montant, encore en attente).
+      versRelais({ kind: 'lbcconvvue', conv, moi, at: derniereConvLbc.at, offres: offres.map((o) => ({ id: o.id, at: o.at, deMoi: o.deMoi, c: o.c, s: o.s })) });   // 5.416 : canal privé, pour lbc-ecrire.js
       const forme = arr.length ? cheminsDeCles(arr[0]).map((c) => sansUuid(c)).filter((c) => !SANS_PERSONNE_LBC.test(c.split(':')[0])).slice(0, 80) : [];
       // 5.410 (20 nov., lot lbc-vc-interesses) — L'ANNONCE DE LA CONVERSATION. MESURÉ (lbc_recon, 22 oct.) : la
       // réponse `…/hal/{moi}/conversations/{conv}/messages` porte `conversationContext.itemId` (l'annonce dont la
@@ -933,7 +962,7 @@
       // chiffres) ; jamais `partnerId`, `partnerName`, ni la photo de la personne (clés de personne écartées).
       const ctxConv = obj.conversationContext && typeof obj.conversationContext === 'object' && !Array.isArray(obj.conversationContext) ? obj.conversationContext : null;
       const annonce = ctxConv && (typeof ctxConv.itemId === 'string' || typeof ctxConv.itemId === 'number') && /^\d{6,12}$/.test(String(ctxConv.itemId)) && (ctxConv.conversationId == null || String(ctxConv.conversationId) === conv) ? String(ctxConv.itemId) : '';
-      post({ kind: 'lbcfil', conv, messages, lus: arr.length, forme, moi, page: cheminPage(), annonce, offres, formeOffre });
+      post({ kind: 'lbcfil', conv, messages, lus: arr.length, forme, moi, page: cheminPage(), annonce, offres, formeOffre, partenaire: partenaireFilLbc(arr, moi, ctxConv, conv) });
     } catch (_) {}
   }
   // ── APPRENDRE COMMENT LA PAGE ENVOIE UN MESSAGE ──
@@ -1282,6 +1311,12 @@
         versRelais({ kind: 'lbcgestevu', quoi, ids, statut: st, moi, defi });
         return;
       }
+      // 5.466 (`lbcaccepteroffre`) — une RÉPONSE À UNE OFFRE envoyée par la page (accepter / refuser). ⚠️ JAMAIS MESURÉE : rien
+      // n'est écrit en dur. Une écriture l'est quand elle nomme une offre (chemin, clé ou valeur courte : offer / offre /
+      // proposal…) ET UN seul sens (accept · declin/refus/reject), et qu'elle porte l'identité d'une conversation ou d'une offre
+      // VUE dans cet onglet. Le texte d'un message (clés texte) n'est jamais lu pour ça : « j'accepte » écrit n'est pas un geste.
+      const og = offreGesteLbc(u, corps);
+      if (og) { versRelais(Object.assign({ kind: 'lbcgestevu', quoi: 'offre', verbe: og.verbe, conv: og.conv, offre: og.offre, statut: st, moi, defi }, og.c != null ? { c: og.c } : {})); return; }
       if (/\/messaging\//i.test(u.pathname)) {
         if (PAS_ENVOI_LBC.test(u.pathname)) return;
         let obj; try { obj = JSON.parse(corps); } catch (_) { return; }
@@ -1305,11 +1340,155 @@
       if (p) versRelais({ kind: 'lbcgestevu', quoi: 'prix', ad: p.ad, euros: p.euros, statut: st, moi, defi });
     } catch (_) {}
   }
+  const MOT_OFFRE_GESTE_LBC = /offer|offre|proposal|proposition|bargain|negotiat/i;
+  // Le montant d'une écriture (5.472) : UN seul montant dont la clé dit l'unité, cherché jusqu'à 3 niveaux ; deux différents ⇒ rien.
+  function montantGesteLbc(obj) {
+    const vus = new Set();
+    const marche = (o, prof) => {
+      if (!o || typeof o !== 'object' || prof > 3) return;
+      if (Array.isArray(o)) { for (const x of o.slice(0, 10)) marche(x, prof + 1); return; }
+      const m = montantOffreLbc(o); if (m != null) vus.add(m);
+      for (const k of Object.keys(o).slice(0, 40)) if (!SANS_PERSONNE_LBC.test(k) && o[k] && typeof o[k] === 'object') marche(o[k], prof + 1);
+    };
+    marche(obj, 0);
+    return vus.size === 1 ? [...vus][0] : null;
+  }
+  function offreGesteLbc(u, corps) {
+    const mots = [], valeurs = [];
+    for (const sg of u.pathname.split('/')) if (sg) { mots.push(sg); valeurs.push(sg); }
+    let obj = null;
+    if (typeof corps === 'string' && corps.length < 50000 && corps.trim()) { try { obj = JSON.parse(corps); } catch (_) { obj = null; } }
+    const marche = (v, k, prof) => {
+      if (prof > 4) return;
+      if (Array.isArray(v)) { for (const x of v.slice(0, 20)) marche(x, k, prof + 1); return; }
+      if (v && typeof v === 'object') { for (const c of Object.keys(v).slice(0, 40)) { if (!CLE_TEXTE_LBC.test(c)) mots.push(c); marche(v[c], c, prof + 1); } return; }
+      if (CLE_TEXTE_LBC.test(k) || SANS_PERSONNE_LBC.test(k)) return;
+      if (typeof v === 'string' && /^[\w .:-]{1,40}$/.test(v)) { mots.push(v); valeurs.push(v); }
+      else if (typeof v === 'number') valeurs.push(String(v));
+    };
+    if (obj && typeof obj === 'object') marche(obj, '', 0);
+    if (!mots.some((m) => MOT_OFFRE_GESTE_LBC.test(m))) return null;
+    const acc = mots.some((m) => /accept/i.test(m)), ref = mots.some((m) => /declin|refus|reject/i.test(m));
+    // 5.472 (`lbccontreoffre`) — UNE CONTRE-OFFRE envoyée par la page : ni accepter ni refuser, et un MONTANT lu (clé qui dit
+    //    son unité : `…cents…`, `…euros…`). ⚠️ Jamais mesurée : rien en dur ; sans montant lisible ce n'est pas un geste.
+    const ctr = !acc && !ref ? montantGesteLbc(obj) : null;
+    if (acc === ref && ctr == null) return null;
+    const offresIci = [...new Set(valeurs.filter((x) => offresVuesLbc.has(x)))];
+    if (offresIci.length > 1) return null;
+    const convs = new Set(valeurs.filter((x) => convsVuesLbc.has(x)));
+    if (offresIci.length === 1) convs.add(offresVuesLbc.get(offresIci[0]));
+    if (convs.size !== 1) return null;
+    if (ctr != null) return { verbe: 'contrer', conv: [...convs][0], offre: offresIci[0] || '', c: ctr };
+    return { verbe: acc ? 'accepter' : 'refuser', conv: [...convs][0], offre: offresIci[0] || '' };
+  }
   // ── `etat` : une LECTURE pour lbc-ecrire.js (compte privé de CE document, dernière conversation chargée).
   try { surOrdre((d) => {
     if (!d || d.__tag !== 'CANCALE_LBC_ORDRE' || d.kind !== 'etat') return;
     const jeton = String(d.jeton || '');
     if (!/^[a-z0-9-]{8,64}$/i.test(jeton)) return;
-    versRelais({ kind: 'lbcetat', jeton, moi: window.top === window ? moiLbc() : '', conv: derniereConvLbc.conv, convAt: derniereConvLbc.at });
+    versRelais({ kind: 'lbcetat', jeton, moi: window.top === window ? moiLbc() : '', conv: derniereConvLbc.conv, convAt: derniereConvLbc.at, offres: derniereConvLbc.offres || [] });   // 5.466 : + les offres du fil chargé
+  }); } catch (_) {}
+  // ══ 5.537 (4 déc., parité Leboncoin) — LA NOTE D'UNE PERSONNE, LA SANTÉ DE TON COMPTE, LA VENTE D'UNE CONVERSATION ══
+  // Formes MESURÉES (lbc_recon.schemas, 8 et 23 nov.) :
+  //   · `GET api/user-card/v2/{uuid}/infos` → `feedback.overall_score` (nombre 0–1, 0.98 mesuré) et
+  //     `feedback.received_count` (entier, 43 mesuré) — la carte de la personne ;
+  //   · `GET api/trust-feedback/public/users/sdrn:leboncoin:user:{uuid}/reputation` → `reputation.feedback.overallScore`,
+  //     `reputation.feedback.receivedCount` ;
+  //   · `GET api/trust-feedback/public/users/sdrn:leboncoin:user:{uuid}/feedback` → `result[].feedback.score` (nombre,
+  //     ÉCHELLE JAMAIS MESURÉE) : APPRENTI — les valeurs vues partent (des nombres), rien n'est jugé « négatif » ici ;
+  //   · `GET api/messaging-items-api/v3/conversations` → `conversations[].conversation_id`, `.last_message_sent_at`,
+  //     `.last_message_preview`, `.unseen_counter`, `.item.id`, `.item.subject`, `.partners[].id` ;
+  //   · `GET api/messaging-items-api/v3/conversations/{uuid}` → `item.id`, `ongoing_integrations[].attributes[].value`,
+  //     `.actions[].href` : les NUMÉROS qui y sont écrits (6 à 15 chiffres) partent comme candidats ; le fond ne relie une
+  //     vente que si SON numéro de transaction y est écrit tel quel (identité, §5) — jamais par l'article seul.
+  // Jamais un nom, une photo, un texte d'avis. Une forme qui ne porte pas le champ ⇒ ses clés partent (apprenti), rien d'autre.
+  const RE_UUID_LBC = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const nbLbc = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const formeLbc = (o, pre, out, prof) => {
+    out = out || []; if (!o || typeof o !== 'object' || (prof || 0) > 3 || out.length > 60) return out;
+    for (const k of Object.keys(o).slice(0, 30)) {
+      if (/name|picture|avatar|text|preview|description|email|phone|location|subject/i.test(k)) continue;
+      const v = o[k], t = v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v;
+      out.push((pre ? pre + '.' : '') + k + ':' + t);
+      if (t === 'object') formeLbc(v, (pre ? pre + '.' : '') + k, out, (prof || 0) + 1);
+    }
+    return out.slice(0, 60);
+  };
+  function carteProfilLbc(obj) {
+    const f = obj && typeof obj === 'object' && obj.feedback && typeof obj.feedback === 'object' ? obj.feedback : null;
+    const overall = f ? nbLbc(f.overall_score) : null, n = f ? nbLbc(f.received_count) : null;
+    return { overall, n, forme: overall == null || n == null ? formeLbc(obj) : [] };
+  }
+  function convsLbc(obj) {
+    const l = obj && Array.isArray(obj.conversations) ? obj.conversations : null;
+    if (!l) return null;
+    const out = [];
+    for (const c of l.slice(0, 60)) {
+      if (!c || typeof c !== 'object') continue;
+      const conv = String(c.conversation_id || '');
+      if (!/^[\w-]{3,64}$/.test(conv)) continue;
+      const at = Date.parse(String(c.last_message_sent_at || ''));
+      const un = nbLbc(c.unseen_counter);
+      const it = c.item && typeof c.item === 'object' ? c.item : {};
+      const pid = Array.isArray(c.partners) && c.partners.length === 1 && c.partners[0] ? String(c.partners[0].id || '') : '';
+      out.push({ conv, at: Number.isFinite(at) ? at : 0, nonLu: un == null ? null : un > 0, apercu: typeof c.last_message_preview === 'string' ? c.last_message_preview.slice(0, 600) : '',
+        item: /^\d{5,15}$/.test(String(it.id || '')) ? String(it.id) : '', titre: typeof it.subject === 'string' ? it.subject.replace(/\s+/g, ' ').trim().slice(0, 90) : '',
+        partenaire: RE_UUID_LBC.test(pid) ? pid.toLowerCase() : '' });
+    }
+    return out;
+  }
+  function numerosConvLbc(obj) {
+    const vus = new Set();
+    const prendre = (v) => { const s = String(v == null ? '' : v); const re = /(?:^|[^\d])(\d{6,15})(?![\d])/g; let m; while ((m = re.exec(s)) && vus.size < 40) vus.add(m[1]); };
+    const parcourir = (ints) => { for (const g of (Array.isArray(ints) ? ints : []).slice(0, 20)) { if (!g || typeof g !== 'object') continue; for (const a of (Array.isArray(g.attributes) ? g.attributes : []).slice(0, 30)) if (a && (typeof a.value === 'string' || typeof a.value === 'number')) prendre(a.value); for (const a of (Array.isArray(g.actions) ? g.actions : []).slice(0, 20)) if (a && typeof a.href === 'string') prendre(a.href); } };
+    parcourir(obj && obj.ongoing_integrations);
+    parcourir(obj && obj.conversationContext && obj.conversationContext.integrations);
+    return [...vus];
+  }
+  function noteParite526(url, text) {
+    let u; try { u = new URL(url, location.origin); } catch (_) { return; }
+    if (u.origin !== 'https://api.leboncoin.fr') return;
+    const moi = moiLbc();
+    let m = /^\/api\/user-card\/v2\/([0-9a-f-]{36})\/infos$/i.exec(u.pathname);
+    if (m && RE_UUID_LBC.test(m[1])) { let o; try { o = JSON.parse(text); } catch (_) { return; } const c = carteProfilLbc(o); post({ kind: 'lbcprofil', uuid: m[1].toLowerCase(), overall: c.overall, n: c.n, forme: c.forme, moi }); return; }
+    m = /^\/api\/trust-feedback\/public\/users\/sdrn:leboncoin:user:([0-9a-f-]{36})\/(reputation|feedback)$/i.exec(u.pathname);
+    if (m && RE_UUID_LBC.test(m[1]) && moi && m[1].toLowerCase() === moi.toLowerCase()) {
+      let o; try { o = JSON.parse(text); } catch (_) { return; }
+      if (m[2] === 'reputation') { const f = o && o.reputation && o.reputation.feedback; post({ kind: 'lbcprofil', uuid: m[1].toLowerCase(), overall: f ? nbLbc(f.overallScore) : null, n: f ? nbLbc(f.receivedCount) : null, forme: f ? [] : formeLbc(o), moi }); return; }
+      const res = o && Array.isArray(o.result) ? o.result : null;
+      const scores = res ? res.slice(0, 60).map((r) => r && r.feedback ? nbLbc(r.feedback.score) : null).filter((x) => x != null) : [];
+      const total = o && o.pagination ? nbLbc(o.pagination.totalCount) : null;
+      post({ kind: 'lbcavis', uuid: m[1].toLowerCase(), scores, total, moi });
+      return;
+    }
+    m = /^\/api\/messaging-items-api\/v3\/conversations\/([\w-]{3,64})$/i.exec(u.pathname);
+    if (m) { let o; try { o = JSON.parse(text); } catch (_) { return; } const it = o && o.item && typeof o.item === 'object' ? o.item : {}; post({ kind: 'lbcconvtx', conv: m[1], item: /^\d{5,15}$/.test(String(it.id || '')) ? String(it.id) : '', tx: numerosConvLbc(o), moi }); return; }
+  }
+  // L'ORDRE `lecture` (du fond seulement, canal privé) : UNE lecture que la page fait comme le site, au nom du compte de CE
+  // document. Deux adresses ÉCRITES ICI (jamais une adresse reçue) : la carte d'une personne, ta liste de conversations.
+  let lectureLbcEnCours = false;
+  try { surOrdre(async (d) => {
+    if (!d || d.__tag !== 'CANCALE_LBC_ORDRE' || d.kind !== 'lecture') return;
+    const jeton = String(d.jeton || '');
+    if (!/^[a-z0-9-]{8,64}$/i.test(jeton)) return;
+    const fin = (o) => versRelais(Object.assign({ kind: 'lbclectureresultat', jeton }, o));
+    if (window.top !== window || !/(^|\.)leboncoin\.fr$/i.test(location.hostname)) return fin({ statut: 0, erreur: 'pas-leboncoin' });
+    const moi = moiLbc();
+    if (!moi || String(d.compte || '') !== moi) return fin({ statut: 0, erreur: moi ? 'autre-compte' : 'compte-pas-su' });
+    let adresse = '';
+    if (d.quoi === 'profil' && RE_UUID_LBC.test(String(d.uuid || ''))) adresse = `https://api.leboncoin.fr/api/user-card/v2/${String(d.uuid).toLowerCase()}/infos`;
+    else if (d.quoi === 'conversations') adresse = 'https://api.leboncoin.fr/api/messaging-items-api/v3/conversations';
+    else return fin({ statut: 0, erreur: 'invalide' });
+    if (lectureLbcEnCours) return fin({ statut: 0, erreur: 'en-cours' });
+    lectureLbcEnCours = true;
+    try {
+      let statut = 0, texte = '';
+      try { const res = await origFetch.call(window, adresse, { method: 'GET', credentials: 'include', headers: entetesLbc || { Accept: 'application/json' } }); statut = Number(res.status) || 0; if (statut >= 200 && statut < 300) texte = String(await res.text()).slice(0, 2000000); } catch (_) { return fin({ statut: 0, erreur: 'reseau' }); }
+      if (!(statut >= 200 && statut < 300)) return fin({ statut });
+      let o = null; try { o = JSON.parse(texte); } catch (_) { return fin({ statut, erreur: 'format' }); }
+      if (d.quoi === 'profil') { const c = carteProfilLbc(o); return fin({ statut, quoi: 'profil', uuid: String(d.uuid).toLowerCase(), overall: c.overall, n: c.n, forme: c.forme, moi }); }
+      const convs = convsLbc(o);
+      return fin(convs ? { statut, quoi: 'conversations', convs, moi } : { statut, quoi: 'conversations', erreur: 'forme', forme: formeLbc(o), moi });
+    } finally { lectureLbcEnCours = false; }
   }); } catch (_) {}
 })();

@@ -20,6 +20,7 @@ const path = require('path');
 let chromium;
 try { ({ chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'))); } catch (_) { ({ chromium } = require('playwright')); }
 const { metaVersData } = require('./_meta.cjs');
+const { toucherQuestion } = require('./_argent-question.cjs');   // (4 déc.) Argent : un onglet = une question
 const fs = require('fs'), http = require('http');
 const DIST = path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 4593;
@@ -34,7 +35,10 @@ const lundiCourant = (() => { const d = new Date(MAINT); d.setHours(0, 0, 0, 0);
 const lundiPasse = new Date(lundiCourant); lundiPasse.setDate(lundiPasse.getDate() - 7);
 const jourSemPassee = (k, h = 12) => { const d = new Date(lundiPasse); d.setDate(d.getDate() + k); d.setHours(h, 0, 0, 0); return d; };
 // Ce mois-ci, AVANT maintenant (le banc peut tourner un 1er) ; le mois d'avant au même quantième.
-const ceMoisAvant = (h) => { const d = new Date(MAINT.getFullYear(), MAINT.getMonth(), 1, 0, 30); return d.getTime() + Math.min(h * 3600e3, Math.max(0, MAINT - d - 60e3)); };
+// (30 nov., bancs-minuit-morceau) Le 1er à 00:01 de Paris (CI du 30 nov. 23:01 UTC), « 1er à 00:30 » était dans le FUTUR :
+// l'app (au même point = jusqu'à maintenant) ne la comptait pas, le banc si. Le point part de minuit pile et ne dépasse
+// jamais « maintenant » : toujours dans CE mois de Paris, toujours avant maintenant.
+const ceMoisAvant = (h) => { const d = new Date(MAINT.getFullYear(), MAINT.getMonth(), 1, 0, 0); return d.getTime() + Math.min(h * 3600e3, Math.max(0, MAINT - d - 60e3)); };
 const moisAvant = (j, h = 12) => new Date(MAINT.getFullYear(), MAINT.getMonth() - 1, j, h);
 const accounts = [
   { id: 1, vinted_user_id: '111', login: 'atelier_sneak', domain: 'www.vinted.fr', updated_at: iso(MAINT), created_at: iso(moisAvant(1)), owner: null },
@@ -141,25 +145,34 @@ const capture = async (pg, nom, sel) => { if (!SHOTS) return; fs.mkdirSync(SHOTS
     const etat = { main: JSON.parse(JSON.stringify(MAIN0)) };
     const { ctx, pg, errs } = await contexte(b, T, T.sombre, etat);
     await essaie(`A ${T.nom}`, async () => {
-      await aller(pg, 'cat_ventes', '[data-a-venir]', 3000);
-      const V = await attrs(pg, '[data-a-venir]');
-      dit(V && V['a-venir-site'] === 'Vinted' && Number(V['a-venir']) === Math.round(A_VENIR_VINTED * 100) && V['a-venir-n'] === '2', `A : Ventes · Vinted — « À venir » = ${A_VENIR_VINTED} € sur 2 ventes (la vente versée — 450, liste « colis déposé » — n'y est pas)`, JSON.stringify(V));
-      await capture(pg, `A-ventes-vinted-${T.nom}`, '[data-a-venir]');
-      await pg.click('[data-filtre-site] [data-site="toutes"]').catch(() => {});
-      await pg.waitForFunction(() => { const e = document.querySelector('[data-a-venir]'); return e && e.getAttribute('data-a-venir-site') === 'toutes'; }, null, { timeout: 15000 }).catch(() => {});
-      await pg.waitForTimeout(800);
-      const A = await attrs(pg, '[data-a-venir]');
+      // (24 nov., main-vert) VRM natif : la carte « À venir » de Ventes n'est plus RENDUE (montée cachée, `CacheSiV2`) — la lire
+      // jugeait des data-* invisibles. L'argent à venir vit dans Argent : la ligne « En attente » (`data-v2-argent-fait="attente"`,
+      // même règle `argentAVenir`) porte le total VISIBLE et ouvre l'écran « Argent à venir ». Ventes n'a plus de sélecteur de
+      // plateforme : la part Vinted est jugée sur la rangée Vinted de cet écran (`data-av-site`, `data-eur`, `data-n`).
+      const vis = '[data-v2-argent-fait="attente"]';
+      // Le design que voit Julien (VRM natif) pour A : sans ce choix, la garde réseau des bancs (_garde-reseau.cjs, chargée par la
+      // CI) sert le DOM d'avant le 17 nov., où l'argent à venir n'est plus là où un vendeur le voit. B et C gardent l'échafaudage.
+      // (La page neuve est encore about:blank, sans stockage : une première ouverture de l'app, le choix, puis la vraie.)
+      if (!/^http/.test(pg.url())) await aller(pg, 'compta', null, 300);
+      await pg.evaluate(() => { try { localStorage.setItem('vrm_design_v2', '1'); } catch (_) {} });
+      await aller(pg, 'compta', '[data-v2-argent-mois]', 3000);
+      await toucherQuestion(pg, 'attends');   // (4 déc.) « En attente » vit sous l'onglet « À venir »
+      await pg.waitForFunction((s) => [...document.querySelectorAll(s)].some((e) => e.getClientRects().length && e.getAttribute('data-v2-argent-valeur')), vis, { timeout: 15000 }).catch(() => {});
+      const A = await pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length); return e ? { valeur: e.getAttribute('data-v2-argent-valeur'), pasSu: e.hasAttribute('data-v2-pas-su') } : null; }, vis);
       const att = Math.round((A_VENIR_VINTED + VC_MONTANT) * 100);
-      dit(A && A['a-venir-site'] === 'toutes' && Number(A['a-venir']) === att && A['a-venir-n'] === '3', `A : Ventes · Tous — « À venir » = ${att / 100} € sur 3 ventes (Vinted + Vestiaire)`, JSON.stringify(A));
-      // (16 nov., parcours-vert) Depuis le 15 nov. (« Argent à venir : étapes, écran, résumé compact », d4940f9b8) la
-      // carte n'est plus repliable : elle est le RÉSUMÉ (le total, les sites, les étapes) et le détail par site et
-      // par compte vit dans l'écran « Argent à venir » qu'elle ouvre au toucher. Les règles jugées restent : le
-      // total seul sur la carte (aucune ligne de compte), une ligne par site et par compte (montants exacts),
-      // Vestiaire avec SA date « paiement estimé », aucune date inventée pour Vinted, des cibles de 44 px.
-      const carte = await pg.evaluate(() => ({ comptes: document.querySelectorAll('section.vrm-a-venir [data-a-venir-compte]').length, groupes: (document.querySelector('section.vrm-a-venir[data-a-venir-site="toutes"]') || { getAttribute: () => null }).getAttribute('data-a-venir-groupes') }));
-      dit(carte.comptes === 0 && carte.groupes === '3', 'A : la carte est le résumé (le total seul, aucune ligne de compte ; 3 groupes site × compte)', JSON.stringify(carte));
-      await pg.click('section.vrm-a-venir[data-a-venir-site="toutes"] [data-a-venir-ouvrir]').catch(() => {});
+      dit(A && Number(A.valeur) === att && !A.pasSu, `A : Argent · « En attente » = ${att / 100} € (Vinted + Vestiaire, la vente versée n'y est pas)`, JSON.stringify(A));
+      // (16 nov., parcours-vert) La carte est le RÉSUMÉ (le total) ; le détail par site et par compte vit dans l'écran
+      // « Argent à venir » qu'elle ouvre au toucher. Règles jugées : le total seul (aucune ligne de compte VISIBLE sur Argent),
+      // une ligne par site et par compte (montants exacts), Vestiaire avec SA date, aucune date inventée pour Vinted, 44 px.
+      const carte = await pg.evaluate(() => ({ comptes: [...document.querySelectorAll('[data-a-venir-compte], [data-av-compte]')].filter((e) => e.getClientRects().length).length }));
+      dit(carte.comptes === 0, 'A : Argent montre le résumé (le total seul, aucune ligne de compte)', JSON.stringify(carte));
+      await pg.locator(vis).filter({ visible: true }).first().click().catch(() => {});
       await pg.waitForSelector('[data-argent-a-venir-ecran] [data-av-site]', { timeout: 6000 }).catch(() => {});
+      const sites = await pg.evaluate(() => document.querySelectorAll('[data-argent-a-venir-ecran] [data-av-site]').length);
+      dit(sites === 2, 'A : l’écran « Argent à venir » s’ouvre au toucher, un rang par site (Vinted, Vestiaire)', String(sites));
+      const V = await attrs(pg, '[data-argent-a-venir-ecran] [data-av-site="Vinted"]');
+      dit(V && Number(V.eur) === Math.round(A_VENIR_VINTED * 100) && V.n === '2', `A : Ventes · Vinted — « À venir » = ${A_VENIR_VINTED} € sur 2 ventes (la vente versée — 450, liste « colis déposé » — n'y est pas)`, JSON.stringify(V));
+      await capture(pg, `A-ventes-vinted-${T.nom}`, '[data-argent-a-venir-ecran] [data-av-site="Vinted"]');
       for (const site of ['Vinted', 'Vestiaire']) { await pg.click(`[data-argent-a-venir-ecran] [data-av-site="${site}"] > button`).catch(() => {}); await pg.waitForTimeout(250); }
       const lignes = await pg.evaluate(() => [...document.querySelectorAll('[data-argent-a-venir-ecran] [data-av-compte]')].map((e) => ({ s: e.getAttribute('data-av-compte-site'), c: e.getAttribute('data-av-compte'), eur: e.getAttribute('data-eur') })));
       dit(lignes.length === 3 && lignes.some((l) => l.s === 'Vinted' && l.c === 'atelier_sneak' && l.eur === '7000') && lignes.some((l) => l.s === 'Vinted' && l.c === 'paris_kicks' && l.eur === '4550') && lignes.some((l) => l.s === 'Vestiaire' && l.eur === String(Math.round(VC_MONTANT * 100))), 'A : une ligne par site et par compte (l’écran « Argent à venir »)', JSON.stringify(lignes));
@@ -174,8 +187,10 @@ const capture = async (pg, nom, sel) => { if (!SHOTS) return; fs.mkdirSync(SHOTS
       dit(T.vp.width > 500 || (await deborde(pg)) <= 1, 'A : aucun débordement à 390 px');
       await capture(pg, `A-ventes-tous-${T.nom}`, '[data-argent-a-venir-ecran]');
       await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
+      await pg.evaluate(() => { try { localStorage.removeItem('vrm_design_v2'); } catch (_) {} });
     });
     await essaie(`B ${T.nom}`, async () => {
+      await pg.evaluate(() => { try { localStorage.removeItem('vrm_design_v2'); } catch (_) {} });   // l'échafaudage d'avant pour B et C (même si A s'est arrêté)
       // (11 nov.) Depuis Ma journée v2 (9 nov., 60febc6f, docs/passation/2026-11-09-journee-v2.md) la carte
       // « Semaine du … » est FUSIONNÉE dans la frise de la tête sombre : « Semaine du … » se touche et montre
       // la semaine passée (même règle `journalSemaine`, même période que le bilan du lundi). Les règles
@@ -216,7 +231,9 @@ const capture = async (pg, nom, sel) => { if (!SHOTS) return; fs.mkdirSync(SHOTS
       const auj = MAINT.getDate();
       const avantVentes = VENTES.filter((v) => v[4].getMonth() === moisAvant(1).getMonth() && v[4].getFullYear() === moisAvant(1).getFullYear() && v[4] <= new Date(MAINT.getFullYear(), MAINT.getMonth() - 1, auj, MAINT.getHours(), MAINT.getMinutes()));
       const semDansMoisA = VENTES.filter((v) => v[4].getMonth() === MAINT.getMonth() && v[4] <= MAINT);
-      const nA = semDansMoisA.length + 1, nB = avantVentes.length + VENTES.filter((v) => false).length;
+      // La Vestiaire (montant sûr) compte si elle est, elle aussi, avant maintenant.
+      const vcA = new Date(rows.find((r) => r.id === 'vc_ventes').data.ventes[72900001].date);
+      const nA = semDansMoisA.length + (vcA.getMonth() === MAINT.getMonth() && vcA <= MAINT ? 1 : 0), nB = avantVentes.length + VENTES.filter((v) => false).length;
       dit(meme && meme['comparer-meme-point'] === '1', 'C : ce mois en cours se compare au même point', JSON.stringify(meme));
       dit(C.ventes && Number(C.ventes.a) === nA && Number(C.ventes.b) === nB, `C : ventes ${nA} face à ${nB}`, JSON.stringify(C.ventes));
       dit(C.vendu && C.vendu.ecart !== '' && C.recu && C.benefice && C.paires, 'C : cinq lignes (paires achetées comprises), l’écart du vendu écrit', JSON.stringify(C));

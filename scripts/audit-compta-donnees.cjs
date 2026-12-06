@@ -290,7 +290,10 @@ function stockageApp() {
     const b = await scene(2, { vrmPret: false });
     dit(b.r && b.r.faits.length === 0 && b.r.pasFaits.length === 2 && b.r.pasFaits.every((x) => /vrm/i.test(x.raison)) && !b.routes.some((x) => x.action === 'envoyer'), 'C2 envoi VRM fermé : rien ne part, la raison est dite par vente', JSON.stringify(b.r));
     const FP = sansCommentaires(lire('src/FacturePro.jsx'));
-    dit(/data-fp-tout-envoyer-vrm=\{prets\.length\}/.test(FP) && /tr\('facturePro\.toutEnvoyerVrm'/.test(FP), 'C3 « À envoyer » porte « Tout envoyer avec VRM » à côté de « Connecter ma boîte »');
+    // (1er déc., facture-acheteur-pro-bouton) « À envoyer » refait : le même bouton, l'attribut posé quand VRM envoie
+    // (`viaVrm`) et son texte « … avec VRM » (fa.lot.toutVrm) ; l'ancienne forme reste acceptée.
+    dit((/data-fp-tout-envoyer-vrm=\{prets\.length\}/.test(FP) && /tr\('facturePro\.toutEnvoyerVrm'/.test(FP))
+      || (/viaVrm \? \{ 'data-fp-tout-envoyer-vrm': prets\.length \}/.test(FP) && /tr\(viaVrm \? 'fa\.lot\.toutVrm'/.test(FP)), 'C3 « À envoyer » porte « Tout envoyer avec VRM » à côté de « Connecter ma boîte »');
   }
 
   console.log(ko ? `\n❌ audit-compta-donnees : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ audit-compta-donnees : ${ok} vert(s)`);

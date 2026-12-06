@@ -89,6 +89,13 @@ export const FORMES = {
   messages: () => <>{recherche}{segmente}<Attente forme="rangees" n={9} vignette={44} titre/></>,
   cat_bord: () => <><Attente forme="rangees" n={6} vignette={56} titre/></>,
   garage: () => <>{segmente}<Attente forme="rangees" n={6} vignette={56} titre/></>,
+  // (30 nov., chargements) Les écrans de « Plus » chargés à la demande avaient pour attente un texte (« Lecture en cours… »)
+  // qui s'effaçait d'un coup : ils ont leur forme, comme les onglets.
+  emails: () => <>{recherche}{segmente}<Attente forme="rangees" n={9} vignette={44} titre/></>,
+  extension: () => <><Attente forme="affiche"/><Attente forme="rangees" n={4} vignette={44} titre/><Attente forme="rangees" n={3} titre/></>,
+  connexions: () => <><Attente forme="rangees" n={4} vignette={44} titre/><Attente forme="rangees" n={3} titre/></>,
+  adistance: () => <><Attente forme="rangees" n={5} vignette={44} titre/></>,
+  communaute: () => <>{segmente}<Attente forme="rangees" n={6} vignette={44} titre/></>,
   compta: () => <>
     <Attente forme="affiche"/>
     <Attente forme="faits" n={3} colonnes={3}/>

@@ -173,7 +173,7 @@ const COUPE = `(e) => { let a = e.parentElement; while (a) { const o = getComput
     });
     // F
     await essai('/?tab=settings&reglage=numeros&section=numeros', async (pg) => {
-      const r = await attendre(pg, () => { const b = document.querySelector('[data-numero-ecrit-ouvrir-annonces]'); if (!b) return null; const p = b.parentElement; const rg = document.createRange(); rg.setStart(p, 0); rg.setEndBefore(b); const lignes = [...rg.getClientRects()].filter((x) => x.width > 0); const br = b.getBoundingClientRect(); const chev = lignes.filter((l) => l.bottom > br.top + 1 && l.top < br.bottom - 1 && l.right > br.left + 1 && l.left < br.right - 1).length; return { chev, h: Math.round(br.height) }; }, null, 25000);
+      const r = await attendre(pg, () => { document.querySelectorAll('details[data-numeros-pourquoi]').forEach((d) => { d.open = true; });   /* (1er déc., debutant-5) « Ce que VRM lit » est replié sous « Pourquoi ? » */ const b = document.querySelector('[data-numero-ecrit-ouvrir-annonces]'); if (!b) return null; const p = b.parentElement; const rg = document.createRange(); rg.setStart(p, 0); rg.setEndBefore(b); const lignes = [...rg.getClientRects()].filter((x) => x.width > 0); const br = b.getBoundingClientRect(); const chev = lignes.filter((l) => l.bottom > br.top + 1 && l.top < br.bottom - 1 && l.right > br.left + 1 && l.left < br.right - 1).length; return { chev, h: Math.round(br.height) }; }, null, 25000);
       dit(r && r.chev === 0 && r.h >= 44, `F ${T} Numéros : « Ouvrir mes annonces » ne chevauche pas la phrase (44 px)`, JSON.stringify(r)); await capture(pg, `F-numeros-${s}`);
     });
     // G
@@ -183,7 +183,7 @@ const COUPE = `(e) => { let a = e.parentElement; while (a) { const o = getComput
     });
     // H
     await essai('/?tab=invoices', async (pg) => {
-      const r = await attendre(pg, () => { const b = document.querySelector('[data-fe-recap-json]'); if (!b) return null; const c = b.closest('.vrm-surface') || b.closest('section') || b.parentElement.parentElement.parentElement; return { texte: c.innerText.slice(0, 3000) }; }, null, 20000);
+      const r = await attendre(pg, () => { const o = document.querySelector('[data-fe-ouvrir]'); if (o && !document.querySelector('[data-fe-feuille]')) o.click(); /* (2 déc.) la carte vit dans la feuille de sa rangée */ const b = document.querySelector('[data-fe-recap-json]'); if (!b) return null; const c = b.closest('.vrm-surface') || b.closest('section') || b.parentElement.parentElement.parentElement; return { texte: c.innerText.slice(0, 3000) }; }, null, 20000);
       const mots = r ? (r.texte.match(/e-reporting|JSON|Factur-X/gi) || []) : null;
       dit(mots && !mots.length, `H ${T} Facturation électronique en mots du quotidien (ni « e-reporting », ni « JSON », ni « Factur-X »)`, r ? mots.join(',') : 'carte absente');
     });

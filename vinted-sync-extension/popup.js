@@ -28,8 +28,8 @@ try { if (globalThis.VRM_UI) { globalThis.VRM_UI.monter(document.head); document
 //
 //  Trois façons d'arriver ici, le MÊME code :
 //    · Orion (iPhone) : l'icône ouvre cette fenêtre (pas de menu) ;
-//    · Chrome : clic droit sur l'icône → « Connexion à VRM » (`?mode=onglet&depuis=<onglet>`) ;
-//      « État de l'extension » (`&vue=etat`) y ajoute la liste des comptes (vrm-badge.js) ;
+//    · Chrome : clic droit sur l'icône → « État de l'extension » (`?mode=onglet&vue=etat&depuis=<onglet>`), connecté
+//      seulement (5.460.1 : « Connexion à VRM » retirée ; pas connecté ⇒ le panneau, `versLePanneauOuCharger`) ;
 //    · la carte du logo (`?mode=carte`, vrm-badge.js dans un cadre) et la
 //      réparation d'un code périmé (`?mode=reparer`) — inchangées.
 // ════════════════════════════════════════════════════════════════════════════
@@ -59,7 +59,12 @@ const poserHtml = (el, html) => { const d = new DOMParser().parseFromString('<bo
 
 // ── LES MOTS (fr, en, es, it, de — la langue du navigateur, comme vrm-ui.js) ──
 const MOTS = {
-  p_deconnecte: { fr: 'L’extension n’est pas encore reliée à ton compte VRM.', en: 'The extension is not linked to your VRM account yet.', es: 'La extensión aún no está vinculada a tu cuenta VRM.', it: 'L’estensione non è ancora collegata al tuo account VRM.', de: 'Die Erweiterung ist noch nicht mit deinem VRM-Konto verbunden.' },
+  // 5.453 (25 nov., Julien : « améliore la page de connexion ») : pas encore reliée = UNE ligne courte sous « Connecte VRM ».
+  p_deconnecte: { fr: 'Ton compte VRM, pas Vinted.', en: 'Your VRM account, not Vinted.', es: 'Tu cuenta VRM, no Vinted.', it: 'Il tuo account VRM, non Vinted.', de: 'Dein VRM-Konto, nicht Vinted.' },
+  t_connecte: { fr: 'Connecte VRM', en: 'Connect VRM', es: 'Conecta VRM', it: 'Collega VRM', de: 'VRM verbinden' },
+  sep_ou: { fr: 'ou', en: 'or', es: 'o', it: 'oppure', de: 'oder' },
+  b_voir: { fr: 'Afficher le mot de passe', en: 'Show password', es: 'Mostrar la contraseña', it: 'Mostra la password', de: 'Passwort anzeigen' },
+  b_cacher: { fr: 'Masquer le mot de passe', en: 'Hide password', es: 'Ocultar la contraseña', it: 'Nascondi la password', de: 'Passwort verbergen' },
   p_voulue: { fr: 'Tu as déconnecté l’extension de VRM.', en: 'You disconnected the extension from VRM.', es: 'Has desconectado la extensión de VRM.', it: 'Hai scollegato l’estensione da VRM.', de: 'Du hast die Erweiterung von VRM getrennt.' },
   p_avorte: { fr: 'La connexion n’a pas abouti.', en: 'The connection did not go through.', es: 'La conexión no se completó.', it: 'La connessione non è andata a buon fine.', de: 'Die Verbindung kam nicht zustande.' },
   b_connecter: { fr: 'Se connecter', en: 'Sign in', es: 'Conectarse', it: 'Accedi', de: 'Anmelden' },
@@ -87,12 +92,13 @@ const MOTS = {
   p_fourn: { fr: '{f} s’ouvre dans un nouvel onglet. Connecte-toi : l’onglet se ferme tout seul et l’extension est reliée.', en: '{f} opens in a new tab. Sign in: the tab closes by itself and the extension is linked.', es: '{f} se abre en una pestaña nueva. Inicia sesión: la pestaña se cierra sola y la extensión queda vinculada.', it: '{f} si apre in una nuova scheda. Accedi: la scheda si chiude da sola e l’estensione è collegata.', de: '{f} öffnet sich in einem neuen Tab. Melde dich an: Der Tab schließt sich selbst und die Erweiterung ist verbunden.' },
   e_fourn: { fr: 'La connexion n’a pas pu démarrer. Réessaie, ou touche « Relier par vrm.center ».', en: 'The sign-in could not start. Try again, or tap “Link through vrm.center”.', es: 'No se pudo iniciar la conexión. Reinténtalo, o toca «Vincular con vrm.center».', it: 'Impossibile avviare l’accesso. Riprova, oppure tocca «Collega tramite vrm.center».', de: 'Die Anmeldung konnte nicht starten. Versuche es erneut oder tippe auf „Über vrm.center verbinden“.' },
   ou: { fr: 'Ou ici, avec :', en: 'Or here, with:', es: 'O aquí, con:', it: 'Oppure qui, con:', de: 'Oder hier, mit:' },
-  g_mdp: { fr: 'Ton compte VRM (pas Vinted)', en: 'Your VRM account (not Vinted)', es: 'Tu cuenta VRM (no Vinted)', it: 'Il tuo account VRM (non Vinted)', de: 'Dein VRM-Konto (nicht Vinted)' },
+  g_mdp: { fr: 'Ton compte VRM, pas Vinted.', en: 'Your VRM account, not Vinted.', es: 'Tu cuenta VRM, no Vinted.', it: 'Il tuo account VRM, non Vinted.', de: 'Dein VRM-Konto, nicht Vinted.' },
   ph_mail: { fr: 'E-mail du compte VRM', en: 'VRM account e-mail', es: 'Correo de la cuenta VRM', it: 'E-mail dell’account VRM', de: 'E-Mail des VRM-Kontos' },
   ph_pw: { fr: 'Mot de passe VRM', en: 'VRM password', es: 'Contraseña de VRM', it: 'Password VRM', de: 'VRM-Passwort' },
   b_me_connecter: { fr: 'Me connecter', en: 'Sign me in', es: 'Iniciar sesión', it: 'Accedi', de: 'Anmelden' },
   b_connexion_cours: { fr: 'Connexion…', en: 'Signing in…', es: 'Conectando…', it: 'Accesso…', de: 'Anmeldung…' },
   l_oubli: { fr: 'Mot de passe oublié ?', en: 'Forgot password?', es: '¿Olvidaste la contraseña?', it: 'Password dimenticata?', de: 'Passwort vergessen?' },
+  b_panneau: { fr: 'Ouvrir le panneau', en: 'Open the panel', es: 'Abrir el panel', it: 'Apri il pannello', de: 'Panel öffnen' },
   b_relier: { fr: 'Relier par vrm.center', en: 'Link through vrm.center', es: 'Vincular con vrm.center', it: 'Collega tramite vrm.center', de: 'Über vrm.center verbinden' },
   pied_relier: { fr: 'Déjà connecté sur vrm.center ? VRM s’ouvre, l’extension se relie seule et tu reviens sur Vinted.', en: 'Already signed in on vrm.center? VRM opens, the extension links itself and you come back to Vinted.', es: '¿Ya conectado en vrm.center? VRM se abre, la extensión se vincula sola y vuelves a Vinted.', it: 'Già connesso su vrm.center? Si apre VRM, l’estensione si collega da sola e torni su Vinted.', de: 'Schon auf vrm.center angemeldet? VRM öffnet sich, die Erweiterung verbindet sich selbst und du kehrst zu Vinted zurück.' },
   e_vides: { fr: 'Tape l’e-mail et le mot de passe de ton compte VRM.', en: 'Type the e-mail and password of your VRM account.', es: 'Escribe el correo y la contraseña de tu cuenta VRM.', it: 'Scrivi l’e-mail e la password del tuo account VRM.', de: 'Gib E-Mail und Passwort deines VRM-Kontos ein.' },
@@ -100,8 +106,19 @@ const MOTS = {
   e_pw: { fr: 'Tape ton mot de passe VRM.', en: 'Type your VRM password.', es: 'Escribe tu contraseña de VRM.', it: 'Scrivi la tua password VRM.', de: 'Gib dein VRM-Passwort ein.' },
   e_forme: { fr: 'Cet e-mail n’a pas la bonne forme (exemple : prenom@exemple.fr).', en: 'This e-mail is not valid (example: name@example.com).', es: 'Este correo no es válido (ejemplo: nombre@ejemplo.es).', it: 'Questa e-mail non è valida (esempio: nome@esempio.it).', de: 'Diese E-Mail ist ungültig (Beispiel: name@beispiel.de).' },
   e_muet: { fr: 'L’extension n’a pas répondu. Réessaie dans un instant, ou touche « Relier par vrm.center ».', en: 'The extension did not answer. Try again in a moment, or tap “Link through vrm.center”.', es: 'La extensión no respondió. Reinténtalo en un momento, o toca «Vincular con vrm.center».', it: 'L’estensione non ha risposto. Riprova tra poco, oppure tocca «Collega tramite vrm.center».', de: 'Die Erweiterung hat nicht geantwortet. Versuche es gleich noch einmal oder tippe auf „Über vrm.center verbinden“.' },
+  mfa_titre: { fr: 'Double vérification', en: 'Two-step verification', es: 'Verificación en dos pasos', it: 'Verifica in due passaggi', de: 'Zwei-Schritt-Bestätigung' },
+  mfa_texte: { fr: 'Tape les 6 chiffres de ton application d’authentification.', en: 'Type the 6 digits from your authenticator app.', es: 'Escribe las 6 cifras de tu aplicación de autenticación.', it: 'Digita le 6 cifre della tua app di autenticazione.', de: 'Gib die 6 Ziffern aus deiner Authenticator-App ein.' },
+  mfa_valider: { fr: 'Valider le code', en: 'Confirm the code', es: 'Validar el código', it: 'Conferma il codice', de: 'Code bestätigen' },
+  mfa_faux: { fr: 'Ce code n’est pas le bon. Tape le code affiché maintenant.', en: 'That code is wrong. Type the code shown now.', es: 'Ese código no es correcto. Escribe el que se muestra ahora.', it: 'Il codice non è giusto. Digita quello mostrato ora.', de: 'Der Code ist falsch. Gib den jetzt angezeigten Code ein.' },
+  mfa_pas_su: { fr: 'Double vérification pas vérifiable : rien n’est enregistré. Réessaie.', en: 'Two-step check could not be read: nothing was saved. Try again.', es: 'No se pudo comprobar la verificación en dos pasos: no se guardó nada. Inténtalo de nuevo.', it: 'Impossibile controllare la verifica in due passaggi: niente è stato salvato. Riprova.', de: 'Zwei-Schritt-Prüfung nicht lesbar: nichts gespeichert. Versuche es erneut.' },
+  mfa_expire: { fr: 'La demande a expiré : reconnecte-toi.', en: 'The request expired: sign in again.', es: 'La solicitud ha caducado: vuelve a conectarte.', it: 'La richiesta è scaduta: accedi di nuovo.', de: 'Die Anfrage ist abgelaufen: melde dich erneut an.' },
+  mfa_annuler: { fr: 'Annuler', en: 'Cancel', es: 'Cancelar', it: 'Annulla', de: 'Abbrechen' },
+  e_non_confirme: { fr: 'Adresse pas encore confirmée. Ouvre l’e-mail de VRM : touche son lien, puis « Relier par vrm.center ».', en: 'Address not confirmed yet. Open the VRM e-mail: tap its link, then “Link through vrm.center”.', es: 'Dirección aún sin confirmar. Abre el correo de VRM: toca su enlace y luego «Vincular con vrm.center».', it: 'Indirizzo non ancora confermato. Apri l’e-mail di VRM: tocca il link, poi «Collega tramite vrm.center».', de: 'Adresse noch nicht bestätigt. Öffne die VRM-E-Mail: tippe auf den Link, dann „Über vrm.center verbinden“.' },
   e_refus: { fr: 'Connexion refusée.', en: 'Sign-in refused.', es: 'Conexión rechazada.', it: 'Accesso rifiutato.', de: 'Anmeldung abgelehnt.' },
-  e_captcha: { fr: 'VRM demande une vérification que cette fenêtre ne sait pas afficher : touche « Relier par vrm.center ».', en: 'VRM asks for a check this window cannot show: tap “Link through vrm.center”.', es: 'VRM pide una verificación que esta ventana no puede mostrar: toca «Vincular con vrm.center».', it: 'VRM chiede una verifica che questa finestra non può mostrare: tocca «Collega tramite vrm.center».', de: 'VRM verlangt eine Prüfung, die dieses Fenster nicht anzeigen kann: tippe auf „Über vrm.center verbinden“.' },
+  v_attente: { fr: 'Vérification anti-robot…', en: 'Anti-robot check…', es: 'Verificación antirobot…', it: 'Verifica anti-robot…', de: 'Anti-Roboter-Prüfung…' },
+  v_case: { fr: 'Coche la case de la vérification, puis réessaie.', en: 'Tick the check box, then try again.', es: 'Marca la casilla de la verificación y vuelve a intentarlo.', it: 'Spunta la casella della verifica, poi riprova.', de: 'Setze das Häkchen der Prüfung und versuche es erneut.' },
+  v_titre: { fr: 'Vérification anti-robot', en: 'Anti-robot check', es: 'Verificación antirobot', it: 'Verifica anti-robot', de: 'Anti-Roboter-Prüfung' },
+  e_captcha: { fr: 'La vérification anti-robot ne se charge pas : désactive un bloqueur pour vrm.center, ou touche « Relier par vrm.center ».', en: 'VRM asks for a check this window cannot show: tap “Link through vrm.center”.', es: 'VRM pide una verificación que esta ventana no puede mostrar: toca «Vincular con vrm.center».', it: 'VRM chiede una verifica che questa finestra non può mostrare: tocca «Collega tramite vrm.center».', de: 'VRM verlangt eine Prüfung, die dieses Fenster nicht anzeigen kann: tippe auf „Über vrm.center verbinden“.' },
 };
 const LANGUE = (() => { try { const l = globalThis.VRM_UI && globalThis.VRM_UI.langue(); if (['fr', 'en', 'es', 'it', 'de'].includes(l)) return l; } catch (_) {} return 'fr'; })();
 const T = (cle, v) => { const m = MOTS[cle] || {}; let t = m[LANGUE] || m.fr || cle; for (const k of Object.keys(v || {})) t = t.split('{' + k + '}').join(String(v[k])); return t; };
@@ -167,7 +184,8 @@ function rendre(e) {
   if (etat === 'connecte') {
     html = `<div class="groupe">${phrase(T('p_connecte'), 'ok')}${compte}</div>
       <div id="transpBox" hidden></div>
-      <button class="plein" id="vrmBtn" data-ouvrir-vrm>${esc(T('b_ouvrir'))}</button>
+      <button class="plein" id="panneauBtn" data-ouvrir-panneau>${esc(T('b_panneau'))}</button>
+      <button class="contour" id="vrmBtn" type="button" data-ouvrir-vrm>${esc(T('b_ouvrir'))}</button>
       <div class="actions"><button class="lien" id="outBtn" data-se-deconnecter>${esc(T('l_deconnecter'))}</button></div>`;
   } else if (etat === 'renouvellement') {
     html = `<div class="groupe">${phrase(T('p_renouv'), 'ok')}${compte}</div>
@@ -185,8 +203,10 @@ function rendre(e) {
     // 21 nov. (Julien : « on peut faire les deux ») : les DEUX chemins à égalité, rien de caché.
     //   1. ICI, dans l'extension : e-mail + mot de passe VRM (le plein), Google / Discord (PKCE) ;
     //   2. « Relier par vrm.center » (contour, juste dessous) : la liaison par le site, retour sur Vinted.
-    const expiree = etat === 'expiree';
-    html = `<div class="groupe">${phrase(phraseDeconnecte(e), expiree ? 'geste' : '')}</div>${htmlFormulaire(e)}`;
+    // 5.453 : en tête, le logo centré, « Connecte VRM » et UNE ligne (l'état s'il y en a un, sinon « Ton compte VRM, pas Vinted »).
+    const ph = phraseDeconnecte(e), simple = ph === T('p_deconnecte');
+    html = `<div class="accueil"><img class="logo-grand" src="logo-vrm-96.png" alt=""><h2 class="accueil-t">${esc(T('t_connecte'))}</h2>
+      <p class="accueil-p${etat === 'expiree' ? ' fort' : ''}" data-etat-phrase>${esc(ph)}</p>${simple ? '' : `<p class="accueil-p">${esc(T('g_mdp'))}</p>`}</div>${htmlFormulaire(e)}`;
   } else if (etat === 'muet') {
     html = `<div class="groupe">${phrase(T('p_muet'), 'geste')}</div>
       <button class="plein" id="lierBtn" data-se-connecter>${esc(T('b_connecter'))}</button>`;
@@ -204,6 +224,7 @@ function brancher(box) {
   const sur = (sel, fn) => box.querySelectorAll(sel).forEach((b) => b.addEventListener('click', fn));
   sur('[data-se-connecter], [data-rouvrir]', seConnecter);
   sur('[data-ouvrir-vrm]', ouvrirVRM);
+  sur('[data-ouvrir-panneau]', () => { ouvrirPanneauPuisFermer(); });
   sur('[data-se-deconnecter]', async () => { await demander('authLogout', null, 6000); charger(); });
   sur('[data-annuler]', async () => { const r = await demander('annulerLiaison', null, 6000); r && r.ok ? rendre(r) : charger(); });
   // Pendant l'attente, « Me connecter ici » arrête l'attente et montre le formulaire.
@@ -230,6 +251,7 @@ try {
     if (zone !== 'local' || !ch) return;
     if (ch.vrmApparence) poserTeinte(ch.vrmApparence.newValue);
     const o = ch.vrmOAuthEtat && ch.vrmOAuthEtat.newValue;
+    if (o && o.etat === 'mfa') { oauthEnCours = ''; const b = document.getElementById('auth'); if (b && b.querySelector('#mdpForm') && !b.querySelector('[data-mfa]')) poserMfa(b); }   // 5.460
     if (o && o.etat === 'erreur' && oauthEnCours) { oauthEnCours = ''; const err = document.getElementById('authErr'); if (err) { err.textContent = o.message || T('e_fourn'); err.hidden = false; err.classList.remove('info'); } }
     if (REPARER || CARTE) return;
     if (ch.vrmSession || ch.vrmLiaison || ch.vrmRenouv || ch.vrmDeconnexionVoulue) { clearTimeout(minuterie); minuterie = setTimeout(() => charger(), 150); }
@@ -292,29 +314,116 @@ function phraseDeconnecte(e) {
   return e.etat === 'expiree' ? T('p_expiree') : e.voulue ? T('p_voulue') : e.attenteExpiree ? T('p_avorte') : T('p_deconnecte');
 }
 // Le formulaire (chemin 1) et, juste dessous, « Relier par vrm.center » (chemin 2).
+const OEIL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="barre" d="M4 4l16 16"/></svg>';
 function htmlFormulaire(e) {
+  // 5.453 : les champs (e-mail, mot de passe + l'œil), « Me connecter » (le plein) et SA phrase juste dessous (l'attente,
+  //    puis l'erreur), « ou », « Relier par vrm.center » (contour ; l'explication en bulle), « Mot de passe oublié ? ».
   return `<div id="mdpForm">
-      <p class="titre-groupe">${esc(T('g_mdp'))}</p>
       <div class="groupe">
-        <input class="champ" id="mail" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${esc(T('ph_mail'))}" placeholder="${esc(T('ph_mail'))}" autocomplete="username" value="${esc(e.etat === 'expiree' && e.email ? e.email : '')}">
-        <input class="champ" id="pw" type="password" aria-label="${esc(T('ph_pw'))}" placeholder="${esc(T('ph_pw'))}" autocomplete="current-password" enterkeyhint="go">
+        <input class="champ" id="mail" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${esc(T('ph_mail'))}" placeholder="${esc(T('ph_mail'))}" autocomplete="username email" value="${esc(e.etat === 'expiree' && e.email ? e.email : '')}">
+        <div class="champ-mdp"><input class="champ" id="pw" type="password" aria-label="${esc(T('ph_pw'))}" placeholder="${esc(T('ph_pw'))}" autocomplete="current-password" enterkeyhint="go">
+          <button class="oeil" id="oeilBtn" type="button" aria-pressed="false" aria-controls="pw" aria-label="${esc(T('b_voir'))}" title="${esc(T('b_voir'))}">${OEIL}</button></div>
       </div>
-      <p class="err" id="authErr" role="alert" hidden></p>
+      <div id="verifBox" data-verif></div>
       <button class="plein" id="inBtn" data-me-connecter>${esc(T('b_me_connecter'))}</button>
-      <button class="contour" id="lierBtn" type="button" data-se-connecter>${esc(T('b_relier'))}</button>
-      <p class="pied">${esc(T('pied_relier'))}</p>
+      <p class="err" id="authErr" role="alert" hidden></p>
+      <p class="sep" aria-hidden="true"><span>${esc(T('sep_ou'))}</span></p>
+      <button class="contour" id="lierBtn" type="button" data-se-connecter title="${esc(T('pied_relier'))}">${esc(T('b_relier'))}</button>
       <div id="oauthBox" hidden></div>
-      <div class="actions"><a class="lien" id="oubliLien" href="${APP}/?connexion&mot-de-passe-oublie" target="_blank" rel="noreferrer">${esc(T('l_oubli'))}</a></div>
+      <div class="actions"><a class="lien discret" id="oubliLien" href="${APP}/?connexion&mot-de-passe-oublie" target="_blank" rel="noreferrer">${esc(T('l_oubli'))}</a></div>
     </div>`;
 }
+// 5.453 (Julien : « la connexion à l'extension doit ouvrir le panneau ») : le service worker ouvre le panneau sur son accueil
+//    (le lien de l'app, `?vrm=panneau`) dans l'onglet Vinted de départ, puis la petite fenêtre se ferme. Refusé ⇒ elle reste.
+async function ouvrirPanneauPuisFermer() {
+  const t = await ongletDeDepart().catch(() => null);
+  const r = await demander('ouvrirPanneauAccueil', t && Number.isInteger(t.id) ? { tab: t.id } : null, 8000);
+  if (r && r.ok) { if (!ONGLET) { try { window.close(); } catch (_) {} } return true; }
+  charger(); return false;
+}
+// ══ 5.460 — LA VÉRIFICATION ANTI-ROBOT (mesuré le 27 nov. : sans jeton Turnstile, Supabase refuse TOUT mot de passe,
+//    400 `captcha_failed`) : la petite page de VRM (`verif-extension.html`, clé de site de vrm.center) en cadre ; elle rend
+//    le jeton à CETTE page seulement (origine + nonce). Rien d'autre ne va vers ce cadre (ni e-mail ni mot de passe).
+const URL_VERIF = 'https://vrm.center/verif-extension.html';
+let verifEl = null, verifN = '', verifJeton = '', verifEtat = '', verifSuite = null, verifMinut = null, verifVu = false, verifMuet = null;
+function poserVerif(box) {
+  const b = box.querySelector('#verifBox'); if (!b) return;
+  try { const a = new Uint8Array(12); crypto.getRandomValues(a); verifN = Array.from(a, (x) => x.toString(16).padStart(2, '0')).join(''); } catch (_) { verifN = String(Date.now()) + Math.random().toString(36).slice(2, 10); }
+  verifJeton = ''; verifEtat = 'charge';
+  const sombre = document.documentElement.getAttribute('data-theme') === 'sombre' || (document.documentElement.getAttribute('data-theme') !== 'clair' && (() => { try { return matchMedia('(prefers-color-scheme: dark)').matches; } catch (_) { return false; } })());
+  const f = document.createElement('iframe');
+  f.src = URL_VERIF + '?parent=' + encodeURIComponent(location.origin) + '&n=' + verifN + '&theme=' + (sombre ? 'sombre' : 'clair');
+  f.title = T('v_titre'); f.setAttribute('data-verif-cadre', '');
+  f.style.cssText = 'display:block;width:100%;height:0;border:0;margin:12px 0 0;background:transparent;color-scheme:normal;overflow:hidden;';
+  // Un cadre muet 3 s après son chargement (refusé, bloqué) = en panne : la demande part sans l'attendre.
+  verifVu = false; clearTimeout(verifMuet);
+  f.addEventListener('load', () => { clearTimeout(verifMuet); verifMuet = setTimeout(() => { if (verifEl === f && !verifVu) { verifEtat = 'erreur'; if (verifSuite) verifSuite(); } }, 3000); });
+  b.replaceChildren(f); verifEl = f;
+}
+function remettreVerif() { verifJeton = ''; verifEtat = 'charge'; try { if (verifEl && verifEl.contentWindow) verifEl.contentWindow.postMessage({ __vrmVerif: 'reset', n: verifN }, 'https://vrm.center'); } catch (_) {} }
+function prendreJeton(suite, annuler) {
+  const prendre = () => { const j = verifJeton; if (j) remettreVerif(); return j; };
+  if (verifJeton || !verifEl || verifEtat === 'erreur') { suite(prendre()); return; }
+  if (verifEtat === 'interactif') { annuler(T('v_case')); return; }
+  clearTimeout(verifMinut);
+  verifSuite = () => { clearTimeout(verifMinut); verifSuite = null; suite(prendre()); };
+  verifMinut = setTimeout(() => { if (verifSuite) verifSuite(); }, 12000);
+}
+try {
+  window.addEventListener('message', (ev) => {
+    if (ev.origin !== 'https://vrm.center') return;
+    if (!verifEl || ev.source !== verifEl.contentWindow) return;   // 5.460 (revue) : NOTRE cadre seulement
+    const d = ev.data;
+    if (!d || typeof d !== 'object' || typeof d.__vrmVerif !== 'string' || !verifN || d.n !== verifN) return;
+    verifVu = true;
+    if (d.__vrmVerif === 'jeton' && typeof d.jeton === 'string' && d.jeton.length >= 20 && d.jeton.length <= 4096) { verifJeton = d.jeton; verifEtat = 'pret'; if (verifSuite) verifSuite(); }
+    else if (d.__vrmVerif === 'etat' && ['charge', 'interactif', 'expire', 'erreur'].includes(d.etat)) { verifEtat = d.etat === 'expire' ? 'charge' : d.etat; verifJeton = ''; if (d.etat === 'erreur' && verifSuite) verifSuite(); }
+    else if (d.__vrmVerif === 'hauteur' && verifEl) verifEl.style.height = Math.max(0, Math.min(140, Math.ceil(Number(d.h) || 0))) + 'px';
+  });
+} catch (_) {}
+// ══ 5.460 (revue du 29 nov.) : LA DOUBLE VÉRIFICATION — le compte a une application d'authentification : rien n'est
+//    rangé tant que ses 6 chiffres ne sont pas passés (background.js `porteMfa`, `authMfaVerif`).
+function poserMfa(box) {
+  const f = box.querySelector('#mdpForm') || box;
+  f.innerHTML = `<div class="groupe" data-mfa><p><b>${esc(T('mfa_titre'))}</b></p><p>${esc(T('mfa_texte'))}</p>
+      <input class="champ" id="mfaCode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" aria-label="${esc(T('mfa_titre'))}" enterkeyhint="go"></div>
+    <button class="plein" id="mfaBtn" type="button" data-mfa-valider>${esc(T('mfa_valider'))}</button>
+    <p class="err" id="authErr" role="alert" hidden></p>
+    <div class="actions"><button class="lien discret" id="mfaAnnuler" type="button">${esc(T('mfa_annuler'))}</button></div>`;
+  const c = f.querySelector('#mfaCode'), b = f.querySelector('#mfaBtn'), err = f.querySelector('#authErr');
+  const dire = (t) => { err.textContent = t; err.hidden = false; };
+  let enVol = false;
+  const go = () => {
+    if (enVol) return;
+    const code = String(c.value || '').replace(/\D+/g, '');
+    if (!/^\d{6}$/.test(code)) { dire(T('mfa_texte')); return; }
+    enVol = true; b.disabled = true; err.hidden = true;
+    demander('authMfaVerif', { code }, 20000).then((r) => {
+      enVol = false; b.disabled = false; c.value = '';
+      if (r && r.ok) { rendre({ ok: true, etat: 'connecte', email: r.email || '' }); ouvrirPanneauPuisFermer(); return; }
+      if (r && r.mfaFini) { charger(); return; }
+      dire(!r ? T('e_muet') : r.mfaPasSu ? T('mfa_pas_su') : r.faux ? T('mfa_faux') : (r.error || T('e_refus')));
+    });
+  };
+  b.addEventListener('click', go);
+  c.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });
+  f.querySelector('#mfaAnnuler').addEventListener('click', () => { demander('authMfaAnnuler', null, 8000).then(() => charger()); });
+  try { c.focus(); } catch (_) {}
+}
 function brancherFormulaire(box) {
+  // 5.460 : une double vérification en route (Google / Discord revenu, fenêtre rouverte) ⇒ les 6 chiffres d'abord.
+  demander('authMfaEtat', null, 3000).then((r) => { if (r && r.enCours && box.querySelector('#mdpForm') && !box.querySelector('[data-mfa]')) poserMfa(box); });
   lireFournisseurs(rendreFournisseurs);
+  poserVerif(box);
   box.querySelector('#oubliLien').addEventListener('click', (ev) => {
     ev.preventDefault();
     const url = ev.currentTarget.href;
     try { chrome.tabs.create({ url }, () => { try { void chrome.runtime.lastError; } catch (_) {} if (!ONGLET) { try { window.close(); } catch (_) {} } }); } catch (_) { ouvrirSansTabs(url); }
   });
   const mail = box.querySelector('#mail'), pw = box.querySelector('#pw'), btn = box.querySelector('#inBtn'), err = box.querySelector('#authErr');
+  // 5.453 : l'œil — voir / masquer le mot de passe (rien n'est gardé ; le champ reste le même).
+  const oeil = box.querySelector('#oeilBtn');
+  if (oeil) oeil.addEventListener('click', () => { const voir = pw.type === 'password'; pw.type = voir ? 'text' : 'password'; oeil.setAttribute('aria-pressed', voir ? 'true' : 'false'); const l = T(voir ? 'b_cacher' : 'b_voir'); oeil.setAttribute('aria-label', l); oeil.title = l; try { pw.focus(); } catch (_) {} });
   // Pas de focus d'office : sur iPhone le clavier couvrirait les deux chemins.
   const dire = (t) => { err.textContent = t; err.hidden = false; };
   // Une connexion à la fois : Entrée répétée ouvrait plusieurs sessions (mesuré : 4 × Entrée ⇒ 2 à 3).
@@ -324,23 +433,30 @@ function brancherFormulaire(box) {
     const email = String(mail.value || '').trim(), password = pw.value;
     if (!email || !password) { dire(!email && !password ? T('e_vides') : !email ? T('e_mail') : T('e_pw')); try { (!email ? mail : pw).focus(); } catch (_) {} return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { dire(T('e_forme')); return; }
-    enVol = true; btn.disabled = true; btn.textContent = T('b_connexion_cours'); err.hidden = true;
+    enVol = true; btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = T('b_connexion_cours'); err.classList.add('info'); err.textContent = T('b_connexion_cours'); err.hidden = true;
     let fini = false;
     const finir = (r, muet) => {
       if (fini) return; fini = true; clearTimeout(attente);
-      enVol = false; btn.disabled = false; btn.textContent = T('b_me_connecter');
-      if (r && r.ok) { rendre({ ok: true, etat: 'connecte', email: r.email || email }); charger(); return; }
-      if (r && (r.captcha || /captcha/i.test(String(r.error || '')))) { dire(T('e_captcha')); return; }
+      enVol = false; btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = T('b_me_connecter'); err.classList.remove('info');
+      if (r && r.ok) { rendre({ ok: true, etat: 'connecte', email: r.email || email }); ouvrirPanneauPuisFermer(); return; }   // 5.453 : le panneau s'ouvre sur son accueil
+      if (r && r.mfa) { poserMfa(box); return; }   // 5.460 : la double vérification
+      if (r && r.mfaPasSu) { dire(T('mfa_pas_su')); return; }
+      if (r && r.nonConfirme) { dire(T('e_non_confirme')); return; }
+      if (r && (r.captcha || /captcha/i.test(String(r.error || '')))) { dire(verifEtat === 'erreur' || !verifEl ? T('e_captcha') : (r.error || T('v_case'))); return; }
       dire(muet ? T('e_muet') : ((r && r.error) || T('e_refus')));
     };
     // iOS peut suspendre le service worker en route : jamais un bouton figé.
-    const attente = setTimeout(() => finir(null, true), 20000);
-    try {
-      chrome.runtime.sendMessage({ from: 'cancale-popup', action: 'authLogin', email, password, ouvrir: false }, (r) => {
-        let e2 = null; try { e2 = chrome.runtime.lastError; } catch (_) { e2 = null; }
-        finir(e2 ? null : r, !!e2 || r === undefined);
-      });
-    } catch (_) { finir(null, true); }
+    let attente = null;
+    // 5.460 : le jeton anti-robot d'abord (Supabase refuse le mot de passe sans lui — mesuré le 27 nov.).
+    prendreJeton((captcha) => {
+      attente = setTimeout(() => finir(null, true), 20000);
+      try {
+        chrome.runtime.sendMessage({ from: 'cancale-popup', action: 'authLogin', email, password, captcha, ouvrir: false }, (r) => {
+          let e2 = null; try { e2 = chrome.runtime.lastError; } catch (_) { e2 = null; }
+          finir(e2 ? null : r, !!e2 || r === undefined);
+        });
+      } catch (_) { finir(null, true); }
+    }, (texte) => { fini = true; enVol = false; btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = T('b_me_connecter'); err.classList.remove('info'); dire(texte); });
   };
   btn.addEventListener('click', go);
   pw.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });
@@ -489,6 +605,28 @@ function rendreTranspPermis(t) {
   });
 }
 
+// ── 5.460.1 (29 nov., Julien : « lorsque on appuie et que on est pas co sur l'extension ça ouvre le panneau au lieu d'un
+//    petit onglet ») — CETTE PAGE DANS UN ONGLET, PAS CONNECTÉ ⇒ LE PANNEAU. Le menu de l'icône ne l'ouvre plus qu'une fois
+//    connecté ; un ancien lien (menu d'une version d'avant, onglet rouvert) l'ouvrirait encore sur le formulaire. On demande
+//    au service worker d'ouvrir le panneau (l'onglet `depuis`, sinon un onglet vinted.fr), puis l'onglet se ferme. Le service
+//    worker muet ou un refus ⇒ la page comme avant (jamais un écran vide). Seulement au premier affichage : après « Se
+//    déconnecter » ici, la page reste.
+async function versLePanneauOuCharger() {
+  const e = await lireEtat();
+  if (e && (e.etat === 'deconnecte' || e.etat === 'expiree')) {
+    try { document.body.setAttribute('data-vers-panneau', 'demande'); } catch (_) {}
+    const r = await demander('ouvrirPanneauConnexion', { tab: DEPUIS }, 5000);
+    if (r && r.ok) {
+      try { document.body.setAttribute('data-vers-panneau', 'ouvert'); } catch (_) {}
+      try { chrome.tabs.getCurrent((t) => { try { void chrome.runtime.lastError; } catch (_) {} if (t && Number.isInteger(t.id)) { try { chrome.tabs.remove(t.id, () => { try { void chrome.runtime.lastError; } catch (_) {} }); } catch (_) {} } else { try { window.close(); } catch (_) {} } }); } catch (_) { try { window.close(); } catch (_) {} }
+      return;
+    }
+    try { document.body.setAttribute('data-vers-panneau', 'repli'); } catch (_) {}
+  }
+  if (e && e.etat === 'muet') charger(); else rendre(e);
+  montrerMiseAJour(); if (VUE_ETAT) lancerListes();
+}
+
 // ── LA CARTE DU LOGO ET LA LISTE DES COMPTES : vrm-badge.js, inchangé ────────
 // 5.332 : dans la carte d'un site, cette page charge le formulaire de la carte
 // (vrm-badge.js en mode « cadre ») à l'origine de l'extension.
@@ -556,4 +694,5 @@ function montrerMiseAJour() {
 if ((REPARER || CARTE) && !cadreAutorise()) { try { document.body.setAttribute('data-cadre', 'refuse'); document.body.replaceChildren(); } catch (_) {} }
 else if (REPARER) reparerSiPerime().then((r) => { try { document.body.setAttribute('data-reparation', r); } catch (_) {} });
 else if (CARTE) lancerCadre();
+else if (ONGLET && !globalThis.__vrmOrionCompat) versLePanneauOuCharger();
 else { charger(); montrerMiseAJour(); if (VUE_ETAT) lancerListes(); }

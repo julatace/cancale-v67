@@ -26,7 +26,9 @@
 //  Une vente annulée / remboursée ⇒ `null` (pas de frise, l'état le dit).
 //  Module PUR : `scripts/audit-frise-sites.cjs` l'exécute.
 // ════════════════════════════════════════════════════════════════════════════
-import { etapeMotVc, vcVenteAnnulee, vcVentePartie } from '../api/_lib/vestiaire-regle.js';
+import { etapeMotVc, vcVenteAnnulee, vcVentePartie, dateVersementVc } from '../api/_lib/vestiaire-regle.js';
+// (1er déc.) La date de versement LUE par la règle partagée, rendue en ISO comme les autres dates de la frise ; pas sue ⇒ null.
+const verseIsoVc = (v) => { const t = dateVersementVc(v); return t > 0 ? new Date(t).toISOString() : null; };
 import { etatCommandeEbay } from '../api/_lib/ebay-etat-commande.js';
 
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
@@ -44,7 +46,7 @@ export function preuvesFriseVc(v, colisFait = null) {
     // l'état le plus frais gagne) : une liste « à expédier » relue APRÈS la frise ne coche pas « Postée ».
     deposee: { lu: !!colisFait || vcVentePartie(v), t: colisFait || null },
     livree: { lu: ['livree', 'terminee', 'versee'].includes(mot) || fait(e, 'sellerDelivery'), t: null },
-    argent: { lu: mot === 'versee' || fait(e, 'sellerPayment'), t: v.verseLe || null },
+    argent: { lu: mot === 'versee' || fait(e, 'sellerPayment'), t: verseIsoVc(v) },
   };
 }
 
