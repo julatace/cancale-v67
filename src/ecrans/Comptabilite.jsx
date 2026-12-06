@@ -13,10 +13,10 @@ import { joursBenefice, jourVente } from '../ventesJours.js';   // (30 nov., lot
 import { photosEnDouble, numerosEnExemplaires, CLE_PHOTO_DOUBLE_NON } from '../photoEnDouble.js';
 import OffresSansReponseListe from '../natif/ecrans/OffresSansReponse.jsx';
 import { BoutonExtension, RangeeExtension, FeuilleExtension } from '../BoutonExtension.jsx';
-import { ComposerReponse, GestesOffreVinted, GesteFaireOffreVinted, BadgeLectureSeule, remplirReponse, texteRaison as texteRaisonAgir, issueTexte as issueTexteAgir, BandeauLectureSeule, SiAgir, idBandeau, OffreTrancheeIci } from '../agir/Agir.jsx';
+import { ComposerReponse, GestesOffreVinted, GesteFaireOffreVinted, BadgeLectureSeule, remplirReponse, texteCourt as texteCourtAgir, PasConnectee as PasConnecteeAgir, texteRaison as texteRaisonAgir, issueTexte as issueTexteAgir, BandeauLectureSeule, SiAgir, idBandeau, OffreTrancheeIci } from '../agir/Agir.jsx';
 import { MiniatureArticle } from '../messages/MiniatureArticle.jsx';   // (3 déc., messages-beaux 2) la photo de l'annonce, sinon le glyphe « image » (aucun objet dessiné)
 import { CarteOffre } from '../agir/CarteOffre.jsx';   // (24 nov., lot messages-pro) la carte d'offre du fil
-import { republierDansApp, envoyerSerie, usePeutAgir as usePeutAgirC, agirOuPanneau as agirOuPanneauC, agirMaintenant as agirMaintenantC, envoyerGeste as envoyerGesteC } from '../agir/porte.js';
+import { republierDansApp, envoyerSerie, SuitPorte as SuitPorteC, jugerCibles as jugerCiblesC, usePeutAgir as usePeutAgirC, agirOuPanneau as agirOuPanneauC, agirMaintenant as agirMaintenantC, envoyerGeste as envoyerGesteC } from '../agir/porte.js';
 // (24 nov., lot agir-tout) — (29 nov., aujourdhui-leger) la feuille de baisse en série se charge quand elle s'ouvre.
 const BaisseSerieParesseuse = lazySur(() => import('../agir/BaisseSerie.jsx'));
 const BaisseSerie = (props) => <Suspense fallback={null}><BaisseSerieParesseuse {...props}/></Suspense>;
@@ -665,6 +665,7 @@ import { idsMarquePris, peutSupprimer, demandeSuppression, liensParMarque, suivi
 // (2 déc., main-vert) filigraneCle.js (#1619) se charge au moment de tirer un identifiant (budget de vitesse : Ma journée et Ventes
 // le téléchargeaient à l'ouverture) — la même fonction, l'écriture partait déjà au tour suivant (setTimeout).
 import { deposerSuppressionDifferee } from '../agir/porte.js';
+import { lienVoulu } from '../App.jsx';   // (1er déc., relier-achats-enregistre) un lien changé EXPRÈS (src/gardeLiens.js)
 import { bleamDe as bleamDeAuto } from '../reglagesAutoLigne.js';
 import { relierFusion } from '../natif/relier-anim.js';   // (3 déc., animations-voyage) « C'est la même paire » : l'aimant, après l'écriture
 // (1er déc., garde-fraicheur) « données du 23 nov. » quand un flux est cassé — À LA DEMANDE (ce morceau part au démarrage).
@@ -3471,7 +3472,10 @@ function ChoixAnnoncesVinted({ filtre = 'tout', annonces, sel, setSel, charge, b
       {comparer ? <ComparerFeuille paires={comparer} onClose={() => setComparer(null)} Photo={PhotoVinted}/> : null}
       {rep
         ? (aRepublier.length > 0 && <div className="vrm-sel-barre vrm-sel-barre-deux">
-            <Bouton variante="secondaire" data-republier-lancer={aRepublier.length} onClick={() => onRepublier && onRepublier(aRepublier)}>{trj('annonces.vrm', { aRepublierN: aRepublier.length })}</Bouton>
+            {/* (1er déc., agir-connecte-partout) la porte des comptes de ces annonces (file ou panneau) : sinon éteint, la ligne courte. */}
+            <SuitPorteC>{() => { const jR = jugerCiblesC([...new Set(aRepublier.map((a) => String(a.uid)))].map((u) => ({ site: 'vinted', compte: u })), 'republier'); return <>
+            <Bouton variante="secondaire" data-republier-lancer={aRepublier.length} disabled={!jR.ok} {...(jR.ok ? {} : { 'data-agir': 'lecture', 'data-agir-raison': jR.verdict.raison })} onClick={() => jR.ok && onRepublier && onRepublier(aRepublier)}>{trj('annonces.vrm', { aRepublierN: aRepublier.length })}</Bouton>
+            {jR.ok ? null : <PasConnecteeAgir verdict={jR.verdict}/>}</>; }}</SuitPorteC>
             <Bouton variante="primaire" icone="shield" data-republier-main-lancer={aRepublier.length} onClick={() => onALaMain && onALaMain(aRepublier)}>{trj('annonces.main', { aRepublierN: aRepublier.length })}</Bouton>
           </div>)
         : (nCoches > 0 && <div className="vrm-sel-barre vrm-sel-barre-actions">
@@ -3530,9 +3534,10 @@ function ActionsSelectionFeuille({ choisies, actions, onLancer, onClose }) {
         <div className="vrm-act-tuiles">
           {tuiles.map((x) => { const sous = parTuile[x.k] || ''; return (
             <button key={x.k} type="button" className="vrm-act-choix" data-action-sel={x.k} data-action-sel-ok={x.ok ? 'oui' : 'non'} aria-disabled={x.ok ? undefined : 'true'} title={x.ok ? undefined : x.raison}
+              {...(x.porte ? { 'data-agir': 'lecture', 'data-agir-ligne': 'dedans', 'data-agir-raison': x.porte } : {})}
               onClick={() => { if (!x.ok) { toast(x.raison); return; } onLancer(x.k); }}>
               <b>{x.titre}</b>
-              {sous ? <span>{sous}</span> : null}
+              {sous ? <span className={x.porte ? 'vrm-agir-pc' : undefined}>{sous}</span> : null}
             </button>
           ); })}
         </div>
@@ -8222,11 +8227,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
 
   // Numéros : édition depuis l'onglet Annonces.
   const updatePair = (item, patch) => {
+    // (1er déc.) Le lien de CETTE fiche change exprès (relier, délier, un prix tapé) : la garde des liens la laisse faire.
+    if (patch && ('buyFromId' in patch)) lienVoulu('vinted_annonce_numeros', item && item.id);
     setNumeros(prev => {
       const u = { ...prev }; const c = u[item.id] || {};
       const next = { ...c, ...patch, title:item.title, photo:item.photo||null, photoK: photoKey(item.photo) || c.photoK || null, price:item.price??null, size:item.size ?? c.size ?? null, accountId:item._acc?.vinted_user_id };
       const emptyNum = !String(next.numero||'').trim();
       const emptyBuy = next.buyPrice==null || String(next.buyPrice).trim()==='';
+      // (1er déc., relier-achats-enregistre) Un ACHAT RELIÉ compte comme une valeur : un lot relié « prix à saisir » (ou un
+      // achat au prix illisible) sur une annonce sans N° effaçait la fiche — donc le lien — à la ligne suivante, sans un mot.
+      const emptyLien = !(next.buyFromId != null && String(next.buyFromId).trim() !== '') && !(next.buyGros && next.buyGros.id);
       // ⚠️ `mp` compte comme une valeur : sans ça, cocher « aussi sur Leboncoin »
       //    sur une annonce sans numéro ni prix d'achat effaçait l'entrée entière
       //    — donc le choix — à la ligne suivante, sans un mot.
@@ -8248,7 +8258,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       //    appareil… »), et plus rien ne se synchronisait. On garde la fiche,
       //    son N° vide — elle compte exactement comme une fiche absente partout.
       const etaitNumerotee = !!String(c.numero || '').trim();
-      if (emptyNum && emptyBuy && emptyMp && emptyMin && emptyRefuse && emptyFees && !(etaitNumerotee && archiveNumeros())) delete u[item.id]; else u[item.id] = next;
+      if (emptyNum && emptyBuy && emptyMp && emptyLien && emptyMin && emptyRefuse && emptyFees && !(etaitNumerotee && archiveNumeros())) delete u[item.id]; else u[item.id] = next;
       save('vinted_annonce_numeros', u); return u;
     });
     // Miroir DURABLE du prix d'achat par NUMÉRO (survit à la vente/republication).
@@ -10838,6 +10848,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   }, [offresConv, lectureOffres, vcEtat, listings.items, numeros, accountUids, hiddenAccts, panelAcctOff]);
   // Le toucher : la conversation dans le PANNEAU de l'extension (page « offres », l'identifiant de la conversation ou de
   // l'offre Vestiaire) — c'est là qu'il accepte, refuse ou fait une contre-offre (§3). Rien ne part d'ici.
+  // (1er déc., agir-connecte-partout) La porte du compte de CETTE offre (le panneau de l'extension d'ici) : sinon éteinte d'avance.
+  const porteOffreSR = (l) => { const site = l && l.site === 'vestiaire' ? 'vestiaire' : 'vinted'; const v = agirMaintenantC(site, String((l && (l.uid || l.compte)) || '*'), 'offre', 'panneau');
+    return v.ok ? null : { raison: texteCourtAgir(v), code: v.raison, long: texteRaisonAgir(v) }; };
   const ouvrirOffreSR = (l) => { if (!l) return; ouvrirPanneau({ site: l.site === 'vestiaire' ? 'vestiaire' : 'vinted', compte: l.uid || l.compte || '*', page: 'offres', ids: [l.site === 'vestiaire' ? l.oid : l.conv], action: 'repondre' }); };
   // ── (22 nov., Julien — choix n° 35) LA MÊME PHOTO SUR DEUX ANNONCES EN LIGNE (src/photoEnDouble.js) ──────────────
   // Les annonces que <enligne-regle> dit EN LIGNE (`listings.items`, jamais « à confirmer » ni masquées), la VRAIE clé de
@@ -10953,6 +10966,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return s; }, [numeros, saleOv, divisionsAchats]);
   const setSaleOverride = (tid, patch) => {
     const k = String(tid);
+    if (patch && ('buyFromId' in patch)) lienVoulu('vinted_sale_overrides', k);   // (1er déc.) le lien de CETTE vente change exprès
     setSaleOv(prev => {
       const cur = { ...(prev[k] || {}), ...patch };
       // Nettoie les champs vides ; supprime l'entrée si plus rien.
@@ -11545,7 +11559,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (w.etat !== 'ok') return w;
     const k = String(cible && typeof cible === 'object' ? cible.id : cible);
     if (cible && typeof cible === 'object') updatePair(cible, w.patch);
-    else setNumeros(prev => { const u = { ...prev, [k]: { ...(prev[k] || {}), ...w.patch } }; save('vinted_annonce_numeros', u); return u; });
+    else { if ('buyFromId' in w.patch) lienVoulu('vinted_annonce_numeros', k); setNumeros(prev => { const u = { ...prev, [k]: { ...(prev[k] || {}), ...w.patch } }; save('vinted_annonce_numeros', u); return u; }); }
     const num = String((numero != null ? numero : (numeros[k] || {}).numero) || '').trim();
     if (num) setBuyByNum(prev => { const u = { ...prev, [num]: w.patch.buyPrice }; save('vinted_buyprice_by_num', u); return u; });
     return w;
@@ -11678,6 +11692,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         price: item.price ?? null, accountId: item._acc?.vinted_user_id,
         auto: false, repriseAt: new Date().toISOString(), manuelAt, repriseDe: String(autres[0]), ...changeAMain(item, avant, n, manuelAt, opts) };
       delete u[autres[0]];                       // l'ancienne fiche devient celle-ci (`repriseDe` le dit à la base)
+      lienVoulu('vinted_annonce_numeros', autres[0]);   // (1er déc.) son lien d'achat part AVEC elle (repris ci-dessus)
       save('vinted_annonce_numeros', u); return u;
     });
     recordUsed(n);
@@ -12762,8 +12777,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         <div className="sb-avant-c" data-sb-avant-chiffre="favoris" data-val={fav != null ? String(fav) : ''}><b>{fav != null ? fav : '—'}</b><span>{tr('studio.paires.favoris')}</span></div>
       </div>
       <div className="sb-avant-gestes" data-sb-avant-gestes="">
-        <button type="button" className="sb-touche" data-sb-avant-baisser={String(it.id)} onClick={baisser}><Icon name="tag" size={16}/>{tr('studio.paires.baisser')}</button>
-        <button type="button" className="sb-touche" data-sb-avant-republier={String(it.id)} onClick={republier}><Icon name="sync" size={16}/>{tr('annonces.republier2')}</button>
+        {/* (1er déc., agir-connecte-partout) Baisser et Republier : la porte du compte de CETTE annonce, sinon éteints, la ligne courte. */}
+        <SuitPorteC>{() => { const cA = [{ site: 'vinted', compte: String(it._acc.vinted_user_id) }]; const jB = jugerCiblesC(cA, 'baisser'), jR = jugerCiblesC(cA, 'republier'); const non = !jB.ok ? jB.verdict : !jR.ok ? jR.verdict : null; return <>
+        <button type="button" className="sb-touche" data-sb-avant-baisser={String(it.id)} {...(jB.ok ? {} : { 'data-agir': 'lecture', 'data-agir-raison': jB.verdict.raison, 'aria-disabled': 'true', title: texteRaisonAgir(jB.verdict) })} onClick={jB.ok ? baisser : undefined}><Icon name="tag" size={16}/>{tr('studio.paires.baisser')}</button>
+        <button type="button" className="sb-touche" data-sb-avant-republier={String(it.id)} {...(jR.ok ? {} : { 'data-agir': 'lecture', 'data-agir-raison': jR.verdict.raison, 'aria-disabled': 'true', title: texteRaisonAgir(jR.verdict) })} onClick={jR.ok ? republier : undefined}><Icon name="sync" size={16}/>{tr('annonces.republier2')}</button>
+        {non ? <PasConnecteeAgir verdict={non} attrs={{ style: { flexBasis: '100%' } }}/> : null}</>; }}</SuitPorteC>
         <button type="button" className="sb-rond" data-sb-avant-plus="" aria-label={tr('studio.paires.plus')} onClick={() => { if (!ouvrirFicheDe(cle)) toast(tr('studio.paires.ficheIntrouvable')); }}><Icon name="more" size={21}/></button>
       </div>
     </>);
@@ -13489,6 +13507,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const u = { ...prev };
       u[r.item.id] = { ...(u[r.item.id] || {}), ...r.orphan.e, numero: oldNum, title: r.item.title, photo: r.item.photo || null, photoK: photoKey(r.item.photo) || null, price: r.item.price ?? null, accountId: r.item._acc?.vinted_user_id, auto: false, repriseAt: new Date().toISOString(), manuelAt: new Date().toISOString(), repriseDe: String(r.orphan.key) };
       delete u[r.orphan.key]; // l'ancienne fiche devient l'annonce actuelle
+      lienVoulu('vinted_annonce_numeros', r.orphan.key);   // (1er déc.) son lien d'achat part avec elle (repris ci-dessus)
       save('vinted_annonce_numeros', u);
       return u;
     });
@@ -17845,7 +17864,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const appliquerProposition = (cle, p) => {
     const w = ecritureProposition(p, { accNom: p.achat && p.achat._acc ? accNameOf(p.achat._acc) : '', photoDe: orderPhoto });
     if (cle.startsWith('v:')) setSaleOverride(cle.slice(2), w);
-    else setNumeros(prev => { const k = cle.slice(2); const u = { ...prev, [k]: { ...(prev[k] || {}), ...w } }; save('vinted_annonce_numeros', u); return u; });
+    else { lienVoulu('vinted_annonce_numeros', cle.slice(2)); setNumeros(prev => { const k = cle.slice(2); const u = { ...prev, [k]: { ...(prev[k] || {}), ...w } }; save('vinted_annonce_numeros', u); return u; }); }
   };
   const validerPropositions = async (cles) => {
     const choix = new Map([...propositionsPrix.m].filter(([c]) => !cles || cles.includes(c)));
@@ -17988,7 +18007,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (16 nov.) Un geste annulable qui dit le bénéfice et offre le reçu (`confirmerLiaison`) ; « Déplacer ici » dans le même geste.
     const o = cible._saleTx ? (sales.items || []).find((x) => String(x.transaction_id) === String(cible._saleTx)) || null : null;
     const ok = confirmerLiaison(a, cible._saleTx ? { genre: 'vente', tx: String(cible._saleTx), o } : { genre: 'annonce', id: String(cible.id), item: cible }, w, autres);
-    if (!ok) { for (const x of autres) { if (x.ou === 'vente') setSaleOverride(x.cle, x.patch); else setNumeros((prev) => { const u = { ...prev, [x.cle]: { ...(prev[x.cle] || {}), ...x.patch } }; save('vinted_annonce_numeros', u); return u; }); }
+    if (!ok) { for (const x of autres) { if (x.ou === 'vente') setSaleOverride(x.cle, x.patch); else { lienVoulu('vinted_annonce_numeros', x.cle); } if (x.ou !== 'vente') setNumeros((prev) => { const u = { ...prev, [x.cle]: { ...(prev[x.cle] || {}), ...x.patch } }; save('vinted_annonce_numeros', u); return u; }); }
       if (cible._saleTx) setSaleOverride(cible._saleTx, w); else updatePair(cible, w); }
     // (21 nov., lot relier-code) En SÉRIE : la vente (ou l'annonce) suivante tout de suite ; le geste reste annulable (sa pilule).
     if (cible._serie && serieRelRef.current) { const S = serieRelRef.current; ouvrirSerieA({ ...S, faits: S.faits + 1 }, S.i + 1); return; }
@@ -18450,6 +18469,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   const relierAchatCle = async (key, a) => {
     const w = await ecritureRelierAchat(a); if (!w) return;
+    lienVoulu('vinted_annonce_numeros', key);
     setNumeros(prev => { const u = { ...prev, [key]: { ...(prev[key] || {}), ...w } }; save('vinted_annonce_numeros', u); return u; });
   };
 
@@ -18800,7 +18820,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Les écritures — chacune sur SON clic.
   const poserPatchAchat = (cle, patch) => {
     if (cle.startsWith('v:')) setSaleOverride(cle.slice(2), patch);
-    else setNumeros((prev) => { const k = cle.slice(2); const u = { ...prev, [k]: { ...(prev[k] || {}), ...patch } }; save('vinted_annonce_numeros', u); return u; });
+    else { if (patch && ('buyFromId' in patch)) lienVoulu('vinted_annonce_numeros', cle.slice(2)); setNumeros((prev) => { const k = cle.slice(2); const u = { ...prev, [k]: { ...(prev[k] || {}), ...patch } }; save('vinted_annonce_numeros', u); return u; }); }
   };
   const asoRelier = (tx, f) => {
     const a = buysBase.find((o) => String(o.transaction_id) === String(tx)); if (!a || !f) return;
@@ -19166,6 +19186,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const lus = garder.map((w) => ({ w, e: ecriturePrixSaisi(w.prix) })).filter((x) => x.e.etat === 'ok');
     if (lus.length) {
       pointAvant('collage', `Collage de ${lus.length} prix d’achat`);   // revenir en arrière (Paramètres)
+      for (const { w } of lus) lienVoulu('vinted_annonce_numeros', w.key);   // (1er déc.) un prix collé remplace le lien, exprès
       setNumeros((prev) => { const u = { ...prev }; for (const { w, e } of lus) u[w.key] = { ...(u[w.key] || {}), ...e.patch }; save('vinted_annonce_numeros', u); return u; });
       setBuyByNum((prev) => { const u = { ...prev }; for (const { w, e } of lus) u[w.numero] = e.patch.buyPrice; save('vinted_buyprice_by_num', u); return u; });
     }
@@ -24240,9 +24261,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             <button type="button" className="vrm-day-task-ouvrir" aria-label={plein.replace(/\n/g, ' — ')} onClick={()=>{ if (j.avant) j.avant(); if (onNav && j.tab) onNav(j.tab); }}>
               {corpsTache(j, x)}
             </button>
-            <Bouton variante="secondaire" className="vrm-b-petit vrm-day-task-geste" title={tr('journee.supprimerLeboncoin')} aria-label={tr('journee.supprimerLeboncoin')} data-lbc-supprimer-journee={j.lbcSuppr.map((r) => r.id).join(' ')} disabled={!!lbcSupprEnVol} onClick={() => supprimerLbcJournee(j.lbcSuppr)}>
+            {/* (1er déc., agir-connecte-partout) la porte des comptes Leboncoin de ces annonces : sinon éteint, la ligne courte. */}
+            <SuitPorteC>{()=>{ const jgL = jugerCiblesC(j.lbcSuppr.map((r)=>({ site:'leboncoin', compte:String(r.compte||r.account||r.lbcUser||'').replace(/^lbc-account:/i,'') })), 'supprimer'); return <>
+            <Bouton variante="secondaire" className="vrm-b-petit vrm-day-task-geste" title={tr('journee.supprimerLeboncoin')} aria-label={tr('journee.supprimerLeboncoin')} data-lbc-supprimer-journee={j.lbcSuppr.map((r) => r.id).join(' ')} disabled={!!lbcSupprEnVol || !jgL.ok} {...(jgL.ok ? {} : { 'data-agir':'lecture', 'data-agir-raison': jgL.verdict.raison })} onClick={() => supprimerLbcJournee(j.lbcSuppr)}>
               {lbcSupprEnVol ? '…' : tr('journee.supprimer')}
             </Bouton>
+            {jgL.ok ? null : <PasConnecteeAgir verdict={jgL.verdict}/>}</>; }}</SuitPorteC>
           </div>
         ); };
         // (3 nov.) Une carte de litige : la carte ouvre la vente (ou l'achat) par sa
@@ -29756,7 +29780,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {/* (11 nov., lot DJ8) « Offres auto » : l'interrupteur, ce que le moteur ferait, les seuils par paire, l'historique. */}
         {!designV2 && <div className="vrm-fav-zones"><Segmente label="Favoris ou offres automatiques" value={zoneFav} onChange={setZoneFav} options={[{ v: 'favoris', l: 'Favoris' }, { v: 'offres', l: 'Offres auto' }]}/></div>}
         {/* (22 nov., choix n° 33) Les offres reçues restées sans réponse, la plus ancienne d'abord ; un toucher ouvre le panneau. */}
-        {zoneMessages==='favoris' && zoneFav==='offres' && <div className="vrm-osr" data-osr-messages=""><OffresSansReponseListe res={offresSR} euros={(x)=>fmt(x)} onOuvrir={ouvrirOffreSR} Note={NoteAcheteurApp} Icon={Icon}/></div>}
+        {zoneMessages==='favoris' && zoneFav==='offres' && <div className="vrm-osr" data-osr-messages=""><SuitPorteC>{()=><OffresSansReponseListe res={offresSR} euros={(x)=>fmt(x)} onOuvrir={ouvrirOffreSR} porte={porteOffreSR} Note={NoteAcheteurApp} Icon={Icon}/>}</SuitPorteC></div>}
         {zoneMessages==='favoris' && zoneFav==='offres' && <OffresAuto actif={offresAuto} virguleLue={extSait('offrespage')==='ok'} eteindreOffres={()=>{ setOffresAuto(false); save('vinted_offres_auto', false); }}
           refusMsg={refusMsg}
           refusVariantes={refusVariantes} variantesOk={extSait('variantes')==='ok'}
@@ -30632,7 +30656,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     // (22 nov., dernière passe — banc ventes-relances 390) Au téléphone, « À régler » et les retours vivent dans une feuille
                     // ouverte par une ligne d'accès qui ne compte pas les relances : « À relancer » n'y paraissait JAMAIS (ni sa lecture).
                     // Il est rendu à part (`relances`), sous la ligne d'accès ; à l'ordinateur il reste dans le haut du tableau.
-                    const relancesN = voitSite('vinted') ? <RelancesVentes lire={lireRelancesVentes} nomDe={(uid) => { const a0 = (accounts || []).find((x) => String(x && x.vinted_user_id) === String(uid)); return a0 ? accNameOf(a0) : ''; }} onRelancer={() => ouvrirPanneau({ site: 'vinted', page: 'commandes', action: 'relancer' })}/> : null;
+                    const relancesN = voitSite('vinted') ? <SuitPorteC>{() => <RelancesVentes lire={lireRelancesVentes} nomDe={(uid) => { const a0 = (accounts || []).find((x) => String(x && x.vinted_user_id) === String(uid)); return a0 ? accNameOf(a0) : ''; }} onRelancer={(uid) => ouvrirPanneau({ site: 'vinted', compte: uid ? String(uid) : '*', page: 'commandes', action: 'relancer' })}
+                      porte={(uid) => { const v = agirMaintenantC('vinted', uid ? String(uid) : '*', 'automatisations', 'panneau'); return v.ok ? null : { raison: texteCourtAgir(v), code: v.raison, long: texteRaisonAgir(v) }; }}/>}</SuitPorteC> : null;
                     const retoursRangsN = !baseKO ? retoursNatif() : [];
                     // (21 nov., lot 77) « Retours en route · N » : les colis retour qui ROULENT vers lui (expédiés, en transit, au point).
                     const nRetoursEnRoute = (retoursRangsN || []).filter((r) => !r.ancien && (r.etape === 'enroute' || r.etape === 'transit' || r.etape === 'point')).length;
@@ -33743,10 +33768,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 <h2 className="vrm-qd-menu-titre">{a.numero ? `N°${a.numero} · ` : ''}{a.titre}</h2>
                 <button type="button" className="vrm-qd-fermer" aria-label="Fermer" onClick={()=>setDortAgir(null)}>✕</button>
               </div>
-              {choix.map(c=>{ const raison = c.bloque || ''; return (
-                <button key={c.k} type="button" className="vrm-qd-choix" data-qd-choix-geste={c.k} aria-disabled={raison?'true':undefined} title={raison||c.sous||undefined}
-                  onClick={()=>{ if (raison) { toast(raison); return; } c.go(); }}><span className="vrm-qd-choix-t">{c.t}</span>{c.sous ? <span className="vrm-qd-sous vrm-qd-choix-sous" data-qd-choix-sous="">{c.sous}</span> : null}</button>
-              ); })}
+              <SuitPorteC>{()=>choix.map(c=>{
+                // (1er déc., agir-connecte-partout) Republier, baisser, écrire aux favoris : la PORTE du compte de CETTE annonce
+                // (file ou panneau) — refusée ⇒ éteint d'avance, la ligne courte, rien ne part au toucher.
+                const gP = { republier:'republier', prix:'prix', favoris:'favoris' }[c.k];
+                const uidA = String((a.it && a.it._acc && a.it._acc.vinted_user_id) || '');
+                const vP = gP ? (()=>{ const v1 = agirMaintenantC('vinted', uidA, gP, 'file'); return v1.ok ? v1 : agirMaintenantC('vinted', uidA, gP, 'panneau'); })() : null;
+                const porteNon = vP && !vP.ok ? vP : null;
+                const raison = c.bloque || (porteNon ? texteCourtAgir(porteNon) : ''); return (
+                <button key={c.k} type="button" className="vrm-qd-choix" data-qd-choix-geste={c.k} aria-disabled={raison?'true':undefined} title={porteNon ? texteRaisonAgir(porteNon) : (raison||c.sous||undefined)}
+                  {...(porteNon ? { 'data-agir':'lecture', 'data-agir-ligne':'dedans', 'data-agir-raison': porteNon.raison } : {})}
+                  onClick={()=>{ if (raison) { toast(raison); return; } c.go(); }}><span className="vrm-qd-choix-t">{c.t}</span>{porteNon ? <PasConnecteeAgir verdict={porteNon}/> : c.sous ? <span className="vrm-qd-sous vrm-qd-choix-sous" data-qd-choix-sous="">{c.sous}</span> : null}</button>
+              ); })}</SuitPorteC>
             </div>
           </SheetShell>
         );
@@ -33764,8 +33797,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const vc = vintedDeChrome();
         const actions = actionsPossibles({ selection: choisies.map(a=>({ id:a.id, uid:a.uid, etat:a.etat })), chrome: vc === undefined ? undefined : (vc ? String(vc.uid||'') : null),
           capOk: (cap)=>extSait(cap)==='ok', nomCompte: (u)=>{ const a=(accounts||[]).find(x=>String(x.vinted_user_id)===String(u)); return a ? accNameOf(a) : ''; } });
-        return <ActionsSelectionFeuille choisies={choisies} actions={actions} onClose={()=>setActionsSelOpen(false)}
-          onLancer={(k)=>{ setActionsSelOpen(false); lancerActionSel(k, choisies); }}/>;
+        // (1er déc., agir-connecte-partout) Une action qui part par l'extension : la PORTE des comptes de la sélection (file ou
+        // panneau) — aucun compte connecté ⇒ éteinte d'avance, la ligne courte (src/agir/court.js).
+        const GESTE_SEL = { recreer:'republier', modifier:'prix', versBrouillon:'republier', enLigne:'republier', baisser:'baisser', masquer:'masquer', afficher:'masquer' };
+        const jugees = (cibles) => actions.map((x)=>{ if (!x.ok || !GESTE_SEL[x.k]) return x; const j = jugerCiblesC(cibles, GESTE_SEL[x.k]);
+          return j.ok ? x : { ...x, ok:false, raison: texteCourtAgir(j.verdict), porte: j.verdict.raison }; });
+        const cibles = [...new Set(choisies.map(a=>String(a.uid)))].map((u)=>({ site:'vinted', compte:u }));
+        return <SuitPorteC>{()=><ActionsSelectionFeuille choisies={choisies} actions={jugees(cibles)} onClose={()=>setActionsSelOpen(false)}
+          onLancer={(k)=>{ setActionsSelOpen(false); lancerActionSel(k, choisies); }}/>}</SuitPorteC>;
       })()}
       {catalogueOuvert && (
         // (14 nov., lot messages-achats-plus, 110) Le catalogue privé : il choisit, le SERVEUR projette (jamais le prix d'achat).

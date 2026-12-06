@@ -35,4 +35,7 @@ export default {
   "fp.libelle": "Filtrar por plataforma",
   "fp.toutes": "Todas",
   "fp.seulement": "Solo {site}",
+  "msgf.ebayPrincipal": "Cuenta principal",
+  "msgf.vcOnglet": "Cuenta de la pestaña",
+  "msgf.autreCompte": "Otra cuenta"
 };

@@ -28,7 +28,8 @@ import { LogoSite } from '../SelecteurSites.jsx';
 import { AlerteArnaque, CompteurArnaque, PastilleArnaque } from '../AlerteArnaque.jsx';
 import { motifDeLApercu } from '../antiArnaque.js';
 import { FilLeboncoin } from './MessagesLeboncoin.jsx';
-import { BadgeLectureSeule } from '../agir/Agir.jsx';   // (24 nov., lot agir-si-connecte)
+import { BadgeLectureSeule, BoutonAgir } from '../agir/Agir.jsx';   // (24 nov., lot agir-si-connecte)
+import { useFaitsAgir } from '../agir/porte.js';   // (1er déc.) le pseudo eBay d'un compte (le nom posé par la porte)
 import { FilVestiaire, ficheDuNumero } from './Vestiaire.jsx';
 import { CLE_FILS_RELIES, convVinted, convLeboncoin, convVestiaire, convEbay, regrouperFils, suggestionsFils, relierFils, refuserFils, delierFil, messagesDuFil, conversationDeReponse, ordreARepondre, attenteARepondre } from '../filUnique.js';
 import { trj } from '../i18n/react.js';
@@ -233,7 +234,9 @@ function FilEbay({ x, onFerme, onEnvoye }) {
         {risquesMessage(t, 'ebay').length > 0 && <p role="status" data-message-risque={risquesMessage(t, 'ebay').map((r) => r.code).join(' ')} style={{ margin: 0, fontSize: 13, fontWeight: 600, color: C.warn }}>{risquesMessage(t, 'ebay')[0].texte} · {phraseRisqueMessage('ebay')}</p>}
         <ModelesReponse headers={enTeteSession} compte={x.compte || 'principal'} vars={{ acheteur: m.sender || '', article: m.titre || '', suivi: null }} onChoisir={(v) => setT(String(v).slice(0, 2000))}/>
         <textarea data-fil-ebay-saisie value={t} onChange={(e) => setT(e.target.value.slice(0, 2000))} rows={3} aria-label={tr('ebay.fil.repondre')} placeholder={tr('ebay.fil.repondre')} style={{ width: '100%', boxSizing: 'border-box', border: `1px solid ${C.border}`, borderRadius: 12, padding: 10, fontSize: 17, fontFamily: 'inherit', background: C.card, color: C.text }}/>
-        <div><Bouton variante="primaire" occupe={occupe} disabled={!t.trim()} data-fil-ebay-envoyer="" onClick={envoyer}>{tr('ebay.fil.envoyer')}</Bouton></div>
+        {/* (1er déc., agir-connecte-partout) « Envoyer » passe la porte d'eBay (SON jeton pour CE compte) : sinon éteint, la ligne courte. */}
+        <div><BoutonAgir site="ebay" compte={x.compte || 'principal'} geste="repondre" variante="plein" onClick={t.trim() && !occupe ? envoyer : undefined}
+          attrs={{ 'data-fil-ebay-envoyer': '', ...(occupe ? { 'aria-busy': 'true' } : {}), ...(t.trim() ? {} : { 'data-mp-vide': '1' }) }}>{tr('ebay.fil.envoyer')}</BoutonAgir></div>
       </>) : <p data-fil-ebay-sans-reponse style={{ fontSize: 13, color: C.muted }}>{tr('ebay.fil.surEbay')}{/^\d{1,19}$/.test(String(m.itemId || '')) ? <>{' '}<a data-pied-ouvrir="" href={`https://www.ebay.fr/itm/${m.itemId}`} target="_blank" rel="noreferrer" style={{ color: C.text, fontWeight: 600, display: 'inline-block', minHeight: 44, lineHeight: '44px' }}>{tr('alertesEbay.voir')}</a></> : null}</p>}
       {msg && <p role="status" style={{ fontSize: 13, color: C.text }}>{msg}</p>}
     </div>
@@ -298,11 +301,26 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   const sitesFils = [...new Set(fils.flatMap((f) => f.plateformes))];
   // Le compte d'un fil = celui de son DERNIER message (la clé des groupes plus bas : `plateforme:compte`), par IDENTITÉ.
   const cleCompteFil = (f) => { const d = f.dernier || f.convs[f.convs.length - 1] || {}; return `${d.plateforme || ''}:${d.compte == null ? '' : d.compte}`; };
+  // (1er déc., messages-comptes) Le NOM d'un compte, jamais le nom d'un site pris pour un compte : avant, un compte sans nom lu
+  // s'appelait « Vestiaire » (ou « eBay »). Vinted et Leboncoin : le nom lu ; eBay : SON pseudo (posé par la porte), sinon
+  // « compte principal » ; Vestiaire (qui ne donne aucun nom) : « compte de l'onglet », « autre compte », « compte pas encore su ».
+  // Le site est dit par le LOGO de la puce. Deux comptes au même libellé gardent deux puces (l'identité), la fin de leur identifiant les sépare.
+  const faitsA = useFaitsAgir();
+  const vcOuvertN = useCompteVcOuvert();
+  const nomCompteDe = (x) => {
+    if (x.nom) return x.nom;
+    const id = x.cle.slice(x.cle.indexOf(':') + 1);
+    if (x.site === 'ebay') { const ps = faitsA && faitsA.noms && faitsA.noms.ebay ? faitsA.noms.ebay[id] : ''; return ps || (id === 'principal' ? tr('msgf.ebayPrincipal') : tr('avenir.compteSans')); }
+    if (x.site === 'vestiaire') return !id ? tr('vcMsg.sansCompte') : vcOuvertN && id === String(vcOuvertN) ? tr('msgf.vcOnglet') : tr('msgf.autreCompte');
+    return tr('avenir.compteSans');
+  };
   const comptesFils = (() => {
     const m = new Map();
     for (const f of filsSite) { const k = cleCompteFil(f); const d = f.dernier || f.convs[f.convs.length - 1] || {};
       const x = m.get(k) || { cle: k, site: d.plateforme || '', nom: '', n: 0 }; x.n++; if (!x.nom && d.compteNom) x.nom = d.compteNom; m.set(k, x); }
-    const L = [...m.values()].map((x) => ({ ...x, libelle: (x.nom || NOM_SITE[x.site] || tr('avenir.compteSans')) + (x.site && x.site !== 'vinted' ? ' · ' + (NOM_SITE[x.site] || x.site) : '') }));
+    const L = [...m.values()].map((x) => ({ ...x, libelle: nomCompteDe(x) }));
+    const bas = (t) => t.toLocaleLowerCase('fr'); const vus = new Map(); for (const x of L) vus.set(bas(x.libelle), (vus.get(bas(x.libelle)) || 0) + 1);
+    for (const x of L) { const id = x.cle.slice(x.cle.indexOf(':') + 1); if (vus.get(bas(x.libelle)) > 1 && id) x.libelle += ' · …' + id.slice(-4); }
     return L.sort((a, b) => a.libelle.localeCompare(b.libelle, 'fr') || a.cle.localeCompare(b.cle));
   })();
   const comptesF = choixComptes.filter((k) => comptesFils.some((x) => x.cle === k));

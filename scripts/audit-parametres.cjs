@@ -38,7 +38,7 @@ const MUTATIONS = {
   // « Organisation » quitte « Stock et rangement ».
   'organisation': ['cat', "{ id: 'stock', titre: 'reglages.groupe.stock', items: ['numeros', 'etiquetage', 'je-vends'], pied: 'stock' }", "{ id: 'stock', titre: 'reglages.groupe.stock', items: ['numeros', 'etiquetage', 'je-vends'] }"],
   // (6 déc.) L'abonnement sort de « Mon compte ».
-  'abonnement-hors-compte': ['cat', "items: ['prenom', 'abonnement', 'abonnement-ouvrir']", "items: ['prenom']"],
+  'abonnement-hors-compte': ['cat', "{ id: 'abonnement', items: ['abonnement', 'abonnement-ouvrir'] },", ""],
 };
 const arg = process.argv.slice(2);
 const mut = (arg.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';

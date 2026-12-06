@@ -188,7 +188,7 @@ const MESURE_W = () => {
   return { chiffres: ch ? ch.textContent.replace(/\s+/g, ' ').trim() : null, zeros: ch ? /(^|\s)0\s/.test(ch.textContent) : null,
     groupes: qa('.fav-l').map((l) => Number(l.getAttribute('data-fav-n') || 1)), fois: qa('[data-fav-fois]').map((x) => x.textContent),
     pause: p ? { k: p.getAttribute('data-fav-pause'), titre: (p.querySelector('[data-fav-pause-titre]') || {}).textContent || '', sous: (p.querySelector('.fp-s') || {}).textContent || '', dans: !!p.querySelector('[data-action-reprise]'),
-      pq: Array.from(p.querySelectorAll('.fp-pq p')).map((x) => x.textContent) } : null,
+      pq: Array.from(p.querySelectorAll('.fp-pq p')).filter(vis).map((x) => x.textContent), info: p.getAttribute('title') || '', code: (p.querySelector('[data-fav-pause-code]') || { textContent: '' }).textContent } : null,
     boutonPause: qa('[data-pause-apres]').filter(vis).length, pleins: qa('.vu-plein').filter(vis).map((b) => b.textContent.trim()), reprendre: !!q('[data-fav-reprendre]'),
     pills, cibles };
 };
@@ -221,15 +221,17 @@ const vif = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return 
         if (nom === 'pause') {
           const mots = (m.pause && m.pause.titre || '').trim().split(/\s+/).length;
           dit(!!m.pause && m.pause.k === 'vinted' && mots <= 8, `W2 · une phrase de ${mots} mots : « ${m.pause && m.pause.titre} »`);
-          dit(!!m.pause && /Rien n’est perdu/.test(m.pause.sous) && /\d{2}:\d{2}/.test(m.pause.sous) && m.pause.dans, 'W2 · « Rien n’est perdu · reprise seule à HH:MM · dans … »', m.pause && m.pause.sous);
-          dit(!!m.pause && m.pause.pq.some((x) => /429/.test(x)) && m.pause.pq.some((x) => /15 min/.test(x)) && m.pause.pq.some((x) => /pas ton bouton/.test(x)), 'W2 · « Pourquoi ? » : le code, le palier, « ce n’est pas ton bouton Pause »', JSON.stringify(m.pause && m.pause.pq));
+          // ⚠️ 5.554 (Julien, 5 déc. : « même pas de texte explicatif ») : la pause en DONNÉES — « Reprise HH:MM · dans … » et le code
+          //    « 429 » visibles ; la cause, la requête refusée et le palier en infobulle ; plus aucun « Pourquoi ? » visible.
+          dit(!!m.pause && /^Reprise \d{2}:\d{2}/.test(m.pause.sous) && m.pause.dans && m.pause.code === '429', 'W2 · « Reprise HH:MM · dans … » et le code « 429 »', JSON.stringify(m.pause && { s: m.pause.sous, c: m.pause.code }));
+          dit(!!m.pause && /429/.test(m.pause.info) && /15 min/.test(m.pause.info) && /\/messaging\/main\/conversations/.test(m.pause.info) && !m.pause.pq.length, 'W2 · code, palier et requête refusée en infobulle ; aucun « Pourquoi ? » visible', JSON.stringify(m.pause && { i: m.pause.info, pq: m.pause.pq }));
           dit(m.boutonPause === 0, 'W2 · aucun bouton « Pause » pendant la pause de Vinted', m.boutonPause);
           dit(m.pills.some((p) => p.e === 'pause') && !m.pills.some((p) => p.e === 'attente'), 'W2 · ce qui attend porte « En pause »', JSON.stringify(m.pills.map((p) => p.e)));
         }
         // 5.476 (`favorispage`) : « Pourquoi ? » dit que VRM envoie PAR LA PAGE (toute pause), et qui a reçu le refus (la page).
-        if (nom === 'pause' || nom === 'plafond' || nom === 'pausePage') dit(!!m.pause && m.pause.pq.some((x) => /par la page de Vinted/.test(x) && /jamais par ses propres requêtes/.test(x)), 'W5 · « Pourquoi ? » dit « VRM envoie par la page de Vinted (clics et frappe), jamais par ses propres requêtes »', JSON.stringify(m.pause && m.pause.pq));
-        if (nom === 'pausePage') dit(!!m.pause && m.pause.k === 'vinted' && m.pause.pq.some((x) => /La page de Vinted a reçu un refus \(.*403/.test(x)) && !m.pause.pq.some((x) => /une lecture de ton compte/.test(x)) && m.boutonPause === 0, 'W5 · refus reçu par la PAGE pendant un favori : dit comme tel (403), jamais « une lecture de ton compte »', JSON.stringify(m.pause && m.pause.pq));
-        if (nom === 'plafond') dit(!!m.pause && m.pause.k === 'sorte' && /15\/h/.test(m.pause.titre) && m.boutonPause === 0, 'W2 · plafond de l’heure : « Plafond de l’heure atteint (15/h) », pas de « Pause »', JSON.stringify(m.pause));
+        if (nom === 'pause' || nom === 'plafond' || nom === 'pausePage') dit(!!m.pause && !m.pause.pq.length && !/(Pourquoi|par la page de Vinted)/.test(m.pause.sous + m.pause.titre), 'W5 · 5.554 : aucune phrase explicative visible dans la pause (ni « Pourquoi ? » ni « par la page »)', JSON.stringify(m.pause));
+        if (nom === 'pausePage') dit(!!m.pause && m.pause.k === 'vinted' && /La page de Vinted a reçu un refus \(.*403/.test(m.pause.info) && !/une lecture de ton compte/.test(m.pause.info) && m.pause.code === '403' && m.boutonPause === 0, 'W5 · refus reçu par la PAGE pendant un favori : dit comme tel (403), jamais « une lecture de ton compte »', JSON.stringify(m.pause && m.pause.pq));
+        if (nom === 'plafond') dit(!!m.pause && m.pause.k === 'sorte' && /15\/h/.test(m.pause.titre) && m.boutonPause === 0, 'W2 · plafond de l’heure : « Plafond 15/h », pas de « Pause »', JSON.stringify(m.pause));
         if (nom === 'toi') dit(m.reprendre && m.pleins.length === 1 && /Reprendre/.test(m.pleins[0]) && !!m.pause && m.pause.k === 'toi', 'W3 · pause par lui : « Reprendre » est le seul plein', JSON.stringify({ p: m.pleins, k: m.pause && m.pause.k }));
         if (nom === 'fin' || nom === 'envoi') {
           const env = m.pills.filter((p) => p.e === 'envoye');
