@@ -57,6 +57,12 @@ self.addEventListener('message', event => {
     })().catch(() => {}));
     return;
   }
+  // (24 nov., morceaux-perimes) Une page dit la version qu'elle fait tourner et ses fichiers
+  // (src/reserveMorceaux.js) : le ménage (`purgerAncienneVersion`) ne les retire pas tant qu'elle est ouverte.
+  if (event.data && event.data.type === 'VRM_GARDER_VERSION' && event.source && event.source.id) {
+    event.waitUntil(noterPage(event.source.id, event.data.version, event.data.fichiers).catch(() => {}));
+    return;
+  }
   if (event.data && event.data.type === 'STORE_PDF') {
     pdfStore[event.data.id] = event.data.base64;
     if (event.ports[0]) event.ports[0].postMessage({ ok: true });
@@ -80,12 +86,47 @@ async function purgerAncienneVersion(res) {
   const cache = await caches.open(CACHE);
   const avant = await cache.match(REPERE);
   if (avant && (await avant.text()) === principal) return;
-  const garder = new Set([...noms, ...(await nomsGardesHorsLigne(cache))]);
+  const garder = new Set([...noms, ...(await nomsGardesHorsLigne(cache)), ...(await nomsDesPagesOuvertes(cache))]);
   for (const r of await cache.keys()) {
     const p = new URL(r.url).pathname;
     if (p.startsWith('/assets/') && !garder.has(p)) await cache.delete(r);
   }
   await cache.put(REPERE, new Response(principal));
+}
+
+// ── (24 nov., morceaux-perimes) LES FICHIERS D'UNE PAGE ENCORE OUVERTE ─────────────
+// Une page restée sur une ancienne version (l'iPhone : des heures en arrière-plan ; un 2e onglet) demande
+// plus tard un écran jamais ouvert : son fichier n'existe plus sur le serveur (Vercel ne sert que la mise
+// en ligne courante — mesuré : 404). Le ménage ci-dessus ne garde plus seulement la nouvelle version : il
+// garde aussi les fichiers de chaque page OUVERTE (dite par elle, `VRM_GARDER_VERSION`), tant qu'elle
+// l'est. Une page fermée ⇒ sa ligne part au ménage suivant, ses fichiers avec. Au plus 8 pages notées.
+const CLE_PAGES = '/__vrm_pages';
+const RE_FICHIER_PAGE = /^\/assets\/[A-Za-z0-9._-]+\.(?:js|css|woff2)$/;
+async function lirePages(cache) {
+  try { const r = await cache.match(CLE_PAGES); const j = r ? await r.json() : null; return j && typeof j === 'object' && !Array.isArray(j) ? j : {}; } catch (_) { return {}; }
+}
+async function noterPage(id, version, fichiers) {
+  if (typeof id !== 'string' || !id || typeof version !== 'string' || !Array.isArray(fichiers)) return;
+  const cache = await caches.open(CACHE);
+  const pages = await lirePages(cache);
+  pages[id] = { v: version.slice(0, 80), f: fichiers.filter((n) => typeof n === 'string' && RE_FICHIER_PAGE.test(n)).slice(0, 600), at: Date.now() };
+  const ids = Object.keys(pages).sort((a, b) => pages[b].at - pages[a].at).slice(0, 8);
+  const garde = {}; for (const k of ids) garde[k] = pages[k];
+  await cache.put(CLE_PAGES, new Response(JSON.stringify(garde), { headers: { 'content-type': 'application/json' } }));
+}
+// Les fichiers des pages encore ouvertes ; les pages fermées sont oubliées au passage.
+async function nomsDesPagesOuvertes(cache) {
+  try {
+    const pages = await lirePages(cache);
+    const ouvertes = new Set((await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).map((c) => c.id));
+    const garde = {}, noms = [];
+    for (const [id, p] of Object.entries(pages)) {
+      if (!ouvertes.has(id) || !p || !Array.isArray(p.f)) continue;
+      garde[id] = p; noms.push(...p.f);
+    }
+    await cache.put(CLE_PAGES, new Response(JSON.stringify(garde), { headers: { 'content-type': 'application/json' } }));
+    return noms;
+  } catch (_) { return []; }
 }
 
 // ── La coquille de l'app (11 nov., lot app-installable) ──────────────────────
@@ -106,6 +147,18 @@ async function coquilleComplete(cache) {
   const requis = [principal, ...noms.filter(n => /\.css$/.test(n) && /\/assets\/index-/.test(n))];
   for (const n of new Set(requis)) if (!(await cache.match(n))) return null;
   return res;
+}
+// (5 déc.) Le script principal d'une coquille (`/assets/index-<empreinte>.js`) ; '' si illisible.
+async function principalDe(res) {
+  try { const t = await res.clone().text(); const m = t.match(/\/assets\/index-[A-Za-z0-9_-]+\.js/); return m ? m[0] : ''; } catch (_) { return ''; }
+}
+// (5 déc.) La version EN LIGNE (le script principal servi maintenant), ou null : pas de réponse en `ms`, hors ligne, illisible.
+async function versionEnLigne(ms) {
+  try {
+    const lire = fetch('/version-app.json?_v=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
+      .then((r) => (r && r.ok ? r.json() : null)).then((j) => (j && typeof j.index === 'string' && /^\/assets\/index-[A-Za-z0-9_-]+\.js$/.test(j.index) ? j.index : null)).catch(() => null);
+    return await Promise.race([lire, new Promise((r) => setTimeout(() => r(null), ms))]);
+  } catch (_) { return null; }
 }
 // Relit la coquille au réseau, sans rien servir : rangée pour la prochaine ouverture.
 // Ses fichiers (`/assets/`, immuables) sont rangés AVANT elle : la prochaine
@@ -162,7 +215,11 @@ const LISTE_HL = '/hors-ligne-assets.json';
 // (15 nov., rouges-connus) La borne était 160 : le paquet en compte 165 depuis le 15 nov. — les 5 derniers n'étaient
 // JAMAIS rangés et leurs écrans restaient « La page n'a pas pu se charger » hors ligne (banc stock-hors-reseau O :
 // 160/165 deux fois). Une borne garde son rôle (jamais une liste sans fin), au-dessus de ce que l'app livre.
-const MAX_MORCEAUX_HL = 400;
+// (1er déc., lot retraits-hors-ligne) 400 était dépassé : le paquet en compte 465 — les 65 derniers dans l'ordre alphabétique
+// (`react`, `qrcode`, `retraitsVue`, `rangeeVente`…) n'étaient JAMAIS rangés et Achats › À retirer, rouvert sans réseau,
+// tombait sur « Mettre à jour VRM » (banc codes-hors-ligne, phase 3, rouge sur main). Le banc vérifie désormais que le
+// paquet tient sous la borne.
+const MAX_MORCEAUX_HL = 800;
 let _rechauffe = null;
 function rechaufferMorceaux(cache) {
   if (_rechauffe) return _rechauffe;
@@ -220,6 +277,23 @@ const avecNotif = (url, n) => {
 // L'image n'arrive que prouvée (la photo de l'e-mail de CETTE vente).
 const cheminApp = (u) => (typeof u === 'string' && u.startsWith('/') && !u.startsWith('//') ? u : '/');
 const ICONE_VRM = '/vrm-icon-v5-192.png', BADGE_VRM = '/vrm-badge-96.png';
+const SAFARI = (() => { try { const u = String(self.navigator && self.navigator.userAgent || ''); return /AppleWebKit/.test(u) && !/Chrome|Chromium|CriOS|Edg|OPR|Android/.test(u); } catch (_) { return false; } })();
+async function signalerApp() {
+  const fen = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+  for (const c of fen) { try { if (estCoquille(new URL(c.url))) c.postMessage({ type: 'vrm-signal' }); } catch (_) {} }
+}
+async function montrerDansApp(ev) {
+  try {
+    const fen = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const c = fen.find((x) => { try { return estCoquille(new URL(x.url)) && x.visibilityState === 'visible' && x.focused !== false; } catch (_) { return false; } });
+    if (!c) return false;
+    return await new Promise((ok) => {
+      const canal = new MessageChannel(); const t = setTimeout(() => ok(false), 800);
+      canal.port1.onmessage = (m) => { clearTimeout(t); ok(!!(m && m.data && m.data.montree)); };
+      try { c.postMessage({ type: 'vrm-evenement', ev }, [canal.port2]); } catch (_) { clearTimeout(t); ok(false); }
+    });
+  } catch (_) { return false; }
+}
 self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (_) { data = { body: event.data ? event.data.text() : '' }; }
@@ -250,10 +324,22 @@ self.addEventListener('push', event => {
   if (typeof data.lang === 'string' && /^(fr|en|es|it|de)$/.test(data.lang)) opts.lang = data.lang;
   if (typeof data.image === 'string' && /^https:\/\/images\d*\.vinted\.net\//.test(data.image)) opts.image = data.image;
   event.waitUntil((async () => {
+    // (25 nov., Julien : « elle doit se mettre à jour si elle reçoit un mail ou que quelque chose se met à jour sur Vinted »)
+    // Toute fenêtre de l'app (visible ou en arrière-plan) reçoit « du neuf » : elle sonde les VERSIONS de ses lignes au
+    // plus tôt (src/VeilleTempsReel.jsx) — une page gelée par iOS le reçoit à son retour. Aucune donnée dans le message.
+    signalerApp().catch(() => {});
     if (data.tagGroupe && genre && self.registration.getNotifications) {
       try { for (const n of await self.registration.getNotifications()) if (n.data && n.data.genre === genre) n.close(); } catch (_) {}
     }
+    // (23 nov., Julien : « quand une vente arrive […] je veux un beau pop-up, là c'est moche ») L'app OUVERTE ET AU PREMIER
+    // PLAN montre elle-même la carte (src/natif/PopEvenements.jsx) avec les MÊMES données : titre, texte, adresse, photo
+    // prouvée, geste. Elle répond « montrée » sur le canal ; sans réponse en 800 ms (écran de connexion, app pas montée),
+    // la notification du système part comme avant. Safari (iPhone, Mac) exige une notification à chaque envoi : elle part
+    // puis se referme aussitôt quand l'app l'a montrée.
+    const montree = await montrerDansApp({ title, body: opts.body, url: opts.data.url, image: opts.image || null, genre, tag, actions: actions.map((x) => ({ title: x.title, url: opts.data.actions[x.action] })) });
+    if (montree && !SAFARI) return;
     await self.registration.showNotification(title, opts);
+    if (montree && self.registration.getNotifications) { try { for (const n of await self.registration.getNotifications({ tag })) n.close(); } catch (_) {} }
   })());
 });
 
@@ -315,6 +401,23 @@ self.addEventListener('pushsubscriptionchange', (event) => {
 //    et on met en cache au passage. On ne touche JAMAIS aux appels Supabase /
 //    Vinted / proxy (cross-origin) : ils passent directement au réseau, pour ne
 //    pas servir de données périmées.
+// (29 nov., banc offres-objectif) UNE RÉPONSE DE LA RÉSERVE SE REND RECOPIÉE. Mesuré (Chrome 149 et 158) : une réponse
+// tirée de la réserve (`cache.match`) et rendue telle quelle à `respondWith` garde son corps DANS la réserve ; qu'un
+// ramasse-miettes passe dans le service worker avant que la page l'ait lu, et la lecture échoue côté page — toutes
+// celles en vol d'un coup : « Failed to fetch dynamically imported module », l'écran (ou l'app entière, quand c'est
+// App ou la pilule de mise à jour) sur « Mettre à jour VRM » alors qu'aucune version n'est sortie, ou l'écran
+// d'ouverture qui ne part plus (index / react). Le module raté reste raté pour TOUTE la page (Chrome le garde) : la
+// relance de `chargerSur` n'y peut rien. Forcé (`--js-flags=--expose-gc`, un `gc()` après chaque réponse) : 8 pages
+// sur 14 tombaient ; avec la copie : 0 (docs/passation/2026-11-29-banc-offres-objectif.md). D'où : le corps est lu EN
+// ENTIER dans le service worker, puis rendu en mémoire. Une lecture qui échoue ⇒ null : l'appelant passe au réseau.
+async function copieSure(res) {
+  if (!res) return null;
+  try {
+    const corps = await res.arrayBuffer();
+    const h = new Headers(res.headers); h.delete('content-encoding'); h.delete('content-length');
+    return new Response(corps, { status: res.status, statusText: res.statusText, headers: h });
+  } catch (_) { return null; }
+}
 self.addEventListener('fetch', event => {
   const req = event.request;
   const url = new URL(req.url);
@@ -359,7 +462,7 @@ self.addEventListener('fetch', event => {
         if (req.mode === 'navigate') return new Response('', { status: 404 });
         const c = await caches.open(CACHE_QR);
         const hit = await c.match(req);
-        if (hit) return hit;
+        if (hit) { const copie = await copieSure(hit); if (copie) return copie; }
         const demandeDeVrm = req.destination === 'image' || req.headers.get('x-vrm-hl-qr') === '1';
         const u = url.searchParams.get('u') || '';
         if (demandeDeVrm && /^https:\/\//i.test(u)) {
@@ -405,7 +508,7 @@ self.addEventListener('fetch', event => {
         // (rangée) ou 404. Une IMAGE reçoit la photo elle-même.
         const mise = req.headers.get('x-vrm-hl-photo') === '1';
         const hit = await c.match(cle);
-        if (hit) return mise ? new Response(null, { status: 204 }) : hit;
+        if (hit) { if (mise) return new Response(null, { status: 204 }); const copie = await copieSure(hit); if (copie) return copie; }
         if (mise || req.destination === 'image') {
           const res = await fetch(u, { mode: 'no-cors', credentials: 'omit', referrerPolicy: 'no-referrer' });
           let range = false;
@@ -436,6 +539,17 @@ self.addEventListener('fetch', event => {
       let ok = false;
       try {
         const fd = await req.formData();
+        // (29 nov., lot en-attente) LE LIEN D'UNE ANNONCE partagé vers VRM (app Vinted / Leboncoin → Partager → VRM,
+        // Android) : seul l'identifiant d'annonce est repris (aucun autre texte), l'app ouvre « En attente » avec lui
+        // (src/enAttente/EnAttente.jsx) ; c'est SON toucher qui choisit l'article à relier. Rien n'est écrit ici.
+        const partageTexte = ['url', 'text', 'title'].map((k) => String(fd.get(k) || '')).join(' ');
+        const mV = /vinted\.[a-z.]{2,6}\/(?:[a-z]{2}\/)?items\/(\d{5,14})/i.exec(partageTexte);
+        const mL = mV ? null : /leboncoin\.fr\/(?:ad\/[a-z_]+|[a-z_]+)\/(\d{7,12})/i.exec(partageTexte);
+        const aPhoto = fd.getAll('photo').some((x) => x && typeof x === 'object' && x.size > 0);
+        if (!aPhoto && (mV || mL)) {
+          const lien = mV ? `https://www.vinted.fr/items/${mV[1]}` : `https://www.leboncoin.fr/ad/a/${mL[1]}`;
+          return Response.redirect(new URL('/?tab=annonces&enattente=lien&lien=' + encodeURIComponent(lien), self.location.origin).href, 303);
+        }
         const f = fd.getAll('photo').find((x) => x && typeof x === 'object' && /^image\//.test(x.type || '') && x.size > 0 && x.size <= 15 * 1024 * 1024);
         if (f) {
           const c = await caches.open(CACHE_PARTAGE);
@@ -490,11 +604,20 @@ self.addEventListener('fetch', event => {
       // jamais par ici (Supabase, /api/ : réseau), elles sont relues par l'app.
       // Un rechargement demandé (`location.reload`, « Mettre à jour ») va au réseau.
       const voulueFraiche = req.cache === 'reload' || req.cache === 'no-cache' || req.cache === 'no-store';
-      const gardee = voulueFraiche ? null : await coquilleComplete(cache);
+      let gardee = voulueFraiche ? null : await coquilleComplete(cache);
+      // (5 déc., audit-site-3 — iPhone de Julien : « l'écran s'affiche d'abord en NOIR, puis passe en gris ») Une coquille gardée
+      // d'une version DÉPASSÉE n'est plus servie : elle peignait l'ancienne app (ses couleurs d'hier), puis la page voyait la
+      // nouvelle version et se rechargeait. La version en ligne (`/version-app.json`, ≈ 60 octets) est lue d'abord, 600 ms au plus :
+      // différente ⇒ la coquille du réseau ; pas de réponse à temps (hors ligne, réseau lent) ⇒ la gardée, comme avant.
       if (gardee) {
+        const enLigne = await versionEnLigne(600);
+        if (enLigne && enLigne !== (await principalDe(gardee))) gardee = null;
+      }
+      const servie = gardee ? await copieSure(gardee.clone()) : null;
+      if (servie) {
         event.waitUntil(relireCoquille(req, cache).then(() => rechaufferPlusTard(cache)).catch(() => {}));
-        event.waitUntil(purgerAncienneVersion(gardee.clone()).catch(() => {}));
-        return gardee;
+        event.waitUntil(purgerAncienneVersion(gardee).catch(() => {}));
+        return servie;
       }
       try {
         const fresh = await fetch(req);
@@ -504,7 +627,7 @@ self.addEventListener('fetch', event => {
         }
         return fresh;
       } catch (_) {
-        const cached = (await cache.match('/')) || (await cache.match(req));
+        const cached = await copieSure((await cache.match('/')) || (await cache.match(req)));
         if (cached) return cached;
         // ⚠️⚠️ JAMAIS `Response.error()` SUR UNE NAVIGATION. Mesuré chez Julien :
         // sur Edge, ça affichait « impossible d'ouvrir cette page » de façon
@@ -539,7 +662,7 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const hit = await cache.match(url.pathname);
-      if (hit) return hit;
+      if (hit) { const copie = await copieSure(hit); if (copie) return copie; }
       try {
         const res = await fetch(req);
         if (res && res.status === 200 && res.type === 'basic' && !url.search) ranger(cache, url.pathname, res.clone()).catch(() => {});
@@ -560,7 +683,7 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const hit = await cache.match(req);
-    if (hit && immuable) return hit;
+    if (hit && immuable) { const copie = await copieSure(hit.clone()); if (copie) return copie; }
     try {
       const res = await fetch(req);
       // ⚠️ Une adresse AVEC paramètres n'entre pas dans le cache : la vérification
@@ -569,7 +692,7 @@ self.addEventListener('fetch', event => {
       if (res && res.status === 200 && res.type === 'basic' && !url.search) ranger(cache, req, res.clone()).catch(() => {});
       return res;
     } catch (_) {
-      return hit || Response.error();
+      return (await copieSure(hit)) || Response.error();
     }
   })());
 });

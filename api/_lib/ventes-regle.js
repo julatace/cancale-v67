@@ -17,7 +17,7 @@
 /* eslint-disable */
 // (1er nov.) Les règles Vestiaire ont UN propriétaire (api/_lib/vestiaire-regle.js),
 // importé tel quel par l'app et ici — ce n'est pas une recopie.
-import { vcVenteAnnulee, montantRecuVc, dateVersementVc, dateVenteVc, etapeMotVc } from './vestiaire-regle.js';
+import { vcVenteAnnulee, montantRecuVc, dateVersementVc, dateVenteVc, etapeMotVc, vcArgentVerse } from './vestiaire-regle.js';
 // (9 nov., suites serveur) L'offre Solo / Pro a UN propriétaire (api/_lib/plan-regle.js),
 // importé tel quel par l'app ET ici : `compteEcarteRegle` (recopié d'App.jsx) l'appelle.
 // La règle de l'offre d'un vendeur est lue côté serveur par api/_lib/plan-vendeur.js
@@ -111,7 +111,18 @@ export const montantRecuEbay = (o) => {
   if (d.currency !== 'EUR') return { eur: null, raison: 'devise ' + (d.currency || 'inconnue') };
   if (!f) return { eur: null, raison: 'frais eBay inconnus' };
   if (f.currency !== 'EUR') return { eur: null, raison: 'devise ' + (f.currency || 'inconnue') };
-  return { eur: (Math.round(Number(d.value) * 100) - Math.round(Number(f.value) * 100)) / 100, raison: '' };
+  // (28 nov., ebay-livraison — §2.8) LE PORT N'ENTRE NULLE PART. En livraison gérée par eBay, si le dû au vendeur PORTE le port
+  // payé par l'acheteur (il est plus proche de « articles + port » que des articles seuls — `pricingSummary.priceSubtotal`,
+  // `deliveryCost` − `deliveryDiscount`, en euros), ce port est retiré : il paie l'étiquette, il n'est pas une recette. Les
+  // montants de la MÊME commande sont comparés, rien n'est deviné ; illisible ⇒ rien n'est retiré (le dû tel qu'avant).
+  const ps = o && o.pricingSummary, sous = lu(ps && ps.priceSubtotal), port = lu(ps && ps.deliveryCost), remise = lu(ps && ps.deliveryDiscount);
+  const dC = Math.round(Number(d.value) * 100);
+  let portC = 0;
+  if (sous && port && sous.currency === 'EUR' && port.currency === 'EUR') {
+    const pC = Math.max(0, Math.round(Number(port.value) * 100) - (remise && remise.currency === 'EUR' ? Math.abs(Math.round(Number(remise.value) * 100)) : 0)), sC = Math.round(Number(sous.value) * 100);
+    if (pC > 0 && Math.abs(dC - (sC + pC)) < Math.abs(dC - sC)) portC = pC;
+  }
+  return { eur: (dC - portC - Math.round(Number(f.value) * 100)) / 100, raison: '', ...(portC ? { portRetire: portC / 100 } : {}) };
 };
 
 export const ymDeTs = (t) => { try { return (ymDeTs._f || (ymDeTs._f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }))).format(new Date(t)).slice(0, 7); } catch (_) { return ''; } };
@@ -221,11 +232,13 @@ export const ventesDeclarables = ({ vinted, lbc, ebay, vestiaire, masquee, exclu
     // ARRIVÉ qui l'a payée, `_versementEbay`, AAAA-MM-JJ) ; sinon comme avant, à la date de la commande.
     const tVers = /^\d{4}-\d{2}-\d{2}$/.test(String(e._versementEbay || '')) ? Date.parse(e._versementEbay + 'T12:00:00Z') : NaN;
     const t = Number.isFinite(tVers) ? tVers : Date.parse(e.creationDate || '');
-    if (!t) { if (!vus.has(id)) { vus.add(id); aDaterOuDeclaree({ id, plateforme: 'eBay', eur, titre: '', masquee: false }); } continue; }
+    // (4 déc., chasse chiffres) `tsVente` : la date de la COMMANDE, pour « Finalisé » (au jour de la vente) — `ts` reste celle du versement.
+    const tsVenteE = Date.parse(e.creationDate || '') || null;
+    if (!t) { if (!vus.has(id)) { vus.add(id); aDaterOuDeclaree({ id, plateforme: 'eBay', eur, titre: '', masquee: false, tsVente: tsVenteE }); } continue; }
     const titre = (Array.isArray(e.lineItems) && e.lineItems[0] && e.lineItems[0].title) || '';
     // (11 nov., export comptable) Les frais eBay LUS (`totalMarketplaceFee`, en euros : `montantRecuEbay` l'a vérifié).
     const frais = Math.round(Number(e.totalMarketplaceFee.value) * 100) / 100;
-    const l = { id, plateforme: 'eBay', ts: t, ym: ymDeTs(t), eur, frais, titre, masquee: false, dateeAu: Number.isFinite(tVers) ? 'versement' : 'commande' };
+    const l = { id, plateforme: 'eBay', ts: t, ym: ymDeTs(t), eur, frais, titre, masquee: false, dateeAu: Number.isFinite(tVers) ? 'versement' : 'commande', tsVente: tsVenteE };
     if (garde(l)) lignes.push(place(l));
   }
   // (1er nov., audit A2) VESTIAIRE : une vente compte si son montant REÇU est
@@ -242,8 +255,12 @@ export const ventesDeclarables = ({ vinted, lbc, ebay, vestiaire, masquee, exclu
     const recu = montantRecuVc(v);
     if (recu.eur == null) { vus.add(id); ecartees.push({ id, plateforme: 'Vestiaire', raison: recu.raison, titre: '', manque: true, tsVente: dateVenteVc(v) || null }); continue; }
     const t = dateVersementVc(v);
-    if (!t) { const et = etapeMotVc(v); if (et === 'versee' || et === 'terminee') { vus.add(id); aDaterOuDeclaree({ id, plateforme: 'Vestiaire', eur: recu.eur, titre: '', masquee: false }); } continue; }
-    const l = { id, plateforme: 'Vestiaire', ts: t, ym: ymDeTs(t), eur: recu.eur, titre: '', masquee: false };
+    // (4 déc., chasse chiffres) `tsVente` : la date de VENTE (`dateVenteVc`), pour « Finalisé » — `ts` reste celle du versement.
+    const tsVenteV = dateVenteVc(v) || null;
+    // (1er déc., #1576) VERSÉE selon la règle partagée (`vcArgentVerse` : le mot de la liste OU l'étape « paiement » de la frise) :
+    // avant, une vente payée selon la frise seule n'était ni reçue, ni « à dater », ni « à venir ».
+    if (!t) { if (vcArgentVerse(v)) { vus.add(id); aDaterOuDeclaree({ id, plateforme: 'Vestiaire', eur: recu.eur, titre: '', masquee: false, tsVente: tsVenteV }); } continue; }
+    const l = { id, plateforme: 'Vestiaire', ts: t, ym: ymDeTs(t), eur: recu.eur, titre: '', masquee: false, tsVente: tsVenteV };
     if (garde(l)) lignes.push(place(l));
   }
   // (11 nov.) LES VENTES IMPORTÉES (Paramètres → Importer, src/importStock.js), marquées
@@ -269,8 +286,10 @@ export const ventesDeclarables = ({ vinted, lbc, ebay, vestiaire, masquee, exclu
     const eur = eurImp(v.prix);
     if (eur == null) { vus.add(id); ecartees.push({ id, plateforme: pl, raison: 'montant vide dans ton fichier', titre: v.titre || '', manque: true, importee: true }); continue; }
     const t = /^\d{4}-\d{2}-\d{2}$/.test(String(v.versement || '')) ? Date.parse(v.versement + 'T12:00:00') : 0;
-    if (!t) { vus.add(id); aDaterOuDeclaree({ id, plateforme: pl, eur, titre: v.titre || '', masquee: false, importee: true }); continue; }
-    const l = { id, plateforme: pl, ts: t, ym: ymDeTs(t), eur, titre: v.titre || '', masquee: false, importee: true };
+    // (4 déc., chasse chiffres) `tsVente` : la date de VENTE de son fichier (jamais celle du versement), pour « Finalisé ».
+    const tsVenteI = /^\d{4}-\d{2}-\d{2}$/.test(String(v.date || '')) ? Date.parse(v.date + 'T12:00:00') : null;
+    if (!t) { vus.add(id); aDaterOuDeclaree({ id, plateforme: pl, eur, titre: v.titre || '', masquee: false, importee: true, tsVente: tsVenteI }); continue; }
+    const l = { id, plateforme: pl, ts: t, ym: ymDeTs(t), eur, titre: v.titre || '', masquee: false, importee: true, tsVente: tsVenteI };
     if (garde(l)) lignes.push(place(l));
   }
   // (11 nov., saisie rapide) VENDU AILLEURS (main propre, entre amis, autre site) : l'argent
@@ -367,8 +386,10 @@ export const ventesFaites = ({ vinted, lbc, ebay, vestiaire, cachee, excluAutre,
     const pl = v.plateforme || 'Autre';
     const t = /^\d{4}-\d{2}-\d{2}$/.test(String(v.date || '')) ? Date.parse(v.date + 'T12:00:00') : 0;
     const eur = eurImp(v.prix);
-    if (eur == null) { nonComptees.push({ plateforme: pl, raison: 'montant vide dans ton fichier', ts: t || null }); continue; }
-    if (!t) { sansDate += 1; continue; }
+    if (eur == null) { nonComptees.push({ plateforme: pl, raison: 'montant vide dans ton fichier', ts: t || null, importee: true }); continue; }
+    // (1er déc., tout-compter) Sans date : NOMMÉE à son site (« vente pas datée »), plus comptée dans `sansDate` — que
+    // chaque écran dit « Leboncoin sans date » (une vente importée ou vendue ailleurs y était annoncée « Leboncoin »).
+    if (!t) { nonComptees.push({ plateforme: pl, raison: 'vente pas datée', ts: null, importee: true }); continue; }
     lignes.push({ plateforme: pl, ts: t, eur, compte: '', heureLue: false, importee: true });
   }
   // (11 nov., saisie rapide) VENDU AILLEURS, au jour SAISI (src/venteAilleurs.js).
@@ -376,7 +397,7 @@ export const ventesFaites = ({ vinted, lbc, ebay, vestiaire, cachee, excluAutre,
     if (!m || !m.id || !garde('main:' + m.id)) continue;
     const eur = Number(m.eur), t = Number(m.ts) || 0;
     if (!isFinite(eur) || eur <= 0) continue;
-    if (!t) { sansDate += 1; continue; }
+    if (!t) { nonComptees.push({ plateforme: 'Ailleurs', raison: 'vente pas datée', ts: null }); continue; }
     lignes.push({ plateforme: 'Ailleurs', ts: t, eur, compte: '', tx: 'main:' + m.id });
   }
   return { lignes, sansDate, ecartees, nonComptees };

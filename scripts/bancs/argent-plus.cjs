@@ -180,14 +180,14 @@ const sansDebord = (pg) => pg.evaluate(() => { const d = document.scrollingEleme
             dit(['donnees/ventes.json', 'donnees/annonces.json', 'donnees/reglages.json', 'tableaux/ventes.csv', 'tableaux/achats.csv', 'tableaux/annonces.csv', 'LISEZMOI.txt'].every((n) => z.some((f) => f.nom.endsWith(n))), `S4 ${T} : JSON par catégorie et tableaux ventes / achats / annonces`, z.map((f) => f.nom.split('/').slice(1).join('/')).join(', '));
             const ann = E.lireCsv((z.find((f) => f.nom.endsWith('tableaux/annonces.csv')) || {}).texte || '');
             dit(ann.length === 13, `S4 ${T} : les 12 annonces des dressings dans le tableau`, `${ann.length - 1}`);
-            dit(z.some((f) => /bordereaux\/email_bord_62000\.pdf$/.test(f.nom) && f.octets[0] === 0x25), `S4 ${T} : le PDF du bordereau encore présent`);
+            dit(z.some((f) => /bordereaux\/email\\?_bord\\?_62000\.pdf$/.test(f.nom) && f.octets[0] === 0x25), `S4 ${T} : le PDF du bordereau encore présent`);
             dit(!/JETON-BANC|R-BANC|ebay_tokens/.test(tout), `S4 ${T} : aucun jeton, aucune ligne secrète`);
           }
           // Les lectures de LA sauvegarde (liste, lignes, résumés, PDF) ; les tableaux ventes/achats réutilisent les lecteurs
           // d'« Exporter mes données » (RLS seule, comme toute lecture de l'app) — jugés par audit-export-donnees.
           const siennes = lectures.filter((u) => /select=id,updated_at|pdfB64/.test(u));
           const sansOwner = siennes.filter((u) => !/owner=eq\./.test(u));
-          const lourdesData = lectures.filter((u) => /select=[^&]*\bdata\b(?!->)/.test(u) && /(email_bord|_label_|_txn_)/.test(u));
+          const lourdesData = lectures.filter((u) => /select=[^&]*\bdata\b(?!->)/.test(u) && /(email\\?_bord|_label_|_txn_)/.test(u));
           dit(siennes.length > 3 && sansOwner.length === 0, `S4 ${T} : chaque lecture de la sauvegarde porte \`owner=eq.\``, sansOwner.slice(0, 3).join(' | '));
           dit(lourdesData.length === 0, `S4 ${T} : jamais \`select=data\` sur une ligne lourde`, lourdesData.slice(0, 3).join(' | '));
           dit(base.ecritures === e0, `S4 ${T} : aucune écriture pendant la sauvegarde`);

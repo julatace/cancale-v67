@@ -128,7 +128,7 @@ function etapeCa(ligne, annee, R) {
   const raisons = [...C.raisons];
   if (avantFin) raisons.push('calculé avant la fin de l’année');
   const partiel = C.partiel || avantFin;
-  return { cle: 'ca', etat: partiel ? 'manque' : 'ok', n: null, ca: C.ca, partiel, raisons, mois, aDaterSur: C.aDaterSur || null, avantFin };
+  return { cle: 'ca', etat: partiel ? 'manque' : 'ok', n: null, ca: C.ca, partiel, raisons, manques: C.manques || null, mois, aDaterSur: C.aDaterSur || null, avantFin };
 }
 
 // ── 5. Les déclarations URSSAF de l'année (micro seulement) ──

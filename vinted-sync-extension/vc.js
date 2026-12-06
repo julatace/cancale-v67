@@ -57,6 +57,75 @@
           suivi: String((x && x.suivi) || '').slice(0, 40), transporteur: String((x && x.transporteur) || '').slice(0, 30) }));
     return Object.assign({ achats, offset: Number(d.offset) || 0, total: typeof d.total === 'number' ? d.total : null, lus: Number(d.lus) || 0, page: String(d.page || '').slice(0, 160), forme: (Array.isArray(d.forme) ? d.forme : []).slice(0, 120).map((c) => String(c).slice(0, 120)) }, suite(d));
   };
+  // ── 5.459 (28 nov.) : J'AIME VESTIAIRE — lire la cloche, écrire à UNE personne (ordre du fond, sur SON clic).
+  //    (Posé AVANT l'écoute principale de la page : un banc qui ne garde qu'une écoute garde la principale.)
+  //    Le relais ne laisse passer que des mots connus, des identifiants, des nombres et des booléens (liste blanche).
+  try {
+    const favEnAttente = new Map();
+    const ETAPES_FAV = /^(compte|cloche|channel|bloque|token|stream|watch|messages|deja|read|conditions|active|offre|message|fini|invalide)$/;
+    const MOT_FAV = (v) => (/^[a-z-]{1,40}$/.test(String(v || '')) ? String(v) : '');
+    const aimeNet = (x) => ({ produit: /^\d{3,15}$/.test(String((x && x.produit) || '')) ? String(x.produit) : '', acheteur: /^\d{3,15}$/.test(String((x && x.acheteur) || '')) ? String(x.acheteur) : '',
+      at: /^\d{4}-\d{2}-\d{2}T[\d:.]{2,15}(Z|[+-]\d{2}:?\d{2})?$/.test(String((x && x.at) || '')) ? String(x.at) : '', pseudo: /^[^\s<>"'&]{1,40}$/.test(String((x && x.pseudo) || '')) ? String(x.pseudo) : '',
+      photo: /^https:\/\/images\.vestiairecollective\.com\/produit\/[\w.-]{1,80}$/.test(String((x && x.photo) || '')) ? String(x.photo) : '' });
+    const offreNette = (o) => (o && typeof o === 'object' && Number.isInteger(o.cents) && o.cents > 0 ? { cents: o.cents, confirme: o.confirme === true } : null);
+    window.addEventListener('message', (event) => {
+      try {
+        if (event.source !== window) return;
+        const d = event.data;
+        if (!d || d.__tag !== 'CANCALE_VC' || d.kind !== 'vcfavresultat' || !vivant()) return;
+        const f = favEnAttente.get(String(d.jeton || ''));
+        if (!f) return;
+        favEnAttente.delete(String(d.jeton));
+        f({ ok: true, etape: ETAPES_FAV.test(String(d.etape || '')) ? String(d.etape) : 'invalide', statut: Number(d.statut) || 0, erreur: MOT_FAV(d.erreur), saute: MOT_FAV(d.saute), sauteOffre: MOT_FAV(d.sauteOffre),
+          defi: d.defi === true, ra: String(d.ra || '').slice(0, 40), message: d.message === true ? true : d.message === false ? false : null, offre: offreNette(d.offre),
+          trace: (Array.isArray(d.trace) ? d.trace : []).slice(0, 20).filter((x) => ETAPES_FAV.test(String(x)) || x === 'channel'),
+          aimes: Array.isArray(d.aimes) ? d.aimes.slice(0, 600).map(aimeNet).filter((x) => x.produit && x.acheteur) : undefined, lues: Number(d.lues) || 0, complet: d.complet === true });
+      } catch (_) {}
+    });
+    chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+      if (!msg || msg.from !== 'vrm-fond' || msg.action !== 'vcFav') return;
+      if (!sender || sender.id !== chrome.runtime.id || window.top !== window) return;
+      if (!(msg.quoi === 'lire' || msg.quoi === 'envoi') || !/^\d{3,15}$/.test(String(msg.compte || ''))) { sendResponse({ ok: false, code: 'invalide' }); return; }
+      const jeton = (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+      const t = setTimeout(() => { if (favEnAttente.delete(jeton)) sendResponse({ ok: false, code: 'muet' }); }, 120000);
+      favEnAttente.set(jeton, (r) => { clearTimeout(t); sendResponse(r); });
+      const o = msg.offre && typeof msg.offre === 'object' ? { prixCents: Number(msg.offre.prixCents), voulueCents: Number(msg.offre.voulueCents), plancherCents: msg.offre.plancherCents == null ? null : Number(msg.offre.plancherCents), avant: msg.offre.avant === true } : null;
+      window.postMessage(msg.quoi === 'lire'
+        ? { __tag: 'CANCALE_VC_ORDRE', kind: 'vcfav', quoi: 'lire', jeton, compte: String(msg.compte), pages: Number(msg.pages) || 5 }
+        : { __tag: 'CANCALE_VC_ORDRE', kind: 'vcfav', quoi: 'envoi', jeton, compte: String(msg.compte), produit: String(msg.produit || ''), acheteur: String(msg.acheteur || ''), texte: String(msg.texte || '').slice(0, 2000), offre: o, delaiMessageMs: Number(msg.delaiMessageMs) || 0, delaiOffreMs: Number(msg.delaiOffreMs) || 0 }, location.origin);
+      return true;
+    });
+  } catch (_) {}
+  // 5.537 (parité) : UNE lecture commandée par le fond (tes messages, ton profil vendeur) — liste blanche au retour.
+  try {
+    const lectEnAttente = new Map();
+    window.addEventListener('message', (event) => {
+      try {
+        if (event.source !== window) return;
+        const d = event.data;
+        if (!d || d.__tag !== 'CANCALE_VC' || d.kind !== 'vclectureresultat' || !vivant()) return;
+        const f = lectEnAttente.get(String(d.jeton || '')); if (!f) return;
+        lectEnAttente.delete(String(d.jeton));
+        const nb = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
+        const s = d.sante && typeof d.sante === 'object' ? d.sante : null;
+        const o = s && s.objectifs && typeof s.objectifs === 'object' ? s.objectifs : {};
+        f({ ok: true, statut: Number(d.statut) || 0, erreur: /^[a-z-]{1,30}$/.test(String(d.erreur || '')) ? String(d.erreur) : '', defi: d.defi === true, quoi: d.quoi === 'moi' || d.quoi === 'messages' ? d.quoi : '',
+          moi: /^\d{1,15}$/.test(String(d.moi || '')) ? String(d.moi) : '',
+          sante: s ? { badge: /^[\w -]{1,40}$/.test(String(s.badge || '')) ? String(s.badge) : '', objectifs: { conformite: nb(o.conformite), cx: nb(o.cx), expedition: nb(o.expedition), volume: nb(o.volume) }, passRate: nb(s.passRate), vendus: nb(s.vendus), vacances: typeof s.vacances === 'boolean' ? s.vacances : null, vacancesPrevues: typeof s.vacancesPrevues === 'boolean' ? s.vacancesPrevues : null } : null,
+          convs: Array.isArray(d.convs) ? d.convs.slice(0, 120).map((c) => ({ conv: /^[\w-]{3,40}$/.test(String((c && c.conv) || '')) ? String(c.conv) : '', at: nb(c && c.at) || 0, deMoi: c && typeof c.deMoi === 'boolean' ? c.deMoi : null, apercu: String((c && c.apercu) || '').slice(0, 600), titre: String((c && c.titre) || '').slice(0, 90), lu: !!(c && c.lu) })).filter((c) => c.conv) : undefined });
+      } catch (_) {}
+    });
+    chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+      if (!msg || msg.from !== 'vrm-fond' || msg.action !== 'vcLecture') return;
+      if (!sender || sender.id !== chrome.runtime.id || window.top !== window) return;
+      if (!(msg.quoi === 'messages' || msg.quoi === 'moi') || !/^\d{3,15}$/.test(String(msg.compte || ''))) { sendResponse({ ok: false, code: 'invalide' }); return; }
+      const jeton = (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+      const t = setTimeout(() => { if (lectEnAttente.delete(jeton)) sendResponse({ ok: false, code: 'muet' }); }, 30000);
+      lectEnAttente.set(jeton, (r) => { clearTimeout(t); sendResponse(r); });
+      window.postMessage({ __tag: 'CANCALE_VC_ORDRE', kind: 'vclecture', quoi: msg.quoi, jeton, compte: String(msg.compte) }, location.origin);
+      return true;
+    });
+  } catch (_) {}
   const importsEnAttente = new Map();
   window.addEventListener('message', (event) => {
     try {

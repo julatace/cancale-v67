@@ -13,46 +13,85 @@
 //     (`vrm_capte_vu`, SYNC_KEYS) : vu sur l'iPhone, vu sur le Mac ;
 //   · un lot montré en direct par le toast (app ouverte, au premier plan) avance le marqueur :
 //     il n'est pas redit à l'arrivée suivante.
-// Les règles : ./arrivee.js (pures). Les textes : `tr()` (capte.arrivee.*).
+// (25 nov., Julien : « change l'affichage du pop up message, ça doit faire mieux, jeu vidéo ») L'écran de RETOUR d'un jeu :
+//   · en tête, une médaille et le nombre de nouveautés qui « tombe » de 0 à N ;
+//   · chaque nouveauté est une CARTE avec ce que VRM sait DÉJÀ, par identité (./details.js) : pseudo et photo de profil de
+//     qui écrit, photo de l'article, extrait du message (conversation non lue seulement), titre et prix d'une commande ;
+//     une info absente ne s'affiche pas ; plusieurs nouveautés dont on ne sait rien de plus, même site, même compte ⇒ UNE
+//     ligne (« 3 messages »), jamais trois lignes identiques ; pastille « NOUVEAU » ;
+//   · la feuille entre sur un ressort, les cartes en cascade (40 ms, 120 ms au plus, un petit « pop »), une carte touchée
+//     s'enfonce ; « Tout vu » éclate (coche + confettis discrets) puis la feuille se ferme. Transform et opacité seulement,
+//     ≤ 400 ms ; `prefers-reduced-motion` ⇒ aucune animation, même contenu.
+// (30 nov., capture iPhone de Julien : « Améliore ces design c'est de la merde ») Sobre, comme une feuille d'iOS :
+//   · plus de médaille ni de compteur géant : une ligne « 3 nouveautés » sous le titre ; plus de pastille « NOUVEAU » (la
+//     feuille entière est nouvelle) ; plus de confettis ;
+//   · une liste groupée par sorte (rangées séparées d'un filet), la photo de l'article PROPRE (coins réguliers, rien posé
+//     dessus : la photo de profil de Vinted — un rond de lettre violet — n'est plus dessinée ; le pseudo reste écrit) ;
+//   · une offre dit son montant ; un message se lit en entier sur deux lignes (jamais coupé dès la première) ;
+//   · « Tout vu » : la touche neutre (jamais un aplat vert : le plein de la nuit est vert).
+// Rien d'autre ne change : déclenchement, ce qui est compté, « vu » posé comme avant.
+// (3 déc., capte-en-direct — Julien : « je veux que on soit informé des infos captées en plus à chaque nouvelle session »)
+// MESURÉ avant : la feuille ne relisait le journal qu'à l'ouverture et au retour après 2 min ; la ligne `capte_journal_*`
+// n'était dans aucune famille de la veille (src/tempsReel.js) et, sans date `capturedAt`, la veille ne la voyait de toute
+// façon qu'une fois. VRM ouvert sur le téléphone pendant qu'il est sur Vinted à l'ordinateur : rien n'était dit ; revenu
+// sur l'onglet VRM 1 min après une visite de Vinted : rien non plus. Désormais (`vrm:neuf`, famille `capte`) :
+//   · VRM visible : ce qui vient d'être capté est dit EN DIRECT par le toast d'une ligne (`vrm:capte-direct`, CapteNotif),
+//     par compte, et le marqueur avance (pas redit à l'arrivée suivante) — une sorte que le toast ne sait pas dire (refus,
+//     numéros) reste pour la feuille ;
+//   · VRM caché : rien ne s'affiche ; au RETOUR, la feuille s'ouvre même avant 2 min ;
+//   · l'en-tête dit depuis quand (« 3 nouveautés depuis 09:12 » : l'heure du marqueur « vu »).
+// Les règles : ./arrivee.js et ./details.js (pures). Les textes : `tr()` (capte.arrivee.*).
 import React from 'react';
-import { tr } from '../i18n/index.js';
-import { useLangue } from '../i18n/react.js';
-import { Feuille, Groupe, Rangee, Bouton } from '../natif/index.js';
-import { SELECT_JOURNAL_CAPTE, CLE_VU_NUAGE, CLE_VU_ICI, PAR_GROUPE, fusionner, marqueur, depuis, groupes, lienDe, lienGroupe, vuJusqua } from './arrivee.js';
-import { capteCoupe } from './regle.js';
+import { SELECT_JOURNAL_CAPTE, CLE_VU_NUAGE, CLE_VU_ICI, fusionner, marqueur, depuis, vuJusqua } from './arrivee.js';
+import { capteCoupe, SORTES_CAPTE } from './regle.js';
 
-const RETOUR_MIN_MS = 2 * 60000;
+const DIRECT_APRES_MS = 3000;   // le toast de l'extension (même navigateur) pose « vu » 2 s après son lot : il passe d'abord
+// L'heure du marqueur, dans la langue de l'app : « 09:12 » le jour même, « 2 déc. » avant.
+export function depuisQuand(vu, maintenant = Date.now()) {
+  if (!(Number(vu) > 0)) return '';
+  const d = new Date(Number(vu)), m = new Date(maintenant);
+  try {
+    if (d.toDateString() === m.toDateString()) return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  } catch (_) { return ''; }
+}
+// Les nouveautés d'une vérification en direct ⇒ UN lot (la forme des lots de l'extension, ./regle.js) : un seul toast à la
+// fois, donc tout y est compté (jamais un compte perdu derrière un autre) ; il nomme le compte, ou les deux comptes.
+export function lotsDirect(neuves, nomCompte = () => '') {
+  const n = {}, comptes = new Map(); let t = 0;
+  for (const e of neuves || []) {
+    n[e.s] = (n[e.s] || 0) + 1; if (e.t > t) t = e.t;
+    comptes.set(e.p + '|' + e.c, e);
+  }
+  if (!comptes.size) return [];
+  const liste = [...comptes.values()];
+  const noms = liste.map((e) => nomCompte(e.p, e.c) || '').filter(Boolean);
+  const p = new Set(liste.map((e) => e.p)).size === 1 ? liste[0].p : 'vinted';
+  return [{ lot: 'j' + Math.round(t).toString(36), p, compte: liste.length === 1 ? liste[0].c : '*', nom: noms.length === liste.length && noms.length <= 2 ? noms.join(', ') : '', relie: false, n, at: t, maj: Date.now() }];
+}
 const rien = () => () => {};
 const lireIci = () => { try { const v = Number(localStorage.getItem(CLE_VU_ICI)); return Number.isFinite(v) && v > 0 ? v : null; } catch (_) { return null; } };
 const ecrireIci = (t) => { try { localStorage.setItem(CLE_VU_ICI, String(Math.round(t))); } catch (_) {} };
-const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: String(q).replace(/^\//, '') })); } catch (_) {} };
 
-function ilYa(t, maintenant) {
-  const m = Math.max(0, Math.round((maintenant - t) / 60000));
-  if (m < 1) return tr('capte.arrivee.aLinstant');
-  if (m < 60) return tr('capte.arrivee.minutes', { n: m });
-  const h = Math.round(m / 60);
-  if (h < 24) return tr('capte.arrivee.heures', { n: h });
-  return tr('capte.arrivee.jours', { n: Math.round(h / 24) });
-}
-const SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
 
+// (4 déc., Julien, mot pour mot : « J'avais demandé d'arrêter les pop-up de merde comme ça. ») LA FEUILLE EST RETIRÉE :
+// plus rien ne s'ouvre seul à l'ouverture de VRM ni au retour sur l'onglet (banc `sans-feuille-seule`). Ce que l'extension
+// a rangé est à sa place dans chaque écran (Ventes, Messages, Achats…). Reste, VRM visible et au premier plan, le toast
+// d'une ligne de ce qui vient d'être capté À L'INSTANT (`vrm:capte-direct`, CapteNotif) — jamais à l'arrivée : à
+// l'ouverture et au retour, le marqueur « vu » est avancé EN SILENCE, pour que le toast ne redise jamais le passé.
 // Props (toutes données par App.jsx — ce module n'importe pas App.jsx) :
 //   lire(query) → Promise<rows|null> · load(k, d) · save(k, v) · onCloudReady(f) → off
 //   pret : la session est là · nomCompte(p, c) → '' | nom · exclu(p, c) → vrai si compte retiré
 //   feuilleOuverte(), abonnerFeuilles(f) : les autres feuilles de l'app
-export default function FeuilleArrivee({ pret = false, lire, load, save, onCloudReady = rien, nomCompte = () => '', exclu = () => false, feuilleOuverte = () => false, abonnerFeuilles = rien }) {
-  useLangue();
-  const autre = React.useSyncExternalStore(abonnerFeuilles, feuilleOuverte, () => false);
-  const [montre, setMontre] = React.useState(null);     // { groupes, entrees, at }
+//   lireCopie(compte, ou) → Promise<liste | null> : les copies DÉJÀ captées d’un compte Vinted (`ou` = 'inbox' : ses conversations ;
+//     'sold' / 'purchased' : ses commandes) ⇒ `detailsDepuis` (./details.js), par identité ; absent, lent (> 1,5 s) ou raté ⇒ lignes nues.
+export default function FeuilleArrivee({ pret = false, lire, load, save, onCloudReady = rien, nomCompte = () => '', exclu = () => false }) {
+  const neufCache = React.useRef(false);   // la veille a vu le journal changer pendant que VRM était caché
+  const directT = React.useRef(0);
   const enCours = React.useRef(false);
-  const cache = React.useRef(0);
   // Les fonctions de l'app changent à chaque rendu de la coque : lues par référence (l'effet ne repart pas).
   const ref = React.useRef({});
-  ref.current = { lire, load, save, onCloudReady, exclu, feuilleOuverte };
-  const attente = React.useRef(null);
-  const montreRef = React.useRef(null);
-  montreRef.current = montre;
+  ref.current = { lire, load, save, onCloudReady, exclu, nomCompte };
   const vuLu = React.useCallback(() => { const l = ref.current.load; return marqueur(lireIci(), l ? l(CLE_VU_NUAGE, null) : null); }, []);
   const poserVu = React.useCallback((t) => {
     if (!(t > 0)) return;
@@ -62,66 +101,75 @@ export default function FeuilleArrivee({ pret = false, lire, load, save, onCloud
     try { const sv = ref.current.save; if (sv) sv(CLE_VU_NUAGE, { at: Math.round(t) }); } catch (_) {}
   }, [vuLu]);
 
-  const verifier = React.useCallback(async () => {
+  // À l'ouverture et au retour : ce qui a été capté pendant l'absence est DÉJÀ dans les écrans ; rien ne s'affiche,
+  // le marqueur avance en silence (lecture ratée ⇒ rien, le marqueur ne bouge pas).
+  const enSilence = React.useCallback(async () => {
     const lireF = ref.current.lire;
-    if (!pret || !lireF || enCours.current || montreRef.current) return;
-    if (capteCoupe()) return;
+    if (!pret || !lireF || enCours.current) return;
     enCours.current = true;
     try {
       let rows = null; try { rows = await lireF(SELECT_JOURNAL_CAPTE); } catch (_) { rows = null; }
       const toutes = fusionner(rows);
-      if (!toutes) return;                                   // pas su : rien n'est dit
+      if (!toutes) return;
+      poserVu(vuJusqua(toutes, Date.now()));
+    } finally { enCours.current = false; }
+  }, [pret, poserVu]);
+
+  // EN DIRECT, VRM visible : le journal vient de changer (`vrm:neuf`, famille `capte`). Ce qui est né depuis le marqueur
+  // et que le toast sait dire est dit par lui, par compte ; le marqueur avance. Lecture ratée, rien de neuf, marqueur
+  // inconnu, réglage coupé ⇒ rien. VRM caché ⇒ rien (au retour : en silence).
+  const verifierDirect = React.useCallback(async () => {
+    const lireF = ref.current.lire;
+    if (!pret || !lireF || enCours.current || capteCoupe()) return;
+    try { if (document.visibilityState === 'hidden') { neufCache.current = true; return; } } catch (_) {}
+    enCours.current = true;
+    try {
+      let rows = null; try { rows = await lireF(SELECT_JOURNAL_CAPTE); } catch (_) { rows = null; }
+      const toutes = fusionner(rows);
+      if (!toutes) return;
       const vu = vuLu();
-      if (!vu) { poserVu(vuJusqua(toutes, Date.now())); return; }   // premier passage : point de départ, en silence
+      if (!vu) { poserVu(vuJusqua(toutes, Date.now())); return; }
       const ex = ref.current.exclu || (() => false);
       const neuves = depuis(toutes, vu).filter((e) => !ex(e.p, e.c));
       if (!neuves.length) return;
-      const m = { groupes: groupes(neuves), entrees: neuves, at: Date.now() };
-      // Une autre feuille est ouverte : elle attend qu'elle se ferme (jamais par-dessus).
-      if (ref.current.feuilleOuverte && ref.current.feuilleOuverte()) attente.current = m; else setMontre(m);
+      const ditesParToast = neuves.filter((e) => SORTES_CAPTE.includes(e.s));
+      if (ditesParToast.length) {
+        const nc = ref.current.nomCompte || (() => '');
+        const lots = lotsDirect(ditesParToast, nc);
+        const entrees = ditesParToast.slice().sort((a, b) => b.t - a.t).slice(0, 20).map((e) => Object.assign({}, e, { nom: nc(e.p, e.c) || '' }));
+        try { window.dispatchEvent(new CustomEvent('vrm:capte-direct', { detail: { lots, entrees } })); } catch (_) {}
+      }
+      poserVu(vuJusqua(neuves, 0));
     } finally { enCours.current = false; }
   }, [pret, vuLu, poserVu]);
 
-  // À l'ouverture (session prête, nuage chargé), puis à chaque retour sur l'app après 2 min.
+  React.useEffect(() => {
+    if (!pret) return undefined;
+    const surNeuf = (e) => {
+      const d = e && e.detail;
+      if (!d || !Array.isArray(d.quoi) || !d.quoi.some((q) => q && q.quoi === 'capte')) return;
+      let cachee = false; try { cachee = document.visibilityState === 'hidden'; } catch (_) {}
+      if (cachee) { neufCache.current = true; return; }
+      clearTimeout(directT.current);
+      directT.current = setTimeout(() => { verifierDirect(); }, DIRECT_APRES_MS);
+    };
+    window.addEventListener('vrm:neuf', surNeuf);
+    return () => { window.removeEventListener('vrm:neuf', surNeuf); clearTimeout(directT.current); };
+  }, [pret, verifierDirect]);
+
   React.useEffect(() => {
     if (!pret) return undefined;
     let mort = false;
-    const t = setTimeout(() => { if (!mort) verifier(); }, 1200);
+    const t = setTimeout(() => { if (!mort) enSilence(); }, 1200);
     const ocr = ref.current.onCloudReady || rien;
-    const off = ocr(() => { if (!mort) verifier(); });
-    const auRetour = () => {
-      if (document.visibilityState === 'hidden') { cache.current = Date.now(); return; }
-      if (cache.current && Date.now() - cache.current >= RETOUR_MIN_MS) verifier();
-      cache.current = 0;
-    };
+    const off = ocr(() => { if (!mort) enSilence(); });
+    const auRetour = () => { if (document.visibilityState === 'visible' && neufCache.current) { neufCache.current = false; enSilence(); } };
     document.addEventListener('visibilitychange', auRetour);
-    // Un lot dit EN DIRECT par le toast (app au premier plan) : déjà vu, pas redit à l'arrivée.
+    // Un lot dit EN DIRECT par le toast de l'extension (app au premier plan) : déjà vu.
     const surExt = (e) => { const d = e && e.detail; if (d && d.type === 'capte' && document.visibilityState === 'visible' && !capteCoupe()) setTimeout(() => poserVu(Date.now()), 2000); };
     window.addEventListener('vrm:ext', surExt);
     return () => { mort = true; clearTimeout(t); if (typeof off === 'function') off(); document.removeEventListener('visibilitychange', auRetour); window.removeEventListener('vrm:ext', surExt); };
-  }, [pret, verifier, poserVu]);
+  }, [pret, enSilence, poserVu]);
 
-  const fermer = React.useCallback(() => { setMontre((m) => { if (m) poserVu(vuJusqua(m.entrees, 0)); return null; }); }, [poserVu]);
-  const ouvrir = (q) => { fermer(); setTimeout(() => aller(q), 0); };
-
-  React.useEffect(() => { if (!autre && attente.current && !montreRef.current) { const m = attente.current; attente.current = null; setMontre(m); } }, [autre]);
-  // (Notre propre feuille entre dans la pile des feuilles ouvertes : une fois montrée, on ne se cache plus.)
-  if (!montre) return null;
-  const n = montre.entrees.length;
-  const sousTitre = (e) => [nomCompte(e.p, e.c) || '', SITE[e.p], ilYa(e.t, montre.at)].filter(Boolean).join(' · ');
-  return (
-    <Feuille ouverte onFermer={fermer} titre={tr('capte.arrivee.titre')} detentes={['moitie', 'pleine']} detente="moitie"
-      attrs={{ 'data-capte-arrivee': String(n) }}
-      pied={<Bouton variante="plein" onClick={fermer} attrs={{ 'data-capte-arrivee-vu': '' }}>{tr('capte.arrivee.cestVu')}</Bouton>}>
-      {montre.groupes.map((g) => (
-        <Groupe key={g.s} titre={tr(`capte.arrivee.g.${g.s}`, { n: g.n })} attrs={{ 'data-capte-groupe': g.s, 'data-n': String(g.n) }}>
-          {g.entrees.slice(0, PAR_GROUPE).map((e) => (
-            <Rangee key={e.p + e.c + e.id} titre={tr(g.s === 'refus' ? `capte.arrivee.refus.${e.q || 'pause'}` : `capte.arrivee.un.${g.s}`)} sousTitre={sousTitre(e)} fin="chevron"
-              onClick={() => ouvrir(lienDe(e))} attrs={{ 'data-capte-ligne': g.s, 'data-capte-lien': lienDe(e) }}/>
-          ))}
-          {g.n > PAR_GROUPE ? <Rangee titre={tr('capte.arrivee.autres', { n: g.n - PAR_GROUPE })} fin="chevron" onClick={() => ouvrir(lienGroupe(g))} attrs={{ 'data-capte-autres': g.s }}/> : null}
-        </Groupe>
-      ))}
-    </Feuille>
-  );
+  return null;
 }

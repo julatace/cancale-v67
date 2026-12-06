@@ -15,7 +15,8 @@
 //     (Nominatim restait nommé, pour la communauté seulement) ;
 //   · « lien » : une adresse que la personne OUVRE d'un clic (rien ne part tout
 //     seul) ; « vrm » : VRM lui-même ; « eteint » : chargé seulement quand un
-//     réglage l'allume (dit, pas exigé).
+//     réglage l'allume (dit, pas exigé) ; « recopie » (24 nov.) : une liste qui
+//     RECOPIE la politique de sécurité (connect-src) sans rien contacter.
 // Un couple inconnu ⇒ ROUGE : un nouvel hôte appelé par le navigateur se
 // déclare (politique + cette liste), il ne passe pas en silence.
 // `--prouve` réaffaiblit la politique ou le code : chaque mutation ⇒ ROUGE.
@@ -81,9 +82,25 @@ const COUPLES = {
   // (16 nov., audits-vert-main) Arrivés du 9 au 15 nov., lus un à un : une recherche du navigateur (la carte des ventes)
   // et des liens ouverts d'un clic.
   'src/CarteVentes.jsx|api-adresse.data.gouv.fr': ['politique', 'ventes'],
+  'src/lisibleParLaPage.js|lgonxzrzjcqthjtbdpzo.supabase.co': ['recopie', 'copie de connect-src (vercel.json) : sert à savoir si la page a le DROIT de lire une adresse, ce fichier ne contacte rien (24 nov., bugs-terrain ; audit-lecture-csp exige l’égalité avec vercel.json)'],
+  'src/lisibleParLaPage.js|tiles.openfreemap.org': ['recopie', 'copie de connect-src (vercel.json) : sert à savoir si la page a le DROIT de lire une adresse, ce fichier ne contacte rien (24 nov., bugs-terrain ; audit-lecture-csp exige l’égalité avec vercel.json)'],
+  'src/lisibleParLaPage.js|cdn.jsdelivr.net': ['recopie', 'copie de connect-src (vercel.json) : sert à savoir si la page a le DROIT de lire une adresse, ce fichier ne contacte rien (24 nov., bugs-terrain ; audit-lecture-csp exige l’égalité avec vercel.json)'],
+  'src/lisibleParLaPage.js|api-adresse.data.gouv.fr': ['recopie', 'copie de connect-src (vercel.json) : sert à savoir si la page a le DROIT de lire une adresse, ce fichier ne contacte rien (24 nov., bugs-terrain ; audit-lecture-csp exige l’égalité avec vercel.json)'],
+  'src/lisibleParLaPage.js|nominatim.openstreetmap.org': ['recopie', 'copie de connect-src (vercel.json) : sert à savoir si la page a le DROIT de lire une adresse, ce fichier ne contacte rien (24 nov., bugs-terrain ; audit-lecture-csp exige l’égalité avec vercel.json)'],
   'src/notifsBonMoment.js|vrm.center': ['vrm', 'VRM lui-même (base pour lire le lien d’une notification, jamais appelé)'],
   // (22 nov., intégration) ext. 5.428 / 5.424 : des liens ouverts d'un clic.
+  'src/parrainage/EcranParrainage.jsx|wa.me': ['lien', LIEN + ' — « WhatsApp » du parrainage : le lien de partage (25 nov.)'],
+  'src/enAttente/PublierAussi.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Ouvrir Leboncoin » : la tâche en file part quand le site est ouvert (28 nov. ; 30 nov., 5.469.0)'],
+  'src/enAttente/PublierAussi.jsx|fr.vestiairecollective.com': ['lien', LIEN + ' — « Ouvrir Vestiaire » : la tâche en file part quand le site est ouvert (28 nov. ; 30 nov., 5.469.0)'],
+  'src/aDistance/AjoutCompte.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ajouter un compte » : ouvrir le site du compte ajouté pour que l’extension le voie (le nom de l’hôte est aussi écrit en clair sur la maquette), sur SON toucher (2 déc., #1668 ajout-compte)'],
+  'src/aDistance/AjoutCompte.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Ajouter un compte » : ouvrir le site du compte ajouté pour que l’extension le voie (le nom de l’hôte est aussi écrit en clair sur la maquette), sur SON toucher (2 déc., #1668 ajout-compte)'],
+  'src/aDistance/AjoutCompte.jsx|www.vestiairecollective.com': ['lien', LIEN + ' — « Ajouter un compte » : ouvrir le site du compte ajouté pour que l’extension le voie (le nom de l’hôte est aussi écrit en clair sur la maquette), sur SON toucher (2 déc., #1668 ajout-compte)'],
+  'src/aDistance/AjoutCompte.jsx|www.ebay.fr': ['lien', LIEN + ' — « Ajouter un compte » : ouvrir le site du compte ajouté pour que l’extension le voie (le nom de l’hôte est aussi écrit en clair sur la maquette), sur SON toucher (2 déc., #1668 ajout-compte)'],
   'src/AlerteModeration.jsx|www.vinted.fr': ['lien', LIEN + ' — l’annonce masquée par Vinted, ou la messagerie'],
+  'src/messages/StatutExtension.jsx|www.vinted.fr': ['lien', LIEN + ' — Messages : la ligne d’état de l’extension, « Ouvrir Vinted » quand aucun onglet ne répond (1er déc., debutant-2)'],
+  'src/connexions/EcranConnexions.jsx|www.vinted.fr': ['lien', LIEN + ' — « Connexions de l’extension » : ouvrir le site du compte pour le reconnecter (24 nov., agir-tout)'],
+  'src/connexions/EcranConnexions.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Connexions de l’extension » : ouvrir le site du compte pour le reconnecter (24 nov., agir-tout)'],
+  'src/connexions/EcranConnexions.jsx|www.vestiairecollective.com': ['lien', LIEN + ' — « Connexions de l’extension » : ouvrir le site du compte pour le reconnecter (24 nov., agir-tout)'],
   'src/publier/aussi.js|www.leboncoin.fr': ['lien', LIEN + ' — l’annonce créée par « Publier aussi sur… »'],
   'src/publier/aussi.js|fr.vestiairecollective.com': ['lien', LIEN + ' — l’annonce créée par « Publier aussi sur… »'],
   'src/ficheSites.js|www.leboncoin.fr': ['lien', LIEN + ' — la fiche « Sur les sites » : l’annonce Leboncoin en pause (22 nov., 5.435)'],
@@ -91,11 +108,15 @@ const COUPLES = {
   'src/aRetirerAilleurs.js|www.leboncoin.fr': ['lien', LIEN + ' — « retirer » l’annonce sur le site'],
   'src/aRetirerAilleurs.js|www.ebay.fr': ['lien', LIEN + ' — « retirer » l’annonce sur le site'],
   'src/aRetirerAilleurs.js|fr.vestiairecollective.com': ['lien', LIEN + ' — « retirer » l’annonce sur le site'],
+  'src/FacturePro.jsx|www.vinted.fr': ['lien', LIEN + ' — facture d’un acheteur pas encore prouvé : ouvrir SA conversation (ou « Mes ventes ») sur Vinted, dehors (30 nov., facture-acheteur-pro-bouton)'],
+  'src/achatsAVerifier.js|www.vinted.fr': ['lien', LIEN + ' — « Signaler un problème » : la conversation Vinted de CET achat, ouverte dehors (29 nov., achats-plus)'],
   'src/aRetirerAilleurs.js|www.vinted.fr': ['lien', LIEN + ' — « retirer » l’annonce sur le site'],
+  'src/gestesSites.js|www.vinted.fr': ['lien', LIEN + ' — « Partout » : l’annonce Vinted MASQUÉE de CE N° (par identité), ouverte dehors sur SON toucher (3 déc., gestes-partout)'],
   'src/accompagnement.js|www.vinted.fr': ['lien', LIEN + ' — « Créer sur Vinted » (brouillons), ouvert dehors'],
   'src/alertesSeuils.js|entreprendre.service-public.gouv.fr': ['lien', LIEN + ' — la source officielle d’un seuil'],
   'src/alertesSeuils.js|eur-lex.europa.eu': ['lien', LIEN + ' — la source officielle d’un seuil (DAC7)'],
   'src/deuxComptes.js|www.vinted.fr': ['lien', LIEN + ' — l’annonce sur Vinted'],
+  'src/litigesTousSites.js|www.vinted.fr': ['lien', LIEN + ' — « Litiges et retours » : la conversation ou la transaction d’un retour d’achat, ouverte dehors (23 nov., lot A)'],
   'src/ouVendre.js|www.vinted.fr': ['lien', LIEN + ' — les pages d’aide de Vinted'],
   'src/ouVendre.js|www.leboncoin.fr': ['lien', LIEN + ' — les pages d’aide de Leboncoin'],
   'src/parcoursArrivee.js|www.leboncoin.fr': ['lien', LIEN + ' — « Mes annonces » sur le site'],
@@ -141,6 +162,10 @@ const COUPLES = {
   'src/ToutVaBien.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir Vinted » (un compte pas relu)'],
   'src/ToutVaBien.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Ouvrir Leboncoin » (un compte pas relu)'],
   'src/ToutVaBien.jsx|www.vestiairecollective.com': ['lien', LIEN + ' — « Ouvrir Vestiaire » (un compte pas relu)'],
+  // (1er déc., brancher-vrm) « Brancher VRM » : le bouton d'une étape « ouvre ce compte » (un lien sur SON toucher, rien n'est contacté seul).
+  'src/brancher/Brancher.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir Vinted » (Brancher VRM, un compte à ouvrir)'],
+  'src/brancher/Brancher.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Ouvrir Leboncoin » (Brancher VRM, un compte à ouvrir)'],
+  'src/brancher/Brancher.jsx|www.vestiairecollective.com': ['lien', LIEN + ' — « Ouvrir Vestiaire » (Brancher VRM, un compte à ouvrir)'],
   'src/parcoursNouveau/regle.js|apps.apple.com': ['lien', LIEN + ' — « Installer Orion » (la fiche App Store déjà citée par l’app)'],
   'src/parcoursNouveau/regle.js|www.vinted.fr': ['lien', LIEN + ' — vinted.fr (le raccourci « Ouvrir les URL »)'],
   'src/registresConformes.js|www.legifrance.gouv.fr': ['lien', LIEN + ' — les textes cités sous les registres'],
@@ -180,6 +205,8 @@ const COUPLES = {
   'src/retraitsVue.js|www.google.com': ['lien', LIEN + ' — « Itinéraire » Google Maps vers le point de retrait (hors Apple)'],
   'src/relaisChange.js|maps.apple.com': ['lien', LIEN + ' — « Itinéraire » vers le nouveau point relais (adresse lue dans l’e-mail)'],
   'src/relaisChange.js|www.google.com': ['lien', LIEN + ' — « Itinéraire » (Google Maps) vers le nouveau point relais'],
+  'src/statsPointsRelais.js|maps.apple.com': ['lien', LIEN + ' — Achats : « ouvrir le point relais sur une carte » (nom et adresse lus, 3 déc., #1595)'],
+  'src/statsPointsRelais.js|www.google.com': ['lien', LIEN + ' — Achats : le point relais sur Google Maps (hors Apple)'],
   'src/App.jsx|vercel.com': ['lien', LIEN],
   'src/App.jsx|www.autoentrepreneur.urssaf.fr': ['lien', LIEN],
   'src/App.jsx|fr.vestiairecollective.com': ['lien', LIEN],
@@ -235,8 +262,11 @@ const COUPLES = {
   'src/histoireArticle.js|www.ebay.fr': ['lien', LIEN + ' — l’annonce eBay, dans l’historique d’un article'],
   'src/litiges.js|www.ebay.fr': ['lien', LIEN + ' — « Répondre sur eBay » d’un retour'],
   'src/litiges.js|www.vinted.fr': ['lien', LIEN + ' — la conversation ou la transaction du litige'],
+  'src/retoursParCompte.js|www.ebay.fr': ['lien', LIEN + ' — le retour eBay d’un cas (Statistiques, retours et litiges par compte)'],
+  'src/retoursParCompte.js|www.vinted.fr': ['lien', LIEN + ' — la conversation ou la transaction d’un cas (Statistiques, retours et litiges par compte)'],
   'src/prixPartout.js|www.vinted.fr': ['lien', LIEN + ' — « À faire sur le site » de Changer le prix'],
   'src/prixPartout.js|www.ebay.fr': ['lien', LIEN + ' — l’annonce eBay de Changer le prix'],
+  'src/ecrans/FilsTous.jsx|www.ebay.fr': ['lien', LIEN + ' — « Voir sur eBay » d’un message eBay sans réponse possible dans VRM (sur SON clic)'],
   'src/prixPartout.js|www.leboncoin.fr': ['lien', LIEN + ' — l’annonce Leboncoin de Changer le prix'],
   'src/prixPartout.js|fr.vestiairecollective.com': ['lien', LIEN + ' — Vestiaire, « À faire sur le site »'],
   'src/communaute/accompagnement.js|vrm.center': ['vrm', 'VRM lui-même (origine par défaut du lien d’invitation)'],
@@ -248,6 +278,8 @@ const COUPLES = {
   'src/ecrans/Reglages.jsx|www.autoentrepreneur.urssaf.fr': ['lien', LIEN],
   'src/ecrans/Ebay.jsx|www.ebay.fr': ['lien', LIEN + ' — Finances eBay'],
   'src/ecrans/Ebay.jsx|www.vinted.fr': ['lien', LIEN + ' — l’annonce Vinted de la même paire'],
+  'src/ecrans/ReglagesPanneaux.jsx|www.vinted.fr': ['lien', LIEN + ' — « Vérifier l’installation » : le geste « ouvrir vinted.fr » (`lienGeste`, sorti d’App.jsx le 2 déc., budget-demarrage)'],
+  'src/ecrans/Guide.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir vinted.fr » du guide de démarrage (PremiersPas, sorti d’App.jsx le 27 nov.)'],
   'src/ecrans/Leboncoin.jsx|www.leboncoin.fr': ['lien', LIEN + ' — la transaction Leboncoin (générer le bordereau)'],
   'src/ecrans/Leboncoin.jsx|www.vinted.fr': ['lien', LIEN + ' — l’annonce Vinted d’origine'],
   'src/ecrans/MessagesLeboncoin.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Répondre sur Leboncoin ↗ » / « Ouvrir sur Leboncoin ↗ »'],
@@ -294,6 +326,7 @@ const COUPLES = {
   // (13 nov., lot 89) Colissimo / La Poste (« Suivi v2 ») et UPS (« Tracking »), lus par le serveur avec la clé de l'installation.
   'api/_lib/transporteurs-lecture.js|lgonxzrzjcqthjtbdpzo.supabase.co': ['politique', 'base'],
   'api/_lib/transporteurs-lecture.js|vrm.center': ['vrm', 'le User-Agent honnête de VRM'],
+  'src/facturePro/messageConversation.js|vrm.center': ['vrm', 'VRM lui-même (le lien d’exemple de l’aperçu du message de facture, jamais appelé — 29 nov., factures-acheteur-2)'],
 };
 // (24 oct.) Ce que la politique doit dire même si l'hôte n'est pas écrit dans
 // ces fichiers : Mondial Relay est AUSSI lu depuis le navigateur, par
@@ -328,7 +361,7 @@ function juger(fichiers, politique, { muet = false } = {}) {
   const lignes = lignesPolitique(politique);
   dit(lignes.length > 5, 'le tableau des prestataires de la politique se lit', lignes.length + ' lignes');
   const inconnus = [...couples.keys()].filter((k) => !COUPLES[k]);
-  dit(inconnus.length === 0, 'chaque adresse https:// du code est dans la liste fermée (politique · lien · VRM · éteint)', inconnus.map((k) => k + ':' + couples.get(k)[0]).join(' · '));
+  dit(inconnus.length === 0, 'chaque adresse https:// du code est dans la liste fermée (politique · lien · VRM · éteint · recopie)', inconnus.map((k) => k + ':' + couples.get(k)[0]).join(' · '));
   for (const [k, [classe, quoi]] of Object.entries(COUPLES)) {
     if (!couples.has(k)) { if (!muet) console.log('ℹ️  ' + k + ' : plus écrit dans le code (rien à exiger)'); continue; }
     if (classe !== 'politique') continue;

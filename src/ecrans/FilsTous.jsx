@@ -15,26 +15,40 @@
 // demande (« Peut-être la même paire ? »), SON clic relie, « Délier » défait.
 import React from 'react';
 import { motsVendeur } from '../profilVendeur.js';
-import { C, Icon, PhotoVinted, LigneConv, CadreFil, TeteFil, BulleConv, PiedSansEnvoi, Bouton, SUPABASE_URL, lireBaseRelue, load, save, onCloudReady, cleNum, urlPhotoVc, appelEbay, corpsCompteEbay, lireComptesEbay, askConfirm, verifierMessageAvantEnvoi, useCompteVcOuvert } from '../App.jsx';
+import { BarreHautSlot, AUTH, C, Icon, PhotoVinted, LigneConv, CadreFil, TeteFil, BulleConv, PiedSansEnvoi, Bouton, SUPABASE_URL, lireBaseRelue, load, save, onCloudReady, cleNum, urlPhotoVc, appelEbay, corpsCompteEbay, lireComptesEbay, lireEbayTous, numEbayLu, askConfirm, verifierMessageAvantEnvoi, useCompteVcOuvert } from '../App.jsx';
 import { risquesMessage, phraseRisqueMessage } from '../messageSur.js';
 import { tr } from '../i18n/index.js';
 import { attrCible } from '../cibleNotif.js';   // (22 nov., ext. 5.435) la loupe mène à CE fil (Vinted, Leboncoin, Vestiaire)
 import { Bouton as BoutonNatif, BoutonIcone } from '../natif/Bouton.jsx';
 import { Segmente } from '../natif/Segmente.jsx';
+import { Attente } from '../natif/Attente.jsx';   // (25 nov., chargement propre) le squelette à la forme des rangées
 import { Glyphe } from '../natif/icones.jsx';
+import '../natif/ecrans/messages-visuel.css';   // (24 nov., visuel-argent) la paire en tuile, l'avatar du compte sur son coin
 import { LogoSite } from '../SelecteurSites.jsx';
 import { AlerteArnaque, CompteurArnaque, PastilleArnaque } from '../AlerteArnaque.jsx';
 import { motifDeLApercu } from '../antiArnaque.js';
 import { FilLeboncoin } from './MessagesLeboncoin.jsx';
+import { BadgeLectureSeule, BoutonAgir } from '../agir/Agir.jsx';   // (24 nov., lot agir-si-connecte)
+import { useFaitsAgir } from '../agir/porte.js';   // (1er déc.) le pseudo eBay d'un compte (le nom posé par la porte)
 import { FilVestiaire, ficheDuNumero } from './Vestiaire.jsx';
-import { CLE_FILS_RELIES, convVinted, convLeboncoin, convVestiaire, convEbay, regrouperFils, suggestionsFils, relierFils, refuserFils, delierFil, messagesDuFil, conversationDeReponse } from '../filUnique.js';
+import { CLE_FILS_RELIES, convVinted, convLeboncoin, convVestiaire, convEbay, regrouperFils, suggestionsFils, relierFils, refuserFils, delierFil, messagesDuFil, conversationDeReponse, ordreARepondre, attenteARepondre } from '../filUnique.js';
 import { trj } from '../i18n/react.js';
 import { heureListe } from '../ordreConversations.js';   // (15 nov., verre 2) la même heure que la liste Vinted
 import { montant } from '../format.js';
 import { useOrdinateur } from '../natif/Coque.jsx';   // (19 nov. soir) la barre d'outils des listes, à l'ordinateur
 const montantCourt = (v) => montant(v);
-import { BarreOutils, LigneAFaire } from '../ui/index.js';   // (14 nov., refonte) les briques communes des écrans de liste
+import { BarreOutils, LigneAFaire } from '../ui/index.js';
+// (28 nov., messages-parfaits) La photo de profil de la personne ; le filtre Site + Compte des autres onglets ; le statut de
+// l'extension, vrai et daté (src/messages/).
+import { AvatarPersonne } from '../messages/AvatarPersonne.jsx';
+import { BarreSitesComptes, useFiltreSites, useFiltreComptes } from '../natif/FiltrePlateformes.jsx';
+import { ORDRE_FILTRE, sitesEffectifs } from '../filtrePlateforme.js';
+import { StatutExtensionMessages, useStatutExtension } from '../messages/StatutExtension.jsx';
+import { createPortal } from 'react-dom';
+import { useEcranGardeMontre } from '../ecransGardes.jsx';
+import '../messages/messages-parfaits.css';   // (14 nov., refonte) les briques communes des écrans de liste
 
+const initialeCompte = (t) => String(t || '').trim().replace(/^[^\p{L}\p{N}]+/u, '').charAt(0).toUpperCase() || '·';
 const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
 const lireRelies = () => { try { const v = load(CLE_FILS_RELIES, {}); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
 
@@ -69,7 +83,9 @@ function useAutresSites() {
         envoi: Array.isArray(je) ? (je[0] ? { appris: je[0].appris === true, raison: je[0].raison || '' } : { appris: false, raison: '' }) : null };
     }
     let vc = null;
-    if (Array.isArray(vf)) {
+    // (29 nov., finitions-29) La liste des conversations (`vc_messages`) ratée ⇒ Vestiaire « pas su », comme ses fils : avant,
+    // elle valait « {} » et Vestiaire se disait lu en perdant les conversations de la liste (§5 : « rien lu » ne vaut pas « rien »).
+    if (Array.isArray(vf) && Array.isArray(vm)) {
       const convs = Array.isArray(vm) && vm[0] && vm[0].conversations && typeof vm[0].conversations === 'object' ? vm[0].conversations : {};
       const liens = Array.isArray(vl) && vl[0] && vl[0].liens && typeof vl[0].liens === 'object' ? vl[0].liens : {};
       const fils = vf.map((x) => {
@@ -125,11 +141,11 @@ function FilFusionne({ fil, vintedDe, lireVinted, ebayDe, onRepondre, onDelier, 
   const via = parConv ? conversationDeReponse(fil, messages) : null;
   const style = { fontSize: 13, color: C.muted, lineHeight: 1.55, textAlign: 'center', padding: '20px 0' };
   return (
-    <CadreFil etiquette="Fil de messages" onFermer={onFermer} attrs={{ 'data-fil-fusionne': fil.cle, 'data-fil-n': String(fil.convs.length) }}>
+    <CadreFil etiquette={tr('a11y.filMessages')} onFermer={onFermer} attrs={{ 'data-fil-fusionne': fil.cle, 'data-fil-n': String(fil.convs.length) }}>
       <TeteFil onFermer={onFermer} nom={nomDe(fil)} titre={fil.num ? `N°${fil.num}` : ''} compte={fil.plateformes.map((p) => NOM_SITE[p]).join(' · ')}/>
       <div className="vrm-chat-history" style={{ flex: 1, overflow: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
         {parConv ? <AlerteArnaque site={fil.plateformes.length === 1 ? fil.plateformes[0] : ''} messages={messages}/> : null}
-        {parConv === undefined ? <div role="status" data-fil-etat="charge" style={style}>{tr('messages.lecture')}</div>
+        {parConv === undefined ? <div data-fil-etat="charge" style={style}><Attente forme="texte" n={3}/></div>
           : !messages.length ? <div data-fil-etat="vide" style={style}>—</div>
           : messages.map((m, i) => (
             <BulleConv key={m.conv + ':' + m.rang} moi={m.deMoi === true} qui={m.deMoi === true ? 'Toi' : m.deMoi === false ? "L'autre personne" : ''} texte={m.t} quand={m.at} avecDate
@@ -165,12 +181,26 @@ function useEbayTous() {
     const res = await Promise.all(comptes.map(async (c) => { const ref = c.ref || 'principal'; const { j } = await appelEbay({ action: 'messages', page: 1, ...corpsCompteEbay(ref) }); return { ref, j }; }));
     if (stop) return;
     if (res.some((r) => !(r.j && r.j.ok && Array.isArray(r.j.messages)))) { setD(null); return; }
+    // (26 nov.) Les annonces captées de chaque compte (lecture projetée, §4.4) : le N° d'un échange vient de SON ItemID
+    // (le SKU `VRM-{n°}` de CETTE annonce, `numEbayLu`), comme l'écran Messages · eBay d'avant. Illisible ⇒ aucun N° (un blanc,
+    // jamais un faux) ; les messages restent.
+    let annonces = null;
+    try { annonces = await lireEbayTous('ebay_listings', 'items:data->items,capturedAt:data->>capturedAt', 'items', comptes); } catch (_) { annonces = null; }
+    if (stop) return;
+    const parItem = new Map();
+    for (const a of (annonces && Array.isArray(annonces.items) ? annonces.items : [])) { if (!a || a.itemId == null) continue; const k = (a._compte || 'principal') + ':' + String(a.itemId); if (!parItem.has(k)) parItem.set(k, a); }
+    const numDe = (m, ref) => { const id = m && m.itemId != null ? String(m.itemId).trim() : ''; if (!/^\d{1,19}$/.test(id)) return ''; const a = parItem.get(ref + ':' + id) || null; try { return numEbayLu(a && a.sku, id, null, a && a.depuis) || ''; } catch (_) { return ''; } };
     const messages = new Map(), items = [];
-    for (const { ref, j } of res) for (const m of j.messages) { items.push({ m, compte: ref }); messages.set(ref + ':' + m.id, { m, compte: ref }); }
+    for (const { ref, j } of res) for (const m of j.messages) { const x = { m, compte: ref, num: numDe(m, ref) }; items.push(x); messages.set(ref + ':' + m.id, x); }
     setD({ items, messages });
   })(); return () => { stop = true; }; }, [tick]);
   return [d, () => setTick((t) => t + 1)];
 }
+// (28 nov., lot ebay-crm) La fiche de l'acheteur (par son identifiant eBay) et les modèles de réponse du CRM.
+// Importés ICI, au plus près de FilEbay (les imports du haut sont retouchés par d'autres lots).
+import { enTeteSession } from '../App.jsx';
+import { ouvrirFicheAcheteur } from '../crm/api.js';
+import ModelesReponse from '../crm/ModelesReponse.jsx';
 // Le fil d'un échange eBay : la question, ses réponses, et « Envoyer » sur SON clic
 // (confirmé) seulement pour une question d'acheteur sur une annonce — la route relit
 // la question chez eBay juste avant (`repondre`, AddMemberMessageRTQ).
@@ -197,18 +227,23 @@ function FilEbay({ x, onFerme, onEnvoye }) {
         <BoutonIcone libelle={tr('ebay.fil.fermer')} icone={<Glyphe nom="chevron" className="vrm-fil-retour-glyphe"/>} onClick={onFerme}/>
         <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 15, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.titre || m.subject || 'eBay'}</div><div style={{ fontSize: 12, color: C.muted }}>eBay</div></div>
       </div>
+      {m.sender && !String(m.sender).includes('*') ? <div><BoutonNatif variante="teinte" attrs={{ 'data-crm-fiche-message': '' }} onClick={() => ouvrirFicheAcheteur({ acheteur: m.sender, compte: x.compte || 'principal', ...(question ? {} : { ecrire: { itemId: String(m.itemId || ''), article: m.titre || '' } }) })}>{question ? tr('crm.fiche.ouvrir') : tr('crm.fiche.ecrire', { acheteur: m.sender })}</BoutonNatif></div> : null}
       <div data-fil-ebay-question style={{ alignSelf: 'flex-start', maxWidth: '85%', background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: '8px 12px', fontSize: 15, color: C.text, whiteSpace: 'pre-wrap' }}>{m.body || m.subject}</div>
       {rep.map((r, i) => <div key={i} data-fil-ebay-reponse style={{ alignSelf: 'flex-end', maxWidth: '85%', background: `${C.accent}14`, borderRadius: 16, padding: '8px 12px', fontSize: 15, color: C.text, whiteSpace: 'pre-wrap' }}>{r}</div>)}
       {question ? (<>
         {risquesMessage(t, 'ebay').length > 0 && <p role="status" data-message-risque={risquesMessage(t, 'ebay').map((r) => r.code).join(' ')} style={{ margin: 0, fontSize: 13, fontWeight: 600, color: C.warn }}>{risquesMessage(t, 'ebay')[0].texte} · {phraseRisqueMessage('ebay')}</p>}
+        <ModelesReponse headers={enTeteSession} compte={x.compte || 'principal'} vars={{ acheteur: m.sender || '', article: m.titre || '', suivi: null }} onChoisir={(v) => setT(String(v).slice(0, 2000))}/>
         <textarea data-fil-ebay-saisie value={t} onChange={(e) => setT(e.target.value.slice(0, 2000))} rows={3} aria-label={tr('ebay.fil.repondre')} placeholder={tr('ebay.fil.repondre')} style={{ width: '100%', boxSizing: 'border-box', border: `1px solid ${C.border}`, borderRadius: 12, padding: 10, fontSize: 17, fontFamily: 'inherit', background: C.card, color: C.text }}/>
-        <div><Bouton variante="primaire" occupe={occupe} disabled={!t.trim()} data-fil-ebay-envoyer="" onClick={envoyer}>{tr('ebay.fil.envoyer')}</Bouton></div>
-      </>) : <p data-fil-ebay-sans-reponse style={{ fontSize: 13, color: C.muted }}>{tr('ebay.fil.surEbay')}</p>}
+        {/* (1er déc., agir-connecte-partout) « Envoyer » passe la porte d'eBay (SON jeton pour CE compte) : sinon éteint, la ligne courte. */}
+        <div><BoutonAgir site="ebay" compte={x.compte || 'principal'} geste="repondre" variante="plein" onClick={t.trim() && !occupe ? envoyer : undefined}
+          attrs={{ 'data-fil-ebay-envoyer': '', ...(occupe ? { 'aria-busy': 'true' } : {}), ...(t.trim() ? {} : { 'data-mp-vide': '1' }) }}>{tr('ebay.fil.envoyer')}</BoutonAgir></div>
+      </>) : <p data-fil-ebay-sans-reponse style={{ fontSize: 13, color: C.muted }}>{tr('ebay.fil.surEbay')}{/^\d{1,19}$/.test(String(m.itemId || '')) ? <>{' '}<a data-pied-ouvrir="" href={`https://www.ebay.fr/itm/${m.itemId}`} target="_blank" rel="noreferrer" style={{ color: C.text, fontWeight: 600, display: 'inline-block', minHeight: 44, lineHeight: '44px' }}>{tr('alertesEbay.voir')}</a></> : null}</p>}
       {msg && <p role="status" style={{ fontSize: 13, color: C.text }}>{msg}</p>}
     </div>
   );
 }
 
+// L'initiale d'un compte (sans le « @ » ni la ponctuation de tête).
 export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, rendreVinted, lireVinted, compteOnglet = '', pairesLues = true }) {
   const autres = useAutresSites();
   const [ebayTous, relireEbay] = useEbayTous();
@@ -226,14 +261,14 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   // Même règle (src/filUnique.js), mêmes entrées : seul le moment du calcul change.
   // La signature des conversations Vinted (la liste peut être complétée SUR PLACE — sa paire arrive après) :
   // le regroupement se refait dès qu'une conversation, son aperçu ou sa paire change.
-  const sigVinted = Array.isArray(vinted) ? vinted.map((x) => { const c = x.c || {}; let p = ''; try { p = JSON.stringify(x.paire || null); } catch (_) {} const u = c.opposite_user || {}; return [c.id, c.updated_at, c.unread, c.description, u.id, u.login, c._acc && c._acc.vinted_user_id, x.compte, x.offre ? x.offre.prix : '', p, x.dernier ? `${x.dernier.deMoi}|${x.dernier.texte}` : ''].join("§"); }).join('¶') : String(vinted);
+  const sigVinted = Array.isArray(vinted) ? vinted.map((x) => { const c = x.c || {}; let p = ''; try { p = JSON.stringify(x.paire || null); } catch (_) {} const u = c.opposite_user || {}; return [c.id, c.updated_at, c.unread, c.description, u.id, u.login, u.photo && u.photo.url, c._acc && c._acc.vinted_user_id, x.compte, x.offre ? x.offre.prix : '', p, x.dernier ? `${x.dernier.deMoi}|${x.dernier.texte}` : ''].join("§"); }).join('¶') : String(vinted);
   const { parCle, fils, propositions } = React.useMemo(() => {
     const parCle = new Map();
     const entrees = [];
     for (const x of (Array.isArray(vinted) ? vinted : [])) { const e = convVinted(x.c, x.paire, undefined, x.dernier); if (e) { e.compteNom = x.compte || ''; if (x.offre && Number(x.offre.prix) > 0) e.offre = { prix: Number(x.offre.prix) }; parCle.set(e.cle, { e, c: x.c }); entrees.push(e); } }
     for (const f of ((autres.lbc && autres.lbc.fils) || [])) { const e = convLeboncoin(f); if (e) { e.compteNom = f.nom || ''; parCle.set(e.cle, { e }); entrees.push(e); } }
     for (const v of ((autres.vc && autres.vc.fils) || [])) { const e = convVestiaire(v); if (e) { parCle.set(e.cle, { e }); entrees.push(e); } }
-    for (const x of ((ebayTous && ebayTous.items) || [])) { const e = convEbay(x.m, x.compte); if (e) { parCle.set(e.cle, { e }); entrees.push(e); } }
+    for (const x of ((ebayTous && ebayTous.items) || [])) { const e = convEbay(x.m, x.compte, x.num); if (e) { parCle.set(e.cle, { e }); entrees.push(e); } }
     const fils = regrouperFils(entrees, relies.liens);
     return { parCle, fils, propositions: suggestionsFils(fils, relies.liens, relies.refus) };
   }, [vinted, sigVinted, autres, ebayTous, relies]);
@@ -242,19 +277,55 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   // (19 nov. soir, NATIF.md §2 bis) À l'ordinateur : « Choisir une action ▾ » et le filtre Site (sur les fils DÉJÀ lus : un fil
   // est d'un site s'il porte une conversation de ce site) ; l'avatar de la personne et la vignette de l'article sur chaque fil.
   const ordinateur = useOrdinateur();
-  const [siteF, setSiteF] = React.useState('tous');
+  // (28 nov., messages-parfaits — Julien : « la sélection de la plateforme et du compte comme sur les autres écrans ») Le
+  // MÊME filtre que Ventes, Annonces, Achats : la rangée de puces « Toutes · Vinted · Leboncoin… » (src/natif/FiltrePlateformes.jsx,
+  // règle src/filtrePlateforme.js, choix retenu sur cet appareil) et le bouton « Compte » (`FiltreSeul`, retenu PAR VENDEUR).
+  // Un fil est d'un site s'il porte une conversation de ce site ; un fil est du compte de son DERNIER message (la règle des groupes).
+  // (5 déc., Messages v2 — Julien : « en haut de la page à chaque fois ») La MÊME rangée que Ventes (`BarreSitesComptes`) :
+  // « Toutes », le logo de chaque site (plusieurs se cochent), « Comptes » à droite (cases) — tout en haut de l'écran.
+  const [choixSites, poserSites] = useFiltreSites('messages');
+  const [choixComptes, poserComptes] = useFiltreComptes('messages', (AUTH.user && AUTH.user.id) || '');
+  const optionsSites = React.useMemo(() => { const n = {}; for (const f of fils) for (const p of f.plateformes) n[p] = (n[p] || 0) + 1; return ORDRE_FILTRE.filter((s) => n[s] > 0).map((s) => ({ cle: s, n: n[s] })); }, [fils]);
+  const sitesF = sitesEffectifs(choixSites.join(','), optionsSites);
   const offreDe = (f) => { const o = f.convs.filter((c) => c.offre).map((c) => c.offre); return o.length ? o[o.length - 1] : null; };
-  const nOffres = fils.filter((f) => offreDe(f)).length;
-  const nNonLues = fils.filter((f) => f.nonLu === true).length;
+  // (28 nov.) Les nombres des vues suivent le filtre Site + Compte (un total partiel ne se présente pas comme complet, §5).
+  const nOffresDe = (l) => l.filter((f) => offreDe(f)).length;
+  const nNonLuesDe = (l) => l.filter((f) => f.nonLu === true).length;
   const motCherche = cherche.trim().toLowerCase().replace(/^n°\s*/, '');
   const filsVus = motCherche ? fils.filter((f) => {
     const d = f.dernier || f.convs[f.convs.length - 1];
     const t = [f.num ? 'n°' + f.num : '', f.num || '', ...f.convs.map((c) => [c.nom, c.titre, c.compteNom].join(' ')), d ? d.apercu : ''].join(' ').toLowerCase();
     return t.includes(motCherche);
   }) : fils;
-  const filsSite = siteF === 'tous' ? filsVus : filsVus.filter((f) => f.plateformes.includes(siteF));
+  const filsSite = !sitesF.length ? filsVus : filsVus.filter((f) => f.plateformes.some((p) => sitesF.includes(p)));
   const sitesFils = [...new Set(fils.flatMap((f) => f.plateformes))];
-  const filsMontres = vue === 'offres' ? filsSite.filter((f) => offreDe(f)) : vue === 'nonlues' ? filsSite.filter((f) => f.nonLu === true) : filsSite;
+  // Le compte d'un fil = celui de son DERNIER message (la clé des groupes plus bas : `plateforme:compte`), par IDENTITÉ.
+  const cleCompteFil = (f) => { const d = f.dernier || f.convs[f.convs.length - 1] || {}; return `${d.plateforme || ''}:${d.compte == null ? '' : d.compte}`; };
+  // (1er déc., messages-comptes) Le NOM d'un compte, jamais le nom d'un site pris pour un compte : avant, un compte sans nom lu
+  // s'appelait « Vestiaire » (ou « eBay »). Vinted et Leboncoin : le nom lu ; eBay : SON pseudo (posé par la porte), sinon
+  // « compte principal » ; Vestiaire (qui ne donne aucun nom) : « compte de l'onglet », « autre compte », « compte pas encore su ».
+  // Le site est dit par le LOGO de la puce. Deux comptes au même libellé gardent deux puces (l'identité), la fin de leur identifiant les sépare.
+  const faitsA = useFaitsAgir();
+  const vcOuvertN = useCompteVcOuvert();
+  const nomCompteDe = (x) => {
+    if (x.nom) return x.nom;
+    const id = x.cle.slice(x.cle.indexOf(':') + 1);
+    if (x.site === 'ebay') { const ps = faitsA && faitsA.noms && faitsA.noms.ebay ? faitsA.noms.ebay[id] : ''; return ps || (id === 'principal' ? tr('msgf.ebayPrincipal') : tr('avenir.compteSans')); }
+    if (x.site === 'vestiaire') return !id ? tr('vcMsg.sansCompte') : vcOuvertN && id === String(vcOuvertN) ? tr('msgf.vcOnglet') : tr('msgf.autreCompte');
+    return tr('avenir.compteSans');
+  };
+  const comptesFils = (() => {
+    const m = new Map();
+    for (const f of filsSite) { const k = cleCompteFil(f); const d = f.dernier || f.convs[f.convs.length - 1] || {};
+      const x = m.get(k) || { cle: k, site: d.plateforme || '', nom: '', n: 0 }; x.n++; if (!x.nom && d.compteNom) x.nom = d.compteNom; m.set(k, x); }
+    const L = [...m.values()].map((x) => ({ ...x, libelle: nomCompteDe(x) }));
+    const bas = (t) => t.toLocaleLowerCase('fr'); const vus = new Map(); for (const x of L) vus.set(bas(x.libelle), (vus.get(bas(x.libelle)) || 0) + 1);
+    for (const x of L) { const id = x.cle.slice(x.cle.indexOf(':') + 1); if (vus.get(bas(x.libelle)) > 1 && id) x.libelle += ' · …' + id.slice(-4); }
+    return L.sort((a, b) => a.libelle.localeCompare(b.libelle, 'fr') || a.cle.localeCompare(b.cle));
+  })();
+  const comptesF = choixComptes.filter((k) => comptesFils.some((x) => x.cle === k));
+  const filsCompte = comptesF.length ? filsSite.filter((f) => comptesF.includes(cleCompteFil(f))) : filsSite;
+  const filsMontres = vue === 'offres' ? filsCompte.filter((f) => offreDe(f)) : vue === 'nonlues' ? filsCompte.filter((f) => f.nonLu === true) : filsCompte;
   // Le prix mini d'un fil : celui posé à côté de SON N° (la fiche de ce N°, une seule — sinon rien), jamais deviné.
   const miniDuNum = (num) => { if (!num) return null; try { const F = load('vinted_annonce_numeros', {}) || {}; const k = cleNum(num);
     const l = Object.values(F).filter((x) => x && x.numero != null && cleNum(x.numero) === k); if (l.length !== 1) return null;
@@ -263,6 +334,9 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   // chaque autre compte (le plus récent d'abord) ; DANS chaque compte, du plus récent au plus ancien. Le compte d'un
   // fil est celui de son DERNIER message (un fil relié de deux sites se range une fois). Rien n'est mélangé.
   const vcOuvert = useCompteVcOuvert();
+  // (28 nov., messages-parfaits) « Compte de l'onglet » : LA règle du statut de l'extension (datée, revérifiée), plus le cookie
+  // d'un battement d'il y a longtemps (`compteOnglet`, gardé pour l'appelant) — une seule source, aucune contradiction.
+  const statutExt = useStatutExtension();
   const groupesFils = (() => {
     const m = new Map();
     for (const f of filsMontres) {
@@ -277,10 +351,17 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
     // Vestiaire ne donne pas de nom de compte : « Autre compte Vestiaire », « compte pas encore su ».
     const nomVc = (g) => (!g.compte ? `${NOM_SITE.vestiaire} · ${tr('vcMsg.sansCompte')}` : vcOuvert && g.compte === String(vcOuvert) ? NOM_SITE.vestiaire : tr('vcMsg.autreCompte'));
     const L = [...m.values()].map((g) => ({ ...g, ...(g.plateforme === 'vestiaire' ? { nom: nomVc(g) } : {}),
-      onglet: (g.plateforme === 'vinted' && !!compteOnglet && g.compte === String(compteOnglet)) || (g.plateforme === 'vestiaire' && !!vcOuvert && g.compte === String(vcOuvert)),
-      fils: g.fils.slice().sort((a, b) => t(b) - t(a)) }));
+      // (2 déc.) `statutExt.onglet` : le compte de l'onglet garde sa place et son libellé même avec une extension en retard
+      // (« connectée, mais différente ») ; seuls les GESTES suivent la porte `peutAgir` (inchangée).
+      onglet: (g.plateforme === 'vinted' && !!statutExt.onglet && g.compte === String(statutExt.onglet)) || (g.plateforme === 'vestiaire' && !!vcOuvert && g.compte === String(vcOuvert)),
+      // (27 nov., Julien) Les questions eBay sans réponse d'abord, la plus ancienne en tête (src/filUnique.js `ordreARepondre`) ;
+      // le reste, du plus récent au plus ancien (règle du 12 nov.).
+      fils: ordreARepondre(g.fils.slice().sort((a, b) => t(b) - t(a))) }));
     L.sort((a, b) => (b.onglet - a.onglet) || (t(b.fils[0]) - t(a.fils[0])) || a.cle.localeCompare(b.cle));
-    return L;
+    // Un compte qui a une question à répondre passe en tête (la plus ancienne attente d'abord) ; les comptes restent séparés.
+    const attente = (g) => { const x = attenteARepondre(g.fils[0]); return x == null ? null : x; };
+    const avec = L.filter((g) => attente(g) != null).sort((a, b) => attente(a) - attente(b) || a.cle.localeCompare(b.cle));
+    return [...avec, ...L.filter((g) => attente(g) == null)];
   })();
   const filDe = (cle) => fils.find((f) => f.cle === cle) || null;
   const vintedDe = (e) => (parCle.get(e.cle) || {}).c || null;
@@ -316,7 +397,16 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
       <span className="n-fil-article-texte"><span className="n-fil-article-titre">{titre}</span>
         <span className="n-fil-article-sous">{[f.num ? 'N°' + f.num : '', o ? tr('verre2.msg.offreDe', { m: montantCourt(o.prix) }) : '', mini != null ? tr('egalite.mini', { p: montantCourt(mini) }) : tr('tableau.msg.sansMini')].filter(Boolean).join(' · ')}</span></span></div>; };
   const panneau = () => {
-    if (!choisi) return <div className="vrm-chat-empty"><Icon name="chat" size={28}/><span>{tr('messages.choisisFil')}</span></div>;
+    // (1er déc., debutant-2) L'état vide de l'ordinateur : une illustration légère (deux bulles au trait), la phrase qui dit
+    // où toucher, et ce que ce volet montrera — plus un « Choisis un fil » seul dans un cadre pointillé.
+    if (!choisi) return <div className="vrm-chat-empty n-msg-vide" data-msg-vide="">
+      <svg className="n-msg-vide-ill" width="120" height="84" viewBox="0 0 120 84" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M14 10h56a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8H38l-12 10V48H14a8 8 0 0 1-8-8V18a8 8 0 0 1 8-8z"/>
+        <path d="M86 34h20a8 8 0 0 1 8 8v18a8 8 0 0 1-8 8h-4v10l-12-10H62a8 8 0 0 1-8-8v-4" opacity=".55"/>
+        <path d="M22 24h40M22 34h26"/>
+      </svg>
+      <b className="n-msg-vide-t">{tr('deb2.msg.vide')}</b>
+    </div>;
     if (!conv) return <FilFusionne key={choisi.cle} fil={choisi} vintedDe={vintedDe} lireVinted={lireVinted} ebayDe={(e) => (ebayTous && ebayTous.messages ? ebayTous.messages.get(e.compte + ':' + e.conv) : null)} onRepondre={repondre} onFermer={fermer} nomDe={nomDe}
       onDelier={choisi.convs.some((c) => Object.values(relies.liens || {}).some((l) => l && (l.a === c.cle || l.b === c.cle))) ? () => { ecrire(delierFil(relies, choisi.convs.map((c) => c.cle))); setOuvert(''); } : null}/>;
     const fermerConv = () => (via ? (setVia(''), fermerVinted()) : fermer());
@@ -330,60 +420,136 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   const propositionsVues = chargement || !pairesLues ? [] : propositions;
   const sources = [['vinted', vinted === null ? 'passu' : 'lu'], ['leboncoin', autres.lbc === null ? 'passu' : 'lu'], ['vestiaire', autres.vc === null ? 'passu' : 'lu'], ['ebay', ebayTous === undefined ? 'charge' : ebayTous === null ? 'passu' : 'lu']];
   const pasLus = sources.filter(([, s]) => s === 'passu').map(([p]) => p);
+  // (4 déc., audit-site-3 — capture de Julien, Safari 1440 sombre : une barre grise vide au-dessus du titre) À l'ordinateur, la
+  // hauteur des deux volets valait « écran − 200 px » sans compter ce qui est posé au-dessus (le bandeau de lecture…) : la page
+  // entière défilait de ~50 px et le bandeau glissait sous la barre du haut, en bande grise sans texte. Les volets prennent
+  // désormais la place QUI RESTE sous leur haut (mesurée, revue quand ce qui est au-dessus change), 360 px au moins.
+  const refEspace = React.useRef(null);
+  React.useLayoutEffect(() => {
+    if (!refEspace.current || typeof window === 'undefined') return undefined;
+    // (5 déc., R1 — CI rouge « 950 / 900 » propre à une PR, vert en local) Le nœud et `.vrm-main` étaient pris UNE fois au
+    // montage : un écran monté avant d'être rangé dans `.vrm-main` (rendu différé, plus lent en CI), ou dont le nœud est
+    // remplacé, ne se calait plus jamais et rien n'était surveillé — un bandeau tardif faisait déborder la page. Ils sont
+    // relus à chaque calage, et les surveillances se branchent sur le `.vrm-main` trouvé (rebranchées s'il change).
+    let raf = 0, raf2 = 0, main = null, ro = null, mo = null, surEl = null;
+    const brancher = (el, m) => {
+      if (m === main && el === surEl) return;
+      if (ro) ro.disconnect(); if (mo) mo.disconnect(); ro = null; mo = null; main = m; surEl = el;
+      if (!m) return;
+      // Ce qui arrive APRÈS (bandeau de lecture, lignes sous la liste) : chaque bloc autour des volets est surveillé, et le calage
+      // se refait encore à 0,5 s, 1,5 s et 4 s (en CI, le bandeau arrivait après la première mesure : page 950 / 900).
+      try {
+        ro = new ResizeObserver(caler); ro.observe(m);
+        for (let x = el; x && x !== m; x = x.parentElement) { if (x !== el) ro.observe(x); for (const f of [x.previousElementSibling, x.nextElementSibling]) if (f) ro.observe(f); }
+      } catch (_) {}
+      // (5 déc., CI rouge « page 950 / 900 » après le 4 s) Un bandeau de la coque qui arrive TARD (bandeau d'abonnement, de statut,
+      // compte bloqué…) est un NOUVEL enfant de `.vrm-main` : aucune taille surveillée ne change. Toute pose ou tout retrait d'un
+      // bloc HORS des volets (dans `.vrm-main`) refait le calage (une fois par image au plus) ; ce qui change DANS les volets est ignoré.
+      try {
+        if (typeof MutationObserver === 'function') {
+          mo = new MutationObserver((recs) => { const e = refEspace.current; if (recs.some((r) => r.target === m || !e || !e.contains(r.target))) caler(); });
+          mo.observe(m, { childList: true, subtree: true });
+        }
+      } catch (_) {}
+    };
+    function caler() {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const el = refEspace.current;
+        if (!el || !el.isConnected) return;
+        const m = el.closest('.vrm-main');
+        brancher(el, m);
+        if (window.innerWidth < 1000 || !m) { el.style.removeProperty('--vrm-msg-h'); return; }
+        const haut = el.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop;
+        const bas = parseFloat(getComputedStyle(m).paddingBottom) || 0;
+        const h = Math.max(360, Math.floor(m.clientHeight - haut - bas - 16));
+        el.style.setProperty('--vrm-msg-h', h + 'px');
+        // Ce qui est posé SOUS les volets (marges des cadres de l'écran) : le dépassement mesuré est retiré.
+        // (5 déc., audit-site-3 — CI rouge répété « 950 / 900 ») Et VÉRIFIÉ aux images suivantes (3 au plus) : un bloc au-dessus
+        // qui finit de se poser entre-temps (une 2e ligne, une police) ne laisse plus la page déborder ; le calage se corrige.
+        let essais = 0;
+        const ajuster = () => {
+          const e = refEspace.current; if (!e || !e.isConnected || window.innerWidth < 1000) return;
+          const mm = e.closest('.vrm-main'); if (!mm) return;
+          const trop = mm.scrollHeight - mm.clientHeight;
+          const hc = parseFloat(e.style.getPropertyValue('--vrm-msg-h')) || h;
+          if (trop > 0 && hc > 360) e.style.setProperty('--vrm-msg-h', Math.max(360, Math.floor(hc - trop)) + 'px');
+          if (trop > 0 && ++essais < 3) raf2 = requestAnimationFrame(ajuster);
+        };
+        cancelAnimationFrame(raf2);
+        ajuster();
+        if (essais === 0) raf2 = requestAnimationFrame(ajuster);
+      });
+    }
+    caler();
+    window.addEventListener('resize', caler);
+    const tard = [500, 1500, 4000].map((ms) => setTimeout(caler, ms));
+    return () => { cancelAnimationFrame(raf); cancelAnimationFrame(raf2); tard.forEach(clearTimeout); window.removeEventListener('resize', caler); if (ro) ro.disconnect(); if (mo) mo.disconnect(); };
+  }, []);
+  const slotBarre = React.useContext(BarreHautSlot);
+  const montreEcran = useEcranGardeMontre();
   const muted = { fontSize: 13, color: C.muted, lineHeight: 1.5 };
   return (
     <div data-fils-tous={chargement ? 'charge' : String(fils.length)} data-fils-sources={sources.map(([p, s]) => p + ':' + s).join(',')}>
-      <div className="vrm-message-workspace">
-        <div className="vrm-inbox-column">
+      {fils.length ? <div className="n-fsc-colle vrm-ms-fsc" data-fsc-haut="" data-msg-site={sitesF.join(',') || 'tous'} data-msg-compte={comptesF.join(',') || 'tous'}>
+        <BarreSitesComptes ecran="messages" total={fils.length} sites={optionsSites} choixSites={sitesF} onSites={poserSites}
+          comptes={comptesFils.map((x) => ({ cle: x.cle, libelle: x.libelle, site: x.site, n: x.n }))} choixComptes={comptesF} onComptes={poserComptes}/>
+      </div> : null}
+      <div className="vrm-message-workspace" ref={refEspace}>
+        <div className="vrm-inbox-column vrm-ms-colonne">
           {/* (14 nov., refonte — AJOUT 3) Les questions « Peut-être la même paire ? » passent dans UNE ligne
               « À faire · N › » : la feuille montre la question du moment avec SES deux gestes (Oui / Non),
               la suivante vient après. Rien n'est relié sans son clic. */}
-          {ordinateur && fils.length ? <div className="n-msg-outils" data-msg-outils-tableau="">
-            <select className="n-au-choix" aria-label={tr('tableau.choisirAction')} value="" data-msg-action="" onChange={(e) => { const v = e.target.value; e.target.value = '';
-                if (v === 'ebay') relireEbay(); else if (v) setVue(v); }}>
-              <option value="">{tr('tableau.choisirAction')}</option>
-              <option value="nonlues">{tr('tableau.msg.nonLues')}</option>
-              <option value="offres">{tr('tableau.msg.offres')}</option>
-              <option value="toutes">{tr('tableau.msg.toutes')}</option>
-              {sitesFils.includes('ebay') ? <option value="ebay">{tr('tableau.msg.relireEbay')}</option> : null}
-            </select>
-            {sitesFils.length > 1 ? <select className="n-au-choix" aria-label={tr('egalite.site.titre')} value={siteF} data-msg-site="" onChange={(e) => setSiteF(e.target.value)}>
-              <option value="tous">{tr('egalite.site.tous')}</option>
-              {sitesFils.map((x) => <option key={x} value={x}>{NOM_SITE[x] || x}</option>)}
-            </select> : null}
-          </div> : null}
-          {fils.length || chargement ? <BarreOutils className="vrm-ms-msg-outils" valeur={cherche} onChange={setCherche} placeholder={tr('ms.msg.chercher')} label={tr('ms.msg.chercher')}
-            data-msg-recherche="" champAttrs={{ 'data-msg-recherche': '', autoComplete: 'off', spellCheck: false, name: 'recherche-messages' }}/> : null}
-          {/* (22 nov., « zéro saut ») Les questions « même fil ? » ne se posent qu'une fois TOUTES les sources lues et les paires des
-              conversations Vinted relues (`pairesLues`) : avant, la liste sans ses N° en proposait 1 050, puis la ligne partait (−52 px). */}
-          <LigneAFaire n={propositionsVues.length} titre={tr('ms.msg.aFaire')} className="vrm-ms-msg-afaire" data-msg-afaire={propositionsVues.length}>
-          {/* Une question à la fois (la liste reste au premier écran) ; « Non » ou « Oui » fait venir la suivante. */}
-            {propositionsVues.slice(0, 1).map((p) => {
-              const A = filDe(p.a), B = filDe(p.b); if (!A || !B) return null;
-              return (
-                <div key={p.cle} data-fil-proposition={p.sorte} data-fil-a={p.a} data-fil-b={p.b} style={{ border: `1px solid ${C.border}`, borderRadius: 16, background: C.card, padding: 12, marginBottom: 10 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 600, color: C.text }}>
-                    <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 999, background: C.warn, flexShrink: 0 }}/>
-                    {p.sorte === 'paire' ? `Peut-être ${motsVendeur().meme} ?` : tr('messages.peutEtreMeme2')}
+          {/* (28 nov., messages-parfaits) Plus de « Choisir une action ▾ » ni de liste « Vinted ▾ » : le statut VRAI de
+              l'extension (daté, revérifié ici et avant chaque geste), puis le filtre des autres onglets — la rangée de puces
+              Site et le bouton « Compte » —, et « Relire eBay » en geste natif. Les vues (Toutes · Offres · Non lues) restent
+              le segmenté sous la recherche. */}
+          {/* (4 déc., audit-site-3 — capture de Julien, Safari 1440 sombre) L'EN-TÊTE DU VOLET (statut, sites, comptes,
+              recherche, « À faire ») est UN bloc : à l'ordinateur il reste en haut du volet, seule la liste défile dessous —
+              avant, tout le volet défilait et la rangée des sites était coupée à moitié par son bord (banc messages-etat-frais). */}
+          <div className="vrm-ms-tete-liste" data-msg-tete-liste="">
+            {/* (5 déc., Messages en deux volets) À l'ordinateur, l'état de l'extension est UNE pastille dans la barre du haut de
+                l'écran (à côté de la cloche) — plus une ligne en tête de la liste. Au téléphone, il reste ici. */}
+            {slotBarre ? (montreEcran ? createPortal(<StatutExtensionMessages pastille/>, slotBarre) : null) : <StatutExtensionMessages/>}
+            {/* (5 déc.) Le site et le compte sont la rangée du haut de l'écran (`BarreSitesComptes`, plus haut) ; ici, « Relire eBay ». */}
+            {sitesFils.includes('ebay') ? <div className="n-msg-filtres" data-msg-filtres="" data-msg-site={sitesF.join(',') || 'tous'} data-msg-compte={comptesF.join(',') || 'tous'}>
+              <BoutonNatif variante="texte" icone={<Icon name="sync" size={16}/>} onClick={() => relireEbay()} attrs={{ 'data-msg-relire-ebay': '' }}>{tr('tableau.msg.relireEbay')}</BoutonNatif>
+            </div> : null}
+            {fils.length || chargement ? <BarreOutils className="vrm-ms-msg-outils" valeur={cherche} onChange={setCherche} placeholder={tr('ms.msg.chercher')} label={tr('ms.msg.chercher')}
+              data-msg-recherche="" champAttrs={{ 'data-msg-recherche': '', autoComplete: 'off', spellCheck: false, name: 'recherche-messages' }}/> : null}
+            {/* (22 nov., « zéro saut ») Les questions « même fil ? » ne se posent qu'une fois TOUTES les sources lues et les paires des
+                conversations Vinted relues (`pairesLues`) : avant, la liste sans ses N° en proposait 1 050, puis la ligne partait (−52 px). */}
+            <LigneAFaire n={propositionsVues.length} titre={tr('ms.msg.aFaire')} className="vrm-ms-msg-afaire" data-msg-afaire={propositionsVues.length}>
+            {/* Une question à la fois (la liste reste au premier écran) ; « Non » ou « Oui » fait venir la suivante. */}
+              {propositionsVues.slice(0, 1).map((p) => {
+                const A = filDe(p.a), B = filDe(p.b); if (!A || !B) return null;
+                return (
+                  <div key={p.cle} data-fil-proposition={p.sorte} data-fil-a={p.a} data-fil-b={p.b} style={{ border: `1px solid ${C.border}`, borderRadius: 16, background: C.card, padding: 12, marginBottom: 10 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 600, color: C.text }}>
+                      <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 999, background: C.warn, flexShrink: 0 }}/>
+                      {p.sorte === 'paire' ? `Peut-être ${motsVendeur().meme} ?` : tr('messages.peutEtreMeme2')}
+                    </div>
+                    <div style={{ ...muted, marginTop: 4 }}>
+                      {[A, B].map((f, i) => <div key={f.cle} style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}><Marques plateformes={f.plateformes}/><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nomDe(f)}{f.num ? ` · N°${f.num}` : ''}</span></div>)}
+                    </div>
+                    <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+                      <Bouton variante="secondaire" data-fil-relier="" onClick={() => ecrire(relierFils(relies, p.a, p.b))}>{tr('messages.ouiMemeFil')}</Bouton>
+                      <Bouton variante="secondaire" data-fil-refuser="" onClick={() => ecrire(refuserFils(relies, p.a, p.b))}>{tr('messages.non')}</Bouton>
+                    </div>
                   </div>
-                  <div style={{ ...muted, marginTop: 4 }}>
-                    {[A, B].map((f, i) => <div key={f.cle} style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}><Marques plateformes={f.plateformes}/><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nomDe(f)}{f.num ? ` · N°${f.num}` : ''}</span></div>)}
-                  </div>
-                  <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-                    <Bouton variante="secondaire" data-fil-relier="" onClick={() => ecrire(relierFils(relies, p.a, p.b))}>{tr('messages.ouiMemeFil')}</Bouton>
-                    <Bouton variante="secondaire" data-fil-refuser="" onClick={() => ecrire(refuserFils(relies, p.a, p.b))}>{tr('messages.non')}</Bouton>
-                  </div>
-                </div>
-              );
-            })}
-            {propositionsVues.length > 1 ? <p data-fil-propositions-autres={propositionsVues.length - 1} style={{ ...muted, margin: '-4px 0 10px' }}>{tr('messages.encore')} {propositionsVues.length - 1} {tr('messages.question')}{propositionsVues.length > 2 ? 's' : ''} {tr('messages.apresCelleCi')}</p> : null}
-          </LigneAFaire>
+                );
+              })}
+              {propositionsVues.length > 1 ? <p data-fil-propositions-autres={propositionsVues.length - 1} style={{ ...muted, margin: '-4px 0 10px' }}>{tr('messages.encore')} {propositionsVues.length - 1} {tr('messages.question')}{propositionsVues.length > 2 ? 's' : ''} {tr('messages.apresCelleCi')}</p> : null}
+            </LigneAFaire>
+          </div>
+          <div className="vrm-ms-liste-defile" data-msg-liste-defile="">
           {/* (22 nov., 3e passe) Pendant la lecture, la recherche et les trois vues sont DÉJÀ posées (sans nombres) : rien ne
               bouge quand la liste arrive, et l'écran montré n'est pas un blanc sous une seule ligne (banc couches-chargement,
               Messages au 2e toucher : 0,3 s « vide » entre la copie et la liste). */}
           {chargement && !fils.length ? <><div className="vg-ms-vues" data-msg-vues={vue}><Segmente libelle={tr('verre2.msg.filtre')} valeur={vue} onChange={setVue}
               options={[['toutes', tr('verre2.msg.toutes')], ['offres', tr('verre2.msg.offres')], ['nonlues', tr('verre2.msg.nonLues')]].map(([k, l]) => ({ cle: k, libelle: l, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }))}/></div>
-            <div role="status" data-fils-lecture="" style={{ ...muted, padding: '12px 0' }}>{tr('messages.lecture')}</div></>
+            {/* (25 nov., chargement propre) La liste en cours de lecture : des rangées de squelette à la place du mot « Lecture… ». */}
+            <div data-fils-lecture=""><Attente forme="rangees" n={6} vignette={44}/></div></>
             : !fils.length ? <div data-fils-vide="" style={{ ...muted, padding: '12px 0' }}>{tr('messages.aucuneConversationLue')}</div>
             : motCherche && !filsVus.length ? <div data-fils-rien="" className="vrm-ms-rien">{tr('ms.msg.rien', { x: cherche.trim() })}</div>
             : <><CompteurArnaque n={fils.filter((f) => { const d = f.dernier || f.convs[f.convs.length - 1]; return d && motifDeLApercu(d.apercu, d.deMoi); }).length}/>
@@ -391,7 +557,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                   aria-pressed reste posé à côté d'aria-checked (les bancs d'hier désignent la vue choisie par lui). */}
               <div className="vg-ms-vues" data-msg-vues={vue}>
                 <Segmente libelle={tr('verre2.msg.filtre')} valeur={vue} onChange={setVue}
-                  options={[['toutes', tr('verre2.msg.toutes'), null], ['offres', tr('verre2.msg.offres'), nOffres], ['nonlues', tr('verre2.msg.nonLues'), nNonLues]].map(([k, l, n]) => ({ cle: k, libelle: l, n: n || null, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }))}/>
+                  options={[['toutes', tr('verre2.msg.toutes'), null], ['offres', tr('verre2.msg.offres'), nOffresDe(filsCompte)], ['nonlues', tr('verre2.msg.nonLues'), nNonLuesDe(filsCompte)]].map(([k, l, n]) => ({ cle: k, libelle: l, n: n || null, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }))}/>
               </div>
               {!filsMontres.length ? <div data-fils-filtre-vide={vue} className="vrm-ms-rien">{tr(vue === 'offres' ? 'verre2.msg.aucuneOffre' : 'verre2.msg.aucuneNonLue')}</div> : null}
               {(() => { let reste = 80; return groupesFils.map((g) => {
@@ -403,36 +569,61 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                       {g.plateforme ? <span className="vg-ms-logo" aria-hidden="true"><LogoSite site={g.plateforme}/></span> : null}
                       <b className={g.plateforme === 'vinted' ? 'vrm-sensible' : undefined}>{g.nom || NOM_SITE[g.plateforme] || tr('avenir.compteSans')}</b>
                       {g.onglet ? <span className="vg-ms-onglet">{tr('verre2.msg.compteOnglet')}</span> : null}
+                      {/* (24 nov.) « Lecture seule » : aucune extension n'a ce compte dans un onglet — ses fils restent lisibles. (1er déc., debutant-2)
+                          Un cadenas discret (nommé au lecteur d'écran, la raison au survol) : plus une pastille sur chaque compte. */}
+                      {['vinted', 'leboncoin', 'vestiaire'].includes(g.plateforme) && g.compte ? <BadgeLectureSeule forme="icone" site={g.plateforme} compte={String(g.compte).replace(/^lbc-account:/, '')}/> : null}
                     </h3>
                     <div className="vrm-msg-list vg-ms-liste">
                       {vus.map((f, i) => {
                         const d = f.dernier || f.convs[f.convs.length - 1];
                         const offre = offreDe(f);
                         const photo = (f.convs.find((c) => c.photo) || {}).photo || null;
+                        const avatar = (f.convs.find((c) => c.avatar) || {}).avatar || null;
                         const nomF = nomDe(f);
+                        const inconnu = !f.convs.some((c) => c.nom);
                         const sensible = f.convs.some((c) => c.plateforme === 'vinted');
                         const motif = d ? motifDeLApercu(d.apercu, d.deMoi) : null;
                         return (
                           <button key={f.cle} type="button" className={'vg-fil' + (ouvert === f.cle ? ' is-current' : '')} style={i < 12 ? { '--i': i } : undefined}
                             data-fil={f.cle} data-fil-convs={String(f.convs.length)} data-fil-sites={f.plateformes.join(',')} data-fil-num={f.num || undefined} data-nonlu={f.nonLu === true ? '1' : undefined}
-                            data-fil-at={f.at != null ? String(f.at) : ''} data-fil-offre={offre ? String(offre.prix) : undefined}
+                            data-fil-at={f.at != null ? String(f.at) : ''} data-fil-offre={offre ? String(offre.prix) : undefined} data-fil-attente={attenteARepondre(f) != null ? '1' : undefined}
                             data-cible={attrCible(...f.convs.flatMap((c) => [['conv', c.conv], c.compte != null && c.compte !== '' ? ['conv', String(c.compte).replace(/^lbc-account:/, ''), c.conv] : null]).filter(Boolean))}
-                            onClick={() => ouvrir(f)} aria-label={`Ouvrir le fil ${nomF}`}>
-                            {ordinateur ? <span className="vg-fil-ph n-fil-avatar" aria-hidden="true"><span className={sensible ? 'vrm-sensible' : undefined}>{String(nomF || '?').trim().charAt(0).toUpperCase() || '?'}</span></span> : <span className="vg-fil-ph" aria-hidden="true">{photo ? <PhotoVinted src={photo} alt="" loading="lazy" decoding="async" width={44} height={44}/> : <span className={sensible ? 'vrm-sensible' : undefined}>{String(nomF || '').trim().charAt(0).toUpperCase() || '·'}</span>}</span>}
+                            onClick={() => ouvrir(f)}>
+                            {/* (24 nov., visuel-argent) La PAIRE en tuile (sa photo vient de la fiche reliée PAR IDENTITÉ, `convVinted` ⇒
+                                `paire.photo` ; jamais l'avatar de l'acheteur ; sans photo, un médaillon) et l'AVATAR DU COMPTE (l'initiale du
+                                groupe) sur son coin — au téléphone comme à l'ordinateur (la vignette de droite est devenue cette tuile). */}
+                            {/* (28 nov., messages-parfaits — Julien) LA PHOTO DE PROFIL de la personne (la boîte Vinted la donne,
+                                `opposite_user.photo` ⇒ `avatar`), sinon son INITIALE — plus la bulle générique. La PAIRE, quand sa
+                                photo est connue PAR IDENTITÉ, passe sur le coin (sinon l'initiale du compte, comme avant). Tailles fixes. */}
+                            {/* (5 déc., Julien : « un avatar A et une pastille qui se chevauchent mal ») Quand la personne n'est PAS
+                                nommée (Vestiaire, Leboncoin : « Acheteur Vestiaire »), plus d'initiale « A » couverte d'une pastille : la
+                                PAIRE en grand si sa photo est connue PAR IDENTITÉ. Une personne nommée garde sa photo de profil ou son
+                                initiale, la paire sur le coin (décision du 28 nov.). */}
+                            {inconnu && photo ? <span className="vg-fil-tuile vg-fil-avatar" aria-hidden="true" data-fil-tuile="paire">
+                              <span className="vg-fil-paire" data-fil-paire=""><PhotoVinted src={photo} alt="" loading="lazy" width={52} height={52} style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 12, display: 'block' }}/></span>
+                            </span> : <span className="vg-fil-tuile vg-fil-avatar" aria-hidden="true" data-fil-tuile={avatar ? 'avatar' : 'initiale'} data-fil-coin={photo ? '' : undefined}>
+                              <AvatarPersonne photo={avatar} nom={nomF} taille={52} Photo={PhotoVinted} sensible={sensible}/>
+                              {photo ? <span className="vg-fil-paire-coin" data-fil-paire-coin=""><PhotoVinted src={photo} alt="" loading="lazy" width={24} height={24} style={{ width: 24, height: 24, objectFit: 'cover', borderRadius: 6, display: 'block' }}/></span>
+                                : !inconnu && (g.nom || NOM_SITE[g.plateforme]) ? <span className={'vg-fil-compte-av' + (g.plateforme === 'vinted' ? ' vrm-sensible' : '')} data-fil-compte-av="" data-stream-type="compte">{initialeCompte(g.nom || NOM_SITE[g.plateforme])}</span> : null}
+                            </span>}
                             <span className="vg-fil-mid">
                               <span className="vg-fil-1">
                                 <b className={sensible ? 'vrm-sensible' : undefined} data-stream-type={sensible ? 'acheteur' : undefined}>{nomF}</b>
+                                {f.num ? <span className="sb-plaque vg-fil-plaque"><small>N°</small>{f.num}</span> : null}
                                 <span className="vg-fil-quand">{f.nonLu === true ? <i className="vg-fil-nl" aria-label={tr('messages.nonLu')}/> : null}{f.at ? heureListe(f.at) : ''}</span>
                               </span>
                               <span className="vg-fil-2">
-                                {f.num ? <span className="sb-plaque vg-fil-plaque"><small>N°</small>{f.num}</span> : null}
-                                <span className={'vg-fil-extrait' + (offre ? ' is-offre' : '')}>{offre ? tr('verre2.msg.offreDe', { m: montantCourt(offre.prix) }) : <>{d && d.apercu && d.deMoi === true ? <span className="vg-fil-toi">{tr('messages.toi')} </span> : null}{d ? d.apercu : ''}</>}</span>
+                                {/* (3 déc., messages-beaux 2) L'APERÇU du dernier message toujours (une ligne), l'offre en badge calme à droite (texte,
+                                    sans puce) ; le N° est passé sur la ligne du nom. */}
+                                <span className="vg-fil-extrait vg-fil-apercu" data-fil-apercu={d && d.apercu ? 'lu' : 'pas-lu'}>{d && d.apercu ? <>{d.deMoi === true ? <span className="vg-fil-toi">{tr('messages.toi')} </span> : null}{d.apercu}</> : offre ? tr('verre2.msg.offreDe', { m: montantCourt(offre.prix) })
+                                  : (() => { const ti = (f.convs.find((c) => c.titre) || {}).titre || ''; return ti && ti !== nomF ? ti : tr('messages.apercuPasLu'); })()}</span>
+                                {offre ? <span className="vg-fil-badge-offre" data-fil-badge-offre="" data-fil-offre-puce="">{tr('verre2.msg.offreDe', { m: montantCourt(offre.prix) })}</span> : null}
+                                {attenteARepondre(f) != null ? <span className="vg-fil-etat vg-fil-a-repondre" data-fil-a-repondre="">{tr('verre2.msg.aRepondre')}</span> : null}
                                 {f.convs.length > 1 ? <span className="vrm-msg-etat vg-fil-etat" data-fil-relie="">{trj('messages.conv', { x: f.convs.length })}</span> : null}
                                 <PastilleArnaque motif={motif}/>
                                 {f.plateformes.length > 1 ? <Marques plateformes={f.plateformes}/> : null}
                               </span>
                             </span>
-                            {ordinateur && photo ? <span className="n-fil-vignette" aria-hidden="true"><PhotoVinted src={photo} alt="" loading="lazy" decoding="async" width={44} height={44}/></span> : null}
                           </button>
                         );
                       })}
@@ -444,6 +635,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
           {/* (22 nov.) Dit sous la liste une fois la liste là : posé pendant la lecture, il était poussé hors de la fenêtre. */}
           {pasLus.length && !(chargement && !fils.length) ? <p data-fils-pas-lus={pasLus.join(',')} style={{ ...muted, marginTop: 8 }}>{trj('messages.puLireRien', { x: pasLus.map((p) => NOM_SITE[p]).join(', ') })}</p> : null}
           {ebayTous === undefined ? <p data-fils-ebay="charge" style={{ ...muted, marginTop: 8 }}>{tr('ebay.fil.lecture')}</p> : null}
+          </div>
         </div>
         <div className="vrm-chat-column">{ordinateur && choisi && !(conv && conv.plateforme === 'vinted') ? enTete(choisi) : null}{panneau()}</div>
       </div>

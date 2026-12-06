@@ -13,6 +13,11 @@
 //     PROPOSE pour elle (Compliance PRODUCT_ADOPTION, relu) — sans photo ni texte du catalogue ;
 //   · `ajouterphotos` (ÉCRITURE) : ajoute des photos (adresses https de SA fiche) ; le nombre de
 //     photos vu dans l'aperçu doit être celui d'eBay au moment d'écrire ; RELU après.
+//   · `photosannonce` (ÉCRITURE, 4 déc., lot ebay-complet F2) : les photos d'une annonce EN LIGNE
+//     changées depuis sa fiche — retirer, mettre en premier, ajouter une photo du téléphone
+//     (hébergée chez eBay, `i.ebayimg.com`). La liste ENTIÈRE vue à l'écran doit être celle d'eBay
+//     au moment d'écrire (ordre compris) ; aucune adresse neuve hors de l'hébergement d'eBay ; au
+//     moins une photo ; RELUE après (« fait » seulement si eBay montre exactement la liste voulue).
 // Chaque écriture : `confirme:true` exigé AVANT tout appel (son clic), état relu avant (rien
 // écrit si l'annonce a changé depuis l'aperçu), relu APRÈS (« fait » seulement si eBay le
 // montre), journalisée par la route (« Ce que VRM a fait »). Rien de payant : une révision
@@ -23,6 +28,7 @@
 // developer.ebay.com/api-docs/sell/compliance/resources/listing_violation/methods/getListingViolations,
 // developer.ebay.com/api-docs/buy/browse/resources/item_summary/methods/search.
 import { fetchAvecDelai } from './fetch-delai.js';
+import { URL_PHOTO_EBAY } from '../../src/photosEbayAjout.js';
 
 const liste = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
 const texte = (v) => (v == null ? '' : typeof v === 'object' ? String(v['#text'] ?? '') : String(v));
@@ -34,6 +40,23 @@ export const PHOTOS_PEU = 4;          // moins de 4 photos : « peu de photos »
 export const PHOTOS_MAX = 24;
 export const COMPARABLES_MIN = 5;     // moins de 5 annonces comparables : rien n'est affirmé
 export const ECART_PRIX = 1.15;       // au-dessus de 115 % de la médiane : « plus cher que les comparables »
+
+// ── (4 déc., F2) Les photos voulues pour une annonce en ligne, jugées AVANT tout appel à eBay.
+// `avant` = la liste vue à l'écran (lue chez eBay), `voulues` = la liste entière voulue, dans l'ordre
+// (la première est la couverture). Une adresse neuve ne peut être qu'une photo hébergée chez eBay
+// (`URL_PHOTO_EBAY`, l'action `photo`) : jamais une adresse quelconque glissée dans l'annonce.
+const URL_HTTPS = /^https:\/\/[^\s<>"']{8,500}$/;
+export const memesPhotos = (x, y) => Array.isArray(x) && Array.isArray(y) && x.length === y.length && x.every((u, i) => u === y[i]);
+export function jugerPhotosAnnonce(avant, voulues) {
+  const av = liste(avant).map(String), vo = liste(voulues).map(String);
+  if (!Array.isArray(avant) || av.some((u) => !URL_HTTPS.test(u))) return { ok: false, reason: 'avant', error: "Les photos vues ne sont pas lisibles — actualise l'annonce. Rien n'a été envoyé." };
+  if (!Array.isArray(voulues) || !vo.length) return { ok: false, reason: 'aucune', error: "Une annonce eBay garde au moins une photo — rien n'a été envoyé." };
+  if (vo.length > PHOTOS_MAX) return { ok: false, reason: 'trop', error: `eBay prend ${PHOTOS_MAX} photos au plus — rien n'a été envoyé.` };
+  if (new Set(vo).size !== vo.length) return { ok: false, reason: 'double', error: "La même photo est deux fois — rien n'a été envoyé." };
+  if (vo.some((u) => !av.includes(u) && !URL_PHOTO_EBAY.test(u))) return { ok: false, reason: 'adresse', error: "Une photo neuve doit d'abord être envoyée chez eBay — rien n'a été envoyé." };
+  if (memesPhotos(av, vo)) return { ok: false, reason: 'inchange', error: 'Aucun changement de photos.' };
+  return { ok: true, avant: av, photos: vo };
+}
 
 // ── Une annonce lue par GetItem : ses caractéristiques, ses photos, son prix, son ePID.
 export function annonceLue(root) {
@@ -224,5 +247,24 @@ export function creerGestesEbay({ accessToken, tradingCall, lireXml, jetonApplic
     if (!apres || apres.photos.length < toutes.length) return { status: 200, body: { ok: false, reason: 'pas-relu', error: "eBay a accepté, mais l'annonce relue n'a pas toutes les photos — regarde-la sur eBay.", n: apres ? apres.photos.length : null } };
     return { status: 200, body: { ok: true, itemId, n: apres.photos.length, ajoutees: apres.photos.length - avant.photos.length, relu: true } };
   }
-  return { diagnostic, corrigerAspects, lierProduit, ajouterPhotos };
+  // ── ÉCRITURE : remplacer les photos d'une annonce en ligne (4 déc., F2). Voir `jugerPhotosAnnonce`.
+  async function remplacerPhotos(b, ctx) {
+    if (b.confirme !== true) return echec("Confirme le changement des photos : rien n'a été envoyé.", 400, 'confirmation');
+    const itemId = String(b.itemId || '');
+    if (!ID.test(itemId)) return echec('Annonce invalide.');
+    const j0 = jugerPhotosAnnonce(b.avant, b.photos);
+    if (!j0.ok) return echec(j0.error, 400, j0.reason);
+    const a = await jeton(ctx); if (a.ko) return a.ko;
+    const avant = await getItem(a.token, itemId);
+    if (!avant) return echec("eBay n'a pas rendu l'annonce — rien n'a été envoyé.", 503, 'pas-su');
+    if (avant.statut && avant.statut !== 'Active') return echec("Cette annonce n'est plus en ligne — rien n'a été envoyé.", 409, 'pas-en-ligne');
+    if (avant.variantes) return echec('Annonce à variantes : ses photos se changent sur eBay.', 409, 'variantes');
+    if (!memesPhotos(avant.photos, j0.avant)) return echec(`Les photos ont changé sur eBay depuis que tu les as ouvertes (${avant.photos.length} au lieu de ${j0.avant.length}) — rien n'a été envoyé. Actualise.`, 409, 'photos-changees');
+    const w = await revise(a.token, `<ItemID>${itemId}</ItemID><PictureDetails>${j0.photos.map((u) => `<PictureURL>${xml(u)}</PictureURL>`).join('')}</PictureDetails>`);
+    if (!w.ok) return issueEcriture(w, 'les photos ont été changées');
+    const apres = await getItem(a.token, itemId);
+    if (!apres || !memesPhotos(apres.photos, j0.photos)) return { status: 200, body: { ok: false, reason: 'pas-relu', error: "eBay a accepté, mais l'annonce relue ne montre pas ces photos — regarde-la sur eBay.", n: apres ? apres.photos.length : null } };
+    return { status: 200, body: { ok: true, itemId, n: apres.photos.length, photos: apres.photos, relu: true } };
+  }
+  return { diagnostic, corrigerAspects, lierProduit, ajouterPhotos, remplacerPhotos };
 }

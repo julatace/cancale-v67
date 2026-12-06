@@ -33,7 +33,7 @@ const capture = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { r
 // Ce qui ne doit JAMAIS être lisible en présentation (le jeu inventé du banc).
 const INTERDITS = {
   comptes: ['vendeuse_a', 'vendeuse_b', 'Ma boutique', 'nouvelle.vendeuse@exemple.test'],
-  acheteurs: ['acheteuse_lyon', 'marc.b', 'sneaker_fan'],
+  acheteurs: ['mme.martin', 'm.dupont', 'acheteur_2'],
   adresses: ['8 Rue de la Paix', '35000 Rennes'],
   codes: ['K48291', '582913'],
   suivis: ['40817263'],

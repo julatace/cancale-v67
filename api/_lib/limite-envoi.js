@@ -118,12 +118,26 @@ export function limiteExpedition(o, b, maintenant = Date.now()) {
     const t = Date.parse((o && o.date) || '');
     if (!isFinite(t)) return { daysLeft: null, shipBy: null };
     shipBy = new Date(t + DELAI_EXPEDITION_J * J);
-    const jour = jourParis(shipBy.getTime());
+    // (4 déc.) 7 jours de CALENDRIER à Paris, pas 7 × 24 h (une semaine qui contient un changement d'heure décalait le jour).
+    const jour = jourDecale(jourParis(t), DELAI_EXPEDITION_J);
     lim = { jour, heure: null, at: finDuJour(jour) };
     limite = 'estimee';
   }
   const e = echeanceLimite({ ...lim, limite }, maintenant);
   return { daysLeft: e.jours, shipBy, limite, jour: lim.jour, heure: lim.heure, at: lim.at, depasse: e.depasse, retard: e.retard };
+}
+
+// (28 nov., ebay-livraison) LA LIMITE LUE D'UN INSTANT EXACT — eBay donne `shipByDate` (ISO, avec l'heure) :
+// le jour et l'heure de PARIS de cet instant, `limite: 'ebay'` (une limite LUE, jamais « estimée » : dépassée,
+// c'est un retard). 23 h 59 se dit « jour seul » (l'heure de fin de journée d'eBay n'apprend rien). Illisible ⇒ null.
+export function limiteDepuisInstant(iso, maintenant = Date.now()) {
+  const at = typeof iso === 'number' ? iso : Date.parse(String(iso || ''));
+  if (!Number.isFinite(at) || at <= 0) return null;
+  const p = partsParis(at);
+  const heure = /^23:5\d$/.test(p.heure) ? null : p.heure;
+  const lim = { jour: p.date, heure, at, limite: 'ebay' };
+  const e = echeanceLimite(lim, maintenant);
+  return { ...lim, daysLeft: e.jours, depasse: e.depasse, retard: e.retard };
 }
 
 // Où en est une limite à `maintenant` : jours de calendrier, dépassée ou non,

@@ -99,7 +99,7 @@ const filtreId = (id, q) => {
   const eq = /(?:^|&)id=eq\.([^&]+)/.exec(q), like = /(?:^|&)id=like\.([^&]+)/.exec(q), dans = /(?:^|&)id=in\.\(([^)]*)\)/.exec(q);
   if (eq) return id === eq[1];
   if (dans) return dans[1].split(',').map((x) => x.replace(/^"|"$/g, '')).includes(id);
-  if (like) { const re = new RegExp('^' + like[1].replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[%*]/g, '\u0000').replace(/_/g, '.').replace(/\u0000/g, '.*') + '$'); return re.test(id); }
+  if (like) { const re = require('./_like.cjs').likeRegex(like[1]); return re.test(id); }
   return true;
 };
 global.fetch = async (url, opts = {}) => {
@@ -153,7 +153,9 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
   console.log('— 2. L’écran Achats');
   await essaie('étiquette', async () => {
     const t = ['tusDe', 'phaseAchat', 'etapeAchat'].map((n) => constante(APP_BRUT, n));
-    const c = vm.createContext({ C: { warn: '#B25000', muted: '#888', danger: '#c00', blue: '#06c', accent: '#06c' }, ACHAT_A_RENVOYER: /retour\s*initi|retour\s+en\s+cours|retour\s+demand/i, isAtRelayStatus: auRelais });
+    // (30 nov., lot colis-non-retire) `etapeAchat` lit LA règle des colis pas retirés (api/_lib/colis-non-retire.js).
+    let NR = {}; try { NR = await import(require('url').pathToFileURL(path.join(RACINE, 'api', '_lib', 'colis-non-retire.js')).href); } catch (_) { NR = {}; }
+    const c = vm.createContext({ etatColisNonRetire: NR.etatColisNonRetire || (() => null), tr: (k) => k, C: { warn: '#B25000', muted: '#888', danger: '#c00', blue: '#06c', accent: '#06c' }, ACHAT_A_RENVOYER: /retour\s*initi|retour\s+en\s+cours|retour\s+demand/i, isAtRelayStatus: auRelais });
     vm.runInContext(t.filter(Boolean).join('\n') + ';globalThis.e = etapeAchat;', c);
     const e1 = c.e(achat(TX), null, { retour: true }), e2 = c.e(achat(TX_AUTRE), null, {});
     dit(e1.label === 'À renvoyer' && e1.retour === true, 'l’achat en retour se lit « À renvoyer », jamais « À retirer »', JSON.stringify(e1));
@@ -209,7 +211,7 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
   // ── 4. L'app et le rappel du matin lisent la même règle ───────────────────
   console.log('— 4. L’app et le rappel du matin');
   await essaie('textes', async () => {
-    dit(/const txRetourAchat = useMemo\(\(\) => txAchatsEnRetour\(retoursAchatLus \? retoursAchatLus\.bords : null[,)]/.test(APP) && /const vintedToPickup = useMemo\(\(\) => auRelaisVus\.filter\(o => !achatEnRetour\(o, txRetourAchat\)\)/.test(APP), 'Achats / Colis / Ma journée : les achats « à retirer » écartent l’achat en retour (bordereaux lus, par SON n°)');
+    dit(/const txRetourAchat = useMemo\(\(\) => txAchatsEnRetour\(retoursAchatLus \? retoursAchatLus\.bords : null[,)]/.test(APP) && /const vintedToPickup = (useMemeContenu\()?useMemo\(\(\) => auRelaisVus\.filter\(o => !achatEnRetour\(o, txRetourAchat\)\)/.test(APP), 'Achats / Colis / Ma journée : les achats « à retirer » écartent l’achat en retour (bordereaux lus, par SON n°)');
     dit(/finDeCommandeAchat\(\{ statut: o\.status, etat: etatTxn\(o\.transaction_id\), auRelais: isAtRelayStatus\(String\(o\.status \|\| ''\)\), retour: achatEnRetour\(o, txRetourAchat\) \}\)/.test(APP), '… et un colis d’e-mail relié à cet achat est fini (la même règle que le matin)');
     dit(/const vusTx = \[\.\.\.new Set\(auRelaisVus\.map/.test(APP), 'la publication garde l’achat en retour dans `vusTx` (le widget ne l’ajoute jamais)');
     dit(/txAchatsEnRetour\(retoursAchatLus \? retoursAchatLus\.bords : null, \{ demandes: retoursAchatLus \? retoursAchatLus\.demandes : null, achats: buysBase \}\)/.test(APP) && /id=like\.email_retourdemande_\*&select=id,conv:meta->>conv,sens:meta->>sens/.test(APP), 'l’app lit les avis (conversation, sens) et les passe à la règle avec ses achats');

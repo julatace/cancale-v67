@@ -56,3 +56,41 @@ export function plateformeIci(invitePrete) {
   return plateformeInstallation({ installee: estInstallee(), invitePrete: !!invitePrete, tactile });
 }
 export const guideDejaFerme = () => lireFerme();
+
+// ══════════════════════════════════════════════════════════════════════════════
+// (1er déc., lot installer-iphone) PUIS LES NOTIFICATIONS, EN UN TOUCHER
+// ══════════════════════════════════════════════════════════════════════════════
+// Une fois VRM ouverte DEPUIS l'écran d'accueil (sur iPhone, les notifications
+// n'existent que là), une petite carte propose « Activer les notifications » :
+// la permission est demandée DANS ce toucher (jamais au montage, §3), puis
+// l'appareil est abonné chez VRM au nom de la SESSION. Montrée une fois par
+// appareil, jamais au premier écran (au bout de `DELAI_PUSH_MS`), seulement si
+// le navigateur demande encore (`default`) et qu'il n'a pas déjà dit non dans VRM.
+export const CLE_PUSH_INSTALLEE = 'vrm_push_installee';
+export const DELAI_PUSH_MS = 8 * 1000;
+// `etat` : { installee, notif: 'default'|'granted'|'denied'|'absent', push: bool, session: bool, vue: bool, reponse: string|null }
+export function pushInstalleeVisible(etat) {
+  const e = etat && typeof etat === 'object' ? etat : {};
+  if (!e.installee || !e.session || !e.push) return false;
+  if (e.notif !== 'default') return false;
+  if (e.vue) return false;
+  if (e.reponse === 'non' || e.reponse === 'refuse') return false;
+  return true;
+}
+export function lirePushVue(stockage) { try { return !!stock(stockage).getItem(CLE_PUSH_INSTALLEE); } catch (_) { return false; } }
+export function noterPushVue(stockage, maintenant = Date.now()) { try { stock(stockage).setItem(CLE_PUSH_INSTALLEE, new Date(maintenant).toISOString()); } catch (_) {} }
+// La réponse déjà donnée dans VRM à « veux-tu être prévenu ? » (src/notifsBonMoment.js), si l'appareil la garde.
+export function reponseNotifsIci(stockage) {
+  try { const v = JSON.parse(stock(stockage).getItem('vrm_notifs_demande') || 'null'); return v && typeof v.reponse === 'string' ? v.reponse : null; } catch (_) { return null; }
+}
+// Le jeton de la session (celui que l'app range) — rien sans session.
+export function jetonSession(stockage) {
+  try { const s = JSON.parse(stock(stockage).getItem('vrm_session') || 'null'); return s && s.access_token ? String(s.access_token) : ''; } catch (_) { return ''; }
+}
+// L'état lu dans le vrai navigateur.
+export function etatPushIci() {
+  let notif = 'absent', push = false;
+  try { notif = typeof Notification === 'undefined' ? 'absent' : Notification.permission; } catch (_) {}
+  try { push = typeof window !== 'undefined' && 'PushManager' in window && 'serviceWorker' in navigator; } catch (_) {}
+  return { installee: estInstallee(), notif, push, session: !!jetonSession(), vue: lirePushVue(), reponse: reponseNotifsIci() };
+}

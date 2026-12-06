@@ -5,7 +5,7 @@
   color: var(--cm-encre); padding: 16px; max-width: 1080px; margin: 0 auto; box-sizing: border-box;
 }
 .vrm-communaute[data-dark="true"] {
-  --cm-fond: #000000; --cm-carte: #1C1C1E; --cm-encre: #E5E5EA; --cm-doux: #AEAEB2;
+  --cm-fond: #22262B; --cm-carte: #2E3339; --cm-encre: #E5E5EA; --cm-doux: #AEAEB2;
   --cm-bord: #1D1D1F; --cm-accent: #B5BDCA; --cm-accent-fond: rgba(52,190,137,.16); 
 }
 .vrm-communaute * { box-sizing: border-box; }
@@ -126,7 +126,6 @@
 .vrm-cm-saisie { display: flex; gap: 8px; align-items: flex-end; }
 .vrm-cm-saisie textarea { resize: vertical; }
 .vrm-cm-moderation { display: flex; justify-content: flex-end; gap: 4px; margin-top: 8px; }
-.vrm-cm-toast { position: fixed; left: 50%; top: calc(16px + env(safe-area-inset-top)); transform: translateX(-50%); background: var(--cm-encre); color: var(--cm-carte); padding: 10px 16px; border-radius: 12px; font-size: 15px; font-weight: 700; z-index: 10010; max-width: calc(100vw - 32px); }
 
 /* ── 019 : onglets Carte / Classement, Discord, classement ── */
 .vrm-cm-onglets { display: flex; gap: 4px; padding: 4px; margin: 0 0 12px; background: var(--cm-carte); border: 1px solid var(--cm-bord); border-radius: 12px; overflow-x: auto; }
@@ -212,8 +211,8 @@ form.vrm-cm-discord-moi { display: block !important; }
 .vrm-cm-invitation { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--cm-fond); }
 .vrm-cm-invitation b { font-variant-numeric: tabular-nums; letter-spacing: .06em; font-size: 17px; }
 .vrm-cm-etiquette { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--cm-fond); color: var(--cm-doux); white-space: nowrap; }
-.vrm-cm-etiquette.attente { color: #B25000; background: rgba(255,149,0,.14); }
-.vrm-communaute[data-dark="true"] .vrm-cm-etiquette.attente { color: #FFB340; }
+.vrm-cm-etiquette.attente { color: var(--n-ambre); background: var(--n-ambre-fond); }
+.vrm-communaute[data-dark="true"] .vrm-cm-etiquette.attente { color: var(--n-ambre); }
 .vrm-cm-partage { border: 0; padding: 0; margin: 4px 0; display: grid; gap: 6px; min-width: 0; }
 .vrm-cm-partage legend { font-size: 13px; font-weight: 700; margin-bottom: 4px; padding: 0; }
 .vrm-cm-partage-option { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; min-height: 44px; border-radius: 12px; border: 1px solid var(--cm-bord); background: var(--cm-carte); cursor: pointer; }
@@ -274,3 +273,12 @@ form.vrm-cm-discord-moi { display: block !important; }
 .vrm-cm-form-coche { display: flex; align-items: center; gap: 12px; min-height: 44px; width: 100%; cursor: pointer; font-size: 15px; }
 .vrm-cm-form-coche input { width: 22px; height: 22px; margin: 0; accent-color: var(--cm-accent); flex: 0 0 auto; }
 .vrm-cm-form-page .vrm-cm-select { color: var(--cm-doux); font-size: 13px; overflow-wrap: anywhere; }
+
+/* (26 nov., capture de Julien du classement : « c'est de la merde »)
+   · « Entrer un code » / « Créer un groupe » : deux vrais boutons teintés, même largeur (ils flottaient en texte nu) ;
+   · « Me retirer du classement » : un lien calé à gauche, sans retrait (il était décalé de 14 px) ;
+   · la carte « Tu es dans le classement » : la phrase et le lien serrés. */
+:root .vrm-communaute .vrm-cm-ligne-boutons:has(> [data-cm-groupe-entrer]) { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; }
+:root .vrm-communaute .vrm-cm-ligne-boutons > :is([data-cm-groupe-entrer], [data-cm-groupe-creer]) { width: 100%; background: var(--n-carte-2, #E3E5E9) !important; color: var(--n-encre, #0E0F12) !important; border-radius: 12px !important; }
+:root .vrm-communaute .vrm-cm-moi { display: grid; gap: 4px; }
+:root .vrm-communaute .vrm-cm-moi > .vrm-cm-lien { justify-self: start; padding: 0 !important; color: var(--n-encre-2, #1F2226) !important; font-weight: 500 !important; }

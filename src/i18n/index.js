@@ -61,6 +61,14 @@ export function ajouterSourceDifferee(d) {
   if (d && typeof d === 'object') for (const k of Object.keys(d)) if (fr[k] == null) fr[k] = d[k];
   if (enAttente.size) { enAttente.clear(); emettre(); }
 }
+// (27 nov., budget-vitesse) Le français d'une SECTION de Comptabilite découpée au build (scripts/_sections-differees.cjs),
+// posé par son morceau avant qu'il ne s'évalue. Ce n'est pas le reste : le filet ci-dessous reste armé.
+export function ajouterSourceSection(d) {
+  if (!d || typeof d !== 'object') return;
+  let attendue = false;
+  for (const k of Object.keys(d)) { if (fr[k] == null) fr[k] = d[k]; if (enAttente.has(k)) { enAttente.delete(k); attendue = true; } }
+  if (attendue) emettre();
+}
 // Le filet : une clé absente demandée dans l'app avant l'arrivée du reste est notée
 // (`window.__vrmClesEnAttente`, lu par les bancs) et le reste est chargé, une fois.
 function cleEnAttente(cle) {
@@ -179,14 +187,35 @@ export function choisirPluriel(entree, n, l = langue) {
 }
 
 // ── Les formats ──────────────────────────────────────────────────────────────
-export const nombre = (n, opts) => { try { return new Intl.NumberFormat(localeCourante(), opts).format(n); } catch (_) { return String(n); } };
+// (28 nov., vitesse-fluide) Un formateur Intl se construit en ~70 µs (×1) ; `nombre` en refaisait un à CHAQUE appel (profil
+// d'une frappe dans Annonces, banc iphone-rapide ×4 : 70 ms dans `nombre`). Gardé par (constructeur, langue, options) — le
+// même formateur rend le même texte (comme src/formatsRapides.js pour toLocaleString). Une construction qui échoue n'est
+// pas gardée (l'appelant garde son repli).
+const _formateurs = new Map();
+const formateur = (Ctor, loc, opts) => {
+  let k;
+  try { k = (Ctor === Intl.NumberFormat ? 'n|' : Ctor === Intl.DateTimeFormat ? 'd|' : 'r|') + loc + '|' + (opts ? JSON.stringify(opts) : ''); } catch (_) { return new Ctor(loc, opts); }
+  let f = _formateurs.get(k);
+  if (!f) { f = new Ctor(loc, opts); if (_formateurs.size > 400) _formateurs.clear(); _formateurs.set(k, f); }
+  return f;
+};
+// (2 déc., chasse aux bugs n°2) §4.12 : un « −0 » ne s'écrit jamais. Intl écrit « -0,00 € » pour −0 et pour un reste de
+// calcul (45,3 − 40,1 − 5,2 = −4,4·10⁻¹⁵ ; une somme avec un remboursement) : si le texte n'a aucun chiffre non nul, c'est
+// zéro — écrit sans signe, comme `montant()` (src/format.js). Tenu par scripts/audit-monnaie-zero.cjs.
+export const nombre = (n, opts) => {
+  try {
+    const f = formateur(Intl.NumberFormat, localeCourante(), opts);
+    const s = f.format(n);
+    return (n < 0 || Object.is(n, -0)) && !/[1-9]/.test(s) ? f.format(0) : s;
+  } catch (_) { return String(n); }
+};
 // L'euro par défaut ; `null`/`undefined` ⇒ « — » (pas su ne vaut pas 0, §5).
 export const monnaie = (n, devise = 'EUR', opts) => (n == null || Number.isNaN(Number(n)) ? '—'
   : nombre(Number(n), { style: 'currency', currency: devise, ...opts }));
 const enDate = (d) => (d instanceof Date ? d : new Date(d));
-export const date = (d, opts = { day: 'numeric', month: 'long', year: 'numeric' }) => { try { return new Intl.DateTimeFormat(localeCourante(), opts).format(enDate(d)); } catch (_) { return ''; } };
-export const heure = (d, opts = { hour: '2-digit', minute: '2-digit' }) => { try { return new Intl.DateTimeFormat(localeCourante(), opts).format(enDate(d)); } catch (_) { return ''; } };
-export const dateRelative = (valeur, unite) => { try { return new Intl.RelativeTimeFormat(localeCourante(), { numeric: 'auto' }).format(valeur, unite); } catch (_) { return ''; } };
+export const date = (d, opts = { day: 'numeric', month: 'long', year: 'numeric' }) => { try { return formateur(Intl.DateTimeFormat, localeCourante(), opts).format(enDate(d)); } catch (_) { return ''; } };
+export const heure = (d, opts = { hour: '2-digit', minute: '2-digit' }) => { try { return formateur(Intl.DateTimeFormat, localeCourante(), opts).format(enDate(d)); } catch (_) { return ''; } };
+export const dateRelative = (valeur, unite) => { try { return formateur(Intl.RelativeTimeFormat, localeCourante(), { numeric: 'auto' }).format(valeur, unite); } catch (_) { return ''; } };
 
 // Une liste de noms jointe dans la langue (« A, B or C »), les noms eux-mêmes jamais traduits.
 export const listeDansLaLangue = (noms, l = langue) => { try { return new Intl.ListFormat(LOCALES[l] || l, { style: 'long', type: 'disjunction' }).format(noms); } catch (_) { return noms.join(', '); } };
@@ -199,8 +228,26 @@ const remplir = (s, vars) => (vars ? String(s).replace(/\{(\w+)\}/g, (m, k) => {
   const v = vars[k];
   return typeof v === 'number' ? nombre(v) : String(v == null ? '' : v);
 }) : String(s));
+// (26 nov., lot vocabulaire-article) LES CLÉS À DEUX FORMES : `cle` dit « paire » (Sneakers, mot pour
+// mot) et `cle.art` dit « article ». Hors Sneakers, `t(cle)` rend `cle.art` quand elle existe — chaque
+// écran garde SA clé. La source (« vend-il des sneakers ? ») est posée par l'app (`poserVarianteArticle`,
+// App.jsx, la même que `motsVendeur()`) ; sans source (banc, page sans app) ⇒ les textes d'avant.
+// Garde : scripts/audit-vocabulaire-article.cjs (S1, E4).
+let horsSneakers = null;
+export const poserVarianteArticle = (f) => { horsSneakers = typeof f === 'function' ? f : null; };
+const variante = (cle) => {
+  if (!horsSneakers) return null;
+  let h = false;
+  try { h = horsSneakers() === true; } catch (_) { h = false; }
+  if (!h) return null;
+  const a = dict[cle + '.art'];
+  if (a != null) return a;
+  // une langue qui a la clé mais pas sa forme « article » garde SA phrase (jamais du français au milieu)
+  return dict !== fr && dict[cle] != null ? null : fr[cle + '.art'];
+};
 export function t(cle, vars) {
-  let e = dict[cle];
+  let e = variante(cle);
+  if (e == null) e = dict[cle];
   if (e == null) e = fr[cle];
   if (e == null) { cleEnAttente(cle); return cle; }
   if (typeof e === 'object') e = choisirPluriel(e, vars && (vars.n != null ? vars.n : vars.count));

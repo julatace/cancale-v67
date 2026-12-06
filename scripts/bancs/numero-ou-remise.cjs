@@ -115,6 +115,8 @@ const capture = async (pg, nom) => { try { await pg.screenshot({ path: path.join
 const fiches = async (pg) => (await local(pg, 'vinted_annonce_numeros')) || {};
 const ouCoche = (base) => JSON.stringify(((base.main || {}).vrm_numero_ecrit || {}).ou || null);
 
+// (1er déc., debutant-5) le réglage est replié pour un débutant : on déplie le repli comme lui, d'un toucher.
+const deplier = async (pg, cle, mobile) => { const s = pg.locator(`details[${cle}]:not([open]) > summary`).first(); if (await s.count()) { await s.scrollIntoViewIfNeeded().catch(() => {}); if (mobile) await s.tap(); else await s.click(); } };
 async function reglages(b, largeur, sombre) {
   const mobile = largeur < 700, tag = `${largeur}${sombre ? ' sombre' : ' clair'}`, nom = `${largeur}-${sombre ? 'sombre' : 'clair'}`;
   console.log(`\n── A. Réglages → « Où est ton numéro ? » (${tag})`);
@@ -139,6 +141,7 @@ async function reglages(b, largeur, sombre) {
     await toucher(pg, '[data-numero-ou-case="description"] input', mobile);
     await pg.waitForTimeout(900);
     dit(await pg.getAttribute('[data-numero-ou]', 'data-numero-ou') === 'description' && await pg.locator('[data-numero-ou-case="description"] input').isChecked(), `${tag} : la dernière case ne se décoche pas (VRM saurait pas où lire)`);
+    await deplier(pg, 'data-numeros-demo', mobile);
     await pg.locator('#vrm-numero-essai').fill('Très bon état, pointure 42, 45 €.\nN° 125');
     dit(await pg.getAttribute('[data-numero-essai]', 'data-numero-essai') === 'lu' && await pg.getAttribute('[data-numero-essai-cle]', 'data-numero-essai-cle') === '125', `${tag} : l'essai lit N°125 (ni la pointure, ni le prix)`);
     await pg.locator('[data-numero-essai]').scrollIntoViewIfNeeded().catch(() => {});

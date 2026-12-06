@@ -30,6 +30,10 @@ const MUTATIONS = {
   reattribue: ['src/numerosNouvelles.js', 'if (ra && typeof ra === \'object\' && cle(ra.de) === cr && cle(ra.vers) === cf) return null;', ''],
   verifie: ['src/numerosNouvelles.js', '  if (fiche.cartonVerifie) return null;\n', ''],
   ligne: ['src/App.jsx', 'filter((it) => ficheAVerifier(numeros[it.id]) || !!reserveDe(it))', 'filter((it) => ficheAVerifier(numeros[it.id]))'],
+  // (4 déc.) La photo de deux fiches aux N° différents redonne de nouveau le N° de la première.
+  photoambigue: ['src/ecrans/Comptabilite.jsx', 'byPhotoDup.forEach((pk) => { delete byPhoto[pk]; });', ''],
+  // (4 déc.) La photo ambiguë ne bloque plus le N° neuf (un 3e N° pour un carton qui porte 12 ou 13).
+  photoambigue_neuf: ['src/ecrans/Comptabilite.jsx', "if (!num && pk && byPhotoDup.has(pk) && !(eaDec && eaDec.action === 'attendre')) continue;", ''],
   demande: ['src/App.jsx', 'demandesNumero({ items: annoncesANumeroter(listings.items, masqueesSurEtagere), fiches: numeros', 'demandesNumero({ items: listings.items, fiches: numeros'],
 };
 
@@ -40,8 +44,13 @@ if (MUT) {
     const m = MUTATIONS[nom]; if (!m) { console.log(`❌ mutation inconnue : ${nom}`); continue; }
     const t = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-nm-'));
     for (const d of ['src', 'api/_lib']) fs.cpSync(path.join(RACINE, d), path.join(t, d), { recursive: true, filter: (f) => !/node_modules|\.zip$|\.png$|\.woff2?$|\.jpg$/.test(f) });
-    const p = path.join(t, m[0]); const src = fs.readFileSync(p, 'utf8');
-    if (!src.includes(m[1])) { console.log(`❌ mutation ${nom} : ancre introuvable dans ${m[0]}`); fs.rmSync(t, { recursive: true, force: true }); continue; }
+    // ⚠️ (4 déc., R9) La lecture TEXTE de src/App.jsx est branchée (`_source-app`) : elle rend App.jsx + TOUS les écrans.
+    //    Muter ce texte-là et le réécrire dans App.jsx laissait l'ORIGINAL intact dans src/ecrans/ (Comptabilite.jsx) :
+    //    les contrôles qui cherchent la règle « quelque part » la trouvaient encore ⇒ mutations « ligne » et « demande »
+    //    VERTES. On mute le VRAI fichier qui porte l'ancre (lu en octets, hors branchement), et l'ancre doit y être une fois.
+    const p = m[0] === 'src/App.jsx' ? (require('./_source-app.cjs').fichierQuiPorte(m[1], t) || path.join(t, m[0])) : path.join(t, m[0]);
+    const src = fs.readFileSync(p).toString('utf8');
+    if (src.split(m[1]).length !== 2) { console.log(`❌ mutation ${nom} : ancre introuvable (ou en double) dans ${path.relative(t, p)}`); fs.rmSync(t, { recursive: true, force: true }); continue; }
     fs.writeFileSync(p, src.replace(m[1], m[2]));
     const r = spawnSync(process.execPath, [__filename, '--src', t], { encoding: 'utf8', timeout: 180000 });
     const rouges = ((r.stdout || '').match(/^❌/gm) || []).length;
@@ -107,6 +116,13 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(
     const mm = masquee('10802300003', 'Même fichier photo', { photo: ph.photo });
     const r3 = P({ items: [], masquees: [mm], fiches: { 10802300002: { numero: '88', photo: ph.photo, auto: true } }, pool: pool216, complets: { [A]: true } });
     dit(num(r3, mm.id) === '88', 'masquée au MÊME fichier photo qu’une fiche N°88 ⇒ N°88 (identité §5)', JSON.stringify(r3.fiches[mm.id]));
+    // (4 déc.) Deux fiches à ce fichier photo aux N° DIFFÉRENTS (12 et 13) : la photo est ambiguë — aucun N° repris, aucun N° neuf.
+    const amb = ann('10802300006', 'Photo de deux fiches', { photo: ph.photo });
+    const fAmb = { 10802300002: { numero: '12', photo: ph.photo, auto: true }, 10802300005: { numero: '13', photo: ph.photo, auto: true } };
+    const r5 = P({ items: [amb], fiches: fAmb, pool: pool216, complets: { [A]: true } });
+    dit(!num(r5, amb.id), 'annonce au fichier photo de DEUX fiches aux N° différents (12, 13) ⇒ AUCUN N° (ambigu, ni 12, ni 13, ni neuf)', JSON.stringify(r5.fiches && r5.fiches[amb.id]));
+    const r6 = P({ items: [amb], fiches: { 10802300002: { numero: '12', photo: ph.photo, auto: true }, 10802300005: { numero: '12', photo: ph.photo, auto: true } }, pool: pool216, complets: { [A]: true } });
+    dit(num(r6, amb.id) === '12', '… deux fiches à cette photo au MÊME N° (12) ⇒ N°12 (pas ambigu)', JSON.stringify(r6.fiches && r6.fiches[amb.id]));
     const mr = masquee('10802300004', 'Réservé déjà pris');
     const r4 = P({ items: [], masquees: [mr], fiches: { 10802300009: { numero: '205', auto: true } }, reserves: { 10802300004: '205' }, pool: pool216, complets: { [A]: true } });
     dit(num(r4, mr.id) !== '205', 'un N° réservé déjà porté par une autre fiche n’est pas pris (jamais deux paires sous un N°)', JSON.stringify(r4.fiches[mr.id]));

@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  LES ANCIENS ÉCRANS DANS LE STYLE DU NATIF (19 nov., décision « VRM natif », docs/design/NATIF.md).
+//  src/natif/anciens.js — LES ANCIENS ÉCRANS DANS LE STYLE DU NATIF (19 nov., décision « VRM natif », docs/design/NATIF.md).
 //  Un écran pas encore réécrit avec les composants de src/natif/ est au moins dans les couleurs, la typo, les rayons
 //  et les fonds du natif : ses jetons d'hier (`--sb-*`, `--sv-*`, `--v2-*`, `--d-*`…) lisent `--n-*`.
 //    · anciens-ecrans.css     — la couche `n-anciens` (la première nommée dans index.html) : le style unique ;

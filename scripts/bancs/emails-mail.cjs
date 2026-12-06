@@ -162,12 +162,13 @@ const MESURE_QUALITE = (racineSel) => {
           return { col: rc.width / re.width, ligne: rl.width / re.width, lecture: !!(lecture && lecture.getBoundingClientRect().width > 0) };
         });
         dit(B.col >= 0.92 && B.ligne >= 0.9 && !B.lecture, `${nom} : B — sans sélection, la liste prend toute la place (${Math.round(B.col * 100)} % de la largeur utile), aucune colonne de lecture vide`, JSON.stringify(B));
-        // C — chaque rangée : expéditeur, sujet, compris, date.
+        // C — chaque rangée : expéditeur, sujet, compris, date. (30 nov., lot emails-design) Le titre est l'ARTICLE lu (`resume.a`)
+        //     quand le résumé le porte, sinon le vrai sujet ; l'expéditeur, c'est sa marque (la tuile).
         const C = await pg.evaluate((sujets) => [...document.querySelectorAll('[data-boite-email]')].slice(0, 30).map((b) => {
           const de = b.querySelector('[data-boite-de-ligne]'), su = b.querySelector('[data-boite-sujet-ligne]'), co = b.querySelector('[data-boite-compris] [data-boite-quoi]'), t = b.querySelector('time');
           const vis = (n) => !!(n && n.getBoundingClientRect().width > 0 && n.textContent.trim());
           return { id: b.dataset.boiteEmail, ok: vis(de) && vis(su) && vis(co) && vis(t) && su.textContent.trim() === (sujets[b.dataset.boiteEmail] || ''), compris1: co && co.closest('[data-boite-compris]').getBoundingClientRect().height < 26 };
-        }), Object.fromEntries(E.map((e) => [e.id, e.subject])));
+        }), Object.fromEntries(E.map((e) => [e.id, (e.resume && e.resume.a) || e.subject])));
         dit(C.length >= 20 && C.every((x) => x.ok && x.compris1), `${nom} : C — chaque rangée dit l'expéditeur, le VRAI sujet, ce que VRM a compris sur UNE ligne, la date`, JSON.stringify(C.filter((x) => !x.ok || !x.compris1).slice(0, 3)));
         const qListe = await pg.evaluate(MESURE_QUALITE, '[data-boite-emails]');
         dit(!qListe.bas.length && !qListe.petits.length && !qListe.cibles.length && qListe.pleins <= 1 && !qListe.cote && !qListe.coupes.length, `${nom} : E — liste : contrastes ≥ 4,5, ≥ 13 px, cibles ≥ 44, ${qListe.pleins} plein, rien de coupé, pas de défilement de côté`, JSON.stringify({ bas: qListe.bas.slice(0, 4), petits: qListe.petits.slice(0, 3), cibles: qListe.cibles.slice(0, 4), coupes: qListe.coupes.slice(0, 3), pleins: qListe.pleins, cote: qListe.cote }));

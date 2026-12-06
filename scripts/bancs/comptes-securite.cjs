@@ -4,12 +4,12 @@ require('./_porte-banc.cjs');
 //  (le jeu de `nouveau-vendeur.cjs` : 2 comptes Vinted, ventes, achats, colis).
 //  390 px tactile ET 1512 px, clair ET sombre. Ce qui est jugé : des `data-*`,
 //  des nombres rendus et des requêtes — jamais un libellé.
-//   A. Changer de compte en un tap : une rangée de puces (Tous + 2 comptes) en
-//      haut de Ventes · Vinted, 44 px au doigt ; un tap filtre l'écran (la vente
-//      de l'autre compte n'est plus nette) ; le choix survit au rechargement ;
-//      la liste native (bancs plus anciens) dit la même valeur.
-//   B. Cacher les montants : (5 nov.) le bouton « Stream » de la tête, qui remplace
-//      l'œil (src/modeStream.js, montants cachés par défaut), puis CHAQUE écran —
+//   A. Les comptes dans Ventes (natif, 26 nov.) : chaque vente porte SON compte ;
+//      à l'ordinateur, le filtre « Compte » du tableau de « Terminées » montre les
+//      ventes de CE compte et elles seules (par n° de transaction). La rangée de
+//      puces d'avant n'est plus rendue (sans sélecteur, 20 nov.).
+//   B. Cacher les montants : l'interrupteur « Mode stream » de l'écran Menu (natif ;
+//      avant : le bouton de la tête, src/modeStream.js), puis CHAQUE écran —
 //      aucun nombre suivi de « € » ne reste lisible ; les N° restent ; mémorisé ;
 //      éteint, les montants reviennent.
 //   C. Appareils connectés : la liste rendue, « Cet appareil » sans bouton, un
@@ -22,6 +22,9 @@ require('./_porte-banc.cjs');
 //  `SHOTS=dossier` : une capture par étape (à REGARDER). `PARTIES=A,B,…`.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+// (26 nov., bancs natifs) L'app RÉELLE (« VRM natif », 19 nov.) : jamais le DOM d'avant le 17 nov. (échafaudage
+// `vrm_banc_dom_ancien`, _garde-reseau.cjs, src/designV2/reglage.js).
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 const path = require('path'), fs = require('fs');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const NV = require('./nouveau-vendeur.cjs');
@@ -55,36 +58,117 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
       const sombre = theme === 'sombre', tag = `${W}-${theme}`;
       // ── A. Les puces de compte ─────────────────────────────────────────────
       if (PARTIES.includes('A')) {
-        const { ctx, pg, tel } = await NV.ouvrir(nav, { W, sombre, base: base(), tab: 'plat_vinted' });
-        await pg.waitForSelector('[data-compte-puces]', { timeout: 15000 }).catch(() => {});
-        const p = await pg.evaluate(() => [...document.querySelectorAll('[data-compte-puces="vrm-sel-compte"] [data-compte-puce]')].map((b) => { const r = b.getBoundingClientRect(); return { v: b.getAttribute('data-compte-puce'), a: b.getAttribute('aria-checked'), h: r.height, top: r.top }; }));
-        dit(p.length === 3 && p[0].v === '*', `A ${tag} : la rangée « Tous » + 2 comptes`, JSON.stringify(p));
-        if (tel) dit(p.every((x) => x.h >= 43.5), `A ${tag} : 44 px au doigt`, JSON.stringify(p.map((x) => x.h)));
-        const carte = await pg.evaluate(() => { const c = document.querySelector('.vrm-market-space .vrm-fu-ecran, .vrm-market-space [data-carte-stats]'); return c ? c.getBoundingClientRect().top : null; });
-        if (p.length && carte != null) dit(p[0].top < carte, `A ${tag} : les puces sont AU-DESSUS de la carte`, `${p[0].top} vs ${carte}`);
+        // (26 nov., bancs natifs) La rangée de puces de compte de Ventes · Vinted (`[data-compte-puces="vrm-sel-compte"]`, 4 nov.)
+        // n'est plus rendue : Ventes est l'écran natif où TOUS les sites et comptes sont mêlés (« plus de sélecteur de
+        // plateforme », Julien, 20 nov. soir — docs/passation/2026-11-20-sans-selecteur.md) ; le choix du compte ne vivait plus
+        // que dans le menu d'un site, qui n'est plus jamais ouvert (`site === 'vinted'`). Ce qui reste, et qui est jugé :
+        //   · chaque vente porte SON compte (comptes séparés, jamais mélangés en silence) ;
+        //   · à l'ordinateur, le filtre « Compte » du tableau de « Terminées » (`data-tt-filtre="compte"`) montre les ventes de
+        //     CE compte et elles seules — jugé par IDENTITÉ (les n° de transaction du compte dans le jeu), jamais par le titre.
+        // (27 nov.) Le téléphone a de nouveau son filtre de compte, retenu par vendeur (plus bas).
+        const b0 = base();
+        const txDe = (uid) => (((b0.lignes.find((l) => l.id === `harvest_${uid}_orders_sold`) || {}).data || {}).payload || {}).my_orders.map((o) => String(o.transaction_id)).sort();
+        const tx111 = txDe('111'), tx222 = txDe('222');
+        const { ctx, pg, tel } = await NV.ouvrir(nav, { W, sombre, base: b0, tab: 'ventes' });
+        await pg.locator('[data-colis-onglet-choix="toutes"]').first().click({ timeout: 15000 });
+        await pg.waitForSelector('[data-toutes-vente]', { timeout: 15000 }).catch(() => {});
+        await attendre(800);
+        const rangees = () => pg.evaluate(() => [...document.querySelectorAll('[data-toutes-vente="vinted"]')].filter((r) => r.getClientRects().length).map((r) => ({ id: r.getAttribute('data-toutes-id'), compte: r.getAttribute('data-toutes-compte') })));
+        const r0 = await rangees();
+        const ids0 = r0.map((x) => x.id).sort();
+        dit(JSON.stringify(ids0) === JSON.stringify([...tx111, ...tx222].sort()), `A ${tag} : « Terminées » montre les ventes des DEUX comptes`, JSON.stringify({ vu: ids0, attendu: [...tx111, ...tx222] }));
+        dit(r0.every((x) => (tx111.includes(x.id) && x.compte === 'vendeuse_a') || (tx222.includes(x.id) && x.compte === 'vendeuse_b')), `A ${tag} : chaque vente porte SON compte`, JSON.stringify(r0));
         await capture(pg, `A-${tag}-avant`);
-        await pg.click('[data-compte-puces="vrm-sel-compte"] [data-compte-puce="222"]');
-        await attendre(600);
-        const apres = await pg.evaluate(() => ({ actif: (document.querySelector('[data-compte-puces="vrm-sel-compte"] [aria-checked="true"]') || {}).getAttribute && document.querySelector('[data-compte-puces="vrm-sel-compte"] [aria-checked="true"]').getAttribute('data-compte-puce'), select: (document.querySelector('#vrm-sel-compte') || {}).value, memo: localStorage.getItem('vrm_compte_choisi') }));
-        dit(apres.actif === '222' && apres.select === '222', `A ${tag} : un tap choisit le compte (puce et liste disent la même valeur)`, JSON.stringify(apres));
-        dit(/"vinted":"222"/.test(apres.memo || ''), `A ${tag} : mémorisé PAR SITE`, apres.memo);
-        await capture(pg, `A-${tag}-choisi`);
-        await pg.goto(`http://localhost:${NV.PORT}/?tab=plat_vinted`, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('[data-compte-puces]', { timeout: 15000 }).catch(() => {}); await attendre(800);
-        const rel = await pg.evaluate(() => { const b = document.querySelector('[data-compte-puces="vrm-sel-compte"] [aria-checked="true"]'); return b && b.getAttribute('data-compte-puce'); });
-        dit(rel === '222', `A ${tag} : le choix survit au rechargement`, rel);
-        // Un autre site ne reçoit pas ce choix.
-        await pg.goto(`http://localhost:${NV.PORT}/?tab=plat_ebay`, { waitUntil: 'domcontentloaded' }); await attendre(1500);
-        const memoEbay = await pg.evaluate(() => localStorage.getItem('vrm_compte_choisi'));
-        dit(!/"ebay"/.test(memoEbay || ''), `A ${tag} : un autre site ne reçoit pas le choix de Vinted`, memoEbay);
-        await pg.click('[data-compte-puces="vrm-sel-compte"] [data-compte-puce="*"]').catch(() => {});
+        // (5 déc., Julien : « on ne voit pas en fonction du compte » ; un seul contrôle) Le filtre « Compte » de Ventes est
+        // « Comptes » de la rangée Plateformes · Comptes du haut (src/natif/FiltrePlateformes.jsx), le MÊME au téléphone et à
+        // l'ordinateur : une feuille à cases, « Tous les comptes » puis chaque compte par IDENTITÉ (`vinted:{uid}`), jugé par
+        // n° de transaction, jamais par le titre. Retenu PAR VENDEUR sur l'appareil (`comptes:ventes`).
+        const filtreC = () => pg.evaluate(() => { const r = [...document.querySelectorAll('[data-fsc="ventes"]')].find((x) => x.getClientRects().length); const b = r && r.querySelector('[data-fsc-ouvrir="comptes"]'); if (!b) return null; const q = b.getBoundingClientRect(); return { v: r.getAttribute('data-fsc-comptes') || 'tous', h: Math.round(q.height), w: Math.round(q.width) }; });
+        const ouvrirC = async (p = pg) => { await p.locator('[data-fsc="ventes"] [data-fsc-ouvrir="comptes"]').filter({ visible: true }).first().click({ timeout: 8000 }); await p.waitForSelector('[data-fsc-feuille="comptes"] [data-fsc-choix="tous"]', { timeout: 8000 }).catch(() => {}); };
+        const fermerC = async (p = pg) => { await p.keyboard.press('Escape').catch(() => {}); await attendre(500); };
+        const choisirC = async (cle) => {
+          await ouvrirC();
+          await pg.locator('[data-fsc-feuille="comptes"] [data-fsc-choix="tous"]').filter({ visible: true }).first().click({ timeout: 8000 });
+          if (cle !== 'tous') await pg.locator(`[data-fsc-feuille="comptes"] [data-fsc-compte="${cle}"]`).filter({ visible: true }).first().click({ timeout: 8000 });
+          await fermerC(); await attendre(600);
+        };
+        const f0 = await filtreC();
+        dit(!!f0 && f0.v === 'tous', `A ${tag} : un filtre « Compte » est là${tel ? ' au téléphone' : ''}, « Tous les comptes » par défaut`, JSON.stringify(f0));
+        if (tel) dit(!!f0 && f0.h >= 44 && f0.w >= 44, `A ${tag} : le filtre « Compte » fait 44 px au doigt`, JSON.stringify(f0));
+        if (f0) {
+          await ouvrirC();
+          const opts = await pg.evaluate(() => [...document.querySelectorAll('[data-fsc-feuille="comptes"] [data-fsc-choix="tous"], [data-fsc-feuille="comptes"] [data-fsc-compte]')].filter((x) => x.getClientRects().length).map((x) => { const r = x.getBoundingClientRect(); return { c: x.getAttribute('data-fsc-compte') || 'tous', h: Math.round(r.height) }; }));
+          dit(opts.map((o) => o.c).join(',') === 'tous,vinted:111,vinted:222' && opts.every((o) => o.h >= 44), `A ${tag} : la feuille propose « Tous les comptes » puis chaque compte (44 px)`, JSON.stringify(opts));
+          await capture(pg, `A-${tag}-feuille`);
+          await fermerC();
+          await choisirC('vinted:222');
+          const r1 = await rangees();
+          dit(JSON.stringify(r1.map((x) => x.id).sort()) === JSON.stringify(tx222), `A ${tag} : le filtre « Compte » = vendeuse_b montre SES ventes et elles seules (par n° de transaction)`, JSON.stringify(r1));
+          dit(((await filtreC()) || {}).v === 'vinted:222', `A ${tag} : le filtre dit le compte choisi`);
+          await capture(pg, `A-${tag}-choisi`);
+          // Retenu PAR VENDEUR sur l'appareil, comme le choix du site (`vrm_filtre_plateformes`) : relu au retour — au téléphone
+          // ET à l'ordinateur (un seul filtre, 5 déc.).
+          const memo = await pg.evaluate(() => { try { return { v: JSON.parse(localStorage.getItem('vrm_filtre_plateformes') || '{}')['comptes:ventes'], uid: localStorage.getItem('vrm_local_owner') }; } catch (_) { return null; } });
+          dit(!!memo && memo.v && Array.isArray(memo.v.comptes) && memo.v.comptes.join() === 'vinted:222' && memo.v.vendeur === memo.uid, `A ${tag} : le choix est retenu pour CE vendeur`, JSON.stringify(memo));
+          const recharger = async () => { await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.locator('[data-colis-onglet-choix="toutes"]').first().click({ timeout: 15000 }); await pg.waitForSelector('[data-toutes-vente]', { timeout: 15000 }).catch(() => {}); await attendre(900); };
+          await recharger();
+          dit(JSON.stringify((await rangees()).map((x) => x.id).sort()) === JSON.stringify(tx222) && ((await filtreC()) || {}).v === 'vinted:222', `A ${tag} : relu au retour sur l'écran (même vendeur)`);
+          // Un AUTRE vendeur sur le même appareil : son choix ne vaut pas pour lui ⇒ « Tous les comptes ».
+          await pg.evaluate(() => { const o = JSON.parse(localStorage.getItem('vrm_filtre_plateformes') || '{}'); o['comptes:ventes'] = { ...o['comptes:ventes'], vendeur: 'un-autre-vendeur' }; localStorage.setItem('vrm_filtre_plateformes', JSON.stringify(o)); });
+          await recharger();
+          dit((await rangees()).length === ids0.length && ((await filtreC()) || {}).v === 'tous', `A ${tag} : le choix d'un autre vendeur ne s'applique pas`);
+          await pg.evaluate(() => { const o = JSON.parse(localStorage.getItem('vrm_filtre_plateformes') || '{}'); o['comptes:ventes'] = { vendeur: localStorage.getItem('vrm_local_owner'), comptes: ['vinted:222'] }; localStorage.setItem('vrm_filtre_plateformes', JSON.stringify(o)); });
+          await recharger();
+          await choisirC('tous');
+          dit((await rangees()).length === ids0.length && ((await filtreC()) || {}).v === 'tous', `A ${tag} : « Tous les comptes » rend toutes les ventes`);
+        }
         await ctx.close();
+        // Un compte EXCLU (`vinted_accounts_hidden`) n'apparaît jamais : ni ses ventes, ni un choix à son nom.
+        {
+          const b1 = base(); const m1 = b1.lignes.find((l) => l.id === 'main'); m1.data.vinted_accounts_hidden = ['222'];
+          const o1 = await NV.ouvrir(nav, { W, sombre, base: b1, tab: 'ventes' });
+          await o1.pg.locator('[data-colis-onglet-choix="toutes"]').first().click({ timeout: 15000 });
+          await o1.pg.waitForSelector('[data-toutes-vente]', { timeout: 15000 }).catch(() => {}); await attendre(900);
+          const r = await o1.pg.evaluate(() => ({ comptes: [...new Set([...document.querySelectorAll('[data-toutes-vente]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-toutes-compte')))], choix: document.querySelectorAll('[data-fsc-compte="vinted:222"]').length, filtre: (([...document.querySelectorAll('[data-fsc="ventes"]')].find((x) => x.getClientRects().length) || { getAttribute: () => '' }).getAttribute('data-fsc-options') || '').includes('222') ? 1 : 0 }));
+          dit(r.comptes.join(',') === 'vendeuse_a' && r.choix === 0 && r.filtre === 0, `A ${tag} : un compte exclu n'apparaît jamais (ni ses ventes, ni un choix « Compte »)`, JSON.stringify(r));
+          await o1.ctx.close();
+        }
+        // (27 nov., chasse aux bugs) DEUX COMPTES AU MÊME NOM (son étiquette « Julien » posée sur les deux, comme deux comptes
+        // Leboncoin au même prénom affiché) : deux choix, chacun SES ventes — par identité (uid), jamais par le nom.
+        {
+          const b2 = base(); const m2 = b2.lignes.find((l) => l.id === 'main'); m2.data.vinted_account_labels = { 111: 'Julien', 222: 'Julien' };
+          const o2 = await NV.ouvrir(nav, { W, sombre, base: b2, tab: 'ventes' });
+          await o2.pg.locator('[data-colis-onglet-choix="toutes"]').first().click({ timeout: 15000 });
+          await o2.pg.waitForSelector('[data-toutes-vente]', { timeout: 15000 }).catch(() => {}); await attendre(900);
+          await o2.pg.locator('[data-fsc="ventes"] [data-fsc-ouvrir="comptes"]').filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {});
+          await o2.pg.waitForSelector('[data-fsc-feuille="comptes"] [data-fsc-compte="vinted:222"]', { timeout: 8000 }).catch(() => {});
+          const opts = await o2.pg.evaluate(() => [...document.querySelectorAll('[data-fsc-feuille="comptes"] [data-fsc-choix="tous"], [data-fsc-feuille="comptes"] [data-fsc-compte]')].filter((x) => x.getClientRects().length).map((x) => ({ c: x.getAttribute('data-fsc-compte') || 'tous', t: (x.innerText || '').split('\n')[0].trim() })));
+          const libs = opts.filter((o) => o.c !== 'tous').map((o) => o.t);
+          dit(opts.map((o) => o.c).join(',') === 'tous,vinted:111,vinted:222' && new Set(libs).size === 2, `A ${tag} : deux comptes au même nom = deux choix, deux libellés`, JSON.stringify(opts));
+          await capture(o2.pg, `A-${tag}-meme-nom`);
+          await o2.pg.locator('[data-fsc-feuille="comptes"] [data-fsc-compte="vinted:222"]').filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {});
+          await o2.pg.keyboard.press('Escape').catch(() => {});
+          await attendre(700);
+          const r2 = await o2.pg.evaluate(() => [...document.querySelectorAll('[data-toutes-vente="vinted"]')].filter((r) => r.getClientRects().length).map((r) => r.getAttribute('data-toutes-id')).sort());
+          dit(JSON.stringify(r2) === JSON.stringify(tx222), `A ${tag} : le 2e « Julien » montre SES ventes et elles seules (jamais celles de l'autre)`, JSON.stringify({ vu: r2, attendu: tx222 }));
+          await o2.ctx.close();
+        }
       }
       // ── B. Cacher les montants ─────────────────────────────────────────────
       if (PARTIES.includes('B')) {
-        const { ctx, pg } = await NV.ouvrir(nav, { W, sombre, base: base(), tab: 'plat_vinted' });
+        // (26 nov., bancs natifs) Coque native : l'interrupteur « Mode stream » (`data-bouton-stream`, `data-stream-on`) est une
+        // rangée de l'écran Menu (`?tab=menu`, EcranMenu, App.jsx) — le bouton de la tête d'avant (`BoutonStream`) n'est rendu
+        // que par l'ancienne coque. Mêmes règles : chaque écran sans montant lisible, N° lisibles, mémorisé, éteint ⇒ revenus.
+        const { ctx, pg } = await NV.ouvrir(nav, { W, sombre, base: base(), tab: 'ventes' });
         await attendre(2500);
         const avant = await MONTANTS(pg);
-        dit(avant.n > 0, `B ${tag} : Ventes · Vinted montre des montants avant (le banc n'est pas vide)`, JSON.stringify(avant));
+        dit(avant.n > 0, `B ${tag} : Ventes montre des montants avant (le banc n'est pas vide)`, JSON.stringify(avant));
+        const menuStream = async () => {
+          await pg.goto(`http://localhost:${NV.PORT}/?tab=menu`, { waitUntil: 'domcontentloaded' });
+          await pg.waitForSelector('[data-bouton-stream]', { timeout: 15000 });
+          await attendre(300);
+        };
+        await menuStream();
         await pg.click('[data-bouton-stream]');
         await attendre(400);
         let pire = null, totalNums = 0;
@@ -98,14 +182,17 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
           if (['journee', 'compta', 'ventes'].includes(e)) await capture(pg, `B-${tag}-${e}`);
         }
         dit(totalNums > 0, `B ${tag} : les N° restent lisibles`, totalNums);
-        const etat = await pg.evaluate(() => ({ racine: document.documentElement.getAttribute('data-stream'), memo: localStorage.getItem('vrm_stream'), bouton: (document.querySelector('[data-bouton-stream]') || {}).getAttribute && document.querySelector('[data-bouton-stream]').getAttribute('aria-pressed') }));
-        dit(etat.racine === '1' && etat.memo === '1' && etat.bouton === 'true', `B ${tag} : mémorisé sur l'appareil, le bouton « Stream » le dit`, JSON.stringify(etat));
-        // Rendu à la main : les montants reviennent sans recharger.
-        await pg.goto(`http://localhost:${NV.PORT}/?tab=plat_vinted`, { waitUntil: 'domcontentloaded' }); await attendre(2200);
+        await menuStream();
+        const etat = await pg.evaluate(() => ({ racine: document.documentElement.getAttribute('data-stream'), memo: localStorage.getItem('vrm_stream'), bouton: (document.querySelector('[data-bouton-stream]') || { getAttribute: () => null }).getAttribute('data-stream-on') }));
+        dit(etat.racine === '1' && etat.memo === '1' && etat.bouton === '1', `B ${tag} : mémorisé sur l'appareil, l'interrupteur « Stream » le dit`, JSON.stringify(etat));
+        // Éteint à la main : les montants reviennent SANS recharger (l'onglet Ventes rejoint par la navigation de l'app).
         await pg.click('[data-bouton-stream]'); await attendre(400);
+        await pg.locator(W < 600 ? '[data-n-onglet="ventes"]' : '[data-n-laterale] [data-n-entree="ventes"], [data-n-laterale] [data-nav-entree="ventes"]').first().click();
+        await pg.waitForSelector('[data-tache="ventes"]', { timeout: 15000 }).catch(() => {}); await attendre(2200);
         const rendu = await MONTANTS(pg);
         dit(rendu.n > 0, `B ${tag} : « Stream » éteint rend les montants`, JSON.stringify(rendu));
         // Une valeur qui CHANGE pendant que c'est caché reste cachée (React réécrit le nœud).
+        await menuStream();
         await pg.click('[data-bouton-stream]'); await attendre(300);
         await pg.evaluate(() => { const d = document.createElement('div'); d.id = 'banc-montant'; d.className = 'vrm-main'; document.body.appendChild(d); d.textContent = '12'; const s = document.createElement('span'); s.textContent = ' €'; d.appendChild(s); });
         await attendre(100);
@@ -158,15 +245,19 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
           }
           if (PARTIES.includes('D')) {
             await pg.click('[data-deconnexion-partout]', { timeout: 8000 }).catch((e) => dit(false, `D ${tag} : « Se déconnecter partout » se touche`, String(e.message).split('\n')[0]));
-            await FEUILLE(pg).getByRole('button', { name: 'Se déconnecter partout' }).waitFor({ timeout: 5000 }).catch(() => {});
+            // (26 nov.) Sous charge (CI : trois bancs à la fois), la feuille de confirmation met plus de 5 s à venir : on attend
+            // le FAIT (la feuille, puis l'appel), 20 s au plus — jamais un délai qui décide du résultat.
+            await FEUILLE(pg).getByRole('button', { name: 'Se déconnecter partout' }).waitFor({ timeout: 20000 }).catch(() => {});
             await capture(pg, `D-${tag}-confirmer`);
-            await FEUILLE(pg).getByRole('button', { name: 'Se déconnecter partout' }).click({ timeout: 5000 }).catch(() => {});
+            await FEUILLE(pg).getByRole('button', { name: 'Se déconnecter partout' }).click({ timeout: 20000 }).catch(() => {});
             // (11 nov.) Attendre le FAIT (l'appel parti, puis la session effacée sur un oui) plutôt qu'un délai fixe :
             // sur une machine chargée, 2,6 s ne suffisaient pas (rouges changeants d'un passage à l'autre).
             for (let i = 0; i < 40 && !logouts.length; i++) await attendre(200);
             if (issue === 'oui') await pg.waitForFunction(() => { try { return !localStorage.getItem('vrm_session'); } catch (_) { return true; } }, null, { timeout: 8000 }).catch(() => {});
             await attendre(800);
-            const reste = await pg.evaluate(() => { try { return !!localStorage.getItem('vrm_session'); } catch (_) { return null; } });
+            // Un oui recharge la page (déconnexion) : la lecture se refait sur la page d'APRÈS, jamais pendant la navigation.
+            const lireReste = () => pg.evaluate(() => { try { return !!localStorage.getItem('vrm_session'); } catch (_) { return null; } });
+            let reste; for (let i = 0; i < 5; i++) { try { await pg.waitForLoadState('domcontentloaded'); reste = await lireReste(); break; } catch (_) { await attendre(500); } }
             dit(logouts.length === 1 && /scope=global/.test(logouts[0]), `D ${tag} (${issue}) : un seul appel, scope=global`, JSON.stringify(logouts));
             if (issue === 'panne') dit(reste === true, `D ${tag} : une panne de Supabase n'efface RIEN ici`, reste);
             else dit(reste === false, `D ${tag} : un oui efface la session de ce navigateur`, reste);
@@ -184,11 +275,12 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
           { at: t(3), type: 'republication', site: 'vinted', compte: '111', cle: { item: '77777', ancien: '51001' }, resultat: 'ok' },
           { at: t(30), type: 'ebay_retrait', site: 'ebay', compte: 'principal', cle: { sku: 'VRM-12' }, resultat: 'ok' },
         ] }) }));
-        await pg.goto(`http://localhost:${NV.PORT}/?tab=settings&vue=compte`, { waitUntil: 'domcontentloaded' }); await attendre(1800);
-        await pg.click('[data-onglets-reglages] [data-vue="compte"]').catch(() => {}); await attendre(400);   // (8 nov.) `?vue=compte` n'est lu qu'au premier chargement
-        await pg.click('[data-sous-ouvrir="journal-vrm"]').catch(() => {});
-        await pg.waitForSelector('[data-journal-ligne]', { timeout: 8000 }).catch(() => {});
-        const L = await pg.evaluate(() => [...document.querySelectorAll('[data-journal-ligne]')].map((l) => ({ type: l.getAttribute('data-journal-ligne'), res: l.getAttribute('data-journal-resultat'), txt: l.innerText.replace(/\s+/g, ' ') })));
+        // (26 nov., bancs natifs) Paramètres natif : « Journal : ce que VRM a fait » est une rubrique de « Tes données »
+        // (src/parametres/categories.js) ; elle s'ouvre par son lien profond `reglage=journal-vrm`. Les lignes se lisent
+        // VISIBLES (une ligne montée mais cachée rend son texte collé : « N°4 » + « 20:11 » = « N°420:11 »).
+        await pg.goto(`http://localhost:${NV.PORT}/?tab=settings&reglage=journal-vrm`, { waitUntil: 'domcontentloaded' }); await attendre(1800);
+        await pg.waitForSelector('[data-journal-ligne]', { state: 'visible', timeout: 8000 }).catch(() => {});
+        const L = await pg.evaluate(() => [...document.querySelectorAll('[data-journal-ligne]')].filter((l) => l.getClientRects().length).map((l) => ({ type: l.getAttribute('data-journal-ligne'), res: l.getAttribute('data-journal-resultat'), txt: l.innerText.replace(/\s+/g, ' ') })));
         dit(L.length === 4, `E ${tag} : 4 lignes`, JSON.stringify(L));
         dit(L[0] && /N°4\b/.test(L[0].txt), `E ${tag} : le N° vient de la fiche de l'identifiant (51003 ⇒ N°4)`, L[0] && L[0].txt);
         dit(L[1] && !/N°/.test(L[1].txt) && /99999/.test(L[1].txt), `E ${tag} : un identifiant sans fiche n'a JAMAIS de N°`, L[1] && L[1].txt);
@@ -198,12 +290,13 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
         dit(trous.pasLu && trous.non === 2, `E ${tag} : ce qui n'a pas pu être lu et ce qui n'est pas noté est dit`, JSON.stringify(trous));
         await capture(pg, `E-${tag}-journal`);
         await pg.click('[data-journal-type="ebay"]'); await attendre(300);
-        const nE = await pg.evaluate(() => document.querySelectorAll('[data-journal-ligne]').length);
+        const nE = await pg.evaluate(() => [...document.querySelectorAll('[data-journal-ligne]')].filter((l) => l.getClientRects().length).length);
         dit(nE === 1, `E ${tag} : filtre eBay`, nE);
         await pg.click('[data-journal-type="tous"]'); await attendre(300);
-        await pg.click('[data-compte-puces="vrm-journal-compte"] [data-compte-puce="111"]').catch(() => {});
+        // (4 déc., lot selecteur-comptes) la rangée de puces est devenue LE choix de compte : on l'ouvre, puis on touche la ligne.
+        await pg.click('[data-compte-puces="vrm-journal-compte"] [data-compte-puce-choisi]').catch(() => {}); await pg.click('[data-cc-feuille] [data-compte-puce="111"] button').catch(() => {});
         await attendre(300);
-        const n111 = await pg.evaluate(() => [...document.querySelectorAll('[data-journal-ligne]')].length);
+        const n111 = await pg.evaluate(() => [...document.querySelectorAll('[data-journal-ligne]')].filter((l) => l.getClientRects().length).length);
         dit(n111 === 2, `E ${tag} : filtre de compte (2 lignes du compte 111)`, n111);
         await ctx.close();
       }

@@ -69,7 +69,7 @@ async function verifier(OBJ, SRC) {
   dit(r && r.ventes === null, 'R10 bénéfice nul ⇒ pas de moyenne — ' + JSON.stringify(r));
   // ── B : le branchement ────────────────────────────────────────────────────
   const carte = sansCommentaires(SRC.carte), branche = sansCommentaires(SRC.branche), auj = sansCommentaires(SRC.auj);
-  dit(/n: R\.n, nCout: CB\.nCout \}/.test(carte), 'B1 la case « Bénéfice brut » publie nCout');
+  dit(/n: R\.n, nCout: CB\.nCout\b/.test(carte), 'B1 la case « Bénéfice brut » publie nCout');
   dit(/type === 'benefice' \? \{ n: N\.n, nCout: N\.nCout \}/.test(branche), 'B2 Aujourd’hui passe nCout pour le bénéfice');
   dit(/valeurSel\('ventes', 'mois', SEL_TOUT\)/.test(branche) && /N\.valeur != null && !N\.partiel \? N\.valeur : null/.test(branche), 'B3 le vendu : le nombre de ventes du MOIS lu en entier, sinon rien');
   dit(/resteEnVentes\(prog, mois, maintenant\)/.test(branche), 'B4 la règle resteEnVentes est appelée (aucune seconde somme)');

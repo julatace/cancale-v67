@@ -10,43 +10,30 @@
 // Un toast à la fois : l'écran rend le dernier (clé = son identité) ; le précédent sort.
 // Exemple :
 //   {fait ? <Toast key={fait.id} message={`Marqué envoyé · N° ${fait.numero}`} onAnnuler={() => defaire(fait)} onFin={() => setFait(null)}/> : null}
+// (3 déc., popups-beaux — Julien : « Île dynamique … applique à tout ») Le message passe par l'ÎLE (src/natif/Ile.jsx, une
+// file pour toute l'app) : la pilule noire en haut ; « Annuler » y est un bouton de 44 px. Les mêmes props, le même contrat :
+// `onFin` une fois, quand l'île est partie (son temps, un toucher, « Annuler »). Le compte du temps commence quand l'île
+// s'OUVRE (une autre peut passer avant). Ce composant ne dessine plus rien sur place.
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { createPortal } from 'react-dom';
-import { cx, useDernier } from './outils.js';
-import { usePlaceBas } from './zoneMessages.js';   // (23 nov.) au téléphone, DANS le flux au-dessus de la barre : rien n'est recouvert
+import { useDernier } from './outils.js';
+import { montrerIle, retirerIle, majIle } from './ile.js';
 
 export function Toast({ message, onAnnuler = null, libelleAnnuler = '', onFin = null, duree = 10000, className = '' }) {
   const refFin = useDernier(onFin);
-  const [tenu, setTenu] = React.useState(false);
-  const reste = React.useRef(duree), depuis = React.useRef(0);
-  const placeBas = usePlaceBas();
+  const refAnnuler = useDernier(onAnnuler);
+  const id = React.useRef(0);
+  const texte = typeof message === 'string' || typeof message === 'number' ? String(message) : '';
   React.useEffect(() => {
-    if (tenu) return undefined;
-    depuis.current = Date.now();
-    const t = setTimeout(() => { const f = refFin.current; if (f) f(); }, Math.max(0, reste.current));
-    return () => { clearTimeout(t); reste.current -= Date.now() - depuis.current; };
-  }, [tenu, refFin]);
-  const corps = (
-    <div
-      className={cx('n-toast', className)}
-      data-n-toast-place={placeBas ? 'bas' : undefined}
-      role="status"
-      aria-live="polite"
-      onPointerEnter={() => setTenu(true)}
-      onPointerLeave={() => setTenu(false)}
-      onFocus={() => setTenu(true)}
-      onBlur={() => setTenu(false)}
-    >
-      <span className="n-toast-message">{message}</span>
-      {onAnnuler ? (
-        <button type="button" className="n-toast-action" onClick={() => { onAnnuler(); const f = refFin.current; if (f) f(); }}>
-          {libelleAnnuler || tr('natif.annuler')}
-        </button>
-      ) : null}
-    </div>
-  );
-  return placeBas ? createPortal(corps, placeBas) : corps;
+    const action = onAnnuler ? [{ libelle: libelleAnnuler || tr('natif.annuler'), faire: () => { const f = refAnnuler.current; if (f) f(); }, attrs: { 'data-n-toast-annuler': '' } }] : [];
+    if (id.current && majIle(id.current, { t1: texte, actions: action })) return undefined;
+    id.current = montrerIle({ t1: texte, icone: 'check', sorte: 'toast', duree, actions: action, attrs: { 'data-n-toast': className || '' },
+      onFin: () => { id.current = 0; const f = refFin.current; if (f) f(); } });
+    return undefined;
+  }, [texte, !!onAnnuler, libelleAnnuler]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Le composant retiré par son écran avant la fin : l'île part avec lui (sans rappeler `onFin`, l'écran le sait déjà).
+  React.useEffect(() => () => { const i = id.current; id.current = 0; if (i) { refFin.current = null; retirerIle(i, 'demontee'); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
 }
 
 export default Toast;

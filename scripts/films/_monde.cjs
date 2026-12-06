@@ -26,9 +26,9 @@ const STATUT_ROUTE = "Colis en cours d'acheminement";
 const STATUT_FINAL = 'Commande finalisée';
 
 const COMPTES = [
-  { id: 1, vinted_user_id: '4101', login: 'atelier.basket', domain: 'www.vinted.fr' },
-  { id: 2, vinted_user_id: '4102', login: 'paires_du_dimanche', domain: 'www.vinted.fr' },
-  { id: 3, vinted_user_id: '4103', login: 'semelle.club', domain: 'www.vinted.fr' },
+  { id: 1, vinted_user_id: '4101', login: 'vendeur_1', domain: 'www.vinted.fr' },
+  { id: 2, vinted_user_id: '4102', login: 'vendeur_2', domain: 'www.vinted.fr' },
+  { id: 3, vinted_user_id: '4103', login: 'vendeur_3', domain: 'www.vinted.fr' },
 ].map((c, i) => ({ ...c, updated_at: ilYaH(0.2 + i * 0.1), created_at: ilYaJ(200 - i * 40) }));
 const U = COMPTES.map((c) => c.vinted_user_id);
 
@@ -63,8 +63,20 @@ const CATALOGUE = [
   ['Salomon Speedcross noire', 'Salomon', 42, 79, 'course_noir'],
   ['Puma Palermo verte', 'Puma', 41, 60, 'basse_vert'],
 ];
-// Une adresse PAR ANNONCE (deux fiches au même fichier seraient la même paire, §5).
-const PHOTO = (cle, vue = 1, id = 'x') => `https://images1.vinted.net/t/${id}/${cle}_${vue}.jpg`;
+// (5 déc., lot films-exemple) Les PHOTOS : uniquement celles de public/exemple/ (CC0 / domaine public, CREDITS.md), servies
+// par le tournage lui-même (dist/exemple/, même origine que l'app) — plus aucune adresse images1.vinted.net, même factice.
+// Une photo = UNE paire (deux fiches au même fichier seraient la même paire, §5) : 21 photos pour les paires les plus vues
+// (achats, ventes à expédier et en route, premières annonces) ; les autres gardent la vignette neutre de l'app, comme le mode
+// exemple (src/exempleDonnees.js). Le titre d'une paire photographiée dit ce que montre SA photo.
+const { PHOTOS_EXEMPLE } = require('../../src/exemplePhotos.js');
+const ORIGINE = `http://127.0.0.1:${Number(process.env.FILMS_PORT) || 9811}`;
+const PHOTO = (k) => (Number.isInteger(k) && k >= 0 && k < PHOTOS_EXEMPLE.length ? `${ORIGINE}/exemple/${PHOTOS_EXEMPLE[k].fichier}-400.webp` : null);
+const VU = (k) => (PHOTO(k) ? PHOTOS_EXEMPLE[k] : null);
+const titreVu = (k, avant) => { const d = VU(k); return d ? `${d.marque} ${d.modele} ${d.couleur}` : avant; };
+// Qui a quelle photo : achats 0-3, ventes à expédier 4-5, en route 6-8, annonces en ligne N° 1 à 12 : 9-20.
+const K_ACHAT = { a1: 0, a2: 1, a3: 2, a4: 3 };
+const K_VENTE = { 81001: 4, 81002: 5, 81003: 6, 81004: 7, 81005: 8 };
+const K_ANNONCE = (i) => (i < 12 ? 9 + i : null);
 const achatDe = (prix) => Math.round(prix * 0.52 / 5) * 5;
 
 // `partis` : des ventes à expédier dont le colis est parti (le temps a passé).
@@ -75,12 +87,13 @@ function monde({ partis = [] } = {}) {
   const parCompte = { [U[0]]: [], [U[1]]: [], [U[2]]: [] };
   // Les annonces EN LIGNE : N° 1 à 22 (les autres sont vendues, plus bas).
   const annonce = (i, id, compte, n) => {
-    const [titre, marque, taille, prix, ph] = CATALOGUE[i];
-    const t = `${titre} T${taille}`;
-    num[id] = { numero: String(n), title: t, price: prix, buyPrice: achatDe(prix), photo: PHOTO(ph, 1, id), numberedAt: ilYaJ(1 + i * 0.75), accountId: compte };
-    details[id] = { description: 'Très bon état, portées quelques fois. Envoi soigné sous 24 h.', photos: [PHOTO(ph, 1, id), PHOTO(ph, 2, id), PHOTO(ph, 3, id)] };
+    const [titre, marqueCat, taille, prix] = CATALOGUE[i];
+    const k = K_ANNONCE(i), ph = PHOTO(k), marque = VU(k) ? VU(k).marque : marqueCat;
+    const t = `${titreVu(k, titre)} T${taille}`;
+    num[id] = { numero: String(n), title: t, price: prix, buyPrice: achatDe(prix), photo: ph, numberedAt: ilYaJ(1 + i * 0.75), accountId: compte };
+    details[id] = { description: 'Très bon état, portées quelques fois. Envoi soigné sous 24 h.', photos: ph ? [ph] : [] };
     return { id: Number(id), title: t, price: { amount: prix.toFixed(1), currency_code: 'EUR' }, brand_title: marque, size_title: String(taille), status: i % 3 ? 'Très bon état' : 'Neuf sans étiquette',
-      is_closed: false, is_hidden: false, is_draft: false, photo: { url: PHOTO(ph, 1, id), thumbnails: [{ type: 'thumb310x430', url: PHOTO(ph, 1, id) }] }, photos: [{ url: PHOTO(ph, 1, id) }],
+      is_closed: false, is_hidden: false, is_draft: false, photo: ph ? { url: ph, thumbnails: [{ type: 'thumb310x430', url: ph }] } : null, photos: ph ? [{ url: ph }] : [],
       view_count: 30 + ((i * 37) % 160), favourite_count: (i * 7) % 13, created_at_ts: ts(2 + i * 1.5) };
   };
   const enLigne = [];
@@ -94,10 +107,11 @@ function monde({ partis = [] } = {}) {
   const ventes = { [U[0]]: [], [U[1]]: [], [U[2]]: [] };
   const txns = [];
   const vente = ({ tx, i, compte, statut, tus, jours, n, item, code = 230, verse = null }) => {
-    const [titre, , taille, prix, ph] = CATALOGUE[i];
-    const t = `${titre} T${taille}`;
-    if (item && !num[item]) { num[item] = { numero: String(n), title: t, price: prix, buyPrice: achatDe(prix), photo: PHOTO(ph, 1, item), numberedAt: ilYaJ(Math.min(jours + 1.5, 18.2)), accountId: compte }; }
-    const o = { transaction_id: tx, id: tx, title: t, price: { amount: prix.toFixed(2), currency_code: 'EUR' }, status: statut, date: ilYaJ(jours), photo: { url: PHOTO(ph, 1, item) } };
+    const [titre, , taille, prix] = CATALOGUE[i];
+    const k = K_VENTE[tx], ph = PHOTO(k);
+    const t = `${titreVu(k, titre)} T${taille}`;
+    if (item && !num[item]) { num[item] = { numero: String(n), title: t, price: prix, buyPrice: achatDe(prix), photo: ph, numberedAt: ilYaJ(Math.min(jours + 1.5, 18.2)), accountId: compte }; }
+    const o = { transaction_id: tx, id: tx, title: t, price: { amount: prix.toFixed(2), currency_code: 'EUR' }, status: statut, date: ilYaJ(jours), photo: ph ? { url: ph } : null };
     // La transaction lue (preuve de vente et identité : son item_id).
     txns.push({ id: `harvest_${compte}_txn_${tx}`, data: { capturedAt: ilYaH(1), payload: { transaction: { id: tx, item_id: Number(item), status: verse != null ? 450 : code, status_title: statut, status_updated_at: ilYaJ(verse != null ? verse : jours) } } } });
     if (tus) o.transaction_user_status = tus;
@@ -130,10 +144,10 @@ function monde({ partis = [] } = {}) {
   });
   // Les achats : deux au point relais (codes lus), deux en route.
   const achats = [
-    { transaction_id: 92001, conversation_id: 93001, title: 'Nike Air Max 1 blanche T42', price: { amount: '38.00', currency_code: 'EUR' }, status: STATUT_RELAIS, transaction_user_status: 'needs_action', date: ilYaJ(4), photo: { url: PHOTO('course_blanc', 2, 'a1') } },
-    { transaction_id: 92002, conversation_id: 93002, title: 'Adidas Handball Spezial T41', price: { amount: '41.00', currency_code: 'EUR' }, status: STATUT_RELAIS, transaction_user_status: 'needs_action', date: ilYaJ(3), photo: { url: PHOTO('basse_vert', 2, 'a2') } },
-    { transaction_id: 92003, conversation_id: 93003, title: 'New Balance 1906R argent T43', price: { amount: '55.00', currency_code: 'EUR' }, status: 'Le vendeur a expédié la commande', transaction_user_status: 'waiting', date: ilYaJ(2), photo: { url: PHOTO('course_argent', 2, 'a3') } },
-    { transaction_id: 92004, conversation_id: 93004, title: 'Asics GT-2160 grise T42', price: { amount: '47.00', currency_code: 'EUR' }, status: 'Le vendeur a expédié la commande', transaction_user_status: 'waiting', date: ilYaJ(1), photo: { url: PHOTO('course_gris', 2, 'a4') } },
+    { transaction_id: 92001, conversation_id: 93001, title: `${titreVu(K_ACHAT.a1, 'Nike Air Max 1 blanche')} T42`, price: { amount: '38.00', currency_code: 'EUR' }, status: STATUT_RELAIS, transaction_user_status: 'needs_action', date: ilYaJ(4), photo: { url: PHOTO(K_ACHAT.a1) } },
+    { transaction_id: 92002, conversation_id: 93002, title: `${titreVu(K_ACHAT.a2, 'Adidas Handball Spezial')} T41`, price: { amount: '41.00', currency_code: 'EUR' }, status: STATUT_RELAIS, transaction_user_status: 'needs_action', date: ilYaJ(3), photo: { url: PHOTO(K_ACHAT.a2) } },
+    { transaction_id: 92003, conversation_id: 93003, title: `${titreVu(K_ACHAT.a3, 'New Balance 1906R argent')} T43`, price: { amount: '55.00', currency_code: 'EUR' }, status: 'Le vendeur a expédié la commande', transaction_user_status: 'waiting', date: ilYaJ(2), photo: { url: PHOTO(K_ACHAT.a3) } },
+    { transaction_id: 92004, conversation_id: 93004, title: `${titreVu(K_ACHAT.a4, 'Asics GT-2160 grise')} T42`, price: { amount: '47.00', currency_code: 'EUR' }, status: 'Le vendeur a expédié la commande', transaction_user_status: 'waiting', date: ilYaJ(1), photo: { url: PHOTO(K_ACHAT.a4) } },
   ];
   const dateLimite = (j) => new Date(T0 + j * J).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' }) + ' 23 h 59';
   // Les meubles du Stock (2D) et les cases : N°1 à 12 rangés.
@@ -146,8 +160,10 @@ function monde({ partis = [] } = {}) {
   [13, 14, 15, 23].forEach((n, k) => { slots[String(n)] = { m: 'm2', i: k }; });
   slots['24'] = { m: 'm1', i: 11 }; delete slots['12'];
 
+  // (5 déc.) Plus de `vinted_dark` dans `main` : relu du nuage au premier chargement, il repassait en clair le
+  // 2e écran d'un plateau (Stock, Argent) tourné en sombre. Le film choisit seul (`sombre` de Film).
   lignes.push({ id: 'main', data: {
-    vinted_dark: false, vinted_accounts_hidden: [], vinted_pickup_done: {}, vinted_ship_done: {},
+    vinted_accounts_hidden: [], vinted_pickup_done: {}, vinted_ship_done: {},
     vrm_colis_collected: [], vrm_colis_collected_at: {},
     vinted_annonce_numeros: num, vinted_used_numeros: Array.from({ length: 44 }, (_, k) => k + 1),
     vrm_meubles: meubles, vrm_slots: slots,
@@ -160,35 +176,38 @@ function monde({ partis = [] } = {}) {
     lignes.push({ id: `harvest_${u}_orders_sold`, data: { capturedAt: partis.length ? iso(T0) : ilYaH(0.15), payload: { my_orders: ventes[u] } } });
   }
   lignes.push({ id: `harvest_${U[0]}_orders_purchased`, data: { capturedAt: ilYaH(0.15), payload: { my_orders: achats } } });
+  // (5 déc.) Les deux autres comptes n'ont rien acheté, et c'est LU (sinon Achats dit « en cours de lecture : ouvre Vinted »).
+  for (const u of [U[1], U[2]]) lignes.push({ id: `harvest_${u}_orders_purchased`, data: { capturedAt: ilYaH(0.2), payload: { my_orders: [] } } });
   lignes.push(...txns);
   lignes.push({ id: 'vinted_item_details', data: details });
   // Les bordereaux reçus par e-mail (prêts à imprimer).
-  for (const [tx, compte, titre, j] of [[81001, 'atelier.basket', 'Asics Japan S blanche T40', 2], [81002, 'paires_du_dimanche', 'New Balance 530 argent T41', 3]]) {
+  for (const [tx, compte, titre, j] of [[81001, 'vendeur_1', 'Asics Japan S blanche T40', 2], [81002, 'vendeur_2', 'New Balance 530 argent T41', 3]]) {
     lignes.push({ id: `email_bord_${tx}`, data: { transaction: String(tx), filename: `bordereau-${tx}.pdf`, pdfB64: BORDEREAU_PDF, suivi: String(61840000 + tx % 1000 * 7), modele: titre, account: compte, receivedAt: ilYaH(6), dateLimite: dateLimite(j), type: 'vinted', transporteur: 'mondialrelay' } });
   }
   // Les codes de retrait (lus dans les conversations par l'extension).
   lignes.push({ id: 'panel_colis_relais', data: {
-    92001: { code: '480215', lieu: 'Relais du Marché, 14 rue des Glycines, 35000 Rennes', transporteur: 'mondialrelay', at: ilYaH(20), url: 'https://www.vinted.fr/inbox/93001' },
-    92002: { code: '731904', lieu: 'Presse du Canal, 9 quai des Mariniers, 35000 Rennes', transporteur: 'relaiscolis', at: ilYaH(30), url: 'https://www.vinted.fr/inbox/93002' },
+    92001: { code: '480215', lieu: 'Relais Exemple, 14 rue des Glycines, 99999 Villexemple', transporteur: 'mondialrelay', at: ilYaH(20), url: 'https://www.vinted.fr/inbox/93001' },
+    92002: { code: '731904', lieu: 'Point Fictif, 9 quai des Mariniers, 99999 Villexemple', transporteur: 'relaiscolis', at: ilYaH(30), url: 'https://www.vinted.fr/inbox/93002' },
   } });
   // Un colis Mondial Relay hors Vinted (e-mail du transporteur), au même point.
-  lignes.push({ id: 'email_track_mondialrelay_57203318', data: { carrier: 'mondialrelay', status: 'disponible', suivi: '57203318', code: '259036', lieu: 'Relais du Marché\n14 rue des Glycines\n35000 Rennes', subject: 'Votre colis est disponible', receivedAt: ilYaH(26), arriveLe: ilYaH(26), dateLimite: iso(T0 + 6 * J) } });
+  lignes.push({ id: 'email_track_mondialrelay_57203318', data: { carrier: 'mondialrelay', status: 'disponible', suivi: '57203318', code: '259036', lieu: 'Relais Exemple\n14 rue des Glycines\n99999 Villexemple', subject: 'Votre colis est disponible', receivedAt: ilYaH(26), arriveLe: ilYaH(26), dateLimite: iso(T0 + 6 * J) } });
   // Le porte-monnaie.
   lignes.push({ id: `harvest_${U[0]}_billing`, data: { capturedAt: ilYaH(0.15), payload: { user_balance: { available_amount: { amount: '186.40' }, escrow_amount: { amount: '233.00' } } } } });
   // Messages.
   const conv = (id, login, desc, unread, h) => ({ id, unread, updated_at: ilYaH(h), description: desc, opposite_user: { id: 6000 + id, login } });
-  lignes.push({ id: `harvest_${U[0]}_inbox`, data: { capturedAt: ilYaH(0.15), payload: { conversations: [conv(501, 'lucie_r', 'Bonjour, vous feriez 70 € ?', true, 0.6), conv(502, 'tom.vintage', 'Super, bien reçues, merci !', false, 20)] } } });
-  // (13 nov., lot 49) Le fil de lucie_r, lu par l'extension (forme `harvest_{uid}_conv_{id}`) : une question, une offre.
+  lignes.push({ id: `harvest_${U[0]}_inbox`, data: { capturedAt: ilYaH(0.15), payload: { conversations: [conv(501, 'mme.martin', 'Bonjour, vous feriez 70 € ?', true, 0.6), conv(502, 'acheteur_2', 'Super, bien reçues, merci !', false, 20)] } } });
+  // (13 nov., lot 49) Le fil de mme.martin, lu par l'extension (forme `harvest_{uid}_conv_{id}`) : une question, une offre.
+  // (5 déc.) Son titre est celui de l'annonce 7100 (N°1, titre tiré de sa photo) : la fiche et le fil disent la même paire.
   const msg = (uid, body, h, id) => ({ id, entity_type: 'message', created_at_ts: ilYaH(h), entity: { id, user_id: uid, body, created_at_ts: ilYaH(h) } });
   lignes.push({ id: `harvest_${U[0]}_conv_501`, data: { capturedAt: ilYaH(0.15), payload: { conversation: {
-    id: 501, opposite_user: { id: 6501, login: 'lucie_r' }, transaction: { id: 94501, item_id: 7100, item_title: 'Nike Air Max 90 blanche T42' }, description: 'Nike Air Max 90 blanche T42', allow_reply: true,
+    id: 501, opposite_user: { id: 6501, login: 'mme.martin' }, transaction: { id: 94501, item_id: 7100, item_title: enLigne[0].title }, description: enLigne[0].title, allow_reply: true,
     messages: [
       msg(6501, 'Bonjour ! Elles taillent normalement ?', 2.2, 1),
       msg(Number(U[0]), 'Bonjour, oui, taille normale. Portées deux fois.', 2.0, 2),
       msg(6501, 'Bonjour, vous feriez 70 € ?', 0.6, 3),
       { id: 4, entity_type: 'offer_request_message', created_at_ts: ilYaH(0.6), entity: { id: 4, user_id: 6501, current: true, status: 10, status_title: '', price: { amount: '70.0', currency_code: 'EUR' }, transaction_id: 94501, offer_request_id: 501 } },
     ] } } } });
-  lignes.push({ id: `harvest_${U[1]}_inbox`, data: { capturedAt: ilYaH(0.2), payload: { conversations: [conv(601, 'maxime_44', 'Elle taille normalement ?', true, 1.4)] } } });
+  lignes.push({ id: `harvest_${U[1]}_inbox`, data: { capturedAt: ilYaH(0.2), payload: { conversations: [conv(601, 'm.dupont', 'Elle taille normalement ?', true, 1.4)] } } });
   // Leboncoin.
   const LBC = '6b1c0a00-0000-4000-8000-0000000001bc';
   lignes.push({ id: 'lbc_accounts', data: { accounts: { ['lbc-account:' + LBC]: { id: 'lbc-account:' + LBC, name: 'Atelier Basket', type: 'particulier', sessionAt: ilYaH(3) } }, updatedAt: ilYaH(1) } });
@@ -204,7 +223,7 @@ function monde({ partis = [] } = {}) {
   const K1 = 'e1b2c3d4e5f60001';
   const cmd = (orderId, titre, total, frais, j) => ({ orderId, orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'FULFILLED', creationDate: ilYaJ(j), cancelStatus: { cancelState: 'NONE_REQUESTED' }, lineItems: [{ sku: '', title: titre }],
     pricingSummary: { total: { value: (total + 6.5).toFixed(2), currency: 'EUR' }, priceSubtotal: { value: total.toFixed(2), currency: 'EUR' } }, paymentSummary: { totalDueSeller: { value: total.toFixed(2), currency: 'EUR' }, payments: [{ paymentStatus: 'PAID' }] }, totalMarketplaceFee: { value: frais.toFixed(2), currency: 'EUR' } });
-  lignes.push({ id: 'ebay_comptes', data: { comptes: [{ cle: K1, pseudo: 'atelier-basket-fr', principal: true, ajouteLe: 1 }] } });
+  lignes.push({ id: 'ebay_comptes', data: { comptes: [{ cle: K1, pseudo: 'vendeur-1-fr', principal: true, ajouteLe: 1 }] } });
   lignes.push({ id: 'ebay_listings', data: { items: [], capturedAt: T0 - H } });
   lignes.push({ id: 'ebay_orders', data: { capturedAt: T0 - H, orders: [cmd('14-0381-22017', 'Nike Air Max Plus noire T42', 120, 11.4, 9), cmd('14-0381-22988', 'Asics Gel-Lyte III crème T41', 84, 8.1, 16)] } });
   // Vestiaire Collective.

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=390">
+<title>Ventes — maquette</title>
+<link rel="stylesheet" href="ile.css">
+<style>
+  .vente { display: flex; align-items: center; gap: 10px; min-height: 70px; padding: 6px 12px 6px 2px; background: var(--ile); border-radius: 26px; box-shadow: var(--filet); }
+  .case { width: 44px; height: 44px; display: grid; place-items: center; flex: none; }
+  .case span { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #4A4D53; display: grid; place-items: center; color: var(--sur-perle); }
+  .case[aria-checked="true"] span { background: var(--perle); box-shadow: none; }
+  .vente .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+  .vente .t { font: 600 15px/19px Inter; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vente .s { display: flex; align-items: center; gap: 7px; font: 400 13px/16px Inter; color: var(--gris); white-space: nowrap; }
+  .vente .prix { margin-left: auto; font: 600 16px/20px Inter; letter-spacing: -.01em; color: var(--encre); }
+  .glisse { position: relative; overflow: hidden; border-radius: 26px; background: #0E0F11; box-shadow: var(--filet); }
+  .glisse .vente { position: relative; z-index: 1; transform: translateX(-76px); border-radius: 26px 0 0 26px; box-shadow: var(--filet), 12px 0 24px -8px rgb(0 0 0 / .9); }
+  .glisse .action { position: absolute; right: 6px; top: 6px; bottom: 6px; width: 64px; border-radius: 20px; background: var(--perle); color: var(--sur-perle); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 700 12px/14px Inter; text-align: center; }
+  .relier { display: flex; align-items: center; justify-content: flex-end; gap: 4px; height: 44px; margin: -6px -6px -8px 0; padding: 0 6px; font: 600 12px/1 Inter; color: var(--encre); white-space: nowrap; }
+  .relier i { font-style: normal; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 12px; background: #1C1D21; box-shadow: var(--filet); }
+  .barre-bas { position: absolute; left: 16px; right: 16px; bottom: 96px; z-index: 6; }
+  .tete-liste { display: flex; align-items: center; justify-content: space-between; margin: 8px 6px 4px; font: 600 13px/18px Inter; color: var(--gris); }
+  .tete-liste button { height: 44px; display: flex; align-items: center; padding: 0 4px; color: var(--encre); font-weight: 600; }
+</style></head>
+<body><div class="ecran"><div class="defile">
+  <header class="haut">
+    <button class="rond" aria-label="Messages, 9 non lus"><svg class="i"><use href="#bulle"/></svg><span class="pastille num">9</span></button>
+    <button class="rond" aria-label="Mon compte"><svg class="i"><use href="#moi"/></svg></button>
+  </header>
+  <h1 class="titre">Ventes<button class="rond" aria-label="Plus d’actions"><svg class="i"><use href="#plusieurs"/></svg></button></h1>
+  <div class="cherche"><svg class="i p"><use href="#cherche"/></svg><span>N°, modèle, acheteur…</span><button class="rond" aria-label="Dicter"><svg class="i p"><use href="#micro"/></svg></button><button class="rond" aria-label="Scanner un code"><svg class="i p"><use href="#scan"/></svg></button></div>
+  <div class="pilules" style="margin-top:12px">
+    <button class="pilule" aria-pressed="true">À envoyer <span class="n num">30</span></button>
+    <button class="pilule">En route <span class="n num">18</span></button>
+    <button class="pilule">Toutes</button>
+  </div>
+  <button class="rangee" style="margin-top:10px;min-height:52px;display:inline-flex"><span class="point" style="margin-left:8px"></span><span class="col"><span class="t" style="font-weight:500">À faire · <b>15 sans bordereau</b></span></span><svg class="i chevron"><use href="#chevron"/></svg></button>
+
+  <div class="tete-liste"><span>6 cochées sur 30</span><button>Tout décocher</button></div>
+  <div class="pile entre">
+    <div class="vente" data-premiere><button class="case" role="checkbox" aria-checked="true" aria-label="Cocher N° 10"><span><svg class="i pp"><use href="#coche"/></svg></span></button><img class="photo p" src="../../../../public/exemple/new-balance-574-grise-120.webp" alt=""><div class="col"><div class="t">New Balance xt-6 taille 40</div><div class="s"><span class="site">V</span><span class="plaque">N° 10</span>vers le 6 déc.<span class="prix num">58 €</span></div></div></div>
+    <div class="vente"><button class="case" role="checkbox" aria-checked="true" aria-label="Cocher N° 11"><span><svg class="i pp"><use href="#coche"/></svg></span></button><img class="photo p" src="../../../../public/exemple/new-balance-1906r-argent-120.webp" alt=""><div class="col"><div class="t">New Balance xt-6 taille 40</div><div class="s"><span class="site">V</span><span class="plaque">N° 11</span>vers le 6 déc.<span class="prix num">58 €</span></div></div></div>
+    <div class="glisse"><button class="action" aria-label="Relier un achat au N° 12"><svg class="i p"><use href="#lien"/></svg>Relier</button><div class="vente"><button class="case" role="checkbox" aria-checked="true" aria-label="Cocher N° 12"><span><svg class="i pp"><use href="#coche"/></svg></span></button><img class="photo p" src="../../../../public/exemple/new-balance-550-blanche-bordeaux-120.webp" alt=""><div class="col"><div class="t">New Balance xt-6 taille 40</div><div class="s"><span class="site">V</span><span class="plaque">N° 12</span>vers le 5 déc.<span class="prix num">58 €</span></div></div></div></div>
+    <div class="vente"><button class="case" role="checkbox" aria-checked="true" aria-label="Cocher N° 25"><span><svg class="i pp"><use href="#coche"/></svg></span></button><img class="photo p" src="../../../../public/exemple/new-balance-numeric-480-marron-120.webp" alt=""><div class="col"><div class="t">New Balance spezial taille 37</div><div class="s"><span class="site">V</span><span class="plaque">N° 25</span>à vérifier<span class="prix num">44 €</span></div></div></div>
+    <div class="vente"><button class="case" role="checkbox" aria-checked="true" aria-label="Cocher N° 26"><span><svg class="i pp"><use href="#coche"/></svg></span></button><img class="photo p" src="../../../../public/exemple/new-balance-574-grise-120.webp" alt=""><div class="col"><div class="t">New Balance spezial taille 37</div><div class="s"><span class="site">V</span><span class="plaque">N° 26</span>à vérifier<span class="prix num">44 €</span></div></div></div>
+    <div class="vente"><button class="case" role="checkbox" aria-checked="true" aria-label="Cocher N° 27"><span><svg class="i pp"><use href="#coche"/></svg></span></button><img class="photo p" src="../../../../public/exemple/new-balance-1906r-argent-120.webp" alt=""><div class="col"><div class="t">New Balance spezial taille 37</div><div class="s"><span class="site">V</span><span class="plaque">N° 27</span>à vérifier<span class="prix num">44 €</span></div></div></div>
+    <div class="vente"><button class="case" role="checkbox" aria-checked="false" aria-label="Cocher N° 40"><span></span></button><img class="photo p" src="../../../../public/exemple/new-balance-550-blanche-bordeaux-120.webp" alt=""><div class="col"><div class="t">New Balance old skool taille 43</div><div class="s"><span class="site">V</span><span class="plaque">N° 40</span>à vérifier<span class="prix num">30 €</span></div></div></div>
+  </div>
+</div>
+<div class="voile-bas" style="height:200px"></div>
+<div class="barre-bas"><button class="plein"><svg class="i"><use href="#imprime"/></svg>Imprimer les bordereaux <span class="compte num">6</span></button></div>
+<nav class="onglets" data-actif="ventes" data-ventes="30"></nav>
+</div>
+<script src="icones.js"></script>
+</body></html>

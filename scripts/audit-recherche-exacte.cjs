@@ -84,7 +84,8 @@ const essaie = (nom, f) => { try { f(); } catch (e) { dit(false, nom + ' — le 
 (async () => {
   if (!fs.existsSync(SRC)) { console.log('❌ src/rechercheUnique.js absent'); process.exit(1); }
   let src = fs.readFileSync(SRC, 'utf8');
-  let app = fs.readFileSync(APP, 'utf8');
+  // (2 déc., budget-demarrage) la loupe est un morceau à la demande (src/ecrans/PanneauRecherche.jsx) : App.jsx recollé (_source-app)
+  let app = fs.existsSync(APP) ? require('./_source-app.cjs').sourceApp(RACINE) : '';
   if (mut) {
     const m = MUTATIONS[mut]; if (!m) { console.log('mutation inconnue : ' + mut); process.exit(2); }
     const cible = m[0] === 'app' ? app : src;
@@ -194,7 +195,9 @@ const essaie = (nom, f) => { try { f(); } catch (e) { dit(false, nom + ' — le 
   essaie('branchement dans l’app', () => {
     const a = app.indexOf('const panneauRecherche = '), z = app.indexOf('const dicterRecherche = ');
     dit(a > 0 && z > a, 'le panneau de la loupe trouvé');
-    const p = app.slice(a, z).replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '');
+    // le rendu de la loupe : dans AppCoeur, ou (2 déc.) sorti tel quel dans `function PanneauRecherche` (recollé avant AppCoeur)
+    const f0 = app.indexOf('function PanneauRecherche('), f1 = f0 >= 0 ? app.indexOf('\nfunction ', f0 + 10) : -1;
+    const p = (app.slice(a, z) + (f0 >= 0 ? app.slice(f0, f1 > f0 ? f1 : undefined) : '')).replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '');
     dit(/chercherPartout\(idx, qBrut, \{[^}]*exactesEnTete: true/.test(p), 'la loupe demande la tête (`exactesEnTete`)');
     dit(/\.filter\(a => !\(a\.num && kNumQ && !estNumQ\)\)/.test(p), 'un code / suivi / transaction exact ne propose pas d’action « N°482913 »');
     dit(/data-recherche-exacte=""/.test(p) && /Correspondance exacte/.test(p) && /IDENTITES_EXACTES/.test(p), 'la tête est rendue et dit PAR QUOI (« Trouvé par son n° de suivi »)');

@@ -91,7 +91,9 @@ export function ventesAutresPourRecherche({ ebay = null, lbc = null, vc = null }
     if (!c || !str(c.orderId).trim()) continue;
     const li = (Array.isArray(c.lineItems) ? c.lineItems : [])[0] || {};
     let numero = ''; try { numero = str(numEbay(c, li) || ''); } catch (_) {}
-    out.push({ site: 'ebay', id: str(c.orderId), ref: str(c.orderId), titre: str(li.title), pseudo: str(c.buyer && c.buyer.username), montant: null, date: str(c.creationDate), numero, compte: str(c._compte || '') });
+    // (29 nov., lot parcours-recherche) les SKU de SES lignes : une identité de la commande (cherchée à l'égalité).
+    const skus = (Array.isArray(c.lineItems) ? c.lineItems : []).map((l) => str(l && l.sku).trim()).filter(Boolean);
+    out.push({ site: 'ebay', id: str(c.orderId), ref: str(c.orderId), titre: str(li.title), pseudo: str(c.buyer && c.buyer.username), montant: null, date: str(c.creationDate), numero, compte: str(c._compte || ''), skus });
   }
   for (const v of Array.isArray(lbc) ? lbc : []) {
     if (!v || v.isSeller !== true || !str(v._id).trim()) continue;
@@ -194,6 +196,7 @@ export function motPastille(r) {
     case 'pseudo': return str(r.valeur);
     case 'suivi': return `Suivi ${r.valeur}`;
     case 'code': return `Code ${r.valeur}`;
+    case 'sku': return `SKU ${r.valeur}`;
     case 'transaction': return `Transaction ${r.valeur}`;
     case 'facture': return `Facture ${r.valeur}`;
     case 'commande': return `Commande ${r.valeur}`;
@@ -203,7 +206,7 @@ export function motPastille(r) {
     default: return '';
   }
 }
-export const MOTIFS = { pseudo: 'Pseudo correspondant', suivi: 'Numéro de suivi correspondant', code: 'Code de retrait correspondant', transaction: 'Transaction correspondante', facture: 'Numéro de facture correspondant', montant: 'Montant exact', commande: 'Numéro de commande correspondant', numero: 'Numéro VRM correspondant', titre: 'Titre, marque ou taille correspondants', recent: 'Vente récente', rangement: 'Lieu de rangement correspondant' };
+export const MOTIFS = { pseudo: 'Pseudo correspondant', suivi: 'Numéro de suivi correspondant', code: 'Code de retrait correspondant', transaction: 'Transaction correspondante', facture: 'Numéro de facture correspondant', montant: 'Montant exact', commande: 'Numéro de commande correspondant', sku: 'SKU eBay correspondant', numero: 'Numéro VRM correspondant', titre: 'Titre, marque ou taille correspondants', recent: 'Vente récente', rangement: 'Lieu de rangement correspondant' };
 
 // ── LES RÉCENTS (sur cet appareil) ──────────────────────────────────────────
 export const CLE_RECENTS = 'vrm_recherche_recents';
@@ -293,4 +296,31 @@ export function piloterEmails({ fil = FIL_RECHERCHE, chercher, actif = () => tru
 export function requeteEmails(q) {
   const t = str(q).normalize('NFC').replace(/[^\p{L}\p{N} @._'’-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
   return t.length >= 2 ? t : '';
+}
+
+// ── (26 nov., Julien : « la recherche se met automatiquement, c'est bizarre ») ──
+// Sur iPhone, l'app laissée en arrière-plan revient EXACTEMENT comme on l'a laissée, loupe ouverte
+// comprise, même des heures plus tard : à l'ouverture, Julien retrouvait « Tout sur le N°262 » qu'il n'avait
+// pas demandé. Même règle que la recherche d'un écran (src/repriseSynchro.js, DUREE_RECHERCHE) : la loupe
+// ne revient que si l'app a été quittée il y a MOINS de 10 min ; au-delà, elle est fermée et vidée au retour.
+export const LOUPE_RETOUR_MS = 10 * 60000;
+export function loupeAFermerAuRetour({ ouverte, cacheeA, maintenant = Date.now() } = {}) {
+  if (!ouverte) return false;
+  const t = Number(cacheeA);
+  if (!Number.isFinite(t) || t <= 0) return false;
+  return maintenant - t >= LOUPE_RETOUR_MS;
+}
+
+// ── (29 nov., lot parcours-recherche) LES ANNONCES EBAY, chacune par SON itemId et SON SKU ──────────────────────────
+// `annonces` : les annonces eBay lues (`ebay_listings.items`) ; `numDe(a)` : la règle d'identité de l'app (`numEbayLu` :
+// SKU strict, remise à zéro du 11 oct., une seule fiche) — jamais le titre. `null` (pas lu) ⇒ null.
+export function annoncesEbayPourRecherche(annonces, numDe = () => '') {
+  if (!Array.isArray(annonces)) return null;
+  const out = [];
+  for (const a of annonces) {
+    if (!a || a.itemId == null || !str(a.itemId).trim()) continue;
+    let numero = ''; try { numero = str(numDe(a) || ''); } catch (_) { numero = ''; }
+    out.push({ itemId: str(a.itemId), sku: str(a.sku), titre: str(a.title), numero, compte: str(a._compte || ''), photo: str(a.image || a.photo || ''), prix: a.price, depuis: str(a.depuis || '') });
+  }
+  return out;
 }

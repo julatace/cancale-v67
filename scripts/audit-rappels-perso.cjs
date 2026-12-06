@@ -237,6 +237,37 @@ const TEL = 'https://web.push.apple.com/iphone-banc';
       dit(pushes.some((x) => x.title === 'Rappel · N°124 · Rebaisser le prix'), 'B10 le passage du soir rattrape un rappel du jour pas encore parti', JSON.stringify(bilan(r).rappels));
     });
 
+    // (5 déc., lot 4 « milliers de vendeurs », décision de Julien) LE RETARD DÛ AU SERVEUR : un vendeur que le
+    // créneau d'avant n'a pas atteint (repris par le curseur) — un rappel en retard de plus de 30 min est SAUTÉ
+    // et noté ; à 30 min ou moins, il part. Heures calmes et rattrapage après une panne : la règle d'avant.
+    await essaie('B — le retard dû au serveur', async () => {
+      // Le créneau d'avant (30 min plus tôt) n'a PAS atteint ce vendeur : son curseur dit « pas complet, pas fait ».
+      const creneauAvant = (t) => { const d = new Date(t - 30 * 60000); return `cron_curseur_reveil-h${d.getUTCHours()}${d.getUTCMinutes() < 30 ? 'a' : 'b'}_${JOUR}`; };
+      const oublie = (t) => base.set(k(NEUTRE, creneauAvant(t)), { faits: [], complet: false, total: 1 });
+      prepare(); aHeure(parisMs(JOUR, 9, 45)); oublie(parisMs(JOUR, 9, 45));
+      let r = await appel();
+      const memo = (base.get(k(J, 'rappels_perso_dedup')) || {}).envoyes || {};
+      dit(pushes.length === 0 && bilan(r).rappels && bilan(r).rappels.etat === 'saute-retard-serveur' && bilan(r).rappels.sautes === 1 && Object.keys(memo).length === 1,
+        'B20 repris du créneau d’avant à 9 h 45 (45 min de retard dû au serveur) : SAUTÉ et noté (mémo posé : il ne sonne pas plus tard)', JSON.stringify(bilan(r).rappels));
+      aHeure(parisMs(JOUR, 10, 15));
+      r = await appel();
+      dit(pushes.length === 0, 'B21 … et il ne sonne pas au passage suivant', JSON.stringify(bilan(r).rappels));
+      prepare(); aHeure(parisMs(JOUR, 9, 25)); oublie(parisMs(JOUR, 9, 25));
+      r = await appel();
+      dit(pushes.filter((x) => /^Rappel · N°124/.test(x.title)).length === 1 && (r.corps.lot || {}).prioritaires === 1, 'B22 repris à 9 h 25 (25 min de retard) : il PART', JSON.stringify({ r: bilan(r).rappels, prio: (r.corps.lot || {}).prioritaires }));
+      // Heures calmes jusqu'à 10 h : retenu par SON réglage, pas par le serveur — sonne à 10 h 37 (la règle d'avant).
+      prepare({ prefs: { calme: { actif: true, debut: '22:00', fin: '10:00' } } }); aHeure(parisMs(JOUR, 9, 37));
+      r = await appel();
+      aHeure(parisMs(JOUR, 10, 37));
+      r = await appel();
+      dit(pushes.filter((x) => /^Rappel · N°124/.test(x.title)).length === 1, 'B23 retenu par SES heures calmes : sonne à 10 h 37, 1 h 37 après son heure (règle d’avant)', JSON.stringify(bilan(r).rappels));
+      // Rattrapé après une panne : le rappel d'HIER sonne aujourd'hui (règle d'avant), vendeur pas « repris ».
+      const hier = P.nouveauRappel({ cible: { sorte: 'article', num: '77', item: '5550000077' }, choix: 'demain', note: 'Hier' }, Date.parse('2026-11-10T12:00:00Z'), 'rbanc0177');
+      prepare({ rappels: { [hier.id]: hier } }); aHeure(parisMs(JOUR, 9, 40));
+      r = await appel();
+      dit(hier.jour < JOUR && pushes.filter((x) => /N°77/.test(x.title)).length === 1, 'B24 après une panne : le rappel de la veille est rattrapé (règle d’avant)', JSON.stringify({ jour: hier.jour, r: bilan(r).rappels }));
+    });
+
     await essaie('B — les refus', async () => {
       prepare(); aHeure(T_9h30); panne.add('ecrire:rappels_perso_dedup');
       let r = await appel();

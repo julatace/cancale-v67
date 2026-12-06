@@ -76,6 +76,8 @@ const CAS = {
   volume: { pret: true, affiche: { n: 30, pasSu: false, sous: '15 pas encore prêts' }, colis: colis(12), plein: { n: 15 },
     retraits: { n: 8, pasSu: false, nPoints: 8, points: [{ lieu: 'Relais 0', code: '100000' }], premier: { txt: 'dans 3 j', ambre: false } }, alerte: null, ventes: { etat: 'lu', lignes: VENTES }, aVenir: null,
     chiffres: { etat: 'lu', stats: { jour: st(0, 0, 0), semaine: st(7050, 56, 2380.5, { ecart: 4 }), mois: st(22740, 182, null) }, moisAvant: 'octobre', jours: jours([1380, 1270, 1160, 1410, 1080, 750, 0], [12, 11, 9, 13, 8, 3, 0]), montre: 5, mois: { nom: 'Novembre', vendu: { valeur: 22740, partiel: false, note: '' }, recu: { valeur: 15960, partiel: true, note: '' }, benefice: { valeur: null, partiel: false, note: 'prix d’achat manquants' } } } },
+  // (1er déc., lot debutant-1) « zero » : la capture, sans rien à retirer (la case « À retirer » à 0 LU, à côté de 8 à envoyer).
+  get zero() { return { ...this.capture, retraits: { n: 0, pasSu: false, nPoints: 0, points: [] } }; },
   vide: { pret: true, affiche: { n: 0, pasSu: false, sous: '' }, colis: [], plein: null, retraits: { n: 0, pasSu: false, points: [] }, alerte: null, ventes: { etat: 'lu', lignes: [] }, aVenir: null,
     chiffres: { etat: 'lu', stats: { jour: st(0, 0, null), semaine: st(0, 0, null), mois: st(0, 0, null) }, moisAvant: 'octobre', jours: jours([0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]), montre: 6, mois: { nom: 'Novembre', vendu: { valeur: 0, partiel: false, note: '' }, recu: { valeur: null, partiel: false, note: 'ouvre Ventes' }, benefice: { valeur: null, partiel: false, note: 'rien à compter' } } } },
   attente: { pret: false, affiche: { n: null, pasSu: true, sous: '' }, colis: [], plein: null, retraits: null, alerte: null, ventes: { etat: 'encours', lignes: [] }, aVenir: null,
@@ -109,7 +111,7 @@ function Ecran() {
   );
   return (
     <Coque {...coque} titre="Aujourd’hui">
-      <Aujourdhui {...(BASE === 'capture' || BASE === 'volume' ? PLUS : BASE === 'attente' ? { objectif: { ...PLUS.objectif, etat: 'encours', valeur: null, pct: null } } : { objectif: { etat: 'aucun', type: 'ca', cible: null, jours: 11, enregistrer: () => true } })} cartes={cartesH} titre="Aujourd’hui" Icon={Icon} Photo={Photo} pret={c.pret} affiche={c.affiche} colis={c.colis} retraits={c.retraits} groupes={null} alerte={c.alerte} ventes={c.ventes} aVenir={c.aVenir}
+      <Aujourdhui {...(BASE === 'capture' || BASE === 'volume' || BASE === 'zero' ? PLUS : BASE === 'attente' ? { objectif: { ...PLUS.objectif, etat: 'encours', valeur: null, pct: null } } : { objectif: { etat: 'aucun', type: 'ca', cible: null, jours: 11, enregistrer: () => true } })} cartes={cartesH} titre="Aujourd’hui" Icon={Icon} Photo={Photo} pret={c.pret} affiche={c.affiche} colis={c.colis} retraits={c.retraits} groupes={null} alerte={c.alerte} ventes={c.ventes} aVenir={c.aVenir}
         plein={c.plein ? { n: c.plein.n, faire: () => { document.documentElement.setAttribute('data-banc-imprime', String(c.plein.n)); } } : null}
         chiffres={{ ...c.chiffres, montant: euros, ouvrirPeriode: (p) => { document.documentElement.setAttribute('data-banc-argent', p); setActif('compta'); } }} onScanner={() => {}} onColis={() => setActif('ventes')} onRetraits={() => setActif('achats')} onVentes={() => setActif('ventes')}/>
     </Coque>
