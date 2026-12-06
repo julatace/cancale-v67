@@ -50,7 +50,11 @@ export const lireStudioTout = async (base, cle) => {
     const rows = await r.json(); if (!Array.isArray(rows)) return null;
     const re = new RegExp(`^studio_photos_${String(cle).replace(/[^\w]/g, '')}(?:_s(\\d+))?$`);
     const pages = rows.map((x) => { const m = re.exec(String(x && x.id || '')); return m ? { k: m[1] ? Number(m[1]) : 1, photos: Array.isArray(x.photos) ? x.photos : [] } : null; }).filter(Boolean).sort((a, b) => a.k - b.k);
-    return { photos: pages.flatMap((p) => p.photos), pages: pages.length };
+    // (2 déc., attente-photos) Une photo lue DEUX fois (une réécriture de pages interrompue : src/studioPhoto.js `reecrireDossier`
+    // copie d'abord les photos qui changent de page) n'est rendue qu'UNE fois, à sa 1re place : jamais une photo en double.
+    const vus = new Set(); const photos = [];
+    for (const p of pages.flatMap((x) => x.photos)) { const id = p && p.id != null ? String(p.id) : ''; if (id && vus.has(id)) continue; if (id) vus.add(id); photos.push(p); }
+    return { photos, pages: pages.length, kMax: pages.reduce((a, x) => Math.max(a, x.k), 0), parPage: pages.map((x) => ({ k: x.k, ids: x.photos.map((p) => (p && p.id != null ? String(p.id) : '')) })) };
   } catch (_) { return null; }
 };
 // AJOUTER des photos à un dossier, sans plafond : relit tout, ajoute, redécoupe en pages, réécrit chaque page par
@@ -69,6 +73,56 @@ export const ajouterPhotosDossier = async (base, cle, numero, nouvelles) => {
     if (!r || !r.ok) return { ok: false, raison: (r && r.raison) || 'ecriture', page: k };
   }
   return { ok: true, n: pages.reduce((a, p) => a + p.length, 0), pages: pages.length };
+};
+
+// (2 déc., attente-photos — Julien : « ici je veux pouvoir modifier et ajouter des photos ») RÉÉCRIRE LE DOSSIER dans un
+// nouvel ordre (ranger, couverture, retirer, ajouter, retoucher une photo). `changer(lues)` reçoit TOUTES les photos RELUES à
+// l'instant (jamais la liste d'un écran : une photo ajoutée ailleurs entre-temps reste) et rend la nouvelle liste, ou null (refus :
+// rien n'est écrit). Les gardes :
+//   · une lecture ratée n'écrit RIEN ;
+//   · chaque page est écrite par comparer-et-échanger ET seulement si elle contient encore ce qui a été lu (sinon `conflit`, on s'arrête) ;
+//   · AUCUNE PHOTO PERDUE si l'écriture s'arrête au milieu : les photos qui CHANGENT de page sont d'abord copiées dans des pages de
+//     secours (au-delà de la dernière) ; la relecture (`lireStudioTout`) ne rend qu'une fois une photo lue deux fois ; à la fin, les
+//     pages de secours et les pages en trop sont vidées. Un dossier d'une seule page (≤ PHOTOS_MAX_PAR_PAIRE) s'écrit en UNE écriture.
+// Rend { ok: true, photos } · { ok: false, raison: 'lecture' | 'refus' | 'conflit' | 'ecriture', page }.
+export const reecrireDossier = async (base, cle, numero, changer) => {
+  const lu = await lireStudioTout(base, cle);
+  if (!lu) return { ok: false, raison: 'lecture' };
+  let apres = null; try { apres = changer(lu.photos.slice()); } catch (_) { apres = null; }
+  if (!Array.isArray(apres)) return { ok: false, raison: 'refus' };
+  const idDe = (p) => (p && p.id != null ? String(p.id) : '');
+  if (apres.some((p) => !idDe(p)) || new Set(apres.map(idDe)).size !== apres.length) return { ok: false, raison: 'refus' };
+  const pages = decouperPages(apres);
+  const avantK = new Map((lu.parPage || []).map((x) => [x.k, x.ids]));
+  const pageDe = new Map(); for (const x of lu.parPage || []) for (const id of x.ids) if (id && !pageDe.has(id)) pageDe.set(id, x.k);
+  const idCle = (k) => (k <= 1 ? cle : `${cle}_s${k}`);
+  const memes = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  // Écrit la page k si elle contient encore `attendu` (les ids lus) ; rend null (fait) ou la raison.
+  const ecrire = async (k, attendu, contenu) => {
+    let conflit = false;
+    const r = await modifierStudio(base, idCle(k), numero, (l) => { if (!memes(l.map(idDe), attendu)) { conflit = true; return false; } return contenu; });
+    if (conflit) return 'conflit';
+    return r && r.ok ? null : ((r && r.raison) || 'ecriture');
+  };
+  // 1. Les pages de secours : chaque photo déjà rangée qui change de page.
+  const bouge = pages.flatMap((pg, i) => pg.filter((p) => pageDe.has(idDe(p)) && pageDe.get(idDe(p)) !== i + 1));
+  const secours = bouge.length ? decouperPages(bouge) : [];
+  const k0 = Math.max(lu.kMax || 0, pages.length);
+  for (let j = 0; j < secours.length; j++) { const e = await ecrire(k0 + 1 + j, avantK.get(k0 + 1 + j) || [], secours[j]); if (e) return { ok: false, raison: e, page: k0 + 1 + j }; }
+  // 2. Les pages, dans l'ordre.
+  for (let k = 1; k <= pages.length; k++) {
+    const e = await ecrire(k, avantK.get(k) || [], pages[k - 1]);
+    if (e) return { ok: false, raison: e, page: k };
+  }
+  // 3. Les pages en trop (anciennes au-delà de la dernière, et les pages de secours) : vidées.
+  const fin = Math.max(lu.kMax || 0, k0 + secours.length);
+  for (let k = pages.length + 1; k <= fin; k++) {
+    const attendu = k > k0 ? secours[k - k0 - 1].map(idDe) : (avantK.get(k) || []);
+    if (!attendu.length) continue;
+    const e = await ecrire(k, attendu, []);
+    if (e) return { ok: false, raison: e, page: k };
+  }
+  return { ok: true, photos: apres, pages: pages.length };
 };
 
 // La plus grande zone au format du cadre, centrée, dans une image w × h.

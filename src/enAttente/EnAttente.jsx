@@ -30,11 +30,13 @@ import { partir, issueTache, NOM_SITE_VOYAGE } from '../natif/voyage.js';   // (
 import { relierDeux } from '../natif/relier-anim.js';   // (3 déc., animations-voyage) deux articles qui se relient, après l'écriture
 import './en-attente.css';
 // (1er déc., rafale-plus) l'appareil photo de VRM en rafale et la grille des photos (ordre, couverture, état de chaque photo).
-import { Appareil, GrillePhotos, cameraPossible } from './Rafale.jsx';
+import { Appareil, GrillePhotos, Preparation, cameraPossible } from './Rafale.jsx';
 import { mouvementReduit } from '../natif/outils.js';
 import { lireVignettesStudio } from './vignettes.js';
 import { lazySur } from '../chargementSur.js';   // (30 nov.) un morceau qui rate : relancé, jamais l'app entière (audit-ouverture)
 const PublierAussi = lazySur(() => import('./PublierAussi.jsx'));
+// (2 déc., attente-photos) Les photos du dossier, modifiables dans la fiche : chargées avec la fiche, jamais au démarrage.
+const PhotosArticle = lazySur(() => import('./PhotosArticle.jsx'));
 const COURT_FA = { attente: 'attente', 'en-cours': 'enCours', fait: 'fait', 'a-choisir': 'aChoisir', 'pas-su': 'pasSu', annule: 'annule' };
 const eurC = (c) => (Number.isSafeInteger(c) ? `${(c / 100).toFixed(c % 100 ? 2 : 0).replace('.', ',')} €` : '—');
 
@@ -197,6 +199,9 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj, rouvrir = '', onRouv
     lireVignettes(M, toutes.map((f) => f.numero)).then((v) => { if (vivant && v) setVignettes((o) => ({ ...o, ...v })); });
     return () => { vivant = false; };
   }, [ouvert, cleVig]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (2 déc., attente-photos) Une couverture changée dans la fiche (src/enAttente/PhotosArticle.jsx) : la vignette de la rangée suit.
+  React.useEffect(() => { const f = (e) => { const d = e && e.detail; if (d && d.cle) setVignettes((o) => ({ ...o, [d.cle]: d.img || '' })); };
+    window.addEventListener('vrm:ea-couverture', f); return () => window.removeEventListener('vrm:ea-couverture', f); }, []);
   const repondreA = (cible, choix, ficheId) => {
     M.save(CLE_REPONSES, repondre(M.load(CLE_REPONSES, {}) || {}, cible, choix, ficheId));
     M.emettreClesRelues([CLE_REPONSES]);
@@ -578,13 +583,6 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const appareilPhoto = <Appareil ouvert={cam && ouverte} reste={Infinity} onFermer={() => setCam(false)} onTerminer={(l) => { setCam(false); ajouter(l); }}/>;
   if (phase !== 'photos') {
     const e = etapes || {};
-    const ligne = (cle, titre, etat, valeur = '') => (
-      <li className="ea-etape" data-ea-etape={cle} data-etat={etat}>
-        <span className="ea-etape-signe" aria-hidden="true">{etat === 'fait' ? <Glyphe nom="check" taille={14}/> : null}</span>
-        <span className="ea-etape-titre">{titre}</span>
-        <span className="ea-etape-valeur">{valeur}</span>
-      </li>
-    );
     const mq = e.marque;
     const etatMarque = mq && typeof mq === 'object' ? (mq.fait === mq.total ? 'fait' : attendMarque ? 'erreur' : 'encours') : mq === 'sans' || mq === 'impossible' ? 'saute' : 'attente';
     const nPretsT = photos.filter((p) => p.etat === 'pret').length;
@@ -594,20 +592,11 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       <Feuille ouverte={ouverte} onFermer={onFermer} titre={global ? tr('ea.prep.titre') : tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined, 'data-ea-trt': phase }}
         pied={attendMarque ? <Bouton variante="teinte" large onClick={sansMarque} attrs={{ 'data-ea-sans-marque': '' }}>{tr('ea.trt.sansMarque')}</Bouton>
           : e.enreg === 'erreur' ? <Bouton variante="plein" large onClick={continuerSansPhotos} attrs={{ 'data-ea-continuer': '' }}>{tr('ea.trt.continuer')}</Bouton> : null}>
-        <div ref={refCarte} className="ea-dossier" data-ea-dossier-carte={e.numero || ''}>
-          <span className="ea-dossier-pile" aria-hidden="true">{photos.slice(0, 3).map((p, i) => <img key={p.cle} src={p.img || p.apercu} alt="" style={{ '--i': i }}/>)}</span>
-          <span className="ea-dossier-textes">
-            <span className="ea-dossier-titre">{tr('ea.trt.dossier')}</span>
-            <span className="ea-dossier-n">{e.numero ? <Plaque numero={e.numero}/> : <span className="ea-dossier-attente">{tr('ea.trt.numeroAttente')}</span>}</span>
-          </span>
-        </div>
-        <p className="ea-progres" role="status" aria-live="polite" data-ea-progres="">{resume}</p>
-        <ol className="ea-etapes" data-ea-etapes="">
-          {ligne('dossier', tr('ea.trt.etape.dossier'), e.dossier === 'fait' ? 'fait' : e.dossier === 'attente' ? 'attente' : 'encours', e.numero ? tr('ea.trt.numero', { n: e.numero }) : '')}
-          {ligne('marque', tr('ea.trt.etape.marque'), etatMarque, mq && typeof mq === 'object' ? `${mq.fait} / ${mq.total}` : mq === 'sans' ? tr('ea.trt.sansMarqueCourt') : mq === 'impossible' ? tr('ea.trt.marqueImpossible') : '')}
-          {ligne('enreg', tr('ea.trt.etape.enreg'), e.enreg === 'fait' ? 'fait' : e.enreg === 'encours' ? 'encours' : e.enreg === 'erreur' ? 'erreur' : 'attente')}
-        </ol>
-        <GrillePhotos photos={photos} verrou onReessayer={reessayer} attrs={{ 'data-ea-photos': String(total) }}/>
+        <Preparation refCarte={refCarte} numero={e.numero} photos={photos} resume={resume} onReessayer={reessayer} attrsGrille={{ 'data-ea-photos': String(total) }} etapes={[
+          { cle: 'dossier', titre: tr('ea.trt.etape.dossier'), etat: e.dossier === 'fait' ? 'fait' : e.dossier === 'attente' ? 'attente' : 'encours', valeur: e.numero ? tr('ea.trt.numero', { n: e.numero }) : '' },
+          { cle: 'marque', titre: tr('ea.trt.etape.marque'), etat: etatMarque, valeur: mq && typeof mq === 'object' ? `${mq.fait} / ${mq.total}` : mq === 'sans' ? tr('ea.trt.sansMarqueCourt') : mq === 'impossible' ? tr('ea.trt.marqueImpossible') : '' },
+          { cle: 'enreg', titre: tr('ea.trt.etape.enreg'), etat: e.enreg === 'fait' ? 'fait' : e.enreg === 'encours' ? 'encours' : e.enreg === 'erreur' ? 'erreur' : 'attente' },
+        ]}/>
       </Feuille>
       {null}
     </>);
@@ -682,6 +671,8 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   const [prix, setPrix] = React.useState('');
   const [tic, setTic] = React.useState(0);
   const [aussi, setAussi] = React.useState(false);
+  const [couv, setCouv] = React.useState(null);        // (attente-photos) la couverture relue dans le dossier (null : pas encore lue)
+  React.useEffect(() => { setCouv(null); }, [f && f.id]);
   const FA = useFileAussi(M);
   // (3 déc., animations-voyage) LA MISE EN LIGNE dans l'île (src/natif/voyage.js) : « Leboncoin · envoi… » à SON « Mettre en
   // file » et tant que la tâche attend ; « En ligne sur Leboncoin » seulement quand la tâche est faite avec l'identifiant de
@@ -792,8 +783,10 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
       pied={<>{msg ? <p className="ea-dit" role="status" key={msg.id} data-ea-dit="">{msg.message}</p> : null}{reconnue ? null : f.posteAt
         ? <Bouton variante="plein" large icone={<Glyphe nom="link" taille={20}/>} onClick={() => setLienOuvert(true)} attrs={{ 'data-ea-lien-ouvrir': '' }}>{tr('ea.collerLien')}</Bouton>
         : <Bouton variante="plein" large icone={<Glyphe nom="check" taille={20}/>} onClick={poste} attrs={{ 'data-ea-poste': '' }}>{tr('ea.jaiPoste')}</Bouton>}</>}>
-      <EnteteArticle photo={vignette ? <img src={vignette} alt=""/> : null} plaque={<Plaque numero={f.numero} grand/>} titre={f.titre || tr('ea.sansTitre')}
+      <EnteteArticle photo={(couv != null ? couv : vignette) ? <img src={couv != null ? couv : vignette} alt=""/> : null} plaque={<Plaque numero={f.numero} grand/>} titre={f.titre || tr('ea.sansTitre')}
         etat={geste} ton={reconnue ? 'neutre' : 'ambre'} className="ea-tete" attrs={{ 'data-ea-numero': f.numero }}/>
+      {Array.isArray(f.photosOrigine) && f.photosOrigine.length ? null
+        : <React.Suspense fallback={null}><PhotosArticle M={M} f={f} onPremiere={(img) => setCouv(img || '')}/></React.Suspense>}
       <Groupe titre={tr('ea.sites')} attrs={{ 'data-ea-sites': sites === undefined ? 'lecture' : '' }}>
         {SITES_EA.map((s) => { const j = etats[s] !== 'en-ligne' ? tacheDe(s) : null; const x = j ? { v: tr('fa.c.' + (COURT_FA[j.etat] || 'arrete')), fort: j.etat === 'fait' } : etatSite(s); return <Rangee key={s} titre={NOM_SITE[s]} icone={<LogoSite site={s} taille={22} nom={NOM_SITE[s]}/>}
           valeur={x.v || null} valeurForte={!!x.fort} pastille={x.p ? <Pastille ton="ambre">{x.p}</Pastille> : null}

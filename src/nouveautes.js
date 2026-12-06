@@ -293,6 +293,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'messages-etat-envoi', date: '2026-12-03', titre: 'Messages : envoyé ou pas, ça se voit', phrase: 'Sous ta bulle : en file, envoyé ✓, ou échec et Réessayer.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (3 déc., lot capte-en-direct) docs/passation/2026-12-03-capte-en-direct.md : ce que l'extension capte arrive et se dit en direct.
   { id: 'capte-en-direct', date: '2026-12-03', titre: 'Ce que l’extension capte, en direct', phrase: 'VRM ouvert : la nouveauté s’affiche, sans recharger.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (2 déc., lot attente-photos) docs/passation/2026-12-02-attente-photos.md : les photos d'un article en attente, modifiables dans sa fiche.
+  { id: 'attente-photos', date: '2026-12-03', titre: 'Ajoute et range les photos en attente', phrase: 'Jusqu’à 20 ; VRM les prépare sous tes yeux, l’original reste.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (2 déc., lot relier-attente) docs/passation/2026-12-02-relier-attente.md : « Relier à un achat » d'un article en attente ouvre Relier, filtré ; côte à côte au téléphone ; Grille · Liste.
   { id: 'relier-attente', date: '2026-12-02', titre: 'Relier : tout côte à côte, filtré', phrase: 'Un article en attente ouvre Relier sur lui ; liste ou grille.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (2 déc., lot frise-transporteur) docs/passation/2026-12-02-frise-transporteur.md : le même moment dit par Vinted et le transporteur une fois.
