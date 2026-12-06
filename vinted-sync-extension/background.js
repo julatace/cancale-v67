@@ -8210,10 +8210,35 @@ function formeRequete(methode, adresse) {
   const c = u.pathname.split('/').map((x) => (/^\d+$/.test(x) ? ':n' : /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x) ? ':uuid' : x.replace(/[^\w.-]/g, '').slice(0, 40))).join('/').slice(0, 90);
   return { m: String(methode || 'GET').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 7) || 'GET', h, c };
 }
+// ══ 5.557 (`favorissas`, Julien, 6 déc. 11:31 : « 1 sur 6 envoyés », puis « Vinted a refusé une demande », « on doit faire en
+//    sorte que ça n'arrive plus ») — LE SAS DES FAVORIS : pendant un envoi aux favoris, VRM ne fait RIEN D'AUTRE chez Vinted ══
+//  Mesuré dans le code (5.553) : pendant une série, les requêtes des favoris (demande, conversation relue, transaction, offre,
+//  message) partageaient la file avec TOUTES les autres requêtes de l'extension — lectures de fond (photos d'annonce lues par
+//  la PAGE HTML depuis le worker, `vintedGetHtml` : la source mesurée des 23 « trop de demandes » sur 23 du 22 oct.),
+//  moisson de visite, relevés, profils publics, « à vérifier » relus — intercalées entre deux favoris ou au milieu d'un, et
+//  la page HTML de l'annonce tirée par le worker (sans cookies) pour le prix d'une offre. Tout 403/429 pose la pause GLOBALE.
+//  Désormais, tant qu'un favori est en cours (bail tenu par CE worker) ou que la série de CE Chrome est active, sans attente,
+//  avec le favori suivant dû dans `SAS_FAVORIS_AVANT_MS`, seules les requêtes DU favori (famille `favori`, ou marquées `fav`)
+//  partent ; toute autre est rendue « pas maintenant » (`pause: true, sas: true` : rien n'est parti, les appelants la
+//  traitent comme une pause — mémo rendu, réessai au passage suivant), jamais différée en tenant la file.
+//  Une série en attente (pause de Vinted, plafond de l'heure, autre compte…) n'est PAS dans le sas : tout le reste repart.
+//  Rien ne change à la pause 429/403, aux plafonds, au rythme, à « une requête à la fois », au compte de l'onglet.
+const SAS_FAVORIS_AVANT_MS = 90000, SAS_FAVORIS_MAX_MS = 15 * 60000;
+const RAISON_SAS_FAVORIS = "Envoi aux favoris en cours : VRM ne fait rien d'autre chez Vinted pendant ce temps — rien n'est parti, réessaie dans quelques minutes.";
+async function sasFavorisActif(maintenant = Date.now()) {
+  try { if (typeof _bailsFavori !== 'undefined' && _bailsFavori.size > 0) return true; } catch (_) {}
+  let st = null; try { st = await lireEtatFavorisCarte(); } catch (_) { st = null; }
+  if (!st || !st.actif || st.attente || st.robot) return false;
+  if (!(maintenant - Number(st.majAt || 0) < SAS_FAVORIS_MAX_MS)) return false;   // une série figée (worker mort) ne tient rien
+  if (Number(st.enCours) > 0) return maintenant - Number(st.enCours) < SAS_FAVORIS_MAX_MS;
+  const pr = Number(st.prochain) || 0;
+  return !pr || pr - maintenant <= SAS_FAVORIS_AVANT_MS;
+}
 function requeteVinted(quoi, fn, qui, req) {
   const tour = async () => {
     const p = await pauseVinted();
     if (p) { noterDiag('vinted_pause_refus'); return { status: 0, ok: false, json: null, text: '', pause: true, raison: raisonPauseVinted(p) }; }
+    if (quoi !== 'favori' && !(req && req.fav) && (await sasFavorisActif())) { noterDiag('vinted_sas_favoris_' + String(quoi || 'api').replace(/[^a-z]/gi, '').slice(0, 12)); return { status: 0, ok: false, json: null, text: '', pause: true, sas: true, rienParti: true, raison: RAISON_SAS_FAVORIS }; }
     // ⚠️⚠️ 5.398 (16 nov., lot favoris-offres-irreprochable) — L'ARRÊT ANTI-ROBOT À LA SOURCE.
     //    Les gardes (`gardeStricte`, `garde`, `gardeLecture`) le vérifiaient AVANT un geste ;
     //    mais une requête partie APRÈS, dans le même geste (le message d'un refus d'offre,
@@ -9308,7 +9333,7 @@ async function vintedGetHtml(acc, endpoint) {
       return { status: res.status, ok: res.ok, text };
     } catch (_) { return { status: 0, ok: false, text: '' }; }
     finally { if (minuterie) clearTimeout(minuterie); }
-  }, acc);
+  }, acc, formeRequete('GET', `https://${acc.domain || 'www.vinted.fr'}${endpoint}`));   // 5.557 : une pause posée ici dit QUELLE demande
 }
 // Extrait { photos, description } de la PAGE d'une annonce. Priorité au bloc
 // `__NEXT_DATA__` (rendu serveur) où vit l'objet de l'annonce avec TOUTES ses
@@ -11753,7 +11778,7 @@ async function lecteurPublic(domain) {
         if (o.horsVinted || !VINTED_HOTE.test(hote)) { noterDiag('enligne_hors_vinted'); return { status: 0, ok: false, json: null, horsVinted: true }; }
         return o;
       } catch (_) { return { status: 0, ok: false, json: null }; }
-    }, { domain });
+    }, { domain }, formeRequete('GET', /^https:/.test(String(chemin || '')) ? chemin : `https://${domain}${chemin}`));
   };
 }
 // Le dressing public d'UN profil, page par page. `avantPage()` rend un refus
@@ -13843,7 +13868,7 @@ async function vintedGetCookie(domain, endpoint) {
       let json = null; try { json = await res.json(); } catch (_) {}
       return { status: res.status, ok: res.ok, json };
     } catch (_) { return { status: 0, ok: false, json: null }; }
-  }, { domain });
+  }, { domain }, formeRequete('GET', `https://${domain}${endpoint}`));
 }
 async function fetchAllOrdersCookie(domain, type, maxPages = 8) {
   let all = []; let pagination = null;
@@ -14069,7 +14094,7 @@ async function pageActiveFetch() {
     // Le statut que la file regarde : le frein reçu dans la page, sinon « lu ».
     return { status: (o && o.frein) || (o ? 200 : 0), ok: !!o, out: o || null };
    } catch (_) { return { status: 0, ok: false, out: null }; }
-  }, { domain });
+  }, { domain }, { m: 'GET', h: 'www', c: 'moisson-de-visite' });   // 5.557 : la série lue dans la page (ventes, achats, boîte…) nommée
   const out = rep && rep.out;
   if (!out) return false;
   // On range sous l'uid du COMPTE ACTIF (decode du cookie de session).
@@ -18459,7 +18484,7 @@ async function vintedPage(acc, method, endpoint, body, options = {}) {
       try { sansRejet(tracerRepub(acc, String(method || 'POST').toUpperCase(), endpoint, body, o), 'trace_repub'); } catch (_) {}   // 5.408 : la FORME (jamais les valeurs)
       return { status: o.status, ok: o.ok, json: o.json, viaPage: true, retryAfter: ent['retry-after'] || null };
     } catch (_) { return { status: 0, ok: false, json: null }; }
-  }, acc, formeRequete('GET', /^https:/.test(String(endpoint || '')) ? endpoint : `https://${domain}${endpoint}`));
+  }, acc, Object.assign(formeRequete('GET', /^https:/.test(String(endpoint || '')) ? endpoint : `https://${domain}${endpoint}`) || {}, options.favori === true ? { fav: 1 } : {}));
 }
 // ══ 5.549 (Julien, 5 déc. : « fais comme Vintex » ; Vintex envoie chez lui, les clics de VRM non) — LES FAVORIS PAR LES
 //    REQUÊTES DE LA PAGE, REMIS ══════════════════════════════════════════════════════════════════════════════════════════
@@ -18489,7 +18514,7 @@ function adresseMessagerieApi(domaine, suite) { const d = String(domaine || 'www
 //    (lecture seule ; « pas su » ne conclut rien).
 async function telephoneAVerifierVinted(acc) {
   try {
-    const r = await vintedPage(acc, 'GET', '/api/v2/authorization/check/phone_verification', null, { timeoutMs: 12000 });
+    const r = await vintedPage(acc, 'GET', '/api/v2/authorization/check/phone_verification', null, { timeoutMs: 12000, favori: true });
     if (r && r.status === 400) return true;
     if (r && r.ok) return false;
   } catch (_) {}
@@ -18554,7 +18579,7 @@ async function messageFavoriRelu(acc, uid, uuid, texte, idMsg = '') {
   if (!normTexteFavori(texte) || !RE_UUID_CONV.test(String(uuid || ''))) return false;
   for (let k = 0; k < 3; k++) {
     await pauseFavori('relire', uid);
-    const l2 = await vintedPage(acc, 'GET', adresseMessagerieVinted(acc.domain, uuid), null, { timeoutMs: 12000 });
+    const l2 = await vintedPage(acc, 'GET', adresseMessagerieVinted(acc.domain, uuid), null, { timeoutMs: 12000, favori: true });
     if (freinFavoriAuto(l2)) return false;
     const c2 = l2 && l2.ok ? convMessagerieLue(l2.json, uuid) : null;
     const par = c2 ? messageFavoriDans(c2, uid, texte, idMsg) : '';
@@ -18672,28 +18697,24 @@ function prixDansObjet(o) {
 }
 async function prixFavoriVivant(acc, uid, itemId, reponseDemande) {
   const b = prixDansObjet(reponseDemande); if (b) return Object.assign(b, { source: 'demande' });
-  // 5.549 (« fais comme Vintex ») : les LECTURES de la 5.475, depuis la page (GET, jamais une écriture) — l'article, puis la page
-  //    publique de l'annonce ; ensuite SON dressing frais, puis la page de l'annonce montrée dans l'onglet de travail.
-  //    Le chemin par la page (réserve, `vrmFavorisChemin = 'interface'`) garde sa règle : aucune requête de VRM.
-  const parRequetes = (await cheminFavoris()) === 'requetes';
-  if (parRequetes) try {
-    const r = await vintedPage(acc, 'GET', `/api/v2/items/${itemId}`, null, { timeoutMs: 12000 });
-    const it = r && r.ok && r.json ? (r.json.item || r.json) : null;
-    if (it && typeof it === 'object' && String(it.id || itemId) === String(itemId)) { const c = prixDansObjet(it); if (c) return Object.assign(c, { source: 'article', item: it }); }
-    if (r && freinFavoriAuto(r)) return { frein: freinFavoriAuto(r), status: r.status };
-  } catch (_) {}
-  if (parRequetes) try {
-    const h = await vintedGetHtml(acc, `/items/${encodeURIComponent(itemId)}`);
-    const det = h && h.ok && h.text ? extraireDetailPage(h.text, itemId) : null;
-    const px = det && det.codes ? Number(det.codes.price) : NaN;
-    if (Number.isFinite(px) && px > 0) return { montant: px, devise: /^[A-Z]{3}$/.test(String(det.codes.currency || '')) ? det.codes.currency : 'EUR', source: 'page' };
-  } catch (_) {}
+  // 5.557 (`favorissas`) : SON dressing frais d'abord (aucune requête) ; puis l'article lu par la PAGE (GET, chemin des requêtes) ;
+  //    enfin la page de l'annonce MONTRÉE dans l'onglet de travail. ⚠️ Plus jamais la page HTML de l'annonce tirée par le WORKER
+  //    (`vintedGetHtml` : sans les cookies de la page, hors de la page — la sorte de demande mesurée derrière les 23 « trop de
+  //    demandes » sur 23 du 22 oct.) au milieu d'un envoi aux favoris.
   try {
     const lu = await dressingLu(String(uid));
     const frais = lu && Date.now() - Date.parse(String(lu.capturedAt || '')) < DRESSING_FRAIS_MS;
     const it = frais && Array.isArray(lu.items) ? lu.items.find((x) => x && String(x.id) === String(itemId)) : null;
     const px = it ? Number(prixCarte(it.price)) : NaN;
     if (Number.isFinite(px) && px > 0) return { montant: px, devise: it.price && typeof it.price === 'object' && /^[A-Z]{3}$/.test(String(it.price.currency_code || '')) ? it.price.currency_code : 'EUR', source: 'dressing_frais' };
+  } catch (_) {}
+  const parRequetes = (await cheminFavoris()) === 'requetes';
+  if (parRequetes) try {
+    const r = await vintedPage(acc, 'GET', `/api/v2/items/${itemId}`, null, { timeoutMs: 12000, favori: true });
+    const it = r && r.ok && r.json ? (r.json.item || r.json) : null;
+    if (it && typeof it === 'object' && String(it.id || itemId) === String(itemId)) { const c = prixDansObjet(it); if (c) return Object.assign(c, { source: 'article', item: it }); }
+    if (r && freinFavoriAuto(r)) return { frein: freinFavoriAuto(r), status: r.status };
+    if (r && r.pause) return { frein: r.robot ? 'vinted_robot' : 'pause_vinted', status: 0 };
   } catch (_) {}
   const a = await lireArticlePage(acc, itemId);
   if (a && a.pause) return { frein: a.robot ? 'vinted_robot' : 'pause_vinted', status: 0 };
@@ -18703,8 +18724,8 @@ async function prixFavoriVivant(acc, uid, itemId, reponseDemande) {
 // 5.476 (`favorispage`) : LIRE PAR LA PAGE — une étape de lecture dans l'onglet de travail (aucun clic, aucune requête de VRM) :
 //    la page montrée est ouverte par une navigation (comme une personne qui touche un lien), puis lue. Rend le résultat de
 //    l'étape (`lu`, `pause`, `rienParti`, `raison`) ; une page qui ne montre rien de lisible rend `lu` vide, jamais un faux.
-async function lirePageVinted(acc, geste, d) {
-  const r = await interfaceVinted(acc, geste, Object.assign({}, d || {}, { lecture: true }));
+async function lirePageVinted(acc, geste, d, opts = {}) {
+  const r = await interfaceVinted(acc, geste, Object.assign({}, d || {}, { lecture: true }), opts && opts.favori === true ? { favori: true } : {});
   if (!r || typeof r !== 'object') return { ok: false, rienParti: true, sansPage: 'element' };
   // Un refus (429/403) que la PAGE a reçu pendant la lecture pose la pause (`constaterFormulaire`) : la lecture s'arrête là.
   if (!r.ok && !r.pause && (await pauseVinted().catch(() => null))) return Object.assign({}, r, { pause: true, rienParti: true });
@@ -18721,7 +18742,7 @@ async function lireConversationPage(acc, d0) {
 }
 async function lireArticlePage(acc, itemId) {
   if (!/^\d{4,15}$/.test(String(itemId || ''))) return null;
-  return lirePageVinted(acc, 'lireArticle', { id: String(itemId) });
+  return lirePageVinted(acc, 'lireArticle', { id: String(itemId) }, { favori: true });
 }
 // ══ 5.459.1 (Julien, 28 nov. : « si l'agent ne parvient pas à le faire, il doit se débrouiller, trouver le chemin ») ══════
 //  LA REPRISE D'UN ENVOI AUX FAVORIS, sans cul-de-sac ni doublon :
@@ -21392,7 +21413,7 @@ async function interfaceVinted(acc, geste, d, opts = {}) {
     { const sorteRefus = refusLuPourNote(r, geste); if (sorteRefus) noterCarnet(uid, sorteRefus); }
     if (r.rienParti && r.raison) { try { await marquerOngletTravail(tab, r.raison); } catch (_) {} }
     return r;
-  }, acc));
+  }, acc, { m: 'PAGE', h: 'www', c: 'interface/' + String(geste || '').replace(/[^\w]/g, '').slice(0, 30), ...(x.favori || opts.favori === true ? { fav: 1 } : {}) }));
 }
 // « Marquer lue » comme le site : la conversation OUVERTE dans l'onglet de travail (Vinted la marque lue lui-même).
 async function ouvrirConversationTravail(acc, conv) {
@@ -25788,7 +25809,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
       //    {uuid}`, sans paramètre). Le `?read_after_write_token=` ajouté le 27 nov. (C4) n'a JAMAIS été vu dans une requête de la
       //    page : une adresse que la page n'emploie pas est une demande que Vinted peut refuser (un 403 met TOUT Vinted en pause —
       //    règle inchangée). La lecture peut retarder : 3 essais espacés, comme avant.
-      ln=await vintedPage(acc,'GET',adresseMessagerieVinted(acc.domain,uuid),null,{timeoutMs:12000});
+      ln=await vintedPage(acc,'GET',adresseMessagerieVinted(acc.domain,uuid),null,{timeoutMs:12000,favori:true});
       if(!frein)frein=freinFavoriAuto(ln);
       if(ln.sansPage)return rep('refuse',0,'onglet_vinted');
       if(frein)return rep('refuse',ln.status);
@@ -25823,7 +25844,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     let prixAnnonce=null,devise='EUR',titre='';
     if(tx){
       await pauseFavori('transaction',uid);
-      const t=await vintedPage(acc,'GET',`/api/v2/transactions/${tx}`,null,{timeoutMs:12000});
+      const t=await vintedPage(acc,'GET',`/api/v2/transactions/${tx}`,null,{timeoutMs:12000,favori:true});
       if(!frein)frein=freinFavoriAuto(t);
       if(t.sansPage)return rep('refuse',0,'onglet_vinted');
       if(frein)return rep('refuse',t.status);
@@ -25921,7 +25942,11 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     if(r.ok){
       // 5.549 (« envoyé » seulement RELU dans la conversation) : la conversation relue comme la page la relit ; SON message (lui,
       //    ce texte) dedans ⇒ « envoyé » ; pas vu ⇒ « à vérifier » (jamais renvoyé : le registre `m` est posé).
-      const vuR=await messageFavoriRelu(acc,uid,uuid,texteV,idMessageReponse(r.json));
+      // 5.557 (`favorissas`) : la RÉPONSE de Vinted à cet envoi porte déjà SON texte (jamais celui d'un autre auteur) ⇒ c'est la
+      //    preuve, lue chez Vinted : aucune relecture de plus entre ce favori et le suivant. Sinon la relecture, comme avant.
+      const parRep=r.json&&typeof r.json==='object'?messageFavoriDans(r.json,uid,texteV,''):'';
+      if(parRep)noterDiag('favori_relu_reponse_'+parRep);
+      const vuR=parRep?true:await messageFavoriRelu(acc,uid,uuid,texteV,idMessageReponse(r.json));
       await noterTexteRecent(uid,texteV);
       if(!vuR){noterDiag('favori_req_pas_relu');{const idm=idMessageReponse(r.json);if(idm){const fe=((await faitsFavoris(uid))[String(body.notificationId||'')]||{}).envoi;if(fe&&fe.conv===uuid)await noterFaitFavori(uid,body.notificationId,{envoi:Object.assign({},fe,{idm})});}}return rep('incertain',r.status,'reponse_inconnue');}
       noterDiag('favori_req_envoye');variante=Number.isInteger(versionV.n)&&versionV.n>0?versionV.n:null;await noterFaitFavori(uid,body.notificationId,{m:Date.now(),...(variante?{v:variante}:{}),t:String(texteV||'').slice(0,160)});await noterVarianteDerniere(uid,'favori',variante);await noterChoixFavori(uid,body,uuid,versionV,!!op);etape('confirmation');return rep('envoye',r.status);}
@@ -26075,7 +26100,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   if(seqBleam||!cc||!filVerifiable(c)||String(cc.id)!==convId){
     filLuPage=true;
     noterDiag('favori_fil_page');
-    const lp=await lireConversationPage(acc,{conv:convId,route:convRoute,tx:creation.tx||''});
+    const lp=await lireConversationPage(acc,{conv:convId,route:convRoute,tx:creation.tx||'',favori:true});
     if(lp.pause)return rep('refuse',0,lp.robot?'vinted_robot':'pause_vinted');
     const L=lp&&lp.ok&&lp.lu?lp.lu:null;
     if(!L){noterDiag('favori_fil_page_rien');return lp&&lp.rienParti?rep('refuse',0,raisonFavoriInterface(lp),causeFavoriInterface(lp)):rep('refuse',0,'identite_non_confirmee');}
@@ -26152,7 +26177,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   if(txLu){const x=prendreTx(txLu);if(x)return x;}
   // Une offre demandée, le prix pas encore lu, la conversation pas encore lue par la page : elle l'est (sa transaction, si la page la lit).
   if(offre&&!repriseMoitie&&!(Number(prixAnnonce)>0)&&!filLuPage&&id(tx)){
-    const lp=await lireConversationPage(acc,{conv:convId,route:convRoute,tx,sansRecharger:true});
+    const lp=await lireConversationPage(acc,{conv:convId,route:convRoute,tx,sansRecharger:true,favori:true});
     if(lp.pause)return rep('refuse',0,lp.robot?'vinted_robot':'pause_vinted');
     if(lp&&lp.ok&&lp.lu&&lp.lu.tx){const x=prendreTx(lp.lu.tx);if(x)return x;}
   }
@@ -26386,6 +26411,7 @@ async function lireEtatFavorisCarte() {
   try { const v = (await chrome.storage.local.get(FAVORIS_CARTE_CLE))[FAVORIS_CARTE_CLE]; return v && v.v === 1 && /^[1-9]\d{0,19}$/.test(String(v.uid || '')) ? v : null; } catch (_) { return null; }
 }
 async function poserEtatFavorisCarte(st) {
+  if (st && typeof st === 'object') st.majAt = Date.now();   // 5.557 : le sas des favoris ne tient qu'une série VIVANTE
   try { await chrome.storage.local.set({ [FAVORIS_CARTE_CLE]: st }); } catch (_) { return false; }
   // (5.406) L'écran « action en cours » suit la file (jamais l'inverse).
   try { await poserActionEnCours(st); } catch (_) {}
@@ -29673,6 +29699,7 @@ async function verifierFavorisAVerifier() {
     const jobs = (Array.isArray(st.jobs) ? st.jobs : []).filter((j) => Array.isArray(j) && j[1] === 'incertain' && typeof j[0] === 'string');
     if (!jobs.length) return null;
     if (await pauseVinted().catch(() => null)) return null;
+    if (await sasFavorisActif().catch(() => false)) return null;   // 5.557 : relu APRÈS la série, jamais entre deux favoris
     if ((await toutArreteDepuis(null)) > 0) return null;
     const actif = await compteConnecte(st.dom || 'www.vinted.fr');
     if (!actif || String(actif) !== String(st.uid)) return null;
@@ -29785,7 +29812,7 @@ async function reprendreMessagesFavoris() {
             if (rq && (rq.rienParti || (rq.status >= 400 && rq.status < 500))) await effacerRegistreFavori(e.uid, e.itemId, e.recipientId, 'm');
             if (rq && rq.bailPerdu) { await finir('incertain', 'autorisation_expiree'); return; }
             // « envoyé » seulement RELU dans la conversation ; une réponse 2xx pas relue ⇒ « à vérifier ».
-            const okR = !!(rq && rq.ok) && (await messageFavoriRelu(acc, e.uid, String(e.convId).toLowerCase(), e.texte, idMessageReponse(rq.json)));
+            const okR = !!(rq && rq.ok) && (!!(rq.json && typeof rq.json === 'object' && messageFavoriDans(rq.json, e.uid, e.texte, '')) || (await messageFavoriRelu(acc, e.uid, String(e.convId).toLowerCase(), e.texte, idMessageReponse(rq.json))));
             if (rq && rq.ok) await noterTexteRecent(e.uid, e.texte);
             if (okR) { noterDiag('favori_req_reprise_envoye'); if (Number.isInteger(e.variante)) await noterVarianteDerniere(e.uid, 'favori', e.variante); n++; }
             else if (rq && rq.ok) noterDiag('favori_req_reprise_pas_relu');
