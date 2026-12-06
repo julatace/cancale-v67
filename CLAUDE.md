@@ -461,6 +461,7 @@ sans la fonction.
 
 | capacité | fonction de l'extension | arrivée en | ce que l'app promet |
 |---|---|---|---|
+| `compterestreint` | `restrictionCompteDit` | **5.553.0** (5 déc.) | compte Vinted RESTREINT (date de fin) ou SUSPENDU lu sur le BANDEAU de la page (`vrm-restriction.js`, compte de l'onglet, 5 langues ; aucun champ du profil prouvé : `formeInconnue` notée, jamais conclue) ou BANNI (profil) ⇒ rien d'automatique, clics interdits par Vinted refusés, `peutAgir` dit pourquoi ; levée = SA page de profil sans bandeau après la date ⇒ tout repart seul ; push une fois — `src/compteRestreint.js`, `historique-vinted-extension.md` |
 | `averifierseul` | `issueRelectureFavori` | **5.552.0** (5 déc.) | favori « à vérifier » (requêtes de la page) relu SEUL après la pause, même lecture que la relecture d'après l'envoi, budget de lecture : SON texte ⇒ Envoyé ; lue en entier sans lui ⇒ Pas parti + registre `m` effacé ; sinon rien, 5 relectures au plus puis la raison sur la rangée |
 | `lirecloche` | `lireClocheParPage` | **5.490.0** (1er déc.) | Favoris → « Lire tous mes favoris » : la page des notifications lue jusqu'à sa dernière page, aucune requête de VRM — `2026-12-01-client-complet.md` |
 | `repubmain` `marquecle` `marqueaccord` | `supprimerVintedCoeur` · `cleMarqueVendeurLue` · `accordMarques` | **5.489.0** (2 déc. ; codées en 5.482–5.484, jamais servies) | suppression d'une republication à la main par la file, compte ouvert seulement ; marque à clé lue, accord de 3 photos |
@@ -488,6 +489,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **5 déc. · Stock : sites et comptes en haut** · `historique-interface-stock.md` · geste : aucun.
+- **5 déc. · Compte restreint / suspendu par Vinted, ext. 5.553.0** (`compterestreint`) : bandeau de la page lu (date), banni = profil ; plus rien d'automatique, levée prouvée ⇒ reprise seule ; état dans `panel_comptes_etat.comptes[uid].restriction`. `historique-vinted-extension.md` (5 déc.). Geste : installer 5.553.0.
 - **5 déc. · Favoris « à vérifier » réglés seuls** : relus après la pause (ext. 5.552.0, `averifierseul`) ⇒ Envoyé / Pas parti ; 5 relectures puis la raison. `historique-favoris-messages.md` (5 déc.). Geste : installer 5.552.0.
 - **5 déc. · Soir** : admin lots 1-2, incident e-mails 503 (script recollé, une alerte par incident, 3 quarantaines iCloud rendues réclamables), extension 5.549–5.551, découpe C close (déjà faite par le build), B' arrêté · `2026-12-05-reprise-orchestrateur.md` · geste : installer 5.551.
 - **5 déc. · Faux N° rouge du Stock (bordereau)** retiré · `historique-numeros.md` · geste : aucun.
