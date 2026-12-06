@@ -175,8 +175,13 @@ async function scenario(b, nom, vue, LIGNES) {
   await pg.waitForSelector('[data-impr-papier-choix="normale"]', { timeout: 3000 }).then(() => pg.click('[data-impr-papier-choix="normale"]')).catch(() => {});
   // C : le N° à vérifier DEMANDE.
   // (Si une case « Contrôlé » n'a pas pris, la question « Vérifier les articles » passe d'abord : on la franchit.)
+  // (6 déc., webkit-vert) Attendre la question jusqu'à 90 s (horloge) au lieu de 60 tours de 250 ms : sous WebKit en CI à 3 bancs,
+  // 15 s ne suffisaient pas (la question est venue après : « J'ai vérifié, imprimer » touché par la boucle suivante ; rouge du
+  // 5 déc., run 47501670582). ⚠️ `window.__pdfs` ne dit PAS « imprimé » : l'aperçu avant impression fabrique déjà un PDF (son
+  // image) — un premier essai qui s'arrêtait au premier PDF ne touchait plus « Imprimer » de l'aperçu et rougissait toujours.
+  // Un PDF parti sans la question reste rouge : la question ne vient jamais, `q` reste faux au bout des 90 s.
   let q = false;
-  for (let i = 0; i < 60 && !q; i++) {
+  for (const fin = Date.now() + 90000; Date.now() < fin && !q;) {
     const t = await pg.evaluate(() => document.body.innerText);
     if (/N°23 n.est pas encore vérifié/.test(t)) q = true;
     // (16 nov., lot tampons-parametres) La sélection ouvre l'APERÇU AVANT IMPRESSION : son « Imprimer » lance le PDF.
