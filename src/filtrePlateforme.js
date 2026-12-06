@@ -20,7 +20,7 @@ import { lireLocal, ecrireLocal, lireJSON } from './stockageSur.js';
 
 export const TOUTES = 'toutes';
 export const CLE_FILTRE_PLATEFORMES = 'vrm_filtre_plateformes';
-export const ECRANS_FILTRE = Object.freeze(['annonces', 'ventes', 'achats', 'messages']);   // (28 nov.) Messages aussi (messages-parfaits)
+export const ECRANS_FILTRE = Object.freeze(['annonces', 'ventes', 'achats', 'messages', 'stock']);   // (28 nov.) Messages aussi (messages-parfaits) ; (5 déc.) Stock aussi (ligne-plateforme-partout)
 
 const connu = (s) => IDS_PLATEFORMES.includes(s);
 
@@ -117,6 +117,24 @@ export function filtrerComptes(lignes, cles) {
   if (!Array.isArray(lignes) || !Array.isArray(cles) || !cles.length) return lignes;
   const K = new Set(cles);
   return lignes.filter((x) => x && K.has(cleCompteLigne(x)));
+}
+
+// (5 déc., Julien : « partout », banc ligne-plateforme-partout) UN ARTICLE À PLUSIEURS ANNONCES (le Stock : une paire réunie par
+// identité, src/stockAnnonces.js) : `x.annonces` = [{ site, compte, compteCle }], une par site ET par compte. Le site de chaque
+// annonce vient de SA lecture (identifiant d'annonce, SKU, référence) ; son compte, de la même lecture (`cleCompteLigne` : son
+// identité, jamais son nom seul quand l'identifiant est lu). Un article est gardé si UNE de ses annonces passe les sites ET les
+// comptes cochés (la règle d'Annonces, `modeleF`). Une ligne sans `annonces` se lit comme avant (une annonce : elle-même).
+const annoncesDe = (x) => (x && typeof x === 'object' ? (Array.isArray(x.annonces) ? x.annonces.filter((a) => a && typeof a === 'object') : [x]) : []);
+export function optionsComptesArticles(lignes) {
+  const L = Array.isArray(lignes) ? lignes : [];
+  const n = new Map();
+  for (const x of L) for (const k of new Set(annoncesDe(x).map(cleCompteLigne).filter(Boolean))) n.set(k, (n.get(k) || 0) + 1);
+  return comptesDeLignes(L.flatMap(annoncesDe)).map((c) => ({ ...c, n: n.get(c.cle) || 0 }));
+}
+export function gardeSitesComptes(sites, cles) {
+  const S = new Set(Array.isArray(sites) ? sites : []), K = new Set(Array.isArray(cles) ? cles : []);
+  if (!S.size && !K.size) return () => true;
+  return (x) => annoncesDe(x).some((a) => (!S.size || sitesDeLigne(a).some((s) => S.has(s))) && (!K.size || K.has(cleCompteLigne(a))));
 }
 
 const tous = () => { const v = lireJSON(lireLocal(CLE_FILTRE_PLATEFORMES, null), null); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
