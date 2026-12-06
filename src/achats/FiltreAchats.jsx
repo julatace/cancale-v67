@@ -1,40 +1,75 @@
-// ── src/achats/FiltreAchats.jsx — le filtre par plateforme de l'onglet Achats (25 nov.) ────────────────────────────────
-// Les nombres : ceux que chaque morceau d'Achats publie de SA liste (src/achats/nombresAchatsSites.js) ; les entrées et le choix :
-// la règle commune (src/filtrePlateforme.js) ; la forme : la rangée de puces commune (src/natif/FiltrePlateformes.jsx).
-// `children(eff)` : l'écran rend ses morceaux avec le site choisi (« toutes » ou un site) ; un morceau d'un autre site reste MONTÉ
-// mais caché (il continue de lire et de publier son nombre : son entrée ne disparaît pas parce qu'on regarde ailleurs).
+// ── src/achats/FiltreAchats.jsx — le filtre d'Achats (25 nov. ; 5 déc. : la rangée Plateformes · Comptes) ─────────────────────
+// Les nombres : ceux que chaque morceau d'Achats publie de SA liste (src/achats/nombresAchatsSites.js) ; les comptes : ceux que
+// porte chaque achat (les tuiles des autres sites, src/achats/tuilesAchatsSites.js ; les achats Vinted, `publierComptesAchats`) ;
+// les règles : src/filtrePlateforme.js (une seule, la même que Ventes et Annonces) ; la forme : `BarreSitesComptes`
+// (src/natif/FiltrePlateformes.jsx). Un morceau d'un site non coché reste MONTÉ mais caché (il continue de lire et de publier
+// son nombre : son entrée ne disparaît pas parce qu'on regarde ailleurs).
+// (5 déc., Julien : « On ne peut sélectionner par plate-forme nulle part » ; « je veux que ça soit en haut de la page à chaque
+// fois ») La MÊME rangée que Ventes et Annonces : « Toutes », le logo de chaque site (plusieurs se cochent), « Comptes » à droite.
 import React from 'react';
-import { FiltrePlateformes, useFiltrePlateforme } from '../natif/FiltrePlateformes.jsx';
-import { optionsPlateformes, choixEffectif } from '../filtrePlateforme.js';
-import { useNombresAchats, usePasLusAchats } from './nombresAchatsSites.js';
+import { useFiltreSites, useFiltreComptes, BarreSitesComptes } from '../natif/FiltrePlateformes.jsx';
+import { ORDRE_FILTRE, sitesEffectifs, optionsComptes, comptesEffectifs, filtrerSites, cleCompteLigne } from '../filtrePlateforme.js';
+import { useNombresAchats, usePasLusAchats, useLignesComptesAchats } from './nombresAchatsSites.js';
+import { useTuilesSites } from './tuilesAchatsSites.js';
+// (5 déc.) Le vendeur (sa session VRM) : donné par la coque (`poserVendeurAchats`), jamais un import d'App.jsx — la vitrine et ce
+// fichier s'empaquettent seuls dans les audits (audit-retraits-sans-photo), sans tirer toute l'app.
+let lireVendeur = () => '';
+export function poserVendeurAchats(f) { if (typeof f === 'function') lireVendeur = f; }
 
-export function FiltreAchats({ rangee = false, children }) {
-  const [choix, choisir] = useFiltrePlateforme('achats');
+// Les entrées « site » de la rangée, d'après les nombres publiés (un site pas lu : « — pas lu », jamais 0).
+export function optionsSitesAchats(nombres, pasLus = []) {
+  const n = nombres && typeof nombres === 'object' ? nombres : {};
+  const pl = new Set(Array.isArray(pasLus) ? pasLus : []);
+  return ORDRE_FILTRE.filter((s) => (Number.isFinite(n[s]) && n[s] > 0) || pl.has(s))
+    .map((s) => (Number.isFinite(n[s]) && n[s] > 0 ? { cle: s, n: n[s] } : { cle: s, n: null, pasLu: true }));
+}
+// Montré ? — aucun site coché ⇒ tous ; aucun compte coché ⇒ tous. Une ligne sans compte lu n'entre dans aucun choix (la règle
+// commune `cleCompteLigne`) : avec un compte coché, elle se tait.
+export const voitSite = (sites, s) => !Array.isArray(sites) || !sites.length || sites.includes(s || 'vinted');
+export const voitCompte = (comptes, x) => !Array.isArray(comptes) || !comptes.length || comptes.includes(cleCompteLigne(x));
+
+// Le choix d'Achats, lu par la coque, la vitrine et chaque morceau (un seul choix, retenu sur cet appareil).
+export function useChoixAchats() {
+  let vendeur = ''; try { vendeur = String(lireVendeur() || ''); } catch (_) { vendeur = ''; }
+  const [choixS, poserSites] = useFiltreSites('achats');
+  const [choixC, poserComptes] = useFiltreComptes('achats', vendeur);
   const nombres = useNombresAchats();
   const pasLus = usePasLusAchats();
-  const options = optionsPlateformes(nombres, { pasLus });
-  const eff = choixEffectif(choix, options);
-  return <>
-    {rangee ? <FiltrePlateformes ecran="achats" options={options} valeur={eff} onChange={choisir}/> : null}
-    {typeof children === 'function' ? children(eff) : children}
-  </>;
+  const lignesV = useLignesComptesAchats();
+  const tuiles = useTuilesSites();
+  const optSites = optionsSitesAchats(nombres, pasLus);
+  const sites = sitesEffectifs(choixS.join(','), optSites);
+  const lignesC = [...lignesV, ...tuiles.map((t) => ({ site: t.site, compte: t.compte || '', compteCle: t.compteCle || '' }))];
+  const tousComptes = optionsComptes(lignesC);
+  const comptes = comptesEffectifs(choixC, tousComptes);
+  const optComptes = optionsComptes(filtrerSites(lignesC, sites));
+  return { sites, comptes, optSites, optComptes, poserSites, poserComptes, total: Number.isFinite(nombres.toutes) ? nombres.toutes : null };
 }
 
-// ⚠️ (26 nov., banc iphone-reprise R1) LE SITE CHOISI, LU PAR LA COQUE. Un enfant-FONCTION (`children(eff)`) rendu dans un écran
-// GARDÉ (src/ecransGardes.jsx) se compare à son TEXTE : un changement de la coque qu'il capture (le compte choisi, une lecture
-// arrivée) passait pour « le même rendu », et Achats ne se redessinait qu'au rechargement (toucher « atelier_test » : rien ne
-// bougeait). La coque lit donc ce choix elle-même (`useEffAchats`) et rend ses morceaux en ÉLÉMENTS ordinaires.
+// La rangée, TOUT EN HAUT d'Achats (au-dessus de « À retirer » et de la vitrine).
+export function FiltreAchats() {
+  const c = useChoixAchats();
+  return <div className="n-fsc-colle" data-fsc-haut="" data-achats-barre="">
+    <BarreSitesComptes ecran="achats" total={c.total} sites={c.optSites} choixSites={c.sites} onSites={c.poserSites}
+      comptes={c.optComptes} choixComptes={c.comptes} onComptes={c.poserComptes}/>
+  </div>;
+}
+
+// ⚠️ (26 nov., banc iphone-reprise R1) LE CHOIX, LU PAR LA COQUE. Un enfant-FONCTION rendu dans un écran GARDÉ
+// (src/ecransGardes.jsx) se compare à son TEXTE : la coque lit donc ce choix elle-même et rend ses morceaux en ÉLÉMENTS
+// ordinaires. `useEffAchats` reste pour les lecteurs d'un SEUL site (« toutes » sauf si un seul site est coché).
 export function useEffAchats() {
-  const [choix] = useFiltrePlateforme('achats');
-  const nombres = useNombresAchats();
-  return choixEffectif(choix, optionsPlateformes(nombres));
+  const { sites } = useChoixAchats();
+  return sites.length === 1 ? sites[0] : 'toutes';
 }
 
-// Un morceau d'Achats : montré sous « Toutes » et sous SON site, caché (monté) sinon.
-// (4 déc. soir, A2) `toujours` : le morceau Vinted porte la VITRINE d'Achats, qui filtre elle-même ses tuiles par site — il reste montré.
-export function MorceauSite({ site, eff, children, toujours = false }) {
-  const vu = toujours || eff === 'toutes' || eff === site;
-  return <div hidden={!vu} data-achats-morceau={site} data-achats-morceau-vu={vu ? '1' : '0'}>{children}</div>;
+// Un morceau d'Achats : montré si son site est coché (ou aucun), caché (monté) sinon. eBay se lit par compte : avec des comptes
+// cochés et aucun compte eBay parmi eux, le morceau eBay se tait aussi.
+// (4 déc. soir, A2) `toujours` : le morceau Vinted porte la VITRINE d'Achats, qui filtre elle-même ses tuiles — il reste montré.
+export function MorceauSite({ site, sites, comptes = [], children, toujours = false }) {
+  const compteOk = !comptes.length || comptes.some((k) => String(k).startsWith(site + ':'));
+  const vu = toujours || (voitSite(sites, site) && compteOk);
+  return <div hidden={!vu} data-achats-morceau={site} data-achats-morceau-vu={vu ? '1' : '0'} data-achats-morceau-vitrine={toujours ? '1' : undefined}>{children}</div>;
 }
 
 export default FiltreAchats;

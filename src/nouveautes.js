@@ -30,6 +30,11 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (5 déc., ext. 5.552, `averifierseul`) un favori « à vérifier » est relu SEUL par l'extension après la pause de Vinted (la même
+  // lecture que la relecture d'après l'envoi) : « Envoyé » ou « Pas parti » ; 5 relectures au plus, puis la raison dite sur la rangée.
+  { id: 'favoris-a-verifier-seul-5552', date: '2026-12-05', titre: 'Favoris : « à vérifier » se règle seul', phrase: 'Extension 5.552.0 : VRM relit la conversation et tranche lui-même.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  // (5 déc., A2) La même rangée Plateformes · Comptes, tout en haut d'Achats (choix multiples).
+  { id: 'achats-rangee-plateformes', date: '2026-12-05', titre: 'Achats : plateformes et comptes en haut', phrase: 'Coche un ou plusieurs sites, un ou plusieurs comptes.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (5 déc., fin-1729, reprend #1729 du 4 déc.) src/natif/ChoixCompte.jsx : UN choix de compte partout (E-mails, Ventes, Achats, Messages,
   // Annonces, Stock, eBay) — groupé par site, chaque compte une fois sous son pseudo, adresses non reliées à part.
   { id: 'selecteur-comptes', date: '2026-12-05', titre: 'Choix du compte rangé par site', phrase: 'Chaque compte une fois, sous son pseudo.', tab: 'emails', pour: 'tous', mode: 'tous' },
