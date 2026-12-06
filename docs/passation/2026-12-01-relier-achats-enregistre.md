@@ -92,3 +92,12 @@ accepté ; si la base refuse, « Pas enregistré » + « Réessayer » (jamais l
   fiche reliée) ; le rouge sur `main` est celui de l'audit (`audit-garde-liens`, module + 10 mutations). Un
   parcours écran qui déclenche à coup sûr l'écriture d'un écran périmé reste à trouver (pistes : prix tapé sur
   une vente dans un 2ᵉ écran monté, numérotation d'une vente captée par la section « À envoyer »).
+
+## 6 déc. — repris sur main (claude/fin-1591, remplace #1591)
+
+Fusion réelle de `origin/claude/relier-achats-enregistre` dans main : un seul conflit (la liste d'`export` d'App.jsx,
+celle de main gardée, `lienVoulu` ajouté à part). Ligne « Quoi de neuf » `relier-enregistre`.
+Preuves sur main du 6 déc. : `audit-garde-liens` vert, `--prouve` 12/12 mutations rouges ; sur un arbre de main avec
+`gardeLiens.js` copié, 8 rouges. Banc `relier-enregistre` : 27 verts après, **27 verts aussi sur le build de main**
+(comme le 1er déc. : le défaut est une course entre écrans montés, que le banc à l'écran ne reproduit pas ;
+`BANC_MUTATION=garde` reste vert) — la preuve est l'audit, qui exécute la règle.
