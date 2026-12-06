@@ -2666,6 +2666,41 @@ onglet fermé ou déchargé, `discard`, `reload`, `remove`, `onReplaced`, n° ja
 R1–R4 chemin par défaut : 22 verts ; sur main (`--racine`) 16 rouges ; `--prouve` : 10 mutations, toutes rouges.
 `audit-comme-bleam` : ancre `ferme-ignore` portée. Geste de Julien : installer 5.559.0.
 
+## 6 déc. (soir) · « ça arrive encore » — ce que le sas laissait passer (ext. 5.561.0, `favorissaszero` ; branche `claude/favoris-zero-refus`)
+**La demande** (Julien, après la 5.557 « le sas ») : « Vinted a refusé une demande · reprise seule à 11:44 », 1 sur 6, « on doit
+faire en sorte que ça n'arrive plus ». Rythme (20–60 s au hasard, 15 favoris/h, 50 actions/h) et garde-fous INCHANGÉS.
+**Inventaire fait** (vrai background.js, inject.js, vrm-formulaire.js, toutes les tâches du réveil `vrm-relais`) : toute requête
+du fond vers vinted.fr passe par `requeteVinted` (familles api, page, cookie, public, image, favori) et le sas 5.557 la retient ;
+les scripts de page ne lancent aucune requête d'eux-mêmes (le seul `fetch` d'inject.js est le relais Orion, sur demande du fond) ;
+les images d'eBay/Leboncoin/Vestiaire et les PDF ne vont pas chez Vinted ; une pause ne se pose que sur une réponse reçue par VRM
+(file, ou page d'un geste d'interface). Par favori (série de 6, faux Vinted) : 5 requêtes (demande, conversation, transaction,
+offre, message), 6 si la réponse au message ne le porte pas — inchangé.
+**Ce que le sas laissait passer — mesuré, corrigé** :
+- **La veille du « mode ordinateur allumé » rechargeait l'onglet vinted.fr pendant la série.** `serveurTickUn` (réveil de 30 s,
+  lecture toutes les 1 min 30–3 min en veille rapide) recevait du sas « pas maintenant » (rien parti) et le comptait comme une
+  lecture RATÉE (`echecs`) ; à la 3ᵉ, `chrome.tabs.reload` de l'onglet épinglé — l'onglet d'où partent les requêtes des
+  favoris (`pageVintedPour` prend le premier onglet vinted.fr : les épinglés d'abord) ou l'onglet de travail, épinglé aussi.
+  Effet : la requête en vol coupée et le chargement complet de la page de Vinted (ses propres dizaines de demandes) au milieu
+  de la série ; et 1 lecture du budget prise à chaque passage. Introduit par la 5.557 (avant, la lecture partait au milieu de
+  la série — l'autre défaut). Maintenant : sas tenu ⇒ la veille ne touche à rien (ni onglet, ni budget, ni lecture) ; une
+  lecture retenue avant de partir (pause, sas) n'est jamais une « lecture ratée ».
+- **Les autres profils Chrome de l'ordinateur lisaient pendant la série.** Le sas ne vit que dans CE Chrome ; la veille d'un autre
+  profil (un compte par profil, même adresse chez Vinted) relisait sa boîte et 3 conversations en pleine série. La présence
+  (`presence_{appareil}.serveur`) dit maintenant `favoris: true` tant que le sas tient (mode allumé ou non) ; la veille des
+  autres profils attend (45–90 s, puis relit) tant qu'une présence de moins de 3 min le dit (§3 : jamais deux comptes au même
+  moment sur un ordinateur).
+**Preuves** : `scripts/audit-favoris-sas.cjs` S10–S12 (17 verts) — S10 série en cours, veille allumée, 5 passages : aucune lecture,
+onglet jamais rechargé, aucun budget ; S10b/S10d la présence dit « favoris en cours » (mode allumé et éteint) et plus rien après ;
+S10c série finie ⇒ elle relit ; S11 autre profil en série ⇒ attente, présence vieille ⇒ relit ; S12 lectures retenues par une
+pause ⇒ jamais comptées ratées. Sur origin/main (`AUDIT_BG`) : 5 rouges (S10 : `recharges:[7]`, budget 5). `--prouve` :
+12 mutations, toutes rouges. `audit-ordinateur-serveur` 63 verts (bloc `<serveur-regle>` intact).
+**Pas changé, à mesurer chez lui** (rien n'est prouvé sans sa base) : `GET /api/v2/items/{id}` (prix quand la transaction ne le
+dit pas ; mesuré 404 le 29 sept.) puis la page de l'annonce ouverte dans l'onglet de travail — compteurs `favori_prix_*` ;
+« Lire mes favoris » fait défiler la liste des notifications sans pause (une page de Vinted toutes les ~0,5–4 s, sur son
+toucher, avant la série) ; l'ouverture de l'onglet de travail à « Lancer » (sa demande du 21 nov.) charge `/inbox` juste avant
+le 1er favori. Si un refus revient avec la 5.561, « Pourquoi ? » nomme la demande refusée (5.557) : c'est elle qu'il faut transmettre.
+**Geste de Julien** : installer 5.561.0 ; au prochain « Vinted a refusé une demande », ouvrir « Pourquoi ? » et transmettre la ligne.
+
 ## 6 déc. 2026 — Les messages aux favoris pilotés depuis VRM (ext. 5.560.0, capacité `favorispilote` ; branche `claude/favoris-depuis-vrm`)
 
 ### La demande (Julien, 5 déc.)
