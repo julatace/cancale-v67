@@ -84,3 +84,4 @@ Base de prod en lecture seule, agrégats seulement ; aucune donnée réelle, auc
    - A3 envoie plusieurs PR petites. Pour chacune : vérifier la CI et la merge-tree, regarder les captures, puis fusionner. Si une PR change ce que Julien voit, lui envoyer le lien de captures en une ligne.
 2b. A3 : une PR à la fois (pas d’empilement). #1801 = PR 1/4 (8 catégories, rangement seul) — **FUSIONNÉE le 6 déc. ~14 h 05 UTC (0bdee6e7)** ; A3 prévenu de pousser la PR 2, puis prévenir A3 qui pousse la PR 2 (libellés).
 3. Après la dernière PR de Paramètres : une ligne dans CLAUDE.md §9, en restant sous 60 Ko. Ensuite, une PR de docs, à fusionner quand elle est verte.
+- 6 déc. ~15 h 12 UTC : **#1810 = PR 2/4 (noms clairs, lignes courtes) FUSIONNÉE (34e293df)** ; captures https://claude.ai/artifact/F7cK7WqxvKaBgC9amiKDpE montrées à Julien. A3 lance la 3/4 (haut de page : carte du compte + « Tout va bien », « Au quotidien / Affichage / Plus rarement », « Bientôt » en une rangée).
