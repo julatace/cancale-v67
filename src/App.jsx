@@ -13093,7 +13093,7 @@ async function numeroterSites(aVinted = null) {
         etatDe: (ad) => { if (!annonceLbcEnVente(ad, vendues)) return vendues.has && vendues.has(String(ad.id)) ? 'vendue' : 'retiree';
           const e = etatEnLigneLbc(ad, { enVente: (x) => annonceLbcEnVente(x, vendues), lectures: ls.lectures || {}, maintenant: Date.now() }); return e.etat === 'enligne' ? 'active' : e.etat === 'aconfirmer' ? 'aconfirmer' : 'retiree'; },
         numeroDe: (ad) => numeroLbcIdentite({ itemId: ad.id }, ls.items, liensL), propreDe: (ad) => propre('Leboncoin', ad.id) });
-      const luDe = new Map((eb.lignes || []).map(({ compte, ligne }) => [compte && compte.ref, ligne && ligne.capturedAt ? Date.parse(ligne.capturedAt) : NaN]));
+      const luDe = new Map((eb.lignes || []).map(({ compte, ligne }) => [compte && compte.ref, ligne && ligne.capturedAt ? (Number(ligne.capturedAt) || Date.parse(ligne.capturedAt)) : NaN]));
       const ebay = annoncesEbay((eb.items || []).map((x) => { const t = luDe.get(x && x._compte); return { ...x, frais: Number.isFinite(t) && Date.now() - t >= 0 && Date.now() - t < 24 * 3600 * 1000 }; }),
         { numeroDe: (x) => numEbayLu(x && x.sku, x && x.itemId, null, x && x.depuis) || '', vintedDe: (x) => (lienEbay(x && x.itemId) ? String(lienEbay(x.itemId).pairId) : ''), propreDe: (x) => propre('eBay', x && x.itemId) });
       const { ids } = annoncesSitesANumeroter({ annonces: [...lbc, ...ebay], mode: 'vrm', aVinted, cle: cleNum });
@@ -29579,7 +29579,8 @@ async function dejaEnLigneEbay(numero) {
     let toutFrais = !lu.illisibles.length;
     for (const { ligne } of lu.lignes) {
       if (ligne === undefined) { toutFrais = false; continue; }
-      const t = Date.parse((ligne && ligne.capturedAt) || '');
+      // (5 déc., fin-1649) `capturedAt` est en MILLISECONDES (projeté en texte) : `Date.parse` seul rendait NaN ⇒ jamais « frais ».
+      const c0 = ligne && ligne.capturedAt; const t = c0 ? (Number(c0) || Date.parse(c0)) : NaN;
       const frais = Number.isFinite(t) && Date.now() - t >= 0 && Date.now() - t < FRAIS_ENLIGNE_MS;
       if (!frais) { toutFrais = false; continue; }
       for (const x of (ligne && Array.isArray(ligne.items) ? ligne.items : [])) { const c = numEbayLu(x && x.sku, x && x.itemId, null, x && x.depuis); if (c && cleNum(c) === k) return true; }
@@ -29610,13 +29611,13 @@ async function lireEbayEnLigne() {
     const nums = new Set(); const liste = [];
     // (15 nov., étagères) Le pseudo du compte (posé par `marquerEbay`), le prix, la date ; `frais` : la ligne de SON
     // compte lue il y a moins de 24 h (<enligne-regle>, pour dire « en ligne » sur la case — rien d'autre ne change).
-    const luDe = new Map((lu.lignes || []).map(({ compte, ligne }) => [compte && compte.ref, ligne && ligne.capturedAt ? Date.parse(ligne.capturedAt) : NaN]));
+    const luDe = new Map((lu.lignes || []).map(({ compte, ligne }) => [compte && compte.ref, ligne && ligne.capturedAt ? (Number(ligne.capturedAt) || Date.parse(ligne.capturedAt)) : NaN]));
     for (const x of lu.items) { const c = numEbayLu(x && x.sku, x && x.itemId, null, x && x.depuis); if (c) nums.add(cleNum(c)); const t = luDe.get(x && x._compte);
       liste.push({ numero: c || '', title: (x && x.title) || '', photo: (x && x.photo) || null, pseudo: (x && x._pseudo) || '', prix: x && (x.price != null ? x.price : x.prix), depuis: x && x.depuis, frais: Number.isFinite(t) && Date.now() - t >= 0 && Date.now() - t < 24 * 3600 * 1000 }); }
     // (11 nov., lot pas-en-ligne) La date de lecture de CHAQUE compte (`capturedAt` de sa ligne ;
     // ligne absente ⇒ jamais lu) : « pas en ligne » ne se prouve qu'avec des lectures fraîches. Le compte
     // « principal » IMPLICITE (aucun registre eBay) sans ligne n'est pas un compte : pas d'eBay chez lui.
-    const comptes = (lu.lignes || []).filter((x) => x && x.ligne !== undefined && !(x.ligne === null && x.compte && x.compte.implicite)).map(({ compte, ligne }) => ({ nom: nomCompteEbay(compte), lu: ligne && ligne.capturedAt ? Date.parse(ligne.capturedAt) : null }));
+    const comptes = (lu.lignes || []).filter((x) => x && x.ligne !== undefined && !(x.ligne === null && x.compte && x.compte.implicite)).map(({ compte, ligne }) => ({ nom: nomCompteEbay(compte), lu: ligne && ligne.capturedAt ? (Number(ligne.capturedAt) || Date.parse(ligne.capturedAt) || null) : null }));   // (1er déc.) capturedAt en millisecondes : `tsCapture`
     return { liste, nums, illisibles: (lu.illisibles || []).map((c) => nomCompteEbay(c)), comptes };
   } catch (_) { return null; }
 }
