@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (6 déc., Julien : « réorganise les paramètres ») Huit catégories par geste au lieu de treize : mêmes réglages, rangés autrement.
+  { id: 'parametres-huit-categories', date: '2026-12-06', titre: 'Paramètres rangés en huit catégories', phrase: 'Comptes, extension, ventes, argent : chaque réglage à sa place.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (6 déc., Julien : « je ne peux pas mettre en liste une fois que j'ai mis l'autre option ») « Photos · Liste » en haut d'Achats.
   { id: 'achats-photos-liste', date: '2026-12-06', titre: 'Achats : Photos ou Liste, en haut', phrase: 'Passe d’un affichage à l’autre, et reviens.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (6 déc., ext. 5.557, `favorissas`, Julien : « Vinted a refusé une demande » après 1 favori sur 6) pendant un envoi aux
@@ -37,6 +39,11 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'favoris-sas-5557', date: '2026-12-06', titre: 'Favoris : moins de refus de Vinted', phrase: 'Extension 5.557.0 : rien d’autre chez Vinted pendant l’envoi.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (5 déc., fin-1649 — reprend l'ancienne #1649) docs/passation/2026-12-01-ebay-parite.md.
   { id: 'ebay-parite', date: '2026-12-06', titre: 'eBay dans Annonces, comme Vinted', phrase: 'En ligne, retirées et vendues ; Ventes dit « À envoyer ».', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (5 déc., fin-1569 — reprend l'ancienne #1569) docs/passation/2026-12-01-agir-connecte-partout.md.
+  { id: 'agir-connecte-partout', date: '2026-12-06', titre: 'Un compte pas connecté : boutons éteints', phrase: 'Une ligne courte dit pourquoi ; tout reste visible.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (5 déc., ligne-plateforme-partout) Le Stock prend la rangée Plateformes · Comptes de Ventes, Annonces et Messages (logos des
+  // sites, « Comptes » à droite, plusieurs cochés) ; Colis et Commandes (Ventes) l'avaient déjà (#1755). Banc ligne-plateforme-partout.
+  { id: 'stock-sites-comptes', date: '2026-12-05', titre: 'Stock : sites et comptes en haut', phrase: 'Les logos des sites et « Comptes », comme dans Ventes.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (5 déc., ext. 5.553, Julien : « l'extension doit être capable de détecter quand un compte est restreint ou totalement
   // banni ») le bandeau « Compte restreint jusqu'au … » de la page Vinted lu ; plus rien d'automatique jusqu'à la levée.
   { id: 'compte-restreint-5553', date: '2026-12-05', titre: 'Compte restreint par Vinted : détecté', phrase: 'Extension 5.553.0 : plus rien d’automatique jusqu’à la levée, date affichée.', tab: 'extension', pour: 'tous', mode: 'tous' },
@@ -46,6 +53,9 @@ export const NOUVEAUTES = Object.freeze([
   // (5 déc., ext. 5.552, `averifierseul`) un favori « à vérifier » est relu SEUL par l'extension après la pause de Vinted (la même
   // lecture que la relecture d'après l'envoi) : « Envoyé » ou « Pas parti » ; 5 relectures au plus, puis la raison dite sur la rangée.
   { id: 'favoris-a-verifier-seul-5552', date: '2026-12-05', titre: 'Favoris : « à vérifier » se règle seul', phrase: 'Extension 5.552.0 : VRM relit la conversation et tranche lui-même.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  // (5 déc., ext. 5.554) Favoris : « Déjà contacté » (pastille calme, comptée à part, jamais « Envoyer »), par identité ;
+  // la rangée envoyée : « 49 € → 26,60 € · −46 % » à côté du prix, puis UNE ligne « 09:57 · version 2 ».
+  { id: 'favoris-deja-contacte-5554', date: '2026-12-05', titre: 'Favoris : « Déjà contacté », plus d’envoi en double', phrase: 'Extension 5.558.0 : l’offre à côté du prix, une ligne par envoi.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (5 déc., lot sante-comptes) src/brancher/TableauComptes.jsx : « État des comptes » dans Brancher VRM — chaque compte (Vinted,
   // Leboncoin, Vestiaire, eBay), branché où, lu quand, pause / vérification / restriction Vinted, envois face aux plafonds, le geste.
   { id: 'etat-des-comptes', date: '2026-12-05', titre: 'L’état de chaque compte, d’un coup d’œil', phrase: 'Branché, lu, pause ou restriction Vinted, envois du jour, le geste.', tab: 'extension', pour: 'tous', mode: 'tous' },
@@ -59,6 +69,9 @@ export const NOUVEAUTES = Object.freeze([
   // (5 déc., fin-1567, reprend #1567 du 1er déc.) Julien : « enlève les notifications, ça sert à rien, ça doit être favoris ». L'entrée « Notifications » du menu
   // et de la barre latérale est remplacée par « Favoris » (le panneau de l'extension) ; les réglages restent dans Paramètres → Notifications.
   { id: 'nav-favoris', date: '2026-12-05', titre: '« Favoris » remplace « Notifications » dans le menu', phrase: 'Un toucher ouvre tes favoris ; les réglages restent dans Paramètres.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  // (5 déc., fin-1591, reprend #1591 du 1er déc.) docs/passation/2026-12-01-relier-achats-enregistre.md : un lien d'achat posé n'est plus
+  // effacé par un écran resté ouvert (src/gardeLiens.js) ; une écriture refusée dit « Pas enregistré » + « Réessayer ».
+  { id: 'relier-enregistre', date: '2026-12-05', titre: 'Un achat relié reste relié', phrase: 'Le lien tient, même avec plusieurs écrans ouverts.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (5 déc., lot extension-affichage, ext. 5.551) L'écran plein pendant une action et la carte « en cours » du panneau : le gris
   // de l'app, la progression en segments, l'état de chaque ligne (en attente, en cours, envoyé, à vérifier), sans bouton noir.
   { id: 'extension-ecran-gris', date: '2026-12-05', titre: 'L’extension au travail, plus lisible', phrase: 'Chaque article et son état, la progression en segments.', tab: 'extension', pour: 'tous', mode: 'tous' },

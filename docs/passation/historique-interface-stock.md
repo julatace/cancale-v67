@@ -3907,6 +3907,36 @@ ventes à dater = la ligne publiée) ; `beaute` (S : 12 semaines, cette semaine 
 « Vendu par semaine » plus redessiné) ; `studio-reste` (les colonnes `data-sante-semaine` / `data-sp-vr-col` sont devenues UN geste,
 le graphique). `vendu-recu` ne lisait aucune des deux cartes (il juge Ma journée, Ventes, Comptabilité, la tuile Vendu) : inchangé.
 Preuves chiffrées et captures : voir la PR et `livraison/stats-sans-doublon/` (hors dépôt).
+## 5 déc. — La rangée Plateformes · Comptes partout : Stock, Colis, Commandes (branche `claude/ligne-plateforme-partout`)
+**Demande** (Julien, après Messages #1770) : la ligne « Toutes · logo de chaque site · Comptes » sur le Stock, les Colis et les
+Commandes, la même partout. Achats est traité par une autre session (A2) : rien n'y est touché ici.
+**Ce qui était là** (mesuré sur un build d'`origin/main`, base inventée de quatre sites, 390 et 1512) : Colis (Ventes · À envoyer,
+En route) et Commandes (Ventes · Toutes, Annulées) portent DÉJÀ la rangée depuis #1755 (`BarreSitesComptes`, `useFiltreSites('ventes')`) ;
+il n'y avait donc rien à y changer. Le Stock, lui, n'avait que ses deux capsules d'avant (« Toutes · Vinted · Leboncoin », un seul
+site ; « Tous », un seul compte VINTED : un compte Leboncoin ne s'y choisissait pas), sans logo.
+**Ce qui change (Stock seulement)** :
+- `src/ecrans/Stock.jsx` : les capsules (`Filtres`, `MenuCompte`, clés `vrm_stock_filtre_plat` / `vrm_stock_filtre_compte`, plus lues)
+  sont remplacées par LA rangée (`BarreSitesComptes ecran="stock"`), posée par `src/stockV2/StockV2.jsx` juste sous le titre (à la
+  place du menu « Toutes · Tous », `MenuPlateforme`) ; dans le DOM d'avant des bancs, à la place des capsules. Le choix est retenu comme
+  sur les autres écrans (`vrm_filtre_plateformes`, `stock` ajouté à `ECRANS_FILTRE`) ; les comptes, par vendeur.
+- Le site et le compte d'un article = ceux de SES annonces lues (`src/stockAnnonces.js` `sitesDe`, qui garde maintenant l'IDENTIFIANT
+  du compte : uid Vinted, `compteLbc` Leboncoin ; `compteId` posé par la lecture). Un compte = `vinted:{uid}`, `leboncoin:{id}`, sinon
+  le site et le nom lu (eBay). Deux comptes Leboncoin au même nom « Moi » sont DEUX entrées. Un article sans annonce lue (fiche « à
+  poster », rangé plus en ligne) n'a aucun site : il n'est montré que sous « Toutes » (§5, jamais deviné).
+- La règle est celle d'Annonces (un article est gardé si UNE de ses annonces passe les sites ET les comptes cochés), écrite une fois
+  dans `src/filtrePlateforme.js` : `optionsComptesArticles`, `gardeSitesComptes` (une ligne sans `annonces` se lit comme avant).
+- Les nombres : chaque puce = les articles EN LIGNE de ce site (un article sur trois sites compte dans les trois) ; « Toutes » = le
+  nombre « En ligne » du Stock. Le filtre suit partout où l'ancien suivait (liste, « À ranger », cases estompées, « Ranger N »).
+- Repères pour les bancs : `data-sr-sites` / `data-sr-comptes` sur chaque rangée (rien quand rien n'est lu).
+- `scripts/bancs/stock-annonces.cjs` (F, V1) passe par la nouvelle rangée.
+**Preuves** — banc `scripts/bancs/ligne-plateforme-partout.cjs` (vrai `dist/`, base inventée : Vinted 3 comptes, Leboncoin DEUX comptes
+« Moi », eBay, Vestiaire, une fiche « à poster » sans annonce ; 390 sombre tactile et 1512 clair) :
+- sur la branche : 57 verts, 0 rouge ;
+- sur un build d'`origin/main` : 23 rouges, tous sur le Stock (S1–S5 : aucune rangée) ; V1–V3 (Colis, Commandes) VERTS — la rangée y est
+  depuis #1755, le banc garde qu'elle y reste ;
+- mutation `gardeSitesComptes` sans effet : S2, S3, S4 rougissent ; mutation `cleCompteLigne` par le nom seul : S3 rougit (les deux
+  « Moi » n'en font qu'un).
+Captures avant / après : `livraison/ligne-plateforme/` (hors dépôt).
 ## 5 déc. · « État des comptes » : la santé de chaque compte, sur tous les sites (lot sante-comptes, branche `claude/sante-comptes`)
 
 **Demande** : UN endroit visuel qui dit, par compte (Vinted, Leboncoin, Vestiaire, eBay) : branché ou non et dans quel
