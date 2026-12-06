@@ -126,12 +126,23 @@ const lireTableau = (pg) => pg.evaluate(() => {
     replie: !!(details && details.contains(r)), deborde: de.scrollWidth - de.clientWidth, petites: cibles.filter((c) => c.h < 44), couleurs: couleurs.slice(0, 6),
     carteDeborde: [...r.querySelectorAll('.n-tc-carte, .n-tc-pause')].filter((c) => [...c.querySelectorAll('*')].some((k) => { const a = k.getBoundingClientRect(), b = c.getBoundingClientRect(); return vis(k) && (a.right > b.right + 1 || a.left < b.left - 1); })).length };
 }).catch(() => null);
-// La capture : le tableau seul. Au téléphone, les barres fixes (haut, onglets) sont masquées le temps de la capture (sinon
-// elles passent dessus) — jamais une fenêtre agrandie (mémoire du navigateur du banc).
+// La capture : le tableau seul à l'ordinateur ; au téléphone (l'app défile dans son propre conteneur, une capture d'élément
+// plus haute que l'écran y sort blanche), une capture d'écran par hauteur d'écran, du haut du tableau à son bas : -1, -2…
 const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, { recursive: true });
-  await pg.evaluate(() => { for (const x of document.querySelectorAll('body *')) { const p = getComputedStyle(x).position; if ((p === 'fixed' || p === 'sticky') && !x.closest('[data-tableau-comptes]')) { x.dataset.bancCache = x.style.visibility || '-'; x.style.visibility = 'hidden'; } } }).catch(() => {});
-  const el = await pg.$('[data-tableau-comptes]'); if (el) await el.screenshot({ path: path.join(CAPT, nom + '.png') });
-  await pg.evaluate(() => { for (const x of document.querySelectorAll('[data-banc-cache]')) { x.style.visibility = x.dataset.bancCache === '-' ? '' : x.dataset.bancCache; delete x.dataset.bancCache; } }).catch(() => {});
+  if (!/-390-/.test(nom)) { const el = await pg.$('[data-tableau-comptes]'); if (el) await el.screenshot({ path: path.join(CAPT, nom + '.png') }); return; }
+  for (let k = 0; k < 8; k++) {
+    const encore = await pg.evaluate((k) => {
+      const r = document.querySelector('[data-tableau-comptes]'); if (!r) return false;
+      let sc = r.parentElement; while (sc && !(sc.scrollHeight > sc.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+      sc = sc || document.scrollingElement;
+      const pas = window.innerHeight - 200, haut = r.getBoundingClientRect().top - (sc === document.scrollingElement ? 0 : sc.getBoundingClientRect().top) + sc.scrollTop - 100;
+      sc.scrollTop = haut + k * pas;
+      return haut + k * pas < haut + r.offsetHeight - 100;
+    }, k).catch(() => false);
+    if (!encore) break;
+    await attendre(250);
+    await pg.screenshot({ path: path.join(CAPT, `${nom}-${k + 1}.png`) });
+  }
 } catch (_) {} };
 
 (async () => {
