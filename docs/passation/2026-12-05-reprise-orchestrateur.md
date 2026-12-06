@@ -69,3 +69,17 @@ Base de prod en lecture seule, agrégats seulement ; aucune donnée réelle, auc
   3. ARTEFACT avant/après à montrer à Julien AVANT de coder ;
   4. puis les PR.
 - « finir tout ce que tu avais fait » : il ne reste rien d'ouvert de la liste §3 hormis ces deux chantiers et les réponses de Julien (§4).
+
+## 8. 6 déc. matin — ACCORD de Julien pour les deux (« fais les deux »)
+**A FAIRE par l'orchestratrice (moi ou la suivante) :**
+1. **#1792 (A2, bug « liste » d'Achats)** : accord donné par Julien.
+   - Ce que fait la PR : un segmenté « Photos · Liste » en haut, et le défilement remis en haut à chaque changement.
+   - Avant/après : https://claude.ai/artifact/TnhR9NJa5X7tnbChWLiekf
+   - CI en cours au 6 déc. 9 h 45 UTC. Dès qu'elle est verte : merge-tree, fusion, puis `send_message` à A2 « fusionnée, repos ».
+   - Rien à livrer côté extension.
+2. **Paramètres (A3)** : accord donné, A3 code maintenant.
+   - Proposition : 8 catégories, aucun réglage supprimé, 17 déplacés ou renommés.
+   - Avant/après : https://claude.ai/artifact/KHSJGYwFF3rjLf5C6JJb2k
+   - Détail : `docs/passation/2026-12-06-parametres-proposition.md` (branche claude/audit-site-3).
+   - A3 envoie plusieurs PR petites. Pour chacune : vérifier la CI et la merge-tree, regarder les captures, puis fusionner. Si une PR change ce que Julien voit, lui envoyer le lien de captures en une ligne.
+3. Après la dernière PR de Paramètres : une ligne dans CLAUDE.md §9, en restant sous 60 Ko. Ensuite, une PR de docs, à fusionner quand elle est verte.
