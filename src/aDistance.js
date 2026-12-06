@@ -58,9 +58,14 @@ const ADIST_GESTES = {
   // photos enregistrées (src/republierMain.js). Exécutée par le chemin du clic du panneau (`supprimerVintedCoeur`, mêmes
   // gardes : compte de l'onglet, dressing relu, vendue / fermée / brouillon refusées, 10 par heure, captcha, pause 403/429).
   offre: ['vestiaire'], aimes: ['vestiaire'],
+  // 5.560 (`favorispilote`, 5 déc., Julien : « je veux aussi pouvoir contrôler depuis VRM les envois de messages aux favoris ») :
+  // SON geste sur l'envoi aux favoris EN COURS de CE compte — « pause », « reprendre » (SA pause, la même que la fenêtre de
+  // vinted.fr), « arreter » (« Tout arrêter » de la fenêtre). Rien ne part chez Vinted par cette commande : elle pilote la file.
+  favorisPilote: ['vinted'],
 };
 // Les gestes qui engagent l'argent ou ne se défont pas (§2.10 : la SEULE confirmation) :
 // accepter vend la paire ; republier supprime l'ancienne annonce.
+const ADIST_PILOTE = ['pause', 'reprendre', 'arreter'];   // 5.560 : les gestes de `favorisPilote`
 const ADIST_CONFIRMER = ['accepter', 'republier', 'favoris', 'supprimer'];   // 5.450 : écrire à des personnes ; supprimer (sans retour)
 // Les raisons où RIEN n'est parti et où le geste redeviendra possible tout seul (le bon compte
 // ouvert, une place dans l'heure, la fin d'une pause, la vérification faite) : il ATTEND.
@@ -223,6 +228,13 @@ function adistCommande(d) {
     if (!/^\d{3,15}$/.test(produit) || !Number.isInteger(c) || !Number.isInteger(av) || c < 100 || av >= 10000000 || !(c < av)) return { refus: c >= av ? 'hausse' : 'arguments' };
     return out({ produit, prix: c / 100, prixAvant: av / 100 }, produit);
   }
+  // 5.560 (`favorispilote`) : un seul argument, le geste sur la file (aucun id, aucun texte). Clé : CE geste sur CE compte (deux
+  //    touchers « Pause » = une commande tant que la première attend).
+  if (geste === 'favorisPilote') {
+    const quoi = String(a.quoi || '');
+    if (!ADIST_PILOTE.includes(quoi)) return { refus: 'arguments' };
+    return out({ quoi }, quoi);
+  }
   return out({}, 'compte');                    // relire : le compte seulement
 }
 // La date après laquelle une commande ne part plus (jamais plus de 24 h après la demande).
@@ -245,11 +257,25 @@ function adistPresence(row, maintenant) {
     rt: String(row.rt || ''),
     // 5.469 (« Mode ordinateur allumé ») : la veille de CE profil — allumée, sur quel compte, prête ou arrêtée (et pourquoi).
     serveur: row.serveur && typeof row.serveur === 'object' && row.serveur.on === true
-      ? { on: true, uid: /^\d{1,20}$/.test(String(row.serveur.uid || '')) ? String(row.serveur.uid) : '', code: String(row.serveur.code || '').slice(0, 20), deconnecte: row.serveur.deconnecte === true } : null };
+      ? { on: true, uid: /^\d{1,20}$/.test(String(row.serveur.uid || '')) ? String(row.serveur.uid) : '', code: String(row.serveur.code || '').slice(0, 20), deconnecte: row.serveur.deconnecte === true } : null,
+    // 5.560 (`favorispilote`) : l'envoi aux favoris que mène CE navigateur, tel qu'il l'a posé (aucune lecture Vinted).
+    favoris: adistFavorisLu(row.favoris) };
+}
+// L'envoi aux favoris d'une présence (5.560) : `null` si rien n'est publié (une extension plus ancienne, ou aucun envoi ici).
+//   uid      le compte Vinted de l'envoi · actif · fait / total (envoyés / choisis) · cours (n° de notification en cours)
+//   pause    '' · 'oui' · 'apres' — SA pause (la fenêtre de vinted.fr ou VRM) · vintedJusqua : la pause posée par Vinted (429/403)
+//   verification · attente (code court) · prochain (ms) · fin ('arret', 'fini', 'interrompu'…) · finAt · maj
+function adistFavorisLu(f) {
+  if (!f || typeof f !== 'object' || !/^\d{1,20}$/.test(String(f.uid || ''))) return null;
+  const n = (v) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? Math.round(x) : 0; };
+  const code = (v) => String(v == null ? '' : v).replace(/[^a-z_-]/gi, '').slice(0, 24);
+  return { uid: String(f.uid), actif: f.actif === true, fait: n(f.fait), total: n(f.total), cours: /^[\w:.-]{1,160}$/.test(String(f.cours || '')) ? String(f.cours) : '',
+    pause: f.pause === 'oui' || f.pause === 'apres' ? f.pause : '', vintedJusqua: n(f.vintedJusqua), verification: f.verification === true,
+    attente: code(f.attente), prochain: n(f.prochain), fin: code(f.fin), finAt: n(f.finAt), maj: n(f.maj) };
 }
 // </a-distance-regle>
 
-export { ADIST_MS, ADIST_PRIS_MS, ADIST_ALLUME_MS, ADIST_REPORTS, ADIST_RE_ID, ADIST_RE_PRESENCE, ADIST_SITES, ADIST_GESTES, ADIST_CONFIRMER, ADIST_ATTENDRE,
+export { ADIST_MS, ADIST_PRIS_MS, ADIST_ALLUME_MS, ADIST_REPORTS, ADIST_RE_ID, ADIST_RE_PRESENCE, ADIST_SITES, ADIST_GESTES, ADIST_CONFIRMER, ADIST_ATTENDRE, ADIST_PILOTE, adistFavorisLu,
   adistAttend, adistCompteOk, adistEmpreinte, adistCommande, adistFin, adistPresence };
 
 // ── CÔTÉ APP : la ligne d'une commande neuve ─────────────────────────────────
@@ -287,7 +313,7 @@ export function vueCommandeDistance(l, maintenant = Date.now()) {
 }
 export const SELECT_DISTANCE = 'id,etat:meta->>etat,geste:meta->>geste,site:meta->>site,compte:meta->>compte,num:meta->>num,avant:meta->>avant,apres:meta->>apres,'
   + 'demandeLe:meta->>demandeLe,expire:meta->>expire,prisLe:meta->>prisLe,finiLe:meta->>finiLe,code:meta->>code,raison:meta->>raison,appareil:meta->>appareil,attend:meta->>attend,pdf:meta->>pdf,cle:meta->>cle';
-export const SELECT_PRESENCE = 'id,atMs:meta->>atMs,ver:meta->>ver,enCours:meta->>enCours,rt:meta->>rt,appareil:data->appareil,comptes:data->comptes,retenues:data->retenues,serveur:data->serveur';
+export const SELECT_PRESENCE = 'id,atMs:meta->>atMs,ver:meta->>ver,enCours:meta->>enCours,rt:meta->>rt,appareil:data->appareil,comptes:data->comptes,retenues:data->retenues,serveur:data->serveur,favoris:data->favoris';
 
 // Les quatre groupes de la file (« En attente / En cours / Fait / Refusé »), du plus récent au plus ancien.
 export function groupesFile(vues, maintenant = Date.now()) {
