@@ -217,7 +217,7 @@ async function ordinateur(nav, b, sombre, erreursTout) {
     return { groupes, pied: !!pied, barreBas, deborde: lat.scrollHeight > lat.clientHeight + 1 && getComputedStyle(lat).overflowY === 'visible' };
   });
   // (1er déc., nav-favoris — Julien : « enlève les notifications, ça doit être favoris ») « Favoris » dans Gestion, à la place de « Notifications ».
-  const attendu = [['journee', 'annonces', 'ventes', 'achats', 'compta'], ['garage', 'messages', 'favoris-ext', 'emails'], ['automatisations-ext'], ['extension', 'communaute']];
+  const attendu = [['journee', 'annonces', 'ventes', 'achats', 'compta'], ['garage', 'messages', 'favoris-ext', 'emails'], ['automatisations-ext'], ['extension', 'adistance', 'communaute']];   // « À distance » (adistance) est dans Aide depuis le 22 nov.
   const vu = o8 ? o8.groupes.map((g) => g.entrees.filter((x) => x !== 'parrainage' && x !== 'etat-actions')) : [];
   const conforme = o8 && vu.length === 4 && attendu.every((a, i) => a.filter((x) => x !== 'garage').every((x) => vu[i].includes(x)) && vu[i].every((x) => a.includes(x)));
   dit(conforme && o8.pied && o8.barreBas === 0, `O8 ${t} : la barre latérale suit les groupes du Menu, Paramètres en pied, pas de barre du bas`, o8);

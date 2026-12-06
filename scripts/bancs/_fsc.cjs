@@ -1,0 +1,60 @@
+// ── scripts/bancs/_fsc.cjs — LA BARRE PLATEFORMES · COMPTES, vue par les bancs (5 déc.) ─────────────────────────────────────
+// La barre partagée des listes d'articles (src/natif/FiltrePlateformes.jsx `BarreSitesComptes`) remplace, sur Ventes, la rangée
+// de puces d'un seul site (`[data-fp] [data-fp-site]`) et l'entrée « Site » du menu du tableau. Ce que les bancs en lisent :
+//   · lire(pg, ecran)  → { choix, sites: ['toutes', 'vinted', …], n: { toutes: '38', vinted: '32', ebay: '—' }, comptes } ou null ;
+//   · choisirSite(pg, tel, ecran, site) : la puce « Toutes » de la rangée, puis la puce (logo) de CE site seul (« toutes » : rien coché) ;
+//   · choisirCompte(pg, tel, ecran, cle) : la feuille « Comptes », « Tous » puis CE compte seul.
+// La racine porte le choix (`data-fp-choix`, la même valeur retenue qu'avant : « toutes », « leboncoin », « vinted,ebay »).
+'use strict';
+const vu = (pg, sel) => pg.locator(sel).filter({ visible: true }).first();
+async function lire(pg, ecran) {
+  return pg.evaluate((ecran) => {
+    const r = [...document.querySelectorAll(`[data-fsc="${ecran}"]`)].find((x) => x.getClientRects().length && !x.closest('[hidden],[inert]'));
+    if (!r) return null;
+    const opts = String(r.getAttribute('data-fsc-options') || '').split('|').filter(Boolean).map((x) => { const i = x.indexOf(':'); return [x.slice(0, i), x.slice(i + 1)]; });
+    return { choix: r.getAttribute('data-fp-choix'), sites: opts.map((x) => x[0]), n: Object.fromEntries(opts), comptes: r.getAttribute('data-fsc-comptes') || '' };
+  }, ecran);
+}
+async function toucher(pg, tel, sel) {
+  const l = vu(pg, sel);
+  if (!(await l.count())) return false;
+  await (tel ? l.tap({ timeout: 5000 }) : l.click({ timeout: 5000 })).catch(() => {});
+  await pg.waitForTimeout(450);
+  return true;
+}
+async function fermer(pg) {
+  await pg.keyboard.press('Escape').catch(() => {});
+  await pg.waitForTimeout(450);
+}
+async function choisir(pg, tel, ecran, quoi, attr, tout, cle) {
+  if (!(await toucher(pg, tel, `[data-fsc="${ecran}"] [data-fsc-ouvrir="${quoi}"]`))) return false;
+  await vu(pg, `[data-fsc-feuille="${quoi}"]`).waitFor({ timeout: 4000 }).catch(() => {});
+  await toucher(pg, tel, `[data-fsc-feuille="${quoi}"] [data-fsc-choix="${tout}"]`);
+  let ok = true;
+  if (cle && cle !== tout) ok = await toucher(pg, tel, `[data-fsc-feuille="${quoi}"] [${attr}="${cle}"]`);
+  await fermer(pg);
+  await pg.waitForTimeout(500);
+  return ok;
+}
+// (5 déc., Julien : « en haut de la page […] le logo de chaque plate-forme ») Les sites sont des PUCES de la rangée (plus de feuille).
+async function choisirSite(pg, tel, ecran, site) {
+  const R = `[data-fsc="${ecran}"]`;
+  if (!(await vu(pg, R).count())) return false;
+  const tout = vu(pg, `${R} [data-fsc-choix="toutes"]`);
+  if ((await tout.getAttribute('aria-pressed').catch(() => null)) !== 'true') await toucher(pg, tel, `${R} [data-fsc-choix="toutes"]`);
+  let ok = true;
+  if (site && site !== 'toutes') ok = await toucher(pg, tel, `${R} button[data-fsc-site="${site}"]`);
+  await pg.waitForTimeout(500);
+  return ok;
+}
+async function cocherSite(pg, tel, ecran, site) { return toucher(pg, tel, `[data-fsc="${ecran}"] button[data-fsc-site="${site}"]`); }
+// Les puces de la rangée : [{ cle, n, pasLu, presse, logo, h }] (la première : « toutes »).
+const puces = (pg, ecran) => pg.evaluate((ecran) => {
+  const r = [...document.querySelectorAll(`[data-fsc="${ecran}"]`)].find((x) => x.getClientRects().length && !x.closest('[hidden],[inert]'));
+  if (!r) return null;
+  return [...r.querySelectorAll('[data-fsc-choix="toutes"], [data-fsc-site]')].map((e) => { const cle = e.getAttribute('data-fsc-site') || 'toutes'; const n = e.getAttribute('data-fsc-n');
+    return { cle, n: n == null ? null : Number(n), pasLu: e.getAttribute('data-fsc-paslu') === '1', presse: e.getAttribute('aria-pressed') === 'true', bouton: e.tagName === 'BUTTON',
+      logo: cle === 'toutes' || !!e.querySelector('.n-logo-site[data-site="' + cle + '"]'), h: Math.round(e.getBoundingClientRect().height), haut: Math.round(r.getBoundingClientRect().top) }; });
+}, ecran);
+const choisirCompte = (pg, tel, ecran, cle) => choisir(pg, tel, ecran, 'comptes', 'data-fsc-compte', 'tous', cle);
+module.exports = { lire, choisirSite, cocherSite, puces, choisirCompte };

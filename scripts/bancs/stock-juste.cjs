@@ -115,11 +115,15 @@ async function contexte(b, vp, theme) {
     if (/select=owner/.test(u)) return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"m":1}' }).catch(() => {});
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCOUNTS);
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
+    // (4 déc., portage) Les lectures GROUPÉES de `main` (`src/lectureGroupee.js` : `id=in.(a,b,…)`) — la forme d'aujourd'hui.
+    const inn = /[?&]id=in\.\(([^)]*)\)/.exec(u);
+    if (inn) { const ids = inn[1].split(',').map((x) => x.replace(/^"|"$/g, '')); return j([{ id: 'main', data: MAIN }, ...rows].filter((r) => ids.includes(r.id)).map((r) => projette(r, sel))); }
     const eq = /id=eq\.([^&]*)/.exec(u);
     if (eq && eq[1] === 'main') return j([projette({ id: 'main', data: MAIN }, sel)]);
     if (eq) return j(rows.filter((r) => r.id === eq[1]).map((r) => projette(r, sel)));
     const lk = /id=like\.([^&]*)/.exec(u);
     if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(rows.filter((r) => re.test(r.id)).map((r) => projette(r, sel))); }
+    if (process.env.SJ_TRACE) console.log('NONSERVI', u.slice(0, 200));
     return j([]);
   };
   await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
@@ -207,6 +211,12 @@ const attendrePartie = async (pg, ms) => { const vu = []; for (let t = 0; t < ms
     // A
     const num0 = JSON.stringify(MAIN.vinted_annonce_numeros);
     await pg.click(CARTE + ' [data-a-trancher-non]');
+    // (5 déc.) LE 2ᵉ TOUCHER D'UN DOUBLE TOUCHER : « Annuler » touché (focus + clic) dès la naissance de la pilule, dans ses
+    // 400 premières ms. Il est IGNORÉ (garde du 28 nov. : la décision reste, contrôlé plus bas) et ne doit pas BLOQUER la
+    // pilule (focus resté sur « Annuler » ⇒ pause pour toujours, le bug du 11 nov.) : elle part toute seule (contrôlé plus bas).
+    const tot = await pg.evaluate(() => new Promise((ok) => { const t0 = performance.now(); const f = () => { const b = document.querySelector('[data-pilule-annuler]'); if (b) { b.focus(); b.click(); ok(Math.round(performance.now() - t0)); } else if (performance.now() - t0 > 5000) ok(-1); else requestAnimationFrame(f); }; f(); }));
+    dit(tot >= 0, `A ${nom} : « Annuler » touché dès la naissance de la pilule (double toucher)`, String(tot));
+    if (vp.width >= 600) await pg.mouse.move(vp.width / 2, vp.height - 40);
     await pg.waitForTimeout(300);
     const v1 = await pg.evaluate((sel) => ({ carte: !!document.querySelector(sel), dialogue: !!document.querySelector('.vrm-confirmation') }), CARTE);
     const p1 = await pilule(pg);
@@ -237,10 +247,14 @@ const attendrePartie = async (pg, ms) => { const vu = []; for (let t = 0; t < ms
     // touché — puis on touche sans attendre la fin de l'animation.
     const libre = await pg.evaluate(() => { const b = document.querySelector('[data-pilule-annuler]'); const q = b.getBoundingClientRect(); const h = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2); return !!h && (h === b || b.contains(h)); });
     dit(libre, `P ${nom} : rien ne recouvre « Annuler » de la pilule`);
+    // (5 déc.) Un VRAI toucher : après les 400 ms où « Annuler » ignore un double toucher (garde du 28 nov.).
+    await pg.waitForTimeout(450);
     if (vp.width < 600) await pg.tap('[data-pilule-annuler]', { force: true }); else await pg.click('[data-pilule-annuler]', { force: true });
     if (vp.width >= 600) await pg.mouse.move(vp.width / 2, 200);
+    if (process.env.SJ_TRACE) { await pg.waitForTimeout(600); await shot(pg, 'P-' + nom + '-apres-annuler'); console.log('SONDEP', JSON.stringify(await pg.evaluate(() => { const b = document.querySelector('[data-pilule-annuler]'); const d = [...document.querySelectorAll('dialog')].map((x) => ({ open: x.open, modal: x.matches(':modal') })); return { inert: !!(b && b.closest('[inert]')), dansDialog: !!(b && b.closest('dialog')), dialogs: d, top: b ? b.getRootNode() === document : null }; })), JSON.stringify(await pilule(pg)), JSON.stringify(MAIN.vrm_cycle_decisions || null)); }
     await pg.waitForSelector(CARTE, { timeout: 15000 }).catch(() => {});
     const t1 = await attendrePartie(pg, 7000);
+    if (t1 == null && process.env.SJ_TRACE) console.log('SONDEP2', await pg.evaluate(() => { const p = document.querySelector('[data-pilule]'); const a = document.activeElement; return JSON.stringify({ etat: p && p.getAttribute('data-pilule-etat'), html: p ? p.innerText.slice(0, 80) : null, actif: a ? (a.tagName + ' ' + (a.className || '') + ' ' + (a.getAttribute('data-pilule-annuler') != null ? 'ANNULER' : '')) : null, dansPil: !!(a && p && p.contains(a)), survol: !!(p && p.matches(':hover')) }); }));
     dit(t1 != null, `P ${nom} : après « Annuler », la pilule part (≤ 7 s)`, t1);
     for (let i = 0; i < 30 && MAIN.vrm_cycle_decisions && MAIN.vrm_cycle_decisions['7002']; i++) await pg.waitForTimeout(200);
     dit(!(MAIN.vrm_cycle_decisions && MAIN.vrm_cycle_decisions['7002']), `P ${nom} : « Annuler » ⇒ la décision est retirée`, JSON.stringify(MAIN.vrm_cycle_decisions || null));

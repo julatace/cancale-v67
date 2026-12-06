@@ -106,7 +106,7 @@ const appData = (u, m, opts) => {
     if (['select', 'order', 'on_conflict', 'limit', 'offset'].includes(k)) { if (k === 'select') select = v; continue; }
     const val = v || '';
     if (k === 'id' && val.startsWith('eq.')) rows = rows.filter((r) => r.id === val.slice(3));
-    else if (k === 'id' && val.startsWith('like.')) { const re = new RegExp('^' + val.slice(5).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$'); rows = rows.filter((r) => re.test(r.id)); }
+    else if (k === 'id' && val.startsWith('like.')) { const re = require('./_like.cjs').likeRegex(val.slice(5)); rows = rows.filter((r) => re.test(r.id)); }
     else if (k === 'id' && val.startsWith('in.(')) { const l = val.slice(4, -1).split(',').map((x) => x.replace(/^"|"$/g, '')); rows = rows.filter((r) => l.includes(r.id)); }
     else if (k === 'owner' && val.startsWith('eq.')) rows = rows.filter((r) => r.owner === val.slice(3));
     else if (/^(meta|data)->>/.test(k) && val === 'is.null') rows = rows.filter((r) => champ(r, k) == null);
@@ -224,7 +224,7 @@ const ligne = (owner, id) => base.find((r) => r.owner === owner && r.id === id);
     const e2 = await envoyer(bordereau('a@vrm.center', '700000002', false, { messageId: '<b2@banc>' }));
     const apres = ligne(A, 'email_bord_700000002');
     dit(e2.code === 200 && apres && apres.data.pdfB64 === PDF, 'B un 2e « Bordereau d’envoi » SANS pièce jointe n’efface pas le PDF', `HTTP ${e2.code} · ${apres ? String(apres.data.pdfB64).slice(0, 10) : '—'}`);
-    dit(!lectures.some((l) => /email_bord_/.test(l.u) && (!l.select || /(^|,)data(,|$)|pdfB64/.test(l.select))), 'B la présence du PDF se lit par filtre : le PDF n’est jamais relu', lectures.map((l) => l.select).join(' | '));
+    dit(!lectures.some((l) => /email\\?_bord\\?_/.test(l.u) && (!l.select || /(^|,)data(,|$)|pdfB64/.test(l.select))), 'B la présence du PDF se lit par filtre : le PDF n’est jamais relu', lectures.map((l) => l.select).join(' | '));
     pannes = [(u, m) => m === 'GET' && u.includes('pdfB64=not.is.null')];
     const e3 = await envoyer(bordereau('a@vrm.center', '700000002', false, { messageId: '<b3@banc>' }));
     pannes = [];

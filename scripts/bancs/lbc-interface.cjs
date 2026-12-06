@@ -38,6 +38,7 @@
 //  `--prouve` : chaque règle réaffaiblie dans lbc-ecrire.js / lbc-inject.js doit faire rougir le banc.
 //  Captures : SHOTS=dossier (390 px puis 1512 px).
 // ════════════════════════════════════════════════════════════════════════════
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const fs = require('fs'), path = require('path'), os = require('os');
 const { spawnSync } = require('child_process');
 const racine = path.join(__dirname, '..', '..');

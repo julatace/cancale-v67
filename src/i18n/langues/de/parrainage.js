@@ -1,6 +1,13 @@
 // de · Empfehlung mit 20 % (25. Nov.) : src/parrainage/EcranParrainage.jsx.
 export default {
   "parrain.titre": "Empfehlen",
+  "parrain.carte.titre": "Lade Verkäufer ein, verdiene jeden Monat {pct} %",
+  "parrain.carte.phrase": "Er bekommt −{remise} % im 1. Monat.",
+  "parrain.carte.invites": "Eingeladen",
+  "parrain.carte.payants": "Zahlend",
+  "parrain.carte.gagne": "Verdient",
+  "parrain.carte.partager": "Meinen Link teilen",
+  "parrain.carte.masquer": "Empfehlung ausblenden",
   "parrain.entree.desc": "−10 % für Geworbene, 20 % für dich",
   "parrain.heros.titre": "Insgesamt verdient",
   "parrain.heros.mois": "Diesen Monat: {m}",

@@ -64,55 +64,79 @@ function baseDouble() {
 }
 const releve = () => {
   const vis = (e) => !!e && e.getClientRects().length > 0;
-  const points = [...document.querySelectorAll('[data-rp-point]')].filter(vis).map((c) => ({
+  const colisDe = (li) => ({ cle: li.getAttribute('data-rp-colis') || '', code: String(li.getAttribute('data-rp-code') || li.getAttribute('data-v2-code') || '').replace(/\s+/g, ''),
+    verif: li.getAttribute('data-rp-verif') || '',
+    // Le QR : `data-v2-qr-dispo` sur une carte ; sur une rangée longue, sa vignette `data-rp-qr`.
+    qr: li.getAttribute('data-v2-qr-dispo') || (li.querySelector('[data-rp-qr] img') ? '1' : ''),
+    point: ((li.querySelector('[data-rp-etape="point"][data-rp-etape-lue="1"]') || { getAttribute: () => '' }).getAttribute('data-rp-etape-at') || '') });
+  // Les cartes par point (variante « c ») ; ou, présentation par défaut depuis le 4 déc. (« liste »), les rangées longues
+  // rangées par LEUR point (`data-rp-longue-point`), le nom du point en tête de la ligne du lieu.
+  let points = [...document.querySelectorAll('[data-rp-point]')].filter(vis).map((c) => ({
     nom: ((c.querySelector('.n-rp-nom') || {}).textContent || '').trim(), texte: c.innerText.replace(/\s+/g, ' ').slice(0, 200),
-    colis: [...c.querySelectorAll('[data-rp-colis]')].map((li) => ({ cle: li.getAttribute('data-rp-colis') || '', code: String(li.getAttribute('data-rp-code') || li.getAttribute('data-v2-code') || '').replace(/\s+/g, ''),
-      verif: li.getAttribute('data-rp-verif') || '', qr: li.getAttribute('data-v2-qr-dispo') || '',
-      point: ((li.querySelector('[data-rp-etape="point"][data-rp-etape-lue="1"]') || { getAttribute: () => '' }).getAttribute('data-rp-etape-at') || '') })) }));
+    colis: [...c.querySelectorAll('[data-rp-colis]')].map(colisDe) }));
+  const longues = [...document.querySelectorAll('[data-rp-longue-ligne]')].filter(vis);
+  if (!points.length && longues.length) {
+    const parPoint = new Map();
+    for (const li of longues) {
+      const k = li.getAttribute('data-rp-longue-point') || '?';
+      if (!parPoint.has(k)) parPoint.set(k, { nom: ((li.querySelector('[data-rp-longue-lieu]') || {}).textContent || '').split(' · ')[0].trim(), texte: '', colis: [] });
+      parPoint.get(k).colis.push(colisDe(li));
+    }
+    points = [...parPoint.values()];
+  }
+  // (5 déc.) L'étiquette d'une rangée longue (« Date limite dépassée · à vérifier ») reste dans SA colonne : jamais sous la pastille du
+  // code ni coupée (bord droit de l'étiquette ≤ bord gauche du code ; sa largeur rendue = sa largeur de contenu).
+  const etiquettes = longues.map((li) => { const m = li.querySelector('[data-rp-verif-mention]'); const c = li.querySelector('[data-rp-longue-code], [data-rp-sans-code]'); if (!m || !c) return null;
+    const rm = m.getBoundingClientRect(), rc = c.getBoundingClientRect(); return { code: li.getAttribute('data-rp-code') || '', droite: Math.round(rm.right), codeGauche: Math.round(rc.left), coupee: m.scrollWidth > m.clientWidth + 1 }; }).filter(Boolean);
   let pub = null; try { pub = JSON.parse(localStorage.getItem('vrm_colis_retirer') || 'null'); } catch (_) {}
-  return { points, pub };
+  return { points, pub, etiquettes, variante: (document.querySelector('[data-rp-variante]') || { getAttribute: () => '' }).getAttribute('data-rp-variante') };
 };
 
 (async () => {
   await new Promise((r) => srv.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] }).catch(() => chromium.launch({ args: ['--no-sandbox'] }));
   try {
-    for (const W of [390, 1512]) for (const th of ['clair', 'sombre']) {
-      const nom = `${W}-${th}`;
+    // (5 déc.) La présentation par défaut (Julien, 4 déc.) : les rangées longues (« liste ») ; les cartes par point (« c ») restent
+    // servies pour les bancs et sont jugées aussi (« Au point » au jour du transporteur ne se lit que sur elles).
+    for (const variante of ['liste', 'c']) for (const W of [390, 1512]) for (const th of ['clair', 'sombre']) {
+      const nom = `${variante} ${W}-${th}`;
       console.log(`\n── 978 216 et le point du 10 Rue · ${nom}`);
       const b = baseDouble();
-      const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: th === 'sombre', b, url: '/?tab=achats', dsf: 2 });
-      await pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_banc_retrait_variante'); } catch (_) {} });
+      // Achats s'ouvre sur sa vitrine (#1734) ; les points vivent dans « Tableau détaillé » (`vrm_achats_vue`).
+      const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: th === 'sombre', b, url: '/?tab=achats', dsf: 2, ls: { vrm_achats_vue: 'tableau' } });
+      await pg.addInitScript((v) => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); if (v === 'liste') localStorage.removeItem('vrm_banc_retrait_variante'); else localStorage.setItem('vrm_banc_retrait_variante', v); } catch (_) {} }, variante);
       await pg.reload({ waitUntil: 'domcontentloaded' });
       await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
-      await attendre(pg, () => document.querySelectorAll('[data-rp-point] [data-rp-colis]').length >= 5);
+      await attendre(pg, () => document.querySelectorAll('[data-rp-point] [data-rp-colis], [data-rp-longue-ligne]').length >= 5);
       await pg.waitForTimeout(2000);
       const r = await pg.evaluate(releve);
+      dit(r.variante === variante, `${nom} : la présentation servie est bien « ${variante} »`, r.variante);
+      if (variante === 'liste') dit(r.etiquettes.length >= 1 && r.etiquettes.every((e) => e.droite <= e.codeGauche && !e.coupee), `${nom} : l'étiquette « à vérifier » reste dans sa colonne, entière, sans passer sous le code`, r.etiquettes);
       const tous = r.points.flatMap((p) => p.colis.map((c) => ({ ...c, pointNom: p.nom })));
       const ceColis = tous.filter((c) => c.code === '978216');
       dit(ceColis.length === 1, `${nom} : (1) le colis 978 216 (e-mail Vinted Go + moitié Vinted) = UNE rangée`, r.points.map((p) => [p.nom, p.colis.map((c) => c.code + ':' + c.verif)]));
       const x = ceColis[0] || {};
       dit(x.verif === 'depasse', `${nom} : (1) sa limite LUE est passée ⇒ « Date limite dépassée · à vérifier »`, x);
       dit(x.qr === '1', `${nom} : (1) il garde le QR de l'e-mail du transporteur`, x);
-      dit(!x.point || jourParis(Date.parse(x.point)) === jourParis(Date.now() - 8 * J), `${nom} : (1) « Au point » au jour du transporteur (il y a 8 j), jamais celui de Vinted (7 j)`, x);
+      if (variante === 'c') dit(!x.point || jourParis(Date.parse(x.point)) === jourParis(Date.now() - 8 * J), `${nom} : (1) « Au point » au jour du transporteur (il y a 8 j), jamais celui de Vinted (7 j)`, x);
       dit(tous.filter((c) => c.code === '431907').length === 1, `${nom} : (1) le témoin (même titre, même point, autre code, autre commande) : une rangée à part`, tous.map((c) => c.code));
       const pub = r.pub ? JSON.stringify([...(r.pub.colis || []), ...(r.pub.verif || [])]) : '';
       dit(!!r.pub && (pub.match(new RegExp(N, 'g')) || []).length <= 1, `${nom} : (1) le compte publié (Ma journée, widget) n'a jamais ce colis deux fois`, r.pub && { total: r.pub.total, colis: r.pub.colis, verif: r.pub.verif });
       const auDix = r.points.filter((p) => p.colis.some((c) => ['713080', '703693', '978216', '431907'].includes(c.code)));
-      dit(auDix.length === 1 && /Droguerie du Banc/.test(auDix[0].nom) && auDix[0].colis.length === 4, `${nom} : (2) « Droguerie du Banc » et « ${RUE}, ${VILLE} » (le suivi Vinted Go) : UNE carte, au vrai nom, 4 colis`, auDix.map((p) => [p.nom, p.colis.map((c) => c.code)]));
+      dit(auDix.length === 1 && /Droguerie du Banc/.test(auDix[0].nom) && auDix[0].colis.length === 4, `${nom} : (2) « Droguerie du Banc » et « ${RUE}, ${VILLE} » (le suivi Vinted Go) : UN point, au vrai nom, 4 colis`, auDix.map((p) => [p.nom, p.colis.map((c) => c.code)]));
       const douze = r.points.filter((p) => p.colis.some((c) => c.code === '555123'));
-      dit(douze.length === 1 && !douze[0].colis.some((c) => c.code === '713080'), `${nom} : (2) le 12 de la même rue : une AUTRE carte`, douze.map((p) => p.nom));
-      const el = await pg.$('[data-rp-point]');
-      if (el) { await el.scrollIntoViewIfNeeded().catch(() => {}); await pg.screenshot({ path: path.join(SHOTS, `double-code-${nom}.png`), fullPage: false }).catch(() => {}); }
+      dit(douze.length === 1 && !douze[0].colis.some((c) => c.code === '713080'), `${nom} : (2) le 12 de la même rue : un AUTRE point`, douze.map((p) => p.nom));
+      const el = await pg.$('[data-rp-point], [data-rp-longue]');
+      if (el) { await el.scrollIntoViewIfNeeded().catch(() => {}); await pg.screenshot({ path: path.join(SHOTS, `double-code-${nom.replace(' ', '-')}.png`), fullPage: false }).catch(() => {}); }
       if (W < 600 && th === 'clair') {
-        const bouton = pg.locator('[data-rp-colis][data-rp-code*="978"] [data-rp-verif-geste="retire"], [data-rp-colis][data-v2-code*="978"] [data-rp-verif-geste="retire"]').first();
+        const bouton = pg.locator('[data-rp-colis][data-rp-code*="978"] [data-rp-verif-geste="retire"], [data-rp-colis][data-v2-code*="978"] [data-rp-verif-geste="retire"], [data-rp-longue-ligne][data-rp-code*="978"] [data-rp-longue-retire]').first();
         const n = await bouton.count();
         if (n) { await bouton.click(); await pg.waitForTimeout(2500); }
         const apres = await pg.evaluate(releve);
         const reste = apres.points.flatMap((p) => p.colis).filter((c) => c.code === '978216');
         dit(n > 0 && reste.length === 0, `${nom} : (1) « Retiré » sur la rangée réunie ⇒ plus aucune rangée 978 216 (la moitié Vinted ne revient pas seule)`, { bouton: n, reste });
         dit(apres.points.flatMap((p) => p.colis).filter((c) => c.code === '431907').length === 1, `${nom} : (1) le témoin reste`);
-        await pg.screenshot({ path: path.join(SHOTS, `double-code-${nom}-apres-retire.png`), fullPage: false }).catch(() => {});
+        await pg.screenshot({ path: path.join(SHOTS, `double-code-${nom.replace(' ', '-')}-apres-retire.png`), fullPage: false }).catch(() => {});
       }
       dit(!erreurs.length, `${nom} : aucune erreur de page`, erreurs.slice(0, 3));
       await ctx.close();

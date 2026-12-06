@@ -121,6 +121,17 @@ async function controles() {
   const N = MJ.nouveauxFavoris([L('a', 1, 1), L('b', 1, 2), L('c', 2, 23), L('d', 3, 30), L('e', 4, 2), { id: 'f', lien: 'https://www.vinted.fr/inbox/3', date: new Date(T0).toISOString() }], { maintenant: T0, vendus: new Set(['4']) });
   dit(N.annonces === 2 && N.favoris === 3, 'Ma journée : annonces aux favoris des 24 h (vendue et sans /items/ écartées)', N);
   dit(MJ.nouveauxFavoris(null) === null, 'Ma journée : favoris pas lus ⇒ « pas su », pas de carte');
+  // (5 déc., échelle) La VERSION des deux lignes : quelques scalaires, jamais `data` ; ratée ⇒ null (on relit tout).
+  if (typeof MJ.versionsFavoris !== 'function') { dit(false, 'Ma journée : `versionsFavoris` existe'); return; }
+  const urls = [];
+  const fx = (rep) => async (u) => { urls.push(String(u)); return rep; };
+  const v1 = await MJ.versionsFavoris({ uid: '42', owner: 'o1', base: 'https://b', headers: {}, fetcher: fx({ ok: true, json: async () => [{ id: 'harvest_42_favoris_archive', updated_at: 'u1', cap: 'c1' }, { id: 'harvest_42_notifications', updated_at: 'u2', cap: 'c2' }] }) });
+  const v2 = await MJ.versionsFavoris({ uid: '42', owner: 'o1', base: 'https://b', headers: {}, fetcher: fx({ ok: true, json: async () => [{ id: 'harvest_42_favoris_archive', updated_at: 'u1', cap: 'c1' }, { id: 'harvest_42_notifications', updated_at: 'u2', cap: 'c3' }] }) });
+  dit(typeof v1 === 'string' && v1 !== v2, 'Ma journée : une capture neuve change la version (relue), sinon la même', [v1, v2]);
+  dit(urls.every((u) => /select=id,updated_at,cap:meta->>capturedAt/.test(u) && !/select=[^&]*\bdata\b(?!->)/.test(u) && /owner=eq\.o1/.test(u)), 'Ma journée : la version ne lit que des scalaires, du compte VRM', urls);
+  const vko = await MJ.versionsFavoris({ uid: '42', owner: 'o1', base: 'https://b', headers: {}, fetcher: fx({ ok: false, json: async () => [] }) });
+  const vth = await MJ.versionsFavoris({ uid: '42', owner: 'o1', base: 'https://b', headers: {}, fetcher: async () => { throw new Error('réseau'); } });
+  dit(vko === null && vth === null, 'Ma journée : version pas lue ⇒ null (la liste est relue entière, jamais « rien n’a changé »)');
 }
 
 function prouve() {

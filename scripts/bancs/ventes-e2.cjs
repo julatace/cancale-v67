@@ -39,6 +39,7 @@ process.env.BANC_PORT = process.env.BANC_PORT || '9160';
 // `vrm_banc_dom_ancien`, _garde-reseau.cjs). Ventes est l'écran natif : À envoyer · En route · Terminées.
 process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 const path = require('path'), fs = require('fs');
+const { toucherQuestion } = require('./_argent-question.cjs');   // (4 déc.) Argent : un onglet = une question
 const NV = require('./nouveau-vendeur.cjs');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 // (11 nov., webkit-fiable) `NAVIGATEUR=webkit` : le même banc sous le moteur de Safari (_navigateur.cjs).
@@ -243,8 +244,11 @@ const allerSegment = async (pg, seg) => {
 // l'année (le jeu : ventes de 2 à 16 jours) ; chaque ligne par SON compte (uid), ses chiffres en data-*.
 const ANNUL = async (pg) => {
   await allerOnglet(pg, 'dashboard');
-  await pg.waitForSelector('[data-v2-stats-periode]', { timeout: 25000 });
-  await pg.selectOption('[data-v2-stats-periode]', 'annee');
+  // (5 déc., Argent lisible) Statistiques natif n'a plus de « Mois ▾ » : les cartes suivent la fenêtre de l'Aperçu (30 j par
+  // défaut, `bornesPeriode('j30')`) — elle couvre le jeu (ventes de 2 à 16 jours). Jugé : la vitrine est bien sur cette fenêtre.
+  await pg.waitForSelector('[data-sv-periode]', { timeout: 25000 });
+  const per = await pg.evaluate(() => [...document.querySelectorAll('[data-sv-periode]')].map((e) => e.getAttribute('data-sv-periode')).join(','));
+  if (per !== 'j30') throw new Error(`la vitrine n'est pas sur la fenêtre de 30 j : ${per}`);
   await pg.waitForSelector('[data-stats-carte="sv-annulations"] [data-sv-annul]:not([data-sv-annul="encours"])', { timeout: 25000 }).catch(() => {});
   await pg.waitForTimeout(800);
   return pg.evaluate(() => {
@@ -321,6 +325,8 @@ async function tournee(nav, { W, theme, scenario }) {
     }
     // V1 — Argent · « À venir » d'un seul compte : une carte par ÉTAPE, aucune ligne par compte.
     await allerOnglet(o.pg, 'argent');
+    await o.pg.waitForSelector('[data-v2-argent-mois]', { timeout: 25000 }).catch(() => {});
+    await toucherQuestion(o.pg, 'attends');   // (4 déc., F9) l'argent à venir vit sous l'onglet « À venir »
     await o.pg.waitForSelector('[data-agv-avenir]', { timeout: 25000 }).catch(() => {});
     await o.pg.waitForTimeout(800);
     const av = await o.pg.evaluate(() => ({ cartes: document.querySelectorAll('[data-agv-avenir] [data-agv-etape]').length, parCompte: [...document.querySelectorAll('[data-a-venir-compte]')].filter((e) => e.getClientRects().length).length, ici: !!document.querySelector('[data-agv-avenir]') }));

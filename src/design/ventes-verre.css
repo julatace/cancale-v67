@@ -308,7 +308,6 @@
 :root:root:root:root:root:root:root:root body .va-fc-duo .vv-touche { display: flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important; min-height: 48px !important; text-decoration: none !important; background: #FFFFFF !important; }
 :root:root:root:root:root:root:root:root[data-theme="dark"] body .va-fc-duo .vv-touche { background: rgb(255 255 255 / .08) !important; }
 /* Un retour : les étapes jusqu'au remboursement (dans la carte « À renvoyer » d'Achats). */
-:root:root:root:root:root:root:root:root body .vv-ret-st { margin-top: 10px !important; }
 
 /* ── 9. RACCORDS (mesurés au banc) ── */
 :root:root:root:root:root:root:root:root body .vv-liste .vrm-colis-carte { display: block !important; }
@@ -317,7 +316,6 @@
 :root:root:root:root:root:root:root:root body .sb-btn-plein.vv-plein > * { position: static !important; margin: 0 !important; transform: none !important; inset: auto !important; }
 /* « Préparer mes colis », « Je dépose », la tournée : derrière « … » (à l'ordinateur aussi), comme les filtres. */
 :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="ventes"] .vrm-colis-section :is([data-preparer-rangee], *:has(> [data-tournee-ouvrir])) { display: none !important; }
-:root:root:root:root:root:root:root:root[data-colis-outils] body .vrm-tache[data-tache="ventes"] .vrm-colis-section [data-preparer-rangee] { display: flex !important; }
 :root:root:root:root:root:root:root:root[data-colis-outils] body .vrm-tache[data-tache="ventes"] .vrm-colis-section *:has(> [data-tournee-ouvrir]) { display: flex !important; }
 
 :root:root:root:root:root:root:root:root body .sb-tete[data-sb-tete="achats"] .sb-tete-titre { white-space: nowrap !important; flex: none !important; }
@@ -408,3 +406,8 @@
 /* (17 nov., chasse-bugs) « N colis : transporteur pas encore lu » dans la liste, sous ses colonnes (rien de nouveau : la même ligne discrète). */
 :root:root:root:root:root:root:root:root body .vv-pas-lus:empty { display: none !important; }
 :root:root:root:root:root:root:root:root body .vv-pas-lus > .vrm-colis-pas-lus { margin: 0 !important; padding: 6px 16px 2px !important; }
+/* (1er déc., lot ou-est-la-paire) La place se touche ⇒ « Où est-elle ? ». Un bouton sans habit (le texte reste le même) ;
+   sur la ligne, la cible au doigt fait 44 px (marges négatives : la ligne ne grandit pas). */
+:root:root:root:root:root:root:root:root body .vv-ou.is-bouton { appearance: none !important; border: 0 !important; background: transparent !important; padding: 0 8px 0 0 !important; margin: -12px 0 -10px !important; min-height: 44px !important; font-family: inherit !important; cursor: pointer !important; text-align: left !important; color: var(--sv-encre) !important; text-decoration: underline dotted rgb(0 0 0 / .25) !important; text-underline-offset: 3px !important; }
+:root:root:root:root:root:root:root:root body .vv-fiche-ou-t.is-bouton { appearance: none !important; border: 0 !important; background: transparent !important; padding: 0 !important; min-height: 44px !important; justify-content: center !important; font-family: inherit !important; text-align: left !important; cursor: pointer !important; color: inherit !important; border-radius: 10px !important; }
+:root:root:root:root:root:root:root:root body :is(.vv-ou, .vv-fiche-ou-t).is-bouton:focus-visible { outline: 2px solid var(--n-accent, #000) !important; outline-offset: 2px !important; }

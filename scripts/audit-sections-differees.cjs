@@ -62,13 +62,13 @@ const muter = (nom, paires, attendu) => {
   const refusee = m.refus.find((x) => x.nom.replace(/\d+$/, '') === attendu.section && attendu.motif.test(x.raison));
   dit(!!refusee, `E. mutation « ${nom} » : la section ${attendu.section} est refusée`, refusee ? refusee.raison.slice(0, 120) : 'acceptée — ' + JSON.stringify(m.refus).slice(0, 200));
 };
-const DECL = "  const natifVentes = VENTES_NATIF && colisDans === 'ventes' && ongletColis !== 'toutes';";
+const DECL = "  const natifVentes = VENTES_NATIF && colisDans === 'ventes' && ongletColis !== 'toutes' && ongletColis !== 'annulees';";   // (5 déc.) + « Annulées »
 const LET = DECL.replace('const natifVentes', 'let natifVentes');
 const LIT = ['onClick={exportReportCsv}', 'onClick={natifVentes ? exportReportCsv : exportReportCsv}'];   // la section Rapport lit `natifVentes`
 muter('crochet', [["{showReport && (", "{showReport && (useMemo(() => null, []) || "]], { section: 'Rapport', motif: /crochet/ });
 muter('rappel qui réaffecte', [[DECL, LET + " setTimeout(() => { natifVentes = false; }, 0);"], LIT], { section: 'Rapport', motif: /rappel/ });
-muter('réaffectée au rendu après', [[DECL, LET], LIT, ["{curSub!=='messages' && rendreConversation()}", "{(natifVentes = !natifVentes) && null}{curSub!=='messages' && rendreConversation()}"]], { section: 'Rapport', motif: /après la section/ });
-muter('ref écrite dans la section, relue après', [['onClick={exportReportCsv}', 'onClick={(vvHorsLotRef.current = [], exportReportCsv)}'], ["{curSub!=='messages' && rendreConversation()}", "{vvHorsLotRef.current.length ? null : null}{curSub!=='messages' && rendreConversation()}"]], { section: 'Rapport', motif: /relu après/ });
+muter('réaffectée au rendu après', [[DECL, LET], LIT, ["{curSub!=='messages' && openConv && rendreConversation()}", "{(natifVentes = !natifVentes) && null}{curSub!=='messages' && openConv && rendreConversation()}"]], { section: 'Rapport', motif: /après la section/ });
+muter('ref écrite dans la section, relue après', [['onClick={exportReportCsv}', 'onClick={(vvHorsLotRef.current = [], exportReportCsv)}'], ["{curSub!=='messages' && openConv && rendreConversation()}", "{vvHorsLotRef.current.length ? null : null}{curSub!=='messages' && openConv && rendreConversation()}"]], { section: 'Rapport', motif: /relu après/ });
 muter('témoin (réaffectée AVANT, au rendu)', [[DECL, LET + " if (curSub === 'x') natifVentes = false;"], LIT], { section: 'Rapport', accepte: true });
 // F
 const PHRASES = { Rapport: /data-rapport-csv/, Annonces: /annSort==='selection'/ };

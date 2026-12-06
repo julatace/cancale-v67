@@ -84,7 +84,9 @@ vrai(fautes.length === 0, `O1 chaque lecture paginée du serveur porte un ordre$
     let sel = [...lignes];
     if (q.get('order')) sel.sort((a, b) => (a.id < b.id ? -1 : 1));
     else for (let i = sel.length - 1; i > 0; i--) { const j = Math.floor(hasard() * (i + 1)); [sel[i], sel[j]] = [sel[j], sel[i]]; }
-    const m = /^(\d+)-(\d+)$/.exec((init.headers || {}).Range || '0-999');
+    // (5 déc.) Comme PostgREST : la page par l'en-tête `Range` OU par l'adresse (`limit=` / `offset=`, lireTout de l'app).
+    const off = q.get('offset'), lim = q.get('limit');
+    const m = off != null ? [null, +off, +off + (lim != null ? +lim : 1000) - 1] : /^(\d+)-(\d+)$/.exec((init.headers || {}).Range || '0-999');
     const page = sel.slice(+m[1], Math.min(+m[2], +m[1] + 999) + 1);
     return { ok: true, status: 206, headers: { get: () => null }, json: async () => page };
   };

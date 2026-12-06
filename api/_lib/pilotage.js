@@ -11,9 +11,19 @@
 // (`vendeurExige`) ; la clé de service n'est utilisée qu'APRÈS la garde. Un autre
 // compte ⇒ 403 et rien n'est lu ; propriétaire pas su ⇒ 503.
 //
-// AUCUNE DONNÉE PERSONNELLE D'UN VENDEUR NE SORT : des comptes et des totaux.
-// La liste des comptes Supabase est lue pour COMPTER (date de création, dernière
-// connexion) — ni e-mail, ni identifiant ne quittent cette fonction. Les mots
+// CE TABLEAU (`mode=pilotage`) : des comptes et des totaux. La liste des comptes
+// Supabase y est lue pour COMPTER (date de création, dernière connexion) — ni e-mail,
+// ni identifiant ne quittent CETTE fonction.
+// ⚠️ (5 déc., décision de Julien : « des noms d'utilisateurs, des personnes qui ont pris
+//    l'abonnement ») LA LISTE NOMINATIVE DES COMPTES existe, à part : `quoi=admin`
+//    (api/_lib/admin-comptes.js) — e-mail, pseudos, abonnement, dates, comptes reliés.
+//    Conditions, toutes tenues par le code et ses bancs :
+//      · porte SERVEUR, propriétaire de l'installation seul (403 sinon, rien lu) ;
+//      · rien en cache (`no-store`) ni dans le stockage du navigateur, AUCUNE écriture ;
+//      · jamais dans un journal, une notification, un export, ni une capture du dépôt
+//        (les bancs n'utilisent que des adresses inventées) ;
+//      · AUCUNE donnée de vente (articles, montants, acheteurs) : seulement des comptes
+//        agrégés par vendeur. Les mots
 // de la note de satisfaction sortent sans propriétaire, sans heure, et une
 // adresse ou un numéro tapés dedans sont masqués (src/satisfaction.js).
 // Le propriétaire lui-même et le propriétaire NEUTRE ne comptent nulle part.
@@ -125,6 +135,8 @@ const nomPlan = (price) => {
   const p = objet(price);
   const cle = String(p.lookup_key || '').trim();
   if (cle === 'vrm_mensuel') return 'Mensuel';
+  if (cle === 'vrm_solo_annuel') return 'Solo annuel';   // (1er déc., lot formule-annuelle)
+  if (cle === 'vrm_pro_annuel') return 'Pro annuel';
   return String(p.nickname || cle || 'Sans nom').slice(0, 40);
 };
 const clientDe = (sub) => (typeof sub.customer === 'string' ? sub.customer : (sub.customer && sub.customer.id) || '');

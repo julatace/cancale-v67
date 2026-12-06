@@ -52,5 +52,59 @@
     "sujetEs": "Tu código de confirmación de VRM",
     "sujetIt": "Il tuo codice di conferma VRM",
     "sujetDe": "Dein VRM-Bestätigungscode"
+  },
+  "password_changed": {
+    "onglet": "Password changed",
+    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}Your VRM password was changed{{ else if eq $l \"es\" }}Tu contraseña de VRM ha cambiado{{ else if eq $l \"it\" }}La tua password VRM è cambiata{{ else if eq $l \"de\" }}Dein VRM-Passwort wurde geändert{{ else }}Ton mot de passe VRM a changé{{ end }}",
+    "sujetFr": "Ton mot de passe VRM a changé",
+    "sujetEn": "Your VRM password was changed",
+    "sujetEs": "Tu contraseña de VRM ha cambiado",
+    "sujetIt": "La tua password VRM è cambiata",
+    "sujetDe": "Dein VRM-Passwort wurde geändert"
+  },
+  "email_changed": {
+    "onglet": "Email address changed",
+    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}Your VRM email address was changed{{ else if eq $l \"es\" }}La dirección de tu cuenta VRM ha cambiado{{ else if eq $l \"it\" }}L’indirizzo del tuo account VRM è cambiato{{ else if eq $l \"de\" }}Die Adresse deines VRM-Kontos wurde geändert{{ else }}L’adresse de ton compte VRM a changé{{ end }}",
+    "sujetFr": "L’adresse de ton compte VRM a changé",
+    "sujetEn": "Your VRM email address was changed",
+    "sujetEs": "La dirección de tu cuenta VRM ha cambiado",
+    "sujetIt": "L’indirizzo del tuo account VRM è cambiato",
+    "sujetDe": "Die Adresse deines VRM-Kontos wurde geändert"
+  },
+  "identity_linked": {
+    "onglet": "Identity linked",
+    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}A new sign-in was linked to your VRM account{{ else if eq $l \"es\" }}Nuevo acceso vinculado a tu cuenta VRM{{ else if eq $l \"it\" }}Nuovo accesso collegato al tuo account VRM{{ else if eq $l \"de\" }}Neue Anmeldung mit deinem VRM-Konto verknüpft{{ else }}Nouvelle connexion reliée à ton compte VRM{{ end }}",
+    "sujetFr": "Nouvelle connexion reliée à ton compte VRM",
+    "sujetEn": "A new sign-in was linked to your VRM account",
+    "sujetEs": "Nuevo acceso vinculado a tu cuenta VRM",
+    "sujetIt": "Nuovo accesso collegato al tuo account VRM",
+    "sujetDe": "Neue Anmeldung mit deinem VRM-Konto verknüpft"
+  },
+  "identity_unlinked": {
+    "onglet": "Identity unlinked",
+    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}A sign-in was removed from your VRM account{{ else if eq $l \"es\" }}Se ha quitado un acceso de tu cuenta VRM{{ else if eq $l \"it\" }}Un accesso è stato rimosso dal tuo account VRM{{ else if eq $l \"de\" }}Eine Anmeldung wurde von deinem VRM-Konto entfernt{{ else }}Une connexion a été retirée de ton compte VRM{{ end }}",
+    "sujetFr": "Une connexion a été retirée de ton compte VRM",
+    "sujetEn": "A sign-in was removed from your VRM account",
+    "sujetEs": "Se ha quitado un acceso de tu cuenta VRM",
+    "sujetIt": "Un accesso è stato rimosso dal tuo account VRM",
+    "sujetDe": "Eine Anmeldung wurde von deinem VRM-Konto entfernt"
+  },
+  "mfa_factor_enrolled": {
+    "onglet": "MFA method added",
+    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}Two-step verification added to your VRM account{{ else if eq $l \"es\" }}Verificación en dos pasos añadida a tu cuenta VRM{{ else if eq $l \"it\" }}Verifica in due passaggi aggiunta al tuo account VRM{{ else if eq $l \"de\" }}Zwei-Schritt-Bestätigung zu deinem VRM-Konto hinzugefügt{{ else }}Double vérification ajoutée à ton compte VRM{{ end }}",
+    "sujetFr": "Double vérification ajoutée à ton compte VRM",
+    "sujetEn": "Two-step verification added to your VRM account",
+    "sujetEs": "Verificación en dos pasos añadida a tu cuenta VRM",
+    "sujetIt": "Verifica in due passaggi aggiunta al tuo account VRM",
+    "sujetDe": "Zwei-Schritt-Bestätigung zu deinem VRM-Konto hinzugefügt"
+  },
+  "mfa_factor_unenrolled": {
+    "onglet": "MFA method removed",
+    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}Two-step verification removed from your VRM account{{ else if eq $l \"es\" }}Verificación en dos pasos quitada de tu cuenta VRM{{ else if eq $l \"it\" }}Verifica in due passaggi rimossa dal tuo account VRM{{ else if eq $l \"de\" }}Zwei-Schritt-Bestätigung von deinem VRM-Konto entfernt{{ else }}Double vérification retirée de ton compte VRM{{ end }}",
+    "sujetFr": "Double vérification retirée de ton compte VRM",
+    "sujetEn": "Two-step verification removed from your VRM account",
+    "sujetEs": "Verificación en dos pasos quitada de tu cuenta VRM",
+    "sujetIt": "Verifica in due passaggi rimossa dal tuo account VRM",
+    "sujetDe": "Zwei-Schritt-Bestätigung von deinem VRM-Konto entfernt"
   }
 }

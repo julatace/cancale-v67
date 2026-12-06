@@ -3,6 +3,26 @@
 .vrm-agir-badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
   line-height: 18px; color: var(--n-encre-2, #6e6e73); background: var(--n-inactif, rgba(118,118,128,0.12)); white-space: nowrap; vertical-align: middle; }
 .vrm-agir-badge-point { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.55; }
+/* (1er déc., agir-connecte-partout — Julien : « floute le bouton ou rends-le impossible à appuyer, avec un petit message à côté »)
+   Un geste que la porte refuse : estompé, sans réaction au toucher, et LA ligne courte dessous (`PasConnectee`), la même partout.
+   Gris seulement : aucun orange, aucun rouge. Le texte de la ligne garde le contraste AA (encre 2 sur le fond, pas d'opacité). */
+button[data-agir="lecture"], [role="button"][data-agir="lecture"], a[data-agir="lecture"] { cursor: not-allowed; }
+button[data-agir="lecture"]:not([data-agir-ligne="dedans"]):not(.n-rangee), [role="button"][data-agir="lecture"]:not([data-agir-ligne="dedans"]):not(.n-rangee), a[data-agir="lecture"]:not(.n-rangee) { opacity: .45; filter: grayscale(1); }
+/* Une RANGÉE refusée (natif `Rangee indisponible`) : son titre s'estompe, sa ligne courte (le sous-titre) garde son contraste. */
+.n-rangee[data-agir="lecture"] .n-rangee-titre, .n-rangee[data-agir="lecture"] .n-rangee-icone { opacity: .45; }
+.n-ar-rapide > .vrm-agir-pc { color: inherit; font-size: 10px; line-height: 12px; justify-content: center; text-align: center; }
+/* La règle générale des boutons éteints de l'app (styles-finition : `opacity: 1 !important` sur tout bouton `aria-disabled` de
+   .vrm-main, spécificité d'un id) ramenait le bouton de la porte à pleine opacité : ici deux `:not(#_)` la passent, et SEULEMENT
+   pour un geste que la porte refuse (data-agir="lecture"). */
+html body button[data-agir="lecture"]:not([data-agir-ligne="dedans"]):not(.n-rangee):not(#_):not(#_) { opacity: .45 !important; filter: grayscale(1) !important; }
+/* La ligne courte DANS le bouton (une rangée de feuille) : seul le reste s'estompe, la ligne garde son contraste. */
+[data-agir="lecture"][data-agir-ligne="dedans"] > :not(.vrm-agir-pc) { opacity: .45; filter: grayscale(1); }
+button[data-agir="lecture"]:active, [role="button"][data-agir="lecture"]:active { transform: none; }
+.vrm-agir-pc { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; font-size: 12px; line-height: 16px; font-weight: 500;
+  color: var(--n-encre-2, #3C3C43); white-space: normal; text-align: start; vertical-align: middle; }
+.vrm-agir-pc-ic { flex: none; display: inline-flex; width: 12px; height: 12px; }
+.vrm-agir-pc-t { min-width: 0; }
+.n-bouton-raison > .vrm-agir-pc { justify-content: center; }
 .vrm-agir-composer { display: flex; flex-direction: column; gap: 8px; padding: 8px 0 0; }
 .vrm-agir-composer textarea { width: 100%; box-sizing: border-box; min-height: 64px; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 12px;
   border: 1px solid var(--n-filet, rgba(60,60,67,0.18)); background: var(--n-carte, #fff); color: var(--n-encre, #1d1d1f); resize: vertical; }
@@ -83,8 +103,17 @@
 .vrm-chat-panel .vrm-mp-compose .n-bouton.vrm-mp-envoyer.vrm-mp-envoyer, .vrm-mp-compose .n-bouton.vrm-mp-envoyer.vrm-mp-envoyer.vrm-mp-envoyer { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; background-clip: border-box; gap: 0; }
 .vrm-mp-compose .n-bouton.vrm-mp-envoyer .n-bouton-icone { margin: 0; }
 .vrm-chat-panel .vrm-mp-compose .n-bouton.vrm-mp-envoyer.vrm-mp-envoyer[data-mp-vide] { background: var(--n-inactif); color: var(--n-sur-inactif); box-shadow: none; }
-.vrm-mp-compose-ro { flex-direction: row; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--n-carte-2);
-  color: var(--n-encre-2); font-size: 14px; line-height: 18px; font-weight: 500; }
+.vrm-mp-compose-ro { flex-direction: column; align-items: stretch; gap: 4px; padding: 0; color: var(--n-encre-2); font-size: 14px; line-height: 20px; font-weight: 500; }
+/* (1er déc., debutant-2) La barre fermée : cadenas · la phrase qui dit quoi faire · « ? » · le geste — une pilule, 44 px. */
+.vrm-mp-compose-ro-l { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px 0 16px; border-radius: 22px; background: var(--n-carte-2); min-width: 0; }
+.vrm-mp-compose-ro-l > .vrm-mp-compose-ro-vide { flex: 1 1 auto; }
+.vrm-mp-compose-ro-q { flex: none; width: 44px; height: 44px; margin: 0 -8px; display: inline-grid; place-items: center; border: 0; background: none; color: var(--n-encre-2);
+  font: 600 13px/1 var(--n-police, system-ui); cursor: pointer; touch-action: manipulation; }
+.vrm-mp-q { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--n-separateur, #D4D4D8); font-size: 12px; }
+.vrm-mp-compose-ro-a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--n-encre);
+  font: 600 14px/1 var(--n-police, system-ui); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+.vrm-mp-compose-ro-q:focus-visible, .vrm-mp-compose-ro-a:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -4px; border-radius: 12px; }
+.vrm-mp-compose-ro-pq { margin: 0; padding: 8px 16px; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--n-encre-2); text-wrap: pretty; }
 .vrm-mp-compose-ro-ic { display: inline-flex; flex: none; }
 .vrm-mp-compose-ro-t { min-width: 0; text-wrap: pretty; }
 .vrm-mp-compose .vrm-agir-issue { padding: 0 4px; }
@@ -107,3 +136,7 @@
 
 /* (28 nov., ia-sans-cle) la rangée de puces sans réponse rapide ni IA du navigateur prête : rien ne se dessine */
 .vrm-mp-puces:empty { display: none; }
+/* (1er déc.) Dans le bandeau « Lecture seule », le cadenas est déjà en tête : la ligne courte n'en répète pas un second. */
+.vrm-mp-bandeau .vrm-agir-pc-ic { display: none; }
+/* (1er déc., debutant-2) Le cadenas discret de l'en-tête d'un groupe (Messages) : la même information que la pastille, sans bruit. */
+.vrm-agir-badge-ic { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; color: var(--n-encre-2, #6B7280); flex: none; }

@@ -11,7 +11,9 @@ import { offreFace } from '../../offresSansReponse.js';
 const NOMS = { vinted: 'Vinted', vestiaire: 'Vestiaire', ebay: 'eBay', leboncoin: 'Leboncoin' };
 export const ageTexte = (age) => tr('osr.age.' + ((age && age.cle) || 'inconnu'), { n: (age && age.n) || 0 });
 
-export default function OffresSansReponse({ res, euros = (x) => String(x), onOuvrir = null, Note = null, Icon = null }) {
+// (1er déc., agir-connecte-partout) `porte(ligne)` : null (le compte de CETTE offre passe la porte) ou { raison (la ligne courte),
+// code, long } — la rangée est alors éteinte d'avance (rien ne s'ouvre), la ligne courte à la place du chevron.
+export default function OffresSansReponse({ res, euros = (x) => String(x), onOuvrir = null, Note = null, Icon = null, porte = null }) {
   if (!res || res.etat === 'encours') return <Groupe titre={tr('osr.titre')} attrs={{ 'data-osr': 'lecture', 'aria-busy': 'true' }}><Attente forme="rangees" n={2} vignette={44}/></Groupe>;
   if (res.etat === 'passu') return <Groupe titre={tr('osr.titre')} attrs={{ 'data-osr': 'passu' }}><Vide icone={Icon ? <Icon name="alert" size={32}/> : null} phrase={tr('osr.pasSu')}/></Groupe>;
   const pied = tr('osr.pied', { sites: (res.nonLus || []).map((s) => NOMS[s] || s).join(', ') });
@@ -21,13 +23,15 @@ export default function OffresSansReponse({ res, euros = (x) => String(x), onOuv
         const face = offreFace(l);
         // L'âge d'abord (c'est le classement), puis le prix et le plancher ; « sous le plancher » et la note de l'acheteur en 3e ligne.
         const sous = [ageTexte(l.age), l.prix != null ? tr('osr.prix', { x: euros(l.prix) }) : '', l.mini != null ? tr('osr.mini', { x: euros(l.mini) }) : '', l.plancher != null ? tr('osr.plancher', { x: euros(l.plancher) }) : ''].filter(Boolean).join(' · ');
+        const refus = onOuvrir && porte ? porte(l) : null;
         return (
           <Rangee key={l.cle} vignette={<Vignette src={l.photo || ''} alt="" taille={44}/>} titre={l.titre || (NOMS[l.site] || l.site)} lignes={2}
+            indisponible={!!refus} raison={refus ? refus.raison : ''}
             plaque={<LogoSite site={l.site} taille={16} nom={NOMS[l.site] || l.site}/>}
             sousTitre={sous} sousLignes={2} note={face === 'sous' || (Note && l.note) ? <>{face === 'sous' ? <Pastille ton="ambre">{tr('osr.sous')}</Pastille> : null}{Note && l.note ? <> <Note u={l.note}/></> : null}</> : null}
-            valeur={l.offre != null ? euros(l.offre) : '—'} valeurForte fin={onOuvrir ? 'chevron' : null}
-            onClick={onOuvrir ? () => onOuvrir(l) : null}
-            attrs={{ 'data-osr-ligne': l.cle, 'data-osr-site': l.site, 'data-osr-face': face || '', 'data-osr-ts': l.ts == null ? '' : String(l.ts), 'aria-label': tr('osr.ouvrir', { x: l.offre != null ? euros(l.offre) : '—', titre: l.titre || '' }) }}/>
+            valeur={l.offre != null ? euros(l.offre) : '—'} valeurForte fin={onOuvrir && !refus ? 'chevron' : null}
+            onClick={onOuvrir && !refus ? () => onOuvrir(l) : null}
+            attrs={{ ...(refus ? { 'data-agir': 'lecture', 'data-agir-raison': refus.code || '', 'aria-disabled': 'true', title: refus.long || refus.raison } : {}), 'data-osr-ligne': l.cle, 'data-osr-site': l.site, 'data-osr-face': face || '', 'data-osr-ts': l.ts == null ? '' : String(l.ts), 'aria-label': tr('osr.ouvrir', { x: l.offre != null ? euros(l.offre) : '—', titre: l.titre || '' }) }}/>
         );
       })}
     </Groupe>

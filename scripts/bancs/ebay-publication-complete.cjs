@@ -45,7 +45,7 @@ async function page(b, largeur, sombre) {
     if (/\/vinted_accounts/.test(u)) return j(ACCOUNTS);
     if (/id=eq\.vinted_item_details/.test(u)) return j(fichesDePage(u, DETAILS));
     if (/id=eq\.harvest_u1_listings/.test(u)) return j([LISTINGS]);
-    if (/id=like\.coffre_/.test(u)) return j(COFFRE);
+    if (/id=like\.coffre\\?_/.test(u)) return j(COFFRE);
     // Les lignes eBay du banc, servies dans la FORME demandée (projection `alias:data->clé`, filtres `eq.` / `in.(…)` /
     // `like.`) : la lecture large du magasin (`d_items:data->items`, 30 nov.) comme les lectures projetées d'avant.
     const ids = Object.keys(LIGNES).filter((id) => { const m = /[?&]id=([^&]+)/.exec(u); if (!m) return false; const f = decodeURIComponent(m[1]);
@@ -96,7 +96,7 @@ async function page(b, largeur, sombre) {
     else if (puce) await puce.click();
     else { const f = await pg.$('[data-eg-filtre]'); if (f) { await f.click(); await pg.waitForTimeout(400); await pg.getByText('eBay', { exact: true }).last().click().catch(() => {}); } }
     await pg.waitForTimeout(600);
-    const act = await pg.$('[data-eg-actions]'); if (act && !(await pg.$('[data-eg-ecran-site="ebay"]'))) await act.click();
+    const act = await pg.$('[data-eg-actions]'); if (act && !(await pg.$('[data-eg-ecran-site="ebay"]'))) { await act.click(); await pg.waitForTimeout(600); const av = await pg.$('[data-eg-avance]'); if (av) { await av.click(); await pg.waitForTimeout(600); } }
     const ecran = await pg.waitForSelector('[data-eg-ecran-site="ebay"]', { timeout: 8000 }).catch(() => null);
     if (ecran) await ecran.click();
     await pg.waitForSelector('[data-poster="ebay"]', { timeout: 30000 }).catch(() => {});

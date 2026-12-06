@@ -173,7 +173,11 @@ const confirmer = async (pg, nom) => { const b = pg.getByRole('button', { name: 
         const etats = await s.evaluate((d) => [...d.querySelectorAll('[data-fp-a-envoyer-tx]')].map((x) => `${x.getAttribute('data-fp-a-envoyer-tx')}:${x.getAttribute('data-fp-a-envoyer-etat')}`));
         dit(etats.join(',') === '7001:a-envoyer,7003:a-envoyer,7005:pas-prouvee,7010:a-annuler', '1. la liste : prouvées, pas prouvée, annulée — la plus récente en haut ; l’envoyée (7002) n’y est pas', etats.join(','));
         const t5 = (await pg.locator('[data-fp-a-envoyer-tx="7005"]').innerText()).replace(/\s+/g, ' ');
-        dit(/Pas prouvé : .*3 h après/.test(t5) && await pg.locator('[data-fp-a-envoyer-tx="7005"] button').count() === 0, '1. pas prouvée : la raison, AUCUN bouton', t5);
+        // (5 déc., Argent lisible) Rangées par état : la raison est dite UNE fois par son groupe « En attente » (§7), le détail
+        // (« 3 h après ») dans la feuille de la vente ; la rangée n'a AUCUN geste d'envoi (elle s'ouvre, rien ne part).
+        const g5 = await pg.locator('[data-fp-a-envoyer-tx="7005"]').evaluate((e) => { const g = e.closest('[data-fa-groupe]'); const p = g && g.querySelector('.vrm-fa-groupe-phrase'); return g ? { g: g.getAttribute('data-fa-groupe'), p: p ? p.textContent : '' } : null; });
+        const envoi5 = await pg.locator('[data-fp-a-envoyer-tx="7005"] [data-fp-tout-envoyer], [data-fp-a-envoyer-tx="7005"] [data-fa-ligne-geste="envoyer"], [data-fp-a-envoyer-tx="7005"] [data-fp-proposer-avoir]').count();
+        dit(g5 && /^attente-heure$/.test(g5.g) && /heure/i.test(g5.p) && envoi5 === 0, '1. pas prouvée : la raison dite par SON groupe, AUCUN geste d’envoi', { t5, g5, envoi5 });
         dit(await pg.locator('[data-fp-proposer-avoir="7010"]').count() === 1, '1. vente annulée facturée : « Émettre l’avoir » PROPOSÉ');
         const m = await mesurer(pg, '[data-fp-a-envoyer]');
         dit(m.deb <= 1 && !m.hors.length, '6. À envoyer : aucun débordement', `${m.deb}px ${m.hors.join(' | ')}`);

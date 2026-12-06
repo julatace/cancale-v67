@@ -259,5 +259,22 @@ export default {
   "bm.identColis": "paquete n.º {x}",
   "bm.identVente": "venta n.º {x}",
   "bm.identAchat": "compra n.º {x}",
-  "bm.identVestiaire": "anuncio Vestiaire n.º {x}"
+  "bm.identVestiaire": "anuncio Vestiaire n.º {x}",
+  // (4 déc., A4) « Mon adresse VRM » en un écran : adresse · Copier · Faire l’essai · état.
+  "adr.simple.tonAdresse": "Tu dirección VRM",
+  "adr.simple.copier": "Copiar",
+  "adr.simple.essai": "Hacer la prueba",
+  "adr.simple.refaire": "Repetir la prueba",
+  "adr.simple.jamais": "Aún sin probar",
+  "adr.simple.attente": "Esperando tu correo de prueba",
+  "adr.simple.recu": "Recibido {quand}",
+  "adr.simple.pasRecu": "No recibido",
+  "adr.simple.pasRecuQuoi": "Envíalo a la dirección exacta de arriba y repite la prueba. ¿Sigue sin llegar? Conecta tu buzón paso a paso.",
+  "adr.simple.parcours": "Conectar mi buzón, paso a paso",
+  "adr.simple.ferme": "Tu dirección VRM aún no está abierta",
+  "adr.simple.manque": "Falta: {quoi}.",
+  "adr.simple.manqueOuverture": "VRM aún debe abrir la recepción de correos. No tienes nada que hacer.",
+  "adr.simple.pourquoi": "Los correos de Vinted (ventas, etiquetas, códigos de recogida) enviados a esta dirección llegan solos a VRM. Reenvíalos desde tu buzón (Gmail, Outlook, iCloud…): «Conectar mi buzón» muestra los pasos. El botón de prueba abre un correo listo: envíalo, VRM lo espera y dice «Recibido ✓» cuando llega. Un buzón Gmail también puede usar el script Gmail de VRM, configurado aparte.",
+  "adr.simple.manque.domaine": "el dominio de recepción, configurado en el servidor de VRM",
+  "adr.simple.manque.cloisonnement": "una base separada para cada vendedor, del lado de VRM",
 };

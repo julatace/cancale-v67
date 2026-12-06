@@ -131,7 +131,7 @@ function lireListe() {
       img: !!b.querySelector('.vrm-av img'), ini: ((b.querySelector('.vrm-av-ini') || {}).textContent || '').trim(), bulle: !!b.querySelector('[data-n-glyphe="chat"], .n-tuile-paire') })),
     selects: document.querySelectorAll('select[data-msg-action], select[data-msg-site], [data-fils-tous] select').length,
     puces: [...document.querySelectorAll('[data-fp="messages"] [data-fp-site]')].map((x) => x.getAttribute('data-fp-site')),
-    compte: !!document.querySelector('[data-msg-filtre-compte] button[data-tt-ouvre="filtre:compte"]'),
+    compte: !!document.querySelector('[data-fsc="messages"] [data-fsc-ouvrir="comptes"]'),   // (5 déc.) « Comptes » de la rangée du haut
     statut: (() => { const s = document.querySelector('[data-msg-statut]'); return s ? { etat: s.getAttribute('data-msg-statut'), code: s.getAttribute('data-msg-statut-code'), compte: s.getAttribute('data-msg-statut-compte'), at: s.getAttribute('data-msg-statut-at'), texte: s.innerText } : null; })(),
     onglet: [...document.querySelectorAll('[data-msg-groupe-onglet="1"]')].map((g) => g.getAttribute('data-msg-groupe')),
     pageDeb: document.documentElement.scrollWidth - document.documentElement.clientWidth,

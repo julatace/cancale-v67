@@ -11,7 +11,8 @@
 //      la lecture part sur le réseau comme avant) ;
 //    · `id`, `owner` (avec ou sans alias) ;
 //    · filtre `owner=eq.X` appliqué sur la colonne `owner` lue.
-//  Tout ce qui n'est pas exactement cela (autre table, `or=`, `like.`, `order=`, `limit=`, chemin imbriqué
+//  (5 déc.) `limit=N` (avec `offset` absent ou 0) = la première page de `lireTout`, bornée à N lignes.
+//  Tout ce qui n'est pas exactement cela (autre table, `or=`, `like.`, un autre `order=`, un `offset` non nul, chemin imbriqué
 //  `data->a->b`, transtypage `::`, `select=data`, une clé absente de la famille, un id hors famille) ⇒ `null` : la
 //  lecture n'est pas servie, elle part telle quelle (rien ne change pour elle).
 // ════════════════════════════════════════════════════════════════════════════
@@ -44,7 +45,7 @@ export function analyser(chemin, familles) {
   const c = String(chemin || '');
   const q = c.indexOf('?');
   if (q < 0 || c.slice(0, q) !== 'app_data') return null;
-  let ids = null, colonnes = null, owner = null, ordre = null;
+  let ids = null, colonnes = null, owner = null, ordre = null, limite = null;
   for (const morceau of c.slice(q + 1).split('&')) {
     if (!morceau) continue;
     const i = morceau.indexOf('=');
@@ -67,6 +68,14 @@ export function analyser(chemin, familles) {
       // `lireTout` ajoute `order=id.asc` (un ordre stable d'une page à l'autre) : servi trié par id.
       if (ordre != null || !/^id(\.(asc|desc))?$/.test(v)) return null;
       ordre = v === 'id.desc' ? 'desc' : 'asc';
+    } else if (k === 'limit') {
+      // (5 déc., vitesse) `lireTout` met sa page dans l'adresse (`limit=` / `offset=`, plus `Range` : Chromium refusait la
+      // compression). La PREMIÈRE page (`offset` absent ou 0) se sert comme `Range: 0-(N-1)` : bornée à N lignes.
+      if (limite != null || !/^[1-9]\d*$/.test(v)) return null;
+      limite = Number(v);
+    } else if (k === 'offset') {
+      // Une AUTRE page ⇒ pas servie : elle part telle quelle, comme avant.
+      if (v !== '0') return null;
     } else return null;
   }
   if (!ids || !ids.length || !colonnes || ids.some((x) => !x)) return null;
@@ -79,7 +88,7 @@ export function analyser(chemin, familles) {
     if (col.col === 'data' && !groupes.every((g) => g.entiere || g.cles.includes(col.cle))) return null;
   }
   const scalaires = colonnes.every((col) => col.col === 'id' || col.col === 'owner' || (col.col === 'data' && col.texte));
-  return { groupes, ids: [...new Set(ids)], colonnes, owner, scalaires, ordre };
+  return { groupes, ids: [...new Set(ids)], colonnes, owner, scalaires, ordre, limite };
 }
 
 // Les GROUPES lus d'un coup qui portent toutes ces lignes, ou null (une ligne hors des familles).

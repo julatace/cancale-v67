@@ -19,11 +19,13 @@ require('./_porte-banc.cjs');
 //    T  toucher → premier contenu : du toucher de l'onglet Argent à son titre rendu (< 100 ms une fois l'écran chargé) ;
 //    G  Messages : la tuile de la paire ne prend JAMAIS la photo de l'acheteur (leurre) ; l'avatar du compte porte
 //       l'initiale du groupe ; le point non lu est fixe (aucune animation) ;
-//    P  Paramètres : chaque section a son médaillon teinté (dégradé), les interrupteurs éteints ont un bord ≥ 3:1.
+//    P  Paramètres : une seule tuile neutre par section (1er déc., plus de médaillon teinté), l'icône ≥ 3:1 dessus, chaque
+//       rangée de la liste a sa tuile ; les interrupteurs éteints ont un bord ≥ 3:1.
 //  `SHOTS=dossier` garde les captures (regarde-les), `VIDEO=dossier` filme le chargement d'Argent. Un banc ne meurt pas, il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path'), fs = require('fs');
+const { toucherQuestion } = require('./_argent-question.cjs');   // (4 déc.) Argent : un onglet = une question
 const { pathToFileURL } = require('url');
 process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 const P = require('./design-passe.cjs');
@@ -177,6 +179,22 @@ async function toucherArgent(pg) {
   }));
 }
 
+// (4 déc., F9 argent-visuel) Argent · Mois : un onglet = une question. Chaque onglet est touché et mesuré ; chaque mesure est prise
+// là où elle vit (l'anneau d'un objectif de ventes et le vendu sous « Vendu », le bénéfice et sa barre sous « Gagné », les seuils
+// et les six mois du reçu sous « À déclarer », les cartes « À venir » sous « À venir ») ; les listes s'additionnent. Un build
+// d'avant (pas d'onglet) est mesuré une fois, tel qu'il était.
+async function mesurerArgent(pg) {
+  const L = [];
+  for (const q of ['vendu', 'gagne', 'declare', 'attends']) { if (!(await toucherQuestion(pg, q))) break; L.push(await pg.evaluate(MESURE_ARGENT)); }
+  if (!L.length) return pg.evaluate(MESURE_ARGENT);
+  const m = { ...L[0] };
+  for (const x of L.slice(1)) for (const [k, v] of Object.entries(x)) {
+    if (Array.isArray(v)) m[k] = [...(m[k] || []), ...v];
+    else if (k === 'rendu') m[k] = m[k] && v;
+    else if (m[k] == null || m[k] === '') m[k] = v;
+  }
+  return m;
+}
 let J = null;   // la règle des seuils, exécutée ici
 async function argent(nav, taille, sombre) {
   const ou = `[argent ${taille} ${sombre ? 'sombre' : 'clair'}]`;
@@ -189,7 +207,7 @@ async function argent(nav, taille, sombre) {
     const t1 = await toucherArgent(pg);
     await pg.waitForSelector('[data-v2-argent-mois]', { timeout: 40000 }).catch(() => {});
     await calme(pg);
-    const m = await pg.evaluate(MESURE_ARGENT);
+    const m = await mesurerArgent(pg);
     if (!dit(m.rendu, `${ou} Argent · Mois est rendu`)) return;
     // La ligne PUBLIÉE que l'écran lit (Ventes la republie depuis les ventes) : la règle des seuils exécutée ici dessus.
     const ligne = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vinted_urssaf_mois') || 'null'); } catch (_) { return null; } });
@@ -354,12 +372,24 @@ async function parametres(nav, taille, sombre) {
     await pg.waitForSelector('[data-pm-cat]', { timeout: 40000 }).catch(() => {});
     await calme(pg);
     const m = await pg.evaluate(() => {
-      // Les médaillons des RANGÉES de sections (la tête d'une section à l'ordinateur garde son icône d'avant).
-      const med = [...document.querySelectorAll('[data-pm-cat]')].filter((e) => e.getClientRects().length && !e.closest('.vrm-pm-cat-h'));
-      const fond = (e) => (getComputedStyle(e).backgroundImage.match(/rgb\([^)]*\)/g) || ['aucun']).slice(-1)[0];
-      return { n: med.length, degrades: med.filter((e) => /gradient/.test(getComputedStyle(e).backgroundImage)).length, teintes: [...new Set(med.map(fond))].length };
+      // (1er déc., icônes — Julien : « elles sont atroces ») Les tuiles des RANGÉES de sections : UNE tuile neutre pour
+      // toutes (plus de médaillon teinté par famille), l'icône lisible dessus (≥ 3:1), et chaque rangée de la liste en a une.
+      const vis = (e) => e.getClientRects().length && !e.closest('.vrm-pm-cat-h');
+      const med = [...document.querySelectorAll('[data-pm-cat]')].filter(vis);
+      const rgb = (s) => (s.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+      const sat = ([r, g, b]) => Math.max(r, g, b) - Math.min(r, g, b);
+      const L = ([r, g, b]) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+      const ct = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+      const repos = med.filter((e) => !e.closest('[aria-current="true"], [aria-current="page"], [aria-pressed="true"], .is-actif'));
+      const fonds = repos.map((e) => getComputedStyle(e).backgroundColor);
+      const rangees = [...document.querySelectorAll('.vrm-pm-sommaire .vrm-pm-cat-ligne, .v2-pm-liste[data-v2-pm-sections] .v2-pm-rangee, [data-auto-entree] .v2-pm-rangee')].filter(vis);
+      return { n: med.length, degrades: med.filter((e) => /gradient/.test(getComputedStyle(e).backgroundImage)).length, teintes: [...new Set(fonds)].length,
+        vives: fonds.filter((f) => sat(rgb(f)) > 24).length, contrastes: repos.map((e) => +ct(rgb(getComputedStyle(e).backgroundColor), rgb(getComputedStyle(e).color)).toFixed(2)),
+        rangees: rangees.length, rangeesSansTuile: rangees.filter((r) => !r.querySelector('[data-pm-cat]')).length };
     });
-    dit(m.n >= 6 && m.degrades === m.n && m.teintes >= 4, `P ${ou} chaque section a son médaillon teinté (${m.degrades}/${m.n}, ${m.teintes} teintes)`, m);
+    dit(m.n >= 6 && m.degrades === 0 && m.teintes === 1 && m.vives === 0, `P ${ou} une seule tuile neutre pour chaque section (${m.n} tuiles, ${m.teintes} fond, ${m.degrades} dégradé, ${m.vives} vive)`, m);
+    dit(m.contrastes.length && m.contrastes.every((c) => c >= 3), `P ${ou} l'icône se lit sur sa tuile (≥ 3:1 : ${Math.min(...m.contrastes)})`, m.contrastes);
+    dit(m.rangeesSansTuile === 0, `P ${ou} chaque rangée de la liste a sa tuile, « Automatisations » comprise (${m.rangees} rangées)`, m);
     const orange = await pg.evaluate(ORANGE, ['.vrm-pm']);
     dit(!orange.length, `C ${ou} aucune couleur orange dans Paramètres`, orange);
     await photos(pg, `parametres-${taille}-${sombre ? 'sombre' : 'clair'}`);

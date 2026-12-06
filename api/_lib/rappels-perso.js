@@ -272,6 +272,16 @@ export function rappelsDus(rappels, envoyes, maintenant = Date.now()) {
   return (rappels || []).filter((r) => r.etat === 'actif' && r.jour <= auj && r.jour >= plancher
     && maintenant >= instantParis(r.jour, HEURE_RAPPEL) && !memo[cleEnvoi(r)]);
 }
+// (5 déc., lot 4 « milliers de vendeurs », décision de Julien) LE RETARD DÛ AU SERVEUR. Un vendeur
+// que le créneau d'avant n'a pas atteint (repris par le curseur) : un rappel en retard de plus de
+// 30 min sur son heure n'est plus envoyé — il est SAUTÉ et noté. Uniquement ce cas : un rappel retenu
+// par SES heures calmes, ou rattrapé après une panne, suit la règle d'avant (`rappelsDus`, inchangée).
+export const RETARD_SERVEUR_MAX_MS = 30 * 60000;
+export function partagerRetardServeur(dus, maintenant = Date.now()) {
+  const garder = [], sautes = [];
+  for (const r of dus || []) (maintenant - instantParis(r.jour, HEURE_RAPPEL) > RETARD_SERVEUR_MAX_MS ? sautes : garder).push(r);
+  return { garder, sautes };
+}
 // Le mémo à écrire AVANT l'envoi (purgé au-delà de MEMO_JOURS).
 export function memoApres(envoyes, dus, maintenant = Date.now()) {
   const auj = jourParis(maintenant), limite = ajouterJours(auj, -MEMO_JOURS);

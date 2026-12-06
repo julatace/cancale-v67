@@ -122,8 +122,11 @@ export function etapeDuJour({ fin, maintenant = Date.now(), envois = {}, annule 
   const debut = jourParis(tFin - DUREE_ESSAI_JOURS * 86400e3);
   const jour = ecartJours(debut, aujourdhui) + 1;          // 1 = le jour où il a commencé
   const reste = ecartJours(aujourdhui, jourParis(tFin));   // 1 = l'essai finit demain
-  if (reste === 1) return annule !== true || etapeFaite(envois, 'j6') ? null : 'j6';
-  if (jour >= 3 && jour <= 5 && reste > (annule === true ? 1 : 3)) return etapeFaite(envois, 'j3') ? null : 'j3';
+  // (1er déc., lot mails-cycle) La veille de la fin (J-1) et le J-3 d'un essai résilié sont envoyés par
+  // api/_lib/cycle-mails.js (avec les chiffres RÉELS de l'essai et un bouton vers Stripe) : plus de `j6` ici, et
+  // « ce qui n'est pas relié » ne tombe jamais le jour d'un J-3 (résilié ou non).
+  if (reste <= 3) return null;
+  if (jour >= 3 && jour <= 5) return etapeFaite(envois, 'j3') ? null : 'j3';
   if (jour >= 1 && jour <= 2 && reste > 1) return etapeFaite(envois, 'j1') ? null : 'j1';
   return null;
 }
@@ -178,7 +181,10 @@ export function texteRelance(etape, { fin, annule = false, relie = {}, lien = ''
     paras = annule ? [T('j6.annule1', { quand }), T('j6.annule2')] : [T('j6.suite1', { quand }), T('j6.suite2')];
   } else return null;
   // (8 nov.) E-mail FACULTATIF : « Gérer mes e-mails » au pied (Réglages → Notifications).
-  const { texte, html } = gabaritEmail({ titre, preentete, paras, liste, suite, bouton, pied, facultatif: true, langue: L });
+  // (1er déc. soir, direction C) Le visuel et les chapitres : bienvenue ⇒ l'accueil, les colis, les N° ; ce qui n'est pas
+  // relié ⇒ l'extension ; la veille de la fin ⇒ l'abonnement.
+  const forme = etape === 'j1' ? { visuel: 'accueil', chapitres: ['colis', 'numeros'] } : etape === 'j3' ? { visuel: 'extension', chapitres: ['ventes'] } : { visuel: 'abonnement' };
+  const { texte, html } = gabaritEmail({ titre, preentete, paras, liste, suite, bouton, pied, facultatif: true, langue: L, ...forme });
   return { sujet, texte, html };
 }
 
@@ -362,4 +368,48 @@ export async function passageRelances({ maintenant = Date.now(), env = process.e
     if (issue === 'envoye') envoyes++; else ign(`smtp ${issue}`);
   }
   return { pret: true, envoyes, essais: essais.length, ignores };
+}
+
+// ── LA BIENVENUE, TOUT DE SUITE (1er déc., lot mails-cycle) ─────────────────
+// Le webhook Stripe (début d'un essai : `customer.subscription.created` en `trialing`) l'envoie AU MOMENT où l'essai
+// commence, au lieu du lendemain matin. La MÊME clé que le passage du matin (`relances_essai.envois.j1`) : celui des
+// deux qui réserve d'abord envoie, l'autre voit « déjà » — jamais deux bienvenues. Mêmes refus que le passage :
+// propriétaire, mode test, désinscrit, adresse non confirmée, envoi non configuré. Ne lève jamais.
+export async function envoyerBienvenue({ owner, fin, livemode = true, maintenant = Date.now(), env = process.env, envoyer = envoyerSmtp, proprio, adresse = adresseDuCompte, choix = lireChoix } = {}) {
+  try {
+    const cfg = configurationRelances(env);
+    if (!cfg.pret) return 'envoi non configuré';
+    const o = String(owner || '').toLowerCase();
+    if (!UUID.test(o)) return 'identifiant';
+    if (!livemode && !cfg.modeTest) return 'mode test';
+    const p = proprio === undefined ? await proprietaires() : proprio;
+    if (!p || p.has(o)) return p ? 'proprietaire' : 'proprietaire pas su';
+    const c = await choix(o);
+    if (!c) return 'choix pas su';
+    if (c.desinscrit === true) return 'desinscrit';
+    const adr = await adresse(o);
+    if (!adr || adr.etat !== 'ok') return `adresse ${adr ? adr.etat : 'pas su'}`;
+    const lien = lienDesinscription(o, env.SUPABASE_SERVICE_KEY);
+    if (!lien) return 'lien';
+    try { await lireMentions(); } catch (_) {}
+    const t = texteRelance('j1', { fin, lien, langue: adr.langue });
+    const ligneEnvois = { url: SUPABASE_URL(), entetes: sbCle(SERVICE()), owner: o, id: ID_ENVOIS };
+    const res = await reserverMemo({ ...ligneEnvois,
+      deja: (d) => etapeFaite(d && d.envois, 'j1'),
+      nouveau: (d) => ({ ...(d || {}), envois: { ...((d && d.envois) || {}), j1: { at: new Date(maintenant).toISOString(), issue: 'en-cours' } } }) });
+    if (!res.reserve) return res.raison === 'deja' ? 'deja' : 'reservation non confirmee';
+    let r;
+    try {
+      r = await envoyer({ hote: env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: env.RELANCES_SMTP_UTILISATEUR, motDePasse: env.RELANCES_SMTP_MOT_DE_PASSE,
+        de: env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: adr.email, sujet: t.sujet, texte: t.texte, html: t.html,
+        entetes: { 'List-Unsubscribe': `<${lien}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click', 'Auto-Submitted': 'auto-generated' } });
+    } catch (e) { r = { issue: 'incertain' }; }
+    const issue = ['envoye', 'refuse', 'incertain'].includes(r && r.issue) ? r.issue : 'incertain';
+    await modifierLigneCas({ ...ligneEnvois, modifier: (d) => {
+      const envoisLus = { ...((d && d.envois) || {}) };
+      if (issue === 'refuse') delete envoisLus.j1; else envoisLus.j1 = { at: new Date(maintenant).toISOString(), issue };
+      return { ...(d || {}), envois: envoisLus };
+    } });
+    return issue;
+  } catch (_) { return 'erreur'; }
 }

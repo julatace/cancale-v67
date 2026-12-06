@@ -100,7 +100,9 @@ const FROM_MR = 'Mondial Relay via Vinted <shipping_at_relay_vinted_com_banc@icl
 const FROM_MR_DIRECT = 'Mondial Relay - Service Client <noreply@mondialrelay.fr>';
 const FROM_VG = 'Vinted Go <no-reply_at_vinted_com_banc@icloud.com> (no-reply@vinted.com.banc)';
 const FROM_V = '"L\'équipe Vinted" <no-reply_at_vinted_fr_banc@icloud.com> (no-reply@vinted.fr.banc)';
-const mail = (from, subject, text, to = ADR) => ({ messageId: `<notif-${++n}@banc>`, from, to, subject, text, html: '', attachments: [], source: 'gmail-v2', sourceDate: new Date(T0_MAIL + n * 1000).toISOString() });
+// L'en-tête que Gmail pose à la livraison : la boîte collective exige un expéditeur authentifié (R6).
+const AUTH_BANC = 'mx.google.com; dkim=pass header.i=@vinted.fr; dkim=pass header.i=@vinted.com; dkim=pass header.i=@mondialrelay.fr; dmarc=pass header.from=vinted.fr';
+const mail = (from, subject, text, to = ADR) => ({ messageId: `<notif-${++n}@banc>`, from, to, subject, text, html: '', attachments: [], source: 'gmail-v2', authentification: AUTH_BANC, sourceDate: new Date(T0_MAIL + n * 1000).toISOString() });
 // (15 nov.) La date limite du faux e-mail est TOUJOURS dans 6 jours (heure de Paris) : une date
 // fixe (« 12/11 ») devient passée avec le calendrier, et une limite passée n'est plus dite (« à
 // vérifier »), le contrôle B3 rougissait sur un code juste. Le texte attendu est refait par Intl,

@@ -15,13 +15,6 @@
      cette feuille (morceau à la demande) arrive AVANT celle de l'app — la copie de l'écran la pose avant l'app
      (src/copieEcran.js `feuillesDocument`), un préchargement au repos aussi — la colonne gagnait. La ligne gagne par sa
      spécificité (`.n-vt-valeur.n-vt-ligne`), quel que soit l'ordre (banc regressions-25nov R). */
-  .n-vt-ligne, .n-vt-valeur.n-vt-ligne { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; margin-top: 2px; color: var(--n-encre-2); }
-  .n-vt-ligne .n-pastille, .n-vt-valeur.n-vt-ligne .n-pastille { height: 22px; padding: 0 8px; font: var(--n-t-legende-fort); }
-  .n-vt-ligne-prix { font: var(--n-t-second-fort); font-variant-numeric: tabular-nums; color: var(--n-encre); white-space: nowrap; }
-  .n-vt-ligne-fin { font: var(--n-t-legende); color: var(--n-encre-2); white-space: nowrap; }
-  .n-vt-ligne .n-vt-logo, .n-vt-valeur.n-vt-ligne .n-vt-logo { margin-left: 0; }
-  .n-vt-ligne .n-vt-limite { font: var(--n-t-legende); }
-  .n-vt-ligne .n-vt-limite[data-vt-ambre="1"] { font: var(--n-t-legende-fort); }
   /* Le titre d'une vente : 15/20 fort (l'information principale de la rangée), deux lignes entières puis « … ». */
   .n-rangee[data-n-tete="vignette-64"] .n-rangee-titre { font: var(--n-t-second-fort); }
   .n-rangee[data-n-tete="vignette-64"] .n-rangee-sous { gap: 6px; }
@@ -171,9 +164,9 @@
   .n-rangee.n-vr .n-rangee-corps { align-items: center; gap: 12px; min-height: 76px; padding-block: 10px; }
   .n-rangee.n-vr .n-vignette { width: 56px; height: 56px; border-radius: var(--n-r-vignette); }
   .n-rangee.n-vr .n-rangee-bloc { align-self: center; row-gap: 6px; column-gap: 10px; }
-  .n-rangee.n-vr .n-rangee-titre { font: var(--n-t-second-fort); font-size: 14px; line-height: 19px; color: var(--n-encre); }
+  .n-rangee.n-vr .n-rangee-titre { font: var(--n-t-second-fort); font-size: 14px; line-height: 19px; color: var(--n-encre); }   /* (1er déc., typo-15) EXCEPTION GARDÉE : à 390 la colonne du titre (case + photo 56 + prix) ne tient pas « New Balance xt-6 taille 40 » en 15 ; au corps 15 la rangée passait de 84 à 106 px (banc natif-ventes). À revoir avec l'écran Ventes (prix sur la ligne du bas). */
   .n-rangee.n-vr .n-rangee-valeurs { align-self: start; min-height: 19px; }
-  .n-vr-prix { font: var(--n-t-second-fort); font-size: 15px; line-height: 19px; font-variant-numeric: tabular-nums; color: var(--n-encre); white-space: nowrap; }
+  .n-vr-prix { font: var(--n-t-corps-fort); line-height: 19px; font-variant-numeric: var(--n-chiffres); color: var(--n-encre); white-space: nowrap; }
   .n-rangee.n-vr .n-rangee-sous { grid-column: 1 / -1; flex-wrap: wrap; overflow: visible; white-space: normal; }
   .n-vr-meta { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; font: var(--n-t-legende); font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
   .n-vr-meta > * { flex: none; white-space: nowrap; }
