@@ -490,8 +490,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **6 déc. · WebKit vert** : 5 rouges intermittents (1 vrai : reprise d'un lien) · `historique-interface-stock.md` · geste : aucun.
 - **5 déc. · Soir** : admin lots 1-2, incident e-mails 503 (script recollé, une alerte par incident, 3 quarantaines iCloud rendues réclamables), extension 5.549–5.551, découpe C close (déjà faite par le build), B' arrêté · `2026-12-05-reprise-orchestrateur.md` · geste : installer 5.551.
-- **5 déc. · Faux N° rouge du Stock (bordereau)** retiré · `historique-numeros.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
