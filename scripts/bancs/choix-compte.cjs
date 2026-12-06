@@ -196,13 +196,28 @@ async function partieB(nav, viewport, tactile, sombre) {
           // Ventes : le filtre « Compte » est celui de la vue « Toutes » (À envoyer est la liste du jour, sans filtre).
           if (ecran === 'ventes') { await pg.getByText(/^Toutes$/).first().click({ timeout: 30000 }).catch(() => {}); }
           // Le filtre « Compte » de l'écran : le bouton du choix de compte, ou le filtre du tableau de travail.
-          const SEL = '[data-cc-bouton], [data-tt-ouvre="filtre:compte"]';
+          // (6 déc., reprise #1729) Ventes, Messages et Annonces ont depuis le 5 déc. la rangée « Plateformes · Comptes » de main
+          // (`BarreSitesComptes`, choix multiples) : leur choix de compte est SON bouton « Comptes » — jugé à part (FSC ci-dessous).
+          const SEL = '[data-cc-bouton], [data-tt-ouvre="filtre:compte"], [data-fsc-ouvrir="comptes"]';
           const trouve = await pg.waitForFunction((s) => [...document.querySelectorAll(s)].some((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL, { timeout: 30000 }).then(() => true).catch(() => false);
           dit(trouve, `${nom} : un filtre de compte visible`);
           if (!trouve) { await pg.screenshot({ path: path.join(CAPT, `sans-${ecran}-${w}.png`) }); return; }
           await pg.waitForTimeout(800);
           const b = await pg.evaluateHandle((s) => [...document.querySelectorAll(s)].find((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL);
           await b.asElement().click();
+          const fsc = await b.asElement().evaluate((x) => x.hasAttribute('data-fsc-ouvrir'));
+          if (fsc) {
+            await pg.waitForFunction(() => [...document.querySelectorAll('[data-fsc-feuille="comptes"] [data-fsc-compte]')].some((x) => x.getClientRects().length), null, { timeout: 6000 }).catch(() => {});
+            await pg.waitForTimeout(450);
+            const F = await pg.evaluate(() => { const r = [...document.querySelectorAll('[data-fsc-feuille="comptes"] [data-fsc-compte]')].filter((x) => x.getClientRects().length);
+              return { cles: r.map((x) => x.getAttribute('data-fsc-compte')), titres: r.map((x) => (x.innerText || '').split('\n')[0].trim()), tous: !!document.querySelector('[data-fsc-feuille="comptes"] [data-fsc-choix="tous"]') }; });
+            await pg.screenshot({ path: path.join(CAPT, `${ecran}-${w}-${sombre ? 'sombre' : 'clair'}.png`) });
+            dit(F.tous && F.cles.length >= 2, `${nom} : « Comptes » (rangée du 5 déc.) : « Tous les comptes » puis les comptes`, JSON.stringify(F));
+            dit(new Set(F.cles).size === F.cles.length, `${nom} : chaque compte une fois`, JSON.stringify(F.cles));
+            dit(F.titres.every((t) => t && !/@/.test(t)), `${nom} : aucun titre en adresse e-mail`, JSON.stringify(F.titres));
+            dit(!erreurs.length, `${nom} : aucune erreur JavaScript`, erreurs.slice(0, 2).join(' | '));
+            return;
+          }
           await pg.waitForFunction(() => [...document.querySelectorAll('[data-cc]')].some((x) => x.getClientRects().length), null, { timeout: 4000 }).catch(() => {});
           await pg.waitForTimeout(450);
           const L = await pg.evaluate(LIRE);
