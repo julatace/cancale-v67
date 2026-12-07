@@ -35,7 +35,7 @@
 const fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm');
 const { faireFond, cheminSource } = require('./_fond-vm.cjs');
 
-const MUTATIONS_APP_NOMS = ['appremboursee'];
+const MUTATIONS_APP_NOMS = ['appremboursee', 'appzero'];
 const MUTATIONS = {
   // le champ machine serait fabriqué
   machine: [[`  const o = { transaction_id: tx, status: et.texte, conversation_id: typeof conv === 'number' ? conv : Number(conv) };`,
@@ -455,6 +455,14 @@ function monter(etat = {}) {
     dit(p2.v1[0] === 'Annulée' && p2.st[0] === p1.st[0], '15. une annulée reste annulée, visible', JSON.stringify(p2.st));
   });
 
+  console.log('\n── 16. Un achat relu par la boîte n’a pas de prix : Achats dit « — », jamais 0,00 €');
+  await essaie('prixachat-ecran', async () => {
+    const R = path.join(__dirname, '..');
+    let src = fs.readFileSync(path.join(R, 'src', 'ecrans', 'Comptabilite.jsx'), 'utf8').replace(/\/\/[^\n]*/g, '');
+    if (process.argv.includes('--mutation') && process.argv[process.argv.indexOf('--mutation') + 1] === 'appzero') src = src.replace(/const m = montantCommandeLu\(o\);(\s*\n\s*const ra = relaisDe\(o\))/, 'const m = montantCommande(o);$1');
+    const affiches = (src.match(/montant\(montantCommande\(o\)|montantCommande\(o\)\.toFixed|const m = montantCommande\(o\);\s*\n\s*const ra = relaisDe\(o\)/g) || []);
+    dit(affiches.length === 0 && /const m = montantCommandeLu\(o\);\s*\n\s*const ra = relaisDe\(o\)/.test(src), '16. le prix d’un achat s’affiche par `montantCommandeLu` (null ⇒ « — »)', affiches.join(' | '));
+  });
   console.log(`\n${ko ? '❌' : '✅'} ${ok} contrôle(s) bon(s), ${ko} en échec`);
   process.exit(ko ? 1 : 0);
 })();

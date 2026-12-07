@@ -102,8 +102,53 @@ sansdate, rythme, budget, pasLue, statut1, etatinconnu, texteenvoi, remboursee, 
 Capture : copie du banc `commandes-nouvelle-liste` servie par la boîte. Ventes à 390 et 1512 px montre la vente lue par
 la boîte et l'ancienne ; rien ne déborde.
 
-⚠️ Le banc `commandes-nouvelle-liste.cjs` est rouge sur origin/main aussi (3 rouges, la vente de la liste de la page
-n'est plus écrite) : ce n'est pas cette branche qui le casse.
+## Finitions (même jour)
+
+**Le banc `commandes-nouvelle-liste.cjs`** était rouge sur main (3 rouges). La cause est le banc, pas l'extension :
+- depuis la 5.533, la moisson ne rejoue que la requête que SA page « Mes commandes » a envoyée (« modèle » appris par
+  `apprendreParametresNouvelleListe`) ;
+- le banc, écrit pour la 5.510, n'en donnait aucune, donc rien ne partait.
+
+Le banc fait maintenant envoyer la requête par la page, puis le fond l'apprend : 12 verts. Sans le modèle
+(`BANC_SANS_MODELE=1`), il redevient rouge, comme sur main. La règle « aucune requête devinée » n'est pas touchée.
+
+**Prix payé d'un achat** :
+- un achat relu par la boîte n'a pas de prix, et Achats l'affichait « 0,00 € » ;
+- il dit maintenant « — » par `montantCommandeLu` : la carte, le tableau, « copier le prix payé », les deux exports,
+  la grille, « Dépensé — » ;
+- l'audit en garde la trace (§16, mutation `appzero`).
+
+Le relevé du porte-monnaie, mesuré en lecture seule, ne le porte pas :
+- une seule ligne `invoice_lines` a jamais été captée chez lui : un virement vers la banque (`entity_type: payout`,
+  `entity_id` en texte) ;
+- aucune ligne d'achat n'a jamais été vue ⇒ aucune identité « n° de transaction » prouvée ⇒ le prix reste « — ».
+
+**Captures** (vrai fond ⇒ lignes écrites ⇒ vrai `dist/`, Ventes ET Achats, 390 et 1512 px, après le changement
+d'`etapeVente`). Une commande de chaque état ; les deux « inconnu » (230 · 350) ne sont pas rangés.
+
+Ventes à 1512 px :
+
+| Vente | Étiquette |
+|---|---|
+| payée | À envoyer |
+| à expédier | À envoyer |
+| envoyée | En route |
+| au point relais | Au relais |
+| livrée | Livrée |
+| non réclamée | Retournée |
+| litige | Suspendue |
+| retour | Retour en cours |
+| terminée | Vendue |
+| annulée | Annulée |
+| remboursée | Remboursée |
+
+Segments : À envoyer 2, En route 5, Annulées 3.
+
+Achats :
+- au point relais ⇒ « À retirer » ;
+- annulé et remboursé dans « Annulées 2 » ;
+- aucun prix inventé ;
+- rien ne déborde, aucune erreur de page.
 
 ## Geste de Julien
 
