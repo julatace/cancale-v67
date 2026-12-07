@@ -1,0 +1,42 @@
+/* (7 déc., ext. 5.573 `outilsuivi`) Le suivi de connexion d'un outil d'achat (Kops, VTools) : six étapes, un trait qui se
+   remplit, l'étape en cours qui bat. Jetons VRM natif (--n-*) ; vert = fait seulement ; aucun orange ni violet. */
+@layer vrm-natif {
+  .n-os-tete { display: flex; align-items: center; gap: 12px; padding: 12px 16px 4px; }
+  .n-os-tete-icone { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 999px;
+    background: var(--n-carte); color: var(--n-encre); box-shadow: inset 0 0 0 2px var(--n-bord-controle); }
+  .n-os-tete-icone[data-os-ton="relie"], .n-os-tete-icone[data-os-ton="fini"] { background: var(--n-vert); color: var(--n-carte); box-shadow: none; }
+  .n-os-tete-icone[data-os-ton="marche"] svg { animation: n-os-tourne 1.6s linear infinite; }
+  .n-os-tete-texte { min-width: 0; }
+  .n-os-titre { margin: 0; font-size: 17px; line-height: 22px; font-weight: 700; color: var(--n-encre); }
+  .n-os-sous { margin: 2px 0 0; font-size: 13px; line-height: 18px; color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  /* Téléphone : une frise verticale (six étapes lisibles), le trait descend. */
+  .n-os-pas { list-style: none; margin: 8px 16px 12px; padding: 0; display: grid; gap: 0; position: relative; }
+  .n-os-item { position: relative; display: grid; grid-template-columns: 36px 1fr auto; align-items: center; column-gap: 12px; min-height: 44px; }
+  .n-os-item + .n-os-item::before { content: ''; position: absolute; left: 16.5px; top: -14px; height: 16px; width: 3px; border-radius: 2px; background: var(--n-bord); transition: background .5s ease; }
+  .n-os-item[data-os-vue="fait"] + .n-os-item::before { background: var(--n-vert); }
+  .n-os-rond { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 999px;
+    background: var(--n-carte); color: var(--n-encre-2); box-shadow: inset 0 0 0 2px var(--n-bord-controle); transition: background .3s ease, color .3s ease, box-shadow .3s ease; }
+  .n-os-item[data-os-vue="fait"] .n-os-rond { background: var(--n-vert); color: var(--n-carte); box-shadow: none; }
+  .n-os-item[data-os-vue="ici"] .n-os-rond { color: var(--n-encre); box-shadow: inset 0 0 0 3px var(--n-encre); animation: n-os-pouls 1.4s ease-in-out infinite; }
+  .n-os-item[data-os-vue="passu"] .n-os-rond { box-shadow: inset 0 0 0 2px var(--n-bord-controle); border: 1px dashed var(--n-bord-controle); }
+  .n-os-item[data-os-neuf="1"] .n-os-rond { animation: n-os-coche .45s cubic-bezier(.2, 1.4, .4, 1) 1; }
+  .n-os-libelle { font-size: 15px; line-height: 20px; color: var(--n-encre); font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .n-os-item[data-os-vue="attente"] .n-os-libelle { color: var(--n-encre-2); font-weight: 500; }
+  .n-os-etat { font-size: 12px; line-height: 16px; color: var(--n-encre-2); }
+  .n-os-item[data-os-vue="ici"] .n-os-etat { color: var(--n-encre); font-weight: 700; }
+  /* Ordinateur : six étapes en ligne, le trait se remplit de gauche à droite. */
+  @media (min-width: 760px) {
+    .n-os-pas { grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 12px 8px 16px; }
+    .n-os-item { grid-template-columns: none; justify-items: center; text-align: center; row-gap: 6px; align-content: start; }
+    .n-os-item + .n-os-item::before { left: calc(-50% + 26px); top: 17px; height: 3px; width: calc(100% - 52px); }
+    .n-os-libelle { font-size: 13px; line-height: 16px; }
+  }
+  @keyframes n-os-pouls { 0%, 100% { box-shadow: inset 0 0 0 3px var(--n-encre), 0 0 0 0 color-mix(in srgb, var(--n-encre) 35%, transparent); }
+    50% { box-shadow: inset 0 0 0 3px var(--n-encre), 0 0 0 7px color-mix(in srgb, var(--n-encre) 0%, transparent); } }
+  @keyframes n-os-coche { from { transform: scale(.55); } to { transform: scale(1); } }
+  @keyframes n-os-tourne { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .n-os-item .n-os-rond, .n-os-tete-icone svg { animation: none !important; }
+    .n-os-item + .n-os-item::before, .n-os-rond { transition: none; }
+  }
+}

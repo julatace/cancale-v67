@@ -21,7 +21,8 @@ import { fusionnerRec, identitesRec } from './importAchatsCsv.js';
 export const PREFIXE_TIERS = 'harvest_';
 export const MOTIF_LIGNES_TIERS = 'harvest_*_achats_tiers_*';
 // Le code de l'outil d'après l'identifiant de la ligne : t3 = kops.gg (le seul nommé à l'écran, « via Kops »).
-export const viaDeLigne = (id) => (/_achats_tiers_t3$/.test(String(id || '')) ? 'kops' : /_achats_tiers_t[12]$/.test(String(id || '')) ? 'outil' : '');
+// (7 déc., ext. 5.573 `vtoolscapte`) t2 = v-tools.com ⇒ « via VTools » ; t1 (getkops.com, jamais vu) reste « outil ».
+export const viaDeLigne = (id) => (/_achats_tiers_t3$/.test(String(id || '')) ? 'kops' : /_achats_tiers_t2$/.test(String(id || '')) ? 'vtools' : /_achats_tiers_t1$/.test(String(id || '')) ? 'outil' : '');
 
 const RE_PSEUDO = /^[\p{L}\p{N}._-]{2,40}$/u;
 const texte = (v, max) => (typeof v === 'string' ? v.replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -54,6 +55,8 @@ export function recCapte(r, via = '') {
   if (r.montantIncertain === true) o.montantIncertain = true;
   if (r.depasse === true) o.depasse = true;
   if (via) o.via = via;
+  // (5.573) La date de la dernière lecture sur l'outil : un e-mail plus FRAIS complète l'achat (src/achatsTiersEmails.js).
+  if (typeof r.vuLe === 'string' && Number.isFinite(Date.parse(r.vuLe))) o.vuLe = new Date(Date.parse(r.vuLe)).toISOString();
   return o;
 }
 
