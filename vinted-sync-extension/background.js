@@ -10676,6 +10676,12 @@ const ligneMarques = (p) => (p.src === 'vinted' ? `photo_marque_${p.uid}` : LIGN
 // La date (ms) d'une photo Vinted : `photo.high_resolution.timestamp` (secondes, présente sur 690 / 693 annonces rangées le
 // 30 nov. ; `created_at_ts` n'est rangé sur aucune). Inconnue ⇒ null : l'annonce n'est pas lue (pas su ≠ récente).
 const dateMs = (v) => { const n = Number(v); if (Number.isFinite(n) && n > 0) return n < 1e11 ? n * 1000 : n; const t = Date.parse(String(v || '')); return Number.isFinite(t) ? t : null; };
+// 5.563 : la date de MISE EN LIGNE (ms) d'une annonce du dressing rangé, dans l'ordre de l'app et du panneau : `created_at_ts`
+//    (jamais rangé en pratique), puis `photo.high_resolution.timestamp` (secondes). Inconnue ⇒ 0 (aucune règle ne la juge « due »).
+function miseEnLigneMs(it) {
+  const ms = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? (n < 1e11 ? n * 1000 : n) : 0; };
+  return it ? (ms(it.created_at_ts) || ms(it.photo && it.photo.high_resolution && it.photo.high_resolution.timestamp)) : 0;
+}
 // L'adresse lue : la plus grande que le site donne (la marque est à l'échelle « petit côté = 512 »). Leboncoin : la règle
 // `ad-large` ; Vestiaire : `w=1024` (jamais mesuré sur le vrai site : une adresse refusée ⇒ rien, reprise 24 h après).
 function adresseMarque(src, url) {
@@ -35757,7 +35763,7 @@ async function regleBaisseTickUn() {
     const lies = cmds.filter((c) => c && c.cle === cle);
     if (lies.some((c) => c.etat === 'attente' || c.etat === 'pris')) continue;      // une baisse attend déjà : jamais deux
     const derniere = lies.reduce((x, c) => Math.max(x, Number(c.demandeLe) || 0), 0);
-    const mise = Number(it.created_at_ts) > 0 ? Number(it.created_at_ts) * 1000 : 0;
+    const mise = miseEnLigneMs(it);
     const due = baisseDue({ prixC, depuis: Math.max(mise, derniere), regle, plancher: plancherBaisse(fiche, m.vinted_buyprice_by_num), maintenant: t });
     if (due.non) { raisons[due.non] = (raisons[due.non] || 0) + 1; continue; }
     if (!(modeles[id] && modeles[id].corps)) { raisons.sansFormat = (raisons.sansFormat || 0) + 1; continue; }
@@ -52485,7 +52491,7 @@ async function cycleVieTickUn() {
     const prixC = centimesPoses(it.price && typeof it.price === 'object' ? it.price.amount : it.price);
     const cle = uid + ':' + (fiche && fiche.numero != null ? 'n' + cleNum(fiche.numero) : 'i' + it.id);
     const pl = plancherBaisse(fiche, m.vinted_buyprice_by_num);
-    const r = cycleAction({ plan, etat: etats[cle], item: { id: String(it.id), prixC, misLe: Number(it.created_at_ts) > 0 ? Number(it.created_at_ts) * 1000 : 0 }, plancherC: pl ? pl.c : null, maintenant: t });
+    const r = cycleAction({ plan, etat: etats[cle], item: { id: String(it.id), prixC, misLe: miseEnLigneMs(it) }, plancherC: pl ? pl.c : null, maintenant: t });
     etats[cle] = r.etat;
     if (r.action === 'baisse' && jr.prix < jr.qPrix) pretes.push({ cle, it, fiche, r });
     if (r.action === 'republier' && jr.repub < jr.qRepub && !precieuxCycle) pretes.push({ cle, it, fiche, r, pl });   // 5.438 : « précieux » ⇒ pas de republication en série
