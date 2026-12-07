@@ -3022,6 +3022,19 @@ function ComptaRepli({ id, titre, resume, children, attrs }) {
     </details>
   );
 }
+// (7 déc.) Un défilement doux peut être coupé par la mise en page qui bouge encore (segment qui
+// vient de s'afficher, repli qui s'ouvre) : la cible restait loin en bas (banc cloture-portes,
+// « haut 1571 » sur ordinateur). On vise, puis on revérifie : pas arrivée ⇒ on y va sans animation.
+const amenerCompta = (d) => {
+  try { d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
+  setTimeout(() => {
+    try {
+      if (!d.isConnected) return;
+      const b = d.getBoundingClientRect();
+      if (b.top < 0 || b.top > window.innerHeight * 0.5) d.scrollIntoView({ block: 'start' });
+    } catch (_) {}
+  }, 900);
+};
 const ouvrirRepliCompta = (id, essai = 0) => {
   try {
     const d = document.getElementById(id);
@@ -3036,7 +3049,7 @@ const ouvrirRepliCompta = (id, essai = 0) => {
     if (!d.open) d.open = true;
     // (1er déc., lot argent-simple) La carte est rangée dans un groupe replié : il s'ouvre aussi.
     for (let p = d.parentElement && d.parentElement.closest('details'); p; p = p.parentElement && p.parentElement.closest('details')) if (!p.open) p.open = true;
-    requestAnimationFrame(() => { try { d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {} });
+    requestAnimationFrame(() => amenerCompta(d));
   } catch (_) {}
 };
 // ── TA MICRO-ENTREPRISE (29 octobre) ─────────────────────────────────────
@@ -4905,7 +4918,7 @@ const viserCompta = (sel, ouvrirDetails = true, essai = 0) => {
     const d = document.querySelector(sel);
     if (!d) { if (essai < 20) setTimeout(() => viserCompta(sel, ouvrirDetails, essai + 1), 80); return; }
     if (ouvrirDetails && d.tagName === 'DETAILS' && !d.open) d.open = true;
-    d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    amenerCompta(d);
   } catch (_) {}
 };
 const portesCloture = ({ onNav }) => ({
