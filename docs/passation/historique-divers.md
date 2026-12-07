@@ -2935,3 +2935,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Déplacé tel quel de CLAUDE.md §9 (7 déc., train de mise en ligne, pour rester sous 60 Ko)
 - **7 déc. · Ext. 5.565.0 = train #1675** : pause favoris sur 429/403 (#1622), versement Vestiaire (#1601), achats d'un autre outil (#1635, éteint) · `2026-12-03-train-extension.md` · geste : installer 5.565.0.
+
+### Déplacé tel quel de CLAUDE.md §9 (7 déc., fix-mails-cycle, pour rester sous 60 Ko)
+- **7 déc. · Tout supprimer un compte Vinted** : deux temps, nom tapé, copie avant ; N° et compta gardés · `2026-12-01-compte-tout-supprimer.md`.
