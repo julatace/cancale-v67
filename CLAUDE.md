@@ -491,8 +491,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **7 déc. · VTools comme Kops (apprend son menu), achats Kops/VTools reliés aux e-mails par n° de transaction, de suivi ou code ; suivi de connexion animé ; reçu VRM ; ext. 5.573.0** · `2026-12-07-vtools-mails-recus.md` · geste : 5.573, « Tout lire » VTools.
-- **7 déc. · Kops capté par identité, sans onglet Vinted, « Tout lire », CSV ; ext. 5.572.0** · `2026-12-07-kops-tout-capter.md` · geste : 5.572, Allumer → Autoriser, « Tout lire » sur kops.gg.
+- **7 déc. · VTools comme Kops, achats reliés aux e-mails par identité, suivi de connexion animé, reçu VRM ; ext. 5.573.0** · `2026-12-07-vtools-mails-recus.md` · geste : 5.573, « Tout lire » sur v-tools.com.
+- **7 déc. · Kops automatique, états exacts, e-mail relié ; + petite « VRM Kops » (VRM-Kops.zip, même source) : un seul lecteur, l'autre reprend après 4 min ; ext. 5.572.0** · `2026-12-07-kops-tout-capter.md` · geste : 5.572 + VRM-Kops, « Autoriser » une fois.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

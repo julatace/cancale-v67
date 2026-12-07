@@ -23,7 +23,7 @@ import { useBrancher } from '../brancher/useBrancher.js';   // (1er déc., branc
 import { Etiquette } from '../brancher/Brancher.jsx';
 import '../extension/extension.css';
 import { lazySur } from '../chargementSur.js';
-import { Icon, SUPABASE_URL, sbAuth, withOwner, SB_CONFLICT, AUTH, CLOISONNE, load, lireCapturesDetail, useComptesAutresSites, aExpedier, lirePdfLigne, lireTout, lireLignesTiers, lireComptesTiers, resumeTiers, lireSuiviTiers, lireAchatsTiersRelies } from '../App.jsx';
+import { Icon, SUPABASE_URL, sbAuth, withOwner, SB_CONFLICT, AUTH, CLOISONNE, load, lireCapturesDetail, useComptesAutresSites, aExpedier, lirePdfLigne, lireTout, lireLignesTiers, lireLecteurKops, lireComptesTiers, resumeTiers, lireSuiviTiers, lireAchatsTiersRelies } from '../App.jsx';
 import { KopsResume } from '../kops/KopsResume.jsx';   // (7 déc., ext. 5.572) « Kops : N comptes, N achats lus, N à relier »
 import { SuiviOutil } from '../kops/SuiviOutil.jsx';   // (7 déc., ext. 5.573 `outilsuivi`) le suivi de connexion de Kops et VTools
 import { OUTILS } from '../outilSuivi.js';
@@ -542,8 +542,10 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   // d'ACHAT ; même identifiant qu'un compte connecté ⇒ la même rangée (jamais deux). `undefined` on lit · `null` pas su.
   const [comptesTiers, setComptesTiers] = React.useState(undefined);
   const [resumeKops, setResumeKops] = React.useState(undefined);
+  const [lecteurKops, setLecteurKops] = React.useState(undefined);   // (7 déc.) la grande ou la petite, et le secours
   React.useEffect(() => {
     let vivant = true;
+    lireLecteurKops().then((x) => { if (vivant) setLecteurKops(x); }, () => { if (vivant) setLecteurKops(null); });
     lireComptesTiers().then((c) => { if (vivant) setComptesTiers(Array.isArray(c) ? c : null); }, () => { if (vivant) setComptesTiers(null); });
     lireLignesTiers().then((l) => { if (vivant) { setResumeKops(resumeTiers(l)); setResumesOutils(l == null ? null : { t3: resumeTiers(l, 'kops'), t2: resumeTiers(l, 'vtools') }); } }, () => { if (vivant) { setResumeKops(null); setResumesOutils(null); } });
     return () => { vivant = false; };
@@ -692,7 +694,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
       </Groupe>
 
       {OUTILS.map((o) => <SuiviOutil key={o.code} outil={o} suivi={suiviOutils} resume={resumesOutils ? resumesOutils[o.code] : resumesOutils} liens={liensOutils} Icon={Icon} maintenant={maintenant}/>)}
-      <KopsResume resume={resumeKops && Array.isArray(comptesTiers) ? { ...resumeKops, comptes: Math.max(resumeKops.comptes, comptesTiers.filter((e) => e.via === 'kops').length) } : resumeKops} Icon={Icon}/>
+      <KopsResume resume={resumeKops && Array.isArray(comptesTiers) ? { ...resumeKops, comptes: Math.max(resumeKops.comptes, comptesTiers.filter((e) => e.via === 'kops').length) } : resumeKops} lecteur={lecteurKops} Icon={Icon}/>
       <Groupe titre={tr('adist.groupe.ordis')} attrs={{ 'data-adist-groupe': 'ordis' }}>
         {ordis.niveau === 'lecture' ? <Rangee titre={tr('adist.ordi.lecture')}/>
           : ordis.niveau === 'passu' ? <Rangee titre="—" sousTitre={tr('adist.ordi.passu')}/>

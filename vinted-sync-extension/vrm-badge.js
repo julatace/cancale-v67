@@ -1268,6 +1268,8 @@ function vrmVerifVisible(sel) {
   .rg6 b { display: block; font: 500 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); }
   /* 22 nov. (audit, banc « tout toucher ») : les sept jours de la semaine faisaient 32 px de large — chacun 44 px, la rangée passe à la ligne s'il le faut. */
   .rg6.jours6 { flex-wrap: wrap; }
+  .rg6[data-tt-modes] { flex-wrap: wrap; gap: 8px; justify-content: flex-start; }   /* 5.573 : les trois modes (#1845) débordaient à 390 px — ils passent à la ligne */
+  .rg6[data-tt-modes] > span { flex: 1 1 100%; }
   .rg6.jours6 > .vue5 { grid-auto-columns: minmax(44px, 1fr); flex: 1 1 322px; max-width: 100%; }
   .rg6 small { display: block; font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
   .rg6 .v6 { font-weight: 600; text-align: right; }
@@ -6317,11 +6319,16 @@ function vrmVerifVisible(sel) {
     // 5.573 : le panneau ne nomme aucun outil (audit-achats-outil-tiers J) : UN « Tout lire » — le fond choisit l'outil de
     // l'onglet, sinon celui lu le plus récemment (t3 ou t2) ; la pastille posée SUR l'outil lance celui-là.
     const lancer = () => `<button type="button" class="vu-btn ra6" data-tt-pc="lancer">${esc(TU('tt_lire_tout'))}</button>`;
-    const parcours = !on ? '' : `<div class="rg6" data-tt-parcours="${esc(pe || 'aucun')}"><span><b>${esc(pe === 'marche' ? TU('tt_pc_marche', { e: (Number(pc.etape) || 0) + 1, n: Number(pc.nEtapes) || 3, l: Number(pc.lus) || 0 }) : pe === 'pause' ? TU('tt_pc_pause') : pe === 'fini' ? TU('tt_pc_fini') : pe === 'arrete' ? TU('tt_pc_arrete') : TU('tt_lire_tout'))}</b><small>${esc(TU('tt_pc_note'))}</small></span>${pe === 'marche'
+    const parcours = !on ? '' : `<div class="rg6" data-tt-parcours="${esc(pe || 'aucun')}"><span><b>${esc(pe === 'marche' ? TU('tt_pc_marche', { e: (Number(pc.etape) || 0) + 1, n: Number(pc.nEtapes) || Number(pc.n) || 3, l: Number(pc.lus) || 0 }) : pe === 'pause' ? TU('tt_pc_pause') : pe === 'fini' ? TU('tt_pc_fini') : pe === 'arrete' ? TU('tt_pc_arrete') : TU('tt_lire_tout'))}</b><small>${esc(TU('tt_pc_note'))}</small></span>${pe === 'marche'
       ? `<button type="button" class="vu-btn ra6" data-tt-pc="pause">${esc(TU('tt_pause'))}</button><button type="button" class="vu-btn ra6" data-tt-pc="arreter">${esc(TU('tt_arreter'))}</button>`
       : pe === 'pause' || pe === 'arrete' ? `<button type="button" class="vu-btn ra6" data-tt-pc="reprendre">${esc(TU('tt_reprendre'))}</button>${lancer()}`
       : lancer()}</div>`;
-    return `<section class="grp5" data-tiers-panneau data-tt-on="${on ? '1' : '0'}"><h3>${esc(TU('tt_titre'))}</h3><p class="note5">${esc(TU('tt_note'))}</p>${etat}${parcours}${on ? suiviOutilsHtml(v) : ''}</section>`;
+    // 5.572 (7 déc., « ca doit etre automatique ») : le MODE — Automatique (par défaut) · Quand je l'ouvre · Éteint ; et
+    // « déconnecté de l'outil », dit ici tant que c'est vrai.
+    const mode = v && v.mode ? v.mode : 'auto';
+    const modes = !v || v.sait === false ? '' : `<div class="rg6" data-tt-modes="${esc(mode)}" role="group" aria-label="${esc(TU('tt_mode'))}"><span><b>${esc(TU('tt_mode'))}</b></span>${['auto', 'ouverture', 'eteint'].map((m) => `<button type="button" class="vu-btn ra6" data-tt-mode="${m}" aria-pressed="${m === mode}"${ttEnVol ? ' disabled' : ''}>${esc(TU('tt_mode_' + m))}</button>`).join('')}</div>`;
+    const deco = v && v.deco && on ? `<p class="note5" data-tt-deco="1">${esc(TU('tt_deco'))}</p>` : '';
+    return `<section class="grp5" data-tiers-panneau data-tt-on="${on ? '1' : '0'}"><h3>${esc(TU('tt_titre'))}</h3><p class="note5">${esc(TU('tt_note'))}</p>${etat}${modes}${deco}${parcours}${on ? suiviOutilsHtml(v) : ''}</section>`;
   }
   // 5.573 (`outilsuivi`) — le SUIVI de connexion de chaque outil, sur les vrais événements du fond (aucun minuteur) :
   // autorisation · page lue · comptes trouvés · achats lus (commandes ouvertes / vues) · terminé ; l'erreur et SON geste.
@@ -6347,6 +6354,22 @@ function vrmVerifVisible(sel) {
     }).join('');
     return lignes ? `<style>@keyframes vrm-tt-pouls{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.8);opacity:.6}}@media (prefers-reduced-motion:reduce){[data-tt-su] span{animation:none!important}}</style>${lignes}` : '';
   }
+  // 5.572 : le BANDEAU de la carte — l'outil a été ouvert dans ce navigateur, le droit n'est pas donné, le mode n'est pas
+  // « éteint » ⇒ « Autoriser VRM à lire… » (son toucher ouvre la page où Chrome demande). Rien d'autre.
+  function tiersBandeauHtml() {
+    lireTiers(false);
+    const v = ttVue;
+    if (!v || v.sait === false || v.permis !== false || v.mode === 'eteint' || !v.vuOutil) return '';
+    return `<div class="vu-bandeau" data-tt-bandeau="autoriser"><span>${esc(TU('tt_bandeau'))}</span><button type="button" class="vu-btn" data-tt-autoriser>${esc(TU('tt_p_autoriser'))}</button></div>`;
+  }
+  function brancherBandeauTiers(R) {
+    const b = R && R.querySelector('[data-tt-autoriser]');
+    if (!b) return;
+    b.addEventListener('click', () => {
+      b.disabled = true;
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'tiers', quoi: 'allumer' }, () => { void chrome.runtime.lastError; ttLu = 0; lireTiers(true); }); } catch (_) {}
+    });
+  }
   function brancherTiers(R) {
     R.querySelectorAll('[data-tt-pc]').forEach((b) => b.addEventListener('click', () => {
       const quoi = b.getAttribute('data-tt-pc');
@@ -6354,6 +6377,12 @@ function vrmVerifVisible(sel) {
       ttEnVol = true; rendre();
       const code = /^t[23]$/.test(String(b.getAttribute('data-tt-code') || '')) ? b.getAttribute('data-tt-code') : undefined;   // 5.573 : l'outil
       try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'tiersParcours', quoi, code }, () => { void chrome.runtime.lastError; ttEnVol = false; lireTiers(true); }); } catch (_) { ttEnVol = false; rendre(); }
+    }));
+    R.querySelectorAll('[data-tt-mode]').forEach((b) => b.addEventListener('click', () => {
+      const mode = b.getAttribute('data-tt-mode');
+      if (!/^(auto|ouverture|eteint)$/.test(mode)) return;
+      ttEnVol = true; rendre();
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'tiers', quoi: 'mode', mode }, (r) => { void chrome.runtime.lastError; ttEnVol = false; if (r && r.ok) ttVue = r; ttLu = Date.now(); rendre(); }); } catch (_) { ttEnVol = false; rendre(); }
     }));
     R.querySelectorAll('[data-tt-basculer]').forEach((b) => b.addEventListener('click', () => {
       const quoi = b.getAttribute('data-tt-basculer') === 'eteindre' ? 'eteindre' : 'allumer';
@@ -7286,7 +7315,7 @@ function vrmVerifVisible(sel) {
         ${resumeHtml(resumeEtat(null))}
         ${lignePerime || `<div class="ligne"><div class="val gris">${pasSu ? SI_MUETTE : 'Vérification…'}</div></div>`}
         ${pasSu && !perime ? '<button class="b sec" data-reparer>Réparer</button>' : ''}${repHtml()}`);
-      brancherReparer();
+      brancherReparer(); brancherBandeauTiers(carte);
       const fermerV = carte.querySelector('[data-fermer-carte]');
       if (fermerV) fermerV.addEventListener('click', fermerCarte);
       poserFormulaire(formulaireDemande);
@@ -7512,14 +7541,14 @@ function vrmVerifVisible(sel) {
       // 5.410 : le panneau « comme Vintex ». Ce qui se passe maintenant (envoi en cours, version, réparation, lecture de
       // l'historique, alertes du site) reste AU-DESSUS de la page ; les listes sont la page.
       if (e.plateforme === 'vinted') lireCommeBleam(false);   // 5.410.3 : l'onglet qui travaille, nommé en haut du panneau
-      const extras = [ongletListe === 'favoris' && e.plateforme === 'vinted' ? '' : principal, e.plateforme === 'vinted' && cbEtat && cbEtat.onglet && cbEtat.onglet.travaille ? ongletTravailHtml() : '', majHtml(e.maj), Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? `<button class="b sec" data-reparer data-a-reparer="${esc(e.aReparer.join(' '))}">Réparer</button>` : '', repHtml(), progression, historique, lignePerime, ligneDeCote, aRetirerLbc, diagnosticLbc, bascule].filter(Boolean).map((h) => `<div class="ext6">${h}</div>`).join('');
+      const extras = [ongletListe === 'favoris' && e.plateforme === 'vinted' ? '' : principal, e.plateforme === 'vinted' && cbEtat && cbEtat.onglet && cbEtat.onglet.travaille ? ongletTravailHtml() : '', majHtml(e.maj), tiersBandeauHtml(), Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? `<button class="b sec" data-reparer data-a-reparer="${esc(e.aReparer.join(' '))}">Réparer</button>` : '', repHtml(), progression, historique, lignePerime, ligneDeCote, aRetirerLbc, diagnosticLbc, bascule].filter(Boolean).map((h) => `<div class="ext6">${h}</div>`).join('');
       const liste = listesHtml(e, parametres5);
       poserHtml(contenu, vxHtml(e, `<div class="gestes">${liste}</div>`, extras));
     } else poserHtml(contenu, `<button class="fermer" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button>${lbcVisible ? `<div class="t5"><b class="nom">VRM</b></div>` : tete5}
       ${lbcVisible ? `<div class="lbc5"><div class="ligne lbc-tete"><div class="lib">Compte ${esc(nomSite)}</div>${compteSite}</div>${lbcLignes}${ligneCapture(e)}</div>` : ''}
       ${principal}
       ${sous5}
-      ${majHtml(e.maj)}
+      ${majHtml(e.maj)}${tiersBandeauHtml()}
       ${Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? `<button class="b sec" data-reparer data-a-reparer="${esc(e.aReparer.join(' '))}">Réparer</button>` : ''}${repHtml()}
       ${progression}
       ${historique}
@@ -7535,7 +7564,7 @@ function vrmVerifVisible(sel) {
     if (hautCarte) carte.scrollTop = hautCarte;
     reposerDefil();
     if (grand5) garderPanneau();
-    brancherReparer();
+    brancherReparer(); brancherBandeauTiers(carte);
     brancherRapport();
     brancherObservation(carte);
     const det = carte.querySelector('[data-detail]');

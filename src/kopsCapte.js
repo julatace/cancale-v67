@@ -17,6 +17,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { fusionnerRec, identitesRec } from './importAchatsCsv.js';
+import { estAdresseCollectrice } from '../api/_lib/proprietaire-email.js';
+import { conflitAdresseCompte } from './receptionEmail.js';
 
 export const PREFIXE_TIERS = 'harvest_';
 export const MOTIF_LIGNES_TIERS = 'harvest_*_achats_tiers_*';
@@ -26,7 +28,7 @@ export const viaDeLigne = (id) => (/_achats_tiers_t3$/.test(String(id || '')) ? 
 
 const RE_PSEUDO = /^[\p{L}\p{N}._-]{2,40}$/u;
 const texte = (v, max) => (typeof v === 'string' ? v.replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
-const TXT = { titre: 200, compte: 40, formulation: 160, statut: 80, groupe: 60, transporteur: 60, point: 120, adressePoint: 200 };
+const TXT = { titre: 200, compte: 40, formulation: 160, statut: 80, groupe: 60, codeStatut: 60, transporteur: 60, point: 120, adressePoint: 200 };
 const DATES = ['commandee', 'expediee', 'disponible', 'livree', 'limite'];
 const CENTIMES = ['prixC', 'totalC', 'protectionC', 'portC'];
 
@@ -54,6 +56,9 @@ export function recCapte(r, via = '') {
   o.nb = Number.isSafeInteger(r.nb) && r.nb > 0 && r.nb < 1000 ? r.nb : 1;
   if (r.montantIncertain === true) o.montantIncertain = true;
   if (r.depasse === true) o.depasse = true;
+  // (7 déc.) L'état : le code Vinted (3 chiffres) et la date de LECTURE de l'état (le plus frais gagne, src/kopsEtats.js).
+  if (Number.isInteger(r.statutCode) && r.statutCode >= 100 && r.statutCode <= 999) o.statutCode = r.statutCode;
+  { const ms = Date.parse(texte(r.etatLuLe, 40)); if (Number.isFinite(ms)) o.etatLuLe = new Date(ms).toISOString(); }
   if (via) o.via = via;
   // (5.573) La date de la dernière lecture sur l'outil : un e-mail plus FRAIS complète l'achat (src/achatsTiersEmails.js).
   if (typeof r.vuLe === 'string' && Number.isFinite(Date.parse(r.vuLe))) o.vuLe = new Date(Date.parse(r.vuLe)).toISOString();
@@ -122,6 +127,21 @@ export function comptesDeLignesTiers(lignes) {
 }
 
 // Le tableau « Kops : N comptes, N achats lus, N à relier » (à relier = rangées vues SANS identité : « ouvre la commande »).
+// ═══════════════════════════════════════════════════════════════════════════
+// QUI LIT L'OUTIL (7 déc., Julien : « fait une intermediaire » ; « juste comme ca si la petite marche pas grande on perd
+// pas de temps ») — la GRANDE (l'extension VRM) ou la PETITE (« VRM Kops ») : une seule à la fois, le tour `kops_lecteur`
+// (vinted-sync-extension/background.js `tiersDecisionTour`). Un tour sans battement depuis 4 min est libre : l'autre reprend.
+// row : { qui, bat, depuis, secours } projetés de la ligne ; `null` (pas su) ⇒ `null` ; aucune ligne ⇒ { qui: '' }.
+export const TOUR_KOPS_MS = 4 * 60 * 1000;
+export function lecteurKops(row, maintenant = Date.now()) {
+  if (row === null || row === undefined) return row === null ? null : undefined;
+  const r = row && typeof row === 'object' ? row : {};
+  const qui = r.qui === 'petite' || r.qui === 'grande' ? r.qui : '';
+  const bat = Number(r.bat) || 0;
+  const lit = !!qui && bat > maintenant - TOUR_KOPS_MS && bat <= maintenant + 60000;
+  return { qui, lit, secours: lit && qui === 'grande' && (r.secours === true || r.secours === 'true'), depuis: Number(r.depuis) || null, bat: bat || null };
+}
+
 export function resumeTiers(lignes, via = 'kops') {
   if (!Array.isArray(lignes)) return null;
   const L = lignes.filter((l) => viaDeLigne(l && l.id) === via);
@@ -129,5 +149,115 @@ export function resumeTiers(lignes, via = 'kops') {
   const comptes = comptesDeLignesTiers(L) || [];
   const aRelier = L.reduce((n, l) => Math.max(n, Number(l && l.ecartes && l.ecartes['sans-identite']) || 0), 0);
   const maj = L.map((l) => Date.parse((l && l.capturedAt) || '') || 0).reduce((a, b) => Math.max(a, b), 0) || null;
-  return { lignes: L.length, comptes: comptes.length, achats: Object.keys(achats).length, aRelier, maj };
+  const ad = comptesAdressesKops(L, via) || { rangs: [], doubles: [], comptesDoubles: [] };
+  const derniere = L.slice().sort((a, b) => (Date.parse((b && b.capturedAt) || '') || 0) - (Date.parse((a && a.capturedAt) || '') || 0))[0];
+  const lecteur = derniere && (derniere.lecteur === 'petite' || derniere.lecteur === 'grande') ? derniere.lecteur : '';
+  return { lignes: L.length, comptes: comptes.length, achats: Object.keys(achats).length, aRelier, maj, lecteur, adresses: ad.rangs, doubles: ad.doubles, comptesDoubles: ad.comptesDoubles };
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// L'E-MAIL DE CHAQUE COMPTE D'ACHAT (7 déc., Julien : « si email pour dire quoi est relier a quoi »)
+// ═══════════════════════════════════════════════════════════════════════════
+// L'outil montre l'adresse e-mail de chacun de ses comptes d'achat (ceux qu'il a achetés) : elle est GARDÉE et sert
+// d'IDENTITÉ EXACTE, jamais d'une ressemblance :
+//   · compte de l'outil ↔ compte d'achat de VRM : le MÊME identifiant Vinted (jamais le pseudo, jamais l'adresse seule) ;
+//   · compte ↔ e-mails Vinted reçus par VRM : c'est l'adresse de RÉCEPTION qui décide (CLAUDE.md §5) — l'adresse du compte
+//     est rangée dans `vinted_account_emails` { uid: adresse } (ce que le serveur lit pour savoir de quel compte vient un
+//     e-mail) et déclarée dans SON registre `vrm_email_owners` comme une adresse qu'il a déclarée lui-même ;
+//   · adresse EXACTE : minuscules, sans espace, rien d'autre (« Ju.Lien@X.fr » = « ju.lien@x.fr », « julien@x.fr » ≠) ;
+//   · la même adresse vue sur DEUX comptes, ou deux adresses pour un même compte ⇒ RIEN n'est relié, et c'est dit ;
+//   · une adresse déjà posée sur un AUTRE compte, ou la boîte collective de VRM ⇒ rien ; une adresse déjà posée n'est jamais
+//     remplacée ; l'adresse d'un autre vendeur n'est jamais reprise (le serveur met en quarantaine une adresse déclarée par
+//     deux vendeurs : elle ne change pas de main).
+const RE_EMAIL = /^[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})*\.[a-z]{2,24}$/;
+export const adresseExacte = (v) => { if (typeof v !== 'string') return ''; const t = v.trim().toLowerCase(); return t.length <= 254 && !/\s/.test(t) && RE_EMAIL.test(t) ? t : ''; };
+
+// lignes : [{ id, comptes, achats }] ⇒ { liens: [{ adresse, id, pseudo, via }], doubles: [adresse], comptesDoubles: [id|pseudo] } ;
+// `null` (pas su) ⇒ `null`.
+export function liensAdressesKops(lignes) {
+  if (!Array.isArray(lignes)) return null;
+  // Un compte = son identifiant Vinted ; un pseudo seul rejoint l'identifiant du même pseudo (même règle que comptesDeLignesTiers).
+  const comptes = new Map();   // cle ⇒ { id, pseudo, via, adresses: Set }
+  const pseudoVersId = new Map();
+  for (const l of lignes) {
+    const via = viaDeLigne(l && l.id) || 'outil';
+    const c = l && l.comptes && typeof l.comptes === 'object' ? l.comptes : {};
+    for (const e of Object.values(c)) {
+      if (!e || typeof e !== 'object') continue;
+      const id = /^\d{1,20}$/.test(String(e.id || '')) ? String(e.id) : '';
+      const pseudo = RE_PSEUDO.test(String(e.pseudo || '')) && !/@/.test(String(e.pseudo)) ? String(e.pseudo) : '';
+      if (id && pseudo) pseudoVersId.set(pseudo.toLowerCase(), id);
+      const cle = id ? 'id:' + id : pseudo ? 'p:' + pseudo.toLowerCase() : '';
+      if (!cle) continue;
+      const x = comptes.get(cle) || { id, pseudo, via, adresses: new Set() };
+      if (!x.pseudo && pseudo) x.pseudo = pseudo;
+      const a = adresseExacte(e.email); if (a) x.adresses.add(a);
+      comptes.set(cle, x);
+    }
+  }
+  for (const [cle, x] of [...comptes]) {
+    if (!cle.startsWith('p:')) continue;
+    const id = pseudoVersId.get(cle.slice(2));
+    if (!id || !comptes.has('id:' + id)) continue;
+    for (const a of x.adresses) comptes.get('id:' + id).adresses.add(a);
+    comptes.delete(cle);
+  }
+  const parAdresse = new Map();
+  const comptesDoubles = [];
+  for (const [cle, x] of comptes) {
+    if (x.adresses.size > 1) { comptesDoubles.push(x.id || x.pseudo); continue; }
+    for (const a of x.adresses) { const l = parAdresse.get(a) || []; l.push(cle); parAdresse.set(a, l); }
+  }
+  const liens = [], doubles = [];
+  for (const [a, cles] of parAdresse) {
+    if (cles.length !== 1) { doubles.push(a); continue; }
+    if (estAdresseCollectrice(a)) continue;
+    const x = comptes.get(cles[0]);
+    liens.push({ adresse: a, id: x.id || '', pseudo: x.pseudo || '', via: x.via });
+  }
+  return { liens: liens.sort((p, q) => p.adresse.localeCompare(q.adresse)), doubles: doubles.sort(), comptesDoubles: comptesDoubles.sort() };
+}
+
+// `vinted_account_emails` { uid: adresse } complété (jamais remplacé) par les liens dont l'identifiant Vinted est lu.
+// Rend { mapping, ajoutes: [{ uid, adresse }], conflits: [{ uid, adresse, autre }] } — `mapping` est le MÊME objet si rien ne change.
+export function emailsComptesAvecKops(mapping, liens) {
+  const m = mapping && typeof mapping === 'object' ? mapping : {};
+  const ajoutes = [], conflits = [];
+  let out = m;
+  for (const l of Array.isArray(liens) ? liens : []) {
+    if (!l || !/^\d{1,20}$/.test(String(l.id || '')) || !adresseExacte(l.adresse)) continue;
+    const uid = String(l.id);
+    if (out[uid]) continue;                                     // une adresse posée n'est jamais remplacée
+    const autre = conflitAdresseCompte(out, uid, l.adresse);
+    if (autre) { conflits.push({ uid, adresse: l.adresse, autre }); continue; }
+    if (out === m) out = { ...m };
+    out[uid] = l.adresse;
+    ajoutes.push({ uid, adresse: l.adresse });
+  }
+  return { mapping: out, ajoutes, conflits };
+}
+
+// Les adresses à DÉCLARER dans son registre de réception (`vrm_email_owners.adresses`) : celles des liens qui n'y sont
+// pas encore (comparées exactes). `registre` null (pas lu) ⇒ null : rien n'est écrit sur une lecture ratée.
+export function adressesADeclarer(registre, liens) {
+  if (!registre || typeof registre !== 'object') return null;
+  const deja = new Set(Object.keys(registre).map((k) => adresseExacte(k) || String(k).trim().toLowerCase()));
+  const out = [];
+  for (const l of Array.isArray(liens) ? liens : []) {
+    const a = adresseExacte(l && l.adresse);
+    if (!a || deja.has(a) || estAdresseCollectrice(a)) continue;
+    deja.add(a);
+    out.push({ adresse: a, label: ('Kops · ' + (l.pseudo || l.id || '')).slice(0, 60) });
+  }
+  return out;
+}
+
+// « tel compte ↔ telle adresse ↔ N achats » : un rang par compte qui a une adresse (ou dont l'adresse est en double).
+export function comptesAdressesKops(lignes, via = 'kops') {
+  if (!Array.isArray(lignes)) return null;
+  const L = lignes.filter((l) => viaDeLigne(l && l.id) === via);
+  const r = liensAdressesKops(L) || { liens: [], doubles: [], comptesDoubles: [] };
+  const achats = Object.values(achatsDeLignesTiers(L) || {});
+  const nAchats = (id, pseudo) => achats.filter((a) => (id && a.compteId === id) || (!a.compteId && pseudo && a.compte && a.compte.toLowerCase() === pseudo.toLowerCase())).length;
+  return { rangs: r.liens.map((l) => ({ ...l, nAchats: nAchats(l.id, l.pseudo) })), doubles: r.doubles, comptesDoubles: r.comptesDoubles };
 }

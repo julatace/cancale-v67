@@ -67,6 +67,14 @@
     tt_su_e_lecture: { fr: "VRM injoignable · réessai seul", en: "VRM unreachable · retrying", es: "VRM inaccesible · reintento", it: "VRM irraggiungibile · nuovo tentativo", de: "VRM nicht erreichbar · neuer Versuch" },
     tt_su_e_onglet: { fr: "Onglet refusé · relance « Tout lire »", en: "Tab refused · start “Read everything” again", es: "Pestaña rechazada · vuelve a «Leer todo»", it: "Scheda rifiutata · riavvia «Leggi tutto»", de: "Tab abgelehnt · „Alles lesen“ neu starten" },
     tt_su_e_chemins: { fr: "Menu pas trouvé · ouvre ses Achats", en: "Menu not found · open its Purchases", es: "Menú no encontrado · abre sus compras", it: "Menu non trovato · apri i suoi Acquisti", de: "Menü nicht gefunden · öffne dort die Käufe" },
+    // 5.572 (7 déc., « ca doit etre automatique ») — le mode, la demande du droit, la lecture de fond, la déconnexion
+    tt_pc_fond: { fr: "lit tes comptes d’achat · {l} commande(s) lue(s)", en: "is reading your buying accounts · {l} order(s) read", es: "lee tus cuentas de compra · {l} pedido(s) leído(s)", it: "legge i tuoi account di acquisto · {l} ordine/i letto/i", de: "liest deine Einkaufskonten · {l} Bestellung(en) gelesen" },
+    tt_mode: { fr: "Lecture", en: "Reading", es: "Lectura", it: "Lettura", de: "Lesen" },
+    tt_mode_auto: { fr: "Automatique", en: "Automatic", es: "Automática", it: "Automatica", de: "Automatisch" },
+    tt_mode_ouverture: { fr: "Quand je l’ouvre", en: "When I open it", es: "Cuando la abro", it: "Quando lo apro", de: "Wenn ich es öffne" },
+    tt_mode_eteint: { fr: "Éteint", en: "Off", es: "Apagada", it: "Spenta", de: "Aus" },
+    tt_bandeau: { fr: "Autorise VRM à lire tes comptes d’achat", en: "Allow VRM to read your buying accounts", es: "Permite que VRM lea tus cuentas de compra", it: "Consenti a VRM di leggere i tuoi account di acquisto", de: "Erlaube VRM, deine Einkaufskonten zu lesen" },
+    tt_deco: { fr: "Déconnecté de l’outil : reconnecte-toi", en: "Signed out of the tool: sign in again", es: "Sesión cerrada en la herramienta: vuelve a entrar", it: "Disconnesso dallo strumento: riaccedi", de: "Im Tool abgemeldet: melde dich wieder an" },
     // 5.424 — « Publier aussi sur… » (la feuille avant / après, la frise)
     ac_aussi: { fr: "Publier aussi sur…", en: "Also list on…", es: "Publicar también en…", it: "Pubblica anche su…", de: "Auch einstellen auf…" },
     pa_titre: { fr: "Publier aussi sur…", en: "Also list on…", es: "Publicar también en…", it: "Pubblica anche su…", de: "Auch einstellen auf…" },

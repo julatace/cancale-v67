@@ -33,7 +33,8 @@ const { faireFond } = require('./_fond-vm.cjs');
 
 const OWNER = '0a1b2c3d-2222-4333-8444-955566667777';
 const LIGNE = `harvest_${OWNER}_achats_tiers_t2`;
-const SECRETS = ['vt@banc.invalid', 'MOTDEPASSEVT', 'JETONVTBANC', '4970999988887777', 'Message secret VT'];
+// 7 déc. (#1845, Julien : « si email pour dire quoi est relier a quoi ») : l'e-mail DU COMPTE d'achat est gardé — pas un secret.
+const SECRETS = ['MOTDEPASSEVT', 'JETONVTBANC', '4970999988887777', 'Message secret VT'];
 // SUPPOSÉ : une API en français, réponses aux noms Vinted (transaction_id, item_id, price, tracking_number).
 const C1 = { id: 71, pseudo: 'acheteur_vt_un', vinted_user_id: 41000001, email: 'vt@banc.invalid', password: 'MOTDEPASSEVT', token: 'JETONVTBANC', statut: 'Actif' };
 const C2 = { id: 72, pseudo: 'acheteur_vt_deux', vinted_user_id: 42000002, statut: 'En pause' };
@@ -107,6 +108,7 @@ async function juger(ext, src, { navigateur = true } = {}) {
   const formes = JSON.stringify(L.inconnues || F.store.vrmTiersFormes || {});
   ok(/suivi-colis/.test(formes) && !/en route/.test(formes), 'A · la réponse d’achats sans rien de sûr n’est pas notée « inconnue » (chemin seul) : ' + formes.slice(0, 300));
   const tout = JSON.stringify(F.lignes) + JSON.stringify(F.store) + JSON.stringify(P.posts) + JSON.stringify(P.envoisRelais);
+  ok(((L.comptes || {})['id:41000001'] || {}).email === 'vt@banc.invalid', 'A · l’e-mail DU COMPTE pas gardé : ' + JSON.stringify(L.comptes));
   ok(SECRETS.every((s) => !tout.includes(s)), 'A · un secret rangé ou sorti : ' + SECRETS.filter((s) => tout.includes(s)).join(', '));
   ok(F.j.vinted.length === 0 && !F.j.ailleurs.some((x) => /v-tools|vinted/.test(x.url)), 'A · une requête à Vinted ou à l’outil : ' + JSON.stringify([F.j.vinted.length, F.j.ailleurs]));
 
@@ -117,8 +119,13 @@ async function juger(ext, src, { navigateur = true } = {}) {
   const lVt = { id: LIGNE, achats: L.achats, comptes: L.comptes, ecartes: L.ecartes, capturedAt: L.capturedAt };
   const seulVt = kc.achatsDeLignesTiers([lVt]);
   ok(seulVt && seulVt['tx:9300000001'] && seulVt['tx:9300000001'].via === 'vtools', 'B · un achat lu sur VTools n’est pas « via VTools » : ' + JSON.stringify(seulVt && seulVt['tx:9300000001']));
-  const deux = kc.achatsDeLignesTiers([lKops, lVt]);
-  ok(deux && Object.keys(deux).length === 2 && deux['tx:9100000001'] && /retirer/i.test(deux['tx:9100000001'].statut || ''), 'B · le même achat lu sur Kops ET VTools n’est pas UN achat (ou son statut a reculé) : ' + JSON.stringify(deux && Object.keys(deux)));
+  // (7 déc., #1845 : l'état le plus FRAIS gagne, `etatLuLe`) — lu plus tard sur Kops ⇒ l'état de Kops ; plus tôt ⇒ celui de VTools.
+  const kFrais = JSON.parse(JSON.stringify(lKops)); kFrais.achats['tx:9100000001'].etatLuLe = '2099-01-01T00:00:00Z';
+  const deux = kc.achatsDeLignesTiers([kFrais, lVt]);
+  ok(deux && Object.keys(deux).length === 2 && deux['tx:9100000001'] && /retirer/i.test(deux['tx:9100000001'].statut || ''), 'B · le même achat lu sur Kops ET VTools n’est pas UN achat (ou l’état le plus frais ne gagne pas) : ' + JSON.stringify(deux && Object.keys(deux)));
+  const kVieux = JSON.parse(JSON.stringify(lKops)); kVieux.achats['tx:9100000001'].etatLuLe = '2020-01-01T00:00:00Z';
+  const deuxB = kc.achatsDeLignesTiers([kVieux, lVt]);
+  ok(deuxB && Object.keys(deuxB).length === 2 && /exp[ée]di/i.test((deuxB['tx:9100000001'] || {}).statut || ''), 'B · lu plus tard sur VTools, l’état de VTools ne gagne pas : ' + JSON.stringify(deuxB && deuxB['tx:9100000001']));
   const cks = kc.comptesDeLignesTiers([lKops, lVt]);
   const lst = ca.listeComptes({ vus: { vinted: [] }, ajoutes: cks }).filter((r) => r.site === 'vinted');
   ok(lst.filter((r) => r.id === '41000001').length === 1 && lst.length === 2, 'B · le même compte (identifiant) sur Kops et VTools ≠ UNE rangée : ' + JSON.stringify(lst.map((r) => [r.id, r.via])));
@@ -178,24 +185,47 @@ async function juger(ext, src, { navigateur = true } = {}) {
   ok(/like\.\$\{MOTIF_SUIVI_TIERS\}/.test(appSrc) && /_tiers_suivi_\*/.test(os_.MOTIF_SUIVI_TIERS) && !/\bdata\b(?!->)/.test(os_.SELECT_SUIVI_TIERS.replace(/data->/g, '')), 'D · la lecture du suivi n’est pas projetée sur les lignes par appareil');
 
   // ── E : la relecture ────────────────────────────────────────────────────────────────
+  // (7 déc., après #1845) la relecture de fond est CELLE de Kops (réveil 20–40 min, mode « auto », même tour `kops_lecteur`,
+  // jamais quand un onglet de l'outil est ouvert) ; VTools n'y passe que s'il l'a lu EN ENTIER une fois, 6 à 8 h après.
   const tick = F.ctx.tiersRelectureTick;
   ok(typeof tick === 'function', 'E · tiersRelectureTick absente');
   if (typeof tick === 'function') {
-    const n0 = (F.j.ongletsCrees || []).length;
+    F.ctx.chrome.alarms = { create() {}, get: async () => null, clear: async () => true, onAlarm: { addListener() {} } };
+    F.ctx.chrome.tabs.query = async (q) => (q && q.url ? [] : []);
+    F.ctx.chrome.tabs.remove = async () => {};
+    const lp = async () => (await F.ctx.chrome.storage.local.get('vrmTiersParcours')).vrmTiersParcours || null;
+    const dernier = () => (F.j.ongletsOptions || []).slice(-1)[0] || {};
+    await F.ctx.chrome.storage.local.remove('vrmTiersParcours');
     const rien = await tick(Date.now());
-    ok(rien && rien.code === 'rien' && (F.j.ongletsCrees || []).length === n0, 'E · un outil jamais lancé par lui a été relu seul : ' + JSON.stringify(rien));
+    const p0 = await lp();
+    ok(rien && rien.ok && p0 && p0.code === 't3' && !/v-tools/.test(dernier().url || ''), 'E · un outil jamais lancé par lui a été relu seul : ' + JSON.stringify([rien && rien.rien, p0 && p0.code, dernier().url]));
     const fin = Date.now() - 3600e3;
     const st = (await F.ctx.chrome.storage.local.get('vrmTiersSuivi')).vrmTiersSuivi || {};
     st.outils = st.outils || {}; st.outils.t2 = { ...(st.outils.t2 || {}), parcours: { etat: 'fini', fin } };
     await F.ctx.chrome.storage.local.set({ vrmTiersSuivi: st });
-    const tot = await tick(fin + 5.9 * 3600e3);
-    ok(tot && tot.code === 'rien', 'E · relu avant 6 h : ' + JSON.stringify(tot));
+    await tick(fin + 5.9 * 3600e3);
+    const pTot = await lp();
+    ok(pTot && pTot.code === 't3', 'E · relu avant 6 h : ' + JSON.stringify(pTot && pTot.code));
     const r = await tick(fin + 9 * 3600e3);
-    const cree = (F.j.ongletsOptions || []).slice(-1)[0] || {};
-    ok(r && r.ok && r.code === 't2' && /^https:\/\/v-tools\.com\//.test(cree.url || '') && cree.active === false, 'E · pas relu seul après 8 h, ou onglet pas en arrière-plan : ' + JSON.stringify([r, cree]));
+    const cree = dernier();
+    const p9 = await lp();
+    ok(r && r.ok && p9 && p9.code === 't2' && p9.auto === 'relecture' && p9.fermer === true && /^https:\/\/v-tools\.com\//.test(cree.url || '') && cree.active === false && JSON.stringify(p9.etapes.map((e) => e.id || e)) === '["decouvrir"]', 'E · pas relu seul (en entier, depuis son menu) après 8 h, ou onglet pas en arrière-plan : ' + JSON.stringify([r && r.ok, p9, cree]));
+    const n1 = (F.j.ongletsCrees || []).length;
     const encore = await tick(Date.now());
-    ok(encore && encore.code === 'en-cours', 'E · relu pendant un parcours : ' + JSON.stringify(encore));
+    ok(encore && encore.rien === 'deja' && (F.j.ongletsCrees || []).length === n1, 'E · relu pendant un parcours : ' + JSON.stringify(encore));
+    await F.ctx.chrome.storage.local.set({ vrmTiersParcours: { ...(await lp()), etat: 'fini', fin: Date.now() } });
+    // Le tour `kops_lecteur` couvre VTools : l'autre extension lit ⇒ VTools n'est pas lancé ici (un seul lecteur à la fois).
+    const tour0 = (await F.ctx.chrome.storage.local.get('vrmTiersTour')).vrmTiersTour;
+    await F.ctx.chrome.storage.local.set({ vrmTiersTour: { lis: false, at: Date.now(), qui: 'grande', autre: 'petite' } });
+    const nT = (F.j.ongletsCrees || []).length;
+    const refus = await F.envoyer({ from: 'vrm-badge', action: 'tiersParcours', quoi: 'lancer', code: 't2' }, { id: 'x' });
+    ok(refus && refus.ok === false && refus.code === 'autre-lit' && (F.j.ongletsCrees || []).length === nT, 'E · VTools lancé alors que l’autre extension tient le tour : ' + JSON.stringify(refus));
+    await F.ctx.chrome.storage.local.set({ vrmTiersTour: tour0 || { lis: true, at: Date.now(), qui: 'grande' } });
     // Le « Tout lire » du panneau (aucun outil nommé, aucun onglet d'outil) lance l'outil lu le plus récemment : VTools ici.
+    { const su2 = (await F.ctx.chrome.storage.local.get('vrmTiersSuivi')).vrmTiersSuivi || {}; su2.outils = su2.outils || {};
+      su2.outils.t3 = { ...(su2.outils.t3 || {}), pageLue: Date.now() - 7200e3, range: 0, parcours: { etat: 'fini', debut: Date.now() - 7200e3 } };
+      su2.outils.t2 = { ...(su2.outils.t2 || {}), pageLue: Date.now() - 60e3 };
+      await F.ctx.chrome.storage.local.set({ vrmTiersSuivi: su2 }); }
     const rl = await F.envoyer({ from: 'vrm-badge', action: 'tiersParcours', quoi: 'lancer' }, { id: 'x' });
     ok(rl && rl.ok && rl.parcours && rl.parcours.code === 't2', 'E · « Tout lire » sans outil nommé ne lance pas l’outil lu le plus récemment : ' + JSON.stringify(rl && rl.parcours && rl.parcours.code));
   }
@@ -305,8 +335,9 @@ async function jugerNavigateur(ext) {
 const MUTATIONS = [
   ['page : « commandes » pas un achat', 'ext', 'tiers-forme.js', 'const RE_CTX_ACHAT = /purchas|achat|bought|commande/i;', 'const RE_CTX_ACHAT = /purchas|achat|bought/i;', false],
   ['fond : ligne de suivi commune à tous les appareils', 'ext', 'background.js', "id: `harvest_${owner}_tiers_suivi_${dev}`", "id: `harvest_${owner}_tiers_suivi`", false],
-  ['fond : relecture avant 6 h', 'ext', 'background.js', '    if (maintenant - pc.fin < attente(code)) continue;', '', false],
-  ['fond : relecture d’un outil jamais lancé', 'ext', 'background.js', "    if (!pc || !pc.fin || pc.etat !== 'fini') continue;", "    if (pc && pc.fin && maintenant - pc.fin < attente(code)) continue;", false],
+  ['fond : relecture avant 6 h', 'ext', 'background.js', "Number(pc.fin) > 0 && maintenant - Number(pc.fin) >= attente)", "Number(pc.fin) > 0)", false],
+  ['fond : relecture d’un outil jamais lancé', 'ext', 'background.js', "if (pc && pc.etat === 'fini' && Number(pc.fin) > 0 && maintenant - Number(pc.fin) >= attente)", "if (!pc || maintenant - Number(pc.fin) >= attente)", false],
+  ['fond : VTools lu hors du tour `kops_lecteur`', 'ext', 'background.js', "    if (!(await tiersJeLis())) return { ok: false, code: 'autre-lit' };   // l'autre extension VRM lit : elle a SA pastille", '', false],
   ['app : e-mail relié malgré deux achats', 'src', 'achatsTiersEmails.js', "  const un = (m, v) => { const s = v ? m.get(v) : null; return !s ? '' : s.size === 1 ? [...s][0] : null; };", "  const un = (m, v) => { const s = v ? m.get(v) : null; return !s ? '' : [...s][0]; };", false],
   ['app : e-mail de vente relié', 'src', 'achatsTiersEmails.js', "    if (e.sortant) { ambigus.push({ id: e.id, raison: 'vente' }); continue; }", '', false],
   ['app : e-mail vieux remplace', 'src', 'achatsTiersEmails.js', '    const frais = e.at && e.at > ms(r.vuLe);', '    const frais = true;', false],
@@ -336,6 +367,7 @@ const MUTATIONS = [
       const e2 = path.join(tmp, 'ext'), s2 = path.join(tmp, 'src');
       fs.cpSync(ext, e2, { recursive: true, filter: (x) => !/\.(zip|xpi|png|jpg)$/.test(x) });
       fs.cpSync(src, s2, { recursive: true });
+      fs.cpSync(path.join(RACINE, 'api', '_lib'), path.join(tmp, 'api', '_lib'), { recursive: true });   // src/ en importe (adresses prouvées)
       fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
       const cible = path.join(ou === 'ext' ? e2 : s2, f);
       let s = fs.readFileSync(cible, 'utf8');

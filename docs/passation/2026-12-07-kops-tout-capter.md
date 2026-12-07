@@ -7,23 +7,131 @@ forcément obligé d'exporter » ; « Tout lire » qui clique partout, sauf ce q
 
 Branche `claude/kops-tout-capter`. Capacités `kopscapte` et `kopsparcours` (5.572.0). Preuves :
 `scripts/audit-kops-capte.cjs` (fond réel + fausse kops.gg, `--mutations`), `scripts/audit-achats-outil-tiers.cjs`
-(phase 1, mise à jour : 6 motifs, 3 scripts, phase 2 par identité).
+(phase 1, mise à jour : 6 motifs, 3 scripts, phase 2 par identité), `scripts/audit-kops-etats.cjs` (états),
+`scripts/audit-paquet-kops.cjs` (la petite « VRM Kops » et le tour entre les deux).
 
 ## Ce que Julien doit faire
 
 1. Installer l'extension **5.572.0** (remplacer le dossier, ⟳ dans CHAQUE Chrome).
-2. Panneau VRM → Paramètres → **Achats d'un autre outil** → **Allumer** → **Autoriser** (Chrome demande le droit sur
-   kops.gg : c'est SON clic, le droit reste facultatif ; « Éteindre » le rend).
-3. Sur **kops.gg** : ouvrir **Comptes**, **chaque onglet d'Achats**, **une commande** (sa fenêtre : « Suivi du colis »,
-   « Détails du produit »), puis **Messages**. Ou, plus simple : le bouton **« VRM · Tout lire »** en bas à droite de
-   kops.gg (ou « Tout lire » dans le panneau) — VRM ouvre un onglet et lit tout seul, avec Pause et Arrêter.
+2. Ouvrir **kops.gg** une fois : Chrome montre la notification « Autorise VRM à lire tes comptes d'achat » (et le
+   panneau VRM un bandeau « Autoriser ») → la toucher → **Autoriser**. C'est le SEUL geste, une fois pour toutes.
+3. Ensuite tout est **automatique** (mode « Automatique », réglable dans Paramètres → Achats d'un autre outil →
+   Lecture : Automatique · Quand je l'ouvre · Éteint) : à chaque visite de kops.gg, « Tout lire » part seul dans un
+   onglet de fond ; sans kops.gg ouvert, VRM relit les Achats toutes les 20 à 40 min (onglet de fond refermé ensuite).
+   La pastille VRM en bas à droite de kops.gg montre la lecture en cours avec **Pause** et **Arrêter**.
 4. Dans VRM : Réglages → « À distance / comptes » montre le tableau **Kops : N comptes, N achats lus, N à relier**, et
    chaque compte Kops pas connecté à l'extension apparaît comme compte d'ACHAT « via Kops ». Les achats sont dans
    Achats, Colis et Compta (étiquette « via Kops »).
 5. En secours (ou en plus) : l'export Kops en **CSV** se lit par Achats → menu → Importer (sans extension).
+6. **En plus** (conseillé, « si la petite marche pas, la grande… ») : installer la petite **VRM Kops**
+   (`public/VRM-Kops.zip`, lien dans VRM → À distance → Kops → « Installer la petite extension VRM Kops ») : un dossier
+   `VRM-Kops` à charger comme l'autre ; se connecter dans SA fenêtre (même e-mail et mot de passe VRM). Aucun clic
+   « Autoriser » : elle a le droit sur kops.gg d'office. Les deux se relaient seules.
 
 Aucun onglet vinted.fr n'est nécessaire, aucun compte Vinted connecté à l'extension non plus : le compte de rangement
 est son compte VRM, le compte d'achat est celui que Kops nomme.
+
+## Automatique (7 déc., Julien : « ca doit etre automatique »)
+
+- **Mode** `vrmTiersMode` : `auto` par défaut (rien choisi = automatique), `ouverture`, `eteint` (SON choix : retire le
+  droit, les scripts, le parcours, le réveil). Panneau : Paramètres → Achats d'un autre outil → Lecture.
+- **Le droit reste FACULTATIF** (`optional_host_permissions`) et accordé par SON clic sur tiers.html. Un droit d'hôte
+  OBLIGATOIRE ajouté par une mise à jour ferait **désactiver l'extension chez lui** par Chrome (« nouvelles
+  autorisations ») jusqu'à son accord, et les boutiques le revoient ; `audit-achats-outil-tiers` §A interdit aussi tout
+  droit fixe sur ces domaines. On demande donc UNE fois : `tiersVisite` (tabs.onUpdated) voit un onglet kops.gg sans
+  droit ⇒ UNE notification `vrm-tiers-autoriser` (`vrmTiersDemande`, jamais redite) + le bandeau du panneau
+  (`tiersBandeauHtml`, tant que le droit manque et que l'outil a été vu, `vrmTiersVu`).
+- **Visite** : `tiers-parcours.js` dans SON onglet demande `visite` ; le fond lance « Tout lire » dans un onglet de FOND
+  (`active:false`, `fermer:true`, `autoDiscardable:false`), une fois par visite (`visiteTab` = son onglet), reprise au
+  point noté ; pas si un parcours tourne (frais < 15 min), pas s'il l'a arrêté pendant cette visite, pas < 10 min après
+  un parcours fini. Fini ou arrêté ⇒ l'onglet de fond est refermé.
+- **Relecture de fond** : réveil `vrm-tiers-relecture` 20–40 min au hasard (`tiersRelectureTick`) : mode `auto`, droit,
+  session VRM, pas déconnecté, aucun parcours vivant, AUCUN onglet kops.gg ouvert (il ne l'utilise pas) ⇒ les Achats
+  seuls (tous les onglets de la liste, Annulées comprises) en onglet de fond, refermé à la fin ; un parcours mort
+  (15 min sans nouvelle) est refermé. **Pas de blocage la nuit** : Julien a refusé le repos de nuit (5.437).
+- **Déconnecté** (page /login, ou un mot de passe visible sans rangée) : aucun clic ; `deconnecte` ⇒ notification
+  `vrm-tiers-deco` UNE fois par épisode (`vrmTiersDeco`), parcours arrêté et onglet refermé, relecture en attente ; levé
+  par une capture ou une page connectée.
+- Chrome freine les minuteries d'un onglet de fond (jusqu'à 1/min après 5 min) : une longue lecture de fond peut être
+  lente ; c'est pourquoi un parcours n'est « mort » qu'après 15 min sans avancer. À mesurer chez lui.
+
+## L'e-mail de chaque compte (Julien : « si email pour dire quoi est relier a quoi »)
+
+- L'e-mail DU COMPTE (lu dans l'objet du compte : `email`, `mail`, `account_email`… ; page Comptes : UNE adresse sur la
+  rangée) est **gardé** (`comptes[k].email`) ; jamais un jeton, un mot de passe, une carte, ni l'adresse d'un vendeur ou
+  d'un acheteur (branches jamais lues). Adresse EXACTE : minuscules, sans espace (`tiersEmail`, `adresseExacte`).
+- App (`src/kopsCapte.js`) : `liensAdressesKops` (compte ↔ adresse ; une adresse sur deux comptes, ou deux adresses pour
+  un compte ⇒ RIEN, dit), `emailsComptesAvecKops` (pose dans `vinted_account_emails` sur le MÊME identifiant Vinted,
+  jamais remplacé, jamais sur conflit), `adressesADeclarer` (déclarée dans SON `vrm_email_owners` comme une adresse qu'il
+  a déclarée, `source: 'kops'`, relu-fusionné-réécrit par comparer-échanger ; lecture ratée ⇒ rien). Branché :
+  `relierAdressesKops` (App.jsx, `onCloudReady`, une fois par ouverture). Le serveur met en quarantaine une adresse
+  déclarée par deux vendeurs : elle ne change jamais de main. Pour un vendeur qui n'est pas le propriétaire de
+  l'installation, l'adresse reste à PROUVER (lien de preuve : son geste, rien n'est envoyé seul).
+- Écran : Réglages → Kops : « compte ↔ adresse ↔ N achats », « N adresse(s) sur deux comptes : rien relié ».
+
+## États (Julien : « je veux vraiment que achat annuler en cour etc soit capter que tout soit parfait »)
+
+Règle `src/kopsEtats.js` (preuve `scripts/audit-kops-etats.cjs`, 13 mutations). Lu sur un CHAMP MACHINE, dans l'ordre :
+code de l'outil (`codeStatut` : colonne « Statut (code) », `status_key`…, un `status` écrit comme un code) → code
+Vinted (`statutCode` : « Statut Vinted (code) », `vinted_status_code`… ; seulement 230, 220/≥500, 430, 440, 450, déjà
+mesurés dans VRM) → libellé AFFICHÉ exact (badge de la rangée, onglet actif ; table `LIBELLES`, la même dans
+tiers-forme.js). Rien de reconnu ⇒ `inconnu` + la valeur (onglet « À vérifier »). L'état le plus FRAIS gagne
+(`etatLuLe` ; un fichier : la fin du jour de son nom, jamais après l'import), champs d'état remplacés en bloc.
+
+| état VRM (`_etatKops`) | codes de l'outil (ex.) | code Vinted | libellés exacts (ex.) | écran Achats | onglet |
+|---|---|---|---|---|---|
+| en_cours | pending, created, processing | — | En cours | En cours | Préparation |
+| paye | paid, payment_validated, to_ship | 230 | Payée, Préparation | Payé | Préparation |
+| envoye | shipped, dropped_off | — | Expédiée, Envoyée | En route | Livraison |
+| transit | in_transit, out_for_delivery | — | En transit, En livraison | En route | Livraison |
+| retirer | ready_for_pickup, available_for_pickup | — | Prêt à retirer, À retirer | À retirer | À retirer |
+| livre | delivered, picked_up, to_validate | — | Livrée, À valider | Arrivé | À valider |
+| termine | completed, finished, closed | 450 | Terminée, Finalisée | Arrivé | Terminées |
+| annule | cancelled, payment_failed, expired | 220, ≥ 500 | Annulée, Paiement échoué | Annulé | Annulées |
+| rembourse | refunded | — | Remboursée | Remboursé | Annulées |
+| retour | return_requested, returning | 440 | Retour en cours | À renvoyer | Litige |
+| litige | dispute, suspended | 430 | En litige, Litige en cours | Litige | Litige |
+| non_reclame | not_collected, returned_to_sender | — | Non réclamée | Retourné à l'expéditeur | Litige |
+| inconnu | tout autre | autre | tout autre | État inconnu (valeur) | À vérifier |
+
+Annulé / remboursé : visibles dans « Annulées » (jamais supprimés), phase « cancelled » (hors dépense, hors « à
+recevoir »), jamais « à retirer ». Un achat repassé d'annulé à actif est remis. ⚠️ Les CODES de l'outil n'ont jamais été
+vus : la table est celle des codes probables + « ready_for_pickup » (vu dans son export) ; un code nouveau s'affiche
+« État inconnu : <code> » — l'ajouter à `CODES_OUTIL` (et rien d'autre).
+
+## Deux paquets, un seul lecteur (Julien : « fait une intermediaire » ; « juste comme ca si la petite marche pas grande on perd pas de temps »)
+
+- **UNE source** : `vinted-sync-extension/`. La **grande** (`public/VRM-extension.zip`) garde tout, dont la lecture de
+  Kops (droit FACULTATIF, demandé une fois). La **petite** (`public/VRM-Kops.zip`, dossier `VRM-Kops/`, nom « VRM Kops »,
+  numéro `5.572.0.1`, affiché `5.572.0-kops`) est **fabriquée** par `scripts/zip-extension.cjs` →
+  `scripts/_paquet-kops.cjs` : son `background.js` = `globalThis.VRM_KOPS_SEUL = true;` + les déclarations de
+  `background.js` dont la lecture de Kops et la connexion ont besoin (tri par dépendances sur l'arbre syntaxique, ordre
+  de la source, 201 déclarations, ~98 Ko) + `scripts/extension-kops/kops-fond.js` (remplaçants des fonctions Vinted,
+  aiguillage des messages, réveils). Les autres fichiers sont ceux de la source octet pour octet (`tiers-*.js`,
+  `vrm-ui.js`, `popup.js`), `popup.html` reçoit `paquet-kops.js` devant (la fenêtre sait qu'elle est la petite : même
+  connexion e-mail + mot de passe + double vérification, puis la carte « Tes comptes d'achat » : qui lit, le mode,
+  « Tout lire » ; ni « Relier par vrm.center », ni Google/Discord, ni panneau Vinted).
+- **Droit** : la petite a `kops.gg` en `host_permissions` OBLIGATOIRES (aucun clic) ; aucun hôte Vinted / Leboncoin /
+  eBay / Vestiaire, aucun script de contenu fixe, aucun canal externe. Elle n'écrit RIEN chez Vinted.
+- **Le tour** (ligne `kops_lecteur`, comparer-échanger, `tiersDecisionTour` pure) : chacune **bat toutes les minutes**
+  (`vrm-tiers-battement`). La tenante renouvelle et publie le **point** de sa lecture en cours. Tour sans battement
+  depuis **4 min** ⇒ libre : l'autre le prend **seule, sans clic**, relit la ligne des achats avant d'écrire, et
+  **reprend la lecture au point noté** (onglet de fond). La **petite a la priorité** : présente et en état de lire, elle
+  reprend la main. Éteinte, droit retiré, déconnectée de VRM ou de Kops ⇒ le tour est **rendu tout de suite** (`bat: 0`).
+  Juste avant chaque écriture, le tour est **revérifié** (jamais deux lectrices qui s'écrasent). L'autre **se tait** :
+  ni capture rangée, ni pastille sur kops.gg, ni notification ; sa fenêtre dit « L'autre extension VRM lit ».
+- **L'app** (À distance → Kops) dit qui lit : « Lu par la petite extension VRM Kops » / « Lu par l'extension VRM » /
+  « Secours : la petite ne répond plus, la grande a pris le relais » / « Aucune extension ne lit » (dernier signe) ;
+  la ligne des achats porte `lecteur`. Lecture projetée (`lireLecteurKops`, jamais `select=data`).
+- **Numéros** : la petite porte le numéro de la source + « .1 » ; `audit-extension-zip` vérifie le zip (un dossier,
+  fabriqué depuis la source, numéro) et qu'une version déjà servie n'a pas changé `_paquet-kops.cjs` ni `kops-fond.js`.
+  `paquets-boutiques` : la petite n'est pas dans les boutiques (rien à changer).
+- **Preuves** : `audit-paquet-kops.cjs` (P paquet, V aucune écriture Vinted et aucun identifiant non déclaré, C le vrai
+  fond fabriqué se charge et range, T les deux actives ⇒ une seule ; on coupe la petite ⇒ la grande reprend (secours) ;
+  la petite revient ⇒ elle reprend ; éteinte ⇒ rendu ; on coupe la grande ⇒ la petite reprend au point ; aucun achat
+  perdu ; A l'app) — 15/15 mutations rouges.
+- **À mesurer chez lui** : un onglet de fond de Chrome freine ses minuteries (la lecture peut être lente) ; le
+  battement d'une minute réveille le service worker (Chrome le permet depuis la version 120).
 
 ## Ce qui est capté pour sûr
 

@@ -27,6 +27,9 @@
 //     (le sien) l'est.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { etatKops, PHRASE_ETAT, plusFrais, porteEtat } from './kopsEtats.js';
+export { porteEtat };
+
 export const LIGNE_IMPORT = 'vrm_achats_importes';
 export const VERSION_IMPORT = 1;
 export const TAILLE_MAX_CSV = 20 * 1024 * 1024;   // 20 Mo
@@ -276,6 +279,8 @@ export function lireLigneCsv(cellules, index) {
     tailles, photo, nb,
     prixC, totalC, protectionC: centimesCsv(v('protection')), portC: centimesCsv(v('port')), devise: 'EUR',
     formulation: propre(v('formulation'), 160), statut: propre(v('statut'), 80), groupe: propre(v('groupe'), 60), etape: propre(v('etape'), 80), codeStatut: propre(v('codeStatut'), 60),
+    // (7 déc.) « Statut Vinted (code) » : un code à 3 chiffres seulement (src/kopsEtats.js `etatDuCodeVinted`).
+    statutCode: /^\d{3}$/.test(propre(v('statutCode'), 6)) ? Number(propre(v('statutCode'), 6)) : '',
     commandee: dateCsv(v('commandee')), expediee: dateCsv(v('expediee')), disponible: dateCsv(v('disponible')), livree: dateCsv(v('livree')), limite: dateCsv(v('limite')),
     transporteur: propre(v('transporteur'), 60), suivi: propre(v('suivi'), 40).replace(/\s+/g, '').toUpperCase(),
     point: propre(v('point'), 120), adressePoint: propre(v('adressePoint'), 200),
@@ -290,10 +295,31 @@ export function lireLigneCsv(cellules, index) {
 // ── Fusionner deux enregistrements de la MÊME identité (réimport, deux lignes) ───────
 // Une case vide ne vide rien ; un statut moins avancé ne remplace pas un plus avancé ;
 // les identités s'unissent ; la clé reste celle du n° de transaction dès qu'il est su.
-const CHAMPS_STATUT = ['formulation', 'statut', 'groupe', 'etape', 'codeStatut'];
+const CHAMPS_STATUT = ['formulation', 'statut', 'groupe', 'etape', 'codeStatut', 'statutCode', 'etatLuLe'];
+// (7 déc., Julien : « que achat annuler en cour etc soit capter que tout soit parfait ») Un achat de l'outil de ses comptes
+// d'achat (`via`) ou daté de sa lecture (`etatLuLe`) : l'état le plus FRAIS gagne (src/kopsEtats.js `plusFrais`) — un
+// annulé rétabli est remis, un « prêt à retirer » devenu « livré » avance ; les champs d'état passent EN BLOC (un vieux
+// groupe ne reste jamais collé à un statut neuf). Les autres fichiers gardent la règle « un statut ne recule pas ».
 export function fusionnerRec(ancien, neuf) {
   if (!ancien) return { ...neuf };
   if (!neuf) return { ...ancien };
+  if (ancien.via || neuf.via || (ancien.etatLuLe && neuf.etatLuLe)) {
+    const out = { ...ancien };
+    const frais = plusFrais(ancien, neuf) === 'neuf';
+    if (frais && porteEtat(neuf)) for (const k of CHAMPS_STATUT) delete out[k];
+    for (const [k, val] of Object.entries(neuf)) {
+      if (k === 'items' || val === '' || val == null) continue;
+      if (CHAMPS_STATUT.includes(k) && !(frais && porteEtat(neuf))) { if (out[k] == null || out[k] === '') { if (!porteEtat(ancien)) out[k] = val; } continue; }
+      out[k] = val;
+    }
+    if (ancien.via || neuf.via) out.via = ancien.via || neuf.via;
+    const items = [...new Set([...(ancien.items || []), ...(neuf.items || [])])];
+    if (items.length) out.items = items;
+    out.tx = ancien.tx || neuf.tx || undefined;
+    if (!out.tx) delete out.tx;
+    out.cle = out.tx ? 'tx:' + out.tx : 'item:' + (out.items || [])[0];
+    return out;
+  }
   const out = { ...ancien };
   const recule = rangStatut(statutTexte(neuf)) < rangStatut(statutTexte(ancien));
   for (const [k, val] of Object.entries(neuf)) {
@@ -388,7 +414,8 @@ export function donneesApresImport(actuel, recs, maintenant = new Date().toISOSt
 const euros = (c) => (Number.isSafeInteger(c) ? (c / 100).toFixed(2) : null);
 export function suiviDeRec(rec) {
   if (!rec) return null;
-  const s = statutTexte(rec);
+  const ek = rec.via ? etatKops(rec) : null;
+  const s = ek ? (ek.etat === 'retirer' ? PHRASE_ETAT.retirer : '') : statutTexte(rec);
   const aRetirer = rangStatut(s) === 3;
   const t = {
     suivi: rec.suivi || '', carrier: rec.transporteur || '',
@@ -404,9 +431,12 @@ export function suiviDeRec(rec) {
 export function commandeDeRec(rec) {
   const tx = rec.tx || ('item-' + (rec.items || [])[0]);
   const amount = euros(rec.prixC != null ? rec.prixC : rec.totalC);
+  // (7 déc.) Un achat de l'outil de ses comptes d'achat : son ÉTAT lu sur un champ machine (src/kopsEtats.js), dit dans
+  // le vocabulaire des achats Vinted ; « inconnu » reste inconnu (onglet « À vérifier », la valeur brute montrée).
+  const ek = rec.via ? etatKops(rec) : null;
   const o = {
     transaction_id: tx, title: rec.titre || '', price: amount != null ? { amount, currency_code: 'EUR' } : null,
-    status: statutTexte(rec), date: rec.commandee || rec.importeA || '',
+    status: ek && ek.etat ? (PHRASE_ETAT[ek.etat] || '') : statutTexte(rec), date: rec.commandee || rec.importeA || '',
     _importe: true, _cleImport: rec.cle,
     _acc: { vinted_user_id: rec.compteId || 'import', login: rec.compte || '', importe: true },
   };
@@ -418,6 +448,7 @@ export function commandeDeRec(rec) {
   const su = suiviDeRec(rec); if (su) o._suiviImporte = su;
   // (7 déc., ext. 5.572) Lu sur l'outil de ses comptes d'achat : « via Kops » ; « Dépassé » lu à l'écran.
   if (rec.via) { o._via = rec.via; o._acc.via = rec.via; }
+  if (ek && ek.etat) { o._etatKops = ek.etat; o._etatSource = ek.source; if (ek.etat === 'inconnu') o._etatBrut = ek.brut; if (rec.etatLuLe) o._etatLuLe = rec.etatLuLe; }
   if (rec.depasse) o._depasse = true;
   // (7 déc., ext. 5.573) Les e-mails reliés par identité (src/achatsTiersEmails.js) : leurs lignes, le reçu de Vinted, le remboursement.
   if (Array.isArray(rec.emails) && rec.emails.length) o._emails = rec.emails.slice(0, 12);
@@ -482,4 +513,13 @@ export function ventilationImport(o) {
 
 // (7 déc.) L'export de son outil de comptes d'achat se nomme « kops-purchases-<onglet>-AAAA-MM-JJ(.csv) » : ses achats
 // portent l'étiquette « via Kops » (montrée, jamais une identité ni un critère de rapprochement).
+// La date de LECTURE d'un fichier « kops-purchases-<onglet>-AAAA-MM-JJ » : la fin de ce jour (heure de Paris), jamais
+// après l'import ; sans date dans le nom ⇒ l'heure de l'import.
+export function luLeDuFichier(nom, maintenant = new Date().toISOString()) {
+  const m = /(\d{4})-(\d{2})-(\d{2})(?:\.csv)?$/i.exec(String(nom || '').split(/[\\/]/).pop());
+  const imp = Date.parse(maintenant);
+  if (!m) return new Date(imp).toISOString();
+  const fin = heureParis(Number(m[1]), Number(m[2]), Number(m[3]), 23, 59, 59);
+  return new Date(Number.isFinite(fin) ? Math.min(fin, imp) : imp).toISOString();
+}
 export const viaDuFichier = (nom) => (/^kops-purchases/i.test(String(nom || '').split(/[\\/]/).pop()) ? 'kops' : '');

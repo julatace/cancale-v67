@@ -86,9 +86,24 @@ transit | info, `lieu`, `carrier`, `sens` « sortant » = une vente ; **aucun n�
 
 ## La relecture
 
-Alarme `vrm-tiers-relire` (60 min) : un outil dont SON « Tout lire » a fini est relu seul (onglet inactif, refermé à la
-fin) après 6 à 8 h ; jamais pendant un parcours, jamais éteint, jamais un outil qu'il n'a jamais lancé. Même liste blanche,
-même rythme 1–4 s.
+Après la fusion de #1845 (Kops automatique), il n'y a plus qu'UNE relecture : celle de Kops (`tiersRelectureTick`,
+alarme `vrm-tiers-relecture`, réveil 20–40 min au hasard, mode « Automatique » seulement, jamais quand un onglet de
+l'outil est ouvert, jamais déconnecté, onglet de fond refermé à la fin). VTools y passe (avant Kops) seulement s'il a été
+lu EN ENTIER une fois (`parcours.etat === 'fini'` dans le suivi) et 6 à 8 h après ; il est relu depuis son menu
+(« découvrir »), aucun chemin supposé. Mon ancienne alarme `vrm-tiers-relire` est retirée.
+
+## Un seul lecteur (le tour `kops_lecteur`)
+
+Le tour de #1845 couvre aussi VTools (demande du coordinateur) : « Tout lire », la visite, la relecture et le rangement
+de VTools passent par `tiersJeLis()` — un seul lecteur à la fois, l'autre reprend après 4 min de silence. La petite
+« VRM Kops » ne connaît que t3 (`TIERS_OUTILS` filtré) : un point de reprise t2 qu'elle reçoit n'est pas repris
+(`tiersLancer` ⇒ `outil`). ⚠️ Conséquence : tant que la petite tient le tour, VTools n'est pas lu (la grande attend) ;
+c'est voulu (« un seul lit à la fois »), à revoir seulement s'il le demande. `tiersLancer` prend désormais `code`
+(t2/t3), l'origine de l'outil et les étapes apprises (objets `{ id, chemin, commandes }` à côté des ids de Kops,
+`tiersEtapesDe`) ; le point de reprise porte `code`, `origine`, `vus`.
+
+Panneau : les trois modes de #1845 débordaient à 390 px (vu par le banc `suivi-outil`) ⇒ ils passent à la ligne
+(`.rg6[data-tt-modes]`, CSS seule) — seul changement du côté Kops avec l'audit ci-dessous.
 
 ## Le reçu
 
@@ -102,10 +117,11 @@ Vinted reliés : N ». Le prix d'achat suit `ventilationImport` / `src/prixAchat
 - `scripts/audit-vtools-capte.cjs` — fond réel (`_fond-vm.cjs`), fausse v-tools.com **étiquetée SUPPOSÉE**, navigateur ;
   A capture, B app, C e-mails, D suivi par appareil, E relecture, F « Tout lire » qui apprend le menu (AutoCop,
   abonnement, paramètres, déconnexion, ajout, export, boutique, lien externe jamais ouverts), F0 garde du fond, G reçu.
-  `--mutations` : 13/13 rouges. Rouge sur `origin/claude/kops-tout-capter` (modules absents ; avec les modules copiés :
+  `--mutations` : 14/14 rouges (dont « VTools lu hors du tour `kops_lecteur` »). Rouge sur `origin/claude/kops-tout-capter` (modules absents ; avec les modules copiés :
   19 rouges).
 - `scripts/bancs/suivi-outil.cjs` (+ `outils/suivi-outil/`) — le vrai composant et le vrai reçu, 390 tactile et 1512,
   sombre et clair, et le panneau de l'extension (vrai `vrm-badge.js`) : 66 vérifications ; `--mutations` 6/6 rouges ;
   captures regardées (le banc a trouvé un défaut du panneau : « achats lus » coché pendant la lecture, corrigé).
-- `scripts/audit-kops-capte.cjs` : D ignore la ligne de SUIVI de l'appareil (elle dit « lecture ratée », sans
-  lecture-fusion) — seul changement de l'audit Kops.
+- `scripts/audit-kops-capte.cjs` : la version de #1845 est gardée telle quelle (son D ne compare que la ligne des achats).
+- `audit-vtools-capte` suit les règles de #1845 : l'e-mail DU COMPTE est gardé (plus un secret) ; entre Kops et VTools,
+  l'état le plus FRAIS gagne (`etatLuLe`), vérifié dans les deux sens.
