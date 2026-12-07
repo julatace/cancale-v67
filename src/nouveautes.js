@@ -32,6 +32,9 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (7 déc., src/republieeDisparue.js) « Annonces disparues » : la republication proposée, reliée seulement sur SON « Oui ».
   { id: 'disparue-republiee', date: '2026-12-07', titre: 'Annonce disparue : republiée ?', phrase: 'VRM propose la nouvelle annonce ; ton « Oui » garde le N°.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (7 déc., ext. 5.570, `commandesboite`) docs/passation/2026-12-07-ventes-achats-vintex.md : Vinted a retiré sa liste des
+  // commandes (404 depuis le 23 nov.) ; l'extension relit tes ventes et tes achats par ta boîte puis le détail de chaque commande.
+  { id: 'ventes-achats-boite', date: '2026-12-07', titre: 'Ventes et achats relus à nouveau', phrase: 'Par ta boîte Vinted, sans ouvrir « Mes commandes ».', tab: 'sales', pour: 'tous', mode: 'tous' },
   // (7 déc., accueil-parfait) docs/passation/2026-12-07-accueil-parfait.md : erreurs de connexion jamais en anglais brut, page du
   // nouveau mot de passe dans la langue de l'e-mail, paiement Stripe dans la langue de VRM, accueil à l'ardoise.
   { id: 'accueil-parfait', date: '2026-12-07', titre: 'Connexion et mot de passe dans ta langue', phrase: 'Erreurs claires, lien expiré expliqué, paiement traduit.', tab: 'settings', pour: 'tous', mode: 'tous' },
@@ -40,6 +43,9 @@ export const NOUVEAUTES = Object.freeze([
   // (7 déc., ext. 5.564) 17 défauts de la revue : republication (quota, plafond, « fait » sur un échec, arrêt avant le clic),
   // favoris (registre, relance, jeton), ventes (bordereau d'une vente revenue, annonce fermée ≠ vendue), panneau traduit.
   { id: 'extension-revue-5564', date: '2026-12-07', titre: 'Extension 5.564.0 : dix-sept corrections', phrase: 'Republier, favoris et panneau plus sûrs, dans ta langue.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  // (7 déc., ext. 5.568, Julien 18:34 : « Pause Vinted 403 » au 1er favori, « ça ouvre des onglets ») les favoris partent comme
+  // l'outil observé : un seul onglet vinted.fr (le sien, aucun ouvert), la même suite de requêtes, le refus de Vinted noté pour en prouver la cause.
+  { id: 'favoris-un-onglet-5568', date: '2026-12-07', titre: 'Favoris : un seul onglet de travail', phrase: 'Extension 5.568.0 : plus d’onglet en trop.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (7 déc., fix-premiere-connexion) La première connexion d'un navigateur ne gardait rien de l'écran de connexion : langue, prénom,
   // code parrain repartaient ; l'e-mail de confirmation suit la langue affichée ; erreurs et écran du code traduits.
   { id: 'premiere-connexion-langue', date: '2026-12-07', titre: 'Inscription : ta langue et ton prénom restent', phrase: 'Le lien parrain aussi ; erreurs de connexion traduites.', tab: 'settings', pour: 'tous', mode: 'tous' },
