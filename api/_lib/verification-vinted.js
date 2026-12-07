@@ -19,6 +19,7 @@ import { fetchAvecDelai } from './fetch-delai.js';   // (12 nov.) chaque appel s
 import { sendPushToAll } from './push.js';
 import { DESTINATIONS } from './lien-notif.js';
 import { prefixeLike } from '../../src/motifLike.js';
+import { texteVerification } from './notif-textes.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const cle = () => process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || '';
@@ -49,10 +50,8 @@ export function arretRecent(rows, uid, maintenant = Date.now()) {
   }
   return { at: v, quoi };
 }
-export function texteVerification(nom, quoi = 'captcha') {
-  if (quoi === 'deconnecte') return { title: '🛑 Compte Vinted déconnecté', body: `${nom ? nom + ' : ' : ''}reconnecte-toi sur vinted.fr. VRM n’agit plus seul sur ce compte en attendant.` };
-  return { title: '🛑 Vinted demande une vérification', body: `${nom ? nom + ' : ' : ''}fais-la sur vinted.fr, puis touche Reprendre dans VRM. Rien ne part en attendant.` };
-}
+// (7 déc.) Le texte vit dans notif-textes.js (pur : l'aperçu de Paramètres le lit sans tirer l'envoi).
+export { texteVerification };
 
 // Rend { status, envoye, raison } — jamais d'exception.
 export async function notifierVerificationVinted(uidBrut, { maintenant = Date.now() } = {}) {
@@ -66,6 +65,7 @@ export async function notifierVerificationVinted(uidBrut, { maintenant = Date.no
   if (!cap || ar.quoi === 'moderation') return { status: 200, envoye: false, raison: 'aucune vérification récente sur ce compte' };
   const comptes = await lire(`vinted_accounts?vinted_user_id=eq.${uid}&select=login`);
   const nom = Array.isArray(comptes) && comptes[0] && typeof comptes[0].login === 'string' ? comptes[0].login.slice(0, 40) : '';
-  const envoi = await sendPushToAll({ cat: 'capture', urgent: true, ...texteVerification(nom, ar.quoi), tag: `vrm-verif-${uid}-${cap}`, url: DESTINATIONS.journee() });
+  const envoi = await sendPushToAll({ cat: 'capture', urgent: true, ...texteVerification(nom, ar.quoi), tag: `vrm-verif-${uid}-${cap}`, url: DESTINATIONS.journee(),
+    redaction: { sorte: 'verification', compte: nom, quoi: ar.quoi } });   // (7 déc.) cinq langues
   return { status: 200, envoye: !!(envoi && envoi.sent), raison: (envoi && (envoi.coupe || envoi.erreur || (envoi.calme ? 'heures calmes' : ''))) || '' };
 }

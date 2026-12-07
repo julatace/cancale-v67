@@ -29,7 +29,7 @@
 // ────────────────────────────────────────────────────────────────────────────
 import { regrouper } from './notif-textes.js';
 import { GENRES, genreDe, couper, sansEmoji, TITRE_MAX, CORPS_MAX } from './notif-belle.js';
-import { phraseResume, corpsGroupe, langueNotif } from './notif-redaction.js';
+import { phraseResume, corpsGroupe, langueNotif, libelleAction } from './notif-redaction.js';
 
 export const FENETRES = [15, 30, 60];
 // `0` posé à la main (bancs, ou un vendeur qui veut le regroupement par genre
@@ -123,6 +123,6 @@ export function resumeDeGroupe(entrees, langue = 'fr') {
   const restes = phrases.slice(title ? title.split(' · ').length : 0);
   if (!title) title = phraseResume('notifs', l.length, lg);
   const body = couper([restes.join(' · '), detail].filter(Boolean).join(' · '), CORPS_MAX);
-  const actions = genres.filter((g) => g !== 'autre').slice(0, 2).map((g) => ({ action: `g-${g}`, title: GESTE[g], url: urlDe(g) }));
+  const actions = genres.filter((g) => g !== 'autre').slice(0, 2).map((g) => ({ action: `g-${g}`, title: libelleAction(GESTE[g], lg), url: urlDe(g) }));   // (7 déc.) dans sa langue
   return { title, body, url: urlDe(genres.find((g) => g !== 'autre') || genres[0]), actions, n: l.length, parGenre };
 }

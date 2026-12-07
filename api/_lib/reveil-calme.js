@@ -32,7 +32,7 @@ const estLue = (e, lu) => {
   return e.seq <= j || (Array.isArray(lu && lu.lus) && lu.lus.includes(e.seq));
 };
 // Le singulier de chaque famille, écrit à la main (« colis » ne perd pas son s).
-const SINGULIER = { ventes: 'vente', offres: 'offre', messages: 'message', poster: 'colis à poster', arrives: 'code de retrait', doublevente: 'double vente', rappels: 'rappel', autres: 'autre' };
+const SINGULIER = { ventes: 'vente', offres: 'offre', messages: 'message', poster: 'colis à poster', arrives: 'code de retrait', doublevente: 'double vente', rappels: 'rappel', pannes: 'panne', autres: 'autre' };
 const PLURIEL = { doublevente: 'doubles ventes' };
 const accord = (n, id, titre) => (n > 1 ? `${n} ${PLURIEL[id] || titre.toLowerCase()}` : `1 ${SINGULIER[id] || titre.toLowerCase()}`);
 

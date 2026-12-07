@@ -25,7 +25,7 @@ import { embellir, genreDe, etiquette, etiquetteGroupe, texteGroupe, imageSure, 
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 // (15 nov.) La règle de rédaction (titre ≤ 40, corps ≤ 90, dates en clair, sans identifiant
 // ni pseudo d'acheteur) et la langue du compte.
-import { rediger, langueNotif } from './notif-redaction.js';
+import { rediger, langueNotif, libelleAction } from './notif-redaction.js';
 
 // La base sait-elle séparer les vendeurs ? Trois réponses, jamais deux :
 // 200 → oui · 400 (colonne inconnue) → non · le reste (522, délai) → PAS SU.
@@ -519,7 +519,8 @@ export async function sendPushToAll(payload) {
     }
   }
   const act = actionDe(cat, brut.tag);
-  if (act) aEnvoyer.actions = [{ action: act.action, title: act.title, url: aEnvoyer.url || '/' }];
+  // (7 déc., lot notifs-serveur) Le bouton parle la langue de la notification (`lang`), jamais « Voir la vente » sous « Sold ».
+  if (act) aEnvoyer.actions = [{ action: act.action, title: libelleAction(act.title, langue), url: aEnvoyer.url || '/' }];
   const out = await pousserAuxAppareils(subs, aEnvoyer);
   const { sent, perimes } = out;
   // Aucun appareil ne l'a acceptée : le centre ne dit pas « envoyée ».

@@ -20,7 +20,7 @@
 //
 // Pur : aucune lecture, aucune écriture, aucun module Node — l'app l'importe.
 // ────────────────────────────────────────────────────────────────────────────
-import { texteArrivee } from './notif-textes.js';
+import { texteArrivee, texteVerification } from './notif-textes.js';
 import { redigerResumeSoir } from './colis-rappel-textes.js';
 import { texteRappelRetrait } from './suivi-colis.js';
 import { notificationUrssaf } from './rappel-urssaf.js';
@@ -177,13 +177,21 @@ export const APERCUS_NOTIF = {
     ],
   },
   rappels: {
-    quoi: 'Le soir, ce qu’il y a à faire demain (colis, retraits, offres), la déclaration URSSAF à faire, le bilan de la semaine, un compte Vinted pas relu depuis plus de 24 h.',
+    quoi: 'Le soir, ce qu’il y a à faire demain (colis, retraits, offres), la déclaration URSSAF à faire, le bilan de la semaine, un compte Vinted pas relu depuis plus de 24 h. Les pannes ont leur propre ligne.',
     get exemples() { return [
       { ...texteSoir({ colis: { demain: 2, heure: '12:00', retard: 0, aVerifier: 0, nums: { demain: ['215', '193'] } }, retraits: { n: 1, lieu: 'Tabac des Halles, 8 Rue des Lilas, 44000 Nantes' }, offres: { n: 0 } }), mene: 'Colis · À envoyer (le premier geste de demain)' },
       ...(URSSAF && URSSAF.envoyer ? [{ ...deux(URSSAF), mene: 'Comptabilité · ta déclaration' }] : []),
       { ...deux(BILAN()), mene: 'Ma journée' },
       { ...texteComptesARelire([{ nom: EX.compte, age: 'il y a 2 j' }]), mene: 'Paramètres · Comptes liés' },
     ]; },
+  },
+  // (7 déc., lot notifs-serveur) Les pannes : leur propre ligne (couper « Rappels » ne les coupe plus). Le vrai texte.
+  pannes: {
+    quoi: 'Vinted demande une vérification, un compte déconnecté ou qui n’arrive plus : l’extension s’arrête, tu le sais tout de suite.',
+    exemples: [
+      { ...texteVerification(EX.compte, 'captcha'), mene: 'Ma journée (Reprendre)' },
+      { ...texteVerification(EX.compte, 'deconnecte'), mene: 'Ma journée (Reprendre)' },
+    ],
   },
   // (8 nov.) Un compte relié pour la première fois (src/compteRelie.js, le vrai texte).
   comptes: {
