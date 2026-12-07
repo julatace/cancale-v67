@@ -2,8 +2,8 @@
 //  Banc : LES CODES DE RETRAIT RANGÉS PAR POINT RELAIS, PUIS PAR TRANSPORTEUR (7 déc., Julien : « Pour les codes de retrait, tri
 //  quand même, par point de relais s'il te plaît et par transporteur »).
 //  Données SYNTHÉTIQUES (dépôt public : aucun n°, code ni adresse réels). L'écran SERVI (dist), 390 tactile et 1512, clair et sombre,
-//  sur les TROIS listes de codes : Achats (vitrine, défaut), « Tableau détaillé » (rangées longues, `RetraitsPoints`) et la colonne
-//  « À retirer » (`ColonneRetirerF`, src/CarteRelais.jsx, ordre « Point relais » par défaut). `VUES=vitrine,tableau,colonne`. Exige :
+//  sur les DEUX listes de codes d'Achats : la vitrine (défaut) et « Tableau détaillé » (rangées longues, `RetraitsPoints`).
+//  `VUES=vitrine,tableau`. (La colonne « À retirer » de l'écran Colis n'existe plus qu'au DOM d'échafaudage des bancs.) Exige :
 //   T0 la règle pure (src/retraitsVue.js) : points par nom (sans accents ni casse), point inconnu en dernier ; transporteurs par nom,
 //      pas dit en dernier ; plus récent d'abord ; aucun colis écarté ni fusionné ; `trierCodesParPoint` (mode relais) idem ;
 //   T1 l'ordre des CODES à l'écran : Boulangerie · Super U (Chronopost puis Mondial Relay) · Tabac · point inconnu — jugé sur les
@@ -173,40 +173,38 @@ let pur = null;
   dit(plat.map((x) => x.k).join('') === '54312', 'T0 mode relais : par lieu, puis transporteur, lieu pas lu en dernier', plat.map((x) => x.k).join(''));
   const b = await lancer(PW, { executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] }).catch((e) => { if (estWebkit) throw e; return chromium.launch(); });
   try {
-    for (const vue of (process.env.VUES || 'vitrine,tableau,colonne').split(',')) for (const [vp, sombre, nom0] of [[{ width: 390, height: 844 }, false, '390-clair'], [{ width: 390, height: 844 }, true, '390-sombre'], [{ width: 1512, height: 982 }, false, '1512-clair'], [{ width: 1512, height: 982 }, true, '1512-sombre']]) {
+    for (const vue of (process.env.VUES || 'vitrine,tableau').split(',')) for (const [vp, sombre, nom0] of [[{ width: 390, height: 844 }, false, '390-clair'], [{ width: 390, height: 844 }, true, '390-sombre'], [{ width: 1512, height: 982 }, false, '1512-clair'], [{ width: 1512, height: 982 }, true, '1512-sombre']]) {
       const nom = vue + '-' + nom0;
       console.log(`\n— ${nom}`);
       const { ctx, pg, errs } = await ouvrir(b, vp, sombre, vue === 'tableau' ? 'tableau' : '');
       await essaie(nom, async () => {
         await pg.waitForTimeout(5000);
-        await pg.evaluate((v) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: v === 'colonne' ? '?tab=cat_achats' : '?tab=achats' })), vue);
-        const SEL = { vitrine: '[data-av-rangee]', tableau: '[data-rp-longue-ligne]', colonne: '[data-cc-colonne="retirer"] [data-cc-carte]' };
+        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=achats' })));
+        const SEL = { vitrine: '[data-av-rangee]', tableau: '[data-rp-longue-ligne]' };
         const sel = SEL[vue];
-        await pg.waitForFunction((s) => document.querySelectorAll(s).length >= 5, sel, { timeout: 30000 }).catch(() => {});
+        // Tous les colis lus (l'achat Vinted arrive après les e-mails), puis deux relevés identiques de suite (rendu stable).
+        await pg.waitForFunction(({ s, n }) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).length >= n, { s: sel, n: ATTENDU.length }, { timeout: 30000 }).catch(() => {});
         await pg.waitForTimeout(2000);
         const r = await pg.evaluate(({ v, sel }) => {
           const vis = (e) => !!e && e.getClientRects().length > 0;
-          // La colonne : ses replis ouverts (rien n'est lu dans une ligne fermée).
-          if (v === 'colonne') for (const d of document.querySelectorAll('[data-cc-colonne="retirer"] details:not([open])')) d.open = true;
           const lignes = [...document.querySelectorAll(sel)].filter(vis);
-          const codeDe = (l) => v === 'vitrine' ? l.getAttribute('data-av-rangee-code') : v === 'tableau' ? l.getAttribute('data-rp-code') : ((l.querySelector('[data-rp-code-visible]') || { getAttribute: () => '' }).getAttribute('data-rp-code-visible'));
+          const codeDe = (l) => (v === 'vitrine' ? l.getAttribute('data-av-rangee-code') : l.getAttribute('data-rp-code'));
           const codes = lignes.map((l) => String(codeDe(l) || '').replace(/\s+/g, ''));
           const A = { vitrine: ['[data-av-point]', 'data-av-point-nom', 'data-av-point-inconnu', '[data-av-transp]', 'data-av-transp'], tableau: ['[data-rp-tri-point]', 'data-rp-tri-point-nom', 'data-rp-tri-inconnu', '[data-rp-tri-transp]', 'data-rp-tri-transp'] }[v];
-          const groupes = !A ? null : [...document.querySelectorAll(A[0])].filter(vis).map((s) => ({
+          const groupes = [...document.querySelectorAll(A[0])].filter(vis).map((s) => ({
             nom: s.getAttribute(A[1]), inconnu: s.getAttribute(A[2]) === '1',
             transp: [...s.querySelectorAll(A[3])].map((t) => t.getAttribute(A[4])),
             titre: ((s.querySelector('h3') || {}).textContent || '').trim(), sousTitres: [...s.querySelectorAll('h4')].map((h) => h.textContent.trim()) }));
-          const ordre = v === 'colonne' ? ((document.querySelector('[data-retirer-ordre]') || { getAttribute: () => '' }).getAttribute('data-retirer-ordre')) : '';
           // Le titre de repli « Colis {transporteur} » d'une rangée dit SON transporteur (celui de son sous-groupe), jamais celui du point.
           const NOMS = { chronopost: 'Chronopost', mondialrelay: 'Mondial Relay', vinted: 'Vinted Go' };
           const titresFaux = !A ? [] : lignes.map((l) => { const g = l.closest(A[3]); const t = g ? g.getAttribute(A[4]) : ''; const titre = ((l.querySelector(v === 'vitrine' ? '[data-av-titre]' : '[data-rp-titre]') || {}).textContent || '').trim();
             const m = /^Colis (Chronopost|Mondial Relay|Vinted Go)/.exec(titre); return m && NOMS[t] && m[1] !== NOMS[t] ? { titre, t } : null; }).filter(Boolean);
-          return { codes, groupes, ordre, titresFaux, deborde: document.documentElement.scrollWidth > innerWidth + 1 };
+          return { codes, groupes, titresFaux, deborde: document.documentElement.scrollWidth > innerWidth + 1 };
         }, { v: vue, sel });
-        if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); const L0 = await pg.$({ vitrine: '[data-av-rangees]', tableau: '[data-rp-longue]', colonne: '[data-cc-colonne="retirer"]' }[vue]); if (L0) await L0.scrollIntoViewIfNeeded(); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `tri-${nom}.png`) }); }
+        if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); const L0 = await pg.$({ vitrine: '[data-av-rangees]', tableau: '[data-rp-longue]' }[vue]); if (L0) await L0.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `tri-${nom}.png`) }); }
         dit(r.codes.join(',') === ATTENDU.join(','), `${nom} : T1 les codes rangés par point (alphabétique), puis transporteur, point inconnu en dernier`, r.codes.join(','));
         dit(r.codes.length === ATTENDU.length && new Set(r.codes).size === r.codes.length && ATTENDU.every((c) => r.codes.includes(c)), `${nom} : T2 chaque code une fois, aucun caché`, r.codes.join(','));
-        if (r.groupes) {
+        {
           const noms = r.groupes.map((x) => x.nom);
           const boul = r.groupes.find((x) => /boulangerie/i.test(x.nom || ''));
           const su = r.groupes.find((x) => /super u/i.test(x.nom || ''));
@@ -216,7 +214,7 @@ let pur = null;
             && dernier && dernier.inconnu && /inconnu/i.test(dernier.titre) && r.groupes.slice(0, 3).every((x) => !x.inconnu),
             `${nom} : T3 un en-tête par point, un par transporteur dedans ; « Point relais inconnu » en dernier`, JSON.stringify(r.groupes).slice(0, 500));
           dit(!r.titresFaux.length, `${nom} : T3 « Colis {transporteur} » dit le transporteur du colis, pas celui du point`, JSON.stringify(r.titresFaux));
-        } else dit(r.ordre === 'point', `${nom} : T3 la colonne s'ouvre rangée « Point relais »`, r.ordre);
+        }
         dit(!r.deborde, `${nom} : T4 rien ne déborde`);
       });
       dit(!errs.length, `${nom} : T4 aucune erreur`, errs.join(' | ').slice(0, 200));

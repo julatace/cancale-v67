@@ -47,8 +47,7 @@ import { horairesDuPoint, texteHoraires, etatOuverture, phraseOuverture } from '
 import { CodeComptoir } from './ventes/AchatsVerre.jsx';   // (15 nov., Achats « Verre dépoli ») le code au comptoir, en très grand
 import { tr as trVA } from './i18n/index.js';
 import { texteContenu } from './contenuColis.js';
-import { ParPaquets } from './composants/ParPaquets.jsx';
-import { nomTriPoint, normTri, transporteurDuColis } from './retraitsVue.js';   // (7 déc.) le tri par point relais, puis transporteur   // (22 nov., latence) les longues listes de colis posées par paquets
+import { ParPaquets } from './composants/ParPaquets.jsx';   // (22 nov., latence) les longues listes de colis posées par paquets
 
 // (5 nov.) Le crochet d'une notification (`data-cible`, src/cibleNotif.js) : la clé
 // de la ligne EST son identité — « r:v:<tx> » / « r:c:<tx> » (achat Vinted),
@@ -685,20 +684,15 @@ function ColonneRetirerF({ vue: vueTout, C, Photo, gestes, detail, avecCarte: av
   // l'ordre (« Date limite » : le point au colis le plus pressé d'abord ; « Récents » : l'ordre de l'appelant)
   // et les points qu'il MASQUE. Un point masqué n'est jamais un colis caché sans trace : une ligne dit
   // « N point(s) masqué(s) » et les rend d'un toucher ; un colis du dernier jour n'est jamais masqué.
-  // (7 déc., Julien : « Pour les codes de retrait, tri quand même, par point de relais s'il te plaît et par transporteur ») « Point
-  // relais » devient l'ordre par défaut (remplace « Récents » du 9 nov.) : les points par leur nom (sans accents ni casse), le point
-  // inconnu en dernier ; dans un point, les colis par transporteur. « Récents » et « Date limite » restent à son toucher (« Récents »
-  // se range sous une valeur neuve, `recents` : l'ancien défaut posé n'empêche pas le nouveau).
-  const [ordre, setOrdreEtat] = React.useState(() => { try { const v = localStorage.getItem(PREF_ORDRE); return v === 'limite' ? 'limite' : v === 'recents' ? 'recent' : 'point'; } catch (_) { return 'point'; } });
-  const setOrdre = (o) => { setOrdreEtat(o); try { localStorage.setItem(PREF_ORDRE, o === 'recent' ? 'recents' : o); } catch (_) {} };
+  const [ordre, setOrdreEtat] = React.useState(() => { try { return localStorage.getItem(PREF_ORDRE) === 'limite' ? 'limite' : 'recent'; } catch (_) { return 'recent'; } });   // « Récents » par défaut (sa décision du 9 nov.)
+  const setOrdre = (o) => { setOrdreEtat(o); try { localStorage.setItem(PREF_ORDRE, o); } catch (_) {} };
   const [masques, setMasquesEtat] = React.useState(() => { try { const v = JSON.parse(localStorage.getItem(PREF_MASQUES) || '[]'); return new Set(Array.isArray(v) ? v.map(String) : []); } catch (_) { return new Set(); } });
   const setMasques = (m) => { setMasquesEtat(m); try { localStorage.setItem(PREF_MASQUES, JSON.stringify([...m])); } catch (_) {} };
   const pointsTous = (vue && vue.points) || [];
   const pressant = (p) => (p.arrives || []).some((c) => !c.horsCompte && Number.isFinite(c.jours) && c.jours <= 0);
   const masquesIci = pointsTous.filter((p) => !p.inconnu && masques.has(p.cle) && !pressant(p));
   const triLimite = (a, b) => (a.inconnu ? 1 : 0) - (b.inconnu ? 1 : 0) || (Number.isFinite(a.triPoint) ? a.triPoint : 99) - (Number.isFinite(b.triPoint) ? b.triPoint : 99);
-  const triNom = (a, b) => (a.inconnu ? 1 : 0) - (b.inconnu ? 1 : 0) || (nomTriPoint(a) < nomTriPoint(b) ? -1 : nomTriPoint(a) > nomTriPoint(b) ? 1 : 0) || (normTri(a.ville) < normTri(b.ville) ? -1 : normTri(a.ville) > normTri(b.ville) ? 1 : 0);
-  const points = (ordre === 'limite' ? [...pointsTous].sort(triLimite) : ordre === 'point' ? [...pointsTous].sort(triNom) : pointsTous).filter((p) => !masquesIci.includes(p));
+  const points = (ordre === 'limite' ? [...pointsTous].sort(triLimite) : pointsTous).filter((p) => !masquesIci.includes(p));
   const connus = points.filter((p) => !p.inconnu);
   const [choisi, setChoisi] = React.useState('');
   const [etatFond, setEtatFond] = React.useState('charge');
@@ -749,9 +743,7 @@ function ColonneRetirerF({ vue: vueTout, C, Photo, gestes, detail, avecCarte: av
   const premiere = new Set();   // le premier point rendu porte `data-relais-point` (les autres : `-suite`)
   // Une carte de point : en-tête (nom · adresse, transporteur commun lu, nombre) sur un fond légèrement différent.
   const cartePoint = (p, items, cleSec) => {
-    // (7 déc.) Dans un point, rangé « Point relais » : les colis par transporteur (le sien, pas dit en dernier), puis l'ordre reçu.
-    const rows0 = items.map((i) => i.x);
-    const rows = ordre === 'point' ? rows0.map((x, i) => ({ x, i, t: transporteurDuColis(x) })).sort((a, b) => (a.t ? 0 : 1) - (b.t ? 0 : 1) || (a.t < b.t ? -1 : a.t > b.t ? 1 : 0) || a.i - b.i).map((o) => o.x) : rows0;
+    const rows = items.map((i) => i.x);
     const tStats = [...new Set(rows.map((c) => cleStatTransporteur(c.transp)))];
     const tCommun = rows.length && rows.every((c) => c.transp && !c.trInconnu) && tStats.length === 1 && tStats[0] !== 'pas-lu' ? rows[0].transp : null;
     const ep = nombreEpingle(p);
@@ -811,7 +803,6 @@ function ColonneRetirerF({ vue: vueTout, C, Photo, gestes, detail, avecCarte: av
         {villes.map((v) => <button key={v.cle} type="button" className="vrm-seg-btn" aria-pressed={!!vChoisie && vChoisie.cle === v.cle} data-ville={v.cle} data-ville-n={v.n} data-ville-urgence={v.urgence} onClick={() => onVille && onVille(v.cle)}>{v.nom} <span className="vrm-seg-n">{v.n}</span></button>)}
       </div> : null}
       {points.filter((p) => !p.inconnu).length > 1 ? <div className="vrm-rpf-ordre vrm-seg" role="group" aria-label="Ordre des points" data-retirer-ordre={ordre}>
-        <button type="button" className="vrm-seg-btn" aria-pressed={ordre === 'point'} data-ordre="point" onClick={() => setOrdre('point')}>{trVA('retraits.p.pointRelais')}</button>
         <button type="button" className="vrm-seg-btn" aria-pressed={ordre === 'recent'} data-ordre="recent" onClick={() => setOrdre('recent')}>Récents</button>
         <button type="button" className="vrm-seg-btn" aria-pressed={ordre === 'limite'} data-ordre="limite" onClick={() => setOrdre('limite')}>Date limite</button>
       </div> : null}
