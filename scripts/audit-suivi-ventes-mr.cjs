@@ -82,7 +82,7 @@ const valeur = (l, k) => {
 const teste = (x, op) => {
   const i = op.indexOf('.'); const o = op.slice(0, i), v = op.slice(i + 1);
   if (o === 'eq') return x === v;
-  if (o === 'like' || o === 'ilike') { const re = new RegExp('^' + v.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*') + '$', o === 'ilike' ? 'i' : ''); return x != null && re.test(x); }
+  if (o === 'like' || o === 'ilike') { const re = require('./_like.cjs').likeRegex(v, o === 'ilike' ? 'i' : ''); return x != null && re.test(x); }
   if (o === 'in') return v.replace(/^\(|\)$/g, '').split(',').map((y) => y.replace(/^"|"$/g, '')).includes(x);
   if (o === 'is') return v === 'null' ? x == null : true;
   return true;
@@ -193,7 +193,7 @@ const LIGNES_SANS_CP = ['EXPEDITEUR : VENDEUR TEST', 'DESTINATAIRE : ACHETEUR TE
     const prise = Date.parse(l2 && l2.priseAt || '');
     dit(l2 && l2.essaiRes === 'ok' && l2.cp === '56000' && l2.etat === 'en_route' && Number.isFinite(prise) && new Date(prise).toISOString().startsWith('2026-11-11T16:33'), 'M3b l’ÉCHO prouve 56000 : pris en charge, daté du 1er évènement de route (11 nov. 17:33, pas la préparation ni le dernier)', J(l2 && { r: l2.essaiRes, cp: l2.cp, e: l2.etat, p: l2.priseAt }));
     dit(![...base.keys()].some((k) => /\|transp_/.test(k) && !/transp_pause/.test(k)), 'M4 jamais une ligne `transp_` : le colis de l’acheteur n’est jamais « à retirer » chez lui, rien ne sonne', J([...base.keys()].filter((k) => /transp_/.test(k))));
-    const tout = JSON.stringify([...base.entries()].filter(([k]) => !/email_bord_/.test(k)));
+    const tout = JSON.stringify([...base.entries()].filter(([k]) => !/email\\?_bord\\?_/.test(k)));
     dit(!tout.includes(POINT) && !tout.includes('ACHETEUR TEST') && !tout.includes('VANNES'), 'M5 le texte de l’étiquette n’est écrit nulle part (seuls les codes postaux)');
     const avant = appels.length;
     await passage(NOW + 40 * 60000);

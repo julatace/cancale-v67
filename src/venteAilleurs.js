@@ -94,6 +94,9 @@ export function ventesMainPropre(decisions, vendusVinted = null) {
     const d = decisions[id];
     if (!d || d.choix !== CHOIX_MAIN) continue;
     if (vendusVinted && typeof vendusVinted.has === 'function' && vendusVinted.has(String(id))) continue;
+    // (7 déc.) « Remis » d'une vente LEBONCOIN (src/lbcPlus.js `opsRemis`) : la décision sort la paire
+    // du stock, mais la vente est déjà comptée par sa ligne Leboncoin (`lbc:tx`) — la même paire, une fois.
+    if (d.via === 'remise-lbc') continue;
     const eur = Number(d.montant);
     if (!Number.isFinite(eur) || eur <= 0) continue;
     const t = DATE_OK.test(str(d.date)) ? Date.parse(str(d.date) + 'T12:00:00') : Date.parse(str(d.at));

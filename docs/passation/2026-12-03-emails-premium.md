@@ -76,3 +76,11 @@ Supabase → Authentication → Emails : **recoller les 6 modèles** (`supabase/
 notifications (`password_changed`, `email_changed`, `identity_linked`, `identity_unlinked`, `mfa_factor_enrolled`,
 `mfa_factor_unenrolled`). Les sujets ne changent pas. Les e-mails envoyés par VRM lui-même partent avec la nouvelle forme
 dès la fusion (rien à recoller).
+
+## 7 déc. — reprise sur main (tri des vieilles PR)
+
+`main` a reçu le 6 déc. ses propres pastilles de nature (`NATURES_MAIL`, `data-mail-filtre-nature` : tout, à traiter,
+non lus, ventes, colis, retraits, offres, achats) et un seul choix de compte. La rangée « types » de ce lot
+(`TYPES_VISIBLES`, `data-v2-mail-type`) faisait doublon : retirée, avec ses textes (`emails.types`, `emails.type.*`) et ses
+styles. Restent de ce lot : les e-mails envoyés (gabarit `api/_lib/mail-verre.js`, 12 modèles Supabase), le badge de sorte
+au coin de la marque et le n° de suivi / de commande en évidence. Le banc `emails-propre` M5 juge les pastilles de main.

@@ -46,7 +46,7 @@ function cartesLocales(o) {
   for (const regle of r.replace(/^--host-resolver-rules=/, '').split(',')) {
     const m = regle.trim().match(/^MAP\s+(\S+)\s+(127\.\d+\.\d+\.\d+|localhost):(\d+)$/i);
     if (!m) continue;
-    const motif = new RegExp('^' + m[1].replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^]*') + '$', 'i');
+    const motif = require('../_like.cjs').likeRegex(m[1], 'i');
     out.push({ motif, port: Number(m[3]) });
   }
   return out;

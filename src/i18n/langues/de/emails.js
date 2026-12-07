@@ -162,11 +162,4 @@ export default {
   "emails.arelier.pourquoi": "Einmal verknüpft, liest VRM Codes und Etiketten.",
   "emails.ref.suivi": "Sendung",
   "emails.ref.commande": "Bestellung",
-  "emails.types": "Nach Typ filtern",
-  "emails.type.ventes": "Verkäufe",
-  "emails.type.achats": "Käufe",
-  "emails.type.codes": "Abholungen",
-  "emails.type.offres": "Angebote",
-  "emails.type.colis": "Pakete",
-  "emails.type.autres": "Andere",
 };

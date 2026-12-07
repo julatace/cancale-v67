@@ -11,11 +11,11 @@ import LigneOrdinateur from '../aDistance/LigneOrdinateur.jsx';   // (22 nov., e
 import LigneLectureAncienne from './LigneLectureAncienne.jsx';
 import { AlerteGroupee } from './AlertesGroupees.jsx';   // (30 nov.) les alertes d'Aujourd'hui en une ligne   // (27 nov.) « Vestiaire pas lu depuis 5 jours », une fois
 import { poserIcone, iconePosee } from '../natif/index.js';   // les glyphes des composants = les tracés de l'app (posés ici : le morceau natif part à la demande)
-import { chiffresAujourdhui, statsPeriodes, dernieresVentes, alerteDuJour, courbe30, parCompteEtSite, vrmDuJour, capteDuJour, releveParPeriode } from './modele.js';
+import { chiffresAujourdhui, statsPeriodes, dernieresVentes, alerteDuJour, courbe30, courbeMois, bornesFenetre, chiffresFenetre, parCompteEtSite, vrmDuJour, capteDuJour, releveParPeriode } from './modele.js';
 import { useCartes } from './cartes.js';
 import { fusionner } from '../capteNotif/arrivee.js';
 import { useLectures, lignesReleve } from './lectures.js';   // (21 nov.) partagées avec Statistiques
-import { progressionObjectif, joursRestantsMois, lireSaisieObjectif, objectifAEnregistrer } from '../objectifMois.js';
+import { progressionObjectif, joursRestantsMois, lireSaisieObjectif, objectifAEnregistrer, resteObjectif, resteEnVentes } from '../objectifMois.js';
 import { raisonCourte, bornesPeriode } from '../design/carteChiffres.js';
 import { localeCourante } from '../i18n/index.js';
 import { delaisPar, margesPar } from '../statsVentes.js';
@@ -24,6 +24,7 @@ import { lireValeurStock } from '../coutVente.js';
 import { lireStockValeur, EVT_STOCK_VALEUR } from '../stockValeurAffiche.js';
 import { lireVuesFavoris, EVT_VUES_FAVORIS } from '../vuesFavoris.js';
 import { lirePriorite, rangeeAujourdhui, EVT_REPUB_PRIORITE } from '../republierPriorite.js';   // (21 nov., prio-recherche)
+import CalendrierSemaine from '../calendrierSemaine/CalendrierSemaine.jsx';   // (23 nov., lot calendrier-semaine) les 7 prochains jours des colis
 
 const SEL_TOUT = { site: 'toutes', compte: null, periode: null };
 const JOUR = 86400000;
@@ -41,33 +42,15 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
   const moisAvant = new Date(new Date(maintenant).getFullYear(), new Date(maintenant).getMonth() - 1, 1).toLocaleDateString(localeCourante(), { month: 'long' });
   // Toucher un chiffre ouvre Argent sur la période (le graphique du CA retient `vrm_compta_periode` : semaine ou mois).
   const ouvrirPeriode = (p) => { try { localStorage.setItem('vrm_compta_periode', p === 'mois' ? 'mois' : 'semaine'); } catch (_) {} if (onNav) onNav('compta'); };
-  const courbe = { jours: courbe30({ valeur: (id, p) => valeurSel(id, p, SEL_TOUT), maintenant }) };
+  // (7 déc., jour-ventes) `duMois` : les jours du 1er à aujourd'hui, tous (le 31, le 1er tombait hors des 30 jours).
+  const courbe = { jours: courbe30({ valeur: (id, p) => valeurSel(id, p, SEL_TOUT), maintenant }), duMois: courbeMois({ valeur: (id, p) => valeurSel(id, p, SEL_TOUT), maintenant }) };
   // (22 nov., style-clarte — le tableau de bord) LES FENÊTRES 7 ET 30 JOURS du graphique : chaque total DEMANDÉ au propriétaire
   // (`valeurSel` sur { de, a }), jamais une somme des barres ; la fenêtre d'avant (même longueur) pour l'écart nommé.
   // (22 nov. soir, maquettes de Julien) « Mois » : du 1er à maintenant, comparé au mois d'avant coupé au MÊME jour et à la même heure.
-  const bornesFen = (jours) => {
-    const minuit = new Date(maintenant); minuit.setHours(0, 0, 0, 0);
-    if (jours === 'mois') {
-      const de = new Date(minuit); de.setDate(1);
-      const avant = new Date(de.getFullYear(), de.getMonth() - 1, 1);
-      const finAvant = Math.min(de.getTime(), avant.getTime() + (maintenant - de.getTime()));
-      return { p: { de: de.getTime(), a: maintenant + 1, label: '' }, pa: { de: avant.getTime(), a: finAvant, label: '' } };
-    }
-    const de = new Date(minuit); de.setDate(de.getDate() - (jours - 1));
-    const avant = new Date(de); avant.setDate(avant.getDate() - jours);
-    return { p: { de: de.getTime(), a: maintenant + 1, label: '' }, pa: { de: avant.getTime(), a: de.getTime(), label: '' } };
-  };
+  const bornesFen = (jours) => bornesFenetre(jours, maintenant);
   const fen = (jours) => {
     const { p, pa } = bornesFen(jours);
-    const V = valeurSel('vendu', p, SEL_TOUT) || {}, N = valeurSel('ventes', p, SEL_TOUT) || {}, Bb = valeurSel('brut', p, SEL_TOUT) || {}, A = valeurSel('vendu', pa, SEL_TOUT) || {};
-    const nV = N.valeur == null || N.partiel ? null : N.valeur;
-    const brut = Bb.valeur == null || (Number.isFinite(Bb.n) && nV != null && nV > Bb.n && Bb.n === 0) ? null : Bb.valeur;
-    const couv = brut != null && Number.isFinite(Bb.n) && nV != null && nV > Bb.n ? `${Bb.n}/${nV}` : '';
-    const ecart = V.valeur != null && !V.partiel && A.valeur != null && !A.partiel && A.valeur > 0 ? Math.round(((V.valeur - A.valeur) / A.valeur) * 100) : null;
-    return { vendu: V.valeur == null ? null : V.valeur, partiel: !!V.partiel, raison: V.valeur == null ? raisonCourte(V) : '', ventes: N.valeur == null ? null : N.valeur, ventesPartiel: !!N.partiel,
-      brut, brutCouv: couv, ecart, manque: nV != null && Number.isFinite(Bb.n) ? Math.max(0, nV - Bb.n) : null,
-      // (27 nov.) Les ventes de la fenêtre SANS prix d'achat (faites : finalisées + en cours, sinon finalisées) — « N prix manquants ».
-      prixManquants: Bb.vendus && Number.isFinite(Bb.vendus.prixManquants) ? Bb.vendus.prixManquants : Number.isFinite(Bb.prixManquants) ? Bb.prixManquants : null };
+    return chiffresFenetre({ V: valeurSel('vendu', p, SEL_TOUT), N: valeurSel('ventes', p, SEL_TOUT), Bb: valeurSel('brut', p, SEL_TOUT), A: valeurSel('vendu', pa, SEL_TOUT), raisonCourte });
   };
   courbe.fenetres = { 7: fen(7), 30: fen(30), mois: fen('mois') };
   courbe.joursMois = new Date(maintenant).getDate();   // le nombre de jours du mois écoulés (la fenêtre « Mois » du graphique)
@@ -89,8 +72,9 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
   const comptes = parCompteEtSite({ lignes: lignesV || null, valeur: valeurSel });
   // L'objectif du mois (src/objectifMois.js).
   const type = O.mois ? O.mois.type : 'ca';
+  // (23 nov., lot objectif-mois) `enregistrer(saisie, type)` : le TYPE est son choix (Vendu ou Bénéfice), le reste inchangé.
   const base = { type, cible: O.mois ? O.mois.valeur : null, jours: joursRestantsMois(maintenant).jours,
-    enregistrer: (saisie) => { const v = lireSaisieObjectif(type, saisie); if (v == null) return false; const r = objectifAEnregistrer(O.brut, { type, valeur: v }, maintenant); if (!r) return false; O.poser(r); return true; },
+    enregistrer: (saisie, t = type) => { const v = lireSaisieObjectif(t, saisie); if (v == null) return false; const r = objectifAEnregistrer(O.brut, { type: t, valeur: v }, maintenant); if (!r) return false; O.poser(r); return true; },
     retirer: () => { const r = objectifAEnregistrer(O.brut, null, maintenant); if (r) O.poser(r); } };
   let objectif;
   if (!O.mois) objectif = { ...base, etat: 'aucun' };
@@ -98,6 +82,20 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
     const x = O.valeur(O.mois); const prog = progressionObjectif(O.mois, x);
     objectif = !prog || prog.pct == null ? { ...base, etat: x && x.raison === 'encours' ? 'encours' : 'passu', raison: raisonCourte(x || {}) || '', valeur: null, pct: null }
       : { ...base, etat: 'lu', valeur: prog.valeur, pct: prog.pct, partiel: !!prog.partiel, atteint: !!prog.atteint };
+    // (23 nov., lot objectif-mois) CE QUI RESTE, en € et en ventes moyennes (src/objectifMois.js `resteEnVentes`) :
+    // la moyenne du MOIS, sur les ventes qui portent le chiffre — `nCout` (au prix d'achat connu) pour le bénéfice, le
+    // nombre de ventes LU EN ENTIER pour le vendu ; les ventes sans prix d'achat sont NOMMÉES (`sansPrix`).
+    if (objectif.etat === 'lu') {
+      const r = resteObjectif(prog, maintenant);
+      const N = type === 'benefice' ? x || {} : valeurSel('ventes', 'mois', SEL_TOUT) || {};
+      const mois = type === 'benefice' ? { n: N.n, nCout: N.nCout } : { n: N.valeur != null && !N.partiel ? N.valeur : null };
+      const rv = resteEnVentes(prog, mois, maintenant);
+      objectif.reste = r && !r.atteint ? r.reste : null;
+      objectif.resteAuPlus = !!(r && r.auPlus);
+      objectif.ventesRestantes = rv && rv.ventes != null && !rv.atteint ? rv.ventes : null;
+      objectif.ventesAuPlus = !!(rv && rv.auPlus);
+      objectif.sansPrix = rv ? rv.sansPrix : 0;
+    }
   }
   const v = (id, p = null) => valeurSel(id, p, SEL_TOUT) || {};
   // STOCK EN LIGNE : le nombre en ligne (`enligne`), la valeur au prix d'achat publiée par Annonces (`lireValeurStock` :
@@ -129,7 +127,7 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
     avenir: { valeur: avenir.valeur == null ? null : avenir.valeur, partiel: !!avenir.partiel, raison: avenir.valeur == null ? raisonCourte(avenir) : '' } } };
 }
 
-const Mo = Object.freeze({ chiffresAujourdhui, statsPeriodes, dernieresVentes, alerteDuJour, courbe30, parCompteEtSite, vrmDuJour, capteDuJour, fusionner });
+const Mo = Object.freeze({ chiffresAujourdhui, statsPeriodes, dernieresVentes, alerteDuJour, courbe30, courbeMois, bornesFenetre, chiffresFenetre, parCompteEtSite, vrmDuJour, capteDuJour, fusionner });
 
 export default function AujourdhuiBranche({ calculer = null, alerte = null, ventes = null, outils = null, ...reste }) {
   if (reste.Icon && !iconePosee()) poserIcone(reste.Icon);
@@ -139,6 +137,7 @@ export default function AujourdhuiBranche({ calculer = null, alerte = null, vent
   React.useEffect(() => { window.addEventListener(EVT_STOCK_VALEUR, publie); window.addEventListener(EVT_VUES_FAVORIS, publie); window.addEventListener(EVT_REPUB_PRIORITE, publie);
     return () => { window.removeEventListener(EVT_STOCK_VALEUR, publie); window.removeEventListener(EVT_VUES_FAVORIS, publie); window.removeEventListener(EVT_REPUB_PRIORITE, publie); }; }, []);
   const L = useLectures(outils);
+  const [semaine, setSemaine] = React.useState(false);
   let plus = {};
   try { plus = typeof calculer === 'function' ? (calculer(Mo) || {}) : {}; } catch (_) { plus = {}; /* pas su ⇒ l'écran dit « — » */ }
   if (plus.plus) { try { const E = cartesEnPlus(plus.plus, { releve: L.releve, extras: L.extras, outils, onNav: reste.onNav }); plus = { ...plus, ...E, chiffres: { ...(plus.chiffres || {}), ...E.chiffresPlus } }; delete plus.chiffresPlus; } catch (_) { /* pas su ⇒ les cartes disent « — » */ } delete plus.plus; }
@@ -151,9 +150,10 @@ export default function AujourdhuiBranche({ calculer = null, alerte = null, vent
   // (30 nov., décision de Julien « ok fais tout ») L'ordinateur et la lecture ancienne vont dans la feuille « N choses à régler »
   // (src/aujourdhui/AlertesGroupees.jsx) : plus une ligne qui paraît puis disparaît au-dessus des cartes.
   return <><AlerteGroupee cle="ordinateur"><LigneOrdinateur onNav={reste.onNav} Icon={reste.Icon}/></AlerteGroupee><AlerteGroupee cle="lecture-ancienne"><LigneLectureAncienne Icon={reste.Icon}/></AlerteGroupee>
-    <Aujourdhui {...reste} {...plus} teteDroite={reste.Icon ? <TeteDroite Icon={reste.Icon}/> : null} enDirect={<EnDirect lieu="journee"/>} ligneOrdi={null} ligneLecture={null} alerte={a} ventes={v} capte={capte} vrm={vrm} cartes={cartes}
+    <Aujourdhui {...reste} {...plus} semaine={outils && typeof outils.load === 'function' ? { ouvrir: () => setSemaine(true) } : null} teteDroite={reste.Icon ? <TeteDroite Icon={reste.Icon}/> : null} enDirect={<EnDirect lieu="journee"/>} ligneOrdi={null} ligneLecture={null} alerte={a} ventes={v} capte={capte} vrm={vrm} cartes={cartes}
     onDorment={outils && outils.vue ? () => { outils.vue('dorment'); if (reste.onNav) reste.onNav('cat_annonces'); } : null}
     aRepublier={(() => { const r = outils && outils.uid ? rangeeAujourdhui(lirePriorite(outils.uid())) : null;
       return r && outils.vue ? { ...r, ouvrir: () => { outils.vue('arepublier'); try { window.dispatchEvent(new CustomEvent('vrm:vue', { detail: 'arepublier' })); } catch (_) {} if (reste.onNav) reste.onNav('cat_annonces'); } } : null; })()}
-    onAVenir={outils && outils.aVenir ? () => outils.aVenir() : null}/></>;
+    onAVenir={outils && outils.aVenir ? () => outils.aVenir() : null}/>
+    {semaine ? <CalendrierSemaine onFermer={() => setSemaine(false)} load={outils.load} onNav={reste.onNav} Icon={reste.Icon}/> : null}</>;
 }

@@ -1,5 +1,6 @@
 // Repro : Annonces → 1re rangée → Échap → la loupe s'ouvre-t-elle avec le N° ? Puis Argent.
 // node repro-loupe.cjs <racine du dépôt> <dist> <largeur> <préfixe des captures>
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path');
 const RAC = process.argv[2];
 require(path.join(RAC, 'scripts/bancs/_porte-banc.cjs'));

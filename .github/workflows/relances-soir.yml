@@ -1,0 +1,43 @@
+name: Relances du passage du soir
+# (5 déc., lot 1 du chantier « VRM prêt pour des milliers de vendeurs »)
+# Un passage du cron ne sert que quelques centaines de vendeurs (240 s, ~10 s
+# chacun) ; le plan gratuit de Vercel ne le lance qu'une fois par jour. GitHub
+# le RELANCE donc toutes les 30 min, de 18:00 à 20:30 (heure de Paris). La route
+# (api/ship-reminders.js, `?relance=1`) :
+#   · ne refait aucun vendeur déjà fait ce jour-là (curseur du jour) ;
+#   · ne chevauche jamais un autre passage du même moment (bail) ;
+#   · ne refait aucune tâche globale (e-mails de l'essai, Stripe, purges, sondes) ;
+#   · hors de sa fenêtre (18 h – 21 h 30, heure de Paris), ne fait rien et le dit.
+# Les heures ci-dessous sont en UTC : elles couvrent l'hiver ET l'été (la route
+# tranche à l'heure de Paris) ; les crons de GitHub peuvent glisser de 10-20 min.
+# Le dépôt est PUBLIC : le journal n'affiche que des NOMBRES (jamais un vendeur).
+# Sans le secret `CRON_SECRET` (Settings → Secrets and variables → Actions),
+# rien n'est appelé et le journal le dit.
+on:
+  schedule:
+    - cron: '7,37 16-19 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: relances-soir
+  cancel-in-progress: false
+jobs:
+  relance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Relancer le passage (soir)
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET absent des secrets GitHub : aucune relance n'est demandée."
+            exit 0
+          fi
+          code=$(curl -sS -o reponse.json -w '%{http_code}' -m 300 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://vrm.center/api/ship-reminders?moment=soir&relance=1")
+          echo "HTTP $code"
+          node -e "const r=require('./reponse.json'); const l=r.lot||{}; console.log(JSON.stringify({ok:r.ok,saute:r.saute||null,heureParis:r.heureParis,traites:l.traites,dejaFaits:l.dejaFaits,restants:l.restants,budgetAtteint:l.budgetAtteint,echecs:r.echecs}))" || true
+          test "$code" = "200"

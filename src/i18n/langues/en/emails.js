@@ -162,11 +162,4 @@ export default {
   "emails.arelier.pourquoi": "Once linked, VRM reads codes and labels.",
   "emails.ref.suivi": "Tracking",
   "emails.ref.commande": "Order",
-  "emails.types": "Filter by type",
-  "emails.type.ventes": "Sales",
-  "emails.type.achats": "Purchases",
-  "emails.type.codes": "Pickups",
-  "emails.type.offres": "Offers",
-  "emails.type.colis": "Parcels",
-  "emails.type.autres": "Other",
 };

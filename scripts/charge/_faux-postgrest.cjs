@@ -79,7 +79,7 @@ function metaDe(row) {
   if (row.__meta === undefined) Object.defineProperty(row, '__meta', { value: vrmMeta(row.id, row.data), writable: true, enumerable: false });
   return row.__meta;
 }
-const likeRe = (p, ci) => new RegExp('^' + p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*') + '$', ci ? 'is' : 's');
+const likeRe = (p, ci) => require('../_like.cjs').likeRegex(p, ci ? 'is' : 's');   // (4 déc., R9) vraie règle de LIKE, `\_` compris
 function contient(a, b) {
   if (b === null || typeof b !== 'object') return a === b || (a != null && typeof a !== 'object' && String(a) === String(b));
   if (Array.isArray(b)) { if (!Array.isArray(a)) return false; return b.every((x) => a.some((y) => contient(y, x))); }

@@ -12,11 +12,12 @@
 //   · Lots : « Répartir » — somme fausse ⇒ « Reste » et Enregistrer grisé ; rien
 //     n'est écrit avant SON clic + confirmation ; « Annuler » rend l'état d'avant.
 // 390 tactile clair, 390 sombre, 1512 clair, 1512 sombre ; captures z-aso-*.png.
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path'), fs = require('fs'), http = require('http');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { servir } = require('./_minipgrest.cjs');
 const sc = require('./_scenario-colis.cjs');
-const DIST = path.join(__dirname, '..', '..', 'dist'), SC = __dirname, PORT = 4417;
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist'), SC = __dirname, PORT = 4417;
 const J = 86400e3, U = sc.UID[0], NOW = Date.now(), iso = (ms) => new Date(ms).toISOString();
 const sec = (ms) => Math.floor(ms / 1000);
 const SESSION = { access_token: 'jeton-de-banc', refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: '11111111-2222-3333-4444-555555555555', email: 'camille.martin@exemple.test' } };
@@ -71,7 +72,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(SC, `z-aso-${nom}.p
 
 async function passe(b, nom, ctxOpts, sombre) {
   console.log(`\n── ${nom}`);
-  const ctx = await b.newContext({ ...ctxOpts, colorScheme: sombre ? 'dark' : 'light' });
+  const ctx = await b.newContext({ locale: 'fr-FR', ...ctxOpts, colorScheme: sombre ? 'dark' : 'light' });
   const pg = await ctx.newPage();
   const errs = [], ecrits = [];
   const ROWS = rows(sombre);
@@ -108,7 +109,8 @@ async function passe(b, nom, ctxOpts, sombre) {
   dit(await outils.count() === 1, `${nom} · « … » ouvre les trois entrées sous la carte d'Achats`);
   if (!(await outils.count())) { await pg.screenshot({ path: path.join(SC, `z-aso-${nom}-ko.png`), fullPage: true }); console.log(errs.slice(0, 3).join('\n')); await ctx.close(); return; }
   const cibles = await pg.$$eval('[data-aso-ouvrir]', (els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
-  dit(cibles.length === 3 && cibles.every((h) => h >= 44), `${nom} · entrées à 44 px au doigt`, JSON.stringify(cibles));
+  // (6 déc., import-achats-csv) une 4ᵉ entrée « Importer un fichier » s'ajoute aux trois.
+  dit(cibles.length >= 3 && cibles.every((h) => h >= 44), `${nom} · entrées à 44 px au doigt`, JSON.stringify(cibles));
   await capture(pg, `${nom}-ecran`);
 
   // ── Fournisseurs (5 nov.) : les personnes QU'IL crée — aucun vendeur Vinted
@@ -184,7 +186,9 @@ async function passe(b, nom, ctxOpts, sombre) {
   const ok2 = pg.locator('button:not([data-aso-enregistrer])', { hasText: /^Enregistrer$/ });
   dit(await ok2.count() >= 1, `${nom} · une confirmation liste les montants avant d'écrire`);
   await ok2.last().click().catch(() => {});
-  await pg.waitForTimeout(700);
+  // (3 déc.) Attendre l'écriture elle-même (§6.5, jamais un délai fixe) : en CI, à 1512, 700 ms lisaient avant
+  // l'écriture (le lot disait « réparti » à la ligne suivante). Rien n'écrit ⇒ 8 s puis le contrôle dit rouge.
+  await pg.waitForFunction(() => { try { const f = JSON.parse(localStorage.getItem('vinted_annonce_numeros') || '{}') || {}; return !!(f.pa4 && f.pa4.buyPrice === '40,00') && !!localStorage.getItem('vrm_repartitions_lots'); } catch (_) { return false; } }, null, { timeout: 8000 }).catch(() => {});
   const ecr = await pg.evaluate(() => { const f = JSON.parse(localStorage.getItem('vinted_annonce_numeros') || '{}'); const j = JSON.parse(localStorage.getItem('vrm_repartitions_lots') || '{}'); return { a: f.pa3 && f.pa3.buyPrice, b: f.pa4 && f.pa4.buyPrice, lot: f.pa3 && f.pa3.buyFrom && f.pa3.buyFrom.lot, j: !!j['9100003'] }; });
   dit(ecr.a === '50,00' && ecr.b === '40,00' && ecr.lot === true && ecr.j, `${nom} · enregistré : N°3 50 €, N°4 40 €, journal gardé`, JSON.stringify(ecr));
   await pg.locator('[data-aso-repartir="9100003"]').waitFor({ timeout: 5000 }).catch(() => {});

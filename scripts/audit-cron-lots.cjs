@@ -34,7 +34,7 @@ const MUTATIONS = {
   'oubliés de la veille pas en premier': [[LIB, 'const prioritaires = veilleIncomplete ?', 'const prioritaires = false ?']],
   'ordre fixe': [[LIB, 'createHash(\'sha256\').update(`${jour}|${o}`)', 'createHash(\'sha256\').update(`${o}`)']],
   'écrit sur une lecture ratée': [[LIB, 'const peutEcrire = curseurJour !== undefined;', 'const peutEcrire = true;']],
-  'tâches globales après les vendeurs': [[CRON, '    let relances = null;\n    if (!soir && !reveil) { try { relances = await passageRelances(', '    let relances = null;\n    await new Promise((ok) => setTimeout(ok, 0));\n    if (!soir && !reveil) await lotFini; if (!soir && !reveil) { try { relances = await passageRelances('], [CRON, '    const lot = await passerVendeurs({', '    let finir; const lotFini = new Promise((ok) => { finir = ok; });\n    const lot = await passerVendeurs({'], [CRON, '    const { bilans, echecs } = lot;', '    const { bilans, echecs } = lot; finir();']],
+  'tâches globales après les vendeurs': [[CRON, '    let relances = null;\n    if (globales && !soir && !reveil) { try { relances = await passageRelances(', '    let relances = null;\n    await new Promise((ok) => setTimeout(ok, 0));\n    if (!soir && !reveil) await lotFini; if (globales && !soir && !reveil) { try { relances = await passageRelances('], [CRON, '    const lot = await passerVendeurs({', '    let finir; const lotFini = new Promise((ok) => { finir = ok; });\n    const lot = await passerVendeurs({'], [CRON, '    const { bilans, echecs } = lot;', '    const { bilans, echecs } = lot; finir();']],
   'échec noté fait': [[LIB, 'if (reussi) faits.push(o); else enEchec.push(o);', 'faits.push(o);']],
   'cron sans bail': [[CRON, "if (bail.pris === false) { res.status(200)", "if (false) { res.status(200)"]],
   'bail jamais échu': [[LIB, "d.jeton !== jeton && Number(d.jusqua) > maintenant", "d.jeton !== jeton"]],
@@ -163,7 +163,7 @@ const NEUTRE = '00000000-0000-0000-0000-000000000000';
   const cur1 = jour ? lignes.get(`${NEUTRE}|cron_curseur_matin_${jour}`) : null;
   const premierVendeur = p1.j.findIndex((x) => x.owner && OWNERS.includes(x.owner) && !/id=eq\.main&select=owner/.test(x.u));
   const idx = (re) => p1.j.findIndex((x) => re.test(x.u));
-  const globales = { veille: idx(/id=like\.plantage_/), mesures: idx(/id=like\.mesures_jour_/), html: idx(/email_html_/) };
+  const globales = { veille: idx(/id=like\.plantage\\?_/), mesures: idx(/id=like\.mesures_jour_/), html: idx(/email_html_/) };
   vrai(c1.relances != null && c1.veille != null && c1.purgeHtml != null && c1.lenteurs != null && c1.purgeMesures != null, 'L3 les cinq tâches globales sont faites et dites dans la réponse');
   vrai(premierVendeur > 0 && Object.values(globales).every((i) => i >= 0 && i < premierVendeur), `L3 elles passent AVANT le premier vendeur (${JSON.stringify(globales)} < ${premierVendeur})`);
   vrai(c1.lot && c1.lot.budgetAtteint === true && c1.lot.restants > 0 && c1.lot.traites > 0 && p1.vendeurs.length < 50, `L3 le budget arrête le passage (${c1.lot && c1.lot.traites} faits, ${c1.lot && c1.lot.restants} restants)`);
@@ -193,6 +193,43 @@ const NEUTRE = '00000000-0000-0000-0000-000000000000';
   lignes.set(`${NEUTRE}|cron_bail_matin`, { jeton: 'un-autre', jusqua: Date.now() - 1000, rev: 9 });
   const q4 = await appel();
   vrai(q4.res.corps && q4.res.corps.lot, 'L4 un bail ÉCHU (passage coupé net) ne bloque pas : repris');
+
+  // ── L5 (5 déc., lot 4 « milliers de vendeurs ») : le curseur SURVIT au créneau ─────────────
+  //    Un passage « réveil » de 7 h 07 (UTC) coupé par son budget : les vendeurs qu'il n'a pas
+  //    atteints passent EN TÊTE du créneau de 7 h 37 (avant : son curseur était oublié).
+  for (const k of [...lignes.keys()]) if (/cron_curseur_|cron_bail_/.test(k)) lignes.delete(k);
+  const vraiNow = Date.now;
+  const T = Date.parse(new Date().toISOString().slice(0, 10) + 'T07:07:00Z');
+  const appelA = async (t, query) => { Date.now = () => t + (vraiNow() - depart); const depart = vraiNow(); try { const res = { code: 0, corps: null, setHeader() {}, status(c) { this.code = c; return this; }, json(x) { this.corps = x; return this; } }; const n0 = journal.length; await cron({ method: 'GET', query, headers: { authorization: 'Bearer secret-cron' } }, res); const j = journal.slice(n0); return { res, ordre: [...new Set(j.filter((x) => x.owner && OWNERS.includes(x.owner)).map((x) => x.owner))] }; } finally { Date.now = vraiNow; } };
+  process.env.VRM_CRON_BUDGET_MS = '400';
+  const rL5a = await appelA(T, { moment: 'reveil' });
+  const faitsL5 = new Set(((rL5a.res.corps || {}).bilans || []).filter((b) => !b.erreur && !b.reporte).map((b) => b.owner));
+  const oubliesL5 = OWNERS.filter((o) => !faitsL5.has(o));
+  process.env.VRM_CRON_BUDGET_MS = '600000';
+  const rL5b = await appelA(T + 30 * 60000, { moment: 'reveil' });
+  const teteL5 = rL5b.ordre.slice(0, oubliesL5.length);
+  vrai(rL5a.res.corps && rL5a.res.corps.lot && rL5a.res.corps.lot.budgetAtteint === true && oubliesL5.length > 0, `L5 le créneau de 7 h 07 est coupé par son budget (${oubliesL5.length} vendeurs pas atteints)`);
+  vrai(oubliesL5.length > 0 && teteL5.length === oubliesL5.length && teteL5.every((o) => oubliesL5.includes(o)) && (rL5b.res.corps.lot || {}).prioritaires === oubliesL5.length, `L5 le créneau de 7 h 37 les sert EN PREMIER (${(rL5b.res.corps.lot || {}).prioritaires} prioritaires)`, JSON.stringify({ oubliesL5: oubliesL5.length, prio: (rL5b.res.corps.lot || {}).prioritaires }));
+
+  // ── L6 (5 déc., lot 5 « milliers de vendeurs ») : la concurrence RÉELLE ne dépasse jamais 8 ─────────
+  //    Chaque vendeur est abandonné à 30 ms (`VRM_CRON_VENDEUR_MS`) alors que ses lectures durent 25 ms
+  //    chacune : avant, chaque abandon libérait la place et un NOUVEAU vendeur démarrait pendant que l'ancien
+  //    tournait encore (en vol : bien plus que 8). On compte les vendeurs qui ont une requête en vol.
+  for (const k of [...lignes.keys()]) if (/cron_curseur_|cron_bail_/.test(k)) lignes.delete(k);
+  process.env.VRM_CRON_BUDGET_MS = '600000'; process.env.VRM_CRON_VENDEUR_MS = '30';
+  const avantFetch = global.fetch; const enVol = new Map(); let maxEnVol = 0;
+  global.fetch = async (url, o = {}) => {
+    const own = (/[?&]owner=eq\.([0-9a-f-]{36})/.exec(decodeURIComponent(String(url))) || [])[1] || null;
+    const suivi = own && OWNERS.includes(own);
+    if (suivi) { enVol.set(own, (enVol.get(own) || 0) + 1); maxEnVol = Math.max(maxEnVol, enVol.size); }
+    try { return await avantFetch(url, o); } finally { if (suivi) { const n = enVol.get(own) - 1; if (n) enVol.set(own, n); else enVol.delete(own); } }
+  };
+  const rL6 = await appel();
+  global.fetch = avantFetch; delete process.env.VRM_CRON_VENDEUR_MS;
+  const lotL6 = (rL6.res.corps || {}).lot || {};
+  vrai(lotL6.reportes > 0, `L6 des vendeurs sont bien abandonnés à 30 ms (${lotL6.reportes} reportés)`);
+  vrai(maxEnVol <= 8, `L6 jamais plus de 8 vendeurs en vol à la fois, abandonnés compris (max mesuré : ${maxEnVol})`);
+  vrai(!(rL6.res.corps.bilans || []).some((b) => b.reporte && (lignes.get(`${NEUTRE}|cron_curseur_matin_${jour}`) || { faits: [] }).faits.includes(b.owner)), 'L6 un vendeur abandonné n’est jamais noté « fait » (il est repris ensuite)');
 
   console.log(`\n${ko ? '❌' : '✅'} ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

@@ -60,6 +60,10 @@
       "destination": "/api/ebay?mode=callback"
     },
     {
+      "source": "/api/ebay-direct",
+      "destination": "/api/ebay?mode=direct"
+    },
+    {
       "source": "/api/ebay-deletion",
       "destination": "/api/ebay?mode=deletion"
     },

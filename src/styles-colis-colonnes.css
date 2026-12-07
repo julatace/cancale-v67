@@ -2,7 +2,6 @@
    Ordinateur : quatre colonnes « surface » côte à côte, cartes blanches dedans.
    Téléphone : les mêmes groupes empilés, cartes au doigt (44 px).
    Couleur rare (§7) : l'ambre seulement sur la ligne d'un geste dû. */
-.vrm-cc { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 4px 0 22px; }
 .vrm-cc-col { background: var(--vrm-surface, #FFFFFF); border-radius: 12px; padding: 14px; min-width: 0; display: flex; flex-direction: column; }
 .vrm-cc-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .vrm-cc-tete h2 { margin: 0; font-size: 17px !important; font-weight: 700 !important; letter-spacing: -.01em; line-height: 1.2; color: var(--vrm-ink, #1D1D1F); }
@@ -41,7 +40,6 @@ button.vrm-cc-carte:focus-visible { outline: 2px solid var(--vrm-focus, #16181D)
 .vrm-screen-head-sous { flex-basis: 100%; font-size: 15px; color: var(--vrm-muted, #6E6E73); margin-top: 6px; line-height: 1.35; }
 
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
-  .vrm-cc { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; margin-top: 8px; }
   .vrm-cc-carte { min-height: 0; }
 }
 

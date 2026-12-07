@@ -311,7 +311,7 @@ const ouvrirFiche = async (pg, n, attendre = null) => {
       // Les lectures de CE chantier (la loupe : conversations ; la fiche : bordereaux par SA
       // transaction, suivis par SON n°). (Colis / Ma journée lisent encore `email_track_*`
       // par `select=id,data` — mesuré le 6 nov., pas de cette branche.)
-      const miennes = lectures.filter((u) => /harvest_[^&]*_conv_/.test(u) || /email_bord_[^&]*&data->>transaction=in\./.test(u) || /email_track_[^&]*&data->>suivi=in\./.test(u));
+      const miennes = lectures.filter((u) => /harvest_[^&]*_conv_/.test(u) || /email\\?_bord\\?_[^&]*&data->>transaction=in\./.test(u) || /email_track_[^&]*&data->>suivi=in\./.test(u));
       const lourdes = miennes.filter((u) => /select=(data|id,data)(&|$)/.test(u));
       dit(miennes.length >= 3 && !lourdes.length, `G ${TT} conversations, bordereaux, suivis : lus projetés (jamais select=data)`, lourdes[0] || miennes.length);
       dit(!errs.length, `G ${TT} aucune erreur de page`, errs[0]);

@@ -24,7 +24,8 @@ const SRC = path.join(__dirname, '..', 'src', 'rythmeLectures.js');
 async function charger(texte) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rythme-'));
   const f = path.join(dir, 'r.mjs');
-  fs.writeFileSync(f, texte);
+  // (5 déc.) Le module importe `./tempsReel.js` : l'import pointe vers la vraie source.
+  fs.writeFileSync(f, texte.replace(/from '\.\/tempsReel\.js'/g, `from '${pathToFileURL(path.join(__dirname, '..', 'src', 'tempsReel.js')).href}'`));
   return import(pathToFileURL(f).href);
 }
 function faux() {
@@ -101,6 +102,57 @@ async function verifier(mod) {
     dit(r.doitLire('a', MIN) === false, '6. une relecture faite ailleurs (`noter`) il y a 40 s repousse le tic');
     dit(r.doitLire('b', MIN) === true, '7. une autre clé n\'est pas gênée');
   });
+  // (5 déc., échelle) `relireSiVisible` : le minuteur des relectures toujours montées.
+  await essaie('8', async () => {
+    if (typeof mod.relireSiVisible !== 'function') { dit(false, '8. `relireSiVisible` existe'); return; }
+    const F = faux(); const h = { t: 1e9 };
+    const r = mod.creerRythme({ doc: F.doc, win: F.win, maintenant: () => h.t });
+    let tic = null, lus = 0;
+    const arret = mod.relireSiVisible(() => { lus++; }, MIN, { r, doc: F.doc, poser: (f) => { tic = f; return 1; }, lever: () => { tic = null; } });
+    for (let i = 0; i < 5; i++) { h.t += MIN; F.lancer('win', 'pointerdown'); tic(); }
+    dit(lus === 5, '8. visible : une relecture par période (5 en 5 min)', lus);
+    F.doc.hidden = true; F.doc.visibilityState = 'hidden'; F.lancer('doc', 'visibilitychange');
+    for (let i = 0; i < 120; i++) { h.t += MIN; tic(); }
+    dit(lus === 5, '9. onglet caché 2 h : AUCUNE relecture', lus);
+    F.doc.hidden = false; F.doc.visibilityState = 'visible'; F.lancer('doc', 'visibilitychange');
+    dit(lus === 6, '10. retour sur l’onglet : relu TOUT DE SUITE, une fois', lus);
+    arret();
+    dit(tic === null, '11. l’arrêt lève le minuteur');
+  });
+  await essaie('12', async () => {
+    const F = faux(); const h = { t: 1e9 };
+    const ecoutesWin = {};
+    const win = { addEventListener: (e, f) => { (ecoutesWin[e] = ecoutesWin[e] || []).push(f); }, removeEventListener: (e, f) => { ecoutesWin[e] = (ecoutesWin[e] || []).filter((x) => x !== f); } };
+    const signaler = (quoi) => { for (const f of (ecoutesWin['vrm:neuf'] || [])) f({ detail: { quoi: [{ quoi }] } }); };
+    const r = mod.creerRythme({ doc: F.doc, win: F.win, maintenant: () => h.t });
+    let vivante = true, tic = null, lus = 0;
+    const arret = mod.relireSiVisible(() => { lus++; }, MIN, { r, doc: F.doc, win, signal: 'presence', vivante: () => vivante, poser: (f) => { tic = f; return 1; }, lever: () => { tic = null; } });
+    for (let i = 0; i < 10; i++) { h.t += MIN; F.lancer('win', 'pointerdown'); tic(); }
+    dit(lus === 0, '12. veille vivante : le minuteur se tait (10 min, 0 lecture)', lus);
+    signaler('autre'); signaler('presence');
+    dit(lus === 1, '13. son signal (et lui seul) relit tout de suite', lus);
+    F.doc.hidden = true; F.doc.visibilityState = 'hidden'; signaler('presence');
+    dit(lus === 1, '14. signal reçu onglet caché : rien tout de suite…', lus);
+    F.doc.hidden = false; F.doc.visibilityState = 'visible'; F.lancer('doc', 'visibilitychange');
+    dit(lus === 2, '15. … relu une fois au retour', lus);
+    vivante = false; h.t += MIN; tic();
+    dit(lus === 3, '16. veille muette : le minuteur reprend seul', lus);
+    arret();
+    dit(!(ecoutesWin['vrm:neuf'] || []).length, '17. l’arrêt retire l’écoute du signal');
+  });
+  await essaie('18', async () => {
+    // (5 déc., échelle) Une LISTE de familles (la ligne de fraîcheur) : chacune relit, une autre non.
+    const F = faux(); const h = { t: 1e9 };
+    const ecoutesWin = {};
+    const win = { addEventListener: (e, f) => { (ecoutesWin[e] = ecoutesWin[e] || []).push(f); }, removeEventListener: (e, f) => { ecoutesWin[e] = (ecoutesWin[e] || []).filter((x) => x !== f); } };
+    const signaler = (quoi) => { for (const f of (ecoutesWin['vrm:neuf'] || [])) f({ detail: { quoi: [{ quoi }] } }); };
+    const r = mod.creerRythme({ doc: F.doc, win: F.win, maintenant: () => h.t });
+    let tic = null, lus = 0;
+    mod.relireSiVisible(() => { lus++; }, MIN, { r, doc: F.doc, win, signal: ['ventes', 'etatcompte'], vivante: () => true, poser: (f) => { tic = f; return 1; }, lever: () => { tic = null; } });
+    h.t += 2 * MIN; tic();
+    signaler('autre'); signaler('ventes'); signaler('etatcompte');
+    dit(lus === 2, '18. une liste de familles : chacune relit, une autre non, le minuteur se tait', lus);
+  });
   return ko;
 }
 
@@ -114,6 +166,10 @@ async function verifier(mod) {
       ['onglet caché ignoré', 'if (cache()) return false;\n    const t = maintenant();', 'const t = maintenant();'],
       ['pas de ralenti sans geste', '(inactif(t) ? Math.max(periodeMs * facteur, minInactif) : periodeMs)', 'periodeMs'],
       ['pas de réveil', 'if (dormait && !cache()) for', 'if (false) for'],
+      ['minuteur visible qui lit caché', 'const tic = () => { if (signaux.length && vivante()) return; if (ry.doitLire(k, periodeMs))', 'const tic = () => { if (signaux.length && vivante()) return; if (true)'],
+      ['signal ignoré : le minuteur lit malgré la veille', 'const tic = () => { if (signaux.length && vivante()) return;', 'const tic = () => {'],
+      ['liste de signaux : seul le premier écouté', 'd.quoi.some((q) => q && signaux.includes(q.quoi))', 'd.quoi.some((q) => q && q.quoi === signaux[0])'],
+      ['signal reçu caché lu tout de suite', 'if (ry.cache()) { attente = true; return; }', ''],
       ['réveil même caché', 'if (dormait && !cache()) for', 'if (dormait) for'],
     ];
     for (const [nom, a, b] of mutations) {

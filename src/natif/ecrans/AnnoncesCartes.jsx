@@ -38,6 +38,10 @@ export function traceDe(a) {
 }
 const dateJour = (ms) => { try { return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
 export const texteTrace = (t) => (!t ? '' : t.le == null ? tr('egalite.d.trace.inconnu') : tr('egalite.d.trace.' + (t.par === 'vu' ? 'vu' : t.par === 'numero' ? 'numero' : 'lecture'), { d: dateJour(t.le) }));
+// (1er déc., ebay-parite) Une annonce eBay TERMINÉE sans vente (`ebay_inactives`), d'un article au N° connu que rien ne dit vendu :
+// son seul geste est « Remettre en vente » (la règle complète : `relanceDansAnnonces`, src/ebayParite.js, jugée par l'action).
+export const ebayTermineeSeule = (a) => !!(a && Array.isArray(a.annonces) && a.numero && !a.annonces.some((x) => x.etat === 'vendue')
+  && a.annonces.some((x) => x.site === 'ebay' && x.etat === 'retiree' && x.inactive === true && !x.relancee));
 export const seulementBloque = (a) => !!(a && Array.isArray(a.annonces) && a.annonces.length && a.annonces.every((x) => x.etat === 'bloque' || x.etat === 'vendue' || x.etat === 'retiree'));
 
 // Vues · favoris · jours en ligne : chacun seulement s'il est LU (jamais « — » répété sur chaque carte).
@@ -96,7 +100,7 @@ export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, e
   const comptes = comptesDe(a);
   return (
     <div {...(revele || {})} className={cx('n-ad-carte n-inv', revele && revele.className)} style={revele ? revele.style : undefined} role="button" tabIndex={0} aria-pressed={selection ? (selection.cochee ? 'true' : 'false') : undefined}
-      aria-disabled={grise ? 'true' : undefined} data-ad-carte="" data-carte-annonce={idCarteAnnonce(a)} data-ad-etat={a.etat} data-ad-grise={grise ? '1' : undefined} data-inv-photo={a.photo || ''} data-inv-trace={trace ? '1' : undefined}
+      aria-disabled={grise ? 'true' : undefined} data-ad-carte="" data-ad-sites={Array.isArray(a.sites) ? a.sites.join(',') : undefined} data-carte-annonce={idCarteAnnonce(a)} data-ad-etat={a.etat} data-ad-grise={grise ? '1' : undefined} data-inv-photo={a.photo || ''} data-inv-trace={trace ? '1' : undefined}
       onClick={clic} onKeyDown={(e) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clic(); } }} {...(attrs || {})}>
       <span className="n-ad-photo n-inv-photo">
         <PontPhoto.Provider value={Photo}><TaillePhoto.Provider value={taillePhoto}>
@@ -189,7 +193,8 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
       data-inv-photo={a.photo || ''} data-ad-ouvert={ouvert ? '1' : undefined} {...(attrs || {})}>
       {rap ? <span className="n-ar-rapides" aria-hidden={ouvert ? undefined : 'true'} style={{ width: W }}>
         {rap.map((x) => <button key={x.cle} type="button" className="n-ar-rapide" data-ad-rapide={x.cle} tabIndex={ouvert ? 0 : -1}
-          onClick={(e) => { e.stopPropagation(); setOuvert(false); x.onClick(); }}>{Icon && x.icone ? <Icon name={x.icone} size={20}/> : null}<span>{x.libelle}</span></button>)}
+          {...(x.porte ? { 'data-agir': 'lecture', 'data-agir-ligne': 'dedans', 'data-agir-raison': x.porte.code || '', 'aria-disabled': 'true', title: x.porte.long || x.porte.raison } : {})}
+          onClick={(e) => { e.stopPropagation(); if (x.porte) return; setOuvert(false); x.onClick(); }}>{Icon && x.icone ? <Icon name={x.icone} size={20}/> : null}<span>{x.libelle}</span>{x.porte ? <small className="vrm-agir-pc" data-agir-pc="">{x.porte.raison}</small> : null}</button>)}
       </span> : null}
       <span className="n-ar-glisse" ref={corpsRef} onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}>
         <button type="button" className="n-ar-corps" data-n-famille="rangee" onClick={clic} aria-pressed={selection ? (selection.cochee ? 'true' : 'false') : undefined} aria-disabled={grise ? 'true' : undefined}>

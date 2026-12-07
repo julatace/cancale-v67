@@ -13,11 +13,12 @@
 //       le nom du site n'est pas répété en texte sur la rangée ; le titre = l'article lu (sinon le sujet) ; la nature
 //       en petite pastille ; l'heure à droite ;
 //   M4  le « ? » du titre est discret (disque ≤ 30 px, sans aplat) — sa cible reste ≥ 44 ;
-//   V1  la feuille d'arrivée : aucun violet nulle part, aucun bouton plein vert, aucune pastille « Nouveau » redondante,
+//   V0  (4 déc.) la feuille d'arrivée ne s'ouvre PLUS seule. (Avant : V1 aucun violet nulle part, aucun bouton plein vert, aucune pastille « Nouveau » redondante,
 //       aucune médaille géante, aucune photo de profil posée sur la photo de l'article, pas de liseré clair en haut ;
-//   V2  un message entier sur deux lignes au plus (jamais coupé à la 1re ligne) ;
+//       V2 un message entier sur deux lignes au plus — la feuille est retirée.)
 //   M5  (3 déc., lot emails-premium) la SORTE de chaque e-mail en badge d'icône neutre ; le n° de suivi ou de commande LU
-//       en évidence, en entier ; les sortes (ventes, achats, retraits, offres) filtrables d'un toucher (cible ≥ 44) ;
+//       en évidence, en entier ; les sortes (ventes, achats, retraits, offres) filtrables d'un toucher — les pastilles de
+//       nature de main (6 déc., `data-mail-filtre-nature`), cible ≥ 44 ;
 //   X   aucune erreur de page, rien ne déborde de côté, cibles ≥ 44 au doigt.
 //  `BANC_DIST=<dist d'avant>` : les mêmes mesures sur le code d'avant (rouge voulu). Captures : SHOTS.
 // ════════════════════════════════════════════════════════════════════════════
@@ -180,7 +181,7 @@ const MESURES = () => {
   const typees = [...document.querySelectorAll('.n-mail-ligne[data-boite-email]')].filter(vis).filter((b) => ['ventes', 'achats', 'colis', 'codes', 'offres'].includes(b.getAttribute('data-rubrique')))
     .map((b) => { const ic = b.querySelector('[data-boite-type-ic] .n-mail-type-ic'); const st = ic ? getComputedStyle(ic) : null; return { r: b.getAttribute('data-rubrique'), badge: !!(ic && vis(ic)), ic: ic ? (ic.closest('[data-boite-type-ic]') || {}).getAttribute('data-boite-type-ic') : null, teinte: st ? teinte(st.backgroundColor) : null }; });
   const refs = [...document.querySelectorAll('[data-boite-ref]')].filter(vis).map((x) => { const n = x.querySelector('.n-mail-ref-n'); return { k: x.getAttribute('data-boite-ref'), t: n ? n.textContent : '', entier: !!n && n.scrollWidth <= n.clientWidth + 1 }; });
-  const types = [...document.querySelectorAll('[data-v2-mail-type]')].filter(vis).map((x) => ({ k: x.getAttribute('data-v2-mail-type'), h: Math.round(x.getBoundingClientRect().height), on: x.getAttribute('aria-pressed') }));
+  const types = [...document.querySelectorAll('[data-mail-filtre-nature]')].filter(vis).map((x) => ({ k: x.getAttribute('data-mail-filtre-nature'), h: Math.round(x.getBoundingClientRect().height), on: x.getAttribute('aria-pressed') }));
   return { coupes, arH, phrasesLongues, rangs, aideM, visite, petits, typees, refs, types, cote: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 };
 };
 
@@ -209,12 +210,12 @@ async function ecranEmails(nav, { W, theme }) {
   dit(m.typees.length >= 4 && m.typees.every((x) => x.badge && x.ic === x.r && !x.teinte), `${T} M5 chaque e-mail d'une sorte porte SON badge d'icône (neutre)`, JSON.stringify(m.typees));
   dit(m.refs.some((x) => x.k === 'suivi' && x.t === '6A12345678901' && x.entier) && m.refs.some((x) => x.k === 'commande' && x.t === '7700112233' && x.entier), `${T} M5 le n° de suivi et le n° de commande en évidence, en entier`, JSON.stringify(m.refs));
   dit(['ventes', 'achats', 'codes', 'offres'].every((k) => m.types.some((x) => x.k === k && x.h >= 44)), `${T} M5 les sortes (ventes, achats, retraits, offres) filtrables d'un toucher, cible ≥ 44`, JSON.stringify(m.types));
-  await pg.locator('[data-v2-mail-type="ventes"]').first().click().catch(() => {});
+  await pg.locator('[data-mail-filtre-nature="ventes"]').first().click().catch(() => {});
   await pg.waitForFunction(() => { const l = [...document.querySelectorAll('.n-mail-ligne[data-boite-email]')]; return l.length && l.every((b) => b.getAttribute('data-rubrique') === 'ventes'); }, null, { timeout: 8000 }).catch(() => {});
-  const filtre = await pg.evaluate(() => ({ on: (document.querySelector('[data-v2-mail-type="ventes"]') || { getAttribute: () => null }).getAttribute('aria-pressed'), r: [...document.querySelectorAll('.n-mail-ligne[data-boite-email]')].map((b) => b.getAttribute('data-rubrique')) }));
+  const filtre = await pg.evaluate(() => ({ on: (document.querySelector('[data-mail-filtre-nature="ventes"]') || { getAttribute: () => null }).getAttribute('aria-pressed'), r: [...document.querySelectorAll('.n-mail-ligne[data-boite-email]')].map((b) => b.getAttribute('data-rubrique')) }));
   dit(filtre.on === 'true' && filtre.r.length >= 1 && filtre.r.every((x) => x === 'ventes'), `${T} M5 « Ventes » touché ⇒ seulement les ventes, la capsule enfoncée`, JSON.stringify(filtre));
   await pg.screenshot({ path: path.join(SHOTS, `emails-ventes-${W}-${theme}.png`) });
-  await pg.locator('[data-v2-mail-type="ventes"]').first().click().catch(() => {});
+  await pg.locator('[data-mail-filtre-nature="tout"]').first().click().catch(() => {});
   await attendre(400);
   // M2 · la rangée ⇒ la feuille des comptes ⇒ SON pas-à-pas.
   await pg.locator('[data-boite-a-relier]').first().click().catch(() => {});
@@ -240,23 +241,13 @@ async function feuilleVisite(nav, { W, theme }) {
   console.log('\n' + T + ' Depuis ta dernière visite');
   const o = await ouvrir(nav, { W, theme, tab: 'journee', visite: true });
   const { pg } = o;
-  await pg.waitForSelector('[data-capte-arrivee]', { timeout: 15000 }).catch(() => {});
-  await attendre(1300);
+  await attendre(7000);
   await pg.screenshot({ path: path.join(SHOTS, `visite-${W}-${theme}.png`) });
   const m = await pg.evaluate(MESURES);
   const v = m.visite;
-  dit(!!v, `${T} la feuille s'ouvre (3 nouveautés)`);
-  if (v) {
-    dit(v.violets.length === 0, `${T} V1 aucun violet`, JSON.stringify(v.violets));
-    dit(v.vertsPleins.length === 0, `${T} V1 aucun bouton plein vert`, JSON.stringify(v.vertsPleins));
-    dit(v.nouveau === 0, `${T} V1 aucune pastille « Nouveau » (la feuille entière est nouvelle)`, String(v.nouveau));
-    dit(!v.medaille, `${T} V1 en-tête sobre (pas de médaille géante)`);
-    dit(v.avatarSurPhoto === 0, `${T} V1 aucune photo de profil posée sur la photo de l'article`, String(v.avatarSurPhoto));
-    dit(!v.liseré, `${T} V1 pas de liseré clair en haut de la feuille`, v.debugFeuille);
-    const long = v.second.find((s) => /taille bien grand/.test(s.t));
-    dit(!!long && long.lignes === 2, `${T} V2 le message se lit sur deux lignes (jamais coupé dès la première)`, JSON.stringify(v.second));
-    dit(v.second.some((s) => /45/.test(s.t) && /Offre/i.test(s.t)), `${T} V2 l'offre dit son montant`, JSON.stringify(v.second));
-  }
+  // (4 déc., Julien : « J'avais demandé d'arrêter les pop-up de merde comme ça. ») La feuille « Depuis ta dernière visite »
+  // est RETIRÉE : à l'arrivée, avec 3 nouveautés dans le journal, RIEN ne s'ouvre (banc `sans-feuille-seule` sur l'app entière).
+  dit(!v, `${T} V0 la feuille « Depuis ta dernière visite » ne s'ouvre plus seule (3 nouveautés dans le journal)`);
   dit(!m.cote, `${T} X rien ne déborde de côté`);
   dit(!o.journal.erreurs.length, `${T} X aucune erreur de page`, o.journal.erreurs.join(' ¦ '));
   try { await o.ctx.close(); } catch (_) {}

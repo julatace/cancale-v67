@@ -20,6 +20,7 @@
 //  `--mutation` : la somme de contrôle ignorée à la lecture ⇒ des fausses lectures DOIVENT apparaître (le banc sait rougir).
 //  `--n=K` : K photos de base (défaut 15 ⇒ 30 images).
 // ════════════════════════════════════════════════════════════════════════════
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path');
 const fs = require('fs');
 const { chromium } = require('playwright');

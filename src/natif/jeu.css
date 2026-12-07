@@ -89,7 +89,6 @@
   .n-inventaire-case .n-tuile-paire { --n-tuile-t: 104px; width: 100%; height: auto; aspect-ratio: 1 / 1; margin-bottom: 4px; }
   .n-inventaire-case .n-tuile-img { width: 100% !important; height: 100% !important; }
   .n-inventaire-prix { display: flex; align-items: center; gap: 5px; font: 700 15px/20px var(--n-police); font-variant-numeric: tabular-nums; color: var(--n-encre); }
-  .n-inventaire-quand { font: 400 12px/16px var(--n-police); color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .n-inventaire-case:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 3px; border-radius: 16px; }
   @media (prefers-reduced-motion: no-preference) {
     .n-inventaire-case { transition: transform 80ms ease-out; }

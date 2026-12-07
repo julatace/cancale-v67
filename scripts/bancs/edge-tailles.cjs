@@ -175,7 +175,7 @@ const MESURE = () => {
       if (/id=eq\.main/.test(u)) return j(main.map((r) => projette(r, S)));
       if (/transaction->>id/.test(u)) return j(txn);
       const eq = /id=eq\.([^&]*)/.exec(u); if (eq) { const k = decodeURIComponent(eq[1]); return j(rows.filter((r) => r.id === k).map((r) => projette(r, S))); }
-      const m = /id=like\.([^&]*)/.exec(u); if (m) { const re = new RegExp('^' + decodeURIComponent(m[1]).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*') + '$'); return j(rows.filter((r) => re.test(r.id)).map((r) => projette(r, S))); }
+      const m = /id=like\.([^&]*)/.exec(u); if (m) { const re = require('../_like.cjs').likeRegex(decodeURIComponent(m[1])); return j(rows.filter((r) => re.test(r.id)).map((r) => projette(r, S))); }
       return j([]);
     });
     await pg.route('**/api/**', (r2) => r2.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true,"devices":1}' }));

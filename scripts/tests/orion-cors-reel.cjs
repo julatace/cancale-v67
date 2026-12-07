@@ -43,6 +43,8 @@ function fetchServeur(lignes) {
     if (!/\/rest\/v1\//.test(u)) return R(404, {});
     // (12 nov.) la migration 042 (vrm_commandes_lire/_ecrire) n'est pas passée sur cette fausse base : fonction inconnue (404) ⇒ le chemin d'avant.
     if (/\/rest\/v1\/rpc\//.test(u)) return R(404, { code: 'PGRST202' });
+    // (6 déc., #1189 M73) le compte Vinted du banc est relié à ce vendeur : la route vérifie qu'il est à lui avant d'écrire.
+    if (/\/rest\/v1\/vinted_accounts\?/.test(u)) { const v = (/vinted_user_id=eq\.([^&]+)/.exec(u) || [])[1]; return R(200, v ? [{ vinted_user_id: v }] : []); }
     const id = (/[?&]id=eq\.([^&]+)/.exec(u) || [])[1];
     if (m === 'GET') { const sel = (/[?&]select=([^&]+)/.exec(u) || [])[1] || ''; return R(200, id && lignes[id] !== undefined ? [projette({ id, data: lignes[id] }, sel)] : []); }
     if (m === 'PATCH') { if (!id || lignes[id] === undefined) return R(200, []); lignes[id] = JSON.parse(o.body).data; return R(200, [{ id }]); }

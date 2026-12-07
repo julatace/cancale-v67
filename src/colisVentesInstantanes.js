@@ -21,7 +21,7 @@
 //  Les onglets « Envoyés » et « À retirer » ne rangent AUCUNE liste (suivis, points
 //  relais, codes) : leurs nombres seulement.
 //  Une valeur encore « lecture… » ⇒ rien n'est rangé (la prochaine relecture rangera).
-// Exécuté par scripts/bancs/colis-ventes-instantanes.cjs et scripts/tests/colis-ventes-instantanes.test.mjs.
+// Exécuté par scripts/tests/colis-ventes-instantanes.test.mjs (7 déc. : l'instantané de Ventes n'est plus montré, src/App.jsx).
 // ════════════════════════════════════════════════════════════════════════════
 import {
   attr, txt, txtSansSensible, enLecture, propre, capturerCarte, enTeteInstantane,

@@ -48,7 +48,11 @@
     color: var(--n-encre); font: var(--n-t-second); cursor: pointer; }
   .ac-puce[aria-pressed="true"] { background: var(--n-plein); color: var(--n-sur-plein); border-color: var(--n-plein); }
   .ac-puce-n { font: var(--n-t-legende); color: inherit; opacity: .7; font-variant-numeric: tabular-nums; }
-  @media (pointer: coarse) { .ac-puce { min-height: 44px; } }
+  /* (4 déc., audit-site-2, robot chaque-bouton) Ce fichier est dans la couche `vrm-natif` : la règle de base des boutons, HORS couche
+     (`button:where(:not([class^="n-"]…)) { min-height: 34px }`), l'emportait — les puces faisaient 34 px au doigt. `!important` dans
+     la couche passe devant une règle normale hors couche : 36 px à la souris, 44 px au doigt. */
+  .ac-puce { min-height: 36px !important; }
+  @media (pointer: coarse) { .ac-puce { min-height: 44px !important; } }
 
   /* « Codes » de la sélection : un billet par colis, le code en chasse fixe, le QR à côté, sur blanc. */
   .ac-codes { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 16px; }
@@ -124,6 +128,8 @@
   .ak-ct-transp { display: inline-flex; align-items: center; gap: 4px; font: var(--n-t-legende); color: var(--n-encre-2); }
   .ak-ct-date { font: var(--n-t-legende); color: var(--n-encre-2); margin-left: auto; font-variant-numeric: tabular-nums; }
   .ak-ct-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-top: 8px; border-top: 1px solid var(--n-bord); }
+  /* (3 déc.) « Code pas encore lu » : une légende, comme le reste de la carte (pas la taille d'un code). */
+  .ak-carte-tel [data-ak-code-dit] { font: var(--n-t-legende); color: var(--n-encre-2); }
 
   /* La fenêtre « Suivi du colis ». */
   .ak-suivi { display: flex; flex-direction: column; gap: 12px; padding: 4px 20px 20px; }
