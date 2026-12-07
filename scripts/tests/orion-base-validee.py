@@ -64,6 +64,8 @@ nommément (un autre ajout reste refusé) :
   · 5.553.0 (5 déc., compte-restreint) : `vrm-restriction.js` (lit le bandeau « compte restreint / suspendu » de la page,
     lecture seule) à la fin du bloc des infos Vinted, APRÈS vrm-dressing.js — rien d'autre.
   · 5.557.0 (6 déc., favoris-sans-refus) : aucun membre ajouté ni retiré (background.js seulement).
+  · 5.566.0 (7 déc., importer-photos) : `vrm-importer.js` (l'onglet « Importer des photos préparées » de la page
+    « Vendre ») À LA FIN du bloc commun du panneau (après vrm-badge.js) — rien d'autre.
 """
 from pathlib import Path
 import zipfile
@@ -77,7 +79,7 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
         ['vrm-regles-achat.js', 'vinted-infos.js'],
         ['lbc-ecrire.js', 'vrm-depot-aussi.js'],  # 5.418 / 5.424 (24 nov., main-rouges-24nov)
     ]
-    membres_attendus = set(ancien.namelist()) | {'oauth-retour.js'} | {n for b in AJOUTS_COMMUNS for n in b} | {'vrm-mots.js'} | {'vrm-ui.js', 'vrm-action.js'} | {'vrm-dressing.js', 'vrm-formulaire.js'} | {'pdf-lib.min.js', 'pdf-lib.LICENSE.txt', 'vrm-pdf.js'} | {'vc-ecrire.js', 'vrm-depot.js', 'vrm-appris.js', 'vrm-trouver.js'} | {'inter-vrm.woff2', 'LICENCE-Inter-OFL.txt'} | {'vc-favoris-panneau.js'} | {'vc-offre-ui.js'} | {'ebay-etiquette.js'} | {'vc-suppr-ui.js'} | {'vrm-restriction.js'}
+    membres_attendus = set(ancien.namelist()) | {'oauth-retour.js'} | {n for b in AJOUTS_COMMUNS for n in b} | {'vrm-mots.js'} | {'vrm-ui.js', 'vrm-action.js'} | {'vrm-dressing.js', 'vrm-formulaire.js'} | {'pdf-lib.min.js', 'pdf-lib.LICENSE.txt', 'vrm-pdf.js'} | {'vc-ecrire.js', 'vrm-depot.js', 'vrm-appris.js', 'vrm-trouver.js'} | {'inter-vrm.woff2', 'LICENCE-Inter-OFL.txt'} | {'vc-favoris-panneau.js'} | {'vc-offre-ui.js'} | {'ebay-etiquette.js'} | {'vc-suppr-ui.js'} | {'vrm-restriction.js'} | {'vrm-importer.js'}
     assert membres_attendus == noms, f'Membres ajoutés ou retirés : {sorted(membres_attendus ^ noms)}'
     version = json.loads(nouveau.read('manifest.json'))['version']
     attendue = json.loads((ext/'manifest.json').read_text('utf8'))['version']
@@ -132,7 +134,9 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
         c['js'] = sans_mots(c['js'])
     # 5.412–5.429, 5.459 (vc-favoris-panneau.js) : fichiers insérés dans un bloc EXISTANT de la base commune — le même bloc, à la même place, dans
     # la base commune et dans le paquet Orion (une fois chacun), retirés ici avant la comparaison à la référence.
+    # 5.566.0 (vrm-importer.js) : retiré d'abord de la fin du bloc du panneau, puis vrm-depot.js comme avant.
     for avant, ajout, apres in ((['vc-depot.js'], ['vc-ecrire.js', 'vrm-appris.js', 'vc-offre-ui.js', 'vc-suppr-ui.js', 'vrm-depot-aussi.js', 'vc-favoris-panneau.js'], []),
+                                (['vrm-depot.js', 'vrm-badge.js'], ['vrm-importer.js'], []),
                                 ([], ['vrm-depot.js'], ['vrm-badge.js'])):
         for blocs, pre in ((commun['content_scripts'], []), (m_nouveau['content_scripts'], ['compat-orion.js'])):
             avec = [c for c in blocs if c['js'] == [*pre, *avant, *ajout, *apres]]

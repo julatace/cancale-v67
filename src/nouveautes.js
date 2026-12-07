@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (7 déc., ext. 5.566.0 `importerphotos`) docs/passation/2026-12-01-importer-photos.md : l'onglet VRM de la page « Vendre ».
+  { id: 'importer-photos', date: '2026-12-07', titre: 'Importer tes photos sur la page Vendre', phrase: 'Extension 5.566.0 : le dossier choisi, l’annonce reconnue.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (7 déc., photo de Julien) Ventes au chargement : plus l'ancien instantané à part (chiffres chevauchés, carte qui débordait).
   { id: 'ventes-chargement-propre', date: '2026-12-07', titre: 'Ventes : un chargement propre', phrase: 'Plus de chiffres qui se chevauchent à l’ouverture.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.562, Vestiaire · J'aime) le jeton de la messagerie Vestiaire est un objet : la 5.459 n'acceptait qu'un

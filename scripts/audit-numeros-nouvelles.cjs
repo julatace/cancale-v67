@@ -112,7 +112,7 @@ function constante(app, nom) {
   const reprenable = (n) => { const s = String(n == null ? '' : n).trim(); return s && !/^B\d/i.test(s) ? s : null; };
   const lecture = (it) => E.lireNumeroEcrit({ titre: it && it.title, description: it && it.desc });
   // Un passage : l'état d'un appareil + la liste lue ⇒ { fiches, pool, nouveaux, changed }.
-  const passage = ({ items, fiches = {}, pool = [], complets = {}, koUids = [], moi = false, recrees = null, ea = null }) => {
+  const passage = ({ items, fiches = {}, pool = [], complets = {}, koUids = [], moi = false, recrees = null, ea = null, reserves = null }) => {
     const nextNum = JSON.parse(JSON.stringify(fiches));
     const nextUsed = new Set(pool), taken = new Set(pool), takenK = new Set(pool.map(String));
     const store = { vrm_numero_ecrit: moi ? { actif: true, depuis: '2026-11-01T00:00:00.000Z' } : { actif: false, choisi: '2026-11-01T00:00:00.000Z' } };
@@ -121,7 +121,7 @@ function constante(app, nom) {
       numeroReprenable: reprenable, numVentesParIdentite: { parItem: {}, parPhoto: {} }, items, dateMiseEnLigneMs: (it) => it.t || 0, listingDates: {},
       numeroEcritActif: () => moi, lectureEcriteVinted: lecture, annonceNumerotable: () => true, retenirNumerosNeufs: C.retenirNumerosNeufs,
       load: (k, dflt) => (k in store ? store[k] : dflt), CLE_NUMERO_ECRIT: 'vrm_numero_ecrit', clesLuesEnDouble: C.clesLuesEnDouble,
-      nextNum, nextUsed, taken, takenK, byPhoto: {}, byPhotoDup: new Set(), reservesNum: { parItem: {} }, horsLigneMaintenant: () => false, prefNum: '',
+      nextNum, nextUsed, taken, takenK, byPhoto: {}, byPhotoDup: new Set(), reservesNum: reserves || { parItem: {} }, horsLigneMaintenant: () => false, prefNum: '',
       decisionEcrite: E.decisionEcrite, numeroNeufPermis: N.numeroNeufPermis, lectureCompleteDe: N.lectureCompleteDe, lectureCompleteAnnonce: N.lectureCompleteAnnonce, marquerNouveau: N.marquerNouveau,
       listings: { items, complets, ko: koUids }, changed: false, ...A,
       lireObjet: () => ({}), VUS_EN_LIGNE: 'vrm_vus_en_ligne', CYCLE_DECISIONS: 'vrm_cycle_decisions', CLE_PHOTOS_VRM: 'vrm_photos_vrm', CLE_EMPREINTES_FICHES: 'vrm_empreintes_fiches',
@@ -139,6 +139,18 @@ function constante(app, nom) {
   const pool215 = Array.from({ length: 215 }, (_, i) => i + 1);
 
   console.log('— 1. La numérotation des annonces, exécutée');
+  {
+    // (1er déc., ext. 5.566 `importerphotos`) L'annonce publiée dans l'onglet où SON dossier a été importé (`par: 'import'`,
+    // relié par l'extension) : le N° du dossier, aussi quand il numérote lui-même ; jamais un N° déjà porté ailleurs.
+    const items = [ann(7101, 'Nike Air Max 90'), ann(7102, 'Nike Air Max 90')];
+    const reserves = { parItem: { 7101: '310', 7102: '311' }, importParItem: { 7101: { numero: '310', fiche: 'e310' }, 7102: { numero: '311', fiche: 'e311' } } };
+    for (const moi of [false, true]) {
+      const r = passage({ items, pool: [...pool215, 310, 311], complets: { 111: true }, moi, reserves, fiches: { 7000: { numero: '311', auto: true } } });
+      dit(r.fiches[7101] && r.fiches[7101].numero === '310' && r.fiches[7101].enAttente && r.fiches[7101].enAttente.fiche === 'e310' && r.fiches[7101].enAttente.par === 'import' && !r.fiches[7101].nouveau,
+        `dossier importé (${moi ? 'il numérote lui-même' : 'VRM numérote'}) ⇒ SON N° 310, reconnu « import », pas neuf`, JSON.stringify(r.fiches[7101]));
+      dit(!(r.fiches[7102] && r.fiches[7102].numero === '311'), `… un N° de dossier déjà porté par une autre annonce n'est jamais repris (${moi ? 'moi' : 'vrm'})`, JSON.stringify(r.fiches[7102]));
+    }
+  }
   {
     // (29 nov., lot en-attente) L'article en attente dans le bloc : « relier » ⇒ le N° de la fiche (pas neuf, rien de brûlé) ;
     // « attendre » (une proposition attend SON toucher) ⇒ AUCUN N° neuf ; « aucune » ⇒ la règle normale.
