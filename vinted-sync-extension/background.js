@@ -19643,20 +19643,24 @@ async function refaireBrouillon(msg) {
   if (verrou) return { accepte: false, code: 'incertaine', raison: `un brouillon de cette annonce est parti il y a ${Math.max(1, Math.round((Date.now() - verrou) / 60000))} min sans réponse claire — regarde tes brouillons Vinted avant de réessayer` };
   // Mettre en ligne seulement si l'ancienne est retirée À COUP SÛR.
   const enLigneApres = vb.publier === true && vb.supprime === true;
-  const jour = await gardeJourRepub(uid);
+  // 5.564 (revue, défaut 1) : l'ancienne déjà supprimée ⇒ la paire est DÉJÀ dans le quota du jour (`supprimeLe`, compté par
+  //    `republieesEnBase`) : la finir ne demande pas une 2ᵉ place — sinon, à 50, elle restait supprimée sans rien en ligne.
+  const jour = vb.supprime === true ? null : await gardeJourRepub(uid);
   if (jour) return { accepte: false, code: jour.code, raison: jour.raison };
   const recuR = {};
-  const stop = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, recu: recuR, sorte: 'republier' });
+  // 5.564 (revue, défaut 3) : la place réservée = les gestes réels (le brouillon, plus « Ajouter » quand il part en ligne).
+  const nGestesR = enLigneApres ? 2 : 1;
+  const stop = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, actions: nGestesR, recu: recuR, sorte: 'republier' });
   if (stop) return { accepte: false, code: stop.code, raison: stop.error, ...(stop.attendreMs != null ? { attendreMs: stop.attendreMs, jusqua: stop.jusqua } : {}) };
   return await avecVinted(async () => {
-    { const fr = await lireFreinRepub(uid); if (fr) { if (recuR.at) await rendreActions(uid, recuR.at, 1); noterDiag('frein_repub_tenu_file'); return { accepte: false, code: 'frein-refus', jusqua: fr.jusqua, raison: phraseFreinRepub(fr) }; } }
+    { const fr = await lireFreinRepub(uid); if (fr) { if (recuR.at) await rendreActions(uid, recuR.at, nGestesR); noterDiag('frein_repub_tenu_file'); return { accepte: false, code: 'frein-refus', jusqua: fr.jusqua, raison: phraseFreinRepub(fr) }; } }
     suiviRepub(id);
     // 5.414 (`toutinterface`) : refait PAR LE FORMULAIRE de Vinted (photos du coffre déposées, champs tapés, « Sauvegarder
     //    le brouillon », relu contre ce qui est enregistré), sans supprimer (l'ancienne est déjà partie, ou il ne voulait
     //    qu'un brouillon) ; mis en ligne seulement si l'ancienne est retirée À COUP SÛR (`enLigneApres`).
     const titreR = String(d.title).replace(/\s+/g, ' ').trim();
     const rf = await recreerParFormulaire({ acc, uid, id, msg, urls, second: [], reglages: reglagesPhotoSurs(vb.reglages), item: d, titre: titreR, prix: prixD, description: String(d.description || ''), descBase: sauve && sauve.desc, sauve, photosC: Array.isArray(sauve.photos) ? sauve.photos : urls, versB: !enLigneApres, sansSuppression: true, dejaSupprimee: enLigneApres });
-    if (!(Number(rf.envoyes) > 0) && recuR.at) await rendreActions(uid, recuR.at, 1);
+    { const rendre = nGestesR - Math.max(0, Math.min(nGestesR, Number(rf.envoyes) || 0)); if (rendre > 0 && recuR.at) await rendreActions(uid, recuR.at, rendre); }
     const rr = rf.r || { accepte: true, etape: 'echec', raison: "le formulaire n'a pas répondu — rien n'a été créé" };
     return rr.etape === 'echec' ? { ...rr, refaire: true } : rr;
   });
@@ -19675,6 +19679,7 @@ async function refaireBrouillon(msg) {
 //   · puis « Refaire » (`refaireBrouillon`) : le brouillon EXISTANT mis en ligne, ou, s'il n'est
 //     plus sur Vinted, un brouillon refait DEPUIS LE COFFRE (« Recréer depuis le coffre »).
 // Jamais deux annonces en ligne : la mise en ligne n'a lieu qu'avec l'ancienne prouvée partie.
+const CAUSES_FAIT_ECHEC = /^(sans-id|formulaire-ecart|suppression-refusee-\d+)$/;
 async function reprendreRepub(msg) {
   const uid = String(msg.uid || ''), id = String(msg.id || '');
   if (!/^\d+$/.test(uid) || !/^\d{4,15}$/.test(id)) return { accepte: false, code: 'invalide', raison: 'annonce incomplète' };
@@ -19697,6 +19702,10 @@ async function reprendreRepub(msg) {
   const er = etatRepub(vb);
   // 5.464 : arrêtée avant tout geste (« intacte ») ⇒ relancée entière ; un « fait » qui n'est pas une paire en ligne n'est plus « déjà fait ».
   if (er.etat === 'intacte') return relancerRepub(msg, vb);
+  // 5.564 (revue, défaut 2) : un « fait » écrit par un ÉCHEC du formulaire (brouillon sans identifiant, brouillon qui ne suit pas
+  //    la fiche, suppression refusée) n'est PAS une paire finie : l'ancienne est toujours en ligne. « Reprendre » ne la compte
+  //    jamais « en ligne ✓ » : il redit le geste, rien ne part.
+  if (vb.etat === 'fait' && !er.enVol && er.etat !== 'en-ligne' && CAUSES_FAIT_ECHEC.test(String(vb.cause || ''))) { noterDiag('reprise_fait_echec'); return { accepte: false, code: 'a-corriger', draftId: vb.draftId || undefined, raison: `elle n'a pas été republiée (${String(vb.cause).startsWith('suppression-refusee') ? 'Vinted a refusé de retirer l’ancienne' : 'le brouillon n’a pas pu être vérifié'}) : ton annonce est toujours en ligne. Supprime le brouillon en trop dans tes brouillons Vinted, puis relance Republier. Rien n'est parti.` }; }
   if (vb.etat === 'fait' && !er.enVol) return { accepte: true, etape: 'fait', deja: true, draftId: vb.draftId || undefined, nouvelId: vb.nouvelId || undefined, raison: 'déjà fait — rien n’a été renvoyé.' };
   // 5.410.3 : une paire faite par le formulaire se reprend par le formulaire (rien de ce qui est prouvé n'est refait).
   // 5.464 : UNE reprise à la fois par annonce ; la suite (relancer · refaire depuis le coffre) part APRÈS la file Vinted.
@@ -21172,6 +21181,9 @@ async function recreerParFormulaire(c) {
   if (rp.parti) envoyes++;
   return fin(rp.r);
 }
+// 5.564 : une étape du formulaire arrêtée AVANT tout clic — aucune réponse, `parti` absent, et un code qui ne naît qu'avant le geste.
+const CODES_AVANT_CLIC = ['identite', 'onglet', 'script', 'hors-file'];
+function arretAvantClicFormulaire(o) { return !!(o && !o.ok && !o.parti && !o.rep && CODES_AVANT_CLIC.includes(o.code)); }
 // La suppression de l'ancienne par sa page (aussi pour « Reprendre ») : { ok, parti, r }.
 async function supprimerParFormulaire(acc, uid, id, tab, draftId, versB) {
   // 5.464 : « parti » écrit AVANT le clic ; pas écrit ⇒ rien n'est supprimé (le brouillon attend, « Reprendre » finit).
@@ -21181,6 +21193,9 @@ async function supprimerParFormulaire(acc, uid, id, tab, draftId, versB) {
   const pas = (cause, raison) => majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: false, cause, envoi: null }).then(() => ({ ok: false, parti: false, r: { accepte: true, etape: 'echec', draftId, raison } }));
   if (!o.ok && o.code === 'captcha' && !o.parti) return pas('verification', `${PHRASE_CAPTCHA} L'ancienne annonce n'a PAS été supprimée ; le brouillon attend.`);
   if (!o.ok && o.code === 'selecteur') return pas('formulaire-selecteur', `${PHRASE_SELECTEUR(o.manque)} — l'ancienne annonce n'a PAS été supprimée ; le brouillon attend (« Reprendre »).`);
+  // 5.564 (revue, défaut 4) : arrêtée AVANT tout clic (page qui n'est pas l'annonce, onglet ou script pas prêts, hors file) :
+  //    rien n'est parti ⇒ le brouillon attend, jamais « peut-être supprimée » ni le verrou de 30 min.
+  if (arretAvantClicFormulaire(o)) return pas('formulaire-' + o.code, `l'onglet de Vinted n'était pas prêt (${o.code}) — l'ancienne annonce n'a PAS été supprimée ; le brouillon attend (« Reprendre »).`);
   const rd = o.rep || null;
   if (!rd || !rd.status || rd.status >= 500) {
     await poserVerrouRecreer(id);
@@ -21213,6 +21228,9 @@ async function publierParFormulaire(acc, uid, id, tab, draftId, j) {
   await poserVerrouRecreer('b' + draftId);
   const o = await etapeFormulaire(acc, tab, 'publier', { draftId, cle: 'p' + draftId });
   if (!o.ok && !o.parti && (o.code === 'captcha' || o.code === 'selecteur')) { await leverVerrouRecreer('b' + draftId); await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, envoi: null }); return { parti: false, r: { refaire: true, accepte: true, etape: 'brouillon-a-refaire', draftId, ...(o.code === 'captcha' ? { code: 'verification' } : {}), raison: o.code === 'captcha' ? `${PHRASE_CAPTCHA} Le brouillon attend.` : `${PHRASE_SELECTEUR(o.manque)} — le brouillon attend (« Reprendre »).` } }; }
+  // 5.564 (revue, défaut 4) : arrêtée AVANT « Ajouter » (onglet, script, page pas le brouillon) ⇒ rien n'est parti : le verrou levé,
+  //    le brouillon attend — jamais « mise en ligne incertaine » ni « une autre mise en ligne est partie ».
+  if (arretAvantClicFormulaire(o)) { await leverVerrouRecreer('b' + draftId); await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, cause: 'formulaire-' + o.code, envoi: null }); return { parti: false, r: { refaire: true, accepte: true, etape: 'brouillon-a-refaire', draftId, raison: `l'onglet de Vinted n'était pas prêt (${o.code}) — le brouillon n'a pas été mis en ligne : « Reprendre » le fait, sans en créer un autre.` } }; }
   const rc = o.rep || null;
   if (!rc || !rc.status || rc.status >= 500) {
     noterDiag('formulaire_mise_en_ligne_incertaine');
@@ -25895,7 +25913,11 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     const garde=async()=>{const g=await gardeStricte(uid,acc,{lecture:true});if(!g)return null;const c=g.code;return rep('refuse',0,c==='vinted-pause'?'pause_vinted':c==='vinted-autre'?'compte_vinted_different':c==='vinted-absent'?'compte_vinted_absent':c==='verification'?'vinted_robot':'vinted_refus','garde');};
     // 5.550 : l'offre faite (2xx) ⇒ toute issue d'après est au pire « à vérifier », jamais « rien n'est parti ».
     let offreFaiteIci=false;
-    const fin=(x)=>{if(x&&!x.rienParti&&partie(x)&&ecritureFavoriPartie(x))ecrits++;if(x&&x.bailPerdu)return rep(ecrits>0?'incertain':'refuse',0,'autorisation_expiree','autorisation');if(x&&x.rienParti){if(x.sansPage==='jeton')logActivity('⚠️ Favoris : '+RAISON_JETON_FAVORI);if(offreFaiteIci){noterDiag('favori_req_message_apres_offre_rien');return rep('incertain',0,'reponse_inconnue',x.sansPage==='jeton'?'onglet:jeton':'onglet');}return rep('refuse',0,'onglet_vinted',x.sansPage==='jeton'?'onglet:jeton':'onglet');}if(frein)return rep('refuse',x.status);return null;};
+    // 5.564 (revue, défauts 5 et 6) : un refus où RIEN n'est parti hors l'ouverture de la conversation (ni offre ni message :
+    //    onglet perdu, frein 429/403 sur une relecture, demande sans réponse lue) porte `aucunEnvoi` : le favori reste
+    //    envoyable chez VRM (jamais sur une reprise ni après SON offre : celle-là est partie).
+    const sansEnvoi=(x)=>{if(x&&x.json&&x.json.resultat==='refuse'&&!offreFaiteIci&&!repriseMoitie)x.json.aucunEnvoi=true;return x;};
+    const fin=(x)=>{if(x&&!x.rienParti&&partie(x)&&ecritureFavoriPartie(x))ecrits++;if(x&&x.bailPerdu)return rep(ecrits>0?'incertain':'refuse',0,'autorisation_expiree','autorisation');if(x&&x.rienParti){if(x.sansPage==='jeton')logActivity('⚠️ Favoris : '+RAISON_JETON_FAVORI);if(offreFaiteIci){noterDiag('favori_req_message_apres_offre_rien');return rep('incertain',0,'reponse_inconnue',x.sansPage==='jeton'?'onglet:jeton':'onglet');}return sansEnvoi(rep('refuse',0,'onglet_vinted',x.sansPage==='jeton'?'onglet:jeton':'onglet'));}if(frein)return sansEnvoi(rep('refuse',x.status));return null;};
     const telephone=async(x)=>x.status===400&&(await telephoneAVerifierVinted(acc))===true?(noterDiag('favori_telephone_a_verifier'),rep('refuse',x.status,'telephone_a_verifier')):null;
     etape('verification');
     try{
@@ -25913,16 +25935,18 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     if(!adrQ)return rep('refuse',0,'onglet_vinted');
     let q=await vintedPageFavori(acc,adrQ,{item_ids:[body.itemId],receiver_id:body.recipientId});
     // 5.459.1 : rien n'est parti (la page n'a pas répondu) ⇒ la page ramenée une fois, la demande refaite (Vinted rend la MÊME conversation).
-    if(q&&q.rienParti&&q.sansPage==='onglet'&&await rechargerPageFavori(acc)){q=await vintedPageFavori(acc,adrQ,{item_ids:[body.itemId],receiver_id:body.recipientId});if(q&&!q.rienParti)noterDiag('favori_page_rechargee');}
+    if(q&&q.rienParti&&(q.sansPage==='onglet'||q.sansPage==='jeton')&&await rechargerPageFavori(acc)){q=await vintedPageFavori(acc,adrQ,{item_ids:[body.itemId],receiver_id:body.recipientId});if(q&&!q.rienParti)noterDiag('favori_page_rechargee');}
     {const f=fin(q);if(f)return f;}
-    if(q.incertain||!q.status)return rep('incertain',0,'creation_non_confirmee');
+    // 5.564 (revue, défaut 7) : la demande sans réponse lue — au plus la conversation ouverte (Vinted rend la même) : rien d'autre
+    //    n'est parti ⇒ refus « pas envoyé », envoyable (jamais un « à vérifier » que rien ne relira).
+    if(q.incertain||!q.status)return sansEnvoi(rep('refuse',0,'creation_non_confirmee'));
     {const t=await telephone(q);if(t)return t;}
     if([404,422].includes(q.status)||(q.status===400)){noterDiag('favori_req_conversation_refusee_'+q.status);return rep('ignore',q.status,'conversation_refusee');}
-    if(!q.ok)return rep(q.status>=400&&q.status<500?'refuse':'incertain',q.status);
+    if(!q.ok)return q.status>=400&&q.status<500?rep('refuse',q.status):sansEnvoi(rep('refuse',q.status,'creation_non_confirmee'));
     // 2. La conversation et la transaction de la RÉPONSE.
     const uuid=uuidConversationCree(q.json);let tx=txCreationFavori(q.json);
     {const connues=['inquiry_id','transaction_id','conversation_id','read_after_write_token','id','conversation'];const autres=q.json&&typeof q.json==='object'?Object.keys(q.json).filter((k)=>!connues.includes(k)):[];if(autres.length){noterDiag('favori_req_inquiry_cles_neuves');await noterFormeFavori('inquiry','cles',formeCles(q.json));}}
-    if(!uuid){noterDiag('favori_req_uuid_absent');await noterFormeFavori('inquiry','uuid_absent',formeCles(q.json));return rep('incertain',q.status,'creation_non_confirmee');}
+    if(!uuid){noterDiag('favori_req_uuid_absent');await noterFormeFavori('inquiry','uuid_absent',formeCles(q.json));return sansEnvoi(rep('refuse',q.status,'creation_non_confirmee'));}
     if(!tx){noterDiag('favori_req_sans_transaction');await noterFormeFavori('inquiry','transaction',formeCles(q.json));}
     // 3. Une relecture : l'historique (et la personne, si Vinted la dit).
     etape('verification');
@@ -25937,8 +25961,8 @@ async function executerMessageFavori(uid,acc,body,opts={}){
       //    règle inchangée). La lecture peut retarder : 3 essais espacés, comme avant.
       ln=await vintedPage(acc,'GET',adresseMessagerieVinted(acc.domain,uuid),null,{timeoutMs:12000,favori:true});
       if(!frein)frein=freinFavoriAuto(ln);
-      if(ln.sansPage)return rep('refuse',0,'onglet_vinted');
-      if(frein)return rep('refuse',ln.status);
+      if(ln.sansPage)return sansEnvoi(rep('refuse',0,'onglet_vinted'));
+      if(frein)return sansEnvoi(rep('refuse',ln.status));
       cv=convMessagerieLue(ln.json,uuid);
       if(!cv)noterDiag('favori_req_fil_illisible_'+(ln.status||0));
     }
@@ -25972,8 +25996,8 @@ async function executerMessageFavori(uid,acc,body,opts={}){
       await pauseFavori('transaction',uid);
       const t=await vintedPage(acc,'GET',`/api/v2/transactions/${tx}`,null,{timeoutMs:12000,favori:true});
       if(!frein)frein=freinFavoriAuto(t);
-      if(t.sansPage)return rep('refuse',0,'onglet_vinted');
-      if(frein)return rep('refuse',t.status);
+      if(t.sansPage)return sansEnvoi(rep('refuse',0,'onglet_vinted'));
+      if(frein)return sansEnvoi(rep('refuse',t.status));
       const tr=t.ok?(t.json&&t.json.transaction||t.json):null;
       const artTx=tr&&typeof tr==='object'?String(tr.item_id||(tr.item&&tr.item.id)||(tr.offer&&tr.offer.item_id)||''):'';
       // 5.459.1 (revue, défaut 1) : celle de la CONVERSATION (repli) n'est prise que PROUVÉE par sa relecture : CET article ET CETTE
@@ -25992,7 +26016,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     }
     // Le prix TOUJOURS vu (Julien, 19:40) : la transaction n'en dit rien ⇒ les autres sources, lues maintenant.
     if(offre&&!(Number(prixAnnonce)>0)){const pv=await prixFavoriVivant(acc,uid,body.itemId,q.json);
-      if(pv&&pv.frein){if(!frein)frein=pv.frein;return rep('refuse',pv.status);}
+      if(pv&&pv.frein){if(!frein)frein=pv.frein;return sansEnvoi(rep('refuse',pv.status));}
       if(pv){prixAnnonce=pv.montant;devise=pv.devise;noterDiag('favori_prix_'+pv.source);
         if(pv.item){const ind=annonceIndisponible(pv.item,null,null);if(ind){noterDiag('favori_annonce_article_'+ind);return rep('ignore',0,'annonce_indisponible');}}}
       else noterDiag('favori_prix_introuvable');}
@@ -26065,7 +26089,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     if(r&&r.bailPerdu)await effacerRegistreFavori(uid,body.itemId,body.recipientId,'m');   // 5.459.1 (revue 2) : rien n'est parti
     // 5.563 : refusé net par Vinted (4xx, frein 429/403 compris) ou arrêté avant de partir (pause, vérification) ⇒ rien n'est parti :
     //    le registre est rendu AVANT `fin` (qui sort sur le frein), sinon le favori resterait « Déjà contacté » sans message.
-    else if(r&&!r.rienParti&&(r.pause||(Number(r.status)>=400&&Number(r.status)<500)))await effacerRegistreFavori(uid,body.itemId,body.recipientId,'m');
+    else if(r&&(r.rienParti||r.pause||(Number(r.status)>=400&&Number(r.status)<500)))await effacerRegistreFavori(uid,body.itemId,body.recipientId,'m');   // 5.564 (revue, défaut 5) : `rienParti` (onglet, jeton) aussi
     {const f=fin(r);if(f)return f;}
     if(r.incertain||!r.status){await noterTexteRecent(uid,texteV);return rep('incertain',0,'reponse_inconnue');}
     if(r.ok){
@@ -29963,7 +29987,10 @@ async function reprendreMessagesFavoris() {
           if (uuidR) {
             // 5.549 : le registre déjà posé par la boucle d'au-dessus (`ids`) ; l'attente effacée AVANT l'envoi (jamais rejouée).
             await poserAttenteFavori(jeton, null);
-            const rq = await vintedPageFavori(acc, adresseMessagerieApi(acc.domain, `conversations/${String(e.convId).toLowerCase()}/replies`), { content: e.texte, is_personal_data_sharing_check_skipped: false, photo_temp_uuids: null });
+            const adrR = adresseMessagerieApi(acc.domain, `conversations/${String(e.convId).toLowerCase()}/replies`), corpsR = { content: e.texte, is_personal_data_sharing_check_skipped: false, photo_temp_uuids: null };
+            let rq = await vintedPageFavori(acc, adrR, corpsR);
+            // 5.564 (revue, défaut 8) : la page pas prête OU son jeton pas trouvé (rien n'est parti) ⇒ l'onglet de travail rechargé une fois, puis l'envoi refait.
+            if (rq && rq.rienParti && !rq.bailPerdu && (rq.sansPage === 'onglet' || rq.sansPage === 'jeton') && await rechargerPageFavori(acc)) { noterDiag('favori_reprise_page_rechargee'); rq = await vintedPageFavori(acc, adrR, corpsR); }
             if (rq && (rq.rienParti || (rq.status >= 400 && rq.status < 500))) await effacerRegistreFavori(e.uid, e.itemId, e.recipientId, 'm');
             if (rq && rq.bailPerdu) { await finir('incertain', 'autorisation_expiree'); return; }
             // « envoyé » seulement RELU dans la conversation ; une réponse 2xx pas relue ⇒ « à vérifier ».
