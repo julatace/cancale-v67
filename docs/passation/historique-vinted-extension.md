@@ -1378,3 +1378,56 @@ forme inconnue jamais conclue, base muette), S (route `/api/push` exécutée) ; 
 **Geste de Julien.** Installer 5.553.0. La prochaine fois qu'un compte est restreint : ouvrir vinted.fr sur ce compte
 (la page qui montre le bandeau), puis regarder si la carte paraît ; si rien ne paraît, le diagnostic
 `restriction_forme_inconnue` ou l'absence de bandeau sur l'ordinateur le diront à la session suivante.
+
+## 7 déc. 2026 — Extension 5.564.0 : les 17 défauts de la revue de l'extension
+
+Branche `claude/fix-extension-5564`, partie de `claude/fix-extension-5563` (PR #1825, pas encore fusionnée : `main` servait 5.562.0).
+La revue (17 défauts, confirmés sur `origin/main`) est corrigée en une version. Aucun garde-fou retiré (garde, plafonds, une
+requête à la fois, pause 429/403, compte de l'onglet), aucun défaut de cadence changé. Données des bancs inventées.
+
+**Republication (`background.js`)**
+1. « Refaire » d'une paire dont l'ancienne est DÉJÀ supprimée (déjà comptée au quota du jour) n'est plus bloquée par le quota
+   plein : `gardeJourRepub` ne s'applique qu'à une paire pas encore supprimée (sinon elle restait supprimée, rien en ligne).
+2. « Reprendre » un `fait` écrit par un ÉCHEC (`sans-id`, `formulaire-ecart`, `suppression-refusee-NNN`, `CAUSES_FAIT_ECHEC`) ne dit
+   plus « déjà fait / en ligne ✓ » : code `a-corriger`, « ton annonce est toujours en ligne… supprime le brouillon en trop ».
+3. « Refaire » qui met en ligne réserve 2 gestes au plafond (brouillon + « Ajouter »), rendus au prorata de ce qui est parti.
+4. Suppression / mise en ligne par la page arrêtées AVANT tout clic (`identite`, `onglet`, `script`, `hors-file` :
+   `arretAvantClicFormulaire`) : « rien n'est parti », le brouillon attend (`a-publier` / `brouillon-a-refaire`), verrou levé,
+   jamais « peut-être supprimée / peut-être en ligne ».
+
+**Favoris, chemin « requêtes de la page » (`executerMessageFavori`, `api/_lib/favoris-file.js`)**
+5. Registre `m` effacé aussi quand rien n'est parti (`rienParti`, pause), pas seulement sur 4xx.
+6. Les refus d'après la création de conversation où AUCUN message n'est parti (relecture 429/403, jeton perdu, frein) portent
+   `aucunEnvoi: true` ; le serveur les remet en file (`ecrits===0 || aucunEnvoi`), `onglet_vinted` et `pause_vinted` compris.
+7. `inquiries` incertaine, 5xx, ou sans uuid ⇒ `refuse` `creation_non_confirmee` + `aucunEnvoi`, relançable
+   (`RIEN_PARTI_RELANCABLE`) — avant : `incertain` pour toujours.
+8. Jeton de la page absent : la page vinted.fr est rechargée une fois et la requête rejouée (inquiries et reprise au réveil).
+   ⚠️ Partiel : la phrase de l'app pour `onglet_vinted` (« Ouvre vinted.fr… ») est inchangée (une raison neuve demandait les
+   listes blanches du serveur et les cartes de l'app).
+
+**Panneau (`vrm-badge.js`, `vrm-action.js`, `vrm-ui.js`)**
+9. Le plafond des favoris dit SA cadence : la porte (`porteDiscretion`) rend `limite`, transmise par `attenteAvantFavori`,
+   l'état publié, la carte (`q_sorte` « {n} par heure maximum ») et l'écran d'action (`fp_t_sorte` « Plafond {n}/h »).
+10. Le BILAN d'un envoi fini (ou « onglet fermé ») n'est plus « les messages partent » : `etapeFav` et `favorisOngletCorps`
+    testent `fileFavActive`, la liste des favoris reste affichée.
+11. `resumeEtat`, `etatQuatre`, `depuis`, `heureCourte`, `heureFin` passent par `TU()` (≈ 40 clés `d_*`, `e_*`, `r_*` en
+    cinq langues) ; les heures dans la langue du panneau.
+12. Écran d'action : la phrase longue « Vinted est verrouillé… » passe en infobulle (`title`) des boutons ; trois boutons
+    (Réduire, Pause, Tout arrêter) = une rangée (`.gestes.trois`), une colonne sous 560 px.
+
+**Ventes et dressing (`background.js`, et `src/App.jsx` pour le bloc partagé)**
+13. `<preuve-vente-regle>` : `preuvesParBordereau` ne prouve plus une vente par son bordereau quand la transaction lue est
+    revenue (`PAS_UNE_VENTE`) — même texte dans l'app et l'extension.
+14. `listePlusRiche` : une page qui se dit partielle (20 sur `total_entries` 23) ne remplace jamais une liste rangée complète
+    (`ignore_partiel_sur_complet`) ; elle remplace toujours une liste rangée partielle plus pauvre.
+15. Carte « Mes annonces » : `is_closed` sans `item_closing_action === 'sold'` = « Fermée » (`ferme`), plus « Vendue » ; pas de
+    bouton Republier dessus.
+16. `etatVenteCarte` : `transaction_user_status === 'failed'` ⇒ « annulée ».
+17. `carteListes` passe les suppressions de modération (`suppressionsModeration`) à `enLigneDuCompte` (avant : `new Set()`).
+
+**Contrôles** (chacun rouge sur le code d'avant, `git archive` de la base dans le bloc-notes, `AUDIT_BG=` / `--src` / `LISTES_RACINE`) :
+`audit-revue-ext-5564` (R1–R9, 37 verts ; 32 rouges sur l'avant), `audit-favoris-requetes-vintex` V61–V64, `audit-favoris-revue`
+V13 (serveur), `audit-preuve-vente` §1 ter + mutation `bordereau-sur-revenue`, `audit-carte-listes` §F. Verts aussi :
+tous les `audit-favoris-*`, `audit-coherence`, `audit-extension-zip`, `audit-traduction`, `audit-quoi-de-neuf`, `npm run build`.
+
+**Geste de Julien** : installer 5.564.0 (remplacer le dossier, ⟳ dans CHAQUE Chrome).

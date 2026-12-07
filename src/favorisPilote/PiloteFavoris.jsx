@@ -78,8 +78,12 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '' }) {
   const [cmd, setCmd] = React.useState('');
   const suivi = useSuiviCommande(cmd);
 
-  const relireFile = React.useCallback(async () => { if (!uid) return; const v = await lireFile(uid); setVue((x) => (v === null && x ? x : v)); }, [uid]);
-  const relireApercu = React.useCallback(async () => { if (!uid) return; const a = await lireApercu(uid); setApercu((x) => (a === null && x ? x : a)); }, [uid]);
+  // ⚠️ (7 déc., lot reglages-donnees) Le compte AFFICHÉ, lu après chaque attente : une réponse arrivée pour l'ANCIEN compte
+  //    (il a touché une autre pastille entre-temps) est jetée — jamais les favoris d'un compte sous le nom d'un autre.
+  const uidRef = React.useRef(uid);
+  uidRef.current = uid;
+  const relireFile = React.useCallback(async () => { if (!uid) return; const pour = uid; const v = await lireFile(pour); if (uidRef.current !== pour) return; setVue((x) => (v === null && x ? x : v)); }, [uid]);
+  const relireApercu = React.useCallback(async () => { if (!uid) return; const pour = uid; const a = await lireApercu(pour); if (uidRef.current !== pour) return; setApercu((x) => (a === null && x ? x : a)); }, [uid]);
   React.useEffect(() => { setApercu(undefined); setVue(undefined); setChoix(new Set()); setMontre(PAGE); relireFile(); relireApercu(); }, [uid, relireFile, relireApercu]);
 
   const p = vuePilote({ apercu, vue, presences, uid, porte, choix, maintenant });
@@ -103,8 +107,9 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '' }) {
     return r;
   };
   const lancer = async (ids, cle) => {
+    const pour = uid;
     const ok = await askConfirm({ title: tr(cle, { n: ids.length }), ok: tr('fp.confirmer.oui'), cancel: tr('fp.confirmer.non') });
-    if (!ok) return;
+    if (!ok || uidRef.current !== pour) return;   // (7 déc.) le compte a changé pendant la question : rien ne part
     const r = await deposer('favoris', { ids }, true);
     if (r && r.ok) setChoix(new Set());
   };

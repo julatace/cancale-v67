@@ -3219,9 +3219,9 @@ function useBrouillonsVinted(brouillonsDressing, actif, comptes, lectures) {
     let vivant = true;
     (async () => {
       try {
-        const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.vinted_brouillon_%25&select=id,uid:meta->>uid,titre:meta->>titre,prix:meta->>prix,etat:meta->>etat,nph:meta->>nPhotos,vrm:meta->>parVRM,at:meta->>at`, { headers: sbAuth() });
-        if (!r.ok) throw new Error('lecture');
-        const rows = await r.json(); if (!Array.isArray(rows)) throw new Error('forme');
+        // (7 déc., lot reglages-donnees) Paginée (§4.5) : la table des brouillons ne rétrécit jamais.
+        const rows = await lireTout('id=like.vinted_brouillon_%25&select=id,uid:meta->>uid,titre:meta->>titre,prix:meta->>prix,etat:meta->>etat,nph:meta->>nPhotos,vrm:meta->>parVRM,at:meta->>at', { strict: true });
+        if (!Array.isArray(rows)) throw new Error('lecture');
         const o = {}; for (const x of rows) { const id = String(x.id || '').replace(/^vinted_brouillon_/, ''); if (/^\d{4,15}$/.test(id)) o[id] = x; }
         if (vivant) setInfos(o);
       } catch (_) { if (vivant) setInfos(null); }
@@ -11196,12 +11196,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     let vivant = true;
     (async () => {
       try {
+        // ⚠️ (7 déc., lot reglages-donnees) PAGINÉES (§4.5) : ces tables ne rétrécissent jamais ; coupées à 1 000 lignes
+        //    sans le dire, une republication absente perdait la reprise de SON N° (§5 c). Une page ratée ⇒ pas su.
         const [rb, rc] = await Promise.all([
-          fetchMemo(`${SUPABASE_URL}/rest/v1/app_data?id=like.vinted_brouillon_*&select=id,anc:data->>ancienId,item:data->>itemId`, { headers: sbAuth() }),
-          fetchMemo(`${SUPABASE_URL}/rest/v1/app_data?id=like.coffre_*&meta->>recreeDe=not.is.null&select=id,r:meta->>recreeDe`, { headers: sbAuth() }),
+          lireTout('id=like.vinted_brouillon_*&select=id,anc:data->>ancienId,item:data->>itemId', { strict: true, memo: true }),
+          lireTout('id=like.coffre_*&meta->>recreeDe=not.is.null&select=id,r:meta->>recreeDe', { strict: true, memo: true }),
         ]);
-        if (!rb.ok || !rc.ok) { if (vivant) setRecreesNum((v) => (v === undefined ? null : v)); return; }
-        const t = tableRecrees(await rb.json(), await rc.json());
+        if (!Array.isArray(rb) || !Array.isArray(rc)) { if (vivant) setRecreesNum((v) => (v === undefined ? null : v)); return; }
+        const t = tableRecrees(rb, rc);
         if (vivant) setRecreesNum((v) => (v && JSON.stringify(v) === JSON.stringify(t) ? v : t));
       } catch (_) { if (vivant) setRecreesNum((v) => (v === undefined ? null : v)); }
     })();
