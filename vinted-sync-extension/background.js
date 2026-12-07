@@ -40441,11 +40441,14 @@ async function lotsFavorisDe(uid) {
   for (const x of tous) {
     if (!x || !x.itemId) continue;
     const lien = liens.get(String(x.id));
-    const page = lien ? pageFavoriNative(lien, 'www.vinted.fr') : null;
-    const receiver = page && page.itemId === String(x.itemId) ? destinataireLienFavori(page) : '';
+    // 5.563 : le lien d'APPLICATION des notifications (23 nov., `lienFavoriProfond`) porte les deux identités ; l'article doit être
+    //    CELUI du favori. La page cherche alors la ligne par ces deux identités (aucun lien à suivre), comme le chemin principal.
+    const prof = lien ? lienFavoriProfond(lien) : null;
+    const page = lien && !prof ? pageFavoriNative(lien, 'www.vinted.fr') : null;
+    const receiver = prof ? (prof.itemId === String(x.itemId) ? prof.userId : '') : (page && page.itemId === String(x.itemId) ? destinataireLienFavori(page) : '');
     if (!receiver) continue;   // personne pas prouvée : jamais regroupée
     // `tous` ne garde que les articles ENCORE en vente (vendus, réservés, en pause, absents du dressing : retirés par le serveur).
-    favs.push({ receiver, pseudo: x.pseudo, itemId: String(x.itemId), prix: x.prix, mini: reg.mins[String(x.itemId)], achat: reg.achats[String(x.itemId)], titre: x.titre || '', photo: x.photo || '', at: Date.parse(x.date || '') || 0, enVente: true, lien: page.url });
+    favs.push({ receiver, pseudo: x.pseudo, itemId: String(x.itemId), prix: x.prix, mini: reg.mins[String(x.itemId)], achat: reg.achats[String(x.itemId)], titre: x.titre || '', photo: x.photo || '', at: Date.parse(x.date || '') || 0, enVente: true, lien: page ? page.url : '' });
   }
   const deja = (await chrome.storage.local.get(LOT_ENVOYE).catch(() => ({})))[LOT_ENVOYE] || {};
   const lots = lrGroupesLot(favs).map((g) => {
