@@ -33,9 +33,9 @@ const MUTATIONS = {
   // Les DEUX portes (le fond ET la page, défense en profondeur) ouvertes : une seule ouverte ne suffit pas à rougir.
   'porte-ouverte': [["function ecritureModifPermise(methode, adresse) { const m = String(methode || '').toUpperCase(), a = String(adresse || ''); return ECRITURES_MODIF.some((e) => e.m === m && e.re.test(a)); }", "function ecritureModifPermise(methode, adresse) { return true; }"],
     ["if (!permis) return { status: 0, ok: false, json: null, refuseePage: true, origine };", ""]],
-  'corps-premiere-lecture': ["const b = corpsModifVintex(it2, id, ch, uuid,", "const b = corpsModifVintex(it1, id, ch, uuid,"],
+  'corps-premiere-lecture': ["const b = corpsModifPage(it2, id, ch, uuid,", "const b = corpsModifPage(it1, id, ch, uuid,"],
   'sans-relecture-prix': ["if (o.prixAvantC != null && lue2 && !lue2.autreDevise && Math.round(lue2.prix * 100) !== Number(o.prixAvantC))", "if (false)"],
-  'fait-sans-relu': ["if (m.ecarts.length) { noterDiag('modif_vintex_ecart');", "if (false) {"],
+  'fait-sans-relu': ["if (m.ecarts.length) { noterDiag('modif_page_ecart');", "if (false) {"],
   'sans-attributs': ["  const ra = await vintedPageModif(acc, 'POST', '/api/v2/item_upload/attributes', { attributes: [{ code: 'category', value: [Number(it1.catalog_id)] }] }, { timeoutMs: 20000 });", "  const ra = { ok: true, json: null };"],
   'taille-devinee': ["if (grille !== undefined && !(Array.isArray(grille) && grille.some((o) => o && Number(o.id) === c.taille))) return { refus: 'taille' };", ""],
   'sans-billet': ["if (b.apres.prix != null && !ticketGardeValide(o.garde, 'vinted', Math.round(b.apres.prix * 100)))", "if (false)"],
@@ -43,7 +43,7 @@ const MUTATIONS = {
   'sans-confirmation': ["if (msg.confirme !== true) return { accepte: false, code: 'confirmation', raison: 'modifier une annonce sur Vinted demande ta confirmation — rien n’est parti' };", ""],
   'push-up': ["return { corps: { item, parcel: null, push_up: false, upload_session_id: tu }", "return { corps: { item, parcel: null, push_up: true, upload_session_id: tu }"],
   'sans-jeton-part': ["if (!csrf) return { status: 0, ok: false, json: null, sansJeton: true, origine };\n        let anon = '';\n        try { const mm = typeof document !== 'undefined' && /(?:^|;\\s*)anon_id=([^;]+)/.exec(document.cookie || ''); anon = mm ? decodeURIComponent(mm[1]) : ''; } catch (_) {}\n        const h = { accept: ['application/json', 'text/plain', '*' + '/' + '*'].join(', '), 'content-type': 'application/json', 'x-csrf-token': csrf };\n        if (anon) h['x-anon-id'] = anon;\n        try {\n          const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;\n          const t = ctl ? setTimeout(() => { try { ctl.abort(); } catch (_) {} }, delai || 30000) : null;\n          const r = await fetch(adr, { method: m,", "let anon = '';\n        try { const mm = typeof document !== 'undefined' && /(?:^|;\\s*)anon_id=([^;]+)/.exec(document.cookie || ''); anon = mm ? decodeURIComponent(mm[1]) : ''; } catch (_) {}\n        const h = { accept: ['application/json', 'text/plain', '*' + '/' + '*'].join(', '), 'content-type': 'application/json', 'x-csrf-token': csrf };\n        if (anon) h['x-anon-id'] = anon;\n        try {\n          const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;\n          const t = ctl ? setTimeout(() => { try { ctl.abort(); } catch (_) {} }, delai || 30000) : null;\n          const r = await fetch(adr, { method: m,"],
-  'baisse-formulaire': ["if (cheminM === 'requetes' && corpsModifVintex(itemModifLu(rl.json), id, { prix: voulu / 100 }, UUID_ESSAI_MODIF).corps) {", "if (false) {"],
+  'baisse-formulaire': ["if (cheminM === 'requetes' && corpsModifPage(itemModifLu(rl.json), id, { prix: voulu / 100 }, UUID_ESSAI_MODIF).corps) {", "if (false) {"],
 };
 const argMut = (() => { const a = process.argv.find((x) => x.startsWith('--mutation=')); return a ? a.slice(11) : ''; })();
 if (process.argv.includes('--prouve')) {
@@ -154,7 +154,7 @@ const court = (f, r) => JSON.stringify({ r, v: f.j.vinted.map((x) => x.methode +
   // ── M9
   { const f = monter(); const r = await modifier(f, { confirme: false, titre: 'Sans clic' });
     dit(!f.j.vinted.length && r.accepte === false && r.code === 'confirmation', 'M9 sans SA confirmation ⇒ rien', JSON.stringify(r)); }
-  { const f = monter(); const m = f.ctx.modifEnPlaceVintex ? await f.ctx.modifEnPlaceVintex(ACC, ID, { prix: 40 }, { prixAvantC: 6000, garde: null, saisieMs: 0 }) : null;
+  { const f = monter(); const m = f.ctx.modifEnPlacePage ? await f.ctx.modifEnPlacePage(ACC, ID, { prix: 40 }, { prixAvantC: 6000, garde: null, saisieMs: 0 }) : null;
     dit(m && m.rienParti === true && !puts(f).length, 'M9b un prix sans billet de la garde ⇒ aucun PUT', JSON.stringify(m)); }
   // ── M10
   { const f = monter(); const r = f.ctx.baisserPrixVinted ? await f.ctx.baisserPrixVinted({ cmd: 'baisserPrixVinted', uid: UID, id: ID, prix: 54, prixAvant: 60, confirme: true }) : null;

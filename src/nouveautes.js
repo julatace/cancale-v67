@@ -31,7 +31,7 @@ export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
   // (7 déc., ext. 5.569 `modifannonce`) docs/passation/2026-12-07-modifier-annonce-vintex.md : « Éditer les annonces » comme Vintex.
-  { id: 'modifier-annonces-vintex', date: '2026-12-07', titre: 'Éditer tes annonces Vinted depuis VRM', phrase: 'Titre, description, prix et taille de plusieurs articles à la fois.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  { id: 'modifier-annonces-sur-place', date: '2026-12-07', titre: 'Éditer tes annonces Vinted depuis VRM', phrase: 'Titre, description, prix et taille de plusieurs articles à la fois.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (7 déc., accueil-parfait) docs/passation/2026-12-07-accueil-parfait.md : erreurs de connexion jamais en anglais brut, page du
   // nouveau mot de passe dans la langue de l'e-mail, paiement Stripe dans la langue de VRM, accueil à l'ardoise.
   { id: 'accueil-parfait', date: '2026-12-07', titre: 'Connexion et mot de passe dans ta langue', phrase: 'Erreurs claires, lien expiré expliqué, paiement traduit.', tab: 'settings', pour: 'tous', mode: 'tous' },

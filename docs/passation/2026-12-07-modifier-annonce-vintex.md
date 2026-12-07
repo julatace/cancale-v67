@@ -31,11 +31,11 @@ articles » avec les lignes cochées.
   fond ET dans la page (`vintedPageModif` : cookies et jeton csrf de la page, aucun `Authorization`). Toute autre
   écriture (supprimer, masquer, créer, brouillon, une autre méthode) ⇒ rien ne part. `vintedPage` reste en GET seul.
 - `cheminModif()` : `requetes` par défaut ; `vrmModifChemin: 'interface'` ⇒ le formulaire (réserve, prix et titre).
-- Bloc `<modif-vintex-regle>` : `corpsModifVintex` bâtit le corps de Vintex (ses 20 clés dans son ordre) sur l'annonce
+- Bloc `<modif-vintex-regle>` : `corpsModifPage` bâtit le corps de Vintex (ses 20 clés dans son ordre) sur l'annonce
   RELUE juste avant l'envoi ; seuls SES champs changés (prix, titre, description, couleurs connues, taille de la
   grille servie par Vinted) ; tout le reste (marque, catégorie, état, colis, photos {id, orientation}, autres
   attributs) est celui de Vinted. Forme pas reconnue (pas de catégorie, pas de photos, autre devise) ⇒ rien ne part.
-- `modifEnPlaceVintex` : la séquence 1→5 avec délais au hasard (220–480 ms, saisie 4–13 s, 90–250 ms, relecture
+- `modifEnPlacePage` : la séquence 1→5 avec délais au hasard (220–480 ms, saisie 4–13 s, 90–250 ms, relecture
   1,2–2,5 s) ; prix changé chez Vinted depuis qu'il l'a vu ⇒ aucun PUT ; « fait » seulement si la relecture MONTRE le
   changement, sinon « écart » ; 403/429 ⇒ pause posée (requeteVinted).
 - `modifierAnnonceVinted` (commande `modifierAnnonceVinted`, écran plein) : SA confirmation (`confirme`), compte de

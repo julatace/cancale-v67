@@ -17965,8 +17965,8 @@ async function baisserPrixVinted(msg) {
     if (centimesBaisse(lue.prix) !== avant) { await rendre(); return { accepte: false, code: 'prix-change', prixVu: lue.prix, raison: `sur Vinted le prix est maintenant ${String(lue.prix).replace('.', ',')} € : rien n’est parti — revois l'aperçu` }; }
     await preuveModif(id, 'lu', { prixLu: lue.prix });   // 5.423 : le prix RELU chez Vinted est le prix vu
     // 5.569 (`modifannonce`) : LA SÉQUENCE DE VINTEX (lu → attributs → relu → PUT → relu), depuis l'onglet vinted.fr.
-    if (cheminM === 'requetes' && corpsModifVintex(itemModifLu(rl.json), id, { prix: voulu / 100 }, UUID_ESSAI_MODIF).corps) {
-      const m = await modifEnPlaceVintex(acc, id, { prix: voulu / 100 }, { lu1: rl, prixAvantC: avant, garde: gp.ticket });
+    if (cheminM === 'requetes' && corpsModifPage(itemModifLu(rl.json), id, { prix: voulu / 100 }, UUID_ESSAI_MODIF).corps) {
+      const m = await modifEnPlacePage(acc, id, { prix: voulu / 100 }, { lu1: rl, prixAvantC: avant, garde: gp.ticket });
       if (m && m.rienParti) { await rendre(); return { accepte: false, code: m.code || 'onglet-vinted', raison: m.raison || '', ...(m.prixVu != null ? { prixVu: m.prixVu } : {}) }; }
       if (m && m.incertain) { noterDiag('baisse_incertaine'); return { accepte: true, etape: 'incertain', ancien: lue.prix, voulu: voulu / 100, prixVu: null, raison: "Vinted n'a pas répondu clairement : regarde l'annonce (rien ne sera renvoyé)" }; }
       if (!m || m.refus) {
@@ -18124,7 +18124,7 @@ function changesModif(ch) {
 // `grille` : les tailles que Vinted a servies pour SA catégorie ([{id, t}]) — une taille hors de la grille ne part jamais ;
 // `undefined` (le premier jugement de la forme, avant que la page ait demandé la grille) ne juge pas encore la taille.
 // Rend { corps, avant, apres } ou { refus: 'identite' | 'forme' | 'photos' | 'devise' | 'rien' | 'changes' | 'taille' }.
-function corpsModifVintex(it, id, ch, uuid, grille) {
+function corpsModifPage(it, id, ch, uuid, grille) {
   const c = changesModif(ch);
   if (!c) return { refus: 'changes' };
   if (!it || typeof it !== 'object' || String(it.id) !== String(id) || !/^\d{4,15}$/.test(String(id))) return { refus: 'identite' };
@@ -18187,7 +18187,7 @@ const RAISONS_REFUS_MODIF = {
 // `o.prixAvantC` : le prix qu'il a VU (changé chez Vinted ⇒ rien ne part) ; `o.garde` : le billet de la garde du prix
 // (exigé dès qu'un prix change). Rend { ok, avant, apres, relu, ecarts } · { rienParti, code, raison, repli? } ·
 // { incertain } · { refus, status, reponse }.
-async function modifEnPlaceVintex(acc, id, ch, o = {}) {
+async function modifEnPlacePage(acc, id, ch, o = {}) {
   const chemin = `/api/v2/item_upload/items/${id}`;
   const lire = () => vintedPage(acc, 'GET', chemin, null, { timeoutMs: 30000 });
   const rien = (code, raison, plus = {}) => ({ ok: false, rienParti: true, code, raison, ...plus });
@@ -18196,8 +18196,8 @@ async function modifEnPlaceVintex(acc, id, ch, o = {}) {
   if (pasParti(r1)) return rien(r1.pause ? 'vinted-pause' : 'onglet-vinted', r1.pause ? (r1.raison || 'Vinted demande de ralentir') : raisonSansPage(r1), { pause: !!r1.pause });
   if (!r1 || !r1.ok) return rien('lecture-refusee', `Vinted n'a pas montré l'annonce (${(r1 && r1.status) || 'pas de réponse'}) — rien n’est parti`);
   const it1 = itemModifLu(r1.json);
-  const essai = corpsModifVintex(it1, id, ch, UUID_ESSAI_MODIF);
-  if (essai.refus) { noterDiag('modif_vintex_' + essai.refus); return rien(essai.refus === 'rien' ? 'rien' : 'forme', RAISONS_REFUS_MODIF[essai.refus] || RAISONS_REFUS_MODIF.forme, { repli: essai.refus === 'forme' || essai.refus === 'photos' || essai.refus === 'identite' }); }
+  const essai = corpsModifPage(it1, id, ch, UUID_ESSAI_MODIF);
+  if (essai.refus) { noterDiag('modif_page_' + essai.refus); return rien(essai.refus === 'rien' ? 'rien' : 'forme', RAISONS_REFUS_MODIF[essai.refus] || RAISONS_REFUS_MODIF.forme, { repli: essai.refus === 'forme' || essai.refus === 'photos' || essai.refus === 'identite' }); }
   // 2. +0,3 s : les attributs de SA catégorie, comme la page (une demande de lecture ; rien n'est modifié).
   await wait(220 + Math.floor(Math.random() * 260));
   const ra = await vintedPageModif(acc, 'POST', '/api/v2/item_upload/attributes', { attributes: [{ code: 'category', value: [Number(it1.catalog_id)] }] }, { timeoutMs: 20000 });
@@ -18205,7 +18205,7 @@ async function modifEnPlaceVintex(acc, id, ch, o = {}) {
   // La réponse est la grille de SA catégorie (la page la reçoit pareil) : apprise, et c'est ELLE qui juge une taille.
   let grille = null;
   if (ra.ok && ra.json) { try { const g = await rangerGrilleTailles(it1.catalog_id, ra.json); grille = g && Array.isArray(g.options) ? g.options : null; } catch (_) { grille = null; } }
-  if (!ra.ok) { noterDiag('modif_vintex_attributs_' + (Number(ra.status) || 0)); return rien(freinVinted(Number(ra.status)) ? 'vinted-pause' : 'attributs', `Vinted n'a pas ouvert la modification (${Number(ra.status) || 'pas de réponse'}) — l'annonce est inchangée, rien n’est parti`, { pause: freinVinted(Number(ra.status)) }); }
+  if (!ra.ok) { noterDiag('modif_page_attributs_' + (Number(ra.status) || 0)); return rien(freinVinted(Number(ra.status)) ? 'vinted-pause' : 'attributs', `Vinted n'a pas ouvert la modification (${Number(ra.status) || 'pas de réponse'}) — l'annonce est inchangée, rien n’est parti`, { pause: freinVinted(Number(ra.status)) }); }
   // 3. Le temps d'une page « Modifier » (Vintex : la saisie), au hasard, puis l'annonce RELUE juste avant l'envoi.
   await wait(Number.isFinite(o.saisieMs) ? o.saisieMs : 4000 + Math.floor(Math.random() * 9000));
   const r2 = await lire();
@@ -18216,16 +18216,16 @@ async function modifEnPlaceVintex(acc, id, ch, o = {}) {
   if (o.prixAvantC != null && lue2 && !lue2.autreDevise && Math.round(lue2.prix * 100) !== Number(o.prixAvantC)) return rien('prix-change', `sur Vinted le prix est maintenant ${String(lue2.prix).replace('.', ',')} € : rien n’est parti — revois l'aperçu`, { prixVu: lue2.prix });
   let uuid = ''; try { uuid = crypto.randomUUID(); } catch (_) { uuid = ''; }
   // La grille de SA catégorie RELUE (une catégorie changée entre-temps ⇒ la grille lue ne vaut plus pour la taille).
-  const b = corpsModifVintex(it2, id, ch, uuid, ch.taille != null ? (Number(it2 && it2.catalog_id) === Number(it1.catalog_id) ? grille : null) : undefined);
-  if (b.refus) { noterDiag('modif_vintex_relu_' + b.refus); return rien(b.refus === 'rien' ? 'rien' : 'forme', RAISONS_REFUS_MODIF[b.refus] || RAISONS_REFUS_MODIF.forme); }
+  const b = corpsModifPage(it2, id, ch, uuid, ch.taille != null ? (Number(it2 && it2.catalog_id) === Number(it1.catalog_id) ? grille : null) : undefined);
+  if (b.refus) { noterDiag('modif_page_relu_' + b.refus); return rien(b.refus === 'rien' ? 'rien' : 'forme', RAISONS_REFUS_MODIF[b.refus] || RAISONS_REFUS_MODIF.forme); }
   if (b.apres.prix != null && !ticketGardeValide(o.garde, 'vinted', Math.round(b.apres.prix * 100))) { noterDiag('garde_prix_absente_modif'); return rien('garde-absente', RAISON_GARDE_ABSENTE, { gardeAbsente: true }); }
   // 4. LE PUT, en place.
   await wait(90 + Math.floor(Math.random() * 160));
   const rp = await vintedPageModif(acc, 'PUT', chemin, b.corps, { timeoutMs: 30000 });
   if (rp.rienParti || (pasParti(rp) && !Number(rp.status))) return rien(rp.pause ? 'vinted-pause' : 'onglet-vinted', rp.raison || (rp.pause ? 'Vinted demande de ralentir' : raisonSansPage(rp)), { pause: !!rp.pause });
-  if (rp.incertain || !Number(rp.status)) { noterDiag('modif_vintex_incertain'); return { ok: false, incertain: true, avant: b.avant, apres: b.apres }; }
-  if (!rp.ok) { noterDiag('modif_vintex_refus_' + Number(rp.status)); return { ok: false, refus: true, status: Number(rp.status), reponse: rp, avant: b.avant, apres: b.apres }; }
-  noterDiag('modif_vintex_put_ok');
+  if (rp.incertain || !Number(rp.status)) { noterDiag('modif_page_incertain'); return { ok: false, incertain: true, avant: b.avant, apres: b.apres }; }
+  if (!rp.ok) { noterDiag('modif_page_refus_' + Number(rp.status)); return { ok: false, refus: true, status: Number(rp.status), reponse: rp, avant: b.avant, apres: b.apres }; }
+  noterDiag('modif_page_put_ok');
   // 5. La relecture : « fait » seulement si Vinted MONTRE ce qu'il a voulu.
   await wait(1200 + Math.floor(Math.random() * 1300));
   const r3 = await lire();
@@ -18273,12 +18273,12 @@ async function modifierAnnonceVinted(msg) {
   return await avecVinted(async () => {
     { const fr = await lireFreinRepub(uid); if (fr) { await rendre(); return { accepte: false, code: 'frein-refus', jusqua: fr.jusqua, raison: phraseFreinRepub(fr) }; } }
     { const s2 = await gardeStricte(uid, acc, { lecture: true }); if (s2) { await rendre(); return { accepte: false, code: s2.code, actif: s2.actif, raison: s2.error }; } }
-    const m = await modifEnPlaceVintex(acc, id, ch, { prixAvantC: avantC, garde: gp && gp.ticket });
-    return await issueModifVintex(uid, id, m, rendre);
+    const m = await modifEnPlacePage(acc, id, ch, { prixAvantC: avantC, garde: gp && gp.ticket });
+    return await issueModifPage(uid, id, m, rendre);
   });
 }
 // L'issue d'une modification par requêtes, dite comme les autres chemins (fait · incertain · echec · ecart · refus).
-async function issueModifVintex(uid, id, m, rendre) {
+async function issueModifPage(uid, id, m, rendre) {
   if (m && m.rienParti) { await rendre(); return { accepte: false, code: m.code || 'onglet-vinted', raison: m.raison || '', ...(m.prixVu != null ? { prixVu: m.prixVu } : {}) }; }
   if (m && m.incertain) return { accepte: true, etape: 'incertain', avant: m.avant, apres: m.apres, raison: "Vinted n'a pas répondu clairement à la modification : regarde l'annonce sur Vinted (rien ne sera renvoyé)." };
   if (!m || m.refus) {
@@ -18286,9 +18286,9 @@ async function issueModifVintex(uid, id, m, rendre) {
     return { accepte: true, etape: 'echec', status: (m && m.status) || 0, avant: m && m.avant, apres: m && m.apres, raison: `Vinted a refusé la modification (${(m && m.status) || 'pas de réponse'}) — ton annonce est inchangée` };
   }
   await preuveModif(id, 'enregistre');
-  if (!m.ecarts) { noterDiag('modif_vintex_pas_relu'); return { accepte: true, etape: 'incertain', avant: m.avant, apres: m.apres, relu: null, raison: 'Vinted a accepté, mais VRM n’a pas pu relire l’annonce : regarde-la sur Vinted' }; }
-  if (m.ecarts.length) { noterDiag('modif_vintex_ecart'); return { accepte: true, etape: 'ecart', avant: m.avant, apres: m.apres, relu: m.relu, ecarts: m.ecarts, raison: `Vinted ne montre pas encore : ${m.ecarts.join(', ')}` }; }
-  noterDiag('modif_vintex_ok');
+  if (!m.ecarts) { noterDiag('modif_page_pas_relu'); return { accepte: true, etape: 'incertain', avant: m.avant, apres: m.apres, relu: null, raison: 'Vinted a accepté, mais VRM n’a pas pu relire l’annonce : regarde-la sur Vinted' }; }
+  if (m.ecarts.length) { noterDiag('modif_page_ecart'); return { accepte: true, etape: 'ecart', avant: m.avant, apres: m.apres, relu: m.relu, ecarts: m.ecarts, raison: `Vinted ne montre pas encore : ${m.ecarts.join(', ')}` }; }
+  noterDiag('modif_page_ok');
   if (m.apres && m.apres.prix != null) await preuveModif(id, 'verifie', { prixRelu: m.relu && m.relu.prix });
   logActivity(`✏️ Annonce modifiée sur Vinted (…${String(id).slice(-4)}) : ${Object.keys(m.apres || {}).join(', ')}, relu`);
   return { accepte: true, etape: 'fait', avant: m.avant, apres: m.apres, relu: m.relu };

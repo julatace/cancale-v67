@@ -87,7 +87,7 @@ export default {
   "egalite.action.baisser": "Baisser le prix",
   "egalite.action.baisser.phrase": "Tu choisis la baisse, tu vois chaque nouveau prix avant l'envoi ; VRM relit le prix sur le site après.",
   "egalite.action.modifier": "Modifier les articles",
-  "egalite.action.modifier.phrase": "Titre, description, prix et taille, sur place, comme Vintex ; tu vois avant → après.",
+  "egalite.action.modifier.phrase": "Titre, description, prix et taille, modifiés sur place ; tu vois avant → après.",
   "egalite.action.partout": "Publier ailleurs…",
   "egalite.action.partout.phrase": "Les annonces cochées vers tes autres sites, depuis leur fiche : même N°, même achat.",
   "egalite.action.vintedSeul": "Seulement pour une annonce Vinted",

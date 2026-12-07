@@ -61,7 +61,8 @@ export function changementsDe(initial, courant, grille) {
   return { args: Object.keys(a).length ? a : null, erreur };
 }
 // Les fiches lues des annonces (`vinted_item_details`, projetées clé par clé : description, catégorie, taille ; §4.4).
-const cle = (id) => encodeURIComponent('"' + id + '"');
+// Clé entre guillemets DANS l'expression (`->"123"`, jamais un index nu) : trois scalaires par annonce.
+const cleModif = (id, i) => `d${i}:data->${encodeURIComponent('"' + id + '"')}->>description,c${i}:data->${encodeURIComponent('"' + id + '"')}->>catalogId,s${i}:data->${encodeURIComponent('"' + id + '"')}->codes->>size_id`;
 export async function lireFichesModif(ids) {
   const uniq = [...new Set((ids || []).map(String).filter((x) => /^\d{4,15}$/.test(x)))].slice(0, 60);
   if (!uniq.length) return {};
@@ -69,8 +70,8 @@ export async function lireFichesModif(ids) {
   try {
     for (let k = 0; k < uniq.length; k += 20) {
       const l = uniq.slice(k, k + 20);
-      const sel = l.map((id, i) => `d${i}:data->${cle(id)}->>description,c${i}:data->${cle(id)}->>catalogId,s${i}:data->${cle(id)}->codes->>size_id`).join(',');
-      const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vinted_item_details&select=${sel}`, { headers: sbAuth() });
+      // La projection (clé par clé, `cleModif`) écrite DANS le select= : audit-lectures-lourdes la juge.
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vinted_item_details&select=${l.map(cleModif).join(',')}`, { headers: sbAuth() });
       if (!r.ok) return null;
       const j = await r.json(); const row = Array.isArray(j) ? j[0] : null;
       if (!row) continue;
