@@ -48,6 +48,7 @@ import { tm, tmN, langueMail, dateMail } from './mail-textes.js';
 import { lireMentions } from './mentions-legales.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 import { reserverMemo, modifierLigneCas } from './cas.js';   // (11 nov.) réservation par comparer-et-échanger
+import { sitesRelies } from './sites-relies.js';   // (7 déc.) « un site relié », n'importe lequel
 
 export const SITE = 'https://vrm.center';
 export const ID_ENVOIS = 'relances_essai';
@@ -142,12 +143,16 @@ export function etapeDuJour({ fin, maintenant = Date.now(), envois = {}, annule 
 const dateLongue = (t, langue = 'fr') => dateMail(t, langue);
 // Ce qui n'est pas relié, dans l'ordre où ça compte. `true` relié · `false` pas
 // relié · `null` pas su (jamais écrit comme « pas relié »).
+// (7 déc., fix-mails-cycle) `compte` : UN site de vente relié, n'importe lequel (Vinted, Leboncoin, Vestiaire, eBay —
+// api/_lib/sites-relies.js), plus « ton compte Vinted » (§2.11) ; les e-mails : ceux de ses sites, pas « Vinted ».
 export const RELIER = [
-  { id: 'vinted', texte: tm('fr', 'relier.vinted') },
+  { id: 'compte', texte: tm('fr', 'relier.compte') },
   { id: 'emails', texte: tm('fr', 'relier.emails') },
   { id: 'notifications', texte: tm('fr', 'relier.notifications') },
 ];
-export function texteRelance(etape, { fin, annule = false, relie = {}, lien = '', langue = 'fr' } = {}) {
+export function texteRelance(etape, { fin, annule = false, relie: relieLu = {}, lien = '', langue = 'fr' } = {}) {
+  // (7 déc.) L'ancienne clé `vinted` vaut `compte` quand l'appelant ne donne que celle-là.
+  const relie = { ...relieLu, compte: relieLu && relieLu.compte !== undefined ? relieLu.compte : relieLu && relieLu.vinted };
   const L = langueMail(langue), T = (k, v) => tm(L, k, v);
   const finTxt = Number.isFinite(Date.parse(fin || '')) ? dateLongue(Date.parse(fin), L) : '';
   const pied = { texte: T('essai.pied'), ...(lien ? { lien, motLien: T('essai.desinscrire') } : {}) };
@@ -287,16 +292,17 @@ async function ecrire(owner, id, data) {
 }
 // Son choix (désinscrit / réinscrit), écrit par le serveur seul.
 export const ecrireChoix = (owner, abonne) => ecrire(owner, ID_CHOIX, { desinscrit: !abonne, at: new Date().toISOString() });
-// Ce qui est relié (pour j3) : trois lectures de scalaires, chacune true/false/null.
+// Ce qui est relié (pour j3) : des lectures de scalaires, chacune true/false/null. `compte` = un site relié, n'importe
+// lequel (sites-relies.js).
 export async function ceQuiEstRelie(owner) {
   const o = encodeURIComponent(owner);
-  const [v, e, p] = await Promise.all([
-    lire(`vinted_accounts?owner=eq.${o}&select=vinted_user_id&limit=1`),
+  const [s, e, p] = await Promise.all([
+    sitesRelies(owner, { lire }),
     lire(`app_data?owner=eq.${o}&id=eq.email_journal&select=id&limit=1`),
     lire(`app_data?owner=eq.${o}&id=eq.push_subs&select=subs:data->subs&limit=1`),
   ]);
   return {
-    vinted: v ? v.length > 0 : null,
+    compte: s.un,
     emails: e ? e.length > 0 : null,
     notifications: p ? !!(p[0] && Array.isArray(p[0].subs) && p[0].subs.length > 0) : null,
   };

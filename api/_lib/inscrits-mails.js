@@ -8,11 +8,16 @@
 // rien n'est ajouté pour eux. Un compte créé qui n'a JAMAIS démarré d'essai ne recevait RIEN.
 //
 // LA SÉRIE (jour = jours de Paris depuis la création du compte ; au plus UN e-mail par jour et par compte) :
-//   ins-j1   jour 1–2    « Branche ton premier compte en 2 minutes »   seulement si AUCUN compte Vinted relié (lu `false`)
+//   ins-j1   jour 1–2    « Branche ton premier compte en 2 minutes »   seulement si AUCUN site relié (lu `false`)
 //   ins-j3   jour 3–5    « Ce que VRM a trouvé pour toi »              seulement sur des chiffres SÛRS (`chiffresSurs`)
 //   ins-j7   jour 7–10   « 7 jours offerts, sans engagement »          seulement si l'essai est encore OFFERT (lu `false`
 //                                                                       dans `essais_gratuits` : jamais promis à tort)
-//   ins-j14  jour 14–20  « Tes données t'attendent »                   seulement si un compte Vinted EST relié (lu `true`)
+//   ins-j14  jour 14–20  « Tes données t'attendent »                   seulement si un site EST relié (lu `true`)
+//   (7 déc., fix-mails-cycle) « relié » = UN site, n'importe lequel (Vinted, Leboncoin, Vestiaire, eBay :
+//   api/_lib/sites-relies.js) — un vendeur Leboncoin seul n'est plus « pas branché » (§2.11).
+//   (7 déc.) ins-j3, ins-j7 et ins-j30 promettent l'essai (« Démarrer mon essai », « Voir les offres ») : ils ne partent
+//   que si le paiement est OUVERT (`offreOuverte` : Stripe posé, mentions de l'éditeur remplies, prix `vrm_mensuel`
+//   conforme aux CGV — les trois portes du checkout, api/compte.js) ; fermé ou pas su ⇒ rien.
 //   ins-j30  jour 30–45  « Un dernier mot »                            puis plus rien
 // Chaque condition « pas su » ⇒ rien. Une fenêtre passée ne se rattrape pas (jamais une rafale).
 //
@@ -32,6 +37,12 @@ import { fetchAvecDelai } from './fetch-delai.js';
 import { envoyerCycle, depsReelles, ecartJours } from './cycle-mails.js';
 import { chiffresSurs } from './bilan-semaine-mail.js';
 import { proprietaires as proprietairesReels } from './relances-essai.js';
+import { sitesRelies } from './sites-relies.js';
+import { stripeApi, stripePret } from './stripe.js';
+import { lireMentions, mentionsManquantes } from './mentions-legales.js';
+
+// Les étapes qui promettent l'essai ou les offres : elles exigent un paiement ouvert.
+export const PROMETTENT_L_OFFRE = new Set(['ins-j3', 'ins-j7', 'ins-j30']);
 
 export const SERIE = [
   { type: 'ins-j1', de: 1, a: 2 },
@@ -59,8 +70,10 @@ export function candidatDuJour({ owner, creeLe, maintenant = Date.now(), envois 
   return fait(envois, cle) ? null : { type: e.type, cle, jour: j };
 }
 // La condition de l'étape, sur des faits LUS (true / false / null = pas su). Pas su ⇒ false.
-// faits : { relie: true|false|null, essaiOffert: true|false|null, semaine: objet de « Ta semaine » | null }
+// faits : { relie: true|false|null, essaiOffert: true|false|null, semaine: objet de « Ta semaine » | null,
+//          offreOuverte: true|false|null (ins-j3/j7/j30) }
 export function conditionRemplie(type, faits = {}) {
+  if (PROMETTENT_L_OFFRE.has(type) && faits.offreOuverte !== true) return false;
   if (type === 'ins-j1') return faits.relie === false;
   if (type === 'ins-j3') return chiffresSurs(faits.semaine);
   if (type === 'ins-j7') return faits.essaiOffert === true;
@@ -114,9 +127,26 @@ async function aUnAbonnementReel(owner) {
   const r = await lire(`abonnements?owner=eq.${encodeURIComponent(owner)}&select=owner&limit=1`);
   return r ? r.length > 0 : undefined;
 }
+// Un site relié, n'importe lequel (api/_lib/sites-relies.js) : true · false · null (pas su).
 async function relieReel(owner) {
-  const r = await lire(`vinted_accounts?owner=eq.${encodeURIComponent(owner)}&select=vinted_user_id&limit=1`);
-  return r ? r.length > 0 : null;
+  return (await sitesRelies(owner)).un;
+}
+// Le paiement est-il ouvert ? Les MÊMES portes que le checkout (api/compte.js) : Stripe posé, mentions de l'éditeur
+// complètes, prix `vrm_mensuel` conforme aux CGV (`prixConforme` du serveur, importé au besoin). true · false · null.
+export async function offreOuverteReelle() {
+  try {
+    if (!stripePret()) return false;
+    const manque = mentionsManquantes(await lireMentions());
+    if (manque === null) return null;
+    if (manque.length) return false;
+    const r = await stripeApi('GET', 'prices', { 'lookup_keys[]': process.env.STRIPE_PRICE_LOOKUP || 'vrm_mensuel', active: 'true', limit: 1 });
+    if (!r || !r.ok) return null;
+    const p = r.data && Array.isArray(r.data.data) ? r.data.data[0] : null;
+    if (!p || !p.id) return false;
+    const { prixConforme } = await import('../compte.js');
+    return prixConforme({ centimes: Number.isInteger(p.unit_amount) ? p.unit_amount : null, devise: p.currency, intervalle: p.recurring && p.recurring.interval,
+      nIntervalles: p.recurring && p.recurring.interval_count != null ? Number(p.recurring.interval_count) : null });
+  } catch (_) { return null; }
 }
 // L'essai est-il encore offert ? La même règle que api/compte.js (`essaiDejaUtilise`) : par l'e-mail ET par
 // chaque compte Vinted relié. true = offert · false = déjà consommé · null = pas su.
@@ -132,7 +162,7 @@ async function essaiOffertReel(owner, email) {
 // ── LE PASSAGE DU MATIN (api/ship-reminders.js, si RELANCES_INSCRITS=1) ─────
 export async function passageInscrits({ maintenant = Date.now(), env = process.env, deps = depsReelles(env), proprio,
   abonnes = comptesAbonnes, crees = comptesCrees, aUnAbonnement = aUnAbonnementReel, relie = relieReel,
-  essaiOffert = essaiOffertReel, semaineDe = async () => null, jusqua = Infinity, horloge = Date.now } = {}) {
+  essaiOffert = essaiOffertReel, offreOuverte = offreOuverteReelle, semaineDe = async () => null, jusqua = Infinity, horloge = Date.now } = {}) {
   if (!deps.cfg.pret) return { pret: false, manque: deps.cfg.manque, envoyes: 0 };
   const p = proprio === undefined ? await proprietairesReels() : proprio;
   if (!p) return { pret: true, envoyes: 0, arret: 'proprietaire pas su' };
@@ -142,6 +172,7 @@ export async function passageInscrits({ maintenant = Date.now(), env = process.e
   if (!comptes) return { pret: true, envoyes: 0, arret: 'comptes pas sus' };
   const ignores = {}; const ign = (r) => { ignores[r] = (ignores[r] || 0) + 1; };
   const issues = {}; let envoyes = 0;
+  let offre;                                   // lue une fois par passage, au premier besoin
   for (const c of comptes) {
     if (envoyes >= MAX_PAR_PASSAGE) { ign('plafond'); continue; }
     if (horloge() >= jusqua) { ign('temps'); continue; }
@@ -162,7 +193,8 @@ export async function passageInscrits({ maintenant = Date.now(), env = process.e
       const adr = await deps.adresse(owner);
       faits.essaiOffert = adr && adr.etat === 'ok' ? await essaiOffert(owner, adr.email) : null;
     }
-    if (etape.type === 'ins-j3') faits.semaine = await semaineDe(owner, Date.parse(c.creeLe), maintenant).catch(() => null);
+    if (PROMETTENT_L_OFFRE.has(etape.type)) { if (offre === undefined) offre = await offreOuverte(); faits.offreOuverte = offre; }
+    if (etape.type === 'ins-j3' && faits.offreOuverte === true) faits.semaine = await semaineDe(owner, Date.parse(c.creeLe), maintenant).catch(() => null);
     if (!conditionRemplie(etape.type, faits)) { ign(`condition ${etape.type}`); continue; }
     if ((await aUnAbonnement(owner)) !== false) { ign('abonnement relu (oui ou pas su)'); continue; }
     const issue = await envoyerCycle({ owner, type: etape.type, cle: etape.cle, vars: etape.type === 'ins-j3' ? { semaine: faits.semaine } : {}, maintenant, deps });

@@ -30,7 +30,7 @@
 import { sbCle } from './cle.js';
 import { stripeApi, stripePret, finPeriode } from './stripe.js';
 import { envoyerSmtp } from './smtp.js';
-import { mailCycle, lienStripe } from './cycle-mails.js';
+import { mailCycle, lienStripe, intervallePrix } from './cycle-mails.js';
 import { configurationRelances, proprietaires, adresseDuCompte } from './relances-essai.js';
 import { reserverMemo, modifierLigneCas } from './cas.js';
 import { fetchAvecDelai } from './fetch-delai.js';
@@ -91,7 +91,9 @@ import { nomOffre } from './cycle-mails.js';
 // `renouvellement-j3`), dans la langue du compte, une phrase avant UN bouton qui ouvre le portail Stripe DE CE client
 // (lien signé), et pour un essai les chiffres RÉELS de l'essai (pas sus ⇒ le bloc n'existe pas). La notification
 // garde ses mots d'avant. Sans lien signable (clé de service absente), le bouton mène à la page Abonnement.
-export function texteRappel({ essai, plan, centimes, date, owner = '', langue = 'fr', chiffres = null, service = process.env.SUPABASE_SERVICE_KEY || '', maintenant = Date.now() }) {
+// (7 déc., fix-mails-cycle) `intervalle` : 'month' | 'year' lu sur l'abonnement Stripe (`intervallePrix`) — une formule
+// annuelle en essai ne lit plus « 169,90 € par mois » ; pas su ⇒ la phrase sans période.
+export function texteRappel({ essai, plan, centimes, date, owner = '', langue = 'fr', chiffres = null, intervalle = null, service = process.env.SUPABASE_SERVICE_KEY || '', maintenant = Date.now() }) {
   const offre = nomOffre(plan);
   const montant = euros(centimes);
   const court = dateCourte(date);
@@ -101,7 +103,7 @@ export function texteRappel({ essai, plan, centimes, date, owner = '', langue = 
     : `Ton abonnement ${offre} (${montant}) sera renouvelé le ${court}.`;
   const notif = { title: titre, body: `${phrase} Gérer · Résilier`, url: '/?tab=settings&vue=abonnement' };
   const lien = (owner && lienStripe(owner, 'portail', { service, maintenant })) || LIEN_ABONNEMENT;
-  const m = mailCycle(essai ? 'essai-j3' : 'renouvellement-j3', { langue, date: Date.parse(date), montant: centimes, offre, chiffres, lien });
+  const m = mailCycle(essai ? 'essai-j3' : 'renouvellement-j3', { langue, date: Date.parse(date), montant: centimes, offre, chiffres, lien, intervalle });
   return { notif, sujet: m ? m.sujet : titre, texte: m ? m.texte : phrase, html: m ? m.html : '', phrase };
 }
 
@@ -177,7 +179,7 @@ export async function passageRappelsPrelevement({ maintenant = Date.now(), env =
     // (1er déc.) L'adresse (et la langue) d'abord : l'e-mail est écrit dans la langue du compte.
     const adr = smtp.pret ? await adresseDuCompte(owner) : null;
     const ch = sub.status === 'trialing' && chiffres ? await chiffres(owner, Number(sub.trial_start) * 1000, maintenant).catch(() => null) : null;
-    const t = texteRappel({ essai: sub.status === 'trialing', plan: a.plan, centimes: m.centimes, date, owner, langue: adr && adr.langue, chiffres: ch, service: env.SUPABASE_SERVICE_KEY || '', maintenant });
+    const t = texteRappel({ essai: sub.status === 'trialing', plan: a.plan, centimes: m.centimes, date, owner, langue: adr && adr.langue, chiffres: ch, intervalle: intervallePrix(sub), service: env.SUPABASE_SERVICE_KEY || '', maintenant });
     // La notification.
     let notif = 'aucune';
     if (pousser) {
