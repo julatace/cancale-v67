@@ -17,5 +17,7 @@ export default {
   "kops.lecteur.petite": "Letto dalla piccola estensione «VRM Kops»",
   "kops.lecteur.secours": "Riserva: la piccola non risponde più, la grande ha preso il posto",
   "kops.lecteur.personne": "Nessuna estensione legge Kops ora",
-  "kops.lecteur.dernier": "Ultimo segnale alle {quand}"
+  "kops.lecteur.dernier": "Ultimo segnale alle {quand}",
+  "kops.petite.installer": "Installa la piccola estensione VRM Kops",
+  "kops.petite.pourquoi": "Legge Kops; se una si ferma, l’altra continua"
 };

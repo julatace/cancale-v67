@@ -17,5 +17,7 @@ export default {
   "kops.lecteur.petite": "Read by the small “VRM Kops” extension",
   "kops.lecteur.secours": "Backup: the small one stopped answering, the main one took over",
   "kops.lecteur.personne": "No extension is reading Kops right now",
-  "kops.lecteur.dernier": "Last sign at {quand}"
+  "kops.lecteur.dernier": "Last sign at {quand}",
+  "kops.petite.installer": "Install the small VRM Kops extension",
+  "kops.petite.pourquoi": "It reads Kops; if one stops, the other takes over"
 };
