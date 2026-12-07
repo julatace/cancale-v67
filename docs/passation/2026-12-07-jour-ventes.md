@@ -36,3 +36,12 @@ le code d'avant ⇒ rouge.
 - **Correctif** : `filtreSans = seulSans && sansVus.length > 0` (les colis sans bordereau de la liste MONTRÉE) sert la liste et la
   bascule ; changer d'onglet remet `seulSans` à zéro.
 - **Preuve** : `scripts/audit-ventes-filtre-sans.cjs` (4 rouges sur le code d'avant ; `--prouve` 3/3 mutations rouges).
+
+## 5. Plaque rouge « doublon de N° » absente quand le N° est écrit « 012 » (mineur, mais le seul risque irréversible)
+- **Bug** : `conflitsNum` porte la CLÉ (`cleNum`, « 012 » ⇒ « 12 ») ; la rangée À envoyer, le volet et le tableau de l'ordinateur
+  (src/ecrans/Comptabilite.jsx, 4 endroits) comparaient au N° ÉCRIT (`String(x.numero) === String(num)`) ⇒ pas de rouge sur la rangée
+  (le bloc général et Aujourd'hui le disaient bien). Le scénario « 007 » + « 7 » est bloqué à la saisie ; le cas réel est un même
+  « 012 » porté deux fois (saisie « telle quelle pour des chiffres »).
+- **Correctif** : `cleNum(x.numero) === cleNum(num)` aux 4 endroits (l'inventaire compare déjà des clés : non touché).
+- **Preuve** : `scripts/audit-doublon-numero-cle.cjs` (rouge avant : 4 comparaisons brutes ; `--prouve` : une remise ⇒ rouge ;
+  C3 exécute le vrai `cleNum` d'App.jsx).
