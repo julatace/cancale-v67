@@ -88,7 +88,8 @@ const serveur = (racine) => http.createServer((req, res) => {
       const els = await cadres(pg); const mesures = [];
       for (const el of els) mesures.push(await variete(pg, el));
       const vus = mesures.filter((m) => m != null);
-      dit(vus.length >= 4 && vus.every((m) => m >= 12), `E1 ${largeur} : ${vus.length} cadres pendant le chargement, chacun montre l'esquisse de l'app (≥ 12 % de pixels variés)`, JSON.stringify(mesures));
+      console.log(`     pixels variés par cadre (%) : ${JSON.stringify(mesures)}`);
+      dit(vus.length >= 4 && vus.every((m) => m >= 20), `E1 ${largeur} : ${vus.length} cadres pendant le chargement, chacun montre l'esquisse de l'app (≥ 20 % de pixels variés)`, JSON.stringify(mesures));
       await pg.screenshot({ path: path.join(CAPTURES, `tenue-${largeur}.png`) });
       for (const r of tenues) r.abort().catch(() => {});
       await ctx.close();
@@ -141,6 +142,46 @@ const serveur = (racine) => http.createServer((req, res) => {
       await ctx.close();
     });
   }
+  // E6 · Un visiteur anglais (même règle pour es, it, de) : la page s'affiche dans SA langue sans attendre le dictionnaire
+  // de toute l'app (≈ 1 Mo), qu'on TIENT ici ; « Get started » n'ouvre l'app qu'avec sa langue entière, et l'écran
+  // d'inscription y est le même que celui d'une arrivée directe (`/?inscription`, dictionnaire entier d'emblée).
+  console.log('\n── Une autre langue (anglais)');
+  const estDicoApp = (u) => /\/assets\/en-(?!accueil)[\w-]+\.js$/.test(u.split('?')[0]);
+  const ouvrirEn = async (chemin, tenir) => {
+    const ctx = await nav.newContext({ viewport: { width: 1512, height: 950 }, colorScheme: 'dark', locale: 'en-GB', serviceWorkers: 'block' });
+    const pg = await ctx.newPage(); const tenues = []; const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
+    await pg.route('**/*', (r) => {
+      const u = r.request().url();
+      if (u.startsWith(app + '/api/')) return r.fulfill({ json: {} });
+      if (!u.startsWith(app + '/')) return r.abort();
+      if (tenir && estDicoApp(u)) { tenues.push(r); return undefined; }
+      return r.continue();
+    });
+    await pg.goto(app + chemin);
+    return { ctx, pg, tenues, erreurs };
+  };
+  const formulaire = (pg) => pg.evaluate(() => { const f = document.querySelector('[data-connexion]'); return f ? f.innerText.replace(/\s+/g, ' ').trim() : null; });
+  await essaie('E6 anglais', async () => {
+    const t = await ouvrirEn('/?inscription', false);
+    await t.pg.waitForSelector('[data-connexion]', { timeout: 20000 }); await t.pg.waitForTimeout(600);
+    const temoin = await formulaire(t.pg); await t.ctx.close();
+    const { ctx, pg, tenues, erreurs } = await ouvrirEn('/', true);
+    await pg.locator('[data-accueil] h1').waitFor({ timeout: 1800 });
+    const m = await pg.evaluate(() => ({ lang: document.documentElement.lang, h1: document.querySelector('[data-accueil] h1').innerText }));
+    dit(m.lang === 'en', 'E6 la page parle anglais en moins de 1,8 s, le dictionnaire de l’app tenu (≈ 1 Mo)', JSON.stringify(m));
+    await pg.click('[data-section="hero"] [data-cta="inscription"]');
+    await pg.waitForTimeout(2500);
+    const avant = await formulaire(pg);
+    dit(avant === null, 'E6 tant que la langue de l’app n’est pas là, l’app ne s’affiche pas (aucune phrase en français)', String(avant).slice(0, 120));
+    for (const r of tenues.splice(0)) r.continue().catch(() => {});
+    await pg.route('**/*', (r) => { const u = r.request().url(); if (u.startsWith(app + '/api/')) return r.fulfill({ json: {} }); return u.startsWith(app + '/') ? r.continue() : r.abort(); });
+    await pg.waitForSelector('[data-connexion]', { timeout: 20000 }); await pg.waitForTimeout(600);
+    const apres = await formulaire(pg);
+    dit(!!temoin && apres === temoin, 'E6 l’inscription venue de l’accueil = l’inscription ouverte directement (même texte, anglais)', `${String(apres).slice(0, 90)} ≠ ${String(temoin).slice(0, 90)}`);
+    dit(erreurs.length === 0, 'E6 aucune erreur de page', erreurs.join(' | '));
+    await ctx.close();
+  });
+
   await nav.close(); s.close();
   console.log(`\n${ko ? '❌' : '✅'} accueil-design : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

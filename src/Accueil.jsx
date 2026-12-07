@@ -202,9 +202,11 @@ export default function Accueil({ onEntrer }) {
   React.useEffect(() => {
     const obs = [];
     try {
-      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setFonctionsPretes(true); io.disconnect(); } }, { rootMargin: '0px 0px 60% 0px' });
-      // (1er déc.) Demandées dès que les grandes idées approchent : aucune tuile ne reste vide à l'arrivée.
-      const f = document.querySelector('[data-section="fonctions"]') || document.querySelector('[data-section="app"] .av-bento'); if (f) { io.observe(f); obs.push(io); }
+      // (7 déc., accueil-design) La page resserrée met les idées à 1 000 px du haut : on guette la PREMIÈRE idée (plus la
+      // section, qui commence par son titre), un tiers d'écran avant qu'elle n'arrive — rien n'est tiré au premier affichage,
+      // et l'esquisse tient la place pendant le chargement (jamais un cadre vide).
+      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setFonctionsPretes(true); io.disconnect(); } }, { rootMargin: '0px 0px 35% 0px' });
+      const f = document.querySelector('[data-idee]') || document.querySelector('[data-section="plateformes"]'); if (f) { io.observe(f); obs.push(io); }
       const sim = SIMULATIONS_ACCUEIL && new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setSimulationsPretes(true); sim.disconnect(); } }, { rootMargin: '0px 0px 30% 0px' });
       if (sim && zoneSimulations.current) { sim.observe(zoneSimulations.current); obs.push(sim); }
     } catch (_) { setFonctionsPretes(true); setSimulationsPretes(true); }
