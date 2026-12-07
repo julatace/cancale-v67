@@ -25,6 +25,29 @@ export function agirMaintenant(site, compte, geste, par = '') {
   return peutAgir({ ...faits, maintenant: Date.now() }, { site, compte, geste, par });
 }
 
+// (1er déc., agir-connecte-partout) UN geste sur PLUSIEURS cibles (une sélection, une rangée de plusieurs annonces) :
+// `cibles` = [{ site, compte }] (l'identité de CHAQUE annonce, jamais un titre). Le bouton est allumé si AU MOINS UNE cible
+// passe la porte (par la file OU par le panneau, `pars`) ; sinon éteint, avec le verdict de la première (sa ligne courte).
+// Aucune cible ⇒ « pas su » (jamais « ok »). Chaque envoi repasse ensuite la porte, cible par cible (`envoyerGeste`).
+export function jugerCibles(cibles, geste, pars = ['file', 'panneau']) {
+  const l = (Array.isArray(cibles) ? cibles : []).filter((c) => c && c.compte != null && String(c.compte) !== '');
+  if (!l.length) return { ok: false, verdict: agirMaintenant((cibles && cibles[0] && cibles[0].site) || 'vinted', '', geste, pars[0]) };
+  let premier = null;
+  for (const c of l) for (const par of pars) { const v = agirMaintenant(c.site || 'vinted', String(c.compte), geste, par); if (v.ok) return { ok: true, verdict: v }; if (!premier) premier = v; }
+  return { ok: false, verdict: premier };
+}
+export function useJugerCibles(cibles, geste, pars) {
+  React.useSyncExternalStore(abonner, lireVersion, lireVersion);
+  return jugerCibles(cibles, geste, pars);
+}
+
+// (1er déc.) Un morceau d'un grand écran qui juge la porte au rendu (`agirMaintenant`) se rejuge quand elle change, SANS
+// rerendre tout l'écran : <SuitPorte>{() => …}</SuitPorte>.
+export function SuitPorte({ children }) {
+  React.useSyncExternalStore(abonner, lireVersion, lireVersion);
+  return typeof children === 'function' ? children() : children;
+}
+
 export function useFaitsAgir() {
   React.useSyncExternalStore(abonner, lireVersion, lireVersion);
   return faits;
@@ -66,6 +89,28 @@ export async function envoyerGeste({ site, compte, geste, distGeste, args, confi
     const r = await depsEnvoi.deposer({ geste: distGeste, site, compte: String(compte), args, confirme, num, avant });
     if (r && r.deja) return { ok: false, raison: 'deja', id: r.deja };
     return r && r.id ? { ok: true, id: r.id, voie: v.voie } : { ok: false, raison: 'base' };
+  } catch (_) { return { ok: false, raison: 'base' }; }
+  finally { enVol.delete(cle); }
+}
+
+// (1er déc., 5.483 `repubmain` — Julien : « je supprime moi-même, ou VRM le fait la prochaine fois que j'ouvre et que
+// l'extension est connectée ») LA SUPPRESSION DIFFÉRÉE de l'ancienne annonce d'une republication à la main. La porte dit
+// non (extension pas connectée à CE compte, ici ni sur un ordinateur allumé) : SA demande, confirmée « sans retour », est
+// déposée quand même dans la file — UNE commande, UN compte, UNE annonce, 24 h (`ADIST_MS`, la durée de la file : au-delà
+// elle se périme, rien ne part, l'écran le dit). L'extension l'exécutera quand CE compte sera ouvert dans un Chrome avec
+// l'extension, sous TOUTES ses gardes (compte de l'onglet, dressing relu, vendue / fermée refusée, plafond, captcha,
+// pause 403/429). SEUL ce geste passe ainsi : rien d'autre ne contourne la porte. Rend { ok, id } · { ok: false, raison }.
+export async function deposerSuppressionDifferee({ compte, id, numero = '', titre = '', confirme = false }) {
+  if (confirme !== true) return { ok: false, raison: 'confirmation' };
+  if (!/^\d{1,15}$/.test(String(compte || '')) || !/^\d{4,15}$/.test(String(id || ''))) return { ok: false, raison: 'arguments' };
+  if (!depsEnvoi || typeof depsEnvoi.deposer !== 'function') return { ok: false, raison: 'envoi-absent' };
+  const cle = ['vinted', String(compte), 'supprimer', String(id)].join('|');
+  if (enVol.has(cle)) return { ok: false, raison: 'deja' };
+  enVol.add(cle);
+  try {
+    const r = await depsEnvoi.deposer({ geste: 'supprimer', site: 'vinted', compte: String(compte), args: { id: String(id), numero: String(numero || ''), titre: String(titre || '') }, confirme: true, num: String(numero || '') });
+    if (r && r.deja) return { ok: true, id: r.deja, deja: true };
+    return r && r.id ? { ok: true, id: r.id } : { ok: false, raison: 'base' };
   } catch (_) { return { ok: false, raison: 'base' }; }
   finally { enVol.delete(cle); }
 }

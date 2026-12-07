@@ -15,6 +15,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path');
+require('./_source-app.cjs').brancher(); // (2 déc., budget-demarrage) App.jsx découpé : sa lecture texte rend aussi src/ecrans/*.jsx (« Vérifier l’installation » vit dans ReglagesPanneaux.jsx)
 const fs = require('fs');
 const { pathToFileURL } = require('url');
 const RACINE = path.join(__dirname, '..');

@@ -72,7 +72,8 @@ const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQ
 
 async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mobile = false, orion = false, L = LISTES, url = 'https://www.vinted.fr/catalog', AP = APERCU } = {}) {
   // Orion (iPhone) : le moteur WebKit n'est pas installé ici ; on joue Chromium avec l'agent et l'écran d'Orion sur iPhone.
-  const ctx = await nav.newContext(Object.assign({ colorScheme: scheme, viewport: { width: largeur, height: hauteur } }, mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}, orion ? { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1 Orion/1.0' } : {}));
+  const ctx = await nav.newContext(Object.assign({ colorScheme: scheme, viewport: { width: largeur, height: hauteur } }, process.env.BANC_ECHELLE ? { deviceScaleFactor: Number(process.env.BANC_ECHELLE) } : {},   // BANC_ECHELLE=2 : captures à 2x (à montrer)
+    mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}, orion ? { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1 Orion/1.0' } : {}));
   const pg = await ctx.newPage();
   const erreurs = [];
   pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 200)));
@@ -320,12 +321,19 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       { const tO = Date.parse('2026-11-27T17:42:00Z'), tM = tO + 60000;
         await t.pg.evaluate(({ tO, tM }) => { const e = JSON.parse(JSON.stringify(window.__etat || window.__etatBase)); e.site.favoris.faits = { f7: { o: tO, px: 49.5, m: tM, v: 2 } }; window.__etatBase.site.favoris.faits = e.site.favoris.faits; window.__etat = e; for (const l of window.__ecoutes || []) try { l({ vrmFavorisCarte: { newValue: e.site.favoris.file || null } }, 'local'); } catch (_) {} }, { tO, tM });
         await t.pg.waitForTimeout(450); const d = await lireF(t.pg);
-        dit(/Offre faite 49,50 € · \d\d[:h]\d\d/.test(d.etats.f7 || '') && /Message envoyé · \d\d[:h]\d\d · version 2/.test(d.etats.f7 || ''), `${T} : le détail d'un favori : « Offre faite 49,50 € · hh:mm », « Message envoyé · hh:mm · version 2 »`, d.etats.f7);
+        // 5.554 (Julien, 5 déc. : « fais mieux en termes de design ») : l'offre faite se lit À CÔTÉ DU PRIX, le message en UNE ligne.
+        const d7 = await t.pg.evaluate(() => { const li = document.getElementById('vrm-badge').shadowRoot.querySelector('li[data-fav-qui="f7"]'); const po = li && li.querySelector('[data-fav6-prix-offre]'); return { offre: po ? po.getAttribute('data-offre') : null, v: (li && li.querySelector('[data-fav6-version]') || { getAttribute: () => null }).getAttribute('data-fav6-version') }; });
+        dit(/^offre\|Envoyé · \d\d[:h]\d\d/.test(d.etats.f7 || '') && !/Offre faite/.test(d.etats.f7 || '') && d7.offre === '49.5' && d7.v === '2', `${T} : le détail d'un favori : l'offre faite 49,50 € à côté du prix, « ✓ Envoyé · hh:mm » et la plaque « version 2 »`, JSON.stringify({ e: d.etats.f7, d7 }));
         { const v0 = await lireV(t.pg);
           dit(!v0.envoyesJour, `${T} : V4 — rien envoyé aujourd'hui (le registre date du 27) ⇒ pas de liste « Envoyés aujourd'hui »`, JSON.stringify(v0.envoyesJour));
           // Près de minuit, « il y a 9 min » tombe hier : les deux envois restent AUJOURD'HUI (minuit local du navigateur, la règle du panneau), f10 le plus récent.
-          const minuitBanc = await t.pg.evaluate(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); });
-          const avant = Math.max(minuitBanc + 1000, Date.now() - 9 * MIN), auj = Math.max(avant + 1000, Date.now() - 2 * MIN);
+          // (5 déc.) Mesuré en CI à 00:0x : dans les deux minutes après minuit, f10 (`avant + 1 s`) tombait sur le DERNIER geste de f4
+          // (`avant + 1 s` aussi) — égalité, l'ordre « le plus récent d'abord » n'était plus défini (f4 avant f10). « Maintenant » est
+          // celui de la PAGE (l'horloge du panneau), et f10 est STRICTEMENT après f4. BANC_V4_MINUIT=1 fige la page à minuit + 30 s
+          // (la PREUVE de V4 seule : l'horloge figée arrête ensuite les comptes à rebours du « en direct », rouges dans ce mode-là).
+          if (process.env.BANC_V4_MINUIT) await t.pg.evaluate(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }).then((m) => t.pg.clock.setFixedTime(m + 30000));
+          const [minuitBanc, maintenantPage] = await t.pg.evaluate(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return [d.getTime(), Date.now()]; });
+          const avant = Math.max(minuitBanc + 1000, maintenantPage - 9 * MIN), auj = Math.max(avant + 2000, maintenantPage - 2 * MIN);
           await t.pg.evaluate(({ auj, avant, tO, tM }) => { const e = JSON.parse(JSON.stringify(window.__etat || window.__etatBase)); e.site.favoris.faits = { f7: { o: tO, px: 49.5, m: tM, v: 2 }, f4: { o: avant, px: 63, m: avant + 1000 }, f10: { m: auj } }; window.__etatBase.site.favoris.faits = e.site.favoris.faits; window.__etat = e; for (const l of window.__ecoutes || []) try { l({ vrmFavorisCarte: { newValue: e.site.favoris.file || null } }, 'local'); } catch (_) {} }, { auj, avant, tO, tM });
           await t.pg.waitForTimeout(450); const v = await lireV(t.pg);
           dit(v.envoyesJour && v.envoyesJour.n === '2' && v.envoyesJour.ids.join(',') === 'f10,f4' && /acheteur_10.*message/.test(v.envoyesJour.textes[0]) && /acheteur_4.*offre 63 €/.test(v.envoyesJour.textes[1]) && /^\d\d[:h]\d\d/.test(v.envoyesJour.textes[0]),
@@ -588,6 +596,39 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       dit(z.visibles && !z.deborde && z.sw <= z.larg, `${T} : tout est visible, rien ne déborde`, JSON.stringify({ v: z.visibles, d: z.deborde, sw: z.sw, l: z.larg }));
       dit(!t.erreurs.length, `${T} : aucune erreur de page`, JSON.stringify(t.erreurs));
       await cap(t.pg, N('fin-pause'));
+    });
+    await t.ctx.close();
+  }
+  // ── AV (5.552, `averifierseul`) : un favori « À vérifier » se résout SEUL — les rangées passent d'« À vérifier » (relu n fois,
+  //    prochaine relecture) à « Message envoyé » / « Pas envoyé · relu sur Vinted : rien n'est parti », et celle qui ne peut pas
+  //    être confirmée après 5 relectures dit POURQUOI. Les états et `faits` sont ceux que le fond pose (audit-favoris-a-verifier-seul).
+  const poserEtatF = async (pg, file, faits) => { await pg.evaluate(({ f, fa }) => { const e = JSON.parse(JSON.stringify(window.__etatBase)); e.site.favoris.file = f; e.site.favoris.faits = fa; window.__etat = e; for (const l of window.__ecoutes || []) try { l({ vrmFavorisCarte: { newValue: f } }, 'local'); } catch (_) {} }, { f: file, fa: faits }); await pg.waitForTimeout(450); };
+  for (const o of TAILLES.filter((x) => /light/.test(x.T))) {
+    const T = o.T + ' AV', N = (x) => o.T.replace(' ', '-') + '-AV-' + x;
+    console.log('\n' + T);
+    const t = await ouvrir(nav, Object.assign({}, o, { AP: AP2 }));
+    await essaie(T, async () => {
+      await t.pg.evaluate((e) => { window.__etatBase = e; }, ETAT);
+      await montrer(t.pg, o.mobile); await clic(t.pg, '.side6 [data-onglet-b="favoris"]'); await t.pg.waitForTimeout(400);
+      const t0 = Date.now(), sel = ['f0', 'f1', 'f2'];
+      const fin = { at: t0, raison: 'fini' };
+      const avant = { v: 1, uid: '111', actif: false, total: 3, file: { total: 3, envoyes: 0, active: false }, enCours: null, sel, jobs: sel.map((id) => [id, 'incertain', 'reponse_inconnue', 0]), fin };
+      const fa1 = { f0: { verif: { n: 1, at: t0 - 2 * MIN, pourquoi: 'illisible', prochain: t0 + 8 * MIN } }, f1: { verif: { n: 5, at: t0 - MIN, pourquoi: 'incomplete' }, verifFin: { n: 5, at: t0 - MIN, pourquoi: 'incomplete' } }, f2: { verif: { n: 1, at: t0 - 2 * MIN, pourquoi: 'auteur', prochain: t0 + 8 * MIN } } };
+      await poserEtatF(t.pg, avant, fa1);
+      let a = await lireF(t.pg);
+      dit(/^verifier\|À vérifier sur Vinted\|.*Relu sur Vinted 1 fois, pas encore sûr · nouvelle relecture vers \d\d:\d\d/.test(a.etats.f0) && /^verifier\|.*Relu sur Vinted 1 fois/.test(a.etats.f2),
+        `${T} : avant — « À vérifier », la rangée dit que VRM la relit seul (relu 1 fois, prochaine relecture à l’heure)`, JSON.stringify([a.etats.f0, a.etats.f2]));
+      dit(/^verifier\|.*Pas confirmé après 5 relectures : la conversation est trop longue pour être lue en entier\. Regarde la conversation sur Vinted\./.test(a.etats.f1),
+        `${T} : après 5 relectures, la rangée dit POURQUOI ce n’est pas confirmé, en clair`, a.etats.f1);
+      await cap(t.pg, N('1-a-verifier'));
+      const apres = Object.assign({}, avant, { jobs: [['f0', 'envoye', 'vu_page', 0], ['f1', 'incertain', 'reponse_inconnue', 0], ['f2', 'refuse', 'pas_vu_page', 0]] });
+      const fa2 = { f0: { m: t0, vuPage: t0, verif: null, verifFin: null }, f1: fa1.f1, f2: { pasParti: t0, verif: null, verifFin: null } };
+      await poserEtatF(t.pg, apres, fa2);
+      a = await lireF(t.pg);
+      dit(/^envoye\|(Message envoyé|Envoyé · \d{1,2}:\d{2})/.test(a.etats.f0) && !/Relu sur Vinted/.test(a.etats.f0), `${T} : après — relu, le message est là ⇒ « Message envoyé »`, a.etats.f0);
+      dit(/^nouveau\|Pas envoyé\|.*relu sur Vinted : rien n’est parti, tu peux le renvoyer/.test(a.etats.f2) && !/Relu sur Vinted \d/.test(a.etats.f2), `${T} : après — lue en entier, rien de lui ⇒ « Pas envoyé · relu sur Vinted : rien n’est parti », envoyable`, a.etats.f2);
+      dit(!a.debord && !t.erreurs.length, `${T} : rien ne déborde, aucune erreur de page`, JSON.stringify({ d: a.debord, e: t.erreurs }));
+      await cap(t.pg, N('2-resolu'));
     });
     await t.ctx.close();
   }

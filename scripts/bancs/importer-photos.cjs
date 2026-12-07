@@ -1,4 +1,4 @@
-// Banc : « IMPORTER DES PHOTOS PRÉPARÉES » SUR LA PAGE « VENDRE » DE VINTED (1er déc., ext. 5.480.0 `importerphotos`).
+// Banc : « IMPORTER DES PHOTOS PRÉPARÉES » SUR LA PAGE « VENDRE » DE VINTED (1er déc., ext. 5.566.0 `importerphotos`).
 //   node scripts/bancs/importer-photos.cjs          (BANC_CAPTURES pour le dossier des captures)
 //
 // Une page « Vendre » INVENTÉE (dépôt public : aucune page Vinted copiée), servie à https://www.vinted.fr/items/new par

@@ -1,6 +1,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // AUDIT : LE BÉNÉFICE BRUT ET NET — UNE règle, deux écrans (19 octobre)
-//         node scripts/audit-benefice.cjs [--mutation=duplique|zero|cotis|titre|ambigu|fraiszero|port|depenses|reponse]
+//         node scripts/audit-benefice.cjs [--mutation=duplique|zero|cotis|titre|ambigu|fraiszero|port|depenses|reponse|vestiaire|ailleurs]
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien : « le bénéfice brut et net ». L'écran Ventes le calculait ; l'écran
 // Comptabilité disait « ce n'est donc pas encore ton bénéfice net ». Comptabilité
@@ -60,6 +60,11 @@ if (MUT === 'duplique') {
 } else if (MUT === 'reponse') {
   // (22 oct.) La réponse « aucune dépense » ne compte pas comme une saisie : le nuage l'écrase.
   muter('(d.abonnements || []).length || d.sansDepenses);', '(d.abonnements || []).length);');
+} else if (MUT === 'vestiaire') {
+  // (4 déc.) Vestiaire et « vendu ailleurs » recomptés « Vinted » dans la couverture du bénéfice.
+  muter("else if (plateforme === 'Vestiaire') {", "else if (false) {");
+} else if (MUT === 'ailleurs') {
+  muter("else if (plateforme === 'Ailleurs') {", "else if (false) {");
 } else if (MUT) { console.log('❌ mutation inconnue : ' + MUT); process.exit(2); }
 
 let ko = 0, ok = 0;
@@ -136,7 +141,7 @@ const charger = () => {
   for (let essai = 0; essai < 60; essai++) {
     const ordre = [...decl.keys()].filter((k) => noms.has(k));
     const code = ordre.map((k) => decl.get(k)).join('\n') + `\n;({ ${VOULUS.join(', ')} })`;
-    const ctx = vm.createContext({ console, Date, Math, Number, String, Object, Array, JSON, isFinite, isNaN, parseFloat, parseInt, RegExp, Set, Map, localStorage: FAUX_LS });
+    const ctx = vm.createContext({ console, Date, Math, Number, String, Object, Array, JSON, isFinite, isNaN, parseFloat, parseInt, RegExp, Set, Map, localStorage: FAUX_LS, tr: (k) => (k === 'compta.couvertureAilleurs' ? 'vendu ailleurs' : k) });
     try {
       const out = vm.runInContext(code, ctx);
       // Un appel « à blanc » pour faire lever ce qui manque à l'exécution.
@@ -261,6 +266,20 @@ essaie('Leboncoin et eBay par identité', () => {
   const R = F.resumeBenefice(acc);
   dit(R.par.eBay.n === 4 && R.par.eBay.nCout === 2 && R.par.Leboncoin.n === 4 && R.par.Leboncoin.nCout === 2 && R.par.Vinted.n === 1 && R.par.Vinted.nCout === 1,
     'la couverture par plateforme : eBay 2/4 · Leboncoin 2/4 · Vinted 1/1', F.couvertureBenefice(R));
+  // (4 déc., chasse chiffres) Vestiaire et « vendu ailleurs » ont LEUR couverture : avant, ils étaient comptés
+  // « Vinted » (« Vinted 2/3 » pour un prix d'achat qui manquait sur Vestiaire — §5, le manque NOMMÉ).
+  { const a2 = F.beneficeVide();
+    F.ajouterVenteBenefice(a2, 50, 20, 0); F.ajouterVenteBenefice(a2, 60, 25, 0);          // deux ventes Vinted au prix d'achat connu
+    F.ajouterVenteBenefice(a2, 120, null, 0, 'Vestiaire');                                 // une vente Vestiaire sans prix d'achat
+    F.ajouterVenteBenefice(a2, 80, 30, 0, 'Ailleurs');                                     // une vente « vendu ailleurs » au prix connu
+    const R2 = F.resumeBenefice(a2);
+    const c2 = F.couvertureBenefice(R2);
+    dit(R2.par.Vinted && R2.par.Vinted.n === 2 && R2.par.Vinted.nCout === 2 && R2.par.Vestiaire && R2.par.Vestiaire.n === 1 && R2.par.Vestiaire.nCout === 0 && R2.par.Ailleurs && R2.par.Ailleurs.n === 1 && R2.par.Ailleurs.nCout === 1,
+      'Vestiaire et « vendu ailleurs » ne sont pas comptés Vinted : Vinted 2/2 · Vestiaire 0/1 · ailleurs 1/1', c2);
+    dit(c2 === 'Vinted 2/2 · Vestiaire 0/1 · vendu ailleurs 1/1', 'la phrase nomme Vestiaire où le prix d’achat manque', c2);
+    const k2 = '2026-01-15';
+    const P2 = F.beneficeDesJours({ [k2]: F.jourBeneficeEnTableau(a2) }, new Date(2026, 0, 1), new Date(2026, 1, 1));
+    dit(F.couvertureBenefice(P2) === c2 && P2.n === 4 && P2.nCout === 3, 'publiée par jour puis relue : la même couverture par plateforme', F.couvertureBenefice(P2)); }
   const brutAtt = (cents(61) - cents(20) + cents(70.4) - cents(30) + cents(62) - cents(30) + cents(50) - cents(25) + cents(30) - cents(30)) / 100;
   dit(Math.abs(R.brut - brutAtt) < 0.005, 'BRUT = Σ (vente − achat) des seules ventes reliées', `${R.brut} · attendu ${brutAtt}`);
   dit(R.fraisInconnus === 0 && Math.abs(R.net - (brutAtt - 2.5)) < 0.005, 'eBay compte l’argent reçu : aucun frais eBay à soustraire une seconde fois (net = brut − frais Vinted)', `${R.net} · ${R.fraisInconnus}`);

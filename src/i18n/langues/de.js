@@ -1,4 +1,18 @@
 // DEUTSCH — Übersetzung von fr.js (der Quelle). Gleiche Schlüssel, gleiche {Variablen}.
+import ecran_filtre_sites_comptes from './de/filtreSitesComptes.js';   // (5 déc.) la barre Plateformes · Comptes, « Annulées »
+import ecran_achats_vitrine from './de/achatsVitrine.js';   // (4 déc., chantier A2) la vitrine d'Achats
+import ecran_achats_outils_aox from './de/achatsOutils.js';   // (4 déc., audit-site-2) les outils d'Achats
+import ecran_fiche_textes from './de/ficheTextes.js';   // (4 déc., audit-site-2) la fiche, textes restés en dur
+import ecran_studio_photo from './de/studioPhoto.js';   // (4 déc., audit-site-2) le studio photo
+import ecran_accueil_points from './de/accueilPoints.js';   // (1er déc.) points de l'ancienne page d'accueil
+import ecran_recherche_voix from './de/rechercheVoix.js';   // (1er déc.) la recherche à la voix
+import ecran_repub_lbc_suppr_vc from './de/repubLbcSupprVc.js';   // (4 déc., ext. 5.539) Republier sur Leboncoin, supprimer sur Vestiaire
+import ecran_gestes_partout from './de/gestesPartout.js';   // (3 déc., lot gestes-partout) « Partout » sur la fiche
+import ecran_etat_lecture from './de/etatLecture.js';   // (1er déc., lot sonde-captures) l’état d’une lecture
+import ecran_numeros_debutant from './de/numerosDebutant.js';   // (1er déc., lot debutant-5) Numéros de rangement : schéma, deux choix
+import ecran_choix_compte from './de/choixCompte.js';   // (4 déc., lot selecteur-comptes) le choix de compte
+import ecran_cloture_simple from './de/clotureSimple.js';   // (1er déc.) « Clôturer l'année » simple
+import ecran_argent_simple from './de/argentSimple.js';   // (1er déc.) Argent simple   // (1er déc.) « Clôturer l'année » simple
 import ecran_tableau_entreprise from './de/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
 import ecran_import_autre_outil from './de/importAutreOutil.js';   // (1er déc.) importer ses annonces d'un autre outil
 import ecran_installer from './de/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
@@ -36,12 +50,16 @@ import ecran_sneakers from './de/sneakers.js';   // (28 nov.) « Sneakers » : r
 import ecran_transp_depenses from './de/transpDepenses.js';   // (21 nov.) Transporteurs sur tous les sites, + Dépense
 import ecran_file_actions from './de/fileActions.js';   // (21 nov., ext. 5.433) la file d’actions en direct   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_a_distance from './de/aDistance.js';
-import ecran_serveur from './de/serveur.js';   // (28 nov., ext. 5.469) « Ordinateur serveur »
+import ecran_serveur from './de/serveur.js';
+import ecran_etat_comptes from './de/etatComptes.js';   // (5 déc., sante-comptes) « État des comptes »
+import ecran_brancher from './de/brancher.js';   // (1er déc.) « Brancher VRM » : un parcours, un état   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './de/agir.js';
+import ecran_favoris_pilote from './de/favorisPilote.js';   // (5 déc., ext. 5.560) les favoris pilotés depuis VRM
 import ecran_contre_offre from './de/contreOffre.js';   // (30 nov., ext. 5.472) contre-offres par la page, trois sites
 import ecran_offres_partout from './de/offresPartout.js';   // (1er déc., ext. 5.474) « Faire une offre » à l’acheteur, contre-offre eBay gardée
 import ecran_vc_accepter_offre from './de/vcAccepterOffre.js';   // (30 nov., ext. 5.467) accepter une offre Vestiaire par la page   // (24 nov.) agir seulement si l'extension est connectée
 import ecran_stats_panorama from './de/statsPanorama.js';   // (1er déc.) Statistiques plus visuelles
+import ecran_garde_fraicheur from './de/gardeFraicheur.js';   // (1er déc.) un flux cassé dit une fois, « données du … »
 import ecran_messagesPro from './de/messagesPro.js';   // (24 nov.) la conversation refaite
 import ecran_connexions_ext from './de/connexions.js';   // (24 nov.) « Connexions de l'extension »   // (22 nov., ext. 5.436) « Mes comptes » à distance
 import ecran_apresFinale from './de/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
@@ -51,6 +69,7 @@ import ecran_revueUx from './de/revueUx.js';   // (23 nov.) revue UX   // (22 no
 import ecran_lotachat from './de/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
 import ecran_ext5438 from './de/ext5438.js';   // (22 nov.) ext. 5.438
 import ecran_visuelAnnonces from './de/visuelAnnonces.js';   // (24 nov.) l'inventaire Annonces / Stock
+import ecran_argentQuestions from './de/argentQuestions.js';   // (4 déc.) Argent : un onglet = une question
 import ecran_argentVisuel from './de/argentVisuel.js';   // (24 nov.) Argent, Messages, Paramètres visuels   // (24 nov.) le langage « jeu vidéo »   // (23 nov.) « Vinted a agi » regroupée
 import ecran_visuelJeu from './de/visuelJeu.js';   // (24 nov.) le langage « jeu vidéo »   // (23 nov.) « Vinted a agi » regroupée
 import ecran_moderationCarte from './de/moderationCarte.js';   // (23 nov.) « Vinted a agi » regroupée
@@ -59,6 +78,10 @@ import ecran_ext5428 from './de/ext5428.js';   // (21 nov.) ext. 5.428   // (21 
 import ecran_relier_retires from './de/relierRetires.js';   // (21 nov.) relier ce qui est chez moi, colis non retirés, remboursés hors dépenses
 import ecran_colis_non_retire from './de/colisNonRetire.js';   // (30 nov.) colis pas retiré : retourné, remboursé
 import ecran_achats_suivi from './de/achatsSuivi.js';   // (29 nov.) Achats : transporteur, suivi, point et code de chaque achat
+import ecran_achats_suivi_complet from './de/achatsSuiviComplet.js';   // (1er déc.) transporteur de chaque achat, argent à revenir, points relais
+import ecran_achats_colis from './de/achatsColis.js';
+import ecran_import_achats_csv from './de/importAchatsCsv.js';   // (3 déc.) importer les achats d'un autre outil (CSV)
+import ecran_achats_kops from './de/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
 import ecran_verre2 from './de/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './de/fiched.js';
 import ecran_vente_mail from './de/venteMail.js';   // (24 nov.) la vente vue par e-mail et son annonce
@@ -71,8 +94,11 @@ import ecran_transporteur_connu from './de/transporteurConnu.js';   // (15 nov.)
 import ecran_vendre from './de/vendre.js';   // (15 nov., vendre plus) baisses conseillées, relance des favoris, loupe
 import ecran_ebayPublication from './de/ebayPublication.js';   // (30 nov.) eBay : publication complète, livraison gérée, retrait serveur
 import ecran_ebaytableau from './de/ebaytableau.js';   // (15 nov., eBay complet 2) Tableau, Argent, Trafic, Santé
+import ecran_ebayParite from './de/ebayParite.js';   // (1er déc., ebay-parite) eBay comme Vinted
 import ecran_ebaylecture from './de/ebayLecture.js';   // (30 nov., lot ebay-complet-lecture) connexion eBay, favoris eBay
+import ecran_offres_auto_sites from './de/offresAutoSites.js';   // (4 déc., chantier F1) Offres acceptées seules
 import ecran_ebayauto from './de/ebayauto.js';   // (28 nov., lot ebay-automatismes) eBay › Automatismes
+import ecran_ebayDirect from './de/ebayDirect.js';   // (4 déc., lot ebay-temps-reel) eBay en direct
 import ecran_serie_selection from './de/serieSelection.js';   // (16 nov.) la barre de sélection en série
 import ecran_scan_retrouver from './de/scanRetrouver.js';   // (15 nov.) Scanner pour retrouver un colis
 import ecran_renvoyer from './de/renvoyer.js';   // (15 nov., lot retours) « À renvoyer »   // (14 nov., extension 5.377) « L'extension a capté »
@@ -87,6 +113,7 @@ import ecran_republie_telephone from './de/republie-telephone.js';   // (15 nov.
 import ecran_securite_ventes from './de/securite-ventes.js';   // (15 nov.) Sécurité des ventes : arnaque, où vendre, anneau
 import ecran_parcours_nouveau from './de/parcoursNouveau.js';   // (15 nov.) le parcours d'un nouveau, « Nouveaux comptes », le suivi d'un signalement   // (15 nov.) Paramètres rangés en dix catégories
 import ecran_idees29 from './de/idees29.js';   // (29 nov., lot idees-29) calculette du prix mini, Stock par pointure, « sans photo »
+import ecran_confiance_clients from './de/confiance.js';   // (16 nov.) confiance des clients
 import ecran_idees from './de/idees.js';   // (14 nov., idées 154, 157, 158) ligne de temps, autre taille, meilleure heure
 import ecran_ventes from './de/ventes.js';
 import ecran_commun from './de/commun.js';
@@ -125,6 +152,8 @@ import ecran_republier_guide from './de/republierGuide.js';
 import ecran_republication from './de/republication.js';   // (17 nov.) republier étape par étape (extension 5.408)   // (15 nov.) republier / publier à la main, guidés
 import ecran_prix_sans_manuel from './de/prixSansManuel.js';   // (19 nov.) « Changer le prix » en UN geste : l'extension baisse, ou la baisse attend
 import ecran_memePhoto from './de/memePhoto.js';   // (15 nov., lot meme-photo)
+import ecran_relierFiltres from './de/relierFiltres.js';   // (1er déc.) Relier : filtres compte, statut, type
+import ecran_venteLiens from './de/venteLiens.js';   // (2 déc.) Ventes : « Relier un achat », annonce reliée seule
 import ecran_liaisonSites from './de/liaisonSites.js';   // (19 nov.) « Relier mes annonces »
 import ecran_fiabilite from './de/fiabilite.js';   // (15 nov., lot fiabilite-auto)
 import ecran_deuxComptes from './de/deuxComptes.js';   // (15 nov., lot deux-comptes)
@@ -154,11 +183,15 @@ import ecran_offres_photos from './de/offresPhotos.js';   // (22 nov.) offres sa
 import ecran_actions_ext from './de/actionsExt.js';
 import ecran_ebay_series from './de/ebaySeries.js';   // (23 nov.) eBay en série   // (20 nov.) « … dans l’extension »
 import ecran_parrainage20 from './de/parrainage.js';   // (25 nov.) le parrainage à 20 %
+import ecran_une_question from './de/uneQuestion.js';   // (1er déc.) « Une question ? »
+import ecran_avis_clients from './de/avisClients.js';   // (1er déc.) avis de vrais clients
+import ecran_formule_annuelle from './de/formuleAnnuelle.js';   // (1er déc.) formule annuelle « 2 mois offerts »
 import ecran_ameliorations27 from './de/ameliorations27.js';   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
 import ecran_alertesGroupees from './de/alertesGroupees.js';   // (30 nov.) les alertes d'Aujourd'hui en une ligne
 import ecran_sites_soignes from './de/sitesSoignes.js';   // (28 nov.) les pages des sites soignées
 import ecran_compta_finitions from './de/comptaFinitions.js';   // (28 nov.) finitions de la compta   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
 import ecran_messages_parfaits from './de/messagesParfaits.js';   // (28 nov.) Messages : photo de profil, statut de l'extension, contre-offre
+import ecran_debutant2 from './de/debutant2.js';   // (1er déc., debutant-2) Messages et Stock pour un débutant
 import ecran_extension from './de/extension.js';   // (19 nov., demande H) la page « Extension »   // (19 nov.) « VRM natif » : les composants de src/natif/
 import ecran_accompagnement_demarrage from './de/accompagnementDemarrage.js';   // (23 nov.) Bien démarrer : l'accompagnement animé
 import ecran_litiges_tous from './de/litigesTous.js';   // (23 nov.) Litiges et retours, tous les sites
@@ -168,12 +201,21 @@ import ecran_banque_factures from './de/banque.js';   // (28 nov., lot banque-fa
 import ecran_parcours_recherche from './de/parcoursRecherche.js';   // (29 nov., lot parcours-recherche)
 import ecran_baisse_prop from './de/baisseProp.js';   // (1er déc., lot baisse-notif)
 import ecran_avis_recus from './de/avisRecus.js';   // (1er déc., lot avis-recus)
+import ecran_parite_app from './de/parite.js';   // (4 déc.) Leboncoin et Vestiaire comme Vinted
+import ecran_espace_demo from './de/espaceDemo.js';   // (5 déc.) l'espace démo du propriétaire
+import ecran_objectif_reste from './de/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
 export default {
+  ...ecran_filtre_sites_comptes,
+  ...ecran_achats_vitrine,
+  ...ecran_achats_outils_aox,
+  ...ecran_fiche_textes,
+  ...ecran_studio_photo,
   ...ecran_textes_restes,
   ...ecran_loupe_num,
   ...ecran_rangement,
   ...ecran_ebay_crm,
   ...ecran_factures_acheteur,
+  ...ecran_recherche_voix,
   ...ecran_accessibilite,
   ...ecran_groupes,
   ...ecran_perso,
@@ -427,7 +469,7 @@ export default {
   "ecran.semaine": "Meine Woche",
   "ecran.settings": "Einstellungen",
   "ecran.stockvinted": "Vinted-Lager",
-  "ecran.vintedaccounts": "Verknüpfte Konten",
+  "ecran.vintedaccounts": "Meine Konten",
   // ── profil
   "profil.appareils": "Verbundene Geräte",
   "profil.changerPhoto": "Foto ändern",
@@ -490,6 +532,7 @@ export default {
   "auth.delai.bouton": "Aus Sicherheitsgründen geht eine neue E-Mail erst gleich raus. Schau in dein Postfach (und den Spam): Die letzte ist vielleicht schon da.",
   "auth.delai.secondes": { one: "Aus Sicherheitsgründen geht eine neue E-Mail erst in {n} Sekunde raus. Schau in dein Postfach (und den Spam): Die letzte ist vielleicht schon da.", other: "Aus Sicherheitsgründen geht eine neue E-Mail erst in {n} Sekunden raus. Schau in dein Postfach (und den Spam): Die letzte ist vielleicht schon da." },
   "auth.err.court": "Das Passwort braucht mindestens 8 Zeichen.",
+  "auth.err.mdpDoubleVerif": "Dein Konto hat die Zwei-Schritt-Verifizierung: Fordere die E-Mail „Passwort vergessen“ erneut an und öffne sie, sie fragt nach deinem Code.",
   "auth.err.demande": "Die Anfrage wurde nicht bestätigt. Versuch es gleich nochmal.",
   "auth.err.email": "Gib deine E-Mail ein.",
   "auth.err.envoiLien": "Der Link-Versand ist nicht bestätigt. Versuch es in ein paar Minuten; hast du schon eine E-Mail, nimm den neuesten Link.",
@@ -691,8 +734,8 @@ export default {
   "reglages.onglet.reglages": "Einstellungen",
   "reglages.paiements.desc": "Was fehlt, damit ein Kunde zahlen kann.",
   "reglages.paiements.lib": "Zahlungen öffnen",
-  "reglages.pilotage.desc": "Verkäufer, Abonnenten, Umsatz, Störungen und Zufriedenheit — als Summen.",
-  "reglages.pilotage.lib": "Dein Unternehmen",
+  "reglages.pilotage.desc": "Konten, Zustand, Abonnenten, Umsatz, Störungen und Zufriedenheit.",
+  "reglages.pilotage.lib": "Verwaltung",
   "reglages.prixachat.desc": "Am Stück eingeben: Ohne sie ist der Gewinn nur ein Minimum.",
   "reglages.prixachat.lib": "Einkaufspreise ergänzen",
   "reglages.profil.cloisonne": "Deine Daten sieht nur du.",
@@ -2461,6 +2504,8 @@ export default {
   ...ecran_retirer_partout,
   ...ecran_vcventes,
   ...ecran_memePhoto,
+  ...ecran_relierFiltres,
+  ...ecran_venteLiens,
   ...ecran_liaisonSites,
   ...ecran_fiabilite,
   ...ecran_deuxComptes,
@@ -2480,9 +2525,12 @@ export default {
   ...ecran_transporteur_connu,
   ...ecran_vendre,
   ...ecran_ebaytableau,
+  ...ecran_ebayParite,
   ...ecran_ebayPublication,
   ...ecran_ebaylecture,
   ...ecran_ebayauto,
+  ...ecran_offres_auto_sites,
+  ...ecran_ebayDirect,
   ...ecran_scan_retrouver,
   ...ecran_serie_selection,
   ...ecran_finition,
@@ -2501,11 +2549,17 @@ export default {
   ...ecran_visuelJeu,
   ...ecran_visuelAnnonces,
   ...ecran_argentVisuel,
+  ...ecran_argentQuestions,
+  ...ecran_cloture_simple,
+  ...ecran_argent_simple,
   ...ecran_observation,
   ...ecran_a_distance,
   ...ecran_serveur,
+  ...ecran_brancher,
+  ...ecran_etat_comptes,
   ...ecran_connexions_ext,
   ...ecran_agir,
+  ...ecran_favoris_pilote,
   ...ecran_messagesPro,
   ...ecran_apresFinale,
   ...ecran_styleClarte,
@@ -2524,6 +2578,7 @@ export default {
   ...ecran_accompagnement_demarrage,
   ...ecran_litiges_tous,
   ...ecran_achats_hors_vinted,
+  ...ecran_objectif_reste,
   ...ecran_parcours_nouveau,
   ...ecran_stock_rangement,
   ...ecran_stock_etiquetage,
@@ -2542,11 +2597,15 @@ export default {
   ...ecran_ebay_series,
   ...ecran_offres_photos,
   ...ecran_parrainage20,
+  ...ecran_une_question,
+  ...ecran_avis_clients,
+  ...ecran_formule_annuelle,
   ...ecran_ameliorations27,
   ...ecran_alertesGroupees,
   ...ecran_sites_soignes,
   ...ecran_compta_finitions,
   ...ecran_messages_parfaits,
+  ...ecran_debutant2,
   ...ecran_export_compta,
   ...ecran_paires_dorment,
   ...ecran_boutons_donnees,
@@ -2554,15 +2613,29 @@ export default {
   ...ecran_sneakers,
   ...ecran_banque_factures,
   ...ecran_achats_suivi,
+  ...ecran_achats_suivi_complet,
+  ...ecran_achats_colis,
+  ...ecran_achats_kops,
+  ...ecran_import_achats_csv,
   ...ecran_colis_non_retire,
   ...ecran_parcours_recherche,
   ...ecran_vc_accepter_offre,
   ...ecran_contre_offre,
   ...ecran_offres_partout,
   ...ecran_stats_panorama,
+  ...ecran_accueil_points,
+  ...ecran_garde_fraicheur,
   ...ecran_baisse_prop,
   ...ecran_avis_recus,
   ...ecran_tableau_entreprise,
   ...ecran_import_autre_outil,
   ...ecran_installer,
+  ...ecran_gestes_partout,
+  ...ecran_repub_lbc_suppr_vc,
+  ...ecran_etat_lecture,
+  ...ecran_numeros_debutant,
+  ...ecran_parite_app,
+  ...ecran_espace_demo,
+  ...ecran_choix_compte,
+  ...ecran_confiance_clients,
 };

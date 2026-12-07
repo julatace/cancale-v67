@@ -173,8 +173,22 @@ const PREUVES = {
     && /c\.dispatchEvent\(new Event\('blur'\)\)/.test(carte)
     && envoisCarte.every((e) => /^c\.dispatchEvent\(new Event\('(?:blur|change)'\)\)$/.test(e))
     && (envoisCarte.length === 1 || /const c = li\.querySelector\('\[data-fav-coche\]'\); if \(c\) \{ c\.checked = !c\.checked; c\.dispatchEvent\(new Event\('change'\)\); \}/.test(carte)) && !/\.click\s*\(\s*\)|new\s+(?:Mouse|Keyboard|Pointer|Touch|Input|Drag)Event\b/.test(carte);
-  const simulent = ['background.js', ...surVinted].filter((f) => !(f === CARTE && carteBornee) && SIMULE.test(sansCommentaires(lire('vinted-sync-extension/' + f))));
-  dit(surVinted.length >= 2 && !simulent.length, `G5 sur Vinted rien n’est simulé : ni clic ni frappe dans ${['background.js', ...surVinted].join(', ')} (la carte VRM : son propre champ, shadow root fermée)`, simulent);
+  // (7 déc., 5.566 `importerphotos`, #1599) L'onglet « Importer » de la page « Vendre » (vrm-importer.js), sur SON toucher,
+  // dans SON onglet : il pose SES photos préparées dans le champ de photos de la page (`champ.files` ⇒ `input` + `change`) et,
+  // sur SON accord, le titre, la description et le prix (valeur posée ⇒ `input` + `change`) ; il annonce le N° du dossier
+  // aux autres scripts de l'extension (`vrm-import-numero`). Il ne publie jamais (la page le dit : « c'est toi qui publies »).
+  // UNE forme exacte par geste, 5 envois en tout ; tout clic, toute frappe, tout autre évènement reste rouge (mutations).
+  const IMPORTEUR = 'vrm-importer.js', impBrut = sansCommentaires(lire('vinted-sync-extension/' + IMPORTEUR));
+  const IMP_FORMES = [
+    /(\w+)\.files = dt\.files;\s*\n\s*\1\.dispatchEvent\(new Event\('input', \{ bubbles: true \}\)\);\s*\n\s*\1\.dispatchEvent\(new Event\('change', \{ bubbles: true \}\)\);/,
+    /set\.call\(el, String\(v\)\);\s*\n\s*el\.dispatchEvent\(new Event\('input', \{ bubbles: true \}\)\);\s*\n\s*el\.dispatchEvent\(new Event\('change', \{ bubbles: true \}\)\);/,
+    /document\.dispatchEvent\(new CustomEvent\('vrm-import-numero', \{ detail: \{ numero: String\(r\.numero\) \} \}\)\)/,
+  ];
+  const impReste = IMP_FORMES.reduce((t, re) => t.replace(re, ''), impBrut);
+  const importeurBorne = IMP_FORMES.every((re) => re.test(impBrut)) && (impBrut.match(/dispatchEvent\s*\(/g) || []).length === 5
+    && /confiance-importer/.test(lire('public/confiance.html')) && !SIMULE.test(impReste);
+  const simulent = ['background.js', ...surVinted].filter((f) => !(f === CARTE && carteBornee) && !(f === IMPORTEUR && importeurBorne) && SIMULE.test(sansCommentaires(lire('vinted-sync-extension/' + f))));
+  dit(surVinted.length >= 2 && !simulent.length, `G5 sur Vinted rien n’est simulé : ni clic ni frappe dans ${['background.js', ...surVinted].join(', ')} (la carte VRM : son propre champ, shadow root fermée ; « Importer » : SES photos et, sur son accord, ses champs, dite sur la page)`, simulent);
   const bloc = (/const EXEC_PERMIS = \[[\s\S]*?\n\];/.exec(bg) || [''])[0];
   let permis = null; try { permis = vm.runInNewContext(bloc.replace('const EXEC_PERMIS =', '(').replace(/\];$/, '])')); } catch (_) { permis = null; }
   const supprime = Array.isArray(permis) ? permis.filter((p) => p.methode === 'DELETE' || ['/api/v2/items/5', '/api/v2/items/5/delete', '/api/v2/items/5/hide'].some((e) => p.chemin.test(e))) : null;
@@ -260,6 +274,10 @@ const PREUVES = {
       ['mode auto des favoris allumé par défaut', 'src/favorisAuto.js', 'Object.freeze({ actif: false,', 'Object.freeze({ actif: true,'],
       ['offres auto allumées si le réglage manque', BG, 'const actif = m.vinted_offres_auto === true;', 'const actif = m.vinted_offres_auto !== false;'],
       ['un clic simulé sur Vinted', 'vinted-sync-extension/content.js', '(function', '(function(){try{document.body.dispatchEvent(new MouseEvent("click"));}catch(_){}})();\n(function'],
+      ['« Importer » clique sur la page', 'vinted-sync-extension/vrm-importer.js', "etat.en = 'photos';", "etat.en = 'photos'; try { document.querySelector('button').click(); } catch (_) {}"],
+      ['« Importer » envoie un évènement de plus', 'vinted-sync-extension/vrm-importer.js', "etat.en = 'photos';", "etat.en = 'photos'; try { document.body.dispatchEvent(new Event('submit')); } catch (_) {}"],
+      ['« Importer » tape au clavier', 'vinted-sync-extension/vrm-importer.js', "etat.en = 'photos';", "etat.en = 'photos'; try { new KeyboardEvent('keydown'); } catch (_) {}"],
+      ['la page ne dit plus « Importer »', 'public/confiance.html', 'data-confiance-importer=""', ''],
       ['/etat : pas de réponse ⇒ « ok »', 'public/etat.js', "if (!e) return { global: 'inconnu', morceaux: inconnus, raison: 'muet' };", "if (!e) return { global: 'ok', morceaux: { base: 'ok', emails: 'ok', notifications: 'ok' }, raison: 'muet' };"],
       ['/etat : une vieille vérification vaut maintenant', 'public/etat.js', "if (maintenant - t > PERIME_MS) return", "if (false) return"],
       ['/etat : « inconnu » compté comme « ok »', 'public/etat.js', "m[k] = e[k] === 'ok' || e[k] === 'panne' ? e[k] : 'inconnu';", "m[k] = e[k] === 'panne' ? 'panne' : 'ok';"],

@@ -17,7 +17,10 @@ export function lignesRetoursLot(res, { imprimes = {}, vendeurDe = null } = {}) 
   const L = [], vus = new Set();
   for (const c of res.cartes) {
     const tx = str(c && c.tx).trim();
-    if (!tx || vus.has(tx) || !c.pdf || c.contredit || (c.rembourse && c.rembourse.etat === 'oui') || c.etape !== 'a-deposer') continue;
+    // (1er déc., capture de Julien : « Retours à imprimer : Autry donna » cochée, huit jours après sa date limite) Un bon de
+    // retour dont la date limite LUE est passée ne s'imprime plus : Vinted ne le prend plus (ou il est déjà parti, le suivi
+    // de la commande n'étant plus relu depuis le 23 nov.). La carte reste dans « Retours et litiges », jamais cachée.
+    if (!tx || vus.has(tx) || !c.pdf || c.contredit || (c.rembourse && c.rembourse.etat === 'oui') || c.etape !== 'a-deposer' || c.depassee === true) continue;
     vus.add(tx);
     const cle = 'r:' + tx;
     let vendeur = '';

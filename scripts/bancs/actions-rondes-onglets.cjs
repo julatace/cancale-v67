@@ -63,7 +63,7 @@ const MESURER = async (pos) => {
     const cy = (r.top + r.bottom) / 2, cx = (r.left + r.right) / 2;
     const visible = cy > 0 && cy < innerHeight;
     const e = visible ? document.elementFromPoint(cx, cy) : null;
-    return { cle: bt.getAttribute('data-v2-principal') != null ? 'imprimer' : [...bt.attributes].map((a) => a.name).find((n) => /^data-v2-/.test(n)) || '?', haut: Math.round(r.top), bas: Math.round(r.bottom),
+    return { cle: bt.getAttribute('data-v2-principal') != null || bt.getAttribute('data-v2-imprimer-rond') != null ? 'imprimer' : [...bt.attributes].map((a) => a.name).find((n) => /^data-v2-/.test(n)) || '?', haut: Math.round(r.top), bas: Math.round(r.bottom),
       croise, visible, sien: !visible || (!!e && bt.contains(e)), dessus: e && !bt.contains(e) ? (e.className && e.className.baseVal == null ? e.className : e.tagName) : '', disque: Math.round(Math.min(d.width, d.height)), coupe: l.scrollWidth > l.clientWidth + 0.5 ? l.scrollWidth + '>' + l.clientWidth : '' };
   });
   return { pos, defile: max, barreHaut: Math.round(b.top), libelles, colle: getComputedStyle(rangee).position };

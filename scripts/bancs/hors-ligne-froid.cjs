@@ -19,6 +19,7 @@
 //      les requêtes repartent (la garde est levée).
 //  BANC_DIST=<dossier dist> pour juger un autre build (arbre d'avant, mutation).
 // ════════════════════════════════════════════════════════════════════════════
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 process.env.BANC_PORTE_STRICTE = '1';
 const path = require('path'), http = require('http'), fs = require('fs');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));

@@ -10,6 +10,7 @@ import React from 'react';
 import { tr, nombre } from '../../i18n/index.js';
 import { Colonne, Carte, Rangee, Faits, Fait, useOrdinateur, LogoSite, Segmente } from '../index.js';
 import { LogoTransporteur } from '../../PastilleTransporteur.jsx';
+import PointsRelais from './PointsRelais.jsx';
 import './stats.css';   // (21 nov., transp-depenses) l'écran porte ses styles (monté seul dans un banc)
 
 const jours = (d) => (d && d.jours != null ? tr('v2.pt.jours', { j: nombre(d.jours) }) : '—');
@@ -158,7 +159,7 @@ function NonRetires({ NR = null, etat = 'encours', f = '30' }) {
 // (21 nov., transp-depenses) Le filtre « Site » vit dans la tête des tableaux À L'ORDINATEUR seulement (décision du 20 nov. :
 // plus de sélecteur de plateforme au téléphone — chaque rangée y montre les logos de ses sites). Les sites proposés sont
 // ceux qui ont des colis dans la fenêtre (`sites` de la partie), « Tous » d'abord.
-export default function StatsTransporteurs({ T = null, etats = {}, NR = null, f = '30' }) {
+export default function StatsTransporteurs({ T = null, etats = {}, NR = null, f = '30', PR = undefined }) {
   const ordinateur = useOrdinateur();
   const site = etats.site || 'toutes';
   const presents = SITES_ORDRE.filter((k) => (T && T.ventes && T.ventes.sites.includes(k)) || (T && T.achats && T.achats.sites.includes(k)) || k === site);
@@ -173,6 +174,8 @@ export default function StatsTransporteurs({ T = null, etats = {}, NR = null, f 
       <Partie sens="ventes" P={T ? T.ventes : null} etat={etats.ventes || 'encours'} pasLus={site === 'toutes' ? (pasLus.ventes || []) : (pasLus.ventes || []).filter((k) => k === site)}/>
       <Partie sens="achats" P={T ? T.achats : null} etat={etats.achats || 'encours'} pasLus={site === 'toutes' ? (pasLus.achats || []) : (pasLus.achats || []).filter((k) => k === site)}/>
       <NonRetires NR={NR} etat={etats.nonRetires || 'encours'} f={f}/>
+      {/* (1er déc., achats-suivi-complet) Points relais : la même section qu'Achats → Points relais (src/statsPointsRelais.js). */}
+      <Colonne pleine><PointsRelais lignes={PR} depuisStats/></Colonne>
       <Colonne pleine><p className="n-pt-note" data-pt-note="">{tr('v2.pt.note2')}</p></Colonne>
     </>
   );

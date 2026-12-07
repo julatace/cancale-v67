@@ -154,9 +154,10 @@ global.fetch = async (url, opts = {}) => {
       return rep('', 201);
     }
     const like = q(u, 'id');
-    if (like && /^like\.harvest_/.test(like)) {
+    if (like && /^like\.harvest\\?_/.test(like)) {
       if (pannes.has('harvest')) return rep({}, 500);
-      const vid = like.replace(/^like\.harvest_/, '').replace(/_\*$/, '');
+      // (4 déc., R9) le motif arrive échappé (`harvest\_35\_*`) : le n° du compte se lit entre les deux `_`.
+      const vid = like.replace(/^like\.harvest\\?_/, '').replace(/\\?_\*$/, '');
       const sauf = String(q(u, 'owner') || '').replace(/^neq\./, '');
       return rep((harvest[vid] || []).filter((o) => o !== sauf).slice(0, 1).map((o) => ({ owner: o })));
     }

@@ -329,7 +329,7 @@ html .vrm-app-shell .vrm-finance-metric.is-primary * { color: var(--vrm-ink) !im
   backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 :root[data-theme="dark"] .vrm-bienvenue {
-  --b-carte: #1C1C1E; --b-encre: #F5F5F7; --b-doux: #98989D; --b-filet: #38383A; --b-sol: #000000; --b-accent: var(--vrm-accent, #16181D);
+  --b-carte: #2E3339; --b-encre: #F5F5F7; --b-doux: #98989D; --b-filet: #38383A; --b-sol: #22262B; --b-accent: var(--vrm-accent, #16181D);
 }
 /* (5 nov., chantier A) Le texte du bouton principal suit `onAccent` : blanc, en sombre aussi
    (un seul aplat bleu, texte blanc, comme iOS — themeMineral.js). */

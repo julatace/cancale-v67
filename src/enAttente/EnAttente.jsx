@@ -19,18 +19,24 @@ import { lireAConfirmer, ecouterAConfirmer } from './store.js';
 import { BoutonExtension } from '../BoutonExtension.jsx';
 // (30 nov., publier-achat-prixmini) Avant de publier : « Relier à un achat », « Prix minimum accepté » (src/publier/) ; et
 // « Autres sites » : Leboncoin / Vestiaire mis en FILE, publiés un à la fois par l'extension (src/enAttente/fileAussi.js).
-import { BlocAvantPublier, RelierAchatFeuille, useOutilsAchat, reglagesOffres } from '../publier/AvantPublier.jsx';
-import { champsLien, ecritureMini, ficheAvecSaisie } from '../publier/avantPublier.js';
+import { BlocAvantPublier, reglagesOffres } from '../publier/AvantPublier.jsx';
+import { demandeRelierFiche } from '../relierAttente.js';   // (2 déc., lot relier-attente) « Relier à un achat » ⇒ Relier, CET article, « Pas encore en ligne »
+import { ecritureMini, ficheAvecSaisie } from '../publier/avantPublier.js';
+import { patchDelier } from '../relierAutreAchat.js';   // (1er déc.) « Relié » ⇒ délier (confirmé)
 import { useFileAussi } from './fileAussiApp.js';
 import { bleamDe } from '../reglagesAutoLigne.js';
 import { FA_SITES, faCle } from './fileAussi.js';
+import { partir, issueTache, NOM_SITE_VOYAGE } from '../natif/voyage.js';   // (3 déc., animations-voyage) l'article voyage vers le site, PROUVÉ seulement
+import { relierDeux } from '../natif/relier-anim.js';   // (3 déc., animations-voyage) deux articles qui se relient, après l'écriture
 import './en-attente.css';
 // (1er déc., rafale-plus) l'appareil photo de VRM en rafale et la grille des photos (ordre, couverture, état de chaque photo).
-import { Appareil, GrillePhotos, cameraPossible } from './Rafale.jsx';
+import { Appareil, GrillePhotos, Preparation, cameraPossible } from './Rafale.jsx';
 import { mouvementReduit } from '../natif/outils.js';
 import { lireVignettesStudio } from './vignettes.js';
 import { lazySur } from '../chargementSur.js';   // (30 nov.) un morceau qui rate : relancé, jamais l'app entière (audit-ouverture)
 const PublierAussi = lazySur(() => import('./PublierAussi.jsx'));
+// (2 déc., attente-photos) Les photos du dossier, modifiables dans la fiche : chargées avec la fiche, jamais au démarrage.
+const PhotosArticle = lazySur(() => import('./PhotosArticle.jsx'));
 const COURT_FA = { attente: 'attente', 'en-cours': 'enCours', fait: 'fait', 'a-choisir': 'aChoisir', 'pas-su': 'pasSu', annule: 'annule' };
 const eurC = (c) => (Number.isSafeInteger(c) ? `${(c / 100).toFixed(c % 100 ? 2 : 0).replace('.', ',')} €` : '—');
 
@@ -48,8 +54,8 @@ function lireEtat(load) {
   const neuves = load(CLE_FICHES, {}) || {};
   const portes = new Set(), reconnues = {}, portesVinted = new Set();
   // (29 nov., en-attente-3) L'annonce d'ORIGINE d'une reprise (restée sur le compte bloqué) ne « reconnaît » pas sa fiche.
-  const origines = originesReprise(fichesOuvertes(neuves), (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; });
-  const cle = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+  const origines = originesReprise(fichesOuvertes(neuves), (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; });
+  const cle = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
   for (const [id, e] of Object.entries(load('vinted_annonce_numeros', {}) || {})) if (e && e.numero && origines[id] !== cle(e.numero)) { portes.add(cle(e.numero)); portesVinted.add(cle(e.numero)); if (e.enAttente) reconnues[cle(e.numero)] = { ...e.enAttente, ou: 'annonce' }; }
   for (const e of Object.values(load('vinted_sale_overrides', {}) || {})) if (e && e.numero) { portes.add(cle(e.numero)); portesVinted.add(cle(e.numero)); if (e.enAttente && !reconnues[cle(e.numero)]) reconnues[cle(e.numero)] = { ...e.enAttente, ou: 'vente' }; }
   for (const n of Object.values(load('vrm_lbc_liens', {}) || {})) if (n) portes.add(cle(n));
@@ -115,7 +121,14 @@ export function compterEnAttente(load) {
 export default function DossierEnAttente({ deps = null, seul = false, onFermerSeul = null }) {
   const [M, setM] = React.useState(deps);
   const [, maj] = React.useReducer((x) => x + 1, 0);
-  const [ouvert, setOuvert] = React.useState(!!seul);
+  const [ouvert, setOuvert] = React.useState(() => !!seul || (!seul && !!rouvrirFraiche()));
+  const [rouvrir, setRouvrir] = React.useState(() => (seul ? '' : rouvrirFraiche()));   // (2 déc.) la fiche à rouvrir au retour de Relier
+  React.useEffect(() => {
+    const fermer = () => { setOuvert(false); if (seul && onFermerSeul) onFermerSeul(); };
+    const rouvre = () => { if (seul) return; const id = rouvrirFraiche(); if (id) { setOuvert(true); setRouvrir(id); } };
+    window.addEventListener('vrm:ea-fermer', fermer); window.addEventListener('vrm:ea-rouvrir', rouvre);
+    return () => { window.removeEventListener('vrm:ea-fermer', fermer); window.removeEventListener('vrm:ea-rouvrir', rouvre); };
+  }, [seul]); // eslint-disable-line react-hooks/exhaustive-deps
   const [aConf, setAConf] = React.useState(lireAConfirmer());
   const cbTete = (deps && deps.useComptesBloques ? deps.useComptesBloques : useComptesBloques)();   // (en-attente-3) un compte bloqué se dit sur la rangée
   React.useEffect(() => { if (deps) return undefined; let vivant = true; app().then((m) => { if (vivant) setM(m); }); return () => { vivant = false; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -147,7 +160,7 @@ export default function DossierEnAttente({ deps = null, seul = false, onFermerSe
         <Rangee titre={tr('ea.titre')} sousTitre={sous} ton={enAttenteConf.length || nBloques ? 'ambre' : 'neutre'} valeur={total ? String(total) : null} fin="chevron"
           onClick={() => setOuvert(true)} attrs={{ 'data-ea-ouvrir': '' }}/>
       </Groupe>
-      <Dossier M={M} ouvert={ouvert} onFermer={() => setOuvert(false)} d={d} conf={enAttenteConf} etat={etat} maj={maj}/>
+      <Dossier M={M} ouvert={ouvert} onFermer={() => setOuvert(false)} d={d} conf={enAttenteConf} etat={etat} maj={maj} rouvrir={rouvrir} onRouvert={() => setRouvrir('')}/>
     </>
   );
 }
@@ -155,7 +168,7 @@ export default function DossierEnAttente({ deps = null, seul = false, onFermerSe
 const PAR = { lien: 'ea.par.lien', reference: 'ea.par.reference', marque: 'ea.par.marque', toucher: 'ea.par.toucher', import: 'ea.par.import' };
 // (en-attente-design) Les mêmes, sans le N° (la plaque le porte déjà : un nombre ne s'écrit pas deux fois).
 const PAR_COURT = { lien: 'ea.parCourt.lien', reference: 'ea.parCourt.reference', marque: 'ea.parCourt.marque', toucher: 'ea.parCourt.toucher', import: 'ea.parCourt.import' };
-// (1er déc., ext. 5.480 `importerphotos`) SA réponse à « Publier aussi ailleurs ? » (ligne `vrm_import_suite`, écrite par
+// (1er déc., ext. 5.566 `importerphotos`) SA réponse à « Publier aussi ailleurs ? » (ligne `vrm_import_suite`, écrite par
 // l'extension) : un dossier reconnu sur Vinted mais gardé pour un autre site le dit (« À publier sur Leboncoin »).
 const NOMS_SITES_SUITE = { leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire Collective' };
 async function lireSuiteImport(M) {
@@ -167,7 +180,7 @@ async function lireSuiteImport(M) {
   } catch (_) { return null; }
 }
 
-function Dossier({ M, ouvert, onFermer, d, conf, etat, maj }) {
+function Dossier({ M, ouvert, onFermer, d, conf, etat, maj, rouvrir = '', onRouvert = null }) {
   const [creer, setCreer] = React.useState(false);
   // (29 nov., en-attente-3) Les comptes Vinted BLOQUÉS prouvés (« Reprendre ses annonces ») et ceux relus « actifs » qui ont
   // des reprises (« Annonces en double »). Pas su ⇒ rien.
@@ -183,6 +196,9 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj }) {
   const repris = new Set(Object.values(etat.neuves).filter((f) => f && f.reprise && f.reprise.uid).map((f) => String(f.reprise.uid)));
   const actifs = Object.entries((cb && cb.etats) || {}).filter(([uid, e]) => e && e.etat === 'actif' && repris.has(String(uid))).map(([uid]) => uid).sort();
   const [fiche, setFiche] = React.useState(null);
+  // (2 déc., lot relier-attente) Parti vers Relier : la fiche se ferme ; revenu : elle se rouvre (par SON identifiant).
+  React.useEffect(() => { const f = () => setFiche(null); window.addEventListener('vrm:ea-fermer', f); return () => window.removeEventListener('vrm:ea-fermer', f); }, []);
+  React.useEffect(() => { if (!rouvrir) return; const x = etat.neuves && etat.neuves[rouvrir]; if (x) setFiche(x); try { window.__vrmEaRouvrir = null; } catch (_) {} if (onRouvert) onRouvert(); }, [rouvrir]); // eslint-disable-line react-hooks/exhaustive-deps
   const [vignettes, setVignettes] = React.useState({});
   const [dit, setDit] = React.useState(null);
   React.useEffect(() => { if (!dit) return undefined; const t = setTimeout(() => setDit(null), 5000); return () => clearTimeout(t); }, [dit]);
@@ -194,6 +210,9 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj }) {
     lireVignettes(M, toutes.map((f) => f.numero)).then((v) => { if (vivant && v) setVignettes((o) => ({ ...o, ...v })); });
     return () => { vivant = false; };
   }, [ouvert, cleVig]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (2 déc., attente-photos) Une couverture changée dans la fiche (src/enAttente/PhotosArticle.jsx) : la vignette de la rangée suit.
+  React.useEffect(() => { const f = (e) => { const d = e && e.detail; if (d && d.cle) setVignettes((o) => ({ ...o, [d.cle]: d.img || '' })); };
+    window.addEventListener('vrm:ea-couverture', f); return () => window.removeEventListener('vrm:ea-couverture', f); }, []);
   const repondreA = (cible, choix, ficheId) => {
     M.save(CLE_REPONSES, repondre(M.load(CLE_REPONSES, {}) || {}, cible, choix, ficheId));
     M.emettreClesRelues([CLE_REPONSES]);
@@ -384,7 +403,10 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const [phase, setPhase] = React.useState('photos');
   const [etapes, setEtapes] = React.useState(null);  // { numero, dossier, marque: { fait, total } | 'impossible' | 'sans' | null, enreg }
   const [attendMarque, setAttendMarque] = React.useState(false);
-  const marquer = marquerActif(M);
+  // (4 déc., audit-site-2, robot chaque-bouton) Le choix touché est gardé ICI : `M.save` écrit en différé, relire la mémoire
+  // tout de suite rendait l'ANCIEN état — l'interrupteur affichait l'inverse du réglage rangé (un toucher de retard).
+  const [marquerIci, setMarquerIci] = React.useState(null);
+  const marquer = marquerIci != null ? marquerIci : marquerActif(M);
   const refFichier = React.useRef(null);
   const refPrise = React.useRef(null);
   const refCarte = React.useRef(null);
@@ -555,7 +577,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     const { sortirPhotos } = await import('./photos.js'); const x = await sortirPhotos(imgs, 'N' + f.numero);
     setSortie(x === 'partage' || x === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) : x === 'annule' ? '' : tr('ea.photosPasSorties')); return '';
   };
-  const basculerMarque = (actif) => { M.save(CLE_MARQUER, { actif: !!actif, at: new Date().toISOString() }); M.emettreClesRelues([CLE_MARQUER]); setV((o) => ({ ...o })); };
+  const basculerMarque = (actif) => { setMarquerIci(!!actif); M.save(CLE_MARQUER, { actif: !!actif, at: new Date().toISOString() }); M.emettreClesRelues([CLE_MARQUER]); };
   if (fait) {
     const premiere = photos.find((p) => p.img);
     return (<>
@@ -579,13 +601,6 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const appareilPhoto = <Appareil ouvert={cam && ouverte} reste={Infinity} onFermer={() => setCam(false)} onTerminer={(l) => { setCam(false); ajouter(l); }}/>;
   if (phase !== 'photos') {
     const e = etapes || {};
-    const ligne = (cle, titre, etat, valeur = '') => (
-      <li className="ea-etape" data-ea-etape={cle} data-etat={etat}>
-        <span className="ea-etape-signe" aria-hidden="true">{etat === 'fait' ? <Glyphe nom="check" taille={14}/> : null}</span>
-        <span className="ea-etape-titre">{titre}</span>
-        <span className="ea-etape-valeur">{valeur}</span>
-      </li>
-    );
     const mq = e.marque;
     const etatMarque = mq && typeof mq === 'object' ? (mq.fait === mq.total ? 'fait' : attendMarque ? 'erreur' : 'encours') : mq === 'sans' || mq === 'impossible' ? 'saute' : 'attente';
     const nPretsT = photos.filter((p) => p.etat === 'pret').length;
@@ -595,20 +610,11 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       <Feuille ouverte={ouverte} onFermer={onFermer} titre={global ? tr('ea.prep.titre') : tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined, 'data-ea-trt': phase }}
         pied={attendMarque ? <Bouton variante="teinte" large onClick={sansMarque} attrs={{ 'data-ea-sans-marque': '' }}>{tr('ea.trt.sansMarque')}</Bouton>
           : e.enreg === 'erreur' ? <Bouton variante="plein" large onClick={continuerSansPhotos} attrs={{ 'data-ea-continuer': '' }}>{tr('ea.trt.continuer')}</Bouton> : null}>
-        <div ref={refCarte} className="ea-dossier" data-ea-dossier-carte={e.numero || ''}>
-          <span className="ea-dossier-pile" aria-hidden="true">{photos.slice(0, 3).map((p, i) => <img key={p.cle} src={p.img || p.apercu} alt="" style={{ '--i': i }}/>)}</span>
-          <span className="ea-dossier-textes">
-            <span className="ea-dossier-titre">{tr('ea.trt.dossier')}</span>
-            <span className="ea-dossier-n">{e.numero ? <Plaque numero={e.numero}/> : <span className="ea-dossier-attente">{tr('ea.trt.numeroAttente')}</span>}</span>
-          </span>
-        </div>
-        <p className="ea-progres" role="status" aria-live="polite" data-ea-progres="">{resume}</p>
-        <ol className="ea-etapes" data-ea-etapes="">
-          {ligne('dossier', tr('ea.trt.etape.dossier'), e.dossier === 'fait' ? 'fait' : e.dossier === 'attente' ? 'attente' : 'encours', e.numero ? tr('ea.trt.numero', { n: e.numero }) : '')}
-          {ligne('marque', tr('ea.trt.etape.marque'), etatMarque, mq && typeof mq === 'object' ? `${mq.fait} / ${mq.total}` : mq === 'sans' ? tr('ea.trt.sansMarqueCourt') : mq === 'impossible' ? tr('ea.trt.marqueImpossible') : '')}
-          {ligne('enreg', tr('ea.trt.etape.enreg'), e.enreg === 'fait' ? 'fait' : e.enreg === 'encours' ? 'encours' : e.enreg === 'erreur' ? 'erreur' : 'attente')}
-        </ol>
-        <GrillePhotos photos={photos} verrou onReessayer={reessayer} attrs={{ 'data-ea-photos': String(total) }}/>
+        <Preparation refCarte={refCarte} numero={e.numero} photos={photos} resume={resume} onReessayer={reessayer} attrsGrille={{ 'data-ea-photos': String(total) }} etapes={[
+          { cle: 'dossier', titre: tr('ea.trt.etape.dossier'), etat: e.dossier === 'fait' ? 'fait' : e.dossier === 'attente' ? 'attente' : 'encours', valeur: e.numero ? tr('ea.trt.numero', { n: e.numero }) : '' },
+          { cle: 'marque', titre: tr('ea.trt.etape.marque'), etat: etatMarque, valeur: mq && typeof mq === 'object' ? `${mq.fait} / ${mq.total}` : mq === 'sans' ? tr('ea.trt.sansMarqueCourt') : mq === 'impossible' ? tr('ea.trt.marqueImpossible') : '' },
+          { cle: 'enreg', titre: tr('ea.trt.etape.enreg'), etat: e.enreg === 'fait' ? 'fait' : e.enreg === 'encours' ? 'encours' : e.enreg === 'erreur' ? 'erreur' : 'attente' },
+        ]}/>
       </Feuille>
       {null}
     </>);
@@ -645,9 +651,30 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   );
 }
 
+// (2 déc., lot relier-attente — Julien : « Je veux que ça ouvre le panneau où on peut tout relier, et avec le filtre on
+// sélectionne les articles pas encore en ligne ») « Relier à un achat » ouvre « Relier achats et ventes » (Achats), CET article
+// choisi (sa fiche, par son identifiant), le filtre « Pas encore en ligne » posé ; le dossier se ferme (il ne reste pas sous
+// l'écran), fermer Relier ramène ici, la fiche rouverte. Relier reste SON toucher sur un achat puis « Oui » (src/relierAttente.js).
+export function ouvrirRelier(f) {
+  try {
+    window.__vrmRelierCible = demandeRelierFiche(f, { retour: 'annonces' });
+    window.dispatchEvent(new Event('vrm:ea-fermer'));
+    window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=achats' }));
+    setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, 300);
+  } catch (_) {}
+}
+// La demande de réouverture (posée par Achats à la fermeture de Relier) : 10 s, prise une fois.
+function rouvrirFraiche() { try { const r = window.__vrmEaRouvrir; return r && r.id && Date.now() - r.at < 10000 ? String(r.id) : ''; } catch (_) { return ''; } }
+
 // ── L'ARTICLE ─────────────────────────────────────────────────────────────────────────────────────────────────────
 const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
 const eur = (n) => `${(Math.round(Number(n) * 100) / 100).toFixed(Number.isInteger(Number(n)) ? 0 : 2).replace('.', ',')} €`;
+// (3 déc., animations-voyage) Une tâche « Publier aussi » terminée SANS preuve : sa phrase (la même que la feuille) et le geste.
+const PHRASE_FA = { 'pas-su': 'voy.fa.pasSu', arrete: 'voy.fa.arrete', annule: 'voy.fa.annule', 'a-choisir': 'voy.fa.aChoisir', fait: 'voy.fa.pasSu' };   // courtes : le site est dit au-dessus
+const GESTE_FA = { 'pas-su': 'voy.act.verifier', fait: 'voy.act.verifier', arrete: 'voy.act.remettre', 'a-choisir': 'voy.act.choisir' };
+const phraseFa = (j) => { const site = NOM_SITE_VOYAGE[j.site] || j.site; return [tr(PHRASE_FA[j.etat] || 'voy.fa.arrete', { site }), GESTE_FA[j.etat] ? tr(GESTE_FA[j.etat], { site }) : '']; };
+// Le geste de l'île : il rouvre « Autres sites », où l'état de chaque site est dit (vérifier, remettre en file, choisir).
+const teteArticle = (n) => { try { return document.querySelector(`[data-ea-numero="${String(n).replace(/["\\]/g, '')}"]`); } catch (_) { return null; } };
 function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false }) {
   const ordinateur = useOrdinateur();
   const [lienOuvert, setLienOuvert] = React.useState(false);
@@ -661,10 +688,26 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   const [ebayEnvoi, setEbayEnvoi] = React.useState(false);
   const [prix, setPrix] = React.useState('');
   const [tic, setTic] = React.useState(0);
-  const outils = useOutilsAchat();
-  const [relierA, setRelierA] = React.useState(false);
   const [aussi, setAussi] = React.useState(false);
+  const [couv, setCouv] = React.useState(null);        // (attente-photos) la couverture relue dans le dossier (null : pas encore lue)
+  React.useEffect(() => { setCouv(null); }, [f && f.id]);
   const FA = useFileAussi(M);
+  // (3 déc., animations-voyage) LA MISE EN LIGNE dans l'île (src/natif/voyage.js) : « Leboncoin · envoi… » à SON « Mettre en
+  // file » et tant que la tâche attend ; « En ligne sur Leboncoin » seulement quand la tâche est faite avec l'identifiant de
+  // l'annonce (`issueTache`) ; sinon la phrase et UN geste (rouvrir « Autres sites »). Rien n'attend l'île (l'écriture part avant).
+  const gesteFa = (libelle) => (libelle ? { libelle, faire: () => setAussi(true) } : null);
+  const voys = React.useRef({}), vus = React.useRef({});
+  React.useEffect(() => {
+    if (!f || !FA.taches) return;
+    for (const s of FA_SITES) {
+      const j = FA.taches[faCle(s, f.numero, etat.cle)] || null, q = issueTache(vus.current[s], j);
+      if (j) vus.current[s] = j;
+      if (q === 'route' && !voys.current[s]) voys.current[s] = partir({ source: teteArticle(f.numero), photo: vignette, numero: f.numero, titre: f.titre || '', sites: [s], deja: true });
+      else if (q === 'arrive' && voys.current[s]) { voys.current[s].arrive(s, { lien: j.lien || '' }); delete voys.current[s]; }
+      else if (q === 'retour' && voys.current[s]) { const [ph, g] = phraseFa(j); voys.current[s].retour(s, ph, gesteFa(g)); delete voys.current[s]; }
+    }
+  }, [FA.taches, f && f.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => () => { for (const v of Object.values(voys.current)) v.lacher(); voys.current = {}; vus.current = {}; }, [f && f.id]);
   React.useEffect(() => { setLienOuvert(false); setLien(''); setDit(''); setEbayConf(false); setPrix(f && f.prix != null ? String(f.prix).replace('.', ',') : '');
     if (f && window.__vrmLienPartage) { setLien(window.__vrmLienPartage); setLienOuvert(true); window.__vrmLienPartage = null; } }, [f && f.id]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { if (!f) return undefined; let vivant = true; setSites(undefined);
@@ -674,7 +717,10 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   const k = etat.cle(f.numero);
   const reconnue = etat.portes.has(k);
   const r = etat.reconnues[k];
-  const modifier = (champs) => { M.modifierArticleEnAttente(f.id, champs); maj(); };
+  const modifier = (champs) => { const ok = M.modifierArticleEnAttente(f.id, champs); maj(); return ok; };
+  // (3 déc., animations-voyage) Deux choses reliées (l'achat, l'annonce d'un autre site) : l'aimant APRÈS l'écriture.
+  const animerLien = (de, titre, ok, raison = '') => relierDeux({ a: { el: teteArticle(f.numero), photo: vignette, numero: f.numero, titre: f.titre || '' }, b: { el: de, titre },
+    numero: f.numero, ouvrir: false, issue: Promise.resolve(ok ? { ok: true } : { ok: false, raison: raison || tr('lienAnim.pasEnregistre') }) });
   const texte = descriptionAvecReference([f.titre, f.description].filter(Boolean).join('\n\n'), f.numero);
   const copier = async () => { try { await navigator.clipboard.writeText(texte); return tr('ea.copie'); } catch (_) { setDit(texte); return tr('ea.copiePasPossible'); } };
   const photosStudio = async () => { if (Array.isArray(f.photosOrigine) && f.photosOrigine.length) return f.photosOrigine.slice();   // une reprise : les photos d'origine, telles quelles
@@ -738,12 +784,15 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
     modifier(ecritureMini(c)); dire(c == null ? tr('ap.mini.efface') : tr('ap.mini.fait', { prix: eurC(c) }));
     return true;
   };
-  const onLien = (lien) => {
-    const w = champsLien(fv, lien); if (!w) return false;
-    modifier(w);
-    if (w.buyPrice != null) { const couts = M.load('vinted_buyprice_by_num', {}) || {}; const k0 = Object.keys(couts).find((n) => etat.cle(n) === k);
-      if (!k0 || String(couts[k0] == null ? '' : couts[k0]).trim() === '') { M.save('vinted_buyprice_by_num', { ...couts, [String(f.numero)]: String(w.buyPrice) }); M.emettreClesRelues(['vinted_buyprice_by_num']); } }
-    dire(tr('ap.achat.relie')); return true;
+  // (1er déc., lot relier-filtres) DÉLIER (après SA confirmation, `BlocAvantPublier`) : le lien part de SA fiche ; le prix posé PAR
+  // le lien aussi (`patchDelier`), et le prix de SON N° quand c'est exactement celui du lien — un prix tapé par lui reste.
+  const onDelier = () => {
+    const p = patchDelier(f); if (!p) return false;
+    const pose = Number(f.buyFrom && f.buyFrom.price);
+    modifier(p);
+    const couts = M.load('vinted_buyprice_by_num', {}) || {}; const k0 = Object.keys(couts).find((n) => etat.cle(n) === k);
+    if (k0 && Number.isFinite(pose) && Math.abs(Number(String(couts[k0]).replace(',', '.')) - pose) < 0.005) { const n = { ...couts }; delete n[k0]; M.save('vinted_buyprice_by_num', n); M.emettreClesRelues(['vinted_buyprice_by_num']); }
+    dire(tr('fd.delier.fait', { n: String(f.numero) })); return true;
   };
   // La file « Autres sites » : l'état de chaque tâche, lu (pas su ⇒ rien dit).
   const tacheDe = (s) => (FA.taches && FA_SITES.includes(s) ? FA.taches[faCle(s, f.numero, etat.cle)] || null : null);
@@ -752,8 +801,10 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
       pied={<>{msg ? <p className="ea-dit" role="status" key={msg.id} data-ea-dit="">{msg.message}</p> : null}{reconnue ? null : f.posteAt
         ? <Bouton variante="plein" large icone={<Glyphe nom="link" taille={20}/>} onClick={() => setLienOuvert(true)} attrs={{ 'data-ea-lien-ouvrir': '' }}>{tr('ea.collerLien')}</Bouton>
         : <Bouton variante="plein" large icone={<Glyphe nom="check" taille={20}/>} onClick={poste} attrs={{ 'data-ea-poste': '' }}>{tr('ea.jaiPoste')}</Bouton>}</>}>
-      <EnteteArticle photo={vignette ? <img src={vignette} alt=""/> : null} plaque={<Plaque numero={f.numero} grand/>} titre={f.titre || tr('ea.sansTitre')}
+      <EnteteArticle photo={(couv != null ? couv : vignette) ? <img src={couv != null ? couv : vignette} alt=""/> : null} plaque={<Plaque numero={f.numero} grand/>} titre={f.titre || tr('ea.sansTitre')}
         etat={geste} ton={reconnue ? 'neutre' : 'ambre'} className="ea-tete" attrs={{ 'data-ea-numero': f.numero }}/>
+      {Array.isArray(f.photosOrigine) && f.photosOrigine.length ? null
+        : <React.Suspense fallback={null}><PhotosArticle M={M} f={f} onPremiere={(img) => setCouv(img || '')}/></React.Suspense>}
       <Groupe titre={tr('ea.sites')} attrs={{ 'data-ea-sites': sites === undefined ? 'lecture' : '' }}>
         {SITES_EA.map((s) => { const j = etats[s] !== 'en-ligne' ? tacheDe(s) : null; const x = j ? { v: tr('fa.c.' + (COURT_FA[j.etat] || 'arrete')), fort: j.etat === 'fait' } : etatSite(s); return <Rangee key={s} titre={NOM_SITE[s]} icone={<LogoSite site={s} taille={22} nom={NOM_SITE[s]}/>}
           valeur={x.v || null} valeurForte={!!x.fort} pastille={x.p ? <Pastille ton="ambre">{x.p}</Pastille> : null}
@@ -761,11 +812,12 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
       </Groupe>
       <BlocAvantPublier fiche={fv} prixC={prixFC} reglages={reglagesOffres(M.load, bleamDe)} attrs={{ 'data-ea-avant': f.numero }}
         confirmer={({ titre, desc, ok }) => (typeof M.askConfirm === 'function' ? M.askConfirm({ title: titre, desc, ok }) : Promise.resolve(false))}
-        onMini={onMini} onRelier={outils ? () => setRelierA(true) : null}/>
+        onMini={onMini} onRelier={() => ouvrirRelier(f)} onDelier={onDelier}/>
       {props.length ? <><Groupe titre={tr('ea.ailleurs.titreCourt')} attrs={{ 'data-ea-ailleurs': String(props.length) }}>
         {props.slice(0, 8).map((x) => <Rangee key={x.site + x.id} titre={(lu[x.site] && lu[x.site].titres && lu[x.site].titres[x.id]) || tr('ea.ailleurs.annonce', { site: NOM_SITE[x.site], id: x.id })}
           sousTitre={x.distance <= 13 ? tr('ea.ailleurs.memePhoto') : tr('ea.ailleurs.ressembleRelier')} icone={<LogoSite site={x.site} taille={22} nom={NOM_SITE[x.site]}/>} ton="ambre" fin="chevron"
-          onClick={() => { dire(x.site === 'leboncoin' ? relierLbc(x.id) : relierVc(x.id)); setTic((t) => t + 1); }} attrs={{ 'data-ea-ailleurs-oui': x.site + ':' + x.id }}/>)}
+          onClick={(ev) => { const de = ev && ev.currentTarget; const x2 = x.site === 'leboncoin' ? relierLbcFiche(M, f, x.id, etat.cle) : relierVcFiche(M, f, x.id, etat.cle);
+            if (x2.ok) { maj(); setLienOuvert(false); } animerLien(de, (lu[x.site] && lu[x.site].titres && lu[x.site].titres[x.id]) || NOM_SITE[x.site], !!x2.ok, x2.ok ? '' : x2.msg); dire(x2.msg); setTic((t) => t + 1); }} attrs={{ 'data-ea-ailleurs-oui': x.site + ':' + x.id }}/>)}
       <Pourquoi>{tr('ea.ailleurs.pied')}</Pourquoi></Groupe></> : null}
       <Groupe titre={tr('ea.etapes')}>
         <Actions elements={[
@@ -777,11 +829,16 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
         ]}/>
         {ordinateur ? <Rangee titre="Vinted" icone={<LogoSite site="vinted" taille={22} nom="Vinted"/>} fin={<BoutonExtension action="creerVinted" ids={[String(f.numero)]} attrs={{ 'data-ea-extension': f.numero }}/>} className="ea-ext"/> : null}
       <Pourquoi>{[f.marquees ? tr('ea.pq.photosMarquees') : tr('ea.pq.photos'), tr('ea.pq.copier', { ref: texteReference(f.numero) }), f.prix ? tr('ea.pq.ebay', { prix: eur(f.prix), n: f.numero }) : tr('ea.pq.ebaySansPrix'), tr('fa.pq.file')].join(' ')}</Pourquoi></Groupe>
-      {relierA && outils ? <RelierAchatFeuille outils={outils} cible={{ titre: f.titre || '', marque: f.marque || '', dateRef: f.creeAt || new Date().toISOString() }}
-        onFermer={() => setRelierA(false)} onRelier={onLien}/> : null}
       {aussi ? <React.Suspense fallback={null}><PublierAussi brouillon={f} cleNum={M.cleNum} taches={FA.taches || {}}
         photosN={Array.isArray(f.photosOrigine) && f.photosOrigine.length ? f.photosOrigine.length : (f.depot && Array.isArray(f.depot.photos) ? f.depot.photos.length : 0)}
-        onMettre={async (d) => { const r = await FA.mettre(d); if (r && r.ok) dire(tr('fa.enFile', { n: String(d.length) })); return r; }} onFermer={() => setAussi(false)}/></React.Suspense> : null}
+        onMettre={async (d) => {
+          const sitesV = d.map((x) => x.site).filter((s) => !voys.current[s]);
+          const v = sitesV.length ? partir({ source: teteArticle(f.numero), photo: vignette, numero: f.numero, titre: f.titre || '', sites: sitesV }) : null;
+          for (const s of sitesV) voys.current[s] = v;
+          const r = await FA.mettre(d);
+          if (r && r.ok) dire(tr('fa.enFile', { n: String(d.length) }));
+          else if (v) for (const s of sitesV) { v.retour(s, tr('fa.pasEcrit'), gesteFa(tr('voy.act.reessayer'))); delete voys.current[s]; }
+          return r; }} onFermer={() => setAussi(false)}/></React.Suspense> : null}
       {ebayConf ? <><Groupe titre={tr('ea.ebay.confTitre')} attrs={{ 'data-ea-ebay-conf': '' }}>
         <Rangee icone={<Glyphe nom="send" taille={22}/>} titre={ebayEnvoi ? tr('ea.ebay.envoi') : tr('ea.ebay.confirmer', { prix: eur(f.prix) })} fin={ebayEnvoi ? null : 'chevron'} onClick={ebayEnvoi ? undefined : envoyerEbay} attrs={{ 'data-ea-ebay-confirmer': String(f.prix) }}/>
         <Rangee icone={<Glyphe nom="close" taille={22}/>} titre={tr('ea.ebay.annuler')} onClick={() => setEbayConf(false)} attrs={{ 'data-ea-ebay-annuler': '' }}/>

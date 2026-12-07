@@ -15,7 +15,6 @@ export default {
   "pano.ventesPasLues": "No se pudieron leer tus ventas.",
   "pano.lecture": "Leyendo tus ventas…",
   "pano.auMoins": "al menos",
-  "pano.recuPasLu": "Cobrado aún no leído: abre Ventas una vez",
   "pano.recuPartiel": "Cobrado parcial: un sitio no está leído",
   "pano.brutPasLu": "Beneficio aún no calculado: abre Ventas",
   "pano.enCours": "en curso",
@@ -34,5 +33,16 @@ export default {
   "pano.aucuneVente": "Ninguna venta en el periodo.",
   "pano.pasLu": "no leído",
   "pano.parCompteDe": "Cuentas {site}",
-  "pano.autresComptes": {"one": "+ {n} cuenta más", "other": "+ {n} cuentas más"}
+  "pano.autresComptes": {"one": "+ {n} cuenta más", "other": "+ {n} cuentas más"},
+  "pano.recuRaison.absente": "Cobrado aún no leído: abre Ventas una vez",
+  "pano.recuRaison.ancienne": "Cálculo de lo cobrado demasiado antiguo: vuelve a abrir Ventas",
+  "pano.recuRaison.illisible": "No se pudo leer lo cobrado",
+  "pano.recuRaison.encours": "Leyendo lo cobrado…",
+  "pano.sansAuMoins": "Sin {sites}: vendido como mínimo",
+  "pano.venduMinimum": "Hay ventas sin contar: vendido como mínimo",
+  "pano.aDater": {"one": "{n} venta sin fecha de pago (en ninguna barra)", "other": "{n} ventas sin fecha de pago (en ninguna barra)"},
+  "pano.vsAvant.jour": "{pct} respecto al día anterior",
+  "pano.vsAvant.semaine": "{pct} respecto a la semana anterior",
+  "pano.vsAvant.mois": "{pct} respecto al mes anterior",
+  "pano.ventes": "Ventas"
 };

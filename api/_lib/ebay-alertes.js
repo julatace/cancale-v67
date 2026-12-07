@@ -43,6 +43,7 @@
 import { criteresRecherche, reduireResultats, compterAppel, jourParis, ID_COMPTEUR, PLAFOND_VRM_JOUR, PLAFOND_FIL_JOUR, requeteBrowse } from './ebay-recherche.js';
 import { veillesEnAlerte, criteresDeVeille } from '../../src/operations/metier.js';
 import { notifAlertes, CAT_NOTIF, URL_NOTIF } from './ebay-alertes-texte.js';
+import { ordreDuJour, creneauPassage } from './cron-lots.js';
 export { CAT_NOTIF, URL_NOTIF };
 
 export const ID_ETAT = 'ebay_tokens_alertes';
@@ -171,7 +172,10 @@ export async function passageAlertesEbay({ lire, lireDonnee, modifierDonnee, jet
   // Seules les lignes qui portent une recherche en alerte (filtre `cs` sur le JSON).
   const rows = await lire(`app_data?id=eq.${ID_OPERATIONS}&data->veilles=cs.${encodeURIComponent('[{"alerte":true}]')}&select=owner,veilles:data->veilles`);
   if (!Array.isArray(rows)) return { fait: false, raison: 'pas-su' };
-  const vendeurs = rows.filter((r) => r && typeof r.owner === 'string' && !exclus.includes(r.owner));
+  // (5 déc., chantier « milliers de vendeurs ») L'ordre TOURNE à chaque passage : jamais les mêmes vendeurs
+  // en dernier, coupés par le budget à chaque fois (api/_lib/cron-lots.js, `ordreDuJour`).
+  const parOwner = new Map(rows.filter((r) => r && typeof r.owner === 'string' && !exclus.includes(r.owner)).map((r) => [r.owner, r]));
+  const vendeurs = ordreDuJour([...parOwner.keys()], 'alertes|' + creneauPassage(maintenant, 3600000)).map((o) => parOwner.get(o));
   const bilan = { fait: true, vendeurs: vendeurs.length, traites: 0, recherches: 0, appelsEbay: 0, regroupees: 0, nouvelles: 0, notifies: 0, echecs: 0, plafonds: 0, enAttente: 0, budgetAtteint: false, panne: null };
   const cache = new Map();
   let pannes = 0;

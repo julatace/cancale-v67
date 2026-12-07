@@ -644,7 +644,7 @@ export default {
   "compta.abonnementVrmCanva": "Dein VRM-, Canva- oder Bildbearbeitungs-Abo? Einmal hinzufügen.",
   "compta.commence": "beginnt am {dateFr}",
   "compta.depuis": "seit {dateFr}",
-  "compta.echeancesTout": { one: " · {n} Rate, {fmt} insgesamt", other: "· {n} Raten, {fmt} insgesamt" },
+  "compta.echeancesTout": { one: " · {n} Rate, {fmt} insgesamt", other: " · {n} Raten, {fmt} insgesamt" },
   "compta.arreteMoisCi": "Endet diesen Monat (der laufende Monat zählt noch)",
   "compta.arreter": "Beenden",
   "compta.plusCourants": "Die häufigsten",
@@ -686,7 +686,7 @@ export default {
   // ── ecrans/Compta.jsx
   "compta.articlesStockDepuis": { one: "{n} Artikel seit über 30 Tagen auf Lager", other: "{n} Artikel seit über 30 Tagen auf Lager" },
   "compta.ventes2": { one: "bei {n} von {x} Verkäufen", other: "bei {n} von {x} Verkäufen" },
-  "compta.ventes3": { one: " bei {n} von {x} Verkäufen", other: "bei {n} von {x} Verkäufen" },
+  "compta.ventes3": { one: " bei {n} von {x} Verkäufen", other: " bei {n} von {x} Verkäufen" },
   "compta.ventesSelectionnees": { one: "{n} Verkauf ausgewählt", other: "{n} Verkäufe ausgewählt" },
   "compta.texte10": " bei {nConnus} von {x}",
   "compta.numeroFactureReserve": "⚠ Rechnungsnummer nicht reserviert (Datenbank nicht erreichbar): keine Rechnung erstellt. Versuch es erneut.",
@@ -707,7 +707,7 @@ export default {
   "compta.ventesFinaliseesMoins2": ": deine abgeschlossenen Verkäufe, abzüglich des Einkaufspreises der",
   "compta.prixAchatConnus": { one: "Einkaufspreis bekannt für {n} von {x} Verkäufen.", other: "Einkaufspreise bekannt für {n} von {x} Verkäufen." },
   "compta.ventesVendus": { one: "{n} Verkauf · {fmt} verkauft", other: "{n} Verkäufe · {fmt} verkauft" },
-  "compta.echeancesTout": { one: " · {n} Fälligkeit, {fmt} insgesamt", other: "· {n} Fälligkeiten, {fmt} insgesamt" },
+  "compta.echeancesTout": { one: " · {n} Fälligkeit, {fmt} insgesamt", other: " · {n} Fälligkeiten, {fmt} insgesamt" },
   // (13 nov., point 16) le récap d’une page, imprimé
   "compta.recapImprimer": "Drucken (1 Seite)",
   "compta.recapImprimerTitre": "Eine A4-Seite: Verkäufe, Erhaltenes, Einkäufe, Ausgaben, Gewinn, URSSAF",
@@ -727,8 +727,11 @@ export default {
   // (15 nov., extension 5.390) La ligne discrète : l’extension récupère les dates de versement, aucun geste.
   "versement.ligne": { one: "Auszahlungsdaten: die Erweiterung holt sie (≈ {n} übrig · etwa {h} Std. mit offenem vinted.fr).", other: "Auszahlungsdaten: die Erweiterung holt sie (≈ {n} übrig · etwa {h} Std. mit offenem vinted.fr)." },
   "versement.ligneSans": { one: "Auszahlungsdaten: die Erweiterung holt sie (≈ {n} übrig).", other: "Auszahlungsdaten: die Erweiterung holt sie (≈ {n} übrig)." },
+  "versement.progres": "Auszahlungsdaten: {faites} / {total} · etwa {h} Std. mit offenem vinted.fr.",
+  "versement.progresSans": "Auszahlungsdaten: {faites} / {total}.",
   "versement.court": "Daten werden gelesen",
   "versement.lbcReleve": "die Erweiterung liest ihr Verkaufsdatum nebenbei auf leboncoin.fr",
   "versement.lbcSans": { one: "{n} Leboncoin-Verkauf ohne Verkaufsdatum: vorerst in keinem Zeitraum (die Erweiterung liest es auf leboncoin.fr).", other: "{n} Leboncoin-Verkäufe ohne Verkaufsdatum: vorerst in keinem Zeitraum (die Erweiterung liest sie auf leboncoin.fr)." },
   "versement.dac7Si": "ohne Auszahlungsdatum mitzählen",
+  "compta.couvertureAilleurs": "anderswo verkauft",
 };

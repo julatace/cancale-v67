@@ -644,7 +644,7 @@ export default {
   "compta.abonnementVrmCanva": "Your VRM, Canva or photo-editing subscription? Add it once.",
   "compta.commence": "starts on {dateFr}",
   "compta.depuis": "since {dateFr}",
-  "compta.echeancesTout": { one: " · {n} instalment, {fmt} in total", other: "· {n} instalments, {fmt} in total" },
+  "compta.echeancesTout": { one: " · {n} instalment, {fmt} in total", other: " · {n} instalments, {fmt} in total" },
   "compta.arreteMoisCi": "It stops this month (the current month stays counted)",
   "compta.arreter": "Stop",
   "compta.plusCourants": "The most common",
@@ -686,7 +686,7 @@ export default {
   // ── ecrans/Compta.jsx
   "compta.articlesStockDepuis": { one: "{n} item in stock for over 30 days", other: "{n} items in stock for over 30 days" },
   "compta.ventes2": { one: "on {n} sale out of {x}", other: "on {n} sales out of {x}" },
-  "compta.ventes3": { one: " on {n} sale out of {x}", other: "on {n} sales out of {x}" },
+  "compta.ventes3": { one: " on {n} sale out of {x}", other: " on {n} sales out of {x}" },
   "compta.ventesSelectionnees": { one: "{n} sale selected", other: "{n} sales selected" },
   "compta.texte10": " on {nConnus} out of {x}",
   "compta.numeroFactureReserve": "⚠ Invoice number not reserved (database unreachable): no invoice created. Try again.",
@@ -707,7 +707,7 @@ export default {
   "compta.ventesFinaliseesMoins2": ": your completed sales, minus the purchase price of the",
   "compta.prixAchatConnus": { one: "Purchase price known for {n} sale out of {x}.", other: "Purchase prices known for {n} sales out of {x}." },
   "compta.ventesVendus": { one: "{n} sale · {fmt} sold", other: "{n} sales · {fmt} sold" },
-  "compta.echeancesTout": { one: " · {n} due date, {fmt} in total", other: "· {n} due dates, {fmt} in total" },
+  "compta.echeancesTout": { one: " · {n} due date, {fmt} in total", other: " · {n} due dates, {fmt} in total" },
   // (13 nov., point 16) le récap d’une page, imprimé
   "compta.recapImprimer": "Print (1 page)",
   "compta.recapImprimerTitre": "One A4 page: sales, received, purchases, expenses, profit, URSSAF",
@@ -727,8 +727,11 @@ export default {
   // (15 nov., extension 5.390) La ligne discrète : l’extension récupère les dates de versement, aucun geste.
   "versement.ligne": { one: "Payout dates: the extension is fetching them (≈ {n} left · about {h} h with vinted.fr open).", other: "Payout dates: the extension is fetching them (≈ {n} left · about {h} h with vinted.fr open)." },
   "versement.ligneSans": { one: "Payout dates: the extension is fetching them (≈ {n} left).", other: "Payout dates: the extension is fetching them (≈ {n} left)." },
+  "versement.progres": "Payout dates: {faites} / {total} · about {h} h with vinted.fr open.",
+  "versement.progresSans": "Payout dates: {faites} / {total}.",
   "versement.court": "dates being read",
   "versement.lbcReleve": "the extension picks up their sale date on leboncoin.fr as you browse",
   "versement.lbcSans": { one: "{n} Leboncoin sale without a sale date: in no period for now (the extension picks it up on leboncoin.fr).", other: "{n} Leboncoin sales without a sale date: in no period for now (the extension picks them up on leboncoin.fr)." },
   "versement.dac7Si": "without a payout date count",
+  "compta.couvertureAilleurs": "sold elsewhere",
 };

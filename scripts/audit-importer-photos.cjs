@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  « IMPORTER DES PHOTOS PRÉPARÉES » SUR LA PAGE « VENDRE » (1er déc., ext. 5.480.0 `importerphotos`)
+//  « IMPORTER DES PHOTOS PRÉPARÉES » SUR LA PAGE « VENDRE » (1er déc., ext. 5.566.0 `importerphotos`)
 //
 //  EXÉCUTE le vrai background.js (scripts/_fond-vm.cjs), base et photos INVENTÉES (dépôt public) :
 //   D. LES DOSSIERS : sur vinted.fr `/items/new`, seulement ceux du COMPTE DE L'ONGLET (ou sans compte choisi) ; ni un autre

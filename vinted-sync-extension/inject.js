@@ -60,6 +60,10 @@
     // (et complété activement, voir plus bas) → l'app a TOUT pour la republier.
     { re: /\/api\/v\d+\/items\/(\d+)(?:\?|$)/,   type: 'item'     },
     { re: /\/api\/v\d+\/my_orders/,             type: 'orders'   },
+    // (1er déc., 5.477) La page « Mes ventes » / « Mes achats » de Vinted charge désormais cette liste (`my_orders` répond
+    // 404 depuis le 23 nov.) : captée en passant (aucune requête de plus) ; le fond en garde la FORME, et ne la range comme
+    // commandes que si elle porte, avec certitude, les champs connus (`rangerEscrowOrders`).
+    { re: /\/escrow-orders\/api\/v\d+\/current-user\/escrow-orders(?:\?|$)/, type: 'escrow_orders' },
     { re: /\/api\/v\d+\/(?:inbox|conversations)(?:\?|$)/, type: 'inbox' },
     // (29 octobre) Une conversation a aussi un identifiant UUID : celui que
     // portent les commandes (`conversation_id`, 36 caractères, mesuré en base) ;
@@ -510,6 +514,27 @@ function clocheFavorisNative(activer=false,origine){
       }).catch(() => {});
     } catch (_) {}
   };
+  // ══ 5.501 (Julien, 2 déc. : « l'envoi aux favoris ne marche pas ») — L'UUID D'UNE CONVERSATION VU DANS LES ADRESSES QUE LA PAGE
+  //  APPELLE ELLE-MÊME. MESURÉ dans sa base (2 déc., 4 favoris sur 4) : l'adresse d'un favori ouverte dans l'onglet de travail montre
+  //  la conversation côté vendeur (la page appelle `…/transactions/{n°}/offers/seller_options`, `…/check_availability`,
+  //  `…/safety-passive-reminder/{uuid}/status`) SANS que la page envoie `POST …/inquiries` ni relise `…/conversations/{uuid}`, et
+  //  sans `/inbox/{uuid}` dans la barre d'adresse : VRM ne trouvait plus la conversation (« conversation pas ouverte »). On garde
+  //  donc, DANS LA PAGE seulement (aucun envoi, aucun stockage, aucune requête de plus), l'uuid que ces adresses portent — une
+  //  piste seulement : le fond ouvre `/inbox/{uuid}` et la conversation n'est prise que si la réponse de Vinted À LA PAGE dit
+  //  CET article et CETTE personne (`trouverConv`). Jamais le corps, jamais une valeur d'un autre site.
+  const RE_UUID_VU = /\/(?:messaging\/main\/conversations|phishing\/educations\/safety-passive-reminder)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|$)/;
+  const noteUuidConvVu = (method, url, status) => {
+    try {
+      let u; try { u = new URL(url, location.origin); } catch (_) { return; }
+      if (!hoteVinted(u.hostname)) return;
+      const st = Number(status) || 0; if (!(st >= 200 && st < 300)) return;
+      const m = RE_UUID_VU.exec(u.pathname); if (!m) return;
+      const lus = globalThis.__vrmLuPage = globalThis.__vrmLuPage || { conv: {}, tx: {}, cmd: {}, notifs: {}, refus: [] };
+      const l = Array.isArray(lus.uuids) ? lus.uuids : (lus.uuids = []);
+      l.push({ u: m[1], s: /phishing/.test(u.pathname) ? 'rappel' : 'conv', at: Date.now() });
+      if (l.length > 20) l.shift();
+    } catch (_) {}
+  };
   const noteConvPage = (method, url, status, ct, lireTexte) => {
     try {
       if (!surPageConv()) return;
@@ -889,6 +914,7 @@ function clocheFavorisNative(activer=false,origine){
     const h = matchHarvest(url);
     if (!h) return;
     if (h.type === 'notifications' && (String(method).toUpperCase() !== 'GET' || (status != null && (status < 200 || status >= 300)))) return;
+    if (h.type === 'escrow_orders' && (String(method).toUpperCase() !== 'GET' || (status != null && (status < 200 || status >= 300)))) return;
     // On limite la taille pour ne pas saturer (les reponses Vinted sont petites).
     if (text && text.length < 800000) post({ kind: 'harvest', type: h.type, id: h.id, url, body: text,method:String(method).toUpperCase(),httpStatus:status });
   };
@@ -983,7 +1009,7 @@ function clocheFavorisNative(activer=false,origine){
       if (!(st >= 200 && st < 300)) return;
       let U = null; try { U = new URL(url, location.origin); } catch (_) { return; }
       if (!/(^|\.)vinted\.[a-z.]+$/i.test(U.hostname) || !RE_PUBLIE.test(U.pathname)) return;
-      // 5.480 : la réponse est lue TOUT DE SUITE (copie prise avant que la page ne lise son corps : une copie prise
+      // 5.566 : la réponse est lue TOUT DE SUITE (copie prise avant que la page ne lise son corps : une copie prise
       // après, au tour suivant, échoue quand la page a déjà fait `await r.json()` — la publication était alors perdue).
       let lu; try { lu = Promise.resolve(lireTexte()); } catch (_) { return; }
       lu.then((t) => {
@@ -1000,7 +1026,7 @@ function clocheFavorisNative(activer=false,origine){
     } catch (_) {}
   };
 
-  // ── 5.480 (`importerphotos`) UNE PHOTO IMPORTÉE PAR VRM, ACCEPTÉE PAR LA PAGE ─────
+  // ── 5.566 (`importerphotos`) UNE PHOTO IMPORTÉE PAR VRM, ACCEPTÉE PAR LA PAGE ─────
   // Les fichiers posés par l'onglet « Importer des photos préparées » portent un nom
   // `vrm-imp-{N°}-{i}.jpg`. Quand la PAGE les envoie (`POST /api/v2/photos`, son geste
   // de dépôt), on ne retient que le NOM de notre fichier et l'identifiant que Vinted
@@ -1617,6 +1643,15 @@ function nettoyerRelaisSuivi(r) {
         if (typeof j.message_code === 'string' && typeof j.code === 'number' && j.code !== 0) return;   // un refus de Vinted n'est pas une forme
         if (typeof j.code === 'string' && j.code && Object.keys(j).every((k) => /^(code|message|message_code|errors|error|status|details)$/.test(k))) return;   // 5.246 : refus à code texte (« UNAUTHORIZED »)
         const msg = { kind: 'suivi', quoi, id, forme: formeSuivi(j) };
+        // 5.495 (2 déc., Julien : « l'extension doit capter tout ça ») LE CODE DE RETRAIT que la page reçoit quand il ouvre SA
+        // commande (`…/shipment/parcel_collection_code`, forme MESURÉE le 14 nov. : `parcel_collection_code.code` texte et
+        // `.image_url` texte). Le code (lettres et chiffres, 3 à 24) et le lien de l'image du QR fournie (https) seulement ;
+        // c'est le fond qui décide si la transaction est un ACHAT du compte de l'onglet (sinon rien n'est rangé).
+        if (quoi === 'code') { const pc = j.parcel_collection_code && typeof j.parcel_collection_code === 'object' && !Array.isArray(j.parcel_collection_code) ? j.parcel_collection_code : null;
+          const cv = pc && (typeof pc.code === 'string' || typeof pc.code === 'number') ? String(pc.code).trim() : '';
+          if (/^[A-Za-z0-9-]{3,24}$/.test(cv)) msg.codeRetrait = cv;
+          const qv = pc && typeof pc.image_url === 'string' ? pc.image_url.trim() : '';
+          if (msg.codeRetrait && /^https:\/\/[^\s"'<>]{8,600}$/.test(qv)) msg.qrRetrait = qv; }
         if (quoi !== 'code') { msg.allege = allegerSuivi(j); const tc = txDuCorps(j); if (tc) msg.txCorps = tc; const rl = relaisDestination(j); if (rl) msg.relais = rl;
           // (21 nov., 5.411) la période d'arrivée écrite par Vinted ; pour l'expédition d'une commande, le DESTINATAIRE (un
           // identifiant de membre : le fond exige que ce soit le compte de l'onglet) et le nom du transporteur.
@@ -1625,6 +1660,37 @@ function nettoyerRelaisSuivi(r) {
             if (/^\d{1,20}$/.test(String(o.receiver_id == null ? '' : o.receiver_id))) msg.receveur = String(o.receiver_id);
             if (o.carrier && typeof o.carrier === 'object' && typeof o.carrier.name === 'string') msg.transp = o.carrier.name.slice(0, 60); } }
         post(msg);
+      }).catch(() => {});
+    } catch (_) {}
+  };
+
+  // 5.485 (1er déc., panne des commandes) : Vinted répond 404 sur `/api/v2/my_orders` depuis le
+  // 23 nov. La nouvelle liste n'est PAS devinée : quand SA page charge une liste de commandes
+  // (la liste « séquestre » `escrow-orders/…/current-user/escrow-orders`, vue dans ses chemins, ou
+  // toute autre adresse de commandes qui n'est ni `my_orders` ni une commande seule), on garde sa
+  // FORME (noms de clés + types, `formeSuivi`, jamais une valeur) — AUCUNE requête de plus (§3).
+  // Le fond la range dans `panel_formes_suivi.listecmd` : c'est elle qui dira, au prochain lot,
+  // où lire les ventes et les achats (identité : n° de transaction, §5).
+  const RE_LISTE_CMD = /^\/escrow-orders\/api\/v\d+\/current-user\/escrow-orders\/?$|^\/api\/v\d+\/(?:my[_-]?orders|orders|escrow[_-]orders)\/?$|^\/api\/v\d+\/(?:users\/\d{1,20}\/|current[_-]user\/)(?:orders|sales|purchases|transactions)\/?$/;
+  let formeCmdVue = '';
+  const noteFormeCommandes = (method, url, status, lireTexte) => {
+    try {
+      if (String(method || 'GET').toUpperCase() !== 'GET') return;
+      const st = Number(status);
+      if (!(st >= 200 && st < 300)) return;
+      let U = null; try { U = new URL(url, location.origin); } catch (_) { return; }
+      if (!/(^|\.)vinted\.[a-z.]+$/i.test(U.hostname) || !RE_LISTE_CMD.test(U.pathname)) return;
+      Promise.resolve().then(lireTexte).then((t) => {
+        if (typeof t !== 'string' || t.length < 2 || t.length > 3000000) return;
+        let j = null; try { j = JSON.parse(t); } catch (_) { return; }
+        if (!j || typeof j !== 'object') return;
+        if (typeof j.code === 'number' && j.code !== 0) return;                     // un refus n'est pas une forme
+        const forme = formeSuivi(j);
+        const sig = U.pathname + '|' + Object.keys(forme).sort().join(',');
+        if (sig === formeCmdVue) return;                                           // déjà envoyée par cette page
+        formeCmdVue = sig;
+        const chemin = U.pathname.replace(/\/\d{1,20}(?=\/|$)/g, '/{id}').slice(0, 120);
+        post({ kind: 'formeCommandes', chemin, forme });
       }).catch(() => {});
     } catch (_) {}
   };
@@ -1700,7 +1766,7 @@ function nettoyerRelaisSuivi(r) {
             if (obsFin) noteObservation('fetch', method, url, res.status, (res.headers && res.headers.get) ? (res.headers.get('content-type') || '') : '', corpsEnvoye, () => res.clone().text(), t0Obs);   // 5.440.3 : « Observer Vinted »
             noteSuppression(method, url, res.status);   // 5.165 : AVANT tout le reste (la page va naviguer)
             notePublication(method, url, res.status, () => res.clone().text(), corpsEnvoye);   // 5.201
-            notePhotoImport(method, url, res.status, () => res.clone().text(), corpsEnvoye);   // 5.480
+            notePhotoImport(method, url, res.status, () => res.clone().text(), corpsEnvoye);   // 5.566
             noteModification(method, url, res.status, corpsEnvoye);   // 22 oct.
             noteVacances(method, url, res.status, corpsEnvoye);   // 10 nov. (5.338)
             noteBrouillon(method, url, res.status, () => res.clone().text(), corpsEnvoye);   // 28 oct.
@@ -1708,11 +1774,13 @@ function nettoyerRelaisSuivi(r) {
             noteCatalogueVinted(method, url, res.status, () => res.clone().text());
             noteCouleursVinted(method, url, res.status, () => res.clone().text());
             noteSuivi(method, url, res.status, () => res.clone().text());   // 5.214 : le suivi Vinted de ses achats
+            noteFormeCommandes(method, url, res.status, () => res.clone().text());   // 5.485 : la nouvelle liste des commandes (forme)
             noteSeen(url, method, res.status);          // le STATUT, pas seulement le chemin
             const ct = (res.headers && res.headers.get) ? (res.headers.get('content-type') || '') : '';
             noteConvPage(method, url, res.status, ct, () => res.clone().text());   // 29 oct. : la route des messages
             noteConvCore(method, url, res.status, () => res.clone().text());   // 5.440 : uuid → ancien n°
             noteLuePage(method, url, res.status, () => res.clone().text());   // 5.476 : ce que la page a reçu, gardé dans la page
+            noteUuidConvVu(method, url, res.status);   // 5.501 : l'uuid d'une conversation vu dans les adresses de la page
             if (/application\/pdf/i.test(ct)) {
               maybeCaptureLabel(ct, url, () => res.clone().arrayBuffer());
             } else if (url && matchHarvest(url)) {
@@ -1753,7 +1821,7 @@ function nettoyerRelaisSuivi(r) {
             if (obsFin) noteObservation('xhr', this.__cancaleMethod, url, this.status, this.getResponseHeader ? (this.getResponseHeader('content-type') || '') : '', bodyArg, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } }, t0Obs);   // 5.440.3 : « Observer Vinted »
             noteSuppression(this.__cancaleMethod, url, this.status);   // 5.165
             notePublication(this.__cancaleMethod, url, this.status, () => (typeof this.responseText === 'string' ? this.responseText : ''), bodyArg);   // 5.201
-            notePhotoImport(this.__cancaleMethod, url, this.status, () => (typeof this.responseText === 'string' ? this.responseText : ''), bodyArg);   // 5.480
+            notePhotoImport(this.__cancaleMethod, url, this.status, () => (typeof this.responseText === 'string' ? this.responseText : ''), bodyArg);   // 5.566
             noteModification(this.__cancaleMethod, url, this.status, bodyArg);   // 22 oct.
             noteVacances(this.__cancaleMethod, url, this.status, bodyArg);   // 10 nov. (5.338)
             noteBrouillon(this.__cancaleMethod, url, this.status, () => (typeof this.responseText === 'string' ? this.responseText : ''), bodyArg);   // 28 oct.
@@ -1761,10 +1829,12 @@ function nettoyerRelaisSuivi(r) {
             noteCatalogueVinted(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });
             noteCouleursVinted(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });
             noteSuivi(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.214
+            noteFormeCommandes(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.485
             noteSeen(url, this.__cancaleMethod, this.status);   // le STATUT aussi
             const ct = this.getResponseHeader ? (this.getResponseHeader('content-type') || '') : '';
             noteConvCore(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.440
             noteLuePage(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.476
+            noteUuidConvVu(this.__cancaleMethod, url, this.status);   // 5.501
             noteConvPage(this.__cancaleMethod, url, this.status, ct, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 29 oct.
             // Bordereau PDF via XHR (si Vinted le charge en binaire).
             if (/application\/pdf/i.test(ct) && this.response && this.response.byteLength) {

@@ -14,7 +14,11 @@
 //  coque a son propre plafond (~2,5 s), et un écran qui n'est pas une attente
 //  (connexion, panne, erreur) n'a rien à attendre.
 // ════════════════════════════════════════════════════════════════════════════
-export const SELECTEUR_ATTENTE = '[data-demarrage-attente],[data-demarrage-vrm],[data-equipe-attente],[data-confidentialite="verification"]';
+// (1er déc., chargement sans écran vide — Julien : « jamais d'écran blanc, des squelettes à la forme exacte du contenu ») Le
+// SQUELETTE d'un écran dans la coque (`[data-squelette]`, src/Squelette.jsx — il porte aussi `data-demarrage-attente`, que les
+// bancs lisent) ne retient PLUS l'écran de démarrage : la coque montée montre la vraie barre, le vrai titre et la forme de
+// l'écran, au lieu du logo (mesuré : 1,5 à 2,5 s de logo en moins à 390 × CPU ×4, banc chargement-sans-vide).
+export const SELECTEUR_ATTENTE = '[data-demarrage-attente]:not([data-squelette]),[data-demarrage-vrm],[data-equipe-attente],[data-confidentialite="verification"]';
 let fini = false;
 let obs = null;
 // Le fondu de sortie du logo (index.html, `#vrm-demarrage` : `transition: opacity .18s`) — court (≤ 200 ms).

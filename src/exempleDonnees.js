@@ -25,10 +25,11 @@ import { UID_EXEMPLE, EMAIL_EXEMPLE } from './exempleIdentite.js';
 export { UID_EXEMPLE, EMAIL_EXEMPLE };
 // Les marques qu'un banc cherche pour dire « ceci vient de l'exemple » : elles
 // ne doivent JAMAIS apparaître dans la vraie base ni dans le stockage réel.
-export const TRACES_EXEMPLE = ['vendeuse_a', 'vendeuse_b', 'acheteuse_lyon', EMAIL_EXEMPLE];
+export const TRACES_EXEMPLE = ['vendeuse_a', 'vendeuse_b', 'mme.martin', EMAIL_EXEMPLE];
 // (14 nov.) Le point relais d'exemple : un nom et une rue INVENTÉS (aucun commerce
-// réel), une ville réelle seulement pour que le code postal se lise comme un vrai.
-export const LIEU_EXEMPLE = ['Relais Exemple', '12 rue de l’Exemple', '35000 Rennes'];
+// réel) ; (5 déc.) la ville aussi est inventée (« Villexemple », code postal hors de toute commune) : rien de vrai sur une
+// image publique.
+export const LIEU_EXEMPLE = ['Relais Exemple', '12 rue de l’Exemple', '99999 Villexemple'];
 
 // (11 nov., page d'accueil publique) `catalogue` : une liste [titre, marque,
 // taille] MÉLANGÉE (vêtements, sacs, chaussures…) que scripts/accueil-captures.cjs
@@ -70,22 +71,41 @@ export function jeuExemple(now = Date.now(), { catalogue = null, origine = '' } 
     if (prix > 10 && i % 3 !== 2) f.min = String(prix - 5);
     return f;
   };
+  // (1er déc.) Les fiches des deux paires vendues et finalisées (leur annonce n'est plus en ligne) : N° et prix d'achat
+  // INVENTÉS (≈ 45 % du prix, comme les autres), pour que le bénéfice et la déclaration ne manquent de rien.
+  const VENDUES = { 51092: { numero: '12', buyPrice: String(Math.round(Number(V1[2].price.amount) * 0.45)) }, 51095: { numero: '13', buyPrice: String(Math.round(Number(V2[0].price.amount) * 0.45)) } };
   const lignes = [
-    { id: 'main', data: { vrm_bienvenue_vue: vue, vrm_visite_vue: vue, vinted_annonce_numeros: Object.fromEntries([...A1, ...A2].slice(0, varie ? 12 : 9).map((a, i) => [a.id, ficheExemple(a, i)])) } },
+    // (1er déc., accueil-public : « refais l'image de la compta ») Le statut de l'exemple : micro-entrepreneur, pour que
+    // « Déclarer » montre l'URSSAF calculée (inventé, comme le reste).
+    { id: 'main', data: { vinted_regime: 'micro', vinted_urssaf_freq: 'mensuel', vrm_bienvenue_vue: vue, vrm_visite_vue: vue, vinted_annonce_numeros: { ...Object.fromEntries([...A1, ...A2].slice(0, varie ? 12 : 9).map((a, i) => [a.id, ficheExemple(a, i)])), ...VENDUES } } },
     { id: 'harvest_111_listings', data: { capturedAt: iso(0.01), payload: { items: A1 } } },
     { id: 'harvest_222_listings', data: { capturedAt: iso(0.02), payload: { items: A2 } } },
     { id: 'harvest_111_orders_sold', data: { capturedAt: iso(0.01), payload: { my_orders: V1 } } },
     { id: 'harvest_222_orders_sold', data: { capturedAt: iso(0.02), payload: { my_orders: V2 } } },
     { id: 'harvest_111_orders_purchased', data: { capturedAt: iso(0.01), payload: { my_orders: B1 } } },
-    { id: 'harvest_111_inbox', data: { capturedAt: iso(0.01), payload: { conversations: [conv(301, 'acheteuse_lyon', 'Vous feriez 50\u00a0€ ?', true, 3), conv(302, 'marc.b', 'Merci, bien reçu !', false, 30)] } } },
-    { id: 'harvest_222_inbox', data: { capturedAt: iso(0.02), payload: { conversations: [varie ? conv(401, 'client_nantes', 'Toujours disponible en M ?', true, 6) : conv(401, 'sneaker_fan', 'Toujours disponible en 42 ?', true, 6)] } } },
+    { id: 'harvest_111_inbox', data: { capturedAt: iso(0.01), payload: { conversations: [conv(301, 'mme.martin', 'Vous feriez 50\u00a0€ ?', true, 3), conv(302, 'm.dupont', 'Merci, bien reçu !', false, 30)] } } },
+    { id: 'harvest_222_inbox', data: { capturedAt: iso(0.02), payload: { conversations: [varie ? conv(401, 'acheteur_3', 'Toujours disponible en M ?', true, 6) : conv(401, 'acheteur_2', 'Toujours disponible en 42 ?', true, 6)] } } },
     { id: 'email_bord_62000', data: { transaction: '62000', filename: 'bordereau-62000.pdf', pdfB64: 'JVBERi0x', modele: V1[0].title, account: 'vendeuse_a', receivedAt: iso(0.2), dateLimite: new Date(now + 3 * 86400000).toLocaleDateString('fr-FR') + ' 10 h 00', type: 'vinted' } },
     { id: 'panel_colis_relais', data: { 73000: { code: 'K48291', lieu: LIEU_EXEMPLE.join(', ') + ', France', at: iso(0.5) } } },
     { id: 'email_track_mondialrelay_40817263', data: { carrier: 'mondialrelay', status: 'disponible', suivi: '40817263', code: '582913', lieu: LIEU_EXEMPLE.join('\n'), subject: 'Votre colis est disponible', receivedAt: iso(1), arriveLe: iso(1), dateLimite: new Date(now + 5 * 86400000).toISOString() } },
+    // (1er déc., accueil-public : « refais l'image de la compta ») Le DÉTAIL des deux ventes finalisées, comme l'extension le
+    // range (`harvest_{uid}_txn_{tx}`) : statut 450 « Commande finalisée » et sa date = le VERSEMENT (la source 1 de
+    // `datesDeVersement`, src/App.jsx), trois jours après la vente ; et l'annonce vendue (`item_id`), qui relie la vente à
+    // SA fiche (N°, prix d'achat inventé, plus bas) par identité. Sans eux, l'exemple disait « dates en lecture ».
+    { id: 'harvest_111_txn_62002', data: { capturedAt: iso(0.01), payload: { transaction: { id: 62002, item_id: 51092, status: 450, status_title: 'Commande finalisée', status_updated_at: iso(3) } } } },
+    { id: 'harvest_222_txn_62005', data: { capturedAt: iso(0.02), payload: { transaction: { id: 62005, item_id: 51095, status: 450, status_title: 'Commande finalisée', status_updated_at: iso(5) } } } },
     { id: 'harvest_111_billing', data: { capturedAt: iso(0.01), payload: { user_balance: { available_amount: { amount: '64.0' }, escrow_amount: { amount: '120.0' } } } } },
     { id: 'lbc_accounts', data: { accounts: { lbcA: { id: 'lbcA', name: 'Ma boutique', sessionAt: iso(1) } } } },
-    { id: 'lbc_listings', data: { items: { 3100000001: { id: '3100000001', ref: '2', customRef: 'VRM-2', subject: varie ? article(2).titre : titreVu(kAnnonce(1), 39, 'Adidas Samba OG noire taille 39').replace(/ taille (\d+)$/, ' T$1'), photo: photo(kAnnonce(1)),   /* le N° 2 = l'annonce 1 : la même paire, la même photo */ status: 'active', account: 'lbcA', seenAt: iso(0.5), price: 55 } } } },
-    { id: 'lbc_ventes', data: { ventes: {} } },
+    { id: 'lbc_listings', data: { items: { 3100000001: { id: '3100000001', ref: '2', customRef: 'VRM-2', subject: varie ? article(2).titre : titreVu(kAnnonce(1), 39, 'Adidas Samba OG noire taille 39').replace(/ taille (\d+)$/, ' T$1'), photo: photo(kAnnonce(1)),   /* le N° 2 = l'annonce 1 : la même paire, la même photo */ status: 'active', account: 'lbcA', seenAt: iso(0.5), price: 55 },
+      // (5 déc.) L'annonce de la vente Leboncoin à envoyer (LBCEX1, plus bas) : son N° 16 (src/etatAnnonceLeboncoin.js la dit vendue).
+      3100000002: { id: '3100000002', ref: '16', customRef: 'VRM-16', subject: varie ? article(3).titre : titreVu(19, 41, 'New Balance 550 blanche taille 41').replace(/ taille (\d+)$/, ' T$1'), photo: photo(19), status: 'active', account: 'lbcA', seenAt: iso(0.5), price: 65 } } } },
+    // (5 déc., accueil-gris : « Ventes avec la rangée des plateformes ») Une vente Leboncoin et une vente Vestiaire À ENVOYER,
+    // inventées (formes prouvées par scripts/bancs/selection-bordereaux.cjs) : Ventes montre « Toutes · Vinted · Leboncoin ·
+    // Vestiaire ». Paires n° 19 et 20 (leur photo de public/exemple), aucune adresse inventée d'un site (sans bordereau :
+    // la ligne propose de le générer).
+    { id: 'lbc_ventes', data: { ventes: { LBCEX1: { txId: 'LBCEX1', itemId: '3100000002', isSeller: true, account: 'lbcA', title: varie ? article(3).titre : titreVu(19, 41, 'New Balance 550 blanche taille 41'), price: 6500, images: photo(19) ? [photo(19).url] : [], deliveryMethod: 'mondial_relay', stepLabel: 'Colis à envoyer', stepStatus: 'validation', parcelColor: 'pending', parcelStatus: 'waiting', dateVente: iso(0.4), at: iso(0.4) } } } },
+    { id: 'vc_ventes', data: { lectures: { 'a-expedier': { at: iso(0.02), complet: true }, ventes: { at: iso(0.02) } }, ventes: { VCEX1: { productId: '71000020', ref: '15', aExpedier: true, limite: new Date(now + 4 * 86400000).toISOString(), date: iso(0.6), titre: varie ? article(5).titre : titreVu(20, 42, 'Nike Air Max 90 blanche taille 42'), photo: photo(20) ? photo(20).url : null, etat: 'ACTION_NEEDED', montant: { valeur: 85, devise: 'EUR', cle: 'sellerEarning' }, transporteur: 'Chronopost', etiquette: false } } } },
+    { id: 'vc_listings', data: { liens: {} } },
   ].map((l) => ({ ...l, owner: UID_EXEMPLE, updated_at: iso(0), created_at: iso(30) }));
   const comptes = [
     { id: 1, vinted_user_id: '111', login: 'vendeuse_a', domain: 'www.vinted.fr', owner: UID_EXEMPLE, updated_at: iso(0), created_at: iso(30) },

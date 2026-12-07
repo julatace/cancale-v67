@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { ChoixCompte } from '../natif/ChoixCompte.jsx';   // (4 déc., lot selecteur-comptes) LE choix de compte ; dans « Relier un achat », ce sont des achats Vinted (« Vinted · compte »)
 import { ModaleAccessible } from '../natif/modaleAccessible.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
 import { DEMANDE_OUVRIR_ACHAT } from '../pasEnLigne.js';   // (11 nov., lot pas-en-ligne)
 import { prixAchatSaisi } from '../prixAuNumerotage.js';
@@ -898,7 +899,7 @@ function RelierAchatCorps({ cible, achats: achatsBruts, liens, curTx, compteDe, 
           style={{ width: '100%', boxSizing: 'border-box', minHeight: 44, padding: '0 11px', border: `1px solid ${C.border}`, borderRadius: 12, background: C.card, color: C.text, fontSize: 17, fontFamily: 'inherit' }}/>
         <div data-relier-recherche-aide style={{ fontSize: 12, color: C.muted, marginTop: 4, lineHeight: 1.4 }}>{tr('relierTout.recherche')}</div>
         <div data-filtres-rapides style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-          {filtres.comptes.length > 1 && <select aria-label={tr('ventes.compte4')} data-filtre-compte value={compte} onChange={(e) => setCompte(e.target.value)} style={selR}><option value="">{tr('achats.tousComptes')}</option>{filtres.comptes.map((c) => <option key={c} value={c}>{c}</option>)}</select>}
+          {filtres.comptes.length > 1 && <ChoixCompte data-filtre-compte={compte || ''} comptes={filtres.comptes.map((c) => ({ id: c, nom: c, site: 'vinted' }))} valeur={compte} onChange={(v) => setCompte(v || '')}/>}
           {filtres.mois.length > 1 && <select aria-label={tr('achats.mois')} data-filtre-mois value={mois} onChange={(e) => setMois(e.target.value)} style={selR}><option value="">{tr('achats.tousMois')}</option>{filtres.mois.map((m) => <option key={m} value={m}>{new Date(m + '-15').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</option>)}</select>}
           {filtres.tailles.length > 1 && <select aria-label={tr('achats.taille')} data-filtre-taille value={taille} onChange={(e) => setTaille(e.target.value)} style={selR}><option value="">{tr('achats.toutesTailles')}</option>{filtres.tailles.map((t) => <option key={t} value={t}>{String(t).replace('.', ',')}</option>)}</select>}
           <Bouton variante="discret" data-filtres-plus={nFiltres} aria-expanded={plus} onClick={() => { setPlus((v) => !v); if (onFiltres) onFiltres(); }} style={{ minHeight: 44, flex: '0 0 auto' }}>{nFiltres ? tr('achats.filtres', { nFiltres: String(nFiltres) }) : tr('achats.filtres2')}</Bouton>

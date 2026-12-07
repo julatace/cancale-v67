@@ -35,7 +35,7 @@ import { pointureLue } from './idees29/tailles.js';   // (29 nov., idees-29) la 
 const arr = (a) => (Array.isArray(a) ? a : []);
 const cleDefaut = (n) => {
   const s = String(n == null ? '' : n).toUpperCase().replace(/[\s\-_.]/g, '');
-  return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s;
+  return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
 };
 const RANG_ETAT = { enligne: 0, masquee: 1, aconfirmer: 2 };
 // (15 nov., Julien : « avec les numéros, mets les plateformes sur lesquelles la paire est et le compte ») Ce que
@@ -110,9 +110,12 @@ export function sitesDe(groupe) {
   for (const p of arr(groupe)) {
     if (!p || !p.plat) continue;
     const etat = p.frais === false && p.etat === 'enligne' ? 'aconfirmer' : p.etat;
-    const k = p.plat + '|' + (p.compte || p.pseudo || '');
+    // (5 déc., ligne-plateforme-partout) `compte` : l'IDENTIFIANT du compte lu avec l'annonce (uid Vinted, compte Leboncoin `compteLbc`),
+    // '' s'il n'est pas lu — la barre Plateformes · Comptes du Stock range une annonce sous son compte par lui, jamais par le pseudo seul.
+    const cpt = p.compteId || p.compte || '';
+    const k = p.plat + '|' + (cpt || p.pseudo || '');
     const d = par.get(k);
-    if (!d || RANG_ETAT[etat] < RANG_ETAT[d.etat]) par.set(k, { plat: p.plat, pseudo: p.pseudo || (d && d.pseudo) || '', etat, prix: p.prix != null ? p.prix : (d ? d.prix : null), depuis: p.depuis != null ? p.depuis : (d ? d.depuis : null) });
+    if (!d || RANG_ETAT[etat] < RANG_ETAT[d.etat]) par.set(k, { plat: p.plat, compte: cpt, pseudo: p.pseudo || (d && d.pseudo) || '', etat, prix: p.prix != null ? p.prix : (d ? d.prix : null), depuis: p.depuis != null ? p.depuis : (d ? d.depuis : null) });
     else if (!d.pseudo && p.pseudo) d.pseudo = p.pseudo;
   }
   return [...par.values()].sort((a, b) => (ORDRE_SITES.indexOf(a.plat) - ORDRE_SITES.indexOf(b.plat)) || (RANG_ETAT[a.etat] - RANG_ETAT[b.etat]));
@@ -151,7 +154,7 @@ export function annoncesActuelles({ vinted, numeros, ebay, lbc, vestiaire, vendu
       if (vendus && vendus.has(k)) continue;
       const etat = a && a.etat === 'aconfirmer' ? 'aconfirmer' : 'enligne';
       if (etat === 'aconfirmer') { nAc++; if (!Number.isFinite(a.lu)) jamais = true; else if (luAc == null || a.lu < luAc) luAc = a.lu; }
-      parts.push({ id: plat + ':' + k, cle: k, numero, titre: String((a && a.title) || ''), photo: (a && a.photo) || null, plat, compte: '', etat,
+      parts.push({ id: plat + ':' + k, cle: k, numero, titre: String((a && a.title) || ''), photo: (a && a.photo) || null, plat, compte: '', compteId: String((a && a.compteLbc) || ''), etat,
         pseudo: pseudoLu(a && a.pseudo), prix: prixLu(a && a.prix), depuis: dateLue(a && a.depuis), frais: a && a.frais === false ? false : undefined });
     }
     if (nAc) aConfirmerComptes.push({ uid: '', plateforme: plat, nom: plat === 'leboncoin' ? 'Leboncoin' : plat, n: nAc, lu: jamais ? null : luAc });

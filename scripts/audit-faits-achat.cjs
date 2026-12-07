@@ -29,7 +29,10 @@ const MUTS = {
   'forme-pas-verifiee': ['src/faitsAchat.js', "const court = (v, max) => (typeof v === 'string' && v.trim() && v.trim().length <= max ? v.trim() : '');", "const court = (v) => String(v == null ? '' : v);"],
   'echec-vaut-rien': ['src/faitsAchat.js', '  if (!Array.isArray(rows)) return null;', '  if (!Array.isArray(rows)) return {};'],
   'marque-devinee': ['src/faitsAchat.js', "  if (marque && !(' ' + normMots(titre) + ' ').includes(' ' + normMots(marque) + ' ')) marque = '';\n", ''],
-  'app-select-data': ['src/faitsAchat.js', "export const SELECT_DETAILS_ACHATS = 'id=like.harvest_%25_txn_%25&data->payload->transaction->>user_side=eq.buyer&select=id,tx:meta->>id,'", "export const SELECT_DETAILS_ACHATS = 'id=like.harvest_%25_txn_%25&select=id,data,tx:meta->>id,'"],
+  'app-select-data': ['src/faitsAchat.js', "export const SELECT_DETAILS_ACHATS = 'data->payload->transaction->>user_side=eq.buyer&select=id,tx:meta->>id,'", "export const SELECT_DETAILS_ACHATS = 'select=id,data,tx:meta->>id,'"],
+  // (4 déc., R9) la lecture redevient un balayage de toutes les transactions (la requête lente)
+  'balayage': ['src/faitsAchat.js', "out.push(`id=in.(${l.slice(i, i + LOT_DETAILS_ACHATS).join(',')})&${SELECT_DETAILS_ACHATS}`);", "out.push(`id=like.harvest_%25_txn_%25&${SELECT_DETAILS_ACHATS}`);"],
+  'lot-rate-partiel': ['src/faitsAchat.js', '    if (!Array.isArray(r)) return null;\n    rows.push(...r);', '    if (!Array.isArray(r)) continue;\n    rows.push(...r);'],
   'feuille-sans-faits': ['src/ecrans/Achats.jsx', '          <FaitsAchat achat={a}', '          <span data-x achat={a}'],
   'glisser-sans-cible': ['src/RelierGlisser.jsx', 'cible={cChoisie || null}', 'cible={null}'],
 };
@@ -114,7 +117,21 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   const sel = F.SELECT_DETAILS_ACHATS || '';
   dit(/user_side=eq\.buyer/.test(sel) && !/(select=|,)data(,|&|$)/.test(sel) && /size_title/.test(sel) && /seller->>login/.test(sel), 'S1 · la lecture est une PROJECTION côté acheteur (jamais select=data)', sel.slice(0, 120));
   const app = sansCommentaires(lire('src/App.jsx'));
-  dit(/lireTout\(SELECT_DETAILS_ACHATS/.test(app) && /setDetailsAchats\(detailsDeLignes\(rows\)\)/.test(app), 'S2 · App lit les détails par cette projection et les range par `detailsDeLignes`');
+  dit(/lireDetailsAchats\(\(q\) => lireTout\(q, \{ strict: true \}\), ids\)/.test(app) && /idsDetailsAchats\(\[\.\.\.\(buys\.items/.test(app) && /setDetailsAchats\(detailsDeLignes\(rows\)\)/.test(app), 'S2 · App lit les détails des ACHATS connus (par identité) et les range par `detailsDeLignes`');
+  // S9 (4 déc., R9) · EXÉCUTÉ : la lecture est bornée par identité (clé primaire, lots de 100), jamais un balayage ;
+  //   un lot raté ⇒ null (pas su), jamais une liste partielle ; aucun achat ⇒ aucune lecture.
+  {
+    const achats = Array.from({ length: 250 }, (_, i) => ({ _acc: { vinted_user_id: 111 }, transaction_id: 5000 + i }))
+      .concat([{ _acc: 222, transaction_id: 77 }, { _acc: { vinted_user_id: 111 }, transaction_id: 5000 }, { title: 'sans identité' }]);
+    const ids = F.idsDetailsAchats(achats);
+    const reqs = F.requetesDetailsAchats(ids);
+    dit(ids.length === 251 && reqs.length === 3 && reqs.every((q) => /^id=in\.\(/.test(q) && !/like\./.test(q) && /user_side=eq\.buyer/.test(q)) && reqs[0].split(',').filter((x) => /harvest_/.test(x)).length === 100,
+      'S9 · lecture BORNÉE : les transactions des achats connus, par lots de 100 (clé primaire), jamais `like` sur toutes', reqs.length + ' lecture(s)');
+    let n = 0;
+    const lu = await F.lireDetailsAchats(async (q) => { n++; return n === 2 ? null : [{ id: 'x' }]; }, ids);
+    const vide = await F.lireDetailsAchats(async () => { throw new Error('jamais'); }, []);
+    dit(lu === null && Array.isArray(vide) && vide.length === 0, 'S10 · un lot raté ⇒ pas su (null) ; aucun achat ⇒ aucune lecture', JSON.stringify({ lu, vide }));
+  }
   dit(/besoinDetailsAchats = !!\(pickerFor \|\| glisserOuvert \|\| relierColis(?: \|\| only === 'completer')?(?: \|\| curSub === 'achats')?\)/.test(app), 'S3 · lus à l\'ouverture d\'une des trois feuilles de liaison (et, 23 nov. photos-nettes, sur l\'écran Achats : la photo f800 de l\'achat)');
   const nb = (app.match(/details=\{detailsAchats\}/g) || []).length + (app.match(/<FaitsAchat achat=\{o\} details=\{detailsAchats/g) || []).length;
   dit(nb >= 3, 'S4 · les trois feuilles reçoivent les détails (Relier un achat, Relier achats et ventes, colis à relier)', String(nb));

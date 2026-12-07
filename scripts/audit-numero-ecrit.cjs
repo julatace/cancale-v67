@@ -137,9 +137,18 @@ const lire = (f) => { try { return fs.readFileSync(path.join(RACINE, f), 'utf8')
   console.log('— 3. L’app et l’extension');
   const sync = (/const SYNC_KEYS = \[([\s\S]*?)\];/.exec(APP) || [])[1] || '';
   dit(/'vrm_numero_ecrit'/.test(sync), 'le réglage est synchronisé (SYNC_KEYS), jamais un drapeau du navigateur seul');
-  const iOn = APP.indexOf('if (ecritOn) {'), iNeuf = APP.indexOf('num = prochainLibre(taken, takenK, prefNum)');
+  // (7 déc., ext. 5.566 `importerphotos`, #1599) allumé, une annonce publiée dans l'onglet où SON dossier a été importé
+  // garde le N° DE CE DOSSIER (`parImport`) : jamais un N° neuf, jamais un N° déjà porté par une autre annonce.
+  const mOn = /if \(ecritOn(?: && !parImport)?\) \{/.exec(APP);
+  const iOn = mOn ? mOn.index : -1, iNeuf = APP.indexOf('num = prochainLibre(taken, takenK, prefNum)');
   const bloc = iOn >= 0 && iNeuf > iOn ? APP.slice(iOn, iNeuf) : '';
   dit(bloc && /decisionEcrite\(/.test(bloc) && /if \(!dec\) continue;/.test(bloc) && /\n\s*continue;\n\s*\}/.test(bloc) && !/prochainLibre/.test(bloc), 'annonces : allumé, la décision vient de `decisionEcrite` et s’arrête AVANT `prochainLibre` (ni N° réservé, ni N° neuf)');
+  if (/ecritOn && !parImport/.test(APP)) {
+    const imp = APP.slice(Math.max(0, iOn - 900), iOn);
+    dit(/if \(!num && impEA && !Object\.keys\(nextNum\)\.some\(\(k\) => k !== String\(it\.id\) && nextNum\[k\] && cleNum\(nextNum\[k\]\.numero\) === cleNum\(impEA\.numero\)\)\) num = impEA\.numero;/.test(imp)
+      && /const parImport = !!\(impEA && num && cleNum\(num\) === cleNum\(impEA\.numero\)\);/.test(imp),
+      'annonces : allumé, un dossier importé garde SON N° (jamais neuf, jamais celui d’une autre annonce) — sinon `decisionEcrite`');
+  }
   dit(/const ecritOn = numeroEcritActif\(\);/.test(APP), 'annonces : le réglage est relu à chaque passage');
   const iDbl = APP.indexOf('doublonsAReattribuer(conflitsNum'), effDbl = iDbl > 0 ? APP.slice(APP.lastIndexOf('useEffect(', iDbl), iDbl) : '';
   dit(/if \(numeroEcritActif\(\)\) return;/.test(effDbl), 'doublons : allumé, aucun N° neuf (le rouge reste, il corrige son annonce)');

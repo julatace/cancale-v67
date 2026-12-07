@@ -16,6 +16,7 @@
 //   · validerReglagesFavoris (src/reglagesFavoris.js) et validerAutoFavoris (src/favorisAuto.js) — les réglages des
 //     messages aux favoris écrits depuis le panneau passent par la règle de l'app (le serveur la reprend à l'envoi) ;
 //   · poserSourceVend (src/profilVendeur.js, 5.455.2) — la copie dit « article » hors Sneakers, comme l'extension ;
+//   · defautsFavorisSansOffre (src/favorisDefauts.js, 5.534) — les versions par défaut SANS offre (page de la demande) ;
 // et les pose dans background.js entre `// <gardes-app>` et `// </gardes-app>` (`const GARDES_APP`).
 // `--verifie` : rouge si la copie n'est plus celle de l'app.
 const fs = require('fs'), path = require('path');
@@ -27,7 +28,7 @@ export { problemesAnnonce } from './src/verifAnnonce.js';
 export { photosExigeesVc } from './src/photosVestiaire.js';
 export { confirmationSupprimerLbc } from './src/actionsExtensionGardes.js';
 export { programmesDe, decision, conditionsDepart, prendreDepart, marquerPasPartie, marquerFinie, pairesAuDepart, indexAttentes, LIGNE_PROGRAMME, GESTES_PAR_REPUB, ACTIONS_QUOTA } from './src/repubProgramme.js';
-export { apercuRepub, photoNeutre, tirerLettre } from './src/republierReglages.js';
+export { apercuRepub, photoNeutre } from './src/republierReglages.js';   // (1er déc.) la « lettre au hasard » est RETIRÉE
 export { validerReglagesFavoris } from './src/reglagesFavoris.js';
 export { validerAutoFavoris } from './src/favorisAuto.js';
 export { ficheArticle, planSite, envoiPour, retenirReponses } from './src/publier/agent.js';
@@ -35,7 +36,8 @@ export { feuilleAussi, relireFormulaire, dejaAussi, friseAussi, lienAnnonce, rep
 export { paireVerif, resumeVerif, lancerPermis, partiraPas, reponsesDe } from './src/repubVerif.js';
 export { phraseBilanFavoris, RAISONS_SAUT } from './src/favorisProgression.js';
 export { manquesDepot, photosDepot, payloadDepot, ordreRelu, ordrePhotos } from './src/depot/regles.js';
-export { poserSourceVend } from './src/profilVendeur.js';`;
+export { poserSourceVend } from './src/profilVendeur.js';
+export { defautsFavorisSansOffre } from './src/favorisDefauts.js';`;
 const out = esbuild.buildSync({ stdin: { contents: entree, resolveDir: R, loader: 'js' }, bundle: true, format: 'iife', globalName: '__gardesApp', write: false, platform: 'neutral', target: 'es2020', legalComments: 'none', charset: 'utf8' });
 const code = out.outputFiles[0].text.trim();
 // (27 nov., ext. 5.455.2) LE MOT DU VENDEUR. La copie empaquette SA src/profilVendeur.js : sans source posée, elle dit

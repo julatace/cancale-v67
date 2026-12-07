@@ -143,7 +143,7 @@
 /* (3 nov.) Sauf la messagerie en trois volets (liste · fil · fiche, la maquette choisie) :
    à 760 px le fil n'avait plus que ~100 px de large. */
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
-  :root:root body .vrm-app-shell .vrm-main:is([data-ecran="dashboard"], [data-ecran="settings"], [data-ecran="achats"], [data-ecran="messages"], [data-ecran="compta"], [data-ecran="communaute"]):not([data-vrm-d10]) > :not(.vrm-barre-haut):not(style):not(script):not([role="dialog"]):not([role="alertdialog"]) {
+  :root:root body .vrm-app-shell .vrm-main:is([data-ecran="dashboard"], [data-ecran="settings"], [data-ecran="achats"], [data-ecran="messages"], [data-ecran="compta"], [data-ecran="communaute"]):not([data-vrm-d10]) > :not(.vrm-barre-haut):not(style):not(script):not([role="dialog"]):not([role="alertdialog"]):not(.vrm-recherche-volets) {
     max-width: var(--vrm-largeur-contenu, 760px) !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box !important; width: 100% !important;
   }
 }
@@ -184,7 +184,6 @@
 /* (19 nov., « VRM natif ») Hors couche, ce défaut battait les composants natifs (`@layer vrm-natif`) : le plein de Ventes
    sortait gris, les rangées aussi. Les boutons natifs (classes `n-…`) gardent leurs propres couleurs. */
 :where(.vrm-app-shell) button:not(:where([class^="n-"], [class*=" n-"])) { color: inherit; background-color: var(--fu-remplir); }
-:where(.vrm-app-shell) ::selection { background: rgba(22, 24, 29,.22); }
 /* Les jours de la semaine sur la carte sombre : lisibles (0,5 tombait à 4,1:1). */
 :root:root body .vrm-app-shell .vrm-fu-jour > span { color: var(--fu-sur-sombre-2) !important; }
 /* Un lien bleu posé sur la carte sombre : en blanc (le bleu y tombait à 2,5:1). */
@@ -224,7 +223,6 @@
   :root:root body .vrm-app-shell .vrm-main[data-ecran="dashboard"] .vrm-screen-head { margin-bottom: 8px !important; }
 }
 /* Au téléphone, les vues du Stock : les mots seuls (le segmenté lui-même : styles-coque.css). */
-@media (max-width: 430px) { :root:root body .vrm-app-shell .vrm-main [data-stock-vues] > button:not(#fu) > svg { display: none !important; } }
 
 /* ── 14. LE CALENDRIER DE LA CARTE (3 nov., Julien : « fais un calendrier ») ──
    Dans la feuille « Modifier » : un bouton de période pleine largeur (44 px) ; le calendrier

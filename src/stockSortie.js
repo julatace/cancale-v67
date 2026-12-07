@@ -22,10 +22,11 @@
 //    jamais le N° — et chaque descente est rendue (`descentes`) pour être DITE.
 
 import { tasserPiles } from './stockEtageres.js';
+import { placesCase } from './caseCapacite.js';
 const seulement = (ms, ids) => { const set = new Set(ids.map(String)); return ms.filter((m) => m && set.has(String(m.id))); };
 
 const cleDefaut = (n) => {
-  const s = String(n == null ? '' : n).toUpperCase().replace(/\s+/g, '').replace(/^N[°O]?(?=\d)/, '');
+  const s = String(n == null ? '' : n).toUpperCase().replace(/[\s\-_.]/g, '').replace(/^N[°O]?(?=\d)/, '');
   const m = /^([A-Z]*)0*(\d+)$/.exec(s);
   return m ? m[1] + m[2] : s;
 };
@@ -40,7 +41,8 @@ const cleDefaut = (n) => {
 //   · « Colis fait » coché, « expédié » à la main, « traité » au panneau ne suffisent PAS (décision du 27 oct. : un
 //     colis coché peut ne jamais être parti) — la case reste allumée, son toucher la sort ;
 //   · rien lu (raison absente, lecture ratée ⇒ `null`) ⇒ NON : une absence ne sort jamais une paire.
-export const PREUVES_DEPART_STOCK = Object.freeze(['email', 'transporteur']);
+// (1er déc.) + 'vinted' : le détail de SA transaction, lu côté vendeur, dit le colis parti (le statut de la plateforme).
+export const PREUVES_DEPART_STOCK = Object.freeze(['email', 'transporteur', 'vinted']);
 export function partieDuStock({ statutParti = false, annulee = false, raison = null } = {}) {
   if (annulee) return false;
   if (statutParti === true) return true;
@@ -85,16 +87,27 @@ export function libererCasesPartis({ slots, meubles, candidats, garder = {}, cle
 
 // Remettre (sur SON clic) un article sorti tout seul : dans SA case si elle
 // est encore libre et que le meuble existe ; sinon rien n'est posé (il choisit).
-// Rend { slots, remise: true | false, raison }.
-export function remettreCase({ slots, meubles, sorti, cle = cleDefaut } = {}) {
+// Rend { slots, remise: true | false, raison, vendu? }.
+// (4 déc., sortis-remettre) Deux règles de plus :
+//   · un article VENDU et pas annulé (`vendus` : la preuve de vente, une vente annulée en sort) n'est JAMAIS remis :
+//     il est parti chez son acheteur, le remettre ferait un faux « chez toi » ; rien ne change (`vendu: true`) ;
+//   · « libre » se juge sur la PLACE de la case (`placesCase` : 1 à 20 articles, 0 pour une case hors service ou
+//     absorbée par une grande case), plus sur « personne d'autre ».
+export function peutRemettre(sorti, { vendus, cle = cleDefaut } = {}) {
+  const k = cle(sorti && (sorti.cle || sorti.num));
+  return !!k && !(vendus && vendus.has(k));
+}
+export function remettreCase({ slots, meubles, sorti, vendus, cle = cleDefaut } = {}) {
   const k = cle(sorti && (sorti.cle || sorti.num));
   if (!k || !slots) return { slots, remise: false, raison: 'numéro illisible' };
+  if (!peutRemettre(sorti, { vendus, cle })) return { slots, remise: false, vendu: true, raison: 'vendu, parti chez son acheteur' };
   if (slots[k]) return { slots, remise: true, raison: 'déjà rangé' };
-  const m = (Array.isArray(meubles) ? meubles : []).find((x) => x && x.id === sorti.meubleId);
+  const m = (Array.isArray(meubles) ? meubles : []).find((x) => x && x.id != null && String(x.id) === String(sorti.meubleId));
   if (!m) return { slots, remise: false, raison: 'le meuble n’existe plus' };
   const i = Number(sorti.i);
-  if (!(i >= 0 && i < (Number(m.cols) || 1) * (Number(m.rows) || 1))) return { slots, remise: false, raison: 'la case n’existe plus' };
-  if (Object.keys(slots).some((c) => slots[c] && slots[c].m === m.id && slots[c].i === i)) return { slots, remise: false, raison: 'sa case est prise' };
+  if (!(Number.isInteger(i) && i >= 0 && i < (Number(m.cols) || 1) * (Number(m.rows) || 1))) return { slots, remise: false, raison: 'la case n’existe plus' };
+  const n = Object.keys(slots).filter((c) => slots[c] && String(slots[c].m) === String(m.id) && Number(slots[c].i) === i).length;
+  if (n >= placesCase(m, i)) return { slots, remise: false, raison: placesCase(m, i) ? 'sa case est prise' : 'sa case est hors service' };
   return { slots: { ...slots, [k]: { m: m.id, i } }, remise: true, raison: '' };
 }
 

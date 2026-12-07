@@ -248,7 +248,14 @@ const colis = (suivi, plus = {}) => ({ suivi, carrier: 'mondialrelay', status: '
     dit(/const p = o \? montantCommandeLu\(o\) : null;/.test(selecteur) && /prix: p != null && p > 0 \? montant\(p\) : ''/.test(selecteur), 'G8 le prix payé est celui LU de la commande (`montantCommandeLu` : pas su ou autre devise ⇒ rien)');
     dit(/compteColis: t \? \(compteDuColisEmail\(t\) \|\| ''\) : ''/.test(selecteur), 'G9 le compte du geste est celui du colis, par identité (`compteDuColisEmail` : l’adresse de réception)');
     // (20 nov., intégration) retraits-visuel a remplacé PassesRetraitV2 par RetraitsPoints (une carte par point) : la règle juge celui qui est rendu.
-    const aidesPasse = (/<(?:PassesRetraitV2|RetraitsPoints)\b[\s\S]{0,4000}?\}\}\/>/.exec(APP) || [''])[0];
+    // (4 déc., A2) Les aides du comptoir sont une constante (`aidesRetraitV2`, passée à RetraitsPoints ET publiée pour la vitrine
+    // d'Achats) : on juge la balise jusqu'à SA fin, plus la définition des aides qu'elle reçoit par nom.
+    const balise = (/<(?:PassesRetraitV2|RetraitsPoints)\b[\s\S]{0,4000}?\/>/.exec(APP) || [''])[0];
+    const nomAides = (/aides=\{([A-Za-z_$][\w$]*)\}/.exec(balise) || [])[1];
+    // La définition ENTIÈRE (accolades équilibrées), pas jusqu'au premier `const` intérieur.
+    const defAides = (() => { if (!nomAides) return ''; const i = APP.indexOf('const ' + nomAides + ' = {'); if (i < 0) return '';
+      let n = 0; for (let k = APP.indexOf('{', i); k < APP.length; k++) { if (APP[k] === '{') n++; else if (APP[k] === '}' && --n === 0) return APP.slice(i, k + 1); } return ''; })();
+    const aidesPasse = nomAides ? (defAides ? balise + defAides : '') : (/<(?:PassesRetraitV2|RetraitsPoints)\b[\s\S]{0,4000}?\}\}\/>/.exec(APP) || [''])[0];
     dit(!!aidesPasse && !/relier/.test(aidesPasse) && !/relierRetrait|relierDe\b/.test(APP), 'G10 plus de `relierRetrait`, de `relierDe` ni de `relier:` passé aux colis à retirer');
     const ouvertures = (APP.match(/setRelierColis\(\{/g) || []).length, parScan = (APP.match(/setRelierColis\(\{[^}]*depuis: 'scan' \}\)/g) || []).length;
     dit(ouvertures > 0 && ouvertures === parScan, 'G11 la feuille de choix ne s’ouvre plus que depuis le scanner (un colis qu’il tient en main)', `${parScan}/${ouvertures}`);

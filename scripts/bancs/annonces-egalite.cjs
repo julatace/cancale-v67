@@ -23,6 +23,7 @@
 //  cellule vidée, une colonne retirée), doit rougir. SHOTS : le dossier des captures.
 // ═══════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path'), fs = require('fs'), os = require('os'), http = require('http');
 const RACINE = path.join(__dirname, '..', '..');
 const NM = [path.join(RACINE, 'node_modules')].find((p) => fs.existsSync(path.join(p, 'esbuild')));
@@ -137,7 +138,7 @@ async function juger(nav, mutant = '') {
   // A. « Actions » ⇒ sélection.
   for (const [nomV, opts] of [['390', TEL], ['1512', { viewport: { width: 1512, height: 900 } }]]) {
     const { ctx, pg } = await ouvrir(nav, opts, '?v=lbc');
-    await pg.click('[data-eg-actions]'); await pg.waitForSelector('[data-eg-action]'); await pg.click('[data-eg-action]');
+    await pg.click('[data-eg-actions]'); await pg.waitForSelector('[data-eg-action]'); await pg.click((await pg.$('[data-eg-action="recreer"]')) ? '[data-eg-action="recreer"]' : '[data-eg-action]');
     await pg.waitForTimeout(400);
     await pg.click('[data-eg-tout]'); await pg.waitForTimeout(200);
     const r = await pg.evaluate(() => ({ sel: document.querySelector('[data-eg-ecran]').getAttribute('data-eg-selection'), coches: document.querySelectorAll('[data-eg-coche="1"]').length, n: document.querySelector('[data-eg-lancer]')?.getAttribute('data-eg-n'), phrase: !!document.querySelector('[data-eg-phrase]') }));

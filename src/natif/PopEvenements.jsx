@@ -8,15 +8,18 @@
 // seule après 7 s, sauf survolée ou sous le doigt/le clavier ; elle attend qu'une feuille ou une confirmation se ferme (jamais
 // par-dessus une action en cours) ; Échap ferme la plus récente. `prefers-reduced-motion` : un fondu, sans mouvement.
 // Le bus `vrm:evenement` { title, body, url, image, tag, genre, actions } sert la même carte (bancs, autres modules).
+// (3 déc., popups-beaux — Julien : « Île dynamique je veux que des pop up comme ça donc applique à tout ») La carte n'est
+// plus dessinée ici : chaque événement entre dans la FILE DE L'ÎLE (src/natif/ile.js, rendue par src/natif/Ile.jsx) — la
+// pilule noire en haut, une à la fois. Le montant d'une vente ou d'une offre (écrit par le serveur dans SON titre) passe à
+// droite, vert pour une vente seulement ; un toucher fait le geste (« Voir ») ; « Où est-elle ? » reste un bouton.
+// Elle attend toujours qu'une feuille ou une page poussée se ferme (`attendre`). Les données restent celles d'avant.
 import React from 'react';
-import { createPortal } from 'react-dom';
-import { LogoSite } from './LogoSite.jsx';
-import { TuilePaire, Confettis, numeroPropre, mouvementReduit } from './Jeu.jsx';
+import { numeroPropre } from './Jeu.jsx';
 import { tr } from '../i18n/index.js';
 import { ICONE_FAMILLE } from '../../api/_lib/notif-belle.js';
-import './pop-evenements.css';
+import { demanderOuEst } from '../ouEstDemande.js';   // (1er déc., lot ou-est-la-paire)
+import { montrerIle, retirerIle, dureeIle } from './ile.js';
 
-const DUREE = 7000, MAX = 3;
 const RE_PHOTO = /^https:\/\/images\d*\.vinted\.net\/[^\s"'<>]{8,480}$/i;
 // (24 nov., « comme un jeu vidéo ») une icône par sorte d'événement : favori (cœur), Vinted a agi (œil), erreur (alerte).
 const ICONE_GENRE = { vente: 'cash', offre: 'tag', arrivee: 'pin', message: 'chat', bordereau: 'box', argent: 'wallet', rappel: 'clock', favori: 'heart', avis: 'star', moderation: 'eye', erreur: 'alert' };
@@ -48,123 +51,49 @@ export function evenementPropre(ev) {
   return { cle: tag || titre + '|' + texte(ev.body, 40), titre: sansNumero(titre, numero), detail: sansNumero(texte(ev.body, 160), numero), numero, url: chemin(ev.url), image, genre, icone, site: siteDeTag(tag), action: actions[0] || null };
 }
 
-const recouvrement = () => { try { return !!document.querySelector('[role="dialog"][aria-modal="true"], [data-n-poussee]:not([data-n-volet]), .vrm-fp'); } catch (_) { return false; } };
 const aller = (u) => { if (!u) return; try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: u.replace(/^\//, '') })); } catch (_) {} };
-
-function Carte({ e, Icon, onFermer, tenue, photoDe, i }) {
-  // La photo : celle de la notification (prouvée par l'e-mail), sinon celle que l'app connaît PAR IDENTITÉ (n° de transaction,
-  // n° de conversation de l'adresse — `photoDe`, src/App.jsx) ; jamais par ressemblance. Rien ⇒ l'icône de la famille.
-  const [photo, setPhoto] = React.useState(e.image);
-  React.useEffect(() => { if (e.image || typeof photoDe !== 'function') return undefined; let vivant = true;
-    Promise.resolve().then(() => photoDe(e)).then((u) => { if (vivant && RE_PHOTO.test(String(u || ''))) setPhoto(String(u)); }).catch(() => {});
-    return () => { vivant = false; }; }, [e, photoDe]);
-  // `sort` : '' (là) · 'haut' (le temps, la croix, Échap) · 'gauche' / 'droite' (balayée) — la sortie part dans le sens du geste.
-  const [sort, setSort] = React.useState('');
-  const reste = React.useRef(DUREE);
-  const fermer = React.useCallback((sens = 'haut') => { setSort(sens || 'haut'); setTimeout(() => onFermer(e.id), mouvementReduit() ? 140 : 230); }, [e.id, onFermer]);
-  React.useEffect(() => {
-    let debut = Date.now(), t = null, court = false;
-    const lancer = () => { if (court) return; court = true; debut = Date.now(); t = setTimeout(() => fermer('haut'), Math.max(1500, reste.current)); };
-    const pause = () => { if (!court) return; court = false; clearTimeout(t); reste.current -= Date.now() - debut; };
-    e.ctl = { pause, lancer };
-    lancer();
-    const vis = () => (document.visibilityState === 'hidden' ? pause() : lancer());
-    document.addEventListener('visibilitychange', vis);
-    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', vis); };
-  }, [e, fermer]);
-  // La pile entière est tenue (souris, doigt ou clavier sur N'IMPORTE QUELLE carte) : toutes attendent, toutes repartent ensemble.
-  const premier = React.useRef(true);
-  React.useEffect(() => { if (premier.current) { premier.current = false; if (!tenue) return; } if (!e.ctl) return; if (tenue) e.ctl.pause(); else e.ctl.lancer(); }, [tenue, e]);
-  // (24 nov., « balayer pour fermer ») Le doigt ou la souris tire la carte : de côté (gauche ou droite) ou vers le haut. Le sens
-  // se décide après 8 px ; vers le bas, elle résiste (élastique). Lâchée au-delà de 80 px (40 vers le haut) ou lancée vite
-  // (> 0,5 px/ms), elle part dans ce sens ; sinon elle revient sur un ressort. Un tirage n'est jamais un clic.
-  const [tire, setTire] = React.useState(null);   // { x, y } pendant le geste
-  const geste0 = React.useRef(null), aTire = React.useRef(false);
-  const bas = (x) => { if (sort || (x.button != null && x.button !== 0)) return; geste0.current = { x: x.clientX, y: x.clientY, t: performance.now(), axe: '', vx: 0, vy: 0, px: x.clientX, py: x.clientY, pt: performance.now(), id: x.pointerId }; aTire.current = false; };
-  const bouge = (x) => {
-    const g = geste0.current; if (!g || x.pointerId !== g.id) return;
-    const dx = x.clientX - g.x, dy = x.clientY - g.y;
-    if (!g.axe) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; g.axe = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; aTire.current = true; try { x.currentTarget.setPointerCapture(x.pointerId); } catch (_) {} }
-    const now = performance.now(), dt = Math.max(1, now - g.pt); g.vx = (x.clientX - g.px) / dt; g.vy = (x.clientY - g.py) / dt; g.px = x.clientX; g.py = x.clientY; g.pt = now;
-    setTire(g.axe === 'x' ? { x: dx, y: 0 } : { x: 0, y: dy < 0 ? dy : Math.sqrt(dy) * 3 });
-  };
-  const haut = () => {
-    const g = geste0.current; geste0.current = null; if (!g || !g.axe) { setTire(null); return; }
-    const t = tire || { x: 0, y: 0 };
-    if (g.axe === 'x' && (Math.abs(t.x) > 80 || Math.abs(g.vx) > 0.5)) { setTire(null); fermer((t.x || g.vx) < 0 ? 'gauche' : 'droite'); return; }
-    if (g.axe === 'y' && (t.y < -40 || g.vy < -0.5)) { setTire(null); fermer('haut'); return; }
-    setTire(null);
-  };
-  const geste = e.action || (e.url ? { titre: tr('pop.voir'), url: e.url } : null);
-  const fete = e.genre === 'vente' && i === 0;
-  const style = { '--i': i };
-  if (tire) { style.transform = `translate(${tire.x}px, ${tire.y}px) rotate(${(tire.x / 28).toFixed(2)}deg)`; style.opacity = Math.max(0.35, 1 - Math.abs(tire.x) / 320 + Math.min(0, tire.y) / 140); style.transition = 'none'; }
-  return (
-    <div className="n-pop" data-n-pop={e.genre || 'autre'} data-n-pop-sort={sort || undefined} data-n-pop-rang={i} data-n-pop-numero={e.numero || undefined}
-      data-n-pop-photo={photo ? '1' : '0'} data-n-pop-fete={fete ? '1' : undefined} style={style} role="status"
-      onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}
-      onClickCapture={(x) => { if (aTire.current) { x.stopPropagation(); x.preventDefault(); aTire.current = false; } }}
-      data-n-pop-glisse={tire ? '1' : undefined} {...(i > 0 && !tenue ? { inert: '' } : {})}>
-      <TuilePaire photo={photo} numero={e.numero} icone={e.icone} genre={e.genre} Icon={Icon} taille="l" className="n-pop-tuile">
-        {fete ? <Confettis graine={Math.round(e.id % 97) + 1}/> : null}
-      </TuilePaire>
-      <div className="n-pop-corps">
-        <div className="n-pop-titre">{e.titre}</div>
-        <div className="n-pop-detail">{e.site ? <LogoSite site={e.site} taille={14} nom={NOM_SITE[e.site]}/> : null}<span>{e.detail}</span></div>
-        {geste ? <button type="button" className="n-pop-geste" data-n-pop-geste="" onClick={() => { aller(geste.url); fermer('haut'); }}>
-          {Icon ? <Icon name={e.icone === 'cash' || e.icone === 'wallet' ? 'eye' : e.icone} size={14}/> : null}<span>{geste.titre}</span></button> : null}
-      </div>
-      <button type="button" className="n-pop-fermer" aria-label={tr('pop.fermer')} title={tr('pop.fermer')} onClick={() => fermer('haut')}>
-        {Icon ? <Icon name="close" size={14}/> : '×'}
-      </button>
-      {fete ? <span className="n-pop-reflet" aria-hidden="true"/> : null}
-    </div>
-  );
+// « Vendu 65 € · Nike Air Max 90 » ⇒ { mot: 'Vendu', montant: '65 €', reste: 'Nike Air Max 90' } — seulement le montant ÉCRIT en
+// tête du titre par le serveur (jamais calculé ici) ; sinon null.
+const RE_TETE = /^(Vendu|Offre de|Offre)\s+(\d[\d\s\u00a0\u202f]*(?:[.,]\d{1,2})?\s?€)\s*(?:·\s*)?(.*)$/;
+export function teteMontant(titre) {
+  const m = RE_TETE.exec(String(titre || '')); if (!m) return null;
+  return { mot: m[1] === 'Offre de' ? 'Offre' : m[1], montant: m[2].replace(/\s+(?=€)/, '\u00a0'), reste: m[3].trim() };
+}
+// L'île d'un événement (pure, exportée pour le banc).
+export function ileDeEvenement(e) {
+  const tm = (e.genre === 'vente' || e.genre === 'offre') ? teteMontant(e.titre) : null;
+  const n = e.numero ? 'N°' + e.numero : '';
+  if (tm && tm.reste) return { t0: [tm.mot, n, NOM_SITE[e.site] || ''].filter(Boolean).join(' · '), t1: tm.reste, droite: tm.montant, vert: e.genre === 'vente' };
+  return e.detail ? { t0: [e.titre, n].filter(Boolean).join(' · '), t1: e.detail } : { t0: n, t1: e.titre };
 }
 
-export function PopEvenements({ Icon, photoDe = null }) {
-  const [vues, setVues] = React.useState([]);
-  const [souris, setSouris] = React.useState(false), [focus, setFocus] = React.useState(false), [doigt, setDoigt] = React.useState(false);
-  const [deplie, setDeplie] = React.useState(false);
-  const tenue = souris || focus || doigt || deplie;
-  const attente = React.useRef([]);
-  const vuesRef = React.useRef([]); vuesRef.current = vues;
-  const servir = React.useCallback(() => {
-    // (la galerie du propriétaire, `galerie`, passe même page de Paramètres ouverte : c'est elle qu'il regarde)
-    if (!attente.current.length || (recouvrement() && !attente.current[0].galerie)) return;
-    setVues((v) => { const place = MAX - v.length; if (place <= 0) return v; const pris = attente.current.splice(0, place); return [...pris.reverse(), ...v]; });
-  }, []);
+export function PopEvenements({ photoDe = null }) {
+  const ids = React.useRef(new Set());
   const poser = React.useCallback((ev) => {
     const e = evenementPropre(ev); if (!e) return false;
-    e.id = Date.now() + Math.random(); e.galerie = !!(ev && ev.galerie);
-    // Le même objet (même étiquette) remplace sa carte au lieu d'en empiler une deuxième.
-    attente.current = attente.current.filter((x) => x.cle !== e.cle);
-    setVues((v) => v.filter((x) => x.cle !== e.cle));
-    attente.current.push(e); setTimeout(servir, 0);
-    return true;
-  }, [servir]);
+    const geste = e.action || (e.url ? { titre: tr('pop.voir'), url: e.url } : null);
+    const vue = ileDeEvenement(e);
+    const actions = e.genre === 'vente' && e.numero ? [{ libelle: tr('oe.bouton'), icone: 'pin', attrs: { 'data-n-pop-ou-est': e.numero, 'data-oe-ouvrir': 'pop' },
+      faire: () => demanderOuEst(e.numero, { titre: e.titre, photo: e.image || '' }) }] : [];
+    const id = montrerIle(Object.assign({}, vue, {
+      cle: 'ev:' + e.cle, sorte: 'evenement', photo: e.image, icone: e.icone, attendre: !(ev && ev.galerie),
+      photoDe: !e.image && typeof photoDe === 'function' ? () => photoDe(e) : null,
+      ouvrir: geste && geste.url ? () => aller(geste.url) : null, actions,
+      duree: dureeIle(vue.t1, { action: actions.length > 0 }),
+      attrs: { 'data-n-pop': e.genre || 'autre', 'data-n-pop-numero': e.numero || '', 'data-n-pop-geste': geste && geste.url ? '1' : '0' },
+      onFin: () => ids.current.delete(id),
+    }));
+    if (id) ids.current.add(id);
+    return !!id;
+  }, [photoDe]);
   React.useEffect(() => {
     const sw = (m) => { const d = m && m.data; if (!d || d.type !== 'vrm-evenement') return; const ok = poser(d.ev); try { if (m.ports && m.ports[0]) m.ports[0].postMessage({ montree: ok }); } catch (_) {} };
     const bus = (x) => poser(x && x.detail);
-    const vider = () => { attente.current = []; setVues([]); };
-    const echap = (k) => { if (k.key === 'Escape' && vuesRef.current.length && !recouvrement()) { const p = vuesRef.current[0]; setVues((v) => v.filter((y) => y.id !== p.id)); } };
+    const vider = () => { for (const i of [...ids.current]) retirerIle(i, 'videe'); ids.current.clear(); };
     try { if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', sw); } catch (_) {}
-    window.addEventListener('vrm:evenement', bus); window.addEventListener('vrm:evenements-vider', vider); window.addEventListener('keydown', echap);
-    const t = setInterval(servir, 600);
-    return () => { clearInterval(t); try { if (navigator.serviceWorker) navigator.serviceWorker.removeEventListener('message', sw); } catch (_) {} window.removeEventListener('vrm:evenement', bus); window.removeEventListener('vrm:evenements-vider', vider); window.removeEventListener('keydown', echap); };
-  }, [poser, servir]);
-  const fermer = React.useCallback((id) => { setVues((v) => { const n = v.filter((x) => x.id !== id); if (n.length < 2) setDeplie(false); return n; }); setTimeout(servir, 50); }, [servir]);
-  if (typeof document === 'undefined') return null;
-  return createPortal(
-    <div className="n-pops" role="region" aria-live="polite" aria-label={tr('pop.region')} data-n-pops={vues.length} data-n-pops-tenue={tenue ? '1' : undefined}
-      onMouseEnter={() => setSouris(true)} onMouseLeave={() => setSouris(false)}
-      onFocus={(x) => { let clavier = false; try { clavier = x.target.matches(':focus-visible'); } catch (_) {} if (clavier) setFocus(true); }} onBlur={(x) => { if (!x.currentTarget.contains(x.relatedTarget)) setFocus(false); }}
-      onTouchStart={() => setDoigt(true)} onTouchEnd={() => setTimeout(() => setDoigt(false), 1200)} onTouchCancel={() => setDoigt(false)}
-      data-n-pops-ouvert={tenue && vues.length > 1 ? '1' : undefined}>
-      {vues.map((e, i) => <Carte key={e.id} e={e} i={i} Icon={Icon} onFermer={fermer} tenue={tenue} photoDe={photoDe}/>)}
-      {/* Empilement compact : la plus récente en entier, les autres repliées derrière ; « +2 » les déplie (doigt, clavier). */}
-      {vues.length > 1 ? <button type="button" className="n-pops-plus" data-n-pops-plus={vues.length - 1} aria-expanded={tenue} onClick={() => setDeplie((v) => !v)}>
-        {tenue ? tr('pop.replier') : <span key={vues.length} className="n-pops-compte">{'+' + (vues.length - 1)}</span>}</button> : null}
-    </div>, document.body);
+    window.addEventListener('vrm:evenement', bus); window.addEventListener('vrm:evenements-vider', vider);
+    return () => { try { if (navigator.serviceWorker) navigator.serviceWorker.removeEventListener('message', sw); } catch (_) {} window.removeEventListener('vrm:evenement', bus); window.removeEventListener('vrm:evenements-vider', vider); };
+  }, [poser]);
+  return null;
 }
 export default PopEvenements;

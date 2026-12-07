@@ -36,6 +36,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { etatNavigateur, cmpVersion } from '../extension/peutFaire.js';
 import { ADIST_GESTES, ADIST_ALLUME_MS } from '../aDistance.js';
+import { crGesteAppInterdit } from '../compteRestreint.js';
 
 export const SITES_AGIR = ['vinted', 'leboncoin', 'vestiaire', 'ebay'];
 export const ARRET_RECENT_MS = 30 * 60000;
@@ -58,7 +59,11 @@ export const GESTES_AGIR = Object.freeze({
     //    « Faire une offre » de Vinted, touche « Proposer », la VOIT partie ; une extension plus ancienne ne le promet pas.
     offrir: { cap: 'offreacheteur', dist: 'contreOffre', distCap: 'offreacheteur' },
     favoris: { cap: 'favoris', dist: 'favoris', distCap: 'favorisdistance' },   // 5.453.1 : avant, la commande « favoris » ne choisissait jamais rien (distFavoris)
+    // 5.560 (`favorispilote`, 5 déc.) : piloter DEPUIS VRM l'envoi aux favoris de CE compte (SA pause, SA reprise, « Tout arrêter »),
+    //    et le suivre en direct (la présence de l'ordinateur) ; une extension plus ancienne ne le promet pas (« Mets l'extension à jour »).
+    favorisPilote: { cap: 'favorispilote', dist: 'favorisPilote', distCap: 'favorispilote' },
     republier: { cap: 'republierpage', dist: 'republier' },
+    supprimer: { cap: 'supprimervinted', dist: 'supprimer', distCap: 'repubmain' },   // 5.483 : l'ancienne d'une republication à la main, SON clic « sans retour »
     baisser: { cap: 'baisseprix', dist: 'prix' },
     prix: { cap: 'baisseprix', dist: null },               // changer / remettre un prix (une hausse ne part jamais par la file)
     masquer: { cap: 'masquercarte', dist: 'masquer' },
@@ -79,6 +84,7 @@ export const GESTES_AGIR = Object.freeze({
     prix: { cap: 'lbcprix', dist: null },
     pause: { cap: 'lbcinterface', dist: 'pause', distCap: 'agirtout' },
     supprimer: { cap: 'lbcsupprime', dist: 'supprimer', distCap: 'agirtout' },
+    republier: { cap: 'lbcrepublier', dist: null },   // 5.539 (4 déc.) : par le panneau seulement — copie gardée avant la suppression, même N°
     publier: { cap: 'publication', dist: 'publier', distCap: 'agirtout' },
     favoris: { cap: 'lbcecrireinteresses', dist: null },
     automatisations: { cap: 'panneaucomplet', dist: null },
@@ -93,6 +99,7 @@ export const GESTES_AGIR = Object.freeze({
     baisser: { cap: 'vcprix', dist: 'prix' },
     prix: { cap: 'vcprix', dist: null },
     publier: { cap: 'vcpublier', dist: null },
+    supprimer: { cap: 'vcsupprime', dist: null },   // 5.539 (4 déc.) : par le panneau, le geste APPRIS de SA suppression à la main
     favoris: { cap: 'vcaimes', dist: 'aimes', distCap: 'agirtout' },
     automatisations: { cap: 'panneaucomplet', dist: null },
   }),
@@ -143,6 +150,7 @@ const non = (raison, vars = {}, geste = null) => ({ ok: false, lecture: true, ra
 //   toutArrete: { on, at } | null,
 //   ebay: { [compte]: true | false | null } | undefined,
 //   noms: { [site]: { [id]: nom } }   — pour la phrase (« Connecte l'extension sur shop_x »).
+//   restrictions: { [uid Vinted]: { sorte: 'restreint' | 'suspendu' | 'banni', jusqua, date } } | undefined (5.553).
 // }
 // `par` : 'file' — le geste partira par la file `cmd_dist_*` (même depuis CE navigateur) ⇒ il exige aussi `adistance` ;
 //         'panneau' — il s'ouvre dans le panneau de l'extension de CE navigateur ⇒ seule la voie 'ici' compte ;
@@ -175,6 +183,18 @@ export function peutAgir(f, { site, compte, geste, par = '' } = {}) {
   if (!joker && !compteValide(s, compte)) return non('compte', base, 'ouvrir-comptes');
   const id = joker ? '*' : idCompte(s, compte);
   if (F.toutArrete && F.toutArrete.on === true) return non('tout-arrete', base, 'reprendre');
+  // (5 déc., ext. 5.553) Vinted a RESTREINT, suspendu ou bloqué CE compte (`panel_comptes_etat`, src/compteRestreint.js) :
+  // ce que Vinted interdit (vendre, publier, modifier…) est éteint, avec la raison et la date ; répondre reste permis.
+  // `F.restrictions` : { [uid]: { sorte, jusqua, date } } — absent ou pas su ⇒ rien n'est refusé sur un doute.
+  if (s === 'vinted' && !joker && F.restrictions && typeof F.restrictions === 'object') {
+    const rs = F.restrictions[id];
+    if (rs && crGesteAppInterdit(rs.sorte, geste)) {
+      const v = { ...base, date: str(rs.date) };
+      if (rs.sorte === 'restreint') return rs.date ? non('compte-restreint', v, null) : non('compte-restreint-sans-date', v, null);
+      if (rs.sorte === 'suspendu') return non('compte-suspendu', v, null);
+      return non('compte-banni', v, null);
+    }
+  }
 
   const caps = F.capacites || {};
   const exige = caps[g.cap] || F.attendue || '9999.0.0';

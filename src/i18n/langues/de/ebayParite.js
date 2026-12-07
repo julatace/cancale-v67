@@ -1,0 +1,22 @@
+// (1. Dez., ebay-parite) eBay wie Vinted.
+export default {
+  "ebpar.action.terminer": "Auf eBay beenden",
+  "ebpar.action.terminer.phrase": "Beendet das eBay-Angebot. Eins nach dem anderen.",
+  "ebpar.action.remettre": "Wieder einstellen",
+  "ebpar.action.remettre.phrase": "Stellt das beendete eBay-Angebot wieder ein.",
+  "ebpar.terminer.titre": "Dieses Angebot auf eBay beenden?",
+  "ebpar.terminer.desc": "„{titre}“ ist auf eBay nicht mehr zu kaufen. Endgültig: es müsste neu eingestellt werden.",
+  "ebpar.terminer.oui": "Ja, beenden",
+  "ebpar.terminer.ok": "Angebot auf eBay beendet.",
+  "ebpar.remettre.titre": "Nr. {n} wieder einstellen?",
+  "ebpar.remettre.desc": "„{titre}“ · {prix} · Versand über eBay · eBay-Gebühren: {frais}",
+  "ebpar.remettre.oui": "Wieder einstellen",
+  "ebpar.remettre.ok": "Wieder auf eBay eingestellt.",
+  "ebpar.remettre.aRelire": "Wieder eingestellt: auf eBay prüfen.",
+  "ebpar.incertain": "eBay hat nicht geantwortet: prüfe auf eBay, bevor du es erneut versuchst.",
+  "ebpar.refus": "eBay hat abgelehnt: nichts wurde geändert.",
+  "ebpar.pasRepondu": "eBay hat nicht geantwortet: nichts wurde gesendet.",
+  "ebpar.raison.frais": "eBay-Gebühren nicht gelesen",
+  "ebpar.raison.montant": "erhaltener Betrag nicht gelesen",
+  "ebpar.raison.devise": "in {devise}, nicht gezählt",
+};

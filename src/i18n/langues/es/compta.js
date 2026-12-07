@@ -644,7 +644,7 @@ export default {
   "compta.abonnementVrmCanva": "¿Tu suscripción a VRM, Canva, una app de retoque? Añádela una vez.",
   "compta.commence": "empieza el {dateFr}",
   "compta.depuis": "desde el {dateFr}",
-  "compta.echeancesTout": { one: " · {n} vencimiento, {fmt} en total", other: "· {n} vencimientos, {fmt} en total" },
+  "compta.echeancesTout": { one: " · {n} vencimiento, {fmt} en total", other: " · {n} vencimientos, {fmt} en total" },
   "compta.arreteMoisCi": "Se detiene este mes (el mes en curso sigue contado)",
   "compta.arreter": "Detener",
   "compta.plusCourants": "Los más habituales",
@@ -686,7 +686,7 @@ export default {
   // ── ecrans/Compta.jsx
   "compta.articlesStockDepuis": { one: "{n} artículo en stock desde hace más de 30 días", other: "{n} artículos en stock desde hace más de 30 días" },
   "compta.ventes2": { one: "en {n} venta de {x}", other: "en {n} ventas de {x}" },
-  "compta.ventes3": { one: " en {n} venta de {x}", other: "en {n} ventas de {x}" },
+  "compta.ventes3": { one: " en {n} venta de {x}", other: " en {n} ventas de {x}" },
   "compta.ventesSelectionnees": { one: "{n} venta seleccionada", other: "{n} ventas seleccionadas" },
   "compta.texte10": " en {nConnus} de {x}",
   "compta.numeroFactureReserve": "⚠ Número de factura no reservado (base inaccesible): ninguna factura creada. Vuelve a intentarlo.",
@@ -707,7 +707,7 @@ export default {
   "compta.ventesFinaliseesMoins2": ": tus ventas finalizadas, menos el precio de compra de los",
   "compta.prixAchatConnus": { one: "Precio de compra conocido para {n} venta de {x}.", other: "Precios de compra conocidos para {n} ventas de {x}." },
   "compta.ventesVendus": { one: "{n} venta · {fmt} vendidos", other: "{n} ventas · {fmt} vendidos" },
-  "compta.echeancesTout": { one: " · {n} vencimiento, {fmt} en total", other: "· {n} vencimientos, {fmt} en total" },
+  "compta.echeancesTout": { one: " · {n} vencimiento, {fmt} en total", other: " · {n} vencimientos, {fmt} en total" },
   // (13 nov., point 16) le récap d’une page, imprimé
   "compta.recapImprimer": "Imprimir (1 página)",
   "compta.recapImprimerTitre": "Una página A4: ventas, recibido, compras, gastos, beneficio, URSSAF",
@@ -727,8 +727,11 @@ export default {
   // (15 nov., extension 5.390) La ligne discrète : l’extension récupère les dates de versement, aucun geste.
   "versement.ligne": { one: "Fechas de pago: la extensión las recupera (≈ {n} restante · unas {h} h con vinted.fr abierto).", other: "Fechas de pago: la extensión las recupera (≈ {n} restantes · unas {h} h con vinted.fr abierto)." },
   "versement.ligneSans": { one: "Fechas de pago: la extensión las recupera (≈ {n} restante).", other: "Fechas de pago: la extensión las recupera (≈ {n} restantes)." },
+  "versement.progres": "Fechas de pago: {faites} / {total} · unas {h} h con vinted.fr abierto.",
+  "versement.progresSans": "Fechas de pago: {faites} / {total}.",
   "versement.court": "fechas en lectura",
   "versement.lbcReleve": "la extensión recoge su fecha de venta al pasar por leboncoin.fr",
   "versement.lbcSans": { one: "{n} venta de Leboncoin sin fecha de venta: en ningún periodo por ahora (la extensión la recoge en leboncoin.fr).", other: "{n} ventas de Leboncoin sin fecha de venta: en ningún periodo por ahora (la extensión las recoge en leboncoin.fr)." },
   "versement.dac7Si": "sin fecha de pago cuentan",
+  "compta.couvertureAilleurs": "vendido en otro sitio",
 };

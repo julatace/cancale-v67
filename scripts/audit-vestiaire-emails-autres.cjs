@@ -79,7 +79,7 @@ global.fetch = async (url, o = {}) => {
 const FROM = '"Vestiaire Collective" <noreply_at_vestiairecollective_com_ab12cd34ef@privaterelay.appleid.com>';
 const P1 = '40000777', P2 = '40000888';
 let n = 0;
-const mail = (subject, html, extra = {}) => ({ messageId: `<vca-${++n}@banc>`, from: FROM, to: ADR, subject, text: '', html, attachments: [], source: 'gmail-v2', sourceDate: '2026-11-10T09:00:00.000Z', ...extra });
+const mail = (subject, html, extra = {}) => ({ messageId: `<vca-${++n}@banc>`, from: FROM, to: ADR, subject, text: '', html, attachments: [], source: 'gmail-v2', authentification: 'mx.google.com; dkim=pass header.i=@privaterelay.appleid.com; dmarc=pass header.from=privaterelay.appleid.com', sourceDate: '2026-11-10T09:00:00.000Z', ...extra });
 const BLOC = (ref, marque, titre, extra = '') => `<tr><td><div>Ref&nbsp;: ${ref}</div><div><b>${marque}</b></div><div>${titre}</div>${extra}</td></tr>`;
 const RAPPEL = (ref = P1, sujetRef = P1) => mail(`Il vous reste 6 jours pour expédier votre vente (#${sujetRef})`, `<table><tr><td><h1>N'oubliez pas d'expédier votre article</h1></td></tr>
 <tr><td><p>Expédiez votre article avant le lundi 16 novembre, ou votre vente sera automatiquement annulée.</p></td></tr>${BLOC(ref, 'PRADA', 'Sac Re-Edition nylon')}</table>`);

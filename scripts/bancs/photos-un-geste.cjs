@@ -10,6 +10,7 @@
 //  Lancer : node scripts/bancs/photos-un-geste.cjs  (SHOTS=dossier pour les captures, à REGARDER)
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path');
 const { lancer, REGLES_PAGE } = require('./_harnais-lots.cjs');
 lancer({ lot: 'photos-un-geste', url: '/?base=lu', parcours: async (pg, { W, th, SHOTS, dit }) => {

@@ -141,7 +141,6 @@ html body .vrm-fs.vrm-rm-feuille .vrm-b { min-height: 44px !important; }
 /* Une photo préparée s'enregistre seule : son bouton rond, 44 px, posé sur la vignette. */
 .vrm-rm-photo { position: relative; }
 html body button.vrm-rm-photo-une { position: absolute; right: 4px; bottom: 4px; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 999px; border: 0; display: grid; place-items: center; cursor: pointer; color: #fff; background: rgba(0,0,0,.55); -webkit-tap-highlight-color: transparent; }
-html body button.vrm-rm-photo-une[data-main-photo-une-fait] { background: var(--vrm-accent, #16181D); }
 html body button.vrm-rm-photo-une:focus-visible { outline: 2px solid var(--vrm-accent, #16181D); outline-offset: 2px; }
 
 /* (11 nov., lot DJ8 — « que tout soit parfait ») Le kit : les gestes NUMÉROTÉS dans l'ordre où il

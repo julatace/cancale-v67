@@ -14,7 +14,6 @@
 /* La pilule commune se tait pendant l'atelier : son visage est le toast (le même moteur, la même annulation). */
 body[data-completer-ouvert] .vrm-pil-zone { display: none; }
 /* « Annuler » : sous la barre de titre (en bas, il couvrirait « Je ne sais plus » et « Plus tard »). */
-.n-toast.vrm-cp-toast { bottom: auto; top: calc(var(--n-haut-sur, 0px) + 56px); }
 
 .vrm-cp-avance { flex: none; display: block; width: auto; height: 3px; margin: 0 var(--n-marge); border: 0; border-radius: 8px; overflow: hidden; background: var(--n-trait); color: var(--n-accent); appearance: none; -webkit-appearance: none; }
 .vrm-cp-avance::-webkit-progress-bar { background: var(--n-trait); }

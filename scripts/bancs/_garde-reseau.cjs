@@ -46,7 +46,7 @@ function cartesLocales(o) {
   for (const regle of r.replace(/^--host-resolver-rules=/, '').split(',')) {
     const m = regle.trim().match(/^MAP\s+(\S+)\s+(127\.\d+\.\d+\.\d+|localhost):(\d+)$/i);
     if (!m) continue;
-    const motif = new RegExp('^' + m[1].replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^]*') + '$', 'i');
+    const motif = require('../_like.cjs').likeRegex(m[1], 'i');
     out.push({ motif, port: Number(m[3]) });
   }
   return out;
@@ -82,21 +82,37 @@ function surveiller(ctx, cartes) {
   } catch (_) {}
   if (process.env.BANC_GARDE_KEEPALIVE !== '0') {
     try {
-      ctx.addInitScript(() => {
+      ctx.addInitScript((sortie) => {
         try {
           if (window.__vrmGardeKeepalive) return; window.__vrmGardeKeepalive = true;
           const PROD = /(^|\.)(supabase\.co|supabase\.in|vrm\.center)$/i;
           const versProd = (u) => { try { return PROD.test(new URL(String(u), location.href).hostname); } catch (_) { return false; } };
+          // (2 déc., chasse aux bugs n°3) UNE PAGE QUI S'EN VA N'ÉMET PLUS RIEN VERS LA PRODUCTION. Mesuré par la chasse
+          // n°1 (journaux de la base, 1er-2 déc.) : ~100 PATCH par jour, 401, depuis les bancs WebKit de la CI — même
+          // sans `keepalive`, une requête lancée au `pagehide` pendant que Playwright ferme la page échappe à ses routes
+          // sous WebKit. Après `pagehide` (écouteur posé AVANT ceux de l'app), un appel vers la production est refusé
+          // DANS la page, sans partir (l'app le tient pour « réseau coupé » et le rejoue au prochain démarrage).
+          // `BANC_GARDE_SORTIE=0` retire cette règle (prouver le banc garde-sortie-webkit rouge).
+          let partie = false;
+          if (sortie) addEventListener('pagehide', () => { partie = true; }, true);
+          const refus = () => new TypeError('banc : la page s’en va, rien ne part vers la production');
           const f0 = window.fetch;
           if (typeof f0 === 'function') window.fetch = function (entree, init) {
             const u = typeof entree === 'string' ? entree : (entree && entree.url) || '';
+            if (partie && versProd(u)) return Promise.reject(refus());
             if (init && init.keepalive && versProd(u)) { const o = Object.assign({}, init); delete o.keepalive; return f0.call(this, entree, o); }
             return f0.call(this, entree, init);
           };
+          const X = window.XMLHttpRequest && window.XMLHttpRequest.prototype;
+          if (X && typeof X.open === 'function' && typeof X.send === 'function') {
+            const o0 = X.open, s0 = X.send;
+            X.open = function (m, u) { try { this.__vrmVersProd = versProd(u); } catch (_) {} return o0.apply(this, arguments); };
+            X.send = function () { if (partie && this.__vrmVersProd) { try { this.abort(); } catch (_) {} return; } return s0.apply(this, arguments); };
+          }
           const b0 = navigator.sendBeacon;
           if (typeof b0 === 'function') navigator.sendBeacon = function (u, d) { return versProd(u) ? false : b0.call(navigator, u, d); };
         } catch (_) {}
-      }).catch(() => {});
+      }, process.env.BANC_GARDE_SORTIE !== '0').catch(() => {});
     } catch (_) {}
   }
   try {
@@ -147,13 +163,51 @@ const avecLangue = (o) => (o && typeof o === 'object' && o.locale ? o : Object.a
 // le banc, lui, ne recevait rien (63 rouges « aucune donnée chargée »). Chromium, lui, route le trafic
 // du service worker. Aucun interrupteur : un contexte WebKit/Firefox de banc n'a jamais de service worker.
 const sansServiceWorker = (o) => Object.assign({}, o || {}, { serviceWorkers: 'block' });
+// (2 déc., chasse aux bugs n°3) SOUS WEBKIT (et Firefox), UN TROU NOIR À LA PLACE D'INTERNET. Chromium a ses règles de
+// résolution (la base ne se résout plus) ; WebKit n'en a pas : une requête qui échappe aux routes de Playwright (lancée
+// pendant que la page se ferme — ~100 PATCH par jour, 401, mesurés par la chasse n°1 dans les journaux de la base)
+// joignait la VRAIE base. Un navigateur WebKit/Firefox de banc sort donc par un « proxy » local qui ne transmet RIEN :
+// il note l'hôte demandé, ne transmet rien (un tunnel vers la production reste muet jusqu'à la fermeture de la page, le reste est coupé). Les routes du banc servent avant lui ; localhost passe à côté. Un banc
+// qui pose son propre `proxy` le garde. Aucun interrupteur.
+const net = require('net');
+const trouNoir = { port: null, pret: null, tentatives: [] };
+function demarrerTrouNoir() {
+  if (trouNoir.pret) return trouNoir.pret;
+  trouNoir.pret = new Promise((ok) => {
+    const srv = net.createServer((c) => {
+      c.on('error', () => {});
+      // La connexion ne retient jamais le processus du banc (`unref`).
+      try { c.unref(); } catch (_) {}
+      c.once('data', (b) => {
+        const l = String(b).split('\r\n')[0];
+        const tunnel = l.match(/^CONNECT\s+\[?([^\s\]]+?)\]?(?::\d+)?\s/i);
+        const m = tunnel || l.match(/^\w+\s+\w+:\/\/\[?([^/\s:\]]+)/i);
+        if (trouNoir.tentatives.length < 500) trouNoir.tentatives.push(m ? m[1].toLowerCase() : '?');
+        // Un tunnel vers la PRODUCTION reste OUVERT et MUET : rien n'est transmis, il attend la fermeture de la page. Le
+        // couper faisait écrire à WebKit « Failed to preconnect to https://…supabase.co » (le `<link rel=preconnect>` de
+        // index.html) dans la console — rouge du banc nouveau-vendeur (CI de la PR #1653). Une requête de banc vers la
+        // production est toujours servie par ses routes ou refusée par la garde : seuls l'avant-connexion et une fuite
+        // arrivent ici. Tout autre hôte est coupé tout de suite (une requête qui attendrait bloquerait le banc).
+        if (!(tunnel && PROD.test(tunnel[1]))) c.destroy();
+      });
+    });
+    srv.on('error', () => ok(null));
+    srv.listen(0, '127.0.0.1', () => { srv.unref(); trouNoir.port = srv.address().port; ok(trouNoir.port); });
+  });
+  return trouNoir.pret;
+}
+async function avecTrouNoir(o) {
+  if (o && o.proxy) return o;
+  const port = await demarrerTrouNoir();
+  return port ? Object.assign({}, o || {}, { proxy: { server: `http://127.0.0.1:${port}`, bypass: 'localhost,127.0.0.1,[::1]' } }) : (o || {});
+}
 function poserSur(type, chromium) {
   if (!type || type.__vrmGardeReseau) return;
   type.__vrmGardeReseau = true;
   const opts = (o) => avecLangue(chromium ? o : sansServiceWorker(o));
   const l0 = type.launch.bind(type);
   type.launch = async (o, ...r) => {
-    const b = await l0(chromium ? argsAvecRegles(o) : o, ...r);
+    const b = await l0(chromium ? argsAvecRegles(o) : await avecTrouNoir(o), ...r);
     const cartes = chromium ? cartesLocales(o) : [];
     const nc = b.newContext.bind(b), np = b.newPage.bind(b);
     b.newContext = async (o, ...x) => surveiller(await nc(opts(o), ...x), cartes);
@@ -161,7 +215,7 @@ function poserSur(type, chromium) {
     return b;
   };
   const p0 = type.launchPersistentContext.bind(type);
-  type.launchPersistentContext = async (d, o, ...r) => surveiller(await p0(d, chromium ? avecLangue(argsAvecRegles(o)) : opts(o), ...r), chromium ? cartesLocales(o) : []);
+  type.launchPersistentContext = async (d, o, ...r) => surveiller(await p0(d, chromium ? avecLangue(argsAvecRegles(o)) : await avecTrouNoir(opts(o)), ...r), chromium ? cartesLocales(o) : []);
 }
 function poserGarde(pw) {
   if (!pw) return;
@@ -181,4 +235,4 @@ function poserFin() {
 poserFin();
 try { poserGarde(require('playwright')); } catch (_) {}
 try { poserGarde(require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'))); } catch (_) {}
-module.exports = { poserGarde, notesGardeReseau: notes, avecLangue, cartesLocales, carteDe };
+module.exports = { poserGarde, notesGardeReseau: notes, trouNoir, demarrerTrouNoir, avecLangue, cartesLocales, carteDe };

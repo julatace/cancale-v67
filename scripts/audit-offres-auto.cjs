@@ -220,7 +220,19 @@ essaie('eBay', () => {
     }
   }
   dit(fautes.length === 0, "aucune acceptation programmée ni voie Inventory : la réponse à une offre précise exige confirmation, jeton du vendeur et relecture", fautes.slice(0, 3).join(' · '));
-  const ailleurs = lus.filter((f) => !/^api[\\/]ebay\.js$/.test(f.rel) && /BestOfferAutoAcceptPrice/.test(f.code)).map((f) => f.rel);
+  // (4 déc., chantier F1 — Julien : « offre acceptée seule au prix mini, eBay : seuil natif = prix mini ») LE MOTEUR E7 des
+  // automatismes eBay pose AUSSI le seuil natif, mais seulement dans SON bloc (« R.seuil.actif || seuilsARetirer( » … « const perdues »), avec la valeur rendue
+  // par `seuilMiniEbay` (le PRIX MINI, jamais l'achat) et derrière `R.seuil.actif` (allumé sur SA confirmation, vérifiée par
+  // la route) ; partout ailleurs dans ce fichier, et dans tout autre fichier, le seuil reste interdit.
+  const e7Ok = (f) => {
+    if (f.rel !== path.join('api', '_lib', 'ebay-automatismes.js')) return false;
+    const i = f.code.indexOf('(R.seuil.actif || seuilsARetirer('), j = f.code.indexOf('const perdues', i);
+    if (i < 0 || j < 0) return false;
+    const bloc = f.code.slice(i, j), hors = f.code.slice(0, i) + f.code.slice(j);
+    return !/BestOfferAutoAcceptPrice/.test(hors.replace(/\/\/[^\n]*/g, '')) && /R\.seuil\.actif/.test(bloc) && /seuilMiniEbay\(k\.planchers, num, k\.maj\)/.test(bloc)
+      && /<BestOfferAutoAcceptPrice currencyID="\$\{devise\}">\$\{montantXml\(voulu\)\}<\/BestOfferAutoAcceptPrice>/.test(bloc) && (bloc.match(/<BestOfferAutoAcceptPrice /g) || []).length === 1;
+  };
+  const ailleurs = lus.filter((f) => !/^api[\\/]ebay\.js$/.test(f.rel) && /BestOfferAutoAcceptPrice/.test(f.code) && !e7Ok(f)).map((f) => f.rel);
   dit(ailleurs.length === 0, "le seuil d'acceptation ne s'écrit que dans api/ebay.js", ailleurs.join(', '));
   const eb = (lus.find((f) => /^api[\\/]ebay\.js$/.test(f.rel)) || {}).code || '';
   dit(/BestOfferAutoAcceptPrice/.test(eb) && /ReviseFixedPriceItem/.test(eb), "l'autre sens : la route pose bien le seuil natif d'eBay (sur SON clic, par ReviseFixedPriceItem)");

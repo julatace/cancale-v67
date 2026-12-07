@@ -121,7 +121,7 @@ function constante(app, nom) {
       numeroReprenable: reprenable, numVentesParIdentite: { parItem: {}, parPhoto: {} }, items, dateMiseEnLigneMs: (it) => it.t || 0, listingDates: {},
       numeroEcritActif: () => moi, lectureEcriteVinted: lecture, annonceNumerotable: () => true, retenirNumerosNeufs: C.retenirNumerosNeufs,
       load: (k, dflt) => (k in store ? store[k] : dflt), CLE_NUMERO_ECRIT: 'vrm_numero_ecrit', clesLuesEnDouble: C.clesLuesEnDouble,
-      nextNum, nextUsed, taken, takenK, byPhoto: {}, reservesNum: reserves || { parItem: {} }, horsLigneMaintenant: () => false, prefNum: '',
+      nextNum, nextUsed, taken, takenK, byPhoto: {}, byPhotoDup: new Set(), reservesNum: reserves || { parItem: {} }, horsLigneMaintenant: () => false, prefNum: '',
       decisionEcrite: E.decisionEcrite, numeroNeufPermis: N.numeroNeufPermis, lectureCompleteDe: N.lectureCompleteDe, lectureCompleteAnnonce: N.lectureCompleteAnnonce, marquerNouveau: N.marquerNouveau,
       listings: { items, complets, ko: koUids }, changed: false, ...A,
       lireObjet: () => ({}), VUS_EN_LIGNE: 'vrm_vus_en_ligne', CYCLE_DECISIONS: 'vrm_cycle_decisions', CLE_PHOTOS_VRM: 'vrm_photos_vrm', CLE_EMPREINTES_FICHES: 'vrm_empreintes_fiches',
@@ -140,7 +140,7 @@ function constante(app, nom) {
 
   console.log('— 1. La numérotation des annonces, exécutée');
   {
-    // (1er déc., ext. 5.480 `importerphotos`) L'annonce publiée dans l'onglet où SON dossier a été importé (`par: 'import'`,
+    // (1er déc., ext. 5.566 `importerphotos`) L'annonce publiée dans l'onglet où SON dossier a été importé (`par: 'import'`,
     // relié par l'extension) : le N° du dossier, aussi quand il numérote lui-même ; jamais un N° déjà porté ailleurs.
     const items = [ann(7101, 'Nike Air Max 90'), ann(7102, 'Nike Air Max 90')];
     const reserves = { parItem: { 7101: '310', 7102: '311' }, importParItem: { 7101: { numero: '310', fiche: 'e310' }, 7102: { numero: '311', fiche: 'e311' } } };

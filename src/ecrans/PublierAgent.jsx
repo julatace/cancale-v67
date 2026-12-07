@@ -252,7 +252,7 @@ export default function PublierAgent({ ouverte = true, articles = [], onRetour }
   const lq = question && lignes ? lignes.find((l) => l.f.cle === question) : null;
   const sitesVus = SITES_AGENT.filter((s) => choix.has(s));
   const cellule = (l, p) => { const e = etatCase(l, p); const nq = p.questions.filter((x) => x.bloque).length;
-    return <td key={p.site} className="n-pa-td" data-pa-col={p.site} data-pa-etat={e} title={p.refus ? tr('agent.refus.' + p.refus.code, { marque: p.refus.marque || '' }) : texteRelu(l, p) || undefined}><Etiquette etat={e} n={nq}/></td>; };
+    return <td key={p.site} className="n-pa-td" data-pa-col={p.site} data-pa-etat={e} title={p.refus ? tr('agent.refus.' + p.refus.code, { marque: p.refus.marque || '', champ: p.refus.champ || '' }) : texteRelu(l, p) || undefined}><Etiquette etat={e} n={nq}/></td>; };
   const ouvrir = (l) => setQuestion(l.f.cle);
   // Au téléphone : la catégorie, puis les sites prêts ; l'étiquette dit ce qui reste à faire (une question l'emporte).
   const sousDe = (l) => { const prets = l.plans.filter((p) => etatCase(l, p) === 'pret').map((p) => NOM[p.site]);
@@ -361,7 +361,7 @@ function FeuilleQuestionOuFiche({ l, onFermer, onEnregistrer, texteRelu, etatCas
       <Groupe>{['categorie', 'marque', ...(motsVendeur().nom === 'paire' || ch.pointure ? ['pointure'] : []), 'etat', 'couleurs', 'matieres', 'photos', 'prix'].map((k) => <Rangee key={k} titre={tr('agent.champ.' + k)}
         sousTitre={de(k)} valeur={val(k) || '—'} attrs={{ 'data-pa-champ': k, 'data-pa-lu': ch[k] ? '1' : '0' }}/>)}</Groupe>
       <Groupe>{l.plans.map((p) => <Rangee key={p.site} titre={tr('agent.fiche.sur', { site: NOM[p.site] })} lignes={2} sousLignes={3}
-        sousTitre={p.refus ? tr('agent.refus.' + p.refus.code, { marque: p.refus.marque || '' }) : texteRelu(l, p) || Object.entries(p.valeurs).filter(([k, v]) => typeof v === 'string' && !['rubrique', 'sous'].includes(k)).map(([k, v]) => v + ' (' + tr('agent.origine.' + (p.origine[k] || 'fiche')) + ')').join(' · ')}
+        sousTitre={p.refus ? tr('agent.refus.' + p.refus.code, { marque: p.refus.marque || '', champ: p.refus.champ || '' }) : texteRelu(l, p) || Object.entries(p.valeurs).filter(([k, v]) => typeof v === 'string' && !['rubrique', 'sous'].includes(k)).map(([k, v]) => v + ' (' + tr('agent.origine.' + (p.origine[k] || 'fiche')) + ')').join(' · ')}
         pastille={<Etiquette etat={etatCase(l, p)}/>} valeur={p.site === 'ebay' && prixEbay != null ? eurPa(prixEbay) : undefined}
         attrs={{ 'data-pa-plan': p.site, ...(p.site === 'ebay' && prixEbay != null ? { 'data-pa-prix-ebay': String(prixEbay) } : {}) }}/>)}</Groupe>
     </Feuille>

@@ -1,4 +1,4 @@
-# 1er déc. 2026 — « Importer des photos préparées » sur la page Vendre (ext. 5.480.0, `importerphotos`, branche `claude/importer-photos-vinted`)
+# 1er déc. 2026 — « Importer des photos préparées » sur la page Vendre (ext. 5.566.0, `importerphotos`, branche `claude/importer-photos-vinted`)
 
 ## La demande (Julien, mot pour mot)
 « je veux être sûr que l'app reconnaisse l'annonce. Quand on est sur Vinted et qu'on publie, je veux un onglet qui propose
@@ -60,3 +60,5 @@ plateformes. »
 - Leboncoin / Vestiaire : l'import et « Remplir » marchent sur leur page ; la liaison là-bas passe par « Réf. VRM-N » et la marque
   invisible (chemins existants), pas par l'onglet.
 - La question n'est posée que dans l'extension ; l'app montre la réponse (« À publier sur … »).
+
+> 7 déc. : renuméroté 5.566.0 à la fusion de main (5.562.0 servie ; 5.563–5.565 prises par #1825, #1826, #1675).
