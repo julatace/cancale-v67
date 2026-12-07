@@ -9494,7 +9494,7 @@ const txnAnnuleeAvantEnvoi = (tx) => { const e = etatTxn(tx); return !!(e && e.s
 // `relireVentesParDetail`) ; son intitulé d'expédition (`ship_status_title`) dit « Colis expédié », « déposé », « livré »…
 // On le croit seulement s'il a été lu APRÈS la liste de CE compte (l'état le plus frais gagne, §5) ; sans liste (vente
 // connue par son bordereau), le détail fait foi. « déposer », « expédier » (un geste à faire) ne disent RIEN de parti.
-const SS_EXPEDIE = /d[ée]pos[ée]e?s?(?![a-zà-ÿ])|exp[ée]di[ée]e?s?(?![a-zà-ÿ])|achemin|transit|livr[ée]e?s?(?![a-zà-ÿ])|r[ée]ceptionn|(?<![a-zà-ÿ])remis(?![a-zà-ÿ])/i;   // (`\b` ne voit pas « é » ; « remise en main propre » n’est pas un départ)
+const SS_EXPEDIE = /d[ée]pos[ée]e?s?(?![a-zà-ÿ])|exp[ée]di[ée]e?s?(?![a-zà-ÿ])|achemin|transit|livr[ée]e?s?(?![a-zà-ÿ])|r[ée]ceptionn|(?:^|[^a-zà-ÿ])remis(?![a-zà-ÿ])/i;   // (`\b` ne voit pas « é » ; « remise en main propre » n’est pas un départ)
 const txnPartiPlusFrais = (tx, o = null) => {
   const e = etatTxn(tx);
   if (!e || !e.ss || !SS_EXPEDIE.test(e.ss)) return false;
