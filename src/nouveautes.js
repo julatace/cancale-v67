@@ -46,6 +46,8 @@ export const NOUVEAUTES = Object.freeze([
   // (7 déc., ext. 5.562, Vestiaire · J'aime) le jeton de la messagerie Vestiaire est un objet : la 5.459 n'acceptait qu'un
   // texte, aucun message aux personnes qui ont aimé n'était jamais parti. Aussi : la connexion lue sur le WebSocket de la page.
   { id: 'vestiaire-aimes-5562', date: '2026-12-07', titre: 'Vestiaire : les messages aux j’aime partent', phrase: 'Extension 5.562.0 : l’envoi aux personnes qui aiment tes articles.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  // (7 déc., train d'extension 5.565.0 #1675 : #1635) docs/passation/2026-12-03-train-extension.md
+  { id: 'achats-outil-tiers-forme', date: '2026-12-07', titre: 'Achats d’un autre outil : VRM apprend', phrase: 'Extension 5.565.0 : allume-le au panneau, ouvre ses pages Achats.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (6 déc., ext. 5.561, `favorissaszero`) pendant un envoi aux favoris, la veille du mode ordinateur allumé ne recharge plus
   // l'onglet vinted.fr et ne lit plus rien ; celle des autres profils de l'ordinateur attend la fin de la série.
   { id: 'favoris-sas-veille-5561', date: '2026-12-06', titre: 'Favoris : rien ne recharge Vinted pendant l’envoi', phrase: 'Extension 5.561.0 : la veille attend la fin des messages.', tab: 'favoris', pour: 'tous', mode: 'tous' },
