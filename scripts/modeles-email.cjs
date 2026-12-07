@@ -549,19 +549,30 @@ const ALT = {
 // Le code en deux groupes de trois (« 482 913 ») : deux morceaux, un écart dessiné (une copie rend « 482913 ») ; un
 // jeton plus court que 6 s'écrit d'un bloc (jamais une erreur du moteur de Supabase).
 const CODE_EN_DEUX = '{{ if ge (len .Token) 6 }}{{ slice .Token 0 3 }}<span style="padding-left:14px">{{ slice .Token 3 }}</span>{{ else }}{{ .Token }}{{ end }}';
+// (7 déc., fix-mails-cycle) « Ton adresse a changé » : la victime n'a PLUS accès au compte (l'adresse et souvent le mot
+// de passe sont à l'autre) — « Ce n'est pas moi » vers Réglages était une impasse. Le bouton ÉCRIT à VRM depuis l'ancienne
+// adresse (celle qui reçoit cet e-mail), l'ancienne et la nouvelle dans le message. L'adresse : src/contact.js, la seule
+// source ; vide ⇒ le bouton garde Réglages (jamais une adresse inventée, §2.3).
+const CONTACT = (() => { try { const s = fs.readFileSync(path.join(__dirname, '..', 'src', 'contact.js'), 'utf8'); const m = /export const CONTACT_EMAIL = '([^'@\s]+@[^'\s]+\.[^'\s]+)'/.exec(s); return m ? m[1] : ''; } catch (_) { return ''; } })();
+const SUJET_VOL = { fr: 'Mon adresse VRM a été changée sans moi', en: 'My VRM email was changed without me', es: 'Cambiaron mi dirección de VRM sin mí', it: 'Il mio indirizzo VRM è stato cambiato senza di me', de: 'Meine VRM-Adresse wurde ohne mich geändert' };
+const NOTE_VOL = { fr: 'Pas toi ? Le bouton nous écrit depuis cette adresse. Garde cet e-mail.', en: 'Not you? The button writes to us from this address. Keep this email.', es: '¿No has sido tú? El botón nos escribe desde esta dirección. Guarda este correo.', it: 'Non sei stato tu? Il pulsante ci scrive da questo indirizzo. Conserva questa e-mail.', de: 'Warst du das nicht? Der Button schreibt uns von dieser Adresse. Behalte diese E-Mail.' };
+const lienVol = (l) => `mailto:${CONTACT}?subject=${encodeURIComponent(SUJET_VOL[l])}&amp;body={{ .OldEmail }}%20-%3E%20{{ .Email }}`;   // les variables restent lisibles par le moteur de Supabase
 const bloc = (m, l) => {
   // (1er déc. soir, direction C « App », choisie par Julien) Le haut graphite : logo blanc, titre, UNE phrase, puis le
   // CODE en grand (c'est le visuel d'un e-mail de code) et LE bouton vert ; sans code, l'écran Sécurité de l'app
   // (l'invitation : l'accueil). Un e-mail de compte reste COURT : aucun chapitre. Le bas : la note, puis le pied.
   const t = m[l], P = VERRE.police;
   const rang = (html, pad) => `<tr><td class="vv-px" style="padding:${pad}">${html}</td></tr>`;
-  const vis = m.code ? null : (m.id === 'invite' ? 'accueil' : 'securite');
+  // (7 déc., fix-mails-cycle) Le visuel est une capture de l'app EN FRANÇAIS : seulement dans le bloc français.
+  const vis = m.code || l !== 'fr' ? null : (m.id === 'invite' ? 'accueil' : 'securite');
+  const vol = m.id === 'email_changed' && CONTACT;
+  if (vol) t.note = NOTE_VOL[l];
   const haut = teteVerre({ titreHtml: t.titre })
     + phraseVerre(t.texte)
     + (m.code ? rang(codeVerre({ codeHtml: CODE_EN_DEUX }), '28px 40px 0') : '')
     // (7 déc., accueil-parfait) Le lien de récupération porte la langue de CE bloc (`l=`) : la page /recuperation.html
     // s'ouvre dans la langue de l'e-mail (public/recuperation.textes.js), même sur un appareil où VRM n'a jamais tourné.
-    + (m.lien ? rang(boutonVerre({ urlHtml: m.id === 'recovery' ? `${m.lien}&amp;l=${l}` : m.lien, motHtml: t.bouton }), '28px 40px 0') : '')
+    + (m.lien ? rang(boutonVerre({ urlHtml: m.id === 'recovery' ? `${m.lien}&amp;l=${l}` : vol ? lienVol(l) : m.lien, motHtml: t.bouton }), '28px 40px 0') : '')
     + (vis ? visuelVerre(vis, ALT[vis][l]) : rang('', '0 40px 44px'));
   const corps = t.note ? rang(`<p class="vv-gris" style="margin:0;font-family:${P};font-size:15px;line-height:22px;color:${VERRE.gris}">${t.note}</p>`, '0 40px 16px') : '';
   const pied = `<p class="vv-pied" style="margin:0;font-family:${P};font-size:12px;line-height:18px;color:${VERRE.gris}">${t.pied}</p>`;
