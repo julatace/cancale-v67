@@ -8165,7 +8165,7 @@ function formeRefusVinted(r) {
     ct: typeCorpsRefus(ent['content-type']) || (j ? 'json' : brut ? 'texte' : ''),
     dd: !!ent['x-datadome'] || /datadome|captcha-delivery/i.test(brut), cf: !!ent['cf-mitigated'], ra: !!ent['retry-after'],
     ...(j ? { cles: Object.keys(j).slice(0, 12).map((k) => (/\d{3,}/.test(k) ? '#' : String(k).slice(0, 30))) } : {}),
-    ...(j && j.code != null ? { code: masquerDiagRefus(j.code).slice(0, 30) } : {}),
+    ...(j && j.code != null ? { code: /^-?\d{1,6}$/.test(String(j.code)) ? String(j.code) : masquerDiagRefus(j.code).slice(0, 30) } : {}),
     ...(j && (j.message || j.message_code || j.error || e0) ? { message: masquerDiagRefus(j.message || j.message_code || (typeof j.error === 'string' ? j.error : '') || (e0 && (e0.message || e0.value || e0.code)) || '') } : {}),
     ...(e0 && (e0.field || e0.name) ? { champ: masquerDiagRefus(e0.field || e0.name).slice(0, 30) } : {}),
     ...(titre ? { titre: masquerDiagRefus(titre[1]) } : {}),
