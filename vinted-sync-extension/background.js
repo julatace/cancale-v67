@@ -20576,8 +20576,9 @@ async function remplacerOngletTravail(acc, uid, opts = {}) {
 //  de ce Chrome dit CE compte : `pageVintedPour` l'a revérifié), devient l'onglet de travail — de préférence celui où il a touché
 //  (un envoi aux favoris part de sa page sans la quitter) ; pour un geste qui fait NAVIGUER l'onglet (`chemin` : republication,
 //  formulaire), de préférence un autre qu'il ne regarde pas, sinon celui-là. Un onglet n'est OUVERT que s'il
-//  n'y en a aucun. Un onglet adopté n'est jamais épinglé, jamais fermé par VRM, jamais ramené de force sur Vinted s'il en part
-//  (VRM en cherche un autre). Toujours UN seul onglet de travail (le mémo).
+//  n'y en a aucun. Un onglet adopté n'est jamais épinglé ni fermé par VRM ; pour le reste il est tenu comme l'onglet ouvert
+//  (`travailtenu` : déchargé ⇒ rechargé, parti ⇒ ramené, perdu pendant un geste ⇒ rouvert une fois, fermé par lui ⇒ arrêt dit).
+//  Toujours UN seul onglet de travail (le mémo).
 function choisirOngletAdopte(tabs, domaine, { exclure = null, depuis = null, navigue = false } = {}) {
   const ok = (tabs || []).filter((t) => {
     if (!t || t.id == null || t.id === exclure || !ongletEstVinted(t)) return false;
@@ -20605,14 +20606,16 @@ async function adopterOngletTravail(acc, uid, opts = {}) {
 }
 async function ouvrirOngletTravail(acc, uid, opts = {}) {
   const domaine = (acc && acc.domain) || 'www.vinted.fr';
-  const pg = await pageVintedPour(acc);
-  if (pg.refus) return { refus: pg.refus };
+  let pg = await pageVintedPour(acc);
+  const sansPage = pg.refus === 'onglet' && opts.rouvrir === true;   // 5.568 : son seul onglet Vinted (adopté) perdu pendant un geste
+  if (pg.refus && !sansPage) return { refus: pg.refus };
+  if (sansPage) pg = { tabId: null };
   // 5.568 : un onglet vinted.fr déjà ouvert (de CE compte : le cookie de ce Chrome) d'abord ; on n'en ouvre un que s'il n'y en a aucun.
   { const ad = await adopterOngletTravail(acc, uid, opts); if (ad) return ad; }
   // 5.410.7 : un ONGLET vinted.fr dans SA fenêtre, juste à droite de l'onglet d'où il a touché (sinon de son onglet
   //    vinted.fr), épinglé, sans prendre le focus ; la petite fenêtre à part n'est plus qu'un repli.
-  let ici = null; try { ici = await chrome.tabs.get(opts.depuis != null ? opts.depuis : pg.tabId); } catch (_) { ici = null; }
-  if (!ici) { try { ici = await chrome.tabs.get(pg.tabId); } catch (_) { ici = null; } }
+  let ici = null; try { if (opts.depuis != null || pg.tabId != null) ici = await chrome.tabs.get(opts.depuis != null ? opts.depuis : pg.tabId); } catch (_) { ici = null; }
+  if (!ici && pg.tabId != null) { try { ici = await chrome.tabs.get(pg.tabId); } catch (_) { ici = null; } }
   const fen = ici && ici.windowId != null ? ici.windowId : undefined;
   const url = `https://${domaine}${opts.chemin && /^\/[\w\-/]*$/.test(opts.chemin) ? opts.chemin : '/inbox'}`;   // 5.410.8 : comme Bleam, l'onglet de travail s'ouvre sur la messagerie
   let t = null, fenetre = null;
@@ -20626,26 +20629,35 @@ async function ouvrirOngletTravail(acc, uid, opts = {}) {
   const charge = await attendreOnglet(t.id);
   await occuperOngletTravail(t.id, false);   // ouvert et chargé : il redevient « tranquille » jusqu'au prochain geste
   if (!charge) return { refus: 'onglet' };
+  if (sansPage) { const pg2 = await pageVintedPour(acc); if (pg2.refus) return { refus: pg2.refus }; }   // le compte revérifié sur l'onglet rouvert
   noterDiag(rouvert ? 'travail_rouvert' : 'travail_ouvert');
   marquerOngletTravail(t.id, opts.raison);
   return { tabId: t.id, cree: true, ...(rouvert ? { rouvert: true } : {}) };
 }
 async function ongletTravailVinted(acc, uid, opts = {}) {
   const domaine = (acc && acc.domain) || 'www.vinted.fr';
-  const pg = await pageVintedPour(acc);   // SON onglet vinted.fr, connecté sur CE compte : sans lui, rien ne part
-  if (pg.refus) return { refus: pg.refus };
   let mem = null; try { mem = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { mem = null; }
+  // 5.568 : l'onglet de travail est remis en état AVANT de chercher la page du compte — adopté, il peut être son SEUL onglet
+  //    vinted.fr (déchargé ou parti ailleurs, `pageVintedPour` dirait « aucun onglet » alors que le sien est là).
+  let t = null;
   if (mem && mem.tabId != null) {
-    let t = null; try { t = await chrome.tabs.get(mem.tabId); } catch (_) { t = null; }
+    try { t = await chrome.tabs.get(mem.tabId); } catch (_) { t = null; }
     if (t) {
       // Déchargé par Chrome (économiseur de mémoire) : rechargé, MÊME onglet, jamais un deuxième.
       if (t.discarded || t.status === 'unloaded') { try { await chrome.tabs.reload(t.id); noterDiag('travail_recharge'); } catch (_) {} t = await attendreOnglet(t.id, null, 30000); }
       // En train de charger (une page que VRM vient d'ouvrir) : attendu.
       else if (t.status !== 'complete') t = (await attendreOnglet(t.id, null, 30000)) || t;
-      // 5.568 : un onglet ADOPTÉ (le sien) parti ailleurs n'est jamais ramené de force : VRM en prend un autre (ou en ouvre un).
-      if (t && mem.adopte && !ongletDuDomaine(t, domaine) && t.status === 'complete') { noterDiag('travail_adopte_parti'); await majOngletTravail((m) => (m && m.tabId === t.id ? null : m)); return ouvrirOngletTravail(acc, uid, { ...opts, exclure: t.id }); }
       // Parti ailleurs (hors Vinted, autre domaine) : ramené sur la messagerie.
       if (t && !ongletDuDomaine(t, domaine)) { const ok = await naviguerTravail(t.id, `https://${domaine}/inbox`, /^\/inbox(\/|$)/); noterDiag(ok ? 'travail_ramene' : 'travail_ramene_rate'); try { t = await chrome.tabs.get(mem.tabId); } catch (_) { t = null; } }
+    }
+  }
+  let pg = await pageVintedPour(acc);   // SON onglet vinted.fr, connecté sur CE compte : sans lui, rien ne part
+  // 5.568 : l'onglet de travail était son SEUL onglet Vinted et il a disparu : perdu PENDANT un geste de VRM ⇒ rouvert une fois
+  //    (le compte revérifié sur l'onglet rouvert) ; fermé par LUI ⇒ l'arrêt est dit (« travail_ferme »), pas « aucun onglet ».
+  if (pg.refus === 'onglet' && mem && mem.tabId != null && !t && (Number(mem.perduAt) > 0 || Number(mem.fermeAt) > 0)) pg = { sansPage: true };
+  if (pg.refus) return { refus: pg.refus };
+  if (mem && mem.tabId != null) {
+    if (t) {
       if (t && ongletDuDomaine(t, domaine)) {
         await majOngletTravail((m) => (m && m.tabId === t.id ? { ...m, uid: String(uid), maj: Date.now(), fermeAt: 0, fermeDit: 0, ...(opts.serie === false ? { serie: Date.now(), rouvertAt: 0 } : {}) } : m));
         if (t.autoDiscardable !== false) await tenirOngletTravail(t.id, true);
@@ -20673,8 +20685,6 @@ try { chrome.tabs.onReplaced.addListener((ajoute, retire) => { majOngletTravail(
 try { chrome.tabs.onRemoved.addListener((tabId) => { majOngletTravail((m) => {
   if (!m || m.tabId !== tabId) return null;
   const pendant = Number(m.occupe) > 0 && Date.now() - Number(m.occupe) < TRAVAIL_OCCUPE_MS;
-  // 5.568 : un onglet ADOPTÉ (le sien) qu'il ferme n'arrête rien : il ne savait pas qu'il servait — VRM en prend un autre au geste suivant.
-  if (m.adopte && !pendant) return { uid: m.uid, maj: m.maj, serie: m.serie, oublie: Date.now() };
   return pendant ? { ...m, perduAt: Date.now() } : { ...m, fermeAt: Date.now() };
 }).catch(() => {}); }); } catch (_) {}
 async function poserOngletTravail(o) { await majOngletTravail(() => o); }
@@ -21681,9 +21691,9 @@ async function interfaceVinted(acc, geste, d, opts = {}) {
     let tabUtilise = null;
     const corps = async () => {
     if (x.favori && !bailFavoriVivant()) return { ok: false, status: 0, json: null, rienParti: true, bailPerdu: true, sansPage: 'bail' };
-    const pg = await pageVintedPour(acc);
-    if (pg.refus) { noterDiag('interface_' + pg.refus); return { status: 0, ok: false, json: null, rienParti: true, sansPage: pg.refus }; }
+    // 5.568 : la page du compte est vérifiée DANS `ongletTravailVinted` (l'onglet adopté, déchargé ou parti, est remis en état d'abord).
     const ot = await ongletTravailVinted(acc, uid, { chemin: g.route(x) });
+    if (ot.refus === 'onglet' || ot.refus === 'compte' || ot.refus === 'navigateur') { noterDiag('interface_' + ot.refus); return { status: 0, ok: false, json: null, rienParti: true, sansPage: ot.refus }; }
     if (ot.refus) return { status: 0, ok: false, json: null, rienParti: true, sansPage: ot.refus === 'travail-ferme' ? 'onglet' : ot.refus, travailFerme: ot.refus === 'travail-ferme' };
     const tab = ot.tabId;
     tabUtilise = tab; await occuperOngletTravail(tab, true);
@@ -29735,7 +29745,7 @@ async function tickFavorisCarte() {
       if (!actif || String(actif) !== st.uid) return attendre('autre_compte');
       let tabs = [];
       try { tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*', 'https://*.vinted.com/*', 'https://*.vinted.it/*', 'https://*.vinted.de/*'] }); } catch (_) { tabs = []; }
-      if (!(tabs || []).some((t) => ongletDuDomaine(t, st.dom || 'www.vinted.fr'))) return attendre('onglet');
+      // 5.568 : « fermé par lui » se juge AVANT « aucun onglet » — l'onglet de travail adopté peut être son SEUL onglet Vinted.
       if (st.travail != null && (await travailFermeDepuis(st.debut, st.travail))) {
         // 5.410.7 : l'onglet de travail fermé pendant l'envoi ⇒ la file s'arrête chez VRM, rien de plus ne part, c'est dit.
         const ar = await apiFavorisCarte(st.uid, 'arreter');
@@ -29746,6 +29756,7 @@ async function tickFavorisCarte() {
         logActivity('⏹ Messages aux favoris (carte) arrêtés : l’onglet de travail VRM a été fermé.');
         return;
       }
+      if (!(tabs || []).some((t) => ongletDuDomaine(t, st.dom || 'www.vinted.fr'))) return attendre('onglet');
       const g = await apiFavorisCarte(st.uid, null);
       // 5.459.1 : VRM injoignable ⇒ la file ATTEND et réessaie seule dans 20 s (rien n'est refusé, rien n'est perdu).
       if (!g.ok || !g.json || !g.json.vue) { planifierFavorisCarte(20000); return attendre('vrm'); }

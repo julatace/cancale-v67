@@ -14,7 +14,8 @@
 //   U4  toutes les requêtes d'un favori partent du MÊME onglet (celui de travail), aucun autre
 //   U5  les écarts dans un favori, tirés au hasard dans les bornes de Vintex ; AUCUNE attente de 8–20 s entre l'offre et le
 //       message ; le temps d'écriture passe AVANT la demande
-//   U6  un onglet ADOPTÉ qu'il ferme n'arrête pas la série (il ne savait pas) ; parti hors de Vinted, il n'est jamais ramené
+//   U6  l'onglet ADOPTÉ est tenu comme celui que VRM ouvrait (`travailtenu`, 5.559) : fermé par LUI ⇒ l'arrêt est dit
+//       (« travail-ferme »), aucun autre onglet pris en douce, aucun créé ; parti hors de Vinted ⇒ ramené, le MÊME onglet
 //   U7  403 sur la demande ⇒ la pause inchangée (15 min, nommée) ET le refus noté : demande, origine page, onglet, source du
 //       jeton, noms des en-têtes, type et code de la réponse — sans jeton, uuid, identifiant ni texte ; publié sur la ligne
 //       `refus_vinted_{compte}_{navigateur}` ; l'étiquette du compteur est en minuscules (le rapport la garde)
@@ -29,7 +30,8 @@ const MUTATIONS = {
   'requetes-premier-onglet': ["    const pg = await pageFavoriPour(acc);", "    const pg = await pageVintedPour(acc);"],
   'lectures-premier-onglet': ["let pg = options.favori === true ? await pageFavoriPour(acc) : await pageVintedPour(acc);", "let pg = await pageVintedPour(acc);"],
   'attente-offre-message': ["      await pauseFavori('message',uid);", "      await new Promise((ok)=>setTimeout(ok,1));try{globalThis.__vrmPausesVues.push(['favori:offre-message',12000]);}catch(_){}"],
-  'adopte-ferme-arrete': ["  if (m.adopte && !pendant) return { uid: m.uid, maj: m.maj, serie: m.serie, oublie: Date.now() };", ""],
+  'adopte-ferme-ignore': ["      if (serieEnCours && Number(mem.fermeAt) > 0 && !mem.fermeDit)", "      if (false)"],
+  'adopte-pas-ramene': ["      if (t && !ongletDuDomaine(t, domaine)) { const ok = await naviguerTravail(", "      if (false) { const ok = await naviguerTravail("],
   'sans-refus-note': ["    if (r && freinVinted(r.status)) noterRefusVinted(quoi, req || null, r, qui);", ""],
   'refus-sans-masque': ["  return String(t == null ? '' : t).replace(/<[^>]*>/g, ' ')", "  return String(t == null ? '' : t); void (() => String(t).replace(/<[^>]*>/g, ' ')"],
 };
@@ -155,9 +157,9 @@ const SUITE = [
     await g.lancer(8);
     const t8 = (await g.ctx.chrome.tabs.query({})).find((t) => t.id === 8); t8.url = 'https://www.youtube.com/watch';
     const ot2 = await g.ctx.ongletTravailVinted(ACC, UID, {});
-    dit(!memo1.fermeAt && ot && ot.tabId != null && ot.tabId !== 8 && !ot.refus && !(f.j.ongletsCrees || []).length
-      && ot2 && ot2.tabId != null && ot2.tabId !== 8 && !(g.j.navigations || []).some((n) => n.id === 8) && !(g.j.ongletsCrees || []).length,
-    'U6 l’onglet adopté fermé par lui n’arrête rien (un autre est pris, aucun créé) ; parti hors de Vinted, il n’est jamais ramené', JSON.stringify({ memo1, ot, ot2, nav: g.j.navigations, crees: [f.j.ongletsCrees, g.j.ongletsCrees] }));
+    dit(Number(memo1.fermeAt) > 0 && ot && ot.refus === 'travail-ferme' && f.j.diags.includes('travail_ferme') && !(f.j.ongletsCrees || []).length
+      && ot2 && ot2.tabId === 8 && (g.j.navigations || []).some((n) => n.id === 8 && /\/inbox/.test(n.url)) && !(g.j.ongletsCrees || []).length,
+    'U6 l’onglet adopté fermé par lui ⇒ arrêt dit, aucun autre pris, aucun créé ; parti hors de Vinted ⇒ ramené, le MÊME onglet', JSON.stringify({ memo1, ot, ot2, nav: g.j.navigations, crees: [f.j.ongletsCrees, g.j.ongletsCrees] }));
   }
   // ── U7 : 403 sur la demande ⇒ pause inchangée ET refus noté (sans valeur), publié ──
   { const f = monter({ refus: (e) => e.methode === 'POST' && e.chemin.split('?')[0] === '/messaging/main/inquiries' });
