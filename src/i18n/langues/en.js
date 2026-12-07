@@ -532,6 +532,7 @@ export default {
   "auth.delai.bouton": "For security, a new email can only be sent in a moment. Check your inbox (and spam): the previous one may already be there.",
   "auth.delai.secondes": { one: "For security, a new email can only be sent in {n} second. Check your inbox (and spam): the previous one may already be there.", other: "For security, a new email can only be sent in {n} seconds. Check your inbox (and spam): the previous one may already be there." },
   "auth.err.court": "The password must be at least 8 characters.",
+  "auth.err.mdpDoubleVerif": "Your account has two-step verification: request the “Forgot password” email again and open it, it will ask for your code.",
   "auth.err.demande": "The request couldn’t be confirmed. Try again in a moment.",
   "auth.err.email": "Enter your email.",
   "auth.err.envoiLien": "Sending the link isn’t confirmed. Try again in a few minutes; if you already got an email, use the most recent link.",

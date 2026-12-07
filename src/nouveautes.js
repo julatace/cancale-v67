@@ -33,6 +33,8 @@ export const NOUVEAUTES = Object.freeze([
   // (7 déc., ext. 5.564) 17 défauts de la revue : republication (quota, plafond, « fait » sur un échec, arrêt avant le clic),
   // favoris (registre, relance, jeton), ventes (bordereau d'une vente revenue, annonce fermée ≠ vendue), panneau traduit.
   { id: 'extension-revue-5564', date: '2026-12-07', titre: 'Extension 5.564.0 : dix-sept corrections', phrase: 'Republier, favoris et panneau plus sûrs, dans ta langue.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  // (7 déc., photo de Julien) Ventes au chargement : plus l'ancien instantané à part (chiffres chevauchés, carte qui débordait).
+  { id: 'ventes-chargement-propre', date: '2026-12-07', titre: 'Ventes : un chargement propre', phrase: 'Plus de chiffres qui se chevauchent à l’ouverture.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.562, Vestiaire · J'aime) le jeton de la messagerie Vestiaire est un objet : la 5.459 n'acceptait qu'un
   // texte, aucun message aux personnes qui ont aimé n'était jamais parti. Aussi : la connexion lue sur le WebSocket de la page.
   { id: 'vestiaire-aimes-5562', date: '2026-12-07', titre: 'Vestiaire : les messages aux j’aime partent', phrase: 'Extension 5.562.0 : l’envoi aux personnes qui aiment tes articles.', tab: 'favoris', pour: 'tous', mode: 'tous' },

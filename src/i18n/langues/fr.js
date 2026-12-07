@@ -537,6 +537,7 @@ export default {
   "auth.delai.bouton": "Par sécurité, un nouvel e-mail ne peut partir que dans un instant. Regarde ta boîte (et les indésirables) : le précédent est peut-être déjà arrivé.",
   "auth.delai.secondes": { one: "Par sécurité, un nouvel e-mail ne peut partir que dans {n} seconde. Regarde ta boîte (et les indésirables) : le précédent est peut-être déjà arrivé.", other: "Par sécurité, un nouvel e-mail ne peut partir que dans {n} secondes. Regarde ta boîte (et les indésirables) : le précédent est peut-être déjà arrivé." },
   "auth.err.court": "Le mot de passe doit faire au moins 8 caractères.",
+  "auth.err.mdpDoubleVerif": "Ton compte a la double vérification : redemande l’e-mail « Mot de passe oublié » et ouvre-le, il te demandera ton code.",
   "auth.err.demande": "La demande n’a pas pu être confirmée. Réessaie dans un instant.",
   "auth.err.email": "Indique ton email.",
   "auth.err.envoiLien": "L’envoi du lien n’est pas confirmé. Réessaie dans quelques minutes ; si tu as déjà reçu un e-mail, utilise le lien le plus récent.",

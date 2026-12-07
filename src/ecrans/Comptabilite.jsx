@@ -22248,7 +22248,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // (5 déc.) l'identité du compte (filtre Comptes) : `vinted:{uid}` — celui de la vente, sinon le compte NOMMÉ par le bordereau s'il est un des siens.
       const accCle = acc && acc.vinted_user_id != null ? acc : (b && b.account ? (accounts || []).find((a) => a && a.vinted_user_id != null && (accNameOf(a) === b.account || a.login === b.account)) : null);
       return rangeeEnvoyer({ cle, site: 'vinted', tx: e.txn || '', compte: acc ? accNameOf(acc) : ((b && b.account) || ''), compteCle: accCle ? 'vinted:' + String(accCle.vinted_user_id) : '', acheteur: pseudoAcheteur(o),
-        num, numDouble: !!(num && conflitsNum.some((x) => String(x.numero) === String(num))), titre, photo,
+        num, numDouble: !!(num && conflitsNum.some((x) => cleNum(x.numero) === cleNum(num))), titre, photo,
         taille: o && (typeof o.size_title === 'string' ? o.size_title : (typeof o.size === 'string' ? o.size : '')),
         achat: o ? achatNatifDe(o) : null, marque: (o && (o.brand_title || o.brand)) || extractBrand(String(titre || '')) || '',
         prix, transporteur: trV && trV.nom, transporteurCle: trV && trV.cle, t: [o && o.date, b && b.date, b && b.receivedAt], pdf, imprime, depose: !!posted,
@@ -31971,7 +31971,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     etapes={et} details={{ vendue: quand, bordereau: [trV && trV.nom, b && b.suivi].filter(Boolean).join(' · '), adeposer: ec ? (ec.code === 'date' ? tr(limiteEstimeeC ? 'v2v.versLe' : 'vv.ech.avantLe', { date: ec.texte }) : ec.texte) : '', versement: tr('vv.fiche.versementVinted') }}
                     emplacement={ouE} sortie={sortie} onSortir={num && ouE ? () => sortirPartisDuStock([{ cle: cleNum(num), num: String(num), titre }]) : null}
                     onOuEst={num ? () => demanderOuEst(num, { titre: typeof titre === 'string' ? titre : '', photo: typeof ph === 'string' ? ph : '' }) : null}/>; };
-                if (identC === cleVolet) voletSel = { ident: identC, site: 'vinted', titre, num, double: !!(num && conflitsNum.some((x) => String(x.numero) === String(num))), photo: typeof ph === 'string' ? ph : null,
+                if (identC === cleVolet) voletSel = { ident: identC, site: 'vinted', titre, num, double: !!(num && conflitsNum.some((x) => cleNum(x.numero) === cleNum(num))), photo: typeof ph === 'string' ? ph : null,
                   sous: [tailleC ? tr('vv.taille', { t: tailleC }) : '', compteC].filter(Boolean).join(' · '), bloc: blocVente(),
                   gestes: [pdf ? { cle: 'imprimer', icone: 'printer', libelle: tr('vv.volet.imprimer'), onClick: () => { try { const bt = document.querySelector(`[data-vv-rang="${CSS.escape(identC)}"] button[data-imprime="1"]`); if (bt) bt.click(); } catch (_) {} } } : null,
                     b && b.suivi ? { cle: 'suivre', icone: 'truck', libelle: tr('vv.volet.suivre'), href: trackUrl(trV.cle || '', b.suivi) } : null].filter(Boolean) };
@@ -31992,7 +31992,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                         {/* (15 nov., Ventes « Verre dépoli ») LA PREMIÈRE LIGNE de la maquette : la plaque N° (gravée ; rouge
                             seulement en doublon), le site, le compte qui a vendu (toujours : sites et comptes partout). */}
                         <div className="vv-l1">
-                          {num ? <Numero n={num} taille="petit" etat={conflitsNum.some(x => String(x.numero) === String(num)) ? 'doublon' : undefined} className="vrm-colis-titre-num"/>
+                          {num ? <Numero n={num} taille="petit" etat={conflitsNum.some((x) => cleNum(x.numero) === cleNum(num)) ? 'doublon' : undefined} className="vrm-colis-titre-num"/>
                             : <span className="vrm-colis-num" title="Le numéro arrive dès que l'article est relié à une annonce numérotée. Tu peux le poser à la main." style={{fontSize:12,fontWeight:600,color:C.warn,background:'transparent',border:`1px dashed ${C.warn}88`,borderRadius:999,padding:'2px 9px',flexShrink:0,whiteSpace:'nowrap'}}>N° en attente</span>}
                           <MarquePlateforme p="vinted" taille={13}/>
                           {acc ? <span className="vv-cpt" data-vv-compte={String(acc.vinted_user_id || '')}>{accNameOf(acc)}</span> : (b && b.account ? <span className="vv-cpt">{b.account}</span> : null)}
@@ -32046,7 +32046,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                             présentes est le seul défaut qui envoie la mauvaise
                             chaussure ; il doit crier là où se fait le geste. */}
                         {num && (()=>{
-                          const c = conflitsNum.find(x => String(x.numero) === String(num));
+                          const c = conflitsNum.find((x) => cleNum(x.numero) === cleNum(num));
                           if (!c) return null;
                           const autres = c.porteurs.filter(x => normTitle(x.titre||'') !== normTitle(titre||''));
                           return (

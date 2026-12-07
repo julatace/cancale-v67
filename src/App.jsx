@@ -340,9 +340,7 @@ import { PlaceGardee } from './natif/PlaceGardee.jsx';   // (25 nov., chargement
 import { JourneeInstantanee } from './JourneeInstantanee.jsx';
 import { capturerJournee, ecrireInstantane, effacerInstantanes, lireInstantane } from './journeeInstantanee.js';
 // (9 nov., soir) Colis et Ventes tout de suite : la même règle d'instantané (src/instantaneEcran.js).
-import { VentesInstantanee } from './ColisVentesInstantanes.jsx';
 import { AnnoncesCacheesCtx } from './annoncesCachees.js';   // (23 nov., latence-2) l'écran Annonces d'hier, caché : sans ses vignettes
-import { capturerVentes, ecrireInstantaneVentes, lireInstantaneVentes } from './colisVentesInstantanes.js';
 // (20 nov., affichage instantané) LA COPIE DE CHAQUE ÉCRAN (src/copieEcran.js) : la dernière projection rendue de
 // l'écran, gardée par compte VRM dans IndexedDB, montrée INERTE et datée à la place du squelette (src/CopieEcran.jsx).
 import { capturerCopie, ecrireCopie, copieEnMemoire, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, copieAnnoncee } from './copieEcran.js';
@@ -3393,6 +3391,8 @@ const consumeAuthRedirect = async () => {
     const avant=readSession();
     // Un lien de RÉCUPÉRATION s'ouvre souvent sur un autre appareil : il n'exige pas
     // la marque (il mène au choix d'un mot de passe, geste visible), mais jamais par-dessus un autre compte.
+    // (7 déc.) Gardé tel quel : le modèle d'e-mail de Supabase en service peut encore mener ici (racine +
+    // `type=recovery`) ; exiger la marque casserait la récupération demandée depuis un autre appareil.
     const verdict=adopterJetonsDuLien({demandeIci:type==='recovery'||lienDemandeIci(localStorage),sessionId:avant&&avant.user&&avant.user.id,jetonId:me.id});
     if(verdict==='autre_session')return{error:MSG_LIEN_AUTRE_COMPTE};
     if(verdict!=='oui')return{error:MSG_LIEN_PAS_DEMANDE};
@@ -3432,6 +3432,8 @@ const authSetPassword = async (password) => {
       body:JSON.stringify({password}),
     });
     const j=await res.json().catch(()=>({}));
+    // (7 déc., lot connexion) Compte à double vérification, session aal1 : GoTrue refuse (insufficient_aal).
+    if(!res.ok&&(j?.error_code==='insufficient_aal'||/aal2/i.test(String(j?.msg||j?.message||''))))return{ok:false,error:tr('auth.err.mdpDoubleVerif')};
     if(!res.ok)return{ok:false,error:res.status>=500?'Le changement n’a pas pu être confirmé. Réessaie dans un instant.':j?.msg||j?.message||'Mot de passe refusé.'};
     if(j?.id!==uid||AUTH.session?.access_token!==tok)return{ok:false,error:'Le changement n’a pas pu être confirmé pour ce compte. Reconnecte-toi avant de continuer.'};
     return{ok:true};
@@ -31797,9 +31799,10 @@ const racineEcranPret = (attente, sel) => [...document.querySelectorAll(`[data-a
 function CaptureJournee({ uid }) {
   return <CaptureInstantane uid={uid} ecran="journee" racine={() => racineEcranPret('journee', '.vrm-fu-journee')} capturer={capturerJournee} ecrire={ecrireInstantane}/>;
 }
-function CaptureVentes({ uid }) {
-  return <CaptureInstantane uid={uid} ecran="ventes" racine={() => racineEcranPret('ventes', 'section.vrm-tache[data-tache="ventes"]')} capturer={capturerVentes} ecrire={ecrireInstantaneVentes}/>;
-}
+// (7 déc., photo de Julien au téléphone — « quand ça charge ça peut pas être comme ça ») L'instantané À PART de Ventes est
+// retiré (comme celui d'Annonces le 23 nov.) : une autre mise en page que l'écran vrai (chiffres chevauchés, tuiles coupées,
+// carte qui déborde à droite, rangées « Vinted » vides). La COPIE de l'écran (src/copieEcran.js) montre Ventes à l'identique,
+// sinon le chargement ordinaire.
 // (20 nov., affichage instantané) LA COPIE D'UN ÉCRAN est prise ICI, dans l'écran vrai, seulement quand TOUTES ses
 // données essentielles sont là (`useAttenteComplete`) — jamais au plafond, jamais hors ligne ni base injoignable (le
 // montage est gardé par la coque) —, au repos du navigateur, 1,5 s après le dernier changement, et quand la page est
@@ -35183,8 +35186,6 @@ function AppCoeur() {
   const snapJournee = React.useMemo(() => (tab === 'journee' && uidInstantane ? lireInstantane(uidInstantane) : null), [tab, uidInstantane]);
   // (16 nov., lot ecrans-restes) Plus d'instantané de Colis (Colis vit dans Ventes « À expédier » depuis le 11 nov. :
   // rien ne le rangeait plus, `ColisInstantane` n'était plus montré — code mort retiré, §4.11).
-  const vueVentesTous = tab === 'ventes' && siteDeTache('ventes', platSub) === 'toutes';
-  const snapVentes = React.useMemo(() => (vueVentesTous && uidInstantane ? lireInstantaneVentes(uidInstantane) : null), [vueVentesTous, uidInstantane]);
   // (14 nov., ouverture instantanée) Hors ligne ou base injoignable, l'instantané de Ma journée RESTE, daté, et dit
   // pourquoi rien n'est relu (`etat` de src/JourneeInstantanee.jsx) — jamais présenté comme frais, aucune écriture.
   const instantaneAuMoinsPermis = !!uidInstantane && !(() => { try { const a = abonnementPublie(); return etatAbonnement(a === null ? undefined : a).lectureSeule; } catch (_) { return false; } })();
@@ -35207,7 +35208,6 @@ function AppCoeur() {
   const instantaneEcranIci = copieIci ? <VueCopie copie={copieIci} etat={copieEnPanne ? 'pas-a-jour' : 'maj'} onReessayer={() => { try { window.location.reload(); } catch (_) {} }}/>
     : !instantanePermis || copieEnRoute ? null
     : tab === 'journee' && snapJournee ? <JourneeInstantanee snap={snapJournee} ScreenHead={ScreenHead} Icon={Icon} fmt={REGLES_CARTE.fmt}/>
-    : vueVentesTous && snapVentes ? <VentesInstantanee snap={snapVentes} fmt={REGLES_CARTE.fmt} ordi={ordi} dateTete={dateJourFr(new Date())}/>
     // (23 nov., latence-2) Annonces : plus d'instantané à part (il relisait les vignettes de l'écran d'hier, caché et sans
     // vignettes désormais) — la COPIE de l'écran (`copieIci`, src/copieEcran.js) montre la liste à égalité elle-même.
     : null;
@@ -36588,7 +36588,6 @@ function AppCoeur() {
             (« — » partout) remplacerait le dernier instantané COMPLET (§4.2). */}
         {tab==='journee'&&uidInstantane&&!baseKO&&!horsLigne&&<GardeEcran nom="capture-journee"><CaptureJournee uid={uidInstantane}/></GardeEcran>}
         {/* (11 nov., lot DJ3) Plus d'onglet Colis : son instantané (`CaptureColis`) n'a plus d'écran à photographier. */}
-        {tab==='ventes'&&uidInstantane&&!baseKO&&!horsLigne&&<GardeEcran nom="capture-ventes"><CaptureVentes uid={uidInstantane}/></GardeEcran>}
         {tab==='settings'&&<GardeEcran nom="settings" resetKey={platSub}><SettingsScreen setTab={setTab} onPlateforme={plat=>{subVoulue.current=plat==='plat_leboncoin'?'annonces':'compte';setTab(plat);}} ebayCompte={ebayCompteReglage} ouvrir={platSub==='ebay'?'ebay':null} onOuvert={()=>{ histoRef.current.silence=true; setPlatSub('reglages'); }} comptes={vintedAccounts}
 
           notifEnabled={notifEnabled}

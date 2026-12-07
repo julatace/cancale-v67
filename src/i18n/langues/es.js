@@ -532,6 +532,7 @@ export default {
   "auth.delai.bouton": "Por seguridad, un nuevo e-mail solo puede salir dentro de un momento. Mira tu bandeja (y el spam): puede que el anterior ya haya llegado.",
   "auth.delai.secondes": { one: "Por seguridad, un nuevo e-mail solo puede salir dentro de {n} segundo. Mira tu bandeja (y el spam): puede que el anterior ya haya llegado.", other: "Por seguridad, un nuevo e-mail solo puede salir dentro de {n} segundos. Mira tu bandeja (y el spam): puede que el anterior ya haya llegado." },
   "auth.err.court": "La contraseña debe tener al menos 8 caracteres.",
+  "auth.err.mdpDoubleVerif": "Tu cuenta tiene la verificación en dos pasos: vuelve a pedir el correo «He olvidado mi contraseña» y ábrelo, te pedirá tu código.",
   "auth.err.demande": "No se pudo confirmar la solicitud. Inténtalo de nuevo en un momento.",
   "auth.err.email": "Indica tu email.",
   "auth.err.envoiLien": "El envío del enlace no está confirmado. Inténtalo en unos minutos; si ya recibiste un e-mail, usa el enlace más reciente.",
