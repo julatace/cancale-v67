@@ -38169,7 +38169,8 @@ async function tickVersements() {
 // (`lireParPage`), budget de LECTURE (20/h, sous la réserve des autres lecteurs prioritaires), arrêt au captcha / 403 / 429
 // / prudence (`gardeLecture`, `requeteVinted`). Seulement quand `my_orders` est absente (sinon l'ancienne lecture suffit).
 // La boîte est relue en arrière jusqu'à la panne (2 jours avant la plus ancienne des deux listes rangées, 45 jours au plus),
-// puis seulement sa 1re page. Rien lu ⇒ rien écrit ; liste rangée illisible ⇒ rien écrit (la file garde la commande).
+// puis seulement sa 1re page. Rien lu ⇒ rien écrit ; liste rangée illisible ⇒ rien écrit (la commande lue attend et part au
+// passage suivant, sans rien relire chez Vinted).
 const CMD_BOITE = 'vrmCmdBoite';
 const CMD_BOITE_ECART_MIN_MS = 4 * 60000, CMD_BOITE_ECART_MAX_MS = 5 * 60000;
 const CMD_BOITE_LECTURES_PASSAGE = 4;
@@ -38224,7 +38225,8 @@ async function lireEtatCmdBoite(uid) {
     const e = s[String(uid)] && typeof s[String(uid)] === 'object' ? s[String(uid)] : {};
     return { prochain: Number(e.prochain) || 0, page: Number(e.page) || 1, fondFini: e.fondFini === true, depuis: Number(e.depuis) || 0,
       conv: e.conv && typeof e.conv === 'object' ? e.conv : {}, file: Array.isArray(e.file) ? e.file : [],
-      base: e.base && typeof e.base === 'object' ? e.base : {}, baseAt: Number(e.baseAt) || 0 };
+      base: e.base && typeof e.base === 'object' ? e.base : {}, baseAt: Number(e.baseAt) || 0,
+      attente: Array.isArray(e.attente) ? e.attente.filter((x) => x && (x.type === 'orders_sold' || x.type === 'orders_purchased') && x.o && x.it).slice(0, 100) : [] };
   } catch (_) { return null; }                                            // stockage muet : on ne lit rien
 }
 async function ecrireEtatCmdBoite(uid, e) {
@@ -38250,10 +38252,10 @@ async function cmdBoiteBase(uid) {
   }
   return out;
 }
-// La réserve des AUTRES lecteurs prioritaires que `quoi` (même règle que `reserveAutresQueVersement`).
-async function reserveSauf(uid, quoi) {
+// La réserve des AUTRES lecteurs prioritaires que `quois` (même règle que `reserveAutresQueVersement`).
+async function reserveSauf(uid, ...quois) {
   const max = lecteursPrioritaires();
-  delete max[quoi];
+  for (const q of quois) delete max[q];
   let dues = {};
   try { dues = ((await chrome.storage.local.get(LECTURES_DUES))[LECTURES_DUES] || {})[String(uid)] || {}; } catch (_) {}
   let r = 0;
@@ -38307,7 +38309,9 @@ async function commandesBoiteUn() {
     }
     let lus = 0;
     const lire = async (chemin) => {
-      const refus = await gardeLecture(uid, acc, 'argent', LECTURES_MAX_HEURE - (await reserveSauf(uid, 'commandes')));
+      // Sous la réserve des lecteurs de COLIS (codes, preuves, suivis) ; les lecteurs d'argent (dates de versement, relevés)
+      // cèdent la place : le détail lu ici date aussi le versement (450) — c'est la même lecture.
+      const refus = await gardeLecture(uid, acc, 'argent', LECTURES_MAX_HEURE - (await reserveSauf(uid, 'commandes', 'versement', 'releve')));
       if (refus) { if (refus.code !== 'vinted-pause') noterDiag(`cmd_boite_garde_${String(refus.code || '').replace(/[^a-z-]/g, '').slice(0, 20)}`); return null; }
       lus++;
       const r = await lireParPage(acc, chemin);
@@ -38342,7 +38346,10 @@ async function commandesBoiteUn() {
       noterDiag('lecture_commandes_boite_lue');
     }
     // 2. Les détails, un par un (la conversation d'abord si son n° de transaction n'est pas connu).
+    // Les commandes lues dont l'écriture a échoué (liste rangée illisible, base qui refuse) : écrites d'abord, sans rien relire.
     const neuves = { orders_sold: [], orders_purchased: [] };
+    for (const x of e.attente) neuves[x.type].push({ o: x.o, it: x.it, s: x.s });
+    e.attente = [];
     while (e.file.length && lus < CMD_BOITE_LECTURES_PASSAGE) {
       const it = e.file[0];
       if (!it || !RE_N_CONV.test(String(it.id))) { e.file.shift(); continue; }
@@ -38372,7 +38379,7 @@ async function commandesBoiteUn() {
     for (const type of ['orders_sold', 'orders_purchased']) {
       const l = neuves[type];
       if (!l.length) continue;
-      const remettre = () => { for (const x of l.slice().reverse()) e.file.unshift(x.it); };
+      const remettre = () => { for (const x of l) e.attente.push({ type, o: x.o, it: x.it, s: x.s }); e.attente = e.attente.slice(0, 100); };
       const rows = await sbGet(`app_data?id=eq.harvest_${uid}_${type}&select=v:data->payload->my_orders`);
       if (rows === null) { noterDiag('cmd_boite_liste_pas_lue'); remettre(); continue; }
       const rangees = new Map();
@@ -38385,7 +38392,7 @@ async function commandesBoiteUn() {
         if (a.length) noterDiag(`lecture_commandes_boite_${type === 'orders_sold' ? 'sold' : 'purchased'}`);
       } else { noterDiag(`cmd_boite_ecriture_${String(res || '').replace(/[^a-z-]/g, '').slice(0, 20)}`); remettre(); }
     }
-    await noterLecturesDues(uid, 'commandes', Math.min(CMD_BOITE_LECTURES_PASSAGE, e.file.length + (e.fondFini ? 0 : 1)));
+    await noterLecturesDues(uid, 'commandes', Math.min(CMD_BOITE_LECTURES_PASSAGE, e.file.length + (e.fondFini ? 0 : 1)), { attente: e.attente.length });
     await ecrireEtatCmdBoite(uid, e);
     return lus;
   } catch (_) { try { noterDiag('cmd_boite_erreur'); } catch (__) {} return 0; }
