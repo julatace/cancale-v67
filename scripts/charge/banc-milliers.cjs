@@ -63,7 +63,8 @@ const SEUILS = {
   widgetKo: 1700,       // 1,6 Mo par rafraîchissement [1,8 Mo : toutes les ventes de l'histoire]
   widgetReq: 40,
   // B — les balayages, à N vendeurs
-  balayageGlobalKo: 250,          // lectures globales d'UN passage (marqueurs, curseurs, baux) : ~96 Ko à 2 000
+  balayageGlobalKoParMille: 70,   // lectures globales d'UN passage (liste des vendeurs, curseurs, baux) : ~48 Ko par millier de vendeurs
+  balayageGlobalKoFixe: 20,
   balayageReqParVendeur: 7,       // réveil : 6 requêtes par vendeur ; soir à l'heure : 4
   balayageKoParVendeur: 1,        // quelques dizaines d'octets par vendeur
   emailKo: 30,                    // octets lus pour RANGER un e-mail [734 Ko à 2 000 vendeurs, 1,8 Mo à 5 000 : tout le registre]
@@ -140,11 +141,16 @@ async function emails(B, gr, n, N) {
       for (const m of ['soirheure', 'reveil', 'groupe', 'colis', 'factures', 'alertes', 'ebayveille', 'ebayauto', 'sondes']) {
         const { r, c } = await mesurer(B, () => cron(B, m));
         const reqV = c.parV / N, koV = c.parVOctets / 1024 / N;
-        const proj = Math.ceil(N / PARALLELE) * (c.parV / Math.max(1, c.vendeurs)) * LATENCE_MS / 1000 + c.glob * LATENCE_MS / 1000;
+        // Les requêtes d'un vendeur sont en série, PARALLELE vendeurs à la fois ; les lectures globales en série.
+        const proj = (Math.ceil(c.parV / PARALLELE) + c.glob) * LATENCE_MS / 1000;
+        const plafondGlobal = SEUILS.balayageGlobalKoFixe + SEUILS.balayageGlobalKoParMille * N / 1000;
         res[m] = { code: r.code, ms: r.ms, globalReq: c.glob, globalKo: kio(c.globOctets), vendeurs: c.vendeurs, reqParVendeur: +reqV.toFixed(2), koParVendeur: +koV.toFixed(3), projectionS: Math.round(proj) };
         console.log(`   ${m.padEnd(10)} : ${r.code} en ${r.ms} ms · global ${c.glob} req ${kio(c.globOctets)} Ko · ${c.vendeurs} vendeurs touchés, ${reqV.toFixed(2)} req et ${(koV * 1024).toFixed(0)} o par vendeur · en prod ≈ ${Math.round(proj)} s`);
         dit(r.code === 200 && !r.erreur, `B${N} ${m} : la route répond`, r.erreur ? r.erreur.slice(0, 200) : undefined);
-        dit(kio(c.globOctets) <= SEUILS.balayageGlobalKo, `B${N} ${m} : au plus ${SEUILS.balayageGlobalKo} Ko de lectures GLOBALES par passage`, `${kio(c.globOctets)} Ko`);
+        // Un seuil « au plus » ne passe jamais sur une base qui n'a rien reçu : chaque passage lit la base,
+        // et ceux qui balaient les vendeurs un par un les passent TOUS (budget large).
+        dit(c.total > 0 && (!['soirheure', 'reveil'].includes(m) || c.vendeurs === N), `B${N} ${m} : la base a bien servi le passage${['soirheure', 'reveil'].includes(m) ? ` et ses ${N} vendeurs` : ''}`, `${c.total} req · ${c.vendeurs} vendeurs`);
+        dit(kio(c.globOctets) <= plafondGlobal, `B${N} ${m} : au plus ${Math.round(plafondGlobal)} Ko de lectures GLOBALES par passage (${SEUILS.balayageGlobalKoParMille} Ko par millier de vendeurs)`, `${kio(c.globOctets)} Ko`);
         dit(reqV <= SEUILS.balayageReqParVendeur && koV <= SEUILS.balayageKoParVendeur, `B${N} ${m} : par vendeur au plus ${SEUILS.balayageReqParVendeur} requêtes et ${SEUILS.balayageKoParVendeur} Ko`, `${reqV.toFixed(2)} req · ${(koV * 1024).toFixed(0)} o`);
         dit(proj <= SEUILS.balayageS, `B${N} ${m} : projeté en production (${LATENCE_MS} ms/req, ${PARALLELE} en parallèle), le balayage tient dans ${SEUILS.balayageS} s`, `${Math.round(proj)} s`);
       }
@@ -154,7 +160,7 @@ async function emails(B, gr, n, N) {
         const ranges = r.filter((x) => x.code === 200 && !x.erreur).length;
         res.email = { koParEmail: Math.round(koUn), reqParEmail: Math.round(reqUn), ranges };
         console.log(`   email      : ${ranges}/${N_EMAILS} rangés · ${Math.round(reqUn)} req et ${Math.round(koUn)} Ko lus par e-mail`);
-        dit(ranges === N_EMAILS, `B${N} email : chaque e-mail rangé (200)`, `${ranges}/${N_EMAILS}`);
+        dit(ranges === N_EMAILS && c.parV > 0, `B${N} email : chaque e-mail rangé (200) et écrit chez son vendeur`, `${ranges}/${N_EMAILS} · ${c.parV} req chez les vendeurs`);
         dit(koUn <= SEUILS.emailKo, `B${N} email : au plus ${SEUILS.emailKo} Ko lus pour ranger un e-mail, quel que soit N (table indexée des adresses, marqueur de la migration 055)`, `${Math.round(koUn)} Ko`);
         dit(reqUn <= SEUILS.emailReq, `B${N} email : au plus ${SEUILS.emailReq} requêtes par e-mail`, `${Math.round(reqUn)}`);
       }

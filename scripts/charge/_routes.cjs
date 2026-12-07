@@ -29,7 +29,10 @@ function preparer(B) {
   process.env.VRM_CRON_BUDGET_MS = process.env.VRM_CRON_BUDGET_MS || '240000';
   // Aucun e-mail, aucune notification réelle : pas de SMTP, pas de clés VAPID.
   for (const k of Object.keys(process.env)) if (/^RELANCES_SMTP|^VAPID|^STRIPE|^EBAY_|^ANTHROPIC|^PHOTOROOM|^DISCORD|^DOMAINE_RECEPTION/.test(k)) delete process.env[k];
-  if (!fetchBranche) fetchBranche = brancherFetch(B);
+  // (7 déc.) Une AUTRE base dans le même processus (banc des milliers : 6 gros vendeurs, puis 2 000, puis 5 000) :
+  // `fetch` passe à elle — sinon la nouvelle base ne reçoit rien et un seuil « au plus » passe sur zéro.
+  if (fetchBranche && fetchBranche.base !== B) { fetchBranche.retirer(); fetchBranche = null; }
+  if (!fetchBranche) { fetchBranche = brancherFetch(B); fetchBranche.base = B; }
   return fetchBranche;
 }
 const modules = {};
