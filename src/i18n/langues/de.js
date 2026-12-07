@@ -1,4 +1,5 @@
 // DEUTSCH — Übersetzung von fr.js (der Quelle). Gleiche Schlüssel, gleiche {Variablen}.
+import ecran_revue_textes from './de/revueTextes.js';   // (7 déc., revue textes/boutons) textes restés en dur
 import ecran_filtre_sites_comptes from './de/filtreSitesComptes.js';   // (5 déc.) la barre Plateformes · Comptes, « Annulées »
 import ecran_connexion_erreurs from './de/connexionErreurs.js';   // (7 déc., fix-premiere-connexion) erreurs de connexion, écran du code
 import ecran_achats_vitrine from './de/achatsVitrine.js';   // (4 déc., chantier A2) la vitrine d'Achats
@@ -209,6 +210,7 @@ import ecran_parite_app from './de/parite.js';   // (4 déc.) Leboncoin et Vesti
 import ecran_espace_demo from './de/espaceDemo.js';   // (5 déc.) l'espace démo du propriétaire
 import ecran_objectif_reste from './de/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
 export default {
+  ...ecran_revue_textes,
   ...ecran_filtre_sites_comptes,
   ...ecran_connexion_erreurs,
   ...ecran_achats_vitrine,

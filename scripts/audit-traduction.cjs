@@ -40,6 +40,9 @@ const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 // (20 nov.) BaissePrixVestiaire, FavorisEtapes, FavorisSansVente retirés : leurs gestes se font dans l'extension (audit-actions-app).
 const MIGRES = [
   ['src/Accueil.jsx', ['*']],
+  // (7 déc., revue textes/boutons) écrans qui échappaient à l'audit : leurs textes passent par tr() (clés `rt.*`, revueTextes.js)
+  ['src/AimesVestiaire.jsx', ['*']], ['src/AlerteDejaRelie.jsx', ['*']], ['src/AlerteFormeVinted.jsx', ['*']], ['src/AlerteModeration.jsx', ['*']],
+  ['src/AnnoncesLeboncoin.jsx', ['*']], ['src/AnnoncesACompleter.jsx', ['*']], ['src/AnnoncesMasquees.jsx', ['*']], ['src/AlertesEbay.jsx', ['*']],
   ['src/FichePaire.jsx', ['*']],   // (4 déc., audit-site-2) la fiche d'un article : 22 textes restés en dur
   ['src/AchatsOutils.jsx', ['*']],   // (4 déc., audit-site-2) Fournisseurs, Délai, Lots : 81 textes restés en dur
   ['src/StudioPhoto.jsx', ['*']],   // (4 déc., audit-site-2) le studio photo : ses boutons étaient en français en dur

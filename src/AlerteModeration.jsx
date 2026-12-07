@@ -24,8 +24,8 @@ import { Feuille, Bouton } from './natif/index.js';
 import { Pourquoi } from './natif/Actions.jsx';
 import { poserComptesFeuille } from './moderationFeuille.js';
 import { ArretModerationCompte } from './Discretion.jsx';
-import { SELECT_MODERATION, LIGNE_MODERATION_VU, alertesActives, texteEvenement, evenementsDesLignes } from './moderationVinted.js';
-import { tr, date as dateLoc, localeCourante } from './i18n/index.js';
+import { SELECT_MODERATION, LIGNE_MODERATION_VU, alertesActives, evenementsDesLignes } from './moderationVinted.js';
+import { tr, date as dateLoc, localeCourante, monnaie } from './i18n/index.js';
 import './styles-alerte-moderation.css';
 
 // (21 nov., ext. 5.428, choix 57) « nike air max 1 taille 42 masquée par Vinted · Raison : … · Que faire » : le titre et la taille
@@ -39,7 +39,28 @@ export function texteMasquee(e, { numero = null, nom = '' } = {}) {
   const conseil = tr('mod5428.queFaire', { conseil: tr('mod5428.c.' + (e.r ? (e.c || 'autre') : 'inconnu')) });
   return { titre: tr('mod5428.masquee', { article: (numero && e.ti ? 'N°' + numero + ' · ' : '') + titre }),
     quand: tr('mod5428.vue', { date: dateLoc(e.t, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }) + (nom ? ' · ' + nom : ''),
-    detail: raison + ' · ' + conseil + (e.r ? '' : ' ' + tr('mod5428.prudence')), geste: tr('mod5428.ouvrir'), lien: e.a ? `https://www.vinted.fr/items/${e.a}` : 'https://www.vinted.fr/inbox' };
+    // (7 déc., revue textes/boutons) Sans raison de Vinted : une phrase ENTIÈRE avant le conseil (« Si tu ne l’as pas masquée
+    // toi-même : ouvre l’annonce… »), plus un bout de phrase suspendu après lui.
+    detail: raison + ' · ' + (e.r ? conseil : tr('mod5428.siPasToi', { conseil: tr('mod5428.c.inconnu') })), geste: tr('mod5428.ouvrir'), lien: e.a ? `https://www.vinted.fr/items/${e.a}` : 'https://www.vinted.fr/inbox' };
+}
+
+// (7 déc., revue textes/boutons) Les AUTRES alertes (compte limité, fermé, annonce disparue) dans la langue affichée : la règle
+// (`texteEvenement`, src/moderationVinted.js) garde ses mots pour la notification ; ici, les mêmes faits par tr(), l'heure de Paris par Intl.
+const heureMod = (ms) => dateLoc(ms, { timeZone: 'Europe/Paris', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const jourMod = (ms) => dateLoc(ms, { timeZone: 'Europe/Paris', day: 'numeric', month: 'short' });
+const heureSeuleMod = (ms) => dateLoc(ms, { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' });
+export function texteEvenementTr(e, { numero = null, nom = '' } = {}) {
+  if (!e) return null;
+  const compte = nom ? ' · ' + nom : '';
+  const article = numero ? 'N°' + numero : (e.a ? tr('mod5428.articleId', { id: e.a }) : '');
+  const lien = e.a ? `https://www.vinted.fr/items/${e.a}` : 'https://www.vinted.fr/inbox';
+  const vue = e.av ? (jourMod(e.av) === jourMod(e.t) ? tr('rt.mod.vueEntreHeures', { jour: jourMod(e.t), de: heureSeuleMod(e.av), a: heureSeuleMod(e.t) }) : tr('rt.mod.vueEntre', { de: heureMod(e.av), a: heureMod(e.t) })) : tr('rt.mod.vueLe', { date: heureMod(e.t) });
+  const ditVinted = e.r ? tr('rt.mod.vintedDit', { raison: e.r }) + ' ' : '';
+  if (e.s === 'masquee') return { titre: tr('rt.mod.masquee', { article }) + compte, quand: vue, detail: tr('rt.mod.masqueeDetail'), geste: tr('rt.mod.ouvrirAnnonce'), lien, ton: 'geste' };
+  if (e.s === 'disparue') return { titre: (article ? tr('rt.mod.disparue', { article }) : tr('rt.mod.uneDisparue')) + compte, quand: vue, detail: tr('rt.mod.disparueDetail'), geste: tr('rt.mod.verifierMessages'), lien: 'https://www.vinted.fr/inbox', ton: 'geste' };
+  if (e.s === 'banni') return { titre: tr('rt.mod.ferme') + compte, quand: tr('rt.mod.vuLe', { date: heureMod(e.t) }), detail: ditVinted + tr('rt.mod.pause'), geste: tr('rt.mod.verifierMessages'), lien: 'https://www.vinted.fr/inbox', ton: 'alerte' };
+  if (e.s === 'restreint') return { titre: tr('rt.mod.limite') + compte, quand: tr('rt.mod.vuLe', { date: heureMod(e.t) }) + (e.j ? ' · ' + tr('rt.mod.jusqua', { date: heureMod(e.j) }) : ''), detail: ditVinted + tr('rt.mod.pause'), geste: tr('rt.mod.verifierMessages'), lien: 'https://www.vinted.fr/inbox', ton: 'alerte' };
+  return null;
 }
 
 const jourCourt = (ms) => dateLoc(ms, { day: 'numeric', month: 'short' }).replace(/\.$/, '');
@@ -130,7 +151,7 @@ export default function AlerteModeration({ comptes = [] }) {
   };
   const ficheDe = (a) => (a && fiches[a]) || null;
   const prixDe = (f) => { const p = f && f.price; const v = p && typeof p === 'object' ? p.amount : p; const n = Number(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null; };
-  const euros = (n) => (n == null ? '' : n.toLocaleString('fr-FR', { maximumFractionDigits: n % 1 ? 2 : 0 }) + ' €');
+  const euros = (n) => (n == null ? '' : monnaie(n, 'EUR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: n % 1 ? 2 : 0 }));
   const ligneDisparues = ([u, evts]) => {
     const photos = evts.map((e) => photoDeFiche(ficheDe(e.a))).filter(Boolean).slice(0, 3);
     const nom = nomDe(u) || ('#' + u);
@@ -207,7 +228,7 @@ export default function AlerteModeration({ comptes = [] }) {
       </div>
       {autres.map((e) => {
         const num = e.a && fiches[e.a] && fiches[e.a].numero ? fiches[e.a].numero : null;
-        const t = e.s === 'masquee' ? texteMasquee(e, { numero: num, nom: nomDe(e.compte) }) : texteEvenement(e, { numero: num, nom: nomDe(e.compte) });
+        const t = e.s === 'masquee' ? texteMasquee(e, { numero: num, nom: nomDe(e.compte) }) : texteEvenementTr(e, { numero: num, nom: nomDe(e.compte) });
         if (!t) return null;
         return (
           <div key={e.cle} className="vrm-moderation-ligne" data-moderation-sorte={e.s} data-moderation-raison={e.s === 'masquee' ? (e.r ? (e.c || 'autre') : 'inconnue') : undefined} data-moderation-compte={e.compte} data-moderation-item={e.a || undefined}>

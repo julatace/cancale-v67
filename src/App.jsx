@@ -2975,7 +2975,7 @@ const nomAppareil = (f) => {
   if (n && !NOM_AUTO_TOTP.test(n)) return n;
   const d = (f && f.created_at) || (NOM_AUTO_TOTP.test(n) ? n.slice(4, 14) : '');
   const t = d ? new Date(d) : null;
-  return t && !isNaN(t) ? `Appareil ajouté le ${t.toLocaleDateString('fr-FR')}` : 'Appareil sans nom';
+  return t && !isNaN(t) ? tr('rt.mfa.ajouteLe', { date: dateLangueCR(t, { day: '2-digit', month: '2-digit', year: 'numeric' }) }) : tr('rt.mfa.sansNom');
 };
 const totpNoms = (u) => {
   const o = {};
@@ -3050,7 +3050,7 @@ const mfaVerifierCode = async (factorId, code, nom) => {
     if (mfaInjoignable(d)) return { ok: false, passu: true };
     if (d.status === 429) return { ok: false, trop: true, message: MFA_TROP() };
     if (d.status === 404) return { ok: false, introuvable: true, message: tr('cx.mfa.plusEnregistre') };
-    return { ok: false, faux: false, message: d.json.msg || d.json.message || `Erreur ${d.status}` };
+    return { ok: false, faux: false, message: d.json.msg || d.json.message ? erreurAuthLisible(d.json.msg || d.json.message) : tr('cx.erreurCode', { n: d.status }) };
   }
   const v = await mfaAppel('POST', `factors/${encodeURIComponent(factorId)}/verify`, { challenge_id: d.json.id, code: c });
   if (!v.ok) {
@@ -3065,7 +3065,7 @@ const mfaVerifierCode = async (factorId, code, nom) => {
   const s2 = sessionFrom(v.json);
   s2.totp = Array.from(new Set([...(Array.isArray(s2.totp) ? s2.totp : []), String(factorId)]));
   const noms = { ...(s2.totpNoms && typeof s2.totpNoms === 'object' ? s2.totpNoms : {}) };
-  if (!noms[String(factorId)]) noms[String(factorId)] = nom || 'Appareil sans nom';
+  if (!noms[String(factorId)]) noms[String(factorId)] = nom || tr('rt.mfa.sansNom');
   s2.totpNoms = noms;
   writeSession(s2);
   return { ok: true, factorId: String(factorId) };
@@ -3112,7 +3112,7 @@ const authValid = () => !!(AUTH.session && AUTH.session.access_token && AUTH.ses
 // un endroit auquel un revendeur qui s'inscrit n'a, et ne doit avoir, aucun
 // accès. Le vrai remède (brancher un serveur d'envoi, cf. la revue du
 // 4 octobre) est un geste du propriétaire, pas de l'utilisateur.
-const MAIL_QUOTA = "Trop d'emails envoyés en peu de temps : le serveur a atteint sa limite pour l'heure. Rien n'est perdu — réessaie dans une heure.";
+const MAIL_QUOTA = () => tr('cx.mail.quota');   // (7 déc., revue textes/boutons) dans la langue affichée
 // ⚠️ 22 oct. — « FOR SECURITY PURPOSES, YOU CAN ONLY REQUEST THIS AFTER N
 //    SECONDS ». GoTrue refuse (429) un email redemandé moins d'une minute après
 //    le précédent pour la MÊME adresse. Mesuré dans ses journaux le 22 octobre :
@@ -3134,7 +3134,7 @@ const texteDelaiEmail = (n) => tr('cx.mail.delai', { n });
 //    la phrase dit la cause et le geste SANS chiffre : sinon « 57 secondes » et
 //    « 57 s » l'un sous l'autre. Là où aucun bouton ne le porte, la phrase garde
 //    le nombre (`texteDelaiEmail`).
-const TEXTE_DELAI_EMAIL_BOUTON = 'Par sécurité, un nouvel e-mail ne peut partir que dans un instant. Regarde ta boîte (et les indésirables) : le précédent est peut-être déjà arrivé.';
+const TEXTE_DELAI_EMAIL_BOUTON = () => tr('rt.mail.delaiBouton');   // (7 déc., revue textes/boutons) dans la langue affichée
 const mapMailError = (err) => {
   const n = delaiDemandeEmail(err);
   if (n) return texteDelaiEmail(n);
@@ -3271,7 +3271,7 @@ const oauthStart = async (provider, intention) => {
       + `&code_challenge=${encodeURIComponent(challenge)}&code_challenge_method=s256`;
     window.location.href = url;
     return { ok: true };
-  } catch (e) { return { ok: false, error: "Impossible d'ouvrir la connexion " + provider + '.' }; }
+  } catch (e) { return { ok: false, error: tr('rt.oauth.ouvrir', { fourn: provider }) }; }
 };
 // ⟦→ ecrans/Reglages.jsx #18⟧
 
@@ -3330,7 +3330,7 @@ const consumeAuthRedirect = async () => {
     oterEssai([sessionStorage,localStorage],'',q.get('vrm_essai')||hash.get('vrm_essai')||'');
     const e={error:q.get('error')||hash.get('error')||'',code:q.get('error_code')||hash.get('error_code')||'',description:q.get('error_description')||hash.get('error_description')||''};
     cleanAuthUrl();
-    if (re) return { error: `La reconnexion avec ${re.provider==='google'?'Google':'Discord'} n’a pas abouti. Rien n’a été effacé.`, reconnexion: re.provider };
+    if (re) return { error: tr('rt.oauth.reco', { fourn: re.provider==='google'?'Google':'Discord' }), reconnexion: re.provider };
     return { error: erreurRetourOAuth(e, li?.provider||it?.fournisseur||'', !!li), ...(li?{liaisonRatee:li.provider}:{}) };
   }
 
@@ -3357,7 +3357,7 @@ const consumeAuthRedirect = async () => {
     const intention=lireIntentionOAuth([sessionStorage,localStorage]);
     const fourn=liaison?.provider||reco?.provider||intention?.fournisseur||'';
     const enReco=reco?{reconnexion:reco.provider}:{};
-    if (!verifier) return { error: fourn ? `Cette connexion a commencé sur un autre appareil ou a expiré. ${liaison?`Reclique « Relier ${fourn==='google'?'Google':'Discord'} ».`:`Reclique « Continuer avec ${fourn==='google'?'Google':'Discord'} » ici.`}` : 'Cette connexion a commencé sur un autre appareil ou a expiré. Recommence depuis cet appareil.', ...enReco };
+    if (!verifier) return { error: fourn ? tr(liaison ? 'rt.oauth.ailleursRelier' : 'rt.oauth.ailleursContinuer', { fourn: fourn==='google'?'Google':'Discord' }) : tr('rt.oauth.ailleurs'), ...enReco };
     let r = null;
     for (const c of candidats.slice(0, ESSAIS_MAX)) {
       r = await authCall('token?grant_type=pkce', { auth_code: code, code_verifier: c.v });
@@ -3369,10 +3369,10 @@ const consumeAuthRedirect = async () => {
     oterEssai([sessionStorage, localStorage], '', q.get('vrm_essai') || '');
     // Code déjà servi (double clic, retour arrière), expiré, autre appareil : la phrase, jamais l'anglais.
     if (!r.ok) return { error: r.status === 0 ? r.error : erreurRetourOAuth({ code: r.code || '', description: r.error || '' }, fourn, !!liaison), ...(liaison?{liaisonRatee:liaison.provider}:{}), ...enReco };
-    if(typeof r.json?.access_token!=='string'||!r.json.access_token.trim()||typeof r.json?.user?.id!=='string'||!r.json.user.id.trim())return{error:'La connexion n’a pas pu être vérifiée. Recommence depuis VRM.',...enReco};
-    if(!resultatLiaisonPermis(liaison,r.json))return{error:'La liaison ne correspond pas à ton compte VRM. Ta session a été conservée.'};
+    if(typeof r.json?.access_token!=='string'||!r.json.access_token.trim()||typeof r.json?.user?.id!=='string'||!r.json.user.id.trim())return{error:tr('rt.oauth.pasVerifiee'),...enReco};
+    if(!resultatLiaisonPermis(liaison,r.json))return{error:tr('rt.oauth.liaisonAutre')};
     // (11 nov., lot suppression-oauth) Ce fournisseur ouvre un AUTRE compte : sa session reste.
-    if(!reconnexionPermise(reco,r.json))return{error:`Ce ${reco.provider==='google'?'Google':'Discord'} ouvre un autre compte VRM. Ta session est gardée. Rien n’a été effacé.`,reconnexion:reco.provider};
+    if(!reconnexionPermise(reco,r.json))return{error:tr('rt.oauth.autreCompte',{fourn:reco.provider==='google'?'Google':'Discord'}),reconnexion:reco.provider};
     const recovery=q.get('type')==='recovery';
     if(recovery)RECOVERY_PENDING=true;
     writeSession(sessionFrom(r.json));
@@ -3388,7 +3388,7 @@ const consumeAuthRedirect = async () => {
     // neuve : Supabase vient de la rattacher (même adresse e-mail vérifiée). Pas de
     // second compte — on le DIT une fois, pour qu'il sache comment il est entré.
     const relieAuto=!liaison&&!reco&&!recovery&&!nouveauOAuth?identiteRelieeAuto(r.json.user,fourn):'';
-    if(relieAuto)setTimeout(()=>{try{toast(`${relieAuto==='google'?'Google':'Discord'} est maintenant relié à ton compte VRM (même adresse e-mail).`,'ok');}catch(_){}},2500);
+    if(relieAuto)setTimeout(()=>{try{toast(tr('rt.oauth.relie',{fourn:relieAuto==='google'?'Google':'Discord'}),'ok');}catch(_){}},2500);
     return { ok: true, liaison:liaison?.provider, reconnexion:reco?.provider, recovery, nouveauOAuth, sansCompte, relieAuto };
   }
 
@@ -3396,7 +3396,7 @@ const consumeAuthRedirect = async () => {
   if (at) {
     const type = hash.get('type');
     const valeurDuree=hash.get('expires_in'),duree=valeurDuree===null?3600:Number(valeurDuree);
-    if(!Number.isFinite(duree)||duree<=0||!Number.isFinite(Date.now()+duree*1000)){cleanAuthUrl();return{error:'Ce lien n’est pas utilisable. Redemande un e-mail depuis la connexion.'};}
+    if(!Number.isFinite(duree)||duree<=0||!Number.isFinite(Date.now()+duree*1000)){cleanAuthUrl();return{error:tr('rt.oauth.lienInutilisable')};}
     const sess = {
       access_token: at,
       refresh_token: hash.get('refresh_token') || '',
@@ -3405,7 +3405,7 @@ const consumeAuthRedirect = async () => {
     };
     cleanAuthUrl();
     const me = await fetchMe(at);                        // qui es-tu ?
-    if(typeof me?.id!=='string'||!me.id.trim())return{error:'La connexion n’a pas pu être vérifiée. Recommence depuis VRM.'};
+    if(typeof me?.id!=='string'||!me.id.trim())return{error:tr('rt.oauth.pasVerifiee')};
     // (11 nov., sécurité) Un lien fabriqué par un tiers avec SES jetons ne
     // remplace rien : il faut que CE navigateur ait demandé l'e-mail, et
     // jamais par-dessus le compte d'un autre (src/lienEmail.js).
@@ -3444,7 +3444,7 @@ const fetchMe = async (token) => {
 // Choisir un nouveau mot de passe (après le lien « mot de passe oublié »).
 const authSetPassword = async (password) => {
   const tok=AUTH.session?.access_token,uid=AUTH.session?.user?.id;
-  if(!tok||!uid)return{ok:false,error:'Lien expiré, redemande un email.'};
+  if(!tok||!uid)return{ok:false,error:tr('rt.mdp.lienExpire')};
   const controle=new AbortController(),delai=setTimeout(()=>controle.abort(),20000);
   try {
     const res=await fetch(`${SUPABASE_URL}/auth/v1/user`,{
@@ -3455,10 +3455,10 @@ const authSetPassword = async (password) => {
     const j=await res.json().catch(()=>({}));
     // (7 déc., lot connexion) Compte à double vérification, session aal1 : GoTrue refuse (insufficient_aal).
     if(!res.ok&&(j?.error_code==='insufficient_aal'||/aal2/i.test(String(j?.msg||j?.message||''))))return{ok:false,error:tr('auth.err.mdpDoubleVerif')};
-    if(!res.ok)return{ok:false,error:res.status>=500?'Le changement n’a pas pu être confirmé. Réessaie dans un instant.':j?.msg||j?.message||'Mot de passe refusé.'};
-    if(j?.id!==uid||AUTH.session?.access_token!==tok)return{ok:false,error:'Le changement n’a pas pu être confirmé pour ce compte. Reconnecte-toi avant de continuer.'};
+    if(!res.ok)return{ok:false,error:res.status>=500?tr('rt.mdp.pasConfirme'):(j?.msg||j?.message?erreurAuthLisible(j?.msg||j?.message):tr('rt.mdp.refuse'))};
+    if(j?.id!==uid||AUTH.session?.access_token!==tok)return{ok:false,error:tr('rt.mdp.autreCompte')};
     return{ok:true};
-  }catch(_){return{ok:false,error:'Le changement n’a pas pu être confirmé. Vérifie ta connexion avant de réessayer.'};}
+  }catch(_){return{ok:false,error:tr('rt.mdp.reseau')};}
   finally{clearTimeout(delai);}
 };
 // « Se déconnecter » (un GESTE) déconnecte aussi l'extension de ce Chrome —
@@ -3508,12 +3508,13 @@ const seDeconnecter = async (opts = {}) => {
   };
   const r = await deconnecterSansPerte({
     compter,
-    confirmerSimple: opts.question === false ? null : () => askConfirm(opts.question || { title: 'Se déconnecter ?', desc: 'Tes données restent dans VRM.', ok: 'Se déconnecter', cancel: 'Annuler' }),
-    demander: (n) => askChoix({ title: TEXTES_DECONNEXION.titre(n), desc: TEXTES_DECONNEXION.desc, options: [['envoyer', TEXTES_DECONNEXION.envoyer], ['quand', TEXTES_DECONNEXION.quandMeme]], cancel: 'Annuler' }),
+    confirmerSimple: opts.question === false ? null : () => askConfirm(opts.question || { title: tr('rt.deco.titre'), desc: tr('rt.deco.desc'), ok: tr('rt.deco.ok'), cancel: tr('rt.annuler') }),
+    // (7 déc., revue textes/boutons) les mots de TEXTES_DECONNEXION (module pur, audité seul) dans la langue affichée.
+    demander: (n) => askChoix({ title: tr('rt.deco.attente', { n }), desc: tr('rt.deco.attenteDesc'), options: [['envoyer', tr('rt.deco.envoyer')], ['quand', tr('rt.deco.quandMeme')]], cancel: tr('rt.annuler') }),
     envoyer: () => { try { reprendreSyncMaintenant(); } catch (_) {} },
     attendre: (ms) => new Promise((ok) => setTimeout(ok, ms)),
     deconnecter: authSignOut,
-    dire: (t) => { try { toast(t); } catch (_) {} },
+    dire: (t) => { try { toast(t === TEXTES_DECONNEXION.pasParti ? tr('rt.deco.pasParti') : t); } catch (_) {} },
   });
   return r === 'deconnecte';
 };
