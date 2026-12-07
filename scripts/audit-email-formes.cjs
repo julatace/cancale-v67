@@ -31,7 +31,7 @@ V('Mailgun (stripped)', { sender:DE, recipient:'a@b.fr', subject:SUJET, 'strippe
 
 // Les formes qui passaient à travers.
 const mime = [
-  'Delivered-To: vinted35260@icloud.com',
+  'Delivered-To: boite-d@exemple.test',
   'From: =?UTF-8?B?' + Buffer.from('Chronopost Pickup').toString('base64') + '?= <chronopost@network1.pickup.fr>',
   'To: a@b.fr',
   'Subject: =?UTF-8?Q?Votre_colis_Chronopost_est_arriv=C3=A9_en_consigne_Pickup?=',

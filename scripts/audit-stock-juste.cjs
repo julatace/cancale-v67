@@ -52,7 +52,7 @@ async function main(dir) {
   const S = await imp('src/stockAnnonces.js');
   const Y = await imp('src/cycleArticle.js');
   const G = await imp('src/gesteAnnulable.js');
-  const cle = (n) => { const s = String(n == null ? '' : n).toUpperCase().replace(/[\s\-_.]/g, ''); return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s; };
+  const cle = (n) => { const s = String(n == null ? '' : n).toUpperCase().replace(/[\s\-_.]/g, ''); return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); };
 
   // ── A ───────────────────────────────────────────────────────────────────────
   {

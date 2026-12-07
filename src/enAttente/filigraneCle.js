@@ -180,7 +180,7 @@ export function tuileCle(f, id) {
 // `geometrie` (rendue par une lecture juste de CETTE photo) : la marque est posée ALIGNÉE sur celle qui s'y lit encore (même
 // période, même angle, même décalage, même orientation) — elle la RENFORCE au lieu d'en croiser une seconde (mesuré le 2 déc. :
 // deux grilles du même identifiant décalées se brouillent l'une l'autre après la recompression du site).
-export function poserMarqueCle(rgba, w, h, { cle, id, geometrie = null, amplitude = geometrie ? AMPLITUDE_CLE * RENFORT_CLE : AMPLITUDE_CLE } = {}) {
+export function poserMarqueCle(rgba, w, h, { cle, id, geometrie = null, amplitude = geometrie ? AMPLITUDE_CLE * RENFORT_CLE : AMPLITUDE_CLE, plancher = 1, marge = 0 } = {}) {
   const f = formeDe(cle);
   if (!f || !idValide(id) || !(w > 0) || !(h > 0) || !rgba || rgba.length < w * h * 4) return false;
   const t = tuileCle(f, id), G = f.grille;
@@ -215,13 +215,48 @@ export function poserMarqueCle(rgba, w, h, { cle, id, geometrie = null, amplitud
       const sig = Math.sqrt(Math.max(0, s2 / n - (s / n) * (s / n)));
       // Plancher des aplats proportionnel à la luminance (loi de Weber : un écart d'un niveau se voit sur un fond sombre,
       // pas sur un fond studio clair) — mesuré : grain des aplats ≤ 0,5 % de leur luminance.
-      const plancher = MASQUE_MIN_CLE * Math.max(0.5, Math.min(1.2, (s / n) / 190));
-      const masque = Math.max(plancher, Math.min(MASQUE_MAX_CLE, sig / SIGMA_REF_CLE));
+      const pl = plancher * MASQUE_MIN_CLE * Math.max(0.5, Math.min(1.2, (s / n) / 190)) * AMPLITUDE_CLE / amplitude;
+      const masque = Math.max(pl, Math.min(MASQUE_MAX_CLE, sig / SIGMA_REF_CLE));
       const d = amplitude * masque * v, o = (y * w + x) * 4;
-      for (let c = 0; c < 3; c++) { const z = rgba[o + c] + d; rgba[o + c] = z < 0 ? 0 : z > 255 ? 255 : Math.round(z); }
+      // MARGE AUX EXTRÊMES (2 déc.) : un blanc pur (fond blanchi par « Améliorer », studio surexposé) ou un noir pur rognait la
+      // moitié du signal (255 + d reste 255). Le pixel est d'abord ramené à `marge` du bord (≈ l'amplitude locale : 1 à 3
+      // niveaux, invisible), la marque s'y pose alors entière. Seulement quand la relecture l'exige (`marge` > 0, `ESCALADE_CLE`).
+      const mg = marge > 0 ? Math.min(24, Math.ceil(amplitude * masque * marge)) : 0;
+      for (let c = 0; c < 3; c++) { let b = rgba[o + c]; if (b > 255 - mg) b = 255 - mg; else if (b < mg) b = mg; const z = b + d; rgba[o + c] = z < 0 ? 0 : z > 255 ? 255 : Math.round(z); }
     }
   }
   return true;
+}
+
+// ── POSER EN DERNIER, PUIS RELIRE (2 déc., décision de Julien : « l'app fait les retouches, la marque se pose en dernier,
+// juste avant l'envoi, puis se relit ») ─────────────────────────────────────────────────────────────────────────────────
+// `rgba` : les pixels FINIS (toutes les retouches de l'app faites), SANS la marque de ce passage. `simuler(px, w, h)` rend les
+// formes que le site servira de cette photo (l'export de l'app puis la recompression du site : JPEG, côté 800…) —
+// [{ rgba, w, h }]. La marque est posée, chaque forme relue avec SA clé ; une forme qui ne rend pas CET identifiant ⇒ la marque
+// est reposée plus forte (d'abord dans la texture, où elle ne se voit pas, puis sur les aplats), au plus `ESCALADE_CLE`.
+// Rend { ok: true, pas, amplitude } (rgba = la photo marquée et VÉRIFIÉE) · { ok: false, raison } (rgba inchangé : la photo
+// ne part pas marquée sans preuve — l'appelant le dit). `geometrie` : renforcer une marque qui se lit encore (alignée).
+// [× amplitude dans la texture, × plancher des aplats, marge aux extrêmes] — mesuré le 2 déc. (scripts/bancs/marque-stress.cjs,
+// chaînes « verifiee ») : la plupart des photos passent au pas 0 (la marque d'avant, inchangée) ; un fond blanchi par « Améliorer »
+// demande la marge ; les pas suivants ne servent qu'aux photos presque entièrement unies.
+export const ESCALADE_CLE = Object.freeze([[1, 1, 0], [1, 1, 0.6], [1.2, 1.3, 1], [1.5, 1.6, 1.3], [2, 2.2, 1.6]]);
+export async function marquerVerifie(rgba, w, h, { cle, id, simuler, geometrie = null } = {}) {
+  if (!formeDe(cle) || !idValide(id) || typeof simuler !== 'function') return { ok: false, raison: 'parametres' };
+  const base = new Uint8ClampedArray(rgba);
+  const a0 = geometrie ? AMPLITUDE_CLE * RENFORT_CLE : AMPLITUDE_CLE;
+  let dernier = null;
+  for (let pas = 0; pas < ESCALADE_CLE.length; pas++) {
+    const [ka, kp, km] = ESCALADE_CLE[pas], px = new Uint8ClampedArray(base);
+    if (!poserMarqueCle(px, w, h, { cle, id, geometrie, amplitude: a0 * ka, plancher: kp, marge: km })) return { ok: false, raison: 'pose' };
+    let formes = null; try { formes = await simuler(px, w, h); } catch (_) { formes = null; }
+    if (!Array.isArray(formes) || !formes.length) return { ok: false, raison: 'simulation' };
+    const lus = formes.map((v) => (v && v.rgba ? lireMarqueCle(v.rgba, v.w, v.h, cle) : { etat: 'rien' }));
+    // Un AUTRE identifiant lu (jamais attendu) ⇒ on s'arrête : rien n'est posé, c'est dit.
+    if (lus.some((l) => l.etat === 'lu' && l.id !== id)) return { ok: false, raison: 'autre' };
+    dernier = lus;
+    if (lus.every((l) => l.etat === 'lu' && l.id === id)) { rgba.set(px); return { ok: true, pas, amplitude: a0 * ka, plancher: kp, marge: km }; }
+  }
+  return { ok: false, raison: 'illisible', scores: (dernier || []).map((l) => l.score) };
 }
 
 // ── LIRE (version 2) ──────────────────────────────────────────────────────────
@@ -628,6 +663,20 @@ function lireMarqueCleV1(rgba, w, h, cle) {
   return dernier;
 }
 
+// ── L'ACCORD DES PHOTOS D'UNE MÊME ANNONCE (1er déc., republier-main ; version 2 le 2 déc.) ─────────────────────────
+// Toutes les photos d'une annonce publiée par VRM portent la MÊME marque. L'extension en lit jusqu'à 3 ; l'annonce est
+// reconnue si au moins une lecture est INTÈGRE (somme de 40 bits juste + synchro) et qu'AUCUNE n'en contredit une autre.
+// Deux identifiants différents ⇒ { id: null, raison: 'contradiction' } (l'extension range « x » : pas su, rien n'est relié).
+// La lecture COMBINÉE de la version 1 (coefficients additionnés) n'existe plus : la version 2 lit chaque photo seule avec
+// une somme de 40 bits ; une addition de coefficients n'ajouterait que des faux possibles.
+export function accordMarques(lectures) {
+  const l = (Array.isArray(lectures) ? lectures : []).filter((x) => x && typeof x === 'object');
+  const lus = l.filter((x) => x.etat === 'lu' && idValide(Number(x.id))).map((x) => Number(x.id));
+  const distincts = [...new Set(lus)];
+  if (distincts.length > 1) return { id: null, raison: 'contradiction' };
+  if (distincts.length === 1) return { id: distincts[0], par: lus.length >= 2 ? 'deux' : 'une' };
+  return { id: null, raison: 'rien' };
+}
 // Le code rangé par la lecture (`photo_marque_*`) pour une marque À CLÉ : « k » + l'identifiant (jamais confondu avec un N°
 // lu par l'ancienne marque, qui reste un nombre seul).
 export const codeMarqueCle = (id) => (idValide(id) ? 'k' + id : '');

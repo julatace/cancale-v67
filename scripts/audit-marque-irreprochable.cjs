@@ -20,12 +20,19 @@
 //    R2  deux identifiants sur les photos d'une annonce (« x ») ⇒ pas su ; une annonce SANS marque ⇒ rien (numérotation
 //        classique : « une annonce sans numéro en reçoit un ») ;
 //    Q1  l'invisibilité : PSNR ≥ 40 dB, grain d'un fond uni ≤ 0,6 % de sa luminance (loi de Weber).
-//  `--mutation` : sept mutations (dans des COPIES de la règle) — grille retirée, miroir retiré, correction d'erreurs remplacée par
+//    D1  (2 déc., « la marque EN DERNIER, puis relue ») `marquerVerifie` : une photo au fond BLANC PUR (fond blanchi par
+//        « Améliorer ») que la marque simple ne passe pas à travers le « site » simulé est RENFORCÉE jusqu'à se relire ; une forme
+//        illisible ⇒ { ok: false } et la photo INCHANGÉE (jamais « marquée » sans preuve) ; un autre identifiant lu ⇒ refus ;
+//        une photo ordinaire passe au premier pas (la marque d'avant, inchangée).
+//    W1  chaque chemin de l'app qui marque passe par la marque vérifiée : préparation et studio (photos.js), Republier à la
+//        main (le Worker et son repli), Republier de l'extension (marqueApresReglage).
+//  `--mutation` : dix mutations (dans des COPIES de la règle) — grille retirée, miroir retiré, correction d'erreurs remplacée par
 //  une simple répétition, somme de 40 bits retirée, alignement ignoré, photo d'un autre dossier remarquée, copie de l'extension modifiée — chacune
 //  doit ROUGIR l'audit ; rend 0 seulement si toutes rougissent.
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), path = require('path'), os = require('os'), url = require('url');
 const RACINE = path.join(__dirname, '..');
+const SITE_K = 0.6, SITE_Q = 3, SITE_T = 0;   // D1 : le « site » simulé (réduit à 60 %, quantifié à 3 niveaux)
 const REGLE = path.join(RACINE, 'src', 'enAttente', 'filigraneCle.js');
 const BG = path.join(RACINE, 'vinted-sync-extension', 'background.js');
 const DOSSIER = path.join(RACINE, 'src', 'enAttente', 'marqueDossier.js');
@@ -40,6 +47,9 @@ const MUTATIONS = {
   dossier: { f: 'dossier', sections: ['S1'], av: "  if (lu.etat === 'lu' && lu.id !== d.id) return { img, etat: 'conflit' };\n", ap: '' },
   alignement: { f: 'regle', sections: ['A1'], av: '  const g = geometrie, M = G * SB', ap: '  const g = null, M = G * SB' },
   copie: { f: 'bg', sections: ['C1'], av: 'export const BITS_MAC_CLE = 40;', ap: 'export const BITS_MAC_CLE = 40;' },
+  verification: { f: 'regle', sections: ['D1'], av: "    if (lus.every((l) => l.etat === 'lu' && l.id === id)) {", ap: '    if (true) {' },
+  marge: { f: 'regle', sections: ['D1'], av: '      const mg = marge > 0 ?', ap: '      const mg = false ?' },
+  cablage: { f: 'texte', sections: ['W1'], fichier: 'src/enAttente/photos.js', av: 'v = await marquerPixelsVerifies(d.data', ap: 'v = { ok: K_POSE(d.data' },
 };
 
 async function charger(fichier, remplacements) {
@@ -119,6 +129,45 @@ async function audit(mut) {
       const g = () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * Math.PI * r()); let n = 0;
       for (let t = 0; t < 300; t++) { const info = Array.from({ length: N_INFO }, () => (r() < 0.5 ? 1 : 0)); const d = viterbi(coder(info).map((x) => (x ? 1 : -1) + g())); if (d.every((x, i) => x === info[i])) n++; }
       dit(n >= 270, `E1 · correction d’erreurs : ${n}/300 mots justes sous un bruit d’écart-type 1 (≥ 270)`); }
+  }
+  if (sec('D1')) {
+    // Le « site » simulé en JS (aucun encodeur ici) : réduit à 60 %, puis un grain de quantification (arrondi à 4 niveaux près,
+    // tramé) — il efface une marque faible sur un aplat, comme le JPEG du site.
+    const site = (p) => { const r = transformer(p, Math.round(p.w * SITE_K), Math.round(p.h * SITE_K), (X, Y) => [X / SITE_K, Y / SITE_K]); const q = rnd(5);
+      for (let i = 0; i < r.data.length; i++) if (i % 4 !== 3) r.data[i] = Math.round((r.data[i] + (q() - 0.5) * SITE_T) / SITE_Q) * SITE_Q; return r; };
+    const blanc = (() => { const w = 600, h = 800, d = new Uint8ClampedArray(w * h * 4).fill(255); const r = rnd(11);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (((x - 300) / 170) ** 2 + ((y - 430) / 90) ** 2 < 1) { d[i] = 30; d[i + 1] = 140; d[i + 2] = 90; } }
+      return { w, h, data: d }; })();
+    const simple = marque(blanc, 4321), lsimple = lit(site(simple));
+    const q = copie(blanc), v = await K.marquerVerifie(q.data, q.w, q.h, { cle: CLE, id: 4321, simuler: async (d, w, h) => { const s = site({ w, h, data: d }); return [{ rgba: s.data, w: s.w, h: s.h }]; } });
+    const lv = lit(site(q));
+    dit(!(lsimple.etat === 'lu' && lsimple.id === 4321) && v.ok && v.pas > 0 && lv.etat === 'lu' && lv.id === 4321,
+      'D1 · fond BLANC PUR : la marque simple ne passe pas le « site » ; la marque VÉRIFIÉE est renforcée et s’y relit', JSON.stringify({ simple: lsimple.etat, v, relue: lv.etat }));
+    { // La MARGE aux extrêmes : sur un blanc pur, la marque (marge demandée) se pose ENTIÈRE, des deux côtés d'un fond ramené
+      // d'un à trois niveaux — sans elle, la moitié positive est rognée à 255.
+      const wb = { w: 400, h: 400, data: new Uint8ClampedArray(400 * 400 * 4).fill(255) };
+      K.poserMarqueCle(wb.data, wb.w, wb.h, { cle: CLE, id: 4321, marge: 1 });
+      const v = []; for (let i = 0; i < wb.data.length; i += 4) v.push(wb.data[i]); v.sort((a, b) => a - b);
+      const med = v[v.length >> 1], dessus = v.filter((x) => x > med).length / v.length, dessous = v.filter((x) => x < med).length / v.length;
+      dit(dessus >= 0.25 && dessous >= 0.25 && med >= 250, `D1 · blanc pur, marge demandée : la marque des deux côtés (${(100 * dessous).toFixed(0)} % dessous, ${(100 * dessus).toFixed(0)} % dessus), fond ramené à ${med}`); }
+    const q2 = copie(base), avant = Buffer.from(q2.data);
+    const v2 = await K.marquerVerifie(q2.data, q2.w, q2.h, { cle: CLE, id: 4321, simuler: async (d, w, h) => [{ rgba: new Uint8ClampedArray(w * h * 4).fill(128), w, h }] });
+    dit(!v2.ok && Buffer.from(q2.data).equals(avant), 'D1 · forme du site illisible ⇒ { ok: false } et la photo INCHANGÉE (jamais « marquée » sans preuve)', JSON.stringify(v2));
+    const q3 = copie(base), v3 = await K.marquerVerifie(q3.data, q3.w, q3.h, { cle: CLE, id: 4321, simuler: async () => [{ rgba: mk.data, w: mk.w, h: mk.h }] });
+    dit(!v3.ok && v3.raison === 'autre', 'D1 · la forme relue porte un AUTRE identifiant ⇒ refus', JSON.stringify(v3));
+    const q4 = copie(base), v4 = await K.marquerVerifie(q4.data, q4.w, q4.h, { cle: CLE, id: 4321, simuler: async (d, w, h) => [{ rgba: d, w, h }] });
+    const ref4 = marque(base, 4321);
+    dit(v4.ok && v4.pas === 0 && Buffer.from(q4.data).equals(Buffer.from(ref4.data)), 'D1 · photo ordinaire : vérifiée au premier pas, pixels IDENTIQUES à la marque d’avant', JSON.stringify(v4));
+  }
+  if (sec('W1')) {
+    const lire = (f) => { let t = fs.readFileSync(path.join(RACINE, f), 'utf8'); if (m && m.f === 'texte' && m.fichier === f) t = t.replace(m.av, m.ap); return t.replace(/\/\/.*$/gm, ''); };
+    const ph = lire('src/enAttente/photos.js'), tr = lire('src/republierMainTravail.js'), rp = lire('src/ecrans/Republier.jsx'), bg = lire('vinted-sync-extension/background.js');
+    const fn = (t, nom) => { const i = t.indexOf(nom); if (i < 0) return ''; let j = t.indexOf('\n}', i); return t.slice(i, j < 0 ? undefined : j); };
+    dit(/marquerPixelsVerifies\(d\.data/.test(fn(ph, 'export async function marquerPhotosCle')) && !/poserMarqueCle\(/.test(fn(ph, 'export async function marquerPhotosCle')), 'W1 · préparation et studio (marquerPhotosCle) : la marque VÉRIFIÉE, aucune pose nue');
+    dit(/marquerPixelsVerifies\(/.test(tr) && !/poserMarqueCle\(/.test(tr), 'W1 · Republier à la main, Worker : la marque VÉRIFIÉE');
+    dit(/marquerPixelsVerifies\(/.test(fn(rp, 'async function marquerOctets')) && !/poserMarqueCle\(/.test(rp), 'W1 · Republier à la main, repli sans Worker : la marque VÉRIFIÉE');
+    const ma = fn(bg, 'async function marqueApresReglage');
+    dit(/FILIGRANE_CLE\.marquerVerifie\(/.test(ma) && !/poserMarqueCle\(/.test(ma), 'W1 · Republier de l’extension (marqueApresReglage) : la marque VÉRIFIÉE');
   }
   if (sec('A1')) {
     // Une photo REFAITE (recadrée, réduite) dont la marque se lit encore : la marque reposée s'ALIGNE sur elle (corrélation

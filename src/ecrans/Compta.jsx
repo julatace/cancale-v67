@@ -16,7 +16,8 @@ import { fusion3 } from '../fusionNuage.js';
 import { EtatPanne } from '../composants/EtatPanne.jsx';
 import { L, VERBES, PAS_SU } from '../libelles.js';
 import { dateVenteVc } from '../../api/_lib/vestiaire-regle.js';
-import { compteDeVente, exclusNormes } from '../../api/_lib/comptes-exclus.js';
+import { compteDeVente, exclusNormes, excluAutreDe, CLE_COMPTES_EXCLUS } from '../../api/_lib/comptes-exclus.js';
+import { achatsAutresPourRelier } from '../achatsAutresRelier.js';
 import { nomCompteLie } from '../comptesLies.js';
 import { avecVentesEmail } from '../venteEmailFraiche.js';
 import { indexRecusParTransaction } from '../../api/_lib/recu-achat.js';
@@ -53,6 +54,7 @@ import { gesteCorbeille, lireVentesImportees } from '../App.jsx';   // (10 nov.,
 import { LiveStatsCarte, REGLES_CARTE, useSourcesCarte, ArgentAVenirCarte, useNumAVenir } from '../App.jsx';
 // (11 nov., lot rapport-mois) « Rapport du mois » : le PDF (src/rapportMois.js), les lectures de catégories partagées.
 import { AUTH, lireExtrasRepartition } from '../App.jsx';
+import { lireEbayTous } from '../App.jsx';   // (1er déc., tout-compter-2) ses achats eBay rangés (`ebay_achats{suffixe}`)
 import { oublierReglageMontage } from '../App.jsx';   // (11 nov., intégration) l'écriture directe de la fiche oublie la lecture gardée
 import { moisRapportParDefaut, moisRapportChoix, donneesRapportMois, pdfRapportMois, nomFichierRapport, bornesMois, libelleMoisRapport } from '../rapportMois.js';
 import { margeParPlateforme } from '../margePlateforme.js';
@@ -1695,7 +1697,7 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
     ];
     const attente = lbcCoqueLu === undefined || ebayCommandes === undefined || ventesVc === undefined;
     // (1er nov., audits A2/A10) Les ventes dont l'argent ne se lit pas : dites, jamais 0 €.
-    return { etat: 'lu', vendu: vf.lignes, finalise, recu, aDater, venduSansDate: vf.sansDate, venduEbayEcartees: vf.ecartees || 0, finSansDate, manque, attente, venduNonComptees: vf.nonComptees || [], recuNonComptees: (decl.ecartees || []).filter((x) => x && x.manque) };
+    return { etat: 'lu', vendu: vf.lignes, finalise, recu, aDater, nDatees: versements ? decl.lignes.length : 0, venduSansDate: vf.sansDate, venduEbayEcartees: vf.ecartees || 0, finSansDate, manque, attente, venduNonComptees: vf.nonComptees || [], recuNonComptees: (decl.ecartees || []).filter((x) => x && x.manque) };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ventes, ventesVendu, ko, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, versements, accounts, tick, datesLbc, ventesVc, excluAutre, decAilleurs]);
   const lignes = calc.etat === 'lu' ? caParPeriodes({ vendu: calc.vendu, finalise: calc.finalise, recu: calc.recu }, periode, 6) : null;
@@ -1778,7 +1780,7 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
               {!calc.manque.length && calc.attente && <div>{tr('compta.leboncoinEbayLit')}</div>}
               {versements === null && <div>{tr('compta.datesVersementVinted')}</div>}
               {/* (15 nov., 5.390) Plus « N ventes finalisées sans date de versement » : la ligne discrète, sans geste. */}
-              {calc.aDater.length > 0 && <LigneDatesVersement avecDelai={extSait('versementsauto') === 'ok'} as="div" ad={{ n: calc.aDater.length, raisons: [{ cle: 'vinted-detail', n: calc.aDater.filter((l) => l && l.plateforme === 'Vinted').length }] }} style={{ fontSize: 'inherit' }}/>}
+              {calc.aDater.length > 0 && <LigneDatesVersement avecDelai={extSait('versementsauto') === 'ok'} as="div" ad={{ n: calc.aDater.length, total: calc.aDater.length + (Number(calc.nDatees) || 0), raisons: [{ cle: 'vinted-detail', n: calc.aDater.filter((l) => l && l.plateforme === 'Vinted').length }] }} style={{ fontSize: 'inherit' }}/>}
               {calc.venduSansDate > 0 && <div>{tr('versement.lbcSans', { n: calc.venduSansDate })}</div>}
               {/* (2 nov., audit des données G1) La commande eBay au montant pas lu est dans « non comptées » ci-dessous (une phrase, §7). */}
               {/* (1er nov., audits A2/A10) Des ventes faites dont l'argent ne se lit pas : dans AUCUNE colonne, dites (jamais 0 €). */}
@@ -2020,7 +2022,26 @@ const lireAchatsRegistre = async () => {
   ]);
   if (!Array.isArray(lignes)) return null;
   const login = new Map((Array.isArray(comptesV) ? comptesV : []).map((c) => [String(c.vinted_user_id), String(c.login || '')]));
-  return lignes.flatMap((r) => { const k = /^harvest_(\d+)_orders_purchased$/.exec(String((r && r.id) || '')); const uid = k ? k[1] : ''; return (Array.isArray(r && r.orders) ? r.orders : []).map((o) => ({ ...o, _uid: uid, compte: login.get(uid) || uid })); });
+  const out = lignes.flatMap((r) => { const k = /^harvest_(\d+)_orders_purchased$/.exec(String((r && r.id) || '')); const uid = k ? k[1] : ''; return (Array.isArray(r && r.orders) ? r.orders : []).map((o) => ({ ...o, _uid: uid, compte: login.get(uid) || uid })); });
+  // (1er déc., tout-compter — Julien : « comptabilise toutes les ventes, les achats ») Les achats LEBONCOIN (`lbc_ventes`,
+  // côté acheteur `isSeller === false`) et VESTIAIRE (`vc_achats`), projetés, sous LA forme de la feuille « Relier un achat »
+  // (`achatsAutresPourRelier`). Portés À CÔTÉ des achats Vinted (`_autres`) : `null` = pas lus (le registre le NOMME).
+  // (1er déc., tout-compter-2) + ses achats eBAY, rangés par le serveur (`ebay_achats{suffixe}`, chaque compte actif, PROJETÉS) :
+  // un compte illisible ⇒ « eBay » nommé dans ce qui manque (jamais compté vide).
+  const [lbc, vc, eb] = await Promise.all([
+    lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_ventes&select=ventes:data->ventes`).catch(() => null),
+    lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_achats&select=achats:data->achats`).catch(() => null),
+    lireEbayTous('ebay_achats', 'achats:data->achats', 'achats').catch(() => null),
+  ]);
+  const lbcAchats = Array.isArray(lbc) ? Object.values((lbc[0] && lbc[0].ventes) || {}) : null;
+  const vcAchats = Array.isArray(vc) ? ((vc[0] && vc[0].achats) || {}) : null;
+  const ebayAchats = eb && !eb.illisibles.length ? eb.items : null;
+  const brutLbc = new Map((lbcAchats || []).filter((x) => x && x.txId != null).map((x) => ['lbc:' + String(x.txId).trim(), x]));
+  out._autres = {
+    achats: achatsAutresPourRelier({ lbcAchats, vcAchats, ebayAchats, annulee: lbcAnnulee }).map((o) => ({ ...o, _brut: brutLbc.get(String(o.transaction_id)) || null })),
+    manque: [...(lbcAchats ? [] : ['Leboncoin']), ...(vcAchats ? [] : ['Vestiaire']), ...(ebayAchats ? [] : ['eBay'])],
+  };
+  return out;
 };
 // Le registre des achats d'une période : UNE écriture pour la carte « Registres » et
 // « Exporter pour mon comptable » (9 nov.) — mêmes fiches, mêmes reçus, mêmes comptes écartés.
@@ -2036,6 +2057,10 @@ const registreAchatsDe = ({ achats, recus, periode, panelOff }) => {
     ventilationDe: (tx) => { const r = index.get(String(tx)); return r ? ventilationRecuAchat(r.texte) : null; },
     exclu: (o) => compteEcarteChoix(o && o._uid, hAcc, panelOff || {}), montantHors: prixAchatHorsNombre, sourceHors: libelleSourceAchat,
     gros: lireRegistre(load(CLE_FOURNISSEURS, null)), cleNum,
+    // (1er déc., tout-compter) Leboncoin et Vestiaire : un compte qu'il a écarté (Paramètres → Comptes liés) n'entre pas
+    // (son choix seul : l'offre Solo borne les comptes VENDEURS, jamais les achats).
+    autres: (achats && achats._autres && achats._autres.achats) || [], autresManque: achats && achats._autres ? achats._autres.manque : [],
+    excluAutre: excluAutreDe(load(CLE_COMPTES_EXCLUS, {}), null),
     manque: recus === null ? ['reçus d’achat'] : [] });
 };
 // Les recettes d'une période : la carte « Registres » et l'export comptable (même lecture).
@@ -2556,6 +2581,7 @@ function Dac7ComptesCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acco
   };
   return <Dac7Comptes R={R} annee={annee} annees={annees} onAnnee={setAnnee} emails={emails} blocages={blocages} onExport={exporter} enCours={enCours} />;
 }
+let _spdpOuvert = false;
 function FacturationElectroniqueCarte({ data, maj, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts }) {
   // (3 nov.) Les ventes déclarables : la lecture partagée avec les registres (`useDeclarablesCompta`).
   const { calc, versements } = useDeclarablesCompta({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts });
@@ -2582,6 +2608,9 @@ function FacturationElectroniqueCarte({ data, maj, lbcVentes, lbcCoqueLu, ebayCo
   // ── SUPER PDP : SA connexion (le navigateur ne relit jamais ses identifiants)
   // Trois états : `undefined` en cours · `null` pas su · l'objet du serveur.
   const [spdp, setSpdp] = React.useState(undefined);
+  // (1er déc.) Le formulaire Super PDP, ouvert sur son toucher — et qui le RESTE si la carte se remonte (relecture).
+  const [spOuvert, setSpOuvertEtat] = React.useState(() => _spdpOuvert);
+  const setSpOuvert = (v) => { _spdpOuvert = !!v; setSpOuvertEtat(!!v); };
   const relireSpdp = React.useCallback(() => lireSuperPdp(enTeteSession()).then((j) => setSpdp(j)), []);
   React.useEffect(() => { let mort = false; lireSuperPdp(enTeteSession()).then((j) => { if (!mort) setSpdp(j); }); return () => { mort = true; }; }, []);
   const [spEnv, setSpEnv] = React.useState('sandbox');
@@ -2686,7 +2715,8 @@ function FacturationElectroniqueCarte({ data, maj, lbcVentes, lbcCoqueLu, ebayCo
           {chip('doc')}
           <div style={{ flex: '1 1 200px', minWidth: 0 }}>
             <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{tr('compta.facturationElectronique')}</div>
-            <div className="vrm-aide" style={{ fontSize: 11, color: C.muted, marginTop: 1 }}>{tr('compta.connecteSuperPdp')}</div>
+            {/* (1er déc. — Julien : « beaucoup trop de texte dans "facturation électronique" ») UNE phrase ; le reste sous « Pourquoi ? ». */}
+            <div data-fe-phrase="" style={{ fontSize: 13, color: C.muted, marginTop: 2, lineHeight: 1.45 }}>{tr('fe.phrase')} <Pourquoi>{tr('fe.pourquoi')}</Pourquoi></div>
           </div>
           <select value={ym} onChange={(e) => { setYm(e.target.value); setMsg(''); }} aria-label={tr('achats.mois')} data-fe-mois
             style={{ border: `1px solid ${C.border}`, background: C.bg, color: C.text, borderRadius: 12, padding: '8px 10px', fontSize: 13, fontFamily: 'inherit', fontWeight: 600 }}>
@@ -2694,22 +2724,9 @@ function FacturationElectroniqueCarte({ data, maj, lbcVentes, lbcCoqueLu, ebayCo
           </select>
         </div>
 
-        <div className="vrm-fe-trois" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', borderBottom: `1px solid ${C.border}` }}>
-          {[
-            ['Ce que VRM prépare', 'Une facture électronique par vente, et le récap du mois de tes ventes aux particuliers.'],
-            ["Où l'envoyer", "Super PDP : connecte TON compte ci-dessous. Ailleurs : dépose-les toi-même."],
-            ['À partir de quand', 'Septembre 2027 pour les micro-entreprises — à vérifier sur impots.gouv.fr.'],
-          ].map(([t, d], i) => (
-            <div key={t} data-fe-explique={i} style={{ padding: '12px 16px', borderTop: `1px solid ${C.border}`, marginTop: -1 }}>
-              <div style={{ fontSize: 13, color: C.muted, fontWeight: 600 }}>{t}</div>
-              <div style={{ fontSize: 13, color: C.text, lineHeight: 1.5, marginTop: 4 }}>{d}</div>
-            </div>
-          ))}
-        </div>
-
         {/* ── SUPER PDP : SON compte ── */}
         <div data-spdp data-spdp-etat={spdp === undefined ? 'encours' : spdp === null ? 'passu' : spdp.connecte ? 'connecte' : spdp.illisible ? 'illisible' : 'deconnecte'} style={{ padding: '14px 16px', borderBottom: `1px solid ${C.border}` }}>
-          <div style={{ fontSize: 13, color: C.muted, fontWeight: 600 }}>{tr('compta.plateformeAgreeeSuper')}</div>
+          {spdp && spdp.connecte ? <div style={{ fontSize: 13, color: C.muted, fontWeight: 600 }}>{tr('compta.plateformeAgreeeSuper')}</div> : null}
           {spdp === undefined && <div style={{ fontSize: 13, color: C.muted, marginTop: 8 }}>{tr('compta.jeLisConnexion')}</div>}
           {spdp === null && <div style={{ fontSize: 13, color: C.muted, marginTop: 8, lineHeight: 1.55 }}>{tr('compta.connexionSuperPdp')} <button type="button" onClick={() => { setSpdp(undefined); relireSpdp(); }} className="sb-touche" style={{ ...btn2(true), padding: '4px 10px', marginLeft: 4 }}>{tr('ranger.reessayer')}</button></div>}
           {spdp && spdp.connecte && <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 8 }}>
@@ -2719,7 +2736,12 @@ function FacturationElectroniqueCarte({ data, maj, lbcVentes, lbcCoqueLu, ebayCo
             </div>
             <button type="button" data-spdp-deconnecter disabled={!!spOccupe} onClick={deconnecterSpdp} className="sb-touche" style={btn2(!spOccupe)}>{spOccupe === 'deconnexion' ? '…' : tr('annonces.deconnecter2')}</button>
           </div>}
-          {spdp && !spdp.connecte && <div style={{ marginTop: 8 }}>
+          {/* Pas connecté : une ligne calme et un bouton ; le formulaire s'ouvre sur SON toucher. */}
+          {spdp && !spdp.connecte && !spOuvert && <div data-spdp-ferme="" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <span style={{ flex: '1 1 180px', fontSize: 13, color: C.text }}>{tr('fe.pasConnecte')}</span>
+            <button type="button" data-spdp-ouvrir="" onClick={() => setSpOuvert(true)} className="sb-touche" style={{ ...btn2(true), minHeight: 44 }}>{tr('fe.connecter')}</button>
+          </div>}
+          {spdp && !spdp.connecte && spOuvert && <div style={{ marginTop: 8 }}>
             {spdp.illisible && <div data-spdp-illisible style={{ fontSize: 13, color: C.text, lineHeight: 1.5, marginBottom: 8 }}>{tr('compta.connexionSuperPdp2')}</div>}
             {spdp.coffre === false && <div style={{ fontSize: 13, color: C.text, lineHeight: 1.5, marginBottom: 8 }}>{tr('compta.serveurCoffreConfigure')}</div>}
             <div style={{ fontSize: 13, color: C.muted, lineHeight: 1.5 }}>{tr('compta.colleIdentifiantSecret')} <Pourquoi label={tr('compta.trouver')}>{tr('compta.dansEspaceDeveloppeur')}</Pourquoi></div>
@@ -4135,7 +4157,12 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     sous: x && x.valeur == null ? (raisonCourte(x) || tr('v2.ar.pasSu')) : '' });
   const faits = [
     fait('dispo', tr('v2.ar.dispo'), v('dispo'), () => ouvrirRepliCompta('compta-porte-monnaie')),
-    fait('attente', tr('v2.ar.attente'), v('attente'), () => ouvrirArgentAVenir()),
+    // (1er déc., un client sans commandes lues) « En attente » se calcule sur les ventes en cours : pas sues ⇒ « — ». Le
+    // porte-monnaie LU chez Vinted (`pending_balance`, la ligne billing de chaque compte) dit pourtant ce qui attend : montré
+    // sous SON nom (« En attente chez Vinted »), jamais comme l'argent à venir des ventes, et seulement s'il a été lu.
+    (() => { const a = v('attente'), L = S.live; if (a && a.valeur == null && L && L.walletAttente != null && Number.isFinite(Number(L.walletAttente)))
+      return { ...fait('attente', tr('v2.ar.attenteVinted'), { valeur: Number(L.walletAttente), partiel: false }, () => ouvrirRepliCompta('compta-porte-monnaie')), source: 'porte-monnaie' };
+      return fait('attente', tr('v2.ar.attente'), a, () => ouvrirArgentAVenir()); })(),
     netConnu != null
       ? { id: 'benefice', l: tr('cr.beneficeConnu'), v: somme(netConnu), cents: String(Math.round(netConnu * 100)), connu: true, nCout: Bn.nCout, n: Bn.n, onClick: () => ouvrirRepliCompta('compta-benefice'), sous: '' }
       : brut
