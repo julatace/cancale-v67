@@ -54847,7 +54847,7 @@ async function tiersCompteRendu() {
 //   · Pause, Reprendre, Arrêter ; la reprise repart de l'étape, de l'onglet et de la rangée notés ici ; une commande
 //     déjà rangée complète et FINIE (terminée ou annulée, n° de transaction et d'article lus) n'est pas rouverte.
 //   · Rien d'écrit chez l'outil ni chez Vinted ; aucun onglet vinted.fr exigé.
-const TIERS_PARCOURS = 'vrmTiersParcours';   // { etat, tabId, code, etape, onglet, ligne, lus, debut, maj, fin }
+const TIERS_PARCOURS = 'vrmTiersParcours';   // { etat, tabId, code, etape, onglet, page, ligne, lus, debut, maj, fin }
 const TIERS_ETAPES = [
   { id: 'comptes', chemin: '/accounts', commandes: false },
   { id: 'achats', chemin: '/purchases', commandes: true },
@@ -54877,7 +54877,7 @@ async function tiersParcours(msg, sender) {
     const etape = reprise ? Math.min(Number(reprise.etape) || 0, TIERS_ETAPES.length - 1) : 0;
     const url = TIERS_PARCOURS_ORIGINE + TIERS_ETAPES[etape].chemin;
     if (!vivant) { try { const t = await chrome.tabs.create({ url, active: true }); tabId = t && t.id; } catch (_) { return { ok: false, code: 'onglet' }; } }
-    const v = { etat: 'marche', tabId, code: 't3', etape, onglet: reprise ? Number(reprise.onglet) || 0 : 0, ligne: reprise ? Number(reprise.ligne) || 0 : 0, lus: reprise ? Number(reprise.lus) || 0 : 0, debut: reprise ? reprise.debut : Date.now(), maj: Date.now() };
+    const v = { etat: 'marche', tabId, code: 't3', etape, onglet: reprise ? Number(reprise.onglet) || 0 : 0, page: reprise ? Number(reprise.page) || 0 : 0, ligne: reprise ? Number(reprise.ligne) || 0 : 0, lus: reprise ? Number(reprise.lus) || 0 : 0, debut: reprise ? reprise.debut : Date.now(), maj: Date.now() };
     await tiersParcoursPoser(v);
     if (vivant) { try { await chrome.tabs.update(tabId, { url, active: true }); } catch (_) {} }
     noterDiag('tiers_parcours_' + quoi);
@@ -54894,14 +54894,14 @@ async function tiersParcours(msg, sender) {
     if (!p || p.etat === 'fini' || ongletDe() == null || ongletDe() !== p.tabId) return { ok: true, go: false };
     if (!(await tiersActif())) return { ok: true, go: false };
     const e = TIERS_ETAPES[Math.min(Number(p.etape) || 0, TIERS_ETAPES.length - 1)];
-    return { ok: true, go: p.etat === 'marche', etat: p.etat, etape: p.etape, nEtapes: TIERS_ETAPES.length, id: e.id, chemin: e.chemin, commandes: e.commandes, onglet: p.onglet || 0, ligne: p.ligne || 0, lus: p.lus || 0, finies: e.commandes ? await tiersFinies(p.code || 't3') : [] };
+    return { ok: true, go: p.etat === 'marche', etat: p.etat, etape: p.etape, nEtapes: TIERS_ETAPES.length, id: e.id, chemin: e.chemin, commandes: e.commandes, onglet: p.onglet || 0, page: p.page || 0, ligne: p.ligne || 0, lus: p.lus || 0, finies: e.commandes ? await tiersFinies(p.code || 't3') : [] };
   }
   // Le point de reprise (onglet, rangée) et l'étape finie — seulement de l'onglet dédié.
   if (quoi === 'avance' || quoi === 'etapeFinie') {
     if (!p || ongletDe() == null || ongletDe() !== p.tabId) return { ok: false, code: 'onglet' };
     const v = { ...p, maj: Date.now() };
-    if (quoi === 'avance') { v.onglet = Math.max(0, Math.min(99, Number(msg.onglet) || 0)); v.ligne = Math.max(0, Math.min(5000, Number(msg.ligne) || 0)); if (msg.lu === true) v.lus = (Number(p.lus) || 0) + 1; }
-    else { v.etape = (Number(p.etape) || 0) + 1; v.onglet = 0; v.ligne = 0; if (v.etape >= TIERS_ETAPES.length) { v.etat = 'fini'; v.fin = Date.now(); } }
+    if (quoi === 'avance') { v.onglet = Math.max(0, Math.min(99, Number(msg.onglet) || 0)); v.page = Math.max(0, Math.min(999, Number(msg.page) || 0)); v.ligne = Math.max(0, Math.min(5000, Number(msg.ligne) || 0)); if (msg.lu === true) v.lus = (Number(p.lus) || 0) + 1; }
+    else { v.etape = (Number(p.etape) || 0) + 1; v.onglet = 0; v.page = 0; v.ligne = 0; if (v.etape >= TIERS_ETAPES.length) { v.etat = 'fini'; v.fin = Date.now(); } }
     await tiersParcoursPoser(v);
     const suite = v.etat === 'marche' ? TIERS_PARCOURS_ORIGINE + TIERS_ETAPES[v.etape].chemin : '';
     return { ok: true, etat: v.etat, suite: quoi === 'etapeFinie' ? suite : '' };

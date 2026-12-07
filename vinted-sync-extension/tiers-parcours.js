@@ -111,9 +111,11 @@
   // ── LE PARCOURS D'UNE PAGE ───────────────────────────────────────────────────
   let arret = false;
   // Pause / Arrêter : relus avant CHAQUE clic (le fond fait foi).
+  let dernier = null;   // la dernière réponse du fond (les commandes finies y sont relues à chaque clic)
   async function continuer() {
     for (;;) {
       const r = await demander('page');
+      if (r) dernier = r;
       if (!r || !r.etat || r.etat === 'arrete' || r.etat === 'fini') { arret = true; retirerVoile(); return false; }
       if (r.go) return true;
       poserVoile(T('tt_pc_pause'), 'pause');
@@ -137,7 +139,7 @@
   }
   async function pagesSuivantes(surChaque) {
     for (let p = 0; p < 50 && !arret; p++) {
-      if (surChaque) await surChaque();
+      if (surChaque) await surChaque(p);
       const s = Array.from(document.querySelectorAll('button, a[href], [role="button"]')).find((el) => permis(el, 'suivant'));
       if (!s || !(await continuer())) return;
       cliquer(s, 'suivant');
@@ -145,18 +147,25 @@
       await toutDefiler();
     }
   }
+  // Un lien de rangée qui mène à une ACTION (acheter, achat auto, réglages, ajouter, exporter, supprimer) n'est jamais suivi.
+  const RE_CHEMIN_ACTION = /buy|acheter|checkout|auto|setting|param|reglage|\/add|ajout|\/new|nouveau|export|delete|suppr|remove/i;
   // Une rangée : elle s'ouvre par SON lien interne à l'outil, sinon par un clic sur une cellule sans contrôle.
   function cibleOuvrir(r) {
-    const a = Array.from(r.querySelectorAll('a[href]')).find((x) => { try { const u = new URL(x.getAttribute('href'), location.href); return u.origin === location.origin && /purchas|order|commande|achat/i.test(u.pathname) && permis(x, 'ouvrir'); } catch (_) { return false; } });
+    const a = Array.from(r.querySelectorAll('a[href]')).find((x) => { try { const u = new URL(x.getAttribute('href'), location.href); return u.origin === location.origin && /purchas|order|commande|achat/i.test(u.pathname) && !RE_CHEMIN_ACTION.test(u.pathname + u.search) && permis(x, 'ouvrir'); } catch (_) { return false; } });
     if (a) return a;
     const td = Array.from(r.querySelectorAll('td, [role="cell"]')).find((c) => !c.querySelector('a,button,input,select,textarea,[role="button"]') && norm(c.textContent).length > 0);
     return td && permis(td, 'ouvrir') ? td : null;
   }
-  async function ouvrirCommandes(ongletI, depuis, finies) {
+  // `pageI` : la page de la liste (0 = la première) ; la reprise saute les pages déjà faites (sans rien ouvrir) puis repart
+  // de la rangée notée sur la page notée.
+  async function ouvrirCommandes(ongletI, pageI, reprise, finies0) {
+    if (reprise && pageI < reprise.page) return;
+    const depuis = reprise && pageI === reprise.page ? reprise.ligne : 0;
     const n = Math.min(rangees().length, 500);
     for (let i = depuis; i < n && !arret; i++) {
       const r = rangees()[i]; if (!r) break;
       const texte = String(r.textContent || '');
+      const finies = (dernier && Array.isArray(dernier.finies) ? dernier.finies : null) || finies0 || [];
       const finie = finies.some((t) => t && texte.includes(t));
       if (!finie) {
         const c = cibleOuvrir(r);
@@ -176,11 +185,11 @@
           else { try { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); } catch (_) {} }
           await attendre(auHasard());
           if (location.href !== avant) { try { history.back(); } catch (_) {} await attendre(auHasard()); await toutDefiler(); }
-          await demander('avance', { onglet: ongletI, ligne: i + 1, lu: true });
+          await demander('avance', { onglet: ongletI, page: pageI, ligne: i + 1, lu: true });
           continue;
         }
       }
-      await demander('avance', { onglet: ongletI, ligne: i + 1 });
+      await demander('avance', { onglet: ongletI, page: pageI, ligne: i + 1 });
     }
   }
   async function parcourir(r) {
@@ -196,9 +205,10 @@
       const o = onglets()[i];
       if (o && o.getAttribute('aria-selected') !== 'true') { cliquer(o, 'onglet'); await attendre(auHasard()); }
       await toutDefiler();
-      if (r.commandes) await pagesSuivantes(() => ouvrirCommandes(i, i === (r.onglet || 0) ? r.ligne || 0 : 0, r.finies || []));
+      const reprise = i === (r.onglet || 0) && ((r.ligne || 0) > 0 || (r.page || 0) > 0) ? { page: r.page || 0, ligne: r.ligne || 0 } : null;
+      if (r.commandes) await pagesSuivantes((p) => ouvrirCommandes(i, p, reprise, r.finies || []));
       else await pagesSuivantes(null);
-      await demander('avance', { onglet: i + 1, ligne: 0 });
+      await demander('avance', { onglet: i + 1, page: 0, ligne: 0 });
       poserVoile(T('tt_pc_marche', { e: (r.etape || 0) + 1, n: total, l: r.lus || 0 }), 'marche');
     }
     if (arret) return;

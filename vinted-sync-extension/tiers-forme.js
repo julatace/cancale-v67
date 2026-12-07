@@ -534,6 +534,7 @@
       const achats = [], complements = [], comptes = [];
       let sansIdentite = 0;
       for (const el of Array.from(document.querySelectorAll('tr, [role="row"], li, article, [data-row]')).slice(0, 2000)) {
+        if (el.closest && el.closest('[role="dialog"], [aria-modal="true"], [data-vrm-parcours]')) continue;   // la fenêtre d'une commande : lue à part
         const t = txt(el.innerText || el.textContent || '', 1500);
         if (!t || t.length >= 1500) continue;
         const liens = liensDe(el);
@@ -570,6 +571,32 @@
         if (r.photo) c.photo = r.photo;
         if (r.suivi && r.transporteur) { c.suivi = r.suivi; c.transporteur = r.transporteur; }
         if (Object.keys(c).length > 1) complements.push(c);
+      }
+      // La FENÊTRE d'une commande ouverte (role=dialog) : son identité à ELLE (un seul lien d'article / de transaction, un
+      // attribut data-*, sinon un seul n° déjà connu écrit dedans) ⇒ son code de retrait, son suivi ; rien d'autre.
+      if (pageAchats) {
+        for (const dlg of Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"]')).slice(0, 5)) {
+          if (dlg.closest && dlg.closest('[data-vrm-parcours]')) continue;
+          const ids = new Set(); const ld = liensDe(dlg);
+          for (const l of ld) { const mi = RE_LIEN_ITEM.exec(l.href); if (mi) ids.add('item:' + mi[1]); const mt = /vinted\./i.test(l.href) && RE_LIEN_TX.exec(l.href); if (mt) ids.add('tx:' + mt[1]); }
+          const dd = idsData(dlg); if (dd.tx) ids.add('tx:' + dd.tx); else if (dd.item) ids.add('item:' + dd.item);
+          const t = txt(dlg.innerText || dlg.textContent || '', 20000);
+          const tx1 = [...ids].filter((x) => x.startsWith('tx:'));
+          let cle = tx1.length === 1 ? tx1[0] : ids.size === 1 ? [...ids][0] : '';
+          if (!cle && !ids.size) { const k = new Set(t.split(/[^A-Za-z0-9-]+/).map((x) => x.toUpperCase()).filter((x) => connus.has(x)).map((x) => connus.get(x))); if (k.size === 1) cle = [...k][0]; }
+          if (!cle) { if (t) sansIdentite++; continue; }
+          const c = { cle };
+          const mc = /(?:code\s+de\s+retrait|pickup\s+code|code\s+de\s+collecte|code\s+de\s+retrait\s+du\s+colis)\s*[:：]?\s*([A-Z0-9]{4,12})\b/i.exec(t);
+          if (mc) c.codeRetrait = mc[1];
+          for (const l of ld) {
+            const tr = TRANSPORTEURS.find(([re]) => re.test(l.href)); if (!tr) continue;
+            let q = ''; try { const u = new URL(l.href); for (const [k, v] of u.searchParams) if (/exp|track|suivi|parcel|colis|shipment|code|number|id/i.test(k) && /^[A-Z0-9-]{6,40}$/i.test(v)) { q = v.toUpperCase(); break; } } catch (_) {}
+            const n = l.texte.replace(/\s|↗/g, ''); const su = /^[A-Z0-9-]{6,40}$/i.test(n) ? n.toUpperCase() : q;
+            if (su) { c.suivi = su; c.transporteur = tr[1]; } break;
+          }
+          if (/(?:^|[^\p{L}])(?:dépassé|depasse|expired|overdue)(?![\p{L}])/iu.test(t)) c.depasse = true;
+          if (Object.keys(c).length > 1) complements.push(c);
+        }
       }
       // Une commande OUVERTE : le document entier porte UNE identité (un seul lien d'article / de transaction) ⇒ son code.
       if (pageAchats && !achats.length) {
